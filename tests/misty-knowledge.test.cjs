@@ -14,7 +14,7 @@ test('For You video posts get ✨ Words: written down once, kept on the post for
   assert.match(f, /\(tiktok\\\.com\|youtube\\\.com\|youtu\\\.be\)/); assert.match(f, /W\.LowiAsk\.call\(\{action: 'fyfill', id: id\}\)/);
   assert.match(R('index.html'), /\(window\.LowiFyAI \? LowiFyAI\.btn\(p\) : ''\) \+/); assert.match(R('index.html'), /<script src="fy-ai\.js\?v=/);
   assert.match(fn, /if \(meta0\.ai && \(meta0\.ai\.sum \|\| meta0\.ai\.transcript\)\) return out\(req, 200, \{ ok: true, ai: meta0\.ai, cached: true \}\);/, 'never twice');
-  assert.match(fn, /fyfill: 8 \}/); assert.match(fn, /parts\.push\(\{ fileData: \{ fileUri: url \} \}\)/, 'YouTube');
+  assert.match(fn, /fyfill: 8, receipt: 12 \}/) /* changed 28 Nov 2026: + receipt (the kitchen reads shop receipts) */; assert.match(fn, /parts\.push\(\{ fileData: \{ fileUri: url \} \}\)/, 'YouTube');
   for (const l of ['en', 'de', 'es']) assert.ok(/btn: \['Words', 'Worte', 'Palabras'\]/.test(f), l);
 });
 test('the companion reads the community: related For You posts and public chat meals, anonymous, never who said it', () => {

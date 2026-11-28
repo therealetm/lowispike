@@ -21,7 +21,7 @@ const ORIGINS = [/^https:\/\/therealetm\.github\.io$/, /^https:\/\/(www\.)?lowis
 const MODELS = (Deno.env.get("GEMINI_MODEL") || "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-2.5-flash-lite").split(",").map((s) => s.trim()).filter(Boolean);
 const LANG: Record<string, string> = { en: "English", de: "German", es: "Spanish" };
 /* the daily limits (per person per feature) and the whole-app cap */
-export const LIMITS: Record<string, number> = { ask: 15, translate: 20, linkcheck: 10, mealfix: 15, transcribe: 5, fyfill: 8 };
+export const LIMITS: Record<string, number> = { ask: 15, translate: 20, linkcheck: 10, mealfix: 15, transcribe: 5, fyfill: 8, receipt: 12 };
 export const GLOBAL = 400;
 
 function cors(req: Request): Record<string, string> {
@@ -206,6 +206,34 @@ Deno.serve(async (req) => {
       if (!audio || !mime) return out(req, 400, { error: "bad_request" });
       const r = await gemini({ contents: [{ role: "user", parts: [{ inlineData: { mimeType: mime, data: audio } }, { text: "Transcribe this voice note word for word in the language it is spoken in. It is a review of the app LOWiSPIKE (write it exactly like that), made by Eman. Only the words, no notes, no timestamps. If nothing is said, reply with an empty line." }] }], generationConfig: { temperature: 0, maxOutputTokens: 1500 } });
       return out(req, 200, { ok: true, text: clip(r, 2000) });
+    }
+    /* 28 Nov 2026 (Emmanuel: "I should be able to simply upload my Quittungen ... paste in the picture, or copy paste it in there ... batch
+       paste it all in there, and then it will organize it itself ... very important is also being able to put in the price"): one or more
+       shop receipts (a photo, or pasted text that may hold several) -> receipts [{store, date, items [{name, qty, price (one), total, food,
+       k (the kitchen's food key or ""), at ("f" fridge / "c" cupboard)}]}]. Discounts are taken off the item they belong to. */
+    if (action === "receipt") {
+      const text = clip(b.text, 12000), img = typeof b.image === "string" && /^[A-Za-z0-9+/=]+$/.test(b.image) && b.image.length < 4_000_000 ? b.image : "";
+      if (!text && !img) return out(req, 400, { error: "bad_request" });
+      const keys = (Array.isArray(b.keys) ? b.keys : []).slice(0, 120).map((k: unknown) => clip(k, 20)).filter(Boolean).join(", ");
+      const N = { type: "NUMBER" }, Sx = { type: "STRING" };
+      const item = { type: "OBJECT", properties: { name: Sx, qty: N, price: N, total: N, food: { type: "BOOLEAN" }, k: Sx, at: Sx }, required: ["name", "qty", "price", "total", "food"] };
+      const schema = { type: "OBJECT", properties: { receipts: { type: "ARRAY", items: { type: "OBJECT", properties: { store: Sx, date: Sx, items: { type: "ARRAY", items: item } }, required: ["items"] } } }, required: ["receipts"] };
+      const prompt = [
+        "Read these shop receipts (there may be one or several; a photo or pasted text). For each receipt return the shop name (store, e.g. Lidl, Aldi, Rewe), the date as YYYY-MM-DD if shown (else empty), and every bought line as an item:",
+        "name: the product as printed but readable and in its own language (expand obvious abbreviations, e.g. 'Körn.Frischkäse 20%' -> 'Körniger Frischkäse 20 %', 'Blumenk&Broccol' -> 'Blumenkohl & Brokkoli'); qty: how many (a weighed item counts as 1); price: the price of ONE after any discount line (Preisvorteil, Rabatt) that follows it; total: what that line cost in the end; food: false for anything that is not food or drink (clothes, household, deposit Pfand, bags);",
+        "k: the closest kitchen key from this list, or \"\" if none fits: " + keys + "; at: \"f\" if it is kept in the fridge, \"c\" for the cupboard (dry food, tins, bread, fruit like bananas and onions).",
+        "Leave out totals, payment, tax (MWST) and loyalty lines. Use the numbers exactly as printed (comma decimals become dots).",
+        text ? "Receipt text:\n" + text : "The receipt is in the photo.",
+        "Return JSON.",
+      ].join("\n");
+      const parts: Record<string, unknown>[] = [{ text: prompt }]; if (img) parts.unshift({ inlineData: { mimeType: "image/jpeg", data: img } });
+      const r = await gemini({ contents: [{ role: "user", parts }], generationConfig: { temperature: 0, maxOutputTokens: 4000, responseMimeType: "application/json", responseSchema: schema } });
+      let j: { receipts?: { store?: string; date?: string; items?: Record<string, unknown>[] }[] } = {}; try { j = JSON.parse(r); } catch (_e) { return out(req, 502, { error: "ai_failed" }); }
+      const num = (v: unknown, max: number) => Math.max(0, Math.min(max, Math.round((Number(v) || 0) * 100) / 100));
+      const receipts = (j.receipts || []).slice(0, 12).map((x) => ({ store: clip(x.store, 30), date: /^\d{4}-\d{2}-\d{2}$/.test(String(x.date || "")) ? String(x.date) : "",
+        items: (x.items || []).slice(0, 80).map((i) => ({ name: clip(i.name, 70), qty: Math.max(1, Math.min(99, Math.round(Number(i.qty) || 1))), price: num(i.price, 999), total: num(i.total, 9999), food: i.food !== false, k: clip(i.k, 20), at: i.at === "c" ? "c" : "f" })).filter((i) => i.name) })).filter((x) => x.items.length);
+      if (!receipts.length) return out(req, 502, { error: "ai_failed" });
+      return out(req, 200, { ok: true, receipts });
     }
     if (action === "mealfix") {
       const text = clip(b.text, 1500); if (!text) return out(req, 400, { error: "bad_request" });

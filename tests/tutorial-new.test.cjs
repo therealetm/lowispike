@@ -29,9 +29,10 @@ test('Scan covers a meal photo and a packaged product, and what comes after the 
 test('Shopping names its three doors by their purpose, and Supermarket names Plan my week and the cart', () => {
     const f = card('fuel'), w = card('shop-week');
     /* changed 28 Nov 2026 (Emmanuel: "I actually want a game in there ... in an actual fridge"): the cart bubble opens the kitchen game (fridge-kitchen.js) first */
-    assert.match(f.text.en, /Tap Shopping to open your kitchen\. Put the food you bought into the fridge or the cupboard/);
-    assert.match(f.text.de, /dann öffnet sich deine Küche\. Räum dein Essen in den Kühlschrank oder den Schrank/);
-    assert.match(f.text.es, /se abre tu cocina\. Guarda la comida que compraste en la nevera o el armario/);
+    /* changed 28 Nov 2026, later: the kitchen reads receipts and shows spending */
+    assert.match(f.text.en, /Tap Shopping to open your kitchen\. Add a photo of your receipt/);
+    assert.match(f.text.de, /dann öffnet sich deine Küche\. Füg ein Foto vom Kassenbon hinzu/);
+    assert.match(f.text.es, /se abre tu cocina\. Añade una foto del ticket/);
     assert.match(w.text.en, /Throw it in the bin and it goes on your shopping list\. Tap Cook, put food in the pan/);   /* changed 28 Nov 2026 */
     /* changed 28 Nov 2026: both cards open the kitchen game read-only */
     assert.strictEqual(f.demo.open, 'kitchen'); assert.strictEqual(w.demo.open, 'kitchen', 'both cards open the game read-only');

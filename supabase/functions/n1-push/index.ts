@@ -253,6 +253,26 @@ async function nbtest(b: Record<string, unknown>) {
   return J({ ok: true, id, rows: rows.length, res });
 }
 
+async function announce(b: Record<string, unknown>, key: string) {
+  const K = Deno.env.get("N1_ANNOUNCE_KEY") || "";
+  if (!K || K.length < 24 || key !== K) return J({ ok: false }, 401);
+  const id = str(b.id, 60) || "", tx = (b.t || {}) as Record<string, string>, bx = (b.b || {}) as Record<string, string>;
+  if (!/^[a-z0-9-]{4,60}$/.test(id) || !bx.en) return J({ ok: false, err: "bad" }, 400);
+  try { await db("/rest/v1/n1_announce", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ id }) }); }
+  catch (_e) { return J({ ok: false, err: "already sent" }, 409); }
+  const rows: Row[] = await db(T + "?select=endpoint,p256dh,auth,lang,enabled&enabled=eq.true&limit=5000") || [];
+  let sent = 0, gone = 0, failed = 0;
+  for (const r of rows) {
+    if (!okEndpoint(r.endpoint)) continue;
+    const l = lang(r), title = String(tx[l] || tx.en || "LOWiSPIKE").slice(0, 80), body = String(bx[l] || bx.en).slice(0, 240);
+    try {
+      const st = await push(r, { t: title, b: body, q: "", tag: "lowi-" + id.slice(0, 30) }, 3 * 86400, JWK, PUB, SUBJ, "normal");
+      if (st === 404 || st === 410) { gone++; await db(T + "?" + eq(r.endpoint), { method: "DELETE" }); } else if (st >= 200 && st < 300) sent++; else failed++;
+    } catch (_e) { failed++; }
+  }
+  return J({ ok: true, id, devices: rows.length, sent, gone, failed });
+}
+
 Deno.serve(async req => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return J({ ok: false }, 405);
@@ -268,6 +288,10 @@ Deno.serve(async req => {
     }
     if (b.a === "save" || b.a === "unsub" || b.a === "test") return await fromApp(b);
     if (b.a === "energy") return await energy(b);
+    /* 28 Nov 2026 (Emmanuel: "I want a one-time push notification ... for everything that's now set"): one announcement to every phone
+       with notifications on, in its own language. Only with the one-time server key N1_ANNOUNCE_KEY (set for the send, removed after),
+       and each announcement id goes out once (public.n1_announce), so a second call sends nothing. */
+    if (b.a === "announce") return await announce(b, req.headers.get("x-n1-announce") || "");
     if (b.a === "gifts") return await gifts();
     if (b.a === "nibblo" || b.a === "nbtest") {
       const key = !!CRON && req.headers.get("x-n1-key") === CRON;

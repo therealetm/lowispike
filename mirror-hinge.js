@@ -33,43 +33,20 @@
         const aligning = s.phase === 'align' || s.phase === 'hold';
         const sync = s.phase === 'hold' || (s.a && (s.phase === 'follow') && Math.abs(s.a.tau - HC.pose(shown).tau) < 12);
         const formWarn = s.form && (s.hint === 'backr');
-        const rim = sync ? 'rgba(150,255,226,' : 'rgba(205,236,255,', body = sync ? 'rgba(80,220,200,' : 'rgba(80,150,255,';
-        c.save(); c.globalAlpha = aligning && s.phase !== 'hold' ? 0.62 : 1; c.lineCap = 'round'; c.lineJoin = 'round';
+        /* 28 Nov 2026: the clear figure (mirror-move.js LowiClearFigure): one bold outline, solid without the camera, tinted over it */
         const leg = [G.toe, G.ankle, G.knee, G.hip], arm = [G.sh, G.el, G.wr, G.hand];
-        /* soft glow */
-        stroke(c, [G.heel, G.toe], w * 0.36, 'rgba(110,180,255,.14)');
-        stroke(c, leg.slice(1), w * 0.72, 'rgba(110,180,255,.14)');
-        stroke(c, [G.hip, G.sh], w * 1.25, 'rgba(110,180,255,.14)');
-        stroke(c, arm, w * 0.5, 'rgba(110,180,255,.14)');
-        /* body: glass leg, torso, arm */
-        stroke(c, [G.heel, G.toe], w * 0.2, body + '.36)');
-        stroke(c, leg.slice(1), w * 0.5, rim + '.5)'); stroke(c, leg.slice(1), w * 0.42, body + '.32)');
-        const g = c.createLinearGradient(G.sh[0], G.sh[1], G.hip[0], G.hip[1]); g.addColorStop(0, body + '.4)'); g.addColorStop(1, body + '.16)');
-        stroke(c, [G.hip, G.sh], w * 1.02, rim + '.55)'); stroke(c, [G.hip, G.sh], w * 0.94, 'rgba(10,30,70,.25)'); stroke(c, [G.hip, G.sh], w * 0.94, g);
-        stroke(c, [G.sh, G.neck], w * 0.36, body + '.34)');
-        /* the flat back: a bright line along the back side of the torso, amber when the camera sees rounding */
         const tx = G.sh[0] - G.hip[0], ty = G.sh[1] - G.hip[1], tl = Math.hypot(tx, ty) || 1, nx = -ty / tl * -G.dir, ny = tx / tl * -G.dir;
-        const off = w * 0.5, bk = [[G.hip[0] + nx * off, G.hip[1] + ny * off], [G.sh[0] + nx * off, G.sh[1] + ny * off]];
-        stroke(c, bk, Math.max(2, w * 0.07), formWarn ? 'rgba(255,196,92,.95)' : 'rgba(240,250,255,.75)');
-        stroke(c, leg.slice(1), Math.max(1.5, w * 0.06), 'rgba(240,250,255,.62)');
-        stroke(c, arm.slice(0, 3), w * 0.32, rim + '.5)'); stroke(c, arm.slice(0, 3), w * 0.25, body + '.38)'); stroke(c, arm.slice(0, 3), Math.max(1.5, w * 0.06), 'rgba(240,250,255,.62)');
-        /* cells: hip, knee, shoulder, hand; the weight as a faint plate at the hands */
-        const cell = (p, r, al) => { const rg = c.createRadialGradient(p[0] - r * 0.35, p[1] - r * 0.35, r * 0.1, p[0], p[1], r); rg.addColorStop(0, 'rgba(255,255,255,' + (0.75 * al) + ')'); rg.addColorStop(0.45, body + (0.42 * al) + ')'); rg.addColorStop(1, body + (0.12 * al) + ')'); c.fillStyle = rg; c.beginPath(); c.arc(p[0], p[1], r, 0, 6.283); c.fill(); c.lineWidth = Math.max(1, w * 0.025); c.strokeStyle = rim + (0.55 * al) + ')'; c.stroke(); };
-        c.beginPath(); c.arc(G.hand[0], G.hand[1], w * 0.42, 0, 6.283); c.lineWidth = Math.max(1, w * 0.05); c.strokeStyle = rim + '.28)'; c.stroke();
-        cell(G.hip, w * 0.24, 1); cell(G.knee, w * 0.16, 0.9); cell(G.sh, w * 0.2, 1); cell(G.hand, w * 0.12, 1);
-        cell(G.head, G.headR, 1);
-        c.beginPath(); c.arc(G.head[0] - G.headR * 0.3, G.head[1] - G.headR * 0.35, G.headR * 0.28, 0, 6.283); c.fillStyle = 'rgba(255,255,255,.28)'; c.fill();
-        /* hips back: a soft arrow behind the hips while the outline goes down */
+        const CF = W.LowiClearFigure;
+        if (CF) CF(c, [{ line: [G.heel, G.toe], w: w * 0.22 }, { line: leg.slice(1), w: w * 0.46 }, { line: [G.hip, G.sh], w: w * 0.96 }, { line: [G.sh, G.neck], w: w * 0.36 }, { line: arm.slice(0, 4), w: w * 0.28 }, { circle: G.head, r: G.headR }], w,
+            { sync, dim: aligning && s.phase !== 'hold', solid: s.mode !== 'camera' });
+        c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
+        /* the flat back: a thick line along the back side of the torso, amber when the camera sees rounding */
+        const off = w * 0.62, bk = [[G.hip[0] + nx * off, G.hip[1] + ny * off], [G.sh[0] + nx * off, G.sh[1] + ny * off]];
+        stroke(c, bk, Math.max(6, w * 0.12), '#0a1020'); stroke(c, bk, Math.max(4, w * 0.08), formWarn ? '#ffb020' : '#ffffff');
+        /* hips back: a bold arrow behind the hips while the outline goes down */
         if (s.phase === 'follow' && shown > 0.06 && shown < 0.96 && s.depth >= shown - 0.01) {
-            const y = G.hip[1], x0 = G.hip[0] - G.dir * w * 0.45, x1 = x0 - G.dir * w * 0.9;
-            c.setLineDash([w * 0.12, w * 0.14]); stroke(c, [[x0, y], [x1, y]], Math.max(2, w * 0.05), 'rgba(205,236,255,.7)'); c.setLineDash([]);
-            stroke(c, [[x1 + G.dir * w * 0.2, y - w * 0.16], [x1, y], [x1 + G.dir * w * 0.2, y + w * 0.16]], Math.max(2, w * 0.05), 'rgba(205,236,255,.7)');
-        }
-        /* drifting cells inside the torso */
-        for (let i = 0; i < 4; i++) {
-            const k = (i + 0.5) / 4, ph = still ? 0 : now / 1000 * (0.35 + i * 0.07) + i * 1.7;
-            const x = G.hip[0] + tx * k + nx * w * 0.2 * Math.sin(ph + i), y = G.hip[1] + ty * k + ny * w * 0.2 * Math.sin(ph + i);
-            c.beginPath(); c.arc(x, y, w * (0.04 + 0.014 * (i % 3)), 0, 6.283); c.fillStyle = 'rgba(230,248,255,.35)'; c.fill();
+            const y = G.hip[1], x0 = G.hip[0] - G.dir * w * 0.55, x1 = x0 - G.dir * w * 0.9;
+            for (const [lw, col] of [[Math.max(8, w * 0.13), '#0a1020'], [Math.max(5, w * 0.08), '#ffffff']]) { stroke(c, [[x0, y], [x1, y]], lw, col); stroke(c, [[x1 + G.dir * w * 0.24, y - w * 0.2], [x1, y], [x1 + G.dir * w * 0.24, y + w * 0.2]], lw, col); }
         }
         c.restore();
         /* proof the tracking is real: dots on your own joints (near side) while you get in place */

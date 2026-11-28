@@ -303,7 +303,7 @@
         const A = s.phase === 'align' || s.phase === 'hold' ? C.defaultAnchor(view.W, view.H) : s.anchor;
         const G = C.ghost(A, s.pose);
         const aligning = s.phase === 'align' || s.phase === 'hold';
-        drawGhost(ctx, G, A.w, { sync: s.sync || s.phase === 'hold', dim: aligning && s.phase !== 'hold', t: now / 1000, still: rm() });
+        drawGhost(ctx, G, A.w, { sync: s.sync || s.phase === 'hold', dim: aligning && s.phase !== 'hold', t: now / 1000, still: rm(), camera: s.mode === 'camera' });
         /* proof the tracking is real: small dots on your own joints while you get in place */
         if (aligning && sm) {
             ctx.fillStyle = 'rgba(255,255,255,.85)';
@@ -311,35 +311,36 @@
         }
     }
     function stroke(c, pts, w, col) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]); c.stroke(); }
-    /* liquid-glass human: soft glow, light rim, see-through blue body, bright core line, a few drifting cells. Human head, no mascot. */
+    /* 28 Nov 2026 (Emmanuel, after his dad (80) tried it: "He can't even see ... the stick figure during the workouts ... It's a hologramic
+       weird thing ... you can't even see the figure, so you need to redesign that completely. So an 80-year-old will love using it."):
+       a clear figure. Every part is drawn in four passes: a dark outline, a white edge, the inside cut out, then the colour. So the whole
+       body gets ONE bold outline around its silhouette. Without the camera the body is solid warm yellow; over the camera the inside is
+       only lightly tinted, so you still see yourself in it. Matched = green. No glow, no drifting cells, no flicker.
+       parts: [{line: [[x,y],...], w}] | [{path: fn(c), fillOnly: true}] | [{circle: [x,y], r}] */
+    function clearFigure(c, parts, w, o) {
+        o = o || {};
+        const col = o.sync ? '61,220,132' : '255,211,77', a = o.solid ? 1 : 0.3;
+        const e1 = Math.max(4, w * 0.075), e2 = e1 + Math.max(3, w * 0.055);
+        const pass = (extra, style, op) => {
+            c.globalCompositeOperation = op || 'source-over';
+            for (const p of parts) {
+                if (p.line) { c.strokeStyle = style; c.lineWidth = p.w + extra; c.beginPath(); c.moveTo(p.line[0][0], p.line[0][1]); for (let i = 1; i < p.line.length; i++) c.lineTo(p.line[i][0], p.line[i][1]); c.stroke(); }
+                else if (p.circle) { c.fillStyle = style; c.beginPath(); c.arc(p.circle[0], p.circle[1], p.r + extra / 2, 0, 6.283); c.fill(); }
+                else if (p.path) { c.fillStyle = style; p.path(c); c.fill(); if (extra) { c.strokeStyle = style; c.lineWidth = extra; p.path(c); c.stroke(); } }
+            }
+        };
+        c.save(); c.globalAlpha = o.dim ? 0.8 : 1; c.lineCap = 'round'; c.lineJoin = 'round';
+        pass(e2, '#0a1020'); pass(e1, '#ffffff'); pass(0, '#000', 'destination-out'); pass(0, 'rgba(' + col + ',' + a + ')');
+        c.globalCompositeOperation = 'source-over'; c.restore();
+    }
+    W.LowiClearFigure = clearFigure;
     function drawGhost(c, G, w, o) {
-        const a = o.dim ? 0.62 : 1, rim = o.sync ? 'rgba(150,255,226,' : 'rgba(205,236,255,', body = o.sync ? 'rgba(80,220,200,' : 'rgba(80,150,255,';
-        c.save(); c.globalAlpha = a; c.lineCap = 'round'; c.lineJoin = 'round';
-        const limbs = [[G.L.sh, G.L.el, G.L.wr, G.L.hand], [G.R.sh, G.R.el, G.R.wr, G.R.hand]];
-        /* torso */
         const sL = G.L.sh, sR = G.R.sh, hL = G.hipL, hR = G.hipR;
-        const tp = () => { c.beginPath(); c.moveTo(sL[0], sL[1]); c.quadraticCurveTo(G.shMid[0] + G.up[0] * w * 0.08, G.shMid[1] + G.up[1] * w * 0.08, sR[0], sR[1]); c.quadraticCurveTo((sR[0] + hR[0]) / 2 + G.right[0] * w * 0.04, (sR[1] + hR[1]) / 2, hR[0], hR[1]); c.quadraticCurveTo(G.hip[0], G.hip[1] + w * 0.08, hL[0], hL[1]); c.quadraticCurveTo((sL[0] + hL[0]) / 2 - G.right[0] * w * 0.04, (sL[1] + hL[1]) / 2, sL[0], sL[1]); c.closePath(); };
-        tp(); c.lineWidth = w * 0.22; c.strokeStyle = 'rgba(110,180,255,.14)'; c.stroke();
-        for (const L of limbs) stroke(c, L, w * 0.52, 'rgba(110,180,255,.14)');
-        stroke(c, [G.neck, G.shMid], w * 0.5, 'rgba(110,180,255,.14)');
-        const g = c.createLinearGradient(G.shMid[0], G.shMid[1], G.hip[0], G.hip[1]); g.addColorStop(0, body + '.36)'); g.addColorStop(1, body + '.14)');
-        tp(); c.fillStyle = g; c.fill(); c.lineWidth = Math.max(1.5, w * 0.035); c.strokeStyle = rim + '.62)'; c.stroke();
-        /* neck, arms */
-        stroke(c, [G.neck, G.shMid], w * 0.24, body + '.34)');
-        for (const L of limbs) { stroke(c, L.slice(0, 3), w * 0.34, rim + '.5)'); stroke(c, L.slice(0, 3), w * 0.27, body + '.38)'); stroke(c, L.slice(0, 3), Math.max(1.5, w * 0.06), 'rgba(240,250,255,.62)'); }
-        /* joints and hands as little cells */
-        const cell = (p, r, al) => { const rg = c.createRadialGradient(p[0] - r * 0.35, p[1] - r * 0.35, r * 0.1, p[0], p[1], r); rg.addColorStop(0, 'rgba(255,255,255,' + (0.75 * al) + ')'); rg.addColorStop(0.45, body + (0.42 * al) + ')'); rg.addColorStop(1, body + (0.12 * al) + ')'); c.fillStyle = rg; c.beginPath(); c.arc(p[0], p[1], r, 0, 6.283); c.fill(); c.lineWidth = Math.max(1, w * 0.025); c.strokeStyle = rim + (0.55 * al) + ')'; c.stroke(); };
-        for (const L of limbs) { cell(L[0], w * 0.17, 1); cell(L[3], w * 0.1, 1); }
-        /* head: human, round, glassy */
-        cell(G.head, G.headR, 1);
-        c.beginPath(); c.arc(G.head[0] - G.headR * 0.3, G.head[1] - G.headR * 0.35, G.headR * 0.28, 0, 6.283); c.fillStyle = 'rgba(255,255,255,.28)'; c.fill();
-        /* drifting cells inside the torso (still under reduced motion) */
-        for (let i = 0; i < 5; i++) {
-            const k = (i + 0.5) / 5, ph = o.still ? 0 : o.t * (0.35 + i * 0.07) + i * 1.7;
-            const x = G.hip[0] + (G.shMid[0] - G.hip[0]) * k + G.right[0] * w * 0.18 * Math.sin(ph + i), y = G.hip[1] + (G.shMid[1] - G.hip[1]) * k + w * 0.06 * Math.cos(ph);
-            c.beginPath(); c.arc(x, y, w * (0.035 + 0.012 * (i % 3)), 0, 6.283); c.fillStyle = 'rgba(230,248,255,.35)'; c.fill();
-        }
-        c.restore();
+        const torso = cc => { cc.beginPath(); cc.moveTo(sL[0], sL[1]); cc.quadraticCurveTo(G.shMid[0] + G.up[0] * w * 0.08, G.shMid[1] + G.up[1] * w * 0.08, sR[0], sR[1]); cc.quadraticCurveTo((sR[0] + hR[0]) / 2 + G.right[0] * w * 0.04, (sR[1] + hR[1]) / 2, hR[0], hR[1]); cc.quadraticCurveTo(G.hip[0], G.hip[1] + w * 0.08, hL[0], hL[1]); cc.quadraticCurveTo((sL[0] + hL[0]) / 2 - G.right[0] * w * 0.04, (sL[1] + hL[1]) / 2, sL[0], sL[1]); cc.closePath(); };
+        const parts = [{ path: torso }, { line: [G.neck, G.shMid], w: w * 0.26 },
+            { line: [G.L.sh, G.L.el, G.L.wr, G.L.hand], w: w * 0.28 }, { line: [G.R.sh, G.R.el, G.R.wr, G.R.hand], w: w * 0.28 },
+            { circle: G.head, r: G.headR }];
+        clearFigure(c, parts, w, { sync: o.sync, dim: o.dim, solid: !o.camera });
     }
     let uiKey = '';
     function ui(s) {

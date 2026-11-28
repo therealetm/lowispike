@@ -611,3 +611,50 @@ html #app #mv-player.mp[data-mp-stage="stand"]:not([data-mp-type="rest"]) #mv-fi
     html #app #mv-player.mp #mv-fig :is(.mph-glow, .mph-footg, .mph-heart, .mph-belt) { animation: none !important; }
     html.mp-back #app > #main { animation: none; }
 }
+
+/* ---------- clear view (28 Nov 2026) ----------
+   Emmanuel, after his dad (80) tried it: "He can't even see or read the things, or can't even see the stick figure during the workouts
+   ... most people won't even read what's on that. They will listen to the navigation and just look at the thing ... it still looks like
+   the Galaxy background. It's a hologramic weird thing ... you can't even see the figure ... redesign that completely. So an 80-year-old
+   will love using it."
+   So the player is a calm solid room (the world no longer shows through), the figure is solid and bold (white edge, dark outline, warm
+   yellow body, the near arm and leg in front, the far ones a darker shade), the part doing the work turns orange, and only what you need
+   is on screen, big: the move, the time left, one line of what to do. The voice still talks you through every move. */
+html #app #mv-player.mp { background: radial-gradient(120% 80% at 50% 28%, #1b2a4a 0%, #0c1426 62%, #070b16 100%) !important; }
+html #app #mv-player.mp .mp-veil { display: none !important; }
+#mv-fig .mph-glow, #mv-fig .mph-core, #mv-fig .mph-shine, #mv-fig .mph-heart, #mv-fig .mp-halo, #mv-fig :is(.mph-torso-core, .mph-head-core, .mph-leg-core, .mph-arm-core) { display: none !important; animation: none !important; }
+#mv-fig .mph-limb, #mv-fig .mph-f { opacity: 1 !important; }
+#mv-fig .mph-rim { stroke: #0a1020 !important; stroke-opacity: 1 !important; }
+#mv-fig .mph-fill { stroke: #ffd34d !important; stroke-opacity: 1 !important; }
+#mv-fig .mph-f .mph-fill { stroke: #c79a26 !important; }
+#mv-fig .mph-thigh.mph-rim { stroke-width: 19px !important; } #mv-fig .mph-thigh.mph-fill { stroke-width: 14px !important; }
+#mv-fig .mph-shin.mph-rim { stroke-width: 15px !important; } #mv-fig .mph-shin.mph-fill { stroke-width: 10.5px !important; }
+#mv-fig .mph-ua.mph-rim { stroke-width: 13.5px !important; } #mv-fig .mph-ua.mph-fill { stroke-width: 9px !important; }
+#mv-fig .mph-fa.mph-rim { stroke-width: 12px !important; } #mv-fig .mph-fa.mph-fill { stroke-width: 7.6px !important; }
+#mv-fig .mph-neck.mph-rim { stroke-width: 12px !important; } #mv-fig .mph-neck.mph-fill { stroke-width: 8px !important; }
+#mv-fig :is(.mph-torso, .mph-head).mph-rim { fill: #0a1020 !important; stroke: #fff !important; stroke-width: 3px !important; }
+#mv-fig :is(.mph-torso, .mph-head).mph-fill { fill: #ffd34d !important; fill-opacity: 1 !important; }
+#mv-fig .mph-frim { fill: #0a1020 !important; stroke: #fff !important; } #mv-fig .mph-ffill { fill: #ffd34d !important; fill-opacity: 1 !important; }
+#mv-fig .mph-footg { display: none !important; }
+#mv-fig .mph-shadow { fill: rgba(0, 0, 0, .45) !important; }
+/* the part doing the work: orange, steady (no flashing) */
+#mv-fig.mp-g-thigh .mph-thigh.mph-fill, #mv-fig.mp-g-shin .mph-shin.mph-fill, #mv-fig.mp-g-ua .mph-ua.mph-fill, #mv-fig.mp-g-fa .mph-fa.mph-fill { stroke: #ff7a2f !important; }
+#mv-fig.mp-g-torso .mph-torso.mph-fill { fill: #ff7a2f !important; }
+#mv-fig.mp-g-foot .mph-ffill { fill: #ff7a2f !important; }
+/* props (bed, mat, chair) as plain shapes you can read */
+#mv-fig :is(.mph-pouf, .mph-bed, .mph-mat, .mph-pillow) { fill: #33476e !important; stroke: #9fb4d8 !important; stroke-width: 1.5px !important; }
+#mv-fig .mph-plat { fill: #22355a !important; } #mv-fig .mph-plat-core { display: none !important; }
+/* bigger figure, big words, one line of help */
+html #app #mv-player.mp #mv-fig { width: min(100%, 520px) !important; max-height: 48vh !important; height: auto !important; }
+html #app #mv-player.mp .mv-move { font-size: clamp(28px, 8vw, 40px) !important; font-weight: 800 !important; line-height: 1.1 !important; color: #fff !important; }
+html #app #mv-player.mp .mv-big { font-size: clamp(56px, 17vw, 88px) !important; font-weight: 800 !important; color: #fff !important; }
+html #app #mv-player.mp #mv-cue { font-size: clamp(19px, 5.2vw, 24px) !important; line-height: 1.35 !important; color: #f2f5fb !important; opacity: 1 !important; }
+html #app #mv-player.mp #mv-type { font-size: 15px !important; letter-spacing: .08em !important; }
+html #app #mv-player.mp :is(#mv-easy, #mv-bodywrap, .mp-bodywrap, .mv-ms) { display: none !important; }
+html #app #mv-player.mp #mv-gear { font-size: 17px !important; }
+html #app #mv-player.mp .mv-next { font-size: 17px !important; color: #c9d3e6 !important; }
+html #app #mv-player.mp .mp-zone { font-size: 16px !important; padding: 8px 14px !important; background: rgba(255, 122, 47, .16) !important; border: 1px solid rgba(255, 122, 47, .6) !important; }
+html #app #mv-player.mp .mp-zone i { background: #ff7a2f !important; box-shadow: none !important; }
+html #app #mv-player.mp .mp-zone span { font-size: 13px !important; color: #ffd2b8 !important; }
+html #app #mv-player.mp .mp-info { background: rgba(255, 255, 255, .06) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html #app #mv-player.mp .mv-play { width: 84px !important; height: 84px !important; }

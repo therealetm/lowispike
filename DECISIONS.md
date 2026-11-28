@@ -1898,3 +1898,11 @@ Emmanuel: "the grocery, the supermarket, I still don't like it. You need to dele
 - **Bin**: drag a food from a shelf into the bin, or tap it > Used up: it goes onto the shopping list (one less if you had several). **List**: "I bought it" moves an item into the bag, ready to put away; Share sends the list.
 - **Cook**: tap foods into the pan, Cook, the plate shows the strictest verdict of what is in it; "I ate this" logs it through `LowiVitalsBridge.logMeal` (the one meal path, same XP rules) and uses one of each food (used up = onto the list).
 - Saved in `lowispike.kitchen.v1` (backed up to the account). Grocery Run stays in the code only as a fallback. Tour cards `fuel` and `shop-week` describe the kitchen (VERSION 48, voices re-recorded). Guarded by `tests/fridge-kitchen.test.cjs`.
+
+## 2026-11-28 — Studio: one tap for the two main jobs
+
+Emmanuel: "the creator room is a lot of things is not convenient enough ... It takes like 3 clicks or 4 clicks to get somewhere, where it should just take 1 click ... like TikTok or Instagram or Facebook or Apple would actually design. ... People don't want to scroll or double tap." Walked it as a new creator: Profile showed only "+ Add account" (a form before anything else), the video machine and Video words were two of six buttons, and after adding a clip the New texts / Make buttons were below the style settings. Now:
+- No account wall: a new creator gets "My account" at once (rename it in Edit profile; more from the name at the top).
+- Two big buttons at the top of the profile: **Make videos from a clip** (one tap opens the phone's video picker and lands in B-rolls with the clip cut) and **Words from a link**. The duplicate Video machine / Video words buttons are gone; Add inspo, Idea, Edit are a small row.
+- In B-rolls the New texts / Make / Save bar stays at the bottom of the screen while you scroll the parts (the page now clips its sides instead of hiding them, so sticky works).
+Guarded by `tests/studio-one-tap.test.cjs`.

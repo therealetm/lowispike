@@ -15,7 +15,7 @@
   var S = window.STUDIO; if (!S || window.StudioAcc) return;
   var D = document, KEY = 'lowi.studio.accounts.v1', esc = S.esc, $ = S.$, L = S.L;
   var W = {
-    accounts: ['Accounts', 'Accounts', 'Cuentas'], switchT: ['Switch account', 'Account wechseln', 'Cambiar de cuenta'], addAcc: ['Add account', 'Account hinzufügen', 'Añadir cuenta'],
+    accounts: ['Accounts', 'Accounts', 'Cuentas'], myAcc: ['My account', 'Mein Account', 'Mi cuenta'], makeV: ['Make videos from a clip', 'Videos aus einem Clip machen', 'Crear vídeos de un clip'], makeS: ['Pick a video, it is cut into short posts with text', 'Wähl ein Video, es wird zu kurzen Posts mit Text', 'Elige un vídeo, se corta en posts cortos con texto'], linkW: ['Words from a link', 'Worte aus einem Link', 'Palabras de un enlace'], linkS: ['Paste a TikTok link, get what is said and shown', 'TikTok-Link einfügen, sehen was gesagt und gezeigt wird', 'Pega un enlace de TikTok y ve lo que se dice y se muestra'], switchT: ['Switch account', 'Account wechseln', 'Cambiar de cuenta'], addAcc: ['Add account', 'Account hinzufügen', 'Añadir cuenta'],
     cloudLater: ['Saved on this phone. The cloud copy will follow.', 'Auf diesem Handy gespeichert. Die Cloud-Kopie folgt.', 'Guardado en este móvil. La copia en la nube llegará.'],
     trTo: ['Translate into', 'Übersetzen in', 'Traducir a'], trAny: ['Any language', 'Jede Sprache', 'Cualquier idioma'], trGo: ['Translate', 'Übersetzen', 'Traducir'],
     trWait: ['Translating…', 'Übersetze…', 'Traduciendo…'], trFail: ['Could not translate. Try again.', 'Übersetzen ging nicht. Nochmal versuchen.', 'No se pudo traducir. Inténtalo de nuevo.'],
@@ -65,15 +65,20 @@
 
   function render(main) {
     var a = cur();
-    if (!a) { main.innerHTML = '<div class="ap-empty">' + avatar(null, 76) + '<h2>' + esc(t('emptyT')) + '</h2><p>' + esc(t('emptyP')) + '</p><button class="btn pri" data-acc="add">+ ' + esc(t('addAcc')) + '</button>' + (signed ? '' : '<small>' + esc(t('local')) + '</small>') + '</div>'; return; }
+    /* 28 Nov 2026 (Emmanuel: "a lot of things ... take like 3 clicks or 4 clicks to get somewhere, where it should just take 1 click ... design
+       logic ... like TikTok or Instagram or Apple"): no "add an account first" wall. A new creator gets "My account" at once (rename it in
+       Edit profile, add more from the name at the top), so the two things people come for are right there. */
+    if (!a) { var nid = 'a' + Date.now().toString(36); A.list.push({id: nid, name: t('myAcc'), handle: '', bio: '', inspo: [], drafts: []}); A.cur = nid; persist(); a = cur(); }
     var list = items(S.sw()), stats = [[list.length, t('inspo')]];
     if (a.followers) stats.push([num(a.followers), t('followers')]); if (a.likes) stats.push([num(a.likes), t('likes')]);
     var h = '<div class="ap"><button class="ap-sw" data-acc="switch" aria-haspopup="dialog" aria-label="' + esc(t('switchT')) + '"><b>' + esc(a.name || a.handle) + '</b><span aria-hidden="true">▾</span>' + (A.list.length > 1 ? '<i>' + A.list.length + '</i>' : '') + '</button>' +
       avatar(a, 96) + (a.handle ? '<div class="ap-h">' + esc(a.handle) + '</div>' : '') +
       '<div class="ap-st">' + stats.map(function (s) { return '<span><b>' + esc(String(s[0])) + '</b>' + esc(s[1]) + '</span>'; }).join('') + '</div>' +
-      '<div class="ap-bt"><button class="btn pri" data-acc="pick">' + esc(t('addInspo')) + '</button><button class="btn" data-acc="idea">＋ ' + esc(t('idea')) + '</button><button class="btn" data-acc="edit">' + esc(t('editAcc')) + '</button>' + (a.link ? '<a class="btn ap-ln" href="' + esc(a.link) + '" target="_blank" rel="noopener noreferrer" aria-label="' + esc(t('openOn')) + '">↗</a>' : '') + '</div>' +
-      (window.StudioVM ? '<button class="btn pri ap-vw" data-acc="vm">' + esc(StudioVM.label()) + '</button>' : '') +   /* 24 Nov 2026: video-machine.js */
-      (window.StudioWords ? '<button class="btn ap-vw" data-acc="words">' + esc(StudioWords.label()) + '</button>' : '') +   /* 23 Nov 2026: video-words.js */
+      /* 28 Nov 2026: the two jobs people come for, one tap each: make videos (opens the phone's video picker at once) and words from a link */
+      '<div class="ap-go">' + (window.StudioVM && StudioVM.mount ? '<button class="ap-gob" data-acc="make"><span aria-hidden="true">🎬</span><b>' + esc(t('makeV')) + '</b><small>' + esc(t('makeS')) + '</small></button>' : '') +
+      (window.StudioWords ? '<button class="ap-gob" data-acc="words"><span aria-hidden="true">🔗</span><b>' + esc(t('linkW')) + '</b><small>' + esc(t('linkS')) + '</small></button>' : '') + '</div>' +
+      '<div class="ap-bt"><button class="btn" data-acc="pick">' + esc(t('addInspo')) + '</button><button class="btn" data-acc="idea">＋ ' + esc(t('idea')) + '</button><button class="btn" data-acc="edit">' + esc(t('editAcc')) + '</button>' + (a.link ? '<a class="btn ap-ln" href="' + esc(a.link) + '" target="_blank" rel="noopener noreferrer" aria-label="' + esc(t('openOn')) + '">↗</a>' : '') + '</div>' +
+      /* 28 Nov 2026: the separate Video machine and Video words buttons are the two big ones above now (the B-rolls tab below is the machine) */
       (a.bio ? '<p class="ap-bio">' + esc(a.bio) + '</p>' : '') +
       /* 24 Nov 2026 (Emmanuel: "a button where I can switch from inspo to storage"): Inspo | B-rolls. B-rolls shows the video machine's
          shelf, the chosen B-roll's parts, Fill texts and Save all (video-machine.js mount). */
@@ -260,6 +265,7 @@
     if (k === 'words') return window.StudioWords && StudioWords.open();
     if (k === 'pt') { PT = b.dataset.v === 'broll' ? 'broll' : 'inspo'; RM = false; DV = false; return S.render(); }
     if (k === 'vm') return window.StudioVM && StudioVM.open();
+    if (k === 'make') { PT = 'broll'; RM = false; DV = false; S.render(); var fp = D.getElementById('vmFileP'); if (fp) { try { fp.click(); } catch (e) { } } var sg = D.querySelector('.ap-seg'); if (sg) sg.scrollIntoView({block: 'start', behavior: 'smooth'}); return; }
     if (k === 'itr') return ideaTr(b.dataset.l, b);
     if (k === 'itrany') return ideaTr(($('#ideaAny') || {}).value, b);
     if (k === 'icopy') return ideaCopy(b);

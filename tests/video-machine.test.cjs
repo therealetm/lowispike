@@ -31,7 +31,7 @@ test('the AI writes from the creator\'s style and the picked playlist; owner onl
      signed-in person, with their own daily limit */
   assert.match(f, /if \(body\.action === "captions"\) \{\n\s+const w = await who\(req, "captions"\); if \(!w\.sub\) return out\(req, 401, \{ error: "sign_in" \}\);/);
   assert.match(f, /No medical claims, no diagnoses, no promises about blood sugar numbers\./);
-  const a = R('studio/accounts.js'); assert.match(a, /function style\(v\) \{/); assert.match(a, /window\.StudioVM \? '<button class="btn pri ap-vw" data-acc="vm">'/);
+  const a = R('studio/accounts.js'); assert.match(a, /function style\(v\) \{/); /* changed 28 Nov 2026: the video machine opens from the big 'Make videos from a clip' button (one tap: picker + B-rolls) */ assert.match(a, /window\.StudioVM && StudioVM\.mount \? '<button class="ap-gob" data-acc="make">/);
 });
 test('accounts.js reads the browser window as window (its W is the word list): the Video link and mic buttons show again', () => {
   const a = R('studio/accounts.js');

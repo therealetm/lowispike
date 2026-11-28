@@ -1,0 +1,20 @@
+// 28 Nov 2026 (Emmanuel: "the creator room ... a lot of things is not convenient enough ... It takes like 3 clicks or 4 clicks to get
+// somewhere, where it should just take 1 click ... something like TikTok or Instagram or Facebook or Apple would actually design").
+const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
+const R = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+test('no "add an account first" wall: a new creator gets My account at once', () => {
+  const a = R('studio/accounts.js');
+  assert.match(a, /if \(!a\) \{ var nid = 'a' \+ Date\.now\(\)\.toString\(36\); A\.list\.push\(\{id: nid, name: t\('myAcc'\)/);
+  assert.doesNotMatch(a, /if \(!a\) \{ main\.innerHTML = '<div class="ap-empty">/);
+});
+test('Make videos is one tap: the B-rolls tab and the phone video picker at once; Words from a link is one tap', () => {
+  const a = R('studio/accounts.js');
+  assert.match(a, /if \(k === 'make'\) \{ PT = 'broll'; RM = false; DV = false; S\.render\(\); var fp = D\.getElementById\('vmFileP'\); if \(fp\) \{ try \{ fp\.click\(\); \}/);
+  assert.match(a, /data-acc="words"><span aria-hidden="true">🔗<\/span>/);
+  for (const k of ['makeV', 'linkW', 'myAcc']) assert.match(a, new RegExp(k + ": \\['[^']+', '[^']+', '[^']+'\\]"), k);
+});
+test('the video machine actions stay at the bottom of the screen; the page clips instead of hiding so sticky works', () => {
+  const h = R('studio/index.html');
+  assert.match(h, /\.vm-prof > \.vm-acts:not\(\.vm-st-acts\)\{position:sticky;bottom:0;/);
+  assert.match(h, /html,body\{overflow-x:clip!important\}/);
+});

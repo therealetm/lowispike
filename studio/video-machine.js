@@ -710,7 +710,7 @@
     if (!S.dlg) return; x = x || {id: '', name: '', text: ''};
     S.dlg('<h2>' + esc(t('myStyle')) + '</h2><input id="vmStN" class="vm-tx" style="min-height:0" maxlength="40" placeholder="' + esc(t('styleName')) + '" value="' + esc(x.name) + '">' +
       '<textarea id="vmStT" class="vm-tx" rows="7" placeholder="' + esc(t('stylePh')) + '">' + esc(x.text) + '</textarea>' +
-      '<div class="vm-acts"><button class="btn pri" id="vmStS">' + esc(t('saveStyle')) + '</button>' + (x.id ? '<button class="btn" id="vmStD">' + esc(t('delStyle')) + '</button>' : '') + '</div>');
+      '<div class="vm-acts vm-st-acts"><button class="btn pri" id="vmStS">' + esc(t('saveStyle')) + '</button>' + (x.id ? '<button class="btn" id="vmStD">' + esc(t('delStyle')) + '</button>' : '') + '</div>');
     var g = function (id) { return D.getElementById(id); };
     if (g('vmStS')) g('vmStS').onclick = function () { StudioAcc.styleSave({id: x.id, name: g('vmStN').value, text: g('vmStT').value}); S.dlgClose(); S.toast('✓'); refresh(); };
     if (g('vmStD')) g('vmStD').onclick = function () { if (!confirm(t('delStyle') + '?')) return; StudioAcc.styleDel(x.id); S.dlgClose(); refresh(); };

@@ -47,8 +47,28 @@ test('drag rules by item id; the plate gets the strictest verdict; dark; one mea
   assert.strictEqual(K._plateOf([{ k: 'chicken', name: '' }, { k: 'pasta', name: '' }]).v, 'high');
   const h = R('fridge-kitchen.js'), c = R('fridge-kitchen.css');
   assert.match(h, /VB\.logMeal\(\{ id: 'kitchen-'/); assert.match(h, /A\.call\(\{ action: 'receipt'/);
-  assert.match(c, /background: radial-gradient\(120% 60% at 50% 0%, #15254a 0%, #0a1128 55%, #060912 100%\);/, 'dark like the app');
+  // changed 29 Nov 2026 (Emmanuel: "our dark luxury kitchen type of mood"): the navy room became a black and brass kitchen at night
+  assert.match(c, /background: radial-gradient\(90% 50% at 50% 0%, #2a2219 0%, #15120e 55%, #0a0908 100%\);/, 'dark like the app');
   assert.match(R('supabase/functions/lowi-ai/index.ts'), /if \(action === "receipt"\) \{/);
   assert.match(R('home-blooms-v2.js'), /if \(fn\(W\.LowiKitchen, 'open'\)\) \{ close\(true\); buzz\(8\); W\.LowiKitchen\.open\(\); return true; \}/);
   const S = /const S = (\{[\s\S]*?\n    \});/.exec(h)[1]; for (const [k, v] of Object.entries(vm.runInNewContext('(' + S + ')'))) assert.ok(v.length === 3 && v.every(x => x), k);
+});
+// 29 Nov 2026 (Emmanuel: "I want a proper game. Designed like those games ... a whole grocery store based off whole foods and insulin
+// friendly meals and insulin friendly ingredients ... in our dark luxury kitchen type of mood"): kitchen, market and cooking bench.
+test('the game: a market of whole foods (treats last), food pictures in colour, cooking on a board and in a pan, three languages', () => {
+  const { K } = boot({ v: 2, fridge: [{ k: 'salmon', name: '', n: 1 }, { k: 'broccoli', name: '', n: 2 }], cab: [], bag: [], list: [], buys: [] });
+  const A = K.AISLES; assert.strictEqual(A[A.length - 1][0], 'aTreats', 'treats are the last aisle');
+  for (const [, ks] of A) for (const k of ks) assert.ok(K.CAT[k], k);
+  assert.ok(A[A.length - 1][1].every(k => K.rate(k) !== 'ok'), 'only not-so-friendly food is under Sometimes');
+  assert.ok(A[0][1].filter(k => K.rate(k) === 'ok').length >= 8, 'the first aisle is insulin-friendly vegetables');
+  assert.ok(K.move('salmon|', 'tray', 'board')); assert.strictEqual(K._cook().board, 'salmon|');
+  assert.ok(K.move('broccoli|', 'tray', 'pan')); assert.ok(!K.move('broccoli|', 'tray', 'pan'), 'once in the pan');
+  assert.ok(!K.move('nope|', 'tray', 'board'), 'only food that is in your kitchen');
+  const h = R('fridge-kitchen.js');
+  assert.match(h, /ov\.setAttribute\('data-emoji', ''\)/, 'real colour food pictures, not outline icons');
+  assert.match(R('spirit.js'), /\[data-emoji\]/, 'the emoji-to-icon sweep leaves the kitchen alone');
+  for (const a of ['market', 'cook', 'receipt']) assert.match(h, new RegExp('data-kg="' + a + '"'));
+  const X = /Object\.assign\(S, (\{[\s\S]*?\n    \})\);/.exec(h)[1]; for (const [k, v] of Object.entries(vm.runInNewContext('(' + X + ')'))) assert.ok(v.length === 3 && v.every(x => x), k);
+  assert.match(R('fridge-kitchen.css'), /\.kg-pop \{ position: fixed;/);
+  assert.match(h, /minTop = hud \? hud\.getBoundingClientRect\(\)\.bottom \+ 6/, 'a food menu never covers the top bar');
 });

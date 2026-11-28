@@ -149,42 +149,6 @@
     }
     function kitchenWorth() { return st.fridge.concat(st.cab).reduce((a, i) => a + (+i.price || 0) * i.n, 0); }
 
-    /* ---------- the room ---------- */
-    let ov = null, sheet = '', toastT = 0, pan = [], drag = null, flow = null;
-    function face(it) { return it.img ? '<img class="kg-ph" alt="" loading="lazy" src="' + esc(it.img) + '">' : '<span class="kg-e" aria-hidden="true">' + ((CAT[it.k] && CAT[it.k].e) || '🛒') + '</span>'; }
-    function tile(it, zone, big) {
-        const r = rateOf(it);
-        return '<button type="button" class="kg-it' + (big ? ' big' : '') + '" data-kg-it="' + esc(it.id || it.k) + '" data-zone="' + zone + '" aria-label="' + esc(nameOf(it) + (it.n > 1 ? ', ' + it.n : '') + (it.price ? ', ' + eur(it.price) : '')) + '">' +
-            face(it) + (it.n > 1 ? '<b class="kg-n">' + it.n + '</b>' : '') + (r ? '<i class="kg-dot kg-' + r + '" aria-hidden="true"></i>' : '') +
-            (big ? '<span class="kg-nm">' + esc(nameOf(it)) + '</span>' + (it.price ? '<span class="kg-pr">' + esc(eur(it.price)) + '</span>' : '') : '') + '</button>';
-    }
-    function shelves(items, zone, rows, per) {
-        let h = ''; for (let r = 0; r < rows; r++) { const part = items.slice(r * per, (r + 1) * per); h += '<div class="kg-shelf">' + part.map(x => tile(x, zone)).join('') + '</div>'; }
-        const more = items.slice(rows * per); if (more.length) h += '<div class="kg-shelf kg-more">' + more.map(x => tile(x, zone)).join('') + '</div>';
-        return h;
-    }
-    function roomHTML() {
-        const fr = st.fridge, cb = st.cab, nl = st.list.length, empty = !fr.length && !cb.length, sp = spending();
-        return '<div class="kg-top"><button type="button" class="kg-x" data-kg="close" aria-label="' + esc(t('close')) + '">✕</button><b class="kg-title">' + esc(t('title')) + '</b>' +
-            '<button type="button" class="kg-tb" data-kg="spend" aria-label="' + esc(t('spend')) + '"><b>' + esc(eur(sp.month)) + '</b><small>' + esc(t('month')) + '</small></button>' +
-            '<button type="button" class="kg-tb kg-tl" data-kg="list" aria-label="' + esc(t('listT')) + '">📝' + (nl ? '<i>' + nl + '</i>' : '') + '</button></div>' +
-            (empty && !st.bag.length ? '<div class="kg-start"><span class="kg-start-i" aria-hidden="true">🧊</span><h2>' + esc(t('emptyT')) + '</h2><p>' + esc(t('emptyP')) + '</p>' +
-                '<button type="button" class="kg-big kg-pri" data-kg="receipt"><span aria-hidden="true">🧾</span>' + esc(t('receipt')) + '</button>' +
-                '<button type="button" class="kg-big" data-kg="food"><span aria-hidden="true">＋</span>' + esc(t('addFood')) + '</button></div>' :
-            '<div class="kg-room">' +
-            '<div class="kg-fridge" data-drop="fridge" aria-label="' + esc(t('fridge')) + '"><small class="kg-label">' + esc(t('fridge')) + '</small><div class="kg-fin">' + (fr.length ? shelves(fr, 'fridge', 4, 4) : '<p class="kg-empty">' + esc(t('emptyFridge')) + '</p>') + '</div></div>' +
-            '<div class="kg-side"><div class="kg-cab" data-drop="cab" aria-label="' + esc(t('cab')) + '"><small class="kg-label">' + esc(t('cab')) + '</small><div class="kg-cin">' + (cb.length ? shelves(cb, 'cab', 3, 3) : '<p class="kg-empty">' + esc(t('emptyCab')) + '</p>') + '</div></div>' +
-            '<div class="kg-bin" data-drop="bin" aria-label="' + esc(t('bin')) + '"><span class="kg-can" aria-hidden="true">🗑️</span><small>' + esc(t('bin')) + '</small></div></div>' +
-            '</div>' +
-            '<div class="kg-acts"><button type="button" class="kg-act" data-kg="receipt"><span aria-hidden="true">🧾</span>' + esc(t('receipt')) + '</button>' +
-            '<button type="button" class="kg-act" data-kg="food"><span aria-hidden="true">＋</span>' + esc(t('addFood')) + '</button>' +
-            '<button type="button" class="kg-act kg-pri" data-kg="cook"><span aria-hidden="true">🍳</span>' + esc(t('cook')) + '</button></div>') +
-            '<div class="kg-sheet" hidden></div><div class="kg-toast" role="status"></div>';
-    }
-    function paint() { if (!ov) return; const keep = sheet; ov.innerHTML = roomHTML(); sheet = ''; if (keep === 'bag' && st.bag.length) openSheet('bag'); else if (keep && keep !== 'bag') openSheet(keep); }
-    function toast(m) { const e = ov && ov.querySelector('.kg-toast'); if (!e) return; e.textContent = m; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 2600); }
-    const head = (title, act) => '<div class="kg-sh-h"><b>' + esc(title) + '</b><button type="button" class="kg-close" data-kg="' + (act || 'shut') + '">' + esc(t(act === 'tofood' ? 'back' : 'done')) + '</button></div>';
-
     /* ---------- shop products (data/shop/<shop>.json) ---------- */
     const shopCache = {};
     function shopData(id) { if (!shopCache[id]) shopCache[id] = fetch('data/shop/' + id + '.json').then(r => { if (!r.ok) throw new Error('x'); return r.json(); }).catch(e => { delete shopCache[id]; throw e; }); return shopCache[id]; }
@@ -217,7 +181,130 @@
         return use.sort((a, b) => (b.sc - a.sc) || ((b.img ? 1 : 0) - (a.img ? 1 : 0))).slice(0, 60);
     }
 
-    /* ---------- sheets ---------- */
+    /* ---------- the game (29 Nov 2026) ----------
+       Emmanuel: "a lot of the things that you made don't even make sense ... I want a proper game. Designed like those games ... You already
+       know all the food that is insulin friendly ... You could even design a whole grocery store based off whole foods and insulin friendly
+       meals and insulin friendly ingredients. I want these apps that I'm showing you replicated, but just obviously in our dark luxury
+       kitchen type of mood." (His examples: Fill the Fridge, Organise the fridge, Cook & Chill, Royal Cooking.)
+       Three scenes, all real food pictures (colour emoji, never the app's outline icons: [data-emoji]):
+       - Kitchen: a black and brass kitchen, a lit French-door fridge with glass shelves and a door for drinks, a walnut pantry with glass
+         doors, wire baskets with your new shopping on a black marble counter, a steel bin. Drag food from a basket into the fridge or the
+         pantry (or tap it and it flies to its place). Drag food from a shelf into the bin and it lands on your shopping list.
+       - Market: a dark luxury grocery of whole foods, aisle by aisle, insulin-friendly food first, treats last under "Sometimes". Tap a food
+         and it flies into your basket; its price tag (from your receipts, or tap it to pick the shop's product and price). Take it home.
+       - Cook: ingredients on a tray, a cutting board, an induction stove and a plate. Put a food on the board and chop it (tap, tap, tap;
+         eggs crack, liquids pour), slide it into the pan, turn on the heat, stir, plate it: the plate gets the app's insulin check, and
+         "I ate this" logs it as a meal. */
+    Object.assign(S, {
+        market: ['Market', 'Markt', 'Mercado'], cookS: ['Cook', 'Kochen', 'Cocinar'], receiptS: ['Receipt', 'Kassenbon', 'Ticket'],
+        emptyHint: ['Fill your fridge: shop at the market or add a receipt.', 'Füll deinen Kühlschrank: kauf im Markt ein oder füg einen Kassenbon hinzu.', 'Llena tu nevera: compra en el mercado o añade un ticket.'],
+        basketHint: ['Drag your shopping into the fridge or the pantry', 'Zieh deinen Einkauf in den Kühlschrank oder die Speisekammer', 'Arrastra tu compra a la nevera o la despensa'],
+        pantry: ['Pantry', 'Vorrat', 'Despensa'], door: ['Door', 'Tür', 'Puerta'],
+        aProduce: ['Fresh vegetables', 'Frisches Gemüse', 'Verduras frescas'], aFruit: ['Fruit', 'Obst', 'Fruta'], aProtein: ['Meat, fish and eggs', 'Fleisch, Fisch und Eier', 'Carne, pescado y huevos'],
+        aDairy: ['Dairy', 'Milchprodukte', 'Lácteos'], aPantry: ['Pantry', 'Vorrat', 'Despensa'], aDrinks: ['Drinks', 'Getränke', 'Bebidas'], aTreats: ['Sometimes', 'Ab und zu', 'De vez en cuando'],
+        takeHome: ['Take it home', 'Mit nach Hause', 'Llévalo a casa'], inBasket: ['in your basket', 'im Korb', 'en tu cesta'], tapToBuy: ['Tap a food to put it in your basket', 'Tipp auf ein Essen, dann kommt es in deinen Korb', 'Toca una comida para ponerla en tu cesta'],
+        setPrice: ['Price', 'Preis', 'Precio'],
+        tray: ['Your ingredients', 'Deine Zutaten', 'Tus ingredientes'], trayEmpty: ['Your fridge is empty. Shop at the market first.', 'Dein Kühlschrank ist leer. Kauf zuerst im Markt ein.', 'Tu nevera está vacía. Compra primero en el mercado.'],
+        step1: ['Tap a food to put it on the board', 'Tipp auf ein Essen, dann kommt es aufs Brett', 'Toca un alimento para ponerlo en la tabla'],
+        chop: ['Chop', 'Schneiden', 'Cortar'], crack: ['Crack', 'Aufschlagen', 'Cascar'], pour: ['Pour', 'Eingießen', 'Verter'],
+        toPan: ['Into the pan', 'In die Pfanne', 'A la sartén'], heat: ['Heat', 'Hitze', 'Fuego'], stir: ['Stir', 'Rühren', 'Remover'], plateIt: ['Plate it', 'Anrichten', 'Emplatar'],
+        cooked: ['Cooked!', 'Fertig!', '¡Listo!'], newDish: ['New dish', 'Neues Gericht', 'Nuevo plato']
+    });
+    const DOOR = { milk: 1, juice: 1, cola: 1, water: 1 };
+    const AISLES = [
+        ['aProduce', ['broccoli', 'spinach', 'lettuce', 'cucumber', 'tomato', 'pepper', 'zucchini', 'mushroom', 'carrot', 'onion', 'garlic', 'avocado', 'olives', 'lemon']],
+        ['aProtein', ['eggs', 'chicken', 'beef', 'mince', 'fish', 'salmon', 'shrimp', 'tuna', 'tofu', 'beans', 'lentils', 'sausage', 'bacon']],
+        ['aDairy', ['quark', 'yogurt', 'cheese', 'butter', 'cream', 'milk']],
+        ['aFruit', ['berries', 'strawberry', 'apple', 'banana']],
+        ['aPantry', ['almonds', 'nuts', 'seeds', 'oil', 'salt', 'oats', 'sweetpotato', 'potato', 'rice', 'pasta', 'bread', 'coffee', 'tea']],
+        ['aDrinks', ['water', 'juice', 'cola']],
+        ['aTreats', ['chocolate', 'cookies', 'cake', 'chips', 'popcorn', 'cereal', 'honey']]
+    ];
+    const art = it => (it && CAT[it.k] && CAT[it.k].e) || (it && it.at === 'c' ? '🥫' : '🛍️');
+    const ACTION = k => k === 'eggs' ? 'crack' : /^(milk|cream|oil|juice|cola|water)$/.test(k) ? 'pour' : 'chop';
+    const priceOfK = k => { for (let b = st.buys.length - 1; b >= 0; b--) for (const i of st.buys[b].items) if (i.k === k && i.price > 0) return i.price; return 0; };
+
+    let ov = null, sheet = '', toastT = 0, drag = null, flow = null, scene = 'kitchen', ck = null;
+    function food(it, zone, opt) {
+        opt = opt || {};
+        const r = rateOf(it);
+        return '<button type="button" class="kg-f' + (opt.cls ? ' ' + opt.cls : '') + '" data-kg-it="' + esc(it.id || it.k) + '" data-zone="' + zone + '" aria-label="' + esc(nameOf(it) + (it.n > 1 ? ', ' + it.n : '') + (it.price ? ', ' + eur(it.price) : '')) + '">' +
+            '<span class="kg-fe">' + art(it) + '</span>' + (it.n > 1 ? '<b class="kg-n">' + it.n + '</b>' : '') + (r && opt.dot !== false ? '<i class="kg-dot kg-' + r + '" aria-hidden="true"></i>' : '') + (opt.label ? '<span class="kg-fl">' + esc(opt.label) + '</span>' : '') + '</button>';
+    }
+    function shelfRows(items, per, min) {
+        const rows = Math.max(min, Math.ceil(items.length / per)); let h = '';
+        for (let r = 0; r < rows; r++) h += '<div class="kg-sh">' + items.slice(r * per, (r + 1) * per).map(x => food(x, x.__z)).join('') + '<i class="kg-glass" aria-hidden="true"></i></div>';
+        return h;
+    }
+    function kitchenHTML() {
+        const main = st.fridge.filter(x => !DOOR[x.k]).map(x => Object.assign({ __z: 'fridge' }, x)), door = st.fridge.filter(x => DOOR[x.k]).map(x => Object.assign({ __z: 'fridge' }, x));
+        const pan = st.cab.map(x => Object.assign({ __z: 'cab' }, x)), sp = spending(), nl = st.list.length, empty = !st.fridge.length && !st.cab.length && !st.bag.length;
+        const baskets = [0, 1, 2].map(b => st.bag.filter((x, i) => i % 3 === b));
+        return '<div class="kg-hud"><button type="button" class="kg-x" data-kg="close" aria-label="' + esc(t('close')) + '">✕</button><b class="kg-title">' + esc(t('title')) + '</b>' +
+            '<button type="button" class="kg-pill" data-kg="spend" aria-label="' + esc(t('spend')) + '"><span class="kg-coin">€</span><b>' + esc(eur(sp.month)) + '</b></button>' +
+            '<button type="button" class="kg-pill kg-pl" data-kg="list" aria-label="' + esc(t('listT')) + '">📝' + (nl ? '<i>' + nl + '</i>' : '') + '</button></div>' +
+            '<div class="kg-stage">' +
+            '<div class="kg-fridge" data-drop="fridge" aria-label="' + esc(t('fridge')) + '"><div class="kg-fbody"><i class="kg-led" aria-hidden="true"></i>' +
+            '<div class="kg-fin">' + shelfRows(main, 3, 4) + '</div><div class="kg-door" aria-label="' + esc(t('door')) + '">' + shelfRows(door, 1, 4) + '</div></div>' +
+            '<i class="kg-handle l" aria-hidden="true"></i><i class="kg-handle r" aria-hidden="true"></i><small class="kg-tag">' + esc(t('fridge')) + '</small></div>' +
+            '<div class="kg-pantry" data-drop="cab" aria-label="' + esc(t('pantry')) + '"><div class="kg-pin">' + shelfRows(pan, 2, 4) + '</div><i class="kg-knob" aria-hidden="true"></i><small class="kg-tag">' + esc(t('pantry')) + '</small></div>' +
+            '</div>' +
+            '<div class="kg-counter">' + (empty ? '<p class="kg-hint1">' + esc(t('emptyHint')) + '</p>' : st.bag.length ? '<p class="kg-hint1">↑ ' + esc(t('basketHint')) + '</p>' : '') +
+            '<div class="kg-baskets">' + baskets.map(b => '<div class="kg-basket"><div class="kg-bin-in">' + b.slice(0, 5).map(x => food(x, 'bag', { dot: false })).join('') + '</div><i class="kg-wire" aria-hidden="true"></i>' + (b.length > 5 ? '<b class="kg-more">+' + (b.length - 5) + '</b>' : '') + '</div>').join('') +
+            '<div class="kg-trash" data-drop="bin" aria-label="' + esc(t('bin')) + '"><i class="kg-lid" aria-hidden="true"></i><i class="kg-can" aria-hidden="true"></i><small>' + esc(t('bin')) + '</small></div></div></div>' +
+            '<div class="kg-bar"><button type="button" class="kg-rb' + (empty ? ' kg-glow' : '') + '" data-kg="market"><span>🛒</span><b>' + esc(t('market')) + '</b></button>' +
+            '<button type="button" class="kg-rb" data-kg="receipt"><span>🧾</span><b>' + esc(t('receiptS')) + '</b></button>' +
+            '<button type="button" class="kg-rb kg-hot" data-kg="cook"><span>🍳</span><b>' + esc(t('cookS')) + '</b></button></div>';
+    }
+    function marketHTML() {
+        const n = st.bag.reduce((a, x) => a + x.n, 0);
+        const words = k => esc([].concat(CAT[k].n, CAT[k].w.split('|')).join(' ').toLowerCase());
+        return '<div class="kg-hud"><button type="button" class="kg-x" data-kg="home" aria-label="' + esc(t('back')) + '">‹</button><b class="kg-title">' + esc(t('market')) + '</b></div>' +
+            '<div class="kg-mk"><input class="kg-find" type="search" data-mic placeholder="' + esc(t('find')) + '" aria-label="' + esc(t('find')) + '"><p class="kg-mkh">' + esc(t('tapToBuy')) + '</p>' +
+            AISLES.map(([a, ks]) => { const list = ks.filter(k => CAT[k]); if (!list.length) return '';
+                return '<section class="kg-aisle' + (a === 'aTreats' ? ' kg-treat' : '') + '"><h3>' + esc(t(a)) + '</h3><div class="kg-plank">' + list.map(k => { const p = priceOfK(k);
+                    return '<div class="kg-slot" data-q="' + words(k) + '">' + food({ id: k, k, name: '', n: 1 }, 'market', { label: catName(k) }) + '<button type="button" class="kg-ptag" data-kg="price" data-k="' + k + '">' + (p ? esc(eur(p)) : esc(t('setPrice'))) + '</button></div>'; }).join('') + '</div></section>'; }).join('') +
+            '</div><div class="kg-cart"><span class="kg-cartb" data-cart>🧺<b' + (n ? '' : ' hidden') + '>' + n + '</b></span><span class="kg-carts">' + esc(n + ' ' + t('inBasket')) + '</span><button type="button" class="kg-go" data-kg="home"' + (n ? '' : ' disabled') + '>' + esc(t('takeHome')) + '</button></div>';
+    }
+    function cookHTML() {
+        const have = st.fridge.concat(st.cab), c = ck, onBoard = c.board ? (find('fridge', c.board) || find('cab', c.board)) : null;
+        const act = onBoard ? ACTION(onBoard.k) : 'chop', done = onBoard && c.chops >= 3;
+        const pieces = it => [0, 1, 2].map(i => '<span class="kg-pc p' + i + '">' + art(it) + '</span>').join('');
+        return '<div class="kg-hud"><button type="button" class="kg-x" data-kg="home" aria-label="' + esc(t('back')) + '">‹</button><b class="kg-title">' + esc(t('cookS')) + '</b></div>' +
+            '<div class="kg-tray"><small>' + esc(t('tray')) + '</small><div class="kg-trow">' + (have.length ? have.map(x => food(x, 'tray')).join('') : '<p class="kg-hint">' + esc(t('trayEmpty')) + '</p>') + '</div></div>' +
+            '<div class="kg-bench">' +
+            '<div class="kg-board' + (onBoard ? ' has' : '') + '" data-drop="board">' + (onBoard ? (done ? '<div class="kg-cut">' + pieces(onBoard) + '</div>' : '<span class="kg-whole' + (c.hit ? ' hit' : '') + '">' + art(onBoard) + '</span>') + '<i class="kg-knife' + (c.hit ? ' down' : '') + '" aria-hidden="true">' + (act === 'chop' ? '🔪' : act === 'crack' ? '🥄' : '🫗') + '</i>' +
+                '<div class="kg-dots3">' + [0, 1, 2].map(i => '<i class="' + (i < c.chops ? 'on' : '') + '"></i>').join('') + '</div>' : '<span class="kg-boardh">' + esc(t('step1')) + '</span>') + '</div>' +
+            '<div class="kg-stove' + (c.heat ? ' on' : '') + '"><div class="kg-ring" style="--p:' + Math.round(c.prog * 100) + '"></div><div class="kg-pan" data-drop="pan">' + c.pan.map((id, i) => { const it = find('fridge', id) || find('cab', id); return it ? '<span class="kg-pp" style="--i:' + i + '">' + pieces(it) + '</span>' : ''; }).join('') +
+                (c.heat && c.pan.length ? '<i class="kg-steam s1"></i><i class="kg-steam s2"></i><i class="kg-steam s3"></i>' : '') + '</div><i class="kg-phandle" aria-hidden="true"></i></div></div>' +
+            '<div class="kg-cbar">' + (onBoard ? (done ? '<button type="button" class="kg-cb kg-hot" data-kg="topan">' + esc(t('toPan')) + ' →</button>' : '<button type="button" class="kg-cb kg-hot kg-big" data-kg="chop">' + esc(t(act)) + '</button>')
+                : '<button type="button" class="kg-cb' + (c.heat ? ' on' : '') + '" data-kg="heat"' + (c.pan.length ? '' : ' disabled') + '>🔥 ' + esc(t('heat')) + '</button><button type="button" class="kg-cb" data-kg="stir"' + (c.heat && c.pan.length ? '' : ' disabled') + '>🥄 ' + esc(t('stir')) + '</button><button type="button" class="kg-cb kg-hot" data-kg="plate"' + (c.pan.length ? '' : ' disabled') + '>🍽️ ' + esc(t('plateIt')) + '</button>') + '</div>';
+    }
+    function paint() {
+        if (!ov) return;
+        const keep = sheet, mk = ov.querySelector('.kg-mk'), mkTop = mk ? mk.scrollTop : 0; ov.className = 'kg kg-' + scene; ov.setAttribute('data-emoji', '');
+        ov.innerHTML = (scene === 'market' ? marketHTML() : scene === 'cook' ? cookHTML() : kitchenHTML()) + '<div class="kg-sheet" hidden></div><div class="kg-toast" role="status"></div>';
+        sheet = ''; if (keep) openSheet(keep, { keepScroll: true });
+        const f = ov.querySelector('.kg-mk .kg-find'); if (f) f.addEventListener('input', () => { const q = f.value.toLowerCase().trim(); ov.querySelectorAll('.kg-slot').forEach(s => { s.hidden = !!q && s.dataset.q.indexOf(q) < 0; }); ov.querySelectorAll('.kg-aisle').forEach(a => { a.hidden = !a.querySelector('.kg-slot:not([hidden])'); }); });
+        if (scene === 'market' && mkTop) { const m = ov.querySelector('.kg-mk'); if (m) m.scrollTop = mkTop; }
+        try { if (W.LowiMic && W.LowiMic.refresh) W.LowiMic.refresh(); } catch (e) { }
+    }
+    function go(sc) { scene = sc; if (sc === 'cook') ck = ck || newCook(); else stopHeat(); flow = null; shut(); paint(); const m = ov.querySelector('.kg-mk'); if (m) m.scrollTop = 0; }
+    const newCook = () => ({ board: '', chops: 0, pan: [], heat: false, prog: 0, hit: false });
+    function toast(m) { const e = ov && ov.querySelector('.kg-toast'); if (!e) return; e.textContent = m; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 2600); }
+    const head = (title, act) => '<div class="kg-sh-h"><b>' + esc(title) + '</b><button type="button" class="kg-close" data-kg="' + (act || 'shut') + '">' + esc(t(act === 'shut' || !act ? 'done' : 'back')) + '</button></div>';
+    /* a food flies from one place to another (game feel) */
+    function fly(fromEl, toEl, emoji, done) {
+        try {
+            if (!fromEl || !toEl || !ov.animate) { if (done) done(); return; }
+            const a = fromEl.getBoundingClientRect(), b = toEl.getBoundingClientRect(), g = D.createElement('div'); g.className = 'kg-fly'; g.textContent = emoji; ov.appendChild(g);
+            const x0 = a.left + a.width / 2 - 30, y0 = a.top + a.height / 2 - 30, x1 = b.left + b.width / 2 - 30, y1 = b.top + Math.min(b.height / 2, 60) - 30;
+            const an = g.animate([{ transform: 'translate(' + x0 + 'px,' + y0 + 'px) scale(1)' }, { transform: 'translate(' + ((x0 + x1) / 2) + 'px,' + (Math.min(y0, y1) - 80) + 'px) scale(1.25)', offset: .5 }, { transform: 'translate(' + x1 + 'px,' + y1 + 'px) scale(.7)' }], { duration: 520, easing: 'cubic-bezier(.3,.7,.4,1)' });
+            an.onfinish = () => { g.remove(); toEl.classList.add('kg-bump'); setTimeout(() => toEl.classList.remove('kg-bump'), 300); if (done) done(); };
+        } catch (e) { if (done) done(); }
+    }
+
+    /* ---------- sheets (receipt, review, which shop, list, spending) ---------- */
     function openSheet(kind, opt) {
         const sh = ov && ov.querySelector('.kg-sheet'); if (!sh) return;
         sheet = kind; sh.hidden = false; sh.className = 'kg-sheet kg-s-' + kind; opt = opt || {};
@@ -231,30 +318,22 @@
         } else if (kind === 'review') {
             const R = flow && flow.receipts || [];
             h = head(t('rcCheck')) + '<p class="kg-hint">' + esc(t('rcHint')) + '</p>' + R.map((r, ri) => '<div class="kg-rc"><div class="kg-rch"><b>' + esc(r.store || '🧾') + '</b><small>' + esc(r.date || '') + '</small></div>' +
-                r.items.map((i, ii) => '<label class="kg-rl' + (i.on ? '' : ' off') + '"><input type="checkbox" data-rc="' + ri + ':' + ii + '"' + (i.on ? ' checked' : '') + '><span class="kg-rle" aria-hidden="true">' + ((CAT[i.k] && CAT[i.k].e) || (i.food ? '🛒' : '👕')) + '</span><span class="kg-rln">' + esc(i.name) + (i.qty > 1 ? ' <em>× ' + i.qty + '</em>' : '') + (i.food ? '' : ' <em>· ' + esc(t('notFood')) + '</em>') + '</span>' +
+                r.items.map((i, ii) => '<label class="kg-rl' + (i.on ? '' : ' off') + '"><input type="checkbox" data-rc="' + ri + ':' + ii + '"' + (i.on ? ' checked' : '') + '><span class="kg-rle" aria-hidden="true">' + ((CAT[i.k] && CAT[i.k].e) || (i.food ? '🛍️' : '👕')) + '</span><span class="kg-rln">' + esc(i.name) + (i.qty > 1 ? ' <em>× ' + i.qty + '</em>' : '') + (i.food ? '' : ' <em>· ' + esc(t('notFood')) + '</em>') + '</span>' +
                     '<input class="kg-rp" type="text" inputmode="decimal" data-rp="' + ri + ':' + ii + '" value="' + esc(i.total ? String(i.total.toFixed(2)).replace('.', li() ? ',' : '.') : '') + '" aria-label="' + esc(t('price')) + '"></label>').join('') + '</div>').join('') +
                 '<div class="kg-rt"><span>' + esc(t('total')) + '</span><b data-kg-rt>' + esc(eur(reviewTotal())) + '</b></div><button type="button" class="kg-btn kg-pri kg-wide" data-kg="rcput">' + esc(t('rcPut')) + '</button>';
-        } else if (kind === 'food') {
-            const q = String(opt.q || '').toLowerCase().trim();
-            const all = C.filter(r => !q || [r[2], r[3], r[4]].concat(r[6].split('|')).some(n => n && n.toLowerCase().indexOf(q) >= 0));
-            h = head(t('pick')) + '<input class="kg-find" type="search" data-mic placeholder="' + esc(t('find')) + '" value="' + esc(opt.q || '') + '" aria-label="' + esc(t('find')) + '">' +
-                '<div class="kg-grid kg-cat">' + all.map(r => tile({ id: r[0], k: r[0], name: '', n: 1 }, 'catalog', true)).join('') + '</div>';
         } else if (kind === 'which') {
             const k = flow.k, c = CAT[k], before = flow.before || [];
-            h = head(c.n[li()] || c.n[0], 'tofood') +
+            h = head((c.e + ' ') + (c.n[li()] || c.n[0])) +
                 (before.length ? '<p class="kg-sub">' + esc(t('boughtBefore')) + '</p><div class="kg-prods">' + before.map((p, i) => prodRow(p, 'b' + i)).join('') + '</div>' : '') +
                 '<p class="kg-sub">' + esc(t('which')) + '</p><div class="kg-shops">' + SHOPS.map(s => '<button type="button" class="kg-chip' + (flow.shop === s[0] ? ' on' : '') + '" data-kg="shop" data-s="' + s[0] + '">' + esc(s[1]) + '</button>').join('') +
                 '<button type="button" class="kg-chip' + (flow.shop === '-' ? ' on' : '') + '" data-kg="shop" data-s="-">' + esc(t('anyShop')) + '</button></div>' +
                 (flow.shop && flow.shop !== '-' ? (flow.loading ? '<p class="kg-hint">' + esc(t('loading')) + '</p>' : (flow.prods.length ? '<div class="kg-prods">' + flow.prods.map((p, i) => prodRow(p, 'p' + i)).join('') + '</div>' : '<p class="kg-hint">' + esc(t('noProd')) + '</p>')) : '') +
                 '<div class="kg-buy"><label><span>' + esc(t('price')) + '</span><input class="kg-price" type="text" inputmode="decimal" placeholder="0,00" value="' + esc(flow.price ? String(flow.price.toFixed(2)).replace('.', li() ? ',' : '.') : '') + '"></label>' +
                 '<div class="kg-qty"><span>' + esc(t('howMany')) + '</span><button type="button" data-kg="qm" aria-label="−">−</button><b>' + flow.n + '</b><button type="button" data-kg="qp" aria-label="+">+</button></div></div>' +
-                '<div class="kg-sel">' + (flow.pick ? face(flow.pick) + '<span>' + esc(flow.pick.name) + '</span>' : face({ k }) + '<span>' + esc(catName(k)) + '</span>') + '</div>' +
+                '<div class="kg-sel">' + (flow.pick && flow.pick.img ? '<img class="kg-ph" alt="" src="' + esc(flow.pick.img) + '">' : '<span class="kg-e">' + c.e + '</span>') + '<span>' + esc(flow.pick ? flow.pick.name : catName(k)) + '</span></div>' +
                 '<button type="button" class="kg-btn kg-pri kg-wide" data-kg="addit">' + esc(t('add')) + '</button>';
-        } else if (kind === 'bag') {
-            h = head(t('bag')) + '<p class="kg-hint">' + esc(t('bagHint')) + '</p><div class="kg-grid">' + st.bag.map(x => tile(x, 'bag', true)).join('') + '</div>' +
-                '<button type="button" class="kg-btn kg-pri kg-wide" data-kg="allaway">' + esc(t('allAway')) + '</button>';
         } else if (kind === 'list') {
-            h = head(t('listT')) + (st.list.length ? '<ul class="kg-list">' + st.list.map(x => '<li>' + face(x) + '<span class="kg-ln">' + esc(nameOf(x)) + (x.n > 1 ? ' × ' + x.n : '') + (x.price ? ' <em>' + esc(eur(x.price)) + '</em>' : '') + '</span>' +
+            h = head(t('listT')) + (st.list.length ? '<ul class="kg-list">' + st.list.map(x => '<li><span class="kg-le">' + art(x) + '</span><span class="kg-ln">' + esc(nameOf(x)) + (x.n > 1 ? ' × ' + x.n : '') + (x.price ? ' <em>' + esc(eur(x.price)) + '</em>' : '') + '</span>' +
                 '<button type="button" class="kg-btn kg-sm kg-pri" data-kg="bought" data-id="' + esc(x.id) + '">' + esc(t('bought')) + '</button><button type="button" class="kg-del" data-kg="unlist" data-id="' + esc(x.id) + '" aria-label="' + esc(t('remove')) + '">✕</button></li>').join('') + '</ul>'
                 : '<p class="kg-hint">' + esc(t('listEmpty')) + '</p>') +
                 '<div class="kg-row">' + (st.list.length ? '<button type="button" class="kg-btn" data-kg="share">' + esc(t('share')) + '</button>' : '') + '</div>';
@@ -267,28 +346,22 @@
                     '<div class="kg-tr kg-tt"><span>' + esc(t('allCost')) + '</span><span></span><span>' + esc(eur(sp.tot.week)) + '</span><span>' + esc(eur(sp.tot.month)) + '</span><span>' + esc(eur(sp.tot.year)) + '</span></div></div>' +
                     '<p class="kg-hint kg-small">' + esc(eur(sp.tot.year)) + ' ' + esc(t('perYear')) + '</p><button type="button" class="kg-btn kg-wide" data-kg="sharesp">' + esc(t('shareSp')) + '</button>'
                     : '<p class="kg-hint">' + esc(t('spEmpty')) + '</p><button type="button" class="kg-btn kg-pri kg-wide" data-kg="receipt">🧾 ' + esc(t('receipt')) + '</button>');
-        } else if (kind === 'cook') {
-            const have = st.fridge.concat(st.cab);
-            h = head(t('cookT')) + (have.length ? '<div class="kg-stove"><div class="kg-pan" data-drop="pan">' + (pan.length ? pan.map(id => { const it = find('fridge', id) || find('cab', id); return it ? '<button type="button" class="kg-inpan" data-kg="unpan" data-id="' + esc(id) + '" aria-label="' + esc(nameOf(it)) + '">' + face(it) + '</button>' : ''; }).join('') : '<span class="kg-panhint">' + esc(t('cookHint')) + '</span>') + '</div></div>' +
-                '<div class="kg-grid kg-pick">' + have.map(x => tile(x, 'pick', true)).join('') + '</div>' +
-                '<button type="button" class="kg-btn kg-pri kg-wide" data-kg="cookgo"' + (pan.length ? '' : ' disabled') + '>🍳 ' + esc(t('cookGo')) + '</button>'
-                : '<p class="kg-hint">' + esc(t('cookEmpty')) + '</p><button type="button" class="kg-btn kg-pri kg-wide" data-kg="receipt">🧾 ' + esc(t('receipt')) + '</button>');
         } else if (kind === 'plate') {
             const p = opt;
-            h = head(t('plate')) + '<div class="kg-plate"><div class="kg-dish">' + p.items.map(it => '<span>' + face(it) + '</span>').join('') + '</div><b class="kg-dname">' + esc(p.title) + '</b>' +
+            h = head(t('cooked')) + '<div class="kg-plate"><div class="kg-dish">' + p.items.map(it => '<span>' + art(it) + '</span>').join('') + '</div><b class="kg-dname">' + esc(p.title) + '</b>' +
                 '<span class="kg-verdict kg-v-' + p.v + '">' + esc(t(p.v)) + '</span></div>' +
-                '<div class="kg-row"><button type="button" class="kg-btn" data-kg="cook">' + esc(t('again')) + '</button><button type="button" class="kg-btn kg-pri" data-kg="ate">' + esc(t('ate')) + '</button></div>';
+                '<div class="kg-row"><button type="button" class="kg-btn" data-kg="newdish">' + esc(t('newDish')) + '</button><button type="button" class="kg-btn kg-pri" data-kg="ate">' + esc(t('ate')) + '</button></div>';
             sh.dataset.plate = JSON.stringify({ ids: p.ids, title: p.title, v: p.v });
         }
-        sh.innerHTML = h; sh.scrollTop = opt.keepScroll ? sh.scrollTop : 0;
-        const f = sh.querySelector('.kg-find'); if (f) f.addEventListener('input', () => { const pos = f.selectionStart; openSheet('food', { q: f.value }); const g = ov.querySelector('.kg-find'); if (g) { g.focus(); try { g.setSelectionRange(pos, pos); } catch (e) { } } });
+        const keepTop = opt.keepScroll ? sh.scrollTop : 0;
+        sh.innerHTML = h; sh.scrollTop = keepTop;
         const fi = sh.querySelector('[data-kg-file]'); if (fi) fi.addEventListener('change', () => { const files = [].slice.call(fi.files || []); if (files.length) readReceipts({ files }); });
         sh.querySelectorAll('[data-rc]').forEach(c => c.addEventListener('change', () => { const [a, b] = c.dataset.rc.split(':').map(Number); flow.receipts[a].items[b].on = c.checked; c.closest('.kg-rl').classList.toggle('off', !c.checked); const tt = sh.querySelector('[data-kg-rt]'); if (tt) tt.textContent = eur(reviewTotal()); }));
         sh.querySelectorAll('[data-rp]').forEach(c => c.addEventListener('input', () => { const [a, b] = c.dataset.rp.split(':').map(Number), v = money(c.value); const it = flow.receipts[a].items[b]; it.total = v; it.price = it.qty ? Math.round(v / it.qty * 100) / 100 : v; const tt = sh.querySelector('[data-kg-rt]'); if (tt) tt.textContent = eur(reviewTotal()); }));
         const pr = sh.querySelector('.kg-price'); if (pr) pr.addEventListener('input', () => { flow.price = money(pr.value); });
         try { if (W.LowiMic && W.LowiMic.refresh) W.LowiMic.refresh(); } catch (e) { }
     }
-    function prodRow(p, id) { const on = flow.pick && flow.pick.name === p.name; return '<button type="button" class="kg-prod' + (on ? ' on' : '') + '" data-kg="prod" data-p="' + id + '">' + (p.img ? '<img alt="" loading="lazy" src="' + esc(p.img) + '">' : '<span class="kg-e">' + ((CAT[flow.k] && CAT[flow.k].e) || '🛒') + '</span>') + '<span><b>' + esc(p.name) + '</b><small>' + esc([p.brand, p.size, p.price ? eur(p.price) : '', p.shop].filter(Boolean).join(' · ')) + '</small></span></button>'; }
+    function prodRow(p, id) { const on = flow.pick && flow.pick.name === p.name; return '<button type="button" class="kg-prod' + (on ? ' on' : '') + '" data-kg="prod" data-p="' + id + '">' + (p.img ? '<img alt="" loading="lazy" src="' + esc(p.img) + '">' : '<span class="kg-e">' + ((CAT[flow.k] && CAT[flow.k].e) || '🛍️') + '</span>') + '<span><b>' + esc(p.name) + '</b><small>' + esc([p.brand, p.size, p.price ? eur(p.price) : '', p.shop].filter(Boolean).join(' · ')) + '</small></span></button>'; }
     function shut() { const sh = ov && ov.querySelector('.kg-sheet'); if (sh) { sh.hidden = true; sh.innerHTML = ''; } sheet = ''; }
     const money = v => { const n = parseFloat(String(v || '').replace(/[^0-9,.-]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')); return isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0; };
 
@@ -339,7 +412,7 @@
             for (const i of chosen) { addTo('bag', { k: i.k, name: i.name, n: i.qty, price: i.price, shop: r.store, at: i.at }); n++; }
             record(chosen.map(i => ({ k: i.k, name: i.name, n: i.qty, price: i.price })), r.store, ts);
         }
-        save(); flow = null; buzz(12); paint(); if (st.bag.length) openSheet('bag');
+        save(); flow = null; buzz(12); shut(); go('kitchen'); if (n) toast('✓ ' + n);
         return n;
     }
 
@@ -361,18 +434,21 @@
         const pr = ov.querySelector('.kg-price'); if (pr) flow.price = money(pr.value);
         const shopName = flow.pick && flow.pick.shop || (SHOPS.find(s => s[0] === flow.shop) || [])[1] || '';
         const it = { k: flow.k, name: flow.pick ? flow.pick.name : '', n: flow.n, price: flow.price, shop: shopName, img: flow.pick && flow.pick.img };
-        addTo(where({ k: flow.k }) === 'c' ? 'cab' : 'fridge', it);
+        addTo(scene === 'market' ? 'bag' : where({ k: flow.k }) === 'c' ? 'cab' : 'fridge', it);
         record([{ k: it.k, name: it.name, n: it.n, price: it.price }], shopName, Date.now());
-        save(); buzz(10); const nm = nameOf(it); flow = null; shut(); paint(); toast('✓ ' + nm);
+        save(); buzz(10); const nm = nameOf(it), k = flow.k; flow = null; shut(); paint(); toast('✓ ' + nm); if (scene === 'market') { const s = ov.querySelector('.kg-slot [data-kg-it="' + k + '"]'), c = ov.querySelector('[data-cart]'); fly(s, c, art({ k })); }
     }
+
 
     /* ---------- moving food ---------- */
     function putAway(id, to) { const it = find('bag', id); if (!it) return; takeFrom('bag', id, it.n); addTo(to || (where(it) === 'c' ? 'cab' : 'fridge'), it); save(); buzz(10); }
     function binIt(id, from) { const it = find(from, id); if (!it) return; takeFrom(from, id, 1); addTo('list', Object.assign({}, it, { n: 1 })); save(); buzz(16); toast(t('toList', { f: nameOf(it) })); }
+    const inKitchen = id => find('fridge', id) || find('cab', id);
     function move(id, from, to) {
         if (from === to) return false;
         if (to === 'bin') { if (from === 'fridge' || from === 'cab') { binIt(id, from); return true; } if (from === 'bag') { takeFrom('bag', id, 99); save(); return true; } return false; }
-        if (to === 'pan') { if ((from === 'fridge' || from === 'cab' || from === 'pick') && pan.indexOf(id) < 0) { pan.push(id); return true; } return false; }
+        if (to === 'board') { if (from === 'tray' && inKitchen(id)) { ck = ck || newCook(); ck.board = id; ck.chops = 0; return true; } return false; }
+        if (to === 'pan') { ck = ck || newCook(); if (from === 'tray' && inKitchen(id) && ck.pan.indexOf(id) < 0) { ck.pan.push(id); return true; } return false; }
         if (to === 'fridge' || to === 'cab') {
             if (from === 'bag') { putAway(id, to); return true; }
             if (from === 'fridge' || from === 'cab') { const it = find(from, id); if (!it) return false; takeFrom(from, id, it.n); addTo(to, it); save(); return true; }
@@ -382,7 +458,7 @@
     function zoneAt(x, y) { for (const e of D.elementsFromPoint(x, y)) { const z = e.closest && e.closest('[data-drop]'); if (z && ov.contains(z)) return z; } return null; }
     function onDown(e) {
         const it = e.target.closest && e.target.closest('[data-kg-it]'); if (!it || !ov.contains(it)) return;
-        const zone = it.dataset.zone; if (zone === 'catalog') return;
+        const zone = it.dataset.zone; if (zone === 'market') return;
         drag = { it, id: it.dataset.kgIt, from: zone, x0: e.clientX, y0: e.clientY, on: false, ghost: null, over: null, pid: e.pointerId };
     }
     function onMove(e) {
@@ -390,12 +466,11 @@
         const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
         if (!drag.on) {
             if (Math.hypot(dx, dy) < 8) return;
-            drag.on = true; const g = D.createElement('div'); g.className = 'kg-ghost'; g.innerHTML = drag.it.querySelector('.kg-ph, .kg-e').outerHTML; ov.appendChild(g); drag.ghost = g; drag.it.classList.add('kg-lift');
-            if (drag.from === 'bag' || drag.from === 'pick') { const sh = ov.querySelector('.kg-sheet'); if (sh) sh.classList.add('kg-peek'); }
+            drag.on = true; const g = D.createElement('div'); g.className = 'kg-ghost'; g.textContent = drag.it.querySelector('.kg-fe').textContent; ov.appendChild(g); drag.ghost = g; drag.it.classList.add('kg-lift');
             try { drag.it.setPointerCapture(e.pointerId); } catch (x) { }
         }
         e.preventDefault();
-        drag.ghost.style.transform = 'translate(' + (e.clientX - 34) + 'px,' + (e.clientY - 34) + 'px)';
+        drag.ghost.style.transform = 'translate(' + (e.clientX - 36) + 'px,' + (e.clientY - 46) + 'px)';
         const z = zoneAt(e.clientX, e.clientY);
         if (z !== drag.over) { if (drag.over) drag.over.classList.remove('kg-over'); drag.over = z; if (z) { z.classList.add('kg-over'); buzz(4); } }
     }
@@ -404,25 +479,27 @@
         const d = drag; drag = null;
         if (!d.on) return;
         if (d.over) d.over.classList.remove('kg-over'); if (d.ghost) d.ghost.remove(); d.it.classList.remove('kg-lift');
-        const sh = ov.querySelector('.kg-sheet'); if (sh) sh.classList.remove('kg-peek');
         d.it.dataset.dragged = '1'; setTimeout(() => { delete d.it.dataset.dragged; }, 50);
         const to = d.over && d.over.dataset.drop;
-        if (to && move(d.id, d.from, to)) { const keep = sheet; paint(); if (keep === 'cook') openSheet('cook'); else if (keep === 'bag' && !st.bag.length) { shut(); toast('✓'); } }
+        if (to && move(d.id, d.from, to)) { buzz(10); paint(); }
     }
     function tapItem(el) {
         const id = el.dataset.kgIt, zone = el.dataset.zone;
-        if (zone === 'bag') { putAway(id); paint(); if (st.bag.length) openSheet('bag'); else { shut(); toast('✓'); } return; }
-        if (zone === 'catalog') { startFood(id); return; }
-        if (zone === 'pick') { if (pan.indexOf(id) < 0) pan.push(id); buzz(8); openSheet('cook'); return; }
+        if (zone === 'bag') { const it = find('bag', id); if (!it) return; const to = where(it) === 'c' ? 'cab' : 'fridge', dest = ov.querySelector(to === 'cab' ? '.kg-pantry' : DOOR[it.k] ? '.kg-door' : '.kg-fin'); el.style.visibility = 'hidden'; fly(el, dest, art(it), () => { putAway(id, to); paint(); if (!st.bag.length) toast('✓'); }); return; }
+        if (zone === 'market') { const k = id; addTo('bag', { k, name: '', n: 1, price: priceOfK(k) }); save(); buzz(8); fly(el, ov.querySelector('[data-cart]'), art({ k }), () => { const c = ov.querySelector('[data-cart] b'), n = st.bag.reduce((a, x) => a + x.n, 0); if (c) { c.textContent = n; c.hidden = !n; } const s = ov.querySelector('.kg-carts'); if (s) s.textContent = n + ' ' + t('inBasket'); const g = ov.querySelector('.kg-cart .kg-go'); if (g) g.disabled = false; }); return; }
+        if (zone === 'tray') { move(id, 'tray', 'board'); buzz(8); paint(); return; }
         if (zone === 'fridge' || zone === 'cab') foodMenu(el, id, zone);
     }
+    /* the small menu above a food on a shelf: kept inside the screen, under the top bar (Emmanuel's screenshot: it covered the header) */
     function foodMenu(el, id, zone) {
         const old = ov.querySelector('.kg-pop'); if (old) old.remove();
         const it = find(zone, id); if (!it) return;
         const r = el.getBoundingClientRect(), p = D.createElement('div'); p.className = 'kg-pop';
-        p.innerHTML = '<b>' + esc(nameOf(it)) + '</b>' + (it.price ? '<small>' + esc(eur(it.price) + (it.shop ? ' · ' + it.shop : '')) + '</small>' : '') + '<button type="button" data-kg="useone" data-id="' + esc(id) + '" data-z="' + zone + '">' + esc(t('one')) + '</button><button type="button" data-kg="usedup" data-id="' + esc(id) + '" data-z="' + zone + '">🗑️ ' + esc(t('usedUp')) + '</button>';
+        p.innerHTML = '<b>' + art(it) + ' ' + esc(nameOf(it)) + (it.n > 1 ? ' × ' + it.n : '') + '</b>' + (it.price ? '<small>' + esc(eur(it.price) + (it.shop ? ' · ' + it.shop : '')) + '</small>' : '') + '<button type="button" data-kg="useone" data-id="' + esc(id) + '" data-z="' + zone + '">' + esc(t('one')) + '</button><button type="button" data-kg="usedup" data-id="' + esc(id) + '" data-z="' + zone + '">🗑️ ' + esc(t('usedUp')) + '</button>';
         ov.appendChild(p);
-        const w = p.offsetWidth, h = p.offsetHeight; p.style.left = Math.max(8, Math.min(W.innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px'; p.style.top = Math.max(8, r.top - h - 8) + 'px';
+        const hud = ov.querySelector('.kg-hud'), minTop = hud ? hud.getBoundingClientRect().bottom + 6 : 8;
+        const w = p.offsetWidth, h = p.offsetHeight; let top = r.bottom + 8; if (top + h > W.innerHeight - 8) top = r.top - h - 8;
+        p.style.left = Math.max(8, Math.min(W.innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px'; p.style.top = Math.max(minTop, top) + 'px';
     }
 
     /* ---------- cooking ---------- */
@@ -432,18 +509,32 @@
         const names = items.map(it => it.k ? catName(it.k) : nameOf(it)); const title = names.length > 2 ? names.slice(0, -1).join(', ') + ' & ' + names[names.length - 1] : names.join(' & ');
         return { items, ids: items.map(i => i.id), title, v: worst };
     }
-    function cookGo() {
-        if (!pan.length) return;
-        const sh = ov.querySelector('.kg-sheet'), panEl = sh && sh.querySelector('.kg-pan'); if (panEl) { panEl.classList.add('kg-sizzle'); const b = sh.querySelector('[data-kg="cookgo"]'); if (b) { b.disabled = true; b.textContent = t('cooking'); } }
-        buzz(12);
-        setTimeout(() => { const items = pan.map(id => find('fridge', id) || find('cab', id)).filter(Boolean); pan = []; if (items.length) openSheet('plate', plateOf(items)); }, 1400);
+    let heatT = 0;
+    function stopHeat() { clearInterval(heatT); heatT = 0; if (ck) ck.heat = false; }
+    function setRing() { const r = ov && ov.querySelector('.kg-ring'); if (r) r.style.setProperty('--p', Math.round(ck.prog * 100)); }
+    function heat() {
+        if (!ck.pan.length) return;
+        if (ck.heat) { stopHeat(); paint(); return; }
+        ck.heat = true; buzz(12); paint();
+        heatT = setInterval(() => { if (!ov || !ck) return stopHeat(); ck.prog = Math.min(1, ck.prog + 0.05); setRing(); if (ck.prog >= 1) { stopHeat(); paint(); toast(t('cooked')); const b = ov.querySelector('[data-kg="plate"]'); if (b) b.classList.add('kg-glow'); } }, 250);
+    }
+    function chop() {
+        const it = inKitchen(ck.board); if (!it) return;
+        ck.chops = Math.min(3, ck.chops + 1); ck.hit = true; buzz(14); paint();
+        setTimeout(() => { if (ck) { ck.hit = false; const w = ov && ov.querySelector('.kg-whole'), k = ov && ov.querySelector('.kg-knife'); if (w) w.classList.remove('hit'); if (k) k.classList.remove('down'); } }, 160);
+    }
+    function toPan() { if (!ck.board) return; const from = ov.querySelector('.kg-cut'), to = ov.querySelector('.kg-pan'), it = inKitchen(ck.board), id = ck.board; fly(from, to, it ? art(it) : '🍳', () => { if (ck.pan.indexOf(id) < 0) ck.pan.push(id); ck.board = ''; ck.chops = 0; paint(); }); }
+    function stir() { if (!ck.heat) return; ck.prog = Math.min(1, ck.prog + 0.08); setRing(); buzz(8); const p = ov.querySelector('.kg-pan'); if (p) { p.classList.remove('kg-stir'); void p.offsetWidth; p.classList.add('kg-stir'); } }
+    function plate() {
+        const items = ck.pan.map(inKitchen).filter(Boolean); if (!items.length) return;
+        stopHeat(); paint(); openSheet('plate', plateOf(items));
     }
     function ate() {
         const sh = ov.querySelector('.kg-sheet'); let p = null; try { p = JSON.parse(sh.dataset.plate || 'null'); } catch (e) { p = null; } if (!p) return;
         for (const id of p.ids) { for (const z of ['fridge', 'cab']) { const it = find(z, id); if (it) { const copy = Object.assign({}, it, { n: 1 }); if (!takeFrom(z, id, 1)) addTo('list', copy); break; } } }
         save();
         try { const VB = W.LowiVitalsBridge; if (VB && VB.logMeal) VB.logMeal({ id: 'kitchen-' + Date.now().toString(36), t: p.title, lvl: p.v === 'ok' ? 'low' : p.v === 'mid' ? 'medium' : 'high', r: p.v === 'ok' ? 'ja' : p.v === 'mid' ? 'selten' : 'nein', via: 'kitchen' }); } catch (e) { }
-        shut(); paint(); toast('✓ ' + t('logged'));
+        ck = newCook(); shut(); paint(); toast('✓ ' + t('logged'));
     }
     function shareText(txt) { try { if (navigator.share) navigator.share({ text: txt }).catch(() => { }); else if (navigator.clipboard) { navigator.clipboard.writeText(txt); toast('✓'); } } catch (x) { } }
 
@@ -453,23 +544,28 @@
         const it = e.target.closest('[data-kg-it]'); if (it && ov.contains(it)) { if (it.dataset.dragged) return; tapItem(it); return; }
         const b = e.target.closest('[data-kg]'); if (!b) return; const a = b.dataset.kg, id = b.dataset.id;
         if (a === 'close') return close();
+        if (a === 'home') { go('kitchen'); return; }
+        if (a === 'market' || a === 'cook') { go(a); return; }
         if (a === 'shut') { flow = null; shut(); return; }
         if (a === 'receipt') { openSheet('receipt'); return; }
         if (a === 'rcgo') { const ta = ov.querySelector('.kg-ta'), v = ta ? ta.value.trim() : ''; if (v) readReceipts({ text: v }); else if (ta) ta.focus(); return; }
-        if (a === 'rcput') { const n = putReceipts(); if (!st.bag.length) toast('✓ ' + n); return; }
-        if (a === 'food' || a === 'tofood') { flow = null; openSheet('food'); return; }
+        if (a === 'rcput') { putReceipts(); return; }
+        if (a === 'price') { startFood(b.dataset.k); return; }
         if (a === 'shop') { pickShop(b.dataset.s); return; }
         if (a === 'prod') { const p = b.dataset.p, src = p[0] === 'b' ? flow.before : flow.prods, x = src[+p.slice(1)]; if (x) { flow.pick = { k: flow.k, name: x.name, img: x.img, shop: x.shop || (SHOPS.find(s => s[0] === flow.shop) || [])[1] || '' }; const lp = lastPrice({ k: flow.k, name: x.name }); if (lp) flow.price = lp.price; else if (x.price) flow.price = x.price; } openSheet('which', { keepScroll: true }); return; }
         if (a === 'qm' || a === 'qp') { const pr = ov.querySelector('.kg-price'); if (pr) flow.price = money(pr.value); flow.n = Math.max(1, Math.min(99, flow.n + (a === 'qp' ? 1 : -1))); openSheet('which', { keepScroll: true }); return; }
         if (a === 'addit') { addIt(); return; }
-        if (a === 'bag' || a === 'list' || a === 'cook' || a === 'spend') { openSheet(a); return; }
-        if (a === 'allaway') { for (const x of st.bag.slice()) putAway(x.id); shut(); paint(); toast('✓'); return; }
-        if (a === 'bought') { const x = find('list', id); if (x) { takeFrom('list', id, x.n); addTo('bag', x); save(); } paint(); openSheet(st.bag.length ? 'bag' : 'list'); return; }
+        if (a === 'list' || a === 'spend') { openSheet(a); return; }
+        if (a === 'bought') { const x = find('list', id); if (x) { takeFrom('list', id, x.n); addTo('bag', x); save(); } paint(); openSheet('list'); return; }
         if (a === 'unlist') { takeFrom('list', id, 99); save(); paint(); openSheet('list'); return; }
         if (a === 'share') { shareText(t('listT') + ':\n' + st.list.map(x => '• ' + nameOf(x) + (x.n > 1 ? ' × ' + x.n : '')).join('\n')); return; }
         if (a === 'sharesp') { const sp = spending(); shareText(t('regular') + '\n\n' + sp.rows.map(r => nameOf(r) + ': ' + eur(r.price) + ' · ' + t('colW') + ' ' + eur(r.week) + ' · ' + t('colM') + ' ' + eur(r.month) + ' · ' + t('colY') + ' ' + eur(r.year)).join('\n') + '\n\n' + t('colW') + ': ' + eur(sp.tot.week) + '\n' + t('colM') + ': ' + eur(sp.tot.month) + '\n' + t('colY') + ': ' + eur(sp.tot.year)); return; }
-        if (a === 'unpan') { pan = pan.filter(x => x !== id); openSheet('cook'); return; }
-        if (a === 'cookgo') { cookGo(); return; }
+        if (a === 'chop') { chop(); return; }
+        if (a === 'topan') { toPan(); return; }
+        if (a === 'heat') { heat(); return; }
+        if (a === 'stir') { stir(); return; }
+        if (a === 'plate') { plate(); return; }
+        if (a === 'newdish') { ck = newCook(); shut(); paint(); return; }
         if (a === 'ate') { ate(); return; }
         if (a === 'useone') { const z = b.dataset.z, x = find(z, id); if (x && !takeFrom(z, id, 1)) addTo('list', Object.assign({}, x, { n: 1 })); save(); paint(); return; }
         if (a === 'usedup') { const z = b.dataset.z, x = find(z, id); if (x) { takeFrom(z, id, 99); addTo('list', Object.assign({}, x, { n: 1 })); save(); paint(); toast(t('toList', { f: nameOf(x) })); } return; }
@@ -477,7 +573,7 @@
 
     function open() {
         if (ov) return true;
-        st = load(); save();
+        st = load(); save(); scene = 'kitchen'; ck = null;
         ov = D.createElement('div'); ov.id = 'kgOv'; ov.className = 'kg'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', t('title'));
         D.body.appendChild(ov); paint();
         ov.addEventListener('click', onClick);
@@ -485,6 +581,6 @@
         D.documentElement.classList.add('kg-on');
         return true;
     }
-    function close() { if (!ov) return; ov.remove(); ov = null; sheet = ''; pan = []; flow = null; D.documentElement.classList.remove('kg-on'); }
-    W.LowiKitchen = { open, close, isOpen: () => !!ov, state: () => JSON.parse(JSON.stringify(st)), rate, CAT, move, keyOf, parseLocal, spending, productsFor, _plateOf: plateOf, _reload: () => { st = load(); } };
+    function close() { if (!ov) return; stopHeat(); ov.remove(); ov = null; sheet = ''; ck = null; flow = null; D.documentElement.classList.remove('kg-on'); }
+    W.LowiKitchen = { open, close, isOpen: () => !!ov, state: () => JSON.parse(JSON.stringify(st)), rate, CAT, AISLES, move, keyOf, parseLocal, spending, productsFor, _plateOf: plateOf, _cook: () => ck && JSON.parse(JSON.stringify(ck)), _reload: () => { st = load(); } };
 })(typeof window !== 'undefined' ? window : null, typeof document !== 'undefined' ? document : null);

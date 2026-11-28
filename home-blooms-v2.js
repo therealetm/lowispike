@@ -684,7 +684,7 @@
     function open(kind, src, pick) {
         /* Oct 28 2026: a bubble that opens a page opens that page, whoever asks (companion sheet, tutorial, deep link, old code) */
         const tg = ringTarget(kind);
-        if (kind === 'fuel' && fn(W.LowiGroceryRun, 'open')) return shop();   /* 24 Nov 2026: the cart bubble is the Grocery Run game, no bloom of the old shop doors */
+        if (kind === 'fuel' && (fn(W.LowiKitchen, 'open') || fn(W.LowiGroceryRun, 'open'))) return shop();   /* 24 Nov 2026: the cart bubble opens the game; since 28 Nov 2026 the kitchen */
         if (tg === 'shop') return shop();
         if (tg === 'hub') return hub(kind);
         if (tg !== 'bloom') return false;
@@ -886,6 +886,8 @@
     }
     function shop() {
         /* 24 Nov 2026 (Emmanuel: "I absolutely hate our supermarket ... Nuke it completely ... When people click on supermarket, a game"): Grocery Run */
+        /* 28 Nov 2026 (Emmanuel: "the grocery, the supermarket, I still don't like it ... I actually want a game in there ... in an actual fridge"): the kitchen */
+        if (fn(W.LowiKitchen, 'open')) { close(true); buzz(8); W.LowiKitchen.open(); return true; }
         if (fn(W.LowiGroceryRun, 'open')) { close(true); buzz(8); W.LowiGroceryRun.open(); return true; }
         if (fn(W.LowiStorePicks, 'open')) { close(true); buzz(8); W.LowiStorePicks.open('home-shop'); return true; }
         if (fn(W.LowiGapView, 'open')) { close(true); buzz(8); W.LowiGapView.open({ from: 'fuel' }); return true; }

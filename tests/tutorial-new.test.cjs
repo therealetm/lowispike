@@ -28,12 +28,14 @@ test('Scan covers a meal photo and a packaged product, and what comes after the 
 /* changed 24 Nov 2026 (Emmanuel: "Nuke [the supermarket] completely ... a game"): Shopping is the Grocery Run game now (grocery-run.js) */
 test('Shopping names its three doors by their purpose, and Supermarket names Plan my week and the cart', () => {
     const f = card('fuel'), w = card('shop-week');
-    assert.match(f.text.en, /Tap Shopping to play Grocery Run\. Spin a budget or type your own/);
-    assert.match(f.text.de, /spiel den Einkaufs-Run\. Dreh ein Budget oder gib dein eigenes ein/);
-    assert.match(f.text.es, /juega a la Carrera del súper/);
-    assert.match(w.text.en, /tap a product and it flies into your cart\. Stay in budget for three stars/);
-    assert.strictEqual(f.demo.open, 'grocery-run'); assert.strictEqual(w.demo.open, 'grocery-run', 'both cards open the game read-only');
-    assert.match(read('tutorial.js'), /'grocery-run': \{ stage: '\.gr', go: \(\) => \{ if \(W\.LowiGroceryRun && !W\.LowiGroceryRun\.isOpen\(\)\) W\.LowiGroceryRun\.open\(\); \}/);
+    /* changed 28 Nov 2026 (Emmanuel: "I actually want a game in there ... in an actual fridge"): the cart bubble opens the kitchen game (fridge-kitchen.js) first */
+    assert.match(f.text.en, /Tap Shopping to open your kitchen\. Put the food you bought into the fridge or the cupboard/);
+    assert.match(f.text.de, /dann öffnet sich deine Küche\. Räum dein Essen in den Kühlschrank oder den Schrank/);
+    assert.match(f.text.es, /se abre tu cocina\. Guarda la comida que compraste en la nevera o el armario/);
+    assert.match(w.text.en, /Throw it in the bin and it goes on your shopping list\. Tap Cook, put food in the pan/);   /* changed 28 Nov 2026 */
+    /* changed 28 Nov 2026: both cards open the kitchen game read-only */
+    assert.strictEqual(f.demo.open, 'kitchen'); assert.strictEqual(w.demo.open, 'kitchen', 'both cards open the game read-only');
+    assert.match(read('tutorial.js'), /'kitchen': \{ stage: '\.kg', go: \(\) => \{ if \(W\.LowiKitchen && !W\.LowiKitchen\.isOpen\(\)\) W\.LowiKitchen\.open\(\); \}/);
 });
 
 test('a tour left on an old card continues on the card that took it over, never from the start', () => {

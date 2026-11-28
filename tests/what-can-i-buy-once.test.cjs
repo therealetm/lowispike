@@ -20,7 +20,8 @@ test('the panel is opened from exactly one place in the app: Home\'s Fuel bubble
     assert.deepEqual(calls, ['home-blooms-v2.js'], 'LowiStorePicks.open( callers: ' + calls.join(', '));
     const hb = code.find(x => x.f === 'home-blooms-v2.js').s;
     /* changed 24 Nov 2026: the Einkaufen bubble opens the Grocery Run game; the old panel stays the fallback without it */
-    assert.match(hb, /function shop\(\) \{[\s\S]{0,400}?if \(fn\(W\.LowiStorePicks, 'open'\)\)[^\n]*LowiStorePicks\.open\('home-shop'\)/, 'the Einkaufen bubble falls back to it');
+    /* changed 28 Nov 2026 (Emmanuel: "I actually want a game in there ... in an actual fridge"): the cart bubble opens the kitchen game (fridge-kitchen.js) first */
+    assert.match(hb, /function shop\(\) \{[\s\S]{0,900}?if \(fn\(W\.LowiStorePicks, 'open'\)\)[^\n]*LowiStorePicks\.open\('home-shop'\)/, 'the Einkaufen bubble falls back to it');
 });
 
 test('no injected "What can I buy here?" card anywhere, Cook included', () => {

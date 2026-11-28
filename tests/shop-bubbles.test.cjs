@@ -150,5 +150,6 @@ test('the static Home layout (no ring) asks the same map first', () => {
 
 /* changed 24 Nov 2026 (Emmanuel: the supermarket is a game now): the tour's Einkaufen card opens Grocery Run, not the old bloom or panel */
 test('the tour\'s Einkaufen card shows the bloom (fuel-bloom), not the panel', () => {
-    assert.match(read('tutorial-steps.js'), /id: 'fuel', area: '(?:home|shop)', target: \['#whHud \.wh-meals'\], demo: \{ g: 'tap', open: 'grocery-run' \}/);
+    /* changed 28 Nov 2026 (Emmanuel: "I actually want a game in there ... in an actual fridge"): the cart bubble opens the kitchen game (fridge-kitchen.js) first */
+    assert.match(read('tutorial-steps.js'), /id: 'fuel', area: '(?:home|shop)', target: \['#whHud \.wh-meals'\], demo: \{ g: 'tap', open: 'kitchen' \}/);
 });

@@ -40,7 +40,7 @@
      title / text / cta   { en, de, es }; {name} is the companion's name */
 (function (root) {
     'use strict';
-    const VERSION = 47;  /* 47: Nov 25 2026, hello names the talk button, community names the billiards and the cross-platform For You, new base card studio, new-humans updated. 46: Nov 24 2026, fuel + shop-week describe the Grocery Run game. 45: Nov 5 2026, new-misty-tabs (Misty's card: Today / History / {name}) and the hello card names the card's new content. 44: Nov 5 2026, every card's words rewritten as whole spoken sentences in EN/DE/ES (owner: the voice read fragments and
+    const VERSION = 48;  /* 48: Nov 28 2026, fuel + shop-week describe the kitchen game. 47: Nov 25 2026, hello names the talk button, community names the billiards and the cross-platform For You, new base card studio, new-humans updated. 46: Nov 24 2026, fuel + shop-week describe the Grocery Run game. 45: Nov 5 2026, new-misty-tabs (Misty's card: Today / History / {name}) and the hello card names the card's new content. 44: Nov 5 2026, every card's words rewritten as whole spoken sentences in EN/DE/ES (owner: the voice read fragments and
        sounded broken, as if words were missing), voice re-recorded; plus the Mirror mode card from the Move lane */
     /* 43: Nov 5 2026, new-people points at Ranking (Members, the round button there, opens People; the Community heading is gone, the round profile button at the end of the tabs opens Settings); 42: Nov 5 2026, new-look-weather in part 'new' (App theme lives inside Look, time of day & weather; Dark for everyone) and the settings card names the look row; 41: Nov 5 2026, new-cart-total in part 'new' (Cart: real quantities and the whole total, I'll buy it / Someone else pays, Give a hand asks for the cart total, never €5; Plan my week says plainly when the budget is too small); 40: Nov 5 2026, new-my-day in part 'new' (My day: a Today card and short lists; a photo with no food offers Retake photo); 39: Nov 5 2026, new-still-galaxy in part 'new' (Settings > Still galaxy); 38: Nov 5 2026, the complete new tutorial (Emmanuel: "a complete new one that is up to date with our version"): Scan with photo, barcode, Log as eaten and Add to cart; Water / Move / Sleep in one card; Shopping with its three doors and Supermarkt with Plan my week; Settings from the Community name (the hold on the bubble does nothing since Oct 29); flying out into the galaxy on the last card. Old step ids water / move / sleep land on day (MOVED). 37: Oct 28 2026, 22:54, Gap blooms Letzte / Erste Mahlzeit (the old Essenspause window is not what a tap opens); 36: Oct 28 2026, new-humans now says the chat is people only too (bot posts live in For You); 35: Oct 27 2026, new-day-recap in part 'new' (Day recap from the companion card and My day: the day read back, care sent, one journal line; shows after the evening catch-up Save); 34: Oct 26 2026, new-evening-catchup in part 'new' (Catch up on today: the evening bubble checklist, first row in Settings); 33: Oct 26 2026, new-quick-tour in part 'new' (the 45-second video tour, Settings row after Tutorial); 32: Oct 26 2026, new-cart-ask in part 'new' (Someone else pays: the whole Cart as a Give a hand basket); 31: Oct 26 2026, new-mic-dictation in part 'new' (a small mic in text fields: speak instead of typing; Home Screen app on iPhone uses the keyboard's mic); 30: Oct 26 2026, new-cook-tabs (Cook opens on Kitchen, the first tab; hold a Cook tab to move it) and new-kitchen no longer says next to Swipe; 29: Oct 26 2026, new-scan-why in part 'new' (the scanner card's curve, How often and Why?); 28: Oct 26 2026, new-kitchen rewritten (Kitchen is a game in Cook next to Shuffle and Swipe) and new-give-hand opens Shop on Seller Zone (Kitchen left Shop); 27: Oct 25 2026, new-give-hand in part 'new' (Give a hand is its own Shop tab next to Kitchen); 26: Oct 25 2026, the short base tour (11 cards, auto demo, What's New never in the base tour); 25: Oct 24 2026, new-meal-curve in part 'new' (Gap: After your meal, five phases and how to lower the spike); 24: Oct 24 2026, Circles removed (new-rooms step gone, cm-name says People; Emmanuel: "nuke Circle ... we just have one chat"); 23: Oct 24 2026, Water card names Size (the bottle size picker), cup is a glass in English; 22: Oct 24 2026, new-kitchen in part 'new' (Shop > Kitchen: at home + shopping cart); 21: Oct 24 2026, new-voice-speed in part 'new' (the 1× / 1.5× / 2× speed pill next to Pause); 20: Oct 24 2026, Hold Scan card (every bubble at once) replaces the Two fingers card, plus new-scan-hold in part 'new'; 19: Oct 23 2026, part 'new' (the newest features, the What's New mini tour plays these); 18: Oct 23 2026, Gap reads h:mm and Log meal is Meal or Snack with a Today list; 17: Oct 23 2026, Water by sips / cup / bottle, hold = take the last one back; 16: Oct 23 2026, the pinch-into-the-galaxy card is gone (no pinch shortcut between Home and Community); 15: Oct 23 2026, Inside Scan says you can type a food name; 14: Oct 22 2026, Mirror mode card right after the basic gestures */
     const AREAS = ['you', 'home', 'food', 'shop', 'play', 'companion', 'together', 'settings', 'extras', 'new', 'end'];
@@ -131,24 +131,25 @@
         {
             /* Oct 28 2026 food plan: this bubble is Einkaufen. Nov 5 2026 (Phase B item 3): a tap blooms three doors with their purpose
                lines (store-picks.js doors()): Supermarkt (Einkauf & Wochenplan), Seller Zone (Fertige Snacks), Hilf mit (Mitbezahlen). */
-            id: 'fuel', area: 'shop', target: ['#whHud .wh-meals'], demo: { g: 'tap', open: 'grocery-run' }, covers: ['fuel', 'shop', 'seller-zone', 'give-hand'], teaches: ['fuel-tap'],
+            id: 'fuel', area: 'shop', target: ['#whHud .wh-meals'], demo: { g: 'tap', open: 'kitchen' }, covers: ['fuel', 'shop', 'seller-zone', 'give-hand'], teaches: ['fuel-tap'],
             title: { en: 'Shopping', de: 'Einkaufen', es: 'Compras' },
             text: {
                 /* 24 Nov 2026: the cart bubble opens the Grocery Run game (grocery-run.js); the old Supermarket, Seller Zone and Baskets are gone */
-                en: 'Tap Shopping to play Grocery Run. Spin a budget or type your own, then fill your cart with food that keeps your blood sugar calm.',
-                de: 'Tipp auf Einkaufen und spiel den Einkaufs-Run. Dreh ein Budget oder gib dein eigenes ein, dann füllst du deinen Wagen mit Essen, das deinen Blutzucker ruhig hält.',
-                es: 'Toca Compras y juega a la Carrera del súper. Gira un presupuesto o escribe el tuyo y llena tu carrito con comida que mantiene tu azúcar en calma.'
+                /* 28 Nov 2026: the cart bubble opens the kitchen game (fridge-kitchen.js) */
+                en: 'Tap Shopping to open your kitchen. Put the food you bought into the fridge or the cupboard. Drag it, or just tap it.',
+                de: 'Tipp auf Einkaufen, dann öffnet sich deine Küche. Räum dein Essen in den Kühlschrank oder den Schrank. Zieh es hinein oder tipp einfach darauf.',
+                es: 'Toca Compras y se abre tu cocina. Guarda la comida que compraste en la nevera o el armario. Arrástrala o tócala.'
             }
         },
         {
             /* Nov 5 2026 (new tutorial): inside Supermarkt. + on a product row puts it in the Cart (quick-add-core.js); Meine Woche
                planen (Phase B: the old Zu Hause tab) plans dinners, a budget and a shopping list. Opens Shop read-only on that tab. */
-            id: 'shop-week', area: 'shop', target: ['#whHud .wh-meals'], demo: { g: 'tap', open: 'grocery-run' }, covers: ['quick-add', 'week-shop', 'cart'], teaches: ['fuel-tap'],
-            title: { en: 'Grocery Run', de: 'Einkaufs-Run', es: 'Carrera del súper' },
+            id: 'shop-week', area: 'shop', target: ['#whHud .wh-meals'], demo: { g: 'tap', open: 'kitchen' }, covers: ['quick-add', 'week-shop', 'cart'], teaches: ['fuel-tap'],
+            title: { en: 'Used up and cooking', de: 'Aufgebraucht und kochen', es: 'Se acabó y a cocinar' },
             text: {
-                en: 'In Grocery Run, tap a product and it flies into your cart. Stay in budget for three stars. Then take your list with you to the real shop.',
-                de: 'Im Einkaufs-Run tippst du auf ein Produkt, dann fliegt es in deinen Wagen. Bleib im Budget, dann gibt es drei Sterne. Danach nimmst du deine Liste mit in den echten Laden.',
-                es: 'En la Carrera del súper, toca un producto y vuela a tu carrito. Respeta el presupuesto y ganas tres estrellas. Luego llevas tu lista a la tienda de verdad.'
+                en: 'Something used up? Throw it in the bin and it goes on your shopping list. Tap Cook, put food in the pan, and see if your meal is insulin-friendly.',
+                de: 'Etwas aufgebraucht? Wirf es in den Müll, dann kommt es auf deine Einkaufsliste. Tipp auf Kochen, leg Essen in die Pfanne und sieh, ob dein Essen insulinfreundlich ist.',
+                es: '¿Se acabó algo? Tíralo a la basura y pasa a tu lista de la compra. Toca Cocinar, echa comida a la sartén y mira si tu plato es apto para la insulina.'
             }
         },
         {
@@ -572,7 +573,7 @@
         'last-meal-ask.js': 'Nov 6 2026 "Last meal today?" after Log as eaten: a tap anywhere else (or Escape) just means Not yet; the card has its own two plain buttons',
         'evo-card.js': 'Nov 5 2026 evolution card viewer: swiping between forms is only a shortcut; the arrow buttons on both sides of the card do it with a plain tap, and tapping a form on the Evolution path opens it',
         'bloom-ring.js': 'Oct 28 2026 slim structure (S-02 deleted): the old hold-Scan helpers stay as code only, nothing wires them; a hold on Scan is a plain tap that opens the one scanner',
-        'kitchen-game.js': 'Cook > Kitchen: dragging something that ran out onto the bin is only a shortcut; the Ran out: bin it button on the same card does it with a plain tap, and the shelf says so',
+        'fridge-kitchen.js': 'Cook > Kitchen: dragging something that ran out onto the bin is only a shortcut; the Ran out: bin it button on the same card does it with a plain tap, and the shelf says so',
         'mirror-move.js': 'camera workout: it tells you each move out loud while you do it',
         'mirror-move-core.js': 'camera workout: it tells you each move out loud while you do it',
         'community-energy-core.js': 'math for the energy joystick taught by cm-energy',

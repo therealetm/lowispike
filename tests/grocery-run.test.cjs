@@ -18,8 +18,9 @@ test('missions and score: budget, 80% insulin-friendly, veggies + protein', () =
 });
 test('the cart bubble opens the game; the old shop doors no longer bloom; loaded, cached, three languages', () => {
   const h = R('home-blooms-v2.js');
-  assert.match(h, /if \(kind === 'fuel' && fn\(W\.LowiGroceryRun, 'open'\)\) return shop\(\);/);
-  assert.match(h, /if \(fn\(W\.LowiGroceryRun, 'open'\)\) \{ close\(true\); buzz\(8\); W\.LowiGroceryRun\.open\(\); return true; \}/);
+  /* changed 28 Nov 2026 (Emmanuel: "I actually want a game in there ... in an actual fridge"): the cart bubble opens the kitchen game (fridge-kitchen.js) first */
+  assert.match(h, /if \(kind === 'fuel' && \(fn\(W\.LowiKitchen, 'open'\) \|\| fn\(W\.LowiGroceryRun, 'open'\)\)\) return shop\(\);/);
+  assert.match(h, /if \(fn\(W\.LowiKitchen, 'open'\)\) \{ close\(true\); buzz\(8\); W\.LowiKitchen\.open\(\); return true; \}\s*if \(fn\(W\.LowiGroceryRun, 'open'\)\) \{ close\(true\); buzz\(8\); W\.LowiGroceryRun\.open\(\); return true; \}/);
   assert.match(R('index.html'), /<script src="grocery-run\.js\?v=/); assert.match(R('sw.js'), /STATIC\.push\("grocery-run\.js", "grocery-run\.css"\)/);
   const S = /const S = (\{[\s\S]*?\n  \});/.exec(js)[1]; for (const [k, v] of Object.entries(require('vm').runInNewContext('(' + S + ')'))) assert.ok(v.length === 3 && v.every(x => x), k);
   assert.match(R('grocery-run.css'), /@media \(prefers-reduced-motion:reduce\)/);

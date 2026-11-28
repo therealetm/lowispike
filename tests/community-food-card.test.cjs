@@ -143,7 +143,8 @@ test('composer chip: editable dish name (16px, 44pt, Enter sends), spike label, 
 
 test('send: no text needed; waits while the check runs; posts the meal card (meal- path, mealBody, detail) or the plain photo', () => {
     assert.match(chat, /if\(!bot&&pin\.ai&&pin\.ai\.st==='look'\)\{pin\.wait=true;refresh\(\);return;\}/);
-    assert.match(chat, /if\(pin\.wait\)\{pin\.wait=false;notice='';refresh\(\);sendPhoto\(\);return;\}/);
+    /* changed 25 Nov 2026 (Emmanuel: "afterwards we don't even get the stats ... We don't even get to edit it"): the result shows first, the next Send posts it */
+    assert.match(chat, /if\(pin\.wait\)\{pin\.wait=false;notice=tr\('foodSeen'\)\.split\('\{c\}'\)\.join\(compName\(\)\);\}refresh\(\);\}/);
     assert.match(chat, /mediaUpload\(scope\+'\/meal-'\+pin\.id\+'\.jpg',pin\.blob,\['image\/jpeg'\]\)/);
     assert.match(chat, /K\.mealBody\(src,title,food\.lvl,cap\|\|''\)/, 'only typed text becomes the caption, never the AI description (22 Nov 2026)');
     assert.match(chat, /md=MD&&d\?MD\.clean\(d\):null/);

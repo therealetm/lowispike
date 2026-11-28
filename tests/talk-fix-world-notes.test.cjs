@@ -1,0 +1,55 @@
+// 25-28 Nov 2026 (Emmanuel, with a screenshot of Antje, 80, in the chat: "the share in community & chat scan are confusing & often get it
+// wrong. Make it so we can talk to the ai so & just casually tell it what it is & how we made it so it does it properly", "Birthday is
+// mandatory", "turn the chat button into a button where I can basically message the person, but not in a chat. That message then appears
+// in their world").
+const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
+const R = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+const P = require('../food-policy-core.js');
+test('a food named with what it does NOT contain is not rated by that food (ohne Mehl, no flour, sin harina, -frei)', () => {
+  assert.strictEqual(P.rateName('Chili-Knoblauch-Sahnesoße ohne Mehl').verdict, 'JA');
+  assert.strictEqual(P.rateName('Garlic chili cream sauce, no flour').verdict, 'JA');
+  assert.strictEqual(P.rateName('Salsa sin harina').verdict, 'JA');
+  assert.strictEqual(P.unsaid('glutenfreie nudeln'), 'nudeln');
+  assert.strictEqual(P.unsaid('zuckerfreier pudding'), 'zuckerfreier pudding', 'sugar words stay, like the server gift-basket list');
+  assert.strictEqual(P.rateName('Brot').verdict, 'NEIN', 'bread is still bread');
+  assert.match(P.rateName('Burger ohne Brötchen und Pommes').rules.join(','), /starch_staple/, 'only the part after "ohne" goes, the fries stay');
+  assert.strictEqual(P.rateName('Zero soda').verdict, 'NEIN', '"Zero" is a product name, not a "without"');
+});
+test('chat photo: the result shows before it is sent, a plain-words fix button, and a failed read can be told what it is', () => {
+  const c = R('community-chat.js');
+  assert.match(c, /if\(pin\.wait\)\{pin\.wait=false;notice=tr\('foodSeen'\)/, 'a Send during the check no longer posts by itself');
+  assert.doesNotMatch(c, /if\(pin\.wait\)\{pin\.wait=false;notice='';refresh\(\);sendPhoto\(\);return;\}/);
+  assert.match(c, /edit:'Wrong\? Tell me how you made it'/); assert.match(c, /edit:'Falsch\? Sag mir, wie du es gemacht hast'/); assert.match(c, /edit:'¿Mal\? Dime cómo lo hiciste'/);
+  assert.match(c, /ai\.st==='plain'&&foodWanted\(\)\?fixHTML\(pin\):''/);
+  assert.match(c, /r=ai\.res\|\|\{isFood:true,dishes:\[\],confidence:'low'\}/, 'words alone make the meal');
+});
+test('a shared meal can be corrected by its author by talking; the server only lets the author change the meal, never the picture', () => {
+  const c = R('community-chat.js'), sql = R('supabase/proposals/fix_my_meal_20261125.sql');
+  assert.match(c, /function fixAfter\(ov,m,ph\)/);
+  assert.match(c, /String\(m\.uid\|\|''\)===String\(scope\|\|''\)&&scope&&String\(m\.t\|\|''\)\.startsWith\('\\u\{1F37D\} '\)\)fixAfter\(ov,m,ph\)/);
+  assert.match(c, /sb\.rpc\('fix_my_meal',\{msg_id:String\(m\.id\),new_body:nb,new_meal:nm\}\)/);
+  assert.match(sql, /where id = msg_id and user_id = \(select auth\.uid\(\)\)/);
+  assert.match(sql, /split_part\(split_part\(old, ' ', 2\), '#', 1\) <> split_part\(split_part\(new_body, ' ', 2\), '#', 1\)/);
+});
+test('birthday is mandatory: a finished account without one gets a sheet that cannot be closed; Edit profile cannot clear it', () => {
+  const h = R('index.html');
+  assert.match(h, /function needBday\(s\)\{ return !!s && !!s\.setupDone && !bdayOk\(s\.user && s\.user\.bday\); \}/);
+  assert.match(h, /\{ full: true, noClose: true, cls: "r2-obov" \}\);\n  const go = document\.getElementById\("r2bdayGo"\)/);
+  assert.match(h, /if \(needBday\(s2\) && !setupPending\(s2\) && !document\.getElementById\("r2ob"\)\) R2\.askBday\(\);/);
+  assert.match(h, /const nb = \$\("#r2eB"\)\.value \|\| ""; if \(!bdayOk\(nb\)\)/);
+  for (const l of ['en', 'de', 'es']) assert.match(h, new RegExp(l + ': \\{ h: "'));
+});
+test('world notes: the card sends into their world (not the chat), private to the two, shown as a Home visit, Reply writes back', () => {
+  const c = R('community-chat.js'), w = R('world-notes.js'), v = R('home-visit.js'), sql = R('supabase/proposals/world_notes_20261128.sql'), h = R('index.html');
+  assert.match(c, /\(!bt&&W\.LowiWorldNotes\?button\('world-note'/);
+  assert.match(c, /if\(a==='world-note'\)\{try\{if\(W\.LowiWorldNotes\)W\.LowiWorldNotes\.compose\(b\.dataset\.uid,b\.dataset\.name\|\|''\);/);
+  assert.match(w, /sb\.from\('world_notes'\)\.insert\(\{ to_uid: uid, from_name: myName\(\), body \}\)/);
+  assert.match(w, /\.eq\('to_uid', u\)\.is\('seen_at', null\)/);
+  assert.match(v, /if \(wn && W\.LowiWorldNotes\) W\.LowiWorldNotes\.compose\(uid, by\)/);
+  assert.match(v, /function stale\(q, now\) \{ if \(q\.wn\) return false;/);
+  assert.match(sql, /using \(to_uid = \(select auth\.uid\(\)\) or from_uid = \(select auth\.uid\(\)\)\)/);
+  assert.match(sql, /b\.user_id = to_uid and b\.blocked_user_id = \(select auth\.uid\(\)\)/, 'blocked senders cannot reach you');
+  assert.match(sql, /< 30/);
+  assert.match(h, /<script src="world-notes\.js\?v=/);
+  for (const l of ['en', 'de', 'es']) assert.ok(w.includes(l + ": { h: '"), l);
+});

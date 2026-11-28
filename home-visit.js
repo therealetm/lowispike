@@ -40,13 +40,16 @@
     function fresh() { return { scope: '', boot: 0, visited: [], known: {}, queue: [], current: null, more: 0, moreIds: [] }; }
     function seen(st, id) { return st.visited.indexOf(id) >= 0 || !!st.known[id]; }
     function visit(st, ids) { for (const id of [].concat(ids || [])) { if (!id || st.visited.indexOf(id) >= 0) continue; st.visited.push(id); } if (st.visited.length > KEEP) st.visited.splice(0, st.visited.length - KEEP); }
-    function entry(m, now) { return { id: m.id, ids: [m.id], uid: m.uid, by: String(m.by || '').trim(), text: String(m.text || ''), ts: m.ts, count: 1, noted: now, tries: 0 }; }
+    /* wn: a world note (world-notes.js, 28 Nov 2026): a private message sent into your world, not a room message. It waits until you
+       answer or close it (up to 7 days, never "+N more in Community"), Reply writes one back into the sender's world, and closing it marks
+       it seen on the server. */
+    function entry(m, now) { return { id: m.id, ids: [m.id], uid: m.uid, by: String(m.by || '').trim(), text: String(m.text || ''), ts: m.ts, count: 1, noted: now, tries: 0, wn: !!m.wn }; }
     function add(st, m, now) {
         st.known[m.id] = 1;
         const cur = st.current;
-        if (cur && cur.uid === m.uid && !cur.leaving) { cur.ids.push(m.id); cur.id = m.id; cur.text = String(m.text || ''); cur.ts = m.ts; cur.count++; cur.updated = now; return 'current'; }
+        if (cur && cur.uid === m.uid && !cur.leaving) { if (m.wn) cur.wn = true; cur.ids.push(m.id); cur.id = m.id; cur.text = String(m.text || ''); cur.ts = m.ts; cur.count++; cur.updated = now; return 'current'; }
         const same = st.queue.find(q => q.uid === m.uid);
-        if (same) { same.ids.push(m.id); same.id = m.id; same.text = String(m.text || ''); same.ts = m.ts; same.count++; return 'merged'; }
+        if (same) { if (m.wn) same.wn = true; same.ids.push(m.id); same.id = m.id; same.text = String(m.text || ''); same.ts = m.ts; same.count++; return 'merged'; }
         if (st.queue.length >= QUEUE_MAX) { st.more++; st.moreIds.push(m.id); return 'more'; }
         st.queue.push(entry(m, now)); return 'queued';
     }
@@ -58,10 +61,10 @@
             st.reset = true;
         }
         if (!scope) return [];
-        const list = ((d && d.list) || []).filter(m => m && m.id && m.uid && m.uid !== scope && !m.seen && !seen(st, m.id) && now - (+m.ts || 0) < BACKLOG_MS && !energy(m.text))
+        const list = ((d && d.list) || []).filter(m => m && m.id && m.uid && m.uid !== scope && !m.seen && !seen(st, m.id) && (m.wn || now - (+m.ts || 0) < BACKLOG_MS) && !energy(m.text))
             .sort((a, b) => a.ts - b.ts);
         const out = [];
-        const backlog = list.filter(m => m.ts < st.boot - 60000), live = list.filter(m => m.ts >= st.boot - 60000);
+        const backlog = list.filter(m => !m.wn && m.ts < st.boot - 60000), live = list.filter(m => m.wn || m.ts >= st.boot - 60000);
         if (backlog.length) {
             const come = backlog.slice(-BACKLOG_MAX), rest = backlog.slice(0, -BACKLOG_MAX);
             for (const m of rest) { st.known[m.id] = 1; st.more++; st.moreIds.push(m.id); }
@@ -72,7 +75,7 @@
     }
     /* pending visits that waited too long stay in the room only (and are remembered, so a reload does not bring them back) */
     /* a visitor you already saw (stepped out because Home was covered) keeps waiting as long as the message is fresh (12 h) */
-    function stale(q, now) { return q.back ? now - (+q.ts || 0) >= BACKLOG_MS : now - q.noted > PENDING_MS; }
+    function stale(q, now) { if (q.wn) return false; return q.back ? now - (+q.ts || 0) >= BACKLOG_MS : now - q.noted > PENDING_MS; }
     function expire(st, now) {
         const old = st.queue.filter(q => stale(q, now));
         if (!old.length) return 0;
@@ -82,7 +85,7 @@
         return old.length;
     }
     /* Community is open: everything waiting is in front of you there */
-    function drop(st) { for (const q of st.queue) visit(st, q.ids); visit(st, st.moreIds); st.queue = []; st.more = 0; st.moreIds = []; }
+    function drop(st) { const keep = st.queue.filter(q => q.wn); for (const q of st.queue) if (!q.wn) visit(st, q.ids); visit(st, st.moreIds); st.queue = keep; st.more = 0; st.moreIds = []; }
     function next(st) { const e = st.queue.shift() || null; if (e) e.more = st.queue.length ? 0 : st.more; return e; }
     /* something covered Home while they were here: they step out and are first in line again (no second flight if you had
        already seen them). Only after TRIES_MAX comebacks, or while leaving, do they stay in the room only. */
@@ -163,7 +166,7 @@
     const calm = () => { try { return !!(W.matchMedia && W.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } };
     function load(scope) { try { const all = JSON.parse(localStorage.getItem(KEY) || '{}'); return Array.isArray(all[scope]) ? all[scope] : []; } catch (e) { return []; } }
     function save() { if (!st.scope) return; try { const all = JSON.parse(localStorage.getItem(KEY) || '{}'); all[st.scope] = st.visited.slice(-KEEP); localStorage.setItem(KEY, JSON.stringify(all)); } catch (e) { } }
-    function done(ids) { visit(st, ids); save(); }
+    function done(ids) { visit(st, ids); save(); for (const id of [].concat(ids || [])) if (/^wn:/.test(String(id))) { try { if (W.LowiWorldNotes) W.LowiWorldNotes.seen(id); } catch (e) { } } }
 
     /* Home is in front and nothing (setup, flight, tour, Day card, sheets, dialogs, Settings) is on top of it */
     function homeTab() { const h = D.getElementById('tab-home'); return !!(h && h.classList.contains('active')); }
@@ -179,8 +182,13 @@
     function communityFront() { const t = D.getElementById('tab-foryou'); return !D.hidden && !!(t && t.classList.contains('active')); }
 
     function scan() {
-        const c = C(); if (!c || !c.directed) return;
-        let d = null; try { d = c.directed(); } catch (e) { return; }
+        const c = C();
+        let d = null; try { d = c && c.directed ? c.directed() : null; } catch (e) { d = null; }
+        /* world notes join the room's messages to you (world-notes.js) */
+        let wn = []; try { wn = W.LowiWorldNotes ? W.LowiWorldNotes.list() : []; } catch (e) { wn = []; }
+        let wscope = ''; try { const x = W.LOWI_CLOUD_X, s0 = x && x.state && x.state(); wscope = (s0 && s0.live && s0.uid) || ''; } catch (e) { }
+        if (!d) { if (!wscope) return; d = { scope: wscope, list: [] }; }
+        if (wn.length && d.scope) d = Object.assign({}, d, { list: (d.list || []).concat(wn) });
         const before = st.scope;
         intake(st, d, Date.now(), load);
         if (st.reset) { st.reset = false; if (before !== st.scope) { clear(); } }
@@ -275,7 +283,8 @@
         e.nodes = { flier, ripple, base, card };
         const p = placeNodes(e);
 
-        open.addEventListener('click', () => { const ids = e.ids.slice(), id = e.id, uid = e.uid; done(ids); remove(); try { if (c && c.openMessage) c.openMessage(uid, id); } catch (y) { } schedule(); });
+        open.addEventListener('click', () => { const ids = e.ids.slice(), id = e.id, uid = e.uid, by = e.by, wn = e.wn; done(ids); remove();
+            try { if (wn && W.LowiWorldNotes) W.LowiWorldNotes.compose(uid, by); else if (c && c.openMessage) c.openMessage(uid, id); } catch (y) { } schedule(); });
         x.addEventListener('click', () => leave(true));
         keyFn = ev => { if (ev.key === 'Escape' && st.current === e) leave(true); };
         D.addEventListener('keydown', keyFn);

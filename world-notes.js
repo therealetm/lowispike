@@ -1,0 +1,103 @@
+/* LOWiSPIKE world notes (28 Nov 2026, Emmanuel: "turn the chat button into a button where I can basically message the person, but not in
+   a chat. That message then appears in their world. We once had this before, where my companion basically travels into their world, and
+   texts them.").
+   - compose(uid, name): a small sheet from a member's card (community-chat.js "Send to their world"): one box (type, or the shared mic),
+     Send. The note goes to public.world_notes (supabase/proposals/world_notes_20261128.sql): private to the two of them, never in the
+     Community room, at most 280 characters and 30 notes a day per sender; a member who blocked you does not get them.
+   - list(): the unseen notes sent TO you in the last 7 days, newest last, as home-visit.js entries ({id:'wn:<id>', uid, by, ts, text,
+     wn:true}). home-visit.js flies the sender's companion into your Home world with the words, the way @mentions already arrive; Reply
+     opens this same sheet addressed back to them, x lets them go. seen(id) marks a note seen on the server, so it never comes back on
+     another phone either.
+   Loads after sign-in, then every 90 s while the app is in front, and when it comes back to the front. Nothing is invented. */
+(function (W, D) {
+    'use strict';
+    if (!W || !D || W.LowiWorldNotes) return;
+    const L = () => { let l = 'en'; try { l = (W.LowiLang && W.LowiLang.get && W.LowiLang.get()) || localStorage.getItem('lowispike.lang') || 'en'; } catch (e) { } l = String(l).slice(0, 2); return l === 'de' || l === 'es' ? l : 'en'; };
+    const TX = {
+        en: { h: 'Send to {n}’s world', p: 'Your companion flies into {n}’s world and brings your words. Only {n} sees it.', ph: 'Write or speak your message…', go: 'Send', busy: 'Sending…', x: 'Cancel', sent: 'Your companion is on its way to {n}.', fail: 'That did not send. Try again.', limit: 'You sent a lot today. Try again tomorrow.', signin: 'Sign in to send messages.', blocked: 'This message could not be delivered.' },
+        de: { h: 'In {n}s Welt schicken', p: 'Dein Begleiter fliegt in {n}s Welt und bringt deine Worte mit. Nur {n} sieht sie.', ph: 'Schreib oder sprich deine Nachricht…', go: 'Senden', busy: 'Wird gesendet…', x: 'Abbrechen', sent: 'Dein Begleiter ist auf dem Weg zu {n}.', fail: 'Das ging nicht raus. Versuch es nochmal.', limit: 'Du hast heute viel gesendet. Morgen wieder.', signin: 'Melde dich an, um Nachrichten zu senden.', blocked: 'Diese Nachricht konnte nicht zugestellt werden.' },
+        es: { h: 'Enviar al mundo de {n}', p: 'Tu compañero vuela al mundo de {n} y lleva tus palabras. Solo {n} lo ve.', ph: 'Escribe o di tu mensaje…', go: 'Enviar', busy: 'Enviando…', x: 'Cancelar', sent: 'Tu compañero va de camino a {n}.', fail: 'No se envió. Inténtalo otra vez.', limit: 'Hoy enviaste mucho. Vuelve mañana.', signin: 'Inicia sesión para enviar mensajes.', blocked: 'Este mensaje no se pudo entregar.' }
+    };
+    const t = (k, n) => String((TX[L()] || TX.en)[k] || TX.en[k]).split('{n}').join(n || '');
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    const MAX = 280, WEEK = 7 * 864e5;
+    const X = () => W.LOWI_CLOUD_X || null;
+    const me = () => { try { const st = X() && X().state && X().state(); return (st && st.live && st.uid) || ''; } catch (e) { return ''; } };
+    const myName = () => { try { const u = W.LowiHost && W.LowiHost.user && W.LowiHost.user(); return String((u && u.name) || '').trim().slice(0, 40); } catch (e) { return ''; } };
+    const client = async () => { const x = X(); if (!x || !x.client) throw new Error('signin'); const sb = await x.client(); if (!sb) throw new Error('signin'); return sb; };
+    let notes = [], scope = '';
+    function toast(m) { try { if (W.LowiR2 && W.LowiR2.toast) return W.LowiR2.toast(m); } catch (e) { } }
+
+    async function load() {
+        const u = me(); if (!u) { notes = []; scope = ''; return; }
+        if (u !== scope) { notes = []; scope = u; }
+        try {
+            const sb = await client();
+            const r = await sb.from('world_notes').select('id,from_uid,from_name,body,created_at').eq('to_uid', u).is('seen_at', null)
+                .gt('created_at', new Date(Date.now() - WEEK).toISOString()).order('created_at', { ascending: true }).limit(20);
+            if (r && !r.error && Array.isArray(r.data)) {
+                notes = r.data.map(x => ({ id: 'wn:' + x.id, uid: String(x.from_uid), by: String(x.from_name || '').trim(), ts: Date.parse(x.created_at) || Date.now(), text: String(x.body || ''), seen: false, wn: true }));
+                try { if (W.LowiHomeVisit && W.LowiHomeVisit.scan) W.LowiHomeVisit.scan(); } catch (e) { }
+            }
+        } catch (e) { }
+    }
+    function list() { return notes.slice(); }
+    async function seen(id) {
+        const raw = String(id || '').replace(/^wn:/, ''); if (!raw) return;
+        notes = notes.filter(n => n.id !== 'wn:' + raw);
+        try { const sb = await client(); await sb.rpc('world_note_seen', { p_id: raw }); } catch (e) { }
+    }
+    async function send(uid, text) {
+        const body = String(text || '').replace(/\s+\n/g, '\n').trim().slice(0, MAX);
+        if (!body) throw new Error('empty');
+        const u = me(); if (!u) throw new Error('signin');
+        const sb = await client();
+        const r = await sb.from('world_notes').insert({ to_uid: uid, from_name: myName(), body });
+        if (r && r.error) { const m = String(r.error.message || '') + ' ' + String(r.error.code || ''); throw new Error(/row-level|42501|policy/i.test(m) ? 'refused' : 'fail'); }
+        try { W.dispatchEvent(new CustomEvent('lowi:care-sent', { detail: { to: uid, kind: 'world-note' } })); } catch (e) { }
+        return true;
+    }
+
+    let ov = null;
+    function close() { if (ov) { ov.remove(); ov = null; } }
+    function compose(uid, name) {
+        if (!uid) return;
+        if (!me()) { toast(t('signin')); return; }
+        close();
+        const n = String(name || '').trim() || '…';
+        ov = D.createElement('div'); ov.id = 'wnOv'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', t('h', n));
+        ov.innerHTML = '<div class="wn-card"><b class="wn-h">' + esc(t('h', n)) + '</b><p class="wn-p">' + esc(t('p', n)) + '</p>' +
+            '<textarea class="wn-ta" data-mic rows="4" maxlength="' + MAX + '" placeholder="' + esc(t('ph')) + '"></textarea><p class="wn-err" role="status"></p>' +
+            '<div class="wn-row"><button type="button" class="wn-x" data-wn="x">' + esc(t('x')) + '</button><button type="button" class="wn-go" data-wn="go">' + esc(t('go')) + '</button></div></div>';
+        D.body.appendChild(ov);
+        const ta = ov.querySelector('.wn-ta'), er = ov.querySelector('.wn-err'), go = ov.querySelector('.wn-go');
+        setTimeout(() => { try { ta.focus(); } catch (e) { } try { if (W.LowiMic && W.LowiMic.refresh) W.LowiMic.refresh(); } catch (e) { } }, 60);
+        ov.addEventListener('click', async e => {
+            if (e.target === ov) return close();
+            const b = e.target.closest('[data-wn]'); if (!b) return;
+            if (b.dataset.wn === 'x') return close();
+            const text = ta.value.trim(); if (!text || go.disabled) return;
+            go.disabled = true; go.textContent = t('busy'); er.textContent = '';
+            try { await send(uid, text); close(); toast(t('sent', n)); }
+            catch (x) { const m = x && x.message; er.textContent = t(m === 'signin' ? 'signin' : m === 'refused' ? 'limit' : 'fail'); go.disabled = false; go.textContent = t('go'); }
+        });
+        ov.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+    }
+
+    const st = D.createElement('style');
+    st.textContent = '#wnOv{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}' +
+        '#wnOv .wn-card{width:100%;max-width:520px;padding:20px 18px calc(env(safe-area-inset-bottom,0px) + 16px);border-radius:26px 26px 0 0;background:#12151d;color:#f2f5fb;border:1px solid rgba(255,255,255,.12);font:16px/1.45 -apple-system,system-ui,sans-serif}' +
+        '#wnOv .wn-h{display:block;font-size:20px;margin-bottom:6px}#wnOv .wn-p{margin:0 0 12px;color:#b9c4d6;font-size:15px}' +
+        '#wnOv .wn-ta{display:block;width:100%;box-sizing:border-box;min-height:110px;padding:12px 14px;border-radius:16px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font:inherit;font-size:17px;resize:none}' +
+        '#wnOv .wn-err{min-height:1.2em;margin:6px 2px 0;color:#ffb0a8;font-size:14px}#wnOv .wn-row{display:flex;gap:10px;margin-top:6px}' +
+        '#wnOv .wn-row button{min-height:52px;border-radius:999px;font:inherit;font-weight:700;font-size:17px;cursor:pointer;border:1px solid rgba(255,255,255,.18)}' +
+        '#wnOv .wn-x{flex:0 0 auto;padding:0 20px;background:rgba(255,255,255,.08);color:#fff}#wnOv .wn-go{flex:1;background:linear-gradient(180deg,#bfe6ff,#7cc4ff);color:#05070c;border:0}#wnOv .wn-go:disabled{opacity:.6}';
+    (D.head || D.documentElement).appendChild(st);
+
+    let timer = 0;
+    function arm() { clearInterval(timer); timer = setInterval(() => { if (!D.hidden) load(); }, 90000); }
+    D.addEventListener('visibilitychange', () => { if (!D.hidden) load(); });
+    /* the account signs in a few seconds after start: look at 3, 8 and 20 s, then every 90 s */
+    [3000, 8000, 20000].forEach(ms => setTimeout(load, ms)); setTimeout(arm, 3000);
+    W.LowiWorldNotes = { compose, send, list, seen, load, close, MAX, _TX: TX };
+})(typeof window !== 'undefined' ? window : null, typeof document !== 'undefined' ? document : null);

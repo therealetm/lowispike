@@ -282,8 +282,18 @@
        or tea (or a word for a splash) is the splash, plain milk is a glass to drink. */
     const MILK_SPLASH = /splash|schuss|schluck|spritzer|chorrito|(?:^|[^a-z\u00e0-\u00ff])(?:coffee|tea|kaffee|tee|caf\u00e9|cafe|t\u00e9|te|chai)(?![a-z\u00e0-\u00ff])|latte|cappuccino|flat white|milchkaffee|cortado|macchiato|espresso/;
     function milkSplash(text, g) { if (g != null) return g <= POLICY.defaults.portionG.milk; return MILK_SPLASH.test(text); }
+    /* 25 Nov 2026 (Antje, 80, in the chat: "Es ist kein MEHL dran, auch ansonsten keine Kohlenhydrate"; Emmanuel: "the chat scan ...
+       often get it wrong"): a food named with what it does NOT contain ("Sahnesoße ohne Mehl", "no flour", "sin harina", "kein Zucker",
+       "zuckerfrei", "flour-free") was rated by that missing food ("Grain or starchy base"). What follows no / without / ohne / kein / sin
+       up to the next comma, "and" / "und" / "y" / "with" / "mit" / "con", and any word ending in -frei / -free, is not part of the food. */
+    const NEG = /(^|[\s(,;/+&-])(?:no|without|ohne|kein|keine|keinen|keinem|keiner|nicht|sin|sans)\s+[^,;/+&()]*?(?=$|[,;/+&()]|\s(?:and|und|y|e|with|mit|con|plus|or|oder|o)\s)/g;
+    const FREE = /[a-zäöüßáéíóúñ]+[- ]?(?:frei[a-zäöü]*|free)\b/g;
+    /* sugar words stay: the server's gift-basket list (supabase/proposals/gift_baskets_20261025.sql) refuses any name with them, and the
+       app never rates a food friendlier than that list (tools/gift-basket/deny-corpus.cjs) */
+    const SWEET_WORD = /zucker|sugar|az[uú]car|sirup|syrup|honig|honey|miel|s[uü][sß]/;
+    function unsaid(t) { return String(t || '').replace(NEG, (m, pre) => SWEET_WORD.test(m) ? m : pre + ' ').replace(FREE, m => SWEET_WORD.test(m) ? m : ' ').replace(/\s+/g, ' ').trim(); }
     function rateName(name, grams) {
-        const text = low(name).trim();
+        const text = unsaid(low(name)).trim();
         if (!text) return {verdict: null, rules: [], cats: {}};
         const cats = classify({name: text});
         const ids = [];
@@ -304,5 +314,5 @@
         return {verdict, rules, cats, notes: ids.filter(note)};
     }
 
-    return {VERSION: POLICY.version, POLICY, RANK, classify, applyPolicy, rateName};
+    return {VERSION: POLICY.version, POLICY, RANK, classify, applyPolicy, rateName, unsaid};
 });

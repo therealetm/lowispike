@@ -123,7 +123,8 @@ test('item 30: no reading timer: the visit stays until Reply, x or Escape; a res
     assert.doesNotMatch(js, /LowiReadTime|readT\b|leave\(false\)/, 'nothing makes the visitor leave on a clock');
     assert.match(js, /x\.addEventListener\('click', \(\) => leave\(true\)\)/);
     assert.match(js, /ev\.key === 'Escape' && st\.current === e\) leave\(true\)/);
-    assert.match(js, /open\.addEventListener\('click', \(\) => \{[^}]*done\(ids\); remove\(\); try \{ if \(c && c\.openMessage\) c\.openMessage\(uid, id\)/);
+    /* changed 28 Nov 2026: a world note's Reply writes back into the sender's world (world-notes.js); a room message still opens in Community */
+    assert.match(js, /open\.addEventListener\('click', \(\) => \{[^}]*done\(ids\); remove\(\);\s*try \{ if \(wn && W\.LowiWorldNotes\) W\.LowiWorldNotes\.compose\(uid, by\); else if \(c && c\.openMessage\) c\.openMessage\(uid, id\)/);
     /* answered or closed is remembered; being shown alone is not (a reload before you answer brings them back) */
     const arrive = js.slice(js.indexOf('const arrive = () => {'), js.indexOf('if (reduce || e.back)'));
     assert(arrive.length > 50); assert.doesNotMatch(arrive, /done\(|setTimeout/);

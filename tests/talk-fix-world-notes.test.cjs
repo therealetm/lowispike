@@ -50,6 +50,11 @@ test('world notes: the card sends into their world (not the chat), private to th
   assert.match(sql, /using \(to_uid = \(select auth\.uid\(\)\) or from_uid = \(select auth\.uid\(\)\)\)/);
   assert.match(sql, /b\.user_id = to_uid and b\.blocked_user_id = \(select auth\.uid\(\)\)/, 'blocked senders cannot reach you');
   assert.match(sql, /< 30/);
+  /* 28 Nov 2026: the cap must not read world_notes inside its own policy (Postgres: infinite recursion, every note refused) */
+  const fix = R('supabase/proposals/world_notes_fix_20261128.sql');
+  assert.match(fix, /security definer/); assert.match(fix, /and public\.world_notes_sent_today\(\) < 30/);
+  assert.match(w, /m === 'refused' \? 'blocked'/, 'a refusal is not called a daily limit');
+  assert.match(w, /ov\.style\.height = vv\.height \+ 'px'/, 'the sheet stays above the keyboard');
   assert.match(h, /<script src="world-notes\.js\?v=/);
   for (const l of ['en', 'de', 'es']) assert.ok(w.includes(l + ": { h: '"), l);
 });

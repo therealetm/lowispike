@@ -59,7 +59,7 @@
     }
 
     let ov = null;
-    function close() { if (ov) { ov.remove(); ov = null; } }
+    function close() { if (ov) { try { if (ov.__unfit) ov.__unfit(); } catch (e) { } ov.remove(); ov = null; } }
     function compose(uid, name) {
         if (!uid) return;
         if (!me()) { toast(t('signin')); return; }
@@ -70,6 +70,9 @@
             '<textarea class="wn-ta" data-mic rows="4" maxlength="' + MAX + '" placeholder="' + esc(t('ph')) + '"></textarea><p class="wn-err" role="status"></p>' +
             '<div class="wn-row"><button type="button" class="wn-x" data-wn="x">' + esc(t('x')) + '</button><button type="button" class="wn-go" data-wn="go">' + esc(t('go')) + '</button></div></div>';
         D.body.appendChild(ov);
+        /* 28 Nov 2026 (Emmanuel's screenshot: the iPhone keyboard covered the sheet): the layer follows the visible area above the keyboard */
+        const vv = W.visualViewport, fit = () => { if (!ov || !vv) return; ov.style.top = Math.max(0, vv.offsetTop) + 'px'; ov.style.height = vv.height + 'px'; ov.style.bottom = 'auto'; };
+        if (vv) { vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); ov.__unfit = () => { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); }; fit(); }
         const ta = ov.querySelector('.wn-ta'), er = ov.querySelector('.wn-err'), go = ov.querySelector('.wn-go');
         setTimeout(() => { try { ta.focus(); } catch (e) { } try { if (W.LowiMic && W.LowiMic.refresh) W.LowiMic.refresh(); } catch (e) { } }, 60);
         ov.addEventListener('click', async e => {
@@ -79,13 +82,13 @@
             const text = ta.value.trim(); if (!text || go.disabled) return;
             go.disabled = true; go.textContent = t('busy'); er.textContent = '';
             try { await send(uid, text); close(); toast(t('sent', n)); }
-            catch (x) { const m = x && x.message; er.textContent = t(m === 'signin' ? 'signin' : m === 'refused' ? 'limit' : 'fail'); go.disabled = false; go.textContent = t('go'); }
+            catch (x) { const m = x && x.message; er.textContent = t(m === 'signin' ? 'signin' : m === 'refused' ? 'blocked' : 'fail'); go.disabled = false; go.textContent = t('go'); }
         });
         ov.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
     }
 
     const st = D.createElement('style');
-    st.textContent = '#wnOv{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}' +
+    st.textContent = '#wnOv{position:fixed;inset:0;overflow:auto;z-index:2147483000;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}' +
         '#wnOv .wn-card{width:100%;max-width:520px;padding:20px 18px calc(env(safe-area-inset-bottom,0px) + 16px);border-radius:26px 26px 0 0;background:#12151d;color:#f2f5fb;border:1px solid rgba(255,255,255,.12);font:16px/1.45 -apple-system,system-ui,sans-serif}' +
         '#wnOv .wn-h{display:block;font-size:20px;margin-bottom:6px}#wnOv .wn-p{margin:0 0 12px;color:#b9c4d6;font-size:15px}' +
         '#wnOv .wn-ta{display:block;width:100%;box-sizing:border-box;min-height:110px;padding:12px 14px;border-radius:16px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font:inherit;font-size:17px;resize:none}' +

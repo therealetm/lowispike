@@ -57,3 +57,7 @@ html.lw-bx-on.g2e-on:not(.g2e-open) #tab-profile{overflow-y:auto!important;-webk
 .lw-bx.lw-bx-named::after{border-radius:34px}
 .lw-bx-lab{font:600 16px/1 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;letter-spacing:-.01em;white-space:nowrap;
   text-shadow:0 0 1.5px rgba(0,0,0,.6),0 1px 3px rgba(0,0,0,.45)}
+/* 28 Nov 2026 (Emmanuel, on his dad's Samsung: the app "looks completely unusable"): on phones without a top safe area (most Android
+   phones) the round back button sat on the Move title ("ve") and on the start of the Add to Home Screen banner. Those start right of it. */
+html.lw-bx-on .lc-banner{padding-left:66px}
+html.lw-bx-on #mv-screen.tabmode>.stack>.mv-head{padding-left:58px}

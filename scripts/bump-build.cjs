@@ -124,6 +124,9 @@ async function main() {
   if (!BUILD_RE.test(newId)) { console.error('bad --build ' + newId); process.exit(2); }
   if (newId <= oldId || (live && newId <= live)) { console.error('new build ' + newId + ' must be after repo ' + oldId + ' and live ' + live); process.exit(2); }
   const news = opt('--news') ? JSON.parse(fs.readFileSync(opt('--news'), 'utf8')) : null;
+  /* 29 Nov 2026 (Emmanuel: "from now on, only silent updates between me and you"): no release announces itself to users any more. A
+     What's New needs his explicit say-so for that one release, written on the command line as --owner-asked-for-news. */
+  if (news && !args.includes('--owner-asked-for-news')) { console.error('BLOCKER: releases are silent only (Emmanuel, 29 Nov 2026: "only silent updates between me and you"). Release with --quiet. A What\'s New needs his explicit request for that release (--owner-asked-for-news).'); process.exit(5); }
   if (news && args.includes('--quiet')) { console.error('BLOCKER: a quiet release (silent bug fix) has no What\'s New: drop --news or --quiet'); process.exit(5); }
   const tutErr = checkTutorial(root, news);
   if (tutErr) { console.error('BLOCKER: ' + tutErr); process.exit(5); }

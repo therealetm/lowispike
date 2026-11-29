@@ -20,3 +20,11 @@ test('the Move screen is a gym: a mirror and machines as the buttons, one card w
   assert.match(h, /<script src="gym-room\.js\?v=/); assert.match(R('sw.js'), /"gym-room\.css", "gym-room\.js"/);
   assert.match(R('gym-room.css'), /#mv-screen\.gym \{ background: radial-gradient\(90% 50% at 50% 0%, #2a2219 0%, #15120e 55%, #0a0908 100%\)/, 'the kitchen\'s own background');
 });
+// 29 Nov 2026 (Emmanuel, dad's Xiaomi: "the phone gets stuck when you're clicking on any of the bubbles", dark icons)
+test('Android: no live blur, the 3D world sleeps under the kitchen and a workout, a lighter world resolution', () => {
+  const h = R('index.html'), w = R('body-world-3d.js');
+  assert.match(h, /if\(\/Android\/i\.test\(navigator\.userAgent\)\)document\.documentElement\.classList\.add\("lw-lite"\)/);
+  assert.match(h, /html\.lw-lite \*,html\.lw-lite \*::before,html\.lw-lite \*::after\{-webkit-backdrop-filter:none!important;backdrop-filter:none!important\}/);
+  assert.match(w, /if \(H\.classList\.contains\('kg-on'\) \|\| D\.querySelector\('#mv-player\.on, #mmOv, \.gy-card'\)\) return true;/);
+  assert.match(w, /if \(env\.android\) return \(env\.mem && env\.mem <= 2\) \? 1 : 1\.25;/);
+});

@@ -49,7 +49,8 @@
         if (env.disabled) return { ok: false, why: 'off' };
         return { ok: true, why: '' };
     }
-    function dprCap(env) { env = env || {}; const small = (env.w || 400) < 380 || (env.mem && env.mem <= 2); return small ? 1.5 : 2; }
+    /* 29 Nov 2026: Android phones draw the world at 1.25x (sharp enough on a phone, far less work for the GPU), small or 2 GB ones at 1x */
+    function dprCap(env) { env = env || {}; if (env.android) return (env.mem && env.mem <= 2) ? 1 : 1.25; const small = (env.w || 400) < 380 || (env.mem && env.mem <= 2); return small ? 1.5 : 2; }
     function wrapDeg(d) { d = ((d + 180) % 360 + 360) % 360 - 180; return d; }
     function gyroAngles(e, base) {
         if (!e || (e.beta == null && e.gamma == null)) return null;
@@ -101,7 +102,7 @@
     /* the test context is handed back at once (a phone only keeps a few, and an abandoned one holds GPU memory until it is collected) */
     function hasWebGL() { try { const c = D.createElement('canvas'), g = W.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl')); try { const x = g && g.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } catch (e) { } return !!g; } catch (e) { return false; } }
     const mqReduce = W.matchMedia ? W.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
-    function env() { return { webgl: hasWebGL(), reduced: mqReduce.matches, saveData: !!(navigator.connection && navigator.connection.saveData), disabled: /[?&]no3d\b/.test(location.search) }; }
+    function env() { return { webgl: hasWebGL(), reduced: mqReduce.matches, saveData: !!(navigator.connection && navigator.connection.saveData), disabled: /[?&]no3d\b/.test(location.search), mem: +(navigator.deviceMemory || 0), w: W.innerWidth || 400, android: /Android/i.test(navigator.userAgent || '') }; }
     const themeNow = () => (H.dataset.theme === 'light' ? 'light' : H.hasAttribute('data-black') ? 'black' : 'dark'); /* Nov 5: Dark = true black (true-black.js) */
     const isTouch = () => ('ontouchstart' in W) || (navigator.maxTouchPoints || 0) > 0;
 
@@ -134,7 +135,7 @@
             canvas = D.createElement('canvas'); canvas.className = 'bw3-canvas'; canvas.setAttribute('aria-hidden', 'true');
             canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); ctxLost(); });
             canvas.addEventListener('webglcontextrestored', () => ctxBack());
-            world = S.createWorld(THREE, canvas, { places: PLACES, small: W.innerWidth < 380, dprCap: dprCap({ w: W.innerWidth, mem: navigator.deviceMemory }), theme: themeNow(), inBack: () => mode === 'back', shouldRender, onFrameError,
+            world = S.createWorld(THREE, canvas, { places: PLACES, small: W.innerWidth < 380, dprCap: dprCap({ w: W.innerWidth, mem: navigator.deviceMemory, android: /Android/i.test(navigator.userAgent || '') }), theme: themeNow(), inBack: () => mode === 'back', shouldRender, onFrameError,
                 /* Oct 28 2026 item 29: faded behind steady Community = rest (1x1 buffer, canvas hidden, no blur filter kept) */
                 rest: backFaded, idle: () => moveStill(), onRest: r => { try { canvas.classList.toggle('bw3-rest', !!r); } catch (e) { } } });
             Object.assign(api, { THREE, scene: world.scene, camera: world.camera, renderer: world.renderer, hub: world.hub, regions: world.regions, rig: world.rig, memU: world.memU || null });
@@ -203,6 +204,9 @@
        slide starts, a workout player that uses the world opens (html.mp-world), or the warp runs. Move no longer pulls the camera
        out into the spirit world, so coming back Home has no dive to play: Home is exactly where you left it. */
     function moveStill() {
+        /* 29 Nov 2026 (dad's Android got stuck): an opaque full screen over everything (the kitchen, a running workout) is a still page too:
+           the world keeps its last picture and stops drawing until it shows again */
+        if (H.classList.contains('kg-on') || D.querySelector('#mv-player.on, #mmOv, .gy-card')) return true;
         if (mode !== 'back') return false;
         if (/(^|\s)(gx-in|gx-out|gx-hold|rw-scanworld|mp-world)(\s|$)/.test(H.className)) return false;
         const t = D.querySelector('#main > .tab.active');

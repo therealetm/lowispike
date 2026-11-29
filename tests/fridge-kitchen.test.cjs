@@ -72,7 +72,8 @@ test('the game: a market of whole foods (treats last), food pictures in colour, 
   const X = /Object\.assign\(S, (\{[\s\S]*?\n    \})\);/.exec(h)[1]; for (const [k, v] of Object.entries(vm.runInNewContext('(' + X + ')'))) assert.ok(v.length === 3 && v.every(x => x), k);
   assert.match(R('fridge-kitchen.css'), /\.kg-pop \{ position: fixed;/);
   // changed 29 Nov 2026 (second pass): the little Use one / Used up menu became the product sheet, which opens from the bottom and never covers the top bar
-  assert.match(h, /if \(zone === 'fridge' \|\| zone === 'cab'\) openItem\(zone, id\);/, 'a food opens its product sheet');
+  // changed 29 Nov 2026 (third pass): opening a food now also makes a sound
+  assert.match(h, /if \(zone === 'fridge' \|\| zone === 'cab'\) \{ SFX\.play\('pop'\); openItem\(zone, id\); \}/, 'a food opens its product sheet');
 });
 // 29 Nov 2026, second pass (Emmanuel: "you want to be able to edit the spending ... What if I bought 2 a day, 2 a week? ... We need a
 // bigger fridge ... move the food around the fridge to organize it ... If I bought 2 avocados, I move 1 into the bin, there should be 1
@@ -100,7 +101,8 @@ test('spending can be changed: how often you buy it, the price, single purchases
 test('a food opens its real product; the market goes by shop; our own drawing for cottage cheese and friends', () => {
   const { K } = boot();
   for (const k of ['quark', 'yogurt', 'tofu', 'lentils', 'salmon', 'mince', 'mushroom', 'oil', 'salt', 'almonds', 'oats', 'cream', 'water', 'tuna']) assert.match(K.ART[k](), /^<svg class="kg-svg" viewBox="0 0 64 64"/, k);
-  assert.match(K._art({ k: '', name: 'Bunte Eier' }), /<svg[\s\S]*>B<\/text>/, 'an unknown product is a package with its letter, never empty');
+  // changed 29 Nov 2026 (third pass: "For everything, it needs to be customized"): an unknown product is now its own package with its own name on it
+  assert.match(K._art({ k: '', name: 'Bunte Eier' }), /<svg[\s\S]*>Bunte Eier<\/text>/, 'an unknown product is a package with its name, never empty');
   const d = require('../data/shop/lidl.json'); const p = K.productsFor(d, 'almonds');
   assert.ok(p[0].c != null || p.some(x => x.c != null), 'nutrition comes with the products');
   const g = K.guess(p.filter(x => x.img), 'Mandeln geröstet'); assert.ok(!g || /mandel/i.test(g.name));
@@ -112,8 +114,44 @@ test('a food opens its real product; the market goes by shop; our own drawing fo
 test('cooking: a real recipe step by step, the doneness bar, the recipe photo on the plate', () => {
   const h = R('fridge-kitchen.js'), c = R('fridge-kitchen.css');
   assert.match(h, /LowiAllRecipes/); assert.match(h, /FOOD_IMG\[id\]/);
-  assert.match(h, /ck\.stars = ck\.method === 'bowl' \? 3 : p <= \.82 \? \(ck\.stirs >= 2 \? 3 : 2\) : 1;/, 'golden zone and stirring give stars');
+  // changed 29 Nov 2026 (third pass): pan, pot, air fryer, oven and bowl each score their own way
+  assert.match(h, /ck\.stars = m === 'bowl' \? 3 : m === 'pan' \? \(p <= \.82 \? \(ck\.stirs >= 2 \? 3 : 2\) : 1\) : m === 'pot' \? 3 : \(ck\.shook \? 3 : 2\);/, 'golden zone and stirring give stars');
   assert.match(h, /verdictOf\(r\.r\) !== 'high'/, 'no red recipes in the kitchen');
   assert.match(c, /\.kg-mz \{/); assert.match(c, /\.kg-dish\.kg-photo img/);
   assert.match(h, /class="kg-drip kg-'/, 'oil and spices are a drizzle or a sprinkle, never a bottle in the pan');
+});
+// 29 Nov 2026, third pass (Emmanuel: "you are allowed to generate a new image for everything ... Kräuter Quark and Speise Quark ... For
+// everything, it needs to be customized ... an actual game interface of proper cooking in the kitchen, with the Pfanne, air fryer, oven,
+// proper plates ... how much the food costs in my fridge ... Same with the pantry ... all together ... toggle and then X them out ... select
+// all and delete all ... why are there no sound effects? ... moving the things around in the fridge is difficult ... a little scroll ...
+// the 80-year-old grandpa method ... Same with an 8-year-old").
+test('every product gets its own picture: Kräuterquark and Speisequark differ, the right package for each kind', () => {
+  const { K } = boot();
+  const a = K._pack({ k: 'quark', name: 'Kräuterquark' }), b = K._pack({ k: 'quark', name: 'Speisequark 20%' });
+  const strip = x => x.replace(/id="p\d+|url\(#p\d+/g, '');
+  assert.notStrictEqual(strip(a), strip(b), 'two quarks, two pictures'); assert.match(a, /#3f8f4a/, 'Kräuter is green'); assert.match(a, />Kräuterquark</);
+  assert.match(K._pack({ k: 'mince', name: 'QS Putenhackfl. gew.' }), /<path d="M4 30h56l-5 24H9z" fill="#1d1d1f"\/>/, 'meat comes on a tray');
+  assert.match(K._pack({ k: 'eggs', name: 'Bunte Eier' }), /#e6b48a/, 'coloured eggs in the box');
+  assert.match(K._art({ k: 'pepper', name: 'Paprika rot, spitz' }), /hue-rotate\(-95deg\)/, 'a red pepper is red');
+  const h = R('fridge-kitchen.js');
+  assert.match(h, /function photo2\(src, it, cls\)/); assert.match(h, /this\.src=this\.dataset\.fb/, 'a broken shop photo falls back, never a question mark');
+});
+test('totals for the fridge, the pantry and the whole kitchen; select and delete several spending lines', () => {
+  const h = R('fridge-kitchen.js');
+  assert.match(h, /esc\(t\('fridge'\)\) \+ ' · ' \+ esc\(eur\(worthOf\('fridge'\)\)\)/); assert.match(h, /esc\(t\('pantry'\)\) \+ ' · ' \+ esc\(eur\(worthOf\('cab'\)\)\)/);
+  assert.match(h, /esc\(eur\(worthOf\('fridge'\) \+ worthOf\('cab'\)\)\)/);
+  for (const a of ['selon', 'seloff', 'sptick', 'selall', 'seldel']) assert.match(h, new RegExp("a === '" + a + "'"), a);
+  const c = R('fridge-kitchen.css');
+  assert.match(c, /\.kg-fin, \.kg-pin \{ overflow: hidden !important;/, 'no scrolling inside the fridge, so dragging always works');
+});
+test('a real cooking counter: slice by swiping, pan, pot, air fryer, oven, bowl, a plate, and sounds', () => {
+  const h = R('fridge-kitchen.js'), c = R('fridge-kitchen.css');
+  for (const a of ['pan', 'pot', 'fryer', 'oven']) assert.match(h, new RegExp("if \\(m === '" + a + "'\\) return '<div class=\"kg-ap kg-ap-" + a), a);
+  assert.match(h, /return '<div class="kg-ap kg-ap-bowl/);
+  assert.match(h, /kind: bd\.classList\.contains\('kg-swipe'\) \? 'cut'/, 'swipe across the food to cut');
+  assert.match(h, /if \(m !== 'pot' && !ck\.asked && ck\.prog >= \.32\)/, 'the air fryer and the oven ask you to shake or turn');
+  assert.match(h, /SFX\.play\('ding'\)/); assert.match(h, /SFX\.start\(m === 'pan' \? 'sizzle'/);
+  assert.match(h, /W\.LowiSFX\.on\(\) && W\.LowiSFX\.vol\(\) > 0/, 'the sounds follow the app sound switch');
+  assert.match(h, /f === 'omelette'/); assert.match(c, /\.kg-plate3 \{/); assert.match(c, /\.kg-ticket \{/);
+  assert.match(h, /stepText\(\)/, 'one plain instruction at a time');
 });

@@ -60,7 +60,7 @@
     /* the catalogue: key, picture, names en/de/es, where it lives (f = fridge, c = cupboard), extra words a receipt uses */
     const C = [
         ['eggs', '🥚', 'Eggs', 'Eier', 'Huevos', 'f', 'eier|ei '], ['milk', '🥛', 'Milk', 'Milch', 'Leche', 'f', 'milch'], ['cheese', '🧀', 'Cheese', 'Käse', 'Queso', 'f', 'käse|gouda|mozzarella|emmentaler|feta|parmesan'], ['butter', '🧈', 'Butter', 'Butter', 'Mantequilla', 'f', 'butter'],
-        ['yogurt', '🥣', 'Yogurt and quark', 'Joghurt und Quark', 'Yogur', 'f', 'joghurt|quark|skyr'], ['quark', '🫙', 'Cottage cheese', 'Körniger Frischkäse', 'Requesón', 'f', 'körn.|körnig|hüttenkäse|cottage|ricotta|mascarpone'], ['cream', '🍶', 'Cream', 'Sahne', 'Nata', 'f', 'sahne|schmand|creme'],
+        ['yogurt', '🥣', 'Yogurt and quark', 'Joghurt und Quark', 'Yogur', 'f', 'joghurt|quark|skyr|yogurt|yoghurt|greek'], ['quark', '🫙', 'Cottage cheese', 'Körniger Frischkäse', 'Requesón', 'f', 'körn.|körnig|hüttenkäse|cottage|ricotta|mascarpone'], ['cream', '🍶', 'Cream', 'Sahne', 'Nata', 'f', 'sahne|schmand|creme'],
         ['chicken', '🍗', 'Chicken', 'Hähnchen', 'Pollo', 'f', 'hähnchen|huhn|chicken|pute'], ['beef', '🥩', 'Beef steak', 'Rindersteak', 'Filete de ternera', 'f', 'steak|rind'], ['mince', '🍖', 'Minced meat', 'Hackfleisch', 'Carne picada', 'f', 'hackfl|hack'],
         ['fish', '🐟', 'Fish', 'Fisch', 'Pescado', 'f', 'fisch|seelachs|kabeljau'], ['salmon', '🍣', 'Salmon', 'Lachs', 'Salmón', 'f', 'lachs'], ['shrimp', '🍤', 'Shrimp', 'Garnelen', 'Gambas', 'f', 'garnele|shrimp'], ['bacon', '🥓', 'Bacon', 'Speck', 'Beicon', 'f', 'speck|bacon'],
         ['sausage', '🌭', 'Sausages', 'Würstchen', 'Salchichas', 'f', 'wurst|würstchen|salami'], ['tofu', '⬜', 'Tofu', 'Tofu', 'Tofu', 'f', 'tofu'],
@@ -256,19 +256,143 @@
             '<path d="M12 18l20-8 20 8v34l-20 8-20-8z" fill="url(#x2)"/><path d="M32 26v34l20-8V18z" fill="#e3d4b5"/><path d="M12 18l20 8 20-8" fill="none" stroke="#cdb68e" stroke-width="1.5"/>' +
                 '<circle cx="22" cy="40" r="8" fill="url(#x1)"/><text x="22" y="44" font-size="11" font-weight="900" fill="#3a2709" text-anchor="middle" font-family="system-ui">' + esc(L || '?') + '</text>')
     };
-    /* the picture of a food: our drawing, else the phone's colour emoji, else a package */
-    function art(it) {
-        const k = it && it.k;
-        if (k && ART[k]) return ART[k]();
-        if (k && CAT[k]) return '<span class="kg-em">' + CAT[k].e + '</span>';
-        return ART.pack(String(nameOf(it) || '?').replace(/^[^A-Za-zÄÖÜäöüß]+/, '').charAt(0).toUpperCase());
-    }
     /* sliced: the same picture in four strips that move apart with every cut */
     function slices(it, cut) {
         const a = art(it); let h = '';
         for (let i = 0; i < 4; i++) h += '<span class="kg-slice" style="clip-path:inset(0 ' + (75 - i * 25) + '% 0 ' + (i * 25) + '%);transform:translateX(' + ((i - 1.5) * cut * 5) + 'px) rotate(' + ((i - 1.5) * cut * 3) + 'deg)">' + a + '</span>';
         return '<span class="kg-slices">' + h + '</span>';
     }
+
+    /* ---------- a picture made for every single product (29 Nov 2026, third pass) ----------
+       Emmanuel: "you are allowed to generate a new image for everything ... you just use it for Kräuter Quark and Speise Quark. That's being
+       lazy ... For everything, it needs to be customized." Every product from a receipt or a shop gets its own drawing, made from its name:
+       the right package (a tub for quark, a tray with film for meat, a bag for nuts, a bottle for oil, an egg box, a carton for milk ...), its
+       own colours from what it is (Kräuter = green with herbs, Erdbeer = pink, Natur = white and blue, Bio = a green leaf, Protein = black
+       and gold), the food itself printed on the label and the product's own short name. Fresh produce keeps its picture, tinted to the
+       variety ("Paprika rot" is red, "gelb" is yellow). The real shop photo is used wherever there is one. */
+    const PACK = { quark: 'tub', yogurt: 'tub', cream: 'carton', milk: 'carton', juice: 'carton', mince: 'tray', chicken: 'tray', beef: 'tray', fish: 'tray', salmon: 'tray', bacon: 'tray', sausage: 'tray', shrimp: 'tray',
+        nuts: 'bag', almonds: 'bag', seeds: 'bag', oats: 'bag', rice: 'bag', pasta: 'bag', lentils: 'bag', chips: 'bag', cookies: 'bag', cereal: 'bag', coffee: 'bag', popcorn: 'bag', tea: 'box',
+        oil: 'bottle', water: 'bottle', cola: 'bottle', tuna: 'can', beans: 'can', honey: 'jar', olives: 'jar', eggs: 'eggbox', butter: 'block', cheese: 'block', tofu: 'block', chocolate: 'bar', bread: 'loaf', salt: 'shaker', cake: 'box' };
+    const TINT = [[/\brot|red|rojo/i, 'hue-rotate(-95deg) saturate(1.5)'], [/gelb|yellow|amarill/i, 'hue-rotate(-50deg) saturate(1.6) brightness(1.15)'], [/orange|naranja/i, 'hue-rotate(-70deg) saturate(1.6)'], [/lila|purple|violett|morad/i, 'hue-rotate(160deg)'], [/weiß|white|blanc/i, 'saturate(.2) brightness(1.25)']];
+    const LOOK = [ // [words, base, dark, label colour, extra]
+        [/kräuter|herb|hierba|schnittlauch|basilik/i, '#3f8f4a', '#1f5c2b', '#eaf7e6', 'herbs'], [/erdbeer|strawberr|fresa|himbeer|beere|berry/i, '#e45b86', '#9c2a52', '#fff0f5', 'berry'],
+        [/schoko|choco|kakao|cocoa/i, '#6b3b1f', '#3a1d0c', '#f7e6d6', ''], [/protein|high.?pro/i, '#1c1c1f', '#000', '#e9c46a', 'gold'], [/bio\b|organic|öko/i, '#4c8f3a', '#2b5a1f', '#f2f8e8', 'leaf'],
+        [/vanill/i, '#e8c96a', '#a8822a', '#fff8e1', ''], [/mager|light|leicht|0[,.]?\d? ?%|fettarm|skyr/i, '#4aa3e0', '#1f5f99', '#eef7ff', ''], [/natur|plain|classic|speise/i, '#2f6db3', '#173f75', '#f4f8ff', ''],
+        [/geräuchert|smoked|ahumad/i, '#8a4b25', '#4a230d', '#fbeadc', ''], [/pute|turkey|pavo/i, '#c75b39', '#7a2c14', '#fff1e8', ''], [/rind|beef|steak/i, '#9c1f2d', '#5a0c15', '#ffeef0', ''], [/hähnchen|chicken|pollo|huhn/i, '#e09a3a', '#8a5413', '#fff6e8', '']];
+    const SHOPC = { lidl: '#0050aa', aldi: '#00205b', rewe: '#cc071e', edeka: '#ffd400', kaufland: '#e10915', netto: '#ffe500', penny: '#cd1414' };
+    function hashC(s) { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; const P = [['#2f6db3', '#173f75'], ['#b5462e', '#6e2312'], ['#3f8f4a', '#1f5c2b'], ['#8a5bc7', '#4f2d80'], ['#d08a1e', '#7d4f08'], ['#2a8f8f', '#145353'], ['#c2386b', '#7a1a3e']]; return P[h % P.length]; }
+    function shortName(name) {
+        let n = String(name || '').replace(/^(qs|h|ri|bio|gut&günstig|ja!)\.?\s+/i, '').replace(/\b(gew\.?|ca\.?|\d+\s?(g|kg|ml|l|stk|st)\b)/gi, '').replace(/[.,]+$/, '').replace(/\s{2,}/g, ' ').trim();
+        if (n.length > 22) n = n.slice(0, 21) + '…';
+        const w = n.split(' '); let a = '', b = ''; for (const x of w) { if ((a + ' ' + x).trim().length <= 11 && !b) a = (a + ' ' + x).trim(); else b = (b + ' ' + x).trim(); }
+        return [a, b.length > 12 ? b.slice(0, 11) + '…' : b];
+    }
+    let pid = 0;
+    function pack(it) {
+        const k = it.k || '', name = it.pname || it.name || catName(k) || '?', kind = PACK[k] || (k ? '' : 'bag');
+        const look = LOOK.find(l => l[0].test(name)), hc = hashC(name), base = look ? look[1] : hc[0], dark = look ? look[2] : hc[1], lab = look ? look[3] : '#fffaf0', extra = look ? look[4] : '';
+        const shop = SHOPC[shopId(it.shop)] || '', [l1, l2] = shortName(name), id = 'p' + (++pid), food = k && kind !== 'eggbox' ? (ART[k] ? ART[k]() : '<text x="0" y="0" font-size="1" dominant-baseline="central" text-anchor="middle">' + (CAT[k] ? CAT[k].e : '') + '</text>') : '';
+        const g = '<defs><linearGradient id="' + id + 'a" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="' + dark + '"/><stop offset=".45" stop-color="' + base + '"/><stop offset="1" stop-color="' + dark + '"/></linearGradient>' +
+            '<linearGradient id="' + id + 'b" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#cfd5dc"/><stop offset=".5" stop-color="#fff"/><stop offset="1" stop-color="#c3c9d1"/></linearGradient></defs>';
+        const fit = (size, w) => Math.min(size, w / (Math.max(l1.length, (l2 || '').length, 3) * .6));
+        const txt = (y, size, col, w) => { size = fit(size, w || 34); return '<text x="32" y="' + y + '" font-size="' + size.toFixed(1) + '" font-weight="900" fill="' + col + '" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif">' + esc(l1) + '</text>' + (l2 ? '<text x="32" y="' + (y + size + 1) + '" font-size="' + (size - 1) + '" font-weight="800" fill="' + col + '" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif">' + esc(l2) + '</text>' : ''); };
+        const pic = (x, y, s) => food ? '<svg x="' + (x - s / 2) + '" y="' + (y - s / 2) + '" width="' + s + '" height="' + s + '" viewBox="' + (ART[k] ? '0 0 64 64' : '-.5 -.5 1 1') + '">' + food + '</svg>' : '';
+        const deco = extra === 'herbs' ? [[20, 13], [27, 10], [36, 12], [44, 14], [31, 15]].map(p => '<path d="M' + p[0] + ' ' + p[1] + 'q2 -4 4 0q-2 3 -4 0z" fill="#2f7d32"/>').join('') : extra === 'leaf' ? '<path d="M48 40c0-7 6-10 10-10 0 6-3 10-10 10z" fill="#7cc35a"/>' : extra === 'gold' ? '<rect x="12" y="46" width="40" height="2" fill="#e9c46a"/>' : '';
+        const stripe = shop ? '<circle cx="' + (kind === 'tray' ? 52 : 46) + '" cy="' + (kind === 'tray' ? 46 : 30) + '" r="2.2" fill="' + shop + '"/>' : '';
+        let body = '';
+        if (kind === 'tub') body = '<path d="M9 18h46l-5 38a5 5 0 0 1-5 4H19a5 5 0 0 1-5-4z" fill="url(#' + id + 'a)"/><ellipse cx="32" cy="18" rx="23" ry="5" fill="url(#' + id + 'b)"/><ellipse cx="32" cy="17.5" rx="20" ry="3.6" fill="#eef1f4"/>' + deco +
+            '<rect x="14" y="27" width="36" height="20" rx="4" fill="' + lab + '"/>' + pic(32, 33, 9) + txt(42, 6, dark, 32);
+        else if (kind === 'carton') body = '<path d="M16 16l6-10h20l6 10z" fill="' + dark + '"/><rect x="16" y="16" width="32" height="44" rx="2" fill="url(#' + id + 'a)"/><rect x="38" y="4" width="5" height="7" rx="1" fill="#fff"/>' +
+            '<rect x="19" y="24" width="26" height="24" rx="3" fill="' + lab + '"/>' + pic(32, 33, 13) + txt(44, 5.4, dark) + deco;
+        else if (kind === 'tray') body = '<path d="M4 30h56l-5 24H9z" fill="#1d1d1f"/><rect x="8" y="22" width="48" height="16" rx="8" fill="' + (/salmon|fish/.test(k) ? '#f28a5c' : k === 'chicken' ? '#f2c9a6' : '#c9404c') + '"/>' +
+            (food ? pic(22, 30, 18) + pic(42, 30, 18) : '') + '<path d="M6 24h52" stroke="#fff" stroke-width="1.6" opacity=".55"/><rect x="14" y="40" width="36" height="12" rx="3" fill="' + lab + '"/><rect x="14" y="40" width="5" height="12" fill="' + base + '"/>' + txt(45.5, 5, dark, 32);
+        else if (kind === 'bag') body = '<path d="M14 8h36l2 6-3 44a4 4 0 0 1-4 4H19a4 4 0 0 1-4-4L12 14z" fill="url(#' + id + 'a)"/><path d="M14 8h36v4H14z" fill="' + dark + '"/><path d="M15 12h34" stroke="#fff" stroke-dasharray="2 2" opacity=".5"/>' +
+            '<ellipse cx="32" cy="40" rx="14" ry="12" fill="' + lab + '" opacity=".95"/>' + pic(32, 40, 18) + txt(22, 6.4, '#fff') + deco;
+        else if (kind === 'bottle') body = '<rect x="27" y="3" width="10" height="7" rx="2" fill="' + dark + '"/><path d="M27 10h10v7c6 4 9 8 9 14v24a5 5 0 0 1-5 5H23a5 5 0 0 1-5-5V31c0-6 3-10 9-14z" fill="' + (k === 'water' ? '#9fd3f5' : k === 'oil' ? '#c9b23a' : base) + '" opacity=".95"/>' +
+            '<rect x="20" y="31" width="24" height="17" rx="2" fill="' + lab + '"/>' + pic(32, 37, 9) + txt(45, 4.6, dark) + '<path d="M22 20c-2 6-2 26 0 32" stroke="#fff" stroke-width="2" opacity=".35" fill="none"/>';
+        else if (kind === 'can') body = '<ellipse cx="32" cy="54" rx="19" ry="5" fill="#77777e"/><rect x="13" y="16" width="38" height="38" fill="url(#' + id + 'b)"/><rect x="13" y="22" width="38" height="26" fill="url(#' + id + 'a)"/>' + pic(32, 31, 13) + txt(42, 5, '#fff') + '<ellipse cx="32" cy="16" rx="19" ry="5" fill="#d7d7dc" stroke="#9a9aa1"/>';
+        else if (kind === 'jar') body = '<rect x="16" y="8" width="32" height="8" rx="2" fill="' + dark + '"/><rect x="13" y="16" width="38" height="42" rx="8" fill="' + (k === 'honey' ? '#e6a320' : '#6d7f2c') + '" opacity=".9"/><rect x="16" y="28" width="32" height="18" rx="3" fill="' + lab + '"/>' + pic(32, 33, 8) + txt(42, 5, dark, 28);
+        else if (kind === 'eggbox') body = '<path d="M4 30h56v18a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6z" fill="#c9b08a"/>' + [12, 24, 36, 48].map(x => '<ellipse cx="' + (x + 2) + '" cy="27" rx="6" ry="8" fill="' + (/bunt|color|colour/i.test(name) ? ['#e6b48a', '#f3e2c8', '#d9a36b', '#fff4e0'][x / 12 - 1] : '#f3e2c8') + '"/>').join('') +
+            '<rect x="10" y="38" width="44" height="12" rx="3" fill="' + lab + '"/>' + txt(43.5, 5, dark);
+        else if (kind === 'block') body = '<path d="M8 26l16-10 32 8-16 11z" fill="' + (k === 'butter' ? '#ffe08a' : k === 'tofu' ? '#fffaf0' : '#f7c948') + '"/><path d="M8 26l32 9v22L8 48z" fill="url(#' + id + 'a)"/><path d="M40 35l16-11v22L40 57z" fill="' + dark + '"/>' +
+            '<g transform="translate(-6 4) skewY(16)"><rect x="16" y="26" width="26" height="12" rx="2" fill="' + lab + '"/>' + '<text x="29" y="33.5" font-size="4.6" font-weight="900" fill="' + dark + '" text-anchor="middle" font-family="system-ui">' + esc(l1) + '</text></g>';
+        else if (kind === 'bar') body = '<rect x="6" y="18" width="52" height="28" rx="3" fill="url(#' + id + 'a)" transform="rotate(-12 32 32)"/><g transform="rotate(-12 32 32)"><rect x="14" y="24" width="36" height="16" rx="2" fill="' + lab + '"/>' + txt(31, 5.2, dark).replace(/y="31"/, 'y="31"') + '</g>';
+        else if (kind === 'loaf') body = '<path d="M6 40c0-14 12-22 26-22s26 8 26 22v10a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z" fill="#c98a45"/><path d="M14 28l6 8M26 24l5 9M38 24l4 9M50 28l-3 8" stroke="#8a5420" stroke-width="2.5" stroke-linecap="round"/><rect x="14" y="42" width="36" height="9" rx="3" fill="' + lab + '"/>' + txt(48.5, 4.6, dark);
+        else if (kind === 'box') body = '<path d="M12 16l20-6 20 6v40l-20 6-20-6z" fill="url(#' + id + 'a)"/><path d="M32 22v40l20-6V16z" fill="' + dark + '" opacity=".5"/><rect x="15" y="26" width="16" height="22" rx="2" fill="' + lab + '"/>' + pic(23, 33, 11) + '<text x="23" y="45" font-size="3.6" font-weight="900" fill="' + dark + '" text-anchor="middle" font-family="system-ui">' + esc(l1) + '</text>';
+        else if (kind === 'shaker') return ART.salt ? ART.salt() : '';
+        else return '';
+        return '<svg class="kg-svg kg-pk" viewBox="0 0 64 64" width="1em" height="1em" aria-hidden="true">' + g + body + stripe + '</svg>';
+    }
+    /* the picture of one thing in the kitchen: its own product drawing, else the food (tinted to its variety) */
+    function art(it) {
+        const k = it && it.k, nm = it && (it.pname || it.name);
+        if (nm && (PACK[k] || !k)) { const p = pack(it); if (p) return p; }
+        if (k && ART[k]) return ART[k]();
+        if (k && CAT[k]) { const tn = nm && TINT.find(x => x[0].test(nm)); return '<span class="kg-em"' + (tn ? ' style="filter:' + tn[1] + '"' : '') + '>' + CAT[k].e + '</span>'; }
+        return ART.pack(String(nameOf(it) || '?').replace(/^[^A-Za-zÄÖÜäöüß]+/, '').charAt(0).toUpperCase());
+    }
+    /* a shop photo that falls back to the smaller photo, then to our drawing, never a broken picture */
+    function photo2(src, it, cls) {
+        if (!src) return '<span class="kg-pce' + (cls ? ' ' + cls : '') + '">' + art(it) + '</span>';
+        const fb = esc(String(src).replace(/\.400\.jpg$/, '.200.jpg'));
+        return '<img alt="" loading="lazy" class="' + (cls || '') + '" src="' + esc(src) + '" data-fb="' + fb + '" onerror="if(this.dataset.fb&&this.src!==this.dataset.fb){this.src=this.dataset.fb;this.dataset.fb=\'\'}else{this.replaceWith(Object.assign(document.createElement(\'span\'),{className:\'kg-pce\',innerHTML:this.nextElementSibling&&this.nextElementSibling.classList.contains(\'kg-alt\')?this.nextElementSibling.innerHTML:\'\'}))}"><template class="kg-alt">' + art(it) + '</template>';
+    }
+
+    /* ---------- sounds (29 Nov 2026, Emmanuel: "why are there no sound effects? There should be sound effects in this whole game") ----------
+       Made in the browser (Web Audio, no files): a soft pop when you pick food up, a thunk on the shelf, a metal clank in the bin, a knife
+       on the board, an egg crack, a pour, a real sizzle that gets louder with the heat, the air fryer's fan and its ding, the oven's hum, a
+       whoosh when you toss, a till when you buy, a chime for the stars. They follow the app's own sound switch and volume (LowiSFX,
+       Settings > Sounds) and never stop music that is already playing (ambient audio session). */
+    const SFX = (() => {
+        let ac = null, master = null, noiseBuf = null, loop = null;
+        const on = () => { try { if (W.LowiSFX && W.LowiSFX.on) return W.LowiSFX.on() && W.LowiSFX.vol() > 0; const j = JSON.parse(localStorage.getItem('lowi_sfx') || 'null'); return !j || j.on !== false; } catch (e) { return true; } };
+        const vol = () => { try { return W.LowiSFX && W.LowiSFX.vol ? W.LowiSFX.vol() : 0.7; } catch (e) { return 0.7; } };
+        function ctx() {
+            if (!on()) return null;
+            try {
+                if (!ac) { try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) { } const AC = W.AudioContext || W.webkitAudioContext; if (!AC) return null; ac = new AC(); master = ac.createGain(); master.connect(ac.destination); }
+                if (ac.state === 'suspended' && ac.resume) ac.resume().catch(() => { });
+                master.gain.value = 0.9 * vol(); return ac;
+            } catch (e) { return null; }
+        }
+        function noise() { if (noiseBuf) return noiseBuf; const n = ac.sampleRate * 1.5, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; return (noiseBuf = b); }
+        function tone(f, t0, dur, type, g, f2) { const o = ac.createOscillator(), e = ac.createGain(), t = ac.currentTime + (t0 || 0); o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur); e.gain.setValueAtTime(.0001, t); e.gain.exponentialRampToValueAtTime(g || .2, t + .008); e.gain.exponentialRampToValueAtTime(.0001, t + dur); o.connect(e); e.connect(master); o.start(t); o.stop(t + dur + .05); }
+        function burst(t0, dur, freq, q, g, type) { const s = ac.createBufferSource(), f = ac.createBiquadFilter(), e = ac.createGain(), t = ac.currentTime + (t0 || 0); s.buffer = noise(); f.type = type || 'bandpass'; f.frequency.value = freq; f.Q.value = q || 1; e.gain.setValueAtTime(.0001, t); e.gain.exponentialRampToValueAtTime(g || .3, t + .005); e.gain.exponentialRampToValueAtTime(.0001, t + dur); s.connect(f); f.connect(e); e.connect(master); s.start(t, Math.random()); s.stop(t + dur + .05); }
+        const KIT = {
+            pop() { tone(520, 0, .09, 'sine', .18, 900); },
+            put() { tone(160, 0, .14, 'sine', .3, 90); burst(0, .05, 1800, 2, .08); },
+            glass() { tone(1900, 0, .25, 'sine', .06); tone(2600, .02, .2, 'sine', .04); },
+            bin() { burst(0, .18, 2400, 6, .25); tone(310, 0, .3, 'triangle', .12, 180); tone(740, .02, .22, 'square', .03, 500); },
+            chop() { burst(0, .06, 3200, 1.5, .35); tone(140, .01, .08, 'sine', .35, 70); },
+            slash() { burst(0, .16, 5000, .7, .18, 'highpass'); },
+            crack() { burst(0, .03, 2500, 4, .4); burst(.04, .05, 1600, 3, .3); tone(90, .02, .06, 'sine', .2); },
+            pour() { for (let i = 0; i < 6; i++) tone(300 + Math.random() * 200, i * .07, .09, 'sine', .07, 600 + Math.random() * 300); burst(0, .5, 900, .8, .05, 'lowpass'); },
+            sprinkle() { for (let i = 0; i < 9; i++) burst(i * .03, .02, 6000 + Math.random() * 3000, 8, .08); },
+            whoosh() { const s = ac.createBufferSource(), f = ac.createBiquadFilter(), e = ac.createGain(), t = ac.currentTime; s.buffer = noise(); f.type = 'bandpass'; f.Q.value = 1.2; f.frequency.setValueAtTime(400, t); f.frequency.exponentialRampToValueAtTime(2400, t + .25); e.gain.setValueAtTime(.0001, t); e.gain.exponentialRampToValueAtTime(.25, t + .08); e.gain.exponentialRampToValueAtTime(.0001, t + .32); s.connect(f); f.connect(e); e.connect(master); s.start(t); s.stop(t + .4); },
+            click() { tone(1200, 0, .03, 'square', .05); tone(600, .03, .03, 'square', .04); },
+            ding() { tone(1568, 0, 1.1, 'sine', .22); tone(2349, 0, .8, 'sine', .08); },
+            golden() { tone(1047, 0, .25, 'sine', .15); tone(1319, .09, .3, 'sine', .15); },
+            till() { tone(2093, 0, .12, 'square', .05); tone(2637, .08, .35, 'sine', .12); burst(.02, .06, 4000, 3, .08); },
+            stars(n) { [1047, 1319, 1568, 2093].slice(0, (n || 3) + 1).forEach((f, i) => tone(f, i * .14, .5, 'sine', .14)); },
+            raw() { tone(330, 0, .18, 'triangle', .08, 300); },
+            fridge() { tone(70, 0, .35, 'sine', .14); burst(0, .3, 400, .7, .05, 'lowpass'); }
+        };
+        function play(n, a) { if (!ctx()) return; try { KIT[n] && KIT[n](a); } catch (e) { } }
+        /* a sound that lasts while something cooks: sizzle (pan), fan (air fryer), hum (oven), bubbles (pot) */
+        function start(kind) {
+            stop(); if (!ctx()) return;
+            try {
+                const s = ac.createBufferSource(), f = ac.createBiquadFilter(), e = ac.createGain(); s.buffer = noise(); s.loop = true;
+                f.type = kind === 'sizzle' ? 'highpass' : 'lowpass'; f.frequency.value = kind === 'sizzle' ? 3500 : kind === 'fan' ? 900 : 300; e.gain.value = .0001; s.connect(f); f.connect(e); e.connect(master); s.start();
+                const extra = []; if (kind === 'hum' || kind === 'fan') { const o = ac.createOscillator(), g2 = ac.createGain(); o.frequency.value = kind === 'fan' ? 180 : 100; g2.gain.value = .02; o.connect(g2); g2.connect(master); o.start(); extra.push(o); }
+                e.gain.exponentialRampToValueAtTime(kind === 'sizzle' ? .07 : .05, ac.currentTime + .4);
+                loop = { s, e, f, extra, kind, pops: kind === 'sizzle' || kind === 'bubble' ? setInterval(() => { if (Math.random() < .6) kind === 'bubble' ? tone(200 + Math.random() * 200, 0, .08, 'sine', .05, 500) : burst(0, .02, 5000 + Math.random() * 3000, 6, .12); }, 140) : 0 };
+            } catch (e) { loop = null; }
+        }
+        function level(x) { if (loop && ac) try { loop.e.gain.setTargetAtTime(Math.max(.0001, (loop.kind === 'sizzle' ? .04 : .03) + x * .08), ac.currentTime, .2); } catch (e) { } }
+        function stop() { if (!loop) return; const L = loop; loop = null; clearInterval(L.pops); try { L.e.gain.setTargetAtTime(.0001, ac.currentTime, .08); setTimeout(() => { try { L.s.stop(); L.extra.forEach(o => o.stop()); } catch (e) { } }, 300); } catch (e) { } }
+        return { play, start, stop, level };
+    })();
 
     /* ---------- the game ----------
        29 Nov 2026, first game: Emmanuel: "I want a proper game. Designed like those games ... in our dark luxury kitchen type of mood"
@@ -316,6 +440,7 @@
         heat: ['Heat', 'Hitze', 'Fuego'], stir: ['Stir', 'Rühren', 'Remover'], offHeat: ['Off the heat', 'Vom Herd', 'Fuera del fuego'], ovenOn: ['Oven on', 'Ofen an', 'Horno encendido'], turnTray: ['Turn the tray', 'Blech drehen', 'Girar la bandeja'], takeOut: ['Take it out', 'Rausnehmen', 'Sacarlo'], toss: ['Toss', 'Durchmischen', 'Mezclar'],
         stirNow: ['Stir, or it burns!', 'Rühren, sonst brennt es an!', '¡Remueve o se quema!'], raw: ['Still raw: a little longer', 'Noch roh: etwas länger', 'Aún crudo: un poco más'], golden: ['Golden: take it off now!', 'Goldbraun: jetzt runter!', 'Dorado: ¡sácalo ya!'],
         perfect: ['Perfect!', 'Perfekt!', '¡Perfecto!'], tooDark: ['A bit too dark', 'Etwas zu dunkel', 'Un poco oscuro'], cooked: ['Cooked!', 'Fertig!', '¡Listo!'], newDish: ['Cook something else', 'Etwas anderes kochen', 'Cocinar otra cosa'],
+        selectS: ['Select', 'Auswählen', 'Seleccionar'], selAll: ['Select all', 'Alle auswählen', 'Seleccionar todo'], selNone: ['Select none', 'Keine auswählen', 'Ninguno'], delSel: ['Delete ({n})', 'Löschen ({n})', 'Borrar ({n})'], cancelS: ['Cancel', 'Abbrechen', 'Cancelar'],
         noRec: ['No recipe found.', 'Kein Rezept gefunden.', 'No se encontró receta.'], stepOf: ['Step {a} of {b}', 'Schritt {a} von {b}', 'Paso {a} de {b}']
     });
     const AISLES = [
@@ -352,6 +477,8 @@
             (it.n > 1 && opt.stack !== false ? '<span class="kg-fe kg-bk" aria-hidden="true">' + a + '</span>' : '') + '<span class="kg-fe">' + a + '</span>' +
             (it.n > 1 ? '<b class="kg-n">' + it.n + '</b>' : '') + (r && opt.dot !== false ? '<i class="kg-dot kg-' + r + '" aria-hidden="true"></i>' : '') + (opt.label ? '<span class="kg-fl">' + esc(opt.label) + '</span>' : '') + '</button>';
     }
+    const worthOf = z => st[z].reduce((a, i) => a + (+i.price || 0) * i.n, 0);
+    function rowsOf(z) { const [cols, min] = GRID[z], max = st[z].reduce((m, x) => Math.max(m, x.pos), -1); return Math.max(min, Math.ceil((max + 2) / cols)); }
     function spots(z) {
         const [cols, min] = GRID[z], max = st[z].reduce((m, x) => Math.max(m, x.pos), -1);
         const rows = Math.max(min, Math.ceil((max + 2) / cols)); let h = '';
@@ -370,11 +497,11 @@
             '<button type="button" class="kg-pill" data-kg="spend" aria-label="' + esc(t('spend')) + '"><span class="kg-coin">€</span><b>' + esc(eur(sp.month)) + '</b></button>' +
             '<button type="button" class="kg-pill kg-pl" data-kg="list" aria-label="' + esc(t('listT')) + '">📝' + (nl ? '<i>' + nl + '</i>' : '') + '</button></div>' +
             '<div class="kg-stage">' +
-            '<div class="kg-fridge" aria-label="' + esc(t('fridge')) + '"><div class="kg-fbody"><i class="kg-led" aria-hidden="true"></i><div class="kg-fin">' + spots('fridge') + '</div></div>' +
-            '<i class="kg-handle l" aria-hidden="true"></i><i class="kg-handle r" aria-hidden="true"></i><small class="kg-tag">' + esc(t('fridge')) + '</small></div>' +
-            '<div class="kg-pantry" aria-label="' + esc(t('pantry')) + '"><div class="kg-pin">' + spots('cab') + '</div><i class="kg-knob" aria-hidden="true"></i><small class="kg-tag">' + esc(t('pantry')) + '</small></div>' +
+            '<div class="kg-fridge" aria-label="' + esc(t('fridge')) + '"><div class="kg-fbody"><i class="kg-led" aria-hidden="true"></i><div class="kg-fin" style="--rows:' + rowsOf('fridge') + '">' + spots('fridge') + '</div></div>' +
+            '<i class="kg-handle l" aria-hidden="true"></i><i class="kg-handle r" aria-hidden="true"></i><small class="kg-tag">' + esc(t('fridge')) + ' · ' + esc(eur(worthOf('fridge'))) + '</small></div>' +
+            '<div class="kg-pantry" aria-label="' + esc(t('pantry')) + '"><div class="kg-pin" style="--rows:' + rowsOf('cab') + '">' + spots('cab') + '</div><i class="kg-knob" aria-hidden="true"></i><small class="kg-tag">' + esc(t('pantry')) + ' · ' + esc(eur(worthOf('cab'))) + '</small></div>' +
             '</div>' +
-            '<div class="kg-counter"><p class="kg-hint1">' + esc(empty ? t('emptyHint') : st.bag.length ? '↑ ' + t('basketHint') : t('moveHint')) + '</p>' +
+            '<div class="kg-counter"><p class="kg-worth2">' + esc(t('inKitchen')) + ': <b>' + esc(eur(worthOf('fridge') + worthOf('cab'))) + '</b></p><p class="kg-hint1">' + esc(empty ? t('emptyHint') : st.bag.length ? '↑ ' + t('basketHint') : t('moveHint')) + '</p>' +
             '<div class="kg-baskets">' + baskets.map(b => '<div class="kg-basket"><div class="kg-bin-in">' + b.slice(0, 5).map(x => food(x, 'bag', { dot: false, stack: false })).join('') + '</div><i class="kg-wire" aria-hidden="true"></i>' + (b.length > 5 ? '<b class="kg-more">+' + (b.length - 5) + '</b>' : '') + '</div>').join('') +
             '<div class="kg-trash" data-drop="bin" aria-label="' + esc(t('bin')) + '"><i class="kg-lid" aria-hidden="true"></i><i class="kg-can" aria-hidden="true"></i><small>' + esc(t('bin')) + '</small></div></div></div>' +
             '<div class="kg-bar"><button type="button" class="kg-rb' + (empty ? ' kg-glow' : '') + '" data-kg="market"><span>🛒</span><b>' + esc(t('market')) + '</b></button>' +
@@ -462,12 +589,12 @@
                 (flow.mode === 'link' ? '<div class="kg-shops">' + SHOPS.map(s => '<button type="button" class="kg-chip' + (flow.shop === s[0] ? ' on' : '') + '" data-kg="lshop" data-s="' + s[0] + '">' + esc(s[1]) + '</button>').join('') + '</div>' : '') +
                 (flow.loading ? '<div class="kg-busy"><i class="kg-spin" aria-hidden="true"></i><b>' + esc(t('loading')) + '</b></div>'
                     : flow.prods.length ? '<div class="kg-pgrid">' + flow.prods.map((p, i) => { const lp = lastPrice({ k: flow.k, name: p.name });
-                        return '<button type="button" class="kg-pc2" data-kg="prod" data-p="' + i + '">' + (p.img ? '<img alt="" loading="lazy" src="' + esc(p.img) + '">' : '<span class="kg-pce">' + art({ k: flow.k }) + '</span>') + '<b>' + esc(p.name) + '</b><small>' + esc([p.brand, p.size].filter(Boolean).join(' · ')) + '</small>' + (lp ? '<em>' + esc(eur(lp.price)) + '</em>' : '') + '</button>'; }).join('') + '</div>'
+                        return '<button type="button" class="kg-pc2" data-kg="prod" data-p="' + i + '">' + photo2(p.img, { k: flow.k, name: p.name, shop: shopName(flow.shop) }) + '<b>' + esc(p.name) + '</b><small>' + esc([p.brand, p.size].filter(Boolean).join(' · ')) + '</small>' + (lp ? '<em>' + esc(eur(lp.price)) + '</em>' : '') + '</button>'; }).join('') + '</div>'
                     : '<p class="kg-hint">' + esc(t('noProd')) + '</p>' + (flow.mode === 'link' ? '' : '<button type="button" class="kg-btn kg-pri kg-wide" data-kg="plain">' + (c ? c.e + ' ' : '') + esc(t('intoBasket')) + '</button>'));
         } else if (kind === 'prod') {
             const p = flow.prods[flow.p], r = rateName(p.name) || rate(flow.k), lp = lastPrice({ k: flow.k, name: p.name });
             if (flow.price == null) flow.price = lp ? lp.price : 0;
-            h = head(shopName(flow.shop), 'prods') + '<div class="kg-pbig">' + (p.img ? '<img alt="" src="' + esc(big(p.img)) + '">' : '<span class="kg-pce">' + art({ k: flow.k }) + '</span>') + '</div>' +
+            h = head(shopName(flow.shop), 'prods') + '<div class="kg-pbig">' + photo2(p.img ? big(p.img) : '', { k: flow.k, name: p.name, shop: shopName(flow.shop) }) + '</div>' +
                 '<b class="kg-pname">' + esc(p.name) + '</b><p class="kg-psub">' + esc([p.brand, p.size].filter(Boolean).join(' · ')) + '</p>' + (r ? '<span class="kg-verdict kg-v-' + r + '">' + esc(t(r)) + '</span>' : '') +
                 (p.c != null || p.p != null ? '<div class="kg-nut"><small>' + esc(t('per100')) + '</small>' + [['carbs', p.c], ['sugar', p.s], ['protein', p.p], ['fatS', p.fat], ['kcalS', p.kcal, 'kcal']].map(x => '<div><span>' + esc(t(x[0])) + '</span><b>' + esc(nut(x[1], x[2])) + '</b></div>').join('') + '</div>' : '') +
                 '<button type="button" class="kg-btn kg-wide" data-kg="psh">↗ ' + esc(t('shareS')) + '</button>' +
@@ -479,7 +606,7 @@
             /* a food from the fridge or the pantry: the real product */
             const it = find(flow.zone, flow.id); if (!it) { shut(); return; }
             const img = it.img || (flow.sug && flow.sug.img), pn = it.pname || it.name || catName(it.k), r = rateOf(it);
-            h = head(catName(it.k) || nameOf(it)) + '<div class="kg-pbig">' + (img ? '<img alt="" src="' + esc(big(img)) + '">' : '<span class="kg-pce">' + art(it) + '</span>') + '</div>' +
+            h = head(catName(it.k) || nameOf(it)) + '<div class="kg-pbig">' + photo2(img ? big(img) : '', it) + '</div>' +
                 (!it.img && flow.sug ? '<p class="kg-isthis">' + esc(t('isThis')) + '</p><b class="kg-pname">' + esc(flow.sug.name) + '</b><div class="kg-row"><button type="button" class="kg-btn kg-pri" data-kg="sugok">' + esc(t('yesMine')) + '</button><button type="button" class="kg-btn" data-kg="pickp">' + esc(t('pickProd')) + '</button></div>'
                     : '<b class="kg-pname">' + esc(pn) + '</b>') +
                 '<p class="kg-psub">' + esc([it.shop, it.price ? eur(it.price) + ' ' + t('each') : '', t('inKitchenN', { n: it.n })].filter(Boolean).join(' · ')) + '</p>' + (r ? '<span class="kg-verdict kg-v-' + r + '">' + esc(t(r)) + '</span>' : '') +
@@ -494,8 +621,8 @@
             const sp = spending(), worth = kitchenWorth();
             h = head(t('spT')) + '<div class="kg-sp4">' + [['today', sp.today], ['week', sp.week], ['month', sp.month], ['year', sp.year]].map(x => '<div><small>' + esc(t(x[0])) + '</small><b>' + esc(eur(x[1])) + '</b></div>').join('') + '</div>' +
                 (worth ? '<p class="kg-worth">' + esc(t('inKitchen')) + ': <b>' + esc(eur(worth)) + '</b></p>' : '') +
-                (sp.rows.length ? '<p class="kg-sub">' + esc(t('regular')) + '</p><p class="kg-hint kg-small">' + esc(t('tapEdit')) + '</p><div class="kg-tab"><div class="kg-tr kg-th"><span></span><span>' + esc(t('colP')) + '</span><span>' + esc(t('colW')) + '</span><span>' + esc(t('colM')) + '</span><span>' + esc(t('colY')) + '</span></div>' +
-                    sp.rows.map(r => '<button type="button" class="kg-tr" data-kg="sprow" data-id="' + esc(r.id) + '"><span>' + esc(r.name) + (r.freq ? ' <em>' + esc(r.freq) + '</em>' : '') + '</span><span>' + esc(eur(r.price)) + '</span><span>' + esc(eur(r.week)) + '</span><span>' + esc(eur(r.month)) + '</span><span>' + esc(eur(r.year)) + '</span></button>').join('') +
+                (sp.rows.length ? '<p class="kg-sub">' + esc(t('regular')) + '</p>' + selBar(sp.rows) + '<div class="kg-tab' + (selMode ? ' kg-selmode' : '') + '"><div class="kg-tr kg-th"><span></span><span>' + esc(t('colP')) + '</span><span>' + esc(t('colW')) + '</span><span>' + esc(t('colM')) + '</span><span>' + esc(t('colY')) + '</span></div>' +
+                    sp.rows.map(r => '<button type="button" class="kg-tr' + (selMode && sel.has(r.id) ? ' kg-sel' : '') + '" data-kg="' + (selMode ? 'sptick' : 'sprow') + '" data-id="' + esc(r.id) + '"' + (selMode ? ' role="checkbox" aria-checked="' + sel.has(r.id) + '"' : '') + '><span>' + (selMode ? '<i class="kg-tick" aria-hidden="true"></i>' : '') + esc(r.name) + (r.freq ? ' <em>' + esc(r.freq) + '</em>' : '') + '</span><span>' + esc(eur(r.price)) + '</span><span>' + esc(eur(r.week)) + '</span><span>' + esc(eur(r.month)) + '</span><span>' + esc(eur(r.year)) + '</span></button>').join('') +
                     '<div class="kg-tr kg-tt"><span>' + esc(t('allCost')) + '</span><span></span><span>' + esc(eur(sp.tot.week)) + '</span><span>' + esc(eur(sp.tot.month)) + '</span><span>' + esc(eur(sp.tot.year)) + '</span></div></div>' +
                     '<p class="kg-hint kg-small">' + esc(eur(sp.tot.year)) + ' ' + esc(t('perYear')) + '</p><button type="button" class="kg-btn kg-wide" data-kg="sharesp">' + esc(t('shareSp')) + '</button>'
                     : '<p class="kg-hint">' + esc(t('spEmpty')) + '</p><button type="button" class="kg-btn kg-pri kg-wide" data-kg="receipt">🧾 ' + esc(t('receipt')) + '</button>');
@@ -538,6 +665,16 @@
         save(); flow = null; openSheet('spend'); paintPill();
     }
     function paintPill() { const b = ov && ov.querySelector('.kg-pill b'); if (b) b.textContent = eur(spending().month); }
+
+    /* select several lines of the spending and delete them at once (29 Nov 2026: "toggle and then X them out really quickly, or select all
+       and delete all ... click on the ones that I want, and then click on delete selected") */
+    let sel = new Set(), selMode = false;
+    function selBar(rows) {
+        if (!selMode) return '<div class="kg-selbar"><span class="kg-hint kg-small">' + esc(t('tapEdit')) + '</span><button type="button" class="kg-chip" data-kg="selon">☑︎ ' + esc(t('selectS')) + '</button></div>';
+        const all = rows.length && rows.every(r => sel.has(r.id));
+        return '<div class="kg-selbar on"><button type="button" class="kg-chip' + (all ? ' on' : '') + '" data-kg="selall">' + esc(t(all ? 'selNone' : 'selAll')) + '</button><button type="button" class="kg-chip kg-danger" data-kg="seldel"' + (sel.size ? '' : ' disabled') + '>🗑️ ' + esc(t('delSel', { n: sel.size })) + '</button><button type="button" class="kg-chip" data-kg="seloff">' + esc(t('cancelS')) + '</button></div>';
+    }
+    function delProducts(ids) { for (const id of ids) { for (const l of buyLines(id).reverse()) dropLine(l.b, l.i); delete st.freq[id]; } save(); }
     /* ---------- receipts ---------- */
     function reviewTotal() { return (flow && flow.receipts || []).reduce((a, r) => a + r.items.filter(i => i.on).reduce((x, i) => x + (+i.total || 0), 0), 0); }
     /* without the AI: read shop-receipt text here (Lidl / Aldi style: "name   1,29 A", "name  1,89 x 3   5,67 A", a weight line, "Preisvorteil -0,80") */
@@ -590,7 +727,18 @@
     }
 
 
-    /* ---------- cooking: real recipes, step by step ---------- */
+    /* ---------- cooking: a real kitchen game (29 Nov 2026, third pass) ----------
+       Emmanuel: "the cooking game is so bad ... you could have made it like that one game back in the days where you would slice food ...
+       I want an actual game interface of proper cooking in the kitchen, you know, with the Pfanne, air fryer, oven, proper plates, proper
+       food looking like stuff ... always do the 80-year-old grandpa method ... Same with an 8-year-old."
+       - An order ticket at the top always says the one thing to do now, in plain words, with the recipe's photo.
+       - The board: swipe across the food to slice it (a slash, juice, the knife sound); tapping the big button works too. Eggs crack into
+         the bowl, oil and milk pour, spices sprinkle. Everything ready lands in a glass prep bowl.
+       - The counter: a stove with the pan, a pot, an air fryer and an oven. The one the recipe needs glows: tap it and the bowl goes in.
+         Pan: turn the knob, stir with your finger (or the button), take it off in the golden zone. Air fryer and oven: start, shake the
+         basket or turn the tray when it asks, the timer dings by itself. Pot: it boils, take it out at the ding. Salads: toss the bowl.
+       - The food looks cooked: eggs become an omelette, scrambled eggs, pancakes or muffins, mince browns into crumbles, vegetables get
+         colour as they roast. Then it slides onto a real plate with a garnish, the stars, the insulin check and the recipe's own photo. */
     const GM = { paprika: 'pepper', kaese: 'cheese', hack: 'mince', eier: 'eggs', ei: 'eggs', fisch: 'fish', lachs: 'salmon', gefluegel: 'chicken', huhn: 'chicken', haehnchen: 'chicken', rind: 'beef', salat: 'lettuce', spinat: 'spinach', brokkoli: 'broccoli', tomate: 'tomato', gurke: 'cucumber', zucchini: 'zucchini', pilze: 'mushroom', avocado: 'avocado', beeren: 'berries', joghurt: 'yogurt', quark: 'quark', milch: 'milk', sahne: 'cream', butter: 'butter', oel: 'oil', fett: 'oil', nuesse: 'nuts', nuss: 'nuts', mandeln: 'almonds', samen: 'seeds', hafer: 'oats', bohnen: 'beans', huelsen: 'beans', linsen: 'lentils', tofu: 'tofu', zwiebel: 'onion', knoblauch: 'garlic', karotte: 'carrot', wuerze: 'salt', kraeuter: 'salt', zitrone: 'lemon' };
     const STEMS = []; C.forEach(r => r[2].toLowerCase().split(/\s+/).forEach(w => { const s = w.replace(/(es|s)$/, ''); if (s.length >= 4 && !/^(and|soft)$/.test(s)) STEMS.push([s, r[0]]); }));
     function ingKey(i) {
@@ -605,122 +753,242 @@
     function photo(id) { try { /* global FOOD_IMG from index.html */ return (typeof FOOD_IMG !== 'undefined' && FOOD_IMG[id]) || ''; } catch (e) { return ''; } }
     const verdictOf = r => r === 'ja' ? 'ok' : r === 'selten' ? 'mid' : r === 'nein' ? 'high' : '';
     function haveK(k) { return k ? (st.fridge.find(x => x.k === k) || st.cab.find(x => x.k === k)) : null; }
+    const ingsOf = r => r.ing.map(i => typeof i === 'string' ? { n: i.split('|').slice(1).join('|') || i, g: i.split('|')[0] } : i);
     function recList() {
         return recipes().filter(r => r && r.id && r.n && Array.isArray(r.ing) && r.ing.length && verdictOf(r.r) !== 'high').map(r => {
-            const ings = r.ing.map(i => typeof i === 'string' ? { n: i.split('|').slice(1).join('|') || i, g: i.split('|')[0] } : i).map(i => { const k = ingKey(i); return { k, name: String(i.n || ''), have: !!haveK(k) }; });
-            return { r, ings, have: ings.filter(i => i.have).length, img: photo(r.id) };
+            const ings = ingsOf(r).map(i => { const k = ingKey(i), h = haveK(k); return { k, name: String(i.n || ''), have: !!h, h }; });
+            return { r, ings, have: ings.filter(i => i.have).length, img: photo(r.id), m: methodOf(r) };
         }).sort((a, b) => (verdictOf(a.r.r) === 'ok' ? 0 : 1) - (verdictOf(b.r.r) === 'ok' ? 0 : 1) || (b.have / b.ings.length) - (a.have / a.ings.length) || (b.img ? 1 : 0) - (a.img ? 1 : 0));
     }
-    function methodOf(r) { const s = [].concat(r.prep || [], r.make || [], r.steps || []).join(' ').toLowerCase(); return /\b(bake|oven|air-?fr|roast|grill)/.test(s) ? 'oven' : /\b(fry|pan|sear|saut|scrambl|simmer|brown|cook|boil|heat|toast|stir)/.test(s) ? 'pan' : 'bowl'; }
+    function methodOf(r) {
+        const s = [r.n || ''].concat(r.prep || [], r.make || [], r.steps || []).join(' ').toLowerCase();
+        return /air-?fr|airfryer|heißluft/.test(s) ? 'fryer' : /\b(bake|oven|roast|backofen|muffin)/.test(s) ? 'oven' : /\b(boil|simmer|poach|jammy|soft-boiled|hard-boiled|soup)/.test(s) ? 'pot' : /\b(fry|pan|sear|saut|scrambl|brown|toast|omelet|frittata|pancake|grill|stir|cook|heat)/.test(s) ? 'pan' : 'bowl';
+    }
+    const APPL = { pan: ['🍳', 'aPan'], pot: ['🍲', 'aPot'], fryer: ['', 'aFryer'], oven: ['', 'aOven'], bowl: ['🥗', 'aBowl'] };
+    Object.assign(S, {
+        aPan: ['Pan', 'Pfanne', 'Sartén'], aPot: ['Pot', 'Topf', 'Olla'], aFryer: ['Air fryer', 'Heißluftfritteuse', 'Freidora de aire'], aOven: ['Oven', 'Ofen', 'Horno'], aBowl: ['Bowl', 'Schüssel', 'Bol'],
+        swipeCut: ['Swipe across it to cut', 'Wisch drüber, um zu schneiden', 'Desliza encima para cortar'], tapCrack: ['Tap the egg to crack it', 'Tipp auf das Ei, um es aufzuschlagen', 'Toca el huevo para cascarlo'],
+        tapAdd: ['Tap it to put it in the bowl', 'Tipp drauf, dann kommt es in die Schüssel', 'Tócalo para echarlo al bol'], putIn: ['Tap the {a} to put it all in', 'Tipp auf: {a}. Dann kommt alles hinein', 'Toca: {a}. Entra todo'],
+        wrongAppl: ['This recipe uses: {a}', 'Dieses Rezept braucht: {a}', 'Esta receta usa: {a}'], knob: ['Turn the knob', 'Dreh den Knopf', 'Gira el mando'],
+        stirSwipe: ['Stir with your finger', 'Rühr mit dem Finger', 'Remueve con el dedo'], start: ['Start', 'Start', 'Iniciar'], shake: ['Shake the basket', 'Korb schütteln', 'Agitar la cesta'],
+        shakeNow: ['Shake the basket now!', 'Jetzt den Korb schütteln!', '¡Agita la cesta ahora!'], turnNow: ['Turn the tray now!', 'Jetzt das Blech drehen!', '¡Gira la bandeja ahora!'],
+        openIt: ['Open it: done!', 'Aufmachen: fertig!', 'Ábrelo: ¡listo!'], serve: ['Put it on the plate', 'Auf den Teller', 'Al plato'], waitDing: ['Wait for the ding', 'Warte auf das Ding', 'Espera al ding'],
+        tossIt: ['Swipe up to toss it', 'Wisch nach oben zum Mischen', 'Desliza hacia arriba para mezclar'], realDish: ['The real dish', 'So sieht es aus', 'El plato real'],
+        boiling: ['Boiling…', 'Kocht…', 'Hirviendo…']
+    });
     function startRecipe(id) {
         const r = recipes().find(x => String(x.id) === String(id)); if (!r) return;
-        const ings = r.ing.map(i => typeof i === 'string' ? { n: i.split('|').slice(1).join('|') || i, g: i.split('|')[0] } : i).map(i => { const k = ingKey(i), h = haveK(k); return { k, name: String(i.n || ''), id: h ? h.id : '', have: !!h, act: ACT(k), cut: 0, done: false }; });
-        ck = { stage: 'prep', rid: String(r.id), title: String(r.n), img: photo(r.id), v: verdictOf(r.r), method: methodOf(r), prep: [].concat(r.prep || []).map(String), ings, cur: 0, heat: false, prog: 0, stirs: 0, last: 0, tosses: 0, stars: 0 };
-        paint();
+        const ings = ingsOf(r).map(i => { const k = ingKey(i), h = haveK(k); return { k, name: String(i.n || ''), id: h ? h.id : '', have: !!h, act: ACT(k), cut: 0, done: false, item: h ? { k: h.k, name: h.name, pname: h.pname, shop: h.shop } : { k, name: '' } }; });
+        ck = { stage: 'prep', rid: String(r.id), title: String(r.n), img: photo(r.id), v: verdictOf(r.r), method: methodOf(r), prep: [].concat(r.prep || []).map(String), make: [].concat(r.make || r.steps || []).map(String), ings, cur: 0, placed: false, on: false, prog: 0, stirs: 0, shook: false, asked: false, last: 0, tosses: 0, stars: 0, dinged: false };
+        SFX.play('pop'); paint();
     }
+    const ingArt = g => art(g.item || { k: g.k, name: g.name });
     function stepText() {
+        if (ck.stage === 'cook') {
+            const m = ck.method, A = t(APPL[m][1]);
+            if (!ck.placed) return t('putIn', { a: A });
+            if (m === 'bowl') return t('tossIt');
+            if (m === 'pan') return !ck.on && !ck.prog ? t('knob') : ck.prog < .55 ? t('stirSwipe') : ck.prog <= .82 ? t('golden') : t('tooDark');
+            if (!ck.on && !ck.dinged) return ck.prog ? t('waitDing') : t('start');
+            if (ck.asked && !ck.shook) return t(m === 'oven' ? 'turnNow' : 'shakeNow');
+            return ck.dinged ? t('openIt') : t('waitDing');
+        }
         const g = ck.ings[ck.cur]; if (!g) return '';
+        if (ck.ings.every(x => x.done)) return t('putIn', { a: t(APPL[ck.method][1]) });
         const w = g.name.toLowerCase().split(/\s+/).filter(x => x.length > 3);
         const hit = ck.prep.find(p => w.some(x => p.toLowerCase().indexOf(x) >= 0));
-        return hit || (g.act === 'crack' ? t('crack') : g.act === 'chop' ? t('chop') : t('addS')) + ': ' + g.name;
+        return (hit ? hit + ' ' : '') + '→ ' + t(g.act === 'chop' ? 'swipeCut' : g.act === 'crack' ? 'tapCrack' : 'tapAdd');
     }
-    const ingArt = g => art({ k: g.k, name: g.name });
-    function pieces(cls) {
-        /* every prepared food lies in the pan as a few real pieces of it */
-        let h = '', n = 0; const done = ck.ings.filter(g => g.done);
-        /* oil, milk and cream are a drizzle, salt and spices a sprinkle: never a bottle in the pan */
-        done.filter(g => g.act === 'add').forEach((g, gi) => { const c = /oil|butter/.test(g.k) ? 'oil' : /milk|cream|yogurt|water|quark/.test(g.k) ? 'milk' : /honey|juice/.test(g.k) ? 'honey' : 'spice';
-            h += '<i class="kg-drip kg-' + c + '" style="--x:' + ((gi * 29) % 40 - 20) + '%;--y:' + ((gi * 17) % 30 - 15) + '%;--r:' + (gi * 71) + 'deg"></i>'; });
-        done.filter(g => g.act !== 'add').forEach((g, gi) => { const a = ingArt(g), cnt = g.act === 'chop' || g.act === 'whole' ? 2 : 1; for (let j = 0; j < cnt; j++) { const ang = (n * 137.5) % 360, rad = 10 + (n * 23) % 24; n++;
-            h += '<span class="kg-pz ' + cls + '" style="--x:' + (Math.cos(ang * Math.PI / 180) * rad).toFixed(1) + '%;--y:' + (Math.sin(ang * Math.PI / 180) * rad).toFixed(1) + '%;--r:' + ((n * 67) % 360) + 'deg">' +
-                (g.act === 'crack' ? ART_EGG() : g.act === 'whole' ? '<span class="kg-wh">' + a + '</span>' : '<span class="kg-slice" style="clip-path:inset(0 ' + (50 - j * 50) + '% 0 ' + (j * 50) + '%)">' + a + '</span>') + '</span>'; } });
+    /* ---- how cooked food looks ---- */
+    const EGGS_FORM = () => { const n = ck.title.toLowerCase(); return /omelet|frittata/.test(n) ? 'omelette' : /scrambl|rührei/.test(n) ? 'scramble' : /pancake|pfannkuchen/.test(n) ? 'pancakes' : /muffin/.test(n) ? 'muffins' : /jammy|boiled|gekocht/.test(n) ? 'boiled' : ck.method === 'pan' ? 'fried' : ''; };
+    function base() {
+        const b = Math.min(1.2, ck.prog || 0), hasEgg = ck.ings.some(g => g.k === 'eggs' && g.done), hasMince = ck.ings.some(g => g.k === 'mince' && g.done), f = hasEgg ? EGGS_FORM() : '';
+        const brown = c => 'filter:sepia(' + (b * .55).toFixed(2) + ') brightness(' + (1.05 - b * .25).toFixed(2) + ')';
+        let h = '';
+        if (f === 'omelette') h += '<svg class="kg-base" viewBox="0 0 100 100" style="' + brown() + '"><path d="M10 52a40 40 0 0 1 80 0z" fill="#f6d061"/><path d="M10 52a40 40 0 0 1 80 0" fill="none" stroke="#e0a93a" stroke-width="3"/>' + [[30, 40], [55, 30], [70, 44], [44, 46]].map(p => '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="3" fill="#d9952e" opacity="' + (b * .9).toFixed(2) + '"/>').join('') + '</svg>';
+        else if (f === 'scramble') h += '<svg class="kg-base" viewBox="0 0 100 100" style="' + brown() + '">' + Array.from({ length: 14 }, (_, i) => '<ellipse cx="' + (25 + (i * 37) % 50) + '" cy="' + (30 + (i * 23) % 40) + '" rx="9" ry="6" fill="' + (i % 2 ? '#f7d969' : '#f2c84b') + '"/>').join('') + '</svg>';
+        else if (f === 'pancakes') h += '<svg class="kg-base" viewBox="0 0 100 100">' + [[32, 36], [66, 38], [48, 66]].map(p => '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="17" fill="' + (b > .5 ? '#d9a25a' : '#f1dca8') + '" stroke="#c48a42" stroke-width="2"/><circle cx="' + (p[0] - 4) + '" cy="' + (p[1] - 4) + '" r="2" fill="#b57a35" opacity="' + b.toFixed(2) + '"/>').join('') + '</svg>';
+        else if (f === 'muffins') h += '<svg class="kg-base" viewBox="0 0 100 100">' + [[30, 35], [70, 35], [30, 70], [70, 70]].map(p => '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="15" fill="#8a8a90"/><circle cx="' + p[0] + '" cy="' + p[1] + '" r="12" fill="' + (b > .5 ? '#e6b55a' : '#f6e3a6') + '"/><circle cx="' + (p[0] + 3) + '" cy="' + (p[1] - 2) + '" r="3" fill="#3f8f4a"/>').join('') + '</svg>';
+        else if (f === 'boiled') h += '<svg class="kg-base" viewBox="0 0 100 100">' + [[35, 50], [65, 50]].map(p => '<ellipse cx="' + p[0] + '" cy="' + p[1] + '" rx="14" ry="18" fill="#fffdf6"/><circle cx="' + p[0] + '" cy="' + (p[1] + 2) + '" r="8" fill="#f2a516"/>').join('') + '</svg>';
+        if (hasMince) h += '<svg class="kg-base" viewBox="0 0 100 100">' + Array.from({ length: 22 }, (_, i) => '<circle cx="' + (22 + (i * 41) % 56) + '" cy="' + (25 + (i * 29) % 50) + '" r="' + (3 + i % 3) + '" fill="' + (b > .5 ? ['#6b3a1f', '#7d4526', '#5a2e15'][i % 3] : ['#c9404c', '#b2333f', '#d9606a'][i % 3]) + '"/>').join('') + '</svg>';
         return h;
     }
+    function pieces(cls, skipBase) {
+        /* every prepared food lies there as real pieces of it (eggs and mince become their cooked form) */
+        let h = '', n = 0; const form = ck.ings.some(g => g.k === 'eggs' && g.done) ? EGGS_FORM() : '';
+        const done = ck.ings.filter(g => g.done && !(g.k === 'mince') && !(g.k === 'eggs' && form && form !== 'fried'));
+        done.filter(g => g.act === 'add').forEach((g, gi) => { const c = /oil|butter/.test(g.k) ? 'oil' : /milk|cream|yogurt|water|quark/.test(g.k) ? 'milk' : /honey|juice/.test(g.k) ? 'honey' : 'spice';
+            h += '<i class="kg-drip kg-' + c + '" style="--x:' + ((gi * 29) % 40 - 20) + '%;--y:' + ((gi * 17) % 30 - 15) + '%;--r:' + (gi * 71) + 'deg"></i>'; });
+        done.filter(g => g.act !== 'add').forEach(g => { const a = ingArt({ k: g.k, name: '' }), cnt = g.act === 'chop' ? 3 : g.act === 'whole' ? 3 : 1; for (let j = 0; j < cnt; j++) { const ang = (n * 137.5) % 360, rad = 8 + (n * 23) % 26; n++;
+            h += '<span class="kg-pz ' + cls + '" style="--x:' + (Math.cos(ang * Math.PI / 180) * rad).toFixed(1) + '%;--y:' + (Math.sin(ang * Math.PI / 180) * rad).toFixed(1) + '%;--r:' + ((n * 67) % 360) + 'deg">' +
+                (g.act === 'crack' ? ART_EGG() : g.act === 'whole' ? '<span class="kg-wh">' + a + '</span>' : '<span class="kg-slice" style="clip-path:inset(0 ' + (66 - j * 33) + '% 0 ' + (j * 33) + '%)">' + a + '</span>') + '</span>'; } });
+        return (skipBase ? '' : base()) + h;
+    }
     const ART_EGG = () => SV(R('e1', '#ffd23f', '#f29a0e'), '<path d="M10 34c-4-14 12-24 24-20 14-6 26 6 20 18 6 10-6 22-20 18-12 6-28-2-24-16z" fill="#fff"/><circle cx="32" cy="32" r="10" fill="url(#e1)"/><circle cx="29" cy="29" r="3" fill="#fff" opacity=".6"/>');
+    const EGG_WHOLE = () => SV(R('e2', '#fffaf0', '#e8d6b8'), '<ellipse cx="32" cy="34" rx="18" ry="24" fill="url(#e2)"/><ellipse cx="25" cy="24" rx="4" ry="7" fill="#fff" opacity=".7"/>');
+    const EGG_CRACKED = () => SV(R('e3', '#fffaf0', '#e8d6b8'), '<path d="M14 34a18 22 0 0 0 36 0l-5-4-5 5-6-6-6 6-5-5z" fill="url(#e3)"/><path d="M16 26a18 20 0 0 1 32 0l-4 4-5-5-6 6-6-6-5 5z" fill="url(#e3)" transform="translate(0 -12) rotate(-12 32 20)"/><path d="M28 40c0 8 2 16 4 22 2-6 4-14 4-22z" fill="#f2a516"/>');
+
+    function ticket(extra) {
+        return '<div class="kg-ticket">' + (ck.img ? '<img alt="" src="' + esc(ck.img) + '">' : '<span class="kg-tke">' + esc(APPL[ck.method][0] || '🍽️') + '</span>') +
+            '<div><small>' + esc(t('stepOf', { a: ck.stage === 'prep' ? Math.min(ck.ings.length, ck.ings.filter(x => x.done).length + 1) : ck.ings.length + 1, b: ck.ings.length + 1 })) + '</small><b class="kg-say">' + esc(stepText()) + '</b>' + (extra || '') + '</div></div>';
+    }
+    function trayHTML() {
+        return '<div class="kg-tray"><div class="kg-trow">' + ck.ings.map((g, i) => '<button type="button" class="kg-f kg-ing' + (g.done ? ' done' : '') + (i === ck.cur && ck.stage === 'prep' ? ' cur' : '') + (g.have ? '' : ' miss') + '" data-kg="ing" data-i="' + i + '" aria-label="' + esc(g.name + (g.have ? '' : ', ' + t('notHere'))) + '"><span class="kg-fe">' + ingArt(g) + '</span><span class="kg-fl">' + esc(g.name) + '</span>' + (g.done ? '<b class="kg-ok">✓</b>' : '') + '</button>').join('') + '</div>' +
+            (ck.stage === 'prep' && ck.ings.some(g => !g.have && g.k) ? '<button type="button" class="kg-mini-b" data-kg="misslist">📝 ' + esc(t('missToList')) + '</button>' : '') + '</div>';
+    }
+    function applianceHTML(m, big) {
+        const p = ck.prog, b = 'style="--b:' + Math.min(1.3, p).toFixed(2) + '"', inside = ck.placed && ck.method === m ? pieces('') : '';
+        const on = ck.on && ck.method === m, mm = Math.max(0, Math.ceil((1 - Math.min(1, p / .7)) * 8 * 60)), clock = String(Math.floor(mm / 60)).padStart(2, '0') + ':' + String(mm % 60).padStart(2, '0');
+        if (m === 'pan') return '<div class="kg-ap kg-ap-pan' + (on ? ' on' : '') + '" data-ap="pan"><div class="kg-burner"></div><div class="kg-pan kg-pan2" ' + b + ' data-stir>' + inside + (on && inside ? '<i class="kg-steam s1"></i><i class="kg-steam s2"></i><i class="kg-steam s3"></i>' : '') + '</div><i class="kg-phandle"></i>' + (big ? '<button type="button" class="kg-knob2' + (on ? ' on' : '') + '" data-kg="heat" aria-label="' + esc(t('knob')) + '"><i></i></button>' : '') + '<small>' + esc(t('aPan')) + '</small></div>';
+        if (m === 'pot') return '<div class="kg-ap kg-ap-pot' + (on ? ' on' : '') + '" data-ap="pot"><div class="kg-burner"></div><div class="kg-pot"><div class="kg-water">' + inside + (on ? '<i class="kg-bub b1"></i><i class="kg-bub b2"></i><i class="kg-bub b3"></i>' : '') + '</div></div><small>' + esc(t('aPot')) + '</small></div>';
+        if (m === 'fryer') return '<div class="kg-ap kg-ap-fryer' + (on ? ' on' : '') + (ck.shakeAnim ? ' shake' : '') + '" data-ap="fryer"><div class="kg-fry"><div class="kg-fdisp">' + (on || p ? clock : '200°') + '</div><div class="kg-fwin"><div class="kg-fbasket" ' + b + '>' + inside + '</div></div><div class="kg-fdrawer"><i></i></div></div><small>' + esc(t('aFryer')) + '</small></div>';
+        if (m === 'oven') return '<div class="kg-ap kg-ap-oven' + (on ? ' on' : '') + '" data-ap="oven"><div class="kg-oven2"><div class="kg-odisp"><span>' + (on || p ? clock : '180°') + '</span><i></i><i></i></div><div class="kg-owin2"><div class="kg-tray2" ' + b + '>' + inside + '</div></div><i class="kg-ohandle"></i></div><small>' + esc(t('aOven')) + '</small></div>';
+        return '<div class="kg-ap kg-ap-bowl' + (ck.tossAnim ? ' tossed' : '') + '" data-ap="bowl"><div class="kg-bowlbig" data-toss>' + inside + '</div><small>' + esc(t('aBowl')) + '</small></div>';
+    }
     function cookHTML() {
         const back = '<div class="kg-hud"><button type="button" class="kg-x" data-kg="' + (ck.stage === 'pick' ? 'home' : 'recipes') + '" aria-label="' + esc(t('back')) + '">‹</button><b class="kg-title">' + esc(ck.stage === 'pick' ? t('cookS') : ck.title) + '</b></div>';
         if (ck.stage === 'pick') {
             const L = recList();
             return back + '<div class="kg-mk kg-recs"><p class="kg-mkh kg-q">' + esc(t('whatCook')) + '</p><input class="kg-find kg-rfind" type="search" data-mic placeholder="' + esc(t('findRec')) + '" aria-label="' + esc(t('findRec')) + '">' +
                 (L.length ? L.map(x => '<button type="button" class="kg-rec" data-kg="rec" data-id="' + esc(x.r.id) + '" data-q="' + esc((x.r.n + ' ' + x.ings.map(i => i.name).join(' ')).toLowerCase()) + '">' +
-                    '<span class="kg-rph">' + (x.img ? '<img alt="" loading="lazy" src="' + esc(x.img) + '">' : '<span class="kg-em">' + esc(x.r.e || '🍽️') + '</span>') + '</span>' +
-                    '<span class="kg-rtx"><b>' + esc(x.r.n) + '</b><small>' + esc(t('youHave', { a: x.have, b: x.ings.length })) + '</small><span class="kg-ring2">' + x.ings.slice(0, 7).map(i => '<span class="kg-mini' + (i.have ? '' : ' off') + '">' + art({ k: i.k, name: i.name }) + '</span>').join('') + '</span></span>' +
+                    '<span class="kg-rph">' + (x.img ? '<img alt="" loading="lazy" src="' + esc(x.img) + '">' : base0(x)) + '</span>' +
+                    '<span class="kg-rtx"><b>' + esc(x.r.n) + '</b><small>' + esc(t('youHave', { a: x.have, b: x.ings.length })) + ' · ' + esc(t(APPL[x.m][1])) + '</small><span class="kg-ring2">' + x.ings.slice(0, 7).map(i => '<span class="kg-mini' + (i.have ? '' : ' off') + '">' + art(i.h || { k: i.k, name: i.k ? '' : i.name }) + '</span>').join('') + '</span></span>' +
                     (verdictOf(x.r.r) ? '<i class="kg-dot kg-' + verdictOf(x.r.r) + '" aria-hidden="true"></i>' : '') + '</button>').join('') : '<p class="kg-hint">' + esc(t('noRec')) + '</p>') + '</div>';
         }
-        const tray = '<div class="kg-tray"><div class="kg-trow">' + ck.ings.map((g, i) => '<button type="button" class="kg-f kg-ing' + (g.done ? ' done' : '') + (i === ck.cur && ck.stage === 'prep' ? ' cur' : '') + (g.have ? '' : ' miss') + '" data-kg="ing" data-i="' + i + '" aria-label="' + esc(g.name + (g.have ? '' : ', ' + t('notHere'))) + '"><span class="kg-fe">' + ingArt(g) + '</span>' + (g.done ? '<b class="kg-ok">✓</b>' : '') + '</button>').join('') + '</div>' +
-            (ck.stage === 'prep' && ck.ings.some(g => !g.have && g.k) ? '<button type="button" class="kg-mini-b" data-kg="misslist">📝 ' + esc(t('missToList')) + '</button>' : '') + '</div>';
         if (ck.stage === 'prep') {
-            const g = ck.ings[ck.cur], all = ck.ings.every(x => x.done), nDone = ck.ings.filter(x => x.done).length;
+            const g = ck.ings[ck.cur], all = ck.ings.every(x => x.done);
             let board = '';
-            if (all) board = '<div class="kg-bowl2">' + pieces('') + '</div>';
-            else if (g.act === 'chop') board = '<div class="kg-onb' + (ck.hit ? ' hit' : '') + '">' + slices(g, g.cut) + '</div><i class="kg-knife' + (ck.hit ? ' down' : '') + '" aria-hidden="true">🔪</i><div class="kg-dots3">' + [0, 1, 2, 3].map(i => '<i class="' + (i < g.cut ? 'on' : '') + '"></i>').join('') + '</div>';
-            else if (g.act === 'crack') board = '<div class="kg-onb' + (ck.hit ? ' hit' : '') + '">' + (g.cut ? ART_EGG() : ingArt(g)) + '</div>';
+            if (all) { ck.stage = 'cook'; return cookHTML(); }
+            if (g.act === 'chop') board = '<div class="kg-onb">' + slices(g.item || g, g.cut) + '</div><i class="kg-knife" aria-hidden="true">🔪</i><div class="kg-dots3">' + [0, 1, 2].map(i => '<i class="' + (i < g.cut ? 'on' : '') + '"></i>').join('') + '</div>';
+            else if (g.act === 'crack') board = '<div class="kg-onb' + (g.cut ? ' cracked' : '') + '">' + (g.cut ? EGG_CRACKED() : EGG_WHOLE()) + '</div>';
             else board = '<div class="kg-onb">' + ingArt(g) + '</div>';
-            const next = ck.method === 'oven' ? 'toOven' : ck.method === 'bowl' ? 'toBowl' : 'toStove';
-            return back + '<p class="kg-step"><small>' + esc(t('getReady') + ' · ' + nDone + '/' + ck.ings.length) + '</small>' + esc(all ? t('cooked').replace('!', '') + ' → ' + t(next) : stepText()) + '</p>' + tray +
-                '<div class="kg-bench"><div class="kg-board has">' + board + '</div></div>' +
-                '<div class="kg-cbar">' + (all ? '<button type="button" class="kg-cb kg-hot kg-big kg-glow" data-kg="tocook">' + esc(t(next)) + ' →</button>'
-                    : '<button type="button" class="kg-cb kg-hot kg-big" data-kg="act">' + esc(g.act === 'chop' ? t('chop') + ' ' + g.cut + '/4' : g.act === 'crack' ? t('crack') : t('addS')) + '</button>') + '</div>';
+            return back + ticket() + trayHTML() +
+                '<div class="kg-bench kg-prepb"><div class="kg-board has kg-swipe" data-act="' + g.act + '">' + board + '<svg class="kg-trail" aria-hidden="true"><polyline points=""/></svg><i class="kg-hand" aria-hidden="true">👆</i></div>' +
+                '<div class="kg-bowl2" aria-label="' + esc(t('aBowl')) + '">' + pieces('', true) + '</div></div>' +
+                '<div class="kg-cbar"><button type="button" class="kg-cb kg-hot kg-big" data-kg="act">' + esc(g.act === 'chop' ? '🔪 ' + t('chop') + ' ' + g.cut + '/3' : g.act === 'crack' ? '🥚 ' + t('crack') : '➕ ' + t('addS')) + '</button></div>';
         }
-        /* cook */
-        const p = ck.prog, zone = p < .55 ? 'raw' : p <= .82 ? 'golden' : 'dark', m = ck.method;
-        const meter = m === 'bowl' ? '' : '<div class="kg-meter" aria-hidden="true"><i class="kg-mz"></i><i class="kg-mn" style="left:' + Math.min(100, p / 1.15 * 100).toFixed(1) + '%"></i></div><p class="kg-mlab kg-' + zone + '">' + esc(!ck.heat && !p ? '' : t(zone === 'raw' ? 'raw' : zone === 'golden' ? 'golden' : 'tooDark')) + '</p>';
-        const brown = 'style="--b:' + Math.min(1.3, p).toFixed(2) + '"';
-        let vessel = '';
-        if (m === 'pan') vessel = '<div class="kg-stove' + (ck.heat ? ' on' : '') + '"><div class="kg-pan kg-pan2" ' + brown + '>' + pieces('') + (ck.heat ? '<i class="kg-steam s1"></i><i class="kg-steam s2"></i><i class="kg-steam s3"></i>' : '') + (ck.heat && Date.now() - ck.last > 2500 && p > .2 ? '<i class="kg-smoke"></i>' : '') + '</div><i class="kg-phandle" aria-hidden="true"></i></div>';
-        else if (m === 'oven') vessel = '<div class="kg-oven' + (ck.heat ? ' on' : '') + '"><div class="kg-owin"><div class="kg-tray2" ' + brown + '>' + pieces('') + '</div></div><div class="kg-okn"><i></i><i></i></div></div>';
-        else vessel = '<div class="kg-bowlbig' + (ck.tossAnim ? ' tossed' : '') + '">' + pieces('') + '</div>';
-        const btns = m === 'bowl' ? '<button type="button" class="kg-cb kg-hot kg-big" data-kg="toss">🥗 ' + esc(t('toss')) + ' ' + ck.tosses + '/4</button>'
-            : '<button type="button" class="kg-cb' + (ck.heat ? ' on' : '') + '" data-kg="heat">' + (m === 'oven' ? '♨️ ' + esc(t('ovenOn')) : '🔥 ' + esc(t('heat'))) + '</button><button type="button" class="kg-cb" data-kg="stir"' + (ck.heat ? '' : ' disabled') + '>' + (m === 'oven' ? '🔄 ' + esc(t('turnTray')) : '🥄 ' + esc(t('stir'))) + '</button><button type="button" class="kg-cb kg-hot' + (zone === 'golden' ? ' kg-glow' : '') + '" data-kg="off"' + (p > 0 ? '' : ' disabled') + '>' + esc(t(m === 'oven' ? 'takeOut' : 'offHeat')) + '</button>';
-        return back + tray + '<div class="kg-bench kg-cookb">' + meter + vessel + '</div><div class="kg-cbar">' + btns + '</div>';
+        if (ck.stage === 'cook' || ck.stage === 'plate') {
+            const m = ck.method;
+            if (!ck.placed) {
+                /* the counter: every appliance, the right one glows */
+                return back + ticket() + '<div class="kg-bench kg-counter2"><div class="kg-bowl2 kg-src">' + pieces('', true) + '</div><div class="kg-apps">' + ['pan', 'pot', 'fryer', 'oven', 'bowl'].map(a => '<button type="button" class="kg-apb' + (a === m ? ' kg-want' : '') + '" data-kg="appl" data-a="' + a + '">' + applianceHTML(a, false) + '</button>').join('') + '</div></div>';
+            }
+            const p = ck.prog, zone = p < .55 ? 'raw' : p <= .82 ? 'golden' : 'dark';
+            const meter = m === 'bowl' ? '<div class="kg-meter kg-tmeter"><i class="kg-tfill" style="width:' + (ck.tosses * 25) + '%"></i></div>' : '<div class="kg-meter" aria-hidden="true"><i class="kg-mz"></i><i class="kg-mn" style="left:' + Math.min(100, p / 1.15 * 100).toFixed(1) + '%"></i></div>';
+            let btns = '';
+            if (m === 'pan') btns = '<button type="button" class="kg-cb' + (ck.on ? ' on' : '') + '" data-kg="heat">🔥 ' + esc(t('heat')) + '</button><button type="button" class="kg-cb" data-kg="stir"' + (ck.on ? '' : ' disabled') + '>🥄 ' + esc(t('stir')) + '</button><button type="button" class="kg-cb kg-hot' + (zone === 'golden' ? ' kg-glow' : '') + '" data-kg="off"' + (p > 0 ? '' : ' disabled') + '>🍽️ ' + esc(t('serve')) + '</button>';
+            else if (m === 'bowl') btns = '<button type="button" class="kg-cb kg-hot kg-big" data-kg="toss">🥗 ' + esc(t('toss')) + ' ' + ck.tosses + '/4</button>';
+            else btns = (!ck.on && !ck.dinged ? '<button type="button" class="kg-cb kg-hot kg-big kg-glow" data-kg="heat">▶ ' + esc(t('start')) + '</button>' : '') +
+                (ck.on && m !== 'pot' ? '<button type="button" class="kg-cb' + (ck.asked && !ck.shook ? ' kg-hot kg-glow' : '') + '" data-kg="stir"' + (ck.asked && !ck.shook ? '' : ' disabled') + '>' + esc(t(m === 'oven' ? 'turnTray' : 'shake')) + '</button>' : '') +
+                (ck.dinged ? '<button type="button" class="kg-cb kg-hot kg-big kg-glow" data-kg="off">🍽️ ' + esc(t('serve')) + '</button>' : '');
+            return back + ticket() + '<div class="kg-bench kg-cookb">' + meter + '<div class="kg-zoom">' + applianceHTML(m, true) + '</div></div><div class="kg-cbar">' + btns + '</div>';
+        }
+        return back;
     }
+    const base0 = x => '<span class="kg-em">' + esc(x.r.e || '🍽️') + '</span>';
     let heatT = 0;
-    function stopHeat() { clearInterval(heatT); heatT = 0; if (ck) ck.heat = false; }
+    function stopHeat() { clearInterval(heatT); heatT = 0; if (ck) ck.on = false; SFX.stop(); }
     function liveCook() {
         if (!ov || !ck) return;
-        const v = ov.querySelector('.kg-pan2, .kg-tray2'); if (v) v.style.setProperty('--b', Math.min(1.3, ck.prog).toFixed(2));
+        ov.querySelectorAll('.kg-pan2, .kg-tray2, .kg-fbasket').forEach(v => v.style.setProperty('--b', Math.min(1.3, ck.prog).toFixed(2)));
         const n = ov.querySelector('.kg-mn'); if (n) n.style.left = Math.min(100, ck.prog / 1.15 * 100).toFixed(1) + '%';
-        const zone = ck.prog < .55 ? 'raw' : ck.prog <= .82 ? 'golden' : 'dark', l = ov.querySelector('.kg-mlab');
-        const smoky = ck.heat && Date.now() - ck.last > 2500 && ck.prog > .2;
-        if (l) { l.className = 'kg-mlab kg-' + zone; l.textContent = smoky && zone !== 'golden' ? t('stirNow') : t(zone === 'raw' ? 'raw' : zone === 'golden' ? 'golden' : 'tooDark'); }
-        const off = ov.querySelector('[data-kg="off"]'); if (off) { off.disabled = !(ck.prog > 0); off.classList.toggle('kg-glow', zone === 'golden'); }
-        const pan = ov.querySelector('.kg-pan2'); if (pan) { const s = pan.querySelector('.kg-smoke'); if (smoky && !s) pan.insertAdjacentHTML('beforeend', '<i class="kg-smoke"></i>'); if (!smoky && s) s.remove(); }
+        const say = ov.querySelector('.kg-say'); if (say) say.textContent = ck.on && ck.method === 'pan' && Date.now() - ck.last > 2500 && ck.prog > .2 && ck.prog < .55 ? t('stirNow') : stepText();
+        const mm = Math.max(0, Math.ceil((1 - Math.min(1, ck.prog / .7)) * 8 * 60)), d = ov.querySelector('.kg-fdisp, .kg-odisp span'); if (d) d.textContent = String(Math.floor(mm / 60)).padStart(2, '0') + ':' + String(mm % 60).padStart(2, '0');
+        const off = ov.querySelector('[data-kg="off"]'); if (off && ck.method === 'pan') { off.disabled = !(ck.prog > 0); off.classList.toggle('kg-glow', ck.prog >= .55 && ck.prog <= .82); }
+        SFX.level(Math.min(1, ck.prog));
     }
     function heat() {
-        if (ck.heat) { stopHeat(); paint(); return; }
-        ck.heat = true; ck.last = Date.now(); buzz(12); paint();
+        const m = ck.method;
+        if (ck.on) { if (m === 'pan') { stopHeat(); SFX.play('click'); paint(); } return; }
+        ck.on = true; ck.last = Date.now(); SFX.play('click'); SFX.start(m === 'pan' ? 'sizzle' : m === 'fryer' ? 'fan' : m === 'pot' ? 'bubble' : 'hum'); buzz(12); paint();
+        let wasGolden = false;
         heatT = setInterval(() => {
             if (!ov || !ck || ck.stage !== 'cook') return stopHeat();
-            const unstirred = Date.now() - ck.last > 2500;
-            ck.prog = Math.min(1.2, ck.prog + (unstirred ? 0.05 : 0.03));
+            if (m === 'pan') {
+                const unstirred = Date.now() - ck.last > 3000;
+                /* slow enough for anyone: about 5 s in the golden zone while you stir, faster (and smoking) when you forget */
+                ck.prog = Math.min(1.2, ck.prog + (unstirred ? 0.035 : 0.014));
+                if (ck.prog >= .55 && !wasGolden) { wasGolden = true; SFX.play('golden'); }
+                liveCook(); if (ck.prog >= 1.15) { stopHeat(); finish(); }
+                const pan = ov.querySelector('.kg-pan2'); if (pan) { const s = pan.querySelector('.kg-smoke'), smoky = Date.now() - ck.last > 2500 && ck.prog > .2; if (smoky && !s) pan.insertAdjacentHTML('beforeend', '<i class="kg-smoke"></i>'); if (!smoky && s) s.remove(); }
+                return;
+            }
+            /* air fryer, oven, pot: a timer that dings by itself */
+            ck.prog = Math.min(.7, ck.prog + 0.02);
+            if (m !== 'pot' && !ck.asked && ck.prog >= .32) { ck.asked = true; SFX.play('golden'); buzz(20); paint(); }
             liveCook();
-            if (ck.prog >= 1.15) { stopHeat(); finish(); }
+            if (ck.prog >= .7) { stopHeat(); ck.dinged = true; SFX.play('ding'); buzz(30); paint(); }
         }, 250);
     }
-    function stir() { if (!ck.heat) return; ck.stirs++; ck.last = Date.now(); buzz(8); const v = ov.querySelector('.kg-pan2, .kg-tray2'); if (v) { v.classList.remove('kg-stir'); void v.offsetWidth; v.classList.add('kg-stir'); } liveCook(); }
+    function stir() {
+        const m = ck.method;
+        if (m === 'pan') { if (!ck.on) return; ck.stirs++; ck.last = Date.now(); SFX.play('whoosh'); buzz(8); const v = ov.querySelector('.kg-pan2'); if (v) { v.classList.remove('kg-stir'); void v.offsetWidth; v.classList.add('kg-stir'); } liveCook(); return; }
+        if (!ck.asked || ck.shook) return;
+        ck.shook = true; ck.shakeAnim = true; SFX.play(m === 'oven' ? 'click' : 'whoosh'); buzz(20); paint(); ck.shakeAnim = false;
+    }
     function offHeat() {
-        if (ck.prog < .55) { stopHeat(); paint(); toast(t('raw')); return; }
+        if (ck.method === 'pan' && ck.prog < .55) { stopHeat(); SFX.play('raw'); paint(); toast(t('raw')); return; }
         stopHeat(); finish();
     }
     function finish() {
-        const p = ck.prog;
-        ck.stars = ck.method === 'bowl' ? 3 : p <= .82 ? (ck.stirs >= 2 ? 3 : 2) : 1;
-        ck.stage = 'plate'; buzz(20); paint(); openSheet('plate');
+        const p = ck.prog, m = ck.method;
+        ck.stars = m === 'bowl' ? 3 : m === 'pan' ? (p <= .82 ? (ck.stirs >= 2 ? 3 : 2) : 1) : m === 'pot' ? 3 : (ck.shook ? 3 : 2);
+        if (m !== 'pan') ck.prog = .68;
+        ck.stage = 'plate'; buzz(20); SFX.play('put'); setTimeout(() => SFX.play('stars', ck && ck.stars), 350); paint(); openSheet('plate');
     }
     function plateHTML() {
         const items = ck.ings.filter(g => g.have).map(g => find('fridge', g.id) || find('cab', g.id)).filter(Boolean);
         const v = ck.v || plateOf(items.length ? items : ck.ings.map(g => ({ k: g.k, name: g.name }))).v;
-        return head(t(ck.stars === 3 ? 'perfect' : ck.stars === 1 && ck.prog > .82 ? 'tooDark' : 'cooked')) + '<div class="kg-plate"><div class="kg-dish' + (ck.img ? ' kg-photo' : '') + '">' + (ck.img ? '<img alt="" src="' + esc(ck.img) + '">' : pieces('')) + '</div>' +
+        return head(t(ck.stars === 3 ? 'perfect' : ck.stars === 1 && ck.prog > .82 ? 'tooDark' : 'cooked')) + '<div class="kg-plate"><div class="kg-plate3"><div class="kg-food3" style="--b:' + Math.min(1.2, ck.prog || .6).toFixed(2) + '">' + pieces('') + '<i class="kg-garnish"></i></div>' + (ck.method !== 'bowl' ? '<i class="kg-steam s1"></i><i class="kg-steam s2"></i>' : '') + '</div>' +
             '<span class="kg-stars" aria-label="' + ck.stars + ' / 3">' + [1, 2, 3].map(i => '<i class="' + (i <= ck.stars ? 'on' : '') + '">★</i>').join('') + '</span><b class="kg-dname">' + esc(ck.title) + '</b>' +
-            (v ? '<span class="kg-verdict kg-v-' + v + '">' + esc(t(v)) + '</span>' : '') + '</div>' +
+            (v ? '<span class="kg-verdict kg-v-' + v + '">' + esc(t(v)) + '</span>' : '') + (ck.img ? '<div class="kg-real"><img alt="" src="' + esc(ck.img) + '"><small>' + esc(t('realDish')) + '</small></div>' : '') + '</div>' +
             '<div class="kg-row"><button type="button" class="kg-btn" data-kg="newdish">' + esc(t('newDish')) + '</button><button type="button" class="kg-btn kg-pri" data-kg="ate">' + esc(t('ate')) + '</button></div>';
     }
     function prepAct() {
         const g = ck.ings[ck.cur]; if (!g || g.done) return;
-        const doneIt = () => { g.done = true; const nx = ck.ings.findIndex(x => !x.done); ck.cur = nx < 0 ? ck.cur : nx; paint(); };
-        if (g.act === 'chop') { g.cut++; ck.hit = true; buzz(14); paint(); setTimeout(() => { if (!ck) return; ck.hit = false; if (g.cut >= 4) doneIt(); else { const k = ov.querySelector('.kg-knife'), o = ov.querySelector('.kg-onb'); if (k) k.classList.remove('down'); if (o) o.classList.remove('hit'); } }, g.cut >= 4 ? 380 : 140); return; }
-        if (g.act === 'crack') { g.cut++; ck.hit = true; buzz(18); paint(); setTimeout(() => { if (!ck) return; ck.hit = false; doneIt(); }, 500); return; }
+        const doneIt = () => { const el = ov.querySelector('.kg-onb'), bowl = ov.querySelector('.kg-bowl2'); g.done = true; SFX.play(g.act === 'add' ? (/salt|seeds/.test(g.k) ? 'sprinkle' : 'pour') : 'put');
+            const go2 = () => { const nx = ck.ings.findIndex(x => !x.done); if (nx >= 0) ck.cur = nx; paint(); };
+            if (el && bowl) fly(el, bowl, g.act === 'crack' ? ART_EGG() : ingArt(g), go2); else go2(); };
+        if (g.act === 'chop') { g.cut++; SFX.play('chop'); buzz(14); const o = ov.querySelector('.kg-onb'); if (o) o.innerHTML = slices(g.item || g, g.cut); const d = ov.querySelectorAll('.kg-dots3 i'); d.forEach((x, i) => x.classList.toggle('on', i < g.cut)); const b = ov.querySelector('[data-kg="act"]'); if (b) b.textContent = '🔪 ' + t('chop') + ' ' + g.cut + '/3'; juice(); if (g.cut >= 3) setTimeout(() => ck && doneIt(), 350); return; }
+        if (g.act === 'crack') { g.cut = 1; SFX.play('crack'); buzz(18); const o = ov.querySelector('.kg-onb'); if (o) { o.classList.add('cracked'); o.innerHTML = EGG_CRACKED(); } setTimeout(() => ck && doneIt(), 450); return; }
         buzz(10); doneIt();
+    }
+    /* juice drops where the knife went through */
+    function juice(x, y) {
+        const b = ov && ov.querySelector('.kg-board'); if (!b) return;
+        const r = b.getBoundingClientRect(), g = ck.ings[ck.cur], col = { tomato: '#e53935', strawberry: '#e53935', berries: '#5b4bc4', lemon: '#f5d33b', cucumber: '#8bc34a', avocado: '#9ccc65', pepper: '#66bb6a', onion: '#f3e5f5', carrot: '#ff9800' }[g && g.k] || '#cfe8a8';
+        for (let i = 0; i < 8; i++) { const d = D.createElement('i'); d.className = 'kg-juice'; d.style.left = ((x != null ? x - r.left : r.width / 2) + (Math.random() - .5) * 20) + 'px'; d.style.top = ((y != null ? y - r.top : r.height / 2) + (Math.random() - .5) * 20) + 'px'; d.style.background = col; d.style.setProperty('--dx', ((Math.random() - .5) * 120) + 'px'); d.style.setProperty('--dy', ((Math.random() - .7) * 100) + 'px'); b.appendChild(d); setTimeout(() => d.remove(), 650); }
+    }
+    /* swipes: slice on the board, stir in the pan, toss the bowl */
+    let sw = null;
+    function swDown(e) {
+        if (!ck || !ov) return false;
+        const bd = e.target.closest && e.target.closest('.kg-swipe, [data-stir], [data-toss]'); if (!bd || !ov.contains(bd)) return false;
+        sw = { el: bd, pts: [[e.clientX, e.clientY]], kind: bd.classList.contains('kg-swipe') ? 'cut' : bd.hasAttribute('data-stir') ? 'stir' : 'toss', pid: e.pointerId, len: 0 };
+        try { bd.setPointerCapture(e.pointerId); } catch (x) { } return true;
+    }
+    function swMove(e) {
+        if (!sw || e.pointerId !== sw.pid) return false; e.preventDefault();
+        const last = sw.pts[sw.pts.length - 1]; sw.len += Math.hypot(e.clientX - last[0], e.clientY - last[1]); sw.pts.push([e.clientX, e.clientY]);
+        if (sw.kind === 'cut') { const r = sw.el.getBoundingClientRect(), pl = sw.el.querySelector('.kg-trail polyline'); if (pl) pl.setAttribute('points', sw.pts.slice(-14).map(p => (p[0] - r.left).toFixed(0) + ',' + (p[1] - r.top).toFixed(0)).join(' ')); }
+        if (sw.kind === 'stir' && sw.len > 90) { sw.len = 0; stir(); }
+        return true;
+    }
+    function swUp(e) {
+        if (!sw || e.pointerId !== sw.pid) return false;
+        const s = sw; sw = null;
+        const pl = s.el.querySelector('.kg-trail polyline'); if (pl) setTimeout(() => pl.setAttribute('points', ''), 120);
+        if (s.kind === 'cut' && s.len > 40) { const g = ck.ings[ck.cur]; if (g && g.act === 'chop') { SFX.play('slash'); const p = s.pts[Math.floor(s.pts.length / 2)]; juice(p[0], p[1]); } prepAct(); }
+        else if (s.kind === 'cut' && s.len <= 40) prepAct();
+        else if (s.kind === 'toss' && (s.pts[0][1] - s.pts[s.pts.length - 1][1] > 30 || s.len < 10)) toss();
+        else if (s.kind === 'stir' && s.len < 10 && ck.method === 'pan') stir();
+        return true;
+    }
+    function toss() { ck.tosses++; ck.tossAnim = true; SFX.play('whoosh'); buzz(10); paint(); ck.tossAnim = false; if (ck.tosses >= 4) setTimeout(() => { if (ck && ck.stage === 'cook') finish(); }, 450); }
+    function useAppl(a) {
+        if (a !== ck.method) { SFX.play('raw'); toast(t('wrongAppl', { a: t(APPL[ck.method][1]) })); return; }
+        const from = ov.querySelector('.kg-bowl2.kg-src'), to = ov.querySelector('.kg-apb.kg-want');
+        SFX.play('pour'); fly(from, to, '🥣', () => { ck.placed = true; if (a === 'bowl') SFX.play('put'); paint(); });
     }
     function plateOf(items) {
         const order = { high: 3, mid: 2, ok: 1, '': 0 }; let worst = 'ok';
@@ -730,16 +998,16 @@
     }
     function ate() {
         if (!ck) return;
-        for (const g of ck.ings) { if (!g.have) continue; for (const z of ['fridge', 'cab']) { const it = find(z, g.id); if (it) { const copy = Object.assign({}, it, { n: 1 }); if (!takeFrom(z, g.id, 1)) addTo('list', copy); break; } } }
+        for (const g of ck.ings) { if (!g.have) continue; for (const z of ['fridge', 'cab']) { const it = find(z, g.id); if (it) { const copy = Object.assign({}, it, { n: 1, pos: undefined }); if (!takeFrom(z, g.id, 1)) addTo('list', copy); break; } } }
         save();
         const v = ck.v || 'ok';
         try { const VB = W.LowiVitalsBridge; if (VB && VB.logMeal) VB.logMeal({ id: 'kitchen-' + Date.now().toString(36), t: ck.title, lvl: v === 'ok' ? 'low' : v === 'mid' ? 'medium' : 'high', r: v === 'ok' ? 'ja' : v === 'mid' ? 'selten' : 'nein', via: 'kitchen' }); } catch (e) { }
-        ck = { stage: 'pick' }; shut(); paint(); toast('✓ ' + t('logged'));
+        SFX.play('golden'); ck = { stage: 'pick' }; shut(); paint(); toast('✓ ' + t('logged'));
     }
     function shareText(txt) { try { if (navigator.share) navigator.share({ text: txt }).catch(() => { }); else if (navigator.clipboard) { navigator.clipboard.writeText(txt); toast('✓'); } } catch (x) { } }
 
     /* ---------- moving food ---------- */
-    function binIt(id, from) { const it = find(from, id); if (!it) return; takeFrom(from, id, 1); addTo('list', Object.assign({}, it, { n: 1, pos: undefined })); save(); buzz(16); toast(t('toList', { f: nameOf(it) })); }
+    function binIt(id, from) { const it = find(from, id); if (!it) return; takeFrom(from, id, 1); addTo('list', Object.assign({}, it, { n: 1, pos: undefined })); save(); buzz(16); toast(t('toList', { f: nameOf(it) })); SFX.play('bin'); }
     function move(id, from, to, slot) {
         if (to === 'bin') { if (from === 'fridge' || from === 'cab') { binIt(id, from); return true; } if (from === 'bag') { takeFrom('bag', id, 99); save(); return true; } return false; }
         if (to !== 'fridge' && to !== 'cab') return false;
@@ -747,7 +1015,7 @@
         const want = slot == null || slot === '' ? null : +slot;
         if (from === to) {
             const it = find(to, id); if (!it || want == null || want === it.pos) return false;
-            const o = at(to, want); if (o) o.pos = it.pos; it.pos = want; save(); return true;
+            const o = at(to, want); if (o) o.pos = it.pos; it.pos = want; save(); SFX.play('put'); return true;
         }
         let it = null;
         if (from === 'bag') { it = find('bag', id); if (!it) return false; takeFrom('bag', id, it.n); }
@@ -756,20 +1024,22 @@
         const had = find(to, it.id);
         addTo(to, Object.assign({}, it, { pos: undefined }));
         if (!had) { const x = find(to, it.id); if (x) x.pos = freeSpot(to, want); }
-        save(); buzz(10); return true;
+        save(); buzz(10); SFX.play(to === 'fridge' ? 'glass' : 'put'); return true;
     }
     function zoneAt(x, y) { for (const e of D.elementsFromPoint(x, y)) { const z = e.closest && e.closest('[data-drop]'); if (z && ov.contains(z)) return z; } return null; }
     function onDown(e) {
+        if (swDown(e)) return;
         const it = e.target.closest && e.target.closest('[data-kg-it]'); if (!it || !ov.contains(it)) return;
         const zone = it.dataset.zone; if (zone !== 'fridge' && zone !== 'cab' && zone !== 'bag') return;
         drag = { it, id: it.dataset.kgIt, from: zone, x0: e.clientX, y0: e.clientY, on: false, ghost: null, over: null, pid: e.pointerId };
     }
     function onMove(e) {
+        if (swMove(e)) return;
         if (!drag || e.pointerId !== drag.pid) return;
         const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
         if (!drag.on) {
             if (Math.hypot(dx, dy) < 8) return;
-            drag.on = true; const g = D.createElement('div'); g.className = 'kg-ghost'; const fe = drag.it.querySelectorAll('.kg-fe'); g.innerHTML = fe.length ? fe[fe.length - 1].innerHTML : ''; ov.appendChild(g); drag.ghost = g; drag.it.classList.add('kg-lift');
+            drag.on = true; SFX.play('pop'); const g = D.createElement('div'); g.className = 'kg-ghost'; const fe = drag.it.querySelectorAll('.kg-fe'); g.innerHTML = fe.length ? fe[fe.length - 1].innerHTML : ''; ov.appendChild(g); drag.ghost = g; drag.it.classList.add('kg-lift');
             try { drag.it.setPointerCapture(e.pointerId); } catch (x) { }
         }
         e.preventDefault();
@@ -778,6 +1048,7 @@
         if (z !== drag.over) { if (drag.over) drag.over.classList.remove('kg-over'); drag.over = z; if (z) { z.classList.add('kg-over'); buzz(4); } }
     }
     function onUp(e) {
+        if (swUp(e)) return;
         if (!drag || e.pointerId !== drag.pid) return;
         const d = drag; drag = null;
         if (!d.on) return;
@@ -798,11 +1069,11 @@
             if (st.shop) { flow = { mode: 'buy', k, shop: st.shop, prods: [], n: 1, price: null }; prodsLoad(st.shop, k); openSheet('prods'); return; }
             putInBasket({ k, name: '', n: 1, price: lastPriceK(k) }, el); return;
         }
-        if (zone === 'fridge' || zone === 'cab') openItem(zone, id);
+        if (zone === 'fridge' || zone === 'cab') { SFX.play('pop'); openItem(zone, id); }
     }
     const lastPriceK = k => { for (let b = st.buys.length - 1; b >= 0; b--) for (const i of st.buys[b].items) if (i.k === k && i.price > 0) return i.price; return 0; };
     function putInBasket(it, fromEl) {
-        addTo('bag', it); fresh.push({ k: it.k, name: it.name || '', n: it.n || 1, price: +it.price || 0, shop: it.shop || '' }); save(); buzz(8);
+        addTo('bag', it); SFX.play('till'); fresh.push({ k: it.k, name: it.name || '', n: it.n || 1, price: +it.price || 0, shop: it.shop || '' }); save(); buzz(8);
         const upd = () => { const c = ov.querySelector('[data-cart] b'), n = st.bag.reduce((a, x) => a + x.n, 0); if (c) { c.textContent = n; c.hidden = !n; } const s = ov.querySelector('.kg-carts'); if (s) s.textContent = n + ' ' + t('inBasket'); const g = ov.querySelector('.kg-cart .kg-go'); if (g) g.disabled = !n; };
         if (fromEl) fly(fromEl, ov.querySelector('[data-cart]'), art(it), upd); else upd();
     }
@@ -825,7 +1096,7 @@
         const sh = ov.querySelector('.kg-sheet');
         if (a === 'close') return close();
         if (a === 'home') { go('kitchen'); return; }
-        if (a === 'market' || a === 'cook') { go(a); return; }
+        if (a === 'market' || a === 'cook') { SFX.play('pop'); go(a); return; }
         if (a === 'recipes') { stopHeat(); ck = { stage: 'pick' }; shut(); paint(); return; }
         if (a === 'shut') { if (ck && ck.stage === 'plate') { ck = { stage: 'pick' }; shut(); paint(); return; } flow = null; shut(); return; }
         if (a === 'receipt') { openSheet('receipt'); return; }
@@ -833,7 +1104,7 @@
         if (a === 'rcput') { putReceipts(); return; }
         /* market and products */
         if (a === 'mshop') { st.shop = b.dataset.s || ''; save(); paint(); return; }
-        if (a === 'takehome') { takeHome(); return; }
+        if (a === 'takehome') { SFX.play('fridge'); takeHome(); return; }
         if (a === 'prods') { openSheet('prods'); return; }
         if (a === 'prod') { flow.p = +b.dataset.p; flow.n = 1; flow.price = null; openSheet('prod'); return; }
         if (a === 'qm' || a === 'qp') { const pr = sh.querySelector('.kg-price'); if (pr) flow.price = money(pr.value); flow.n = Math.max(1, Math.min(99, flow.n + (a === 'qp' ? 1 : -1))); openSheet(sheet, { keepScroll: true }); return; }
@@ -849,7 +1120,7 @@
         if (a === 'ish') { const x = find(flow.zone, flow.id); if (x) shareProd(x.pname || nameOf(x), [x.shop, x.price ? eur(x.price) : ''].filter(Boolean).join(' · '), x.img); return; }
         if (a === 'ibin') { const z = flow.zone, i = flow.id; binIt(i, z); paint(); if (find(z, i)) { flow = { zone: z, id: i, sug: null }; openSheet('item'); } else { flow = null; shut(); } return; }
         /* list and spending */
-        if (a === 'list' || a === 'spend') { flow = null; openSheet(a); return; }
+        if (a === 'list' || a === 'spend') { selMode = false; sel = new Set(); flow = null; openSheet(a); return; }
         if (a === 'bought') { const x = find('list', id); if (x) { takeFrom('list', id, x.n); addTo('bag', x); save(); } paint(); openSheet('list'); return; }
         if (a === 'unlist') { takeFrom('list', id, 99); save(); paint(); openSheet('list'); return; }
         if (a === 'share') { shareText(t('listT') + ':\n' + st.list.map(x => '• ' + nameOf(x) + (x.n > 1 ? ' × ' + x.n : '')).join('\n')); return; }
@@ -863,14 +1134,19 @@
         if (a === 'spdel') { for (const l of buyLines(flow.id).reverse()) dropLine(l.b, l.i); delete st.freq[flow.id]; save(); flow = null; openSheet('spend'); paintPill(); return; }
         /* cooking */
         if (a === 'rec') { startRecipe(b.dataset.id); return; }
-        if (a === 'ing') { const i = +b.dataset.i; if (ck && ck.stage === 'prep' && ck.ings[i] && !ck.ings[i].done) { ck.cur = i; paint(); } return; }
+        if (a === 'ing') { const i = +b.dataset.i; if (ck && ck.stage === 'prep' && ck.ings[i] && !ck.ings[i].done) { ck.cur = i; SFX.play('pop'); paint(); } return; }
         if (a === 'misslist') { let n = 0; for (const g of ck.ings) if (!g.have && g.k) { addTo('list', { k: g.k, name: '', n: 1 }); n++; } save(); toast('📝 ' + n); return; }
         if (a === 'act') { prepAct(); return; }
-        if (a === 'tocook') { ck.stage = 'cook'; ck.prog = 0; ck.stirs = 0; ck.tosses = 0; paint(); return; }
+        if (a === 'appl') { useAppl(b.dataset.a); return; }
+        if (a === 'selon') { selMode = true; sel = new Set(); openSheet('spend', { keepScroll: true }); return; }
+        if (a === 'seloff') { selMode = false; sel = new Set(); openSheet('spend', { keepScroll: true }); return; }
+        if (a === 'sptick') { if (sel.has(id)) sel.delete(id); else sel.add(id); SFX.play('click'); openSheet('spend', { keepScroll: true }); return; }
+        if (a === 'selall') { const rows = spending().rows; if (rows.length && rows.every(r => sel.has(r.id))) sel = new Set(); else sel = new Set(rows.map(r => r.id)); openSheet('spend', { keepScroll: true }); return; }
+        if (a === 'seldel') { if (!sel.size) return; const n = sel.size; delProducts([...sel]); SFX.play('bin'); toast('🗑️ ' + n); sel = new Set(); selMode = false; openSheet('spend'); paintPill(); return; }
         if (a === 'heat') { heat(); return; }
         if (a === 'stir') { stir(); return; }
         if (a === 'off') { offHeat(); return; }
-        if (a === 'toss') { ck.tosses++; ck.tossAnim = true; buzz(10); paint(); ck.tossAnim = false; if (ck.tosses >= 4) setTimeout(() => { if (ck && ck.stage === 'cook') finish(); }, 450); return; }
+        if (a === 'toss') { toss(); return; }
         if (a === 'newdish') { ck = { stage: 'pick' }; shut(); paint(); return; }
         if (a === 'ate') { ate(); return; }
     }
@@ -887,5 +1163,6 @@
         return true;
     }
     function close() { if (!ov) return; stopHeat(); ov.remove(); ov = null; sheet = ''; ck = null; flow = null; D.documentElement.classList.remove('kg-on'); }
-    W.LowiKitchen = { open, close, isOpen: () => !!ov, state: () => JSON.parse(JSON.stringify(st)), rate, CAT, AISLES, ART, move, keyOf, ingKey, parseLocal, spending, productsFor, guess, _plateOf: plateOf, _art: art, _cook: () => ck && JSON.parse(JSON.stringify(ck)), _reload: () => { st = load(); placeAll(); } };
+    try { D.addEventListener('visibilitychange', () => { if (D.hidden && ck && ck.on) { stopHeat(); if (ov) paint(); } }); } catch (e) { }
+    W.LowiKitchen = { open, close, isOpen: () => !!ov, state: () => JSON.parse(JSON.stringify(st)), rate, CAT, AISLES, ART, move, keyOf, ingKey, parseLocal, spending, productsFor, guess, _plateOf: plateOf, _art: art, _pack: pack, _cook: () => ck && JSON.parse(JSON.stringify(ck)), _reload: () => { st = load(); placeAll(); } };
 })(typeof window !== 'undefined' ? window : null, typeof document !== 'undefined' ? document : null);

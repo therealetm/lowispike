@@ -1,7 +1,7 @@
 /* LOWiSPIKE Dark (true black), Nov 5 2026. The fixed parts of the Dark look; true-black.js rewrites every other navy colour in
    the app's own style sheets to neutral grey while html[data-black] is set. The selectors repeat [data-black] so they win over
    the sky gradient (atmosphere.css, !important) and the weather looks (apple-ui.css) without depending on load order. */
-html[data-black][data-black] { --bg: #000; --tb-surface: #1c1c1e; --tb-surface-2: #2c2c2e; --tb-line: rgba(255, 255, 255, .14); color-scheme: dark; }
+html[data-black][data-black] { --bg: #000; --tb-surface: #1c1c1e; --tb-surface-2: #2c2c2e; --tb-line: rgba(255, 255, 255, .14); color-scheme: dark only; }
 html[data-black][data-black],
 html[data-black][data-black] body,
 html[data-black][data-black] body #app { background: #000 !important; }

@@ -249,3 +249,12 @@ test('the weekly challenge lives in the kitchen, with the kitchen Back, and its 
   assert.match(c, /\.kg-chal \.cwk-pane \{ position: absolute !important;/);
   assert.match(R('challenge-week.js'), /if \(W\.LowiKitchen && W\.LowiKitchen\.openChallenge\)/, 'a shared challenge link opens the kitchen');
 });
+// 29 Nov 2026 (Emmanuel, photos of his dad's Xiaomi: "Again on my dad phone a lot doesn't work & looks off"): the weekly challenge in the
+// kitchen was empty (Circle unmounted the pane the kitchen had just mounted), and the phone recoloured the light surfaces (red board, dark
+// ticket, washed-out pictures).
+test('Android: Circle never takes the challenge pane away from the kitchen; the page asks phones not to recolour it', () => {
+  assert.match(R('circle-games.js'), /else if \(cw && cw\.closest\('#cmPaneChat'\)\) C\.unmount\(\);/);
+  assert.match(R('index.html'), /<style id="noForcedDark">:root\{color-scheme:dark only\}/);
+  assert.match(R('apple-ui.css'), /html\.apple-ui\[data-theme=dark\]\{color-scheme:dark only\}/);
+  assert.match(R('fridge-kitchen.css'), /\.kg \{ color-scheme: dark only; \}/);
+});

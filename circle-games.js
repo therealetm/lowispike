@@ -130,7 +130,9 @@
   function challengePane(on) {
     H.classList.toggle('csp-chal', !!on);
     const C = W.LowiChallenge; if (!C) return;
-    try { if (on) { const p = D.getElementById('cmPaneChat'); if (p && !D.getElementById('cwkPane')) C.mount(p); } else if (D.getElementById('cwkPane')) C.unmount(); } catch (e) { }
+    /* 29 Nov 2026: the challenge now lives in the kitchen; Circle only takes back a pane that sits in its own chat pane (it unmounted the
+       kitchen's pane, so the challenge in the kitchen was empty on Emmanuel's dad's phone) */
+    try { const cw = D.getElementById('cwkPane'); if (on) { const p = D.getElementById('cmPaneChat'); if (p && !cw) C.mount(p); } else if (cw && cw.closest('#cmPaneChat')) C.unmount(); } catch (e) { }
   }
   let watched = null;
   function watchPane() {

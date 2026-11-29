@@ -1,7 +1,7 @@
 /* LOWiSPIKE interface system, following the installed apple-design skill. */
 html.apple-ui{--au-surface:rgba(23,29,40,.88);--au-raised:rgba(35,43,58,.91);--au-chrome:rgba(24,30,42,.86);--au-border:rgba(224,235,255,.13);--au-label:#c4ccda;--au-secondary:#a8b2c5;--au-shadow:0 8px 24px rgba(0,0,0,.16);--au-sheet:rgba(22,28,40,.96);--au-focus:#9fd8ff;font-optical-sizing:auto}
 html.apple-ui[data-ui=light]{--au-surface:rgba(255,255,255,.92);--au-raised:#f3f6fb;--au-chrome:rgba(248,250,255,.9);--au-border:rgba(27,43,70,.15);--au-label:#38475f;--au-secondary:#52627a;--au-shadow:0 6px 20px rgba(35,54,91,.08);--au-sheet:rgba(250,252,255,.98);--au-focus:#2067ad;color-scheme:light}
-html.apple-ui[data-theme=dark]{color-scheme:dark}
+html.apple-ui[data-theme=dark]{color-scheme:dark only}
 .apple-ui body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",sans-serif;line-height:1.4;letter-spacing:0}
 .apple-ui :is(.h1,h1){font-size:clamp(1.65rem,4.8vw,2rem);font-weight:750;line-height:1.12;letter-spacing:-.025em}
 .apple-ui :is(.h2,h2){font-size:1.25rem;font-weight:700;line-height:1.2;letter-spacing:-.015em}

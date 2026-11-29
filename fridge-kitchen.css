@@ -529,3 +529,10 @@ button.kg-tr:active { background: rgba(217, 178, 106, .12); }
 .kg-food3.kg-dishon > svg { width: 100%; height: 100%; filter: drop-shadow(0 6px 6px rgba(0, 0, 0, .25)); }
 .kg-food3.kg-dishon > img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
 .kg-food3.kg-dishon .kg-garnish { display: none; }
+.kg { color-scheme: dark only; }
+/* 29 Nov 2026 (dad's Xiaomi darkened every light surface): the ticket is a dark brass card and the board a darker oiled wood, so they look
+   the same whether or not a phone recolours light areas */
+.kg-ticket { background: linear-gradient(180deg, #2f281e, #1d1913); color: #f7efe0; border-top-color: #d9b26a; box-shadow: inset 0 0 0 1px rgba(217, 178, 106, .35), 0 8px 16px rgba(0, 0, 0, .45); }
+.kg-ticket small { color: #e0b65e; }
+.kg-board { background: repeating-linear-gradient(178deg, rgba(40, 20, 5, .22) 0 3px, transparent 3px 11px), radial-gradient(120% 90% at 30% 20%, #a8743f, #85552a 60%, #63401f) !important; }
+.kg-boardh { color: #f3e4c4; }

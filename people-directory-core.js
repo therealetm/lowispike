@@ -27,7 +27,10 @@
         onNow: ['Online right now', 'Gerade online', 'En línea ahora'],
         others: ['Everyone else', 'Alle anderen', 'Todos los demás'],
         you: ['You', 'Du', 'Tú'],
-        onDot: ['online', 'online', 'en línea']
+        onDot: ['online', 'online', 'en línea'],
+        /* 29 Nov 2026: the Tree of Life (life-tree.js) opens from the top of People */
+        tree: ['My family tree', 'Mein Familienbaum', 'Mi árbol familiar'],
+        treeSub: ['Family, friends and your last words', 'Familie, Freunde und deine letzten Worte', 'Familia, amigos y tus últimas palabras']
     };
     const LANGS = ['en', 'de', 'es'];
     function tr(k, li, v) {

@@ -19,7 +19,9 @@
     function me() { try { return W.LOWI_CLOUD && W.LOWI_CLOUD.uid ? String(W.LOWI_CLOUD.uid() || '') : ''; } catch (e) { return ''; } }
     function source() { try { return W.LowiCellRoom && W.LowiCellRoom.people ? W.LowiCellRoom.people() || [] : []; } catch (e) { return []; } }
     function isBlocked(uid) { try { return !!(W.LowiCommunity && W.LowiCommunity.blocked && W.LowiCommunity.blocked(uid)); } catch (e) { return false; } }
-    function friendIds() { try { return new Set(((W.LowiCellRoom && W.LowiCellRoom.friends && W.LowiCellRoom.friends()) || []).map(f => String(f.uid))); } catch (e) { return new Set(); } }
+    /* 29 Nov 2026: "In your tree" = the Tree of Life (life-tree.js) once it has loaded; before that the old friends list (which it imports once) */
+    function friendIds() { try { const T = W.LowiLifeTree; if (T && T.loaded && T.loaded()) return new Set(Array.from(T.ids()).map(String)); } catch (e) { } return friendIds0(); }
+    function friendIds0() { try { return new Set(((W.LowiCellRoom && W.LowiCellRoom.friends && W.LowiCellRoom.friends()) || []).map(f => String(f.uid))); } catch (e) { return new Set(); } }
     function hue(uid) { try { if (W.LowiCommunity && W.LowiCommunity.colorOf) return W.LowiCommunity.colorOf(uid); } catch (e) {} let h = 0; for (const ch of String(uid)) h = (h * 31 + ch.charCodeAt(0)) % 360; return 'hsl(' + h + ',70%,72%)'; }
     function rows() { return C().build(source(), { blocked: isBlocked, me: me() }); }
     /* Oct 25 2026 (Emmanuel: "If I click on People, I should be able to see the person who's online ... very up, maybe under
@@ -159,9 +161,11 @@
             '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></div>' +
             '<label class="pd-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>' +
             '<input type="search" class="pd-q" enterkeyhint="search" autocomplete="off" autocapitalize="words" spellcheck="false" maxlength="40" placeholder="' + esc(tr('search')) + '" aria-label="' + esc(tr('search')) + '"></label>' +
+            (W.LowiLifeTree ? '<button type="button" class="pd-tree" data-pd="tree"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-7M12 14l-4-3M12 14l4-3M12 10V6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="6" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="7" cy="10" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="10" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/></svg><span><b>' + esc(tr('tree')) + '</b><small>' + esc(tr('treeSub')) + '</small></span>' + CHEV + '</button>' : '') +
             '<p class="pd-msg" role="status" hidden></p><ul class="pd-list"></ul></div>';
         ov.addEventListener('click', e => {
             if (e.target === ov || e.target.closest('[data-pd="close"]')) { close(); return; }
+            if (e.target.closest('[data-pd="tree"]')) { close(); setTimeout(() => { try { W.LowiLifeTree.open({ tab: 'tree' }); } catch (x) { } }, 60); return; }
             const b = e.target.closest('.pd-row');
             if (!b) return;
             if (b.hasAttribute('data-me')) { const m = myRow(); if (m.uid) showProfile({ uid: m.uid, n: m.n || tr('you') }); return; }

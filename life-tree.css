@@ -1,0 +1,137 @@
+/* life-tree.css (29 Nov 2026): the Tree of Life screen (life-tree.js). Night sky, a glowing trunk and branches like a tree of light,
+   people as round photos on it. Same dark glass, round back button and big rounded buttons as Your details and People. Own --tol-*
+   tokens only. Text never sits on a photo: names under the circles. */
+.tol-ov{--tol-ink:#f2f8ff;--tol-ink2:#b9cce6;--tol-edge:rgba(143,231,255,.3);--tol-glass:rgba(16,30,62,.72);--tol-mint:#7ff3d6;--tol-violet:#c9a7ff;
+  position:fixed;inset:0;z-index:2147482980;display:flex;flex-direction:column;color:var(--tol-ink);color-scheme:dark only;
+  background:radial-gradient(120% 70% at 50% 100%,rgba(30,110,96,.35),transparent 60%),radial-gradient(90% 60% at 50% 0%,rgba(110,80,190,.28),transparent 60%),#050913;
+  padding:calc(env(safe-area-inset-top,0px) + 8px) 0 0;animation:tolIn .22s ease both;font-family:inherit}
+.tol-head{display:flex;align-items:center;gap:12px;padding:6px max(16px,env(safe-area-inset-right,0px)) 6px max(16px,env(safe-area-inset-left,0px))}
+.tol-ov button.tol-back{appearance:none;flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;padding:0;margin:0;border:1px solid var(--tol-edge);background:rgba(10,18,36,.8);color:var(--tol-ink);cursor:pointer;box-shadow:none}
+.tol-back svg{width:22px;height:22px}
+.tol-head h2{margin:0;display:flex;align-items:center;gap:8px;font-size:22px;font-weight:700;letter-spacing:-.01em}
+.tol-head h2 svg{width:24px;height:24px;color:var(--tol-mint)}
+.tol-tabs{display:flex;gap:6px;margin:6px 16px 4px;padding:4px;border-radius:999px;background:rgba(10,18,36,.75);border:1px solid var(--tol-edge)}
+.tol-ov button.tol-tab{appearance:none;flex:1;min-height:44px;border:0;border-radius:999px;background:transparent;color:var(--tol-ink2);font:600 15px/1.15 inherit;font-family:inherit;padding:6px 8px;margin:0;cursor:pointer;position:relative;box-shadow:none}
+.tol-ov button.tol-tab.on{background:linear-gradient(180deg,rgba(127,243,214,.22),rgba(127,243,214,.1));color:#eafffa;box-shadow:inset 0 0 0 1px rgba(127,243,214,.45)}
+.tol-dot{position:absolute;top:8px;right:12px;width:8px;height:8px;border-radius:50%;background:#ffd36a;box-shadow:0 0 8px #ffd36a}
+.tol-body{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:10px max(16px,env(safe-area-inset-right,0px)) calc(110px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;align-items:stretch;gap:14px}
+.tol-note{margin:4px 2px;font-size:16px;line-height:1.45;color:var(--tol-ink2)}
+.tol-small{margin:8px 2px 0;font-size:14px;line-height:1.45;color:var(--tol-ink2)}
+.tol-small svg{width:14px;height:14px;vertical-align:-2px}
+.tol-warn{margin:6px 2px;font-size:15px;line-height:1.4;color:#ffd9a0}
+.tol-lead{display:flex;gap:10px;align-items:flex-start;margin:0;font-size:16px;line-height:1.45;color:var(--tol-ink)}
+.tol-lead svg{flex:none;width:22px;height:22px;color:var(--tol-mint);margin-top:1px}
+/* the tree */
+.tol-tree{position:relative;margin:0 auto;flex:none}
+.tol-svg{position:absolute;inset:0;overflow:visible}
+.tol-trunk{fill:none;stroke:url(#tolG);stroke-width:10;stroke-linecap:round;filter:drop-shadow(0 0 8px rgba(127,243,214,.55))}
+.tol-crown{fill:url(#tolC);opacity:.9}
+.tol-side{fill:none;stroke:rgba(127,243,214,.35);stroke-width:4;stroke-linecap:round;filter:drop-shadow(0 0 4px rgba(127,243,214,.4))}
+.tol-lf{fill:#c9a7ff;filter:drop-shadow(0 0 5px rgba(201,167,255,.9))}
+.tol-rootd{fill:none;stroke:rgba(190,150,100,.55);stroke-width:5;stroke-linecap:round;filter:drop-shadow(0 0 4px rgba(255,190,120,.35))}
+.tol-br{fill:none;stroke:rgba(127,243,214,.65);stroke-width:3;stroke-linecap:round;filter:drop-shadow(0 0 5px rgba(127,243,214,.6))}
+.tol-root{stroke:rgba(180,140,90,.7);filter:drop-shadow(0 0 4px rgba(255,190,120,.4))}
+.tol-leafbr{stroke:rgba(201,167,255,.6);stroke-dasharray:2 5;filter:drop-shadow(0 0 5px rgba(201,167,255,.6))}
+.tol-node{position:absolute;width:calc(var(--s) + 34px);margin-left:calc((var(--s) + 34px) / -2);margin-top:calc(var(--s) / -2);display:flex;flex-direction:column;align-items:center;gap:3px;
+  appearance:none;padding:0;border:0;background:none;color:var(--tol-ink);font:inherit;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;box-shadow:none}
+.tol-pic{position:relative;width:var(--s);height:var(--s);border-radius:50%;display:block;padding:3px;box-sizing:border-box;background:linear-gradient(160deg,var(--tol-mint),var(--tol-violet));box-shadow:0 0 16px rgba(127,243,214,.45)}
+.tol-pic img,.tol-pic b{width:100%;height:100%;border-radius:50%;display:grid;place-items:center;object-fit:cover;font-size:18px;font-weight:700;color:#0b1d3f;border:2px solid #050913;box-sizing:border-box}
+.tol-me .tol-pic{background:linear-gradient(160deg,#ffe7a3,#7ff3d6);box-shadow:0 0 26px rgba(255,231,163,.6)}
+.tol-gone .tol-pic{background:linear-gradient(160deg,#b9a389,#6d6a80);box-shadow:0 0 10px rgba(200,180,150,.3)}
+.tol-gone .tol-pic img{filter:grayscale(.6)}
+.tol-leaf .tol-pic{background:linear-gradient(160deg,var(--tol-violet),#8fd3ff)}
+.tol-keep{position:absolute;right:-4px;bottom:-4px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#050913;color:#ffd36a;border:1px solid rgba(255,211,106,.6)}
+.tol-keep svg{width:13px;height:13px}
+.tol-nm{max-width:100%;font-size:14px;font-weight:700;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 4px #000}
+.tol-rl{max-width:100%;font-size:12px;line-height:1.1;color:var(--tol-ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tol-node:focus-visible{outline:2px solid #9fe6ff;outline-offset:3px;border-radius:14px}
+.tol-node:active .tol-pic{transform:scale(.95)}
+/* buttons and rows */
+.tol-ov button.tol-big{appearance:none;width:100%;min-height:56px;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 18px;margin:4px 0 0;border-radius:18px;border:1px solid rgba(127,243,214,.55);
+  background:linear-gradient(180deg,rgba(127,243,214,.32),rgba(60,160,140,.28));color:#f0fffb;font:700 17px/1.2 inherit;font-family:inherit;cursor:pointer;box-shadow:0 6px 22px rgba(60,200,170,.22)}
+.tol-ov button.tol-big:disabled{opacity:.45;cursor:default}
+.tol-big svg{width:20px;height:20px}
+.tol-ov button.tol-ghost{appearance:none;width:100%;min-height:50px;margin:8px 0 0;padding:10px 16px;border-radius:16px;border:1px solid var(--tol-edge);background:rgba(10,18,36,.6);color:var(--tol-ink);font:600 16px/1.2 inherit;font-family:inherit;cursor:pointer;box-shadow:none}
+.tol-ov button.tol-grave{border-color:rgba(255,170,150,.45);color:#ffd8cc}
+.tol-ov button.tol-gravebig{background:linear-gradient(180deg,rgba(255,150,120,.3),rgba(180,80,70,.3));border-color:rgba(255,170,150,.6);box-shadow:none}
+.tol-sec{display:flex;flex-direction:column}
+.tol-sec h3{margin:6px 2px 8px;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--tol-mint);font-weight:700}
+.tol-card{border-radius:18px;border:1px solid var(--tol-edge);background:var(--tol-glass);overflow:hidden}
+.tol-ov button.tol-row{appearance:none;width:100%;min-height:56px;display:flex;align-items:center;gap:10px;padding:12px 14px;margin:0;border:0;border-bottom:1px solid rgba(143,231,255,.12);background:transparent;color:var(--tol-ink);font:600 16px/1.3 inherit;font-family:inherit;text-align:left;cursor:pointer;box-shadow:none}
+.tol-sec > button.tol-row,.tol-sh button.tol-row{border:1px solid var(--tol-edge);border-radius:16px;background:var(--tol-glass);margin-top:6px}
+.tol-card button.tol-row:last-child{border-bottom:0}
+.tol-row > span{flex:1;min-width:0}
+.tol-row small,.tol-ql small{display:block;margin-top:3px;font-size:14px;font-weight:500;color:var(--tol-ink2);line-height:1.35;white-space:normal}
+.tol-row em{font-style:normal;font-size:15px;color:var(--tol-mint);flex:none}
+.tol-row > svg{flex:none;width:18px;height:18px;color:var(--tol-ink2)}
+.tol-chips{display:flex;flex-wrap:wrap;gap:8px}
+.tol-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:rgba(255,211,106,.12);border:1px solid rgba(255,211,106,.45);color:#fff1c9;font-size:15px;font-weight:600}
+.tol-chip svg{width:14px;height:14px;color:#ffd36a}
+.tol-acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.tol-ov button.tol-act{appearance:none;min-height:92px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:10px 6px;margin:0;border-radius:18px;border:1px solid var(--tol-edge);background:var(--tol-glass);color:var(--tol-ink);font:600 14px/1.2 inherit;font-family:inherit;text-align:center;cursor:pointer;box-shadow:none}
+.tol-act svg{width:28px;height:28px;color:var(--tol-mint)}
+.tol-item{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid rgba(143,231,255,.12)}
+.tol-item:last-child{border-bottom:0}
+.tol-il{flex:1;min-width:0}
+.tol-il b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tol-il small{display:block;font-size:14px;color:var(--tol-ink2);margin-top:2px}
+.tol-ov button.tol-del{appearance:none;flex:none;min-height:40px;padding:6px 12px;margin:0;border-radius:12px;border:1px solid rgba(255,170,150,.4);background:transparent;color:#ffd8cc;font:600 14px inherit;font-family:inherit;cursor:pointer;box-shadow:none}
+/* someone reported me */
+.tol-alarm{border-radius:20px;padding:16px;background:linear-gradient(180deg,rgba(255,170,120,.2),rgba(120,50,60,.25));border:1px solid rgba(255,190,150,.55)}
+.tol-alarm b{display:block;font-size:18px;line-height:1.3}
+.tol-alarm p{margin:6px 0 8px;font-size:15px;line-height:1.4;color:#ffe6dc}
+.tol-ov button.tol-alive{background:linear-gradient(180deg,#9ff5c9,#4fd39a);color:#04261a;border-color:#bfffe0}
+/* for me */
+.tol-left{border-radius:20px;border:1px solid rgba(255,231,163,.4);background:linear-gradient(180deg,rgba(255,231,163,.1),rgba(16,30,62,.7));padding:14px;margin-bottom:10px}
+.tol-left header,.tol-keepr header{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.tol-left header > img,.tol-left header > b,.tol-keepr header > img,.tol-keepr header > b:first-child{flex:none;width:52px;height:52px;border-radius:50%;object-fit:cover;display:grid;place-items:center;color:#0b1d3f;font-weight:700}
+.tol-keepr header > b:last-child{width:auto;height:auto;color:var(--tol-ink);font-size:17px;background:none!important}
+.tol-left header span b{display:block;font-size:18px}
+.tol-left header small{display:block;color:var(--tol-ink2);font-size:14px}
+.tol-msg{padding:10px 2px;border-top:1px solid rgba(255,231,163,.18)}
+.tol-msg b{display:block;font-size:16px;margin-bottom:4px}
+.tol-msg p{margin:0;font-size:16px;line-height:1.5;white-space:pre-wrap}
+.tol-wl{margin:8px 0 0;padding-top:8px;border-top:1px solid rgba(255,231,163,.18)}
+.tol-wl dt{font-size:14px;color:var(--tol-ink2);margin-top:8px}
+.tol-wl dd{margin:2px 0 0;font-size:16px;line-height:1.4}
+.tol-keepr{border-radius:18px;border:1px solid var(--tol-edge);background:var(--tol-glass);padding:14px;margin-bottom:10px}
+/* inner sheets */
+.tol-sh{position:absolute;inset:0;z-index:2;display:flex;align-items:flex-end;justify-content:center;background:rgba(2,4,14,.6);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:tolIn .18s ease both}
+.tol-shc{position:relative;width:min(560px,100%);max-height:92%;overflow-y:auto;-webkit-overflow-scrolling:touch;box-sizing:border-box;padding:16px 18px calc(96px + env(safe-area-inset-bottom,0px));border-radius:26px 26px 0 0;
+  background:linear-gradient(180deg,rgba(14,28,64,.97),rgba(6,12,32,.98));border:1px solid var(--tol-edge);border-bottom:0;animation:tolUp .24s cubic-bezier(.2,.8,.2,1) both}
+.tol-ov button.tol-shx{appearance:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;padding:0;margin:0 0 6px;border:1px solid var(--tol-edge);background:rgba(10,18,36,.8);color:var(--tol-ink);cursor:pointer;box-shadow:none}
+.tol-shx svg{width:20px;height:20px}
+.tol-shc h2{margin:2px 0 12px;font-size:21px;line-height:1.25}
+.tol-lab{display:block;margin:10px 0 0;font-size:14px;font-weight:600;color:var(--tol-ink2)}
+.tol-ov .tol-in{appearance:none;-webkit-appearance:none;display:block;width:100%;box-sizing:border-box;min-height:50px;margin:6px 0 0;padding:12px 14px;border-radius:14px;border:1px solid var(--tol-edge);background:rgba(3,8,24,.75);color:var(--tol-ink);font:16px/1.35 inherit;font-family:inherit;box-shadow:none}
+.tol-ov .tol-ta{min-height:120px;resize:vertical}
+.tol-in:focus{outline:0;border-color:#9fe6ff;box-shadow:0 0 0 2px rgba(159,230,255,.3)}
+.tol-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tol-picks{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.tol-ov button.tol-pick{appearance:none;display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 12px;margin:0;border-radius:16px;border:1px solid rgba(143,231,255,.18);background:rgba(143,231,255,.06);color:var(--tol-ink);font:600 16px inherit;font-family:inherit;text-align:left;cursor:pointer;box-shadow:none}
+.tol-pick img,.tol-pick b{flex:none;width:44px;height:44px;border-radius:50%;object-fit:cover;display:grid;place-items:center;color:#0b1d3f}
+.tol-pick span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tol-pick svg{flex:none;width:18px;height:18px;color:var(--tol-ink2)}
+.tol-rels{display:flex;flex-wrap:wrap;gap:8px}
+.tol-ov button.tol-rel{appearance:none;min-height:46px;padding:10px 14px;margin:0;border-radius:999px;border:1px solid var(--tol-edge);background:rgba(10,18,36,.7);color:var(--tol-ink);font:600 15px/1.2 inherit;font-family:inherit;cursor:pointer;box-shadow:none}
+.tol-ov button.tol-rel.on{background:rgba(127,243,214,.25);border-color:var(--tol-mint);color:#eafffa}
+.tol-keepsw{display:flex;align-items:center;gap:12px;margin:12px 0 0;padding:12px 14px;border-radius:16px;border:1px solid rgba(255,211,106,.4);background:rgba(255,211,106,.07);cursor:pointer}
+.tol-keepsw input{flex:none;width:24px;height:24px;accent-color:#ffd36a}
+.tol-keepsw b{display:flex;align-items:center;gap:6px;font-size:16px}
+.tol-keepsw b svg{width:16px;height:16px;color:#ffd36a}
+.tol-keepsw small{display:block;font-size:14px;color:var(--tol-ink2);margin-top:2px}
+.tol-to{border:0;margin:12px 0 0;padding:0}
+.tol-to legend{font-size:14px;font-weight:600;color:var(--tol-ink2);padding:0;margin-bottom:6px}
+.tol-radio{display:flex;align-items:center;gap:10px;min-height:44px;font-size:16px}
+.tol-radio input{width:22px;height:22px;accent-color:var(--tol-mint)}
+.tol-some{padding-left:14px}
+.tol-pickfile{display:flex;align-items:center;justify-content:center;gap:10px;min-height:86px;border-radius:18px;border:1.5px dashed rgba(127,243,214,.55);background:rgba(127,243,214,.07);font-size:17px;font-weight:700;cursor:pointer;position:relative}
+.tol-pickfile svg{width:28px;height:28px;color:var(--tol-mint)}
+.tol-pickfile input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.tol-toast{position:sticky;bottom:8px;margin:0 auto;padding:10px 16px;border-radius:14px;background:rgba(10,30,40,.95);border:1px solid rgba(127,243,214,.5);font-size:15px;text-align:center}
+/* the person card (community-chat.js): the tree action next to Chat and Energy */
+.cs-sheet .cp-act.cp-tol i svg{width:24px;height:24px;color:#7ff3d6}
+html.tol-on #tabbar{visibility:hidden}
+@keyframes tolIn{from{opacity:0}to{opacity:1}}
+@keyframes tolUp{from{transform:translateY(30px)}to{transform:none}}
+@media (prefers-reduced-motion:reduce){.tol-ov,.tol-sh,.tol-shc{animation:none}.tol-node:active .tol-pic{transform:none}}

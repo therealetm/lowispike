@@ -12,21 +12,21 @@
     const W = window, D = document, H = D.documentElement;
     if (W.LowiYourDetails) return;
     const T = {
-        en: { title: 'Your details', back: 'Back', body: 'Body', about: 'About you', goals: 'Goals', health: 'Health', account: 'Account',
+        en: { life: 'Tree of Life', lifeTree: 'Family tree', lifeTreeSub: 'Your family and friends', lifeWords: 'My last words', lifeWordsSub: 'Locked until you have passed away', title: 'Your details', back: 'Back', body: 'Body', about: 'About you', goals: 'Goals', health: 'Health', account: 'Account',
             weight: 'Weight', height: 'Height', bmi: 'BMI', journey: 'Weight journey', journeySub: 'Start date, goal and your line',
             photo: 'Photo', name: 'Name', bday: 'Birthday', mbti: 'Personality type', gender: 'Gender', goalsRow: 'Your goals',
             conds: 'Anything we should look out for?', bp: 'Blood pressure log', priv: 'Private health details', privSub: 'Cycle tips. Only on this phone',
             email: 'Email', pw: 'Password', pwSub: 'Change or reset it', order: 'Community order', orderSub: 'Which section opens first',
             notSet: 'Not set', add: 'Add', on: 'On', off: 'Off', none: 'None of these', noAcct: 'Not saved to an account yet', set: 'Set',
             f: 'Woman', m: 'Man', n: 'Non-binary', x: 'Prefer not to say', hint: 'Tap a line to change it.', addW: 'Add weight', tile: 'Your details', tileSub: 'Weight, name, health', yrs: '{n} years' },
-        de: { title: 'Deine Daten', back: 'Zurück', body: 'Körper', about: 'Über dich', goals: 'Ziele', health: 'Gesundheit', account: 'Konto',
+        de: { life: 'Baum des Lebens', lifeTree: 'Familienbaum', lifeTreeSub: 'Deine Familie und Freunde', lifeWords: 'Meine letzten Worte', lifeWordsSub: 'Verschlossen, bis du gestorben bist', title: 'Deine Daten', back: 'Zurück', body: 'Körper', about: 'Über dich', goals: 'Ziele', health: 'Gesundheit', account: 'Konto',
             weight: 'Gewicht', height: 'Größe', bmi: 'BMI', journey: 'Gewichtsreise', journeySub: 'Startdatum, Ziel und deine Linie',
             photo: 'Foto', name: 'Name', bday: 'Geburtstag', mbti: 'Persönlichkeitstyp', gender: 'Geschlecht', goalsRow: 'Deine Ziele',
             conds: 'Sollen wir auf etwas achten?', bp: 'Blutdruck-Log', priv: 'Private Gesundheitsdaten', privSub: 'Zyklus-Tipps. Nur auf diesem Handy',
             email: 'E-Mail', pw: 'Passwort', pwSub: 'Ändern oder zurücksetzen', order: 'Community-Reihenfolge', orderSub: 'Welcher Bereich zuerst öffnet',
             notSet: 'Nicht angegeben', add: 'Hinzufügen', on: 'An', off: 'Aus', none: 'Nichts davon', noAcct: 'Noch nicht in einem Konto gespeichert', set: 'Gesetzt',
             f: 'Frau', m: 'Mann', n: 'Nichtbinär', x: 'Keine Angabe', hint: 'Tippe auf eine Zeile, um sie zu ändern.', addW: 'Gewicht eintragen', tile: 'Deine Daten', tileSub: 'Gewicht, Name, Gesundheit', yrs: '{n} Jahre' },
-        es: { title: 'Tus datos', back: 'Atrás', body: 'Cuerpo', about: 'Sobre ti', goals: 'Objetivos', health: 'Salud', account: 'Cuenta',
+        es: { life: 'Árbol de la vida', lifeTree: 'Árbol familiar', lifeTreeSub: 'Tu familia y tus amigos', lifeWords: 'Mis últimas palabras', lifeWordsSub: 'Cerradas hasta que hayas fallecido', title: 'Tus datos', back: 'Atrás', body: 'Cuerpo', about: 'Sobre ti', goals: 'Objetivos', health: 'Salud', account: 'Cuenta',
             weight: 'Peso', height: 'Altura', bmi: 'IMC', journey: 'Tu camino de peso', journeySub: 'Fecha de inicio, meta y tu línea',
             photo: 'Foto', name: 'Nombre', bday: 'Cumpleaños', mbti: 'Tipo de personalidad', gender: 'Género', goalsRow: 'Tus objetivos',
             conds: '¿Algo que debamos tener en cuenta?', bp: 'Registro de presión', priv: 'Datos de salud privados', privSub: 'Consejos del ciclo. Solo en este móvil',
@@ -72,6 +72,10 @@
                 { id: 'bday', label: tr('bday'), val: bd },
                 { id: 'mbti', label: tr('mbti'), val: mbti() },
                 { id: 'gender', label: tr('gender'), val: /^[fmnx]$/.test(u.gender || '') ? tr(u.gender) : '' }]],
+            /* 29 Nov 2026 (Emmanuel: "I want to turn the tree into a family tree app ... the last message"): life-tree.js */
+            ['life', [
+                { id: 'lifeTree', label: tr('lifeTree'), val: tr('lifeTreeSub'), sub: true },
+                { id: 'lifeWords', label: tr('lifeWords'), val: tr('lifeWordsSub'), sub: true }]],
             ['goals', [{ id: 'goals', label: tr('goalsRow'), val: goals.map(tagLabel).concat(ownOf(h).goals).join(', ') }]],   /* Oct 25: own entries too */
             ['health', [
                 { id: 'conds', label: tr('conds'), val: (() => { const list = conds.map(tagLabel).concat(ownOf(h).conds), left = ownOf(h).left; if (left) list.push(left); return list.length ? list.join(', ') : u.noCond ? tr('none') : ''; })() },  /* Oct 23 own note, Oct 25 folded into the own chips (ownOf(h).left = what did not fit); this phone only */
@@ -81,7 +85,7 @@
                 { id: 'email', label: tr('email'), val: em || tr('noAcct') },
                 { id: 'password', label: tr('pw'), val: em ? tr('pwSub') : '', sub: true, hide: !em },
                 { id: 'order', label: tr('order'), val: tr('orderSub'), sub: true }]]
-        ];
+        ].filter(g => g[0] !== 'life' || W.LowiLifeTree);   /* no Tree of Life module, no empty section */
     }
     function rowHTML(r) {
         if (r.hide) return '';
@@ -146,6 +150,8 @@
             case 'gender': case 'bp': case 'order': panel('about'); return;
             case 'private': panel('health'); return;
             case 'email': case 'password': panel('acct'); return;
+            case 'lifeTree': if (W.LowiLifeTree) LowiLifeTree.open({ tab: 'tree' }); return;
+            case 'lifeWords': if (W.LowiLifeTree) LowiLifeTree.open({ tab: 'words' }); return;
         }
     }
     /* Back on a panel opened from here comes back to Your details */

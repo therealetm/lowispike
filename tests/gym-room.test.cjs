@@ -28,3 +28,12 @@ test('Android: no live blur, the 3D world sleeps under the kitchen and a workout
   assert.match(w, /if \(H\.classList\.contains\('kg-on'\) \|\| D\.querySelector\('#mv-player\.on, #mmOv, \.gy-card'\)\) return true;/);
   assert.match(w, /if \(env\.android\) return \(env\.mem && env\.mem <= 2\) \? 1 : 1\.25;/);
 });
+// 29 Nov 2026 (Emmanuel: "You update it then just stuff all the rubbish below? ... tidy up"): nothing hangs below the gym; gear, audiobook,
+// steps and history are four brass buttons on the gym's shelf, each opening its own card.
+test('the gym page ends with the shelf: no session list, no loose cards below', () => {
+  const h = R('index.html'), g = R('gym-room.js');
+  assert.match(h, /if \(!GYM\) h \+= '<div class="mv-quick">'/, 'no second list of sessions in the gym');
+  assert.match(h, /s\.innerHTML = '<div class="stack">' \+ h \+ LowiGym\.shelf\(\{/); assert.match(h, /LowiGym\.after\(s\); return; \}/);
+  for (const k of ['gear', 'book', 'steps', 'history']) assert.match(g, new RegExp("\\['gear', 'book', 'steps', 'history'\\]"), k);
+  assert.match(g, /function openDrawer\(k\)/); assert.match(g, /function after\(s\)/);
+});

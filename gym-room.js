@@ -89,9 +89,37 @@
                 '<button type="button" class="gy-go" data-mv="quick" data-fmt="' + k + '" data-min="' + mins + '">▶ ' + esc(t('start')) + ' · ' + mins + ' ' + esc(t('min')) + '</button>') +
             '</div></div>';
     }
+    /* ---------- the shelf: gear, the audiobook, steps and history, each one brass button that opens its own card ---------- */
+    Object.assign(S, {
+        gear: ['My gear', 'Meine Geräte', 'Mi material'], book: ['Audiobook', 'Hörbuch', 'Audiolibro'], steps: ['Steps', 'Schritte', 'Pasos'], history: ['History', 'Verlauf', 'Historial'],
+        gearS: ['Tell the gym what you have at home', 'Sag dem Fitnessraum, was du zu Hause hast', 'Dile al gimnasio qué tienes en casa'], bookS: ['A spoken book while you move', 'Ein Hörbuch beim Bewegen', 'Un libro hablado mientras te mueves'],
+        stepsS: ['Type your steps from your step counter', 'Trag deine Schritte vom Schrittzähler ein', 'Escribe tus pasos del contador'], historyS: ['Your last workouts', 'Deine letzten Trainings', 'Tus últimos entrenos'],
+        none: ['No workouts yet. Tap a machine to start your first.', 'Noch kein Training. Tipp auf ein Gerät für dein erstes.', 'Aún no hay entrenos. Toca una máquina para el primero.'], on: ['on', 'an', 'sí'], off: ['off', 'aus', 'no']
+    });
+    const SH = {
+        gear: () => SV('<rect x="20" y="44" width="60" height="12" rx="6" fill="#c3c9d1"/><rect x="8" y="28" width="18" height="44" rx="6" fill="#2b2b2e"/><rect x="74" y="28" width="18" height="44" rx="6" fill="#2b2b2e"/><rect x="2" y="36" width="10" height="28" rx="4" fill="#e5533d"/><rect x="88" y="36" width="10" height="28" rx="4" fill="#e5533d"/>'),
+        book: () => SV('<path d="M20 58a30 30 0 0 1 60 0" fill="none" stroke="#2b2b2e" stroke-width="9"/><rect x="12" y="52" width="20" height="32" rx="9" fill="#d9b26a"/><rect x="68" y="52" width="20" height="32" rx="9" fill="#d9b26a"/>'),
+        steps: () => SV('<path d="M18 70c-2-18 6-40 18-42s16 14 12 28c-3 10-6 16-6 22-2 8-22 8-24-8z" fill="#f3e4c4"/><path d="M58 50c-2-18 6-36 16-36s14 14 10 26c-3 10-6 14-6 20-2 8-18 6-20-10z" fill="#d9b26a"/>'),
+        history: () => SV('<circle cx="50" cy="52" r="36" fill="#2b2b2e"/><circle cx="50" cy="52" r="30" fill="#fbf5e6"/><path d="M50 30v24l14 8" stroke="#c9404c" stroke-width="7" stroke-linecap="round" fill="none"/>')
+    };
+    let drawer = '';
+    function shelf(parts, info) {
+        info = info || {};
+        const val = { gear: (info.gear || 0) + '', book: '', steps: info.steps ? Number(info.steps).toLocaleString() : '0', history: (info.sessions || 0) + '' };
+        return '<div class="gy-shelf">' + ['gear', 'book', 'steps', 'history'].map(k => '<button type="button" class="gy-sb" data-gym="drawer" data-k="' + k + '"><span class="gy-sbi">' + SH[k]() + '</span><b>' + esc(t(k)) + '</b>' + (val[k] ? '<small>' + esc(val[k]) + '</small>' : '') + '</button>').join('') + '</div>' +
+            '<div class="gy-drawers" hidden>' + ['gear', 'book', 'steps', 'history'].map(k => '<section class="gy-dr" data-dr="' + k + '">' + (parts[k] || (k === 'history' ? '<p class="gy-none">' + esc(t('none')) + '</p>' : '')) + '</section>').join('') + '</div>';
+    }
+    function openDrawer(k) {
+        closeCard(); const src = D.querySelector('#mv-screen .gy-dr[data-dr="' + k + '"]'); if (!src) return; drawer = k;
+        const scr = D.getElementById('mv-screen');
+        (scr || D.body).insertAdjacentHTML('beforeend', '<div class="gy-card gy-drawer" role="dialog" aria-modal="true" aria-label="' + esc(t(k)) + '"><div class="gy-cin"><button type="button" class="gy-x" data-gym="x" aria-label="' + esc(t('close')) + '">✕</button><div class="gy-cart sm">' + SH[k]() + '</div><h3>' + esc(t(k)) + '</h3><p>' + esc(t(k + 'S')) + '</p><div class="gy-dbody"></div></div></div>');
+        const body = D.querySelector('.gy-drawer .gy-dbody'); while (src.firstChild) body.appendChild(src.firstChild); body.dataset.k = k;
+    }
+    /* after the Move screen draws again (a step count, a gear tick), the open card shows the new content */
+    function after(s) { if (drawer && !D.querySelector('.gy-drawer')) { const k = drawer; drawer = ''; openDrawer(k); } }
     function host() { return D.querySelector('#mv-screen .gy'); }
     function openCard(k) { closeCard(); pick = k; const g = host(); if (!g) return; g.querySelectorAll('.gy-st').forEach(b => b.classList.toggle('on', b.dataset.k === k)); const scr = D.getElementById('mv-screen'); (scr || D.body).insertAdjacentHTML('beforeend', cardHTML(k)); sfx('tap'); }
-    function closeCard() { const c = D.querySelector('.gy-card'); if (c) c.remove(); pick = ''; D.querySelectorAll('.gy-st.on').forEach(b => b.classList.remove('on')); }
+    function closeCard() { const c = D.querySelector('.gy-card'); if (c) { const body = c.querySelector('.gy-dbody'), dst = body && D.querySelector('#mv-screen .gy-dr[data-dr="' + body.dataset.k + '"]'); if (body && dst) while (body.firstChild) dst.appendChild(body.firstChild); c.remove(); drawer = ''; } pick = ''; D.querySelectorAll('.gy-st.on').forEach(b => b.classList.remove('on')); }
     function sfx(n) { try { if (W.LowiSFX && W.LowiSFX.play) W.LowiSFX.play(n); } catch (e) { } }
     D.addEventListener('click', e => {
         const card = e.target.closest && e.target.closest('.gy-card');
@@ -100,9 +128,10 @@
         const b = e.target.closest && e.target.closest('[data-gym]'); if (!b) return;
         const a = b.dataset.gym;
         if (a === 'st') { openCard(b.dataset.k); return; }
+        if (a === 'drawer') { openDrawer(b.dataset.k); sfx('tap'); return; }
         if (a === 'x') { closeCard(); return; }
         if (a === 'min') { mins = +b.dataset.n || 10; const k = pick; closeCard(); pick = k; const scr = D.getElementById('mv-screen'); (scr || D.body).insertAdjacentHTML('beforeend', cardHTML(k)); D.querySelectorAll('.gy-st').forEach(x => x.classList.toggle('on', x.dataset.k === k)); sfx('tap'); return; }
     });
     D.addEventListener('keydown', e => { if (e.key === 'Escape' && D.querySelector('.gy-card')) closeCard(); });
-    W.LowiGym = { html, ART, openCard, closeCard, _S: S };
+    W.LowiGym = { html, shelf, after, ART, openCard, openDrawer, closeCard, _S: S };
 })(typeof window !== 'undefined' ? window : null, typeof document !== 'undefined' ? document : null);

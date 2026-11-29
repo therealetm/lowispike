@@ -332,7 +332,7 @@
        parts: [{line: [[x,y],...], w}] | [{path: fn(c), fillOnly: true}] | [{circle: [x,y], r}] */
     function clearFigure(c, parts, w, o) {
         o = o || {};
-        const col = o.sync ? '61,220,132' : '255,211,77', a = o.solid ? 1 : 0.3;
+        const col = o.col || (o.sync ? '61,220,132' : '255,211,77'), a = o.solid ? 1 : 0.3;
         const e1 = Math.max(4, w * 0.075), e2 = e1 + Math.max(3, w * 0.055);
         const pass = (extra, style, op) => {
             c.globalCompositeOperation = op || 'source-over';

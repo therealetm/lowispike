@@ -29,16 +29,39 @@
         const A = s.anchor, still = rm();
         /* ease the shown depth so a jump (you were faster than the guide) glides instead of snapping */
         shown += (s.depth - shown) * (still ? 1 : 0.35);
-        const G = HC.ghost(A, HC.pose(shown)), w = G.w;
+        const G = HC.ghost(A, HC.pose(shown, s.variant)), w = G.w;
         const aligning = s.phase === 'align' || s.phase === 'hold';
-        const sync = s.phase === 'hold' || (s.a && (s.phase === 'follow') && Math.abs(s.a.tau - HC.pose(shown).tau) < 12);
+        const sync = s.phase === 'hold' || (s.a && (s.phase === 'follow') && Math.abs(s.a.tau - HC.pose(shown, s.variant).tau) < 12);
         const formWarn = s.form && (s.hint === 'backr');
         /* 28 Nov 2026: the clear figure (mirror-move.js LowiClearFigure): one bold outline, solid without the camera, tinted over it */
         const leg = [G.toe, G.ankle, G.knee, G.hip], arm = [G.sh, G.el, G.wr, G.hand];
         const tx = G.sh[0] - G.hip[0], ty = G.sh[1] - G.hip[1], tl = Math.hypot(tx, ty) || 1, nx = -ty / tl * -G.dir, ny = tx / tl * -G.dir;
         const CF = W.LowiClearFigure;
-        if (CF) CF(c, [{ line: [G.heel, G.toe], w: w * 0.22 }, { line: leg.slice(1), w: w * 0.46 }, { line: [G.hip, G.sh], w: w * 0.96 }, { line: [G.sh, G.neck], w: w * 0.36 }, { line: arm.slice(0, 4), w: w * 0.28 }, { circle: G.head, r: G.headR }], w,
-            { sync, dim: aligning && s.phase !== 'hold', solid: s.mode !== 'camera' });
+        /* 29 Nov 2026 (Emmanuel: "the weights are missing ... it looks like the arm is pressing against the knee"): drawn in layers so it
+           reads like a real lift. 1) the far leg and arm, darker, behind (sumo: the far foot set wide, so the wide stance shows),
+           2) the body, 3) the barbell: a full-size plate (about 45 cm) on the bar in the hands, 4) the near arm on top with its own edge,
+           so the straight arm hanging in front of the legs never melts into the knee. With the camera only the clear outline is drawn. */
+        const solid = s.mode !== 'camera', dim = aligning && s.phase !== 'hold', sumo = s.variant === 'sumo';
+        const back = sumo ? w * 1.25 : w * 0.28, sh2 = p => [p[0] - G.dir * back, p[1]];
+        const farLeg = [sh2(G.toe), sh2(G.ankle), sumo ? [G.knee[0] - G.dir * w * 0.9, G.knee[1] - w * 0.15] : sh2(G.knee), G.hip];
+        if (CF && solid) {
+            CF(c, [{ line: [sh2(G.heel), farLeg[0]], w: w * 0.22 }, { line: farLeg.slice(1), w: w * 0.44 }, { line: [[G.sh[0] - G.dir * w * 0.12, G.sh[1]], [G.el[0] - G.dir * w * 0.12, G.el[1]], [G.wr[0] - G.dir * w * 0.12, G.wr[1]]], w: w * 0.26 }], w, { dim, solid, col: '196,150,52' });
+        }
+        if (CF) CF(c, [{ line: [G.heel, G.toe], w: w * 0.22 }, { line: leg.slice(1), w: w * 0.46 }, { line: [G.hip, G.sh], w: w * 0.96 }, { line: [G.sh, G.neck], w: w * 0.36 }, { circle: G.head, r: G.headR }].concat(solid ? [] : [{ line: arm.slice(0, 4), w: w * 0.28 }]), w,
+            { sync, dim, solid });
+        if (solid) {
+            /* the bar sits in the hands; a plate's radius is about 0.125 of the body; it never sinks into the floor */
+            const pr = (A.h || w * 6) * 0.125, floor = G.ankle[1] + (A.foot || w) * 0.08, cx = G.hand[0], cy = Math.min(G.hand[1], floor - pr);
+            c.save();
+            c.fillStyle = '#0a1020'; c.beginPath(); c.arc(cx, cy, pr + 3, 0, 6.283); c.fill();
+            c.fillStyle = '#2b2b2e'; c.beginPath(); c.arc(cx, cy, pr, 0, 6.283); c.fill();
+            c.strokeStyle = '#d9b26a'; c.lineWidth = Math.max(2, pr * 0.08); c.beginPath(); c.arc(cx, cy, pr * 0.86, 0, 6.283); c.stroke();
+            c.fillStyle = '#4a4a50'; c.beginPath(); c.arc(cx, cy, pr * 0.5, 0, 6.283); c.fill();
+            c.fillStyle = '#c3c9d1'; c.beginPath(); c.arc(cx, cy, pr * 0.14, 0, 6.283); c.fill();
+            c.restore();
+            /* the near arm, straight, hand closed on the bar */
+            if (CF) CF(c, [{ line: [G.sh, G.el, G.wr, [cx, cy]], w: w * 0.3 }, { circle: [cx, cy], r: w * 0.2 }], w, { sync, dim, solid });
+        }
         c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
         /* the flat back: a thick line along the back side of the torso, amber when the camera sees rounding */
         const off = w * 0.62, bk = [[G.hip[0] + nx * off, G.hip[1] + ny * off], [G.sh[0] + nx * off, G.sh[1] + ny * off]];

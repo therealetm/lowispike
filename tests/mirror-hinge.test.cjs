@@ -245,3 +245,12 @@ test('deadlift variants wiring: picker in the setup sheet, remembered, passed to
         assert.ok(/Breiter Stand/.test(h));
     }
 });
+// 29 Nov 2026 (Emmanuel: "the weights are missing ... it looks like the arm is pressing against the knee"; sumo looked like conventional)
+test('deadlift without camera: a barbell plate in the hands, the arm drawn as its own layer, the sumo pose and a wide far leg', () => {
+  const js = require('fs').readFileSync(require('path').join(__dirname, '..', 'mirror-hinge.js'), 'utf8');
+  assert.match(js, /HC\.ghost\(A, HC\.pose\(shown, s\.variant\)\)/, 'each style draws its own pose');
+  assert.match(js, /const pr = \(A\.h \|\| w \* 6\) \* 0\.125/, 'a full-size plate');
+  assert.match(js, /cy = Math\.min\(G\.hand\[1\], floor - pr\)/, 'the plate never sinks into the floor');
+  assert.match(js, /CF\(c, \[\{ line: \[G\.sh, G\.el, G\.wr, \[cx, cy\]\], w: w \* 0\.3 \}/, 'the near arm on top, holding the bar');
+  assert.match(js, /const back = sumo \? w \* 1\.25 : w \* 0\.28/, 'sumo shows a wide stance');
+});

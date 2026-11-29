@@ -204,7 +204,10 @@
     }
     function tabTree() {
         if (!signedIn()) return '<p class="tol-note">' + esc(tr('signin')) + '</p>';
-        return alarmHTML() + (st.tree.length ? '' : '<p class="tol-note">' + esc(tr('empty')) + '</p>') + treeHTML() +
+        /* 30 Nov 2026 (Emmanuel: "it's quite boring ... I actually want this design"): the live painted Tree of Life (life-tree-art.js);
+           the plain SVG tree stays only as the fallback when that file is missing */
+        const art = W.LowiTreeArt ? '<div class="tol-art" id="tolArt"></div>' : treeHTML();
+        return alarmHTML() + (st.tree.length ? '' : '<p class="tol-note">' + esc(tr('empty')) + '</p>') + art +
             '<button type="button" class="tol-big" data-tol="add">' + IC.plus + '<span>' + esc(tr('add')) + '</span></button>';
     }
 
@@ -282,6 +285,11 @@
         ov.querySelector('.tol-tabs').innerHTML = [['tree', 'tTree'], ['words', 'tWords']].concat(hasMe || tab === 'me' ? [['me', 'tMe']] : []).map(t => '<button type="button" role="tab" class="tol-tab' + (tab === t[0] ? ' on' : '') + '" aria-selected="' + (tab === t[0]) + '" data-tol="tab" data-t="' + t[0] + '">' + esc(tr(t[1])) + (t[0] === 'me' && st.inbox.length ? '<i class="tol-dot"></i>' : '') + '</button>').join('');
         const y = b.scrollTop;
         b.innerHTML = (tab === 'tree' ? tabTree() : tab === 'words' ? tabWords() : tabMe()) + (msg ? '<p class="tol-toast" role="status">' + esc(msg) + '</p>' : '');
+        const host = b.querySelector('#tolArt');
+        if (host && W.LowiTreeArt) {
+            const me = myInfo();
+            try { W.LowiTreeArt.render(host, { me: { img: me.img, name: me.n, label: tr('you') }, people: st.tree.map(p => { const yrs = C().years(p); return { id: p.id, rel: p.rel, name: p.name, img: picOf(p), keeper: p.keeper, died: !!p.died, sub: yrs || C().relLabel(p.rel, li()), label: p.name + ', ' + C().relLabel(p.rel, li()) + (yrs ? ', ' + yrs : '') + (p.keeper ? ', ' + tr('keeper') : '') }; }) }); } catch (e) { }
+        }
         b.scrollTop = y;
     }
     function say(m) { msg = m; paint(); clearTimeout(say.t); say.t = setTimeout(() => { msg = ''; paint(); }, 3200); }

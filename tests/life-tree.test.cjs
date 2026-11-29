@@ -113,7 +113,8 @@ test('doors: People (top button), the person card (Add to my tree), Your details
     for (const l of ['en', 'de', 'es']) assert.match(yd, new RegExp(l + ": \\{ life: '[^']+', lifeTree: '[^']+', lifeTreeSub: '[^']+', lifeWords: '[^']+', lifeWordsSub: '[^']+'"));
     const ix = read('index.html');
     for (const f of ['life-tree.css', 'life-tree-core.js', 'life-tree.js']) assert.match(ix, new RegExp(f.replace('.', '\\.') + '\\?v='));
-    assert.match(read('sw.js'), /STATIC\.push\("life-tree-core\.js", "life-tree\.js", "life-tree\.css"\)/);
+    /* changed 30 Nov 2026: + life-tree-art.js (the painted tree) */
+    assert.match(read('sw.js'), /STATIC\.push\("life-tree-core\.js", "life-tree-art\.js", "life-tree\.js", "life-tree\.css"\)/);
     assert.match(read('life-tree.css'), /@media \(prefers-reduced-motion:reduce\)/);
 });
 

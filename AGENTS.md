@@ -80,6 +80,12 @@ The complete inline-module, screen, persistence, backend, asset, and test invent
 - Care mapping (herb-era wording; the Care board now ranks sunbeams from meals, water, Moves and scans, so check the code before relying on the reactions listed here): meal logging waters; a swap gives sunlight; movement makes the herb dance; a scan gives a vitamin sparkle; finishing a recipe makes it bloom. Each completed app event is consumed once.
 - Reminders: at most one per day, never at night, in the herb's voice, and pointing to one easy action.
 
+## Update the whole journey (Emmanuel, 29 Nov 2026)
+
+"When you update something, you update everything." A redesign of one screen is not done until every screen the user reaches from it, and every screen that leads to it, has the same look and the same rules: the list or page it opens, the cards and sheets on it, the player or game it starts, the done screen, the empty state, the X and Back paths, and Android. Before calling a UI change finished, walk the whole journey in the browser (open, every tap, back out) and screenshot each step; anything left in the old style is unfinished work, not a follow-up. Never stack old content below a new design: replace it, move it into the new design's own controls, or remove it. Nothing may cover the main subject (a figure, the food, the dish): text and chips sit beside it, not on it, and the subject is fully in view (head to feet). Short text; the picture and the voice carry the meaning.
+
+Design and motion guidance lives in `.agents/skills/vendor/` (frontend-design-direction, design-system, motion-foundations, motion-patterns from affaan-m/ECC; bang-motion and vox-explainer for videos; MIT licences alongside). Read `frontend-design-direction` before any new screen.
+
 ## Safe change workflow
 
 1. Read the three root documents and locate the smallest relevant module.

@@ -37,3 +37,14 @@ test('the gym page ends with the shelf: no session list, no loose cards below', 
   for (const k of ['gear', 'book', 'steps', 'history']) assert.match(g, new RegExp("\\['gear', 'book', 'steps', 'history'\\]"), k);
   assert.match(g, /function openDrawer\(k\)/); assert.match(g, /function after\(s\)/);
 });
+// 29 Nov 2026 (Emmanuel: "when you update something, you update everything ... Stop making things cover ... we can't see his feet or
+// his head ... why is the text so big?"): the workout player and Mirror mode wear the gym's look; nothing sits on the figure.
+test('the workout player and Mirror mode match the gym; the figure is never covered; short text', () => {
+  const c = R('gym-player.css'), h = R('index.html');
+  assert.match(h, /<link rel="stylesheet" href="gym-room\.css\?v=[^"]+">\n<link rel="stylesheet" href="gym-player\.css\?v=/);
+  assert.match(c, /\.mp-stage > \.mv-safe \{ position: static !important;/, 'the safety tip is not on the figure');
+  assert.match(c, /\.mp-stage > \.mp-zone \{ position: static !important;/, 'the working label is under the figure');
+  assert.match(c, /#mv-gear, html #app #mv-player\.mp #mv-easy \{ display: none !important; \}/);
+  assert.match(c, /\.mm-ov \{ background: radial-gradient\(90% 50% at 50% 0%, #2a2219 0%/);
+  assert.match(R('AGENTS.md'), /## Update the whole journey \(Emmanuel, 29 Nov 2026\)/);
+});

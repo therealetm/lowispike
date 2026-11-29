@@ -1,0 +1,58 @@
+/* LOWiSPIKE Gym (gym-room.js): the Move screen as a dark gym in the kitchen's black, brass and walnut. Same type, same brass buttons, same
+   flat pictures as the kitchen, so both rooms feel like one app. Everything at least 56 px to tap. */
+#mv-screen.gym { background: radial-gradient(90% 50% at 50% 0%, #2a2219 0%, #15120e 55%, #0a0908 100%) !important; color: #f7efe0; color-scheme: dark only; }
+#mv-screen.gym .mv-head .h1 { font: 700 26px/1.1 ui-serif, "New York", Georgia, serif; color: #f3e4c4; }
+#mv-screen.gym .mv-back { border: 1px solid rgba(217, 178, 106, .45); background: linear-gradient(180deg, #2b251c, #17130e); color: #f0d79f; }
+.gy { margin: 4px 0 14px; }
+/* the wall: a brass scoreboard */
+.gy-wall { padding: 10px; border-radius: 18px; background: repeating-linear-gradient(90deg, rgba(0, 0, 0, .18) 0 2px, transparent 2px 46px), linear-gradient(180deg, #2a241b, #1a160f); box-shadow: inset 0 0 0 1.5px rgba(217, 178, 106, .45); }
+.gy-board { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 12px; border-radius: 12px; background: #0f0d0a; box-shadow: inset 0 0 0 2px #b7893c, 0 6px 14px rgba(0, 0, 0, .5); }
+.gy-bl { flex: 1 1 120px; min-width: 0; }
+.gy-bl small { display: block; font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #d9b26a; }
+.gy-bl b { font-size: 26px; font-weight: 900; color: #f3e4c4; font-variant-numeric: tabular-nums; } .gy-bl b span { font-size: 14px; color: #c9bca5; font-weight: 700; }
+.gy-bar { display: block; height: 8px; margin-top: 6px; border-radius: 4px; background: rgba(255, 255, 255, .1); overflow: hidden; } .gy-bar i { display: block; height: 100%; background: linear-gradient(90deg, #f3d99c, #c99a4b); border-radius: 4px; }
+.gy-days { display: flex; gap: 4px; } .gy-days i { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 11px; font-weight: 800; color: #8f8472; background: rgba(255, 255, 255, .06); }
+.gy-days i.on { background: linear-gradient(180deg, #f3d99c, #c99a4b); color: #1a1206; } .gy-days i.now { box-shadow: 0 0 0 2px #f0d79f; }
+.gy-str { display: flex; align-items: center; gap: 4px; } .gy-fl { width: 26px; height: 26px; } .gy-fl .gy-svg { width: 100%; height: 100%; }
+.gy-str b { font-size: 20px; color: #ffb35a; } .gy-str small { font-size: 11px; color: #c9bca5; max-width: 60px; line-height: 1.1; }
+.gy-ate { width: 100%; display: flex; align-items: center; gap: 10px; min-height: 58px; margin: 10px 0 0; padding: 0 16px; border: 0; border-radius: 18px; background: linear-gradient(180deg, #f3d99c, #c99a4b); color: #1a1206; font: inherit; text-align: left; box-shadow: 0 6px 14px rgba(201, 154, 75, .35); }
+.gy-ate b { flex: 1; font-size: 16px; } .gy-ate em { font-style: normal; font-weight: 900; }
+.gy-dot { width: 12px; height: 12px; border-radius: 50%; background: #e0484f; box-shadow: 0 0 0 4px rgba(224, 72, 79, .25); animation: gyPulse 1.4s ease-in-out infinite; } @keyframes gyPulse { 50% { box-shadow: 0 0 0 8px rgba(224, 72, 79, .1); } }
+.gy-tap { margin: 14px 2px 8px; text-align: center; font: 700 18px/1.25 ui-serif, "New York", Georgia, serif; color: #f0d79f; }
+/* the floor and the machines */
+.gy-mirrorrow { display: flex; justify-content: center; }
+.gy-floor { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 8px; margin-top: 10px; padding: 14px 8px 10px; border-radius: 18px;
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .2) 0 2px, transparent 2px 34px), linear-gradient(180deg, #6b4428, #4a2e1a 70%, #3a2414); box-shadow: inset 0 0 0 1.5px rgba(217, 178, 106, .4), inset 0 14px 20px rgba(0, 0, 0, .35); }
+.gy-st { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 6px 2px 8px; border: 0; border-radius: 16px; background: none; color: inherit; font: inherit; cursor: pointer; transition: transform .12s, background .15s; -webkit-tap-highlight-color: transparent; }
+.gy-st:active { transform: scale(.95); }
+.gy-st.on { background: rgba(240, 215, 159, .18); box-shadow: 0 0 0 2px #f0d79f, 0 0 24px rgba(240, 215, 159, .35); }
+.gy-art { display: block; width: 100%; max-width: 104px; aspect-ratio: 1; } .gy-art .gy-svg { width: 100%; height: 100%; filter: drop-shadow(0 6px 6px rgba(0, 0, 0, .35)); }
+.gy-plate { display: flex; align-items: center; gap: 4px; min-height: 28px; padding: 3px 10px; border-radius: 8px; background: linear-gradient(180deg, #f3d99c, #c99a4b); color: #1a1206; box-shadow: 0 3px 6px rgba(0, 0, 0, .4); }
+.gy-plate b { font-size: 14px; font-weight: 900; } .gy-plate em { font-style: normal; font-size: 10px; font-weight: 900; padding: 1px 5px; border-radius: 6px; background: #1a1206; color: #f0d79f; }
+.gy-cam { position: absolute; right: 8px; top: 8px; font-style: normal; font-size: 12px; color: #e0484f; }
+.gy-mirror { width: 62%; } .gy-mirror .gy-art { max-width: 170px; aspect-ratio: .9; } .gy-mirror .gy-plate b { font-size: 16px; }
+.gy-mirror .gy-art { animation: gyShine 4s ease-in-out infinite; } @keyframes gyShine { 50% { filter: brightness(1.12); } }
+/* one card for the chosen machine */
+.gy-card { position: fixed; inset: 0; z-index: 2147482000; display: flex; align-items: flex-end; justify-content: center; background: rgba(5, 4, 3, .6); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); color-scheme: dark only; animation: gyIn .22s ease; }
+@keyframes gyIn { from { opacity: 0; } }
+.gy-cin { position: relative; width: 100%; max-width: 520px; padding: 18px 18px calc(env(safe-area-inset-bottom, 0px) + 18px); border-radius: 26px 26px 0 0; background: #17140f; border-top: 1px solid rgba(217, 178, 106, .45); color: #f7efe0; text-align: center; animation: gyUp .28s cubic-bezier(.2, .9, .3, 1); }
+@keyframes gyUp { from { transform: translateY(40%); } }
+.gy-x { position: absolute; right: 14px; top: 14px; width: 50px; height: 50px; border-radius: 50%; border: 1px solid rgba(217, 178, 106, .45); background: linear-gradient(180deg, #2b251c, #17130e); color: #f0d79f; font-size: 20px; font-weight: 800; }
+.gy-cart { width: 130px; height: 130px; margin: 0 auto; } .gy-cart .gy-svg { width: 100%; height: 100%; }
+.gy-cin h3 { margin: 6px 0 4px; font: 700 24px/1.15 ui-serif, "New York", Georgia, serif; color: #f3e4c4; }
+.gy-cin p { margin: 0 8px 8px; font-size: 17px; line-height: 1.35; color: #e6dccb; }
+.gy-camn { font-size: 14px !important; color: #c9bca5 !important; }
+.gy-q { margin-top: 10px !important; font-weight: 800; color: #d9b26a !important; }
+.gy-mins { display: flex; gap: 8px; justify-content: center; margin: 4px 0 14px; }
+.gy-m { flex: 1; max-width: 76px; min-height: 64px; border-radius: 16px; border: 1px solid rgba(217, 178, 106, .45); background: linear-gradient(180deg, #2b251c, #17130e); color: #f3e4c4; font: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.gy-m b { font-size: 22px; font-weight: 900; } .gy-m small { font-size: 12px; color: #c9bca5; }
+.gy-m.on { background: linear-gradient(180deg, #f3d99c, #c99a4b); color: #1a1206; border-color: transparent; } .gy-m.on small { color: #3a2709; }
+.gy-go { width: 100%; min-height: 64px; border: 0; border-radius: 32px; background: linear-gradient(180deg, #f3d99c, #c99a4b); color: #1a1206; font: inherit; font-size: 20px; font-weight: 900; box-shadow: 0 8px 18px rgba(201, 154, 75, .35); }
+/* the rest of the Move screen in the same look */
+#mv-screen.gym .card { background: linear-gradient(180deg, #2b251c, #17130e) !important; border: 1px solid rgba(217, 178, 106, .3) !important; box-shadow: 0 8px 18px rgba(0, 0, 0, .4) !important; }
+#mv-screen.gym .tiny.gold, #mv-screen.gym .gold { color: #d9b26a !important; }
+#mv-screen.gym .btn.primary { background: linear-gradient(180deg, #f3d99c, #c99a4b) !important; color: #1a1206 !important; border: 0 !important; }
+#mv-screen.gym .chip.on { background: linear-gradient(180deg, #f3d99c, #c99a4b) !important; color: #1a1206 !important; }
+@media (prefers-reduced-motion: reduce) { .gy-dot, .gy-mirror .gy-art, .gy-card, .gy-cin { animation: none !important; } }
+#mv-screen.tabmode > .stack:first-child > .gy { padding-right: 0 !important; width: 100%; }
+#mv-screen.gym .mv-head { padding-left: 58px; min-height: 56px; align-items: center; }

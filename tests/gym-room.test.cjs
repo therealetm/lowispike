@@ -1,0 +1,22 @@
+// 29 Nov 2026 (Emmanuel: "I want to click on X to leave ... It should be X and Xing out, and then getting back to the main page ... Make it
+// look like an actual gym. Gamify it just like you gamified the kitchen ... the UI design all needs to be the same").
+const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path'), vm = require('vm');
+const R = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+test('X in a workout leaves at once when nothing is worth saving (under 3 minutes), no question, no congratulations', () => {
+  const h = R('index.html');
+  assert.match(h, /function endAsk\(\)\{ if \(!P\) return; if \(P\.moved < 180\) \{ quitNow\(\); return; \}/);
+  assert.match(h, /function quitNow\(\)\{[^\n]*P = null; closePlayer\(\); \}/);
+});
+test('the Move screen is a gym: a mirror and machines as the buttons, one card with big time buttons and one Start, three languages', () => {
+  const W = { localStorage: { getItem: () => null } }; W.window = W;
+  const D = { documentElement: { lang: 'en' }, addEventListener() { } };
+  vm.runInNewContext(R('gym-room.js'), { window: W, document: D, localStorage: W.localStorage });
+  const G = W.LowiGym, out = G.html({ name: k => k, mins: 10, moved: 4, goal: 10, streak: 2, days: [{ l: 'M', on: true }], meal: true, hinge: true });
+  for (const k of ['mirror', 'desk', 'seat', 'walk', 'lift', 'bed', 'hinge']) { assert.match(out, new RegExp('data-k="' + k + '"'), k); assert.ok(!/Gradient/.test(G.ART[k]()), k + ' is flat like the kitchen'); }
+  assert.match(out, /data-mv="quick" data-fmt="desk" data-min="10"/, 'just ate: one button');
+  for (const [k, v] of Object.entries(G._S)) assert.ok(v.length === 3 && v.every(Boolean), k);
+  const h = R('index.html');
+  assert.match(h, /if \(GYM\) \{ s\.classList\.add\("gym"\); h \+= LowiGym\.html\(/);
+  assert.match(h, /<script src="gym-room\.js\?v=/); assert.match(R('sw.js'), /"gym-room\.css", "gym-room\.js"/);
+  assert.match(R('gym-room.css'), /#mv-screen\.gym \{ background: radial-gradient\(90% 50% at 50% 0%, #2a2219 0%, #15120e 55%, #0a0908 100%\)/, 'the kitchen\'s own background');
+});

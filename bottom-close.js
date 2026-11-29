@@ -23,6 +23,7 @@
        only way back from Create account to the name screen */
     const NEVER = '#r2gate *,.lc-banner *,.cs-mic-card .cs-photo-x,#n1B *,.stp-snack-x,.mr-add-x,.cg-photo-x,.rk-lad-x,.lw-bx,[data-no-bx],#ltTour *,.lt-tour *';
     const SRC = 'lw-bx-src';
+    const BACKDROP = el => { if (/(^|\s|-)(scrim|backdrop)(\s|$)/.test(String(el.className && el.className.baseVal != null ? el.className.baseVal : el.className || ''))) return true; const r = el.getBoundingClientRect(); return r.width * r.height > innerWidth * innerHeight * 0.5; };
     const obs = [];
     let btn = null, target = null, raf = 0, last = '', bottomPx = 0, shownAt = 0;
     const T = (en, de, es) => { const l = (H.lang || 'en').slice(0, 2); return l === 'de' ? de : l === 'es' ? es : en; };
@@ -40,6 +41,10 @@
     }
     function isCandidate(el) {
         if (!el || el === btn || el.closest(NEVER)) return false;
+        /* 29 Nov 2026 (Emmanuel: "if I click anywhere else on the screen that isn't the bubble, that should also close the bubbles"):
+           a backdrop labelled "Close" (the bubble bloom's scrim) is the tap-anywhere-to-close surface, not a close button. Taking it
+           over switched it off (.lw-bx-src = pointer-events none), so only a second tap on the same bubble closed a bloom. */
+        if (BACKDROP(el)) return false;
         if (el.matches(KNOWN)) {
             if (el.matches('#secX,[data-close],[data-bx]')) return true;
             const l = labelOf(el);

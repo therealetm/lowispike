@@ -18,7 +18,8 @@ test('the Fakeaway row left both Supermarkt views (it lives in the Weekly Challe
   assert.ok(pick.length > 200);
   assert.doesNotMatch(pick, /planRowHTML\(\)/);
   assert.doesNotMatch(sp, /'<div class="stp-scroll">' \+ planRowHTML\(\)/);
-  assert.match(sp, /fakeaway: openFakeaway,/, 'the overlay is still there for the Challenge');
+  /* changed 29 Nov 2026 ("remove every old design"): the Challenge door lands in the kitchen's challenge; the old overlay only without a kitchen */
+  assert.match(sp, /fakeaway: o => toKitchen\(true\) \|\| openFakeaway0\(o\),/, 'the Challenge goes to the kitchen');
 });
 
 test('the shop choice: no paragraph, chains first, location is a quiet row, no Skip button, one short privacy line', () => {

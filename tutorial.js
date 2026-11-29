@@ -92,6 +92,8 @@
         /* never the camera: the mocked Scan screen inside the tour's own layer (tutorial-demo.js) */
         'scan-demo': { stage: '.lt-scan', go: () => { if (W.LowiTutorialDemo && root) W.LowiTutorialDemo.scanOpen(root, lang()); }, back: () => { if (W.LowiTutorialDemo) W.LowiTutorialDemo.scanClose(); } }
     });
+    /* 29 Nov 2026 ("remove every old design. So nobody can access it from the app."): every old shop route opens the kitchen */
+    ['shop', 'supermarket', 'home-shop', 'grocery-run'].forEach(k => { OPEN[k] = OPEN.kitchen; });
     function leave() { const o = opened; opened = ''; if (o && OPEN[o]) { try { OPEN[o].back(); } catch (e) { } } }
     function openFor(s) {
         if (opened && (!s || s.open !== opened)) leave();

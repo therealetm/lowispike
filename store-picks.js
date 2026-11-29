@@ -1124,5 +1124,12 @@
         if (id === 'gift') { try { if (W.LowiGiftBasket && W.LowiGiftBasket.open) W.LowiGiftBasket.open('shop'); } catch (x) {} }
         return true;
     }
-    W.LowiStorePicks = { open: openPanel, openAt, doors, close, fakeaway: openFakeaway, tabsHTML: active => { if (!ov) return ''; tabOver = active || ''; try { return tabsHTML(); } finally { tabOver = ''; } }, state: () => JSON.parse(JSON.stringify(S)), isOpen: () => !!ov, snacks: () => JSON.parse(JSON.stringify(snacks)), tab: () => (onSz() ? 'sz' : onKit() ? 'kitchen' : onHome() ? 'home' : 'shop'), kitchen: () => (K ? (kitLoad(), K.view(kit)) : []), setTab: id => { if (id === 'kitchen' && KG()) { if (ov) close(); KG().open(); return; } if (ov) setTab(id); else { tab = ({ sz: 'sz', kitchen: 'kitchen', home: 'home' })[id] || 'shop'; try { localStorage.setItem(TKEY, tab); } catch (e) {} } } };
+    /* 29 Nov 2026 (Emmanuel: "3 older bubbles there that still take us to the old design of the supermarket ... remove every old
+       design. So nobody can access it from the app."): the kitchen (fridge-kitchen.js) is the one shopping place. Every old door into
+       this panel (Supermarket, Snack shelf, Baskets, the tour, old links, the Fakeaway challenge) lands in the kitchen instead, and
+       there are no doors left for the bubble's orbs. The panel only still opens where there is no kitchen (unit tests). */
+    const KITCHEN = () => { const K = W.LowiKitchen; return K && typeof K.open === 'function' ? K : null; };
+    const toKitchen = ch => { const K = KITCHEN(); if (!K) return false; try { if (ov) close(); } catch (e) { } if (ch && typeof K.openChallenge === 'function') K.openChallenge(); else K.open(); return true; };
+    const openPanel0 = openPanel, openAt0 = openAt, openFakeaway0 = openFakeaway, doors0 = doors;
+    W.LowiStorePicks = { open: (f, st) => toKitchen() || openPanel0(f, st), openAt: (id, f) => toKitchen() || openAt0(id, f), doors: () => KITCHEN() ? [] : doors0(), close, fakeaway: o => toKitchen(true) || openFakeaway0(o), tabsHTML: active => { if (!ov) return ''; tabOver = active || ''; try { return tabsHTML(); } finally { tabOver = ''; } }, state: () => JSON.parse(JSON.stringify(S)), isOpen: () => !!ov, snacks: () => JSON.parse(JSON.stringify(snacks)), tab: () => (onSz() ? 'sz' : onKit() ? 'kitchen' : onHome() ? 'home' : 'shop'), kitchen: () => (K ? (kitLoad(), K.view(kit)) : []), setTab: id => { if (id === 'kitchen' && KG()) { if (ov) close(); KG().open(); return; } if (ov) setTab(id); else { tab = ({ sz: 'sz', kitchen: 'kitchen', home: 'home' })[id] || 'shop'; try { localStorage.setItem(TKEY, tab); } catch (e) {} } } };
 })(typeof window !== 'undefined' ? window : null, typeof document !== 'undefined' ? document : null);

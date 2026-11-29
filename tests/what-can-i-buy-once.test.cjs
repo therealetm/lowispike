@@ -17,11 +17,13 @@ test('the panel is opened from exactly one place in the app: Home\'s Fuel bubble
        path now; the Fuel bloom's Shop orb stays in code for open('fuel') callers */
     /* Oct 28 food plan: the old Fuel bubble IS Einkaufen; its tap (shop()) and the kept Fuel-bloom orb are the only callers */
     /* Oct 28 2026 (same ring everywhere): the kept Fuel-bloom Shop orb is gone, so shop() is the one caller left */
-    assert.deepEqual(calls, ['home-blooms-v2.js'], 'LowiStorePicks.open( callers: ' + calls.join(', '));
+    /* changed 29 Nov 2026 (Emmanuel: "remove every old design. So nobody can access it from the app."): no caller is left at all */
+    assert.deepEqual(calls, [], 'LowiStorePicks.open( callers: ' + calls.join(', '));
     const hb = code.find(x => x.f === 'home-blooms-v2.js').s;
     /* changed 24 Nov 2026: the Einkaufen bubble opens the Grocery Run game; the old panel stays the fallback without it */
     /* changed 28 Nov 2026 (Emmanuel: "I actually want a game in there ... in an actual fridge"): the cart bubble opens the kitchen game (fridge-kitchen.js) first */
-    assert.match(hb, /function shop\(\) \{[\s\S]{0,900}?if \(fn\(W\.LowiStorePicks, 'open'\)\)[^\n]*LowiStorePicks\.open\('home-shop'\)/, 'the Einkaufen bubble falls back to it');
+    assert.doesNotMatch(hb, /LowiStorePicks\.open\(/, 'changed 29 Nov 2026: the Einkaufen bubble never falls back to it');
+    assert.match(code.find(x => x.f === 'store-picks.js').s, /open: \(f, st\) => toKitchen\(\) \|\| openPanel0\(f, st\)/, 'an old call lands in the kitchen');
 });
 
 test('no injected "What can I buy here?" card anywhere, Cook included', () => {

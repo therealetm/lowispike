@@ -116,11 +116,13 @@ test('labels are the plain words E-man asked for, no Again / Photo, no emoji any
 });
 
 test('every action calls an existing app API (no invented routes, no placeholder buttons)', () => {
-  for (const call of ['LowiSpirit.meal()', 'LowiStorePicks.open(', 'LowiSpirit.water(k)', 'LowiVitalsBridge.unaward(', 'LowiMoveBubble.pick(', 'LowiMoveBubble.edit()', 'LowiMoveBubble.page()', 'W.LowiGapView.open(', 'F.firstMeal(at)', 'F.end(t, { keep: true })', 'FE.save(t)'])
+  /* changed 29 Nov 2026 ("remove every old design"): the old supermarket panel is no target any more; the cart opens the kitchen */
+  for (const call of ['LowiSpirit.meal()', 'W.LowiKitchen.open()', 'LowiSpirit.water(k)', 'LowiVitalsBridge.unaward(', 'LowiMoveBubble.pick(', 'LowiMoveBubble.edit()', 'LowiMoveBubble.page()', 'W.LowiGapView.open(', 'F.firstMeal(at)', 'F.end(t, { keep: true })', 'FE.save(t)'])
     assert.ok(src.includes(call), call);
   assert.doesNotMatch(src, /fetch\(|XMLHttpRequest|supabase|sendBeacon/i, 'no backend calls from the bloom');
   /* a missing module leaves its orb out rather than showing a dead button */
-  assert.match(src, /if \(fn\(W\.LowiStorePicks, 'open'\)\) \{ close\(true\)/);
+  assert.match(src, /if \(fn\(W\.LowiKitchen, 'open'\)\) \{ close\(true\)/);
+  assert.doesNotMatch(src, /W\.LowiStorePicks\.open\(/, 'changed 29 Nov 2026: never the old supermarket');
   assert.match(src, /if \(fn\(W\.LowiSpirit, 'meal'\)\) \{ close\(true\)/);
   assert.match(src, /if \(fn\(W\.LowiMoveBubble, 'pick'\)/);
 });

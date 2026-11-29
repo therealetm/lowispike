@@ -58,6 +58,8 @@ function page(opts) {
     W.window = W;
     W.LowiSpirit = { meal: () => calls.push('meal'), water() { }, refresh() { } };
     W.LowiStorePicks = { open: src => calls.push('store:' + src) };
+    /* changed 29 Nov 2026 ("remove every old design"): the cart bubble opens the kitchen game, never the old supermarket panel */
+    if (!(opts && opts.noKitchen)) W.LowiKitchen = { open: () => calls.push('kitchen') };
     W.LowiHost = { go: tab => calls.push('go:' + tab) };
     W.LowiGapView = { open: o => calls.push('gap:' + ((o && o.from) || '')) };
     W.LowiMistyHub = { close: () => calls.push('sheet:close') };
@@ -99,7 +101,7 @@ test('path 1, Home (old Shop module without doors): a tap on the Einkaufen bubbl
     const p = page();
     const before = p.blooms();
     p.tap('fuel');
-    assert.deepStrictEqual(p.calls, ['store:home-shop']);
+    assert.deepStrictEqual(p.calls, ['kitchen'], 'changed 29 Nov 2026: the kitchen, never the old supermarket');
     assert.strictEqual(p.B.isOpen(), null);
     assert.strictEqual(p.blooms(), before, 'no bloom was built');
 });
@@ -135,14 +137,18 @@ test('path 2b, companion sheet: Water and Move rows still open their own blooms 
 test('path 3, code (old Shop module without doors): open(\'fuel\') opens Einkaufen, open(\'gap\') the Letzte / Erste Mahlzeit bubbles', () => {
     const p = page();
     assert.strictEqual(p.B.open('fuel'), true);
-    assert.deepStrictEqual(p.calls, ['store:home-shop']);
+    assert.deepStrictEqual(p.calls, ['kitchen'], 'changed 29 Nov 2026: the kitchen');
     assert.strictEqual(p.B.isOpen(), null);
     assert.strictEqual(p.B.open('gap'), true);
-    assert.deepStrictEqual(p.calls, ['store:home-shop'], 'never the old Essenspause window');
+    assert.deepStrictEqual(p.calls, ['kitchen'], 'never the old Essenspause window');
     assert.strictEqual(p.B.isOpen(), 'gap');
     assert.deepStrictEqual(p.plain(p.B.actions('gap').map(a => a.label)), ['Letzte Mahlzeit', 'Erste Mahlzeit']);
     p.B.close(true);
-    assert.deepStrictEqual(p.plain(p.B.actions('fuel')), []);
+    /* changed 29 Nov 2026: one Kitchen orb (for the all-bubbles circle), no Supermarket / Snack shelf / Baskets */
+    assert.deepStrictEqual(p.plain(p.B.actions('fuel').map(a => a.id)), ['buy-kitchen']);
+    const q = page({ noKitchen: true });
+    assert.strictEqual(q.B.open('fuel'), true);
+    assert.deepStrictEqual(q.calls, ['gap:fuel'], 'no kitchen module: the eating hub, never the old supermarket');
     /* tutorial.js 'fuel-bloom' still calls open('fuel'): the same Einkaufen answer */
     assert.match(read('tutorial.js'), /const bloom = k => \(\{[^\n]*LowiHomeBloomsV2\.open\(k\)/);
 });

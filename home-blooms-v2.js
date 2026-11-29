@@ -356,16 +356,10 @@
            Essenspause hub. This bubble is Einkaufen, and its orbs are Einkaufen's own doors (Oct 28 2026, 23:00). */
         if (ringTarget(kind) !== 'bloom') return A;
         if (kind === 'fuel') {
-            /* one orb per door, in the tab bar's order, from store-picks.js itself: Supermarkt, Zu Hause, Seller Zone, Hilf mit (Küche
-               only on a build that still has that tab). A tap opens Einkaufen right on that page; X / back / Escape there go back Home. */
-            const S = W.LowiStorePicks;
-            let doors = [];
-            try { doors = fn(S, 'doors') && fn(S, 'openAt') ? S.doors() || [] : []; } catch (e) { doors = []; }
-            const ICON = { shop: 'cart', home: 'house', sz: 'tag', kitchen: 'cook', gift: 'hands' };
-            doors.forEach(d => {
-                if (!d || !ICON[d.id]) return;
-                A.push({ id: 'buy-' + d.id, label: String(d.label || ''), icon: ICON[d.id], run: () => { try { S.openAt(d.id, 'home-shop-' + d.id); } catch (e) { } } });
-            });
+            /* 29 Nov 2026 (Emmanuel: "3 older bubbles there that still take us to the old design of the supermarket ... remove every
+               old design"): no Supermarket / Snack shelf / Baskets orbs any more. The cart is the kitchen: one orb (in the all-bubbles
+               circle; a tap on the cart bubble itself goes straight in). */
+            if (fn(W.LowiKitchen, 'open')) A.push({ id: 'buy-kitchen', label: T('Kitchen', 'Küche', 'Cocina'), icon: 'cook', run: () => { shop(); } });
         } else if (kind === 'water') {
             /* wsip (Oct 23, Eman: "x amount of sip, or one cup, or one whole bottle"): three estimates, each tap fills the bubble by that much.
                Amounts live in LowiSpiritCore.WATER (ten sips 1/2 cup since Oct 24, cup, bottle 3 cups; 1 cup ~250 ml). Undo = long press on the Water bubble. */
@@ -684,7 +678,7 @@
     function open(kind, src, pick) {
         /* Oct 28 2026: a bubble that opens a page opens that page, whoever asks (companion sheet, tutorial, deep link, old code) */
         const tg = ringTarget(kind);
-        if (kind === 'fuel' && (fn(W.LowiKitchen, 'open') || fn(W.LowiGroceryRun, 'open'))) return shop();   /* 24 Nov 2026: the cart bubble opens the game; since 28 Nov 2026 the kitchen */
+        if (kind === 'fuel' && fn(W.LowiKitchen, 'open')) return shop();   /* 24 Nov 2026: the cart bubble opens the game; since 28 Nov 2026 the kitchen */
         if (tg === 'shop') return shop();
         if (tg === 'hub') return hub(kind);
         if (tg !== 'bloom') return false;
@@ -888,8 +882,7 @@
         /* 24 Nov 2026 (Emmanuel: "I absolutely hate our supermarket ... Nuke it completely ... When people click on supermarket, a game"): Grocery Run */
         /* 28 Nov 2026 (Emmanuel: "the grocery, the supermarket, I still don't like it ... I actually want a game in there ... in an actual fridge"): the kitchen */
         if (fn(W.LowiKitchen, 'open')) { close(true); buzz(8); W.LowiKitchen.open(); return true; }
-        if (fn(W.LowiGroceryRun, 'open')) { close(true); buzz(8); W.LowiGroceryRun.open(); return true; }
-        if (fn(W.LowiStorePicks, 'open')) { close(true); buzz(8); W.LowiStorePicks.open('home-shop'); return true; }
+        /* 29 Nov 2026: the old Grocery Run and the old supermarket panel are no fallback any more ("remove every old design") */
         if (fn(W.LowiGapView, 'open')) { close(true); buzz(8); W.LowiGapView.open({ from: 'fuel' }); return true; }
         return false;
     }

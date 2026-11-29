@@ -53,6 +53,8 @@ function page(opts) {
     W.LowiSpiritCore = { pickFor: () => ({ recipe: { n: 'Egg muffins' }, why: 'protein' }) };
     W.LowiSwafloBridge = { catalog: () => [{ n: 'Egg muffins', ing: ['egg'] }] };
     if (opts.store !== false) W.LowiStorePicks = { open: src => calls.push('store:' + src) };
+    /* changed 29 Nov 2026 ("remove every old design"): the kitchen game is the shop, as in the app */
+    if (opts.store !== false && opts.kitchen) W.LowiKitchen = { open: () => calls.push('kitchen') };
     if (opts.host !== false) W.LowiHost = { go: tab => calls.push('go:' + tab) };
     if (opts.gap !== false) W.LowiGapView = { open: o => calls.push('gap:' + ((o && o.from) || '')) };
     if (opts.meal === false) delete W.LowiSpirit.meal;
@@ -87,10 +89,15 @@ test('Fuel brings no orbs in any language, even with every module present', () =
 });
 
 test('open(\'fuel\') from any module opens Einkaufen (Supermarkt), not a bloom', () => {
-    const { api, calls, W } = page();
+    /* changed 29 Nov 2026 (Emmanuel: "remove every old design. So nobody can access it from the app."): the kitchen, never the old
+       Supermarkt panel; with only the old panel loaded it is the eating hub */
+    const { api, calls, W } = page({ kitchen: true });
     W.__lastBloom = null;
     assert.strictEqual(api.open('fuel'), true);
-    assert.deepStrictEqual(calls, ['store:home-shop']);
+    assert.deepStrictEqual(calls, ['kitchen']);
+    const old = page();
+    assert.strictEqual(old.api.open('fuel'), true);
+    assert.deepStrictEqual(old.calls, ['gap:fuel'], 'never store:home-shop');
     assert.strictEqual(api.isOpen(), null, 'no bloom is open');
 });
 

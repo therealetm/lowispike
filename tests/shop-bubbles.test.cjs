@@ -55,6 +55,8 @@ function page(opts) {
     W.LowiSpirit = { meal: () => calls.push('meal'), water() { }, refresh() { } };
     const doors = opts.doors || [{ id: 'shop', label: 'Supermarkt' }, { id: 'home', label: 'Zu Hause' }, { id: 'sz', label: 'Seller Zone' }, { id: 'gift', label: 'Hilf mit' }];
     W.LowiStorePicks = { open: src => calls.push('store:' + src), doors: () => doors.slice(), openAt: (id, from) => { calls.push('at:' + id + ':' + from); return true; } };
+    /* changed 29 Nov 2026 ("remove every old design"): the kitchen game is there, as in the app */
+    if (!opts.noKitchen) W.LowiKitchen = { open: () => calls.push('kitchen') };
     W.LowiHost = { go: tab => calls.push('go:' + tab) };
     W.LowiGapView = { open: o => calls.push('gap:' + ((o && o.from) || '')) };
     W.LowiMistyHub = { close: () => calls.push('sheet:close') };
@@ -71,48 +73,48 @@ function page(opts) {
 }
 
 
-test('a tap on Einkaufen opens its bloom with the four doors as orbs, nothing opens yet', () => {
+/* changed 29 Nov 2026 (Emmanuel: "there are 3 older bubbles there that still take us to the old design of the supermarket ... remove
+   every old design. So nobody can access it from the app."): the five Oct 28 tests below asserted the Einkaufen doors bloom
+   (Supermarkt / Zu Hause / Seller Zone / Hilf mit). The cart bubble now opens the kitchen game straight away, and the old doors never
+   become orbs again. */
+test('a tap on Einkaufen opens the kitchen straight away, no door orbs (changed 29 Nov 2026)', () => {
     const p = page();
     p.tap('fuel');
-    assert.strictEqual(p.B.isOpen(), 'fuel');
-    assert.deepStrictEqual(p.calls, [], 'no page opens on the bubble tap');
-    assert.deepStrictEqual(p.plain(p.B.actions('fuel')).map(a => a.id + '=' + a.label), ['buy-shop=Supermarkt', 'buy-home=Zu Hause', 'buy-sz=Seller Zone', 'buy-gift=Hilf mit']);
+    assert.deepStrictEqual(p.calls, ['kitchen']);
+    assert.strictEqual(p.B.isOpen(), null, 'no bloom');
 });
 
-test('a second tap on Einkaufen folds the bloom again (same toggle as Water / Move / Sleep)', () => {
+test('a second tap on Einkaufen opens the kitchen again, never a bloom (changed 29 Nov 2026)', () => {
     const p = page();
     p.tap('fuel');
-    assert.strictEqual(p.B.isOpen(), 'fuel');
     p.tap('fuel');
+    assert.deepStrictEqual(p.calls, ['kitchen', 'kitchen']);
     assert.strictEqual(p.B.isOpen(), null);
 });
 
-test('open(fuel) from the tutorial or other code opens the same bloom', () => {
+test('open(fuel) from the tutorial or other code opens the same kitchen (changed 29 Nov 2026)', () => {
     const p = page();
     assert.strictEqual(p.B.open('fuel'), true);
-    assert.strictEqual(p.B.isOpen(), 'fuel');
-    assert.deepStrictEqual(p.calls, []);
+    assert.strictEqual(p.B.isOpen(), null);
+    assert.deepStrictEqual(p.calls, ['kitchen']);
 });
 
-test('each orb opens Einkaufen right on its own page (openAt with that door) and the bloom folds', () => {
-    for (const id of ['shop', 'home', 'sz', 'gift']) {
-        const p = page();
-        const made = [];
-        const mk = p.D.createElement;
-        p.D.createElement = t => { const e = mk(t); made.push(e); return e; };
-        p.B.open('fuel');
-        const ov = made.find(e => e.id === 'hb2Bloom');
-        assert.ok(ov, 'the bloom element');
-        const orb = { dataset: { hb2: 'act', id: 'buy-' + id } };
-        ov.fire('click', { target: { closest: () => orb }, preventDefault() { }, stopPropagation() { }, isTrusted: false, detail: 0 });
-        assert.deepStrictEqual(p.calls, ['at:' + id + ':home-shop-' + id], id);
-    }
+test('the one Kitchen orb (all-bubbles circle) opens the kitchen, never openAt on an old door (changed 29 Nov 2026)', () => {
+    const p = page();
+    const a = p.B.actions('fuel');
+    assert.deepStrictEqual(p.plain(a.map(x => x.id + '=' + x.label)), ['buy-kitchen=Küche']);
+    assert.match(SRC, /id: 'buy-kitchen', label: T\('Kitchen', 'Küche', 'Cocina'\), icon: 'cook', run: \(\) => \{ shop\(\); \}/, 'the orb runs shop()');
+    assert.strictEqual(p.B.shop(), true);
+    assert.deepStrictEqual(p.calls, ['kitchen']);
+    assert.ok(!p.calls.some(c => /^at:|^store:/.test(c)), 'never the old supermarket');
 });
 
-test('only the doors Einkaufen really has become orbs (no Hilf mit before the server table, no dead orb)', () => {
-    const p = page({ doors: [{ id: 'shop', label: 'Supermarkt' }, { id: 'sz', label: 'Seller Zone' }, { id: 'nope', label: 'X' }] });
-    p.tap('fuel');
-    assert.deepStrictEqual(p.plain(p.B.actions('fuel')).map(a => a.id), ['buy-shop', 'buy-sz']);
+test('the old doors never become orbs, whatever store-picks offers (changed 29 Nov 2026)', () => {
+    const p = page({ doors: [{ id: 'shop', label: 'Supermarkt' }, { id: 'sz', label: 'Seller Zone' }, { id: 'gift', label: 'Hilf mit' }] });
+    assert.deepStrictEqual(p.plain(p.B.actions('fuel')).map(a => a.id), ['buy-kitchen']);
+    const q = page({ noKitchen: true });
+    assert.deepStrictEqual(p.plain(q.B.actions('fuel')), [], 'no kitchen module: no orb at all, never the old doors');
+    assert.doesNotMatch(SRC, /S\.openAt\(|S\.doors\(\)/, 'the bloom no longer reads store-picks doors');
 });
 
 test('the bloom is titled Einkaufen and the overview (hold the joystick) holds the shop doors too', () => {
@@ -141,7 +143,8 @@ test('store-picks.js: doors() in tab-bar order and openAt() opens on that door; 
     const o = s.slice(s.indexOf('function openAt('), s.indexOf('W.LowiStorePicks = {'));
     assert.match(o, /if \(!ov\) openPanel\(from \|\| 'home-shop', id\);/);
     assert.match(o, /W\.LowiGiftBasket\.open\('shop'\)/, 'Hilf mit opens in the frame, so X closes Einkaufen itself');
-    assert.match(s, /W\.LowiStorePicks = \{ open: openPanel, openAt, doors, close,/);
+    /* changed 29 Nov 2026 ("remove every old design"): every exported door lands in the kitchen; the panel only opens without one */
+    assert.match(s, /W\.LowiStorePicks = \{ open: \(f, st\) => toKitchen\(\) \|\| openPanel0\(f, st\), openAt: \(id, f\) => toKitchen\(\) \|\| openAt0\(id, f\), doors: \(\) => KITCHEN\(\) \? \[\] : doors0\(\), close, fakeaway: o => toKitchen\(true\) \|\| openFakeaway0\(o\),/);
 });
 
 test('the static Home layout (no ring) asks the same map first', () => {

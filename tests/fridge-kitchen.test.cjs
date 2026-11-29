@@ -61,14 +61,59 @@ test('the game: a market of whole foods (treats last), food pictures in colour, 
   for (const [, ks] of A) for (const k of ks) assert.ok(K.CAT[k], k);
   assert.ok(A[A.length - 1][1].every(k => K.rate(k) !== 'ok'), 'only not-so-friendly food is under Sometimes');
   assert.ok(A[0][1].filter(k => K.rate(k) === 'ok').length >= 8, 'the first aisle is insulin-friendly vegetables');
-  assert.ok(K.move('salmon|', 'tray', 'board')); assert.strictEqual(K._cook().board, 'salmon|');
-  assert.ok(K.move('broccoli|', 'tray', 'pan')); assert.ok(!K.move('broccoli|', 'tray', 'pan'), 'once in the pan');
-  assert.ok(!K.move('nope|', 'tray', 'board'), 'only food that is in your kitchen');
+  // changed 29 Nov 2026 (second pass: "logical, realistic, gamified cooking"): cooking now follows a real recipe step by step, so the
+  // free board/pan moves are gone; the recipe's ingredients are matched to the kitchen's foods instead
+  assert.strictEqual(K.ingKey({ n: 'Bell pepper', g: 'paprika' }), 'pepper'); assert.strictEqual(K.ingKey({ n: 'Lean beef mince', g: 'hack' }), 'mince');
+  assert.strictEqual(K.ingKey({ n: 'Blueberries', g: 'obst' }), 'berries'); assert.strictEqual(K.ingKey({ n: 'Hüttenkäse', g: 'kaese' }), 'quark');
   const h = R('fridge-kitchen.js');
   assert.match(h, /ov\.setAttribute\('data-emoji', ''\)/, 'real colour food pictures, not outline icons');
   assert.match(R('spirit.js'), /\[data-emoji\]/, 'the emoji-to-icon sweep leaves the kitchen alone');
   for (const a of ['market', 'cook', 'receipt']) assert.match(h, new RegExp('data-kg="' + a + '"'));
   const X = /Object\.assign\(S, (\{[\s\S]*?\n    \})\);/.exec(h)[1]; for (const [k, v] of Object.entries(vm.runInNewContext('(' + X + ')'))) assert.ok(v.length === 3 && v.every(x => x), k);
   assert.match(R('fridge-kitchen.css'), /\.kg-pop \{ position: fixed;/);
-  assert.match(h, /minTop = hud \? hud\.getBoundingClientRect\(\)\.bottom \+ 6/, 'a food menu never covers the top bar');
+  // changed 29 Nov 2026 (second pass): the little Use one / Used up menu became the product sheet, which opens from the bottom and never covers the top bar
+  assert.match(h, /if \(zone === 'fridge' \|\| zone === 'cab'\) openItem\(zone, id\);/, 'a food opens its product sheet');
+});
+// 29 Nov 2026, second pass (Emmanuel: "you want to be able to edit the spending ... What if I bought 2 a day, 2 a week? ... We need a
+// bigger fridge ... move the food around the fridge to organize it ... If I bought 2 avocados, I move 1 into the bin, there should be 1
+// behind it ... if I click on avocado, I should be able to see the product ... select Lidl or Rewe ... I can see all the broccolis ... you
+// could have made a cottage cheese emoji").
+test('the fridge has spots: drag a food to any spot (it swaps), two stay one behind the other, one into the bin leaves one', () => {
+  const { K } = boot({ v: 2, fridge: [{ k: 'avocado', name: '', n: 2 }, { k: 'eggs', name: '', n: 1 }], cab: [], bag: [{ k: 'tomato', name: '', n: 1 }], list: [], buys: [] });
+  K._reload(); let s = K.state(); const pos = k => s.fridge.find(x => x.k === k).pos;
+  assert.deepStrictEqual([pos('avocado'), pos('eggs')], [0, 1]);
+  assert.ok(K.move('avocado|', 'fridge', 'fridge', 9)); s = K.state(); assert.strictEqual(pos('avocado'), 9, 'moved to an empty spot');
+  assert.ok(K.move('eggs|', 'fridge', 'fridge', 9)); s = K.state(); assert.deepStrictEqual([pos('eggs'), pos('avocado')], [9, 1], 'swapped');
+  assert.ok(K.move('tomato|', 'bag', 'fridge', 5)); s = K.state(); assert.strictEqual(pos('tomato'), 5, 'put where it was dropped');
+  assert.ok(K.move('avocado|', 'fridge', 'bin')); s = K.state(); assert.strictEqual(s.fridge.find(x => x.k === 'avocado').n, 1, 'one is left behind'); assert.strictEqual(s.list[0].k, 'avocado');
+  const h = R('fridge-kitchen.js'), c = R('fridge-kitchen.css');
+  assert.match(h, /kg-bk/); assert.match(c, /\.kg-f \.kg-bk \{/, 'the second one stands behind');
+  assert.match(h, /<div class="kg-spot" data-drop="' \+ z \+ '" data-slot="' \+ p \+ '">/);
+});
+test('spending can be changed: how often you buy it, the price, single purchases, or remove it', () => {
+  const now = Date.now(); const { K, store } = boot({ v: 2, fridge: [], cab: [], bag: [], list: [], buys: [{ id: 'a', ts: now - 300 * 864e5, shop: 'Lidl', items: [{ k: 'mince', name: 'Putenhack', n: 1, price: 2.49 }] }, { id: 'b', ts: now, shop: 'Lidl', items: [{ k: 'mince', name: 'Putenhack', n: 1, price: 2.49 }] }], freq: { 'mince|putenhack': { n: 2, per: 'w' } } });
+  const r = K.spending(now).rows[0];
+  assert.strictEqual(r.week.toFixed(2), '4.98', 'two a week'); assert.strictEqual(r.year.toFixed(2), '258.96'); assert.match(r.freq, /^2× /);
+  const h = R('fridge-kitchen.js');
+  for (const a of ['sprow', 'fp', 'fm', 'fper', 'ldel', 'lm', 'lp', 'spsave', 'spdel']) assert.match(h, new RegExp("a === '" + a + "'"), a);
+});
+test('a food opens its real product; the market goes by shop; our own drawing for cottage cheese and friends', () => {
+  const { K } = boot();
+  for (const k of ['quark', 'yogurt', 'tofu', 'lentils', 'salmon', 'mince', 'mushroom', 'oil', 'salt', 'almonds', 'oats', 'cream', 'water', 'tuna']) assert.match(K.ART[k](), /^<svg class="kg-svg" viewBox="0 0 64 64"/, k);
+  assert.match(K._art({ k: '', name: 'Bunte Eier' }), /<svg[\s\S]*>B<\/text>/, 'an unknown product is a package with its letter, never empty');
+  const d = require('../data/shop/lidl.json'); const p = K.productsFor(d, 'almonds');
+  assert.ok(p[0].c != null || p.some(x => x.c != null), 'nutrition comes with the products');
+  const g = K.guess(p.filter(x => x.img), 'Mandeln geröstet'); assert.ok(!g || /mandel/i.test(g.name));
+  const h = R('fridge-kitchen.js');
+  assert.match(h, /if \(st\.shop\) \{ flow = \{ mode: 'buy', k, shop: st\.shop/, 'with a shop picked, a food opens that shop\'s products');
+  for (const a of ['mshop', 'prod', 'pbuy', 'psh', 'pickp', 'sugok', 'plink', 'ish', 'ibin']) assert.match(h, new RegExp("a === '" + a + "'"), a);
+  assert.match(h, /navigator\.share\(Object\.assign\(\{ title: name, text: txt \}/, 'share the product with a friend');
+});
+test('cooking: a real recipe step by step, the doneness bar, the recipe photo on the plate', () => {
+  const h = R('fridge-kitchen.js'), c = R('fridge-kitchen.css');
+  assert.match(h, /LowiAllRecipes/); assert.match(h, /FOOD_IMG\[id\]/);
+  assert.match(h, /ck\.stars = ck\.method === 'bowl' \? 3 : p <= \.82 \? \(ck\.stirs >= 2 \? 3 : 2\) : 1;/, 'golden zone and stirring give stars');
+  assert.match(h, /verdictOf\(r\.r\) !== 'high'/, 'no red recipes in the kitchen');
+  assert.match(c, /\.kg-mz \{/); assert.match(c, /\.kg-dish\.kg-photo img/);
+  assert.match(h, /class="kg-drip kg-'/, 'oil and spices are a drizzle or a sprinkle, never a bottle in the pan');
 });

@@ -246,3 +246,109 @@
 .kg-buy label { min-width: 0; } .kg-price { width: 100%; box-sizing: border-box; min-width: 0; }
 .kg-prod img { background: #fff; }
 @media (max-width: 380px) { .kg-title { font-size: 19px; } .kg-pill { padding-right: 10px; } }
+/* ---------- 29 Nov 2026, second pass: a bigger fridge with spots, stacks, our own food drawings, products, recipes ---------- */
+.kg-svg { display: block; width: 1em; height: 1em; }
+.kg-em { font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
+.kg-fe { display: block; position: relative; }
+.kg-stage { gap: 8px; padding: 2px 10px 0; }
+.kg-fridge { flex: 2.3 1 0; }
+.kg-pantry { flex: 1 1 0; }
+.kg-sh { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; min-height: 0; padding: 4px 0 7px; }
+.kg-pin .kg-sh { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.kg-spot { position: relative; min-height: 58px; display: flex; align-items: flex-end; justify-content: center; border-radius: 10px; transition: background .12s; }
+.kg-spot.kg-over { background: rgba(240, 215, 159, .35); box-shadow: inset 0 0 0 2px #d9b26a !important; }
+.kg-spot .kg-f { width: 100%; }
+/* two of a food: one stands behind the other */
+.kg-f .kg-bk { position: absolute; left: 50%; bottom: 6px; transform: translateX(-30%) scale(.86); opacity: .8; filter: brightness(.82) drop-shadow(0 3px 2px rgba(40, 25, 5, .3)); }
+.kg-f .kg-bk + .kg-fe { transform: translateX(-12%); }
+.kg-ghost .kg-svg, .kg-fly .kg-svg { width: 1em; height: 1em; }
+/* the market: shop first */
+.kg-mshops { flex: none; padding: 0 12px 8px; }
+.kg-mshops .kg-chip { min-height: 42px; }
+.kg-pgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.kg-pc2 { display: flex; flex-direction: column; align-items: stretch; gap: 4px; min-width: 0; padding: 8px; border-radius: 16px; border: 1px solid rgba(217, 178, 106, .25); background: rgba(255, 255, 255, .04); text-align: left; }
+.kg-pc2 img, .kg-pc2 .kg-pce { width: 100%; height: 112px; object-fit: contain; border-radius: 10px; background: #fff; display: grid; place-items: center; font-size: 64px; }
+.kg-pc2 .kg-pce { background: rgba(255, 255, 255, .06); }
+.kg-pc2 b { font-size: 14px; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.kg-pc2 small { font-size: 12.5px; color: #b8ab95; } .kg-pc2 em { font-style: normal; font-weight: 800; color: #f0d79f; }
+.kg-pbig { display: grid; place-items: center; height: 240px; border-radius: 18px; background: #fff; overflow: hidden; margin-bottom: 10px; }
+.kg-pbig img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.kg-pbig .kg-pce { font-size: 150px; } .kg-pbig:has(.kg-pce) { background: radial-gradient(circle, #3a3127, #17130e); }
+.kg-pname { display: block; font-size: 20px; font-weight: 850; line-height: 1.2; margin: 4px 2px; }
+.kg-psub { margin: 0 2px 8px; color: #c9bca5; font-size: 15px; }
+.kg-isthis { margin: 2px; color: #f0d79f; font-weight: 800; }
+.kg-nut { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin: 12px 0 4px; padding: 10px; border-radius: 14px; background: rgba(255, 255, 255, .05); }
+.kg-nut small { grid-column: 1 / -1; color: #b8ab95; font-size: 12.5px; }
+.kg-nut div { display: flex; flex-direction: column; align-items: center; text-align: center; } .kg-nut span { font-size: 11px; color: #b8ab95; } .kg-nut b { font-size: 14px; }
+.kg-danger { color: #ffb0a8 !important; border-color: rgba(255, 120, 110, .35) !important; }
+.kg-close.kg-bk2 { min-width: 46px; padding: 0 12px; font-size: 22px !important; }
+/* spending edit */
+.kg-tr { width: 100%; background: none; border: 0; border-top: 1px solid rgba(255, 255, 255, .06); color: inherit; text-align: left; font: inherit; font-size: 13.5px; }
+button.kg-tr:active { background: rgba(217, 178, 106, .12); }
+.kg-tr em { display: block; font-style: normal; font-size: 11.5px; color: #f0d79f; font-weight: 700; }
+.kg-often { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.kg-fq, .kg-lq { grid-template-rows: 46px; grid-template-columns: 44px 34px 44px; }
+.kg-lq button { width: 40px; height: 40px; font-size: 19px; }
+.kg-list li .kg-ln { font-size: 15px; }
+/* cooking: recipes */
+.kg-recs { padding: 0 12px 16px; }
+.kg-q { margin: 2px 2px 8px !important; font: 700 19px/1.2 ui-serif, "New York", Georgia, serif !important; color: #f0d79f !important; }
+.kg-recs .kg-find { margin: 0 0 10px; width: 100%; }
+.kg-rec { position: relative; width: 100%; display: flex; gap: 12px; align-items: center; padding: 8px; margin-bottom: 8px; border-radius: 18px; border: 1px solid rgba(217, 178, 106, .25); background: linear-gradient(180deg, #2b251c, #17130e); text-align: left; }
+.kg-rec[hidden] { display: none; }
+.kg-rph { flex: none; width: 86px; height: 86px; border-radius: 14px; overflow: hidden; display: grid; place-items: center; background: #0d0d0e; font-size: 50px; }
+.kg-rph img { width: 100%; height: 100%; object-fit: cover; }
+.kg-rtx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.kg-rtx b { font-size: 16.5px; line-height: 1.2; } .kg-rtx small { color: #c9bca5; font-size: 13.5px; }
+.kg-ring2 { display: flex; gap: 2px; font-size: 22px; } .kg-mini.off { opacity: .3; filter: grayscale(1); }
+.kg-rec .kg-dot { left: auto; right: 10px; top: 10px; }
+/* cooking: prep and stove */
+.kg-step { flex: none; margin: 0 12px 8px; padding: 10px 14px; border-radius: 14px; background: rgba(255, 255, 255, .06); font-size: 16.5px; font-weight: 700; line-height: 1.3; }
+.kg-step small { display: block; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #d9b26a; margin-bottom: 2px; }
+.kg-ing { position: relative; } .kg-ing.cur { background: rgba(240, 215, 159, .22); border-radius: 12px; box-shadow: inset 0 0 0 2px #d9b26a; }
+.kg-ing.done .kg-fe { opacity: .45; } .kg-ing.miss .kg-fe { filter: grayscale(.8); opacity: .55; }
+.kg-ok { position: absolute; right: 0; top: 0; width: 20px; height: 20px; border-radius: 50%; background: #2fbf6c; color: #fff; font-size: 12px; line-height: 20px; text-align: center; }
+.kg-mini-b { display: block; margin: 6px 2px 0; min-height: 40px; padding: 0 12px; border-radius: 20px; border: 1px solid rgba(217, 178, 106, .45); background: transparent; color: #f0d79f !important; font-size: 14px !important; font-weight: 800 !important; }
+.kg-board.has { overflow: hidden; }
+.kg-onb { position: relative; font-size: 110px; line-height: 1; filter: drop-shadow(0 8px 6px rgba(60, 30, 5, .45)); transition: transform .12s; }
+.kg-onb.hit { transform: scale(.94) translateY(4px); }
+.kg-slices { position: relative; display: block; width: 1em; height: 1em; }
+.kg-slice { position: absolute; inset: 0; display: block; transition: transform .25s cubic-bezier(.2, 1.4, .4, 1); }
+.kg-slice > * { width: 1em; height: 1em; display: block; }
+.kg-dots3 i.on { background: #3a2109; }
+.kg-bowl2, .kg-bowlbig { position: relative; width: 190px; height: 120px; border-radius: 0 0 95px 95px; background: radial-gradient(120% 90% at 50% 0%, #f6f3ec, #cfc6b4); box-shadow: inset 0 10px 0 rgba(0, 0, 0, .08), 0 10px 18px rgba(0, 0, 0, .5); }
+.kg-bowlbig { width: min(76vw, 280px); height: min(22vh, 170px); }
+.kg-bowlbig.tossed { animation: kgToss .45s ease; } @keyframes kgToss { 30% { transform: rotate(-6deg) translateY(-8px); } 70% { transform: rotate(5deg); } }
+.kg-pz { position: absolute; left: calc(50% + var(--x) - .5em); top: calc(42% + var(--y) - .5em); width: 1em; height: 1em; font-size: 34px; transform: rotate(var(--r)); }
+.kg-pz .kg-slice { inset: 0; } .kg-pz > svg, .kg-pz > .kg-em { display: block; }
+.kg-pan2 .kg-pz, .kg-tray2 .kg-pz { font-size: 30px; filter: sepia(calc(var(--b, 0) * .7)) saturate(calc(1 + var(--b, 0) * .4)) brightness(calc(1.05 - var(--b, 0) * .38)); transition: filter .3s; }
+.kg-cookb { justify-content: center; gap: 14px; }
+.kg-meter { position: relative; width: min(84vw, 330px); height: 18px; border-radius: 9px; background: linear-gradient(90deg, #f6e7c4 0, #e8c27a 40%, #c98a3a 47.8%, #c98a3a 71.3%, #6b3a17 75%, #2a1508 100%); box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .35); }
+.kg-mz { position: absolute; left: 47.8%; width: 23.5%; top: -4px; bottom: -4px; border-radius: 6px; box-shadow: 0 0 0 2.5px #2fbf6c; }
+.kg-mn { position: absolute; top: -8px; width: 6px; height: 34px; margin-left: -3px; border-radius: 3px; background: #fff; box-shadow: 0 0 6px rgba(0, 0, 0, .6); transition: left .25s linear; }
+.kg-mlab { min-height: 22px; margin: 0; font-weight: 850; font-size: 16px; text-align: center; } .kg-mlab.kg-raw { color: #f3e4c4; } .kg-mlab.kg-golden { color: #5fe39a; } .kg-mlab.kg-dark { color: #ff8a6a; }
+.kg-pan2 { width: min(26vh, 180px); } .kg-stove { height: min(32vh, 230px); }
+.kg-smoke { position: absolute; left: 30%; bottom: 55%; width: 40%; height: 60px; border-radius: 50%; background: rgba(90, 90, 95, .55); filter: blur(10px); animation: kgSteam 1.4s ease-out infinite; }
+.kg-oven { position: relative; width: min(84vw, 330px); height: min(32vh, 230px); border-radius: 18px; padding: 14px 14px 34px; background: linear-gradient(180deg, #2c2c30, #111113); box-shadow: inset 0 0 0 2px #b7893c, 0 12px 22px rgba(0, 0, 0, .6); }
+.kg-owin { position: relative; width: 100%; height: 100%; border-radius: 12px; overflow: hidden; background: radial-gradient(circle at 50% 30%, #3a2a1a, #0b0805); box-shadow: inset 0 0 0 3px #555; }
+.kg-oven.on .kg-owin { background: radial-gradient(circle at 50% 20%, #ffb55a, #c55a16 55%, #3a1405); }
+.kg-tray2 { position: absolute; left: 10%; right: 10%; bottom: 12%; height: 55%; border-radius: 8px; background: linear-gradient(180deg, #9a9aa1, #55555b); box-shadow: 0 4px 8px rgba(0, 0, 0, .6); }
+.kg-tray2 .kg-pz { top: calc(35% + var(--y) * .6 - .5em); }
+.kg-okn { position: absolute; left: 0; right: 0; bottom: 8px; display: flex; justify-content: center; gap: 30px; } .kg-okn i { width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fbe7b4, #8f6a26); }
+.kg-stars { font-size: 34px; letter-spacing: 6px; } .kg-stars i { font-style: normal; color: rgba(255, 255, 255, .2); } .kg-stars i.on { color: #f3c64a; text-shadow: 0 0 12px rgba(243, 198, 74, .6); }
+.kg-dish.kg-photo { width: 230px; height: 230px; padding: 26px !important; box-sizing: border-box; border-radius: 50%; }
+.kg-dish.kg-photo img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; box-shadow: 0 4px 10px rgba(0, 0, 0, .35); }
+.kg-dish:not(.kg-photo) { position: relative; width: 220px; height: 220px; border-radius: 50%; padding: 0 !important; }
+@media (prefers-reduced-motion: reduce) { .kg-bowlbig.tossed, .kg-smoke, .kg-slice, .kg-mn { animation: none !important; transition: none !important; } }
+.kg-pan2 .kg-pz, .kg-tray2 .kg-pz { font-size: 40px; }
+.kg-pan2 { width: min(30vh, 210px); } .kg-bowlbig .kg-pz, .kg-bowl2 .kg-pz { font-size: 38px; }
+.kg-drip { position: absolute; left: calc(50% + var(--x) - 34px); top: calc(46% + var(--y) - 22px); width: 68px; height: 44px; border-radius: 48% 52% 45% 55%; transform: rotate(var(--r)); pointer-events: none; }
+.kg-drip.kg-oil { background: radial-gradient(circle at 40% 35%, rgba(255, 236, 150, .75), rgba(214, 170, 40, .45) 60%, transparent 72%); }
+.kg-drip.kg-milk { background: radial-gradient(circle at 40% 35%, #fffdf6, rgba(240, 232, 214, .85) 60%, transparent 72%); }
+.kg-drip.kg-honey { background: radial-gradient(circle at 40% 35%, rgba(255, 200, 80, .9), rgba(200, 120, 20, .6) 60%, transparent 72%); }
+.kg-drip.kg-spice { border-radius: 50%; background: radial-gradient(circle, #fff 0 1.5px, transparent 2px) 0 0 / 9px 9px, radial-gradient(circle, #2a2a2a 0 1.4px, transparent 2px) 4px 5px / 11px 10px, radial-gradient(circle, #4f8a3a 0 1.6px, transparent 2px) 2px 2px / 13px 12px;
+  -webkit-mask: radial-gradient(circle, #000 55%, transparent 70%); mask: radial-gradient(circle, #000 55%, transparent 70%); }
+/* fridge badges: the insulin dot small at the bottom left, the count at the bottom right, so the food itself stays visible */
+.kg-spot .kg-dot { left: 4px; top: auto; bottom: 4px; width: 9px; height: 9px; }
+.kg-spot .kg-n { top: auto; bottom: 0; right: 2px; min-width: 20px; height: 20px; line-height: 20px; font-size: 12px; }
+.kg-wh { display: block; transform: scale(.7); }

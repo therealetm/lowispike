@@ -294,12 +294,25 @@
             } else { sm = null; m = { seen: false }; }
         }
         const s = flow.update(now, m, view);
-        if (s.kind === 'hinge' && HG()) { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, view.W, view.H); HG().paint(ctx, s, view, now, { sm }); HG().ui(ov, s, flow, hd()); }
+        if (s.kind === 'hinge' && HG()) { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, view.W, view.H); fitFree(view, s); HG().paint(ctx, s, view, now, { sm }); HG().ui(ov, s, flow, hd()); }
         else { paint(s, view, now); ui(s); }
         if (s.phase === 'done') finish(s);
     }
+    /* 29 Nov 2026 (Emmanuel: "can't even see the leg ... Fix it & check all others that they are clearly seen"): without the camera the
+       figure is drawn for the whole screen, so the card at the bottom hid its legs and the top bar its head. The whole drawing is scaled
+       into the free space between the top bar and the card (with a margin), so the figure is always fully in view, head to feet. With the
+       camera the outline must sit on the real body, so it is left as it is. */
+    function fitFree(view, s) {
+        if (!flow || flow.mode === 'camera' || !ov) return;
+        const top = ov.querySelector('.mm-top'), card = ov.querySelector('.mm-card'), cr = ov.getBoundingClientRect();
+        let yTop = top ? top.getBoundingClientRect().bottom - cr.top : 70; ov.querySelectorAll('.mh-rep').forEach(e => { const r = e.getBoundingClientRect(); if (r.height) yTop = Math.max(yTop, r.bottom - cr.top); });
+        const y0 = yTop + 10, y1 = (card && card.offsetParent ? card.getBoundingClientRect().top - cr.top : view.H) - 12;
+        const boxH = Math.max(120, y1 - y0), sc = Math.min(1, boxH / view.H, (view.W - 24) / view.W);
+        const ox = (view.W - view.W * sc) / 2, oy = y0 + (boxH - view.H * sc) / 2;
+        ctx.setTransform(dpr * sc, 0, 0, dpr * sc, dpr * ox, dpr * oy);
+    }
     function paint(s, view, now) {
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, view.W, view.H);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, view.W, view.H); fitFree(view, s);
         const A = s.phase === 'align' || s.phase === 'hold' ? C.defaultAnchor(view.W, view.H) : s.anchor;
         const G = C.ghost(A, s.pose);
         const aligning = s.phase === 'align' || s.phase === 'hold';

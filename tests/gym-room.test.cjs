@@ -48,3 +48,11 @@ test('the workout player and Mirror mode match the gym; the figure is never cove
   assert.match(c, /\.mm-ov \{ background: radial-gradient\(90% 50% at 50% 0%, #2a2219 0%/);
   assert.match(R('AGENTS.md'), /## Update the whole journey \(Emmanuel, 29 Nov 2026\)/);
 });
+// 29 Nov 2026 (Emmanuel, deadlift screenshots: "can't even see the leg ... check all others that they are clearly seen"): without the
+// camera, Mirror mode scales the whole drawing into the space between the top bar (and rep counter) and the bottom card.
+test('Mirror mode without camera fits the figure between the top bar and the card', () => {
+  const m = R('mirror-move.js');
+  assert.match(m, /function fitFree\(view, s\) \{\n        if \(!flow \|\| flow\.mode === 'camera' \|\| !ov\) return;/);
+  assert.match(m, /HG\(\)\.paint\(ctx, s, view, now, \{ sm \}\)/); assert.match(m, /fitFree\(view, s\); HG\(\)\.paint/);
+  assert.match(m, /ctx\.clearRect\(0, 0, view\.W, view\.H\); fitFree\(view, s\);\n        const A = s\.phase/);
+});

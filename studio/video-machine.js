@@ -53,6 +53,12 @@
     inspoDef: ['⭐ Inspo', '⭐ Inspo', '⭐ Inspo'],
     noPl: ['No playlists yet: put viral videos into a playlist in the Swipe file.', 'Noch keine Playlists: Leg virale Videos in der Swipe-Datei in eine Playlist.', 'Aún no hay playlists: pon vídeos virales en una playlist del Swipe file.'],
     pickPl: ['Pick a playlist first, so the AI learns from its texts.', 'Wähl zuerst eine Playlist, damit die KI von ihren Texten lernt.', 'Elige primero una playlist para que la IA aprenda de sus textos.'],
+    /* 29 Nov 2026: For You feed, Title on screen */
+    vGrid: ['▦ Profile', '▦ Profil', '▦ Perfil'], vFeed: ['▶ For You', '▶ Für dich', '▶ Para ti'],
+    vfLike: ['Keep', 'Behalten', 'Guardar'], vfNew: ['New text', 'Neuer Text', 'Texto nuevo'], vfEdit: ['Edit', 'Bearbeiten', 'Editar'], vfSound: ['Tap for sound', 'Tippen für Ton', 'Toca para sonido'],
+    vfDone: ['❤ {p} · Make & save', '❤ {p} · Machen & speichern', '❤ {p} · Hacer y guardar'], vfNone: ['Swipe up for the next one', 'Wisch hoch für das nächste', 'Desliza hacia arriba para el siguiente'],
+    ttl: ['Title on screen', 'Titel im Bild', 'Título en pantalla'], ttlPh: ['e.g. 342 lbs - 01/26 | 216 lbs - 11/26', 'z. B. 155 kg - 01/26 | 98 kg - 11/26', 'p. ej. 155 kg - 01/26 | 98 kg - 11/26'],
+    ttlOn: ['On every video', 'Auf jedem Video', 'En cada vídeo'], ttlOff: ['Off', 'Aus', 'No'], ttlCol: ['Black', 'Schwarz', 'Negro'], ttlColW: ['White', 'Weiß', 'Blanco'],
     plN: ['{p} videos', '{p} Videos', '{p} vídeos'], newT: ['✨ New texts', '✨ Neue Texte', '✨ Textos nuevos'], allT: ['All texts', 'Alle Texte', 'Todos los textos'], sizeAll: ['Size', 'Größe', 'Tamaño'],
     makeN: ['🎬 Make {p} videos', '🎬 {p} Videos machen', '🎬 Hacer {p} vídeos'], make1: ['🎬 Make 1 video', '🎬 1 Video machen', '🎬 Hacer 1 vídeo'], saveN: ['📲 Save {p}', '📲 {p} speichern', '📲 Guardar {p}'],
     makingN: ['🎬 Making video {p}', '🎬 Video {p} wird gemacht', '🎬 Haciendo vídeo {p}'], goOn: ['▶ Tap to go on', '▶ Tippen, um weiterzumachen', '▶ Toca para seguir'], pickParts: ['Tick the parts you want', 'Hak die Teile an, die du willst', 'Marca las partes que quieres'],
@@ -119,7 +125,12 @@
   if (!Array.isArray(st.used)) st.used = [];
   /* 25 Nov 2026 (Emmanuel: "it also saves my size and my positioning preference, so I don't have to redo them all the time") */
   if (!st.pref || typeof st.pref !== 'object') st.pref = {size: 24, x: 0.5, y: 0.42, look: 'plain'};
-  function ckey(c) { var k = [c.start, c.end, c.text, c.x, c.y, c.size, c.look]; if (c.font || c.color || c.align) k.push(c.font || '', c.color || '', c.align || ''); return JSON.stringify(k); }
+  /* 29 Nov 2026 (Emmanuel: "a title on screen section where I can write a title ... save it ... click on activate ... every time it
+     generates me a text on screen, it will also generate me that title text ... at the top ... in black writing"): one saved line, on or
+     off, drawn small at the top of every part (previews, editor, For You and the saved video) */
+  if (!st.title || typeof st.title !== 'object') st.title = {text: '', on: false, col: '#000000'};
+  function titleOn() { return !!(st.title && st.title.on && String(st.title.text || '').trim()); }
+  function ckey(c) { var k = [c.start, c.end, c.text, c.x, c.y, c.size, c.look]; if (c.font || c.color || c.align) k.push(c.font || '', c.color || '', c.align || ''); if (titleOn()) k.push('T', String(st.title.text).trim(), st.title.col || ''); return JSON.stringify(k); }
   /* the made video of part i, only while it still matches the part as it is now (24 Nov 2026 bug: a changed size saved the old video) */
   function got(i) { var c = st.sess && st.sess.clips[i], m = made[i]; return c && m && m.k === ckey(c) ? m.b : null; }
   function usedOf(id) { return st.used.filter(function (u) { return u.roll === id; }); }
@@ -131,7 +142,7 @@
   function markUsed(idxs) { var now = Date.now(); idxs.forEach(function (i) { var c = st.sess.clips[i], k = ckey(c), tk = tkey(c); if (st.used.some(function (u) { return u.roll === st.sess.id && u.t === tk; })) { st.used.forEach(function (u) { if (u.roll === st.sess.id && u.t === tk) u.ts = now; }); return; } st.used.unshift({roll: st.sess.id, k: k, t: tk, ts: now, c: JSON.parse(JSON.stringify(c))}); }); st.used = st.used.slice(0, 300); SELSET = null; keep(); refresh(); }
   if (st.sess && st.sess.id && !st.cuts[st.sess.id]) st.cuts[st.sess.id] = st.sess.clips;   /* the one session of the first version becomes that B-roll's parts */
   if (st.sess && st.cuts[st.sess.id]) st.sess = {id: st.sess.id, clips: st.cuts[st.sess.id]};
-  function keep() { try { localStorage.setItem(SKEY, JSON.stringify({sel: st.sel, pl: st.pl, lang: st.lang, sess: st.sess ? {id: st.sess.id} : null, cuts: st.cuts, used: st.used, pref: st.pref})); } catch (e) { } }
+  function keep() { try { localStorage.setItem(SKEY, JSON.stringify({sel: st.sel, pl: st.pl, lang: st.lang, sess: st.sess ? {id: st.sess.id} : null, cuts: st.cuts, used: st.used, pref: st.pref, title: st.title})); } catch (e) { } }
   var MADE = {};
   /* the parts of one B-roll: cut once, then kept */
   function useRoll(id) {
@@ -143,7 +154,8 @@
   /* 25 Nov 2026 (Emmanuel: "I'm trying to change the text manually ... it's buggy ... keep snapping back or snapping out"): the editor is
      never drawn again from the background (a video being made, a save): that rebuilt the text box under the finger and closed the
      keyboard. Only its button follows; the editor's own buttons still redraw it. */
-  function refresh() { if (inEdit()) { mkSync(); if (HOST && HOST.isConnected) mountPaint(); return; } if (el && el.classList.contains('on')) paint(); if (HOST && HOST.isConnected) mountPaint(); }
+  function refresh() { if (FEED) feedPaint(); refreshMain(); }   /* 29 Nov 2026: an open For You feed follows every change too */
+  function refreshMain() { if (inEdit()) { mkSync(); if (HOST && HOST.isConnected) mountPaint(); return; } if (el && el.classList.contains('on')) paint(); if (HOST && HOST.isConnected) mountPaint(); }
   var url = function (r) { if (!r) return ''; if (!urls[r.id]) urls[r.id] = URL.createObjectURL(r.blob); return urls[r.id]; };
   var roll = function (id) { return rolls.filter(function (r) { return r.id === id; })[0] || null; };
   var styleText = function () { return W.StudioAcc && StudioAcc.style ? StudioAcc.style() : ''; };
@@ -303,7 +315,11 @@
     function fsDraw() {
       if (!fs) return; var w = ffr.clientWidth, h = ffr.clientHeight, dpr = Math.min(3, W.devicePixelRatio || 1), cw = Math.round(w * dpr), ch = Math.round(h * dpr);
       if (ftx.width !== cw || ftx.height !== ch) { ftx.width = cw; ftx.height = ch; }
-      var x = ftx.getContext('2d'); x.clearRect(0, 0, cw, ch); drawText(x, Object.assign({}, c, {y: fsTyY()}), cw, ch);
+      /* 29 Nov 2026 (Emmanuel: "manually writing in there is still difficult ... the text isn't lining up ... trying to change a word,
+         deleting, rewriting"): while you type, the words you see ARE the text box (real letters, real cursor, tap any word to put the
+         cursor there, select, delete), no longer a drawing behind an invisible box whose line breaks never quite matched. Only the
+         title on screen is drawn behind it. Done draws the video's own text again. */
+      var x = ftx.getContext('2d'); x.clearRect(0, 0, cw, ch); drawTitle(x, cw, ch);
       ta.style.left = (c.x * 100) + '%'; ta.style.top = (fsTyY() * 100) + '%';
     }
     function fsPin() { if (!fs) return; var off = vv ? vv.offsetTop : 0, hh = vv ? vv.height : W.innerHeight; fs.style.transform = 'translateY(' + off + 'px)'; fs.style.setProperty('--fsh', hh + 'px'); fsDraw(); }
@@ -311,14 +327,14 @@
       if (inl) return; inl = true; if (!fs) fsBuild();
       var w = W.innerWidth, h = Math.round(w * 16 / 9); fbg.width = Math.round(w * Math.min(2, W.devicePixelRatio || 1)); fbg.height = Math.round(h * Math.min(2, W.devicePixelRatio || 1));
       try { cover(fbg.getContext('2d'), v, fbg.width, fbg.height); } catch (e) { }
-      D.documentElement.classList.add('vm-fs-on'); fs.classList.add('on');
+      D.documentElement.classList.add('vm-fs-on'); fs.classList.add('on', 'typing');
       ta.style.setProperty('--fs', c.size); ta.value = c.text || ''; ta.hidden = false; done.hidden = false; tb.hidden = false; vsz.hidden = false; syncTa(); grow(); fsPin();
       ta.focus({preventScroll: true}); try { ta.setSelectionRange(ta.value.length, ta.value.length); } catch (e) { }
       [60, 250, 500, 800].forEach(function (ms) { setTimeout(function () { if (!inl) return; try { W.scrollTo(0, 0); } catch (e) { } fsPin(); }, ms); });
     }
     function endInline() {
       if (!inl) return; inl = false; c.text = ta.value.replace(/\s+$/, ''); delete c.orig;
-      ta.hidden = true; done.hidden = true; tb.hidden = true; vsz.hidden = true; fs.classList.remove('on'); D.documentElement.classList.remove('vm-fs-on');
+      ta.hidden = true; done.hidden = true; tb.hidden = true; vsz.hidden = true; fs.classList.remove('on', 'typing'); D.documentElement.classList.remove('vm-fs-on');
       pv(); clampText(); keep(); mkSync();
     }
     PIN = fsPin; if (vv && !el.__vvs) { el.__vvs = 1; vv.addEventListener('scroll', function () { PIN && PIN(); }); vv.addEventListener('resize', function () { PIN && PIN(); }); }
@@ -327,6 +343,8 @@
     /* the see-through text box takes the part's font, size and alignment, so the cursor sits on the drawn words */
     function syncTa() { ta.style.setProperty('--fs', c.size); ta.style.fontFamily = fontFam(c); ta.style.fontWeight = (FONTS[c.font] || FONTS.sf)[0]; ta.style.textAlign = c.align || 'center';
       ta.style.caretColor = c.look === 'box' ? (isLight(c.color || '#ffffff') ? '#000' : '#fff') : (c.color || '#fff');
+      ta.classList.toggle('box', c.look === 'box'); ta.style.setProperty('--tc', c.look === 'box' ? (isLight(c.color || '#ffffff') ? '#000' : '#fff') : (c.color || '#fff')); ta.style.setProperty('--tbg', c.color || '#ffffff');
+      ta.style.setProperty('--tsh', c.look === 'box' ? 'none' : isLight(c.color || '#ffffff') ? '0 0 .3em rgba(0,0,0,.75), 0 1px 2px rgba(0,0,0,.8)' : '0 0 .3em rgba(255,255,255,.5)');
       var dot = tb.querySelector('.vm-dot'); if (dot) dot.style.background = c.color || '#ffffff'; var bi = tb.querySelector('.vm-boxi'); if (bi) bi.classList.toggle('on', c.look === 'box');
       var al = tb.querySelector('.al'); if (al) al.setAttribute('d', c.align === 'left' ? 'M4 6h16M4 12h10M4 18h14' : c.align === 'right' ? 'M4 6h16M10 12h10M6 18h14' : 'M4 6h16M7 12h10M5 18h14');
       tb.querySelector('[data-tb=font]').style.fontFamily = fontFam(c);
@@ -410,6 +428,16 @@
         else { ctx.shadowColor = 'rgba(255,255,255,.45)'; ctx.shadowBlur = fs * 0.25; }
         ctx.shadowBlur = light ? 0 : ctx.shadowBlur; ctx.fillStyle = col; ctx.fillText(o.l, ax, y); ctx.shadowBlur = 0; });
     }
+    drawTitle(ctx, w, h);
+  }
+  /* the title on screen: small, centred, at the top (under TikTok's Following | For You, above the safe zone) */
+  var TTL_Y = 0.113, TTL_SIZE = 13;
+  function drawTitle(ctx, w, h) {
+    if (!titleOn()) return; var fs = TTL_SIZE * w / 390, col = st.title.col || '#000000', txt = String(st.title.text).trim();
+    ctx.save(); ctx.font = '600 ' + fs + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.shadowBlur = 0;
+    var ls = wrap(ctx, txt, w * 0.86).slice(0, 2), lh = fs * 1.2, y0 = TTL_Y * h - (ls.length - 1) * lh / 2;
+    if (!isLight(col)) { ctx.shadowColor = 'rgba(255,255,255,.35)'; ctx.shadowBlur = fs * 0.25; }
+    ctx.fillStyle = col; ls.forEach(function (l, k) { ctx.fillText(l, w / 2, y0 + k * lh); }); ctx.restore();
   }
   function round(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
   function mime() { var M = W.MediaRecorder; if (!M) return ''; return ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].filter(function (m) { try { return M.isTypeSupported(m); } catch (e) { return false; } })[0] || ''; }
@@ -574,6 +602,9 @@
     if (k === 'asz') { var nz = Math.max(14, Math.min(40, ((st.sess.clips[0] && st.sess.clips[0].size) || st.pref.size) + (+b.dataset.d || 0))); allSet(function (c) { c.size = nz; }); st.pref.size = nz; keep(); drawTiles(); return refresh(); }
     if (k === 'alook') { var lk = st.sess.clips[0] && st.sess.clips[0].look === 'box' ? 'plain' : 'box'; allSet(function (c) { c.look = lk; }); st.pref.look = lk; keep(); return refresh(); }
     if (k === 'lang') { st.lang = b.dataset.l; keep(); return refresh(); }
+    if (k === 'ttlon') { st.title.on = !st.title.on; keep(); drawTiles(); return refresh(); }
+    if (k === 'ttlcol') { st.title.col = (st.title.col || '#000000') === '#000000' ? '#ffffff' : '#000000'; keep(); drawTiles(); return refresh(); }
+    if (k === 'vfeed') return feedOpen(0);
     if (k === 'go') return go();
     if (k === 'again') return write(st.sess.clips);
     if (k === 'open') { cur = +b.dataset.i; view = 'edit'; return paint(); }
@@ -631,7 +662,7 @@
       var i = +cv.getAttribute('data-tc'), c = st.sess.clips[i]; if (!c) return; var x = cv.getContext('2d'), w = cv.width, h = cv.height;
       x.fillStyle = '#111'; x.fillRect(0, 0, w, h);
       var src = FR[i]; if (src) { var im = IMGS[src]; if (!im) { im = IMGS[src] = new Image(); im.onload = drawTiles; im.src = src; } if (im.complete && im.naturalWidth) x.drawImage(im, 0, 0, w, h); }
-      if (c.text) drawText(x, c, w, h);
+      if (c.text) drawText(x, c, w, h); else drawTitle(x, w, h);
     });
   }
   /* 25 Nov 2026 (Emmanuel: "it's saved ... But now ... there's no place where I could click save all videos"): ticked by default are the
@@ -678,7 +709,11 @@
         '<div class="vm-row2"><span class="vm-l2">' + esc(t('learn')) + '</span></div>' +
         ('<div class="vm-chips vm-plc"><button class="pill' + (!st.pl ? ' acc' : '') + '" data-vm="pl" data-id="" aria-pressed="' + !st.pl + '">' + esc(t('inspoDef')) + ' <small>' + esc(t('plN', inspoIds().length)) + '</small></button>' + pls.map(function (q) { var n = (q.items || []).length; return '<button class="pill' + (st.pl === q.id ? ' acc' : '') + '" data-vm="pl" data-id="' + esc(q.id) + '" aria-pressed="' + (st.pl === q.id) + '">' + esc(q.name) + ' <small>' + esc(t('plN', n)) + '</small></button>'; }).join('') + '</div>') +
         '<div class="vm-lang"><span>' + esc(t('textLang')) + '</span>' + ['en', 'de', 'es'].map(function (l) { return '<button class="pill' + (st.lang === l ? ' acc' : '') + '" data-vm="lang" data-l="' + l + '" aria-pressed="' + (st.lang === l) + '">' + l.toUpperCase() + '</button>'; }).join('') + '</div>' +
+        '<div class="vm-ttl"><span class="vm-l2">' + esc(t('ttl')) + '</span><input id="vmTtl" class="vm-ttlin" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="' + esc(t('ttlPh')) + '" aria-label="' + esc(t('ttl')) + '">' +
+          '<div class="vm-ttlb"><button class="pill' + (st.title.on ? ' acc' : '') + '" data-vm="ttlon" aria-pressed="' + !!st.title.on + '">' + esc(st.title.on ? '✓ ' + t('ttlOn') : t('ttlOff')) + '</button>' +
+          '<button class="pill" data-vm="ttlcol">' + esc((st.title.col || '#000000') === '#000000' ? '● ' + t('ttlCol') : '○ ' + t('ttlColW')) + '</button></div></div>' +
         bar() + '<p class="note vm-fn">' + esc(t('howMake')) + '</p>' +
+        '<div class="vm-views" role="group"><button class="pill acc" data-vm="vgrid" aria-pressed="true">' + esc(t('vGrid')) + '</button><button class="pill" data-vm="vfeed" aria-pressed="false">' + esc(t('vFeed')) + '</button></div>' +
         '<div class="vm-all"><span class="vm-l2">' + esc(t('allT')) + '</span><div class="vm-asz"><button class="pill" data-vm="asz" data-d="-2" aria-label="' + esc(t('sizeAll')) + ' −">A−</button><span>' + esc(t('sizeN', ss.clips[0] ? ss.clips[0].size : st.pref.size)) + '</span><button class="pill" data-vm="asz" data-d="2" aria-label="' + esc(t('sizeAll')) + ' +">A+</button></div>' +
           '<div class="vm-joy" role="group" aria-label="' + esc(t('allT')) + '"><button data-vm="amv" data-dx="0" data-dy="-1" aria-label="↑">↑</button><button data-vm="amv" data-dx="-1" data-dy="0" aria-label="←">←</button><button data-vm="amv" data-c="1" aria-label="●">●</button><button data-vm="amv" data-dx="1" data-dy="0" aria-label="→">→</button><button data-vm="amv" data-dx="0" data-dy="1" aria-label="↓">↓</button></div>' +
           '<button class="pill" data-vm="alook">' + esc(ss.clips[0] && ss.clips[0].look === 'box' ? t('box') : t('plain')) + '</button></div>' +
@@ -689,6 +724,8 @@
     var sh0 = D.getElementById('vmShelfP'), sl = sh0 ? sh0.scrollLeft : -1, same = h.__sel === st.sel;
     lastHTML = html; h.innerHTML = html; h.__sel = st.sel;
     var f = D.getElementById('vmFileP'); if (f) f.onchange = function () { addFiles(f.files); f.value = ''; };
+    var ti = D.getElementById('vmTtl'); if (ti) { ti.value = st.title.text || ''; ti.oninput = function () { st.title.text = ti.value.slice(0, 80); keep(); drawTiles(); };
+      ti.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); ti.blur(); } }; ti.onchange = function () { if (st.title.text.trim() && !st.title.on) { st.title.on = true; keep(); lastHTML = ''; mountPaint(); } }; }
     var sh = D.getElementById('vmShelfP');
     if (sh) { sh.onscroll = function () { cdFocusIn(sh); };
       /* keep the shelf where it was; centre the chosen B-roll only when the choice changed (sideways only: the page never jumps) */
@@ -722,6 +759,79 @@
   var FRK = {};   /* thumbnails by start second, for the Used folder */
   function dShort(ts) { try { return new Date(ts).toLocaleDateString(['en-GB', 'de-DE', 'es-ES'][I] || 'en-GB', {day: 'numeric', month: 'short'}); } catch (e) { return ''; } }
   function cdFocusIn(sh) { var mid = sh.getBoundingClientRect().left + sh.clientWidth / 2; sh.querySelectorAll('.vm-cd').forEach(function (c) { var r = c.getBoundingClientRect(), d = Math.abs(r.left + r.width / 2 - mid); c.style.setProperty('--k', Math.max(0, 1 - d / (sh.clientWidth * 0.6)).toFixed(3)); }); }
+  /* ---------- For You (29 Nov 2026) ----------
+     Emmanuel: "a button ... that turns the view of all the B-rolls ... almost like I'm scrolling through my own TikTok For You page ...
+     click on like, or I can favorite something for me to post later ... or ... the button that rewrites the text ... My own B-rolls
+     become my For You page ... But I also want the Instagram profile button": ▦ Profile is the grid below, ▶ For You opens the parts
+     full screen, one under the other, swipe up for the next (snap), the part plays with its text and the title on screen exactly as
+     it will be saved. On the right like on TikTok: ❤ Keep (the same tick that Make & save uses), ↻ New text, ✎ Edit. A double tap
+     keeps it too. The heart counter at the bottom goes back to the profile, where Make & save is. */
+  var FEED = null;
+  function feedOpen(start) {
+    if (!st.sess || !roll(st.sess.id) || FEED) return;
+    var ss = st.sess, ov = D.createElement('div'); ov.className = 'vm-feed'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', t('vFeed'));
+    ov.innerHTML = '<div class="vf-list">' + ss.clips.map(function (c, i) {
+      return '<section class="vf-s" data-i="' + i + '"><div class="vf-fr"><canvas class="vf-pic" width="540" height="960"></canvas><canvas class="vf-txt" width="540" height="960"></canvas></div>' +
+        '<div class="vf-side"><button class="vf-b vf-like" data-vf="like" data-i="' + i + '" aria-label="' + esc(t('vfLike')) + '"><span>❤</span><small>' + esc(t('vfLike')) + '</small></button>' +
+        '<button class="vf-b" data-vf="re" data-i="' + i + '" aria-label="' + esc(t('vfNew')) + '"><span>↻</span><small>' + esc(t('vfNew')) + '</small></button>' +
+        '<button class="vf-b" data-vf="edit" data-i="' + i + '" aria-label="' + esc(t('vfEdit')) + '"><span>✎</span><small>' + esc(t('vfEdit')) + '</small></button></div>' +
+        '<div class="vf-meta"><b>' + fmt(c.sec) + '</b> · ' + esc(T.ST[c.style] ? T.ST[c.style][I] : c.style || '') + '<i class="vf-st"></i></div></section>';
+    }).join('') + '</div><button class="vf-x" data-vf="x" aria-label="' + esc(t('back')) + '">‹</button><div class="vf-n" aria-live="polite"></div>' +
+      '<button class="vf-go" data-vf="x"></button><p class="vf-snd">🔇 ' + esc(t('vfSound')) + '</p>';
+    D.body.appendChild(ov); D.documentElement.classList.add('vm-feed-on');
+    var v = D.createElement('video'); v.className = 'vf-v'; v.playsInline = true; v.setAttribute('playsinline', ''); v.muted = true; v.loop = false; v.preload = 'auto'; v.src = url(roll(ss.id));
+    FEED = {ov: ov, v: v, cur: -1, ss: ss, io: null, last: 0};
+    v.addEventListener('timeupdate', function () { var c = FEED && FEED.ss.clips[FEED.cur]; if (c && (v.currentTime >= c.end || v.currentTime < c.start - 0.3)) v.currentTime = c.start; });
+    var list = ov.querySelector('.vf-list');
+    try { FEED.io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting && e.intersectionRatio > 0.6) feedPlay(+e.target.dataset.i); }); }, {root: list, threshold: [0.6]}); ov.querySelectorAll('.vf-s').forEach(function (x) { FEED.io.observe(x); }); } catch (e) { }
+    ov.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-vf]');
+      if (!b) { if (e.target.closest('.vf-fr')) { var now = Date.now(); if (now - FEED.last < 320) { feedLike(FEED.cur, true); FEED.last = 0; return; } FEED.last = now; v.muted = !v.muted; ov.classList.add('snd'); if (!v.muted) v.play().catch(function () { }); } return; }
+      var k = b.dataset.vf, i = +b.dataset.i;
+      if (k === 'x') return feedClose();
+      if (k === 'like') return feedLike(i);
+      if (k === 're') { if (busy) return; JOBS = JOBS.filter(function (j) { return !(j.r === ss.id && j.i === i); }); b.classList.add('spin'); return write([ss.clips[i]]); }
+      if (k === 'edit') { feedClose(); fromProf = true; cur = i; page(); el.classList.add('on'); D.body.style.overflow = 'hidden'; view = 'edit'; paint(); }
+    });
+    ov.addEventListener('keydown', function (e) { if (e.key === 'Escape') feedClose(); });
+    feedPaint(); frames(true);
+    var s0 = ov.querySelector('.vf-s[data-i="' + (start || 0) + '"]'); if (s0) list.scrollTop = s0.offsetTop;
+    feedPlay(start || 0);
+    try { ov.querySelector('.vf-x').focus({preventScroll: true}); } catch (e) { }
+  }
+  function feedLike(i, only) {
+    if (!SELSET) { SELSET = {}; selIdx0().forEach(function (x) { SELSET[x] = 1; }); }
+    if (SELSET[i] && only) { feedHeart(i); return; }
+    if (SELSET[i]) delete SELSET[i]; else SELSET[i] = 1;
+    feedHeart(i); refreshMain(); feedPaint();
+  }
+  function feedHeart(i) { var b = FEED && FEED.ov.querySelector('.vf-like[data-i="' + i + '"]'); if (!b) return; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
+  function feedPlay(i) {
+    if (!FEED || FEED.cur === i) return; var c = FEED.ss.clips[i], s0 = FEED.ov.querySelector('.vf-s[data-i="' + i + '"]'); if (!c || !s0) return;
+    FEED.cur = i; var fr = s0.querySelector('.vf-fr'); fr.insertBefore(FEED.v, fr.querySelector('.vf-txt'));
+    FEED.ov.querySelectorAll('.vf-s').forEach(function (x) { x.classList.toggle('on', +x.dataset.i === i); });
+    try { FEED.v.currentTime = c.start; } catch (e) { } FEED.v.play().catch(function () { });
+    FEED.ov.querySelector('.vf-n').textContent = (i + 1) + ' / ' + FEED.ss.clips.length;
+  }
+  /* every slide: the B-roll picture (until the video plays there) and, on top, the text and title exactly as drawText saves them */
+  function feedPaint() {
+    if (!FEED || !FEED.ov.isConnected) { FEED = null; return; }
+    var ss = FEED.ss, sel = selIdx(), on = {}; sel.forEach(function (i) { on[i] = 1; });
+    FEED.ov.querySelectorAll('.vf-s').forEach(function (sc) {
+      var i = +sc.dataset.i, c = ss.clips[i]; if (!c) return;
+      var pic = sc.querySelector('.vf-pic'), tx = sc.querySelector('.vf-txt'), px = pic.getContext('2d'), xx = tx.getContext('2d');
+      var src = FR[i]; if (src) { var im = IMGS[src]; if (!im) { im = IMGS[src] = new Image(); im.onload = feedPaint; im.src = src; } if (im.complete && im.naturalWidth) px.drawImage(im, 0, 0, pic.width, pic.height); }
+      xx.clearRect(0, 0, tx.width, tx.height); if (c.text) drawText(xx, c, tx.width, tx.height); else drawTitle(xx, tx.width, tx.height);
+      var lb = sc.querySelector('.vf-like'); lb.classList.toggle('on', !!on[i]); lb.setAttribute('aria-pressed', !!on[i]);
+      var re = sc.querySelector('[data-vf="re"]'); re.disabled = busy; if (!busy) re.classList.remove('spin');
+      sc.querySelector('.vf-st').textContent = isUsed(c) ? ' · ' + t('saved') : got(i) ? ' · ' + t('made') : '';
+    });
+    var n = sel.length, go = FEED.ov.querySelector('.vf-go'); go.textContent = n ? t('vfDone', n) : t('vfNone'); go.classList.toggle('on', !!n);
+  }
+  function feedClose() {
+    if (!FEED) return; var f = FEED; FEED = null; try { f.io && f.io.disconnect(); } catch (e) { } try { f.v.pause(); f.v.removeAttribute('src'); f.v.load(); } catch (e) { }
+    f.ov.remove(); D.documentElement.classList.remove('vm-feed-on'); lastHTML = ''; mountPaint();   /* the page underneath never moved: you are back where you were */
+  }
   function mount(host) {
     HOST = host; if (!host.__vm) { host.__vm = 1; host.addEventListener('click', function (e) { var b = e.target.closest('[data-vm]'); if (!b) return;
       if (b.dataset.vm === 'popen') { fromProf = true; cur = +b.dataset.i; page(); el.classList.add('on'); D.body.style.overflow = 'hidden'; view = 'edit'; paint(); return; }

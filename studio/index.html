@@ -205,6 +205,45 @@ h3{margin:16px 0 8px;font-size:13px;letter-spacing:.06em;text-transform:uppercas
 .vm-inl.box{padding:0;-webkit-text-stroke:0;text-shadow:none}
 .vm-inl{-webkit-text-stroke:0!important;text-shadow:none!important}
 .vm-stage.inl video{filter:brightness(.6)}
+/* 29 Nov 2026: ▦ Profile | ▶ For You, and the title on screen */
+.vm-views{display:flex;gap:8px;margin:14px 12px 6px}.vm-views .pill{flex:1;justify-content:center;min-height:46px;font-size:16px}
+.vm-ttl{display:flex;flex-direction:column;gap:8px;margin:14px 14px 4px}
+.vm-ttlin{width:100%;box-sizing:border-box;min-height:48px;padding:10px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fff;font:600 16px system-ui,-apple-system,sans-serif}
+.vm-ttlin::placeholder{color:rgba(255,255,255,.45)}
+.vm-ttlb{display:flex;gap:8px;flex-wrap:wrap}
+/* the For You feed: full screen, one part per screen, swipe up for the next */
+html.vm-feed-on,html.vm-feed-on body{overflow:hidden!important}
+.vm-feed{position:fixed;inset:0;z-index:2147480500;background:#000;color:#fff}
+.vf-list{position:absolute;inset:0;overflow-y:scroll;scroll-snap-type:y mandatory;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.vf-list::-webkit-scrollbar{display:none}
+.vf-s{position:relative;height:100%;height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;display:grid;place-items:center;overflow:hidden}
+.vf-fr{position:relative;height:100%;max-width:100%;aspect-ratio:9/16;overflow:hidden;background:#111}
+@supports not (aspect-ratio:9/16){.vf-fr{width:100%}}
+.vf-fr canvas,.vf-fr video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.vf-fr .vf-txt{z-index:2;pointer-events:none}
+.vf-s:not(.on) .vf-v{display:none}
+.vf-side{position:absolute;right:max(8px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 120px);z-index:3;display:flex;flex-direction:column;gap:18px}
+.vm-feed .vf-b{appearance:none;border:0;background:none;color:#fff;display:flex;flex-direction:column;align-items:center;gap:3px;padding:0;margin:0;min-width:58px;cursor:pointer;font:600 12px system-ui,-apple-system,sans-serif;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+.vm-feed .vf-b span{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:rgba(0,0,0,.35);font-size:26px;line-height:1;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.vm-feed .vf-like.on span{color:#ff2d55;background:rgba(255,45,85,.18)}
+.vm-feed .vf-like.pop span{animation:vfPop .35s ease}
+.vm-feed .vf-b.spin span{animation:vfSpin 1s linear infinite}
+.vm-feed .vf-b:disabled{opacity:.5}
+.vf-meta{position:absolute;left:max(14px,env(safe-area-inset-left,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 88px);z-index:3;font:600 15px system-ui,-apple-system,sans-serif;text-shadow:0 1px 3px rgba(0,0,0,.85)}
+.vf-meta i{font-style:normal;color:#7dffb3}
+.vm-feed .vf-x{position:absolute;left:max(12px,env(safe-area-inset-left,0px));top:calc(env(safe-area-inset-top,0px) + 10px);z-index:4;width:48px;height:48px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.45);color:#fff;font-size:28px;line-height:1;cursor:pointer}
+.vf-n{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 22px);z-index:3;text-align:center;font:700 15px system-ui,-apple-system,sans-serif;color:rgba(255,255,255,.8);pointer-events:none;text-shadow:0 1px 3px #000}
+.vm-feed .vf-go{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 22px);z-index:4;min-height:50px;max-width:calc(100% - 32px);padding:10px 20px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.55);color:#fff;font:700 16px system-ui,-apple-system,sans-serif;white-space:nowrap;cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.vm-feed .vf-go.on{background:linear-gradient(180deg,#9fd8ff,#5ab4f5);color:#04203a;border-color:#cdeaff}
+.vf-snd{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 54px);z-index:3;margin:0;text-align:center;font:600 13px system-ui,-apple-system,sans-serif;color:rgba(255,255,255,.7);pointer-events:none;text-shadow:0 1px 3px #000}
+.vm-feed.snd .vf-snd{display:none}
+@keyframes vfPop{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}
+@keyframes vfSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.vm-feed .vf-like.pop span,.vm-feed .vf-b.spin span{animation:none}.vf-list{scroll-behavior:auto}}
+/* 29 Nov 2026: while typing, the text box shows the real words (colour, shadow or box): the cursor and every tap land exactly on them */
+.vm-fs.typing .vm-inl{color:var(--tc,#fff)!important;-webkit-text-fill-color:var(--tc,#fff)!important;text-shadow:var(--tsh)!important;caret-color:var(--tc,#fff)}
+.vm-fs.typing .vm-inl.box{background:var(--tbg,#fff)!important;border-radius:.3em;padding:.08em .3em;box-sizing:border-box;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.vm-fs.typing .vm-inl::selection{background:rgba(90,200,250,.55);color:#fff;-webkit-text-fill-color:#fff}
 /* 25 Nov 2026: the full-screen text editor (fixed; follows the visible area; nothing shrinks, scrolls or zooms) */
 html.vm-fs-on,html.vm-fs-on body{overflow:hidden!important;overscroll-behavior:none}
 .vm-fs{position:fixed;left:0;top:0;width:100%;height:100lvh;z-index:2147480000;display:none;background:#000;touch-action:none}
@@ -714,6 +753,6 @@ html,body{overflow-x:clip!important}
 <script src="accounts.js?v=7"></script>
 <script src="video-words.js?v=1"></script>
 <script src="ai-use.js?v=1"></script>
-<script src="video-machine.js?v=17"></script>
+<script src="video-machine.js?v=18"></script>
 </body>
 </html>

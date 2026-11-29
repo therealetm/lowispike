@@ -67,7 +67,8 @@ test('Profile has Inspo | B-rolls: the shelf on top, the chosen B-roll\'s parts 
 test('a B-roll is cut once, when it is added; its parts (texts, positions) are kept and never cut again', () => {
   assert.match(js, /if \(!st\.cuts\[id\] \|\| !st\.cuts\[id\]\.length\) st\.cuts\[id\] = plan\(r\.dur\)/);
   assert.match(js, /return bPut\(o\)\.then\(function \(\) \{ useRoll\(o\.id\); \}\);/);
-  assert.match(js, /cuts: st\.cuts, used: st\.used, pref: st\.pref\}\)\)/, 'the parts are saved');   /* changed 24 Nov 2026, evening: + the Used folder; 25 Nov: + your size/place */
+  /* changed 29 Nov 2026: + the title on screen */
+  assert.match(js, /cuts: st\.cuts, used: st\.used, pref: st\.pref, title: st\.title\}\)\)/, 'the parts are saved');   /* changed 24 Nov 2026, evening: + the Used folder; 25 Nov: + your size/place */
   const go = /function go\(\) \{[\s\S]*?\n  \}/.exec(js)[0]; assert.doesNotMatch(go, /plan\(/, 'Fill texts does not re-cut');
 });
 test('only B-rolls use space: made videos are not stored; the profile says how much is used', () => {
@@ -79,7 +80,8 @@ test('only B-rolls use space: made videos are not stored; the profile says how m
    out of 5. I don't know what that means") */
 test('a made video counts only while it matches the part exactly as it is now: a changed size, text or place makes it again', () => {
   /* changed 25 Nov 2026: + font, colour and alignment, only when set (older finished videos keep their key) */
-  assert.match(js, /function ckey\(c\) \{ var k = \[c\.start, c\.end, c\.text, c\.x, c\.y, c\.size, c\.look\]; if \(c\.font \|\| c\.color \|\| c\.align\) k\.push\(c\.font \|\| '', c\.color \|\| '', c\.align \|\| ''\); return JSON\.stringify\(k\); \}/);
+  /* changed 29 Nov 2026: the title on screen (when on) is part of the made video too, so changing it makes the video again */
+  assert.match(js, /function ckey\(c\) \{ var k = \[c\.start, c\.end, c\.text, c\.x, c\.y, c\.size, c\.look\]; if \(c\.font \|\| c\.color \|\| c\.align\) k\.push\(c\.font \|\| '', c\.color \|\| '', c\.align \|\| ''\); if \(titleOn\(\)\) k\.push\('T', String\(st\.title\.text\)\.trim\(\), st\.title\.col \|\| ''\); return JSON\.stringify\(k\); \}/);
   assert.match(js, /function got\(i\) \{ var c = st\.sess && st\.sess\.clips\[i\], m = made\[i\]; return c && m && m\.k === ckey\(c\) \? m\.b : null; \}/);
   assert.doesNotMatch(js, /share\(\[fileOf\(made\[/); assert.doesNotMatch(js, /fileOf\(made\[i\]/);
   assert.match(js, /var i0 = cur; if \(got\(i0\)\) return share/);
@@ -249,7 +251,9 @@ test('one queue for every B-roll: jobs carry their B-roll, making goes on while 
    Keep snapping back or snapping out"). Checked in Chromium: typing for 8 s while a video was being made -> the same text box, still
    focused, every word kept; typing mode on, bottom bar hidden. */
 test('the editor is never redrawn from the background; typing shrinks the video above the keyboard; no AutoFill on the text box', () => {
-  assert.match(js, /function refresh\(\) \{ if \(inEdit\(\)\) \{ mkSync\(\); if \(HOST && HOST\.isConnected\) mountPaint\(\); return; \}/);
+  /* changed 29 Nov 2026: refresh() also redraws an open For You feed, then does what it did (refreshMain) */
+  assert.match(js, /function refresh\(\) \{ if \(FEED\) feedPaint\(\); refreshMain\(\); \}/);
+  assert.match(js, /function refreshMain\(\) \{ if \(inEdit\(\)\) \{ mkSync\(\); if \(HOST && HOST\.isConnected\) mountPaint\(\); return; \}/);
   /* changed 25 Nov 2026 (Emmanuel: "you made an extra box for it ... on Instagram ... I can edit the text on the B-roll"): the box under the
      video is gone; the text is typed right on the video */
   assert.match(js, /name="vm-onscreen-text" autocomplete="off"/);

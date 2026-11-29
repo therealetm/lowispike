@@ -20,7 +20,8 @@ test('an empty kitchen starts empty (no sample food), and the old sample bag is 
 test('a pasted receipt is read without the AI: quantities, discounts, non-food and the food kind', () => {
   const { K } = boot(); const r = K.parseLocal(RECEIPT)[0].items;
   const by = n => r.find(i => i.name.indexOf(n) === 0);
-  assert.deepStrictEqual([by('Körn').qty, by('Körn').price, by('Körn').total, by('Körn').k], [3, 1.89, 5.67, 'quark']);
+  // changed 29 Nov 2026 (fourth pass: quark, yogurt, cottage cheese and cream cheese are four foods now): körniger Frischkäse is 'cottage'
+  assert.deepStrictEqual([by('Körn').qty, by('Körn').price, by('Körn').total, by('Körn').k], [3, 1.89, 5.67, 'cottage']);
   assert.deepStrictEqual([by('Mandeln').total, by('Mandeln').price, by('Mandeln').k], [3.58, 1.79, 'almonds'], 'the discount comes off the line above it');
   assert.strictEqual(by('Kartoffeln').k, 'sweetpotato'); assert.strictEqual(by('QS Puten').k, 'mince');
   assert.strictEqual(by('H Boxer').food, false); assert.strictEqual(by('Socken').food, false);
@@ -36,7 +37,8 @@ test('spending: today, week, month, year and a per-product table by yearly cost'
 });
 test('a shop\'s real products of a food, its own category first, no sweets for a plain food', () => {
   const { K } = boot(); const d = require('../data/shop/lidl.json');
-  const a = K.productsFor(d, 'almonds'); assert.ok(a.length > 5); assert.match(a[0].name, /^Mandeln/);
+  // changed 29 Nov 2026 (fourth pass): the list is now sorted by how insulin-friendly a product is first, so plain almonds in any language may lead
+  const a = K.productsFor(d, 'almonds'); assert.ok(a.length > 5); assert.ok(a.slice(0, 8).some(p => /^Mandeln/.test(p.name)));
   assert.ok(!a.some(p => /Florentiner|Schokolade|Eier/i.test(p.name)));
 });
 test('drag rules by item id; the plate gets the strictest verdict; dark; one meal path; three languages', () => {
@@ -64,7 +66,7 @@ test('the game: a market of whole foods (treats last), food pictures in colour, 
   // changed 29 Nov 2026 (second pass: "logical, realistic, gamified cooking"): cooking now follows a real recipe step by step, so the
   // free board/pan moves are gone; the recipe's ingredients are matched to the kitchen's foods instead
   assert.strictEqual(K.ingKey({ n: 'Bell pepper', g: 'paprika' }), 'pepper'); assert.strictEqual(K.ingKey({ n: 'Lean beef mince', g: 'hack' }), 'mince');
-  assert.strictEqual(K.ingKey({ n: 'Blueberries', g: 'obst' }), 'berries'); assert.strictEqual(K.ingKey({ n: 'Hüttenkäse', g: 'kaese' }), 'quark');
+  assert.strictEqual(K.ingKey({ n: 'Blueberries', g: 'obst' }), 'berries'); assert.strictEqual(K.ingKey({ n: 'Hüttenkäse', g: 'kaese' }), 'cottage'); // changed 29 Nov 2026: cottage cheese is its own food now
   const h = R('fridge-kitchen.js');
   assert.match(h, /ov\.setAttribute\('data-emoji', ''\)/, 'real colour food pictures, not outline icons');
   assert.match(R('spirit.js'), /\[data-emoji\]/, 'the emoji-to-icon sweep leaves the kitchen alone');
@@ -154,4 +156,68 @@ test('a real cooking counter: slice by swiping, pan, pot, air fryer, oven, bowl,
   assert.match(h, /W\.LowiSFX\.on\(\) && W\.LowiSFX\.vol\(\) > 0/, 'the sounds follow the app sound switch');
   assert.match(h, /f === 'omelette'/); assert.match(c, /\.kg-plate3 \{/); assert.match(c, /\.kg-ticket \{/);
   assert.match(h, /stepText\(\)/, 'one plain instruction at a time');
+});
+// 29 Nov 2026, fourth pass (Emmanuel: "why are you being lazy again and making yogurt and quark the same ... What is tins? ... I buy Sardinen
+// ... Tomaten isn't meat ... Everything should be ranked by how insulin friendly it is ... turkey is the highest ranked ... Swine is the lowest
+// ... We need to write an algorithm that makes sure that everything is in its right order ... Create a method or a strategy so that prohibits
+// from these mistakes ... In every language"). The method: ONE classifier, keyOf(), decides what a product is everywhere; a shop list only
+// shows products keyOf() puts under that food and that are not a ready-made dish; this audit runs every food over every product of every
+// shop and fails on anything that must never be there.
+const SHOPS = fs.readdirSync(path.join(__dirname, '..', 'data', 'shop')).filter(f => f.endsWith('.json'));
+const NEVER = {
+  mince: /tomat|sauce|suppe|vegan|tofu|soja|pizza|lasagne|bolognese/i, turkey: /vegan|veggie/i, chicken: /vegan|veggie|like chicken/i, beef: /vegan|typ rind|suppe|bouillon|brühe/i,
+  quark: /joghurt|yogurt|skyr|körn|hütten/i, yogurt: /quark|dressing|aliño|salat/i, cottage: /senf|joghurt/i, creamcheese: /körnig|körn\.|hütten/i,
+  tuna: /^(?!.*(thun|tuna|atún)).*/i, sardines: /^(?!.*sardin).*/i, mackerel: /^(?!.*(makrele|mackerel|caballa)).*/i,
+  cucumber: /salzgurke|senfgurke|honiggurke|dill|cornichon|gewürzgurke|gurkensalat|maki/i, lettuce: /fleischsalat|heringssalat|krautsalat|kartoffelsalat|nudelsalat|eiersalat|mayo|calamares/i,
+  tomato: /hackfleisch|thunfisch/i, eggs: /eiersalat|nudel/i, oil: /sardin|thunfisch/i, broccoli: /blumenkohl/i, strawberry: /joghurt|skyr|quark|konfitüre|marmelade/i
+};
+test('the audit: every product of every shop is listed only under the food it really is, never a dish, never a wrong food', () => {
+  const { K } = boot();
+  let checked = 0;
+  for (const f of SHOPS) {
+    const d = require('../data/shop/' + f);
+    for (const k of Object.keys(K.CAT)) {
+      for (const p of K.productsFor(d, k)) {
+        checked++;
+        assert.strictEqual(K.keyOf(p.name), k, f + ': "' + p.name + '" is listed under ' + k);
+        if (NEVER[k]) assert.ok(!NEVER[k].test(p.name), f + ': "' + p.name + '" must never be under ' + k);
+      }
+    }
+  }
+  assert.ok(checked > 3000, 'the audit looked at ' + checked + ' listings');
+});
+test('one classifier in three languages: receipt words, shop names and recipe ingredients all land on the right food', () => {
+  const { K } = boot();
+  const CASES = { 'QS Putenhackfl. gew.': 'mince', 'Tomaten gehackt': 'tomato', 'Körn.Frischkäse 20%': 'cottage', 'Körniger Frischkäse': 'cottage', 'Speisequark 20%': 'quark', 'Magerquark': 'quark', 'Kräuterquark': 'quark',
+    'Skyr Erdbeere': 'yogurt', 'Joghurt griechischer Art': 'yogurt', 'Frischkäse Kräuter': 'creamcheese', 'Sardinen in Sonnenblumenöl': 'sardines', 'Thunfisch Filets': 'tuna', 'Makrelenfilets': 'mackerel',
+    'Gurken Cornichons': 'pickles', 'Salatgurke': 'cucumber', 'Hackfleisch gemischt': 'mince', 'Putenbrust': 'turkey', 'Hähnchenbrust': 'chicken', 'Schweinenacken': 'pork', 'Olivenöl': 'oil', 'Oliven grün': 'olives',
+    'Erdbeeren': 'strawberry', 'Erdbeer Konfitüre': 'honey', 'Paprika Chips': 'chips', 'Kartoffeln Süß': 'sweetpotato', 'Preiselbeeren': 'berries', 'Basmati Reis': 'rice', 'Ri. Beinscheiben': 'beef',
+    'Ground turkey': 'turkey', 'Greek yogurt': 'yogurt', 'Cottage cheese': 'cottage', 'Sardines in olive oil': 'sardines', 'Carne picada': 'mince', 'Yogur natural': 'yogurt', 'Requesón': 'cottage', 'Sardinas': 'sardines', 'Pavo': 'turkey' };
+  for (const [n, k] of Object.entries(CASES)) assert.strictEqual(K.keyOf(n), k, n);
+});
+test('ranked by how insulin-friendly it is: turkey first among the mince, pork and half-pork mince last and red', () => {
+  const { K } = boot();
+  for (const f of ['lidl.json', 'aldi.json']) {
+    const m = K.productsFor(require('../data/shop/' + f), 'mince');
+    assert.match(m[0].name, /pute/i, f + ' turkey mince first');
+    const reds = m.map((p, i) => [p, i]).filter(([p]) => p.r === 'high');
+    for (const [p, i] of reds) assert.ok(m.slice(i).every(q => q.r === 'high'), f + ': red ones are last');
+  }
+  assert.strictEqual(K.rate('pork'), 'high'); assert.strictEqual(K.productsFor(require('../data/shop/rewe.json'), 'mince').find(p => /gemischt/i.test(p.name)).r, 'high');
+  const h = R('fridge-kitchen.js');
+  assert.match(h, /AISLES\.map\(\(\[a, ks\]\) => \{ const list = ks\.filter\(k => CAT\[k\]\)\.map\(\(k, i\) => \[k, RORDER\[rate\(k\)\]/, 'the market shelves are sorted too');
+  assert.match(h, /p\.r === 'high' \? ' kg-red'/, 'not insulin-friendly products are marked red');
+});
+test('one product, one line: shortened receipt names merge, kitchen food is in the spending once, purchases can be added by hand, full names', () => {
+  const now = Date.now();
+  const { K, store } = boot({ v: 2, fridge: [{ k: 'eggs', name: 'Bunte Eier Bodenhal.', n: 1, price: 2.99 }, { k: 'eggs', name: 'Bunte Eier Bodenhaltung', n: 2, price: 2.99 }, { k: 'avocado', name: 'Avocado', n: 1, price: 1.39 }], cab: [], bag: [], list: [],
+    buys: [{ id: 'a', ts: now, shop: 'Lidl', items: [{ k: 'eggs', name: 'Bunte Eier Bodenhal.', n: 1, price: 2.99 }, { k: 'eggs', name: 'Bunte Eier Bodenhaltung', n: 1, price: 2.99 }] }] });
+  const s = K.state(); assert.strictEqual(s.fridge.filter(x => x.k === 'eggs').length, 1); assert.strictEqual(s.fridge.find(x => x.k === 'eggs').n, 3);
+  assert.strictEqual(K.spending(now).rows.filter(r => /Bunte Eier/.test(r.name)).length, 1, 'one line in the spending');
+  K.move('avocado|avocado', 'fridge', 'fridge', 7);
+  const saved = JSON.parse(store['lowispike.kitchen.v1']); assert.ok(saved.buys.some(b => b.items.some(i => i.k === 'avocado')), 'the avocado from the fridge is in the spending');
+  const h = R('fridge-kitchen.js'), c = R('fridge-kitchen.css');
+  assert.match(h, /a === 'ansave'/); assert.match(h, /addBuy: \['Add a purchase', 'Einkauf hinzufügen', 'Añadir una compra'\]/);
+  assert.match(c, /\.kg-tr > span:first-child \{ grid-column: 1 \/ -1;/, 'the full name has its own line');
+  assert.match(h, /const head = \(title, act\) => '<div class="kg-sh-h"><button type="button" class="kg-close kg-bk2" data-kg="' \+ \(act \|\| 'shut'\) \+ '" aria-label="'/, 'every sheet has its own Back');
 });

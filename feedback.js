@@ -523,7 +523,7 @@
         const t = T();
         if (!isOwner()) return;
         I.sel.clear(); I.err = '';
-        const o = shell('fbk-inbox', t.inbox, '<div class="fbk-ibar"></div><p class="fbk-status" role="status" aria-live="polite"></p><div class="fbk-list"><p class="fbk-hint">' + esc(t.loading) + '</p></div>');
+        const o = shell('fbk-inbox', t.inbox, tabs('fb') + '<div class="fbk-ibar"></div><p class="fbk-status" role="status" aria-live="polite"></p><div class="fbk-list"><p class="fbk-hint">' + esc(t.loading) + '</p></div>');
         o.addEventListener('click', onInboxClick);
         o.addEventListener('change', e => {
             const c = e.target.closest('[data-fbk-sel]');
@@ -764,5 +764,39 @@
         paintAll();
     }
 
-    window.LowiFeedback = { open: openSend, openInbox, close: () => closeShell(false), isOwner, _S: S, _I: I };
+    /* ---------- 29 Nov 2026 (Emmanuel: "As an admin I should be able to approve & review these. Put it next to the feedback"): the app
+       reviews (review-ask.js, public.app_reviews) are a second tab of the inbox. A new or changed review waits here and shows on the
+       website only after Approve (supabase/proposals/app_reviews_approve_20261129.sql); Hide takes it off again. ---------- */
+    const RV = { en: { tabFb: 'Feedback', tabRv: 'Reviews', none: 'No reviews yet.', wait: 'Waiting', live: 'On the website', hiddenL: 'Hidden', ok: 'Approve', hide: 'Hide', show: 'Show again', fail: 'That did not work. Try again.', play: 'Play voice note' },
+        de: { tabFb: 'Feedback', tabRv: 'Bewertungen', none: 'Noch keine Bewertungen.', wait: 'Wartet', live: 'Auf der Webseite', hiddenL: 'Versteckt', ok: 'Freigeben', hide: 'Verstecken', show: 'Wieder zeigen', fail: 'Das hat nicht geklappt. Versuch es nochmal.', play: 'Sprachnachricht abspielen' },
+        es: { tabFb: 'Comentarios', tabRv: 'Reseñas', none: 'Aún no hay reseñas.', wait: 'Pendiente', live: 'En la web', hiddenL: 'Oculta', ok: 'Aprobar', hide: 'Ocultar', show: 'Mostrar de nuevo', fail: 'No funcionó. Inténtalo otra vez.', play: 'Reproducir nota de voz' } };
+    const rv = () => RV[lang()] || RV.en;
+    let RVN = 0;
+    function tabs(on) { const r = rv(); return '<div class="fbk-tabs" role="tablist"><button type="button" role="tab" aria-selected="' + (on === 'fb') + '" class="fbk-tab' + (on === 'fb' ? ' on' : '') + '" data-fbtab="fb">' + esc(r.tabFb) + '</button><button type="button" role="tab" aria-selected="' + (on === 'rv') + '" class="fbk-tab' + (on === 'rv' ? ' on' : '') + '" data-fbtab="rv">' + esc(r.tabRv) + (RVN ? ' <i>' + RVN + '</i>' : '') + '</button></div>'; }
+    async function loadReviews() { const c = await client(); if (!c) throw new Error('offline'); const r = await c.rpc('app_reviews_inbox'); if (r.error) throw r.error; const rows = r.data || []; RVN = rows.filter(x => !x.approved && !x.hidden).length; return rows; }
+    function revRow(x) {
+        const r = rv(), st = x.hidden ? 'hiddenL' : x.approved ? 'live' : 'wait';
+        return '<div class="fbk-rv" data-uid="' + esc(x.user_id) + '"><div class="fbk-rvh">' + (x.avatar ? '<img alt="" src="' + esc(x.avatar) + '">' : '<span class="fbk-rva">' + esc(String(x.name || '?').charAt(0)) + '</span>') +
+            '<span><b>' + esc(x.name || '') + '</b><small>' + '★★★★★'.slice(0, x.stars) + '<em>' + '★★★★★'.slice(x.stars) + '</em> · ' + esc(new Date(x.updated_at || x.created_at).toLocaleDateString()) + '</small></span><i class="fbk-rvs ' + st + '">' + esc(r[st]) + '</i></div>' +
+            (x.body ? '<p>' + esc(x.body) + '</p>' : '') + (x.voice_url ? '<audio controls preload="none" src="' + esc(x.voice_url) + '" aria-label="' + esc(r.play) + '"></audio>' : '') + (x.transcript ? '<p class="fbk-rvt">“' + esc(x.transcript) + '”</p>' : '') +
+            '<div class="fbk-rvb">' + (!x.approved || x.hidden ? '<button type="button" class="fbk-btn fbk-pri" data-rv="ok">' + esc(r.ok) + '</button>' : '') + (x.hidden ? '' : '<button type="button" class="fbk-btn" data-rv="hide">' + esc(r.hide) + '</button>') + '</div></div>';
+    }
+    async function openReviews() {
+        if (!isOwner()) return;
+        const t = T(), o = shell('fbk-inbox fbk-revs', t.inbox, tabs('rv') + '<div class="fbk-list"><p class="fbk-hint">' + esc(t.loading) + '</p></div>');
+        const paint = rows => { const l = o.querySelector('.fbk-list'); if (l) l.innerHTML = rows.length ? rows.map(revRow).join('') : '<p class="fbk-hint">' + esc(rv().none) + '</p>'; const tb = o.querySelector('.fbk-tabs'); if (tb) tb.outerHTML = tabs('rv'); };
+        try { paint(await loadReviews()); } catch (e) { const l = o.querySelector('.fbk-list'); if (l) l.innerHTML = '<p class="fbk-hint">' + esc(rv().fail) + '</p>'; }
+        o.addEventListener('click', async e => {
+            const b = e.target.closest('[data-rv]'); if (!b) return; const card = b.closest('.fbk-rv'), uid = card && card.dataset.uid; if (!uid) return;
+            b.disabled = true;
+            try { const c = await client(); if (!c) throw new Error('offline'); const patch = b.dataset.rv === 'ok' ? { approved: true, hidden: false } : { hidden: true };
+                const r = await c.from('app_reviews').update(patch).eq('user_id', uid); if (r.error) throw r.error; paint(await loadReviews()); }
+            catch (x) { b.disabled = false; const l = o.querySelector('.fbk-list'); if (l) l.insertAdjacentHTML('afterbegin', '<p class="fbk-hint">' + esc(rv().fail) + '</p>'); }
+        });
+    }
+    document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-fbtab]'); if (!b || !b.closest('.fbk-ov')) return; if (b.dataset.fbtab === 'rv') openReviews(); else openInbox(); });
+    /* the count of reviews waiting shows on the tab as soon as the inbox opens */
+    const _oi = openInbox;
+    window.LowiFeedback = { open: openSend, openReviews,
+        openInbox: async function () { await _oi(); try { await loadReviews(); const tb = document.querySelector('.fbk-inbox:not(.fbk-revs) .fbk-tabs'); if (tb) tb.outerHTML = tabs('fb'); } catch (e) { } }, close: () => closeShell(false), isOwner, _S: S, _I: I };
 })();

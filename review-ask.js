@@ -26,17 +26,17 @@
     en: { title: 'Eman needs your support', write: 'Write a review', later: 'Later', no: 'No thanks', listen: 'Listen', stop: 'Stop',
       h: 'Rate LOWiSPIKE', starsQ: 'How do you like the app?', ph: 'What do you like? What could be better?', about: 'About the app itself, not about your results.',
       voice: 'Voice note (optional)', rec: 'Record a voice note', recing: 'Recording… tap to stop', del: 'Delete', send: 'Send review', busy: 'Sending…',
-      need: 'Pick the stars and add a few words or a voice note.', thanks: 'Thank you!', thanksT: 'Your review is on the website. Your companion got the XP.', thanksAgain: 'Your review is updated.', done: 'Done',
+      need: 'Pick the stars and add a few words or a voice note.', thanks: 'Thank you!', thanksT: 'Your companion got the XP. Your review shows on the website once Eman has read it.', thanksAgain: 'Your review is updated.', done: 'Done',
       err: 'Could not send it. Check your connection and try again.', signin: 'Sign in to leave a review.', mic: 'The microphone is off. Allow it in your phone settings, or just type.', shows: 'Shows on the website with your first name and profile picture.' },
     de: { title: 'Eman braucht deine Unterstützung', write: 'Bewertung schreiben', later: 'Später', no: 'Nein danke', listen: 'Anhören', stop: 'Stopp',
       h: 'LOWiSPIKE bewerten', starsQ: 'Wie gefällt dir die App?', ph: 'Was gefällt dir? Was könnte besser sein?', about: 'Über die App selbst, nicht über deine Ergebnisse.',
       voice: 'Sprachnachricht (optional)', rec: 'Sprachnachricht aufnehmen', recing: 'Nimmt auf… tippen zum Stoppen', del: 'Löschen', send: 'Bewertung senden', busy: 'Wird gesendet…',
-      need: 'Wähl die Sterne und schreib ein paar Worte oder nimm eine Sprachnachricht auf.', thanks: 'Danke!', thanksT: 'Deine Bewertung ist auf der Webseite. Dein Begleiter hat die XP bekommen.', thanksAgain: 'Deine Bewertung ist aktualisiert.', done: 'Fertig',
+      need: 'Wähl die Sterne und schreib ein paar Worte oder nimm eine Sprachnachricht auf.', thanks: 'Danke!', thanksT: 'Dein Begleiter hat die XP bekommen. Deine Bewertung erscheint auf der Webseite, sobald Eman sie gelesen hat.', thanksAgain: 'Deine Bewertung ist aktualisiert.', done: 'Fertig',
       err: 'Senden hat nicht geklappt. Prüf deine Verbindung und versuch es nochmal.', signin: 'Melde dich an, um eine Bewertung zu schreiben.', mic: 'Das Mikrofon ist aus. Erlaub es in den Handy-Einstellungen oder schreib einfach.', shows: 'Erscheint auf der Webseite mit deinem Vornamen und Profilbild.' },
     es: { title: 'Eman necesita tu apoyo', write: 'Escribir una reseña', later: 'Más tarde', no: 'No, gracias', listen: 'Escuchar', stop: 'Parar',
       h: 'Valora LOWiSPIKE', starsQ: '¿Qué te parece la app?', ph: '¿Qué te gusta? ¿Qué podría mejorar?', about: 'Sobre la app en sí, no sobre tus resultados.',
       voice: 'Nota de voz (opcional)', rec: 'Grabar nota de voz', recing: 'Grabando… toca para parar', del: 'Borrar', send: 'Enviar reseña', busy: 'Enviando…',
-      need: 'Elige las estrellas y añade unas palabras o una nota de voz.', thanks: '¡Gracias!', thanksT: 'Tu reseña está en la web. Tu compañero recibió los XP.', thanksAgain: 'Tu reseña está actualizada.', done: 'Listo',
+      need: 'Elige las estrellas y añade unas palabras o una nota de voz.', thanks: '¡Gracias!', thanksT: 'Tu compañero recibió los XP. Tu reseña aparece en la web cuando Eman la haya leído.', thanksAgain: 'Tu reseña está actualizada.', done: 'Listo',
       err: 'No se pudo enviar. Revisa tu conexión e inténtalo otra vez.', signin: 'Inicia sesión para dejar una reseña.', mic: 'El micrófono está desactivado. Actívalo en los ajustes o escribe.', shows: 'Aparece en la web con tu nombre y foto de perfil.' }
   };
   const lang = () => { try { const l = (localStorage.getItem('lowispike.lang') || D.documentElement.lang || 'en').slice(0, 2); return TX[l] ? l : 'en'; } catch (e) { return 'en'; } };

@@ -145,3 +145,20 @@ html[data-theme="light"] .fbk-recbox { background: rgba(255, 59, 48, .08); }
 /* Nov 5 (mic fix testing): the floating bottom-centre close button sat on top of "Send feedback" on an iPhone-sized screen.
    Like the other sheets, the feedback sheet ends with room for it, so Send (and the inbox list end) can scroll above it. */
 html.lw-bx-on .fbk-body { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 84px); }
+/* 29 Nov 2026: Feedback | Reviews tabs in the owner's inbox, review cards with Approve / Hide */
+.fbk-tabs { display: flex; gap: 6px; padding: 4px; margin: 0 0 12px; border-radius: 999px; background: rgba(255, 255, 255, .06); }
+.fbk-tab { flex: 1; min-height: 44px; border: 0; border-radius: 999px; background: none; color: inherit; font: inherit; font-weight: 800; font-size: 15px; }
+.fbk-tab.on { background: rgba(124, 196, 255, .22); box-shadow: inset 0 0 0 1px rgba(124, 196, 255, .5); }
+.fbk-tab i { font-style: normal; display: inline-block; min-width: 20px; padding: 0 6px; margin-left: 4px; border-radius: 10px; background: #e0484f; color: #fff; font-size: 12px; line-height: 20px; }
+.fbk-rv { padding: 12px; margin: 0 0 10px; border-radius: 16px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .1); }
+.fbk-rvh { display: flex; align-items: center; gap: 10px; } .fbk-rvh img, .fbk-rva { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; display: grid; place-items: center; background: rgba(255, 255, 255, .12); font-weight: 800; }
+.fbk-rvh > span { flex: 1; min-width: 0; } .fbk-rvh b { display: block; } .fbk-rvh small { color: #f3c64a; } .fbk-rvh small em { color: rgba(255, 255, 255, .25); font-style: normal; }
+.fbk-rvs { font-style: normal; font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 999px; }
+.fbk-rvs.wait { background: #d98e12; color: #fff; } .fbk-rvs.live { background: #1fa95e; color: #fff; } .fbk-rvs.hiddenL { background: rgba(255, 255, 255, .15); }
+.fbk-rv p { margin: 8px 0 0; line-height: 1.4; } .fbk-rvt { opacity: .8; font-style: italic; } .fbk-rv audio { width: 100%; margin-top: 8px; }
+.fbk-rvb { display: flex; gap: 8px; margin-top: 10px; } .fbk-rvb .fbk-btn { flex: 1; min-height: 46px; }
+.fbk-rvh img, .fbk-rva { flex: none; }
+.fbk-rvb .fbk-btn { border-radius: 999px; border: 1px solid rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .08); color: inherit; font: inherit; font-weight: 800; }
+.fbk-rvb .fbk-btn.fbk-pri { background: #1fa95e; border-color: transparent; color: #fff; }
+.fbk-inbox .fbk-head h2 { padding-left: 54px; }
+.fbk-rvh > .fbk-rva { flex: 0 0 40px; width: 40px; }

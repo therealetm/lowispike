@@ -914,9 +914,16 @@ async function sendPhoto(){if(photoBusy||!pendingPhoto)return;const bot=sel&&bot
   if(!body){const path=scope+'/chat-'+pin.id+'.jpg';if(!pin.src)pin.src=await mediaUpload(path,pin.blob,['image/jpeg']);
   body=(tag?tag+' ':'')+K.photoBody(pin.src,cap);if(!K.photo(body,scope))throw new Error('url');}
   if(pendingPhoto===pin)clearPhoto();const left=K.afterCaption(ds.draft,draftState().draft);draft(left.text,left.reply);const inp=D.getElementById('cmInput');if(inp)inp.value=left.text;notice='';photoBusy=false;
-  if(bot){botSay(bot.uid,'me',body);botAnswer(bot,tr('botPicR'));}else await store.submitPhoto(name,body,pin.id,ds.draft.reply||null,md);}
+  if(bot){botSay(bot.uid,'me',body);botAnswer(bot,tr('botPicR'));}else{await store.submitPhoto(name,body,pin.id,ds.draft.reply||null,md);if(food)logChatMeal(food,body,pin.id);}}
  catch(e){photoBusy=false;notice=tr('photoFailed');}
  photoBusy=false;refresh();}
+/* 29 Nov 2026 (Emmanuel: "He even send his food in the group but it didn't update the gap"): your own food photo sent in the chat is
+   also your meal, logged once through the one meal path (LowiVitalsBridge.logMeal: meal count, the meal gap, the same-food-once rule), so
+   the Home gap and the meal count move. Only a photo the food check read as food (or that you told it about); never a bot chat. */
+function logChatMeal(food,body,pid){try{const V=W.LowiVitalsBridge;if(!V||!V.logMeal)return null;const ph=K.photo(body,scope),title=String((ph&&ph.meal&&ph.meal.name)||food.title||food.base||'').trim().slice(0,100);if(!title)return null;
+ const tot=food.total||{},mac={};['kcal','protein','carbs','sugar','fiber','fat'].forEach(k=>{if(tot[k]!=null&&isFinite(+tot[k]))mac[k]=+tot[k];});
+ const lvl={low:'low',mid:'medium',medium:'medium',high:'high'}[food.lvl]||'';const seed={id:'chat:'+pid,t:title,macros:Object.keys(mac).length?mac:null,photo:'',via:'chat'};if(lvl)seed.lvl=lvl;
+ return V.logMeal(seed);}catch(e){return null;}}
 /* ---- Oct 16 (E-man on iPad): shared media upload, voice notes, the connection stream ---- */
 /* Oct 22 (Log a meal → Share to Community): opt-in, one tap at a time, never automatic. Uploads the meal photo to <uid>/meal-<id>.jpg and posts
    it to the current Community room through the same outbox as a chat photo, so report/block/delete work on it like any message. */

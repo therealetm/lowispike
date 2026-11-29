@@ -134,7 +134,8 @@ test('every product gets its own picture: Kräuterquark and Speisequark differ, 
   assert.notStrictEqual(strip(a), strip(b), 'two quarks, two pictures'); assert.match(a, /#3f8f4a/, 'Kräuter is green'); assert.match(a, />Kräuterquark</);
   assert.match(K._pack({ k: 'mince', name: 'QS Putenhackfl. gew.' }), /<path d="M4 30h56l-5 24H9z" fill="#1d1d1f"\/>/, 'meat comes on a tray');
   assert.match(K._pack({ k: 'eggs', name: 'Bunte Eier' }), /#e6b48a/, 'coloured eggs in the box');
-  assert.match(K._art({ k: 'pepper', name: 'Paprika rot, spitz' }), /hue-rotate\(-95deg\)/, 'a red pepper is red');
+  // changed 29 Nov 2026 (fifth pass, flat Challenge-style pictures): a red pepper is drawn red, not tinted
+  assert.match(K._art({ k: 'pepper', name: 'Paprika rot, spitz' }), /fill="#e5533d"/, 'a red pepper is red');
   const h = R('fridge-kitchen.js');
   assert.match(h, /function photo2\(src, it, cls\)/); assert.match(h, /this\.src=this\.dataset\.fb/, 'a broken shop photo falls back, never a question mark');
 });
@@ -150,7 +151,8 @@ test('a real cooking counter: slice by swiping, pan, pot, air fryer, oven, bowl,
   const h = R('fridge-kitchen.js'), c = R('fridge-kitchen.css');
   for (const a of ['pan', 'pot', 'fryer', 'oven']) assert.match(h, new RegExp("if \\(m === '" + a + "'\\) return '<div class=\"kg-ap kg-ap-" + a), a);
   assert.match(h, /return '<div class="kg-ap kg-ap-bowl/);
-  assert.match(h, /kind: bd\.classList\.contains\('kg-swipe'\) \? 'cut'/, 'swipe across the food to cut');
+  // changed 29 Nov 2026 (fifth pass): the board knows pour (hold) and cut (swipe through the food)
+  assert.match(h, /kind: bd\.classList\.contains\('kg-swipe'\) \? \(act === 'add' \? 'pour' : 'cut'\)/, 'swipe across the food to cut');
   assert.match(h, /if \(m !== 'pot' && !ck\.asked && ck\.prog >= \.32\)/, 'the air fryer and the oven ask you to shake or turn');
   assert.match(h, /SFX\.play\('ding'\)/); assert.match(h, /SFX\.start\(m === 'pan' \? 'sizzle'/);
   assert.match(h, /W\.LowiSFX\.on\(\) && W\.LowiSFX\.vol\(\) > 0/, 'the sounds follow the app sound switch');
@@ -220,4 +222,30 @@ test('one product, one line: shortened receipt names merge, kitchen food is in t
   assert.match(h, /a === 'ansave'/); assert.match(h, /addBuy: \['Add a purchase', 'Einkauf hinzufügen', 'Añadir una compra'\]/);
   assert.match(c, /\.kg-tr > span:first-child \{ grid-column: 1 \/ -1;/, 'the full name has its own line');
   assert.match(h, /const head = \(title, act\) => '<div class="kg-sh-h"><button type="button" class="kg-close kg-bk2" data-kg="' \+ \(act \|\| 'shut'\) \+ '" aria-label="'/, 'every sheet has its own Back');
+});
+// 29 Nov 2026, fifth pass (Emmanuel: "you literally already once made emojis. Look at the challenge room ... You could have continued
+// on doing it in this style ... the challenge room ... there's no back button ... remove it from there completely and put it into the
+// supermarket ... The cutting isn't even really cutting ... Frischkäse-Packung and I'm cutting Frischkäse instead of pouring it").
+test('every food is drawn in the Challenge room style (flat, food colours, warm grey plate), the package only for soft food', () => {
+  const { K } = boot();
+  for (const k of Object.keys(K.CAT)) { const a = K._art({ k, name: '' }); assert.match(a, /^<svg class="kg-svg" viewBox="0 0 64 64"/, k); assert.ok(!/Gradient/.test(a), k + ' is flat'); }
+  const h = R('fridge-kitchen.js');
+  assert.match(h, /const P_ = '#d9d2c0'/, 'the Challenge plate colour');
+  assert.match(h, /const SPOON = k => \/\^\(quark\|cottage\|creamcheese\|yogurt\|butter\|cream\)\$\/\.test\(k\);/, 'soft food is spooned, never cut');
+  assert.match(h, /\/\^\(milk\|cream\|oil\|juice\|cola\|water\|salt\|seeds\|honey\|coffee\|tea\|quark\|cottage\|creamcheese\|yogurt\|butter\)\$\/\.test\(k\)\) \? 'add'/);
+  assert.match(h, /const foodArt = g => art\(\{ k: g\.k, name: g\.k \? '' : g\.name \}\);/, 'the food on the board is the food, not its package');
+});
+test('cutting splits the food where the knife goes through; pouring tips the tub; eggs crack open', () => {
+  const h = R('fridge-kitchen.js'), c = R('fridge-kitchen.css');
+  assert.match(h, /function cutAt\(f\)/); assert.match(h, /const x = last\[0\] \+ \(e\.clientX - last\[0\]\) \* \(cy - last\[1\]\) \/ \(e\.clientY - last\[1\]\);/, 'the cut is where the swipe crossed the food');
+  assert.match(h, /function cutPieces\(g\)/); assert.match(c, /\.kg-pouring \.kg-pourable \{ transform: translate\(34%, 46%\) rotate\(-68deg\); \}/);
+  assert.match(h, /const EGG2 = st2 =>/); assert.match(c, /\.kg-egg\.s2 \.kg-yolk \{ animation: kgYolk/);
+});
+test('the weekly challenge lives in the kitchen, with the kitchen Back, and its dishes are cookable', () => {
+  const h = R('fridge-kitchen.js'), c = R('fridge-kitchen.css');
+  assert.match(h, /function openChallenge\(\) \{ open\(\); go\('challenge'\); return true; \}/);
+  assert.match(h, /if \(a === 'chalback'\) \{ const sh2 = ov\.querySelector\('#cwkPane \.cwk-sheet'\);/, 'Back closes the recipe (and its voice) first');
+  assert.match(h, /function fawRecipes\(\)/); assert.match(h, /return fawRecipes\(\)\.concat\(a\);/);
+  assert.match(c, /\.kg-chal \.cwk-pane \{ position: absolute !important;/);
+  assert.match(R('challenge-week.js'), /if \(W\.LowiKitchen && W\.LowiKitchen\.openChallenge\)/, 'a shared challenge link opens the kitchen');
 });

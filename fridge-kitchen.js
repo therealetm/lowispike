@@ -364,6 +364,89 @@
         return '<span class="kg-slices">' + h + '</span>';
     }
 
+
+    /* ---------- the food pictures, in the Challenge's own flat style (29 Nov 2026, fifth pass) ----------
+       Emmanuel: "you literally already once made emojis. Look at the challenge room ... You could have continued on doing it in this style."
+       So every food of the kitchen is drawn like the Challenge dishes (faw-core.js ICONS): flat shapes, real food colours, a warm grey plate
+       or bowl (#d9d2c0), no outlines, no gradients, 64 x 64. The same pictures are used on the shelves, in the market, on the board and in
+       the pan, so the cooking game shows the very food you bought. */
+    const P_ = '#d9d2c0', P2 = '#b9b19c', RED = '#e5533d', GRN = '#6cc070', LGRN = '#9bd36a', DGRN = '#3f8f4a', YEL = '#ffc533', ORG = '#f2b04a', CRM = '#fff6e0', BRN = '#6b4226', WHT = '#fbfaf7';
+    const fs_ = inner => '<svg class="kg-svg" viewBox="0 0 64 64" width="1em" height="1em" aria-hidden="true">' + inner + '</svg>';
+    const plate = (y) => '<ellipse cx="32" cy="' + (y || 50) + '" rx="26" ry="7" fill="' + P_ + '"/>';
+    const bowl = (fill) => '<path d="M8 32h48a24 22 0 0 1-48 0z" fill="' + P_ + '"/><path d="M8 32h48v3H8z" fill="' + P2 + '"/>' + (fill || '');
+    const tub = (band, top, label) => '<path d="M12 22h40l-4 32a4 4 0 0 1-4 3H20a4 4 0 0 1-4-3z" fill="' + WHT + '"/><path d="M14 32h36l-1.3 10H15.3z" fill="' + band + '"/>' + (label ? '<text x="32" y="40" font-size="6" font-weight="900" fill="#fff" text-anchor="middle" font-family="system-ui,sans-serif">' + label + '</text>' : '') + '<ellipse cx="32" cy="22" rx="20" ry="5" fill="#ece7dc"/>' + (top || '');
+    const dots = (pts, r, c) => pts.map(p => '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + (p[2] || r) + '" fill="' + c + '"/>').join('');
+    const FLAT = {
+        eggs: () => fs_(plate(52) + '<ellipse cx="24" cy="36" rx="12" ry="15" fill="' + CRM + '"/><ellipse cx="42" cy="38" rx="11" ry="14" fill="#f3e3c3"/><ellipse cx="20" cy="30" rx="3" ry="5" fill="#fff"/>'),
+        milk: () => fs_('<path d="M18 18l5-10h18l5 10z" fill="#d6e6f5"/><rect x="18" y="18" width="28" height="40" rx="3" fill="' + WHT + '"/><rect x="18" y="30" width="28" height="14" fill="#4a90d9"/><path d="M26 37c2-3 4-3 6 0s4 3 6 0" stroke="#fff" stroke-width="2" fill="none"/>'),
+        cheese: () => fs_(plate(50) + '<path d="M10 44l38-22 8 6v16z" fill="' + YEL + '"/><path d="M10 44l38-22 8 6-46 16z" fill="#ffd966"/>' + dots([[30, 40, 3], [44, 36, 2.5], [22, 44, 2]], 3, '#e0a52a')),
+        creamcheese: () => fs_('<ellipse cx="32" cy="46" rx="22" ry="8" fill="' + P2 + '"/><rect x="10" y="30" width="44" height="16" fill="' + WHT + '"/><ellipse cx="32" cy="30" rx="22" ry="8" fill="#e6edf5"/><rect x="10" y="36" width="44" height="4" fill="#4a90d9"/><ellipse cx="32" cy="30" rx="13" ry="4" fill="#fff"/>'),
+        cottage: () => fs_(tub(GRN, dots([[22, 20, 4], [29, 17, 4.5], [37, 17, 4.5], [44, 20, 4], [26, 22, 3.5], [34, 21, 4], [40, 23, 3]], 4, '#fff'))),
+        quark: () => fs_(tub('#4a90d9', '<ellipse cx="32" cy="22" rx="17" ry="3.6" fill="#fff"/><path d="M24 22c4-3 12-3 15 0" stroke="#e3e8ee" stroke-width="2" fill="none" stroke-linecap="round"/>', 'QUARK')),
+        yogurt: () => fs_(tub('#e5739a', '<ellipse cx="32" cy="22" rx="17" ry="3.6" fill="#fff"/>') + '<path d="M40 6l-6 18" stroke="#c9ced6" stroke-width="3.5" stroke-linecap="round"/>'),
+        butter: () => fs_(plate(48) + '<path d="M14 38l14-8h24v10l-14 8H14z" fill="#ffe08a"/><path d="M14 38l14-8h24l-14 8z" fill="#fff0b3"/><path d="M38 38v10" stroke="#f2c94c" stroke-width="2"/>'),
+        cream: () => fs_('<path d="M20 20l4-8h16l4 8z" fill="#e8d6a8"/><rect x="20" y="20" width="24" height="38" rx="3" fill="' + WHT + '"/><rect x="20" y="30" width="24" height="12" fill="' + YEL + '"/>'),
+        turkey: () => fs_(plate(50) + '<path d="M10 42c4-10 20-12 30-7 5 3 4 10-3 12-10 3-25 3-27-5z" fill="#f2c6b3"/><path d="M24 34c5-8 22-9 30-2 4 5 0 11-7 11-9 1-21-2-23-9z" fill="#f7d6c6"/><path d="M30 32c6-2 14-1 18 2M16 40c6-2 12-2 18 0" stroke="#e0a58f" stroke-width="1.6" fill="none"/>'),
+        chicken: () => fs_('<path d="M30 40c-10 2-18-6-16-16s14-14 22-8 6 18-6 24z" fill="#e0a04a"/><path d="M28 40l10 10" stroke="' + CRM + '" stroke-width="6" stroke-linecap="round"/><circle cx="40" cy="52" r="4" fill="' + CRM + '"/><circle cx="44" cy="48" r="4" fill="' + CRM + '"/><path d="M20 22c4-4 10-4 14 0" stroke="#f2c27a" stroke-width="3" fill="none" stroke-linecap="round"/>'),
+        beef: () => fs_(plate(50) + '<path d="M10 36c2-12 18-18 32-14 12 3 16 14 10 20-8 8-38 8-42-6z" fill="#c9404c"/><path d="M14 36c2-8 14-13 26-11" stroke="#f3d3d0" stroke-width="3" fill="none"/><circle cx="40" cy="36" r="4" fill="#f3d3d0"/>'),
+        mince: () => fs_('<path d="M6 32h52l-5 22H11z" fill="#2b2b2e"/>' + dots([[14, 30], [20, 27], [26, 30], [32, 26], [38, 29], [44, 27], [50, 30], [17, 34], [24, 35], [31, 33], [38, 35], [46, 34], [52, 35]], 4.2, '#c9404c') + dots([[18, 30], [29, 30], [41, 31], [49, 32], [23, 33], [35, 30]], 2, '#f08a90') + '<path d="M6 26h52" stroke="#fff" stroke-width="1.5" opacity=".5"/>'),
+        pork: () => fs_(plate(50) + '<path d="M12 40c0-10 10-16 22-16s20 6 20 14-10 12-22 12-20-2-20-10z" fill="#f0a3a8"/><path d="M12 40c0-10 10-16 22-16" stroke="#fff0f0" stroke-width="4" fill="none"/><path d="M46 30l8-6" stroke="' + CRM + '" stroke-width="5" stroke-linecap="round"/>'),
+        fish: () => fs_(plate(50) + '<path d="M8 38c8-10 22-13 34-7l10-7v26l-10-7c-12 6-26 3-34-5z" fill="#e8edf2"/><path d="M8 38c8-10 22-13 34-7" stroke="#b9c3cf" stroke-width="2.5" fill="none"/><circle cx="18" cy="36" r="2.5" fill="#2b2118"/>'),
+        salmon: () => fs_(plate(50) + '<path d="M8 40c6-14 28-18 48-10-2 12-20 20-38 18-6 0-10-3-10-8z" fill="#f28a5c"/>' + [18, 27, 36, 45].map(x => '<path d="M' + x + ' 29c3 5 3 11 0 16" stroke="#ffd2bd" stroke-width="2.2" fill="none"/>').join('')),
+        shrimp: () => fs_(plate(52) + '<path d="M44 20c10 6 10 22-2 28-10 5-22 2-26-6 8 4 18 3 22-3 4-6 2-14-4-17z" fill="#f2864a"/><path d="M40 26c3 4 3 10-1 14M34 30c2 3 2 7 0 10" stroke="#ffc3a1" stroke-width="2" fill="none"/><path d="M44 20l8-8M46 22l10-4" stroke="#f2864a" stroke-width="2" stroke-linecap="round"/>'),
+        bacon: () => fs_(plate(50) + '<path d="M8 30c6-6 12 6 18 0s12 6 18 0 10 4 12 2v8c-2 2-6-6-12 0s-12-6-18 0-12-6-18 0z" fill="#c9404c"/><path d="M8 34c6-6 12 6 18 0s12 6 18 0 10 4 12 2" stroke="#f7c6c0" stroke-width="2.5" fill="none"/>'),
+        sausage: () => fs_(plate(50) + '<rect x="8" y="30" width="48" height="14" rx="7" fill="#b5653a"/><path d="M16 34h32" stroke="#d98a5a" stroke-width="2.5" stroke-linecap="round"/>'),
+        tofu: () => fs_(plate(50) + '<path d="M14 30l14-8 22 6-14 9z" fill="#fffdf2"/><path d="M14 30l22 7v14l-22-7z" fill="#f2ecd8"/><path d="M36 37l14-9v14l-14 9z" fill="#e3d9bb"/>'),
+        broccoli: () => fs_('<path d="M28 34h8l3 22h-14z" fill="' + LGRN + '"/>' + dots([[20, 26, 10], [32, 18, 11], [44, 26, 10], [32, 30, 9]], 10, GRN) + dots([[18, 22], [30, 14], [42, 22], [36, 26]], 3, DGRN)),
+        cauliflower: () => fs_('<path d="M10 36c0-6 4-10 8-8l-2 12zM54 36c0-6-4-10-8-8l2 12z" fill="' + GRN + '"/>' + dots([[22, 28, 10], [32, 22, 11], [42, 28, 10], [32, 34, 9]], 10, CRM) + dots([[20, 26], [31, 19], [41, 25], [34, 31]], 2.4, '#efe3c3') + '<path d="M16 38c8 10 24 10 32 0l-4 12H20z" fill="' + GRN + '"/>'),
+        lettuce: () => fs_('<path d="M32 56C14 56 8 40 12 28c4 6 8 6 10 4-2-10 4-20 10-22 6 2 12 12 10 22 2 2 6 2 10-4 4 12-2 28-20 28z" fill="' + LGRN + '"/><path d="M32 54V22M32 40l-8-8M32 34l8-8" stroke="#dff2c8" stroke-width="2.5" stroke-linecap="round"/>'),
+        spinach: () => fs_('<path d="M12 46c-4-14 6-28 20-30-2 14-8 26-20 30z" fill="' + DGRN + '"/><path d="M52 46c4-14-6-28-20-30 2 14 8 26 20 30z" fill="' + GRN + '"/><path d="M32 54c-8-8-8-24 0-36 8 12 8 28 0 36z" fill="#2f7d32"/><path d="M32 54V22" stroke="#9bd36a" stroke-width="2"/>'),
+        cucumber: () => fs_('<rect x="8" y="22" width="44" height="16" rx="8" fill="#3f8f4a" transform="rotate(-20 30 30)"/><circle cx="46" cy="46" r="9" fill="#cfe8a8"/><circle cx="46" cy="46" r="9" fill="none" stroke="#3f8f4a" stroke-width="2.5"/>' + dots([[43, 44], [49, 45], [46, 49]], 1.4, '#9bd36a')),
+        pickles: () => fs_('<rect x="18" y="6" width="28" height="8" rx="2" fill="' + DGRN + '"/><rect x="14" y="14" width="36" height="44" rx="8" fill="#e3efcf"/>' + [[24, 26], [33, 24], [41, 28], [27, 42], [38, 44]].map(p => '<ellipse cx="' + p[0] + '" cy="' + p[1] + '" rx="5" ry="10" fill="' + GRN + '"/>').join('')),
+        tomato: () => fs_('<circle cx="32" cy="36" r="20" fill="' + RED + '"/><path d="M22 18l10 6 10-6-4 8 8 2-10 2-4 6-4-6-10-2 8-2z" fill="' + GRN + '"/><ellipse cx="24" cy="32" rx="4" ry="6" fill="#ff8a73"/>'),
+        pepper: () => fs_('<path d="M16 26c0-6 6-8 10-6 2-2 10-2 12 0 4-2 10 0 10 6 2 14-2 28-16 30-14-2-18-16-16-30z" fill="' + GRN + '"/><path d="M32 20v-8c0-2 4-4 6-2" stroke="#3f8f4a" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M24 28c0 10 2 18 6 22" stroke="#9bd36a" stroke-width="3" fill="none"/>'),
+        carrot: () => fs_('<path d="M16 50l28-30c4 4 6 8 4 12L22 56c-4 2-8-2-6-6z" fill="#ff9533"/><path d="M44 20c0-8 6-12 12-10-2 6-6 10-12 10zM44 20c-6-2-8-8-6-14 6 2 8 8 6 14z" fill="' + GRN + '"/><path d="M28 40l4 4M24 46l3 3M34 32l4 4" stroke="#e0741a" stroke-width="2"/>'),
+        zucchini: () => fs_('<rect x="6" y="24" width="50" height="16" rx="8" fill="#2f6f3a" transform="rotate(-15 30 32)"/><path d="M12 36c10-6 26-10 38-10" stroke="#5fa86a" stroke-width="2" fill="none"/><rect x="50" y="18" width="8" height="6" rx="2" fill="' + LGRN + '" transform="rotate(-15 54 21)"/>'),
+        mushroom: () => fs_('<path d="M26 34h12l2 20H24z" fill="' + CRM + '"/><path d="M8 36c0-14 10-22 24-22s24 8 24 22z" fill="#b5764a"/>' + dots([[22, 26], [36, 22], [44, 30]], 2.6, '#d9a679') + '<path d="M8 36h48" stroke="#8a5530" stroke-width="2"/>'),
+        avocado: () => fs_('<path d="M32 6c10 0 16 14 20 24 6 16-4 28-20 28S6 46 12 30C16 20 22 6 32 6z" fill="#3f6b2a"/><path d="M32 12c8 0 12 12 15 20 4 12-3 20-15 20s-19-8-15-20c3-8 7-20 15-20z" fill="#d6e99a"/><circle cx="32" cy="38" r="9" fill="#8a5530"/><circle cx="29" cy="35" r="2.5" fill="#b5764a"/>'),
+        berries: () => fs_(plate(52) + dots([[22, 38, 9], [38, 36, 9], [30, 26, 9], [44, 46, 7], [18, 48, 6]], 8, '#4b4fb8') + dots([[22, 34], [38, 32], [30, 22], [44, 43]], 2, '#8f93ea')),
+        strawberry: () => fs_('<path d="M12 26c0-6 8-8 20-8s20 2 20 8c0 14-10 28-20 30-10-2-20-16-20-30z" fill="' + RED + '"/><path d="M20 18l12 6 12-6-6 8h-12z" fill="' + GRN + '"/>' + dots([[22, 30], [32, 30], [42, 30], [26, 38], [38, 38], [32, 46]], 1.6, '#ffd966')),
+        lemon: () => fs_('<ellipse cx="32" cy="34" rx="22" ry="16" fill="#ffd93b" transform="rotate(-20 32 34)"/><path d="M50 22l6-4M14 46l-6 4" stroke="#ffd93b" stroke-width="5" stroke-linecap="round"/><ellipse cx="26" cy="30" rx="6" ry="3" fill="#fff0a0" transform="rotate(-20 26 30)"/>'),
+        olives: () => fs_(plate(52) + '<ellipse cx="24" cy="38" rx="9" ry="12" fill="#7f9a3a"/><ellipse cx="40" cy="38" rx="9" ry="12" fill="#6b8530"/><circle cx="24" cy="36" r="3" fill="#e5533d"/><path d="M40 26c4-10 10-14 16-14" stroke="' + GRN + '" stroke-width="3" fill="none"/>'),
+        juice: () => fs_('<path d="M16 12h32l-4 44H20z" fill="#ffe2b0" opacity=".9"/><path d="M18 24h28l-3 32H21z" fill="#ff9f1c"/><circle cx="46" cy="16" r="8" fill="#ffb02e"/><path d="M40 6l-6 30" stroke="#e5533d" stroke-width="3"/>'),
+        cola: () => fs_('<path d="M16 12h32l-4 44H20z" fill="#e8dcc0" opacity=".6"/><path d="M18 22h28l-3 34H21z" fill="#4a2c1a"/>' + dots([[28, 34], [36, 42], [26, 48]], 1.6, '#c9a27a') + '<path d="M38 4l-4 30" stroke="#e5533d" stroke-width="3"/>'),
+        cake: () => fs_(plate(52) + '<path d="M10 44l26-24 18 10v14z" fill="#f6e3b8"/><path d="M10 44l26-24 18 10-44 14z" fill="#ffd9e0"/><path d="M10 38l26-14 18 8" stroke="#e5484d" stroke-width="3" fill="none"/><circle cx="36" cy="18" r="4" fill="' + RED + '"/>'),
+        water: () => fs_('<rect x="26" y="4" width="12" height="7" rx="2" fill="#3a8fd1"/><path d="M26 11h12l4 8v34a5 5 0 0 1-5 5H27a5 5 0 0 1-5-5V19z" fill="#bfe6fa"/><path d="M22 30h20v14H22z" fill="#6cc3f0"/>'),
+        apple: () => fs_('<path d="M32 18c-6-4-22-4-22 14 0 14 10 24 22 22 12 2 22-8 22-22 0-18-16-18-22-14z" fill="' + RED + '"/><path d="M32 18c0-6 2-10 6-12" stroke="' + BRN + '" stroke-width="3" fill="none"/><path d="M34 12c4-6 12-6 14-2-4 4-10 4-14 2z" fill="' + GRN + '"/><ellipse cx="20" cy="30" rx="3" ry="6" fill="#ff8a73"/>'),
+        banana: () => fs_('<path d="M10 22c4 20 22 32 44 26-2 6-8 10-16 10C20 58 6 44 8 24z" fill="#ffd93b"/><path d="M10 22c6 16 20 26 40 24" stroke="#e0b42a" stroke-width="2.5" fill="none"/><path d="M8 22l2-6 3 6z" fill="' + BRN + '"/>'),
+        onion: () => fs_('<path d="M32 12c-2 6-20 12-20 28 0 10 8 16 20 16s20-6 20-16c0-16-18-22-20-28z" fill="#e0a77a"/><path d="M32 12c-2 8-10 14-10 28M32 12c2 8 10 14 10 28" stroke="#c98a5a" stroke-width="2" fill="none"/><path d="M28 56h8" stroke="#8a5530" stroke-width="3"/>'),
+        garlic: () => fs_('<path d="M32 10c-2 8-20 14-20 28 0 10 8 16 20 16s20-6 20-16c0-14-18-20-20-28z" fill="' + WHT + '"/><path d="M32 18c-4 8-8 14-8 30M32 18c4 8 8 14 8 30M32 18v34" stroke="#e3dccb" stroke-width="2.2" fill="none"/>'),
+        potato: () => fs_(plate(52) + '<path d="M12 36c0-12 12-18 24-16s18 10 16 20-14 14-24 12-16-6-16-16z" fill="#d9a65a"/>' + dots([[24, 32], [38, 30], [32, 42], [44, 40]], 1.8, '#a8762e')),
+        sweetpotato: () => fs_(plate(52) + '<path d="M8 40c4-10 20-16 34-14s16 8 14 14-14 10-28 8-22-2-20-8z" fill="#b84a5a"/><path d="M48 34c4 2 8 0 10-2" stroke="#b84a5a" stroke-width="3" stroke-linecap="round"/>' + dots([[22, 38], [34, 36], [42, 42]], 1.6, '#8a2e3c')),
+        rice: () => fs_(bowl('<path d="M10 32c0-10 10-16 22-16s22 6 22 16z" fill="' + WHT + '"/>' + dots([[22, 24], [30, 20], [38, 24], [26, 28], [42, 28], [34, 27]], 1.6, '#e3dccb'))),
+        pasta: () => fs_(bowl('<path d="M10 32c0-10 10-16 22-16s22 6 22 16z" fill="' + YEL + '"/><path d="M16 28c6-6 10 2 16-4s10 4 16-2M14 32c8-4 12 2 18-2s12 2 18-1" stroke="#e0a52a" stroke-width="2" fill="none"/><circle cx="34" cy="20" r="4" fill="' + RED + '"/>')),
+        bread: () => fs_('<path d="M8 40c0-14 12-22 24-22s24 8 24 22v8a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4z" fill="#c98a45"/><path d="M18 26l5 8M30 22l4 9M42 24l3 9" stroke="#8a5420" stroke-width="2.5" stroke-linecap="round"/>'),
+        oats: () => fs_(bowl('<path d="M10 32c0-10 10-16 22-16s22 6 22 16z" fill="#e8d3a6"/>' + [[20, 24], [30, 20], [40, 24], [26, 29], [36, 28], [46, 29]].map(p => '<ellipse cx="' + p[0] + '" cy="' + p[1] + '" rx="4" ry="2.6" fill="#d7bd86" transform="rotate(30 ' + p[0] + ' ' + p[1] + ')"/>').join(''))),
+        nuts: () => fs_(plate(52) + '<path d="M14 36c0-8 8-12 14-8 6-4 14 0 14 8s-8 12-14 8c-6 4-14 0-14-8z" fill="#c98a45"/><path d="M30 44c0-8 8-12 14-8 6-4 12 0 12 8s-6 12-12 8c-6 4-14 0-14-8z" fill="#b5763a"/>' + dots([[20, 34], [28, 38], [38, 42], [46, 46]], 1.4, '#8a5420')),
+        almonds: () => fs_(plate(52) + [[20, 38, -25], [38, 34, 20], [32, 46, 75]].map(a => '<g transform="rotate(' + a[2] + ' ' + a[0] + ' ' + a[1] + ')"><path d="M' + a[0] + ' ' + (a[1] - 12) + 'c8 5 8 19 0 24-8-5-8-19 0-24z" fill="#b5763a"/><path d="M' + (a[0] - 2) + ' ' + (a[1] - 5) + 'v10" stroke="#d9a679" stroke-width="1.6"/></g>').join('')),
+        tuna: () => fs_('<ellipse cx="32" cy="50" rx="22" ry="6" fill="#8d8d94"/><rect x="10" y="26" width="44" height="24" fill="#c3c9d1"/><rect x="10" y="30" width="44" height="14" fill="#3a8fd1"/><path d="M20 37c4-4 10-4 14 0-4 4-10 4-14 0zM34 37l5-3v6z" fill="#fff"/><ellipse cx="32" cy="26" rx="22" ry="6" fill="#e3e6ea"/>'),
+        sardines: () => fs_('<rect x="6" y="20" width="52" height="30" rx="12" fill="#c3c9d1"/><rect x="10" y="24" width="44" height="22" rx="9" fill="#f2d27a"/>' + [28, 34, 40].map(y => '<path d="M12 ' + y + 'c8-5 26-5 36 0-10 5-28 5-36 0z" fill="#9aa6b5"/><path d="M48 ' + y + 'l5-3v6z" fill="#7d8794"/>').join('')),
+        mackerel: () => fs_(plate(52) + '<path d="M6 38c10-12 28-14 40-6l10-8v28l-10-8c-12 8-30 6-40-6z" fill="#8fa3b8"/>' + [18, 26, 34].map(x => '<path d="M' + x + ' 30c3 3 3 9 0 14" stroke="#3f5a78" stroke-width="2" fill="none"/>').join('') + '<circle cx="14" cy="36" r="2" fill="#1c2533"/>'),
+        beans: () => fs_(bowl(dots([[20, 26], [28, 22], [36, 24], [44, 26], [24, 30], [32, 29], [40, 30]], 5, '#b5333f') + dots([[19, 24], [27, 20], [35, 22]], 1.4, '#e57a85'))),
+        lentils: () => fs_(bowl(dots([[18, 28], [24, 24], [30, 22], [36, 24], [42, 26], [48, 29], [22, 30], [28, 28], [34, 28], [40, 30], [46, 32], [30, 18]], 3.4, '#e07a2e'))),
+        oil: () => fs_('<rect x="27" y="4" width="10" height="8" rx="2" fill="#2b2b2e"/><path d="M27 12h10v8c6 4 9 8 9 14v20a5 5 0 0 1-5 5H23a5 5 0 0 1-5-5V34c0-6 3-10 9-14z" fill="#c9b23a"/><rect x="20" y="34" width="24" height="14" rx="2" fill="' + CRM + '"/><circle cx="32" cy="41" r="4" fill="#5f7a24"/>'),
+        honey: () => fs_('<rect x="16" y="10" width="32" height="8" rx="2" fill="' + BRN + '"/><rect x="13" y="18" width="38" height="40" rx="9" fill="#f2a516"/><path d="M20 18c0 6 4 6 4 12 0 4 4 4 4 0" fill="#ffd25a"/><rect x="18" y="30" width="28" height="14" rx="3" fill="' + CRM + '"/>'),
+        salt: () => fs_('<rect x="10" y="22" width="18" height="34" rx="6" fill="' + WHT + '"/><path d="M12 22c0-8 14-8 14 0z" fill="#c3c9d1"/><rect x="36" y="22" width="18" height="34" rx="6" fill="#3a3a3e"/><path d="M38 22c0-8 14-8 14 0z" fill="#2b2b2e"/>'),
+        coffee: () => fs_(plate(54) + '<path d="M14 26h32v14a14 14 0 0 1-14 14h-4a14 14 0 0 1-14-14z" fill="' + WHT + '"/><ellipse cx="30" cy="26" rx="16" ry="4" fill="' + BRN + '"/><path d="M46 30h4a6 6 0 0 1 0 12h-4" stroke="' + WHT + '" stroke-width="4" fill="none"/><path d="M24 18c0-4 4-4 4-8M32 18c0-4 4-4 4-8" stroke="#d9d2c0" stroke-width="2.5" fill="none" stroke-linecap="round"/>'),
+        tea: () => fs_(plate(54) + '<path d="M14 26h32v14a14 14 0 0 1-14 14h-4a14 14 0 0 1-14-14z" fill="' + WHT + '"/><ellipse cx="30" cy="26" rx="16" ry="4" fill="#9bd36a"/><path d="M46 30h4a6 6 0 0 1 0 12h-4" stroke="' + WHT + '" stroke-width="4" fill="none"/><path d="M40 26l6-14" stroke="#c9b9a0" stroke-width="1.5"/><rect x="44" y="8" width="6" height="7" fill="' + GRN + '"/>'),
+        chocolate: () => fs_('<rect x="10" y="12" width="44" height="40" rx="3" fill="' + BRN + '" transform="rotate(-10 32 32)"/><g transform="rotate(-10 32 32)" fill="#8a5a36">' + [16, 30, 44].map(x => [18, 30, 42].map(y => '<rect x="' + (x - 5) + '" y="' + (y - 5) + '" width="11" height="10" rx="1.5"/>').join('')).join('') + '</g>'),
+        cookies: () => fs_('<circle cx="32" cy="34" r="22" fill="#e2a553"/>' + dots([[24, 26], [38, 28], [30, 40], [42, 42], [22, 40]], 3, BRN)),
+        chips: () => fs_('<path d="M10 24h44l-4 32H14z" fill="#e8dcc0"/>' + [[22, 20, -18], [34, 16, 10], [45, 21, -6]].map(p => '<ellipse cx="' + p[0] + '" cy="' + p[1] + '" rx="9" ry="5" fill="' + YEL + '" transform="rotate(' + p[2] + ' ' + p[0] + ' ' + p[1] + ')"/>').join('')),
+        cereal: () => fs_(bowl('<path d="M10 32c0-10 10-16 22-16s22 6 22 16z" fill="' + WHT + '"/>' + [[20, 26], [30, 22], [40, 25], [26, 30], [36, 30], [46, 30]].map(p => '<ellipse cx="' + p[0] + '" cy="' + p[1] + '" rx="4.5" ry="3" fill="' + ORG + '"/>').join(''))),
+        popcorn: () => fs_('<path d="M14 26h36l-6 32H20z" fill="#fff"/><path d="M20 26l2 32M32 26v32M44 26l-2 32" stroke="' + RED + '" stroke-width="4"/>' + dots([[20, 22, 6], [30, 18, 7], [40, 20, 6], [46, 26, 5], [16, 28, 5], [34, 24, 5]], 6, '#fff3c4')),
+        seeds: () => fs_(plate(52) + [[20, 44], [26, 40], [32, 42], [38, 40], [44, 44], [28, 46], [36, 46], [32, 36], [24, 36], [40, 36]].map((p, i) => '<ellipse cx="' + p[0] + '" cy="' + p[1] + '" rx="' + (i % 2 ? 2.2 : 3.2) + '" ry="1.8" fill="' + ['#5a524a', '#8a8378', '#efe6cf', '#3a342e'][i % 4] + '" transform="rotate(' + (i * 37) + ' ' + p[0] + ' ' + p[1] + ')"/>').join(''))
+    };
+    const flatIn = k => FLAT[k] ? FLAT[k]().replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '') : '';
     /* ---------- a picture made for every single product (29 Nov 2026, third pass) ----------
        Emmanuel: "you are allowed to generate a new image for everything ... you just use it for Kräuter Quark and Speise Quark. That's being
        lazy ... For everything, it needs to be customized." Every product from a receipt or a shop gets its own drawing, made from its name:
@@ -392,12 +475,12 @@
     function pack(it) {
         const k = it.k || '', name = it.pname || it.name || catName(k) || '?', kind = PACK[k] || (k ? '' : 'bag');
         const look = LOOK.find(l => l[0].test(name)), hc = hashC(name), base = look ? look[1] : hc[0], dark = look ? look[2] : hc[1], lab = look ? look[3] : '#fffaf0', extra = look ? look[4] : '';
-        const shop = SHOPC[shopId(it.shop)] || '', [l1, l2] = shortName(name), id = 'p' + (++pid), food = k && kind !== 'eggbox' ? (ART[k] ? ART[k]() : '<text x="0" y="0" font-size="1" dominant-baseline="central" text-anchor="middle">' + (CAT[k] ? CAT[k].e : '') + '</text>') : '';
+        const shop = SHOPC[shopId(it.shop)] || '', [l1, l2] = shortName(name), id = 'p' + (++pid), food = k && kind !== 'eggbox' ? (FLAT[k] ? flatIn(k) : '<text x="0" y="0" font-size="1" dominant-baseline="central" text-anchor="middle">' + (CAT[k] ? CAT[k].e : '') + '</text>') : '';
         const g = '<defs><linearGradient id="' + id + 'a" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="' + dark + '"/><stop offset=".45" stop-color="' + base + '"/><stop offset="1" stop-color="' + dark + '"/></linearGradient>' +
             '<linearGradient id="' + id + 'b" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#cfd5dc"/><stop offset=".5" stop-color="#fff"/><stop offset="1" stop-color="#c3c9d1"/></linearGradient></defs>';
         const fit = (size, w) => Math.min(size, w / (Math.max(l1.length, (l2 || '').length, 3) * .6));
         const txt = (y, size, col, w) => { size = fit(size, w || 34); return '<text x="32" y="' + y + '" font-size="' + size.toFixed(1) + '" font-weight="900" fill="' + col + '" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif">' + esc(l1) + '</text>' + (l2 ? '<text x="32" y="' + (y + size + 1) + '" font-size="' + (size - 1) + '" font-weight="800" fill="' + col + '" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif">' + esc(l2) + '</text>' : ''); };
-        const pic = (x, y, s) => food ? '<svg x="' + (x - s / 2) + '" y="' + (y - s / 2) + '" width="' + s + '" height="' + s + '" viewBox="' + (ART[k] ? '0 0 64 64' : '-.5 -.5 1 1') + '">' + food + '</svg>' : '';
+        const pic = (x, y, s) => food ? '<svg x="' + (x - s / 2) + '" y="' + (y - s / 2) + '" width="' + s + '" height="' + s + '" viewBox="' + (FLAT[k] ? '0 0 64 64' : '-.5 -.5 1 1') + '">' + food + '</svg>' : '';
         const deco = extra === 'herbs' ? [[20, 13], [27, 10], [36, 12], [44, 14], [31, 15]].map(p => '<path d="M' + p[0] + ' ' + p[1] + 'q2 -4 4 0q-2 3 -4 0z" fill="#2f7d32"/>').join('') : extra === 'leaf' ? '<path d="M48 40c0-7 6-10 10-10 0 6-3 10-10 10z" fill="#7cc35a"/>' : extra === 'gold' ? '<rect x="12" y="46" width="40" height="2" fill="#e9c46a"/>' : '';
         const stripe = shop ? '<circle cx="' + (kind === 'tray' ? 52 : 46) + '" cy="' + (kind === 'tray' ? 46 : 30) + '" r="2.2" fill="' + shop + '"/>' : '';
         let body = '';
@@ -422,12 +505,15 @@
         else if (kind === 'box') body = '<path d="M12 16l20-6 20 6v40l-20 6-20-6z" fill="url(#' + id + 'a)"/><path d="M32 22v40l20-6V16z" fill="' + dark + '" opacity=".5"/><rect x="15" y="26" width="16" height="22" rx="2" fill="' + lab + '"/>' + pic(23, 33, 11) + '<text x="23" y="45" font-size="3.6" font-weight="900" fill="' + dark + '" text-anchor="middle" font-family="system-ui">' + esc(l1) + '</text>';
         else if (kind === 'shaker') return ART.salt ? ART.salt() : '';
         else return '';
-        return '<svg class="kg-svg kg-pk" viewBox="0 0 64 64" width="1em" height="1em" aria-hidden="true">' + g + body + stripe + '</svg>';
+        /* flat like the Challenge pictures: no gradients */
+        return '<svg class="kg-svg kg-pk" viewBox="0 0 64 64" width="1em" height="1em" aria-hidden="true">' + (body + stripe).replace(new RegExp('url\\(#' + id + 'a\\)', 'g'), base).replace(new RegExp('url\\(#' + id + 'b\\)', 'g'), '#e8e2d4') + '</svg>';
     }
     /* the picture of one thing in the kitchen: its own product drawing, else the food (tinted to its variety) */
     function art(it) {
         const k = it && it.k, nm = it && (it.pname || it.name);
         if (nm && (PACK[k] || !k)) { const p = pack(it); if (p) return p; }
+        if (k === 'pepper' && nm) { const c = /\brot|red|rojo/i.test(nm) ? '#e5533d' : /gelb|yellow|amarill/i.test(nm) ? '#ffc533' : /orange|naranja/i.test(nm) ? '#f2924a' : ''; if (c) return FLAT.pepper().replace('fill="#6cc070"', 'fill="' + c + '"'); }
+        if (k && FLAT[k]) { const tn = nm && TINT.find(x => x[0].test(nm)); return tn ? '<span class="kg-em" style="display:block;filter:' + tn[1] + '">' + FLAT[k]() + '</span>' : FLAT[k](); }
         if (k && ART[k]) return ART[k]();
         if (k && CAT[k]) { const tn = nm && TINT.find(x => x[0].test(nm)); return '<span class="kg-em"' + (tn ? ' style="filter:' + tn[1] + '"' : '') + '>' + CAT[k].e + '</span>'; }
         return ART.pack(String(nameOf(it) || '?').replace(/^[^A-Za-zÄÖÜäöüß]+/, '').charAt(0).toUpperCase());
@@ -608,7 +694,8 @@
             '<div class="kg-trash" data-drop="bin" aria-label="' + esc(t('bin')) + '"><i class="kg-lid" aria-hidden="true"></i><i class="kg-can" aria-hidden="true"></i><small>' + esc(t('bin')) + '</small></div></div></div>' +
             '<div class="kg-bar"><button type="button" class="kg-rb' + (empty ? ' kg-glow' : '') + '" data-kg="market"><span>🛒</span><b>' + esc(t('market')) + '</b></button>' +
             '<button type="button" class="kg-rb" data-kg="receipt"><span>🧾</span><b>' + esc(t('receiptS')) + '</b></button>' +
-            '<button type="button" class="kg-rb kg-hot" data-kg="cook"><span>🍳</span><b>' + esc(t('cookS')) + '</b></button></div>';
+            '<button type="button" class="kg-rb kg-hot" data-kg="cook"><span>🍳</span><b>' + esc(t('cookS')) + '</b></button>' +
+            '<button type="button" class="kg-rb" data-kg="challenge"><span>🏆</span><b>' + esc(t('chalShort')) + '</b></button></div>';
     }
     function marketHTML() {
         const n = st.bag.reduce((a, x) => a + x.n, 0), shop = st.shop;
@@ -625,14 +712,21 @@
         if (!ov) return;
         const keep = sheet, mk = ov.querySelector('.kg-mk'), mkTop = mk ? mk.scrollTop : 0, sh0 = ov.querySelector('.kg-sheet'), shTop = sh0 ? sh0.scrollTop : 0;
         ov.className = 'kg kg-' + scene; ov.setAttribute('data-emoji', '');
-        ov.innerHTML = (scene === 'market' ? marketHTML() : scene === 'cook' ? cookHTML() : kitchenHTML()) + '<div class="kg-sheet" hidden></div><div class="kg-toast" role="status"></div>';
+        ov.innerHTML = (scene === 'market' ? marketHTML() : scene === 'cook' ? cookHTML() : scene === 'challenge' ? challengeHTML() : kitchenHTML()) + '<div class="kg-sheet" hidden></div><div class="kg-toast" role="status"></div>';
         sheet = ''; if (keep) { openSheet(keep); const s = ov.querySelector('.kg-sheet'); if (s) s.scrollTop = shTop; }
+        if (scene === 'challenge') { const host = ov.querySelector('.kg-chal'); try { if (host && W.LowiChallenge && W.LowiChallenge.mount) W.LowiChallenge.mount(host); } catch (e) { } }
         const f = ov.querySelector('.kg-mk .kg-find'); if (f) f.addEventListener('input', () => { const q = f.value.toLowerCase().trim(); ov.querySelectorAll('.kg-slot').forEach(s => { s.hidden = !!q && s.dataset.q.indexOf(q) < 0; }); ov.querySelectorAll('.kg-aisle').forEach(a => { a.hidden = !a.querySelector('.kg-slot:not([hidden])'); }); });
         const rf = ov.querySelector('.kg-rfind'); if (rf) rf.addEventListener('input', () => { const q = rf.value.toLowerCase().trim(); ov.querySelectorAll('.kg-rec').forEach(c => { c.hidden = !!q && c.dataset.q.indexOf(q) < 0; }); });
         if (scene === 'market' && mkTop) { const m = ov.querySelector('.kg-mk'); if (m) m.scrollTop = mkTop; }
         try { if (W.LowiMic && W.LowiMic.refresh) W.LowiMic.refresh(); } catch (e) { }
     }
-    function go(sc) { scene = sc; stopHeat(); if (sc === 'cook') ck = ck && ck.stage !== 'pick' ? ck : { stage: 'pick' }; flow = null; shut(); paint(); }
+    /* the weekly challenge, inside the kitchen with the kitchen's own Back (29 Nov 2026: "when you listen to the voiceover, there's no back
+       button. So you get stuck on the page ... remove it from there completely and put it into the supermarket") */
+    function challengeHTML() {
+        return '<div class="kg-hud"><button type="button" class="kg-x" data-kg="chalback" aria-label="' + esc(t('back')) + '">‹</button><b class="kg-title">' + esc(t('chalT')) + '</b></div><div class="kg-chal"></div>';
+    }
+    function chalOff() { try { if (W.LowiChallenge && W.LowiChallenge.unmount && D.getElementById('cwkPane')) W.LowiChallenge.unmount(); } catch (e) { } }
+    function go(sc) { if (scene === 'challenge' && sc !== 'challenge') chalOff(); scene = sc; stopHeat(); if (sc === 'cook') ck = ck && ck.stage !== 'pick' ? ck : { stage: 'pick' }; flow = null; shut(); paint(); }
     function toast(m) { const e = ov && ov.querySelector('.kg-toast'); if (!e) return; e.textContent = m; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 2600); }
     /* every sheet has its own Back (29 Nov 2026: "when I click on a product, there's no back button for me to get back on that page where
        the list is. It takes me back to the fridge"): the app's corner button presses the Back of the layer on top, which is this one */
@@ -856,6 +950,7 @@
     const GM = { paprika: 'pepper', kaese: 'cheese', hack: 'mince', eier: 'eggs', ei: 'eggs', fisch: 'fish', lachs: 'salmon', gefluegel: 'chicken', huhn: 'chicken', haehnchen: 'chicken', rind: 'beef', salat: 'lettuce', spinat: 'spinach', brokkoli: 'broccoli', tomate: 'tomato', gurke: 'cucumber', zucchini: 'zucchini', pilze: 'mushroom', avocado: 'avocado', beeren: 'berries', joghurt: 'yogurt', quark: 'quark', milch: 'milk', sahne: 'cream', butter: 'butter', oel: 'oil', fett: 'oil', nuesse: 'nuts', nuss: 'nuts', mandeln: 'almonds', samen: 'seeds', hafer: 'oats', bohnen: 'beans', huelsen: 'beans', linsen: 'lentils', tofu: 'tofu', zwiebel: 'onion', knoblauch: 'garlic', karotte: 'carrot', wuerze: 'salt', kraeuter: 'salt', zitrone: 'lemon' };
     const STEMS = []; C.forEach(r => r[2].toLowerCase().split(/\s+/).forEach(w => { const s = w.replace(/(es|s)$/, ''); if (s.length >= 4 && !/^(and|soft)$/.test(s)) STEMS.push([s, r[0]]); }));
     function ingKey(i) {
+        if (i && i.k != null && i.k !== undefined && 'k' in i && (i.k === '' || CAT[i.k])) return i.k;
         const n = String(i && i.n || '').toLowerCase(), k = keyOf(n); if (k) return k;
         const g = GM[String(i && i.g || '').toLowerCase()]; if (g) return g;
         let best = '', bl = 0; for (const [s, kk] of STEMS) if (s.length > bl && n.indexOf(s) >= 0) { best = kk; bl = s.length; }
@@ -863,7 +958,19 @@
     }
     /* what you do with a food on the board: crack eggs, spoon or pour soft and liquid food, sprinkle spices, drop small food in whole, cut the rest */
     const ACT = k => k === 'eggs' ? 'crack' : (!k || /^(milk|cream|oil|juice|cola|water|salt|seeds|honey|coffee|tea|quark|cottage|creamcheese|yogurt|butter)$/.test(k)) ? 'add' : /^(berries|nuts|almonds|olives|shrimp|beans|lentils|rice|oats|pasta|strawberry)$/.test(k) ? 'whole' : 'chop';
-    function recipes() { try { return typeof W.LowiAllRecipes === 'function' ? W.LowiAllRecipes() : []; } catch (e) { return []; } }
+    /* the weekly challenge's dishes (faw-core.js) come first, drawn in their own flat pictures (29 Nov 2026, Emmanuel: "remove it from there
+       completely and put it into the supermarket ... so that it makes sense with the game that we already have") */
+    const FAWK = { beef: 'mince', chicken: 'chicken', fish: 'fish', eggs: 'eggs', quark: 'quark', yogurt: 'yogurt', gouda: 'cheese', mozz: 'cheese', cauli: 'cauliflower', broc: 'broccoli', straw: 'strawberry', cabbage: 'lettuce', iceberg: 'lettuce', cucumber: 'cucumber', tomato: 'tomato', pepper: 'pepper', onion: 'onion', garlic: 'garlic', kohlrabi: '', lemon: 'lemon', passata: 'tomato', paste: 'tomato', almond: 'almonds', cocoa: '', oil: 'oil', mustard: 'salt', vinegar: '', paprika: 'salt', oregano: 'salt', cumin: 'salt', cinnamon: 'salt', salt: 'salt' };
+    function fawRecipes() {
+        const F = W.FAW, T = W.FAW_TX; if (!F || !T || !F.RECIPES || !T.REC) return [];
+        const lg = li() === 1 ? 'de' : 'en';
+        return Object.keys(F.RECIPES).map(id => { const r = F.RECIPES[id], tx = (T.REC[id] || {})[lg] || (T.REC[id] || {}).en; if (!tx) return null;
+            const nm = it => (F.ITEMS[it] || {})[lg] || it;
+            return { id: 'faw:' + id, n: tx.name, e: '', r: 'ja', faw: true, icon: T.ICONS[r.icon] || '', slot: r.slot,
+                ing: r.ing.filter(e => e[0] !== 'salt' || true).map(e => ({ n: nm(e[0]), g: '', k: FAWK[e[0]] || '' })),
+                prep: [], make: (tx.steps || []).map(st2 => String(st2).replace(/\{(\w+)\}/g, (m, x) => F.ITEMS[x] ? nm(x) : '')) }; }).filter(Boolean);
+    }
+    function recipes() { let a = []; try { a = typeof W.LowiAllRecipes === 'function' ? W.LowiAllRecipes() : []; } catch (e) { a = []; } return fawRecipes().concat(a); }
     function photo(id) { try { /* global FOOD_IMG from index.html */ return (typeof FOOD_IMG !== 'undefined' && FOOD_IMG[id]) || ''; } catch (e) { return ''; } }
     const verdictOf = r => r === 'ja' ? 'ok' : r === 'selten' ? 'mid' : r === 'nein' ? 'high' : '';
     function haveK(k) { return k ? (st.fridge.find(x => x.k === k) || st.cab.find(x => x.k === k)) : null; }
@@ -872,7 +979,7 @@
         return recipes().filter(r => r && r.id && r.n && Array.isArray(r.ing) && r.ing.length && verdictOf(r.r) !== 'high').map(r => {
             const ings = ingsOf(r).map(i => { const k = ingKey(i), h = haveK(k); return { k, name: String(i.n || ''), have: !!h, h }; });
             return { r, ings, have: ings.filter(i => i.have).length, img: photo(r.id), m: methodOf(r) };
-        }).sort((a, b) => (verdictOf(a.r.r) === 'ok' ? 0 : 1) - (verdictOf(b.r.r) === 'ok' ? 0 : 1) || (b.have / b.ings.length) - (a.have / a.ings.length) || (b.img ? 1 : 0) - (a.img ? 1 : 0));
+        }).sort((a, b) => (b.r.faw ? 1 : 0) - (a.r.faw ? 1 : 0) || (verdictOf(a.r.r) === 'ok' ? 0 : 1) - (verdictOf(b.r.r) === 'ok' ? 0 : 1) || (b.have / b.ings.length) - (a.have / a.ings.length) || (b.img ? 1 : 0) - (a.img ? 1 : 0));
     }
     function methodOf(r) {
         const s = [r.n || ''].concat(r.prep || [], r.make || [], r.steps || []).join(' ').toLowerCase();
@@ -880,6 +987,8 @@
     }
     const APPL = { pan: ['🍳', 'aPan'], pot: ['🍲', 'aPot'], fryer: ['', 'aFryer'], oven: ['', 'aOven'], bowl: ['🥗', 'aBowl'] };
     Object.assign(S, {
+        chalShort: ['Challenge', 'Challenge', 'Reto'], chalT: ['Weekly challenge', 'Wochen-Challenge', 'Reto semanal'], chalSub: ['7 days of fakeaway dishes, no sugar, no junk food', '7 Tage Fakeaway-Gerichte, ohne Zucker, ohne Junkfood', '7 días de platos fakeaway, sin azúcar ni comida basura'],
+        spoonIn: ['Hold: spoon it in', 'Halten: löffeln', 'Mantén: con cuchara'], pourIn: ['Hold: pour it in', 'Halten: eingießen', 'Mantén: verter'], sprinkle: ['Hold: sprinkle', 'Halten: streuen', 'Mantén: espolvorear'],
         aPan: ['Pan', 'Pfanne', 'Sartén'], aPot: ['Pot', 'Topf', 'Olla'], aFryer: ['Air fryer', 'Heißluftfritteuse', 'Freidora de aire'], aOven: ['Oven', 'Ofen', 'Horno'], aBowl: ['Bowl', 'Schüssel', 'Bol'],
         swipeCut: ['Swipe across it to cut', 'Wisch drüber, um zu schneiden', 'Desliza encima para cortar'], tapCrack: ['Tap the egg to crack it', 'Tipp auf das Ei, um es aufzuschlagen', 'Toca el huevo para cascarlo'],
         tapAdd: ['Tap it to put it in the bowl', 'Tipp drauf, dann kommt es in die Schüssel', 'Tócalo para echarlo al bol'], putIn: ['Tap the {a} to put it all in', 'Tipp auf: {a}. Dann kommt alles hinein', 'Toca: {a}. Entra todo'],
@@ -892,8 +1001,8 @@
     });
     function startRecipe(id) {
         const r = recipes().find(x => String(x.id) === String(id)); if (!r) return;
-        const ings = ingsOf(r).map(i => { const k = ingKey(i), h = haveK(k); return { k, name: String(i.n || ''), id: h ? h.id : '', have: !!h, act: ACT(k), cut: 0, done: false, item: h ? { k: h.k, name: h.name, pname: h.pname, shop: h.shop } : { k, name: '' } }; });
-        ck = { stage: 'prep', rid: String(r.id), title: String(r.n), img: photo(r.id), v: verdictOf(r.r), method: methodOf(r), prep: [].concat(r.prep || []).map(String), make: [].concat(r.make || r.steps || []).map(String), ings, cur: 0, placed: false, on: false, prog: 0, stirs: 0, shook: false, asked: false, last: 0, tosses: 0, stars: 0, dinged: false };
+        const ings = ingsOf(r).map(i => { const k = ingKey(i), h = haveK(k); return { k, name: String(i.n || ''), id: h ? h.id : '', have: !!h, act: /gerieben|grated|rallad|gemahlen|ground|molid|passier|passata|tomatenmark|paste|pulver|powder/i.test(String(i.n || '')) ? 'add' : ACT(k), cut: 0, done: false, item: h ? { k: h.k, name: h.name, pname: h.pname, shop: h.shop } : { k, name: '' } }; });
+        ck = { stage: 'prep', rid: String(r.id), title: String(r.n), img: r.faw ? '' : photo(r.id), icon: r.faw ? r.icon : '', v: verdictOf(r.r), method: methodOf(r), prep: [].concat(r.prep || []).map(String), make: [].concat(r.make || r.steps || []).map(String), ings, cur: 0, placed: false, on: false, prog: 0, stirs: 0, shook: false, asked: false, last: 0, tosses: 0, stars: 0, dinged: false };
         SFX.play('pop'); paint();
     }
     const ingArt = g => art(g.item || { k: g.k, name: g.name });
@@ -911,7 +1020,7 @@
         if (ck.ings.every(x => x.done)) return t('putIn', { a: t(APPL[ck.method][1]) });
         const w = g.name.toLowerCase().split(/\s+/).filter(x => x.length > 3);
         const hit = ck.prep.find(p => w.some(x => p.toLowerCase().indexOf(x) >= 0));
-        return (hit ? hit + ' ' : '') + '→ ' + t(g.act === 'chop' ? 'swipeCut' : g.act === 'crack' ? 'tapCrack' : 'tapAdd');
+        return (hit ? hit + ' ' : '') + '→ ' + t(g.act === 'chop' ? 'swipeCut' : g.act === 'crack' ? 'tapCrack' : g.act === 'whole' ? 'tapAdd' : SPOON(g.k) ? 'spoonIn' : /salt|seeds/.test(g.k) ? 'sprinkle' : 'pourIn');
     }
     /* ---- how cooked food looks ---- */
     const EGGS_FORM = () => { const n = ck.title.toLowerCase(); return /omelet|frittata/.test(n) ? 'omelette' : /scrambl|rührei/.test(n) ? 'scramble' : /pancake|pfannkuchen/.test(n) ? 'pancakes' : /muffin/.test(n) ? 'muffins' : /jammy|boiled|gekocht/.test(n) ? 'boiled' : ck.method === 'pan' ? 'fried' : ''; };
@@ -931,7 +1040,9 @@
         /* every prepared food lies there as real pieces of it (eggs and mince become their cooked form) */
         let h = '', n = 0; const form = ck.ings.some(g => g.k === 'eggs' && g.done) ? EGGS_FORM() : '';
         const done = ck.ings.filter(g => g.done && !(g.k === 'mince') && !(g.k === 'eggs' && form && form !== 'fried'));
-        done.filter(g => g.act === 'add').forEach((g, gi) => { const c = /oil|butter/.test(g.k) ? 'oil' : /milk|cream|yogurt|water|quark/.test(g.k) ? 'milk' : /honey|juice/.test(g.k) ? 'honey' : 'spice';
+        /* one splash per kind (three spices are one sprinkle, not three) */
+        const seenD = {};
+        done.filter(g => g.act === 'add').filter(g => { const c = /oil|butter/.test(g.k) ? 'oil' : /salt|seeds/.test(g.k) || !g.k ? 'spice' : g.k; if (seenD[c]) return false; seenD[c] = 1; return true; }).forEach((g, gi) => { const c = /oil|butter/.test(g.k) ? 'oil' : /milk|cream|yogurt|water|quark/.test(g.k) ? 'milk' : /honey|juice/.test(g.k) ? 'honey' : 'spice';
             h += '<i class="kg-drip kg-' + c + '" style="--x:' + ((gi * 29) % 40 - 20) + '%;--y:' + ((gi * 17) % 30 - 15) + '%;--r:' + (gi * 71) + 'deg"></i>'; });
         done.filter(g => g.act !== 'add').forEach(g => { const a = ingArt({ k: g.k, name: '' }), cnt = g.act === 'chop' ? 3 : g.act === 'whole' ? 3 : 1; for (let j = 0; j < cnt; j++) { const ang = (n * 137.5) % 360, rad = 8 + (n * 23) % 26; n++;
             h += '<span class="kg-pz ' + cls + '" style="--x:' + (Math.cos(ang * Math.PI / 180) * rad).toFixed(1) + '%;--y:' + (Math.sin(ang * Math.PI / 180) * rad).toFixed(1) + '%;--r:' + ((n * 67) % 360) + 'deg">' +
@@ -943,7 +1054,7 @@
     const EGG_CRACKED = () => SV(R('e3', '#fffaf0', '#e8d6b8'), '<path d="M14 34a18 22 0 0 0 36 0l-5-4-5 5-6-6-6 6-5-5z" fill="url(#e3)"/><path d="M16 26a18 20 0 0 1 32 0l-4 4-5-5-6 6-6-6-5 5z" fill="url(#e3)" transform="translate(0 -12) rotate(-12 32 20)"/><path d="M28 40c0 8 2 16 4 22 2-6 4-14 4-22z" fill="#f2a516"/>');
 
     function ticket(extra) {
-        return '<div class="kg-ticket">' + (ck.img ? '<img alt="" src="' + esc(ck.img) + '">' : '<span class="kg-tke">' + esc(APPL[ck.method][0] || '🍽️') + '</span>') +
+        return '<div class="kg-ticket">' + (ck.icon ? '<span class="kg-tke kg-flatp">' + ck.icon + '</span>' : ck.img ? '<img alt="" src="' + esc(ck.img) + '">' : '<span class="kg-tke">' + esc(APPL[ck.method][0] || '🍽️') + '</span>') +
             '<div><small>' + esc(t('stepOf', { a: ck.stage === 'prep' ? Math.min(ck.ings.length, ck.ings.filter(x => x.done).length + 1) : ck.ings.length + 1, b: ck.ings.length + 1 })) + '</small><b class="kg-say">' + esc(stepText()) + '</b>' + (extra || '') + '</div></div>';
     }
     function trayHTML() {
@@ -951,7 +1062,9 @@
             (ck.stage === 'prep' && ck.ings.some(g => !g.have && g.k) ? '<button type="button" class="kg-mini-b" data-kg="misslist">📝 ' + esc(t('missToList')) + '</button>' : '') + '</div>';
     }
     function applianceHTML(m, big) {
-        const p = ck.prog, b = 'style="--b:' + Math.min(1.3, p).toFixed(2) + '"', inside = ck.placed && ck.method === m ? pieces('') : '';
+        /* while it cooks, the loose ingredients turn into the finished dish (the Challenge dish picture, or the recipe's photo) */
+        const dsh = ck.icon ? ck.icon : ck.img ? '<img alt="" src="' + esc(ck.img) + '">' : '';
+        const p = ck.prog, b = 'style="--b:' + Math.min(1.3, p).toFixed(2) + ';--d:' + dishD(p) + '"', inside = ck.placed && ck.method === m ? pieces('') + (dsh ? '<span class="kg-dishin">' + dsh + '</span>' : '') : '';
         const on = ck.on && ck.method === m, mm = Math.max(0, Math.ceil((1 - Math.min(1, p / .7)) * 8 * 60)), clock = String(Math.floor(mm / 60)).padStart(2, '0') + ':' + String(mm % 60).padStart(2, '0');
         if (m === 'pan') return '<div class="kg-ap kg-ap-pan' + (on ? ' on' : '') + '" data-ap="pan"><div class="kg-burner"></div><div class="kg-pan kg-pan2" ' + b + ' data-stir>' + inside + (on && inside ? '<i class="kg-steam s1"></i><i class="kg-steam s2"></i><i class="kg-steam s3"></i>' : '') + '</div><i class="kg-phandle"></i>' + (big ? '<button type="button" class="kg-knob2' + (on ? ' on' : '') + '" data-kg="heat" aria-label="' + esc(t('knob')) + '"><i></i></button>' : '') + '<small>' + esc(t('aPan')) + '</small></div>';
         if (m === 'pot') return '<div class="kg-ap kg-ap-pot' + (on ? ' on' : '') + '" data-ap="pot"><div class="kg-burner"></div><div class="kg-pot"><div class="kg-water">' + inside + (on ? '<i class="kg-bub b1"></i><i class="kg-bub b2"></i><i class="kg-bub b3"></i>' : '') + '</div></div><small>' + esc(t('aPot')) + '</small></div>';
@@ -963,23 +1076,33 @@
         const back = '<div class="kg-hud"><button type="button" class="kg-x" data-kg="' + (ck.stage === 'pick' ? 'home' : 'recipes') + '" aria-label="' + esc(t('back')) + '">‹</button><b class="kg-title">' + esc(ck.stage === 'pick' ? t('cookS') : ck.title) + '</b></div>';
         if (ck.stage === 'pick') {
             const L = recList();
-            return back + '<div class="kg-mk kg-recs"><p class="kg-mkh kg-q">' + esc(t('whatCook')) + '</p><input class="kg-find kg-rfind" type="search" data-mic placeholder="' + esc(t('findRec')) + '" aria-label="' + esc(t('findRec')) + '">' +
+            return back + '<div class="kg-mk kg-recs"><button type="button" class="kg-chalb" data-kg="challenge"><span class="kg-chali">🏆</span><span><b>' + esc(t('chalT')) + '</b><small>' + esc(t('chalSub')) + '</small></span><span class="kg-go2">›</span></button><p class="kg-mkh kg-q">' + esc(t('whatCook')) + '</p><input class="kg-find kg-rfind" type="search" data-mic placeholder="' + esc(t('findRec')) + '" aria-label="' + esc(t('findRec')) + '">' +
                 (L.length ? L.map(x => '<button type="button" class="kg-rec" data-kg="rec" data-id="' + esc(x.r.id) + '" data-q="' + esc((x.r.n + ' ' + x.ings.map(i => i.name).join(' ')).toLowerCase()) + '">' +
-                    '<span class="kg-rph">' + (x.img ? '<img alt="" loading="lazy" src="' + esc(x.img) + '">' : base0(x)) + '</span>' +
+                    '<span class="kg-rph' + (x.r.faw ? ' kg-flatp' : '') + '">' + (x.r.faw ? x.r.icon : x.img ? '<img alt="" loading="lazy" src="' + esc(x.img) + '">' : base0(x)) + '</span>' +
                     '<span class="kg-rtx"><b>' + esc(x.r.n) + '</b><small>' + esc(t('youHave', { a: x.have, b: x.ings.length })) + ' · ' + esc(t(APPL[x.m][1])) + '</small><span class="kg-ring2">' + x.ings.slice(0, 7).map(i => '<span class="kg-mini' + (i.have ? '' : ' off') + '">' + art(i.h || { k: i.k, name: i.k ? '' : i.name }) + '</span>').join('') + '</span></span>' +
                     (verdictOf(x.r.r) ? '<i class="kg-dot kg-' + verdictOf(x.r.r) + '" aria-hidden="true"></i>' : '') + '</button>').join('') : '<p class="kg-hint">' + esc(t('noRec')) + '</p>') + '</div>';
         }
         if (ck.stage === 'prep') {
+            /* 29 Nov 2026, fifth pass (Emmanuel: "The cutting isn't even really cutting ... Frischkäse-Packung and I'm cutting Frischkäse instead
+               of pouring it"): each food is handled the way it is in a real kitchen.
+               - cut: the food itself (never its package) lies on the board; a knife follows your finger and the food splits where you cut it,
+                 the pieces slide apart, juice flies (3 cuts; the big button cuts too)
+               - spoon or pour: soft and liquid food stays in its own tub or bottle; hold it (or the button) and it tips over the bowl, a stream
+                 or spoonfuls fall in and the bowl fills
+               - crack: tap the egg, a crack runs through it, tap again and it opens, the yolk drops into the bowl
+               - drop in: berries, nuts and beans hop into the bowl, one tap each */
             const g = ck.ings[ck.cur], all = ck.ings.every(x => x.done);
-            let board = '';
             if (all) { ck.stage = 'cook'; return cookHTML(); }
-            if (g.act === 'chop') board = '<div class="kg-onb">' + slices(g.item || g, g.cut) + '</div><i class="kg-knife" aria-hidden="true">🔪</i><div class="kg-dots3">' + [0, 1, 2].map(i => '<i class="' + (i < g.cut ? 'on' : '') + '"></i>').join('') + '</div>';
-            else if (g.act === 'crack') board = '<div class="kg-onb' + (g.cut ? ' cracked' : '') + '">' + (g.cut ? EGG_CRACKED() : EGG_WHOLE()) + '</div>';
-            else board = '<div class="kg-onb">' + ingArt(g) + '</div>';
+            let stage = '', btn = '';
+            if (g.act === 'chop') { stage = '<div class="kg-food" data-cutzone>' + cutPieces(g) + '</div><i class="kg-knife2" aria-hidden="true">' + KNIFE + '</i>'; btn = '🔪 ' + t('chop') + ' ' + (g.cuts || []).length + '/3'; }
+            else if (g.act === 'crack') { stage = '<div class="kg-food kg-egg s' + (g.cut || 0) + '">' + EGG2(g.cut || 0) + '</div>'; btn = '🥚 ' + t('crack'); }
+            else if (g.act === 'whole') { stage = '<div class="kg-food kg-wholes">' + [0, 1, 2].filter(i => i >= (g.cut || 0)).map(i => '<span class="kg-w w' + i + '">' + foodArt(g) + '</span>').join('') + '</div>'; btn = '👆 ' + t('addS') + ' ' + (g.cut || 0) + '/3'; }
+            else { stage = '<div class="kg-food kg-pourable" data-pour>' + ingArt(g) + '</div>'; btn = (SPOON(g.k) ? '🥄 ' + t('spoonIn') : /salt|seeds/.test(g.k) ? '🧂 ' + t('sprinkle') : '🫗 ' + t('pourIn')); }
+            const fill = Math.round(ck.ings.filter(x => x.done).length / ck.ings.length * 100);
             return back + ticket() + trayHTML() +
-                '<div class="kg-bench kg-prepb"><div class="kg-board has kg-swipe" data-act="' + g.act + '">' + board + '<svg class="kg-trail" aria-hidden="true"><polyline points=""/></svg><i class="kg-hand" aria-hidden="true">👆</i></div>' +
-                '<div class="kg-bowl2" aria-label="' + esc(t('aBowl')) + '">' + pieces('', true) + '</div></div>' +
-                '<div class="kg-cbar"><button type="button" class="kg-cb kg-hot kg-big" data-kg="act">' + esc(g.act === 'chop' ? '🔪 ' + t('chop') + ' ' + g.cut + '/3' : g.act === 'crack' ? '🥚 ' + t('crack') : '➕ ' + t('addS')) + '</button></div>';
+                '<div class="kg-bench kg-prepb' + (g.act === 'add' ? ' kg-pourmode' : '') + '"><div class="kg-board has kg-swipe" data-act="' + g.act + '">' + stage + '<svg class="kg-trail" aria-hidden="true"><polyline points=""/></svg><i class="kg-hand" aria-hidden="true">👆</i></div>' +
+                '<div class="kg-bowl2" aria-label="' + esc(t('aBowl')) + '"><i class="kg-stream kg-' + streamOf(g.k) + '" aria-hidden="true"></i><i class="kg-fill" style="height:' + fill + '%;--fc:' + fillCol() + '"></i>' + pieces('', true) + '</div></div>' +
+                '<div class="kg-cbar"><button type="button" class="kg-cb kg-hot kg-big" data-kg="act">' + esc(btn) + '</button></div>';
         }
         if (ck.stage === 'cook' || ck.stage === 'plate') {
             const m = ck.method;
@@ -1000,11 +1123,12 @@
         return back;
     }
     const base0 = x => '<span class="kg-em">' + esc(x.r.e || '🍽️') + '</span>';
+    const dishD = p => Math.max(0, Math.min(1, (p - .3) / .4)).toFixed(2);
     let heatT = 0;
     function stopHeat() { clearInterval(heatT); heatT = 0; if (ck) ck.on = false; SFX.stop(); }
     function liveCook() {
         if (!ov || !ck) return;
-        ov.querySelectorAll('.kg-pan2, .kg-tray2, .kg-fbasket').forEach(v => v.style.setProperty('--b', Math.min(1.3, ck.prog).toFixed(2)));
+        ov.querySelectorAll('.kg-pan2, .kg-tray2, .kg-fbasket').forEach(v => { v.style.setProperty('--b', Math.min(1.3, ck.prog).toFixed(2)); v.style.setProperty('--d', dishD(ck.prog)); });
         const n = ov.querySelector('.kg-mn'); if (n) n.style.left = Math.min(100, ck.prog / 1.15 * 100).toFixed(1) + '%';
         const say = ov.querySelector('.kg-say'); if (say) say.textContent = ck.on && ck.method === 'pan' && Date.now() - ck.last > 2500 && ck.prog > .2 && ck.prog < .55 ? t('stirNow') : stepText();
         const mm = Math.max(0, Math.ceil((1 - Math.min(1, ck.prog / .7)) * 8 * 60)), d = ov.querySelector('.kg-fdisp, .kg-odisp span'); if (d) d.textContent = String(Math.floor(mm / 60)).padStart(2, '0') + ':' + String(mm % 60).padStart(2, '0');
@@ -1053,20 +1177,74 @@
     function plateHTML() {
         const items = ck.ings.filter(g => g.have).map(g => find('fridge', g.id) || find('cab', g.id)).filter(Boolean);
         const v = ck.v || plateOf(items.length ? items : ck.ings.map(g => ({ k: g.k, name: g.name }))).v;
-        return head(t(ck.stars === 3 ? 'perfect' : ck.stars === 1 && ck.prog > .82 ? 'tooDark' : 'cooked')) + '<div class="kg-plate"><div class="kg-plate3"><div class="kg-food3" style="--b:' + Math.min(1.2, ck.prog || .6).toFixed(2) + '">' + pieces('') + '<i class="kg-garnish"></i></div>' + (ck.method !== 'bowl' ? '<i class="kg-steam s1"></i><i class="kg-steam s2"></i>' : '') + '</div>' +
+        return head(t(ck.stars === 3 ? 'perfect' : ck.stars === 1 && ck.prog > .82 ? 'tooDark' : 'cooked')) + '<div class="kg-plate"><div class="kg-plate3"><div class="kg-food3' + (ck.icon || ck.img ? ' kg-dishon' : '') + '" style="--b:' + Math.min(1.2, ck.prog || .6).toFixed(2) + '">' + (ck.icon ? ck.icon : ck.img ? '<img alt="" src="' + esc(ck.img) + '">' : pieces('')) + '<i class="kg-garnish"></i></div>' + (ck.method !== 'bowl' ? '<i class="kg-steam s1"></i><i class="kg-steam s2"></i>' : '') + '</div>' +
             '<span class="kg-stars" aria-label="' + ck.stars + ' / 3">' + [1, 2, 3].map(i => '<i class="' + (i <= ck.stars ? 'on' : '') + '">★</i>').join('') + '</span><b class="kg-dname">' + esc(ck.title) + '</b>' +
-            (v ? '<span class="kg-verdict kg-v-' + v + '">' + esc(t(v)) + '</span>' : '') + (ck.img ? '<div class="kg-real"><img alt="" src="' + esc(ck.img) + '"><small>' + esc(t('realDish')) + '</small></div>' : '') + '</div>' +
+            (v ? '<span class="kg-verdict kg-v-' + v + '">' + esc(t(v)) + '</span>' : '') + (ck.img ? '<div class="kg-real"><img alt="" src="' + esc(ck.img) + '"><small>' + esc(t('realDish')) + '</small></div>' : ck.icon ? '<div class="kg-real"><span class="kg-flatp">' + ck.icon + '</span><small>' + esc(t('realDish')) + '</small></div>' : '') + '</div>' +
             '<div class="kg-row"><button type="button" class="kg-btn" data-kg="newdish">' + esc(t('newDish')) + '</button><button type="button" class="kg-btn kg-pri" data-kg="ate">' + esc(t('ate')) + '</button></div>';
     }
+    const KNIFE = '<svg viewBox="0 0 120 40" width="120" height="40"><path d="M4 22c20-14 58-18 74-16l4 14c-30 2-58 6-78 2z" fill="#e3e6ea"/><path d="M4 22c22-12 56-16 74-16" stroke="#fff" stroke-width="2" fill="none"/><path d="M8 22c24 0 50-2 72-2" stroke="#b9c0c8" stroke-width="1.5"/><rect x="80" y="4" width="38" height="16" rx="6" fill="#2b2b2e"/><circle cx="92" cy="12" r="2" fill="#c9a24a"/><circle cx="106" cy="12" r="2" fill="#c9a24a"/></svg>';
+    const foodArt = g => art({ k: g.k, name: g.k ? '' : g.name });
+    const SPOON = k => /^(quark|cottage|creamcheese|yogurt|butter|cream)$/.test(k);
+    const streamOf = k => /salt|seeds/.test(k) ? 'spice' : SPOON(k) ? 'spoon' : /oil|honey/.test(k) ? 'oil' : /milk|water/.test(k) ? 'milk' : 'spoon';
+    function fillCol() { const d = ck.ings.filter(x => x.done && x.act === 'add'); if (!d.length) return 'transparent'; const k = d[d.length - 1].k; return /oil|honey/.test(k) ? '#e8c75a' : /salt|seeds/.test(k) ? '#d9d2c0' : '#fbfaf7'; }
+    /* the food in pieces between the cuts, each piece a strip of the same picture */
+    function cutPieces(g) {
+        const c = [0].concat((g.cuts || []).slice().sort((a, b) => a - b), [1]), a = foodArt(g), n = c.length - 1; let h = '';
+        for (let i = 0; i < n; i++) { const off = (i - (n - 1) / 2) * 9; h += '<span class="kg-seg" style="clip-path:inset(-10% ' + ((1 - c[i + 1]) * 100).toFixed(1) + '% -10% ' + (c[i] * 100).toFixed(1) + '%);transform:translateX(' + off + 'px) rotate(' + (n > 1 ? (i - (n - 1) / 2) * 3 : 0) + 'deg)">' + a + '</span>'; }
+        return h;
+    }
+    const EGG2 = st2 => st2 >= 2
+        ? '<svg viewBox="0 0 64 64" width="1em" height="1em"><g class="kg-eh l"><path d="M14 34a18 22 0 0 1 18-26v26l-4 3-5-4-5 4z" fill="#fff6e0"/></g><g class="kg-eh r"><path d="M50 34a18 22 0 0 0-18-26v26l4 3 5-4 4 4z" fill="#f3e3c3"/></g><circle class="kg-yolk" cx="32" cy="44" r="7" fill="#ffc533"/></svg>'
+        : '<svg viewBox="0 0 64 64" width="1em" height="1em"><ellipse cx="32" cy="34" rx="18" ry="24" fill="#fff6e0"/><ellipse cx="25" cy="24" rx="4" ry="7" fill="#fff"/>' + (st2 ? '<path d="M14 34l6-3 5 4 6-5 5 4 6-4 5 3 5-2" stroke="#8a6a3a" stroke-width="2" fill="none" stroke-linejoin="round"/>' : '') + '</svg>';
+    function doneIt(g) {
+        g.done = true; SFX.play('put'); buzz(10);
+        const nx = ck.ings.findIndex(x => !x.done); if (nx >= 0) ck.cur = nx;
+        setTimeout(() => { if (ck) paint(); }, 60);
+    }
+    /* one cut at a place on the food (0..1); with no place, the next even one */
+    function cutAt(f) {
+        const g = ck.ings[ck.cur]; if (!g || g.act !== 'chop' || g.done) return;
+        g.cuts = g.cuts || [];
+        if (f == null) f = [.5, .26, .74][g.cuts.length] || Math.random() * .6 + .2;
+        f = Math.max(.12, Math.min(.88, f)); while (g.cuts.some(c => Math.abs(c - f) < .08)) f = f + .09 > .88 ? f - .17 : f + .09;
+        g.cuts.push(f); SFX.play('chop'); buzz(16);
+        const z = ov.querySelector('[data-cutzone]'); if (z) { const r = z.getBoundingClientRect(); juice(r.left + r.width * f, r.top + r.height / 2); z.innerHTML = cutPieces(g); z.classList.remove('thud'); void z.offsetWidth; z.classList.add('thud'); }
+        const k = ov.querySelector('.kg-knife2'); if (k && z && !k.classList.contains('follow')) { const br = ov.querySelector('.kg-board').getBoundingClientRect(), r = z.getBoundingClientRect(); k.style.left = (r.left - br.left + r.width * f - 100) + 'px'; k.classList.remove('chopdn'); void k.offsetWidth; k.classList.add('chopdn'); }
+        const b = ov.querySelector('[data-kg="act"]'); if (b) b.textContent = '🔪 ' + t('chop') + ' ' + g.cuts.length + '/3';
+        if (g.cuts.length >= 3) { const zz = z; setTimeout(() => { if (!ck) return; if (zz) zz.classList.add('tobowl'); SFX.play('whoosh'); setTimeout(() => ck && doneIt(g), 380); }, 350); }
+    }
+    let pourT = 0;
+    function pourStart() {
+        const g = ck && ck.ings[ck.cur]; if (!g || g.act !== 'add' || g.done || pourT) return;
+        const bench = ov.querySelector('.kg-prepb'); if (bench) bench.classList.add('kg-pouring');
+        SFX.play(/salt|seeds/.test(g.k) ? 'sprinkle' : 'pour'); let n = 0;
+        pourT = setInterval(() => {
+            g.fill = (g.fill || 0) + .045; n++;
+            if (n % 6 === 0) SFX.play(/salt|seeds/.test(g.k) ? 'sprinkle' : 'pour');
+            if (SPOON(g.k) && n % 4 === 0) { const bw = ov.querySelector('.kg-bowl2'); if (bw) { const d = D.createElement('i'); d.className = 'kg-dollop'; d.style.left = (40 + Math.random() * 20) + '%'; bw.appendChild(d); setTimeout(() => d.remove(), 700); } }
+            const fl = ov.querySelector('.kg-fill'); if (fl) { fl.style.setProperty('--fc', /oil|honey/.test(g.k) ? '#e8c75a' : '#fbfaf7'); fl.style.height = Math.min(100, (ck.ings.filter(x => x.done).length + Math.min(1, g.fill)) / ck.ings.length * 100) + '%'; }
+            if (g.fill >= 1) { pourStop(); doneIt(g); }
+        }, 60);
+    }
+    function pourStop() { clearInterval(pourT); pourT = 0; const bench = ov && ov.querySelector('.kg-prepb'); if (bench) bench.classList.remove('kg-pouring'); }
     function prepAct() {
         const g = ck.ings[ck.cur]; if (!g || g.done) return;
-        const doneIt = () => { const el = ov.querySelector('.kg-onb'), bowl = ov.querySelector('.kg-bowl2'); g.done = true; SFX.play(g.act === 'add' ? (/salt|seeds/.test(g.k) ? 'sprinkle' : 'pour') : 'put');
-            const go2 = () => { const nx = ck.ings.findIndex(x => !x.done); if (nx >= 0) ck.cur = nx; paint(); };
-            if (el && bowl) fly(el, bowl, g.act === 'crack' ? ART_EGG() : ingArt(g), go2); else go2(); };
-        if (g.act === 'chop') { g.cut++; SFX.play('chop'); buzz(14); const o = ov.querySelector('.kg-onb'); if (o) o.innerHTML = slices(g.item || g, g.cut); const d = ov.querySelectorAll('.kg-dots3 i'); d.forEach((x, i) => x.classList.toggle('on', i < g.cut)); const b = ov.querySelector('[data-kg="act"]'); if (b) b.textContent = '🔪 ' + t('chop') + ' ' + g.cut + '/3'; juice(); if (g.cut >= 3) setTimeout(() => ck && doneIt(), 350); return; }
-        if (g.act === 'crack') { g.cut = 1; SFX.play('crack'); buzz(18); const o = ov.querySelector('.kg-onb'); if (o) { o.classList.add('cracked'); o.innerHTML = EGG_CRACKED(); } setTimeout(() => ck && doneIt(), 450); return; }
-        buzz(10); doneIt();
+        if (g.act === 'chop') { cutAt(); return; }
+        if (g.act === 'crack') {
+            g.cut = (g.cut || 0) + 1; SFX.play('crack'); buzz(18);
+            const o = ov.querySelector('.kg-egg'); if (o) { o.className = 'kg-food kg-egg s' + g.cut; o.innerHTML = EGG2(g.cut); }
+            if (g.cut >= 2) setTimeout(() => ck && doneIt(g), 650); return;
+        }
+        if (g.act === 'whole') {
+            g.cut = (g.cut || 0) + 1; const el = ov.querySelector('.kg-w.w' + (g.cut - 1)), bw = ov.querySelector('.kg-bowl2');
+            SFX.play('pop'); buzz(8); if (el && bw) { fly(el, bw, foodArt(g)); el.style.visibility = 'hidden'; }
+            const b = ov.querySelector('[data-kg="act"]'); if (b) b.textContent = '👆 ' + t('addS') + ' ' + g.cut + '/3';
+            if (g.cut >= 3) setTimeout(() => ck && doneIt(g), 560); return;
+        }
+        /* a tap pours a good splash (about a third); holding pours until the bowl has enough */
+        pourStart(); setTimeout(() => { if (pourT && !holdPour) pourStop(); }, 520);
     }
+    let holdPour = false, holdEnd = 0;
     /* juice drops where the knife went through */
     function juice(x, y) {
         const b = ov && ov.querySelector('.kg-board'); if (!b) return;
@@ -1077,23 +1255,40 @@
     let sw = null;
     function swDown(e) {
         if (!ck || !ov) return false;
-        const bd = e.target.closest && e.target.closest('.kg-swipe, [data-stir], [data-toss]'); if (!bd || !ov.contains(bd)) return false;
-        sw = { el: bd, pts: [[e.clientX, e.clientY]], kind: bd.classList.contains('kg-swipe') ? 'cut' : bd.hasAttribute('data-stir') ? 'stir' : 'toss', pid: e.pointerId, len: 0 };
+        const hb = e.target.closest && e.target.closest('[data-kg="act"]');
+        if (hb && ck.stage === 'prep' && ck.ings[ck.cur] && ck.ings[ck.cur].act === 'add') { holdPour = true; pourStart(); sw = { el: hb, pts: [[e.clientX, e.clientY]], kind: 'hold', pid: e.pointerId, len: 0 }; return true; }
+        let bd = e.target.closest && e.target.closest('.kg-swipe, [data-stir], [data-toss]');
+        /* a cut may start anywhere around the board, like a real swipe */
+        if (!bd && e.target.closest && e.target.closest('.kg-prepb')) bd = ov.querySelector('.kg-prepb .kg-swipe');
+        if (!bd || !ov.contains(bd)) return false;
+        const act = bd.dataset.act || '';
+        sw = { el: bd, pts: [[e.clientX, e.clientY]], kind: bd.classList.contains('kg-swipe') ? (act === 'add' ? 'pour' : 'cut') : bd.hasAttribute('data-stir') ? 'stir' : 'toss', pid: e.pointerId, len: 0, act };
+        if (sw.kind === 'pour') { holdPour = true; pourStart(); }
+        bd.classList.add('touched');
+        if (sw.kind === 'cut' && act === 'chop') { const k = bd.querySelector('.kg-knife2'); if (k) k.classList.add('follow'); }
         try { bd.setPointerCapture(e.pointerId); } catch (x) { } return true;
     }
     function swMove(e) {
         if (!sw || e.pointerId !== sw.pid) return false; e.preventDefault();
         const last = sw.pts[sw.pts.length - 1]; sw.len += Math.hypot(e.clientX - last[0], e.clientY - last[1]); sw.pts.push([e.clientX, e.clientY]);
-        if (sw.kind === 'cut') { const r = sw.el.getBoundingClientRect(), pl = sw.el.querySelector('.kg-trail polyline'); if (pl) pl.setAttribute('points', sw.pts.slice(-14).map(p => (p[0] - r.left).toFixed(0) + ',' + (p[1] - r.top).toFixed(0)).join(' ')); }
+        if (sw.kind === 'cut' && sw.act === 'chop') {
+            const r = sw.el.getBoundingClientRect(), pl = sw.el.querySelector('.kg-trail polyline'); if (pl) pl.setAttribute('points', sw.pts.slice(-14).map(p => (p[0] - r.left).toFixed(0) + ',' + (p[1] - r.top).toFixed(0)).join(' '));
+            const k = sw.el.querySelector('.kg-knife2'); if (k) { const a = Math.atan2(e.clientY - last[1], e.clientX - last[0]) * 180 / Math.PI; k.style.left = (e.clientX - r.left - 100) + 'px'; k.style.top = (e.clientY - r.top - 22) + 'px'; k.style.transform = 'rotate(' + (Math.abs(a) > 90 ? a + 180 : a).toFixed(0) + 'deg)'; }
+            /* the knife went through the food: cut right there */
+            const z = sw.el.querySelector('[data-cutzone]'); if (z && !sw.cutDone) { const zr = z.getBoundingClientRect(), cy = zr.top + zr.height / 2;
+                if ((last[1] - cy) * (e.clientY - cy) <= 0 && e.clientX >= zr.left - 10 && e.clientX <= zr.right + 10 && Math.abs(e.clientY - last[1]) > 0) {
+                    const x = last[0] + (e.clientX - last[0]) * (cy - last[1]) / (e.clientY - last[1]); sw.cutDone = true; SFX.play('slash'); cutAt((x - zr.left) / zr.width); } }
+        }
         if (sw.kind === 'stir' && sw.len > 90) { sw.len = 0; stir(); }
         return true;
     }
     function swUp(e) {
         if (!sw || e.pointerId !== sw.pid) return false;
         const s = sw; sw = null;
+        if (s.kind === 'hold' || s.kind === 'pour') { holdPour = false; holdEnd = Date.now(); const g = ck && ck.ings[ck.cur]; if (g && !g.done && (g.fill || 0) < .3) { /* a short tap: one good splash */ pourStart(); setTimeout(() => { if (pourT && !holdPour) pourStop(); }, 520); } else pourStop(); return true; }
         const pl = s.el.querySelector('.kg-trail polyline'); if (pl) setTimeout(() => pl.setAttribute('points', ''), 120);
-        if (s.kind === 'cut' && s.len > 40) { const g = ck.ings[ck.cur]; if (g && g.act === 'chop') { SFX.play('slash'); const p = s.pts[Math.floor(s.pts.length / 2)]; juice(p[0], p[1]); } prepAct(); }
-        else if (s.kind === 'cut' && s.len <= 40) prepAct();
+        const k = s.el.querySelector('.kg-knife2'); if (k) { k.classList.remove('follow'); k.style.transform = ''; }
+        if (s.kind === 'cut') { if (s.act === 'chop') { if (!s.cutDone && s.len > 40) cutAt(); else if (s.len <= 10) cutAt(); } else if (s.len <= 30) prepAct(); }
         else if (s.kind === 'toss' && (s.pts[0][1] - s.pts[s.pts.length - 1][1] > 30 || s.len < 10)) toss();
         else if (s.kind === 'stir' && s.len < 10 && ck.method === 'pan') stir();
         return true;
@@ -1209,7 +1404,8 @@
         const sh = ov.querySelector('.kg-sheet');
         if (a === 'close') return close();
         if (a === 'home') { go('kitchen'); return; }
-        if (a === 'market' || a === 'cook') { SFX.play('pop'); go(a); return; }
+        if (a === 'market' || a === 'cook' || a === 'challenge') { SFX.play('pop'); go(a); return; }
+        if (a === 'chalback') { const sh2 = ov.querySelector('#cwkPane .cwk-sheet'); if (sh2) { const x = sh2.querySelector('[data-cwk="close"]'); if (x) x.click(); return; } go(ck && ck.stage !== 'pick' ? 'cook' : 'kitchen'); return; }
         if (a === 'recipes') { stopHeat(); ck = { stage: 'pick' }; shut(); paint(); return; }
         if (a === 'shut') { if (ck && ck.stage === 'plate') { ck = { stage: 'pick' }; shut(); paint(); return; } flow = null; shut(); return; }
         if (a === 'receipt') { openSheet('receipt'); return; }
@@ -1252,7 +1448,7 @@
         if (a === 'rec') { startRecipe(b.dataset.id); return; }
         if (a === 'ing') { const i = +b.dataset.i; if (ck && ck.stage === 'prep' && ck.ings[i] && !ck.ings[i].done) { ck.cur = i; SFX.play('pop'); paint(); } return; }
         if (a === 'misslist') { let n = 0; for (const g of ck.ings) if (!g.have && g.k) { addTo('list', { k: g.k, name: '', n: 1 }); n++; } save(); toast('📝 ' + n); return; }
-        if (a === 'act') { prepAct(); return; }
+        if (a === 'act') { if (Date.now() - holdEnd > 450) prepAct(); return; }
         if (a === 'appl') { useAppl(b.dataset.a); return; }
         if (a === 'selon') { selMode = true; sel = new Set(); openSheet('spend', { keepScroll: true }); return; }
         if (a === 'seloff') { selMode = false; sel = new Set(); openSheet('spend', { keepScroll: true }); return; }
@@ -1278,7 +1474,8 @@
         D.documentElement.classList.add('kg-on');
         return true;
     }
-    function close() { if (!ov) return; stopHeat(); ov.remove(); ov = null; sheet = ''; ck = null; flow = null; D.documentElement.classList.remove('kg-on'); }
+    function close() { if (!ov) return; chalOff(); stopHeat(); ov.remove(); ov = null; sheet = ''; ck = null; flow = null; D.documentElement.classList.remove('kg-on'); }
     try { D.addEventListener('visibilitychange', () => { if (D.hidden && ck && ck.on) { stopHeat(); if (ov) paint(); } }); } catch (e) { }
-    W.LowiKitchen = { open, close, isOpen: () => !!ov, state: () => JSON.parse(JSON.stringify(st)), rate, CAT, AISLES, ART, move, keyOf, ingKey, parseLocal, spending, productsFor, guess, _plateOf: plateOf, _art: art, _pack: pack, _cook: () => ck && JSON.parse(JSON.stringify(ck)), _reload: () => { st = load(); placeAll(); } };
+    function openChallenge() { open(); go('challenge'); return true; }
+    W.LowiKitchen = { open, close, openChallenge, isOpen: () => !!ov, state: () => JSON.parse(JSON.stringify(st)), rate, CAT, AISLES, ART, move, keyOf, ingKey, parseLocal, spending, productsFor, guess, _plateOf: plateOf, _art: art, _pack: pack, _cook: () => ck && JSON.parse(JSON.stringify(ck)), _reload: () => { st = load(); placeAll(); } };
 })(typeof window !== 'undefined' ? window : null, typeof document !== 'undefined' ? document : null);

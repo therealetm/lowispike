@@ -276,6 +276,8 @@
   function tryOpen() {
     if (!wantOpen()) return true;
     if (D.getElementById('r2gate') || H.classList.contains('gate-boot')) return false;
+    /* 29 Nov 2026: the challenge lives in the kitchen now */
+    if (W.LowiKitchen && W.LowiKitchen.openChallenge) { try { W.LowiKitchen.openChallenge(); } catch (e) { return false; } if (D.getElementById('cwkPane')) { try { localStorage.removeItem(PEND); } catch (e) { } return true; } return false; }
     const G = W.LowiCircleGames, R = W.LowiRoomsUI; if (!G || !R || typeof W.goTab !== 'function') return false;
     try {
       if (!G.circleOn()) { W.goTab('foryou'); if (R.setTab) R.setTab(false); return false; }

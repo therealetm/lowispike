@@ -80,7 +80,9 @@ test('the page: insulin-friendly first, the dishes as pictures, the start card; 
 
 test('in place under the games bar, not a new page', () => {
   const cg = read('circle-games.js'), css = read('challenge-week.css'), html = read('index.html');
-  assert.match(cg, /\{ id: 'challenge', ic: '\\uD83C\\uDFC6', t: \(\) => L\('Challenge', 'Challenge', 'Reto'\), panel: true \}/);
+  /* test changed 29 Nov 2026: the challenge left the Circle bar (off) and opens in the kitchen (fridge-kitchen.test.cjs) */
+  assert.match(cg, /\{ id: 'challenge', ic: '\\uD83C\\uDFC6', t: \(\) => L\('Challenge', 'Challenge', 'Reto'\), panel: true, off: true \}/);
+  assert.match(cg, /if \(g\.panel && W\.LowiKitchen && W\.LowiKitchen\.openChallenge\) \{ W\.LowiKitchen\.openChallenge\(\); return; \}/);
   assert.match(cg, /if \(cur === 'challenge' && !circle\) cur = 'billard';\n    challengePane\(circle && cur === 'challenge'\);/);
   assert.match(css, /html\.csp-chal #cmPaneChat>#cpRoom/);
   assert.match(css, /\.cwk-pane\{position:fixed;left:0;right:0;z-index:30;top:var\(--csp-top/);

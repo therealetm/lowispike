@@ -58,7 +58,7 @@ test('each clip: its own AI text, a text from the Swipe file library (with the c
 test('Profile has Inspo | B-rolls: the shelf on top, the chosen B-roll\'s parts below, Fill texts and Save all', () => {
   const a = R('studio/accounts.js');
   /* changed 30 Nov 2026: Studio > Spoken (the Spoken tab) */
-  /* changed 30 Nov 2026: the Studio profile looks like Instagram / TikTok (highlights row, create sheet, icon tabs) */ 
+  /* changed 30 Nov 2026: the Studio profile looks like Instagram / TikTok (highlights row, create sheet, icon tabs) */
   assert.match(a, /data-acc="pt" data-v="' \+ x\[0\] \+ '"/); assert.match(a, /if \(k === 'pt'\) \{ PT = b\.dataset\.v === 'broll' \|\| b\.dataset\.v === 'spoken' \? b\.dataset\.v : 'inspo';/);
   assert.match(a, /StudioVM\.mount\(document\.getElementById\('vmProf'\)\)/);
   assert.match(js, /W\.StudioVM = \{open: open, close: close, mount: mount,/);

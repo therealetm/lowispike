@@ -12,7 +12,7 @@ const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const SP = read('studio/spoken.js'), ACC = read('studio/accounts.js'), AI = read('supabase/functions/studio-ai/index.ts'), IDX = read('studio/index.html');
 
 test('Spoken sits next to Inspo and B-rolls and shows the texts over the person\'s own photo', () => {
-    /* changed 30 Nov 2026: the Studio profile looks like Instagram / TikTok (highlights row, create sheet, icon tabs) */ 
+    /* changed 30 Nov 2026: the Studio profile looks like Instagram / TikTok (highlights row, create sheet, icon tabs) */
     assert.match(ACC, /\[\['broll', t\('brolls'\)\], \['inspo', t\('inspo'\)\]\]\.concat\(window\.StudioSpoken \? \[\['spoken', t\('spoken'\)\]\] : \[\]\)/);
     assert.match(ACC, /if \(PT === 'spoken' && window\.StudioSpoken\) \{ main\.innerHTML = h \+ '<div id="spProf" class="sp-prof"><\/div>'; StudioSpoken\.mount/);
     assert.match(IDX, /<script src="spoken\.js\?v=\d+"><\/script>/);

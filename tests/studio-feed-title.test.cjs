@@ -38,7 +38,7 @@ test('title on screen: one saved line, on or off, black or white, drawn small at
 
 test('▦ Profile | ▶ For You: a full-screen feed, swipe up (snap), the part plays, ❤ Keep = the tick, ↻ New text, ✎ Edit, double tap keeps', () => {
     assert.match(js, /data-vm="vgrid" aria-pressed="true">' \+ esc\(t\('vGrid'\)\)/); assert.match(js, /if \(k === 'vfeed'\) return feedOpen\(0\);/);
-    /* changed 30 Nov 2026: the Studio profile looks like Instagram / TikTok (highlights row, create sheet, icon tabs) */ 
+    /* changed 30 Nov 2026: the Studio profile looks like Instagram / TikTok (highlights row, create sheet, icon tabs) */
     assert.ok(js.indexOf('data-vm="vfeed"') > js.indexOf("'</details>'"), 'the switch sits under the closed settings row');
     assert.match(html, /\.vf-list\{position:absolute;inset:0;overflow-y:scroll;scroll-snap-type:y mandatory;/);
     assert.match(html, /\.vf-s\{position:relative;height:100%;height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;/);

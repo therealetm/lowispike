@@ -2073,3 +2073,8 @@ Only the sound for the transcript leaves the phone; videos are never uploaded.
 - credits-buy opens Stripe Checkout; stripe-webhook (signature checked) adds each paid checkout once (credit_purchase_apply).
 - To switch on: Google billing for the Gemini key; a Stripe account with the STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET secrets in
   Supabase (webhook URL: <project>/functions/v1/stripe-webhook, event checkout.session.completed).
+
+## 30 Nov 2026 (later): you sit in the heart of the tree
+Emmanuel, circling the middle of the trunk: "wouldn't it make more sense to put the person, the user, who's the main character ... in the
+heart of the tree?" You sit in the trunk, halfway between the crown and the ground (no thread, no swing); the living hang in the crown
+above you, a row per generation; the people who passed away rest in the roots.

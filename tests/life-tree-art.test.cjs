@@ -23,7 +23,10 @@ test('layout: the living hang in the crown by generation (youngest on top, you i
     const L = A.layout(ppl, 390);
     const at = rel => L.nodes.find(n => n.p.rel === rel);
     assert.ok(at('great_grandson').y < at('granddaughter').y && at('granddaughter').y < at('son').y && at('son').y < at('wife').y && at('wife').y < at('mother').y, 'crown: youngest on top, living parents above the trunk');
-    assert.ok(Math.abs(at('wife').y - L.me.y) < L.size, 'your partner in your own row');
+    /* changed 30 Nov 2026 (Emmanuel, circling the middle of the trunk: "the main character ... in the heart of the tree"): you sit in the
+       trunk, between the crown and the ground; your own generation keeps its row in the crown */
+    assert.ok(L.me.y > L.trunkTop && L.me.y < L.ground && L.me.x === L.cx, 'you in the heart of the trunk');
+    assert.ok(at('wife').y < L.trunkTop, 'your partner in the crown');
     assert.ok(at('mother').y < L.trunkTop, 'a living mother hangs in the crown, not in the ground');
     assert.ok(at('grandfather').y > L.ground && at('great_grandmother').y > at('grandfather').y && at('great_great_grandfather').y > at('great_grandmother').y, 'the people who passed away in the roots, the oldest deepest');
     assert.ok(L.nodes.filter(n => n.gone).every(n => n.y > L.ground) && L.nodes.filter(n => !n.gone).every(n => n.y < L.trunkTop), 'alive above, gone below');

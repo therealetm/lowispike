@@ -50,7 +50,7 @@
         const alive = {}, gone = {};
         (people || []).forEach(p => { const g = friends ? 1 : genOf(p); if (!friends && g === 9) return; const box = !friends && p.gone ? gone : alive; (box[g] = box[g] || []).push(p); });
         /* the crown: you are always there, in your own row */
-        const crownGens = friends ? [1, 0] : Object.keys(alive).map(Number).concat([0]).filter((g, i, a) => a.indexOf(g) === i).sort((a, b) => b - a);
+        const crownGens = friends ? [1] : Object.keys(alive).map(Number).sort((a, b) => b - a);
         const top = 34 * k;
         let rows = [], R = 3, ell = null;
         for (let pass = 0; pass < 4; pass++) {
@@ -61,7 +61,7 @@
             const yOf = r => top + 40 * k + size / 2 + r * rowH + (R < 3 ? (3 - R) * rowH / 2 : 0);
             crownGens.forEach(g => {
                 let list = (alive[g] || []).slice();
-                const withMe = g === 0;
+                const withMe = false;   /* 30 Nov 2026: you sit in the heart of the trunk, not in a row (see below) */
                 if (withMe) list.sort((a, b) => (/^(wife|husband|partner)$/.test(b.rel)) - (/^(wife|husband|partner)$/.test(a.rel)));
                 if (friends && g === 0) list = [];
                 let j = 0, first = true;
@@ -95,7 +95,7 @@
             });
         });
         const crownBottom = Math.max(ell.cy + ell.ry * 0.62, rows.length ? rows[rows.length - 1].y + size * 0.9 : 0);
-        const trunkTop = crownBottom - 18 * k, ground = trunkTop + 150 * k;
+        const trunkTop = crownBottom - 18 * k, ground = trunkTop + 190 * k;
         /* the roots: the people who passed away, a row per generation, the oldest deepest */
         const rootGens = friends ? [] : Object.keys(gone).map(Number).sort((a, b) => b - a);
         let y = ground + 70 * k + size / 2;
@@ -113,8 +113,10 @@
         });
         const h = Math.round(Math.max(rootGens.length ? y - rowH + size / 2 + 70 * k : 0, ground + 200 * k));
         out.forEach(o => { o.hang = { x: o.x, y: o.y - size / 2 - hangT }; });
-        me = me || { x: cx, y: crownBottom - size };
-        me.hang = { x: me.x, y: me.y - meSize / 2 - hangT };
+        /* 30 Nov 2026 (Emmanuel, circling the middle of the trunk: "wouldn't it make more sense to put the person, the user, who's the main
+           character ... in the heart of the tree"): you sit in the trunk, halfway between the crown and the ground; everyone grows out of you */
+        me = { x: cx, y: (trunkTop + ground) / 2 + 6 * k };
+        me.hang = { x: me.x, y: me.y - meSize / 2 };
         return { w, h, k, size, meSize, hangT, cx, crown: ell, trunkTop, ground, me, disc: { x: cx, y: ell.cy, r: Math.min(w * 0.48, Math.max(ell.rx, ell.ry) * 0.98) }, nodes: out, mode: friends ? 'friends' : 'family' };
     }
 
@@ -193,7 +195,6 @@
             T.push({ x: px, y: py }); i++;
         }
         L.nodes.filter(n => !n.gone).forEach(n => T.push({ x: n.hang.x, y: n.hang.y, id: n.p.id }));
-        T.push({ x: L.me.hang.x, y: L.me.hang.y, id: '__me' });
         /* the trunk is the tree's own wood: the growth starts on the ground and rises as one stem, so it is thickest at the foot */
         const seeds = []; for (let y = L.ground; y >= L.trunkTop; y -= 9 * k) seeds.push({ x: cx + Math.sin(y * 0.02) * 3 * k, y });
         const crown = colonize(R, seeds, T, { D: 7 * k, di: 64 * k, dk: 9 * k, lean: [0, -0.12], wind: 0.6, maxIt: 420, tip: 0.45 * k, maxR: 22 * k });
@@ -420,11 +421,11 @@
         const x = cv.getContext('2d');
         const GX = galaxy(vw, vh, dpr, hash('galaxy' + vw) ^ 77);
         /* people: glass ornaments hanging from the branches; you sit at the foot of the trunk */
-        const nodes = L.nodes.map(n => ({ x: n.x, y: n.hang.y, p: n.p, size: L.size, gone: n.gone })).concat([{ me: true, x: L.me.x, y: L.me.hang.y, size: L.meSize }]);
+        const nodes = L.nodes.map(n => ({ x: n.x, y: n.hang.y, p: n.p, size: L.size, gone: n.gone })).concat([{ me: true, x: L.me.x, y: L.me.y - L.meSize / 2, size: L.meSize }]);
         nodes.forEach((n, i) => {
             const b = D.createElement(n.me ? 'div' : 'button');
             if (!n.me) { b.type = 'button'; b.setAttribute('data-tol', 'person'); b.setAttribute('data-id', n.p.id); b.setAttribute('aria-label', n.p.label || n.p.name); }
-            b.className = 'tol-med tol-orn' + (n.me ? ' tol-me' : '') + (n.gone ? ' tol-gone' : '') + (n.p && n.p.joined ? ' tol-joined' : '');
+            b.className = 'tol-med' + (n.me ? ' tol-me' : ' tol-orn') + (n.gone ? ' tol-gone' : '') + (n.p && n.p.joined ? ' tol-joined' : '');
             b.style.left = n.x + 'px'; b.style.top = n.y + 'px'; b.style.setProperty('--s', n.size + 'px'); b.style.setProperty('--th', L.hangT + 'px');
             b.style.setProperty('--d', (-(hash(n.me ? 'me' : n.p.id) % 4000) / 1000).toFixed(2) + 's');
             const img = n.me ? o.me && o.me.img : n.p.img, name = n.me ? (o.me && o.me.label) || '' : n.p.name;

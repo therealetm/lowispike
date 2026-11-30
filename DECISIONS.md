@@ -2117,3 +2117,26 @@ AI doesn't work, then I should be able to edit it manually ... voice notes ... d
 - B-roll "All texts" remote: size and look on one row, the five moves on one row.
 - My last words: voice messages (record, listen, save privately like a file), played in the app in the list and in Left for you.
 - Community bloom on Home: Record (studio/#rec opens the Spoken camera on the next text not filmed) and B-roll (studio/#broll).
+
+## 30 Nov 2026 (night): "Start my day" voice coach on the Move gym (Emmanuel's spec "Start my day – Daily-for-life Coach")
+Built as specified, all six build steps in one release (he asked to complete it without questions):
+- One gold Start my day button above "Tap a machine to start" (subtitle: today's session and minutes); machines still start quick
+  sessions as before; the TODAY card's target is today's planned session. First tap: 45-second setup, then 4 checks -> 4 gold bars and
+  level L1-L3 (overridable); checks again every 30 days with a before / after screen.
+- Live coach: station strip (Bed, Mobility at the mirror, Chair, Wall, Dumbbells, Treadmill), the body with the working muscles pulsing
+  gold, reps counted by tempo or a countdown, Set X of Y, weight, one cue; the phone's voice speaks intro, tempo, last 3 s, rest, next
+  up. Easy / Right / Hard after each set (no tap = Right, so it runs hands-free), rest, auto-advance; pause, previous, skip, voice off;
+  the screen stays awake. Its ✕ is labelled Close so the app's round bottom button takes it over (bottom-close.js rule).
+- Daily mode stays at or under 25 min (holds shorten first, then reps, never more moves; tested for every level, limitation and option).
+  Split: warm-up, Day A legs / Day B upper body, 3 sets of 8-12 with 90 s rest per arm, finisher walk; A/B advance only after at least
+  half a session (a missed day continues). The estimate shown is honest: Split is about 40-50 min with the spec's sets and rests, not 33.
+- Limitations swap to the first possible alternative or skip silently; the voice never names them. Equipment works the same way (no
+  band, no banded move; no dumbbells, no dumbbell moves). "Legs" (not mapped in the spec) hides kneeling and jumping. Knees also hide the
+  deep-knee moves (deep squat, heels-up squat, knee-over-toe split squat) as "cap squat depth".
+- Auto-progression per exercise as in the spec (+1 kg under 10 kg, else +2 kg; Right +1 rep; Hard / missed reps keep it); bodyweight
+  strength moves add reps (up to 5 over the range). Level-up question after a week with at least 70 % Easy sets over 3+ days.
+- Done: minutes, sets, kg moved, records, streak, tomorrow, Share (1080x1920 dark-gold PNG). Saved through MOVE.record (fmt coach).
+- Body: our own glass figure with a gold glow (front and back), weekly hard sets per muscle (grey < 5, light 5-9, gold 10-20, red > 20),
+  shape from height / weight / waist / volume changing at most once a week, always labelled Simulation; optional monthly photo beside it.
+- Content: coach-library.json (fetched fresh, last good copy kept, precached for offline), EN/DE/ES names and cues; no spot fat-loss or
+  life-extension claims; mobility "helps joints and range of motion". Voice v1 = the phone's own text-to-speech.

@@ -66,11 +66,14 @@
         ctxCache = ctx || {}; const c = ctxCache;
         if (!pick) mins = [5, 10, 15, 20, 30].indexOf(+c.mins) >= 0 ? +c.mins : 10;
         const days = (c.days || []).map(d => '<i class="' + (d.on ? 'on' : '') + (d.now ? ' now' : '') + '">' + esc(d.l) + '</i>').join('');
+        /* 30 Nov 2026 ("Start my day" spec): the TODAY card's target is today's planned coach session when the coach is set up */
+        const cg = W.LowiCoach && W.LowiCoach.goal ? +W.LowiCoach.goal() || 0 : 0; if (cg) c.goal = cg;
         const pct = Math.max(0, Math.min(100, Math.round((+c.moved || 0) / Math.max(1, +c.goal || 150) * 100)));
         let h = '<section class="gy" data-emoji aria-label="' + esc(t('title')) + '">' +
             '<div class="gy-wall"><div class="gy-board"><div class="gy-bl"><small>' + esc(t('week')) + '</small><b>' + (+c.moved || 0) + '<span>/' + (+c.goal || 150) + ' ' + esc(t('min')) + '</span></b><span class="gy-bar"><i style="width:' + pct + '%"></i></span></div>' +
             '<div class="gy-days">' + days + '</div>' + (c.streak ? '<div class="gy-str"><span class="gy-fl">' + ART.flame() + '</span><b>' + c.streak + '</b><small>' + esc(t('streak')) + '</small></div>' : '') + '</div></div>' +
             (c.meal ? '<button type="button" class="gy-ate" data-mv="quick" data-fmt="desk" data-min="10"><span class="gy-dot"></span><b>' + esc(t('ate')) + '</b><em>' + esc(t('ateGo')) + ' ›</em></button>' : '') +
+            (W.LowiCoach && W.LowiCoach.heroHTML ? W.LowiCoach.heroHTML() : '') +   /* the big gold Start my day (coach.js) above the machines */
             '<p class="gy-tap">' + esc(t('tap')) + '</p>' +
             '<div class="gy-mirrorrow">' + station('mirror', t('mirror'), { name: t('mirrorN'), cam: true }) + '</div>' +
             '<div class="gy-floor">' + station('desk', t('desk'), { name: c.name && c.name('desk') }) + station('seat', t('seat'), { name: c.name && c.name('seat') }) + station('walk', t('walk'), { name: c.name && c.name('walk') }) +

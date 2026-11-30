@@ -57,6 +57,8 @@ Home Move step range (2026-10-23, `move-estimate-core.js`, replay tests in `test
 | `lowi_fast_v1` | Fast modules | Fast start/end/goal and history-related state. |
 | `lowispike.foryou.v1` | For You | Local feed posts, likes, saved, hidden/reported/blocked, filter, and seed. |
 | `lowispike.move.v1` | Move | Sessions, steps, step rewards, goal, equipment, format, duration, audio/safety settings. |
+| `lowi.coach.v1` | Start my day coach (`coach.js`, 30 Nov 2026) | profile (goal, age, height, weight, waist, equip, limits, mode, level, agreed, cooldown, hang), tests [{at, floor, balL/balR(+s), sts, steps, bars}], sessions [{at, day, kind, level, dur, items [{id, sets [{reps, w, rating, hold}]}]}], prog {id: {w, target, last, best}}, splitNext A/B, voice, shape {fat, muscle, at}, photos (last 6, small JPEG). This phone only; a finished session is also saved through `MOVE.record` (fmt `coach`) for the week, history and XP. |
+| `lowi.coach.lib` | Start my day coach | The last good copy of `coach-library.json` (fetched fresh when online, so the workout content changes without an app update). |
 | `lowispike.chat.v1` | Chat | Local/fallback chat state. |
 | `lowispike.shelf.v1` | Shelf/Cook | Products, votes, shopping/list state, swipes, shelf XP metadata, reports, and name. |
 | `lowispike.r5.v1` | Food swipe | Liked/skipped/never/today state, last result, audio/notification preferences, MBTI. |

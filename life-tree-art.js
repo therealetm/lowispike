@@ -125,8 +125,8 @@
        it; every pulled node grows one step towards the mean of its pulls (plus a gentle lean, plus a little wind). Points are used up
        once a branch reaches them. A person's point always pulls (its branch must arrive), the others only within reach. */
     function colonize(R, seeds, targets, o) {
-        const nodes = seeds.map((s, i) => ({ x: s.x, y: s.y, p: i - 1, kids: [] }));
-        for (let i = 1; i < nodes.length; i++) nodes[i - 1].kids.push(i);
+        const nodes = seeds.map((s, i) => ({ x: s.x, y: s.y, p: s.p != null ? s.p : i - 1, kids: [] }));
+        for (let i = 1; i < nodes.length; i++) if (nodes[i].p >= 0) nodes[nodes[i].p].kids.push(i);
         const A = targets.map(t => ({ x: t.x, y: t.y, id: t.id || null, kill: t.id ? o.D * 1.25 : o.dk, reach: t.id ? Infinity : o.di, best: -1, bd: Infinity, alive: true }));
         const upd = from => { for (const a of A) { if (!a.alive) continue; for (let j = from; j < nodes.length; j++) { const n = nodes[j], d = Math.hypot(n.x - a.x, n.y - a.y); if (d < a.bd) { a.bd = d; a.best = j; } } } };
         upd(0);
@@ -182,6 +182,17 @@
         x.restore();
     }
 
+    /* the braided trunk's strands (30 Nov 2026): where each one stands on the ground, and where it bends out into its own main root
+       (Emmanuel: "the branches ... not really attached to the tree ... fix the bottom so it looks proper") */
+    const STRANDS = 7;
+    function feet(L) {
+        const k = L.k, cx = L.cx, out = [];
+        for (let i = 0; i < STRANDS; i++) {
+            const ph = i / STRANDS * TAU, fx = cx + Math.sin(ph) * 29 * k, sd = fx - cx || (i % 2 ? 1 : -1) * 2 * k;
+            out.push({ ph, foot: { x: fx, y: L.ground + 6 * k }, mid: { x: cx + sd * 1.35, y: L.ground + 30 * k }, end: { x: cx + sd * 1.9 + Math.sign(sd) * 4 * k, y: L.ground + 60 * k } });
+        }
+        return out;
+    }
     /* ---------- the still picture (cached, transparent where the live galaxy shows) ---------- */
     function grow(L, seed) {
         const R = rng(seed), k = L.k, cx = L.cx, E = L.crown;
@@ -207,9 +218,9 @@
             RT.push({ x: cx + (R() * 2 - 1) * hw, y: py });
         }
         L.nodes.filter(n => n.gone).forEach(n => RT.push({ x: n.hang.x, y: n.hang.y, id: n.p.id }));
-        const rseeds = []; for (let i = 0; i <= 3; i++) rseeds.push({ x: cx, y: L.ground - 14 * k + i * 9 * k });
+        const rseeds = feet(L).map(f => ({ x: f.end.x, y: f.end.y, p: -1 }));   /* every strand of the trunk carries on as a root */
         const roots = colonize(R, rseeds, RT, { D: 7.5 * k, di: 60 * k, dk: 10 * k, lean: [0, 0.08], wind: 0.9, maxIt: 420, tip: 0.4 * k, maxR: 16 * k });
-        for (let i = 0; i < rseeds.length; i++) roots.nodes[i].r = Math.max(roots.nodes[i].r, 7 * k);
+        for (let i = 0; i < rseeds.length; i++) roots.nodes[i].r = Math.max(roots.nodes[i].r, 2.2 * k);
         return { crown, roots };
     }
 
@@ -268,11 +279,14 @@
            like a cylinder ... kick it out ... the gold stuff is enough"); a warm glow along it */
         const top = L.trunkTop, bot = L.ground;
         /* the trunk: gold strands twisting round each other (like roots braided into one), wide at the foot, gathering at the top */
-        const strands = 7;
-        for (let sI = 0; sI < strands; sI++) {
-            const pts = [], ph = sI / strands * TAU;
+        const FT = feet(L);
+        for (let sI = 0; sI < STRANDS; sI++) {
+            const pts = [], ph = FT[sI].ph;
             for (let i = 0; i <= 40; i++) { const t = i / 40, wdt = (17 - 9 * Math.pow(t, 0.7) + 12 * Math.pow(1 - t, 6)) * k; pts.push({ x: cx + Math.sin(t * 5.2 + ph) * wdt, y: lerp(bot + 6 * k, top - 4 * k, t), r: (2.6 - 0.9 * t) * k }); }
-            const nodes = pts.map((q, i) => ({ x: q.x, y: q.y, r: q.r, p: i - 1, kids: [] }));
+            /* the foot: the strand bends out and down into its root (a smooth curve, thick where it leaves the trunk) */
+            const f = FT[sI], flare = [];
+            for (let i = 1; i <= 12; i++) { const u = i / 12, v = 1 - u; flare.push({ x: v * v * f.foot.x + 2 * v * u * f.mid.x + u * u * f.end.x, y: v * v * f.foot.y + 2 * v * u * f.mid.y + u * u * f.end.y, r: (2.6 + 0.4 * (1 - u)) * k }); }
+            const nodes = flare.reverse().concat(pts).map((q, i) => ({ x: q.x, y: q.y, r: q.r, p: i - 1, kids: [] }));
             branches(x, nodes, k, 0.5 * k, 1);
         }
         return { top, bot, glints };

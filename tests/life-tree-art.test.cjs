@@ -59,6 +59,9 @@ test('the branches grow (space colonisation): every person is reached by a branc
     const left = g.nodes.filter(n => n.x < 195).map(n => Math.round(n.x)).sort().join(), right = g.nodes.filter(n => n.x > 195).map(n => Math.round(390 - n.x)).sort().join();
     assert.notStrictEqual(left, right, 'not a mirror image');
     /* changed 30 Nov 2026 (night): no crystal trunk any more ("the gold stuff is enough"); the trunk is braided gold strands */
+    /* changed 30 Nov 2026 (Emmanuel: "the branches ... not really attached to the tree ... fix the bottom"): every trunk strand bends out into its own root */
+    assert.match(SRC, /const rseeds = feet\(L\)\.map\(f => \(\{ x: f\.end\.x, y: f\.end\.y, p: -1 \}\)\);/);
+    assert.match(SRC, /const nodes = flare\.reverse\(\)\.concat\(pts\)/);
     for (const c of ['/* crown: growth points fill the crown', '/* roots: a fan widening downwards', '/* a gold leaf: an almond with a midrib', '/* 2. celestial disc', '/* double gold rim with ticks */', '/* the trunk: gold strands twisting round each other'])
         assert.ok(SRC.includes(c), c);
     assert.doesNotMatch(SRC, /\p{Extended_Pictographic}/u);

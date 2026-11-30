@@ -124,3 +124,16 @@ test('the old Friends Tree friends come back once as Friends (nothing is lost)',
     assert.match(JS, /await API\.addPerson\(\{ person: row\.person, name: row\.name, rel: 'friend' \}\)/);
     assert.match(JS, /if \(t && !t\.length\) await importFriends\(\);/);
 });
+
+/* 30 Nov 2026, evening, Emmanuel: "at least the section with the family tree where you can ... leave your last words ... their own podcast
+   voice note ... diary ... played later" */
+test('My last words records voice messages (a diary / own podcast), saves them privately and plays them in the app', () => {
+    const LT = fs.readFileSync(path.join(__dirname, '..', 'life-tree.js'), 'utf8');
+    assert.match(LT, /data-tol="voice">' \+ IC\.mic/);
+    assert.match(LT, /function voiceSheet\(\)/);
+    assert.match(LT, /const path = await API\.upload\(f\);\n\s+await API\.addItem\(Object\.assign\(\{ kind: 'file', title:[^\n]*file_type: f\.type/);
+    assert.match(LT, /C\(\)\.kindOfFile\(it\.file_type\) === 'audio' \? playBtn\(it\.file_path\)/, 'own list plays it');
+    assert.match(LT, /C\(\)\.kindOfFile\(i\.file_type\) === 'audio' \? '<div class="tol-vrow">' \+ playBtn\(i\.file_path\)/, 'Left for you plays it');
+    assert.match(LT, /if \(sheet\.__stop\) sheet\.__stop\(\);/, 'closing stops the microphone');
+    for (const k of ['voice', 'voiceT', 'voiceSub', 'vStart', 'vStop', 'vAgain', 'vPlay', 'vNoMic']) assert.match(LT, new RegExp('\\b' + k + ": \\['[^']+', '[^']+', '[^']+'\\]"), k);
+});

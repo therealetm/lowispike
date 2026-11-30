@@ -9,11 +9,12 @@ const path = require('path');
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const HB = read('home-blooms-v2.js'), SS = read('home-settings-sleep-v2.js');
 
-test('the Community bubble blooms on the same circle as the others, with the six shortcuts in order, labels in three languages', () => {
+test('the Community bubble blooms on the same circle as the others, with the shortcuts in order, labels in three languages', () => {
+    /* changed 30 Nov 2026, evening: Record and B-roll joined (Emmanuel: "shortcut bubbles in the main page") */
     assert.match(HB, /settings: 'bloom' \}\);/);
     const ids = [...HB.matchAll(/A\.push\(\{ id: '(c-\w+)', label: T\('([^']+)', '([^']+)', '([^']+)'\)/g)].map(m => m[1]);
-    assert.deepStrictEqual(ids, ['c-foryou', 'c-chat', 'c-post', 'c-feed', 'c-create', 'c-circle']);
-    for (const k of ['foryou', 'chat', 'post', 'feed', 'create', 'circle']) assert.match(HB, new RegExp('\\n\\s+' + k + ": '<"), 'drawn icon ' + k);
+    assert.deepStrictEqual(ids, ['c-foryou', 'c-chat', 'c-post', 'c-feed', 'c-rec', 'c-broll', 'c-create', 'c-circle']);
+    for (const k of ['foryou', 'chat', 'post', 'feed', 'rec', 'broll', 'create', 'circle']) assert.match(HB, new RegExp('\\n\\s+' + k + ": '<"), 'drawn icon ' + k);
     assert.match(HB, /const TITLES = \{ settings: \(\) => T\('Community', 'Community', 'Comunidad'\)/);
 });
 
@@ -29,4 +30,14 @@ test('each shortcut opens the same place as its button inside Community', () => 
 test('a tap on Community opens its bubbles, a second tap folds them; without the ring it opens Community as before', () => {
     assert.match(SS, /if \(k === 'settings' && !open\) \{ const B = ringBlooms\(\); if \(B\) \{ if \(B\.isOpen\(\) === 'settings'\) \{ B\.close\(\); return; \} if \(B\.open\('settings'\)\) return; \} \}/);
     assert.match(SS, /else if \(i === 'community'\) \{ close\(false\); try \{ ROUTES\.community\.run\(\); \}/, 'the fallback');
+});
+
+test('Record and B-roll on Home go straight into Studio: the Spoken camera on the next text not filmed yet, and the B-rolls', () => {
+    /* 30 Nov 2026, evening, Emmanuel: "it takes too long to get to the creator bubble to record either content or post the B-roll" */
+    const ACC = read('studio/accounts.js'), SP = read('studio/spoken.js');
+    assert.match(HB, /id: 'c-rec'[^\n]*W\.location\.href = 'studio\/#rec'/);
+    assert.match(HB, /id: 'c-broll'[^\n]*W\.location\.href = 'studio\/#broll'/);
+    assert.match(ACC, /if \(h !== 'rec' && h !== 'broll'\) return;/);
+    assert.match(ACC, /if \(PT === 'spoken'\) setTimeout\(function \(\) \{ if \(window\.StudioSpoken && StudioSpoken\.open\) StudioSpoken\.open\(\); \}, 250\);/);
+    assert.match(SP, /function openNext\(\) \{ if \(!A\) return false; var l = texts\(\); if \(!l\.length\) return false; var i = 0; for \(var k = 0; k < l\.length; k\+\+\) if \(!l\[k\]\.done\)/);
 });

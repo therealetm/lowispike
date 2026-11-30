@@ -2099,3 +2099,21 @@ Emmanuel: "why isn't the camera working here?" and "size the text, and move it a
 The camera now asks step by step (camera + microphone, plain, camera only with a note that there is no sound) and shows the reason when
 it still cannot open. Before recording, the text is dragged with a finger and sized with A− / A+ or two fingers; the place is kept per
 account and used by the grid, the camera and the saved video. The camera shows the exact 9:16 picture that is saved.
+
+## 30 Nov 2026 (evening): Spoken records real sound, TikTok-like camera, notes, text remote; voice messages; Home shortcuts
+Emmanuel: "the voice doesn't work at all ... the quality needs to be immaculate ... not actually TikTok format ... a front camera
+flashlight, just like Snapchat ... sticky notes ... reach with one thumb ... the universal remote ... mass resize or mass move ... if the
+AI doesn't work, then I should be able to edit it manually ... voice notes ... diary ... shortcut bubbles in the main page".
+- Spoken records the camera's own picture and the raw microphone (12 Mbit/s, 192 kbit/s); the old canvas copy lost the voice on iPhones.
+  Saving makes the finished 1080x1920 MP4 in the background (WebCodecs + AAC; real-time fallback), text burned in, a studio voice
+  chain (high-pass 80 Hz, less boom, presence, gentle compressor, peak -1.5 dB). A result without the voice is never used: then the
+  original recording with its voice is saved and the person is told to add the text on TikTok.
+- The camera fills the phone screen like TikTok (9:16 frame covering the screen); the text keeps to 78 % width, inside what TikTok shows.
+- Tools sit in one row above the round button (flip, flash, read, text remote, my photo); notes (bullet points or a script per text,
+  never in the video) open from the bottom left; the text remote sizes and moves every text of the account. Front flash = a warm
+  screen ring; the back camera uses its torch when the phone has one.
+- Review: no player controls; Retake / Edit / Next and one big Save. Edit works by hand when the AI or the sound is missing (Cut here,
+  pieces by time, Keep all).
+- B-roll "All texts" remote: size and look on one row, the five moves on one row.
+- My last words: voice messages (record, listen, save privately like a file), played in the app in the list and in Left for you.
+- Community bloom on Home: Record (studio/#rec opens the Spoken camera on the next text not filmed) and B-roll (studio/#broll).

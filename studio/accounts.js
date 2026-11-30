@@ -365,4 +365,15 @@
     .map(function (x) { return {screen: String(x.onscreen || '').slice(0, 400), hook: x.hook || '', text: String(x.transcript || '').slice(0, 200)}; }); }
   window.StudioAcc = {cur: cur, save: persist, examplesOf: examplesOf, render: render, items: items, addBtn: addBtn, addTo: addTo, cloud: cloud, addDraft: addDraft, style: style, styles: styles, styleUse: styleUse, styleSave: styleSave, styleDel: styleDel};
   if (S.tab() === 'profile') S.render();
+  /* 30 Nov 2026, evening: Home's shortcut bubbles open studio/#rec (the Spoken camera, on the next text not filmed yet) and studio/#broll */
+  (function deep() {
+    var h = (location.hash || '').slice(1); if (h !== 'rec' && h !== 'broll') return;
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { }
+    /* Studio draws itself once its cards are loaded: wait for that (and for spoken.js), then open the place */
+    var go = function (n) { var ready = cur() && S.sw().length && (h !== 'rec' || window.StudioSpoken);
+      if (!ready && n < 30) return setTimeout(function () { go(n + 1); }, 150);
+      PT = h === 'rec' && window.StudioSpoken ? 'spoken' : 'broll'; RM = false; DV = false; S.setTab('profile');
+      if (PT === 'spoken') setTimeout(function () { if (window.StudioSpoken && StudioSpoken.open) StudioSpoken.open(); }, 250); };
+    setTimeout(function () { go(0); }, 0);
+  })();
 })();

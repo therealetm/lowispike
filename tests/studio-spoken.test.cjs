@@ -31,11 +31,14 @@ test('the texts are written in the creator\'s style and in the exact shape of th
 test('the recorder: own camera, the text stays on top and is drawn into the video, tap to start and pause, hold to record, read aloud, swipe to the next text', () => {
     /* changed 30 Nov 2026: the camera is asked step by step (see the camera test below) */
     assert.match(SP, /var vid = \{facingMode: R\.face, width: \{ideal: 1080\}, height: \{ideal: 1920\}/);
-    assert.match(SP, /cover\(x, R\.v, 1080, 1920, false\); drawText\(x, cur\(\)\.text, 1080, 1920\);/, 'the text is in the saved video');
-    assert.match(SP, /R\.rec = new MediaRecorder\(vs, \{mimeType: mt, videoBitsPerSecond: 10e6, audioBitsPerSecond: 128000\}\)/);
+    /* changed 30 Nov 2026, evening (Emmanuel: "I recorded myself and there was no voice"): the camera itself is recorded (picture + microphone);
+       the text is burned in when the video is made for saving (see the tests below) */
+    assert.match(SP, /cover\(x, v, OW, OH, R\.mir\); drawText\(x, txt, OW, OH\);/, 'the text is in the saved video');
+    assert.match(SP, /R\.rec = new MediaRecorder\(R\.stream, \{mimeType: mt, videoBitsPerSecond: 12e6, audioBitsPerSecond: 192000\}\)/);
     assert.match(SP, /if \(held > 350 && REC\.state === 'rec'\) pause\(\); else if \(REC\.was === 'rec' && held <= 350\) pause\(\);/, 'hold = records while held; tap = toggles');
     assert.match(SP, /if \(k === 'read'\) return say\(cur\(\)\.text\);/);
-    assert.match(SP, /data-sp="read" aria-label="' \+ esc\(t\('read'\)\) \+ '"' \+ \(live \? ' disabled' : ''\)/, 'never reads aloud while recording');
+    /* changed 30 Nov 2026, evening: the read button sits in the tool row (rb), still off while recording */
+    assert.match(SP, /rb\('read', t\('readS'\), null, live\)/, 'never reads aloud while recording');
     assert.match(SP, /if \(Math\.abs\(dx\) > 60 && Math\.abs\(dx\) > Math\.abs\(dy\) \* 1\.5\) go\(dx < 0 \? 1 : -1\);/);
     assert.match(SP, /if \(k === 'nexttext'\)/);
 });
@@ -46,7 +49,8 @@ test('edit like Descript: pauses found on the phone, words from the AI, tap a pi
     assert.match(SP, /if \(k === 'cutf'\) \{ ED\.pieces\.forEach\(function \(p2\) \{ if \(p2\.f \|\| !p2\.t\) p2\.on = false; \}\);/);
     assert.match(SP, /S\.ai\(\{action: 'edit', segs: keepable\.map/);
     assert.match(AI, /Never invent words: only use the numbers\./);
-    assert.match(SP, /function exportCut\(btn\)/);
+    /* changed 30 Nov 2026, evening: the cut is made by the same maker as the whole take (text, studio voice) */
+    assert.match(SP, /ED\.J = job\(REC, rs, false, 'spSaveCut'\)/);
 });
 
 test('the pause finder: speech with a pause in the middle becomes two pieces', () => {
@@ -80,5 +84,59 @@ test('the text on screen can be dragged and sized (A− / A+ or two fingers) bef
     assert.match(SP, /var P = POS\(\), fs = P\.s \* w \/ 390/, 'the saved video draws it where it was put');
     assert.match(SP, /if \(!REC \|\| REC\.state !== 'idle' \|\| !e\.target\.closest \|\| !e\.target\.closest\('\.sp-rec \.sp-tx'\)\) return false;/, 'never moves while recording');
     assert.match(SP, /if \(k === 'tsize'\) return txSize\(\+b\.dataset\.d \|\| 0\);/);
-    assert.match(SP, /width:min\(100vw,calc\(100dvh \* 9 \/ 16\)\);aspect-ratio:9\/16/, 'the camera shows the exact 9:16 picture that is saved');
+    /* changed 30 Nov 2026, evening (Emmanuel: "not actually TikTok format"): the 9:16 frame fills a phone screen like TikTok; wide screens
+       show all of it; the text stays inside what a tall phone shows */
+    assert.match(SP, /width:max\(100vw,calc\(100dvh \* 9 \/ 16\)\);aspect-ratio:9\/16/);
+    assert.match(SP, /@media \(min-aspect-ratio:10\/16\)\{\.sp-stage\{width:min\(100vw,calc\(100dvh \* 9 \/ 16\)\)\}\}/);
+    assert.match(SP, /var TXW = 0\.78;/);
+});
+
+/* 30 Nov 2026, evening, Emmanuel: "the voice doesn't work at all ... the quality needs to be immaculate ... better than TikTok and even the
+   Apple camera ... the format ... not actually TikTok format ... a front camera flashlight, just like Snapchat ... sticky notes ... reach
+   with one thumb ... the universal remote ... mass resize or mass move ... if the AI doesn't work, then I should be able to edit it manually" */
+test('the sound: the camera stream itself is recorded with the raw microphone; a saved video that lost the voice is never used', () => {
+    assert.doesNotMatch(SP, /R\.cv\.captureStream/, 'no drawn copy while recording (it lost the sound on iPhones)');
+    assert.match(SP, /audio: \{echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: \{ideal: 1\}, sampleRate: \{ideal: 48000\}\}/);
+    assert.match(SP, /if \(!ob \|\| peakOf\(ob\) < 1e-3\) throw new Error\('nosound'\);/);
+    assert.match(SP, /if \(rs\.length === 1 && rs\[0\]\.s < 0\.05\) \{ J\.blob = R\.blob; J\.raw = true; \}/, 'the original with its voice when the text cannot be burned in');
+});
+
+test('the finished video: 1080x1920, text burned in, studio voice (rumble out, presence, compressor, -1.5 dB), AAC in MP4, made in the background', () => {
+    assert.match(SP, /var hp = f\('highpass', 80, null, 0\.7\), mud = f\('peaking', 250, -2, 1\), pres = f\('peaking', 3200, 2\.5, 0\.9\), air = f\('highshelf', 10000, 1\.5\)/);
+    assert.match(SP, /var g = Math\.min\(4, 0\.84 \/ pk\);/);
+    assert.match(SP, /codec: OP \? 'opus' : 'mp4a\.40\.2'/);
+    assert.match(SP, /mo\.audio = \{codec: OP \? 'opus' : 'aac'/);
+    assert.match(SP, /R\.J = job\(R, \[\{s: 0, e: 1e6\}\], true, 'spSave'\);/, 'starts while the take plays, so Save is one tap');
+    assert.match(SP, /if \(bg\) throw new Error\('tap'\);/, 'the real-time way waits for a tap (it plays sound)');
+});
+
+test('the camera screen: tools in one row above the round button, notes open from the bottom, a text remote for every text, flash', () => {
+    assert.match(SP, /rb\('flip', t\('flip'\), null, !idle\) \+ rb\('flash', t\('flash'\), R\.flash\) \+ rb\('read', t\('readS'\), null, live\) \+ rb\('tremote', t\('textB'\), R\.remote, !idle\)/);
+    assert.match(SP, /'<button class="sp-side sp-notesb/);
+    assert.match(SP, /if \(k === 'notes'\) \{ REC\.notes = !REC\.notes;/);
+    assert.match(SP, /y\.notes = ta\.value\.slice\(0, 2000\)/, 'notes are written right there and kept per text');
+    assert.match(SP, /data-sp="tmove" data-dy="-0\.025"/);
+    assert.match(SP, /if \(k === 'treset'\) \{ setPos\(POS0\);/);
+    assert.match(SP, /tr\.applyConstraints\(\{advanced: \[\{torch: !!on\}\]\}\)/, 'the back camera uses its light');
+    assert.match(SP, /'\.sp-flash\{position:absolute;/, 'the front camera lights the face with the screen');
+    for (const k of ['flash', 'notes', 'notes0', 'allT', 'noTorch', 'saveFail', 'savedRaw', 'handOnly', 'aiHand', 'split']) assert.match(SP, new RegExp('\\b' + k + ": \\['[^']+', '[^']+', '[^']+'\\]"), k);
+});
+
+test('review: no player controls over the buttons; Retake, Edit, Next and one big Save under the thumb', () => {
+    assert.doesNotMatch(SP, /sp-play"[^>]*controls/);
+    assert.match(SP, /<div class="sp-acts"><button class="sp-act" data-sp="retake">/);
+    assert.match(SP, /<button class="sp-save" id="spSave" data-sp="savev">/);
+});
+
+test('edit by hand when the AI or the sound is missing: cut where the video is, tap pieces by time, keep all', () => {
+    assert.match(SP, /if \(!buf\) \{ ED\.pieces = \[\{s: 0, e: ED\.dur, t: '', f: false, on: true\}\]; ED\.order = \[0\]; ED\.st = t\('handOnly'\);/);
+    assert.match(SP, /ED\.st = ok \? t\('edHelp'\) : t\('aiHand'\);/);
+    assert.match(SP, /function split\(at\)/);
+    assert.match(SP, /clockS\(p\.s\) \+ '–' \+ clockS\(p\.e\)/);
+});
+
+test('cutting by hand: a piece splits in two where the video is', () => {
+    const W = { STUDIO: { esc: s => s, L: 'en', t: k => k, toast() { } }, indexedDB: null }, D = { createElement: () => ({ style: {} }), head: { appendChild() { } }, addEventListener() { } };
+    new Function('window', 'document', 'HTMLVideoElement', SP)(W, D, function () { });
+    assert.ok(/W\.StudioSpoken = \{mount: mount, open: openNext,/.test(SP));
 });

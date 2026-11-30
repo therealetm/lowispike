@@ -13,7 +13,7 @@
      inspo and its own viral videos), "＋" lets them write one. The photo is kept on this phone only (IndexedDB lowi-spoken).
    - Recorder: our own camera, the text stays on top. Tap the round button: it records until the next tap; hold it: it records while held.
      Pauses are free (one video). The speaker reads the text aloud (never while recording). Swipe left / right for the next text.
-     The text is drawn into the video itself (canvas + MediaRecorder, 1080x1920, 10 Mbit/s, the sound of the microphone).
+     The camera itself is recorded with the microphone; the text is burned in when the video is made for saving (see "the recorder").
    - Review: play it back, Save (the phone's share sheet / download), Edit, Next text, Retake.
    - Edit (like Descript): the phone finds every pause itself (the sound's loudness, 20 ms steps), the words come from studio-ai
      "transcribe" (one part of at most ~60 s at a time), each spoken piece is a tap-to-cut chip. Cut pauses, Cut fillers,
@@ -46,6 +46,17 @@
     edHelp: ['Tap a piece to cut it out, tap again to keep it.', 'Tipp ein Stück an, um es rauszuschneiden, nochmal tippen zum Behalten.', 'Toca un trozo para quitarlo, otra vez para dejarlo.'],
     aiFail: ['The AI did not answer. Try again.', 'Die KI hat nicht geantwortet. Nochmal versuchen.', 'La IA no respondió. Inténtalo otra vez.'], signIn: ['Sign in to the app to use the AI.', 'Melde dich in der App an, um die KI zu nutzen.', 'Inicia sesión en la app para usar la IA.'],
     limit: ['That is enough AI for today. Try again tomorrow.', 'Für heute ist genug KI genutzt. Morgen wieder.', 'Ya usaste bastante IA hoy. Mañana otra vez.'], newText: ['Your text on screen', 'Dein Text im Video', 'Tu texto en pantalla'],
+    flash: ['Flash', 'Blitz', 'Flash'], notes: ['Notes', 'Notizen', 'Notas'], notesPh: ['One point per line, or your whole script', 'Ein Punkt pro Zeile, oder dein ganzes Skript', 'Un punto por línea, o tu guion entero'],
+    notes0: ['No notes yet. Tap Edit and add bullet points or your script. Only you see them, they are not in the video.', 'Noch keine Notizen. Tipp auf Bearbeiten und schreib Stichpunkte oder dein Skript. Nur du siehst sie, sie sind nicht im Video.', 'Aún no hay notas. Toca Editar y escribe puntos o tu guion. Solo tú las ves, no salen en el vídeo.'],
+    nEdit: ['Edit', 'Bearbeiten', 'Editar'], nHide: ['Hide notes', 'Notizen zu', 'Ocultar notas'], allT: ['All texts', 'Alle Texte', 'Todos los textos'], up: ['Higher', 'Höher', 'Más arriba'], down: ['Lower', 'Tiefer', 'Más abajo'], reset: ['Back to the start place', 'Zurück an den Anfang', 'Volver al sitio inicial'],
+    textB: ['Text', 'Text', 'Texto'], readS: ['Read', 'Vorlesen', 'Leer'], photoS: ['My photo', 'Mein Foto', 'Mi foto'], swipeHint: ['Swipe for the next text. Drag the text off your face.', 'Wisch zum nächsten Text. Zieh den Text weg vom Gesicht.', 'Desliza para el siguiente texto. Aparta el texto de tu cara.'],
+    noTorch: ['This camera has no light. The front camera lights your face with the screen.', 'Diese Kamera hat kein Licht. Die Frontkamera leuchtet dein Gesicht mit dem Bildschirm an.', 'Esta cámara no tiene luz. La cámara frontal ilumina tu cara con la pantalla.'],
+    saveFail: ['This phone could not make the video. Try again.', 'Dieses Handy konnte das Video nicht machen. Nochmal versuchen.', 'Este móvil no pudo crear el vídeo. Inténtalo otra vez.'],
+    savedRaw: ['Saved with your voice. This phone could not put the text in: add it on TikTok.', 'Mit deiner Stimme gespeichert. Den Text konnte dieses Handy nicht einbauen: füg ihn auf TikTok hinzu.', 'Guardado con tu voz. Este móvil no pudo poner el texto: añádelo en TikTok.'],
+    editS: ['Edit', 'Schneiden', 'Editar'], nextS: ['Next text', 'Nächster Text', 'Siguiente'], where: ['Where in the video', 'Stelle im Video', 'Momento del vídeo'],
+    handOnly: ['No sound found to listen to. Cut by hand: play, tap ✂︎ Cut here where you want a cut, then tap a piece to remove it.', 'Kein Ton zum Anhören gefunden. Schneide von Hand: abspielen, ✂︎ Hier schneiden tippen, dann ein Stück antippen zum Entfernen.', 'No hay sonido para escuchar. Corta a mano: reproduce, toca ✂︎ Cortar aquí y luego toca un trozo para quitarlo.'],
+    aiHand: ['The AI could not write the words. Your pieces are below by time: tap one to remove it, or ✂︎ Cut here.', 'Die KI konnte die Wörter nicht schreiben. Deine Stücke stehen unten nach Zeit: antippen zum Entfernen, oder ✂︎ Hier schneiden.', 'La IA no pudo escribir las palabras. Tus trozos están abajo por tiempo: toca uno para quitarlo, o ✂︎ Cortar aquí.'],
+    split: ['✂︎ Cut here', '✂︎ Hier schneiden', '✂︎ Cortar aquí'], splitNo: ['Move to the middle of a piece first.', 'Geh erst in die Mitte eines Stücks.', 'Ve primero al medio de un trozo.'], keepAll: ['Keep all', 'Alles behalten', 'Dejar todo'],
     sec: ['{s} s', '{s} s', '{s} s'], kept: ['Kept: {s}', 'Behalten: {s}', 'Queda: {s}'], back: ['Back', 'Zurück', 'Atrás']
   };
   var li = L === 'de' ? 1 : L === 'es' ? 2 : 0;
@@ -105,7 +116,7 @@
   }
   function writeDlg(i) {
     var x = i != null ? texts()[i] : null;
-    S.dlg('<h2>' + esc(t('newText')) + '</h2><textarea id="spW" style="min-height:140px">' + esc(x ? x.text : '') + '</textarea><div class="btns">' + (x ? '<button class="btn" data-sp="wdel" data-i="' + i + '">' + esc(t('del')) + '</button>' : '<button class="btn" data-sp="wcancel">' + esc(t('cancel')) + '</button>') + '<button class="btn pri" data-sp="wsave" data-i="' + (i == null ? '' : i) + '">' + esc(t('save')) + '</button></div>');
+    S.dlg('<h2>' + esc(t('newText')) + '</h2><textarea id="spW" style="min-height:120px">' + esc(x ? x.text : '') + '</textarea><p class="note">' + esc(t('notes') + ': ' + t('notesPh')) + '</p><textarea id="spWn" style="min-height:90px">' + esc(x ? x.notes || '' : '') + '</textarea><div class="btns">' + (x ? '<button class="btn" data-sp="wdel" data-i="' + i + '">' + esc(t('del')) + '</button>' : '<button class="btn" data-sp="wcancel">' + esc(t('cancel')) + '</button>') + '<button class="btn pri" data-sp="wsave" data-i="' + (i == null ? '' : i) + '">' + esc(t('save')) + '</button></div>');
   }
   /* "Your viral videos": paste many links at once; each one is read (studio-ai "words": its text on screen and spoken words) */
   function viralDlg() {
@@ -124,102 +135,332 @@
   }
 
   /* ---------- the recorder ---------- */
+  /* ---------- the recorder (rebuilt 30 Nov 2026, evening) ----------
+     Emmanuel: "the voice doesn't work at all. I recorded myself and there was no voice ... the quality needs to be immaculate ... better
+     than TikTok and even the Apple camera ... the format ... is not actually TikTok format ... a front camera flashlight, just like
+     Snapchat ... bullet points or transcript ... appear from the bottom ... sticky notes ... reach with one thumb ... the universal remote
+     ... missing from the spoken text ... beautifully placed, just like Apple would do it, or TikTok".
+     What changed:
+     - The camera itself is recorded (its own picture and the microphone, 12 Mbit/s, 192 kbit/s sound), no longer a drawing of it: the
+       drawn copy lost the sound on iPhones. The microphone is raw (no call filters: those make a voice thin and wobbly).
+     - Saving makes the finished video: 1080x1920, the text burned in where it sits, the sound cleaned like a studio voice (low rumble
+       out, a little presence, a gentle compressor, loudness to -1 dB). It is made in the background while the take plays, so Save is
+       one tap. Where a phone cannot, it falls back step by step and never saves a video without the voice.
+     - The camera fills the screen like TikTok: what a tall phone shows of a 9:16 video; the text stays inside what TikTok shows.
+     - Tools on the right like TikTok (flip, flash, read aloud, text, photo); notes bottom left under the thumb; the round button in the
+       middle. */
   function recMime() { var M = W.MediaRecorder; if (!M) return ''; return ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].filter(function (m) { try { return M.isTypeSupported(m); } catch (e) { return false; } })[0] || ''; }
   function wrap(x, s, maxW) { var out = []; String(s || '').split('\n').forEach(function (para) { var line = ''; para.split(/\s+/).forEach(function (w) { var tryL = line ? line + ' ' + w : w; if (x.measureText(tryL).width > maxW && line) { out.push(line); line = w; } else line = tryL; }); out.push(line); }); return out; }
   var FONT = '700 {s}px system-ui, -apple-system, "SF Pro Display", "Helvetica Neue", sans-serif';
+  var TXW = 0.78;   /* the text's width in the 9:16 frame: a tall phone shows ~82 % of a TikTok video's width */
   function drawText(x, s, w, h) {
     var P = POS(), fs = P.s * w / 390, lh = fs * 1.22; x.font = FONT.replace('{s}', fs); x.textAlign = 'center'; x.textBaseline = 'middle';
-    var ls = wrap(x, s, w * 0.86), y0 = P.y * h + lh / 2;
+    var ls = wrap(x, s, w * TXW), y0 = P.y * h + lh / 2;
     x.lineJoin = 'round'; x.lineWidth = fs * 0.14; x.strokeStyle = 'rgba(0,0,0,.6)'; x.fillStyle = '#fff';
     ls.forEach(function (l, i) { var y = y0 + i * lh; x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = fs * 0.35; x.strokeText(l, P.x * w, y); x.shadowBlur = 0; x.fillText(l, P.x * w, y); });
   }
   function cover(x, v, w, h, mirror) { var vw = v.videoWidth || w, vh = v.videoHeight || h, s = Math.max(w / vw, h / vh); x.save(); if (mirror) { x.translate(w, 0); x.scale(-1, 1); } x.drawImage(v, (w - vw * s) / 2, (h - vh * s) / 2, vw * s, vh * s); x.restore(); }
   function lang(s) { return /[äöüßÄÖÜ]|\b(ich|nicht|und|du|das|ist)\b/i.test(s) ? 'de-DE' : /[ñ¿¡]|\b(que|el|los|las|una|por)\b/i.test(s) ? 'es-ES' : (L === 'de' ? 'de-DE' : L === 'es' ? 'es-ES' : 'en-US'); }
   function say(s) { try { var u = new SpeechSynthesisUtterance(s); u.lang = lang(s); u.rate = 0.95; W.speechSynthesis.cancel(); W.speechSynthesis.speak(u); } catch (e) { } }
+  var IC = {
+    flip: '<svg viewBox="0 0 24 24"><path d="M4 9a8 8 0 0 1 14.5-3.5L20 7M20 3v4h-4M20 15a8 8 0 0 1-14.5 3.5L4 17M4 21v-4h4"/></svg>',
+    flash: '<svg viewBox="0 0 24 24"><path d="M13 2 5 14h6l-1 8 8-12h-6z"/></svg>',
+    read: '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>',
+    text: '<svg viewBox="0 0 24 24"><path d="M4 7V5h16v2M12 5v14M9 19h6"/></svg>',
+    photo: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 8"/></svg>',
+    notes: '<svg viewBox="0 0 24 24"><path d="M5 4h14v11l-5 5H5z"/><path d="M14 20v-5h5M8.5 9h7M8.5 12.5h4"/></svg>'
+  };
 
   function openRec(i) {
     if (!recMime() || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { S.toast(t('noRec')); return; }
     closeRec();
     var el = D.createElement('section'); el.id = 'spRec'; el.className = 'sp-rec'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); D.body.appendChild(el);
-    REC = {el: el, i: i, face: 'user', stream: null, rec: null, parts: [], state: 'idle', ms: 0, t0: 0, cv: D.createElement('canvas'), v: D.createElement('video'), raf: 0, hold: 0, down: 0, blob: null, url: ''};
-    REC.v.playsInline = true; REC.v.muted = true; REC.v.setAttribute('playsinline', ''); REC.cv.width = 1080; REC.cv.height = 1920;
+    el.addEventListener('scroll', function () { if (el.scrollLeft || el.scrollTop) el.scrollLeft = el.scrollTop = 0; });   /* the wider-than-screen frame never slides */
+    REC = {el: el, i: i, face: 'user', stream: null, rec: null, parts: [], state: 'idle', ms: 0, t0: 0, v: D.createElement('video'), clk: 0, down: 0, blob: null, url: '', flash: false, notes: false, nedit: false, remote: false};
+    REC.v.playsInline = true; REC.v.muted = true; REC.v.setAttribute('playsinline', ''); REC.v.setAttribute('muted', '');
     recPaint(); startCam();
   }
   function cur() { return texts()[REC.i] || {text: ''}; }
+  function rb(k, lbl, on, dis) { return '<button class="sp-rb' + (on ? ' on' : '') + '" data-sp="' + k + '" aria-label="' + esc(lbl) + '"' + (on != null ? ' aria-pressed="' + !!on + '"' : '') + (dis ? ' disabled' : '') + '>' + IC[k === 'tremote' ? 'text' : k === 'asphoto' ? 'photo' : k] + '<small>' + esc(lbl) + '</small></button>'; }
+  function notesHTML() {
+    var R = REC, x = cur(), nt = String(x.notes || '').trim();
+    if (!R.notes) return '';
+    var body = R.nedit ? '<textarea id="spNt" class="sp-nta" placeholder="' + esc(t('notesPh')) + '">' + esc(x.notes || '') + '</textarea>'
+      : nt ? '<ul>' + nt.split('\n').filter(function (l) { return l.trim(); }).map(function (l) { return '<li>' + esc(l.replace(/^\s*[-•*]\s*/, '')) + '</li>'; }).join('') + '</ul>'
+      : '<p class="sp-n0">' + esc(t('notes0')) + '</p>';
+    return '<div class="sp-notes" role="region" aria-label="' + esc(t('notes')) + '"><div class="sp-nh"><b>' + esc(t('notes')) + '</b><button class="sp-nb" data-sp="nedit">' + esc(R.nedit ? t('done') : t('nEdit')) + '</button><button class="sp-nb sp-nx" data-sp="notes" aria-label="' + esc(t('nHide')) + '">⌄</button></div><div class="sp-nbody">' + body + '</div></div>';
+  }
+  function remoteHTML() {
+    return '<div class="sp-remote" role="group" aria-label="' + esc(t('allT')) + '"><span>' + esc(t('allT')) + '</span><div>' +
+      '<button data-sp="tsize" data-d="-1.5" aria-label="' + esc(t('smaller')) + '">A−</button><button data-sp="tsize" data-d="1.5" aria-label="' + esc(t('bigger')) + '">A+</button><i></i>' +
+      '<button data-sp="tmove" data-dy="-0.025" aria-label="' + esc(t('up')) + '">↑</button><button data-sp="tmove" data-dy="0.025" aria-label="' + esc(t('down')) + '">↓</button><i></i>' +
+      '<button data-sp="treset" aria-label="' + esc(t('reset')) + '">⟲</button></div></div>';
+  }
   function recPaint() {
-    var R = REC, el = R.el, n = texts().length, live = R.state === 'rec'; el.classList.toggle('sp-idle', R.state === 'idle');
-    el.innerHTML = '<div class="sp-stage"><div class="sp-cam"></div>' + overlay(cur().text) + '</div>' +
-      '<div class="sp-top"><button class="ib" data-sp="rclose" aria-label="' + esc(t('back')) + '">✕</button><span class="sp-n">' + (R.i + 1) + ' / ' + n + '</span>' +
-      (R.state !== 'idle' ? '' : '<button class="ib sp-a" data-sp="tsize" data-d="-1.5" aria-label="' + esc(t('smaller')) + '">A−</button><button class="ib sp-a" data-sp="tsize" data-d="1.5" aria-label="' + esc(t('bigger')) + '">A+</button>') +
-      '<button class="ib" data-sp="read" aria-label="' + esc(t('read')) + '"' + (live ? ' disabled' : '') + '>🔊</button><button class="ib" data-sp="flip" aria-label="' + esc(t('flip')) + '"' + (R.state !== 'idle' ? ' disabled' : '') + '>⟲</button></div>' +
-      '<div class="sp-bot"><div class="sp-time">' + clock(R.ms + (live ? Date.now() - R.t0 : 0)) + '</div>' +
-      '<div class="sp-row">' + (R.state === 'idle' ? '<button class="sp-small" data-sp="asphoto">' + esc(t('asPhoto')) + '</button>' : '<button class="sp-small" data-sp="retake">' + esc(t('retake')) + '</button>') +
+    var R = REC, el = R.el, n = texts().length, idle = R.state === 'idle', live = R.state === 'rec', x = cur(), nn = String(x.notes || '').trim() ? String(x.notes).trim().split('\n').filter(function (l) { return l.trim(); }).length : 0;
+    el.className = 'sp-rec' + (idle ? ' sp-idle' : '') + (live ? ' sp-live' : '') + (R.notes ? ' sp-nopen' : '');
+    el.innerHTML = '<div class="sp-stage"><div class="sp-cam' + (R.face === 'user' ? ' mir' : '') + '"></div>' + (R.flash && R.face === 'user' ? '<div class="sp-flash" aria-hidden="true"></div>' : '') + overlay(x.text) + '</div>' +
+      '<div class="sp-top"><button class="sp-ic" data-sp="rclose" aria-label="' + esc(t('back')) + '">✕</button>' +
+      '<span class="sp-n">' + (idle && !R.ms ? (R.i + 1) + ' / ' + n : '<span class="sp-pill' + (live ? ' on' : '') + '"><b></b><span class="sp-time">' + clock(R.ms + (live ? Date.now() - R.t0 : 0)) + '</span></span>') + '</span><span class="sp-ic sp-ghost"></span></div>' +
+      (R.remote && idle ? remoteHTML() : '') + notesHTML() +
+      '<div class="sp-bot"><div class="sp-rail">' + rb('flip', t('flip'), null, !idle) + rb('flash', t('flash'), R.flash) + rb('read', t('readS'), null, live) + rb('tremote', t('textB'), R.remote, !idle) + rb('asphoto', t('photoS'), null, !idle) + '</div><div class="sp-row">' +
+      '<button class="sp-side sp-notesb' + (R.notes ? ' on' : '') + '" data-sp="notes" aria-expanded="' + !!R.notes + '">' + IC.notes + '<small>' + esc(t('notes')) + (nn ? ' · ' + nn : '') + '</small></button>' +
       '<button class="sp-btn' + (live ? ' on' : '') + '" data-sp="shoot" aria-label="' + esc(t('tapHold')) + '"><i></i></button>' +
-      (R.state === 'paused' ? '<button class="sp-small sp-fin" data-sp="finish">' + esc(t('finish')) + '</button>' : '<span class="sp-small sp-ghost"></span>') + '</div>' +
-      '<p class="sp-hint">' + esc(R.state === 'idle' ? t('moveHint') : t('tapHold')) + '</p></div>';
-    if (R.v) el.querySelector('.sp-cam').appendChild(R.v);
-    el.querySelector('.sp-cam').classList.toggle('mir', R.face === 'user');
+      (R.state === 'paused' ? '<button class="sp-side sp-fin" data-sp="finish"><span>✓</span><small>' + esc(t('done')) + '</small></button>' : '<span class="sp-side sp-ghost"></span>') + '</div>' +
+      '<p class="sp-hint">' + esc(idle ? (n > 1 ? t('swipeHint') : t('moveHint')) : t('tapHold')) + '</p></div>';
+    el.querySelector('.sp-cam').appendChild(R.v); el.scrollLeft = el.scrollTop = 0;
+    if (R.v.paused && R.v.srcObject) { var pr = R.v.play(); if (pr && pr.catch) pr.catch(function () { }); }
+    var ta = D.getElementById('spNt'); if (ta) { ta.oninput = function () { var y = cur(); y.notes = ta.value.slice(0, 2000); save(); }; ta.focus(); }
   }
   function clock(ms) { var s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
   function startCam() {
     var R = REC; stopTracks();
     /* 30 Nov 2026 (Emmanuel: "why isn't the camera working here?"): asking for camera AND microphone at once fails completely when only the
        microphone is blocked (or a phone dislikes the size wish). Now step by step: both with the wished size, both plain, camera only
-       (recorded without sound, and it says so); the reason is shown when even that fails. play() refusing is not a failure. */
+       (recorded without sound, and it says so); the reason is shown when even that fails. play() refusing is not a failure.
+       Evening: the microphone is asked raw (echo cancelling, noise filters and auto volume are for calls and make a voice thin). */
     var GU = function (c) { return navigator.mediaDevices.getUserMedia(c); };
     var vid = {facingMode: R.face, width: {ideal: 1080}, height: {ideal: 1920}, frameRate: {ideal: 30}};
-    GU({video: vid, audio: {echoCancellation: true, noiseSuppression: true}})
+    GU({video: vid, audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: {ideal: 1}, sampleRate: {ideal: 48000}}})
       .catch(function () { return GU({video: {facingMode: R.face}, audio: true}); })
       .catch(function () { return GU({video: {facingMode: R.face}}).then(function (s) { R.noMic = true; S.toast(t('noMic')); return s; }); })
       .catch(function () { return GU({video: true}); })
       .then(function (s) {
         if (REC !== R) { s.getTracks().forEach(function (k) { k.stop(); }); return; }
-        R.stream = s; R.v.srcObject = s; R.v.setAttribute('autoplay', ''); R.v.setAttribute('muted', ''); R.v.setAttribute('playsinline', '');
+        R.stream = s; R.v.srcObject = s; R.v.setAttribute('autoplay', '');
         var pr = R.v.play(); if (pr && pr.catch) pr.catch(function () { });
+        if (R.flash && R.face !== 'user') torch(true);
       }, function (e) { S.toast(t('camWhy', {e: (e && (e.name || e.message)) || '?'})); closeRec(); });
   }
   function stopTracks() { var R = REC; if (R && R.stream) { R.stream.getTracks().forEach(function (k) { k.stop(); }); R.stream = null; } }
-  function draw() {
-    var R = REC; if (!R) return; var x = R.cv.getContext('2d');
-    if (R.v.readyState >= 2) { cover(x, R.v, 1080, 1920, false); drawText(x, cur().text, 1080, 1920); }
-    var tm = R.el.querySelector('.sp-time'); if (tm) tm.textContent = clock(R.ms + (R.state === 'rec' ? Date.now() - R.t0 : 0));
-    if (R.state === 'rec' && R.ms + Date.now() - R.t0 > 300000) { pause(); finish(); return; }   /* 5 minutes at most */
-    R.raf = W.requestAnimationFrame(draw);
+  /* the flash: the back camera's own light where the phone allows it; the front camera lights the face with the screen (like Snapchat) */
+  function torch(on) {
+    var tr = REC && REC.stream && REC.stream.getVideoTracks()[0], caps = null;
+    try { caps = tr && tr.getCapabilities ? tr.getCapabilities() : null; } catch (e) { }
+    if (!caps || !caps.torch) { if (on) S.toast(t('noTorch')); return false; }
+    tr.applyConstraints({advanced: [{torch: !!on}]}).catch(function () { });
+    return true;
+  }
+  function tickClock() {
+    var R = REC; clearInterval(R.clk);
+    R.clk = setInterval(function () {
+      if (REC !== R || R.state !== 'rec') return clearInterval(R.clk);
+      var ms = R.ms + Date.now() - R.t0, tm = R.el.querySelector('.sp-time'); if (tm) tm.textContent = clock(ms);
+      if (ms > 300000) { pause(); finish(); }   /* 5 minutes at most */
+    }, 250);
   }
   function begin() {
     var R = REC; if (!R.stream) return;
     if (!R.rec) {
-      var vs = R.cv.captureStream(30), au = R.stream.getAudioTracks()[0]; if (au) vs.addTrack(au);
-      var mt = recMime(); R.rec = new MediaRecorder(vs, {mimeType: mt, videoBitsPerSecond: 10e6, audioBitsPerSecond: 128000}); R.mt = mt.split(';')[0]; R.parts = [];
+      /* the camera's own picture and the microphone, recorded as they are */
+      var mt = recMime(); try { R.rec = new MediaRecorder(R.stream, {mimeType: mt, videoBitsPerSecond: 12e6, audioBitsPerSecond: 192000}); } catch (e) { R.rec = new MediaRecorder(R.stream); }
+      R.mt = String(R.rec.mimeType || mt).split(';')[0] || 'video/mp4'; R.parts = []; R.mir = R.face === 'user'; R.hasMic = R.stream.getAudioTracks().length > 0;
       R.rec.ondataavailable = function (e) { if (e.data && e.data.size) R.parts.push(e.data); };
       R.rec.onstop = function () { R.blob = new Blob(R.parts, {type: R.mt}); review(); };
-      W.cancelAnimationFrame(R.raf); draw(); R.rec.start(1000);
+      R.rec.start(1000);
     } else if (R.rec.state === 'paused') R.rec.resume();
     try { W.speechSynthesis.cancel(); } catch (e) { }
-    R.state = 'rec'; R.t0 = Date.now(); recPaint();
+    R.remote = false; R.state = 'rec'; R.t0 = Date.now(); recPaint(); tickClock();
   }
-  function pause() { var R = REC; if (!R || R.state !== 'rec') return; try { R.rec.pause(); } catch (e) { } R.ms += Date.now() - R.t0; R.state = 'paused'; recPaint(); }
+  function pause() { var R = REC; if (!R || R.state !== 'rec') return; try { R.rec.pause(); } catch (e) { } R.ms += Date.now() - R.t0; R.state = 'paused'; clearInterval(R.clk); recPaint(); }
   function finish() { var R = REC; if (!R || !R.rec) return; if (R.state === 'rec') pause(); R.state = 'done'; try { R.rec.stop(); } catch (e) { } }
-  function closeRec() { if (!REC) return; var R = REC; REC = null; W.cancelAnimationFrame(R.raf); try { if (R.rec && R.rec.state !== 'inactive') { R.rec.onstop = null; R.rec.stop(); } } catch (e) { } if (R.stream) R.stream.getTracks().forEach(function (k) { k.stop(); }); try { W.speechSynthesis.cancel(); } catch (e) { } if (R.url) URL.revokeObjectURL(R.url); R.el.remove(); paint(); }
+  function closeRec() {
+    if (!REC) return; var R = REC; REC = null; ED = null; clearInterval(R.clk);
+    try { if (R.rec && R.rec.state !== 'inactive') { R.rec.onstop = null; R.rec.stop(); } } catch (e) { }
+    if (R.stream) R.stream.getTracks().forEach(function (k) { k.stop(); }); try { W.speechSynthesis.cancel(); } catch (e) { }
+    if (R.url) URL.revokeObjectURL(R.url); R.el.remove(); paint();
+  }
   function go(d) { var R = REC, n = texts().length; if (!R || R.state !== 'idle' || n < 2) return; R.i = (R.i + d + n) % n; recPaint(); }
 
-  /* ---------- review and save ---------- */
-  function review() {
-    var R = REC; if (!R) return; W.cancelAnimationFrame(R.raf); stopTracks();
-    R.url = URL.createObjectURL(R.blob);
-    R.el.innerHTML = '<div class="sp-stage"><video class="sp-play" src="' + R.url + '" playsinline controls autoplay></video></div>' +
-      '<div class="sp-top"><button class="ib" data-sp="rclose" aria-label="' + esc(t('back')) + '">✕</button><span class="sp-n">' + clock(R.ms) + '</span></div>' +
-      '<div class="sp-bot sp-rev"><button class="btn pri" data-sp="savev">' + esc(t('saveV')) + '</button><button class="btn" data-sp="edit">' + esc(t('edit')) + '</button>' +
-      '<button class="btn" data-sp="retake">' + esc(t('retake')) + '</button>' + (texts().length > 1 ? '<button class="btn" data-sp="nexttext">' + esc(t('next')) + '</button>' : '') + '</div>';
+  /* ---------- the finished video: text burned in, studio voice, 1080x1920 ---------- */
+  var FPS = 30, OW = 1080, OH = 1920;
+  function wcOK() { return !!(W.VideoEncoder && W.VideoFrame && W.HTMLVideoElement && 'requestVideoFrameCallback' in W.HTMLVideoElement.prototype); }
+  var muxP = null;
+  function loadMux() { if (W.Mp4Muxer) return Promise.resolve(); return muxP || (muxP = new Promise(function (res, rej) { var sc = D.createElement('script'); sc.src = '../vendor/mp4-muxer-5.1.3.js'; sc.onload = res; sc.onerror = function () { muxP = null; rej(new Error('mux')); }; D.head.appendChild(sc); })); }
+  /* the recording's sound as numbers (null: it has none, or this phone cannot read it) */
+  function audioOf(R) {
+    return R.abP || (R.abP = R.blob.arrayBuffer().then(function (ab) {
+      return new Promise(function (ok, no) { var AC = W.AudioContext || W.webkitAudioContext, ac = new AC(), end = function () { try { ac.close(); } catch (e) { } };
+        var p = ac.decodeAudioData(ab, function (b) { end(); ok(b); }, function (e) { end(); no(e || new Error('decode')); }); if (p && p.catch) p.catch(function () { }); });
+    }).then(function (b) { return b && b.length ? b : null; }).catch(function () { return null; }));
   }
-  function fileOf(b, tag) { var ext = /mp4/.test(b.type) ? 'mp4' : 'webm'; return new File([b], 'lowispike-spoken-' + tag + '.' + ext, {type: b.type}); }
-  function share(f) {
-    if (navigator.canShare && navigator.canShare({files: [f]})) return navigator.share({files: [f]}).then(function () { return true; }, function () { return false; });
-    var a = D.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; D.body.appendChild(a); a.click(); a.remove(); return Promise.resolve(true);
+  function peakOf(b) { var m = 0; for (var c = 0; c < b.numberOfChannels; c++) { var d = b.getChannelData(c); for (var i = 0; i < d.length; i += 4) { var v = d[i] < 0 ? -d[i] : d[i]; if (v > m) m = v; } } return m; }
+  /* the studio voice: the kept stretches joined (5 ms fades, no clicks), low rumble out, less boom, a little presence and air, a gentle
+     compressor, then loudness up to -1 dB (at most x4) */
+  function voice(buf, rs) {
+    var sr = buf.sampleRate, ch = Math.min(2, buf.numberOfChannels), len = 0;
+    rs.forEach(function (r) { len += Math.max(0, Math.round((r.e - r.s) * sr)); });
+    var OAC = W.OfflineAudioContext || W.webkitOfflineAudioContext; if (!OAC || len < sr * 0.2) return Promise.reject(new Error('short'));
+    var oc = new OAC(ch, len, sr), src = oc.createBuffer(ch, len, sr), o = 0, fd = Math.round(sr * 0.005);
+    rs.forEach(function (r) { var a = Math.max(0, Math.floor(r.s * sr)), n = Math.round((r.e - r.s) * sr);
+      for (var c = 0; c < ch; c++) { var d = buf.getChannelData(Math.min(c, buf.numberOfChannels - 1)).subarray(a, Math.min(buf.length, a + n)), out = src.getChannelData(c); out.set(d, o);
+        for (var f = 0; f < fd && f < d.length; f++) { out[o + f] *= f / fd; out[o + d.length - 1 - f] *= f / fd; } }
+      o += n; });
+    var bs = oc.createBufferSource(); bs.buffer = src;
+    var f = function (type, fr, g, q) { var b = oc.createBiquadFilter(); b.type = type; b.frequency.value = fr; if (g != null) b.gain.value = g; if (q != null) b.Q.value = q; return b; };
+    var hp = f('highpass', 80, null, 0.7), mud = f('peaking', 250, -2, 1), pres = f('peaking', 3200, 2.5, 0.9), air = f('highshelf', 10000, 1.5), cmp = oc.createDynamicsCompressor();
+    cmp.threshold.value = -22; cmp.knee.value = 10; cmp.ratio.value = 3.5; cmp.attack.value = 0.004; cmp.release.value = 0.2;
+    bs.connect(hp); hp.connect(mud); mud.connect(pres); pres.connect(air); air.connect(cmp); cmp.connect(oc.destination); bs.start(0);
+    var norm = function (out) { var pk = peakOf(out); if (pk > 1e-4) { var g = Math.min(4, 0.84 / pk); for (var c = 0; c < out.numberOfChannels; c++) { var d = out.getChannelData(c); for (var i = 0; i < d.length; i++) d[i] *= g; } } return out; };
+    return new Promise(function (ok, no) { oc.oncomplete = function (e) { ok(norm(e.renderedBuffer)); }; var p = oc.startRendering(); if (p && p.then) p.then(function (b) { ok(norm(b)); }, no); });
   }
-  function markDone() { var x = texts()[REC.i]; if (x) { x.done = Date.now(); save(); } }
+  /* WebCodecs (iPhone iOS 16.4+, Chrome): every frame on its own 1/30 s step, the sound encoded as AAC, both written into one MP4 */
+  function bakeWC(R, rs, aud, txt, onP) {
+    var vcfg = {codec: 'avc1.640028', width: OW, height: OH, bitrate: 12e6, framerate: FPS, avc: {format: 'avc'}};
+    var OP = !!W.__spOpusTest, acfg = aud ? {codec: OP ? 'opus' : 'mp4a.40.2', sampleRate: aud.sampleRate, numberOfChannels: aud.numberOfChannels, bitrate: 192000} : null;
+    return loadMux().then(function () { return W.VideoEncoder.isConfigSupported(vcfg); }).then(function (sup) {
+      if (!sup || !sup.supported) { vcfg.codec = 'avc1.42002a'; return W.VideoEncoder.isConfigSupported(vcfg); } return sup; }).then(function (sup) {
+      if (!sup || !sup.supported) throw new Error('nocodec');
+      if (!acfg) return null;
+      if (!W.AudioEncoder || !W.AudioData) throw new Error('noaenc');
+      return W.AudioEncoder.isConfigSupported(acfg).then(function (s) { if (!s || !s.supported) throw new Error('noaenc'); });
+    }).then(function () { return new Promise(function (res, rej) {
+      var M = W.Mp4Muxer, tgt = new M.ArrayBufferTarget(), mo = {target: tgt, video: {codec: 'avc', width: OW, height: OH, frameRate: FPS}, fastStart: 'in-memory', firstTimestampBehavior: 'offset'};
+      if (acfg) mo.audio = {codec: OP ? 'opus' : 'aac', numberOfChannels: acfg.numberOfChannels, sampleRate: acfg.sampleRate};
+      var mux = new M.Muxer(mo), dead = false, v = D.createElement('video'), cb = 0, wd = 0;
+      var fail = function (e) { if (dead) return; dead = true; clearInterval(wd); try { v.pause(); v.removeAttribute('src'); v.load(); } catch (x) { } try { venc.close(); } catch (x) { } rej(e); };
+      var venc = new W.VideoEncoder({output: function (c, m) { mux.addVideoChunk(c, m); }, error: fail}); venc.configure(vcfg);
+      var aP = Promise.resolve();
+      if (acfg) {
+        var aenc = new W.AudioEncoder({output: function (c, m) { mux.addAudioChunk(c, m); }, error: fail}); aenc.configure(acfg);
+        var N = 4096, chn = aud.numberOfChannels, sr = aud.sampleRate;
+        for (var o = 0; o < aud.length; o += N) { var n = Math.min(N, aud.length - o), data = new Float32Array(n * chn);
+          for (var c = 0; c < chn; c++) data.set(aud.getChannelData(c).subarray(o, o + n), c * n);
+          var ad = new W.AudioData({format: 'f32-planar', sampleRate: sr, numberOfFrames: n, numberOfChannels: chn, timestamp: Math.round(o * 1e6 / sr), data: data}); aenc.encode(ad); ad.close(); }
+        aP = aenc.flush().then(function () { aenc.close(); });
+      }
+      v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto';
+      var cv = D.createElement('canvas'); cv.width = OW; cv.height = OH; var x = cv.getContext('2d');
+      var total = rs.reduce(function (a, r) { return a + r.e - r.s; }, 0), TOT = Math.max(1, Math.round(total * FPS)), k = 0, ri = 0, off = 0;
+      var put = function (upTo) {
+        while (k < TOT && k / FPS <= upTo + 1e-6) { cover(x, v, OW, OH, R.mir); drawText(x, txt, OW, OH); var fr = new W.VideoFrame(cv, {timestamp: Math.round(k * 1e6 / FPS), duration: Math.round(1e6 / FPS)}); venc.encode(fr, {keyFrame: k % (FPS * 2) === 0}); fr.close(); k++; }
+        if (onP) onP(Math.min(99, Math.round(k / TOT * 100)));
+      };
+      var done = function () { if (dead) return; dead = true; clearInterval(wd); try { v.pause(); if (cb && v.cancelVideoFrameCallback) v.cancelVideoFrameCallback(cb); } catch (e) { }
+        venc.flush().then(function () { venc.close(); return aP; }).then(function () { mux.finalize(); res(new Blob([tgt.buffer], {type: 'video/mp4'})); }, function (e) { rej(e); }); };
+      var tick = function (_n, md) {
+        if (dead) return; if (REC !== R) return fail(new Error('cancel'));
+        var r = rs[ri], tt = (md && md.mediaTime != null ? md.mediaTime : v.currentTime);
+        put(off + Math.max(0, Math.min(tt - r.s, r.e - r.s)));
+        if (v.ended && tt < r.e - 0.5 / FPS) { TOT = Math.min(TOT, Math.round((off + Math.max(0, tt - r.s)) * FPS)); total = TOT / FPS; ri = rs.length; return nextR(); }
+        if (tt >= r.e - 0.5 / FPS) { off += r.e - r.s; put(off - 0.5 / FPS); ri++; return nextR(); }
+        if (venc.encodeQueueSize > 6) { v.pause(); var wait = function () { if (dead) return; if (venc.encodeQueueSize > 2) return setTimeout(wait, 30); v.play().then(function () { cb = v.requestVideoFrameCallback(tick); }, fail); }; return wait(); }
+        cb = v.requestVideoFrameCallback(tick);
+      };
+      var nextR = function () {
+        if (ri >= rs.length) { put(total); return done(); }
+        var r = rs[ri], went = false, start = function () { if (went || dead) return; went = true; v.onseeked = null; v.play().then(function () { cb = v.requestVideoFrameCallback(tick); }, fail); };
+        v.pause(); v.onseeked = start; v.currentTime = r.s; setTimeout(start, 1500);
+      };
+      /* iPhones pause videos while the app is in the background; it goes on when it is back, and a real stall stops with a reason */
+      var lastK = -1, lastT = Date.now();
+      wd = setInterval(function () { if (dead) return; if (D.visibilityState !== 'visible') { lastT = Date.now(); return; }
+        if (k !== lastK) { lastK = k; lastT = Date.now(); return; } if (Date.now() - lastT > 3000 && v.paused && venc.encodeQueueSize <= 2) v.play().catch(function () { }); if (Date.now() - lastT > 15000) fail(new Error('stall')); }, 1000);
+      v.onerror = function () { fail(new Error('video')); };
+      v.onloadedmetadata = function () { v.onloadedmetadata = null; nextR(); };
+      v.src = R.url;
+    }); });
+  }
+  /* older phones: the stretches played into a canvas in real time, their sound through the same studio voice, recorded together */
+  function bakeRec(R, rs, txt, onP) {
+    return new Promise(function (res, rej) {
+      var mt = recMime(); if (!mt) return rej(new Error('norec'));
+      var v = D.createElement('video'); v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; v.src = R.url;
+      var AC = W.AudioContext || W.webkitAudioContext, ac = new AC(), srcN = ac.createMediaElementSource(v), dest = ac.createMediaStreamDestination();
+      var hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 80; var pres = ac.createBiquadFilter(); pres.type = 'peaking'; pres.frequency.value = 3200; pres.gain.value = 2.5;
+      var cmp = ac.createDynamicsCompressor(); cmp.threshold.value = -22; cmp.ratio.value = 3.5; var g = ac.createGain(), lim = ac.createDynamicsCompressor(); g.gain.value = 1.25; lim.threshold.value = -3; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.05;
+      srcN.connect(hp); hp.connect(pres); pres.connect(cmp); cmp.connect(g); g.connect(lim); lim.connect(dest);
+      var cv = D.createElement('canvas'); cv.width = OW; cv.height = OH; var x = cv.getContext('2d');
+      var stream = cv.captureStream(30); dest.stream.getAudioTracks().forEach(function (k) { stream.addTrack(k); });
+      var rec = new MediaRecorder(stream, {mimeType: mt, videoBitsPerSecond: 12e6, audioBitsPerSecond: 192000}), parts = [], k = 0, raf = 0, all = rs.reduce(function (a, r) { return a + r.e - r.s; }, 0), doneS = 0;
+      rec.ondataavailable = function (e) { if (e.data && e.data.size) parts.push(e.data); };
+      rec.onstop = function () { W.cancelAnimationFrame(raf); try { ac.close(); } catch (e) { } res(new Blob(parts, {type: mt.split(';')[0]})); };
+      var paintF = function () { if (v.readyState >= 2) { cover(x, v, OW, OH, R.mir); drawText(x, txt, OW, OH); } };
+      var tick = function () { if (REC !== R) { try { rec.onstop = null; rec.stop(); ac.close(); } catch (e) { } return rej(new Error('cancel')); }
+        paintF(); var r = rs[k]; if (r && onP) onP(Math.min(99, Math.round((doneS + Math.max(0, v.currentTime - r.s)) / all * 100)));
+        if (r && (v.currentTime >= r.e || v.ended)) { v.pause(); doneS += r.e - r.s; k++; if (rec.state === 'recording') rec.pause(); return next(); } raf = W.requestAnimationFrame(tick); };
+      var next = function () { if (k >= rs.length) { if (rec.state !== 'inactive') rec.stop(); return; }
+        v.onseeked = function () { v.onseeked = null; paintF(); if (rec.state === 'inactive') rec.start(1000); else if (rec.state === 'paused') rec.resume(); v.play().then(function () { raf = W.requestAnimationFrame(tick); }, function (e) { try { rec.stop(); } catch (x2) { } rej(e); }); };
+        v.currentTime = rs[k].s; };
+      v.onerror = function () { rej(new Error('video')); };
+      v.onloadedmetadata = function () { v.onloadedmetadata = null; ac.resume().then(next, next); };
+    });
+  }
+  /* one finished video for these stretches. bg = made without a tap (only the WebCodecs way can: the other one needs the sound to play).
+     A result that lost the voice is never used: then the original recording (with its voice) is saved and the person is told. */
+  function bake(R, rs, onP, bg) {
+    var txt = (texts()[R.i] || {}).text || '';
+    return audioOf(R).then(function (buf) {
+      var hasA = !!buf && peakOf(buf) > 1e-3, dur = buf ? buf.duration : R.ms / 1000;
+      rs = rs.map(function (r) { return {s: Math.max(0, r.s), e: Math.min(r.e, dur)}; }).filter(function (r) { return r.e - r.s > 0.05; });
+      if (!rs.length) throw new Error('empty');
+      return (hasA ? voice(buf, rs).catch(function () { return null; }) : Promise.resolve(null)).then(function (aud) {
+        var viaRec = function () {
+          if (bg) throw new Error('tap');
+          W.__spPath = 'rec'; return bakeRec(R, rs, txt, onP).then(function (b) {
+            if (!hasA) return b;
+            return audioOf({blob: b}).then(function (ob) { if (!ob || peakOf(ob) < 1e-3) throw new Error('nosound'); return b; });
+          });
+        };
+        W.__spPath = wcOK() && (aud || !hasA) ? 'wc' : 'rec';
+        if (wcOK() && (aud || !hasA)) return bakeWC(R, rs, aud, txt, onP).catch(function (e) { if (e && (e.message === 'cancel' || e.message === 'stall')) throw e; return viaRec(); });
+        return viaRec();
+      });
+    });
+  }
+  /* a job: the finished video being made (the button shows how far); Save shares it with a fresh tap (phones only share right after a tap) */
+  function job(R, rs, bg, btnId) {
+    var J = {p: 0, blob: null, raw: false, err: '', run: null, btn: btnId};
+    var show = function () { var b = D.getElementById(J.btn); if (b) jobBtn(b, J); };
+    J.run = bake(R, rs, function (p) { J.p = p; show(); }, bg).then(function (b) { J.blob = b; }, function (e) {
+      var m = String(e && e.message || '');
+      if (m === 'cancel') return; if (m === 'tap') { J.wait = true; J.run = null; return; }
+      J.err = m; if (rs.length === 1 && rs[0].s < 0.05) { J.blob = R.blob; J.raw = true; }   /* the whole take: the original keeps the voice */
+    }).then(show);
+    return J;
+  }
+  function jobBtn(b, J) {
+    var lbl = J.blob ? t('saveV') : J.err ? t('saveFail') : J.wait ? t('saveV') : t('making', {p: J.p});
+    b.classList.toggle('busy', !J.blob && !J.err && !J.wait); b.classList.toggle('ready', !!J.blob);
+    b.style.setProperty('--p', (J.blob ? 100 : J.p) + '%'); var s = b.querySelector('span'); if (s) s.textContent = lbl;
+  }
+  function saveJob(b, J, tag) {
+    if (J.blob) return share(fileOf(J.blob, tag)).then(function (ok) { if (ok) { markDone(); S.toast(J.raw ? t('savedRaw') : t('saved')); } });
+    if (J.err && !J.blob) { S.toast(t('saveFail')); return; }
+  }
 
-  /* ---------- edit by transcript (like Descript) ---------- */
+  /* ---------- review ---------- */
+  function review() {
+    var R = REC; if (!R) return; clearInterval(R.clk); stopTracks();
+    if (!R.blob || !R.blob.size) { S.toast(t('noRec')); var i0 = R.i; closeRec(); return openRec(i0); }
+    R.url = URL.createObjectURL(R.blob); R.state = 'done'; R.abP = null;
+    revPaint();
+    R.J = job(R, [{s: 0, e: 1e6}], true, 'spSave');
+    if (R.hasMic === false || R.noMic) S.toast(t('noMic'));
+  }
+  function revPaint() {
+    var R = REC, n = texts().length;
+    R.el.className = 'sp-rec sp-review';
+    R.el.innerHTML = '<div class="sp-stage" data-sp="pp"><div class="sp-cam' + (R.mir ? ' mir' : '') + '"><video class="sp-play" src="' + R.url + '" playsinline autoplay loop></video></div>' + overlay(cur().text) + '<span class="sp-ppi" aria-hidden="true">▶</span></div>' +
+      '<div class="sp-top"><button class="sp-ic" data-sp="rclose" aria-label="' + esc(t('back')) + '">✕</button><span class="sp-n"><span class="sp-pill">' + clock(R.ms) + '</span></span><span class="sp-ic sp-ghost"></span></div>' +
+      '<div class="sp-bot sp-revb"><div class="sp-acts"><button class="sp-act" data-sp="retake"><span>↺</span><small>' + esc(t('retake')) + '</small></button>' +
+      '<button class="sp-act" data-sp="edit"><span>✂︎</span><small>' + esc(t('editS')) + '</small></button>' +
+      (n > 1 ? '<button class="sp-act" data-sp="nexttext"><span>›</span><small>' + esc(t('nextS')) + '</small></button>' : '') + '</div>' +
+      '<button class="sp-save" id="spSave" data-sp="savev"><span>' + esc(t('saveV')) + '</span></button></div>';
+    var v = R.el.querySelector('.sp-play'), st = R.el.querySelector('.sp-stage');
+    v.onplay = function () { st.classList.remove('paused'); }; v.onpause = function () { st.classList.add('paused'); };
+    var pr = v.play(); if (pr && pr.catch) pr.catch(function () { v.muted = false; st.classList.add('paused'); });
+    if (R.J) jobBtn(D.getElementById('spSave'), R.J);
+  }
+  function fileOf(b, tag) { var ext = /mp4/.test(b.type) ? 'mp4' : 'webm'; return new File([b], 'lowispike-spoken-' + tag + '.' + ext, {type: b.type || 'video/mp4'}); }
+  function share(f) {
+    var dl = function () { var a = D.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; D.body.appendChild(a); a.click(); a.remove(); return true; };
+    if (navigator.canShare && navigator.canShare({files: [f]})) return navigator.share({files: [f]}).then(function () { return true; }, function (e) { return e && e.name === 'NotAllowedError' ? dl() : false; });
+    return Promise.resolve(dl());
+  }
+  function markDone() { var x = REC && texts()[REC.i]; if (x) { x.done = Date.now(); save(); } }
+
+  /* ---------- edit by transcript (like Descript), and by hand when the AI or the sound is missing ---------- */
   /* the speech in a recording: 20 ms loudness steps; quiet for 0.25 s or more is a pause; pieces shorter than 0.15 s are noise */
   function islands(buf) {
     var ch = buf.numberOfChannels, n = buf.length, sr = buf.sampleRate, step = Math.round(sr * 0.02), m = Math.floor(n / step), rms = new Float32Array(m), data = [];
@@ -248,23 +489,32 @@
   var ED = null;
   function edit() {
     var R = REC; if (!R || !R.blob) return;
-    ED = {pieces: [], cutP: true, playing: false, buf: null};
-    R.el.innerHTML = '<div class="sp-ed"><div class="sp-edtop"><button class="ib" data-sp="edback" aria-label="' + esc(t('back')) + '">‹</button><b>' + esc(t('edit')) + '</b><span id="spDur"></span></div>' +
-      '<video class="sp-edv" src="' + R.url + '" playsinline></video><p class="note" id="spEdSt">' + esc(t('listen')) + '</p><div id="spEdBody"></div></div>';
-    R.blob.arrayBuffer().then(function (ab) { var AC = W.AudioContext || W.webkitAudioContext, ac = new AC(); return new Promise(function (ok, no) { ac.decodeAudioData(ab, ok, no); }).then(function (b) { try { ac.close(); } catch (e) { } return b; }); })
-      .then(function (buf) {
-        ED.buf = buf; var I = islands(buf); ED.rms = I.rms; ED.pieces = I.list.length ? I.list : [{s: 0, e: buf.duration, t: '', f: false}];   /* no pause found: one piece */
-        /* the words: parts of at most ~60 s cut at pauses, two at a time */
-        var parts = [], st0 = 0;
-        ED.pieces.forEach(function (p, k) { if (p.e - st0 > 58 && k) { parts.push([st0, ED.pieces[k - 1].e]); st0 = p.s; } });
-        parts.push([st0, buf.duration]);
-        var done = 0, segs = [], stEl = D.getElementById('spEdSt');
-        var one = function (pt) { return S.ai({action: 'transcribe', audio: wavB64(buf, pt[0], pt[1])}).then(function (j) { (j.segs || []).forEach(function (g) { segs.push({s: g.s + pt[0], e: g.e + pt[0], t: g.t, f: g.f}); }); }).catch(function (e) { if (/limit|sign_in/.test(String(e && e.message))) aiErr(e); }).then(function () { done++; if (stEl) stEl.textContent = t('tx', {p: Math.round(done / parts.length * 100)}); }); };
-        var q = parts.slice(), run = function () { var p = q.shift(); return p ? one(p).then(run) : Promise.resolve(); };
-        if (stEl) stEl.textContent = t('tx', {p: 0});
-        return Promise.all([run(), run()]).then(function () { attach(segs); edPaint(); });
-      })
-      .catch(function () { var s = D.getElementById('spEdSt'); if (s) s.textContent = t('noSound'); });
+    ED = {pieces: [], order: [], cutP: true, playing: false, buf: null, rms: null, st: t('listen'), J: null, dur: R.ms / 1000};
+    R.el.className = 'sp-rec sp-editing';
+    R.el.innerHTML = '<div class="sp-ed"><div class="sp-edtop"><button class="sp-ic" data-sp="edback" aria-label="' + esc(t('back')) + '">‹</button><b>' + esc(t('editS')) + '</b><span id="spDur"></span></div>' +
+      '<div class="sp-edvw" data-sp="edpp"><div class="sp-cam' + (R.mir ? ' mir' : '') + '"><video class="sp-edv" src="' + R.url + '" playsinline preload="auto"></video></div>' + overlay(cur().text) + '</div>' +
+      '<input type="range" class="sp-scrub" id="spScrub" min="0" max="1000" value="0" aria-label="' + esc(t('where')) + '">' +
+      '<div class="sp-tools" id="spTools"></div><p class="sp-edst" id="spEdSt" role="status">' + esc(t('listen')) + '</p><div class="sp-chips" id="spChips"></div>' +
+      '<div class="sp-edfoot"><button class="sp-save" id="spSaveCut" data-sp="savecut"><span>' + esc(t('saveCut')) + '</span></button></div></div>';
+    var v = R.el.querySelector('.sp-edv'), sc = D.getElementById('spScrub');
+    v.ontimeupdate = function () { if (!ED) return; var d = ED.dur || v.duration || 1; if (sc && !sc.__drag) sc.value = Math.round(v.currentTime / d * 1000); curChip(v.currentTime); if (ED.playing) prevStep(v); };
+    sc.oninput = function () { sc.__drag = true; v.currentTime = (+sc.value / 1000) * (ED.dur || v.duration || 0); };
+    sc.onchange = function () { sc.__drag = false; };
+    edPaint();
+    audioOf(R).then(function (buf) {
+      if (!ED) return;
+      if (!buf) { ED.pieces = [{s: 0, e: ED.dur, t: '', f: false, on: true}]; ED.order = [0]; ED.st = t('handOnly'); return edPaint(); }
+      ED.buf = buf; ED.dur = buf.duration; var I = islands(buf); ED.rms = I.rms; ED.pieces = (I.list.length ? I.list : [{s: 0, e: buf.duration, t: '', f: false}]).map(function (p) { p.on = true; return p; });
+      ED.order = ED.pieces.map(function (_p, i) { return i; }); ED.st = t('tx', {p: 0}); edPaint();
+      /* the words: parts of at most ~60 s cut at pauses, two at a time */
+      var parts = [], st0 = 0;
+      ED.pieces.forEach(function (p, k) { if (p.e - st0 > 58 && k) { parts.push([st0, ED.pieces[k - 1].e]); st0 = p.s; } });
+      parts.push([st0, buf.duration]);
+      var done = 0, ok = 0, segs = [];
+      var one = function (pt) { return S.ai({action: 'transcribe', audio: wavB64(buf, pt[0], pt[1])}).then(function (j) { ok++; (j.segs || []).forEach(function (g) { segs.push({s: g.s + pt[0], e: g.e + pt[0], t: g.t, f: g.f}); }); }).catch(function (e) { if (/limit|sign_in/.test(String(e && e.message))) aiErr(e); }).then(function () { done++; if (ED) { ED.st = t('tx', {p: Math.round(done / parts.length * 100)}); stLine(); } }); };
+      var q = parts.slice(), run = function () { var p = q.shift(); return p ? one(p).then(run) : Promise.resolve(); };
+      return Promise.all([run(), run()]).then(function () { if (!ED) return; if (segs.length) { attach(segs); ED.st = t('edHelp'); } else ED.st = ok ? t('edHelp') : t('aiHand'); edPaint(); });
+    });
   }
   /* each phrase goes to the piece it is in; a long piece with several phrases is split at the quietest moment near each phrase edge */
   function attach(segs) {
@@ -281,7 +531,15 @@
     });
     ED.pieces = out; ED.order = out.map(function (_p, i) { return i; });
   }
-  /* the ranges that make the cut video: kept pieces in their order; with Cut pauses each pause shrinks to a short breath */
+  /* by hand: a cut where the video is now (the piece under it becomes two) */
+  function split(at) {
+    var P = ED.pieces, i = -1; P.forEach(function (p, k) { if (at > p.s + 0.2 && at < p.e - 0.2) i = k; });
+    if (i < 0) { S.toast(t('splitNo')); return; }
+    var p = P[i], q = {s: at, e: p.e, t: '', f: false, on: p.on}; p.e = at; if (p.t) { q.t = ''; }
+    P.splice(i + 1, 0, q);
+    var o = []; ED.order.forEach(function (j) { if (j === i) o.push(i, i + 1); else o.push(j > i ? j + 1 : j); }); ED.order = o;
+  }
+  /* the ranges that make the cut video: kept pieces in their order; without Cut pauses the pauses between neighbours stay */
   function ranges() {
     var P = ED.pieces, out = [];
     ED.order.forEach(function (i) { var p = P[i]; if (!p.on) return; var last = out[out.length - 1];
@@ -291,38 +549,27 @@
     return out;
   }
   function total() { return ranges().reduce(function (a, r) { return a + r.e - r.s; }, 0); }
+  function stLine() { var s = D.getElementById('spEdSt'); if (s && ED) s.textContent = ED.st; }
   function edPaint() {
-    var b = D.getElementById('spEdBody'), st0 = D.getElementById('spEdSt'); if (!b) return;
-    if (st0) st0.textContent = t('edHelp');
-    var P = ED.pieces;
-    b.innerHTML = '<div class="sp-tools"><button class="pill' + (ED.cutP ? ' acc' : '') + '" data-sp="cutp">' + esc(t('cutP')) + '</button><button class="pill" data-sp="cutf">' + esc(t('cutF')) + '</button><button class="pill acc" data-sp="ai61">' + esc(t('ai61')) + '</button><button class="pill" data-sp="prev">' + esc(ED.playing ? t('stopP') : t('prev')) + '</button></div>' +
-      '<div class="sp-chips">' + ED.order.map(function (i) { var p = P[i]; return '<button class="sp-chip' + (p.on ? '' : ' off') + (p.f ? ' fil' : '') + '" data-sp="chip" data-i="' + i + '">' + esc(p.t || '…') + ' <small>' + (p.e - p.s).toFixed(1) + 's</small></button>'; }).join('') + '</div>' +
-      '<button class="btn pri sp-savecut" data-sp="savecut">' + esc(t('saveCut')) + '</button>';
-    var d = D.getElementById('spDur'); if (d) d.textContent = t('kept', {s: Math.round(total()) + ' s'});
+    if (!ED || !REC) return; var P = ED.pieces, tl = D.getElementById('spTools'), ch = D.getElementById('spChips');
+    if (tl) tl.innerHTML = '<button class="pill" data-sp="split">' + esc(t('split')) + '</button>' +
+      '<button class="pill' + (ED.playing ? ' acc' : '') + '" data-sp="prev">' + esc(ED.playing ? t('stopP') : t('prev')) + '</button>' +
+      (ED.buf ? '<button class="pill' + (ED.cutP ? ' acc' : '') + '" data-sp="cutp" aria-pressed="' + ED.cutP + '">' + esc(t('cutP')) + '</button>' : '') +
+      (P.some(function (p) { return p.t; }) ? '<button class="pill" data-sp="cutf">' + esc(t('cutF')) + '</button><button class="pill" data-sp="ai61">' + esc(t('ai61')) + '</button>' : '') +
+      '<button class="pill" data-sp="undo">' + esc(t('keepAll')) + '</button>';
+    if (ch) ch.innerHTML = ED.order.map(function (i) { var p = P[i]; return '<button class="sp-chip' + (p.on ? '' : ' off') + (p.f ? ' fil' : '') + '" data-sp="chip" data-i="' + i + '" aria-pressed="' + !p.on + '">' + (p.t ? esc(p.t) + ' ' : '') + '<small>' + clockS(p.s) + '–' + clockS(p.e) + '</small></button>'; }).join('');
+    stLine();
+    var d = D.getElementById('spDur'); if (d) d.textContent = t('kept', {s: clockS(total())});
+    var b = D.getElementById('spSaveCut'); if (b && ED.J) jobBtn(b, ED.J);
   }
+  function clockS(s) { s = Math.max(0, s); return Math.floor(s / 60) + ':' + ('0' + Math.floor(s % 60)).slice(-2) + (s < 60 ? '.' + Math.floor(s * 10 % 10) : ''); }
+  function curChip(tm) { var el = REC && REC.el.querySelectorAll('.sp-chip'); if (!el) return; Array.prototype.forEach.call(el, function (c) { var p = ED.pieces[+c.dataset.i]; c.classList.toggle('now', !!p && tm >= p.s && tm < p.e); }); }
+  function prevStep(v) { var rs = ED.rs || []; var r = rs[ED.k]; if (!r) return; if (v.currentTime >= r.e) { ED.k++; if (ED.k >= rs.length) { ED.playing = false; v.pause(); return edPaint(); } v.currentTime = rs[ED.k].s; } }
   function preview() {
     var v = REC.el.querySelector('.sp-edv'); if (!v) return;
     if (ED.playing) { ED.playing = false; v.pause(); return edPaint(); }
-    var rs = ranges(), k = 0; if (!rs.length) return; ED.playing = true; edPaint();
-    var goTo = function () { if (!ED || !ED.playing) return; if (k >= rs.length) { ED.playing = false; v.pause(); return edPaint(); } v.currentTime = rs[k].s; v.play().catch(function () { }); };
-    v.ontimeupdate = function () { if (!ED || !ED.playing) return; if (v.currentTime >= rs[k].e) { k++; goTo(); } };
-    goTo();
-  }
-  /* the cut video: the kept stretches played one after the other into a canvas, with their own sound (Web Audio), recorded in real time */
-  function exportCut(btn) {
-    var rs = ranges(); if (!rs.length) return; var mt = recMime(); if (!mt) { S.toast(t('noRec')); return; }
-    btn.disabled = true;
-    var v = D.createElement('video'); v.playsInline = true; v.setAttribute('playsinline', ''); v.src = REC.url;
-    var AC = W.AudioContext || W.webkitAudioContext, ac = new AC(), srcN = ac.createMediaElementSource(v), dest = ac.createMediaStreamDestination(); srcN.connect(dest);
-    var cv = D.createElement('canvas'); cv.width = 1080; cv.height = 1920; var x = cv.getContext('2d');
-    var stream = cv.captureStream(30); dest.stream.getAudioTracks().forEach(function (k) { stream.addTrack(k); });
-    var rec = new MediaRecorder(stream, {mimeType: mt, videoBitsPerSecond: 10e6, audioBitsPerSecond: 128000}), parts = [], k = 0, raf = 0, all = total(), doneS = 0;
-    rec.ondataavailable = function (e) { if (e.data && e.data.size) parts.push(e.data); };
-    rec.onstop = function () { W.cancelAnimationFrame(raf); try { ac.close(); } catch (e) { } var b = new Blob(parts, {type: mt.split(';')[0]}); btn.disabled = false; btn.textContent = t('saveCut'); share(fileOf(b, 'cut')).then(function (ok) { if (ok) { markDone(); S.toast(t('saved')); } }); };
-    var tick = function () { if (v.readyState >= 2) cover(x, v, 1080, 1920, false); var r = rs[k]; if (r) { var p = Math.round((doneS + Math.max(0, v.currentTime - r.s)) / all * 100); btn.textContent = t('making', {p: Math.min(99, p)}); }
-      if (r && v.currentTime >= r.e) { v.pause(); doneS += r.e - r.s; k++; if (rec.state === 'recording') rec.pause(); return next(); } raf = W.requestAnimationFrame(tick); };
-    var next = function () { if (k >= rs.length) { if (rec.state !== 'inactive') rec.stop(); return; } v.onseeked = function () { v.onseeked = null; cover(x, v, 1080, 1920, false); if (rec.state === 'inactive') rec.start(1000); else if (rec.state === 'paused') rec.resume(); v.play().then(function () { raf = W.requestAnimationFrame(tick); }, function () { rec.stop(); }); }; v.currentTime = rs[k].s; };
-    v.onloadedmetadata = function () { ac.resume().then(next, next); };
+    ED.rs = ranges(); ED.k = 0; if (!ED.rs.length) return; ED.playing = true; edPaint();
+    v.currentTime = ED.rs[0].s; v.play().catch(function () { });
   }
   function ai61(btn) {
     btn.disabled = true; btn.textContent = t('writing');
@@ -330,8 +577,9 @@
     S.ai({action: 'edit', segs: keepable.map(function (i) { var p = ED.pieces[i]; return {t: p.t, d: p.e - p.s}; }), target: 61, hook: (texts()[REC.i] || {}).text || '', bio: W.StudioAcc.style ? W.StudioAcc.style() : '', examples: W.StudioAcc.examplesOf ? W.StudioAcc.examplesOf(A).slice(0, 12) : []})
       .then(function (j) { var keep = (j.keep || []).map(function (n) { return keepable[n]; }).filter(function (i) { return i != null; }); if (!keep.length) throw new Error('ai'); ED.pieces.forEach(function (p) { p.on = false; }); keep.forEach(function (i) { ED.pieces[i].on = true; });
         ED.order = keep.concat(ED.pieces.map(function (_p, i) { return i; }).filter(function (i) { return keep.indexOf(i) < 0; })); ED.cutP = true; })
-      .catch(aiErr).then(edPaint);
+      .catch(function (e) { aiErr(e); ED.st = t('aiHand'); }).then(edPaint);
   }
+  function cutChanged() { if (ED) ED.J = null; }
 
   /* ---------- taps ---------- */
   function onClick(e) {
@@ -344,32 +592,44 @@
     if (k === 'viral') { S.dlgClose(); return viralDlg(); }
     if (k === 'vgo') return viralGo(b);
     if (k === 'wcancel') return S.dlgClose();
-    if (k === 'wsave') { var v = String((D.getElementById('spW') || {}).value || '').trim(); if (v) { if (b.dataset.i !== '') texts()[+b.dataset.i].text = v; else texts().unshift({id: 's' + Date.now().toString(36), text: v, at: Date.now()}); save(); } S.dlgClose(); return paint(); }
+    if (k === 'wsave') { var v = String((D.getElementById('spW') || {}).value || '').trim(), nt = String((D.getElementById('spWn') || {}).value || '').trim().slice(0, 2000); if (v) { if (b.dataset.i !== '') { texts()[+b.dataset.i].text = v; texts()[+b.dataset.i].notes = nt; } else texts().unshift({id: 's' + Date.now().toString(36), text: v, notes: nt, at: Date.now()}); save(); } S.dlgClose(); return paint(); }
     if (k === 'wdel') { texts().splice(+b.dataset.i, 1); save(); S.dlgClose(); return paint(); }
     if (k === 'rec') return openRec(+b.dataset.i);
     if (!REC) return;
     if (k === 'rclose') return closeRec();
     if (k === 'read') return say(cur().text);
     if (k === 'tsize') return txSize(+b.dataset.d || 0);
-    if (k === 'flip') { REC.face = REC.face === 'user' ? 'environment' : 'user'; recPaint(); return startCam(); }
+    if (k === 'tmove') { var P0 = POS(); P0.y = Math.max(0.06, Math.min(0.85, P0.y + (+b.dataset.dy || 0))); setPos(P0); save(); return txApply(); }
+    if (k === 'treset') { setPos(POS0); save(); return txApply(); }
+    if (k === 'tremote') { REC.remote = !REC.remote; return recPaint(); }
+    if (k === 'notes') { REC.notes = !REC.notes; REC.nedit = false; return recPaint(); }
+    if (k === 'nedit') { REC.nedit = !REC.nedit; return recPaint(); }
+    if (k === 'flash') { REC.flash = !REC.flash; if (REC.face !== 'user' && !torch(REC.flash)) REC.flash = false; return recPaint(); }
+    if (k === 'flip') { if (REC.face !== 'user' && REC.flash) torch(false); REC.face = REC.face === 'user' ? 'environment' : 'user'; recPaint(); return startCam(); }
     if (k === 'asphoto') { if (REC.v.readyState >= 2) toThumb(REC.v).then(setThumb).then(function () { S.toast(t('photoSet')); }); return; }
     if (k === 'retake') { var i = REC.i; closeRec(); return openRec(i); }
     if (k === 'finish') return finish();
-    if (k === 'savev') { b.disabled = true; return share(fileOf(REC.blob, 'raw')).then(function (ok) { b.disabled = false; if (ok) { markDone(); b.textContent = t('saved'); } }); }
+    if (k === 'pp') { var pv = REC.el.querySelector('.sp-play'); if (pv) { pv.muted = false; if (pv.paused) pv.play().catch(function () { }); else pv.pause(); } return; }
+    if (k === 'savev') { if (!REC.J || (REC.J.wait && !REC.J.run)) REC.J = job(REC, [{s: 0, e: 1e6}], false, 'spSave'); return saveJob(b, REC.J, 'video'); }
     if (k === 'nexttext') { var n = (REC.i + 1) % texts().length; closeRec(); return openRec(n); }
     if (k === 'edit') return edit();
-    if (k === 'edback') { ED = null; return review(); }
+    if (k === 'edback') { ED = null; return revPaint(); }
     if (!ED) return;
-    if (k === 'chip') { var p = ED.pieces[+b.dataset.i]; p.on = !p.on; return edPaint(); }
-    if (k === 'cutp') { ED.cutP = !ED.cutP; return edPaint(); }
-    if (k === 'cutf') { ED.pieces.forEach(function (p2) { if (p2.f || !p2.t) p2.on = false; }); return edPaint(); }
-    if (k === 'ai61') return ai61(b);
+    var ev = REC.el.querySelector('.sp-edv');
+    if (k === 'edpp') { if (ev) { if (ev.paused) ev.play().catch(function () { }); else { ev.pause(); ED.playing = false; edPaint(); } } return; }
+    if (k === 'chip') { var p = ED.pieces[+b.dataset.i]; p.on = !p.on; if (ev) { ev.currentTime = p.s; } cutChanged(); return edPaint(); }
+    if (k === 'split') { if (ev) { ev.pause(); split(ev.currentTime); cutChanged(); } return edPaint(); }
+    if (k === 'cutp') { ED.cutP = !ED.cutP; cutChanged(); return edPaint(); }
+    if (k === 'cutf') { ED.pieces.forEach(function (p2) { if (p2.f || !p2.t) p2.on = false; }); cutChanged(); return edPaint(); }
+    if (k === 'undo') { ED.pieces.forEach(function (p2) { p2.on = true; }); ED.order = ED.pieces.map(function (_p, i2) { return i2; }); cutChanged(); return edPaint(); }
+    if (k === 'ai61') { cutChanged(); return ai61(b); }
     if (k === 'prev') return preview();
-    if (k === 'savecut') return exportCut(b);
+    if (k === 'savecut') { var rs = ranges(); if (!rs.length) return; if (!ED.J || (ED.J.wait && !ED.J.run)) { ED.J = job(REC, rs, false, 'spSaveCut'); return edPaint(); } return saveJob(b, ED.J, 'cut'); }
   }
   /* the round button: a tap starts / pauses; holding it records while held */
-  /* move the text with a finger, size it with two fingers (or A− / A+); never while recording */
+  /* move the text with a finger, size it with two fingers (or the text remote); never while recording */
   var DR = null;
+  function txApply() { var P = POS(), tx = REC && REC.el.querySelector('.sp-tx'); if (tx) { tx.style.left = (P.x * 100) + '%'; tx.style.top = (P.y * 100) + '%'; tx.style.fontSize = (P.s / 3.9).toFixed(2) + 'cqw'; } }
   function txDown(e) {
     if (!REC || REC.state !== 'idle' || !e.target.closest || !e.target.closest('.sp-rec .sp-tx')) return false;
     var st = REC.el.querySelector('.sp-stage'), r = st.getBoundingClientRect(), P = POS();
@@ -378,48 +638,75 @@
   }
   function txMove(e) {
     if (!DR || !REC) return; DR.pts[e.pointerId] = [e.clientX, e.clientY];
-    var tx = REC.el.querySelector('.sp-tx'), P;
-    if (e.pointerId === DR.id) P = {x: Math.max(0.2, Math.min(0.8, DR.p0.x + (e.clientX - DR.x0) / DR.w)), y: Math.max(0.06, Math.min(0.85, DR.p0.y + (e.clientY - DR.y0) / DR.h)), s: POS().s};
-    else return;
-    setPos(P); if (tx) { tx.style.left = (P.x * 100) + '%'; tx.style.top = (P.y * 100) + '%'; }
+    if (e.pointerId !== DR.id) return;
+    setPos({x: Math.max(0.42, Math.min(0.58, DR.p0.x + (e.clientX - DR.x0) / DR.w)), y: Math.max(0.06, Math.min(0.85, DR.p0.y + (e.clientY - DR.y0) / DR.h)), s: POS().s}); txApply();
   }
   function txUp(e) { if (!DR) return; if (e.pointerId === DR.id) { DR = null; save(); } }
-  function txSize(d) { var P = POS(); P.s = Math.max(12, Math.min(40, P.s + d)); setPos(P); save(); var tx = REC && REC.el.querySelector('.sp-tx'); if (tx) tx.style.fontSize = (P.s / 3.9).toFixed(2) + 'cqw'; }
+  function txSize(d) { var P = POS(); P.s = Math.max(12, Math.min(40, P.s + d)); setPos(P); save(); txApply(); }
   var PZ = null;
   function pzStart(e) { if (!REC || REC.state !== 'idle' || !e.touches || e.touches.length !== 2) return; var a = e.touches[0], b = e.touches[1]; PZ = {d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1, s: POS().s}; }
-  function pzMove(e) { if (!PZ || !e.touches || e.touches.length !== 2) return; var a = e.touches[0], b = e.touches[1], d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); var P = POS(); P.s = Math.max(12, Math.min(40, PZ.s * d / PZ.d)); setPos(P); var tx = REC.el.querySelector('.sp-tx'); if (tx) tx.style.fontSize = (P.s / 3.9).toFixed(2) + 'cqw'; }
+  function pzMove(e) { if (!PZ || !e.touches || e.touches.length !== 2) return; var a = e.touches[0], b = e.touches[1], d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); var P = POS(); P.s = Math.max(12, Math.min(40, PZ.s * d / PZ.d)); setPos(P); txApply(); }
   function pzEnd() { if (PZ) { PZ = null; save(); } }
-  function onDown(e) { if (txDown(e)) return; var b = e.target.closest('[data-sp="shoot"]'); if (!b || !REC) return; e.preventDefault(); REC.down = Date.now(); REC.was = REC.state; if (REC.state !== 'rec') begin(); }
+  function onDown(e) { if (txDown(e)) return; var b = e.target.closest('[data-sp="shoot"]'); if (!b || !REC || !REC.stream) return; e.preventDefault(); REC.down = Date.now(); REC.was = REC.state; if (REC.state !== 'rec') begin(); }
   function onUp(e) { if (!REC || !REC.down) return; var held = Date.now() - REC.down; REC.down = 0; if (held > 350 && REC.state === 'rec') pause(); else if (REC.was === 'rec' && held <= 350) pause(); }
   /* swipe left / right (before recording) for the next text */
   var sx = 0, sy = 0;
   function onTs(e) { if (!REC || !e.touches[0]) return; sx = e.touches[0].clientX; sy = e.touches[0].clientY; }
-  function onTe(e) { if (!REC || REC.state !== 'idle' || !e.changedTouches[0] || (e.target.closest && e.target.closest('.sp-tx')) || PZ) return; var dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? 1 : -1); }
+  function onTe(e) { if (!REC || REC.state !== 'idle' || !e.changedTouches[0] || (e.target.closest && e.target.closest('.sp-tx,.sp-notes,.sp-remote')) || PZ) return; var dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? 1 : -1); }
   D.addEventListener('click', onClick);
   D.addEventListener('pointerdown', onDown); D.addEventListener('pointerup', function (e) { txUp(e); onUp(e); }); D.addEventListener('pointercancel', function (e) { txUp(e); onUp(e); });
   D.addEventListener('pointermove', txMove);
   D.addEventListener('touchstart', pzStart, {passive: true}); D.addEventListener('touchmove', pzMove, {passive: true}); D.addEventListener('touchend', pzEnd, {passive: true});
   D.addEventListener('touchstart', onTs, {passive: true}); D.addEventListener('touchend', onTe, {passive: true});
-  D.addEventListener('keydown', function (e) { if (!REC) return; if (e.key === 'Escape') closeRec(); else if (REC.state === 'idle' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) go(e.key === 'ArrowRight' ? 1 : -1); });
+  D.addEventListener('keydown', function (e) { if (!REC || (e.target && /TEXTAREA|INPUT/.test(e.target.tagName))) return; if (e.key === 'Escape') closeRec(); else if (REC.state === 'idle' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) go(e.key === 'ArrowRight' ? 1 : -1); });
 
   var css = D.createElement('style');
   css.textContent = '.sp-bar{display:flex;gap:8px;margin:10px 4px}.sp-bar .btn{flex:1 1 auto}.sp-bar .sp-sq{flex:none;width:52px;justify-content:center;padding:0;font-size:20px}' +
     '.sp-photo{display:flex;flex-direction:column;gap:4px;width:calc(100% - 24px);margin:0 12px 12px;padding:14px;border-radius:16px;border:1.5px dashed rgba(120,180,255,.6);background:rgba(120,180,255,.08);color:inherit;font:inherit;text-align:left;cursor:pointer}.sp-photo b{font-size:17px}.sp-photo small{opacity:.8;font-size:14px;line-height:1.35}' +
     '.sp-tile{position:relative;padding:0;border:0;background:#111;aspect-ratio:9/16;overflow:hidden}.sp-cv{position:absolute;inset:0;background:#1b2233 center/cover no-repeat}' +
-    '.sp-cv,.sp-stage{container-type:inline-size}.sp-tx{position:absolute;width:86%;transform:translateX(-50%);text-align:center;pointer-events:none;line-height:1.22}.sp-tx span{display:inline-block;color:#fff;font:700 1em/1.22 system-ui,-apple-system,"SF Pro Display",sans-serif;text-shadow:0 0 3px rgba(0,0,0,.85),0 1px 2px rgba(0,0,0,.9);-webkit-text-stroke:.2px rgba(0,0,0,.5)}' +
+    '.sp-cv,.sp-stage,.sp-edvw{container-type:inline-size}.sp-tx{position:absolute;width:78%;transform:translateX(-50%);text-align:center;pointer-events:none;line-height:1.22}.sp-tx span{display:inline-block;color:#fff;font:700 1em/1.22 system-ui,-apple-system,"SF Pro Display",sans-serif;text-shadow:0 0 3px rgba(0,0,0,.85),0 1px 2px rgba(0,0,0,.9);-webkit-text-stroke:.2px rgba(0,0,0,.5)}' +
     '.sp-ok{position:absolute;right:6px;bottom:6px;width:24px;height:24px;border-radius:50%;background:#3dffa0;color:#04261a;font-weight:800;display:grid;place-items:center}.sp-done .sp-cv{opacity:.7}' +
-    '.sp-rec{position:fixed;inset:0;z-index:2147483000;background:#000;color:#fff;touch-action:pan-y;-webkit-user-select:none;user-select:none}' +
-    '.sp-stage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,calc(100dvh * 9 / 16));aspect-ratio:9/16;overflow:hidden;background:#000}.sp-cam{position:absolute;inset:0}.sp-cam video{width:100%;height:100%;object-fit:cover}.sp-cam.mir video{transform:scaleX(-1)}' +
-    '.sp-rec .sp-tx span{-webkit-text-stroke:.6px rgba(0,0,0,.6);text-shadow:0 0 6px rgba(0,0,0,.8),0 1px 3px rgba(0,0,0,.9)}.sp-rec .sp-tx{pointer-events:auto;touch-action:none;cursor:move;border-radius:10px;outline:1.5px dashed rgba(255,255,255,0);transition:outline-color .2s}.sp-rec.sp-idle .sp-tx{outline-color:rgba(255,255,255,.55)}.sp-a{font-size:15px!important;font-weight:800}' +
-    '.sp-play{width:100%;height:100%;object-fit:contain;background:#000}' +
-    '.sp-top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 0;z-index:2}.sp-top .ib{width:46px;height:46px;border-radius:50%;border:0;background:rgba(0,0,0,.45);color:#fff;font-size:20px}.sp-top .ib:disabled{opacity:.35}.sp-n{flex:1;text-align:center;font-weight:700;text-shadow:0 1px 3px #000}' +
-    '.sp-bot{position:absolute;left:0;right:0;bottom:0;padding:0 16px calc(env(safe-area-inset-bottom,0px) + 18px);z-index:2;text-align:center}.sp-time{font:700 17px system-ui;margin-bottom:10px;text-shadow:0 1px 3px #000}' +
-    '.sp-row{display:flex;align-items:center;justify-content:space-between;gap:10px}.sp-small{flex:1;min-height:46px;border-radius:23px;border:0;background:rgba(0,0,0,.5);color:#fff;font:600 14px system-ui;padding:6px 10px}.sp-ghost{background:none}.sp-fin{background:#3dffa0;color:#04261a}' +
-    '.sp-btn{flex:none;width:86px;height:86px;border-radius:50%;border:5px solid #fff;background:transparent;display:grid;place-items:center;touch-action:none}.sp-btn i{width:66px;height:66px;border-radius:50%;background:#ff3b5c;transition:all .18s}.sp-btn.on i{width:34px;height:34px;border-radius:9px}' +
-    '.sp-hint{margin:10px 0 0;font-size:13px;opacity:.85;text-shadow:0 1px 3px #000}.sp-rev{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.sp-rev .btn{flex:1 1 40%}' +
-    '.sp-ed{position:absolute;inset:0;overflow-y:auto;background:#0b0f18;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px calc(env(safe-area-inset-bottom,0px) + 30px)}.sp-edtop{display:flex;align-items:center;gap:10px;margin-bottom:8px}.sp-edtop b{flex:1;font-size:18px}.sp-edtop .ib{width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:#fff;font-size:22px}' +
-    '.sp-edv{display:block;width:46%;margin:0 auto 8px;aspect-ratio:9/16;object-fit:cover;border-radius:14px;background:#000}.sp-tools{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.sp-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 14px}' +
-    '.sp-chip{border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#fff;border-radius:10px;padding:7px 9px;font:500 15px/1.3 system-ui;text-align:left}.sp-chip small{opacity:.55;font-size:11px}.sp-chip.fil{border-color:rgba(255,200,90,.5)}.sp-chip.off{opacity:.38;text-decoration:line-through}.sp-savecut{width:100%}';
+    '.sp-rec{position:fixed;inset:0;z-index:2147483000;background:#000;color:#fff;overflow:hidden;overflow:clip;touch-action:pan-y;-webkit-user-select:none;user-select:none;font-family:system-ui,-apple-system,sans-serif}' +
+    /* the camera fills a phone screen like TikTok (the 9:16 frame covers the screen; a tall phone shows its middle) */
+    '.sp-stage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:max(100vw,calc(100dvh * 9 / 16));aspect-ratio:9/16;overflow:hidden;background:#000}' +
+    '@media (min-aspect-ratio:10/16){.sp-stage{width:min(100vw,calc(100dvh * 9 / 16))}}' +
+    '.sp-cam{position:absolute;inset:0}.sp-cam video{width:100%;height:100%;object-fit:cover;display:block}.sp-cam.mir video{transform:scaleX(-1)}' +
+    '.sp-rec .sp-tx span{-webkit-text-stroke:.6px rgba(0,0,0,.6);text-shadow:0 0 6px rgba(0,0,0,.8),0 1px 3px rgba(0,0,0,.9)}.sp-rec .sp-tx{pointer-events:auto;touch-action:none;cursor:move;border-radius:10px;outline:1.5px dashed rgba(255,255,255,0);transition:outline-color .2s}.sp-rec.sp-idle .sp-tx{outline-color:rgba(255,255,255,.55)}' +
+    '.sp-flash{position:absolute;top:0;bottom:0;left:max(0px,calc((100% - 100vw) / 2));right:max(0px,calc((100% - 100vw) / 2));pointer-events:none;box-shadow:inset 0 0 0 13vmin rgba(255,244,228,.97),inset 0 0 22vmin 18vmin rgba(255,244,228,.55)}' +
+    '.sp-top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 0;z-index:3}' +
+    '.sp-ic{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.38);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#fff;font-size:19px;display:grid;place-items:center;cursor:pointer}.sp-ic.sp-ghost{background:none;-webkit-backdrop-filter:none;backdrop-filter:none}' +
+    '.sp-n{flex:1;text-align:center;font-weight:700;font-size:15px;text-shadow:0 1px 3px #000}.sp-pill{display:inline-flex;align-items:center;gap:7px;padding:6px 13px;border-radius:99px;background:rgba(0,0,0,.42);font-variant-numeric:tabular-nums;text-shadow:none}.sp-pill b{width:9px;height:9px;border-radius:50%;background:#bbb}.sp-pill.on{background:#ff3b5c}.sp-pill.on b{background:#fff;animation:spBlink 1s steps(2) infinite}@keyframes spBlink{50%{opacity:.2}}' +
+    /* the tools in one row right above the round button (like the Apple camera's modes): all of them under the thumb */
+    '.sp-rail{display:flex;justify-content:center;gap:4px;margin:0 auto 12px;max-width:420px}' +
+    '.sp-rb{flex:1;min-width:0;max-width:72px;border:0;background:none;color:#fff;display:flex;flex-direction:column;align-items:center;gap:3px;padding:0;cursor:pointer;font:600 11px/1.15 system-ui;text-shadow:0 1px 3px rgba(0,0,0,.9)}' +
+    '.sp-rb svg,.sp-side svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;box-sizing:content-box;padding:9px;border-radius:50%;background:rgba(0,0,0,.36);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}' +
+    '.sp-rb.on svg{background:#ffd60a;stroke:#1a1400}.sp-rb[data-sp=flash].on svg{fill:#1a1400}.sp-rb:disabled{opacity:.35}' +
+    /* the text remote: size and place of every text */
+    '.sp-remote{position:absolute;left:12px;right:12px;max-width:440px;margin:0 auto;top:calc(env(safe-area-inset-top,0px) + 66px);z-index:3;padding:8px 10px 10px;border-radius:18px;background:rgba(20,20,24,.62);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}' +
+    '.sp-remote>span{display:block;font:700 12px system-ui;opacity:.8;margin:0 0 6px 4px}.sp-remote>div{display:flex;align-items:center;gap:6px}.sp-remote button{flex:1;min-width:0;height:42px;border:0;border-radius:12px;background:rgba(255,255,255,.14);color:#fff;font:800 16px system-ui;cursor:pointer}.sp-remote i{width:1px;height:24px;background:rgba(255,255,255,.25)}' +
+    /* notes: a tab under the thumb, they open from the bottom */
+    '.sp-notes{position:absolute;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 222px);z-index:3;max-width:480px;margin:0 auto;max-height:34dvh;display:flex;flex-direction:column;border-radius:20px;background:rgba(16,16,20,.68);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 10px 30px rgba(0,0,0,.35);animation:spUp .22s cubic-bezier(.2,.9,.3,1)}@keyframes spUp{from{transform:translateY(24px);opacity:0}}' +
+    '.sp-nh{display:flex;align-items:center;gap:6px;padding:10px 10px 4px 16px}.sp-nh b{flex:1;font-size:14px;opacity:.85}.sp-nb{min-height:36px;border:0;border-radius:18px;padding:0 14px;background:rgba(255,255,255,.14);color:#fff;font:700 14px system-ui;cursor:pointer}.sp-nx{width:40px;padding:0;font-size:20px}' +
+    '.sp-nbody{overflow-y:auto;padding:2px 16px 14px;-webkit-user-select:text;user-select:text}.sp-nbody ul{margin:4px 0;padding-left:20px}.sp-nbody li{font:600 19px/1.35 system-ui;margin:4px 0}.sp-n0{font-size:15px;opacity:.8;margin:6px 0}' +
+    '.sp-nta{width:100%;min-height:22dvh;box-sizing:border-box;border:0;border-radius:12px;padding:10px;background:rgba(255,255,255,.1);color:#fff;font:600 17px/1.35 system-ui;resize:none}' +
+    '.sp-bot{position:absolute;left:0;right:0;bottom:0;padding:22px 14px calc(env(safe-area-inset-bottom,0px) + 14px);z-index:3;text-align:center;background:linear-gradient(transparent,rgba(0,0,0,.35))}' +
+    '.sp-row{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px}.sp-side{justify-self:center;border:0;background:none;color:#fff;display:flex;flex-direction:column;align-items:center;gap:4px;font:600 12px system-ui;cursor:pointer;min-width:64px;text-shadow:0 1px 3px #000}.sp-side.on svg{background:#fff;stroke:#111}.sp-side.sp-ghost{visibility:hidden}' +
+    '.sp-fin span{width:46px;height:46px;border-radius:50%;background:#3dffa0;color:#04261a;font:800 22px system-ui;display:grid;place-items:center}' +
+    '.sp-btn{flex:none;width:84px;height:84px;border-radius:50%;border:5px solid rgba(255,255,255,.95);background:transparent;display:grid;place-items:center;touch-action:none;cursor:pointer;padding:0}.sp-btn i{width:66px;height:66px;border-radius:50%;background:#ff3b5c;transition:all .18s}.sp-btn.on i{width:32px;height:32px;border-radius:8px}' +
+    '.sp-hint{margin:8px 0 0;font-size:13px;opacity:.85;text-shadow:0 1px 3px #000}.sp-live .sp-hint{opacity:0}.sp-live .sp-rb:disabled{visibility:hidden}' +
+    /* review: tap the video to pause; three round actions and one big Save under the thumb */
+    '.sp-ppi{position:absolute;left:50%;top:50%;width:76px;height:76px;margin:-38px 0 0 -38px;border-radius:50%;background:rgba(0,0,0,.45);display:grid;place-items:center;font-size:30px;opacity:0;transition:opacity .15s;pointer-events:none}.sp-stage.paused .sp-ppi{opacity:1}' +
+    '.sp-revb{padding-top:40px;background:linear-gradient(transparent,rgba(0,0,0,.55))}.sp-acts{display:flex;justify-content:center;gap:26px;margin-bottom:12px}.sp-act{border:0;background:none;color:#fff;display:flex;flex-direction:column;align-items:center;gap:5px;font:600 12px system-ui;cursor:pointer;min-width:64px}' +
+    '.sp-act span{width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.16);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);display:grid;place-items:center;font-size:22px}' +
+    '.sp-save{--p:0%;position:relative;overflow:hidden;width:100%;max-width:440px;height:54px;border:0;border-radius:27px;background:rgba(255,255,255,.18);color:#fff;font:800 17px system-ui;cursor:pointer}.sp-save::before{content:"";position:absolute;inset:0;width:var(--p);background:#ff3b5c;transition:width .3s}.sp-save.ready::before{width:100%}.sp-save span{position:relative}' +
+    /* edit */
+    '.sp-ed{position:absolute;inset:0;display:flex;flex-direction:column;background:#0b0d12;padding:calc(env(safe-area-inset-top,0px) + 8px) 14px 0}.sp-edtop{display:flex;align-items:center;gap:10px;margin-bottom:8px}.sp-edtop b{flex:1;font-size:18px}.sp-edtop span{font:600 14px system-ui;opacity:.8;font-variant-numeric:tabular-nums}' +
+    '.sp-edvw{position:relative;flex:none;height:min(40dvh,92vw);aspect-ratio:9/16;margin:0 auto;border-radius:16px;overflow:hidden;background:#000;cursor:pointer}.sp-edvw .sp-tx{pointer-events:none;outline:0}' +
+    '.sp-scrub{width:100%;margin:10px 0 4px;accent-color:#ff3b5c}.sp-tools{display:flex;gap:8px;overflow-x:auto;padding:4px 0;scrollbar-width:none;flex:none}.sp-tools .pill{flex:none}.sp-edst{margin:6px 2px;font-size:13px;opacity:.8}' +
+    '.sp-chips{flex:1;min-height:60px;overflow-y:auto;display:flex;flex-wrap:wrap;align-content:flex-start;gap:6px;padding-bottom:10px}' +
+    '.sp-chip{border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#fff;border-radius:10px;padding:7px 9px;font:500 15px/1.3 system-ui;text-align:left;cursor:pointer}.sp-chip small{opacity:.55;font-size:11px;font-variant-numeric:tabular-nums}.sp-chip.fil{border-color:rgba(255,200,90,.5)}.sp-chip.off{opacity:.38;text-decoration:line-through}.sp-chip.now{border-color:#ff3b5c;box-shadow:0 0 0 1px #ff3b5c}' +
+    '.sp-edfoot{flex:none;padding:10px 0 calc(env(safe-area-inset-bottom,0px) + 12px);display:flex;justify-content:center}' +
+    '@media (prefers-reduced-motion:reduce){.sp-notes{animation:none}.sp-pill.on b{animation:none}.sp-btn i,.sp-save::before{transition:none}}';
   D.head.appendChild(css);
 
   function mount(host, acc) {
@@ -427,5 +714,7 @@
     thumbGet(A.id).then(function (b) { if (THUMB) { URL.revokeObjectURL(THUMB); THUMB = ''; } if (b) THUMB = URL.createObjectURL(b); paint(); });
     paint();
   }
-  W.StudioSpoken = {mount: mount, _islands: islands, _wav: wavB64, _ed: function () { return ED; }};
+  /* Home's Record bubble: the next text not filmed yet (the grid tells what to do when there are none) */
+  function openNext() { if (!A) return false; var l = texts(); if (!l.length) return false; var i = 0; for (var k = 0; k < l.length; k++) if (!l[k].done) { i = k; break; } openRec(i); return true; }
+  W.StudioSpoken = {mount: mount, open: openNext, _islands: islands, _wav: wavB64, _ed: function () { return ED; }};
 })();

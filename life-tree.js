@@ -91,6 +91,11 @@
         aliveDone: ['Good to have you. Nothing was opened.', 'Schön, dass du da bist. Es wurde nichts geöffnet.', 'Qué bien que sigas aquí. No se abrió nada.'],
         someone: ['Someone in your tree', 'Jemand aus deinem Baum', 'Alguien de tu árbol'],
         openFile: ['Open', 'Öffnen', 'Abrir'],
+        voice: ['Voice', 'Stimme', 'Voz'], voiceT: ['A voice message', 'Eine Sprachnachricht', 'Un mensaje de voz'],
+        voiceSub: ['Talk like a diary or your own little podcast. Tap the red button to start and again to stop. You can record as many as you like.', 'Sprich wie in ein Tagebuch oder deinen eigenen kleinen Podcast. Tipp auf den roten Knopf zum Starten und nochmal zum Stoppen. Du kannst so viele aufnehmen, wie du willst.', 'Habla como en un diario o tu propio pequeño podcast. Toca el botón rojo para empezar y otra vez para parar. Puedes grabar todos los que quieras.'],
+        vStart: ['Start recording', 'Aufnahme starten', 'Empezar a grabar'], vStop: ['Stop recording', 'Aufnahme stoppen', 'Parar la grabación'], vAgain: ['Record again', 'Neu aufnehmen', 'Grabar otra vez'],
+        vPlay: ['Play', 'Abspielen', 'Reproducir'], vPause: ['Stop', 'Stopp', 'Parar'],
+        vNoMic: ['The microphone did not open. Allow the microphone for this app, then try again.', 'Das Mikrofon ging nicht auf. Erlaube das Mikrofon für diese App und versuch es nochmal.', 'El micrófono no se abrió. Permite el micrófono para esta app y vuelve a intentarlo.'],
         kVideo: ['Video', 'Video', 'Vídeo'], kAudio: ['Voice', 'Sprachnachricht', 'Voz'], kImage: ['Photo', 'Foto', 'Foto'], kPdf: ['Document', 'Dokument', 'Documento'], kFile: ['File', 'Datei', 'Archivo'],
         privacy: ['Only you can see this until it opens. LOWiSPIKE never shows it to anyone early.', 'Nur du siehst das, bis es sich öffnet. LOWiSPIKE zeigt es niemandem früher.', 'Solo tú lo ves hasta que se abra. LOWiSPIKE no se lo muestra a nadie antes.']
     };
@@ -107,6 +112,7 @@
         doc: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M14 3v5h5" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
         tree: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-7M12 14l-4-3M12 14l4-3M12 10V6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="6" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="7" cy="10" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="10" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
         swap: '<svg class="tol-swap" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h11l-3-3M17 17H6l3 3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+        mic: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
         play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>',
         speaker: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
         mute: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
@@ -313,6 +319,7 @@
             }).join('') + '</div></section>' +
             '<section class="tol-sec"><h3>' + esc(tr('msgs')) + '</h3>' +
             '<div class="tol-acts"><button type="button" class="tol-act" data-tol="write">' + IC.pen + '<span>' + esc(tr('write')) + '</span></button>' +
+            '<button type="button" class="tol-act" data-tol="voice">' + IC.mic + '<span>' + esc(tr('voice')) + '</span></button>' +
             '<button type="button" class="tol-act" data-tol="video">' + IC.cam + '<span>' + esc(tr('video')) + '</span></button>' +
             '<button type="button" class="tol-act" data-tol="file">' + IC.doc + '<span>' + esc(tr('file')) + '</span></button></div>' +
             (files.length ? '<div class="tol-card">' + files.map(itemRow).join('') + '</div>' : '') +
@@ -325,7 +332,7 @@
     }
     function itemRow(it) {
         const head = it.kind === 'file' ? kindName(it.file_type) + (it.title ? ': ' + it.title : it.file_name ? ': ' + it.file_name : '') : (it.title || String(it.body || '').slice(0, 60));
-        return '<div class="tol-item"><span class="tol-il"><b>' + esc(head) + '</b><small>' + esc(tr('to') + ' ' + toLine(it)) + '</small></span>' +
+        return '<div class="tol-item">' + (it.kind === 'file' && C().kindOfFile(it.file_type) === 'audio' ? playBtn(it.file_path) : '') + '<span class="tol-il"><b>' + esc(head) + '</b><small>' + esc(tr('to') + ' ' + toLine(it)) + '</small></span>' +
             '<button type="button" class="tol-del" data-tol="del" data-id="' + esc(it.id) + '">' + esc(tr('del')) + '</button></div>';
     }
 
@@ -337,7 +344,8 @@
             const g = by[o];
             const wishes = g.items.filter(i => i.kind === 'wish'), rest = g.items.filter(i => i.kind !== 'wish');
             return '<article class="tol-left"><header>' + (g.img ? '<img src="' + esc(g.img) + '" alt="">' : '<b style="background:' + hue(g.n) + '">' + esc(initials(g.n)) + '</b>') + '<span><b>' + esc(g.n) + '</b><small>' + esc(tr('opened') + ' ' + fmtDay(g.at)) + '</small></span></header>' +
-                rest.map(i => i.kind === 'file' ? '<button type="button" class="tol-row" data-tol="openfile" data-path="' + esc(i.file_path) + '"><span>' + esc(kindName(i.file_type) + (i.title ? ': ' + i.title : i.file_name ? ': ' + i.file_name : '')) + '</span><em>' + esc(tr('openFile')) + '</em>' + IC.chev + '</button>'
+                rest.map(i => i.kind === 'file' && C().kindOfFile(i.file_type) === 'audio' ? '<div class="tol-vrow">' + playBtn(i.file_path) + '<span>' + esc(kindName(i.file_type) + (i.title ? ': ' + i.title : '')) + '</span></div>'
+                    : i.kind === 'file' ? '<button type="button" class="tol-row" data-tol="openfile" data-path="' + esc(i.file_path) + '"><span>' + esc(kindName(i.file_type) + (i.title ? ': ' + i.title : i.file_name ? ': ' + i.file_name : '')) + '</span><em>' + esc(tr('openFile')) + '</em>' + IC.chev + '</button>'
                     : '<div class="tol-msg">' + (i.title ? '<b>' + esc(i.title) + '</b>' : '') + '<p>' + esc(i.body || '') + '</p></div>').join('') +
                 (wishes.length ? '<dl class="tol-wl">' + wishes.map(i => '<dt>' + esc(C().question(i.qkey, li())) + '</dt><dd>' + esc(C().wishText(i.qkey, i.body, li())) + '</dd>').join('') + '</dl>' : '') + '</article>';
         }).join('');
@@ -395,7 +403,7 @@
         try { sheet.querySelector('.tol-shc').setAttribute('tabindex', '-1'); sheet.querySelector('.tol-shc').focus({ preventScroll: true }); } catch (e) { }
         return sheet;
     }
-    function closeSheet() { if (sheet) { if (sheet.classList.contains('tol-gsh')) gStop(); sheet.remove(); sheet = null; } }
+    function closeSheet() { if (sheet) { if (sheet.classList.contains('tol-gsh')) gStop(); if (sheet.__stop) sheet.__stop(); sheet.remove(); sheet = null; } }
 
     /* add a person: 1 who, 2 how related (+ keeper) */
     function addFlow(pre) {
@@ -525,6 +533,59 @@
         sh.querySelector('[name="f"]').addEventListener('change', e => { const f = e.target.files[0]; sh.querySelector('.tol-fname').textContent = f ? f.name + (C().fileOk(f) ? '' : ' · ' + tr('tooBig')) : ''; sh.querySelector('[data-sh="save"]').disabled = !(f && C().fileOk(f)); });
         wireTo(sh);
     }
+    /* ---------- voice messages (30 Nov 2026, evening). Emmanuel: "the section with the family tree where you can ... leave your last
+       words ... their own podcast voice note ... diary ... played later". Recorded here (the phone's own voice format), listened to before
+       saving, saved like a file (private bucket "legacy", only the person until it opens), played in the app, here and in Left for you. */
+    let vAudio = null, vPath = '';
+    function playBtn(path) { return '<button type="button" class="tol-vplay' + (vPath === path && vAudio && !vAudio.paused ? ' on' : '') + '" data-tol="vplay" data-path="' + esc(path) + '" aria-label="' + esc(tr('vPlay')) + '">' + IC.play + '</button>'; }
+    function vStopAll() { if (vAudio) { try { vAudio.pause(); } catch (e) { } } vAudio = null; vPath = ''; if (ov) ov.querySelectorAll('.tol-vplay.on').forEach(b => b.classList.remove('on')); }
+    async function vPlay(btn) {
+        const path = btn.getAttribute('data-path');
+        if (vPath === path && vAudio && !vAudio.paused) { vStopAll(); return; }
+        vStopAll(); vPath = path; btn.classList.add('on');
+        try { const u = await API.fileUrl(path); if (!u || vPath !== path) return; vAudio = new Audio(u); vAudio.onended = vStopAll; await vAudio.play(); } catch (x) { vStopAll(); say(tr('failed')); }
+    }
+    function vMime() { const M = W.MediaRecorder; if (!M) return ''; return ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg'].filter(m => { try { return M.isTypeSupported(m); } catch (e) { return false; } })[0] || ''; }
+    function voiceSheet() {
+        const R = { rec: null, stream: null, parts: [], blob: null, t0: 0, clk: 0, url: '', au: null };
+        const stopAll = () => { clearInterval(R.clk); if (R.stream) R.stream.getTracks().forEach(k => k.stop()); R.stream = null; if (R.au) { try { R.au.pause(); } catch (e) { } } };
+        const clock = ms => { const x = Math.floor(ms / 1000); return Math.floor(x / 60) + ':' + ('0' + x % 60).slice(-2); };
+        const sh = openSheet('<h2>' + esc(tr('voiceT')) + '</h2><p class="tol-small">' + esc(tr('voiceSub')) + '</p>' +
+            '<div class="tol-vrec"><button type="button" class="tol-vbig" data-sh="rec" aria-label="' + esc(tr('vStart')) + '"><i></i></button><b class="tol-vclock">0:00</b>' +
+            '<button type="button" class="tol-vplay tol-vlisten" data-sh="listen" aria-label="' + esc(tr('vPlay')) + '" hidden>' + IC.play + '</button></div>' +
+            '<label class="tol-lab">' + esc(tr('msgTitle')) + '<input class="tol-in" name="t" maxlength="120"></label>' + toPicker() + '<button type="button" class="tol-big" data-sh="save" disabled>' + esc(tr('save')) + '</button>', async e => {
+            const b = e.target.closest('[data-sh]'); if (!b) return; const k = b.getAttribute('data-sh');
+            const big = sh.querySelector('.tol-vbig'), clk = sh.querySelector('.tol-vclock'), lis = sh.querySelector('.tol-vlisten'), sv = sh.querySelector('[data-sh="save"]');
+            if (k === 'rec') {
+                if (R.rec && R.rec.state === 'recording') { R.rec.stop(); return; }
+                const mt = vMime(); if (!mt || !navigator.mediaDevices) { say(tr('vNoMic')); return; }
+                try { R.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true, channelCount: { ideal: 1 } } }); } catch (x) { say(tr('vNoMic')); return; }
+                if (R.au) { try { R.au.pause(); } catch (x) { } } lis.hidden = true; sv.disabled = true;
+                R.parts = []; R.rec = new MediaRecorder(R.stream, { mimeType: mt, audioBitsPerSecond: 128000 });
+                R.rec.ondataavailable = ev => { if (ev.data && ev.data.size) R.parts.push(ev.data); };
+                R.rec.onstop = () => { stopAll(); R.blob = new Blob(R.parts, { type: mt.split(';')[0] }); if (R.url) URL.revokeObjectURL(R.url); R.url = URL.createObjectURL(R.blob);
+                    big.classList.remove('on'); big.setAttribute('aria-label', tr('vAgain')); lis.hidden = false; sv.disabled = !R.blob.size; };
+                R.rec.start(1000); R.t0 = Date.now(); big.classList.add('on'); big.setAttribute('aria-label', tr('vStop'));
+                R.clk = setInterval(() => { const ms = Date.now() - R.t0; clk.textContent = clock(ms); if (ms > 15 * 60000 && R.rec.state === 'recording') R.rec.stop(); }, 250);
+                return;
+            }
+            if (k === 'listen') { if (!R.url) return; if (R.au && !R.au.paused) { R.au.pause(); lis.classList.remove('on'); return; } R.au = new Audio(R.url); R.au.onended = () => lis.classList.remove('on'); lis.classList.add('on'); R.au.play().catch(() => lis.classList.remove('on')); return; }
+            if (k === 'save') {
+                if (!R.blob || !R.blob.size) return;
+                const ext = /mp4/.test(R.blob.type) ? 'm4a' : /ogg/.test(R.blob.type) ? 'ogg' : 'webm', d = new Date();
+                const f = new File([R.blob], 'voice-' + d.toISOString().slice(0, 10) + '.' + ext, { type: R.blob.type });
+                if (!C().fileOk(f)) { say(tr('tooBig')); return; }
+                sv.disabled = true; sv.textContent = tr('uploading');
+                try {
+                    const path = await API.upload(f);
+                    await API.addItem(Object.assign({ kind: 'file', title: sh.querySelector('[name="t"]').value.trim() || null, file_path: path, file_name: f.name, file_type: f.type, file_size: f.size }, toOf(sh)));
+                    stopAll(); closeSheet(); await load(); say(tr('saved'));
+                } catch (x) { sv.disabled = false; sv.textContent = tr('save'); say(tr('failed')); }
+            }
+        });
+        sh.__stop = stopAll;
+        wireTo(sh);
+    }
     /* ---------- the guided last words: the companion reads each question aloud, calmly, with ideas (30 Nov 2026) ---------- */
     let gAudio = null, gMute = false, gStep = 0;
     try { gMute = localStorage.getItem('lowi.tol.mute') === '1'; } catch (e) { }
@@ -606,6 +667,8 @@
         if (a === 'guide') { guide(0); return; }
         if (a === 'wish') { wishSheet(t.getAttribute('data-k')); return; }
         if (a === 'write') { writeSheet(); return; }
+        if (a === 'voice') { voiceSheet(); return; }
+        if (a === 'vplay') { vPlay(t); return; }
         if (a === 'video' || a === 'file') { fileSheet(a === 'video'); return; }
         if (a === 'del') { const it = st.items.find(i => i.id === t.getAttribute('data-id')); if (!it) return; try { await API.delItem(it); await load(); } catch (x) { say(tr('failed')); } return; }
         if (a === 'report') { reportSheet(t.getAttribute('data-o'), t.getAttribute('data-n')); return; }
@@ -635,7 +698,7 @@
         return true;
     }
     function close() {
-        if (!ov) return; closeSheet();
+        if (!ov) return; closeSheet(); vStopAll();
         D.removeEventListener('keydown', onKey, true);
         ov.remove(); ov = null; H.classList.remove('tol-on');
         try { if (back && back.isConnected) back.focus({ preventScroll: true }); } catch (e) { }

@@ -238,6 +238,8 @@
         post: '<circle cx="12" cy="12" r="8.5"/><path d="M12 8v8M8 12h8"/>',
         feed: '<rect x="4" y="4" width="7" height="7" rx="1.2"/><rect x="13" y="4" width="7" height="7" rx="1.2"/><rect x="4" y="13" width="7" height="7" rx="1.2"/><rect x="13" y="13" width="7" height="7" rx="1.2"/>',
         create: '<path d="M4 20l4-1L19 8l-3-3L5 16z"/><path d="M14 7l3 3"/>',
+        rec: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
+        broll: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 9.5h18M7.5 5l2 4.5M12.5 5l2 4.5M17.5 5l2 4.5"/>',
         circle: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/>'
     };
     const svg = k => '<svg class="hb2-ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + (P[k] || '') + '</svg>';
@@ -433,6 +435,10 @@
         A.push({ id: 'c-chat', label: T('Chat', 'Chat', 'Chat'), icon: 'chat', run: () => community(() => { if (U() && fn(U(), 'setTab')) U().setTab(true); }) });
         A.push({ id: 'c-post', label: T('Post', 'Posten', 'Publicar'), icon: 'post', run: () => community(() => { if (U() && fn(U(), 'showView')) U().showView('fy'); tapWhenThere('#fyFeed [data-r3f="post"]'); }) });
         A.push({ id: 'c-feed', label: T('Feed', 'Feed', 'Feed'), icon: 'feed', run: () => community(() => { if (U() && fn(U(), 'showView')) U().showView('fy'); tapWhenThere('#fyFeed [data-tr="list-mine"]'); }) });
+        /* 30 Nov 2026, evening (Emmanuel: "it takes too long to get to the creator bubble to record either content or post the B-roll ...
+           shortcut bubbles in the main page"): Record opens the Spoken camera at once, B-roll opens the B-rolls */
+        A.push({ id: 'c-rec', label: T('Record', 'Aufnehmen', 'Grabar'), icon: 'rec', run: () => { try { W.location.href = 'studio/#rec'; } catch (e) { } } });
+        A.push({ id: 'c-broll', label: T('B-roll', 'B-Roll', 'B-roll'), icon: 'broll', run: () => { try { W.location.href = 'studio/#broll'; } catch (e) { } } });
         A.push({ id: 'c-create', label: T('Create', 'Erstellen', 'Crear'), icon: 'create', run: () => { try { W.location.href = 'studio/'; } catch (e) { } } });
         A.push({ id: 'c-circle', label: T('Circle', 'Circle', 'Circle'), icon: 'circle', run: () => community(() => { if (U() && fn(U(), 'setTab')) U().setTab(false); }) });
     }

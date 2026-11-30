@@ -2168,3 +2168,12 @@ first ... fine ... a microphone button somewhere ... clearly ... on or off ... h
 - Saving reads the file (vendor mp4box.js 0.5.3, BSD-3): each picture decoded (VideoDecoder), turned upright, text drawn, encoded again
   at 1080x1920 (VideoEncoder), the sound copied byte for byte (no re-recording, no sound encoder). Faster than real time in tests, no
   dropped frames. The old real-time way stays only for phones without WebCodecs or for WebM.
+
+## 1 Dec 2026: Spoken camera like TikTok (microphone fallback, parts, notes card, videos on the grid)
+
+Emmanuel: "The microphone still doesn't work ... Clicking on allow does nothing ... add a fallback method ... if I make a mistake, I can't even delete the part ... their notes thingy. You can move it around ... change the sizes ... the microphone where when you talk, you can see that the talking is going through ... I X out and I don't see the video".
+- Microphone: when the camera comes without sound, the microphone is asked again on its own. If the phone still says no, an amber card says so with the phone's reason, a Phone camera button (the phone's own camera always records sound) and "How to allow" (iPhone/Android steps). Tapping the microphone when it is blocked opens those steps; it never does nothing.
+- Tools stand in one column on the right like TikTok (flip, flash, microphone with its live sound wave, notes; the arrow opens the rest with their names).
+- Parts: on phones that record MP4, every tap records a part; ⌫ deletes the last part, ✓ joins them by copying pictures and sound (no quality loss). Other phones keep pause/resume, and ⌫ starts again.
+- Notes are a card: drag its bar, size it from the corner, A−/A+; place and size are kept per account. Never in the video.
+- A take puts a picture of itself on its tile in the profile grid; tapping that tile plays it in For You, where it is saved.

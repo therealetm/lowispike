@@ -66,6 +66,16 @@
     bgSave: ['Still finishing it in the background. Record the next one, it saves later.', 'Wird noch im Hintergrund fertig gemacht. Nimm das nächste auf, gesichert wird später.', 'Aún se está terminando en segundo plano. Graba el siguiente, se guarda luego.'],
     readyTap: ['Ready. Tap Save once more.', 'Fertig. Tipp nochmal auf Sichern.', 'Listo. Toca Guardar otra vez.'],
     noVoice: ['No voice was recorded. Check that the microphone is allowed for this app and not used by another app, then record again.', 'Es wurde keine Stimme aufgenommen. Prüf, ob das Mikrofon für diese App erlaubt ist und keine andere App es nutzt, dann nimm nochmal auf.', 'No se grabó la voz. Comprueba que el micrófono está permitido para esta app y que ninguna otra lo usa, y graba otra vez.'],
+    less: ['Fewer tools', 'Weniger', 'Menos'], moreT: ['More tools', 'Mehr Werkzeuge', 'Más herramientas'],
+    micBad: ['Your phone blocks the microphone', 'Dein Handy sperrt das Mikrofon', 'Tu móvil bloquea el micrófono'],
+    micBadS: ['Videos here would have no sound ({e}). Film with the phone camera instead, it always records sound.', 'Videos hier hätten keinen Ton ({e}). Film mit der Handy-Kamera, die nimmt immer Ton auf.', 'Aquí los vídeos no tendrían sonido ({e}). Graba con la cámara del móvil: siempre graba sonido.'],
+    phoneCamGo: ['Phone camera', 'Handy-Kamera', 'Cámara del móvil'], howFix: ['How to allow', 'So erlaubst du es', 'Cómo permitirlo'], close: ['Close', 'Schließen', 'Cerrar'],
+    micHelpT: ['Allow the microphone', 'Mikrofon erlauben', 'Permitir el micrófono'],
+    micWhy: ['Your phone answered "{e}": it said no without asking you. Only you can change that in the phone settings.', 'Dein Handy hat „{e}“ geantwortet: es hat Nein gesagt, ohne dich zu fragen. Das kannst nur du in den Einstellungen ändern.', 'Tu móvil respondió "{e}": dijo que no sin preguntarte. Solo tú puedes cambiarlo en los ajustes.'],
+    micSteps: ['iPhone: open Settings › Apps › Safari › Microphone › choose Ask or Allow|Also in Safari: tap aA next to the address › Website Settings › Microphone › Allow|Android: tap the lock next to the address › Permissions › Microphone › Allow|Close this app completely and open it again|Or film with the phone camera now: it always has sound', 'iPhone: Einstellungen › Apps › Safari › Mikrofon › Fragen oder Erlauben|In Safari auch: aA neben der Adresse › Website-Einstellungen › Mikrofon › Erlauben|Android: Schloss neben der Adresse › Berechtigungen › Mikrofon › Erlauben|App ganz schließen und neu öffnen|Oder jetzt mit der Handy-Kamera filmen: die hat immer Ton', 'iPhone: Ajustes › Apps › Safari › Micrófono › Preguntar o Permitir|En Safari también: aA junto a la dirección › Ajustes del sitio web › Micrófono › Permitir|Android: candado junto a la dirección › Permisos › Micrófono › Permitir|Cierra la app del todo y ábrela otra vez|O graba ya con la cámara del móvil: siempre tiene sonido'],
+    delPart: ['Delete the last part', 'Letzten Teil löschen', 'Borrar la última parte'], partsHint: ['Tap to film the next part · ⌫ deletes the last part', 'Tippen für den nächsten Teil · ⌫ löscht den letzten', 'Toca para la siguiente parte · ⌫ borra la última'],
+    joining: ['Putting the parts together…', 'Teile werden zusammengefügt…', 'Uniendo las partes…'], joinFail: ['Could not join the parts, the first part is kept', 'Teile ließen sich nicht verbinden, der erste bleibt', 'No se pudieron unir, queda la primera parte'],
+    playTake: ['Play your video', 'Dein Video abspielen', 'Ver tu vídeo'], delAll: ['Delete this recording and start again?', 'Diese Aufnahme löschen und neu anfangen?', '¿Borrar esta grabación y empezar de nuevo?'],
     sec: ['{s} s', '{s} s', '{s} s'], kept: ['Kept: {s}', 'Behalten: {s}', 'Queda: {s}'], back: ['Back', 'Zurück', 'Atrás']
   };
   var li = L === 'de' ? 1 : L === 'es' ? 2 : 0;
@@ -133,9 +143,9 @@
       (list.length ? '<div class="sp-views" role="group"><button class="pill acc" data-sp="vgrid" aria-pressed="true">' + esc(t('vGrid')) + '</button><button class="pill" data-sp="vfeed" aria-pressed="false">' + esc(t('vFeed')) + '</button>' +
         '<button class="pill sp-all" id="spSaveAll" data-sp="saveall"' + (TAKES.some(function (k) { return k.out && !k.saved; }) ? '' : ' hidden') + '>' + esc(t('saveAll', {n: TAKES.filter(function (k) { return k.out && !k.saved; }).length})) + '</button></div>' +
         '<div class="grid sp-grid">' + list.map(function (x, i) {
-        var tk = takeOf(x.id);
-        return '<button class="tile sp-tile' + (x.done ? ' sp-done' : '') + '" data-sp="rec" data-i="' + i + '" aria-label="' + esc(x.text) + '"><div class="sp-cv"' + (THUMB ? ' style="background-image:url(&quot;' + THUMB + '&quot;)"' : '') + '>' + overlay(x.text) + '</div>' +
-          (tk ? '<span class="sp-tb" data-take="' + tk.id + '"></span>' : x.done ? '<span class="sp-ok">✓</span>' : '') + '</button>';
+        var tk = takeOf(x.id), bg = (tk && thumbUrl(tk)) || THUMB;
+        return '<button class="tile sp-tile' + (x.done && !tk ? ' sp-done' : '') + (tk ? ' sp-hastake' : '') + '" data-sp="' + (tk ? 'tfeed' : 'rec') + '" data-i="' + i + '" aria-label="' + esc((tk ? t('playTake') + ': ' : '') + x.text) + '"><div class="sp-cv"' + (bg ? ' style="background-image:url(&quot;' + bg + '&quot;)"' : '') + '>' + overlay(x.text) + '</div>' +
+          (tk ? '<span class="sp-play1" aria-hidden="true">▶</span><span class="sp-tb" data-take="' + tk.id + '"></span>' : x.done ? '<span class="sp-ok">✓</span>' : '') + '</button>';
       }).join('') + '</div>' : '<div class="empty">' + esc(t('empty')) + '</div>');
     TAKES.forEach(function (tk) { HOST.querySelectorAll('[data-take="' + tk.id + '"]').forEach(function (el) { takeBadge(el, tk); }); });
   }
@@ -274,14 +284,34 @@
     recPaint(); startCam();
   }
   function cur() { return texts()[REC.i] || {text: ''}; }
-  function rb(k, lbl, on, dis) { return '<button class="sp-rb' + (on ? ' on' : '') + '" data-sp="' + k + '" aria-label="' + esc(lbl) + '"' + (on != null ? ' aria-pressed="' + !!on + '"' : '') + (dis ? ' disabled' : '') + '>' + IC[k === 'tremote' ? 'text' : k === 'asphoto' ? 'photo' : k] + '<small>' + esc(lbl) + '</small></button>'; }
+  function rb(k, lbl, on, dis) { return '<button class="sp-rb' + (on ? ' on' : '') + '" data-sp="' + k + '" aria-label="' + esc(lbl) + '"' + (on != null ? ' aria-pressed="' + !!on + '"' : '') + (dis ? ' disabled' : '') + '><small>' + esc(lbl) + '</small>' + IC[k === 'tremote' ? 'text' : k === 'asphoto' ? 'photo' : k] + '</button>'; }
+  /* the notes card (1 Dec 2026, like TikTok's teleprompter: "You can move it around ... and even change the sizes"): drag it by its top
+     bar, size it with the corner, A− / A+ for the letters; where it sits is kept per account. Never in the video. */
+  function NP() { var p = (A && A.spNotesPos) || {}; return {x: p.x != null ? +p.x : 0.06, y: p.y != null ? +p.y : 0.2, w: +p.w || 0.72, h: +p.h || 0.3, fs: +p.fs || 19}; }
   function notesHTML() {
-    var R = REC, x = cur(), nt = String(x.notes || '').trim();
+    var R = REC, x = cur(), nt = String(x.notes || '').trim(), P = NP();
     if (!R.notes) return '';
     var body = R.nedit ? '<textarea id="spNt" class="sp-nta" placeholder="' + esc(t('notesPh')) + '">' + esc(x.notes || '') + '</textarea>'
       : nt ? '<ul>' + nt.split('\n').filter(function (l) { return l.trim(); }).map(function (l) { return '<li>' + esc(l.replace(/^\s*[-•*]\s*/, '')) + '</li>'; }).join('') + '</ul>'
       : '<p class="sp-n0">' + esc(t('notes0')) + '</p>';
-    return '<div class="sp-notes" role="region" aria-label="' + esc(t('notes')) + '"><div class="sp-nh"><b>' + esc(t('notes')) + '</b><button class="sp-nb" data-sp="nedit">' + esc(R.nedit ? t('done') : t('nEdit')) + '</button><button class="sp-nb sp-nx" data-sp="notes" aria-label="' + esc(t('nHide')) + '">⌄</button></div><div class="sp-nbody">' + body + '</div></div>';
+    return '<div class="sp-notes" role="region" aria-label="' + esc(t('notes')) + '" style="left:' + (P.x * 100) + '%;top:' + (P.y * 100) + '%;width:' + (P.w * 100) + '%;height:' + (P.h * 100) + '%;font-size:' + P.fs + 'px">' +
+      '<div class="sp-nh" data-ndrag="1"><span class="sp-ngrip" aria-hidden="true">⋮⋮</span><span class="sp-nsp"></span><button class="sp-nb" data-sp="nfs" data-d="-2" aria-label="' + esc(t('smaller')) + '">A−</button><button class="sp-nb" data-sp="nfs" data-d="2" aria-label="' + esc(t('bigger')) + '">A+</button><button class="sp-nb" data-sp="nedit">' + esc(R.nedit ? t('done') : t('nEdit')) + '</button><button class="sp-nb sp-nx" data-sp="notes" aria-label="' + esc(t('nHide')) + '">✕</button></div>' +
+      '<div class="sp-nbody">' + body + '</div><span class="sp-nrs" data-nsize="1" aria-hidden="true"></span></div>';
+  }
+  var NDR = null;
+  function nDown(e) {
+    if (!REC || !e.target.closest) return false; var hd = e.target.closest('[data-ndrag],[data-nsize]'); if (!hd || e.target.closest('button')) return false;
+    var card = hd.closest('.sp-notes'), r = card.getBoundingClientRect(); NDR = {id: e.pointerId, size: !!hd.dataset.nsize, x0: e.clientX, y0: e.clientY, l: r.left, t: r.top, w: r.width, h: r.height, card: card};
+    try { hd.setPointerCapture(e.pointerId); } catch (x) { } e.preventDefault(); return true;
+  }
+  function nMove(e) {
+    if (!NDR || e.pointerId !== NDR.id) return; var W0 = W.innerWidth, H0 = W.innerHeight, dx = e.clientX - NDR.x0, dy = e.clientY - NDR.y0, c = NDR.card;
+    if (NDR.size) { c.style.width = Math.max(160, Math.min(W0 - NDR.l, NDR.w + dx)) + 'px'; c.style.height = Math.max(90, Math.min(H0 - NDR.t, NDR.h + dy)) + 'px'; }
+    else { c.style.left = Math.max(0, Math.min(W0 - 80, NDR.l + dx)) + 'px'; c.style.top = Math.max(0, Math.min(H0 - 60, NDR.t + dy)) + 'px'; }
+  }
+  function nUp(e) {
+    if (!NDR || e.pointerId !== NDR.id) return; var r = NDR.card.getBoundingClientRect(), W0 = W.innerWidth, H0 = W.innerHeight, P = NP(); NDR = null;
+    A.spNotesPos = {x: Math.round(r.left / W0 * 1000) / 1000, y: Math.round(r.top / H0 * 1000) / 1000, w: Math.round(r.width / W0 * 1000) / 1000, h: Math.round(r.height / H0 * 1000) / 1000, fs: P.fs}; save();
   }
   function remoteHTML() {
     return '<div class="sp-remote" role="group" aria-label="' + esc(t('allT')) + '"><span>' + esc(t('allT')) + '</span><div>' +
@@ -289,18 +319,36 @@
       '<button data-sp="tmove" data-dy="-0.025" aria-label="' + esc(t('up')) + '">↑</button><button data-sp="tmove" data-dy="0.025" aria-label="' + esc(t('down')) + '">↓</button><i></i>' +
       '<button data-sp="treset" aria-label="' + esc(t('reset')) + '">⟲</button></div></div>';
   }
+  /* 1 Dec 2026 (Emmanuel, with TikTok's camera: "see how the buttons, all they're tucked in very nicely ... They even have the microphone
+     where when you talk, you can see that the talking is going through"): the tools stand in one column on the right like TikTok (the
+     first five, the arrow opens the rest with their names), the microphone among them with its sound wave; under the thumb the phone's
+     own camera, the round button, delete the last part and done. Parts like TikTok: every tap records a part, ⌫ takes the last one away. */
+  function railHTML(R, idle, live) {
+    var open = !!R.railOpen, items = [
+      ['flip', t('flip'), null, !idle], ['flash', t('flash'), R.flash], ['mic'], ['notes', t('notes'), R.notes], ['read', t('readS'), null, live],
+      ['renew', t('newS'), null, !idle], ['tremote', t('textB'), R.remote, !idle], ['upload', t('uploadS'), null, !idle], ['asphoto', t('photoS'), null, !idle]];
+    return '<div class="sp-rail' + (open ? ' open' : '') + '">' + items.slice(0, open ? items.length : 4).map(function (x) { return x[0] === 'mic' ? micHTML() : rb(x[0], x[1], x[2], x[3]); }).join('') +
+      '<button class="sp-rb sp-more" data-sp="railx" aria-expanded="' + open + '" aria-label="' + esc(open ? t('less') : t('moreT')) + '"><svg viewBox="0 0 24 24"><path d="' + (open ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6') + '"/></svg></button></div>';
+  }
+  function segBar(R) {
+    var segs = R.segs || [], live = R.state === 'rec', tot = segs.reduce(function (a, g) { return a + g.ms; }, 0) + (live ? Date.now() - R.t0 : 0), max = Math.max(60000, tot * 1.15);
+    return '<div class="sp-segs" aria-hidden="true">' + segs.map(function (g) { return '<i style="width:' + (g.ms / max * 100).toFixed(2) + '%"></i>'; }).join('') + (live ? '<i class="now" style="width:' + ((Date.now() - R.t0) / max * 100).toFixed(2) + '%"></i>' : '') + '</div>';
+  }
   function recPaint() {
-    var R = REC, el = R.el, n = texts().length, idle = R.state === 'idle', live = R.state === 'rec', x = cur(), nn = String(x.notes || '').trim() ? String(x.notes).trim().split('\n').filter(function (l) { return l.trim(); }).length : 0;
+    var R = REC, el = R.el, n = texts().length, idle = R.state === 'idle', live = R.state === 'rec', x = cur(), parts = (R.segs || []).length, any = parts > 0 || R.state === 'paused';
     el.className = 'sp-rec' + (idle ? ' sp-idle' : '') + (live ? ' sp-live' : '') + (R.notes ? ' sp-nopen' : '');
     el.innerHTML = '<div class="sp-stage"><div class="sp-cam' + (R.face === 'user' ? ' mir' : '') + '"></div>' + (R.flash && R.face === 'user' ? '<div class="sp-flash" aria-hidden="true"></div>' : '') + overlay(x.text) + '</div>' +
+      segBar(R) +
       '<div class="sp-top"><button class="sp-ic" data-sp="rclose" aria-label="' + esc(t('back')) + '">✕</button>' +
-      '<span class="sp-n">' + (idle && !R.ms ? (R.i + 1) + ' / ' + n : '<span class="sp-pill' + (live ? ' on' : '') + '"><b></b><span class="sp-time">' + clock(R.ms + (live ? Date.now() - R.t0 : 0)) + '</span></span>') + '</span>' + micHTML() + '</div>' +
+      '<span class="sp-n">' + (idle && !R.ms ? (R.i + 1) + ' / ' + n : '<span class="sp-pill' + (live ? ' on' : '') + '"><b></b><span class="sp-time">' + clock(R.ms + (live ? Date.now() - R.t0 : 0)) + '</span></span>') + '</span><span class="sp-ic sp-ghost"></span></div>' +
+      railHTML(R, idle, live) +
       (R.remote && idle ? remoteHTML() : '') + notesHTML() +
-      '<div class="sp-bot"><div class="sp-rail">' + rb('flip', t('flip'), null, !idle) + rb('flash', t('flash'), R.flash) + rb('read', t('readS'), null, live) + rb('renew', t('newS'), null, !idle) + rb('upload', t('uploadS'), null, !idle) + rb('tremote', t('textB'), R.remote, !idle) + rb('asphoto', t('photoS'), null, !idle) + '</div><div class="sp-row">' +
-      '<button class="sp-side sp-notesb' + (R.notes ? ' on' : '') + '" data-sp="notes" aria-expanded="' + !!R.notes + '">' + IC.notes + '<small>' + esc(t('notes')) + (nn ? ' · ' + nn : '') + '</small></button>' +
+      (!micTrack() && R.stream && !live && !R.micBadX ? '<div class="sp-micbad" role="alert"><button class="sp-mbx" data-sp="mbx" aria-label="' + esc(t('close')) + '">✕</button><b>🎙 ' + esc(t('micBad')) + '</b><small>' + esc(t('micBadS', {e: R.micErr || '…'})) + '</small><div><button data-sp="native">📱 ' + esc(t('phoneCamGo')) + '</button><button data-sp="michelp">' + esc(t('howFix')) + '</button></div></div>' : '') +
+      '<div class="sp-bot"><div class="sp-row">' +
+      (idle ? '<button class="sp-side sp-native" data-sp="native">' + IC.phone + '<small>' + esc(t('phoneCam')) + '</small></button>' : '<span class="sp-side sp-ghost"></span>') +
       '<button class="sp-btn' + (live ? ' on' : '') + '" data-sp="shoot" aria-label="' + esc(t('tapHold')) + '"><i></i></button>' +
-      (R.state === 'paused' ? '<button class="sp-side sp-fin" data-sp="finish"><span>✓</span><small>' + esc(t('done')) + '</small></button>' : idle ? '<button class="sp-side sp-native" data-sp="native">' + IC.phone + '<small>' + esc(t('phoneCam')) + '</small></button>' : '<span class="sp-side sp-ghost"></span>') + '</div>' +
-      '<p class="sp-hint">' + esc(idle ? (n > 1 ? t('swipeHint') : t('moveHint')) : t('tapHold')) + '</p></div>';
+      '<span class="sp-side2">' + (any && !live ? '<button class="sp-del" data-sp="delseg" aria-label="' + esc(t('delPart')) + '">⌫</button><button class="sp-fin2" data-sp="finish" aria-label="' + esc(t('done')) + '">✓</button>' : '') + '</span></div>' +
+      '<p class="sp-hint">' + esc(idle ? (n > 1 ? t('swipeHint') : t('moveHint')) : live ? t('tapHold') : t('partsHint')) + '</p></div>';
     el.querySelector('.sp-cam').appendChild(R.v); el.scrollLeft = el.scrollTop = 0;
     if (R.v.paused && R.v.srcObject) { var pr = R.v.play(); if (pr && pr.catch) pr.catch(function () { }); }
     var ta = D.getElementById('spNt'); if (ta) { ta.oninput = function () { var y = cur(); y.notes = ta.value.slice(0, 2000); save(); }; ta.focus(); }
@@ -311,8 +359,8 @@
   function micTrack() { var R = REC; return R && R.stream && R.stream.getAudioTracks().filter(function (k) { return k.readyState === 'live'; })[0] || null; }
   function micHTML() {
     var at = micTrack(), st = !at ? 'none' : at.enabled ? 'on' : 'off';
-    return '<button class="sp-mic ' + st + '" data-sp="mic" aria-pressed="' + (st === 'on') + '" aria-label="' + esc(st === 'on' ? t('micOn') : st === 'off' ? t('micOff') : t('micNone')) + '">' + IC.mic +
-      '<span class="sp-lv" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><small>' + esc(st === 'on' ? t('micOnS') : st === 'off' ? t('micOffS') : t('micNoneS')) + '</small></button>';
+    return '<button class="sp-rb sp-mic ' + st + '" data-sp="mic" aria-pressed="' + (st === 'on') + '" aria-label="' + esc(st === 'on' ? t('micOn') : st === 'off' ? t('micOff') : t('micNone')) + '"><small>' + esc(st === 'on' ? t('micOnS') : st === 'off' ? t('micOffS') : t('micNoneS')) + '</small>' +
+      '<span class="sp-micic">' + IC.mic + '<span class="sp-lv" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></span></button>';
   }
   function meter() {
     var R = REC; if (!R) return; var at = micTrack(); if (!at || R.mtr === at) return; R.mtr = at;
@@ -330,10 +378,16 @@
   function micTap() {
     var R = REC, at = micTrack();
     if (at) { at.enabled = !at.enabled; S.toast(at.enabled ? t('micOn') : t('micOff')); return recPaint(); }
-    navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false}}).then(function (ms) {
+    navigator.mediaDevices.getUserMedia({audio: true}).then(function (ms) {
       if (REC !== R || !R.stream) { ms.getTracks().forEach(function (k) { k.stop(); }); return; }
-      ms.getAudioTracks().forEach(function (k) { R.stream.addTrack(k); }); R.mtr = null; meter(); recPaint(); S.toast(t('micOn'));
-    }, function (e) { S.toast(t('noMic')); });
+      ms.getAudioTracks().forEach(function (k) { R.stream.addTrack(k); }); R.micErr = ''; R.mtr = null; meter(); recPaint(); S.toast(t('micOn'));
+    }, function (e) { R.micErr = (e && e.name) || 'NotAllowedError'; recPaint(); micHelp(); });
+  }
+  /* the phone said no: what it said, how to allow it, and the way that always has sound */
+  function micHelp() {
+    var e = (REC && REC.micErr) || '?';
+    S.dlg('<h2>🎙 ' + esc(t('micHelpT')) + '</h2><p class="note">' + esc(t('micWhy', {e: e})) + '</p><ol class="sp-steps">' + t('micSteps').split('|').map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>' +
+      '<div class="btns"><button class="btn" data-sp="wcancel">' + esc(t('close')) + '</button><button class="btn pri" data-sp="nativedlg">📱 ' + esc(t('phoneCamGo')) + '</button></div>');
   }
   /* the phone's own camera (or a video from Photos): it records with full quality and sound; the app puts the text on it */
   function nativePick(capture) {
@@ -360,13 +414,20 @@
     /* 30 Nov 2026, night (Emmanuel: "the format is still wrong"): phones list their camera sizes the landscape way; asking 1080 x 1920
        found no match and gave a 3:4 picture. 1920 x 1080 is the 16:9 size every phone camera has; held upright it is 9:16. */
     var vid = {facingMode: R.face, width: {ideal: 1920}, height: {ideal: 1080}, frameRate: {ideal: 30}};
+    var errA = '';
     GU({video: vid, audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: {ideal: 1}, sampleRate: {ideal: 48000}}})
-      .catch(function () { return GU({video: {facingMode: R.face}, audio: true}); })
-      .catch(function () { return GU({video: {facingMode: R.face}}).then(function (s) { R.noMic = true; S.toast(t('noMic')); return s; }); })
+      .catch(function (e) { errA = (e && e.name) || errA; return GU({video: {facingMode: R.face}, audio: true}); })
+      .catch(function (e) { errA = (e && e.name) || errA; return GU({video: {facingMode: R.face}}); })
       .catch(function () { return GU({video: true}); })
       .then(function (s) {
         if (REC !== R) { s.getTracks().forEach(function (k) { k.stop(); }); return; }
-        R.stream = s; R.v.srcObject = s; R.v.setAttribute('autoplay', ''); R.mtr = null; meter(); var mb = R.el.querySelector('.sp-mic'); if (mb) mb.outerHTML = micHTML();
+        R.stream = s; R.v.srcObject = s; R.v.setAttribute('autoplay', ''); R.mtr = null; meter();
+        /* 1 Dec 2026 (Emmanuel: "The microphone still doesn't work ... Clicking on allow does nothing ... add a fallback method"): when the
+           camera came without the microphone, the microphone is asked on its own (some phones refuse the pair but give each one); if the
+           phone still says no, the reason stays on screen with the way out: the phone's own camera, which always records sound */
+        if (!s.getAudioTracks().length) GU({audio: true}).then(function (ms) { if (REC !== R || !R.stream) { ms.getTracks().forEach(function (k) { k.stop(); }); return; } ms.getAudioTracks().forEach(function (k) { R.stream.addTrack(k); }); R.micErr = ''; R.mtr = null; meter(); recPaint(); },
+          function (e) { R.micErr = (e && e.name) || errA || 'NotAllowedError'; recPaint(); });
+        else { R.micErr = ''; recPaint(); }
         var pr = R.v.play(); if (pr && pr.catch) pr.catch(function () { });
         if (R.flash && R.face !== 'user') torch(true);
       }, function (e) { S.toast(t('camWhy', {e: (e && (e.name || e.message)) || '?'})); closeRec(); });
@@ -407,26 +468,77 @@
         R.starting = false; if (REC !== R) { if (ms) ms.getTracks().forEach(function (k) { k.stop(); }); return; }
         var at = live || (ms && ms.getAudioTracks()[0]);
         if (ms && at) { R.stream.getAudioTracks().forEach(function (k) { R.stream.removeTrack(k); }); R.stream.addTrack(at); R.mtr = null; meter(); }
-        var rs = new MediaStream([vt].concat(at ? [at] : []));
+        var rs = new MediaStream([vt].concat(at ? [at] : [])); R.rs = rs; R.mir = R.face === 'user'; R.hasMic = !!at;
+        if (segMode()) { R.segs = R.segs || []; startSeg(R); R.t0 = Date.now(); if (R.state !== 'rec') stopSeg(R); return; }
         /* the camera's own picture and the microphone, recorded as they are */
         var mt = recMime(); try { R.rec = new MediaRecorder(rs, {mimeType: mt, videoBitsPerSecond: 12e6, audioBitsPerSecond: 192000}); } catch (e) { R.rec = new MediaRecorder(rs); }
-        R.mt = String(R.rec.mimeType || mt).split(';')[0] || 'video/mp4'; R.parts = []; R.mir = R.face === 'user'; R.hasMic = !!at;
+        R.mt = String(R.rec.mimeType || mt).split(';')[0] || 'video/mp4'; R.parts = [];
         R.rec.ondataavailable = function (e) { if (e.data && e.data.size) R.parts.push(e.data); };
         R.rec.onstop = function () { R.blob = new Blob(R.parts, {type: R.mt}); review(); };
         R.rec.start(1000); R.t0 = Date.now();
         if (R.state !== 'rec') { try { R.rec.pause(); } catch (e) { } }   /* let go before the microphone was ready: a short pause */
-        if (!at) S.toast(t('noMic'));
       });
       return;
-    } else if (R.rec.state === 'paused') R.rec.resume();
+    } else if (R.segs) { if (!micTrack() && R.rs && !R.rs.getAudioTracks().length) { /* keeps going: the parts before had none too */ } startSeg(R); }
+    else if (R.rec.state === 'paused') R.rec.resume();
     R.remote = false; R.state = 'rec'; R.t0 = Date.now(); recPaint(); tickClock();
   }
-  function pause() { var R = REC; if (!R || R.state !== 'rec') return; try { R.rec.pause(); } catch (e) { } R.ms += Date.now() - R.t0; R.state = 'paused'; clearInterval(R.clk); recPaint(); }
+  function segMode() { return /mp4/.test(recMime()) && decOK(); }
+  /* one part: its own recorder from the same camera and microphone; it ends when the round button lets go */
+  function startSeg(R) {
+    var mt = recMime(), rec; try { rec = new MediaRecorder(R.rs, {mimeType: mt, videoBitsPerSecond: 12e6, audioBitsPerSecond: 192000}); } catch (e) { rec = new MediaRecorder(R.rs); }
+    var parts = [], seg = {ms: 0, blob: null}; R.mt = String(rec.mimeType || mt).split(';')[0] || 'video/mp4';
+    rec.ondataavailable = function (e) { if (e.data && e.data.size) parts.push(e.data); };
+    rec.onstop = function () { seg.blob = new Blob(parts, {type: R.mt}); if (REC === R && R.finishing) doFinish(); };
+    rec.start(1000); R.rec = rec; R.seg = seg;
+  }
+  function stopSeg(R) { var seg = R.seg; if (!seg) return; seg.ms = Math.max(200, Date.now() - R.t0); R.segs.push(seg); R.seg = null; try { R.rec.stop(); } catch (e) { } }
+  function pause() {
+    var R = REC; if (!R || R.state !== 'rec') return;
+    if (R.segs) stopSeg(R); else try { R.rec.pause(); } catch (e) { }
+    R.ms += Date.now() - R.t0; R.state = 'paused'; clearInterval(R.clk); recPaint();
+  }
+  /* ⌫: the last part goes, again and again, like TikTok */
+  function delSeg() {
+    var R = REC; if (!R || R.state === 'rec') return;
+    if (!R.segs) { if (!confirm(t('delAll'))) return; var i = R.i; closeRec(); return openRec(i); }
+    var g = R.segs.pop(); if (!g) return; R.ms = Math.max(0, R.ms - g.ms); if (!R.segs.length) { R.ms = 0; R.state = 'idle'; } recPaint();
+  }
   function finish() {
-    var R = REC; if (!R || !R.rec) return; if (R.state === 'rec') pause(); R.state = 'done';
+    var R = REC; if (!R || !R.rec) return; if (R.state === 'rec') pause(); if (R.segs && !R.segs.length) return; R.state = 'done';
     /* this tap unlocks sound for the camera's own video element (phones only allow sound from a tap): the review plays in it, with sound */
     try { if (R.stream) R.stream.getAudioTracks().forEach(function (k) { k.stop(); }); R.v.muted = false; var pr = R.v.play(); if (pr && pr.catch) pr.catch(function () { }); } catch (e) { }
+    if (R.segs) { R.finishing = true; return doFinish(); }
     try { R.rec.stop(); } catch (e) { }
+  }
+  /* all parts in: one file, joined without making the video again (the pictures and the sound are copied) */
+  function doFinish() {
+    var R = REC; if (!R || !R.finishing || R.joining) return; if (R.segs.some(function (g) { return !g.blob; })) return;
+    R.joining = true; clearInterval(R.clk); var st = R.el.querySelector('.sp-hint'); if (st) st.textContent = t('joining');
+    (R.segs.length === 1 ? Promise.resolve(R.segs[0].blob) : joinParts(R.segs.map(function (g) { return g.blob; }))).then(function (b) { R.blob = b; review(); }, function () {
+      S.toast(t('joinFail')); R.blob = R.segs[0].blob; review(); });
+  }
+  function joinParts(blobs) {
+    return loadMux().then(function () { return Promise.all(blobs.map(demux)); }).then(function (ds) {
+      var d0 = ds[0], vt = d0.vt, at = d0.at, M = W.Mp4Muxer, tgt = new M.ArrayBufferTarget();
+      var vc = /^avc/.test(vt.codec) ? 'avc' : /^(hvc|hev)/.test(vt.codec) ? 'hevc' : /^vp09/.test(vt.codec) ? 'vp9' : /^av01/.test(vt.codec) ? 'av1' : '';
+      var ac = at ? (/^mp4a/.test(at.codec) ? 'aac' : /^opus/i.test(at.codec) ? 'opus' : '') : '';
+      if (!vc) throw new Error('vcodec');
+      var mo = {target: tgt, video: {codec: vc, width: vt.video.width, height: vt.video.height, rotation: rotOf(vt)}, fastStart: 'in-memory', firstTimestampBehavior: 'offset'};
+      if (ac) mo.audio = {codec: ac, numberOfChannels: at.audio.channel_count, sampleRate: at.audio.sample_rate};
+      var mux = new M.Muxer(mo), off = 0, firstV = true, firstA = true;
+      ds.forEach(function (d) {
+        var v = d.vt, ts = v.timescale, end = 0, v0 = d.vs.length ? d.vs[0].dts : 0;
+        d.vs.forEach(function (sm) { var dt = (sm.dts - v0) / ts, ct = (sm.cts - v0) / ts;
+          mux.addVideoChunkRaw(new Uint8Array(sm.data), sm.is_sync ? 'key' : 'delta', Math.round((off + dt) * 1e6), Math.round(sm.duration / ts * 1e6), firstV ? {decoderConfig: {codec: v.codec, codedWidth: v.video.width, codedHeight: v.video.height, description: vDesc(d.f, v), colorSpace: {primaries: 'bt709', transfer: 'bt709', matrix: 'bt709', fullRange: false}}} : undefined, Math.round((ct - dt) * 1e6));
+          firstV = false; end = Math.max(end, ct + sm.duration / ts); });
+        if (ac && d.at) { var a = d.at, ats = a.timescale, a0 = d.as.length ? d.as[0].cts : 0;
+          d.as.forEach(function (sm) { var t0 = (sm.cts - a0) / ats; mux.addAudioChunkRaw(new Uint8Array(sm.data), 'key', Math.round((off + t0) * 1e6), Math.round(sm.duration / ats * 1e6), firstA ? {decoderConfig: {codec: ac === 'aac' ? 'mp4a.40.2' : 'opus', sampleRate: a.audio.sample_rate, numberOfChannels: a.audio.channel_count, description: aDesc(d.f, a)}} : undefined); firstA = false;
+            end = Math.max(end, t0 + sm.duration / ats); }); }
+        off += end;
+      });
+      mux.finalize(); return new Blob([tgt.buffer], {type: 'video/mp4'});
+    });
   }
   function closeRec() {
     if (!REC) return; var R = REC; REC = null; ED = null; clearInterval(R.clk); W.cancelAnimationFrame(R.mraf); try { if (R.ac) R.ac.close(); } catch (e) { }
@@ -747,6 +859,15 @@
     var x = cur(), tk = {id: 'k' + Date.now().toString(36), acc: A.id, textId: x.id, text: x.text, pos: POS(), mir: R.mir, ms: R.ms, raw: R.blob, out: null, at: Date.now(), saved: 0};
     TAKES.push(tk); takePut(tk); R.take = tk; tk.url = R.url; setTimeout(bgRun, 600); return tk;
   }
+  /* 1 Dec 2026 (Emmanuel: "I X out and I don't see the video ... the thumbnail is then replaced with the video"): a small picture from the
+     take goes on its tile in the grid, kept with the take; tapping that tile plays it in For You, where it can be saved */
+  function takeThumb(tk, v) {
+    if (!tk || tk.thumb || !v.videoWidth) return;
+    try { var c = D.createElement('canvas'); c.width = 270; c.height = 480; var x = c.getContext('2d'), w = v.videoWidth, h = v.videoHeight, k = Math.max(270 / w, 480 / h);
+      if (tk.mir) { x.translate(270, 0); x.scale(-1, 1); } x.drawImage(v, (270 - w * k) / 2, (480 - h * k) / 2, w * k, h * k);
+      c.toBlob(function (b) { if (!b) return; tk.thumb = b; takePut(tk); if (HOST && !REC) paint(); }, 'image/jpeg', 0.8); } catch (e) { }
+  }
+  function thumbUrl(tk) { if (!tk.thumb) return ''; if (!tk.turl) tk.turl = URL.createObjectURL(tk.thumb); return tk.turl; }
   function dropTake(tk) { if (!tk) return; TAKES = TAKES.filter(function (k) { return k !== tk; }); takeDel(tk.id); if (tk.url) try { URL.revokeObjectURL(tk.url); } catch (e) { } }
 
   /* ---------- review: hear yourself at once (the camera's own video element, unlocked by the tap that stopped it) ---------- */
@@ -775,6 +896,7 @@
     try { v.srcObject = null; } catch (e) { } v.removeAttribute('autoplay'); v.src = R.url; v.loop = true; v.muted = false;
     R.el.querySelector('.sp-cam').appendChild(v);
     v.onplay = function () { st.classList.remove('paused'); }; v.onpause = function () { st.classList.add('paused'); };
+    v.onloadeddata = function () { setTimeout(function () { if (R.take) takeThumb(R.take, v); }, 350); };
     v.onloadedmetadata = function () { if (!R.ms && isFinite(v.duration)) { R.ms = Math.round(v.duration * 1000); if (R.take) R.take.ms = R.ms; var p = R.el.querySelector('.sp-pill'); if (p && !R.silent) p.textContent = clock(R.ms); } };
     var pr = v.play(); if (pr && pr.catch) pr.catch(function () { st.classList.add('paused'); });
     if (R.take) takeBtn(D.getElementById('spSave'), R.take);
@@ -926,6 +1048,7 @@
     if (k === 'wsave') { var v = String((D.getElementById('spW') || {}).value || '').trim(), nt = String((D.getElementById('spWn') || {}).value || '').trim().slice(0, 2000); if (v) { if (b.dataset.i !== '') { texts()[+b.dataset.i].text = v; texts()[+b.dataset.i].notes = nt; } else texts().unshift({id: 's' + Date.now().toString(36), text: v, notes: nt, at: Date.now()}); save(); } S.dlgClose(); return paint(); }
     if (k === 'wdel') { texts().splice(+b.dataset.i, 1); save(); S.dlgClose(); return paint(); }
     if (k === 'rec') return openRec(+b.dataset.i);
+    if (k === 'tfeed') { VIEW = 'feed'; return feedOpen(+b.dataset.i); }
     if (!REC) return;
     if (k === 'rclose') return closeRec();
     if (k === 'read') { REC.spoke = true; return say(cur().text); }
@@ -944,6 +1067,12 @@
     if (k === 'savev') return saveTakes([REC.take]);
     if (k === 'renew') return newText(REC.i, function () { if (REC && REC.state === 'idle') recPaint(); });
     if (k === 'mic') return micTap();
+    if (k === 'michelp') return micHelp();
+    if (k === 'mbx') { REC.micBadX = true; return recPaint(); }
+    if (k === 'nativedlg') { S.dlgClose(); return nativePick(true); }
+    if (k === 'railx') { REC.railOpen = !REC.railOpen; return recPaint(); }
+    if (k === 'delseg') return delSeg();
+    if (k === 'nfs') { var NP0 = NP(); NP0.fs = Math.max(13, Math.min(34, NP0.fs + (+b.dataset.d || 0))); A.spNotesPos = NP0; save(); var nc = REC.el.querySelector('.sp-notes'); if (nc) nc.style.fontSize = NP0.fs + 'px'; return; }
     if (k === 'native') return nativePick(true);
     if (k === 'upload') return nativePick(false);
     if (k === 'nexttext') { var n = (REC.i + 1) % texts().length; closeRec(); return openRec(n); }
@@ -982,15 +1111,15 @@
   function pzStart(e) { if (!REC || REC.state !== 'idle' || !e.touches || e.touches.length !== 2) return; var a = e.touches[0], b = e.touches[1]; PZ = {d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1, s: POS().s}; }
   function pzMove(e) { if (!PZ || !e.touches || e.touches.length !== 2) return; var a = e.touches[0], b = e.touches[1], d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); var P = POS(); P.s = Math.max(12, Math.min(40, PZ.s * d / PZ.d)); setPos(P); txApply(); }
   function pzEnd() { if (PZ) { PZ = null; save(); } }
-  function onDown(e) { if (txDown(e)) return; var b = e.target.closest('[data-sp="shoot"]'); if (!b || !REC || !REC.stream) return; e.preventDefault(); REC.down = Date.now(); REC.was = REC.state; if (REC.state !== 'rec') begin(); }
+  function onDown(e) { if (nDown(e) || txDown(e)) return; var b = e.target.closest('[data-sp="shoot"]'); if (!b || !REC || !REC.stream) return; e.preventDefault(); REC.down = Date.now(); REC.was = REC.state; if (REC.state !== 'rec') begin(); }
   function onUp(e) { if (!REC || !REC.down) return; var held = Date.now() - REC.down; REC.down = 0; if (held > 350 && REC.state === 'rec') pause(); else if (REC.was === 'rec' && held <= 350) pause(); }
   /* swipe left / right (before recording) for the next text */
   var sx = 0, sy = 0;
   function onTs(e) { if (!REC || !e.touches[0]) return; sx = e.touches[0].clientX; sy = e.touches[0].clientY; }
   function onTe(e) { if (!REC || REC.state !== 'idle' || !e.changedTouches[0] || (e.target.closest && e.target.closest('.sp-tx,.sp-notes,.sp-remote')) || PZ) return; var dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? 1 : -1); }
   D.addEventListener('click', onClick);
-  D.addEventListener('pointerdown', onDown); D.addEventListener('pointerup', function (e) { txUp(e); onUp(e); }); D.addEventListener('pointercancel', function (e) { txUp(e); onUp(e); });
-  D.addEventListener('pointermove', txMove);
+  D.addEventListener('pointerdown', onDown); D.addEventListener('pointerup', function (e) { nUp(e); txUp(e); onUp(e); }); D.addEventListener('pointercancel', function (e) { nUp(e); txUp(e); onUp(e); });
+  D.addEventListener('pointermove', function (e) { nMove(e); txMove(e); });
   D.addEventListener('touchstart', pzStart, {passive: true}); D.addEventListener('touchmove', pzMove, {passive: true}); D.addEventListener('touchend', pzEnd, {passive: true});
   D.addEventListener('touchstart', onTs, {passive: true}); D.addEventListener('touchend', onTe, {passive: true});
   D.addEventListener('keydown', function (e) { if (!REC || (e.target && /TEXTAREA|INPUT/.test(e.target.tagName))) return; if (e.key === 'Escape') closeRec(); else if (REC.state === 'idle' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) go(e.key === 'ArrowRight' ? 1 : -1); });
@@ -1000,6 +1129,7 @@
     '.sp-photo{display:flex;flex-direction:column;gap:4px;width:calc(100% - 24px);margin:0 12px 12px;padding:14px;border-radius:16px;border:1.5px dashed rgba(120,180,255,.6);background:rgba(120,180,255,.08);color:inherit;font:inherit;text-align:left;cursor:pointer}.sp-photo b{font-size:17px}.sp-photo small{opacity:.8;font-size:14px;line-height:1.35}' +
     '.sp-tile{position:relative;padding:0;border:0;background:#111;aspect-ratio:9/16;overflow:hidden}.sp-cv{position:absolute;inset:0;background:#1b2233 center/cover no-repeat}' +
     '.sp-cv,.sp-stage,.sp-edvw{container-type:inline-size}.sp-tx{position:absolute;width:78%;transform:translateX(-50%);text-align:center;pointer-events:none;line-height:1.22}.sp-tx span{display:inline-block;color:#fff;font:700 1em/1.22 system-ui,-apple-system,"SF Pro Display",sans-serif;text-shadow:0 0 3px rgba(0,0,0,.85),0 1px 2px rgba(0,0,0,.9);-webkit-text-stroke:.2px rgba(0,0,0,.5)}' +
+    '.sp-play1{position:absolute;left:6px;top:6px;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:11px;display:grid;place-items:center}' +
     '.sp-ok{position:absolute;right:6px;bottom:6px;width:24px;height:24px;border-radius:50%;background:#3dffa0;color:#04261a;font-weight:800;display:grid;place-items:center}.sp-done .sp-cv{opacity:.7}' +
     '.sp-rec{position:fixed;inset:0;z-index:2147483000;background:#000;color:#fff;overflow:hidden;overflow:clip;touch-action:pan-y;-webkit-user-select:none;user-select:none;font-family:system-ui,-apple-system,sans-serif}' +
     /* the camera fills a phone screen like TikTok (the 9:16 frame covers the screen; a tall phone shows its middle) */
@@ -1011,24 +1141,27 @@
     '.sp-top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 0;z-index:3}' +
     '.sp-ic{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.38);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#fff;font-size:19px;display:grid;place-items:center;cursor:pointer}.sp-ic.sp-ghost{background:none;-webkit-backdrop-filter:none;backdrop-filter:none}' +
     '.sp-n{flex:1;text-align:center;font-weight:700;font-size:15px;text-shadow:0 1px 3px #000}.sp-pill{display:inline-flex;align-items:center;gap:7px;padding:6px 13px;border-radius:99px;background:rgba(0,0,0,.42);font-variant-numeric:tabular-nums;text-shadow:none}.sp-pill b{width:9px;height:9px;border-radius:50%;background:#bbb}.sp-pill.on{background:#ff3b5c}.sp-pill.on b{background:#fff;animation:spBlink 1s steps(2) infinite}@keyframes spBlink{50%{opacity:.2}}' +
-    /* the tools in one row right above the round button (like the Apple camera's modes): all of them under the thumb */
-    '.sp-rail{display:flex;justify-content:center;gap:4px;margin:0 auto 12px;max-width:420px}' +
-    '.sp-rb{flex:1;min-width:0;max-width:72px;border:0;background:none;color:#fff;display:flex;flex-direction:column;align-items:center;gap:3px;padding:0;cursor:pointer;font:600 11px/1.15 system-ui;text-shadow:0 1px 3px rgba(0,0,0,.9)}' +
+    /* the tools stand in one column on the right like TikTok; folded they show only their pictures, open they show their names */
+    '.sp-rail{position:absolute;right:8px;top:max(calc(env(safe-area-inset-top,0px) + 64px),27dvh);z-index:4;display:flex;flex-direction:column;align-items:flex-end;gap:8px;max-height:calc(73dvh - env(safe-area-inset-bottom,0px) - 200px);overflow-y:auto;scrollbar-width:none;padding:2px}' +
+    '.sp-rb{border:0;background:none;color:#fff;display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:0;cursor:pointer;font:700 13px/1.15 system-ui;text-shadow:0 1px 3px rgba(0,0,0,.9);min-height:44px}' +
+    '.sp-rb small{display:none;font-size:13px;padding:5px 10px;border-radius:12px;background:rgba(0,0,0,.42);white-space:nowrap}.sp-rail.open .sp-rb small{display:block}.sp-rail.open{background:linear-gradient(90deg,transparent,rgba(0,0,0,.28));border-radius:22px}' +
+    '.sp-more svg{padding:6px !important;width:18px !important;height:18px !important;background:rgba(0,0,0,.28) !important}' +
     '.sp-rb svg,.sp-side svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;box-sizing:content-box;padding:9px;border-radius:50%;background:rgba(0,0,0,.36);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}' +
     '.sp-rb.on svg{background:#ffd60a;stroke:#1a1400}.sp-rb[data-sp=flash].on svg{fill:#1a1400}.sp-rb:disabled{opacity:.35}' +
     /* the text remote: size and place of every text */
     '.sp-remote{position:absolute;left:12px;right:12px;max-width:440px;margin:0 auto;top:calc(env(safe-area-inset-top,0px) + 66px);z-index:3;padding:8px 10px 10px;border-radius:18px;background:rgba(20,20,24,.62);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}' +
     '.sp-remote>span{display:block;font:700 12px system-ui;opacity:.8;margin:0 0 6px 4px}.sp-remote>div{display:flex;align-items:center;gap:6px}.sp-remote button{flex:1;min-width:0;height:42px;border:0;border-radius:12px;background:rgba(255,255,255,.14);color:#fff;font:800 16px system-ui;cursor:pointer}.sp-remote i{width:1px;height:24px;background:rgba(255,255,255,.25)}' +
-    /* notes: a tab under the thumb, they open from the bottom */
-    '.sp-notes{position:absolute;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 222px);z-index:3;max-width:480px;margin:0 auto;max-height:34dvh;display:flex;flex-direction:column;border-radius:20px;background:rgba(16,16,20,.68);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 10px 30px rgba(0,0,0,.35);animation:spUp .22s cubic-bezier(.2,.9,.3,1)}@keyframes spUp{from{transform:translateY(24px);opacity:0}}' +
-    '.sp-nh{display:flex;align-items:center;gap:6px;padding:10px 10px 4px 16px}.sp-nh b{flex:1;font-size:14px;opacity:.85}.sp-nb{min-height:36px;border:0;border-radius:18px;padding:0 14px;background:rgba(255,255,255,.14);color:#fff;font:700 14px system-ui;cursor:pointer}.sp-nx{width:40px;padding:0;font-size:20px}' +
-    '.sp-nbody{overflow-y:auto;padding:2px 16px 14px;-webkit-user-select:text;user-select:text}.sp-nbody ul{margin:4px 0;padding-left:20px}.sp-nbody li{font:600 19px/1.35 system-ui;margin:4px 0}.sp-n0{font-size:15px;opacity:.8;margin:6px 0}' +
-    '.sp-nta{width:100%;min-height:22dvh;box-sizing:border-box;border:0;border-radius:12px;padding:10px;background:rgba(255,255,255,.1);color:#fff;font:600 17px/1.35 system-ui;resize:none}' +
+    /* notes: a card like TikTok's teleprompter, moved by its bar, sized by its corner */
+    '.sp-notes{position:absolute;z-index:5;min-width:160px;min-height:90px;display:flex;flex-direction:column;border-radius:18px;background:rgba(16,16,20,.66);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 10px 30px rgba(0,0,0,.35);animation:spUp .22s cubic-bezier(.2,.9,.3,1);box-sizing:border-box}@keyframes spUp{from{transform:translateY(24px);opacity:0}}' +
+    '.sp-ngrip{font-size:14px;opacity:.7;letter-spacing:-2px}.sp-nsp{flex:1}.sp-nrs{position:absolute;right:0;bottom:0;width:30px;height:30px;touch-action:none;cursor:nwse-resize;background:linear-gradient(135deg,transparent 55%,rgba(255,255,255,.6) 55%,rgba(255,255,255,.6) 62%,transparent 62%,transparent 72%,rgba(255,255,255,.6) 72%,rgba(255,255,255,.6) 79%,transparent 79%);border-bottom-right-radius:18px}' +
+    '.sp-nh{display:flex;align-items:center;gap:4px;padding:6px 6px 4px 10px;touch-action:none;cursor:move;flex:none}.sp-nb{min-height:34px;min-width:34px;border:0;border-radius:17px;padding:0 9px;background:rgba(255,255,255,.14);color:#fff;font:700 14px system-ui;cursor:pointer}.sp-nx{width:40px;padding:0;font-size:20px}' +
+    '.sp-nbody{flex:1;min-height:0;overflow-y:auto;padding:2px 14px 18px;-webkit-user-select:text;user-select:text}.sp-nbody ul{margin:4px 0;padding-left:1.1em}.sp-nbody li{font:600 1em/1.35 system-ui;margin:4px 0}.sp-n0{font-size:15px;opacity:.8;margin:6px 0}' +
+    '.sp-nta{width:100%;height:100%;min-height:60px;box-sizing:border-box;border:0;border-radius:12px;padding:10px;background:rgba(255,255,255,.1);color:#fff;font:600 17px/1.35 system-ui;resize:none}' +
     '.sp-bot{position:absolute;left:0;right:0;bottom:0;padding:22px 14px calc(env(safe-area-inset-bottom,0px) + 14px);z-index:3;text-align:center;background:linear-gradient(transparent,rgba(0,0,0,.35))}' +
     '.sp-row{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px}.sp-side{justify-self:center;border:0;background:none;color:#fff;display:flex;flex-direction:column;align-items:center;gap:4px;font:600 12px system-ui;cursor:pointer;min-width:64px;text-shadow:0 1px 3px #000}.sp-side.on svg{background:#fff;stroke:#111}.sp-side.sp-ghost{visibility:hidden}' +
     '.sp-fin span{width:46px;height:46px;border-radius:50%;background:#3dffa0;color:#04261a;font:800 22px system-ui;display:grid;place-items:center}' +
     '.sp-btn{flex:none;width:84px;height:84px;border-radius:50%;border:5px solid rgba(255,255,255,.95);background:transparent;display:grid;place-items:center;touch-action:none;cursor:pointer;padding:0}.sp-btn i{width:66px;height:66px;border-radius:50%;background:#ff3b5c;transition:all .18s}.sp-btn.on i{width:32px;height:32px;border-radius:8px}' +
-    '.sp-hint{margin:8px 0 0;font-size:13px;opacity:.85;text-shadow:0 1px 3px #000}.sp-live .sp-hint{opacity:0}.sp-live .sp-rb:disabled{visibility:hidden}' +
+    '.sp-hint{margin:8px 0 0;font-size:13px;opacity:.85;text-shadow:0 1px 3px #000}.sp-live .sp-hint{opacity:0}.sp-live .sp-rb:disabled{visibility:hidden}.sp-live .sp-more{visibility:hidden}' +
     /* review: tap the video to pause; three round actions and one big Save under the thumb */
     '.sp-ppi{position:absolute;left:50%;top:50%;width:76px;height:76px;margin:-38px 0 0 -38px;border-radius:50%;background:rgba(0,0,0,.45);display:grid;place-items:center;font-size:30px;opacity:0;transition:opacity .15s;pointer-events:none}.sp-stage.paused .sp-ppi{opacity:1}' +
     '.sp-revb{padding-top:40px;background:linear-gradient(transparent,rgba(0,0,0,.55))}.sp-acts{display:flex;justify-content:center;gap:26px;margin-bottom:12px}.sp-act{border:0;background:none;color:#fff;display:flex;flex-direction:column;align-items:center;gap:5px;font:600 12px system-ui;cursor:pointer;min-width:64px}' +
@@ -1045,9 +1178,15 @@
     '.sp-views{display:flex;gap:8px;align-items:center;margin:0 4px 10px;flex-wrap:wrap}.sp-views .sp-all{margin-left:auto}' +
     '.sp-tb{position:absolute;right:6px;bottom:6px;min-width:30px;height:30px;padding:0 6px;border-radius:15px;background:rgba(0,0,0,.6);color:#fff;font:800 13px system-ui;display:grid;place-items:center;font-variant-numeric:tabular-nums}.sp-tb[data-st=ready]{background:#ff3b5c}.sp-tb[data-st=saved]{background:#3dffa0;color:#04261a}.sp-tb[data-st=err]{background:#ffb020;color:#2a1a00}' +
     /* the microphone button: green with moving bars when it hears you, red when off, amber when there is none */
-    '.sp-mic{flex:none;display:flex;align-items:center;gap:6px;height:44px;padding:0 12px 0 10px;border-radius:22px;border:0;background:rgba(0,0,0,.45);color:#fff;font:700 12px system-ui;cursor:pointer;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}' +
-    '.sp-mic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}.sp-mic.on{box-shadow:inset 0 0 0 2px #3dffa0}.sp-mic.on svg{stroke:#3dffa0}.sp-mic.off{background:#e0484f}.sp-mic.none{background:#ffb020;color:#2a1a00}' +
-    '.sp-lv{display:flex;align-items:center;gap:2px;height:18px}.sp-lv i{display:block;width:3px;height:18px;border-radius:2px;background:#3dffa0;transform:scaleY(.18);transform-origin:center;transition:transform 60ms linear}.sp-mic:not(.on) .sp-lv{display:none}' +
+    '.sp-micic{position:relative;display:block}.sp-mic.on svg{stroke:#3dffa0;background:rgba(0,0,0,.36);box-shadow:inset 0 0 0 2px #3dffa0}.sp-mic.off svg{background:#e0484f}.sp-mic.none svg{background:#ffb020;stroke:#2a1a00}' +
+    '.sp-lv{position:absolute;left:50%;bottom:-10px;transform:translateX(-50%);display:flex;align-items:center;gap:2px;height:16px;padding:1px 5px;border-radius:8px;background:rgba(0,0,0,.6)}.sp-lv i{display:block;width:3px;height:14px;border-radius:2px;background:#3dffa0;transform:scaleY(.2);transform-origin:center;transition:transform 60ms linear}.sp-mic:not(.on) .sp-lv{display:none}' +
+    /* the microphone said no: what it said and the way that always has sound */
+    '.sp-micbad{position:absolute;left:12px;right:70px;top:calc(env(safe-area-inset-top,0px) + 64px);z-index:4;max-width:360px;padding:12px 14px;border-radius:18px;background:rgba(255,176,32,.96);color:#2a1a00;display:flex;flex-direction:column;gap:4px}.sp-micbad b{font-size:15px;padding-right:30px}.sp-micbad .sp-mbx{position:absolute;right:6px;top:6px;flex:none;width:34px;height:34px;min-height:0;border-radius:50%;background:rgba(42,26,0,.14);color:#2a1a00;font-size:15px}.sp-micbad small{font-size:13px;line-height:1.3}' +
+    '.sp-micbad div{display:flex;gap:8px;margin-top:6px}.sp-micbad button{flex:1;min-height:42px;border:0;border-radius:21px;background:#2a1a00;color:#fff;font:700 14px system-ui;cursor:pointer}.sp-micbad button+button{background:rgba(42,26,0,.14);color:#2a1a00}.sp-nopen .sp-micbad{display:none}' +
+    '.sp-steps{margin:8px 0 12px;padding-left:22px;line-height:1.45}' +
+    /* parts like TikTok: a bar at the top, ⌫ the last one, ✓ done */
+    '.sp-segs{position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 4px);z-index:4;height:4px;border-radius:2px;background:rgba(255,255,255,.22);display:flex;gap:2px;overflow:hidden}.sp-segs i{display:block;height:100%;background:#ff3b5c}.sp-segs i.now{background:#ff8fa3}' +
+    '.sp-side2{justify-self:center;display:flex;align-items:center;gap:12px;min-width:64px}.sp-del,.sp-fin2{width:46px;height:46px;border-radius:50%;border:0;cursor:pointer;font:800 20px system-ui;display:grid;place-items:center}.sp-del{background:rgba(255,255,255,.2);color:#fff;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}.sp-fin2{background:#3dffa0;color:#04261a}' +
     '.sp-native svg{background:rgba(255,255,255,.18)}' +
     '.sp-bgnote{margin:0 0 10px;font-size:13px;opacity:.85;text-shadow:0 1px 3px #000}.sp-pill.mute{background:#ffb020;color:#2a1a00}' +
     'html.sp-feed-on,html.sp-feed-on body{overflow:hidden}.sp-feed{position:fixed;inset:0;z-index:2147482900;background:#000;color:#fff}' +
@@ -1071,5 +1210,5 @@
   }
   /* Home's Record bubble: the next text not filmed yet (the grid tells what to do when there are none) */
   function openNext() { if (!A) return false; var l = texts(); if (!l.length) return false; var i = 0; for (var k = 0; k < l.length; k++) if (!l[k].done) { i = k; break; } openRec(i); return true; }
-  W.StudioSpoken = {mount: mount, open: openNext, _bake: bake, _sound: soundTrack, _islands: islands, _wav: wavB64, _ed: function () { return ED; }};
+  W.StudioSpoken = {mount: mount, open: openNext, _bake: bake, _sound: soundTrack, _islands: islands, _join: joinParts, _wav: wavB64, _ed: function () { return ED; }};
 })();

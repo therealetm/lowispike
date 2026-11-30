@@ -40,7 +40,8 @@ test('the recorder: own camera, the text stays on top and is drawn into the vide
     assert.match(SP, /if \(held > 350 && REC\.state === 'rec'\) pause\(\); else if \(REC\.was === 'rec' && held <= 350\) pause\(\);/, 'hold = records while held; tap = toggles');
     assert.match(SP, /if \(k === 'read'\) \{ REC\.spoke = true; return say\(cur\(\)\.text\); \}/);
     /* changed 30 Nov 2026, evening: the read button sits in the tool row (rb), still off while recording */
-    assert.match(SP, /rb\('read', t\('readS'\), null, live\)/, 'never reads aloud while recording');
+    /* changed 1 Dec 2026: the read button stands in the right-hand rail (TikTok), still off while recording */
+    assert.match(SP, /\['read', t\('readS'\), null, live\]/, 'never reads aloud while recording');
     assert.match(SP, /if \(Math\.abs\(dx\) > 60 && Math\.abs\(dx\) > Math\.abs\(dy\) \* 1\.5\) go\(dx < 0 \? 1 : -1\);/);
     assert.match(SP, /if \(k === 'nexttext'\)/);
 });
@@ -74,8 +75,9 @@ test('many links at once: the Swipe file fills each one (40 at most) and your ow
 
 test('the camera opens step by step (camera + mic, plain, camera only without sound) and says why when it cannot', () => {
     /* 30 Nov 2026 (Emmanuel: "why isn't the camera working here?"): one blocked microphone made the whole camera fail */
-    assert.match(SP, /\.catch\(function \(\) \{ return GU\(\{video: \{facingMode: R\.face\}, audio: true\}\); \}\)/);
-    assert.match(SP, /return GU\(\{video: \{facingMode: R\.face\}\}\)\.then\(function \(s\) \{ R\.noMic = true; S\.toast\(t\('noMic'\)\); return s; \}\);/);
+    /* changed 1 Dec 2026 (Emmanuel: "Clicking on allow does nothing ... add a fallback method"): the reason the phone gave is kept */
+    assert.match(SP, /\.catch\(function \(e\) \{ errA = \(e && e\.name\) \|\| errA; return GU\(\{video: \{facingMode: R\.face\}, audio: true\}\); \}\)/);
+    assert.match(SP, /\.catch\(function \(e\) \{ errA = \(e && e\.name\) \|\| errA; return GU\(\{video: \{facingMode: R\.face\}\}\); \}\)/);
     assert.match(SP, /S\.toast\(t\('camWhy', \{e: \(e && \(e\.name \|\| e\.message\)\) \|\| '\?'\}\)\)/);
     assert.match(SP, /var pr = R\.v\.play\(\); if \(pr && pr\.catch\) pr\.catch\(function \(\) \{ \}\);/, 'play() refusing is not a failure');
 });
@@ -112,10 +114,13 @@ test('the finished video: 1080x1920, text burned in, studio voice (rumble out, p
     assert.match(SP, /if \(bg\) throw new Error\('tap'\);/, 'the real-time way waits for a tap (it plays sound)');
 });
 
-test('the camera screen: tools in one row above the round button, notes open from the bottom, a text remote for every text, flash', () => {
-    /* changed 30 Nov 2026, late: Upload joined the row */
-    assert.match(SP, /rb\('flip', t\('flip'\), null, !idle\) \+ rb\('flash', t\('flash'\), R\.flash\) \+ rb\('read', t\('readS'\), null, live\) \+ rb\('renew', t\('newS'\), null, !idle\) \+ rb\('upload', t\('uploadS'\), null, !idle\) \+ rb\('tremote', t\('textB'\), R\.remote, !idle\)/);
-    assert.match(SP, /'<button class="sp-side sp-notesb/);
+test('the camera screen: tools in one column on the right, notes as a card you move and size, a text remote for every text, flash', () => {
+    /* changed 1 Dec 2026 (Emmanuel, with TikTok's camera: "the buttons, all they're tucked in very nicely"): one column on the right,
+       folded to the first ones, the arrow opens the rest with their names; the microphone stands among them */
+    assert.match(SP, /\['flip', t\('flip'\), null, !idle\], \['flash', t\('flash'\), R\.flash\], \['mic'\], \['notes', t\('notes'\), R\.notes\], \['read', t\('readS'\), null, live\]/);
+    assert.match(SP, /\['upload', t\('uploadS'\), null, !idle\]/);
+    assert.match(SP, /if \(k === 'railx'\) \{ REC\.railOpen = !REC\.railOpen;/);
+    assert.match(SP, /'\.sp-rail\{position:absolute;right:8px;/);
     assert.match(SP, /if \(k === 'notes'\) \{ REC\.notes = !REC\.notes;/);
     assert.match(SP, /y\.notes = ta\.value\.slice\(0, 2000\)/, 'notes are written right there and kept per text');
     assert.match(SP, /data-sp="tmove" data-dy="-0\.025"/);
@@ -202,4 +207,43 @@ test('the microphone button: on with bars that move with your voice, off, or all
     assert.match(SP, /R\.msrc = R\.ac\.createMediaStreamSource\(new MediaStream\(\[at\]\)\)/);
     assert.match(SP, /var vt = R\.stream\.getVideoTracks\(\)\[0\], live = micTrack\(\);/);
     for (const k of ['micOn', 'micOff', 'micNone', 'micOnS', 'micOffS', 'micNoneS', 'phoneCam', 'uploadS']) assert.match(SP, new RegExp('\\b' + k + ": \\['[^']+', '[^']+', '[^']+'\\]"), k);
+});
+
+/* 1 Dec 2026, Emmanuel (with TikTok's camera): "The microphone still doesn't work ... Clicking on allow does nothing ... There should be a
+   fallback method ... if I make a mistake, I can't even delete the part ... their notes thingy. You can move it around ... change the
+   sizes ... the microphone where when you talk, you can see that the talking is going through ... I X out and I don't see the video" */
+test('microphone: asked again on its own, the phone\'s reason on screen, and the phone camera as the way that always has sound', () => {
+    assert.match(SP, /if \(!s\.getAudioTracks\(\)\.length\) GU\(\{audio: true\}\)\.then\(/, 'the microphone is asked on its own when the pair was refused');
+    assert.match(SP, /R\.micErr = \(e && e\.name\) \|\| 'NotAllowedError'; recPaint\(\); micHelp\(\);/, 'Allow that fails opens the steps, never nothing');
+    assert.match(SP, /'<div class="sp-micbad" role="alert">/);
+    assert.match(SP, /<button data-sp="native">📱 ' \+ esc\(t\('phoneCamGo'\)\)/);
+    assert.match(SP, /if \(k === 'nativedlg'\) \{ S\.dlgClose\(\); return nativePick\(true\); \}/);
+    for (const k of ['micBad', 'micBadS', 'phoneCamGo', 'howFix', 'micHelpT', 'micWhy', 'micSteps']) assert.match(SP, new RegExp('\\b' + k + ": \\['[^']+', '[^']+', '[^']+'\\]"), k);
+    assert.match(SP, /'<span class="sp-micic">' \+ IC\.mic \+ '<span class="sp-lv"/, 'the sound wave sits on the microphone in the rail');
+});
+
+test('parts like TikTok: every tap records a part, ⌫ takes the last one away, ✓ joins them without making the video again', () => {
+    assert.match(SP, /function segMode\(\) \{ return \/mp4\/\.test\(recMime\(\)\) && decOK\(\); \}/);
+    assert.match(SP, /function stopSeg\(R\) \{/);
+    assert.match(SP, /var g = R\.segs\.pop\(\); if \(!g\) return; R\.ms = Math\.max\(0, R\.ms - g\.ms\);/);
+    assert.match(SP, /data-sp="delseg" aria-label="' \+ esc\(t\('delPart'\)\)/);
+    assert.match(SP, /mux\.addVideoChunkRaw\(new Uint8Array\(sm\.data\)/, 'pictures copied, not made again');
+    assert.match(SP, /mux\.addAudioChunkRaw\(new Uint8Array\(sm\.data\)/, 'the voice copied as it is');
+    assert.match(SP, /off \+= end;/, 'each part starts where the one before ended');
+    assert.match(SP, /'<div class="sp-segs" aria-hidden="true">'/);
+});
+
+test('notes: a card you drag by its bar and size by its corner, letters A− / A+, kept per account and never in the video', () => {
+    assert.match(SP, /'<div class="sp-nh" data-ndrag="1">/);
+    assert.match(SP, /<span class="sp-nrs" data-nsize="1"/);
+    assert.match(SP, /A\.spNotesPos = \{x: /);
+    assert.match(SP, /function onDown\(e\) \{ if \(nDown\(e\) \|\| txDown\(e\)\) return;/);
+    assert.match(SP, /if \(k === 'nfs'\)/);
+});
+
+test('the video shows on its tile in the grid: a picture from the take, and a tap plays it in For You where it can be saved', () => {
+    assert.match(SP, /function takeThumb\(tk, v\) \{/);
+    assert.match(SP, /tk\.thumb = b; takePut\(tk\);/, 'kept with the take after the camera closes');
+    assert.match(SP, /data-sp="' \+ \(tk \? 'tfeed' : 'rec'\) \+ '"/);
+    assert.match(SP, /if \(k === 'tfeed'\) \{ VIEW = 'feed'; return feedOpen\(\+b\.dataset\.i\); \}/);
 });

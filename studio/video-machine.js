@@ -56,7 +56,7 @@
     pickPl: ['Pick a playlist first, so the AI learns from its texts.', 'Wähl zuerst eine Playlist, damit die KI von ihren Texten lernt.', 'Elige primero una playlist para que la IA aprenda de sus textos.'],
     /* 29 Nov 2026: For You feed, Title on screen */
     vGrid: ['▦ Profile', '▦ Profil', '▦ Perfil'], vFeed: ['▶ For You', '▶ Für dich', '▶ Para ti'],
-    vfLike: ['Keep', 'Behalten', 'Guardar'], vfNew: ['New text', 'Neuer Text', 'Texto nuevo'], vfEdit: ['Edit', 'Bearbeiten', 'Editar'], vfSound: ['Tap for sound', 'Tippen für Ton', 'Toca para sonido'],
+    vfLike: ['Keep', 'Behalten', 'Guardar'], vfNew: ['New text', 'Neuer Text', 'Texto nuevo'], vfEdit: ['Edit', 'Bearbeiten', 'Editar'], vfSave: ['Save', 'Sichern', 'Guardar'], vfMaking: ['Making…', 'Wird gemacht…', 'Creando…'], vfSaved: ['Saved ✓', 'Gesichert ✓', 'Guardado ✓'], vfSound: ['Tap for sound', 'Tippen für Ton', 'Toca para sonido'],
     vfDone: ['❤ {p} · Make & save', '❤ {p} · Machen & speichern', '❤ {p} · Hacer y guardar'], vfNone: ['Swipe up for the next one', 'Wisch hoch für das nächste', 'Desliza hacia arriba para el siguiente'],
     ttl: ['Title on screen', 'Titel im Bild', 'Título en pantalla'], ttlPh: ['e.g. 342 lbs - 01/26 | 216 lbs - 11/26', 'z. B. 155 kg - 01/26 | 98 kg - 11/26', 'p. ej. 155 kg - 01/26 | 98 kg - 11/26'],
     ttlOn: ['On every video', 'Auf jedem Video', 'En cada vídeo'], ttlOff: ['Off', 'Aus', 'No'], ttlCol: ['Black', 'Schwarz', 'Negro'], ttlColW: ['White', 'Weiß', 'Blanco'],
@@ -779,7 +779,9 @@
       return '<section class="vf-s" data-i="' + i + '"><div class="vf-fr"><canvas class="vf-pic" width="540" height="960"></canvas><canvas class="vf-txt" width="540" height="960"></canvas></div>' +
         '<div class="vf-side"><button class="vf-b vf-like" data-vf="like" data-i="' + i + '" aria-label="' + esc(t('vfLike')) + '"><span>❤</span><small>' + esc(t('vfLike')) + '</small></button>' +
         '<button class="vf-b" data-vf="re" data-i="' + i + '" aria-label="' + esc(t('vfNew')) + '"><span>↻</span><small>' + esc(t('vfNew')) + '</small></button>' +
-        '<button class="vf-b" data-vf="edit" data-i="' + i + '" aria-label="' + esc(t('vfEdit')) + '"><span>✎</span><small>' + esc(t('vfEdit')) + '</small></button></div>' +
+        '<button class="vf-b" data-vf="edit" data-i="' + i + '" aria-label="' + esc(t('vfEdit')) + '"><span>✎</span><small>' + esc(t('vfEdit')) + '</small></button>' +
+        /* 30 Nov 2026, night (Emmanuel: "I should be able to save each video individually on the FYP view"): Save right here */
+        '<button class="vf-b vf-save" data-vf="save" data-i="' + i + '" aria-label="' + esc(t('vfSave')) + '"><span>⬇</span><small>' + esc(t('vfSave')) + '</small></button></div>' +
         '<div class="vf-meta"><b>' + fmt(c.sec) + '</b> · ' + esc(T.ST[c.style] ? T.ST[c.style][I] : c.style || '') + '<i class="vf-st"></i></div></section>';
     }).join('') + '</div><button class="vf-x" data-vf="x" aria-label="' + esc(t('back')) + '">‹</button><div class="vf-n" aria-live="polite"></div>' +
       '<button class="vf-go" data-vf="x"></button><p class="vf-snd">🔇 ' + esc(t('vfSound')) + '</p>';
@@ -796,6 +798,8 @@
       if (k === 'x') return feedClose();
       if (k === 'like') return feedLike(i);
       if (k === 're') { if (busy) return; JOBS = JOBS.filter(function (j) { return !(j.r === ss.id && j.i === i); }); b.classList.add('spin'); return write([ss.clips[i]]); }
+      if (k === 'save') { var gb = got(i); if (!gb) { JOBS = JOBS.filter(function (j) { return !(j.r === ss.id && j.i === i); }); JOBS.unshift({r: ss.id, i: i}); setTimeout(queue, 0); return S.toast(t('vfMaking')); }
+        return share([fileOf(gb, i)]).then(function (ok) { if (ok) { markUsed([i]); feedPaint(); } }); }
       if (k === 'edit') { feedClose(); fromProf = true; cur = i; page(); el.classList.add('on'); D.body.style.overflow = 'hidden'; view = 'edit'; paint(); }
     });
     ov.addEventListener('keydown', function (e) { if (e.key === 'Escape') feedClose(); });
@@ -830,6 +834,7 @@
       var lb = sc.querySelector('.vf-like'); lb.classList.toggle('on', !!on[i]); lb.setAttribute('aria-pressed', !!on[i]);
       var re = sc.querySelector('[data-vf="re"]'); re.disabled = busy; if (!busy) re.classList.remove('spin');
       sc.querySelector('.vf-st').textContent = isUsed(c) ? ' · ' + t('saved') : got(i) ? ' · ' + t('made') : '';
+      var sv = sc.querySelector('.vf-save'); if (sv) { sv.classList.toggle('wait', !got(i)); sv.querySelector('small').textContent = isUsed(c) ? t('vfSaved') : got(i) ? t('vfSave') : t('vfMaking'); }
     });
     var n = sel.length, go = FEED.ov.querySelector('.vf-go'); go.textContent = n ? t('vfDone', n) : t('vfNone'); go.classList.toggle('on', !!n);
   }

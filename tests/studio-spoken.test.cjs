@@ -16,7 +16,7 @@ test('Spoken sits next to Inspo and B-rolls and shows the texts over the person\
     assert.match(ACC, /\[\['broll', t\('brolls'\)\], \['inspo', t\('inspo'\)\]\]\.concat\(window\.StudioSpoken \? \[\['spoken', t\('spoken'\)\]\] : \[\]\)/);
     assert.match(ACC, /if \(PT === 'spoken' && window\.StudioSpoken\) \{ main\.innerHTML = h \+ '<div id="spProf" class="sp-prof"><\/div>'; StudioSpoken\.mount/);
     assert.match(IDX, /<script src="spoken\.js\?v=\d+"><\/script>/);
-    assert.match(SP, /var r = W\.indexedDB\.open\('lowi-spoken', 1\)/, 'the photo stays on the phone');
+    assert.match(SP, /var r = W\.indexedDB\.open\('lowi-spoken', 2\)/, 'the photo (and, changed 30 Nov 2026 night, the takes) stay on the phone');
     assert.match(SP, /c\.width = 1080; c\.height = 1920;/, 'the photo is made 9:16');
 });
 
@@ -30,13 +30,15 @@ test('the texts are written in the creator\'s style and in the exact shape of th
 
 test('the recorder: own camera, the text stays on top and is drawn into the video, tap to start and pause, hold to record, read aloud, swipe to the next text', () => {
     /* changed 30 Nov 2026: the camera is asked step by step (see the camera test below) */
-    assert.match(SP, /var vid = \{facingMode: R\.face, width: \{ideal: 1080\}, height: \{ideal: 1920\}/);
+    /* changed 30 Nov 2026, night ("the format is still wrong"): phones list camera sizes landscape; 1920x1080 is 9:16 held upright */
+    assert.match(SP, /var vid = \{facingMode: R\.face, width: \{ideal: 1920\}, height: \{ideal: 1080\}/);
     /* changed 30 Nov 2026, evening (Emmanuel: "I recorded myself and there was no voice"): the camera itself is recorded (picture + microphone);
        the text is burned in when the video is made for saving (see the tests below) */
-    assert.match(SP, /cover\(x, v, OW, OH, R\.mir\); drawText\(x, txt, OW, OH\);/, 'the text is in the saved video');
-    assert.match(SP, /R\.rec = new MediaRecorder\(R\.stream, \{mimeType: mt, videoBitsPerSecond: 12e6, audioBitsPerSecond: 192000\}\)/);
+    assert.match(SP, /cover\(x, v, OW, OH, R\.mir\); drawText\(x, txt, OW, OH, R\.pos\);/, 'the text is in the saved video');
+    /* changed 30 Nov 2026, night: the camera's picture with a microphone opened fresh for this take */
+    assert.match(SP, /R\.rec = new MediaRecorder\(rs, \{mimeType: mt, videoBitsPerSecond: 12e6, audioBitsPerSecond: 192000\}\)/);
     assert.match(SP, /if \(held > 350 && REC\.state === 'rec'\) pause\(\); else if \(REC\.was === 'rec' && held <= 350\) pause\(\);/, 'hold = records while held; tap = toggles');
-    assert.match(SP, /if \(k === 'read'\) return say\(cur\(\)\.text\);/);
+    assert.match(SP, /if \(k === 'read'\) \{ REC\.spoke = true; return say\(cur\(\)\.text\); \}/);
     /* changed 30 Nov 2026, evening: the read button sits in the tool row (rb), still off while recording */
     assert.match(SP, /rb\('read', t\('readS'\), null, live\)/, 'never reads aloud while recording');
     assert.match(SP, /if \(Math\.abs\(dx\) > 60 && Math\.abs\(dx\) > Math\.abs\(dy\) \* 1\.5\) go\(dx < 0 \? 1 : -1\);/);
@@ -81,7 +83,7 @@ test('the camera opens step by step (camera + mic, plain, camera only without so
 test('the text on screen can be dragged and sized (A− / A+ or two fingers) before recording; grid, camera and saved video use the same place', () => {
     /* 30 Nov 2026 (Emmanuel: "size the text, and move it a bit around, because this one is covering my face") */
     assert.match(SP, /function setPos\(p\) \{ A\.spPos = /);
-    assert.match(SP, /var P = POS\(\), fs = P\.s \* w \/ 390/, 'the saved video draws it where it was put');
+    assert.match(SP, /var P = P0 \|\| POS\(\), fs = P\.s \* w \/ 390/, 'the saved video draws it where it was put (the take keeps its place)');
     assert.match(SP, /if \(!REC \|\| REC\.state !== 'idle' \|\| !e\.target\.closest \|\| !e\.target\.closest\('\.sp-rec \.sp-tx'\)\) return false;/, 'never moves while recording');
     assert.match(SP, /if \(k === 'tsize'\) return txSize\(\+b\.dataset\.d \|\| 0\);/);
     /* changed 30 Nov 2026, evening (Emmanuel: "not actually TikTok format"): the 9:16 frame fills a phone screen like TikTok; wide screens
@@ -98,7 +100,7 @@ test('the sound: the camera stream itself is recorded with the raw microphone; a
     assert.doesNotMatch(SP, /R\.cv\.captureStream/, 'no drawn copy while recording (it lost the sound on iPhones)');
     assert.match(SP, /audio: \{echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: \{ideal: 1\}, sampleRate: \{ideal: 48000\}\}/);
     assert.match(SP, /if \(!ob \|\| peakOf\(ob\) < 1e-3\) throw new Error\('nosound'\);/);
-    assert.match(SP, /if \(rs\.length === 1 && rs\[0\]\.s < 0\.05\) \{ J\.blob = R\.blob; J\.raw = true; \}/, 'the original with its voice when the text cannot be burned in');
+    assert.match(SP, /return share\(ready\.map\(function \(k, i\) \{ return fileOf\(k\.out \|\| k\.raw, /, 'the original with its voice when the text cannot be burned in (changed 30 Nov 2026 night: per take)');
 });
 
 test('the finished video: 1080x1920, text burned in, studio voice (rumble out, presence, compressor, -1.5 dB), AAC in MP4, made in the background', () => {
@@ -106,12 +108,12 @@ test('the finished video: 1080x1920, text burned in, studio voice (rumble out, p
     assert.match(SP, /var g = Math\.min\(4, 0\.84 \/ pk\);/);
     assert.match(SP, /codec: OP \? 'opus' : 'mp4a\.40\.2'/);
     assert.match(SP, /mo\.audio = \{codec: OP \? 'opus' : 'aac'/);
-    assert.match(SP, /R\.J = job\(R, \[\{s: 0, e: 1e6\}\], true, 'spSave'\);/, 'starts while the take plays, so Save is one tap');
+    assert.match(SP, /TAKES\.push\(tk\); takePut\(tk\); R\.take = tk; tk\.url = R\.url; setTimeout\(bgRun, 600\);/, 'made in the background while you go on (changed 30 Nov 2026 night: a queue of takes)');
     assert.match(SP, /if \(bg\) throw new Error\('tap'\);/, 'the real-time way waits for a tap (it plays sound)');
 });
 
 test('the camera screen: tools in one row above the round button, notes open from the bottom, a text remote for every text, flash', () => {
-    assert.match(SP, /rb\('flip', t\('flip'\), null, !idle\) \+ rb\('flash', t\('flash'\), R\.flash\) \+ rb\('read', t\('readS'\), null, live\) \+ rb\('tremote', t\('textB'\), R\.remote, !idle\)/);
+    assert.match(SP, /rb\('flip', t\('flip'\), null, !idle\) \+ rb\('flash', t\('flash'\), R\.flash\) \+ rb\('read', t\('readS'\), null, live\) \+ rb\('renew', t\('newS'\), null, !idle\) \+ rb\('tremote', t\('textB'\), R\.remote, !idle\)/);
     assert.match(SP, /'<button class="sp-side sp-notesb/);
     assert.match(SP, /if \(k === 'notes'\) \{ REC\.notes = !REC\.notes;/);
     assert.match(SP, /y\.notes = ta\.value\.slice\(0, 2000\)/, 'notes are written right there and kept per text');
@@ -139,4 +141,37 @@ test('cutting by hand: a piece splits in two where the video is', () => {
     const W = { STUDIO: { esc: s => s, L: 'en', t: k => k, toast() { } }, indexedDB: null }, D = { createElement: () => ({ style: {} }), head: { appendChild() { } }, addEventListener() { } };
     new Function('window', 'document', 'HTMLVideoElement', SP)(W, D, function () { });
     assert.ok(/W\.StudioSpoken = \{mount: mount, open: openNext,/.test(SP));
+});
+
+/* 30 Nov 2026, night, Emmanuel: "the mic still doesn't work ... I should be able to hear myself back ... after it hits 99 it gets stuck ...
+   save in the background ... keep recording all the other ones ... bulk save ... the format is still wrong ... generate new text whilst
+   I'm in the camera mode ... the FYP view for the spoken words ... save each video individually on the FYP view for both". */
+test('the microphone is opened fresh at every take and recorded with the camera picture; a take without voice says so', () => {
+    assert.match(SP, /function freshMic\(\)/);
+    assert.match(SP, /var rs = new MediaStream\(\[vt\]\.concat\(at \? \[at\] : \[\]\)\);/);
+    assert.match(SP, /if \(!b \|\| peakOf\(b\) < 2e-3\) \{ R\.silent = true; S\.toast\(t\('noVoice'\)\);/);
+});
+test('you hear yourself at once: the tap that stops unlocks sound on the camera\'s own video element, the review plays in it', () => {
+    assert.match(SP, /R\.stream\.getAudioTracks\(\)\.forEach\(function \(k\) \{ k\.stop\(\); \}\); R\.v\.muted = false; var pr = R\.v\.play\(\);/);
+    assert.match(SP, /var v = R\.v, st = R\.el\.querySelector\('\.sp-stage'\);\n\s+try \{ v\.srcObject = null; \} catch \(e\) \{ \} v\.removeAttribute\('autoplay'\); v\.src = R\.url; v\.loop = true; v\.muted = false;/);
+});
+test('the save never hangs at 99 %: the end of the video closes the last stretch; AAC always has its header', () => {
+    assert.match(SP, /v\.onended = atEnd;/);
+    assert.match(SP, /if \(v\.ended\) return atEnd\(\);/);
+    assert.match(SP, /function asc\(sr, ch\)/);
+    assert.match(SP, /if \(recording\(\)\) \{ v\.pause\(\);/, 'never makes videos while the camera records');
+});
+test('takes are kept on the phone and finished in the background; save one, or all; For You with Record, New text and Save', () => {
+    assert.match(SP, /function bgRun\(\)/);
+    assert.match(SP, /if \(k === 'saveall'\) return saveTakes\(TAKES\.filter/);
+    assert.match(SP, /if \(k === 'vgrid' \|\| k === 'vfeed'\)/);
+    assert.match(SP, /function feedOpen\(start\)/);
+    assert.match(SP, /data-sf="rec"[\s\S]*data-sf="renew"[\s\S]*data-sf="save"/);
+    assert.match(SP, /if \(k === 'renew'\) return newText\(REC\.i,/, 'a new text from the camera');
+    for (const k of ['newS', 'recS', 'saveS', 'vFeed', 'saveAll', 'bgNote', 'bgSave', 'readyTap', 'noVoice']) assert.match(SP, new RegExp('\\b' + k + ": \\['[^']+', '[^']+', '[^']+'\\]"), k);
+});
+test('B-roll For You: Save on every part', () => {
+    const VM = read('studio/video-machine.js');
+    assert.match(VM, /data-vf="save" data-i="' \+ i \+ '"/);
+    assert.match(VM, /if \(k === 'save'\) \{ var gb = got\(i\);/);
 });

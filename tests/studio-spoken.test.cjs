@@ -29,7 +29,8 @@ test('the texts are written in the creator\'s style and in the exact shape of th
 });
 
 test('the recorder: own camera, the text stays on top and is drawn into the video, tap to start and pause, hold to record, read aloud, swipe to the next text', () => {
-    assert.match(SP, /getUserMedia\(\{video: \{facingMode: R\.face, width: \{ideal: 1080\}, height: \{ideal: 1920\}/);
+    /* changed 30 Nov 2026: the camera is asked step by step (see the camera test below) */
+    assert.match(SP, /var vid = \{facingMode: R\.face, width: \{ideal: 1080\}, height: \{ideal: 1920\}/);
     assert.match(SP, /cover\(x, R\.v, 1080, 1920, false\); drawText\(x, cur\(\)\.text, 1080, 1920\);/, 'the text is in the saved video');
     assert.match(SP, /R\.rec = new MediaRecorder\(vs, \{mimeType: mt, videoBitsPerSecond: 10e6, audioBitsPerSecond: 128000\}\)/);
     assert.match(SP, /if \(held > 350 && REC\.state === 'rec'\) pause\(\); else if \(REC\.was === 'rec' && held <= 350\) pause\(\);/, 'hold = records while held; tap = toggles');

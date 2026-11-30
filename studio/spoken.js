@@ -24,7 +24,7 @@
   var S = window.STUDIO; if (!S || window.StudioSpoken) return;
   var W = window, D = document, esc = S.esc, L = S.L;
   var T = {
-    photo: ['Your photo', 'Dein Foto', 'Tu foto'], photoAdd: ['Add a photo of you the way you film (car, desk). It shows under every text.', 'Füg ein Foto von dir hinzu, so wie du filmst (Auto, Schreibtisch). Es liegt unter jedem Text.', 'Añade una foto tuya como grabas (coche, escritorio). Sale debajo de cada texto.'],
+    photo: ['Your photo', 'Dein Foto', 'Tu foto'], aiPhoto: ['✨ AI photo', '✨ KI-Foto', '✨ Foto IA'], photoAdd: ['Add a photo of you the way you film (car, desk). It shows under every text.', 'Füg ein Foto von dir hinzu, so wie du filmst (Auto, Schreibtisch). Es liegt unter jedem Text.', 'Añade una foto tuya como grabas (coche, escritorio). Sale debajo de cada texto.'],
     photoBtn: ['Choose a photo', 'Foto wählen', 'Elegir foto'], newT: ['✨ New texts', '✨ Neue Texte', '✨ Textos nuevos'], write: ['＋ Write', '＋ Schreiben', '＋ Escribir'], writing: ['Writing…', 'Schreibe…', 'Escribiendo…'],
     empty: ['No texts yet. Tap ✨ New texts: they are written in your style, from your inspo and your own viral videos.', 'Noch keine Texte. Tipp auf ✨ Neue Texte: sie werden in deinem Stil geschrieben, aus deiner Inspo und deinen eigenen viralen Videos.', 'Aún no hay textos. Toca ✨ Textos nuevos: se escriben en tu estilo, con tu inspo y tus vídeos virales.'],
     viral: ['Your viral videos', 'Deine viralen Videos', 'Tus vídeos virales'], viralSub: ['Paste links of videos that went viral (yours or ones to copy), one per line. Their text on screen teaches the AI your style.', 'Füg Links von Videos ein, die viral gingen (deine oder welche zum Nachmachen), einer pro Zeile. Ihr Text bringt der KI deinen Stil bei.', 'Pega enlaces de vídeos virales (tuyos o para copiar), uno por línea. Su texto enseña tu estilo a la IA.'],
@@ -83,7 +83,7 @@
     if (!HOST || !HOST.isConnected) return;
     var list = texts(), learned = (A.myViral || []).length;
     HOST.innerHTML = '<div class="sp-bar"><button class="btn pri" data-sp="more">' + esc(t('newT')) + '</button><button class="btn" data-sp="write">' + esc(t('write')) + '</button>' +
-      '<button class="btn" data-sp="photo">' + esc(t('photo')) + '</button><button class="btn" data-sp="viral">' + esc(t('viral')) + (learned ? ' · ' + learned : '') + '</button></div>' +
+      '<button class="btn" data-sp="photo">' + esc(t('photo')) + '</button>' + (W.StudioAiMedia ? '<button class="btn" data-sp="aiphoto">' + esc(t('aiPhoto')) + '</button>' : '') + '<button class="btn" data-sp="viral">' + esc(t('viral')) + (learned ? ' · ' + learned : '') + '</button></div>' +
       (THUMB ? '' : '<button class="sp-photo" data-sp="photo"><b>📷 ' + esc(t('photoBtn')) + '</b><small>' + esc(t('photoAdd')) + '</small></button>') +
       (list.length ? '<div class="grid sp-grid">' + list.map(function (x, i) {
         return '<button class="tile sp-tile' + (x.done ? ' sp-done' : '') + '" data-sp="rec" data-i="' + i + '" aria-label="' + esc(x.text) + '"><div class="sp-cv"' + (THUMB ? ' style="background-image:url(&quot;' + THUMB + '&quot;)"' : '') + '>' + overlay(x.text) + '</div>' + (x.done ? '<span class="sp-ok">✓</span>' : '') + '</button>';
@@ -318,6 +318,7 @@
     if (k === 'more') return more(b);
     if (k === 'write') return writeDlg(null);
     if (k === 'photo') return pickPhoto();
+    if (k === 'aiphoto') return W.StudioAiMedia.openMe({onUse: function (bl) { toThumb(bl).then(setThumb); }});
     if (k === 'viral') return viralDlg();
     if (k === 'vgo') return viralGo(b);
     if (k === 'wcancel') return S.dlgClose();

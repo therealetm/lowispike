@@ -1,0 +1,166 @@
+/* LOWiSPIKE Studio: AI pictures (30 Nov 2026), the first part of Emmanuel's "own Higgsfield":
+   - "AI photo of me" (Spoken > ✨ AI photo): "generate the image of me sitting in the car, looking into the camera, always slightly
+     different clothes": a new 9:16 photo of the person from their own photos (kept on this phone), in the place they choose. Use it as
+     the Spoken photo or save it.
+   - "Food video" (Profile > 🍳 Food video): "it cuts to a plate, and then you just see each food appearing almost like a still image,
+     going picture to picture ... you see the sweet potato on it, then you see the cheddar on it ... and then it ends with the person
+     taking a bite": the AI reads the meal photo (which parts, in which order), draws the plate filling up step by step and, if the
+     person wants, them taking the first bite; the phone puts the pictures together into a short vertical video (no upload of it).
+   The pictures come from supabase/functions/ai-media (Gemini image models). The owner uses it free; everyone else needs AI credits
+   (public.ai_credits; none are sold yet, so for now it is the owner's). */
+(function () {
+  'use strict';
+  var S = window.STUDIO; if (!S || window.StudioAiMedia) return;
+  var W = window, D = document, esc = S.esc, L = S.L, li = L === 'de' ? 1 : L === 'es' ? 2 : 0;
+  var T = {
+    meT: ['AI photo of me', 'KI-Foto von mir', 'Foto IA de mí'], faces: ['Your photos (the AI keeps your face)', 'Deine Fotos (die KI behält dein Gesicht)', 'Tus fotos (la IA mantiene tu cara)'],
+    addFace: ['＋ Photo of me', '＋ Foto von mir', '＋ Foto mía'], where: ['Where?', 'Wo?', '¿Dónde?'], own: ['Or describe it (place, clothes, light)', 'Oder beschreib es (Ort, Kleidung, Licht)', 'O descríbelo (lugar, ropa, luz)'],
+    make: ['✨ Make my photo', '✨ Foto machen', '✨ Hacer mi foto'], making: ['Making… (about 10 s)', 'Mache… (etwa 10 s)', 'Creando… (unos 10 s)'], again: ['Again', 'Nochmal', 'Otra vez'],
+    use: ['Use for Spoken', 'Für Gesprochen nutzen', 'Usar en Hablado'], save: ['Save', 'Speichern', 'Guardar'], close: ['Close', 'Schließen', 'Cerrar'],
+    car: ['In my car', 'In meinem Auto', 'En mi coche'], desk: ['At my desk', 'Am Schreibtisch', 'En mi escritorio'], kitchen: ['In my kitchen', 'In meiner Küche', 'En mi cocina'], out: ['Outside, golden hour', 'Draußen, goldene Stunde', 'Fuera, hora dorada'], gym: ['At the gym', 'Im Gym', 'En el gimnasio'],
+    needFace: ['Add at least one photo of yourself first.', 'Füg zuerst mindestens ein Foto von dir hinzu.', 'Primero añade al menos una foto tuya.'],
+    foodT: ['Food video', 'Essens-Video', 'Vídeo de comida'], foodS: ['Your meal photo becomes a video: the plate fills up, then you take a bite', 'Aus deinem Essensfoto wird ein Video: der Teller füllt sich, dann beißt du ab', 'Tu foto de comida se vuelve vídeo: el plato se llena y tú das un bocado'],
+    pickFood: ['📷 Choose the meal photo', '📷 Essensfoto wählen', '📷 Elegir foto de la comida'], reading: ['Looking at your meal…', 'Schaue mir dein Essen an…', 'Mirando tu comida…'],
+    order: ['The plate fills up in this order (tap ✕ to leave one out):', 'Der Teller füllt sich in dieser Reihenfolge (✕ lässt eins weg):', 'El plato se llena en este orden (✕ quita uno):'],
+    bite: ['End with me taking a bite', 'Am Ende beiße ich ab', 'Al final doy un bocado'], makeV: ['✨ Make the video', '✨ Video machen', '✨ Hacer el vídeo'],
+    step: ['Picture {a} of {b}…', 'Bild {a} von {b}…', 'Imagen {a} de {b}…'], cutting: ['Putting it together…', 'Setze es zusammen…', 'Montándolo…'], saveV: ['Save video', 'Video speichern', 'Guardar vídeo'],
+    noQuota: ['AI pictures are not switched on yet: Google needs billing turned on for the Gemini key (Google AI Studio > Billing).', 'KI-Bilder sind noch nicht eingeschaltet: Google braucht dafür Abrechnung für den Gemini-Schlüssel (Google AI Studio > Billing).', 'Las imágenes IA aún no están activas: Google necesita facturación para la clave de Gemini.'],
+    noCredits: ['You have no AI credits yet.', 'Du hast noch keine KI-Credits.', 'Aún no tienes créditos de IA.'], fail: ['The AI could not make it. Try again.', 'Die KI konnte es nicht machen. Nochmal versuchen.', 'La IA no pudo hacerlo. Inténtalo de nuevo.'],
+    signIn: ['Sign in to the app to use the AI.', 'Melde dich in der App an, um die KI zu nutzen.', 'Inicia sesión en la app para usar la IA.'], noRec: ['This phone cannot make videos here.', 'Dieses Handy kann hier keine Videos machen.', 'Este móvil no puede crear vídeos aquí.']
+  };
+  var t = function (k, v) { var s = (T[k] || [k])[li] || T[k][0]; if (v) for (var q in v) s = s.split('{' + q + '}').join(v[q]); return s; };
+
+  /* ---------- the server ---------- */
+  var SBURL = 'https://vnfwmifmsfecascwaody.supabase.co', PUBKEY = 'sb_publishable_iVA3wCYxzfWu2q8SSgieWw_adXbx4Qd';   /* the app's public client key (studio/index.html), never a secret */
+  function call(body) {
+    var sb = S.sb && S.sb(); if (!sb) return Promise.reject(new Error('sign_in'));
+    return sb.auth.getSession().then(function (r) { var s = r && r.data && r.data.session; if (!s) throw new Error('sign_in');
+      return fetch(SBURL + '/functions/v1/ai-media', {method: 'POST', headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + s.access_token, apikey: PUBKEY}, body: JSON.stringify(body)}); })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok || !j.ok) throw new Error(j && j.error || 'ai'); return j; }); });
+  }
+  function why(e) { var m = String(e && e.message || ''); S.toast(m === 'no_quota' ? t('noQuota') : m === 'credits' ? t('noCredits') : m === 'sign_in' ? t('signIn') : t('fail')); }
+  /* any picture -> JPEG base64, at most 1024 px on its long side */
+  function b64(src, max) {
+    max = max || 1024;
+    return new Promise(function (ok, no) {
+      var im = new Image(); im.onload = function () { var s = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)), c = D.createElement('canvas'); c.width = Math.round(im.naturalWidth * s); c.height = Math.round(im.naturalHeight * s);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', 0.86).split(',')[1]); if (typeof src !== 'string') URL.revokeObjectURL(im.src); };
+      im.onerror = no; im.src = typeof src === 'string' ? src : URL.createObjectURL(src);
+    });
+  }
+  var asUrl = function (b, m) { return 'data:' + (m || 'image/jpeg') + ';base64,' + b; };
+  function toBlob(dataUrl) { return fetch(dataUrl).then(function (r) { return r.blob(); }); }
+  function pick(accept) { return new Promise(function (ok) { var f = D.createElement('input'); f.type = 'file'; f.accept = accept || 'image/*'; f.onchange = function () { ok(f.files && f.files[0] || null); }; f.click(); }); }
+
+  /* ---------- your face photos, on this phone only ---------- */
+  var FK = 'lowi.ai.faces';
+  function faces() { try { return JSON.parse(localStorage.getItem(FK) || '[]').slice(0, 3); } catch (e) { return []; } }
+  function setFaces(a) { try { localStorage.setItem(FK, JSON.stringify(a.slice(0, 3))); } catch (e) { S.toast(t('fail')); } }
+
+  /* ---------- AI photo of me ---------- */
+  var ME = null;
+  function openMe(o) {
+    ME = {o: o || {}, place: 'car', own: '', img: '', busy: false}; paintMe();
+  }
+  function paintMe() {
+    var fs = faces(), places = ['car', 'desk', 'kitchen', 'out', 'gym'];
+    S.dlg('<h2>' + esc(t('meT')) + '</h2><label>' + esc(t('faces')) + '</label><div class="am-faces">' + fs.map(function (f, i) { return '<button class="am-face" data-am="fdel" data-i="' + i + '" style="background-image:url(&quot;' + asUrl(f) + '&quot;)" aria-label="✕"><b>✕</b></button>'; }).join('') +
+      (fs.length < 3 ? '<button class="am-face am-add" data-am="fadd">' + esc(t('addFace')) + '</button>' : '') + '</div>' +
+      '<label>' + esc(t('where')) + '</label><div class="f-pls">' + places.map(function (p) { return '<button type="button" class="pl-chip" data-am="place" data-p="' + p + '" aria-pressed="' + (ME.place === p && !ME.own) + '">' + esc(t(p)) + '</button>'; }).join('') + '</div>' +
+      '<input id="amOwn" placeholder="' + esc(t('own')) + '" value="' + esc(ME.own) + '">' +
+      (ME.img ? '<img class="am-out" alt="" src="' + ME.img + '"><div class="btns">' + (ME.o.onUse ? '<button class="btn pri" data-am="use">' + esc(t('use')) + '</button>' : '') + '<button class="btn" data-am="msave">' + esc(t('save')) + '</button><button class="btn" data-am="mmake">' + esc(t('again')) + '</button></div>' :
+        '<div class="btns"><button class="btn" data-am="close">' + esc(t('close')) + '</button><button class="btn pri" data-am="mmake"' + (ME.busy ? ' disabled' : '') + '>' + esc(ME.busy ? t('making') : t('make')) + '</button></div>'));
+  }
+  var PLACES = {car: 'sitting in the driver\'s seat of their parked car, daylight through the windows', desk: 'sitting at their desk in a calm home office', kitchen: 'standing in a bright home kitchen', out: 'outside on a quiet street at golden hour', gym: 'in a gym between sets'};
+  function makeMe(btn) {
+    var fs = faces(); if (!fs.length) return S.toast(t('needFace'));
+    var own = String((D.getElementById('amOwn') || {}).value || '').trim(); ME.own = own; ME.busy = true; ME.img = ''; paintMe();
+    call({action: 'image', kind: 'me', refs: fs, place: own || PLACES[ME.place]}).then(function (j) { ME.img = asUrl(j.image, j.mime); }).catch(why).then(function () { if (ME) { ME.busy = false; paintMe(); } });
+  }
+
+  /* ---------- food video ---------- */
+  var FD = null;
+  function openFood() {
+    var el = D.getElementById('amFood'); if (!el) { el = D.createElement('section'); el.id = 'amFood'; el.className = 'view'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); D.body.appendChild(el); }
+    FD = {el: el, food: '', title: '', steps: [], bite: faces().length > 0, imgs: [], busy: '', video: null};
+    el.classList.add('on'); paintFood();
+  }
+  function paintFood() {
+    if (!FD) return; var el = FD.el;
+    el.innerHTML = '<div class="vtop"><button class="ib" data-am="fclose" aria-label="' + esc(t('close')) + '">‹</button><span class="cnt">' + esc(t('foodT')) + '</span></div><div class="vbody am-food">' +
+      '<p class="note">' + esc(t('foodS')) + '</p>' +
+      (FD.food ? '<img class="am-src" alt="" src="' + asUrl(FD.food) + '">' : '') + '<button class="btn' + (FD.food ? '' : ' pri') + '" data-am="ffood">' + esc(t('pickFood')) + '</button>' +
+      (FD.busy === 'plan' ? '<p class="note">' + esc(t('reading')) + '</p>' : '') +
+      (FD.steps.length ? '<label>' + esc(FD.title) + '</label><p class="note">' + esc(t('order')) + '</p><div class="f-pls">' + FD.steps.map(function (s, i) { return '<button type="button" class="pl-chip" data-am="sdel" data-i="' + i + '" aria-pressed="true">' + (i + 1) + '. ' + esc(s) + ' ✕</button>'; }).join('') + '</div>' +
+        '<label class="am-bite"><input type="checkbox" id="amBite"' + (FD.bite ? ' checked' : '') + '> ' + esc(t('bite')) + '</label>' + (FD.bite && !faces().length ? '<p class="note">' + esc(t('needFace')) + ' <button class="pill" data-am="fadd2">' + esc(t('addFace')) + '</button></p>' : '') : '') +
+      (FD.imgs.length ? '<div class="am-strip">' + FD.imgs.map(function (s) { return '<img alt="" src="' + s + '">'; }).join('') + '</div>' : '') +
+      (FD.busy && FD.busy !== 'plan' ? '<p class="note">' + esc(FD.busy) + '</p>' : '') +
+      (FD.video ? '<video class="am-vid" src="' + FD.video.url + '" playsinline controls autoplay loop muted></video><button class="btn pri" data-am="vsave">' + esc(t('saveV')) + '</button>' : '') +
+      (FD.steps.length && !FD.busy && !FD.video ? '<button class="btn pri" data-am="vmake">' + esc(t('makeV')) + '</button>' : '') + '</div>';
+  }
+  function pickFood() {
+    pick().then(function (f) { if (!f) return; return b64(f, 1024).then(function (d) { FD.food = d; FD.steps = []; FD.imgs = []; FD.video = null; FD.busy = 'plan'; paintFood();
+      return call({action: 'plan', food: d}).then(function (j) { FD.title = j.title || ''; FD.steps = j.steps || []; }).catch(why); }); }).then(function () { if (FD) { FD.busy = ''; paintFood(); } });
+  }
+  function makeFood() {
+    var bite = !!(D.getElementById('amBite') || {}).checked && faces().length > 0, n = FD.steps.length + (bite ? 1 : 0), k = 0, prev = FD.food;
+    FD.bite = bite; FD.imgs = []; FD.video = null;
+    var step = function () { k++; FD.busy = t('step', {a: k, b: n}); paintFood(); };
+    var chain = FD.steps.reduce(function (p, _s, i) { return p.then(function () { step();
+      return call({action: 'image', kind: 'food', refs: i ? [FD.food, prev] : [FD.food], title: FD.title, steps: FD.steps, step: i + 1}).then(function (j) { var u = asUrl(j.image, j.mime); FD.imgs.push(u); return b64(u, 1024).then(function (d) { prev = d; }); }); }); }, Promise.resolve());
+    if (bite) chain = chain.then(function () { step(); return call({action: 'image', kind: 'bite', refs: [faces()[0], prev], title: FD.title}).then(function (j) { FD.imgs.push(asUrl(j.image, j.mime)); }); });
+    chain.then(function () { FD.busy = t('cutting'); paintFood(); return assemble(FD.imgs, bite); }).then(function (blob) { FD.video = {blob: blob, url: URL.createObjectURL(blob)}; })
+      .catch(why).then(function () { if (FD) { FD.busy = ''; paintFood(); } });
+  }
+  /* picture to picture: each step 1.1 s with a slow push-in and a quick pop, the last picture (the bite) 2.6 s; 1080x1920, 30 fps */
+  function recMime() { var M = W.MediaRecorder; if (!M) return ''; return ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].filter(function (m) { try { return M.isTypeSupported(m); } catch (e) { return false; } })[0] || ''; }
+  function assemble(urls, bite) {
+    var mt = recMime(); if (!mt) return Promise.reject(new Error('norec'));
+    return Promise.all(urls.map(function (u) { return new Promise(function (ok, no) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = no; im.src = u; }); })).then(function (ims) {
+      return new Promise(function (ok) {
+        var cv = D.createElement('canvas'); cv.width = 1080; cv.height = 1920; var x = cv.getContext('2d');
+        var durs = ims.map(function (_im, i) { return i === ims.length - 1 ? (bite ? 2.6 : 2.0) : 1.1; }), total = durs.reduce(function (a, b) { return a + b; }, 0);
+        var rec = new MediaRecorder(cv.captureStream(30), {mimeType: mt, videoBitsPerSecond: 8e6}), parts = [], t0 = 0;
+        rec.ondataavailable = function (e) { if (e.data && e.data.size) parts.push(e.data); };
+        rec.onstop = function () { ok(new Blob(parts, {type: mt.split(';')[0]})); };
+        var frame = function (now) {
+          if (!t0) t0 = now; var tt = (now - t0) / 1000; if (tt >= total) { rec.stop(); return; }
+          var i = 0, acc = 0; while (i < durs.length - 1 && tt >= acc + durs[i]) { acc += durs[i]; i++; }
+          var p = (tt - acc) / durs[i], im = ims[i], z = 1.04 + 0.05 * p - (p < 0.08 ? (0.08 - p) * 0.9 : 0), s = Math.max(1080 / im.naturalWidth, 1920 / im.naturalHeight) * z;
+          x.fillStyle = '#000'; x.fillRect(0, 0, 1080, 1920); x.drawImage(im, (1080 - im.naturalWidth * s) / 2, (1920 - im.naturalHeight * s) / 2, im.naturalWidth * s, im.naturalHeight * s);
+          if (p < 0.06 && i) { x.fillStyle = 'rgba(255,255,255,' + (0.35 * (1 - p / 0.06)).toFixed(2) + ')'; x.fillRect(0, 0, 1080, 1920); }
+          W.requestAnimationFrame(frame);
+        };
+        rec.start(500); W.requestAnimationFrame(frame);
+      });
+    });
+  }
+  function share(blob, name) {
+    var f = new File([blob], name, {type: blob.type});
+    if (navigator.canShare && navigator.canShare({files: [f]})) return navigator.share({files: [f]}).catch(function () { });
+    var a = D.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; D.body.appendChild(a); a.click(); a.remove(); return Promise.resolve();
+  }
+
+  D.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-am]'); if (!b) return; var k = b.dataset.am;
+    if (k === 'close') { ME = null; return S.dlgClose(); }
+    if (k === 'fadd' || k === 'fadd2') return pick().then(function (f) { if (!f) return; return b64(f, 900).then(function (d) { var a = faces(); a.push(d); setFaces(a); if (ME) paintMe(); if (FD) paintFood(); }); });
+    if (k === 'fdel') { var a = faces(); a.splice(+b.dataset.i, 1); setFaces(a); return paintMe(); }
+    if (k === 'place') { ME.place = b.dataset.p; ME.own = ''; var o = D.getElementById('amOwn'); if (o) o.value = ''; return paintMe(); }
+    if (k === 'mmake') return makeMe(b);
+    if (k === 'use') { var u = ME.img, cb = ME.o.onUse; ME = null; S.dlgClose(); return toBlob(u).then(function (bl) { cb(bl); }); }
+    if (k === 'msave') return toBlob(ME.img).then(function (bl) { share(bl, 'lowispike-me.' + (/png/.test(bl.type) ? 'png' : 'jpg')); });
+    if (k === 'fclose') { if (FD) { FD.el.classList.remove('on'); FD = null; } return; }
+    if (k === 'ffood') return pickFood();
+    if (k === 'sdel') { FD.steps.splice(+b.dataset.i, 1); return paintFood(); }
+    if (k === 'vmake') return makeFood();
+    if (k === 'vsave') return share(FD.video.blob, 'lowispike-food.' + (/mp4/.test(FD.video.blob.type) ? 'mp4' : 'webm'));
+  });
+
+  var css = D.createElement('style');
+  css.textContent = '.am-faces{display:flex;gap:8px;margin:6px 0 10px}.am-face{position:relative;width:74px;height:98px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:#1b2233 center/cover;color:#fff;font:600 13px system-ui}.am-face b{position:absolute;top:3px;right:5px;text-shadow:0 1px 3px #000}.am-add{display:grid;place-items:center;padding:6px;border-style:dashed}' +
+    '.am-out{display:block;width:62%;margin:12px auto 0;aspect-ratio:9/16;object-fit:cover;border-radius:16px}.am-food{display:flex;flex-direction:column;gap:10px}.am-src{width:46%;align-self:center;border-radius:14px}' +
+    '.am-strip{display:flex;gap:6px;overflow-x:auto}.am-strip img{flex:none;width:70px;aspect-ratio:9/16;object-fit:cover;border-radius:8px}.am-vid{width:62%;align-self:center;aspect-ratio:9/16;object-fit:cover;border-radius:16px;background:#000}.am-bite{display:flex;gap:8px;align-items:center;font-size:16px}';
+  D.head.appendChild(css);
+  W.StudioAiMedia = {openMe: openMe, openFood: openFood, _assemble: assemble};
+})();

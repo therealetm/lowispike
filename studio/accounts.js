@@ -25,6 +25,7 @@
     plink: ['Profile link (TikTok or Instagram, optional)', 'Profil-Link (TikTok oder Instagram, optional)', 'Enlace del perfil (TikTok o Instagram, opcional)'], getP: ['Get profile', 'Profil holen', 'Obtener perfil'], getting: ['Getting…', 'Hole…', 'Obteniendo…'],
     gotP: ['Profile filled in. Check it and save.', 'Profil ausgefüllt. Prüf es und speichere.', 'Perfil rellenado. Revísalo y guarda.'], noP: ['Could not read that profile. Type the name yourself.', 'Profil nicht lesbar. Tipp den Namen selbst ein.', 'No se pudo leer el perfil. Escribe el nombre.'],
     name: ['Name (what this account is for)', 'Name (wofür der Account ist)', 'Nombre (para qué es la cuenta)'], handle: ['@handle', '@Handle', '@usuario'], bio: ['Bio', 'Bio', 'Bio'], needName: ['Give the account a name or @handle.', 'Gib dem Account einen Namen oder @Handle.', 'Pon un nombre o @usuario.'],
+    foodV: ['Food video (AI)', 'Essens-Video (KI)', 'Vídeo de comida (IA)'], foodS: ['Your meal photo turns into a video', 'Aus deinem Essensfoto wird ein Video', 'Tu foto de comida se vuelve vídeo'],
     inspo: ['Inspo', 'Inspo', 'Inspo'], spoken: ['Spoken', 'Gesprochen', 'Hablado'], brolls: ['B-rolls', 'B-Rolls', 'B-rolls'], followers: ['Followers', 'Follower', 'Seguidores'], likes: ['Likes', 'Likes', 'Me gusta'], addInspo: ['+ Add inspo', '+ Inspo hinzufügen', '+ Añadir inspo'],
     remove: ['Remove', 'Entfernen', 'Quitar'], done: ['Done', 'Fertig', 'Listo'], openOn: ['Open profile', 'Profil öffnen', 'Abrir perfil'],
     pickT: ['Pick videos to copy for {h}', 'Videos für {h} auswählen', 'Elige vídeos para {h}'], saveN: ['Save ({n})', 'Speichern ({n})', 'Guardar ({n})'], search: ['Search the Swipe file', 'Swipe-Datei durchsuchen', 'Buscar en el archivo'],
@@ -76,6 +77,7 @@
       '<div class="ap-st">' + stats.map(function (s) { return '<span><b>' + esc(String(s[0])) + '</b>' + esc(s[1]) + '</span>'; }).join('') + '</div>' +
       /* 28 Nov 2026: the two jobs people come for, one tap each: make videos (opens the phone's video picker at once) and words from a link */
       '<div class="ap-go">' + (window.StudioVM && StudioVM.mount ? '<button class="ap-gob" data-acc="make"><span aria-hidden="true">🎬</span><b>' + esc(t('makeV')) + '</b><small>' + esc(t('makeS')) + '</small></button>' : '') +
+      (window.StudioAiMedia ? '<button class="ap-gob" data-acc="food"><span aria-hidden="true">🍳</span><b>' + esc(t('foodV')) + '</b><small>' + esc(t('foodS')) + '</small></button>' : '') +
       (window.StudioWords ? '<button class="ap-gob" data-acc="words"><span aria-hidden="true">🔗</span><b>' + esc(t('linkW')) + '</b><small>' + esc(t('linkS')) + '</small></button>' : '') + '</div>' +
       '<div class="ap-bt"><button class="btn" data-acc="pick">' + esc(t('addInspo')) + '</button><button class="btn" data-acc="idea">＋ ' + esc(t('idea')) + '</button><button class="btn" data-acc="edit">' + esc(t('editAcc')) + '</button>' + (a.link ? '<a class="btn ap-ln" href="' + esc(a.link) + '" target="_blank" rel="noopener noreferrer" aria-label="' + esc(t('openOn')) + '">↗</a>' : '') + '</div>' +
       /* 28 Nov 2026: the separate Video machine and Video words buttons are the two big ones above now (the B-rolls tab below is the machine) */
@@ -266,6 +268,7 @@
     if (k === 'dback') { DV = false; return S.render(); }
     if (k === 'idea') return ideaPage(null);
     if (k === 'words') return window.StudioWords && StudioWords.open();
+    if (k === 'food') { if (window.StudioAiMedia) StudioAiMedia.openFood(); return; }
     if (k === 'pt') { PT = b.dataset.v === 'broll' || b.dataset.v === 'spoken' ? b.dataset.v : 'inspo'; RM = false; DV = false; return S.render(); }
     if (k === 'vm') return window.StudioVM && StudioVM.open();
     if (k === 'make') { PT = 'broll'; RM = false; DV = false; S.render(); var fp = D.getElementById('vmFileP'); if (fp) { try { fp.click(); } catch (e) { } } var sg = D.querySelector('.ap-seg'); if (sg) sg.scrollIntoView({block: 'start', behavior: 'smooth'}); return; }

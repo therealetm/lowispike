@@ -2052,3 +2052,14 @@ Emmanuel, with Davi's account (one man in his car, one viral line on top, he rea
   Cut fillers, "✨ ~61 s" (studio-ai "edit" only picks and orders what was said, never new words), Preview, Save the cut video.
 - The Swipe file's link field takes many links; each is filled and saved as its own video (40 at most per go).
 Only the sound for the transcript leaves the phone; videos are never uploaded.
+
+## 30 Nov 2026 (later): AI pictures, the first part of "our own Higgsfield"
+- The project's Gemini key has image models, no video model; the key is on Google's free tier, which gives images no quota at all
+  (429 "check your plan and billing"). Everything is built and switches on the moment billing is turned on for the key in Google AI Studio.
+- supabase/functions/ai-media: "plan" (which parts of a meal, in plating order) and "image" (me / food step / bite, 9:16). The owner is free;
+  everyone else spends 1 credit per picture (public.ai_credits, server-side only, a failed picture gives it back). No credits are sold
+  yet, so nobody but the owner can run up a bill.
+- Studio: "🍳 Food video (AI)" (the plate fills up picture by picture, then you take a bite; the phone makes the video) and
+  Spoken > "✨ AI photo" (a new photo of you in your car / at your desk / ..., from your own photos kept on this phone).
+- Not yet: moving AI video (needs a video model: Veo on a paid Gemini key, or another provider), talking avatars and voice clones,
+  remixing downloaded viral videos, payments. These need the owner's choice of provider and of how people pay.

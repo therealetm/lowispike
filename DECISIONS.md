@@ -2178,3 +2178,12 @@ Emmanuel: "The microphone still doesn't work ... Clicking on allow does nothing 
 - Notes are a card: drag its bar, size it from the corner, A−/A+; place and size are kept per account. Never in the video.
 - A take puts a picture of itself on its tile in the profile grid; tapping that tile plays it in For You, where it is saved.
 - Later the same day (his iPhone showed InvalidStateError, while screen recording): only NotAllowedError/SecurityError mean the phone refused. Anything else is "Microphone is busy" (another app holds it: screen recording with the microphone on, a call, FaceTime, another tab), with Try again (asks again from the tap) and steps. The card is a slim bar low in the middle above the round button, so it covers neither the text nor the face. Dialogs and toasts from the camera and For You now show above them (they opened behind, so "How to allow" looked dead).
+
+## 1 Dec 2026: the real microphone fix (every iPhone)
+
+Emmanuel: "The microphone is still not working, not even on a different device ... not working on any phone, nobody's phone. Fix it."
+The cause was ours, not the phones: the app's sound unlock sets navigator.audioSession.type = 'ambient' (so app sounds mix with the user's music). While it is 'ambient', iPhone WebKit refuses every microphone request at once, without asking (the InvalidStateError on his screen), and plays videos by the silent switch. Studio opens in the same tab and kept 'ambient'; the Last words voice note and the review voice note never left it (the chat, feedback and dictation microphones already did, Oct 28 / Nov 5, mic-session.js).
+- Studio sets the type to 'auto' when it loads and right before every microphone request (always written), retries once as 'play-and-record' if the phone still answers InvalidStateError, and puts 'auto' back when recording stops so the review plays out loud.
+- Last words voice note and review voice note call LowiMicSession.begin() in the tap before asking and end() once when the microphone is released.
+- tests/mic-audio-session.test.cjs fails for any app file that asks for the microphone without leaving 'ambient' first.
+- The earlier "screen recording" explanation to Emmanuel was wrong; this was the cause.

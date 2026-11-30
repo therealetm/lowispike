@@ -160,7 +160,8 @@ test('the microphone is opened again only when it is gone, and recorded with the
     assert.match(SP, /function silent\(R\) \{ R\.silent = true; S\.toast\(t\('noVoice'\)\);/);
 });
 test('you hear yourself at once: the tap that stops unlocks sound on the camera\'s own video element, the review plays in it', () => {
-    assert.match(SP, /R\.stream\.getAudioTracks\(\)\.forEach\(function \(k\) \{ k\.stop\(\); \}\); R\.v\.muted = false; var pr = R\.v\.play\(\);/);
+    /* changed 1 Dec 2026: the audio session goes back to 'auto' when the microphone stops, so the review plays out loud (mic-audio-session) */
+    assert.match(SP, /R\.stream\.getAudioTracks\(\)\.forEach\(function \(k\) \{ k\.stop\(\); \}\); if \(navigator\.audioSession && navigator\.audioSession\.type !== 'auto'\) micSess\('auto'\); R\.v\.muted = false; var pr = R\.v\.play\(\);/);
     assert.match(SP, /var v = R\.v, st = R\.el\.querySelector\('\.sp-stage'\);\n\s+try \{ v\.srcObject = null; \} catch \(e\) \{ \} v\.removeAttribute\('autoplay'\); v\.src = R\.url; v\.loop = true; v\.muted = false;/);
 });
 test('the save never hangs at 99 %: the end of the video closes the last stretch; AAC always has its header', () => {

@@ -548,7 +548,10 @@
     function vMime() { const M = W.MediaRecorder; if (!M) return ''; return ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg'].filter(m => { try { return M.isTypeSupported(m); } catch (e) { return false; } })[0] || ''; }
     function voiceSheet() {
         const R = { rec: null, stream: null, parts: [], blob: null, t0: 0, clk: 0, url: '', au: null };
-        const stopAll = () => { clearInterval(R.clk); if (R.stream) R.stream.getTracks().forEach(k => k.stop()); R.stream = null; if (R.au) { try { R.au.pause(); } catch (e) { } } };
+        /* 1 Dec 2026 mic fix: leave the app's 'ambient' audio session before asking (iPhone refuses the microphone while it is set,
+           mic-session.js) and give it back once when the microphone is released */
+        const sessEnd = () => { if (R.sess) { R.sess = false; try { W.LowiMicSession && W.LowiMicSession.end(); } catch (e) { } } };
+        const stopAll = () => { clearInterval(R.clk); if (R.stream) R.stream.getTracks().forEach(k => k.stop()); R.stream = null; sessEnd(); if (R.au) { try { R.au.pause(); } catch (e) { } } };
         const clock = ms => { const x = Math.floor(ms / 1000); return Math.floor(x / 60) + ':' + ('0' + x % 60).slice(-2); };
         const sh = openSheet('<h2>' + esc(tr('voiceT')) + '</h2><p class="tol-small">' + esc(tr('voiceSub')) + '</p>' +
             '<div class="tol-vrec"><button type="button" class="tol-vbig" data-sh="rec" aria-label="' + esc(tr('vStart')) + '"><i></i></button><b class="tol-vclock">0:00</b>' +
@@ -559,7 +562,8 @@
             if (k === 'rec') {
                 if (R.rec && R.rec.state === 'recording') { R.rec.stop(); return; }
                 const mt = vMime(); if (!mt || !navigator.mediaDevices) { say(tr('vNoMic')); return; }
-                try { R.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true, channelCount: { ideal: 1 } } }); } catch (x) { say(tr('vNoMic')); return; }
+                if (!R.sess && W.LowiMicSession) { W.LowiMicSession.begin(); R.sess = true; }
+                try { R.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true, channelCount: { ideal: 1 } } }); } catch (x) { sessEnd(); say(tr('vNoMic')); return; }
                 if (R.au) { try { R.au.pause(); } catch (x) { } } lis.hidden = true; sv.disabled = true;
                 R.parts = []; R.rec = new MediaRecorder(R.stream, { mimeType: mt, audioBitsPerSecond: 128000 });
                 R.rec.ondataavailable = ev => { if (ev.data && ev.data.size) R.parts.push(ev.data); };

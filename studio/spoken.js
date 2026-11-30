@@ -360,6 +360,22 @@
   /* 30 Nov 2026, late (Emmanuel: "There should be a microphone button somewhere ... where I clearly can see that it's on or off"): the
      button shows On (green, bars that move with your voice), Off (you turned it off, red) or No microphone (tap to allow it). The bars
      are read from the very sound track that is recorded, so if they move, your voice is in the video. */
+  /* 1 Dec 2026, the real reason the microphone never worked on any iPhone (Emmanuel: "It's not working on any phone, nobody's phone"):
+     the app's sound unlock sets navigator.audioSession.type = 'ambient' (app sounds mix with the user's music, mic-session.js) and Studio
+     opens in the same tab, so the page keeps that type. While it is 'ambient' iPhone WebKit refuses every microphone request at once,
+     without asking (InvalidStateError, his screenshot), and plays videos by the silent switch (the silent reviews). Studio never wants
+     'ambient': the type goes back to 'auto' when Studio loads and again right before every microphone request (always written: the page
+     can read 'auto' while the phone still holds the old setting); if the phone still answers InvalidStateError, once more as
+     'play-and-record', the type made for recording. */
+  function micSess(ty) { try { var as = navigator.audioSession; if (as) as.type = ty || 'auto'; } catch (e) { } }
+  micSess('auto');
+  function gum(c) {
+    var md = navigator.mediaDevices; if (c && c.audio) micSess('auto');
+    return md.getUserMedia(c).catch(function (e) {
+      if (!c || !c.audio || !e || e.name !== 'InvalidStateError' || !navigator.audioSession) throw e;
+      micSess('play-and-record'); return md.getUserMedia(c);
+    });
+  }
   function micTrack() { var R = REC; return R && R.stream && R.stream.getAudioTracks().filter(function (k) { return k.readyState === 'live'; })[0] || null; }
   function micHTML() {
     var at = micTrack(), st = !at ? 'none' : at.enabled ? 'on' : 'off';
@@ -382,7 +398,7 @@
   function micTap() {
     var R = REC, at = micTrack();
     if (at) { at.enabled = !at.enabled; S.toast(at.enabled ? t('micOn') : t('micOff')); return recPaint(); }
-    navigator.mediaDevices.getUserMedia({audio: true}).then(function (ms) {
+    gum({audio: true}).then(function (ms) {
       if (REC !== R || !R.stream) { ms.getTracks().forEach(function (k) { k.stop(); }); return; }
       ms.getAudioTracks().forEach(function (k) { R.stream.addTrack(k); }); R.micErr = ''; R.mtr = null; meter(); recPaint(); S.toast(t('micOn'));
     }, function (e) { R.micErr = (e && e.name) || 'NotAllowedError'; recPaint(); micHelp(); });
@@ -403,7 +419,7 @@
     inp.style.display = 'none'; D.body.appendChild(inp);
     inp.onchange = function () { var fl = inp.files && inp.files[0]; inp.remove(); if (!fl || REC !== R) return; fromFile(fl); };
     /* this tap also unlocks sound on the review player (phones only allow sound from a tap) */
-    try { if (R.stream) R.stream.getAudioTracks().forEach(function (k) { k.stop(); }); R.v.muted = false; var pr = R.v.play(); if (pr && pr.catch) pr.catch(function () { }); } catch (e) { }
+    try { if (R.stream) R.stream.getAudioTracks().forEach(function (k) { k.stop(); }); if (navigator.audioSession && navigator.audioSession.type !== 'auto') micSess('auto'); R.v.muted = false; var pr = R.v.play(); if (pr && pr.catch) pr.catch(function () { }); } catch (e) { }
     inp.click();
   }
   function fromFile(fl) {
@@ -418,7 +434,7 @@
        microphone is blocked (or a phone dislikes the size wish). Now step by step: both with the wished size, both plain, camera only
        (recorded without sound, and it says so); the reason is shown when even that fails. play() refusing is not a failure.
        Evening: the microphone is asked raw (echo cancelling, noise filters and auto volume are for calls and make a voice thin). */
-    var GU = function (c) { return navigator.mediaDevices.getUserMedia(c); };
+    var GU = gum;
     /* 30 Nov 2026, night (Emmanuel: "the format is still wrong"): phones list their camera sizes the landscape way; asking 1080 x 1920
        found no match and gave a 3:4 picture. 1920 x 1080 is the 16:9 size every phone camera has; held upright it is 9:16. */
     var vid = {facingMode: R.face, width: {ideal: 1920}, height: {ideal: 1080}, frameRate: {ideal: 30}};
@@ -461,7 +477,7 @@
      (after the phone spoke the text aloud, after a call, after the app was in the background). Every take now opens the microphone
      fresh at the moment of recording and records it with the camera's picture. */
   function freshMic() {
-    var GU = function (c) { return navigator.mediaDevices.getUserMedia(c); };
+    var GU = gum;
     return GU({audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: {ideal: 1}}}).catch(function () { return GU({audio: true}); });
   }
   function begin() {
@@ -515,7 +531,7 @@
   function finish() {
     var R = REC; if (!R || !R.rec) return; if (R.state === 'rec') pause(); if (R.segs && !R.segs.length) return; R.state = 'done';
     /* this tap unlocks sound for the camera's own video element (phones only allow sound from a tap): the review plays in it, with sound */
-    try { if (R.stream) R.stream.getAudioTracks().forEach(function (k) { k.stop(); }); R.v.muted = false; var pr = R.v.play(); if (pr && pr.catch) pr.catch(function () { }); } catch (e) { }
+    try { if (R.stream) R.stream.getAudioTracks().forEach(function (k) { k.stop(); }); if (navigator.audioSession && navigator.audioSession.type !== 'auto') micSess('auto'); R.v.muted = false; var pr = R.v.play(); if (pr && pr.catch) pr.catch(function () { }); } catch (e) { }
     if (R.segs) { R.finishing = true; return doFinish(); }
     try { R.rec.stop(); } catch (e) { }
   }
@@ -552,6 +568,7 @@
     if (!REC) return; var R = REC; REC = null; ED = null; clearInterval(R.clk); W.cancelAnimationFrame(R.mraf); try { if (R.ac) R.ac.close(); } catch (e) { }
     try { if (R.rec && R.rec.state !== 'inactive') { R.rec.onstop = null; R.rec.stop(); } } catch (e) { }
     if (R.stream) R.stream.getTracks().forEach(function (k) { k.stop(); }); if (R.mic) R.mic.getTracks().forEach(function (k) { k.stop(); }); try { W.speechSynthesis.cancel(); } catch (e) { }
+    if (navigator.audioSession && navigator.audioSession.type !== 'auto') micSess('auto');
     try { R.v.pause(); R.v.removeAttribute('src'); R.v.load(); } catch (e) { } R.el.remove(); paint();
   }
   function go(d) { var R = REC, n = texts().length; if (!R || R.state !== 'idle' || n < 2) return; R.i = (R.i + d + n) % n; recPaint(); }

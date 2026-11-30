@@ -95,10 +95,12 @@
   }
   async function startRec() {
     const mime = pickMime(); if (!mime || !navigator.mediaDevices) return paintPage(t('mic'));
-    let s; try { s = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { return paintPage(t('mic')); }
+    /* 1 Dec 2026 mic fix: leave the app's 'ambient' audio session first (iPhone refuses the microphone while it is set, mic-session.js) */
+    const MS = window.LowiMicSession; if (MS) MS.begin(); let ended = false; const sessEnd = () => { if (MS && !ended) { ended = true; MS.end(); } };
+    let s; try { s = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { sessEnd(); return paintPage(t('mic')); }
     chunks = []; rec = new MediaRecorder(s, { mimeType: mime, audioBitsPerSecond: 48000 }); rec.__mime = mime.split(';')[0];
     rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
-    rec.onstop = () => { s.getTracks().forEach(x => x.stop()); blob = new Blob(chunks, { type: rec.__mime }); blob.__mime = rec.__mime; if (blobUrl) URL.revokeObjectURL(blobUrl); blobUrl = URL.createObjectURL(blob); rec = null; clearInterval(recT); paintPage(); };
+    rec.onstop = () => { s.getTracks().forEach(x => x.stop()); sessEnd(); blob = new Blob(chunks, { type: rec.__mime }); blob.__mime = rec.__mime; if (blobUrl) URL.revokeObjectURL(blobUrl); blobUrl = URL.createObjectURL(blob); rec = null; clearInterval(recT); paintPage(); };
     rec.start(); recStart = Date.now(); clearInterval(recT); recT = setInterval(() => { if (!rec) return clearInterval(recT); if (Date.now() - recStart > MAX_S * 1000) rec.stop(); else paintPage(); }, 1000); paintPage();
   }
   const b64 = b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = no; r.readAsDataURL(b); });

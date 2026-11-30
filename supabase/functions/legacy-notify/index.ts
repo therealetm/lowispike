@@ -3,6 +3,7 @@
      urgent push: "<keeper> told LOWiSPIKE you passed away. If that's wrong, open the app and tap I'm still here." Once per report.
    - POST {a:"tick"} (pg_cron every hour; harmless for anyone else: every step is once only): a reminder to the owner after 1 day
      and 5 days of an open report, and when the words open, one push to each app account in the owner's tree.
+   - POST {a:"ask", tok, to} (30 Nov 2026): the asker added `to` to their family tree; one push asks them to join trees.
    Pushes use the n1_push subscriptions of each account (the same rows n1-push keeps), in that phone's language. */
 import { push, type Row } from "../n1-push/logic.ts";
 
@@ -29,6 +30,7 @@ const lg = (r: Row): L => { const l = String(r.lang || "en").slice(0, 2); return
 const W = {
   claim: { en: ["Are you still here?", "{n} told LOWiSPIKE that you passed away. If that's wrong, open the app and tap I'm still here."], de: ["Bist du noch da?", "{n} hat LOWiSPIKE gesagt, dass du gestorben bist. Wenn das nicht stimmt, öffne die App und tipp auf Ich bin noch da."], es: ["¿Sigues aquí?", "{n} le dijo a LOWiSPIKE que falleciste. Si no es así, abre la app y toca Sigo aquí."] },
   remind: { en: ["Please tap I'm still here", "Your last words open on {d} unless you tap I'm still here in LOWiSPIKE."], de: ["Bitte tipp auf Ich bin noch da", "Deine letzten Worte öffnen sich am {d}, wenn du in LOWiSPIKE nicht auf Ich bin noch da tippst."], es: ["Toca Sigo aquí, por favor", "Tus últimas palabras se abren el {d} si no tocas Sigo aquí en LOWiSPIKE."] },
+  ask: { en: ["{n} added you to the family tree", "Open LOWiSPIKE to join your trees. Then you both see each other's family."], de: ["{n} hat dich zum Familienbaum hinzugefügt", "Öffne LOWiSPIKE, um eure Bäume zu verbinden. Dann seht ihr beide die Familie des anderen."], es: ["{n} te añadió a su árbol familiar", "Abre LOWiSPIKE para unir vuestros árboles. Así los dos veis la familia del otro."] },
   open: { en: ["{n} left words for you", "Open LOWiSPIKE to read what {n} wanted you to know."], de: ["{n} hat dir Worte hinterlassen", "Öffne LOWiSPIKE und lies, was {n} dir sagen wollte."], es: ["{n} te dejó unas palabras", "Abre LOWiSPIKE para leer lo que {n} quería que supieras."] },
 } as const;
 const fill = (s: string, v: Record<string, string>) => s.replace(/\{(\w)\}/g, (_m, k) => v[k] ?? "");
@@ -56,6 +58,17 @@ async function report(b: Record<string, unknown>) {
   await db("/rest/v1/legacy_claims?id=eq." + c[0].id, { method: "PATCH", body: JSON.stringify({ pushed_at: new Date().toISOString() }) });
   const p = await db("/rest/v1/profiles?select=name&id=eq." + me);
   return J({ ok: true, sent: await tell(owner, "claim", { n: nameOf(p[0] && p[0].name) }, 7 * 86400) });
+}
+
+/* 30 Nov 2026: someone added an app member to their family tree and asked to join trees: one push to the asked person, once */
+async function ask(b: Record<string, unknown>) {
+  const me = await who(b.tok); if (!me) return J({ ok: false, err: "login" }, 401);
+  const to = String(b.to || ""); if (!UUID.test(to)) return J({ ok: false, err: "to" }, 400);
+  const l = await db("/rest/v1/life_tree_links?select=a&a=eq." + me + "&b=eq." + to + "&status=eq.asked&pushed_at=is.null&limit=1");
+  if (!l.length) return J({ ok: true, sent: 0, why: "none" });
+  await db("/rest/v1/life_tree_links?a=eq." + me + "&b=eq." + to, { method: "PATCH", body: JSON.stringify({ pushed_at: new Date().toISOString() }) });
+  const p = await db("/rest/v1/profiles?select=name&id=eq." + me);
+  return J({ ok: true, sent: await tell(to, "ask", { n: nameOf(p[0] && p[0].name) }, 7 * 86400) });
 }
 
 async function tick() {
@@ -93,6 +106,7 @@ Deno.serve(async req => {
   try {
     if (b.a === "report") return await report(b);
     if (b.a === "tick") return await tick();
+    if (b.a === "ask") return await ask(b);
     return J({ ok: false, err: "action" }, 400);
   } catch (e) { return J({ ok: false, err: String((e as Error).message || e).slice(0, 120) }, 500); }
 });

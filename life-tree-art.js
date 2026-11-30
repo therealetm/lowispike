@@ -30,22 +30,29 @@
     /* generations: +3 great-grandchildren ... -4 great-great-grandparents (0 = your own row); friends live in their own tree */
     const GEN = { partner: 0, sibling: 0, cousin: 0, other_family: 0, child: 1, niece_nephew: 1, grandchild: 2, great_grandchild: 3,
         parent: -1, aunt_uncle: -1, grandparent: -2, great_grandparent: -3, great_great_grandparent: -4, friend: 9 };
+    /* the one-title-per-person words (30 Nov 2026, night); life-tree.js also passes each person's gen */
+    [['mother father stepmother stepfather aunt uncle mother_in_law father_in_law', -1], ['grandmother grandfather', -2], ['great_grandmother great_grandfather', -3],
+        ['great_great_grandmother great_great_grandfather', -4], ['wife husband sister brother half_sister half_brother stepsister stepbrother cousin_f sister_in_law brother_in_law', 0],
+        ['daughter son stepdaughter stepson niece nephew daughter_in_law son_in_law', 1], ['granddaughter grandson', 2], ['great_granddaughter great_grandson', 3]]
+        .forEach(([ids, g]) => ids.split(' ').forEach(id => { GEN[id] = g; }));
 
-    /* ---------- where everyone hangs (world units = CSS px at zoom 1; the world is as wide as the screen) ---------- */
+    /* ---------- where everyone hangs (world units = CSS px at zoom 1; the world is as wide as the screen) ----------
+       30 Nov 2026, night (Emmanuel: "everyone that's alive should be on the tree. Only the people that are dead go into the roots"):
+       the living hang in the crown, a row per generation (the youngest at the top, the oldest just above the trunk, you in your own
+       row); the people who passed away rest in the roots, a row per generation (the oldest deepest). The Friends tree has no roots. */
+    const genOf = p => p.gen != null ? p.gen : (GEN[p.rel] != null ? GEN[p.rel] : 0);
     function layout(people, w, opts) {
         opts = opts || {};
         const k = w / 390, cx = w / 2, friends = opts.mode === 'friends';
-        const size = 46 * k, meSize = 64 * k, rowH = size + 50 * k, gapX = size + 32 * k, hangT = 20 * k;
-        const gens = {};
-        (people || []).forEach(p => { const g = friends ? 1 : (GEN[p.rel] != null ? GEN[p.rel] : 0); if (!friends && g === 9) return; (gens[g] = gens[g] || []).push(p); });
-        const jit = (id, n) => (hash(id + ':' + n) % 1000) / 1000 - 0.5;
-        /* the crown: rows from the top (youngest) down to your own generation */
-        const crownGens = friends ? [1] : [3, 2, 1, 0].filter(g => gens[g] && gens[g].length);
-        const top = 34 * k;
-        let rows = [];
+        const size = 46 * k, meSize = 60 * k, rowH = size + 50 * k, gapX = size + 32 * k, hangT = 20 * k;
         const cap = avail => Math.max(1, Math.floor((avail - size) / (gapX + 8 * k)) + 1);
-        /* the crown's outline depends on how many rows it has, and a row's room on the outline: settle it in a few passes */
-        let R = 3, ell = null;
+        const jit = (id, n) => (hash(id + ':' + n) % 1000) / 1000 - 0.5;
+        const alive = {}, gone = {};
+        (people || []).forEach(p => { const g = friends ? 1 : genOf(p); if (!friends && g === 9) return; const box = !friends && p.gone ? gone : alive; (box[g] = box[g] || []).push(p); });
+        /* the crown: you are always there, in your own row */
+        const crownGens = friends ? [1, 0] : Object.keys(alive).map(Number).concat([0]).filter((g, i, a) => a.indexOf(g) === i).sort((a, b) => b - a);
+        const top = 34 * k;
+        let rows = [], R = 3, ell = null;
         for (let pass = 0; pass < 4; pass++) {
             const ry = Math.max(3, R) * rowH / 2 + 70 * k, cy = top + ry - 20 * k;
             ell = { cx, cy, rx: w * 0.49, ry };
@@ -53,13 +60,18 @@
             let i = 0;
             const yOf = r => top + 40 * k + size / 2 + r * rowH + (R < 3 ? (3 - R) * rowH / 2 : 0);
             crownGens.forEach(g => {
-                const list = gens[g].slice();
-                if (g === 0) list.sort((a, b) => (b.rel === 'partner') - (a.rel === 'partner'));
-                let j = 0;
-                while (j < list.length) {
+                let list = (alive[g] || []).slice();
+                const withMe = g === 0;
+                if (withMe) list.sort((a, b) => (/^(wife|husband|partner)$/.test(b.rel)) - (/^(wife|husband|partner)$/.test(a.rel)));
+                if (friends && g === 0) list = [];
+                let j = 0, first = true;
+                while (j < list.length || (withMe && first)) {
                     const y = yOf(i), dy = (y - ell.cy) / ell.ry, avail = Math.max(w * 0.46, 2 * ell.rx * Math.sqrt(Math.max(0, 1 - dy * dy)) - 16 * k);
-                    const n = Math.min(list.length - j, cap(avail) - (g === 0 ? 1 : 0) || 1);
-                    rows.push({ gen: g, y, avail, items: list.slice(j, j + n) }); j += n; i++;
+                    /* your own row: you in the middle, the others on both sides, only as many as fit beside you */
+                    const first0 = (meSize + size) / 2 + 28 * k, perSide = 1 + Math.max(0, Math.floor((Math.min(avail / 2, w / 2 - 22 * k - size / 2) - first0) / (gapX * 1.05)));
+                    const room = withMe && first ? 2 * perSide : cap(avail);
+                    const n = Math.min(list.length - j, Math.max(withMe && first ? 0 : 1, room));
+                    rows.push({ gen: g, y, avail, items: list.slice(j, j + n), me: withMe && first }); j += n; i++; first = false;
                 }
             });
             const need = Math.max(1, i);
@@ -67,37 +79,43 @@
             R = Math.max(need, 1);
         }
         const out = [];
+        let me = null;
         rows.forEach((r, ri) => {
             const n = r.items.length, sp = Math.min(gapX * 1.35, (r.avail - size) / Math.max(1, n - 1 || 1));
-            const centreGap = r.gen === 0 && !friends; /* the trunk comes up the middle of your own row */
+            if (r.me) {
+                me = { x: cx, y: r.y };
+                r.items.forEach((p, i) => { const side = i % 2 === 0 ? 1 : -1, s2 = Math.floor(i / 2); const x = cx + side * ((meSize + size) / 2 + 28 * k + s2 * gapX * 1.05) + jit(p.id, 1) * 8 * k;
+                    out.push({ p, gen: r.gen, x: clamp(x, size / 2 + 22 * k, w - size / 2 - 22 * k), y: r.y + jit(p.id, 2) * 16 * k }); });
+                return;
+            }
             r.items.forEach((p, i) => {
-                let x;
-                if (centreGap) { const side = i % 2 === 0 ? 1 : -1, s = Math.floor(i / 2); x = cx + side * (size * 0.95 + s * gapX * 1.05 + 6 * k); }
-                else x = n === 1 ? cx + (ri % 2 ? 1 : -1) * w * 0.08 : cx + (i - (n - 1) / 2) * sp;
+                let x = n === 1 ? cx + (ri % 2 ? 1 : -1) * w * 0.12 : cx + (i - (n - 1) / 2) * sp;
                 x += jit(p.id, 1) * 10 * k; const y = r.y + jit(p.id, 2) * 18 * k;
                 out.push({ p, gen: r.gen, x: clamp(x, size / 2 + 22 * k, w - size / 2 - 22 * k), y });
             });
         });
         const crownBottom = Math.max(ell.cy + ell.ry * 0.62, rows.length ? rows[rows.length - 1].y + size * 0.9 : 0);
-        const trunkTop = crownBottom - 18 * k, ground = trunkTop + 170 * k;
-        /* the roots: a row per generation, each deeper and wider */
-        const rootGens = friends ? [] : [-1, -2, -3, -4].filter(g => gens[g] && gens[g].length);
-        let y = ground + meSize / 2 + 62 * k + size / 2;
+        const trunkTop = crownBottom - 18 * k, ground = trunkTop + 150 * k;
+        /* the roots: the people who passed away, a row per generation, the oldest deepest */
+        const rootGens = friends ? [] : Object.keys(gone).map(Number).sort((a, b) => b - a);
+        let y = ground + 70 * k + size / 2;
         rootGens.forEach((g, gi) => {
-            const list = gens[g], c = cap(w * 0.94);
+            const list = gone[g], c = cap(w * 0.94);
             for (let j = 0; j < list.length; j += c) {
                 const part = list.slice(j, j + c), n = part.length, sp = Math.min(gapX * 1.3, (w * 0.94 - size) / Math.max(1, n - 1));
                 part.forEach((p, i) => {
                     let x = n === 1 ? cx + (gi % 2 ? 1 : -1) * w * 0.2 : cx + (i - (n - 1) / 2) * sp;
                     x += jit(p.id, 1) * 10 * k;
-                    out.push({ p, gen: g, x: clamp(x, size / 2 + 22 * k, w - size / 2 - 22 * k), y: y + jit(p.id, 2) * 16 * k });
+                    out.push({ p, gen: g, gone: true, x: clamp(x, size / 2 + 22 * k, w - size / 2 - 22 * k), y: y + jit(p.id, 2) * 16 * k });
                 });
                 y += rowH;
             }
         });
-        const h = Math.round(Math.max(rootGens.length ? y - rowH + size / 2 + 70 * k : 0, ground + 230 * k));
+        const h = Math.round(Math.max(rootGens.length ? y - rowH + size / 2 + 70 * k : 0, ground + 200 * k));
         out.forEach(o => { o.hang = { x: o.x, y: o.y - size / 2 - hangT }; });
-        return { w, h, k, size, meSize, hangT, cx, crown: ell, trunkTop, ground, me: { x: cx, y: ground }, disc: { x: cx, y: ell.cy, r: Math.min(w * 0.48, Math.max(ell.rx, ell.ry) * 0.98) }, nodes: out, mode: friends ? 'friends' : 'family' };
+        me = me || { x: cx, y: crownBottom - size };
+        me.hang = { x: me.x, y: me.y - meSize / 2 - hangT };
+        return { w, h, k, size, meSize, hangT, cx, crown: ell, trunkTop, ground, me, disc: { x: cx, y: ell.cy, r: Math.min(w * 0.48, Math.max(ell.rx, ell.ry) * 0.98) }, nodes: out, mode: friends ? 'friends' : 'family' };
     }
 
     /* ---------- a tree that grows (space colonisation) ----------
@@ -174,18 +192,23 @@
             if (py > L.trunkTop - 6 * k) continue;
             T.push({ x: px, y: py }); i++;
         }
-        L.nodes.filter(n => n.gen >= 0).forEach(n => T.push({ x: n.hang.x, y: n.hang.y, id: n.p.id }));
-        const seeds = []; for (let i = 0; i <= 5; i++) seeds.push({ x: cx + (R() - 0.5) * 2 * k, y: L.trunkTop + 40 * k - i * 9 * k });
-        const crown = colonize(R, seeds, T, { D: 7 * k, di: 64 * k, dk: 9 * k, lean: [0, -0.12], wind: 0.6, maxIt: 420, tip: 0.42 * k, maxR: 14 * k });
+        L.nodes.filter(n => !n.gone).forEach(n => T.push({ x: n.hang.x, y: n.hang.y, id: n.p.id }));
+        T.push({ x: L.me.hang.x, y: L.me.hang.y, id: '__me' });
+        /* the trunk is the tree's own wood: the growth starts on the ground and rises as one stem, so it is thickest at the foot */
+        const seeds = []; for (let y = L.ground; y >= L.trunkTop; y -= 9 * k) seeds.push({ x: cx + Math.sin(y * 0.02) * 3 * k, y });
+        const crown = colonize(R, seeds, T, { D: 7 * k, di: 64 * k, dk: 9 * k, lean: [0, -0.12], wind: 0.6, maxIt: 420, tip: 0.45 * k, maxR: 22 * k });
+        /* a real trunk: wide at the foot, still strong where it opens into the crown */
+        for (let i = 0; i < seeds.length; i++) crown.nodes[i].r = Math.max(crown.nodes[i].r, (7 - 3 * i / Math.max(1, seeds.length - 1)) * k);
         /* roots: a fan widening downwards, every ancestor's thread top is one */
         const RT = [], depth = L.h - L.ground - 24 * k, nR = Math.round(clamp(depth * L.w / (380 * k * k), 220, 760));
         for (let i = 0; i < nR; i++) {
             const t = Math.pow(R(), 0.85), py = L.ground + 26 * k + t * depth, hw = L.w * (0.1 + 0.4 * Math.min(1, t * 1.6));
             RT.push({ x: cx + (R() * 2 - 1) * hw, y: py });
         }
-        L.nodes.filter(n => n.gen < 0).forEach(n => RT.push({ x: n.hang.x, y: n.hang.y, id: n.p.id }));
+        L.nodes.filter(n => n.gone).forEach(n => RT.push({ x: n.hang.x, y: n.hang.y, id: n.p.id }));
         const rseeds = []; for (let i = 0; i <= 3; i++) rseeds.push({ x: cx, y: L.ground - 14 * k + i * 9 * k });
-        const roots = colonize(R, rseeds, RT, { D: 7.5 * k, di: 60 * k, dk: 10 * k, lean: [0, 0.08], wind: 0.9, maxIt: 420, tip: 0.4 * k, maxR: 12 * k });
+        const roots = colonize(R, rseeds, RT, { D: 7.5 * k, di: 60 * k, dk: 10 * k, lean: [0, 0.08], wind: 0.9, maxIt: 420, tip: 0.4 * k, maxR: 16 * k });
+        for (let i = 0; i < rseeds.length; i++) roots.nodes[i].r = Math.max(roots.nodes[i].r, 7 * k);
         return { crown, roots };
     }
 
@@ -240,34 +263,18 @@
             }
         });
 
-        /* 5. crystal trunk: flared foot, slim waist, opening where the crown leaves; facets and twisting gold veins */
-        const tw0 = w * 0.085, top = L.trunkTop + 6 * k, bot = L.ground + 4 * k, H0 = bot - top;
-        const half = t => w * (0.046 + 0.08 * Math.pow(1 - Math.min(1, t / 0.34), 2.2) + 0.03 * Math.pow(Math.max(0, (t - 0.72) / 0.28), 1.8));
-        const trunkPath = () => { x.beginPath(); for (let i = 0; i <= 40; i++) { const t = i / 40; x.lineTo(cx - half(t), bot - t * H0); } for (let i = 40; i >= 0; i--) { const t = i / 40; x.lineTo(cx + half(t), bot - t * H0); } x.closePath(); };
-        g = x.createLinearGradient(cx - tw0, 0, cx + tw0, 0);
-        g.addColorStop(0, '#071a52'); g.addColorStop(0.3, '#1c5fd0'); g.addColorStop(0.5, '#56b6ff'); g.addColorStop(0.7, '#1c5fd0'); g.addColorStop(1, '#06143e');
-        x.fillStyle = g; trunkPath(); x.fill();
-        x.save(); trunkPath(); x.clip();
-        for (let i = 0; i < 34; i++) {
-            const fy = lerp(bot, top, R()), fx = cx + (R() - 0.5) * tw0 * 1.8, s = (8 + R() * 18) * k;
-            x.fillStyle = R() < 0.5 ? 'rgba(160,220,255,0.13)' : 'rgba(0,10,50,0.18)';
-            x.beginPath(); x.moveTo(fx, fy - s); x.lineTo(fx + s * 0.6, fy); x.lineTo(fx, fy + s * 0.9); x.lineTo(fx - s * 0.5, fy + s * 0.1); x.closePath(); x.fill();
+        /* 5. the trunk is gold wood grown with the crown (no crystal cylinder since 30 Nov 2026, night: Emmanuel "the blue part looks
+           like a cylinder ... kick it out ... the gold stuff is enough"); a warm glow along it */
+        const top = L.trunkTop, bot = L.ground;
+        /* the trunk: gold strands twisting round each other (like roots braided into one), wide at the foot, gathering at the top */
+        const strands = 7;
+        for (let sI = 0; sI < strands; sI++) {
+            const pts = [], ph = sI / strands * TAU;
+            for (let i = 0; i <= 40; i++) { const t = i / 40, wdt = (17 - 9 * Math.pow(t, 0.7) + 12 * Math.pow(1 - t, 6)) * k; pts.push({ x: cx + Math.sin(t * 5.2 + ph) * wdt, y: lerp(bot + 6 * k, top - 4 * k, t), r: (2.6 - 0.9 * t) * k }); }
+            const nodes = pts.map((q, i) => ({ x: q.x, y: q.y, r: q.r, p: i - 1, kids: [] }));
+            branches(x, nodes, k, 0.5 * k, 1);
         }
-        /* twisting gold veins */
-        x.lineCap = 'round';
-        for (let v = 0; v < 6; v++) {
-            x.strokeStyle = 'rgba(214,168,72,0.55)'; x.lineWidth = 1.4 * k; x.beginPath();
-            for (let i = 0; i <= 50; i++) { const t = i / 50; x.lineTo(cx + Math.sin(t * 6.2 + v * 1.05) * half(t) * 0.97, bot - t * H0); }
-            x.stroke();
-        }
-        x.restore();
-        x.strokeStyle = 'rgba(170,225,255,0.75)'; x.lineWidth = 1.2 * k; trunkPath(); x.stroke();
-        /* where the trunk opens, the crown's first limbs rise out of it (drawn again over the rim so they grow from inside) */
-        branches(x, T.crown.nodes, k, 0.4 * k, 1, n => n.y > top - 30 * k);
-        g = x.createRadialGradient(cx, lerp(bot, top, 0.45), 0, cx, lerp(bot, top, 0.45), w * 0.3);
-        g.addColorStop(0, 'rgba(90,170,255,0.16)'); g.addColorStop(1, 'rgba(90,170,255,0)');
-        x.globalCompositeOperation = 'lighter'; x.fillStyle = g; x.fillRect(cx - w * 0.3, lerp(bot, top, 0.45) - w * 0.3, w * 0.6, w * 0.6); x.globalCompositeOperation = 'source-over';
-        return { half, top, bot, glints };
+        return { top, bot, glints };
     }
 
     /* ---------- the live galaxy (screen space, the galaxy world seen from far out) ---------- */
@@ -354,29 +361,12 @@
 
     /* ---------- live layer on the tree (world space) ---------- */
     function live(x, L, S, paths, sparks, t) {
-        const k = L.k, cx = L.cx, top = S.top, bot = S.bot, H0 = bot - top, hf = S.half;
-        /* DNA helix inside the trunk */
-        const seg = 80, ampAt = u => hf(u) * 0.62, yAt = u => bot - 14 * k - u * (H0 - 30 * k);
-        const strand = (ph, back) => {
-            for (let i = 0; i < seg; i++) {
-                const t0 = i / seg, t1 = (i + 1) / seg, a0 = t0 * 9 + t * 1.4 + ph, a1 = t1 * 9 + t * 1.4 + ph, z = Math.cos(a0);
-                if ((z < 0) !== back) continue;
-                x.strokeStyle = back ? 'rgba(210,160,70,0.5)' : 'rgba(255,222,140,1)'; x.lineWidth = (back ? 1.8 : 3.2) * k;
-                x.beginPath(); x.moveTo(cx + Math.sin(a0) * ampAt(t0), yAt(t0)); x.lineTo(cx + Math.sin(a1) * ampAt(t1), yAt(t1)); x.stroke();
-            }
-        };
-        x.lineCap = 'round';
-        strand(0, true); strand(Math.PI, true);
-        for (let i = 0; i < 22; i++) {
-            const tt = (i + 0.5) / 22, a = tt * 9 + t * 1.4, yy = yAt(tt), am = ampAt(tt);
-            x.strokeStyle = 'rgba(255,232,175,' + (0.3 + 0.45 * Math.abs(Math.cos(a))).toFixed(2) + ')'; x.lineWidth = 1.4 * k;
-            x.beginPath(); x.moveTo(cx + Math.sin(a) * am, yy); x.lineTo(cx - Math.sin(a) * am, yy); x.stroke();
-        }
-        strand(0, false); strand(Math.PI, false);
+        const k = L.k, cx = L.cx, top = S.top, bot = S.bot;
         x.globalCompositeOperation = 'lighter';
-        const gy = lerp(bot, top, 0.5), glow = x.createRadialGradient(cx, gy, 0, cx, gy, L.w * 0.16);
-        glow.addColorStop(0, 'rgba(255,210,120,' + (0.16 + 0.06 * Math.sin(t * 1.3)).toFixed(3) + ')'); glow.addColorStop(1, 'rgba(255,210,120,0)');
-        x.fillStyle = glow; x.fillRect(cx - L.w * 0.16, gy - L.w * 0.16, L.w * 0.32, L.w * 0.32);
+        /* the tree breathes: a slow warm light rising up the trunk */
+        const gy = lerp(bot, top, (t * 0.12) % 1), glow = x.createRadialGradient(cx, gy, 0, cx, gy, 40 * k);
+        glow.addColorStop(0, 'rgba(255,225,150,0.35)'); glow.addColorStop(1, 'rgba(255,210,120,0)');
+        x.fillStyle = glow; x.fillRect(cx - 40 * k, gy - 40 * k, 80 * k, 80 * k);
         /* life flowing out to every person */
         Object.keys(paths).forEach((id, j) => {
             const p = paths[id]; if (!p || p.length < 2) return;
@@ -399,7 +389,7 @@
     const CACHE = {}, CAMS = {};
     const MAXPX = 6e6;
     function build(people, w, mode) {
-        const key = mode + '|' + w + '|' + people.map(p => p.id + p.rel).join(',');
+        const key = mode + '|' + w + '|' + people.map(p => p.id + p.rel + (p.gone ? 'x' : '')).join(',');
         if (CACHE[key]) return CACHE[key];
         const L = layout(people, w, { mode });
         const T = grow(L, hash(key) ^ 0x51ed);
@@ -408,7 +398,7 @@
         const sx = still.getContext('2d'); sx.scale(sc, sc);
         const S = paintStatic(sx, L, T, hash(key));
         const paths = {};
-        L.nodes.forEach(n => { const tr = n.gen < 0 ? T.roots : T.crown, i = tr.reached[n.p.id]; if (i == null) return; const p = pathTo(tr.nodes, i); p.push([n.hang.x, n.hang.y]); paths[n.p.id] = p.filter((_, j) => j % 2 === 0 || j === p.length - 1); });
+        L.nodes.forEach(n => { const tr = n.gone ? T.roots : T.crown, i = tr.reached[n.p.id]; if (i == null) return; const p = pathTo(tr.nodes, i); p.push([n.hang.x, n.hang.y]); paths[n.p.id] = p.filter((_, j) => j % 2 === 0 || j === p.length - 1); });
         /* a branch reached no-one (should not happen): a thread from the nearest node, so nobody floats */
         const entry = CACHE[key] = { L, T, S, still, sc, paths };
         const keys = Object.keys(CACHE); if (keys.length > 3) delete CACHE[keys[0]];
@@ -430,13 +420,13 @@
         const x = cv.getContext('2d');
         const GX = galaxy(vw, vh, dpr, hash('galaxy' + vw) ^ 77);
         /* people: glass ornaments hanging from the branches; you sit at the foot of the trunk */
-        const nodes = L.nodes.map(n => ({ x: n.x, y: n.hang.y, p: n.p, size: L.size })).concat([{ me: true, x: L.me.x, y: L.me.y - L.meSize / 2, size: L.meSize }]);
+        const nodes = L.nodes.map(n => ({ x: n.x, y: n.hang.y, p: n.p, size: L.size, gone: n.gone })).concat([{ me: true, x: L.me.x, y: L.me.hang.y, size: L.meSize }]);
         nodes.forEach((n, i) => {
             const b = D.createElement(n.me ? 'div' : 'button');
             if (!n.me) { b.type = 'button'; b.setAttribute('data-tol', 'person'); b.setAttribute('data-id', n.p.id); b.setAttribute('aria-label', n.p.label || n.p.name); }
-            b.className = 'tol-med' + (n.me ? ' tol-me' : ' tol-orn') + (n.p && n.p.died ? ' tol-gone' : '');
-            b.style.left = n.x + 'px'; b.style.top = n.y + 'px'; b.style.setProperty('--s', n.size + 'px'); b.style.setProperty('--th', (n.me ? 0 : L.hangT) + 'px');
-            if (!n.me) b.style.setProperty('--d', (-(hash(n.p.id) % 4000) / 1000).toFixed(2) + 's');
+            b.className = 'tol-med tol-orn' + (n.me ? ' tol-me' : '') + (n.gone ? ' tol-gone' : '') + (n.p && n.p.joined ? ' tol-joined' : '');
+            b.style.left = n.x + 'px'; b.style.top = n.y + 'px'; b.style.setProperty('--s', n.size + 'px'); b.style.setProperty('--th', L.hangT + 'px');
+            b.style.setProperty('--d', (-(hash(n.me ? 'me' : n.p.id) % 4000) / 1000).toFixed(2) + 's');
             const img = n.me ? o.me && o.me.img : n.p.img, name = n.me ? (o.me && o.me.label) || '' : n.p.name;
             b.innerHTML = '<span class="tol-orb">' + (img ? '<img src="' + String(img).replace(/"/g, '&quot;') + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '<b>' + esc(initials(n.me ? (o.me && o.me.name) || name : name)) + '</b>') + (n.p && n.p.keeper ? '<i class="tol-shield"></i>' : '') + '</span>' +
                 '<span class="tol-nm">' + esc(String(name).split(' ')[0]) + '</span>' + (n.p && n.p.sub ? '<small class="tol-rl">' + esc(n.p.sub) + '</small>' : '');
@@ -471,7 +461,7 @@
             x.drawImage(E.still, 0, 0, L.w, L.h);
             live(x, L, E.S, E.paths, E.S.glints, reduced ? 1.2 : t);
             stage.style.transform = 'translate(' + cam.tx.toFixed(2) + 'px,' + cam.ty.toFixed(2) + 'px) scale(' + cam.z.toFixed(4) + ')';
-            host.classList.toggle('tol-far', cam.z < 0.62);
+            host.classList.toggle('tol-far', cam.z < 0.45);
             CAMS[camKey] = { z: cam.z, tx: cam.tx, ty: cam.ty };
             dirty = false;
         };

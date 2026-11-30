@@ -207,3 +207,15 @@ html.tol-on #tabbar{visibility:hidden}
 .tol-gsh .tol-shc{max-height:100%;border-radius:0;padding-top:calc(16px + env(safe-area-inset-top,0px));background:radial-gradient(90% 50% at 50% 12%,rgba(255,214,120,.16),rgba(255,214,120,0) 70%),linear-gradient(180deg,#0d1a3d,#050913)}
 .tol-gsh{align-items:stretch}
 @media (prefers-reduced-motion:reduce){.tol-gangel.talk .tol-halo{animation:none}}
+/* 30 Nov 2026 (night): joined trees and one title per person */
+.tol-ask{border-radius:20px;padding:14px;background:linear-gradient(180deg,rgba(255,214,120,.22),rgba(16,30,62,.92));border:1px solid rgba(255,220,140,.6);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.tol-ask b{display:block;font-size:17px;line-height:1.3}
+.tol-ask p{margin:6px 0 10px;font-size:15px;line-height:1.4;color:#e6eefc}
+.tol-ask .tol-big{margin:0}
+.tol-full > .tol-ask{position:absolute;z-index:3;left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));bottom:calc(86px + env(safe-area-inset-bottom,0px))}
+.tol-rgh{margin:14px 2px 6px;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--tol-mint);font-weight:700}
+.tol-rgh:first-of-type{margin-top:4px}
+.tol-gonesw{border-color:rgba(200,190,170,.45);background:rgba(200,190,170,.07)}
+.tol-joined .tol-orb{border-style:dashed}
+.tol-ov button.tol-tab{white-space:nowrap}
+.tol-tabs:has(.tol-tab:nth-child(3)) button.tol-tab{font-size:14px;padding:6px 4px}

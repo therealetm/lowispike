@@ -16,13 +16,17 @@ const A = W.LowiTreeArt;
 
 const fam = rels => rels.map((r, i) => ({ id: 'p' + i, rel: r, name: 'P' + i }));
 
-test('layout: descendants and your generation in the crown, ancestors in the roots by generation, you where roots meet the trunk', () => {
-    const L = A.layout(fam(['great_grandchild', 'grandchild', 'child', 'partner', 'sibling', 'parent', 'grandparent', 'great_grandparent', 'great_great_grandparent']), 390);
+test('layout: the living hang in the crown by generation (youngest on top, you in your own row), the people who passed away rest in the roots (oldest deepest)', () => {
+    /* changed 30 Nov 2026 (night, Emmanuel: "everyone that's alive should be on the tree. Only the people that are dead go into the roots") */
+    const ppl = fam(['great_grandson', 'granddaughter', 'son', 'wife', 'sister', 'mother', 'grandfather', 'great_grandmother', 'great_great_grandfather']);
+    ppl[6].gone = true; ppl[7].gone = true; ppl[8].gone = true;
+    const L = A.layout(ppl, 390);
     const at = rel => L.nodes.find(n => n.p.rel === rel);
-    assert.ok(at('great_grandchild').y < at('grandchild').y && at('grandchild').y < at('child').y && at('child').y < at('partner').y, 'crown: youngest on top');
-    assert.ok(at('partner').y < L.trunkTop, 'your own generation in the crown, above the trunk');
-    assert.ok(at('parent').y > L.ground && at('grandparent').y > at('parent').y && at('great_grandparent').y > at('grandparent').y && at('great_great_grandparent').y > at('great_grandparent').y, 'each older generation deeper in the roots');
-    assert.strictEqual(L.me.y, L.ground, 'you sit where the roots meet the trunk');
+    assert.ok(at('great_grandson').y < at('granddaughter').y && at('granddaughter').y < at('son').y && at('son').y < at('wife').y && at('wife').y < at('mother').y, 'crown: youngest on top, living parents above the trunk');
+    assert.ok(Math.abs(at('wife').y - L.me.y) < L.size, 'your partner in your own row');
+    assert.ok(at('mother').y < L.trunkTop, 'a living mother hangs in the crown, not in the ground');
+    assert.ok(at('grandfather').y > L.ground && at('great_grandmother').y > at('grandfather').y && at('great_great_grandfather').y > at('great_grandmother').y, 'the people who passed away in the roots, the oldest deepest');
+    assert.ok(L.nodes.filter(n => n.gone).every(n => n.y > L.ground) && L.nodes.filter(n => !n.gone).every(n => n.y < L.trunkTop), 'alive above, gone below');
     assert.ok(!L.nodes.some(n => n.p.rel === 'friend'), 'friends are not in the family tree');
     const F = A.layout(fam(['friend', 'friend', 'friend', 'child']), 390, { mode: 'friends' });
     assert.strictEqual(F.nodes.length, 4); assert.ok(F.nodes.every(n => n.y < F.trunkTop), 'friends tree: everyone in the crown');
@@ -51,7 +55,8 @@ test('the branches grow (space colonisation): every person is reached by a branc
     assert.ok(g.nodes[0].r > g.nodes[g.nodes.length - 1].r * 3, 'thick at the base, thin at the tips');
     const left = g.nodes.filter(n => n.x < 195).map(n => Math.round(n.x)).sort().join(), right = g.nodes.filter(n => n.x > 195).map(n => Math.round(390 - n.x)).sort().join();
     assert.notStrictEqual(left, right, 'not a mirror image');
-    for (const c of ['/* crown: growth points fill the crown', '/* roots: a fan widening downwards', '/* a gold leaf: an almond with a midrib', '/* 2. celestial disc', '/* double gold rim with ticks */', '/* 5. crystal trunk', '/* twisting gold veins */'])
+    /* changed 30 Nov 2026 (night): no crystal trunk any more ("the gold stuff is enough"); the trunk is braided gold strands */
+    for (const c of ['/* crown: growth points fill the crown', '/* roots: a fan widening downwards', '/* a gold leaf: an almond with a midrib', '/* 2. celestial disc', '/* double gold rim with ticks */', '/* the trunk: gold strands twisting round each other'])
         assert.ok(SRC.includes(c), c);
     assert.doesNotMatch(SRC, /\p{Extended_Pictographic}/u);
 });
@@ -60,7 +65,9 @@ test('live: the galaxy world moves behind the tree, DNA helix, light to every pe
     assert.match(SRC, /\/\* ---------- the live galaxy \(screen space, the galaxy world seen from far out\) ---------- \*\//);
     assert.match(SRC, /threads of light: every cell to its two nearest neighbours/);
     assert.match(SRC, /GX\.draw\(x, reduced \? 3 : t, cam\);/);
-    assert.match(SRC, /\/\* DNA helix inside the trunk \*\//);
+    /* changed 30 Nov 2026 (night): the DNA helix lived in the crystal trunk, which is gone; a warm light rises up the gold trunk instead */
+    assert.doesNotMatch(SRC, /crystal trunk:|DNA helix inside/);
+    assert.match(SRC, /\/\* the tree breathes: a slow warm light rising up the trunk \*\//);
     assert.match(SRC, /\/\* life flowing out to every person \*\//);
     assert.match(SRC, /if \(D\.hidden \|\| \(!dirty && now - last < 33\)\) return;/);
     assert.match(SRC, /if \(!host\.isConnected\) \{ alive = false; return; \}/);

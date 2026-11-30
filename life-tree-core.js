@@ -9,27 +9,92 @@
     const WAIT_ONE = 7, WAIT_TWO = 2; /* days: one keeper's report / after a second keeper's report */
     const MAX_FILE = 52428800;        /* 50 MB, the bucket's limit */
 
-    /* relations, by generation: +3 great-grandchildren ... -4 great-great-grandparents (0 = your own row) */
+    /* relations. 30 Nov 2026 (Emmanuel: "I don't like how it's being lazy, uncle or aunt, sister or brother. No, everyone gets their own
+       title. Mom, dad, sister, brother, like a family tree is supposed to be"): one title per person. Each entry:
+       [id, generation (+ younger, - older, 0 your own row; 9 friend), [EN, DE, ES], up, down, sex, group, legacy].
+       up / down is the path from you in the family (up to a shared ancestor, then down): mother = 1/0, sister = 1/1, aunt = 2/1,
+       cousin = 2/2, niece = 1/2; it lets joined trees say how someone in a relative's tree is related to you (compose()).
+       group sorts the choices on the screen; legacy entries (the first, gender-free words) stay readable for old rows but are no
+       longer offered. */
     const REL = [
-        ['partner', 0, ['Partner', 'Partner', 'Pareja']],
-        ['child', 1, ['Child', 'Kind', 'Hijo o hija']],
-        ['parent', -1, ['Parent', 'Elternteil', 'Padre o madre']],
-        ['sibling', 0, ['Brother or sister', 'Bruder oder Schwester', 'Hermano o hermana']],
-        ['grandparent', -2, ['Grandparent', 'Großelternteil', 'Abuelo o abuela']],
-        ['grandchild', 2, ['Grandchild', 'Enkelkind', 'Nieto o nieta']],
-        /* 30 Nov 2026 (Emmanuel: "my grandma, great-grandma, and ... great-great-grandma") */
-        ['great_grandparent', -3, ['Great-grandparent', 'Urgroßelternteil', 'Bisabuelo o bisabuela']],
-        ['great_great_grandparent', -4, ['Great-great-grandparent', 'Ururgroßelternteil', 'Tatarabuelo o tatarabuela']],
-        ['great_grandchild', 3, ['Great-grandchild', 'Urenkelkind', 'Bisnieto o bisnieta']],
-        ['aunt_uncle', -1, ['Aunt or uncle', 'Tante oder Onkel', 'Tío o tía']],
-        ['cousin', 0, ['Cousin', 'Cousin oder Cousine', 'Primo o prima']],
-        ['niece_nephew', 1, ['Niece or nephew', 'Nichte oder Neffe', 'Sobrino o sobrina']],
-        ['other_family', 0, ['Other family', 'Andere Familie', 'Otra familia']],
-        ['friend', 9, ['Friend', 'Freund oder Freundin', 'Amigo o amiga']]
+        ['mother', -1, ['Mom', 'Mama', 'Mamá'], 1, 0, 'f', 'up'], ['father', -1, ['Dad', 'Papa', 'Papá'], 1, 0, 'm', 'up'],
+        ['stepmother', -1, ['Stepmom', 'Stiefmutter', 'Madrastra'], 1, 0, 'f', 'up'], ['stepfather', -1, ['Stepdad', 'Stiefvater', 'Padrastro'], 1, 0, 'm', 'up'],
+        ['grandmother', -2, ['Grandma', 'Oma', 'Abuela'], 2, 0, 'f', 'up'], ['grandfather', -2, ['Grandpa', 'Opa', 'Abuelo'], 2, 0, 'm', 'up'],
+        ['great_grandmother', -3, ['Great-grandma', 'Uroma', 'Bisabuela'], 3, 0, 'f', 'up'], ['great_grandfather', -3, ['Great-grandpa', 'Uropa', 'Bisabuelo'], 3, 0, 'm', 'up'],
+        ['great_great_grandmother', -4, ['Great-great-grandma', 'Ururoma', 'Tatarabuela'], 4, 0, 'f', 'up'], ['great_great_grandfather', -4, ['Great-great-grandpa', 'Ururopa', 'Tatarabuelo'], 4, 0, 'm', 'up'],
+        ['aunt', -1, ['Aunt', 'Tante', 'Tía'], 2, 1, 'f', 'up'], ['uncle', -1, ['Uncle', 'Onkel', 'Tío'], 2, 1, 'm', 'up'],
+        ['mother_in_law', -1, ['Mother-in-law', 'Schwiegermutter', 'Suegra'], 1, 0, 'f', 'inlaw'], ['father_in_law', -1, ['Father-in-law', 'Schwiegervater', 'Suegro'], 1, 0, 'm', 'inlaw'],
+        ['wife', 0, ['Wife', 'Ehefrau', 'Esposa'], 0, 0, 'f', 'side'], ['husband', 0, ['Husband', 'Ehemann', 'Esposo'], 0, 0, 'm', 'side'], ['partner', 0, ['Partner', 'Partner', 'Pareja'], 0, 0, '', 'side'],
+        ['sister', 0, ['Sister', 'Schwester', 'Hermana'], 1, 1, 'f', 'side'], ['brother', 0, ['Brother', 'Bruder', 'Hermano'], 1, 1, 'm', 'side'],
+        ['half_sister', 0, ['Half-sister', 'Halbschwester', 'Media hermana'], 1, 1, 'f', 'side'], ['half_brother', 0, ['Half-brother', 'Halbbruder', 'Medio hermano'], 1, 1, 'm', 'side'],
+        ['stepsister', 0, ['Stepsister', 'Stiefschwester', 'Hermanastra'], 1, 1, 'f', 'side'], ['stepbrother', 0, ['Stepbrother', 'Stiefbruder', 'Hermanastro'], 1, 1, 'm', 'side'],
+        ['cousin_f', 0, ['Cousin (she)', 'Cousine', 'Prima'], 2, 2, 'f', 'side'], ['cousin', 0, ['Cousin (he)', 'Cousin', 'Primo'], 2, 2, 'm', 'side'],
+        ['sister_in_law', 0, ['Sister-in-law', 'Schwägerin', 'Cuñada'], 1, 1, 'f', 'inlaw'], ['brother_in_law', 0, ['Brother-in-law', 'Schwager', 'Cuñado'], 1, 1, 'm', 'inlaw'],
+        ['daughter', 1, ['Daughter', 'Tochter', 'Hija'], 0, 1, 'f', 'down'], ['son', 1, ['Son', 'Sohn', 'Hijo'], 0, 1, 'm', 'down'],
+        ['stepdaughter', 1, ['Stepdaughter', 'Stieftochter', 'Hijastra'], 0, 1, 'f', 'down'], ['stepson', 1, ['Stepson', 'Stiefsohn', 'Hijastro'], 0, 1, 'm', 'down'],
+        ['niece', 1, ['Niece', 'Nichte', 'Sobrina'], 1, 2, 'f', 'down'], ['nephew', 1, ['Nephew', 'Neffe', 'Sobrino'], 1, 2, 'm', 'down'],
+        ['daughter_in_law', 1, ['Daughter-in-law', 'Schwiegertochter', 'Nuera'], 0, 1, 'f', 'inlaw'], ['son_in_law', 1, ['Son-in-law', 'Schwiegersohn', 'Yerno'], 0, 1, 'm', 'inlaw'],
+        ['granddaughter', 2, ['Granddaughter', 'Enkelin', 'Nieta'], 0, 2, 'f', 'down'], ['grandson', 2, ['Grandson', 'Enkel', 'Nieto'], 0, 2, 'm', 'down'],
+        ['great_granddaughter', 3, ['Great-granddaughter', 'Urenkelin', 'Bisnieta'], 0, 3, 'f', 'down'], ['great_grandson', 3, ['Great-grandson', 'Urenkel', 'Bisnieto'], 0, 3, 'm', 'down'],
+        ['other_family', 0, ['Other family', 'Andere Familie', 'Otra familia'], -1, -1, '', 'other'],
+        ['friend', 9, ['Friend', 'Freund oder Freundin', 'Amigo o amiga'], -1, -1, '', 'friend'],
+        /* the first words (29 Nov 2026), kept for rows made with them */
+        ['parent', -1, ['Parent', 'Elternteil', 'Padre o madre'], 1, 0, '', 'up', 1], ['child', 1, ['Child', 'Kind', 'Hijo o hija'], 0, 1, '', 'down', 1],
+        ['sibling', 0, ['Brother or sister', 'Bruder oder Schwester', 'Hermano o hermana'], 1, 1, '', 'side', 1],
+        ['grandparent', -2, ['Grandparent', 'Großelternteil', 'Abuelo o abuela'], 2, 0, '', 'up', 1], ['grandchild', 2, ['Grandchild', 'Enkelkind', 'Nieto o nieta'], 0, 2, '', 'down', 1],
+        ['great_grandparent', -3, ['Great-grandparent', 'Urgroßelternteil', 'Bisabuelo o bisabuela'], 3, 0, '', 'up', 1],
+        ['great_great_grandparent', -4, ['Great-great-grandparent', 'Ururgroßelternteil', 'Tatarabuelo o tatarabuela'], 4, 0, '', 'up', 1],
+        ['great_grandchild', 3, ['Great-grandchild', 'Urenkelkind', 'Bisnieto o bisnieta'], 0, 3, '', 'down', 1],
+        ['aunt_uncle', -1, ['Aunt or uncle', 'Tante oder Onkel', 'Tío o tía'], 2, 1, '', 'up', 1], ['niece_nephew', 1, ['Niece or nephew', 'Nichte oder Neffe', 'Sobrino o sobrina'], 1, 2, '', 'down', 1]
     ];
+    /* the title shown on the tree (the choice list may say more, like "Cousin (she)") */
+    const SHOWN = { cousin_f: ['Cousin', 'Cousine', 'Prima'], cousin: ['Cousin', 'Cousin', 'Primo'] };
+    const GROUPS = [['up', ['Parents and grandparents', 'Eltern und Großeltern', 'Padres y abuelos']], ['side', ['Partner, brothers, sisters, cousins', 'Partner, Geschwister, Cousins', 'Pareja, hermanos, primos']],
+        ['down', ['Children and grandchildren', 'Kinder und Enkel', 'Hijos y nietos']], ['inlaw', ['In-laws', 'Angeheiratet', 'Familia política']], ['other', ['Other', 'Andere', 'Otros']]];
+    const relOf = id => REL.find(x => x[0] === id) || null;
+    /* how someone in a relative's tree is related to you: you -> X is a, X -> Y is b. Returns a relation id, or '' when the family
+       words run out (then the screen says "Mayfall's mother" instead, which is always true). */
+    function compose(a, b) {
+        const A = relOf(a), B = relOf(b);
+        if (!A || !B || A[3] < 0 || B[3] < 0 || A[6] === 'inlaw' || B[6] === 'inlaw') return '';
+        if (A[0] === 'wife' || A[0] === 'husband' || A[0] === 'partner') { /* my partner's child is my stepchild, the rest are in-laws */
+            if (B[3] === 0 && B[4] === 1) return B[5] === 'f' ? 'stepdaughter' : B[5] === 'm' ? 'stepson' : 'child';
+            if (B[3] === 1 && B[4] === 0) return B[5] === 'f' ? 'mother_in_law' : B[5] === 'm' ? 'father_in_law' : '';
+            if (B[3] === 1 && B[4] === 1) return B[5] === 'f' ? 'sister_in_law' : B[5] === 'm' ? 'brother_in_law' : '';
+            return '';
+        }
+        if (B[0] === 'wife' || B[0] === 'husband' || B[0] === 'partner') { /* the partner of my mother is my stepparent, of my child an in-law */
+            if (A[3] === 1 && A[4] === 0) return B[5] === 'f' ? 'stepmother' : B[5] === 'm' ? 'stepfather' : '';
+            if (A[3] === 0 && A[4] === 1) return B[5] === 'f' ? 'daughter_in_law' : B[5] === 'm' ? 'son_in_law' : '';
+            if (A[3] === 1 && A[4] === 1) return B[5] === 'f' ? 'sister_in_law' : B[5] === 'm' ? 'brother_in_law' : '';
+            return '';
+        }
+        let u, d;
+        if (A[4] === 0) { u = A[3] + B[3]; d = B[4]; }
+        else if (B[3] <= A[4]) { u = A[3]; d = A[4] - B[3] + B[4]; }
+        else { u = A[3] + B[3] - A[4]; d = B[4]; }
+        if (u === 0 && d === 0) return 'me';
+        const sex = B[5];
+        const hit = REL.find(r => r[3] === u && r[4] === d && r[5] === sex && !r[7] && r[6] !== 'inlaw' && !/^(step|half_)/.test(r[0]));
+        if (hit) return hit[0];
+        const any = REL.find(r => r[3] === u && r[4] === d && r[7]);
+        return any ? any[0] : '';
+    }
+    /* the other way round: X calls me their cousin, so X is my cousin too (sex unknown until I choose) */
+    function inverse(id) {
+        const A = relOf(id); if (!A) return 'other_family';
+        if (A[6] === 'friend') return 'friend';
+        if (A[6] === 'side' && A[3] === 0) return 'partner';
+        if (A[3] < 0 || A[6] === 'inlaw') return 'other_family';
+        const hit = REL.find(r => r[3] === A[4] && r[4] === A[3] && r[7]);
+        if (hit) return hit[0];
+        return A[3] === 2 && A[4] === 2 ? 'cousin' : 'other_family';
+    }
     const RELS = REL.map(r => r[0]);
     const genOf = rel => { const r = REL.find(x => x[0] === rel); return r ? r[1] : 0; };
-    const relLabel = (rel, li) => { const r = REL.find(x => x[0] === rel); return r ? r[2][li] || r[2][0] : ''; };
+    const relLabel = (rel, li) => { const r = REL.find(x => x[0] === rel); return r ? ((SHOWN[rel] || r[2])[li] || r[2][0]) : ''; };
+    const choiceLabel = (rel, li) => { const r = relOf(rel); return r ? r[2][li] || r[2][0] : ''; };
+    const offered = group => REL.filter(r => !r[7] && r[6] === group);
 
     /* the last wishes: one question at a time, a few big choices and room for your own words */
     const Q = [
@@ -69,7 +134,7 @@
         if (!name || !RELS.includes(p.rel)) return null;
         const yr = v => { const n = parseInt(v, 10); return n >= 1600 && n <= 2100 ? n : null; };
         const person = typeof p.person === 'string' && /^[0-9a-f-]{36}$/i.test(p.person) ? p.person : null;
-        return { id: String(p.id || ''), person, name, rel: p.rel, born: yr(p.born), died: yr(p.died), keeper: !!(p.keeper && person), photo: typeof p.photo === 'string' && /^https:\/\//.test(p.photo) ? p.photo.slice(0, 600) : '' };
+        return { id: String(p.id || ''), person, name, rel: p.rel, born: yr(p.born), died: yr(p.died), gone: !!(p.gone || yr(p.died)), keeper: !!(p.keeper && person), photo: typeof p.photo === 'string' && /^https:\/\//.test(p.photo) ? p.photo.slice(0, 600) : '' };
     }
     const years = p => p.born || p.died ? (p.born || '?') + (p.died ? '–' + p.died : '') : '';
 
@@ -161,7 +226,7 @@
     const guideSay = (k, li) => (GUIDE[k] || [])[li] || (GUIDE[k] || [''])[0];
     const guideClip = (k, li) => 'last-words-voice/' + LANGS[li] + '/' + k + '-' + sayHash(guideSay(k, li)) + '.mp3';
 
-    const api = { GUIDE, GUIDE_KEYS, sayHash, guideSay, guideClip, WAIT_ONE, WAIT_TWO, MAX_FILE, REL, RELS, genOf, relLabel, Q, QKEYS, question, choices, wishOf, wishBody, wishText, clean, years, layout, waitText, fileOk, kindOfFile };
+    const api = { SHOWN, GROUPS, relOf, compose, inverse, choiceLabel, offered, GUIDE, GUIDE_KEYS, sayHash, guideSay, guideClip, WAIT_ONE, WAIT_TWO, MAX_FILE, REL, RELS, genOf, relLabel, Q, QKEYS, question, choices, wishOf, wishBody, wishText, clean, years, layout, waitText, fileOk, kindOfFile };
     if (typeof module === 'object' && module.exports) module.exports = api;
     else root.LowiLifeTreeCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);

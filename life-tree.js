@@ -18,6 +18,16 @@
     const S = {
         title: ['Tree of Life', 'Baum des Lebens', 'Árbol de la vida'],
         back: ['Back', 'Zurück', 'Atrás'],
+        goneQ: ['Has passed away', 'Ist verstorben', 'Ha fallecido'],
+        viaOf: ['{n}\'s {r}', '{r} von {n}', '{r} de {n}'],
+        fromTree: ['From {n}\'s tree', 'Aus dem Baum von {n}', 'Del árbol de {n}'],
+        fromTreeSub: ['{n} shares this part of the family with you. Only {n} can change it.', '{n} teilt diesen Teil der Familie mit dir. Nur {n} kann ihn ändern.', '{n} comparte contigo esta parte de la familia. Solo {n} puede cambiarla.'],
+        askTitle: ['{n} added you to the family tree as {r}', '{n} hat dich als {r} zum Familienbaum hinzugefügt', '{n} te añadió al árbol familiar como {r}'],
+        askSub: ['Join your trees? Then you both see each other\'s family. Your last words stay private.', 'Bäume verbinden? Dann seht ihr beide die Familie des anderen. Deine letzten Worte bleiben privat.', '¿Unir vuestros árboles? Así los dos veis la familia del otro. Tus últimas palabras siguen siendo privadas.'],
+        join: ['Join our trees', 'Bäume verbinden', 'Unir los árboles'], notNow: ['Not now', 'Jetzt nicht', 'Ahora no'],
+        asked: ['{n} is asked to join your trees.', '{n} wird gefragt, ob ihr eure Bäume verbindet.', 'Le preguntamos a {n} si quiere unir vuestros árboles.'],
+        joinedWith: ['Joined trees', 'Verbundene Bäume', 'Árboles unidos'], unjoin: ['Separate', 'Trennen', 'Separar'],
+        waiting: ['Waiting for an answer', 'Wartet auf Antwort', 'Esperando respuesta'],
         gTitle: ['Let {n} guide you', 'Lass dich von {n} begleiten', 'Deja que {n} te guíe'],
         gSub: ['{n} reads every question out loud and gives you ideas. Answer with a tap or in your own words.', '{n} liest dir jede Frage vor und gibt dir Ideen. Antworte mit einem Tipp oder in deinen eigenen Worten.', '{n} te lee cada pregunta en voz alta y te da ideas. Responde con un toque o con tus palabras.'],
         gStart: ['Start', 'Los geht\'s', 'Empezar'], gNext: ['Next', 'Weiter', 'Siguiente'], gSkip: ['Skip', 'Überspringen', 'Saltar'], gBack: ['Back', 'Zurück', 'Atrás'],
@@ -110,7 +120,18 @@
     }
     const ok = r => { if (r && r.error) throw r.error; return r ? r.data : null; };
     const API = {
-        async tree() { const c = await sbc(); if (!c) return null; return ok(await c.sb.from('life_tree').select('id,person,name,rel,born,died,photo,keeper').order('created_at')) || []; },
+        async tree() { const c = await sbc(); if (!c) return null; return ok(await c.sb.from('life_tree').select('id,person,name,rel,born,died,gone,photo,keeper').order('created_at')) || []; },
+        /* 30 Nov 2026: joined trees (life_tree_family_20261130.sql) */
+        async asks() { const c = await sbc(); if (!c) return []; return ok(await c.sb.rpc('life_tree_asks')) || []; },
+        async answer(asker, yes) { const c = await sbc(); if (!c) throw new Error('offline'); return ok(await c.sb.rpc('life_tree_answer', { asker, yes })); },
+        async joined() { const c = await sbc(); if (!c) return []; return ok(await c.sb.rpc('life_tree_joined')) || []; },
+        async links() { const c = await sbc(); if (!c) return []; return ok(await c.sb.from('life_tree_links').select('a,b,status')) || []; },
+        async ask(to) {
+            const c = await sbc(); if (!c) return;
+            const r = await c.sb.from('life_tree_links').insert({ a: c.uid, b: to }); if (r && r.error && !/duplicate|23505/.test(String(r.error.code || r.error.message))) throw r.error;
+            try { const ss = await c.sb.auth.getSession(), tok = ss && ss.data && ss.data.session && ss.data.session.access_token; if (tok) await c.sb.functions.invoke('legacy-notify', { body: { a: 'ask', tok, to } }); } catch (e) { }
+        },
+        async unlink(o) { const c = await sbc(); if (!c) throw new Error('offline'); ok(await c.sb.from('life_tree_links').delete().or('and(a.eq.' + c.uid + ',b.eq.' + o + '),and(a.eq.' + o + ',b.eq.' + c.uid + ')')); },
         async people() { const c = await sbc(); if (!c) return []; return ok(await c.sb.rpc('life_tree_people')) || []; },
         async addPerson(p) { const c = await sbc(); if (!c) throw new Error('offline'); return ok(await c.sb.from('life_tree').insert(p).select('id').single()); },
         async updPerson(id, p) { const c = await sbc(); if (!c) throw new Error('offline'); ok(await c.sb.from('life_tree').update(p).eq('id', id)); },
@@ -149,7 +170,7 @@
     try { if (localStorage.getItem('lowi.tol.mode') === 'friends') fmode = 'friends'; } catch (e) { }
     function flipMode() { fmode = fmode === 'friends' ? 'family' : 'friends'; try { localStorage.setItem('lowi.tol.mode', fmode); } catch (e) { } paint(); }
     const isFam = p => p.rel !== 'friend';
-    const st = { tree: [], ppl: {}, items: [], keep: [], inbox: [], mine: null, loaded: false, busy: false };
+    const st = { tree: [], ppl: {}, items: [], keep: [], inbox: [], mine: null, asks: [], joined: [], links: [], loaded: false, busy: false };
     const KEY = () => 'lowispike.lifetree.v1:' + (((W.LOWI_CLOUD_X && W.LOWI_CLOUD_X.state && W.LOWI_CLOUD_X.state()) || {}).uid || '');
     function cacheLoad() { try { const j = JSON.parse(localStorage.getItem(KEY()) || 'null'); if (j && Array.isArray(j.tree)) st.tree = j.tree.map(C().clean).filter(Boolean); } catch (e) { } }
     function cacheSave() { try { localStorage.setItem(KEY(), JSON.stringify({ tree: st.tree })); } catch (e) { } }
@@ -162,8 +183,8 @@
                 const t2 = !t.length && st.imported ? await API.tree() : t;
                 st.tree = t2.map(r => Object.assign(C().clean(r) || {}, { id: r.id })).filter(p => p && p.name);
                 const ppl = await API.people(); st.ppl = {}; (ppl || []).forEach(p => { st.ppl[p.id] = p; });
-                const res = await Promise.all([API.items(), API.keepings(), API.inbox(), API.state()].map(p => p.catch(() => null)));
-                st.items = res[0] || []; st.keep = res[1] || []; st.inbox = res[2] || []; st.mine = res[3];
+                const res = await Promise.all([API.items(), API.keepings(), API.inbox(), API.state(), API.asks(), API.joined(), API.links()].map(p => p.catch(() => null)));
+                st.items = res[0] || []; st.keep = res[1] || []; st.inbox = res[2] || []; st.mine = res[3]; st.asks = res[4] || []; st.joined = res[5] || []; st.links = res[6] || [];
                 st.loaded = true; cacheSave();
             }
         } catch (e) { } finally { st.busy = false; }
@@ -224,13 +245,45 @@
         }).join('')).join('');
         return '<div class="tol-tree" style="height:' + L.h + 'px;width:' + w + 'px"><svg class="tol-svg" width="' + w + '" height="' + L.h + '" viewBox="0 0 ' + w + ' ' + L.h + '" aria-hidden="true"><defs><linearGradient id="tolG" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#3a8f7a"/><stop offset=".5" stop-color="#7ff3d6"/><stop offset="1" stop-color="#c9a7ff"/></linearGradient><radialGradient id="tolC" cx=".5" cy=".55" r=".5"><stop offset="0" stop-color="rgba(127,243,214,.22)"/><stop offset=".6" stop-color="rgba(140,110,230,.12)"/><stop offset="1" stop-color="rgba(140,110,230,0)"/></radialGradient></defs>' + paths + '</svg>' + nodes + '</div>';
     }
+    /* everyone on the family tree: my own people, plus (once we joined) the people in my relatives' trees, titled from me
+       (my cousin's sister is my cousin, my cousin's late father is my uncle), never twice (same account, or same first name in the
+       same generation). Someone the family words cannot name is "Mayfall's Mom". */
+    const myUid = () => { try { return ((W.LOWI_CLOUD_X && W.LOWI_CLOUD_X.state && W.LOWI_CLOUD_X.state()) || {}).uid || ''; } catch (e) { return ''; } };
+    const nk = n => String(n || '').trim().split(/\s+/)[0].toLowerCase();
+    function treePeople() {
+        const me = myUid(), Cc = C();
+        const out = st.tree.map(p => Object.assign({}, p, { gen: Cc.genOf(p.rel), gone: !!(p.gone || p.died) }));
+        const seen = new Set(out.map(p => p.person).filter(Boolean)); if (me) seen.add(me);
+        const names = new Set(out.map(p => nk(p.name) + '|' + p.gen));
+        const by = {}; (st.joined || []).forEach(r => { (by[r.via] = by[r.via] || []).push(r); });
+        Object.keys(by).forEach(v => {
+            const rows = by[v], mine = st.tree.find(p => p.person === v), aboutMe = rows.find(r => r.person === me);
+            const myRel = mine ? mine.rel : aboutMe ? Cc.inverse(aboutMe.rel) : 'other_family';
+            const vName = (mine && mine.name) || ((st.ppl[v] || {}).name) || '?';
+            rows.forEach(r => {
+                if (r.person && seen.has(r.person)) return;
+                const rel = Cc.compose(myRel, r.rel); if (rel === 'me') return;
+                const gen = rel ? Cc.genOf(rel) : Math.max(-4, Math.min(3, Cc.genOf(myRel) + Cc.genOf(r.rel)));
+                const k2 = nk(r.name) + '|' + gen; if (names.has(k2)) return;
+                names.add(k2); if (r.person) seen.add(r.person);
+                out.push({ id: 'j:' + r.id, joined: true, via: v, viaName: vName, rel: rel || 'other_family', title: rel ? Cc.relLabel(rel, li()) : tr('viaOf', { n: vName.split(' ')[0], r: Cc.relLabel(r.rel, li()) }),
+                    gen, name: r.name, born: r.born, died: r.died, gone: !!(r.gone || r.died), photo: r.photo || '', person: r.person || null, keeper: false });
+            });
+        });
+        return out;
+    }
+    function askHTML() {
+        const a = (st.asks || [])[0]; if (!a) return '';
+        const n = (a.name || '?').split(' ')[0], r = C().relLabel(a.rel, li()) || '';
+        return '<div class="tol-ask" role="alert"><b>' + esc(tr('askTitle', { n, r })) + '</b><p>' + esc(tr('askSub')) + '</p><div class="tol-gnav"><button type="button" class="tol-big" data-tol="join" data-o="' + esc(a.asker) + '">' + esc(tr('join')) + '</button><button type="button" class="tol-ghost" data-tol="nojoin" data-o="' + esc(a.asker) + '">' + esc(tr('notNow')) + '</button></div></div>';
+    }
     function tabTree() {
         if (!signedIn()) return '<p class="tol-note">' + esc(tr('signin')) + '</p>';
         /* 30 Nov 2026 (Emmanuel: "it's quite boring ... I actually want this design"): the live painted Tree of Life (life-tree-art.js);
            the plain SVG tree stays only as the fallback when that file is missing */
         const art = W.LowiTreeArt ? '<div class="tol-art" id="tolArt"></div>' : treeHTML();
         const mine = st.tree.filter(p => fmode === 'friends' ? !isFam(p) : isFam(p));
-        return art + alarmHTML() + (mine.length ? '' : '<p class="tol-note">' + esc(tr(fmode === 'friends' ? 'emptyFriends' : 'empty')) + '</p>') +
+        return art + alarmHTML() + (fmode === 'family' ? askHTML() : '') + (mine.length ? '' : '<p class="tol-note">' + esc(tr(fmode === 'friends' ? 'emptyFriends' : 'empty')) + '</p>') +
             '<button type="button" class="tol-big" data-tol="add">' + IC.plus + '<span>' + esc(tr(fmode === 'friends' ? 'addFriend' : 'add')) + '</span></button>';
     }
 
@@ -288,8 +341,11 @@
                 : '<button type="button" class="tol-ghost tol-grave" data-tol="report" data-o="' + esc(k.owner) + '" data-n="' + esc(n) + '">' + esc(tr('report', { n })) + '</button>';
             return '<div class="tol-keepr"><header>' + pic + '<b>' + esc(n) + '</b></header>' + body + '</div>';
         }).join('');
-        return alarmHTML() + '<section class="tol-sec"><h3>' + esc(tr('leftFor')) + '</h3>' + (left || '<p class="tol-note">' + esc(tr('leftEmpty')) + '</p>') + '</section>' +
-            (keep ? '<section class="tol-sec"><h3>' + esc(tr('youKeep')) + '</h3>' + keep + '</section>' : '');
+        const me = myUid(), joinedRows = (st.links || []).map(l => { const o = l.a === me ? l.b : l.a, p = st.tree.find(x => x.person === o), n = (p && p.name) || ((st.ppl[o] || {}).name) || '?';
+            return l.status === 'declined' ? '' : '<div class="tol-keepr tol-link"><header><b>' + esc(n) + '</b></header><p class="tol-small">' + esc(l.status === 'joined' ? tr('joinedWith') : tr('waiting')) + '</p><button type="button" class="tol-ghost" data-tol="unjoin" data-o="' + esc(o) + '">' + esc(tr('unjoin')) + '</button></div>'; }).join('');
+        return alarmHTML() + askHTML() + '<section class="tol-sec"><h3>' + esc(tr('leftFor')) + '</h3>' + (left || '<p class="tol-note">' + esc(tr('leftEmpty')) + '</p>') + '</section>' +
+            (keep ? '<section class="tol-sec"><h3>' + esc(tr('youKeep')) + '</h3>' + keep + '</section>' : '') +
+            (joinedRows ? '<section class="tol-sec"><h3>' + esc(tr('joinedWith')) + '</h3>' + joinedRows + '</section>' : '');
     }
 
     /* ---------- someone reported me: the "I'm still here" card ---------- */
@@ -306,16 +362,16 @@
     function paint() {
         if (!ov) return;
         const b = ov.querySelector('.tol-body');
-        const hasMe = st.keep.length || st.inbox.length;
+        const hasMe = st.keep.length || st.inbox.length || (st.asks || []).length || (st.links || []).length;
         ov.querySelector('.tol-tabs').innerHTML = [['tree', 'tTree'], ['words', 'tWords']].concat(hasMe || tab === 'me' ? [['me', 'tMe']] : []).map(t => { const tree = t[0] === 'tree', lab = tree ? tr(fmode === 'friends' ? 'tFriends' : 'tTree') : tr(t[1]), other = tr(fmode === 'friends' ? 'tTree' : 'tFriends');
-            return '<button type="button" role="tab" class="tol-tab' + (tab === t[0] ? ' on' : '') + '" aria-selected="' + (tab === t[0]) + '" data-tol="tab" data-t="' + t[0] + '"' + (tree ? ' aria-label="' + esc(lab + '. ' + tr('swapHint', { t: other })) + '"' : '') + '>' + esc(lab) + (tree && tab === 'tree' ? IC.swap : '') + (t[0] === 'me' && st.inbox.length ? '<i class="tol-dot"></i>' : '') + '</button>'; }).join('');
+            return '<button type="button" role="tab" class="tol-tab' + (tab === t[0] ? ' on' : '') + '" aria-selected="' + (tab === t[0]) + '" data-tol="tab" data-t="' + t[0] + '"' + (tree ? ' aria-label="' + esc(lab + '. ' + tr('swapHint', { t: other })) + '"' : '') + '>' + esc(lab) + (tree && tab === 'tree' ? IC.swap : '') + (t[0] === 'me' && (st.inbox.length || (st.asks || []).length) ? '<i class="tol-dot"></i>' : '') + '</button>'; }).join('');
         const y = b.scrollTop;
         b.classList.toggle('tol-full', tab === 'tree' && signedIn() && !!W.LowiTreeArt);
         b.innerHTML = (tab === 'tree' ? tabTree() : tab === 'words' ? tabWords() : tabMe()) + (msg ? '<p class="tol-toast" role="status">' + esc(msg) + '</p>' : '');
         const host = b.querySelector('#tolArt');
         if (host && W.LowiTreeArt) {
             const me = myInfo();
-            try { W.LowiTreeArt.render(host, { mode: fmode, me: { img: me.img, name: me.n, label: tr('you') }, people: st.tree.map(p => { const yrs = C().years(p); return { id: p.id, rel: p.rel, name: p.name, img: picOf(p), keeper: p.keeper, died: !!p.died, sub: yrs || C().relLabel(p.rel, li()), label: p.name + ', ' + C().relLabel(p.rel, li()) + (yrs ? ', ' + yrs : '') + (p.keeper ? ', ' + tr('keeper') : '') }; }) }); } catch (e) { }
+            try { W.LowiTreeArt.render(host, { mode: fmode, me: { img: me.img, name: me.n, label: tr('you') }, people: (fmode === 'friends' ? st.tree.filter(p => !isFam(p)) : treePeople()).map(p => { const yrs = C().years(p), title = p.title || C().relLabel(p.rel, li()); return { id: p.id, rel: p.rel, gen: p.gen, gone: !!(p.gone || p.died), joined: !!p.joined, name: p.name, img: picOf(p), keeper: p.keeper, died: !!p.died, sub: yrs ? title + ' · ' + yrs : title, label: p.name + ', ' + title + (yrs ? ', ' + yrs : '') + (p.keeper ? ', ' + tr('keeper') : '') }; }) }); } catch (e) { }
         }
         b.scrollTop = y;
     }
@@ -370,9 +426,11 @@
             return;
         }
         if (!edit && !friend && draft.person && draft.keepTouched == null) draft.keeper = true;
-        const relBtns = () => friend ? '' : C().REL.filter(r => r[0] !== 'friend').map(r => '<button type="button" class="tol-rel' + (draft.rel === r[0] ? ' on' : '') + '" data-rel="' + r[0] + '" aria-pressed="' + (draft.rel === r[0]) + '">' + esc(r[2][li()] || r[2][0]) + '</button>').join('');
+        /* one title per person (30 Nov 2026), grouped so the list stays easy to scan */
+        const relBtns = () => friend ? '' : C().GROUPS.map(g => '<h3 class="tol-rgh">' + esc(g[1][li()]) + '</h3><div class="tol-rels">' + C().offered(g[0]).map(r => '<button type="button" class="tol-rel' + (draft.rel === r[0] ? ' on' : '') + '" data-rel="' + r[0] + '" aria-pressed="' + (draft.rel === r[0]) + '">' + esc(C().choiceLabel(r[0], li())) + '</button>').join('') + '</div>').join('');
+        const goneHTML = () => friend ? '' : '<label class="tol-keepsw tol-gonesw"><input type="checkbox" name="g"' + (draft.gone || draft.died ? ' checked' : '') + '><span><b>' + esc(tr('goneQ')) + '</b></span></label>';
         const keepHTML = () => draft.person && !(friend && !draft.keeper) ? '<label class="tol-keepsw"><input type="checkbox" name="k"' + (draft.keeper ? ' checked' : '') + '><span><b>' + IC.shield + esc(tr('keeper')) + '</b><small>' + esc(tr('keeperSub')) + '</small></span></label>' : '';
-        const sh = openSheet('<h2>' + esc(friend ? draft.name : tr('how', { n: draft.name })) + '</h2>' + (friend ? '' : '<div class="tol-rels">' + relBtns() + '</div>') + keepHTML() +
+        const sh = openSheet('<h2>' + esc(friend ? draft.name : tr('how', { n: draft.name })) + '</h2>' + (friend ? '' : relBtns()) + goneHTML() + keepHTML() +
             (edit ? '<div class="tol-two"><label class="tol-lab">' + esc(tr('born')) + '<input class="tol-in" name="b" inputmode="numeric" maxlength="4" value="' + esc(draft.born || '') + '"></label><label class="tol-lab">' + esc(tr('died')) + '<input class="tol-in" name="d" inputmode="numeric" maxlength="4" value="' + esc(draft.died || '') + '"></label></div>' : '') +
             '<button type="button" class="tol-big" data-sh="save"' + (draft.rel ? '' : ' disabled') + '>' + esc(tr('save')) + '</button>' +
             (edit ? (draft.person ? '<button type="button" class="tol-ghost" data-sh="profile">' + esc(tr('profile')) + '</button>' : '') + '<button type="button" class="tol-ghost tol-grave" data-sh="remove">' + esc(tr('remove')) + '</button>' : ''), async e => {
@@ -382,12 +440,16 @@
             if (e.target.closest('[data-sh="remove"]')) { try { await API.delPerson(edit); st.tree = st.tree.filter(p => p.id !== edit); cacheSave(); closeSheet(); paint(); } catch (x) { say(tr('failed')); } return; }
             if (!e.target.closest('[data-sh="save"]') || !draft.rel) return;
             const kb = sh.querySelector('[name="k"]'); draft.keeper = !!(kb && kb.checked);
+            const gb = sh.querySelector('[name="g"]'); draft.gone = !!(gb && gb.checked);
             if (edit) { const v = k => { const x = sh.querySelector('[name="' + k + '"]'); return x ? x.value.trim() : ''; }; draft.born = v('b') || null; draft.died = v('d') || null; }
             const row = C().clean(draft); if (!row) return;
-            const out = { name: row.name, rel: row.rel, born: row.born, died: row.died, keeper: row.keeper, person: row.person, photo: row.photo || null };
+            const out = { name: row.name, rel: row.rel, born: row.born, died: row.died, gone: !!(draft.gone || row.died), keeper: row.keeper, person: row.person, photo: row.photo || null };
             try {
                 if (edit) { await API.updPerson(edit, out); } else { const r2 = await API.addPerson(out); row.id = r2 && r2.id; }
-                closeSheet(); tab = 'tree'; await load();
+                /* someone from LOWiSPIKE in my family tree is asked to join our trees (they decide) */
+                const asking = !edit && out.person && out.rel !== 'friend' && !(st.links || []).some(l => l.a === out.person || l.b === out.person);
+                if (asking) { try { await API.ask(out.person); } catch (x) { } }
+                closeSheet(); tab = 'tree'; await load(); if (asking) say(tr('asked', { n: out.name.split(' ')[0] }));
             } catch (x) { say(tr('failed')); }
         });
     }
@@ -516,7 +578,21 @@
         if (a === 'close') { close(); return; }
         if (a === 'tab') { const nt = t.getAttribute('data-t'); if (nt === 'tree' && tab === 'tree') { if (Date.now() - held > 700) flipMode(); return; } tab = nt; paint(); ov.querySelector('.tol-body').scrollTop = 0; return; }
         if (a === 'add') { addFlow(); return; }
-        if (a === 'person') { const p = st.tree.find(x => x.id === t.getAttribute('data-id')); if (p) relStep(Object.assign({}, p), p.id); return; }
+        if (a === 'person') {
+            const id = t.getAttribute('data-id');
+            if (/^j:/.test(id)) { const p = treePeople().find(x => x.id === id); if (p) openSheet('<h2>' + esc(p.name) + '</h2><p class="tol-lead"><span>' + esc(p.title + (C().years(p) ? ' · ' + C().years(p) : '')) + '</span></p><p class="tol-small">' + esc(tr('fromTree', { n: p.viaName.split(' ')[0] })) + '. ' + esc(tr('fromTreeSub', { n: p.viaName.split(' ')[0] })) + '</p>'); return; }
+            const p = st.tree.find(x => x.id === id); if (p) relStep(Object.assign({}, p), p.id); return;
+        }
+        if (a === 'join' || a === 'nojoin') {
+            const o = t.getAttribute('data-o'), q = (st.asks || []).find(x => x.asker === o);
+            try {
+                await API.answer(o, a === 'join');
+                if (a === 'join' && q && !st.tree.some(p => p.person === o)) await API.addPerson({ person: o, name: (q.name || '?').slice(0, 60), rel: C().inverse(q.rel), keeper: true });
+                st.asks = st.asks.filter(x => x.asker !== o); await load();
+            } catch (x) { say(tr('failed')); }
+            return;
+        }
+        if (a === 'unjoin') { try { await API.unlink(t.getAttribute('data-o')); await load(); } catch (x) { say(tr('failed')); } return; }
         if (a === 'keepers') { keepersSheet(); return; }
         if (a === 'guide') { guide(0); return; }
         if (a === 'wish') { wishSheet(t.getAttribute('data-k')); return; }

@@ -2028,3 +2028,14 @@ Emmanuel, on the iPhone after the first painted tree:
 - Family members on LOWiSPIKE are keepers by default (switch off per person); the keeper is explained in plain words (they get no message now).
 - My last words: the user's own companion guides through every question with the tutorial's recorded voices (last-words-voice/, tools/last-words-voice/build.py), with ideas, big choices, own words, Back / Skip / Next, voice on/off.
 - The Community bubble opens six bubbles on the same circle: For You, Chat, Post, Feed, Create, Circle; a second tap folds them. They are not in the all-bubbles circle (it no longer fit a 390 px screen).
+
+## 30 Nov 2026 (later): the family tree reads like a family tree
+Emmanuel: "everyone gets their own title. Mom, dad, sister, brother", "everyone that's alive should be on the tree. Only the people that
+are dead go into the roots", the blue crystal trunk "looks like a cylinder ... kick it out ... the gold stuff is enough", and joined trees:
+"if my cousin now opens this account ... shouldn't he see my siblings? ... only if I accept".
+- One title per person (with sex where the language needs it); the first gender-free words stay readable for old rows, no longer offered.
+- Alive = crown (youngest on top, you in your own row); passed away (a year, or the new "Has passed away" switch) = roots, oldest deepest.
+- The trunk is braided gold strands, no crystal, no DNA helix.
+- Joined trees (life_tree_family_20261130.sql): adding someone from LOWiSPIKE to the family tree asks them (one push); only their yes joins
+  the trees; either side can separate. Joined people are titled from you (compose(): my cousin's sister is my cousin), never twice, and
+  are read-only (only their owner edits them). Keepers and last words are never shared through a joined tree.

@@ -216,9 +216,14 @@ test('microphone: asked again on its own, the phone\'s reason on screen, and the
     assert.match(SP, /if \(!s\.getAudioTracks\(\)\.length\) GU\(\{audio: true\}\)\.then\(/, 'the microphone is asked on its own when the pair was refused');
     assert.match(SP, /R\.micErr = \(e && e\.name\) \|\| 'NotAllowedError'; recPaint\(\); micHelp\(\);/, 'Allow that fails opens the steps, never nothing');
     assert.match(SP, /'<div class="sp-micbad" role="alert">/);
-    assert.match(SP, /<button data-sp="native">📱 ' \+ esc\(t\('phoneCamGo'\)\)/);
+    /* changed 1 Dec 2026, later (his iPhone said InvalidStateError: busy, not refused): busy and refused say different things, Try again asks
+       again from the tap; the card sits low in the middle and covers nothing; Phone camera stays under the thumb */
+    assert.match(SP, /function micDenied\(\) \{ var e = \(REC && REC\.micErr\) \|\| ''; return e === 'NotAllowedError'/);
+    assert.match(SP, /if \(k === 'micretry'\) \{ REC\.micErr = ''; REC\.micBadX = false; return startCam\(\); \}/);
+    assert.match(SP, /'\.sp-micbad\{position:absolute;left:50%;transform:translateX\(-50%\);bottom:/);
+    assert.match(SP, /data-sp="native">' \+ IC\.phone/);
     assert.match(SP, /if \(k === 'nativedlg'\) \{ S\.dlgClose\(\); return nativePick\(true\); \}/);
-    for (const k of ['micBad', 'micBadS', 'phoneCamGo', 'howFix', 'micHelpT', 'micWhy', 'micSteps']) assert.match(SP, new RegExp('\\b' + k + ": \\['[^']+', '[^']+', '[^']+'\\]"), k);
+    for (const k of ['micBad', 'micBadS2', 'micBusy', 'micBusyS', 'micBusyWhy', 'micBusySteps', 'tryAgain', 'phoneCamGo', 'howFix', 'micHelpT', 'micWhy', 'micSteps']) assert.match(SP, new RegExp('\\b' + k + ": \\['[^']+', '[^']+', '[^']+'\\]"), k);
     assert.match(SP, /'<span class="sp-micic">' \+ IC\.mic \+ '<span class="sp-lv"/, 'the sound wave sits on the microphone in the rail');
 });
 
@@ -246,4 +251,9 @@ test('the video shows on its tile in the grid: a picture from the take, and a ta
     assert.match(SP, /tk\.thumb = b; takePut\(tk\);/, 'kept with the take after the camera closes');
     assert.match(SP, /data-sp="' \+ \(tk \? 'tfeed' : 'rec'\) \+ '"/);
     assert.match(SP, /if \(k === 'tfeed'\) \{ VIEW = 'feed'; return feedOpen\(\+b\.dataset\.i\); \}/);
+});
+
+test('dialogs and toasts opened from the camera or For You show above them (1 Dec 2026: "How to allow" opened behind the camera)', () => {
+    assert.match(SP, /body:has\(\.sp-rec\) #dlg,body:has\(\.sp-feed\) #dlg\{z-index:2147483200\}/);
+    assert.match(SP, /body:has\(\.sp-rec\) \.toast,body:has\(\.sp-feed\) \.toast\{z-index:2147483300\}/);
 });

@@ -68,11 +68,14 @@
     noVoice: ['No voice was recorded. Check that the microphone is allowed for this app and not used by another app, then record again.', 'Es wurde keine Stimme aufgenommen. Prüf, ob das Mikrofon für diese App erlaubt ist und keine andere App es nutzt, dann nimm nochmal auf.', 'No se grabó la voz. Comprueba que el micrófono está permitido para esta app y que ninguna otra lo usa, y graba otra vez.'],
     less: ['Fewer tools', 'Weniger', 'Menos'], moreT: ['More tools', 'Mehr Werkzeuge', 'Más herramientas'],
     micBad: ['Your phone blocks the microphone', 'Dein Handy sperrt das Mikrofon', 'Tu móvil bloquea el micrófono'],
-    micBadS: ['Videos here would have no sound ({e}). Film with the phone camera instead, it always records sound.', 'Videos hier hätten keinen Ton ({e}). Film mit der Handy-Kamera, die nimmt immer Ton auf.', 'Aquí los vídeos no tendrían sonido ({e}). Graba con la cámara del móvil: siempre graba sonido.'],
     phoneCamGo: ['Phone camera', 'Handy-Kamera', 'Cámara del móvil'], howFix: ['How to allow', 'So erlaubst du es', 'Cómo permitirlo'], close: ['Close', 'Schließen', 'Cerrar'],
     micHelpT: ['Allow the microphone', 'Mikrofon erlauben', 'Permitir el micrófono'],
     micWhy: ['Your phone answered "{e}": it said no without asking you. Only you can change that in the phone settings.', 'Dein Handy hat „{e}“ geantwortet: es hat Nein gesagt, ohne dich zu fragen. Das kannst nur du in den Einstellungen ändern.', 'Tu móvil respondió "{e}": dijo que no sin preguntarte. Solo tú puedes cambiarlo en los ajustes.'],
     micSteps: ['iPhone: open Settings › Apps › Safari › Microphone › choose Ask or Allow|Also in Safari: tap aA next to the address › Website Settings › Microphone › Allow|Android: tap the lock next to the address › Permissions › Microphone › Allow|Close this app completely and open it again|Or film with the phone camera now: it always has sound', 'iPhone: Einstellungen › Apps › Safari › Mikrofon › Fragen oder Erlauben|In Safari auch: aA neben der Adresse › Website-Einstellungen › Mikrofon › Erlauben|Android: Schloss neben der Adresse › Berechtigungen › Mikrofon › Erlauben|App ganz schließen und neu öffnen|Oder jetzt mit der Handy-Kamera filmen: die hat immer Ton', 'iPhone: Ajustes › Apps › Safari › Micrófono › Preguntar o Permitir|En Safari también: aA junto a la dirección › Ajustes del sitio web › Micrófono › Permitir|Android: candado junto a la dirección › Permisos › Micrófono › Permitir|Cierra la app del todo y ábrela otra vez|O graba ya con la cámara del móvil: siempre tiene sonido'],
+    micBusy: ['Microphone is busy', 'Mikrofon ist belegt', 'El micrófono está ocupado'], micBadS2: ['Videos would have no sound', 'Videos hätten keinen Ton', 'Los vídeos no tendrían sonido'],
+    micBusyS: ['Another app is using it', 'Eine andere App nutzt es', 'Otra app lo está usando'], tryAgain: ['Try again', 'Nochmal', 'Reintentar'],
+    micBusyWhy: ['Your iPhone did not say no: the microphone could not start ({e}). Something else is holding it.', 'Dein iPhone hat nicht Nein gesagt: das Mikrofon konnte nicht starten ({e}). Etwas anderes hält es fest.', 'Tu iPhone no dijo que no: el micrófono no pudo arrancar ({e}). Otra cosa lo está usando.'],
+    micBusySteps: ['Screen recording with the microphone on takes it: stop the recording, or long-press the record button in Control Center and turn Microphone off|End a call or FaceTime, and close other apps or tabs that use the microphone or camera|Then tap Try again|Still nothing: close this app completely (swipe it away) and open it again|Or film with the phone camera now: it always has sound', 'Bildschirmaufnahme mit Mikrofon belegt es: Aufnahme stoppen, oder im Kontrollzentrum lange auf den Aufnahme-Knopf drücken und Mikrofon ausschalten|Anruf oder FaceTime beenden, andere Apps oder Tabs mit Mikrofon oder Kamera schließen|Dann auf Nochmal tippen|Immer noch nichts: diese App ganz schließen (wegwischen) und neu öffnen|Oder jetzt mit der Handy-Kamera filmen: die hat immer Ton', 'La grabación de pantalla con micrófono lo ocupa: detenla, o mantén pulsado el botón de grabar en el Centro de control y apaga el micrófono|Termina la llamada o FaceTime y cierra otras apps o pestañas que usen micrófono o cámara|Luego toca Reintentar|Si sigue igual: cierra esta app del todo (deslízala) y ábrela otra vez|O graba ya con la cámara del móvil: siempre tiene sonido'],
     delPart: ['Delete the last part', 'Letzten Teil löschen', 'Borrar la última parte'], partsHint: ['Tap to film the next part · ⌫ deletes the last part', 'Tippen für den nächsten Teil · ⌫ löscht den letzten', 'Toca para la siguiente parte · ⌫ borra la última'],
     joining: ['Putting the parts together…', 'Teile werden zusammengefügt…', 'Uniendo las partes…'], joinFail: ['Could not join the parts, the first part is kept', 'Teile ließen sich nicht verbinden, der erste bleibt', 'No se pudieron unir, queda la primera parte'],
     playTake: ['Play your video', 'Dein Video abspielen', 'Ver tu vídeo'], delAll: ['Delete this recording and start again?', 'Diese Aufnahme löschen und neu anfangen?', '¿Borrar esta grabación y empezar de nuevo?'],
@@ -343,7 +346,8 @@
       '<span class="sp-n">' + (idle && !R.ms ? (R.i + 1) + ' / ' + n : '<span class="sp-pill' + (live ? ' on' : '') + '"><b></b><span class="sp-time">' + clock(R.ms + (live ? Date.now() - R.t0 : 0)) + '</span></span>') + '</span><span class="sp-ic sp-ghost"></span></div>' +
       railHTML(R, idle, live) +
       (R.remote && idle ? remoteHTML() : '') + notesHTML() +
-      (!micTrack() && R.stream && !live && !R.micBadX ? '<div class="sp-micbad" role="alert"><button class="sp-mbx" data-sp="mbx" aria-label="' + esc(t('close')) + '">✕</button><b>🎙 ' + esc(t('micBad')) + '</b><small>' + esc(t('micBadS', {e: R.micErr || '…'})) + '</small><div><button data-sp="native">📱 ' + esc(t('phoneCamGo')) + '</button><button data-sp="michelp">' + esc(t('howFix')) + '</button></div></div>' : '') +
+      (!micTrack() && R.stream && !live && !R.micBadX ? '<div class="sp-micbad" role="alert"><span class="sp-mbt"><b>🎙 ' + esc(t(micDenied() ? 'micBad' : 'micBusy')) + '</b><small>' + esc(t(micDenied() ? 'micBadS2' : 'micBusyS')) + '</small></span>' +
+        '<button class="sp-mbg" data-sp="micretry">' + esc(t('tryAgain')) + '</button><button class="sp-mbg" data-sp="michelp">?</button><button class="sp-mbx" data-sp="mbx" aria-label="' + esc(t('close')) + '">✕</button></div>' : '') +
       '<div class="sp-bot"><div class="sp-row">' +
       (idle ? '<button class="sp-side sp-native" data-sp="native">' + IC.phone + '<small>' + esc(t('phoneCam')) + '</small></button>' : '<span class="sp-side sp-ghost"></span>') +
       '<button class="sp-btn' + (live ? ' on' : '') + '" data-sp="shoot" aria-label="' + esc(t('tapHold')) + '"><i></i></button>' +
@@ -384,9 +388,13 @@
     }, function (e) { R.micErr = (e && e.name) || 'NotAllowedError'; recPaint(); micHelp(); });
   }
   /* the phone said no: what it said, how to allow it, and the way that always has sound */
+  /* 1 Dec 2026 (Emmanuel's iPhone said InvalidStateError, not "no"): only NotAllowedError / SecurityError mean the phone refused; anything
+     else means the microphone could not start (another app has it: screen recording with the microphone on, a call, FaceTime, another
+     tab), so the card says busy and Try again asks again from the tap */
+  function micDenied() { var e = (REC && REC.micErr) || ''; return e === 'NotAllowedError' || e === 'SecurityError' || e === 'PermissionDeniedError'; }
   function micHelp() {
-    var e = (REC && REC.micErr) || '?';
-    S.dlg('<h2>🎙 ' + esc(t('micHelpT')) + '</h2><p class="note">' + esc(t('micWhy', {e: e})) + '</p><ol class="sp-steps">' + t('micSteps').split('|').map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>' +
+    var e = (REC && REC.micErr) || '?', den = micDenied();
+    S.dlg('<h2>🎙 ' + esc(t(den ? 'micHelpT' : 'micBusy')) + '</h2><p class="note">' + esc(t(den ? 'micWhy' : 'micBusyWhy', {e: e})) + '</p><ol class="sp-steps">' + t(den ? 'micSteps' : 'micBusySteps').split('|').map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>' +
       '<div class="btns"><button class="btn" data-sp="wcancel">' + esc(t('close')) + '</button><button class="btn pri" data-sp="nativedlg">📱 ' + esc(t('phoneCamGo')) + '</button></div>');
   }
   /* the phone's own camera (or a video from Photos): it records with full quality and sound; the app puts the text on it */
@@ -1068,6 +1076,7 @@
     if (k === 'renew') return newText(REC.i, function () { if (REC && REC.state === 'idle') recPaint(); });
     if (k === 'mic') return micTap();
     if (k === 'michelp') return micHelp();
+    if (k === 'micretry') { REC.micErr = ''; REC.micBadX = false; return startCam(); }
     if (k === 'mbx') { REC.micBadX = true; return recPaint(); }
     if (k === 'nativedlg') { S.dlgClose(); return nativePick(true); }
     if (k === 'railx') { REC.railOpen = !REC.railOpen; return recPaint(); }
@@ -1181,8 +1190,12 @@
     '.sp-micic{position:relative;display:block}.sp-mic.on svg{stroke:#3dffa0;background:rgba(0,0,0,.36);box-shadow:inset 0 0 0 2px #3dffa0}.sp-mic.off svg{background:#e0484f}.sp-mic.none svg{background:#ffb020;stroke:#2a1a00}' +
     '.sp-lv{position:absolute;left:50%;bottom:-10px;transform:translateX(-50%);display:flex;align-items:center;gap:2px;height:16px;padding:1px 5px;border-radius:8px;background:rgba(0,0,0,.6)}.sp-lv i{display:block;width:3px;height:14px;border-radius:2px;background:#3dffa0;transform:scaleY(.2);transform-origin:center;transition:transform 60ms linear}.sp-mic:not(.on) .sp-lv{display:none}' +
     /* the microphone said no: what it said and the way that always has sound */
-    '.sp-micbad{position:absolute;left:12px;right:70px;top:calc(env(safe-area-inset-top,0px) + 64px);z-index:4;max-width:360px;padding:12px 14px;border-radius:18px;background:rgba(255,176,32,.96);color:#2a1a00;display:flex;flex-direction:column;gap:4px}.sp-micbad b{font-size:15px;padding-right:30px}.sp-micbad .sp-mbx{position:absolute;right:6px;top:6px;flex:none;width:34px;height:34px;min-height:0;border-radius:50%;background:rgba(42,26,0,.14);color:#2a1a00;font-size:15px}.sp-micbad small{font-size:13px;line-height:1.3}' +
-    '.sp-micbad div{display:flex;gap:8px;margin-top:6px}.sp-micbad button{flex:1;min-height:42px;border:0;border-radius:21px;background:#2a1a00;color:#fff;font:700 14px system-ui;cursor:pointer}.sp-micbad button+button{background:rgba(42,26,0,.14);color:#2a1a00}.sp-nopen .sp-micbad{display:none}' +
+    /* the microphone card sits low in the middle, above the round button: it never covers the text or the face */
+    '.sp-micbad{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 150px);z-index:4;width:min(calc(100% - 24px),400px);box-sizing:border-box;display:flex;align-items:center;gap:6px;padding:7px 7px 7px 14px;border-radius:24px;background:rgba(20,20,24,.72);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,176,32,.8)}' +
+    '.sp-mbt{flex:1;min-width:0;display:flex;flex-direction:column}.sp-mbt b{font-size:13px;color:#ffc24d}.sp-mbt small{font-size:12px;opacity:.85;line-height:1.25}' +
+    '.sp-micbad button{flex:none;height:38px;border:0;border-radius:19px;padding:0 12px;background:#ffb020;color:#2a1a00;font:700 13px system-ui;cursor:pointer}.sp-micbad .sp-mbg+.sp-mbg{width:38px;padding:0;background:rgba(255,255,255,.16);color:#fff}.sp-micbad .sp-mbx{width:30px;height:30px;padding:0;background:none;color:#fff;opacity:.7}.sp-nopen .sp-micbad,.sp-live .sp-micbad{display:none}' +
+    /* dialogs and toasts opened from the camera or For You come above them (they opened behind before: "How to allow" looked dead) */
+    'body:has(.sp-rec) #dlg,body:has(.sp-feed) #dlg{z-index:2147483200}body:has(.sp-rec) .toast,body:has(.sp-feed) .toast{z-index:2147483300}' +
     '.sp-steps{margin:8px 0 12px;padding-left:22px;line-height:1.45}' +
     /* parts like TikTok: a bar at the top, ⌫ the last one, ✓ done */
     '.sp-segs{position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 4px);z-index:4;height:4px;border-radius:2px;background:rgba(255,255,255,.22);display:flex;gap:2px;overflow:hidden}.sp-segs i{display:block;height:100%;background:#ff3b5c}.sp-segs i.now{background:#ff8fa3}' +

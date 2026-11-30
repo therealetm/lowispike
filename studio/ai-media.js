@@ -26,6 +26,11 @@
     step: ['Picture {a} of {b}…', 'Bild {a} von {b}…', 'Imagen {a} de {b}…'], cutting: ['Putting it together…', 'Setze es zusammen…', 'Montándolo…'], saveV: ['Save video', 'Video speichern', 'Guardar vídeo'],
     noQuota: ['AI pictures are not switched on yet: Google needs billing turned on for the Gemini key (Google AI Studio > Billing).', 'KI-Bilder sind noch nicht eingeschaltet: Google braucht dafür Abrechnung für den Gemini-Schlüssel (Google AI Studio > Billing).', 'Las imágenes IA aún no están activas: Google necesita facturación para la clave de Gemini.'],
     noCredits: ['You have no AI credits yet.', 'Du hast noch keine KI-Credits.', 'Aún no tienes créditos de IA.'], fail: ['The AI could not make it. Try again.', 'Die KI konnte es nicht machen. Nochmal versuchen.', 'La IA no pudo hacerlo. Inténtalo de nuevo.'],
+    credits: ['AI credits: {n}', 'KI-Credits: {n}', 'Créditos IA: {n}'], free: ['AI: free for you (admin)', 'KI: für dich kostenlos (Admin)', 'IA: gratis para ti (admin)'],
+    buy: ['Buy credits', 'Credits kaufen', 'Comprar créditos'], buyT: ['AI credits', 'KI-Credits', 'Créditos IA'], buySub: ['A picture costs 1 credit, an 8-second video 20. You pay safely with Stripe (card, Apple Pay, Google Pay).', 'Ein Bild kostet 1 Credit, ein 8-Sekunden-Video 20. Du zahlst sicher mit Stripe (Karte, Apple Pay, Google Pay).', 'Una imagen cuesta 1 crédito, un vídeo de 8 segundos 20. Pagas seguro con Stripe.'],
+    pack: ['{c} credits · {p}', '{c} Credits · {p}', '{c} créditos · {p}'], payOff: ['Payments are not switched on yet.', 'Bezahlen ist noch nicht eingeschaltet.', 'Los pagos aún no están activos.'], thanks: ['Thank you! Your credits are added.', 'Danke! Deine Credits sind da.', '¡Gracias! Tus créditos ya están.'],
+    move: ['🎬 Make it move (20)', '🎬 Bewegen lassen (20)', '🎬 Darle movimiento (20)'], talk: ['🗣 Make it talk (20)', '🗣 Sprechen lassen (20)', '🗣 Hacerlo hablar (20)'], sayWhat: ['What should you say? (about 8 seconds)', 'Was sollst du sagen? (etwa 8 Sekunden)', '¿Qué debes decir? (unos 8 segundos)'],
+    vWait: ['Making your video… about 1 to 2 minutes. You can keep this open.', 'Dein Video entsteht… etwa 1 bis 2 Minuten. Lass das offen.', 'Creando tu vídeo… 1 o 2 minutos. Déjalo abierto.'], vFail: ['The video could not be made. Your credits are back.', 'Das Video ging nicht. Deine Credits sind zurück.', 'No se pudo crear el vídeo. Tus créditos han vuelto.'],
     signIn: ['Sign in to the app to use the AI.', 'Melde dich in der App an, um die KI zu nutzen.', 'Inicia sesión en la app para usar la IA.'], noRec: ['This phone cannot make videos here.', 'Dieses Handy kann hier keine Videos machen.', 'Este móvil no puede crear vídeos aquí.']
   };
   var t = function (k, v) { var s = (T[k] || [k])[li] || T[k][0]; if (v) for (var q in v) s = s.split('{' + q + '}').join(v[q]); return s; };
@@ -38,7 +43,30 @@
       return fetch(SBURL + '/functions/v1/ai-media', {method: 'POST', headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + s.access_token, apikey: PUBKEY}, body: JSON.stringify(body)}); })
       .then(function (r) { return r.json().then(function (j) { if (!r.ok || !j.ok) throw new Error(j && j.error || 'ai'); return j; }); });
   }
-  function why(e) { var m = String(e && e.message || ''); S.toast(m === 'no_quota' ? t('noQuota') : m === 'credits' ? t('noCredits') : m === 'sign_in' ? t('signIn') : t('fail')); }
+  function why(e) { var m = String(e && e.message || ''); if (m === 'credits') { S.toast(t('noCredits')); return buyDlg(); } S.toast(m === 'no_quota' ? t('noQuota') : m === 'sign_in' ? t('signIn') : t('fail')); }
+  /* ---------- credits (Stripe) ---------- */
+  var CR = null;   /* {owner, credits} */
+  function credits() { return call({action: 'credits'}).then(function (j) { CR = j; if (ME) paintMe(); if (FD) paintFood(); return j; }, function () { return null; }); }
+  function crLine() { return CR ? '<p class="note am-cr">' + esc(CR.owner ? t('free') : t('credits', {n: CR.credits})) + (CR.owner ? '' : ' <button class="pill" data-am="buy">' + esc(t('buy')) + '</button>') + '</p>' : ''; }
+  var PK = [['s', 50, '4,99 €'], ['m', 120, '9,99 €'], ['l', 260, '19,99 €']];
+  function buyDlg() { S.dlg('<h2>' + esc(t('buyT')) + '</h2><p class="note">' + esc(t('buySub')) + '</p><div class="am-packs">' + PK.map(function (k) { return '<button class="btn" data-am="pack" data-k="' + k[0] + '">' + esc(t('pack', {c: k[1], p: k[2]})) + '</button>'; }).join('') + '</div><div class="btns"><button class="btn" data-am="close">' + esc(t('close')) + '</button></div>'); }
+  function buy(k, btn) {
+    var sb = S.sb && S.sb(); if (!sb) return S.toast(t('signIn')); btn.disabled = true;
+    sb.auth.getSession().then(function (r) { var s = r && r.data && r.data.session; if (!s) throw new Error('sign_in');
+      return fetch(SBURL + '/functions/v1/credits-buy', {method: 'POST', headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + s.access_token, apikey: PUBKEY}, body: JSON.stringify({pack: k})}); })
+      .then(function (r) { return r.json(); }).then(function (j) { if (j && j.url) location.href = j.url; else { btn.disabled = false; S.toast(j && j.error === 'not_configured' ? t('payOff') : t('fail')); } })
+      .catch(function (e) { btn.disabled = false; why(e); });
+  }
+  if (/^#credits-ok/.test(location.hash)) { setTimeout(function () { S.toast(t('thanks')); try { history.replaceState(null, '', location.pathname); } catch (e) { } }, 1200); }
+  /* ---------- AI video: start, then ask every 6 s (at most 8 minutes) ---------- */
+  function video(body, onDone) {
+    return call(Object.assign({action: 'video'}, body)).then(function (j) {
+      var op = j.op, n = 0;
+      return new Promise(function (ok, no) { (function poll() { n++; if (n > 80) return no(new Error('ai'));
+        call({action: 'video_status', op: op}).then(function (s) { if (!s.done) return setTimeout(poll, 6000); if (s.failed) { S.toast(t('vFail')); return no(new Error('failed')); }
+          toBlob('data:video/mp4;base64,' + s.video).then(ok); }, function () { setTimeout(poll, 8000); }); })(); });
+    }).then(function (blob) { credits(); onDone(blob); return blob; });
+  }
   /* any picture -> JPEG base64, at most 1024 px on its long side */
   function b64(src, max) {
     max = max || 1024;
@@ -60,15 +88,18 @@
   /* ---------- AI photo of me ---------- */
   var ME = null;
   function openMe(o) {
-    ME = {o: o || {}, place: 'car', own: '', img: '', busy: false}; paintMe();
+    ME = {o: o || {}, place: 'car', own: '', img: '', busy: false, vid: null, vbusy: false}; paintMe(); credits();
   }
   function paintMe() {
     var fs = faces(), places = ['car', 'desk', 'kitchen', 'out', 'gym'];
-    S.dlg('<h2>' + esc(t('meT')) + '</h2><label>' + esc(t('faces')) + '</label><div class="am-faces">' + fs.map(function (f, i) { return '<button class="am-face" data-am="fdel" data-i="' + i + '" style="background-image:url(&quot;' + asUrl(f) + '&quot;)" aria-label="✕"><b>✕</b></button>'; }).join('') +
+    S.dlg('<h2>' + esc(t('meT')) + '</h2>' + crLine() + '<label>' + esc(t('faces')) + '</label><div class="am-faces">' + fs.map(function (f, i) { return '<button class="am-face" data-am="fdel" data-i="' + i + '" style="background-image:url(&quot;' + asUrl(f) + '&quot;)" aria-label="✕"><b>✕</b></button>'; }).join('') +
       (fs.length < 3 ? '<button class="am-face am-add" data-am="fadd">' + esc(t('addFace')) + '</button>' : '') + '</div>' +
       '<label>' + esc(t('where')) + '</label><div class="f-pls">' + places.map(function (p) { return '<button type="button" class="pl-chip" data-am="place" data-p="' + p + '" aria-pressed="' + (ME.place === p && !ME.own) + '">' + esc(t(p)) + '</button>'; }).join('') + '</div>' +
       '<input id="amOwn" placeholder="' + esc(t('own')) + '" value="' + esc(ME.own) + '">' +
-      (ME.img ? '<img class="am-out" alt="" src="' + ME.img + '"><div class="btns">' + (ME.o.onUse ? '<button class="btn pri" data-am="use">' + esc(t('use')) + '</button>' : '') + '<button class="btn" data-am="msave">' + esc(t('save')) + '</button><button class="btn" data-am="mmake">' + esc(t('again')) + '</button></div>' :
+      (ME.vid ? '<video class="am-out" src="' + ME.vid.url + '" playsinline controls autoplay loop></video><div class="btns"><button class="btn pri" data-am="vsave2">' + esc(t('saveV')) + '</button></div>' : '') +
+      (ME.vbusy ? '<p class="note">' + esc(t('vWait')) + '</p>' : '') +
+      (ME.img ? '<img class="am-out" alt="" src="' + ME.img + '"><div class="btns">' + (ME.o.onUse ? '<button class="btn pri" data-am="use">' + esc(t('use')) + '</button>' : '') + '<button class="btn" data-am="msave">' + esc(t('save')) + '</button><button class="btn" data-am="mmake">' + esc(t('again')) + '</button></div>' +
+        (ME.vbusy ? '' : '<div class="btns"><button class="btn" data-am="vmove">' + esc(t('move')) + '</button><button class="btn" data-am="vtalk">' + esc(t('talk')) + '</button></div><input id="amSay" placeholder="' + esc(t('sayWhat')) + '" value="' + esc(ME.o.lines || '') + '">') :
         '<div class="btns"><button class="btn" data-am="close">' + esc(t('close')) + '</button><button class="btn pri" data-am="mmake"' + (ME.busy ? ' disabled' : '') + '>' + esc(ME.busy ? t('making') : t('make')) + '</button></div>'));
   }
   var PLACES = {car: 'sitting in the driver\'s seat of their parked car, daylight through the windows', desk: 'sitting at their desk in a calm home office', kitchen: 'standing in a bright home kitchen', out: 'outside on a quiet street at golden hour', gym: 'in a gym between sets'};
@@ -83,12 +114,12 @@
   function openFood() {
     var el = D.getElementById('amFood'); if (!el) { el = D.createElement('section'); el.id = 'amFood'; el.className = 'view'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); D.body.appendChild(el); }
     FD = {el: el, food: '', title: '', steps: [], bite: faces().length > 0, imgs: [], busy: '', video: null};
-    el.classList.add('on'); paintFood();
+    el.classList.add('on'); paintFood(); credits();
   }
   function paintFood() {
     if (!FD) return; var el = FD.el;
     el.innerHTML = '<div class="vtop"><button class="ib" data-am="fclose" aria-label="' + esc(t('close')) + '">‹</button><span class="cnt">' + esc(t('foodT')) + '</span></div><div class="vbody am-food">' +
-      '<p class="note">' + esc(t('foodS')) + '</p>' +
+      '<p class="note">' + esc(t('foodS')) + '</p>' + crLine() +
       (FD.food ? '<img class="am-src" alt="" src="' + asUrl(FD.food) + '">' : '') + '<button class="btn' + (FD.food ? '' : ' pri') + '" data-am="ffood">' + esc(t('pickFood')) + '</button>' +
       (FD.busy === 'plan' ? '<p class="note">' + esc(t('reading')) + '</p>' : '') +
       (FD.steps.length ? '<label>' + esc(FD.title) + '</label><p class="note">' + esc(t('order')) + '</p><div class="f-pls">' + FD.steps.map(function (s, i) { return '<button type="button" class="pl-chip" data-am="sdel" data-i="' + i + '" aria-pressed="true">' + (i + 1) + '. ' + esc(s) + ' ✕</button>'; }).join('') + '</div>' +
@@ -148,6 +179,15 @@
     if (k === 'fdel') { var a = faces(); a.splice(+b.dataset.i, 1); setFaces(a); return paintMe(); }
     if (k === 'place') { ME.place = b.dataset.p; ME.own = ''; var o = D.getElementById('amOwn'); if (o) o.value = ''; return paintMe(); }
     if (k === 'mmake') return makeMe(b);
+    if (k === 'buy') return buyDlg();
+    if (k === 'pack') return buy(b.dataset.k, b);
+    if (k === 'vmove' || k === 'vtalk') {
+      var say = String((D.getElementById('amSay') || {}).value || '').trim(); if (k === 'vtalk' && !say) { var x0 = D.getElementById('amSay'); if (x0) x0.focus(); return; }
+      ME.vbusy = true; ME.vid = null; paintMe(); var me0 = ME;
+      return b64(ME.img, 1024).then(function (img) { return video({kind: k === 'vtalk' ? 'talk' : 'broll', image: img, lines: say}, function (bl) { me0.vid = {blob: bl, url: URL.createObjectURL(bl)}; }); })
+        .catch(function (e) { if (!/failed/.test(String(e && e.message))) why(e); }).then(function () { me0.vbusy = false; if (ME === me0) paintMe(); });
+    }
+    if (k === 'vsave2') return share(ME.vid.blob, 'lowispike-ai-video.mp4');
     if (k === 'use') { var u = ME.img, cb = ME.o.onUse; ME = null; S.dlgClose(); return toBlob(u).then(function (bl) { cb(bl); }); }
     if (k === 'msave') return toBlob(ME.img).then(function (bl) { share(bl, 'lowispike-me.' + (/png/.test(bl.type) ? 'png' : 'jpg')); });
     if (k === 'fclose') { if (FD) { FD.el.classList.remove('on'); FD = null; } return; }
@@ -160,7 +200,7 @@
   var css = D.createElement('style');
   css.textContent = '.am-faces{display:flex;gap:8px;margin:6px 0 10px}.am-face{position:relative;width:74px;height:98px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:#1b2233 center/cover;color:#fff;font:600 13px system-ui}.am-face b{position:absolute;top:3px;right:5px;text-shadow:0 1px 3px #000}.am-add{display:grid;place-items:center;padding:6px;border-style:dashed}' +
     '.am-out{display:block;width:62%;margin:12px auto 0;aspect-ratio:9/16;object-fit:cover;border-radius:16px}.am-food{display:flex;flex-direction:column;gap:10px}.am-src{width:46%;align-self:center;border-radius:14px}' +
-    '.am-strip{display:flex;gap:6px;overflow-x:auto}.am-strip img{flex:none;width:70px;aspect-ratio:9/16;object-fit:cover;border-radius:8px}.am-vid{width:62%;align-self:center;aspect-ratio:9/16;object-fit:cover;border-radius:16px;background:#000}.am-bite{display:flex;gap:8px;align-items:center;font-size:16px}';
+    '.am-strip{display:flex;gap:6px;overflow-x:auto}.am-strip img{flex:none;width:70px;aspect-ratio:9/16;object-fit:cover;border-radius:8px}.am-vid{width:62%;align-self:center;aspect-ratio:9/16;object-fit:cover;border-radius:16px;background:#000}.am-bite{display:flex;gap:8px;align-items:center;font-size:16px}.am-packs{display:flex;flex-direction:column;gap:8px;margin:10px 0}.am-cr{display:flex;align-items:center;gap:8px;flex-wrap:wrap}';
   D.head.appendChild(css);
-  W.StudioAiMedia = {openMe: openMe, openFood: openFood, _assemble: assemble};
+  W.StudioAiMedia = {openMe: openMe, openFood: openFood, buy: buyDlg, _assemble: assemble};
 })();

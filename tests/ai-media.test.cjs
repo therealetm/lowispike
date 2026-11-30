@@ -34,3 +34,25 @@ test('the phone builds the food video (picture to picture, push-in and a pop, th
     assert.match(read('studio/spoken.js'), /if \(k === 'aiphoto'\) return W\.StudioAiMedia\.openMe\(\{onUse:/);
     assert.match(read('studio/index.html'), /<script src="ai-media\.js\?v=\d+"><\/script>/);
 });
+
+/* 30 Nov 2026 (later), Emmanuel: "It's a web app ... for the rest of the questions ... You tell me": Google Veo through the same key for
+   video, Stripe for credit packs (50 / 120 / 260 credits for 4.99 / 9.99 / 19.99 EUR), a picture 1 credit, an 8 s video 20. */
+test('AI video: started on the server, fetched only by who started it, a failed one gives the credits back', () => {
+    assert.match(FN, /const VIDEO_PRICE = 20;/);
+    assert.match(FN, /:predictLongRunning", \{ method: "POST"/);
+    assert.match(FN, /if \(!job \|\| job\.uid !== me\.uid\) return out\(req, 404, \{ error: "not_found" \}\);/);
+    assert.match(FN, /await refund\(job\.uid, job\.paid\);/);
+    assert.match(read('supabase/proposals/ai_jobs_20261130.sql'), /alter table public\.ai_jobs enable row level security;   -- no policies/);
+    assert.match(UI, /if \(k === 'vmove' \|\| k === 'vtalk'\)/);
+});
+
+test('Stripe: the price lives on the server, the webhook checks Stripe\'s signature and adds each paid checkout once', () => {
+    const PK = read('supabase/functions/_shared/packs.ts'), BUY = read('supabase/functions/credits-buy/index.ts'), WH = read('supabase/functions/stripe-webhook/index.ts'), SQ = read('supabase/proposals/ai_jobs_20261130.sql');
+    assert.match(PK, /s: \{ credits: 50, cents: 499/); assert.match(PK, /m: \{ credits: 120, cents: 999/); assert.match(PK, /l: \{ credits: 260, cents: 1999/);
+    assert.match(BUY, /const pack = PACKS\[String\(b\.pack \|\| ""\)\]; if \(!pack\) return out\(req, 400, \{ error: "bad_pack" \}\);/, 'the phone only names the pack');
+    assert.match(WH, /const want = await hmac\(secret, t \+ "\." \+ body\); if \(!v1s\.some\(\(v\) => same\(v, want\)\)\) return new Response\("signature", \{ status: 400 \}\);/);
+    assert.match(WH, /if \(s\.payment_status !== "paid"\) return new Response\("ok"\);/);
+    assert.match(SQ, /exception when unique_violation then return false;/, 'the same checkout twice adds nothing');
+    assert.match(SQ, /revoke all on function public\.credit_purchase_apply\(text, uuid, integer, integer, text\) from public, anon, authenticated;/);
+    assert.doesNotMatch(BUY + WH, /sk_(live|test)_[A-Za-z0-9]/, 'no Stripe key in the code');
+});

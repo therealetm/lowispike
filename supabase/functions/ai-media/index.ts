@@ -59,6 +59,25 @@ async function gemini(models: string[], parts: unknown[], cfg: Record<string, un
   }
   throw new Error("no_model");
 }
+/* ---------- AI video (Veo through the same Gemini key; switches on with Google billing) ---------- */
+const VIDEO_PRICE = 20;   /* credits for one 8 s video (a picture is 1) */
+let VEO: string[] | null = null;
+async function veoModels(key: string): Promise<string[]> {
+  const env = (Deno.env.get("GEMINI_VIDEO_MODEL") || "").split(",").map((x) => x.trim()).filter(Boolean);
+  if (env.length) return env;
+  if (VEO && VEO.length) return VEO;
+  const found: string[] = [];
+  try { const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", { headers: { "x-goog-api-key": key } }); const j = await r.json();
+    (j.models || []).forEach((m: { name: string; supportedGenerationMethods?: string[] }) => { if (/veo/i.test(m.name) && (m.supportedGenerationMethods || []).includes("predictLongRunning")) found.push(m.name.replace(/^models\//, "")); }); } catch (_e) { /* none */ }
+  /* the fast ones first (cheaper), newest first */
+  found.sort((a, b) => (/fast/.test(b) ? 1 : 0) - (/fast/.test(a) ? 1 : 0) || b.localeCompare(a));
+  VEO = found.length ? found : ["veo-3.1-fast-generate-preview", "veo-3.0-fast-generate-001"];
+  return VEO;
+}
+async function sr(path: string, init: RequestInit = {}) {
+  const r = await fetch(URL0 + path, { ...init, headers: { apikey: SRK, Authorization: "Bearer " + SRK, "Content-Type": "application/json", Prefer: "return=representation", ...(init.headers || {}) } });
+  const t = await r.text(); if (!r.ok) throw new Error("db " + r.status + " " + t.slice(0, 120)); return t ? JSON.parse(t) : null;
+}
 const PLAN = { type: "OBJECT", properties: { title: { type: "STRING" }, steps: { type: "ARRAY", items: { type: "STRING" } } }, required: ["steps"] };
 
 Deno.serve(async (req) => {
@@ -101,7 +120,52 @@ Deno.serve(async (req) => {
       if (!part) { await refund(me.uid, paid); paid = 0; return out(req, 502, { error: "no_image", detail: clip(j?.candidates?.[0]?.finishReason || j?.promptFeedback?.blockReason, 60) }); }
       return out(req, 200, { ok: true, image: part.inlineData.data, mime: part.inlineData.mimeType || "image/png" });
     }
-    if (b.action === "credits") return out(req, 200, { ok: true, owner: me.owner });
+    /* 30 Nov 2026 (Emmanuel: "turn that same image into a video then, a B-roll, and ... into a talking video"): an 8 s vertical video from
+       a picture: "broll" = the person in the picture moves naturally (what `prompt` says); "talk" = they look into the camera and say `lines` */
+    if (b.action === "video") {
+      const kind = String(b.kind || ""); if (!/^(broll|talk|food)$/.test(kind) || !b64ok(b.image)) return out(req, 400, { error: "bad_request" });
+      const key = Deno.env.get("GEMINI_API_KEY") || ""; if (!key) return out(req, 503, { error: "not_configured" });
+      if (!me.owner) { if (!(await pay(me.uid, VIDEO_PRICE))) return out(req, 402, { error: "credits" }); paid = VIDEO_PRICE; }
+      await count(me.owner ? "owner" : me.uid, "video_" + kind);
+      const lines = clip(b.lines, 400), what = clip(b.prompt, 300);
+      const prompt = kind === "talk" ? "A realistic vertical phone selfie video. The person in the picture looks into the camera and says, in a natural, relaxed voice, in the language of the words: \"" + lines + "\". Realistic lip movement and small natural head movements, the same place, clothes and light as the picture. No music, no captions, no text on screen."
+        : kind === "food" ? "A realistic vertical food video made from this picture: " + (what || "slow push-in on the plate, steam rising, appetising light") + ". No hands unless asked, no text."
+        : "A realistic vertical phone video made from this picture of the same person: " + (what || "they sit relaxed and look around, then into the camera, natural small movements") + ". Handheld phone feel, the same face, clothes and light. No text, no music.";
+      let op = "", lastErr = "";
+      for (const model of await veoModels(key)) {
+        const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":predictLongRunning", { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+          body: JSON.stringify({ instances: [{ prompt, image: { bytesBase64Encoded: b.image, mimeType: "image/jpeg" } }], parameters: { aspectRatio: "9:16" } }) });
+        const t = await r.text();
+        if (r.status === 404 || (r.status === 400 && /not found|not supported|unknown model/i.test(t))) { lastErr = "no_model"; continue; }
+        if (r.status === 429) { lastErr = /quota|billing/i.test(t) ? "no_quota" : "busy"; break; }
+        if (!r.ok) { console.error("veo", model, r.status, t.slice(0, 300)); lastErr = "ai_failed"; break; }
+        op = (JSON.parse(t) || {}).name || ""; break;
+      }
+      if (!op) throw new Error(lastErr || "ai_failed");
+      await sr("/rest/v1/ai_jobs", { method: "POST", body: JSON.stringify({ op, uid: me.uid, paid }) }); paid = 0;   /* from here the job holds the credits */
+      return out(req, 200, { ok: true, op });
+    }
+    if (b.action === "video_status") {
+      const op = clip(b.op, 300); if (!/^[A-Za-z0-9/_.-]+$/.test(op)) return out(req, 400, { error: "bad_request" });
+      const rows = await sr("/rest/v1/ai_jobs?select=uid,paid,state&op=eq." + encodeURIComponent(op)); const job = rows && rows[0];
+      if (!job || job.uid !== me.uid) return out(req, 404, { error: "not_found" });
+      const key = Deno.env.get("GEMINI_API_KEY") || "";
+      const r = await fetch("https://generativelanguage.googleapis.com/v1beta/" + op, { headers: { "x-goog-api-key": key } }); const j = await r.json();
+      if (!j.done) return out(req, 200, { ok: true, done: false });
+      const uri = j?.response?.generateVideoResponse?.generatedSamples?.[0]?.video?.uri || "";
+      if (j.error || !uri) {
+        if (job.state === "running") { await sr("/rest/v1/ai_jobs?op=eq." + encodeURIComponent(op), { method: "PATCH", body: JSON.stringify({ state: "failed" }) }); await refund(job.uid, job.paid); }
+        return out(req, 200, { ok: true, done: true, failed: true, why: clip(j?.error?.message || j?.response?.generateVideoResponse?.raiMediaFilteredReasons?.[0], 200) });
+      }
+      const v = await fetch(uri, { headers: { "x-goog-api-key": key } }); if (!v.ok) return out(req, 502, { error: "download" });
+      const bytes = new Uint8Array(await v.arrayBuffer()); let s = ""; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      if (job.state === "running") await sr("/rest/v1/ai_jobs?op=eq." + encodeURIComponent(op), { method: "PATCH", body: JSON.stringify({ state: "done" }) });
+      return out(req, 200, { ok: true, done: true, video: btoa(s), mime: "video/mp4" });
+    }
+    if (b.action === "credits") {
+      const r = await sr("/rest/v1/ai_credits?select=credits&uid=eq." + me.uid);
+      return out(req, 200, { ok: true, owner: me.owner, credits: (r && r[0] && r[0].credits) || 0, picture: 1, video: VIDEO_PRICE });
+    }
     return out(req, 400, { error: "bad_action" });
   } catch (e) {
     await refund(me.uid, paid);

@@ -2063,3 +2063,13 @@ Only the sound for the transcript leaves the phone; videos are never uploaded.
   Spoken > "✨ AI photo" (a new photo of you in your car / at your desk / ..., from your own photos kept on this phone).
 - Not yet: moving AI video (needs a video model: Veo on a paid Gemini key, or another provider), talking avatars and voice clones,
   remixing downloaded viral videos, payments. These need the owner's choice of provider and of how people pay.
+
+## 30 Nov 2026 (later): AI video and paying for credits (Emmanuel: "It's a web app ... You tell me")
+- LOWiSPIKE stays a web app (never the App Store), so people pay on the web with Stripe; no Apple in-app purchase.
+- Video: Google Veo through the same Gemini key (one switch, billing, turns on pictures and videos). ai-media "video" (broll / talk / food)
+  starts an 8 s 9:16 video, "video_status" fetches it; only the person who started it can; a failed video gives the credits back.
+- Prices (Claude's call, asked to decide): a picture 1 credit, an 8 s video 20. Packs: 50 credits 4.99 EUR, 120 for 9.99, 260 for 19.99
+  (supabase/functions/_shared/packs.ts). The owner is free.
+- credits-buy opens Stripe Checkout; stripe-webhook (signature checked) adds each paid checkout once (credit_purchase_apply).
+- To switch on: Google billing for the Gemini key; a Stripe account with the STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET secrets in
+  Supabase (webhook URL: <project>/functions/v1/stripe-webhook, event checkout.session.completed).

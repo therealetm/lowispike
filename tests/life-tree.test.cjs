@@ -9,7 +9,8 @@ const fs = require('fs');
 const path = require('path');
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const C = require('../life-tree-core.js');
-const SQL = read('supabase/proposals/life_tree_20261129.sql');
+/* changed 30 Nov 2026: + the great-grandparents, great-great-grandparents and great-grandchildren (life_tree_generations_20261130.sql) */
+const SQL = read('supabase/proposals/life_tree_20261129.sql') + read('supabase/proposals/life_tree_generations_20261130.sql');
 const JS = read('life-tree.js');
 
 test('relations cover family (roots to crown) and friends, each in three languages', () => {

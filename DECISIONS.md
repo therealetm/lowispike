@@ -2017,3 +2017,14 @@ Emmanuel sent three Tree of Life references (gold filigree tree on a celestial b
 - The family tree is now a full-bleed canvas painted back to front: deep space full of translucent cell-bubbles with stippled cores and constellation lines (our galaxy world, zoomed out), a blue celestial disc with a fine geometric web, constellations and a double gold rim with ticks, gold filigree roots narrowing to a point, a gold filigree crown with one main branch growing to every person and small gold leaves, and a blue crystal trunk with facets and twisting gold veins. Nothing is copied from the references; it is all drawn from code (no image files).
 - Live on top: the gold DNA helix turns inside the trunk, a light pulse runs from the trunk out to every person, sparks twinkle (30 fps, stops when hidden or closed; one still frame with reduced motion).
 - You sit where the roots meet the trunk: ancestors in the roots below you, descendants and friends in the crown above, your own generation on branches from the trunk. People are glass medallion buttons on the branch ends; a collision pass keeps every orb and name apart and on screen (tested with 20 people). The still picture is drawn once per family and width (about 80 ms in the browser test).
+
+## 30 Nov 2026 (night): Tree of Life v2, Friends tree, the guided last words, Community shortcuts
+Emmanuel, on the iPhone after the first painted tree:
+- The galaxy behind the tree is live (the galaxy world seen from far out: glass cells, threads with sparks, dust, stars), moving all the time and a little with the fingers.
+- The tree grows like a real tree (space colonisation, seeded per family, never mirrored); gold leaves; people hang like glass ornaments on gold threads.
+- More generations: great-grandparent, great-great-grandparent, great-grandchild (server check widened, life_tree_generations_20261130.sql).
+- The tree fills the screen under the tabs, never scrolls the page; one finger moves, two fingers zoom (up to 3x), double tap zooms.
+- Family tree and Friends tree are separate: tapping (or holding) the open first tab flips between them. Friends are never drawn in the family tree.
+- Family members on LOWiSPIKE are keepers by default (switch off per person); the keeper is explained in plain words (they get no message now).
+- My last words: the user's own companion guides through every question with the tutorial's recorded voices (last-words-voice/, tools/last-words-voice/build.py), with ideas, big choices, own words, Back / Skip / Next, voice on/off.
+- The Community bubble opens six bubbles on the same circle: For You, Chat, Post, Feed, Create, Circle; a second tap folds them. They are not in the all-bubbles circle (it no longer fit a 390 px screen).

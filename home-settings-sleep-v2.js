@@ -700,6 +700,9 @@
         /* Oct 23, 18:03 (Eman: "Sleeping isn't aligned"): Sleep blooms on the same circle as Fuel, Water and Move (LowiHomeBloomsV2);
            a second tap on Sleep folds it again. The old fan below stays only as the fallback. */
         if (k === 'sleep') { const B = ringBlooms(); if (B) { if (B.isOpen() === 'sleep') B.close(); else { close(false); if (!B.open('sleep')) show('sleep'); } return; } }
+        /* 30 Nov 2026 (Emmanuel: the Community bubble opens For You / Chat / Post / Feed / Create / Circle as bubbles on the same circle);
+           a second tap folds them again. Without the ring it still opens Community straight away. */
+        if (k === 'settings' && !open) { const B = ringBlooms(); if (B) { if (B.isOpen() === 'settings') { B.close(); return; } if (B.open('settings')) return; } }
         const i = tapIntent(k, open);
         if (i === 'close') close(true);
         else if (i === 'community') { close(false); try { ROUTES.community.run(); } catch (err) { console.warn('[settings-sleep] community', err); } }

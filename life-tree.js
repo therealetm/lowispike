@@ -18,10 +18,19 @@
     const S = {
         title: ['Tree of Life', 'Baum des Lebens', 'Árbol de la vida'],
         back: ['Back', 'Zurück', 'Atrás'],
-        tTree: ['Family tree', 'Familienbaum', 'Árbol familiar'], tWords: ['My last words', 'Meine letzten Worte', 'Mis últimas palabras'], tMe: ['For me', 'Für mich', 'Para mí'],
+        gTitle: ['Let {n} guide you', 'Lass dich von {n} begleiten', 'Deja que {n} te guíe'],
+        gSub: ['{n} reads every question out loud and gives you ideas. Answer with a tap or in your own words.', '{n} liest dir jede Frage vor und gibt dir Ideen. Antworte mit einem Tipp oder in deinen eigenen Worten.', '{n} te lee cada pregunta en voz alta y te da ideas. Responde con un toque o con tus palabras.'],
+        gStart: ['Start', 'Los geht\'s', 'Empezar'], gNext: ['Next', 'Weiter', 'Siguiente'], gSkip: ['Skip', 'Überspringen', 'Saltar'], gBack: ['Back', 'Zurück', 'Atrás'],
+        gAgain: ['Listen again', 'Nochmal hören', 'Escuchar otra vez'], gOf: ['{a} of {b}', '{a} von {b}', '{a} de {b}'],
+        gSound: ['Voice on or off', 'Stimme an oder aus', 'Voz sí o no'], gDone: ['Done', 'Fertig', 'Listo'],
+        tTree: ['Family tree', 'Familienbaum', 'Árbol familiar'], tFriends: ['Friends tree', 'Freundesbaum', 'Árbol de amigos'],
+        swapHint: ['Tap again for your {t}', 'Nochmal tippen für deinen {t}', 'Toca otra vez para tu {t}'],
+        addFriend: ['Add a friend', 'Freund hinzufügen', 'Añadir a un amigo'],
+        emptyFriends: ['Your friends tree is still empty. Add your friends.', 'Dein Freundesbaum ist noch leer. Füg deine Freunde hinzu.', 'Tu árbol de amigos aún está vacío. Añade a tus amigos.'],
+        zoomHint: ['Pinch with two fingers to zoom. Tap Family tree again for your Friends tree.', 'Mit zwei Fingern zoomen. Tipp nochmal auf Familienbaum für deinen Freundesbaum.', 'Pellizca con dos dedos para hacer zoom. Toca Árbol familiar otra vez para tu árbol de amigos.'], tWords: ['My last words', 'Meine letzten Worte', 'Mis últimas palabras'], tMe: ['For me', 'Für mich', 'Para mí'],
         you: ['You', 'Du', 'Tú'],
         add: ['Add a person', 'Person hinzufügen', 'Añadir a alguien'],
-        empty: ['Your tree is still empty. Add your family and your friends.', 'Dein Baum ist noch leer. Füg deine Familie und deine Freunde hinzu.', 'Tu árbol aún está vacío. Añade a tu familia y a tus amigos.'],
+        empty: ['Your family tree is still empty. Add your parents, grandparents, children and more.', 'Dein Familienbaum ist noch leer. Füg deine Eltern, Großeltern, Kinder und mehr hinzu.', 'Tu árbol familiar aún está vacío. Añade a tus padres, abuelos, hijos y más.'],
         signin: ['Sign in to keep your tree and your last words safe.', 'Melde dich an, damit dein Baum und deine letzten Worte sicher gespeichert sind.', 'Inicia sesión para guardar tu árbol y tus últimas palabras.'],
         offline: ['No connection. Try again in a moment.', 'Keine Verbindung. Versuch es gleich nochmal.', 'Sin conexión. Inténtalo de nuevo en un momento.'],
         who: ['Who do you want to add?', 'Wen möchtest du hinzufügen?', '¿A quién quieres añadir?'],
@@ -31,7 +40,7 @@
         name: ['Name', 'Name', 'Nombre'], born: ['Born (year)', 'Geboren (Jahr)', 'Nació (año)'], died: ['Passed away (year)', 'Gestorben (Jahr)', 'Falleció (año)'],
         how: ['How is {n} related to you?', 'Wie ist {n} mit dir verwandt?', '¿Qué relación tiene {n} contigo?'],
         keeper: ['Keeper of my last words', 'Bewahrer meiner letzten Worte', 'Guardián de mis últimas palabras'],
-        keeperSub: ['Can tell LOWiSPIKE if you have passed away', 'Kann LOWiSPIKE sagen, wenn du gestorben bist', 'Puede decirle a LOWiSPIKE si falleciste'],
+        keeperSub: ['If you pass away, they can tell LOWiSPIKE. Then your last words reach your family. They get no message now.', 'Wenn du stirbst, können sie es LOWiSPIKE sagen. Dann erreichen deine letzten Worte deine Familie. Jetzt bekommen sie keine Nachricht.', 'Si falleces, pueden decírselo a LOWiSPIKE. Entonces tus últimas palabras llegan a tu familia. Ahora no reciben ningún mensaje.'],
         save: ['Save', 'Speichern', 'Guardar'], cancel: ['Cancel', 'Abbrechen', 'Cancelar'], done: ['Done', 'Fertig', 'Listo'],
         remove: ['Remove from my tree', 'Aus meinem Baum entfernen', 'Quitar de mi árbol'],
         profile: ['Open profile', 'Profil öffnen', 'Abrir perfil'],
@@ -86,6 +95,10 @@
         cam: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 10l5-3v10l-5-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
         doc: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M14 3v5h5" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
         tree: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-7M12 14l-4-3M12 14l4-3M12 10V6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="6" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="7" cy="10" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="10" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+        swap: '<svg class="tol-swap" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h11l-3-3M17 17H6l3 3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+        play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>',
+        speaker: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+        mute: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
         chev: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
     };
 
@@ -130,6 +143,12 @@
 
     /* ---------- state ---------- */
     let ov = null, tab = 'tree', back = null, sheet = null, msg = '';
+    /* 30 Nov 2026 (Emmanuel: "a family tree is still the family tree ... you click on family tree ... then friends tree appears"): one tree
+       at a time, family or friends; tapping the open first tab (or holding it) flips between them. Remembered on this phone. */
+    let fmode = 'family', holdT = 0, held = 0;
+    try { if (localStorage.getItem('lowi.tol.mode') === 'friends') fmode = 'friends'; } catch (e) { }
+    function flipMode() { fmode = fmode === 'friends' ? 'family' : 'friends'; try { localStorage.setItem('lowi.tol.mode', fmode); } catch (e) { } paint(); }
+    const isFam = p => p.rel !== 'friend';
     const st = { tree: [], ppl: {}, items: [], keep: [], inbox: [], mine: null, loaded: false, busy: false };
     const KEY = () => 'lowispike.lifetree.v1:' + (((W.LOWI_CLOUD_X && W.LOWI_CLOUD_X.state && W.LOWI_CLOUD_X.state()) || {}).uid || '');
     function cacheLoad() { try { const j = JSON.parse(localStorage.getItem(KEY()) || 'null'); if (j && Array.isArray(j.tree)) st.tree = j.tree.map(C().clean).filter(Boolean); } catch (e) { } }
@@ -160,6 +179,9 @@
     }
     const ids = () => new Set(st.tree.filter(p => p.person).map(p => p.person));
     const signedIn = () => { try { const s = W.LOWI_CLOUD_X && W.LOWI_CLOUD_X.state && W.LOWI_CLOUD_X.state(); return !!(s && s.uid && s.live); } catch (e) { return false; } };
+    /* the user's own companion (as in the tutorial): name and picture */
+    const compName = () => { try { const B = W.LowiBirthCompanion, c = B && B.get && B.get(); return (c && c.name) || (W.LowiDefaultName ? W.LowiDefaultName() : 'Misty'); } catch (e) { return 'Misty'; } };
+    const compArt = size => { try { const B = W.LowiBirthCompanion; if (B && B.svg) return B.svg(null, { size }); } catch (e) { } return '<i class="tol-angel-fb"></i>'; };
     function myInfo() { let n = '', img = ''; try { const s = JSON.parse(localStorage.getItem('lowispike.v2') || '{}'); n = (s.user && s.user.name) || ''; img = (s.user && s.user.avatar) || ''; } catch (e) { } return { n: n || tr('you'), img: /^(https:|data:image\/)/.test(img) ? img : '' }; }
     function picOf(p) { const pp = p.person && st.ppl[p.person]; const u = (pp && pp.avatar) || p.photo || ''; return /^https:\/\//.test(u) ? u : ''; }
     const initials = n => String(n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase() || '?';
@@ -207,8 +229,9 @@
         /* 30 Nov 2026 (Emmanuel: "it's quite boring ... I actually want this design"): the live painted Tree of Life (life-tree-art.js);
            the plain SVG tree stays only as the fallback when that file is missing */
         const art = W.LowiTreeArt ? '<div class="tol-art" id="tolArt"></div>' : treeHTML();
-        return alarmHTML() + (st.tree.length ? '' : '<p class="tol-note">' + esc(tr('empty')) + '</p>') + art +
-            '<button type="button" class="tol-big" data-tol="add">' + IC.plus + '<span>' + esc(tr('add')) + '</span></button>';
+        const mine = st.tree.filter(p => fmode === 'friends' ? !isFam(p) : isFam(p));
+        return art + alarmHTML() + (mine.length ? '' : '<p class="tol-note">' + esc(tr(fmode === 'friends' ? 'emptyFriends' : 'empty')) + '</p>') +
+            '<button type="button" class="tol-big" data-tol="add">' + IC.plus + '<span>' + esc(tr(fmode === 'friends' ? 'addFriend' : 'add')) + '</span></button>';
     }
 
     /* ---------- my last words ---------- */
@@ -217,7 +240,9 @@
         const keepers = st.tree.filter(p => p.keeper);
         const wish = k => st.items.find(i => i.kind === 'wish' && i.qkey === k);
         const files = st.items.filter(i => i.kind !== 'wish');
+        const cn = compName();
         return alarmHTML() + '<p class="tol-lead">' + IC.lock + '<span>' + esc(tr('wordsIntro')) + '</span></p>' +
+            '<button type="button" class="tol-guidecard" data-tol="guide"><span class="tol-angel">' + compArt(64) + '</span><span class="tol-gtx"><b>' + esc(tr('gTitle', { n: cn })) + '</b><small>' + esc(tr('gSub', { n: cn })) + '</small></span><span class="tol-gplay">' + IC.play + '</span></button>' +
             '<section class="tol-sec"><h3>' + esc(tr('keepers')) + '</h3>' +
             (keepers.length ? '<div class="tol-chips">' + keepers.map(p => '<span class="tol-chip">' + IC.shield + esc(p.name) + '</span>').join('') + '</div>' : '<p class="tol-warn">' + esc(tr('noKeepers')) + '</p>') +
             '<button type="button" class="tol-row" data-tol="keepers"><span>' + esc(tr('pickKeepers')) + '</span>' + IC.chev + '</button>' +
@@ -282,13 +307,15 @@
         if (!ov) return;
         const b = ov.querySelector('.tol-body');
         const hasMe = st.keep.length || st.inbox.length;
-        ov.querySelector('.tol-tabs').innerHTML = [['tree', 'tTree'], ['words', 'tWords']].concat(hasMe || tab === 'me' ? [['me', 'tMe']] : []).map(t => '<button type="button" role="tab" class="tol-tab' + (tab === t[0] ? ' on' : '') + '" aria-selected="' + (tab === t[0]) + '" data-tol="tab" data-t="' + t[0] + '">' + esc(tr(t[1])) + (t[0] === 'me' && st.inbox.length ? '<i class="tol-dot"></i>' : '') + '</button>').join('');
+        ov.querySelector('.tol-tabs').innerHTML = [['tree', 'tTree'], ['words', 'tWords']].concat(hasMe || tab === 'me' ? [['me', 'tMe']] : []).map(t => { const tree = t[0] === 'tree', lab = tree ? tr(fmode === 'friends' ? 'tFriends' : 'tTree') : tr(t[1]), other = tr(fmode === 'friends' ? 'tTree' : 'tFriends');
+            return '<button type="button" role="tab" class="tol-tab' + (tab === t[0] ? ' on' : '') + '" aria-selected="' + (tab === t[0]) + '" data-tol="tab" data-t="' + t[0] + '"' + (tree ? ' aria-label="' + esc(lab + '. ' + tr('swapHint', { t: other })) + '"' : '') + '>' + esc(lab) + (tree && tab === 'tree' ? IC.swap : '') + (t[0] === 'me' && st.inbox.length ? '<i class="tol-dot"></i>' : '') + '</button>'; }).join('');
         const y = b.scrollTop;
+        b.classList.toggle('tol-full', tab === 'tree' && signedIn() && !!W.LowiTreeArt);
         b.innerHTML = (tab === 'tree' ? tabTree() : tab === 'words' ? tabWords() : tabMe()) + (msg ? '<p class="tol-toast" role="status">' + esc(msg) + '</p>' : '');
         const host = b.querySelector('#tolArt');
         if (host && W.LowiTreeArt) {
             const me = myInfo();
-            try { W.LowiTreeArt.render(host, { me: { img: me.img, name: me.n, label: tr('you') }, people: st.tree.map(p => { const yrs = C().years(p); return { id: p.id, rel: p.rel, name: p.name, img: picOf(p), keeper: p.keeper, died: !!p.died, sub: yrs || C().relLabel(p.rel, li()), label: p.name + ', ' + C().relLabel(p.rel, li()) + (yrs ? ', ' + yrs : '') + (p.keeper ? ', ' + tr('keeper') : '') }; }) }); } catch (e) { }
+            try { W.LowiTreeArt.render(host, { mode: fmode, me: { img: me.img, name: me.n, label: tr('you') }, people: st.tree.map(p => { const yrs = C().years(p); return { id: p.id, rel: p.rel, name: p.name, img: picOf(p), keeper: p.keeper, died: !!p.died, sub: yrs || C().relLabel(p.rel, li()), label: p.name + ', ' + C().relLabel(p.rel, li()) + (yrs ? ', ' + yrs : '') + (p.keeper ? ', ' + tr('keeper') : '') }; }) }); } catch (e) { }
         }
         b.scrollTop = y;
     }
@@ -305,11 +332,11 @@
         try { sheet.querySelector('.tol-shc').setAttribute('tabindex', '-1'); sheet.querySelector('.tol-shc').focus({ preventScroll: true }); } catch (e) { }
         return sheet;
     }
-    function closeSheet() { if (sheet) { sheet.remove(); sheet = null; } }
+    function closeSheet() { if (sheet) { if (sheet.classList.contains('tol-gsh')) gStop(); sheet.remove(); sheet = null; } }
 
     /* add a person: 1 who, 2 how related (+ keeper) */
     function addFlow(pre) {
-        const draft = { person: null, name: '', photo: '', born: null, died: null, rel: '', keeper: false };
+        const draft = { person: null, name: '', photo: '', born: null, died: null, rel: fmode === 'friends' ? 'friend' : '', keeper: false };
         if (pre && pre.uid) { draft.person = pre.uid; draft.name = pre.n || ''; draft.photo = pre.img || ''; return relStep(draft); }
         let q = '';
         const list = () => { let rows = []; try { rows = (W.LowiPeopleDir && W.LowiPeopleDir.rows()) || []; } catch (e) { } const have = ids(); const s = q.trim().toLowerCase();
@@ -334,9 +361,18 @@
         });
     }
     function relStep(draft, edit) {
-        const relBtns = () => C().REL.map(r => '<button type="button" class="tol-rel' + (draft.rel === r[0] ? ' on' : '') + '" data-rel="' + r[0] + '" aria-pressed="' + (draft.rel === r[0]) + '">' + esc(r[2][li()] || r[2][0]) + '</button>').join('');
-        const keepHTML = () => draft.person ? '<label class="tol-keepsw"><input type="checkbox" name="k"' + (draft.keeper ? ' checked' : '') + '><span><b>' + IC.shield + esc(tr('keeper')) + '</b><small>' + esc(tr('keeperSub')) + '</small></span></label>' : '';
-        const sh = openSheet('<h2>' + esc(tr('how', { n: draft.name })) + '</h2><div class="tol-rels">' + relBtns() + '</div>' + keepHTML() +
+        /* a friend needs no relation question; family chooses from the family relations only. App family members are keepers unless
+           you turn it off (Emmanuel: "every family member is that ... I would have to toggle it off") */
+        const friend = draft.rel === 'friend';
+        if (friend && !edit) {
+            const row = C().clean(draft); if (!row) return;
+            (async () => { try { await API.addPerson({ name: row.name, rel: 'friend', born: row.born, died: row.died, keeper: false, person: row.person, photo: row.photo || null }); closeSheet(); tab = 'tree'; await load(); } catch (x) { say(tr('failed')); } })();
+            return;
+        }
+        if (!edit && !friend && draft.person && draft.keepTouched == null) draft.keeper = true;
+        const relBtns = () => friend ? '' : C().REL.filter(r => r[0] !== 'friend').map(r => '<button type="button" class="tol-rel' + (draft.rel === r[0] ? ' on' : '') + '" data-rel="' + r[0] + '" aria-pressed="' + (draft.rel === r[0]) + '">' + esc(r[2][li()] || r[2][0]) + '</button>').join('');
+        const keepHTML = () => draft.person && !(friend && !draft.keeper) ? '<label class="tol-keepsw"><input type="checkbox" name="k"' + (draft.keeper ? ' checked' : '') + '><span><b>' + IC.shield + esc(tr('keeper')) + '</b><small>' + esc(tr('keeperSub')) + '</small></span></label>' : '';
+        const sh = openSheet('<h2>' + esc(friend ? draft.name : tr('how', { n: draft.name })) + '</h2>' + (friend ? '' : '<div class="tol-rels">' + relBtns() + '</div>') + keepHTML() +
             (edit ? '<div class="tol-two"><label class="tol-lab">' + esc(tr('born')) + '<input class="tol-in" name="b" inputmode="numeric" maxlength="4" value="' + esc(draft.born || '') + '"></label><label class="tol-lab">' + esc(tr('died')) + '<input class="tol-in" name="d" inputmode="numeric" maxlength="4" value="' + esc(draft.died || '') + '"></label></div>' : '') +
             '<button type="button" class="tol-big" data-sh="save"' + (draft.rel ? '' : ' disabled') + '>' + esc(tr('save')) + '</button>' +
             (edit ? (draft.person ? '<button type="button" class="tol-ghost" data-sh="profile">' + esc(tr('profile')) + '</button>' : '') + '<button type="button" class="tol-ghost tol-grave" data-sh="remove">' + esc(tr('remove')) + '</button>' : ''), async e => {
@@ -418,6 +454,54 @@
         sh.querySelector('[name="f"]').addEventListener('change', e => { const f = e.target.files[0]; sh.querySelector('.tol-fname').textContent = f ? f.name + (C().fileOk(f) ? '' : ' · ' + tr('tooBig')) : ''; sh.querySelector('[data-sh="save"]').disabled = !(f && C().fileOk(f)); });
         wireTo(sh);
     }
+    /* ---------- the guided last words: the companion reads each question aloud, calmly, with ideas (30 Nov 2026) ---------- */
+    let gAudio = null, gMute = false, gStep = 0;
+    try { gMute = localStorage.getItem('lowi.tol.mute') === '1'; } catch (e) { }
+    function gSay(k) {
+        try { if (gAudio) gAudio.pause(); } catch (e) { }
+        if (gMute) return;
+        try { if (!gAudio) gAudio = new Audio(); gAudio.src = C().guideClip(k, li()); gAudio.currentTime = 0; const pr = gAudio.play(); if (pr && pr.catch) pr.catch(() => { }); } catch (e) { }
+        const ang = sheet && sheet.querySelector('.tol-gangel'); if (ang) ang.classList.add('talk');
+    }
+    function gStop() { try { if (gAudio) { gAudio.pause(); } } catch (e) { } }
+    function guide(i) {
+        const keys = C().GUIDE_KEYS, k = keys[i], n = keys.length, q = C().QKEYS.includes(k), cn = compName();
+        gStep = i;
+        const it = q ? st.items.find(x => x.kind === 'wish' && x.qkey === k) : null, w = it ? C().wishOf(it.body) : { c: '', t: '' };
+        let pick = w.c;
+        const ch = q ? C().choices(k, li()) : [];
+        const sh = openSheet('<div class="tol-guide">' +
+            '<div class="tol-gtop"><span class="tol-gstep">' + (q ? esc(tr('gOf', { a: C().QKEYS.indexOf(k) + 1, b: C().QKEYS.length })) : '') + '</span>' +
+            '<button type="button" class="tol-gsnd" data-sh="mute" aria-label="' + esc(tr('gSound')) + '" aria-pressed="' + !gMute + '">' + (gMute ? IC.mute : IC.speaker) + '</button></div>' +
+            '<div class="tol-gangel" aria-label="' + esc(cn) + '"><i class="tol-halo"></i>' + compArt(108) + '</div>' +
+            (q ? '<h2>' + esc(C().question(k, li())) + '</h2>' : '') +
+            '<p class="tol-gsay">' + esc(C().guideSay(k, li())) + '</p>' +
+            '<button type="button" class="tol-ghost tol-gagain" data-sh="again">' + IC.speaker + '<span>' + esc(tr('gAgain')) + '</span></button>' +
+            (ch.length ? '<div class="tol-rels tol-gch">' + ch.map(c => '<button type="button" class="tol-rel' + (pick === c.id ? ' on' : '') + '" data-c="' + c.id + '" aria-pressed="' + (pick === c.id) + '">' + esc(c.label) + '</button>').join('') + '</div>' : '') +
+            (q ? '<label class="tol-lab">' + esc(tr('ownWords')) + '<textarea class="tol-in tol-ta" rows="3" maxlength="4000">' + esc(w.t) + '</textarea></label>' + (k === 'papers' ? '<p class="tol-warn">' + esc(tr('papersNote')) + '</p>' : '') : '') +
+            '<button type="button" class="tol-big" data-sh="next">' + esc(i === 0 ? tr('gStart') : i === n - 1 ? tr('gDone') : tr('gNext')) + '</button>' +
+            (q ? '<div class="tol-gnav"><button type="button" class="tol-ghost" data-sh="prev">' + esc(tr('gBack')) + '</button><button type="button" class="tol-ghost" data-sh="skip">' + esc(tr('gSkip')) + '</button></div>' : '') +
+            '</div>', async e => {
+            const c = e.target.closest('[data-c]');
+            if (c) { pick = pick === c.getAttribute('data-c') ? '' : c.getAttribute('data-c'); sh.querySelectorAll('[data-c]').forEach(b => { const on = b.getAttribute('data-c') === pick; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); return; }
+            if (e.target.closest('[data-sh="again"]')) { gSay(k); return; }
+            if (e.target.closest('[data-sh="mute"]')) { gMute = !gMute; try { localStorage.setItem('lowi.tol.mute', gMute ? '1' : '0'); } catch (x) { } const b = e.target.closest('[data-sh="mute"]'); b.innerHTML = gMute ? IC.mute : IC.speaker; b.setAttribute('aria-pressed', !gMute); if (gMute) gStop(); else gSay(k); return; }
+            if (e.target.closest('[data-sh="prev"]')) { guide(Math.max(0, i - 1)); return; }
+            if (e.target.closest('[data-sh="skip"]')) { guide(i + 1); return; }
+            if (!e.target.closest('[data-sh="next"]')) return;
+            if (q) {
+                const txt = sh.querySelector('textarea').value;
+                if ((pick || txt.trim()) && (pick !== w.c || txt.trim() !== w.t)) {
+                    try { await API.saveWish(k, C().wishBody(pick, txt)); const body = C().wishBody(pick, txt); if (it) it.body = body; else st.items.push({ kind: 'wish', qkey: k, body }); } catch (x) { say(tr('failed')); return; }
+                }
+            }
+            if (i >= n - 1) { gStop(); closeSheet(); load(); return; }
+            guide(i + 1);
+        });
+        sh.classList.add('tol-gsh');
+        gSay(k);
+        if (gAudio) gAudio.onended = () => { const a = sheet && sheet.querySelector('.tol-gangel'); if (a) a.classList.remove('talk'); };
+    }
     function reportSheet(o, n) {
         openSheet('<h2>' + esc(tr('sure')) + '</h2><p class="tol-small">' + esc(tr('sureText', { n })) + '</p><button type="button" class="tol-big tol-gravebig" data-sh="yes">' + esc(tr('yesReport', { n })) + '</button><button type="button" class="tol-ghost" data-sh="close">' + esc(tr('cancel')) + '</button>', async e => {
             if (!e.target.closest('[data-sh="yes"]')) return;
@@ -430,10 +514,11 @@
         const t = e.target.closest('[data-tol]'); if (!t || (sheet && sheet.contains(t))) return;
         const a = t.getAttribute('data-tol');
         if (a === 'close') { close(); return; }
-        if (a === 'tab') { tab = t.getAttribute('data-t'); paint(); ov.querySelector('.tol-body').scrollTop = 0; return; }
+        if (a === 'tab') { const nt = t.getAttribute('data-t'); if (nt === 'tree' && tab === 'tree') { if (Date.now() - held > 700) flipMode(); return; } tab = nt; paint(); ov.querySelector('.tol-body').scrollTop = 0; return; }
         if (a === 'add') { addFlow(); return; }
         if (a === 'person') { const p = st.tree.find(x => x.id === t.getAttribute('data-id')); if (p) relStep(Object.assign({}, p), p.id); return; }
         if (a === 'keepers') { keepersSheet(); return; }
+        if (a === 'guide') { guide(0); return; }
         if (a === 'wish') { wishSheet(t.getAttribute('data-k')); return; }
         if (a === 'write') { writeSheet(); return; }
         if (a === 'video' || a === 'file') { fileSheet(a === 'video'); return; }
@@ -453,6 +538,9 @@
             ov = D.createElement('div'); ov.className = 'tol-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-labelledby', 'tolTitle'); ov.setAttribute('data-noi18n', '');
             ov.innerHTML = '<header class="tol-head"><button type="button" class="tol-back" data-tol="close" aria-label="' + esc(tr('back')) + '">' + IC.back + '</button><h2 id="tolTitle">' + IC.tree + '<span>' + esc(tr('title')) + '</span></h2></header><div class="tol-tabs" role="tablist"></div><div class="tol-body"></div>';
             ov.addEventListener('click', onClick);
+            /* holding the first tab also flips Family tree / Friends tree */
+            ov.addEventListener('pointerdown', e => { const tb = e.target.closest('[data-t="tree"]'); if (!tb) return; clearTimeout(holdT); holdT = setTimeout(() => { held = Date.now(); tab = 'tree'; flipMode(); try { navigator.vibrate && navigator.vibrate(12); } catch (x) { } }, 520); });
+            ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => ov.addEventListener(n, () => clearTimeout(holdT)));
             D.addEventListener('keydown', onKey, true);
             D.body.appendChild(ov); H.classList.add('tol-on');
             if (!st.loaded) cacheLoad();

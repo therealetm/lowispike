@@ -45,7 +45,10 @@
     /* Oct 28 2026, 23:00 (Emmanuel, call: "when I click on shopping, I want supermarket, Home, Seller Zone and Hilf mit to also be
        bubbles. And then when you click on those bubbles, it takes you to those pages. Don't you think that it's more aligned to our
        design?"): Einkaufen opens a bloom like Water / Move / Sleep, one orb per Einkaufen door (store-picks.js doors()). */
-    const RING = Object.freeze({ fuel: 'bloom', gap: 'bloom', water: 'bloom', move: 'bloom', sleep: 'bloom' });
+    /* 30 Nov 2026 (Emmanuel: "a shortcut to get to the For You, the chat, the post, the feed, the create, the circle ... when you click on
+       the community bubble ... what if it would open those bubbles ... so that it's still ... circle ... how fitting it looks"): the
+       Community bubble (slot key 'settings', see home-orbit-v2.js) blooms on the same circle as the others. */
+    const RING = Object.freeze({ fuel: 'bloom', gap: 'bloom', water: 'bloom', move: 'bloom', sleep: 'bloom', settings: 'bloom' });
     const ringTarget = kind => RING[kind] || '';
     const BLOOMS = Object.keys(RING).filter(k => RING[k] === 'bloom');
     const WATER_GOAL = 6; /* same as spirit.js WATER_GOAL (E-man: six cups a day) */
@@ -229,7 +232,13 @@
         ate: '<path d="M7 3v8a2 2 0 0 0 2 2v8M7 3v5M11 3v8a2 2 0 0 1-2 2"/><path d="M17 3c-2 2-2.5 5-2.5 7.5H17V21"/>',
         clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/><path d="M4.5 4.5l2 2"/>',
         cam: '<rect x="3" y="6.5" width="13" height="11" rx="3"/><path d="M16 10.5l5-3v9l-5-3"/>',
-        moon: '<path d="M19.5 14.6A7.8 7.8 0 0 1 9.4 4.5a7.8 7.8 0 1 0 10.1 10.1z"/><path d="M15.5 4.5h3l-3 3.4h3"/>'
+        moon: '<path d="M19.5 14.6A7.8 7.8 0 0 1 9.4 4.5a7.8 7.8 0 1 0 10.1 10.1z"/><path d="M15.5 4.5h3l-3 3.4h3"/>',
+        foryou: '<rect x="6" y="3" width="12" height="18" rx="3"/><path d="M10.5 9.2v5.6l4.6-2.8z"/>',
+        chat: '<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h7A2.5 2.5 0 0 1 16 6.5v4a2.5 2.5 0 0 1-2.5 2.5H9l-3 2.5V13h.5A2.5 2.5 0 0 1 4 10.5z"/><path d="M18.5 9.5A1.5 1.5 0 0 1 20 11v4a2 2 0 0 1-2 2h-.5v2.5l-3-2.5H12"/>',
+        post: '<circle cx="12" cy="12" r="8.5"/><path d="M12 8v8M8 12h8"/>',
+        feed: '<rect x="4" y="4" width="7" height="7" rx="1.2"/><rect x="13" y="4" width="7" height="7" rx="1.2"/><rect x="4" y="13" width="7" height="7" rx="1.2"/><rect x="13" y="13" width="7" height="7" rx="1.2"/>',
+        create: '<path d="M4 20l4-1L19 8l-3-3L5 16z"/><path d="M14 7l3 3"/>',
+        circle: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/>'
     };
     const svg = k => '<svg class="hb2-ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + (P[k] || '') + '</svg>';
 
@@ -394,6 +403,8 @@
             });
         } else if (kind === 'gap') {
             gapActs(A);
+        } else if (kind === 'settings') {
+            communityActs(A);
         } else if (kind === 'sleep') {
             /* Oct 23, 18:03 (Eman's iPhone: Sleep's three options sat as a loose row bottom left with a question line under them, "Sleeping
                isn't aligned"): Sleep blooms exactly like Fuel, Water and Move. Its three answers are bubbles on the same circle round
@@ -414,7 +425,27 @@
         }
         return A;
     }
-    const TITLES = { fuel: () => T('Shopping', 'Einkaufen', 'Compras'), water: () => T('Water', 'Wasser', 'Agua'), move: () => T('Move', 'Bewegung', 'Movimiento'), gap: () => T('Meal gap', 'Essenspause', 'Pausa'), sleep: () => T('Sleep', 'Schlaf', 'Sueño') };
+    /* the Community shortcuts: each one opens the same place as its button inside Community */
+    function communityActs(A) {
+        if (!fn(W, 'goTab') && !fn(W, 'lowiOpen')) return;
+        const U = () => W.LowiRoomsUI;
+        A.push({ id: 'c-foryou', label: T('For You', 'Für dich', 'Para ti'), icon: 'foryou', run: () => community(() => { if (U() && fn(U(), 'showView')) U().showView('fy'); }) });
+        A.push({ id: 'c-chat', label: T('Chat', 'Chat', 'Chat'), icon: 'chat', run: () => community(() => { if (U() && fn(U(), 'setTab')) U().setTab(true); }) });
+        A.push({ id: 'c-post', label: T('Post', 'Posten', 'Publicar'), icon: 'post', run: () => community(() => { if (U() && fn(U(), 'showView')) U().showView('fy'); tapWhenThere('#fyFeed [data-r3f="post"]'); }) });
+        A.push({ id: 'c-feed', label: T('Feed', 'Feed', 'Feed'), icon: 'feed', run: () => community(() => { if (U() && fn(U(), 'showView')) U().showView('fy'); tapWhenThere('#fyFeed [data-tr="list-mine"]'); }) });
+        A.push({ id: 'c-create', label: T('Create', 'Erstellen', 'Crear'), icon: 'create', run: () => { try { W.location.href = 'studio/'; } catch (e) { } } });
+        A.push({ id: 'c-circle', label: T('Circle', 'Circle', 'Circle'), icon: 'circle', run: () => community(() => { if (U() && fn(U(), 'setTab')) U().setTab(false); }) });
+    }
+    function community(then) {
+        try { if (fn(W, 'lowiOpen')) W.lowiOpen('foryou'); else W.goTab('foryou'); } catch (e) { }
+        setTimeout(() => { try { then(); } catch (e) { } }, 60);
+    }
+    /* the For You row is drawn a moment after the page opens: tap its real button once it is there (at most 3 s) */
+    function tapWhenThere(sel) {
+        let n = 0;
+        const t = setInterval(() => { const b = D.querySelector(sel); if (b && b.getClientRects().length) { clearInterval(t); b.click(); } else if (++n > 30) clearInterval(t); }, 100);
+    }
+    const TITLES = { settings: () => T('Community', 'Community', 'Comunidad'), fuel: () => T('Shopping', 'Einkaufen', 'Compras'), water: () => T('Water', 'Wasser', 'Agua'), move: () => T('Move', 'Bewegung', 'Movimiento'), gap: () => T('Meal gap', 'Essenspause', 'Pausa'), sleep: () => T('Sleep', 'Schlaf', 'Sueño') };
 
     /* ---------- DOM ---------- */
     const st = { root: null, mounted: false, bind: true, open: null, ov: null, src: null, hold: null, swallow: 0 };
@@ -557,7 +588,9 @@
        all ... You can make the bubbles smaller ... It's just important to me that they're still all in that circle"): every bubble
        with orbs is in the overview again, Einkaufen and Gap included, on the one even circle (bloom-ring.js solve shrinks the orbs to
        fit, never below 54 px). Einkaufen's orbs open their page as before; Gap's two orbs open Gap's own bloom at its time step. */
-    const ALL = BLOOMS;
+    /* 30 Nov 2026: the Community shortcuts open only from the Community bubble; in the all-bubbles circle six more orbs pushed the
+       ring off the screen (Kitchen and First meal were cut at the edge on a 390 px iPhone) */
+    const ALL = BLOOMS.filter(k => k !== 'settings');
     /* every Home bubble that is on screen and has actions: the groups of the all-bubbles ring (shared by one bloom and by open-all) */
     function allGroups() {
         const scope = st.root && st.root !== D ? st.root : D;

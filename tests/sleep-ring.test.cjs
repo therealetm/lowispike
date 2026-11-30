@@ -82,7 +82,7 @@ test('wiring: Sleep joins the bloom ring and the all-at-once ring (hold Scan)', 
     const hb = read('home-blooms-v2.js'), ss = read('home-settings-sleep-v2.js');
     /* Oct 28 2026 (same ring everywhere): ALL comes from the RING map, where Sleep blooms and Fuel (Einkaufen) does not */
     /* Nov 5 2026 (Emmanuel: every bubble in the one circle): Einkaufen and Gap are in the all-at-once ring again (was: left out, 28 Oct) */
-    assert.match(hb, /const ALL = BLOOMS;/, 'the all-at-once ring reads the RING map: every bubble that blooms, Sleep, Einkaufen and Gap included');
+    /* changed 30 Nov 2026: the Community bubble blooms too, but only from itself (its six shortcuts pushed the all-bubbles circle off the screen) */ assert.match(hb, /const ALL = BLOOMS\.filter\(k => k !== 'settings'\);/, 'the all-at-once ring reads the RING map: every bubble that blooms, Sleep, Einkaufen and Gap included');
     assert.match(hb, /sleep: 'bloom'/, 'hold Scan opens Sleep too');
     assert.match(hb, /R\.place\(groups, \{ even: true \}\)/, 'the all-at-once ring is one even circle');
     assert.match(hb, /kind === 'sleep'[\s\S]{0,1600}SL\.set\(b\)/, 'Sleep answers write through LowiHomeSettingsSleepV2.sleep.set');

@@ -1,17 +1,24 @@
 /* life-tree-art.js (30 Nov 2026): the Tree of Life drawn live on a canvas (life-tree.js mounts it).
-   Emmanuel, with three reference pictures (a gold filigree tree on a celestial blue disc, a blue crystal trunk with gold roots, a gold
-   DNA helix rising through a tree of people in glass bubbles) and a screenshot of our own galaxy world: "it's quite boring ... I actually
-   want this design ... we already have like a galaxy world ... that could be like the background".
-   Painted back to front, procedurally (no image files, nothing copied):
-     1. cosmos: deep navy space full of translucent cell-bubbles with stippled cores and constellation lines (our galaxy world, zoomed out)
-     2. the celestial disc: a blue sphere with a fine geometric web, constellations and a double gold rim with ticks
-     3. roots: gold filigree spreading down and narrowing to a point, the ancestors sit on them
-     4. the crown: gold filigree branches (one main branch grows to every person) with thousands of tiny glowing gold leaves
-     5. the trunk: blue crystal with facets and twisting gold veins
-   Live on top (30 fps, nothing when the screen is hidden; one still frame with prefers-reduced-motion): the gold DNA helix turning
-   inside the trunk, light pulses running from the trunk out to every person, twinkling sparks, a slow breathing glow.
-   People are HTML buttons (glass medallions) placed on the branch ends, so taps, focus and screen readers work as before.
-   API: window.LowiTreeArt = { render(host, { people, me, onTap }), layout(people, w, h) } */
+   First version (morning): Emmanuel's three references (a gold filigree tree on a celestial blue disc, a blue crystal trunk with gold
+   roots, a gold DNA helix rising through a tree of people in glass bubbles) on our galaxy world.
+   Second version (same night), Emmanuel on the iPhone:
+   - "I would like the galaxy background to actually be my galaxy background, so it should be moving, should be live": behind the tree
+     runs the galaxy world as it looks from far out (body-world-3d-scene.js buildCosmos): glass cell-spheres with drifting inner cells
+     and a glowing node web, curving threads of light between them with beads and travelling sparks, dust and twinkling stars, on the
+     same dark tissue blue with violet veils. It moves all the time (30 fps), and a little with your fingers (depth).
+   - "the branches should look more like branches ... it looks like you just mirrored the branches": the crown and the roots grow like
+     a real tree (space colonisation: thousands of growth points, every branch grows towards the light points near it, thick where many
+     twigs join, thin at the tips), seeded per family, never mirrored.
+   - "gold shiny leaves", "like Christmas trees have these balls": the crown carries gold leaves, and every person hangs on a branch
+     like a glass ornament on a gold thread, gently swinging.
+   - "write my grandma, great-grandma ... great-great-grandma ... the bubbles are a bit too big": smaller ornaments, a row per
+     generation (great-grandchildren at the top, great-great-grandparents deepest in the roots), the tree grows taller as needed.
+   - "it scrolls down to this just black space ... pinch to zoom in and pinch to zoom out": the tree fills the screen and never scrolls
+     the page; one finger moves it, two fingers zoom (up to 3x), a double tap zooms in and back out.
+   Painted back to front, procedurally (no image files, nothing copied): galaxy (live), celestial disc, roots, crown, leaves, crystal
+   trunk; live on top: the gold DNA helix turning inside the trunk, light running from the trunk to every person, twinkling leaves.
+   People are HTML buttons (glass ornaments) in a stage that moves with the picture, so taps, focus and screen readers work as before.
+   API: window.LowiTreeArt = { render(host, { people, me, mode }), layout(people, w, opts), colonize(...), GEN } */
 (function (W, D) {
     'use strict';
     if (!W || !D || W.LowiTreeArt) return;
@@ -19,273 +26,337 @@
     const rng = seed => { let a = seed >>> 0 || 1; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
     const hash = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
     const lerp = (a, b, t) => a + (b - a) * t;
-    const GEN = { partner: 0, sibling: 0, cousin: 0, other_family: 0, child: 1, niece_nephew: 1, grandchild: 2, parent: -1, aunt_uncle: -1, grandparent: -2, friend: 9 };
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    /* generations: +3 great-grandchildren ... -4 great-great-grandparents (0 = your own row); friends live in their own tree */
+    const GEN = { partner: 0, sibling: 0, cousin: 0, other_family: 0, child: 1, niece_nephew: 1, grandchild: 2, great_grandchild: 3,
+        parent: -1, aunt_uncle: -1, grandparent: -2, great_grandparent: -3, great_great_grandparent: -4, friend: 9 };
 
-    /* ---------- where everyone sits (fractions of the canvas) ---------- */
-    function layout(people, w, h) {
-        const cx = w / 2, groups = { 9: [], 2: [], 1: [], 0: [], '-1': [], '-2': [] };
-        (people || []).forEach(p => { const g = GEN[p.rel] != null ? GEN[p.rel] : 0; groups[g].push(p); });
-        const G = {
-            disc: { x: cx, y: h * 0.3, r: w * 0.47 },
-            trunkTop: h * 0.37, ground: h * 0.665, me: { x: cx, y: h * 0.665 },
-            size: w * 0.155, meSize: w * 0.2
-        };
-        const total = (people || []).length;
-        if (total > 14) G.size = Math.max(w * 0.11, G.size * Math.sqrt(14 / total));
+    /* ---------- where everyone hangs (world units = CSS px at zoom 1; the world is as wide as the screen) ---------- */
+    function layout(people, w, opts) {
+        opts = opts || {};
+        const k = w / 390, cx = w / 2, friends = opts.mode === 'friends';
+        const size = 46 * k, meSize = 64 * k, rowH = size + 50 * k, gapX = size + 32 * k, hangT = 20 * k;
+        const gens = {};
+        (people || []).forEach(p => { const g = friends ? 1 : (GEN[p.rel] != null ? GEN[p.rel] : 0); if (!friends && g === 9) return; (gens[g] = gens[g] || []).push(p); });
+        const jit = (id, n) => (hash(id + ':' + n) % 1000) / 1000 - 0.5;
+        /* the crown: rows from the top (youngest) down to your own generation */
+        const crownGens = friends ? [1] : [3, 2, 1, 0].filter(g => gens[g] && gens[g].length);
+        const top = 34 * k;
+        let rows = [];
+        const cap = avail => Math.max(1, Math.floor((avail - size) / (gapX + 8 * k)) + 1);
+        /* the crown's outline depends on how many rows it has, and a row's room on the outline: settle it in a few passes */
+        let R = 3, ell = null;
+        for (let pass = 0; pass < 4; pass++) {
+            const ry = Math.max(3, R) * rowH / 2 + 70 * k, cy = top + ry - 20 * k;
+            ell = { cx, cy, rx: w * 0.49, ry };
+            rows = [];
+            let i = 0;
+            const yOf = r => top + 40 * k + size / 2 + r * rowH + (R < 3 ? (3 - R) * rowH / 2 : 0);
+            crownGens.forEach(g => {
+                const list = gens[g].slice();
+                if (g === 0) list.sort((a, b) => (b.rel === 'partner') - (a.rel === 'partner'));
+                let j = 0;
+                while (j < list.length) {
+                    const y = yOf(i), dy = (y - ell.cy) / ell.ry, avail = Math.max(w * 0.46, 2 * ell.rx * Math.sqrt(Math.max(0, 1 - dy * dy)) - 16 * k);
+                    const n = Math.min(list.length - j, cap(avail) - (g === 0 ? 1 : 0) || 1);
+                    rows.push({ gen: g, y, avail, items: list.slice(j, j + n) }); j += n; i++;
+                }
+            });
+            const need = Math.max(1, i);
+            if (need === R || (need < 3 && R === 3)) break;
+            R = Math.max(need, 1);
+        }
         const out = [];
-        /* a row of people along a gentle arc: dome for the crown, bowl for the roots */
-        function row(list, y, span, bend, minGap) {
-            if (!list.length) return;
-            const n = list.length, per = Math.max(1, Math.floor((span * w) / minGap));
-            for (let r = 0; r * per < n; r++) {
-                const part = list.slice(r * per, (r + 1) * per), m = part.length;
-                part.forEach((p, i) => {
-                    const t = m === 1 ? 0 : (i / (m - 1)) * 2 - 1, x = cx + t * span * w / 2 * Math.min(1, (m - 1) / 3 + 0.34);
-                    out.push({ p, x, y: y + r * G.size * 1.25 * Math.sign(bend || 1) + bend * h * (1 - t * t) * -1 });
-                });
-            }
-        }
-        const gap = G.size * 1.18;
-        row(groups[9], h * 0.085, 0.86, 0.025, gap);           /* friends: the leaves at the top of the crown */
-        row(groups[2], h * 0.17, 0.66, 0.02, gap);             /* grandchildren */
-        row(groups[1], h * 0.265, 0.74, 0.02, gap);            /* children */
-        /* your own generation on side branches, partner first on your right */
-        const side = groups[0].slice().sort((a, b) => (b.rel === 'partner') - (a.rel === 'partner'));
-        side.forEach((p, i) => {
-            const right = p.rel === 'partner' || i % 2 === 0, k = Math.floor((i + (p.rel === 'partner' ? 0 : 1)) / 2);
-            const lvl = p.rel === 'partner' ? 0 : k;
-            out.push({ p, x: cx + (right ? 1 : -1) * w * (0.3 + 0.12 * (lvl % 2)), y: h * (0.5 - 0.06 * Math.floor(lvl / 2) + (lvl % 2) * 0.045) });
+        rows.forEach((r, ri) => {
+            const n = r.items.length, sp = Math.min(gapX * 1.35, (r.avail - size) / Math.max(1, n - 1 || 1));
+            const centreGap = r.gen === 0 && !friends; /* the trunk comes up the middle of your own row */
+            r.items.forEach((p, i) => {
+                let x;
+                if (centreGap) { const side = i % 2 === 0 ? 1 : -1, s = Math.floor(i / 2); x = cx + side * (size * 0.95 + s * gapX * 1.05 + 6 * k); }
+                else x = n === 1 ? cx + (ri % 2 ? 1 : -1) * w * 0.08 : cx + (i - (n - 1) / 2) * sp;
+                x += jit(p.id, 1) * 10 * k; const y = r.y + jit(p.id, 2) * 18 * k;
+                out.push({ p, gen: r.gen, x: clamp(x, size / 2 + 22 * k, w - size / 2 - 22 * k), y });
+            });
         });
-        /* parents, aunts and uncles on the roots, grandparents deepest; a lone one sits off the centre line (the tap root runs there) */
-        const roots = (list, y, span) => { if (list.length === 1) { out.push({ p: list[0], x: cx + (y > h * 0.85 ? 1 : -1) * w * 0.2, y }); return; } row(list, y, span, -0.018, gap); };
-        roots(groups[-1], h * 0.79, 0.72);
-        roots(groups[-2], h * 0.91, 0.6);
-        const edge = G.size / 2 + 26;   /* the name under the orb is wider than the orb: keep it on screen */
-        out.forEach(o => { o.gen = GEN[o.p.rel] != null ? GEN[o.p.rel] : 0; });
-        /* nobody may cover anybody: push overlapping people apart (box = orb + name), each stays in its own band of the tree */
-        const bw = G.size + 30, bh = G.size + 34, me = { x: G.me.x, y: G.me.y, fixed: true };
-        const band = o => o.gen < 0 ? [G.ground + G.size * 0.75, h - G.size / 2 - 30] : o.gen === 0 ? [h * 0.4, G.ground - G.size * 0.45] : [G.size / 2 + 6, G.trunkTop - 6];
-        const clamp = o => { const b = band(o); o.x = Math.max(edge, Math.min(w - edge, o.x)); o.y = Math.max(b[0], Math.min(b[1], o.y)); };
-        out.forEach(clamp);
-        for (let it = 0; it < 120; it++) {
-            let moved = false;
-            const all = out.concat([me]);
-            for (let i = 0; i < out.length; i++) for (let j = i + 1; j < all.length; j++) {
-                const a2 = out[i], b2 = all[j], dx = b2.x - a2.x, dy = b2.y - a2.y, ox = bw - Math.abs(dx), oy = bh - Math.abs(dy);
-                if (ox <= 0 || oy <= 0) continue;
-                moved = true;
-                const f = b2.fixed ? 1 : 0.5, jx = dx || (i % 2 ? 1 : -1) * 0.1, jy = dy || 0.1;
-                if (ox * 1.15 < oy) { a2.x -= Math.sign(jx) * ox * f; if (!b2.fixed) b2.x += Math.sign(jx) * ox * 0.5; }
-                else { a2.y -= Math.sign(jy) * oy * f; if (!b2.fixed) b2.y += Math.sign(jy) * oy * 0.5; }
-                clamp(a2); if (!b2.fixed) clamp(b2);
+        const crownBottom = Math.max(ell.cy + ell.ry * 0.62, rows.length ? rows[rows.length - 1].y + size * 0.9 : 0);
+        const trunkTop = crownBottom - 18 * k, ground = trunkTop + 170 * k;
+        /* the roots: a row per generation, each deeper and wider */
+        const rootGens = friends ? [] : [-1, -2, -3, -4].filter(g => gens[g] && gens[g].length);
+        let y = ground + meSize / 2 + 62 * k + size / 2;
+        rootGens.forEach((g, gi) => {
+            const list = gens[g], c = cap(w * 0.94);
+            for (let j = 0; j < list.length; j += c) {
+                const part = list.slice(j, j + c), n = part.length, sp = Math.min(gapX * 1.3, (w * 0.94 - size) / Math.max(1, n - 1));
+                part.forEach((p, i) => {
+                    let x = n === 1 ? cx + (gi % 2 ? 1 : -1) * w * 0.2 : cx + (i - (n - 1) / 2) * sp;
+                    x += jit(p.id, 1) * 10 * k;
+                    out.push({ p, gen: g, x: clamp(x, size / 2 + 22 * k, w - size / 2 - 22 * k), y: y + jit(p.id, 2) * 16 * k });
+                });
+                y += rowH;
             }
-            if (!moved) break;
-        }
-        return { G, nodes: out };
+        });
+        const h = Math.round(Math.max(rootGens.length ? y - rowH + size / 2 + 70 * k : 0, ground + 230 * k));
+        out.forEach(o => { o.hang = { x: o.x, y: o.y - size / 2 - hangT }; });
+        return { w, h, k, size, meSize, hangT, cx, crown: ell, trunkTop, ground, me: { x: cx, y: ground }, disc: { x: cx, y: ell.cy, r: Math.min(w * 0.48, Math.max(ell.rx, ell.ry) * 0.98) }, nodes: out, mode: friends ? 'friends' : 'family' };
     }
+
+    /* ---------- a tree that grows (space colonisation) ----------
+       seeds: the first nodes (a short stem); targets: growth points {x, y, id?}. Every round each growth point pulls the node nearest to
+       it; every pulled node grows one step towards the mean of its pulls (plus a gentle lean, plus a little wind). Points are used up
+       once a branch reaches them. A person's point always pulls (its branch must arrive), the others only within reach. */
+    function colonize(R, seeds, targets, o) {
+        const nodes = seeds.map((s, i) => ({ x: s.x, y: s.y, p: i - 1, kids: [] }));
+        for (let i = 1; i < nodes.length; i++) nodes[i - 1].kids.push(i);
+        const A = targets.map(t => ({ x: t.x, y: t.y, id: t.id || null, kill: t.id ? o.D * 1.25 : o.dk, reach: t.id ? Infinity : o.di, best: -1, bd: Infinity, alive: true }));
+        const upd = from => { for (const a of A) { if (!a.alive) continue; for (let j = from; j < nodes.length; j++) { const n = nodes[j], d = Math.hypot(n.x - a.x, n.y - a.y); if (d < a.bd) { a.bd = d; a.best = j; } } } };
+        upd(0);
+        const reached = {};
+        for (let it = 0; it < o.maxIt; it++) {
+            let left = 0;
+            for (const a of A) { if (!a.alive) continue; if (a.bd < a.kill) { a.alive = false; if (a.id) reached[a.id] = a.best; continue; } left++; }
+            if (!left) break;
+            const pull = new Map();
+            for (const a of A) { if (!a.alive || a.bd > a.reach) continue; const n = nodes[a.best], v = pull.get(a.best) || [0, 0, 0]; v[0] += (a.x - n.x) / a.bd; v[1] += (a.y - n.y) / a.bd; v[2]++; pull.set(a.best, v); }
+            if (!pull.size) break;
+            const from = nodes.length;
+            pull.forEach((v, j) => {
+                const n = nodes[j]; if (n.kids.length >= 3) return;
+                let dx = v[0] / v[2] + o.lean[0], dy = v[1] / v[2] + o.lean[1];
+                const L = Math.hypot(dx, dy) || 1; dx = dx / L + (R() - 0.5) * o.wind; dy = dy / L + (R() - 0.5) * o.wind;
+                const L2 = Math.hypot(dx, dy) || 1, nx = n.x + dx / L2 * o.D, ny = n.y + dy / L2 * o.D;
+                if (n.kids.some(c => Math.hypot(nodes[c].x - nx, nodes[c].y - ny) < o.D * 0.45)) return;
+                nodes.push({ x: nx, y: ny, p: j, kids: [] }); n.kids.push(nodes.length - 1);
+            });
+            if (nodes.length === from) break;
+            upd(from);
+        }
+        /* thickness: thick where many twigs join (pipe model), thin at the tips */
+        const r = new Float32Array(nodes.length);
+        for (let i = nodes.length - 1; i >= 0; i--) { const n = nodes[i]; let s = 0; n.kids.forEach(c => { s += Math.pow(r[c], 2.1); }); r[i] = n.kids.length ? Math.pow(s, 1 / 2.1) : o.tip; }
+        /* how long the longest twig below each node is (short stubs on the roots are left out when painting) */
+        nodes.forEach(n => { n.hgt = 0; });
+        for (let i = nodes.length - 1; i > 0; i--) { const n = nodes[i], p = nodes[n.p]; if (p) p.hgt = Math.max(p.hgt, n.hgt + 1); }
+        nodes.forEach((n, i) => { n.r = Math.min(o.maxR, r[i]); });
+        return { nodes, reached };
+    }
+    const pathTo = (nodes, i) => { const p = []; while (i >= 0 && nodes[i]) { p.push([nodes[i].x, nodes[i].y]); i = nodes[i].p; } return p.reverse(); };
 
     /* ---------- painting helpers ---------- */
-    function goldStroke(x, pts, width, alpha) {
-        if (pts.length < 2) return;
-        const path = () => { x.beginPath(); x.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) x.lineTo(pts[i][0], pts[i][1]); };
+    /* one branch segment per node, three passes (bronze edge, gold body, pale highlight), round joints: smooth limbs, never beads */
+    function branches(x, nodes, k, minR, lift, only) {
+        const seg = (fn) => { for (let i = 1; i < nodes.length; i++) { const n = nodes[i], p = nodes[n.p]; if (!p || (only && !only(n, i))) continue; fn(n, p); } };
         x.lineCap = 'round'; x.lineJoin = 'round';
-        x.globalAlpha = 0.55 * alpha; x.strokeStyle = '#5a3d0e'; x.lineWidth = width * 1.25 + 0.6; path(); x.stroke();
-        x.globalAlpha = alpha; x.strokeStyle = '#c9962f'; x.lineWidth = width; path(); x.stroke();
-        x.globalAlpha = 0.85 * alpha; x.strokeStyle = '#f6dc8a'; x.lineWidth = Math.max(0.5, width * 0.38); path(); x.stroke();
-        x.globalAlpha = 1;
+        seg((n, p) => { const wd = Math.max(minR, (n.r + p.r) / 2) * 2; x.strokeStyle = 'rgba(70,45,8,0.8)'; x.lineWidth = wd + 1.3 * k; x.beginPath(); x.moveTo(p.x, p.y); x.lineTo(n.x, n.y); x.stroke(); });
+        seg((n, p) => { const wd = Math.max(minR, (n.r + p.r) / 2) * 2; x.strokeStyle = wd > 5 * k ? '#c08a2a' : '#d1a03c'; x.lineWidth = wd; x.beginPath(); x.moveTo(p.x, p.y); x.lineTo(n.x, n.y); x.stroke(); });
+        seg((n, p) => { const wd = Math.max(minR, (n.r + p.r) / 2) * 2; if (wd < 1.4 * k) return; x.strokeStyle = 'rgba(255,236,170,0.85)'; x.lineWidth = Math.max(0.5 * k, wd * 0.3); const o = wd * 0.22 * lift; x.beginPath(); x.moveTo(p.x - o, p.y - o); x.lineTo(n.x - o, n.y - o); x.stroke(); });
     }
-    /* a tapering branch drawn as segments so the width shrinks along it */
-    /* a tapering branch: one smooth filled ribbon (bronze edge, gold body, pale highlight down the middle), never beads */
-    function taper(x, pts, w0, w1, alpha) {
-        alpha = alpha == null ? 1 : alpha;
-        if (pts.length < 2) return;
-        if (w0 < 1.6) { goldStroke(x, pts, (w0 + w1) / 2, alpha); return; }
-        const n = pts.length, L = [], Rr = [];
-        for (let i = 0; i < n; i++) {
-            const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1;
-            const hw = lerp(w0, w1, i / (n - 1)) / 2, nx = -dy / d * hw, ny = dx / d * hw;
-            L.push([pts[i][0] + nx, pts[i][1] + ny]); Rr.push([pts[i][0] - nx, pts[i][1] - ny]);
-        }
-        x.beginPath(); x.moveTo(L[0][0], L[0][1]); L.forEach(q => x.lineTo(q[0], q[1]));
-        const e = pts[n - 1]; x.arc(e[0], e[1], w1 / 2, Math.atan2(L[n - 1][1] - e[1], L[n - 1][0] - e[0]), Math.atan2(Rr[n - 1][1] - e[1], Rr[n - 1][0] - e[0]));
-        for (let i = n - 1; i >= 0; i--) x.lineTo(Rr[i][0], Rr[i][1]); x.closePath();
-        x.globalAlpha = alpha; x.lineJoin = 'round';
-        x.strokeStyle = 'rgba(90,61,14,0.75)'; x.lineWidth = 1; x.stroke();
-        x.fillStyle = '#c9962f'; x.fill();
-        x.globalAlpha = 1;
-        const hl = pts.map((q, i) => { const t = i / (n - 1); return [q[0] + (L[i][0] - q[0]) * 0.35, q[1] + (L[i][1] - q[1]) * 0.35]; });
-        goldHi(x, hl, Math.max(0.6, Math.min(w0, w1 * 2) * 0.3), alpha);
-    }
-    function goldHi(x, pts, width, alpha) {
-        x.globalAlpha = 0.9 * alpha; x.strokeStyle = '#f8e19a'; x.lineWidth = width; x.lineCap = 'round';
-        x.beginPath(); x.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) x.lineTo(pts[i][0], pts[i][1]); x.stroke(); x.globalAlpha = 1;
-    }
-    function bez(a, b, c, d, n) { const o = []; for (let i = 0; i <= n; i++) { const t = i / n, u = 1 - t; o.push([u * u * u * a[0] + 3 * u * u * t * b[0] + 3 * u * t * t * c[0] + t * t * t * d[0], u * u * u * a[1] + 3 * u * u * t * b[1] + 3 * u * t * t * c[1] + t * t * t * d[1]]); } return o; }
-    /* recursive filigree; returns the twig ends (for the leaves) */
-    function grow(x, R, sx, sy, ang, len, wid, depth, dir, ends, limit) {
-        if (depth <= 0 || len < 2.2) { ends.push([sx, sy]); return; }
-        const pts = [[sx, sy]]; let px = sx, py = sy, a = ang; const steps = 5;
-        for (let i = 0; i < steps; i++) { a += (R() - 0.5) * 0.28; px += Math.cos(a) * len / steps; py += Math.sin(a) * len / steps; pts.push([px, py]); }
-        if (limit && !limit(px, py)) { ends.push([sx, sy]); return; }
-        taper(x, pts, wid, wid * 0.72, 1);
-        const kids = depth > 5 ? 2 + (R() < 0.35 ? 1 : 0) : 2;
-        for (let k = 0; k < kids; k++) {
-            const spread = (0.32 + R() * 0.38) * (k === 0 ? -1 : k === 1 ? 1 : (R() - 0.5));
-            grow(x, R, px, py, a + spread * dir, len * (0.66 + R() * 0.16), wid * 0.66, depth - 1, dir, ends, limit);
-        }
-        if (depth > 2 && R() < 0.55) grow(x, R, pts[2][0], pts[2][1], a + (R() < 0.5 ? -1 : 1) * (0.7 + R() * 0.4), len * 0.45, wid * 0.5, depth - 2, dir, ends, limit);
-    }
-    /* leaves: small gold flecks round every twig end (most plain gold, a few bright glints, a few blue), never a white mass */
-    function leaves(x, R, ends, scale, warm) {
-        ends.forEach(([ex, ey], k) => {
-            if (k % 2) return;
-            const n = 2 + (R() * 4) | 0;
-            for (let i = 0; i < n; i++) {
-                const a = R() * TAU, r = Math.pow(R(), 0.7) * 6 * scale, s = (0.45 + R() * 0.9) * scale, q = R();
-                x.fillStyle = !warm && q < 0.12 ? 'rgba(120,200,255,0.7)' : q < 0.3 ? 'rgba(170,120,40,0.85)' : 'rgba(226,178,84,0.8)';
-                x.beginPath(); x.arc(ex + Math.cos(a) * r, ey + Math.sin(a) * r, s, 0, TAU); x.fill();
-            }
-            if (R() < 0.12) { x.globalCompositeOperation = 'lighter'; x.fillStyle = 'rgba(255,236,180,0.55)'; x.beginPath(); x.arc(ex, ey, 1.3 * scale, 0, TAU); x.fill(); x.globalCompositeOperation = 'source-over'; }
-        });
+    /* a gold leaf: an almond with a midrib, three golds and a few blue-gold, a white glint on some */
+    function leaf(x, R, lx, ly, a, L, k) {
+        x.save(); x.translate(lx, ly); x.rotate(a);
+        const q = R(), g = x.createLinearGradient(0, -L * 0.3, L, L * 0.3);
+        if (q < 0.1) { g.addColorStop(0, '#2f5fb0'); g.addColorStop(1, '#bfe6ff'); }
+        else { g.addColorStop(0, q < 0.4 ? '#7a4f0e' : '#9a6a18'); g.addColorStop(0.55, q < 0.7 ? '#e2b04a' : '#f0c55e'); g.addColorStop(1, '#fff1b8'); }
+        x.fillStyle = g; x.beginPath(); x.moveTo(0, 0); x.quadraticCurveTo(L * 0.5, -L * 0.38, L, 0); x.quadraticCurveTo(L * 0.5, L * 0.38, 0, 0); x.fill();
+        x.strokeStyle = 'rgba(255,245,200,0.7)'; x.lineWidth = 0.5 * k; x.beginPath(); x.moveTo(L * 0.08, 0); x.lineTo(L * 0.9, 0); x.stroke();
+        if (R() < 0.18) { x.fillStyle = 'rgba(255,255,240,0.9)'; x.beginPath(); x.arc(L * 0.55, -L * 0.08, 0.9 * k, 0, TAU); x.fill(); }
+        x.restore();
     }
 
-    /* ---------- the still picture (cached) ---------- */
-    function paintStatic(c, w, h, L, seed) {
-        const x = c.getContext('2d'), R = rng(seed), G = L.G, cx = w / 2, k = w / 390;
-        /* 1. space */
-        let g = x.createRadialGradient(cx, h * 0.38, w * 0.1, cx, h * 0.45, h * 0.75);
-        g.addColorStop(0, '#0c1a3d'); g.addColorStop(0.55, '#070f26'); g.addColorStop(1, '#03060f');
-        x.fillStyle = g; x.fillRect(0, 0, w, h);
-        /* cell-bubbles of the galaxy world, zoomed out */
-        const hues = [[110, 170, 255], [150, 120, 255], [255, 170, 90], [110, 230, 170], [255, 120, 190], [120, 220, 255]];
-        const cells = [];
-        for (let i = 0; i < 13; i++) cells.push({ x: R() * w, y: R() * h, r: (0.14 + R() * 0.42) * w, c: hues[(R() * hues.length) | 0] });
-        cells.forEach(b => {
-            const [r0, g0, b0] = b.c;
-            const rg = x.createRadialGradient(b.x, b.y, b.r * 0.2, b.x, b.y, b.r);
-            rg.addColorStop(0, `rgba(${r0},${g0},${b0},0.035)`); rg.addColorStop(0.82, `rgba(${r0},${g0},${b0},0.06)`); rg.addColorStop(0.97, `rgba(${r0},${g0},${b0},0.22)`); rg.addColorStop(1, `rgba(${r0},${g0},${b0},0)`);
-            x.fillStyle = rg; x.beginPath(); x.arc(b.x, b.y, b.r, 0, TAU); x.fill();
-            /* stippled core with little rings and constellation lines */
-            const n = (b.r / w * 90) | 0, pts = [];
-            for (let i = 0; i < n; i++) { const a = R() * TAU, rr = Math.pow(R(), 1.6) * b.r * 0.55; pts.push([b.x + Math.cos(a) * rr, b.y + Math.sin(a) * rr]); }
-            x.strokeStyle = `rgba(${r0},${g0},${b0},0.32)`; x.lineWidth = 0.8 * k;
-            pts.forEach((p, i) => { if (i % 3 === 0) { x.beginPath(); x.arc(p[0], p[1], (3 + R() * 9) * k, 0, TAU); x.stroke(); } });
-            x.strokeStyle = 'rgba(220,235,255,0.16)'; x.lineWidth = 0.6 * k; x.beginPath();
-            for (let i = 0; i < Math.min(pts.length, 9); i++) { const p = pts[(R() * pts.length) | 0]; if (i === 0) x.moveTo(p[0], p[1]); else x.lineTo(p[0], p[1]); }
-            x.stroke();
-            x.fillStyle = `rgba(${r0},${g0},${b0},0.5)`;
-            for (let i = 0; i < n * 3; i++) { const a = R() * TAU, rr = Math.pow(R(), 0.8) * b.r * 0.75; x.fillRect(b.x + Math.cos(a) * rr, b.y + Math.sin(a) * rr, 0.9 * k, 0.9 * k); }
-        });
-        /* glowing dotted trails between cells */
-        x.fillStyle = 'rgba(190,220,255,0.5)';
-        for (let t = 0; t < 4; t++) {
-            const a = cells[(R() * cells.length) | 0], b = cells[(R() * cells.length) | 0];
-            const p = bez([a.x, a.y], [a.x + (R() - 0.5) * w, a.y + (R() - 0.5) * h * 0.3], [b.x + (R() - 0.5) * w, b.y + (R() - 0.5) * h * 0.3], [b.x, b.y], 60);
-            p.forEach((q, i) => { if (i % 2) { x.beginPath(); x.arc(q[0], q[1], (0.6 + R()) * k, 0, TAU); x.fill(); } });
+    /* ---------- the still picture (cached, transparent where the live galaxy shows) ---------- */
+    function grow(L, seed) {
+        const R = rng(seed), k = L.k, cx = L.cx, E = L.crown;
+        /* crown: growth points fill the crown's outline (more near the edge, like light); every person's thread top is one */
+        const T = [];
+        const area = Math.PI * E.rx * E.ry, nFill = Math.round(clamp(area / (190 * k * k), 420, 1300));
+        for (let i = 0, tries = 0; i < nFill && tries < nFill * 8; tries++) {
+            const a = R() * TAU, rr = Math.sqrt(0.08 + 0.92 * R());
+            const px = cx + Math.cos(a) * E.rx * rr * 0.97, py = E.cy + Math.sin(a) * E.ry * rr * 0.97;
+            if (py > L.trunkTop - 6 * k) continue;
+            T.push({ x: px, y: py }); i++;
         }
-        for (let i = 0; i < 260; i++) { x.fillStyle = `rgba(255,255,255,${0.15 + R() * 0.5})`; const s = R() < 0.9 ? 0.7 * k : 1.4 * k; x.fillRect(R() * w, R() * h, s, s); }
+        L.nodes.filter(n => n.gen >= 0).forEach(n => T.push({ x: n.hang.x, y: n.hang.y, id: n.p.id }));
+        const seeds = []; for (let i = 0; i <= 5; i++) seeds.push({ x: cx + (R() - 0.5) * 2 * k, y: L.trunkTop + 40 * k - i * 9 * k });
+        const crown = colonize(R, seeds, T, { D: 7 * k, di: 64 * k, dk: 9 * k, lean: [0, -0.12], wind: 0.6, maxIt: 420, tip: 0.42 * k, maxR: 14 * k });
+        /* roots: a fan widening downwards, every ancestor's thread top is one */
+        const RT = [], depth = L.h - L.ground - 24 * k, nR = Math.round(clamp(depth * L.w / (380 * k * k), 220, 760));
+        for (let i = 0; i < nR; i++) {
+            const t = Math.pow(R(), 0.85), py = L.ground + 26 * k + t * depth, hw = L.w * (0.1 + 0.4 * Math.min(1, t * 1.6));
+            RT.push({ x: cx + (R() * 2 - 1) * hw, y: py });
+        }
+        L.nodes.filter(n => n.gen < 0).forEach(n => RT.push({ x: n.hang.x, y: n.hang.y, id: n.p.id }));
+        const rseeds = []; for (let i = 0; i <= 3; i++) rseeds.push({ x: cx, y: L.ground - 14 * k + i * 9 * k });
+        const roots = colonize(R, rseeds, RT, { D: 7.5 * k, di: 60 * k, dk: 10 * k, lean: [0, 0.08], wind: 0.9, maxIt: 420, tip: 0.4 * k, maxR: 12 * k });
+        return { crown, roots };
+    }
 
-        /* 2. celestial disc */
-        const D0 = G.disc;
-        g = x.createRadialGradient(D0.x - D0.r * 0.2, D0.y - D0.r * 0.25, D0.r * 0.05, D0.x, D0.y, D0.r);
-        g.addColorStop(0, 'rgba(46,110,230,0.92)'); g.addColorStop(0.55, 'rgba(18,52,140,0.92)'); g.addColorStop(1, 'rgba(8,20,64,0.95)');
+    function paintStatic(x, L, T, seed) {
+        const R = rng(seed ^ 0x9e37), k = L.k, cx = L.cx, w = L.w, h = L.h, E = L.crown;
+        /* 2. celestial disc: see-through blue (the live galaxy shows through), a fine web, constellations, double gold rim with ticks */
+        const D0 = L.disc;
+        let g = x.createRadialGradient(D0.x - D0.r * 0.2, D0.y - D0.r * 0.25, D0.r * 0.05, D0.x, D0.y, D0.r);
+        g.addColorStop(0, 'rgba(60,130,240,0.62)'); g.addColorStop(0.55, 'rgba(24,62,160,0.5)'); g.addColorStop(1, 'rgba(10,26,80,0.55)');
         x.fillStyle = g; x.beginPath(); x.arc(D0.x, D0.y, D0.r, 0, TAU); x.fill();
         x.save(); x.beginPath(); x.arc(D0.x, D0.y, D0.r, 0, TAU); x.clip();
-        /* geometric web */
-        x.strokeStyle = 'rgba(140,200,255,0.16)'; x.lineWidth = 0.7 * k;
+        x.strokeStyle = 'rgba(140,200,255,0.14)'; x.lineWidth = 0.7 * k;
         for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; x.beginPath(); x.moveTo(D0.x, D0.y); x.lineTo(D0.x + Math.cos(a) * D0.r, D0.y + Math.sin(a) * D0.r); x.stroke(); }
         [0.32, 0.52, 0.74, 0.9].forEach(f => { x.beginPath(); x.arc(D0.x, D0.y, D0.r * f, 0, TAU); x.stroke(); });
         for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; x.beginPath(); x.arc(D0.x + Math.cos(a) * D0.r * 0.5, D0.y + Math.sin(a) * D0.r * 0.5, D0.r * 0.5, 0, TAU); x.stroke(); }
         /* constellations */
         const stars = []; for (let i = 0; i < 46; i++) { const a = R() * TAU, r = Math.sqrt(R()) * D0.r * 0.95; stars.push([D0.x + Math.cos(a) * r, D0.y + Math.sin(a) * r]); }
-        x.strokeStyle = 'rgba(200,230,255,0.38)'; x.lineWidth = 0.7 * k;
+        x.strokeStyle = 'rgba(200,230,255,0.34)'; x.lineWidth = 0.7 * k;
         stars.forEach((s, i) => { let best = null, bd = 1e9; stars.forEach((t, j) => { if (j <= i) return; const d = Math.hypot(s[0] - t[0], s[1] - t[1]); if (d < bd) { bd = d; best = t; } }); if (best && bd < D0.r * 0.32) { x.beginPath(); x.moveTo(s[0], s[1]); x.lineTo(best[0], best[1]); x.stroke(); } });
-        stars.forEach(s => { x.fillStyle = 'rgba(230,245,255,0.9)'; x.beginPath(); x.arc(s[0], s[1], (0.8 + R() * 1.2) * k, 0, TAU); x.fill(); });
+        stars.forEach(s => { x.fillStyle = 'rgba(230,245,255,0.85)'; x.beginPath(); x.arc(s[0], s[1], (0.8 + R() * 1.2) * k, 0, TAU); x.fill(); });
         x.restore();
         /* double gold rim with ticks */
         x.strokeStyle = 'rgba(232,190,100,0.85)'; x.lineWidth = 1.6 * k; x.beginPath(); x.arc(D0.x, D0.y, D0.r, 0, TAU); x.stroke();
         x.strokeStyle = 'rgba(232,190,100,0.45)'; x.lineWidth = 0.8 * k; x.beginPath(); x.arc(D0.x, D0.y, D0.r * 1.035, 0, TAU); x.stroke();
         for (let i = 0; i < 120; i++) { const a = i / 120 * TAU, l = i % 10 === 0 ? 7 : i % 5 === 0 ? 4.5 : 2.5; x.lineWidth = (i % 10 === 0 ? 1.1 : 0.6) * k; x.beginPath(); x.moveTo(D0.x + Math.cos(a) * D0.r, D0.y + Math.sin(a) * D0.r); x.lineTo(D0.x + Math.cos(a) * (D0.r + l * k), D0.y + Math.sin(a) * (D0.r + l * k)); x.stroke(); }
-        g = x.createRadialGradient(D0.x, D0.y, D0.r * 0.9, D0.x, D0.y, D0.r * 1.25); g.addColorStop(0, 'rgba(90,160,255,0.22)'); g.addColorStop(1, 'rgba(90,160,255,0)');
-        x.fillStyle = g; x.beginPath(); x.arc(D0.x, D0.y, D0.r * 1.25, 0, TAU); x.fill();
-
+        g = x.createRadialGradient(D0.x, D0.y, D0.r * 0.9, D0.x, D0.y, D0.r * 1.22); g.addColorStop(0, 'rgba(90,160,255,0.2)'); g.addColorStop(1, 'rgba(90,160,255,0)');
+        x.fillStyle = g; x.beginPath(); x.arc(D0.x, D0.y, D0.r * 1.22, 0, TAU); x.fill();
         /* ground glow */
-        g = x.createRadialGradient(cx, G.ground, 4, cx, G.ground, w * 0.55);
+        g = x.createRadialGradient(cx, L.ground, 4, cx, L.ground, w * 0.55);
         g.addColorStop(0, 'rgba(255,200,110,0.35)'); g.addColorStop(0.35, 'rgba(120,170,255,0.12)'); g.addColorStop(1, 'rgba(120,170,255,0)');
-        x.fillStyle = g; x.save(); x.translate(cx, G.ground); x.scale(1, 0.28); x.beginPath(); x.arc(0, 0, w * 0.55, 0, TAU); x.restore(); x.fill();
+        x.fillStyle = g; x.save(); x.translate(cx, L.ground); x.scale(1, 0.28); x.beginPath(); x.arc(0, 0, w * 0.55, 0, TAU); x.restore(); x.fill();
 
-        const paths = {};
-        /* 3. roots: filigree spreading down to a point, a main root to every ancestor */
-        const rootEnds = [];
-        const below = (px, py) => py > G.ground - 4 && py < h - 4 && px > 4 && px < w - 4;
-        for (let i = 0; i < 7; i++) { const a = Math.PI / 2 + (i - 3) * 0.33 + (R() - 0.5) * 0.12; grow(x, R, cx + (i - 3) * 4 * k, G.ground, a, (52 + R() * 26) * k, (5.2 - Math.abs(i - 3) * 0.6) * k, 6, 1, rootEnds, below); }
-        /* the root narrowing to a point under the trunk (the second reference) */
-        taper(x, bez([cx, G.ground], [cx + 6 * k, G.ground + 0.12 * h], [cx - 5 * k, G.ground + 0.22 * h], [cx, h * 0.985], 26), 7 * k, 0.8 * k, 1);
-        L.nodes.filter(n => n.gen < 0).forEach(n => {
-            const s = [cx + (n.x - cx) * 0.08, G.ground + 2], pts = bez(s, [s[0] + (n.x - cx) * 0.25, s[1] + (n.y - s[1]) * 0.55], [n.x - (n.x - cx) * 0.25, n.y - (n.y - s[1]) * 0.45], [n.x, n.y], 28);
-            taper(x, pts, 5.6 * k, 1.8 * k, 1); paths[n.p.id] = pts;
-            for (let j = 6; j < 26; j += 6) grow(x, R, pts[j][0], pts[j][1], Math.PI / 2 + (R() - 0.5) * 1.6, 22 * k, 1.8 * k, 3, 1, rootEnds, below);
+        /* 3. roots: grown, gold, every ancestor at the end of one; fine gold rootlets at the tips */
+        branches(x, T.roots.nodes, k, 0.45 * k, 1, n => n.hgt >= 3 || T.roots.nodes[n.p].kids.length < 2);
+        x.fillStyle = 'rgba(240,200,110,0.75)';
+        T.roots.nodes.forEach(n => { if (!n.kids.length && R() < 0.6) { x.beginPath(); x.arc(n.x, n.y, (0.6 + R() * 0.9) * k, 0, TAU); x.fill(); } });
+
+        /* 4. crown: grown branches with gold leaves, a soft gold haze behind */
+        g = x.createRadialGradient(cx, E.cy - E.ry * 0.1, 0, cx, E.cy, Math.max(E.rx, E.ry));
+        g.addColorStop(0, 'rgba(255,205,120,0.1)'); g.addColorStop(1, 'rgba(255,205,120,0)');
+        x.globalCompositeOperation = 'lighter'; x.fillStyle = g; x.beginPath(); x.ellipse(cx, E.cy, E.rx, E.ry, 0, 0, TAU); x.fill(); x.globalCompositeOperation = 'source-over';
+        branches(x, T.crown.nodes, k, 0.4 * k, 1);
+        const glints = [], ns = T.crown.nodes;
+        ns.forEach((n, i) => {
+            if (i < 8 || n.r > 2.2 * k) return;
+            const tip = !n.kids.length, p = ns[n.p], base = p ? Math.atan2(n.y - p.y, n.x - p.x) : -Math.PI / 2;
+            const cnt = tip ? 2 + (R() * 3 | 0) : (R() < 0.5 ? 1 : 0);
+            for (let j = 0; j < cnt; j++) {
+                const a = base + (R() < 0.5 ? -1 : 1) * (0.5 + R() * 0.9), Lf = (5 + R() * 5) * k;
+                leaf(x, R, n.x, n.y, a, Lf, k);
+                if (R() < 0.12) glints.push([n.x + Math.cos(a) * Lf * 0.6, n.y + Math.sin(a) * Lf * 0.6, R() * TAU, 0.5 + R() * 1.4]);
+            }
         });
-        leaves(x, R, rootEnds.filter((_, i) => i % 2 === 0), 0.7 * k, true);
 
-        /* 4. crown: decorative filigree plus one main branch to every person above ground */
-        const crownEnds = [];
-        const inCrown = (px, py) => Math.hypot(px - G.disc.x, (py - G.disc.y) * 1.05) < G.disc.r * 1.07 && py < G.trunkTop + 30 * k;
-        const limbs = [[-2.05, 1.0], [-1.57, 1.15], [-1.1, 1.0], [-2.55, 0.85], [-0.6, 0.85]];
-        limbs.forEach(([a, f]) => grow(x, R, cx, G.trunkTop + 8 * k, a + (R() - 0.5) * 0.1, 70 * k * f, 7 * k, 7, 1, crownEnds, inCrown));
-        L.nodes.filter(n => n.gen >= 0).forEach(n => {
-            const sy = n.gen === 0 ? n.y + 0.06 * h : G.trunkTop + 10 * k, s = [cx, sy];
-            const pts = bez(s, [cx + (n.x - cx) * 0.15, s[1] - (s[1] - n.y) * 0.55], [n.x - (n.x - cx) * 0.2, n.y + (s[1] - n.y) * 0.3], [n.x, n.y], 30);
-            taper(x, pts, (n.gen === 0 ? 6 : 5) * k, 1.7 * k, 1); paths[n.p.id] = pts;
-            for (let j = 5; j < 28; j += 5) { const q = pts[j], nx = pts[j + 1] || q, a = Math.atan2(nx[1] - q[1], nx[0] - q[0]) + (R() < 0.5 ? -1 : 1) * (0.6 + R() * 0.5); grow(x, R, q[0], q[1], a, 26 * k, 2 * k, 4, 1, crownEnds, null); }
-        });
-        leaves(x, R, crownEnds, 1.0 * k, false);
-        /* the canopy haze: a soft gold glow behind the leaves */
-        g = x.createRadialGradient(cx, G.disc.y - G.disc.r * 0.1, 0, cx, G.disc.y, G.disc.r);
-        g.addColorStop(0, 'rgba(255,205,120,0.08)'); g.addColorStop(1, 'rgba(255,205,120,0)');
-        x.globalCompositeOperation = 'lighter'; x.fillStyle = g; x.beginPath(); x.arc(cx, G.disc.y, G.disc.r, 0, TAU); x.fill(); x.globalCompositeOperation = 'source-over';
-
-        /* 5. crystal trunk */
-        const tw0 = w * 0.085, top = G.trunkTop - 10 * k, bot = G.ground + 4 * k, H0 = bot - top;
-        /* half-width along the trunk: flared foot, slim waist, opening again where the limbs leave */
-        const half = t => w * ((0.052 + 0.085 * Math.pow(1 - Math.min(1, t / 0.34), 2.2) + 0.06 * Math.pow(Math.max(0, (t - 0.7) / 0.22), 1.6) * (t < 0.92 ? 1 : 1)) * (t > 0.9 ? Math.sqrt(Math.max(0, 1 - Math.pow((t - 0.9) / 0.1, 2))) : 1));
+        /* 5. crystal trunk: flared foot, slim waist, opening where the crown leaves; facets and twisting gold veins */
+        const tw0 = w * 0.085, top = L.trunkTop + 6 * k, bot = L.ground + 4 * k, H0 = bot - top;
+        const half = t => w * (0.046 + 0.08 * Math.pow(1 - Math.min(1, t / 0.34), 2.2) + 0.03 * Math.pow(Math.max(0, (t - 0.72) / 0.28), 1.8));
         const trunkPath = () => { x.beginPath(); for (let i = 0; i <= 40; i++) { const t = i / 40; x.lineTo(cx - half(t), bot - t * H0); } for (let i = 40; i >= 0; i--) { const t = i / 40; x.lineTo(cx + half(t), bot - t * H0); } x.closePath(); };
         g = x.createLinearGradient(cx - tw0, 0, cx + tw0, 0);
         g.addColorStop(0, '#071a52'); g.addColorStop(0.3, '#1c5fd0'); g.addColorStop(0.5, '#56b6ff'); g.addColorStop(0.7, '#1c5fd0'); g.addColorStop(1, '#06143e');
         x.fillStyle = g; trunkPath(); x.fill();
         x.save(); trunkPath(); x.clip();
-        /* facets */
         for (let i = 0; i < 34; i++) {
             const fy = lerp(bot, top, R()), fx = cx + (R() - 0.5) * tw0 * 1.8, s = (8 + R() * 18) * k;
             x.fillStyle = R() < 0.5 ? 'rgba(160,220,255,0.13)' : 'rgba(0,10,50,0.18)';
             x.beginPath(); x.moveTo(fx, fy - s); x.lineTo(fx + s * 0.6, fy); x.lineTo(fx, fy + s * 0.9); x.lineTo(fx - s * 0.5, fy + s * 0.1); x.closePath(); x.fill();
         }
         /* twisting gold veins */
+        x.lineCap = 'round';
         for (let v = 0; v < 6; v++) {
-            const pts = []; for (let i = 0; i <= 50; i++) { const t = i / 50; pts.push([cx + Math.sin(t * 6.2 + v * 1.05) * half(t) * 0.97, bot - t * H0]); }
-            taper(x, pts, 1.7 * k, 1.1 * k, 0.6);
+            x.strokeStyle = 'rgba(214,168,72,0.55)'; x.lineWidth = 1.4 * k; x.beginPath();
+            for (let i = 0; i <= 50; i++) { const t = i / 50; x.lineTo(cx + Math.sin(t * 6.2 + v * 1.05) * half(t) * 0.97, bot - t * H0); }
+            x.stroke();
         }
         x.restore();
         x.strokeStyle = 'rgba(170,225,255,0.75)'; x.lineWidth = 1.2 * k; trunkPath(); x.stroke();
-        /* the limbs leave the trunk: thick gold stubs over its top edge, so there is no flat cap */
-        [-2.25, -1.9, -1.57, -1.24, -0.89].forEach((a, i) => {
-            const sx0 = cx + (i - 2) * w * 0.022, sy0 = top + 34 * k, l = (i === 2 ? 70 : 58) * k;
-            taper(x, bez([sx0, sy0], [sx0 + Math.cos(a) * l * 0.2, sy0 + Math.sin(a) * l * 0.4], [sx0 + Math.cos(a) * l * 0.7, sy0 + Math.sin(a) * l * 0.7], [sx0 + Math.cos(a) * l, sy0 + Math.sin(a) * l], 10), 9.5 * k, 5.5 * k, 1);
-        });
+        /* where the trunk opens, the crown's first limbs rise out of it (drawn again over the rim so they grow from inside) */
+        branches(x, T.crown.nodes, k, 0.4 * k, 1, n => n.y > top - 30 * k);
         g = x.createRadialGradient(cx, lerp(bot, top, 0.45), 0, cx, lerp(bot, top, 0.45), w * 0.3);
         g.addColorStop(0, 'rgba(90,170,255,0.16)'); g.addColorStop(1, 'rgba(90,170,255,0)');
         x.globalCompositeOperation = 'lighter'; x.fillStyle = g; x.fillRect(cx - w * 0.3, lerp(bot, top, 0.45) - w * 0.3, w * 0.6, w * 0.6); x.globalCompositeOperation = 'source-over';
-        L.half = half; L.trunk = [top, bot];
-        return paths;
+        return { half, top, bot, glints };
     }
 
-    /* ---------- live layer ---------- */
-    function frame(x, w, h, L, still, paths, sparks, t) {
-        x.clearRect(0, 0, w, h); x.drawImage(still, 0, 0, w, h);
-        const k = w / 390, cx = w / 2, G = L.G, top = G.trunkTop, bot = G.ground;
+    /* ---------- the live galaxy (screen space, the galaxy world seen from far out) ---------- */
+    const SPC = { cyan: [127, 230, 255], blue: [90, 168, 255], misty: [143, 208, 255], teal: [95, 224, 200], green: [143, 240, 160], purple: [169, 140, 255], magenta: [255, 128, 214], gold: [255, 207, 122], white: [232, 246, 255] };
+    const RIMS = ['cyan', 'blue', 'purple', 'misty', 'cyan', 'magenta', 'blue', 'teal', 'gold', 'misty', 'green', 'cyan', 'purple', 'blue', 'misty', 'teal'];
+    const ACC = ['purple', 'magenta', 'gold', 'green', 'cyan', 'teal'];
+    const rgba = (c, a) => 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')';
+    const dotCache = {};
+    function dotSprite(c, dpr) {
+        const key = c.join(',') + '|' + dpr; if (dotCache[key]) return dotCache[key];
+        const S = Math.round(32 * dpr), cv = D.createElement('canvas'); cv.width = cv.height = S; const x = cv.getContext('2d'), g = x.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+        g.addColorStop(0, 'rgba(255,255,255,0.95)'); g.addColorStop(0.25, rgba(c, 0.8)); g.addColorStop(1, rgba(c, 0)); x.fillStyle = g; x.fillRect(0, 0, S, S);
+        return (dotCache[key] = cv);
+    }
+    function galaxy(vw, vh, dpr, seed) {
+        const R = rng(seed), big = Math.max(vw, vh), FW = vw * 1.4, FH = vh * 1.4;
+        const cells = [];
+        for (let i = 0, tries = 0; i < 15 && tries < 400; tries++) {
+            const isBig = i < 4, r = isBig ? big * (0.22 + R() * 0.2) : big * (0.035 + Math.pow(R(), 1.4) * 0.11);
+            const x0 = (R() - 0.2) * FW, y0 = (R() - 0.2) * FH;
+            if (!isBig && cells.some(c => Math.hypot(c.x0 - x0, c.y0 - y0) < (c.r + r) * 1.05)) continue;
+            const colA = SPC[RIMS[i % RIMS.length]], colB = SPC[ACC[(i * 5 + 1) % ACC.length]];
+            /* the cell's glass and its node web, painted once */
+            const S = Math.ceil(r * 2.3 * Math.min(dpr, 1.5)), cv = D.createElement('canvas'); cv.width = cv.height = S; const x = cv.getContext('2d'), m = S / 2, rr = S / 2.3;
+            let g = x.createRadialGradient(m, m, 0, m, m, rr);
+            g.addColorStop(0, rgba(colA, 0.025)); g.addColorStop(0.72, rgba(colA, 0.045)); g.addColorStop(0.87, rgba(colA, 0.3)); g.addColorStop(0.92, rgba(colA, 0.08)); g.addColorStop(1, rgba(colA, 0));
+            x.fillStyle = g; x.fillRect(0, 0, S, S);
+            g = x.createRadialGradient(m, m, rr * 0.9, m, m, rr * 1.14); g.addColorStop(0, rgba(colA, 0.07)); g.addColorStop(1, rgba(colA, 0)); x.fillStyle = g; x.fillRect(0, 0, S, S);
+            g = x.createRadialGradient(m + rr * 0.12, m + rr * 0.05, 0, m + rr * 0.12, m + rr * 0.05, rr * 0.42); g.addColorStop(0, rgba(colB, 0.16)); g.addColorStop(1, rgba(colB, 0)); x.fillStyle = g; x.fillRect(0, 0, S, S);
+            const nodes = []; const nN = Math.round(clamp(r / 6, 7, 26));
+            for (let j = 0; j < nN; j++) { const a = R() * TAU, d = rr * (0.18 + 0.66 * Math.sqrt(R())); nodes.push([m + Math.cos(a) * d, m + Math.sin(a) * d, j % 3 ? colA : colB]); }
+            x.lineWidth = Math.max(0.6, rr / 90);
+            nodes.forEach((a, j) => { nodes.map((b, q) => [q, Math.hypot(a[0] - b[0], a[1] - b[1])]).filter(q => q[0] > j).sort((p, q) => p[1] - q[1]).slice(0, 2).forEach(q => { if (q[1] > rr * 0.7) return; x.strokeStyle = rgba(a[2], 0.16); x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(nodes[q[0]][0], nodes[q[0]][1]); x.stroke(); }); });
+            nodes.forEach(a => { g = x.createRadialGradient(a[0], a[1], 0, a[0], a[1], rr * 0.05 + 1.5); g.addColorStop(0, rgba(a[2], 0.85)); g.addColorStop(1, rgba(a[2], 0)); x.fillStyle = g; x.beginPath(); x.arc(a[0], a[1], rr * 0.05 + 1.5, 0, TAU); x.fill(); });
+            const inner = []; const nI = Math.round(clamp(r / 5, 6, 22));
+            for (let j = 0; j < nI; j++) inner.push({ d: Math.sqrt(R()) * 0.72, a: R() * TAU, sp: (R() > 0.5 ? 1 : -1) * (0.05 + R() * 0.14), s: 0.04 + R() * 0.07, c: j % 3 === 2 ? colB : colA });
+            cells.push({ x0, y0, r, colA, colB, cv, inner, ph: R() * TAU, sp: 0.05 + R() * 0.08, amp: big * (0.01 + R() * 0.025), depth: isBig ? 0.32 : 0.12 + R() * 0.16 });
+            i++;
+        }
+        /* threads of light: every cell to its two nearest neighbours, a soft bow, beads, sparks that show the current */
+        const threads = [], seen = new Set();
+        cells.forEach((a, i) => cells.map((b, j) => [j, Math.hypot(a.x0 - b.x0, a.y0 - b.y0)]).filter(q => q[0] !== i).sort((p, q) => p[1] - q[1]).slice(0, 2).forEach(q => {
+            const key = Math.min(i, q[0]) + ':' + Math.max(i, q[0]); if (seen.has(key)) return; seen.add(key);
+            threads.push({ a: i, b: q[0], bow: (R() - 0.5) * 0.7, sparks: [R(), R()], sp: (0.03 + R() * 0.04) * (R() > 0.5 ? 1 : -1) });
+        }));
+        const dust = []; for (let i = 0; i < 140; i++) { const p = R(); dust.push({ x: R() * FW, y: R() * FH, s: 0.6 + R() * 1.6, c: p < 0.62 ? SPC.white : p < 0.8 ? SPC.cyan : p < 0.88 ? SPC.gold : p < 0.95 ? SPC.magenta : SPC.green, a: 0.3 + R() * 0.5, v: (R() - 0.5) * 4, ph: R() * TAU }); }
+        const stars = []; for (let i = 0; i < 170; i++) stars.push({ x: R() * FW, y: R() * FH, s: 0.5 + Math.pow(R(), 3) * 1.6, ph: R() * TAU, sp: 0.4 + R() * 1.6, c: R() < 0.85 ? SPC.white : SPC.cyan });
+        const veils = []; for (let i = 0; i < 5; i++) veils.push({ x: R() * FW, y: R() * FH, r: big * (0.5 + R() * 0.5), c: i % 3 === 2 ? [61, 44, 112] : [31, 61, 112], ph: R() * TAU });
+        let base = null;
+        function draw(x, t, cam) {
+            /* depth: the far galaxy moves a little with the tree (pan and zoom), never as much */
+            const px = -(cam.tx) * 0.12 - vw * 0.2, py = -(cam.ty) * 0.12 - vh * 0.2, zs = 1 + (cam.z - 1) * 0.12;
+            if (!base) { base = x.createRadialGradient(vw * 0.5, vh * 0.42, 0, vw * 0.5, vh * 0.5, big * 0.85); base.addColorStop(0, '#0b1a40'); base.addColorStop(0.55, '#06122e'); base.addColorStop(1, '#020713'); }
+            x.fillStyle = base; x.fillRect(0, 0, vw, vh);
+            x.save(); x.translate(vw / 2, vh / 2); x.scale(zs, zs); x.translate(-vw / 2 + px, -vh / 2 + py);
+            x.globalCompositeOperation = 'lighter';
+            veils.forEach(v => { const g = x.createRadialGradient(v.x, v.y, 0, v.x, v.y, v.r); g.addColorStop(0, rgba(v.c, 0.16 + 0.05 * Math.sin(t * 0.2 + v.ph))); g.addColorStop(1, rgba(v.c, 0)); x.fillStyle = g; x.fillRect(v.x - v.r, v.y - v.r, v.r * 2, v.r * 2); });
+            stars.forEach(s => { const a = 0.35 + 0.65 * Math.abs(Math.sin(t * s.sp + s.ph)); x.fillStyle = rgba(s.c, a.toFixed(2)); x.fillRect(s.x, s.y, s.s, s.s); });
+            const pos = cells.map(c => [c.x0 + Math.sin(t * c.sp + c.ph) * c.amp - cam.tx * c.depth * 0.3, c.y0 + Math.cos(t * c.sp * 0.8 + c.ph) * c.amp - cam.ty * c.depth * 0.3]);
+            threads.forEach(th => {
+                const A = cells[th.a], B = cells[th.b], pa = pos[th.a], pb = pos[th.b], dx = pb[0] - pa[0], dy = pb[1] - pa[1], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
+                const s0 = [pa[0] + ux * A.r * 0.97, pa[1] + uy * A.r * 0.97], s1 = [pb[0] - ux * B.r * 0.97, pb[1] - uy * B.r * 0.97], Ls = Math.hypot(s1[0] - s0[0], s1[1] - s0[1]);
+                if (Ls < 8) return;
+                const nx = -uy * Ls * th.bow, ny = ux * Ls * th.bow, c1 = [lerp(s0[0], s1[0], 0.3) + nx, lerp(s0[1], s1[1], 0.3) + ny], c2 = [lerp(s0[0], s1[0], 0.7) + nx * 0.6, lerp(s0[1], s1[1], 0.7) + ny * 0.6];
+                const at = u => { const v = 1 - u; return [v * v * v * s0[0] + 3 * v * v * u * c1[0] + 3 * v * u * u * c2[0] + u * u * u * s1[0], v * v * v * s0[1] + 3 * v * v * u * c1[1] + 3 * v * u * u * c2[1] + u * u * u * s1[1]]; };
+                const g = x.createLinearGradient(s0[0], s0[1], s1[0], s1[1]); g.addColorStop(0, rgba(A.colA, 0.05)); g.addColorStop(0.5, rgba(A.colA.map((v, i) => (v + B.colA[i]) >> 1), 0.55)); g.addColorStop(1, rgba(B.colA, 0.05));
+                x.strokeStyle = g; x.lineWidth = 3.2; x.globalAlpha = 0.25; x.beginPath(); x.moveTo(s0[0], s0[1]); x.bezierCurveTo(c1[0], c1[1], c2[0], c2[1], s1[0], s1[1]); x.stroke();
+                x.lineWidth = 1; x.globalAlpha = 0.9; x.stroke(); x.globalAlpha = 1;
+                for (let u = 0.1; u < 0.95; u += 0.12) { const q = at(u); x.drawImage(dotSprite(A.colA, dpr), q[0] - 2, q[1] - 2, 4, 4); }
+                th.sparks.forEach(o => { const u = ((o + t * th.sp) % 1 + 1) % 1, q = at(u), s = 9 + 4 * Math.sin(Math.PI * u); x.drawImage(dotSprite(SPC.white, dpr), q[0] - s / 2, q[1] - s / 2, s, s); });
+            });
+            cells.forEach((c, i) => {
+                const p = pos[i], br = 1 + 0.02 * Math.sin(t * 0.6 + c.ph), sz = c.r * 2.3 * br;
+                x.drawImage(c.cv, p[0] - sz / 2, p[1] - sz / 2, sz, sz);
+                c.inner.forEach(q => { const a = q.a + t * q.sp, d = q.d * c.r, s = q.s * c.r * 1.6; x.globalAlpha = 0.32; x.drawImage(dotSprite(q.c, dpr), p[0] + Math.cos(a) * d - s / 2, p[1] + Math.sin(a) * d * 0.8 - s / 2, s, s); });
+                x.globalAlpha = 1;
+            });
+            dust.forEach(d => { const yy = ((d.y + t * d.v) % FH + FH) % FH; x.fillStyle = rgba(d.c, (d.a * (0.6 + 0.4 * Math.sin(t + d.ph))).toFixed(2)); x.fillRect(d.x, yy, d.s, d.s); });
+            x.globalCompositeOperation = 'source-over';
+            x.restore();
+        }
+        return { draw };
+    }
+
+    /* ---------- live layer on the tree (world space) ---------- */
+    function live(x, L, S, paths, sparks, t) {
+        const k = L.k, cx = L.cx, top = S.top, bot = S.bot, H0 = bot - top, hf = S.half;
         /* DNA helix inside the trunk */
-        const tb = L.trunk || [top, bot], hf = L.half || (() => w * 0.04), seg = 80, H0 = tb[1] - tb[0];
-        const ampAt = t => hf(t) * 0.62, yAt = t => tb[1] - 14 * k - t * (H0 - 30 * k);
+        const seg = 80, ampAt = u => hf(u) * 0.62, yAt = u => bot - 14 * k - u * (H0 - 30 * k);
         const strand = (ph, back) => {
             for (let i = 0; i < seg; i++) {
                 const t0 = i / seg, t1 = (i + 1) / seg, a0 = t0 * 9 + t * 1.4 + ph, a1 = t1 * 9 + t * 1.4 + ph, z = Math.cos(a0);
@@ -298,85 +369,183 @@
         strand(0, true); strand(Math.PI, true);
         for (let i = 0; i < 22; i++) {
             const tt = (i + 0.5) / 22, a = tt * 9 + t * 1.4, yy = yAt(tt), am = ampAt(tt);
-            x.strokeStyle = `rgba(255,232,175,${0.3 + 0.45 * Math.abs(Math.cos(a))})`; x.lineWidth = 1.4 * k;
+            x.strokeStyle = 'rgba(255,232,175,' + (0.3 + 0.45 * Math.abs(Math.cos(a))).toFixed(2) + ')'; x.lineWidth = 1.4 * k;
             x.beginPath(); x.moveTo(cx + Math.sin(a) * am, yy); x.lineTo(cx - Math.sin(a) * am, yy); x.stroke();
         }
         strand(0, false); strand(Math.PI, false);
         x.globalCompositeOperation = 'lighter';
-        const glow = x.createRadialGradient(cx, lerp(bot, top, 0.5), 0, cx, lerp(bot, top, 0.5), w * 0.16);
-        glow.addColorStop(0, `rgba(255,210,120,${0.16 + 0.06 * Math.sin(t * 1.3)})`); glow.addColorStop(1, 'rgba(255,210,120,0)');
-        x.fillStyle = glow; x.fillRect(cx - w * 0.16, lerp(bot, top, 0.5) - w * 0.16, w * 0.32, w * 0.32);
+        const gy = lerp(bot, top, 0.5), glow = x.createRadialGradient(cx, gy, 0, cx, gy, L.w * 0.16);
+        glow.addColorStop(0, 'rgba(255,210,120,' + (0.16 + 0.06 * Math.sin(t * 1.3)).toFixed(3) + ')'); glow.addColorStop(1, 'rgba(255,210,120,0)');
+        x.fillStyle = glow; x.fillRect(cx - L.w * 0.16, gy - L.w * 0.16, L.w * 0.32, L.w * 0.32);
         /* life flowing out to every person */
         Object.keys(paths).forEach((id, j) => {
-            const p = paths[id], u = ((t * 0.22 + j * 0.37) % 1), i = Math.max(0, Math.min(p.length - 1, Math.floor(u * (p.length - 1)))), q = p[i];
+            const p = paths[id]; if (!p || p.length < 2) return;
+            const u = ((t * 0.2 + j * 0.37) % 1), q = p[Math.max(0, Math.min(p.length - 1, Math.floor(u * (p.length - 1))))];
             if (!q) return;
-            const r = 7 * k * (1 - u * 0.5);
-            const gg = x.createRadialGradient(q[0], q[1], 0, q[0], q[1], r); gg.addColorStop(0, 'rgba(255,240,200,0.9)'); gg.addColorStop(1, 'rgba(255,200,90,0)');
+            const r = 6 * k * (1 - u * 0.4), gg = x.createRadialGradient(q[0], q[1], 0, q[0], q[1], r);
+            gg.addColorStop(0, 'rgba(255,240,200,0.9)'); gg.addColorStop(1, 'rgba(255,200,90,0)');
             x.fillStyle = gg; x.beginPath(); x.arc(q[0], q[1], r, 0, TAU); x.fill();
         });
-        /* twinkling sparks */
+        /* the gold leaves glint, one by one */
         sparks.forEach(s => {
-            const a = Math.max(0, Math.sin(t * s.sp + s.ph)); if (a < 0.05) return;
-            x.fillStyle = s.blue ? `rgba(160,220,255,${a * 0.9})` : `rgba(255,236,180,${a})`;
-            const l = s.r * (1 + a) * k; x.fillRect(s.x - l, s.y - 0.5 * k, l * 2, 1 * k); x.fillRect(s.x - 0.5 * k, s.y - l, 1 * k, l * 2);
+            const a = Math.max(0, Math.sin(t * s[3] + s[2])); if (a < 0.2) return;
+            x.fillStyle = 'rgba(255,240,190,' + (a * 0.95).toFixed(2) + ')';
+            const l = (1.5 + 2.5 * a) * k; x.fillRect(s[0] - l, s[1] - 0.45 * k, l * 2, 0.9 * k); x.fillRect(s[0] - 0.45 * k, s[1] - l, 0.9 * k, l * 2);
         });
         x.globalCompositeOperation = 'source-over';
     }
 
     /* ---------- mount ---------- */
-    const CACHE = {};
+    const CACHE = {}, CAMS = {};
+    const MAXPX = 6e6;
+    function build(people, w, mode) {
+        const key = mode + '|' + w + '|' + people.map(p => p.id + p.rel).join(',');
+        if (CACHE[key]) return CACHE[key];
+        const L = layout(people, w, { mode });
+        const T = grow(L, hash(key) ^ 0x51ed);
+        const sc = Math.min(Math.min(2, W.devicePixelRatio || 1) * 2, Math.sqrt(MAXPX / (L.w * L.h)));
+        const still = D.createElement('canvas'); still.width = Math.ceil(L.w * sc); still.height = Math.ceil(L.h * sc);
+        const sx = still.getContext('2d'); sx.scale(sc, sc);
+        const S = paintStatic(sx, L, T, hash(key));
+        const paths = {};
+        L.nodes.forEach(n => { const tr = n.gen < 0 ? T.roots : T.crown, i = tr.reached[n.p.id]; if (i == null) return; const p = pathTo(tr.nodes, i); p.push([n.hang.x, n.hang.y]); paths[n.p.id] = p.filter((_, j) => j % 2 === 0 || j === p.length - 1); });
+        /* a branch reached no-one (should not happen): a thread from the nearest node, so nobody floats */
+        const entry = CACHE[key] = { L, T, S, still, sc, paths };
+        const keys = Object.keys(CACHE); if (keys.length > 3) delete CACHE[keys[0]];
+        return entry;
+    }
+
     function render(host, o) {
         o = o || {};
-        const people = (o.people || []).filter(p => p && p.id);
-        const w = Math.max(280, Math.round(host.clientWidth || 360)), h = Math.round(w * 1.78);
-        const L = layout(people, w, h);
-        const key = w + '|' + people.map(p => p.id + p.rel).join(',');
-        const dpr = Math.min(2, W.devicePixelRatio || 1);
-        let entry = CACHE[key];
-        if (!entry) {
-            const still = D.createElement('canvas'); still.width = Math.round(w * dpr); still.height = Math.round(h * dpr);
-            const sx = still.getContext('2d'); sx.scale(dpr, dpr);
-            const paths = paintStatic(still, w, h, L, hash(key) ^ 0x51ed);
-            const R = rng(hash(key) + 7), sparks = [];
-            for (let i = 0; i < 70; i++) { const a = R() * TAU, r = Math.sqrt(R()) * L.G.disc.r; sparks.push({ x: L.G.disc.x + Math.cos(a) * r, y: L.G.disc.y + Math.sin(a) * r * 1.05, r: 1.5 + R() * 3, sp: 0.6 + R() * 1.8, ph: R() * TAU, blue: R() < 0.3 }); }
-            entry = CACHE[key] = { still, paths, sparks };
-            Object.keys(CACHE).forEach(k2 => { if (k2 !== key && Object.keys(CACHE).length > 3) delete CACHE[k2]; });
-        }
-        host.style.height = h + 'px';
+        const mode = o.mode === 'friends' ? 'friends' : 'family';
+        const people = (o.people || []).filter(p => p && p.id && (mode === 'friends' ? p.rel === 'friend' : p.rel !== 'friend'));
         const old = host.__tolArt; if (old) old.stop();
+        const vw = Math.max(280, Math.round(host.clientWidth || 360)), vh = Math.max(320, Math.round(host.clientHeight || 600));
+        const E = build(people, vw, mode), L = E.L;
+        const dpr = Math.min(2, W.devicePixelRatio || 1);
         host.innerHTML = '';
-        const cv = D.createElement('canvas'); cv.className = 'tol-cv'; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.width = w + 'px'; cv.style.height = h + 'px'; cv.setAttribute('aria-hidden', 'true');
-        host.appendChild(cv);
-        const x = cv.getContext('2d'); x.scale(dpr, dpr);
-        /* people: glass medallions on the branch ends */
-        const nodes = L.nodes.map(n => ({ x: n.x, y: n.y, p: n.p, size: L.G.size })).concat([{ me: true, x: L.G.me.x, y: L.G.me.y, size: L.G.meSize }]);
-        nodes.forEach(n => {
+        const cv = D.createElement('canvas'); cv.className = 'tol-cv'; cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr); cv.style.width = vw + 'px'; cv.style.height = vh + 'px'; cv.setAttribute('aria-hidden', 'true');
+        const stage = D.createElement('div'); stage.className = 'tol-stage'; stage.style.width = L.w + 'px'; stage.style.height = L.h + 'px';
+        host.appendChild(cv); host.appendChild(stage);
+        const x = cv.getContext('2d');
+        const GX = galaxy(vw, vh, dpr, hash('galaxy' + vw) ^ 77);
+        /* people: glass ornaments hanging from the branches; you sit at the foot of the trunk */
+        const nodes = L.nodes.map(n => ({ x: n.x, y: n.hang.y, p: n.p, size: L.size })).concat([{ me: true, x: L.me.x, y: L.me.y - L.meSize / 2, size: L.meSize }]);
+        nodes.forEach((n, i) => {
             const b = D.createElement(n.me ? 'div' : 'button');
             if (!n.me) { b.type = 'button'; b.setAttribute('data-tol', 'person'); b.setAttribute('data-id', n.p.id); b.setAttribute('aria-label', n.p.label || n.p.name); }
-            b.className = 'tol-med' + (n.me ? ' tol-me' : '') + (n.p && n.p.died ? ' tol-gone' : '');
-            b.style.left = n.x + 'px'; b.style.top = n.y + 'px'; b.style.setProperty('--s', n.size + 'px');
+            b.className = 'tol-med' + (n.me ? ' tol-me' : ' tol-orn') + (n.p && n.p.died ? ' tol-gone' : '');
+            b.style.left = n.x + 'px'; b.style.top = n.y + 'px'; b.style.setProperty('--s', n.size + 'px'); b.style.setProperty('--th', (n.me ? 0 : L.hangT) + 'px');
+            if (!n.me) b.style.setProperty('--d', (-(hash(n.p.id) % 4000) / 1000).toFixed(2) + 's');
             const img = n.me ? o.me && o.me.img : n.p.img, name = n.me ? (o.me && o.me.label) || '' : n.p.name;
             b.innerHTML = '<span class="tol-orb">' + (img ? '<img src="' + String(img).replace(/"/g, '&quot;') + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '<b>' + esc(initials(n.me ? (o.me && o.me.name) || name : name)) + '</b>') + (n.p && n.p.keeper ? '<i class="tol-shield"></i>' : '') + '</span>' +
                 '<span class="tol-nm">' + esc(String(name).split(' ')[0]) + '</span>' + (n.p && n.p.sub ? '<small class="tol-rl">' + esc(n.p.sub) + '</small>' : '');
-            host.appendChild(b);
+            stage.appendChild(b);
         });
-        /* animation */
-        const reduced = W.matchMedia && W.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        let raf = 0, last = 0, alive = true; const t0 = performance.now();
+        /* ---------- camera: one finger moves, two fingers zoom, double tap zooms in and out ---------- */
+        const inset = { t: 6, b: o.bottom != null ? o.bottom : 92 };
+        const fitZ = Math.min(1, (vh - inset.t - inset.b) / L.h);
+        const zMin = Math.min(fitZ, 1), zMax = 3;
+        const camKey = mode + '|' + vw + '|' + L.h;
+        let cam = CAMS[camKey] ? Object.assign({}, CAMS[camKey]) : null;
+        const clampCam = c => {
+            c.z = clamp(c.z, zMin, zMax);
+            const ww = L.w * c.z, wh = L.h * c.z, avail = vh - inset.t - inset.b;
+            c.tx = ww <= vw ? (vw - ww) / 2 : clamp(c.tx, vw - ww, 0);
+            c.ty = wh <= avail ? inset.t + (avail - wh) / 2 : clamp(c.ty, vh - inset.b - wh, inset.t);
+            return c;
+        };
+        if (!cam) {
+            /* start: the whole tree when it fits in a readable size, otherwise readable and centred on you */
+            const z = Math.max(fitZ, 0.56);
+            cam = { z, tx: 0, ty: (vh - inset.b + inset.t) / 2 - L.me.y * z * (z > fitZ + 0.01 ? 1 : 0) };
+            if (z <= fitZ + 0.01) cam.ty = inset.t;
+        }
+        clampCam(cam);
+        const reduced = (W.matchMedia && W.matchMedia('(prefers-reduced-motion: reduce)').matches) || calm();
+        let raf = 0, last = 0, alive = true, dirty = true, t = 1.2; const t0 = performance.now();
+        const paint = () => {
+            x.setTransform(dpr, 0, 0, dpr, 0, 0);
+            GX.draw(x, reduced ? 3 : t, cam);
+            x.setTransform(dpr * cam.z, 0, 0, dpr * cam.z, dpr * cam.tx, dpr * cam.ty);
+            x.drawImage(E.still, 0, 0, L.w, L.h);
+            live(x, L, E.S, E.paths, E.S.glints, reduced ? 1.2 : t);
+            stage.style.transform = 'translate(' + cam.tx.toFixed(2) + 'px,' + cam.ty.toFixed(2) + 'px) scale(' + cam.z.toFixed(4) + ')';
+            host.classList.toggle('tol-far', cam.z < 0.62);
+            CAMS[camKey] = { z: cam.z, tx: cam.tx, ty: cam.ty };
+            dirty = false;
+        };
         const tick = now => {
             if (!alive) return;
             if (!host.isConnected) { alive = false; return; }
             raf = W.requestAnimationFrame(tick);
-            if (D.hidden || now - last < 33) return; last = now;
-            frame(x, w, h, L, entry.still, entry.paths, entry.sparks, (now - t0) / 1000);
+            if (fling) stepFling(now);
+            if (reduced) { if (dirty) paint(); return; }
+            if (D.hidden || (!dirty && now - last < 33)) return; last = now;
+            t = (now - t0) / 1000; paint();
         };
-        frame(x, w, h, L, entry.still, entry.paths, entry.sparks, 1.2);
-        if (!reduced) raf = W.requestAnimationFrame(tick);
-        host.__tolArt = { stop() { alive = false; W.cancelAnimationFrame(raf); } };
+        /* gestures */
+        const pts = new Map(); let g0 = null, moved = false, eat = 0, lastTap = 0, fling = null, vel = [0, 0], lastMv = 0;
+        const local = e => { const r = host.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+        const startG = () => {
+            const a = Array.from(pts.values());
+            if (a.length >= 2) { const m = [(a[0][0] + a[1][0]) / 2, (a[0][1] + a[1][1]) / 2]; g0 = { two: true, d: Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]) || 1, m, cam: Object.assign({}, cam) }; }
+            else if (a.length === 1) g0 = { two: false, p: a[0].slice(), cam: Object.assign({}, cam) };
+            else g0 = null;
+        };
+        const zoomAt = (z, mx, my, base) => { base = base || cam; const wx = (mx - base.tx) / base.z, wy = (my - base.ty) / base.z; cam.z = clamp(z, zMin, zMax); cam.tx = mx - wx * cam.z; cam.ty = my - wy * cam.z; clampCam(cam); dirty = true; };
+        const onDown = e => {
+            if (e.pointerType === 'mouse' && e.button !== 0) return;
+            fling = null; pts.set(e.pointerId, local(e)); startG(); if (pts.size === 1) moved = false;
+            if (pts.size >= 2) { moved = true; try { host.setPointerCapture(e.pointerId); } catch (er) { } }
+        };
+        const onMove = e => {
+            if (!pts.has(e.pointerId) || !g0) return;
+            const p = local(e); pts.set(e.pointerId, p);
+            if (g0.two && pts.size >= 2) {
+                const a = Array.from(pts.values()), d = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]) || 1, m = [(a[0][0] + a[1][0]) / 2, (a[0][1] + a[1][1]) / 2];
+                zoomAt(g0.cam.z * d / g0.d, g0.m[0], g0.m[1], g0.cam); cam.tx += m[0] - g0.m[0]; cam.ty += m[1] - g0.m[1]; clampCam(cam);
+            } else if (!g0.two) {
+                const dx = p[0] - g0.p[0], dy = p[1] - g0.p[1];
+                if (!moved && Math.hypot(dx, dy) > 7) { moved = true; try { host.setPointerCapture(e.pointerId); } catch (er) { } }
+                if (moved) { const now = performance.now(), px0 = cam.tx, py0 = cam.ty; cam.tx = g0.cam.tx + dx; cam.ty = g0.cam.ty + dy; clampCam(cam); const dt = Math.max(8, now - lastMv); vel = [(cam.tx - px0) / dt, (cam.ty - py0) / dt]; lastMv = now; }
+            }
+            dirty = true; if (reduced || !raf) paint();
+            e.preventDefault();
+        };
+        const onUp = e => {
+            if (!pts.has(e.pointerId)) return;
+            const wasTwo = g0 && g0.two; pts.delete(e.pointerId);
+            if (moved) { eat = performance.now(); if (!wasTwo && !pts.size && performance.now() - lastMv < 80 && Math.hypot(vel[0], vel[1]) > 0.25 && !reduced) fling = { v: vel.slice(), at: performance.now() }; }
+            else if (!pts.size && !e.target.closest('.tol-med')) {
+                const now = performance.now(), p = local(e);
+                if (now - lastTap < 320) { lastTap = 0; zoomAt(cam.z < Math.min(zMax, Math.max(1, zMin) * 1.6) ? Math.min(zMax, Math.max(1.8, cam.z * 2)) : zMin, p[0], p[1]); if (reduced || !raf) paint(); }
+                else lastTap = now;
+            }
+            startG();
+        };
+        const stepFling = now => {
+            const dt = now - fling.at; fling.at = now; const f = Math.pow(0.94, dt / 16);
+            fling.v[0] *= f; fling.v[1] *= f; cam.tx += fling.v[0] * dt; cam.ty += fling.v[1] * dt; clampCam(cam); dirty = true;
+            if (Math.hypot(fling.v[0], fling.v[1]) < 0.02) fling = null;
+        };
+        const onClick = e => { if (performance.now() - eat < 350) { e.preventDefault(); e.stopPropagation(); } };
+        const onWheel = e => { e.preventDefault(); const p = local(e); if (e.ctrlKey || e.metaKey) zoomAt(cam.z * Math.exp(-e.deltaY * 0.01), p[0], p[1]); else { cam.tx -= e.deltaX; cam.ty -= e.deltaY; clampCam(cam); dirty = true; } if (reduced || !raf) paint(); };
+        const noGesture = e => e.preventDefault();
+        host.addEventListener('pointerdown', onDown); host.addEventListener('pointermove', onMove); host.addEventListener('pointerup', onUp); host.addEventListener('pointercancel', onUp);
+        host.addEventListener('click', onClick, true); host.addEventListener('wheel', onWheel, { passive: false }); host.addEventListener('gesturestart', noGesture);
+        paint();
+        raf = W.requestAnimationFrame(tick);
+        host.__tolArt = {
+            stop() { alive = false; W.cancelAnimationFrame(raf); host.removeEventListener('pointerdown', onDown); host.removeEventListener('pointermove', onMove); host.removeEventListener('pointerup', onUp); host.removeEventListener('pointercancel', onUp); host.removeEventListener('click', onClick, true); host.removeEventListener('wheel', onWheel); host.removeEventListener('gesturestart', noGesture); },
+            cam: () => Object.assign({}, cam), zoom: (z, mx, my) => { zoomAt(z, mx == null ? vw / 2 : mx, my == null ? vh / 2 : my); paint(); }, layout: L
+        };
         return L;
     }
+    /* Calm mode (galaxy-still.js) level 2 and up stops the world's time: the tree holds still too */
+    const calm = () => { try { return !!(W.LowiGalaxyStill && W.LowiGalaxyStill.level && W.LowiGalaxyStill.level() >= 2); } catch (e) { return false; } };
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
     const initials = n => String(n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase() || '?';
 
-    W.LowiTreeArt = { render, layout, GEN };
+    W.LowiTreeArt = { render, layout, colonize, grow, GEN };
 })(typeof window !== 'undefined' ? window : null, typeof document !== 'undefined' ? document : null);

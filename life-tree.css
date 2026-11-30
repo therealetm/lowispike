@@ -96,7 +96,7 @@
 .tol-wl dd{margin:2px 0 0;font-size:16px;line-height:1.4}
 .tol-keepr{border-radius:18px;border:1px solid var(--tol-edge);background:var(--tol-glass);padding:14px;margin-bottom:10px}
 /* inner sheets */
-.tol-sh{position:absolute;inset:0;z-index:2;display:flex;align-items:flex-end;justify-content:center;background:rgba(2,4,14,.6);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:tolIn .18s ease both}
+.tol-sh{position:absolute;inset:0;z-index:10;display:flex;align-items:flex-end;justify-content:center;background:rgba(2,4,14,.6);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:tolIn .18s ease both}
 .tol-shc{position:relative;width:min(560px,100%);max-height:92%;overflow-y:auto;-webkit-overflow-scrolling:touch;box-sizing:border-box;padding:16px 18px calc(96px + env(safe-area-inset-bottom,0px));border-radius:26px 26px 0 0;
   background:linear-gradient(180deg,rgba(14,28,64,.97),rgba(6,12,32,.98));border:1px solid var(--tol-edge);border-bottom:0;animation:tolUp .24s cubic-bezier(.2,.8,.2,1) both}
 .tol-ov button.tol-shx{appearance:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;padding:0;margin:0 0 6px;border:1px solid var(--tol-edge);background:rgba(10,18,36,.8);color:var(--tol-ink);cursor:pointer;box-shadow:none}
@@ -136,25 +136,74 @@ html.tol-on #tabbar{visibility:hidden}
 @keyframes tolUp{from{transform:translateY(30px)}to{transform:none}}
 @media (prefers-reduced-motion:reduce){.tol-ov,.tol-sh,.tol-shc{animation:none}.tol-node:active .tol-pic{transform:none}}
 
-/* 30 Nov 2026: the painted Tree of Life (life-tree-art.js): full-bleed canvas, people as glass medallions on the branch ends */
-.tol-art{position:relative;margin:0 -16px;flex:none;overflow:hidden;background:#03060f}
-.tol-cv{display:block}
-.tol-med{position:absolute;width:calc(var(--s) + 40px);margin-left:calc((var(--s) + 40px) / -2);margin-top:calc(var(--s) / -2);display:flex;flex-direction:column;align-items:center;gap:2px;
-  appearance:none;padding:0;border:0;background:none;color:#fff7e6;font:inherit;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;box-shadow:none}
-.tol-orb{position:relative;width:var(--s);height:var(--s);border-radius:50%;display:block;box-sizing:border-box;padding:3px;
+/* 30 Nov 2026: the painted Tree of Life (life-tree-art.js). Second version (Emmanuel, the same night): the tree fills the screen
+   under the tabs and never scrolls the page (one finger moves it, two zoom); people hang like glass ornaments on gold threads. */
+.tol-body.tol-full{overflow:hidden;padding:0;gap:0;position:relative}
+.tol-art{position:absolute;inset:0;overflow:hidden;background:#020713;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.tol-cv{display:block;position:absolute;left:0;top:0}
+.tol-stage{position:absolute;left:0;top:0;transform-origin:0 0}
+.tol-full > .tol-alarm,.tol-full > .tol-note{position:absolute;z-index:3;left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));top:10px;margin:0}
+.tol-full > .tol-note{padding:10px 14px;border-radius:16px;background:rgba(3,8,24,.78);border:1px solid var(--tol-edge);color:var(--tol-ink);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.tol-ov .tol-full > button.tol-big{position:absolute;z-index:3;left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));width:auto;margin:0;
+  background:linear-gradient(180deg,rgba(30,90,80,.92),rgba(14,50,48,.94));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.tol-full > .tol-toast{position:absolute;z-index:4;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+.tol-med{position:absolute;width:calc(var(--s) + 44px);margin-left:calc((var(--s) + 44px) / -2);display:flex;flex-direction:column;align-items:center;gap:2px;
+  appearance:none;padding:0;border:0;background:none;color:#fff7e6;font:inherit;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;box-shadow:none;transform-origin:50% 0}
+/* the ornament: a gold thread from the branch, a gold cap, the glass ball */
+.tol-orn::before{content:"";display:block;width:1.5px;height:var(--th);margin-bottom:-2px;background:linear-gradient(180deg,rgba(255,226,150,.2),#f2cf78);box-shadow:0 0 4px rgba(255,210,120,.7)}
+.tol-orn{animation:tolSwing 5.2s ease-in-out var(--d,0s) infinite}
+@keyframes tolSwing{0%,100%{transform:rotate(2.2deg)}50%{transform:rotate(-2.2deg)}}
+.tol-orb{position:relative;width:var(--s);height:var(--s);border-radius:50%;display:block;box-sizing:border-box;padding:2px;
   background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.55),rgba(150,205,255,.18) 38%,rgba(20,50,120,.35) 70%,rgba(255,215,140,.5));
-  border:1.5px solid rgba(246,214,138,.95);box-shadow:0 0 0 1px rgba(90,60,14,.6),0 0 16px rgba(255,200,110,.55),0 0 34px rgba(110,170,255,.35),inset 0 0 10px rgba(255,255,255,.35)}
-.tol-orb img,.tol-orb b{width:100%;height:100%;border-radius:50%;display:grid;place-items:center;object-fit:cover;box-sizing:border-box;font-size:calc(var(--s) * .3);font-weight:800;
+  border:1.5px solid rgba(246,214,138,.95);box-shadow:0 0 0 1px rgba(90,60,14,.6),0 0 14px rgba(255,200,110,.6),0 0 30px rgba(110,170,255,.35),inset 0 0 10px rgba(255,255,255,.35)}
+.tol-orn .tol-orb::before{content:"";position:absolute;left:50%;top:-6px;width:calc(var(--s) * .3);height:8px;margin-left:calc(var(--s) * -.15);border-radius:3px 3px 2px 2px;z-index:2;
+  background:linear-gradient(90deg,#8a5a12,#f6dc8a 45%,#c9962f 70%,#6b4510);box-shadow:0 1px 2px rgba(0,0,0,.5)}
+.tol-orb img,.tol-orb b{width:100%;height:100%;border-radius:50%;display:grid;place-items:center;object-fit:cover;box-sizing:border-box;font-size:calc(var(--s) * .34);font-weight:800;
   color:#fde9b0;background:radial-gradient(circle at 35% 30%,#2a5bc4,#0b1d52 75%);letter-spacing:.02em}
-.tol-orb::after{content:"";position:absolute;inset:3px;border-radius:50%;pointer-events:none;background:radial-gradient(ellipse 55% 38% at 34% 22%,rgba(255,255,255,.55),rgba(255,255,255,0) 70%),radial-gradient(ellipse 60% 30% at 60% 92%,rgba(140,210,255,.28),rgba(140,210,255,0) 70%)}
-.tol-shield{position:absolute;right:-5px;bottom:-5px;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle,#ffe7a3,#c9962f);border:2px solid #050913;box-shadow:0 0 8px rgba(255,210,120,.8);z-index:1}
-.tol-shield::before{content:"";position:absolute;inset:4px 5px 3px;background:#3a2606;clip-path:polygon(50% 0,100% 18%,92% 62%,50% 100%,8% 62%,0 18%)}
-.tol-med .tol-nm{max-width:100%;font-size:14px;font-weight:700;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff3d6;text-shadow:0 1px 3px #000,0 0 8px rgba(0,0,0,.9)}
-.tol-med .tol-rl{max-width:100%;font-size:11.5px;line-height:1.1;color:#cfe0ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px #000}
+.tol-orb::after{content:"";position:absolute;inset:2px;border-radius:50%;pointer-events:none;background:radial-gradient(ellipse 55% 38% at 34% 22%,rgba(255,255,255,.6),rgba(255,255,255,0) 70%),radial-gradient(ellipse 60% 30% at 60% 92%,rgba(140,210,255,.28),rgba(140,210,255,0) 70%)}
+.tol-shield{position:absolute;right:-5px;bottom:-4px;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle,#ffe7a3,#c9962f);border:2px solid #050913;box-shadow:0 0 8px rgba(255,210,120,.8);z-index:3}
+.tol-shield::before{content:"";position:absolute;inset:3px 4px 2px;background:#3a2606;clip-path:polygon(50% 0,100% 18%,92% 62%,50% 100%,8% 62%,0 18%)}
+.tol-med .tol-nm{max-width:100%;font-size:13px;font-weight:700;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff3d6;text-shadow:0 1px 3px #000,0 0 8px rgba(0,0,0,.9)}
+.tol-med .tol-rl{max-width:100%;font-size:11px;line-height:1.1;color:#cfe0ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px #000}
+.tol-med .tol-nm,.tol-med .tol-rl{background:rgba(3,6,15,.5);border-radius:7px;padding:0 5px;box-sizing:border-box}
+.tol-far .tol-rl{display:none}
 .tol-me .tol-orb{border:2.5px solid #ffe08a;box-shadow:0 0 0 1px rgba(90,60,14,.7),0 0 24px rgba(255,210,120,.85),0 0 60px rgba(255,190,90,.45),inset 0 0 12px rgba(255,255,255,.4);animation:tolPulse 3.2s ease-in-out infinite}
 .tol-gone .tol-orb{filter:saturate(.35) brightness(.9);border-color:rgba(200,190,170,.85)}
 .tol-med:focus-visible .tol-orb{outline:2px solid #9fe6ff;outline-offset:3px}
 .tol-med:active .tol-orb{transform:scale(.95)}
 @keyframes tolPulse{0%,100%{box-shadow:0 0 0 1px rgba(90,60,14,.7),0 0 22px rgba(255,210,120,.75),0 0 50px rgba(255,190,90,.35),inset 0 0 12px rgba(255,255,255,.4)}50%{box-shadow:0 0 0 1px rgba(90,60,14,.7),0 0 30px rgba(255,215,130,.95),0 0 74px rgba(255,190,90,.55),inset 0 0 12px rgba(255,255,255,.4)}}
-@media (prefers-reduced-motion:reduce){.tol-me .tol-orb{animation:none}}
-.tol-med .tol-nm,.tol-med .tol-rl{background:rgba(3,6,15,.42);border-radius:7px;padding:0 5px;box-sizing:border-box}
+@media (prefers-reduced-motion:reduce){.tol-me .tol-orb,.tol-orn{animation:none}}
+/* the first tab flips between the Family tree and the Friends tree */
+.tol-tab .tol-swap{display:inline-block;width:16px;height:16px;vertical-align:-3px;margin-left:6px;opacity:.85}
+/* 30 Nov 2026: the guided last words. The user's own companion, like a calm angel (a soft gold halo that breathes while it speaks),
+   reads each question aloud with ideas; big choices, own words, Next. */
+.tol-ov button.tol-guidecard{appearance:none;flex:none;display:flex;align-items:center;gap:12px;width:100%;min-height:96px;padding:12px 14px;margin:0;border-radius:22px;text-align:left;cursor:pointer;color:var(--tol-ink);font:inherit;font-family:inherit;
+  border:1px solid rgba(255,220,140,.55);background:radial-gradient(120% 140% at 0% 50%,rgba(255,214,120,.22),rgba(16,30,62,.85) 60%);box-shadow:0 6px 26px rgba(255,200,110,.18)}
+.tol-angel{position:relative;flex:none;width:64px;height:64px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle,rgba(255,230,160,.35),rgba(255,230,160,0) 70%)}
+.tol-angel svg,.tol-gangel svg{max-width:100%;height:auto}
+.tol-angel-fb{width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#bfe6ff,#3a7fd6 70%);box-shadow:0 0 18px rgba(143,208,255,.7)}
+.tol-gtx{flex:1;min-width:0}
+.tol-gtx b{display:block;font-size:18px;line-height:1.25}
+.tol-gtx small{display:block;margin-top:4px;font-size:14px;line-height:1.35;color:var(--tol-ink2)}
+.tol-gplay{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(180deg,#ffe7a3,#e0a94a);color:#3a2606;box-shadow:0 0 16px rgba(255,210,120,.6)}
+.tol-gplay svg{width:22px;height:22px;margin-left:3px}
+.tol-guide{display:flex;flex-direction:column;align-items:stretch}
+.tol-gtop{display:flex;align-items:center;justify-content:space-between;min-height:44px}
+.tol-gstep{font-size:15px;font-weight:600;color:var(--tol-ink2)}
+.tol-ov button.tol-gsnd{appearance:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;padding:0;margin:0;border:1px solid rgba(255,220,140,.5);background:rgba(255,214,120,.12);color:#ffe7a3;cursor:pointer;box-shadow:none}
+.tol-gsnd svg{width:24px;height:24px}
+.tol-gangel{position:relative;align-self:center;width:132px;height:132px;display:grid;place-items:center;margin:2px 0 6px}
+.tol-halo{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,rgba(255,236,180,.55),rgba(255,214,120,.18) 45%,rgba(255,214,120,0) 70%)}
+.tol-halo::before{content:"";position:absolute;left:24%;right:24%;top:2px;height:16px;border-radius:50%;border:3px solid rgba(255,226,150,.9);box-shadow:0 0 14px rgba(255,214,120,.9)}
+.tol-gangel.talk .tol-halo{animation:tolBreathe 1.8s ease-in-out infinite}
+@keyframes tolBreathe{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.12);opacity:1}}
+.tol-guide h2{margin:4px 0 6px;font-size:24px;line-height:1.25;text-align:center}
+.tol-gsay{margin:0 0 4px;font-size:17px;line-height:1.5;color:#e6eefc;text-align:center}
+.tol-ov button.tol-gagain{display:flex;align-items:center;justify-content:center;gap:8px;width:auto;align-self:center;min-height:46px;padding:8px 18px;margin:4px 0 10px}
+.tol-gagain svg{width:20px;height:20px;color:#ffe7a3}
+.tol-gch{justify-content:center}
+.tol-gch .tol-rel{min-height:52px;font-size:16px}
+.tol-gnav{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tol-gsh .tol-shc{max-height:100%;border-radius:0;padding-top:calc(16px + env(safe-area-inset-top,0px));background:radial-gradient(90% 50% at 50% 12%,rgba(255,214,120,.16),rgba(255,214,120,0) 70%),linear-gradient(180deg,#0d1a3d,#050913)}
+.tol-gsh{align-items:stretch}
+@media (prefers-reduced-motion:reduce){.tol-gangel.talk .tol-halo{animation:none}}

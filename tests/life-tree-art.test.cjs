@@ -1,6 +1,8 @@
 'use strict';
 /* 30 Nov 2026, Emmanuel (with three Tree of Life references and our galaxy world): "it's quite boring ... I actually want this design
-   ... we already have like a galaxy world ... that could be like the background". life-tree-art.js paints it live on a canvas. */
+   ... we already have like a galaxy world ... that could be like the background". life-tree-art.js paints it live on a canvas.
+   changed 30 Nov 2026 (night, second version, Emmanuel on the iPhone): the galaxy behind is live, the branches grow like a real tree
+   (not mirrored), gold leaves, people hang like ornaments, more generations, pinch to zoom, the page never scrolls into black. */
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -14,53 +16,79 @@ const A = W.LowiTreeArt;
 
 const fam = rels => rels.map((r, i) => ({ id: 'p' + i, rel: r, name: 'P' + i }));
 
-test('layout: crown for children, grandchildren and friends, side branches for your generation, roots for ancestors, you where roots meet trunk', () => {
-    const w = 390, h = Math.round(390 * 1.78);
-    const L = A.layout(fam(['child', 'grandchild', 'friend', 'partner', 'sibling', 'parent', 'grandparent']), w, h);
+test('layout: descendants and your generation in the crown, ancestors in the roots by generation, you where roots meet the trunk', () => {
+    const L = A.layout(fam(['great_grandchild', 'grandchild', 'child', 'partner', 'sibling', 'parent', 'grandparent', 'great_grandparent', 'great_great_grandparent']), 390);
     const at = rel => L.nodes.find(n => n.p.rel === rel);
-    assert.ok(at('friend').y < at('child').y || at('grandchild').y < at('child').y, 'descendants and friends up in the crown');
-    assert.ok(at('child').y < L.G.trunkTop, 'children above the trunk');
-    assert.ok(at('partner').y > L.G.trunkTop && at('partner').y < L.G.ground, 'your generation on the trunk');
-    assert.ok(at('parent').y > L.G.ground && at('grandparent').y > at('parent').y, 'ancestors in the roots, grandparents deepest');
-    assert.strictEqual(L.G.me.y, L.G.ground, 'you sit where the roots meet the trunk');
+    assert.ok(at('great_grandchild').y < at('grandchild').y && at('grandchild').y < at('child').y && at('child').y < at('partner').y, 'crown: youngest on top');
+    assert.ok(at('partner').y < L.trunkTop, 'your own generation in the crown, above the trunk');
+    assert.ok(at('parent').y > L.ground && at('grandparent').y > at('parent').y && at('great_grandparent').y > at('grandparent').y && at('great_great_grandparent').y > at('great_grandparent').y, 'each older generation deeper in the roots');
+    assert.strictEqual(L.me.y, L.ground, 'you sit where the roots meet the trunk');
+    assert.ok(!L.nodes.some(n => n.p.rel === 'friend'), 'friends are not in the family tree');
+    const F = A.layout(fam(['friend', 'friend', 'friend', 'child']), 390, { mode: 'friends' });
+    assert.strictEqual(F.nodes.length, 4); assert.ok(F.nodes.every(n => n.y < F.trunkTop), 'friends tree: everyone in the crown');
 });
 
-test('nobody covers anybody and every name stays on screen, also with 20 people', () => {
-    const w = 390, h = Math.round(390 * 1.78);
-    const rels = ['child', 'child', 'child', 'grandchild', 'grandchild', 'friend', 'friend', 'friend', 'friend', 'sibling', 'sibling', 'partner', 'cousin', 'parent', 'parent', 'aunt_uncle', 'grandparent', 'grandparent', 'grandparent', 'niece_nephew'];
-    const L = A.layout(fam(rels), w, h);
-    const bw = L.G.size + 30, bh = L.G.size + 34;
-    const all = L.nodes.concat([{ x: L.G.me.x, y: L.G.me.y }]);
+test('nobody covers anybody and every ornament stays inside the width, also with 30 people; the tree grows taller instead', () => {
+    const rels = []; ['child', 'grandchild', 'sibling', 'cousin', 'parent', 'aunt_uncle', 'grandparent', 'great_grandparent', 'great_great_grandparent', 'niece_nephew'].forEach(r => { rels.push(r, r, r); });
+    const L = A.layout(fam(rels), 390), small = A.layout(fam(['child']), 390);
+    const bw = L.size + 30, bh = L.size + 34;
+    const all = L.nodes.concat([{ x: L.me.x, y: L.me.y }]);
     let bad = 0;
     for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) if (Math.abs(all[i].x - all[j].x) < bw - 1 && Math.abs(all[i].y - all[j].y) < bh - 1) bad++;
     assert.strictEqual(bad, 0, 'overlapping pairs');
-    L.nodes.forEach(n => { assert.ok(n.x - L.G.size / 2 - 20 >= 0 && n.x + L.G.size / 2 + 20 <= w, 'x on screen ' + n.p.name); assert.ok(n.y > 0 && n.y < h - L.G.size / 2, 'y on screen ' + n.p.name); });
+    L.nodes.forEach(n => { assert.ok(n.x - L.size / 2 >= 0 && n.x + L.size / 2 <= 390, 'x inside ' + n.p.name); assert.ok(n.y > 0 && n.y < L.h, 'y inside ' + n.p.name); });
+    assert.ok(L.h > small.h, 'more people, taller tree');
+    assert.ok(L.size <= 390 * 0.13, 'ornaments are small enough for big families');
 });
 
-test('the picture: galaxy cells, celestial disc with constellations and gold rim, gold filigree crown and roots, crystal trunk with veins', () => {
-    for (const s of ['/* cell-bubbles of the galaxy world, zoomed out */', '/* 2. celestial disc */', '/* constellations */', '/* double gold rim with ticks */',
-        '/* 3. roots: filigree spreading down to a point', '/* 4. crown: decorative filigree plus one main branch to every person', '/* 5. crystal trunk */', '/* twisting gold veins */'])
-        assert.ok(SRC.includes(s), s);
-    assert.match(SRC, /function taper\(x, pts, w0, w1, alpha\) \{[\s\S]*?x\.fill\(\);/, 'branches are smooth filled ribbons, not beads');
+test('the branches grow (space colonisation): every person is reached by a branch, thick where twigs join, not mirrored', () => {
+    let s = 7; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    const T = []; for (let i = 0; i < 200; i++) T.push({ x: 40 + R() * 310, y: 40 + R() * 220 });
+    T.push({ x: 80, y: 60, id: 'a' }, { x: 320, y: 90, id: 'b' });
+    const g = A.colonize(R, [{ x: 195, y: 330 }, { x: 195, y: 320 }], T, { D: 7, di: 64, dk: 9, lean: [0, -0.12], wind: 0.6, maxIt: 400, tip: 0.4, maxR: 14 });
+    assert.ok(g.reached.a != null && g.reached.b != null, 'both people reached');
+    assert.ok(g.nodes.length > 150, 'a full crown: ' + g.nodes.length);
+    assert.ok(g.nodes[0].r > g.nodes[g.nodes.length - 1].r * 3, 'thick at the base, thin at the tips');
+    const left = g.nodes.filter(n => n.x < 195).map(n => Math.round(n.x)).sort().join(), right = g.nodes.filter(n => n.x > 195).map(n => Math.round(390 - n.x)).sort().join();
+    assert.notStrictEqual(left, right, 'not a mirror image');
+    for (const c of ['/* crown: growth points fill the crown', '/* roots: a fan widening downwards', '/* a gold leaf: an almond with a midrib', '/* 2. celestial disc', '/* double gold rim with ticks */', '/* 5. crystal trunk', '/* twisting gold veins */'])
+        assert.ok(SRC.includes(c), c);
     assert.doesNotMatch(SRC, /\p{Extended_Pictographic}/u);
 });
 
-test('live: DNA helix turning in the trunk, light flowing to every person, sparks; 30 fps, stops when hidden or removed, still frame with reduced motion', () => {
+test('live: the galaxy world moves behind the tree, DNA helix, light to every person, glinting leaves; 30 fps, stops when hidden, still with reduced motion or Calm mode', () => {
+    assert.match(SRC, /\/\* ---------- the live galaxy \(screen space, the galaxy world seen from far out\) ---------- \*\//);
+    assert.match(SRC, /threads of light: every cell to its two nearest neighbours/);
+    assert.match(SRC, /GX\.draw\(x, reduced \? 3 : t, cam\);/);
     assert.match(SRC, /\/\* DNA helix inside the trunk \*\//);
     assert.match(SRC, /\/\* life flowing out to every person \*\//);
-    assert.match(SRC, /if \(D\.hidden \|\| now - last < 33\) return;/);
+    assert.match(SRC, /if \(D\.hidden \|\| \(!dirty && now - last < 33\)\) return;/);
     assert.match(SRC, /if \(!host\.isConnected\) \{ alive = false; return; \}/);
-    assert.match(SRC, /const reduced = W\.matchMedia && W\.matchMedia\('\(prefers-reduced-motion: reduce\)'\)\.matches;/);
-    assert.match(SRC, /if \(!reduced\) raf = W\.requestAnimationFrame\(tick\);/);
-    assert.match(SRC, /const CACHE = \{\};/, 'the still picture is drawn once per family and width');
+    assert.match(SRC, /const reduced = \(W\.matchMedia && W\.matchMedia\('\(prefers-reduced-motion: reduce\)'\)\.matches\) \|\| calm\(\);/);
+    assert.match(SRC, /const CACHE = \{\}, CAMS = \{\};/, 'the still tree is grown once per family and width');
+    assert.match(SRC, /const MAXPX = 6e6;/, 'the sharp tree picture has a memory limit');
 });
 
-test('people are real buttons (glass medallions) on the branch ends; wired into the Tree of Life and cached offline', () => {
+test('pinch to zoom and move, double tap, a drag never opens a person; the screen never scrolls; people are real buttons', () => {
+    assert.match(SRC, /zoomAt\(g0\.cam\.z \* d \/ g0\.d, g0\.m\[0\], g0\.m\[1\], g0\.cam\)/, 'two fingers zoom around their middle');
+    assert.match(SRC, /const zMin = Math\.min\(fitZ, 1\), zMax = 3;/);
+    assert.match(SRC, /const onClick = e => \{ if \(performance\.now\(\) - eat < 350\) \{ e\.preventDefault\(\); e\.stopPropagation\(\); \} \};/);
     assert.match(SRC, /b\.setAttribute\('data-tol', 'person'\); b\.setAttribute\('data-id', n\.p\.id\);/);
+    const css = read('life-tree.css');
+    assert.match(css, /\.tol-body\.tol-full\{overflow:hidden;padding:0;gap:0;position:relative\}/);
+    assert.match(css, /\.tol-art\{position:absolute;inset:0;overflow:hidden;background:#020713;touch-action:none;/);
+    assert.match(css, /\.tol-orn::before\{content:"";display:block;width:1\.5px;height:var\(--th\)/, 'the gold thread');
     const lt = read('life-tree.js');
     assert.match(lt, /const art = W\.LowiTreeArt \? '<div class="tol-art" id="tolArt"><\/div>' : treeHTML\(\);/);
-    assert.match(lt, /W\.LowiTreeArt\.render\(host, \{ me: \{/);
+    assert.match(lt, /W\.LowiTreeArt\.render\(host, \{ mode: fmode, me: \{/);
     assert.match(read('index.html'), /<script src="life-tree-art\.js\?v=/);
     assert.match(read('sw.js'), /"life-tree-art\.js"/);
-    assert.match(read('life-tree.css'), /\.tol-orb\{position:relative;width:var\(--s\);height:var\(--s\);border-radius:50%/);
+});
+
+test('Friends tree: tapping (or holding) the open first tab flips Family tree / Friends tree; family on the app are keepers unless turned off', () => {
+    const lt = read('life-tree.js');
+    assert.match(lt, /if \(nt === 'tree' && tab === 'tree'\) \{ if \(Date\.now\(\) - held > 700\) flipMode\(\); return; \}/);
+    assert.match(lt, /tFriends: \['Friends tree', 'Freundesbaum', 'Árbol de amigos'\]/);
+    assert.match(lt, /if \(!edit && !friend && draft\.person && draft\.keepTouched == null\) draft\.keeper = true;/);
+    assert.match(lt, /They get no message now\./, 'the keeper explained in plain words');
 });

@@ -2093,3 +2093,9 @@ Emmanuel: "we already have that data, so we can just use it ... why should I man
 mechanism". Family with a LOWiSPIKE account: the birth year comes from their own account (life_tree_facts, only the year, only between
 family who joined trees or have each other in their trees) and their passing from the keeper rule (legacy_released). The Born / Passed
 away fields and the "Has passed away" switch are only for people without an account.
+
+## 30 Nov 2026 (later): Spoken camera fixed, the text can be moved and sized
+Emmanuel: "why isn't the camera working here?" and "size the text, and move it a bit around, because this one is covering my face".
+The camera now asks step by step (camera + microphone, plain, camera only with a note that there is no sound) and shows the reason when
+it still cannot open. Before recording, the text is dragged with a finger and sized with A− / A+ or two fingers; the place is kept per
+account and used by the grid, the camera and the saved video. The camera shows the exact 9:16 picture that is saved.

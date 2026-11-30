@@ -64,3 +64,20 @@ test('many links at once: the Swipe file fills each one (40 at most) and your ow
     assert.match(IDX, /<textarea id="f_link"/);
     assert.match(SP, /\.slice\(0, 30\);\s*\n?\s*if \(!links\.length\) return;/);
 });
+
+test('the camera opens step by step (camera + mic, plain, camera only without sound) and says why when it cannot', () => {
+    /* 30 Nov 2026 (Emmanuel: "why isn't the camera working here?"): one blocked microphone made the whole camera fail */
+    assert.match(SP, /\.catch\(function \(\) \{ return GU\(\{video: \{facingMode: R\.face\}, audio: true\}\); \}\)/);
+    assert.match(SP, /return GU\(\{video: \{facingMode: R\.face\}\}\)\.then\(function \(s\) \{ R\.noMic = true; S\.toast\(t\('noMic'\)\); return s; \}\);/);
+    assert.match(SP, /S\.toast\(t\('camWhy', \{e: \(e && \(e\.name \|\| e\.message\)\) \|\| '\?'\}\)\)/);
+    assert.match(SP, /var pr = R\.v\.play\(\); if \(pr && pr\.catch\) pr\.catch\(function \(\) \{ \}\);/, 'play() refusing is not a failure');
+});
+
+test('the text on screen can be dragged and sized (A− / A+ or two fingers) before recording; grid, camera and saved video use the same place', () => {
+    /* 30 Nov 2026 (Emmanuel: "size the text, and move it a bit around, because this one is covering my face") */
+    assert.match(SP, /function setPos\(p\) \{ A\.spPos = /);
+    assert.match(SP, /var P = POS\(\), fs = P\.s \* w \/ 390/, 'the saved video draws it where it was put');
+    assert.match(SP, /if \(!REC \|\| REC\.state !== 'idle' \|\| !e\.target\.closest \|\| !e\.target\.closest\('\.sp-rec \.sp-tx'\)\) return false;/, 'never moves while recording');
+    assert.match(SP, /if \(k === 'tsize'\) return txSize\(\+b\.dataset\.d \|\| 0\);/);
+    assert.match(SP, /width:min\(100vw,calc\(100dvh \* 9 \/ 16\)\);aspect-ratio:9\/16/, 'the camera shows the exact 9:16 picture that is saved');
+});

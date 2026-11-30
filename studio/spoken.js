@@ -31,6 +31,10 @@
     viralGo: ['Read them', 'Einlesen', 'Leer'], viralN: ['{n} videos learned', '{n} Videos gelernt', '{n} vídeos aprendidos'], reading: ['Reading {a} of {b}…', 'Lese {a} von {b}…', 'Leyendo {a} de {b}…'],
     del: ['Delete', 'Löschen', 'Borrar'], done: ['Done', 'Fertig', 'Listo'], cancel: ['Cancel', 'Abbrechen', 'Cancelar'], save: ['Save', 'Speichern', 'Guardar'],
     camNo: ['The camera did not open. Allow camera and microphone for this app.', 'Die Kamera ging nicht auf. Erlaube Kamera und Mikrofon für diese App.', 'La cámara no se abrió. Permite cámara y micrófono.'],
+    moveHint: ['Drag the text where it does not cover your face. A− / A+ or two fingers change its size.', 'Zieh den Text dorthin, wo er dein Gesicht nicht verdeckt. A− / A+ oder zwei Finger ändern die Größe.', 'Arrastra el texto donde no tape tu cara. A− / A+ o dos dedos cambian el tamaño.'],
+    smaller: ['Smaller text', 'Kleinerer Text', 'Texto más pequeño'], bigger: ['Bigger text', 'Größerer Text', 'Texto más grande'],
+    camWhy: ['The camera did not open ({e}). On iPhone: Settings > Safari > Camera and Microphone > Allow, then open the app again.', 'Die Kamera ging nicht auf ({e}). Auf dem iPhone: Einstellungen > Safari > Kamera und Mikrofon > Erlauben, dann die App neu öffnen.', 'La cámara no se abrió ({e}). En iPhone: Ajustes > Safari > Cámara y Micrófono > Permitir, y abre la app otra vez.'],
+    noMic: ['The microphone is blocked, so this video has no sound. Allow the microphone to record your voice.', 'Das Mikrofon ist gesperrt, dieses Video hat keinen Ton. Erlaube das Mikrofon, damit deine Stimme drauf ist.', 'El micrófono está bloqueado, este vídeo no tendrá sonido. Permite el micrófono para grabar tu voz.'],
     tapHold: ['Tap to record, tap to pause. Or hold.', 'Tippen: aufnehmen, tippen: Pause. Oder halten.', 'Toca para grabar y pausar. O mantén.'],
     read: ['Read it to me', 'Vorlesen', 'Léemelo'], flip: ['Flip camera', 'Kamera drehen', 'Girar cámara'], asPhoto: ['Use as my photo', 'Als mein Foto', 'Usar como foto'], photoSet: ['Photo saved', 'Foto gespeichert', 'Foto guardada'],
     finish: ['Done ✓', 'Fertig ✓', 'Listo ✓'], retake: ['Retake', 'Neu aufnehmen', 'Repetir'], next: ['Next text ›', 'Nächster Text ›', 'Siguiente ›'], edit: ['✂︎ Edit', '✂︎ Schneiden', '✂︎ Editar'],
@@ -47,7 +51,12 @@
   var li = L === 'de' ? 1 : L === 'es' ? 2 : 0;
   var t = function (k, v) { var s = (T[k] || [k])[li] || T[k][0]; if (v) for (var q in v) s = s.split('{' + q + '}').join(v[q]); return s; };
   var A = null, HOST = null, THUMB = '', REC = null, BUSY = false;
-  var STAGE_Y = 0.17, FS = 21;   /* where the text sits (fraction of the height) and its size at 390 px wide, like Davi's */
+  /* where the text sits and how big it is (30 Nov 2026, Emmanuel: "I need ... to size the text, and move it a bit around, because this one
+     is covering my face"): per account, x / y as fractions of the 9:16 video (y = the top of the text), size in px at 390 px wide;
+     Davi's spot by default. The grid, the camera and the saved video all read this one place. */
+  var POS0 = {x: 0.5, y: 0.17, s: 21};
+  function POS() { var p = (A && A.spPos) || POS0; return {x: +p.x || 0.5, y: +p.y || 0.17, s: +p.s || 21}; }
+  function setPos(p) { A.spPos = {x: Math.round(p.x * 1000) / 1000, y: Math.round(p.y * 1000) / 1000, s: Math.round(p.s * 10) / 10}; }
 
   /* ---------- the photo, on this phone only ---------- */
   var dbP = null;
@@ -76,7 +85,7 @@
     }).catch(aiErr).then(function () { BUSY = false; paint(); });
   }
   /* the text as it sits on the video (DOM): white, bold, a dark outline, centred near the top */
-  function overlay(s) { return '<div class="sp-tx" style="top:' + (STAGE_Y * 100) + '%"><span>' + esc(s).replace(/\n/g, '<br>') + '</span></div>'; }
+  function overlay(s) { var P = POS(); return '<div class="sp-tx" style="left:' + (P.x * 100) + '%;top:' + (P.y * 100) + '%;font-size:' + (P.s / 3.9).toFixed(2) + 'cqw"><span>' + esc(s).replace(/\n/g, '<br>') + '</span></div>'; }
 
   /* ---------- the grid ---------- */
   function paint() {
@@ -119,10 +128,10 @@
   function wrap(x, s, maxW) { var out = []; String(s || '').split('\n').forEach(function (para) { var line = ''; para.split(/\s+/).forEach(function (w) { var tryL = line ? line + ' ' + w : w; if (x.measureText(tryL).width > maxW && line) { out.push(line); line = w; } else line = tryL; }); out.push(line); }); return out; }
   var FONT = '700 {s}px system-ui, -apple-system, "SF Pro Display", "Helvetica Neue", sans-serif';
   function drawText(x, s, w, h) {
-    var fs = FS * w / 390, lh = fs * 1.22; x.font = FONT.replace('{s}', fs); x.textAlign = 'center'; x.textBaseline = 'middle';
-    var ls = wrap(x, s, w * 0.86), y0 = STAGE_Y * h + lh / 2 - lh * 0.5;
+    var P = POS(), fs = P.s * w / 390, lh = fs * 1.22; x.font = FONT.replace('{s}', fs); x.textAlign = 'center'; x.textBaseline = 'middle';
+    var ls = wrap(x, s, w * 0.86), y0 = P.y * h + lh / 2;
     x.lineJoin = 'round'; x.lineWidth = fs * 0.14; x.strokeStyle = 'rgba(0,0,0,.6)'; x.fillStyle = '#fff';
-    ls.forEach(function (l, i) { var y = y0 + i * lh; x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = fs * 0.35; x.strokeText(l, w / 2, y); x.shadowBlur = 0; x.fillText(l, w / 2, y); });
+    ls.forEach(function (l, i) { var y = y0 + i * lh; x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = fs * 0.35; x.strokeText(l, P.x * w, y); x.shadowBlur = 0; x.fillText(l, P.x * w, y); });
   }
   function cover(x, v, w, h, mirror) { var vw = v.videoWidth || w, vh = v.videoHeight || h, s = Math.max(w / vw, h / vh); x.save(); if (mirror) { x.translate(w, 0); x.scale(-1, 1); } x.drawImage(v, (w - vw * s) / 2, (h - vh * s) / 2, vw * s, vh * s); x.restore(); }
   function lang(s) { return /[äöüßÄÖÜ]|\b(ich|nicht|und|du|das|ist)\b/i.test(s) ? 'de-DE' : /[ñ¿¡]|\b(que|el|los|las|una|por)\b/i.test(s) ? 'es-ES' : (L === 'de' ? 'de-DE' : L === 'es' ? 'es-ES' : 'en-US'); }
@@ -138,24 +147,36 @@
   }
   function cur() { return texts()[REC.i] || {text: ''}; }
   function recPaint() {
-    var R = REC, el = R.el, n = texts().length, live = R.state === 'rec';
+    var R = REC, el = R.el, n = texts().length, live = R.state === 'rec'; el.classList.toggle('sp-idle', R.state === 'idle');
     el.innerHTML = '<div class="sp-stage"><div class="sp-cam"></div>' + overlay(cur().text) + '</div>' +
       '<div class="sp-top"><button class="ib" data-sp="rclose" aria-label="' + esc(t('back')) + '">✕</button><span class="sp-n">' + (R.i + 1) + ' / ' + n + '</span>' +
+      (R.state !== 'idle' ? '' : '<button class="ib sp-a" data-sp="tsize" data-d="-1.5" aria-label="' + esc(t('smaller')) + '">A−</button><button class="ib sp-a" data-sp="tsize" data-d="1.5" aria-label="' + esc(t('bigger')) + '">A+</button>') +
       '<button class="ib" data-sp="read" aria-label="' + esc(t('read')) + '"' + (live ? ' disabled' : '') + '>🔊</button><button class="ib" data-sp="flip" aria-label="' + esc(t('flip')) + '"' + (R.state !== 'idle' ? ' disabled' : '') + '>⟲</button></div>' +
       '<div class="sp-bot"><div class="sp-time">' + clock(R.ms + (live ? Date.now() - R.t0 : 0)) + '</div>' +
       '<div class="sp-row">' + (R.state === 'idle' ? '<button class="sp-small" data-sp="asphoto">' + esc(t('asPhoto')) + '</button>' : '<button class="sp-small" data-sp="retake">' + esc(t('retake')) + '</button>') +
       '<button class="sp-btn' + (live ? ' on' : '') + '" data-sp="shoot" aria-label="' + esc(t('tapHold')) + '"><i></i></button>' +
       (R.state === 'paused' ? '<button class="sp-small sp-fin" data-sp="finish">' + esc(t('finish')) + '</button>' : '<span class="sp-small sp-ghost"></span>') + '</div>' +
-      '<p class="sp-hint">' + esc(t('tapHold')) + '</p></div>';
+      '<p class="sp-hint">' + esc(R.state === 'idle' ? t('moveHint') : t('tapHold')) + '</p></div>';
     if (R.v) el.querySelector('.sp-cam').appendChild(R.v);
     el.querySelector('.sp-cam').classList.toggle('mir', R.face === 'user');
   }
   function clock(ms) { var s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
   function startCam() {
     var R = REC; stopTracks();
-    navigator.mediaDevices.getUserMedia({video: {facingMode: R.face, width: {ideal: 1080}, height: {ideal: 1920}, frameRate: {ideal: 30}}, audio: {echoCancellation: true, noiseSuppression: true}})
-      .then(function (s) { if (REC !== R) { s.getTracks().forEach(function (k) { k.stop(); }); return; } R.stream = s; R.v.srcObject = s; return R.v.play(); })
-      .catch(function () { S.toast(t('camNo')); closeRec(); });
+    /* 30 Nov 2026 (Emmanuel: "why isn't the camera working here?"): asking for camera AND microphone at once fails completely when only the
+       microphone is blocked (or a phone dislikes the size wish). Now step by step: both with the wished size, both plain, camera only
+       (recorded without sound, and it says so); the reason is shown when even that fails. play() refusing is not a failure. */
+    var GU = function (c) { return navigator.mediaDevices.getUserMedia(c); };
+    var vid = {facingMode: R.face, width: {ideal: 1080}, height: {ideal: 1920}, frameRate: {ideal: 30}};
+    GU({video: vid, audio: {echoCancellation: true, noiseSuppression: true}})
+      .catch(function () { return GU({video: {facingMode: R.face}, audio: true}); })
+      .catch(function () { return GU({video: {facingMode: R.face}}).then(function (s) { R.noMic = true; S.toast(t('noMic')); return s; }); })
+      .catch(function () { return GU({video: true}); })
+      .then(function (s) {
+        if (REC !== R) { s.getTracks().forEach(function (k) { k.stop(); }); return; }
+        R.stream = s; R.v.srcObject = s; R.v.setAttribute('autoplay', ''); R.v.setAttribute('muted', ''); R.v.setAttribute('playsinline', '');
+        var pr = R.v.play(); if (pr && pr.catch) pr.catch(function () { });
+      }, function (e) { S.toast(t('camWhy', {e: (e && (e.name || e.message)) || '?'})); closeRec(); });
   }
   function stopTracks() { var R = REC; if (R && R.stream) { R.stream.getTracks().forEach(function (k) { k.stop(); }); R.stream = null; } }
   function draw() {
@@ -329,6 +350,7 @@
     if (!REC) return;
     if (k === 'rclose') return closeRec();
     if (k === 'read') return say(cur().text);
+    if (k === 'tsize') return txSize(+b.dataset.d || 0);
     if (k === 'flip') { REC.face = REC.face === 'user' ? 'environment' : 'user'; recPaint(); return startCam(); }
     if (k === 'asphoto') { if (REC.v.readyState >= 2) toThumb(REC.v).then(setThumb).then(function () { S.toast(t('photoSet')); }); return; }
     if (k === 'retake') { var i = REC.i; closeRec(); return openRec(i); }
@@ -346,14 +368,37 @@
     if (k === 'savecut') return exportCut(b);
   }
   /* the round button: a tap starts / pauses; holding it records while held */
-  function onDown(e) { var b = e.target.closest('[data-sp="shoot"]'); if (!b || !REC) return; e.preventDefault(); REC.down = Date.now(); REC.was = REC.state; if (REC.state !== 'rec') begin(); }
+  /* move the text with a finger, size it with two fingers (or A− / A+); never while recording */
+  var DR = null;
+  function txDown(e) {
+    if (!REC || REC.state !== 'idle' || !e.target.closest || !e.target.closest('.sp-rec .sp-tx')) return false;
+    var st = REC.el.querySelector('.sp-stage'), r = st.getBoundingClientRect(), P = POS();
+    DR = {id: e.pointerId, x0: e.clientX, y0: e.clientY, p0: P, w: r.width, h: r.height, pts: {}}; DR.pts[e.pointerId] = [e.clientX, e.clientY];
+    try { e.target.closest('.sp-tx').setPointerCapture(e.pointerId); } catch (x) { } e.preventDefault(); return true;
+  }
+  function txMove(e) {
+    if (!DR || !REC) return; DR.pts[e.pointerId] = [e.clientX, e.clientY];
+    var tx = REC.el.querySelector('.sp-tx'), P;
+    if (e.pointerId === DR.id) P = {x: Math.max(0.2, Math.min(0.8, DR.p0.x + (e.clientX - DR.x0) / DR.w)), y: Math.max(0.06, Math.min(0.85, DR.p0.y + (e.clientY - DR.y0) / DR.h)), s: POS().s};
+    else return;
+    setPos(P); if (tx) { tx.style.left = (P.x * 100) + '%'; tx.style.top = (P.y * 100) + '%'; }
+  }
+  function txUp(e) { if (!DR) return; if (e.pointerId === DR.id) { DR = null; save(); } }
+  function txSize(d) { var P = POS(); P.s = Math.max(12, Math.min(40, P.s + d)); setPos(P); save(); var tx = REC && REC.el.querySelector('.sp-tx'); if (tx) tx.style.fontSize = (P.s / 3.9).toFixed(2) + 'cqw'; }
+  var PZ = null;
+  function pzStart(e) { if (!REC || REC.state !== 'idle' || !e.touches || e.touches.length !== 2) return; var a = e.touches[0], b = e.touches[1]; PZ = {d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1, s: POS().s}; }
+  function pzMove(e) { if (!PZ || !e.touches || e.touches.length !== 2) return; var a = e.touches[0], b = e.touches[1], d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); var P = POS(); P.s = Math.max(12, Math.min(40, PZ.s * d / PZ.d)); setPos(P); var tx = REC.el.querySelector('.sp-tx'); if (tx) tx.style.fontSize = (P.s / 3.9).toFixed(2) + 'cqw'; }
+  function pzEnd() { if (PZ) { PZ = null; save(); } }
+  function onDown(e) { if (txDown(e)) return; var b = e.target.closest('[data-sp="shoot"]'); if (!b || !REC) return; e.preventDefault(); REC.down = Date.now(); REC.was = REC.state; if (REC.state !== 'rec') begin(); }
   function onUp(e) { if (!REC || !REC.down) return; var held = Date.now() - REC.down; REC.down = 0; if (held > 350 && REC.state === 'rec') pause(); else if (REC.was === 'rec' && held <= 350) pause(); }
   /* swipe left / right (before recording) for the next text */
   var sx = 0, sy = 0;
   function onTs(e) { if (!REC || !e.touches[0]) return; sx = e.touches[0].clientX; sy = e.touches[0].clientY; }
-  function onTe(e) { if (!REC || REC.state !== 'idle' || !e.changedTouches[0]) return; var dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? 1 : -1); }
+  function onTe(e) { if (!REC || REC.state !== 'idle' || !e.changedTouches[0] || (e.target.closest && e.target.closest('.sp-tx')) || PZ) return; var dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? 1 : -1); }
   D.addEventListener('click', onClick);
-  D.addEventListener('pointerdown', onDown); D.addEventListener('pointerup', onUp); D.addEventListener('pointercancel', onUp);
+  D.addEventListener('pointerdown', onDown); D.addEventListener('pointerup', function (e) { txUp(e); onUp(e); }); D.addEventListener('pointercancel', function (e) { txUp(e); onUp(e); });
+  D.addEventListener('pointermove', txMove);
+  D.addEventListener('touchstart', pzStart, {passive: true}); D.addEventListener('touchmove', pzMove, {passive: true}); D.addEventListener('touchend', pzEnd, {passive: true});
   D.addEventListener('touchstart', onTs, {passive: true}); D.addEventListener('touchend', onTe, {passive: true});
   D.addEventListener('keydown', function (e) { if (!REC) return; if (e.key === 'Escape') closeRec(); else if (REC.state === 'idle' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) go(e.key === 'ArrowRight' ? 1 : -1); });
 
@@ -361,11 +406,11 @@
   css.textContent = '.sp-bar{display:flex;gap:8px;margin:10px 4px}.sp-bar .btn{flex:1 1 auto}.sp-bar .sp-sq{flex:none;width:52px;justify-content:center;padding:0;font-size:20px}' +
     '.sp-photo{display:flex;flex-direction:column;gap:4px;width:calc(100% - 24px);margin:0 12px 12px;padding:14px;border-radius:16px;border:1.5px dashed rgba(120,180,255,.6);background:rgba(120,180,255,.08);color:inherit;font:inherit;text-align:left;cursor:pointer}.sp-photo b{font-size:17px}.sp-photo small{opacity:.8;font-size:14px;line-height:1.35}' +
     '.sp-tile{position:relative;padding:0;border:0;background:#111;aspect-ratio:9/16;overflow:hidden}.sp-cv{position:absolute;inset:0;background:#1b2233 center/cover no-repeat}' +
-    '.sp-tx{position:absolute;left:7%;right:7%;transform:translateY(-10%);text-align:center;pointer-events:none}.sp-tx span{display:inline-block;color:#fff;font:700 clamp(7px,2.6vw,11px)/1.22 system-ui,-apple-system,"SF Pro Display",sans-serif;text-shadow:0 0 3px rgba(0,0,0,.85),0 1px 2px rgba(0,0,0,.9);-webkit-text-stroke:.2px rgba(0,0,0,.5)}' +
+    '.sp-cv,.sp-stage{container-type:inline-size}.sp-tx{position:absolute;width:86%;transform:translateX(-50%);text-align:center;pointer-events:none;line-height:1.22}.sp-tx span{display:inline-block;color:#fff;font:700 1em/1.22 system-ui,-apple-system,"SF Pro Display",sans-serif;text-shadow:0 0 3px rgba(0,0,0,.85),0 1px 2px rgba(0,0,0,.9);-webkit-text-stroke:.2px rgba(0,0,0,.5)}' +
     '.sp-ok{position:absolute;right:6px;bottom:6px;width:24px;height:24px;border-radius:50%;background:#3dffa0;color:#04261a;font-weight:800;display:grid;place-items:center}.sp-done .sp-cv{opacity:.7}' +
     '.sp-rec{position:fixed;inset:0;z-index:2147483000;background:#000;color:#fff;touch-action:pan-y;-webkit-user-select:none;user-select:none}' +
-    '.sp-stage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden}.sp-cam{position:absolute;inset:0}.sp-cam video{width:100%;height:100%;object-fit:cover}.sp-cam.mir video{transform:scaleX(-1)}' +
-    '.sp-rec .sp-tx span{font-size:' + (FS) + 'px;line-height:1.22;-webkit-text-stroke:.6px rgba(0,0,0,.6);text-shadow:0 0 6px rgba(0,0,0,.8),0 1px 3px rgba(0,0,0,.9)}.sp-rec .sp-tx{left:7%;right:7%}' +
+    '.sp-stage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,calc(100dvh * 9 / 16));aspect-ratio:9/16;overflow:hidden;background:#000}.sp-cam{position:absolute;inset:0}.sp-cam video{width:100%;height:100%;object-fit:cover}.sp-cam.mir video{transform:scaleX(-1)}' +
+    '.sp-rec .sp-tx span{-webkit-text-stroke:.6px rgba(0,0,0,.6);text-shadow:0 0 6px rgba(0,0,0,.8),0 1px 3px rgba(0,0,0,.9)}.sp-rec .sp-tx{pointer-events:auto;touch-action:none;cursor:move;border-radius:10px;outline:1.5px dashed rgba(255,255,255,0);transition:outline-color .2s}.sp-rec.sp-idle .sp-tx{outline-color:rgba(255,255,255,.55)}.sp-a{font-size:15px!important;font-weight:800}' +
     '.sp-play{width:100%;height:100%;object-fit:contain;background:#000}' +
     '.sp-top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 0;z-index:2}.sp-top .ib{width:46px;height:46px;border-radius:50%;border:0;background:rgba(0,0,0,.45);color:#fff;font-size:20px}.sp-top .ib:disabled{opacity:.35}.sp-n{flex:1;text-align:center;font-weight:700;text-shadow:0 1px 3px #000}' +
     '.sp-bot{position:absolute;left:0;right:0;bottom:0;padding:0 16px calc(env(safe-area-inset-bottom,0px) + 18px);z-index:2;text-align:center}.sp-time{font:700 17px system-ui;margin-bottom:10px;text-shadow:0 1px 3px #000}' +

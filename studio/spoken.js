@@ -82,8 +82,8 @@
   function paint() {
     if (!HOST || !HOST.isConnected) return;
     var list = texts(), learned = (A.myViral || []).length;
-    HOST.innerHTML = '<div class="sp-bar"><button class="btn pri" data-sp="more">' + esc(t('newT')) + '</button><button class="btn" data-sp="write">' + esc(t('write')) + '</button>' +
-      '<button class="btn" data-sp="photo">' + esc(t('photo')) + '</button>' + (W.StudioAiMedia ? '<button class="btn" data-sp="aiphoto">' + esc(t('aiPhoto')) + '</button>' : '') + '<button class="btn" data-sp="viral">' + esc(t('viral')) + (learned ? ' · ' + learned : '') + '</button></div>' +
+    /* 30 Nov 2026 (Emmanuel: "too messy"): one main button, ＋ to write, ⋯ for the photo, the AI photo and your viral videos */
+    HOST.innerHTML = '<div class="sp-bar"><button class="btn pri" data-sp="more">' + esc(t('newT')) + '</button><button class="btn sp-sq" data-sp="write" aria-label="' + esc(t('write')) + '">＋</button><button class="btn sp-sq" data-sp="tools" aria-label="' + esc(t('photo')) + '">⋯</button></div>' +
       (THUMB ? '' : '<button class="sp-photo" data-sp="photo"><b>📷 ' + esc(t('photoBtn')) + '</b><small>' + esc(t('photoAdd')) + '</small></button>') +
       (list.length ? '<div class="grid sp-grid">' + list.map(function (x, i) {
         return '<button class="tile sp-tile' + (x.done ? ' sp-done' : '') + '" data-sp="rec" data-i="' + i + '" aria-label="' + esc(x.text) + '"><div class="sp-cv"' + (THUMB ? ' style="background-image:url(&quot;' + THUMB + '&quot;)"' : '') + '>' + overlay(x.text) + '</div>' + (x.done ? '<span class="sp-ok">✓</span>' : '') + '</button>';
@@ -317,9 +317,10 @@
     var b = e.target.closest('[data-sp]'); if (!b) return; var k = b.dataset.sp;
     if (k === 'more') return more(b);
     if (k === 'write') return writeDlg(null);
-    if (k === 'photo') return pickPhoto();
-    if (k === 'aiphoto') return W.StudioAiMedia.openMe({onUse: function (bl) { toThumb(bl).then(setThumb); }});
-    if (k === 'viral') return viralDlg();
+    if (k === 'tools') return S.dlg('<div class="ig-sheet"><button class="ig-row2" data-sp="photo"><span>📷</span><b>' + esc(t('photo')) + '</b></button>' + (W.StudioAiMedia ? '<button class="ig-row2" data-sp="aiphoto"><span>✨</span><b>' + esc(t('aiPhoto')) + '</b></button>' : '') + '<button class="ig-row2" data-sp="viral"><span>🔥</span><b>' + esc(t('viral')) + ((A.myViral || []).length ? ' · ' + A.myViral.length : '') + '</b></button></div><div class="btns"><button class="btn" data-sp="wcancel">' + esc(t('cancel')) + '</button></div>');
+    if (k === 'photo') { S.dlgClose(); return pickPhoto(); }
+    if (k === 'aiphoto') { S.dlgClose(); } if (k === 'aiphoto') return W.StudioAiMedia.openMe({onUse: function (bl) { toThumb(bl).then(setThumb); }});
+    if (k === 'viral') { S.dlgClose(); return viralDlg(); }
     if (k === 'vgo') return viralGo(b);
     if (k === 'wcancel') return S.dlgClose();
     if (k === 'wsave') { var v = String((D.getElementById('spW') || {}).value || '').trim(); if (v) { if (b.dataset.i !== '') texts()[+b.dataset.i].text = v; else texts().unshift({id: 's' + Date.now().toString(36), text: v, at: Date.now()}); save(); } S.dlgClose(); return paint(); }
@@ -357,7 +358,7 @@
   D.addEventListener('keydown', function (e) { if (!REC) return; if (e.key === 'Escape') closeRec(); else if (REC.state === 'idle' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) go(e.key === 'ArrowRight' ? 1 : -1); });
 
   var css = D.createElement('style');
-  css.textContent = '.sp-bar{display:flex;flex-wrap:wrap;gap:8px;margin:6px 12px 10px}.sp-bar .btn{flex:1 1 auto}' +
+  css.textContent = '.sp-bar{display:flex;gap:8px;margin:10px 4px}.sp-bar .btn{flex:1 1 auto}.sp-bar .sp-sq{flex:none;width:52px;justify-content:center;padding:0;font-size:20px}' +
     '.sp-photo{display:flex;flex-direction:column;gap:4px;width:calc(100% - 24px);margin:0 12px 12px;padding:14px;border-radius:16px;border:1.5px dashed rgba(120,180,255,.6);background:rgba(120,180,255,.08);color:inherit;font:inherit;text-align:left;cursor:pointer}.sp-photo b{font-size:17px}.sp-photo small{opacity:.8;font-size:14px;line-height:1.35}' +
     '.sp-tile{position:relative;padding:0;border:0;background:#111;aspect-ratio:9/16;overflow:hidden}.sp-cv{position:absolute;inset:0;background:#1b2233 center/cover no-repeat}' +
     '.sp-tx{position:absolute;left:7%;right:7%;transform:translateY(-10%);text-align:center;pointer-events:none}.sp-tx span{display:inline-block;color:#fff;font:700 clamp(7px,2.6vw,11px)/1.22 system-ui,-apple-system,"SF Pro Display",sans-serif;text-shadow:0 0 3px rgba(0,0,0,.85),0 1px 2px rgba(0,0,0,.9);-webkit-text-stroke:.2px rgba(0,0,0,.5)}' +

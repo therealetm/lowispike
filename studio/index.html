@@ -371,6 +371,22 @@ html,body{overflow-x:clip!important}
 .idea-del{display:flex;width:100%;justify-content:center;margin-top:18px}
 @media (min-width:700px){.grid{margin:0}.tile{border-radius:6px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* 30 Nov 2026: Studio > Profile like the Instagram / TikTok profile (accounts.js) */
+.on-prof .top .search,.on-prof .top #share,.on-prof .row{display:none!important}.on-prof .top{min-height:0}
+.ig{display:flex;flex-direction:column;padding:0 2px 0}
+.ig-bar{display:flex;align-items:center;gap:6px;margin:2px 0 8px}.ig-ib{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:var(--ink);font-size:24px;line-height:1;cursor:pointer}
+.ig-name{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border:0;background:none;color:var(--ink);font:inherit;font-size:21px;font-weight:800;cursor:pointer}.ig-name b{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ig-name span{font-size:13px;color:var(--muted)}.ig-name i{font-style:normal;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:rgba(255,255,255,.16);font-size:12px;line-height:20px}
+.ig-row{display:flex;align-items:center;gap:18px;padding:0 6px}.ig-av{position:relative;flex:none;padding:3px;border:0;border-radius:50%;background:conic-gradient(#7cc4ff,#bfe6ff,#c9a7ff,#7cc4ff);cursor:pointer}.ig-av .av{border:3px solid var(--bg,#05070c)}
+.ig-plus{position:absolute;right:0;bottom:0;width:26px;height:26px;border-radius:50%;background:#3d9bff;color:#fff;border:3px solid var(--bg,#05070c);font-size:15px;font-weight:800;line-height:20px;text-align:center}
+.ig-st{flex:1;display:flex;justify-content:space-around}.ig-st span{display:flex;flex-direction:column;align-items:center;color:var(--muted);font-size:13px}.ig-st b{color:var(--ink);font-size:18px}
+.ig-who{padding:10px 8px 0}.ig-who>b{display:block;font-size:15px}.ig-bio{margin:4px 0 0;font-size:14.5px;line-height:1.38;white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}.ig-bio.open{-webkit-line-clamp:unset;display:block}
+.ig-bt{display:flex;gap:6px;padding:12px 6px 4px}.ig-b{flex:1;min-height:38px;border:0;border-radius:10px;background:rgba(255,255,255,.12);color:var(--ink);font:600 14.5px/1 inherit;font-family:inherit;cursor:pointer}.ig-sq{flex:none;width:44px;display:grid;place-items:center}.ig-sq svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round}
+.ig-hl{display:flex;gap:14px;overflow-x:auto;padding:12px 8px 6px;scrollbar-width:none}.ig-hl::-webkit-scrollbar{display:none}
+.ig-h{flex:none;display:flex;flex-direction:column;align-items:center;gap:5px;width:64px;border:0;background:none;color:var(--ink);font:inherit;cursor:pointer}.ig-h span{width:60px;height:60px;border-radius:50%;display:grid;place-items:center;font-size:24px;background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.28)}.ig-h small{font-size:12px;max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ig-tabs{position:sticky;top:0;z-index:5;display:flex;margin:6px -16px 0;background:var(--bg,#05070c);border-bottom:1px solid rgba(255,255,255,.1)}.ig-tabs button{flex:1;height:46px;border:0;background:none;color:var(--muted);display:grid;place-items:center;border-bottom:2px solid transparent;cursor:pointer}.ig-tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--ink)}.ig-tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ig-sheet{display:flex;flex-direction:column;gap:6px}.ig-row2{display:flex;align-items:center;gap:14px;min-height:58px;padding:8px 12px;border:0;border-radius:14px;background:rgba(255,255,255,.06);color:var(--ink);font:inherit;text-align:left;cursor:pointer}.ig-row2 span{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(124,196,255,.16);font-size:20px}.ig-row2 b{font-size:16px}.ig-row2 small{display:block;margin-top:2px;font-weight:400;font-size:13px;color:var(--muted)}
+.vm-set{margin:8px 0;border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:0 12px}.vm-set>summary{min-height:46px;display:flex;align-items:center;font-weight:700;cursor:pointer;list-style:none}.vm-set>summary::-webkit-details-marker{display:none}.vm-set[open]{padding-bottom:10px}
 </style>
 </head>
 <body>
@@ -485,6 +501,8 @@ html,body{overflow-x:clip!important}
   var IO = 'IntersectionObserver' in window ? new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { IO.unobserve(e.target); var x = SW.filter(function (s) { return s.id === e.target.dataset.id; })[0]; if (x) want(x); } }); }, {rootMargin: '300px'}) : null;
 
   function render() {
+    /* 30 Nov 2026: on Profile the page looks like an Instagram / TikTok profile: no search bar, no pills, no floating ＋ (☰ holds AI use) */
+    D.body.classList.toggle('on-prof', TAB === 'profile'); var fb0 = $('#fab'); if (fb0 && TAB === 'profile') fb0.hidden = true;
     if (TAB === 'profile') { D.querySelectorAll('.tabs button').forEach(function (b) { b.textContent = t(b.dataset.tab); b.setAttribute('aria-selected', b.dataset.tab === TAB ? 'true' : 'false'); });
       $('#q').placeholder = t('search'); $('#sortb').hidden = true; $('#editb').hidden = true; var sb0 = $('#selbar'); if (sb0) sb0.hidden = true; D.body.style.paddingBottom = '';
       return window.StudioAcc ? StudioAcc.render($('#main')) : null; }
@@ -765,11 +783,11 @@ html,body{overflow-x:clip!important}
 })();
 </script>
 <script src="../bar-order.js?v=1"></script>
-<script src="accounts.js?v=9"></script>
-<script src="spoken.js?v=2"></script>
+<script src="accounts.js?v=10"></script>
+<script src="spoken.js?v=3"></script>
 <script src="ai-media.js?v=2"></script>
 <script src="video-words.js?v=1"></script>
 <script src="ai-use.js?v=1"></script>
-<script src="video-machine.js?v=18"></script>
+<script src="video-machine.js?v=19"></script>
 </body>
 </html>

@@ -37,6 +37,7 @@
     safe: ['Safe zone: TikTok’s buttons, name and caption never cover what is inside.', 'Sicherer Bereich: TikToks Knöpfe, Name und Beschreibung verdecken nichts darin.', 'Zona segura: los botones, nombre y descripción de TikTok no tapan lo de dentro.'],
     noRec: ['This browser cannot make videos. Open Studio in Safari or Chrome.', 'Dieser Browser kann keine Videos machen. Öffne Studio in Safari oder Chrome.', 'Este navegador no puede hacer vídeos. Abre Studio en Safari o Chrome.'],
     del: ['Delete this B-roll from the phone?', 'Diese B-Roll vom Handy löschen?', '¿Borrar este B-roll del móvil?'], back: ['Back', 'Zurück', 'Atrás'], all: ['All clips', 'Alle Clips', 'Todos los clips'],
+    setT: ['Style, language, title and text size', 'Stil, Sprache, Titel und Textgröße', 'Estilo, idioma, título y tamaño'],
     fill: ['✨ Fill texts', '✨ Texte füllen', '✨ Rellenar textos'], storeN: ['B-rolls on this phone: {p}', 'B-Rolls auf diesem Handy: {p}', 'B-rolls en este móvil: {p}'], used: ['{p} MB used', '{p} MB belegt', '{p} MB usados'],
     noRolls: ['Add a B-roll: it is cut into parts once, then you only tap ✨ Fill texts and Save.', 'Füg eine B-Roll hinzu: Sie wird einmal in Teile geschnitten, danach tippst du nur noch auf ✨ Texte füllen und Speichern.', 'Añade un B-roll: se corta en partes una vez y luego solo tocas ✨ Rellenar textos y Guardar.'],
     textPh: ['Text on screen', 'Text im Bild', 'Texto en pantalla'],
@@ -705,6 +706,9 @@
       rolls.map(function (r) { var us = usedOf(r.id), last = us.reduce(function (m, u) { return Math.max(m, u.ts || 0); }, 0);
         return '<button class="vm-cd' + (r.id === st.sel ? ' on' : '') + '" data-vm="sel" data-id="' + esc(r.id) + '">' + (r.thumb ? '<img alt="" src="' + esc(r.thumb) + '">' : '') + '<i>' + fmt(r.dur) + '</i>' + (us.length ? '<b class="vm-cdn">✓ ' + us.length + '</b><small class="vm-cdd">' + esc(agoTxt(last)) + '</small>' : '') + (jobsLeft(r.id).length ? '<b class="vm-cdq">🎬 ' + jobsLeft(r.id).length + (qRun && qRoll === r.id ? ' · <span data-pc2>' + qPc + '</span>%' : '') + '</b>' : '') + '<em data-vm="rm" data-id="' + esc(r.id) + '" aria-label="✕">✕</em></button>'; }).join('') + '</div>' +
       (ss ? (st.aiNote ? '<p class="vm-note">' + esc(st.aiNote) + '</p>' : '') + (qErr ? '<p class="vm-note">' + esc(t('blocked')) + '</p>' : '') +
+        /* 30 Nov 2026 (Emmanuel: "too much scrolling ... messy"): style, what it learns from, language, title and the size / place of all
+           texts sit in one row that opens when needed (closed by default; it remembers being open) */
+        '<details class="vm-set"' + (st.setOpen ? ' open' : '') + '><summary>⚙︎ ' + esc(t('setT')) + '</summary>' +
         styleRow() +
         '<div class="vm-row2"><span class="vm-l2">' + esc(t('learn')) + '</span></div>' +
         ('<div class="vm-chips vm-plc"><button class="pill' + (!st.pl ? ' acc' : '') + '" data-vm="pl" data-id="" aria-pressed="' + !st.pl + '">' + esc(t('inspoDef')) + ' <small>' + esc(t('plN', inspoIds().length)) + '</small></button>' + pls.map(function (q) { var n = (q.items || []).length; return '<button class="pill' + (st.pl === q.id ? ' acc' : '') + '" data-vm="pl" data-id="' + esc(q.id) + '" aria-pressed="' + (st.pl === q.id) + '">' + esc(q.name) + ' <small>' + esc(t('plN', n)) + '</small></button>'; }).join('') + '</div>') +
@@ -712,17 +716,18 @@
         '<div class="vm-ttl"><span class="vm-l2">' + esc(t('ttl')) + '</span><input id="vmTtl" class="vm-ttlin" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="' + esc(t('ttlPh')) + '" aria-label="' + esc(t('ttl')) + '">' +
           '<div class="vm-ttlb"><button class="pill' + (st.title.on ? ' acc' : '') + '" data-vm="ttlon" aria-pressed="' + !!st.title.on + '">' + esc(st.title.on ? '✓ ' + t('ttlOn') : t('ttlOff')) + '</button>' +
           '<button class="pill" data-vm="ttlcol">' + esc((st.title.col || '#000000') === '#000000' ? '● ' + t('ttlCol') : '○ ' + t('ttlColW')) + '</button></div></div>' +
-        bar() + '<p class="note vm-fn">' + esc(t('howMake')) + '</p>' +
-        '<div class="vm-views" role="group"><button class="pill acc" data-vm="vgrid" aria-pressed="true">' + esc(t('vGrid')) + '</button><button class="pill" data-vm="vfeed" aria-pressed="false">' + esc(t('vFeed')) + '</button></div>' +
         '<div class="vm-all"><span class="vm-l2">' + esc(t('allT')) + '</span><div class="vm-asz"><button class="pill" data-vm="asz" data-d="-2" aria-label="' + esc(t('sizeAll')) + ' −">A−</button><span>' + esc(t('sizeN', ss.clips[0] ? ss.clips[0].size : st.pref.size)) + '</span><button class="pill" data-vm="asz" data-d="2" aria-label="' + esc(t('sizeAll')) + ' +">A+</button></div>' +
           '<div class="vm-joy" role="group" aria-label="' + esc(t('allT')) + '"><button data-vm="amv" data-dx="0" data-dy="-1" aria-label="↑">↑</button><button data-vm="amv" data-dx="-1" data-dy="0" aria-label="←">←</button><button data-vm="amv" data-c="1" aria-label="●">●</button><button data-vm="amv" data-dx="1" data-dy="0" aria-label="→">→</button><button data-vm="amv" data-dx="0" data-dy="1" aria-label="↓">↓</button></div>' +
-          '<button class="pill" data-vm="alook">' + esc(ss.clips[0] && ss.clips[0].look === 'box' ? t('box') : t('plain')) + '</button></div>' +
+          '<button class="pill" data-vm="alook">' + esc(ss.clips[0] && ss.clips[0].look === 'box' ? t('box') : t('plain')) + '</button></div>' + '</details>' +
+        bar() +
+        '<div class="vm-views" role="group"><button class="pill acc" data-vm="vgrid" aria-pressed="true">' + esc(t('vGrid')) + '</button><button class="pill" data-vm="vfeed" aria-pressed="false">' + esc(t('vFeed')) + '</button></div>' +
         (anyText ? '' : '<p class="note vm-first">' + esc(t('firstTexts')) + '</p>') +
         '<div class="vm-grid vm-g2">' + ss.clips.map(function (c, i) { return tile2(c, i, on[i]); }).join('') + '</div><p class="note vm-ns">' + esc(t('noSound')) + '</p>'
         : (ADDING ? '' : '<p class="note">' + esc(t('noRolls')) + '</p>'));
     if (html === lastHTML && h.firstChild) { drawTiles(); storeLine(); return; }   /* nothing changed: no redraw */
     var sh0 = D.getElementById('vmShelfP'), sl = sh0 ? sh0.scrollLeft : -1, same = h.__sel === st.sel;
     lastHTML = html; h.innerHTML = html; h.__sel = st.sel;
+    var sd = h.querySelector('.vm-set'); if (sd) sd.ontoggle = function () { st.setOpen = sd.open; lastHTML = ''; };
     var f = D.getElementById('vmFileP'); if (f) f.onchange = function () { addFiles(f.files); f.value = ''; };
     var ti = D.getElementById('vmTtl'); if (ti) { ti.value = st.title.text || ''; ti.oninput = function () { st.title.text = ti.value.slice(0, 80); keep(); drawTiles(); };
       ti.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); ti.blur(); } }; ti.onchange = function () { if (st.title.text.trim() && !st.title.on) { st.title.on = true; keep(); lastHTML = ''; mountPaint(); } }; }

@@ -2078,3 +2078,12 @@ Only the sound for the transcript leaves the phone; videos are never uploaded.
 Emmanuel, circling the middle of the trunk: "wouldn't it make more sense to put the person, the user, who's the main character ... in the
 heart of the tree?" You sit in the trunk, halfway between the crown and the ground (no thread, no swing); the living hang in the crown
 above you, a row per generation; the people who passed away rest in the roots.
+
+## 30 Nov 2026 (later): the Studio profile looks like Instagram / TikTok
+Emmanuel: "I don't like how messy ... too much scrolling ... Use the Instagram and the TikTok UI, so when people open it, they for a second
+might even think they're on their own profile". Studio > Profile now: a top bar (＋ create, the account name ▾ to switch, ☰ menu with
+Accounts, Edit, Remove inspo, AI credits, AI use), the picture beside the numbers (tapping it, or ＋, is "posting a story": one sheet with
+every way to make something), name and bio (3 lines, tap for all), Edit profile · Share profile · the discover button (Add inspo), a row
+of round tools like highlights (New, Drafts, Clip, Spoken, Food, AI photo, Link), and icon tabs B-rolls · Inspo · Spoken that also change
+with a sideways swipe. No search bar, pills or floating ＋ on the profile. The B-roll settings (style, language, title, text size) sit
+in one closed "⚙︎" row; Spoken has one main button, ＋ and ⋯.

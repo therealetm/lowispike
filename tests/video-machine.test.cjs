@@ -31,7 +31,7 @@ test('the AI writes from the creator\'s style and the picked playlist; owner onl
      signed-in person, with their own daily limit */
   assert.match(f, /if \(body\.action === "captions"\) \{\n\s+const w = await who\(req, "captions"\); if \(!w\.sub\) return out\(req, 401, \{ error: "sign_in" \}\);/);
   assert.match(f, /No medical claims, no diagnoses, no promises about blood sugar numbers\./);
-  const a = R('studio/accounts.js'); assert.match(a, /function style\(v\) \{/); /* changed 28 Nov 2026: the video machine opens from the big 'Make videos from a clip' button (one tap: picker + B-rolls) */ assert.match(a, /window\.StudioVM && StudioVM\.mount \? '<button class="ap-gob" data-acc="make">/);
+  const a = R('studio/accounts.js'); assert.match(a, /function style\(v\) \{/); /* changed 28 Nov 2026: the video machine opens from the big 'Make videos from a clip' button (one tap: picker + B-rolls) */ /* changed 30 Nov 2026: Make is the 🎬 Clip highlight and the first row of the create sheet */ assert.match(a, /\.concat\(window\.StudioVM && StudioVM\.mount \? \[\['make', '🎬', t\('clipH'\)\]\] : \[\]\)/);
 });
 test('accounts.js reads the browser window as window (its W is the word list): the Video link and mic buttons show again', () => {
   const a = R('studio/accounts.js');
@@ -58,7 +58,8 @@ test('each clip: its own AI text, a text from the Swipe file library (with the c
 test('Profile has Inspo | B-rolls: the shelf on top, the chosen B-roll\'s parts below, Fill texts and Save all', () => {
   const a = R('studio/accounts.js');
   /* changed 30 Nov 2026: Studio > Spoken (the Spoken tab) */
-  assert.match(a, /data-acc="pt" data-v="broll"/); assert.match(a, /if \(k === 'pt'\) \{ PT = b\.dataset\.v === 'broll' \|\| b\.dataset\.v === 'spoken' \? b\.dataset\.v : 'inspo';/);
+  /* changed 30 Nov 2026: the Studio profile looks like Instagram / TikTok (highlights row, create sheet, icon tabs) */ 
+  assert.match(a, /data-acc="pt" data-v="' \+ x\[0\] \+ '"/); assert.match(a, /if \(k === 'pt'\) \{ PT = b\.dataset\.v === 'broll' \|\| b\.dataset\.v === 'spoken' \? b\.dataset\.v : 'inspo';/);
   assert.match(a, /StudioVM\.mount\(document\.getElementById\('vmProf'\)\)/);
   assert.match(js, /W\.StudioVM = \{open: open, close: close, mount: mount,/);
   /* changed 25 Nov 2026 (Emmanuel: "it shouldn't just start generating ... pick one by one which one I want to save ... resize them all ... a check mark"): ✨ New texts, then 🎬 Make → 📲 Save for the ticked parts */

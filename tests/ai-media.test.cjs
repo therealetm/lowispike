@@ -30,7 +30,8 @@ test('the phone builds the food video (picture to picture, push-in and a pop, th
     assert.match(UI, /return i === ims\.length - 1 \? \(bite \? 2\.6 : 2\.0\) : 1\.1;/);
     assert.match(UI, /new MediaRecorder\(cv\.captureStream\(30\), \{mimeType: mt, videoBitsPerSecond: 8e6\}\)/);
     assert.match(UI, /var FK = 'lowi\.ai\.faces';/, 'your face photos stay on this phone');
-    assert.match(read('studio/accounts.js'), /data-acc="food"/);
+    /* changed 30 Nov 2026: the Studio profile looks like Instagram / TikTok (highlights row, create sheet, icon tabs) */ 
+    assert.match(read('studio/accounts.js'), /\['food', '🍳', t\('foodH'\)\]/);
     assert.match(read('studio/spoken.js'), /if \(k === 'aiphoto'\) return W\.StudioAiMedia\.openMe\(\{onUse:/);
     assert.match(read('studio/index.html'), /<script src="ai-media\.js\?v=\d+"><\/script>/);
 });

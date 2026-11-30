@@ -23,7 +23,8 @@
     const T = {
         start: ['Start my day', 'Starte meinen Tag', 'Empezar mi día'], setup: ['Your coach in 45 seconds', 'Dein Coach in 45 Sekunden', 'Tu coach en 45 segundos'],
         daily: ['Daily', 'Täglich', 'Diario'], dayA: ['Day A · Legs', 'Tag A · Beine', 'Día A · Piernas'], dayB: ['Day B · Upper body', 'Tag B · Oberkörper', 'Día B · Tren superior'], min: ['min', 'Min', 'min'],
-        body: ['My body', 'Mein Körper', 'Mi cuerpo'], settings: ['Coach', 'Coach', 'Coach'], next: ['Next', 'Weiter', 'Siguiente'], back: ['Back', 'Zurück', 'Atrás'], close: ['Close', 'Schließen', 'Cerrar'], skip: ['Skip', 'Überspringen', 'Saltar'],
+        body: ['My body', 'Mein Körper', 'Mi cuerpo'], onePart: ['Or one part', 'Oder ein Teil', 'O una parte'],
+        part_bed: ['Bed', 'Bett', 'Cama'], part_mobility: ['Mobility', 'Beweglich', 'Movilidad'], part_chair: ['Chair', 'Stuhl', 'Silla'], part_wall: ['Wall', 'Wand', 'Pared'], part_weights: ['Weights', 'Hanteln', 'Pesas'], part_walk: ['Walk', 'Gehen', 'Caminar'], settings: ['Coach', 'Coach', 'Coach'], next: ['Next', 'Weiter', 'Siguiente'], back: ['Back', 'Zurück', 'Atrás'], close: ['Close', 'Schließen', 'Cerrar'], skip: ['Skip', 'Überspringen', 'Saltar'],
         q1: ['What do you want?', 'Was willst du?', '¿Qué quieres?'], gHealthy: ['Healthy', 'Gesund', 'Sano'], gHealthyS: ['Strong, mobile, steady for life', 'Stark, beweglich, sicher fürs Leben', 'Fuerte, ágil y estable de por vida'],
         gLean: ['Lean', 'Schlank', 'Definido'], gLeanS: ['Move more, keep the muscle', 'Mehr Bewegung, Muskeln behalten', 'Moverte más y mantener músculo'], gMuscle: ['Max muscle', 'Maximal Muskeln', 'Máximo músculo'], gMuscleS: ['Build as much muscle as you can', 'So viele Muskeln wie möglich aufbauen', 'Ganar todo el músculo posible'],
         q2: ['About you', 'Über dich', 'Sobre ti'], q2s: ['The moves stay the same, only the dose changes.', 'Die Übungen bleiben gleich, nur die Menge ändert sich.', 'Los ejercicios son los mismos, solo cambia la dosis.'],
@@ -105,10 +106,10 @@
     function heroHTML() {
         const s = today(), sub = s ? label(s) + ' · ' + s.min + ' ' + t('min') : t('setup');
         return '<div class="co-hero"><button type="button" class="co-start" data-coach="start"><span class="co-sun" aria-hidden="true">' + SUN + '</span><span class="co-st"><b>' + esc(t('start')) + '</b><small>' + esc(sub) + '</small></span><span class="co-play" aria-hidden="true">▶</span></button>' +
+            (s ? '<div class="co-parts" role="group" aria-label="' + esc(t('onePart')) + '"><span>' + esc(t('onePart')) + '</span>' + partsOf(s).map(k => { const m = Math.max(1, Math.round(C().estimate(partSteps(s, k)) / 60)); return '<button type="button" data-coach="part" data-v="' + k + '"><b>' + esc(t('part_' + k)) + '</b><small>' + m + ' ' + esc(t('min')) + '</small></button>'; }).join('') + '</div>' : '') +
+            (ST.lvlDue ? '<div class="co-lvup"><b>' + esc(t('lvlUp')) + '</b><small>' + esc(t('lvlUpS')) + '</small><div class="co-foot"><button type="button" class="co-b2" data-coach="lvno">' + esc(t('notYet')) + '</button><button type="button" class="co-b1" data-coach="lvyes">' + esc(t('yes')) + '</button></div></div>' : '') +
             (ST.profile ? '<div class="co-links"><button type="button" data-coach="body">' + esc(t('body')) + '</button><button type="button" data-coach="settings">⚙︎ ' + esc(t('settings')) + '</button></div>' : '') + '</div>';
     }
-    const SPK = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>', SPK0 = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6"/></svg>';
-    const IPREV = '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="2.6" height="14" rx="1"/><path d="M19 5v14L8.5 12z"/></svg>', INEXT = '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><rect x="16.4" y="5" width="2.6" height="14" rx="1"/><path d="M5 5v14l10.5-7z"/></svg>';
     const SUN = '<svg viewBox="0 0 40 40"><circle cx="20" cy="24" r="9" fill="#1a1206"/><g stroke="#1a1206" stroke-width="3" stroke-linecap="round"><path d="M20 6v5M7 13l3.5 3M33 13l-3.5 3M3 30h6M31 30h6"/></g><path d="M3 34h34" stroke="#1a1206" stroke-width="3" stroke-linecap="round"/></svg>';
 
     /* ---------- one overlay for every coach screen ---------- */
@@ -119,7 +120,7 @@
         const f = OV.querySelector('h2, .co-name'); if (f) { f.setAttribute('tabindex', '-1'); try { f.focus({ preventScroll: true }); } catch (e) { } }
         return OV;
     }
-    function ovClose() { stopLive(); if (OV) { OV.remove(); OV = null; } D.documentElement.classList.remove('co-open'); refreshGym(); }
+    function ovClose() { stopMotion(); if (TS) clearInterval(TS.clk); if (OV) { OV.remove(); OV = null; } D.documentElement.classList.remove('co-open'); refreshGym(); }
     function refreshGym() { try { if (W.MOVE && W.MOVE.refresh) W.MOVE.refresh(); } catch (e) { } }
     const xBtn = () => '<button type="button" class="co-x" data-coach="close" aria-label="' + esc(t('close')) + '">✕</button>';
 
@@ -134,7 +135,6 @@
     }
     function pickVoice() { try { const v = W.speechSynthesis.getVoices().filter(x => x.lang && x.lang.slice(0, 2) === LG()); VOICE = v.find(x => /premium|enhanced|natural|neural/i.test(x.name)) || v.find(x => x.localService) || v[0] || null; } catch (e) { } }
     try { pickVoice(); W.speechSynthesis.onvoiceschanged = pickVoice; } catch (e) { }
-    const hush = () => { try { if (W.LowiVoice && W.LowiVoice.cancel) W.LowiVoice.cancel(); } catch (e) { } try { W.speechSynthesis.cancel(); } catch (e) { } };
     const NUM = [['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'], ['eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn'], ['uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez']];
     const num = n => (n >= 1 && n <= 10 ? NUM[li()][n - 1] : String(n));
 
@@ -233,7 +233,7 @@
         if (Object.keys(TS.r).length) ST.tests.push(Object.assign({ at: Date.now() }, TS.r, { bars: s.bars }));
         ST.profile.level = TS.lvl || s.level; save();
         const after = TS.after; TS = null;
-        if (go) return liveStart(); if (after) return after(); ovClose();
+        if (go) return play(); if (after) return after(); ovClose();
     }
 
     /* ---------- the station art (the gym's own pictures, plus a wall) ---------- */
@@ -241,7 +241,6 @@
         wall: () => '<svg class="gy-svg" viewBox="0 0 100 100" aria-hidden="true"><rect x="10" y="12" width="80" height="76" rx="6" fill="#8a5a33"/>' + [0, 1, 2, 3, 4].map(r => [0, 1, 2].map(c => '<rect x="' + (13 + c * 26 - (r % 2 ? 13 : 0)) + '" y="' + (15 + r * 14.6) + '" width="24" height="12" rx="2" fill="#b0703f"/>').join('')).join('') + '<rect x="10" y="12" width="80" height="76" rx="6" fill="none" stroke="#d9b26a" stroke-width="2"/></svg>',
         check: () => '<svg class="gy-svg" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40" fill="#2b251c" stroke="#d9b26a" stroke-width="4"/><path d="M30 52l14 14 26-30" fill="none" stroke="#f3d99c" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
     };
-    function stArt(k) { const G = W.LowiGym && W.LowiGym.ART, map = { bed: 'bed', mirror: 'mirror', chair: 'desk', dumbbells: 'lift', treadmill: 'walk' }; if (k === 'wall') return ART.wall(); return G && G[map[k]] ? G[map[k]]() : ART.wall(); }
     const DEMO = '<svg viewBox="0 0 120 90" class="co-demo-svg"><g class="co-fig" fill="#f3d99c"><circle cx="60" cy="14" r="7"/><rect x="55" y="22" width="10" height="26" rx="5"/><rect x="50" y="46" width="7" height="30" rx="3.5" class="co-l1"/><rect x="63" y="46" width="7" height="30" rx="3.5" class="co-l2"/></g><path d="M10 84h100" stroke="#d9b26a" stroke-width="3"/></svg>';
 
     /* ---------- the body (our own look: a glass figure with a gold glow; front and back) ---------- */
@@ -262,168 +261,69 @@
         opt = opt || {}; const sh = ST.shape;
         return '<div class="co-av' + (opt.big ? ' big' : '') + '" role="img" aria-label="' + esc(t('sim')) + '"><div class="co-avs">' + figure(FRONT, 'front', sh) + figure(BACK, 'back', sh) + '</div><span class="co-simt">' + esc(t('sim')) + '</span></div>';
     }
-    function lightMuscles(root, prim, sec) { if (!root) return; root.querySelectorAll('.m').forEach(e => { const k = e.getAttribute('data-m'); e.classList.toggle('p', prim.indexOf(k) >= 0); e.classList.toggle('s', prim.indexOf(k) < 0 && sec.indexOf(k) >= 0); }); }
     function mapMuscles(root, week) { if (!root) return; root.querySelectorAll('.m').forEach(e => { const k = e.getAttribute('data-m'); e.setAttribute('data-c', C().setColor(week[k] || 0)); }); }
 
-    /* ---------- the live coach ---------- */
-    let LV = null, wake = null;
-    function liveStart() {
-        if (!LIB) { libLoad().then(l => { if (l) liveStart(); else { ovClose(); toast(t('noLib')); } }); return; }
-        const s = today(); if (!s || !s.steps.length) { ovClose(); return; }
-        LV = { s, q: plan(s), k: 0, t0: Date.now(), acc: 0, paused: false, log: s.steps.map(st => ({ id: st.id, sets: [], w: st.weight })), startAt: Date.now(), workS: 0, said: {}, rated: 0 };
-        try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(w => { wake = w; }).catch(() => { }); } catch (e) { }
-        ov('', 'co-live'); liveBuild(); say(t('welcome'), true); enter();
-        LV.clk = setInterval(tick, 200);
+    /* ---------- the session plays in the gym's own player (30 Nov 2026, evening). Emmanuel: "what you made is ... so confusing. We
+       already had a good one where we could actually see our coach basically doing the things ... just use what we already have ...
+       the stick man ... We don't even have to read. We don't have to listen. We can just look ... and do the stuff ... if the people
+       want to, they can do each one separately or the whole set ... If I update the muscle man, it updates for all of them". So the
+       routine becomes the Move player's own timeline (MOVE.play): the same stick figure shows every move (its "figure" in
+       coach-library.json names a move of index.html MOVES), the same timer, voice, pause, skip, +5, saving and XP. Start my day plays
+       the whole routine; the part buttons under it play one station on its own. ---------- */
+    const REST_OF = { bed: 'rest_bed', seat: 'rest_seat' };
+    function figBase(id) { try { const M = W.LowiFig && W.LowiFig.MOVES, m = M && M[id]; return (m && m.base) || 'stand'; } catch (e) { return 'stand'; } }
+    function figOf(id) { const e = X(id), f = e && e.figure, M = W.LowiFig && W.LowiFig.MOVES; return f && (!M || M[f]) ? f : 'rest_stand'; }
+    function doseLine(st) {
+        const parts = [];
+        if (st.type === 'walk') return '';
+        if (st.hold) parts.push(st.hold + ' s'); else if (st.target) parts.push(st.target + ' ' + t('reps'));
+        if (st.dose && st.dose.down) parts.push(st.dose.down + ' s ↓');
+        if (st.weight) parts.push(st.weight + ' ' + t('kg'));
+        return parts.join(' · ');
     }
-    /* every phase of the session in order: intro, work (per set and side), switch sides, rating, rest */
-    function plan(s) {
-        const q = [];
-        s.steps.forEach((st, i) => {
-            q.push({ k: 'intro', i, dur: i ? 9 : 7 });
-            if (st.type === 'walk') { (st.phases || []).forEach(p => { if (p.insert) { if (C().can(X(p.insert), ST.profile)) q.push({ k: 'work', i, sub: 'heel', dur: 25 }); } else q.push({ k: 'work', i, pace: p.pace, dur: p.s }); }); return; }
+    /* one station's steps, or all of them, as the player's blocks: every set (and side) a block the figure shows, short rests between */
+    function blocks(steps) {
+        const B = [];
+        steps.forEach((st, si) => {
+            const nm = exName(st.id).split(/,| \(/)[0], cue = exCue(st.id), fig = figOf(st.id), base = figBase(fig), rest = REST_OF[base] || 'rest_stand', dl = doseLine(st);
+            if (si) B.push({ type: 'rest', move: rest, dur: 8, n: nm, cue: (dl ? dl + '. ' : '') + cue });   /* get into place: the next move's name while resting */
+            if (st.type === 'walk') { (st.phases || []).forEach(p => { if (p.insert) { const h = X(p.insert); if (h && C().can(h, ST.profile)) B.push({ type: 'work', move: figOf(p.insert), dur: 25, n: exName(p.insert), cue: exCue(p.insert), cid: p.insert }); }
+                else B.push({ type: 'work', move: p.figure || (p.pace === 'brisk' ? 'walk_brisk' : 'walk_easy'), dur: p.s, n: p.pace === 'brisk' ? t('pBrisk').split('.')[0] : t('pEasy'), cue: cue, cid: st.id }); }); return; }
+            const one = st.hold ? st.hold : Math.max(1, st.target) * st.tempo;
             for (let set = 1; set <= st.sets; set++) {
-                for (let side = 1; side <= st.sides; side++) { q.push({ k: 'work', i, set, side, dur: st.hold ? st.hold : Math.max(1, st.target) * st.tempo }); if (side < st.sides) q.push({ k: 'switch', i, set, dur: 4 }); }
-                q.push({ k: 'rate', i, set, dur: 10 });
-                if (set < st.sets) q.push({ k: 'rest', i, set, dur: st.rest || 20 });
+                for (let side = 1; side <= st.sides; side++) {
+                    const tag = [st.sets > 1 ? t('set', { a: set, b: st.sets }) : '', st.sides > 1 ? (side === 1 ? t('sideL') : t('sideR')) : ''].filter(Boolean).join(' · ');
+                    B.push({ type: 'work', move: fig, dur: Math.round(one), n: nm + (tag ? ' · ' + tag : ''), cue: (dl ? dl + '. ' : '') + cue, cid: st.id, set, w: st.weight || 0, reps: st.hold ? 0 : st.target });
+                    if (side < st.sides) B.push({ type: 'rest', move: rest, dur: 4, n: t('switchS'), cue: cue });
+                }
+                if (set < st.sets) B.push({ type: 'rest', move: rest, dur: st.rest || 20, n: t('rest'), cue: '' });
             }
         });
-        return q;
+        return B;
     }
-    const cur = () => LV.q[LV.k], step = () => LV.s.steps[cur().i];
-    function elapsed() { return LV.acc + (LV.paused ? 0 : (Date.now() - LV.t0) / 1000); }
-    function liveBuild() {
-        const order = ['bed', 'mirror', 'chair', 'wall', 'dumbbells', 'treadmill'], names = t('stations').split(','), used = {}; LV.s.steps.forEach(s => { used[s.station] = 1; });
-        OV.innerHTML = '<div class="co-prog"><i id="coProg"></i></div><div class="co-top"><button type="button" class="co-x0" data-coach="end" aria-label="' + esc(t('end')) + '">✕</button>' +
-            '<div class="co-sts" role="list">' + order.filter(k => used[k]).map(k => '<span class="co-sti" role="listitem" data-st="' + k + '" aria-label="' + esc(names[order.indexOf(k)]) + '">' + stArt(k) + '</span>').join('') + '</div>' +
-            '<button type="button" class="co-x0" data-coach="mute" aria-pressed="' + !ST.voice + '" aria-label="' + esc(ST.voice ? t('mute') : t('unmute')) + '">' + (ST.voice ? SPK : SPK0) + '</button></div>' +
-            '<div class="co-mid">' + avatarHTML() + '<div class="co-main"><p class="co-blk" id="coBlk"></p><h2 class="co-name" id="coName"></h2><p class="co-dose" id="coDose"></p>' +
-            '<div class="co-ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="bg"/><circle cx="60" cy="60" r="52" class="fg" id="coArc" pathLength="100"/></svg><div class="co-num"><b id="coNum">0</b><small id="coUnit"></small></div></div>' +
-            '<p class="co-set" id="coSet"></p></div></div><p class="co-cue" id="coCue"></p><div class="co-bot" id="coBot"></div>';
+    const PARTS = [['bed', ['bed']], ['mobility', ['mobility', 'warmup']], ['chair', ['chair']], ['wall', ['wall', 'optional', 'cooldown']], ['weights', ['day_a', 'day_b']], ['walk', ['walk', 'finisher']]];
+    function partSteps(s, k) { const bl = (PARTS.find(p => p[0] === k) || [k, [k]])[1]; return s.steps.filter(st => bl.indexOf(st.block) >= 0); }
+    function partsOf(s) { return PARTS.filter(p => partSteps(s, p[0]).length).map(p => p[0]); }
+    function play(part) {
+        if (!LIB) { libLoad().then(l => { if (l) play(part); else toast(t('noLib')); }); return; }
+        const s = today(); if (!s || !s.steps.length) return;
+        const steps = part ? partSteps(s, part) : s.steps; if (!steps.length) return;
+        if (!W.MOVE || !W.MOVE.play) { toast(t('noLib')); return; }
+        ovClose();
+        const B = blocks(steps), name = part ? t('part_' + part) : t('start');
+        W.MOVE.play({ blocks: B }, name, r => played(s, steps, B, r, !part));
     }
-    function enter() {
-        const p = cur(); if (!p) return finish(true);
-        LV.t0 = Date.now(); LV.acc = 0; LV.said = {}; LV.lastN = -1;
-        const st = step(), ex = X(st.id) || {}, B = (LIB.blocks || {})[st.block] || {}, nm = exName(st.id);
-        D.querySelectorAll('.co-sti').forEach(e => e.classList.toggle('on', e.getAttribute('data-st') === st.station));
-        lightMuscles(OV.querySelector('.co-av'), ex.primary_muscles || [], ex.secondary_muscles || []);
-        const blk = D.getElementById('coBlk'); if (blk) blk.textContent = (B.name && (B.name[LG()] || B.name.en)) || '';
-        D.getElementById('coName').textContent = nm.split(/,| \(/)[0];   /* the short name; the rest is in the cue */
-        const doseTxt = st.type === 'walk' ? '5 ' + t('min') : st.hold ? st.hold + ' s' + (st.sides > 1 ? ' × 2' : '') : (st.target + ' ' + t('reps') + (st.sides > 1 ? ' × 2' : '') + (st.dose.down ? ' · ' + st.dose.down + ' s ↓' : ''));
-        D.getElementById('coDose').textContent = (st.sets > 1 ? st.sets + ' × ' : '') + doseTxt + (st.weight ? ' · ' + st.weight + ' ' + t('kg') : '');
-        let cue = exCue(st.id); if (ex.pillar === 'mobility') cue += ' ' + t('mob'); if (st.support && (st.station === 'wall') && ex.pillar === 'balance') cue += ' ' + t('noWall');
-        D.getElementById('coCue').textContent = p.k === 'intro' ? cue : p.sub === 'heel' ? t('heel') : p.pace ? (p.pace === 'brisk' ? t('pBrisk') : t('pEasy')) : cue;
-        const setTxt = p.set && st.sets > 1 ? t('set', { a: p.set, b: st.sets }) : '', sideTxt = p.side && st.sides > 1 ? (p.side === 1 ? t('sideL') : t('sideR')) : '';
-        D.getElementById('coSet').textContent = [setTxt, sideTxt, st.weight ? st.weight + ' ' + t('kg') : ''].filter(Boolean).join(' · ');
-        bot();
-        /* the voice for this phase */
-        if (p.k === 'intro') {
-            let line = t('nextUp') + ': ' + nm + '. ' + exCue(st.id);
-            if (st.lo && st.hi && st.type === 'strength') line += ' ' + (st.weight ? t('target', { w: st.weight + ' kg ', n: nm.split(',')[0].toLowerCase(), r: st.target }) : t('targetBw', { r: st.target }));
-            if (st.dose.down) line += ' ' + t('down', { s: num(st.dose.down) });
-            say(line, LV.k > 0);
-        } else if (p.k === 'work') { if (p.sub === 'heel') say(t('heel'), true); else if (p.pace) say(p.pace === 'brisk' ? t('pBrisk') : t('pEasy'), true); else if (st.hold) say(t('hold'), true); else say(p.set === st.sets && st.sets > 1 && p.side === 1 ? t('lastSet') : t('go'), true); }
-        else if (p.k === 'switch') say(t('switchS'), true);
-        else if (p.k === 'rest') { const nx = LV.q[LV.k + 1]; say(t('rest'), true); LV.nextSaid = nx; }
-        else if (p.k === 'rate') say(t('howWas'), true);
-        paintNum();
-    }
-    function bot() {
-        const p = cur(), st = step(), b = D.getElementById('coBot'); if (!b) return;
-        if (p.k === 'rate') {
-            const strong = st.type === 'strength' && st.lo, w = LV.log[p.i].w;
-            b.innerHTML = '<p class="co-q">' + esc(t('howWas')) + '</p>' + (strong ? '<div class="co-stp co-rep"><span>' + esc(t('repsDone')) + '</span><button type="button" data-coach="rd" data-d="-1">−</button><b id="coRd">' + (LV.rd = st.target) + '</b><button type="button" data-coach="rd" data-d="1">+</button></div>' : '') +
-                '<div class="co-rate">' + ['easy', 'right', 'hard'].map(k => '<button type="button" class="co-r co-r-' + k + '" data-coach="rate" data-v="' + k + '">' + esc(t(k)) + '</button>').join('') + '</div>';
-            return;
-        }
-        let wrow = '';
-        if (p.k === 'intro' && st.type === 'strength' && (X(st.id).requires || []).indexOf('dumbbell') >= 0) wrow = '<div class="co-stp co-w"><span>' + esc(t('weightW')) + '</span><button type="button" data-coach="w" data-d="-1" aria-label="−">−</button><b id="coW">' + (LV.log[p.i].w || 0) + ' ' + esc(t('kg')) + '</b><button type="button" data-coach="w" data-d="1" aria-label="+">+</button></div>';
-        b.innerHTML = wrow + '<div class="co-ctl"><button type="button" data-coach="prev" aria-label="' + esc(t('prevB')) + '">' + IPREV + '<small>' + esc(t('prevB')) + '</small></button><button type="button" class="co-pp" data-coach="pp" aria-label="' + esc(LV.paused ? t('resume') : t('pause')) + '">' + (LV.paused ? '▶' : '❚❚') + '<small>' + esc(LV.paused ? t('resume') : t('pause')) + '</small></button><button type="button" data-coach="skipx" aria-label="' + esc(t('skipB')) + '">' + INEXT + '<small>' + esc(t('skipB')) + '</small></button></div>';
-    }
-    function paintNum() {
-        const p = cur(); if (!p || !OV) return; const st = step(), e = elapsed(), left = Math.max(0, p.dur - e);
-        let n = '', unit = '', frac = Math.min(1, e / p.dur);
-        if (p.k === 'work' && !st.hold && !p.pace && !p.sub) { n = Math.min(st.target, Math.floor(e / st.tempo)); unit = '/ ' + st.target; }
-        else if (p.k === 'work' && (p.pace || p.sub)) { n = Math.floor(left / 60) + ':' + ('0' + Math.floor(left % 60)).slice(-2); unit = p.sub ? '' : (p.pace === 'brisk' ? t('pBrisk').split('.')[0] : t('pEasy')); }
-        else if (p.k === 'rate') { n = '✓'; unit = ''; frac = 1; }
-        else { n = Math.ceil(left); unit = p.k === 'rest' ? t('rest') : p.k === 'intro' ? t('nextUp') : p.k === 'switch' ? t('switchS') : 's'; }
-        const nb = D.getElementById('coNum'), ub = D.getElementById('coUnit'), arc = D.getElementById('coArc'), pr = D.getElementById('coProg');
-        if (nb) nb.textContent = n; if (ub) ub.textContent = unit; if (arc) arc.style.strokeDasharray = (frac * 100) + ' 100';
-        if (pr) pr.style.width = Math.round(LV.k / LV.q.length * 100) + '%';
-        OV.classList.toggle('co-resting', p.k === 'rest' || p.k === 'intro');
-    }
-    function tick() {
-        if (!LV || LV.paused) return; const p = cur(); if (!p) return;
-        const st = step(), e = elapsed(), left = p.dur - e;
-        if (p.k === 'work' && !st.hold && !p.pace && !p.sub) { const n = Math.min(st.target, Math.floor(e / st.tempo)); if (n > LV.lastN) { if (n > 0) say(num(n), true); LV.lastN = n; } }
-        else if (p.k !== 'rate') { const s = Math.ceil(left); if (s <= 3 && s >= 1 && !LV.said[s]) { LV.said[s] = 1; say(num(s), true); } }
-        if (p.k === 'rest' && left < 8 && !LV.said.nx) { LV.said.nx = 1; const nx = LV.q.slice(LV.k + 1).find(x => x.k === 'work'); if (nx) say(t('nextUp') + ': ' + exName(LV.s.steps[nx.i].id), false); }
-        if (p.k === 'work') LV.workS += 0.2;
-        paintNum();
-        if (left <= 0) { if (p.k === 'rate') return rate('right'); advance(); }
-    }
-    function advance() { LV.k++; if (LV.k >= LV.q.length) return finish(true); enter(); }
-    function rate(v) {
-        const p = cur(); if (!p || p.k !== 'rate') return; const st = step(), lg = LV.log[p.i];
-        lg.sets.push({ reps: st.hold ? 0 : (st.type === 'strength' && st.lo ? LV.rd : st.target), w: lg.w || 0, rating: v, hold: st.hold || 0 });
-        LV.rated++; advance();
-    }
-    function jump(dir) {
-        const p = cur(); if (!p) return; hush();
-        if (dir > 0) { const n = LV.q.findIndex((x, j) => j > LV.k && x.i > p.i); LV.k = n < 0 ? LV.q.length : n; }
-        else { const first = LV.q.findIndex(x => x.i === p.i); if (LV.k > first) LV.k = first; else { const pi = Math.max(0, p.i - 1); LV.k = LV.q.findIndex(x => x.i === pi); } }
-        LV.paused = false; if (LV.k >= LV.q.length) return finish(true); enter();
-    }
-    function pp() { if (LV.paused) { LV.paused = false; LV.t0 = Date.now(); } else { LV.acc = elapsed(); LV.paused = true; hush(); } bot(); }
-    function stopLive() { if (LV) { clearInterval(LV.clk); hush(); } try { if (wake) wake.release(); } catch (e) { } wake = null; stopMotion(); if (TS) clearInterval(TS.clk); }
-
-    /* ---------- the end: save once (progression, the split's next day, the Move screen's saving and XP), then the done screen ---------- */
-    function finish(complete) {
-        if (!LV || LV.done) return; LV.done = true; clearInterval(LV.clk); hush(); say(t('finished'));
-        const dur = Math.round((Date.now() - LV.startAt) / 1000), items = LV.log.filter(x => x.sets.length), prs = [];
-        let sets = 0, vol = 0;
-        items.forEach(it => { sets += it.sets.length; it.sets.forEach(s => { vol += (s.w || 0) * (s.reps || 0); });
-            const st = LV.s.steps.find(x => x.id === it.id), prev = ST.prog[it.id] || {};
-            const best = it.sets.reduce((m, s) => Math.max(m, (s.w || 0) * 100 + (s.reps || 0)), 0), pb = +prev.best || 0;
-            if (st && st.type === 'strength') { const np = C().progress(prev, Object.assign({}, st, { weight: it.w || st.weight }), it.sets); np.best = Math.max(pb, best); ST.prog[it.id] = np; if (best > pb && pb) prs.push(exName(it.id)); }
-        });
-        const enough = complete || LV.k >= LV.q.length * 0.5;
-        const sess = { at: Date.now(), day: C().dayNumber(), kind: LV.s.kind, level: LV.s.level, dur, items: items.map(it => ({ id: it.id, sets: it.sets })) };
-        if (items.length) { ST.sessions.push(sess); if (ST.sessions.length > 400) ST.sessions = ST.sessions.slice(-400); }
-        if (enough && LV.s.kind !== 'daily') ST.splitNext = LV.s.kind === 'A' ? 'B' : 'A';   /* a missed day continues where it stopped */
-        ST.shape = C().shape(ST.profile, C().weekSets(LIB, ST.sessions), ST.shape); save();
-        const res = { dur, sets, vol: Math.round(vol), prs, kind: LV.s.kind };
-        try { if (wake) wake.release(); } catch (e) { } wake = null; LV = null;
-        const show = () => doneScreen(res);
-        if (OV) OV.innerHTML = '';
-        let r = null; try { if (W.MOVE && W.MOVE.record && dur >= 60) r = W.MOVE.record({ fmt: 'coach', name: 'Start my day', moved: Math.min(dur, 3600), complete: !!enough, voice: false, onClose: show }); } catch (e) { r = null; }
-        if (!r) show();
-    }
-    function doneScreen(r) {
-        const nx = today(), sk = C().streak(ST.sessions), up = ST.profile && C().suggestLevel(ST.sessions, ST.profile.level) && !(ST.lvlAsk && Date.now() - ST.lvlAsk < 7 * 864e5);
-        DONE = r;
-        ov(xBtn() + '<div class="co-pg co-done"><div class="co-art">' + ART.check() + '</div><h2>' + esc(t('dTitle')) + '</h2>' +
-            '<div class="co-stats"><div><b>' + Math.round(r.dur / 60) + '</b><small>' + esc(t('dMin')) + '</small></div><div><b>' + r.sets + '</b><small>' + esc(t('dSets')) + '</small></div><div><b>' + r.vol + '</b><small>' + esc(t('dVol')) + '</small></div><div><b>🔥 ' + sk + '</b><small>' + esc(t('dStreak')) + '</small></div></div>' +
-            (r.prs.length ? '<p class="co-pr"><b>' + esc(t('dPr')) + '</b> ' + esc(r.prs.join(', ')) + '</p>' : '') +
-            (nx ? '<p class="co-tom"><span>' + esc(t('tomorrow')) + '</span><b>' + esc(label(nx)) + ' · ' + nx.min + ' ' + esc(t('min')) + '</b></p>' : '') +
-            (up ? '<div class="co-lvup"><b>' + esc(t('lvlUp')) + '</b><small>' + esc(t('lvlUpS')) + '</small><div class="co-foot"><button type="button" class="co-b2" data-coach="lvno">' + esc(t('notYet')) + '</button><button type="button" class="co-b1" data-coach="lvyes">' + esc(t('yes')) + '</button></div></div>' : '') +
-            '<div class="co-foot co-col"><button type="button" class="co-b1" data-coach="share">' + esc(t('share')) + '</button><button type="button" class="co-b2" data-coach="body">' + esc(t('body')) + '</button><button type="button" class="co-b2" data-coach="close">' + esc(t('done')) + '</button></div></div>', 'co-donev');
-    }
-    let DONE = null;
-    /* the share card: 1080 x 1920, dark and gold, for TikTok / Instagram */
-    function shareCard() {
-        const r = DONE || { dur: 0, sets: 0, vol: 0, prs: [] }, cv = D.createElement('canvas'); cv.width = 1080; cv.height = 1920; const x = cv.getContext('2d');
-        const g = x.createLinearGradient(0, 0, 0, 1920); g.addColorStop(0, '#2a2219'); g.addColorStop(0.5, '#15120e'); g.addColorStop(1, '#0a0908'); x.fillStyle = g; x.fillRect(0, 0, 1080, 1920);
-        x.strokeStyle = '#d9b26a'; x.lineWidth = 6; x.strokeRect(60, 60, 960, 1800); x.lineWidth = 2; x.strokeRect(80, 80, 920, 1760);
-        x.textAlign = 'center'; x.fillStyle = '#d9b26a'; x.font = '800 44px system-ui, sans-serif'; x.fillText(t('start').toUpperCase(), 540, 250);
-        x.fillStyle = '#f3e4c4'; x.font = '700 64px ui-serif, Georgia, serif'; x.fillText(new Date().toLocaleDateString([LG()], { weekday: 'long', day: 'numeric', month: 'long' }), 540, 350);
-        x.font = '900 300px ui-serif, Georgia, serif'; x.fillStyle = '#f3d99c'; x.fillText(String(Math.round(r.dur / 60)), 540, 760); x.font = '700 56px system-ui, sans-serif'; x.fillStyle = '#c9bca5'; x.fillText(t('dMin'), 540, 840);
-        const row = [[r.sets, t('dSets')], [r.vol, t('dVol')], ['🔥 ' + C().streak(ST.sessions), t('dStreak')]];
-        row.forEach((c, i) => { const cx = 220 + i * 320; x.fillStyle = '#f3e4c4'; x.font = '900 96px system-ui, sans-serif'; x.fillText(String(c[0]), cx, 1100); x.fillStyle = '#c9bca5'; x.font = '600 38px system-ui, sans-serif'; x.fillText(c[1], cx, 1160); });
-        if (r.prs.length) { x.fillStyle = '#d9b26a'; x.font = '800 44px system-ui, sans-serif'; x.fillText(t('dPr') + ': ' + r.prs.slice(0, 2).join(', '), 540, 1320); }
-        x.fillStyle = '#d9b26a'; x.font = '900 54px system-ui, sans-serif'; x.fillText('LOWiSPIKE', 540, 1720);
-        cv.toBlob(b => { if (!b) return; const f = new File([b], 'lowispike-start-my-day.png', { type: 'image/png' });
-            const dl = () => { const a = D.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; D.body.appendChild(a); a.click(); a.remove(); };
-            if (navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f] }).catch(e => { if (e && e.name === 'NotAllowedError') dl(); }); else dl(); }, 'image/png');
+    /* what was done (the blocks that ran) -> the coach's records: sets per muscle, progression, the next A/B day, the shape */
+    function played(s, steps, B, r, whole) {
+        const ran = B.filter(b => b.type === 'work' && b.cid && b.start + b.dur <= (r.elapsed || 0) + 1);
+        const by = {}; ran.forEach(b => { if (b.set == null) return; (by[b.cid] = by[b.cid] || {}); by[b.cid][b.set] = { reps: b.reps || 0, w: b.w || 0, rating: 'right' }; });
+        const items = Object.keys(by).map(id => ({ id, sets: Object.keys(by[id]).map(k => by[id][k]) }));
+        items.forEach(it => { const st = steps.find(x => x.id === it.id); if (st && st.type === 'strength') { const prev = ST.prog[it.id] || {}, np = C().progress(prev, st, it.sets); np.best = Math.max(+prev.best || 0, it.sets.reduce((m, x) => Math.max(m, (x.w || 0) * 100 + (x.reps || 0)), 0)); ST.prog[it.id] = np; } });
+        if (items.length) { ST.sessions.push({ at: Date.now(), day: C().dayNumber(), kind: s.kind, level: s.level, dur: Math.round(r.moved || 0), items }); if (ST.sessions.length > 400) ST.sessions = ST.sessions.slice(-400); }
+        const total = B.reduce((a, b) => a + b.dur, 0);
+        if (whole && s.kind !== 'daily' && (r.complete || (r.elapsed || 0) >= total * 0.5)) ST.splitNext = s.kind === 'A' ? 'B' : 'A';   /* a missed day continues */
+        if (C().suggestLevel(ST.sessions, (ST.profile || {}).level) && !(ST.lvlAsk && Date.now() - ST.lvlAsk < 7 * 864e5)) ST.lvlDue = true;
+        ST.shape = C().shape(ST.profile || {}, C().weekSets(LIB, ST.sessions), ST.shape); save();
     }
 
     /* ---------- my body: the week's muscle map, the shape (simulation), the monthly photo, the checks ---------- */
@@ -469,7 +369,7 @@
         if (C().retestDue(ST.tests) && !(ST.retestLater && Date.now() - ST.retestLater < 3 * 864e5)) {
             return ov(xBtn() + '<div class="co-pg"><div class="co-art">' + ART.check() + '</div><h2>' + esc(t('retest')) + '</h2><p class="co-sub">' + esc(t('retestS')) + '</p><div class="co-foot co-col"><button type="button" class="co-b1" data-coach="retest">' + esc(t('doIt')) + '</button><button type="button" class="co-b2" data-coach="retlater">' + esc(t('later')) + '</button></div></div>', 'co-test');
         }
-        liveStart();
+        play();
     }
 
     D.addEventListener('click', e => {
@@ -491,7 +391,7 @@
                 if (OB.i === 1 && !(+OB.p.age > 0)) { const n = OV.querySelector('[name=age]'); if (n) n.focus(); return; }
                 if (OB.i < 5) { OB.i++; return obPaint(); }
                 const p = OB.p; p.mode = p.mode || C().defaultMode(p.goal); p.agreed = Date.now(); p.level = p.level || 1; ST.profile = p; OB = null; save(); refreshGym();
-                return ST.tests.length ? liveStart() : tests();
+                return ST.tests.length ? play() : tests();
             }
         }
         /* checks */
@@ -507,22 +407,11 @@
             if (a === 'tlvl') { TS.lvl = +v; return tsPaint(); }
             if (a === 'tsave') { if (!Object.keys(TS.r).length && ST.profile) ST.profile.testSkip = Date.now(); return tsSave(!!b.getAttribute('data-go')); }
         }
-        if (a === 'retest') return tests(() => liveStart());
-        if (a === 'retlater') { ST.retestLater = Date.now(); save(); return liveStart(); }
-        /* live */
-        if (LV) {
-            if (a === 'end') return finish(false);
-            if (a === 'mute') { ST.voice = !ST.voice; save(); if (!ST.voice) hush(); b.innerHTML = ST.voice ? SPK : SPK0; b.setAttribute('aria-pressed', String(!ST.voice)); b.setAttribute('aria-label', ST.voice ? t('mute') : t('unmute')); return; }
-            if (a === 'pp') return pp();
-            if (a === 'skipx') return jump(1);
-            if (a === 'prev') return jump(-1);
-            if (a === 'rate') return rate(v);
-            if (a === 'rd') { LV.rd = Math.max(0, LV.rd + +b.getAttribute('data-d')); const n = D.getElementById('coRd'); if (n) n.textContent = LV.rd; LV.t0 = Date.now(); LV.acc = 0; return; }
-            if (a === 'w') { const p = cur(), lg = LV.log[p.i], w = lg.w || 0, d = +b.getAttribute('data-d'); lg.w = Math.max(0, d > 0 ? w + C().incFor(w) : w - C().incFor(Math.max(0, w - 1))); LV.s.steps[p.i].weight = lg.w; const n = D.getElementById('coW'); if (n) n.textContent = lg.w + ' ' + t('kg'); LV.t0 = Date.now(); LV.acc = 0; return; }
-        }
-        if (a === 'share') return shareCard();
-        if (a === 'lvyes') { ST.profile.level = Math.min(3, (+ST.profile.level || 1) + 1); ST.lvlAsk = Date.now(); save(); const el = OV && OV.querySelector('.co-lvup'); if (el) el.remove(); refreshGym(); return; }
-        if (a === 'lvno') { ST.lvlAsk = Date.now(); save(); const el = OV && OV.querySelector('.co-lvup'); if (el) el.remove(); return; }
+        if (a === 'retest') return tests(() => play());
+        if (a === 'retlater') { ST.retestLater = Date.now(); save(); return play(); }
+        if (a === 'part') return play(v);
+        if (a === 'lvyes') { ST.profile.level = Math.min(3, (+ST.profile.level || 1) + 1); ST.lvlAsk = Date.now(); ST.lvlDue = false; save(); refreshGym(); return; }
+        if (a === 'lvno') { ST.lvlAsk = Date.now(); ST.lvlDue = false; save(); refreshGym(); return; }
         /* settings */
         if (OV && OV.classList.contains('co-set')) {
             const p = ST.profile;
@@ -532,8 +421,7 @@
             if (/^s(mode|lvl|goal|eq|lim|cool|hang|voice)$/.test(a)) { const keep = {}; OV.querySelectorAll('.co-form input').forEach(n => { keep[n.name] = n.value; }); save(); settings(); OV.querySelectorAll('.co-form input').forEach(n => { if (keep[n.name] != null) n.value = keep[n.name]; }); }
         }
     });
-    D.addEventListener('keydown', e => { if (e.key === 'Escape' && OV) { if (LV) finish(false); else ovClose(); } else if (LV && e.key === ' ' && !/INPUT|TEXTAREA/.test((e.target || {}).tagName || '')) { e.preventDefault(); pp(); } });
-    D.addEventListener('visibilitychange', () => { if (D.visibilityState === 'visible' && LV && navigator.wakeLock && !wake) { try { navigator.wakeLock.request('screen').then(w => { wake = w; }).catch(() => { }); } catch (e) { } } });
+    D.addEventListener('keydown', e => { if (e.key === 'Escape' && OV) ovClose(); });
 
-    W.LowiCoach = { heroHTML, goal, start, body: bodyScreen, settings, today, _state: () => ST, _lib: () => LIB, _reload: () => { ST = load(); }, _T: T };
+    W.LowiCoach = { heroHTML, goal, start, play, body: bodyScreen, settings, today, _blocks: blocks, _state: () => ST, _lib: () => LIB, _reload: () => { ST = load(); }, _T: T };
 })(typeof window !== 'undefined' ? window : null, typeof document !== 'undefined' ? document : null);

@@ -19,11 +19,11 @@
      on every swipe until you pinched back. A pinch by hand still zooms (iOS keeps that for accessibility). -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#03050a">
-<meta name="lowi-build" content="20261130-151716">
+<meta name="lowi-build" content="20261130-163502">
 <!-- Oct 21 (open instantly): Home's 3D world (three.js + its scene) starts downloading with the page, not after the app has booted.
      Same URLs body-world-3d.js imports, so the browser reuses these. -->
-<link rel="modulepreload" href="vendor/three-0.160.1.module.min.js?v=20261130-151716">
-<link rel="modulepreload" href="body-world-3d-scene.js?v=20261130-151716">
+<link rel="modulepreload" href="vendor/three-0.160.1.module.min.js?v=20261130-163502">
+<link rel="modulepreload" href="body-world-3d-scene.js?v=20261130-163502">
 <link rel="manifest" href="manifest.webmanifest?v=generic2">
 
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -102,9 +102,9 @@ P.remove=function(){for(let i=0;i<arguments.length;i++)if(this.contains(argument
 <script src="true-black.js?v=20261029-210022"></script>
 <!-- Nov 5 2026 (owner: an optional battery-save mode that turns the galaxy into a still background, framed and saved by the user):
      read before the 3D world below decides whether to start, so a saved still galaxy never builds the world on launch. -->
-<link rel="stylesheet" href="galaxy-still.css?v=20261130-151716">
-<script src="galaxy-still-core.js?v=20261130-151716"></script>
-<script src="galaxy-still.js?v=20261130-151716"></script>
+<link rel="stylesheet" href="galaxy-still.css?v=20261130-163502">
+<script src="galaxy-still-core.js?v=20261130-163502"></script>
+<script src="galaxy-still.js?v=20261130-163502"></script>
 <!-- App Store prep (Nov 3, branch app-store-prep): the iPhone app is this same site inside a Capacitor shell (capacitor.config.json, ios/).
      Capacitor's bridge sets window.Capacitor before any page script runs, and the bundled files are served from capacitor://localhost.
      window.LIS_NATIVE + html.lis-native let the rest of the app hide what Apple does not allow in a store app (Ko-fi tips, the
@@ -128,9 +128,9 @@ P.remove=function(){for(let i=0;i<arguments.length;i++)if(this.contains(argument
 })();</script>
 <style id="lisNativeCss">html.lis-native .hs-plus-card,html.lis-native .hs-giftkofi,html.lis-native [data-shop="plus"],html.lis-native #lcA2hs{display:none!important}</style>
 <!-- Oct 25 heat pass: one calm/rest ladder + battery saver for every heavy loop (power-saver.js) -->
-<script src="fresh-scrim.js?v=20261130-151716"></script>
+<script src="fresh-scrim.js?v=20261130-163502"></script>
 <!-- 25 Nov 2026: the default companion name ("Misty" only on the owner's account) -->
-<script src="companion-name.js?v=20261130-151716"></script>
+<script src="companion-name.js?v=20261130-163502"></script>
 <style id="spdCss">
 /* Oct 16 speed pass. (1) The old sky layers (weather rain, falling leaves, the star mist) sit under the 3D world, which covers them
    completely once it is up. They only ever showed in the split second before the world appeared - the rain / leaves flash on opening -
@@ -601,16 +601,16 @@ html.lw-launch-out #lwLaunch .lwl-m{animation:none}
   try { window.__LOWI_LAUNCH_GO = Math.round(performance.now()); } catch(e){}
 })();
 document.getElementById("lwLaunch").offsetWidth</script>
-<link rel="stylesheet" href="store-page.css?v=20261130-151716"><script src="store-page.js?v=20261130-151716"></script><!-- Nov 23 2026: app-store-style first page for new visitors in a browser -->
-<link rel="stylesheet" href="install-replay.css?v=20261130-151716"><script src="install-replay.js?v=20261130-151716"></script><!-- Nov 23 2026: Get on a phone plays Safari's own Add to Home Screen steps as a replay -->
+<link rel="stylesheet" href="store-page.css?v=20261130-163502"><script src="store-page.js?v=20261130-163502"></script><!-- Nov 23 2026: app-store-style first page for new visitors in a browser -->
+<link rel="stylesheet" href="install-replay.css?v=20261130-163502"><script src="install-replay.js?v=20261130-163502"></script><!-- Nov 23 2026: Get on a phone plays Safari's own Add to Home Screen steps as a replay -->
 
-<script src="power-saver.js?v=20261130-151716"></script>
+<script src="power-saver.js?v=20261130-163502"></script>
 <script id="igFresh">/* install-guide.js: was storage empty before anything ran? (a first start from the iPhone Home Screen = just added) */try{if(window.__lowiFresh==null)window.__lowiFresh=localStorage.length===0}catch(e){}</script>
 <!-- Oct 28 2026 item 29: light crash log (JS errors + a page that died in front), shown in Profil > Über & Hinweise -->
-<script src="crash-log.js?v=20261130-151716"></script>
+<script src="crash-log.js?v=20261130-163502"></script>
 <!-- Oct 25 iOS feel (Emmanuel's TikTok "Why does iOS feel so nice to use"): interruptible springs + Apple's rubber band, shared by every grabbable motion -->
-<script src="rubberband.js?v=20261130-151716"></script>
-<script src="spring.js?v=20261130-151716"></script>
+<script src="rubberband.js?v=20261130-163502"></script>
+<script src="spring.js?v=20261130-163502"></script>
 <style>
 :root{--bg:#03050a;--panel:rgba(20,23,32,.72);--panel2:rgba(30,33,45,.85);--line:rgba(202,161,90,.22);--line2:rgba(255,255,255,.07);--gold:#caa15a;--gold2:#ecd08f;--text:#f8f5ed;--muted:#a19c90;--dim:#6d695f;--hi:#f0a08a;--mid:#e6c98a;--lo:#a9dcb2;--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
@@ -3424,7 +3424,7 @@ window.LowiG1 = {mini, steps:() => stepList().map(x => x.k), start:(o) => { /* O
   state:() => TOUR ? {kind:TOUR.kind, i:TOUR.i, n:TOUR.steps.length, k:TOUR.steps[TOUR.i].k} : (OB ? {kind:"ob", k:OB.kind, i:0, n:1} : null), orbNews:() => OB ? {kind:OB.kind, build:OB.build || "", mode:($("#g1Ob") || {dataset:{}}).dataset.mode || ""} : null, fairy:() => fz ? {on:fz.classList.contains("on"), home:fzHome, pos:fzPos} : null};
 })();
 </script>
-<script src="kitchen-core.js?v=20261130-151716"></script>
+<script src="kitchen-core.js?v=20261130-163502"></script>
 <style id="homecss">
 /* ===== G1 part 2: simpler Today ===== */
 #tab-home .g1-lead{margin-top:6px;font-size:15px;line-height:1.35;font-weight:600;color:var(--muted,rgba(255,255,255,.72))}
@@ -3437,9 +3437,9 @@ html:not(.g1-more-open) #tab-home .g1-fold{display:none!important}
 html[data-ui=light] #tab-home .g1-more{background:rgba(20,24,38,.04);border-color:rgba(20,24,38,.28);color:#141826}
 #tab-home .g1-more:focus-visible{outline:3px solid #9fd8ff;outline-offset:2px}
 </style>
-<script src="cart-core.js?v=20261130-151716"></script>
-<script src="carousel-core.js?v=20261130-151716"></script>
-<script src="food-names-core.js?v=20261130-151716"></script>
+<script src="cart-core.js?v=20261130-163502"></script>
+<script src="carousel-core.js?v=20261130-163502"></script>
+<script src="food-names-core.js?v=20261130-163502"></script>
 <script id="homejs">
 /* ===== LOWiSPIKE G1 part 2 (Oct 10, 2026): a simpler Today (Home) =====
    Nothing removed. Every numbered step gets one plain line saying what to tap, the top says how to read the page,
@@ -4428,11 +4428,11 @@ html.n1-talk #n1B .g1-mini .g1-face u{animation:g1Talk .28s ease-in-out 4 altern
 
 
 </style>
-<link rel="stylesheet" href="updates.css?v=20261130-151716">
-<link rel="stylesheet" id="obwCss" href="onboarding-world.css?v=20261130-151716">
-<link rel="stylesheet" href="lis-push.css?v=20261130-151716">
-<script src="lis-push.js?v=20261130-151716" defer></script>
-<link rel="stylesheet" id="rfCss" href="readability-fit.css?v=20261130-151716">
+<link rel="stylesheet" href="updates.css?v=20261130-163502">
+<link rel="stylesheet" id="obwCss" href="onboarding-world.css?v=20261130-163502">
+<link rel="stylesheet" href="lis-push.css?v=20261130-163502">
+<script src="lis-push.js?v=20261130-163502" defer></script>
+<link rel="stylesheet" id="rfCss" href="readability-fit.css?v=20261130-163502">
 <div id="app">
 
   <!-- MAIN -->
@@ -6081,6 +6081,61 @@ Object.assign(MOVES, {
   seat_twist: {n:"Seated twist", cue:"Arms crossed on your chest. Turn gently to one side, back to the middle, then the other side.", easy:"Smaller turns.", base:"seat",
     pose:t => { const s = Math.sin(2 * Math.PI * t / 5); return seat({ua:35 + 14 * s, fa:105}, {ua:35 - 14 * s, fa:105}, {shDx:2.5 * s, track:"elbow"}); }}
 });
+/* ---------- 30 Nov 2026: standing moves (base "stand": a floor, never the treadmill), used by Start my day (coach.js) and open to every
+   session. Same stick figure, same skeleton (thigh 40, shin 40): a change to the figure shows in every move of the gym. ---------- */
+const STANDLEG = {thigh:0, shin:0, plant:0}, STANDARM = {ua:6, fa:10};
+const stand = (n, f, x) => Object.assign({base:"stand", n:Object.assign({}, STANDLEG, STANDARM, n), f:Object.assign({}, STANDLEG, STANDARM, f || n)}, x || {});
+const drop = a => 80 - 80 * Math.cos(a * D2R);   /* how far the hip sinks when both knees bend a degrees */
+Object.assign(MOVES, {
+  rest_stand: {n:"Rest", cue:"Stand easy and breathe.", easy:"", base:"stand", pose:t => stand({}, {}, {lean:1.2 * Math.sin(2 * Math.PI * t / 4), notrail:true})},
+  squat_hold: {n:"Deep squat hold", cue:"Hold a chair or door, sink as low as feels fine, breathe.", easy:"Not so deep, hold on with both hands.", base:"stand", legs:true,
+    pose:t => { const a = 78 + 3 * Math.sin(2 * Math.PI * t / 4), b = 32; return stand({thigh:a, shin:-b, ua:72, fa:10}, {thigh:a, shin:-b, ua:72, fa:10}, {bob:80 - 40 * Math.cos(a * D2R) - 40 * Math.cos(b * D2R), lean:34, hi:["thigh"], track:"hip"}); }},
+  wall_sit: {n:"Wall sit", cue:"Back on the wall, slide down until it works, hold. Breathe.", easy:"Higher up the wall.", base:"stand", legs:true,
+    pose:t => { const a = 86 + 3 * Math.sin(2 * Math.PI * t / 4); return stand({thigh:a, shin:0, ua:12, fa:8}, {thigh:a, shin:0, ua:12, fa:8}, {bob:40 - 40 * Math.cos(a * D2R), hi:["thigh"], track:"knee"}); }},
+  calf_stand: {n:"Calf raise", cue:"One hand on the wall, rise high on your toes, lower slowly.", easy:"Smaller lift.", base:"stand", legs:true,
+    pose:t => { const k = sn(t, 2.6); return stand({plant:38 * k, ua:60, fa:20}, {plant:38 * k}, {bob:-9 * k, hi:["shin"], track:"heel"}); }},
+  tib_raise: {n:"Toe raise", cue:"Lean on the wall, lift your toes high, lower them.", easy:"Smaller lift.", base:"stand", legs:true,
+    pose:t => { const k = sn(t, 2); return stand({plant:-34 * k}, {plant:-34 * k}, {lean:-8, hi:["shin"], track:"toe"}); }},
+  lunge_side: {n:"Side lunge", cue:"Big step, sit into one hip, the other leg stays long. Push back.", easy:"Smaller step, hold a chair.", base:"stand", legs:true,
+    pose:t => { const k = sn(t, 4); return stand({ank:[128, 182], ua:60 * k, fa:10}, {ank:[66, 182], ua:60 * k, fa:10}, {bob:34 * k, lean:22 * k, hi:["thigh"], track:"hip"}); }},
+  split_squat: {n:"Split squat", cue:"Front knee travels over the toes, lower slowly, drive up.", easy:"Shorter range, hold a chair.", base:"stand", legs:true,
+    pose:t => { const k = sn(t, 3.4); return stand({ank:[126, 182]}, {ank:[58, 182], kd:[0, 1], fd:62}, {bob:6 + 30 * k, lean:6, hi:["thigh"], track:"hip"}); }},
+  one_leg: {n:"One-leg balance", cue:"Stand on one leg, eyes on one spot, hand near the wall.", easy:"Toes of the other foot stay down.", base:"stand", legs:true,
+    pose:t => stand({ua:40, fa:20}, {thigh:68, shin:-12, ua:40, fa:20}, {lean:1.5 * Math.sin(2 * Math.PI * t / 3), hi:["thigh"], notrail:true})},
+  one_leg_squat: {n:"One-leg squat", cue:"On one leg, bend a little, stand tall again.", easy:"Smaller bend, hand on the wall.", base:"stand", legs:true,
+    pose:t => { const k = sn(t, 3.2), a = 38 * k; return stand({thigh:a, shin:-a, ua:60, fa:10}, {thigh:60 + 10 * k, shin:-20, ua:60, fa:10}, {bob:drop(a), lean:18 * k, hi:["thigh"], track:"hip"}); }},
+  wall_push: {n:"Wall push-up", cue:"Hands on the wall, body straight, bend your elbows, push away.", easy:"Stand closer to the wall.", base:"stand", arms:true,
+    pose:t => { const k = sn(t, 2.8); return stand({thigh:-14, shin:-14, ua:84 - 6 * k, fa:10 + 96 * k}, {thigh:-14, shin:-14, ua:84 - 6 * k, fa:10 + 96 * k}, {bob:drop(14), lean:28 + 12 * k, hi:["ua", "fa"], track:"elbow"}); }},
+  wall_rot: {n:"Wall rotation", cue:"One hand on the wall, open your chest and turn away, come back.", easy:"Smaller turn.", base:"stand", arms:true,
+    pose:t => { const k = sn(t, 4); return stand({ua:88, fa:0}, {ua:88 - 150 * k, fa:0}, {shDx:-4 * k, hi:["ua"], track:"wrist"}); }},
+  tke: {n:"Knee straightening", cue:"Bend the knee a little, then straighten it fully. Squeeze the thigh.", easy:"Smaller bend.", base:"stand", legs:true,
+    pose:t => { const k = sn(t, 2), a = 24 * k; return stand({thigh:a, shin:-a}, {thigh:a / 2, shin:-a / 2}, {bob:drop(a) * 0.75, hi:["thigh"], track:"knee"}); }},
+  pogo: {n:"Pogo hops", cue:"Small quick hops on the balls of your feet, knees soft.", easy:"Calf raises instead.", base:"stand", legs:true,
+    pose:t => { const k = sn(t, 0.5); return stand({plant:26 * k, thigh:4, shin:-4, ua:20, fa:60}, {plant:26 * k, thigh:4, shin:-4, ua:20, fa:60}, {bob:-12 * k, hi:["shin"], track:"heel"}); }},
+  heel_toe: {n:"Heel-to-toe walk", cue:"Walk a straight line, heel touching toe, slowly.", easy:"Hold a wall.", base:"stand", legs:true,
+    pose:t => Object.assign(walkPose(walkLegs(t, 2, 8), walkArms(t, 2, 4, 12)), {base:"stand", notrail:true})},
+  rdl_one: {n:"One-leg hinge", cue:"Hinge at the hip, back flat, the free leg goes back. Feel the back of the leg.", easy:"Back toes stay on the floor.", base:"stand", legs:true, arms:true,
+    pose:t => { const k = sn(t, 3.6); return stand({thigh:8 * k, shin:-8 * k, ua:0, fa:0}, {thigh:-70 * k, shin:-70 * k, ua:0, fa:0}, {lean:72 * k, bob:drop(8 * k), hi:["thigh"], track:"wrist"}); }},
+  kneel_back: {n:"Kneeling lean-back", cue:"Kneel tall, lean back in one straight line, come back up.", easy:"Lean back less.", base:"stand", legs:true,
+    pose:t => { const k = sn(t, 3.4); return stand({ank:[56, 184], kd:[1, 1], fd:270, ua:30, fa:110}, {ank:[56, 184], kd:[1, 1], fd:270, ua:30, fa:110}, {bob:40, lean:-28 * k, hi:["thigh"], track:"shoulder"}); }},
+  kneel_sit: {n:"Kneeling sit-back", cue:"Kneel, tops of the feet flat, sit back gently toward your heels.", easy:"A pillow under your knees.", base:"stand", legs:true,
+    pose:t => { const k = sn(t, 5); return stand({ank:[60, 184], kd:[1, 1], fd:270, ua:0, fa:10}, {ank:[60, 184], kd:[1, 1], fd:270, ua:0, fa:10}, {bob:40 + 10 * k, lean:6, hi:["shin"], notrail:true}); }},
+  row_bent: {n:"One-arm row", cue:"Lean on a chair, pull the weight to your hip, lower slowly.", easy:"Lighter weight.", base:"stand", arms:true,
+    pose:t => { const k = sn(t, 3); return stand({thigh:22, shin:-22, ua:-32 * k, fa:100 * k}, {thigh:22, shin:-22, ua:62, fa:0}, {lean:52, bob:drop(22), hi:["ua", "fa"], track:"elbow"}); }},
+  press_stand: {n:"Shoulder press", cue:"Weight at the shoulder, press straight up, ribs down.", easy:"Press to forehead height.", base:"stand", arms:true,
+    pose:t => { const k = sn(t, 3); const a = {ua:30 + 145 * k, fa:145 - 140 * k}; return stand(a, a, {hi:["ua"], track:"wrist"}); }},
+  raise_stand: {n:"Arm raise", cue:"Lift the weight to shoulder height, lower slowly.", easy:"Lighter weight.", base:"stand", arms:true,
+    pose:t => { const k = sn(t, 3); const a = {ua:6 + 84 * k, fa:6}; return stand(a, a, {hi:["ua"], track:"wrist"}); }},
+  curl_stand: {n:"Curl", cue:"Elbow at your side, curl up, lower slowly.", easy:"Lighter weight.", base:"stand", arms:true,
+    pose:t => { const k = sn(t, 2.6); const a = {ua:6, fa:12 + 128 * k}; return stand(a, a, {hi:["ua", "fa"], track:"wrist"}); }},
+  tri_ext: {n:"Triceps extension", cue:"Weight overhead, lower it behind your head, straighten the arm.", easy:"Lighter weight.", base:"stand", arms:true,
+    pose:t => { const k = sn(t, 3); const a = {ua:172, fa:6 + 140 * k}; return stand(a, a, {hi:["fa"], track:"wrist"}); }},
+  hang: {n:"Hang", cue:"Hang from a bar with both hands, shoulders relaxed, breathe.", easy:"Toes stay on the floor.", base:"stand", arms:true,
+    pose:t => stand({ua:178, fa:0, thigh:4, shin:-4}, {ua:178, fa:0, thigh:4, shin:-4}, {bob:-10 + Math.sin(2 * Math.PI * t / 4), notrail:true})},
+  legs_up: {n:"Legs up the wall", cue:"Lie down, legs up the wall, slow breaths.", easy:"", base:"bed",
+    pose:t => bedp({ank:null, thigh:180, shin:180, plant:-10}, {ank:null, thigh:178, shin:178, plant:-10}, {notrail:true, headDy:-0.5 * sn(t, 6)})}
+});
+
 /* gear-aware coaching line under the cue */
 function gearLine(id){
   const m = MOVES[id], tm = has("tread");
@@ -6307,7 +6362,7 @@ Figure.prototype.setScene = function(base, tread){
   let p = "";
   if (base === "seat") p = '<line class="floor" x1="16" y1="172" x2="196" y2="172"/><path class="chair" d="M77 86 L81 132 M84 138 V171 M117 138 V171"/><rect class="r3w-seat" x="72" y="132" width="52" height="7" rx="3.5"/>';
   else if (base === "bed" || base === "quad" || base === "bedsit") p = '<line class="floor" x1="12" y1="186" x2="198" y2="186"/><rect class="r3w-headb" x="13" y="112" width="7" height="62" rx="3"/><path class="r3w-bedleg" d="M26 172 V185 M190 172 V185"/><rect class="r3w-frame" x="16" y="164" width="182" height="8" rx="4"/><rect class="r3w-matt" x="18" y="150" width="178" height="15" rx="7"/>' + (base === "bed" ? '<ellipse class="r3w-pill" cx="45" cy="147" rx="19" ry="5.5"/>' : base === "bedsit" ? '<rect class="r3w-pill" x="37" y="96" width="15" height="52" rx="7.5"/>' : "");
-  else if (tread) p = '<path class="post" d="M168 190 L180 112 M150 126 L178 122"/><rect class="r3w-console" x="168" y="103" width="26" height="9" rx="3"/><rect class="deck" x="26" y="187" width="150" height="9" rx="4.5"/><line class="belt" x1="32" y1="188.5" x2="170" y2="188.5"/><circle class="r3w-roll" cx="34" cy="191.5" r="3"/><circle class="r3w-roll" cx="168" cy="191.5" r="3"/>';
+  else if (tread && base === "walk") p = '<path class="post" d="M168 190 L180 112 M150 126 L178 122"/><rect class="r3w-console" x="168" y="103" width="26" height="9" rx="3"/><rect class="deck" x="26" y="187" width="150" height="9" rx="4.5"/><line class="belt" x1="32" y1="188.5" x2="170" y2="188.5"/><circle class="r3w-roll" cx="34" cy="191.5" r="3"/><circle class="r3w-roll" cx="168" cy="191.5" r="3"/>';
   else p = '<line class="floor" x1="16" y1="188" x2="196" y2="188"/><line class="belt r3w-ground" x1="16" y1="193" x2="196" y2="193"/>';
   this.props.innerHTML = p; this.belt = this.props.querySelector(".belt");
 };
@@ -6522,9 +6577,10 @@ async function lockScreen(on){ try { if (on && navigator.wakeLock) wake = await 
 function start(fmt, mins, opts){
   opts = opts || {};
   try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.resume) ac.resume(); } catch(e){}
-  const plan = build(fmt, mins), meal = lastMeal();
+  /* 30 Nov 2026: Start my day (coach.js) hands over its own routine: opts.plan {blocks:[{type, move, dur, n?, cue?}]} and opts.name */
+  const plan = opts.plan ? (function (pl) { let t0 = 0; pl.blocks.forEach(b => { b.start = t0; t0 += b.dur; }); pl.total = t0; return pl; })(opts.plan) : build(fmt, mins), meal = lastMeal();
   const postMeal = !!(meal && Date.now() - meal.ts <= MEAL_WINDOW);
-  P = {plan, name:fmtName(fmt), fmt, mins, elapsed:-3, moved:0, paused:false, last:performance.now(), idx:-1, postMeal, mealName:postMeal ? meal.name : "", raf:0, beeped:{}, done:false, confirm:false, steps:0, reps:0, sol:0, ms:-1, msWhen:{}, msTimer:0};
+  P = {plan, name:opts.name || fmtName(fmt), fmt, mins:opts.plan ? Math.max(1, Math.round(plan.total / 60)) : mins, custom:!!opts.plan, onDone:opts.onDone || null, elapsed:-3, moved:0, paused:false, last:performance.now(), idx:-1, postMeal, mealName:postMeal ? meal.name : "", raf:0, beeped:{}, done:false, confirm:false, steps:0, reps:0, sol:0, ms:-1, msWhen:{}, msTimer:0};
   let el = $("#mv-player"); if (!el) { el = document.createElement("div"); el.id = "mv-player"; ($("#app") || document.body).appendChild(el); }
   el.innerHTML = playerHTML(); el.classList.remove("mv-asking"); el.classList.add("on"); mvGuard();
   P.fig = new Figure($("#mv-fig"));
@@ -6576,17 +6632,17 @@ function paint(clock){
     P.idx = i;
     $("#mv-type").textContent = t < 0 ? "Get ready" : typeLabel[b.type];
     $("#mv-type").className = "tiny mv-t-" + b.type;
-    $("#mv-name").textContent = b.type === "rest" ? (m.base === "walk" ? "Easy walk" : "Rest") : m.n;
-    $("#mv-cue").textContent = b.type === "rest" ? (m.base === "walk" ? "Keep walking easy." : "Shake it out and breathe.") : m.cue;
+    $("#mv-name").textContent = b.n || (b.type === "rest" ? (m.base === "walk" ? "Easy walk" : "Rest") : m.n);
+    $("#mv-cue").textContent = b.cue || (b.type === "rest" ? (m.base === "walk" ? "Keep walking easy." : "Shake it out and breathe.") : m.cue);
     $("#mv-gear").textContent = b.type === "rest" ? "" : gearLine(b.move);
     $("#mv-easy").textContent = b.type === "rest" || !m.easy ? "" : "Easier: " + m.easy;
     if (window.LowiMovePlayer) LowiMovePlayer.block(P, b, m, b.type === "rest");
-    const nx = B[i + 1]; $("#mv-next").innerHTML = nx ? "Up next: <b>" + esc(nx.type === "rest" ? "Rest" : MOVES[nx.move].n) + "</b> · " + mmss(nx.dur) : "Last one. Finish strong.";
+    const nx = B[i + 1]; $("#mv-next").innerHTML = nx ? "Up next: <b>" + esc(nx.n || (nx.type === "rest" ? "Rest" : MOVES[nx.move].n)) + "</b> · " + mmss(nx.dur) : "Last one. Finish strong.";
     if (t >= 0 && i > 0) { beep(b.type === "rest" ? 660 : 990, .25); }
     /* audio mode: the full cue only the first time a move shows up, then just its name. Sparse on purpose. */
     if (t >= 0 && window.R3W) R3W.block(P, i);
     if (t >= 0) { P.said = P.said || {}; const first = b.type !== "rest" && !P.said[b.move]; if (first) P.said[b.move] = 1;
-      say(b.type === "rest" ? "Rest. Next, " + (B[i + 1] ? MOVES[B[i + 1].move].n : "cool down") : (AUD() && first ? m.n + ". " + m.cue : m.n)); }
+      say(b.type === "rest" ? "Rest. Next, " + (B[i + 1] ? (B[i + 1].n || MOVES[B[i + 1].move].n) : "cool down") : (AUD() && first ? (b.n || m.n) + ". " + (b.cue || m.cue) : (b.n || m.n))); }
   }
   const left = b.start + b.dur - Math.max(0, t);
   $("#mv-block").textContent = mmss(t < 0 ? b.dur : left);
@@ -6604,7 +6660,7 @@ function paint(clock){
 function extendSession(){
   if (!P || P.done) return;
   if (P.mins >= 120) { if (H() && H().toast) H().toast("That's the longest session: 2 hours."); return; }
-  P.mins += 5; P.plan = build(P.fmt, P.mins); P.idx = -1;
+  P.mins += 5; if (P.custom) { const B = P.plan.blocks, last = B[B.length - 1]; B.push({type:"work", move:"walk_easy", dur:300, start:last.start + last.dur}); P.plan.total += 300; } else P.plan = build(P.fmt, P.mins); P.idx = -1;
   const s0 = document.getElementById("mv-seg0"), bar = s0 && s0.parentNode && s0.parentNode.parentNode;
   if (bar) bar.innerHTML = P.plan.blocks.map((b, i) => '<i class="' + b.type + '" style="flex:' + b.dur + '"><b id="mv-seg' + i + '"></b></i>').join("");
   if (H() && H().toast) H().toast("+5 minutes. " + P.mins + " minutes in total.");
@@ -6632,6 +6688,7 @@ function finish(complete){
   const h = H(), moved = Math.round(P.moved), min = Math.floor(moved / 60);
   let xp = 0, lines = [];
   const sess = saveSession({fmt:P.fmt, name:P.name, mins:P.mins, moved, postMeal:P.postMeal && moved >= 180});
+  if (P.onDone) try { P.onDone({moved, complete:!!complete, elapsed:P.elapsed, plan:P.plan}); } catch(e){}
   const sr = sessionReward(sess, h, complete); xp = sr.xp; const big = sr.big; if (big) lines.push("+" + big + " XP · " + min + "-min session");
   if (h && min >= 3) {
     if (P.postMeal && moved >= 300) { const b = h.award("move:meal", null, {amt:15, perDay:3, label:"Moved after a meal"}); xp += b; if (b) lines.push("+" + b + " XP · moved after a meal"); }
@@ -6733,7 +6790,7 @@ document.addEventListener("change", e => { if (e.target.id === "mv-steps") { set
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "mv-steps") e.target.blur(); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && P && !P.done) lockScreen(true); });
 
-window.MOVE = {showTab, todayHTML:todayCardHTML, todayCardHTML, mealPromptHTML, open, close, start, record, refresh:() => { if ($("#mv-screen.on")) renderScreen(); }, reset:() => { localStorage.removeItem(KEY); },
+window.MOVE = {play:(plan, name, onDone) => start("coach", 0, {plan, name, onDone}), showTab, todayHTML:todayCardHTML, todayCardHTML, mealPromptHTML, open, close, start, record, refresh:() => { if ($("#mv-screen.on")) renderScreen(); }, reset:() => { localStorage.removeItem(KEY); },
   _t:{build, MOVES, FORMATS, BODY, AFTER, moveStreak, state:() => M, player:() => P, setSpeed:s => { speed = s; }, setSteps, reload:load}};
 })();
 
@@ -6946,7 +7003,7 @@ window.LOWI_COOK = {chips:() => CHIPS, match, min, minTxt};
 
 </script>
 <!-- Oct 22, 2026: the one level table (world-home-core.js STAGES: cell names + XP) loads before the core code reads it. -->
-<script src="world-home-core.js?v=20261130-151716"></script>
+<script src="world-home-core.js?v=20261130-163502"></script>
 <script>
 /* LOWiSPIKE v2: core state, XP curve, zodiac, streak, quests, cycle */
 const KEY = "lowispike.v2";
@@ -9806,9 +9863,9 @@ html[data-ui=light] .a1-toast{background:#161c2e}
 @media (min-width:700px){ .r2-start.a1{max-width:460px} .a1-stage{max-height:340px} .a1-phone{max-height:330px} }
 @media (prefers-reduced-motion:reduce){ .a1-hit::after,.a1-mine .a1-icon,.a1-glow .a1-icon{animation:none} .a1-f{transition:none} }
 </style>
-<link rel="stylesheet" href="install-guide.css?v=20261130-151716">
-<link rel="stylesheet" href="onboarding-calm.css?v=20261130-151716">
-<script src="install-guide.js?v=20261130-151716"></script>
+<link rel="stylesheet" href="install-guide.css?v=20261130-163502">
+<link rel="stylesheet" href="onboarding-calm.css?v=20261130-163502">
+<script src="install-guide.js?v=20261130-163502"></script>
 <script id="a1js">
 /* ===== LOWiSPIKE A1 (Oct 11, 2026): Add to Home Screen before sign-up =====
    - Why: on iPhone, Safari and the Home Screen app keep separate storage, so people who sign up in Safari and add the app
@@ -10700,10 +10757,10 @@ window.LowiFood = {fitDeck:ckFitDeck, source:fSrc, setSource:ckSource, category:
 .lc-upd{justify-content:center;font-weight:600;cursor:pointer;text-align:center}
 .lc-newpill{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:30;padding:8px 14px;border-radius:999px;border:0;background:#fff;color:#000;font-weight:700;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.4);cursor:pointer}
 </style>
-<script src="read-time-core.js?v=20261130-151716"></script>
-<script src="community-chat-core.js?v=20261130-151716"></script>
-<script src="profile-share-core.js?v=20261130-151716"></script>
-<script src="account-sync-core.js?v=20261130-151716"></script>
+<script src="read-time-core.js?v=20261130-163502"></script>
+<script src="community-chat-core.js?v=20261130-163502"></script>
+<script src="profile-share-core.js?v=20261130-163502"></script>
+<script src="account-sync-core.js?v=20261130-163502"></script>
 <script>
 window.LOWI_CFG = {"url": "https://vnfwmifmsfecascwaody.supabase.co", "key": "sb_publishable_iVA3wCYxzfWu2q8SSgieWw_adXbx4Qd"};
 </script>
@@ -21695,13 +21752,13 @@ if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", boot); el
 })();
 </script>
 <!-- Oct 25 2026: after a meal eaten just now, a small glass checklist of quick spike-lowering moves (after-meal-checklist*.js, COORD-post-meal-checklist.md). Kept between two inline blocks so release build bumps never collide with it. -->
-<link rel="stylesheet" id="pmcCss" href="after-meal-checklist.css?v=20261130-151716">
-<script src="after-meal-checklist-core.js?v=20261130-151716"></script>
-<script src="after-meal-checklist.js?v=20261130-151716"></script>
+<link rel="stylesheet" id="pmcCss" href="after-meal-checklist.css?v=20261130-163502">
+<script src="after-meal-checklist-core.js?v=20261130-163502"></script>
+<script src="after-meal-checklist.js?v=20261130-163502"></script>
 <!-- Oct 26 2026: evening catch-up, the bubble checklist for people who can only open the app at night (evening-catchup*.js, MAYA-HANDOFF 0.39, COORD-evening-catchup.md). -->
-<link rel="stylesheet" id="ecCss" href="evening-catchup.css?v=20261130-151716">
-<script src="evening-catchup-core.js?v=20261130-151716"></script>
-<script src="evening-catchup.js?v=20261130-151716"></script>
+<link rel="stylesheet" id="ecCss" href="evening-catchup.css?v=20261130-163502">
+<script src="evening-catchup-core.js?v=20261130-163502"></script>
+<script src="evening-catchup.js?v=20261130-163502"></script>
 <script id="g2eJs">/* ===== LOWiSPIKE G2 part 5 (Oct 11, 2026): Profile is one game screen, no scrolling (phone) =====
    On a phone, Profile shows your bubble, name and sign with Edit profile, your level card, your streak row and
    tiles: Finish profile (while steps are left), Community, Saved swaps, Your glow, About you, Health, Account,
@@ -22718,9 +22775,9 @@ html.q4b-off #lcA2hs{display:none!important}
   var l = document.createElement('link'); l.rel = 'stylesheet'; l.id = 'ydCss'; l.href = 'your-details.css' + q; document.head.appendChild(l);
   var sc = document.createElement('script'); sc.src = 'your-details.js' + q; sc.async = false; document.head.appendChild(sc); })();
 </script>
-<script src="recipe-book.js?v=20261130-151716"></script>
-<script src="appearance.js?v=20261130-151716"></script>
-<link rel="stylesheet" href="apple-ui.css?v=20261130-151716">
+<script src="recipe-book.js?v=20261130-163502"></script>
+<script src="appearance.js?v=20261130-163502"></script>
+<link rel="stylesheet" href="apple-ui.css?v=20261130-163502">
 <script>
 /* Companion bridge: native state, single XP ledger, stable IDs for completed actions. */
 window.LowiVitalsBridge = {
@@ -22814,12 +22871,12 @@ window.LowiVitalsBridge = {
 };
 </script>
 <script>window.LowiSpiritHost={recipeImage:id=>typeof FOOD_IMG!=="undefined"?FOOD_IMG[id]||"":"",recipe:id=>window.LowiP2?LowiP2.rec(id):null,cook:id=>window.LowiP2&&LowiP2.cook?LowiP2.cook(id):null};</script>
-<script src="scroll-chain-fix.js?v=20261130-151716"></script>
-<script src="apple-ui.js?v=20261130-151716"></script>
-<link rel="stylesheet" href="discovery.css?v=20261130-151716">
-<script src="discovery-config.js?v=20261130-151716"></script>
-<script src="discovery-core.js?v=20261130-151716"></script>
-<script src="discovery.js?v=20261130-151716"></script>
+<script src="scroll-chain-fix.js?v=20261130-163502"></script>
+<script src="apple-ui.js?v=20261130-163502"></script>
+<link rel="stylesheet" href="discovery.css?v=20261130-163502">
+<script src="discovery-config.js?v=20261130-163502"></script>
+<script src="discovery-core.js?v=20261130-163502"></script>
+<script src="discovery.js?v=20261130-163502"></script>
 <script>
 /* Bridges into the existing library/storage; no separate swaps or shopping database. */
 window.LowiSwafloBridge = {
@@ -22832,11 +22889,11 @@ window.LowiSwafloBridge = {
   }
 };
 </script>
-<link rel="stylesheet" href="swaflo.css?v=20261130-151716">
-<script src="swaflo-config.js?v=20261130-151716"></script>
-<script src="scan-sort-core.js?v=20261130-151716"></script>
-<script src="swaflo-core.js?v=20261130-151716"></script>
-<script src="swaflo.js?v=20261130-151716"></script>
+<link rel="stylesheet" href="swaflo.css?v=20261130-163502">
+<script src="swaflo-config.js?v=20261130-163502"></script>
+<script src="scan-sort-core.js?v=20261130-163502"></script>
+<script src="swaflo-core.js?v=20261130-163502"></script>
+<script src="swaflo.js?v=20261130-163502"></script>
 <style id="hofcss">
 /* LOWiSPIKE HOF (Oct 14, 2026): carry the sign-in from Safari into the Home Screen app */
 #hofSheet{position:fixed;inset:0;z-index:320;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.55)}
@@ -23062,11 +23119,11 @@ setTimeout(tick, 1800); setInterval(tick, 1500);
 window.LowiHandoff = { want, copy, issue, revoke, startHTML, parse, redeem, _state: () => ({ has: !!cur, exp: cur ? cur.exp : 0, pinned }) };
 })();
 </script>
-<link rel="stylesheet" href="community-chat.css?v=20261130-151716">
-<link rel="stylesheet" href="community-galaxy.css?v=20261130-151716">
-<link rel="stylesheet" href="community-energy.css?v=20261130-151716">
-<link rel="stylesheet" href="room-table.css?v=20261130-151716">
-<link rel="stylesheet" href="community-voice.css?v=20261130-151716">
+<link rel="stylesheet" href="community-chat.css?v=20261130-163502">
+<link rel="stylesheet" href="community-galaxy.css?v=20261130-163502">
+<link rel="stylesheet" href="community-energy.css?v=20261130-163502">
+<link rel="stylesheet" href="room-table.css?v=20261130-163502">
+<link rel="stylesheet" href="community-voice.css?v=20261130-163502">
 <script id="community-chat-bridge">
 /* Bounded bridge: the Community module shares auth/messages with the existing cloud owner. */
 window.LowiCommunityHost = {
@@ -23090,302 +23147,302 @@ window.LowiCommunityHost = {
   }
 };
 </script>
-<script src="community-chat-cloud.js?v=20261130-151716"></script>
-<script src="community-rooms-core.js?v=20261130-151716"></script>
-<script src="community-rooms.js?v=20261130-151716"></script>
-<script src="community-tab-order.js?v=20261130-151716"></script>
+<script src="community-chat-cloud.js?v=20261130-163502"></script>
+<script src="community-rooms-core.js?v=20261130-163502"></script>
+<script src="community-rooms.js?v=20261130-163502"></script>
+<script src="community-tab-order.js?v=20261130-163502"></script>
 <!-- 25 Nov 2026: hold a tab to move it, in every listed tab bar (bar-order.js) -->
-<script src="bar-order.js?v=20261130-151716"></script>
-<script src="community-rooms-ui.js?v=20261130-151716"></script>
-<script src="hidden-accounts.js?v=20261130-151716"></script>
-<script src="bot-accounts.js?v=20261130-151716"></script>
-<script src="chat-humans-core.js?v=20261130-151716"></script>
-<script src="people-directory-core.js?v=20261130-151716"></script>
-<script src="people-directory.js?v=20261130-151716"></script>
+<script src="bar-order.js?v=20261130-163502"></script>
+<script src="community-rooms-ui.js?v=20261130-163502"></script>
+<script src="hidden-accounts.js?v=20261130-163502"></script>
+<script src="bot-accounts.js?v=20261130-163502"></script>
+<script src="chat-humans-core.js?v=20261130-163502"></script>
+<script src="people-directory-core.js?v=20261130-163502"></script>
+<script src="people-directory.js?v=20261130-163502"></script>
 <!-- 29 Nov 2026: Tree of Life (family tree + last words, life-tree.js) -->
-<link rel="stylesheet" href="life-tree.css?v=20261130-151716"><script src="life-tree-core.js?v=20261130-151716"></script><script src="life-tree-art.js?v=20261130-151716"></script><script src="life-tree.js?v=20261130-151716"></script>
-<script src="last-seen.js?v=20261130-151716"></script><!-- Nov 23 2026: when everyone was last online (People list) -->
-<script src="community-galaxy.js?v=20261130-151716"></script>
-<script src="chat-stick-core.js?v=20261130-151716"></script>
-<script src="community-chat.js?v=20261130-151716"></script>
-<script src="community-energy.js?v=20261130-151716"></script>
-<link rel="stylesheet" href="chat-react-who.css?v=20261130-151716">
-<script src="chat-react-who.js?v=20261130-151716"></script>
-<link rel="stylesheet" href="chat-photo-save.css?v=20261130-151716">
-<script src="chat-photo-save.js?v=20261130-151716"></script>
-<script src="chat-post-save.js?v=20261130-151716"></script><!-- Nov 22 2026: Save photo (with its text) and Save for chat photo posts -->
-<script src="room-table-core.js?v=20261130-151716"></script>
-<script src="room-table.js?v=20261130-151716"></script>
-<link rel="stylesheet" href="home-visit.css?v=20261130-151716">
-<script src="home-visit.js?v=20261130-151716"></script>
-<script src="world-notes.js?v=20261130-151716"></script>
-<link rel="stylesheet" id="lgCss" href="liquid-glass.css?v=20261130-151716">
-<script src="clean-view-core.js?v=20261130-151716"></script>
-<script src="clean-view.js?v=20261130-151716"></script>
-<script src="liquid-glass.js?v=20261130-151716"></script>
-<link rel="stylesheet" id="sweepCss" href="style-sweep.css?v=20261130-151716">
-<link rel="stylesheet" id="sgCss" href="scan-glass.css?v=20261130-151716">
-<script src="scan-glass.js?v=20261130-151716"></script>
-<script src="gpt-open.js?v=20261130-151716"></script>
-<script src="lowi-ask.js?v=20261130-151716"></script>
-<script src="fy-ai.js?v=20261130-151716"></script><!-- Nov 22 2026: the app's own AI chat (replaces the Custom GPT) -->
-<script src="review-ask.js?v=20261130-151716"></script><link rel="stylesheet" href="review-ask.css?v=20261130-151716"><!-- Nov 23 2026: ask everyone for a review (+XP), voice note, shown on the website -->
-<script src="tiktok-open.js?v=20261130-151716"></script>
-<link rel="stylesheet" id="rwCss" href="realm-backdrop.css?v=20261130-151716">
-<script src="realm-backdrop-core.js?v=20261130-151716"></script>
-<script src="realm-backdrop.js?v=20261130-151716"></script>
-<link rel="stylesheet" href="nav-moves.css?v=20261130-151716">
-<script src="nav-moves.js?v=20261130-151716"></script>
+<link rel="stylesheet" href="life-tree.css?v=20261130-163502"><script src="life-tree-core.js?v=20261130-163502"></script><script src="life-tree-art.js?v=20261130-163502"></script><script src="life-tree.js?v=20261130-163502"></script>
+<script src="last-seen.js?v=20261130-163502"></script><!-- Nov 23 2026: when everyone was last online (People list) -->
+<script src="community-galaxy.js?v=20261130-163502"></script>
+<script src="chat-stick-core.js?v=20261130-163502"></script>
+<script src="community-chat.js?v=20261130-163502"></script>
+<script src="community-energy.js?v=20261130-163502"></script>
+<link rel="stylesheet" href="chat-react-who.css?v=20261130-163502">
+<script src="chat-react-who.js?v=20261130-163502"></script>
+<link rel="stylesheet" href="chat-photo-save.css?v=20261130-163502">
+<script src="chat-photo-save.js?v=20261130-163502"></script>
+<script src="chat-post-save.js?v=20261130-163502"></script><!-- Nov 22 2026: Save photo (with its text) and Save for chat photo posts -->
+<script src="room-table-core.js?v=20261130-163502"></script>
+<script src="room-table.js?v=20261130-163502"></script>
+<link rel="stylesheet" href="home-visit.css?v=20261130-163502">
+<script src="home-visit.js?v=20261130-163502"></script>
+<script src="world-notes.js?v=20261130-163502"></script>
+<link rel="stylesheet" id="lgCss" href="liquid-glass.css?v=20261130-163502">
+<script src="clean-view-core.js?v=20261130-163502"></script>
+<script src="clean-view.js?v=20261130-163502"></script>
+<script src="liquid-glass.js?v=20261130-163502"></script>
+<link rel="stylesheet" id="sweepCss" href="style-sweep.css?v=20261130-163502">
+<link rel="stylesheet" id="sgCss" href="scan-glass.css?v=20261130-163502">
+<script src="scan-glass.js?v=20261130-163502"></script>
+<script src="gpt-open.js?v=20261130-163502"></script>
+<script src="lowi-ask.js?v=20261130-163502"></script>
+<script src="fy-ai.js?v=20261130-163502"></script><!-- Nov 22 2026: the app's own AI chat (replaces the Custom GPT) -->
+<script src="review-ask.js?v=20261130-163502"></script><link rel="stylesheet" href="review-ask.css?v=20261130-163502"><!-- Nov 23 2026: ask everyone for a review (+XP), voice note, shown on the website -->
+<script src="tiktok-open.js?v=20261130-163502"></script>
+<link rel="stylesheet" id="rwCss" href="realm-backdrop.css?v=20261130-163502">
+<script src="realm-backdrop-core.js?v=20261130-163502"></script>
+<script src="realm-backdrop.js?v=20261130-163502"></script>
+<link rel="stylesheet" href="nav-moves.css?v=20261130-163502">
+<script src="nav-moves.js?v=20261130-163502"></script>
 <script>/* 22 Nov 2026 (Emmanuel's screenshot: the old Community header, the old tab pill and "Community galaxy" over the chat): that is the
    screen without nav-moves.js. If the phone failed to fetch it (a flaky network during an update), the app loads it again, fresh. */
 (function(){function again(n){if(window.LowiNavMoves||n>2)return;var s=document.createElement("script");s.src="nav-moves.js?r="+Date.now();s.onload=function(){if(!window.LowiNavMoves)setTimeout(function(){again(n+1);},2500);};s.onerror=function(){setTimeout(function(){again(n+1);},2500);};document.body.appendChild(s);}
 window.addEventListener("load",function(){setTimeout(function(){again(0);},2500);});})();</script>
-<script src="back-swipe.js?v=20261130-151716"></script>
-<link rel="stylesheet" id="mvdCss" href="move-durations.css?v=20261130-151716">
-<link rel="stylesheet" id="mvpCss" href="move-player.css?v=20261130-151716">
-<script src="move-player.js?v=20261130-151716"></script>
-<link rel="stylesheet" id="mmCss" href="mirror-move.css?v=20261130-151716">
-<script src="app-voice.js?v=20261130-151716"></script>
-<script src="mirror-move-core.js?v=20261130-151716"></script>
-<script src="mirror-hinge-core.js?v=20261130-151716"></script>
-<script src="mirror-hinge.js?v=20261130-151716"></script>
-<script src="mirror-move.js?v=20261130-151716"></script>
-<link rel="stylesheet" href="gym-room.css?v=20261130-151716">
-<link rel="stylesheet" href="gym-player.css?v=20261130-151716">
-<script src="gym-room.js?v=20261130-151716"></script>
+<script src="back-swipe.js?v=20261130-163502"></script>
+<link rel="stylesheet" id="mvdCss" href="move-durations.css?v=20261130-163502">
+<link rel="stylesheet" id="mvpCss" href="move-player.css?v=20261130-163502">
+<script src="move-player.js?v=20261130-163502"></script>
+<link rel="stylesheet" id="mmCss" href="mirror-move.css?v=20261130-163502">
+<script src="app-voice.js?v=20261130-163502"></script>
+<script src="mirror-move-core.js?v=20261130-163502"></script>
+<script src="mirror-hinge-core.js?v=20261130-163502"></script>
+<script src="mirror-hinge.js?v=20261130-163502"></script>
+<script src="mirror-move.js?v=20261130-163502"></script>
+<link rel="stylesheet" href="gym-room.css?v=20261130-163502">
+<link rel="stylesheet" href="gym-player.css?v=20261130-163502">
+<script src="gym-room.js?v=20261130-163502"></script>
 <!-- 30 Nov 2026: "Start my day" voice coach on the gym (coach.js; rules coach-core.js; exercises coach-library.json) -->
-<link rel="stylesheet" href="coach.css?v=20261130-151716"><script src="coach-core.js?v=20261130-151716"></script><script src="coach.js?v=20261130-151716"></script>
-<link rel="stylesheet" id="mfCss" href="move-finish.css?v=20261130-151716">
-<script src="move-finish-core.js?v=20261130-151716"></script>
-<script src="move-finish.js?v=20261130-151716"></script>
-<link rel="stylesheet" id="fyeCss" href="fy-embed.css?v=20261130-151716">
-<script src="fy-embed.js?v=20261130-151716"></script>
-<link rel="stylesheet" id="cspCss" href="community-spirit.css?v=20261130-151716">
-<script src="community-spirit.js?v=20261130-151716"></script>
-<script src="galaxy-zoom.js?v=20261130-151716"></script>
-<link rel="stylesheet" id="mhCss" href="misty-hub.css?v=20261130-151716">
-<link rel="stylesheet" id="drcCss" href="day-recap.css?v=20261130-151716">
-<script src="care-board-core.js?v=20261130-151716"></script>
-<script src="ranking-core.js?v=20261130-151716"></script>
-<script src="ranking.js?v=20261130-151716"></script>
-<script src="day-recap-core.js?v=20261130-151716"></script>
-<script src="day-recap.js?v=20261130-151716"></script><!-- Oct 26 Day recap (MAYA-HANDOFF 0.40) -->
-<script src="misty-sheet-core.js?v=20261130-151716"></script>
-<script src="misty-sheet.js?v=20261130-151716"></script>
-<script src="misty-history.js?v=20261130-151716"></script>
-<script src="adventure-tiers.js?v=20261130-151716"></script>
-<script src="misty-hub.js?v=20261130-151716"></script>
-<link rel="stylesheet" id="mpCss" href="misty-pad.css?v=20261130-151716">
-<script src="misty-pad.js?v=20261130-151716"></script>
-<script src="misty-flight.js?v=20261130-151716"></script>
-<script src="misty-turn.js?v=20261130-151716"></script>
-<script src="misty-face.js?v=20261130-151716"></script>
-<script src="misty-galaxy.js?v=20261130-151716"></script>
-<script src="misty-bump.js?v=20261130-151716"></script>
-<script src="galaxy-bubbles.js?v=20261130-151716"></script>
-<script src="misty-explore.js?v=20261130-151716"></script>
-<script src="store-ready.js?v=20261130-151716"></script>
-<script src="meal-photo.js?v=20261130-151716"></script>
-<script src="food-photo-ai.js?v=20261130-151716"></script>
-<script src="scan-swap-core.js?v=20261130-151716"></script>
-<script src="better-pick-core.js?v=20261130-151716"></script>
-<script src="meal-result.js?v=20261130-151716"></script>
-<script src="meal-journal.js?v=20261130-151716"></script>
-<script src="meal-detail-core.js?v=20261130-151716"></script>
-<script src="meal-detail.js?v=20261130-151716"></script>
-<script src="bot-recipe-core.js?v=20261130-151716"></script>
-<script src="bot-recipe.js?v=20261130-151716"></script>
-<script src="grocery-bucket-core.js?v=20261130-151716"></script>
-<script src="grocery-bucket.js?v=20261130-151716"></script>
-<script src="string-pov.js?v=20261130-151716"></script>
-<script src="misty-hunt.js?v=20261130-151716"></script>
-<script src="hunt-count.js?v=20261130-151716"></script>
-<script src="misty-hints.js?v=20261130-151716"></script>
-<link rel="stylesheet" id="msCss" href="misty-scale.css?v=20261130-151716">
-<script src="misty-scale.js?v=20261130-151716"></script>
-<script src="misty-peak.js?v=20261130-151716"></script>
-<link rel="stylesheet" href="missing-pulse.css?v=20261130-151716">
-<script src="missing-pulse.js?v=20261130-151716"></script>
-<link rel="stylesheet" id="mbCss" href="move-bubble.css?v=20261130-151716">
-<script src="move-estimate-core.js?v=20261130-151716"></script>
-<script src="move-bubble.js?v=20261130-151716"></script>
-<script src="adventure.js?v=20261130-151716"></script>
-<link rel="stylesheet" id="csoCss" href="community-standout.css?v=20261130-151716">
-<link rel="stylesheet" id="tsgCss" href="today-sheet.css?v=20261130-151716">
-<link rel="stylesheet" id="ccCss" href="community-composer.css?v=20261130-151716">
-<link rel="stylesheet" id="crCss" href="community-room.css?v=20261130-151716">
-<link rel="stylesheet" href="community-rooms.css?v=20261130-151716">
-<link rel="stylesheet" href="people-directory.css?v=20261130-151716">
-<link rel="stylesheet" href="ranking.css?v=20261130-151716">
-<link rel="stylesheet" href="community-tab-order.css?v=20261130-151716">
-<script src="community-composer.js?v=20261130-151716"></script>
-<link rel="stylesheet" id="ssCss" href="shop-scan.css?v=20261130-151716">
-<script src="shop-scan-core.js?v=20261130-151716"></script>
-<script src="scan-snap-core.js?v=20261130-151716"></script>
-<script src="shop-scan.js?v=20261130-151716"></script>
-<link rel="stylesheet" href="last-meal-ask.css?v=20261130-151716">
-<script src="last-meal-ask.js?v=20261130-151716"></script>
+<link rel="stylesheet" href="coach.css?v=20261130-163502"><script src="coach-core.js?v=20261130-163502"></script><script src="coach.js?v=20261130-163502"></script>
+<link rel="stylesheet" id="mfCss" href="move-finish.css?v=20261130-163502">
+<script src="move-finish-core.js?v=20261130-163502"></script>
+<script src="move-finish.js?v=20261130-163502"></script>
+<link rel="stylesheet" id="fyeCss" href="fy-embed.css?v=20261130-163502">
+<script src="fy-embed.js?v=20261130-163502"></script>
+<link rel="stylesheet" id="cspCss" href="community-spirit.css?v=20261130-163502">
+<script src="community-spirit.js?v=20261130-163502"></script>
+<script src="galaxy-zoom.js?v=20261130-163502"></script>
+<link rel="stylesheet" id="mhCss" href="misty-hub.css?v=20261130-163502">
+<link rel="stylesheet" id="drcCss" href="day-recap.css?v=20261130-163502">
+<script src="care-board-core.js?v=20261130-163502"></script>
+<script src="ranking-core.js?v=20261130-163502"></script>
+<script src="ranking.js?v=20261130-163502"></script>
+<script src="day-recap-core.js?v=20261130-163502"></script>
+<script src="day-recap.js?v=20261130-163502"></script><!-- Oct 26 Day recap (MAYA-HANDOFF 0.40) -->
+<script src="misty-sheet-core.js?v=20261130-163502"></script>
+<script src="misty-sheet.js?v=20261130-163502"></script>
+<script src="misty-history.js?v=20261130-163502"></script>
+<script src="adventure-tiers.js?v=20261130-163502"></script>
+<script src="misty-hub.js?v=20261130-163502"></script>
+<link rel="stylesheet" id="mpCss" href="misty-pad.css?v=20261130-163502">
+<script src="misty-pad.js?v=20261130-163502"></script>
+<script src="misty-flight.js?v=20261130-163502"></script>
+<script src="misty-turn.js?v=20261130-163502"></script>
+<script src="misty-face.js?v=20261130-163502"></script>
+<script src="misty-galaxy.js?v=20261130-163502"></script>
+<script src="misty-bump.js?v=20261130-163502"></script>
+<script src="galaxy-bubbles.js?v=20261130-163502"></script>
+<script src="misty-explore.js?v=20261130-163502"></script>
+<script src="store-ready.js?v=20261130-163502"></script>
+<script src="meal-photo.js?v=20261130-163502"></script>
+<script src="food-photo-ai.js?v=20261130-163502"></script>
+<script src="scan-swap-core.js?v=20261130-163502"></script>
+<script src="better-pick-core.js?v=20261130-163502"></script>
+<script src="meal-result.js?v=20261130-163502"></script>
+<script src="meal-journal.js?v=20261130-163502"></script>
+<script src="meal-detail-core.js?v=20261130-163502"></script>
+<script src="meal-detail.js?v=20261130-163502"></script>
+<script src="bot-recipe-core.js?v=20261130-163502"></script>
+<script src="bot-recipe.js?v=20261130-163502"></script>
+<script src="grocery-bucket-core.js?v=20261130-163502"></script>
+<script src="grocery-bucket.js?v=20261130-163502"></script>
+<script src="string-pov.js?v=20261130-163502"></script>
+<script src="misty-hunt.js?v=20261130-163502"></script>
+<script src="hunt-count.js?v=20261130-163502"></script>
+<script src="misty-hints.js?v=20261130-163502"></script>
+<link rel="stylesheet" id="msCss" href="misty-scale.css?v=20261130-163502">
+<script src="misty-scale.js?v=20261130-163502"></script>
+<script src="misty-peak.js?v=20261130-163502"></script>
+<link rel="stylesheet" href="missing-pulse.css?v=20261130-163502">
+<script src="missing-pulse.js?v=20261130-163502"></script>
+<link rel="stylesheet" id="mbCss" href="move-bubble.css?v=20261130-163502">
+<script src="move-estimate-core.js?v=20261130-163502"></script>
+<script src="move-bubble.js?v=20261130-163502"></script>
+<script src="adventure.js?v=20261130-163502"></script>
+<link rel="stylesheet" id="csoCss" href="community-standout.css?v=20261130-163502">
+<link rel="stylesheet" id="tsgCss" href="today-sheet.css?v=20261130-163502">
+<link rel="stylesheet" id="ccCss" href="community-composer.css?v=20261130-163502">
+<link rel="stylesheet" id="crCss" href="community-room.css?v=20261130-163502">
+<link rel="stylesheet" href="community-rooms.css?v=20261130-163502">
+<link rel="stylesheet" href="people-directory.css?v=20261130-163502">
+<link rel="stylesheet" href="ranking.css?v=20261130-163502">
+<link rel="stylesheet" href="community-tab-order.css?v=20261130-163502">
+<script src="community-composer.js?v=20261130-163502"></script>
+<link rel="stylesheet" id="ssCss" href="shop-scan.css?v=20261130-163502">
+<script src="shop-scan-core.js?v=20261130-163502"></script>
+<script src="scan-snap-core.js?v=20261130-163502"></script>
+<script src="shop-scan.js?v=20261130-163502"></script>
+<link rel="stylesheet" href="last-meal-ask.css?v=20261130-163502">
+<script src="last-meal-ask.js?v=20261130-163502"></script>
 <!-- Oct 26: speak instead of typing, a small mic in every free-text field (mic-dictate.js; opt in/out per field with data-mic) -->
-<link rel="stylesheet" id="micCss" href="mic-dictate.css?v=20261130-151716">
-<script src="mic-session.js?v=20261130-151716"></script>
-<script src="mic-dictate-core.js?v=20261130-151716"></script>
-<script src="mic-dictate.js?v=20261130-151716"></script>
-<link rel="stylesheet" id="stpCss" href="store-picks.css?v=20261130-151716">
-<script src="store-picks-core.js?v=20261130-151716"></script>
-<link rel="stylesheet" id="gbCss" href="gift-basket.css?v=20261130-151716">
-<script src="gift-basket-core.js?v=20261130-151716"></script>
-<script src="gift-basket.js?v=20261130-151716"></script>
-<script src="quick-add-core.js?v=20261130-151716"></script>
+<link rel="stylesheet" id="micCss" href="mic-dictate.css?v=20261130-163502">
+<script src="mic-session.js?v=20261130-163502"></script>
+<script src="mic-dictate-core.js?v=20261130-163502"></script>
+<script src="mic-dictate.js?v=20261130-163502"></script>
+<link rel="stylesheet" id="stpCss" href="store-picks.css?v=20261130-163502">
+<script src="store-picks-core.js?v=20261130-163502"></script>
+<link rel="stylesheet" id="gbCss" href="gift-basket.css?v=20261130-163502">
+<script src="gift-basket-core.js?v=20261130-163502"></script>
+<script src="gift-basket.js?v=20261130-163502"></script>
+<script src="quick-add-core.js?v=20261130-163502"></script>
 <!-- Nov 11 2026: the game market in Supermarket (shelves, basket, fridge, table and plate) -->
-<link rel="stylesheet" href="market-game.css?v=20261130-151716">
-<script src="market-game-core.js?v=20261130-151716"></script>
-<script src="market-game.js?v=20261130-151716"></script>
+<link rel="stylesheet" href="market-game.css?v=20261130-163502">
+<script src="market-game-core.js?v=20261130-163502"></script>
+<script src="market-game.js?v=20261130-163502"></script>
 <!-- Nov 11 2026: the snack shelf (was the Seller Zone tab): community finds that pass + checked snacks to order -->
-<link rel="stylesheet" href="snack-shelf.css?v=20261130-151716">
-<script src="snack-shelf-core.js?v=20261130-151716"></script>
-<script src="snack-shelf.js?v=20261130-151716"></script>
-<script src="store-picks.js?v=20261130-151716"></script>
-<link rel="stylesheet" href="grocery-run.css?v=20261130-151716"><script src="grocery-run.js?v=20261130-151716"></script><link rel="stylesheet" href="fridge-kitchen.css?v=20261130-151716"><script src="fridge-kitchen.js?v=20261130-151716"></script><!-- Nov 28 2026: the kitchen game (fridge, cupboard, bin, cooking) replaces Grocery Run on the cart bubble --><!-- Nov 24 2026: Grocery Run game replaces the Supermarket -->
-<link rel="stylesheet" id="wbCss" href="week-basket.css?v=20261130-151716">
-<script src="week-basket-core.js?v=20261130-151716"></script>
-<script src="week-carousel.js?v=20261130-151716"></script>
-<script src="week-basket.js?v=20261130-151716"></script>
-<link rel="stylesheet" href="challenge-week.css?v=20261130-151716">
-<script src="faw-core.js?v=20261130-151716"></script>
-<script src="challenge-week.js?v=20261130-151716"></script>
-<script src="challenge-voice-data.js?v=20261130-151716"></script>
-<script src="challenge-voice.js?v=20261130-151716"></script>
-<script src="post-link-core.js?v=20261130-151716"></script>
-<link rel="stylesheet" href="foryou-rail.css?v=20261130-151716">
-<script src="carousel-review.js?v=20261130-151716"></script>
-<script src="story-card.js?v=20261130-151716"></script>
-<script src="share-sheet.js?v=20261130-151716"></script>
-<script src="haptics.js?v=20261130-151716"></script>
-<link rel="stylesheet" href="design-pass.css?v=20261130-151716"><!-- Nov 10 2026 design pass: legibility, 44 pt tap areas, layout fixes; after the other sheets -->
-<link rel="stylesheet" href="foryou-ig.css?v=20261130-151716"><!-- Nov 21 2026: For You looks like Instagram (one list, no frame, nothing twice); last on purpose -->
-<link rel="stylesheet" href="chat-meal-post.css?v=20261130-151716"><!-- Nov 21 2026: a meal in the chat is a 9:16 photo post people want to screenshot; last on purpose -->
-<link rel="stylesheet" id="szCss" href="seller-zone.css?v=20261130-151716">
-<script src="seller-zone-data.js?v=20261130-151716"></script>
-<script src="seller-zone-core.js?v=20261130-151716"></script>
-<script src="seller-zone.js?v=20261130-151716"></script>
+<link rel="stylesheet" href="snack-shelf.css?v=20261130-163502">
+<script src="snack-shelf-core.js?v=20261130-163502"></script>
+<script src="snack-shelf.js?v=20261130-163502"></script>
+<script src="store-picks.js?v=20261130-163502"></script>
+<link rel="stylesheet" href="grocery-run.css?v=20261130-163502"><script src="grocery-run.js?v=20261130-163502"></script><link rel="stylesheet" href="fridge-kitchen.css?v=20261130-163502"><script src="fridge-kitchen.js?v=20261130-163502"></script><!-- Nov 28 2026: the kitchen game (fridge, cupboard, bin, cooking) replaces Grocery Run on the cart bubble --><!-- Nov 24 2026: Grocery Run game replaces the Supermarket -->
+<link rel="stylesheet" id="wbCss" href="week-basket.css?v=20261130-163502">
+<script src="week-basket-core.js?v=20261130-163502"></script>
+<script src="week-carousel.js?v=20261130-163502"></script>
+<script src="week-basket.js?v=20261130-163502"></script>
+<link rel="stylesheet" href="challenge-week.css?v=20261130-163502">
+<script src="faw-core.js?v=20261130-163502"></script>
+<script src="challenge-week.js?v=20261130-163502"></script>
+<script src="challenge-voice-data.js?v=20261130-163502"></script>
+<script src="challenge-voice.js?v=20261130-163502"></script>
+<script src="post-link-core.js?v=20261130-163502"></script>
+<link rel="stylesheet" href="foryou-rail.css?v=20261130-163502">
+<script src="carousel-review.js?v=20261130-163502"></script>
+<script src="story-card.js?v=20261130-163502"></script>
+<script src="share-sheet.js?v=20261130-163502"></script>
+<script src="haptics.js?v=20261130-163502"></script>
+<link rel="stylesheet" href="design-pass.css?v=20261130-163502"><!-- Nov 10 2026 design pass: legibility, 44 pt tap areas, layout fixes; after the other sheets -->
+<link rel="stylesheet" href="foryou-ig.css?v=20261130-163502"><!-- Nov 21 2026: For You looks like Instagram (one list, no frame, nothing twice); last on purpose -->
+<link rel="stylesheet" href="chat-meal-post.css?v=20261130-163502"><!-- Nov 21 2026: a meal in the chat is a 9:16 photo post people want to screenshot; last on purpose -->
+<link rel="stylesheet" id="szCss" href="seller-zone.css?v=20261130-163502">
+<script src="seller-zone-data.js?v=20261130-163502"></script>
+<script src="seller-zone-core.js?v=20261130-163502"></script>
+<script src="seller-zone.js?v=20261130-163502"></script>
 <!-- Oct 17: the person's own grocery shopping rhythm (setup step 4 + Profile > About you). ONE source of truth: shop-plan-core.js -->
-<link rel="stylesheet" id="splCss" href="shop-plan.css?v=20261130-151716">
-<script src="shop-plan-core.js?v=20261130-151716"></script>
-<script src="shop-plan.js?v=20261130-151716"></script>
-<link rel="stylesheet" id="ghCss" href="grocery-hunt.css?v=20261130-151716">
-<script src="grocery-hunt-core.js?v=20261130-151716"></script>
-<script src="grocery-hunt.js?v=20261130-151716"></script>
-<link rel="stylesheet" id="scCss" href="spike-catch.css?v=20261130-151716">
-<script src="ingredient-core.js?v=20261130-151716"></script>
-<script src="food-policy-core.js?v=20261130-151716"></script>
-<script src="food-knowledge-core.js?v=20261130-151716"></script>
-<script src="name-estimate-core.js?v=20261130-151716"></script>
-<script src="food-assess-core.js?v=20261130-151716"></script>
-<script src="food-engine-core.js?v=20261130-151716"></script>
-<script src="spike-core.js?v=20261130-151716"></script>
-<link rel="stylesheet" href="label-photos.css?v=20261130-151716">
-<script src="label-photos-core.js?v=20261130-151716"></script>
-<script src="label-photos.js?v=20261130-151716"></script>
-<link rel="stylesheet" href="food-card.css?v=20261130-151716">
-<script src="food-card-core.js?v=20261130-151716"></script>
-<script src="spike-catch.js?v=20261130-151716"></script>
-<script src="living-bubbles.js?v=20261130-151716"></script>
-<link rel="stylesheet" id="scrCss" href="scan-screens.css?v=20261130-151716">
-<link rel="stylesheet" href="meal-photo.css?v=20261130-151716">
-<link rel="stylesheet" href="meal-journal.css?v=20261130-151716">
-<link rel="stylesheet" href="meal-detail.css?v=20261130-151716">
-<link rel="stylesheet" href="bot-recipe.css?v=20261130-151716">
-<link rel="stylesheet" href="grocery-bucket.css?v=20261130-151716">
-<link rel="stylesheet" id="mpopCss" href="misty-pop.css?v=20261130-151716">
-<link rel="stylesheet" id="mpnCss" href="misty-panels.css?v=20261130-151716">
+<link rel="stylesheet" id="splCss" href="shop-plan.css?v=20261130-163502">
+<script src="shop-plan-core.js?v=20261130-163502"></script>
+<script src="shop-plan.js?v=20261130-163502"></script>
+<link rel="stylesheet" id="ghCss" href="grocery-hunt.css?v=20261130-163502">
+<script src="grocery-hunt-core.js?v=20261130-163502"></script>
+<script src="grocery-hunt.js?v=20261130-163502"></script>
+<link rel="stylesheet" id="scCss" href="spike-catch.css?v=20261130-163502">
+<script src="ingredient-core.js?v=20261130-163502"></script>
+<script src="food-policy-core.js?v=20261130-163502"></script>
+<script src="food-knowledge-core.js?v=20261130-163502"></script>
+<script src="name-estimate-core.js?v=20261130-163502"></script>
+<script src="food-assess-core.js?v=20261130-163502"></script>
+<script src="food-engine-core.js?v=20261130-163502"></script>
+<script src="spike-core.js?v=20261130-163502"></script>
+<link rel="stylesheet" href="label-photos.css?v=20261130-163502">
+<script src="label-photos-core.js?v=20261130-163502"></script>
+<script src="label-photos.js?v=20261130-163502"></script>
+<link rel="stylesheet" href="food-card.css?v=20261130-163502">
+<script src="food-card-core.js?v=20261130-163502"></script>
+<script src="spike-catch.js?v=20261130-163502"></script>
+<script src="living-bubbles.js?v=20261130-163502"></script>
+<link rel="stylesheet" id="scrCss" href="scan-screens.css?v=20261130-163502">
+<link rel="stylesheet" href="meal-photo.css?v=20261130-163502">
+<link rel="stylesheet" href="meal-journal.css?v=20261130-163502">
+<link rel="stylesheet" href="meal-detail.css?v=20261130-163502">
+<link rel="stylesheet" href="bot-recipe.css?v=20261130-163502">
+<link rel="stylesheet" href="grocery-bucket.css?v=20261130-163502">
+<link rel="stylesheet" id="mpopCss" href="misty-pop.css?v=20261130-163502">
+<link rel="stylesheet" id="mpnCss" href="misty-panels.css?v=20261130-163502">
 <!-- Oct 18: owner tools (kick / delete members). Server-checked: supabase/proposals/owner_admin_20261018.sql -->
-<script src="owner-admin-core.js?v=20261130-151716"></script>
-<script src="owner-admin.js?v=20261130-151716"></script>
+<script src="owner-admin-core.js?v=20261130-163502"></script>
+<script src="owner-admin.js?v=20261130-163502"></script>
 <!-- Nov 5 2026: Settings > Send feedback (voice note, screenshots, text, optionally without name) and the owner's Feedback inbox.
      Server-checked: supabase/proposals/feedback_20261105.sql + supabase/functions/feedback-transcribe -->
-<link rel="stylesheet" href="feedback.css?v=20261130-151716">
-<script src="feedback-core.js?v=20261130-151716"></script>
-<script src="feedback.js?v=20261130-151716"></script>
-<link rel="stylesheet" href="community-remove.css?v=20261130-151716">
-<script src="community-remove-core.js?v=20261130-151716"></script>
-<script src="community-remove.js?v=20261130-151716"></script>
-<script src="misty-bloom.js?v=20261130-151716"></script>
+<link rel="stylesheet" href="feedback.css?v=20261130-163502">
+<script src="feedback-core.js?v=20261130-163502"></script>
+<script src="feedback.js?v=20261130-163502"></script>
+<link rel="stylesheet" href="community-remove.css?v=20261130-163502">
+<script src="community-remove-core.js?v=20261130-163502"></script>
+<script src="community-remove.js?v=20261130-163502"></script>
+<script src="misty-bloom.js?v=20261130-163502"></script>
 <!-- Nov 19 2026: forgot password = Supabase reset link by email; nobody (not Emmanuel) ever sees or sets a password for someone -->
-<script src="pw-reset.js?v=20261130-151716"></script>
+<script src="pw-reset.js?v=20261130-163502"></script>
 <!-- Oct 18: one-page Home ring: eight controls on one true circle round Misty (home-orbit-v2.js, COORD-eight-home.md) -->
-<link rel="stylesheet" id="o8Css" href="home-orbit-v2.css?v=20261130-151716">
-<script src="home-orbit-v2.js?v=20261130-151716"></script>
-<script src="o8-icons.js?v=20261130-151716"></script>
+<link rel="stylesheet" id="o8Css" href="home-orbit-v2.css?v=20261130-163502">
+<script src="home-orbit-v2.js?v=20261130-163502"></script>
+<script src="o8-icons.js?v=20261130-163502"></script>
 <!-- Oct 18: real Sleep (hours, private health store) and Settings blooms on the ring Home (COORD-eight-settings-sleep.md) -->
-<link rel="stylesheet" id="ss2Css" href="home-settings-sleep-v2.css?v=20261130-151716">
-<script src="home-settings-sleep-v2.js?v=20261130-151716"></script>
-<link rel="stylesheet" href="community-me.css?v=20261130-151716">
-<link rel="stylesheet" href="settings-hub.css?v=20261130-151716">
-<link rel="stylesheet" id="ctgCss" href="community-tg.css?v=20261130-151716">
-<script src="community-me.js?v=20261130-151716"></script>
+<link rel="stylesheet" id="ss2Css" href="home-settings-sleep-v2.css?v=20261130-163502">
+<script src="home-settings-sleep-v2.js?v=20261130-163502"></script>
+<link rel="stylesheet" href="community-me.css?v=20261130-163502">
+<link rel="stylesheet" href="settings-hub.css?v=20261130-163502">
+<link rel="stylesheet" id="ctgCss" href="community-tg.css?v=20261130-163502">
+<script src="community-me.js?v=20261130-163502"></script>
 <!-- Oct 22 One UI step 1: the one sheet shell (dark glass, grab, X under the sheet), the profile hub uses it -->
-<link rel="stylesheet" id="oneSheetCss" href="one-sheet.css?v=20261130-151716">
+<link rel="stylesheet" id="oneSheetCss" href="one-sheet.css?v=20261130-163502">
 <!-- Oct 22: "I just ate this" / "I'll eat this" on the Shuffle pick, a right swipe and the cook-along end (ate-this.js) -->
-<link rel="stylesheet" id="ateCss" href="ate-this.css?v=20261130-151716">
-<script src="ate-this.js?v=20261130-151716"></script>
-<link rel="stylesheet" id="mistySayCss" href="misty-say.css?v=20261130-151716">
+<link rel="stylesheet" id="ateCss" href="ate-this.css?v=20261130-163502">
+<script src="ate-this.js?v=20261130-163502"></script>
+<link rel="stylesheet" id="mistySayCss" href="misty-say.css?v=20261130-163502">
 <!-- Oct 18: Fuel / Water / Move / Gap blooms on the ring Home (home-blooms-v2.js, COORD-hb2-integrate.md); the shell mounts it with root = document -->
-<link rel="stylesheet" id="hb2Css" href="home-blooms-v2.css?v=20261130-151716">
-<script src="home-blooms-v2.js?v=20261130-151716"></script>
-<link rel="stylesheet" href="hold-ring.css?v=20261130-151716">
-<script src="hold-ring.js?v=20261130-151716"></script>
+<link rel="stylesheet" id="hb2Css" href="home-blooms-v2.css?v=20261130-163502">
+<script src="home-blooms-v2.js?v=20261130-163502"></script>
+<link rel="stylesheet" href="hold-ring.css?v=20261130-163502">
+<script src="hold-ring.js?v=20261130-163502"></script>
 <!-- Oct 23: one round, symmetrical layout for the secondary bubbles + zoom-out + two-finger tap on Misty opens them all (bloom-ring.js) -->
-<link rel="stylesheet" id="brCss" href="bloom-ring.css?v=20261130-151716">
-<script src="bloom-ring.js?v=20261130-151716"></script>
+<link rel="stylesheet" id="brCss" href="bloom-ring.css?v=20261130-163502">
+<script src="bloom-ring.js?v=20261130-163502"></script>
 <!-- Oct 21 Scan / Fuel / Gap: tapping Gap opens this passive view (time since the last meal, six markers on the hexagon); Deep analyze = in-app AI for a product the barcode did not find -->
-<link rel="stylesheet" id="gvCss" href="gap-view.css?v=20261130-151716">
-<script src="gap-view.js?v=20261130-151716"></script>
+<link rel="stylesheet" id="gvCss" href="gap-view.css?v=20261130-163502">
+<script src="gap-view.js?v=20261130-163502"></script>
 <!-- Oct 23 2026: cycle tracking stage 1, women only and opt-in; the phase as a cell world (cycle-world.js) -->
-<link rel="stylesheet" id="cwCss" href="cycle-world.css?v=20261130-151716">
-<script src="cycle-care-core.js?v=20261130-151716"></script>
-<script src="cycle-world.js?v=20261130-151716"></script>
+<link rel="stylesheet" id="cwCss" href="cycle-world.css?v=20261130-163502">
+<script src="cycle-care-core.js?v=20261130-163502"></script>
+<script src="cycle-world.js?v=20261130-163502"></script>
 <!-- Oct 19: replayable tutorial from Settings > Tutorial; steps live ONLY in tutorial-steps.js (TUTORIAL.md, COORD-tutorial.md) -->
-<link rel="stylesheet" id="ltCss" href="tutorial.css?v=20261130-151716">
-<link rel="stylesheet" id="qtCss" href="quick-tour.css?v=20261130-151716"><!-- Oct 26 Quick tour video (MAYA-HANDOFF 0.38); quick-tour.js loads from apple-ui.js before herb-start.js -->
+<link rel="stylesheet" id="ltCss" href="tutorial.css?v=20261130-163502">
+<link rel="stylesheet" id="qtCss" href="quick-tour.css?v=20261130-163502"><!-- Oct 26 Quick tour video (MAYA-HANDOFF 0.38); quick-tour.js loads from apple-ui.js before herb-start.js -->
 <!-- Oct 19: Settings > Weight & BMI: weigh-in, BMI, body-fat estimate, Then/Now level-up track (body-stats*.js, COORD-stats.md) -->
-<link rel="stylesheet" id="bsCss" href="body-stats.css?v=20261130-151716">
-<script src="body-stats-core.js?v=20261130-151716"></script>
-<script src="body-stats.js?v=20261130-151716"></script>
+<link rel="stylesheet" id="bsCss" href="body-stats.css?v=20261130-163502">
+<script src="body-stats-core.js?v=20261130-163502"></script>
+<script src="body-stats.js?v=20261130-163502"></script>
 <!-- Oct 22: Weight journey: start date, Add weight (backfill/edit/delete), kg/lb, W/M/3M/Y/All/Since start chart, goal line (weight-journey*.js) -->
-<link rel="stylesheet" id="wjCss" href="weight-journey.css?v=20261130-151716">
-<script src="weight-journey-core.js?v=20261130-151716"></script>
-<script src="weight-journey.js?v=20261130-151716"></script>
-<script src="tutorial-steps.js?v=20261130-151716"></script>
-<script src="tutorial.js?v=20261130-151716"></script>
-<link rel="stylesheet" id="nsCss" href="nutri-stats.css?v=20261130-151716">
-<link rel="stylesheet" id="lmCss" href="meal-sheet.css?v=20261130-151716"><!-- Oct 27 calm Log meal sheet -->
-<script src="nutri-stats-core.js?v=20261130-151716"></script>
-<script src="nutri-stats.js?v=20261130-151716"></script>
-<link rel="stylesheet" href="you-stats.css?v=20261130-151716">
-<script src="you-stats-core.js?v=20261130-151716"></script>
-<script src="you-stats.js?v=20261130-151716"></script>
-<link rel="stylesheet" id="fybCss" href="foryou.css?v=20261130-151716">
-<script src="foryou-core.js?v=20261130-151716"></script>
-<script src="inspo-core.js?v=20261130-151716"></script>
-<script src="nibblo-core.js?v=20261130-151716"></script>
-<script src="foryou.js?v=20261130-151716"></script>
+<link rel="stylesheet" id="wjCss" href="weight-journey.css?v=20261130-163502">
+<script src="weight-journey-core.js?v=20261130-163502"></script>
+<script src="weight-journey.js?v=20261130-163502"></script>
+<script src="tutorial-steps.js?v=20261130-163502"></script>
+<script src="tutorial.js?v=20261130-163502"></script>
+<link rel="stylesheet" id="nsCss" href="nutri-stats.css?v=20261130-163502">
+<link rel="stylesheet" id="lmCss" href="meal-sheet.css?v=20261130-163502"><!-- Oct 27 calm Log meal sheet -->
+<script src="nutri-stats-core.js?v=20261130-163502"></script>
+<script src="nutri-stats.js?v=20261130-163502"></script>
+<link rel="stylesheet" href="you-stats.css?v=20261130-163502">
+<script src="you-stats-core.js?v=20261130-163502"></script>
+<script src="you-stats.js?v=20261130-163502"></script>
+<link rel="stylesheet" id="fybCss" href="foryou.css?v=20261130-163502">
+<script src="foryou-core.js?v=20261130-163502"></script>
+<script src="inspo-core.js?v=20261130-163502"></script>
+<script src="nibblo-core.js?v=20261130-163502"></script>
+<script src="foryou.js?v=20261130-163502"></script>
 <!-- Nov 11 2026: the bot's meal ideas left For You; one idea card behind a notification (cook it or close it) -->
-<link rel="stylesheet" href="nibblo-idea.css?v=20261130-151716">
-<script src="nibblo-idea-core.js?v=20261130-151716"></script>
-<script src="nibblo-idea.js?v=20261130-151716"></script>
-<script src="foryou-stay.js?v=20261130-151716"></script>
-<script src="foryou-bar.js?v=20261130-151716"></script><!-- Nov 21 2026: the For You circle row comes back on the way up -->
-<link rel="stylesheet" id="gnCss" href="glass-nav.css?v=20261130-151716">
-<link rel="stylesheet" id="cshCss" href="cook-shop.css?v=20261130-151716">
-<link rel="stylesheet" id="symCss" href="sym-home.css?v=20261130-151716">
-<script src="sym-home.js?v=20261130-151716"></script>
-<link rel="stylesheet" id="secCss" href="section-nav.css?v=20261130-151716">
-<script src="section-nav.js?v=20261130-151716"></script>
-<link rel="stylesheet" href="circle-games.css?v=20261130-151716">
-<script src="circle-games.js?v=20261130-151716"></script>
-<link rel="stylesheet" href="sheet-style.css?v=20261130-151716">
-<link rel="stylesheet" href="bottom-close.css?v=20261130-151716">
-<script src="bottom-close.js?v=20261130-151716"></script>
+<link rel="stylesheet" href="nibblo-idea.css?v=20261130-163502">
+<script src="nibblo-idea-core.js?v=20261130-163502"></script>
+<script src="nibblo-idea.js?v=20261130-163502"></script>
+<script src="foryou-stay.js?v=20261130-163502"></script>
+<script src="foryou-bar.js?v=20261130-163502"></script><!-- Nov 21 2026: the For You circle row comes back on the way up -->
+<link rel="stylesheet" id="gnCss" href="glass-nav.css?v=20261130-163502">
+<link rel="stylesheet" id="cshCss" href="cook-shop.css?v=20261130-163502">
+<link rel="stylesheet" id="symCss" href="sym-home.css?v=20261130-163502">
+<script src="sym-home.js?v=20261130-163502"></script>
+<link rel="stylesheet" id="secCss" href="section-nav.css?v=20261130-163502">
+<script src="section-nav.js?v=20261130-163502"></script>
+<link rel="stylesheet" href="circle-games.css?v=20261130-163502">
+<script src="circle-games.js?v=20261130-163502"></script>
+<link rel="stylesheet" href="sheet-style.css?v=20261130-163502">
+<link rel="stylesheet" href="bottom-close.css?v=20261130-163502">
+<script src="bottom-close.js?v=20261130-163502"></script>
 </body>
 <script src="cook-tab-order.js?v=20261028-kochen2"></script><!-- Oct 26 (MAYA-HANDOFF 0.29): Cook tab order, kept apart from the stamped script list so parallel releases do not clash -->
 </html>

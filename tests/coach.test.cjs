@@ -55,7 +55,6 @@ test('Split mode: warm-up, Day A legs / Day B upper body, 3 sets with 90 s rest,
     assert.deepStrictEqual(B.steps.filter(s => s.block === 'day_b').map(s => s.id), ['one_arm_row', 'one_arm_floor_press', 'one_arm_shoulder_press', 'lateral_raise', 'db_curl', 'overhead_triceps_ext']);
     const row = B.steps.find(s => s.id === 'one_arm_row'); assert.deepStrictEqual([row.sets, row.rest, row.lo, row.hi, row.sides], [3, 90, 8, 12, 2]);
     assert.strictEqual(A.steps[A.steps.length - 1].id, 'walk_block');
-    assert.match(CO, /if \(enough && LV\.s\.kind !== 'daily'\) ST\.splitNext = LV\.s\.kind === 'A' \? 'B' : 'A';/);
     assert.strictEqual(C.defaultMode('muscle'), 'split'); assert.strictEqual(C.defaultMode('healthy'), 'daily');
 });
 
@@ -70,7 +69,7 @@ test('limitations never show a move the person cannot do; one-arm moves run on t
     assert.ok(!C.build(LIB, P({ limits: ['left_arm'], hang: true, level: 3 }), {}).steps.some(s => s.id === 'dead_hang'), 'both_arms hidden');
     const bal = C.build(LIB, P({ limits: ['balance'], level: 3 }), {}); assert.ok(bal.steps.every(s => !s.dose.eyes), 'no eyes-closed with balance care');
     assert.ok(!C.build(LIB, P({ equip: [] }), {}).steps.some(s => s.id === 'banded_tke'), 'no band, no banded move');
-    for (const k2 of ['left_arm', 'right_arm', 'knees', 'wheelchair', 'lower_back']) assert.doesNotMatch(CO.split('function enter()')[1].split('function bot()')[0], new RegExp("t\\('l_" + k2), 'the voice never says ' + k2);
+    for (const k2 of ['left_arm', 'right_arm', 'knees', 'wheelchair', 'lower_back']) assert.doesNotMatch(CO.split('function blocks(steps)')[1].split('const PARTS')[0], new RegExp("t\\('l_" + k2), 'the session never names ' + k2);
 });
 
 test('auto-progression: top of the range and Easy adds weight and resets reps; Right adds a rep; Hard keeps it', () => {
@@ -79,7 +78,7 @@ test('auto-progression: top of the range and Easy adds weight and resets reps; R
     assert.strictEqual(C.progress({}, Object.assign({}, st, { target: 9 }), [1, 2, 3].map(() => ({ reps: 9, w: 10, rating: 'right' }))).target, 10);
     assert.deepStrictEqual((({ w, target }) => ({ w, target }))(C.progress({}, Object.assign({}, st, { target: 9 }), [{ reps: 9, rating: 'hard' }, { reps: 7, rating: 'right' }])), { w: 10, target: 9 });
     assert.strictEqual(C.incFor(6), 1); assert.strictEqual(C.incFor(12), 2);
-    assert.match(CO, /t\('target', \{ w: st\.weight \+ ' kg '/, '"Today: 12 kg row. Beat 10 reps."');
+    assert.match(CO, /if \(st\.weight\) parts\.push\(st\.weight \+ ' ' \+ t\('kg'\)\);/, 'the weight and the reps to beat are shown with the move');
 });
 
 test('baseline tests: floor score, balance, 30-s sit-to-stand, 3-min walk -> 4 bars and a starting level; retest after 30 days', () => {
@@ -100,19 +99,51 @@ test('the week: hard sets per muscle and their colours; the level-up question af
     assert.strictEqual(s2, s1, 'the body changes at most once a week');
 });
 
-test('the screens: one gold Start my day above the machines, the TODAY target is today\'s session, the live coach, voice, done, share, body, all in three languages', () => {
+test('the screens: one gold Start my day above the machines, the TODAY target is today\'s session, all in three languages', () => {
     assert.match(GYM, /\(W\.LowiCoach && W\.LowiCoach\.heroHTML \? W\.LowiCoach\.heroHTML\(\) : ''\) \+[^\n]*\n\s+'<p class="gy-tap">'/);
     assert.match(GYM, /const cg = W\.LowiCoach && W\.LowiCoach\.goal \? \+W\.LowiCoach\.goal\(\) \|\| 0 : 0; if \(cg\) c\.goal = cg;/);
     assert.match(IDX, /<link rel="stylesheet" href="coach\.css\?v=[^"]+"><script src="coach-core\.js\?v=[^"]+"><\/script><script src="coach\.js\?v=[^"]+"><\/script>/);
     assert.match(SW, /STATIC\.push\("coach\.css", "coach-core\.js", "coach\.js", "coach-library\.json"\)/, 'works offline');
     assert.match(CO, /fetch\(url, \{ cache: 'no-cache' \}\)/, 'content updates without an app update');
-    assert.match(CO, /navigator\.wakeLock\.request\('screen'\)/, 'the screen stays awake');
-    assert.match(CO, /\['easy', 'right', 'hard'\]\.map/); assert.match(CO, /if \(p\.k === 'rate'\) return rate\('right'\);/, 'no tap = Right, hands-free');
-    assert.match(CO, /W\.MOVE\.record\(\{ fmt: 'coach', name: 'Start my day'/, 'saved and rewarded through the Move screen');
-    assert.match(CO, /cv\.width = 1080; cv\.height = 1920;/, '9:16 share card');
     assert.match(CO, /<span class="co-simt">' \+ esc\(t\('sim'\)\)/, 'the body is labelled Simulation');
     for (const [k, v] of Object.entries(require('vm').runInNewContext('(' + CO.match(/const T = (\{[\s\S]*?\n    \});/)[1] + ')'))) assert.ok(Array.isArray(v) && v.length === 3 && v.every(Boolean), k);
     assert.match(CSS, /prefers-reduced-motion: reduce/);
+});
+
+/* 30 Nov 2026, evening, Emmanuel (screenshots of the coach screen next to the Move player): "what you made is ... so confusing. We already
+   had a good one where we could actually see our coach basically doing the things ... just use what we already have ... the stick man ...
+   We don't even have to read ... We can just look ... if the people want to, they can do each one separately or the whole set ... If I
+   update the muscle man, it updates for all of them in ... my whole fitness virtual gym." */
+test('the routine plays in the gym\'s own player with the one stick figure; every exercise names a figure move that exists', () => {
+    assert.doesNotMatch(CO, /function liveStart|class="co-live|data-coach="rate"/, 'no separate coach screen any more');
+    assert.match(CO, /W\.MOVE\.play\(\{ blocks: B \}, name, r => played\(s, steps, B, r, !part\)\)/);
+    assert.match(IDX, /window\.MOVE = \{play:\(plan, name, onDone\) => start\("coach", 0, \{plan, name, onDone\}\),/);
+    assert.match(IDX, /const plan = opts\.plan \? \(function \(pl\)/, 'the player takes a ready routine');
+    assert.match(IDX, /\$\("#mv-name"\)\.textContent = b\.n \|\| /, 'with the coach\'s own names and cues');
+    const moves = new Set([...IDX.matchAll(/\n  ([a-z_]+): \{n:"/g)].map(m => m[1]));
+    for (const e of LIB.exercises) assert.ok(moves.has(e.figure), e.id + ' -> figure ' + e.figure);
+    for (const ph of X.walk_block.phases) if (ph.figure) assert.ok(moves.has(ph.figure), ph.figure);
+    assert.match(IDX, /else if \(tread && base === "walk"\) p = /, 'standing moves never stand on the treadmill');
+    const MP = read('move-player.js'); for (const k of ['squat_hold', 'wall_sit', 'calf_stand', 'split_squat', 'wall_push', 'row_bent']) assert.match(MP, new RegExp(k + ": '"), 'body zone for ' + k);
+});
+
+test('one part on its own: Bed, Mobility, Chair, Wall, Weights, Walk under Start my day, each plays only its station', () => {
+    assert.match(CO, /const PARTS = \[\['bed', \['bed'\]\], \['mobility', \['mobility', 'warmup'\]\], \['chair', \['chair'\]\], \['wall', \['wall', 'optional', 'cooldown'\]\], \['weights', \['day_a', 'day_b'\]\], \['walk', \['walk', 'finisher'\]\]\];/);
+    assert.match(CO, /data-coach="part" data-v="' \+ k \+ '"/);
+    assert.match(CO, /if \(a === 'part'\) return play\(v\);/);
+    assert.match(CO, /if \(whole && s\.kind !== 'daily' && \(r\.complete \|\| \(r\.elapsed \|\| 0\) >= total \* 0\.5\)\) ST\.splitNext/, 'only the whole routine moves the A/B day on');
+});
+
+test('the blocks: every set and side is one block the figure shows, with short rests; the walk keeps its phases', () => {
+    const W = { LowiCoachCore: C, LowiFig: { MOVES: new Proxy({}, { get: (o, k) => ({ base: /bed|bridge|heel_slide|side_leg|twist|ankle_pump|dead_bug|chest_press|legs_up/.test(k) ? 'bed' : 'stand' }) }) }, localStorage: { getItem: () => null, setItem() { } } };
+    const D = { createElement: () => ({ style: {}, setAttribute() { }, classList: { add() { } } }), addEventListener() { }, querySelector: () => null, documentElement: { lang: 'en', classList: { add() { }, remove() { } } }, body: { appendChild() { } } };
+    W.fetch = () => Promise.resolve({ ok: true, json: () => LIB }); W.speechSynthesis = null;
+    new Function('window', 'document', 'fetch', 'URL', CO.replace("(typeof window !== 'undefined' ? window : null, typeof document !== 'undefined' ? document : null)", '(window, document)'))(W, D, W.fetch, function (u) { this.href = u; });
+    const s = C.build(LIB, P({ mode: 'split' }), { splitNext: 'B' }), B = W.LowiCoach._blocks(s.steps);
+    const row = B.filter(b => b.cid === 'one_arm_row' && b.type === 'work'); assert.strictEqual(row.length, 6, '3 sets x 2 arms');
+    assert.ok(B.some(b => b.type === 'rest' && b.dur === 90), '90 s rest between sets');
+    const walk = B.filter(b => b.cid === 'walk_block'); assert.deepStrictEqual(walk.map(b => b.dur), [60, 180, 60]);
+    assert.ok(B.every(b => b.move && b.dur > 0));
 });
 
 test('content rules: no spot fat-loss, no life-extension claims; mobility helps joints and range of motion', () => {

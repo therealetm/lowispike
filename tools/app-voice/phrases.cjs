@@ -80,7 +80,7 @@ function harvest(newsOnly) {
     for (let k = 2; k <= 15; k++) tri('guide', { en: k + ' new things in this update. Want me to show you each one?', de: k + ' neue Sachen in diesem Update. Soll ich dir jede zeigen?', es: k + ' novedades en esta versión. ¿Te enseño cada una?' });
 
     /* ---- Move player, Audio mode, Listen and learn (English) ---- */
-    const mvAt = html.indexOf('window.MOVE = {showTab');
+    const mvAt = html.indexOf('window.MOVE = {');
     const MOVES = literalAt(html, html.lastIndexOf('const MOVES = {', mvAt), 'Move MOVES');
     const FORMATS = literalAt(html, html.lastIndexOf('const FORMATS = {', mvAt), 'Move FORMATS');
     const BODY = literalAt(html, html.lastIndexOf('const BODY = {', mvAt), 'Move BODY');

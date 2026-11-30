@@ -56,7 +56,11 @@
         walk_raise: 'walkarms', shoulder_roll: 'shoulders', pullover: 'shoulders', reach_slow: 'shoulders', bed_reach: 'shoulders',
         chest_press: 'chest', dead_bug: 'corelimbs', lying_twist: 'core', seat_twist: 'core', cat_cow: 'core',
         bed_breath: 'breath', child_pose: 'breath', neck_roll: 'neck', rest_seat: 'rest', rest_bed: 'rest',
-        walk_easy: 'walk', walk_brisk: 'walk', walk_cool: 'walk'
+        walk_easy: 'walk', walk_brisk: 'walk', walk_cool: 'walk',
+        /* 30 Nov 2026: the standing moves (Start my day) */
+        rest_stand: 'rest', squat_hold: 'squat', wall_sit: 'squat', calf_stand: 'calves', tib_raise: 'calves', lunge_side: 'squat', split_squat: 'squat', one_leg: 'legs', one_leg_squat: 'squat',
+        wall_push: 'chest', wall_rot: 'shoulders', tke: 'thighs', pogo: 'calves', heel_toe: 'legs', rdl_one: 'glutes', kneel_back: 'thighs', kneel_sit: 'legs', row_bent: 'biceps',
+        press_stand: 'shoulders', raise_stand: 'shoulders', curl_stand: 'biceps', tri_ext: 'punch', hang: 'shoulders', legs_up: 'rest'
     };
     function zoneOf(id, m, type) {
         if (type === 'rest') return (m && m.base === 'walk') ? 'walk' : 'rest';
@@ -84,7 +88,11 @@
         ankle_pump: 'ankle-pump', bridge: 'glute-bridge', heel_slide: 'heel-slide', leg_raise: 'leg-raise', bed_march: 'lying-march',
         chest_press: 'chest-press', pullover: 'overhead-reach', bed_reach: 'reach', bed_breath: 'breathing', rest_bed: 'rest',
         knee_hug: 'knee-hug', lying_twist: 'twist', pelvic_tilt: 'glute-bridge', dead_bug: 'dead-bug', clam: 'clam', side_leg: 'side-leg-raise',
-        cat_cow: 'cat-cow', child_pose: 'stretch', neck_roll: 'stretch', shoulder_roll: 'shoulder-roll', sit_stand: 'squat', seat_twist: 'twist'
+        cat_cow: 'cat-cow', child_pose: 'stretch', neck_roll: 'stretch', shoulder_roll: 'shoulder-roll', sit_stand: 'squat', seat_twist: 'twist',
+        /* 30 Nov 2026: the standing moves (Start my day) */
+        rest_stand: 'rest', squat_hold: 'squat', wall_sit: 'squat', calf_stand: 'heel-raise', tib_raise: 'toe-lift', lunge_side: 'squat', split_squat: 'squat', one_leg: 'balance', one_leg_squat: 'squat',
+        wall_push: 'chest-press', wall_rot: 'twist', tke: 'leg-extension', pogo: 'heel-raise', heel_toe: 'walk', rdl_one: 'hinge', kneel_back: 'stretch', kneel_sit: 'stretch', row_bent: 'row',
+        press_stand: 'overhead-press', raise_stand: 'front-raise', curl_stand: 'bicep-curl', tri_ext: 'overhead-press', hang: 'reach', legs_up: 'rest'
     };
     /* where the move happens: a glass platform (standing), a glass pouf (seated), a glass bed (lying or sitting up in bed),
        a glass mat (hands and knees) */

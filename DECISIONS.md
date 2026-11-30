@@ -2140,3 +2140,20 @@ Built as specified, all six build steps in one release (he asked to complete it 
   shape from height / weight / waist / volume changing at most once a week, always labelled Simulation; optional monthly photo beside it.
 - Content: coach-library.json (fetched fresh, last good copy kept, precached for offline), EN/DE/ES names and cues; no spot fat-loss or
   life-extension claims; mobility "helps joints and range of motion". Voice v1 = the phone's own text-to-speech.
+
+## 30 Nov 2026 (late): Start my day plays in the gym's own player with the stick figure (replaces the separate coach screen)
+Emmanuel (screenshots of the coach screen beside the Move player): "what you made is ... so confusing. We already had a good one where we
+could actually see our coach basically doing the things ... just use what we already have ... the stick man ... We don't even have to
+read ... We can just look ... they can do each one separately or the whole set ... If I update the muscle man, it updates for all".
+- The separate live coach screen (body chart, rating buttons, own done screen and share card) is gone. Start my day turns today's routine
+  into the Move player's own timeline (MOVE.play): the same stick figure / glass body shows every move, same timer, voice, pause, skip,
+  +5, saving and XP. Each set and side is one block; short rests between; the coach's names and cues show on the player.
+- Under the button: "Or one part" (Bed, Mobility, Chair, Wall, Weights, Walk, only the parts in today's routine, with minutes); each plays
+  that station alone. Only the whole routine moves the Split A/B day on.
+- One figure for the whole gym: every exercise in coach-library.json names a move ("figure") of index.html MOVES. 24 new standing moves
+  (squat hold, wall sit, calf and toe raises, lunges, split squat, one-leg balance / squat, wall push-up, wall rotation, knee
+  straightening, pogo hops, heel-to-toe, one-leg hinge, kneeling moves, row, press, raise, curl, triceps, hang, legs up the wall) on a new
+  "stand" base (a floor, never the treadmill). Changing the figure changes every session.
+- Kept: the 45-second setup, the 4 checks and the monthly retest, Daily <= 25 min, limitations and equipment swaps, progression (sets that
+  ran count as Right: +1 rep / weight as in the spec), My body (weekly muscle map, simulation, photo), coach settings. The level question
+  shows on the gym after a week of easy sets (no rating taps any more, so it rarely fires; it stays for later).

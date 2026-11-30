@@ -43,3 +43,14 @@ test('the app: adding family from LOWiSPIKE asks them (with one push), the asked
     assert.match(JS, /await API\.answer\(o, a === 'join'\);/);
     assert.match(JS, /'<label class="tol-keepsw tol-gonesw"><input type="checkbox" name="g"'/, 'passed away without a year');
 });
+
+test('family on LOWiSPIKE: the birth year comes from their account and the passing from the keeper rule, never typed; only between connected family, only the year', () => {
+    const F = read('supabase/proposals/life_tree_facts_20261130.sql');
+    assert.match(F, /substring\(\(\(v::jsonb\)->'user'->>'bday'\) from '\^\(\\d\{4\}\)'\)/, 'only the year');
+    assert.match(F, /exists \(select 1 from life_tree t2 where t2\.owner = t\.person and t2\.person = auth\.uid\(\)\)/);
+    assert.match(F, /l\.status = 'joined'/);
+    assert.match(F, /gone := legacy_released\(r\.person\);/);
+    assert.match(JS, /const goneHTML = \(\) => friend \|\| draft\.person \? '' :/);
+    assert.match(JS, /\(edit && !draft\.person \? '<div class="tol-two">/);
+    assert.match(JS, /fromAcct: \['Birthday and passing come from their LOWiSPIKE account/);
+});

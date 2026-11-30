@@ -2087,3 +2087,9 @@ every way to make something), name and bio (3 lines, tap for all), Edit profile 
 of round tools like highlights (New, Drafts, Clip, Spoken, Food, AI photo, Link), and icon tabs B-rolls · Inspo · Spoken that also change
 with a sideways swipe. No search bar, pills or floating ＋ on the profile. The B-roll settings (style, language, title, text size) sit
 in one closed "⚙︎" row; Spoken has one main button, ＋ and ⋯.
+
+## 30 Nov 2026 (later): no typing what an account already knows
+Emmanuel: "we already have that data, so we can just use it ... why should I manually [say] when they passed away? We already have that
+mechanism". Family with a LOWiSPIKE account: the birth year comes from their own account (life_tree_facts, only the year, only between
+family who joined trees or have each other in their trees) and their passing from the keeper rule (legacy_released). The Born / Passed
+away fields and the "Has passed away" switch are only for people without an account.

@@ -18,6 +18,7 @@
     const S = {
         title: ['Tree of Life', 'Baum des Lebens', 'Árbol de la vida'],
         back: ['Back', 'Zurück', 'Atrás'],
+        fromAcct: ['Birthday and passing come from their LOWiSPIKE account, you do not type them.', 'Geburtstag und Tod kommen aus ihrem LOWiSPIKE-Account, du tippst sie nicht ein.', 'El cumpleaños y el fallecimiento vienen de su cuenta de LOWiSPIKE, no los escribes.'],
         goneQ: ['Has passed away', 'Ist verstorben', 'Ha fallecido'],
         viaOf: ['{n}\'s {r}', '{r} von {n}', '{r} de {n}'],
         fromTree: ['From {n}\'s tree', 'Aus dem Baum von {n}', 'Del árbol de {n}'],
@@ -124,6 +125,7 @@
         /* 30 Nov 2026: joined trees (life_tree_family_20261130.sql) */
         async asks() { const c = await sbc(); if (!c) return []; return ok(await c.sb.rpc('life_tree_asks')) || []; },
         async answer(asker, yes) { const c = await sbc(); if (!c) throw new Error('offline'); return ok(await c.sb.rpc('life_tree_answer', { asker, yes })); },
+        async facts() { const c = await sbc(); if (!c) return []; return ok(await c.sb.rpc('life_tree_facts')) || []; },
         async joined() { const c = await sbc(); if (!c) return []; return ok(await c.sb.rpc('life_tree_joined')) || []; },
         async links() { const c = await sbc(); if (!c) return []; return ok(await c.sb.from('life_tree_links').select('a,b,status')) || []; },
         async ask(to) {
@@ -183,8 +185,13 @@
                 const t2 = !t.length && st.imported ? await API.tree() : t;
                 st.tree = t2.map(r => Object.assign(C().clean(r) || {}, { id: r.id })).filter(p => p && p.name);
                 const ppl = await API.people(); st.ppl = {}; (ppl || []).forEach(p => { st.ppl[p.id] = p; });
-                const res = await Promise.all([API.items(), API.keepings(), API.inbox(), API.state(), API.asks(), API.joined(), API.links()].map(p => p.catch(() => null)));
+                const res = await Promise.all([API.items(), API.keepings(), API.inbox(), API.state(), API.asks(), API.joined(), API.links(), API.facts()].map(p => p.catch(() => null)));
                 st.items = res[0] || []; st.keep = res[1] || []; st.inbox = res[2] || []; st.mine = res[3]; st.asks = res[4] || []; st.joined = res[5] || []; st.links = res[6] || [];
+                /* 30 Nov 2026 (Emmanuel: "we already have that data, so we can just use it ... why should I manually [say] when they passed
+                   away? We already have that mechanism"): family on LOWiSPIKE get their birth year from their own account and their passing
+                   from the keeper rule (life_tree_facts), never typed in */
+                const F = {}; (res[7] || []).forEach(f => { F[f.person] = f; });
+                st.tree.forEach(p => { const f = p.person && F[p.person]; if (!f) return; p.acct = true; if (f.born) p.born = f.born; p.gone = !!f.gone; p.died = f.gone ? (f.died || p.died) : null; });
                 st.loaded = true; cacheSave();
             }
         } catch (e) { } finally { st.busy = false; }
@@ -428,10 +435,11 @@
         if (!edit && !friend && draft.person && draft.keepTouched == null) draft.keeper = true;
         /* one title per person (30 Nov 2026), grouped so the list stays easy to scan */
         const relBtns = () => friend ? '' : C().GROUPS.map(g => '<h3 class="tol-rgh">' + esc(g[1][li()]) + '</h3><div class="tol-rels">' + C().offered(g[0]).map(r => '<button type="button" class="tol-rel' + (draft.rel === r[0] ? ' on' : '') + '" data-rel="' + r[0] + '" aria-pressed="' + (draft.rel === r[0]) + '">' + esc(C().choiceLabel(r[0], li())) + '</button>').join('') + '</div>').join('');
-        const goneHTML = () => friend ? '' : '<label class="tol-keepsw tol-gonesw"><input type="checkbox" name="g"' + (draft.gone || draft.died ? ' checked' : '') + '><span><b>' + esc(tr('goneQ')) + '</b></span></label>';
+        const goneHTML = () => friend || draft.person ? '' : '<label class="tol-keepsw tol-gonesw"><input type="checkbox" name="g"' + (draft.gone || draft.died ? ' checked' : '') + '><span><b>' + esc(tr('goneQ')) + '</b></span></label>';
         const keepHTML = () => draft.person && !(friend && !draft.keeper) ? '<label class="tol-keepsw"><input type="checkbox" name="k"' + (draft.keeper ? ' checked' : '') + '><span><b>' + IC.shield + esc(tr('keeper')) + '</b><small>' + esc(tr('keeperSub')) + '</small></span></label>' : '';
         const sh = openSheet('<h2>' + esc(friend ? draft.name : tr('how', { n: draft.name })) + '</h2>' + (friend ? '' : relBtns()) + goneHTML() + keepHTML() +
-            (edit ? '<div class="tol-two"><label class="tol-lab">' + esc(tr('born')) + '<input class="tol-in" name="b" inputmode="numeric" maxlength="4" value="' + esc(draft.born || '') + '"></label><label class="tol-lab">' + esc(tr('died')) + '<input class="tol-in" name="d" inputmode="numeric" maxlength="4" value="' + esc(draft.died || '') + '"></label></div>' : '') +
+            (draft.person && !friend ? '<p class="tol-small">' + esc(tr('fromAcct')) + '</p>' : '') +
+            (edit && !draft.person ? '<div class="tol-two"><label class="tol-lab">' + esc(tr('born')) + '<input class="tol-in" name="b" inputmode="numeric" maxlength="4" value="' + esc(draft.born || '') + '"></label><label class="tol-lab">' + esc(tr('died')) + '<input class="tol-in" name="d" inputmode="numeric" maxlength="4" value="' + esc(draft.died || '') + '"></label></div>' : '') +
             '<button type="button" class="tol-big" data-sh="save"' + (draft.rel ? '' : ' disabled') + '>' + esc(tr('save')) + '</button>' +
             (edit ? (draft.person ? '<button type="button" class="tol-ghost" data-sh="profile">' + esc(tr('profile')) + '</button>' : '') + '<button type="button" class="tol-ghost tol-grave" data-sh="remove">' + esc(tr('remove')) + '</button>' : ''), async e => {
             const r = e.target.closest('[data-rel]');
@@ -441,7 +449,8 @@
             if (!e.target.closest('[data-sh="save"]') || !draft.rel) return;
             const kb = sh.querySelector('[name="k"]'); draft.keeper = !!(kb && kb.checked);
             const gb = sh.querySelector('[name="g"]'); draft.gone = !!(gb && gb.checked);
-            if (edit) { const v = k => { const x = sh.querySelector('[name="' + k + '"]'); return x ? x.value.trim() : ''; }; draft.born = v('b') || null; draft.died = v('d') || null; }
+            if (edit && !draft.person) { const v = k => { const x = sh.querySelector('[name="' + k + '"]'); return x ? x.value.trim() : ''; }; draft.born = v('b') || null; draft.died = v('d') || null; }
+            if (draft.person) { const o0 = st.tree.find(x => x.id === edit); draft.born = o0 && !o0.acct ? o0.born : null; draft.died = null; draft.gone = false; }   /* their account says it */
             const row = C().clean(draft); if (!row) return;
             const out = { name: row.name, rel: row.rel, born: row.born, died: row.died, gone: !!(draft.gone || row.died), keeper: row.keeper, person: row.person, photo: row.photo || null };
             try {

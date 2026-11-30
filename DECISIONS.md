@@ -2157,3 +2157,14 @@ read ... We can just look ... they can do each one separately or the whole set .
 - Kept: the 45-second setup, the 4 checks and the monthly retest, Daily <= 25 min, limitations and equipment swaps, progression (sets that
   ran count as Right: +1 rep / weight as in the spec), My body (weekly muscle map, simulation, photo), coach settings. The level question
   shows on the gym after a week of easy sets (no rating taps any more, so it rarely fires; it stays for later).
+
+## 30 Nov 2026 (late): Spoken records reliably: the phone's own camera, a microphone button, saving from the file itself
+Emmanuel: "It's lagging when I save ... very, very low quality. And there's no sound ... If I need to use the iPhone phone recorder to record
+first ... fine ... a microphone button somewhere ... clearly ... on or off ... hearing myself" right after stopping.
+- Phone camera (next to the round button) opens the phone's own camera (input capture): full quality, sound always. Upload (tool row)
+  takes a video from Photos. The app plays it at once with sound and puts the text on it.
+- The microphone button (top right): On with bars that move with the voice (read from the very track that is recorded), Off, or Allow.
+  The microphone is only opened again when it is gone, never swapped mid-take.
+- Saving reads the file (vendor mp4box.js 0.5.3, BSD-3): each picture decoded (VideoDecoder), turned upright, text drawn, encoded again
+  at 1080x1920 (VideoEncoder), the sound copied byte for byte (no re-recording, no sound encoder). Faster than real time in tests, no
+  dropped frames. The old real-time way stays only for phones without WebCodecs or for WebM.

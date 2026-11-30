@@ -57,7 +57,9 @@
     handOnly: ['No sound found to listen to. Cut by hand: play, tap ✂︎ Cut here where you want a cut, then tap a piece to remove it.', 'Kein Ton zum Anhören gefunden. Schneide von Hand: abspielen, ✂︎ Hier schneiden tippen, dann ein Stück antippen zum Entfernen.', 'No hay sonido para escuchar. Corta a mano: reproduce, toca ✂︎ Cortar aquí y luego toca un trozo para quitarlo.'],
     aiHand: ['The AI could not write the words. Your pieces are below by time: tap one to remove it, or ✂︎ Cut here.', 'Die KI konnte die Wörter nicht schreiben. Deine Stücke stehen unten nach Zeit: antippen zum Entfernen, oder ✂︎ Hier schneiden.', 'La IA no pudo escribir las palabras. Tus trozos están abajo por tiempo: toca uno para quitarlo, o ✂︎ Cortar aquí.'],
     split: ['✂︎ Cut here', '✂︎ Hier schneiden', '✂︎ Cortar aquí'], splitNo: ['Move to the middle of a piece first.', 'Geh erst in die Mitte eines Stücks.', 'Ve primero al medio de un trozo.'], keepAll: ['Keep all', 'Alles behalten', 'Dejar todo'],
-    newS: ['New text', 'Neuer Text', 'Texto nuevo'], recS: ['Record', 'Aufnehmen', 'Grabar'], saveS: ['Save', 'Sichern', 'Guardar'], bgShort: ['Making…', 'Wird gemacht…', 'Creando…'],
+    newS: ['New text', 'Neuer Text', 'Texto nuevo'], uploadS: ['Upload', 'Hochladen', 'Subir'], phoneCam: ['Phone camera', 'Handy-Kamera', 'Cámara del móvil'],
+    micOn: ['Microphone on', 'Mikrofon an', 'Micrófono encendido'], micOff: ['Microphone off: this video records no sound', 'Mikrofon aus: dieses Video nimmt keinen Ton auf', 'Micrófono apagado: este vídeo no graba sonido'], micNone: ['No microphone. Tap to allow it.', 'Kein Mikrofon. Tippen zum Erlauben.', 'Sin micrófono. Toca para permitirlo.'],
+    micOnS: ['Mic on', 'Mikro an', 'Micro sí'], micOffS: ['Mic off', 'Mikro aus', 'Micro no'], micNoneS: ['Allow mic', 'Mikro erlauben', 'Permitir micro'], recS: ['Record', 'Aufnehmen', 'Grabar'], saveS: ['Save', 'Sichern', 'Guardar'], bgShort: ['Making…', 'Wird gemacht…', 'Creando…'],
     vGrid: ['▦ Grid', '▦ Raster', '▦ Cuadrícula'], vFeed: ['▶ For You', '▶ Für dich', '▶ Para ti'], tapSound: ['Tap for sound', 'Tippen für Ton', 'Toca para sonido'],
     saveAll: ['Save all ({n})', 'Alle sichern ({n})', 'Guardar todo ({n})'], saveRaw: ['Save the original', 'Original sichern', 'Guardar el original'],
     bgNote: ['It is kept and finished in the background. Record the next one, save later.', 'Es wird behalten und im Hintergrund fertig gemacht. Nimm das nächste auf, sichere später.', 'Se guarda y se termina en segundo plano. Graba el siguiente y guarda después.'],
@@ -254,7 +256,10 @@
     text: '<svg viewBox="0 0 24 24"><path d="M4 7V5h16v2M12 5v14M9 19h6"/></svg>',
     photo: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 8"/></svg>',
     notes: '<svg viewBox="0 0 24 24"><path d="M5 4h14v11l-5 5H5z"/><path d="M14 20v-5h5M8.5 9h7M8.5 12.5h4"/></svg>',
-    renew: '<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>'
+    renew: '<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>',
+    upload: '<svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>',
+    phone: '<svg viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><circle cx="12" cy="11" r="3"/><path d="M10 18.5h4"/></svg>',
+    mic: '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>'
   };
 
   function openRec(i) {
@@ -264,6 +269,8 @@
     el.addEventListener('scroll', function () { if (el.scrollLeft || el.scrollTop) el.scrollLeft = el.scrollTop = 0; });   /* the wider-than-screen frame never slides */
     REC = {el: el, i: i, face: 'user', stream: null, rec: null, parts: [], state: 'idle', ms: 0, t0: 0, v: D.createElement('video'), clk: 0, down: 0, blob: null, url: '', flash: false, notes: false, nedit: false, remote: false};
     REC.v.playsInline = true; REC.v.muted = true; REC.v.setAttribute('playsinline', ''); REC.v.setAttribute('muted', '');
+    /* the meter's sound reader starts on this tap (phones only start sound from a tap) */
+    try { var AC = W.AudioContext || W.webkitAudioContext; REC.ac = new AC(); if (REC.ac.resume) REC.ac.resume(); } catch (e) { }
     recPaint(); startCam();
   }
   function cur() { return texts()[REC.i] || {text: ''}; }
@@ -287,16 +294,60 @@
     el.className = 'sp-rec' + (idle ? ' sp-idle' : '') + (live ? ' sp-live' : '') + (R.notes ? ' sp-nopen' : '');
     el.innerHTML = '<div class="sp-stage"><div class="sp-cam' + (R.face === 'user' ? ' mir' : '') + '"></div>' + (R.flash && R.face === 'user' ? '<div class="sp-flash" aria-hidden="true"></div>' : '') + overlay(x.text) + '</div>' +
       '<div class="sp-top"><button class="sp-ic" data-sp="rclose" aria-label="' + esc(t('back')) + '">✕</button>' +
-      '<span class="sp-n">' + (idle && !R.ms ? (R.i + 1) + ' / ' + n : '<span class="sp-pill' + (live ? ' on' : '') + '"><b></b><span class="sp-time">' + clock(R.ms + (live ? Date.now() - R.t0 : 0)) + '</span></span>') + '</span><span class="sp-ic sp-ghost"></span></div>' +
+      '<span class="sp-n">' + (idle && !R.ms ? (R.i + 1) + ' / ' + n : '<span class="sp-pill' + (live ? ' on' : '') + '"><b></b><span class="sp-time">' + clock(R.ms + (live ? Date.now() - R.t0 : 0)) + '</span></span>') + '</span>' + micHTML() + '</div>' +
       (R.remote && idle ? remoteHTML() : '') + notesHTML() +
-      '<div class="sp-bot"><div class="sp-rail">' + rb('flip', t('flip'), null, !idle) + rb('flash', t('flash'), R.flash) + rb('read', t('readS'), null, live) + rb('renew', t('newS'), null, !idle) + rb('tremote', t('textB'), R.remote, !idle) + rb('asphoto', t('photoS'), null, !idle) + '</div><div class="sp-row">' +
+      '<div class="sp-bot"><div class="sp-rail">' + rb('flip', t('flip'), null, !idle) + rb('flash', t('flash'), R.flash) + rb('read', t('readS'), null, live) + rb('renew', t('newS'), null, !idle) + rb('upload', t('uploadS'), null, !idle) + rb('tremote', t('textB'), R.remote, !idle) + rb('asphoto', t('photoS'), null, !idle) + '</div><div class="sp-row">' +
       '<button class="sp-side sp-notesb' + (R.notes ? ' on' : '') + '" data-sp="notes" aria-expanded="' + !!R.notes + '">' + IC.notes + '<small>' + esc(t('notes')) + (nn ? ' · ' + nn : '') + '</small></button>' +
       '<button class="sp-btn' + (live ? ' on' : '') + '" data-sp="shoot" aria-label="' + esc(t('tapHold')) + '"><i></i></button>' +
-      (R.state === 'paused' ? '<button class="sp-side sp-fin" data-sp="finish"><span>✓</span><small>' + esc(t('done')) + '</small></button>' : '<span class="sp-side sp-ghost"></span>') + '</div>' +
+      (R.state === 'paused' ? '<button class="sp-side sp-fin" data-sp="finish"><span>✓</span><small>' + esc(t('done')) + '</small></button>' : idle ? '<button class="sp-side sp-native" data-sp="native">' + IC.phone + '<small>' + esc(t('phoneCam')) + '</small></button>' : '<span class="sp-side sp-ghost"></span>') + '</div>' +
       '<p class="sp-hint">' + esc(idle ? (n > 1 ? t('swipeHint') : t('moveHint')) : t('tapHold')) + '</p></div>';
     el.querySelector('.sp-cam').appendChild(R.v); el.scrollLeft = el.scrollTop = 0;
     if (R.v.paused && R.v.srcObject) { var pr = R.v.play(); if (pr && pr.catch) pr.catch(function () { }); }
     var ta = D.getElementById('spNt'); if (ta) { ta.oninput = function () { var y = cur(); y.notes = ta.value.slice(0, 2000); save(); }; ta.focus(); }
+  }
+  /* 30 Nov 2026, late (Emmanuel: "There should be a microphone button somewhere ... where I clearly can see that it's on or off"): the
+     button shows On (green, bars that move with your voice), Off (you turned it off, red) or No microphone (tap to allow it). The bars
+     are read from the very sound track that is recorded, so if they move, your voice is in the video. */
+  function micTrack() { var R = REC; return R && R.stream && R.stream.getAudioTracks().filter(function (k) { return k.readyState === 'live'; })[0] || null; }
+  function micHTML() {
+    var at = micTrack(), st = !at ? 'none' : at.enabled ? 'on' : 'off';
+    return '<button class="sp-mic ' + st + '" data-sp="mic" aria-pressed="' + (st === 'on') + '" aria-label="' + esc(st === 'on' ? t('micOn') : st === 'off' ? t('micOff') : t('micNone')) + '">' + IC.mic +
+      '<span class="sp-lv" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><small>' + esc(st === 'on' ? t('micOnS') : st === 'off' ? t('micOffS') : t('micNoneS')) + '</small></button>';
+  }
+  function meter() {
+    var R = REC; if (!R) return; var at = micTrack(); if (!at || R.mtr === at) return; R.mtr = at;
+    try { var AC = W.AudioContext || W.webkitAudioContext; R.ac = R.ac || new AC(); if (R.ac.resume) R.ac.resume();
+      if (R.msrc) try { R.msrc.disconnect(); } catch (e) { }
+      R.msrc = R.ac.createMediaStreamSource(new MediaStream([at])); var an = R.ac.createAnalyser(); an.fftSize = 512; R.msrc.connect(an); R.an = an;
+      var buf = new Float32Array(an.fftSize);
+      var loop = function () { if (REC !== R || R.an !== an) return; an.getFloatTimeDomainData(buf); var sum = 0; for (var i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+        var lv = Math.min(1, Math.sqrt(sum / buf.length) * 9), bars = R.el.querySelectorAll('.sp-lv i');
+        for (var j = 0; j < bars.length; j++) bars[j].style.transform = 'scaleY(' + Math.max(0.18, Math.min(1, lv * (1.4 - Math.abs(j - 2) * 0.25))).toFixed(2) + ')';
+        R.mraf = W.requestAnimationFrame(loop); };
+      W.cancelAnimationFrame(R.mraf); loop();
+    } catch (e) { }
+  }
+  function micTap() {
+    var R = REC, at = micTrack();
+    if (at) { at.enabled = !at.enabled; S.toast(at.enabled ? t('micOn') : t('micOff')); return recPaint(); }
+    navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false}}).then(function (ms) {
+      if (REC !== R || !R.stream) { ms.getTracks().forEach(function (k) { k.stop(); }); return; }
+      ms.getAudioTracks().forEach(function (k) { R.stream.addTrack(k); }); R.mtr = null; meter(); recPaint(); S.toast(t('micOn'));
+    }, function (e) { S.toast(t('noMic')); });
+  }
+  /* the phone's own camera (or a video from Photos): it records with full quality and sound; the app puts the text on it */
+  function nativePick(capture) {
+    var R = REC, inp = D.createElement('input'); inp.type = 'file'; inp.accept = 'video/*'; if (capture) inp.setAttribute('capture', R.face === 'user' ? 'user' : 'environment');
+    inp.style.display = 'none'; D.body.appendChild(inp);
+    inp.onchange = function () { var fl = inp.files && inp.files[0]; inp.remove(); if (!fl || REC !== R) return; fromFile(fl); };
+    /* this tap also unlocks sound on the review player (phones only allow sound from a tap) */
+    try { if (R.stream) R.stream.getAudioTracks().forEach(function (k) { k.stop(); }); R.v.muted = false; var pr = R.v.play(); if (pr && pr.catch) pr.catch(function () { }); } catch (e) { }
+    inp.click();
+  }
+  function fromFile(fl) {
+    var R = REC; if (!R) return; clearInterval(R.clk); stopTracks();
+    R.blob = fl; R.mt = fl.type || 'video/mp4'; R.mir = false; R.ms = 0; R.native = true; R.state = 'done';
+    review();
   }
   function clock(ms) { var s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
   function startCam() {
@@ -315,7 +366,7 @@
       .catch(function () { return GU({video: true}); })
       .then(function (s) {
         if (REC !== R) { s.getTracks().forEach(function (k) { k.stop(); }); return; }
-        R.stream = s; R.v.srcObject = s; R.v.setAttribute('autoplay', '');
+        R.stream = s; R.v.srcObject = s; R.v.setAttribute('autoplay', ''); R.mtr = null; meter(); var mb = R.el.querySelector('.sp-mic'); if (mb) mb.outerHTML = micHTML();
         var pr = R.v.play(); if (pr && pr.catch) pr.catch(function () { });
         if (R.flash && R.face !== 'user') torch(true);
       }, function (e) { S.toast(t('camWhy', {e: (e && (e.name || e.message)) || '?'})); closeRec(); });
@@ -349,12 +400,13 @@
     try { W.speechSynthesis.cancel(); } catch (e) { }
     if (!R.rec) {
       R.starting = true; R.remote = false; R.state = 'rec'; R.t0 = Date.now(); recPaint(); tickClock();
-      var vt = R.stream.getVideoTracks()[0];
-      freshMic().then(function (ms) { return ms; }, function () { return null; }).then(function (ms) {
+      var vt = R.stream.getVideoTracks()[0], live = micTrack();
+      /* the microphone the button shows is the one recorded; it is only opened again when it is gone (ended after the phone spoke,
+         a call, the phone's own camera) */
+      (live ? Promise.resolve(null) : freshMic().then(function (ms) { return ms; }, function () { return null; })).then(function (ms) {
         R.starting = false; if (REC !== R) { if (ms) ms.getTracks().forEach(function (k) { k.stop(); }); return; }
-        var at = ms && ms.getAudioTracks()[0];
-        if (at) { R.stream.getAudioTracks().forEach(function (k) { k.stop(); R.stream.removeTrack(k); }); R.mic = ms; }
-        else at = R.stream.getAudioTracks()[0];
+        var at = live || (ms && ms.getAudioTracks()[0]);
+        if (ms && at) { R.stream.getAudioTracks().forEach(function (k) { R.stream.removeTrack(k); }); R.stream.addTrack(at); R.mtr = null; meter(); }
         var rs = new MediaStream([vt].concat(at ? [at] : []));
         /* the camera's own picture and the microphone, recorded as they are */
         var mt = recMime(); try { R.rec = new MediaRecorder(rs, {mimeType: mt, videoBitsPerSecond: 12e6, audioBitsPerSecond: 192000}); } catch (e) { R.rec = new MediaRecorder(rs); }
@@ -377,7 +429,7 @@
     try { R.rec.stop(); } catch (e) { }
   }
   function closeRec() {
-    if (!REC) return; var R = REC; REC = null; ED = null; clearInterval(R.clk);
+    if (!REC) return; var R = REC; REC = null; ED = null; clearInterval(R.clk); W.cancelAnimationFrame(R.mraf); try { if (R.ac) R.ac.close(); } catch (e) { }
     try { if (R.rec && R.rec.state !== 'inactive') { R.rec.onstop = null; R.rec.stop(); } } catch (e) { }
     if (R.stream) R.stream.getTracks().forEach(function (k) { k.stop(); }); if (R.mic) R.mic.getTracks().forEach(function (k) { k.stop(); }); try { W.speechSynthesis.cancel(); } catch (e) { }
     try { R.v.pause(); R.v.removeAttribute('src'); R.v.load(); } catch (e) { } R.el.remove(); paint();
@@ -509,10 +561,105 @@
       v.onloadedmetadata = function () { v.onloadedmetadata = null; ac.resume().then(next, next); };
     });
   }
+  /* ---------- the exact way (30 Nov 2026, late). Emmanuel: "It's lagging when I save ... very, very low quality. And there's no sound ...
+     Find a better solution". Playing the take in real time and filming the screen dropped frames on a phone, and the sound depended on the
+     phone's sound encoder. Now the file itself is read (vendor mp4box.js): every picture is decoded, gets the text, and is encoded again
+     at full size; the sound is copied as it is, byte for byte, never recorded again. Works on the app's own takes (MP4) and on iPhone
+     camera videos (MOV, H.264 or HEVC, turned upright). ---------- */
+  var boxP = null;
+  function loadBox() { if (W.MP4Box) return Promise.resolve(); return boxP || (boxP = new Promise(function (res, rej) { var sc = D.createElement('script'); sc.src = '../vendor/mp4box-0.5.3.min.js'; sc.onload = res; sc.onerror = function () { boxP = null; rej(new Error('box')); }; D.head.appendChild(sc); })); }
+  function decOK() { return !!(W.VideoDecoder && W.VideoEncoder && W.VideoFrame && W.EncodedVideoChunk); }
+  function isBox(b) { return b.slice(0, 12).arrayBuffer().then(function (ab) { var s = String.fromCharCode.apply(null, new Uint8Array(ab).subarray(4, 8)); return s === 'ftyp' || s === 'moov' || s === 'wide' || s === 'mdat' || s === 'free'; }).catch(function () { return false; }); }
+  /* the file's tracks and every sample (pictures and sound), read in one go */
+  function demux(blob) {
+    return Promise.all([loadBox(), blob.arrayBuffer()]).then(function (x) { return new Promise(function (res, rej) {
+      var ab = x[1], f = W.MP4Box.createFile(), out = {vs: [], as: [], vt: null, at: null, f: f}, ready = false;
+      f.onError = function (e) { rej(new Error('demux')); };
+      f.onReady = function (info) { ready = true; out.info = info; out.vt = info.videoTracks[0] || null; out.at = info.audioTracks[0] || null;
+        if (out.vt) f.setExtractionOptions(out.vt.id, 'v', {nbSamples: 1e9}); if (out.at) f.setExtractionOptions(out.at.id, 'a', {nbSamples: 1e9}); f.start(); };
+      f.onSamples = function (id, user, samples) { Array.prototype.push.apply(user === 'v' ? out.vs : out.as, samples); };
+      try { ab.fileStart = 0; f.appendBuffer(ab); f.flush(); } catch (e) { return rej(new Error('demux')); }
+      setTimeout(function () { if (!ready || !out.vt) return rej(new Error('demux')); res(out); }, 0);
+    }); });
+  }
+  function boxBytes(box) { var s = new W.DataStream(undefined, 0, W.DataStream.BIG_ENDIAN); box.write(s); return new Uint8Array(s.buffer, 8); }
+  function vDesc(f, tr) { var trak = f.getTrackById(tr.id), es = trak.mdia.minf.stbl.stsd.entries; for (var i = 0; i < es.length; i++) { var b = es[i].avcC || es[i].hvcC || es[i].vpcC || es[i].av1C; if (b) return boxBytes(b); } return undefined; }
+  function aDesc(f, tr) { try { var e = f.getTrackById(tr.id).mdia.minf.stbl.stsd.entries[0]; if (e.esds) return e.esds.esd.descs[0].descs[0].data; } catch (x) { } return undefined; }
+  function rotOf(tr) { var m = tr.matrix; if (!m) return 0; var r = Math.round(Math.atan2(m[1], m[0]) * 180 / Math.PI); return ((r % 360) + 360) % 360; }
+  /* a picture into the 9:16 frame: turned upright, cropped to fill, mirrored for the front camera */
+  function coverF(x, fr, w, h, rot, mirror) {
+    var fw = fr.displayWidth || fr.codedWidth, fh = fr.displayHeight || fr.codedHeight, side = rot % 180 !== 0, vw = side ? fh : fw, vh = side ? fw : fh, s = Math.max(w / vw, h / vh);
+    x.save(); x.fillStyle = '#000'; x.fillRect(0, 0, w, h); x.translate(w / 2, h / 2); if (mirror) x.scale(-1, 1); if (rot) x.rotate(rot * Math.PI / 180);
+    x.drawImage(fr, -fw * s / 2, -fh * s / 2, fw * s, fh * s); x.restore();
+  }
+  function bakeDec(R, rs, txt, onP) {
+    return Promise.all([loadMux(), demux(R.blob)]).then(function (x) {
+      var D0 = x[1], f = D0.f, vt = D0.vt, at = D0.at, tsV = vt.timescale;
+      var dcfg = {codec: vt.codec, codedWidth: vt.video.width, codedHeight: vt.video.height, description: vDesc(f, vt)};
+      var OWx = OW, OHx = OH, ecfg = {codec: 'avc1.640028', width: OWx, height: OHx, bitrate: 10e6, framerate: 30, avc: {format: 'avc'}};
+      var acodec = at ? (/^mp4a/.test(at.codec) ? 'aac' : /^opus/i.test(at.codec) ? 'opus' : '') : '';
+      return W.VideoDecoder.isConfigSupported(dcfg).then(function (s) { if (!s || !s.supported) throw new Error('nodec'); return W.VideoEncoder.isConfigSupported(ecfg); })
+        .then(function (s) { if (s && s.supported) return s; ecfg.codec = 'avc1.42002a'; return W.VideoEncoder.isConfigSupported(ecfg); })
+        .then(function (s) { if (s && s.supported) return s; OWx = ecfg.width = 720; OHx = ecfg.height = 1280; ecfg.bitrate = 6e6; return W.VideoEncoder.isConfigSupported(ecfg); })
+        .then(function (s) { if (!s || !s.supported) throw new Error('nocodec');
+          if (at && !acodec) throw new Error('acodec');   /* a sound we cannot copy: the other way keeps it */
+          return new Promise(function (res, rej) {
+            var M = W.Mp4Muxer, tgt = new M.ArrayBufferTarget(), mo = {target: tgt, video: {codec: 'avc', width: OWx, height: OHx}, fastStart: 'in-memory', firstTimestampBehavior: 'offset'};
+            if (acodec) mo.audio = {codec: acodec, numberOfChannels: at.audio.channel_count, sampleRate: at.audio.sample_rate};
+            var mux = new M.Muxer(mo), dead = false, rot = rotOf(vt), cv = D.createElement('canvas'); cv.width = OWx; cv.height = OHx; var cx = cv.getContext('2d');
+            var fail = function (e) { if (dead) return; dead = true; try { dec.close(); } catch (q) { } try { enc.close(); } catch (q) { } rej(e); };
+            var enc = new W.VideoEncoder({output: function (c, m) { mux.addVideoChunk(c, m); }, error: fail}); enc.configure(ecfg);
+            var dur = (vt.duration / tsV) || (D0.info.duration / D0.info.timescale) || 0;
+            var R2 = rs.map(function (r) { return {s: r.s, e: Math.min(r.e, dur || r.e)}; }).filter(function (r) { return r.e - r.s > 0.04; });
+            var total = R2.reduce(function (a, r) { return a + r.e - r.s; }, 0), off = 0, cur = null, done = 0, lastOut = -1, kf = 0;
+            /* the sound: every sample inside the kept stretches, copied as it is */
+            if (acodec) { var ats = at.timescale, first = true, ad = aDesc(f, at), aOff = 0;
+              R2.forEach(function (r) { D0.as.forEach(function (sm) { var t0 = sm.cts / ats; if (t0 < r.s - 1e-3 || t0 >= r.e) return;
+                var meta = first ? {decoderConfig: {codec: acodec === 'aac' ? 'mp4a.40.2' : 'opus', sampleRate: at.audio.sample_rate, numberOfChannels: at.audio.channel_count, description: ad || (acodec === 'aac' ? asc(at.audio.sample_rate, at.audio.channel_count) : undefined)}} : undefined;
+                mux.addAudioChunkRaw(new Uint8Array(sm.data), 'key', Math.round((aOff + t0 - r.s) * 1e6), Math.round(sm.duration / ats * 1e6), meta); first = false; }); aOff += r.e - r.s; }); }
+            var dec = new W.VideoDecoder({output: function (fr) {
+              try { var t = fr.timestamp / 1e6;
+                if (cur && t >= cur.s - 1e-3 && t < cur.e) { var ot = Math.round((off + t - cur.s) * 1e6); if (ot <= lastOut) ot = lastOut + 1; lastOut = ot;
+                  coverF(cx, fr, OWx, OHx, rot, R.mir); drawText(cx, txt, OWx, OHx, R.pos);
+                  var nf = new W.VideoFrame(cv, {timestamp: ot, duration: fr.duration || Math.round(1e6 / 30)}); enc.encode(nf, {keyFrame: ot >= kf}); if (ot >= kf) kf = ot + 2e6; nf.close();
+                  done += 1; if (onP) onP(Math.min(99, Math.round((off + t - cur.s) / Math.max(0.1, total) * 100))); }
+              } finally { fr.close(); } }, error: fail});
+            dec.configure(dcfg);
+            var vs = D0.vs, wait = function () { return new Promise(function (ok) { var w = function () { if (dead) return ok(); if (recording() || dec.decodeQueueSize > 8 || enc.encodeQueueSize > 8) return setTimeout(w, recording() ? 400 : 8); ok(); }; w(); }); };
+            /* each kept stretch: from the key picture before it to its end, in the order the cut asks for */
+            var run = function (ri) {
+              if (dead) return; if (R.dead && R.dead()) return fail(new Error('cancel'));
+              if (ri >= R2.length) return enc.flush().then(function () { enc.close(); dec.close(); mux.finalize(); dead = true; res(new Blob([tgt.buffer], {type: 'video/mp4'})); }, fail);
+              cur = R2[ri]; var k0 = 0; for (var i = 0; i < vs.length; i++) { if (vs[i].cts / tsV > cur.s + 1e-3) break; if (vs[i].is_sync) k0 = i; }
+              var j = k0, step = function () {
+                if (dead) return; if (R.dead && R.dead()) return fail(new Error('cancel'));
+                if (j >= vs.length || vs[j].dts / tsV > cur.e + 0.5) return dec.flush().then(function () { off += cur.e - cur.s; run(ri + 1); }, fail);
+                var sm = vs[j++]; dec.decode(new W.EncodedVideoChunk({type: sm.is_sync ? 'key' : 'delta', timestamp: Math.round(sm.cts / tsV * 1e6), duration: Math.round(sm.duration / tsV * 1e6), data: sm.data}));
+                wait().then(step);
+              };
+              step();
+            };
+            run(0);
+          });
+        });
+    });
+  }
+  /* is there sound in this file at all (a track), without reading all of it */
+  function soundTrack(blob) { return isBox(blob).then(function (ok) { if (!ok) return null; return demux(blob).then(function (d) { return d.at ? {codec: d.at.codec, n: d.as.length} : false; }); }).catch(function () { return null; }); }
+
   /* one finished video for these stretches. bg = made without a tap (only the WebCodecs way can: the other one needs the sound to play).
      A result that lost the voice is never used: then the original recording (with its voice) is saved and the person is told. */
   function bake(R, rs, onP, bg) {
     var txt = R.text != null ? R.text : (texts()[R.i] || {}).text || '';
+    var old = function () { return bakeOld(R, rs, onP, bg, txt); };
+    if (!decOK()) return old();
+    return isBox(R.blob).then(function (box) {
+      if (!box) return old();
+      W.__spPath = 'dec';
+      return bakeDec(R, rs.map(function (r) { return {s: Math.max(0, r.s), e: r.e}; }), txt, onP).catch(function (e) { if (e && e.message === 'cancel') throw e; W.__spWhy = String(e && e.message || e); return old(); });
+    });
+  }
+  function bakeOld(R, rs, onP, bg, txt) {
     return audioOf(R).then(function (buf) {
       var hasA = !!buf && peakOf(buf) > 1e-3, dur = buf ? buf.duration : R.ms / 1000;
       rs = rs.map(function (r) { return {s: Math.max(0, r.s), e: Math.min(r.e, dur)}; }).filter(function (r) { return r.e - r.s > 0.05; });
@@ -609,8 +756,12 @@
     R.url = URL.createObjectURL(R.blob); R.state = 'done'; R.abP = null;
     addTake(R); revPaint();
     /* honest about the sound: a take with no voice in it says so straight away */
-    audioOf(R).then(function (b) { if (REC !== R) return; if (!b || peakOf(b) < 2e-3) { R.silent = true; S.toast(t('noVoice')); var p = R.el.querySelector('.sp-pill'); if (p) p.classList.add('mute'); } });
+    soundTrack(R.blob).then(function (st) {
+      if (REC !== R) return; if (st === false) return silent(R);   /* the file has no sound track at all */
+      audioOf(R).then(function (b) { if (REC !== R) return; if (st === null && !b) return silent(R); if (b && peakOf(b) < 2e-3) silent(R); });
+    });
   }
+  function silent(R) { R.silent = true; S.toast(t('noVoice')); var p = R.el.querySelector('.sp-pill'); if (p) { p.classList.add('mute'); p.textContent = '🔇 ' + clock(R.ms); } }
   function revPaint() {
     var R = REC, n = texts().length;
     R.el.className = 'sp-rec sp-review';
@@ -624,6 +775,7 @@
     try { v.srcObject = null; } catch (e) { } v.removeAttribute('autoplay'); v.src = R.url; v.loop = true; v.muted = false;
     R.el.querySelector('.sp-cam').appendChild(v);
     v.onplay = function () { st.classList.remove('paused'); }; v.onpause = function () { st.classList.add('paused'); };
+    v.onloadedmetadata = function () { if (!R.ms && isFinite(v.duration)) { R.ms = Math.round(v.duration * 1000); if (R.take) R.take.ms = R.ms; var p = R.el.querySelector('.sp-pill'); if (p && !R.silent) p.textContent = clock(R.ms); } };
     var pr = v.play(); if (pr && pr.catch) pr.catch(function () { st.classList.add('paused'); });
     if (R.take) takeBtn(D.getElementById('spSave'), R.take);
   }
@@ -791,6 +943,9 @@
     if (k === 'pp') { var pv = REC.el.querySelector('.sp-play'); if (pv) { pv.muted = false; if (pv.paused) pv.play().catch(function () { }); else pv.pause(); } return; }
     if (k === 'savev') return saveTakes([REC.take]);
     if (k === 'renew') return newText(REC.i, function () { if (REC && REC.state === 'idle') recPaint(); });
+    if (k === 'mic') return micTap();
+    if (k === 'native') return nativePick(true);
+    if (k === 'upload') return nativePick(false);
     if (k === 'nexttext') { var n = (REC.i + 1) % texts().length; closeRec(); return openRec(n); }
     if (k === 'edit') return edit();
     if (k === 'edback') { ED = null; return revPaint(); }
@@ -889,6 +1044,11 @@
     /* takes on the grid, Save all, the review's note, For You */
     '.sp-views{display:flex;gap:8px;align-items:center;margin:0 4px 10px;flex-wrap:wrap}.sp-views .sp-all{margin-left:auto}' +
     '.sp-tb{position:absolute;right:6px;bottom:6px;min-width:30px;height:30px;padding:0 6px;border-radius:15px;background:rgba(0,0,0,.6);color:#fff;font:800 13px system-ui;display:grid;place-items:center;font-variant-numeric:tabular-nums}.sp-tb[data-st=ready]{background:#ff3b5c}.sp-tb[data-st=saved]{background:#3dffa0;color:#04261a}.sp-tb[data-st=err]{background:#ffb020;color:#2a1a00}' +
+    /* the microphone button: green with moving bars when it hears you, red when off, amber when there is none */
+    '.sp-mic{flex:none;display:flex;align-items:center;gap:6px;height:44px;padding:0 12px 0 10px;border-radius:22px;border:0;background:rgba(0,0,0,.45);color:#fff;font:700 12px system-ui;cursor:pointer;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}' +
+    '.sp-mic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}.sp-mic.on{box-shadow:inset 0 0 0 2px #3dffa0}.sp-mic.on svg{stroke:#3dffa0}.sp-mic.off{background:#e0484f}.sp-mic.none{background:#ffb020;color:#2a1a00}' +
+    '.sp-lv{display:flex;align-items:center;gap:2px;height:18px}.sp-lv i{display:block;width:3px;height:18px;border-radius:2px;background:#3dffa0;transform:scaleY(.18);transform-origin:center;transition:transform 60ms linear}.sp-mic:not(.on) .sp-lv{display:none}' +
+    '.sp-native svg{background:rgba(255,255,255,.18)}' +
     '.sp-bgnote{margin:0 0 10px;font-size:13px;opacity:.85;text-shadow:0 1px 3px #000}.sp-pill.mute{background:#ffb020;color:#2a1a00}' +
     'html.sp-feed-on,html.sp-feed-on body{overflow:hidden}.sp-feed{position:fixed;inset:0;z-index:2147482900;background:#000;color:#fff}' +
     '.sf-list{position:absolute;inset:0;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none}.sf-list::-webkit-scrollbar{display:none}' +
@@ -911,5 +1071,5 @@
   }
   /* Home's Record bubble: the next text not filmed yet (the grid tells what to do when there are none) */
   function openNext() { if (!A) return false; var l = texts(); if (!l.length) return false; var i = 0; for (var k = 0; k < l.length; k++) if (!l[k].done) { i = k; break; } openRec(i); return true; }
-  W.StudioSpoken = {mount: mount, open: openNext, _islands: islands, _wav: wavB64, _ed: function () { return ED; }};
+  W.StudioSpoken = {mount: mount, open: openNext, _bake: bake, _sound: soundTrack, _islands: islands, _wav: wavB64, _ed: function () { return ED; }};
 })();

@@ -113,7 +113,8 @@ test('the finished video: 1080x1920, text burned in, studio voice (rumble out, p
 });
 
 test('the camera screen: tools in one row above the round button, notes open from the bottom, a text remote for every text, flash', () => {
-    assert.match(SP, /rb\('flip', t\('flip'\), null, !idle\) \+ rb\('flash', t\('flash'\), R\.flash\) \+ rb\('read', t\('readS'\), null, live\) \+ rb\('renew', t\('newS'\), null, !idle\) \+ rb\('tremote', t\('textB'\), R\.remote, !idle\)/);
+    /* changed 30 Nov 2026, late: Upload joined the row */
+    assert.match(SP, /rb\('flip', t\('flip'\), null, !idle\) \+ rb\('flash', t\('flash'\), R\.flash\) \+ rb\('read', t\('readS'\), null, live\) \+ rb\('renew', t\('newS'\), null, !idle\) \+ rb\('upload', t\('uploadS'\), null, !idle\) \+ rb\('tremote', t\('textB'\), R\.remote, !idle\)/);
     assert.match(SP, /'<button class="sp-side sp-notesb/);
     assert.match(SP, /if \(k === 'notes'\) \{ REC\.notes = !REC\.notes;/);
     assert.match(SP, /y\.notes = ta\.value\.slice\(0, 2000\)/, 'notes are written right there and kept per text');
@@ -146,10 +147,12 @@ test('cutting by hand: a piece splits in two where the video is', () => {
 /* 30 Nov 2026, night, Emmanuel: "the mic still doesn't work ... I should be able to hear myself back ... after it hits 99 it gets stuck ...
    save in the background ... keep recording all the other ones ... bulk save ... the format is still wrong ... generate new text whilst
    I'm in the camera mode ... the FYP view for the spoken words ... save each video individually on the FYP view for both". */
-test('the microphone is opened fresh at every take and recorded with the camera picture; a take without voice says so', () => {
+test('the microphone is opened again only when it is gone, and recorded with the camera picture; a take without voice says so', () => {
+    /* changed 30 Nov 2026, late: never swapped mid-take; the track the microphone button shows is the one recorded */
     assert.match(SP, /function freshMic\(\)/);
+    assert.match(SP, /\(live \? Promise\.resolve\(null\) : freshMic\(\)/);
     assert.match(SP, /var rs = new MediaStream\(\[vt\]\.concat\(at \? \[at\] : \[\]\)\);/);
-    assert.match(SP, /if \(!b \|\| peakOf\(b\) < 2e-3\) \{ R\.silent = true; S\.toast\(t\('noVoice'\)\);/);
+    assert.match(SP, /function silent\(R\) \{ R\.silent = true; S\.toast\(t\('noVoice'\)\);/);
 });
 test('you hear yourself at once: the tap that stops unlocks sound on the camera\'s own video element, the review plays in it', () => {
     assert.match(SP, /R\.stream\.getAudioTracks\(\)\.forEach\(function \(k\) \{ k\.stop\(\); \}\); R\.v\.muted = false; var pr = R\.v\.play\(\);/);
@@ -174,4 +177,29 @@ test('B-roll For You: Save on every part', () => {
     const VM = read('studio/video-machine.js');
     assert.match(VM, /data-vf="save" data-i="' \+ i \+ '"/);
     assert.match(VM, /if \(k === 'save'\) \{ var gb = got\(i\);/);
+});
+
+/* 30 Nov 2026, late, Emmanuel: "It's lagging when I save ... very, very low quality. And there's no sound ... Find a better solution ... If I
+   need to use the iPhone phone recorder to record first ... fine ... There should be a microphone button ... clearly ... on or off". */
+test('saving reads the file itself: every picture decoded and encoded again at full size, the sound copied byte for byte', () => {
+    assert.ok(fs.existsSync(path.join(__dirname, '..', 'vendor', 'mp4box-0.5.3.min.js')) && fs.existsSync(path.join(__dirname, '..', 'vendor', 'mp4box-0.5.3.LICENSE.txt')));
+    assert.match(SP, /function bakeDec\(R, rs, txt, onP\)/);
+    assert.match(SP, /mux\.addAudioChunkRaw\(new Uint8Array\(sm\.data\), 'key',/, 'the sound is copied, never recorded again');
+    assert.match(SP, /var dec = new W\.VideoDecoder\(/);
+    assert.match(SP, /function rotOf\(tr\)/, 'phone videos are turned upright');
+    assert.match(SP, /return bakeDec\(R, rs\.map\(/, 'the exact way first');
+    assert.match(SP, /function bakeOld\(R, rs, onP, bg, txt\)/, 'the old way only when a phone cannot');
+});
+test('the phone\'s own camera and Upload: full quality with sound, the app puts the text on it', () => {
+    assert.match(SP, /if \(k === 'native'\) return nativePick\(true\);/);
+    assert.match(SP, /if \(k === 'upload'\) return nativePick\(false\);/);
+    assert.match(SP, /inp\.accept = 'video\/\*'; if \(capture\) inp\.setAttribute\('capture', R\.face === 'user' \? 'user' : 'environment'\);/);
+    assert.match(SP, /R\.blob = fl; R\.mt = fl\.type \|\| 'video\/mp4'; R\.mir = false;/);
+});
+test('the microphone button: on with bars that move with your voice, off, or allow; the recorded track is the one it shows', () => {
+    assert.match(SP, /function micHTML\(\)/);
+    assert.match(SP, /if \(k === 'mic'\) return micTap\(\);/);
+    assert.match(SP, /R\.msrc = R\.ac\.createMediaStreamSource\(new MediaStream\(\[at\]\)\)/);
+    assert.match(SP, /var vt = R\.stream\.getVideoTracks\(\)\[0\], live = micTrack\(\);/);
+    for (const k of ['micOn', 'micOff', 'micNone', 'micOnS', 'micOffS', 'micNoneS', 'phoneCam', 'uploadS']) assert.match(SP, new RegExp('\\b' + k + ": \\['[^']+', '[^']+', '[^']+'\\]"), k);
 });

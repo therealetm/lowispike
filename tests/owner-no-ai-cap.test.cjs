@@ -13,7 +13,8 @@ test('studio-ai: the owner subject has no cap; everyone else keeps theirs', () =
   const f = R('studio-ai');
   assert.match(f, /const free = subject === "owner", NO_CAP = 1_000_000_000;/);
   assert.match(f, /p_user_max: free \? NO_CAP : max, p_global_max: free \? NO_CAP : 400/);
-  assert.match(f, /const PER = \{ captions: \[0, 20\], words: \[0, 10\] \}/);
+  /* changed 30 Nov 2026: Studio > Spoken (spoken / transcribe / edit limits, the Spoken tab) */
+  assert.match(f, /const PER = \{ captions: \[0, 20\], words: \[0, 30\], spoken: \[0, 20\], transcribe: \[0, 40\], edit: \[0, 20\] \}/);
 });
 test('food-photo: the owner skips the daily count and the bursts', () => {
   const f = R('food-photo');

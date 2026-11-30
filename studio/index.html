@@ -404,7 +404,7 @@ html,body{overflow-x:clip!important}
     strategy: ['Strategy', 'Strategie', 'Estrategia'], why: ['Why it works', 'Warum es wirkt', 'Por qué funciona'], prev: ['‹ Previous', '‹ Zurück', '‹ Anterior'], next: ['Next ›', 'Weiter ›', 'Siguiente ›'],
     noTranscript: ['No transcript yet.', 'Noch kein Transkript.', 'Aún no hay transcripción.'], translating: ['Translating…', 'Übersetze…', 'Traduciendo…'], trFail: ['Could not translate. Try again.', 'Übersetzen ging nicht. Versuch es nochmal.', 'No se pudo traducir.'],
     addVideo: ['Add video', 'Video hinzufügen', 'Añadir vídeo'], addPrompt: ['Add prompt', 'Prompt hinzufügen', 'Añadir prompt'], hide: ['Hide', 'Verstecken', 'Ocultar'], show: ['Show again', 'Wieder zeigen', 'Mostrar'], del: ['Delete', 'Löschen', 'Eliminar'], prompt: ['Prompt', 'Prompt', 'Prompt'], selAll: ['Select all', 'Alle auswählen', 'Seleccionar todo'], confirmDelN: ['Delete {n} for good?', '{n} endgültig löschen?', '¿Eliminar {n} para siempre?'],
-    link: ['TikTok or Instagram link', 'TikTok- oder Instagram-Link', 'Enlace de TikTok o Instagram'], creator: ['Creator', 'Creator', 'Creador'], viewsF: ['Views (e.g. 1.2M)', 'Aufrufe (z. B. 1.2M)', 'Vistas (p. ej. 1.2M)'],
+    link: ['TikTok or Instagram link (or many, one per line)', 'TikTok- oder Instagram-Link (oder viele, einer pro Zeile)', 'Enlace de TikTok o Instagram (o varios, uno por línea)'], creator: ['Creator', 'Creator', 'Creador'], viewsF: ['Views (e.g. 1.2M)', 'Aufrufe (z. B. 1.2M)', 'Vistas (p. ej. 1.2M)'],
     trF: ['Transcript (paste it: TikTok ··· > Transcript, or iPhone Live Text)', 'Transkript (einfügen: TikTok ··· > Transkript, oder iPhone Live Text)', 'Transcripción (pégala)'], hookF: ['Hook', 'Hook', 'Gancho'], stratF: ['Strategy, one step per line', 'Strategie, ein Schritt pro Zeile', 'Estrategia, un paso por línea'], whyF: ['Why it works', 'Warum es wirkt', 'Por qué funciona'],
     fill: ['✨ Fill with AI', '✨ Mit KI ausfüllen', '✨ Rellenar con IA'], filling: ['Filling…', 'Fülle aus…', 'Rellenando…'], fillNote: ['The AI reads the link and your transcript and writes hook, strategy and why. You can change everything before saving.', 'Die KI liest den Link und dein Transkript und schreibt Hook, Strategie und Warum. Du kannst alles ändern, bevor du speicherst.', 'La IA lee el enlace y tu transcripción.'],
     fillFail: ['The AI could not fill it. Check the link and try again.', 'Die KI konnte es nicht ausfüllen. Prüf den Link und versuch es nochmal.', 'La IA no pudo rellenarlo.'], ownerOnly: ['Only the owner can do this.', 'Nur der Besitzer kann das.', 'Solo el propietario puede hacerlo.'],
@@ -622,7 +622,7 @@ html,body{overflow-x:clip!important}
   function dlgClose() { $('#dlg').classList.remove('on'); }
   function swipeDlg(x) {
     x = x || {}; var s = (x.strategy || []).join('\n');
-    dlg('<h2>' + esc(x.id ? t('edit') : t('addVideo')) + '</h2><label for="f_link">' + esc(t('link')) + '</label><input id="f_link" inputmode="url" autocapitalize="off" value="' + esc(x.link || '') + '">' +
+    dlg('<h2>' + esc(x.id ? t('edit') : t('addVideo')) + '</h2><label for="f_link">' + esc(t('link')) + '</label><textarea id="f_link" inputmode="url" autocapitalize="off" rows="2" style="min-height:54px">' + esc(x.link || '') + '</textarea>' +
       '<label for="f_tr">' + esc(t('trF')) + '</label><textarea id="f_tr">' + esc(x.transcript || '') + '</textarea>' +
       '<div class="btns" style="margin-top:10px"><button class="btn pri" data-d="fill">' + esc(t('fill')) + '</button></div><p class="note">' + esc(t('fillNote')) + '</p>' +
       '<label for="f_cr">' + esc(t('creator')) + '</label><input id="f_cr" value="' + esc(x.creator || '') + '"><label for="f_vw">' + esc(t('viewsF')) + '</label><input id="f_vw" value="' + esc(x.views ? fmtViews(x.views) : '') + '">' +
@@ -659,6 +659,20 @@ html,body{overflow-x:clip!important}
     var k = b.dataset.d, v = function (id) { var e = $('#' + id); return e ? e.value.trim() : ''; };
     if (k === 'cancel') return dlgClose();
     if (k === 'fill') {
+      /* 30 Nov 2026 (Emmanuel: "imagine posting in 20 links and it's able to fill it out and sort it all out and create a digital profile
+         of the most viral hits"): several links in the link field are filled one after the other and saved as separate videos (into the
+         ticked playlists); the same link twice, or one already in the Swipe file, is skipped */
+      var many = v('f_link').split(/\s+|(?=https:\/\/)/).map(function (u) { return u.trim(); }).filter(linkOk).filter(function (u, i, a) { return a.indexOf(u) === i; });
+      if (many.length > 1) {
+        b.disabled = true; var nOk = 0, nI = 0;
+        return many.slice(0, 40).reduce(function (pr, u) { return pr.then(function () { nI++; b.textContent = t('filling') + ' ' + nI + ' / ' + Math.min(40, many.length);
+          if (dupOf({link: u, creator: ''}).length) return;
+          return ai({action: 'fill', link: u, lang: L}).then(function (j) {
+            var o = {id: 'V' + Date.now().toString(36).toUpperCase() + nI, ts: Date.now(), link: u, creator: [j.meta.author, j.meta.handle].filter(Boolean).join(' '), views: 0, transcript: j.transcript || '', hook: j.hook || '', strategy: j.strategy || [], why: j.why || '', thumb: j.meta.thumb || ''};
+            DOC.swipe = (DOC.swipe || []).concat([o]); if (lists().length) plApply(o.id); nOk++;
+          }).catch(function () { }); }); }, Promise.resolve())
+          .then(function () { return nOk ? save() : null; }).then(function () { toast(t('filling').replace('…', '') + ' ✓ ' + nOk + ' / ' + many.length); dlgClose(); rebuild(); render(); }, function () { b.disabled = false; });
+      }
       if (!linkOk(v('f_link'))) return toast(t('badLink')); var lab = b.textContent; b.disabled = true; b.textContent = t('filling');
       ai({action: 'fill', link: v('f_link'), transcript: v('f_tr'), lang: L}).then(function (j) {
         var set = function (id, val, force) { var e = $('#' + id); if (e && val && (force || !e.value.trim())) e.value = val; };
@@ -750,7 +764,8 @@ html,body{overflow-x:clip!important}
 })();
 </script>
 <script src="../bar-order.js?v=1"></script>
-<script src="accounts.js?v=7"></script>
+<script src="accounts.js?v=8"></script>
+<script src="spoken.js?v=1"></script>
 <script src="video-words.js?v=1"></script>
 <script src="ai-use.js?v=1"></script>
 <script src="video-machine.js?v=18"></script>

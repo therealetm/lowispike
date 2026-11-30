@@ -25,7 +25,7 @@
     plink: ['Profile link (TikTok or Instagram, optional)', 'Profil-Link (TikTok oder Instagram, optional)', 'Enlace del perfil (TikTok o Instagram, opcional)'], getP: ['Get profile', 'Profil holen', 'Obtener perfil'], getting: ['Getting…', 'Hole…', 'Obteniendo…'],
     gotP: ['Profile filled in. Check it and save.', 'Profil ausgefüllt. Prüf es und speichere.', 'Perfil rellenado. Revísalo y guarda.'], noP: ['Could not read that profile. Type the name yourself.', 'Profil nicht lesbar. Tipp den Namen selbst ein.', 'No se pudo leer el perfil. Escribe el nombre.'],
     name: ['Name (what this account is for)', 'Name (wofür der Account ist)', 'Nombre (para qué es la cuenta)'], handle: ['@handle', '@Handle', '@usuario'], bio: ['Bio', 'Bio', 'Bio'], needName: ['Give the account a name or @handle.', 'Gib dem Account einen Namen oder @Handle.', 'Pon un nombre o @usuario.'],
-    inspo: ['Inspo', 'Inspo', 'Inspo'], brolls: ['B-rolls', 'B-Rolls', 'B-rolls'], followers: ['Followers', 'Follower', 'Seguidores'], likes: ['Likes', 'Likes', 'Me gusta'], addInspo: ['+ Add inspo', '+ Inspo hinzufügen', '+ Añadir inspo'],
+    inspo: ['Inspo', 'Inspo', 'Inspo'], spoken: ['Spoken', 'Gesprochen', 'Hablado'], brolls: ['B-rolls', 'B-Rolls', 'B-rolls'], followers: ['Followers', 'Follower', 'Seguidores'], likes: ['Likes', 'Likes', 'Me gusta'], addInspo: ['+ Add inspo', '+ Inspo hinzufügen', '+ Añadir inspo'],
     remove: ['Remove', 'Entfernen', 'Quitar'], done: ['Done', 'Fertig', 'Listo'], openOn: ['Open profile', 'Profil öffnen', 'Abrir perfil'],
     pickT: ['Pick videos to copy for {h}', 'Videos für {h} auswählen', 'Elige vídeos para {h}'], saveN: ['Save ({n})', 'Speichern ({n})', 'Guardar ({n})'], search: ['Search the Swipe file', 'Swipe-Datei durchsuchen', 'Buscar en el archivo'],
     emptyT: ['Your accounts', 'Deine Accounts', 'Tus cuentas'], emptyP: ['Add each account you run. Then pick the videos from the Swipe file you want to copy for it, so every account has its own plan.', 'Füg jeden Account hinzu, den du führst. Dann wähl aus der Swipe-Datei die Videos, die du dafür nachmachen willst. So hat jeder Account seinen eigenen Plan.', 'Añade cada cuenta que llevas. Luego elige del archivo de swipe los vídeos que quieres copiar para ella.'],
@@ -82,8 +82,11 @@
       (a.bio ? '<p class="ap-bio">' + esc(a.bio) + '</p>' : '') +
       /* 24 Nov 2026 (Emmanuel: "a button where I can switch from inspo to storage"): Inspo | B-rolls. B-rolls shows the video machine's
          shelf, the chosen B-roll's parts, Fill texts and Save all (video-machine.js mount). */
-      (window.StudioVM && StudioVM.mount ? '<div class="ap-seg" role="tablist"><button role="tab" aria-selected="' + (PT === 'inspo') + '" data-acc="pt" data-v="inspo">' + esc(t('inspo')) + '</button><button role="tab" aria-selected="' + (PT === 'broll') + '" data-acc="pt" data-v="broll">🎬 ' + esc(t('brolls')) + '</button></div>' : '') +
-      (PT !== 'broll' && list.length ? '<div class="ap-gh"><span>' + esc(t('inspo')) + '</span><button class="pill' + (RM ? ' acc' : '') + '" data-acc="rm">' + esc(RM ? t('done') : t('remove')) + '</button></div>' : '') + '</div>';
+      (window.StudioVM && StudioVM.mount ? '<div class="ap-seg" role="tablist"><button role="tab" aria-selected="' + (PT === 'inspo') + '" data-acc="pt" data-v="inspo">' + esc(t('inspo')) + '</button><button role="tab" aria-selected="' + (PT === 'broll') + '" data-acc="pt" data-v="broll">🎬 ' + esc(t('brolls')) + '</button>' +
+        /* 30 Nov 2026 (Emmanuel: "we have B-rolls, we have inspos, and then next to it you can put spoken"): spoken.js */
+        (window.StudioSpoken ? '<button role="tab" aria-selected="' + (PT === 'spoken') + '" data-acc="pt" data-v="spoken">🎙 ' + esc(t('spoken')) + '</button>' : '') + '</div>' : '') +
+      (PT === 'inspo' && list.length ? '<div class="ap-gh"><span>' + esc(t('inspo')) + '</span><button class="pill' + (RM ? ' acc' : '') + '" data-acc="rm">' + esc(RM ? t('done') : t('remove')) + '</button></div>' : '') + '</div>';
+    if (PT === 'spoken' && window.StudioSpoken) { main.innerHTML = h + '<div id="spProf" class="sp-prof"></div>'; StudioSpoken.mount(document.getElementById('spProf'), a); return; }
     if (PT === 'broll' && window.StudioVM && StudioVM.mount) { main.innerHTML = h + '<div id="vmProf" class="vm-prof"></div>'; StudioVM.mount(document.getElementById('vmProf')); return; }
     /* 23 Nov 2026 (Emmanuel: "quickly note down my content ideas ... speak ... it writes it ... click on draft ... like TikTok has
        the drafts on the left ... in the form of that text on screen thingy"): the first tile is Drafts (like TikTok); it opens this
@@ -263,7 +266,7 @@
     if (k === 'dback') { DV = false; return S.render(); }
     if (k === 'idea') return ideaPage(null);
     if (k === 'words') return window.StudioWords && StudioWords.open();
-    if (k === 'pt') { PT = b.dataset.v === 'broll' ? 'broll' : 'inspo'; RM = false; DV = false; return S.render(); }
+    if (k === 'pt') { PT = b.dataset.v === 'broll' || b.dataset.v === 'spoken' ? b.dataset.v : 'inspo'; RM = false; DV = false; return S.render(); }
     if (k === 'vm') return window.StudioVM && StudioVM.open();
     if (k === 'make') { PT = 'broll'; RM = false; DV = false; S.render(); var fp = D.getElementById('vmFileP'); if (fp) { try { fp.click(); } catch (e) { } } var sg = D.querySelector('.ap-seg'); if (sg) sg.scrollIntoView({block: 'start', behavior: 'smooth'}); return; }
     if (k === 'itr') return ideaTr(b.dataset.l, b);
@@ -300,6 +303,9 @@
     x.name = String(o.name || '').trim().slice(0, 40) || ('Style ' + l.length); x.text = String(o.text || '').slice(0, 4000); a.styleId = x.id; a.style = x.text; persist(); return x.id; }
   function styleDel(id) { var a = cur(); if (!a) return; a.styles = styleList(a).filter(function (x) { return x.id !== id; }); if (a.styleId === id) a.styleId = a.styles[0] ? a.styles[0].id : ''; a.style = (styleCur(a) || {}).text || ''; persist(); }
   function addDraft(txt) { var a = cur(); txt = String(txt || '').trim(); if (!a || !txt) return false; a.drafts = a.drafts || []; a.drafts.unshift({id: 'd' + Date.now().toString(36), text: txt.slice(0, 4000), ts: Date.now()}); persist(); DV = true; S.render(); return true; }
-  window.StudioAcc = {render: render, items: items, addBtn: addBtn, addTo: addTo, cloud: cloud, addDraft: addDraft, style: style, styles: styles, styleUse: styleUse, styleSave: styleSave, styleDel: styleDel};
+  /* the viral examples the AI learns from for this account: its inspo videos (text on screen first) and its own viral videos */
+  function examplesOf(a) { a = a || cur(); if (!a) return []; return items(S.sw()).concat(a.myViral || []).filter(function (x) { return x.onscreen || x.hook || x.transcript; }).slice(0, 30)
+    .map(function (x) { return {screen: String(x.onscreen || '').slice(0, 400), hook: x.hook || '', text: String(x.transcript || '').slice(0, 200)}; }); }
+  window.StudioAcc = {cur: cur, save: persist, examplesOf: examplesOf, render: render, items: items, addBtn: addBtn, addTo: addTo, cloud: cloud, addDraft: addDraft, style: style, styles: styles, styleUse: styleUse, styleSave: styleSave, styleDel: styleDel};
   if (S.tab() === 'profile') S.render();
 })();

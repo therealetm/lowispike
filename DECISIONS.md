@@ -2039,3 +2039,16 @@ are dead go into the roots", the blue crystal trunk "looks like a cylinder ... k
 - Joined trees (life_tree_family_20261130.sql): adding someone from LOWiSPIKE to the family tree asks them (one push); only their yes joins
   the trees; either side can separate. Joined people are titled from you (compose(): my cousin's sister is my cousin), never twice, and
   are read-only (only their owner edits them). Keepers and last words are never shared through a joined tree.
+
+## 30 Nov 2026 (later): Studio > Spoken (talking videos with a viral text on screen)
+Emmanuel, with Davi's account (one man in his car, one viral line on top, he reads it and talks): Spoken sits next to Inspo and B-rolls.
+- The grid shows the account's texts over the person's own 9:16 photo (kept on the phone only), like a finished profile.
+- "✨ New texts" (studio-ai "spoken") writes in the creator's style and in the shape (words, characters, lines) of the viral examples:
+  the account's inspo and "Your viral videos" (paste up to 30 links; each is read with "words").
+- Tap a text: our camera, the text stays on top and is drawn into the video (1080x1920, 10 Mbit/s, microphone sound). Tap = start / pause,
+  hold = records while held; one video. 🔊 reads the text aloud (never while recording). Swipe for the next text. Review: Save, Edit,
+  Retake, Next text.
+- Edit like Descript: the phone finds the pauses (loudness), studio-ai "transcribe" gives the words; tap a piece to cut it, Cut pauses,
+  Cut fillers, "✨ ~61 s" (studio-ai "edit" only picks and orders what was said, never new words), Preview, Save the cut video.
+- The Swipe file's link field takes many links; each is filled and saved as its own video (40 at most per go).
+Only the sound for the transcript leaves the phone; videos are never uploaded.

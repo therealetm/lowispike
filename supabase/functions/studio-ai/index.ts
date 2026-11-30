@@ -15,6 +15,9 @@
 //        automatically ... based on the text on screen details that I want ... one is in I form, one is in U form ... one is teaching"):
 //        one text-on-screen line per clip, in the creator's own voice (bio), learning the style from the playlist examples, sized so it
 //        can be read in the clip's seconds. Returns {texts:[...]} in the same order.
+//   POST {action:"spoken", bio, examples, n, avoid, lang} / {action:"transcribe", audio (wav base64, one part of at most ~70 s; 40 parts a day)} / {action:"edit", segs:[{t,d}],
+//        target, hook, bio, examples}  every signed-in person (30 Nov 2026, the Spoken videos): texts on screen for talking videos in the
+//        shape of the viral examples; a recording's phrases with times; the phrases to keep for a ~61 s cut (never new words).
 //   POST {action:"words", link}  every signed-in person, 10 a day (owner: no cap) (23 Nov 2026, Emmanuel: "I send a link of a video that I'm about to copy, and it then gives
 //        me the transcript, if there is a transcript, or the text on the screen ... and the bio. And then I can translate it"):
 //        a TikTok video -> {caption, author, transcript (spoken words), onscreen (text shown on screen), transcribed}. When the video
@@ -48,7 +51,7 @@ async function userId(req: Request): Promise<string> {
    texts (captions) and a video's words from a link (words) are for every signed-in person, each with their own daily limit; the owner
    keeps his bigger one. Adding to the shared Swipe file (fill) stays the owner's. Returns the limit subject, or "" (then: sign_in). */
 async function who(req: Request, feature: string): Promise<{ sub: string; max: number }> {
-  const PER = { captions: [0, 20], words: [0, 10] } as Record<string, number[]>;   /* [owner (no cap, see take), everyone else] */
+  const PER = { captions: [0, 20], words: [0, 30], spoken: [0, 20], transcribe: [0, 40], edit: [0, 20] } as Record<string, number[]>;   /* [owner (no cap, see take), everyone else] */
   if (await isOwner(req)) return { sub: "owner", max: PER[feature][0] };
   const uid = await userId(req); return uid ? { sub: uid, max: PER[feature][1] } : { sub: "", max: 0 };
 }
@@ -123,6 +126,16 @@ async function profile(link: string) {
 const FILL = { type: "OBJECT", properties: { transcript: { type: "STRING" }, hook: { type: "STRING" }, strategy: { type: "ARRAY", items: { type: "STRING" } }, why: { type: "STRING" } }, required: ["hook", "strategy", "why"] };
 const TRANS = { type: "OBJECT", properties: { text: { type: "STRING" } }, required: ["text"] };
 const CAPS = { type: "OBJECT", properties: { texts: { type: "ARRAY", items: { type: "STRING" } } }, required: ["texts"] };
+const SEGS = { type: "OBJECT", properties: { segs: { type: "ARRAY", items: { type: "OBJECT", properties: { s: { type: "NUMBER" }, e: { type: "NUMBER" }, t: { type: "STRING" }, f: { type: "BOOLEAN" } }, required: ["s", "e", "t"] } } }, required: ["segs"] };
+const KEEP = { type: "OBJECT", properties: { keep: { type: "ARRAY", items: { type: "INTEGER" } }, why: { type: "STRING" } }, required: ["keep"] };
+/* the shape of a creator's viral texts on screen: how many words, lines and characters (the AI is told to stay inside it) */
+function shape(list: string[]) {
+  const w = list.map((x) => x.split(/\s+/).filter(Boolean).length).filter(Boolean).sort((a, b) => a - b);
+  if (!w.length) return "";
+  const c = list.map((x) => x.length).sort((a, b) => a - b), ln = list.map((x) => x.split(/\n|\s\/\s/).length);
+  const med = (a: number[]) => a[Math.floor(a.length / 2)];
+  return "Their texts on screen have " + w[0] + " to " + w[w.length - 1] + " words (usually about " + med(w) + "), " + c[0] + " to " + c[c.length - 1] + " characters, " + Math.min(...ln) + " to " + Math.max(...ln) + " lines. Stay inside that shape.";
+}
 const WORDS = { type: "OBJECT", properties: { transcript: { type: "STRING" }, onscreen: { type: "STRING" } }, required: ["transcript", "onscreen"] };
 /* any language a person names, kept to letters, spaces and a few marks so it cannot carry an instruction */
 const anyLang = (v: unknown) => { const x = clip(v, 40); return /^[\p{L}][\p{L} ()'-]{1,39}$/u.test(x) ? x : ""; };
@@ -189,6 +202,72 @@ Deno.serve(async (req) => {
       }
       if (!texts.some(Boolean)) return out(req, why === "busy" ? 429 : 502, { error: why === "busy" ? "busy" : "ai_failed", detail: clip(why, 300) });
       return out(req, 200, { ok: true, texts: clips.map((_c, i) => texts[i] || "") });
+    }
+    /* 30 Nov 2026 (Emmanuel: "for the people who do the spoken videos ... we click on spoken, and we immediately see text on screen ...
+       they take viral text on screen, read it, and then they just freestyle the rest ... it learns from the inspo, from the playlists ...
+       count the characters ... the words ... maximum length, minimum length"): texts on screen for talking videos, in the creator's
+       voice and in the exact shape of the viral examples. */
+    if (body.action === "spoken") {
+      const w = await who(req, "spoken"); if (!w.sub) return out(req, 401, { error: "sign_in" });
+      if ((await take(w.sub, "spoken", w.max)) !== "ok") return out(req, 429, { error: "limit" });
+      const n = Math.max(1, Math.min(12, Number(body.n) || 6));
+      const exs = (Array.isArray(body.examples) ? body.examples : []).slice(0, 30).map((e: Record<string, unknown>) => ({ scr: clip(e && e.screen, 400), hk: clip(e && e.hook, 200), sp: clip(e && e.text, 200) })).filter((e) => e.scr || e.hk);
+      const avoid = (Array.isArray(body.avoid) ? body.avoid : []).slice(0, 40).map((x: unknown) => clip(x, 200)).filter(Boolean);
+      const prompt = [
+        "You write the text on screen for TALKING videos (TikTok / Reels): the creator sits in the car or at a desk, the text is shown at the top for the whole video, they read it out loud and then talk freely about it. The text is a scroll-stopping statement, confession, opinion or relatable truth that makes people stay to hear the story.",
+        "The creator, in their own words (their voice, topics, audience):\n" + clip(body.bio, 3000),
+        exs.length ? "Viral texts on screen the creator picked to learn from:\n" + exs.map((e, i) => (i + 1) + ". " + (e.scr || e.hk).replace(/\n+/g, " / ") + (e.sp ? "   (said: " + e.sp + ")" : "")).join("\n") + "\n\n" + shape(exs.map((e) => e.scr || e.hk)) + " Copy their rhythm, point of view and kind of twist, never their exact words." : "",
+        avoid.length ? "Do not repeat these (already written):\n" + avoid.map((a) => "- " + a.replace(/\n+/g, " / ")).join("\n") : "",
+        "Write " + n + " NEW texts, each one different (a confession, a hot take, a relatable moment, a lesson, a funny truth...). Plain everyday words, no hashtags, no emojis, no quotes around it.",
+        "No medical claims, no diagnoses, no promises about blood sugar numbers.",
+        "Write in " + (LANG[lang] || "English") + ". Return JSON {texts}.",
+      ].filter(Boolean).join("\n\n");
+      const r = await gemini([{ text: prompt }], CAPS, 4096);
+      const texts = (Array.isArray(r?.texts) ? r.texts : []).map((x: unknown) => clip(x, 400)).filter(Boolean).slice(0, n);
+      if (!texts.length) return out(req, 502, { error: "ai_failed" });
+      return out(req, 200, { ok: true, texts });
+    }
+    /* 30 Nov 2026 (Emmanuel: "just like Descript, I should be able to even see the transcript of my own video and edit based on the
+       transcript ... auto cut pauses or auto cut filler words"): one part (at most ~70 s) of a recording's sound -> short phrases with
+       their times, fillers and false starts marked. The phone finds the exact pauses itself; these times only say which words are where. */
+    if (body.action === "transcribe") {
+      const w = await who(req, "transcribe"); if (!w.sub) return out(req, 401, { error: "sign_in" });
+      const audio = String(body.audio || ""); if (!audio || audio.length > 9_000_000 || !/^[A-Za-z0-9+/=]+$/.test(audio.slice(0, 200))) return out(req, 400, { error: "bad_request" });
+      if ((await take(w.sub, "transcribe", w.max)) !== "ok") return out(req, 429, { error: "limit" });
+      const r = await gemini([{ inlineData: { mimeType: "audio/wav", data: audio } }, { text: [
+        "Transcribe this recording word for word, in the language spoken. Do not translate, do not fix grammar.",
+        "Split it into short phrases of 1 to 8 words at the natural pauses. For each phrase give `s` and `e` (start and end in seconds from the start of this recording, one decimal), `t` (the words) and `f` = true when the phrase is only a filler (um, uh, äh, ähm, eh, like, you know, also, halt) or a false start the speaker restarts right after.",
+        "Return JSON {segs}." ].join("\n") }], SEGS, 8192);
+      const segs = (Array.isArray(r?.segs) ? r.segs : []).slice(0, 400).map((g: Record<string, unknown>) => ({ s: Math.max(0, Number(g.s) || 0), e: Math.max(0, Number(g.e) || 0), t: clip(g.t, 200), f: !!g.f })).filter((g) => g.t && g.e >= g.s);
+      return out(req, 200, { ok: true, segs });
+    }
+    /* 30 Nov 2026 (Emmanuel: "the person can literally just yap ... you would direct the yapping and cut it to something that has the
+       potential to go viral ... a nice 60-second or 61-second video ... it's not just rewriting it, but ... editing it, the video"): the AI
+       picks and orders the spoken phrases (never invents words), so the cut video says only what was really said. */
+    if (body.action === "edit") {
+      const w = await who(req, "edit"); if (!w.sub) return out(req, 401, { error: "sign_in" });
+      if ((await take(w.sub, "edit", w.max)) !== "ok") return out(req, 429, { error: "limit" });
+      const segs = (Array.isArray(body.segs) ? body.segs : []).slice(0, 400).map((g: Record<string, unknown>, i: number) => ({ i, t: clip(g && g.t, 200), d: Math.max(0, Math.min(60, Number(g && g.d) || 0)) })).filter((g) => g.t);
+      if (!segs.length) return out(req, 400, { error: "bad_request" });
+      const target = Math.max(15, Math.min(90, Number(body.target) || 61));
+      const exs = (Array.isArray(body.examples) ? body.examples : []).slice(0, 12).map((e: Record<string, unknown>) => clip(e && (e.screen || e.hook), 200)).filter(Boolean);
+      const prompt = [
+        "You are a short-video editor like Descript. A creator recorded themselves talking freely about the text on screen below. Their recording is split into numbered phrases with their length in seconds.",
+        "Text on screen (shown for the whole video): " + clip(body.hook, 400),
+        body.bio ? "The creator: " + clip(body.bio, 1500) : "",
+        exs.length ? "Viral videos they learn from (texts on screen): " + exs.join(" | ") : "",
+        "Phrases:\n" + segs.map((g) => g.i + ". (" + g.d.toFixed(1) + " s) " + g.t).join("\n"),
+        "Choose which phrases to keep and in which order so the video is about " + target + " seconds (between " + (target - 6) + " and " + (target + 8) + "; shorter only when there is not enough good material) and has the best chance to go viral:",
+        "- open with the strongest line (reading the text on screen out loud is a good start), get to the point fast;",
+        "- drop mistakes, repeats, false starts, fillers, long tangents and anything that does not serve the story; keep each kept thought complete;",
+        "- keep the speaker's order, except that you may move ONE strong phrase to the very start as the hook;",
+        "- end on a punchline, a lesson or a line that makes people comment.",
+        "Never invent words: only use the numbers. Return JSON {keep: [numbers in playing order], why: one short sentence}.",
+      ].filter(Boolean).join("\n\n");
+      const r = await gemini([{ text: prompt }], KEEP, 2048);
+      const keep = (Array.isArray(r?.keep) ? r.keep : []).map((x: unknown) => Number(x)).filter((x: number, k: number, a: number[]) => Number.isInteger(x) && x >= 0 && x < segs.length && a.indexOf(x) === k);
+      if (!keep.length) return out(req, 502, { error: "ai_failed" });
+      return out(req, 200, { ok: true, keep, why: clip(r?.why, 300) });
     }
     if (body.action === "words") {
       const w = await who(req, "words"); if (!w.sub) return out(req, 401, { error: "sign_in" });

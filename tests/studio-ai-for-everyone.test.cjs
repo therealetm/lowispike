@@ -6,7 +6,8 @@ const R = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const fn = R('supabase/functions/studio-ai/index.ts');
 test('captions and words: any signed-in person, each with their own limit', () => {
   /* changed 25 Nov 2026, later (Emmanuel: "you are capping me, the admin. Don't do that"): the owner's slot is 0 = no cap (see take) */
-  assert.match(fn, /const PER = \{ captions: \[0, 20\], words: \[0, 10\] \}/);
+  /* changed 30 Nov 2026: Studio > Spoken (spoken / transcribe / edit limits, the Spoken tab) */
+  assert.match(fn, /const PER = \{ captions: \[0, 20\], words: \[0, 30\], spoken: \[0, 20\], transcribe: \[0, 40\], edit: \[0, 20\] \}/);
   assert.match(fn, /if \(await isOwner\(req\)\) return \{ sub: "owner", max: PER\[feature\]\[0\] \};/);
   assert.match(fn, /const uid = await userId\(req\); return uid \? \{ sub: uid, max: PER\[feature\]\[1\] \} : \{ sub: "", max: 0 \};/);
   assert.match(fn, /take\(w\.sub, "captions", w\.max\)/); assert.match(fn, /take\(w\.sub, "words", w\.max\)/);

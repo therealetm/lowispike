@@ -23,6 +23,7 @@
   'use strict';
   var S = W.STUDIO; if (!S || W.StudioVM) return;
   var I = {en: 0, de: 1, es: 2}[S.L] || 0, esc = S.esc;
+  if (W.StudioAcc && StudioAcc.onLikes) StudioAcc.onLikes(function () { refresh0(); });   /* a like removed in Your texts redraws the hearts */
   var T = {
     btn: ['🎬 Video machine', '🎬 Videomaschine', '🎬 Máquina de vídeos'], title: ['Video machine', 'Videomaschine', 'Máquina de vídeos'],
     style: ['Your style', 'Dein Stil', 'Tu estilo'], styleEmpty: ['Tell the AI who you are, what you post about and for whom. Type or just talk.', 'Erzähl der KI, wer du bist, worüber du postest und für wen. Tippen oder einfach reden.', 'Cuéntale a la IA quién eres, de qué publicas y para quién. Escribe o habla.'],
@@ -603,6 +604,8 @@
     if (k === 'newT') { if (busy) return;
       var all = st.sess.clips.map(function (_c, i) { return i; }), ix = SELSET ? selIdx() : all.filter(function (i) { return !isUsed(st.sess.clips[i]); }); if (!ix.length) ix = all;
       var sid0 = st.sess.id; JOBS = JOBS.filter(function (j) { return !(j.r === sid0 && ix.indexOf(j.i) >= 0); }); return write(ix.map(function (i) { return st.sess.clips[i]; })); }
+    if (k === 'like') { var lc = st.sess && st.sess.clips[+b.dataset.i]; if (lc && lc.text && W.StudioAcc && StudioAcc.like) { StudioAcc.like(lc.text, 'clip', lc.pk); refresh(); } return; }
+    if (k === 'liked') return W.StudioAcc && StudioAcc.libOpen && StudioAcc.libOpen();
     if (k === 'reone') { if (busy) return; var ri = +b.dataset.i, sid1 = st.sess.id; JOBS = JOBS.filter(function (j) { return !(j.r === sid1 && j.i === ri); }); return write([st.sess.clips[ri]]); }
     if (k === 'makeSel') { var mi = selIdx().filter(function (i) { return !got(i) && st.sess.clips[i].text; }); if (!mi.length) return; if (!canMake()) return S.toast(t('noRec')); mi.forEach(function (i) { if (!JOBS.some(function (j) { return j.r === st.sess.id && j.i === i; })) JOBS.push({r: st.sess.id, i: i}); }); qErr = 0; CRASHED = false; TAPPED = true; unlock(); setTimeout(queue, 60); return refresh(); }
     if (k === 'saveSel') { var si = selIdx().filter(function (i) { return got(i); }); return share(si.map(function (i) { return fileOf(got(i), i); })).then(function (ok) { if (ok) { var sid2 = st.sess.id; JOBS = JOBS.filter(function (j) { return j.r !== sid2 || si.indexOf(j.i) < 0; }); markUsed(si); } }); }
@@ -683,7 +686,9 @@
       '<i>' + fmt(c.sec) + '</i><em>' + esc(T.ST[c.style] ? T.ST[c.style][I] : c.style) + '</em>' +
       (mk ? '<b class="vm-pc" data-pc>' + qPc + '%</b>' : u ? '<b class="vm-used">' + esc(t('saved')) + (m ? ' · 📲' : '') + '</b>' : m ? '<b class="vm-ok vm-okp">' + esc(t('made')) + '</b>' : !c.text ? '<b class="vm-nt">' + esc(t('noText')) + '</b>' : '') + '</button>' +
       '<div class="vm-tb"><button class="vm-sel" data-vm="tsel" data-i="' + i + '" aria-pressed="' + !!on + '" aria-label="' + esc(t('tick')) + '"><span>' + (on ? '✓' : '') + '</span></button>' +
-      '<button class="vm-re" data-vm="reone" data-i="' + i + '" aria-label="' + esc(t('reOne')) + '"' + (busy ? ' disabled' : '') + '>↻</button></div></div>'; }
+      lkB('data-vm', 'data-i="' + i + '"', c.text) + '<button class="vm-re" data-vm="reone" data-i="' + i + '" aria-label="' + esc(t('reOne')) + '"' + (busy ? ' disabled' : '') + '>↻</button></div></div>'; }
+  /* 1 Dec 2026, night: ♥ keeps the words of this part in your likes (accounts.js like); no text, no heart */
+  function lkB(attr, val, txt) { return txt && W.StudioAcc && StudioAcc.likeBtn ? StudioAcc.likeBtn(attr, val, txt) : '<button class="vm-lk" tabindex="-1" disabled aria-hidden="true">♡</button>'; }
   function bar() {
     var sel = selIdx(), n = sel.length, ready = sel.filter(function (i) { return got(i); }).length, wantLeft = jobsLeft(st.sess.id).length, here = qRun && qRoll === st.sess.id;
     var a = '<button class="btn pri" data-vm="newT"' + (busy ? ' disabled' : '') + '>' + esc(busy ? t('writing') : t('newT')) + (n && n < st.sess.clips.length && !busy ? ' (' + n + ')' : '') + '</button>';
@@ -728,7 +733,7 @@
           '<div class="vm-joy" role="group" aria-label="' + esc(t('allT')) + '"><button data-vm="amv" data-dx="0" data-dy="-1" aria-label="↑">↑</button><button data-vm="amv" data-dx="-1" data-dy="0" aria-label="←">←</button><button data-vm="amv" data-c="1" aria-label="●">●</button><button data-vm="amv" data-dx="1" data-dy="0" aria-label="→">→</button><button data-vm="amv" data-dx="0" data-dy="1" aria-label="↓">↓</button></div>' +
           '<button class="pill" data-vm="alook">' + esc(ss.clips[0] && ss.clips[0].look === 'box' ? t('box') : t('plain')) + '</button></div>' + '</details>' +
         bar() +
-        '<div class="vm-views" role="group"><button class="pill acc" data-vm="vgrid" aria-pressed="true">' + esc(t('vGrid')) + '</button><button class="pill" data-vm="vfeed" aria-pressed="false">' + esc(t('vFeed')) + '</button></div>' +
+        '<div class="vm-views" role="group"><button class="pill acc" data-vm="vgrid" aria-pressed="true">' + esc(t('vGrid')) + '</button><button class="pill" data-vm="vfeed" aria-pressed="false">' + esc(t('vFeed')) + '</button>' + (W.StudioAcc && StudioAcc.likesPill ? StudioAcc.likesPill('data-vm') : '') + '</div>' +
         (anyText ? '' : '<p class="note vm-first">' + esc(t('firstTexts')) + '</p>') +
         '<div class="vm-grid vm-g2">' + ss.clips.map(function (c, i) { return tile2(c, i, on[i]); }).join('') + '</div><p class="note vm-ns">' + esc(t('noSound')) + '</p>'
         : (ADDING ? '' : '<p class="note">' + esc(t('noRolls')) + '</p>'));

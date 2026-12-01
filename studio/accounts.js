@@ -16,6 +16,17 @@
   var D = document, KEY = 'lowi.studio.accounts.v1', esc = S.esc, $ = S.$, L = S.L;
   var W = {
     accounts: ['Accounts', 'Accounts', 'Cuentas'], myAcc: ['My account', 'Mein Account', 'Mi cuenta'], makeV: ['Make videos from a clip', 'Videos aus einem Clip machen', 'Crear vídeos de un clip'], makeS: ['Pick a video, it is cut into short posts with text', 'Wähl ein Video, es wird zu kurzen Posts mit Text', 'Elige un vídeo, se corta en posts cortos con texto'], linkW: ['Words from a link', 'Worte aus einem Link', 'Palabras de un enlace'], linkS: ['Paste a TikTok link, get what is said and shown', 'TikTok-Link einfügen, sehen was gesagt und gezeigt wird', 'Pega un enlace de TikTok y ve lo que se dice y se muestra'], switchT: ['Switch account', 'Account wechseln', 'Cambiar de cuenta'], addAcc: ['Add account', 'Account hinzufügen', 'Añadir cuenta'],
+    likeA: ['Like this text', 'Text liken', 'Me gusta este texto'], unlikeA: ['Remove like', 'Like entfernen', 'Quitar me gusta'],
+    likedT: ['♥ Text kept in your likes', '♥ Text bei deinen Likes gespeichert', '♥ Texto guardado en tus me gusta'], unlikedT: ['Like removed', 'Like entfernt', 'Me gusta quitado'],
+    libT: ['Your texts', 'Deine Texte', 'Tus textos'], libLiked: ['Liked', 'Geliked', 'Me gusta'], libSaved: ['Saved', 'Gesichert', 'Guardados'], libAll: ['All users', 'Alle Nutzer', 'Todos'],
+    libSavedN: ['saved', 'gesichert', 'guardado'], libDone: ['Done', 'Fertig', 'Listo'], libWait: ['Loading…', 'Lädt…', 'Cargando…'],
+    libNoLiked: ['Tap ♡ on a text in Clip or Spoken and it is kept here.', 'Tipp bei einem Text in Clip oder Spoken auf ♡, dann landet er hier.', 'Toca ♡ en un texto de Clip o Spoken y se guarda aquí.'],
+    libNoSaved: ['Texts you save to your phone (Clip) or record and save (Spoken) show up here.', 'Texte, die du aufs Handy sicherst (Clip) oder aufnimmst und sicherst (Spoken), stehen hier.', 'Los textos que guardas en el móvil (Clip) o grabas y guardas (Spoken) aparecen aquí.'],
+    libNote: ['Only the words are kept. ✨ New texts learns your taste from them. The app owner sees liked and saved texts without names, to make the texts better.', 'Gespeichert werden nur die Worte. ✨ Neue Texte lernt daraus deinen Geschmack. Der App-Betreiber sieht gelikte und gesicherte Texte ohne Namen, um die Texte besser zu machen.', 'Solo se guardan las palabras. ✨ Textos nuevos aprende tu gusto de ellas. El dueño de la app ve los textos con me gusta y guardados sin nombres, para mejorar los textos.'],
+    libAllNote: ['Only you see this (app owner). No names. Most liked and saved first. It is not used for anyone\'s texts.', 'Nur du siehst das (App-Betreiber). Ohne Namen. Meist gelikt und gesichert zuerst. Es fließt in niemandes Texte ein.', 'Solo tú lo ves (dueño de la app). Sin nombres. Lo más gustado y guardado primero. No se usa en los textos de nadie.'],
+    libNoAll: ['No liked or saved texts yet.', 'Noch keine gelikten oder gesicherten Texte.', 'Aún no hay textos con me gusta o guardados.'],
+    libNoTable: ['The database table for this is not set up yet (studio_text_likes).', 'Die Datenbank-Tabelle dafür ist noch nicht eingerichtet (studio_text_likes).', 'La tabla de la base de datos aún no está creada (studio_text_likes).'],
+    libFail: ['Could not load. Try again.', 'Konnte nicht laden. Nochmal versuchen.', 'No se pudo cargar. Inténtalo de nuevo.'],
     topic: ['Topic', 'Thema', 'Tema'], rotate: ['↻ In turn', '↻ Abwechselnd', '↻ Por turnos'], allTopics: ['All', 'Alle', 'Todos'],
     pocketsL: ['Pockets: your topics and pain points, one per line', 'Pockets: deine Themen und Pain Points, eins pro Zeile', 'Pockets: tus temas y puntos de dolor, uno por línea'],
     pocketsPh: ['food\nloneliness\nbeing ambitious', 'Essen\nEinsamkeit\nehrgeizig sein', 'comida\nsoledad\nser ambicioso'],
@@ -65,7 +76,7 @@
   function push() { if (!SB || !UID) return; SB.from('studio_accounts').upsert({user_id: UID, doc: A, updated_at: new Date().toISOString()}).then(function (r) {
     if (r && r.error) { if (!failSaid) { failSaid = true; S.toast(t('cloudLater')); } clearTimeout(retryT); retryT = setTimeout(push, 60000); } else { failSaid = false; clearTimeout(retryT); } }, function () { clearTimeout(retryT); retryT = setTimeout(push, 60000); }); }
   function cloud(sb) {
-    SB = sb; sb.auth.getSession().then(function (r) { var s = r && r.data && r.data.session; if (!s) return; UID = s.user.id;
+    SB = sb; sb.auth.getSession().then(function (r) { var s = r && r.data && r.data.session; if (!s) return; UID = s.user.id; ownCheck();
       return sb.from('studio_accounts').select('doc').eq('user_id', UID).maybeSingle().then(function (q) { var d = q && q.data && q.data.doc;
         if (d && Array.isArray(d.list) && (d.t || 0) > (A.t || 0)) { A = d; try { localStorage.setItem(KEY, JSON.stringify(A)); } catch (e) {} if (S.tab() === 'profile') S.render(); }
         else if (A.list.length && (!d || (d.t || 0) < (A.t || 0))) push(); }); }).catch(function () {});
@@ -401,13 +412,70 @@
     return head + body + tail; }
   function lastPk() { return LASTPK; }
   function win(text, src, pk) { var a = cur(); text = String(text || '').trim().slice(0, 300); if (!a || !text) return;
-    a.wins = (a.wins || []).filter(function (w) { return w.t !== text; }); a.wins.unshift({t: text, s: src || '', p: pk || '', ts: Date.now()}); a.wins = a.wins.slice(0, 30); persist(); }
+    a.wins = (a.wins || []).filter(function (w) { return w.t !== text; }); a.wins.unshift({t: text, s: src || '', p: pk || '', ts: Date.now()}); a.wins = a.wins.slice(0, 30); persist();  if (!/^like/.test(src || '')) sig('save', text, src, true); }
   /* the pocket chips under My style (Clip and Spoken share them); attr is that screen's data attribute */
   function pocketRow(attr) { var a = cur(), l = pockets(a); if (!l.length) return ''; var p = pocketSel(a), nx = pocketNext(true);
     var b = function (v, lbl) { var on = p === v; return '<button class="pill' + (on ? ' acc' : '') + '" ' + attr + '="pk" data-id="' + esc(v) + '" aria-pressed="' + on + '">' + (on ? '✓ ' : '') + esc(lbl) + '</button>'; };
     return '<div class="vm-row2"><span class="vm-l2">' + esc(t('topic')) + '</span></div><div class="vm-chips vm-plc">' + b('', t('rotate') + (!p && nx ? ' · ' + nx : '')) + b('*', t('allTopics')) + l.map(function (x) { return b(x, x); }).join('') + '</div>'; }
   function pocketField(id, x) { return '<label class="vm-l2" for="' + id + '">' + esc(t('pocketsL')) + '</label><textarea id="' + id + '" class="vm-tx" rows="4" placeholder="' + esc(t('pocketsPh')) + '">' + esc(((x && x.pockets) || []).join('\n')) + '</textarea>'; }
-  window.StudioAcc = {cur: cur, save: persist, examplesOf: examplesOf, brief: brief, lastPk: lastPk, win: win, pockets: pockets, pocketUse: pocketUse, pocketRow: pocketRow, pocketField: pocketField, render: render, items: items, addBtn: addBtn, addTo: addTo, cloud: cloud, addDraft: addDraft, style: style, styles: styles, styleUse: styleUse, styleSave: styleSave, styleDel: styleDel};
+  /* 1 Dec 2026, night (Emmanuel: "so then I can just like stuff, and then it saves it ... I can look at the stuff that I actually liked,
+     and saved ... just the text ... everyone who uses my app ... gets saved in our collective knowledge ... just me, the admin"):
+     ♥ on a text in Clip and Spoken. Only the words are kept, never a video, photo or thumbnail.
+     - Yours: liked texts stay on the account (a.liked, synced with the rest, only you can read it). A like is also a win, so the text
+       brain sends it back as your taste next time, like a saved text. Unlike takes it out of both.
+     - The app owner's view: each like and each saved text is also one row in studio_text_likes (text, Clip or Spoken, like or save).
+       Row Level Security: everyone can add and remove only their own rows; only the app owner (is_app_owner) can read everyone's. The
+       owner sees each text with how many people liked or saved it, no names. It never goes into anyone's generation.
+       Needs supabase/proposals/studio_text_likes_20261201.sql run once; until then nothing breaks, the owner view says so. */
+  function likedL(a) { a = a || cur(); if (!a) return []; if (!Array.isArray(a.liked)) a.liked = []; return a.liked; }
+  function likeKey(s) { return String(s || '').replace(/\s+/g, ' ').trim().slice(0, 600); }
+  function isLiked(text) { var k = likeKey(text); return !!k && likedL().some(function (x) { return x.t === k; }); }
+  function sig(kind, text, src, on) { var k = likeKey(text); if (!SB || !UID || !k) return;
+    try { var q = on ? SB.from('studio_text_likes').upsert({user_id: UID, kind: kind, src: src === 'spoken' ? 'spoken' : 'clip', text: k}, {onConflict: 'user_id,kind,text_hash', ignoreDuplicates: true})
+      : SB.from('studio_text_likes').delete().eq('user_id', UID).eq('kind', kind).eq('text', k);
+      q.then(function () { }, function () { }); } catch (e) { } }
+  function like(text, src, pk) { var a = cur(), k = likeKey(text); if (!a || !k) return false; var l = likedL(a), on = !l.some(function (x) { return x.t === k; });
+    if (on) { l.unshift({t: k, s: src === 'spoken' ? 'spoken' : 'clip', p: pk || '', ts: Date.now()}); a.liked = l.slice(0, 300); win(k, 'like-' + (src || ''), pk); }
+    else { a.liked = l.filter(function (x) { return x.t !== k; }); a.wins = (a.wins || []).filter(function (w) { return !(w.t === k.slice(0, 300) && /^like/.test(w.s || '')); }); persist(); }
+    sig('like', k, src, on); S.toast(t(on ? 'likedT' : 'unlikedT')); return on; }
+  function likeBtn(attr, val, text, extra) { var on = isLiked(text); return '<button class="vm-lk' + (on ? ' on' : '') + '" ' + attr + '="like" ' + val + ' aria-pressed="' + on + '" aria-label="' + esc(t(on ? 'unlikeA' : 'likeA')) + '"' + (extra || '') + '>' + (on ? '♥' : '♡') + '</button>'; }
+  function likesPill(attr) { var n = likedL().length; return '<button class="pill vm-lkp" ' + attr + '="liked" aria-label="' + esc(t('libT')) + '">♥' + (n ? ' ' + n : '') + '</button>'; }
+  var LIB = 'liked';
+  function libOpen(tab) { LIB = tab || LIB || 'liked'; var a = cur(); if (!a) return;
+    var row = function (x, i, kind) { return '<div class="lk-row"><p>' + esc(x.t).replace(/ \/ /g, '<br>') + '</p><div class="lk-meta"><small>' + esc((x.s === 'spoken' || /spoken/.test(x.s || '') ? 'Spoken' : 'Clip') + (x.p ? ' · ' + x.p : '')) + '</small>' +
+      '<button class="pill" data-lib="copy" data-k="' + kind + '" data-i="' + i + '">' + esc(t('copyTx')) + '</button>' + (kind === 'liked' ? '<button class="pill" data-lib="unlike" data-i="' + i + '" aria-label="' + esc(t('unlikeA')) + '">♥ ✕</button>' : '') + '</div></div>'; };
+    var saved = (a.wins || []).filter(function (w) { return !/^like/.test(w.s || ''); });
+    var tabs = '<div class="vm-chips lk-tabs" role="group"><button class="pill' + (LIB === 'liked' ? ' acc' : '') + '" data-lib="tab" data-k="liked" aria-pressed="' + (LIB === 'liked') + '">♥ ' + esc(t('libLiked')) + ' · ' + likedL(a).length + '</button>' +
+      '<button class="pill' + (LIB === 'saved' ? ' acc' : '') + '" data-lib="tab" data-k="saved" aria-pressed="' + (LIB === 'saved') + '">' + esc(t('libSaved')) + ' · ' + saved.length + '</button>' +
+      (OWN ? '<button class="pill' + (LIB === 'all' ? ' acc' : '') + '" data-lib="tab" data-k="all" aria-pressed="' + (LIB === 'all') + '">' + esc(t('libAll')) + '</button>' : '') + '</div>';
+    var body = LIB === 'all' ? '<div id="lkAll"><p class="note">' + esc(t('libWait')) + '</p></div>'
+      : LIB === 'saved' ? (saved.length ? saved.map(function (x, i) { return row(x, i, 'saved'); }).join('') : '<p class="note">' + esc(t('libNoSaved')) + '</p>')
+      : (likedL(a).length ? likedL(a).map(function (x, i) { return row(x, i, 'liked'); }).join('') : '<p class="note">' + esc(t('libNoLiked')) + '</p>');
+    S.dlg('<h2>' + esc(t('libT')) + '</h2>' + tabs + '<div class="lk-list">' + body + '</div><p class="note">' + esc(LIB === 'all' ? t('libAllNote') : t('libNote')) + '</p><div class="btns"><button class="btn pri" data-lib="close">' + esc(t('libDone')) + '</button></div>');
+    if (LIB === 'all') allLoad(); }
+  var OWN = false;
+  function ownCheck() { if (!SB || !UID) return; SB.rpc('is_app_owner').then(function (r) { OWN = !!(r && r.data === true); }, function () { }); }
+  var ALL = [];
+  function allLoad() { var box = D.getElementById('lkAll'); if (!box || !SB) return;
+    SB.from('studio_text_likes').select('text,kind,src,user_id,created_at').order('created_at', {ascending: false}).limit(1000).then(function (r) {
+      box = D.getElementById('lkAll'); if (!box) return;
+      if (r && r.error) { box.innerHTML = '<p class="note">' + esc(t(/does not exist|schema cache|relation/i.test(r.error.message || '') ? 'libNoTable' : 'libFail')) + '</p>'; return; }
+      var g = {}, order = []; (r.data || []).forEach(function (x) { var k = x.text; if (!g[k]) { g[k] = {t: k, likes: {}, saves: {}, src: {}, ts: x.created_at}; order.push(k); } (x.kind === 'save' ? g[k].saves : g[k].likes)[x.user_id] = 1; g[k].src[x.src] = 1; });
+      ALL = order.map(function (k) { var o = g[k]; return {t: o.t, l: Object.keys(o.likes).length, s: Object.keys(o.saves).length, src: Object.keys(o.src).map(function (s) { return s === 'spoken' ? 'Spoken' : 'Clip'; }).join(' · ')}; })
+        .sort(function (p, q) { return (q.l + q.s) - (p.l + p.s); });
+      box.innerHTML = ALL.length ? ALL.map(function (x, i) { return '<div class="lk-row"><p>' + esc(x.t) + '</p><div class="lk-meta"><small>' + esc(x.src) + ' · ♥ ' + x.l + ' · ' + esc(t('libSavedN')) + ' ' + x.s + '</small><button class="pill" data-lib="copy" data-k="all" data-i="' + i + '">' + esc(t('copyTx')) + '</button></div></div>'; }).join('') : '<p class="note">' + esc(t('libNoAll')) + '</p>';
+    }, function () { var b2 = D.getElementById('lkAll'); if (b2) b2.innerHTML = '<p class="note">' + esc(t('libFail')) + '</p>'; }); }
+  D.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-lib]'); if (!b) return; e.preventDefault(); e.stopPropagation();
+    var k = b.dataset.lib, a = cur(), i = +b.dataset.i;
+    if (k === 'close') { S.dlgClose(); return; }
+    if (k === 'tab') return libOpen(b.dataset.k);
+    if (k === 'unlike') { var x = likedL(a)[i]; if (x) { like(x.t, x.s, x.p); W0.forEach(function (f) { try { f(); } catch (e2) { } }); } return libOpen('liked'); }
+    if (k === 'copy') { var src = b.dataset.k === 'all' ? ALL : b.dataset.k === 'saved' ? (a.wins || []).filter(function (w) { return !/^like/.test(w.s || ''); }) : likedL(a), y = src[i]; if (!y) return;
+      var done = function () { b.textContent = t('copiedTx'); }; try { navigator.clipboard.writeText(y.t.replace(/ \/ /g, '\n')).then(done, function () { }); } catch (e3) { } }
+  }, true);
+  var W0 = [];   /* screens that draw ♥ (Clip, Spoken) ask to be redrawn when a like is removed in the list */
+  function onLikes(f) { if (typeof f === 'function') W0.push(f); }
+  window.StudioAcc = {cur: cur, save: persist, examplesOf: examplesOf, brief: brief, lastPk: lastPk, win: win, pockets: pockets, pocketUse: pocketUse, pocketRow: pocketRow, pocketField: pocketField, like: like, isLiked: isLiked, likeBtn: likeBtn, likesPill: likesPill, libOpen: libOpen, onLikes: onLikes, render: render, items: items, addBtn: addBtn, addTo: addTo, cloud: cloud, addDraft: addDraft, style: style, styles: styles, styleUse: styleUse, styleSave: styleSave, styleDel: styleDel};
   if (S.tab() === 'profile') S.render();
   /* 30 Nov 2026, evening: Home's shortcut bubbles open studio/#rec (the Spoken camera, on the next text not filmed yet) and studio/#broll */
   (function deep() {

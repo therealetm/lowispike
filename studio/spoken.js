@@ -77,7 +77,7 @@
     handOnly: ['No sound found. Cut by hand: ✂︎ at the start, swipe the strip, ✂︎ at the end.', 'Kein Ton gefunden. Schneide von Hand: ✂︎ am Anfang, Leiste wischen, ✂︎ am Ende.', 'No hay sonido. Corta a mano: ✂︎ al inicio, desliza la barra, ✂︎ al final.'],
     aiHand: ['The AI could not write the words. Cut on the strip: ✂︎ at the start, swipe, ✂︎ at the end.', 'Die KI konnte die Wörter nicht schreiben. Schneide auf der Leiste: ✂︎ am Anfang, wischen, ✂︎ am Ende.', 'La IA no pudo escribir las palabras. Corta en la barra: ✂︎ al inicio, desliza, ✂︎ al final.'],
     split: ['✂︎ Cut here', '✂︎ Hier schneiden', '✂︎ Cortar aquí'], splitNo: ['Move to the middle of a piece first.', 'Geh erst in die Mitte eines Stücks.', 'Ve primero al medio de un trozo.'], keepAll: ['Keep all', 'Alles behalten', 'Dejar todo'],
-    newS: ['New text', 'Neuer Text', 'Texto nuevo'], uploadS: ['Upload', 'Hochladen', 'Subir'], phoneCam: ['Phone camera', 'Handy-Kamera', 'Cámara del móvil'],
+    newS: ['New text', 'Neuer Text', 'Texto nuevo'], likeS: ['Like', 'Like', 'Me gusta'], uploadS: ['Upload', 'Hochladen', 'Subir'], phoneCam: ['Phone camera', 'Handy-Kamera', 'Cámara del móvil'],
     micOn: ['Microphone on', 'Mikrofon an', 'Micrófono encendido'], micOff: ['Microphone off: this video records no sound', 'Mikrofon aus: dieses Video nimmt keinen Ton auf', 'Micrófono apagado: este vídeo no graba sonido'], micNone: ['No microphone. Tap to allow it.', 'Kein Mikrofon. Tippen zum Erlauben.', 'Sin micrófono. Toca para permitirlo.'],
     micOnS: ['Mic on', 'Mikro an', 'Micro sí'], micOffS: ['Mic off', 'Mikro aus', 'Micro no'], micNoneS: ['Allow mic', 'Mikro erlauben', 'Permitir micro'], recS: ['Record', 'Aufnehmen', 'Grabar'], saveS: ['Save', 'Sichern', 'Guardar'], bgShort: ['Making…', 'Wird gemacht…', 'Creando…'],
     vGrid: ['▦ Grid', '▦ Raster', '▦ Cuadrícula'], vFeed: ['▶ For You', '▶ Für dich', '▶ Para ti'], tapSound: ['Tap for sound', 'Tippen für Ton', 'Toca para sonido'],
@@ -222,6 +222,7 @@
   function won(x) { if (x && x.text && W.StudioAcc.win) W.StudioAcc.win(x.text, 'spoken', x.pk); }
   /* only the nine in the grid are shown anywhere (grid, For You, camera arrows); 1 Dec 2026 Emmanuel removed Older texts */
   function vis() { return texts().slice(0, CAP); }
+  if (W.StudioAcc && W.StudioAcc.onLikes) W.StudioAcc.onLikes(function () { paint(); });   /* a like removed in Your texts redraws the hearts */
   function idxOf(id) { var l = texts(); for (var k = 0; k < l.length; k++) if (l[k].id === id) return k; return -1; }
   function selIds0() { var l = texts().slice(0, CAP), w = l.filter(function (x) { return !x.done && !takeOf(x.id); }); return (w.length ? w : l).map(function (x) { return x.id; }); }
   function selIds() { if (!SPSEL) return selIds0(); return texts().filter(function (x) { return SPSEL[x.id]; }).map(function (x) { return x.id; }); }
@@ -255,10 +256,11 @@
       return '<div class="vm-t2 sp-t2' + (on[x.id] ? ' on' : '') + (tk || x.done ? ' used' : '') + '"><button class="vm-tile sp-tile' + (x.done && !tk ? ' sp-done' : '') + (tk ? ' sp-hastake' : '') + '" data-sp="' + (tk ? 'tfeed' : 'rec') + '" data-i="' + i + '" aria-label="' + esc((tk ? t('playTake') + ': ' : '') + x.text) + '"><div class="sp-cv"' + (bg ? ' style="background-image:url(&quot;' + bg + '&quot;)"' : '') + '>' + overlay(x.text) + '</div>' +
         (tk ? '<span class="sp-play1" aria-hidden="true">▶</span><span class="sp-tb" data-take="' + tk.id + '"></span>' : x.done ? '<span class="sp-ok">✓</span>' : '') + '</button>' +
         '<div class="vm-tb"><button class="vm-sel" data-sp="tsel" data-id="' + esc(x.id) + '" aria-pressed="' + !!on[x.id] + '" aria-label="' + esc(t('tick')) + '"><span>' + (on[x.id] ? '✓' : '') + '</span></button>' +
+        (W.StudioAcc && W.StudioAcc.likeBtn ? W.StudioAcc.likeBtn('data-sp', 'data-id="' + esc(x.id) + '"', x.text) : '') +
         '<button class="vm-re" data-sp="reone" data-i="' + i + '" aria-label="' + esc(t('reOne')) + '"' + (BUSY ? ' disabled' : '') + '>↻</button></div></div>';
     };
     var ph = '';
-    for (var e = top.length; e < CAP; e++) ph += '<div class="vm-t2 sp-t2 sp-ph"><button class="vm-tile sp-tile" data-sp="write" aria-label="' + esc(t('write')) + '"><div class="sp-cv"' + (THUMB ? ' style="background-image:url(&quot;' + THUMB + '&quot;)"' : '') + '></div><b class="vm-nt">' + esc(t('noText')) + '</b></button><div class="vm-tb" aria-hidden="true"><button class="vm-sel" tabindex="-1" disabled><span></span></button><button class="vm-re" tabindex="-1" disabled>↻</button></div></div>';
+    for (var e = top.length; e < CAP; e++) ph += '<div class="vm-t2 sp-t2 sp-ph"><button class="vm-tile sp-tile" data-sp="write" aria-label="' + esc(t('write')) + '"><div class="sp-cv"' + (THUMB ? ' style="background-image:url(&quot;' + THUMB + '&quot;)"' : '') + '></div><b class="vm-nt">' + esc(t('noText')) + '</b></button><div class="vm-tb" aria-hidden="true"><button class="vm-sel" tabindex="-1" disabled><span></span></button>' + (W.StudioAcc && W.StudioAcc.likeBtn ? '<button class="vm-lk" tabindex="-1" disabled>♡</button>' : '') + '<button class="vm-re" tabindex="-1" disabled>↻</button></div></div>';
     var sh0 = HOST.querySelector('.vm-shelf'), sl = sh0 ? sh0.scrollLeft : -1;
     HOST.innerHTML = '<div class="vm-shelf sp-shelf" aria-label="' + esc(t('thumbs')) + '"><label class="vm-cd vm-add"><input type="file" accept="image/*" hidden id="spFileP"><span>＋</span><b>' + esc(t('addThumb')) + '</b></label>' +
         shelf.map(function (x) { return '<button class="vm-cd' + (x.id === A.spThumbSel ? ' on' : '') + '" data-sp="thsel" data-id="' + esc(x.id) + '" aria-pressed="' + (x.id === A.spThumbSel) + '"><img alt="" src="' + esc(THS[x.id]) + '"><em data-sp="thrm" data-id="' + esc(x.id) + '" aria-label="✕">✕</em></button>'; }).join('') + '</div>' +
@@ -266,6 +268,7 @@
       setHTML() +
       '<div class="sp-bar"><button class="btn pri" data-sp="more"' + (BUSY ? ' disabled' : '') + '>' + esc(BUSY ? t('writing') : t('newT')) + (SPSEL && !BUSY ? ' (' + nSel + ')' : '') + '</button><button class="btn sp-sq" data-sp="write" aria-label="' + esc(t('write')) + '">＋</button><button class="btn sp-sq" data-sp="tools" aria-label="' + esc(t('photo')) + '">⋯</button></div>' +
       (list.length ? '<div class="sp-views" role="group"><button class="pill acc" data-sp="vgrid" aria-pressed="true">' + esc(t('vGrid')) + '</button><button class="pill" data-sp="vfeed" aria-pressed="false">' + esc(t('vFeed')) + '</button>' +
+        (W.StudioAcc && W.StudioAcc.likesPill ? W.StudioAcc.likesPill('data-sp') : '') +
         '<button class="pill sp-all" id="spSaveAll" data-sp="saveall"' + (TAKES.some(function (k) { return k.out && !k.saved; }) ? '' : ' hidden') + '>' + esc(t('saveAll', {n: TAKES.filter(function (k) { return k.out && !k.saved; }).length})) + '</button></div>' : '<p class="note sp-thn">' + esc(t('empty')) + '</p>') +
       '<div class="vm-grid vm-g2 sp-grid">' + top.map(function (x, i) { return tile(x, i); }).join('') + ph + '</div>' +
       (list.length ? '<p class="note sp-thn">' + esc(t('pickNote')) + '</p>' : '');
@@ -320,6 +323,7 @@
       if (k === 'x') return feedClose();
       if (k === 'rec') { feedClose(); return openRec(i); }
       if (k === 'renew') { b.classList.add('spin'); return newText(i, function () { if (FD) { var keep = FD.cur; FD.cur = -1; feedPaint(); var sc = FD.ov.querySelector('.sf-s[data-i="' + i + '"]'); if (sc) FD.ov.querySelector('.sf-list').scrollTop = sc.offsetTop; feedPlay(i); } }); }
+      if (k === 'like') { if (x && x.text && W.StudioAcc && W.StudioAcc.like) { var on1 = W.StudioAcc.like(x.text, 'spoken', x.pk); b.classList.toggle('on', on1); b.setAttribute('aria-pressed', on1); b.querySelector('span').textContent = on1 ? '♥' : '♡'; paint(); } return; }
       if (k === 'save') return saveTakes([x && takeOf(x.id)]).then(function () { if (FD) feedPaint(true); });
     });
     ov.addEventListener('keydown', function (e) { if (e.key === 'Escape') feedClose(); });
@@ -332,6 +336,7 @@
       var tk = takeOf(x.id), st = takeState(tk);
       return '<section class="sf-s" data-i="' + i + '"><div class="sf-fr"><div class="sp-cv"' + (THUMB ? ' style="background-image:url(&quot;' + THUMB + '&quot;)"' : '') + '>' + (tk && tk.out ? '' : overlay(x.text)) + '</div></div>' +
         '<div class="sf-side"><button class="sf-b" data-sf="rec" data-i="' + i + '"><span>🎙</span><small>' + esc(t('recS')) + '</small></button>' +
+        (W.StudioAcc && W.StudioAcc.isLiked ? '<button class="sf-b sf-lk' + (W.StudioAcc.isLiked(x.text) ? ' on' : '') + '" data-sf="like" data-i="' + i + '" aria-pressed="' + W.StudioAcc.isLiked(x.text) + '"><span>' + (W.StudioAcc.isLiked(x.text) ? '♥' : '♡') + '</span><small>' + esc(t('likeS')) + '</small></button>' : '') +
         '<button class="sf-b" data-sf="renew" data-i="' + i + '"><span>↻</span><small>' + esc(t('newS')) + '</small></button>' +
         (tk ? '<button class="sf-b sf-save" data-sf="save" data-i="' + i + '"><span data-take="' + tk.id + '"></span><small>' + esc(st === 'saved' ? t('saved') : st === 'making' ? t('bgShort') : t('saveS')) + '</small></button>' : '') + '</div>' +
         '<p class="sf-meta">' + (i + 1) + ' / ' + vis().length + (x.done ? ' · ✓' : '') + '</p></section>';
@@ -1272,6 +1277,8 @@
     if (k === 'write') return writeDlg(null);
     if (k === 'tsel') { var sid0 = b.dataset.id; if (!SPSEL) { SPSEL = {}; selIds0().forEach(function (x) { SPSEL[x] = 1; }); } if (SPSEL[sid0]) delete SPSEL[sid0]; else SPSEL[sid0] = 1; return paint(); }
     if (k === 'reone') return newText(+b.dataset.i);
+    if (k === 'like') { var lx = texts().filter(function (q) { return q.id === b.dataset.id; })[0]; if (lx && lx.text && W.StudioAcc && W.StudioAcc.like) { W.StudioAcc.like(lx.text, 'spoken', lx.pk); paint(); } return; }
+    if (k === 'liked') return W.StudioAcc && W.StudioAcc.libOpen && W.StudioAcc.libOpen();
     if (k === 'thsel') { A.spThumbSel = b.dataset.id; save(); thPick(); return paint(); }
     if (k === 'thrm') { e.stopPropagation(); if (!confirm(t('delThumb'))) return; return thRemove(b.dataset.id); }
     if (k === 'tools') return S.dlg('<div class="ig-sheet"><button class="ig-row2" data-sp="photo"><span>📷</span><b>' + esc(t('photo')) + '</b></button>' + (W.StudioAiMedia ? '<button class="ig-row2" data-sp="aiphoto"><span>✨</span><b>' + esc(t('aiPhoto')) + '</b></button>' : '') + '<button class="ig-row2" data-sp="viral"><span>🔥</span><b>' + esc(t('viral')) + ((A.myViral || []).length ? ' · ' + A.myViral.length : '') + '</b></button></div><div class="btns"><button class="btn" data-sp="wcancel">' + esc(t('cancel')) + '</button></div>');
@@ -1444,6 +1451,7 @@
     '.sf-s{position:relative;height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden}.sf-fr{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,calc(100dvh * 9 / 16));aspect-ratio:9/16}' +
     '@media (max-aspect-ratio:10/16){.sf-fr{width:max(100vw,calc(100dvh * 9 / 16))}}.sf-fr .sp-cv{border-radius:0}.sf-v{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.sf-v.mir{transform:scaleX(-1)}.sf-fr .sp-tx{z-index:1}' +
     '.sf-side{position:absolute;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 90px);display:flex;flex-direction:column;gap:14px;z-index:2}' +
+    '.sf-lk.on span{color:#ff4d6d}' +
     '.sf-b{border:0;background:none;color:#fff;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:60px;cursor:pointer;font:600 12px system-ui;text-shadow:0 1px 3px rgba(0,0,0,.8)}.sf-b span{width:52px;height:52px;border-radius:50%;background:rgba(0,0,0,.4);display:grid;place-items:center;font-size:24px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}.sf-b.spin span{animation:spSpin 1s linear infinite}@keyframes spSpin{to{transform:rotate(360deg)}}' +
     '.sf-save span[data-st=ready]{background:#ff3b5c}.sf-save span[data-st=saved]{background:#3dffa0;color:#04261a}.sf-save span[data-st=making]{font-size:14px;font-weight:800}' +
     '.sf-meta{position:absolute;left:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);margin:0;font:700 14px system-ui;text-shadow:0 1px 3px #000;z-index:2}' +

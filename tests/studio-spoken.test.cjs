@@ -278,3 +278,14 @@ test('the Spoken remote matches the Clip remote: my style (+ new), learn the sty
   assert.match(SP, /if \(ttlOn\(\)\) q\.ttl = /, 'each take keeps the title it was recorded with');
   assert.match(SP, /data-sp="spmv"/, 'the same arrows move all texts');
 });
+
+/* 1 Dec 2026, night, Emmanuel: "when I click on the sidebar, all of a sudden there's a black bar around it ... And then it freezes" */
+test('the camera stays put when the screen repaints: its video is never moved, the open tools add no dark panel', () => {
+  assert.match(SP, /el\.innerHTML = '<div class="sp-stage sp-camL" aria-hidden="true"><div class="sp-cam"><\/div><\/div><div class="sp-ui"><\/div>';/, 'the camera has its own layer, built once');
+  assert.match(SP, /if \(R\.v\.parentNode !== cm\) cm\.appendChild\(R\.v\);/, 'the video is only put in when it is not there yet');
+  assert.match(SP, /ui\.innerHTML = '<div class="sp-stage">'/, 'a repaint only redraws the buttons and texts');
+  assert.ok(!/el\.querySelector\('\.sp-cam'\)\.appendChild\(R\.v\)/.test(SP), 'no repaint moves the camera video any more');
+  assert.match(SP, /\.sp-ui\{display:contents\}\.sp-ui>\.sp-stage\{background:none\}/, 'the drawn frame is see-through over the camera');
+  assert.ok(!/\.sp-rail\.open\{background/.test(SP), 'the open tools have no dark panel behind them');
+  assert.match(SP, /if \(k === 'railx'\) \{ REC\.railOpen = !REC\.railOpen; return recPaint\(\); \}/);
+});

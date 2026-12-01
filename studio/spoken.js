@@ -468,7 +468,18 @@
   function recPaint() {
     var R = REC, el = R.el, n = texts().length, idle = R.state === 'idle', live = R.state === 'rec', x = cur(), parts = (R.segs || []).length, any = parts > 0 || R.state === 'paused';
     el.className = 'sp-rec' + (idle ? ' sp-idle' : '') + (live ? ' sp-live' : '') + (R.notes ? ' sp-nopen' : '');
-    el.innerHTML = '<div class="sp-stage"><div class="sp-cam' + (R.face === 'user' ? ' mir' : '') + '"></div>' + (R.flash && R.face === 'user' ? '<div class="sp-flash" aria-hidden="true"></div>' : '') + overlay(x.text) + '</div>' +
+    /* 1 Dec 2026, night (Emmanuel: "when I click on the sidebar, all of a sudden there's a black bar around it ... And then it freezes"):
+       every repaint used to rebuild the whole screen and move the camera's video into a new box. iPhone WebKit then rebuilds the live
+       video layer: the picture stalls and, for a moment, shows in a smaller box with black bars. The camera now sits in its own layer
+       that a repaint never touches (same size and place as the frame); only the buttons and texts above it are drawn again. */
+    var cl = el.firstElementChild, ui = cl && cl.nextElementSibling;
+    if (!cl || !cl.classList.contains('sp-camL') || !ui || !ui.classList.contains('sp-ui')) {
+      el.innerHTML = '<div class="sp-stage sp-camL" aria-hidden="true"><div class="sp-cam"></div></div><div class="sp-ui"></div>';
+      cl = el.firstElementChild; ui = cl.nextElementSibling;
+    }
+    var cm = cl.firstElementChild; cm.className = 'sp-cam' + (R.face === 'user' ? ' mir' : '');
+    if (R.v.parentNode !== cm) cm.appendChild(R.v);
+    ui.innerHTML = '<div class="sp-stage">' + (R.flash && R.face === 'user' ? '<div class="sp-flash" aria-hidden="true"></div>' : '') + overlay(x.text) + '</div>' +
       segBar(R) +
       '<div class="sp-top"><button class="sp-ic" data-sp="rclose" aria-label="' + esc(t('back')) + '">✕</button>' +
       '<span class="sp-n">' + (idle && !R.ms ? (R.i + 1) + ' / ' + n : '<span class="sp-pill' + (live ? ' on' : '') + '"><b></b><span class="sp-time">' + clock(R.ms + (live ? Date.now() - R.t0 : 0)) + '</span></span>') + '</span><span class="sp-ic sp-ghost"></span></div>' +
@@ -481,7 +492,7 @@
       '<button class="sp-btn' + (live ? ' on' : '') + '" data-sp="shoot" aria-label="' + esc(t('tapHold')) + '"><i></i></button>' +
       '<span class="sp-side2">' + (any && !live ? '<button class="sp-del" data-sp="delseg" aria-label="' + esc(t('delPart')) + '">⌫</button><button class="sp-fin2" data-sp="finish" aria-label="' + esc(t('done')) + '">✓</button>' : '') + '</span></div>' +
       '<p class="sp-hint">' + esc(idle ? (n > 1 ? t('swipeHint') : t('moveHint')) : live ? t('tapHold') : t('partsHint')) + '</p></div>';
-    el.querySelector('.sp-cam').appendChild(R.v); el.scrollLeft = el.scrollTop = 0;
+    el.scrollLeft = el.scrollTop = 0;
     if (R.v.paused && R.v.srcObject) { var pr = R.v.play(); if (pr && pr.catch) pr.catch(function () { }); }
     var ta = D.getElementById('spNt'); if (ta) { ta.oninput = function () { var y = cur(); y.notes = ta.value.slice(0, 2000); save(); }; ta.focus(); }
   }
@@ -1287,7 +1298,7 @@
   function txApply() { var P = POS(), tx = REC && REC.el.querySelector('.sp-tx'); if (tx) { tx.style.left = (P.x * 100) + '%'; tx.style.top = (P.y * 100) + '%'; tx.style.fontSize = (P.s / 3.9).toFixed(2) + 'cqw'; } }
   function txDown(e) {
     if (!REC || REC.state !== 'idle' || !e.target.closest || !e.target.closest('.sp-rec .sp-tx')) return false;
-    var st = REC.el.querySelector('.sp-stage'), r = st.getBoundingClientRect(), P = POS();
+    var st = REC.el.querySelector('.sp-ui>.sp-stage') || REC.el.querySelector('.sp-stage'), r = st.getBoundingClientRect(), P = POS();
     DR = {id: e.pointerId, x0: e.clientX, y0: e.clientY, p0: P, w: r.width, h: r.height, pts: {}}; DR.pts[e.pointerId] = [e.clientX, e.clientY];
     try { e.target.closest('.sp-tx').setPointerCapture(e.pointerId); } catch (x) { } e.preventDefault(); return true;
   }
@@ -1336,7 +1347,8 @@
     /* the tools stand in one column on the right like TikTok; folded they show only their pictures, open they show their names */
     '.sp-rail{position:absolute;right:8px;top:max(calc(env(safe-area-inset-top,0px) + 64px),27dvh);z-index:4;display:flex;flex-direction:column;align-items:flex-end;gap:8px;max-height:calc(73dvh - env(safe-area-inset-bottom,0px) - 200px);overflow-y:auto;scrollbar-width:none;padding:2px}' +
     '.sp-rb{border:0;background:none;color:#fff;display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:0;cursor:pointer;font:700 13px/1.15 system-ui;text-shadow:0 1px 3px rgba(0,0,0,.9);min-height:44px}' +
-    '.sp-rb small{display:none;font-size:13px;padding:5px 10px;border-radius:12px;background:rgba(0,0,0,.42);white-space:nowrap}.sp-rail.open .sp-rb small{display:block}.sp-rail.open{background:linear-gradient(90deg,transparent,rgba(0,0,0,.28));border-radius:22px}' +
+    '.sp-rb small{display:none;font-size:13px;padding:5px 10px;border-radius:12px;background:rgba(0,0,0,.42);white-space:nowrap}.sp-rail.open .sp-rb small{display:block}' +
+    '.sp-ui{display:contents}.sp-ui>.sp-stage{background:none}' +
     '.sp-more svg{padding:6px !important;width:18px !important;height:18px !important;background:rgba(0,0,0,.28) !important}' +
     '.sp-rb svg,.sp-side svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;box-sizing:content-box;padding:9px;border-radius:50%;background:rgba(0,0,0,.36);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}' +
     '.sp-rb.on svg{background:#ffd60a;stroke:#1a1400}.sp-rb[data-sp=flash].on svg{fill:#1a1400}.sp-rb:disabled{opacity:.35}' +

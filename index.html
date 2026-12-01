@@ -5408,7 +5408,13 @@ function fySavedAll(){ const CL = window.LOWI_CLOUD, cloud = CL && CL.live && CL
    that I can do it easily ... me and everyone else, in their own profile"): an Edit button on the profile puts a red minus on every tile
    of the open tab. Saved: one tap removes it. Your photos and links: first tap arms "Delete?", second tap deletes. Done ends it. */
 let profEdit = false, profArm = "";
-function listSheet(kind){ const h = H(); load(); kind = kind === "saved" || kind === "links" ? kind : "mine"; if (!$("#fyProf")) { profEdit = false; profArm = ""; }
+/* 1 Dec 2026 (Emmanuel: "when I click on feed, the menu bar disappears ... I can't even get into feed anymore"): Feed is a tab of
+   the Community menu row, so My posts is drawn inside that tab (host = community-rooms-ui.js .rm-feed) under the same row. The
+   full-page sheet is only used from elsewhere. A closed sheet keeps its old #fyProf, which made every later Feed tap repaint that
+   hidden copy and open nothing: only an OPEN sheet's copy or the Feed tab's copy counts as the one on screen. */
+function profOnScreen(){ const sw = $("#sheetwrap"), inl = document.querySelector("#cmPaneChat .rm-feed:not([hidden])");
+  return (sw && sw.classList.contains("open") && $("#sheet #fyProf")) || (inl && inl.querySelector("#fyProf")) || null; }
+function listSheet(kind, host, fresh){ const h = H(); load(); kind = kind === "saved" || kind === "links" ? kind : "mine"; if (host ? fresh : !profOnScreen()) { profEdit = false; profArm = ""; }
   const mineAll = DEMO.concat(fyMineAll(), window.LowiForYou ? LowiForYou.botPosts() : []).filter(p => p.me).sort((a, b) => b.ts - a.ts);
   /* 22 Nov 2026: chat photo posts saved from the chat (chat-post-save.js) sit in Saved too */
   const chatSaved = (window.LowiChatPost ? LowiChatPost.saved() : []).map(x => ({ id: "chat:" + x.id, photo: x.src, cap: x.caption || x.label || "", who: x.by, ts: x.at || x.ts || 0, chat: true }));
@@ -5439,7 +5445,8 @@ function listSheet(kind){ const h = H(); load(); kind = kind === "saved" || kind
     '<button role="tab" data-tr="list-tab" data-k="saved" aria-selected="' + (kind === "saved") + '" aria-label="' + esc(fyT("Saved")) + '">' + FIC.save + '<span>' + esc(fyT("Saved")) + '</span></button></div>';
   const html = '<div id="fyProf"><div class="fy-phead">' + h.avatar(76, u.name, u.avatar) + '<div class="fy-pmeta"><b>' + esc(nm) + '</b><div class="fy-pnums"><span><b>' + ownAll.length + '</b>' + esc(fyT("posts")) + '</span><span><b>' + linkAll.length + '</b>' + esc(fyT("links")) + '</span><span><b>' + savedAll.length + '</b>' + esc(fyT("saved")) + '</span></div>' + (list.length || profEdit ? '<button type="button" class="fy-pedit' + (profEdit ? ' on' : '') + '" data-tr="prof-edit" data-k="' + kind + '">' + esc(fyT(profEdit ? "Done" : "Edit")) + '</button>' : '') + '</div></div>' +
     tabs + banner + (list.length ? '<div class="fy-pgrid">' + list.map(tile).join("") + '</div>' : '<div class="fy-pempty">' + esc(empty) + '</div>') + '</div>';
-  const cur = $("#fyProf"); if (cur) { cur.outerHTML = html; return; }
+  if (host) { host.innerHTML = html; host.dataset.k = kind; return; }
+  const cur = profOnScreen(); if (cur) { const f = cur.closest(".rm-feed"); if (f) f.dataset.k = kind; cur.outerHTML = html; return; }
   h.openSheet(pageHead(fyT("My posts")) + html); pageMode(); }
 /* 21 Nov 2026 (Emmanuel: "when clicking on things, it should open its own interface ... not a wardrobe opening ... a clear back
    button"): My posts and New post open as their own full page (foryou-ig.css "page") with a back button top left. The page class
@@ -5652,7 +5659,7 @@ document.addEventListener("click", e => {
       const o = document.createElement("div"); o.className = "cg-photo"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.style.zIndex = "500"; o.innerHTML = '<img alt="" src="' + esc(x.src) + '">'; o.addEventListener("click", () => o.remove()); document.body.appendChild(o); break; }
     case "save": if (String(id).indexOf("chat:") === 0) { if (window.LowiChatPost) LowiChatPost.remove(String(id).slice(5)); listSheet("saved"); break; } { T.saved = T.saved || {}; if (T.saved[id]) delete T.saved[id]; else T.saved[id] = 1; save(); const on = !!T.saved[id];
       $$('[data-tr="save"][data-id="' + id + '"]').forEach(x => { x.classList.toggle("on", on); const sp = x.querySelector("span"); if (sp) sp.textContent = fyT(on ? "Saved" : "Save"); });
-      if (b.classList.contains("fy-lbtn")) { if ($("#fyProf")) listSheet("saved"); else { const r = b.closest(".fy-lrow"); if (r) r.remove(); } } else h.toast(fyT(on ? "Saved. Find it in My posts, under the bookmark." : "Removed from Saved"));
+      if (b.classList.contains("fy-lbtn")) { if (profOnScreen()) listSheet("saved"); else { const r = b.closest(".fy-lrow"); if (r) r.remove(); } } else h.toast(fyT(on ? "Saved. Find it in My posts, under the bookmark." : "Removed from Saved"));
       fySavedBtnPaint(); break; }
     /* Nov 6 2026: a saved post opens where it is in For You */
     case "open-saved": { if (e.target.closest('.fy-lbtn')) break; h.closeSheet(); const at = () => { const el = $('.fy-slide[data-id="' + id + '"]'), f = $("#fyFeed"); if (el && f) { f.scrollTop = el.offsetTop; return true; } return false; };
@@ -5666,7 +5673,7 @@ document.addEventListener("click", e => {
     case "prof-edit": profEdit = !profEdit; profArm = ""; listSheet(b.dataset.k); break;
     case "prof-x": { const k = b.dataset.k;
       if (k === "saved") { if (String(id).indexOf("chat:") === 0) { if (window.LowiChatPost) LowiChatPost.remove(String(id).slice(5)); } else { T.saved = T.saved || {}; delete T.saved[id]; save(); fySavedBtnPaint(); } listSheet("saved"); break; }
-      if (profArm !== id) { profArm = id; listSheet(k); setTimeout(() => { if (profArm === id) { profArm = ""; if ($("#fyProf")) listSheet(k); } }, 4000); break; }
+      if (profArm !== id) { profArm = id; listSheet(k); setTimeout(() => { if (profArm === id) { profArm = ""; if (profOnScreen()) listSheet(k); } }, 4000); break; }
       profArm = ""; const gone = T.posts.find(x => x.id === id); T.posts = T.posts.filter(x => x.id !== id); save(); if (window.LOWI_CLOUD) LOWI_CLOUD.unpublish(id); if (gone && gone.vid && window.FYV) FYV.remove(id);
       listSheet(k); rerender(); h.toast(fyT("Deleted")); break; }
     case "like": { if (T.likes[id]) delete T.likes[id]; else T.likes[id] = 1; save(); const p = DEMO.find(x => x.id === id) || (window.LOWI_CLOUD && LOWI_CLOUD.post(id)) || T.posts.find(x => x.id === id); b.classList.toggle("on", !!T.likes[id]); b.querySelector("span").textContent = ((p && p.likes) || 0) + (T.likes[id] ? 1 : 0); if (T.likes[id]) { b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop"); } if (window.LOWI_CLOUD) LOWI_CLOUD.like(id, !!T.likes[id]); break; }
@@ -5735,6 +5742,7 @@ window.TRIBE = {
   /* Oct 19 meal photos (meal-photo.js): Snap food's "Also share to Community" attaches the read it already has */
   sharePost /* 25 Oct: FYV videos publish through the same marks (pub / pend / fail) */,
   openMine: () => listSheet("mine") /* My posts, for Community settings and checks */,
+  renderMine: (host, kind, fresh) => listSheet(kind || "mine", host, !!fresh) /* 1 Dec 2026: the Feed tab of the Community menu row */,
   setMeal:m => { if (C) { C.meal = m && window.LowiMealSnap ? LowiMealSnap.clean(m) : null; C.mealErr = ""; paintRest(); } },
   addPost:p => { load(); T.posts.unshift(p); while (T.posts.length > 80) { const x = T.posts.pop(); if (x && x.vid && window.FYV) FYV.remove(x.id); } try { localStorage.setItem(KEY, JSON.stringify(T)); return true; } catch(e){ T.posts.shift(); const h = H(); if (h) h.toast("Storage is full on this phone."); return false; } }, checkShareHash, profileHTML, shareRecipe,
   post:id => T.posts.map(x => Object.assign({me:true}, x)).find(x => x.id === id) || DEMO.find(x => x.id === id) || (window.LOWI_CLOUD && LOWI_CLOUD.post(id)) || (window.LowiForYou && LowiForYou.botPost(id)), imgKey:id => FY_IMG[id] || "", demoNames:() => DEMO.map(x => x.who),

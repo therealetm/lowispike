@@ -43,7 +43,7 @@ function setTab(chat,entry){const c=W.LowiCommunity;
  /* Oct 28 (Emmanuel: the Room should open zoomed out on everyone): coming to the Room from another tab starts fitted to everyone */
  if(!wasRoom){try{if(W.LowiCgMap&&W.LowiCgMap.reset)W.LowiCgMap.reset();}catch(e){}}}
 /* back from the chat: true when it went to the tab you came from; false = nothing to go back to (the caller leaves Community) */
-function back(){if(!open())return false;const f=from;from='';if(f==='create'||f==='aff'||f==='rank'||f==='fy'){showView(f);return true;}if(f==='room'){setTab(false);return true;}return false;}
+function back(){if(!open())return false;const f=from;from='';if(f==='create'||f==='aff'||f==='rank'||f==='fy'||f==='feed'){showView(f);return true;}if(f==='room'){setTab(false);return true;}return false;}
 function goBack(){const S=W.LowiSections;if(S&&typeof S.back==='function'&&D.documentElement.classList.contains('rm-room-open')){S.back();return;}if(!back())setTab(false);}
 function openThread(){view='';const c=W.LowiCommunity;if(c&&c.thread&&!open())c.thread(true);paint();}
 /* Oct 21: two more tabs, Creation (LOWiSPIKE Create, being built) and Affiliates (the Master Blueprint). Each is its own page with its
@@ -61,7 +61,7 @@ function openThread(){view='';const c=W.LowiCommunity;if(c&&c.thread&&!open())c.
    elsewhere): no Studio tab, no Affiliates or Creation page in Community, no affiliate question or card in the welcome, no copy
    links for them. VIEWS is empty, so showView('studio'|'aff'|'create') does nothing and old #community/affiliates|create links
    just open Community. The standalone pages (affiliates/, create/) and any backend data are untouched. */
-const VIEWS={},PANES={chans:1,rank:1,fy:1};let view='';const frames={};
+const VIEWS={},PANES={chans:1,rank:1,fy:1,feed:1};let view='';const frames={};
 const STUDIO_KEY='lowispike.community.studio';
 function studioLast(){try{return localStorage.getItem(STUDIO_KEY)==='create'?'create':'aff';}catch(e){return 'aff';}}
 function tabOfView(v){return v==='aff'||v==='create'?'studio':v;}
@@ -113,14 +113,16 @@ function ensure(){const pane=D.getElementById('cmPaneChat');if(!pane||!pane.hasA
  /* 23 Nov 2026 (Emmanuel: "put ranking into the menu bar from circle ... put circle into the for you as one of those bubbles"): the
     top bar is Chat and For You only; Circle opens from For You's Circle bubble, Ranking from Circle's game bar (circle-games.js) */
  /* 1 Dec 2026 (Emmanuel): ONE menu row: For You, Chat, Circle and Feed side by side (the For You circle row under it is gone), and
-    + Post sits top right next to the profile button. Feed opens My posts (data-tr="list-mine"), + opens New post (data-r3f="post"). */
- bar.innerHTML='<div class="rm-top"><div class="rm-tabs" role="tablist">'+tabOrder().filter(k=>k==='chat'||k==='fy').concat(['room']).map(k=>'<button type="button" role="tab" class="rm-tab" data-rm="'+k+'"></button>').join('')+'<button type="button" role="tab" class="rm-tab" data-rm="feed" data-tr="list-mine" aria-haspopup="dialog"></button></div>'
+    + Post sits top right next to the profile button. Feed opens My posts (data-tr="list-mine"), + opens New post (data-r3f="post").
+    Later on 1 Dec: Feed is a real tab (view 'feed', paintFeed) that shows My posts under this same row; it no longer opens the
+    full-page sheet that covered the row. */
+ bar.innerHTML='<div class="rm-top"><div class="rm-tabs" role="tablist">'+tabOrder().filter(k=>k==='chat'||k==='fy').concat(['room']).map(k=>'<button type="button" role="tab" class="rm-tab" data-rm="'+k+'"></button>').join('')+'<button type="button" role="tab" class="rm-tab" data-rm="feed"></button></div>'
   +'<button type="button" class="rm-pf rm-post" data-r3f="post" data-sfx="open"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>'
   +'<button type="button" class="rm-pf rm-menu-btn" data-rm="menu" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.7"/><path d="M4.8 20c.9-3.9 3.7-6 7.2-6s6.3 2.1 7.2 6"/></svg></button></div><div class="rm-crumb" hidden><button type="button" class="rm-back" data-rm="back"></button><span class="rm-crumb-t"></span></div><div class="rm-banner" role="status" aria-live="polite"></div>';
  pane.insertBefore(bar,pane.firstChild);banner=bar.querySelector('.rm-banner');
  for(const ms of [60,250,600,1100])setTimeout(()=>fit(bar),ms);setTimeout(maybeWelcome,1200);
  bar.addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;const a=b.dataset.rm;
-  if(a==='back')goBack();else if(a==='room')setTab(false);else if(a==='chat')setTab(true);else if(a==='create'||a==='aff'||a==='rank'||a==='fy'||a==='studio')showView(a);else if(a==='copy')copyView();else if(a==='menu'){
+  if(a==='back')goBack();else if(a==='room')setTab(false);else if(a==='chat')setTab(true);else if(a==='create'||a==='aff'||a==='rank'||a==='fy'||a==='feed'||a==='studio')showView(a);else if(a==='copy')copyView();else if(a==='menu'){
    /* Oct 29 2026 (Emmanuel: "wenn du in eine Einstellung möchtest, drückst du auf Community ... und nochmal auf diese Community-Taste"):
       the Community name, now in the middle, opens the ONE settings page (community-me.js). Its Circle group holds what this
       drop-down had (People, invite link, rules); the drop-down stays only as a fallback when that page is missing. */
@@ -153,7 +155,7 @@ function paint(){const b=ensure();if(!b)return;const r=R(),chat=open();
  else{pane.removeAttribute('data-rm-view');D.documentElement.classList.remove('rm-view');if(pane.querySelector(':scope>.rm-view'))ensureView(pane);}
  /* a new section starts at the top: a pane left scrolled by the last one slid the tabs under the floating profile picture (iPhone SE) */
  if(pane.__rmV!==(view||'')){pane.__rmV=view||'';if(pane.scrollTop)pane.scrollTop=0;}
- paintChans(pane);paintRank(pane);paintFy(pane);
+ paintChans(pane);paintRank(pane);paintFy(pane);paintFeed(pane);
  const cr=b.querySelector('.rm-crumb');cr.hidden=!(chat&&!view);if(!cr.hidden){const bk=cr.querySelector('.rm-back');if(bk.getAttribute('aria-label')!==tr('back')){bk.innerHTML='<i aria-hidden="true"></i>';bk.setAttribute('aria-label',tr('back'));}cr.querySelector('.rm-crumb-t').textContent=tr('chGalaxy');}
  const pf=b.querySelector('.rm-menu-btn');if(pf.getAttribute('aria-label')!==tr('profile'))pf.setAttribute('aria-label',tr('profile'));const ps=b.querySelector('.rm-post');if(ps&&ps.getAttribute('aria-label')!==tr('post'))ps.setAttribute('aria-label',tr('post'));
  let h='';
@@ -182,6 +184,18 @@ function paintFy(pane){let box=pane.querySelector(':scope>.rm-view>.rm-fy');cons
  p.removeAttribute('inert');p.hidden=false;
  if(box.getAttribute('aria-label')!==tr('fy'))box.setAttribute('aria-label',tr('fy'));
  if(box.hidden||moved||!D.getElementById('fyFeed')){box.hidden=false;paintFyFeed();}}
+/* 1 Dec 2026 (Emmanuel: "when I click on feed, the menu bar disappears ... I can't even get into feed anymore"): Feed is a pane
+   like Ranking: My posts (index.html TRIBE.renderMine, the same grid, tabs and Edit as the old page) drawn in an .rm-frame panel
+   under the shared row, so the row, + Post and the profile button stay. It is drawn fresh each time the tab opens (Photos first),
+   and again when a sheet opened from it closes (New post, a post's menu), so a new or changed post shows right away. */
+function sheetOpen(){const w=D.getElementById('sheetwrap');return !!(w&&w.classList.contains('open'));}
+function paintFeed(pane){let box=pane.querySelector(':scope>.rm-view>.rm-feed');const on=view==='feed'&&pageActive();if(!on){if(box)box.hidden=true;return;}
+ const vw=ensureView(pane);
+ if(!box){box=D.createElement('section');box.className='rm-frame rm-feed';box.setAttribute('data-noi18n','');box.hidden=true;vw.appendChild(box);}
+ if(box.getAttribute('aria-label')!==tr('feed'))box.setAttribute('aria-label',tr('feed'));
+ const so=sheetOpen(),fresh=box.hidden,again=box.__so&&!so;box.__so=so;
+ if(fresh){box.hidden=false;box.scrollTop=0;}
+ if(fresh||again||!box.querySelector('#fyProf')){try{if(W.TRIBE&&W.TRIBE.renderMine)W.TRIBE.renderMine(box,fresh?'mine':(box.dataset.k||'mine'),fresh);}catch(e){console.error(e);}}}
 /* Channel list (Eden's channels), only from data the app has: the galaxy chat's newest message and unread count, replies and
    mentions addressed to you (LowiCommunity.directed), the people here now, and the two pages. Empty means an honest line. */
 function ago(ts){const s=Math.max(0,(Date.now()-(+ts||0))/1000);if(!ts)return '';if(s<60)return tr('now');if(s<3600)return Math.floor(s/60)+tr('min');if(s<86400)return Math.floor(s/3600)+tr('hr');
@@ -267,7 +281,7 @@ D.addEventListener('lowi:chat',()=>paint());
    going back to the Room. When the chat opens right after a tap inside the Community page and nobody set `from`, the tab under
    it is where back goes. setTab() keeps wasOpen in step, so the Chat tab and Community's first tab (`entry`) are unchanged. */
 D.addEventListener('pointerdown',e=>{const t=e.target;roomTapAt=t&&t.closest&&t.closest('#tab-foryou')&&!t.closest('.rm-tab,.rm-menu,.rm-menu-btn')?Date.now():0;},true);
-function threadMoved(){const o=open();if(o&&!wasOpen&&!from&&roomTapAt&&Date.now()-roomTapAt<2500)from=(view==='create'||view==='aff'||view==='rank'||view==='fy')?view:'room';wasOpen=o;}
+function threadMoved(){const o=open();if(o&&!wasOpen&&!from&&roomTapAt&&Date.now()-roomTapAt<2500)from=(view==='create'||view==='aff'||view==='rank'||view==='fy'||view==='feed')?view:'room';wasOpen=o;}
 const mo=typeof MutationObserver==='function'?new MutationObserver(()=>{threadMoved();paint();}):null;
 function watch(){const t=D.getElementById('cgThread');if(t&&mo&&!t.__rmWatch){t.__rmWatch=1;mo.observe(t,{attributes:true,attributeFilter:['data-open']});}paint();}
 setInterval(watch,1500);if(D.readyState!=='loading')watch();else D.addEventListener('DOMContentLoaded',watch);

@@ -36,7 +36,7 @@ test('Saved holds every saved post wherever it came from, other members\' too, o
     assert.deepEqual(Array.from(c.fySavedAll(), p => p.id), ['d1', 'm1', 'c1', 'b1'], 'his own post once, other members\' from the shared table');
     const off = load({ window: { LOWI_CLOUD: { live: () => false, posts: () => [] }, LowiForYou: { botPosts: () => [] } } });
     assert.deepEqual(Array.from(off.fySavedAll(), p => p.id), ['d1', 'm1', 'k1'], 'offline: the last copy on this phone');
-    const ls = fnSrc(html, 'function listSheet(kind)');
+    const ls = fnSrc(html, 'function listSheet(kind, host, fresh)');
     /* 21 Nov 2026: My posts became an Instagram-style profile with two tabs; the same sources feed them */
     assert.match(ls, /const mineAll = DEMO\.concat\(fyMineAll\(\), window\.LowiForYou \? LowiForYou\.botPosts\(\) : \[\]\)\.filter\(p => p\.me\)/);
     assert.match(ls, /const savedAll = fySavedAll\(\)\.filter\(p => \(T\.saved \|\| \{\}\)\[p\.id\]\)/, 'only what is saved');
@@ -56,7 +56,7 @@ test('the Saved button: always there, with its word, and its count once somethin
 });
 
 test('a saved post opens where it is in For You; a carousel tile shows it is a carousel', () => {
-    const ls = fnSrc(html, 'function listSheet(kind)');
+    const ls = fnSrc(html, 'function listSheet(kind, host, fresh)');
     /* 21 Nov 2026: grid tiles (Instagram-style profile) instead of rows */
     assert.match(ls, /const act = profEdit \? .*? : kind !== "saved" \? ' data-tr="post-menu" data-id="' \+ p\.id \+ '"' : p\.chat \? ' data-tr="open-chatsaved" data-id="' \+ p\.id \+ '"' : gone \? '' : ' data-tr="open-saved" data-id="' \+ p\.id \+ '"';/, 'own photos and own links open their menu, a saved post opens in For You');
     assert.match(ls, /nSl > 1 \? '<span class="fy-gti" aria-hidden="true">❐<\/span>'/);

@@ -15,10 +15,25 @@ test('the Weekly Challenge starts the day you join; a waiting week can start tod
 test('one menu row: For You, Chat, Circle and Feed, with + Post top right (1 Dec 2026)', () => {
   const ui = R('community-rooms-ui.js');
   assert.match(ui, /\.concat\(\['room'\]\)/);
-  assert.match(ui, /class="rm-tab" data-rm="feed" data-tr="list-mine"/);
+  assert.match(ui, /class="rm-tab" data-rm="feed"><\/button>/);
   assert.match(ui, /class="rm-pf rm-post" data-r3f="post"/);
   assert.ok(ui.indexOf('rm-post') < ui.indexOf('rm-pf rm-menu-btn'), '+ sits before the profile button');
   assert.match(ui, /view==='rank'\?'room'/, 'Ranking lights up Circle');
   assert.doesNotMatch(R('index.html'), /id="fyFeed">' \+ fyToolsHTML\(\)/, 'no circle row inside the feed');
   const o = R('community-tab-order.js'); assert.match(o, /extra = dom\.filter\(id => !IDS\.includes\(id\)\)/, 'Feed stays last');
+});
+
+// 1 Dec 2026 (Emmanuel: "when I click on feed, the menu bar disappears ... I can't even get into feed anymore"): Feed is a real tab
+// under the same row, not a full-page sheet that covered the row and, once closed, left a hidden #fyProf that ate every later tap.
+test('Feed is a tab under the same menu row, never the full-page sheet (1 Dec 2026)', () => {
+  const ui = R('community-rooms-ui.js'), html = R('index.html');
+  assert.doesNotMatch(ui, /data-rm="feed" data-tr="list-mine"/, 'Feed no longer opens the My posts page');
+  assert.match(ui, /PANES=\{chans:1,rank:1,fy:1,feed:1\}/);
+  assert.match(ui, /a==='fy'\|\|a==='feed'\|\|a==='studio'\)showView\(a\)/);
+  assert.match(ui, /paintFy\(pane\);paintFeed\(pane\);/);
+  assert.match(ui, /W\.TRIBE\.renderMine\(box,/);
+  assert.match(html, /renderMine: \(host, kind, fresh\) => listSheet\(kind \|\| "mine", host, !!fresh\)/);
+  assert.match(html, /function profOnScreen\(\)\{ const sw = \$\("#sheetwrap"\)/, 'a closed sheet\'s old My posts never counts as on screen');
+  assert.doesNotMatch(html, /const cur = \$\("#fyProf"\); if \(cur\) \{ cur\.outerHTML/, 'no repaint of a hidden copy');
+  assert.match(R('community-rooms.css'), /data-rm-view=feed\]>\.rm-view>\.rm-feed:not\(\[hidden\]\)\{display:block/);
 });

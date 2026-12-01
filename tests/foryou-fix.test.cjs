@@ -93,7 +93,7 @@ test('index.html: a new post lands at the top in view, My posts sits on the feed
   assert.ok(rf.includes('fyTop') && rf.includes('f.scrollTop = fyTop ? 0 : y'));
   const dp = html.slice(html.indexOf('function doPost(btn){'), html.indexOf('function doPost(btn){') + 4000); /* 22 Nov 2026: the link check sits at the top of doPost */
   assert.ok(dp.includes('fyTop = 1'));
-  const ls = html.slice(html.indexOf('function listSheet(kind){'), html.indexOf('function listSheet(kind){') + 900);
+  const ls = html.slice(html.indexOf('function listSheet(kind'), html.indexOf('function listSheet(kind') + 900);
   assert.ok(ls.includes('fyMineAll()'), 'My posts shows every post of his, also those only in the shared table');
   const sl = html.slice(html.indexOf('function slideHTML(p){'), html.indexOf('function sharePost('));
   assert.ok(sl.includes('fy-state'), 'an own post that is not out yet says so on the slide');

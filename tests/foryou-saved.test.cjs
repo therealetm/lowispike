@@ -58,13 +58,16 @@ test('the Saved button: always there, with its word, and its count once somethin
 test('a saved post opens where it is in For You; a carousel tile shows it is a carousel', () => {
     const ls = fnSrc(html, 'function listSheet(kind, host, fresh)');
     /* 21 Nov 2026: grid tiles (Instagram-style profile) instead of rows */
-    assert.match(ls, /const act = profEdit \? .*? : kind !== "saved" \? ' data-tr="post-menu" data-id="' \+ p\.id \+ '"' : p\.chat \? ' data-tr="open-chatsaved" data-id="' \+ p\.id \+ '"' : gone \? '' : ' data-tr="open-saved" data-id="' \+ p\.id \+ '"';/, 'own photos and own links open their menu, a saved post opens in For You');
+    /* 1 Dec 2026: every tile (own photos, links, saved) opens the full-screen viewer over My posts (tests/my-posts-viewer.test.cjs);
+       "Show in For You" for a saved post lives in the viewer's ··· menu and still goes through open-saved */
+    assert.match(ls, /const act = profEdit \? .*? : ' data-tr="pv-open" data-k="' \+ kind \+ '" data-i="' \+ i \+ '" data-id="' \+ p\.id \+ '"';/, 'every tile opens the viewer');
+    assert.match(html, /case "in-fy": \{ pvClose\(true\); const t = document\.createElement\("button"\); t\.hidden = true; t\.dataset\.tr = "open-saved";/, 'a saved post still opens where it is in For You, from the viewer');
     assert.match(ls, /nSl > 1 \? '<span class="fy-gti" aria-hidden="true">❐<\/span>'/);
     assert.match(ls, /nSl > 1 \? " · " \+ nSl \+ " photos" : ""/, 'the photo count is spoken');
     assert.match(html, /case "open-saved": \{ if \(e\.target\.closest\('\.fy-lbtn'\)\) break; h\.closeSheet\(\);/);
     assert.match(html, /if \(at\(\)\) return; showFeed\(\); setTimeout\(at, 500\);/);
     assert.match(ls, /gone = !p\.chat && !!\(inFeed && !inFeed\.has\(p\.id\)\)/, 'a saved post that left For You (a saved chat photo never counts as gone)');
-    assert.match(ls, /gone \? '' : ' data-tr="open-saved"/, 'does not open');
+    assert.match(html, /if \(!p\.chat && !gone\) b \+= '<button class="actbtn" data-pv data-do="in-fy">'/, 'a post that left For You offers no Show in For You');
     assert.match(ls, /gone \? '<span class="fy-gst">' \+ esc\(fyT\("Not in For You any more"\)\) \+ '<\/span>'/, 'and says so');
 });
 

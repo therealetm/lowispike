@@ -5431,9 +5431,9 @@ function listSheet(kind, host, fresh){ const h = H(); load(); kind = kind === "s
   const inFyWord = fn("inFy", "In For You");
   const banner = held.length ? '<div class="fy-held"><p class="small">' + esc(held.length === 1 ? fn("heldOne", "") : fn("heldWhy", "", {n: held.length})) + '</p><button class="btn primary sm" data-tr="share-held">' + esc(held.length === 1 ? fn("shareNow", "Share to For You") : fn("shareAll", "Share all", {n: held.length})) + '</button></div>' : '';
   const u = h.user() || {}, nm = u.name || fyT("You");
-  const tile = p => { const d = describe(p.meta), rr = p.rec && postRecipe(p.rec), cap = p.cap || d.line || (rr && rr.n) || PLAT[p.plat || "web"].n;
+  const tile = (p, i) => { const d = describe(p.meta), rr = p.rec && postRecipe(p.rec), cap = p.cap || d.line || (rr && rr.n) || PLAT[p.plat || "web"].n;
     const nSl = window.LowiCarousel ? (LowiCarousel.slidesOf(p) || []).length : 0, gone = !p.chat && !!(inFeed && !inFeed.has(p.id)), wh = kind !== "saved" ? where(p) : "", w = wh === inFyWord ? "" : wh;
-    const act = profEdit ? ' data-tr="prof-x" data-k="' + kind + '" data-id="' + p.id + '"' : kind !== "saved" ? ' data-tr="post-menu" data-id="' + p.id + '"' : p.chat ? ' data-tr="open-chatsaved" data-id="' + p.id + '"' : gone ? '' : ' data-tr="open-saved" data-id="' + p.id + '"';
+    const act = profEdit ? ' data-tr="prof-x" data-k="' + kind + '" data-id="' + p.id + '"' : ' data-tr="pv-open" data-k="' + kind + '" data-i="' + i + '" data-id="' + p.id + '"';
     return '<div class="fy-gt' + (gone ? ' gone' : '') + (profEdit ? ' edit' : '') + '"' + act + (act ? ' role="button" tabindex="0"' : '') + ' aria-label="' + esc((profEdit ? fyT(kind === "saved" ? "Remove from Saved" : "Delete") + ": " : "") + cap + (wh ? " · " + wh : "") + (nSl > 1 ? " · " + nSl + " photos" : "")) + '">' + fyBg(p, true) +
       (nSl > 1 ? '<span class="fy-gti" aria-hidden="true">❐</span>' : p.vid ? '<span class="fy-gti" aria-hidden="true">▶</span>' : '') +
       (profEdit ? '<span class="fy-gx" aria-hidden="true">−</span>' + (profArm === p.id ? '<span class="fy-gdel">' + esc(fyT("Delete?")) + '</span>' : '') : '') +
@@ -5445,9 +5445,176 @@ function listSheet(kind, host, fresh){ const h = H(); load(); kind = kind === "s
     '<button role="tab" data-tr="list-tab" data-k="saved" aria-selected="' + (kind === "saved") + '" aria-label="' + esc(fyT("Saved")) + '">' + FIC.save + '<span>' + esc(fyT("Saved")) + '</span></button></div>';
   const html = '<div id="fyProf"><div class="fy-phead">' + h.avatar(76, u.name, u.avatar) + '<div class="fy-pmeta"><b>' + esc(nm) + '</b><div class="fy-pnums"><span><b>' + ownAll.length + '</b>' + esc(fyT("posts")) + '</span><span><b>' + linkAll.length + '</b>' + esc(fyT("links")) + '</span><span><b>' + savedAll.length + '</b>' + esc(fyT("saved")) + '</span></div>' + (list.length || profEdit ? '<button type="button" class="fy-pedit' + (profEdit ? ' on' : '') + '" data-tr="prof-edit" data-k="' + kind + '">' + esc(fyT(profEdit ? "Done" : "Edit")) + '</button>' : '') + '</div></div>' +
     tabs + banner + (list.length ? '<div class="fy-pgrid">' + list.map(tile).join("") + '</div>' : '<div class="fy-pempty">' + esc(empty) + '</div>') + '</div>';
+  PV.kind = kind; PV.list = list; PV.where = kind !== "saved" ? where : null; PV.inFeed = inFeed;
   if (host) { host.innerHTML = html; host.dataset.k = kind; return; }
   const cur = profOnScreen(); if (cur) { const f = cur.closest(".rm-feed"); if (f) f.dataset.k = kind; cur.outerHTML = html; return; }
   h.openSheet(pageHead(fyT("My posts")) + html); pageMode(); }
+/* 1 Dec 2026 (Emmanuel: "When I click on one of my pictures in my profile ... it doesn't open. I can't click on it like BeReal and swipe
+   through it" and "It just does this what I don't need": a tap closed My posts, showed Circle and opened the Your post sheet). A tap on a
+   tile in My posts (Photos, Links, Saved) now opens that post full screen over My posts; swipe left/right through the same tab in grid
+   order, X or swipe down closes it back to the grid. Only me / Share / Delete moved into the ••• button inside the viewer (a long-press
+   on one of your tiles opens it straight away). Nothing here closes My posts. */
+const PV = { kind: "mine", list: [], where: null, inFeed: null, i: 0, el: null, menu: false, arm: "", from: null };
+const PV_DOTS = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
+const PV_X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+const PV_HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg>';
+const PV_SND_OFF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4zM16 9l5 6M21 9l-5 6"/></svg>';
+const PV_SND_ON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
+let pvMuted = true;
+function pvMedia(p){
+  const sl = p.photo && !p.vid && window.LowiCarousel ? LowiCarousel.slidesOf(p) : null;
+  if (sl) return '<div class="pv-car" data-n="' + sl.length + '">' + sl.map((s, k) => '<div class="pv-cs"><img class="pv-blur" src="' + esc(s) + '" alt="" aria-hidden="true"><img class="pv-img" src="' + esc(s) + '" alt=""' + (k ? ' loading="lazy"' : '') + ' decoding="async"></div>').join("") + '</div>' +
+    '<div class="pv-dots" aria-hidden="true">' + sl.map((s, k) => '<i' + (k ? '' : ' class="on"') + '></i>').join("") + '</div>';
+  if (p.vid) return (p.poster ? '<img class="pv-blur" src="' + esc(p.poster) + '" alt="" aria-hidden="true">' : '') + '<video class="pv-img pv-v" data-vid="' + esc(p.id) + '"' + (p.poster ? ' poster="' + esc(p.poster) + '"' : '') + ' muted playsinline webkit-playsinline loop preload="metadata" disablepictureinpicture></video>';
+  if (p.photo) return '<img class="pv-blur" src="' + esc(p.photo) + '" alt="" aria-hidden="true"><img class="pv-img" src="' + esc(p.photo) + '" alt="" decoding="async">';
+  return '<div class="pv-cov">' + fyBg(p, false) + '</div>';
+}
+function pvPage(p, k){
+  const h = H(), u = (h && h.user()) || {}, d = describe(p.meta), rr = p.rec && postRecipe(p.rec);
+  const cap = p.cap || d.line || (rr && rr.n) || "";
+  const nm = p.me ? (u.name || fyT("You")) : (p.who || "");
+  const wh = PV.where && p.me ? PV.where(p) : "";
+  const n = (p.likes || 0) + (T.likes && T.likes[p.id] ? 1 : 0);
+  const gone = !p.chat && PV.kind === "saved" && !!(PV.inFeed && !PV.inFeed.has(p.id));
+  const by = (nm ? '<b>' + esc(nm) + '</b>' : '') + (p.ts ? '<span>' + esc(ago(p.ts)) + '</span>' : '');
+  const tags = (wh ? '<span class="pv-tag">' + esc(wh) + '</span>' : '') + (gone ? '<span class="pv-tag">' + esc(fyT("Not in For You any more")) + '</span>' : '') +
+    (n > 0 ? '<span class="pv-likes">' + PV_HEART + '<b>' + n + '</b></span>' : '');
+  return '<section class="pv-pg" data-i="' + k + '" data-id="' + esc(p.id) + '" role="group" aria-roledescription="slide" aria-label="' + (k + 1) + ' / ' + PV.list.length + '">' +
+    '<div class="pv-media">' + pvMedia(p) + '</div><div class="pv-shade" aria-hidden="true"></div>' +
+    '<div class="pv-meta">' + (by ? '<div class="pv-by">' + by + '</div>' : '') + (tags ? '<div class="pv-tags">' + tags + '</div>' : '') +
+    (cap ? '<p class="pv-cap" data-pv="cap">' + esc(cap) + '</p>' : '') +
+    (p.url ? '<a class="pv-open" href="' + esc(p.url) + '" target="_blank" rel="noopener">' + esc(fyT("Open")) + ' ↗</a>' : '') + '</div></section>';
+}
+function pvHasMenu(p){ return !!p && (p.me ? !!(T.posts || []).find(x => x.id === p.id) : PV.kind === "saved"); }
+function pvPaint(){
+  const el = PV.el; if (!el) return; const p = PV.list[PV.i];
+  const c = el.querySelector(".pv-count"); if (c) c.textContent = PV.list.length > 1 ? (PV.i + 1) + " / " + PV.list.length : "";
+  const m = el.querySelector('[data-pv="more"]'); if (m) m.hidden = !pvHasMenu(p);
+  const s = el.querySelector('[data-pv="snd"]'); if (s) { s.hidden = !(p && p.vid); s.innerHTML = pvMuted ? PV_SND_OFF : PV_SND_ON; s.setAttribute("aria-label", fyT(pvMuted ? "Sound on" : "Sound off")); }
+  el.querySelectorAll("video.pv-v").forEach(v => { const on = v.closest(".pv-pg") && +v.closest(".pv-pg").dataset.i === PV.i;
+    if (!on) { try { v.pause(); } catch(e){} return; }
+    v.muted = pvMuted;
+    const go = () => { const r = v.play(); if (r && r.catch) r.catch(() => {}); };
+    if (v.src) go(); else if (window.FYV && FYV.urlFor) FYV.urlFor(v.dataset.vid).then(url => { if (!url || !PV.el) return; v.src = url; go(); }); });
+}
+function pvBuild(){
+  const el = PV.el; if (!el) return;
+  el.querySelector(".pv-track").innerHTML = PV.list.map(pvPage).join("");
+  const tr = el.querySelector(".pv-track"); tr.scrollLeft = PV.i * tr.clientWidth; pvPaint();
+}
+function pvOpen(kind, i, menu){
+  if (!PV.list.length || PV.kind !== kind) return; PV.i = Math.max(0, Math.min(PV.list.length - 1, i | 0)); PV.arm = "";
+  if (PV.el) pvClose(true);
+  const host = ($("#sheetwrap") && $("#sheetwrap").parentNode) || document.body;
+  const el = document.createElement("div"); el.id = "fyPv"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", fyT("My posts"));
+  el.innerHTML = '<div class="pv-in"><div class="pv-track"></div>' +
+    '<div class="pv-top"><button type="button" class="pv-btn" data-pv="close" data-no-bx aria-label="' + esc(fyT("Close")) + '">' + PV_X + '</button><span class="pv-count" aria-live="polite"></span>' +
+    '<span class="pv-r"><button type="button" class="pv-btn" data-pv="snd" hidden></button><button type="button" class="pv-btn" data-pv="more" aria-label="' + esc(fyT("More")) + '" aria-haspopup="menu">' + PV_DOTS + '</button></span></div></div>';
+  host.appendChild(el); PV.el = el; PV.from = document.activeElement;
+  pvBind(el); pvBuild();
+  requestAnimationFrame(() => el.classList.add("on"));
+  const x = el.querySelector('[data-pv="close"]'); if (x && !(window.matchMedia && matchMedia("(pointer:coarse)").matches)) try { x.focus({preventScroll: true}); } catch(e){}
+  if (menu) pvMenu();
+}
+function pvClose(now){
+  const el = PV.el; if (!el) return; PV.el = null; PV.menu = false;
+  el.querySelectorAll("video").forEach(v => { try { v.pause(); } catch(e){} });
+  const fin = () => { el.remove(); const f = PV.from; PV.from = null; if (f && f.isConnected) try { f.focus({preventScroll: true}); } catch(e){} };
+  if (now) { fin(); return; }
+  el.classList.remove("on"); setTimeout(fin, 220);
+}
+function pvBind(el){
+  const tr = el.querySelector(".pv-track");
+  let raf = 0;
+  tr.addEventListener("scroll", () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; const w = tr.clientWidth || 1, i = Math.round(tr.scrollLeft / w);
+    if (i !== PV.i && i >= 0 && i < PV.list.length) { PV.i = i; PV.arm = ""; pvPaint(); } }); }, {passive: true});
+  el.addEventListener("scroll", e => { const c = e.target; if (!c.classList || !c.classList.contains("pv-car")) return; const w = c.clientWidth || 1, k = Math.round(c.scrollLeft / w);
+    const d = c.parentNode.querySelector(".pv-dots"); if (d) d.querySelectorAll("i").forEach((x, j) => x.classList.toggle("on", j === k)); }, {capture: true, passive: true});
+  /* swipe down closes it (only a clear vertical drag; a sideways swipe stays with the track) */
+  const inn = el.querySelector(".pv-in"); let y0 = 0, x0 = 0, t0 = 0, dy = 0, mode = "";
+  inn.addEventListener("touchstart", e => { if (PV.menu || e.touches.length !== 1) { mode = "x"; return; } y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; t0 = Date.now(); dy = 0; mode = ""; }, {passive: true});
+  inn.addEventListener("touchmove", e => { if (mode === "x" || e.touches.length !== 1) return; const ty = e.touches[0].clientY - y0, tx = e.touches[0].clientX - x0;
+    if (!mode) { if (Math.abs(tx) > 8 && Math.abs(tx) > Math.abs(ty)) { mode = "x"; return; } if (ty > 10 && ty > Math.abs(tx) * 1.2) { mode = "y"; inn.style.transition = "none"; } else return; }
+    if (e.cancelable) e.preventDefault(); dy = Math.max(0, ty);
+    inn.style.transform = "translateY(" + dy + "px) scale(" + (1 - Math.min(dy, 400) / 2400) + ")"; el.style.setProperty("--pv-a", String(Math.max(0, 1 - dy / 500))); }, {passive: false});
+  const end = () => { if (mode !== "y") { mode = ""; return; } mode = ""; const v = dy / Math.max(1, Date.now() - t0);
+    inn.style.transition = "";
+    if (dy > 120 || v > 0.6) { inn.style.transform = "translateY(" + Math.round(innerHeight * 0.6) + "px) scale(.9)"; el.style.setProperty("--pv-a", "0"); pvClose(); }
+    else { inn.style.transform = ""; el.style.removeProperty("--pv-a"); } };
+  inn.addEventListener("touchend", end); inn.addEventListener("touchcancel", end);
+  el.addEventListener("click", e => {
+    const b = e.target.closest("[data-pv]"); if (!b) return; const a = b.dataset.pv;
+    if (a === "close") { pvClose(); return; }
+    if (a === "more") { pvMenu(); return; }
+    if (a === "menu-x") { pvMenuClose(); return; }
+    if (a === "cap") { b.classList.toggle("open"); return; }
+    if (a === "snd") { pvMuted = !pvMuted; pvPaint(); return; }
+    if (b.dataset.do) pvDo(b.dataset.do, b);
+  });
+}
+function pvMenu(){
+  const el = PV.el, p = PV.list[PV.i]; if (!el || !pvHasMenu(p)) return; pvMenuClose(true);
+  const F = window.LowiForYou, fn = (k, en) => (F ? F.note(k) : en); let b = "";
+  if (p.me) {
+    const q = (T.posts || []).find(x => x.id === p.id) || p, hd = !!(F && F.held(Object.assign({}, q, {me: true})));
+    if (hd) b += '<p class="pv-why">' + esc(fn("heldOne", "")) + '</p><button class="actbtn" data-pv data-do="share">' + esc(fn("shareNow", "Share to For You")) + '</button><button class="actbtn" data-pv data-do="only-me">' + esc(fn("onlyMe", "Only show it to me")) + '</button>';
+    else if (q.vis === "tribe") b += '<button class="actbtn" data-pv data-do="only-me">' + esc(fn("onlyMe", "Only show it to me")) + '</button>';
+    else b += '<button class="actbtn" data-pv data-do="share">' + esc(fn("shareNow", "Show it in For You")) + '</button>';
+    if (q.url && PLAT[q.plat] && PLAT[q.plat].mine) b += '<button class="actbtn" data-pv data-do="mine">' + esc(fyT(q.mine ? "Remove the Tribe Original mark" : "Mark as my own video")) + '</button>';
+    b += '<button class="actbtn red' + (PV.arm === p.id ? ' armed' : '') + '" data-pv data-do="del">' + esc(PV.arm === p.id ? fyT("Delete?") : fyT(q.vid ? "Delete video" : "Delete post")) + '</button>';
+  } else {
+    const gone = !p.chat && !!(PV.inFeed && !PV.inFeed.has(p.id));
+    if (!p.chat && !gone) b += '<button class="actbtn" data-pv data-do="in-fy">' + esc(fyT("Show in For You")) + '</button>';
+    b += '<button class="actbtn red" data-pv data-do="unsave">' + esc(fyT("Remove from Saved")) + '</button>';
+  }
+  b += '<button class="actbtn pv-cancel" data-pv="menu-x">' + esc(fyT("Cancel")) + '</button>';
+  const m = document.createElement("div"); m.className = "pv-menu"; m.setAttribute("data-back-layer", "");
+  m.innerHTML = '<div class="pv-mbg" data-pv="menu-x"></div><div class="pv-msh" role="menu"><div class="pv-grab" aria-hidden="true"></div><div class="actions">' + b + '</div></div>';
+  el.appendChild(m); PV.menu = true; requestAnimationFrame(() => m.classList.add("on"));
+  const f = m.querySelector(".actbtn"); if (f) try { f.focus({preventScroll: true}); } catch(e){}
+}
+function pvMenuClose(now){ const el = PV.el; PV.menu = false; if (!el) return; el.querySelectorAll(".pv-menu").forEach(m => { if (now) { m.remove(); return; } m.classList.remove("on"); setTimeout(() => m.remove(), 200); }); }
+/* after a change: My posts underneath re-renders (listSheet refreshes PV.list), the viewer follows it and stays where it was */
+function pvRefresh(){
+  if (profOnScreen()) listSheet(PV.kind);
+  if (!PV.el) return; if (!PV.list.length) { pvClose(); return; }
+  PV.i = Math.min(PV.i, PV.list.length - 1); pvBuild();
+}
+function pvDo(a, btn){
+  const h = H(), p = PV.list[PV.i]; if (!h || !p) return; const id = p.id, F = window.LowiForYou, fn = (k, en) => (F ? F.note(k) : en);
+  const q = (T.posts || []).find(x => x.id === id);
+  switch (a) {
+    case "only-me": if (q) { q.vis = "me"; delete q.pub; delete q.fail; delete q.pend; save(); h.toast(fn("onlyNow", "Now only visible to you")); if (window.LOWI_CLOUD) LOWI_CLOUD.unpublish(q.id); } pvMenuClose(); pvRefresh(); break;
+    case "share": if (q) { q.vis = "tribe"; pvMenuClose(); pvRefresh(); sharePost(q).then(ok => { h.toast(ok ? fn("nowIn", "Now in For You") : fn("post", "Saved in My posts.")); pvRefresh(); }); } break;
+    case "mine": if (q) { q.mine = !q.mine; save(); if (window.LOWI_CLOUD && q.vis === "tribe") LOWI_CLOUD.publish(q); } pvMenuClose(); pvRefresh(); break;
+    case "del": {
+      if (PV.arm !== id) { PV.arm = id; btn.classList.add("armed"); btn.textContent = fyT("Delete?"); return; }
+      PV.arm = ""; const gone = q; T.posts = (T.posts || []).filter(x => x.id !== id); save(); if (window.LOWI_CLOUD) LOWI_CLOUD.unpublish(id);
+      if (gone && gone.vid && window.FYV) FYV.remove(id); pvMenuClose(true); pvRefresh(); h.toast(fyT(gone && gone.vid ? "Video deleted from this phone" : "Deleted")); break; }
+    case "unsave": if (String(id).indexOf("chat:") === 0) { if (window.LowiChatPost) LowiChatPost.remove(String(id).slice(5)); } else { T.saved = T.saved || {}; delete T.saved[id]; save(); if (typeof fySavedBtnPaint === "function") fySavedBtnPaint(); }
+      pvMenuClose(true); pvRefresh(); h.toast(fyT("Removed from Saved")); break;
+    case "in-fy": { pvClose(true); const t = document.createElement("button"); t.hidden = true; t.dataset.tr = "open-saved"; t.dataset.id = id; (profOnScreen() || document.body).appendChild(t); t.click(); t.remove(); break; }
+  }
+}
+document.addEventListener("keydown", e => {
+  if (!PV.el) return;
+  if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); if (PV.menu) pvMenuClose(); else pvClose(); return; }
+  if (PV.menu) return; const tr = PV.el.querySelector(".pv-track"); if (!tr) return;
+  if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); const i = Math.max(0, Math.min(PV.list.length - 1, PV.i + (e.key === "ArrowRight" ? 1 : -1))); tr.scrollTo({left: i * tr.clientWidth, behavior: "smooth"}); }
+}, true);
+/* the viewer never outlives My posts (the sheet or the Feed tab): when it closes or shows something else, the viewer goes too */
+setInterval(() => { if (PV.el && !profOnScreen()) pvClose(true); }, 600);
+/* long-press on one of your own tiles: open it with the ••• options already up */
+(() => { let tm = 0, sx = 0, sy = 0, fired = false;
+  document.addEventListener("touchstart", e => { const t = e.target.closest && e.target.closest('#fyProf .fy-gt[data-tr="pv-open"]'); fired = false; clearTimeout(tm); if (!t || e.touches.length !== 1) return;
+    sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+    tm = setTimeout(() => { const p = PV.list[+t.dataset.i]; if (!pvHasMenu(p)) return; fired = true; try { navigator.vibrate && navigator.vibrate(8); } catch(err){} pvOpen(t.dataset.k, +t.dataset.i, true); }, 480); }, {passive: true});
+  document.addEventListener("touchmove", e => { if (!tm) return; const t = e.touches[0]; if (Math.abs(t.clientX - sx) > 8 || Math.abs(t.clientY - sy) > 8) { clearTimeout(tm); tm = 0; } }, {passive: true});
+  document.addEventListener("touchend", () => { clearTimeout(tm); tm = 0; }, {passive: true});
+  document.addEventListener("click", e => { if (fired && e.target.closest && e.target.closest("#fyProf .fy-gt")) { fired = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  document.addEventListener("contextmenu", e => { if (e.target.closest && e.target.closest('#fyProf .fy-gt')) e.preventDefault(); });
+})();
+(() => { if (document.getElementById("pvCss")) return; const st = document.createElement("style"); st.id = "pvCss"; st.textContent = '#fyPv{position:absolute;inset:0;z-index:450;--pv-a:1;color:#fff;touch-action:none;-webkit-user-select:none;user-select:none}\n#fyPv::before{content:"";position:absolute;inset:0;background:#000;opacity:0;transition:opacity .22s ease}\n#fyPv.on::before{opacity:var(--pv-a)}\n#fyPv .pv-in{position:absolute;inset:0;opacity:0;transform:scale(.96);transition:opacity .22s ease,transform .26s cubic-bezier(.2,.8,.2,1)}\n#fyPv.on .pv-in{opacity:1;transform:none}\n#fyPv .pv-track{position:absolute;inset:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x}\n#fyPv .pv-track::-webkit-scrollbar,#fyPv .pv-car::-webkit-scrollbar{display:none}\n#fyPv .pv-pg{position:relative;flex:0 0 100%;height:100%;scroll-snap-align:center;scroll-snap-stop:always;overflow:hidden;background:#05070c}\n#fyPv .pv-media{position:absolute;inset:0}\n#fyPv .pv-blur{position:absolute;inset:-40px;width:calc(100% + 80px);height:calc(100% + 80px);object-fit:cover;filter:blur(36px) saturate(1.25) brightness(.55);transform:translateZ(0)}\n#fyPv .pv-img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:transparent}\n#fyPv .pv-cov,#fyPv .pv-cov>.fy-bg{position:absolute;inset:0;width:100%;height:100%}\n#fyPv .pv-cov>img.fy-bg{object-fit:cover}\n#fyPv .pv-car{position:absolute;inset:0;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;touch-action:pan-x}\n#fyPv .pv-cs{position:relative;flex:0 0 100%;height:100%;scroll-snap-align:center;overflow:hidden}\n#fyPv .pv-dots{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 62px);display:flex;justify-content:center;gap:5px;pointer-events:none}\n#fyPv .pv-dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.4);transition:background .2s,transform .2s}\n#fyPv .pv-dots i.on{background:#fff;transform:scale(1.15)}\n#fyPv .pv-shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.5) 0,rgba(0,0,0,0) 22%,rgba(0,0,0,0) 58%,rgba(0,0,0,.72) 100%)}\n#fyPv .pv-top{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 0;display:flex;align-items:center;justify-content:space-between;gap:10px;pointer-events:none;z-index:2}\n#fyPv .pv-r{display:flex;gap:8px}\n#fyPv .pv-btn{pointer-events:auto;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(255,255,255,.16);background:rgba(10,14,22,.42);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);color:#fff;padding:0;cursor:pointer;transition:transform .15s ease,background .15s ease}\n#fyPv .pv-btn[hidden]{display:none}\n#fyPv .pv-btn:focus:not(:focus-visible){outline:none}#fyPv .pv-btn:active{transform:scale(.92);background:rgba(10,14,22,.62)}\n#fyPv .pv-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}\n#fyPv [data-pv="more"] svg{fill:currentColor;stroke:none}\n#fyPv .pv-count{font:600 13px/1 -apple-system,system-ui,sans-serif;letter-spacing:.02em;padding:7px 11px;border-radius:999px;background:rgba(10,14,22,.42);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.12);font-variant-numeric:tabular-nums}\n#fyPv .pv-count:empty{visibility:hidden}\n#fyPv .pv-meta{position:absolute;left:0;right:0;bottom:0;padding:0 18px calc(env(safe-area-inset-bottom,0px) + 22px);display:flex;flex-direction:column;gap:8px;pointer-events:none}\n#fyPv .pv-by{display:flex;align-items:baseline;gap:8px;font:600 15px/1.2 -apple-system,system-ui,sans-serif;text-shadow:0 1px 6px rgba(0,0,0,.45)}\n#fyPv .pv-by span{font-weight:500;font-size:13px;opacity:.72}\n#fyPv .pv-tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center}\n#fyPv .pv-tag{font:600 11.5px/1 -apple-system,system-ui,sans-serif;padding:6px 9px;border-radius:999px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}\n#fyPv .pv-likes{display:inline-flex;align-items:center;gap:5px;font:600 13px/1 -apple-system,system-ui,sans-serif}\n#fyPv .pv-likes svg{width:16px;height:16px;fill:#ff4d6d}\n#fyPv .pv-cap{margin:0;pointer-events:auto;font:400 15px/1.4 -apple-system,system-ui,sans-serif;text-shadow:0 1px 6px rgba(0,0,0,.45);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;cursor:pointer}\n#fyPv .pv-cap.open{-webkit-line-clamp:unset;max-height:40vh;overflow-y:auto}\n#fyPv .pv-open{pointer-events:auto;align-self:flex-start;color:#fff;text-decoration:none;font:600 13.5px/1 -apple-system,system-ui,sans-serif;padding:9px 14px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.2);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}\n#fyPv .pv-menu{position:absolute;inset:0;z-index:5}\n#fyPv .pv-mbg{position:absolute;inset:0;background:rgba(0,0,0,.45);opacity:0;transition:opacity .2s ease}\n#fyPv .pv-menu.on .pv-mbg{opacity:1}\n#fyPv .pv-msh{position:absolute;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);padding:8px 14px 14px;border-radius:24px;background:linear-gradient(180deg,rgba(26,32,46,.94),rgba(12,16,26,.96));border:1px solid rgba(255,255,255,.1);-webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4);box-shadow:0 20px 50px rgba(0,0,0,.5);transform:translateY(110%);transition:transform .26s cubic-bezier(.2,.8,.2,1);max-width:520px;margin:0 auto}\n#fyPv .pv-menu.on .pv-msh{transform:none}\n#fyPv .pv-grab{width:36px;height:5px;border-radius:3px;background:rgba(255,255,255,.22);margin:2px auto 10px}\n#fyPv .pv-why{margin:0 2px 10px;font-size:13px;line-height:1.4;color:rgba(255,255,255,.7)}\n#fyPv .pv-msh .actbtn{color:#fff}\n#fyPv .pv-msh .actbtn.red{color:#ff6b6b}\n#fyPv .pv-msh .actbtn.red.armed{background:rgba(255,77,77,.16);border-color:rgba(255,77,77,.4)}\n#fyPv .pv-msh .pv-cancel{color:rgba(255,255,255,.75)}\n@media (prefers-reduced-motion:reduce){#fyPv::before,#fyPv .pv-in,#fyPv .pv-msh,#fyPv .pv-mbg{transition:none}}\n'; document.head.appendChild(st); })();
 /* 21 Nov 2026 (Emmanuel: "when clicking on things, it should open its own interface ... not a wardrobe opening ... a clear back
    button"): My posts and New post open as their own full page (foryou-ig.css "page") with a back button top left. The page class
    leaves the sheet the moment other content is put in it. */
@@ -5684,6 +5851,7 @@ document.addEventListener("click", e => {
       if (ex && ex.plat === "tiktok" && window.LowiTikTok && LowiTikTok.open(p, b)) break;
       window.open(u, "_blank", "noopener"); break; }
     case "post-menu": postMenu(id); break;
+    case "pv-open": if (e.target.closest(".fy-lbtn")) break; pvOpen(b.dataset.k, +b.dataset.i); break;
     case "toggle-vis": { const p = T.posts.find(x => x.id === id); const F = window.LowiForYou, fn = (k, en) => (F ? F.note(k) : en);
       if (p) {
         const hd = !!(F && F.held(Object.assign({}, p, {me: true})));
@@ -5955,7 +6123,7 @@ document.addEventListener("change", e => { if (!U || e.target.id !== "fyvRec") r
 document.addEventListener("visibilitychange", () => { if (document.hidden) pauseAll(); });
 setTimeout(prune, 4000);
 
-window.FYV = {bgHTML, recChip, fabHTML, postCardHTML, attach, pauseAll, remove, pick, chosen, todaysPick,
+window.FYV = {bgHTML, urlFor, recChip, fabHTML, postCardHTML, attach, pauseAll, remove, pick, chosen, todaysPick,
   _t:{getVid, allKeys, muted:() => muted, urls:URLS}};
 })();
 
@@ -9297,6 +9465,7 @@ const T = [
   ["Nothing saved yet. Tap the bookmark on any post in For You.", "Noch nichts gespeichert. Tippe in Für dich bei einem Beitrag auf das Lesezeichen.", "Aún no has guardado nada. Toca el marcador en cualquier post de Para ti."],
   ["Saved. Find it in My posts, under the bookmark.", "Gespeichert. Du findest es in Meine Beiträge unter dem Lesezeichen.", "Guardado. Lo encuentras en Mis posts, bajo el marcador."],
   ["That's everyone", "Das war's", "Eso es todo"], ["Newest first. No algorithm.", "Neueste zuerst. Kein Algorithmus.", "Lo más nuevo primero. Sin algoritmo."], ["Post something", "Etwas posten", "Publica algo"],
+  /* 1 Dec 2026: My posts full-screen viewer (pvMenu) */ ["Show in For You", "In Für dich zeigen", "Ver en Para ti"], ["Delete post", "Post löschen", "Borrar publicación"], ["Delete video", "Video löschen", "Borrar vídeo"], ["Sound on", "Ton an", "Sonido activado"], ["Sound off", "Ton aus", "Sonido desactivado"], ["Mark as my own video", "Als mein eigenes Video markieren", "Marcar como mi propio vídeo"], ["Remove the Tribe Original mark", "Tribe-Original-Markierung entfernen", "Quitar la marca Tribe Original"], ["Video deleted from this phone", "Video von diesem Handy gelöscht", "Vídeo borrado de este teléfono"],
   ["Saved to Profile", "Im Profil gemerkt", "Guardado en tu perfil"], ["Saved. Find it under the bookmark at the top.", "Gespeichert. Du findest es oben beim Lesezeichen.", "Guardado. Lo encuentras arriba, en el marcador."], ["Not in For You any more", "Nicht mehr in Für dich", "Ya no está en Para ti"], ["Removed from Saved", "Aus Gemerkt entfernt", "Quitado de guardados"], ["Copied to share", "Zum Teilen kopiert", "Copiado para compartir"],
   ["For You and Chat show sample members until launch.", "Für dich und Chat zeigen bis zum Start Beispiel-Mitglieder.", "Para ti y Chat muestran miembros de ejemplo hasta el lanzamiento."],
   ["Nothing yet. Your posts show up here.", "Noch nichts. Deine Posts erscheinen hier.", "Nada aún. Tus posts aparecen aquí."], ["Tap Save on any post in For You.", "Tippe bei einem Post in Für dich auf Merken.", "Toca Guardar en cualquier post de Para ti."],

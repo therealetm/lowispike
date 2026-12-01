@@ -14,7 +14,7 @@ test('the Community bubble blooms on the same circle as the others, with the sho
     /* changed 1 Dec 2026 (Emmanuel): Chat opens For You, Circle, Settings; Record / B-roll / Studio are the Create bubble (water slot) */
     assert.match(HB, /settings: 'bloom', drink: 'bloom' \}\);/);
     const ids = [...HB.matchAll(/A\.push\(\{ id: '(c-\w+)', label: T\('([^']+)', '([^']+)', '([^']+)'\)/g)].map(m => m[1]);
-    assert.deepStrictEqual(ids, ['c-rec', 'c-broll', 'c-create', 'c-foryou', 'c-circle', 'c-settings']);
+    assert.deepStrictEqual(ids, ['c-create', 'c-spoken', 'c-clip', 'c-rec', 'c-room', 'c-foryou', 'c-circle', 'c-settings']); /* 1 Dec 2026, 11:30 */
     for (const k of ['foryou', 'chat', 'post', 'feed', 'rec', 'broll', 'create', 'circle']) assert.match(HB, new RegExp('\\n\\s+' + k + ": '<"), 'drawn icon ' + k);
     assert.match(HB, /const TITLES = \{ settings: \(\) => T\('Community', 'Community', 'Comunidad'\)/);
 });
@@ -36,8 +36,9 @@ test('Record and B-roll on Home go straight into Studio: the Spoken camera on th
     /* 30 Nov 2026, evening, Emmanuel: "it takes too long to get to the creator bubble to record either content or post the B-roll" */
     const ACC = read('studio/accounts.js'), SP = read('studio/spoken.js');
     assert.match(HB, /id: 'c-rec'[^\n]*W\.location\.href = 'studio\/#rec'/);
-    assert.match(HB, /id: 'c-broll'[^\n]*W\.location\.href = 'studio\/#broll'/);
-    assert.match(ACC, /if \(h !== 'rec' && h !== 'broll'\) return;/);
-    assert.match(ACC, /if \(PT === 'spoken'\) setTimeout\(function \(\) \{ if \(window\.StudioSpoken && StudioSpoken\.open\) StudioSpoken\.open\(\); \}, 250\);/);
+    assert.match(HB, /id: 'c-spoken'[^\n]*W\.location\.href = 'studio\/#spoken'/);
+    assert.match(HB, /id: 'c-clip'[^\n]*W\.location\.href = 'studio\/#clip'/);
+    assert.match(ACC, /if \(h !== 'rec' && h !== 'broll' && h !== 'spoken' && h !== 'clip'\) return;/);
+    assert.match(ACC, /if \(h === 'rec' && PT === 'spoken'\) setTimeout\(function \(\) \{ if \(window\.StudioSpoken && StudioSpoken\.open\) StudioSpoken\.open\(\); \}, 250\);/);
     assert.match(SP, /function openNext\(\) \{ if \(!A\) return false; var l = texts\(\); if \(!l\.length\) return false; var i = 0; for \(var k = 0; k < l\.length; k\+\+\) if \(!l\[k\]\.done\)/);
 });

@@ -375,9 +375,11 @@
         } else if (kind === 'water') {
             /* 1 Dec 2026 (Emmanuel: "create gets its own button in the main page next to chat ... we delete the water thingy ... when you
                click on create, that's when the bubbles can open, B-roll, record"): the water slot is the Create bubble now. */
+            /* changed 1 Dec 2026, 11:30 (Emmanuel): Studio, Spoken, Clip, Record */
+            A.push({ id: 'c-create', label: T('Studio', 'Studio', 'Studio'), icon: 'broll', run: () => { try { W.location.href = 'studio/'; } catch (e) { } } });
+            A.push({ id: 'c-spoken', label: T('Spoken', 'Spoken', 'Spoken'), icon: 'chat', run: () => { try { W.location.href = 'studio/#spoken'; } catch (e) { } } });
+            A.push({ id: 'c-clip', label: T('Clip', 'Clip', 'Clip'), icon: 'create', run: () => { try { W.location.href = 'studio/#clip'; } catch (e) { } } });
             A.push({ id: 'c-rec', label: T('Record', 'Aufnehmen', 'Grabar'), icon: 'rec', run: () => { try { W.location.href = 'studio/#rec'; } catch (e) { } } });
-            A.push({ id: 'c-broll', label: T('B-roll', 'B-Roll', 'B-roll'), icon: 'broll', run: () => { try { W.location.href = 'studio/#broll'; } catch (e) { } } });
-            A.push({ id: 'c-create', label: T('Studio', 'Studio', 'Studio'), icon: 'create', run: () => { try { W.location.href = 'studio/'; } catch (e) { } } });
         } else if (kind === 'drink') {   /* the old Water bloom, kept dormant (no Home bubble opens it since 1 Dec 2026) */
             /* wsip (Oct 23, Eman: "x amount of sip, or one cup, or one whole bottle"): three estimates, each tap fills the bubble by that much.
                Amounts live in LowiSpiritCore.WATER (ten sips 1/2 cup since Oct 24, cup, bottle 3 cups; 1 cup ~250 ml). Undo = long press on the Water bubble. */
@@ -438,6 +440,7 @@
     function communityActs(A) {
         if (!fn(W, 'goTab') && !fn(W, 'lowiOpen')) return;
         const U = () => W.LowiRoomsUI;
+        A.push({ id: 'c-room', label: T('Room', 'Raum', 'Sala'), icon: 'chat', run: () => community(() => { if (U() && fn(U(), 'setTab')) U().setTab(true); }) });
         A.push({ id: 'c-foryou', label: T('For You', 'Für dich', 'Para ti'), icon: 'foryou', run: () => community(() => { if (U() && fn(U(), 'showView')) U().showView('fy'); }) });
 
         /* 30 Nov 2026, evening (Emmanuel: "it takes too long to get to the creator bubble to record either content or post the B-roll ...

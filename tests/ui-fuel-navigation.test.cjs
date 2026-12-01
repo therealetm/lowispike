@@ -125,6 +125,6 @@ test('holding Fuel (Einkaufen since the Oct 28 food plan) does nothing but squis
 
 test('Water, Move and Gap blooms are untouched by the Fuel change', () => {
     const { api } = page();
-    assert.deepStrictEqual(api.actions('water').map(a => a.id), ['c-rec', 'c-broll', 'c-create']); /* 1 Dec 2026: the water slot is Create; Oct 23 water by sips (tests/water-sips.test.cjs) */
+    assert.deepStrictEqual(api.actions('water').map(a => a.id), ['c-create', 'c-spoken', 'c-clip', 'c-rec']); /* 1 Dec 2026: the water slot is Create; Oct 23 water by sips (tests/water-sips.test.cjs) */
     assert.deepStrictEqual(api.actions('gap').map(a => a.id), []);
 });

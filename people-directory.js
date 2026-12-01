@@ -12,6 +12,9 @@
     if (!W || !D) return;
     const C = () => W.LowiPeopleDirCore;
     let ov = null, opener = null, q = '', poll = 0, lastKey = '';
+    /* 1 Dec 2026: 'seen' (last online, the default) or 'bday' (next birthday first); remembered on this phone */
+    const SORT_KEY = 'lowispike.peopleSort';
+    let sort = (() => { try { return localStorage.getItem(SORT_KEY) === 'bday' ? 'bday' : 'seen'; } catch (e) { return 'seen'; } })();
     function li() { try { return Math.max(0, ['en', 'de', 'es'].indexOf((W.LowiLang && W.LowiLang.get()) || localStorage.getItem('lowispike.lang') || 'en')); } catch (e) { return 0; } }
     function tr(k, v) { return C().tr(k, li(), v); }
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); }
@@ -54,11 +57,20 @@
             '<span class="pd-pic pd-ini" style="--pd-h:' + esc(hue(r.uid)) + '" aria-hidden="true">' + esc(C().initials(r.n || tr('you'))) + '</span>';
     }
     const CHEV = '<svg class="pd-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-    function hereRowHTML(r, fr, mine) {
+    /* 1 Dec 2026: the shared birthday under the name, with the same countdown as the person card (LowiProfileShare) */
+    function bdayInfo(list) { try { return C().bdays(list, source(), W.LowiProfileShare); } catch (e) { return new Map(); } }
+    function bdayTxt(b) {
+        const P = W.LowiProfileShare;
+        if (!b || !P) return '';
+        const l = ['en', 'de', 'es'][li()] || 'en';
+        try { return P.dayMonth(b.md, l) + ' · ' + P.countdown(b.days, l); } catch (e) { return ''; }
+    }
+    function bdayHTML(b) { const t = bdayTxt(b); return t ? '<small class="pd-bday' + (b.days === 0 ? ' pd-bday-now' : '') + '"><span aria-hidden="true">🎂 </span>' + esc(t) + '</small>' : ''; }
+    function hereRowHTML(r, fr, mine, b) {
         const n = r.n || tr('you');
-        return '<li><button type="button" class="pd-row pd-here"' + (mine ? ' data-me="1"' : '') + ' data-uid="' + esc(r.uid) + '" aria-label="' + esc(tr('open', { n: mine && !r.n ? tr('you') : n }) + ' · ' + tr('onDot')) + '">' +
+        return '<li><button type="button" class="pd-row pd-here"' + (mine ? ' data-me="1"' : '') + ' data-uid="' + esc(r.uid) + '" aria-label="' + esc(tr('open', { n: mine && !r.n ? tr('you') : n }) + ' · ' + tr('onDot') + (b ? ' · ' + bdayTxt(b) : '')) + '">' +
             '<span class="pd-av">' + picHTML(r) + '<i class="pd-on" aria-hidden="true"></i></span>' +
-            '<span class="pd-n">' + esc(n) + '</span>' + (mine && r.n ? '<span class="pd-tag pd-you">' + esc(tr('you')) + '</span>' : '') +
+            '<span class="pd-n">' + esc(n) + (b ? bdayHTML(b) : '') + '</span>' + (mine && r.n ? '<span class="pd-tag pd-you">' + esc(tr('you')) + '</span>' : '') +
             (!mine && fr.has(r.uid) ? '<span class="pd-tag">' + esc(tr('friend')) + '</span>' : '') + CHEV + '</button></li>';
     }
     function secHTML(k, id) {
@@ -66,13 +78,13 @@
             (k === 'onNow' ? '<i class="pd-sec-dot" aria-hidden="true"></i>' : '') + esc(tr(k)) + '</h3></li>';
     }
     function seenTxt(uid) { try { const L = W.LowiLastSeen; if (!L) return ''; return L.label(L.get(uid), ['en', 'de', 'es'][li()] || 'en'); } catch (e) { return ''; } }
-    function rowHTML(r, fr) {
+    function rowHTML(r, fr, b) {
         const pic = r.img ? '<img class="pd-pic" src="' + esc(r.img) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' :
             '<span class="pd-pic pd-ini" style="--pd-h:' + esc(hue(r.uid)) + '" aria-hidden="true">' + esc(C().initials(r.n)) + '</span>';
         /* 23 Nov 2026 (Emmanuel: "a timestamp for everyone on here so I can see when they were last online"): last-seen.js */
         const seen = seenTxt(r.uid);
-        return '<li><button type="button" class="pd-row" data-uid="' + esc(r.uid) + '" aria-label="' + esc(tr('open', { n: r.n }) + (seen ? ' · ' + seen : '')) + '">' + pic +
-            '<span class="pd-n">' + esc(r.n) + (seen ? '<small class="pd-seen">' + esc(seen) + '</small>' : '') + '</span>' + (fr.has(r.uid) ? '<span class="pd-tag">' + esc(tr('friend')) + '</span>' : '') +
+        return '<li><button type="button" class="pd-row" data-uid="' + esc(r.uid) + '" aria-label="' + esc(tr('open', { n: r.n }) + (seen ? ' · ' + seen : '') + (b ? ' · ' + bdayTxt(b) : '')) + '">' + pic +
+            '<span class="pd-n">' + esc(r.n) + (seen ? '<small class="pd-seen">' + esc(seen) + '</small>' : '') + (b ? bdayHTML(b) : '') + '</span>' + (fr.has(r.uid) ? '<span class="pd-tag">' + esc(tr('friend')) + '</span>' : '') +
             '<svg class="pd-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>';
     }
     function paint() {
@@ -87,15 +99,22 @@
                first; people with no time yet go last, by name (rows() already sorted them by name, and the sort is stable) */
             const ls = uid => { try { return (W.LowiLastSeen && W.LowiLastSeen.get(uid)) || 0; } catch (e) { return 0; } };
             rest.sort((a, b) => ls(b.uid) - ls(a.uid));
-            const mine = h.me && !q.trim() ? myRow() : null;
+            const bi = bdayInfo(all);
+            const mine = sort === 'seen' && h.me && !q.trim() ? myRow() : null;
             if (!all.length && !mine) note = (W.LOWI_CLOUD && W.LOWI_CLOUD.people && (W.LOWI_CLOUD.people() || []).length) ? tr('empty') : tr('loading');
             else if (!shown.length && !mine) note = tr('none');
             /* "Online right now" first (you, then the others here by name), then everyone else as before */
-            if (mine || onShown.length) {
-                html = secHTML('onNow', 'pdHere') + (mine ? hereRowHTML(mine, fr, true) : '') + onShown.map(r => hereRowHTML(r, fr, false)).join('') +
-                    (rest.length ? secHTML('others', '') : '');
+            if (sort === 'bday') {
+                /* everyone in one list, next birthday first, no birthday shared last; online people keep their green dot */
+                const list = C().byBirthday(shown, bi);
+                if (list.length) html = secHTML('bdays', '') + list.map(r => onIds.has(r.uid) ? hereRowHTML(r, fr, false, bi.get(r.uid)) : rowHTML(r, fr, bi.get(r.uid))).join('');
+            } else {
+                if (mine || onShown.length) {
+                    html = secHTML('onNow', 'pdHere') + (mine ? hereRowHTML(mine, fr, true) : '') + onShown.map(r => hereRowHTML(r, fr, false, bi.get(r.uid))).join('') +
+                        (rest.length ? secHTML('others', '') : '');
+                }
+                html += rest.map(r => rowHTML(r, fr, bi.get(r.uid))).join('');
             }
-            html += rest.map(r => rowHTML(r, fr)).join('');
         }
         const key = note + '|' + html; /* the whole list: someone moving between Online right now and Everyone else changes the middle */
         if (key === lastKey) return;
@@ -161,11 +180,21 @@
             '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></div>' +
             '<label class="pd-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>' +
             '<input type="search" class="pd-q" enterkeyhint="search" autocomplete="off" autocapitalize="words" spellcheck="false" maxlength="40" placeholder="' + esc(tr('search')) + '" aria-label="' + esc(tr('search')) + '"></label>' +
+            '<div class="pd-sort" role="group" aria-label="' + esc(tr('sortBy')) + '">' + ['seen', 'bday'].map(k => '<button type="button" data-pd-sort="' + k + '" aria-pressed="' + (sort === k) + '">' + esc(tr(k === 'seen' ? 'sortSeen' : 'sortBday')) + '</button>').join('') + '</div>' +
             (W.LowiLifeTree ? '<button type="button" class="pd-tree" data-pd="tree"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-7M12 14l-4-3M12 14l4-3M12 10V6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="6" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="7" cy="10" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="10" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/></svg><span><b>' + esc(tr('tree')) + '</b><small>' + esc(tr('treeSub')) + '</small></span>' + CHEV + '</button>' : '') +
             '<p class="pd-msg" role="status" hidden></p><ul class="pd-list"></ul></div>';
         ov.addEventListener('click', e => {
             if (e.target === ov || e.target.closest('[data-pd="close"]')) { close(); return; }
             if (e.target.closest('[data-pd="tree"]')) { close(); setTimeout(() => { try { W.LowiLifeTree.open({ tab: 'tree' }); } catch (x) { } }, 60); return; }
+            const sb = e.target.closest('[data-pd-sort]');
+            if (sb) {
+                sort = sb.getAttribute('data-pd-sort') === 'bday' ? 'bday' : 'seen';
+                try { localStorage.setItem(SORT_KEY, sort); } catch (x) { }
+                ov.querySelectorAll('[data-pd-sort]').forEach(x => x.setAttribute('aria-pressed', String(x === sb)));
+                lastKey = ''; paint();
+                const l = ov.querySelector('.pd-list'); if (l) l.scrollTop = 0;
+                return;
+            }
             const b = e.target.closest('.pd-row');
             if (!b) return;
             if (b.hasAttribute('data-me')) { const m = myRow(); if (m.uid) showProfile({ uid: m.uid, n: m.n || tr('you') }); return; }

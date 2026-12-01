@@ -67,3 +67,11 @@ html[data-theme=light] .pd-ov{background:rgba(10,20,40,.35)}
 .pd-tree span{flex:1;min-width:0}
 .pd-tree b{display:block;font-size:16px}
 .pd-tree small{display:block;font-size:13px;color:var(--pd-ink2);margin-top:2px}
+/* 1 Dec 2026: the shared birthday under the name and the Last online / Birthday sort switch (people-directory.js) */
+.pd-bday{display:block;margin-top:2px;font-size:13px;font-weight:500;color:var(--pd-ink2)}
+.pd-bday-now{color:#ffe08a}
+.pd-sort{display:flex;gap:4px;padding:3px;border-radius:14px;border:1px solid var(--pd-edge);background:rgba(3,8,24,.7)}
+.pd-ov .pd-sort button{appearance:none;flex:1;min-height:40px;margin:0;padding:6px 10px;border:0;border-radius:11px;background:transparent;color:var(--pd-ink2);
+  font:600 14px/1.2 inherit;font-family:inherit;box-shadow:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pd-ov .pd-sort button[aria-pressed="true"]{background:rgba(143,231,255,.18);color:var(--pd-ink)}
+.pd-ov .pd-sort button:focus-visible{outline:2px solid #9fe6ff;outline-offset:1px}

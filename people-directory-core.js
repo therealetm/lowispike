@@ -30,7 +30,14 @@
         onDot: ['online', 'online', 'en línea'],
         /* 29 Nov 2026: the Tree of Life (life-tree.js) opens from the top of People */
         tree: ['My family tree', 'Mein Familienbaum', 'Mi árbol familiar'],
-        treeSub: ['Family, friends and your last words', 'Familie, Freunde und deine letzten Worte', 'Familia, amigos y tus últimas palabras']
+        treeSub: ['Family, friends and your last words', 'Familie, Freunde und deine letzten Worte', 'Familia, amigos y tus últimas palabras'],
+        /* 1 Dec 2026 (Emmanuel: "see also their birthday ... click sort by birthday, so I can see whose birthday is coming up soon
+           with the countdown"): the sort switch and the birthday line under the name */
+        sortBy: ['Sort', 'Sortieren', 'Ordenar'],
+        sortSeen: ['Last online', 'Zuletzt online', 'Última conexión'],
+        sortBday: ['Birthday', 'Geburtstag', 'Cumpleaños'],
+        bdays: ['Upcoming birthdays', 'Nächste Geburtstage', 'Próximos cumpleaños'],
+        noBday: ['No birthday shared', 'Kein Geburtstag geteilt', 'Sin cumpleaños compartido']
     };
     const LANGS = ['en', 'de', 'es'];
     function tr(k, li, v) {
@@ -127,7 +134,39 @@
         out.sort((a, b) => a.n.localeCompare(b.n, undefined, { sensitivity: 'base' }) || (a.uid < b.uid ? -1 : a.uid > b.uid ? 1 : 0));
         return { me: meHere, rows: out, count: out.length + (meHere ? 1 : 0) };
     }
-    const API = { T, LANGS, tr, build, match, safeImg, initials, nameOf, here };
+    /* 1 Dec 2026: birthdays in People. Only the shared public form (profiles.bday '0004-MM-DD', read by LowiProfileShare.readPublic),
+       so an old full date with a real year never shows and nothing is invented. Rows stay {uid, n, img}: this returns a separate
+       Map uid -> {md, days} for the rows whose source profile has a shared birthday. ps: LowiProfileShare; now: a time (tests). */
+    function bdays(rows, list, ps, now) {
+        const out = new Map();
+        if (!ps || !ps.readPublic || !ps.next) return out;
+        const by = new Map();
+        for (const p of list || []) if (p && typeof p === 'object' && p.uid && !by.has(String(p.uid))) by.set(String(p.uid), p);
+        for (const r of rows || []) {
+            if (!r || !r.uid) continue;
+            const p = by.get(String(r.uid));
+            if (!p) continue;
+            let md = null;
+            try { md = ps.readPublic({ bday: p.bday }).md; } catch (e) { md = null; }
+            if (!md) continue;
+            const nx = ps.next(md, now);
+            if (nx) out.set(String(r.uid), { md, days: nx.days });
+        }
+        return out;
+    }
+    /* Sort by birthday: the next birthday first (today = 0 on top), ties by name; people without a shared birthday last, by name. */
+    function byBirthday(rows, info) {
+        const m = info instanceof Map ? info : new Map();
+        const nm = (a, b) => a.n.localeCompare(b.n, undefined, { sensitivity: 'base' }) || (a.uid < b.uid ? -1 : a.uid > b.uid ? 1 : 0);
+        return (rows || []).slice().sort((a, b) => {
+            const x = m.get(a.uid), y = m.get(b.uid);
+            if (x && y) return (x.days - y.days) || nm(a, b);
+            if (x) return -1;
+            if (y) return 1;
+            return nm(a, b);
+        });
+    }
+    const API = { T, LANGS, tr, build, match, safeImg, initials, nameOf, here, bdays, byBirthday };
     if (typeof module === 'object' && module.exports) module.exports = API;
     root.LowiPeopleDirCore = API;
 })(typeof window !== 'undefined' ? window : globalThis);

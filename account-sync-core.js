@@ -116,6 +116,9 @@
         if (b === undefined) return a;
         if (JSON.stringify(a) === JSON.stringify(b)) return a;
         if (typeof a === 'number' && typeof b === 'number') return Math.max(a, b);
+        /* 1 Dec 2026 (Eman: his sister showed as "?" for everyone after a password reset): an empty text on this phone never
+           wipes a filled one from the account (a first sync on a fresh phone blanked her name). */
+        if (a === '' && typeof b === 'string') return b;
         if (typeof a === 'boolean' && typeof b === 'boolean') return a || b;
         if (Array.isArray(a) && Array.isArray(b)) {
             const seen = new Map();

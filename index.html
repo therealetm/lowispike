@@ -8044,7 +8044,8 @@ window.LowiHost = {
   openSheet:html => sheet(html), closeSheet, toast,
   icon:{x:ICO.x, tick:ICO.chk, heart:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3.2 5 6.6 5c2 0 3.5 1.1 4.4 2.5h2C13.9 6.1 15.4 5 17.4 5c3.4 0 5.4 3.6 4.1 6.8C19.5 16.4 12 21 12 21z"/></svg>'},
   refresh(){ if (TAB === "home") renderHome(); },
-  user:() => S.user, level:() => levelOf(S.xp, true).L, tab:() => TAB, go:t => goTab(t === "swap" ? "scan" : t === "room" ? "foryou" : t === "moveScreen" ? "move" : t),
+  user:() => S.user, setName(n){ n = String(n || "").trim().slice(0, 40); if (!n || !S.user || (S.user.name || "").trim()) return false; S.user.name = n; save(); return true; }, /* 1 Dec 2026: name-heal-core.js puts a wiped name back */
+  level:() => levelOf(S.xp, true).L, tab:() => TAB, go:t => goTab(t === "swap" ? "scan" : t === "room" ? "foryou" : t === "moveScreen" ? "move" : t),
   onboarded:() => !!S.onboarded,
   avatar(size, name, img){ return avatar(size, name === S.user.name ? S.user : {name, bday:"", avatar:img||""}); },
   resizeImage
@@ -10760,6 +10761,7 @@ window.LowiFood = {fitDeck:ckFitDeck, source:fSrc, setSource:ckSource, category:
 <script src="community-chat-core.js?v=20261201-225241"></script>
 <script src="profile-share-core.js?v=20261201-225241"></script>
 <script src="account-sync-core.js?v=20261201-225241"></script>
+<script src="name-heal-core.js?v=20261201-225241"></script>
 <script>
 window.LOWI_CFG = {"url": "https://vnfwmifmsfecascwaody.supabase.co", "key": "sb_publishable_iVA3wCYxzfWu2q8SSgieWw_adXbx4Qd"};
 </script>
@@ -10929,6 +10931,7 @@ async function start(){
   applyChat(); applyMembers(); syncMyLikes(); chatNotify("ready");
   fyBotsLater(sb); /* server bot flag: keeps bots off the Ranking and the add-friend list (25 Oct 2026: also when bot-accounts.js arrives after the connection) */
   subscribe(); startRooms(); pushProfile(); clearTimeout(backT); setTimeout(() => syncNow("open"), 600); syncNote();
+  healName(q, chatOwner);
   refreshUI();
   /* a photo picked before the cloud existed never left the phone: upload it once so others see it */
   setTimeout(() => { try { if (S.user && /^data:image\//.test(S.user.avatar || "") && !S.user.avatarUrl && window.LowiR2 && LowiR2.syncAvatar) LowiR2.syncAvatar(); } catch(e){} }, 2500);
@@ -11044,6 +11047,21 @@ function like(id, on){ if (!live || !id) return; const s = LIKES[id] = LIKES[id]
   if (on) { s.add(uid); sb.from("post_likes").insert({post_id:id}).then(() => {}); } else { s.delete(uid); sb.from("post_likes").delete().match({post_id:id, user_id:uid}).then(() => {}); } }
 
 /* ---------- profile + private backup ---------- */
+/* 1 Dec 2026 (Eman: his sister showed as "?" and left Ranking after a password reset): no name on this phone means this account is
+   hidden from People, Ranking and the family tree. Take the account's own name back (name-heal-core.js), then the normal save
+   publishes it again. */
+async function healName(q, owner){ try {
+  const N = window.LowiNameHeal, h = H(); if (!N || !h || !h.setName || myName() || !uid || uid !== owner) return;
+  const own = ((q && q[4] && q[4].data) || []).find(r => r.id === uid) || null;
+  let meta = {}; try { const u = (await sb.auth.getUser()).data.user; if (u && u.id === uid) meta = u.user_metadata || {}; } catch(e){}
+  let n = N.pick({local:"", ownRow:own, meta, uid});
+  if (!n) { const got = await Promise.all([
+      sb.from("posts").select("user_id,who,created_at").eq("user_id", uid).order("created_at", {ascending:false}).limit(10),
+      sb.from("messages").select("user_id,who,created_at").eq("user_id", uid).order("created_at", {ascending:false}).limit(10),
+      sb.from("reactions").select("user_id,who").eq("user_id", uid).limit(10)]);
+    n = N.pick({local:"", rows:[].concat(...got.map(r => (r && r.data) || [])), uid}); }
+  if (n && uid === owner && !myName() && h.setName(n)) { lastProf = ""; pushProfile(); }
+} catch(e){} }
 let profT = 0, backT = 0, lastProf = "", lastBack = "";
 function pushProfile(){ clearTimeout(profT); profT = setTimeout(async () => { if (!live) return;
   let me = null; try { me = window.LowiFood && LowiFood.meP ? LowiFood.meP() : null; } catch(e){}

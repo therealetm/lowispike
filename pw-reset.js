@@ -49,7 +49,17 @@
         if (!st) return;
         if (st.bad) { W.sessionStorage.removeItem(KEY); setTimeout(() => { try { W.LowiR2.toast(t('That reset link is old or used. Ask for a new one.')); } catch (e) { } }, 2500); return; }
         if (st.a) {
-            try { const sb = await client(); const r = await sb.auth.setSession({ access_token: st.a, refresh_token: st.r }); if (r.error) throw r.error; }
+            try {
+                const sb = await client();
+                let before = ''; try { const c = (await sb.auth.getSession()).data.session; before = c && c.user ? c.user.id : ''; } catch (e) { }
+                const r = await sb.auth.setSession({ access_token: st.a, refresh_token: st.r }); if (r.error) throw r.error;
+                /* 1 Dec 2026 (Eman: his sister vanished as "?" after her reset): the link signs this phone into another account, so bring
+                   that account's saved copy down first, like a normal sign-in does. Before, the phone's empty guest data was merged in as a
+                   "first sync" and her blank guest name wrote over her real one. */
+                const u = r.data && (r.data.user || (r.data.session && r.data.session.user));
+                const x = W.LowiR2 && W.LowiR2.X && W.LowiR2.X();
+                if (u && u.id && u.id !== before && x && x.setUser && x.restore) { try { x.setUser(u); await x.restore(); } catch (e) { } }
+            }
             catch (e) { if (++tries < 20) return void setTimeout(finish, 500); W.sessionStorage.removeItem(KEY); return; }
             W.sessionStorage.setItem(KEY, JSON.stringify({ ask: 1 })); W.location.reload(); return;
         }

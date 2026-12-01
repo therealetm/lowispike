@@ -43,7 +43,7 @@
     noSound: ['Could not read the sound of this video.', 'Der Ton dieses Videos ließ sich nicht lesen.', 'No se pudo leer el sonido.'],
     cutP: ['Cut pauses', 'Pausen raus', 'Quitar pausas'], cutF: ['Cut fillers', 'Füllwörter raus', 'Quitar muletillas'], ai61: ['✨ ~61 s', '✨ ~61 s', '✨ ~61 s'], prev: ['▶ Preview', '▶ Vorschau', '▶ Ver'],
     stopP: ['■ Stop', '■ Stopp', '■ Parar'], saveCut: ['Save the cut video', 'Geschnittenes Video speichern', 'Guardar vídeo editado'], making: ['Making… {p}%', 'Erstelle… {p}%', 'Creando… {p}%'],
-    edHelp: ['Tap a piece to cut it out, tap again to keep it.', 'Tipp ein Stück an, um es rauszuschneiden, nochmal tippen zum Behalten.', 'Toca un trozo para quitarlo, otra vez para dejarlo.'],
+    edHelp: ['Tap a word or the space between two words, then Delete. Or ✂︎ at the start, swipe, ✂︎ at the end.', 'Tipp ein Wort oder die Lücke zwischen zwei Wörtern, dann Löschen. Oder ✂︎ am Anfang, wischen, ✂︎ am Ende.', 'Toca una palabra o el espacio entre dos, luego Borrar. O ✂︎ al inicio, desliza, ✂︎ al final.'],
     aiFail: ['The AI did not answer. Try again.', 'Die KI hat nicht geantwortet. Nochmal versuchen.', 'La IA no respondió. Inténtalo otra vez.'], signIn: ['Sign in to the app to use the AI.', 'Melde dich in der App an, um die KI zu nutzen.', 'Inicia sesión en la app para usar la IA.'],
     limit: ['That is enough AI for today. Try again tomorrow.', 'Für heute ist genug KI genutzt. Morgen wieder.', 'Ya usaste bastante IA hoy. Mañana otra vez.'], newText: ['Your text on screen', 'Dein Text im Video', 'Tu texto en pantalla'],
     flash: ['Flash', 'Blitz', 'Flash'], notes: ['Notes', 'Notizen', 'Notas'], notesPh: ['One point per line, or your whole script', 'Ein Punkt pro Zeile, oder dein ganzes Skript', 'Un punto por línea, o tu guion entero'],
@@ -53,9 +53,11 @@
     noTorch: ['This camera has no light. The front camera lights your face with the screen.', 'Diese Kamera hat kein Licht. Die Frontkamera leuchtet dein Gesicht mit dem Bildschirm an.', 'Esta cámara no tiene luz. La cámara frontal ilumina tu cara con la pantalla.'],
     saveFail: ['This phone could not make the video. Try again.', 'Dieses Handy konnte das Video nicht machen. Nochmal versuchen.', 'Este móvil no pudo crear el vídeo. Inténtalo otra vez.'],
     savedRaw: ['Saved with your voice. This phone could not put the text in: add it on TikTok.', 'Mit deiner Stimme gespeichert. Den Text konnte dieses Handy nicht einbauen: füg ihn auf TikTok hinzu.', 'Guardado con tu voz. Este móvil no pudo poner el texto: añádelo en TikTok.'],
+    undo: ['Undo', 'Zurück', 'Deshacer'], del: ['Delete', 'Löschen', 'Borrar'], cutHere: ['Cut here', 'Hier schneiden', 'Cortar aquí'], words: ['Your words', 'Deine Wörter', 'Tus palabras'], pause: ['Pause', 'Pause', 'Pausa'],
+    cutB: ['Swipe to the end of the part, then ✂︎ again.', 'Wisch zum Ende des Teils, dann nochmal ✂︎.', 'Desliza hasta el final de la parte y toca ✂︎ otra vez.'], cutSame: ['Swipe first, then ✂︎ again.', 'Erst wischen, dann nochmal ✂︎.', 'Desliza primero y luego ✂︎ otra vez.'], noPause: ['No pause there.', 'Da ist keine Pause.', 'Ahí no hay pausa.'],
     editS: ['Edit', 'Schneiden', 'Editar'], nextS: ['Next text', 'Nächster Text', 'Siguiente'], where: ['Where in the video', 'Stelle im Video', 'Momento del vídeo'],
-    handOnly: ['No sound found to listen to. Cut by hand: play, tap ✂︎ Cut here where you want a cut, then tap a piece to remove it.', 'Kein Ton zum Anhören gefunden. Schneide von Hand: abspielen, ✂︎ Hier schneiden tippen, dann ein Stück antippen zum Entfernen.', 'No hay sonido para escuchar. Corta a mano: reproduce, toca ✂︎ Cortar aquí y luego toca un trozo para quitarlo.'],
-    aiHand: ['The AI could not write the words. Your pieces are below by time: tap one to remove it, or ✂︎ Cut here.', 'Die KI konnte die Wörter nicht schreiben. Deine Stücke stehen unten nach Zeit: antippen zum Entfernen, oder ✂︎ Hier schneiden.', 'La IA no pudo escribir las palabras. Tus trozos están abajo por tiempo: toca uno para quitarlo, o ✂︎ Cortar aquí.'],
+    handOnly: ['No sound found. Cut by hand: ✂︎ at the start, swipe the strip, ✂︎ at the end.', 'Kein Ton gefunden. Schneide von Hand: ✂︎ am Anfang, Leiste wischen, ✂︎ am Ende.', 'No hay sonido. Corta a mano: ✂︎ al inicio, desliza la barra, ✂︎ al final.'],
+    aiHand: ['The AI could not write the words. Cut on the strip: ✂︎ at the start, swipe, ✂︎ at the end.', 'Die KI konnte die Wörter nicht schreiben. Schneide auf der Leiste: ✂︎ am Anfang, wischen, ✂︎ am Ende.', 'La IA no pudo escribir las palabras. Corta en la barra: ✂︎ al inicio, desliza, ✂︎ al final.'],
     split: ['✂︎ Cut here', '✂︎ Hier schneiden', '✂︎ Cortar aquí'], splitNo: ['Move to the middle of a piece first.', 'Geh erst in die Mitte eines Stücks.', 'Ve primero al medio de un trozo.'], keepAll: ['Keep all', 'Alles behalten', 'Dejar todo'],
     newS: ['New text', 'Neuer Text', 'Texto nuevo'], uploadS: ['Upload', 'Hochladen', 'Subir'], phoneCam: ['Phone camera', 'Handy-Kamera', 'Cámara del móvil'],
     micOn: ['Microphone on', 'Mikrofon an', 'Micrófono encendido'], micOff: ['Microphone off: this video records no sound', 'Mikrofon aus: dieses Video nimmt keinen Ton auf', 'Micrófono apagado: este vídeo no graba sonido'], micNone: ['No microphone. Tap to allow it.', 'Kein Mikrofon. Tippen zum Erlauben.', 'Sin micrófono. Toca para permitirlo.'],
@@ -962,100 +964,117 @@
     var b = new Uint8Array(out.buffer), bin = ''; for (var q = 0; q < b.length; q += 0x8000) bin += String.fromCharCode.apply(null, b.subarray(q, q + 0x8000));
     return btoa(bin);
   }
-  var ED = null;
+  var ED = null, PX = 56;   /* timeline: 56 px a second */
+  /* the edit screen (1 Dec 2026, Emmanuel): the video on top, the words as flowing text, one timeline strip with a fixed centre playhead.
+     ✂︎ once where the bad part starts, swipe, ✂︎ again where it ends: the part between is gone and the gap closes. Tap a word or the space
+     between two words, then Delete. Undo takes back the last cut. Cuts are kept as source-time ranges; the kept video is everything else. */
   function edit() {
     var R = REC; if (!R || !R.blob) return;
-    ED = {pieces: [], order: [], cutP: true, playing: false, buf: null, rms: null, st: t('listen'), J: null, dur: R.ms / 1000};
+    ED = {words: [], cuts: [], hist: [], sel: null, mark: null, buf: null, rms: null, st: t('listen'), J: null, dur: R.ms / 1000};
     R.el.className = 'sp-rec sp-editing';
-    R.el.innerHTML = '<div class="sp-ed"><div class="sp-edtop"><button class="sp-ic" data-sp="edback" aria-label="' + esc(t('back')) + '">‹</button><b>' + esc(t('editS')) + '</b><span id="spDur"></span></div>' +
-      '<div class="sp-edvw" data-sp="edpp"><div class="sp-cam' + (R.mir ? ' mir' : '') + '"><video class="sp-edv" src="' + R.url + '" playsinline preload="auto"></video></div>' + overlay(cur().text) + '</div>' +
-      '<input type="range" class="sp-scrub" id="spScrub" min="0" max="1000" value="0" aria-label="' + esc(t('where')) + '">' +
-      '<div class="sp-tools" id="spTools"></div><p class="sp-edst" id="spEdSt" role="status">' + esc(t('listen')) + '</p><div class="sp-chips" id="spChips"></div>' +
+    R.el.innerHTML = '<div class="sp-ed"><div class="sp-edtop"><button class="sp-ic" data-sp="edback" aria-label="' + esc(t('back')) + '">‹</button><span id="spDur"></span><span class="sp-ic sp-ghost"></span></div>' +
+      '<div class="sp-edvw" data-sp="edpp"><div class="sp-cam' + (R.mir ? ' mir' : '') + '"><video class="sp-edv" src="' + R.url + '" playsinline preload="auto"></video></div>' + overlay(cur().text) + '<span class="sp-ppi" aria-hidden="true">▶</span></div>' +
+      '<div class="sp-words" id="spWords" role="group" aria-label="' + esc(t('words')) + '"></div>' +
+      '<div class="sp-tl"><div class="sp-tls" id="spTl" aria-label="' + esc(t('where')) + '"><div class="sp-tli" id="spTli"></div></div><i class="sp-tlph" aria-hidden="true"></i></div>' +
+      '<div class="sp-edbar"><button class="sp-eb" data-sp="edundo" id="spUndo" aria-label="' + esc(t('undo')) + '"><span>↶</span><small>' + esc(t('undo')) + '</small></button>' +
+      '<button class="sp-eb sp-cut" data-sp="edcut" id="spCut" aria-label="' + esc(t('cutHere')) + '"><span>✂︎</span></button>' +
+      '<button class="sp-eb" data-sp="eddel" id="spDel" aria-label="' + esc(t('del')) + '"><span>⌫</span><small>' + esc(t('del')) + '</small></button></div>' +
+      '<p class="sp-edst" id="spEdSt" role="status">' + esc(t('listen')) + '</p>' +
       '<div class="sp-edfoot"><button class="sp-save" id="spSaveCut" data-sp="savecut"><span>' + esc(t('saveCut')) + '</span></button></div></div>';
-    var v = R.el.querySelector('.sp-edv'), sc = D.getElementById('spScrub');
-    v.ontimeupdate = function () { if (!ED) return; var d = ED.dur || v.duration || 1; if (sc && !sc.__drag) sc.value = Math.round(v.currentTime / d * 1000); curChip(v.currentTime); if (ED.playing) prevStep(v); };
-    sc.oninput = function () { sc.__drag = true; v.currentTime = (+sc.value / 1000) * (ED.dur || v.duration || 0); };
-    sc.onchange = function () { sc.__drag = false; };
+    var v = R.el.querySelector('.sp-edv'), tl = D.getElementById('spTl'), vw = R.el.querySelector('.sp-edvw');
+    v.onplay = function () { vw.classList.remove('paused'); edLoop(); }; v.onpause = function () { vw.classList.add('paused'); };
+    v.onloadedmetadata = function () { if (ED && !ED.buf && isFinite(v.duration)) { ED.dur = v.duration; edPaint(); } };
+    vw.classList.add('paused');
+    tl.addEventListener('scroll', function () { if (!ED) return; if (ED.auto) { ED.auto = false; return; } if (!v.paused) v.pause(); v.currentTime = srcT(tl.scrollLeft / PX); hiWord(v.currentTime); });
     edPaint();
     audioOf(R).then(function (buf) {
       if (!ED) return;
-      if (!buf) { ED.pieces = [{s: 0, e: ED.dur, t: '', f: false, on: true}]; ED.order = [0]; ED.st = t('handOnly'); return edPaint(); }
-      ED.buf = buf; ED.dur = buf.duration; var I = islands(buf); ED.rms = I.rms; ED.pieces = (I.list.length ? I.list : [{s: 0, e: buf.duration, t: '', f: false}]).map(function (p) { p.on = true; return p; });
-      ED.order = ED.pieces.map(function (_p, i) { return i; }); ED.st = t('tx', {p: 0}); edPaint();
+      if (!buf) { ED.st = t('handOnly'); return edPaint(); }
+      ED.buf = buf; ED.dur = buf.duration; var I = islands(buf); ED.rms = I.rms; ED.st = t('tx', {p: 0}); edPaint();
       /* the words: parts of at most ~60 s cut at pauses, two at a time */
-      var parts = [], st0 = 0;
-      ED.pieces.forEach(function (p, k) { if (p.e - st0 > 58 && k) { parts.push([st0, ED.pieces[k - 1].e]); st0 = p.s; } });
+      var parts = [], st0 = 0, P = I.list;
+      P.forEach(function (p, k) { if (p.e - st0 > 58 && k) { parts.push([st0, P[k - 1].e]); st0 = p.s; } });
       parts.push([st0, buf.duration]);
       var done = 0, ok = 0, segs = [];
       var one = function (pt) { return S.ai({action: 'transcribe', audio: wavB64(buf, pt[0], pt[1])}).then(function (j) { ok++; (j.segs || []).forEach(function (g) { segs.push({s: g.s + pt[0], e: g.e + pt[0], t: g.t, f: g.f}); }); }).catch(function (e) { if (/limit|sign_in/.test(String(e && e.message))) aiErr(e); }).then(function () { done++; if (ED) { ED.st = t('tx', {p: Math.round(done / parts.length * 100)}); stLine(); } }); };
       var q = parts.slice(), run = function () { var p = q.shift(); return p ? one(p).then(run) : Promise.resolve(); };
-      return Promise.all([run(), run()]).then(function () { if (!ED) return; if (segs.length) { attach(segs); ED.st = t('edHelp'); } else ED.st = ok ? t('edHelp') : t('aiHand'); edPaint(); });
+      return Promise.all([run(), run()]).then(function () { if (!ED) return; ED.words = wordsOf(segs); ED.st = ED.words.length ? t('edHelp') : ok ? t('edHelp') : t('aiHand'); edPaint(); });
     });
   }
-  /* each phrase goes to the piece it is in; a long piece with several phrases is split at the quietest moment near each phrase edge */
-  function attach(segs) {
-    var P = ED.pieces, out = [];
-    P.forEach(function (p) {
-      var inP = segs.filter(function (g) { var mid = (g.s + g.e) / 2; return mid >= p.s - 0.3 && mid <= p.e + 0.3; }).sort(function (a, b) { return a.s - b.s; });
-      if (inP.length > 1 && p.e - p.s > 6) {
-        var cuts = [p.s];
-        inP.slice(1).forEach(function (g) { var a = Math.max(p.s + 0.3, g.s - 0.4), b = Math.min(p.e - 0.3, g.s + 0.4), best = a, bv = 1e9; for (var x = a; x <= b; x += 0.02) { var v = ED.rms[Math.floor(x / 0.02)] || 0; if (v < bv) { bv = v; best = x; } } if (best > cuts[cuts.length - 1] + 0.4) cuts.push(best); });
-        cuts.push(p.e);
-        for (var k = 0; k < cuts.length - 1; k++) { var s0 = cuts[k], e0 = cuts[k + 1], gs = inP.filter(function (g) { var mid = (g.s + g.e) / 2; return mid >= s0 - 0.2 && mid < e0 + 0.2; });
-          out.push({s: s0, e: e0, t: gs.map(function (g) { return g.t; }).join(' '), f: gs.length > 0 && gs.every(function (g) { return g.f; }), on: true}); }
-      } else out.push({s: p.s, e: p.e, t: inP.map(function (g) { return g.t; }).join(' '), f: inP.length > 0 && inP.every(function (g) { return g.f; }), on: true});
+  /* phrases -> words; each word gets a share of its phrase's time by its length */
+  function wordsOf(segs) {
+    var out = [];
+    segs.sort(function (a, b) { return a.s - b.s; }).forEach(function (g) {
+      var ws = String(g.t || '').trim().split(/\s+/).filter(Boolean); if (!ws.length) return;
+      var n = ws.reduce(function (a, w) { return a + w.length + 1; }, 0), d = g.e - g.s, at = g.s;
+      ws.forEach(function (w) { var e = at + d * (w.length + 1) / n; out.push({s: at, e: e, t: w, f: !!g.f}); at = e; });
     });
-    ED.pieces = out; ED.order = out.map(function (_p, i) { return i; });
-  }
-  /* by hand: a cut where the video is now (the piece under it becomes two) */
-  function split(at) {
-    var P = ED.pieces, i = -1; P.forEach(function (p, k) { if (at > p.s + 0.2 && at < p.e - 0.2) i = k; });
-    if (i < 0) { S.toast(t('splitNo')); return; }
-    var p = P[i], q = {s: at, e: p.e, t: '', f: false, on: p.on}; p.e = at; if (p.t) { q.t = ''; }
-    P.splice(i + 1, 0, q);
-    var o = []; ED.order.forEach(function (j) { if (j === i) o.push(i, i + 1); else o.push(j > i ? j + 1 : j); }); ED.order = o;
-  }
-  /* the ranges that make the cut video: kept pieces in their order; without Cut pauses the pauses between neighbours stay */
-  function ranges() {
-    var P = ED.pieces, out = [];
-    ED.order.forEach(function (i) { var p = P[i]; if (!p.on) return; var last = out[out.length - 1];
-      if (!ED.cutP && last && last.i === i - 1) { last.e = p.e; last.i = i; return; }
-      out.push({s: p.s, e: p.e, i: i}); });
-    if (ED.cutP) out.forEach(function (r) { r.s = Math.max(0, r.s); });
     return out;
   }
+  /* cuts: merged, sorted source-time ranges; the kept video is what is left */
+  function addCut(s, e) {
+    s = Math.max(0, s); e = Math.min(ED.dur, e); if (e - s < 0.04) return false;
+    ED.hist.push(ED.cuts.map(function (c) { return c.slice(); }));
+    var all = ED.cuts.concat([[s, e]]).sort(function (a, b) { return a[0] - b[0]; }), m = [];
+    all.forEach(function (c) { var l = m[m.length - 1]; if (l && c[0] <= l[1] + 0.02) l[1] = Math.max(l[1], c[1]); else m.push(c.slice()); });
+    ED.cuts = m; ED.J = null; return true;
+  }
+  function ranges() {
+    var out = [], at = 0;
+    ED.cuts.forEach(function (c) { if (c[0] > at) out.push({s: at, e: c[0]}); at = Math.max(at, c[1]); });
+    if (ED.dur > at) out.push({s: at, e: ED.dur});
+    return out.filter(function (r) { return r.e - r.s > 0.04; });
+  }
   function total() { return ranges().reduce(function (a, r) { return a + r.e - r.s; }, 0); }
-  function stLine() { var s = D.getElementById('spEdSt'); if (s && ED) s.textContent = ED.st; }
+  function isCut(tm) { return ED.cuts.some(function (c) { return tm >= c[0] && tm < c[1]; }); }
+  /* timeline time (gaps closed) <-> video time */
+  function srcT(o) { var rs = ranges(), at = 0; for (var i = 0; i < rs.length; i++) { var d = rs[i].e - rs[i].s; if (o <= at + d) return rs[i].s + (o - at); at += d; } return rs.length ? rs[rs.length - 1].e : 0; }
+  function outT(s) { var rs = ranges(), at = 0; for (var i = 0; i < rs.length; i++) { if (s < rs[i].s) return at; if (s <= rs[i].e) return at + s - rs[i].s; at += rs[i].e - rs[i].s; } return at; }
+  /* while playing: jump over the cuts, keep the strip under the playhead */
+  function edLoop() {
+    var v = REC && REC.el.querySelector('.sp-edv'); if (!ED || !v || v.paused) return;
+    var c = ED.cuts.filter(function (x) { return v.currentTime >= x[0] && v.currentTime < x[1]; })[0];
+    if (c) { if (c[1] >= ED.dur - 0.05) { v.pause(); v.currentTime = srcT(0); } else v.currentTime = c[1]; }
+    edSync(v.currentTime); W.requestAnimationFrame(edLoop);
+  }
+  function edSync(tm) { var tl = D.getElementById('spTl'); if (!tl) return; var x = Math.round(outT(tm) * PX); if (Math.abs(tl.scrollLeft - x) > 0.5) { ED.auto = true; tl.scrollLeft = x; } hiWord(tm); }
+  function hiWord(tm) { var el = D.getElementById('spWords'); if (!el) return; Array.prototype.forEach.call(el.querySelectorAll('.sp-w'), function (b) { var w = ED.words[+b.dataset.i]; b.classList.toggle('now', !!w && tm >= w.s && tm < w.e); }); }
+  function stLine() { var s = D.getElementById('spEdSt'); if (s && ED) s.textContent = ED.mark != null ? t('cutB') : ED.st; }
   function edPaint() {
-    if (!ED || !REC) return; var P = ED.pieces, tl = D.getElementById('spTools'), ch = D.getElementById('spChips');
-    if (tl) tl.innerHTML = '<button class="pill" data-sp="split">' + esc(t('split')) + '</button>' +
-      '<button class="pill' + (ED.playing ? ' acc' : '') + '" data-sp="prev">' + esc(ED.playing ? t('stopP') : t('prev')) + '</button>' +
-      (ED.buf ? '<button class="pill' + (ED.cutP ? ' acc' : '') + '" data-sp="cutp" aria-pressed="' + ED.cutP + '">' + esc(t('cutP')) + '</button>' : '') +
-      (P.some(function (p) { return p.t; }) ? '<button class="pill" data-sp="cutf">' + esc(t('cutF')) + '</button><button class="pill" data-sp="ai61">' + esc(t('ai61')) + '</button>' : '') +
-      '<button class="pill" data-sp="undo">' + esc(t('keepAll')) + '</button>';
-    if (ch) ch.innerHTML = ED.order.map(function (i) { var p = P[i]; return '<button class="sp-chip' + (p.on ? '' : ' off') + (p.f ? ' fil' : '') + '" data-sp="chip" data-i="' + i + '" aria-pressed="' + !p.on + '">' + (p.t ? esc(p.t) + ' ' : '') + '<small>' + clockS(p.s) + '–' + clockS(p.e) + '</small></button>'; }).join('');
+    if (!ED || !REC) return; var wd = D.getElementById('spWords'), tli = D.getElementById('spTli'), v = REC.el.querySelector('.sp-edv');
+    if (wd) wd.innerHTML = ED.words.map(function (w, i) {
+      var nx = ED.words[i + 1], gs = w.e, ge = nx ? nx.s : w.e, gap = nx ? '<button class="sp-gp' + (ED.sel && ED.sel.g && ED.sel.i === i ? ' sel' : '') + (ge - gs > 0.04 && isCut((gs + ge) / 2) ? ' off' : '') + '" data-sp="edgap" data-i="' + i + '" aria-label="' + esc(t('pause')) + '"></button>' : '';
+      return '<button class="sp-w' + (w.f ? ' fil' : '') + (isCut((w.s + w.e) / 2) ? ' off' : '') + (ED.sel && !ED.sel.g && ED.sel.i === i ? ' sel' : '') + '" data-sp="edword" data-i="' + i + '">' + esc(w.t) + '</button>' + gap;
+    }).join('');
+    if (tli) {
+      var rs = ranges(), tot = total(), w = Math.max(1, Math.round(tot * PX));
+      tli.style.width = w + 'px';
+      tli.innerHTML = rs.map(function (r) { return '<i class="sp-tlk" style="width:' + Math.max(1, (r.e - r.s) * PX).toFixed(1) + 'px"></i>'; }).join('') +
+        (ED.mark != null ? '<b class="sp-tlm" style="left:' + (outT(ED.mark) * PX).toFixed(1) + 'px"></b>' : '');
+      if (ED.rms) { var cv = D.createElement('canvas'), h = 44; cv.width = Math.min(w, 16000); cv.height = h; cv.className = 'sp-tlw'; var x = cv.getContext('2d'), mx = 0; for (var q = 0; q < ED.rms.length; q++) mx = Math.max(mx, ED.rms[q]); x.fillStyle = 'rgba(255,255,255,.55)';
+        for (var px = 0; px < cv.width; px += 3) { var s0 = srcT(px / PX), a = ED.rms[Math.floor(s0 / 0.02)] || 0, bh = Math.max(2, Math.sqrt(a / (mx || 1)) * (h - 8)); x.fillRect(px, (h - bh) / 2, 2, bh); }
+        tli.appendChild(cv); }
+    }
+    var cutB = D.getElementById('spCut'); if (cutB) { cutB.classList.toggle('armed', ED.mark != null); cutB.setAttribute('aria-pressed', ED.mark != null); }
+    var del = D.getElementById('spDel'); if (del) del.disabled = !ED.sel;
+    var un = D.getElementById('spUndo'); if (un) un.disabled = !ED.hist.length && ED.mark == null;
     stLine();
-    var d = D.getElementById('spDur'); if (d) d.textContent = t('kept', {s: clockS(total())});
+    var d = D.getElementById('spDur'); if (d) d.textContent = clockS(total());
     var b = D.getElementById('spSaveCut'); if (b && ED.J) jobBtn(b, ED.J);
+    if (v) edSync(v.currentTime);
   }
   function clockS(s) { s = Math.max(0, s); return Math.floor(s / 60) + ':' + ('0' + Math.floor(s % 60)).slice(-2) + (s < 60 ? '.' + Math.floor(s * 10 % 10) : ''); }
-  function curChip(tm) { var el = REC && REC.el.querySelectorAll('.sp-chip'); if (!el) return; Array.prototype.forEach.call(el, function (c) { var p = ED.pieces[+c.dataset.i]; c.classList.toggle('now', !!p && tm >= p.s && tm < p.e); }); }
-  function prevStep(v) { var rs = ED.rs || []; var r = rs[ED.k]; if (!r) return; if (v.currentTime >= r.e) { ED.k++; if (ED.k >= rs.length) { ED.playing = false; v.pause(); return edPaint(); } v.currentTime = rs[ED.k].s; } }
-  function preview() {
-    var v = REC.el.querySelector('.sp-edv'); if (!v) return;
-    if (ED.playing) { ED.playing = false; v.pause(); return edPaint(); }
-    ED.rs = ranges(); ED.k = 0; if (!ED.rs.length) return; ED.playing = true; edPaint();
-    v.currentTime = ED.rs[0].s; v.play().catch(function () { });
+  function edTap(k, b, v) {
+    if (k === 'edcut') { var now = v ? v.currentTime : 0; if (v && !v.paused) v.pause();
+      if (ED.mark == null) { ED.mark = now; } else { var a = ED.mark; ED.mark = null; if (!addCut(Math.min(a, now), Math.max(a, now))) S.toast(t('cutSame')); else { ED.sel = null; if (v) v.currentTime = srcT(outT(Math.min(a, now))); } }
+      return edPaint(); }
+    if (k === 'edundo') { if (ED.mark != null) ED.mark = null; else if (ED.hist.length) { ED.cuts = ED.hist.pop(); ED.J = null; } return edPaint(); }
+    if (k === 'edword' || k === 'edgap') { var i = +b.dataset.i, g = k === 'edgap'; ED.sel = ED.sel && ED.sel.i === i && !!ED.sel.g === g ? null : {i: i, g: g};
+      if (ED.sel && v) { v.pause(); var w = ED.words[i]; v.currentTime = g ? w.e : w.s; } return edPaint(); }
+    if (k === 'eddel') { if (!ED.sel) return; var W0 = ED.words[ED.sel.i], N0 = ED.words[ED.sel.i + 1];
+      if (ED.sel.g) { if (!N0 || !addCut(W0.e, N0.s)) S.toast(t('noPause')); } else addCut(W0.s, N0 && N0.s - W0.e < 0.6 ? N0.s : W0.e);
+      ED.sel = null; return edPaint(); }
   }
-  function ai61(btn) {
-    btn.disabled = true; btn.textContent = t('writing');
-    var keepable = ED.order.filter(function (i) { return ED.pieces[i].t; });
-    S.ai({action: 'edit', segs: keepable.map(function (i) { var p = ED.pieces[i]; return {t: p.t, d: p.e - p.s}; }), target: 61, hook: (texts()[REC.i] || {}).text || '', bio: W.StudioAcc.style ? W.StudioAcc.style() : '', examples: W.StudioAcc.examplesOf ? W.StudioAcc.examplesOf(A).slice(0, 12) : []})
-      .then(function (j) { var keep = (j.keep || []).map(function (n) { return keepable[n]; }).filter(function (i) { return i != null; }); if (!keep.length) throw new Error('ai'); ED.pieces.forEach(function (p) { p.on = false; }); keep.forEach(function (i) { ED.pieces[i].on = true; });
-        ED.order = keep.concat(ED.pieces.map(function (_p, i) { return i; }).filter(function (i) { return keep.indexOf(i) < 0; })); ED.cutP = true; })
-      .catch(function (e) { aiErr(e); ED.st = t('aiHand'); }).then(edPaint);
-  }
-  function cutChanged() { if (ED) ED.J = null; }
 
   /* ---------- taps ---------- */
   function onClick(e) {
@@ -1106,14 +1125,8 @@
     if (k === 'edback') { ED = null; return revPaint(); }
     if (!ED) return;
     var ev = REC.el.querySelector('.sp-edv');
-    if (k === 'edpp') { if (ev) { if (ev.paused) ev.play().catch(function () { }); else { ev.pause(); ED.playing = false; edPaint(); } } return; }
-    if (k === 'chip') { var p = ED.pieces[+b.dataset.i]; p.on = !p.on; if (ev) { ev.currentTime = p.s; } cutChanged(); return edPaint(); }
-    if (k === 'split') { if (ev) { ev.pause(); split(ev.currentTime); cutChanged(); } return edPaint(); }
-    if (k === 'cutp') { ED.cutP = !ED.cutP; cutChanged(); return edPaint(); }
-    if (k === 'cutf') { ED.pieces.forEach(function (p2) { if (p2.f || !p2.t) p2.on = false; }); cutChanged(); return edPaint(); }
-    if (k === 'undo') { ED.pieces.forEach(function (p2) { p2.on = true; }); ED.order = ED.pieces.map(function (_p, i2) { return i2; }); cutChanged(); return edPaint(); }
-    if (k === 'ai61') { cutChanged(); return ai61(b); }
-    if (k === 'prev') return preview();
+    if (k === 'edpp') { if (ev) { if (ev.paused) { if (isCut(ev.currentTime) || ev.currentTime >= ED.dur - 0.05) ev.currentTime = srcT(0); ev.play().catch(function () { }); } else ev.pause(); } return; }
+    if (/^ed(cut|undo|word|gap|del)$/.test(k)) return edTap(k, b, ev);
     if (k === 'savecut') { var rs = ranges(); if (!rs.length) return; if (!ED.J || (ED.J.wait && !ED.J.run)) { ED.J = job(REC, rs, false, 'spSaveCut'); return edPaint(); } return saveJob(b, ED.J, 'cut'); }
   }
   /* the round button: a tap starts / pauses; holding it records while held */
@@ -1194,12 +1207,17 @@
     '.sp-act span{width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.16);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);display:grid;place-items:center;font-size:22px}' +
     '.sp-save{--p:0%;position:relative;overflow:hidden;width:100%;max-width:440px;height:54px;border:0;border-radius:27px;background:rgba(255,255,255,.18);color:#fff;font:800 17px system-ui;cursor:pointer}.sp-save::before{content:"";position:absolute;inset:0;width:var(--p);background:#ff3b5c;transition:width .3s}.sp-save.ready::before{width:100%}.sp-save span{position:relative}' +
     /* edit */
-    '.sp-ed{position:absolute;inset:0;display:flex;flex-direction:column;background:#0b0d12;padding:calc(env(safe-area-inset-top,0px) + 8px) 14px 0}.sp-edtop{display:flex;align-items:center;gap:10px;margin-bottom:8px}.sp-edtop b{flex:1;font-size:18px}.sp-edtop span{font:600 14px system-ui;opacity:.8;font-variant-numeric:tabular-nums}' +
-    '.sp-edvw{position:relative;flex:none;height:min(40dvh,92vw);aspect-ratio:9/16;margin:0 auto;border-radius:16px;overflow:hidden;background:#000;cursor:pointer}.sp-edvw .sp-tx{pointer-events:none;outline:0}' +
-    '.sp-scrub{width:100%;margin:10px 0 4px;accent-color:#ff3b5c}.sp-tools{display:flex;gap:8px;overflow-x:auto;padding:4px 0;scrollbar-width:none;flex:none}.sp-tools .pill{flex:none}.sp-edst{margin:6px 2px;font-size:13px;opacity:.8}' +
-    '.sp-chips{flex:1;min-height:60px;overflow-y:auto;display:flex;flex-wrap:wrap;align-content:flex-start;gap:6px;padding-bottom:10px}' +
-    '.sp-chip{border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#fff;border-radius:10px;padding:7px 9px;font:500 15px/1.3 system-ui;text-align:left;cursor:pointer}.sp-chip small{opacity:.55;font-size:11px;font-variant-numeric:tabular-nums}.sp-chip.fil{border-color:rgba(255,200,90,.5)}.sp-chip.off{opacity:.38;text-decoration:line-through}.sp-chip.now{border-color:#ff3b5c;box-shadow:0 0 0 1px #ff3b5c}' +
-    '.sp-edfoot{flex:none;padding:10px 0 calc(env(safe-area-inset-bottom,0px) + 12px);display:flex;justify-content:center}' +
+    '.sp-ed{position:absolute;inset:0;display:flex;flex-direction:column;background:#0b0d12;padding:calc(env(safe-area-inset-top,0px) + 6px) 14px 0}.sp-edtop{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.sp-edtop span{font:700 15px system-ui;font-variant-numeric:tabular-nums}' +
+    '.sp-edvw{position:relative;flex:none;height:min(38dvh,92vw);aspect-ratio:9/16;margin:0 auto;border-radius:16px;overflow:hidden;background:#000;cursor:pointer}.sp-edvw .sp-tx{pointer-events:none;outline:0}.sp-edvw .sp-ppi{opacity:0}.sp-edvw.paused .sp-ppi{opacity:1}' +
+    '.sp-words{flex:1;min-height:56px;overflow-y:auto;padding:12px 2px 6px;font:600 20px/1.55 system-ui,-apple-system,sans-serif;color:#fff}' +
+    '.sp-w{display:inline;border:0;background:none;color:inherit;font:inherit;padding:4px 1px;margin:0;border-radius:6px;cursor:pointer}.sp-w.fil{color:#ffd27a}.sp-w.now{color:#ff3b5c}.sp-w.off{opacity:.3;text-decoration:line-through}.sp-w.sel{background:#ff3b5c;color:#fff}' +
+    '.sp-gp{display:inline-block;width:12px;height:1.3em;vertical-align:middle;border:0;background:none;padding:0 4px;margin:0 -2px;border-radius:5px;cursor:pointer;position:relative}.sp-gp::after{content:"";position:absolute;inset:-10px -4px}.sp-gp.sel{background:#ff3b5c}.sp-gp.off{background:none;width:4px}' +
+    '.sp-tl{position:relative;flex:none;height:60px;margin:6px -14px 0;border-block:1px solid rgba(255,255,255,.1)}.sp-tls{height:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding:0 50%;box-sizing:border-box;touch-action:pan-x}.sp-tls::-webkit-scrollbar{display:none}' +
+    '.sp-tli{position:relative;height:44px;margin-top:8px;display:flex;gap:0}.sp-tlk{display:block;height:100%;background:rgba(255,59,92,.28);border-right:2px solid #0b0d12;box-sizing:border-box;border-radius:6px}.sp-tlw{position:absolute;left:0;top:0;height:44px;pointer-events:none}' +
+    '.sp-tlm{position:absolute;top:-6px;bottom:-6px;width:3px;margin-left:-1px;background:#ffd27a;border-radius:2px}.sp-tlph{position:absolute;left:50%;top:0;bottom:0;width:3px;margin-left:-1.5px;background:#fff;border-radius:2px;box-shadow:0 0 6px rgba(0,0,0,.6);pointer-events:none}' +
+    '.sp-edbar{flex:none;display:flex;align-items:center;justify-content:space-around;padding:10px 0 2px}.sp-eb{min-width:72px;min-height:64px;border:0;border-radius:20px;background:rgba(255,255,255,.1);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:700 24px system-ui;cursor:pointer}.sp-eb small{font:600 12px system-ui;opacity:.8}.sp-eb:disabled{opacity:.3}' +
+    '.sp-eb.sp-cut{width:84px;height:84px;border-radius:50%;background:#fff;color:#0b0d12;font-size:36px}.sp-eb.sp-cut.armed{background:#ffd27a;box-shadow:0 0 0 4px rgba(255,210,122,.35)}.sp-edst{margin:4px 2px 0;font-size:13px;opacity:.75;text-align:center;min-height:1.2em}' +
+    '.sp-edfoot{flex:none;padding:8px 0 calc(env(safe-area-inset-bottom,0px) + 10px);display:flex;justify-content:center}' +
     /* takes on the grid, Save all, the review's note, For You */
     '.sp-views{display:flex;gap:8px;align-items:center;margin:0 4px 10px;flex-wrap:wrap}.sp-views .sp-all{margin-left:auto}' +
     '.sp-tb{position:absolute;right:6px;bottom:6px;min-width:30px;height:30px;padding:0 6px;border-radius:15px;background:rgba(0,0,0,.6);color:#fff;font:800 13px system-ui;display:grid;place-items:center;font-variant-numeric:tabular-nums}.sp-tb[data-st=ready]{background:#ff3b5c}.sp-tb[data-st=saved]{background:#3dffa0;color:#04261a}.sp-tb[data-st=err]{background:#ffb020;color:#2a1a00}' +

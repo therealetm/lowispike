@@ -30,7 +30,7 @@
        stay ... I click on it ... the ones I want new text ... the one I haven't clicked on doesn't change") */
     thumbs: ['Your thumbnails', 'Deine Thumbnails', 'Tus miniaturas'], addThumb: ['Add thumbnail', 'Thumbnail hinzufügen', 'Añadir miniatura'], delThumb: ['Delete this thumbnail?', 'Dieses Thumbnail löschen?', '¿Borrar esta miniatura?'],
     tick: ['Pick for ✨ New texts', 'Für ✨ Neue Texte wählen', 'Elegir para ✨ Textos nuevos'], reOne: ['New text for this one', 'Neuer Text für diesen', 'Texto nuevo para este'], noText: ['No text yet', 'Noch kein Text', 'Sin texto aún'],
-    older: ['Older texts ({n})', 'Ältere Texte ({n})', 'Textos anteriores ({n})'], pickNote: ['✨ New texts changes only the ticked videos (and fills empty ones). Unticked ones keep their text.', '✨ Neue Texte ändert nur die angehakten Videos (und füllt leere). Nicht angehakte behalten ihren Text.', '✨ Textos nuevos cambia solo los vídeos marcados (y rellena los vacíos). Los no marcados conservan su texto.'],
+    full: ['All nine places are taken. Tick the video this text should replace.', 'Alle neun Plätze sind belegt. Hake das Video an, das dieser Text ersetzen soll.', 'Los nueve lugares están ocupados. Marca el vídeo que este texto debe reemplazar.'], pickNote: ['✨ New texts changes only the ticked videos (and fills empty ones). Unticked ones keep their text.', '✨ Neue Texte ändert nur die angehakten Videos (und füllt leere). Nicht angehakte behalten ihren Text.', '✨ Textos nuevos cambia solo los vídeos marcados (y rellena los vacíos). Los no marcados conservan su texto.'],
     empty: ['No texts yet. Tap ✨ New texts: they are written in your style, from your inspo and your own viral videos.', 'Noch keine Texte. Tipp auf ✨ Neue Texte: sie werden in deinem Stil geschrieben, aus deiner Inspo und deinen eigenen viralen Videos.', 'Aún no hay textos. Toca ✨ Textos nuevos: se escriben en tu estilo, con tu inspo y tus vídeos virales.'],
     viral: ['Your viral videos', 'Deine viralen Videos', 'Tus vídeos virales'], viralSub: ['Paste links of videos that went viral (yours or ones to copy), one per line. Their text on screen teaches the AI your style.', 'Füg Links von Videos ein, die viral gingen (deine oder welche zum Nachmachen), einer pro Zeile. Ihr Text bringt der KI deinen Stil bei.', 'Pega enlaces de vídeos virales (tuyos o para copiar), uno por línea. Su texto enseña tu estilo a la IA.'],
     viralGo: ['Read them', 'Einlesen', 'Leer'], viralN: ['{n} videos learned', '{n} Videos gelernt', '{n} vídeos aprendidos'], reading: ['Reading {a} of {b}…', 'Lese {a} von {b}…', 'Leyendo {a} de {b}…'],
@@ -210,10 +210,12 @@
   }
   /* the grid holds up to nine videos; which ones ✨ New texts rewrites: the ticked ones; with nothing ticked by hand, the ones not filmed
      yet (all nine once all are filmed), like Clip's parts not saved yet */
-  var CAP = 9, SPSEL = null, OLDO = false;
+  var CAP = 9, SPSEL = null;
   function mkText(s, pk) { var o = {id: 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), text: s, at: Date.now()}; if (pk) o.pk = pk; return o; }
   /* a saved video's text is a win: the text brain sends it back as your taste next time */
   function won(x) { if (x && x.text && W.StudioAcc.win) W.StudioAcc.win(x.text, 'spoken', x.pk); }
+  /* only the nine in the grid are shown anywhere (grid, For You, camera arrows); 1 Dec 2026 Emmanuel removed Older texts */
+  function vis() { return texts().slice(0, CAP); }
   function idxOf(id) { var l = texts(); for (var k = 0; k < l.length; k++) if (l[k].id === id) return k; return -1; }
   function selIds0() { var l = texts().slice(0, CAP), w = l.filter(function (x) { return !x.done && !takeOf(x.id); }); return (w.length ? w : l).map(function (x) { return x.id; }); }
   function selIds() { if (!SPSEL) return selIds0(); return texts().filter(function (x) { return SPSEL[x.id]; }).map(function (x) { return x.id; }); }
@@ -238,9 +240,10 @@
     var list = texts(), learned = (A.myViral || []).length;
     /* 1 Dec 2026 (Emmanuel: "Spoken ... look and work like Clips"): the thumbnail shelf on top (like the B-roll shelf), the settings, ✨ New
        texts for the ticked videos, ＋ to write, ⋯ for the AI photo and your viral videos; then up to nine videos, each with its tick and ↻.
-       Tapping a video still opens the camera (or plays your take). Texts from before beyond nine stay under Older texts. */
+       Tapping a video still opens the camera (or plays your take). 1 Dec 2026, late (Emmanuel: "I don't need that mechanism ... I'm not going to swipe through that"): no Older texts list; texts
+       beyond nine from before stay saved but are not shown. */
     var on = {}; selIds().forEach(function (id) { on[id] = 1; });
-    var shelf = thShelf(), nSel = selIds().length, top = list.slice(0, CAP), old = list.slice(CAP);
+    var shelf = thShelf(), nSel = selIds().length, top = list.slice(0, CAP);
     var tile = function (x, i) {
       var tk = takeOf(x.id), bg = (tk && thumbUrl(tk)) || THUMB;
       return '<div class="vm-t2 sp-t2' + (on[x.id] ? ' on' : '') + (tk || x.done ? ' used' : '') + '"><button class="vm-tile sp-tile' + (x.done && !tk ? ' sp-done' : '') + (tk ? ' sp-hastake' : '') + '" data-sp="' + (tk ? 'tfeed' : 'rec') + '" data-i="' + i + '" aria-label="' + esc((tk ? t('playTake') + ': ' : '') + x.text) + '"><div class="sp-cv"' + (bg ? ' style="background-image:url(&quot;' + bg + '&quot;)"' : '') + '>' + overlay(x.text) + '</div>' +
@@ -259,12 +262,10 @@
       (list.length ? '<div class="sp-views" role="group"><button class="pill acc" data-sp="vgrid" aria-pressed="true">' + esc(t('vGrid')) + '</button><button class="pill" data-sp="vfeed" aria-pressed="false">' + esc(t('vFeed')) + '</button>' +
         '<button class="pill sp-all" id="spSaveAll" data-sp="saveall"' + (TAKES.some(function (k) { return k.out && !k.saved; }) ? '' : ' hidden') + '>' + esc(t('saveAll', {n: TAKES.filter(function (k) { return k.out && !k.saved; }).length})) + '</button></div>' : '<p class="note sp-thn">' + esc(t('empty')) + '</p>') +
       '<div class="vm-grid vm-g2 sp-grid">' + top.map(function (x, i) { return tile(x, i); }).join('') + ph + '</div>' +
-      (list.length ? '<p class="note sp-thn">' + esc(t('pickNote')) + '</p>' : '') +
-      (old.length ? '<details class="vm-set sp-old"' + (OLDO ? ' open' : '') + '><summary>' + esc(t('older', {n: old.length})) + '</summary><div class="vm-grid vm-g2 sp-grid">' + old.map(function (x, k) { return tile(x, CAP + k); }).join('') + '</div></details>' : '');
+      (list.length ? '<p class="note sp-thn">' + esc(t('pickNote')) + '</p>' : '');
     var sh = HOST.querySelector('.vm-shelf');
     if (sh) { sh.onscroll = function () { thFocus(sh); }; if (sl >= 0) sh.scrollLeft = sl; else { var onc = sh.querySelector('.vm-cd.on'); if (onc) sh.scrollLeft = Math.max(0, onc.offsetLeft - (sh.clientWidth - onc.offsetWidth) / 2); } thFocus(sh); }
     var fp = D.getElementById('spFileP'); if (fp) fp.onchange = function () { var x = fp.files && fp.files[0]; fp.value = ''; if (x) toThumb(x).then(setThumb).catch(function () { }); };
-    var od = HOST.querySelector('.sp-old'); if (od) od.ontoggle = function () { OLDO = od.open; };
     var sd = HOST.querySelector('.sp-set'); if (sd) sd.ontoggle = function () { SETO = sd.open; };
     var ti = D.getElementById('spTtl'); if (ti) { ti.value = TTL().text || ''; ti.oninput = function () { TTL().text = ti.value.slice(0, 80); save(); HOST.querySelectorAll('.sp-ttl span').forEach(function (s0) { s0.textContent = TTL().text.trim(); }); };
       ti.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); ti.blur(); } }; ti.onchange = function () { var x = TTL(); if (x.text.trim() && !x.on) x.on = true; save(); SETO = true; paint(); }; }
@@ -321,13 +322,13 @@
   }
   function feedPaint(keepScroll) {
     if (!FD) return; var list0 = FD.ov.querySelector('.sf-list'), top = list0 ? list0.scrollTop : 0;
-    FD.ov.innerHTML = '<div class="sf-list">' + texts().map(function (x, i) {
+    FD.ov.innerHTML = '<div class="sf-list">' + vis().map(function (x, i) {
       var tk = takeOf(x.id), st = takeState(tk);
       return '<section class="sf-s" data-i="' + i + '"><div class="sf-fr"><div class="sp-cv"' + (THUMB ? ' style="background-image:url(&quot;' + THUMB + '&quot;)"' : '') + '>' + (tk && tk.out ? '' : overlay(x.text)) + '</div></div>' +
         '<div class="sf-side"><button class="sf-b" data-sf="rec" data-i="' + i + '"><span>🎙</span><small>' + esc(t('recS')) + '</small></button>' +
         '<button class="sf-b" data-sf="renew" data-i="' + i + '"><span>↻</span><small>' + esc(t('newS')) + '</small></button>' +
         (tk ? '<button class="sf-b sf-save" data-sf="save" data-i="' + i + '"><span data-take="' + tk.id + '"></span><small>' + esc(st === 'saved' ? t('saved') : st === 'making' ? t('bgShort') : t('saveS')) + '</small></button>' : '') + '</div>' +
-        '<p class="sf-meta">' + (i + 1) + ' / ' + texts().length + (x.done ? ' · ✓' : '') + '</p></section>';
+        '<p class="sf-meta">' + (i + 1) + ' / ' + vis().length + (x.done ? ' · ✓' : '') + '</p></section>';
     }).join('') + '</div><button class="sf-x" data-sf="x" aria-label="' + esc(t('back')) + '">‹</button><p class="sf-snd">🔇 ' + esc(t('tapSound')) + '</p>';
     TAKES.forEach(function (tk) { FD.ov.querySelectorAll('[data-take="' + tk.id + '"]').forEach(function (el) { takeBadge(el, tk); }); });
     var list = FD.ov.querySelector('.sf-list'); if (keepScroll) list.scrollTop = top;
@@ -710,7 +711,7 @@
     if (navigator.audioSession && navigator.audioSession.type !== 'auto') micSess('auto');
     try { R.v.pause(); R.v.removeAttribute('src'); R.v.load(); } catch (e) { } R.el.remove(); paint();
   }
-  function go(d) { var R = REC, n = texts().length; if (!R || R.state !== 'idle' || n < 2) return; R.i = (R.i + d + n) % n; recPaint(); }
+  function go(d) { var R = REC, n = vis().length; if (!R || R.state !== 'idle' || n < 2) return; R.i = (R.i + d + n) % n; recPaint(); }
 
   /* ---------- the finished video: text burned in, studio voice, 1080x1920 ---------- */
   var FPS = 30, OW = 1080, OH = 1920;
@@ -1252,7 +1253,7 @@
     if (k === 'viral') { S.dlgClose(); return viralDlg(); }
     if (k === 'vgo') return viralGo(b);
     if (k === 'wcancel') return S.dlgClose();
-    if (k === 'wsave') { var v = String((D.getElementById('spW') || {}).value || '').trim(), nt = String((D.getElementById('spWn') || {}).value || '').trim().slice(0, 2000); if (v) { if (b.dataset.i !== '') { texts()[+b.dataset.i].text = v; texts()[+b.dataset.i].notes = nt; } else { var nw = {id: 's' + Date.now().toString(36), text: v, notes: nt, at: Date.now()}; if (texts().length < CAP) texts().push(nw); else texts().unshift(nw); } save(); } S.dlgClose(); return paint(); }
+    if (k === 'wsave') { var v = String((D.getElementById('spW') || {}).value || '').trim(), nt = String((D.getElementById('spWn') || {}).value || '').trim().slice(0, 2000); if (v) { if (b.dataset.i !== '') { texts()[+b.dataset.i].text = v; texts()[+b.dataset.i].notes = nt; } else { var nw = {id: 's' + Date.now().toString(36), text: v, notes: nt, at: Date.now()}; if (texts().length < CAP) texts().push(nw); else { var rk = SPSEL ? vis().map(function (y, j) { return SPSEL[y.id] ? j : -1; }).filter(function (j) { return j >= 0; })[0] : undefined; if (rk == null) { S.toast(t('full')); return; } delete SPSEL[texts()[rk].id]; texts().splice(rk, 1, nw); } } save(); } S.dlgClose(); return paint(); }
     if (k === 'wdel') { texts().splice(+b.dataset.i, 1); save(); S.dlgClose(); return paint(); }
     if (k === 'rec') return openRec(+b.dataset.i);
     if (k === 'tfeed') { VIEW = 'feed'; return feedOpen(+b.dataset.i); }
@@ -1283,7 +1284,7 @@
     if (k === 'nfs') { var NP0 = NP(); NP0.fs = Math.max(13, Math.min(34, NP0.fs + (+b.dataset.d || 0))); A.spNotesPos = NP0; save(); var nc = REC.el.querySelector('.sp-notes'); if (nc) nc.style.fontSize = NP0.fs + 'px'; return; }
     if (k === 'native') return nativePick(true);
     if (k === 'upload') return nativePick(false);
-    if (k === 'nexttext') { var n = (REC.i + 1) % texts().length; closeRec(); return openRec(n); }
+    if (k === 'nexttext') { var n = (REC.i + 1) % vis().length; closeRec(); return openRec(n); }
     if (k === 'edit') return edit();
     if (k === 'edback') { ED = null; return revPaint(); }
     if (!ED) return;
@@ -1327,7 +1328,7 @@
   D.addEventListener('keydown', function (e) { if (!REC || (e.target && /TEXTAREA|INPUT/.test(e.target.tagName))) return; if (e.key === 'Escape') closeRec(); else if (REC.state === 'idle' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) go(e.key === 'ArrowRight' ? 1 : -1); });
 
   var css = D.createElement('style');
-  css.textContent = '.sp-shelf{margin-top:4px}.sp-thn{margin:4px 14px;font-size:13px;opacity:.75;text-align:center}.sp-old{margin:12px 8px}.sp-ph .vm-tile{opacity:.6}.sp-ph .vm-tb{visibility:hidden}.sp-t2 .sp-tile{width:100%}' +
+  css.textContent = '.sp-shelf{margin-top:4px}.sp-thn{margin:4px 14px;font-size:13px;opacity:.75;text-align:center}.sp-ph .vm-tile{opacity:.6}.sp-ph .vm-tb{visibility:hidden}.sp-t2 .sp-tile{width:100%}' +
     '.sp-bar{display:flex;gap:8px;margin:10px 4px}.sp-bar .btn{flex:1 1 auto}.sp-bar .sp-sq{flex:none;width:52px;justify-content:center;padding:0;font-size:20px}' +
     '.sp-photo{display:flex;flex-direction:column;gap:4px;width:calc(100% - 24px);margin:0 12px 12px;padding:14px;border-radius:16px;border:1.5px dashed rgba(120,180,255,.6);background:rgba(120,180,255,.08);color:inherit;font:inherit;text-align:left;cursor:pointer}.sp-photo b{font-size:17px}.sp-photo small{opacity:.8;font-size:14px;line-height:1.35}' +
     '.sp-tile{position:relative;padding:0;border:0;background:#111;aspect-ratio:9/16;overflow:hidden}.sp-cv{position:absolute;inset:0;background:#1b2233 center/cover no-repeat}' +
@@ -1423,6 +1424,6 @@
     paint();
   }
   /* Home's Record bubble: the next text not filmed yet (the grid tells what to do when there are none) */
-  function openNext() { if (!A) return false; var l = texts(); if (!l.length) return false; var i = 0; for (var k = 0; k < l.length; k++) if (!l[k].done) { i = k; break; } openRec(i); return true; }
+  function openNext() { if (!A) return false; var l = vis(); if (!l.length) return false; var i = 0; for (var k = 0; k < l.length; k++) if (!l[k].done) { i = k; break; } openRec(i); return true; }
   W.StudioSpoken = {mount: mount, open: openNext, _bake: bake, _sound: soundTrack, _islands: islands, _join: joinParts, _wav: wavB64, _ed: function () { return ED; }};
 })();

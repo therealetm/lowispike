@@ -22,3 +22,14 @@ test('a shelf of thumbnails like the B-roll shelf; the photo from before keeps i
   assert.match(SP, /id === 'main' \? A\.id/);
   assert.match(SP, /data-sp="thsel"/);
 });
+/* 1 Dec 2026, late (Emmanuel: "I don't need that mechanism. I didn't need that when it came to the B row ... I'm not going to swipe
+   through that"): no Older texts list. Only the nine show (grid, For You, camera arrows); ＋ on a full grid replaces the ticked video in
+   its place or asks for a tick, it never pushes an unticked video out. Texts beyond nine from before stay saved. */
+test('no Older texts: only the nine show, nothing spills over', () => {
+  assert.doesNotMatch(SP, /sp-old|OLDO|t\('older'/);
+  assert.match(SP, /function vis\(\) \{ return texts\(\)\.slice\(0, CAP\); \}/);
+  assert.match(SP, /'<div class="sf-list">' \+ vis\(\)\.map/);
+  assert.match(SP, /function go\(d\) \{ var R = REC, n = vis\(\)\.length;/);
+  assert.match(SP, /if \(rk == null\) \{ S\.toast\(t\('full'\)\); return; \} delete SPSEL\[texts\(\)\[rk\]\.id\]; texts\(\)\.splice\(rk, 1, nw\);/);
+  assert.doesNotMatch(SP, /texts\(\)\.unshift\(/);
+});

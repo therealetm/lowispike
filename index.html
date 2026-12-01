@@ -16072,6 +16072,13 @@ Object.assign(B3_TX, {
   optMan: ["Type it in", "Manuell eingeben", "Escribirlo"],
   optManS: ["Barcode number or the food's name", "Barcode-Nummer oder Name vom Essen", "Número del código o nombre del alimento"],
   manBack: ["Back", "Zurück", "Atrás"],
+  /* Dec 1 2026 picture board: one or two words under each picture */
+  tileLive: ["Live scan", "Live Scan", "En vivo"],
+  tileLib: ["Gallery", "Galerie", "Galería"],
+  tileBc: ["Barcode", "Barcode", "Código"],
+  tileBcS: ["Type the barcode number", "Barcode-Nummer eintippen", "Escribe el número del código"],
+  tileName: ["Food name", "Essen tippen", "Escribir"],
+  tileNameS: ["Type what you eat", "Tipp ein, was du isst", "Escribe lo que comes"],
   /* Oct 28 2026 live barcode scan from the photo screen (E-man, call: "Barcode live" led into the old cluttered camera screen) */
   liveOff: ["The camera is off", "Die Kamera ist aus", "La cámara está apagada"],
   liveOffS: ["Just take a photo of the barcode instead. That needs no camera permission.", "Mach stattdessen einfach ein Foto vom Barcode. Dafür braucht es keine Kamera-Erlaubnis.", "Haz simplemente una foto del código. No necesita permiso de cámara."],
@@ -16597,6 +16604,9 @@ const DEEP_GPT = "https://chatgpt.com/g/g-69481a874bf08191b8118f8d88c9c90e-lowis
 const deepURL = () => { try { const g = window.LowiVitalsBridge && LowiVitalsBridge.gpt; if (g && /^https:\/\/chatgpt\.com\/g\//.test(g)) return g; } catch(e){} return DEEP_GPT; };
 const IC_DROP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5c3.2 4 5.5 7.1 5.5 10a5.5 5.5 0 0 1-11 0c0-2.9 2.3-6 5.5-10z"/></svg>';
 const IC_SPARK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9z"/><path d="M19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/></svg>';
+/* Dec 1 2026 picture board: 123 for the barcode number, a pencil writing a line for the food name */
+const IC_NUM = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/><g fill="currentColor" font-family="-apple-system, system-ui, sans-serif" font-weight="800" font-size="8.6" text-anchor="middle"><text class="b3-d1" x="7.4" y="15.2">1</text><text class="b3-d2" x="12" y="15.2">2</text><text class="b3-d3" x="16.6" y="15.2">3</text></g></svg>';
+const IC_WRITE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="b3-wline" d="M3.5 20.5h9"/><g class="b3-wpen"><path d="M14.5 5.5l4 4L9 19l-4.5 1 1-4.5z"/><path d="M12.8 7.2l4 4"/></g></svg>';
 const IC_PICS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 15.5 16 11l-7.5 7.5"/></svg>';
 const IC_BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6"/></svg>';
 /* bottom of the scanner. Oct 21 Scan / Fuel / Gap (E-man: "Scan is simply for scanning a product when you go grocery shopping"):
@@ -16948,25 +16958,32 @@ function scanExit(){ const inWorld = !!(CAM && CAM.el.closest("#spWorld")); clos
 function pickHTML(s){
   const c = CAM, img = c && c.pickUrl ? '<img alt="" src="' + esc(c.pickUrl) + '">' : "";
   if (s === "pickread") return '<div class="b3-pickbox b3-pread" role="status"><div class="b3-pthumb">' + img + '<i class="b3-psweep"></i><i class="b3-pgrid"></i></div><small>' + esc(t("pickRead")) + '</small></div>';
-  const row = (tag, attrs, cls, ic, title, sub) => '<' + tag + ' class="b3-popt ' + cls + '" ' + attrs + '><span class="b3-poic" aria-hidden="true">' + ic + '</span><span class="b3-potx"><b>' + esc(title) + '</b><small>' + esc(sub) + '</small></span><span class="b3-pochev" aria-hidden="true">' + IC.chev + '</span></' + tag + '>';
+  /* Dec 1 2026 picture board (Emmanuel: "My dad is eighty ... he gets overwhelmed because he doesn't know what to click. People don't
+     like to read ... like the board where kids can click on cow or tree ... a clean 3x2 grid ... animations, pictures and symbols ...
+     so simple a three-year-old understands"): six big picture tiles in a 3 x 2 grid, each a moving picture and one or two words.
+     Type it in is split into Barcode (the number field only) and Food name (the name field only). The longer line stays in each tile
+     for screen readers (and gpt-open.js still writes its hints into Deep analyze's <small>). */
+  const tile = (tag, attrs, cls, art, title, sub) => '<' + tag + ' class="b3-popt ' + cls + '" ' + attrs + '><span class="b3-poic" aria-hidden="true">' + art + '</span><span class="b3-potx"><b>' + esc(title) + '</b><small>' + esc(sub) + '</small></span></' + tag + '>';
   return '<div class="b3-pickbox b3-pstart b3-pchoose">' +
     '<div class="b3-plens" aria-hidden="true"><i class="b3-pring"></i><i class="b3-pring b3-pring2"></i><span class="b3-pcore"><i class="b3-pbeam"></i>' + IC_SPARK + '</span></div>' +
     '<b class="b3-pq">' + esc(t("chooseT")) + '</b><small class="b3-pqs">' + esc(t("chooseS")) + '</small>' +
     '<div class="b3-popts">' +
-      row("button", 'type="button" data-b3="picklive"', "b3-popt-live", IC.bc, t("pickLive"), t("optLiveS")) +
-      row("button", 'type="button" data-b3="pickshoot"', "b3-popt-photo", IC.cam, t("optPhoto"), t("optPhotoS")) +
-      /* Nov 7 2026 (Emmanuel: "Warum ist dieses Aus Fotogalerie so komisch? ... nicht einfach in demselben Design wie alle anderen
-         Knöpfe"): the photo library is a row like the others, right under the camera, no longer a small link at the bottom */
-      row("button", 'type="button" data-b3="picklib"', "b3-popt-lib", IC_PICS, t("optLib"), t("optLibS")) +
-      row("button", 'type="button" data-b3="pickman"', "b3-popt-man", IC.key, t("optMan"), t("optManS")) +
-      row("a", 'href="' + esc(deepURL()) + '" target="_blank" rel="noopener"', "b3-popt-deep", IC_SPARK, t("deep"), t("deepS")) +
+      tile("button", 'type="button" data-b3="picklive"', "b3-popt-live", IC.bc + '<i class="b3-fx b3-fx-laser"></i>', t("tileLive"), t("optLiveS")) +
+      tile("button", 'type="button" data-b3="pickshoot"', "b3-popt-photo", IC.cam + '<i class="b3-fx b3-fx-flash"></i>', t("actPhoto"), t("optPhotoS")) +
+      tile("button", 'type="button" data-b3="picklib"', "b3-popt-lib", IC_PICS, t("tileLib"), t("optLibS")) +
+      tile("button", 'type="button" data-b3="pickbc"', "b3-popt-bc", IC_NUM, t("tileBc"), t("tileBcS")) +
+      tile("button", 'type="button" data-b3="pickname"', "b3-popt-name", IC_WRITE, t("tileName"), t("tileNameS")) +
+      tile("a", 'href="' + esc(deepURL()) + '" target="_blank" rel="noopener"', "b3-popt-deep", IC_SPARK, t("deep"), t("deepS")) +
     '</div></div>'; }
 /* Nov 7 2026: Type it in (the fourth row) opens the two typing fields under the chooser, the food name with the keyboard up; Back
    (or the phone's back / Escape) brings the four ways back. The fields, their checks and the keyboard lift are unchanged. While the
    fields are open the scanner carries data-back-layer, so the phone's back counts closing them as its step (back-swipe.js). */
-function pickManual(on){ const c = CAM; if (!c || !c.el) return; const el = c.el; on = !!on && el.classList.contains("b3-pick");
-  el.classList.toggle("b3-man", on); if (on) el.setAttribute("data-back-layer", "man"); else el.removeAttribute("data-back-layer");
-  if (on) { const i = $("#b3Nm", el); if (i) { try { i.focus({preventScroll:true}); } catch(e){ try { i.focus(); } catch(x){} } } return; }
+function pickManual(on, which){ const c = CAM; if (!c || !c.el) return; const el = c.el; on = !!on && el.classList.contains("b3-pick");
+  /* Dec 1 2026: the Barcode tile shows only the number field, the Food name tile only the name field ("pickman" keeps both) */
+  const bc = on && which === "bc", nm = on && which === "nm";
+  el.classList.toggle("b3-man", on); el.classList.toggle("b3-man-bc", bc); el.classList.toggle("b3-man-nm", nm);
+  if (on) el.setAttribute("data-back-layer", "man"); else el.removeAttribute("data-back-layer");
+  if (on) { const i = $(bc ? "#b3Bc" : "#b3Nm", el); if (i) { try { i.focus({preventScroll:true}); } catch(e){ try { i.focus(); } catch(x){} } } return; }
   try { const a = document.activeElement; if (a && el.contains(a)) a.blur(); } catch(e){} }
 function pickFree(c){ if (!c) return; c.pickTok = (c.pickTok || 0) + 1; if (c.pickUrl) { try { URL.revokeObjectURL(c.pickUrl); } catch(e){} } c.pickUrl = ""; c.pickFile = null; }
 /* back to Take photo: the kept photo is dropped (no AI call), a product card on it closes */
@@ -17450,6 +17467,8 @@ document.addEventListener("click", e => {
     case "picklib": pickOpen(true); break;
     case "picklive": sfx("tap"); openScanner("live"); break;
     case "pickman": sfx("tap"); pickManual(true); break;
+    case "pickbc": sfx("tap"); pickManual(true, "bc"); break;
+    case "pickname": sfx("tap"); pickManual(true, "nm"); break;
     case "pickback": sfx("tap"); pickManual(false); break;
     case "pickretake": pickReset(); pickOpen(false); if (CAM) CAM.pickAgain = Date.now(); break;
     case "livephoto": sfx("tap"); pickOpen(false); if (window.LowiLiving && LowiLiving.scan) LowiLiving.scan("pickq"); else openScanner("pickq"); /* the photo screen on its own, like Home's Scan */ if (CAM) CAM.pickAgain = Date.now(); break;

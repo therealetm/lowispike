@@ -26,7 +26,7 @@ function fnSrc(s, sig) {
 const GPT = 'https://chatgpt.com/g/g-69481a874bf08191b8118f8d88c9c90e-lowispike';
 function chooser(state, cam) {
     const ctx = {
-        CAM: cam || null, IC: { bc: '<svg data-i="bc"/>', cam: '<svg data-i="cam"/>', chev: '<svg data-i="chev"/>' }, IC_SPARK: '<svg data-i="spark"/>', IC_PICS: '<svg data-i="pics"/>',
+        CAM: cam || null, IC: { bc: '<svg data-i="bc"/>', cam: '<svg data-i="cam"/>', chev: '<svg data-i="chev"/>' }, IC_SPARK: '<svg data-i="spark"/>', IC_PICS: '<svg data-i="pics"/>', IC_NUM: '<svg data-i="num"/>', IC_WRITE: '<svg data-i="write"/>',
         esc: s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]), t: k => '{' + k + '}', deepURL: () => GPT
     };
     vm.createContext(ctx); vm.runInContext(fnSrc(html, 'function pickHTML(s)'), ctx);
@@ -41,19 +41,22 @@ test('the chooser: one question, then Live scan, Photo of your food, Deep analyz
     const at = re => { const m = h.match(re); assert.ok(m, String(re)); return m.index; };
     const live = at(/<button class="b3-popt b3-popt-live" type="button" data-b3="picklive">/);
     const photo = at(/<button class="b3-popt b3-popt-photo" type="button" data-b3="pickshoot">/);
-    /* test changed 7 Nov 2026 (Emmanuel: "Typing in a barcode and or typing in the food's name ... should just go into a button, das
-       heißt manually"): a fourth row, Type it in, sits between Photo of your food and Deep analyze (tests/scan-chooser-liquid.test.cjs) */
-    const man = at(/<button class="b3-popt b3-popt-man" type="button" data-b3="pickman">/);
-    const deep = at(/<a class="b3-popt b3-popt-deep" href="https:\/\/chatgpt\.com\/g\/g-69481a874bf08191b8118f8d88c9c90e-lowispike" target="_blank" rel="noopener">/);
-    /* test changed 7 Nov 2026 (Emmanuel: the small "Aus Fotos" link should look like the other buttons): the library is a row too,
-       right under Photo of your food */
+    /* test changed 1 Dec 2026 (Emmanuel, his father: "a clean 3x2 grid ... pictures and symbols"): Type it in is split into Barcode
+       (number) and Food name, so six picture tiles: Live scan, Food photo, Gallery / Barcode, Food name, Deep analyze */
     const lib = at(/<button class="b3-popt b3-popt-lib" type="button" data-b3="picklib">/);
-    assert.ok(live < photo && photo < lib && lib < man && man < deep, 'Live scan, Photo of your food, From your gallery, Type it in, Deep analyze');
-    assert.doesNotMatch(h, /class="b3-plib"/, 'no small link left under the rows');
-    assert.match(h, /data-b3="picklive"><span class="b3-poic" aria-hidden="true"><svg data-i="bc"\/><\/span><span class="b3-potx"><b>\{pickLive\}<\/b><small>\{optLiveS\}<\/small>/);
-    assert.match(h, /data-b3="pickshoot"><span class="b3-poic" aria-hidden="true"><svg data-i="cam"\/><\/span><span class="b3-potx"><b>\{optPhoto\}<\/b><small>\{optPhotoS\}<\/small>/);
+    const bc = at(/<button class="b3-popt b3-popt-bc" type="button" data-b3="pickbc">/);
+    const nm = at(/<button class="b3-popt b3-popt-name" type="button" data-b3="pickname">/);
+    const deep = at(/<a class="b3-popt b3-popt-deep" href="https:\/\/chatgpt\.com\/g\/g-69481a874bf08191b8118f8d88c9c90e-lowispike" target="_blank" rel="noopener">/);
+    assert.ok(live < photo && photo < lib && lib < bc && bc < nm && nm < deep, 'Live scan, Food photo, Gallery, Barcode, Food name, Deep analyze');
+    assert.doesNotMatch(h, /data-b3="pickman"/, 'no combined Type it in tile any more');
+    assert.doesNotMatch(h, /class="b3-plib"/, 'no small link left under the tiles');
+    assert.doesNotMatch(h, /b3-pochev/, 'tiles, not list rows: no chevrons');
+    assert.match(h, /data-b3="picklive"><span class="b3-poic" aria-hidden="true"><svg data-i="bc"\/><i class="b3-fx b3-fx-laser"><\/i><\/span><span class="b3-potx"><b>\{tileLive\}<\/b><small>\{optLiveS\}<\/small>/);
+    assert.match(h, /data-b3="pickshoot"><span class="b3-poic" aria-hidden="true"><svg data-i="cam"\/><i class="b3-fx b3-fx-flash"><\/i><\/span><span class="b3-potx"><b>\{actPhoto\}<\/b><small>\{optPhotoS\}<\/small>/);
+    assert.match(h, /data-b3="pickbc"><span class="b3-poic" aria-hidden="true"><svg data-i="num"\/><\/span><span class="b3-potx"><b>\{tileBc\}<\/b><small>\{tileBcS\}<\/small>/);
+    assert.match(h, /data-b3="pickname"><span class="b3-poic" aria-hidden="true"><svg data-i="write"\/><\/span><span class="b3-potx"><b>\{tileName\}<\/b><small>\{tileNameS\}<\/small>/);
     assert.match(h, /rel="noopener"><span class="b3-poic" aria-hidden="true"><svg data-i="spark"\/><\/span><span class="b3-potx"><b>\{deep\}<\/b><small>\{deepS\}<\/small>/, 'gpt-open.js writes its no-app hint into this <small>');
-    assert.equal((h.match(/class="b3-popt /g) || []).length, 5, 'five rows (test changed 7 Nov 2026: Type it in, then the gallery joined them)');
+    assert.equal((h.match(/class="b3-popt /g) || []).length, 6, 'six tiles');
     assert.doesNotMatch(h, /data-b3="[^"]*"[^>]*href|href[^>]*data-b3=/, 'the GPT link carries no data-b3, so the scanner click handler never swallows it');
     assert.doesNotMatch(h, /class="b3-deep/, 'not the bottom bar Deep analyze, which the photo screen hides');
     assert.doesNotMatch(h, /getUserMedia|startCam|pickOpen/, 'drawing the chooser opens no camera');
@@ -79,8 +82,9 @@ test('the chooser look: no title over the question, rows like an iOS list, motio
     assert.match(css, /\.b3-cam\.b3-pick \.b3-ctitle \{ visibility: hidden; \}/);
     /* test changed 7 Nov 2026 (Emmanuel: "Transparenz, Design, Liquid, Bubble, Style"): each row is its own glass bubble, no longer one
        inset list with hairlines between rows */
-    assert.match(css, /\.b3-popts \{ width: 100%; display: flex; flex-direction: column; gap: 10px; text-align: left; \}/);
-    assert.match(css, /\.b3-popt \{[^}]*min-height: 64px;/, 'rows are easy to hit');
+    /* test changed 1 Dec 2026: a 3 x 2 picture board, big tiles */
+    assert.match(css, /\.b3-popts \{ width: 100%; display: grid; grid-template-columns: repeat\(3, minmax\(0, 1fr\)\); gap: 8px;/);
+    assert.match(css, /\.b3-popt \{[^}]*min-height: 112px;/, 'tiles are easy to hit');
     assert.doesNotMatch(css, /\.b3-popt \+ \.b3-popt::before \{/, 'no hairlines: each row is its own bubble');
     assert.match(css, /\.b3-popt \{[^}]*border-radius: 24px; background: rgba\(255, 255, 255, \.08\); border: 1px solid rgba\(255, 255, 255, \.17\);/);
     assert.match(css, /@keyframes b3pspin/);

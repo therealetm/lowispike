@@ -28,20 +28,22 @@ test('Type it in is a row like the others and says what it opens, in three langu
     assert.ok(html.includes('optMan: ["Type it in", "Manuell eingeben", "Escribirlo"],'));
     assert.ok(html.includes('optManS: ["Barcode number or the food\'s name", "Barcode-Nummer oder Name vom Essen", "Número del código o nombre del alimento"],'));
     assert.ok(html.includes('manBack: ["Back", "Zurück", "Atrás"],'));
-    assert.match(fnSrc(html, 'function pickHTML(s)'), /row\("button", 'type="button" data-b3="pickman"', "b3-popt-man", IC\.key, t\("optMan"\), t\("optManS"\)\)/);
-    assert.match(html, /case "pickman": sfx\("tap"\); pickManual\(true\); break;\n    case "pickback": sfx\("tap"\); pickManual\(false\); break;/);
+    /* test changed 1 Dec 2026: the board splits it into Barcode and Food name tiles; "pickman" still opens both fields */
+    assert.match(fnSrc(html, 'function pickHTML(s)'), /tile\("button", 'type="button" data-b3="pickbc"', "b3-popt-bc", IC_NUM, t\("tileBc"\), t\("tileBcS"\)\)/);
+    assert.match(fnSrc(html, 'function pickHTML(s)'), /tile\("button", 'type="button" data-b3="pickname"', "b3-popt-name", IC_WRITE, t\("tileName"\), t\("tileNameS"\)\)/);
+    assert.match(html, /case "pickman": sfx\("tap"\); pickManual\(true\); break;\n    case "pickbc": sfx\("tap"\); pickManual\(true, "bc"\); break;\n    case "pickname": sfx\("tap"\); pickManual\(true, "nm"\); break;\n    case "pickback": sfx\("tap"\); pickManual\(false\); break;/);
 });
 
 /* pickManual on a small stand-in scanner */
 function scanner(pick) {
     const cls = new Set(['b3-cam'].concat(pick ? ['b3-pick'] : [])), attrs = {};
-    const input = { focused: 0, focus() { this.focused++; } };
+    const input = { focused: 0, focus() { this.focused++; } }, bcIn = { focused: 0, focus() { this.focused++; } };
     const el = { classList: { contains: c => cls.has(c), toggle: (c, on) => { if (on) cls.add(c); else cls.delete(c); return on; } },
         setAttribute: (k, v) => { attrs[k] = v; }, removeAttribute: k => { delete attrs[k]; }, contains: () => true };
     const doc = { activeElement: { blurred: 0, blur() { this.blurred++; } } };
-    const ctx = { CAM: { el }, $: sel => (sel === '#b3Nm' ? input : null), document: doc };
-    vm.createContext(ctx); vm.runInContext(fnSrc(html, 'function pickManual(on)'), ctx);
-    return { ctx, cls, attrs, input, doc };
+    const ctx = { CAM: { el }, $: sel => (sel === '#b3Nm' ? input : sel === '#b3Bc' ? bcIn : null), document: doc };
+    vm.createContext(ctx); vm.runInContext(fnSrc(html, 'function pickManual(on, which)'), ctx);
+    return { ctx, cls, attrs, input, bcIn, doc };
 }
 
 test('Type it in opens the fields with the food name focused, Back closes them, and the phone\'s back sees a layer to close', () => {
@@ -54,6 +56,13 @@ test('Type it in opens the fields with the food name focused, Back closes them, 
     assert.ok(!s.cls.has('b3-man'));
     assert.equal(s.attrs['data-back-layer'], undefined);
     assert.equal(s.doc.activeElement.blurred, 1, 'the keyboard goes down');
+    const b = scanner(true); b.ctx.pickManual(true, 'bc');
+    assert.ok(b.cls.has('b3-man') && b.cls.has('b3-man-bc') && !b.cls.has('b3-man-nm'), 'Barcode tile: only the number field');
+    assert.equal(b.bcIn.focused, 1, 'the number field, keypad up'); assert.equal(b.input.focused, 0);
+    b.ctx.pickManual(false); assert.ok(!b.cls.has('b3-man-bc') && !b.cls.has('b3-man'));
+    const n = scanner(true); n.ctx.pickManual(true, 'nm');
+    assert.ok(n.cls.has('b3-man-nm') && !n.cls.has('b3-man-bc'), 'Food name tile: only the name field'); assert.equal(n.input.focused, 1);
+    assert.ok(css.includes('.b3-cam.b3-pick.b3-man-bc #b3NmF, .b3-cam.b3-pick.b3-man-bc #b3NmLive, .b3-cam.b3-pick.b3-man-nm #b3BcF { display: none !important; }'));
     const live = scanner(false); live.ctx.pickManual(true);
     assert.ok(!live.cls.has('b3-man'), 'only on the chooser, never on the live camera');
     assert.match(html, /document\.addEventListener\("keydown", e => \{ if \(e\.key !== "Escape" \|\| !CAM\) return; if \(CAM\.el && CAM\.el\.classList\.contains\("b3-man"\)\) \{ pickManual\(false\); return; \} closeScanner\(\); \}\);/, 'Escape (and so the phone\'s back) first closes the fields');
@@ -69,8 +78,8 @@ test('until then the panel under the card is only the round X, and the card reac
 });
 
 test('the liquid look: glass bubbles, glossy round icons, clear glass card over slow colour orbs', () => {
-    assert.match(css, /\.b3-poic \{ width: 40px; height: 40px; flex: none; border-radius: 50%;/);
-    for (const k of ['live', 'photo', 'man', 'deep']) assert.match(css, new RegExp('\\.b3-popt-' + k + ' \\.b3-poic \\{ background: linear-gradient\\(160deg, [^)]*\\); (?:color: #2b1d02; )?box-shadow: inset 0 2px 3px rgba\\(255, 255, 255, \\.[56]+\\)'), k);
+    assert.match(css, /\.b3-poic \{ position: relative; overflow: hidden; width: 58px; height: 58px; flex: none; border-radius: 50%;/);
+    for (const k of ['live', 'photo', 'lib', 'bc', 'name', 'deep']) assert.match(css, new RegExp('\\.b3-popt-' + k + ' \\.b3-poic \\{ background: linear-gradient\\(160deg, [^)]*\\); (?:color: #2b1d02; )?box-shadow: inset 0 2px 3px rgba\\(255, 255, 255, \\.[56]+\\)'), k);
     assert.match(css, /\.b3-cam\.b3-pick \.b3-pickbox\.b3-pchoose \{[^}]*backdrop-filter: blur\(26px\) saturate\(1\.8\);/);
     assert.match(css, /\.b3-cam\.b3-pick \.b3-shade::before \{[^}]*animation: b3orb 16s ease-in-out infinite alternate; \}/);
 });
@@ -79,7 +88,7 @@ test('the opening: lens, card, rows one after another, one sheen; none of it whe
     assert.match(css, /\.b3-pchoose \.b3-plens \{ animation: b3lens /);
     assert.match(css, /\.b3-pchoose \.b3-plens::after \{[^}]*animation: b3ring 1s ease-out \.2s 1 both; \}/);
     assert.match(css, /\.b3-pchoose::after \{[^}]*animation: b3sheen 1\.1s [^;]*\.55s 1 both; \}/);
-    const d = [1, 2, 3, 4].map(n => Number((css.match(new RegExp('\\.b3-popt:nth-child\\(' + n + '\\) \\{ animation-delay: ([.\\d]+)s; \\}')) || [])[1]));
+    const d = [1, 2, 3, 4, 5, 6].map(n => Number((css.match(new RegExp('\\.b3-popt:nth-child\\(' + n + '\\) \\{ animation-delay: ([.\\d]+)s; \\}')) || [])[1]));
     assert.ok(d.every((x, i) => x > 0 && (!i || x > d[i - 1])), 'one after another: ' + d.join(', '));
     const rm = css.slice(css.lastIndexOf('@media (prefers-reduced-motion: reduce) {'));
     for (const sel of ['.b3-cam.b3-pick .b3-shade::before', '.b3-cam.b3-pick .b3-pickbox.b3-pchoose', '.b3-pchoose::after', '.b3-pchoose .b3-plens', '.b3-cam.b3-pick .b3-pchoose .b3-popt']) assert.ok(rm.includes(sel), sel);
@@ -87,7 +96,7 @@ test('the opening: lens, card, rows one after another, one sheen; none of it whe
 });
 
 test('the photo gallery is a row like the others, and five rows fit above the round X on a usual iPhone', () => {
-    assert.match(html, /row\("button", 'type="button" data-b3="picklib"', "b3-popt-lib", IC_PICS, t\("optLib"\), t\("optLibS"\)\)/);
+    assert.match(html, /tile\("button", 'type="button" data-b3="picklib"', "b3-popt-lib", IC_PICS, t\("tileLib"\), t\("optLibS"\)\)/);
     assert.ok(html.includes('optLib: ["Photo from your gallery", "Foto aus deiner Galerie", "Foto de tu galería"],'));
     assert.ok(!html.includes('class="b3-plib" data-b3="picklib"'), 'no small link left');
     assert.match(css, /\.b3-popt-lib \.b3-poic \{ background: linear-gradient\(160deg, #ffc6a8, #f0727a\);/);

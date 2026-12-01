@@ -60,7 +60,7 @@ function page(lang) {
 
 const LANGS = ['en', 'de', 'es'];
 /* Oct 28 2026 (same ring everywhere): Fuel is the Einkaufen bubble and brings no orbs (tests/ring-same-everywhere.test.cjs) */
-const KINDS = ['water', 'move', 'sleep'];
+const KINDS = ['drink', 'move', 'sleep'];
 
 test('every secondary bubble shows one word (or one number) in EN / DE / ES', () => {
     for (const lang of LANGS) {
@@ -83,7 +83,7 @@ test('the small second line is a number only (steps, ten sips), never a second w
         for (const k of KINDS) for (const a of actions(k)) {
             if (!a.sub) continue;
             /* Oct 24 (bottle size picker): Bottle's small line is its size in litres, a number with its unit symbol ("0,75 l") */
-            if (k === 'water' && a.id === 'bottle') { assert.match(a.sub, /^\d+([.,]\d+)?\u00a0l$/, lang + ' bottle size: "' + a.sub + '"'); continue; }
+            if (k === 'drink' && a.id === 'bottle') { assert.match(a.sub, /^\d+([.,]\d+)?\u00a0l$/, lang + ' bottle size: "' + a.sub + '"'); continue; }
             assert.match(a.sub, /^[<>\u00d7]?\d+k?(\u2013\d+k)?\+?$/, lang + ' ' + k + ' ' + a.id + ' subline is a number: "' + a.sub + '"');
             assert.doesNotMatch(a.sub, /ml/i, 'no milliliters on a bubble');
         }
@@ -91,7 +91,7 @@ test('the small second line is a number only (steps, ten sips), never a second w
         for (const k of ['sleep']) actions(k).forEach(a => assert.ok(!a.sub, lang + ' ' + k + ' ' + a.id + ' has no second line'));
         /* Water: Sips carries ten, Bottle its size (Oct 24, no size picked = 0.75 l); Glass no number. Oct 28: no Size orb any more
            (a long press on Bottle changes the size, tests/water-bottle-hold.test.cjs) */
-        const w = actions('water');
+        const w = actions('drink');
         assert.deepStrictEqual(w.map(a => a.sub || ''), ['\u00d710', '', lang === 'en' ? '0.75\u00a0l' : '0,75\u00a0l'], lang + ' water sublines');
     }
 });
@@ -99,7 +99,7 @@ test('the small second line is a number only (steps, ten sips), never a second w
 test('the German bubbles are the words Emmanuel saw, made minimal', () => {
     const actions = page('de');
     assert.deepStrictEqual(actions('fuel'), [], 'no Einkaufen / Kochen / Mahlzeit orbs any more');
-    assert.deepStrictEqual(actions('water').map(a => a.label), ['Sips', 'Glas', 'Flasche']); /* Oct 28: Gr\u00f6\u00dfe gone, long press on Flasche */
+    assert.deepStrictEqual(actions('drink').map(a => a.label), ['Sips', 'Glas', 'Flasche']); /* Oct 28: Gr\u00f6\u00dfe gone, long press on Flasche */
     assert.deepStrictEqual(actions('move').map(a => a.label), ['Locker', 'Stetig', 'Episch']);
     assert.deepStrictEqual(actions('move').map(a => a.sub), ['<5k', '5k\u201310k', '10k+']);
     assert.deepStrictEqual(actions('sleep').map(a => a.label.replace(/\u00a0/g, ' ')), ['<6 Std.', '6\u20137 Std.', '7 Std.+']);
@@ -123,8 +123,8 @@ test('the full meaning stays for screen readers (aria-label), so nothing is lost
     const aria = k => de(k).map(a => a.aria || '');
     assert.deepStrictEqual(aria('fuel'), []);
     assert.ok(aria('sleep').every(s => /letzte Nacht/.test(s)));
-    assert.ok(aria('water')[0].includes('10 Schlucke'));
-    assert.ok(aria('water').every(s => !/ml/.test(s)), 'no ml read out either');
+    assert.ok(aria('drink')[0].includes('10 Schlucke'));
+    assert.ok(aria('drink').every(s => !/ml/.test(s)), 'no ml read out either');
 });
 
 test('Sips is ten sips: half a cup, honest XP, and the undo names it "10 sips"', () => {

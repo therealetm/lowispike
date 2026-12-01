@@ -195,7 +195,7 @@
         let hud = D.getElementById('whHud');
         if (hud && hud.isConnected) return hud;
         hud = D.createElement('div'); hud.id = 'whHud'; hud.className = 'wh-hud';
-        const water = btn('wh-cell wh-water', T('Water: 10 sips, a glass or a bottle', 'Wasser: 10 Schlucke, ein Glas oder eine Flasche', 'Agua: 10 sorbos, un vaso o una botella'), '<span class="wh-cell-fill" aria-hidden="true"></span><span class="wh-cell-tx"><small></small><b><span class="wh-num"></span> <u class="wh-unit"></u></b></span>', { 'data-sp': 'water' });
+        const water = btn('wh-cell wh-water wh-create', T('Create: record, B-roll, Studio', 'Erstellen: Aufnehmen, B-Roll, Studio', 'Crear: grabar, B-roll, Studio'), '<span class="wh-cell-tx"><b><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16z"/><path d="M14 7l3 3"/></svg></b></span>', { 'data-sp': 'water' }); /* 1 Dec 2026: the water slot is the Create bubble */
         const today = btn('wh-todaybtn', T('Open today', 'Heute öffnen', 'Abrir hoy'), ICO.today + '<span><b></b><small></small></span>', { 'data-wh': 'today', 'aria-expanded': 'false', 'aria-controls': 'whToday' });
         /* Oct 22 2026 (Emmanuel: "There's a World map button, that's old. It's from before the cell world. We should just remove it
            completely."): no World map / zoom stick any more. Inside a cell world the bottom-centre X (syncX) is the way back to Misty. */
@@ -253,7 +253,7 @@
         paintZoom(); paintHint();
         /* the water cell mirrors the water tile's count (same data); a tap opens the Water bloom (home-blooms-v2.js) */
         const tile = D.querySelector('#lvDash .lv-water'), wc = hud.querySelector('.wh-water');
-        if (tile && wc) {
+        if (tile && wc && !wc.classList.contains('wh-create')) {
             const f = parseFloat(tile.style.getPropertyValue('--lv-fill')) || 0;
             { const fv = String(Math.max(0, Math.min(1, f))); if (wc.style.getPropertyValue('--wh-fill') !== fv) wc.style.setProperty('--wh-fill', fv); }
             const lab = tile.getAttribute('aria-label') || '', m = lab.match(/([\d\u00bc\u00bd\u00be]+)\s*\/\s*(\d+)/); /* wsip Oct 23: quarter cups come as 1\u00bd from the tile */
@@ -1270,7 +1270,7 @@
     }
     function lpCancel() { clearTimeout(lp.t); lp.t = 0; if (lp.el) lp.el.classList.remove('wh-holding'); }
     function wireWaterHold() {
-        const sel = '.wh-water[data-sp="water"], #lvDash .lv-water';
+        const sel = '#lvDash .lv-water'; /* 1 Dec 2026: the Home water cell is Create now, no long press */
         D.addEventListener('pointerdown', e => {
             if (e.isPrimary === false) { lpCancel(); return; } /* BH-023: a second finger is a pinch: never reset the water */
             const el = e.target.closest && e.target.closest(sel); if (!el || (e.button && e.button !== 0)) return;

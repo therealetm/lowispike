@@ -104,7 +104,7 @@ test('the one line ends in an arrow at the person being talked to, and its label
 
 test('water: press and hold resets today, the tap that ends the hold adds nothing; Edit sits above Fasting; bubbles moved out', () => {
     const wh = read('world-home.js'), css = read('world-home.css');
-    assert.ok(wh.includes("const sel = '.wh-water[data-sp=\"water\"], #lvDash .lv-water';"));
+    assert.ok(wh.includes("const sel = '#lvDash .lv-water';")); /* changed 1 Dec 2026: the Home water cell is Create, no hold */
     assert.ok(wh.includes('}, 600);') && wh.includes("W.dispatchEvent(new CustomEvent('lowi:water'"));
     assert.ok(wh.includes('lp.fired = false; e.preventDefault(); e.stopPropagation();'));
     assert.ok(css.includes('--wh-sx: min(calc(var(--wh-bs) / 2 + var(--wh-fs) * .42), calc(50vw - var(--wh-fs) / 2 - 8px)); --wh-sy: calc(var(--wh-bs) * .5);'));

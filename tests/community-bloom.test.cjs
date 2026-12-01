@@ -11,19 +11,19 @@ const HB = read('home-blooms-v2.js'), SS = read('home-settings-sleep-v2.js');
 
 test('the Community bubble blooms on the same circle as the others, with the shortcuts in order, labels in three languages', () => {
     /* changed 30 Nov 2026, evening: Record and B-roll joined (Emmanuel: "shortcut bubbles in the main page") */
-    assert.match(HB, /settings: 'bloom' \}\);/);
+    /* changed 1 Dec 2026 (Emmanuel): Chat opens For You, Circle, Settings; Record / B-roll / Studio are the Create bubble (water slot) */
+    assert.match(HB, /settings: 'bloom', drink: 'bloom' \}\);/);
     const ids = [...HB.matchAll(/A\.push\(\{ id: '(c-\w+)', label: T\('([^']+)', '([^']+)', '([^']+)'\)/g)].map(m => m[1]);
-    assert.deepStrictEqual(ids, ['c-foryou', 'c-chat', 'c-post', 'c-feed', 'c-rec', 'c-broll', 'c-create', 'c-circle']);
+    assert.deepStrictEqual(ids, ['c-rec', 'c-broll', 'c-create', 'c-foryou', 'c-circle', 'c-settings']);
     for (const k of ['foryou', 'chat', 'post', 'feed', 'rec', 'broll', 'create', 'circle']) assert.match(HB, new RegExp('\\n\\s+' + k + ": '<"), 'drawn icon ' + k);
     assert.match(HB, /const TITLES = \{ settings: \(\) => T\('Community', 'Community', 'Comunidad'\)/);
 });
 
 test('each shortcut opens the same place as its button inside Community', () => {
-    assert.match(HB, /id: 'c-chat'[^\n]*U\(\)\.setTab\(true\)/);
+    assert.match(HB, /id: 'c-settings'[^\n]*LowiHomeSettingsSleepV2\.openSettings\(\)/);
     assert.match(HB, /id: 'c-circle'[^\n]*U\(\)\.setTab\(false\)/);
     assert.match(HB, /id: 'c-foryou'[^\n]*U\(\)\.showView\('fy'\)/);
-    assert.match(HB, /id: 'c-post'[^\n]*tapWhenThere\('#fyFeed \[data-r3f="post"\]'\)/);
-    assert.match(HB, /id: 'c-feed'[^\n]*tapWhenThere\('#fyFeed \[data-tr="list-mine"\]'\)/);
+    assert.doesNotMatch(HB, /id: 'c-post'|id: 'c-feed'|id: 'c-chat'/);
     assert.match(HB, /id: 'c-create'[^\n]*W\.location\.href = 'studio\/'/);
 });
 

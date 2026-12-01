@@ -5321,7 +5321,6 @@ function fyToolsHTML(){ const n = Object.keys(T.saved || {}).length;
   return '<nav class="fy-tools" aria-label="' + esc(L[2]) + '">' +
     it('b data-r3f="post" data-sfx="open"', '+', L[0]) +
     it('b data-tr="list-mine"', '\u25A6' + num(mine), L[4], L[4] + (mine ? ", " + mine : "")) +
-    it('a href="studio/"', '\u270E', L[2]) +
     it('b data-fy-circle="1"', '\u25CE', L[5]) + '</nav>'; }
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-fy-circle]"); if (!b) return; e.preventDefault(); e.stopPropagation(); try { window.LowiRoomsUI && LowiRoomsUI.setTab(false); } catch (x) { console.error(x); } }, true);
 /* 21 Nov 2026 (Emmanuel: "When you open the For You page, that new bar isn't showing ... When they open it, it should be

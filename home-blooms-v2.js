@@ -48,7 +48,7 @@
     /* 30 Nov 2026 (Emmanuel: "a shortcut to get to the For You, the chat, the post, the feed, the create, the circle ... when you click on
        the community bubble ... what if it would open those bubbles ... so that it's still ... circle ... how fitting it looks"): the
        Community bubble (slot key 'settings', see home-orbit-v2.js) blooms on the same circle as the others. */
-    const RING = Object.freeze({ fuel: 'bloom', gap: 'bloom', water: 'bloom', move: 'bloom', sleep: 'bloom', settings: 'bloom' });
+    const RING = Object.freeze({ fuel: 'bloom', gap: 'bloom', water: 'bloom', move: 'bloom', sleep: 'bloom', settings: 'bloom', drink: 'bloom' });
     const ringTarget = kind => RING[kind] || '';
     const BLOOMS = Object.keys(RING).filter(k => RING[k] === 'bloom');
     const WATER_GOAL = 6; /* same as spirit.js WATER_GOAL (E-man: six cups a day) */
@@ -240,7 +240,8 @@
         create: '<path d="M4 20l4-1L19 8l-3-3L5 16z"/><path d="M14 7l3 3"/>',
         rec: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
         broll: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 9.5h18M7.5 5l2 4.5M12.5 5l2 4.5M17.5 5l2 4.5"/>',
-        circle: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/>'
+        circle: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/>',
+        settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/>'
     };
     const svg = k => '<svg class="hb2-ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + (P[k] || '') + '</svg>';
 
@@ -372,6 +373,12 @@
                circle; a tap on the cart bubble itself goes straight in). */
             if (fn(W.LowiKitchen, 'open')) A.push({ id: 'buy-kitchen', label: T('Kitchen', 'Küche', 'Cocina'), icon: 'cook', run: () => { shop(); } });
         } else if (kind === 'water') {
+            /* 1 Dec 2026 (Emmanuel: "create gets its own button in the main page next to chat ... we delete the water thingy ... when you
+               click on create, that's when the bubbles can open, B-roll, record"): the water slot is the Create bubble now. */
+            A.push({ id: 'c-rec', label: T('Record', 'Aufnehmen', 'Grabar'), icon: 'rec', run: () => { try { W.location.href = 'studio/#rec'; } catch (e) { } } });
+            A.push({ id: 'c-broll', label: T('B-roll', 'B-Roll', 'B-roll'), icon: 'broll', run: () => { try { W.location.href = 'studio/#broll'; } catch (e) { } } });
+            A.push({ id: 'c-create', label: T('Studio', 'Studio', 'Studio'), icon: 'create', run: () => { try { W.location.href = 'studio/'; } catch (e) { } } });
+        } else if (kind === 'drink') {   /* the old Water bloom, kept dormant (no Home bubble opens it since 1 Dec 2026) */
             /* wsip (Oct 23, Eman: "x amount of sip, or one cup, or one whole bottle"): three estimates, each tap fills the bubble by that much.
                Amounts live in LowiSpiritCore.WATER (ten sips 1/2 cup since Oct 24, cup, bottle 3 cups; 1 cup ~250 ml). Undo = long press on the Water bubble. */
             const can = fn(W.LowiSpirit, 'water') || fn(W.LowiVitalsBridge, 'water');
@@ -432,15 +439,13 @@
         if (!fn(W, 'goTab') && !fn(W, 'lowiOpen')) return;
         const U = () => W.LowiRoomsUI;
         A.push({ id: 'c-foryou', label: T('For You', 'Für dich', 'Para ti'), icon: 'foryou', run: () => community(() => { if (U() && fn(U(), 'showView')) U().showView('fy'); }) });
-        A.push({ id: 'c-chat', label: T('Chat', 'Chat', 'Chat'), icon: 'chat', run: () => community(() => { if (U() && fn(U(), 'setTab')) U().setTab(true); }) });
-        A.push({ id: 'c-post', label: T('Post', 'Posten', 'Publicar'), icon: 'post', run: () => community(() => { if (U() && fn(U(), 'showView')) U().showView('fy'); tapWhenThere('#fyFeed [data-r3f="post"]'); }) });
-        A.push({ id: 'c-feed', label: T('Feed', 'Feed', 'Feed'), icon: 'feed', run: () => community(() => { if (U() && fn(U(), 'showView')) U().showView('fy'); tapWhenThere('#fyFeed [data-tr="list-mine"]'); }) });
+
         /* 30 Nov 2026, evening (Emmanuel: "it takes too long to get to the creator bubble to record either content or post the B-roll ...
            shortcut bubbles in the main page"): Record opens the Spoken camera at once, B-roll opens the B-rolls */
-        A.push({ id: 'c-rec', label: T('Record', 'Aufnehmen', 'Grabar'), icon: 'rec', run: () => { try { W.location.href = 'studio/#rec'; } catch (e) { } } });
-        A.push({ id: 'c-broll', label: T('B-roll', 'B-Roll', 'B-roll'), icon: 'broll', run: () => { try { W.location.href = 'studio/#broll'; } catch (e) { } } });
-        A.push({ id: 'c-create', label: T('Create', 'Erstellen', 'Crear'), icon: 'create', run: () => { try { W.location.href = 'studio/'; } catch (e) { } } });
+        /* 1 Dec 2026 (Emmanuel): the Chat bubble opens what is inside chat: For You, Circle, Settings. Post and Feed live in For You,
+           Record / B-roll / Studio moved to the Create bubble. */
         A.push({ id: 'c-circle', label: T('Circle', 'Circle', 'Circle'), icon: 'circle', run: () => community(() => { if (U() && fn(U(), 'setTab')) U().setTab(false); }) });
+        A.push({ id: 'c-settings', label: T('Settings', 'Einstellungen', 'Ajustes'), icon: 'settings', run: () => { try { W.LowiHomeSettingsSleepV2.openSettings(); } catch (e) { } } });
     }
     function community(then) {
         try { if (fn(W, 'lowiOpen')) W.lowiOpen('foryou'); else W.goTab('foryou'); } catch (e) { }
@@ -451,7 +456,7 @@
         let n = 0;
         const t = setInterval(() => { const b = D.querySelector(sel); if (b && b.getClientRects().length) { clearInterval(t); b.click(); } else if (++n > 30) clearInterval(t); }, 100);
     }
-    const TITLES = { settings: () => T('Community', 'Community', 'Comunidad'), fuel: () => T('Shopping', 'Einkaufen', 'Compras'), water: () => T('Water', 'Wasser', 'Agua'), move: () => T('Move', 'Bewegung', 'Movimiento'), gap: () => T('Meal gap', 'Essenspause', 'Pausa'), sleep: () => T('Sleep', 'Schlaf', 'Sueño') };
+    const TITLES = { settings: () => T('Community', 'Community', 'Comunidad'), fuel: () => T('Shopping', 'Einkaufen', 'Compras'), water: () => T('Create', 'Erstellen', 'Crear'), drink: () => T('Water', 'Wasser', 'Agua'), move: () => T('Move', 'Bewegung', 'Movimiento'), gap: () => T('Meal gap', 'Essenspause', 'Pausa'), sleep: () => T('Sleep', 'Schlaf', 'Sueño') };
 
     /* ---------- DOM ---------- */
     const st = { root: null, mounted: false, bind: true, open: null, ov: null, src: null, hold: null, swallow: 0 };

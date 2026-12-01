@@ -39,13 +39,13 @@ function page(lang) {
     const timers = []; let clock = 1000;
     const store = {};
     const D = el('html');
-    const waterBtn = el('button'); waterBtn.setAttribute('data-orbit', 'water');
+    const waterBtn = el('button'); waterBtn.setAttribute('data-orbit', 'drink');
     let last = null;
     Object.assign(D, {
         head: el('head'), body: Object.assign(el('body'), { appendChild: c => { last = c; return c; } }),
         documentElement: Object.assign(el('html'), { lang }), currentScript: null,
         createElement: t => el(t), getElementById: () => null,
-        querySelector: s => (s === '[data-orbit="water"]' ? waterBtn : null), activeElement: null, dispatchEvent() { }
+        querySelector: s => (s === '[data-orbit="drink"]' ? waterBtn : null), activeElement: null, dispatchEvent() { }
     });
     const logged = [], toasts = [];
     const W = {
@@ -68,26 +68,26 @@ function page(lang) {
     const advance = ms => { clock += ms; timers.forEach(t => { if (t.f && t.at <= clock) { const f = t.f; t.f = null; f(); } }); };
     const down = (o, x, y, extra) => Object.assign({ target: o, pointerId: 1, isPrimary: true, clientX: x || 100, clientY: y || 100 }, extra || {});
     const click = o => ({ target: o, isTrusted: false, detail: 0, preventDefault() { }, stopPropagation() { } });
-    const openWater = () => { assert.strictEqual(api.open('water'), true, 'the Water bloom opens'); assert.ok(last && last.__acts, 'bloom drawn'); return last; };
+    const openWater = () => { assert.strictEqual(api.open('drink'), true, 'the Water bloom opens'); assert.ok(last && last.__acts, 'bloom drawn'); return last; };
     return { W, D, api, advance, down, click, logged, toasts, K: W.LowiSpiritCore, openWater };
 }
 
 test('the Water bloom is Sips, Glas, Flasche: the fourth orb Groesse is gone (DE / EN / ES)', () => {
     for (const [lang, words] of [['de', ['Sips', 'Glas', 'Flasche']], ['en', ['Sips', 'Glass', 'Bottle']], ['es', ['Sorbos', 'Vaso', 'Botella']]]) {
         const p = page(lang);
-        assert.deepStrictEqual([...p.api.actions('water').map(a => a.label)], words, lang);
-        assert.deepStrictEqual([...p.api.actions('water').map(a => a.id)], ['sips', 'cup', 'bottle'], lang);
+        assert.deepStrictEqual([...p.api.actions('drink').map(a => a.label)], words, lang);
+        assert.deepStrictEqual([...p.api.actions('drink').map(a => a.id)], ['sips', 'cup', 'bottle'], lang);
     }
     assert.doesNotMatch(SRC, /id: 'bsize'/, 'no Size orb in the source');
     assert.doesNotMatch(SRC, /bsize: '<path/, 'its icon went with it');
 });
 
 test('the bottle says its size and, for screen readers, that holding it changes the size', () => {
-    const de = page('de').api.actions('water').find(a => a.id === 'bottle');
+    const de = page('de').api.actions('drink').find(a => a.id === 'bottle');
     assert.strictEqual(de.sub, '0,75' + NB + 'l', 'no size picked yet = 0,75 l');
     assert.ok(de.aria.includes('Eine ganze Flasche, 0,75' + NB + 'l. Gedr\u00fcckt halten: Gr\u00f6\u00dfe \u00e4ndern'), de.aria);
-    assert.match(page('en').api.actions('water').find(a => a.id === 'bottle').aria, /Hold to change the size/);
-    assert.match(page('es').api.actions('water').find(a => a.id === 'bottle').aria, /cambiar el tama/);
+    assert.match(page('en').api.actions('drink').find(a => a.id === 'bottle').aria, /Hold to change the size/);
+    assert.match(page('es').api.actions('drink').find(a => a.id === 'bottle').aria, /cambiar el tama/);
 });
 
 test('a tap on Flasche logs one bottle, the size stays', () => {
@@ -148,7 +148,7 @@ test('the size is saved on the device (same key as before), so it survives closi
     ov.fire('pointerdown', p.down(b)); p.advance(600); ov.fire('pointerup', p.down(b));
     assert.strictEqual(p.W.localStorage.getItem('lowispike.water.bottle.v1'), '1000');
     p.api.close();
-    assert.strictEqual(p.api.actions('water').find(a => a.id === 'bottle').sub, '1' + NB + 'l');
+    assert.strictEqual(p.api.actions('drink').find(a => a.id === 'bottle').sub, '1' + NB + 'l');
 });
 
 test('sliding away, lifting early, a second finger, a cancel or a press on Sips / Glas never changes the size', () => {

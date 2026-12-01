@@ -9,7 +9,7 @@ const fnSrc = (src, head) => { const i = src.indexOf(head); assert.ok(i >= 0, he
   for (let k = j; k < src.length; k++) { const c = src[k]; if (c === '{') d++; else if (c === '}') { d--; if (!d) return src.slice(i, k + 1); } } return src.slice(i); };
 
 test('a tile opens the viewer at its own place in the grid, not the Your post sheet', () => {
-  const ls = fnSrc(html, 'function listSheet(kind)');
+  const ls = fnSrc(html, 'function listSheet(kind');
   assert.match(ls, /' data-tr="pv-open" data-k="' \+ kind \+ '" data-i="' \+ i \+ '"/);
   assert.match(ls, /const tile = \(p, i\) =>/);
   assert.match(ls, /list\.map\(tile\)/, 'map passes the grid index');

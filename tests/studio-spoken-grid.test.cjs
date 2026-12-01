@@ -33,3 +33,19 @@ test('no Older texts: only the nine show, nothing spills over', () => {
   assert.match(SP, /if \(rk == null\) \{ S\.toast\(t\('full'\)\); return; \} delete SPSEL\[texts\(\)\[rk\]\.id\]; texts\(\)\.splice\(rk, 1, nw\);/);
   assert.doesNotMatch(SP, /texts\(\)\.unshift\(/);
 });
+/* 1 Dec 2026, late (Emmanuel: "B-roll ... the whole interface looks completely different to spoken ... it should just look the same ...
+   one says new text eight ... one says make five videos ... one doesn't have that ... B-rolls on this phone"): Spoken uses Clip's layout. */
+test('Spoken looks like Clip: phone line over the shelf, two equal buttons, the same Grid | For You switch', () => {
+  assert.match(SP, /<p class="vm-store">' \+ esc\(t\('storeN'/);
+  assert.match(SP, /Thumbnails on this phone: \{n\}/);
+  assert.match(SP, /'<div class="vm-acts sp-acts">' \+ a \+ b \+ '<\/div>'/);
+  assert.match(SP, /SPSEL && !BUSY \? ' \(' \+ nSel \+ '\)'/);
+  assert.match(SP, /data-sp="recsel"/);
+  assert.match(SP, /t\('saveN', \{n: ns\}\)/);
+  assert.match(SP, /<div class="vm-views" role="group"><button class="pill acc" data-sp="vgrid"/);
+  assert.match(SP, /StudioAcc\.likesPill\('data-sp'\) : ''\) \+ '<\/div>'/);
+  assert.doesNotMatch(SP, /class="sp-bar"/);
+  assert.doesNotMatch(SP, /class="sp-views"/);
+  assert.match(SP, /data-sp="write">' \+ esc\(t\('write'\)\)/);   /* ＋ Write still there, in Settings › More */
+  assert.match(SP, /data-sp="viral">/);
+});

@@ -67,6 +67,10 @@
     allGone: ['Already removed.', 'Schon entfernt.', 'Ya quitado.'], bigger: ['Show more words', 'Mehr Wörter zeigen', 'Ver más palabras'], smaller: ['Show the video bigger', 'Video größer zeigen', 'Ver el vídeo más grande'],
     keyHint: ['Yellow: filler · Red: said twice, the better take stays · ❚❚ long pause', 'Gelb: Füllwort · Rot: doppelt gesagt, der bessere Take bleibt · ❚❚ lange Pause', 'Amarillo: muletilla · Rojo: dicho dos veces, se queda la mejor toma · ❚❚ pausa larga'],
     setS: ['Settings', 'Einstellungen', 'Ajustes'],
+    /* 1 Dec 2026, late (Emmanuel: "the whole interface looks completely different to spoken ... it should just look the same"): Clip's words */
+    storeN: ['Thumbnails on this phone: {n}', 'Thumbnails auf diesem Handy: {n}', 'Miniaturas en este móvil: {n}'], usedMB: ['{n} MB used', '{n} MB belegt', '{n} MB usados'],
+    recN: ['🎙 Record {n} videos', '🎙 {n} Videos aufnehmen', '🎙 Grabar {n} vídeos'], rec1: ['🎙 Record 1 video', '🎙 1 Video aufnehmen', '🎙 Grabar 1 vídeo'], saveN: ['📲 Save {n}', '📲 {n} speichern', '📲 Guardar {n}'],
+    pickV: ['Tick the videos you want', 'Hak die Videos an, die du willst', 'Marca los vídeos que quieres'], more2: ['More', 'Mehr', 'Más'],
     /* 1 Dec 2026 (Emmanuel: "just duplicate the one from clips and put it into spoken"): the same words as the Clip remote */
     learn: ['Learn the style from', 'Stil lernen von', 'Aprender el estilo de'], inspoDef: ['⭐ Inspo', '⭐ Inspo', '⭐ Inspo'], plN: ['{p} videos', '{p} Videos', '{p} vídeos'],
     ttl: ['Title on screen', 'Titel im Bild', 'Título en pantalla'], ttlPh: ['e.g. 342 lbs - 01/26 | 216 lbs - 11/26', 'z. B. 155 kg - 01/26 | 98 kg - 11/26', 'p. ej. 155 kg - 01/26 | 98 kg - 11/26'],
@@ -140,21 +144,23 @@
   function thList() { if (!A) return []; if (!Array.isArray(A.spThumbs)) A.spThumbs = []; return A.spThumbs; }
   function thKey(id) { return id === 'main' ? A.id : A.id + ':' + id; }
   function thumbDel(id) { return db().then(function (d) { return new Promise(function (ok) { var tx = d.transaction('thumb', 'readwrite'); tx.objectStore('thumb').delete(id); tx.oncomplete = ok; tx.onerror = ok; }); }).catch(function () { }); }
+  var THB = {};   /* each thumbnail's size, for "Thumbnails on this phone: 3 · 0.4 MB used" like Clip's B-roll line */
+  function thMB() { var b = 0; Object.keys(THB).forEach(function (k) { if (THS[k]) b += THB[k]; }); var m = b / 1048576; return m >= 10 ? String(Math.round(m)) : (Math.round(m * 10) / 10).toFixed(1); }
   function thShelf() { return thList().filter(function (x) { return THS[x.id]; }).sort(function (a, b) { return (b.at || 0) - (a.at || 0); }); }
   function thPick() { var l = thShelf(); if (!l.some(function (x) { return x.id === A.spThumbSel; })) A.spThumbSel = l.length ? l[0].id : ''; THUMB = THS[A.spThumbSel] || ''; }
   function thLoad() {
-    var acc = A.id; Object.keys(THS).forEach(function (k) { URL.revokeObjectURL(THS[k]); }); THS = {}; THUMB = '';
+    var acc = A.id; Object.keys(THS).forEach(function (k) { URL.revokeObjectURL(THS[k]); }); THS = {}; THB = {}; THUMB = '';
     return thumbGet(acc).then(function (b0) {
       if (!A || A.id !== acc) return;
       var l = thList(); if (b0 && !l.some(function (x) { return x.id === 'main'; })) { l.push({id: 'main', at: 1}); save(); }
-      return Promise.all(l.map(function (x) { return (x.id === 'main' ? Promise.resolve(b0) : thumbGet(thKey(x.id))).then(function (b) { if (b && A && A.id === acc) THS[x.id] = URL.createObjectURL(b); }); }));
+      return Promise.all(l.map(function (x) { return (x.id === 'main' ? Promise.resolve(b0) : thumbGet(thKey(x.id))).then(function (b) { if (b && A && A.id === acc) { THS[x.id] = URL.createObjectURL(b); THB[x.id] = b.size || 0; } }); }));
     }).then(function () { if (!A || A.id !== acc) return; thPick(); paint(); });
   }
   function setThumb(blob) {
     var id = 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-    return thumbPut(thKey(id), blob).then(function () { thList().push({id: id, at: Date.now()}); A.spThumbSel = id; THS[id] = URL.createObjectURL(blob); save(); thPick(); paint(); });
+    return thumbPut(thKey(id), blob).then(function () { thList().push({id: id, at: Date.now()}); A.spThumbSel = id; THS[id] = URL.createObjectURL(blob); THB[id] = blob.size || 0; save(); thPick(); paint(); });
   }
-  function thRemove(id) { var u = THS[id]; delete THS[id]; if (u) URL.revokeObjectURL(u); A.spThumbs = thList().filter(function (x) { return x.id !== id; }); save(); thPick(); paint(); return thumbDel(thKey(id)); }
+  function thRemove(id) { var u = THS[id]; delete THS[id]; delete THB[id]; if (u) URL.revokeObjectURL(u); A.spThumbs = thList().filter(function (x) { return x.id !== id; }); save(); thPick(); paint(); return thumbDel(thKey(id)); }
   function thFocus(sh) { var mid = sh.getBoundingClientRect().left + sh.clientWidth / 2; sh.querySelectorAll('.vm-cd').forEach(function (c) { var r = c.getBoundingClientRect(), d = Math.abs(r.left + r.width / 2 - mid); c.style.setProperty('--k', Math.max(0, 1 - d / (sh.clientWidth * 0.6)).toFixed(3)); }); }
 
   /* ---------- texts ---------- */
@@ -174,7 +180,8 @@
         '<div class="vm-ttlb"><button class="pill' + (TT.on ? ' acc' : '') + '" data-sp="spttlon" aria-pressed="' + !!TT.on + '">' + esc(TT.on ? '✓ ' + t('ttlOn') : t('ttlOff')) + '</button>' +
         '<button class="pill" data-sp="spttlcol">' + esc((TT.col || '#000000') === '#000000' ? '● ' + t('ttlCol') : '○ ' + t('ttlColW')) + '</button></div></div>' +
       '<div class="vm-all"><span class="vm-l2">' + esc(t('allTx')) + '</span><div class="vm-asz"><button class="pill" data-sp="spsz" data-d="-2" aria-label="A−">A−</button><span>' + esc(t('sizeN', {n: Math.round(P.s)})) + '</span><button class="pill" data-sp="spsz" data-d="2" aria-label="A+">A+</button></div>' +
-        '<div class="vm-joy" role="group" aria-label="' + esc(t('allTx')) + '"><button data-sp="spmv" data-dx="0" data-dy="-1" aria-label="↑">↑</button><button data-sp="spmv" data-dx="-1" data-dy="0" aria-label="←">←</button><button data-sp="spmv" data-c="1" aria-label="●">●</button><button data-sp="spmv" data-dx="1" data-dy="0" aria-label="→">→</button><button data-sp="spmv" data-dx="0" data-dy="1" aria-label="↓">↓</button></div></div></details>';
+        '<div class="vm-joy" role="group" aria-label="' + esc(t('allTx')) + '"><button data-sp="spmv" data-dx="0" data-dy="-1" aria-label="↑">↑</button><button data-sp="spmv" data-dx="-1" data-dy="0" aria-label="←">←</button><button data-sp="spmv" data-c="1" aria-label="●">●</button><button data-sp="spmv" data-dx="1" data-dy="0" aria-label="→">→</button><button data-sp="spmv" data-dx="0" data-dy="1" aria-label="↓">↓</button></div></div>' +
+      '<div class="vm-row2"><span class="vm-l2">' + esc(t('more2')) + '</span></div><div class="vm-chips vm-plc"><button class="pill" data-sp="write">' + esc(t('write')) + '</button>' + (W.StudioAiMedia ? '<button class="pill" data-sp="aiphoto">' + esc(t('aiPhoto')) + '</button>' : '') + '<button class="pill" data-sp="viral">🔥 ' + esc(t('viral')) + ((A && A.myViral || []).length ? ' · ' + A.myViral.length : '') + '</button></div></details>';
   }
   /* what the AI learns from: the account's Inspo (default) or one playlist, like in Clip; your own viral videos always count too.
      1 Dec 2026: through the shared text brain (accounts.js), like Clip: own viral first, then by views, each as its pattern. */
@@ -241,6 +248,19 @@
   function isLt(c) { return /^#?f{3,6}$/i.test(String(c || '').trim()); }
   function overlay(s) { var P = POS(); return ttlHTML() + '<div class="sp-tx" style="left:' + (P.x * 100) + '%;top:' + (P.y * 100) + '%;font-size:' + (P.s / 3.9).toFixed(2) + 'cqw"><span>' + esc(s).replace(/\n/g, '<br>') + '</span></div>'; }
 
+  /* 1 Dec 2026, late: the same two buttons as Clip. ✨ New texts (n) for the ticked videos; next to it what comes next for them, the way
+     Clip's 🎬 Make → 📲 Save does: 📲 Save n while recorded takes wait to be saved, else 🎙 Record n (opens the camera on the first ticked
+     video not recorded yet). ＋ Write, AI photo and your viral videos moved into ⚙︎ Settings › More. */
+  function spBar() {
+    var top = texts().slice(0, CAP), sel = selIds(), nSel = sel.length, ids = {}; sel.forEach(function (id) { ids[id] = 1; });
+    var a = '<button class="btn pri" data-sp="more"' + (BUSY ? ' disabled' : '') + '>' + esc(BUSY ? t('writing') : t('newT')) + (SPSEL && !BUSY ? ' (' + nSel + ')' : '') + '</button>';
+    var ns = TAKES.filter(function (k) { return k.out && !k.saved; }).length;
+    var toRec = top.filter(function (x) { return ids[x.id] && x.text && !takeOf(x.id); }), b;
+    if (ns) b = '<button class="btn pri" id="spSaveAll" data-sp="saveall">' + esc(t('saveN', {n: ns})) + '</button>';
+    else if (toRec.length) b = '<button class="btn" data-sp="recsel">' + esc(toRec.length === 1 ? t('rec1') : t('recN', {n: toRec.length})) + '</button>';
+    else b = '<button class="btn" disabled>' + esc(t('pickV')) + '</button>';
+    return '<div class="vm-acts sp-acts">' + a + b + '</div>';
+  }
   /* ---------- the grid ---------- */
   function paint() {
     if (!HOST || !HOST.isConnected) return;
@@ -262,14 +282,13 @@
     var ph = '';
     for (var e = top.length; e < CAP; e++) ph += '<div class="vm-t2 sp-t2 sp-ph"><button class="vm-tile sp-tile" data-sp="write" aria-label="' + esc(t('write')) + '"><div class="sp-cv"' + (THUMB ? ' style="background-image:url(&quot;' + THUMB + '&quot;)"' : '') + '></div><b class="vm-nt">' + esc(t('noText')) + '</b></button><div class="vm-tb" aria-hidden="true"><button class="vm-sel" tabindex="-1" disabled><span></span></button>' + (W.StudioAcc && W.StudioAcc.likeBtn ? '<button class="vm-lk" tabindex="-1" disabled>♡</button>' : '') + '<button class="vm-re" tabindex="-1" disabled>↻</button></div></div>';
     var sh0 = HOST.querySelector('.vm-shelf'), sl = sh0 ? sh0.scrollLeft : -1;
-    HOST.innerHTML = '<div class="vm-shelf sp-shelf" aria-label="' + esc(t('thumbs')) + '"><label class="vm-cd vm-add"><input type="file" accept="image/*" hidden id="spFileP"><span>＋</span><b>' + esc(t('addThumb')) + '</b></label>' +
+    HOST.innerHTML = '<p class="vm-store">' + esc(t('storeN', {n: shelf.length}) + (shelf.length ? ' · ' + t('usedMB', {n: thMB()}) : '')) + '</p>' +
+      '<div class="vm-shelf sp-shelf" aria-label="' + esc(t('thumbs')) + '"><label class="vm-cd vm-add"><input type="file" accept="image/*" hidden id="spFileP"><span>＋</span><b>' + esc(t('addThumb')) + '</b></label>' +
         shelf.map(function (x) { return '<button class="vm-cd' + (x.id === A.spThumbSel ? ' on' : '') + '" data-sp="thsel" data-id="' + esc(x.id) + '" aria-pressed="' + (x.id === A.spThumbSel) + '"><img alt="" src="' + esc(THS[x.id]) + '"><em data-sp="thrm" data-id="' + esc(x.id) + '" aria-label="✕">✕</em></button>'; }).join('') + '</div>' +
       (shelf.length ? '' : '<p class="note sp-thn">' + esc(t('photoAdd')) + '</p>') +
       setHTML() +
-      '<div class="sp-bar"><button class="btn pri" data-sp="more"' + (BUSY ? ' disabled' : '') + '>' + esc(BUSY ? t('writing') : t('newT')) + (SPSEL && !BUSY ? ' (' + nSel + ')' : '') + '</button><button class="btn sp-sq" data-sp="write" aria-label="' + esc(t('write')) + '">＋</button><button class="btn sp-sq" data-sp="tools" aria-label="' + esc(t('photo')) + '">⋯</button></div>' +
-      (list.length ? '<div class="sp-views" role="group"><button class="pill acc" data-sp="vgrid" aria-pressed="true">' + esc(t('vGrid')) + '</button><button class="pill" data-sp="vfeed" aria-pressed="false">' + esc(t('vFeed')) + '</button>' +
-        (W.StudioAcc && W.StudioAcc.likesPill ? W.StudioAcc.likesPill('data-sp') : '') +
-        '<button class="pill sp-all" id="spSaveAll" data-sp="saveall"' + (TAKES.some(function (k) { return k.out && !k.saved; }) ? '' : ' hidden') + '>' + esc(t('saveAll', {n: TAKES.filter(function (k) { return k.out && !k.saved; }).length})) + '</button></div>' : '<p class="note sp-thn">' + esc(t('empty')) + '</p>') +
+      spBar() +
+      (list.length ? '<div class="vm-views" role="group"><button class="pill acc" data-sp="vgrid" aria-pressed="true">' + esc(t('vGrid')) + '</button><button class="pill" data-sp="vfeed" aria-pressed="false">' + esc(t('vFeed')) + '</button>' + (W.StudioAcc && W.StudioAcc.likesPill ? W.StudioAcc.likesPill('data-sp') : '') + '</div>' : '<p class="note sp-thn">' + esc(t('empty')) + '</p>') +
       '<div class="vm-grid vm-g2 sp-grid">' + top.map(function (x, i) { return tile(x, i); }).join('') + ph + '</div>' +
       (list.length ? '<p class="note sp-thn">' + esc(t('pickNote')) + '</p>' : '');
     var sh = HOST.querySelector('.vm-shelf');
@@ -1005,7 +1024,7 @@
   function showTake(tk) {
     var b = D.getElementById('spSave'); if (b && REC && REC.take === tk) takeBtn(b, tk);
     D.querySelectorAll('[data-take="' + tk.id + '"]').forEach(function (el) { takeBadge(el, tk); });
-    var all = D.getElementById('spSaveAll'); if (all) { var n = TAKES.filter(function (k) { return k.out && !k.saved; }).length; all.hidden = !n; all.textContent = t('saveAll', {n: n}); }
+    var bar = HOST && HOST.isConnected && HOST.querySelector('.sp-acts'); if (bar) { var nb = spBar(); if (bar.outerHTML !== nb) bar.outerHTML = nb; }   /* 📲 Save n / 🎙 Record n follow the takes */
   }
   function takeBtn(b, tk) {
     var st = takeState(tk), lbl = st === 'ready' ? t('saveV') : st === 'saved' ? t('saved') : st === 'err' ? t('saveRaw') : st === 'wait' ? t('saveV') : t('making', {p: tk.p || 0});
@@ -1275,6 +1294,7 @@
     if (k === 'vgrid' || k === 'vfeed') { VIEW = k === 'vfeed' ? 'feed' : 'grid'; if (VIEW === 'feed') return feedOpen(0); return paint(); }
     if (k === 'saveall') return saveTakes(TAKES.filter(function (x) { return (x.out || x.err) && !x.saved; }));
     if (k === 'write') return writeDlg(null);
+    if (k === 'recsel') { var rs = {}; selIds().forEach(function (id) { rs[id] = 1; }); var li = texts().slice(0, CAP); for (var ri = 0; ri < li.length; ri++) if (rs[li[ri].id] && li[ri].text && !takeOf(li[ri].id)) return openRec(ri); return; }
     if (k === 'tsel') { var sid0 = b.dataset.id; if (!SPSEL) { SPSEL = {}; selIds0().forEach(function (x) { SPSEL[x] = 1; }); } if (SPSEL[sid0]) delete SPSEL[sid0]; else SPSEL[sid0] = 1; return paint(); }
     if (k === 'reone') return newText(+b.dataset.i);
     if (k === 'like') { var lx = texts().filter(function (q) { return q.id === b.dataset.id; })[0]; if (lx && lx.text && W.StudioAcc && W.StudioAcc.like) { W.StudioAcc.like(lx.text, 'spoken', lx.pk); paint(); } return; }
@@ -1363,7 +1383,7 @@
 
   var css = D.createElement('style');
   css.textContent = '.sp-shelf{margin-top:4px}.sp-thn{margin:4px 14px;font-size:13px;opacity:.75;text-align:center}.sp-ph .vm-tile{opacity:.6}.sp-ph .vm-tb{visibility:hidden}.sp-t2 .sp-tile{width:100%}' +
-    '.sp-bar{display:flex;gap:8px;margin:10px 4px}.sp-bar .btn{flex:1 1 auto}.sp-bar .sp-sq{flex:none;width:52px;justify-content:center;padding:0;font-size:20px}' +
+    '.sp-acts{display:flex;gap:8px;padding:6px 12px}.sp-acts .btn{flex:1 1 0;min-width:0;justify-content:center}.sp-prof > .sp-acts{position:sticky;bottom:0;z-index:5;margin:0 -4px;padding:10px 12px calc(env(safe-area-inset-bottom,0px) + 10px);background:linear-gradient(rgba(5,9,18,0),rgba(5,9,18,.92) 30%)}' +
     '.sp-photo{display:flex;flex-direction:column;gap:4px;width:calc(100% - 24px);margin:0 12px 12px;padding:14px;border-radius:16px;border:1.5px dashed rgba(120,180,255,.6);background:rgba(120,180,255,.08);color:inherit;font:inherit;text-align:left;cursor:pointer}.sp-photo b{font-size:17px}.sp-photo small{opacity:.8;font-size:14px;line-height:1.35}' +
     '.sp-tile{position:relative;padding:0;border:0;background:#111;aspect-ratio:9/16;overflow:hidden}.sp-cv{position:absolute;inset:0;background:#1b2233 center/cover no-repeat}' +
     '.sp-cv,.sp-stage,.sp-edvw{container-type:inline-size}.sp-ttl{position:absolute;left:7%;right:7%;top:11.3%;transform:translateY(-50%);text-align:center;pointer-events:none;z-index:1;font:600 3.33cqw/1.2 system-ui,-apple-system,"SF Pro Display",sans-serif;text-shadow:0 0 .25em rgba(255,255,255,.35)}.sp-ttl span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.sp-ttl.lt{text-shadow:0 0 .25em rgba(0,0,0,.55)}.sp-tx{position:absolute;width:78%;transform:translateX(-50%);text-align:center;pointer-events:none;line-height:1.22}.sp-tx span{display:inline-block;color:#fff;font:700 1em/1.22 system-ui,-apple-system,"SF Pro Display",sans-serif;text-shadow:0 0 3px rgba(0,0,0,.85),0 1px 2px rgba(0,0,0,.9);-webkit-text-stroke:.2px rgba(0,0,0,.5)}' +
@@ -1428,7 +1448,6 @@
     '.sp-eb.sp-cut{width:84px;height:84px;border-radius:50%;background:#fff;color:#0b0d12;font-size:36px}.sp-eb.sp-cut.armed{background:#ffd27a;box-shadow:0 0 0 4px rgba(255,210,122,.35)}.sp-edst{margin:4px 2px 0;font-size:13px;opacity:.75;text-align:center;min-height:1.2em}' +
     '.sp-edfoot{flex:none;padding:8px 0 calc(env(safe-area-inset-bottom,0px) + 10px);display:flex;justify-content:center}' +
     /* takes on the grid, Save all, the review's note, For You */
-    '.sp-views{display:flex;gap:8px;align-items:center;margin:0 4px 10px;flex-wrap:wrap}.sp-views .sp-all{margin-left:auto}' +
     '.sp-tb{position:absolute;right:6px;bottom:6px;min-width:30px;height:30px;padding:0 6px;border-radius:15px;background:rgba(0,0,0,.6);color:#fff;font:800 13px system-ui;display:grid;place-items:center;font-variant-numeric:tabular-nums}.sp-tb[data-st=ready]{background:#ff3b5c}.sp-tb[data-st=saved]{background:#3dffa0;color:#04261a}.sp-tb[data-st=err]{background:#ffb020;color:#2a1a00}' +
     /* the microphone button: green with moving bars when it hears you, red when off, amber when there is none */
     '.sp-micic{position:relative;display:block}.sp-mic.on svg{stroke:#3dffa0;background:rgba(0,0,0,.36);box-shadow:inset 0 0 0 2px #3dffa0}.sp-mic.off svg{background:#e0484f}.sp-mic.none svg{background:#ffb020;stroke:#2a1a00}' +

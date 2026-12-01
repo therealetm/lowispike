@@ -100,7 +100,9 @@ test('Settings opens by HOLDING the Community bubble (old check expected a tap)'
     /* Nov 5 2026 (new tutorial): the same page also opens from the Community name inside Community; the card says both */
     assert.ok(s.teaches.includes('cm-name') && /tap its name/.test(s.text.en), 'it names the second way in');
     assert.match(read('community-rooms-ui.js'), /rm-menu-btn/, 'the Community name is a real button');
-    assert.match(read('home-settings-sleep-v2.js'), /function holdIntent\(bubble\) \{ return bubble === 'settings' \? 'hub' : null; \}/, 'the hold really opens Settings');
+    /* changed 1 Dec 2026 (Emmanuel): the hold is gone, Settings is a bubble in the Chat bloom; the tour card is re-recorded later (voice tool needed) */
+    assert.match(read('home-settings-sleep-v2.js'), /function holdIntent\(bubble\) \{ void bubble; return null; \}/, 'no hold any more');
+    assert.match(read('home-blooms-v2.js'), /id: 'c-settings'[^\n]*openSettings\(\)/, 'Settings opens from the Chat bloom');
     for (const x of T.STEPS) for (const l of ['en', 'de', 'es']) assert.doesNotMatch(x.text[l], /(tap|tipp\w*|toca) (the |die |la )?(Settings|Einstellungen|Ajustes)[- ](bubble|Blase|burbuja)/i, x.id + '.' + l);
 });
 

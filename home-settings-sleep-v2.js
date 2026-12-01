@@ -239,7 +239,7 @@
     /* Nov 5 2026 (owner: "Add a long-press gesture on the Community section that opens Settings"): the hold is back. Held still for
        HOLD_MS, the Community bubble opens the one settings page (community-me.js, the same page as the Community name in Circle); the
        click that ends the hold is still eaten, so a long press never enters Community as well. A tap is unchanged: Community. */
-    function holdIntent(bubble) { return bubble === 'settings' ? 'hub' : null; }
+    function holdIntent(bubble) { void bubble; return null; }   /* 1 Dec 2026 (Emmanuel): no hold, Settings is one of the Chat bubble's own bubbles now */
     /* 'lang' = three language buttons in the row; 'confirm' = asks inside the panel first (Delete account) */
     const PANEL_ROWS = ['worldSound'], TOGGLE_ROWS = ['quest', 'theme'];
     function rowAction(id) { return id === 'language' ? 'lang' : id === 'deleteAccount' ? 'confirm' : PANEL_ROWS.includes(id) ? 'panel' : TOGGLE_ROWS.includes(id) ? 'toggle' : 'go'; }

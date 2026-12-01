@@ -367,13 +367,14 @@
   if (S.tab() === 'profile') S.render();
   /* 30 Nov 2026, evening: Home's shortcut bubbles open studio/#rec (the Spoken camera, on the next text not filmed yet) and studio/#broll */
   (function deep() {
-    var h = (location.hash || '').slice(1); if (h !== 'rec' && h !== 'broll') return;
+    var h = (location.hash || '').slice(1); if (h !== 'rec' && h !== 'broll' && h !== 'spoken' && h !== 'clip') return;   /* 1 Dec 2026: + spoken, clip */
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { }
     /* Studio draws itself once its cards are loaded: wait for that (and for spoken.js), then open the place */
-    var go = function (n) { var ready = cur() && S.sw().length && (h !== 'rec' || window.StudioSpoken);
+    var go = function (n) { var ready = cur() && S.sw().length && ((h !== 'rec' && h !== 'spoken') || window.StudioSpoken);
       if (!ready && n < 30) return setTimeout(function () { go(n + 1); }, 150);
-      PT = h === 'rec' && window.StudioSpoken ? 'spoken' : 'broll'; RM = false; DV = false; S.setTab('profile');
-      if (PT === 'spoken') setTimeout(function () { if (window.StudioSpoken && StudioSpoken.open) StudioSpoken.open(); }, 250); };
+      PT = (h === 'rec' || h === 'spoken') && window.StudioSpoken ? 'spoken' : 'broll'; RM = false; DV = false; S.setTab('profile');
+      if (h === 'clip') setTimeout(function () { var fp = D.getElementById('vmFileP'); if (fp) try { fp.click(); } catch (e) { } }, 300);
+      if (h === 'rec' && PT === 'spoken') setTimeout(function () { if (window.StudioSpoken && StudioSpoken.open) StudioSpoken.open(); }, 250); };
     setTimeout(function () { go(0); }, 0);
   })();
 })();

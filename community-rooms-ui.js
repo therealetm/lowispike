@@ -5,7 +5,7 @@
    Room = the message list is emptied (community-chat.js paint). The small banner only shows short notes ("Link copied"). */
 (function(W,D){
 'use strict';
-const T={room:['Circle','Circle','Circle'],chat:['Chat','Chat','Chat'],
+const T={room:['Circle','Circle','Circle'],chat:['Chat','Chat','Chat'],feed:['Feed','Feed','Feed'],post:['New post','Neuer Beitrag','Nueva publicación'],
  close:['Close','Schließen','Cerrar'],
  create:['Creation','Erstellen','Crear'],rank:['Ranking','Rangliste','Ranking'],aff:['Affiliates','Affiliates','Afiliados'],fy:['For You','Für dich','Para ti'],studio:['Studio','Studio','Estudio'],studioSw:['Studio: Affiliates or Creation','Studio: Affiliates oder Erstellen','Estudio: Afiliados o Crear'],copyLink:['Copy link','Link kopieren','Copiar enlace'],copied:['Link copied','Link kopiert','Enlace copiado'],
  tabs:['Community sections','Community-Bereiche','Secciones de la comunidad'],community:['Community','Community','Comunidad'],hereNow:['{c} here now','{c} gerade da','{c} aquí ahora'],
@@ -112,7 +112,10 @@ function ensure(){const pane=D.getElementById('cmPaneChat');if(!pane||!pane.hasA
  bar=D.createElement('nav');bar.className='rm-bar';bar.setAttribute('data-noi18n','');
  /* 23 Nov 2026 (Emmanuel: "put ranking into the menu bar from circle ... put circle into the for you as one of those bubbles"): the
     top bar is Chat and For You only; Circle opens from For You's Circle bubble, Ranking from Circle's game bar (circle-games.js) */
- bar.innerHTML='<div class="rm-top"><div class="rm-tabs" role="tablist">'+tabOrder().filter(k=>k==='chat'||k==='fy').map(k=>'<button type="button" role="tab" class="rm-tab" data-rm="'+k+'"></button>').join('')+'</div>'
+ /* 1 Dec 2026 (Emmanuel): ONE menu row: For You, Chat, Circle and Feed side by side (the For You circle row under it is gone), and
+    + Post sits top right next to the profile button. Feed opens My posts (data-tr="list-mine"), + opens New post (data-r3f="post"). */
+ bar.innerHTML='<div class="rm-top"><div class="rm-tabs" role="tablist">'+tabOrder().filter(k=>k==='chat'||k==='fy').concat(['room']).map(k=>'<button type="button" role="tab" class="rm-tab" data-rm="'+k+'"></button>').join('')+'<button type="button" role="tab" class="rm-tab" data-rm="feed" data-tr="list-mine" aria-haspopup="dialog"></button></div>'
+  +'<button type="button" class="rm-pf rm-post" data-r3f="post" data-sfx="open"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>'
   +'<button type="button" class="rm-pf rm-menu-btn" data-rm="menu" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.7"/><path d="M4.8 20c.9-3.9 3.7-6 7.2-6s6.3 2.1 7.2 6"/></svg></button></div><div class="rm-crumb" hidden><button type="button" class="rm-back" data-rm="back"></button><span class="rm-crumb-t"></span></div><div class="rm-banner" role="status" aria-live="polite"></div>';
  pane.insertBefore(bar,pane.firstChild);banner=bar.querySelector('.rm-banner');
  for(const ms of [60,250,600,1100])setTimeout(()=>fit(bar),ms);setTimeout(maybeWelcome,1200);
@@ -138,18 +141,21 @@ function paint(){const b=ensure();if(!b)return;const r=R(),chat=open();
  if(chat&&view)view='';/* the message room was opened by other code: Chat wins */
  if(chat)dropFrames('');
  D.documentElement.classList.toggle('rm-room-open',!!(chat&&pageActive()));/* item 33: the Home X steps aside in a chat room (see community-rooms.css) */
- const pane=b.parentNode,sel=view==='chans'?'chat':tabOfView(view)||(chat?'chat':'room');
+ const pane=b.parentNode,sel=view==='chans'?'chat':(view==='rank'?'room':tabOfView(view))||(chat?'chat':'room');/* 1 Dec 2026: Ranking lives in Circle, so Circle lights up */
  const tabs=b.querySelectorAll('.rm-tab');tabs.forEach(t=>{t.textContent=tr(t.dataset.rm);});b.querySelector('.rm-tabs').setAttribute('aria-label',tr('tabs'));
  tabs.forEach(t=>{const on=t.dataset.rm===sel;t.setAttribute('aria-selected',on?'true':'false');t.tabIndex=on?0:-1;});
  /* Phase E: one glowing pill slides under the open section (CSS .rm-tabs::before reads --rm-i) */
  const ti=[...tabs].findIndex(t=>t.dataset.rm===sel),tl=b.querySelector('.rm-tabs');tl.classList.toggle('rm-nosel',ti<0);/* 23 Nov 2026: in Circle / Ranking (no top tab) no pill lights up */if(tl.__n!==tabs.length){tl.__n=tabs.length;tl.style.setProperty('--rm-n',String(tabs.length));}if(tl.__i!==ti){tl.__i=ti;pillTo(tl,'--rm-i',Math.max(0,ti));}
+ /* 1 Dec 2026: four words in one row next to + and the profile button: each tab is as wide as its word, so the pill follows the
+    open tab's own place and width (CSS .rm-tabs.rm-fitw::before) instead of equal quarters */
+ tl.classList.add('rm-fitw');if(ti>=0){const at=tabs[ti],px=at.offsetLeft+'px',pw=at.offsetWidth+'px';if(tl.__px!==px||tl.__pw!==pw){tl.__px=px;tl.__pw=pw;tl.style.setProperty('--rm-px',px);tl.style.setProperty('--rm-pw',pw);}}
  if(view){pane.setAttribute('data-rm-view',view);D.documentElement.classList.toggle('rm-view',pageActive());/* Oct 23 2026: only while Community is open (watch() repaints every 1.5 s, also behind Home) */if(VIEWS[view])ensureView(pane);else{const bx=pane.querySelector(':scope>.rm-view');if(bx)ensureView(pane);}}
  else{pane.removeAttribute('data-rm-view');D.documentElement.classList.remove('rm-view');if(pane.querySelector(':scope>.rm-view'))ensureView(pane);}
  /* a new section starts at the top: a pane left scrolled by the last one slid the tabs under the floating profile picture (iPhone SE) */
  if(pane.__rmV!==(view||'')){pane.__rmV=view||'';if(pane.scrollTop)pane.scrollTop=0;}
  paintChans(pane);paintRank(pane);paintFy(pane);
  const cr=b.querySelector('.rm-crumb');cr.hidden=!(chat&&!view);if(!cr.hidden){const bk=cr.querySelector('.rm-back');if(bk.getAttribute('aria-label')!==tr('back')){bk.innerHTML='<i aria-hidden="true"></i>';bk.setAttribute('aria-label',tr('back'));}cr.querySelector('.rm-crumb-t').textContent=tr('chGalaxy');}
- const pf=b.querySelector('.rm-menu-btn');if(pf.getAttribute('aria-label')!==tr('profile'))pf.setAttribute('aria-label',tr('profile'));
+ const pf=b.querySelector('.rm-menu-btn');if(pf.getAttribute('aria-label')!==tr('profile'))pf.setAttribute('aria-label',tr('profile'));const ps=b.querySelector('.rm-post');if(ps&&ps.getAttribute('aria-label')!==tr('post'))ps.setAttribute('aria-label',tr('post'));
  let h='';
  if(msg)h='<span>'+esc(msg)+'</span>';
  if(banner.__h!==h){banner.innerHTML=h;banner.__h=h;}banner.toggleAttribute('data-on',!!h);

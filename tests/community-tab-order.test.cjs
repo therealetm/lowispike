@@ -65,7 +65,7 @@ test('wired in: tabs built in the saved order, labelled by id, hold-drag on wind
   const iOrder = html.indexOf('community-tab-order.js?v='), iUi = html.indexOf('community-rooms-ui.js?v=');
   assert.ok(iOrder > 0 && iOrder < iUi, 'loaded before community-rooms-ui.js');
   assert.ok(html.includes('community-tab-order.css?v='));
-  assert.match(ui, /tabOrder\(\)\.filter\(k=>k==='chat'\|\|k==='fy'\)\.map\(k=>'<button type="button" role="tab" class="rm-tab" data-rm="'\+k\+'"><\/button>'\)/);
+  assert.match(ui, /tabOrder\(\)\.filter\(k=>k==='chat'\|\|k==='fy'\)\.concat\(\['room'\]\)\.map\(k=>'<button type="button" role="tab" class="rm-tab" data-rm="'\+k\+'"><\/button>'\)/);
   assert.match(ui, /tabs\.forEach\(t=>\{t\.textContent=tr\(t\.dataset\.rm\);\}\)/, 'labels follow the tab, not its position');
   assert.doesNotMatch(ui, /tabs\[0\]\.textContent/);
   assert.match(js, /setTimeout\(lift, HOLD_MS\)/);

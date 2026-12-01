@@ -272,6 +272,16 @@ html.lw-bx-on #cmPaneChat .rm-fy .fy-rail,html.lw-bx-on #cmPaneChat .rm-fy .fy-m
 @media (max-width:399px){#cmPaneChat[data-spirit-chat]>.rm-bar .rm-top{gap:6px}#cmPaneChat[data-spirit-chat] .rm-pf{width:48px;height:48px}#cmPaneChat[data-spirit-chat] .rm-tabs .rm-tab{font-size:12.5px;padding:0 2px}}
 @media (max-width:359px){#cmPaneChat[data-spirit-chat] .rm-pf{width:44px;height:44px}#cmPaneChat[data-spirit-chat] .rm-tabs .rm-tab{font-size:11px;padding:0 1px}}
 @media (prefers-reduced-motion:reduce){#cmPaneChat[data-spirit-chat] .rm-pf{transition:none}#cmPaneChat[data-spirit-chat] .rm-pf:active{transform:none}}
+/* 1 Dec 2026 (Emmanuel): one row = For You, Chat, Circle, Feed + the round Post and profile buttons. On a phone the two round
+   buttons get a little smaller so the four words keep their room; + is drawn a bit bolder than the profile outline. */
+#cmPaneChat[data-spirit-chat] .rm-post svg{stroke-width:2.3}
+#cmPaneChat[data-spirit-chat] .rm-tabs.rm-fitw{display:flex;justify-content:space-between}
+#cmPaneChat[data-spirit-chat] .rm-tabs.rm-fitw .rm-tab{flex:1 1 auto;padding:0 6px;text-overflow:clip}
+#cmPaneChat[data-spirit-chat] .rm-tabs.rm-fitw::before,#cmPaneChat[data-spirit-chat] .rm-tabs.rm-fitw.sp-var::before{left:0;width:var(--rm-pw,25%);transform:translateX(var(--rm-px,4px));transition:transform .32s cubic-bezier(.2,.8,.2,1),width .32s cubic-bezier(.2,.8,.2,1)}
+@media (prefers-reduced-motion:reduce){#cmPaneChat[data-spirit-chat] .rm-tabs.rm-fitw::before{transition:none}}
+@media (max-width:430px){#cmPaneChat[data-spirit-chat]>.rm-bar .rm-top{gap:5px}#cmPaneChat[data-spirit-chat] .rm-pf{width:44px;height:44px}#cmPaneChat[data-spirit-chat] .rm-pf svg{width:22px;height:22px}#cmPaneChat[data-spirit-chat] .rm-tabs .rm-tab,#cmPaneChat[data-spirit-chat] .rm-tabs.rm-fitw .rm-tab{font-size:12.5px;padding:0 5px}}
+@media (max-width:359px){#cmPaneChat[data-spirit-chat]>.rm-bar .rm-top{gap:3px}#cmPaneChat[data-spirit-chat] .rm-pf,#cmPaneChat[data-spirit-chat]>.rm-bar .rm-top>button:first-child{width:36px;height:36px;min-width:36px}#cmPaneChat[data-spirit-chat] .rm-pf svg{width:19px;height:19px}#cmPaneChat[data-spirit-chat] .rm-tabs.rm-fitw .rm-tab{letter-spacing:-.2px}#cmPaneChat[data-spirit-chat] .rm-tabs .rm-tab,#cmPaneChat[data-spirit-chat] .rm-tabs.rm-fitw .rm-tab{font-size:10.5px;padding:0 2px}}
+
 /* 5 Nov 2026 (owner: "remove the old chat button and 'Write to the galaxy' from the Billiard page, the main Chat has it"): on the
    Circle (billiard table) page the To-everyone row with its Chat button and the message field are hidden; they stay in the Chat tab
    (html.cr-room) and in the games' own screens are untouched. A tap on a companion still opens their card. */

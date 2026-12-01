@@ -5,12 +5,12 @@
    12 px, the same slop the holds use), a second finger lands or the page hides. With reduced motion it does not fill: a still ring
    shows while you hold. The bubbles and their times (kept equal to their code, tests/design-review-3.test.cjs checks it):
      water    600 ms  world-home.js (a hold takes back the last glass)
-     move     550 ms  home-blooms-v2.js HOLD_MS (Move's full page)
      gap      550 ms  home-blooms-v2.js HOLD_MS (what happens in the body after a meal)
      settings 480 ms  home-settings-sleep-v2.js HOLD_MS (Community: profile and settings) */
 (function (W) {
     'use strict';
-    const HOLDS = Object.freeze({ water: 600, move: 550, gap: 550, settings: 480 });
+    /* Dec 1 2026: Move has no hold any more (a tap opens the gym), so it has no ring */
+    const HOLDS = Object.freeze({ water: 600, gap: 550, settings: 480 });
     const SLOP = 12;
     /* pure: the ring's size and its circle for a bubble of diameter d (a thin line just outside the bubble) */
     function geom(d) { const size = Math.round(d + 16), r = d / 2 + 4; return { size, r, c: +(2 * Math.PI * r).toFixed(2) }; }

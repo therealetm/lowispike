@@ -128,14 +128,12 @@ test('sun-meter, world health and world mood read the thirds unchanged (mq is st
     assert.ok(Math.abs(e('epic').value - sess.value) < 1e-9, 'Epic = a full Move day, as before');
 });
 
-test('the bloom: three step orbs after Mirror, the picked one marked (aria-pressed), plain words in EN / DE / ES, honest copy', () => {
-    const hb = read('home-blooms-v2.js'), mb = read('move-bubble.js'), css = read('home-blooms-v2.css') + read('move-bubble.css');
-    assert.match(hb, /casual: \(\) => T\('Casual', 'Locker', 'Tranquilo'\), steady: \(\) => T\('Steady', 'Stetig', 'Constante'\), epic: \(\) => T\('Epic', 'Episch', 'Épico'\)/);
-    /* Oct 24 2026 (Emmanuel: no second word on a bubble): the range is a number only, the same in every language */
-    assert.match(hb, /casual: \(\) => '<5k', steady: \(\) => '5k\\u201310k', epic: \(\) => '10k\+'/);
-    assert.match(hb, /on: cur === L\.id/); assert.match(hb, /aria-pressed="' \+ !!a\.on/); assert.match(hb, /hb2-on/);
-    assert.match(css, /\.hb2-orb\.hb2-on \{/); assert.match(css, /\.wm-orb\.on \{/);
-    assert.ok(hb.indexOf("id: 'mirror'") < hb.indexOf('C.LEVELS.forEach'), 'Mirror stays first');
+test('the step plates (Dec 1 2026: in the gym, not on Home): the picked one marked (aria-pressed), plain words in EN / DE / ES, honest copy', () => {
+    const hb = read('home-blooms-v2.js'), mb = read('move-bubble.js'), css = read('move-bubble.css');
+    assert.match(mb, /casual: \(\) => T\('Casual', 'Locker', 'Tranquilo'\),\s*steady: \(\) => T\('Steady', 'Stetig', 'Constante'\),\s*epic: \(\) => T\('Epic', 'Episch', 'Épico'\)/);
+    assert.match(mb, /aria-pressed="' \+ on \+ '"/); assert.match(mb, /data-wm-step="' \+ L\.id/);
+    assert.match(css, /#tab-move \.wm-rack \.wm-rk-b\.on\{/);
+    assert.doesNotMatch(hb, /C\.LEVELS\.forEach/, 'no step orbs on Home');
     /* pick(): unaward every id the plan names, then one award with the band; the same range is a no-op with no dance */
     assert.match(mb, /for \(const rid of p\.removeIds\) back \+= \(\+br\.unaward\(rid\) \|\| 0\);/);
     assert.match(mb, /\{ mq: p\.applied, lvl: id, steps: p\.band, est: 1 \}/);

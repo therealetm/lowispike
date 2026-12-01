@@ -59,7 +59,7 @@ test('food plan (Oct 28): Essenspause is the eating hub, the meal bubble is Eink
     assert.match(hb, /function shop\(\) \{[\s\S]{0,600}?if \(fn\(W\.LowiKitchen, 'open'\)\) \{[^}]*W\.LowiKitchen\.open\(\); return true; \}\s*\/\*[^*]*\*\/\s*if \(fn\(W\.LowiGapView, 'open'\)\)/, 'Einkaufen = the kitchen');
     assert.doesNotMatch(hb, /W\.LowiGroceryRun\.open\(\)|W\.LowiStorePicks\.open\(/, 'no old shop fallback');
     /* Oct 28 2026 (Emmanuel: a long press on the timer shows only the body phases): Move and Essenspause keep a hold, nothing else */
-    assert.match(hb, /if \(kind !== 'move' && kind !== 'gap'\) return;/, 'only Move and Essenspause keep a hold');
+    assert.match(hb, /if \(kind !== 'gap'\) return;/, 'only Essenspause keeps a hold (Dec 1 2026: Move lost its hold, a tap opens the gym)');
 });
 
 test('test floor: never below 4007 (food plan guard)', () => {

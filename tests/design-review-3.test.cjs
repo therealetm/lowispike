@@ -15,11 +15,11 @@ const js = read('hold-ring.js'), css = read('hold-ring.css'), bare = s => s.repl
 test('every Home bubble with a long press, with exactly its own hold time', () => {
     const blooms = read('home-blooms-v2.js'), ss = read('home-settings-sleep-v2.js'), wh = read('world-home.js');
     const holdBlooms = +blooms.match(/\n    const HOLD_MS = (\d+);\n    function onDown\(e\)/)[1];
-    assert.match(blooms, /if \(kind !== 'move' && kind !== 'gap'\) return;/, 'Move and Gap are the bubbles home-blooms-v2.js holds');
+    assert.match(blooms, /if \(kind !== 'gap'\) return;/, 'Gap is the bubble home-blooms-v2.js holds (Dec 1 2026: Move lost its hold, a tap opens the gym)');
     const holdSettings = +ss.match(/HOLD_MS = (\d+);/)[1];
     assert.match(ss, /const el = e\.target && e\.target\.closest && e\.target\.closest\('\[data-orbit="settings"\]'\);/, 'Community (settings) holds for profile and settings');
     const holdWater = +wh.match(/el\.classList\.remove\('wh-holding'\); waterUndoLast\(\); \}, (\d+)\);/)[1];
-    assert.deepEqual(Object.assign({}, R.HOLDS), { water: holdWater, move: holdBlooms, gap: holdBlooms, settings: holdSettings });
+    assert.deepEqual(Object.assign({}, R.HOLDS), { water: holdWater, gap: holdBlooms, settings: holdSettings });
     assert.deepEqual([holdWater, holdBlooms, holdSettings], [600, 550, 480]);
     assert.equal(R.SLOP, 12, 'the same slide that cancels the holds cancels the ring');
     assert.match(wh, /Math\.hypot\(e\.clientX - lp\.x, e\.clientY - lp\.y\) > 12\) lpCancel\(\)/);

@@ -404,14 +404,11 @@
                     hold: sizable ? () => { const n = K.setBottleMl(K.nextBottleMl(K.bottleMl())); toast(T('Bottle: ', 'Flasche: ', 'Botella: ') + K.bottleLitres(n, ['en', 'de', 'es'][li()])); return n; } : undefined });
             }
         } else if (kind === 'move') {
-            const C = W.LowiMoveEstimateCore;
             /* Oct 23 2026, 09:11 (Emmanuel: "remove mirror from the bubble"): the Mirror orb left the Move bloom; the bloom is the
                step ranges only, symmetrical. Mirror mode itself stays (Move page). */
-            const v = moveView(), cur = v && v.level;
-            if (fn(W.LowiMoveBubble, 'pick') && C && Array.isArray(C.LEVELS)) C.LEVELS.forEach(L => {
-                if (!MOVE_NAMES[L.id]) return;
-                A.push({ id: L.id, label: MOVE_NAMES[L.id](), sub: MOVE_HINTS[L.id](), aria: MOVE_NAMES[L.id]() + ', ' + MOVE_RANGES[L.id](), icon: 'walk', q: L.q / 4, on: cur === L.id, run: () => W.LowiMoveBubble.pick(L.id) });
-            });
+            /* 1 Dec 2026 (Emmanuel: "move those bubbles when it comes to the steps ... into our virtual workout room, so that when they
+               click on the workout, they get there in the room instantly ... remove the long press"): Move has no orbs on Home any more.
+               One tap opens the gym (open() below); Casual / Steady / Epic live in the gym's step rack (move-bubble.js stepRack). */
         } else if (kind === 'gap') {
             gapActs(A);
         } else if (kind === 'settings') {
@@ -725,6 +722,8 @@
     function open(kind, src, pick) {
         /* Oct 28 2026: a bubble that opens a page opens that page, whoever asks (companion sheet, tutorial, deep link, old code) */
         const tg = ringTarget(kind);
+        /* 1 Dec 2026: Move = the gym, one tap, no bloom (whoever asks: the bubble, the companion sheet, the tutorial, a deep link) */
+        if (kind === 'move' && fn(W.LowiMoveBubble, 'page')) { if (st.open) close(true); buzz(8); W.LowiMoveBubble.page(); return true; }
         if (kind === 'fuel' && fn(W.LowiKitchen, 'open')) return shop();   /* 24 Nov 2026: the cart bubble opens the game; since 28 Nov 2026 the kitchen */
         if (tg === 'shop') return shop();
         if (tg === 'hub') return hub(kind);
@@ -887,12 +886,12 @@
         st.downAt = Date.now(); st.downKind = kind;
         /* Oct 28 2026 (Emmanuel: a long press on the timer shows only what happens in the body after a meal): Essenspause keeps a
            hold too: the phases strip and the six markers, without the meals of the day and without buttons (gap-view.js, phases) */
-        if (kind !== 'move' && kind !== 'gap') return;
+        /* 1 Dec 2026: Move lost its hold (a tap already opens the gym); only Essenspause keeps one */
+        if (kind !== 'gap') return;
         clearTimeout(st.hold && st.hold.t);
         st.hold = { el, x: e.clientX, y: e.clientY, t: setTimeout(() => {
             st.hold = null; st.swallow = Date.now() + 900; buzz(20); close(true);
             if (kind === 'gap') { const G = W.LowiGapView; if (fn(G, 'open') && !(fn(G, 'isOpen') && G.isOpen() && fn(G, 'mode') && G.mode() === 'phases')) G.open({ phases: true }); return; }
-            if (fn(W.LowiMoveBubble, 'page')) W.LowiMoveBubble.page(); else if (fn(W.LowiMoveBubble, 'edit')) W.LowiMoveBubble.edit();
         }, HOLD_MS) };
     }
     function onMove(e) { if (st.hold && Math.hypot(e.clientX - st.hold.x, e.clientY - st.hold.y) > 12) { clearTimeout(st.hold.t); st.hold = null; } }

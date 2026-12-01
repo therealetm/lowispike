@@ -9,14 +9,14 @@ const src = fs.readFileSync(path.join(ROOT, 'home-blooms-v2.js'), 'utf8');
 const css = fs.readFileSync(path.join(ROOT, 'home-blooms-v2.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 const core = require('../home-blooms-v2.js');
 
-test('Oct 23, 09:11 (Emmanuel: "remove mirror from the bubble"): the Move bloom has no Mirror orb, only the step ranges', () => {
+test('Oct 23, 09:11 (Emmanuel: "remove mirror from the bubble"): the Move bloom has no Mirror orb (Dec 1 2026: and no step orbs)', () => {
     const at = src.indexOf("} else if (kind === 'move') {");
     assert.ok(at > 0, 'move branch');
     const end = src.indexOf('return A;', at);
     const body = src.slice(at, end);
     assert.equal(body.indexOf("id: 'mirror'"), -1, 'no Mirror orb in the Move bloom');
     assert.doesNotMatch(body, /LowiMirror\.open/, 'the Move bloom does not open Mirror');
-    assert.match(body, /LEVELS/, 'step ranges stay');
+    assert.doesNotMatch(body, /LEVELS/, 'Dec 1 2026: no step orbs on Home either, they live in the gym');
 });
 
 test('the Mirror orb has a camera icon and its own highlight', () => {

@@ -89,14 +89,13 @@ test('Cook and Move are gone from Community\'s bottom bar and were never added t
   assert.match(R('nav-moves.js'), /For You/, 'For You lives in Cook');
 });
 
-test('hold Move on Home opens the Move page; a tap still blooms', () => {
+test('a tap on Move on Home opens the Move page (Dec 1 2026: no bloom, no hold)', () => {
   const mb = R('move-bubble.js'), hb = R('home-blooms-v2.js');
   assert.match(mb, /function openPage\(\) \{\s*closeBloom\(false\);\s*try \{ if \(W\.LowiHost && typeof W\.LowiHost\.go === 'function'\) W\.LowiHost\.go\('move'\)/);
   assert.match(mb, /page: openPage/);
-  assert.match(mb, /onLong: \(\) => \{ longAt = performance\.now\(\); openPage\(\); return true; \}/);
-  assert.match(mb, /buzz\(18\); openPage\(\); \}, 560\)/);
-  assert.match(hb, /fn\(W\.LowiMoveBubble, 'page'\)\) W\.LowiMoveBubble\.page\(\)/);
-  assert.match(mb, /onTap: \(\) => \{[^}]*openBloom|openBloom\(/, 'tap still opens the bloom');
+  assert.doesNotMatch(mb, /onLong: \(\) => \{ longAt = performance\.now\(\); openPage\(\)/, 'no hold on Move');
+  assert.match(mb, /buzz\(8\); openPage\(\);/, 'tap opens the page');
+  assert.match(hb, /kind === 'move' && fn\(W\.LowiMoveBubble, 'page'\)\) \{[^}]*W\.LowiMoveBubble\.page\(\)/);
   const tut = R('tutorial-steps.js');
   /* Oct 25 2026 short tour (max 12 cards): one Move card; its demo finger taps Move and only the bloom opens, the page is part of it */
   /* Nov 5 2026 (new tutorial): Water, Move and Sleep are one card (day); its finger taps Water, and Move is taught on it (move-tap) */

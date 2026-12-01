@@ -91,7 +91,8 @@ test('BH-023: the other Home holds drop their hold when a second finger lands', 
     'world-home.js': /pointerdown', e => \{\s*if \(e\.isPrimary === false\) \{ lpCancel\(\); return; \}/,
     'home-blooms-v2.js': /function onDown\(e\) \{[\s\S]{0,200}if \(e\.isPrimary === false\) \{ if \(st\.hold\) \{ clearTimeout\(st\.hold\.t\); st\.hold = null; \} return; \}/,
     'home-settings-sleep-v2.js': /function onHoldDown\(e\) \{[\s\S]{0,120}if \(e\.isPrimary === false\) \{ holdCancel\(\); return; \}/,
-    'move-bubble.js': /D\.addEventListener\('pointerdown', e => \{ if \(down && e\.isPrimary === false\) \{ clear\(\);/,
   };
   for (const [f, re] of Object.entries(src)) assert.match(read(f), re, f + ' keeps the second-finger guard');
+  /* Dec 1 2026: Move has no hold at all any more (a tap opens the gym), so there is nothing for a second finger to cancel */
+  assert.doesNotMatch(read('move-bubble.js'), /setTimeout\(\(\) => \{[^}]*openPage\(\)/);
 });

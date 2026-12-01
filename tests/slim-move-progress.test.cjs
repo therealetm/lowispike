@@ -19,7 +19,8 @@ test('no second steps sheet: the Move page line is not a button that opens one',
     assert.match(g, /data-wm-rmday/, 'Entfernen sits right in the line when today has a pick');
     /* Nov 5 2026 (owner's screenshots): the empty-day hint read as a tutorial line stuck on Move; an empty day shows no line */
     assert.doesNotMatch(g, /pick on the Move bubble|auf der Bewegungs-Bubble wählen|elige en la burbuja/, 'no stuck hint on an empty day');
-    assert.match(g, /if \(!v\.level && !n\) \{ r\.hidden = true;/, 'nothing picked today = the line is hidden');
+    /* Dec 1 2026: the line became the gym's step rack, the only place to log steps, so it shows on an empty day too */
+    assert.match(g, /data-wm-step=/, 'the three step plates are in the line');
 });
 
 test('edit() is kept for old callers and lands on the Move page, never a sheet', () => {

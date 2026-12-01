@@ -60,7 +60,8 @@ function page(lang) {
 
 const LANGS = ['en', 'de', 'es'];
 /* Oct 28 2026 (same ring everywhere): Fuel is the Einkaufen bubble and brings no orbs (tests/ring-same-everywhere.test.cjs) */
-const KINDS = ['drink', 'move', 'sleep'];
+/* Dec 1 2026: Move has no orbs on Home any more (a tap opens the gym, the step plates live there: tests/workout-tap-gym.test.cjs) */
+const KINDS = ['drink', 'sleep'];
 
 test('every secondary bubble shows one word (or one number) in EN / DE / ES', () => {
     for (const lang of LANGS) {
@@ -100,8 +101,7 @@ test('the German bubbles are the words Emmanuel saw, made minimal', () => {
     const actions = page('de');
     assert.deepStrictEqual(actions('fuel'), [], 'no Einkaufen / Kochen / Mahlzeit orbs any more');
     assert.deepStrictEqual(actions('drink').map(a => a.label), ['Sips', 'Glas', 'Flasche']); /* Oct 28: Gr\u00f6\u00dfe gone, long press on Flasche */
-    assert.deepStrictEqual(actions('move').map(a => a.label), ['Locker', 'Stetig', 'Episch']);
-    assert.deepStrictEqual(actions('move').map(a => a.sub), ['<5k', '5k\u201310k', '10k+']);
+    assert.deepStrictEqual(actions('move'), [], 'Dec 1 2026: no step orbs on Home, they are in the gym');
     assert.deepStrictEqual(actions('sleep').map(a => a.label.replace(/\u00a0/g, ' ')), ['<6 Std.', '6\u20137 Std.', '7 Std.+']);
 });
 

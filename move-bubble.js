@@ -141,7 +141,7 @@
     const ASK = () => T('How many steps today? Check your step counter, then tap one.', 'Wie viele Schritte heute? Schau auf deinen Schrittzähler und tippe eins an.', '¿Cuántos pasos hoy? Mira tu contador de pasos y toca uno.');
     const label = () => T('Move', 'Bewegung', 'Movimiento');
 
-    let el = null, bloom = null, timer = 0, lastDay = '', busy = false;
+    let el = null, bloom = null, timer = 0, lastDay = '', busy = false, anchor = null, popId = '';   /* anchor: the gym plate that was tapped (the float rises over it) */
 
     /* ---------- the bubble ---------- */
     function ensure() {
@@ -167,7 +167,7 @@
     let living = false, longAt = 0, downAt = 0;   /* a long press, however long it is held, never also opens the bloom */
     function attachLiving(b) {
         if (living || !b) return;
-        try { if (W.LowiLivingBubble && typeof W.LowiLivingBubble.attach === 'function') { W.LowiLivingBubble.attach(b, { kind: 'move', onLong: () => { longAt = performance.now(); openPage(); return true; } }); living = true; } } catch (e) {}
+        try { if (W.LowiLivingBubble && typeof W.LowiLivingBubble.attach === 'function') { W.LowiLivingBubble.attach(b, { kind: 'move' });   /* 1 Dec 2026: no long press any more, a tap opens the gym */ living = true; } } catch (e) {}
     }
     const shared = () => !!(W.LowiBubbles && el && el.classList.contains('lb-bub'));
     function paint() {
@@ -258,30 +258,21 @@
         b.style.setProperty('--wm-x', nx + 'px');
         b.style.setProperty('--wm-y', ny + 'px');
     }
-    /* tap = bloom, long press = edit (same rule as the other Home bubbles) */
+    /* 1 Dec 2026 (Emmanuel: "when they click on the workout, they get there in the room instantly ... remove the long press"):
+       a tap opens the gym (the Move page) at once. No hold, no bloom: a press of any length is a tap. */
     function wire(b) {
-        let down = 0, held = false, sx = 0, sy = 0;
-        const clear = () => { if (down) clearTimeout(down); down = 0; b.classList.remove('wm-holding'); };
         b.addEventListener('pointerdown', e => {
             downAt = performance.now();
-            if (e.button > 0 || shared()) return;   /* the living bubble does the press and the long press */
-            held = false; sx = e.clientX; sy = e.clientY;
+            if (e.button > 0 || shared()) return;   /* the living bubble does the press squish */
             b.classList.add('wm-press');
-            clear(); b.classList.add('wm-holding');
-            down = setTimeout(() => { down = 0; held = true; b.classList.remove('wm-holding', 'wm-press'); buzz(18); openPage(); }, 560);
         });
-        /* BH-023: a second finger anywhere turns the hold into a pinch: no Move page */
-        D.addEventListener('pointerdown', e => { if (down && e.isPrimary === false) { clear(); b.classList.remove('wm-press'); } }, true);
-        b.addEventListener('pointermove', e => { if (down && Math.hypot(e.clientX - sx, e.clientY - sy) > 12) { clear(); b.classList.remove('wm-press'); } });
-        ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => b.addEventListener(n, () => { clear(); b.classList.remove('wm-press'); }));
-        b.addEventListener('contextmenu', e => { e.preventDefault(); if (shared()) return; });
+        ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => b.addEventListener(n, () => b.classList.remove('wm-press')));
+        b.addEventListener('contextmenu', e => e.preventDefault());
         b.addEventListener('click', e => {
             e.preventDefault(); e.stopPropagation();
-            if (held) { held = false; return; }
             if (longAt && longAt >= downAt) { longAt = 0; return; }
-            if (bloom) closeBloom(); else openBloom();
+            buzz(8); openPage();
         });
-        b.addEventListener('keydown', e => { if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) { e.preventDefault(); openPage(); } });
     }
     function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
 
@@ -409,8 +400,11 @@
     function pop() { restart(el, 'wm-pop-on'); }
     function wobble() { restart(el, 'wm-nope'); }
     function float(text, soft) {
-        const b = ensure(); if (!b) return;
-        const r = b.getBoundingClientRect();
+        const a0 = anchor; anchor = null;
+        const a = a0 && (a0.isConnected ? a0 : D.querySelector('#tab-move .wm-rack'));   /* Entfernen redraws the rack: rise over the rack */
+        const ar = a && a.isConnected ? a.getBoundingClientRect() : null;
+        const b = ar && ar.width ? a : ensure(); if (!b) return;
+        const r = ar && ar.width ? ar : b.getBoundingClientRect();
         const f = D.createElement('div');
         f.className = 'wm-float' + (soft ? ' soft' : '');
         f.setAttribute('role', 'status');
@@ -432,35 +426,54 @@
     }
     /* Slim batch 6 (M-03 into M-01): today's steps are picked on the Move bubble only.
        The Move page shows today's pick as one quiet line, with Entfernen in place; no second sheet. */
+    /* 1 Dec 2026 (Emmanuel: "move those bubbles when it comes to the steps. Just move it into our virtual workout room, so that when
+       they click on the workout, they get there in the room instantly. Instead of them having to long press. So, remove the long
+       press."): a tap on Move opens the gym, and Casual / Steady / Epic left Home for good. They live here, in the gym's step rack
+       right under the brass scoreboard: the question, three brass step plates (fill = how much each adds, today's pick lit gold),
+       and Entfernen when today has a pick. A plate runs the same pick() as the Home bloom did, so XP, energy, the one-range-a-day
+       rule and the ledger are exactly as before. The function keeps its old name and class so nothing that looks for it breaks. */
+    const FOOT = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M18 70c-2-18 6-40 18-42s16 14 12 28c-3 10-6 16-6 22-2 8-22 8-24-8z" fill="#f3e4c4"/><path d="M58 50c-2-18 6-36 16-36s14 14 10 26c-3 10-6 14-6 20-2 8-18 6-20-10z" fill="#d9b26a"/></svg>';
     function guessRow() {
-        const sc = D.querySelector('#tab-move #mv-screen .mv-head'); if (!sc) return;
-        let r = sc.parentNode.querySelector(':scope > .wm-guess-row');
-        if (r && r.tagName === 'BUTTON') { r.remove(); r = null; }
+        const scr = D.querySelector('#tab-move #mv-screen'); if (!scr) return;
+        const wall = scr.querySelector('.gy > .gy-wall'), sc = scr.querySelector('.mv-head');
+        const spot = wall || sc; if (!spot) return;
+        let r = scr.querySelector('.wm-guess-row');
+        if (r && (r.tagName === 'BUTTON' || r.previousElementSibling !== spot)) { r.remove(); r = null; }
         if (!r) {
-            r = D.createElement('div'); r.className = 'wm-guess-row'; r.setAttribute('role', 'group');
-            r.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-wm-rmday]'); if (!b) return; e.preventDefault(); removeToday(); });
-            sc.insertAdjacentElement('afterend', r);
+            r = D.createElement('div'); r.className = 'wm-guess-row wm-rack'; r.setAttribute('role', 'group');
+            r.addEventListener('click', e => {
+                const t = e.target.closest && e.target.closest('[data-wm-rmday],[data-wm-step]'); if (!t) return;
+                e.preventDefault();
+                if (t.dataset.wmRmday) { anchor = t; removeToday(); return; }
+                anchor = t; popId = t.dataset.wmStep; restart(t, 'wm-rk-pop'); pick(t.dataset.wmStep, null);
+            });
+            spot.insertAdjacentElement('afterend', r);
         }
         const v = C.view(ledger(), dayKey()), n = v.estimates;
-        /* Nov 5 2026 (owner's screenshots): an empty day showed a "Steps today" hint pointing back to the Move bubble at the top of Move, read as a
-           tutorial line stuck on the page. Nothing picked today = no line at all; picking stays on the Move bubble (tap Move on Home),
-           and the line comes back with Remove as soon as today has a pick. */
-        if (!v.level && !n) { r.hidden = true; r.dataset.t = ''; r.innerHTML = ''; r.removeAttribute('aria-label'); r.removeAttribute('aria-description'); return; }
-        r.hidden = false;
         const head = T('Steps today', 'Schritte heute', 'Pasos hoy');
-        const val = v.level ? NAMES[v.level]() + ' · ' + HINTS[v.level]() : n + ' ' + (n === 1 ? T('older guess', 'ältere Schätzung', 'estimación antigua') : T('older guesses', 'ältere Schätzungen', 'estimaciones antiguas'));
+        const val = v.level ? NAMES[v.level]() + ' · ' + HINTS[v.level]()
+            : n ? n + ' ' + (n === 1 ? T('older guess', 'ältere Schätzung', 'estimación antigua') : T('older guesses', 'ältere Schätzungen', 'estimaciones antiguas'))
+            : T('Check your step counter, then tap one.', 'Schau auf deinen Schrittzähler und tipp eins an.', 'Mira tu contador de pasos y toca uno.');
         const rm = n ? T('Remove', 'Entfernen', 'Quitar') : '';
-        /* the honest copy from the old sheet stays with the line, for screen readers */
+        /* the honest copy from the old sheet stays with the rack, for screen readers */
         const why = T('Casual (under 5,000), Steady (5,000 to 9,999) or Epic (10,000 or more) is today\'s step total from your own phone\'s step counter. LOWiSPIKE does not count or check steps, so it is your word, not a measurement. One range a day: tapping another changes today\'s.',
-            'Locker (unter 5.000), Stetig (5.000 bis 9.999) oder Episch (10.000 oder mehr) ist deine Schrittzahl von heute aus dem Schrittzähler deines Handys. LOWiSPIKE zählt und prüft keine Schritte, es ist also dein Wort, keine Messung. Ein Bereich pro Tag: Tippst du einen anderen, ändert sich der von heute.',
+            'Locker (unter 5.000), Stetig (5.000 bis 9.999) oder Episch (10.000 oder mehr) ist deine Schrittzahl von heute laut dem Schrittzähler deines Handys. LOWiSPIKE zählt und prüft keine Schritte, es ist also dein Wort, keine Messung. Ein Bereich pro Tag: tippst du einen anderen, ändert sich der von heute.',
             'Tranquilo (menos de 5.000), Constante (de 5.000 a 9.999) o Épico (10.000 o más) es tu total de pasos de hoy según el contador de tu móvil. LOWiSPIKE no cuenta ni comprueba pasos, así que es tu palabra, no una medida. Un rango al día: si tocas otro, cambia el de hoy.');
-        const key = head + val + rm;
-        if (r.dataset.t !== key) {
-            r.dataset.t = key;
-            r.innerHTML = '<span><small>' + esc(head) + '</small><b>' + esc(val) + '</b></span>' + (rm ? '<button type="button" class="wm-rmday" data-wm-rmday="1">' + esc(rm) + '</button>' : '');
-            r.setAttribute('aria-label', head + ': ' + val);
-            r.setAttribute('aria-description', why);
-        }
+        const key = lang() + head + val + rm + (v.level || '') + (v.q >= C.FULL ? 'f' : '');
+        if (r.dataset.t === key) return;
+        r.dataset.t = key;
+        const plates = C.LEVELS.filter(L => NAMES[L.id] && HINTS[L.id]).map(L => {
+            const on = v.level === L.id;
+            const pop = on && popId === L.id;
+            return '<button type="button" class="wm-rk-b wm-' + L.id + (on ? ' on' : '') + (pop ? ' wm-rk-pop' : '') + '" data-wm-step="' + L.id + '" aria-pressed="' + on + '" aria-label="' + esc(NAMES[L.id]() + ', ' + RANGES[L.id]()) + '">' +
+                '<span class="wm-rk-m" aria-hidden="true"><i style="--wm-q:' + (L.q / 4) + '"></i></span><b>' + esc(NAMES[L.id]()) + '</b><small>' + esc(HINTS[L.id]()) + '</small></button>';
+        }).join('');
+        popId = '';
+        r.innerHTML = '<div class="wm-rk-head"><span class="wm-rk-ic">' + FOOT + '</span><span class="wm-rk-tx"><small>' + esc(head) + '</small><b>' + esc(val) + '</b></span>' +
+            (rm ? '<button type="button" class="wm-rmday" data-wm-rmday="1">' + esc(rm) + '</button>' : '') + '</div>' +
+            '<div class="wm-rk-row">' + plates + '</div>';
+        r.setAttribute('aria-label', head + ': ' + val);
+        r.setAttribute('aria-description', why);
     }
     function removeToday() {
         const br = bridge(); if (!br || !br.unaward) return;
@@ -502,6 +515,6 @@
         W.addEventListener('lowi:clean-view', e => { if (!(e.detail && e.detail.on)) setTimeout(placeSoon, 520); });   /* back from the clean flight view: catch up on a turn or resize */
         [300, 1200, 3000].forEach(ms => setTimeout(placeSoon, ms));
     }
-    W.LowiMoveBubble = { paint, open: openBloom, close: closeBloom, edit: editSheet, page: openPage, pick: (id) => pick(id, null), el: () => ensure() };
+    W.LowiMoveBubble = { paint, open: openPage, close: closeBloom, edit: editSheet, page: openPage, pick: (id) => pick(id, null), el: () => ensure() };
     if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', () => setTimeout(boot, 0), { once: true }); else setTimeout(boot, 0);
 })();

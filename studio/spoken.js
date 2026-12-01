@@ -160,7 +160,7 @@
     var nIn = W.StudioAcc && StudioAcc.items ? StudioAcc.items(S.sw() || []).length : 0;
     return '<details class="vm-set sp-set"' + (SETO ? ' open' : '') + '><summary>⚙︎ ' + esc(t('setS')) + '</summary>' +
       '<div class="vm-row2"><span class="vm-l2">' + esc(t('myStyle')) + '</span></div><div class="vm-chips vm-plc">' + Y.list.map(function (x) { return '<button class="pill' + (x.id === Y.sel ? ' acc' : '') + '" data-sp="sty" data-id="' + esc(x.id) + '" aria-pressed="' + (x.id === Y.sel) + '" title="' + esc(String(x.text || '').slice(0, 200)) + '">' + (x.id === Y.sel ? '✓ ' : '') + esc(x.name) + '</button>'; }).join('') +
-        '<button class="pill" data-sp="sty" data-id="">' + esc(t('newStyle')) + '</button></div>' +
+        '<button class="pill" data-sp="sty" data-id="">' + esc(t('newStyle')) + '</button></div>' + (W.StudioAcc && StudioAcc.pocketRow ? StudioAcc.pocketRow('data-sp') : '') +
       '<div class="vm-row2"><span class="vm-l2">' + esc(t('learn')) + '</span></div>' +
       '<div class="vm-chips vm-plc"><button class="pill' + (!pl ? ' acc' : '') + '" data-sp="sppl" data-id="" aria-pressed="' + !pl + '">' + esc(t('inspoDef')) + ' <small>' + esc(t('plN', {p: nIn})) + '</small></button>' + pls.map(function (q) { var n = (q.items || []).length; return '<button class="pill' + (pl === q.id ? ' acc' : '') + '" data-sp="sppl" data-id="' + esc(q.id) + '" aria-pressed="' + (pl === q.id) + '">' + esc(q.name) + ' <small>' + esc(t('plN', {p: n})) + '</small></button>'; }).join('') + '</div>' +
       '<div class="vm-lang"><span>' + esc(t('textLang')) + '</span>' + ['en', 'de', 'es'].map(function (l) { return '<button class="pill' + (SL() === l ? ' acc' : '') + '" data-sp="splang" data-l="' + l + '" aria-pressed="' + (SL() === l) + '">' + l.toUpperCase() + '</button>'; }).join('') + '</div>' +
@@ -170,21 +170,23 @@
       '<div class="vm-all"><span class="vm-l2">' + esc(t('allTx')) + '</span><div class="vm-asz"><button class="pill" data-sp="spsz" data-d="-2" aria-label="A−">A−</button><span>' + esc(t('sizeN', {n: Math.round(P.s)})) + '</span><button class="pill" data-sp="spsz" data-d="2" aria-label="A+">A+</button></div>' +
         '<div class="vm-joy" role="group" aria-label="' + esc(t('allTx')) + '"><button data-sp="spmv" data-dx="0" data-dy="-1" aria-label="↑">↑</button><button data-sp="spmv" data-dx="-1" data-dy="0" aria-label="←">←</button><button data-sp="spmv" data-c="1" aria-label="●">●</button><button data-sp="spmv" data-dx="1" data-dy="0" aria-label="→">→</button><button data-sp="spmv" data-dx="0" data-dy="1" aria-label="↓">↓</button></div></div></details>';
   }
-  /* what the AI learns from: the account's Inspo (default) or one playlist, like in Clip; your own viral videos always count too */
+  /* what the AI learns from: the account's Inspo (default) or one playlist, like in Clip; your own viral videos always count too.
+     1 Dec 2026: through the shared text brain (accounts.js), like Clip: own viral first, then by views, each as its pattern. */
   function learnEx() {
     var pl = A && A.spPl, q = pl && S.lists ? S.lists().filter(function (z) { return z.id === pl; })[0] : null;
     if (!q) return W.StudioAcc.examplesOf ? W.StudioAcc.examplesOf(A) : [];
     var ids = {}; (q.items || []).forEach(function (i) { ids[i] = 1; });
+    if (W.StudioAcc.examplesOf) return W.StudioAcc.examplesOf(A, (S.sw() || []).filter(function (x) { return ids[x.id]; }), 30, 400, 200);
     return (S.sw() || []).filter(function (x) { return ids[x.id]; }).concat(A.myViral || []).filter(function (x) { return x.onscreen || x.hook || x.transcript; }).slice(0, 30)
       .map(function (x) { return {screen: String(x.onscreen || '').slice(0, 400), hook: x.hook || '', text: String(x.transcript || '').slice(0, 200)}; });
   }
   function styleDlg(x) {
     if (!S.dlg) return; x = x || {id: '', name: '', text: ''};
     S.dlg('<h2>' + esc(t('myStyle')) + '</h2><input id="spStN" class="vm-tx" style="min-height:0" maxlength="40" placeholder="' + esc(t('styleName')) + '" value="' + esc(x.name) + '">' +
-      '<textarea id="spStT" class="vm-tx" rows="7" placeholder="' + esc(t('stylePh')) + '">' + esc(x.text) + '</textarea>' +
+      '<textarea id="spStT" class="vm-tx" rows="7" placeholder="' + esc(t('stylePh')) + '">' + esc(x.text) + '</textarea>' + (StudioAcc.pocketField ? StudioAcc.pocketField('spStP', x) : '') +
       '<div class="vm-acts vm-st-acts"><button class="btn pri" id="spStS">' + esc(t('saveStyle')) + '</button>' + (x.id ? '<button class="btn" id="spStD">' + esc(t('delStyle')) + '</button>' : '') + '</div>');
     var g = function (id) { return D.getElementById(id); };
-    if (g('spStS')) g('spStS').onclick = function () { StudioAcc.styleSave({id: x.id, name: g('spStN').value, text: g('spStT').value}); S.dlgClose(); S.toast('✓'); SETO = true; paint(); };
+    if (g('spStS')) g('spStS').onclick = function () { StudioAcc.styleSave({id: x.id, name: g('spStN').value, text: g('spStT').value, pockets: g('spStP') ? g('spStP').value : undefined}); S.dlgClose(); S.toast('✓'); SETO = true; paint(); };
     if (g('spStD')) g('spStD').onclick = function () { if (!confirm(t('delStyle') + '?')) return; StudioAcc.styleDel(x.id); S.dlgClose(); SETO = true; paint(); };
     setTimeout(function () { var e = g(x.id ? 'spStT' : 'spStN'); if (e) e.focus(); }, 60);
   }
@@ -194,22 +196,24 @@
   function aiErr(e) { var m = String(e && e.message || ''); S.toast(m === 'sign_in' ? t('signIn') : m === 'limit' ? t('limit') : t('aiFail')); }
   function more(btn) {
     if (BUSY) return; BUSY = true; if (btn) { btn.disabled = true; btn.textContent = t('writing'); }
-    var ex = learnEx(), bio = W.StudioAcc.style ? W.StudioAcc.style() : '';
+    var ex = learnEx(), bio = W.StudioAcc.brief ? W.StudioAcc.brief() : W.StudioAcc.style ? W.StudioAcc.style() : '', pk = W.StudioAcc.lastPk ? W.StudioAcc.lastPk() : '';
     /* 1 Dec 2026 (Emmanuel: "just like in Clips"): new words only on the ticked videos, each in its own place; empty places (up to nine) are
        filled; unticked videos keep their text. One call writes them all. */
     var l = texts(), ids = selIds().slice(0, 12), empty = Math.min(12 - ids.length, Math.max(0, CAP - l.length)), n = ids.length + empty;
     if (!n) { BUSY = false; return paint(); }
     S.ai({action: 'spoken', bio: bio, examples: ex, n: n, avoid: l.slice(0, 40).map(function (x) { return x.text; }), lang: SL()}).then(function (j) {
       var got = (j.texts || []).slice(); if (!got.length) throw new Error('ai');
-      ids.forEach(function (id) { if (!got.length) return; var k = idxOf(id); if (k < 0) return; var nx = mkText(got.shift()); l.splice(k, 1, nx); if (SPSEL && SPSEL[id]) { delete SPSEL[id]; SPSEL[nx.id] = 1; } });
-      got.slice(0, Math.max(0, CAP - l.length)).forEach(function (s) { l.push(mkText(s)); });
+      ids.forEach(function (id) { if (!got.length) return; var k = idxOf(id); if (k < 0) return; var nx = mkText(got.shift(), pk); l.splice(k, 1, nx); if (SPSEL && SPSEL[id]) { delete SPSEL[id]; SPSEL[nx.id] = 1; } });
+      got.slice(0, Math.max(0, CAP - l.length)).forEach(function (s) { l.push(mkText(s, pk)); });
       save();
     }).catch(aiErr).then(function () { BUSY = false; paint(); });
   }
   /* the grid holds up to nine videos; which ones ✨ New texts rewrites: the ticked ones; with nothing ticked by hand, the ones not filmed
      yet (all nine once all are filmed), like Clip's parts not saved yet */
   var CAP = 9, SPSEL = null, OLDO = false;
-  function mkText(s) { return {id: 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), text: s, at: Date.now()}; }
+  function mkText(s, pk) { var o = {id: 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), text: s, at: Date.now()}; if (pk) o.pk = pk; return o; }
+  /* a saved video's text is a win: the text brain sends it back as your taste next time */
+  function won(x) { if (x && x.text && W.StudioAcc.win) W.StudioAcc.win(x.text, 'spoken', x.pk); }
   function idxOf(id) { var l = texts(); for (var k = 0; k < l.length; k++) if (l[k].id === id) return k; return -1; }
   function selIds0() { var l = texts().slice(0, CAP), w = l.filter(function (x) { return !x.done && !takeOf(x.id); }); return (w.length ? w : l).map(function (x) { return x.id; }); }
   function selIds() { if (!SPSEL) return selIds0(); return texts().filter(function (x) { return SPSEL[x.id]; }).map(function (x) { return x.id; }); }
@@ -217,10 +221,10 @@
      one new text in the account's style takes this text's place (its notes go with the old text) */
   function newText(i, done) {
     if (BUSY) return; var x = texts()[i]; if (!x) return; BUSY = true; S.toast(t('writing'));
-    var ex = learnEx(), bio = W.StudioAcc.style ? W.StudioAcc.style() : '';
+    var ex = learnEx(), bio = W.StudioAcc.brief ? W.StudioAcc.brief() : W.StudioAcc.style ? W.StudioAcc.style() : '', pk = W.StudioAcc.lastPk ? W.StudioAcc.lastPk() : '';
     S.ai({action: 'spoken', bio: bio, examples: ex, n: 1, avoid: texts().slice(0, 40).map(function (y) { return y.text; }), lang: SL()}).then(function (j) {
       var nt = (j.texts || [])[0]; if (!nt) throw new Error('ai');
-      var nx = mkText(nt); texts().splice(i, 1, nx); if (SPSEL && SPSEL[x.id]) { delete SPSEL[x.id]; SPSEL[nx.id] = 1; } save();
+      var nx = mkText(nt, pk); texts().splice(i, 1, nx); if (SPSEL && SPSEL[x.id]) { delete SPSEL[x.id]; SPSEL[nx.id] = 1; } save();
     }).catch(aiErr).then(function () { BUSY = false; if (done) done(); paint(); });
   }
   /* the text as it sits on the video (DOM): white, bold, a dark outline, centred near the top */
@@ -995,7 +999,7 @@
     if (need.length) { need.forEach(function (k) { k.wait = false; }); return makeNow(need[0]); }
     var ready = list.filter(function (k) { return k.out || k.err; });
     return share(ready.map(function (k, i) { return fileOf(k.out || k.raw, k.out ? 'video' + (i + 1) : 'original' + (i + 1)); })).then(function (ok) {
-      if (!ok) return false; ready.forEach(function (k) { k.saved = Date.now(); takePut(k); var x = texts().filter(function (y) { return y.id === k.textId; })[0]; if (x) x.done = Date.now(); showTake(k); });
+      if (!ok) return false; ready.forEach(function (k) { k.saved = Date.now(); takePut(k); var x = texts().filter(function (y) { return y.id === k.textId; })[0]; if (x) { x.done = Date.now(); won(x); } showTake(k); });
       save(); S.toast(ready.some(function (k) { return !k.out; }) ? t('savedRaw') : t('saved')); paint(); return true; });
   }
   /* a phone without the background way: made now, from this tap (it plays the sound), then Save is one more tap */
@@ -1058,7 +1062,7 @@
     if (navigator.canShare && navigator.canShare({files: files})) return navigator.share({files: files}).then(function () { return true; }, function (e) { return e && e.name === 'NotAllowedError' ? dl() : false; });
     return Promise.resolve(dl());
   }
-  function markDone() { var x = REC && texts()[REC.i]; if (x) { x.done = Date.now(); save(); } }
+  function markDone() { var x = REC && texts()[REC.i]; if (x) { x.done = Date.now(); won(x); save(); } }
 
   /* ---------- edit by transcript (like Descript), and by hand when the AI or the sound is missing ---------- */
   /* the speech in a recording: 20 ms loudness steps; quiet for 0.25 s or more is a pause; pieces shorter than 0.15 s are noise */
@@ -1218,6 +1222,7 @@
     if (k === 'sty') { var Y2 = StudioAcc.styles ? StudioAcc.styles() : {list: [], sel: ''}, sid = b.dataset.id, sx = Y2.list.filter(function (x) { return x.id === sid; })[0];
       if (!sid) return styleDlg(null); if (sid === Y2.sel) return styleDlg(sx); if (StudioAcc.styleUse) StudioAcc.styleUse(sid); SETO = true; return paint(); }
     if (k === 'sppl') { A.spPl = b.dataset.id || ''; save(); SETO = true; return paint(); }
+    if (k === 'pk') { if (StudioAcc.pocketUse) StudioAcc.pocketUse(b.dataset.id); SETO = true; return paint(); }
     if (k === 'spttlon') { var T1 = TTL(); T1.on = !T1.on; save(); SETO = true; return paint(); }
     if (k === 'spttlcol') { var T2 = TTL(); T2.col = (T2.col || '#000000') === '#000000' ? '#ffffff' : '#000000'; save(); SETO = true; return paint(); }
     if (k === 'spmv') { var P2 = POS(); if (b.dataset.c === '1') { P2.x = POS0.x; P2.y = POS0.y; } else { P2.x = Math.max(0.42, Math.min(0.58, P2.x + (+b.dataset.dx || 0) * 0.03)); P2.y = Math.max(0.06, Math.min(0.85, P2.y + (+b.dataset.dy || 0) * 0.025)); } setPos(P2); save(); SETO = true; return paint(); }

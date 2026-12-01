@@ -140,7 +140,7 @@
   function tkey(c) { return JSON.stringify([c.start, c.end, String(c.text || '').trim()]); }
   st.used.forEach(function (u) { if (u && u.c && !u.t) u.t = tkey(u.c); });
   function isUsed(c) { if (!c || !String(c.text || '').trim()) return false; var k = tkey(c), id = st.sess && st.sess.id; return st.used.some(function (u) { return u.roll === id && u.t === k; }); }
-  function markUsed(idxs) { var now = Date.now(); idxs.forEach(function (i) { var c = st.sess.clips[i], k = ckey(c), tk = tkey(c); if (st.used.some(function (u) { return u.roll === st.sess.id && u.t === tk; })) { st.used.forEach(function (u) { if (u.roll === st.sess.id && u.t === tk) u.ts = now; }); return; } st.used.unshift({roll: st.sess.id, k: k, t: tk, ts: now, c: JSON.parse(JSON.stringify(c))}); }); st.used = st.used.slice(0, 300); SELSET = null; keep(); refresh(); }
+  function markUsed(idxs) { var now = Date.now(); idxs.forEach(function (i) { var c = st.sess.clips[i], k = ckey(c), tk = tkey(c); if (c && c.text && W.StudioAcc && StudioAcc.win) StudioAcc.win(c.text, 'clip', c.pk); if (st.used.some(function (u) { return u.roll === st.sess.id && u.t === tk; })) { st.used.forEach(function (u) { if (u.roll === st.sess.id && u.t === tk) u.ts = now; }); return; } st.used.unshift({roll: st.sess.id, k: k, t: tk, ts: now, c: JSON.parse(JSON.stringify(c))}); }); st.used = st.used.slice(0, 300); SELSET = null; keep(); refresh(); }
   if (st.sess && st.sess.id && !st.cuts[st.sess.id]) st.cuts[st.sess.id] = st.sess.clips;   /* the one session of the first version becomes that B-roll's parts */
   if (st.sess && st.cuts[st.sess.id]) st.sess = {id: st.sess.id, clips: st.cuts[st.sess.id]};
   function keep() { try { localStorage.setItem(SKEY, JSON.stringify({sel: st.sel, pl: st.pl, lang: st.lang, sess: st.sess ? {id: st.sess.id} : null, cuts: st.cuts, used: st.used, pref: st.pref, title: st.title})); } catch (e) { } }
@@ -246,13 +246,20 @@
     /* 25 Nov 2026 (Emmanuel: "how does it learn from the viral text in the playlists ... I don't want this to become a guessing game"):
        each playlist video gives the AI its text on screen first (for B-roll posts that IS the viral text), then its hook and what is
        said. Before, the text on screen was not sent at all. */
-    return (S.sw() || []).filter(function (x) { return ids[x.id]; }).filter(function (x) { return x.onscreen || x.hook || x.transcript; }).slice(0, 20).map(function (x) {
+    /* 1 Dec 2026: through the shared text brain (accounts.js): your own viral videos, then the playlist by views, each as its pattern
+       (text on screen, hook, structure + why it worked) instead of a raw transcript */
+    var src = (S.sw() || []).filter(function (x) { return ids[x.id]; });
+    if (W.StudioAcc && StudioAcc.examplesOf) return StudioAcc.examplesOf(null, src, 20, 500, 260);
+    return src.filter(function (x) { return x.onscreen || x.hook || x.transcript; }).slice(0, 20).map(function (x) {
       return {screen: String(x.onscreen || '').slice(0, 500), hook: x.hook || '', text: (x.transcript || (x.strategy || []).join(' ') || '').slice(0, 260), views: x.views || 0}; });
   }
+  /* what the AI is told about you for one batch: one pocket (picked or in turn), your style, and the texts you saved before */
+  function brief() { return W.StudioAcc && StudioAcc.brief ? StudioAcc.brief() : styleText(); }
   function write(clips) {
     busy = true; refresh();
-    return S.ai({action: 'captions', bio: styleText(), examples: examples(), clips: clips.map(function (c) { return {sec: c.sec, style: c.style}; }), lang: st.lang})
-      .then(function (j) { st.aiNote = ''; (j.texts || []).forEach(function (x, i) { if (clips[i] && x) { clips[i].text = x; delete clips[i].orig; clampClip(clips[i]); delete made[st.sess.clips.indexOf(clips[i])]; } }); }, function (e) { st.aiNote = t('aiWhy', whyOf(e)); S.toast(st.aiNote); })
+    var bio = brief(), pk = W.StudioAcc && StudioAcc.lastPk ? StudioAcc.lastPk() : '';
+    return S.ai({action: 'captions', bio: bio, examples: examples(), clips: clips.map(function (c) { return {sec: c.sec, style: c.style}; }), lang: st.lang})
+      .then(function (j) { st.aiNote = ''; (j.texts || []).forEach(function (x, i) { if (clips[i] && x) { clips[i].text = x; clips[i].pk = pk; delete clips[i].orig; clampClip(clips[i]); delete made[st.sess.clips.indexOf(clips[i])]; } }); }, function (e) { st.aiNote = t('aiWhy', whyOf(e)); S.toast(st.aiNote); })
       .then(function () { busy = false; keep(); refresh(); });
   }
   function whyOf(e) { var m = String(e && e.message || ''); return m === 'busy' ? t('busy') : m === 'limit' ? t('limit') : (m === 'owner_only' || m === 'sign_in') ? t('owner') : /fetch|network|load/i.test(m) ? t('net') : (e && e.detail ? String(e.detail).slice(0, 120) : m || 'error'); }
@@ -588,6 +595,7 @@
     if (k === 'rm') { e.stopPropagation(); if (!confirm(t('del'))) return; var id = b.dataset.id; rolls = rolls.filter(function (r) { return r.id !== id; }); if (st.sel === id) st.sel = ''; if (st.sess && st.sess.id === id) st.sess = null; keep(); bDel(id).then(paint, paint); return; }
     if (k === 'sel') { useRoll(b.dataset.id); FR = []; refresh(); return; }
     if (k === 'pl') { st.pl = b.dataset.id; keep(); return refresh(); }
+    if (k === 'pk') { if (StudioAcc.pocketUse) StudioAcc.pocketUse(b.dataset.id); return refresh(); }
     if (k === 'sty') { var A2 = StudioAcc.styles(), sid = b.dataset.id, sx = A2.list.filter(function (x) { return x.id === sid; })[0];
       if (!sid) return styleDlg(null); if (sid === A2.sel) return styleDlg(sx); StudioAcc.styleUse(sid); return refresh(); }
     if (k === 'tsel') { var ti = +b.dataset.i; if (!SELSET) { SELSET = {}; selIdx0().forEach(function (x) { SELSET[x] = 1; }); } if (SELSET[ti]) delete SELSET[ti]; else SELSET[ti] = 1; return refresh(); }
@@ -610,7 +618,7 @@
     if (k === 'again') return write(st.sess.clips);
     if (k === 'open') { cur = +b.dataset.i; view = 'edit'; return paint(); }
     if (k === 'prev' || k === 'next') { var n = st.sess.clips.length; cur = (cur + (k === 'next' ? 1 : -1) + n) % n; return paint(); }
-    if (k === 'aione') { var c1 = st.sess.clips[cur]; b.disabled = true; b.textContent = t('writing'); return S.ai({action: 'captions', bio: styleText(), examples: examples(), clips: [{sec: c1.sec, style: c1.style}], lang: st.lang}).then(function (j) { if (j.texts && j.texts[0]) { c1.text = j.texts[0]; delete c1.orig; delete made[cur]; keep(); } paint(); }, function (e) { S.toast(t('aiWhy', whyOf(e))); paint(); }); }
+    if (k === 'aione') { var c1 = st.sess.clips[cur]; b.disabled = true; b.textContent = t('writing'); var bio1 = W.StudioAcc && StudioAcc.brief ? StudioAcc.brief(c1.pk != null ? c1.pk : undefined) : styleText(), pk1 = W.StudioAcc && StudioAcc.lastPk ? StudioAcc.lastPk() : ''; return S.ai({action: 'captions', bio: bio1, examples: examples(), clips: [{sec: c1.sec, style: c1.style}], lang: st.lang}).then(function (j) { if (j.texts && j.texts[0]) { c1.text = j.texts[0]; c1.pk = pk1; delete c1.orig; delete made[cur]; keep(); } paint(); }, function (e) { S.toast(t('aiWhy', whyOf(e))); paint(); }); }
     if (k === 'trc') { var c2 = st.sess.clips[cur]; if (!c2.text) return; var src = c2.orig != null ? c2.orig : c2.text; b.disabled = true; return S.ai({action: 'translate', text: src, to: b.dataset.l}).then(function (j) { if (c2.orig == null) c2.orig = c2.text; c2.text = j.text || c2.text; delete made[cur]; keep(); paint(); }, function (e) { S.toast(t('aiWhy', whyOf(e))); paint(); }); }
     if (k === 'trundo') { var c3 = st.sess.clips[cur]; if (c3.orig != null) { c3.text = c3.orig; delete c3.orig; delete made[cur]; keep(); } return paint(); }
     if (k === 'lib') return libOpen();
@@ -746,15 +754,15 @@
     var A = W.StudioAcc && StudioAcc.styles ? StudioAcc.styles() : null; if (!A) return '';
     return '<div class="vm-row2"><span class="vm-l2">' + esc(t('myStyle')) + '</span></div><div class="vm-chips vm-plc">' +
       A.list.map(function (x) { return '<button class="pill' + (x.id === A.sel ? ' acc' : '') + '" data-vm="sty" data-id="' + esc(x.id) + '" aria-pressed="' + (x.id === A.sel) + '" title="' + esc(x.text.slice(0, 200)) + '">' + (x.id === A.sel ? '✓ ' : '') + esc(x.name) + '</button>'; }).join('') +
-      '<button class="pill" data-vm="sty" data-id="">' + esc(t('newStyle')) + '</button></div>';
+      '<button class="pill" data-vm="sty" data-id="">' + esc(t('newStyle')) + '</button></div>' + (StudioAcc.pocketRow ? StudioAcc.pocketRow('data-vm') : '');
   }
   function styleDlg(x) {
     if (!S.dlg) return; x = x || {id: '', name: '', text: ''};
     S.dlg('<h2>' + esc(t('myStyle')) + '</h2><input id="vmStN" class="vm-tx" style="min-height:0" maxlength="40" placeholder="' + esc(t('styleName')) + '" value="' + esc(x.name) + '">' +
-      '<textarea id="vmStT" class="vm-tx" rows="7" placeholder="' + esc(t('stylePh')) + '">' + esc(x.text) + '</textarea>' +
+      '<textarea id="vmStT" class="vm-tx" rows="7" placeholder="' + esc(t('stylePh')) + '">' + esc(x.text) + '</textarea>' + (StudioAcc.pocketField ? StudioAcc.pocketField('vmStP', x) : '') +
       '<div class="vm-acts vm-st-acts"><button class="btn pri" id="vmStS">' + esc(t('saveStyle')) + '</button>' + (x.id ? '<button class="btn" id="vmStD">' + esc(t('delStyle')) + '</button>' : '') + '</div>');
     var g = function (id) { return D.getElementById(id); };
-    if (g('vmStS')) g('vmStS').onclick = function () { StudioAcc.styleSave({id: x.id, name: g('vmStN').value, text: g('vmStT').value}); S.dlgClose(); S.toast('✓'); refresh(); };
+    if (g('vmStS')) g('vmStS').onclick = function () { StudioAcc.styleSave({id: x.id, name: g('vmStN').value, text: g('vmStT').value, pockets: g('vmStP') ? g('vmStP').value : undefined}); S.dlgClose(); S.toast('✓'); refresh(); };
     if (g('vmStD')) g('vmStD').onclick = function () { if (!confirm(t('delStyle') + '?')) return; StudioAcc.styleDel(x.id); S.dlgClose(); refresh(); };
     setTimeout(function () { var e = g(x.id ? 'vmStT' : 'vmStN'); if (e) e.focus(); }, 60);
   }

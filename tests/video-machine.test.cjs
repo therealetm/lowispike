@@ -25,7 +25,8 @@ test('B-rolls stay on the phone; the video is made on the phone and saved throug
   assert.match(js, /navigator\.share\(\{files: files\}\)/); assert.doesNotMatch(js, /storage\.from\(|\.upload\(/);
 });
 test('the AI writes from the creator\'s style and the picked playlist; owner only on the server', () => {
-  assert.match(js, /S\.ai\(\{action: 'captions', bio: styleText\(\), examples: examples\(\)/);
+  /* changed 1 Dec 2026: the bio is the text brain's brief (one pocket, the style, the texts you saved) */
+  assert.match(js, /var bio = brief\(\), pk = [^\n]*\n\s*return S\.ai\(\{action: 'captions', bio: bio, examples: examples\(\)/);
   const f = R('supabase/functions/studio-ai/index.ts');
   /* changed 25 Nov 2026 (Emmanuel: "Why would I be owner only? I'm doing this so people can also use this exact thing like me"): every
      signed-in person, with their own daily limit */

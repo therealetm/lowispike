@@ -16,6 +16,9 @@
   var D = document, KEY = 'lowi.studio.accounts.v1', esc = S.esc, $ = S.$, L = S.L;
   var W = {
     accounts: ['Accounts', 'Accounts', 'Cuentas'], myAcc: ['My account', 'Mein Account', 'Mi cuenta'], makeV: ['Make videos from a clip', 'Videos aus einem Clip machen', 'Crear vídeos de un clip'], makeS: ['Pick a video, it is cut into short posts with text', 'Wähl ein Video, es wird zu kurzen Posts mit Text', 'Elige un vídeo, se corta en posts cortos con texto'], linkW: ['Words from a link', 'Worte aus einem Link', 'Palabras de un enlace'], linkS: ['Paste a TikTok link, get what is said and shown', 'TikTok-Link einfügen, sehen was gesagt und gezeigt wird', 'Pega un enlace de TikTok y ve lo que se dice y se muestra'], switchT: ['Switch account', 'Account wechseln', 'Cambiar de cuenta'], addAcc: ['Add account', 'Account hinzufügen', 'Añadir cuenta'],
+    topic: ['Topic', 'Thema', 'Tema'], rotate: ['↻ In turn', '↻ Abwechselnd', '↻ Por turnos'], allTopics: ['All', 'Alle', 'Todos'],
+    pocketsL: ['Pockets: your topics and pain points, one per line', 'Pockets: deine Themen und Pain Points, eins pro Zeile', 'Pockets: tus temas y puntos de dolor, uno por línea'],
+    pocketsPh: ['food\nloneliness\nbeing ambitious', 'Essen\nEinsamkeit\nehrgeizig sein', 'comida\nsoledad\nser ambicioso'],
     cloudLater: ['Saved on this phone. The cloud copy will follow.', 'Auf diesem Handy gespeichert. Die Cloud-Kopie folgt.', 'Guardado en este móvil. La copia en la nube llegará.'],
     trTo: ['Translate into', 'Übersetzen in', 'Traducir a'], trAny: ['Any language', 'Jede Sprache', 'Cualquier idioma'], trGo: ['Translate', 'Übersetzen', 'Traducir'],
     trWait: ['Translating…', 'Übersetze…', 'Traduciendo…'], trFail: ['Could not translate. Try again.', 'Übersetzen ging nicht. Nochmal versuchen.', 'No se pudo traducir. Inténtalo de nuevo.'],
@@ -354,17 +357,57 @@
     if (v === undefined) return c ? c.text : (a.style || '');
     if (!c) { c = {id: 's' + Date.now().toString(36), name: 'My style', text: ''}; styleList(a).push(c); a.styleId = c.id; }
     c.text = String(v).slice(0, 4000); a.style = c.text; persist(); return c.text; }
-  function styles() { var a = cur(); return a ? {list: styleList(a).map(function (x) { return {id: x.id, name: x.name, text: x.text}; }), sel: (styleCur(a) || {}).id || ''} : {list: [], sel: ''}; }
+  function styles() { var a = cur(); return a ? {list: styleList(a).map(function (x) { return {id: x.id, name: x.name, text: x.text, pockets: (x.pockets || []).slice()}; }), sel: (styleCur(a) || {}).id || ''} : {list: [], sel: ''}; }
   function styleUse(id) { var a = cur(); if (!a) return; if (styleList(a).some(function (x) { return x.id === id; })) { a.styleId = id; a.style = styleCur(a).text; persist(); } }
   function styleSave(o) { var a = cur(); if (!a || !o) return ''; var l = styleList(a), x = o.id && l.filter(function (y) { return y.id === o.id; })[0];
     if (!x) { x = {id: 's' + Date.now().toString(36)}; l.push(x); }
-    x.name = String(o.name || '').trim().slice(0, 40) || ('Style ' + l.length); x.text = String(o.text || '').slice(0, 4000); a.styleId = x.id; a.style = x.text; persist(); return x.id; }
+    x.name = String(o.name || '').trim().slice(0, 40) || ('Style ' + l.length); x.text = String(o.text || '').slice(0, 4000); if (o.pockets !== undefined) x.pockets = Array.isArray(o.pockets) ? pocketsIn(o.pockets.join('\n')) : pocketsIn(o.pockets); a.styleId = x.id; a.style = x.text; persist(); return x.id; }
   function styleDel(id) { var a = cur(); if (!a) return; a.styles = styleList(a).filter(function (x) { return x.id !== id; }); if (a.styleId === id) a.styleId = a.styles[0] ? a.styles[0].id : ''; a.style = (styleCur(a) || {}).text || ''; persist(); }
   function addDraft(txt) { var a = cur(); txt = String(txt || '').trim(); if (!a || !txt) return false; a.drafts = a.drafts || []; a.drafts.unshift({id: 'd' + Date.now().toString(36), text: txt.slice(0, 4000), ts: Date.now()}); persist(); DV = true; S.render(); return true; }
-  /* the viral examples the AI learns from for this account: its inspo videos (text on screen first) and its own viral videos */
-  function examplesOf(a) { a = a || cur(); if (!a) return []; return items(S.sw()).concat(a.myViral || []).filter(function (x) { return x.onscreen || x.hook || x.transcript; }).slice(0, 30)
-    .map(function (x) { return {screen: String(x.onscreen || '').slice(0, 400), hook: x.hook || '', text: String(x.transcript || '').slice(0, 200)}; }); }
-  window.StudioAcc = {cur: cur, save: persist, examplesOf: examplesOf, render: render, items: items, addBtn: addBtn, addTo: addTo, cloud: cloud, addDraft: addDraft, style: style, styles: styles, styleUse: styleUse, styleSave: styleSave, styleDel: styleDel};
+  /* the viral examples the AI learns from for this account: its own viral videos and its inspo videos (text on screen first) */
+  /* 1 Dec 2026 (Emmanuel: "the more I feed it, the more it learns and actually does these texts really, really good, so that the things
+     that are generated have higher potential to go viral ... if you have a smarter way to connect this ... just apply it"): the text
+     brain, one path for Clip and Spoken.
+     - Patterns, not transcripts: each viral video goes to the AI as its text on screen, its hook and the structure the AI already wrote
+       when it was saved to the Swipe file (strategy steps + why it worked), instead of a raw cut of what is said. It copies the
+       structure, never the words, and more videos fit.
+     - The strongest first: your own viral videos, then the rest by views, so a bigger Swipe file gives better examples, not just more.
+     - Pockets: each style keeps its topics / pain points (one per line). Each generation writes about ONE pocket (the one you pick, or
+       the next one in turn), so a batch is focused instead of a blur of the whole style.
+     - Wins: the texts you actually save (Clip parts, Spoken videos) are kept per account (the last 30) and sent back as "my taste":
+       match this voice and level, never repeat. The saved text is your final version, so your edits are learned too. */
+  function patOf(x, n) { var s = (Array.isArray(x.strategy) ? x.strategy : []).filter(Boolean).join(' → '), w = String(x.why || '').trim();
+    return (s ? '[structure] ' + s + (w ? ' [why it worked] ' + w : '') : String(x.transcript || '')).slice(0, n); }
+  function learnSet(own, sw, max, scrN, txN) {
+    var seen = {}, ok = function (x) { var k = x && (x.id || x.link || x.hook || x.onscreen); if (!x || !(x.onscreen || x.hook || x.transcript || (Array.isArray(x.strategy) && x.strategy.length)) || seen[k]) return false; seen[k] = 1; return true; };
+    var rest = (sw || []).filter(ok).map(function (x, i) { return {x: x, i: i}; }).sort(function (p, q) { return (Number(q.x.views) || 0) - (Number(p.x.views) || 0) || p.i - q.i; }).map(function (p) { return p.x; });
+    return (own || []).slice(-10).reverse().filter(ok).concat(rest).slice(0, max || 30).map(function (x) {
+      return {screen: String(x.onscreen || '').slice(0, scrN || 400), hook: String(x.hook || '').slice(0, 200), text: patOf(x, txN || 200), views: Number(x.views) || 0}; }); }
+  function examplesOf(a, src, max, scrN, txN) { a = a || cur(); if (!a) return []; return learnSet(a.myViral || [], src || items(S.sw()), max || 30, scrN || 400, txN || 200); }
+  function pockets(a) { a = a || cur(); var c = a && styleCur(a); return c && Array.isArray(c.pockets) ? c.pockets : []; }
+  function pocketsIn(v) { return String(v || '').split(/\n|;/).map(function (x) { return x.replace(/^\s*[-•*·\d.)]+\s*/, '').trim().slice(0, 80); }).filter(Boolean).slice(0, 20); }
+  function pocketUse(v) { var a = cur(); if (!a) return; a.pocket = String(v || ''); persist(); }
+  function pocketSel(a) { a = a || cur(); var l = pockets(a), p = (a && a.pocket) || ''; return p === '*' || l.indexOf(p) >= 0 ? p : ''; }
+  /* '' = take turns through the pockets, '*' = all of the style at once (as before), else that one pocket */
+  function pocketNext(peek) { var a = cur(), l = pockets(a), p = pocketSel(a); if (!a || !l.length || p === '*') return ''; if (p) return p;
+    var i = (a.pocketI || 0) % l.length; if (!peek) { a.pocketI = i + 1; persist(); } return l[i]; }
+  var LASTPK = '';
+  function brief(pk) { var a = cur(); if (!a) return ''; var p = pk === undefined ? pocketNext() : pk; LASTPK = p || '';
+    var head = p ? 'TOPIC FOR THIS BATCH: ' + p + '\n(Write every text about this one pocket of my niche. The rest below is who I am and how I sound.)\n\n' : '';
+    var body = String(style() || '').slice(0, 2300 - head.length), wins = a.wins || [], room = 2950 - head.length - body.length, tail = '';
+    var ws = wins.filter(function (w) { return p && w.p === p; }).concat(wins.filter(function (w) { return !p || w.p !== p; }));
+    if (ws.length && room > 160) { tail = '\n\nTexts I already made and kept (my taste: match this voice and level, never repeat or reword them):';
+      ws.some(function (w) { var l = '\n- ' + String(w.t).replace(/\s*\n+\s*/g, ' / ').slice(0, 200); if (tail.length + l.length > room) return true; tail += l; return false; }); }
+    return head + body + tail; }
+  function lastPk() { return LASTPK; }
+  function win(text, src, pk) { var a = cur(); text = String(text || '').trim().slice(0, 300); if (!a || !text) return;
+    a.wins = (a.wins || []).filter(function (w) { return w.t !== text; }); a.wins.unshift({t: text, s: src || '', p: pk || '', ts: Date.now()}); a.wins = a.wins.slice(0, 30); persist(); }
+  /* the pocket chips under My style (Clip and Spoken share them); attr is that screen's data attribute */
+  function pocketRow(attr) { var a = cur(), l = pockets(a); if (!l.length) return ''; var p = pocketSel(a), nx = pocketNext(true);
+    var b = function (v, lbl) { var on = p === v; return '<button class="pill' + (on ? ' acc' : '') + '" ' + attr + '="pk" data-id="' + esc(v) + '" aria-pressed="' + on + '">' + (on ? '✓ ' : '') + esc(lbl) + '</button>'; };
+    return '<div class="vm-row2"><span class="vm-l2">' + esc(t('topic')) + '</span></div><div class="vm-chips vm-plc">' + b('', t('rotate') + (!p && nx ? ' · ' + nx : '')) + b('*', t('allTopics')) + l.map(function (x) { return b(x, x); }).join('') + '</div>'; }
+  function pocketField(id, x) { return '<label class="vm-l2" for="' + id + '">' + esc(t('pocketsL')) + '</label><textarea id="' + id + '" class="vm-tx" rows="4" placeholder="' + esc(t('pocketsPh')) + '">' + esc(((x && x.pockets) || []).join('\n')) + '</textarea>'; }
+  window.StudioAcc = {cur: cur, save: persist, examplesOf: examplesOf, brief: brief, lastPk: lastPk, win: win, pockets: pockets, pocketUse: pocketUse, pocketRow: pocketRow, pocketField: pocketField, render: render, items: items, addBtn: addBtn, addTo: addTo, cloud: cloud, addDraft: addDraft, style: style, styles: styles, styleUse: styleUse, styleSave: styleSave, styleDel: styleDel};
   if (S.tab() === 'profile') S.render();
   /* 30 Nov 2026, evening: Home's shortcut bubbles open studio/#rec (the Spoken camera, on the next text not filmed yet) and studio/#broll */
   (function deep() {

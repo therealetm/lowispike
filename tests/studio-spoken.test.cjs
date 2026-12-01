@@ -22,7 +22,8 @@ test('Spoken sits next to Inspo and B-rolls and shows the texts over the person\
 
 test('the texts are written in the creator\'s style and in the exact shape of the viral examples (inspo + their own viral videos)', () => {
     assert.match(SP, /S\.ai\(\{action: 'spoken', bio: bio, examples: ex, n: n, avoid:/);
-    assert.match(ACC, /function examplesOf\(a\) \{[^\n]*items\(S\.sw\(\)\)\.concat\(a\.myViral \|\| \[\]\)/);
+    /* changed 1 Dec 2026: through the shared text brain (own viral videos first, then the Inspo / playlist by views) */
+    assert.match(ACC, /function examplesOf\(a, src, max, scrN, txN\) \{[^\n]*learnSet\(a\.myViral \|\| \[\], src \|\| items\(S\.sw\(\)\)/);
     assert.match(AI, /function shape\(list: string\[\]\)/);
     assert.match(AI, /Stay inside that shape\./);
     assert.match(AI, /spoken: \[0, 20\], transcribe: \[0, 40\], edit: \[0, 20\]/, 'everyone signed in, with a daily limit (the owner has none)');

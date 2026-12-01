@@ -60,6 +60,12 @@
     savedRaw: ['Saved with your voice. This phone could not put the text in: add it on TikTok.', 'Mit deiner Stimme gespeichert. Den Text konnte dieses Handy nicht einbauen: füg ihn auf TikTok hinzu.', 'Guardado con tu voz. Este móvil no pudo poner el texto: añádelo en TikTok.'],
     undo: ['Undo', 'Zurück', 'Deshacer'], del: ['Delete', 'Löschen', 'Borrar'], cutHere: ['Cut here', 'Hier schneiden', 'Cortar aquí'], words: ['Your words', 'Deine Wörter', 'Tus palabras'], pause: ['Pause', 'Pause', 'Pausa'],
     cutB: ['Swipe to the end of the part, then ✂︎ again.', 'Wisch zum Ende des Teils, dann nochmal ✂︎.', 'Desliza hasta el final de la parte y toca ✂︎ otra vez.'], cutSame: ['Swipe first, then ✂︎ again.', 'Erst wischen, dann nochmal ✂︎.', 'Desliza primero y luego ✂︎ otra vez.'], noPause: ['No pause there.', 'Da ist keine Pause.', 'Ahí no hay pausa.'],
+    auto: ['Auto-edit', 'Auto-Schnitt', 'Auto-edición'], fillersN: ['Fillers', 'Füllwörter', 'Muletillas'], pausesN: ['Pauses', 'Pausen', 'Pausas'],
+    autoDone: ['Cut {n}: fillers, pauses, stutters and repeated takes. Undo brings it all back.', 'Geschnitten: {n}. Füllwörter, Pausen, Stotterer und doppelte Takes. Zurück holt alles wieder.', 'Cortado: {n}. Muletillas, pausas, tartamudeos y tomas repetidas. Deshacer lo recupera todo.'],
+    autoNone: ['Nothing to cut. It already sounds clean.', 'Nichts zu schneiden. Klingt schon sauber.', 'Nada que cortar. Ya suena limpio.'],
+    filDone: ['{n} fillers removed.', '{n} Füllwörter entfernt.', '{n} muletillas quitadas.'], pauDone: ['{n} pauses shortened.', '{n} Pausen gekürzt.', '{n} pausas acortadas.'],
+    allGone: ['Already removed.', 'Schon entfernt.', 'Ya quitado.'], bigger: ['Show more words', 'Mehr Wörter zeigen', 'Ver más palabras'], smaller: ['Show the video bigger', 'Video größer zeigen', 'Ver el vídeo más grande'],
+    keyHint: ['Yellow: filler · Red: said twice, the better take stays · ❚❚ long pause', 'Gelb: Füllwort · Rot: doppelt gesagt, der bessere Take bleibt · ❚❚ lange Pause', 'Amarillo: muletilla · Rojo: dicho dos veces, se queda la mejor toma · ❚❚ pausa larga'],
     setS: ['Settings', 'Einstellungen', 'Ajustes'],
     /* 1 Dec 2026 (Emmanuel: "just duplicate the one from clips and put it into spoken"): the same words as the Clip remote */
     learn: ['Learn the style from', 'Stil lernen von', 'Aprender el estilo de'], inspoDef: ['⭐ Inspo', '⭐ Inspo', '⭐ Inspo'], plN: ['{p} videos', '{p} Videos', '{p} vídeos'],
@@ -1108,11 +1114,12 @@
      between two words, then Delete. Undo takes back the last cut. Cuts are kept as source-time ranges; the kept video is everything else. */
   function edit() {
     var R = REC; if (!R || !R.blob) return;
-    ED = {words: [], cuts: [], hist: [], sel: null, mark: null, buf: null, rms: null, st: t('listen'), J: null, dur: R.ms / 1000};
+    ED = {words: [], cuts: [], hist: [], sel: null, mark: null, buf: null, rms: null, pcs: null, an: null, big: false, st: t('listen'), J: null, dur: R.ms / 1000};
     R.el.className = 'sp-rec sp-editing';
     R.el.innerHTML = '<div class="sp-ed"><div class="sp-edtop"><button class="sp-ic" data-sp="edback" aria-label="' + esc(t('back')) + '">‹</button><span id="spDur"></span><span class="sp-ic sp-ghost"></span></div>' +
       '<div class="sp-edvw" data-sp="edpp"><div class="sp-cam' + (R.mir ? ' mir' : '') + '"><video class="sp-edv" src="' + R.url + '" playsinline preload="auto"></video></div>' + overlay(cur().text) + '<span class="sp-ppi" aria-hidden="true">▶</span></div>' +
-      '<div class="sp-words" id="spWords" role="group" aria-label="' + esc(t('words')) + '"></div>' +
+      '<div class="sp-wbox"><div class="sp-words" id="spWords" role="group" aria-label="' + esc(t('words')) + '"></div><button class="sp-wbig" data-sp="edbig" id="spBig" aria-label="' + esc(t('bigger')) + '">⤢</button></div>' +
+      '<div class="sp-ai" id="spAi"><button class="sp-auto" data-sp="edauto" id="spAuto" disabled><span>✨</span>' + esc(t('auto')) + '</button><button class="sp-chip" data-sp="edfil" id="spFil" disabled>' + esc(t('fillersN')) + ' <b>0</b></button><button class="sp-chip" data-sp="edpau" id="spPau" disabled>❚❚ ' + esc(t('pausesN')) + ' <b>0</b></button></div>' +
       '<div class="sp-edpl"><button class="sp-pl" data-sp="edpp" id="spPl" aria-label="▶">▶</button><span id="spTm">0:00 / 0:00</span></div>' +
       '<div class="sp-tl"><div class="sp-tls" id="spTl" aria-label="' + esc(t('where')) + '"><div class="sp-tli" id="spTli"></div></div><i class="sp-tlph" aria-hidden="true"></i></div>' +
       '<div class="sp-edbar"><button class="sp-eb" data-sp="edundo" id="spUndo" aria-label="' + esc(t('undo')) + '"><span>↶</span><small>' + esc(t('undo')) + '</small></button>' +
@@ -1130,7 +1137,7 @@
     audioOf(R).then(function (buf) {
       if (!ED) return;
       if (!buf) { ED.st = t('handOnly'); return edPaint(); }
-      ED.buf = buf; ED.dur = buf.duration; var I = islands(buf); ED.rms = I.rms; ED.st = t('tx', {p: 0}); edPaint();
+      ED.buf = buf; ED.dur = buf.duration; var I = islands(buf); ED.rms = I.rms; ED.pcs = I.list.map(function (p) { return {s: p.s + 0.08, e: p.e - 0.1}; }); ED.st = t('tx', {p: 0}); edPaint();
       /* the words: parts of at most ~60 s cut at pauses, two at a time */
       var parts = [], st0 = 0, P = I.list;
       P.forEach(function (p, k) { if (p.e - st0 > 58 && k) { parts.push([st0, P[k - 1].e]); st0 = p.s; } });
@@ -1138,7 +1145,7 @@
       var done = 0, ok = 0, segs = [];
       var one = function (pt) { return S.ai({action: 'transcribe', audio: wavB64(buf, pt[0], pt[1])}).then(function (j) { ok++; (j.segs || []).forEach(function (g) { segs.push({s: g.s + pt[0], e: g.e + pt[0], t: g.t, f: g.f}); }); }).catch(function (e) { if (/limit|sign_in/.test(String(e && e.message))) aiErr(e); }).then(function () { done++; if (ED) { ED.st = t('tx', {p: Math.round(done / parts.length * 100)}); stLine(); } }); };
       var q = parts.slice(), run = function () { var p = q.shift(); return p ? one(p).then(run) : Promise.resolve(); };
-      return Promise.all([run(), run()]).then(function () { if (!ED) return; ED.words = wordsOf(segs); ED.st = ED.words.length ? t('edHelp') : ok ? t('edHelp') : t('aiHand'); edPaint(); });
+      return Promise.all([run(), run()]).then(function () { if (!ED) return; ED.words = wordsOf(segs); edAnalyze(); ED.st = ED.words.length ? t('edHelp') : ok ? t('edHelp') : t('aiHand'); edPaint(); });
     });
   }
   /* film strip: one small picture a second, taken from the take itself (like TikTok / CapCut) */
@@ -1151,21 +1158,27 @@
   /* phrases -> words; each word gets a share of its phrase's time by its length */
   function wordsOf(segs) {
     var out = [];
-    segs.sort(function (a, b) { return a.s - b.s; }).forEach(function (g) {
+    segs.sort(function (a, b) { return a.s - b.s; }).forEach(function (g, gi) {
       var ws = String(g.t || '').trim().split(/\s+/).filter(Boolean); if (!ws.length) return;
       var n = ws.reduce(function (a, w) { return a + w.length + 1; }, 0), d = g.e - g.s, at = g.s;
-      ws.forEach(function (w) { var e = at + d * (w.length + 1) / n; out.push({s: at, e: e, t: w, f: !!g.f}); at = e; });
+      ws.forEach(function (w) { var e = at + d * (w.length + 1) / n; out.push({s: at, e: e, t: w, f: !!g.f, g: gi}); at = e; });
     });
     return out;
   }
   /* cuts: merged, sorted source-time ranges; the kept video is what is left */
-  function addCut(s, e) {
-    s = Math.max(0, s); e = Math.min(ED.dur, e); if (e - s < 0.04) return false;
+  function addCut(s, e) { return addCuts([[s, e]]) > 0; }
+  /* many cuts as one step: one Undo takes all of them back. Returns how many of them cut something new. */
+  function addCuts(list) {
+    var add = list.map(function (c) { return [Math.max(0, c[0]), Math.min(ED.dur, c[1])]; }).filter(function (c) { return c[1] - c[0] >= 0.04 && !covered(c); });
+    if (!add.length) return 0;
     ED.hist.push(ED.cuts.map(function (c) { return c.slice(); }));
-    var all = ED.cuts.concat([[s, e]]).sort(function (a, b) { return a[0] - b[0]; }), m = [];
+    var all = ED.cuts.concat(add).sort(function (a, b) { return a[0] - b[0]; }), m = [];
     all.forEach(function (c) { var l = m[m.length - 1]; if (l && c[0] <= l[1] + 0.02) l[1] = Math.max(l[1], c[1]); else m.push(c.slice()); });
-    ED.cuts = m; ED.J = null; return true;
+    ED.cuts = m; ED.J = null; return add.length;
   }
+  function covered(c) { return ED.cuts.some(function (x) { return c[0] >= x[0] - 0.01 && c[1] <= x[1] + 0.01; }); }
+  /* fillers, long pauses, stutters and repeated takes, found on the phone from the words and the sound (studio/spoken-edit.js, no AI cost) */
+  function edAnalyze() { var X = W.StudioSpokenEdit; ED.an = X && ED.words.length ? X.analyze(ED.words, ED.pcs, ED.dur, ED.rms) : null; }
   function ranges() {
     var out = [], at = 0;
     ED.cuts.forEach(function (c) { if (c[0] > at) out.push({s: at, e: c[0]}); at = Math.max(at, c[1]); });
@@ -1180,8 +1193,9 @@
   /* while playing: jump over the cuts, keep the strip under the playhead */
   function edLoop() {
     var v = REC && REC.el.querySelector('.sp-edv'); if (!ED || !v || v.paused) return;
-    var c = ED.cuts.filter(function (x) { return v.currentTime >= x[0] && v.currentTime < x[1]; })[0];
-    if (c) { if (c[1] >= ED.dur - 0.05) { v.pause(); v.currentTime = srcT(0); } else v.currentTime = c[1]; }
+    /* a seek can land a hair before the cut's end (frame times): leave 30 ms slack and never re-seek while a seek runs, or it stalls */
+    var c = v.seeking ? null : ED.cuts.filter(function (x) { return v.currentTime >= x[0] && v.currentTime < x[1] - 0.03; })[0];
+    if (c) { if (c[1] >= ED.dur - 0.05) { v.pause(); v.currentTime = srcT(0); } else v.currentTime = c[1] + 0.01; }
     edSync(v.currentTime); W.requestAnimationFrame(edLoop);
   }
   function edSync(tm) { var tl = D.getElementById('spTl'), tmEl = D.getElementById('spTm'); if (tmEl) tmEl.textContent = clockS(outT(tm)).replace(/\.\d$/, '') + ' / ' + clockS(total()).replace(/\.\d$/, ''); if (!tl) return; var x = Math.round(outT(tm) * PX); if (Math.abs(tl.scrollLeft - x) > 0.5) { ED.auto = true; tl.scrollLeft = x; } hiWord(tm); }
@@ -1190,8 +1204,8 @@
   function edPaint() {
     if (!ED || !REC) return; var wd = D.getElementById('spWords'), tli = D.getElementById('spTli'), v = REC.el.querySelector('.sp-edv');
     if (wd) wd.innerHTML = ED.words.map(function (w, i) {
-      var nx = ED.words[i + 1], gs = w.e, ge = nx ? nx.s : w.e, gap = nx ? '<button class="sp-gp' + (ED.sel && ED.sel.g && ED.sel.i === i ? ' sel' : '') + (ge - gs > 0.04 && isCut((gs + ge) / 2) ? ' off' : '') + (ge - gs >= 0.3 ? ' big' : '') + '" data-sp="edgap" data-i="' + i + '" aria-label="' + esc(t('pause')) + '">' + (ge - gs >= 0.3 ? '❚❚ ' + (ge - gs).toFixed(1) + 's' : '') + '</button>' : '';
-      return '<button class="sp-w' + (w.f ? ' fil' : '') + (isCut((w.s + w.e) / 2) ? ' off' : '') + (ED.sel && !ED.sel.g && ED.sel.i === i ? ' sel' : '') + '" data-sp="edword" data-i="' + i + '">' + esc(w.t) + '</button>' + gap;
+      var nx = ED.words[i + 1], gs = w.e, ge = nx ? nx.s : w.e, gap = nx ? '<button class="sp-gp' + (ED.sel && ED.sel.g && ED.sel.i === i ? ' sel' : '') + (ge - gs > 0.04 && isCut((gs + ge) / 2) ? ' off' : '') + (ge - gs >= 0.3 ? ' big' : '') + (ge - gs >= 0.6 ? ' long' : '') + '" data-sp="edgap" data-i="' + i + '" aria-label="' + esc(t('pause')) + '">' + (ge - gs >= 0.3 ? '❚❚ ' + (ge - gs).toFixed(1) + 's' : '') + '</button>' : '';
+      var an = ED.an; return '<button class="sp-w' + (an && (an.fil[i] || an.stu[i]) ? ' fil' : '') + (an && an.retake[i] ? ' rt' : '') + (isCut((w.s + w.e) / 2) ? ' off' : '') + (ED.sel && !ED.sel.g && ED.sel.i === i ? ' sel' : '') + '" data-sp="edword" data-i="' + i + '">' + esc(w.t) + '</button>' + gap;
     }).join('');
     if (tli) {
       var rs = ranges(), tot = total(), w = Math.max(1, Math.round(tot * PX));
@@ -1208,6 +1222,13 @@
     }
     var cutB = D.getElementById('spCut'); if (cutB) { cutB.classList.toggle('armed', ED.mark != null); cutB.setAttribute('aria-pressed', ED.mark != null); }
     var del = D.getElementById('spDel'); if (del) del.disabled = !ED.sel;
+    var ed0 = REC.el.querySelector('.sp-ed'); if (ed0) ed0.classList.toggle('big', !!ED.big);
+    var bg = D.getElementById('spBig'); if (bg) { bg.textContent = ED.big ? '⤡' : '⤢'; bg.setAttribute('aria-label', t(ED.big ? 'smaller' : 'bigger')); bg.setAttribute('aria-expanded', !!ED.big); }
+    var an = ED.an, left = function (list) { return an ? list.filter(function (c) { return !covered(c); }).length : 0; };
+    var nf = an ? left(an.cuts.fillers) : 0, np = an ? left(an.cuts.pauses) : 0, na = an ? left(window.StudioSpokenEdit.autoCuts(an)) : 0;
+    var cf = D.getElementById('spFil'); if (cf) { cf.disabled = !nf; cf.querySelector('b').textContent = nf; }
+    var cp = D.getElementById('spPau'); if (cp) { cp.disabled = !np; cp.querySelector('b').textContent = np; }
+    var au = D.getElementById('spAuto'); if (au) au.disabled = !na;
     var un = D.getElementById('spUndo'); if (un) un.disabled = !ED.hist.length && ED.mark == null;
     stLine();
     var d = D.getElementById('spDur'); if (d) d.textContent = clockS(total());
@@ -1219,8 +1240,14 @@
     if (k === 'edcut') { var now = v ? v.currentTime : 0; if (v && !v.paused) v.pause();
       if (ED.mark == null) { ED.mark = now; } else { var a = ED.mark; ED.mark = null; if (!addCut(Math.min(a, now), Math.max(a, now))) S.toast(t('cutSame')); else { ED.sel = null; if (v) v.currentTime = srcT(outT(Math.min(a, now))); } }
       return edPaint(); }
+    if (k === 'edbig') { ED.big = !ED.big; edPaint(); var sw = D.getElementById('spWords'), nw = sw && sw.querySelector('.sp-w.now,.sp-w.sel'); if (nw) nw.scrollIntoView({block: 'center'}); return; }
+    if ((k === 'edauto' || k === 'edfil' || k === 'edpau') && ED.an) { if (v && !v.paused) v.pause(); ED.mark = null; ED.sel = null;
+      var X = W.StudioSpokenEdit, an = ED.an, list = k === 'edauto' ? X.autoCuts(an) : k === 'edfil' ? an.cuts.fillers.concat(an.cuts.stutters) : an.cuts.pauses;
+      var before = total(), n = addCuts(list), cut = before - total();
+      S.toast(!n ? t(k === 'edauto' ? 'autoNone' : 'allGone') : k === 'edauto' ? t('autoDone', {n: cut.toFixed(1) + ' s'}) : t(k === 'edfil' ? 'filDone' : 'pauDone', {n: n}));
+      if (n && v) v.currentTime = srcT(0); return edPaint(); }
     if (k === 'edundo') { if (ED.mark != null) ED.mark = null; else if (ED.hist.length) { ED.cuts = ED.hist.pop(); ED.J = null; } return edPaint(); }
-    if (k === 'edword' || k === 'edgap') { var i = +b.dataset.i, g = k === 'edgap'; ED.sel = ED.sel && ED.sel.i === i && !!ED.sel.g === g ? null : {i: i, g: g};
+    if (k === 'edword' || k === 'edgap') { var i = +b.dataset.i, g = k === 'edgap'; if (!ED.big) ED.big = true; ED.sel = ED.sel && ED.sel.i === i && !!ED.sel.g === g ? null : {i: i, g: g};
       if (ED.sel && v) { v.pause(); var w = ED.words[i]; v.currentTime = g ? w.e : w.s; } return edPaint(); }
     if (k === 'eddel') { if (!ED.sel) return; var W0 = ED.words[ED.sel.i], N0 = ED.words[ED.sel.i + 1];
       if (ED.sel.g) { if (!N0 || !addCut(W0.e, N0.s)) S.toast(t('noPause')); } else addCut(W0.s, N0 && N0.s - W0.e < 0.6 ? N0.s : W0.e);
@@ -1290,7 +1317,7 @@
     if (!ED) return;
     var ev = REC.el.querySelector('.sp-edv');
     if (k === 'edpp') { if (ev) { if (ev.paused) { if (isCut(ev.currentTime) || ev.currentTime >= ED.dur - 0.05) ev.currentTime = srcT(0); ev.play().catch(function () { }); } else ev.pause(); } return; }
-    if (/^ed(cut|undo|word|gap|del)$/.test(k)) return edTap(k, b, ev);
+    if (/^ed(cut|undo|word|gap|del|big|auto|fil|pau)$/.test(k)) return edTap(k, b, ev);
     if (k === 'savecut') { var rs = ranges(); if (!rs.length) return; if (!ED.J || (ED.J.wait && !ED.J.run)) { ED.J = job(REC, rs, false, 'spSaveCut'); return edPaint(); } return saveJob(b, ED.J, 'cut'); }
   }
   /* the round button: a tap starts / pauses; holding it records while held */
@@ -1375,6 +1402,14 @@
     /* edit */
     '.sp-ed{position:absolute;inset:0;display:flex;flex-direction:column;background:#0b0d12;padding:calc(env(safe-area-inset-top,0px) + 6px) 14px 0}.sp-edtop{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.sp-edtop span{font:700 15px system-ui;font-variant-numeric:tabular-nums}' +
     '.sp-edvw{position:relative;flex:none;height:min(38dvh,92vw);aspect-ratio:9/16;margin:0 auto;border-radius:16px;overflow:hidden;background:#000;cursor:pointer}.sp-edvw .sp-tx{pointer-events:none;outline:0}.sp-edvw .sp-ppi{opacity:0}.sp-edvw.paused .sp-ppi{opacity:1}' +
+    '.sp-edvw{transition:height .28s cubic-bezier(.2,.8,.2,1)}.sp-ed.big .sp-edvw{height:min(19dvh,46vw)}.sp-ed.big .sp-tl{height:64px}.sp-ed.big .sp-edst{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}' +
+    '.sp-wbox{position:relative;flex:1;min-height:56px;display:flex}.sp-wbox .sp-words{flex:1;min-height:0}.sp-ed.big .sp-wbox{background:rgba(255,255,255,.04);border-radius:14px;margin-top:8px}.sp-ed.big .sp-words{padding:10px 40px 10px 10px}' +
+    '.sp-wbig{position:absolute;top:8px;right:2px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:17px;cursor:pointer}' +
+    '.sp-w.rt{color:#ff8a9a;text-decoration:underline wavy rgba(255,90,110,.6);text-underline-offset:4px}.sp-w.fil{background:rgba(255,210,122,.12)}.sp-gp.long{background:rgba(255,210,122,.18);color:#ffd27a}' +
+    '.sp-ai{flex:none;display:flex;gap:8px;align-items:center;margin-top:8px;overflow-x:auto;scrollbar-width:none}.sp-ai::-webkit-scrollbar{display:none}' +
+    '.sp-auto{flex:none;display:inline-flex;align-items:center;gap:5px;height:36px;padding:0 13px;border:0;border-radius:19px;background:linear-gradient(135deg,#ffd27a,#ff9f5a);color:#1a1205;font:700 13.5px system-ui;cursor:pointer}' +
+    '.sp-chip{flex:none;height:34px;padding:0 10px;border:1px solid rgba(255,255,255,.16);border-radius:17px;background:rgba(255,255,255,.06);color:#fff;font:600 12.5px system-ui;cursor:pointer}.sp-chip b{color:#ffd27a;margin-left:3px}' +
+    '.sp-auto:disabled,.sp-chip:disabled{opacity:.38;cursor:default}.sp-w.off.fil,.sp-w.off.rt{background:none;text-decoration:line-through;text-decoration-color:#ff5a6e}' +
     '.sp-words{flex:1;min-height:56px;overflow-y:auto;padding:12px 2px 6px;font:400 19px/1.75 system-ui,-apple-system,sans-serif;color:rgba(255,255,255,.82)}' +
     '.sp-w{display:inline;border:0;background:none;color:inherit;font:inherit;padding:4px 1px;margin:0;border-radius:6px;cursor:pointer}.sp-w.fil{color:#ffd27a}.sp-w.now{color:#ff3b5c}.sp-w.off{opacity:.4;text-decoration:line-through;text-decoration-color:#ff5a6e}.sp-w.sel{background:#28457a;color:#fff;box-shadow:0 0 0 1px #4d74c4}' +
     '.sp-gp{display:inline-block;width:12px;height:1.3em;vertical-align:middle;border:0;background:none;padding:0 4px;margin:0 -2px;border-radius:5px;cursor:pointer;position:relative}.sp-gp::after{content:"";position:absolute;inset:-10px -4px}.sp-gp.big{width:auto;height:auto;padding:1px 7px;margin:0 3px;border-radius:7px;background:rgba(255,255,255,.1);color:#fff;font:600 12px ui-monospace,monospace;vertical-align:1px}.sp-gp.sel{background:#28457a;box-shadow:0 0 0 1px #4d74c4}.sp-gp.off{opacity:.35;text-decoration:line-through}' +

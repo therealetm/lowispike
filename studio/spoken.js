@@ -55,7 +55,13 @@
     savedRaw: ['Saved with your voice. This phone could not put the text in: add it on TikTok.', 'Mit deiner Stimme gespeichert. Den Text konnte dieses Handy nicht einbauen: füg ihn auf TikTok hinzu.', 'Guardado con tu voz. Este móvil no pudo poner el texto: añádelo en TikTok.'],
     undo: ['Undo', 'Zurück', 'Deshacer'], del: ['Delete', 'Löschen', 'Borrar'], cutHere: ['Cut here', 'Hier schneiden', 'Cortar aquí'], words: ['Your words', 'Deine Wörter', 'Tus palabras'], pause: ['Pause', 'Pause', 'Pausa'],
     cutB: ['Swipe to the end of the part, then ✂︎ again.', 'Wisch zum Ende des Teils, dann nochmal ✂︎.', 'Desliza hasta el final de la parte y toca ✂︎ otra vez.'], cutSame: ['Swipe first, then ✂︎ again.', 'Erst wischen, dann nochmal ✂︎.', 'Desliza primero y luego ✂︎ otra vez.'], noPause: ['No pause there.', 'Da ist keine Pause.', 'Ahí no hay pausa.'],
-    setS: ['Settings', 'Einstellungen', 'Ajustes'], myStyle: ['My style', 'Mein Stil', 'Mi estilo'], textLang: ['Text language', 'Textsprache', 'Idioma del texto'], allTx: ['All texts', 'Alle Texte', 'Todos los textos'], sizeN: ['Size {n}', 'Größe {n}', 'Tamaño {n}'],
+    setS: ['Settings', 'Einstellungen', 'Ajustes'],
+    /* 1 Dec 2026 (Emmanuel: "just duplicate the one from clips and put it into spoken"): the same words as the Clip remote */
+    learn: ['Learn the style from', 'Stil lernen von', 'Aprender el estilo de'], inspoDef: ['⭐ Inspo', '⭐ Inspo', '⭐ Inspo'], plN: ['{p} videos', '{p} Videos', '{p} vídeos'],
+    ttl: ['Title on screen', 'Titel im Bild', 'Título en pantalla'], ttlPh: ['e.g. 342 lbs - 01/26 | 216 lbs - 11/26', 'z. B. 155 kg - 01/26 | 98 kg - 11/26', 'p. ej. 155 kg - 01/26 | 98 kg - 11/26'],
+    ttlOn: ['On every video', 'Auf jedem Video', 'En cada vídeo'], ttlOff: ['Off', 'Aus', 'No'], ttlCol: ['Black', 'Schwarz', 'Negro'], ttlColW: ['White', 'Weiß', 'Blanco'],
+    newStyle: ['＋ New style', '＋ Neuer Stil', '＋ Nuevo estilo'], styleName: ['Name (e.g. the account)', 'Name (z. B. der Account)', 'Nombre (p. ej. la cuenta)'], saveStyle: ['Save', 'Speichern', 'Guardar'], delStyle: ['Delete style', 'Stil löschen', 'Eliminar estilo'],
+    stylePh: ['Who you are, your message, who you talk to, how you sound. E.g. “I lost 57 kg eating insulin-friendly food. I talk to people who are tired of diets. Short, honest, a bit funny.”', 'Wer du bist, deine Botschaft, mit wem du sprichst, wie du klingst. Z. B. „Ich habe 57 kg mit insulinfreundlichem Essen verloren. Ich spreche mit Leuten, die Diäten satt haben. Kurz, ehrlich, ein bisschen witzig.“', 'Quién eres, tu mensaje, a quién hablas, cómo suenas.'], myStyle: ['My style', 'Mein Stil', 'Mi estilo'], textLang: ['Text language', 'Textsprache', 'Idioma del texto'], allTx: ['All texts', 'Alle Texte', 'Todos los textos'], sizeN: ['Size {n}', 'Größe {n}', 'Tamaño {n}'],
     editS: ['Edit', 'Schneiden', 'Editar'], nextS: ['Next text', 'Nächster Text', 'Siguiente'], where: ['Where in the video', 'Stelle im Video', 'Momento del vídeo'],
     handOnly: ['No sound found. Cut by hand: ✂︎ at the start, swipe the strip, ✂︎ at the end.', 'Kein Ton gefunden. Schneide von Hand: ✂︎ am Anfang, Leiste wischen, ✂︎ am Ende.', 'No hay sonido. Corta a mano: ✂︎ al inicio, desliza la barra, ✂︎ al final.'],
     aiHand: ['The AI could not write the words. Cut on the strip: ✂︎ at the start, swipe, ✂︎ at the end.', 'Die KI konnte die Wörter nicht schreiben. Schneide auf der Leiste: ✂︎ am Anfang, wischen, ✂︎ am Ende.', 'La IA no pudo escribir las palabras. Corta en la barra: ✂︎ al inicio, desliza, ✂︎ al final.'],
@@ -91,7 +97,11 @@
      is covering my face"): per account, x / y as fractions of the 9:16 video (y = the top of the text), size in px at 390 px wide;
      Davi's spot by default. The grid, the camera and the saved video all read this one place. */
   var POS0 = {x: 0.5, y: 0.17, s: 21};
-  function POS() { var p = (A && A.spPos) || POS0; return {x: +p.x || 0.5, y: +p.y || 0.17, s: +p.s || 21}; }
+  function POS() { var p = (A && A.spPos) || POS0, q = {x: +p.x || 0.5, y: +p.y || 0.17, s: +p.s || 21}; if (ttlOn()) q.ttl = {text: String(TTL().text).trim(), col: TTL().col || '#000000'}; return q; }
+  /* 1 Dec 2026: the title on screen, like in Clip: one saved line per account, on or off, black or white, small at the top of every video.
+     The first time, the line already written in Clip is filled in (off until you turn it on). */
+  function TTL() { if (!A) return {text: '', on: false, col: '#000000'}; if (!A.spTitle || typeof A.spTitle !== 'object') { var v = ''; try { var c = JSON.parse(localStorage.getItem('lowi.vm.v1') || '{}'); v = String((c.title && c.title.text) || ''); } catch (e) { } A.spTitle = {text: v.slice(0, 80), on: false, col: '#000000'}; } return A.spTitle; }
+  function ttlOn() { var x = TTL(); return !!(x.on && String(x.text || '').trim()); }
   function setPos(p) { A.spPos = {x: Math.round(p.x * 1000) / 1000, y: Math.round(p.y * 1000) / 1000, s: Math.round(p.s * 10) / 10}; }
 
   /* ---------- the photo, on this phone only ---------- */
@@ -118,11 +128,38 @@
   /* 1 Dec 2026 (Emmanuel: "spoken only generates me English"): the texts' language is the account's pick, like in Clip */
   function SL() { return (A && A.spLang) || L; }
   function setHTML() {
-    var Y = W.StudioAcc && StudioAcc.styles ? StudioAcc.styles() : {list: [], sel: ''};
+    var Y = W.StudioAcc && StudioAcc.styles ? StudioAcc.styles() : {list: [], sel: ''}, pls = S.lists ? S.lists() : [], pl = (A && A.spPl) || '', TT = TTL(), P = POS();
+    if (pl && !pls.some(function (q) { return q.id === pl; })) pl = '';
+    var nIn = W.StudioAcc && StudioAcc.items ? StudioAcc.items(S.sw() || []).length : 0;
     return '<details class="vm-set sp-set"' + (SETO ? ' open' : '') + '><summary>⚙︎ ' + esc(t('setS')) + '</summary>' +
-      (Y.list.length ? '<div class="vm-row2"><span class="vm-l2">' + esc(t('myStyle')) + '</span></div><div class="vm-chips vm-plc">' + Y.list.map(function (x) { return '<button class="pill' + (x.id === Y.sel ? ' acc' : '') + '" data-sp="sty" data-id="' + esc(x.id) + '" aria-pressed="' + (x.id === Y.sel) + '">' + (x.id === Y.sel ? '✓ ' : '') + esc(x.name) + '</button>'; }).join('') + '</div>' : '') +
+      '<div class="vm-row2"><span class="vm-l2">' + esc(t('myStyle')) + '</span></div><div class="vm-chips vm-plc">' + Y.list.map(function (x) { return '<button class="pill' + (x.id === Y.sel ? ' acc' : '') + '" data-sp="sty" data-id="' + esc(x.id) + '" aria-pressed="' + (x.id === Y.sel) + '" title="' + esc(String(x.text || '').slice(0, 200)) + '">' + (x.id === Y.sel ? '✓ ' : '') + esc(x.name) + '</button>'; }).join('') +
+        '<button class="pill" data-sp="sty" data-id="">' + esc(t('newStyle')) + '</button></div>' +
+      '<div class="vm-row2"><span class="vm-l2">' + esc(t('learn')) + '</span></div>' +
+      '<div class="vm-chips vm-plc"><button class="pill' + (!pl ? ' acc' : '') + '" data-sp="sppl" data-id="" aria-pressed="' + !pl + '">' + esc(t('inspoDef')) + ' <small>' + esc(t('plN', {p: nIn})) + '</small></button>' + pls.map(function (q) { var n = (q.items || []).length; return '<button class="pill' + (pl === q.id ? ' acc' : '') + '" data-sp="sppl" data-id="' + esc(q.id) + '" aria-pressed="' + (pl === q.id) + '">' + esc(q.name) + ' <small>' + esc(t('plN', {p: n})) + '</small></button>'; }).join('') + '</div>' +
       '<div class="vm-lang"><span>' + esc(t('textLang')) + '</span>' + ['en', 'de', 'es'].map(function (l) { return '<button class="pill' + (SL() === l ? ' acc' : '') + '" data-sp="splang" data-l="' + l + '" aria-pressed="' + (SL() === l) + '">' + l.toUpperCase() + '</button>'; }).join('') + '</div>' +
-      '<div class="vm-all"><span class="vm-l2">' + esc(t('allTx')) + '</span><div class="vm-asz"><button class="pill" data-sp="spsz" data-d="-1" aria-label="A−">A−</button><span>' + esc(t('sizeN', {n: Math.round(POS().s)})) + '</span><button class="pill" data-sp="spsz" data-d="1" aria-label="A+">A+</button></div></div></details>';
+      '<div class="vm-ttl"><span class="vm-l2">' + esc(t('ttl')) + '</span><input id="spTtl" class="vm-ttlin" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="' + esc(t('ttlPh')) + '" aria-label="' + esc(t('ttl')) + '">' +
+        '<div class="vm-ttlb"><button class="pill' + (TT.on ? ' acc' : '') + '" data-sp="spttlon" aria-pressed="' + !!TT.on + '">' + esc(TT.on ? '✓ ' + t('ttlOn') : t('ttlOff')) + '</button>' +
+        '<button class="pill" data-sp="spttlcol">' + esc((TT.col || '#000000') === '#000000' ? '● ' + t('ttlCol') : '○ ' + t('ttlColW')) + '</button></div></div>' +
+      '<div class="vm-all"><span class="vm-l2">' + esc(t('allTx')) + '</span><div class="vm-asz"><button class="pill" data-sp="spsz" data-d="-2" aria-label="A−">A−</button><span>' + esc(t('sizeN', {n: Math.round(P.s)})) + '</span><button class="pill" data-sp="spsz" data-d="2" aria-label="A+">A+</button></div>' +
+        '<div class="vm-joy" role="group" aria-label="' + esc(t('allTx')) + '"><button data-sp="spmv" data-dx="0" data-dy="-1" aria-label="↑">↑</button><button data-sp="spmv" data-dx="-1" data-dy="0" aria-label="←">←</button><button data-sp="spmv" data-c="1" aria-label="●">●</button><button data-sp="spmv" data-dx="1" data-dy="0" aria-label="→">→</button><button data-sp="spmv" data-dx="0" data-dy="1" aria-label="↓">↓</button></div></div></details>';
+  }
+  /* what the AI learns from: the account's Inspo (default) or one playlist, like in Clip; your own viral videos always count too */
+  function learnEx() {
+    var pl = A && A.spPl, q = pl && S.lists ? S.lists().filter(function (z) { return z.id === pl; })[0] : null;
+    if (!q) return W.StudioAcc.examplesOf ? W.StudioAcc.examplesOf(A) : [];
+    var ids = {}; (q.items || []).forEach(function (i) { ids[i] = 1; });
+    return (S.sw() || []).filter(function (x) { return ids[x.id]; }).concat(A.myViral || []).filter(function (x) { return x.onscreen || x.hook || x.transcript; }).slice(0, 30)
+      .map(function (x) { return {screen: String(x.onscreen || '').slice(0, 400), hook: x.hook || '', text: String(x.transcript || '').slice(0, 200)}; });
+  }
+  function styleDlg(x) {
+    if (!S.dlg) return; x = x || {id: '', name: '', text: ''};
+    S.dlg('<h2>' + esc(t('myStyle')) + '</h2><input id="spStN" class="vm-tx" style="min-height:0" maxlength="40" placeholder="' + esc(t('styleName')) + '" value="' + esc(x.name) + '">' +
+      '<textarea id="spStT" class="vm-tx" rows="7" placeholder="' + esc(t('stylePh')) + '">' + esc(x.text) + '</textarea>' +
+      '<div class="vm-acts vm-st-acts"><button class="btn pri" id="spStS">' + esc(t('saveStyle')) + '</button>' + (x.id ? '<button class="btn" id="spStD">' + esc(t('delStyle')) + '</button>' : '') + '</div>');
+    var g = function (id) { return D.getElementById(id); };
+    if (g('spStS')) g('spStS').onclick = function () { StudioAcc.styleSave({id: x.id, name: g('spStN').value, text: g('spStT').value}); S.dlgClose(); S.toast('✓'); SETO = true; paint(); };
+    if (g('spStD')) g('spStD').onclick = function () { if (!confirm(t('delStyle') + '?')) return; StudioAcc.styleDel(x.id); S.dlgClose(); SETO = true; paint(); };
+    setTimeout(function () { var e = g(x.id ? 'spStT' : 'spStN'); if (e) e.focus(); }, 60);
   }
   var SETO = false;
   function texts() { A.spoken = A.spoken || []; return A.spoken; }
@@ -130,7 +167,7 @@
   function aiErr(e) { var m = String(e && e.message || ''); S.toast(m === 'sign_in' ? t('signIn') : m === 'limit' ? t('limit') : t('aiFail')); }
   function more(btn) {
     if (BUSY) return; BUSY = true; if (btn) { btn.disabled = true; btn.textContent = t('writing'); }
-    var ex = W.StudioAcc.examplesOf ? W.StudioAcc.examplesOf(A) : [], bio = W.StudioAcc.style ? W.StudioAcc.style() : '';
+    var ex = learnEx(), bio = W.StudioAcc.style ? W.StudioAcc.style() : '';
     S.ai({action: 'spoken', bio: bio, examples: ex, n: 6, avoid: texts().slice(-30).map(function (x) { return x.text; }), lang: SL()}).then(function (j) {
       (j.texts || []).forEach(function (s) { texts().unshift({id: 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), text: s, at: Date.now()}); });
       save();
@@ -140,14 +177,16 @@
      one new text in the account's style takes this text's place (its notes go with the old text) */
   function newText(i, done) {
     if (BUSY) return; var x = texts()[i]; if (!x) return; BUSY = true; S.toast(t('writing'));
-    var ex = W.StudioAcc.examplesOf ? W.StudioAcc.examplesOf(A) : [], bio = W.StudioAcc.style ? W.StudioAcc.style() : '';
+    var ex = learnEx(), bio = W.StudioAcc.style ? W.StudioAcc.style() : '';
     S.ai({action: 'spoken', bio: bio, examples: ex, n: 1, avoid: texts().slice(-30).map(function (y) { return y.text; }), lang: SL()}).then(function (j) {
       var nt = (j.texts || [])[0]; if (!nt) throw new Error('ai');
       texts().splice(i, 1, {id: 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), text: nt, at: Date.now()}); save();
     }).catch(aiErr).then(function () { BUSY = false; if (done) done(); paint(); });
   }
   /* the text as it sits on the video (DOM): white, bold, a dark outline, centred near the top */
-  function overlay(s) { var P = POS(); return '<div class="sp-tx" style="left:' + (P.x * 100) + '%;top:' + (P.y * 100) + '%;font-size:' + (P.s / 3.9).toFixed(2) + 'cqw"><span>' + esc(s).replace(/\n/g, '<br>') + '</span></div>'; }
+  function ttlHTML() { if (!ttlOn()) return ''; var x = TTL(); return '<div class="sp-ttl' + (isLt(x.col) ? ' lt' : '') + '" style="color:' + esc(x.col || '#000000') + '"><span>' + esc(String(x.text).trim()) + '</span></div>'; }
+  function isLt(c) { return /^#?f{3,6}$/i.test(String(c || '').trim()); }
+  function overlay(s) { var P = POS(); return ttlHTML() + '<div class="sp-tx" style="left:' + (P.x * 100) + '%;top:' + (P.y * 100) + '%;font-size:' + (P.s / 3.9).toFixed(2) + 'cqw"><span>' + esc(s).replace(/\n/g, '<br>') + '</span></div>'; }
 
   /* ---------- the grid ---------- */
   function paint() {
@@ -165,6 +204,8 @@
           (tk ? '<span class="sp-play1" aria-hidden="true">▶</span><span class="sp-tb" data-take="' + tk.id + '"></span>' : x.done ? '<span class="sp-ok">✓</span>' : '') + '</button>';
       }).join('') + '</div>' : '<div class="empty">' + esc(t('empty')) + '</div>');
     var sd = HOST.querySelector('.sp-set'); if (sd) sd.ontoggle = function () { SETO = sd.open; };
+    var ti = D.getElementById('spTtl'); if (ti) { ti.value = TTL().text || ''; ti.oninput = function () { TTL().text = ti.value.slice(0, 80); save(); HOST.querySelectorAll('.sp-ttl span').forEach(function (s0) { s0.textContent = TTL().text.trim(); }); };
+      ti.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); ti.blur(); } }; ti.onchange = function () { var x = TTL(); if (x.text.trim() && !x.on) x.on = true; save(); SETO = true; paint(); }; }
     TAKES.forEach(function (tk) { HOST.querySelectorAll('[data-take="' + tk.id + '"]').forEach(function (el) { takeBadge(el, tk); }); });
   }
   function pickPhoto() {
@@ -273,6 +314,16 @@
     var ls = wrap(x, s, w * TXW), y0 = P.y * h + lh / 2;
     x.lineJoin = 'round'; x.lineWidth = fs * 0.14; x.strokeStyle = 'rgba(0,0,0,.6)'; x.fillStyle = '#fff';
     ls.forEach(function (l, i) { var y = y0 + i * lh; x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = fs * 0.35; x.strokeText(l, P.x * w, y); x.shadowBlur = 0; x.fillText(l, P.x * w, y); });
+    if (P.ttl && P.ttl.text) drawTtl(x, P.ttl, w, h);
+  }
+  /* the title on screen, drawn exactly like Clip draws it: small, centred, at the top (under TikTok's Following | For You) */
+  var TTL_Y = 0.113, TTL_SIZE = 13;
+  function drawTtl(x, T0, w, h) {
+    var fs = TTL_SIZE * w / 390, col = T0.col || '#000000';
+    x.save(); x.font = FONT.replace('700', '600').replace('{s}', fs); x.textAlign = 'center'; x.textBaseline = 'middle'; x.shadowBlur = 0; x.lineWidth = 0;
+    var ls = wrap(x, T0.text, w * 0.86).slice(0, 2), lh = fs * 1.2, y0 = TTL_Y * h - (ls.length - 1) * lh / 2;
+    if (!isLt(col)) { x.shadowColor = 'rgba(255,255,255,.35)'; x.shadowBlur = fs * 0.25; } else { x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = fs * 0.25; }
+    x.fillStyle = col; ls.forEach(function (l, k) { x.fillText(l, w / 2, y0 + k * lh); }); x.restore();
   }
   function cover(x, v, w, h, mirror) { var vw = v.videoWidth || w, vh = v.videoHeight || h, s = Math.max(w / vw, h / vh); x.save(); if (mirror) { x.translate(w, 0); x.scale(-1, 1); } x.drawImage(v, (w - vw * s) / 2, (h - vh * s) / 2, vw * s, vh * s); x.restore(); }
   function lang(s) { return /[äöüßÄÖÜ]|\b(ich|nicht|und|du|das|ist)\b/i.test(s) ? 'de-DE' : /[ñ¿¡]|\b(que|el|los|las|una|por)\b/i.test(s) ? 'es-ES' : (L === 'de' ? 'de-DE' : L === 'es' ? 'es-ES' : 'en-US'); }
@@ -1106,7 +1157,12 @@
   function onClick(e) {
     var b = e.target.closest('[data-sp]'); if (!b) return; var k = b.dataset.sp;
     if (k === 'more') return more(b);
-    if (k === 'sty') { if (W.StudioAcc && StudioAcc.styleUse) StudioAcc.styleUse(b.dataset.id); SETO = true; return paint(); }
+    if (k === 'sty') { var Y2 = StudioAcc.styles ? StudioAcc.styles() : {list: [], sel: ''}, sid = b.dataset.id, sx = Y2.list.filter(function (x) { return x.id === sid; })[0];
+      if (!sid) return styleDlg(null); if (sid === Y2.sel) return styleDlg(sx); if (StudioAcc.styleUse) StudioAcc.styleUse(sid); SETO = true; return paint(); }
+    if (k === 'sppl') { A.spPl = b.dataset.id || ''; save(); SETO = true; return paint(); }
+    if (k === 'spttlon') { var T1 = TTL(); T1.on = !T1.on; save(); SETO = true; return paint(); }
+    if (k === 'spttlcol') { var T2 = TTL(); T2.col = (T2.col || '#000000') === '#000000' ? '#ffffff' : '#000000'; save(); SETO = true; return paint(); }
+    if (k === 'spmv') { var P2 = POS(); if (b.dataset.c === '1') { P2.x = POS0.x; P2.y = POS0.y; } else { P2.x = Math.max(0.42, Math.min(0.58, P2.x + (+b.dataset.dx || 0) * 0.03)); P2.y = Math.max(0.06, Math.min(0.85, P2.y + (+b.dataset.dy || 0) * 0.025)); } setPos(P2); save(); SETO = true; return paint(); }
     if (k === 'splang') { A.spLang = b.dataset.l; save(); SETO = true; return paint(); }
     if (k === 'spsz') { var P1 = POS(); P1.s = Math.max(12, Math.min(40, P1.s + (+b.dataset.d || 0))); setPos(P1); save(); SETO = true; return paint(); }
     if (k === 'vgrid' || k === 'vfeed') { VIEW = k === 'vfeed' ? 'feed' : 'grid'; if (VIEW === 'feed') return feedOpen(0); return paint(); }
@@ -1196,7 +1252,7 @@
   css.textContent = '.sp-bar{display:flex;gap:8px;margin:10px 4px}.sp-bar .btn{flex:1 1 auto}.sp-bar .sp-sq{flex:none;width:52px;justify-content:center;padding:0;font-size:20px}' +
     '.sp-photo{display:flex;flex-direction:column;gap:4px;width:calc(100% - 24px);margin:0 12px 12px;padding:14px;border-radius:16px;border:1.5px dashed rgba(120,180,255,.6);background:rgba(120,180,255,.08);color:inherit;font:inherit;text-align:left;cursor:pointer}.sp-photo b{font-size:17px}.sp-photo small{opacity:.8;font-size:14px;line-height:1.35}' +
     '.sp-tile{position:relative;padding:0;border:0;background:#111;aspect-ratio:9/16;overflow:hidden}.sp-cv{position:absolute;inset:0;background:#1b2233 center/cover no-repeat}' +
-    '.sp-cv,.sp-stage,.sp-edvw{container-type:inline-size}.sp-tx{position:absolute;width:78%;transform:translateX(-50%);text-align:center;pointer-events:none;line-height:1.22}.sp-tx span{display:inline-block;color:#fff;font:700 1em/1.22 system-ui,-apple-system,"SF Pro Display",sans-serif;text-shadow:0 0 3px rgba(0,0,0,.85),0 1px 2px rgba(0,0,0,.9);-webkit-text-stroke:.2px rgba(0,0,0,.5)}' +
+    '.sp-cv,.sp-stage,.sp-edvw{container-type:inline-size}.sp-ttl{position:absolute;left:7%;right:7%;top:11.3%;transform:translateY(-50%);text-align:center;pointer-events:none;z-index:1;font:600 3.33cqw/1.2 system-ui,-apple-system,"SF Pro Display",sans-serif;text-shadow:0 0 .25em rgba(255,255,255,.35)}.sp-ttl span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.sp-ttl.lt{text-shadow:0 0 .25em rgba(0,0,0,.55)}.sp-tx{position:absolute;width:78%;transform:translateX(-50%);text-align:center;pointer-events:none;line-height:1.22}.sp-tx span{display:inline-block;color:#fff;font:700 1em/1.22 system-ui,-apple-system,"SF Pro Display",sans-serif;text-shadow:0 0 3px rgba(0,0,0,.85),0 1px 2px rgba(0,0,0,.9);-webkit-text-stroke:.2px rgba(0,0,0,.5)}' +
     '.sp-play1{position:absolute;left:6px;top:6px;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:11px;display:grid;place-items:center}' +
     '.sp-ok{position:absolute;right:6px;bottom:6px;width:24px;height:24px;border-radius:50%;background:#3dffa0;color:#04261a;font-weight:800;display:grid;place-items:center}.sp-done .sp-cv{opacity:.7}' +
     '.sp-rec{position:fixed;inset:0;z-index:2147483000;background:#000;color:#fff;overflow:hidden;overflow:clip;touch-action:pan-y;-webkit-user-select:none;user-select:none;font-family:system-ui,-apple-system,sans-serif}' +

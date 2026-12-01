@@ -261,3 +261,19 @@ test('dialogs and toasts opened from the camera or For You show above them (1 De
     assert.match(SP, /body:has\(\.sp-rec\) #dlg,body:has\(\.sp-feed\) #dlg\{z-index:2147483200\}/);
     assert.match(SP, /body:has\(\.sp-rec\) \.toast,body:has\(\.sp-feed\) \.toast\{z-index:2147483300\}/);
 });
+
+/* 1 Dec 2026, Emmanuel: "just duplicate the one from clips and put it into spoken": the Spoken remote has what the Clip remote has */
+test('the Spoken remote matches the Clip remote: my style (+ new), learn the style from, text language, title on screen, size and place', () => {
+  const VM = read('studio/video-machine.js');
+  for (const k of ['learn', 'inspoDef', 'ttl', 'ttlPh', 'ttlOn', 'ttlOff', 'ttlCol', 'ttlColW', 'newStyle']) {
+    const m = VM.match(new RegExp(k + ": (\\[[^\\]]+\\])")); assert.ok(m, k);
+    assert.ok(SP.includes(k + ': ' + m[1]), 'same words as Clip: ' + k);
+  }
+  assert.match(SP, /data-sp="sppl" data-id=""/, 'Inspo is the default source');
+  assert.match(SP, /if \(k === 'sppl'\) \{ A\.spPl = b\.dataset\.id \|\| ''; save\(\);/);
+  assert.match(SP, /var ex = learnEx\(\), bio[^\n]*\n[^\n]*n: 6/, 'new texts learn from the picked source');
+  assert.match(SP, /data-sp="spttlon"/); assert.match(SP, /data-sp="spttlcol"/); assert.match(SP, /id="spTtl"/);
+  assert.match(SP, /if \(P\.ttl && P\.ttl\.text\) drawTtl\(x, P\.ttl, w, h\);/, 'the title is drawn into the saved video');
+  assert.match(SP, /if \(ttlOn\(\)\) q\.ttl = /, 'each take keeps the title it was recorded with');
+  assert.match(SP, /data-sp="spmv"/, 'the same arrows move all texts');
+});

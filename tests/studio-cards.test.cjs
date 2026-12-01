@@ -23,7 +23,8 @@ test('caveats stay visible: agent creates, the person posts; swipe numbers not r
 
 test('For You tool row: Post, My posts, Saved, Create content -> studio/, no Affiliate (removed 21 Nov), inside the feed', () => {
   const h = R('index.html');
-  assert.match(h, /'<div class="fy-feed" id="fyFeed">' \+ fyToolsHTML\(\)/);
+  /* changed 1 Dec 2026 (Emmanuel): the circle row left the feed; Post, Feed and Circle are in the one top menu */
+  assert.doesNotMatch(h, /'<div class="fy-feed" id="fyFeed">' \+ fyToolsHTML\(\)/);
   assert.match(h, /"Erstellen", "Affiliate", "Feed", "Circle"/); /* 23 Nov 2026: Post, Feed, Create, Circle */
   /* changed 1 Dec 2026 (Emmanuel): Create left the For You row; it is its own Home bubble */
   assert.doesNotMatch(h.slice(h.indexOf('function fyToolsHTML'), h.indexOf('function renderForYou')), /href="studio\/"/);

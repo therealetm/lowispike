@@ -5363,7 +5363,7 @@ function renderForYou(el){
   const prev = $("#fyFeed"), y = prev ? prev.scrollTop : 0;
   /* 25 Oct 2026: "My posts" sits on the feed itself (it only lived on the old Tribe profile); after posting, the feed opens at the top */
   const mineN = fyMineAll().length, mineLbl = window.LowiForYou ? LowiForYou.note("mine") : "My posts";
-  el.innerHTML = (window.FYV ? FYV.fabHTML() : "") + '<div class="fy-tops"><button class="fy-mine" data-tr="list-mine" aria-label="' + esc(mineLbl) + '">' + esc(mineLbl) + (mineN ? ' <b>' + mineN + '</b>' : '') + '</button>' + fySavedBtnHTML() + '</div>' + '<div class="fy-feed" id="fyFeed">' + fyToolsHTML() + list.map(slideHTML).join("") +
+  el.innerHTML = (window.FYV ? FYV.fabHTML() : "") + '<div class="fy-tops"><button class="fy-mine" data-tr="list-mine" aria-label="' + esc(mineLbl) + '">' + esc(mineLbl) + (mineN ? ' <b>' + mineN + '</b>' : '') + '</button>' + fySavedBtnHTML() + '</div>' + '<div class="fy-feed" id="fyFeed">' + /* 1 Dec 2026: no circle row; Post, Feed and Circle are in the top menu */ list.map(slideHTML).join("") +
     '<section class="fy-slide fy-end"><div class="fy-endin"><b>' + esc(fyT("That's everyone")) + '</b><span class="small muted">' + esc(fyT("Newest first. No algorithm.")) + '</span><button class="btn primary sm" data-r3f="post" data-sfx="open">' + esc(fyT("Post something")) + '</button></div></section></div>';
   const f = $("#fyFeed"); if (f) { f.scrollTop = fyTop ? 0 : y; fyTop = 0; if (window.FYV) FYV.attach(f); fyCarBind(f); }
 }

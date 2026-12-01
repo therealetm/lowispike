@@ -79,9 +79,10 @@
     function domOrder(t, r) { r = r || CM; return [...t.querySelectorAll(r.tab)].map(r.id); }
     function apply() {
         const t = tabsEl(); if (!t || t.classList.contains('rm-arranging')) return;
-        const want = order();
-        if (domOrder(t).join() === want.join()) return;
-        want.forEach(id => { const b = t.querySelector('.rm-tab[data-rm="' + id + '"]'); if (b) t.appendChild(b); });
+        /* 1 Dec 2026: only the tabs that are in the row count, and a tab that is not one of IDS (Feed) stays last */
+        const dom = domOrder(t), want = order().filter(id => dom.includes(id)), extra = dom.filter(id => !IDS.includes(id));
+        if (dom.join() === want.concat(extra).join()) return;
+        want.concat(extra).forEach(id => { const b = t.querySelector('.rm-tab[data-rm="' + id + '"]'); if (b) t.appendChild(b); });
         try { W.LowiRoomsUI && W.LowiRoomsUI.paint && W.LowiRoomsUI.paint(); } catch (e) { }
     }
 

@@ -102,16 +102,16 @@
        beside the numbers, name and bio, Edit profile · Share profile · discover (find creators to copy = Add inspo), one row of round
        tools like highlights, then icon tabs B-rolls · Inspo · Spoken that also change with a sideways swipe. Tapping the picture (or ＋)
        is "posting a story": every way to make something, in one sheet. */
-    var tabsOn = window.StudioVM && StudioVM.mount, drafts0 = (a.drafts || []);
+    var drafts0 = (a.drafts || []);
     /* 1 Dec 2026 (Eman: "draft is the same as the plus button ... you can remove the plus button"): no separate New tile; Drafts opens the + Idea tile */
-    var HL = [['drafts', '✎', t('drafts') + (drafts0.length ? ' ' + drafts0.length : '')]]
-      .concat(window.StudioVM && StudioVM.mount ? [['make', '🎬', t('clipH')]] : [])
-      .concat(window.StudioSpoken ? [['spokenrec', '🎙', t('spoken')]] : [])
+    /* 1 Dec 2026, late (Eman: "We have two menu bars ... Is that necessary?"): the icon tabs (B-rolls · Inspo · Spoken) under the round tools did
+       the same as Clip and Spoken. One row now: the round tools switch what shows below and the open one is lit; ⭐ Inspo took the grid tab's place. */
+    var HL = [['drafts', '✎', t('drafts') + (drafts0.length ? ' ' + drafts0.length : ''), DV]]
+      .concat(window.StudioVM && StudioVM.mount ? [['make', '🎬', t('clipH'), !DV && PT === 'broll']] : [])
+      .concat(window.StudioSpoken ? [['spokenrec', '🎙', t('spoken'), !DV && PT === 'spoken']] : [])
+      .concat([['pt', '⭐', t('inspo'), !DV && !RM && PT === 'inspo', 'inspo']])
       .concat(window.StudioAiMedia ? [['food', '🍳', t('foodH')], ['aiphoto', '✨', t('aiH')]] : [])
       .concat(window.StudioWords ? [['words', '🔗', t('linkH')]] : []);
-    var IC = {broll: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z" fill="currentColor"/></svg>',
-      inspo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>',
-      spoken: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>'};
     var h = '<div class="ig">' +
       '<div class="ig-bar"><button class="ig-ib" data-acc="create" aria-label="' + esc(t('createT')) + '">＋</button>' +
         '<button class="ig-name" data-acc="switch" aria-haspopup="dialog" aria-label="' + esc(t('switchT')) + '"><b>' + esc(a.name || a.handle) + '</b><span aria-hidden="true">▾</span>' + (A.list.length > 1 ? '<i>' + A.list.length + '</i>' : '') + '</button>' +
@@ -121,9 +121,7 @@
       '<div class="ig-who">' + (a.handle ? '<b>' + esc(a.handle) + '</b>' : '') + (a.bio ? '<p class="ig-bio' + (BIO ? ' open' : '') + '" data-acc="bio">' + esc(a.bio) + '</p>' : '') + '</div>' +
       '<div class="ig-bt"><button class="ig-b" data-acc="edit">' + esc(t('editAcc')) + '</button><button class="ig-b" data-acc="share">' + esc(t('shareP')) + '</button>' +
         '<button class="ig-b ig-sq" data-acc="pick" aria-label="' + esc(t('addInspo')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="8" r="3.6"/><path d="M3.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M18.5 7v6M15.5 10h6"/></svg></button></div>' +
-      '<div class="ig-hl">' + HL.map(function (x) { return '<button class="ig-h" data-acc="' + x[0] + '"><span>' + x[1] + '</span><small>' + esc(x[2]) + '</small></button>'; }).join('') + '</div>' +
-      (tabsOn ? '<div class="ig-tabs" role="tablist">' + [['broll', t('brolls')], ['inspo', t('inspo')]].concat(window.StudioSpoken ? [['spoken', t('spoken')]] : []).map(function (x) {
-        return '<button role="tab" aria-selected="' + (PT === x[0]) + '" aria-label="' + esc(x[1]) + '" data-acc="pt" data-v="' + x[0] + '">' + IC[x[0]] + '</button>'; }).join('') + '</div>' : '') +
+      '<div class="ig-hl">' + HL.map(function (x) { return '<button class="ig-h' + (x[3] ? ' on' : '') + '" data-acc="' + x[0] + '"' + (x[4] ? ' data-v="' + x[4] + '"' : '') + (x.length > 3 ? ' aria-pressed="' + !!x[3] + '"' : '') + '><span>' + x[1] + '</span><small>' + esc(x[2]) + '</small></button>'; }).join('') + '</div>' +
       (PT === 'inspo' && RM ? '<div class="ap-gh"><span>' + esc(t('remove')) + '</span><button class="pill acc" data-acc="rm">' + esc(t('done')) + '</button></div>' : '') + '</div>';
     if (PT === 'spoken' && window.StudioSpoken) { main.innerHTML = h + '<div id="spProf" class="sp-prof"></div>'; StudioSpoken.mount(document.getElementById('spProf'), a); return; }
     if (PT === 'broll' && window.StudioVM && StudioVM.mount) { main.innerHTML = h + '<div id="vmProf" class="vm-prof"></div>'; StudioVM.mount(document.getElementById('vmProf')); return; }
@@ -163,7 +161,7 @@
   var swX = 0, swY = 0, swOn = false;
   D.addEventListener('touchstart', function (e) { var m = D.getElementById('main'); swOn = !!(m && e.touches[0] && m.contains(e.target) && S.tab() === 'profile' && !e.target.closest('.vm-shelf,.vm-chips,.ig-hl,input,textarea,.vm-joy')); if (swOn) { swX = e.touches[0].clientX; swY = e.touches[0].clientY; } }, {passive: true});
   D.addEventListener('touchend', function (e) { if (!swOn || !e.changedTouches[0]) return; swOn = false; var dx = e.changedTouches[0].clientX - swX, dy = e.changedTouches[0].clientY - swY;
-    if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.6) return; var order = ['broll', 'inspo'].concat(window.StudioSpoken ? ['spoken'] : []), i = order.indexOf(PT);
+    if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.6) return; var order = (window.StudioVM && StudioVM.mount ? ['broll'] : []).concat(window.StudioSpoken ? ['spoken'] : []).concat(['inspo']), i = order.indexOf(PT);
     var n = Math.max(0, Math.min(order.length - 1, i + (dx < 0 ? 1 : -1))); if (n !== i) { PT = order[n]; RM = false; DV = false; S.render(); } }, {passive: true});
   function grad(id) { var h = S.hue(String(id || 'd')); return 'linear-gradient(160deg,hsl(' + h + ' 46% 24%),hsl(' + ((h + 40) % 360) + ' 50% 12%))'; }
   function draftTile(d) { return '<button class="tile dr" data-acc="dopen" data-x="' + esc(d.id) + '" aria-label="' + esc(d.text.slice(0, 80)) + '"><div class="cv nf" style="background-image:' + grad(d.id) + '"><q>' + esc(d.text) + '</q></div><span class="vw dt">' + esc(dayTxt(d.ts)) + '</span></button>'; }

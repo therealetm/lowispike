@@ -32,7 +32,7 @@ test('the AI writes from the creator\'s style and the picked playlist; owner onl
      signed-in person, with their own daily limit */
   assert.match(f, /if \(body\.action === "captions"\) \{\n\s+const w = await who\(req, "captions"\); if \(!w\.sub\) return out\(req, 401, \{ error: "sign_in" \}\);/);
   assert.match(f, /No medical claims, no diagnoses, no promises about blood sugar numbers\./);
-  const a = R('studio/accounts.js'); assert.match(a, /function style\(v\) \{/); /* changed 28 Nov 2026: the video machine opens from the big 'Make videos from a clip' button (one tap: picker + B-rolls) */ /* changed 30 Nov 2026: Make is the 🎬 Clip highlight and the first row of the create sheet */ assert.match(a, /\.concat\(window\.StudioVM && StudioVM\.mount \? \[\['make', '🎬', t\('clipH'\)\]\] : \[\]\)/);
+  const a = R('studio/accounts.js'); assert.match(a, /function style\(v\) \{/); /* changed 28 Nov 2026: the video machine opens from the big 'Make videos from a clip' button (one tap: picker + B-rolls) */ /* changed 30 Nov 2026: Make is the 🎬 Clip highlight and the first row of the create sheet */ assert.match(a, /\.concat\(window\.StudioVM && StudioVM\.mount \? \[\['make', '🎬', t\('clipH'\), !DV && PT === 'broll'\]\] : \[\]\)/); /* changed 1 Dec 2026: + lit when open */
 });
 test('accounts.js reads the browser window as window (its W is the word list): the Video link and mic buttons show again', () => {
   const a = R('studio/accounts.js');
@@ -60,7 +60,8 @@ test('Profile has Inspo | B-rolls: the shelf on top, the chosen B-roll\'s parts 
   const a = R('studio/accounts.js');
   /* changed 30 Nov 2026: Studio > Spoken (the Spoken tab) */
   /* changed 30 Nov 2026: the Studio profile looks like Instagram / TikTok (highlights row, create sheet, icon tabs) */
-  assert.match(a, /data-acc="pt" data-v="' \+ x\[0\] \+ '"/); assert.match(a, /if \(k === 'pt'\) \{ PT = b\.dataset\.v === 'broll' \|\| b\.dataset\.v === 'spoken' \? b\.dataset\.v : 'inspo';/);
+  /* changed 1 Dec 2026: no icon tabs; the round tools switch the view (⭐ Inspo is data-acc="pt" data-v="inspo") */
+  assert.match(a, /\['pt', '⭐', t\('inspo'\)/); assert.match(a, /if \(k === 'pt'\) \{ PT = b\.dataset\.v === 'broll' \|\| b\.dataset\.v === 'spoken' \? b\.dataset\.v : 'inspo';/);
   assert.match(a, /StudioVM\.mount\(document\.getElementById\('vmProf'\)\)/);
   assert.match(js, /W\.StudioVM = \{open: open, close: close, mount: mount,/);
   /* changed 25 Nov 2026 (Emmanuel: "it shouldn't just start generating ... pick one by one which one I want to save ... resize them all ... a check mark"): ✨ New texts, then 🎬 Make → 📲 Save for the ticked parts */
@@ -300,4 +301,17 @@ test('typing opens a fixed full-screen layer that follows the visible area; no z
   assert.match(js, /ta\.focus\(\{preventScroll: true\}\)/);
   const h = R('studio/index.html'); assert.match(h, /maximum-scale=1/); assert.match(h, /html\.vm-fs-on,html\.vm-fs-on body\{overflow:hidden!important;/);
   assert.match(h, /\.vm-fs\{position:fixed;left:0;top:0;width:100%;height:100lvh;/);
+});
+
+/* 1 Dec 2026 (Eman: "We have two menu bars ... Is that necessary?") */
+test('Studio profile has one menu row: no icon tabs; Clip, Spoken and Inspo circles switch the view and the open one is lit', () => {
+  const a = R('studio/accounts.js'), h = R('studio/index.html');
+  assert.doesNotMatch(a, /class="ig-tabs"/, 'the second bar is gone');
+  assert.doesNotMatch(h, /\.ig-tabs\{/, 'its CSS is gone');
+  assert.match(a, /\['make', '🎬', t\('clipH'\), !DV && PT === 'broll'\]/);
+  assert.match(a, /\['spokenrec', '🎙', t\('spoken'\), !DV && PT === 'spoken'\]/);
+  assert.match(a, /\['pt', '⭐', t\('inspo'\), !DV && !RM && PT === 'inspo', 'inspo'\]/);
+  assert.match(a, /'<button class="ig-h' \+ \(x\[3\] \? ' on' : ''\)/);
+  assert.match(h, /\.ig-h\.on span\{border:2px solid var\(--acc\)/);
+  assert.match(a, /if \(k === 'pt'\) \{ PT = b\.dataset\.v === 'broll' \|\| b\.dataset\.v === 'spoken' \? b\.dataset\.v : 'inspo';/);
 });

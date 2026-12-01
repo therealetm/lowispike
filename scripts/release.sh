@@ -53,7 +53,7 @@ if [ "$BUMP" = 1 ] && [ -n "$NEWS" ] && [ -f tools/tutorial-voice/build.py ]; th
 fi
 node scripts/release-check.cjs
 LOG=$(mktemp /tmp/lowispike-tests.XXXX.log)
-if ! node --test tests/*.test.cjs >"$LOG" 2>&1; then
+if ! NODE_OPTIONS=--test-reporter=spec node --test tests/*.test.cjs >"$LOG" 2>&1; then
   tail -40 "$LOG"; git checkout -- . ; echo "BLOCKER: tests failed, bump undone"; exit 4
 fi
 grep -E '^ℹ (tests|pass|fail)' "$LOG"

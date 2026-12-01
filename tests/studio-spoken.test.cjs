@@ -49,8 +49,9 @@ test('the recorder: own camera, the text stays on top and is drawn into the vide
 test('edit like Descript: pauses found on the phone, words from the AI, tap a piece to cut it, cut pauses / fillers, ~61 s by the AI (never new words), save the cut', () => {
     assert.match(SP, /function islands\(buf\)/);
     assert.match(SP, /S\.ai\(\{action: 'transcribe', audio: wavB64\(buf, pt\[0\], pt\[1\]\)\}\)/);
-    assert.match(SP, /if \(k === 'cutf'\) \{ ED\.pieces\.forEach\(function \(p2\) \{ if \(p2\.f \|\| !p2\.t\) p2\.on = false; \}\);/);
-    assert.match(SP, /S\.ai\(\{action: 'edit', segs: keepable\.map/);
+    /* changed 1 Dec 2026 (Emmanuel): words as flowing text, tap a word or the gap between two, then Delete */
+    assert.match(SP, /function wordsOf\(segs\)/);
+    assert.match(SP, /if \(ED\.sel\.g\) \{ if \(!N0 \|\| !addCut\(W0\.e, N0\.s\)\)/);
     assert.match(AI, /Never invent words: only use the numbers\./);
     /* changed 30 Nov 2026, evening: the cut is made by the same maker as the whole take (text, studio voice) */
     assert.match(SP, /ED\.J = job\(REC, rs, false, 'spSaveCut'\)/);
@@ -137,10 +138,12 @@ test('review: no player controls over the buttons; Retake, Edit, Next and one bi
 });
 
 test('edit by hand when the AI or the sound is missing: cut where the video is, tap pieces by time, keep all', () => {
-    assert.match(SP, /if \(!buf\) \{ ED\.pieces = \[\{s: 0, e: ED\.dur, t: '', f: false, on: true\}\]; ED\.order = \[0\]; ED\.st = t\('handOnly'\);/);
-    assert.match(SP, /ED\.st = ok \? t\('edHelp'\) : t\('aiHand'\);/);
-    assert.match(SP, /function split\(at\)/);
-    assert.match(SP, /clockS\(p\.s\) \+ '–' \+ clockS\(p\.e\)/);
+    /* changed 1 Dec 2026 (Emmanuel): one timeline strip, fixed centre playhead; ✂︎ at the start, swipe, ✂︎ at the end removes the part between; Undo */
+    assert.match(SP, /if \(!buf\) \{ ED\.st = t\('handOnly'\); return edPaint\(\); \}/);
+    assert.match(SP, /ok \? t\('edHelp'\) : t\('aiHand'\)/);
+    assert.match(SP, /if \(ED\.mark == null\) \{ ED\.mark = now; \} else \{ var a = ED\.mark; ED\.mark = null; if \(!addCut\(Math\.min\(a, now\), Math\.max\(a, now\)\)\)/);
+    assert.match(SP, /if \(k === 'edundo'\) \{ if \(ED\.mark != null\) ED\.mark = null; else if \(ED\.hist\.length\) \{ ED\.cuts = ED\.hist\.pop\(\);/);
+    assert.match(SP, /<i class="sp-tlph" aria-hidden="true"><\/i>/);
 });
 
 test('cutting by hand: a piece splits in two where the video is', () => {

@@ -40,5 +40,5 @@ test('Record and B-roll on Home go straight into Studio: the Spoken camera on th
     assert.match(HB, /id: 'c-clip'[^\n]*W\.location\.href = 'studio\/#clip'/);
     assert.match(ACC, /if \(h !== 'rec' && h !== 'broll' && h !== 'spoken' && h !== 'clip'\) return;/);
     assert.match(ACC, /if \(h === 'rec' && PT === 'spoken'\) setTimeout\(function \(\) \{ if \(window\.StudioSpoken && StudioSpoken\.open\) StudioSpoken\.open\(\); \}, 250\);/);
-    assert.match(SP, /function openNext\(\) \{ if \(!A\) return false; var l = texts\(\); if \(!l\.length\) return false; var i = 0; for \(var k = 0; k < l\.length; k\+\+\) if \(!l\[k\]\.done\)/);
+    assert.match(SP, /function openNext\(\) \{ if \(!A\) return false; var l = (texts|vis)\(\); if \(!l\.length\) return false; var i = 0; for \(var k = 0; k < l\.length; k\+\+\) if \(!l\[k\]\.done\)/);
 });

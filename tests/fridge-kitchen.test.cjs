@@ -35,6 +35,28 @@ test('spending: today, week, month, year and a per-product table by yearly cost'
   assert.strictEqual(s.rows[0].name, 'Putenhack'); assert.strictEqual(s.rows[0].week.toFixed(2), '4.98', 'two packs every two weeks');
   assert.strictEqual(s.rows[0].year.toFixed(2), '258.96', 'the same as his own sheet');
 });
+// 1 Dec 2026 (Emmanuel: "I should be seeing how much a day worth of meal cost me, how much a week, how much a month, how much a year,
+// based on everything I bought ... I don't know why it has different numbers above there ... Up in My kitchen it says €0.00"): the four
+// cards, the € pill and the "All of it" row are one set of numbers; a product bought on one day without "how often" counts nowhere.
+test('spending: per day, week, month, year at the top match the All of it row; the € pill shows a month unless he picks another', () => {
+  const now = Date.now(), d = 864e5;
+  const { K, store } = boot({ v: 2, fridge: [], cab: [], bag: [], list: [], buys: [
+    { id: 'a', ts: now - 200 * d, shop: 'Lidl', items: [{ k: 'quark', name: 'Kräuterquark 40%', n: 1, price: 1.09 }] },
+    { id: 'b', ts: now - 14 * d, shop: 'Lidl', items: [{ k: 'eggs', name: 'Eier', n: 1, price: 2.99 }] },
+    { id: 'c', ts: now, shop: 'Lidl', items: [{ k: 'mince', name: 'QS Putenhackfleisch', n: 1, price: 1.99 }, { k: 'eggs', name: 'Eier', n: 1, price: 2.99 }] }],
+    freq: { 'mince|qs putenhackfleisch': { n: 7, per: 'w' } } });
+  const s = K.spending(now), sum = f => s.rows.reduce((a, r) => a + r[f], 0);
+  for (const f of ['week', 'month', 'year']) assert.strictEqual(s.tot[f].toFixed(2), sum(f).toFixed(2), f + ' = the rows added up');
+  assert.strictEqual(s.tot.day.toFixed(4), (s.tot.week / 7).toFixed(4)); assert.strictEqual(s.tot.month.toFixed(4), (s.tot.week * 52 / 12).toFixed(4)); assert.strictEqual(s.tot.year.toFixed(4), (s.tot.week * 52).toFixed(4));
+  const turkey = s.rows.find(r => /Puten/.test(r.name)); assert.deepStrictEqual([turkey.week.toFixed(2), turkey.month.toFixed(2), turkey.year.toFixed(2)], ['13.93', '60.36', '724.36'], 'his own row');
+  const quark = s.rows.find(r => /Kräuterquark/.test(r.name)); assert.strictEqual(quark.known, false); assert.strictEqual(quark.year, 0, 'one purchase, no "how often": not counted');
+  assert.strictEqual(s.unknown, 1); assert.strictEqual(s.rows[s.rows.length - 1], quark, 'unknown pace sorts last');
+  const eggs = s.rows.find(r => r.name === 'Eier'); assert.strictEqual(eggs.week.toFixed(2), '2.99', 'eggs from their own receipts: 5.98 over two weeks');
+  assert.strictEqual(K.perPick(), 'month'); K.setPer('year'); assert.strictEqual(K.perPick(), 'year'); assert.strictEqual(store['lowispike.kitchen.per'], 'year'); K.setPer('nonsense'); assert.strictEqual(K.perPick(), 'year');
+  const h = R('fridge-kitchen.js');
+  assert.match(h, /esc\(eur\(sp\.tot\[perPick\(\)\]\)\)/, 'the pill reads the same totals'); assert.match(h, /PERS\.map\(x => [^\n]*esc\(eur\(sp\.tot\[x\[0\]\]\)\)/, 'the four cards read the same totals');
+  assert.doesNotMatch(h, /\['today', sp\.today\]/, 'no calendar cards'); assert.doesNotMatch(h, /eur\(sp\.month\)|eur\(spending\(\)\.month\)/, 'nothing shows calendar-month purchases');
+});
 test('a shop\'s real products of a food, its own category first, no sweets for a plain food', () => {
   const { K } = boot(); const d = require('../data/shop/lidl.json');
   // changed 29 Nov 2026 (fourth pass): the list is now sorted by how insulin-friendly a product is first, so plain almonds in any language may lead

@@ -221,7 +221,13 @@
 .kg-del { width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .08); font-size: 17px; }
 /* spending */
 .kg-sp4 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.kg-sp4 div { padding: 12px 14px; border-radius: 16px; background: rgba(217, 178, 106, .1); border: 1px solid rgba(230, 196, 128, .2); }
+.kg-sp4 div, .kg-sp4 button { padding: 12px 14px; border-radius: 16px; background: rgba(217, 178, 106, .1); border: 1px solid rgba(230, 196, 128, .2); }
+.kg-sp4 button { font: inherit; color: inherit; text-align: left; cursor: pointer; transition: background .2s, border-color .2s, box-shadow .2s; }
+.kg-sp4 button.on { background: linear-gradient(180deg, rgba(230, 196, 128, .28), rgba(217, 178, 106, .14)); border-color: rgba(240, 206, 140, .75); box-shadow: 0 0 0 1px rgba(240, 206, 140, .25), 0 6px 18px rgba(217, 178, 106, .18); }
+.kg-sp4 button.on small { color: #f0d9a8; }
+.kg-sp4 + .kg-hint { margin-top: 8px; }
+.kg-pill .kg-pu { font-size: 12px; font-weight: 700; color: #cdb98f; margin-left: -4px; }
+.kg-tr .kg-ask { grid-column: 3 / -1; text-align: right; color: #e6c480; font-weight: 800; }
 .kg-sp4 small { display: block; font-size: 13px; color: #b8ab95; } .kg-sp4 b { font-size: 22px; font-weight: 850; }
 .kg-worth { margin: 10px 2px 0; font-size: 15px; color: #c9bca5; } .kg-worth b { color: #fff; }
 .kg-tab { border-radius: 14px; overflow: hidden; border: 1px solid rgba(255, 255, 255, .08); }

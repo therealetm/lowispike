@@ -47,7 +47,11 @@
         cooking: ['Cooking…', 'Wird gekocht…', 'Cocinando…'], plate: ['Your plate', 'Dein Teller', 'Tu plato'], ate: ['I ate this', 'Hab ich gegessen', 'Me lo comí'], again: ['Cook again', 'Nochmal kochen', 'Cocinar otra vez'], logged: ['Logged as a meal', 'Als Mahlzeit eingetragen', 'Registrado como comida'],
         ok: ['Insulin-friendly', 'Insulinfreundlich', 'Apto para la insulina'], mid: ['In a small portion', 'In kleiner Portion', 'En porción pequeña'], high: ['Not insulin-friendly', 'Nicht insulinfreundlich', 'No apto para la insulina'],
         close: ['Close', 'Schließen', 'Cerrar'], remove: ['Remove', 'Entfernen', 'Quitar'], usedUp: ['Used up', 'Aufgebraucht', 'Se acabó'], one: ['Use one', 'Eins verbraucht', 'Usar uno'],
-        spT: ['Spending', 'Ausgaben', 'Gastos'], today: ['Today', 'Heute', 'Hoy'], week: ['This week', 'Diese Woche', 'Esta semana'], month: ['This month', 'Dieser Monat', 'Este mes'], year: ['This year', 'Dieses Jahr', 'Este año'],
+        spT: ['Spending', 'Ausgaben', 'Gastos'], pD: ['Per day', 'Pro Tag', 'Por día'], pW: ['Per week', 'Pro Woche', 'Por semana'], pM: ['Per month', 'Pro Monat', 'Al mes'], pY: ['Per year', 'Pro Jahr', 'Al año'],
+        uD: ['/day', '/Tag', '/día'], uW: ['/wk', '/Wo.', '/sem.'], uM: ['/mo', '/Mon.', '/mes'], uY: ['/yr', '/Jahr', '/año'],
+        pickPer: ['Tap one to show it up top in your kitchen', 'Tipp eins an, dann steht es oben in deiner Küche', 'Toca uno para verlo arriba en tu cocina'],
+        askOften: ['How often?', 'Wie oft?', '¿Cada cuánto?'],
+        notCounted: ['{n} without “how often” are not counted yet. Tap them and set it.', '{n} ohne „Wie oft“ zählen noch nicht mit. Tipp drauf und stell es ein.', '{n} sin «cada cuánto» aún no cuentan. Tócalos y ponlo.'],
         regular: ['Regular shopping, by yearly cost', 'Regelmäßiger Einkauf, nach Jahreskosten', 'Compra habitual, por coste anual'], colP: ['Price', 'Preis', 'Precio'], colW: ['Week', 'Woche', 'Semana'], colM: ['Month', 'Monat', 'Mes'], colY: ['Year', 'Jahr', 'Año'],
         spEmpty: ['Add a receipt or a food with its price, and your spending shows up here.', 'Füg einen Kassenbon oder ein Essen mit Preis hinzu, dann siehst du hier deine Ausgaben.', 'Añade un ticket o una comida con su precio y aquí verás tus gastos.'],
         allCost: ['All of it', 'Alles zusammen', 'Todo junto'], inKitchen: ['In your kitchen now', 'Gerade in deiner Küche', 'Ahora en tu cocina'], shareSp: ['Share overview', 'Übersicht teilen', 'Compartir resumen'],
@@ -215,15 +219,24 @@
         const d = new Date(now), day0 = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
         const wk0 = day0 - ((d.getDay() + 6) % 7) * DAY, mo0 = new Date(d.getFullYear(), d.getMonth(), 1).getTime(), yr0 = new Date(d.getFullYear(), 0, 1).getTime();
         const sum = from => st.buys.filter(b => b.ts >= from && b.ts <= now + DAY).reduce((a, b) => a + b.items.reduce((x, i) => x + i.price * i.n, 0), 0);
+        /* 1 Dec 2026 (Emmanuel: "I should be seeing how much a day worth of meal cost me, how much a week, how much a month, how much a
+           year, based on everything I bought. It's not about today or this week"): every number at the top and in the € pill comes from
+           this one table. A product without "how often" counts from its own receipts (since its own first purchase, not the kitchen's);
+           bought on one day only, its pace is unknown, so it shows "How often?" and is counted nowhere until he sets it. */
         const per = {};
-        const first = st.buys.length ? Math.min.apply(null, st.buys.map(b => b.ts)) : now;
-        const weeks = Math.max(1, (now - first) / (7 * DAY));
-        for (const b of st.buys) for (const i of b.items) { const id = idOf(i.k, i.name), p = per[id] || (per[id] = { k: i.k, name: i.name, price: i.price, spent: 0, last: 0 }); p.spent += i.price * i.n; if (b.ts >= p.last) { p.last = b.ts; p.price = i.price; } }
-        const rows = Object.values(per).map(p => { const id = idOf(p.k, p.name), f = st.freq && st.freq[id], w = f ? p.price * f.n * (f.per === 'm' ? 12 / 52 : 1) : p.spent / weeks;
-            return { id, k: p.k, name: p.name || catName(p.k), price: p.price, week: w, month: w * 52 / 12, year: w * 52, freq: f ? f.n + '× ' + t(f.per === 'm' ? 'aMonth' : 'aWeek') : '' }; }).sort((a, b) => b.year - a.year);
-        const tot = rows.reduce((a, r) => ({ week: a.week + r.week, month: a.month + r.month, year: a.year + r.year }), { week: 0, month: 0, year: 0 });
-        return { today: sum(day0), week: sum(wk0), month: sum(mo0), year: sum(yr0), rows, tot };
+        for (const b of st.buys) for (const i of b.items) { const id = idOf(i.k, i.name), p = per[id] || (per[id] = { k: i.k, name: i.name, price: i.price, spent: 0, last: 0, first: Infinity, days: {} }); p.spent += i.price * i.n; p.first = Math.min(p.first, b.ts); p.days[new Date(b.ts).toDateString()] = 1; if (b.ts >= p.last) { p.last = b.ts; p.price = i.price; } }
+        const rows = Object.values(per).map(p => { const id = idOf(p.k, p.name), f = st.freq && st.freq[id], known = !!f || Object.keys(p.days).length > 1;
+            const w = f ? p.price * f.n * (f.per === 'm' ? 12 / 52 : 1) : known ? p.spent / Math.max(1, (now - p.first) / (7 * DAY)) : 0;
+            return { id, k: p.k, name: p.name || catName(p.k), price: p.price, day: w / 7, week: w, month: w * 52 / 12, year: w * 52, known, freq: f ? f.n + '× ' + t(f.per === 'm' ? 'aMonth' : 'aWeek') : '' }; })
+            .sort((a, b) => (b.known - a.known) || (b.year - a.year));
+        const tot = rows.reduce((a, r) => ({ day: a.day + r.day, week: a.week + r.week, month: a.month + r.month, year: a.year + r.year }), { day: 0, week: 0, month: 0, year: 0 });
+        tot.day = tot.week / 7;
+        return { today: sum(day0), week: sum(wk0), month: sum(mo0), year: sum(yr0), rows, tot, unknown: rows.filter(r => !r.known).length };
     }
+    /* which pace the € pill shows: a month unless he picked another in the Spending sheet; remembered on this phone */
+    const PERS = [['day', 'pD'], ['week', 'pW'], ['month', 'pM'], ['year', 'pY']], PERU = { day: 'uD', week: 'uW', month: 'uM', year: 'uY' }, PERKEY = 'lowispike.kitchen.per';
+    function perPick() { let v = ''; try { v = localStorage.getItem(PERKEY) || ''; } catch (e) { } return PERU[v] ? v : 'month'; }
+    function setPer(v) { if (!PERU[v]) return; try { localStorage.setItem(PERKEY, v); } catch (e) { } }
     function kitchenWorth() { return st.fridge.concat(st.cab).reduce((a, i) => a + (+i.price || 0) * i.n, 0); }
 
     /* ---------- shop products (data/shop/<shop>.json) ---------- */
@@ -682,7 +695,7 @@
         const sp = spending(), nl = st.list.length, empty = !st.fridge.length && !st.cab.length && !st.bag.length;
         const baskets = [0, 1, 2].map(b => st.bag.filter((x, i) => i % 3 === b));
         return '<div class="kg-hud"><button type="button" class="kg-x" data-kg="close" aria-label="' + esc(t('close')) + '">✕</button><b class="kg-title">' + esc(t('title')) + '</b>' +
-            '<button type="button" class="kg-pill" data-kg="spend" aria-label="' + esc(t('spend')) + '"><span class="kg-coin">€</span><b>' + esc(eur(sp.month)) + '</b></button>' +
+            '<button type="button" class="kg-pill" data-kg="spend" aria-label="' + esc(t('spend')) + '"><span class="kg-coin">€</span><b>' + esc(eur(sp.tot[perPick()])) + '</b><small class="kg-pu">' + esc(t(PERU[perPick()])) + '</small></button>' +
             '<button type="button" class="kg-pill kg-pl" data-kg="list" aria-label="' + esc(t('listT')) + '">📝' + (nl ? '<i>' + nl + '</i>' : '') + '</button></div>' +
             '<div class="kg-stage">' +
             '<div class="kg-fridge" aria-label="' + esc(t('fridge')) + '"><div class="kg-fbody"><i class="kg-led" aria-hidden="true"></i><div class="kg-fin" style="--rows:' + rowsOf('fridge') + '">' + spots('fridge') + '</div></div>' +
@@ -817,11 +830,13 @@
                 '<div class="kg-row">' + (st.list.length ? '<button type="button" class="kg-btn" data-kg="share">' + esc(t('share')) + '</button>' : '') + '</div>';
         } else if (kind === 'spend') {
             const sp = spending(), worth = kitchenWorth();
-            h = head(t('spT')) + '<div class="kg-sp4">' + [['today', sp.today], ['week', sp.week], ['month', sp.month], ['year', sp.year]].map(x => '<div><small>' + esc(t(x[0])) + '</small><b>' + esc(eur(x[1])) + '</b></div>').join('') + '</div>' +
+            const cur = perPick();
+            h = head(t('spT')) + '<div class="kg-sp4" role="radiogroup" aria-label="' + esc(t('pickPer')) + '">' + PERS.map(x => '<button type="button" role="radio" aria-checked="' + (x[0] === cur) + '" class="' + (x[0] === cur ? 'on' : '') + '" data-kg="sper" data-v="' + x[0] + '"><small>' + esc(t(x[1])) + '</small><b>' + esc(eur(sp.tot[x[0]])) + '</b></button>').join('') + '</div>' +
+                (sp.rows.length ? '<p class="kg-hint kg-small">' + esc(t('pickPer')) + '</p>' : '') +
                 (worth ? '<p class="kg-worth">' + esc(t('inKitchen')) + ': <b>' + esc(eur(worth)) + '</b></p>' : '') +
                 (sp.rows.length ? '<p class="kg-sub">' + esc(t('regular')) + '</p>' + selBar(sp.rows) + '<div class="kg-tab' + (selMode ? ' kg-selmode' : '') + '"><div class="kg-tr kg-th"><span></span><span>' + esc(t('colP')) + '</span><span>' + esc(t('colW')) + '</span><span>' + esc(t('colM')) + '</span><span>' + esc(t('colY')) + '</span></div>' +
-                    sp.rows.map(r => '<button type="button" class="kg-tr' + (selMode && sel.has(r.id) ? ' kg-sel' : '') + '" data-kg="' + (selMode ? 'sptick' : 'sprow') + '" data-id="' + esc(r.id) + '"' + (selMode ? ' role="checkbox" aria-checked="' + sel.has(r.id) + '"' : '') + '><span>' + (selMode ? '<i class="kg-tick" aria-hidden="true"></i>' : '') + esc(r.name) + (r.freq ? ' <em>' + esc(r.freq) + '</em>' : '') + '</span><span>' + esc(eur(r.price)) + '</span><span>' + esc(eur(r.week)) + '</span><span>' + esc(eur(r.month)) + '</span><span>' + esc(eur(r.year)) + '</span></button>').join('') +
-                    '<div class="kg-tr kg-tt"><span>' + esc(t('allCost')) + '</span><span></span><span>' + esc(eur(sp.tot.week)) + '</span><span>' + esc(eur(sp.tot.month)) + '</span><span>' + esc(eur(sp.tot.year)) + '</span></div></div>' +
+                    sp.rows.map(r => '<button type="button" class="kg-tr' + (selMode && sel.has(r.id) ? ' kg-sel' : '') + '" data-kg="' + (selMode ? 'sptick' : 'sprow') + '" data-id="' + esc(r.id) + '"' + (selMode ? ' role="checkbox" aria-checked="' + sel.has(r.id) + '"' : '') + '><span>' + (selMode ? '<i class="kg-tick" aria-hidden="true"></i>' : '') + esc(r.name) + (r.freq ? ' <em>' + esc(r.freq) + '</em>' : '') + '</span><span>' + esc(eur(r.price)) + '</span>' + (r.known ? '<span>' + esc(eur(r.week)) + '</span><span>' + esc(eur(r.month)) + '</span><span>' + esc(eur(r.year)) + '</span>' : '<span class="kg-ask">' + esc(t('askOften')) + '</span>') + '</button>').join('') +
+                    '<div class="kg-tr kg-tt"><span>' + esc(t('allCost')) + '</span><span></span><span>' + esc(eur(sp.tot.week)) + '</span><span>' + esc(eur(sp.tot.month)) + '</span><span>' + esc(eur(sp.tot.year)) + '</span></div></div>' + (sp.unknown ? '<p class="kg-hint kg-small">' + esc(t('notCounted', { n: sp.unknown })) + '</p>' : '') +
                     '<button type="button" class="kg-btn kg-wide" data-kg="spadd">＋ ' + esc(t('addBuy')) + '</button><p class="kg-hint kg-small">' + esc(eur(sp.tot.year)) + ' ' + esc(t('perYear')) + '</p><button type="button" class="kg-btn kg-wide" data-kg="sharesp">' + esc(t('shareSp')) + '</button>'
                     : '<p class="kg-hint">' + esc(t('spEmpty')) + '</p><button type="button" class="kg-btn kg-pri kg-wide" data-kg="receipt">🧾 ' + esc(t('receipt')) + '</button><button type="button" class="kg-btn kg-wide" data-kg="spadd">＋ ' + esc(t('addBuy')) + '</button>');
         } else if (kind === 'spadd') {
@@ -872,7 +887,7 @@
         if (flow.freq && flow.freq.n > 0) st.freq[flow.id] = { n: flow.freq.n, per: flow.freq.per === 'm' ? 'm' : 'w' }; else delete st.freq[flow.id];
         save(); flow = null; openSheet('spend'); paintPill();
     }
-    function paintPill() { const b = ov && ov.querySelector('.kg-pill b'); if (b) b.textContent = eur(spending().month); }
+    function paintPill() { const b = ov && ov.querySelector('.kg-pill b'), u = ov && ov.querySelector('.kg-pill .kg-pu'), p = perPick(); if (b) b.textContent = eur(spending().tot[p]); if (u) u.textContent = t(PERU[p]); }
 
     /* select several lines of the spending and delete them at once (29 Nov 2026: "toggle and then X them out really quickly, or select all
        and delete all ... click on the ones that I want, and then click on delete selected") */
@@ -1429,11 +1444,12 @@
         if (a === 'ish') { const x = find(flow.zone, flow.id); if (x) shareProd(x.pname || nameOf(x), [x.shop, x.price ? eur(x.price) : ''].filter(Boolean).join(' · '), x.img); return; }
         if (a === 'ibin') { const z = flow.zone, i = flow.id; binIt(i, z); paint(); if (find(z, i)) { flow = { zone: z, id: i, sug: null }; openSheet('item'); } else { flow = null; shut(); } return; }
         /* list and spending */
+        if (a === 'sper') { setPer(b.dataset.v); SFX.play('click'); buzz(6); paintPill(); openSheet('spend', { keepScroll: true }); return; }
         if (a === 'list' || a === 'spend') { selMode = false; sel = new Set(); flow = null; openSheet(a); return; }
         if (a === 'bought') { const x = find('list', id); if (x) { takeFrom('list', id, x.n); addTo('bag', x); save(); } paint(); openSheet('list'); return; }
         if (a === 'unlist') { takeFrom('list', id, 99); save(); paint(); openSheet('list'); return; }
         if (a === 'share') { shareText(t('listT') + ':\n' + st.list.map(x => '• ' + nameOf(x) + (x.n > 1 ? ' × ' + x.n : '')).join('\n')); return; }
-        if (a === 'sharesp') { const sp = spending(); shareText(t('regular') + '\n\n' + sp.rows.map(r => r.name + ': ' + eur(r.price) + ' · ' + t('colW') + ' ' + eur(r.week) + ' · ' + t('colM') + ' ' + eur(r.month) + ' · ' + t('colY') + ' ' + eur(r.year)).join('\n') + '\n\n' + t('colW') + ': ' + eur(sp.tot.week) + '\n' + t('colM') + ': ' + eur(sp.tot.month) + '\n' + t('colY') + ': ' + eur(sp.tot.year)); return; }
+        if (a === 'sharesp') { const sp = spending(); shareText(t('regular') + '\n\n' + sp.rows.filter(r => r.known).map(r => r.name + ': ' + eur(r.price) + ' · ' + t('colW') + ' ' + eur(r.week) + ' · ' + t('colM') + ' ' + eur(r.month) + ' · ' + t('colY') + ' ' + eur(r.year)).join('\n') + '\n\n' + t('colW') + ': ' + eur(sp.tot.week) + '\n' + t('colM') + ': ' + eur(sp.tot.month) + '\n' + t('colY') + ': ' + eur(sp.tot.year)); return; }
         if (a === 'sprow') { startEdit(id); return; }
         if (a === 'fauto') { flow.freq = null; keepPrice(); openSheet('sped', { keepScroll: true }); return; }
         if (a === 'fm' || a === 'fp') { keepPrice(); const f = flow.freq || { n: 0, per: 'w' }; f.n = Math.max(0, Math.min(99, f.n + (a === 'fp' ? 1 : -1))); flow.freq = f.n ? f : null; openSheet('sped', { keepScroll: true }); return; }
@@ -1477,5 +1493,5 @@
     function close() { if (!ov) return; chalOff(); stopHeat(); ov.remove(); ov = null; sheet = ''; ck = null; flow = null; D.documentElement.classList.remove('kg-on'); }
     try { D.addEventListener('visibilitychange', () => { if (D.hidden && ck && ck.on) { stopHeat(); if (ov) paint(); } }); } catch (e) { }
     function openChallenge() { open(); go('challenge'); return true; }
-    W.LowiKitchen = { open, close, openChallenge, isOpen: () => !!ov, state: () => JSON.parse(JSON.stringify(st)), rate, CAT, AISLES, ART, move, keyOf, ingKey, parseLocal, spending, productsFor, guess, _plateOf: plateOf, _art: art, _pack: pack, _cook: () => ck && JSON.parse(JSON.stringify(ck)), _reload: () => { st = load(); placeAll(); } };
+    W.LowiKitchen = { perPick, setPer, open, close, openChallenge, isOpen: () => !!ov, state: () => JSON.parse(JSON.stringify(st)), rate, CAT, AISLES, ART, move, keyOf, ingKey, parseLocal, spending, productsFor, guess, _plateOf: plateOf, _art: art, _pack: pack, _cook: () => ck && JSON.parse(JSON.stringify(ck)), _reload: () => { st = load(); placeAll(); } };
 })(typeof window !== 'undefined' ? window : null, typeof document !== 'undefined' ? document : null);

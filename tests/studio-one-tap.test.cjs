@@ -10,7 +10,8 @@ test('no "add an account first" wall: a new creator gets My account at once', ()
 test('Make videos is one tap: the B-rolls tab and the phone video picker at once; Words from a link is one tap', () => {
   const a = R('studio/accounts.js');
   /* changed 30 Nov 2026: the Studio profile looks like Instagram / TikTok (highlights row, create sheet, icon tabs) */
-  assert.match(a, /if \(k === 'make'\) \{ S\.dlgClose\(\); PT = 'broll'; RM = false; DV = false; S\.render\(\); var fp = D\.getElementById\('vmFileP'\); if \(fp\) \{ try \{ fp\.click\(\); \}/);
+  /* changed 1 Dec 2026 (Emmanuel: "Clips opens the clips ... we already have add b-roll"): no phone picker on Clip */
+  assert.match(a, /if \(k === 'make'\) \{ S\.dlgClose\(\); PT = 'broll'; RM = false; DV = false; S\.render\(\); \/\* 1 Dec 2026/);
   assert.match(a, /\['words', '🔗', t\('linkH'\)\]/);
   for (const k of ['makeV', 'linkW', 'myAcc']) assert.match(a, new RegExp(k + ": \\['[^']+', '[^']+', '[^']+'\\]"), k);
 });

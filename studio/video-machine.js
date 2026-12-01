@@ -37,7 +37,7 @@
     safe: ['Safe zone: TikTok’s buttons, name and caption never cover what is inside.', 'Sicherer Bereich: TikToks Knöpfe, Name und Beschreibung verdecken nichts darin.', 'Zona segura: los botones, nombre y descripción de TikTok no tapan lo de dentro.'],
     noRec: ['This browser cannot make videos. Open Studio in Safari or Chrome.', 'Dieser Browser kann keine Videos machen. Öffne Studio in Safari oder Chrome.', 'Este navegador no puede hacer vídeos. Abre Studio en Safari o Chrome.'],
     del: ['Delete this B-roll from the phone?', 'Diese B-Roll vom Handy löschen?', '¿Borrar este B-roll del móvil?'], back: ['Back', 'Zurück', 'Atrás'], all: ['All clips', 'Alle Clips', 'Todos los clips'],
-    setT: ['Style, language, title and text size', 'Stil, Sprache, Titel und Textgröße', 'Estilo, idioma, título y tamaño'],
+    setT: ['Settings', 'Einstellungen', 'Ajustes'],   /* 1 Dec 2026: one short name, same as in Spoken */
     fill: ['✨ Fill texts', '✨ Texte füllen', '✨ Rellenar textos'], storeN: ['B-rolls on this phone: {p}', 'B-Rolls auf diesem Handy: {p}', 'B-rolls en este móvil: {p}'], used: ['{p} MB used', '{p} MB belegt', '{p} MB usados'],
     noRolls: ['Add a B-roll: it is cut into parts once, then you only tap ✨ Fill texts and Save.', 'Füg eine B-Roll hinzu: Sie wird einmal in Teile geschnitten, danach tippst du nur noch auf ✨ Texte füllen und Speichern.', 'Añade un B-roll: se corta en partes una vez y luego solo tocas ✨ Rellenar textos y Guardar.'],
     textPh: ['Text on screen', 'Text im Bild', 'Texto en pantalla'],
@@ -55,7 +55,7 @@
     noPl: ['No playlists yet: put viral videos into a playlist in the Swipe file.', 'Noch keine Playlists: Leg virale Videos in der Swipe-Datei in eine Playlist.', 'Aún no hay playlists: pon vídeos virales en una playlist del Swipe file.'],
     pickPl: ['Pick a playlist first, so the AI learns from its texts.', 'Wähl zuerst eine Playlist, damit die KI von ihren Texten lernt.', 'Elige primero una playlist para que la IA aprenda de sus textos.'],
     /* 29 Nov 2026: For You feed, Title on screen */
-    vGrid: ['▦ Profile', '▦ Profil', '▦ Perfil'], vFeed: ['▶ For You', '▶ Für dich', '▶ Para ti'],
+    vGrid: ['▦ Grid', '▦ Raster', '▦ Cuadrícula']   /* 1 Dec 2026: same words as Spoken */, vFeed: ['▶ For You', '▶ Für dich', '▶ Para ti'],
     vfLike: ['Keep', 'Behalten', 'Guardar'], vfNew: ['New text', 'Neuer Text', 'Texto nuevo'], vfEdit: ['Edit', 'Bearbeiten', 'Editar'], vfSave: ['Save', 'Sichern', 'Guardar'], vfMaking: ['Making…', 'Wird gemacht…', 'Creando…'], vfSaved: ['Saved ✓', 'Gesichert ✓', 'Guardado ✓'], vfSound: ['Tap for sound', 'Tippen für Ton', 'Toca para sonido'],
     vfDone: ['❤ {p} · Make & save', '❤ {p} · Machen & speichern', '❤ {p} · Hacer y guardar'], vfNone: ['Swipe up for the next one', 'Wisch hoch für das nächste', 'Desliza hacia arriba para el siguiente'],
     ttl: ['Title on screen', 'Titel im Bild', 'Título en pantalla'], ttlPh: ['e.g. 342 lbs - 01/26 | 216 lbs - 11/26', 'z. B. 155 kg - 01/26 | 98 kg - 11/26', 'p. ej. 155 kg - 01/26 | 98 kg - 11/26'],

@@ -325,7 +325,7 @@
     if (k === 'mcred') { S.dlgClose(); if (window.StudioAiMedia && StudioAiMedia.buy) StudioAiMedia.buy(); return; }
     if (k === 'pt') { PT = b.dataset.v === 'broll' || b.dataset.v === 'spoken' ? b.dataset.v : 'inspo'; RM = false; DV = false; return S.render(); }
     if (k === 'vm') return window.StudioVM && StudioVM.open();
-    if (k === 'make') { S.dlgClose(); PT = 'broll'; RM = false; DV = false; S.render(); var fp = D.getElementById('vmFileP'); if (fp) { try { fp.click(); } catch (e) { } } var sg = D.querySelector('.ap-seg'); if (sg) sg.scrollIntoView({block: 'start', behavior: 'smooth'}); return; }
+    if (k === 'make') { S.dlgClose(); PT = 'broll'; RM = false; DV = false; S.render(); /* 1 Dec 2026: Clip opens the clips; adding a video stays on ＋ Add B-roll */ var sg = D.querySelector('.ap-seg'); if (sg) sg.scrollIntoView({block: 'start', behavior: 'smooth'}); return; }
     if (k === 'itr') return ideaTr(b.dataset.l, b);
     if (k === 'itrany') return ideaTr(($('#ideaAny') || {}).value, b);
     if (k === 'icopy') return ideaCopy(b);
@@ -373,7 +373,6 @@
     var go = function (n) { var ready = cur() && S.sw().length && ((h !== 'rec' && h !== 'spoken') || window.StudioSpoken);
       if (!ready && n < 30) return setTimeout(function () { go(n + 1); }, 150);
       PT = (h === 'rec' || h === 'spoken') && window.StudioSpoken ? 'spoken' : 'broll'; RM = false; DV = false; S.setTab('profile');
-      if (h === 'clip') setTimeout(function () { var fp = D.getElementById('vmFileP'); if (fp) try { fp.click(); } catch (e) { } }, 300);
       if (h === 'rec' && PT === 'spoken') setTimeout(function () { if (window.StudioSpoken && StudioSpoken.open) StudioSpoken.open(); }, 250); };
     setTimeout(function () { go(0); }, 0);
   })();

@@ -55,6 +55,7 @@
     savedRaw: ['Saved with your voice. This phone could not put the text in: add it on TikTok.', 'Mit deiner Stimme gespeichert. Den Text konnte dieses Handy nicht einbauen: füg ihn auf TikTok hinzu.', 'Guardado con tu voz. Este móvil no pudo poner el texto: añádelo en TikTok.'],
     undo: ['Undo', 'Zurück', 'Deshacer'], del: ['Delete', 'Löschen', 'Borrar'], cutHere: ['Cut here', 'Hier schneiden', 'Cortar aquí'], words: ['Your words', 'Deine Wörter', 'Tus palabras'], pause: ['Pause', 'Pause', 'Pausa'],
     cutB: ['Swipe to the end of the part, then ✂︎ again.', 'Wisch zum Ende des Teils, dann nochmal ✂︎.', 'Desliza hasta el final de la parte y toca ✂︎ otra vez.'], cutSame: ['Swipe first, then ✂︎ again.', 'Erst wischen, dann nochmal ✂︎.', 'Desliza primero y luego ✂︎ otra vez.'], noPause: ['No pause there.', 'Da ist keine Pause.', 'Ahí no hay pausa.'],
+    setS: ['Settings', 'Einstellungen', 'Ajustes'], myStyle: ['My style', 'Mein Stil', 'Mi estilo'], textLang: ['Text language', 'Textsprache', 'Idioma del texto'], allTx: ['All texts', 'Alle Texte', 'Todos los textos'], sizeN: ['Size {n}', 'Größe {n}', 'Tamaño {n}'],
     editS: ['Edit', 'Schneiden', 'Editar'], nextS: ['Next text', 'Nächster Text', 'Siguiente'], where: ['Where in the video', 'Stelle im Video', 'Momento del vídeo'],
     handOnly: ['No sound found. Cut by hand: ✂︎ at the start, swipe the strip, ✂︎ at the end.', 'Kein Ton gefunden. Schneide von Hand: ✂︎ am Anfang, Leiste wischen, ✂︎ am Ende.', 'No hay sonido. Corta a mano: ✂︎ al inicio, desliza la barra, ✂︎ al final.'],
     aiHand: ['The AI could not write the words. Cut on the strip: ✂︎ at the start, swipe, ✂︎ at the end.', 'Die KI konnte die Wörter nicht schreiben. Schneide auf der Leiste: ✂︎ am Anfang, wischen, ✂︎ am Ende.', 'La IA no pudo escribir las palabras. Corta en la barra: ✂︎ al inicio, desliza, ✂︎ al final.'],
@@ -114,13 +115,23 @@
   function setThumb(blob) { return thumbPut(A.id, blob).then(function () { if (THUMB) URL.revokeObjectURL(THUMB); THUMB = URL.createObjectURL(blob); paint(); }); }
 
   /* ---------- texts ---------- */
+  /* 1 Dec 2026 (Emmanuel: "spoken only generates me English"): the texts' language is the account's pick, like in Clip */
+  function SL() { return (A && A.spLang) || L; }
+  function setHTML() {
+    var Y = W.StudioAcc && StudioAcc.styles ? StudioAcc.styles() : {list: [], sel: ''};
+    return '<details class="vm-set sp-set"' + (SETO ? ' open' : '') + '><summary>⚙︎ ' + esc(t('setS')) + '</summary>' +
+      (Y.list.length ? '<div class="vm-row2"><span class="vm-l2">' + esc(t('myStyle')) + '</span></div><div class="vm-chips vm-plc">' + Y.list.map(function (x) { return '<button class="pill' + (x.id === Y.sel ? ' acc' : '') + '" data-sp="sty" data-id="' + esc(x.id) + '" aria-pressed="' + (x.id === Y.sel) + '">' + (x.id === Y.sel ? '✓ ' : '') + esc(x.name) + '</button>'; }).join('') + '</div>' : '') +
+      '<div class="vm-lang"><span>' + esc(t('textLang')) + '</span>' + ['en', 'de', 'es'].map(function (l) { return '<button class="pill' + (SL() === l ? ' acc' : '') + '" data-sp="splang" data-l="' + l + '" aria-pressed="' + (SL() === l) + '">' + l.toUpperCase() + '</button>'; }).join('') + '</div>' +
+      '<div class="vm-all"><span class="vm-l2">' + esc(t('allTx')) + '</span><div class="vm-asz"><button class="pill" data-sp="spsz" data-d="-1" aria-label="A−">A−</button><span>' + esc(t('sizeN', {n: Math.round(POS().s)})) + '</span><button class="pill" data-sp="spsz" data-d="1" aria-label="A+">A+</button></div></div></details>';
+  }
+  var SETO = false;
   function texts() { A.spoken = A.spoken || []; return A.spoken; }
   function save() { try { W.StudioAcc.save(); } catch (e) { } }
   function aiErr(e) { var m = String(e && e.message || ''); S.toast(m === 'sign_in' ? t('signIn') : m === 'limit' ? t('limit') : t('aiFail')); }
   function more(btn) {
     if (BUSY) return; BUSY = true; if (btn) { btn.disabled = true; btn.textContent = t('writing'); }
     var ex = W.StudioAcc.examplesOf ? W.StudioAcc.examplesOf(A) : [], bio = W.StudioAcc.style ? W.StudioAcc.style() : '';
-    S.ai({action: 'spoken', bio: bio, examples: ex, n: 6, avoid: texts().slice(-30).map(function (x) { return x.text; }), lang: L}).then(function (j) {
+    S.ai({action: 'spoken', bio: bio, examples: ex, n: 6, avoid: texts().slice(-30).map(function (x) { return x.text; }), lang: SL()}).then(function (j) {
       (j.texts || []).forEach(function (s) { texts().unshift({id: 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), text: s, at: Date.now()}); });
       save();
     }).catch(aiErr).then(function () { BUSY = false; paint(); });
@@ -130,7 +141,7 @@
   function newText(i, done) {
     if (BUSY) return; var x = texts()[i]; if (!x) return; BUSY = true; S.toast(t('writing'));
     var ex = W.StudioAcc.examplesOf ? W.StudioAcc.examplesOf(A) : [], bio = W.StudioAcc.style ? W.StudioAcc.style() : '';
-    S.ai({action: 'spoken', bio: bio, examples: ex, n: 1, avoid: texts().slice(-30).map(function (y) { return y.text; }), lang: L}).then(function (j) {
+    S.ai({action: 'spoken', bio: bio, examples: ex, n: 1, avoid: texts().slice(-30).map(function (y) { return y.text; }), lang: SL()}).then(function (j) {
       var nt = (j.texts || [])[0]; if (!nt) throw new Error('ai');
       texts().splice(i, 1, {id: 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), text: nt, at: Date.now()}); save();
     }).catch(aiErr).then(function () { BUSY = false; if (done) done(); paint(); });
@@ -144,6 +155,7 @@
     var list = texts(), learned = (A.myViral || []).length;
     /* 30 Nov 2026 (Emmanuel: "too messy"): one main button, ＋ to write, ⋯ for the photo, the AI photo and your viral videos */
     HOST.innerHTML = '<div class="sp-bar"><button class="btn pri" data-sp="more">' + esc(t('newT')) + '</button><button class="btn sp-sq" data-sp="write" aria-label="' + esc(t('write')) + '">＋</button><button class="btn sp-sq" data-sp="tools" aria-label="' + esc(t('photo')) + '">⋯</button></div>' +
+      setHTML() +
       (THUMB ? '' : '<button class="sp-photo" data-sp="photo"><b>📷 ' + esc(t('photoBtn')) + '</b><small>' + esc(t('photoAdd')) + '</small></button>') +
       (list.length ? '<div class="sp-views" role="group"><button class="pill acc" data-sp="vgrid" aria-pressed="true">' + esc(t('vGrid')) + '</button><button class="pill" data-sp="vfeed" aria-pressed="false">' + esc(t('vFeed')) + '</button>' +
         '<button class="pill sp-all" id="spSaveAll" data-sp="saveall"' + (TAKES.some(function (k) { return k.out && !k.saved; }) ? '' : ' hidden') + '>' + esc(t('saveAll', {n: TAKES.filter(function (k) { return k.out && !k.saved; }).length})) + '</button></div>' +
@@ -152,6 +164,7 @@
         return '<button class="tile sp-tile' + (x.done && !tk ? ' sp-done' : '') + (tk ? ' sp-hastake' : '') + '" data-sp="' + (tk ? 'tfeed' : 'rec') + '" data-i="' + i + '" aria-label="' + esc((tk ? t('playTake') + ': ' : '') + x.text) + '"><div class="sp-cv"' + (bg ? ' style="background-image:url(&quot;' + bg + '&quot;)"' : '') + '>' + overlay(x.text) + '</div>' +
           (tk ? '<span class="sp-play1" aria-hidden="true">▶</span><span class="sp-tb" data-take="' + tk.id + '"></span>' : x.done ? '<span class="sp-ok">✓</span>' : '') + '</button>';
       }).join('') + '</div>' : '<div class="empty">' + esc(t('empty')) + '</div>');
+    var sd = HOST.querySelector('.sp-set'); if (sd) sd.ontoggle = function () { SETO = sd.open; };
     TAKES.forEach(function (tk) { HOST.querySelectorAll('[data-take="' + tk.id + '"]').forEach(function (el) { takeBadge(el, tk); }); });
   }
   function pickPhoto() {
@@ -1093,6 +1106,9 @@
   function onClick(e) {
     var b = e.target.closest('[data-sp]'); if (!b) return; var k = b.dataset.sp;
     if (k === 'more') return more(b);
+    if (k === 'sty') { if (W.StudioAcc && StudioAcc.styleUse) StudioAcc.styleUse(b.dataset.id); SETO = true; return paint(); }
+    if (k === 'splang') { A.spLang = b.dataset.l; save(); SETO = true; return paint(); }
+    if (k === 'spsz') { var P1 = POS(); P1.s = Math.max(12, Math.min(40, P1.s + (+b.dataset.d || 0))); setPos(P1); save(); SETO = true; return paint(); }
     if (k === 'vgrid' || k === 'vfeed') { VIEW = k === 'vfeed' ? 'feed' : 'grid'; if (VIEW === 'feed') return feedOpen(0); return paint(); }
     if (k === 'saveall') return saveTakes(TAKES.filter(function (x) { return (x.out || x.err) && !x.saved; }));
     if (k === 'write') return writeDlg(null);

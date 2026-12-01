@@ -89,7 +89,8 @@
        tools like highlights, then icon tabs B-rolls · Inspo · Spoken that also change with a sideways swipe. Tapping the picture (or ＋)
        is "posting a story": every way to make something, in one sheet. */
     var tabsOn = window.StudioVM && StudioVM.mount, drafts0 = (a.drafts || []);
-    var HL = [['idea', '＋', t('newH')], ['drafts', '✎', t('drafts') + (drafts0.length ? ' ' + drafts0.length : '')]]
+    /* 1 Dec 2026 (Eman: "draft is the same as the plus button ... you can remove the plus button"): no separate New tile; Drafts opens the + Idea tile */
+    var HL = [['drafts', '✎', t('drafts') + (drafts0.length ? ' ' + drafts0.length : '')]]
       .concat(window.StudioVM && StudioVM.mount ? [['make', '🎬', t('clipH')]] : [])
       .concat(window.StudioSpoken ? [['spokenrec', '🎙', t('spoken')]] : [])
       .concat(window.StudioAiMedia ? [['food', '🍳', t('foodH')], ['aiphoto', '✨', t('aiH')]] : [])

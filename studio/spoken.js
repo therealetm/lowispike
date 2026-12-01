@@ -26,6 +26,11 @@
   var T = {
     photo: ['Your photo', 'Dein Foto', 'Tu foto'], aiPhoto: ['✨ AI photo', '✨ KI-Foto', '✨ Foto IA'], photoAdd: ['Add a photo of you the way you film (car, desk). It shows under every text.', 'Füg ein Foto von dir hinzu, so wie du filmst (Auto, Schreibtisch). Es liegt unter jedem Text.', 'Añade una foto tuya como grabas (coche, escritorio). Sale debajo de cada texto.'],
     photoBtn: ['Choose a photo', 'Foto wählen', 'Elegir foto'], newT: ['✨ New texts', '✨ Neue Texte', '✨ Textos nuevos'], write: ['＋ Write', '＋ Schreiben', '＋ Escribir'], writing: ['Writing…', 'Schreibe…', 'Escribiendo…'],
+    /* 1 Dec 2026 (Emmanuel: "Spoken ... should work like Clips ... thumbnails on the phone instead of B-rolls ... up to nine videos ... these
+       stay ... I click on it ... the ones I want new text ... the one I haven't clicked on doesn't change") */
+    thumbs: ['Your thumbnails', 'Deine Thumbnails', 'Tus miniaturas'], addThumb: ['Add thumbnail', 'Thumbnail hinzufügen', 'Añadir miniatura'], delThumb: ['Delete this thumbnail?', 'Dieses Thumbnail löschen?', '¿Borrar esta miniatura?'],
+    tick: ['Pick for ✨ New texts', 'Für ✨ Neue Texte wählen', 'Elegir para ✨ Textos nuevos'], reOne: ['New text for this one', 'Neuer Text für diesen', 'Texto nuevo para este'], noText: ['No text yet', 'Noch kein Text', 'Sin texto aún'],
+    older: ['Older texts ({n})', 'Ältere Texte ({n})', 'Textos anteriores ({n})'], pickNote: ['✨ New texts changes only the ticked videos (and fills empty ones). Unticked ones keep their text.', '✨ Neue Texte ändert nur die angehakten Videos (und füllt leere). Nicht angehakte behalten ihren Text.', '✨ Textos nuevos cambia solo los vídeos marcados (y rellena los vacíos). Los no marcados conservan su texto.'],
     empty: ['No texts yet. Tap ✨ New texts: they are written in your style, from your inspo and your own viral videos.', 'Noch keine Texte. Tipp auf ✨ Neue Texte: sie werden in deinem Stil geschrieben, aus deiner Inspo und deinen eigenen viralen Videos.', 'Aún no hay textos. Toca ✨ Textos nuevos: se escriben en tu estilo, con tu inspo y tus vídeos virales.'],
     viral: ['Your viral videos', 'Deine viralen Videos', 'Tus vídeos virales'], viralSub: ['Paste links of videos that went viral (yours or ones to copy), one per line. Their text on screen teaches the AI your style.', 'Füg Links von Videos ein, die viral gingen (deine oder welche zum Nachmachen), einer pro Zeile. Ihr Text bringt der KI deinen Stil bei.', 'Pega enlaces de vídeos virales (tuyos o para copiar), uno por línea. Su texto enseña tu estilo a la IA.'],
     viralGo: ['Read them', 'Einlesen', 'Leer'], viralN: ['{n} videos learned', '{n} Videos gelernt', '{n} vídeos aprendidos'], reading: ['Reading {a} of {b}…', 'Lese {a} von {b}…', 'Leyendo {a} de {b}…'],
@@ -122,7 +127,29 @@
       var im = new Image(); im.onload = function () { draw(im, im.naturalWidth, im.naturalHeight); URL.revokeObjectURL(im.src); }; im.onerror = no; im.src = URL.createObjectURL(src);
     });
   }
-  function setThumb(blob) { return thumbPut(A.id, blob).then(function () { if (THUMB) URL.revokeObjectURL(THUMB); THUMB = URL.createObjectURL(blob); paint(); }); }
+  /* 1 Dec 2026 (Emmanuel: "B-rolls on the phone ... by Spoken it should have been thumbnails on the phone ... I can pick one"): a shelf of
+     thumbnails like Clip's B-roll shelf (on this phone only); the picked one sits under every text. A new photo is added and picked; the
+     photo uploaded before keeps its old place (key = the account's id, shelf id 'main'). */
+  var THS = {};   /* shelf id -> picture URL */
+  function thList() { if (!A) return []; if (!Array.isArray(A.spThumbs)) A.spThumbs = []; return A.spThumbs; }
+  function thKey(id) { return id === 'main' ? A.id : A.id + ':' + id; }
+  function thumbDel(id) { return db().then(function (d) { return new Promise(function (ok) { var tx = d.transaction('thumb', 'readwrite'); tx.objectStore('thumb').delete(id); tx.oncomplete = ok; tx.onerror = ok; }); }).catch(function () { }); }
+  function thShelf() { return thList().filter(function (x) { return THS[x.id]; }).sort(function (a, b) { return (b.at || 0) - (a.at || 0); }); }
+  function thPick() { var l = thShelf(); if (!l.some(function (x) { return x.id === A.spThumbSel; })) A.spThumbSel = l.length ? l[0].id : ''; THUMB = THS[A.spThumbSel] || ''; }
+  function thLoad() {
+    var acc = A.id; Object.keys(THS).forEach(function (k) { URL.revokeObjectURL(THS[k]); }); THS = {}; THUMB = '';
+    return thumbGet(acc).then(function (b0) {
+      if (!A || A.id !== acc) return;
+      var l = thList(); if (b0 && !l.some(function (x) { return x.id === 'main'; })) { l.push({id: 'main', at: 1}); save(); }
+      return Promise.all(l.map(function (x) { return (x.id === 'main' ? Promise.resolve(b0) : thumbGet(thKey(x.id))).then(function (b) { if (b && A && A.id === acc) THS[x.id] = URL.createObjectURL(b); }); }));
+    }).then(function () { if (!A || A.id !== acc) return; thPick(); paint(); });
+  }
+  function setThumb(blob) {
+    var id = 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    return thumbPut(thKey(id), blob).then(function () { thList().push({id: id, at: Date.now()}); A.spThumbSel = id; THS[id] = URL.createObjectURL(blob); save(); thPick(); paint(); });
+  }
+  function thRemove(id) { var u = THS[id]; delete THS[id]; if (u) URL.revokeObjectURL(u); A.spThumbs = thList().filter(function (x) { return x.id !== id; }); save(); thPick(); paint(); return thumbDel(thKey(id)); }
+  function thFocus(sh) { var mid = sh.getBoundingClientRect().left + sh.clientWidth / 2; sh.querySelectorAll('.vm-cd').forEach(function (c) { var r = c.getBoundingClientRect(), d = Math.abs(r.left + r.width / 2 - mid); c.style.setProperty('--k', Math.max(0, 1 - d / (sh.clientWidth * 0.6)).toFixed(3)); }); }
 
   /* ---------- texts ---------- */
   /* 1 Dec 2026 (Emmanuel: "spoken only generates me English"): the texts' language is the account's pick, like in Clip */
@@ -168,19 +195,32 @@
   function more(btn) {
     if (BUSY) return; BUSY = true; if (btn) { btn.disabled = true; btn.textContent = t('writing'); }
     var ex = learnEx(), bio = W.StudioAcc.style ? W.StudioAcc.style() : '';
-    S.ai({action: 'spoken', bio: bio, examples: ex, n: 6, avoid: texts().slice(-30).map(function (x) { return x.text; }), lang: SL()}).then(function (j) {
-      (j.texts || []).forEach(function (s) { texts().unshift({id: 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), text: s, at: Date.now()}); });
+    /* 1 Dec 2026 (Emmanuel: "just like in Clips"): new words only on the ticked videos, each in its own place; empty places (up to nine) are
+       filled; unticked videos keep their text. One call writes them all. */
+    var l = texts(), ids = selIds().slice(0, 12), empty = Math.min(12 - ids.length, Math.max(0, CAP - l.length)), n = ids.length + empty;
+    if (!n) { BUSY = false; return paint(); }
+    S.ai({action: 'spoken', bio: bio, examples: ex, n: n, avoid: l.slice(0, 40).map(function (x) { return x.text; }), lang: SL()}).then(function (j) {
+      var got = (j.texts || []).slice(); if (!got.length) throw new Error('ai');
+      ids.forEach(function (id) { if (!got.length) return; var k = idxOf(id); if (k < 0) return; var nx = mkText(got.shift()); l.splice(k, 1, nx); if (SPSEL && SPSEL[id]) { delete SPSEL[id]; SPSEL[nx.id] = 1; } });
+      got.slice(0, Math.max(0, CAP - l.length)).forEach(function (s) { l.push(mkText(s)); });
       save();
     }).catch(aiErr).then(function () { BUSY = false; paint(); });
   }
+  /* the grid holds up to nine videos; which ones ✨ New texts rewrites: the ticked ones; with nothing ticked by hand, the ones not filmed
+     yet (all nine once all are filmed), like Clip's parts not saved yet */
+  var CAP = 9, SPSEL = null, OLDO = false;
+  function mkText(s) { return {id: 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), text: s, at: Date.now()}; }
+  function idxOf(id) { var l = texts(); for (var k = 0; k < l.length; k++) if (l[k].id === id) return k; return -1; }
+  function selIds0() { var l = texts().slice(0, CAP), w = l.filter(function (x) { return !x.done && !takeOf(x.id); }); return (w.length ? w : l).map(function (x) { return x.id; }); }
+  function selIds() { if (!SPSEL) return selIds0(); return texts().filter(function (x) { return SPSEL[x.id]; }).map(function (x) { return x.id; }); }
   /* 30 Nov 2026, night (Emmanuel: "generate new text whilst I'm in the camera mode. Just like in the B-roll ... click on the refresh"):
      one new text in the account's style takes this text's place (its notes go with the old text) */
   function newText(i, done) {
     if (BUSY) return; var x = texts()[i]; if (!x) return; BUSY = true; S.toast(t('writing'));
     var ex = learnEx(), bio = W.StudioAcc.style ? W.StudioAcc.style() : '';
-    S.ai({action: 'spoken', bio: bio, examples: ex, n: 1, avoid: texts().slice(-30).map(function (y) { return y.text; }), lang: SL()}).then(function (j) {
+    S.ai({action: 'spoken', bio: bio, examples: ex, n: 1, avoid: texts().slice(0, 40).map(function (y) { return y.text; }), lang: SL()}).then(function (j) {
       var nt = (j.texts || [])[0]; if (!nt) throw new Error('ai');
-      texts().splice(i, 1, {id: 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), text: nt, at: Date.now()}); save();
+      var nx = mkText(nt); texts().splice(i, 1, nx); if (SPSEL && SPSEL[x.id]) { delete SPSEL[x.id]; SPSEL[nx.id] = 1; } save();
     }).catch(aiErr).then(function () { BUSY = false; if (done) done(); paint(); });
   }
   /* the text as it sits on the video (DOM): white, bold, a dark outline, centred near the top */
@@ -192,17 +232,35 @@
   function paint() {
     if (!HOST || !HOST.isConnected) return;
     var list = texts(), learned = (A.myViral || []).length;
-    /* 30 Nov 2026 (Emmanuel: "too messy"): one main button, ＋ to write, ⋯ for the photo, the AI photo and your viral videos */
-    HOST.innerHTML = '<div class="sp-bar"><button class="btn pri" data-sp="more">' + esc(t('newT')) + '</button><button class="btn sp-sq" data-sp="write" aria-label="' + esc(t('write')) + '">＋</button><button class="btn sp-sq" data-sp="tools" aria-label="' + esc(t('photo')) + '">⋯</button></div>' +
+    /* 1 Dec 2026 (Emmanuel: "Spoken ... look and work like Clips"): the thumbnail shelf on top (like the B-roll shelf), the settings, ✨ New
+       texts for the ticked videos, ＋ to write, ⋯ for the AI photo and your viral videos; then up to nine videos, each with its tick and ↻.
+       Tapping a video still opens the camera (or plays your take). Texts from before beyond nine stay under Older texts. */
+    var on = {}; selIds().forEach(function (id) { on[id] = 1; });
+    var shelf = thShelf(), nSel = selIds().length, top = list.slice(0, CAP), old = list.slice(CAP);
+    var tile = function (x, i) {
+      var tk = takeOf(x.id), bg = (tk && thumbUrl(tk)) || THUMB;
+      return '<div class="vm-t2 sp-t2' + (on[x.id] ? ' on' : '') + (tk || x.done ? ' used' : '') + '"><button class="vm-tile sp-tile' + (x.done && !tk ? ' sp-done' : '') + (tk ? ' sp-hastake' : '') + '" data-sp="' + (tk ? 'tfeed' : 'rec') + '" data-i="' + i + '" aria-label="' + esc((tk ? t('playTake') + ': ' : '') + x.text) + '"><div class="sp-cv"' + (bg ? ' style="background-image:url(&quot;' + bg + '&quot;)"' : '') + '>' + overlay(x.text) + '</div>' +
+        (tk ? '<span class="sp-play1" aria-hidden="true">▶</span><span class="sp-tb" data-take="' + tk.id + '"></span>' : x.done ? '<span class="sp-ok">✓</span>' : '') + '</button>' +
+        '<div class="vm-tb"><button class="vm-sel" data-sp="tsel" data-id="' + esc(x.id) + '" aria-pressed="' + !!on[x.id] + '" aria-label="' + esc(t('tick')) + '"><span>' + (on[x.id] ? '✓' : '') + '</span></button>' +
+        '<button class="vm-re" data-sp="reone" data-i="' + i + '" aria-label="' + esc(t('reOne')) + '"' + (BUSY ? ' disabled' : '') + '>↻</button></div></div>';
+    };
+    var ph = '';
+    for (var e = top.length; e < CAP; e++) ph += '<div class="vm-t2 sp-t2 sp-ph"><button class="vm-tile sp-tile" data-sp="write" aria-label="' + esc(t('write')) + '"><div class="sp-cv"' + (THUMB ? ' style="background-image:url(&quot;' + THUMB + '&quot;)"' : '') + '></div><b class="vm-nt">' + esc(t('noText')) + '</b></button><div class="vm-tb" aria-hidden="true"><button class="vm-sel" tabindex="-1" disabled><span></span></button><button class="vm-re" tabindex="-1" disabled>↻</button></div></div>';
+    var sh0 = HOST.querySelector('.vm-shelf'), sl = sh0 ? sh0.scrollLeft : -1;
+    HOST.innerHTML = '<div class="vm-shelf sp-shelf" aria-label="' + esc(t('thumbs')) + '"><label class="vm-cd vm-add"><input type="file" accept="image/*" hidden id="spFileP"><span>＋</span><b>' + esc(t('addThumb')) + '</b></label>' +
+        shelf.map(function (x) { return '<button class="vm-cd' + (x.id === A.spThumbSel ? ' on' : '') + '" data-sp="thsel" data-id="' + esc(x.id) + '" aria-pressed="' + (x.id === A.spThumbSel) + '"><img alt="" src="' + esc(THS[x.id]) + '"><em data-sp="thrm" data-id="' + esc(x.id) + '" aria-label="✕">✕</em></button>'; }).join('') + '</div>' +
+      (shelf.length ? '' : '<p class="note sp-thn">' + esc(t('photoAdd')) + '</p>') +
       setHTML() +
-      (THUMB ? '' : '<button class="sp-photo" data-sp="photo"><b>📷 ' + esc(t('photoBtn')) + '</b><small>' + esc(t('photoAdd')) + '</small></button>') +
+      '<div class="sp-bar"><button class="btn pri" data-sp="more"' + (BUSY ? ' disabled' : '') + '>' + esc(BUSY ? t('writing') : t('newT')) + (SPSEL && !BUSY ? ' (' + nSel + ')' : '') + '</button><button class="btn sp-sq" data-sp="write" aria-label="' + esc(t('write')) + '">＋</button><button class="btn sp-sq" data-sp="tools" aria-label="' + esc(t('photo')) + '">⋯</button></div>' +
       (list.length ? '<div class="sp-views" role="group"><button class="pill acc" data-sp="vgrid" aria-pressed="true">' + esc(t('vGrid')) + '</button><button class="pill" data-sp="vfeed" aria-pressed="false">' + esc(t('vFeed')) + '</button>' +
-        '<button class="pill sp-all" id="spSaveAll" data-sp="saveall"' + (TAKES.some(function (k) { return k.out && !k.saved; }) ? '' : ' hidden') + '>' + esc(t('saveAll', {n: TAKES.filter(function (k) { return k.out && !k.saved; }).length})) + '</button></div>' +
-        '<div class="grid sp-grid">' + list.map(function (x, i) {
-        var tk = takeOf(x.id), bg = (tk && thumbUrl(tk)) || THUMB;
-        return '<button class="tile sp-tile' + (x.done && !tk ? ' sp-done' : '') + (tk ? ' sp-hastake' : '') + '" data-sp="' + (tk ? 'tfeed' : 'rec') + '" data-i="' + i + '" aria-label="' + esc((tk ? t('playTake') + ': ' : '') + x.text) + '"><div class="sp-cv"' + (bg ? ' style="background-image:url(&quot;' + bg + '&quot;)"' : '') + '>' + overlay(x.text) + '</div>' +
-          (tk ? '<span class="sp-play1" aria-hidden="true">▶</span><span class="sp-tb" data-take="' + tk.id + '"></span>' : x.done ? '<span class="sp-ok">✓</span>' : '') + '</button>';
-      }).join('') + '</div>' : '<div class="empty">' + esc(t('empty')) + '</div>');
+        '<button class="pill sp-all" id="spSaveAll" data-sp="saveall"' + (TAKES.some(function (k) { return k.out && !k.saved; }) ? '' : ' hidden') + '>' + esc(t('saveAll', {n: TAKES.filter(function (k) { return k.out && !k.saved; }).length})) + '</button></div>' : '<p class="note sp-thn">' + esc(t('empty')) + '</p>') +
+      '<div class="vm-grid vm-g2 sp-grid">' + top.map(function (x, i) { return tile(x, i); }).join('') + ph + '</div>' +
+      (list.length ? '<p class="note sp-thn">' + esc(t('pickNote')) + '</p>' : '') +
+      (old.length ? '<details class="vm-set sp-old"' + (OLDO ? ' open' : '') + '><summary>' + esc(t('older', {n: old.length})) + '</summary><div class="vm-grid vm-g2 sp-grid">' + old.map(function (x, k) { return tile(x, CAP + k); }).join('') + '</div></details>' : '');
+    var sh = HOST.querySelector('.vm-shelf');
+    if (sh) { sh.onscroll = function () { thFocus(sh); }; if (sl >= 0) sh.scrollLeft = sl; else { var onc = sh.querySelector('.vm-cd.on'); if (onc) sh.scrollLeft = Math.max(0, onc.offsetLeft - (sh.clientWidth - onc.offsetWidth) / 2); } thFocus(sh); }
+    var fp = D.getElementById('spFileP'); if (fp) fp.onchange = function () { var x = fp.files && fp.files[0]; fp.value = ''; if (x) toThumb(x).then(setThumb).catch(function () { }); };
+    var od = HOST.querySelector('.sp-old'); if (od) od.ontoggle = function () { OLDO = od.open; };
     var sd = HOST.querySelector('.sp-set'); if (sd) sd.ontoggle = function () { SETO = sd.open; };
     var ti = D.getElementById('spTtl'); if (ti) { ti.value = TTL().text || ''; ti.oninput = function () { TTL().text = ti.value.slice(0, 80); save(); HOST.querySelectorAll('.sp-ttl span').forEach(function (s0) { s0.textContent = TTL().text.trim(); }); };
       ti.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); ti.blur(); } }; ti.onchange = function () { var x = TTL(); if (x.text.trim() && !x.on) x.on = true; save(); SETO = true; paint(); }; }
@@ -1168,13 +1226,17 @@
     if (k === 'vgrid' || k === 'vfeed') { VIEW = k === 'vfeed' ? 'feed' : 'grid'; if (VIEW === 'feed') return feedOpen(0); return paint(); }
     if (k === 'saveall') return saveTakes(TAKES.filter(function (x) { return (x.out || x.err) && !x.saved; }));
     if (k === 'write') return writeDlg(null);
+    if (k === 'tsel') { var sid0 = b.dataset.id; if (!SPSEL) { SPSEL = {}; selIds0().forEach(function (x) { SPSEL[x] = 1; }); } if (SPSEL[sid0]) delete SPSEL[sid0]; else SPSEL[sid0] = 1; return paint(); }
+    if (k === 'reone') return newText(+b.dataset.i);
+    if (k === 'thsel') { A.spThumbSel = b.dataset.id; save(); thPick(); return paint(); }
+    if (k === 'thrm') { e.stopPropagation(); if (!confirm(t('delThumb'))) return; return thRemove(b.dataset.id); }
     if (k === 'tools') return S.dlg('<div class="ig-sheet"><button class="ig-row2" data-sp="photo"><span>📷</span><b>' + esc(t('photo')) + '</b></button>' + (W.StudioAiMedia ? '<button class="ig-row2" data-sp="aiphoto"><span>✨</span><b>' + esc(t('aiPhoto')) + '</b></button>' : '') + '<button class="ig-row2" data-sp="viral"><span>🔥</span><b>' + esc(t('viral')) + ((A.myViral || []).length ? ' · ' + A.myViral.length : '') + '</b></button></div><div class="btns"><button class="btn" data-sp="wcancel">' + esc(t('cancel')) + '</button></div>');
     if (k === 'photo') { S.dlgClose(); return pickPhoto(); }
     if (k === 'aiphoto') { S.dlgClose(); } if (k === 'aiphoto') return W.StudioAiMedia.openMe({onUse: function (bl) { toThumb(bl).then(setThumb); }});
     if (k === 'viral') { S.dlgClose(); return viralDlg(); }
     if (k === 'vgo') return viralGo(b);
     if (k === 'wcancel') return S.dlgClose();
-    if (k === 'wsave') { var v = String((D.getElementById('spW') || {}).value || '').trim(), nt = String((D.getElementById('spWn') || {}).value || '').trim().slice(0, 2000); if (v) { if (b.dataset.i !== '') { texts()[+b.dataset.i].text = v; texts()[+b.dataset.i].notes = nt; } else texts().unshift({id: 's' + Date.now().toString(36), text: v, notes: nt, at: Date.now()}); save(); } S.dlgClose(); return paint(); }
+    if (k === 'wsave') { var v = String((D.getElementById('spW') || {}).value || '').trim(), nt = String((D.getElementById('spWn') || {}).value || '').trim().slice(0, 2000); if (v) { if (b.dataset.i !== '') { texts()[+b.dataset.i].text = v; texts()[+b.dataset.i].notes = nt; } else { var nw = {id: 's' + Date.now().toString(36), text: v, notes: nt, at: Date.now()}; if (texts().length < CAP) texts().push(nw); else texts().unshift(nw); } save(); } S.dlgClose(); return paint(); }
     if (k === 'wdel') { texts().splice(+b.dataset.i, 1); save(); S.dlgClose(); return paint(); }
     if (k === 'rec') return openRec(+b.dataset.i);
     if (k === 'tfeed') { VIEW = 'feed'; return feedOpen(+b.dataset.i); }
@@ -1249,7 +1311,8 @@
   D.addEventListener('keydown', function (e) { if (!REC || (e.target && /TEXTAREA|INPUT/.test(e.target.tagName))) return; if (e.key === 'Escape') closeRec(); else if (REC.state === 'idle' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) go(e.key === 'ArrowRight' ? 1 : -1); });
 
   var css = D.createElement('style');
-  css.textContent = '.sp-bar{display:flex;gap:8px;margin:10px 4px}.sp-bar .btn{flex:1 1 auto}.sp-bar .sp-sq{flex:none;width:52px;justify-content:center;padding:0;font-size:20px}' +
+  css.textContent = '.sp-shelf{margin-top:4px}.sp-thn{margin:4px 14px;font-size:13px;opacity:.75;text-align:center}.sp-old{margin:12px 8px}.sp-ph .vm-tile{opacity:.6}.sp-ph .vm-tb{visibility:hidden}.sp-t2 .sp-tile{width:100%}' +
+    '.sp-bar{display:flex;gap:8px;margin:10px 4px}.sp-bar .btn{flex:1 1 auto}.sp-bar .sp-sq{flex:none;width:52px;justify-content:center;padding:0;font-size:20px}' +
     '.sp-photo{display:flex;flex-direction:column;gap:4px;width:calc(100% - 24px);margin:0 12px 12px;padding:14px;border-radius:16px;border:1.5px dashed rgba(120,180,255,.6);background:rgba(120,180,255,.08);color:inherit;font:inherit;text-align:left;cursor:pointer}.sp-photo b{font-size:17px}.sp-photo small{opacity:.8;font-size:14px;line-height:1.35}' +
     '.sp-tile{position:relative;padding:0;border:0;background:#111;aspect-ratio:9/16;overflow:hidden}.sp-cv{position:absolute;inset:0;background:#1b2233 center/cover no-repeat}' +
     '.sp-cv,.sp-stage,.sp-edvw{container-type:inline-size}.sp-ttl{position:absolute;left:7%;right:7%;top:11.3%;transform:translateY(-50%);text-align:center;pointer-events:none;z-index:1;font:600 3.33cqw/1.2 system-ui,-apple-system,"SF Pro Display",sans-serif;text-shadow:0 0 .25em rgba(255,255,255,.35)}.sp-ttl span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.sp-ttl.lt{text-shadow:0 0 .25em rgba(0,0,0,.55)}.sp-tx{position:absolute;width:78%;transform:translateX(-50%);text-align:center;pointer-events:none;line-height:1.22}.sp-tx span{display:inline-block;color:#fff;font:700 1em/1.22 system-ui,-apple-system,"SF Pro Display",sans-serif;text-shadow:0 0 3px rgba(0,0,0,.85),0 1px 2px rgba(0,0,0,.9);-webkit-text-stroke:.2px rgba(0,0,0,.5)}' +
@@ -1338,7 +1401,7 @@
 
   function mount(host, acc) {
     HOST = host; A = acc;
-    thumbGet(A.id).then(function (b) { if (THUMB) { URL.revokeObjectURL(THUMB); THUMB = ''; } if (b) THUMB = URL.createObjectURL(b); paint(); });
+    if (HOST.__acc !== A.id) SPSEL = null; HOST.__acc = A.id; thLoad();
     if (TAKES.acc !== A.id) { var acc0 = A.id; takesLoad(acc0).then(function (l) { if (!A || A.id !== acc0) return; var have = {}; TAKES.forEach(function (k) { have[k.id] = 1; }); TAKES = TAKES.filter(function (k) { return k.acc === acc0; }).concat(l.filter(function (k) { return !have[k.id]; })).sort(function (a, b) { return a.at - b.at; }); TAKES.acc = acc0; paint(); setTimeout(bgRun, 1200); }); }
     paint();
   }

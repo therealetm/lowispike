@@ -21,7 +21,7 @@ test('Spoken sits next to Inspo and B-rolls and shows the texts over the person\
 });
 
 test('the texts are written in the creator\'s style and in the exact shape of the viral examples (inspo + their own viral videos)', () => {
-    assert.match(SP, /S\.ai\(\{action: 'spoken', bio: bio, examples: ex, n: 6, avoid:/);
+    assert.match(SP, /S\.ai\(\{action: 'spoken', bio: bio, examples: ex, n: n, avoid:/);
     assert.match(ACC, /function examplesOf\(a\) \{[^\n]*items\(S\.sw\(\)\)\.concat\(a\.myViral \|\| \[\]\)/);
     assert.match(AI, /function shape\(list: string\[\]\)/);
     assert.match(AI, /Stay inside that shape\./);

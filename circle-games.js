@@ -32,7 +32,10 @@
        now opens in the kitchen (fridge-kitchen.js scene 'challenge', the 🏆 button and the top of Cook). select('challenge') goes there. */
     { id: 'challenge', ic: '\uD83C\uDFC6', t: () => L('Challenge', 'Challenge', 'Reto'), panel: true, off: true },
     /* 23 Nov 2026 (Emmanuel: "put ranking into the menu bar from circle"): Ranking left the top bar and opens from here */
-    { id: 'rank', ic: '\uD83E\uDD47', t: () => L('Ranking', 'Ranking', 'Ranking'), rank: true }
+    { id: 'rank', ic: '\uD83E\uDD47', t: () => L('Ranking', 'Ranking', 'Ranking'), rank: true },
+    /* 2 Dec 2026 (Emmanuel: "family tree ... next to Ranking, in Circle. So we have Billiards, Ranking, Family tree"): out of People, into
+       this bar. It shows in the same panel as Ranking (community-rooms-ui.js view 'tree'), the bars stay on top */
+    { id: 'tree', ic: '\uD83C\uDF33', t: () => L('Family tree', 'Familienbaum', 'Árbol familiar'), view2: 'tree' }
   ];
   /* the weekly rotation: the newest entry whose start week has come runs; add a plan here and it takes over on its week by itself */
   const CHALLENGES = [{ from: '2026-W45', id: 'fakeaway' }];
@@ -76,6 +79,11 @@
     let c = null; try { c = community(); } catch (e) { return false; } if (!c || !c.classList.contains('active')) return false;
     try { return !!(W.LowiRoomsUI && LowiRoomsUI.view && LowiRoomsUI.view() === 'rank'); } catch (e) { return false; }
   }
+  /* 2 Dec 2026: the Family tree tab, the same way */
+  function treeOn() {
+    let c = null; try { c = community(); } catch (e) { return false; } if (!c || !c.classList.contains('active')) return false;
+    try { return !!(W.LowiRoomsUI && LowiRoomsUI.view && LowiRoomsUI.view() === 'tree'); } catch (e) { return false; }
+  }
   /* a Circle game panel (Kochen rising over Circle) */
   function gameOn() {
     if (cur !== 'mischen' && cur !== 'swipen') return false;
@@ -116,8 +124,8 @@
   }
   function sync() {
     if (busy) return;
-    const rank = rankOn(), circle = circleOn() || rank, game = gameOn();
-    if (rank) cur = 'rank'; else if (cur === 'rank') cur = 'billard';
+    const rank = rankOn(), tree = treeOn(), circle = circleOn() || rank || tree, game = gameOn();
+    if (rank) cur = 'rank'; else if (tree) cur = 'tree'; else if (cur === 'rank' || cur === 'tree') cur = 'billard';
     if ((cur === 'mischen' || cur === 'swipen') && !game) cur = 'billard';
     if (cur === 'challenge' && !circle) cur = 'billard';
     challengePane(circle && cur === 'challenge');
@@ -147,10 +155,11 @@
   function select(id) {
     const g = GAMES.find(x => x.id === id); if (!g) return;
     if (g.rank) { try { if (tab() === 'shelf') go('foryou'); W.LowiRoomsUI && W.LowiRoomsUI.showView('rank'); } catch (e) { console.error(e); } cur = 'rank'; sync(); return; }
+    if (g.view2) { try { if (tab() === 'shelf') go('foryou'); W.LowiRoomsUI && W.LowiRoomsUI.showView(g.view2); } catch (e) { console.error(e); } cur = id; sync(); return; }
     if (g.panel && W.LowiKitchen && W.LowiKitchen.openChallenge) { W.LowiKitchen.openChallenge(); return; }
     if (g.panel && !(W.LowiChallenge && W.LowiChallenge.mount)) { openChallenge(); return; }
     /* from Ranking back to a Circle game: Circle first */
-    try { if (rankOn()) W.LowiRoomsUI.setTab(false); } catch (e) { }
+    try { if (rankOn() || treeOn()) W.LowiRoomsUI.setTab(false); } catch (e) { }
     busy = true;
     try {
       if (g.panel) {

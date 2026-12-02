@@ -43,7 +43,7 @@ function setTab(chat,entry){const c=W.LowiCommunity;
  /* Oct 28 (Emmanuel: the Room should open zoomed out on everyone): coming to the Room from another tab starts fitted to everyone */
  if(!wasRoom){try{if(W.LowiCgMap&&W.LowiCgMap.reset)W.LowiCgMap.reset();}catch(e){}}}
 /* back from the chat: true when it went to the tab you came from; false = nothing to go back to (the caller leaves Community) */
-function back(){if(!open())return false;const f=from;from='';if(f==='create'||f==='aff'||f==='rank'||f==='fy'||f==='feed'){showView(f);return true;}if(f==='room'){setTab(false);return true;}return false;}
+function back(){if(!open())return false;const f=from;from='';if(f==='create'||f==='aff'||f==='rank'||f==='fy'||f==='feed'||f==='tree'){showView(f);return true;}if(f==='room'){setTab(false);return true;}return false;}
 function goBack(){const S=W.LowiSections;if(S&&typeof S.back==='function'&&D.documentElement.classList.contains('rm-room-open')){S.back();return;}if(!back())setTab(false);}
 function openThread(){view='';const c=W.LowiCommunity;if(c&&c.thread&&!open())c.thread(true);paint();}
 /* Oct 21: two more tabs, Creation (LOWiSPIKE Create, being built) and Affiliates (the Master Blueprint). Each is its own page with its
@@ -61,7 +61,7 @@ function openThread(){view='';const c=W.LowiCommunity;if(c&&c.thread&&!open())c.
    elsewhere): no Studio tab, no Affiliates or Creation page in Community, no affiliate question or card in the welcome, no copy
    links for them. VIEWS is empty, so showView('studio'|'aff'|'create') does nothing and old #community/affiliates|create links
    just open Community. The standalone pages (affiliates/, create/) and any backend data are untouched. */
-const VIEWS={},PANES={chans:1,rank:1,fy:1,feed:1};let view='';const frames={};
+const VIEWS={},PANES={chans:1,rank:1,fy:1,feed:1,tree:1};/* 2 Dec 2026: + tree, Circle's Family tree tab (life-tree.js inline) */let view='';const frames={};
 const STUDIO_KEY='lowispike.community.studio';
 function studioLast(){try{return localStorage.getItem(STUDIO_KEY)==='create'?'create':'aff';}catch(e){return 'aff';}}
 function tabOfView(v){return v==='aff'||v==='create'?'studio':v;}
@@ -122,7 +122,7 @@ function ensure(){const pane=D.getElementById('cmPaneChat');if(!pane||!pane.hasA
  pane.insertBefore(bar,pane.firstChild);banner=bar.querySelector('.rm-banner');
  for(const ms of [60,250,600,1100])setTimeout(()=>fit(bar),ms);setTimeout(maybeWelcome,1200);
  bar.addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;const a=b.dataset.rm;
-  if(a==='back')goBack();else if(a==='room')setTab(false);else if(a==='chat')setTab(true);else if(a==='create'||a==='aff'||a==='rank'||a==='fy'||a==='feed'||a==='studio')showView(a);else if(a==='copy')copyView();else if(a==='menu'){
+  if(a==='back')goBack();else if(a==='room')setTab(false);else if(a==='chat')setTab(true);else if(a==='create'||a==='aff'||a==='rank'||a==='fy'||a==='feed'||a==='tree'||a==='studio')showView(a);else if(a==='copy')copyView();else if(a==='menu'){
    /* Oct 29 2026 (Emmanuel: "wenn du in eine Einstellung möchtest, drückst du auf Community ... und nochmal auf diese Community-Taste"):
       the Community name, now in the middle, opens the ONE settings page (community-me.js). Its Circle group holds what this
       drop-down had (People, invite link, rules); the drop-down stays only as a fallback when that page is missing. */
@@ -143,7 +143,7 @@ function paint(){const b=ensure();if(!b)return;const r=R(),chat=open();
  if(chat&&view)view='';/* the message room was opened by other code: Chat wins */
  if(chat)dropFrames('');
  D.documentElement.classList.toggle('rm-room-open',!!(chat&&pageActive()));/* item 33: the Home X steps aside in a chat room (see community-rooms.css) */
- const pane=b.parentNode,sel=view==='chans'?'chat':(view==='rank'?'room':tabOfView(view))||(chat?'chat':'room');/* 1 Dec 2026: Ranking lives in Circle, so Circle lights up */
+ const pane=b.parentNode,sel=view==='chans'?'chat':(view==='rank'||view==='tree'?'room':tabOfView(view))||(chat?'chat':'room');/* 1 Dec 2026: Ranking lives in Circle, so Circle lights up */
  const tabs=b.querySelectorAll('.rm-tab');tabs.forEach(t=>{t.textContent=tr(t.dataset.rm);});b.querySelector('.rm-tabs').setAttribute('aria-label',tr('tabs'));
  tabs.forEach(t=>{const on=t.dataset.rm===sel;t.setAttribute('aria-selected',on?'true':'false');t.tabIndex=on?0:-1;});
  /* Phase E: one glowing pill slides under the open section (CSS .rm-tabs::before reads --rm-i) */
@@ -155,7 +155,7 @@ function paint(){const b=ensure();if(!b)return;const r=R(),chat=open();
  else{pane.removeAttribute('data-rm-view');D.documentElement.classList.remove('rm-view');if(pane.querySelector(':scope>.rm-view'))ensureView(pane);}
  /* a new section starts at the top: a pane left scrolled by the last one slid the tabs under the floating profile picture (iPhone SE) */
  if(pane.__rmV!==(view||'')){pane.__rmV=view||'';if(pane.scrollTop)pane.scrollTop=0;}
- paintChans(pane);paintRank(pane);paintFy(pane);paintFeed(pane);
+ paintChans(pane);paintRank(pane);paintFy(pane);paintFeed(pane);paintTree(pane);
  const cr=b.querySelector('.rm-crumb');cr.hidden=!(chat&&!view);if(!cr.hidden){const bk=cr.querySelector('.rm-back');if(bk.getAttribute('aria-label')!==tr('back')){bk.innerHTML='<i aria-hidden="true"></i>';bk.setAttribute('aria-label',tr('back'));}cr.querySelector('.rm-crumb-t').textContent=tr('chGalaxy');}
  const pf=b.querySelector('.rm-menu-btn');if(pf.getAttribute('aria-label')!==tr('profile'))pf.setAttribute('aria-label',tr('profile'));const ps=b.querySelector('.rm-post');if(ps&&ps.getAttribute('aria-label')!==tr('post'))ps.setAttribute('aria-label',tr('post'));
  let h='';
@@ -189,6 +189,15 @@ function paintFy(pane){let box=pane.querySelector(':scope>.rm-view>.rm-fy');cons
    under the shared row, so the row, + Post and the profile button stay. It is drawn fresh each time the tab opens (Photos first),
    and again when a sheet opened from it closes (New post, a post's menu), so a new or changed post shows right away. */
 function sheetOpen(){const w=D.getElementById('sheetwrap');return !!(w&&w.classList.contains('open'));}
+/* 2 Dec 2026 (Emmanuel: "Place [the family tree] next to Ranking, in Circle ... the menu bar stays when switching"): Family tree is
+   the third tab of Circle's bar. It draws inline (life-tree.js open({ host })) in the same .rm-frame panel as Ranking, never as a
+   page over the bar, so Chat · For You · Circle · Feed, + and the Circle bar stay where they are. */
+function paintTree(pane){let box=pane.querySelector(':scope>.rm-view>.rm-tree');const T=W.LowiLifeTree,on=view==='tree'&&pageActive();
+ if(!on){if(box&&!box.hidden){box.hidden=true;try{if(T&&T.inlineIn(box))T.close();}catch(e){}}return;}
+ const vw=ensureView(pane);
+ if(!box){box=D.createElement('section');box.className='rm-frame rm-tree';box.setAttribute('data-noi18n','');box.hidden=true;vw.appendChild(box);}
+ if(box.hidden)box.hidden=false;
+ try{if(T&&!T.inlineIn(box))T.open(Object.assign({},T.takePending?T.takePending():{},{host:box}));}catch(e){console.error(e);}}
 function paintFeed(pane){let box=pane.querySelector(':scope>.rm-view>.rm-feed');const on=view==='feed'&&pageActive();if(!on){if(box)box.hidden=true;return;}
  const vw=ensureView(pane);
  if(!box){box=D.createElement('section');box.className='rm-frame rm-feed';box.setAttribute('data-noi18n','');box.hidden=true;vw.appendChild(box);}
@@ -281,7 +290,7 @@ D.addEventListener('lowi:chat',()=>paint());
    going back to the Room. When the chat opens right after a tap inside the Community page and nobody set `from`, the tab under
    it is where back goes. setTab() keeps wasOpen in step, so the Chat tab and Community's first tab (`entry`) are unchanged. */
 D.addEventListener('pointerdown',e=>{const t=e.target;roomTapAt=t&&t.closest&&t.closest('#tab-foryou')&&!t.closest('.rm-tab,.rm-menu,.rm-menu-btn')?Date.now():0;},true);
-function threadMoved(){const o=open();if(o&&!wasOpen&&!from&&roomTapAt&&Date.now()-roomTapAt<2500)from=(view==='create'||view==='aff'||view==='rank'||view==='fy'||view==='feed')?view:'room';wasOpen=o;}
+function threadMoved(){const o=open();if(o&&!wasOpen&&!from&&roomTapAt&&Date.now()-roomTapAt<2500)from=(view==='create'||view==='aff'||view==='rank'||view==='fy'||view==='feed'||view==='tree')?view:'room';wasOpen=o;}
 const mo=typeof MutationObserver==='function'?new MutationObserver(()=>{threadMoved();paint();}):null;
 function watch(){const t=D.getElementById('cgThread');if(t&&mo&&!t.__rmWatch){t.__rmWatch=1;mo.observe(t,{attributes:true,attributeFilter:['data-open']});}paint();}
 setInterval(watch,1500);if(D.readyState!=='loading')watch();else D.addEventListener('DOMContentLoaded',watch);

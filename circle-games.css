@@ -67,4 +67,4 @@ html.csp-game #tab-shelf #shTop,html.csp-game #tab-shelf .sh-top,html.csp-game #
 .csp-tab b{font-size:10.5px;letter-spacing:-.02em}
 /* 23 Nov 2026 (Emmanuel: "the same menu bar on ranking ... you can't get out of ranking"): while Ranking shows, the game bar stays
    (community-rooms.css hides every other child of the pane during a view) */
-html.csp-circle #cmPaneChat[data-spirit-chat][data-rm-view="rank"]>#cspBar{display:grid!important}
+html.csp-circle #cmPaneChat[data-spirit-chat][data-rm-view="rank"]>#cspBar,html.csp-circle #cmPaneChat[data-spirit-chat][data-rm-view="tree"]>#cspBar{display:grid!important}

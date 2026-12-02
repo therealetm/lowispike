@@ -1,7 +1,7 @@
 /* Only the Community chat pane. Home and the For You pager keep their owners. */
 #cmPaneChat[data-spirit-chat]{--chat-mint:#9cdac7;--chat-edge:color-mix(in srgb,var(--text) 16%,transparent);--chat-surface:var(--panel2,#132632);gap:0;isolation:isolate;position:relative;box-sizing:border-box;padding-top:4px;min-width:0}
-#cmPaneChat[data-spirit-chat] *{box-sizing:border-box}
-#cmPaneChat[data-spirit-chat] button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+#cmPaneChat[data-spirit-chat] :where(:not(.tol-ov,.tol-ov *)){box-sizing:border-box}/* 2 Dec 2026: the Family tree (life-tree.css) keeps its own styles inside Circle */
+#cmPaneChat[data-spirit-chat] button:where(:not(.tol-ov button)){font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 #cmPaneChat[data-spirit-chat] button:disabled{cursor:default;opacity:.55}
 #cmPaneChat[data-spirit-chat] button:focus-visible,#cmPaneChat[data-spirit-chat] textarea:focus-visible{outline:2px solid var(--chat-mint);outline-offset:2px}
 #cmPaneChat .cs-tool,#cmPaneChat .cm-mini,#cmPaneChat .cm-chip,#cmPaneChat .cs-action{min-height:44px;border:1px solid var(--chat-edge);border-radius:12px;background:color-mix(in srgb,var(--chat-surface) 88%,transparent);padding:6px 10px;font-size:12px;white-space:normal}

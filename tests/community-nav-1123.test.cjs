@@ -5,8 +5,8 @@ test('the Community top bar shows Chat and For You only', () => { assert.match(R
 test('Ranking sits in the Circle game bar and opens the ranking view', () => { const js = R('circle-games.js'); assert.match(js, /\{ id: 'rank', ic: '\\uD83E\\uDD47', t: \(\) => L\('Ranking', 'Ranking', 'Ranking'\), rank: true \}/); assert.match(js, /if \(g\.rank\) \{[^}]*LowiRoomsUI\.showView\('rank'\)/); });
 test('For You bubbles: Post, Feed, Create, Circle (Circle opens the Circle room)', () => { const h = R('index.html'); assert.match(h, /en: \["Post", "Saved", "Create", "Affiliate", "Feed", "Circle"\]/); assert.match(h, /it\('b data-fy-circle="1"'/); assert.match(h, /LowiRoomsUI\.setTab\(false\)/); });
 test('Ranking keeps the Circle game bar on top, and a game tap leaves Ranking (23 Nov 2026)', () => {
-  const js = R('circle-games.js'); assert.match(js, /function rankOn\(\)/); assert.match(js, /const rank = rankOn\(\), circle = circleOn\(\) \|\| rank/); assert.match(js, /if \(rankOn\(\)\) W\.LowiRoomsUI\.setTab\(false\)/);
-  assert.match(R('circle-games.css'), /\[data-rm-view="rank"\]>#cspBar\{display:grid!important\}/);
+  const js = R('circle-games.js'); assert.match(js, /function rankOn\(\)/); assert.match(js, /const rank = rankOn\(\), tree = treeOn\(\), circle = circleOn\(\) \|\| rank \|\| tree/); assert.match(js, /if \(rankOn\(\) \|\| treeOn\(\)\) W\.LowiRoomsUI\.setTab\(false\)/);
+  assert.match(R('circle-games.css'), /\[data-rm-view="rank"\]>#cspBar,/);
 });
 test('the Weekly Challenge starts the day you join; a waiting week can start today (23 Nov 2026)', () => {
   const js = R('challenge-week.js'); assert.match(js, /function startFor\(now\) \{ return midnight\(now \|\| new Date\(\)\); \}/); assert.match(js, /data-cwk="now"/); assert.match(js, /u\.daysS\[\(new Date\(ph\.start\.getTime\(\) \+ i \* DAY\)\.getDay\(\) \+ 6\) % 7\]/);
@@ -18,7 +18,7 @@ test('one menu row: For You, Chat, Circle and Feed, with + Post top right (1 Dec
   assert.match(ui, /class="rm-tab" data-rm="feed"><\/button>/);
   assert.match(ui, /class="rm-pf rm-post" data-r3f="post"/);
   assert.ok(ui.indexOf('rm-post') < ui.indexOf('rm-pf rm-menu-btn'), '+ sits before the profile button');
-  assert.match(ui, /view==='rank'\?'room'/, 'Ranking lights up Circle');
+  assert.match(ui, /view==='rank'\|\|view==='tree'\?'room'/, 'Ranking and Family tree light up Circle');
   assert.doesNotMatch(R('index.html'), /id="fyFeed">' \+ fyToolsHTML\(\)/, 'no circle row inside the feed');
   const o = R('community-tab-order.js'); assert.match(o, /extra = dom\.filter\(id => !IDS\.includes\(id\)\)/, 'Feed stays last');
 });
@@ -28,8 +28,8 @@ test('one menu row: For You, Chat, Circle and Feed, with + Post top right (1 Dec
 test('Feed is a tab under the same menu row, never the full-page sheet (1 Dec 2026)', () => {
   const ui = R('community-rooms-ui.js'), html = R('index.html');
   assert.doesNotMatch(ui, /data-rm="feed" data-tr="list-mine"/, 'Feed no longer opens the My posts page');
-  assert.match(ui, /PANES=\{chans:1,rank:1,fy:1,feed:1\}/);
-  assert.match(ui, /a==='fy'\|\|a==='feed'\|\|a==='studio'\)showView\(a\)/);
+  assert.match(ui, /PANES=\{chans:1,rank:1,fy:1,feed:1,tree:1\}/);
+  assert.match(ui, /a==='fy'\|\|a==='feed'\|\|a==='tree'\|\|a==='studio'\)showView\(a\)/);
   assert.match(ui, /paintFy\(pane\);paintFeed\(pane\);/);
   assert.match(ui, /W\.TRIBE\.renderMine\(box,/);
   assert.match(html, /renderMine: \(host, kind, fresh\) => listSheet\(kind \|\| "mine", host, !!fresh\)/);

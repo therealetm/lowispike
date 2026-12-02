@@ -16,7 +16,7 @@ const css = read('community-rooms.css');
 const varOf = n => { const m = css.match(new RegExp('--' + n + ':([^;]+);')); assert.ok(m, 'var ' + n); return m[1].trim(); };
 
 test('tab labels and the active tab are coloured with selectors that beat the chat pane button reset', () => {
-  assert.ok(/#cmPaneChat\[data-spirit-chat\] button\{[^}]*color:inherit/.test(read('community-chat.css')), 'pane button reset still present');
+  assert.ok(/#cmPaneChat\[data-spirit-chat\] button(:where\(:not\(\.tol-ov button\)\))?\{[^}]*color:inherit/.test(read('community-chat.css')), 'pane button reset still present');
   assert.match(css, /#cmPaneChat\[data-spirit-chat\] \.rm-tab\{[^}]*color:var\(--rm-ink2\)/);
   assert.match(css, /#cmPaneChat\[data-spirit-chat\] \.rm-tab\[aria-selected=true\]\{color:#fff;/);
   assert.doesNotMatch(css, /\.rm-tab\[aria-selected=true\]\{[^}]*background:#fff/, 'no white pill');

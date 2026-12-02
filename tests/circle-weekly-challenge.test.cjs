@@ -15,7 +15,7 @@ function load() {
 
 test('the bar: Billard, Mischen, Swipen, Challenge; four columns', () => {
   const G = load().LowiCircleGames;
-  assert.deepEqual(G.GAMES.map(g => g.id), ['billard', 'mischen', 'swipen', 'challenge', 'rank']); /* 23 Nov 2026: + Ranking */
+  assert.deepEqual(G.GAMES.map(g => g.id), ['billard', 'mischen', 'swipen', 'challenge', 'rank', 'tree']); /* 23 Nov 2026: + Ranking */
   assert.equal(G.GAMES[3].t(), 'Challenge');
   assert.match(read('circle-games.css'), /grid-template-columns:repeat\(var\(--csp-n,3\),1fr\)/); /* 24 Nov 2026: as many columns as games shown (Shuffle, Swipe off) */
 });

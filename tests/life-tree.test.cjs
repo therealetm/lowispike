@@ -104,8 +104,9 @@ test('the screen: three tabs, the I\'m still here card, keepers, messages / vide
 
 test('doors: People (top button), the person card (Add to my tree), Your details (Tree of Life rows); loaded and cached', () => {
     const pd = read('people-directory.js');
-    assert.match(pd, /class="pd-tree" data-pd="tree"/);
-    assert.match(pd, /if \(e\.target\.closest\('\[data-pd="tree"\]'\)\) \{ close\(\); setTimeout\(\(\) => \{ try \{ W\.LowiLifeTree\.open\(\{ tab: 'tree' \}\); \}/);
+    /* 2 Dec 2026: the My family tree card left People; the tree is Circle's third tab (tests/circle-family-tree.test.cjs) */
+    assert.doesNotMatch(pd, /class="pd-tree" data-pd="tree"/);
+    assert.doesNotMatch(pd, /data-pd="tree"\]'\)\) \{ close/);
     assert.match(pd, /if \(T && T\.loaded && T\.loaded\(\)\) return new Set\(Array\.from\(T\.ids\(\)\)\.map\(String\)\);/, '"In your tree" means the Tree of Life');
     assert.match(JS, /b\.className = 'cp-act cp-tol'/);
     assert.match(JS, /isMe \? tr\('title'\) : inTree \? tr\('inTree'\) : tr\('addTree'\)/);

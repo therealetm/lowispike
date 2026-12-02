@@ -73,6 +73,9 @@
 #cmPaneChat[data-spirit-chat] .rm-view>.rm-feed[hidden]{display:none}
 #cmPaneChat[data-spirit-chat][data-rm-view=feed]>.rm-view>.rm-feed:not([hidden]){display:block;position:relative;box-sizing:border-box;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:16px 0 28px;color:var(--text,#fff)}
 #cmPaneChat .rm-feed #fyProf{margin:0}
+/* 2 Dec 2026: Family tree (life-tree.js) is Circle's third tab, in the same panel as Ranking; the tree screen fills the panel */
+#cmPaneChat[data-spirit-chat] .rm-view>.rm-tree[hidden]{display:none}
+#cmPaneChat[data-spirit-chat][data-rm-view=tree]>.rm-view>.rm-tree:not([hidden]){display:block;position:relative;box-sizing:border-box;overflow:hidden;padding:0}
 #cmPaneChat .rm-feed .fy-pgrid{padding:2px 2px 0}
 #cmPaneChat[data-spirit-chat][data-rm-view]>.rm-view{display:flex;flex-direction:column;position:relative;z-index:20;height:calc(100vh - 196px);height:calc(100dvh - 196px);min-height:380px;margin:0 2px}
 .rm-frame{flex:1;width:100%;min-height:0;border:1px solid rgba(143,231,255,.4);border-radius:22px;background:#050b1e;color-scheme:dark;box-shadow:0 0 18px rgba(28,247,249,.16)}

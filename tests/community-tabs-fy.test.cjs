@@ -25,12 +25,12 @@ test('Studio is gone from the app: no Affiliates or Creation page, no tab, no we
 });
 
 test('For You: a pane like Ranking, opened on purpose without the first-tab rule taking it back, with a #community/foryou link', () => {
-  assert.match(UI, /PANES=\{chans:1,rank:1,fy:1,feed:1\}/);
+  assert.match(UI, /PANES=\{chans:1,rank:1,fy:1,feed:1,tree:1\}/);
   assert.match(UI, /\(affiliates\|create\|ranking\|foryou\)/);
   assert.match(UI, /m\[1\]==='foryou'\?'fy'/);
   assert.match(UI, /function openOn\(v\)\{try\{if\(W\.LowiCommunityTabs&&W\.LowiCommunityTabs\.want\)W\.LowiCommunityTabs\.want\(\);/);
   assert.match(R('community-tab-order.js'), /deep \|\| Date\.now\(\) - wantStamp < FRESH_MS \* 2/);
-  assert.match(UI, /if\(f==='create'\|\|f==='aff'\|\|f==='rank'\|\|f==='fy'\|\|f==='feed'\)\{showView\(f\);return true;\}/, 'back from a chat opened on For You returns to For You');
+  assert.match(UI, /if\(f==='create'\|\|f==='aff'\|\|f==='rank'\|\|f==='fy'\|\|f==='feed'\|\|f==='tree'\)\{showView\(f\);return true;\}/, 'back from a chat opened on For You returns to For You');
   const css = R('community-rooms.css');
   assert.match(css, /\[data-rm-view=fy\]>\.rm-view>\.rm-fy:not\(\[hidden\]\)\{display:block;/);
   assert.match(css, /#cmPaneChat \.rm-fy \.fy-rail,#cmPaneChat \.rm-fy \.fy-meta\{bottom:16px\}/, 'beats the tablet rule for the full-screen feed');

@@ -181,11 +181,10 @@
             '<label class="pd-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>' +
             '<input type="search" class="pd-q" enterkeyhint="search" autocomplete="off" autocapitalize="words" spellcheck="false" maxlength="40" placeholder="' + esc(tr('search')) + '" aria-label="' + esc(tr('search')) + '"></label>' +
             '<div class="pd-sort" role="group" aria-label="' + esc(tr('sortBy')) + '">' + ['seen', 'bday'].map(k => '<button type="button" data-pd-sort="' + k + '" aria-pressed="' + (sort === k) + '">' + esc(tr(k === 'seen' ? 'sortSeen' : 'sortBday')) + '</button>').join('') + '</div>' +
-            (W.LowiLifeTree ? '<button type="button" class="pd-tree" data-pd="tree"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-7M12 14l-4-3M12 14l4-3M12 10V6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="6" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="7" cy="10" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="10" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/></svg><span><b>' + esc(tr('tree')) + '</b><small>' + esc(tr('treeSub')) + '</small></span>' + CHEV + '</button>' : '') +
+            /* 2 Dec 2026 (Emmanuel: "family tree to be out of the people section ... People just stays showing the birth date and when they were online"): the My family tree card is gone; the tree is Circle's third tab (circle-games.js) */
             '<p class="pd-msg" role="status" hidden></p><ul class="pd-list"></ul></div>';
         ov.addEventListener('click', e => {
             if (e.target === ov || e.target.closest('[data-pd="close"]')) { close(); return; }
-            if (e.target.closest('[data-pd="tree"]')) { close(); setTimeout(() => { try { W.LowiLifeTree.open({ tab: 'tree' }); } catch (x) { } }, 60); return; }
             const sb = e.target.closest('[data-pd-sort]');
             if (sb) {
                 sort = sb.getAttribute('data-pd-sort') === 'bday' ? 'bday' : 'seen';

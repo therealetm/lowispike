@@ -680,12 +680,31 @@
         if (a === 'alive') { try { await API.alive(); st.mine = null; say(tr('aliveDone')); await load(); } catch (x) { say(tr('failed')); } return; }
         if (a === 'openfile') { const w = W.open('about:blank', '_blank'); try { const u = await API.fileUrl(t.getAttribute('data-path')); if (u) { if (w) w.location = u; else location.href = u; } else if (w) w.close(); } catch (x) { if (w) w.close(); say(tr('failed')); } }
     }
-    function onKey(e) { if (e.key !== 'Escape' || !ov) return; e.preventDefault(); if (sheet) closeSheet(); else close(); }
+    function onKey(e) { if (e.key !== 'Escape' || !ov) return; if (inline && !sheet) return; e.preventDefault(); if (sheet) closeSheet(); else close(); }
+    /* 2 Dec 2026 (Emmanuel: "I want family tree to be out of the people section. Place it next to Ranking, in Circle ... People can't
+       find it when it's inside People"): the tree is a tab of Circle's bar (Billiards · Ranking · Family tree). It draws inline in the
+       rounded panel Ranking uses (community-rooms-ui.js paintTree, open({ host })), under the top menu bar and the Circle bar, which
+       stay put. Every other door (a person card, Your details, a phone message, the tour) goes there too: Community, Circle, Family tree. */
+    let inline = null, pending = null;
+    const routable = () => !!(W.LowiRoomsUI && W.LowiRoomsUI.openOn && D.getElementById('tab-foryou') && typeof W.goTab === 'function');
+    function closeDoors() {
+        try { if (W.LowiPeopleDir && W.LowiPeopleDir.isOpen()) W.LowiPeopleDir.close(); } catch (e) { }
+        try { if (W.LowiYourDetails && W.LowiYourDetails.isOpen()) W.LowiYourDetails.close(); } catch (e) { }
+        try { if (W.LowiCommunityMe && W.LowiCommunityMe.isOpen && W.LowiCommunityMe.isOpen()) W.LowiCommunityMe.close(); } catch (e) { }
+    }
     function open(o) {
         o = o || {};
+        if (!o.host && !ov && routable()) {
+            if (o.tab) tab = o.tab;
+            pending = o; closeDoors();
+            try { W.LowiRoomsUI.openOn('tree'); return true; } catch (e) { pending = null; }
+        }
+        if (!o.host && ov && inline) { closeDoors(); try { W.LowiRoomsUI.openOn('tree'); } catch (e) { } }
         if (o.tab) tab = o.tab;
         if (!C()) return false;
+        if (ov && o.host && inline !== o.host) close();
         if (!ov) {
+            inline = o.host || null;
             back = D.activeElement;
             ov = D.createElement('div'); ov.className = 'tol-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-labelledby', 'tolTitle'); ov.setAttribute('data-noi18n', '');
             ov.innerHTML = '<header class="tol-head"><button type="button" class="tol-back" data-tol="close" aria-label="' + esc(tr('back')) + '">' + IC.back + '</button><h2 id="tolTitle">' + IC.tree + '<span>' + esc(tr('title')) + '</span></h2></header><div class="tol-tabs" role="tablist"></div><div class="tol-body"></div>';
@@ -694,7 +713,8 @@
             ov.addEventListener('pointerdown', e => { const tb = e.target.closest('[data-t="tree"]'); if (!tb) return; clearTimeout(holdT); holdT = setTimeout(() => { held = Date.now(); tab = 'tree'; flipMode(); try { navigator.vibrate && navigator.vibrate(12); } catch (x) { } }, 520); });
             ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => ov.addEventListener(n, () => clearTimeout(holdT)));
             D.addEventListener('keydown', onKey, true);
-            D.body.appendChild(ov); H.classList.add('tol-on');
+            if (inline) { ov.classList.add('tol-inline'); ov.removeAttribute('aria-modal'); ov.setAttribute('role', 'region'); inline.appendChild(ov); }
+            else { D.body.appendChild(ov); H.classList.add('tol-on'); }
             if (!st.loaded) cacheLoad();
         }
         paint();
@@ -704,7 +724,7 @@
     function close() {
         if (!ov) return; closeSheet(); vStopAll();
         D.removeEventListener('keydown', onKey, true);
-        ov.remove(); ov = null; H.classList.remove('tol-on');
+        ov.remove(); ov = null; inline = null; H.classList.remove('tol-on');
         try { if (back && back.isConnected) back.focus({ preventScroll: true }); } catch (e) { }
     }
 
@@ -735,5 +755,5 @@
     function boot() { let n = 0; const t = setInterval(() => { n++; if (signedIn()) { clearInterval(t); API.state().then(s => { st.mine = s; alarm(); }, () => { }); } else if (n > 40) clearInterval(t); }, 1500); }
     if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', boot); else boot();
 
-    W.LowiLifeTree = { open, close, isOpen: () => !!ov, ids, loaded: () => st.loaded, refresh: load, _api: API, _st: st, tr };
+    W.LowiLifeTree = { open, close, isOpen: () => !!ov, inlineIn: h => !!ov && !!h && inline === h, takePending: () => { const o = pending; pending = null; return o || {}; }, ids, loaded: () => st.loaded, refresh: load, _api: API, _st: st, tr };
 })(typeof window !== 'undefined' ? window : null, typeof document !== 'undefined' ? document : null);

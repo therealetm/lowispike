@@ -132,6 +132,11 @@
 /* the person card (community-chat.js): the tree action next to Chat and Energy */
 .cs-sheet .cp-act.cp-tol i svg{width:24px;height:24px;color:#7ff3d6}
 html.tol-on #tabbar{visibility:hidden}
+/* 2 Dec 2026: inside Circle (Family tree tab) the tree fills the rounded panel under the bars: no page of its own, no back button */
+.tol-ov.tol-inline{position:absolute;inset:0;z-index:1;padding:4px 0 0;border-radius:inherit;overflow:hidden;animation:none;background:radial-gradient(120% 70% at 50% 100%,rgba(30,110,96,.3),transparent 60%),radial-gradient(90% 60% at 50% 0%,rgba(110,80,190,.22),transparent 60%),#050b1e}
+.tol-ov.tol-inline>.tol-head{display:none}
+.tol-ov.tol-inline>.tol-tabs{margin:8px 10px 4px}
+.tol-ov.tol-inline>.tol-body{padding:10px 12px calc(96px + env(safe-area-inset-bottom,0px))}
 @keyframes tolIn{from{opacity:0}to{opacity:1}}
 @keyframes tolUp{from{transform:translateY(30px)}to{transform:none}}
 @media (prefers-reduced-motion:reduce){.tol-ov,.tol-sh,.tol-shc{animation:none}.tol-node:active .tol-pic{transform:none}}

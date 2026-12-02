@@ -345,6 +345,7 @@
       if (k === 'rec') { feedClose(); return openRec(i); }
       if (k === 'renew') { b.classList.add('spin'); return newText(i, function () { if (FD) { var keep = FD.cur; FD.cur = -1; feedPaint(); var sc = FD.ov.querySelector('.sf-s[data-i="' + i + '"]'); if (sc) FD.ov.querySelector('.sf-list').scrollTop = sc.offsetTop; feedPlay(i); } }); }
       if (k === 'like') { if (x && x.text && W.StudioAcc && W.StudioAcc.like) { var on1 = W.StudioAcc.like(x.text, 'spoken', x.pk); b.classList.toggle('on', on1); b.setAttribute('aria-pressed', on1); b.querySelector('span').textContent = on1 ? '♥' : '♡'; paint(); } return; }
+      if (k === 'saveimg') return saveImageFor(vis()[i]);
       if (k === 'save') return saveTakes([x && takeOf(x.id)]).then(function () { if (FD) feedPaint(true); });
     });
     ov.addEventListener('keydown', function (e) { if (e.key === 'Escape') feedClose(); });
@@ -354,10 +355,11 @@
   function feedPaint(keepScroll) {
     if (!FD) return; var list0 = FD.ov.querySelector('.sf-list'), top = list0 ? list0.scrollTop : 0;
     FD.ov.innerHTML = '<div class="sf-list">' + vis().map(function (x, i) {
-      var tk = takeOf(x.id), st = takeState(tk);
+      var tk = takeOf(x.id), st = takeState(tk), imageSrc = THUMB || (tk && tk.thumb) || '';
       return '<section class="sf-s" data-i="' + i + '"><div class="sf-fr"><div class="sp-cv"' + (THUMB ? ' style="background-image:url(&quot;' + THUMB + '&quot;)"' : '') + '>' + (tk && tk.out ? '' : overlay(x.text)) + '</div></div>' +
         '<div class="sf-side"><button class="sf-b" data-sf="rec" data-i="' + i + '"><span>🎙</span><small>' + esc(t('recS')) + '</small></button>' +
         (W.StudioAcc && W.StudioAcc.isLiked ? '<button class="sf-b sf-lk' + (W.StudioAcc.isLiked(x.text) ? ' on' : '') + '" data-sf="like" data-i="' + i + '" aria-pressed="' + W.StudioAcc.isLiked(x.text) + '"><span>' + (W.StudioAcc.isLiked(x.text) ? '♥' : '♡') + '</span><small>' + esc(t('likeS')) + '</small></button>' : '') +
+        '<button class="sf-b" data-sf="saveimg" data-i="' + i + '" aria-label="' + esc(t('saveImage')) + '"' + (imageSrc ? '' : ' disabled') + '><span>⇩</span><small>' + esc(t('saveImage')) + '</small></button>' +
         '<button class="sf-b" data-sf="renew" data-i="' + i + '"><span>↻</span><small>' + esc(t('newS')) + '</small></button>' +
         (tk ? '<button class="sf-b sf-save" data-sf="save" data-i="' + i + '"><span data-take="' + tk.id + '"></span><small>' + esc(st === 'saved' ? t('saved') : st === 'making' ? t('bgShort') : t('saveS')) + '</small></button>' : '') + '</div>' +
         '<p class="sf-meta">' + (i + 1) + ' / ' + vis().length + (x.done ? ' · ✓' : '') + '</p></section>';
@@ -1132,8 +1134,8 @@
     });
     return download();
   }
-  function saveImage(i) {
-    var x = texts()[i]; if (!x) return Promise.resolve(false);
+  function saveImageFor(x) {
+    if (!x) return Promise.resolve(false);
     var tk = takeOf(x.id), src = THUMB || (tk && tk.thumb) || ''; if (!src) return Promise.resolve(false);
     return thumbnailImage(src, x.text, POS()).then(function (blob) {
       var file = new File([blob], 'lowispike-spoken-image-' + Date.now().toString(36) + '.png', {type: 'image/png'});
@@ -1144,6 +1146,7 @@
       return false;
     }).catch(function () { S.toast(t('imageFail')); return false; });
   }
+  function saveImage(i) { return saveImageFor(texts()[i]); }
   /* one file or many at once (the phone's share sheet: Save to Photos), else a download each */
   function share(files) {
     files = [].concat(files);
@@ -1519,7 +1522,7 @@
     '@media (max-aspect-ratio:10/16){.sf-fr{width:max(100vw,calc(100dvh * 9 / 16))}}.sf-fr .sp-cv{border-radius:0}.sf-v{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.sf-v.mir{transform:scaleX(-1)}.sf-fr .sp-tx{z-index:1}' +
     '.sf-side{position:absolute;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 90px);display:flex;flex-direction:column;gap:14px;z-index:2}' +
     '.sf-lk.on span{color:#ff4d6d}' +
-    '.sf-b{border:0;background:none;color:#fff;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:60px;cursor:pointer;font:600 12px system-ui;text-shadow:0 1px 3px rgba(0,0,0,.8)}.sf-b span{width:52px;height:52px;border-radius:50%;background:rgba(0,0,0,.4);display:grid;place-items:center;font-size:24px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}.sf-b.spin span{animation:spSpin 1s linear infinite}@keyframes spSpin{to{transform:rotate(360deg)}}' +
+    '.sf-b{border:0;background:none;color:#fff;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:60px;cursor:pointer;font:600 12px system-ui;text-shadow:0 1px 3px rgba(0,0,0,.8)}.sf-b:disabled{opacity:.4;cursor:default}.sf-b span{width:52px;height:52px;border-radius:50%;background:rgba(0,0,0,.4);display:grid;place-items:center;font-size:24px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}.sf-b.spin span{animation:spSpin 1s linear infinite}@keyframes spSpin{to{transform:rotate(360deg)}}' +
     '.sf-save span[data-st=ready]{background:#ff3b5c}.sf-save span[data-st=saved]{background:#3dffa0;color:#04261a}.sf-save span[data-st=making]{font-size:14px;font-weight:800}' +
     '.sf-meta{position:absolute;left:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);margin:0;font:700 14px system-ui;text-shadow:0 1px 3px #000;z-index:2}' +
     '.sf-x{position:absolute;left:12px;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:3;width:46px;height:46px;border-radius:50%;border:0;background:rgba(0,0,0,.45);color:#fff;font-size:26px;cursor:pointer}' +

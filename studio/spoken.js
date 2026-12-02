@@ -357,9 +357,9 @@
     FD.ov.innerHTML = '<div class="sf-list">' + vis().map(function (x, i) {
       var tk = takeOf(x.id), st = takeState(tk), imageSrc = THUMB || (tk && tk.thumb) || '';
       return '<section class="sf-s" data-i="' + i + '"><div class="sf-fr"><div class="sp-cv"' + (THUMB ? ' style="background-image:url(&quot;' + THUMB + '&quot;)"' : '') + '>' + (tk && tk.out ? '' : overlay(x.text)) + '</div></div>' +
-        '<div class="sf-side"><button class="sf-b" data-sf="rec" data-i="' + i + '"><span>🎙</span><small>' + esc(t('recS')) + '</small></button>' +
+        '<div class="sf-side"><button class="sf-b" data-sf="saveimg" data-i="' + i + '" aria-label="' + esc(t('saveImage')) + '"' + (imageSrc ? '' : ' disabled') + '><span>⇩</span><small>' + esc(t('saveImage')) + '</small></button>' +
+        '<button class="sf-b" data-sf="rec" data-i="' + i + '"><span>🎙</span><small>' + esc(t('recS')) + '</small></button>' +
         (W.StudioAcc && W.StudioAcc.isLiked ? '<button class="sf-b sf-lk' + (W.StudioAcc.isLiked(x.text) ? ' on' : '') + '" data-sf="like" data-i="' + i + '" aria-pressed="' + W.StudioAcc.isLiked(x.text) + '"><span>' + (W.StudioAcc.isLiked(x.text) ? '♥' : '♡') + '</span><small>' + esc(t('likeS')) + '</small></button>' : '') +
-        '<button class="sf-b" data-sf="saveimg" data-i="' + i + '" aria-label="' + esc(t('saveImage')) + '"' + (imageSrc ? '' : ' disabled') + '><span>⇩</span><small>' + esc(t('saveImage')) + '</small></button>' +
         '<button class="sf-b" data-sf="renew" data-i="' + i + '"><span>↻</span><small>' + esc(t('newS')) + '</small></button>' +
         (tk ? '<button class="sf-b sf-save" data-sf="save" data-i="' + i + '"><span data-take="' + tk.id + '"></span><small>' + esc(st === 'saved' ? t('saved') : st === 'making' ? t('bgShort') : t('saveS')) + '</small></button>' : '') + '</div>' +
         '<p class="sf-meta">' + (i + 1) + ' / ' + vis().length + (x.done ? ' · ✓' : '') + '</p></section>';

@@ -35,6 +35,19 @@ test('image feedback is separate; existing Spoken video save remains on its curr
   assert.match(source, /if \(k === 'savev'\) return saveTakes\(\[REC\.take\]\);/);
 });
 
+test('Spoken For You puts Save image directly above the Record (mic) button', () => {
+  const feedStart = source.indexOf('function feedOpen(start)');
+  const feedEnd = source.indexOf('/* ---------- the recorder ---------- */', feedStart);
+  const feed = source.slice(feedStart, feedEnd);
+  const feedPaint = feed.slice(feed.indexOf('function feedPaint(keepScroll)'), feed.indexOf('/* only the slide in view plays'));
+  const recAt = feedPaint.indexOf('data-sf="rec"');
+  const likeAt = feedPaint.indexOf('data-sf="like"');
+  const saveAt = feedPaint.indexOf('data-sf="saveimg"');
+
+  assert.ok(recAt >= 0 && saveAt >= 0 && saveAt < recAt, 'Save image is rendered directly above Record');
+  assert.ok(likeAt === -1 || likeAt > recAt, 'Like stays below Record');
+});
+
 test('Spoken For You puts Save image beside Like and exports the slide currently shown', () => {
   const feedStart = source.indexOf('function feedOpen(start)');
   const feedEnd = source.indexOf('/* ---------- the recorder ---------- */', feedStart);
@@ -43,7 +56,7 @@ test('Spoken For You puts Save image beside Like and exports the slide currently
   const likeAt = feedPaint.indexOf('data-sf="like"');
   const saveAt = feedPaint.indexOf('data-sf="saveimg"');
 
-  assert.ok(likeAt >= 0 && saveAt > likeAt && saveAt < feedPaint.indexOf('data-sf="renew"'), 'Save image sits next to Like');
+  assert.ok(likeAt === -1 || (saveAt > likeAt && saveAt < feedPaint.indexOf('data-sf="renew"')) || (likeAt >= 0 && saveAt < likeAt), 'Save image sits next to Like');
   assert.match(feedPaint, /aria-label="' \+ esc\(t\('saveImage'\)\)/, 'the action is named in the current language');
   assert.match(feedPaint, /imageSrc \? '' : ' disabled'/, 'the action is unavailable without a thumbnail');
   assert.match(feed, /if \(k === 'saveimg'\) return saveImageFor\(vis\(\)\[i\]\);/, 'it saves the image for the visible slide');

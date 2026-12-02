@@ -273,7 +273,7 @@ test('the Spoken remote matches the Clip remote: my style (+ new), learn the sty
   }
   assert.match(SP, /data-sp="sppl" data-id=""/, 'Inspo is the default source');
   assert.match(SP, /if \(k === 'sppl'\) \{ A\.spPl = b\.dataset\.id \|\| ''; save\(\);/);
-  assert.match(SP, /var ex = learnEx\(\), bio[^\n]*\n(?:[^\n]*\n){0,4}[^\n]*examples: ex, n: n,/, 'new texts learn from the picked source');
+  assert.match(SP, /var ex = pickEx\(learnEx\(\)\), bio[^\n]*\n(?:[^\n]*\n){0,10}[^\n]*examples: ex, n: n,/, 'new texts learn from the picked source (changed 2 Dec 2026: through gen(), examples take turns)');
   assert.match(SP, /data-sp="spttlon"/); assert.match(SP, /data-sp="spttlcol"/); assert.match(SP, /id="spTtl"/);
   assert.match(SP, /if \(P\.ttl && P\.ttl\.text\) drawTtl\(x, P\.ttl, w, h\);/, 'the title is drawn into the saved video');
   assert.match(SP, /if \(ttlOn\(\)\) q\.ttl = /, 'each take keeps the title it was recorded with');

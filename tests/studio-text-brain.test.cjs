@@ -71,7 +71,7 @@ test('Clip and Spoken both write through the brain and record what you save', ()
   assert.match(VM, /StudioAcc\.examplesOf\(null, src, 20, 500, 260\)/);
   assert.match(VM, /function markUsed\(idxs\)[^\n]*StudioAcc\.win\(c\.text, 'clip', c\.pk\)/);
   assert.match(VM, /StudioAcc\.pocketRow\('data-vm'\)/); assert.match(VM, /if \(k === 'pk'\)/);
-  assert.match(SP, /var ex = learnEx\(\), bio = W\.StudioAcc\.brief \? W\.StudioAcc\.brief\(\)/);
+  assert.match(SP, /var ex = pickEx\(learnEx\(\)\), bio = W\.StudioAcc\.brief \? W\.StudioAcc\.brief\(pk0\)/);
   assert.match(SP, /W\.StudioAcc\.examplesOf\(A, \(S\.sw\(\) \|\| \[\]\)\.filter/);
   assert.match(SP, /function markDone\(\) \{[^\n]*won\(x\)/);
   assert.match(SP, /StudioAcc\.pocketRow\('data-sp'\)/); assert.match(SP, /if \(k === 'pk'\)/);

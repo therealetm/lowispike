@@ -104,6 +104,19 @@
     delPart: ['Delete the last part', 'Letzten Teil löschen', 'Borrar la última parte'], partsHint: ['Tap to film the next part · ⌫ deletes the last part', 'Tippen für den nächsten Teil · ⌫ löscht den letzten', 'Toca para la siguiente parte · ⌫ borra la última'],
     joining: ['Putting the parts together…', 'Teile werden zusammengefügt…', 'Uniendo las partes…'], joinFail: ['Could not join the parts, the first part is kept', 'Teile ließen sich nicht verbinden, der erste bleibt', 'No se pudieron unir, queda la primera parte'],
     playTake: ['Play your video', 'Dein Video abspielen', 'Ver tu vídeo'], delAll: ['Delete this recording and start again?', 'Diese Aufnahme löschen und neu anfangen?', '¿Borrar esta grabación y empezar de nuevo?'],
+    /* 2 Dec 2026: what ✨ New texts really used */
+    stRead: ['Reading {s} · {n} videos', 'Lese {s} · {n} Videos', 'Leyendo {s} · {n} vídeos'], stTaste: ['Your likes & saves as taste · {n}', 'Deine Likes & Gespeicherten als Geschmack · {n}', 'Tus likes y guardados como gusto · {n}'],
+    stSkip: ['Skipping {n} texts you already have', 'Überspringe {n} Texte, die du schon hast', 'Saltando {n} textos que ya tienes'], stWrite: ['Writing {n} new…', 'Schreibe {n} neue…', 'Escribiendo {n} nuevos…'],
+    stAgain: ['{n} repeats thrown out · writing again…', '{n} Wiederholungen aussortiert · schreibe nochmal…', '{n} repeticiones descartadas · escribiendo otra vez…'],
+    built: ['Built from', 'Entstanden aus', 'Hecho con'], kSrc: ['Examples', 'Beispiele', 'Ejemplos'], kStyle: ['Style', 'Stil', 'Estilo'], kTaste: ['Taste', 'Geschmack', 'Gusto'], kNew: ['New', 'Neu', 'Nuevos'], kLang: ['Language', 'Sprache', 'Idioma'], kNot: ['Not used', 'Nicht genutzt', 'No usado'],
+    srcEx: ['{s}: {n} videos with text on screen or hook', '{s}: {n} Videos mit Text im Bild oder Hook', '{s}: {n} vídeos con texto en pantalla o gancho'], srcOf: ['(of {n}, they take turns)', '(von {n}, wechseln sich ab)', '(de {n}, se turnan)'],
+    srcOwn: ['incl. {n} of your viral videos', 'inkl. {n} deiner viralen Videos', 'incl. {n} de tus vídeos virales'], srcNone: ['so only your style was used', 'also nur dein Stil', 'así que solo tu estilo'],
+    srcStyle: ['My style: {s}', 'Mein Stil: {s}', 'Mi estilo: {s}'], srcNoStyle: ['No style written yet', 'Noch kein Stil geschrieben', 'Aún sin estilo'], allTp: ['all topics', 'alle Themen', 'todos los temas'],
+    srcTaste: ['{n} liked & saved texts: voice only, never copied', '{n} gelikte & gespeicherte Texte: nur der Ton, nie kopiert', '{n} textos con like y guardados: solo el tono, nunca copiados'],
+    srcMade: ['{n} new · checked against {h} you have', '{n} neu · geprüft gegen {h}, die du hast', '{n} nuevos · comparados con {h} que tienes'], srcDrop: ['{n} repeats thrown out', '{n} Wiederholungen aussortiert', '{n} repeticiones descartadas'],
+    srcNot: ['Agent file, full transcripts', 'Agent-Datei, ganze Transkripte', 'Archivo Agent, transcripciones completas'],
+    fewNew: ['{n} new · {m} kept their text (the AI only repeated)', '{n} neu · {m} behalten ihren Text (die KI hat nur wiederholt)', '{n} nuevos · {m} conservan su texto (la IA solo repetía)'],
+    noNew: ['Only repeats came back, your texts stay. Try another source or topic.', 'Es kamen nur Wiederholungen, deine Texte bleiben. Probier eine andere Quelle oder ein anderes Thema.', 'Solo volvieron repeticiones, tus textos se quedan. Prueba otra fuente o tema.'],
     sec: ['{s} s', '{s} s', '{s} s'], kept: ['Kept: {s}', 'Behalten: {s}', 'Queda: {s}'], back: ['Back', 'Zurück', 'Atrás']
   };
   var li = L === 'de' ? 1 : L === 'es' ? 2 : 0;
@@ -188,9 +201,9 @@
      1 Dec 2026: through the shared text brain (accounts.js), like Clip: own viral first, then by views, each as its pattern. */
   function learnEx() {
     var pl = A && A.spPl, q = pl && S.lists ? S.lists().filter(function (z) { return z.id === pl; })[0] : null;
-    if (!q) return W.StudioAcc.examplesOf ? W.StudioAcc.examplesOf(A) : [];
+    if (!q) return W.StudioAcc.examplesOf ? W.StudioAcc.examplesOf(A, null, 120) : [];
     var ids = {}; (q.items || []).forEach(function (i) { ids[i] = 1; });
-    if (W.StudioAcc.examplesOf) return W.StudioAcc.examplesOf(A, (S.sw() || []).filter(function (x) { return ids[x.id]; }), 30, 400, 200);
+    if (W.StudioAcc.examplesOf) return W.StudioAcc.examplesOf(A, (S.sw() || []).filter(function (x) { return ids[x.id]; }), 120, 400, 200);
     return (S.sw() || []).filter(function (x) { return ids[x.id]; }).concat(A.myViral || []).filter(function (x) { return x.onscreen || x.hook || x.transcript; }).slice(0, 30)
       .map(function (x) { return {screen: String(x.onscreen || '').slice(0, 400), hook: x.hook || '', text: String(x.transcript || '').slice(0, 200)}; });
   }
@@ -209,18 +222,72 @@
   function save() { try { W.StudioAcc.save(); } catch (e) { } }
   function aiErr(e) { var m = String(e && e.message || ''); S.toast(m === 'sign_in' ? t('signIn') : m === 'limit' ? t('limit') : t('aiFail')); }
   function more(btn) {
-    if (BUSY) return; BUSY = true; if (btn) { btn.disabled = true; btn.textContent = t('writing'); }
-    var ex = learnEx(), bio = W.StudioAcc.brief ? W.StudioAcc.brief() : W.StudioAcc.style ? W.StudioAcc.style() : '', pk = W.StudioAcc.lastPk ? W.StudioAcc.lastPk() : '';
+    if (BUSY) return;
     /* 1 Dec 2026 (Emmanuel: "just like in Clips"): new words only on the ticked videos, each in its own place; empty places (up to nine) are
-       filled; unticked videos keep their text. One call writes them all. */
+       filled; unticked videos keep their text. 2 Dec 2026: written by gen() (no repeats, the steps shown under the button). */
     var l = texts(), ids = selIds().slice(0, 12), empty = Math.min(12 - ids.length, Math.max(0, CAP - l.length)), n = ids.length + empty;
-    if (!n) { BUSY = false; return paint(); }
-    S.ai({action: 'spoken', bio: bio, examples: ex, n: n, avoid: l.slice(0, 40).map(function (x) { return x.text; }), lang: SL()}).then(function (j) {
-      var got = (j.texts || []).slice(); if (!got.length) throw new Error('ai');
-      ids.forEach(function (id) { if (!got.length) return; var k = idxOf(id); if (k < 0) return; var nx = mkText(got.shift(), pk); l.splice(k, 1, nx); if (SPSEL && SPSEL[id]) { delete SPSEL[id]; SPSEL[nx.id] = 1; } });
-      got.slice(0, Math.max(0, CAP - l.length)).forEach(function (s) { l.push(mkText(s, pk)); });
-      save();
-    }).catch(aiErr).then(function () { BUSY = false; paint(); });
+    if (!n) return paint();
+    BUSY = true; srcPaint();
+    gen(n).then(function (got) {
+      var made = got.length;
+      ids.forEach(function (id) { if (!got.length) return; var k = idxOf(id); if (k < 0) return; seen(l[k].text); var nx = mkText(got.shift(), GEN.pk); l.splice(k, 1, nx); if (SPSEL && SPSEL[id]) { delete SPSEL[id]; SPSEL[nx.id] = 1; } });
+      got.slice(0, Math.max(0, CAP - l.length)).forEach(function (s) { l.push(mkText(s, GEN.pk)); });
+      save(); if (made < n) S.toast(made ? t('fewNew', {n: made, m: n - made}) : t('noNew'));
+    }).catch(aiErr).then(function () { BUSY = false; if (GEN) GEN.live = false; paint(); });
+  }
+  /* 2 Dec 2026 (Eman: "Every time I click on new text, I'm reading a few of them that are old ... Some of the ones that I saved are in
+     there ... I'm not sure if it's actually extracting it from the playlist or from the swipe file ... some sort of transparent preview
+     mechanism"). Before: the liked and saved texts went to the AI as "my taste" but were not on its do-not-repeat list (only the first 40
+     Spoken texts were), nothing checked what came back, and the same 30 examples went every time, so old and kept texts came back.
+     Now, one path for ✨ New texts and ↻:
+     - Everything you already have is known: the Spoken texts (also those past nine), every text a new one replaced (A.spSeen, the last
+       400), your liked texts and your saved ones (Clip and Spoken). The AI is told not to repeat them (the 40 most likely to come back:
+       liked and saved first), and every answer is checked: the same text, or nearly the same (most of the words, or the same letters
+       inside), is thrown out, also two alike in one batch. It asks for 3 more than needed, and once more if too many were thrown out.
+       If still short, the rest keep their text and a note says so; nothing old is put back.
+     - Liked and saved texts still go as your taste (voice and level), never as text to copy.
+     - The examples take turns when the source has more than the AI reads at once (30), so each batch sees others.
+     - GEN / A.spLast: what was really sent, shown live while writing and afterwards under "Built from". */
+  var GEN = null;
+  function nk(s) { return String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); }
+  function nkW(k) { var o = {}; k.split(' ').forEach(function (w) { if (w) o[w] = 1; }); return o; }
+  function nkG(k) { var o = {}, c = k.replace(/ /g, ''); for (var i = 0; i < c.length - 2; i++) o[c.substr(i, 3)] = 1; return o; }
+  function sim(a, b) { var n = 0, x = 0, k; for (k in a) { x++; if (b[k]) n++; } for (k in b) if (!a[k]) x++; return x ? n / x : 0; }
+  function mkK(s) { var k = nk(s); return {k: k, w: nkW(k), g: nkG(k)}; }
+  /* the same, or nearly: one inside the other, most of the words, or most of the letters in the same order */
+  function same(p, q) { if (!p.k || !q.k) return false; if (p.k === q.k) return true;
+    var sh = p.k.length < q.k.length ? p.k : q.k, lo = sh === p.k ? q.k : p.k; if (sh.split(' ').length >= 4 && lo.indexOf(sh) >= 0) return true;
+    return sim(p.w, q.w) >= 0.6 || sim(p.g, q.g) >= 0.7; }
+  function seen(s) { var k = String(s || '').trim().slice(0, 300); if (!k) return; A.spSeen = (A.spSeen || []).filter(function (x) { return x !== k; }); A.spSeen.unshift(k); A.spSeen = A.spSeen.slice(0, 400); }
+  /* what you already have, the ones most likely to come back first: liked and saved (sent to the AI as taste), then the nine, then the rest */
+  function known() { var out = [], by = {}, add = function (s) { s = String(s || '').trim(); var k = nk(s); if (!k || by[k]) return; by[k] = 1; out.push(s); };
+    (A.liked || []).forEach(function (x) { add(x.t); }); (A.wins || []).forEach(function (x) { add(x.t); });
+    vis().forEach(function (x) { add(x.text); }); texts().forEach(function (x) { add(x.text); }); (A.spSeen || []).forEach(add); return out; }
+  /* the AI reads 30 examples at once; with more in the source they take turns (your own viral videos always first) */
+  function ownN() { return Math.min(10, (A.myViral || []).slice(-10).filter(function (x) { return x && (x.onscreen || x.hook || x.transcript || (Array.isArray(x.strategy) && x.strategy.length)); }).length); }
+  function pickEx(pool) { if (pool.length <= 30) return pool;
+    var own = ownN(), rest = pool.slice(own), m = 30 - own, r = (A.spRot || 0) % rest.length;
+    A.spRot = r + m; return pool.slice(0, own).concat(rest.slice(r).concat(rest.slice(0, r)).slice(0, m)); }
+  function srcName() { var pl = A && A.spPl, q = pl && S.lists ? S.lists().filter(function (z) { return z.id === pl; })[0] : null;
+    return q ? {name: q.name, n: (q.items || []).length} : {name: t('inspoDef'), n: W.StudioAcc && StudioAcc.items ? StudioAcc.items(S.sw() || []).length : 0}; }
+  function gen(want, pk0) {
+    var ex = pickEx(learnEx()), bio = W.StudioAcc.brief ? W.StudioAcc.brief(pk0) : W.StudioAcc.style ? W.StudioAcc.style() : '', pk = W.StudioAcc.lastPk ? W.StudioAcc.lastPk() : '';
+    var have = known(), hk = have.map(mkK), got = [], gk = [], back = [], n = Math.min(12, want + 3), calls = 0;
+    var Y = W.StudioAcc.styles ? StudioAcc.styles() : {list: [], sel: ''}, st = Y.list.filter(function (x) { return x.id === Y.sel; })[0], src = srcName(), ti = bio.indexOf('my taste');
+    GEN = {live: true, at: Date.now(), src: src.name, srcN: src.n, ex: ex.filter(function (e) { return String(e.screen || '').trim() || String(e.hook || '').trim(); }).length,
+      own: Math.min(ex.length, ownN()), style: st ? st.name : '', pk: pk, pkAll: !pk && (st && (st.pockets || []).length) ? 1 : 0,
+      taste: ti < 0 ? 0 : bio.slice(ti).split('\n- ').length - 1, have: have.length, avoid: Math.min(40, have.length), want: want, made: 0, drop: 0, lang: SL()};
+    srcPaint();
+    var round = function () { calls++;
+      var avoid = back.concat(got, have).slice(0, 40);
+      return S.ai({action: 'spoken', bio: bio, examples: ex, n: n, avoid: avoid, lang: SL()}).then(function (j) {
+        (j.texts || []).forEach(function (s) { s = String(s || '').trim(); if (!s) return; var q = mkK(s);
+          if (hk.some(function (h) { return same(q, h); }) || gk.some(function (h) { return same(q, h); })) { GEN.drop++; back.unshift(s); return; }
+          got.push(s); gk.push(q); });
+        if (got.length < want && calls < 2) { srcPaint(); return round(); }
+      }); };
+    return round().then(function () { got = got.slice(0, want); GEN.made = got.length; GEN.calls = calls; GEN.live = false; A.spLast = Object.assign({}, GEN); delete A.spLast.live; return got; },
+      function (e) { GEN.live = false; GEN.fail = 1; throw e; });
   }
   /* the grid holds up to nine videos; which ones ✨ New texts rewrites: the ticked ones; with nothing ticked by hand, the ones not filmed
      yet (all nine once all are filmed), like Clip's parts not saved yet */
@@ -237,11 +304,10 @@
   /* 30 Nov 2026, night (Emmanuel: "generate new text whilst I'm in the camera mode. Just like in the B-roll ... click on the refresh"):
      one new text in the account's style takes this text's place (its notes go with the old text) */
   function newText(i, done) {
-    if (BUSY) return; var x = texts()[i]; if (!x) return; BUSY = true; S.toast(t('writing'));
-    var ex = learnEx(), bio = W.StudioAcc.brief ? W.StudioAcc.brief() : W.StudioAcc.style ? W.StudioAcc.style() : '', pk = W.StudioAcc.lastPk ? W.StudioAcc.lastPk() : '';
-    S.ai({action: 'spoken', bio: bio, examples: ex, n: 1, avoid: texts().slice(0, 40).map(function (y) { return y.text; }), lang: SL()}).then(function (j) {
-      var nt = (j.texts || [])[0]; if (!nt) throw new Error('ai');
-      var nx = mkText(nt, pk); texts().splice(i, 1, nx); if (SPSEL && SPSEL[x.id]) { delete SPSEL[x.id]; SPSEL[nx.id] = 1; } save();
+    if (BUSY) return; var x = texts()[i]; if (!x) return; BUSY = true; S.toast(t('writing')); srcPaint();
+    gen(1, x.pk || undefined).then(function (got) {
+      var nt = got[0]; if (!nt) return S.toast(t('noNew'));
+      var k = idxOf(x.id); if (k < 0) return; seen(x.text); var nx = mkText(nt, GEN.pk); texts().splice(k, 1, nx); if (SPSEL && SPSEL[x.id]) { delete SPSEL[x.id]; SPSEL[nx.id] = 1; } save();
     }).catch(aiErr).then(function () { BUSY = false; if (done) done(); paint(); });
   }
   /* the text as it sits on the video (DOM): white, bold, a dark outline, centred near the top */
@@ -261,6 +327,32 @@
     else if (toRec.length) b = '<button class="btn" data-sp="recsel">' + esc(toRec.length === 1 ? t('rec1') : t('recN', {n: toRec.length})) + '</button>';
     else b = '<button class="btn" disabled>' + esc(t('pickV')) + '</button>';
     return '<div class="vm-acts sp-acts">' + a + b + '</div>';
+  }
+  /* 2 Dec 2026 (Eman: "like when ChatGPT or Claude is working and you see what's happening"): under ✨ New texts, while writing, the steps
+     really taken; afterwards "Built from", closed, with what was really sent. Nothing here is a guess: the numbers are GEN's. */
+  var SRCO = false;
+  function srcHTML() {
+    var g = GEN && GEN.live ? GEN : (GEN && !GEN.fail ? GEN : A && A.spLast); if (!g) return '';
+    var exL = t('srcEx', {s: g.src, n: g.ex}), stL = g.style ? t('srcStyle', {s: g.style}) + (g.pk ? ' · ' + g.pk : g.pkAll ? ' · ' + t('allTp') : '') : t('srcNoStyle');
+    if (g.live) {
+      var r = function (ok, s) { return '<li class="' + (ok ? 'ok' : 'go') + '"><i>' + (ok ? '✓' : '') + '</i>' + esc(s) + '</li>'; };
+      return '<div class="sp-src sp-live" role="status" aria-live="polite"><ul>' + r(1, t('stRead', {s: g.src, n: g.ex})) + r(1, stL) + (g.taste ? r(1, t('stTaste', {n: g.taste})) : '') +
+        r(1, t('stSkip', {n: g.have})) + r(0, g.drop ? t('stAgain', {n: g.drop}) : t('stWrite', {n: g.want})) + '</ul></div>';
+    }
+    var row = function (k, v) { return '<li><b>' + esc(k) + '</b><span>' + esc(v) + '</span></li>'; };
+    return '<details class="sp-src"' + (SRCO ? ' open' : '') + '><summary><span>' + esc(t('built')) + '</span><em>' + esc(g.src + ' · ' + t('plN', {p: g.ex}) + ' · ' + String(g.lang || '').toUpperCase()) + '</em></summary><ul>' +
+      row(t('kSrc'), exL + (g.srcN > g.ex ? ' ' + t('srcOf', {n: g.srcN}) : '') + (g.own ? ' · ' + t('srcOwn', {n: g.own}) : '') + (g.ex ? '' : ' · ' + t('srcNone'))) +
+      row(t('kStyle'), stL) +
+      row(t('kTaste'), g.taste ? t('srcTaste', {n: g.taste}) : '—') +
+      row(t('kNew'), t('srcMade', {n: g.made, h: g.have}) + (g.drop ? ' · ' + t('srcDrop', {n: g.drop}) : '')) +
+      row(t('kLang'), String(g.lang || '').toUpperCase()) +
+      row(t('kNot'), t('srcNot')) + '</ul></details>';
+  }
+  function srcPaint() {
+    if (!HOST || !HOST.isConnected) return;
+    var bar = HOST.querySelector('.sp-acts'); if (bar) bar.outerHTML = spBar();
+    var o = HOST.querySelector('.sp-src'), h = srcHTML();
+    if (o) { if (h) o.outerHTML = h; else o.remove(); } else if (h) { bar = HOST.querySelector('.sp-acts'); if (bar) bar.insertAdjacentHTML('afterend', h); }
   }
   /* ---------- the grid ---------- */
   function paint() {
@@ -289,7 +381,7 @@
         shelf.map(function (x) { return '<button class="vm-cd' + (x.id === A.spThumbSel ? ' on' : '') + '" data-sp="thsel" data-id="' + esc(x.id) + '" aria-pressed="' + (x.id === A.spThumbSel) + '"><img alt="" src="' + esc(THS[x.id]) + '"><em data-sp="thrm" data-id="' + esc(x.id) + '" aria-label="✕">✕</em></button>'; }).join('') + '</div>' +
       (shelf.length ? '' : '<p class="note sp-thn">' + esc(t('photoAdd')) + '</p>') +
       setHTML() +
-      spBar() +
+      spBar() + srcHTML() +
       (list.length ? '<div class="vm-views" role="group"><button class="pill acc" data-sp="vgrid" aria-pressed="true">' + esc(t('vGrid')) + '</button><button class="pill" data-sp="vfeed" aria-pressed="false">' + esc(t('vFeed')) + '</button>' + (W.StudioAcc && W.StudioAcc.likesPill ? W.StudioAcc.likesPill('data-sp') : '') + '</div>' : '<p class="note sp-thn">' + esc(t('empty')) + '</p>') +
       '<div class="vm-grid vm-g2 sp-grid">' + top.map(function (x, i) { return tile(x, i); }).join('') + ph + '</div>' +
       (list.length ? '<p class="note sp-thn">' + esc(t('pickNote')) + '</p>' : '');
@@ -297,6 +389,7 @@
     if (sh) { sh.onscroll = function () { thFocus(sh); }; if (sl >= 0) sh.scrollLeft = sl; else { var onc = sh.querySelector('.vm-cd.on'); if (onc) sh.scrollLeft = Math.max(0, onc.offsetLeft - (sh.clientWidth - onc.offsetWidth) / 2); } thFocus(sh); }
     var fp = D.getElementById('spFileP'); if (fp) fp.onchange = function () { var x = fp.files && fp.files[0]; fp.value = ''; if (x) toThumb(x).then(setThumb).catch(function () { }); };
     var sd = HOST.querySelector('.sp-set'); if (sd) sd.ontoggle = function () { SETO = sd.open; };
+    var sr = HOST.querySelector('details.sp-src'); if (sr) sr.ontoggle = function () { SRCO = sr.open; };
     var ti = D.getElementById('spTtl'); if (ti) { ti.value = TTL().text || ''; ti.oninput = function () { TTL().text = ti.value.slice(0, 80); save(); HOST.querySelectorAll('.sp-ttl span').forEach(function (s0) { s0.textContent = TTL().text.trim(); }); };
       ti.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); ti.blur(); } }; ti.onchange = function () { var x = TTL(); if (x.text.trim() && !x.on) x.on = true; save(); SETO = true; paint(); }; }
     TAKES.forEach(function (tk) { HOST.querySelectorAll('[data-take="' + tk.id + '"]').forEach(function (el) { takeBadge(el, tk); }); });
@@ -1434,6 +1527,8 @@
 
   var css = D.createElement('style');
   css.textContent = '.sp-shelf{margin-top:4px}.sp-thn{margin:4px 14px;font-size:13px;opacity:.75;text-align:center}.sp-ph .vm-tile{opacity:.6}.sp-ph .vm-tb{visibility:hidden}.sp-t2 .sp-tile{width:100%}' +
+    '.sp-src{margin:0 12px 8px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);font-size:13px;line-height:1.35}.sp-src ul{list-style:none;margin:0;padding:4px 12px 10px}.sp-live ul{padding:8px 12px}.sp-src li{display:flex;gap:8px;padding:3px 0}.sp-src li i{flex:none;width:14px;font-style:normal;color:#7be0a0;text-align:center}.sp-src li.go{opacity:.95}.sp-src li.go i::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;animation:spSpin .8s linear infinite}.sp-src li.ok{opacity:.72}' +
+    '.sp-src>summary{min-height:40px;display:flex;align-items:center;gap:8px;padding:0 12px;cursor:pointer;list-style:none}.sp-src>summary::-webkit-details-marker{display:none}.sp-src>summary span{font-weight:700;flex:none}.sp-src>summary span::before{content:"›";display:inline-block;margin-right:6px;transition:transform .2s}.sp-src[open]>summary span::before{transform:rotate(90deg)}.sp-src>summary em{font-style:normal;opacity:.7;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sp-src li b{flex:none;width:86px;font-weight:600;opacity:.6}.sp-src li span{min-width:0}@keyframes spSpin{to{transform:rotate(360deg)}}' +
     '.sp-acts{display:flex;gap:8px;padding:6px 12px}.sp-acts .btn{flex:1 1 0;min-width:0;justify-content:center}.sp-prof > .sp-acts{position:sticky;bottom:0;z-index:5;margin:0 -4px;padding:10px 12px calc(env(safe-area-inset-bottom,0px) + 10px);background:linear-gradient(rgba(5,9,18,0),rgba(5,9,18,.92) 30%)}' +
     '.sp-photo{display:flex;flex-direction:column;gap:4px;width:calc(100% - 24px);margin:0 12px 12px;padding:14px;border-radius:16px;border:1.5px dashed rgba(120,180,255,.6);background:rgba(120,180,255,.08);color:inherit;font:inherit;text-align:left;cursor:pointer}.sp-photo b{font-size:17px}.sp-photo small{opacity:.8;font-size:14px;line-height:1.35}' +
     '.sp-tile{position:relative;padding:0;border:0;background:#111;aspect-ratio:9/16;overflow:hidden}.sp-image-save{width:100%;min-height:44px;border-radius:10px;border:1px solid var(--line2);background:rgba(255,255,255,.06);color:inherit;font:inherit;font-weight:800;cursor:pointer;touch-action:manipulation}.sp-image-save:disabled{opacity:.35;cursor:default}.sp-cv{position:absolute;inset:0;background:#1b2233 center/cover no-repeat}' +

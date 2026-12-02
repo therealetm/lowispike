@@ -2187,3 +2187,13 @@ The cause was ours, not the phones: the app's sound unlock sets navigator.audioS
 - Last words voice note and review voice note call LowiMicSession.begin() in the tap before asking and end() once when the microphone is released.
 - tests/mic-audio-session.test.cjs fails for any app file that asks for the microphone without leaving 'ambient' first.
 - The earlier "screen recording" explanation to Emmanuel was wrong; this was the cause.
+
+## 2 Dec 2026: save a Spoken preview as an image
+
+**Status:** Accepted
+
+**Context:** Emmanuel asked for a still-image save action in Spoken that captures the selected thumbnail with its visible text, using the iOS share sheet, without changing video recording or saving.
+
+**Decision:** Add a localized Save image action to each text-preview card. Export the card's photo and current text overlay as a portrait PNG, then hand it to the native share sheet where the person can choose Save to Photos. Confirm a completed share as "Image shared" rather than claiming the web app can know which destination was chosen. Keep the existing video recording and save paths unchanged.
+
+**Consequences:** When file sharing is unavailable, download the PNG instead and say so. A dismissed share sheet gets no success message. The WebKit screenshots were reviewed at 375x667, 390x844 and 430x932 in EN/DE/ES; native iOS share-sheet behavior and the Save to Photos destination remain unverified on an Apple device.

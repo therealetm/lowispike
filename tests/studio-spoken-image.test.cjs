@@ -1,0 +1,35 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const source = fs.readFileSync(process.env.SPOKEN_SOURCE || path.join(__dirname, '../studio/spoken.js'), 'utf8');
+const studioHtml = fs.readFileSync(path.join(__dirname, '../studio/index.html'), 'utf8');
+
+test('each Spoken preview offers a clearly named, localized Save image action', () => {
+  assert.match(source, /saveImage: \['Save image', 'Bild speichern', 'Guardar imagen'\]/);
+  assert.match(source, /imageShared: \['Image shared', 'Bild geteilt', 'Imagen compartida'\]/);
+  assert.match(source, /imageDownloaded: \['Image downloaded', 'Bild heruntergeladen', 'Imagen descargada'\]/);
+  assert.match(source, /imageFail: \['Could not save this image\. Try again\.', 'Dieses Bild konnte nicht gespeichert werden\. Versuch es noch einmal\.', 'No se pudo guardar la imagen\. Inténtalo otra vez\.'\]/);
+  assert.match(source, /data-sp="saveimg" data-i=/);
+  assert.match(source, /aria-label="' \+ esc\(t\('saveImage'\)\)/);
+  assert.match(source, /\(bg \? '' : ' disabled'\)/);
+  assert.match(studioHtml, /<script src="spoken\.js\?v=18"><\/script>/);
+});
+
+test('image export matches the preview at portrait resolution and keeps its overlay', () => {
+  assert.match(source, /function thumbnailImage\(src, text, pos\)/);
+  assert.match(source, /c\.width = 1080; c\.height = 1920/);
+  assert.match(source, /drawText\(ctx, text, 1080, 1920, pos\)/);
+  assert.match(source, /toBlob\(function \(blob\).*'image\/png'/);
+  assert.match(source, /new File\(\[blob\], 'lowispike-spoken-image-/);
+  assert.match(source, /navigator\.share\(\{files: \[file\]\}\)/);
+  assert.match(source, /var tk = takeOf\(x\.id\), src = tk && tk\.thumb \? tk\.thumb : THUMB/);
+});
+
+test('image feedback is separate; existing Spoken video save remains on its current path', () => {
+  assert.match(source, /if \(k === 'saveimg'\) return saveImage\(\+b\.dataset\.i\);/);
+  assert.match(source, /S\.toast\(t\('imageShared'\)\)/);
+  assert.match(source, /S\.toast\(t\('imageFail'\)\)/);
+  assert.match(source, /if \(k === 'savev'\) return saveTakes\(\[REC\.take\]\);/);
+});

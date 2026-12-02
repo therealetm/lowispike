@@ -69,6 +69,7 @@
     setS: ['Settings', 'Einstellungen', 'Ajustes'],
     /* 1 Dec 2026, late (Emmanuel: "the whole interface looks completely different to spoken ... it should just look the same"): Clip's words */
     storeN: ['Thumbnails on this phone: {n}', 'Thumbnails auf diesem Handy: {n}', 'Miniaturas en este móvil: {n}'], usedMB: ['{n} MB used', '{n} MB belegt', '{n} MB usados'],
+    saveImage: ['Save image', 'Bild speichern', 'Guardar imagen'], imageShared: ['Image shared', 'Bild geteilt', 'Imagen compartida'], imageDownloaded: ['Image downloaded', 'Bild heruntergeladen', 'Imagen descargada'], imageFail: ['Could not save this image. Try again.', 'Dieses Bild konnte nicht gespeichert werden. Versuch es noch einmal.', 'No se pudo guardar la imagen. Inténtalo otra vez.'],
     recN: ['🎙 Record {n} videos', '🎙 {n} Videos aufnehmen', '🎙 Grabar {n} vídeos'], rec1: ['🎙 Record 1 video', '🎙 1 Video aufnehmen', '🎙 Grabar 1 vídeo'], saveN: ['📲 Save {n}', '📲 {n} speichern', '📲 Guardar {n}'],
     pickV: ['Tick the videos you want', 'Hak die Videos an, die du willst', 'Marca los vídeos que quieres'], more2: ['More', 'Mehr', 'Más'],
     /* 1 Dec 2026 (Emmanuel: "just duplicate the one from clips and put it into spoken"): the same words as the Clip remote */
@@ -277,7 +278,8 @@
         (tk ? '<span class="sp-play1" aria-hidden="true">▶</span><span class="sp-tb" data-take="' + tk.id + '"></span>' : x.done ? '<span class="sp-ok">✓</span>' : '') + '</button>' +
         '<div class="vm-tb"><button class="vm-sel" data-sp="tsel" data-id="' + esc(x.id) + '" aria-pressed="' + !!on[x.id] + '" aria-label="' + esc(t('tick')) + '"><span>' + (on[x.id] ? '✓' : '') + '</span></button>' +
         (W.StudioAcc && W.StudioAcc.likeBtn ? W.StudioAcc.likeBtn('data-sp', 'data-id="' + esc(x.id) + '"', x.text) : '') +
-        '<button class="vm-re" data-sp="reone" data-i="' + i + '" aria-label="' + esc(t('reOne')) + '"' + (BUSY ? ' disabled' : '') + '>↻</button></div></div>';
+        '<button class="vm-re" data-sp="reone" data-i="' + i + '" aria-label="' + esc(t('reOne')) + '"' + (BUSY ? ' disabled' : '') + '>↻</button></div>' +
+        '<button class="sp-image-save" data-sp="saveimg" data-i="' + i + '" aria-label="' + esc(t('saveImage')) + '"' + (bg ? '' : ' disabled') + '>' + esc(t('saveImage')) + '</button></div>';
     };
     var ph = '';
     for (var e = top.length; e < CAP; e++) ph += '<div class="vm-t2 sp-t2 sp-ph"><button class="vm-tile sp-tile" data-sp="write" aria-label="' + esc(t('write')) + '"><div class="sp-cv"' + (THUMB ? ' style="background-image:url(&quot;' + THUMB + '&quot;)"' : '') + '></div><b class="vm-nt">' + esc(t('noText')) + '</b></button><div class="vm-tb" aria-hidden="true"><button class="vm-sel" tabindex="-1" disabled><span></span></button>' + (W.StudioAcc && W.StudioAcc.likeBtn ? '<button class="vm-lk" tabindex="-1" disabled>♡</button>' : '') + '<button class="vm-re" tabindex="-1" disabled>↻</button></div></div>';
@@ -1097,6 +1099,49 @@
     if (R.take) takeBtn(D.getElementById('spSave'), R.take);
   }
   function fileOf(b, tag) { var ext = /mp4/.test(b.type) ? 'mp4' : 'webm'; return new File([b], 'lowispike-spoken-' + tag + '-' + Date.now().toString(36) + '.' + ext, {type: b.type || 'video/mp4'}); }
+  function thumbnailImage(src, text, pos) {
+    return new Promise(function (ok, no) {
+      var image = new Image(), temp = '';
+      var fail = function (e) { if (temp) URL.revokeObjectURL(temp); no(e); };
+      image.onerror = function () { fail(new Error('image')); };
+      image.onload = function () {
+        try {
+          var c = D.createElement('canvas'); c.width = 1080; c.height = 1920;
+          var ctx = c.getContext('2d'); if (!ctx || !image.naturalWidth || !image.naturalHeight) return fail(new Error('canvas'));
+          var scale = Math.max(c.width / image.naturalWidth, c.height / image.naturalHeight);
+          ctx.drawImage(image, (c.width - image.naturalWidth * scale) / 2, (c.height - image.naturalHeight * scale) / 2, image.naturalWidth * scale, image.naturalHeight * scale);
+          drawText(ctx, text, 1080, 1920, pos);
+          c.toBlob(function (blob) { if (temp) URL.revokeObjectURL(temp); blob ? ok(blob) : no(new Error('png')); }, 'image/png');
+        } catch (e) { fail(e); }
+      };
+      if (src && typeof src === 'object' && typeof src.size === 'number') { temp = URL.createObjectURL(src); image.src = temp; }
+      else image.src = src;
+    });
+  }
+  function shareImage(file) {
+    var download = function () {
+      var url = URL.createObjectURL(file), a = D.createElement('a'); a.href = url; a.download = file.name; D.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000); return Promise.resolve('downloaded');
+    };
+    if (navigator.share && navigator.canShare && navigator.canShare({files: [file]})) return navigator.share({files: [file]}).then(function () { return 'shared'; }, function (e) {
+      if (e && e.name === 'AbortError') return 'cancelled';
+      if (e && e.name === 'NotAllowedError') return download();
+      throw e;
+    });
+    return download();
+  }
+  function saveImage(i) {
+    var x = texts()[i]; if (!x) return Promise.resolve(false);
+    var tk = takeOf(x.id), src = tk && tk.thumb ? tk.thumb : THUMB; if (!src) return Promise.resolve(false);
+    return thumbnailImage(src, x.text, POS()).then(function (blob) {
+      var file = new File([blob], 'lowispike-spoken-image-' + Date.now().toString(36) + '.png', {type: 'image/png'});
+      return shareImage(file);
+    }).then(function (result) {
+      if (result === 'shared') { S.toast(t('imageShared')); return true; }
+      if (result === 'downloaded') { S.toast(t('imageDownloaded')); return true; }
+      return false;
+    }).catch(function () { S.toast(t('imageFail')); return false; });
+  }
   /* one file or many at once (the phone's share sheet: Save to Photos), else a download each */
   function share(files) {
     files = [].concat(files);
@@ -1311,6 +1356,7 @@
     if (k === 'wdel') { texts().splice(+b.dataset.i, 1); save(); S.dlgClose(); return paint(); }
     if (k === 'rec') return openRec(+b.dataset.i);
     if (k === 'tfeed') { VIEW = 'feed'; return feedOpen(+b.dataset.i); }
+    if (k === 'saveimg') return saveImage(+b.dataset.i);
     if (!REC) return;
     if (k === 'rclose') return closeRec();
     if (k === 'read') { REC.spoke = true; return say(cur().text); }
@@ -1385,7 +1431,7 @@
   css.textContent = '.sp-shelf{margin-top:4px}.sp-thn{margin:4px 14px;font-size:13px;opacity:.75;text-align:center}.sp-ph .vm-tile{opacity:.6}.sp-ph .vm-tb{visibility:hidden}.sp-t2 .sp-tile{width:100%}' +
     '.sp-acts{display:flex;gap:8px;padding:6px 12px}.sp-acts .btn{flex:1 1 0;min-width:0;justify-content:center}.sp-prof > .sp-acts{position:sticky;bottom:0;z-index:5;margin:0 -4px;padding:10px 12px calc(env(safe-area-inset-bottom,0px) + 10px);background:linear-gradient(rgba(5,9,18,0),rgba(5,9,18,.92) 30%)}' +
     '.sp-photo{display:flex;flex-direction:column;gap:4px;width:calc(100% - 24px);margin:0 12px 12px;padding:14px;border-radius:16px;border:1.5px dashed rgba(120,180,255,.6);background:rgba(120,180,255,.08);color:inherit;font:inherit;text-align:left;cursor:pointer}.sp-photo b{font-size:17px}.sp-photo small{opacity:.8;font-size:14px;line-height:1.35}' +
-    '.sp-tile{position:relative;padding:0;border:0;background:#111;aspect-ratio:9/16;overflow:hidden}.sp-cv{position:absolute;inset:0;background:#1b2233 center/cover no-repeat}' +
+    '.sp-tile{position:relative;padding:0;border:0;background:#111;aspect-ratio:9/16;overflow:hidden}.sp-image-save{width:100%;min-height:44px;border-radius:10px;border:1px solid var(--line2);background:rgba(255,255,255,.06);color:inherit;font:inherit;font-weight:800;cursor:pointer;touch-action:manipulation}.sp-image-save:disabled{opacity:.35;cursor:default}.sp-cv{position:absolute;inset:0;background:#1b2233 center/cover no-repeat}' +
     '.sp-cv,.sp-stage,.sp-edvw{container-type:inline-size}.sp-ttl{position:absolute;left:7%;right:7%;top:11.3%;transform:translateY(-50%);text-align:center;pointer-events:none;z-index:1;font:600 3.33cqw/1.2 system-ui,-apple-system,"SF Pro Display",sans-serif;text-shadow:0 0 .25em rgba(255,255,255,.35)}.sp-ttl span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.sp-ttl.lt{text-shadow:0 0 .25em rgba(0,0,0,.55)}.sp-tx{position:absolute;width:78%;transform:translateX(-50%);text-align:center;pointer-events:none;line-height:1.22}.sp-tx span{display:inline-block;color:#fff;font:700 1em/1.22 system-ui,-apple-system,"SF Pro Display",sans-serif;text-shadow:0 0 3px rgba(0,0,0,.85),0 1px 2px rgba(0,0,0,.9);-webkit-text-stroke:.2px rgba(0,0,0,.5)}' +
     '.sp-play1{position:absolute;left:6px;top:6px;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:11px;display:grid;place-items:center}' +
     '.sp-ok{position:absolute;right:6px;bottom:6px;width:24px;height:24px;border-radius:50%;background:#3dffa0;color:#04261a;font-weight:800;display:grid;place-items:center}.sp-done .sp-cv{opacity:.7}' +

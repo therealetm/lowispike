@@ -1123,7 +1123,9 @@
       var url = URL.createObjectURL(file), a = D.createElement('a'); a.href = url; a.download = file.name; D.body.appendChild(a); a.click(); a.remove();
       setTimeout(function () { URL.revokeObjectURL(url); }, 1000); return Promise.resolve('downloaded');
     };
-    if (navigator.share && navigator.canShare && navigator.canShare({files: [file]})) return navigator.share({files: [file]}).then(function () { return 'shared'; }, function (e) {
+    var canShare = false;
+    try { canShare = !!(navigator.share && navigator.canShare && navigator.canShare({files: [file]})); } catch (e) { canShare = false; }
+    if (canShare) return navigator.share({files: [file]}).then(function () { return 'shared'; }, function (e) {
       if (e && e.name === 'AbortError') return 'cancelled';
       if (e && e.name === 'NotAllowedError') return download();
       throw e;
@@ -1132,7 +1134,7 @@
   }
   function saveImage(i) {
     var x = texts()[i]; if (!x) return Promise.resolve(false);
-    var tk = takeOf(x.id), src = tk && tk.thumb ? tk.thumb : THUMB; if (!src) return Promise.resolve(false);
+    var tk = takeOf(x.id), src = THUMB || (tk && tk.thumb) || ''; if (!src) return Promise.resolve(false);
     return thumbnailImage(src, x.text, POS()).then(function (blob) {
       var file = new File([blob], 'lowispike-spoken-image-' + Date.now().toString(36) + '.png', {type: 'image/png'});
       return shareImage(file);

@@ -24,7 +24,8 @@ test('image export matches the preview at portrait resolution and keeps its over
   assert.match(source, /toBlob\(function \(blob\).*'image\/png'/);
   assert.match(source, /new File\(\[blob\], 'lowispike-spoken-image-/);
   assert.match(source, /navigator\.share\(\{files: \[file\]\}\)/);
-  assert.match(source, /var tk = takeOf\(x\.id\), src = tk && tk\.thumb \? tk\.thumb : THUMB/);
+  assert.match(source, /var tk = takeOf\(x\.id\), src = THUMB \|\| \(tk && tk\.thumb\) \|\| ''/);
+  assert.doesNotMatch(source, /var tk = takeOf\(x\.id\), src = tk && tk\.thumb \? tk\.thumb : THUMB/);
 });
 
 test('image feedback is separate; existing Spoken video save remains on its current path', () => {

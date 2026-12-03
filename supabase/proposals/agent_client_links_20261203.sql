@@ -1,7 +1,7 @@
 -- LOWiSPIKE Agent file for clients (3 Dec 2026, Emmanuel: "connect the app to my clients ... their Sesame agent depends on the app").
 --
 -- The Agent file cards no longer live in the public studio/cards.json. They live here, readable only through functions:
---   * public.agent_file_cards   the cards (12 for clients, 1 owner-only, 1 hidden). RLS on, no policies, no grants: no direct reads.
+--   * public.agent_file_cards   the cards (11 for clients, 1 owner-only, 1 hidden). RLS on, no policies, no grants: no direct reads.
 --   * public.agent_client_links one row per client link. Only the SHA-256 hash of the link key is stored, never the key itself.
 -- Functions (SECURITY DEFINER, search_path = ''):
 --   * agent_file(k)            anon/authenticated, read-only (works over GET): valid, not revoked, paid_until in the future ->

@@ -399,8 +399,11 @@ html,body{overflow-x:clip!important}
 .ig-sheet{display:flex;flex-direction:column;gap:6px}.ig-row2{display:flex;align-items:center;gap:14px;min-height:58px;padding:8px 12px;border:0;border-radius:14px;background:rgba(255,255,255,.06);color:var(--ink);font:inherit;text-align:left;cursor:pointer}.ig-row2 span{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(124,196,255,.16);font-size:20px}.ig-row2 b{font-size:16px}.ig-row2 small{display:block;margin-top:2px;font-weight:400;font-size:13px;color:var(--muted)}
 .vm-set{margin:8px 0;border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:0 12px}.vm-set>summary{min-height:46px;display:flex;align-items:center;font-weight:700;cursor:pointer;list-style:none}.vm-set>summary::-webkit-details-marker{display:none}.vm-set[open]{padding-bottom:10px}
 .lkbar{margin:0 0 12px}.lklist{margin:10px 0}.lk{padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08)}.lk span{opacity:.7;font-size:13px}.lk .btns{margin-top:6px}.lknew{margin:8px 0 12px;padding:10px;border-radius:12px;background:rgba(255,215,120,.08)}.lknew textarea{width:100%;min-height:84px;font-size:12px;word-break:break-all}
-/* 3 Dec 2026: members-only lock (member.js) */
-html.mlocked body>*:not(#mlock){display:none!important}
+/* 3 Dec 2026: Studio is open to browse; the full strategy of a video is for members (member.js gate inside the video page) */
+.pv-hook{margin:6px 0 10px;font-size:17px;line-height:1.35;font-weight:650}
+.pv-fade{position:relative;margin:4px 0 0;height:84px;overflow:hidden;-webkit-mask-image:linear-gradient(#000,transparent);mask-image:linear-gradient(#000,transparent)}.pv-fade i{display:block;height:12px;margin:10px 0;border-radius:6px;background:rgba(255,255,255,.14);filter:blur(3px)}.pv-fade i:nth-child(2){width:86%}.pv-fade i:nth-child(3){width:64%}
+.pv-gate{position:sticky;bottom:0;z-index:2;margin:6px -4px 0;padding:22px 18px calc(18px + env(safe-area-inset-bottom));border-radius:24px;text-align:center;background:rgba(12,19,34,.96);border:1px solid var(--line);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 -10px 40px rgba(0,0,0,.45)}
+.pv-gate h2{margin:0 0 6px;font-size:21px;line-height:1.2;font-weight:760}.pv-gate .ml-go{display:flex;align-items:center;justify-content:center;text-decoration:none}.pv-gate .ml-go2{display:block;width:100%;margin-top:10px;min-height:44px;border-radius:999px;border:1px solid var(--line2);background:transparent;color:var(--ink);font:inherit;font-size:15px;font-weight:650;cursor:pointer}
 #mlock{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));background:radial-gradient(120% 80% at 50% 0%,#12233f 0%,#050912 62%);overflow:auto}
 #mlock[hidden]{display:none}
 .ml-card{width:100%;max-width:380px;padding:28px 22px 18px;border-radius:26px;text-align:center;background:rgba(255,255,255,.06);border:1px solid var(--line);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 20px 60px rgba(0,0,0,.45)}
@@ -417,12 +420,12 @@ html.mlocked body>*:not(#mlock){display:none!important}
 .ml-lab{display:block;color:var(--muted);font-size:14px}.ml-pr{display:flex;gap:8px;margin-top:6px}
 .ml-pr input,.ml-find{flex:1;min-width:0;min-height:44px;padding:0 14px;border-radius:14px;border:1px solid var(--line2);background:rgba(255,255,255,.06);color:var(--ink);font:inherit;font-size:16px}
 .ml-find{width:100%;margin:8px 0 10px}
+.ml-av{flex:0 0 40px;width:40px;height:40px;border-radius:50%;object-fit:cover;display:grid;place-items:center;font-style:normal;font-weight:700;background:rgba(124,196,255,.14);color:var(--acc2)}.ml-u{justify-content:flex-start}.ml-u>span{flex:1}
 .ml-msg{min-height:1em;margin:6px 0;color:var(--muted);font-size:14px}
 .ml-u{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line2)}.ml-u span{min-width:0;display:flex;flex-direction:column}.ml-u b,.ml-u small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ml-u small{color:var(--dim);font-size:13px}.ml-u .pill{flex:none;font-size:13px}
 </style>
 </head>
 <body>
-<div id="mlock" aria-live="polite"></div>
 <div class="wrap">
   <div class="top">
     <a class="ib" id="back" href="../" aria-label="Back">‹</a>
@@ -613,7 +616,14 @@ html.mlocked body>*:not(#mlock){display:none!important}
   function open(id, keep) {
     var list = cur(), i = -1; for (var k = 0; k < list.length; k++) if (list[k].id === id) i = k; if (i < 0) return; var x = list[i]; OPEN = x;
     var tr = TR[x.id], body;
-    if (TAB !== 'agent') {
+    if (TAB !== 'agent' && !FULL) {   /* 3 Dec 2026: not a member: title, thumbnail, the first steps, then the gate (member.js) */
+      var v0 = fmtViews(x.views), st0 = (x.strategy || []).slice(0, 2);
+      body = '<' + (x.link ? 'a href="' + esc(x.link) + '" target="_blank" rel="noopener noreferrer"' : 'div') + ' class="vid" aria-label="' + esc(t('original')) + '">' + cover(x) + (x.link && thumbOf(x) ? '<span class="play" aria-hidden="true">▶</span>' : '') + '</' + (x.link ? 'a' : 'div') + '>' +
+        '<div class="who"><b>' + esc(x.creator) + '</b>' + (v0 ? '<small>' + esc(v0) + ' ' + esc(t('views')) + '</small>' : x.followers ? '<small>' + esc(fmtViews(x.followers)) + ' ' + esc(t('followers')) + '</small>' : '') + '</div>' +
+        (x.hook ? '<p class="pv-hook">' + esc(x.hook) + '</p>' : '') +
+        (st0.length ? '<h3>' + esc(t('strategy')) + '</h3><ol class="steps">' + st0.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol>' : '') +
+        '<div class="pv-fade" aria-hidden="true"><i></i><i></i><i></i></div>' + (window.StudioMember ? StudioMember.gate(SHARED) : '');
+    } else if (TAB !== 'agent') {
       var v = fmtViews(x.views), strat = tr && tr.strategy ? tr.strategy : x.strategy || [], why = tr && tr.why != null ? tr.why : x.why;
       body = '<' + (x.link ? 'a href="' + esc(x.link) + '" target="_blank" rel="noopener noreferrer"' : 'div') + ' class="vid" aria-label="' + esc(t('original')) + '">' + cover(x) + (x.link && thumbOf(x) ? '<span class="play" aria-hidden="true">▶</span>' : '') + '</' + (x.link ? 'a' : 'div') + '>' +
         '<div class="who"><b>' + esc(x.creator) + '</b>' + (v ? '<small>' + esc(v) + ' ' + esc(t('views')) + '</small>' : x.followers ? '<small>' + esc(fmtViews(x.followers)) + ' ' + esc(t('followers')) + '</small>' : '') + (x.bio ? '<p class="bio">' + esc(x.bio) + '</p>' : '') + '</div>' +
@@ -666,8 +676,20 @@ html.mlocked body>*:not(#mlock){display:none!important}
   }
 
   /* ---- owner: session from the app (same site, same key), confirmed by the server ---- */
-  function loadDoc() { var tk = PUBKEY; try { tk = (SB ? null : JSON.parse(localStorage.getItem('lowi.auth') || 'null').access_token) || tk; } catch (e) {}   /* 3 Dec 2026: members only (studio_members_20261203.sql) */
-    return (SB ? SB.auth.getSession().then(function (r) { return r && r.data && r.data.session ? r.data.session.access_token : PUBKEY; }).catch(function () { return PUBKEY; }) : Promise.resolve(tk)).then(function (tk) { return fetch(SBURL + '/rest/v1/studio_config?id=eq.main&select=data', {headers: {apikey: PUBKEY, Authorization: 'Bearer ' + tk}, cache: 'no-store'}); }).then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) { DOC = rows && rows[0] && rows[0].data || {}; if (DOC.v !== 2) DOC = {v: 2, swipe: [], agent: [], items: {}}; }).catch(function () { DOC = {v: 2, swipe: [], agent: [], items: {}}; }); }
+  /* 3 Dec 2026 (Emmanuel: "Studio looks open ... paywall when they tap a video"): studio_config (full: transcripts, strategy, why) and
+     studio_cards_full (the complete built-in cards) answer only members and the owner (FULL). Everyone else, signed out too, gets
+     studio_preview(): titles, thumbnails, views, creators, playlists and the first 2 strategy steps (studio_open_preview_20261203.sql). */
+  var FULL = false, SHARED = /[?&]s=1(&|$)/.test(location.search);
+  function tok() { var tk = PUBKEY; try { tk = (SB ? null : JSON.parse(localStorage.getItem('lowi.auth') || 'null').access_token) || tk; } catch (e) {}
+    return SB ? SB.auth.getSession().then(function (r) { return r && r.data && r.data.session ? r.data.session.access_token : PUBKEY; }).catch(function () { return PUBKEY; }) : Promise.resolve(tk); }
+  function rest(path, tk, body) { return fetch(SBURL + '/rest/v1/' + path, body ? {method: 'POST', headers: {apikey: PUBKEY, Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json'}, body: body, cache: 'no-store'} : {headers: {apikey: PUBKEY, Authorization: 'Bearer ' + tk}, cache: 'no-store'}).then(function (r) { return r.ok ? r.json() : null; }); }
+  function loadDoc() { var empty = function () { return {v: 2, swipe: [], agent: [], items: {}}; };
+    return tok().then(function (tk) { return rest('studio_config?id=eq.main&select=data', tk).then(function (rows) {
+      if (rows && rows[0] && rows[0].data) { FULL = true; return rows[0].data; } FULL = false; return rest('rpc/studio_preview', tk, '{}'); }); })
+      .then(function (d) { DOC = d && d.v === 2 ? d : empty(); }).catch(function () { DOC = empty(); }); }
+  function loadFull() { if (!FULL || !DATA) return Promise.resolve();
+    return tok().then(function (tk) { return rest('studio_cards_full?select=id,card', tk); }).then(function (rows) { if (!rows || !rows.length) return; var by = {}; rows.forEach(function (r) { by[r.id] = r.card; });
+      DATA.cards = DATA.cards.map(function (c) { return by[c.id] || c; }); }).catch(function () {}); }
   function loadScript(src) { return new Promise(function (ok, no) { var s = D.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; D.head.appendChild(s); }); }
   function checkOwner() {
     var has = false; try { has = !!localStorage.getItem('lowi.auth'); } catch (e) {} if (!has) { AGS = 'locked'; return render(); }
@@ -691,7 +713,7 @@ html.mlocked body>*:not(#mlock){display:none!important}
   function delOne(id) { var x = (SW.concat(AG)).filter(function (q) { return q.id === id; })[0]; if (!x) return;
     if (x.builtin) { DOC.items = DOC.items || {}; DOC.items[x.id] = {gone: true}; }
     else { DOC.swipe = (DOC.swipe || []).filter(function (s) { return s.id !== x.id; }); DOC.agent = (DOC.agent || []).filter(function (s) { return s.id !== x.id; }); if (DOC.items) delete DOC.items[x.id]; } }
-  function save() { if (!SB || !OWNER) return Promise.reject(new Error('owner')); DOC.v = 2; return SB.rpc('studio_save', {doc: DOC}).then(function (r) { if (r && r.error) throw r.error; toast(t('saved')); }).catch(function (e) { toast(t('notSaved')); throw e; }); }
+  function save() { if (!SB || !OWNER || !FULL) return Promise.reject(new Error('owner'));   /* never write the preview over the full Swipe file */ DOC.v = 2; return SB.rpc('studio_save', {doc: DOC}).then(function (r) { if (r && r.error) throw r.error; toast(t('saved')); }).catch(function (e) { toast(t('notSaved')); throw e; }); }
   function dlg(html) { var d = $('#dlg'); d.innerHTML = '<div class="in">' + html + '</div>'; d.classList.add('on'); }
   function dlgClose() { $('#dlg').classList.remove('on'); }
   function swipeDlg(x) {
@@ -813,7 +835,7 @@ html.mlocked body>*:not(#mlock){display:none!important}
     if (b.dataset.sel === 'del') { var ids = Object.keys(SEL); if (!ids.length || !confirm(t('confirmDelN').replace('{n}', ids.length))) return;
       if (TAB === 'agent') return ids.reduce(function (p, id) { return p.then(function () { return privSave({p_id: id, p_delete: true}); }); }, Promise.resolve()).then(function () { SEL = {}; render(); }, function () {});
       ids.forEach(delOne); return save().then(function () { SEL = {}; rebuild(); render(); }, function () {}); }
-    if (b.id === 'share') return share(location.origin + location.pathname);
+    if (b.id === 'share') return share(location.origin + location.pathname + '?s=1');
     if (b.id === 'linksb') return linksDlg();
     if (b.dataset.add === 'swipe') return swipeDlg();
     if (b.dataset.add === 'agent') return agentDlg();
@@ -822,7 +844,7 @@ html.mlocked body>*:not(#mlock){display:none!important}
     if (a === 'close') return close();
     if (a === 'prev') return step(-1);
     if (a === 'next') return step(1);
-    if (a === 'share') return share(location.origin + location.pathname + '#' + (x ? x.id : ''));
+    if (a === 'share') return share(location.origin + location.pathname + '?s=1#' + (x ? x.id : ''));
     if (!x) return;
     if (a === 'tr') { var bx = $('#trbox'); bx.hidden = !bx.hidden; b.setAttribute('aria-pressed', bx.hidden ? 'false' : 'true'); return; }
     if (a === 'lang') return translate(x, b);
@@ -848,12 +870,13 @@ html.mlocked body>*:not(#mlock){display:none!important}
   window.STUDIO = {lists: lists, t: t, L: L, esc: esc, $: $, cover: cover, fmtViews: fmtViews, hue: hue, EYE: EYE, toast: toast, dlg: dlg, dlgClose: dlgClose, ai: ai, render: render, sw: function () { return SW; }, tab: function () { return TAB; }, setTab: function (k) { TAB = k; render(); }, sb: function () { return SB; }};
   function fromHash() { var id = decodeURIComponent((location.hash || '').slice(1)); if (!id) { if (OPEN) close(true); return; } var inS = SW.some(function (x) { return x.id === id; }), inA = AG.some(function (x) { return x.id === id; }); if (!inS && !inA) return; if (TAB !== 'profile' || !inS) TAB = inS ? 'swipe' : 'agent'; render(); open(id, true); }
   window.addEventListener('popstate', fromHash);
-  window.StudioMemberReady = function () { loadDoc().then(function () { if (DATA) { rebuild(); render(); } }); };   /* 3 Dec 2026: member.js, after the lock opens */
-  Promise.all([fetch('cards.json', {cache: 'no-cache'}).then(function (r) { return r.json(); }), loadDoc()]).then(function (x) { DATA = x[0]; rebuild(); render(); fromHash(); checkOwner(); })
+  window.StudioMemberReady = function () { var was = FULL; return loadDoc().then(loadFull).then(function () { if (DATA && FULL !== was) { rebuild(); render(); if (OPEN) open(OPEN.id, true); } }); };   /* 3 Dec 2026: member.js, after a payment or a free pass */
+  window.StudioFull = function () { return FULL; };
+  Promise.all([fetch('cards.json', {cache: 'no-cache'}).then(function (r) { return r.json(); }), loadDoc()]).then(function (x) { DATA = x[0]; return loadFull(); }).then(function () { rebuild(); render(); var h = decodeURIComponent((location.hash || '').slice(1)); if (h && SW.some(function (x) { return x.id === h; })) SHARED = true; fromHash(); checkOwner(); })
     .catch(function () { $('#main').innerHTML = '<div class="empty">' + esc(t('none')) + '</div>'; });
 })();
 </script>
-<script src="member.js?v=1"></script>
+<script src="member.js?v=2"></script>
 <script src="../bar-order.js?v=1"></script>
 <script src="accounts.js?v=14"></script>
 <script src="spoken-edit.js?v=2"></script>

@@ -58,7 +58,10 @@ Deno.serve(async (req) => {
   if (!owner) return out(req, 403, { error: "owner_only" });
   if (a === "users") {
     const r = await fetch(URL0 + "/auth/v1/admin/users?per_page=1000", { headers: SA }); const j = await r.json();
-    return out(req, 200, { users: (j.users || []).map((x: any) => ({ id: x.id, email: x.email || "", name: x.user_metadata?.name || x.user_metadata?.full_name || "", grant: x.app_metadata?.lowi_member_grant === true, paid: Date.parse(x.app_metadata?.lowi_member_until || "") > Date.now() })) });
+    /* 3 Dec 2026 (Emmanuel: the numbers mean nothing): the app profile's name and picture, as people know each other in the app */
+    const pr = await fetch(URL0 + "/rest/v1/profiles?select=id,name,avatar&limit=5000", { headers: SA }); const pj = pr.ok ? await pr.json() : []; const P: Record<string, any> = {};
+    (Array.isArray(pj) ? pj : []).forEach((x: any) => { P[x.id] = x; });
+    return out(req, 200, { users: (j.users || []).filter((x: any) => !x.is_anonymous || P[x.id]?.name || x.app_metadata?.lowi_member_grant === true).map((x: any) => ({ id: x.id, email: x.email || "", name: P[x.id]?.name || x.user_metadata?.name || x.user_metadata?.full_name || "", avatar: /^https:\/\//.test(String(P[x.id]?.avatar || "")) ? String(P[x.id].avatar).slice(0, 600) : "", grant: x.app_metadata?.lowi_member_grant === true, paid: Date.parse(x.app_metadata?.lowi_member_until || "") > Date.now() })) });
   }
   if (a === "grant") { const id = String(b.uid || ""); if (!/^[0-9a-f-]{36}$/i.test(id)) return out(req, 400, { error: "bad_uid" }); return out(req, 200, { ok: await setMeta(id, { lowi_member_grant: b.on === true }) }); }
   if (a === "price") {

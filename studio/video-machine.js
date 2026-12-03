@@ -367,7 +367,7 @@
       row(t('kLang'), String(g.lang || '').toUpperCase()) +
       row(t('kNot'), t('srcNot')) + '</ul></details>';
   }
-  function whyOf(e) { var m = String(e && e.message || ''); return m === 'busy' ? t('busy') : m === 'limit' ? t('limit') : (m === 'owner_only' || m === 'sign_in') ? t('owner') : /fetch|network|load/i.test(m) ? t('net') : (e && e.detail ? String(e.detail).slice(0, 120) : m || 'error'); }
+  function whyOf(e) { var m = String(e && e.message || ''); if ((m === 'members_only' || m === 'sign_in') && window.StudioMember) { StudioMember.sheet('ai'); return ''; }   /* 3 Dec 2026 */ return m === 'busy' ? t('busy') : m === 'limit' ? t('limit') : (m === 'owner_only' || m === 'sign_in') ? t('owner') : /fetch|network|load/i.test(m) ? t('net') : (e && e.detail ? String(e.detail).slice(0, 120) : m || 'error'); }
   function go() {
     if (!useRoll(st.sel)) return S.toast(t('pick'));
     write(st.sess.clips).then(function () { view = 'clips'; paint(); });

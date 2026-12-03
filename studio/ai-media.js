@@ -43,7 +43,7 @@
       return fetch(SBURL + '/functions/v1/ai-media', {method: 'POST', headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + s.access_token, apikey: PUBKEY}, body: JSON.stringify(body)}); })
       .then(function (r) { return r.json().then(function (j) { if (!r.ok || !j.ok) throw new Error(j && j.error || 'ai'); return j; }); });
   }
-  function why(e) { var m = String(e && e.message || ''); if (m === 'credits') { S.toast(t('noCredits')); return buyDlg(); } S.toast(m === 'no_quota' ? t('noQuota') : m === 'sign_in' ? t('signIn') : t('fail')); }
+  function why(e) { var m = String(e && e.message || ''); if ((m === 'members_only' || m === 'sign_in') && window.StudioMember) return StudioMember.sheet('ai');   /* 3 Dec 2026: the full sheet, not a toast */ if (m === 'credits') { S.toast(t('noCredits')); return buyDlg(); } S.toast(m === 'no_quota' ? t('noQuota') : m === 'sign_in' ? t('signIn') : t('fail')); }
   /* ---------- credits (Stripe) ---------- */
   var CR = null;   /* {owner, credits} */
   function credits() { return call({action: 'credits'}).then(function (j) { CR = j; if (ME) paintMe(); if (FD) paintFood(); return j; }, function () { return null; }); }
@@ -51,7 +51,7 @@
   var PK = [['s', 50, '4,99 €'], ['m', 120, '9,99 €'], ['l', 260, '19,99 €']];
   function buyDlg() { S.dlg('<h2>' + esc(t('buyT')) + '</h2><p class="note">' + esc(t('buySub')) + '</p><div class="am-packs">' + PK.map(function (k) { return '<button class="btn" data-am="pack" data-k="' + k[0] + '">' + esc(t('pack', {c: k[1], p: k[2]})) + '</button>'; }).join('') + '</div><div class="btns"><button class="btn" data-am="close">' + esc(t('close')) + '</button></div>'); }
   function buy(k, btn) {
-    var sb = S.sb && S.sb(); if (!sb) return S.toast(t('signIn')); btn.disabled = true;
+    var sb = S.sb && S.sb(); if (!sb) return window.StudioMember ? StudioMember.sheet('ai') : S.toast(t('signIn')); btn.disabled = true;
     sb.auth.getSession().then(function (r) { var s = r && r.data && r.data.session; if (!s) throw new Error('sign_in');
       return fetch(SBURL + '/functions/v1/credits-buy', {method: 'POST', headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + s.access_token, apikey: PUBKEY}, body: JSON.stringify({pack: k})}); })
       .then(function (r) { return r.json(); }).then(function (j) { if (j && j.url) location.href = j.url; else { btn.disabled = false; S.toast(j && j.error === 'not_configured' ? t('payOff') : t('fail')); } })

@@ -230,7 +230,7 @@ test('the AI learns from the account\'s Inspo by default (⭐ Inspo first in the
 });
 test('a failed AI call in Studio tries again by itself twice, except for answers that cannot change', () => {
   const h = R('studio/index.html');
-  assert.match(h, /function ai\(payload, n\) \{/); assert.match(h, /again = n < 2 && !\/\^\(limit\|bad_link\|bad_request\|owner_only\|too_long\)\$\/\.test\(m\);/);
+  assert.match(h, /function ai\(payload, n\) \{/); assert.match(h, /again = n < 2 && !\/\^\(limit\|bad_link\|bad_request\|owner_only\|too_long\|members_only\|sign_in\)\$\/\.test\(m\);/);
   assert.match(h, /setTimeout\(r, n \? 4000 : 1500\)/);
 });
 /* 25 Nov 2026 (Emmanuel: "it said saved ... But now it tells me there's no place where I could click save all videos ... Now I had to click

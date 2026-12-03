@@ -17,14 +17,11 @@ test('Agent file is private: cards table and client links locked by RLS, only ha
 });
 /* changed 3 Dec 2026 (Emmanuel: Studio open to browse, the full strategy for members): the public file holds only each card's
    preview (hook, numbers, first 2 steps); the complete cards are in public.studio_cards_full (members + owner, RLS). */
-for (const c of D.cards) test('card ' + c.id + ' is a complete preview, nothing private in public', () => {
-  assert.ok(c.title && c.effort && c.status && c.preview === true, 'title, effort, status, preview');
-  assert.strictEqual(c.area, c.id[0] === 'S' ? 'start' : c.id[0] === 'M' ? 'make' : 'swipe');
-  const L = c.fields.map(f => f.label);
-  for (const no of ['Remix-Prompt', 'Agent-Ansicht', 'Warum es wirkt', 'Kopier das']) assert.ok(!L.some(l => l.startsWith(no)), c.id + ' must not publish ' + no);
-  const ab = c.fields.find(f => f.label.startsWith('Ablauf')); if (ab) assert.ok(ab.text.split('→').length <= 2, c.id + ' teaser is 2 steps at most');
-  c.fields.forEach(f => assert.ok(f.text.trim().length > 1, c.id + ' ' + f.label + ' empty'));
-  if (c.area === 'swipe') { assert.ok(c.links.length >= 1, c.id + ' link'); assert.ok(c.group, c.id + ' group'); c.links.forEach(u => assert.match(u, /^https:\/\//)); }
+/* changed 3 Dec 2026 evening (Emmanuel: "they can just steal from my swipe file"): the public file holds no title, creator, link or
+   strategy for the swipe cards any more; the share-link teaser comes from studio_preview(k), the full card from studio_cards_full. */
+for (const c of D.cards) test('card ' + c.id + ' publishes nothing but its id and playlist', () => {
+  assert.strictEqual(c.area, 'swipe'); assert.ok(c.group, c.id + ' group'); assert.strictEqual(c.title, '');
+  assert.deepStrictEqual(c.fields, []); assert.deepStrictEqual(c.links, []);
 });
 test('caveats stay visible: agent creates, the person posts; swipe numbers not re-checked', () => {
   assert.match(D.legend.Wichtig, /Posten tust du selbst/);
@@ -184,13 +181,23 @@ test('Studio Agent file is a grid of covers with the title as text on screen (22
   assert.match(s, /'<button class="tile ag'/); assert.match(s, /<q>' \+ esc\(x\.title\) \+ '<\/q>/); assert.match(s, /data-add="agent"><span>\+<\/span>/); });
 
 test('Studio open browse (3 Dec 2026): no door lock, preview from the server, full content only for members, gate on tap', () => {
-  const q = R('supabase/proposals/studio_open_preview_20261203.sql'), st = R('studio/index.html'), m = R('studio/member.js');
-  assert.match(q, /grant execute on function public\.studio_preview\(\) to anon, authenticated;/);
+  const q = R('supabase/proposals/studio_open_preview_20261203.sql') + R('supabase/proposals/studio_tighten_20261203.sql'), st = R('studio/index.html'), m = R('studio/member.js');
+  assert.match(q, /grant execute on function public\.studio_preview\(text\) to anon, authenticated;/);
   assert.match(q, /alter table public\.studio_cards_full enable row level security;/);
   assert.match(q, /for select to authenticated using \(public\.is_studio_member\(\)\)/);
   assert.doesNotMatch(q.slice(q.indexOf('array['), q.indexOf('])')), /transcript|why|onscreen/, 'preview never carries the full content');
   assert.doesNotMatch(st, /id="mlock"|html\.mlocked/); assert.doesNotMatch(m, /classList\.add\('mlocked'\)/);
   assert.match(st, /rest\('rpc\/studio_preview'/); assert.match(st, /studio_cards_full\?select=id,card/);
   assert.match(st, /if \(TAB !== 'agent' && !FULL\)/); assert.match(st, /!OWNER \|\| !FULL\) return Promise\.reject/, 'the owner never saves the preview over the Swipe file');
-  assert.match(st, /'\?s=1#'/); assert.match(m, /sTitle: \['Sign in or register to view'/);
+  assert.match(m, /sTitle: \['Sign in or register to view'/);
+});
+test('Studio tighter (3 Dec 2026 evening): overview without handles, links or strategy; share links by key; AI members only', () => {
+  const q = R('supabase/proposals/studio_tighten_20261203.sql'), st = R('studio/index.html'), m = R('studio/member.js');
+  const ov = q.slice(q.indexOf("else array["), q.indexOf("] end)"));
+  for (const no of ['creator', 'hook', 'link', 'strategy', 'transcript']) assert.ok(!ov.includes("'" + no + "'"), 'overview never carries ' + no);
+  assert.doesNotMatch(q.slice(q.indexOf("then array["), q.indexOf("else array[")), /'link'|'transcript'|'why'/);
+  assert.match(q, /revoke all on public\.studio_share_links from public, anon, authenticated;/); assert.match(q, /if not public\.is_app_owner\(\) then raise exception 'owner only'/);
+  assert.match(st, /if \(TAB !== 'agent' && !FULL && !SHARED\) \{ OPEN = null; if \(window\.StudioMember\) StudioMember\.sheet\('view'\); return; \}/);
+  assert.match(st, /data-a="more"/); assert.match(m, /vTitle: \['Sign in or register to view more'/);
+  assert.match(q, /and not public\.studio_member_uid\(p_subject::uuid\) then return 'members_only'/); assert.match(q, /if not public\.studio_member_uid\(p_uid\) then return false;/);
 });

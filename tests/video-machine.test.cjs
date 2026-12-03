@@ -97,7 +97,7 @@ test('saved videos go to the Used folder (a recipe, not a file) and can be saved
   assert.doesNotMatch(js, /bPut\([^)]*made/, 'made videos are never stored');
 });
 test('making videos never hangs silently: when the phone blocks it, a clear button asks for one tap; the status says "x / y done"', () => {
-  assert.match(js, /function \(\) \{ qErr = 1; \}\)/);   /* unchanged */ assert.match(js, /data-vm="kick">' \+ esc\(t\('tapMake'\)\)/);
+  assert.match(js, /function \(\) \{ qErr = 1; delete WANT1\[rid \+ ':' \+ i\]; S\.toast\(t\('vidFail'\)\); \}\)/);   /* changed 2 Dec 2026, night: a failed video someone asked to save says so */ assert.match(js, /data-vm="kick">' \+ esc\(t\('tapMake'\)\)/);
   assert.match(js, /D\.addEventListener\('touchend', unlock, true\); D\.addEventListener\('click', unlock, true\);/);
   assert.match(js, /prep: \['🎬 Making your videos: \{p\} done'/); assert.doesNotMatch(js, /Getting your clips ready/);
   assert.match(js, /var idle = new Promise/, 'Save waits for the background maker (one video player)');
@@ -314,4 +314,20 @@ test('Studio profile has one menu row: no icon tabs; Clip, Spoken and Inspo circ
   assert.match(a, /'<button class="ig-h' \+ \(x\[3\] \? ' on' : ''\)/);
   assert.match(h, /\.ig-h\.on span\{border:2px solid var\(--acc\)/);
   assert.match(a, /if \(k === 'pt'\) \{ PT = b\.dataset\.v === 'broll' \|\| b\.dataset\.v === 'spoken' \? b\.dataset\.v : 'inspo';/);
+});
+
+/* 2 Dec 2026, night (Emmanuel: "I want to individually be able to save a B roll, because it seems like that save button isn't even working.
+   Oh, it saves all."): one part saves on its own from the grid and from For You, with the words of Spoken's Bild speichern */
+test('B-roll: Save video saves one part by itself, from the grid and For You; Save all stays', () => {
+  for (const k of ['saveVid', 'vidShared', 'vidDl', 'vidFail', 'vidReady']) assert.match(js, new RegExp('\\b' + k + ": \\['[^']+', '[^']+', '[^']+'\\]"), k);
+  assert.match(js, /saveVid: \['Save video', 'Video speichern', 'Guardar vídeo'\]/);
+  assert.match(js, /data-vm="save1" data-i="' \+ i \+ '"/, 'a Save video button under every part of the grid');
+  assert.match(js, /if \(k === 'save1'\) return saveOne\(\+b\.dataset\.i\);/);
+  assert.match(js, /<div class="vf-side"><button class="vf-b vf-save" data-vf="save"/, 'For You: Save video on top, like Spoken');
+  assert.match(js, /var gb = got\(i\); if \(gb\) return share\(\[fileOf\(gb, i\)\]\)/, 'a made part shares only its own video');
+  assert.match(js, /qErr = 0; CRASHED = false; TAPPED = true; unlock\(\); setTimeout\(queue, 60\); S\.toast\(t\('vfMaking'\)\)/, 'a stuck queue no longer leaves Save on Making… forever');
+  assert.match(js, /if \(e && e\.name === 'AbortError'\) return false; if \(e && e\.name === 'NotAllowedError'\) return dl\(\);/, 'a refused share downloads');
+  assert.match(js, /if \(k === 'saveAll'\)/);
+  const idx = fs.readFileSync(path.join(__dirname, '..', 'studio', 'index.html'), 'utf8');
+  assert.match(idx, /video-machine\.js\?v=23/); assert.match(idx, /\.vm-save1\{width:100%;min-height:44px/);
 });

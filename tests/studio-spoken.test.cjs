@@ -187,7 +187,7 @@ test('takes are kept on the phone and finished in the background; save one, or a
 test('B-roll For You: Save on every part', () => {
     const VM = read('studio/video-machine.js');
     assert.match(VM, /data-vf="save" data-i="' \+ i \+ '"/);
-    assert.match(VM, /if \(k === 'save'\) \{ var gb = got\(i\);/);
+    assert.match(VM, /if \(k === 'save'\) return saveOne\(i\)/);   /* changed 2 Dec 2026, night: For You and the grid share saveOne() */
 });
 
 /* 30 Nov 2026, late, Emmanuel: "It's lagging when I save ... very, very low quality. And there's no sound ... Find a better solution ... If I

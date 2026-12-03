@@ -27,6 +27,9 @@
     libNoAll: ['No liked or saved texts yet.', 'Noch keine gelikten oder gesicherten Texte.', 'Aún no hay textos con me gusta o guardados.'],
     libNoTable: ['The database table for this is not set up yet (studio_text_likes).', 'Die Datenbank-Tabelle dafür ist noch nicht eingerichtet (studio_text_likes).', 'La tabla de la base de datos aún no está creada (studio_text_likes).'],
     libFail: ['Could not load. Try again.', 'Konnte nicht laden. Nochmal versuchen.', 'No se pudo cargar. Inténtalo de nuevo.'],
+    povL: ['Point of view', 'Blickwinkel', 'Punto de vista'], povMix: ['Mix', 'Mischen', 'Mezclar'], povOne: ['Same for all', 'Für alle gleich', 'Igual para todos'],
+    povMixN: ['Each text takes another angle: I, you, general, tip, relatable, funny.', 'Jeder Text nimmt einen anderen Blickwinkel: ich, du, allgemein, Tipp, nachfühlbar, lustig.', 'Cada texto toma otro ángulo: yo, tú, general, consejo, identificable, gracioso.'],
+    povOneN: ['Every text keeps one angle: the one your examples use.', 'Jeder Text bleibt bei einem Blickwinkel: dem deiner Beispiele.', 'Cada texto mantiene un solo ángulo: el de tus ejemplos.'],
     topic: ['Topic', 'Thema', 'Tema'], rotate: ['↻ In turn', '↻ Abwechselnd', '↻ Por turnos'], allTopics: ['All', 'Alle', 'Todos'],
     pocketsL: ['Pockets: your topics and pain points, one per line', 'Pockets: deine Themen und Pain Points, eins pro Zeile', 'Pockets: tus temas y puntos de dolor, uno por línea'],
     pocketsPh: ['food\nloneliness\nbeing ambitious', 'Essen\nEinsamkeit\nehrgeizig sein', 'comida\nsoledad\nser ambicioso'],
@@ -401,8 +404,19 @@
   function pocketNext(peek) { var a = cur(), l = pockets(a), p = pocketSel(a); if (!a || !l.length || p === '*') return ''; if (p) return p;
     var i = (a.pocketI || 0) % l.length; if (!peek) { a.pocketI = i + 1; persist(); } return l[i]; }
   var LASTPK = '';
+  /* 3 Dec 2026 (Emmanuel: "this thing where it says I, you, general, funny ... I should be able to turn it on and off, because sometimes
+     I just want the same thing for everything"): Point of view, Mix (as before, the default) or Same for all. One switch per account,
+     shared by Clip and Spoken. Same for all = every text keeps the point of view and kind of text of the examples (with a locked Swipe
+     video, that video's), told to the AI as the first rule of the brief, and Clip stops asking for a different style per part. */
+  function mixOn(a) { a = a || cur(); return !a || a.povMix !== false; }
+  function mixSet(on) { var a = cur(); if (!a) return; if (on) delete a.povMix; else a.povMix = false; persist(); }
+  var POV_RULE = 'ONE POINT OF VIEW FOR THE WHOLE BATCH: every text uses the same point of view and the same kind of text as the viral examples (if they mix, the one most of them use; with no examples, the way I talk below). Never switch between "I", "you" and general statements, or between confessions, tips and jokes, from one text to the next. The texts differ only in their moment or topic.\n\n';
+  function povRow(attr) { var on = mixOn();
+    var b = function (v, lbl, a) { return '<button class="pill' + (a ? ' acc' : '') + '" ' + attr + '="pov" data-id="' + v + '" aria-pressed="' + a + '">' + (a ? '✓ ' : '') + esc(lbl) + '</button>'; };
+    return '<div class="vm-row2"><span class="vm-l2">' + esc(t('povL')) + '</span></div><div class="vm-chips vm-plc vm-pov" role="group" aria-label="' + esc(t('povL')) + '">' + b('mix', t('povMix'), on) + b('one', t('povOne'), !on) + '</div>' +
+      '<p class="note vm-povn">' + esc(t(on ? 'povMixN' : 'povOneN')) + '</p>'; }
   function brief(pk) { var a = cur(); if (!a) return ''; var p = pk === undefined ? pocketNext() : pk; LASTPK = p || '';
-    var head = p ? 'TOPIC FOR THIS BATCH: ' + p + '\n(Write every text about this one pocket of my niche. The rest below is who I am and how I sound.)\n\n' : '';
+    var head = (mixOn(a) ? '' : POV_RULE) + (p ? 'TOPIC FOR THIS BATCH: ' + p + '\n(Write every text about this one pocket of my niche. The rest below is who I am and how I sound.)\n\n' : '');
     var body = String(style() || '').slice(0, 2300 - head.length), wins = a.wins || [], room = 2950 - head.length - body.length, tail = '';
     var ws = wins.filter(function (w) { return p && w.p === p; }).concat(wins.filter(function (w) { return !p || w.p !== p; }));
     if (ws.length && room > 160) { tail = '\n\nTexts I already made and kept (my taste: match this voice and level, never repeat or reword them):';
@@ -473,7 +487,7 @@
   }, true);
   var W0 = [];   /* screens that draw ♥ (Clip, Spoken) ask to be redrawn when a like is removed in the list */
   function onLikes(f) { if (typeof f === 'function') W0.push(f); }
-  window.StudioAcc = {cur: cur, save: persist, examplesOf: examplesOf, brief: brief, lastPk: lastPk, win: win, pockets: pockets, pocketUse: pocketUse, pocketRow: pocketRow, pocketField: pocketField, like: like, isLiked: isLiked, likeBtn: likeBtn, likesPill: likesPill, libOpen: libOpen, onLikes: onLikes, render: render, items: items, addBtn: addBtn, addTo: addTo, cloud: cloud, addDraft: addDraft, style: style, styles: styles, styleUse: styleUse, styleSave: styleSave, styleDel: styleDel};
+  window.StudioAcc = {cur: cur, save: persist, examplesOf: examplesOf, brief: brief, lastPk: lastPk, win: win, pockets: pockets, pocketUse: pocketUse, pocketRow: pocketRow, mixOn: mixOn, mixSet: mixSet, povRow: povRow, pocketField: pocketField, like: like, isLiked: isLiked, likeBtn: likeBtn, likesPill: likesPill, libOpen: libOpen, onLikes: onLikes, render: render, items: items, addBtn: addBtn, addTo: addTo, cloud: cloud, addDraft: addDraft, style: style, styles: styles, styleUse: styleUse, styleSave: styleSave, styleDel: styleDel};
   if (S.tab() === 'profile') S.render();
   /* 30 Nov 2026, evening: Home's shortcut bubbles open studio/#rec (the Spoken camera, on the next text not filmed yet) and studio/#broll */
   (function deep() {

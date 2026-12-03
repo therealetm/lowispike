@@ -111,6 +111,7 @@
     built: ['Built from', 'Entstanden aus', 'Hecho con'], kSrc: ['Examples', 'Beispiele', 'Ejemplos'], kStyle: ['Style', 'Stil', 'Estilo'], kTaste: ['Taste', 'Geschmack', 'Gusto'], kNew: ['New', 'Neu', 'Nuevos'], kLang: ['Language', 'Sprache', 'Idioma'], kNot: ['Not used', 'Nicht genutzt', 'No usado'],
     srcEx: ['{s}: {n} videos with text on screen or hook', '{s}: {n} Videos mit Text im Bild oder Hook', '{s}: {n} vídeos con texto en pantalla o gancho'], srcOf: ['(of {n}, they take turns)', '(von {n}, wechseln sich ab)', '(de {n}, se turnan)'],
     srcOwn: ['incl. {n} of your viral videos', 'inkl. {n} deiner viralen Videos', 'incl. {n} de tus vídeos virales'], srcNone: ['so only your style was used', 'also nur dein Stil', 'así que solo tu estilo'],
+    povOne: ['Same for all', 'Für alle gleich', 'Igual para todos'],
     srcStyle: ['My style: {s}', 'Mein Stil: {s}', 'Mi estilo: {s}'], srcNoStyle: ['No style written yet', 'Noch kein Stil geschrieben', 'Aún sin estilo'], allTp: ['all topics', 'alle Themen', 'todos los temas'],
     srcTaste: ['{n} liked & saved texts: voice only, never copied', '{n} gelikte & gespeicherte Texte: nur der Ton, nie kopiert', '{n} textos con like y guardados: solo el tono, nunca copiados'],
     srcMade: ['{n} new · checked against {h} you have', '{n} neu · geprüft gegen {h}, die du hast', '{n} nuevos · comparados con {h} que tienes'], srcDrop: ['{n} repeats thrown out', '{n} Wiederholungen aussortiert', '{n} repeticiones descartadas'],
@@ -186,7 +187,7 @@
     var nIn = W.StudioAcc && StudioAcc.items ? StudioAcc.items(S.sw() || []).length : 0;
     return '<details class="vm-set sp-set"' + (SETO ? ' open' : '') + '><summary>⚙︎ ' + esc(t('setS')) + '</summary>' +
       '<div class="vm-row2"><span class="vm-l2">' + esc(t('myStyle')) + '</span></div><div class="vm-chips vm-plc">' + Y.list.map(function (x) { return '<button class="pill' + (x.id === Y.sel ? ' acc' : '') + '" data-sp="sty" data-id="' + esc(x.id) + '" aria-pressed="' + (x.id === Y.sel) + '" title="' + esc(String(x.text || '').slice(0, 200)) + '">' + (x.id === Y.sel ? '✓ ' : '') + esc(x.name) + '</button>'; }).join('') +
-        '<button class="pill" data-sp="sty" data-id="">' + esc(t('newStyle')) + '</button></div>' + (W.StudioAcc && StudioAcc.pocketRow ? StudioAcc.pocketRow('data-sp') : '') +
+        '<button class="pill" data-sp="sty" data-id="">' + esc(t('newStyle')) + '</button></div>' + (W.StudioAcc && StudioAcc.pocketRow ? StudioAcc.pocketRow('data-sp') : '') + (W.StudioAcc && StudioAcc.povRow ? StudioAcc.povRow('data-sp') : '') +
       '<div class="vm-row2"><span class="vm-l2">' + esc(t('learn')) + '</span></div>' +
       '<div class="vm-chips vm-plc"><button class="pill' + (!pl ? ' acc' : '') + '" data-sp="sppl" data-id="" aria-pressed="' + !pl + '">' + esc(t('inspoDef')) + ' <small>' + esc(t('plN', {p: nIn})) + '</small></button>' + pls.map(function (q) { var n = (q.items || []).length; return '<button class="pill' + (pl === q.id ? ' acc' : '') + '" data-sp="sppl" data-id="' + esc(q.id) + '" aria-pressed="' + (pl === q.id) + '">' + esc(q.name) + ' <small>' + esc(t('plN', {p: n})) + '</small></button>'; }).join('') + '</div>' +
       '<div class="vm-lang"><span>' + esc(t('textLang')) + '</span>' + ['en', 'de', 'es'].map(function (l) { return '<button class="pill' + (SL() === l ? ' acc' : '') + '" data-sp="splang" data-l="' + l + '" aria-pressed="' + (SL() === l) + '">' + l.toUpperCase() + '</button>'; }).join('') + '</div>' +
@@ -276,7 +277,7 @@
     var Y = W.StudioAcc.styles ? StudioAcc.styles() : {list: [], sel: ''}, st = Y.list.filter(function (x) { return x.id === Y.sel; })[0], src = srcName(), ti = bio.indexOf('my taste');
     GEN = {live: true, at: Date.now(), src: src.name, srcN: src.n, ex: ex.filter(function (e) { return String(e.screen || '').trim() || String(e.hook || '').trim(); }).length,
       own: Math.min(ex.length, ownN()), style: st ? st.name : '', pk: pk, pkAll: !pk && (st && (st.pockets || []).length) ? 1 : 0,
-      taste: ti < 0 ? 0 : bio.slice(ti).split('\n- ').length - 1, have: have.length, avoid: Math.min(40, have.length), want: want, made: 0, drop: 0, lang: SL()};
+      taste: ti < 0 ? 0 : bio.slice(ti).split('\n- ').length - 1, have: have.length, avoid: Math.min(40, have.length), want: want, made: 0, drop: 0, lang: SL(), one: W.StudioAcc.mixOn && !W.StudioAcc.mixOn() ? 1 : 0};
     srcPaint();
     var round = function () { calls++;
       var avoid = back.concat(got, have).slice(0, 40);
@@ -333,7 +334,7 @@
   var SRCO = false;
   function srcHTML() {
     var g = GEN && GEN.live ? GEN : (GEN && !GEN.fail ? GEN : A && A.spLast); if (!g) return '';
-    var exL = t('srcEx', {s: g.src, n: g.ex}), stL = g.style ? t('srcStyle', {s: g.style}) + (g.pk ? ' · ' + g.pk : g.pkAll ? ' · ' + t('allTp') : '') : t('srcNoStyle');
+    var exL = t('srcEx', {s: g.src, n: g.ex}), stL = g.style ? t('srcStyle', {s: g.style}) + (g.pk ? ' · ' + g.pk : g.pkAll ? ' · ' + t('allTp') : '') : t('srcNoStyle'); if (g.one) stL += ' · ' + t('povOne');
     if (g.live) {
       var r = function (ok, s) { return '<li class="' + (ok ? 'ok' : 'go') + '"><i>' + (ok ? '✓' : '') + '</i>' + esc(s) + '</li>'; };
       return '<div class="sp-src sp-live" role="status" aria-live="polite"><ul>' + r(1, t('stRead', {s: g.src, n: g.ex})) + r(1, stL) + (g.taste ? r(1, t('stTaste', {n: g.taste})) : '') +
@@ -1429,6 +1430,7 @@
       if (!sid) return styleDlg(null); if (sid === Y2.sel) return styleDlg(sx); if (StudioAcc.styleUse) StudioAcc.styleUse(sid); SETO = true; return paint(); }
     if (k === 'sppl') { A.spPl = b.dataset.id || ''; save(); SETO = true; return paint(); }
     if (k === 'pk') { if (StudioAcc.pocketUse) StudioAcc.pocketUse(b.dataset.id); SETO = true; return paint(); }
+    if (k === 'pov') { if (StudioAcc.mixSet) StudioAcc.mixSet(b.dataset.id !== 'one'); SETO = true; return paint(); }
     if (k === 'spttlon') { var T1 = TTL(); T1.on = !T1.on; save(); SETO = true; return paint(); }
     if (k === 'spttlcol') { var T2 = TTL(); T2.col = (T2.col || '#000000') === '#000000' ? '#ffffff' : '#000000'; save(); SETO = true; return paint(); }
     if (k === 'spmv') { var P2 = POS(); if (b.dataset.c === '1') { P2.x = POS0.x; P2.y = POS0.y; } else { P2.x = Math.max(0.42, Math.min(0.58, P2.x + (+b.dataset.dx || 0) * 0.03)); P2.y = Math.max(0.06, Math.min(0.85, P2.y + (+b.dataset.dy || 0) * 0.025)); } setPos(P2); save(); SETO = true; return paint(); }

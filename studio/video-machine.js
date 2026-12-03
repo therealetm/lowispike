@@ -88,6 +88,7 @@
     built: ['Built from', 'Entstanden aus', 'Hecho con'], kSrc: ['Examples', 'Beispiele', 'Ejemplos'], kStyle: ['Style', 'Stil', 'Estilo'], kTaste: ['Taste', 'Geschmack', 'Gusto'], kNew: ['New', 'Neu', 'Nuevos'], kLang: ['Language', 'Sprache', 'Idioma'], kNot: ['Not used', 'Nicht genutzt', 'No usado'],
     srcEx: ['{s}: {n} videos with text on screen, hook or words', '{s}: {n} Videos mit Text im Bild, Hook oder Worten', '{s}: {n} vídeos con texto en pantalla, gancho o palabras'], srcOf: ['(of {n}, they take turns)', '(von {n}, wechseln sich ab)', '(de {n}, se turnan)'],
     srcOwn: ['incl. {n} of your viral videos', 'inkl. {n} deiner viralen Videos', 'incl. {n} de tus vídeos virales'], srcNone: ['so only your style was used', 'also nur dein Stil', 'así que solo tu estilo'],
+    povOne: ['Same for all', 'Für alle gleich', 'Igual para todos'],
     srcStyle: ['My style: {s}', 'Mein Stil: {s}', 'Mi estilo: {s}'], srcNoStyle: ['No style written yet', 'Noch kein Stil geschrieben', 'Aún sin estilo'], allTp: ['all topics', 'alle Themen', 'todos los temas'],
     srcTaste: ['{n} liked & saved texts: voice only, never copied', '{n} gelikte & gespeicherte Texte: nur der Ton, nie kopiert', '{n} textos con like y guardados: solo el tono, nunca copiados'],
     srcMade: ['{n} new · checked against {h} you have', '{n} neu · geprüft gegen {h}, die du hast', '{n} nuevos · comparados con {h} que tienes'], srcDrop: ['{n} repeats thrown out', '{n} Wiederholungen aussortiert', '{n} repeticiones descartadas'],
@@ -176,6 +177,7 @@
   function refreshMain() { if (inEdit()) { mkSync(); if (HOST && HOST.isConnected) mountPaint(); return; } if (el && el.classList.contains('on')) paint(); if (HOST && HOST.isConnected) mountPaint(); }
   var url = function (r) { if (!r) return ''; if (!urls[r.id]) urls[r.id] = URL.createObjectURL(r.blob); return urls[r.id]; };
   var roll = function (id) { return rolls.filter(function (r) { return r.id === id; })[0] || null; };
+  var mixOn = function () { return !(W.StudioAcc && StudioAcc.mixOn) || StudioAcc.mixOn(); };
   var styleText = function () { return W.StudioAcc && StudioAcc.style ? StudioAcc.style() : ''; };
   var fmt = function (s) { s = Math.round(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 
@@ -315,10 +317,11 @@
   function fresh(clips, pk0) {
     var ex = pickEx(examples()), bio = W.StudioAcc && StudioAcc.brief ? StudioAcc.brief(pk0) : '', pk = W.StudioAcc && StudioAcc.lastPk ? StudioAcc.lastPk() : '';
     var have = known(), hk = have.map(mkK), gk = [], back = [], out = clips.map(function () { return ''; }), need = clips.map(function (_c, i) { return i; }), calls = 0, a = acc();
+    var one = !mixOn();   /* Point of view: Same for all (StudioAcc.povRow) */
     var Y = W.StudioAcc && StudioAcc.styles ? StudioAcc.styles() : {list: [], sel: ''}, sy = Y.list.filter(function (x) { return x.id === Y.sel; })[0], src = srcName(), ti = bio.indexOf('my taste');
     GEN = {live: true, at: Date.now(), src: src.name, srcN: src.n, ex: ex.filter(function (e) { return String(e.screen || '').trim() || String(e.hook || '').trim() || String(e.text || '').trim(); }).length,
       own: Math.min(ex.length, ownN()), style: sy ? sy.name : '', pk: pk, pkAll: !pk && (sy && (sy.pockets || []).length) ? 1 : 0,
-      taste: ti < 0 ? 0 : bio.slice(ti).split('\n- ').length - 1, have: have.length, want: clips.length, made: 0, drop: 0, lang: st.lang};
+      taste: ti < 0 ? 0 : bio.slice(ti).split('\n- ').length - 1, have: have.length, want: clips.length, made: 0, drop: 0, lang: st.lang, one: one ? 1 : 0};
     refresh();
     var ok = function (s) { var q = mkK(s); if (!q.k) return null; if (hk.some(function (h) { return same(q, h); }) || gk.some(function (h) { return same(q, h); })) { GEN.drop++; back.unshift(s); return null; } gk.push(q); return s; };
     var round = function () { calls++;
@@ -328,7 +331,7 @@
       var b2 = av ? bio + '\n\nTexts I already have (never repeat or reword them):' + av : bio;
       var req = need.map(function (i) { return clips[i]; }), xn = Math.min(3, 12 - req.length), xs = [];
       for (var x = 0; x < xn; x++) xs.push(req[x % req.length]);
-      return S.ai({action: 'captions', bio: b2, examples: ex, clips: req.concat(xs).map(function (c) { return {sec: c.sec, style: c.style}; }), lang: st.lang}).then(function (j) {
+      return S.ai({action: 'captions', bio: b2, examples: ex, clips: req.concat(xs).map(function (c) { return {sec: c.sec, style: one ? 'same as every other text' : c.style}; }), lang: st.lang}).then(function (j) {
         var tx = (j.texts || []).map(function (s) { return String(s || '').trim(); }), left = [], spare = [];
         need.forEach(function (i, k) { var s = tx[k] && ok(tx[k]); if (s) out[i] = s; else left.push(i); });
         xs.forEach(function (c, k) { var s = tx[req.length + k] && ok(tx[req.length + k]); if (s) spare.push({sec: c.sec, s: s}); });
@@ -349,7 +352,7 @@
   /* under the buttons: while writing, the steps really taken; afterwards "Built from", closed (Spoken's panel and look, .sp-src) */
   function srcHTML() {
     var a = acc(), g = GEN && GEN.live ? GEN : (GEN && !GEN.fail ? GEN : a && a.vmLast); if (!g) return '';
-    var stL = g.style ? tv('srcStyle', {s: g.style}) + (g.pk ? ' · ' + g.pk : g.pkAll ? ' · ' + t('allTp') : '') : t('srcNoStyle');
+    var stL = g.style ? tv('srcStyle', {s: g.style}) + (g.pk ? ' · ' + g.pk : g.pkAll ? ' · ' + t('allTp') : '') : t('srcNoStyle'); if (g.one) stL += ' · ' + t('povOne');
     if (g.live) {
       var r = function (ok, s) { return '<li class="' + (ok ? 'ok' : 'go') + '"><i>' + (ok ? '✓' : '') + '</i>' + esc(s) + '</li>'; };
       return '<div class="sp-src sp-live vm-src" role="status" aria-live="polite"><ul>' + r(1, tv('stRead', {s: g.src, n: g.ex})) + r(1, stL) + (g.taste ? r(1, tv('stTaste', {n: g.taste})) : '') +
@@ -667,7 +670,7 @@
     if (qErr || !TAPPED || !canMake()) return '<button class="btn ' + cls + '" data-vm="kick">' + esc(t('tapMake')) + '</button>';
     return '<button class="btn ' + cls + '" disabled>' + esc(t('prep', ready + ' / ' + ix.length)) + '</button>'; }
   function tile(c, i, act) { var u = isUsed(c), m = got(i);
-    return '<button class="vm-tile' + (u ? ' used' : '') + '" data-vm="' + act + '" data-i="' + i + '"><span class="vm-fr" data-fr="' + i + '">' + (FR[i] ? '<img alt="" src="' + FR[i] + '">' : '') + '</span><span class="vm-tt" style="top:' + (c.y * 100) + '%;left:' + (c.x * 100) + '%;--fs:' + c.size + '">' + esc(c.text).replace(/\n/g, '<br>') + '</span><i>' + fmt(c.sec) + '</i><em>' + esc(T.ST[c.style] ? T.ST[c.style][I] : c.style) + '</em>' +
+    return '<button class="vm-tile' + (u ? ' used' : '') + '" data-vm="' + act + '" data-i="' + i + '"><span class="vm-fr" data-fr="' + i + '">' + (FR[i] ? '<img alt="" src="' + FR[i] + '">' : '') + '</span><span class="vm-tt" style="top:' + (c.y * 100) + '%;left:' + (c.x * 100) + '%;--fs:' + c.size + '">' + esc(c.text).replace(/\n/g, '<br>') + '</span><i>' + fmt(c.sec) + '</i>' + (mixOn() ? '<em>' + esc(T.ST[c.style] ? T.ST[c.style][I] : c.style) + '</em>' : '') +
       (u ? '<b class="vm-used">✓</b>' : m ? '<b class="vm-ok vm-okp">✓ ' + esc(t('ready')) + '</b>' : (qNow === i ? '<b class="vm-pc" data-pc>' + qPc + '%</b>' : '')) + '</button>'; }
   function fileOf(blob, i) { var ext = /mp4/.test(blob.type) ? 'mp4' : 'webm'; return new File([blob], 'lowispike-clip-' + (i + 1) + '.' + ext, {type: blob.type}); }
   /* 2 Dec 2026, night: a share the phone refuses (iPhone: NotAllowedError) now downloads instead of doing nothing; a cancel stays a
@@ -715,6 +718,7 @@
     if (k === 'sel') { useRoll(b.dataset.id); FR = []; refresh(); return; }
     if (k === 'pl') { st.pl = b.dataset.id; keep(); return refresh(); }
     if (k === 'pk') { if (StudioAcc.pocketUse) StudioAcc.pocketUse(b.dataset.id); return refresh(); }
+    if (k === 'pov') { if (StudioAcc.mixSet) StudioAcc.mixSet(b.dataset.id !== 'one'); drawTiles(); return refresh(); }
     if (k === 'sty') { var A2 = StudioAcc.styles(), sid = b.dataset.id, sx = A2.list.filter(function (x) { return x.id === sid; })[0];
       if (!sid) return styleDlg(null); if (sid === A2.sel) return styleDlg(sx); StudioAcc.styleUse(sid); return refresh(); }
     if (k === 'tsel') { var ti = +b.dataset.i; if (!SELSET) { SELSET = {}; selIdx0().forEach(function (x) { SELSET[x] = 1; }); } if (SELSET[ti]) delete SELSET[ti]; else SELSET[ti] = 1; return refresh(); }
@@ -802,7 +806,7 @@
   function selIdx() { if (!st.sess) return []; var all = st.sess.clips.map(function (_c, i) { return i; }); if (SELSET) return all.filter(function (i) { return SELSET[i]; }); return selIdx0(); }
   function tile2(c, i, on) { var u = isUsed(c), m = got(i), mk = qRun && qNow === i && qRoll === (st.sess && st.sess.id);
     return '<div class="vm-t2' + (on ? ' on' : '') + (u ? ' used' : '') + '"><button class="vm-tile vm-tc" data-vm="popen" data-i="' + i + '" aria-label="' + esc(fmt(c.sec) + ' ' + (c.text || t('noText'))) + '"><canvas data-tc="' + i + '" width="270" height="480"></canvas>' +
-      '<i>' + fmt(c.sec) + '</i><em>' + esc(T.ST[c.style] ? T.ST[c.style][I] : c.style) + '</em>' +
+      '<i>' + fmt(c.sec) + '</i>' + (mixOn() ? '<em>' + esc(T.ST[c.style] ? T.ST[c.style][I] : c.style) + '</em>' : '') +
       (mk ? '<b class="vm-pc" data-pc>' + qPc + '%</b>' : u ? '<b class="vm-used">' + esc(t('saved')) + (m ? ' · 📲' : '') + '</b>' : m ? '<b class="vm-ok vm-okp">' + esc(t('made')) + '</b>' : !c.text ? '<b class="vm-nt">' + esc(t('noText')) + '</b>' : '') + '</button>' +
       '<div class="vm-tb"><button class="vm-sel" data-vm="tsel" data-i="' + i + '" aria-pressed="' + !!on + '" aria-label="' + esc(t('tick')) + '"><span>' + (on ? '✓' : '') + '</span></button>' +
       lkB('data-vm', 'data-i="' + i + '"', c.text) + '<button class="vm-re" data-vm="reone" data-i="' + i + '" aria-label="' + esc(t('reOne')) + '"' + (busy ? ' disabled' : '') + '>↻</button></div>' +
@@ -880,7 +884,7 @@
     var A = W.StudioAcc && StudioAcc.styles ? StudioAcc.styles() : null; if (!A) return '';
     return '<div class="vm-row2"><span class="vm-l2">' + esc(t('myStyle')) + '</span></div><div class="vm-chips vm-plc">' +
       A.list.map(function (x) { return '<button class="pill' + (x.id === A.sel ? ' acc' : '') + '" data-vm="sty" data-id="' + esc(x.id) + '" aria-pressed="' + (x.id === A.sel) + '" title="' + esc(x.text.slice(0, 200)) + '">' + (x.id === A.sel ? '✓ ' : '') + esc(x.name) + '</button>'; }).join('') +
-      '<button class="pill" data-vm="sty" data-id="">' + esc(t('newStyle')) + '</button></div>' + (StudioAcc.pocketRow ? StudioAcc.pocketRow('data-vm') : '');
+      '<button class="pill" data-vm="sty" data-id="">' + esc(t('newStyle')) + '</button></div>' + (StudioAcc.pocketRow ? StudioAcc.pocketRow('data-vm') : '') + (StudioAcc.povRow ? StudioAcc.povRow('data-vm') : '');
   }
   function styleDlg(x) {
     if (!S.dlg) return; x = x || {id: '', name: '', text: ''};
@@ -917,7 +921,7 @@
         '<button class="vf-b" data-vf="edit" data-i="' + i + '" aria-label="' + esc(t('vfEdit')) + '"><span>✎</span><small>' + esc(t('vfEdit')) + '</small></button>' +
         /* 30 Nov 2026, night (Emmanuel: "I should be able to save each video individually on the FYP view"); 2 Dec: on top, like Spoken */
         '</div>' +
-        '<div class="vf-meta"><b>' + fmt(c.sec) + '</b> · ' + esc(T.ST[c.style] ? T.ST[c.style][I] : c.style || '') + '<i class="vf-st"></i></div></section>';
+        '<div class="vf-meta"><b>' + fmt(c.sec) + '</b> · ' + (mixOn() ? esc(T.ST[c.style] ? T.ST[c.style][I] : c.style || '') : esc(t('povOne'))) + '<i class="vf-st"></i></div></section>';
     }).join('') + '</div><button class="vf-x" data-vf="x" aria-label="' + esc(t('back')) + '">‹</button><div class="vf-n" aria-live="polite"></div>' +
       '<button class="vf-go" data-vf="x"></button><p class="vf-snd">🔇 ' + esc(t('vfSound')) + '</p>';
     D.body.appendChild(ov); D.documentElement.classList.add('vm-feed-on');

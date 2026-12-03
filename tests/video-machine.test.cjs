@@ -26,7 +26,9 @@ test('B-rolls stay on the phone; the video is made on the phone and saved throug
 });
 test('the AI writes from the creator\'s style and the picked playlist; owner only on the server', () => {
   /* changed 1 Dec 2026: the bio is the text brain's brief (one pocket, the style, the texts you saved) */
-  assert.match(js, /var bio = brief\(\), pk = [^\n]*\n\s*return S\.ai\(\{action: 'captions', bio: bio, examples: examples\(\)/);
+  /* changed 2 Dec 2026: one path (fresh) with the examples taking turns and "never repeat" added when the brief has room */
+  assert.match(js, /var ex = pickEx\(examples\(\)\), bio = W\.StudioAcc && StudioAcc\.brief \? StudioAcc\.brief\(pk0\)/);
+  assert.match(js, /S\.ai\(\{action: 'captions', bio: b2, examples: ex,/);
   const f = R('supabase/functions/studio-ai/index.ts');
   /* changed 25 Nov 2026 (Emmanuel: "Why would I be owner only? I'm doing this so people can also use this exact thing like me"): every
      signed-in person, with their own daily limit */

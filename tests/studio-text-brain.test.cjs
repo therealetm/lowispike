@@ -68,7 +68,7 @@ test('wins: saved texts come back as taste, same pocket first, never more than t
 
 test('Clip and Spoken both write through the brain and record what you save', () => {
   assert.match(VM, /function brief\(\) \{ return W\.StudioAcc && StudioAcc\.brief \? StudioAcc\.brief\(\) : styleText\(\); \}/);
-  assert.match(VM, /StudioAcc\.examplesOf\(null, src, 20, 500, 260\)/);
+  assert.match(VM, /StudioAcc\.examplesOf\(null, src, 120, 500, 260\)/  /* 2 Dec 2026: 120, so they take turns (pickEx sends 20) */);
   assert.match(VM, /function markUsed\(idxs\)[^\n]*StudioAcc\.win\(c\.text, 'clip', c\.pk\)/);
   assert.match(VM, /StudioAcc\.pocketRow\('data-vm'\)/); assert.match(VM, /if \(k === 'pk'\)/);
   assert.match(SP, /var ex = pickEx\(learnEx\(\)\), bio = W\.StudioAcc\.brief \? W\.StudioAcc\.brief\(pk0\)/);

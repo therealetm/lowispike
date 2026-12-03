@@ -81,9 +81,23 @@
     usedNote: ['Saved videos move here, so you can post them again on another platform. Tap one to save it again.', 'Gespeicherte Videos landen hier, damit du sie auf einer anderen Plattform nochmal posten kannst. Tipp eins an, um es nochmal zu speichern.', 'Los vídeos guardados vienen aquí para publicarlos en otra plataforma. Toca uno para guardarlo otra vez.'], aiWhy: ['The AI did not answer: {p}. Tap ↻ to try again, or type your own.', 'Die KI hat nicht geantwortet: {p}. Tipp auf ↻ für einen neuen Versuch oder schreib selbst.', 'La IA no respondió: {p}. Toca ↻ para reintentar o escribe tú.'],
     busy: ['too many requests right now', 'gerade zu viele Anfragen', 'demasiadas solicitudes ahora'], limit: ['daily limit reached', 'Tageslimit erreicht', 'límite diario alcanzado'], owner: ['sign in to LOWiSPIKE first', 'melde dich zuerst bei LOWiSPIKE an', 'inicia sesión en LOWiSPIKE primero'], net: ['no connection', 'keine Verbindung', 'sin conexión'],
     noSound: ['Clips are saved without the B-roll’s own sound: add your sound on TikTok.', 'Clips werden ohne den Ton der B-Roll gespeichert: Füg deinen Sound auf TikTok hinzu.', 'Los clips se guardan sin el sonido del B-roll: añade tu sonido en TikTok.'],
+    /* 2 Dec 2026: what ✨ New texts really used (the same words as Spoken) */
+    stRead: ['Reading {s} · {n} videos', 'Lese {s} · {n} Videos', 'Leyendo {s} · {n} vídeos'], stTaste: ['Your likes & saves as taste · {n}', 'Deine Likes & Gespeicherten als Geschmack · {n}', 'Tus likes y guardados como gusto · {n}'],
+    stSkip: ['Skipping {n} texts you already have', 'Überspringe {n} Texte, die du schon hast', 'Saltando {n} textos que ya tienes'], stWrite: ['Writing {n} new…', 'Schreibe {n} neue…', 'Escribiendo {n} nuevos…'],
+    stAgain: ['{n} repeats thrown out · writing again…', '{n} Wiederholungen aussortiert · schreibe nochmal…', '{n} repeticiones descartadas · escribiendo otra vez…'],
+    built: ['Built from', 'Entstanden aus', 'Hecho con'], kSrc: ['Examples', 'Beispiele', 'Ejemplos'], kStyle: ['Style', 'Stil', 'Estilo'], kTaste: ['Taste', 'Geschmack', 'Gusto'], kNew: ['New', 'Neu', 'Nuevos'], kLang: ['Language', 'Sprache', 'Idioma'], kNot: ['Not used', 'Nicht genutzt', 'No usado'],
+    srcEx: ['{s}: {n} videos with text on screen, hook or words', '{s}: {n} Videos mit Text im Bild, Hook oder Worten', '{s}: {n} vídeos con texto en pantalla, gancho o palabras'], srcOf: ['(of {n}, they take turns)', '(von {n}, wechseln sich ab)', '(de {n}, se turnan)'],
+    srcOwn: ['incl. {n} of your viral videos', 'inkl. {n} deiner viralen Videos', 'incl. {n} de tus vídeos virales'], srcNone: ['so only your style was used', 'also nur dein Stil', 'así que solo tu estilo'],
+    srcStyle: ['My style: {s}', 'Mein Stil: {s}', 'Mi estilo: {s}'], srcNoStyle: ['No style written yet', 'Noch kein Stil geschrieben', 'Aún sin estilo'], allTp: ['all topics', 'alle Themen', 'todos los temas'],
+    srcTaste: ['{n} liked & saved texts: voice only, never copied', '{n} gelikte & gespeicherte Texte: nur der Ton, nie kopiert', '{n} textos con like y guardados: solo el tono, nunca copiados'],
+    srcMade: ['{n} new · checked against {h} you have', '{n} neu · geprüft gegen {h}, die du hast', '{n} nuevos · comparados con {h} que tienes'], srcDrop: ['{n} repeats thrown out', '{n} Wiederholungen aussortiert', '{n} repeticiones descartadas'],
+    srcNot: ['Agent file, full transcripts', 'Agent-Datei, ganze Transkripte', 'Archivo Agent, transcripciones completas'],
+    fewNew: ['{n} new · {m} kept their text (the AI only repeated)', '{n} neu · {m} behalten ihren Text (die KI hat nur wiederholt)', '{n} nuevos · {m} conservan su texto (la IA solo repetía)'],
+    noNew: ['Only repeats came back, your texts stay. Try another source or topic.', 'Es kamen nur Wiederholungen, deine Texte bleiben. Probier eine andere Quelle oder ein anderes Thema.', 'Solo volvieron repeticiones, tus textos se quedan. Prueba otra fuente o tema.'],
     ST: {I: ['I', 'Ich', 'Yo'], you: ['You', 'Du', 'Tú'], general: ['General', 'Allgemein', 'General'], teaching: ['Teaching', 'Lehrreich', 'Enseña'], relatable: ['Relatable', 'Nachfühlbar', 'Identificable'], funny: ['Funny', 'Lustig', 'Gracioso']}
   };
   var t = function (k, p) { var s = T[k][I]; return p != null ? s.replace('{p}', p) : s; };
+  var tv = function (k, v) { var s = T[k][I]; for (var q in v) s = s.split('{' + q + '}').join(v[q]); return s; };   /* named {s} {n}, like Spoken's t */
   var STYLES = ['I', 'you', 'general', 'teaching', 'relatable', 'funny'];
   /* ---------- pure: cut plan (Fibonacci lengths the feed likes) ---------- */
   var LENS = [8, 13, 5, 21];
@@ -242,6 +256,7 @@
   /* 25 Nov 2026 (Emmanuel: "wouldn't it make sense to have the default just be the AI learning from the inspo ... inspo as default
      knowledge and the playlist as selective ones"): with no playlist picked, the AI learns from the account's Inspo */
   function inspoIds() { var l = W.StudioAcc && StudioAcc.items ? StudioAcc.items(S.sw() || []) : []; return l.map(function (x) { return x.id; }); }
+  /* the source's videos the AI can learn from (2 Dec 2026: up to 120, so the examples can take turns; pickEx sends 20 at a time) */
   function examples() {
     var ids = {};
     if (!st.pl) inspoIds().forEach(function (i) { ids[i] = 1; });
@@ -252,18 +267,102 @@
     /* 1 Dec 2026: through the shared text brain (accounts.js): your own viral videos, then the playlist by views, each as its pattern
        (text on screen, hook, structure + why it worked) instead of a raw transcript */
     var src = (S.sw() || []).filter(function (x) { return ids[x.id]; });
-    if (W.StudioAcc && StudioAcc.examplesOf) return StudioAcc.examplesOf(null, src, 20, 500, 260);
-    return src.filter(function (x) { return x.onscreen || x.hook || x.transcript; }).slice(0, 20).map(function (x) {
+    if (W.StudioAcc && StudioAcc.examplesOf) return StudioAcc.examplesOf(null, src, 120, 500, 260);
+    return src.filter(function (x) { return x.onscreen || x.hook || x.transcript; }).slice(0, 120).map(function (x) {
       return {screen: String(x.onscreen || '').slice(0, 500), hook: x.hook || '', text: (x.transcript || (x.strategy || []).join(' ') || '').slice(0, 260), views: x.views || 0}; });
   }
   /* what the AI is told about you for one batch: one pocket (picked or in turn), your style, and the texts you saved before */
   function brief() { return W.StudioAcc && StudioAcc.brief ? StudioAcc.brief() : styleText(); }
-  function write(clips) {
+  /* 2 Dec 2026 (Eman: "Everything you do on Spoken, I want that also on B-roll ... put the transparent thingy in there and the mechanism.
+     Cuz I feel like the B-roll section repeats itself also too often"). Before: the same 20 examples every tap, only the texts you saved
+     went to the AI (as taste), and nothing checked what came back, so old texts came back. Now, one path for ✨ New texts, ↻ on a part,
+     New text in For You and ✨ in the editor (the same as Spoken's New texts, 2 Dec 2026):
+     - Everything you already have is known: every part's text on every B-roll, the videos you saved (✓ Used), every text a new one
+       replaced (a.vmSeen, the last 400), your liked texts and your saved ones. Every answer is checked: the same text, or nearly the same,
+       is thrown out, also two alike in one batch. Short hooks ("POV: …", under 8 words) need far more in common before they count as
+       the same, so a shared pattern alone is not a repeat.
+     - The AI gets up to 3 extra texts (same length as a part being written) to stand in for thrown-out ones, and one more try for the
+       parts still empty. A part with no new text keeps its text and a note says so; nothing old is put back. Unticked parts keep theirs.
+     - The texts most likely to come back (the ones being replaced, then the last replaced) ride along as "never repeat" when the brief
+       has room (the texts you saved are already in it).
+     - The examples take turns when the source has more than the AI reads at once (20), your own viral videos always first.
+     - GEN / a.vmLast: what was really sent, shown live under the buttons while writing and afterwards under "Built from" (Spoken's panel). */
+  var GEN = null, SRCO = false;
+  function acc() { return W.StudioAcc && StudioAcc.cur ? StudioAcc.cur() : null; }
+  function accSave() { try { if (W.StudioAcc && StudioAcc.save) StudioAcc.save(); } catch (e) { } }
+  function nk(s) { return String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); }
+  function nkW(k) { var o = {}; k.split(' ').forEach(function (w) { if (w) o[w] = 1; }); return o; }
+  function nkG(k) { var o = {}, c = k.replace(/ /g, ''); for (var i = 0; i < c.length - 2; i++) o[c.substr(i, 3)] = 1; return o; }
+  function sim(a, b) { var n = 0, x = 0, k; for (k in a) { x++; if (b[k]) n++; } for (k in b) if (!a[k]) x++; return x ? n / x : 0; }
+  function mkK(s) { var k = nk(s); return {k: k, w: nkW(k), g: nkG(k), n: k ? k.split(' ').length : 0}; }
+  /* the same, or nearly: one inside the other, most of the words, or most of the letters in the same order; short hooks need much more */
+  function same(p, q) { if (!p.k || !q.k) return false; if (p.k === q.k) return true;
+    var sh = p.k.length < q.k.length ? p.k : q.k, lo = sh === p.k ? q.k : p.k; if (sh.split(' ').length >= 4 && lo.indexOf(sh) >= 0) return true;
+    if (Math.min(p.n, q.n) < 8) return sim(p.w, q.w) >= 0.8 || sim(p.g, q.g) >= 0.85;
+    return sim(p.w, q.w) >= 0.6 || sim(p.g, q.g) >= 0.7; }
+  function seen(s) { var a = acc(), k = String(s || '').trim().slice(0, 300); if (!a || !k) return; a.vmSeen = (a.vmSeen || []).filter(function (x) { return x !== k; }); a.vmSeen.unshift(k); a.vmSeen = a.vmSeen.slice(0, 400); }
+  /* what you already have: liked and saved, the parts of every B-roll, the saved videos, the replaced ones */
+  function known() { var out = [], by = {}, a = acc(), add = function (s) { s = String(s || '').trim(); var k = nk(s); if (!k || by[k]) return; by[k] = 1; out.push(s); };
+    if (a) { (a.liked || []).forEach(function (x) { add(x && x.t); }); (a.wins || []).forEach(function (x) { add(x && x.t); }); }
+    if (st.sess) st.sess.clips.forEach(function (c) { add(c.text); }); Object.keys(st.cuts || {}).forEach(function (id) { (st.cuts[id] || []).forEach(function (c) { add(c && c.text); }); });
+    st.used.forEach(function (u) { add(u && u.c && u.c.text); }); if (a) (a.vmSeen || []).forEach(add); return out; }
+  function ownN() { var a = acc(); return Math.min(10, ((a && a.myViral) || []).slice(-10).filter(function (x) { return x && (x.onscreen || x.hook || x.transcript || (Array.isArray(x.strategy) && x.strategy.length)); }).length); }
+  function pickEx(pool) { if (pool.length <= 20) return pool; var a = acc() || {};
+    var own = Math.min(ownN(), 10), rest = pool.slice(own), m = 20 - own, r = (a.vmRot || 0) % rest.length;
+    a.vmRot = r + m; return pool.slice(0, own).concat(rest.slice(r).concat(rest.slice(0, r)).slice(0, m)); }
+  function srcName() { var q = st.pl && S.lists ? S.lists().filter(function (z) { return z.id === st.pl; })[0] : null; return q ? {name: q.name, n: (q.items || []).length} : {name: t('inspoDef'), n: inspoIds().length}; }
+  /* new texts for these parts, in their order ('' = keeps its text) */
+  function fresh(clips, pk0) {
+    var ex = pickEx(examples()), bio = W.StudioAcc && StudioAcc.brief ? StudioAcc.brief(pk0) : '', pk = W.StudioAcc && StudioAcc.lastPk ? StudioAcc.lastPk() : '';
+    var have = known(), hk = have.map(mkK), gk = [], back = [], out = clips.map(function () { return ''; }), need = clips.map(function (_c, i) { return i; }), calls = 0, a = acc();
+    var Y = W.StudioAcc && StudioAcc.styles ? StudioAcc.styles() : {list: [], sel: ''}, sy = Y.list.filter(function (x) { return x.id === Y.sel; })[0], src = srcName(), ti = bio.indexOf('my taste');
+    GEN = {live: true, at: Date.now(), src: src.name, srcN: src.n, ex: ex.filter(function (e) { return String(e.screen || '').trim() || String(e.hook || '').trim() || String(e.text || '').trim(); }).length,
+      own: Math.min(ex.length, ownN()), style: sy ? sy.name : '', pk: pk, pkAll: !pk && (sy && (sy.pockets || []).length) ? 1 : 0,
+      taste: ti < 0 ? 0 : bio.slice(ti).split('\n- ').length - 1, have: have.length, want: clips.length, made: 0, drop: 0, lang: st.lang};
+    refresh();
+    var ok = function (s) { var q = mkK(s); if (!q.k) return null; if (hk.some(function (h) { return same(q, h); }) || gk.some(function (h) { return same(q, h); })) { GEN.drop++; back.unshift(s); return null; } gk.push(q); return s; };
+    var round = function () { calls++;
+      /* the ones most likely to come back, when the brief has room (saved and liked texts are already in it as taste) */
+      var room = 3000 - bio.length - 80, av = '', wl = {}; ((a && a.wins) || []).forEach(function (w) { wl[nk(w && w.t)] = 1; });
+      back.concat(clips.map(function (c) { return c.text; }), (a && a.vmSeen) || []).some(function (s) { s = String(s || '').trim(); if (!s || wl[nk(s)]) return false; var l = '\n- ' + s.replace(/\s*\n+\s*/g, ' / ').slice(0, 90); if (av.length + l.length > room) return true; av += l; return false; });
+      var b2 = av ? bio + '\n\nTexts I already have (never repeat or reword them):' + av : bio;
+      var req = need.map(function (i) { return clips[i]; }), xn = Math.min(3, 12 - req.length), xs = [];
+      for (var x = 0; x < xn; x++) xs.push(req[x % req.length]);
+      return S.ai({action: 'captions', bio: b2, examples: ex, clips: req.concat(xs).map(function (c) { return {sec: c.sec, style: c.style}; }), lang: st.lang}).then(function (j) {
+        var tx = (j.texts || []).map(function (s) { return String(s || '').trim(); }), left = [], spare = [];
+        need.forEach(function (i, k) { var s = tx[k] && ok(tx[k]); if (s) out[i] = s; else left.push(i); });
+        xs.forEach(function (c, k) { var s = tx[req.length + k] && ok(tx[req.length + k]); if (s) spare.push({sec: c.sec, s: s}); });
+        /* a stand-in only for a part of about the same length (it must stay readable in the part's seconds) */
+        need = left.filter(function (i) { var c = clips[i], m = -1; spare.forEach(function (p, k) { if (m < 0 && Math.abs(p.sec - c.sec) <= Math.max(2, c.sec * 0.3)) m = k; }); if (m < 0) return true; out[i] = spare.splice(m, 1)[0].s; return false; });
+        if (need.length && calls < 2) { refresh(); return round(); }
+      }); };
+    return round().then(function () { GEN.made = out.filter(Boolean).length; GEN.calls = calls; GEN.live = false; if (a) { a.vmLast = Object.assign({}, GEN); delete a.vmLast.live; } accSave(); return {texts: out, pk: pk}; },
+      function (e) { GEN.live = false; GEN.fail = 1; throw e; });
+  }
+  function write(clips, pk0) {
     busy = true; refresh();
-    var bio = brief(), pk = W.StudioAcc && StudioAcc.lastPk ? StudioAcc.lastPk() : '';
-    return S.ai({action: 'captions', bio: bio, examples: examples(), clips: clips.map(function (c) { return {sec: c.sec, style: c.style}; }), lang: st.lang})
-      .then(function (j) { st.aiNote = ''; (j.texts || []).forEach(function (x, i) { if (clips[i] && x) { clips[i].text = x; clips[i].pk = pk; delete clips[i].orig; clampClip(clips[i]); delete made[st.sess.clips.indexOf(clips[i])]; } }); }, function (e) { st.aiNote = t('aiWhy', whyOf(e)); S.toast(st.aiNote); })
+    return fresh(clips, pk0).then(function (r) { st.aiNote = ''; var made0 = 0;
+      r.texts.forEach(function (x, i) { var c = clips[i]; if (!c || !x) return; made0++; if (c.text) seen(c.text); c.text = x; c.pk = r.pk; delete c.orig; clampClip(c); delete made[st.sess.clips.indexOf(c)]; });
+      accSave(); if (made0 < clips.length) S.toast(made0 ? tv('fewNew', {n: made0, m: clips.length - made0}) : t('noNew')); }, function (e) { st.aiNote = t('aiWhy', whyOf(e)); S.toast(st.aiNote); })
       .then(function () { busy = false; keep(); refresh(); });
+  }
+  /* under the buttons: while writing, the steps really taken; afterwards "Built from", closed (Spoken's panel and look, .sp-src) */
+  function srcHTML() {
+    var a = acc(), g = GEN && GEN.live ? GEN : (GEN && !GEN.fail ? GEN : a && a.vmLast); if (!g) return '';
+    var stL = g.style ? tv('srcStyle', {s: g.style}) + (g.pk ? ' · ' + g.pk : g.pkAll ? ' · ' + t('allTp') : '') : t('srcNoStyle');
+    if (g.live) {
+      var r = function (ok, s) { return '<li class="' + (ok ? 'ok' : 'go') + '"><i>' + (ok ? '✓' : '') + '</i>' + esc(s) + '</li>'; };
+      return '<div class="sp-src sp-live vm-src" role="status" aria-live="polite"><ul>' + r(1, tv('stRead', {s: g.src, n: g.ex})) + r(1, stL) + (g.taste ? r(1, tv('stTaste', {n: g.taste})) : '') +
+        r(1, tv('stSkip', {n: g.have})) + r(0, g.drop ? tv('stAgain', {n: g.drop}) : tv('stWrite', {n: g.want})) + '</ul></div>';
+    }
+    var row = function (k, v) { return '<li><b>' + esc(k) + '</b><span>' + esc(v) + '</span></li>'; };
+    return '<details class="sp-src vm-src"' + (SRCO ? ' open' : '') + '><summary><span>' + esc(t('built')) + '</span><em>' + esc(g.src + ' · ' + t('plN', g.ex) + ' · ' + String(g.lang || '').toUpperCase()) + '</em></summary><ul>' +
+      row(t('kSrc'), tv('srcEx', {s: g.src, n: g.ex}) + (g.srcN > g.ex ? ' ' + tv('srcOf', {n: g.srcN}) : '') + (g.own ? ' · ' + tv('srcOwn', {n: g.own}) : '') + (g.ex ? '' : ' · ' + t('srcNone'))) +
+      row(t('kStyle'), stL) +
+      row(t('kTaste'), g.taste ? tv('srcTaste', {n: g.taste}) : '—') +
+      row(t('kNew'), tv('srcMade', {n: g.made, h: g.have}) + (g.drop ? ' · ' + tv('srcDrop', {n: g.drop}) : '')) +
+      row(t('kLang'), String(g.lang || '').toUpperCase()) +
+      row(t('kNot'), t('srcNot')) + '</ul></details>';
   }
   function whyOf(e) { var m = String(e && e.message || ''); return m === 'busy' ? t('busy') : m === 'limit' ? t('limit') : (m === 'owner_only' || m === 'sign_in') ? t('owner') : /fetch|network|load/i.test(m) ? t('net') : (e && e.detail ? String(e.detail).slice(0, 120) : m || 'error'); }
   function go() {
@@ -640,7 +739,7 @@
     if (k === 'again') return write(st.sess.clips);
     if (k === 'open') { cur = +b.dataset.i; view = 'edit'; return paint(); }
     if (k === 'prev' || k === 'next') { var n = st.sess.clips.length; cur = (cur + (k === 'next' ? 1 : -1) + n) % n; return paint(); }
-    if (k === 'aione') { var c1 = st.sess.clips[cur]; b.disabled = true; b.textContent = t('writing'); var bio1 = W.StudioAcc && StudioAcc.brief ? StudioAcc.brief(c1.pk != null ? c1.pk : undefined) : styleText(), pk1 = W.StudioAcc && StudioAcc.lastPk ? StudioAcc.lastPk() : ''; return S.ai({action: 'captions', bio: bio1, examples: examples(), clips: [{sec: c1.sec, style: c1.style}], lang: st.lang}).then(function (j) { if (j.texts && j.texts[0]) { c1.text = j.texts[0]; c1.pk = pk1; delete c1.orig; delete made[cur]; keep(); } paint(); }, function (e) { S.toast(t('aiWhy', whyOf(e))); paint(); }); }
+    if (k === 'aione') { var c1 = st.sess.clips[cur]; if (busy) return; b.disabled = true; b.textContent = t('writing'); return write([c1], c1.pk != null ? c1.pk : undefined).then(paint); }
     if (k === 'trc') { var c2 = st.sess.clips[cur]; if (!c2.text) return; var src = c2.orig != null ? c2.orig : c2.text; b.disabled = true; return S.ai({action: 'translate', text: src, to: b.dataset.l}).then(function (j) { if (c2.orig == null) c2.orig = c2.text; c2.text = j.text || c2.text; delete made[cur]; keep(); paint(); }, function (e) { S.toast(t('aiWhy', whyOf(e))); paint(); }); }
     if (k === 'trundo') { var c3 = st.sess.clips[cur]; if (c3.orig != null) { c3.text = c3.orig; delete c3.orig; delete made[cur]; keep(); } return paint(); }
     if (k === 'lib') return libOpen();
@@ -753,7 +852,7 @@
         '<div class="vm-all"><span class="vm-l2">' + esc(t('allT')) + '</span><div class="vm-asz"><button class="pill" data-vm="asz" data-d="-2" aria-label="' + esc(t('sizeAll')) + ' −">A−</button><span>' + esc(t('sizeN', ss.clips[0] ? ss.clips[0].size : st.pref.size)) + '</span><button class="pill" data-vm="asz" data-d="2" aria-label="' + esc(t('sizeAll')) + ' +">A+</button></div>' +
           '<div class="vm-joy" role="group" aria-label="' + esc(t('allT')) + '"><button data-vm="amv" data-dx="0" data-dy="-1" aria-label="↑">↑</button><button data-vm="amv" data-dx="-1" data-dy="0" aria-label="←">←</button><button data-vm="amv" data-c="1" aria-label="●">●</button><button data-vm="amv" data-dx="1" data-dy="0" aria-label="→">→</button><button data-vm="amv" data-dx="0" data-dy="1" aria-label="↓">↓</button></div>' +
           '<button class="pill" data-vm="alook">' + esc(ss.clips[0] && ss.clips[0].look === 'box' ? t('box') : t('plain')) + '</button></div>' + '</details>' +
-        bar() +
+        bar() + srcHTML() +
         '<div class="vm-views" role="group"><button class="pill acc" data-vm="vgrid" aria-pressed="true">' + esc(t('vGrid')) + '</button><button class="pill" data-vm="vfeed" aria-pressed="false">' + esc(t('vFeed')) + '</button>' + (W.StudioAcc && StudioAcc.likesPill ? StudioAcc.likesPill('data-vm') : '') + '</div>' +
         (anyText ? '' : '<p class="note vm-first">' + esc(t('firstTexts')) + '</p>') +
         '<div class="vm-grid vm-g2">' + ss.clips.map(function (c, i) { return tile2(c, i, on[i]); }).join('') + '</div><p class="note vm-ns">' + esc(t('noSound')) + '</p>'
@@ -761,6 +860,7 @@
     if (html === lastHTML && h.firstChild) { drawTiles(); storeLine(); return; }   /* nothing changed: no redraw */
     var sh0 = D.getElementById('vmShelfP'), sl = sh0 ? sh0.scrollLeft : -1, same = h.__sel === st.sel;
     lastHTML = html; h.innerHTML = html; h.__sel = st.sel;
+    var sr = h.querySelector('details.vm-src'); if (sr) sr.ontoggle = function () { SRCO = sr.open; lastHTML = ''; };
     var sd = h.querySelector('.vm-set'); if (sd) sd.ontoggle = function () { st.setOpen = sd.open; lastHTML = ''; };
     var f = D.getElementById('vmFileP'); if (f) f.onchange = function () { addFiles(f.files); f.value = ''; };
     var ti = D.getElementById('vmTtl'); if (ti) { ti.value = st.title.text || ''; ti.oninput = function () { st.title.text = ti.value.slice(0, 80); keep(); drawTiles(); };

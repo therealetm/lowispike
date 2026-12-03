@@ -494,7 +494,8 @@
     var h = (location.hash || '').slice(1); if (h !== 'rec' && h !== 'broll' && h !== 'spoken' && h !== 'clip') return;   /* 1 Dec 2026: + spoken, clip */
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { }
     /* Studio draws itself once its cards are loaded: wait for that (and for spoken.js), then open the place */
-    var go = function (n) { var ready = cur() && S.sw().length && ((h !== 'rec' && h !== 'spoken') || window.StudioSpoken);
+    var go = function (n) { if (document.documentElement.classList.contains('mlocked')) return setTimeout(function () { go(n); }, 300);   /* 3 Dec 2026: members only (member.js): nothing opens behind the lock */
+      var ready = cur() && S.sw().length && ((h !== 'rec' && h !== 'spoken') || window.StudioSpoken);
       if (!ready && n < 30) return setTimeout(function () { go(n + 1); }, 150);
       PT = (h === 'rec' || h === 'spoken') && window.StudioSpoken ? 'spoken' : 'broll'; RM = false; DV = false; S.setTab('profile');
       if (h === 'rec' && PT === 'spoken') setTimeout(function () { if (window.StudioSpoken && StudioSpoken.open) StudioSpoken.open(); }, 250); };

@@ -399,9 +399,30 @@ html,body{overflow-x:clip!important}
 .ig-sheet{display:flex;flex-direction:column;gap:6px}.ig-row2{display:flex;align-items:center;gap:14px;min-height:58px;padding:8px 12px;border:0;border-radius:14px;background:rgba(255,255,255,.06);color:var(--ink);font:inherit;text-align:left;cursor:pointer}.ig-row2 span{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(124,196,255,.16);font-size:20px}.ig-row2 b{font-size:16px}.ig-row2 small{display:block;margin-top:2px;font-weight:400;font-size:13px;color:var(--muted)}
 .vm-set{margin:8px 0;border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:0 12px}.vm-set>summary{min-height:46px;display:flex;align-items:center;font-weight:700;cursor:pointer;list-style:none}.vm-set>summary::-webkit-details-marker{display:none}.vm-set[open]{padding-bottom:10px}
 .lkbar{margin:0 0 12px}.lklist{margin:10px 0}.lk{padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08)}.lk span{opacity:.7;font-size:13px}.lk .btns{margin-top:6px}.lknew{margin:8px 0 12px;padding:10px;border-radius:12px;background:rgba(255,215,120,.08)}.lknew textarea{width:100%;min-height:84px;font-size:12px;word-break:break-all}
+/* 3 Dec 2026: members-only lock (member.js) */
+html.mlocked body>*:not(#mlock){display:none!important}
+#mlock{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));background:radial-gradient(120% 80% at 50% 0%,#12233f 0%,#050912 62%);overflow:auto}
+#mlock[hidden]{display:none}
+.ml-card{width:100%;max-width:380px;padding:28px 22px 18px;border-radius:26px;text-align:center;background:rgba(255,255,255,.06);border:1px solid var(--line);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.ml-ic{width:64px;height:64px;margin:0 auto 14px;display:grid;place-items:center;border-radius:50%;background:rgba(124,196,255,.12);border:1px solid var(--line);color:var(--acc2)}.ml-ic svg{width:30px;height:30px}
+.ml-card h1{margin:0 0 8px;font-size:24px;line-height:1.2;font-weight:760}
+.ml-body{margin:0 0 10px;color:var(--muted);font-size:16px}
+.ml-price{margin:0 0 16px;font-weight:700;color:var(--acc2)}
+.ml-go{width:100%;min-height:52px;border:0;border-radius:999px;background:linear-gradient(180deg,#9fd6ff,#5fb2f5);color:#04121f;font:inherit;font-size:17px;font-weight:760;cursor:pointer}.ml-go:disabled{opacity:.6}
+.ml-note{margin:12px 0 0;color:var(--muted);font-size:14px}
+.ml-back{display:inline-block;margin-top:14px;padding:8px 12px;color:var(--dim);font-size:14px;text-decoration:none}
+.ml-admin{position:fixed;inset:0;z-index:2147483600;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.5)}
+.ml-sheet{width:100%;max-width:520px;max-height:86vh;max-height:86dvh;overflow:auto;padding:16px 16px calc(16px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0;background:rgba(12,19,34,.97);border:1px solid var(--line);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.ml-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.ml-hd b{font-size:19px}
+.ml-lab{display:block;color:var(--muted);font-size:14px}.ml-pr{display:flex;gap:8px;margin-top:6px}
+.ml-pr input,.ml-find{flex:1;min-width:0;min-height:44px;padding:0 14px;border-radius:14px;border:1px solid var(--line2);background:rgba(255,255,255,.06);color:var(--ink);font:inherit;font-size:16px}
+.ml-find{width:100%;margin:8px 0 10px}
+.ml-msg{min-height:1em;margin:6px 0;color:var(--muted);font-size:14px}
+.ml-u{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line2)}.ml-u span{min-width:0;display:flex;flex-direction:column}.ml-u b,.ml-u small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ml-u small{color:var(--dim);font-size:13px}.ml-u .pill{flex:none;font-size:13px}
 </style>
 </head>
 <body>
+<div id="mlock" aria-live="polite"></div>
 <div class="wrap">
   <div class="top">
     <a class="ib" id="back" href="../" aria-label="Back">‹</a>
@@ -645,11 +666,12 @@ html,body{overflow-x:clip!important}
   }
 
   /* ---- owner: session from the app (same site, same key), confirmed by the server ---- */
-  function loadDoc() { return fetch(SBURL + '/rest/v1/studio_config?id=eq.main&select=data', {headers: {apikey: PUBKEY, Authorization: 'Bearer ' + PUBKEY}, cache: 'no-store'}).then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) { DOC = rows && rows[0] && rows[0].data || {}; if (DOC.v !== 2) DOC = {v: 2, swipe: [], agent: [], items: {}}; }).catch(function () { DOC = {v: 2, swipe: [], agent: [], items: {}}; }); }
+  function loadDoc() { var tk = PUBKEY; try { tk = (SB ? null : JSON.parse(localStorage.getItem('lowi.auth') || 'null').access_token) || tk; } catch (e) {}   /* 3 Dec 2026: members only (studio_members_20261203.sql) */
+    return (SB ? SB.auth.getSession().then(function (r) { return r && r.data && r.data.session ? r.data.session.access_token : PUBKEY; }).catch(function () { return PUBKEY; }) : Promise.resolve(tk)).then(function (tk) { return fetch(SBURL + '/rest/v1/studio_config?id=eq.main&select=data', {headers: {apikey: PUBKEY, Authorization: 'Bearer ' + tk}, cache: 'no-store'}); }).then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) { DOC = rows && rows[0] && rows[0].data || {}; if (DOC.v !== 2) DOC = {v: 2, swipe: [], agent: [], items: {}}; }).catch(function () { DOC = {v: 2, swipe: [], agent: [], items: {}}; }); }
   function loadScript(src) { return new Promise(function (ok, no) { var s = D.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; D.head.appendChild(s); }); }
   function checkOwner() {
     var has = false; try { has = !!localStorage.getItem('lowi.auth'); } catch (e) {} if (!has) { AGS = 'locked'; return render(); }
-    loadScript('../vendor/supabase-2.117.3.js').then(function () { SB = window.supabase.createClient(SBURL, PUBKEY, {auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'lowi.auth', storage: window.localStorage}}); if (window.StudioAcc) StudioAcc.cloud(SB); return SB.rpc('is_app_owner'); })
+    loadScript('../vendor/supabase-2.117.3.js').then(function () { SB = window.supabase.createClient(SBURL, PUBKEY, {auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'lowi.auth', storage: window.localStorage}}); window.__studioSB = SB; if (window.StudioAcc) StudioAcc.cloud(SB); return SB.rpc('is_app_owner'); })
       .then(function (r) { OWNER = !!(r && r.data === true); $('#editb').hidden = !OWNER; var ab = $('#aib'); if (ab && window.StudioAiUse) { ab.hidden = !OWNER; ab.textContent = StudioAiUse.label(); ab.onclick = StudioAiUse.open; }   /* 23 Nov 2026: ai-use.js */ if (OWNER) render();   /* 23 Nov 2026: shows the owner's + button */ return loadPriv(); }).catch(function () { AGS = 'locked'; render(); });
   }
   /* ---- 3 Dec 2026: the private Agent file and the clients' links (supabase/proposals/agent_client_links_20261203.sql) ---- */
@@ -826,12 +848,14 @@ html,body{overflow-x:clip!important}
   window.STUDIO = {lists: lists, t: t, L: L, esc: esc, $: $, cover: cover, fmtViews: fmtViews, hue: hue, EYE: EYE, toast: toast, dlg: dlg, dlgClose: dlgClose, ai: ai, render: render, sw: function () { return SW; }, tab: function () { return TAB; }, setTab: function (k) { TAB = k; render(); }, sb: function () { return SB; }};
   function fromHash() { var id = decodeURIComponent((location.hash || '').slice(1)); if (!id) { if (OPEN) close(true); return; } var inS = SW.some(function (x) { return x.id === id; }), inA = AG.some(function (x) { return x.id === id; }); if (!inS && !inA) return; if (TAB !== 'profile' || !inS) TAB = inS ? 'swipe' : 'agent'; render(); open(id, true); }
   window.addEventListener('popstate', fromHash);
+  window.StudioMemberReady = function () { loadDoc().then(function () { if (DATA) { rebuild(); render(); } }); };   /* 3 Dec 2026: member.js, after the lock opens */
   Promise.all([fetch('cards.json', {cache: 'no-cache'}).then(function (r) { return r.json(); }), loadDoc()]).then(function (x) { DATA = x[0]; rebuild(); render(); fromHash(); checkOwner(); })
     .catch(function () { $('#main').innerHTML = '<div class="empty">' + esc(t('none')) + '</div>'; });
 })();
 </script>
+<script src="member.js?v=1"></script>
 <script src="../bar-order.js?v=1"></script>
-<script src="accounts.js?v=13"></script>
+<script src="accounts.js?v=14"></script>
 <script src="spoken-edit.js?v=2"></script>
 <script src="spoken.js?v=20"></script>
 <script src="ai-media.js?v=2"></script>

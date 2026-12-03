@@ -66,7 +66,7 @@ test('Clip and Spoken show the heart and the list; the server keeps text only an
   assert.match(SP, /W\.StudioAcc\.likeBtn\('data-sp', 'data-id="' \+ esc\(x\.id\) \+ '"', x\.text\)/);
   assert.match(SP, /W\.StudioAcc\.like\(lx\.text, 'spoken', lx\.pk\)/);
   assert.match(SP, /data-sf="like"/); assert.match(SP, /W\.StudioAcc\.likesPill\('data-sp'\)/);
-  assert.match(IDX, /accounts\.js\?v=13/); assert.match(IDX, /\.vm-tb \.vm-lk\{/);
+  assert.match(IDX, /accounts\.js\?v=14/); assert.match(IDX, /\.vm-tb \.vm-lk\{/);
   assert.match(ACC, /from\('studio_text_likes'\)\.upsert\(\{user_id: UID, kind: kind, src: [^}]*text: k\}, \{onConflict: 'user_id,kind,text_hash', ignoreDuplicates: true\}\)/);
   assert.ok(!/url|thumb|video|image/i.test((ACC.match(/upsert\(\{user_id: UID, kind[^}]*\}/) || [''])[0]), 'no media in the row');
   assert.match(SQL, /enable row level security/);

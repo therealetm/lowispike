@@ -50,13 +50,16 @@
        (name, photo, weight & BMI, health, email/password), so Profile, Weight & BMI and Account are no longer rows of their own.
        Heute nachtragen moved into My day. Each id is listed once, in one group, iOS style. */
     const GROUPS = [
-        { key: 'you', ids: ['myday', 'swaps', 'glow', 'cycle', 'todo'] },
+        /* Dec 3 2026 (Emmanuel: "nobody uses My day ... hide it and put the support pay-what-you-want where My day goes"): the first row
+           of You is Support LOWiSPIKE, a real link to his live Stripe pay-what-you-want page (SUPPORT_URL). My day is hidden here only;
+           its route in home-settings-sleep-v2.js stays, so nothing else breaks. Support left Help & info so it shows once. */
+        { key: 'you', ids: ['support', 'swaps', 'glow', 'cycle', 'todo'] },
         { key: 'circle', ids: ['presence', 'people', 'posts', 'invite'] },
         /* Nov 5 2026 (owner, Phase B item 4: "keep Körperklang and VR accessible from Settings"): neither had a row here (World sound sat in
            SKIP, VR was gone from every list), so the only way in was the Home HUD. Both are rows now and run Home's own controls. */
         /* Nov 5 2026: Still galaxy (galaxy-still.js, LowiGalaxyStill) sits right under the theme rows */
         { key: 'settings', ids: ['sky', 'galaxyStill', 'aura', 'language', 'notifications', 'look', 'worldSound', 'vr'] },
-        { key: 'help', ids: ['tutorial', 'feedback', 'feedbackInbox', 'support', 'rules', 'about'] },
+        { key: 'help', ids: ['tutorial', 'feedback', 'feedbackInbox', 'rules', 'about'] },
         { key: 'danger', ids: ['deleteAccount'] }
     ];
     const SKIP = ['catchUp', 'me', 'body', 'account'];
@@ -69,7 +72,13 @@
     /* 29 Oct 2026 bug hunt: the XP under your name followed the phone's own locale (2,400 in a German app on an English phone) while
        Misty's card already formats by the app language (companion.js nf). Same rule here: de 2.400, es 2400, en 2,400. */
     const xpText = (n, l) => { let s; try { s = Number(n).toLocaleString({ de: 'de-DE', es: 'es-ES' }[l] || 'en-US'); } catch (e) { s = String(n); } return s + ' XP'; };
-    const core = { TX, HOME_FIRST, SKIP, OWN, GROUPS, G2E, groups, xpText };
+    const SUPPORT_URL = 'https://donate.stripe.com/14A7sMe8CchU9e23Gb4ZG05';
+    const SUP = {
+        en: { t: 'Support LOWiSPIKE', s: 'Pay what you want \u00b7 no credits or features' },
+        de: { t: 'LOWiSPIKE unterst\u00fctzen', s: 'Zahl, was du willst \u00b7 keine Credits oder Extras' },
+        es: { t: 'Apoyar LOWiSPIKE', s: 'Paga lo que quieras \u00b7 sin cr\u00e9ditos ni funciones' }
+    };
+    const core = { TX, HOME_FIRST, SKIP, OWN, GROUPS, G2E, groups, xpText, SUPPORT_URL, SUP };
     if (typeof module === 'object' && module.exports) module.exports = core;
     if (!root || !root.document) return;
 
@@ -132,6 +141,7 @@
         if (id === 'aura') { const Wh = root.LowiWorldHome, on = Wh.auraOn(), stx = VRT[l] || VRT.en; let nm = ''; try { const C2 = root.LowiWorldHomeCore, a = C2 && C2.aura(Wh.auraId()); nm = a && a.n ? (a.n[{ en: 0, de: 1, es: 2 }[l] || 0] || '') : ''; } catch (e) { }
             return '<button type="button" class="cme-row cme-swrow" role="switch" data-cme="aura" aria-checked="' + on + '" aria-label="' + esc(lab) + '" aria-describedby="cmeAuraSt">' + ico + '<span class="cme-tx"><b>' + esc(lab) + '</b><small class="cme-sub" id="cmeAuraSt">' + esc(on ? (nm ? stx.on + ' \u00b7 ' + nm : stx.on) : stx.off) + '</small></span><span class="cme-sw" aria-hidden="true"><i></i></span></button>'; }
         if (id === 'galaxyStill') { const G = root.LowiGalaxyStill, gl = G.label(l), gs = G.status(l); return '<button type="button" class="cme-row" data-cme="galaxyStill" aria-haspopup="dialog" aria-label="' + esc(gl) + ': ' + esc(gs) + '">' + ico + '<span class="cme-tx"><b>' + esc(gl) + '</b><small>' + esc(G.sub(l)) + '</small></span><small class="cme-st">' + esc(gs) + '</small></button>'; }
+        if (id === 'support') { const T = SUP[l] || SUP.en; return '<a class="cme-row cme-support" data-cme="support" href="' + SUPPORT_URL + '" target="_blank" rel="noopener">' + ico + '<span class="cme-tx"><b>' + esc(T.t) + '</b><small class="cme-sub">' + esc(T.s) + '</small></span>' + svg('chev', 'cme-chev') + '</a>'; }
         if (id === 'deleteAccount') return '<button type="button" class="cme-row cme-danger" data-cme="deleteAccount" aria-haspopup="dialog">' + ico + '<span class="cme-tx"><b>' + esc(lab) + '</b></span>' + svg('chev', 'cme-chev') + '</button>';
         return '<button type="button" class="cme-row" data-cme="' + id + '">' + ico + '<span class="cme-tx"><b>' + esc(lab) + '</b></span>' + svg('chev', 'cme-chev') + '</button>';
     }
@@ -141,6 +151,7 @@
     function hasRow(id) {
         const s = S();
         if (id === 'presence') return hasPresence();
+        if (id === 'support') return !root.LIS_NATIVE;   /* same rule as before: no outside payment link inside a store build */
         if (id === 'sky') return !!(root.LowiAtmos && typeof root.LowiAtmos.openSheet === 'function');
         if (G2E[id]) { if (!(root.LowiG2E && typeof root.LowiG2E.direct === 'function')) return id === 'look' && s.has('look'); const t = D.getElementById('tab-profile'); return !!(t && t.querySelector(PART[id])); }
         if (id === 'worldSound') return !!(root.LowiWorldAudio && typeof root.LowiWorldAudio.open === 'function');   /* Nov 5 2026: opens in place, no Home button needed */
@@ -240,6 +251,7 @@
     }
     function onClick(e) {
         const b = e.target && e.target.closest && e.target.closest('[data-cme]'); if (!b) return;
+        if (b.getAttribute('data-cme') === 'support') return;   /* a real link: the browser opens the Stripe page, Settings stays */
         e.preventDefault();
         const id = b.getAttribute('data-cme'), s = S();
         if (id === 'sky') { close(false); openSky(); return; }

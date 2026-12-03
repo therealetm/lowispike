@@ -118,3 +118,6 @@ html[data-theme="light"] .cme-swrow[aria-checked="true"] .cme-sw { background: #
 .cme-swrow[aria-disabled="true"] .cme-sw { opacity: .4; }
 @media (prefers-reduced-motion: reduce) { .cme-swrow .cme-sw, .cme-swrow .cme-sw i { transition: none; } }
 html.lowi-saver .cme-swrow .cme-sw, html.lowi-saver .cme-swrow .cme-sw i { transition: none; }
+
+/* Dec 3 2026: Support LOWiSPIKE is a real link (<a>), first row of You; looks like every other row */
+a.cme-row.cme-support { text-decoration: none; -webkit-tap-highlight-color: transparent; }

@@ -127,7 +127,7 @@ test('Settings: Send feedback for everyone, Feedback inbox only for the owner, b
     assert.match(hs, /feedback: \{ has: \(\) => !!\(root\.LowiFeedback && fn\(root\.LowiFeedback, 'open'\)\)/);
     assert.match(hs, /feedbackInbox: \{ has: \(\) => [^\n]*root\.LowiFeedback\.isOwner\(\)/, 'inbox row only for the owner');
     assert.match(hs, /feedback: 'Feedback senden', feedbackInbox: 'Feedback-Postfach', notifications: 'Mitteilungen'/);
-    assert.match(read('community-me.js'), /ids: \['tutorial', 'feedback', 'feedbackInbox', 'support', 'rules', 'about'\]/);
+    assert.match(read('community-me.js'), /ids: \['tutorial', 'feedback', 'feedbackInbox', 'rules', 'about'\]/);
     const html = read('index.html'), sw = read('sw.js');
     for (const f of ['feedback.css', 'feedback-core.js', 'feedback.js']) {
         assert.ok(html.includes(f + '?v='), f + ' loaded');

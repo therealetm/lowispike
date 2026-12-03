@@ -16,14 +16,15 @@ const M = require('../community-me.js');
 test('settings page groups: You, Circle, App, Help & info, then Delete account alone at the bottom; no Explore', () => {
     const g = M.groups(() => true);
     assert.deepStrictEqual(g.map(x => x.key), ['you', 'circle', 'settings', 'help', 'danger']);
-    assert.deepStrictEqual(g[0].ids, ['myday', 'swaps', 'glow', 'cycle', 'todo']);
+    /* Dec 3 2026 (test changed, why): owner "nobody uses My day": Support LOWiSPIKE (Stripe pay what you want) takes its place, My day is hidden */
+    assert.deepStrictEqual(g[0].ids, ['support', 'swaps', 'glow', 'cycle', 'todo']);
     assert.deepStrictEqual(g[1].ids, ['presence', 'people', 'posts', 'invite']);
     /* Nov 5 2026 (test changed, why): owner Phase B item 4, Körperklang (World sound panel) and VR stay reachable from Settings */
     /* Nov 5 2026 (test changed, why): Still galaxy battery-save row (galaxy-still.js) sits right under the theme row */
     /* Nov 5 2026 (test changed, why): owner "can't even turn off the aura": Aura on/off row (world-home.js setAuraOn) under Still galaxy */
     /* Nov 5 2026 (test changed, why): owner "just have the app theme be inside of the time of day and weather": one look row 'sky' first */
     assert.deepStrictEqual(g[2].ids, ['sky', 'galaxyStill', 'aura', 'language', 'notifications', 'look', 'worldSound', 'vr']);
-    assert.deepStrictEqual(g[3].ids, ['tutorial', 'feedback', 'feedbackInbox', 'support', 'rules', 'about']); /* Nov 5 2026 (test changed, why): Emmanuel asked for a feedback form in Settings + an owner-only Feedback inbox (feedback.js) */
+    assert.deepStrictEqual(g[3].ids, ['tutorial', 'feedback', 'feedbackInbox', 'rules', 'about']); /* Dec 3 2026 (test changed, why): support moved up to You */ /* Nov 5 2026 (test changed, why): Emmanuel asked for a feedback form in Settings + an owner-only Feedback inbox (feedback.js) */
     assert.deepStrictEqual(g[4].ids, ['deleteAccount'], 'Delete account is last, on its own');
     const all = g.flatMap(x => x.ids); assert.strictEqual(new Set(all).size, all.length, 'every row once');
     for (const id of ['me', 'body', 'account', 'catchUp', 'foryou', 'care', 'workouts', 'map', 'gift', 'hunt']) assert.ok(!all.includes(id), id + ' is not a row');
@@ -63,4 +64,14 @@ test('a hold that opened the hub cannot close it or press a row when the finger 
 test('EN, DE and ES carry every label; no footer tip about holding the bubble (the hold does nothing now)', () => {
     for (const l of ['en', 'de', 'es']) for (const k of Object.keys(M.TX.en)) assert.ok(k in M.TX[l], l + ' ' + k);
     assert.ok(!/cme-tip/.test(SRC), 'no hold tip');
+});
+
+/* Dec 3 2026 (Emmanuel: support link where people see it, in place of My day): a real link to the live Stripe page, honest words */
+test('Support LOWiSPIKE: first row of You, real Stripe link, says it buys no credits, hidden in store builds', () => {
+    assert.strictEqual(M.SUPPORT_URL, 'https://donate.stripe.com/14A7sMe8CchU9e23Gb4ZG05');
+    assert.ok(/<a class="cme-row cme-support" data-cme="support" href="' \+ SUPPORT_URL \+ '" target="_blank" rel="noopener">/.test(SRC));
+    assert.ok(/if \(b\.getAttribute\('data-cme'\) === 'support'\) return;/.test(SRC), 'the tap is not swallowed');
+    assert.ok(/if \(id === 'support'\) return !root\.LIS_NATIVE;/.test(SRC));
+    assert.match(M.SUP.en.s, /no credits or features/); assert.match(M.SUP.de.s, /keine Credits/); assert.match(M.SUP.es.s, /sin cr/);
+    assert.ok(!M.GROUPS.some(g => g.ids.includes('myday')), 'My day is hidden from Settings');
 });

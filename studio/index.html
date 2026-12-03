@@ -398,6 +398,7 @@ html,body{overflow-x:clip!important}
 .ig-hl{border-bottom:1px solid rgba(255,255,255,.1);margin:0 -16px;padding:12px 24px 10px}.ig-h.on span{border:2px solid var(--acc);background:rgba(124,196,255,.16);box-shadow:0 0 0 3px rgba(124,196,255,.12)}.ig-h.on small{font-weight:700;color:var(--acc)}
 .ig-sheet{display:flex;flex-direction:column;gap:6px}.ig-row2{display:flex;align-items:center;gap:14px;min-height:58px;padding:8px 12px;border:0;border-radius:14px;background:rgba(255,255,255,.06);color:var(--ink);font:inherit;text-align:left;cursor:pointer}.ig-row2 span{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(124,196,255,.16);font-size:20px}.ig-row2 b{font-size:16px}.ig-row2 small{display:block;margin-top:2px;font-weight:400;font-size:13px;color:var(--muted)}
 .vm-set{margin:8px 0;border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:0 12px}.vm-set>summary{min-height:46px;display:flex;align-items:center;font-weight:700;cursor:pointer;list-style:none}.vm-set>summary::-webkit-details-marker{display:none}.vm-set[open]{padding-bottom:10px}
+.lkbar{margin:0 0 12px}.lklist{margin:10px 0}.lk{padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08)}.lk span{opacity:.7;font-size:13px}.lk .btns{margin-top:6px}.lknew{margin:8px 0 12px;padding:10px;border-radius:12px;background:rgba(255,215,120,.08)}.lknew textarea{width:100%;min-height:84px;font-size:12px;word-break:break-all}
 </style>
 </head>
 <body>
@@ -428,6 +429,12 @@ html,body{overflow-x:clip!important}
     swipe: ['Swipe file', 'Swipe-Datei', 'Archivo de swipe'], agent: ['Agent file', 'Agent-Datei', 'Archivo de agente'], search: ['Search Studio', 'Studio durchsuchen', 'Buscar en Studio'],
     most: ['⇅ Most views', '⇅ Meiste Aufrufe', '⇅ Más vistas'], newest: ['⇅ Newest', '⇅ Neueste', '⇅ Más nuevos'], edit: ['Edit', 'Bearbeiten', 'Editar'], done: ['Done', 'Fertig', 'Listo'],
     views: ['views', 'Aufrufe', 'vistas'], transcript: ['Transcript', 'Transkript', 'Transcripción'], translate: ['Translate', 'Übersetzen', 'Traducir'], original: ['Original', 'Original', 'Original'],
+    links: ['Client links', 'Kunden-Links', 'Enlaces de clientes'], linksNote: ['Each client gets a private link for their Sesame agent. It shows the 12 client cards while the paid time runs, never your Axiom house style. Anyone who has the link can read it, so only send it to that client.', 'Jeder Kunde bekommt einen privaten Link für seinen Sesame-Agenten. Er zeigt die 12 Kunden-Karten, solange die bezahlte Zeit läuft, nie deinen Axiom-Hausstil. Wer den Link hat, kann ihn lesen, also schick ihn nur diesem Kunden.', 'Cada cliente recibe un enlace privado para su agente de Sesame. Muestra las 12 tarjetas de cliente mientras dura el tiempo pagado, nunca tu estilo Axiom. Quien tenga el enlace puede leerlo, así que envíalo solo a ese cliente.'],
+    lkName: ['Client name', 'Name des Kunden', 'Nombre del cliente'], lkDays: ['Paid days', 'Bezahlte Tage', 'Días pagados'], lkDaysS: ['days', 'Tage', 'días'], lkNew: ['Make link', 'Link erstellen', 'Crear enlace'], lkMe: ['My link (all cards)', 'Mein Link (alle Karten)', 'Mi enlace (todas)'],
+    lkOnce: ['Copy it now: for safety it is shown only this once.', 'Jetzt kopieren: aus Sicherheitsgründen wird er nur dieses eine Mal gezeigt.', 'Cópialo ahora: por seguridad solo se muestra esta vez.'],
+    lkOff: ['turned off', 'gesperrt', 'desactivado'], lkOwner: ['you, all cards', 'du, alle Karten', 'tú, todas'], lkUntil: ['paid until', 'bezahlt bis', 'pagado hasta'], lkUnpaid: ['not paid: shows "Creator plan needed"', 'nicht bezahlt: zeigt „Creator-Plan nötig“', 'sin pagar: muestra "Plan Creator necesario"'],
+    lkRevoke: ['Turn off', 'Sperren', 'Desactivar'], lkRevokeQ: ['Turn this link off for good?', 'Diesen Link endgültig sperren?', '¿Desactivar este enlace para siempre?'], lkNone: ['No links yet.', 'Noch keine Links.', 'Aún no hay enlaces.'],
+    agLoading: ['Loading…', 'Lädt…', 'Cargando…'], agLocked: ['The Agent file is private. Clients read it through their own link in their Sesame agent.', 'Die Agent-Datei ist privat. Kunden lesen sie über ihren eigenen Link in ihrem Sesame-Agenten.', 'El archivo del agente es privado. Los clientes lo leen con su propio enlace en su agente de Sesame.'],
     copyAgent: ['Copy for agent', 'Für Agent kopieren', 'Copiar para agente'], copy: ['Copy', 'Kopieren', 'Copiar'], copied: ['Copied ✓', 'Kopiert ✓', 'Copiado ✓'],
     osF: ['Text on screen', 'Text auf dem Bildschirm', 'Texto en pantalla'], strategy: ['Strategy', 'Strategie', 'Estrategia'], why: ['Why it works', 'Warum es wirkt', 'Por qué funciona'], prev: ['‹ Previous', '‹ Zurück', '‹ Anterior'], next: ['Next ›', 'Weiter ›', 'Siguiente ›'],
     noTranscript: ['No transcript yet.', 'Noch kein Transkript.', 'Aún no hay transcripción.'], translating: ['Translating…', 'Übersetze…', 'Traduciendo…'], trFail: ['Could not translate. Try again.', 'Übersetzen ging nicht. Versuch es nochmal.', 'No se pudo traducir.'],
@@ -451,7 +458,7 @@ html,body{overflow-x:clip!important}
     confirmDel: ['Delete this for good?', 'Wirklich löschen?', '¿Eliminar definitivamente?']
   };
   var t = function (k) { var r = W[k]; return r ? r[L === 'de' ? 1 : L === 'es' ? 2 : 0] : k; };
-  var PLOPEN = false, TAB = (function () { try { var f = JSON.parse(localStorage.getItem('lowispike.bar.studio') || 'null'); return f && ['swipe', 'agent', 'profile'].indexOf(f[0]) >= 0 ? f[0] : 'swipe'; } catch (e) { return 'swipe'; } })(), Q = ''   /* 25 Nov 2026: opens on the first tab of your order (bar-order.js) */, SORT = 'views', OWNER = false, EDIT = false, SEL = {}, PL = '', PLSEL = null, SB = null, DOC = {}, DATA = null, SW = [], AG = [], OPEN = null, TR = {};
+  var PLOPEN = false, TAB = (function () { try { var f = JSON.parse(localStorage.getItem('lowispike.bar.studio') || 'null'); return f && ['swipe', 'agent', 'profile'].indexOf(f[0]) >= 0 ? f[0] : 'swipe'; } catch (e) { return 'swipe'; } })(), Q = ''   /* 25 Nov 2026: opens on the first tab of your order (bar-order.js) */, SORT = 'views', OWNER = false, EDIT = false, SEL = {}, PL = '', PLSEL = null, SB = null, DOC = {}, DATA = null, SW = [], AG = [], OPEN = null, TR = {}, PRIV = [], AGS = '', AGH = false   /* 3 Dec 2026: Agent file cards come from the server (agent_file_mine), not cards.json */;
 
   /* copy that reports success only when it worked */
   function copy(text) {
@@ -484,7 +491,9 @@ html,body{overflow-x:clip!important}
        built-in item is remembered on the server (items[id].gone) and never shown again, also not in edit mode */
     var keep = function (x) { return !x.gone; };
     SW = cards.filter(function (c) { return c.area === 'swipe'; }).map(builtinSwipe).concat(DOC.swipe || []).map(merged).filter(keep);
-    AG = cards.filter(function (c) { return c.area !== 'swipe'; }).map(builtinAgent).concat(DOC.agent || []).map(merged).filter(keep);
+    /* 3 Dec 2026 (Emmanuel: clients' Sesame agents get the Agent file only while they pay): the cards live in public.agent_file_cards,
+       which nobody can read directly. The owner gets them from agent_file_mine(); clients read them through their private link. */
+    AG = PRIV.slice();
   }
   function hay(x) { return [x.creator, x.hook, x.transcript, x.title, x.text, (x.strategy || []).join(' ')].join(' ').toLowerCase(); }
   function visible(list) {
@@ -570,7 +579,7 @@ html,body{overflow-x:clip!important}
       /* 22 Nov 2026 (Emmanuel: "organized just like the other page ... a text on screen ... to make it easier to understand what they're
          clicking on"): agent prompts are a 3-column grid of covers like the Swipe file; the prompt's title is the text on screen. */
       h = (EDIT ? '<button class="tile add" data-add="agent"><span>+</span>' + esc(t('addPrompt')) + '</button>' : '') + list.map(function (x) { return '<button class="tile ag' + (x.hide ? ' hid' : '') + (SEL[x.id] ? ' sel' : '') + '" data-id="' + esc(x.id) + '" aria-label="' + esc(x.title) + '"><div class="cv nf" style="background-image:linear-gradient(160deg,hsl(' + hue(x.id) + ' 46% 24%),hsl(' + ((hue(x.id) + 40) % 360) + ' 50% 12%))"><q>' + esc(x.title) + '</q></div>' + xbox(x) + '<span class="vw">' + ROBOT + esc(t('prompt')) + '</span></button>'; }).join('');
-      $('#main').innerHTML = list.length || EDIT ? '<div class="grid">' + h + '</div>' : '<div class="empty">' + esc(Q ? t('none') : t('empty')) + '</div>';
+      $('#main').innerHTML = (OWNER && !EDIT ? '<div class="btns lkbar"><button class="btn" id="linksb">' + esc(t('links')) + '</button></div>' : '') + (list.length || EDIT ? '<div class="grid">' + h + '</div>' : '<div class="empty">' + esc(Q ? t('none') : AGS === 'locked' ? t('agLocked') : AGS ? t('empty') : t('agLoading')) + '</div>');
     }
   }
 
@@ -639,10 +648,23 @@ html,body{overflow-x:clip!important}
   function loadDoc() { return fetch(SBURL + '/rest/v1/studio_config?id=eq.main&select=data', {headers: {apikey: PUBKEY, Authorization: 'Bearer ' + PUBKEY}, cache: 'no-store'}).then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) { DOC = rows && rows[0] && rows[0].data || {}; if (DOC.v !== 2) DOC = {v: 2, swipe: [], agent: [], items: {}}; }).catch(function () { DOC = {v: 2, swipe: [], agent: [], items: {}}; }); }
   function loadScript(src) { return new Promise(function (ok, no) { var s = D.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; D.head.appendChild(s); }); }
   function checkOwner() {
-    var has = false; try { has = !!localStorage.getItem('lowi.auth'); } catch (e) {} if (!has) return;
+    var has = false; try { has = !!localStorage.getItem('lowi.auth'); } catch (e) {} if (!has) { AGS = 'locked'; return render(); }
     loadScript('../vendor/supabase-2.117.3.js').then(function () { SB = window.supabase.createClient(SBURL, PUBKEY, {auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'lowi.auth', storage: window.localStorage}}); if (window.StudioAcc) StudioAcc.cloud(SB); return SB.rpc('is_app_owner'); })
-      .then(function (r) { OWNER = !!(r && r.data === true); $('#editb').hidden = !OWNER; var ab = $('#aib'); if (ab && window.StudioAiUse) { ab.hidden = !OWNER; ab.textContent = StudioAiUse.label(); ab.onclick = StudioAiUse.open; }   /* 23 Nov 2026: ai-use.js */ if (OWNER) render();   /* 23 Nov 2026: shows the owner's + button */ }).catch(function () {});
+      .then(function (r) { OWNER = !!(r && r.data === true); $('#editb').hidden = !OWNER; var ab = $('#aib'); if (ab && window.StudioAiUse) { ab.hidden = !OWNER; ab.textContent = StudioAiUse.label(); ab.onclick = StudioAiUse.open; }   /* 23 Nov 2026: ai-use.js */ if (OWNER) render();   /* 23 Nov 2026: shows the owner's + button */ return loadPriv(); }).catch(function () { AGS = 'locked'; render(); });
   }
+  /* ---- 3 Dec 2026: the private Agent file and the clients' links (supabase/proposals/agent_client_links_20261203.sql) ---- */
+  function loadPriv() { if (!SB) { AGS = 'locked'; return Promise.resolve(render()); }
+    return SB.rpc('agent_file_mine').then(function (r) { var d = r && r.data; AGS = d && d.status || 'locked'; PRIV = d && d.cards ? d.cards.map(function (c) { c.priv = true; return c; }) : []; rebuild(); render(); if (!AGH) { AGH = true; fromHash(); } }, function () { AGS = 'locked'; render(); }); }
+  function privSave(args) { if (!SB || !OWNER) return Promise.reject(new Error('owner')); return SB.rpc('agent_file_save', args).then(function (r) { if (r && r.error) throw r.error; toast(t('saved')); return loadPriv(); }).catch(function (e) { toast(t('notSaved')); throw e; }); }
+  function lkUrl(k) { return SBURL + '/rest/v1/rpc/agent_file?apikey=' + PUBKEY + '&k=' + k; }
+  function linksDlg() { if (!SB || !OWNER) return;
+    dlg('<h2>' + esc(t('links')) + '</h2><p class="note">' + esc(t('linksNote')) + '</p><div id="lkout"></div><div id="lklist" class="lklist"><p class="note">' + esc(t('agLoading')) + '</p></div>' +
+      '<label for="f_ln">' + esc(t('lkName')) + '</label><input id="f_ln" maxlength="80"><label for="f_ld">' + esc(t('lkDays')) + '</label><input id="f_ld" inputmode="numeric" value="30">' +
+      '<div class="btns"><button class="btn" data-d="cancel">' + esc(t('cancel')) + '</button><button class="btn" data-d="lkMe">' + esc(t('lkMe')) + '</button><button class="btn pri" data-d="lkNew">' + esc(t('lkNew')) + '</button></div>'); lkLoad(); }
+  function lkLoad() { return SB.rpc('agent_link_list').then(function (r) { var l = r && r.data || [], e = $('#lklist'); if (!e) return; var now = new Date();
+    e.innerHTML = l.length ? l.map(function (q) { var paid = q.paid_until && new Date(q.paid_until) > now;
+      return '<div class="lk"><b>' + esc(q.name) + '</b> <span>' + esc(q.revoked ? t('lkOff') : q.owner ? t('lkOwner') : paid ? t('lkUntil') + ' ' + new Date(q.paid_until).toLocaleDateString(L) : t('lkUnpaid')) + '</span>' +
+        (q.revoked ? '' : '<div class="btns">' + (q.owner ? '' : '<button class="btn" data-d="lkAdd" data-id="' + esc(q.id) + '">+30 ' + esc(t('lkDaysS')) + '</button>') + '<button class="btn" data-d="lkOff" data-id="' + esc(q.id) + '">' + esc(t('lkRevoke')) + '</button></div>') + '</div>'; }).join('') : '<p class="note">' + esc(t('lkNone')) + '</p>'; }); }
   function xbox(x) { return EDIT ? '<span class="xb' + (SEL[x.id] ? ' on' : '') + '" data-x role="checkbox" aria-checked="' + !!SEL[x.id] + '" aria-label="' + esc(t('del')) + '">' + (SEL[x.id] ? '✓' : '✕') + '</span>' : ''; }
   function delOne(id) { var x = (SW.concat(AG)).filter(function (q) { return q.id === id; })[0]; if (!x) return;
     if (x.builtin) { DOC.items = DOC.items || {}; DOC.items[x.id] = {gone: true}; }
@@ -691,6 +713,13 @@ html,body{overflow-x:clip!important}
   function onDlg(b) {
     var k = b.dataset.d, v = function (id) { var e = $('#' + id); return e ? e.value.trim() : ''; };
     if (k === 'cancel') return dlgClose();
+    if (k === 'lkNew' || k === 'lkMe') { var me = k === 'lkMe', nm2 = me ? 'Eman' : v('f_ln'), dd = me ? 0 : parseInt(v('f_ld'), 10); if (!nm2) return toast(t('lkName')); if (!(dd >= 0)) dd = 30; b.disabled = true;
+      return SB.rpc('agent_link_create', {p_name: nm2, p_days: dd, p_owner: me}).then(function (r) { if (r.error) throw r.error;
+        $('#lkout').innerHTML = '<div class="lknew"><b>' + esc(nm2) + '</b><p class="note">' + esc(t('lkOnce')) + '</p><textarea id="f_lu" readonly>' + esc(lkUrl(r.data)) + '</textarea><div class="btns"><button class="btn pri" data-d="lkCopy">' + esc(t('copy')) + '</button></div></div>'; var n0 = $('#f_ln'); if (n0) n0.value = ''; return lkLoad(); })
+        .catch(function () { toast(t('notSaved')); }).then(function () { b.disabled = false; }); }
+    if (k === 'lkCopy') { var uu = v('f_lu'); return copy(uu).then(function (ok) { if (ok) toast(t('copied')); else fallback(uu); }); }
+    if (k === 'lkAdd' || k === 'lkOff') { if (k === 'lkOff' && !confirm(t('lkRevokeQ'))) return;
+      return SB.rpc('agent_link_update', k === 'lkOff' ? {p_id: b.dataset.id, p_revoke: true} : {p_id: b.dataset.id, p_add_days: 30}).then(function (r) { if (r.error) throw r.error; toast(t('saved')); return lkLoad(); }).catch(function () { toast(t('notSaved')); }); }
     if (k === 'fill') {
       /* 30 Nov 2026 (Emmanuel: "imagine posting in 20 links and it's able to fill it out and sort it all out and create a digital profile
          of the most viral hits"): several links in the link field are filled one after the other and saved as separate videos (into the
@@ -735,9 +764,8 @@ html,body{overflow-x:clip!important}
       DOC.lists = L0; return save().then(function () { dlgClose(); render(); }, function () {}); }
     if (k === 'pldel') { if (!confirm(t('plDelQ'))) return; DOC.lists = lists().filter(function (z) { return z.id !== b.dataset.id; }); return save().then(function () { dlgClose(); render(); }, function () {}); }
     if (k === 'saveA') {
-      var a = {title: v('f_ti'), text: v('f_tx')}; if (!a.title || !a.text) return; var aid = b.dataset.id, isBA = aid && !(DOC.agent || []).some(function (s) { return s.id === aid; });
-      if (isBA) { var oa = over(aid); oa.title = a.title; oa.text = a.text; } else if (aid) { DOC.agent = DOC.agent.map(function (s) { return s.id === aid ? (s.title = a.title, s.text = a.text, s) : s; }); } else { a.id = 'P' + Date.now().toString(36).toUpperCase(); a.ts = Date.now(); DOC.agent = (DOC.agent || []).concat([a]); }
-      return save().then(function () { dlgClose(); rebuild(); render(); if (OPEN) open(aid || a.id, true); }, function () {});
+      var a = {title: v('f_ti'), text: v('f_tx')}; if (!a.title || !a.text) return; var aid = b.dataset.id || 'P' + Date.now().toString(36).toUpperCase();
+      return privSave({p_id: aid, p_title: a.title, p_body: a.text}).then(function () { dlgClose(); if (OPEN) open(aid, true); }, function () {});
     }
   }
   function share(url) {
@@ -761,8 +789,10 @@ html,body{overflow-x:clip!important}
     if (b.dataset.sel === 'pl') { var n0 = Object.keys(SEL).length; if (!n0) return;
       return dlg('<h2>' + esc(t('plAddH').replace('{n}', n0)) + '</h2><div class="pl-list">' + lists().map(function (q) { return '<button class="pl-li" data-d="pladd" data-id="' + esc(q.id) + '"><b>' + esc(q.name) + '</b><span>' + (q.items || []).length + '</span></button>'; }).join('') + '</div><div class="btns"><button class="btn" data-d="cancel">' + esc(t('cancel')) + '</button></div>'); }
     if (b.dataset.sel === 'del') { var ids = Object.keys(SEL); if (!ids.length || !confirm(t('confirmDelN').replace('{n}', ids.length))) return;
+      if (TAB === 'agent') return ids.reduce(function (p, id) { return p.then(function () { return privSave({p_id: id, p_delete: true}); }); }, Promise.resolve()).then(function () { SEL = {}; render(); }, function () {});
       ids.forEach(delOne); return save().then(function () { SEL = {}; rebuild(); render(); }, function () {}); }
     if (b.id === 'share') return share(location.origin + location.pathname);
+    if (b.id === 'linksb') return linksDlg();
     if (b.dataset.add === 'swipe') return swipeDlg();
     if (b.dataset.add === 'agent') return agentDlg();
     if (b.dataset.id && !b.closest('.view')) return open(b.dataset.id);
@@ -777,6 +807,8 @@ html,body{overflow-x:clip!important}
     if (a === 'toacc') return window.StudioAcc && StudioAcc.addTo(x, b);
     if (a === 'copy') { var txt = agentText(x); return copy(txt).then(function (ok) { if (!ok) return fallback(txt); var l = b.innerHTML; b.classList.add('ok'); b.textContent = t('copied'); setTimeout(function () { b.classList.remove('ok'); b.innerHTML = l; }, 1800); }); }
     if (a === 'edit') return TAB === 'swipe' ? swipeDlg(x) : agentDlg(x);
+    if (a === 'hide' && x.priv) return privSave({p_id: x.id, p_hidden: !x.hide}).then(function () { open(x.id, true); }, function () {});
+    if (a === 'del' && x.priv) { if (!confirm(t('confirmDel'))) return; return privSave({p_id: x.id, p_delete: true}).then(function () { var nx = cur()[0]; if (nx) open(nx.id, true); else close(); }, function () {}); }
     if (a === 'hide') { var ov = over(x.id); ov.hide = !x.hide; return save().then(function () { rebuild(); render(); open(x.id, true); }, function () {}); }
     if (a === 'del') { if (!confirm(t('confirmDel'))) return;
       var list0 = cur(), at = -1; for (var q = 0; q < list0.length; q++) if (list0[q].id === x.id) at = q;

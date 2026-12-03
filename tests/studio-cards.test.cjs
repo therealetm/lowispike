@@ -3,9 +3,17 @@ const test = require('node:test'), assert = require('node:assert'), fs = require
 const R = p => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
 const D = JSON.parse(R('studio/cards.json'));
 const ids = D.cards.map(c => c.id);
-test('42 cards: S1-S5, M1-M14, W1-W23, unique and in order', () => {
-  const want = [...Array(5)].map((_, i) => 'S' + (i + 1)).concat([...Array(14)].map((_, i) => 'M' + (i + 1)), [...Array(23)].map((_, i) => 'W' + (i + 1)));
-  assert.deepStrictEqual(ids, want);
+test('public cards.json holds only the 23 swipe cards W1-W23 (3 Dec 2026: the Agent file moved behind the server)', () => {
+  assert.deepStrictEqual(ids, [...Array(23)].map((_, i) => 'W' + (i + 1)));
+});
+test('Agent file is private: cards table and client links locked by RLS, only hashed link keys, paid check on the server', () => {
+  const q = R('supabase/proposals/agent_client_links_20261203.sql'), st = R('studio/index.html');
+  for (const tb of ['agent_file_cards', 'agent_client_links']) { assert.match(q, new RegExp('alter table public\\.' + tb + ' enable row level security;')); assert.match(q, new RegExp('revoke all on public\\.' + tb + ' from public, anon, authenticated;')); }
+  assert.match(q, /token_hash text not null unique/); assert.doesNotMatch(q, /token text/);
+  assert.match(q, /l\.paid_until is null or l\.paid_until < now\(\)/); assert.match(q, /'creator_plan_needed'/);
+  assert.match(q, /c\.audience = 'client'/);
+  for (const f of ['agent_file_mine', 'agent_file_save', 'agent_link_list', 'agent_link_create', 'agent_link_update']) assert.match(q, new RegExp('revoke execute on function public\\.' + f + '\\([^)]*\\) from public, anon;'));
+  assert.match(st, /SB\.rpc\('agent_file_mine'\)/); assert.match(st, /AG = PRIV\.slice\(\);/); assert.doesNotMatch(st, /service_role/);
 });
 for (const c of D.cards) test('card ' + c.id + ' is complete', () => {
   assert.ok(c.title && c.effort && c.status, 'title, effort, status');
@@ -18,7 +26,6 @@ for (const c of D.cards) test('card ' + c.id + ' is complete', () => {
 test('caveats stay visible: agent creates, the person posts; swipe numbers not re-checked', () => {
   assert.match(D.legend.Wichtig, /Posten tust du selbst/);
   assert.match(D.swipeNote, /nicht neu geprüft/);
-  assert.match(D.cards.find(c => c.id === 'M12').status, /frischen Setup: nicht test-run/);
 });
 
 test('For You tool row: Post, My posts, Saved, Create content -> studio/, no Affiliate (removed 21 Nov), inside the feed', () => {

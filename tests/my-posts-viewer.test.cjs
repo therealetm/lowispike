@@ -64,3 +64,14 @@ test('the options moved into ··· (and a long-press on your own tile)', () => 
   assert.match(html, /pvOpen\(t\.dataset\.k, \+t\.dataset\.i, true\); \}, 480\)/, 'long-press opens it with the options up');
   for (const s of ['Delete post', 'Delete video', 'Show in For You', 'Sound on']) assert.match(html, new RegExp('\\["' + s + '", "[^"]+", "[^"]+"\\]'), s + ' is translated');
 });
+
+test('only the post on screen and its neighbours hold pictures (iPhone crash, 2 Dec 2026)', () => {
+  const b = fnSrc(html, 'function pvBuild()');
+  assert.match(b, /pvNear\(k\) \? pvPage\(p, k\) : pvShell\(p, k\)/, 'far posts start as empty pages');
+  assert.doesNotMatch(b, /PV\.list\.map\(pvPage\)/, 'never every post at once');
+  assert.match(fnSrc(html, 'function pvNear(k)'), /Math\.abs\(k - PV\.i\) <= 1/);
+  const w = fnSrc(html, 'function pvWindow()');
+  assert.match(w, /want \? pvPage\(p, k\) : pvShell\(p, k\)/, 'fills near pages and empties far ones');
+  assert.doesNotMatch(fnSrc(html, 'function pvShell(p, k)'), /<img|<video/);
+  assert.match(fnSrc(html, 'function pvBind(el)'), /pvWindow\(\); pvPaint\(\);/, 'follows the swipe');
+});

@@ -192,12 +192,12 @@ test('Studio open browse (3 Dec 2026): no door lock, preview from the server, fu
   assert.match(m, /sTitle: \['Sign in or register to view'/);
 });
 test('Studio tighter (3 Dec 2026 evening): overview without handles, links or strategy; share links by key; AI members only', () => {
-  const q = R('supabase/proposals/studio_tighten_20261203.sql'), st = R('studio/index.html'), m = R('studio/member.js'), ai = R('supabase/functions/studio-ai/index.ts'), md = R('supabase/functions/ai-media/index.ts');
+  const q = R('supabase/proposals/studio_tighten_20261203.sql'), st = R('studio/index.html'), m = R('studio/member.js');
   const ov = q.slice(q.indexOf("else array["), q.indexOf("] end)"));
   for (const no of ['creator', 'hook', 'link', 'strategy', 'transcript']) assert.ok(!ov.includes("'" + no + "'"), 'overview never carries ' + no);
   assert.doesNotMatch(q.slice(q.indexOf("then array["), q.indexOf("else array[")), /'link'|'transcript'|'why'/);
   assert.match(q, /revoke all on public\.studio_share_links from public, anon, authenticated;/); assert.match(q, /if not public\.is_app_owner\(\) then raise exception 'owner only'/);
   assert.match(st, /if \(TAB !== 'agent' && !FULL && !SHARED\) \{ OPEN = null; if \(window\.StudioMember\) StudioMember\.sheet\('view'\); return; \}/);
   assert.match(st, /data-a="more"/); assert.match(m, /vTitle: \['Sign in or register to view more'/);
-  assert.match(ai, /: \{ sub: "", max: 0, nm: !!m\.uid \}/); assert.match(md, /return out\(req, 403, \{ error: "members_only" \}\)/);
+  assert.match(q, /and not public\.studio_member_uid\(p_subject::uuid\) then return 'members_only'/); assert.match(q, /if not public\.studio_member_uid\(p_uid\) then return false;/);
 });

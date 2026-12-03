@@ -51,7 +51,7 @@
       '<button type="button" class="btn pri" data-vw="go"' + (busy ? ' disabled' : '') + '>' + esc(t('go')) + '</button></div>' + (status ? '<p class="vw-st" role="status">' + esc(status) + '</p>' : '') + res + '</div>' +
       '<div class="vnav"><button class="btn" data-vw="close">' + esc(t('back')) + '</button>' + (SHOW && W.StudioAcc && StudioAcc.addDraft ? '<button class="btn pri" data-vw="save">' + esc(t('save')) + '</button>' : '') + '</div>';
   }
-  function err(e) { var m = String(e && e.message || ''); return m === 'limit' ? t('limit') : m === 'bad_link' ? t('bad') : (m === 'owner_only' || m === 'sign_in') ? t('owner') : t('fail'); }
+  function err(e) { var m = String(e && e.message || ''); if ((m === 'members_only' || m === 'sign_in') && window.StudioMember) { StudioMember.sheet('ai'); return ''; }   /* 3 Dec 2026 */ return m === 'limit' ? t('limit') : m === 'bad_link' ? t('bad') : (m === 'owner_only' || m === 'sign_in') ? t('owner') : t('fail'); }
   function go() {
     var link = String((D.getElementById('vwLink') || {}).value || '').trim();
     if (!/^https:\/\/([a-z0-9-]+\.)*(tiktok\.com|instagram\.com)\//i.test(link)) return paint(t('bad'));

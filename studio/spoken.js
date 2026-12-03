@@ -221,7 +221,7 @@
   var SETO = false;
   function texts() { A.spoken = A.spoken || []; return A.spoken; }
   function save() { try { W.StudioAcc.save(); } catch (e) { } }
-  function aiErr(e) { var m = String(e && e.message || ''); S.toast(m === 'sign_in' ? t('signIn') : m === 'limit' ? t('limit') : t('aiFail')); }
+  function aiErr(e) { var m = String(e && e.message || ''); if ((m === 'members_only' || m === 'sign_in') && W.StudioMember) return StudioMember.sheet('ai');   /* 3 Dec 2026: the full sheet, not a toast */ S.toast(m === 'sign_in' ? t('signIn') : m === 'limit' ? t('limit') : t('aiFail')); }
   function more(btn) {
     if (BUSY) return;
     /* 1 Dec 2026 (Emmanuel: "just like in Clips"): new words only on the ticked videos, each in its own place; empty places (up to nine) are
@@ -518,7 +518,8 @@
   }
   function cover(x, v, w, h, mirror) { var vw = v.videoWidth || w, vh = v.videoHeight || h, s = Math.max(w / vw, h / vh); x.save(); if (mirror) { x.translate(w, 0); x.scale(-1, 1); } x.drawImage(v, (w - vw * s) / 2, (h - vh * s) / 2, vw * s, vh * s); x.restore(); }
   function lang(s) { return /[äöüßÄÖÜ]|\b(ich|nicht|und|du|das|ist)\b/i.test(s) ? 'de-DE' : /[ñ¿¡]|\b(que|el|los|las|una|por)\b/i.test(s) ? 'es-ES' : (L === 'de' ? 'de-DE' : L === 'es' ? 'es-ES' : 'en-US'); }
-  function say(s) { try { var u = new SpeechSynthesisUtterance(s); u.lang = lang(s); u.rate = 0.95; W.speechSynthesis.cancel(); W.speechSynthesis.speak(u); } catch (e) { } }
+  function say(s) { if (W.StudioMember && StudioMember.ok() === false) return StudioMember.sheet('ai');   /* 3 Dec 2026: read-aloud is for members */
+    try { var u = new SpeechSynthesisUtterance(s); u.lang = lang(s); u.rate = 0.95; W.speechSynthesis.cancel(); W.speechSynthesis.speak(u); } catch (e) { } }
   var IC = {
     flip: '<svg viewBox="0 0 24 24"><path d="M4 9a8 8 0 0 1 14.5-3.5L20 7M20 3v4h-4M20 15a8 8 0 0 1-14.5 3.5L4 17M4 21v-4h4"/></svg>',
     flash: '<svg viewBox="0 0 24 24"><path d="M13 2 5 14h6l-1 8 8-12h-6z"/></svg>',

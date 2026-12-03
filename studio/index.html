@@ -400,6 +400,7 @@ html,body{overflow-x:clip!important}
 .vm-set{margin:8px 0;border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:0 12px}.vm-set>summary{min-height:46px;display:flex;align-items:center;font-weight:700;cursor:pointer;list-style:none}.vm-set>summary::-webkit-details-marker{display:none}.vm-set[open]{padding-bottom:10px}
 .lkbar{margin:0 0 12px}.lklist{margin:10px 0}.lk{padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08)}.lk span{opacity:.7;font-size:13px}.lk .btns{margin-top:6px}.lknew{margin:8px 0 12px;padding:10px;border-radius:12px;background:rgba(255,215,120,.08)}.lknew textarea{width:100%;min-height:84px;font-size:12px;word-break:break-all}
 /* 3 Dec 2026: Studio is open to browse; the full strategy of a video is for members (member.js gate inside the video page) */
+.pv-start{margin:4px 0 0;font-size:16px;line-height:1.45;color:var(--ink);-webkit-mask-image:linear-gradient(#000 40%,transparent);mask-image:linear-gradient(#000 40%,transparent)}.pv-more{display:flex;width:100%;min-height:50px;margin:10px 0 0;justify-content:center;align-items:center;font-size:16px}
 .pv-hook{margin:6px 0 10px;font-size:17px;line-height:1.35;font-weight:650}
 .pv-fade{position:relative;margin:4px 0 0;height:84px;overflow:hidden;-webkit-mask-image:linear-gradient(#000,transparent);mask-image:linear-gradient(#000,transparent)}.pv-fade i{display:block;height:12px;margin:10px 0;border-radius:6px;background:rgba(255,255,255,.14);filter:blur(3px)}.pv-fade i:nth-child(2){width:86%}.pv-fade i:nth-child(3){width:64%}
 .pv-gate{position:sticky;bottom:0;z-index:2;margin:6px -4px 0;padding:22px 18px calc(18px + env(safe-area-inset-bottom));border-radius:24px;text-align:center;background:rgba(12,19,34,.96);border:1px solid var(--line);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 -10px 40px rgba(0,0,0,.45)}
@@ -460,7 +461,7 @@ html,body{overflow-x:clip!important}
     lkRevoke: ['Turn off', 'Sperren', 'Desactivar'], lkRevokeQ: ['Turn this link off for good?', 'Diesen Link endgültig sperren?', '¿Desactivar este enlace para siempre?'], lkNone: ['No links yet.', 'Noch keine Links.', 'Aún no hay enlaces.'],
     agLoading: ['Loading…', 'Lädt…', 'Cargando…'], agLocked: ['The Agent file is private. Clients read it through their own link in their Sesame agent.', 'Die Agent-Datei ist privat. Kunden lesen sie über ihren eigenen Link in ihrem Sesame-Agenten.', 'El archivo del agente es privado. Los clientes lo leen con su propio enlace en su agente de Sesame.'],
     copyAgent: ['Copy for agent', 'Für Agent kopieren', 'Copiar para agente'], copy: ['Copy', 'Kopieren', 'Copiar'], copied: ['Copied ✓', 'Kopiert ✓', 'Copiado ✓'],
-    osF: ['Text on screen', 'Text auf dem Bildschirm', 'Texto en pantalla'], strategy: ['Strategy', 'Strategie', 'Estrategia'], why: ['Why it works', 'Warum es wirkt', 'Por qué funciona'], prev: ['‹ Previous', '‹ Zurück', '‹ Anterior'], next: ['Next ›', 'Weiter ›', 'Siguiente ›'],
+    osF: ['Text on screen', 'Text auf dem Bildschirm', 'Texto en pantalla'], strategy: ['Strategy', 'Strategie', 'Estrategia'], step1: ['1 step', '1 Schritt', '1 paso'], stepsN: ['{n} steps', '{n} Schritte', '{n} pasos'], readMore: ['Read more', 'Weiterlesen', 'Leer más'], why: ['Why it works', 'Warum es wirkt', 'Por qué funciona'], prev: ['‹ Previous', '‹ Zurück', '‹ Anterior'], next: ['Next ›', 'Weiter ›', 'Siguiente ›'],
     noTranscript: ['No transcript yet.', 'Noch kein Transkript.', 'Aún no hay transcripción.'], translating: ['Translating…', 'Übersetze…', 'Traduciendo…'], trFail: ['Could not translate. Try again.', 'Übersetzen ging nicht. Versuch es nochmal.', 'No se pudo traducir.'],
     addVideo: ['Add video', 'Video hinzufügen', 'Añadir vídeo'], addPrompt: ['Add prompt', 'Prompt hinzufügen', 'Añadir prompt'], hide: ['Hide', 'Verstecken', 'Ocultar'], show: ['Show again', 'Wieder zeigen', 'Mostrar'], del: ['Delete', 'Löschen', 'Eliminar'], prompt: ['Prompt', 'Prompt', 'Prompt'], selAll: ['Select all', 'Alle auswählen', 'Seleccionar todo'], confirmDelN: ['Delete {n} for good?', '{n} endgültig löschen?', '¿Eliminar {n} para siempre?'],
     link: ['TikTok or Instagram link (or many, one per line)', 'TikTok- oder Instagram-Link (oder viele, einer pro Zeile)', 'Enlace de TikTok o Instagram (o varios, uno por línea)'], creator: ['Creator', 'Creator', 'Creador'], viewsF: ['Views (e.g. 1.2M)', 'Aufrufe (z. B. 1.2M)', 'Vistas (p. ej. 1.2M)'],
@@ -490,7 +491,8 @@ html,body{overflow-x:clip!important}
     return Promise.resolve(legacy());
     function legacy() { try { var a = D.createElement('textarea'); a.value = text; a.setAttribute('readonly', ''); a.style.position = 'fixed'; a.style.opacity = '0'; D.body.appendChild(a); a.select(); a.setSelectionRange(0, text.length); var ok = D.execCommand('copy'); a.remove(); return !!ok; } catch (e) { return false; } }
   }
-  function toast(m) { var e = $('#toast'); e.textContent = m; e.classList.add('on'); clearTimeout(toast.k); toast.k = setTimeout(function () { e.classList.remove('on'); }, 2200); }
+  function toast(m) { if (!m) return; var e = $('#toast');   /* 3 Dec 2026: an empty message = the member sheet is already on screen */
+     e.textContent = m; e.classList.add('on'); clearTimeout(toast.k); toast.k = setTimeout(function () { e.classList.remove('on'); }, 2200); }
   function fallback(text) { $('#fbh').textContent = t('copyFail'); var a = $('#fbt'); a.value = text; $('#fbx').textContent = t('done'); $('#fb').classList.add('on'); setTimeout(function () { a.focus(); a.select(); }, 50); }
   $('#fbx').onclick = function () { $('#fb').classList.remove('on'); };
 
@@ -500,12 +502,13 @@ html,body{overflow-x:clip!important}
   function fmtViews(n) { return n >= 1e6 ? (Math.round(n / 1e5) / 10 + '').replace(/\.0$/, '') + 'M' : n >= 1e3 ? (Math.round(n / 100) / 10 + '').replace(/\.0$/, '') + 'K' : n ? String(n) : ''; }
   function videoLink(links) { for (var i = 0; i < links.length; i++) if (/vm\.tiktok\.com|tiktok\.com\/.+\/video\/|instagram\.com\/(reel|p)\//i.test(links[i])) return links[i]; return ''; }
   function builtinSwipe(c) {
-    var z = field(c, /^Zahlen/), vm = z.match(/([\d.,]+\s?[KM]?)\s*Views/i), m = c.title.match(/^(.*?)\s*\((@[^)]+)\)/), fl = field(c, /^Ablauf/);
-    return {id: c.id, builtin: true, link: videoLink(c.links), creator: m ? m[1] + ' ' + m[2] : c.title.split(':')[0], views: vm ? parseViews(vm[1]) : 0,
-      transcript: (field(c, /^Hook/) || field(c, /^Kopier das/)).replace(/^„|“$/g, ''), hook: field(c, /^Hook/).replace(/^„|“$/g, '') || c.title,
+    var z = field(c, /^Zahlen/), vm = z.match(/([\d.,]+\s?[KM]?)\s*Views/i), m = String(c.title || '').match(/^(.*?)\s*\((@[^)]+)\)/), fl = field(c, /^Ablauf/);
+    return {id: c.id, builtin: true, link: videoLink(c.links), creator: m ? m[1] + ' ' + m[2] : String(c.title || '').split(':')[0], views: vm ? parseViews(vm[1]) : 0,
+      transcript: (field(c, /^Hook/) || field(c, /^Kopier das/)).replace(/^„|“$/g, ''), hook: field(c, /^Hook/).replace(/^„|“$/g, '') || c.title || '',
       links: c.links || [], who: field(c, /^Creator/),
       strategy: fl ? fl.split('→').map(function (x) { return x.trim().replace(/^„|“$/g, ''); }).filter(Boolean) : [], why: field(c, /^Warum es wirkt/), thumb: ''};
   }
+  function builtinSw(c) { var o = builtinSwipe(c), pv = !FULL && DOC && DOC.pv && DOC.pv[c.id]; if (pv) for (var k in pv) o[k] = pv[k]; return o; }
   function builtinAgent(c) { var rx = field(c, /^Remix-Prompt/), ag = field(c, /^Agent-Ansicht/), cp = field(c, /^Kopier das/); return {id: c.id, builtin: true, title: c.title, text: [rx.replace(/^„|“$/g, ''), ag, rx ? '' : cp].filter(Boolean).join('\n\n')}; }
   function over(id) { DOC.items = DOC.items || {}; return DOC.items[id] || (DOC.items[id] = {}); }
   function merged(base) { var o = (DOC.items || {})[base.id]; if (!o) return base; var r = {}; for (var k in base) r[k] = base[k]; for (var k2 in o) r[k2] = o[k2]; return r; }
@@ -514,7 +517,7 @@ html,body{overflow-x:clip!important}
     /* 22 Nov 2026 (Emmanuel: "I should be able to delete any video ... permanently ... I don't want it reappearing"): a deleted
        built-in item is remembered on the server (items[id].gone) and never shown again, also not in edit mode */
     var keep = function (x) { return !x.gone; };
-    SW = cards.filter(function (c) { return c.area === 'swipe'; }).map(builtinSwipe).concat(DOC.swipe || []).map(merged).filter(keep);
+    SW = cards.filter(function (c) { return c.area === 'swipe'; }).map(builtinSw).concat(DOC.swipe || []).map(merged).filter(keep);
     /* 3 Dec 2026 (Emmanuel: clients' Sesame agents get the Agent file only while they pay): the cards live in public.agent_file_cards,
        which nobody can read directly. The owner gets them from agent_file_mine(); clients read them through their private link. */
     AG = PRIV.slice();
@@ -571,7 +574,8 @@ html,body{overflow-x:clip!important}
           (pli.length ? '<div class="grid">' + pli.map(tileHTML).join('') + '</div>' : '<div class="empty">' + esc(t('plEmpty')) + '</div>');
       } else if (pls.length && !EDIT && !Q) {
         var inAny = {}; pls.forEach(function (q) { (q.items || []).forEach(function (id) { inAny[id] = 1; }); });
-        var sec = function (id, name, xs) { return xs.length ? '<section class="pl"><button class="pl-h" ' + (id ? 'data-pl="' + esc(id) + '"' : 'disabled') + '><b>' + esc(name) + '</b><span>' + xs.length + (id ? ' ›' : '') + '</span></button><div class="pl-row">' + xs.map(tileHTML).join('') + '</div></section>' : ''; };
+        var ov = LVL() === 'over', top3 = function (xs) { return ov ? xs.filter(function (x) { return thumbOf(x); }).concat(xs.filter(function (x) { return !thumbOf(x); })).slice(0, 3) : xs; };   /* 3 Dec 2026: non-members see each playlist's top 3 */
+        var sec = function (id, name, xs) { return xs.length ? '<section class="pl"><button class="pl-h" ' + (id || ov ? 'data-pl="' + esc(id || '-') + '"' : 'disabled') + '><b>' + esc(name) + '</b><span>' + xs.length + (id || ov ? ' ›' : '') + '</span></button><div class="pl-row">' + top3(xs).map(tileHTML).join('') + '</div></section>' : ''; };
         $('#main').innerHTML = pls.map(function (q) { return sec(q.id, q.name, plItems(q)); }).join('') + sec('', t('plMore'), list.filter(function (x) { return !inAny[x.id]; }));
       } else {
       /* 23 Nov 2026 (Emmanuel: "in edit, I can see all the playlist names and they're just scattered around ... not organized or tucked
@@ -616,13 +620,14 @@ html,body{overflow-x:clip!important}
   function open(id, keep) {
     var list = cur(), i = -1; for (var k = 0; k < list.length; k++) if (list[k].id === id) i = k; if (i < 0) return; var x = list[i]; OPEN = x;
     var tr = TR[x.id], body;
-    if (TAB !== 'agent' && !FULL) {   /* 3 Dec 2026: not a member: title, thumbnail, the first steps, then the gate (member.js) */
-      var v0 = fmtViews(x.views), st0 = (x.strategy || []).slice(0, 2);
-      body = '<' + (x.link ? 'a href="' + esc(x.link) + '" target="_blank" rel="noopener noreferrer"' : 'div') + ' class="vid" aria-label="' + esc(t('original')) + '">' + cover(x) + (x.link && thumbOf(x) ? '<span class="play" aria-hidden="true">▶</span>' : '') + '</' + (x.link ? 'a' : 'div') + '>' +
+    if (TAB !== 'agent' && !FULL && !SHARED) { OPEN = null; if (window.StudioMember) StudioMember.sheet('view'); return; }   /* 3 Dec 2026 evening: no video pages without membership */
+    if (TAB !== 'agent' && !FULL) {   /* 3 Dec 2026 evening: through the owner's share link: creator, on-screen text, the start of the strategy, Read more. No play, no TikTok link. */
+      var v0 = fmtViews(x.views), st0 = (x.strategy || [])[0] || '', n0 = x.steps || (x.strategy || []).length;
+      body = '<div class="vid" aria-hidden="true">' + cover(x) + '</div>' +
         '<div class="who"><b>' + esc(x.creator) + '</b>' + (v0 ? '<small>' + esc(v0) + ' ' + esc(t('views')) + '</small>' : x.followers ? '<small>' + esc(fmtViews(x.followers)) + ' ' + esc(t('followers')) + '</small>' : '') + '</div>' +
         (x.hook ? '<p class="pv-hook">' + esc(x.hook) + '</p>' : '') +
-        (st0.length ? '<h3>' + esc(t('strategy')) + '</h3><ol class="steps">' + st0.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol>' : '') +
-        '<div class="pv-fade" aria-hidden="true"><i></i><i></i><i></i></div>' + (window.StudioMember ? StudioMember.gate(SHARED) : '');
+        (n0 ? '<h3>' + esc(t('strategy')) + ' · ' + esc(t(n0 === 1 ? 'step1' : 'stepsN').replace('{n}', n0)) + '</h3>' + (st0 ? '<p class="pv-start">' + esc(st0) + '…</p>' : '') : '') +
+        '<div class="pv-fade" aria-hidden="true"><i></i><i></i><i></i></div><button class="btn pri pv-more" data-a="more">' + esc(t('readMore')) + ' ›</button>';
     } else if (TAB !== 'agent') {
       var v = fmtViews(x.views), strat = tr && tr.strategy ? tr.strategy : x.strategy || [], why = tr && tr.why != null ? tr.why : x.why;
       body = '<' + (x.link ? 'a href="' + esc(x.link) + '" target="_blank" rel="noopener noreferrer"' : 'div') + ' class="vid" aria-label="' + esc(t('original')) + '">' + cover(x) + (x.link && thumbOf(x) ? '<span class="play" aria-hidden="true">▶</span>' : '') + '</' + (x.link ? 'a' : 'div') + '>' +
@@ -657,7 +662,7 @@ html,body{overflow-x:clip!important}
   function ai(payload, n) {
     n = n || 0;
     return ai1(payload).catch(function (e) {
-      var m = String(e && e.message || ''), again = n < 2 && !/^(limit|bad_link|bad_request|owner_only|too_long)$/.test(m);
+      var m = String(e && e.message || ''), again = n < 2 && !/^(limit|bad_link|bad_request|owner_only|too_long|members_only|sign_in)$/.test(m);
       if (!again) throw e;
       return new Promise(function (r) { setTimeout(r, n ? 4000 : 1500); }).then(function () { return ai(payload, n + 1); });
     });
@@ -679,14 +684,19 @@ html,body{overflow-x:clip!important}
   /* 3 Dec 2026 (Emmanuel: "Studio looks open ... paywall when they tap a video"): studio_config (full: transcripts, strategy, why) and
      studio_cards_full (the complete built-in cards) answer only members and the owner (FULL). Everyone else, signed out too, gets
      studio_preview(): titles, thumbnails, views, creators, playlists and the first 2 strategy steps (studio_open_preview_20261203.sql). */
-  var FULL = false, SHARED = /[?&]s=1(&|$)/.test(location.search);
+  /* 3 Dec 2026 evening (Emmanuel: "They can just steal from my swipe file... they don't even need me"): without membership the server
+     answers by level (studio_tighten_20261203.sql). Overview = playlist names, counts and thumbnails only; tapping anything asks to sign
+     in / become a member. A share link the owner made (?s=<key>, studio_share_new) = creator, on-screen text and the start of the
+     strategy with Read more. Neither gets the play button or the TikTok link. */
+  var FULL = false, SK = (location.search.match(/[?&]s=([a-f0-9]{32,80})(?:&|$)/) || [])[1] || '', SHARED = false, SHTK = '';
+  function LVL() { return FULL ? 'full' : DOC && DOC.level === 'share' ? 'share' : 'over'; }
   function tok() { var tk = PUBKEY; try { tk = (SB ? null : JSON.parse(localStorage.getItem('lowi.auth') || 'null').access_token) || tk; } catch (e) {}
     return SB ? SB.auth.getSession().then(function (r) { return r && r.data && r.data.session ? r.data.session.access_token : PUBKEY; }).catch(function () { return PUBKEY; }) : Promise.resolve(tk); }
   function rest(path, tk, body) { return fetch(SBURL + '/rest/v1/' + path, body ? {method: 'POST', headers: {apikey: PUBKEY, Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json'}, body: body, cache: 'no-store'} : {headers: {apikey: PUBKEY, Authorization: 'Bearer ' + tk}, cache: 'no-store'}).then(function (r) { return r.ok ? r.json() : null; }); }
   function loadDoc() { var empty = function () { return {v: 2, swipe: [], agent: [], items: {}}; };
     return tok().then(function (tk) { return rest('studio_config?id=eq.main&select=data', tk).then(function (rows) {
-      if (rows && rows[0] && rows[0].data) { FULL = true; return rows[0].data; } FULL = false; return rest('rpc/studio_preview', tk, '{}'); }); })
-      .then(function (d) { DOC = d && d.v === 2 ? d : empty(); }).catch(function () { DOC = empty(); }); }
+      if (rows && rows[0] && rows[0].data) { FULL = true; return rows[0].data; } FULL = false; return rest('rpc/studio_preview', tk, JSON.stringify({k: SK || null})); }); })
+      .then(function (d) { DOC = d && d.v === 2 ? d : empty(); SHARED = LVL() === 'share'; }).catch(function () { DOC = empty(); }); }
   function loadFull() { if (!FULL || !DATA) return Promise.resolve();
     return tok().then(function (tk) { return rest('studio_cards_full?select=id,card', tk); }).then(function (rows) { if (!rows || !rows.length) return; var by = {}; rows.forEach(function (r) { by[r.id] = r.card; });
       DATA.cards = DATA.cards.map(function (c) { return by[c.id] || c; }); }).catch(function () {}); }
@@ -694,7 +704,7 @@ html,body{overflow-x:clip!important}
   function checkOwner() {
     var has = false; try { has = !!localStorage.getItem('lowi.auth'); } catch (e) {} if (!has) { AGS = 'locked'; return render(); }
     loadScript('../vendor/supabase-2.117.3.js').then(function () { SB = window.supabase.createClient(SBURL, PUBKEY, {auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'lowi.auth', storage: window.localStorage}}); window.__studioSB = SB; if (window.StudioAcc) StudioAcc.cloud(SB); return SB.rpc('is_app_owner'); })
-      .then(function (r) { OWNER = !!(r && r.data === true); $('#editb').hidden = !OWNER; var ab = $('#aib'); if (ab && window.StudioAiUse) { ab.hidden = !OWNER; ab.textContent = StudioAiUse.label(); ab.onclick = StudioAiUse.open; }   /* 23 Nov 2026: ai-use.js */ if (OWNER) render();   /* 23 Nov 2026: shows the owner's + button */ return loadPriv(); }).catch(function () { AGS = 'locked'; render(); });
+      .then(function (r) { OWNER = !!(r && r.data === true); $('#editb').hidden = !OWNER; var ab = $('#aib'); if (ab && window.StudioAiUse) { ab.hidden = !OWNER; ab.textContent = StudioAiUse.label(); ab.onclick = StudioAiUse.open; }   /* 23 Nov 2026: ai-use.js */ if (OWNER) { render(); newShareKey(); }   /* 23 Nov 2026: shows the owner's + button */ return loadPriv(); }).catch(function () { AGS = 'locked'; render(); });
   }
   /* ---- 3 Dec 2026: the private Agent file and the clients' links (supabase/proposals/agent_client_links_20261203.sql) ---- */
   function loadPriv() { if (!SB) { AGS = 'locked'; return Promise.resolve(render()); }
@@ -812,6 +822,9 @@ html,body{overflow-x:clip!important}
       return privSave({p_id: aid, p_title: a.title, p_body: a.text}).then(function () { dlgClose(); if (OPEN) open(aid, true); }, function () {});
     }
   }
+  /* 3 Dec 2026 evening: the owner's links carry a fresh key (studio_share_new) so the friend gets the share preview; others share the plain page */
+  function newShareKey() { if (!SB || !OWNER) return; SB.rpc('studio_share_new').then(function (r) { if (r && typeof r.data === 'string') SHTK = r.data; }, function () {}); }
+  function shareUrl(id) { var k = SHTK; if (k) { SHTK = ''; newShareKey(); } return location.origin + location.pathname + (k ? '?s=' + k : '') + (id ? '#' + id : ''); }
   function share(url) {
     if (navigator.share) return navigator.share({title: 'LOWiSPIKE Studio', text: t('shareT'), url: url}).catch(function () {});
     copy(url).then(function (ok) { if (ok) toast(t('linkCopied')); else fallback(url); });
@@ -823,7 +836,7 @@ html,body{overflow-x:clip!important}
     if (b.dataset.tab) { TAB = b.dataset.tab; PL = ''; render(); return window.scrollTo(0, 0); }
     if (b.id === 'sortb') { SORT = SORT === 'views' ? 'new' : 'views'; return render(); }
     if (b.id === 'editb') { EDIT = !EDIT; SEL = {}; PL = ''; return render(); }
-    if (b.dataset.pl) { PL = b.dataset.pl; render(); return window.scrollTo(0, 0); }
+    if (b.dataset.pl) { if (TAB === 'swipe' && LVL() === 'over') return window.StudioMember && StudioMember.sheet('view'); PL = b.dataset.pl; render(); return window.scrollTo(0, 0); }
     if (b.hasAttribute('data-pl-back')) { PL = ''; return render(); }
     if (b.hasAttribute('data-pl-edit')) { PLOPEN = true; return plDlg(b.dataset.plEdit); }
     /* 22 Nov 2026 (Emmanuel: "when I click on edit, an X toggle where I can easily just mass delete things"): in Edit every tile has an X;
@@ -835,7 +848,7 @@ html,body{overflow-x:clip!important}
     if (b.dataset.sel === 'del') { var ids = Object.keys(SEL); if (!ids.length || !confirm(t('confirmDelN').replace('{n}', ids.length))) return;
       if (TAB === 'agent') return ids.reduce(function (p, id) { return p.then(function () { return privSave({p_id: id, p_delete: true}); }); }, Promise.resolve()).then(function () { SEL = {}; render(); }, function () {});
       ids.forEach(delOne); return save().then(function () { SEL = {}; rebuild(); render(); }, function () {}); }
-    if (b.id === 'share') return share(location.origin + location.pathname + '?s=1');
+    if (b.id === 'share') return share(shareUrl(''));
     if (b.id === 'linksb') return linksDlg();
     if (b.dataset.add === 'swipe') return swipeDlg();
     if (b.dataset.add === 'agent') return agentDlg();
@@ -844,7 +857,8 @@ html,body{overflow-x:clip!important}
     if (a === 'close') return close();
     if (a === 'prev') return step(-1);
     if (a === 'next') return step(1);
-    if (a === 'share') return share(location.origin + location.pathname + '?s=1#' + (x ? x.id : ''));
+    if (a === 'share') return share(shareUrl(x ? x.id : ''));
+    if (a === 'more') return window.StudioMember && StudioMember.sheet('view');
     if (!x) return;
     if (a === 'tr') { var bx = $('#trbox'); bx.hidden = !bx.hidden; b.setAttribute('aria-pressed', bx.hidden ? 'false' : 'true'); return; }
     if (a === 'lang') return translate(x, b);
@@ -872,7 +886,8 @@ html,body{overflow-x:clip!important}
   window.addEventListener('popstate', fromHash);
   window.StudioMemberReady = function () { var was = FULL; return loadDoc().then(loadFull).then(function () { if (DATA && FULL !== was) { rebuild(); render(); if (OPEN) open(OPEN.id, true); } }); };   /* 3 Dec 2026: member.js, after a payment or a free pass */
   window.StudioFull = function () { return FULL; };
-  Promise.all([fetch('cards.json', {cache: 'no-cache'}).then(function (r) { return r.json(); }), loadDoc()]).then(function (x) { DATA = x[0]; return loadFull(); }).then(function () { rebuild(); render(); var h = decodeURIComponent((location.hash || '').slice(1)); if (h && SW.some(function (x) { return x.id === h; })) SHARED = true; fromHash(); checkOwner(); })
+  window.StudioShared = function () { return SHARED; };
+  Promise.all([fetch('cards.json', {cache: 'no-cache'}).then(function (r) { return r.json(); }), loadDoc()]).then(function (x) { DATA = x[0]; return loadFull(); }).then(function () { rebuild(); render(); fromHash(); checkOwner(); })
     .catch(function () { $('#main').innerHTML = '<div class="empty">' + esc(t('none')) + '</div>'; });
 })();
 </script>

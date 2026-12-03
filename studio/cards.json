@@ -1,588 +1,283 @@
 {
- "title": "LOWiSPIKE Studio: Karten",
- "version": "2026-11-20.1",
- "intro": "Studio ist kein Kurs zum Lesen. Jede Karte hier ist etwas, das du oder dein Agent sofort kopieren und benutzen kannst: etwas nehmen, das schon funktioniert, für deine Marke, Nische und Stimme umbauen, posten. Gesichtslos (E1) kommt immer zuerst, alles darüber ist eine Wahl, keine Pflicht.",
- "stand": "Stand: 20. November 2026, erste Runde aus „Emans Wissensbasis“.",
- "legend": {
-  "Aufwand": "E1 Gesichtslos (Text auf dem Bild, B-Roll, Bildschirmaufnahme, KI-Bilder wie Axiom) · E2 Stimme (eigene oder KI-Stimme) · E3 Hände und Dinge im Bild, kein Gesicht · E4 Gesicht (in die Kamera reden, essen und reden, Reaktionen)",
-  "Bereich": "Start · Make · Swipe",
-  "Status": "Getestet · Nicht test-run · Geplant",
-  "Quellen-Kürzel": "[PB] Playbook „Stop inventing content ideas“ (Daily Selling OS) · [ESM] Notion „Effizienz-SM-Methode“ · [CAA] Creator Agency Autopilot · [VSF] Viral video swipe file (14 Videos) · [VAULT] The Vault File · [EMAN] Emans eigene Projekte",
-  "Wichtig": "Der Agent erstellt die Inhalte. Posten tust du selbst. Studio postet, plant oder veröffentlicht nichts von allein."
- },
- "swipeNote": "Zahlen aus den Quellen, nicht neu geprüft. Die Videos selbst habe ich nicht angeschaut: Hook und Ablauf stammen aus den Transkripten und Analysen in den Quellen. Jede Karte hat im Remix-Prompt eine gesichtslose Variante.",
- "groupNotes": {
-  "Creator nach Format (The Vault File)": "Deine Gruppen, unverändert. Follower-Zahlen von TikTok am 19. November 2026. Die Videos habe ich nicht angeschaut, das Format ist deine Einordnung."
- },
- "omitted": [
-  "MrBeast-Geschichte, „TikTok ist ein Casino“, Reflexionsfragen: Motivation, nichts zum Kopieren. Bleibt in der Wissensbasis.",
-  "Algorithmus-Stufen bis Stufe 8 und Ablauf-Grafik: Theorie, laut Kurs selbst „nur als Beispiel“.",
-  "Creator Agency Autopilot: Betriebsmodi, Befehle, Verhandlungsmatrix, Mail-Vorlagen: eigenes Produkt mit eigener Anleitung, hier nur die Preisformel (M14).",
-  "Werkzeugliste: nur Namen, keine Anleitung.",
-  "Sechs Playbook-Links ohne Transkript: noch kein Muster dokumentiert.",
-  "Acht Referenz-Analysen der Axiom-Videos: für Videos gemacht, noch nicht als Swipe-Karten eingeordnet."
- ],
- "originals": "Deine Originale bleiben vollständig in „Emans Wissensbasis“.",
- "cards": [
-  {
-   "id": "W1",
-   "area": "swipe",
-   "title": "Nick: tägliche Updates mit Autorität",
-   "effort": "E4 im Original · E1 als Remix",
-   "status": "Nicht test-run",
-   "fields": [
-    {
-     "label": "Hook (wörtlich)",
-     "text": "„Hey, my name is Nick. We make over $300,000 a month throughout my companies. And these are my daily updates…“"
-    },
-    {
-     "label": "Ablauf",
-     "text": "Wer er ist und warum zuhören → öffentliches Ziel: $300K auf $500K"
-    }
-   ],
-   "links": [
-    "https://youtu.be/dKkQjeWkwrU?is=_FcF8noMjNsB1c5b"
-   ],
-   "group": "Tägliche-Show-Vorbilder (Playbook)",
-   "preview": true
+  "title": "LOWiSPIKE Studio: Karten",
+  "version": "2026-11-20.1",
+  "intro": "Studio ist kein Kurs zum Lesen. Jede Karte hier ist etwas, das du oder dein Agent sofort kopieren und benutzen kannst: etwas nehmen, das schon funktioniert, für deine Marke, Nische und Stimme umbauen, posten. Gesichtslos (E1) kommt immer zuerst, alles darüber ist eine Wahl, keine Pflicht.",
+  "stand": "Stand: 20. November 2026, erste Runde aus „Emans Wissensbasis“.",
+  "legend": {
+    "Aufwand": "E1 Gesichtslos (Text auf dem Bild, B-Roll, Bildschirmaufnahme, KI-Bilder wie Axiom) · E2 Stimme (eigene oder KI-Stimme) · E3 Hände und Dinge im Bild, kein Gesicht · E4 Gesicht (in die Kamera reden, essen und reden, Reaktionen)",
+    "Bereich": "Start · Make · Swipe",
+    "Status": "Getestet · Nicht test-run · Geplant",
+    "Quellen-Kürzel": "[PB] Playbook „Stop inventing content ideas“ (Daily Selling OS) · [ESM] Notion „Effizienz-SM-Methode“ · [CAA] Creator Agency Autopilot · [VSF] Viral video swipe file (14 Videos) · [VAULT] The Vault File · [EMAN] Emans eigene Projekte",
+    "Wichtig": "Der Agent erstellt die Inhalte. Posten tust du selbst. Studio postet, plant oder veröffentlicht nichts von allein."
   },
-  {
-   "id": "W2",
-   "area": "swipe",
-   "title": "Trey: Aufbau ab null neben dem Job",
-   "effort": "E4 im Original · E1 als Remix",
-   "status": "Nicht test-run",
-   "fields": [
-    {
-     "label": "Hook (wörtlich)",
-     "text": "Bildschirmtext „Day 1 of building a dropshipping store until I hit $100K/month.“ · „My name is Trey. I’m 28, just moved to San Diego, and I work a hospitality job that pays the bills, but it isn’t the plan.“"
-    },
-    {
-     "label": "Ablauf",
-     "text": "Tag-1-Ziel als Text → Identität und aktuelle Lage"
-    }
-   ],
-   "links": [
-    "https://vm.tiktok.com/ZGd9osgT9/"
-   ],
-   "group": "Tägliche-Show-Vorbilder (Playbook)",
-   "preview": true
+  "swipeNote": "Zahlen aus den Quellen, nicht neu geprüft. Die Videos selbst habe ich nicht angeschaut: Hook und Ablauf stammen aus den Transkripten und Analysen in den Quellen. Jede Karte hat im Remix-Prompt eine gesichtslose Variante.",
+  "groupNotes": {
+    "Creator nach Format (The Vault File)": "Deine Gruppen, unverändert. Follower-Zahlen von TikTok am 19. November 2026. Die Videos habe ich nicht angeschaut, das Format ist deine Einordnung."
   },
-  {
-   "id": "W3",
-   "area": "swipe",
-   "title": "Nicole: Produkt-Reise ohne Angeberei",
-   "effort": "E4 im Original · E3 als Remix (Hände, Material)",
-   "status": "Nicht test-run",
-   "fields": [
+  "omitted": [
+    "MrBeast-Geschichte, „TikTok ist ein Casino“, Reflexionsfragen: Motivation, nichts zum Kopieren. Bleibt in der Wissensbasis.",
+    "Algorithmus-Stufen bis Stufe 8 und Ablauf-Grafik: Theorie, laut Kurs selbst „nur als Beispiel“.",
+    "Creator Agency Autopilot: Betriebsmodi, Befehle, Verhandlungsmatrix, Mail-Vorlagen: eigenes Produkt mit eigener Anleitung, hier nur die Preisformel (M14).",
+    "Werkzeugliste: nur Namen, keine Anleitung.",
+    "Sechs Playbook-Links ohne Transkript: noch kein Muster dokumentiert.",
+    "Acht Referenz-Analysen der Axiom-Videos: für Videos gemacht, noch nicht als Swipe-Karten eingeordnet."
+  ],
+  "originals": "Deine Originale bleiben vollständig in „Emans Wissensbasis“.",
+  "cards": [
     {
-     "label": "Hook (wörtlich)",
-     "text": "„I’m starting a clothing brand… Except… I’m not famous. So nobody’s really watching yet.“"
+      "id": "W1",
+      "area": "swipe",
+      "effort": "E4 im Original · E1 als Remix",
+      "status": "Nicht test-run",
+      "group": "Tägliche-Show-Vorbilder (Playbook)",
+      "preview": true,
+      "title": "",
+      "fields": [],
+      "links": []
     },
     {
-     "label": "Ablauf",
-     "text": "Unerwarteter Anti-Flex-Einstieg → ehrlicher Startpunkt"
+      "id": "W2",
+      "area": "swipe",
+      "effort": "E4 im Original · E1 als Remix",
+      "status": "Nicht test-run",
+      "group": "Tägliche-Show-Vorbilder (Playbook)",
+      "preview": true,
+      "title": "",
+      "fields": [],
+      "links": []
+    },
+    {
+      "id": "W3",
+      "area": "swipe",
+      "effort": "E4 im Original · E3 als Remix (Hände, Material)",
+      "status": "Nicht test-run",
+      "group": "Tägliche-Show-Vorbilder (Playbook)",
+      "preview": true,
+      "title": "",
+      "fields": [],
+      "links": []
+    },
+    {
+      "id": "W4",
+      "area": "swipe",
+      "effort": "E4 im Original · E2 als Remix",
+      "status": "Nicht test-run",
+      "group": "Tägliche-Show-Vorbilder (Playbook)",
+      "preview": true,
+      "title": "",
+      "fields": [],
+      "links": []
+    },
+    {
+      "id": "W5",
+      "area": "swipe",
+      "effort": "E4 kurz im Original, Rest ist die Arbeit · E1 als Remix",
+      "status": "Nicht test-run",
+      "group": "Tägliche-Show-Vorbilder (Playbook)",
+      "preview": true,
+      "title": "",
+      "fields": [],
+      "links": []
+    },
+    {
+      "id": "W6",
+      "area": "swipe",
+      "effort": "E2 (Stimme ist das Produkt)",
+      "status": "Nicht test-run",
+      "group": "Tägliche-Show-Vorbilder (Playbook)",
+      "preview": true,
+      "title": "",
+      "fields": [],
+      "links": []
+    },
+    {
+      "id": "W7",
+      "area": "swipe",
+      "effort": "E4 im Original (Talking Head, große Hook-Schrift) · E1 als Remix",
+      "status": "Nicht test-run",
+      "group": "Virale Hooks (Viral video swipe file)",
+      "preview": true,
+      "title": "",
+      "fields": [],
+      "links": []
+    },
+    {
+      "id": "W8",
+      "area": "swipe",
+      "effort": "E1 bis E2 machbar (Ergebnis zuerst)",
+      "status": "Nicht test-run",
+      "group": "Virale Hooks (Viral video swipe file)",
+      "preview": true,
+      "title": "",
+      "fields": [],
+      "links": []
+    },
+    {
+      "id": "W9",
+      "area": "swipe",
+      "effort": "E4 im Original · E1 als Remix",
+      "status": "Nicht test-run",
+      "group": "Virale Hooks (Viral video swipe file)",
+      "preview": true,
+      "title": "",
+      "fields": [],
+      "links": []
+    },
+    {
+      "id": "W10",
+      "area": "swipe",
+      "effort": "E4 im Original · E2 als Remix",
+      "status": "Nicht test-run",
+      "group": "Virale Hooks (Viral video swipe file)",
+      "preview": true,
+      "title": "",
+      "fields": [],
+      "links": []
+    },
+    {
+      "id": "W11",
+      "area": "swipe",
+      "effort": "E2 (B-Roll + Voiceover, nur kurzer Gesichts-Einstieg)",
+      "status": "Nicht test-run",
+      "group": "Virale Hooks (Viral video swipe file)",
+      "preview": true,
+      "title": "",
+      "fields": [],
+      "links": []
+    },
+    {
+      "id": "W12",
+      "area": "swipe",
+      "effort": "E4 im Original · E1 als Remix",
+      "status": "Nicht test-run",
+      "group": "Virale Hooks (Viral video swipe file)",
+      "preview": true,
+      "title": "",
+      "fields": [],
+      "links": []
+    },
+    {
+      "id": "W13",
+      "area": "swipe",
+      "effort": "E4 im Original · E1 als Remix (schnelle Textkarten)",
+      "status": "Nicht test-run",
+      "group": "Virale Hooks (Viral video swipe file)",
+      "preview": true,
+      "title": "",
+      "fields": [],
+      "links": []
+    },
+    {
+      "id": "W14",
+      "area": "swipe",
+      "effort": "E1 bis E2 machbar (KI-B-Roll + Erzählung)",
+      "status": "Nicht test-run",
+      "group": "Virale Hooks (Viral video swipe file)",
+      "preview": true,
+      "title": "",
+      "fields": [],
+      "links": []
+    },
+    {
+      "id": "W15",
+      "area": "swipe",
+      "effort": "E4 im Original (Greenscreen) · E2 als Remix",
+      "status": "Nicht test-run",
+      "group": "Virale Hooks (Viral video swipe file)",
+      "preview": true,
+      "title": "",
+      "fields": [],
+      "links": []
+    },
+    {
+      "id": "W16",
+      "area": "swipe",
+      "effort": "E4 im Original · E2 als Remix",
+      "status": "Nicht test-run",
+      "group": "Virale Hooks (Viral video swipe file)",
+      "preview": true,
+      "title": "",
+      "fields": [],
+      "links": []
+    },
+    {
+      "id": "W17",
+      "area": "swipe",
+      "effort": "E4 im Original · E1 als Remix",
+      "status": "Nicht test-run",
+      "group": "Virale Hooks (Viral video swipe file)",
+      "preview": true,
+      "title": "",
+      "fields": [],
+      "links": []
+    },
+    {
+      "id": "W18",
+      "area": "swipe",
+      "effort": "E4 im Original (Facecam über Bildern) · E2 als Remix",
+      "status": "Nicht test-run",
+      "group": "Virale Hooks (Viral video swipe file)",
+      "preview": true,
+      "title": "",
+      "fields": [],
+      "links": []
+    },
+    {
+      "id": "W19",
+      "area": "swipe",
+      "effort": "E4 im Original · E1 als Remix (Untertitel-Brocken)",
+      "status": "Nicht test-run",
+      "group": "Virale Hooks (Viral video swipe file)",
+      "preview": true,
+      "title": "",
+      "fields": [],
+      "links": []
+    },
+    {
+      "id": "W20",
+      "area": "swipe",
+      "effort": "E4 im Original · E2 als Remix",
+      "status": "Nicht test-run",
+      "group": "Virale Hooks (Viral video swipe file)",
+      "preview": true,
+      "title": "",
+      "fields": [],
+      "links": []
+    },
+    {
+      "id": "W21",
+      "area": "swipe",
+      "effort": "E1",
+      "status": "Nicht test-run",
+      "group": "Creator nach Format (The Vault File)",
+      "preview": true,
+      "title": "",
+      "fields": [],
+      "links": []
+    },
+    {
+      "id": "W22",
+      "area": "swipe",
+      "effort": "E2 als gesprochener Gedanke, E4 wenn mit Gesicht (nicht angeschaut)",
+      "status": "Nicht test-run",
+      "group": "Creator nach Format (The Vault File)",
+      "preview": true,
+      "title": "",
+      "fields": [],
+      "links": []
+    },
+    {
+      "id": "W23",
+      "area": "swipe",
+      "effort": "E2 bis E4 (nicht angeschaut)",
+      "status": "Nicht test-run",
+      "group": "Creator nach Format (The Vault File)",
+      "preview": true,
+      "title": "",
+      "fields": [],
+      "links": []
     }
-   ],
-   "links": [
-    "https://vm.tiktok.com/ZGd9oPUVY/"
-   ],
-   "group": "Tägliche-Show-Vorbilder (Playbook)",
-   "preview": true
-  },
-  {
-   "id": "W4",
-   "area": "swipe",
-   "title": "Tobi: Build in Public ohne feste Nische",
-   "effort": "E4 im Original · E2 als Remix",
-   "status": "Nicht test-run",
-   "fields": [
-    {
-     "label": "Hook (wörtlich)",
-     "text": "„My name is Tobi. I’m 23 years old, and I’m a software engineer at a startup that you’ve probably never heard of, but things are going to change.“"
-    },
-    {
-     "label": "Ablauf",
-     "text": "Bescheidener Einstieg → normaler Hintergrund"
-    }
-   ],
-   "links": [
-    "https://vm.tiktok.com/ZGd9oVvQf/"
-   ],
-   "group": "Tägliche-Show-Vorbilder (Playbook)",
-   "preview": true
-  },
-  {
-   "id": "W5",
-   "area": "swipe",
-   "title": "Kai: erster Kunde mit Arbeitsprobe",
-   "effort": "E4 kurz im Original, Rest ist die Arbeit · E1 als Remix",
-   "status": "Nicht test-run",
-   "fields": [
-    {
-     "label": "Hook (wörtlich)",
-     "text": "„Hey, my name’s Kai. I’m 18, I’m from the Philippines, and this is my first day of posting my edits to hopefully get my first client.“"
-    },
-    {
-     "label": "Ablauf",
-     "text": "Name, Alter, Ort → Tag-1-Ziel"
-    }
-   ],
-   "links": [
-    "https://vm.tiktok.com/ZGd9osgnP/"
-   ],
-   "group": "Tägliche-Show-Vorbilder (Playbook)",
-   "preview": true
-  },
-  {
-   "id": "W6",
-   "area": "swipe",
-   "title": "Jill: direkter Beweis eines Service",
-   "effort": "E2 (Stimme ist das Produkt)",
-   "status": "Nicht test-run",
-   "fields": [
-    {
-     "label": "Hook (wörtlich)",
-     "text": "„I’m a voiceover artist, and these are the three voices I get paid the most to do.“"
-    },
-    {
-     "label": "Ablauf",
-     "text": "Service nennen → drei bezahlte Beispiele versprechen"
-    }
-   ],
-   "links": [
-    "https://vm.tiktok.com/ZGd9oDgKw/"
-   ],
-   "group": "Tägliche-Show-Vorbilder (Playbook)",
-   "preview": true
-  },
-  {
-   "id": "W7",
-   "area": "swipe",
-   "title": "Ray Fu (@ray_fu): „3 Claude Plugins that you can sell for $5000“",
-   "effort": "E4 im Original (Talking Head, große Hook-Schrift) · E1 als Remix",
-   "status": "Nicht test-run",
-   "fields": [
-    {
-     "label": "Zahlen (aus der Quelle, nicht neu geprüft)",
-     "text": "215.4K Views, 15.8K Saves, 2,129 Shares"
-    },
-    {
-     "label": "Hook",
-     "text": "„3 Claude Plugins that you can sell for $5000“"
-    },
-    {
-     "label": "Ablauf",
-     "text": "„Specific income number + AI tool + simplified business opportunity“ → Liste mit drei Ideen"
-    }
-   ],
-   "links": [
-    "https://vm.tiktok.com/ZGdHC1g2J/"
-   ],
-   "group": "Virale Hooks (Viral video swipe file)",
-   "preview": true
-  },
-  {
-   "id": "W8",
-   "area": "swipe",
-   "title": "Dasha Chepizhko (@dashachepizhko): KI-Musik mit Suno",
-   "effort": "E1 bis E2 machbar (Ergebnis zuerst)",
-   "status": "Nicht test-run",
-   "fields": [
-    {
-     "label": "Zahlen (aus der Quelle, nicht neu geprüft)",
-     "text": "201.7K Views"
-    },
-    {
-     "label": "Hook",
-     "text": "„This music was created by AI specifically for this video.“"
-    },
-    {
-     "label": "Ablauf",
-     "text": "„Show impressive AI result first → reveal AI tool"
-    }
-   ],
-   "links": [
-    "https://vm.tiktok.com/ZGdHQwAUK/"
-   ],
-   "group": "Virale Hooks (Viral video swipe file)",
-   "preview": true
-  },
-  {
-   "id": "W9",
-   "area": "swipe",
-   "title": "Angel (@creativelyange): Jobsuche mit Claude Code",
-   "effort": "E4 im Original · E1 als Remix",
-   "status": "Nicht test-run",
-   "fields": [
-    {
-     "label": "Zahlen (aus der Quelle, nicht neu geprüft)",
-     "text": "550.9K Views, 33.5K Saves, 6,977 Shares (Account: 11.7K Follower)"
-    },
-    {
-     "label": "Hook",
-     "text": "„Someone just made a GitHub repo to apply to jobs for you“"
-    },
-    {
-     "label": "Ablauf",
-     "text": "„Unexpected AI automation → explain powerful workflow"
-    }
-   ],
-   "links": [
-    "https://vm.tiktok.com/ZGdHQKsJU/"
-   ],
-   "group": "Virale Hooks (Viral video swipe file)",
-   "preview": true
-  },
-  {
-   "id": "W10",
-   "area": "swipe",
-   "title": "GigaQian (@gigaqian): China-Vorhersage-Tool",
-   "effort": "E4 im Original · E2 als Remix",
-   "status": "Nicht test-run",
-   "fields": [
-    {
-     "label": "Zahlen (aus der Quelle, nicht neu geprüft)",
-     "text": "685.9K Views"
-    },
-    {
-     "label": "Hook",
-     "text": "„China now has a tool that takes information from everywhere and shows you the future“"
-    },
-    {
-     "label": "Ablauf",
-     "text": "„Crazy future-tech claim → underdog founder story"
-    }
-   ],
-   "links": [
-    "https://vm.tiktok.com/ZGdHQEVXn/"
-   ],
-   "group": "Virale Hooks (Viral video swipe file)",
-   "preview": true
-  },
-  {
-   "id": "W11",
-   "area": "swipe",
-   "title": "nateate (@nateate67): EUV-Maschine erklärt",
-   "effort": "E2 (B-Roll + Voiceover, nur kurzer Gesichts-Einstieg)",
-   "status": "Nicht test-run",
-   "fields": [
-    {
-     "label": "Zahlen (aus der Quelle, nicht neu geprüft)",
-     "text": "923.5K Views, 9,817 Shares"
-    },
-    {
-     "label": "Hook",
-     "text": "„This machine creates all the technology on Earth.“"
-    },
-    {
-     "label": "Ablauf",
-     "text": "„Massive claim → shocking technical explanation"
-    }
-   ],
-   "links": [
-    "https://vm.tiktok.com/ZGdHQwkxw/"
-   ],
-   "group": "Virale Hooks (Viral video swipe file)",
-   "preview": true
-  },
-  {
-   "id": "W12",
-   "area": "swipe",
-   "title": "justinbuilds.mov: Chrome installiert 4-GB-KI-Modell",
-   "effort": "E4 im Original · E1 als Remix",
-   "status": "Nicht test-run",
-   "fields": [
-    {
-     "label": "Zahlen (aus der Quelle, nicht neu geprüft)",
-     "text": "591.9K Views (Account: 10.5K Follower)"
-    },
-    {
-     "label": "Hook",
-     "text": "„Google Chrome just installed a four gigabyte AI model onto your computer without you knowing.“"
-    },
-    {
-     "label": "Ablauf",
-     "text": "„Hidden tech behavior → shocking implication"
-    }
-   ],
-   "links": [
-    "https://vm.tiktok.com/ZGdHCV8tX/"
-   ],
-   "group": "Virale Hooks (Viral video swipe file)",
-   "preview": true
-  },
-  {
-   "id": "W13",
-   "area": "swipe",
-   "title": "Sabrina Ramonov (@sabrina_ramonov): KI-Tools für jeden Zweck",
-   "effort": "E4 im Original · E1 als Remix (schnelle Textkarten)",
-   "status": "Nicht test-run",
-   "fields": [
-    {
-     "label": "Zahlen (aus der Quelle, nicht neu geprüft)",
-     "text": "250K Views"
-    },
-    {
-     "label": "Hook",
-     "text": "„Do you wanna save time? Use this.“"
-    },
-    {
-     "label": "Ablauf",
-     "text": "„Rapid utility questions → AI solution stacking"
-    }
-   ],
-   "links": [
-    "https://vm.tiktok.com/ZGdHXN8gS/"
-   ],
-   "group": "Virale Hooks (Viral video swipe file)",
-   "preview": true
-  },
-  {
-   "id": "W14",
-   "area": "swipe",
-   "title": "RealDenigma (@realdenigma): Toyotas Zukunftsstadt",
-   "effort": "E1 bis E2 machbar (KI-B-Roll + Erzählung)",
-   "status": "Nicht test-run",
-   "fields": [
-    {
-     "label": "Zahlen (aus der Quelle, nicht neu geprüft)",
-     "text": "1.9M Views (Account: 19.9K Follower)"
-    },
-    {
-     "label": "Hook",
-     "text": "„Toyota officially moved 2,000 people into a city of the future.“"
-    },
-    {
-     "label": "Ablauf",
-     "text": "„This sounds fake → reveal it’s real"
-    }
-   ],
-   "links": [
-    "https://vm.tiktok.com/ZGdHCpG5s/"
-   ],
-   "group": "Virale Hooks (Viral video swipe file)",
-   "preview": true
-  },
-  {
-   "id": "W15",
-   "area": "swipe",
-   "title": "nasir (@bynasiraziz): Pferdestärke ist geschönt",
-   "effort": "E4 im Original (Greenscreen) · E2 als Remix",
-   "status": "Nicht test-run",
-   "fields": [
-    {
-     "label": "Zahlen (aus der Quelle, nicht neu geprüft)",
-     "text": "1M Views (Account: 28.9K Follower)"
-    },
-    {
-     "label": "Hook",
-     "text": "„A horse can actually produce fifteen horsepower.“"
-    },
-    {
-     "label": "Ablauf",
-     "text": "„Common belief → contradiction"
-    }
-   ],
-   "links": [
-    "https://vm.tiktok.com/ZGdHCcnA5/"
-   ],
-   "group": "Virale Hooks (Viral video swipe file)",
-   "preview": true
-  },
-  {
-   "id": "W16",
-   "area": "swipe",
-   "title": "Deeptalkpodcast (@deeptalkpodcastt): 5 Eigenschaften eines guten Mannes",
-   "effort": "E4 im Original · E2 als Remix",
-   "status": "Nicht test-run",
-   "fields": [
-    {
-     "label": "Zahlen (aus der Quelle, nicht neu geprüft)",
-     "text": "800K Views (Account: 17.9K Follower)"
-    },
-    {
-     "label": "Hook",
-     "text": "„According to psychology, you recognize a truly good man by these five traits.“"
-    },
-    {
-     "label": "Ablauf",
-     "text": "„Psychology claim → rare personality traits"
-    }
-   ],
-   "links": [
-    "https://vm.tiktok.com/ZGdHXNaMw/"
-   ],
-   "group": "Virale Hooks (Viral video swipe file)",
-   "preview": true
-  },
-  {
-   "id": "W17",
-   "area": "swipe",
-   "title": "Your Chief AI Officer (@digitalsamaritan): „Claude woke up and chose violence today.“",
-   "effort": "E4 im Original · E1 als Remix",
-   "status": "Nicht test-run",
-   "fields": [
-    {
-     "label": "Zahlen (aus der Quelle, nicht neu geprüft)",
-     "text": "250K Views"
-    },
-    {
-     "label": "Hook",
-     "text": "„Claude woke up and chose violence today.“"
-    },
-    {
-     "label": "Ablauf",
-     "text": "„Urgent AI hook → rapid update breakdown"
-    }
-   ],
-   "links": [
-    "https://vm.tiktok.com/ZGdHC3AQc/"
-   ],
-   "group": "Virale Hooks (Viral video swipe file)",
-   "preview": true
-  },
-  {
-   "id": "W18",
-   "area": "swipe",
-   "title": "Designing Spaces (@dspacestv): Trampelpfade",
-   "effort": "E4 im Original (Facecam über Bildern) · E2 als Remix",
-   "status": "Nicht test-run",
-   "fields": [
-    {
-     "label": "Zahlen (aus der Quelle, nicht neu geprüft)",
-     "text": "6M Views, 77.8K Saves, 38.5K Shares"
-    },
-    {
-     "label": "Hook",
-     "text": "„A desire path is an unofficial trail that forms naturally from repeated foot traffic.“"
-    },
-    {
-     "label": "Ablauf",
-     "text": "„Name hidden phenomenon → show examples"
-    }
-   ],
-   "links": [
-    "https://vm.tiktok.com/ZGdHCTT5g/"
-   ],
-   "group": "Virale Hooks (Viral video swipe file)",
-   "preview": true
-  },
-  {
-   "id": "W19",
-   "area": "swipe",
-   "title": "Rickie Ho (@maisonrickie): Bourdieu und Eliten",
-   "effort": "E4 im Original · E1 als Remix (Untertitel-Brocken)",
-   "status": "Nicht test-run",
-   "fields": [
-    {
-     "label": "Zahlen (aus der Quelle, nicht neu geprüft)",
-     "text": "6M Views, 150.6K Saves"
-    },
-    {
-     "label": "Hook",
-     "text": "„The elite will never accept you, no matter what you do, and here's proof.“"
-    },
-    {
-     "label": "Ablauf",
-     "text": "„Bold societal claim → academic framework"
-    }
-   ],
-   "links": [
-    "https://vm.tiktok.com/ZGdHCtfQe/"
-   ],
-   "group": "Virale Hooks (Viral video swipe file)",
-   "preview": true
-  },
-  {
-   "id": "W20",
-   "area": "swipe",
-   "title": "Frank Niu (@frankniu): Pokémon im Gehirn",
-   "effort": "E4 im Original · E2 als Remix",
-   "status": "Nicht test-run",
-   "fields": [
-    {
-     "label": "Zahlen (aus der Quelle, nicht neu geprüft)",
-     "text": "24.2K Views (Account: 961.4K Follower)"
-    },
-    {
-     "label": "Hook",
-     "text": "„You play Pokémon as a kid, you have a tiny region in your brain that is specifically dedicated to Pokémon.“"
-    },
-    {
-     "label": "Ablauf",
-     "text": "„Unexpected fact → scientific study"
-    }
-   ],
-   "links": [
-    "https://vm.tiktok.com/ZGdHCWSc5/"
-   ],
-   "group": "Virale Hooks (Viral video swipe file)",
-   "preview": true
-  },
-  {
-   "id": "W21",
-   "area": "swipe",
-   "title": "Text on screen Tweeters",
-   "effort": "E1",
-   "status": "Nicht test-run",
-   "fields": [
-    {
-     "label": "Creator",
-     "text": "@mid.20s „Maxi“, 963K Follower, 5.480 Videos"
-    }
-   ],
-   "links": [
-    "https://www.tiktok.com/@mid.20s?_r=1&_t=ZG-9BX9xDz2U1A"
-   ],
-   "group": "Creator nach Format (The Vault File)",
-   "preview": true
-  },
-  {
-   "id": "W22",
-   "area": "swipe",
-   "title": "The Spoken Tweeters",
-   "effort": "E2 als gesprochener Gedanke, E4 wenn mit Gesicht (nicht angeschaut)",
-   "status": "Nicht test-run",
-   "fields": [
-    {
-     "label": "Creator",
-     "text": "@ddp8792 „Davi“ (3,4 Mio. Follower) · @ant_on_knee „anthony hui“ (260K) · @yourgirisfavorite „Girls Favorite Woo“ (618K) · @bkharthun „Toon“ (261K) · @imjustkesha7 „imjustkesha“ (396K) · @eaphiri „Aaron“ (408K) · @yourjimbff „Yusuf Richardson“ (306K), Video 21 Sek., 1,4 Mio. Aufrufe"
-    }
-   ],
-   "links": [
-    "https://www.tiktok.com/@ddp8792?_r=1&_t=ZG-9BOBThZpH3h",
-    "https://www.tiktok.com/@ant_on_knee?_r=1&_t=ZG-9BOBVlU8twv",
-    "https://www.tiktok.com/@yourgirisfavorite?_r=1&_t=ZG-9BOBa3Malrl",
-    "https://www.tiktok.com/@bkharthun?_r=1&_t=ZG-9BOBXn33Zir",
-    "https://www.tiktok.com/@imjustkesha7?_r=1&_t=ZG-9BOBwMKqSmn",
-    "https://www.tiktok.com/@eaphiri?_r=1&_t=ZG-9BODZLVfOhE",
-    "https://vm.tiktok.com/ZGdXxWPDQ/"
-   ],
-   "group": "Creator nach Format (The Vault File)",
-   "preview": true
-  },
-  {
-   "id": "W23",
-   "area": "swipe",
-   "title": "The intellectual Tweeters",
-   "effort": "E2 bis E4 (nicht angeschaut)",
-   "status": "Nicht test-run",
-   "fields": [
-    {
-     "label": "Creator",
-     "text": "@therealniccoy (493K) · @theliberationprotocol „cypherian“ (90K), Video 2 Min. 35 Sek., 750K Aufrufe, „Learn how to engage people with stories.“ · @thegreygame_ „ddgrey10“ (113K)"
-    }
-   ],
-   "links": [
-    "https://www.tiktok.com/@therealniccoy?_r=1&_t=ZG-9BOG4cVJuAy",
-    "https://vm.tiktok.com/ZGdX9rTmv/",
-    "https://www.tiktok.com/@thegreygame_?_r=1&_t=ZG-9BOKBoL6JTl"
-   ],
-   "group": "Creator nach Format (The Vault File)",
-   "preview": true
-  }
- ],
- "agent_file": "The Agent file cards moved to Supabase (public.agent_file_cards, read only through agent_file / agent_file_mine). See supabase/proposals/agent_client_links_20261203.sql.",
- "full": "Only the preview of each card is public (hook, numbers, first 2 steps). The complete cards live in Supabase (public.studio_cards_full, members and owner only). See supabase/proposals/studio_open_preview_20261203.sql."
+  ],
+  "agent_file": "The Agent file cards moved to Supabase (public.agent_file_cards, read only through agent_file / agent_file_mine). See supabase/proposals/agent_client_links_20261203.sql.",
+  "full": "Only the preview of each card is public (hook, numbers, first 2 steps). The complete cards live in Supabase (public.studio_cards_full, members and owner only). See supabase/proposals/studio_open_preview_20261203.sql."
 }

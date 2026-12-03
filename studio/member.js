@@ -37,7 +37,12 @@
     remove: ['Free access on · remove', 'Gratis frei · entfernen', 'Acceso gratis · quitar'],
     paid: ['Paid', 'Bezahlt', 'Pagado'],
     close: ['Close', 'Schließen', 'Cerrar'],
-    noName: ['No name yet', 'Noch kein Name', 'Sin nombre']
+    noName: ['No name yet', 'Noch kein Name', 'Sin nombre'],
+    vTitle: ['Sign in or register to view more', 'Melde dich an oder registriere dich, um mehr zu sehen', 'Inicia sesión o regístrate para ver más'],
+    vBody: ['Members see every video, the full strategy and the transcript.', 'Mitglieder sehen jedes Video, die ganze Strategie und das Transkript.', 'Los miembros ven cada vídeo, la estrategia completa y la transcripción.'],
+    aTitle: ['Sign in or register to use the AI', 'Melde dich an oder registriere dich, um die KI zu nutzen', 'Inicia sesión o regístrate para usar la IA'],
+    aBody: ['New texts, Generate, AI pictures and read-aloud are for members.', 'Neue Texte, Generieren, KI-Bilder und Vorlesen sind für Mitglieder.', 'Textos nuevos, Generar, imágenes con IA y lectura en voz alta son para miembros.'],
+    notNow: ['Not now', 'Jetzt nicht', 'Ahora no']
   };
   function t(k, p) { var a = TX[k]; return String(a[L === 'de' ? 1 : L === 'es' ? 2 : 0]).replace('{p}', p || ''); }
   function eur(c) { var n = (c || 0) / 100; try { return n.toLocaleString(L === 'de' ? 'de-DE' : L === 'es' ? 'es-ES' : 'en-IE', {style: 'currency', currency: 'EUR', minimumFractionDigits: n % 1 ? 2 : 0}); } catch (e) { return '€' + n; } }
@@ -53,7 +58,29 @@
     return '<div class="pv-gate" id="mgate" role="region" aria-labelledby="mgh"><div class="ml-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></div>' +
       '<h2 id="mgh">' + esc(h) + '</h2><p class="ml-body">' + esc(body) + '</p>' + btns + (MSG ? '<p class="ml-note">' + esc(MSG) + '</p>' : '') + '</div>';
   }
-  function redraw() { var g = D.getElementById('mgate'); if (!g) return; var shared = g.getAttribute('data-shared') === '1'; var w = D.createElement('div'); w.innerHTML = gate(shared); var n = w.firstChild; n.setAttribute('data-shared', shared ? '1' : '0'); g.replaceWith(n); }
+  /* 3 Dec 2026 evening (Emmanuel: a proper full sheet, not the small toast): one sheet on screen for "view more" and for the AI */
+  var MEM = null, SK = 'view';
+  function sheetHTML() {
+    var price = CENTS ? eur(CENTS) : '', ai = SK === 'ai', shared = !ai && W.StudioShared && W.StudioShared(), h, body, btns;
+    if (!SIGNED) { h = t(ai ? 'aTitle' : 'vTitle'); body = t(ai ? 'aBody' : 'vBody'); btns = '<a class="ml-go" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="../">' + esc(t('sGo')) + '</a>'; }
+    else if (shared) { h = t('pTitle'); body = t('pBody'); btns = '<button class="ml-go" data-mg="buy"' + (BUSY ? ' disabled' : '') + '>' + esc(BUSY ? t('opening') : price ? t('orBuy', price) : t('go')) + '</button>'; }
+    else { h = t('title'); body = t(ai ? 'aBody' : 'full'); btns = (price ? '<p class="ml-price">' + esc(t('per', price)) + '</p>' : '') + '<button class="ml-go" data-mg="buy"' + (BUSY || !DONE ? ' disabled' : '') + '>' + esc(BUSY ? t('opening') : DONE ? t('go') : t('checking')) + '</button>'; }
+    return '<div class="ml-card" role="dialog" aria-modal="true" aria-labelledby="mlh"><div class="ml-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></div>' +
+      '<h1 id="mlh">' + esc(h) + '</h1><p class="ml-body">' + esc(body) + '</p>' + btns + (MSG ? '<p class="ml-note">' + esc(MSG) + '</p>' : '') + '<button class="ml-back" data-mg="x" style="background:none;border:0;font:inherit;cursor:pointer">' + esc(t('notNow')) + '</button></div>';
+  }
+  function sheet(kind) { SK = kind === 'ai' ? 'ai' : 'view'; MSG = ''; var m = D.getElementById('mlock'); if (!m) { m = D.createElement('div'); m.id = 'mlock'; D.body.appendChild(m); }
+    m.hidden = false; m.innerHTML = sheetHTML(); var g = m.querySelector('.ml-go'); if (g) try { g.focus(); } catch (e) {} }
+  function sheetRedraw() { var m = D.getElementById('mlock'); if (m && !m.hidden) m.innerHTML = sheetHTML(); }
+  D.addEventListener('click', function (e) { var m = D.getElementById('mlock'); if (!m || m.hidden) return; if (e.target === m || e.target.closest('[data-mg="x"]')) { e.preventDefault(); m.hidden = true; } }, true);
+  /* the AI (studio-ai, ai-media) answers members and the owner only; the server checks too. Non-members get the sheet, no call. */
+  var F0 = W.fetch && W.fetch.bind(W);
+  function aiCall(u, init) { if (!/\/functions\/v1\/(studio-ai|ai-media)(\?|$)/.test(u)) return false; var a = ''; try { a = JSON.parse(init && init.body || '{}').action || ''; } catch (e) {} return a !== 'profile' && a !== 'credits'; }
+  function denied(st) { return new Response(JSON.stringify({ok: false, error: st === 401 ? 'sign_in' : 'members_only'}), {status: st, headers: {'Content-Type': 'application/json'}}); }
+  if (F0) W.fetch = function (u, init) { var url = typeof u === 'string' ? u : u && u.url || '';
+    if (!aiCall(url, init)) return F0(u, init);
+    if (MEM === false) { sheet('ai'); return Promise.resolve(denied(SIGNED ? 403 : 401)); }
+    return F0(u, init).then(function (r) { if (r.status === 403 || r.status === 401) r.clone().json().then(function (j) { if (j && (j.error === 'members_only' || j.error === 'sign_in')) { if (j.error === 'sign_in') SIGNED = false; MEM = false; sheet('ai'); } }, function () {}); return r; }); };
+  function redraw() { sheetRedraw(); var g = D.getElementById('mgate'); if (!g) return; var shared = g.getAttribute('data-shared') === '1'; var w = D.createElement('div'); w.innerHTML = gate(shared); var n = w.firstChild; n.setAttribute('data-shared', shared ? '1' : '0'); g.replaceWith(n); }
   D.addEventListener('click', function (e) { var b = e.target.closest('[data-mg="buy"]'); if (b) { e.preventDefault(); buy(); } }, true);
   function session() {   /* the Studio's own Supabase client (index.html sets window.__studioSB), so tokens are refreshed in one place */
     if (!SIGNED) return Promise.resolve(null);
@@ -65,11 +92,11 @@
       .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j && j.error || 'http'); return j; }); });
   }
   function check() {
-    call({action: 'status'}).then(function (j) { CENTS = j.cents || 0; DONE = true;
+    call({action: 'status'}).then(function (j) { CENTS = j.cents || 0; DONE = true; MEM = !!(j.member || j.owner);
       if (j.member || j.owner) { var p = j.refresh && SBC ? SBC.auth.refreshSession().catch(function () {}) : Promise.resolve(); p.then(function () { if (W.StudioMemberReady) W.StudioMemberReady(); }); }
       if (/^#member-ok$/.test(location.hash)) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
       if (j.owner) adminButton(); redraw(); })
-      .catch(function (e) { DONE = true; if (String(e && e.message) === 'sign_in') SIGNED = false; redraw(); });
+      .catch(function (e) { DONE = true; if (String(e && e.message) === 'sign_in') { SIGNED = false; MEM = false; } redraw(); });
   }
   function buy() {
     if (BUSY) return; BUSY = true; MSG = ''; redraw();
@@ -101,6 +128,6 @@
     call({action: 'users'}).then(function (j) { US = (j.users || []).sort(function (a, b) { return (b.grant - a.grant) || String(a.name || a.email).localeCompare(String(b.name || b.email)); }); list(); })
       .catch(function () { D.getElementById('mll').innerHTML = '<p class="ml-msg">' + esc(t('fail')) + '</p>'; });
   }
-  W.StudioMember = {check: check, gate: function (shared) { return gate(shared).replace('id="mgate"', 'id="mgate" data-shared="' + (shared ? 1 : 0) + '"'); }};
+  W.StudioMember = {check: check, sheet: sheet, ok: function () { return MEM; }, gate: function (shared) { return gate(shared).replace('id="mgate"', 'id="mgate" data-shared="' + (shared ? 1 : 0) + '"'); }};
   check();
 })();

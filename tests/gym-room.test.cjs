@@ -16,7 +16,7 @@ test('the Move screen is a gym: a mirror and machines as the buttons, one card w
   assert.match(out, /data-mv="quick" data-fmt="desk" data-min="10"/, 'just ate: one button');
   for (const [k, v] of Object.entries(G._S)) assert.ok(v.length === 3 && v.every(Boolean), k);
   const h = R('index.html');
-  assert.match(h, /if \(GYM\) \{ s\.classList\.add\("gym"\); h \+= LowiGym\.html\(/);
+  assert.match(h, /s\.classList\.add\("gym"\); h \+= LowiGym\.html\(/);
   assert.match(h, /<script src="gym-room\.js\?v=/); assert.match(R('sw.js'), /"gym-room\.css", "gym-room\.js"/);
   assert.match(R('gym-room.css'), /#mv-screen\.gym \{ background: radial-gradient\(90% 50% at 50% 0%, #2a2219 0%, #15120e 55%, #0a0908 100%\)/, 'the kitchen\'s own background');
 });
@@ -32,7 +32,7 @@ test('Android: no live blur, the 3D world sleeps under the kitchen and a workout
 // steps and history are four brass buttons on the gym's shelf, each opening its own card.
 test('the gym page ends with the shelf: no session list, no loose cards below', () => {
   const h = R('index.html'), g = R('gym-room.js');
-  assert.match(h, /if \(!GYM\) h \+= '<div class="mv-quick">'/, 'no second list of sessions in the gym');
+  assert.ok(!h.includes('<div class="mv-quick">'), 'no second list of sessions in the gym (4 Dec 2026: the old list is deleted)');
   assert.match(h, /s\.innerHTML = '<div class="stack">' \+ h \+ LowiGym\.shelf\(\{/); assert.match(h, /LowiGym\.after\(s\); return; \}/);
   for (const k of ['gear', 'book', 'steps', 'history']) assert.match(g, new RegExp("\\['gear', 'book', 'steps', 'history'\\]"), k);
   assert.match(g, /function openDrawer\(k\)/); assert.match(g, /function after\(s\)/);

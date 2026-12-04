@@ -26,7 +26,7 @@ test('Move controls build their aria-label in the user\'s language', () => {
     'function sheet(title, body, foot){ const h = H(); if (!h) return; h.openSheet(\'<button class="xbtn" data-act="close-sheet" aria-label="Close"']) {
     assert.ok(!html.includes(lit), 'still English: ' + lit);
   }
-  for (const lab of ['Back', 'Minutes', 'Equipment', 'Safety', 'Learn while you move', 'Close']) {
+  for (const lab of ['Back', 'Equipment', 'Safety', 'Learn while you move', 'Close']) {  /* 4 Dec 2026: the old Minutes row went with the old Move list */
     assert.ok(html.includes('aria-label="\' + (window.LowiLang ? LowiLang.t("' + lab + '")'), lab + ' does not go through LowiLang');
     assert.ok(has(lab), 'no de/es row for ' + lab);
   }

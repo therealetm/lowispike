@@ -9,11 +9,19 @@ const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const F = require('../move-bubble.js');
 const S = require('../tutorial-steps.js');
 
-test('Move page: the Mirror hero is the first card, before the quick session; the old mid-page strip is gone', () => {
+test('Move page (4 Dec 2026): the workout room is the only screen; the old Move list is gone; the door is Workout Lab', () => {
     const html = read('index.html');
-    const i = html.indexOf('h += LowiMirror.heroHTML()'), j = html.indexOf('<div class="card goldline mv-hero">');
-    assert.ok(i > 0 && j > 0 && i < j, 'hero before the quick-session card');
-    assert.ok(/LowiMirror && !LowiMirror\.heroHTML \? LowiMirror\.stripHTML\(\)/.test(html), 'the strip only shows as a fallback');
+    const fn = html.slice(html.indexOf('function renderScreen(){'), html.indexOf('const SAFETY'));
+    assert.ok(fn.includes('LowiGym.html(') && fn.includes('LowiGym.shelf('), 'the gym draws the page');
+    for (const old of ['class="card goldline mv-hero"', 'Or tap one to start now', 'rings(112', 'LowiMirror.heroHTML()']) assert.ok(!fn.includes(old), 'old list gone: ' + old);
+    assert.ok(/setTimeout\(\(\) => \{ if \(\$\("#mv-screen"\)\) renderScreen\(\); \}, 150\)/.test(fn), 'waits for the gym instead of drawing the old list');
+});
+
+test('Move door (4 Dec 2026): installs and opens as Workout Lab, straight into the workout room', () => {
+    const html = read('index.html'), short = read('move/index.html');
+    assert.ok(html.includes('move:["Workout Lab","move"]'), 'the Move door is named Workout Lab and opens the move tab (the gym)');
+    assert.strictEqual(JSON.parse(read('doors/move.webmanifest')).short_name, 'Workout Lab');
+    assert.ok(short.includes('content="Workout Lab"') && short.includes('?door=move'), 'short link: home-screen name and target');
 });
 
 test('hero card: Start opens Mirror, three languages, One UI glass, still with Reduce Motion', () => {

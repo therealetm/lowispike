@@ -26,16 +26,7 @@ test('Move: the picker ships, loaded and precached', () => {
     assert.ok(sw.includes('"move-durations.css"'));
 });
 
-test('Move: seven standard lengths, one centred group, the chosen one announced', () => {
-    const html = read('index.html');
-    const line = html.split('\n').find(l => l.includes('data-mv="mins"'));
-    assert.ok(line.includes('[5, 10, 15, 20, 30, 45, 60]'));
-    assert.ok(line.includes('mv-mins r3w-mins mvd" role="group"'));
-    assert.ok(line.includes('aria-pressed="\' + (M.mins === n) + \'"'));
-    assert.ok(line.includes('<b>\' + n + \'</b><small>min</small>'));
-    /* the picker comes after Start in the same hero, in the normal flow */
-    assert.ok(line.indexOf('mv-mins') > 0 && html.indexOf('class="btn primary mv-go"') < html.indexOf('mv-mins r3w-mins mvd'));
-});
+/* 4 Dec 2026: the old Move list (and its 5-60 min row) is deleted; the gym card has its own big time buttons (tests/gym-room.test.cjs). */
 
 test('Move: clean, centred, never cramped, never over Start', () => {
     const css = read('move-durations.css');

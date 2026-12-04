@@ -97,7 +97,7 @@ P.remove=function(){for(let i=0;i<arguments.length;i++)if(this.contains(argument
 <script>/* 4 Dec 2026 (Emmanuel: "every bubble ... its own app"): the app opened as one door (?door=kitchen|move|chat|gap|sleep|water|companion; Companion = the living world with Misty).
    Picked here, before anything draws, so Add to Home Screen saves THAT door: its own name, icon and manifest (own id and start URL).
    goTab asks LowiDoor.route, so every way back to the world lands on the door's own page. door-mode.js does the rest. */
-(function(){var DOORS={kitchen:["Kitchen","shelf"],move:["Move","move"],chat:["Chat","foryou"],gap:["Gap","profile"],sleep:["Sleep","profile"],water:["Water","profile"],companion:["Companion","home"]};
+(function(){var DOORS={kitchen:["Kitchen","shelf"],move:["Workout Lab","move"],chat:["Chat","foryou"],gap:["Gap","profile"],sleep:["Sleep","profile"],water:["Water","profile"],companion:["Companion","home"]};
 var k="",sa=false;try{sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches));}catch(e){}
 try{var p=new URLSearchParams(location.search);if(p.has("door"))k=p.get("door")||"";else if(sa)k=sessionStorage.getItem("lowi.door")||"";}catch(e){}
 if(!Object.prototype.hasOwnProperty.call(DOORS,k)){try{sessionStorage.removeItem("lowi.door");}catch(e){}return;}
@@ -6488,22 +6488,14 @@ function showTab(){ const t = $("#tab-move"); if (!t) { open(); return; } const 
 function close(){ const s = $("#mv-screen"); if (!s || s.classList.contains("tabmode") || !s.classList.contains("on")) return; /* BH-060 */ try { const F = window.LowiFreshScrim; if (F && F.closed) F.closed(s); } catch(e){} s.classList.remove("on"); }  /* Oct 21 (no-menubar): goTab calls this on every page change; it no longer re-renders Home (goTab re-renders a cached Home only if S changed) */
 function renderScreen(){
   const s = screenEl(), mm = movedMin(), st = stepsOn(), sk = moveStreak(), meal = mealWaiting(), plan = build(M.fmt, M.mins);
-  let h = '<div class="mv-head"><button class="mv-back" data-mv="close" aria-label="' + (window.LowiLang ? LowiLang.t("Back") : "Back") + '">' + IC.back + '</button><div style="flex:1"><div class="h1">Move</div></div></div>';
+  let h = '<div class="mv-head"><button class="mv-back" data-mv="close" aria-label="' + (window.LowiLang ? LowiLang.t("Back") : "Back") + '">' + IC.back + '</button><div style="flex:1"><div class="h1">' + (window.LowiDoor && LowiDoor.id === "move" ? "Workout Lab" : "Move") + '</div></div></div>';
   /* 29 Nov 2026 (Emmanuel: "Make it look like an actual gym. Gamify it just like you gamified the kitchen"): the gym (gym-room.js) replaces
      the Mirror card, the session card and the session tiles: the mirror and the machines are the buttons. */
-  const GYM = !!(window.LowiGym && LowiGym.html);
-  if (GYM) { s.classList.add("gym"); h += LowiGym.html({name:k => fmtName(k), mins:M.mins, moved:mm, goal:MOVE_GOAL_MIN, streak:(sk && typeof sk === "object" ? +sk.n || 0 : +sk || 0), days:weekDots(), meal:!!meal, hinge:!!window.LowiMirrorHinge}); } else s.classList.remove("gym");
-  /* Oct 22 2026 (Emmanuel: "Move the mirror mode more up ... the most impressive part in the whole app"): Mirror mode is the hero, first card on the page (mirror-move.js heroHTML) */
-  if (!GYM && window.LowiMirror && LowiMirror.heroHTML) h += LowiMirror.heroHTML();
-  /* then the quick session: Start is one tap, no reading first. */
-  if (!GYM) h += '<div class="card goldline mv-hero"><div class="mv-row" style="gap:12px"><span class="mv-ic">' + IC[M.fmt] + '</span><div style="flex:1;min-width:0"><div class="tiny gold">' + esc(FORMATS[M.fmt].tag) + '</div><div class="h3 mv-hero-n">' + esc(fmtName(M.fmt)) + '</div></div></div>' +
-    '<button class="btn primary mv-go" data-mv="start">' + IC.play.replace("<svg", '<svg width="22" height="22"') + ' Start ' + M.mins + '-min ' + esc(fmtName(M.fmt)) + '</button>' +
-    '<div class="mv-row mv-mins r3w-mins mvd" role="group" aria-label="' + (window.LowiLang ? LowiLang.t("Minutes") : "Minutes") + '">' + [5, 10, 15, 20, 30, 45, 60].map(n => '<button class="chip' + (M.mins === n ? " on" : "") + '" data-mv="mins" data-n="' + n + '" aria-pressed="' + (M.mins === n) + '" aria-label="' + n + ' min"><b>' + n + '</b><small>min</small></button>').join("") + '</div>' +
-    '<div class="small dim mv-hero-sub">Live body science while you move.</div></div>';
-  /* other sessions: tap one and it starts */
-  if (!GYM) h += '<div class="mv-quick">' + (GYM ? '<div class="mv-fmts" hidden>' : '<div class="tiny dim mv-quick-h">Or tap one to start now</div><div class="mv-fmts">') + Object.keys(FORMATS).filter(k => k !== M.fmt).map(k => '<button class="mv-fmt" data-mv="go-fmt" data-k="' + k + '"><span class="mv-ic">' + IC[k] + '</span><span style="flex:1;text-align:left;min-width:0"><b>' + esc(fmtName(k)) + '</b><span class="small muted" style="display:block">' + esc(fmtSub(k)) + '</span></span><span class="mv-fmt-go">' + IC.play + '</span></button>').join("") + '</div>' +
-    '</div>' + (window.LowiMirror && !LowiMirror.heroHTML ? LowiMirror.stripHTML() : "") + (GYM ? "" : kitHTML() + (window.R3W ? R3W.rowHTML() : ""));  /* Oct 16: Mirror mode (mirror-move.js), camera follow-along; Oct 22: moved to the top as the hero */
-  if (meal && !GYM) h += '<div class="card goldline">' + '<div class="tiny gold">Just ate? 10-minute move</div><div class="p" style="margin-top:5px">' + esc(meal.name) + ' logged ' + agoStr(meal.ts) + '. Moving soon after a meal is one of the best-studied ways to soften the rise.</div><button class="r3w-why" data-mv="science">Why move after eating? ›</button><div class="mv-row" style="gap:8px;margin-top:12px"><button class="btn primary mv-sm" data-mv="quick" data-fmt="desk" data-min="10">Seated, at my desk</button><button class="btn ghost mv-sm" data-mv="quick" data-fmt="' + (has("db") && has("tread") ? "lift" : "walk") + '" data-min="10">Walk</button></div></div>';
+  /* 4 Dec 2026 (Emmanuel: the Move door opened the OLD Move list): the old list (Walk and Lift 5-60 min, the format list, Your gear,
+     Audiobook, rings) is gone. The workout room (gym-room.js) is the only Move screen; until it has loaded, wait a beat and draw again. */
+  if (!(window.LowiGym && LowiGym.html && LowiGym.shelf)) { s.classList.remove("gym"); s.innerHTML = '<div class="stack">' + h + '</div>'; clearTimeout(renderScreen._w); renderScreen._w = setTimeout(() => { if ($("#mv-screen")) renderScreen(); }, 150); return; }
+  const GYM = true;
+  s.classList.add("gym"); h += LowiGym.html({name:k => fmtName(k), mins:M.mins, moved:mm, goal:MOVE_GOAL_MIN, streak:(sk && typeof sk === "object" ? +sk.n || 0 : +sk || 0), days:weekDots(), meal:!!meal, hinge:!!window.LowiMirrorHinge});
   /* 29 Nov 2026 (Emmanuel: "You update it then just stuff all the rubbish below? ... tidy up & do it properly"): in the gym nothing hangs
      under the room. Gear, the audiobook, steps and history are four brass buttons on the gym's shelf; each opens its own card. */
   if (GYM) { const recent = M.sessions.slice(0, 5);
@@ -6514,19 +6506,6 @@ function renderScreen(){
       history: recent.length ? '<div class="card">' + recent.map(r => '<div class="mv-row" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06)"><span><b>' + esc(r.name || fmtName(r.fmt) || "") + '</b><br><small class="muted">' + new Date(r.ts).toLocaleDateString() + '</small></span><span class="num">' + Math.floor((r.moved || 0) / 60) + ' min' + (r.xp ? ' · +' + r.xp + ' XP' : '') + '</span></div>').join("") + '</div>' : ''
     }, {steps:st, goal:M.stepGoal, sessions:M.sessions.length, gear:M.eq.length}) + '</div>';
     LowiGym.after(s); return; }
-  /* rings + streak */
-  h += '<div class="card"><div class="mv-row" style="gap:16px">' + rings(112, mm / MOVE_GOAL_MIN, st / M.stepGoal) + '<div style="flex:1"><div class="mv-leg"><i style="background:#d9b56a"></i><span><b class="num">' + mm + '/' + MOVE_GOAL_MIN + '</b> min moved</span></div><div class="mv-leg"><i style="background:#efe2c4"></i><span><b class="num">' + fmtN(st) + '</b> / ' + fmtN(M.stepGoal) + ' steps</span></div></div></div>' + dotsHTML() + '<div class="small dim" style="margin-top:8px">Days you moved this week. A day counts when you move 3+ minutes or hit your step goal.</div></div>';
-  /* steps */
-  h += '<div class="card"><div class="mv-row"><div class="h3" style="flex:1">Steps today</div><div class="tiny dim">+5 XP per 1,000</div></div>' +
-    '<div class="mv-row" style="gap:8px;margin-top:10px"><input class="input num" id="mv-steps" type="number" inputmode="numeric" min="0" max="60000" placeholder="0" value="' + (st || "") + '" style="flex:1"><button class="chip" data-mv="step-add" data-n="1000">+1k</button><button class="chip" data-mv="step-add" data-n="2500">+2.5k</button></div>' +
-    '<div class="mv-row" style="gap:6px;margin-top:10px;flex-wrap:wrap"><span class="small muted" style="margin-right:4px">Goal</span>' + [4000, 6000, 8000, 10000].map(g => '<button class="chip mv-xs' + (M.stepGoal === g ? " on" : "") + '" data-mv="goal" data-n="' + g + '">' + (g / 1000) + 'k</button>').join("") + '</div>' +
-    '<div class="small dim" style="margin-top:8px">Type it from your phone\'s Health app for now. The real app reads Apple Health on its own.</div></div>';
-  /* science */
-  /* history */
-  const recent = M.sessions.slice(0, 5);
-  if (recent.length) h += '<div class="card"><button class="r3w-rech" data-mv="recent" aria-expanded="' + !!M.recentOpen + '"><span><span class="h3" style="display:inline">Recent</span><small>' + recent.length + (recent.length === 1 ? " session" : " sessions") + '</small></span><svg class="r3w-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>' + (M.recentOpen ? '<div class="r3w-recb">' : '<div class="r3w-recb" hidden>') + recent.map(x => '<div class="mv-hist"><div style="flex:1"><b>' + esc(x.name === "Eman\'s Walk & Lift" ? "Walk and Lift" : x.name) + '</b><div class="small muted">' + Math.round(x.moved / 60) + ' min' + (x.postMeal ? " · after a meal" : "") + ' · ' + (x.day === today() ? "today " : x.day.slice(5) + " ") + pad(new Date(x.ts).getHours()) + ':' + pad(new Date(x.ts).getMinutes()) + '</div></div><div class="small gold num">' + (x.xp ? "+" + x.xp + " XP" : "") + '</div></div>').join("") + '</div></div>';
-  h += '<p class="foot">Beginner moves. Stop if anything hurts or you feel dizzy or short of breath. <button class="gold" data-mv="safety" style="font-size:inherit;text-decoration:underline">Safety notes</button>. Your movement data stays on this phone and is never posted to the room. General fitness ideas, not medical advice.</p>';
-  s.innerHTML = '<div class="stack">' + h + '</div>';
   /* Prepare the compact screen before the browser can paint the old layout. */
   if (window.LowiG2 && LowiG2.prepare) LowiG2.prepare(s);
 }

@@ -1,7 +1,7 @@
 {
-  "name": "LOWiSPIKE Move",
-  "short_name": "Move",
-  "description": "Steps, workouts and your moving room.",
+  "name": "LOWiSPIKE Workout Lab",
+  "short_name": "Workout Lab",
+  "description": "Your virtual workout room: mirror mode, sessions for every body, and today's steps.",
   "lang": "en",
   "id": "../?door=move",
   "start_url": "../?door=move",

@@ -23,6 +23,7 @@
       e.preventDefault(); e.stopPropagation();
       /* forget the door too: the home-screen app would otherwise reopen the same door on the world's page (4 Dec 2026 fix) */
       try { W.sessionStorage.removeItem(KEY); W.sessionStorage.removeItem('lowi.door'); } catch (er) { }
+      try { W.sessionStorage.setItem('lowi.quick', String(Date.now())); } catch (er) { }   /* no launch scene on the way back (index.html lwBootJs) */
       W.location.replace(home());
     });
     D.body.appendChild(b);

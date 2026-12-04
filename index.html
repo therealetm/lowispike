@@ -97,12 +97,12 @@ P.remove=function(){for(let i=0;i<arguments.length;i++)if(this.contains(argument
 <script>/* 4 Dec 2026 (Emmanuel: "every bubble ... its own app"): the app opened as one door (?door=kitchen|move|chat|gap|sleep|water|companion|mystore|behealthy|dac|pmos; PMOS Tracker = the cycle features; Companion = the living world with Misty).
    Picked here, before anything draws, so Add to Home Screen saves THAT door: its own name, icon and manifest (own id and start URL).
    goTab asks LowiDoor.route, so every way back to the world lands on the door's own page. door-mode.js does the rest. */
-(function(){var DOORS={kitchen:["Kitchen","profile"],move:["Workout Lab","move"],chat:["Chat","foryou"],gap:["Gap","profile"],sleep:["Sleep","profile"],water:["Water","profile"],pmos:["PMOS Tracker","profile"],camera:["Spike Camera","home"],companion:["Companion","home"],mystore:["My Store","foryou"],behealthy:["BeHealthy","foryou"],fhp:["FHP","foryou"],dac:["DAC","profile"]};
+(function(){var DOORS={kitchen:["Kitchen","door"],move:["Workout Lab","move"],chat:["Chat","foryou"],gap:["Gap","door"],sleep:["Sleep","door"],water:["Water","door"],pmos:["PMOS Tracker","door"],camera:["Spike Camera","home"],companion:["Companion","home"],mystore:["My Store","foryou"],behealthy:["BeHealthy","foryou"],fhp:["FHP","foryou"],dac:["DAC","door"]};
 var k="",sa=false;try{sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches));}catch(e){}
 try{var p=new URLSearchParams(location.search);if(p.has("door"))k=p.get("door")||"";else if(sa&&sessionStorage.getItem("lowi.fromHome")!=="1")k=sessionStorage.getItem("lowi.door")||"";}catch(e){}
 if(!Object.prototype.hasOwnProperty.call(DOORS,k)){try{sessionStorage.removeItem("lowi.door");}catch(e){}return;}
 try{sessionStorage.setItem("lowi.door",k);}catch(e){}
-var d=DOORS[k],h=document.documentElement;h.classList.add("lowi-door","door-"+k);h.setAttribute("data-door",k);
+var d=DOORS[k],h=document.documentElement;h.classList.add("lowi-door","door-"+k);if(d[1]==="door")h.classList.add("door-wait");h.setAttribute("data-door",k);
 window.LowiDoor={id:k,name:d[0],tab:d[1],route:function(t){return t==="scan"?t:d[1];}};
 function set(q,a,v){var e=document.querySelector(q);if(e)e.setAttribute(a,v);}
 set('link[rel="manifest"]',"href","doors/"+k+".webmanifest?v=20261204a");
@@ -183,6 +183,8 @@ html.lw-boot body>:not(#lwLaunch),html.lw-boot>:not(head):not(body){opacity:0!im
 html.lw-boot body *{animation-play-state:paused!important}
 html.lw-boot #lwLaunch,html.lw-boot #lwLaunch *,html.lw-launch-out #lwLaunch *{animation-play-state:running!important}
 html:not(.lw-boot):not(.lw-launch-out) #lwLaunch{display:none!important}
+html.lw-quick #lwLaunch{background:#050912!important}html.lw-quick #lwLaunch>*{display:none!important;animation:none!important}
+html.door-wait body::after{content:"";position:fixed;top:0;right:0;bottom:0;left:0;background:#050912;z-index:2147483646;pointer-events:none}
 /* Oct 28 late, Emmanuel: "the animation is not smooth at the start ... simplify it. Don't have the bubbles coming from different
    places. Just have them coming out of the middle bubble ... all simultaneously. Something very simple."
    WHY IT STUTTERED: the scene sat on Home's live ring (--o8-*), which Home's own code only sets while the app loads under the
@@ -296,6 +298,12 @@ html.lw-launch-out #lwLaunch .lwl-m{animation:none}
   var H = document.documentElement, done = false, dom = false, files = false, cap = 8000;
   try { if (/[?&]noboot=1/.test(location.search)) return; } catch(e){}
   if (window.LowiBoot) return;
+  /* 4 Dec 2026 (Emmanuel: "every time I click on the back button, there is this little animation of the stars falling down ... When
+     people click on the bubble, it should open immediately"): a Home bubble or the Home button sets lowi.quick (home-doors.js,
+     home-back.js) right before it switches page. That page then opens behind a plain dark frame with no launch scene, no sound and no
+     fade, like Creator Studio. Only a real app start (no fresh mark) plays the launch scene. */
+  var quick = false; try { var qk = +sessionStorage.getItem("lowi.quick") || 0; sessionStorage.removeItem("lowi.quick"); quick = qk > 0 && Date.now() - qk < 15000; } catch(e){}
+  if (quick) H.classList.add("lw-quick");
   /* Oct 28: the app is held back under the launch scene (#lwLaunch, the first thing in the body) until it is finished. The body itself
      stays visible, so WebKit shows the scene from the first frame (see lwBootCss). */
   H.classList.add("lw-boot");
@@ -367,13 +375,15 @@ html.lw-launch-out #lwLaunch .lwl-m{animation:none}
       window.addEventListener("lowi:boot-ready", function(){ setTimeout(function(){ if (!played) close(); }, 400); });
     } catch(e){}
   }
+  if (typeof quick !== "undefined" && quick) launchSound = function(){};   /* no launch sound on a bubble or Home switch */
   launchSound();
   function reveal(why){
     if (done) return; done = true;
     window.__LOWI_BOOT_DONE = why || "ready"; window.__LOWI_BOOT_T = now();
     /* Oct 28: the launch scene dissolves into Home (0.34 s, taps already go through); then it leaves the page */
-    H.classList.add("lw-launch-out"); H.classList.remove("lw-boot");
-    setTimeout(function(){ H.classList.remove("lw-launch-out"); var L = document.getElementById("lwLaunch"); if (L && L.parentNode) L.parentNode.removeChild(L); }, 380);
+    if (quick) { H.classList.remove("lw-boot"); var Lq = document.getElementById("lwLaunch"); if (Lq && Lq.parentNode) Lq.parentNode.removeChild(Lq); }
+    else { H.classList.add("lw-launch-out"); H.classList.remove("lw-boot"); }
+    if (!quick) setTimeout(function(){ H.classList.remove("lw-launch-out"); var L = document.getElementById("lwLaunch"); if (L && L.parentNode) L.parentNode.removeChild(L); }, 380);
     try { window.dispatchEvent(new CustomEvent("lowi:boot-ready", {detail:{why:window.__LOWI_BOOT_DONE, t:window.__LOWI_BOOT_T}})); } catch(e){}
   }
   /* Oct 28 evening: what Home's ring bubbles show right now (icon, number, liquid level and colours), kept in
@@ -4463,6 +4473,7 @@ html.n1-talk #n1B .g1-mini .g1-face u{animation:g1Talk .28s ease-in-out 4 altern
     <div class="tab" id="tab-shelf"></div>
     <div class="tab" id="tab-move"></div>
     <div class="tab" id="tab-profile"></div>
+    <div class="tab" id="tab-door"></div>
     <button class="tb pf" id="pfBtn" data-tab="profile" aria-label="Profile" title="Profile"></button>
   </div>
 
@@ -8121,7 +8132,7 @@ document.addEventListener("click", e => { const a = e.target.closest("[data-cm]"
 
 /* Navigation, onboarding, events, init */
 let TAB = "home";
-const RENDER = {home:renderHome, foryou:renderCommunity, scan:renderScan, shelf:renderShelf, move:renderMoveTab, profile:renderProfile};
+const RENDER = {home:renderHome, foryou:renderCommunity, scan:renderScan, shelf:renderShelf, move:renderMoveTab, profile:renderProfile, door:() => {}};  /* door: the empty page under a door app (4 Dec 2026) */
 let tabRefresh = 0, tabRefreshIdle = false;
 function cancelTabRefresh(){ if (!tabRefresh) return; if (tabRefreshIdle && window.cancelIdleCallback) cancelIdleCallback(tabRefresh); else clearTimeout(tabRefresh); tabRefresh = 0; }
 function markRendered(t){ const el = $("#tab-" + t); if (el) el.dataset.navRendered = "1"; }
@@ -8138,6 +8149,11 @@ function goTab(t){
   if (t === "scan" && window.LowiSpirit) { LowiSpirit.open({capture:true}); return; }
   if (window.LowiSpirit) LowiSpirit.close(true);
   if (!RENDER[t]) t = "home";
+  /* 4 Dec 2026 (Emmanuel: "Nuke it!"): the old Profile page is gone. Every way to it opens your Feed (your card, weight journey,
+     and the former Profile options: Your details, My swaps, Your glow, Look & sound, Health, Account, Settings). Only a Settings row
+     that opens one of those parts as its own screen (LowiG2E.direct, html.g2e-dw) still uses the hidden page underneath. */
+  if (t === "profile" && !document.documentElement.classList.contains("g2e-dw") && !document.documentElement.classList.contains("g2e-open")) {
+    const RU = window.LowiRoomsUI; if (RU && RU.openOn && !window.LowiDoor) { RU.openOn("feed"); return; } t = window.LowiDoor ? LowiDoor.route("home") : "foryou"; }
   const root = $("#tab-" + t), cached = !!(root && root.dataset.navRendered === "1" && root.childElementCount);
   /* BH-032: a double tap that switches tabs must not press what the new tab puts under the finger (fresh-scrim.js) */
   try { if (root && TAB !== t && window.LowiFreshScrim && LowiFreshScrim.mark) LowiFreshScrim.mark(root); } catch (e) {}
@@ -17984,6 +18000,10 @@ html[data-ui=light]{--r3-ring:#ffffff}
   color:var(--r2-ink,#fff);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);cursor:pointer}
 #r3Back svg{width:18px;height:18px}
 #main[data-r3tab="profile"] #r3Back{display:flex}
+/* 4 Dec 2026: the old Profile overview never shows (or flashes); only one of its parts opened as its own screen does */
+html:not(.g2e-open) #tab-profile{visibility:hidden!important;opacity:0!important}
+.r3-fopts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0 4px}
+.r3-fopts .r2-btn{flex:0 1 auto;height:40px;padding:0 14px;font-size:13px}
 
 /* ---------- the avatar ---------- */
 /* Nov 5 2026 (owner: "the wrong old profile bubble thing ... the Pisces logo hiding in there and the bubble filling up ... nuke it"):
@@ -18375,7 +18395,17 @@ function openMember(p){ if (!p) return;
     try { const sw = document.getElementById("sheetwrap"); if (sw && sw.classList.contains("open") && typeof closeSheet === "function") closeSheet(); } catch(e){}
     RU.openOn("feed"); return; }
   R2.sheet(memberHTML(p), {cls:"r3-ov"}); }
-R3.feedTop = function(){ let m = null; try { m = me(); } catch(e){} return m ? memberHTML(m, {feed:true}) : ""; };
+/* 4 Dec 2026 (Emmanuel: "Nuke it!" the old Profile page): its useful options live on your Feed card now, in one row of buttons.
+   Each opens the same screen as before (Your details: your-details.js; My swaps, Your glow, Look & sound, Health, Account: their
+   own screen through LowiG2E.direct; Settings: the one settings page). Nothing stores data here. */
+const FOPTS = [["details","Your details","Deine Daten"],["swaps","My swaps","Meine Swaps"],["glow","Your glow","Dein Glow"],["look","Look & sound","Look & Ton"],["health","Health","Gesundheit"],["acct","Account","Konto"],["settings","Settings","Einstellungen"]];
+function foptsHTML(){ let de = false; try { de = !!(window.LowiLang && LowiLang.get && LowiLang.get() === "de"); } catch(e){}
+  return '<div class="r3-fopts" data-noi18n>' + FOPTS.map(o => '<button type="button" class="r2-btn ghost" ' + (o[0] === "details" ? 'data-yd="open"' : 'data-fopt="' + o[0] + '"') + '>' + esc(de ? o[2] : o[1]) + '</button>').join("") + '</div>'; }
+document.addEventListener("click", e => { const b = e.target && e.target.closest && e.target.closest("[data-fopt]"); if (!b) return; e.preventDefault();
+  const k = b.dataset.fopt;
+  try { if (k === "settings") { if (window.LowiCommunityMe && LowiCommunityMe.open) LowiCommunityMe.open(); return; }
+    if (window.LowiG2E && LowiG2E.direct) { if (typeof renderProfile === "function" && !$("#tab-profile").childElementCount) renderProfile(); LowiG2E.direct(k); } } catch(err){ console.error(err); } });
+R3.feedTop = function(){ let m = null; try { m = me(); } catch(e){} return m ? memberHTML(m, {feed:true}) + foptsHTML() : ""; };
 /* Edit profile opens right over the screen you are on (Feed), so Save, X or a swipe down lands back there, never on the hidden Profile page */
 function editHere(){ const x = document.createElement("button"); x.setAttribute("data-r2p", "edit"); x.style.display = "none"; document.body.appendChild(x); x.click(); x.remove(); }
 R3.editHere = editHere;
@@ -22134,6 +22164,8 @@ function closePanel(stay){
   const t = tab(); if (t) t.scrollTop = 0; schedule();
   /* opened straight from the settings page: Back leaves Profile the way you came, so the settings page comes back (its reopen) */
   if (was && stay !== true) { try { if (window.LowiSections && typeof LowiSections.close === "function") LowiSections.close(); } catch(e){} }
+  /* 4 Dec 2026: the old Profile page is gone, so closing a part never lands on it: you go back to your Feed */
+  if (stay !== true) { try { if (typeof TAB !== "undefined" && TAB === "profile" && typeof goTab === "function") goTab("profile"); } catch(e){} }
 }
 /* Oct 29 2026 settings hub (Emmanuel: "alles in eine Seite ... doppelt gemappt"): a row in the one settings page opens its part
    straight away, with no tile grid in between; the grid stays hidden while Profile opens */

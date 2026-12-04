@@ -22,6 +22,7 @@
     if (going) return; going = true;
     try { W.sessionStorage.setItem(KEY, '1'); } catch (er) { }
     try { if (W.navigator.vibrate) W.navigator.vibrate(8); } catch (er) { }
+    try { W.sessionStorage.setItem('lowi.quick', String(Date.now())); } catch (er) { }   /* the door opens with no launch scene (index.html lwBootJs) */
     W.location.href = MAP[k];
   }
   /* the tap itself opens the door; the press never starts a hold, a squish or a sub-bubble */

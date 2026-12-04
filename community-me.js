@@ -153,7 +153,7 @@
         if (id === 'presence') return hasPresence();
         if (id === 'support') return !root.LIS_NATIVE;   /* same rule as before: no outside payment link inside a store build */
         if (id === 'sky') return !!(root.LowiAtmos && typeof root.LowiAtmos.openSheet === 'function');
-        if (G2E[id]) { if (!(root.LowiG2E && typeof root.LowiG2E.direct === 'function')) return id === 'look' && s.has('look'); const t = D.getElementById('tab-profile'); return !!(t && t.querySelector(PART[id])); }
+        if (G2E[id]) { if (!(root.LowiG2E && typeof root.LowiG2E.direct === 'function')) return id === 'look' && s.has('look'); const t = D.getElementById('tab-profile'); if (t && !t.childElementCount && typeof root.renderProfile === 'function') { try { root.renderProfile(); } catch (e) { } } return !!(t && t.querySelector(PART[id])); }   /* 4 Dec 2026: the Profile page is never opened any more, so its parts are drawn (hidden) here */
         if (id === 'worldSound') return !!(root.LowiWorldAudio && typeof root.LowiWorldAudio.open === 'function');   /* Nov 5 2026: opens in place, no Home button needed */
         if (id === 'vr') return !!(root.LowiWorld3D && root.LowiWorld3D.gyro);
         if (id === 'cycle') { try { const C = root.LowiCycleWorld; return !!(C && typeof C.open === 'function' && (typeof C.eligible !== 'function' || C.eligible())); } catch (e) { return false; } }

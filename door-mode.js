@@ -117,6 +117,30 @@
     if (door.id === 'dac') keepDac();
     if (door.id === 'pmos') keepPmos();
   }
-  function start() { keep(); setInterval(keep, 1200); }
-  if (D.readyState === 'complete') setTimeout(start, 300); else W.addEventListener('load', function () { setTimeout(start, 300); });
+  /* 4 Dec 2026 (Emmanuel: "there is still the ghost show ... this background that shouldn't be there"): the doors whose screen sits
+     over an empty page (Kitchen, Gap, Sleep, Water, PMOS, DAC) open behind a plain dark cover (html.door-wait, head script) that lifts
+     the moment their screen is open, so nothing underneath ever flashes. Signed out, or if the screen cannot open, it lifts after 2.5 s. */
+  var H = D.documentElement, t0 = Date.now();
+  function doorOpen() {
+    try {
+      switch (door.id) {
+        case 'gap': return !!(W.LowiGapView && W.LowiGapView.isOpen && W.LowiGapView.isOpen());
+        case 'sleep': return !!(W.LowiSleepDoor && W.LowiSleepDoor.isOpen && W.LowiSleepDoor.isOpen());
+        case 'water': return !!(W.LowiWaterDoor && W.LowiWaterDoor.isOpen && W.LowiWaterDoor.isOpen());
+        case 'kitchen': return !!(W.LowiKitchen && W.LowiKitchen.isOpen && W.LowiKitchen.isOpen());
+        case 'pmos': return !!(W.LowiPmosDoor && W.LowiPmosDoor.isOpen && W.LowiPmosDoor.isOpen());
+        case 'dac': return !!D.getElementById('lwAsk');
+      }
+    } catch (e) { }
+    return true;
+  }
+  function lift() {
+    if (!H.classList.contains('door-wait')) return;
+    if (doorOpen() || Date.now() - t0 > 2500) { H.classList.remove('door-wait'); return; }
+    keep(); setTimeout(lift, 60);
+  }
+  var started = false;
+  function start() { if (started) return; started = true; keep(); setInterval(keep, 1200); }
+  if (H.classList.contains('door-wait')) { if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', lift); else lift(); }
+  if (D.readyState === 'complete') setTimeout(start, 0); else W.addEventListener('load', function () { setTimeout(start, 0); });
 })();

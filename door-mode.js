@@ -16,6 +16,8 @@
      chat room (LowiRoomsUI.setTab(true)), with the room's back arrow hidden so it cannot close away to the For You page.
      /chat/ still opens For You with Circle and Feed.
    - Kitchen (4 Dec 2026): the real Kitchen (fridge-kitchen.js) as the whole app, its close button hidden; never the old Cook screen.
+   - DAC, Deep Analyst Chat (4 Dec 2026): the app's AI chat (lowi-ask.js) as the whole app. Its Back arrow is hidden while a chat is
+     open (there is nothing behind it to go back to) and stays for the Chats list. Sign-in and the AI's own server limits are unchanged.
    Same account, same data, same server checks as the world: nothing about access or payments is decided here. */
 (function () {
   'use strict';
@@ -31,7 +33,8 @@
     'html.door-kitchen #kgOv .kg-x[data-kg="close"]{visibility:hidden!important}' +
     'html.door-gap .gv-ov .gv-card{max-height:none!important;height:100%!important;border-radius:0!important}' +
     /* FHP (4 Dec 2026): For You and Feed only; Chat and Circle stay in the Chat door */
-    'html.door-fhp .rm-tabs .rm-tab[data-rm="chat"],html.door-fhp .rm-tabs .rm-tab[data-rm="room"]{display:none!important}';
+    'html.door-fhp .rm-tabs .rm-tab[data-rm="chat"],html.door-fhp .rm-tabs .rm-tab[data-rm="room"]{display:none!important}' +
+    'html.door-dac #lwAsk:not(.ak-list) .ak-b{visibility:hidden!important;pointer-events:none!important}';
   D.head.appendChild(css);
 
   function signedIn() { try { return !!(W.LowiAuth && W.LowiAuth.signedIn && W.LowiAuth.signedIn()); } catch (e) { return false; } }
@@ -79,6 +82,10 @@
     var K = W.LowiKitchen;
     if (K && K.open && !K.isOpen()) { try { K.open(); } catch (e) { } }
   }
+  function keepDac() {
+    var A = W.LowiAsk;   /* open only when no chat is on screen, so the Chats list or a running answer is never reset */
+    if (A && A.open && !D.getElementById('lwAsk')) { try { A.open({}); } catch (e) { } }
+  }
   function keep() {
     if (!signedIn()) return;            /* the sign-in screen stays on top until there is an account */
     try { if (W.LowiHost && W.LowiHost.tab && W.LowiHost.tab() !== door.tab && typeof W.goTab === 'function') W.goTab(door.tab); } catch (e) { }
@@ -89,6 +96,7 @@
     if (door.id === 'behealthy') keepBehealthy();
     if (door.id === 'fhp') keepFhp();
     if (door.id === 'kitchen') keepKitchen();
+    if (door.id === 'dac') keepDac();
   }
   function start() { keep(); setInterval(keep, 1200); }
   if (D.readyState === 'complete') setTimeout(start, 300); else W.addEventListener('load', function () { setTimeout(start, 300); });

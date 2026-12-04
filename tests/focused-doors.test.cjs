@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const R = (...p) => path.join(__dirname, '..', ...p);
-const DOORS = { kitchen: 'profile', move: 'move', chat: 'foryou', gap: 'profile', sleep: 'profile', water: 'profile', companion: 'home', mystore: 'foryou', behealthy: 'foryou' };
+const DOORS = { kitchen: 'profile', move: 'move', chat: 'foryou', gap: 'profile', sleep: 'profile', water: 'profile', companion: 'home', mystore: 'foryou', behealthy: 'foryou', dac: 'profile' };
 const html = fs.readFileSync(R('index.html'), 'utf8');
 
 function headScript() {
@@ -177,4 +177,14 @@ test('behealthy door: own manifest, icon and short link, opens straight into the
   assert.match(fs.readFileSync(R('chat/index.html'), 'utf8'), /location\.replace\('\.\.\/\?door=chat'/);
   const dm = fs.readFileSync(R('door-mode.js'), 'utf8');
   assert.match(dm, /door\.id === 'behealthy'\) keepBehealthy\(\)/); assert.match(dm, /U\.setTab\(true, true\)/);
+});
+
+test('DAC door: the AI chat fills the app, its Back arrow hidden only while a chat is open', () => {
+  const dm = fs.readFileSync(R('door-mode.js'), 'utf8');
+  assert.ok(dm.includes("if (door.id === 'dac') keepDac();"));
+  assert.ok(/function keepDac\(\)[\s\S]*?!D\.getElementById\('lwAsk'\)[\s\S]*?A\.open\(\{\}\)/.test(dm), 'opens the chat only when none is on screen');
+  assert.ok(dm.includes("html.door-dac #lwAsk:not(.ak-list) .ak-b{visibility:hidden"), 'Back stays for the Chats list');
+  assert.ok(html.includes('<script src="lowi-ask.js'), 'the AI chat is loaded in the app');
+  const m = JSON.parse(fs.readFileSync(R('doors', 'dac.webmanifest'), 'utf8'));
+  assert.strictEqual(m.short_name, 'DAC');
 });

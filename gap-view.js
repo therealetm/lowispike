@@ -528,7 +528,7 @@
         if (k === 'close' || k === 'log' || k === 'move' || k === 'cook') spend(e); /* BH-037: these close Gap */
         if (k === 'close') close();
         else if (k === 'fix') { try { edit(); } catch (x) { console.error(x); } }
-        else if (k === 'cook') { close(); setTimeout(() => { try { W.LowiHost.go('shelf'); } catch (x) { console.error(x); } }, 60); }
+        else if (k === 'cook') { close(); setTimeout(() => { try { if (!(W.lowiKitchen && W.lowiKitchen())) W.LowiHost.go('shelf'); } catch (x) { console.error(x); } }, 60); }
         else if (k === 'log') { close(); setTimeout(() => { try { W.LowiSpirit.meal(); } catch (x) { console.error(x); } }, 60); }
         else if (k === 'mc') { if (Date.now() - openedAt < 450) return; mcPick(+b.dataset.i || 0); } /* not the tap that opened Gap landing on the row */
         else if (k === 'mcsay') { const c = b.closest('[data-mc-card]'); sayToggle(c ? +c.dataset.i : 0); }

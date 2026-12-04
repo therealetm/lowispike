@@ -97,7 +97,7 @@ P.remove=function(){for(let i=0;i<arguments.length;i++)if(this.contains(argument
 <script>/* 4 Dec 2026 (Emmanuel: "every bubble ... its own app"): the app opened as one door (?door=kitchen|move|chat|gap|sleep|water|companion|mystore|behealthy; Companion = the living world with Misty).
    Picked here, before anything draws, so Add to Home Screen saves THAT door: its own name, icon and manifest (own id and start URL).
    goTab asks LowiDoor.route, so every way back to the world lands on the door's own page. door-mode.js does the rest. */
-(function(){var DOORS={kitchen:["Kitchen","shelf"],move:["Workout Lab","move"],chat:["Chat","foryou"],gap:["Gap","profile"],sleep:["Sleep","profile"],water:["Water","profile"],camera:["Spike Camera","home"],companion:["Companion","home"],mystore:["My Store","foryou"],behealthy:["BeHealthy","foryou"],fhp:["FHP","foryou"]};
+(function(){var DOORS={kitchen:["Kitchen","profile"],move:["Workout Lab","move"],chat:["Chat","foryou"],gap:["Gap","profile"],sleep:["Sleep","profile"],water:["Water","profile"],camera:["Spike Camera","home"],companion:["Companion","home"],mystore:["My Store","foryou"],behealthy:["BeHealthy","foryou"],fhp:["FHP","foryou"]};
 var k="",sa=false;try{sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches));}catch(e){}
 try{var p=new URLSearchParams(location.search);if(p.has("door"))k=p.get("door")||"";else if(sa)k=sessionStorage.getItem("lowi.door")||"";}catch(e){}
 if(!Object.prototype.hasOwnProperty.call(DOORS,k)){try{sessionStorage.removeItem("lowi.door");}catch(e){}return;}
@@ -8178,7 +8178,12 @@ window.LowiTags = {goals: GOAL_TAGS, conds: COND_TAGS, isCond: isCondTag, label:
 function showMain(){ $("#main").classList.remove("hidden"); goTab("home"); }
 /* Oct 21: the bottom menu bar is gone. lowiOpen(t) is what tapping its icons did (Cook opens on its Cook page); Home's bubbles,
    Community's sidebar and the tutorial call it. */
-function lowiOpen(t){ const wasShelf = TAB === "shelf"; goTab(t); if (t === "shelf" && !wasShelf && window.LOWI_SHELF) LOWI_SHELF.open("kochen"); }
+/* 4 Dec 2026 (Emmanuel: delete the old Cook screen): every "open Cook" now opens the real Kitchen (fridge-kitchen.js:
+   kitchen, supermarket, fridge and pantry, shopping list, food costs). The old Cook game (Shuffle/Swipe, eBook/Recipes/Products,
+   Cook it/Shop it) has no way in any more; its code stays because For You and Circle are hosted in the same tab. No data touched. */
+function lowiKitchen(){ try { if (window.LowiKitchen && LowiKitchen.open) { LowiKitchen.open(); return true; } } catch(e){ console.error(e); } return false; }
+window.lowiKitchen = lowiKitchen;
+function lowiOpen(t){ if (t === "shelf" && lowiKitchen()) return; const wasShelf = TAB === "shelf"; goTab(t); if (t === "shelf" && !wasShelf && window.LOWI_SHELF) LOWI_SHELF.open("kochen"); }
 window.lowiOpen = lowiOpen;
 
 document.addEventListener("click", e => {

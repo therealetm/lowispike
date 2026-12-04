@@ -67,7 +67,7 @@
       case "open": open(); break;
       case "toggle": toggle(b.dataset.recipeId); break;
       case "recipe": view(b.dataset.recipeId); break;
-      case "browse": if (ov) LowiR2.close(ov); if (window.LowiHost) LowiHost.go("shelf"); if (window.LowiG2C) LowiG2C.open("all"); break;
+      case "browse": if (ov) LowiR2.close(ov); if (window.lowiKitchen && window.lowiKitchen()) break; if (window.LowiHost) LowiHost.go("shelf"); if (window.LowiG2C) LowiG2C.open("all"); break;
     }
   });
   document.addEventListener("input", e => { if (e.target.id === "myBookSearch") { query = e.target.value; paint(); } });

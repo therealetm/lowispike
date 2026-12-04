@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const R = (...p) => path.join(__dirname, '..', ...p);
-const DOORS = { kitchen: 'shelf', move: 'move', chat: 'foryou', gap: 'profile', sleep: 'profile', water: 'profile', companion: 'home', mystore: 'foryou', behealthy: 'foryou' };
+const DOORS = { kitchen: 'profile', move: 'move', chat: 'foryou', gap: 'profile', sleep: 'profile', water: 'profile', companion: 'home', mystore: 'foryou', behealthy: 'foryou' };
 const html = fs.readFileSync(R('index.html'), 'utf8');
 
 function headScript() {

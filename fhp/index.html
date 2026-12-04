@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<!-- 4 Dec 2026 (Emmanuel: "every bubble ... its own app"): the short link for the FHP door (Full Health Page: For You plus your Feed with profile and Health Journey). One account and one app underneath;
+     this page only forwards to the app opened as FHP (../?door=fhp), keeping any ?query and #hash. -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>FHP · LOWiSPIKE</title>
+<meta name="description" content="Your Full Health Page: For You, your profile and your weight journey.">
+<meta name="theme-color" content="#050912">
+<link rel="manifest" href="../doors/fhp.webmanifest">
+<link rel="apple-touch-icon" href="../doors/fhp/icon-180.png">
+<link rel="icon" type="image/png" href="../doors/fhp/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FHP">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="canonical" href="https://lowispike.com/fhp/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="LOWiSPIKE">
+<meta property="og:title" content="LOWiSPIKE Full Health Page">
+<meta property="og:description" content="Your Full Health Page: For You, your profile and your weight journey.">
+<meta property="og:url" content="https://lowispike.com/fhp/">
+<meta property="og:image" content="https://lowispike.com/doors/fhp/icon-512.png">
+<style>html,body{margin:0;height:100%;background:#050912}</style>
+<script>(function(){var q=location.search.replace(/^\?/,'').split('&').filter(function(p){return p&&p.indexOf('door=')!==0;}).join('&');
+location.replace('../?door=fhp'+(q?'&'+q:'')+location.hash);})();</script>
+</head><body><noscript><a href="../?door=fhp" style="color:#fff">Open FHP</a></noscript></body></html>

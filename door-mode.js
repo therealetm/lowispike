@@ -7,6 +7,7 @@
    - hides the world's tab bar and the "back to the world" buttons (.sec-x);
    - Gap: the existing gap screen (gap-view.js) as the whole app, it cannot be closed away to an empty page;
    - Sleep: the Sleep screen (sleep-door.js) as the whole app.
+   - FHP (4 Dec 2026): the Community page with only For You and Feed (your profile and weight journey), opening on Feed.
    - Water (4 Dec 2026): the Water screen (water-door.js) as the whole app, same water data as the world's Water bubble.
    - Companion (4 Dec 2026): the living world itself (Home: Misty, body galaxy, lessons, meal reactions); only the tab bar goes.
    - My Store (4 Dec 2026): Community's Circle (Billiards, Ranking, Family tree) as the whole app; the For You / Chat / Feed tabs and
@@ -26,7 +27,9 @@
     'html.lowi-door #tabbar,html.lowi-door .sec-x{display:none!important}' +
     'html.door-gap .gv-ov{inset:0!important}html.door-gap .gv-ov .gv-x{visibility:hidden!important}' +
     'html.door-mystore .rm-tabs,html.door-mystore .rm-post{display:none!important}' +
-    'html.door-gap .gv-ov .gv-card{max-height:none!important;height:100%!important;border-radius:0!important}';
+    'html.door-gap .gv-ov .gv-card{max-height:none!important;height:100%!important;border-radius:0!important}' +
+    /* FHP (4 Dec 2026): For You and Feed only; Chat and Circle stay in the Chat door */
+    'html.door-fhp .rm-tabs .rm-tab[data-rm="chat"],html.door-fhp .rm-tabs .rm-tab[data-rm="room"]{display:none!important}';
   D.head.appendChild(css);
 
   function signedIn() { try { return !!(W.LowiAuth && W.LowiAuth.signedIn && W.LowiAuth.signedIn()); } catch (e) { return false; } }
@@ -59,6 +62,17 @@
     if (W.LowiHost && W.LowiHost.tab && W.LowiHost.tab() !== 'foryou') return;
     if (U.tab() !== 'chat') { try { U.setTab(true, true); } catch (e) { } }
   }
+  /* FHP: opens on your Feed (profile + weight journey) once; Circle views lead back to Feed. A chat thread you open stays open. */
+  var fhpStarted = false;
+  function keepFhp() {
+    var U = W.LowiRoomsUI;
+    if (!U || !U.showView) return;
+    try {
+      if (!fhpStarted) { fhpStarted = true; if (U.openOn) U.openOn('feed'); else U.showView('feed'); return; }
+      var v = U.view && U.view(), t = U.tab && U.tab();
+      if (t !== 'chat' && v !== 'fy' && v !== 'feed') U.showView('feed');
+    } catch (e) { }
+  }
   function keep() {
     if (!signedIn()) return;            /* the sign-in screen stays on top until there is an account */
     try { if (W.LowiHost && W.LowiHost.tab && W.LowiHost.tab() !== door.tab && typeof W.goTab === 'function') W.goTab(door.tab); } catch (e) { }
@@ -67,6 +81,7 @@
     if (door.id === 'water') keepWater();
     if (door.id === 'mystore') keepStore();
     if (door.id === 'behealthy') keepBehealthy();
+    if (door.id === 'fhp') keepFhp();
   }
   function start() { keep(); setInterval(keep, 1200); }
   if (D.readyState === 'complete') setTimeout(start, 300); else W.addEventListener('load', function () { setTimeout(start, 300); });

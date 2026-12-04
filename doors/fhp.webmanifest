@@ -1,0 +1,32 @@
+{
+  "name": "LOWiSPIKE Full Health Page",
+  "short_name": "FHP",
+  "description": "Your Full Health Page: For You, your profile and your weight journey.",
+  "lang": "en",
+  "id": "../?door=fhp",
+  "start_url": "../?door=fhp",
+  "scope": "../",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#050912",
+  "theme_color": "#050912",
+  "icons": [
+    {
+      "src": "fhp/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "fhp/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "fhp/icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}

@@ -5466,7 +5466,7 @@ function listSheet(kind, host, fresh){ const h = H(); load(); kind = kind === "s
     tabs + banner + (list.length ? '<div class="fy-pgrid">' + list.map(tile).join("") + '</div>' : '<div class="fy-pempty">' + esc(empty) + '</div>') + '</div>';
   PV.kind = kind; PV.list = list; PV.where = kind !== "saved" ? where : null; PV.inFeed = inFeed;
   if (host) { host.innerHTML = html; host.dataset.k = kind; const wj = host.querySelector("[data-r3wj]"); if (wj) { try { if (!(window.LowiWeightJourney && LowiWeightJourney.peek && LowiWeightJourney.peek(wj))) wj.remove(); } catch(e){ wj.remove(); } } return; }
-  const cur = profOnScreen(); if (cur) { const f = cur.closest(".rm-feed"); if (f) f.dataset.k = kind; cur.outerHTML = html; return; }
+  const cur = profOnScreen(); if (cur) { const f = cur.closest(".rm-feed"); if (f) return listSheet(kind, f, fresh); /* 4 Dec 2026: in Feed, always with the card on top */ cur.outerHTML = html; return; }
   h.openSheet(pageHead(fyT("My posts")) + html); pageMode(); }
 /* 1 Dec 2026 (Emmanuel: "When I click on one of my pictures in my profile ... it doesn't open. I can't click on it like BeReal and swipe
    through it" and "It just does this what I don't need": a tap closed My posts, showed Circle and opened the Your post sheet). A tap on a
@@ -5871,7 +5871,14 @@ document.addEventListener("click", e => {
       if (navigator.share && !p.demo) { navigator.share({text:txt}).catch(() => {}); } else { try { navigator.clipboard.writeText(txt).then(() => h.toast("Copied to share"), () => h.toast("Copied to share")); } catch(err){ h.toast("Copied to share"); } } break; }
     case "list-mine": listSheet("mine"); break;
     case "list-saved": listSheet("saved"); break;
-    case "list-tab": profArm = ""; listSheet(b.dataset.k); break;
+    case "list-tab": profArm = ""; { /* 4 Dec 2026 bug (Eman: in Feed, tapping Photos, Links or Saved reset everything else and brought back the old
+         header): the tab redrew the whole profile without the Feed host, so the profile card and weight journey were dropped and the page jumped.
+         In Feed only the counts, tabs and grid change now; the card on top and the scroll stay. */
+      const f = b.closest(".rm-feed"), op = f && f.querySelector("#fyProf");
+      if (op && op.querySelector(".fy-ptop")) { const tmp = document.createElement("div"); listSheet(b.dataset.k, tmp, false); const np = tmp.querySelector("#fyProf");
+        if (np) { const keep = op.querySelector(".fy-ptop"); Array.from(op.children).forEach(c => { if (c !== keep) c.remove(); });
+          Array.from(np.children).forEach(c => { if (!c.classList.contains("fy-ptop")) op.appendChild(c); }); f.dataset.k = b.dataset.k; break; } }
+      listSheet(b.dataset.k); } break;
     case "prof-edit": profEdit = !profEdit; profArm = ""; listSheet(b.dataset.k); break;
     case "prof-x": { const k = b.dataset.k;
       if (k === "saved") { if (String(id).indexOf("chat:") === 0) { if (window.LowiChatPost) LowiChatPost.remove(String(id).slice(5)); } else { T.saved = T.saved || {}; delete T.saved[id]; save(); fySavedBtnPaint(); } listSheet("saved"); break; }

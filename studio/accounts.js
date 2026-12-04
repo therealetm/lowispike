@@ -67,22 +67,35 @@
   var DV = false, IDEA = null, recog = null, BIO = false;
   var A = {t: 0, cur: '', list: []}, SB = null, UID = '', RM = false, PT = 'inspo', PICK = null, saveT = 0, signed = false;
   try { var raw = JSON.parse(localStorage.getItem(KEY) || 'null'); if (raw && Array.isArray(raw.list)) A = raw; } catch (e) {}
+  /* 4 Dec 2026 bug (Eman: Studio > Profile > My account showed his whole history for a split second, then an empty "M" account with 0 Inspo
+     and 0 Drafts on lowispike.com). Cause: this phone storage is per address, so lowispike.com started empty; render() then made a blank
+     "My account" stamped with the current time and saved it, and the cloud copy (older stamp) lost to it, both on load and on push. On the
+     old github.io address the newer blank cloud copy then replaced the real one. Now: a blank account is never saved or pushed until the
+     person changes something; a copy with content always wins over a blank one, whatever the stamps say; and the richest copy this phone
+     has seen is kept in KEY + '.best', so a wipe can never lose it. */
+  var BEST = KEY + '.best';
+  function weight(d) { var w = 0; if (!d || !Array.isArray(d.list)) return 0; if (d.list.length > 1) w += d.list.length;
+    d.list.forEach(function (a) { if (!a) return; w += (a.inspo || []).length + (a.drafts || []).length + ((a.styles || []).length || 0); if (a.handle || a.bio || a.avatar || a.followers) w += 1; }); return w; }
+  function keepBest(d) { try { var b = JSON.parse(localStorage.getItem(BEST) || 'null'); if (weight(d) > 0 && weight(d) >= weight(b)) localStorage.setItem(BEST, JSON.stringify(d)); } catch (e) {} }
+  try { var bk = JSON.parse(localStorage.getItem(BEST) || 'null'); if (!weight(A) && weight(bk)) { A = bk; localStorage.setItem(KEY, JSON.stringify(A)); } else keepBest(A); } catch (e) {}
   try { signed = !!localStorage.getItem('lowi.auth'); } catch (e) {}
 
   function cur() { for (var i = 0; i < A.list.length; i++) if (A.list[i].id === A.cur) return A.list[i]; return A.list[0] || null; }
   function label(a) { return a ? (a.handle || a.name || '') : ''; }
-  function persist() { A.t = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(A)); } catch (e) {} clearTimeout(saveT); saveT = setTimeout(push, 600); }
+  function persist() { A.t = Date.now(); delete A.seed; try { localStorage.setItem(KEY, JSON.stringify(A)); localStorage.setItem(BEST, JSON.stringify(A)); } catch (e) {} clearTimeout(saveT); saveT = setTimeout(push, 600); }
   /* 23 Nov 2026 bug (Emmanuel: "Not saved. Check your connection ... keeps appearing even though the things have been saved"): the doc had
      outgrown the database's size check (raised, supabase/proposals/studio_accounts_size_20261123.sql). Everything is always kept on the
      phone first; when the cloud copy fails it says so once and tries again a little later, instead of a scary toast on every save. */
   var failSaid = false, retryT = 0;
-  function push() { if (!SB || !UID) return; SB.from('studio_accounts').upsert({user_id: UID, doc: A, updated_at: new Date().toISOString()}).then(function (r) {
+  function push() { if (!SB || !UID || A.seed) return; SB.from('studio_accounts').upsert({user_id: UID, doc: A, updated_at: new Date().toISOString()}).then(function (r) {
     if (r && r.error) { if (!failSaid) { failSaid = true; S.toast(t('cloudLater')); } clearTimeout(retryT); retryT = setTimeout(push, 60000); } else { failSaid = false; clearTimeout(retryT); } }, function () { clearTimeout(retryT); retryT = setTimeout(push, 60000); }); }
   function cloud(sb) {
     SB = sb; sb.auth.getSession().then(function (r) { var s = r && r.data && r.data.session; if (!s) return; UID = s.user.id; ownCheck();
       return sb.from('studio_accounts').select('doc').eq('user_id', UID).maybeSingle().then(function (q) { var d = q && q.data && q.data.doc;
-        if (d && Array.isArray(d.list) && (d.t || 0) > (A.t || 0)) { A = d; try { localStorage.setItem(KEY, JSON.stringify(A)); } catch (e) {} if (S.tab() === 'profile') S.render(); }
-        else if (A.list.length && (!d || (d.t || 0) < (A.t || 0))) push(); }); }).catch(function () {});
+        var dw = weight(d), aw = weight(A);
+        var take = d && Array.isArray(d.list) && (aw === 0 ? dw > 0 || (d.t || 0) > (A.t || 0) : dw > 0 && (d.t || 0) > (A.t || 0));
+        if (take) { A = d; delete A.seed; try { localStorage.setItem(KEY, JSON.stringify(A)); } catch (e) {} keepBest(A); if (S.tab() === 'profile') S.render(); }
+        else if (aw > 0 && (!d || dw === 0 || (d.t || 0) < (A.t || 0))) push(); }); }).catch(function () {});
   }
   function avatar(a, size) { var n = (a && (a.name || a.handle) || '?').replace(/^@/, ''), h = S.hue((a && a.id) || 'x');
     return a && a.avatar ? '<span class="av" style="width:' + size + 'px;height:' + size + 'px;background-image:url(&quot;' + esc(a.avatar) + '&quot;)"></span>'
@@ -95,7 +108,7 @@
     /* 28 Nov 2026 (Emmanuel: "a lot of things ... take like 3 clicks or 4 clicks to get somewhere, where it should just take 1 click ... design
        logic ... like TikTok or Instagram or Apple"): no "add an account first" wall. A new creator gets "My account" at once (rename it in
        Edit profile, add more from the name at the top), so the two things people come for are right there. */
-    if (!a) { var nid = 'a' + Date.now().toString(36); A.list.push({id: nid, name: t('myAcc'), handle: '', bio: '', inspo: [], drafts: []}); A.cur = nid; persist(); a = cur(); }
+    if (!a) { var nid = 'a' + Date.now().toString(36); A.list.push({id: nid, name: t('myAcc'), handle: '', bio: '', inspo: [], drafts: []}); A.cur = nid; A.seed = true; a = cur(); }   /* 4 Dec 2026: kept in memory only, never saved over a real copy */
     var list = items(S.sw()), stats = [[list.length, t('inspo')]];
     if (a.followers) stats.push([num(a.followers), t('followers')]); if (a.likes) stats.push([num(a.likes), t('likes')]);
     /* 30 Nov 2026 (Emmanuel: "I don't like how messy ... too much scrolling ... Use the Instagram and the TikTok UI, so when people open it,

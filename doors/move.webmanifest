@@ -1,0 +1,32 @@
+{
+  "name": "LOWiSPIKE Move",
+  "short_name": "Move",
+  "description": "Steps, workouts and your moving room.",
+  "lang": "en",
+  "id": "../?door=move",
+  "start_url": "../?door=move",
+  "scope": "../",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#050912",
+  "theme_color": "#050912",
+  "icons": [
+    {
+      "src": "move/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "move/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "move/icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}

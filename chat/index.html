@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<!-- 4 Dec 2026 (Emmanuel: "every bubble ... its own app"): the short link for the Chat door. One account and one app underneath;
+     this page only forwards to the app opened as Chat (../?door=chat), keeping any ?query and #hash. -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Chat · LOWiSPIKE</title>
+<meta name="description" content="Your community: chat, For You, Circle and Feed.">
+<meta name="theme-color" content="#050912">
+<link rel="manifest" href="../doors/chat.webmanifest">
+<link rel="apple-touch-icon" href="../doors/chat/icon-180.png">
+<link rel="icon" type="image/png" href="../doors/chat/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Chat">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="canonical" href="https://lowispike.com/chat/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="LOWiSPIKE">
+<meta property="og:title" content="LOWiSPIKE Chat">
+<meta property="og:description" content="Your community: chat, For You, Circle and Feed.">
+<meta property="og:url" content="https://lowispike.com/chat/">
+<meta property="og:image" content="https://lowispike.com/doors/chat/icon-512.png">
+<style>html,body{margin:0;height:100%;background:#050912}</style>
+<script>(function(){var q=location.search.replace(/^\?/,'').split('&').filter(function(p){return p&&p.indexOf('door=')!==0;}).join('&');
+location.replace('../?door=chat'+(q?'&'+q:'')+location.hash);})();</script>
+</head><body><noscript><a href="../?door=chat" style="color:#fff">Open Chat</a></noscript></body></html>

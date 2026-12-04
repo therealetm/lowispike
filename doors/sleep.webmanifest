@@ -1,0 +1,32 @@
+{
+  "name": "LOWiSPIKE Sleep",
+  "short_name": "Sleep",
+  "description": "Sleep mode for the night, and your mornings.",
+  "lang": "en",
+  "id": "../?door=sleep",
+  "start_url": "../?door=sleep",
+  "scope": "../",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#050912",
+  "theme_color": "#050912",
+  "icons": [
+    {
+      "src": "sleep/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "sleep/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "sleep/icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}

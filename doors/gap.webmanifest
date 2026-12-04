@@ -1,0 +1,32 @@
+{
+  "name": "LOWiSPIKE Gap",
+  "short_name": "Gap",
+  "description": "Your eating gap and fasting timer.",
+  "lang": "en",
+  "id": "../?door=gap",
+  "start_url": "../?door=gap",
+  "scope": "../",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#050912",
+  "theme_color": "#050912",
+  "icons": [
+    {
+      "src": "gap/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "gap/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "gap/icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}

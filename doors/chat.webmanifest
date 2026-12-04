@@ -1,0 +1,32 @@
+{
+  "name": "LOWiSPIKE Chat",
+  "short_name": "Chat",
+  "description": "Your community: chat, For You, Circle and Feed.",
+  "lang": "en",
+  "id": "../?door=chat",
+  "start_url": "../?door=chat",
+  "scope": "../",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#050912",
+  "theme_color": "#050912",
+  "icons": [
+    {
+      "src": "chat/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "chat/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "chat/icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}

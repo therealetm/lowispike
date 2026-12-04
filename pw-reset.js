@@ -9,7 +9,7 @@
     if (!W || !D || W.LowiPwReset) return;
     const KEY = 'lowi.pwreset';
     const t = s => (W.LowiLang && W.LowiLang.t ? W.LowiLang.t(s) : s);
-    const appUrl = () => W.location.origin + W.location.pathname;
+    const appUrl = () => W.location.origin + W.location.pathname + (W.LowiDoor ? '?door=' + W.LowiDoor.id : '');   /* 4 Dec 2026: a reset link opened from a door comes back to that door */
 
     /* 1. coming back from the email: grab the one-time tokens before anything else reads or clears the address bar */
     try {

@@ -1,0 +1,110 @@
+/* 4 Dec 2026 focused doors (Kitchen, Move, Chat, Gap, Sleep, plus Studio's own icon) and share links on lowispike.com. */
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const R = (...p) => path.join(__dirname, '..', ...p);
+const DOORS = { kitchen: 'shelf', move: 'move', chat: 'foryou', gap: 'profile', sleep: 'profile' };
+const html = fs.readFileSync(R('index.html'), 'utf8');
+
+function headScript() {
+  const i = html.indexOf('<script>/* 4 Dec 2026 (Emmanuel: "every bubble');
+  assert.ok(i > 0, 'door head script present');
+  return html.slice(html.indexOf('>', i) + 1, html.indexOf('</script>', i));
+}
+function runHead(search, opts) {
+  opts = opts || {};
+  const attrs = { manifest: 'manifest.webmanifest?v=generic2', icon: 'data:image/png;base64,AAA', title: 'LOWiSPIKE' };
+  const el = (k) => ({ setAttribute: (a, v) => { attrs[k] = v; } });
+  const classes = [];
+  const store = Object.assign({}, opts.session || {});
+  const ctx = {
+    location: { search }, URLSearchParams, navigator: { standalone: !!opts.standalone },
+    sessionStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } },
+    document: {
+      documentElement: { classList: { add: (...c) => classes.push(...c) }, setAttribute() { } },
+      querySelector: (q) => q.includes('manifest') ? el('manifest') : q.includes('apple-touch-icon') ? el('icon') : q.includes('web-app-title') ? el('title') : null,
+      title: ''
+    }
+  };
+  ctx.window = ctx;
+  vm.runInNewContext(headScript(), ctx);
+  return { attrs, classes, door: ctx.LowiDoor, title: ctx.document.title, store };
+}
+
+test('each door: own manifest (own id + start URL), own icon files, short link page', () => {
+  for (const k of Object.keys(DOORS)) {
+    const m = JSON.parse(fs.readFileSync(R('doors', k + '.webmanifest'), 'utf8'));
+    assert.strictEqual(m.start_url, '../?door=' + k);
+    assert.strictEqual(m.id, '../?door=' + k);
+    assert.strictEqual(m.scope, '../');
+    assert.strictEqual(m.display, 'standalone');
+    for (const ic of m.icons) assert.ok(fs.existsSync(R('doors', ic.src)), k + ' icon ' + ic.src);
+    const page = fs.readFileSync(R(k, 'index.html'), 'utf8');
+    assert.ok(page.includes("location.replace('../?door=" + k + "'"), k + ' short link forwards to its door');
+    assert.ok(page.includes('href="../doors/' + k + '/icon-180.png"'), k + ' short link has its icon');
+    assert.ok(page.includes('https://lowispike.com/' + k + '/'), k + ' short link canonical on the domain');
+  }
+  const ids = Object.keys(DOORS).map((k) => JSON.parse(fs.readFileSync(R('doors', k + '.webmanifest'), 'utf8')).id);
+  assert.strictEqual(new Set(ids).size, ids.length, 'install identities are distinct');
+  const icons = Object.keys(DOORS).concat('studio').map((k) => fs.readFileSync(R('doors', k, 'icon-180.png')).toString('base64'));
+  assert.strictEqual(new Set(icons).size, icons.length, 'every door has a different icon');
+});
+
+test('head script: ?door= picks the door, swaps name/icon/manifest, routes the world to the door page', () => {
+  for (const [k, tab] of Object.entries(DOORS)) {
+    const r = runHead('?door=' + k);
+    assert.ok(r.door && r.door.id === k);
+    assert.strictEqual(r.attrs.manifest, 'doors/' + k + '.webmanifest?v=20261204a');
+    assert.strictEqual(r.attrs.icon, 'doors/' + k + '/icon-180.png');
+    assert.ok(r.classes.includes('door-' + k));
+    assert.strictEqual(r.door.route('home'), tab, 'back to the world lands on the door page');
+    assert.strictEqual(r.door.route('scan'), 'scan', 'the camera still opens');
+  }
+});
+
+test('head script: plain app untouched; unknown door ignored; standalone keeps the door after an in-app reload', () => {
+  let r = runHead('');
+  assert.strictEqual(r.door, undefined); assert.strictEqual(r.attrs.manifest, 'manifest.webmanifest?v=generic2');
+  r = runHead('?door=studio'); assert.strictEqual(r.door, undefined);
+  r = runHead('?door=../evil'); assert.strictEqual(r.door, undefined);
+  r = runHead('', { standalone: true, session: { 'lowi.door': 'move' } }); assert.strictEqual(r.door.id, 'move');
+  r = runHead('', { standalone: false, session: { 'lowi.door': 'move' } }); assert.strictEqual(r.door, undefined, 'a normal Safari tab without ?door is the world');
+});
+
+test('goTab asks the door route first; door scripts are loaded', () => {
+  assert.ok(/function goTab\(t\)\{\n\s*if \(window\.LowiDoor && LowiDoor\.route\) t = LowiDoor\.route\(t\);/.test(html));
+  for (const f of ['public-link.js', 'sleep-door.js', 'door-mode.js']) assert.ok(html.includes('<script src="' + f + '?v='), f);
+});
+
+test('Studio has its own icon now', () => {
+  const s = fs.readFileSync(R('studio', 'index.html'), 'utf8');
+  assert.ok(s.includes('href="../doors/studio/icon-180.png"'));
+  const m = JSON.parse(fs.readFileSync(R('studio', 'manifest.webmanifest'), 'utf8'));
+  assert.ok(m.icons.every((i) => i.src.startsWith('../doors/studio/')));
+});
+
+test('share and copy leave the app with lowispike.com, path, key and hash unchanged', async () => {
+  const shared = [], copied = [];
+  const ctx = { navigator: { share: async (d) => { shared.push(d); }, clipboard: { writeText: async (t) => { copied.push(t); } } }, document: { addEventListener() { } } };
+  ctx.window = ctx;
+  vm.runInNewContext(fs.readFileSync(R('public-link.js'), 'utf8'), ctx);
+  await ctx.navigator.share({ title: 'x', url: 'https://therealetm.github.io/lowispike/studio/?s=abc#v12' });
+  await ctx.navigator.clipboard.writeText('Look: https://therealetm.github.io/lowispike/?tisch=u1 and https://therealetm.github.io/lowispike');
+  assert.strictEqual(shared[0].url, 'https://lowispike.com/studio/?s=abc#v12');
+  assert.strictEqual(copied[0], 'Look: https://lowispike.com/?tisch=u1 and https://lowispike.com/');
+  assert.strictEqual(ctx.LowiPublicLink('https://lowispike.com/studio/'), 'https://lowispike.com/studio/');
+  assert.strictEqual(ctx.LowiPublicLink('https://therealetm.github.io/lowispikeX/'), 'https://therealetm.github.io/lowispikeX/', 'other paths untouched');
+  assert.ok(!html.includes('og:url" content="https://therealetm.github.io'));
+});
+
+test('sleep: gaps from a frozen heartbeat are flagged', () => {
+  const S = require(R('sleep-door.js'));
+  const g = S._gapsFrom([0, 15e3, 30e3, 300e3, 315e3], 45e3);
+  assert.deepStrictEqual(g, [{ from: 30e3, to: 300e3, why: 'paused' }]);
+  const src = fs.readFileSync(R('sleep-door.js'), 'utf8');
+  assert.ok(src.includes("wakeLock.request('screen')"));
+  assert.ok(src.includes('<button type="button" class="sd-b" disabled>'), 'AI sorting stays off until decided');
+  assert.ok(!/fetch\(|XMLHttpRequest|supabase/i.test(src.replace(/\/\*[\s\S]*?\*\//g, '')), 'no clip leaves the phone');
+});

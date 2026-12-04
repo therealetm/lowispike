@@ -10,7 +10,7 @@ STATIC.push("life-tree-core.js", "life-tree-art.js", "life-tree.js", "life-tree.
 STATIC.push("grocery-run.js", "grocery-run.css"); /* Nov 24 2026 Grocery Run game */
 STATIC.push("install-replay.js", "install-replay.css"); /* Nov 23 2026 Add to Home Screen replay */
 STATIC.push("store-page.js", "store-page.css", "store/shot-1.webp", "store/shot-chat.webp", "store/shot-foryou.webp", "store/shot-circle.webp", "store/shot-studio.webp", "store/shot-mirror.webp", "store/shot-home.webp"); /* Nov 23 2026 store-style first page */
-STATIC.push("door-return.js", "door-mode.js", "sleep-door.js", "water-door.js", "pmos-door.js", "camera-door.js", "public-link.js"); /* 4 Dec 2026 focused doors: Studio as its own home-screen app, back to it after sign-in */
+STATIC.push("door-return.js", "door-mode.js", "home-doors.js", "home-back.js", "sleep-door.js", "water-door.js", "pmos-door.js", "camera-door.js", "public-link.js"); /* 4 Dec 2026 focused doors: Studio as its own home-screen app, back to it after sign-in */
 STATIC.push("lowi-design.css", "lowi-design.js"); /* 4 Dec 2026 shared design system for every door (DESIGN_SYSTEM.md) */
 STATIC.push("review-ask.js", "review-ask.css", "review-voice/en.mp3", "review-voice/de.mp3", "review-voice/es.mp3"); /* Nov 23 2026 review ask */
 STATIC.push("last-seen.js"); /* Nov 23 2026 when everyone was last online (People list): own line */

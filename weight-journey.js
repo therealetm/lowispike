@@ -206,10 +206,22 @@
         return LowiBodyStats.open(opts && opts.add ? { weigh: true } : { journey: true }) !== false;
     }
     function setUnit(x) { const s = state(); if (!s) return; C.setUnit(s, x === 'lb' ? 'lb' : 'kg'); persist(); }
+    /* 4 Dec 2026 (Emmanuel: "I want feed to also have my weight journey"): a read-only copy of the progress and the since-start chart
+       for the Feed tab. Its own element, so the Weight & BMI sheet keeps its host; a tap anywhere opens that sheet (data-wj-open). */
+    function peek(el) {
+        const s = state(); if (!el || !s) return false;
+        const st = C.stats(s, { period: 'start', offset: 0 });
+        const was = setupOpen; setupOpen = false; let p = ''; try { p = progHTML(s, st); } finally { setupOpen = was; }
+        if (!p && !st.all.length) { el.innerHTML = ''; return false; }
+        el.innerHTML = '<div class="wj-peek bs-wjhost" data-wj-open role="button" tabindex="0" aria-label="' + esc(tr('prog')) + '">' + p +
+            (st.all.length ? '<section class="wj-chartsec" aria-label="' + esc(tr('chart')) + '"><h3>' + esc(tr('chart')) + '</h3><div class="wj-chart"></div></section>' : '') + '</div>';
+        const box = el.querySelector('.wj-chart'); const draw = () => { if (box && box.isConnected) box.innerHTML = chartSVG(s, st, Math.max(260, Math.round(box.clientWidth || 320))); };
+        draw(); requestAnimationFrame(draw); return true;
+    }
     function cardHTML() { return W.LowiBodyStats && LowiBodyStats.cardHTML ? LowiBodyStats.cardHTML() : ''; }
     D.addEventListener('click', e => { const t = e.target && e.target.closest && e.target.closest('[data-wj-open]'); if (t) { e.preventDefault(); e.stopPropagation(); open(); } }, true);
     W.LowiWeightJourney = {
         open, close: () => { try { if (W.LowiBodyStats) LowiBodyStats.close(); } catch (e) { } }, isOpen: () => !!host,
-        cardHTML, mount, render, unmount, setUnit, unit: s => unit(s || state()), core: C, _t: T
+        cardHTML, peek, mount, render, unmount, setUnit, unit: s => unit(s || state()), core: C, _t: T
     };
 })();

@@ -1875,6 +1875,8 @@ html[data-lay=desktop] .fy-rail,html[data-lay=desktop] .fy-meta{bottom:28px}
 .fy-prow:last-of-type{border-bottom:0}
 .fy-lrow{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line2)}
 #fyProf{margin:0 -18px}
+.fy-ptop{padding:0 18px 6px}.fy-ptop .r3-mp{padding-bottom:0}.fy-phead.slim{padding-top:6px}.fy-phead.slim .fy-pnums{margin-top:0}
+.r3-wj .wj-peek{display:block;border-radius:22px;padding:14px 14px 10px;background:linear-gradient(160deg,#0d1830,#081020);border:1px solid rgba(143,231,255,.3);color:#fff;cursor:pointer;text-align:left}.r3-wj .wj-peek:active{transform:scale(.99)}.r3-wj .wj-peek .wj-link{pointer-events:none}
 .fy-phead{display:flex;align-items:center;gap:18px;padding:4px 18px 14px}
 .fy-phead>:first-child{flex:none}
 .fy-pmeta{flex:1;min-width:0}.fy-pmeta>b{display:block;font-size:18px;line-height:1.2;overflow-wrap:anywhere}
@@ -5443,10 +5445,11 @@ function listSheet(kind, host, fresh){ const h = H(); load(); kind = kind === "s
   const tabs = '<div class="fy-ptabs" role="tablist"><button role="tab" data-tr="list-tab" data-k="mine" aria-selected="' + (kind === "mine") + '" aria-label="' + esc(fyT("Photos")) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h4v4H4zM10 4h4v4h-4zM16 4h4v4h-4zM4 10h4v4H4zM10 10h4v4h-4zM16 10h4v4h-4zM4 16h4v4H4zM10 16h4v4h-4zM16 16h4v4h-4z"/></svg><span>' + esc(fyT("Photos")) + '</span></button>' +
     '<button role="tab" data-tr="list-tab" data-k="links" aria-selected="' + (kind === "links") + '" aria-label="' + esc(fyT("Links")) + '"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg><span>' + esc(fyT("Links")) + '</span></button>' +
     '<button role="tab" data-tr="list-tab" data-k="saved" aria-selected="' + (kind === "saved") + '" aria-label="' + esc(fyT("Saved")) + '">' + FIC.save + '<span>' + esc(fyT("Saved")) + '</span></button></div>';
-  const html = '<div id="fyProf"><div class="fy-phead">' + h.avatar(76, u.name, u.avatar) + '<div class="fy-pmeta"><b>' + esc(nm) + '</b><div class="fy-pnums"><span><b>' + ownAll.length + '</b>' + esc(fyT("posts")) + '</span><span><b>' + linkAll.length + '</b>' + esc(fyT("links")) + '</span><span><b>' + savedAll.length + '</b>' + esc(fyT("saved")) + '</span></div>' + (list.length || profEdit ? '<button type="button" class="fy-pedit' + (profEdit ? ' on' : '') + '" data-tr="prof-edit" data-k="' + kind + '">' + esc(fyT(profEdit ? "Done" : "Edit")) + '</button>' : '') + '</div></div>' +
+  const top = host && window.LowiR3 && LowiR3.feedTop ? LowiR3.feedTop() : "";
+  const html = '<div id="fyProf">' + (top ? '<div class="fy-ptop">' + top + '</div>' : '') + '<div class="fy-phead' + (top ? ' slim' : '') + '">' + (top ? '' : h.avatar(76, u.name, u.avatar)) + '<div class="fy-pmeta">' + (top ? '' : '<b>' + esc(nm) + '</b>') + '<div class="fy-pnums"><span><b>' + ownAll.length + '</b>' + esc(fyT("posts")) + '</span><span><b>' + linkAll.length + '</b>' + esc(fyT("links")) + '</span><span><b>' + savedAll.length + '</b>' + esc(fyT("saved")) + '</span></div>' + (list.length || profEdit ? '<button type="button" class="fy-pedit' + (profEdit ? ' on' : '') + '" data-tr="prof-edit" data-k="' + kind + '">' + esc(fyT(profEdit ? "Done" : "Edit")) + '</button>' : '') + '</div></div>' +
     tabs + banner + (list.length ? '<div class="fy-pgrid">' + list.map(tile).join("") + '</div>' : '<div class="fy-pempty">' + esc(empty) + '</div>') + '</div>';
   PV.kind = kind; PV.list = list; PV.where = kind !== "saved" ? where : null; PV.inFeed = inFeed;
-  if (host) { host.innerHTML = html; host.dataset.k = kind; return; }
+  if (host) { host.innerHTML = html; host.dataset.k = kind; const wj = host.querySelector("[data-r3wj]"); if (wj) { try { if (!(window.LowiWeightJourney && LowiWeightJourney.peek && LowiWeightJourney.peek(wj))) wj.remove(); } catch(e){ wj.remove(); } } return; }
   const cur = profOnScreen(); if (cur) { const f = cur.closest(".rm-feed"); if (f) f.dataset.k = kind; cur.outerHTML = html; return; }
   h.openSheet(pageHead(fyT("My posts")) + html); pageMode(); }
 /* 1 Dec 2026 (Emmanuel: "When I click on one of my pictures in my profile ... it doesn't open. I can't click on it like BeReal and swipe
@@ -5927,6 +5930,7 @@ window.TRIBE = {
   sharePost /* 25 Oct: FYV videos publish through the same marks (pub / pend / fail) */,
   openMine: () => listSheet("mine") /* My posts, for Community settings and checks */,
   renderMine: (host, kind, fresh) => listSheet(kind || "mine", host, !!fresh) /* 1 Dec 2026: the Feed tab of the Community menu row */,
+  refreshMine: () => { const b = document.querySelector("#cmPaneChat .rm-feed:not([hidden])"); if (b && b.querySelector("#fyProf")) listSheet(b.dataset.k || "mine", b, false); } /* 4 Dec 2026: after Edit profile or a weigh-in */,
   setMeal:m => { if (C) { C.meal = m && window.LowiMealSnap ? LowiMealSnap.clean(m) : null; C.mealErr = ""; paintRest(); } },
   addPost:p => { load(); T.posts.unshift(p); while (T.posts.length > 80) { const x = T.posts.pop(); if (x && x.vid && window.FYV) FYV.remove(x.id); } try { localStorage.setItem(KEY, JSON.stringify(T)); return true; } catch(e){ T.posts.shift(); const h = H(); if (h) h.toast("Storage is full on this phone."); return false; } }, checkShareHash, profileHTML, shareRecipe,
   post:id => T.posts.map(x => Object.assign({me:true}, x)).find(x => x.id === id) || DEMO.find(x => x.id === id) || (window.LOWI_CLOUD && LOWI_CLOUD.post(id)) || (window.LowiForYou && LowiForYou.botPost(id)), imgKey:id => FY_IMG[id] || "", demoNames:() => DEMO.map(x => x.who),
@@ -12853,7 +12857,7 @@ function saveEdit(){
   try { window.LowiGlass && LowiGlass.apply(); } catch(e){}
   R2.applyTheme();
   const x = R2.X(); if (x) { x.pushProfile(); x.backupNow(); }
-  R2.close(); R2.refreshMe(); R2.toast("Profile saved");
+  R2.close(); R2.refreshMe(); try { window.TRIBE && TRIBE.refreshMine && TRIBE.refreshMine(); } catch(e){} R2.toast("Profile saved");
 }
 
 /* hook the profile tab */
@@ -18334,8 +18338,8 @@ function levelBlock(p){
     '<button class="r3-link" data-r3="board">See Ranking ' + R2.ico.chev + '</button></div>';
 }
 function sameSign(s){ return everyone().filter(x => x.s === s); }
-function memberHTML(p){
-  const bits = detailsBits(p, {signName:true}), a = ABOUT[p.s], d = daysToBday(p.bday), posts = postsOf(p), same = p.s ? sameSign(p.s).length : 0;
+function memberHTML(p, o){
+  o = o || {}; const bits = detailsBits(p, {signName:true}), a = ABOUT[p.s], d = daysToBday(p.bday), posts = o.feed ? [] : postsOf(p), same = p.s ? sameSign(p.s).length : 0;
   return '<div class="r3-mp" style="--b1:' + pal(p.s)[0] + ';--b2:' + pal(p.s)[1] + ';--b1r:' + rgb(pal(p.s)[0]) + '">' +
     '<div class="r3-mph"><div class="r3-mpglow"></div>' + bubble(p, 150) +
       '<h2>' + esc(p.n) + (p.supporter ? '<span class="r3-sup">Supporter</span>' : "") + '</h2>' +
@@ -18344,15 +18348,29 @@ function memberHTML(p){
       (p.bio ? '<p class="r3-bio">' + esc(p.bio) + '</p>' : "") +
       '<div class="r3-mpacts">' + (p.me ? '<button class="r2-btn ghost" data-r3="edit">Edit profile</button>' : '<button class="r2-btn pri" data-r3="dm" data-who="' + esc(p.n) + '">Message in chat</button>') +
         '<button class="r2-btn ghost" data-r3="share"' + (p.uid ? ' data-uid="' + esc(p.uid) + '"' : "") + ' data-who="' + esc(p.n) + '">Share profile</button></div></div>' +
-    levelBlock(p) +
+    levelBlock(p) + (o.feed ? '<div class="r3-wj" data-r3wj></div>' : "") +
     (p.bday && d != null ? '<div class="r3-g2"><div class="r3-tile"><small>Birthday</small><b>' + esc(bdayLong(p.bday)) + '</b></div><div class="r3-tile"><small>Next birthday</small><b>' + (d === 0 ? "Today 🎉" : d === 1 ? "Tomorrow" : "in " + d + " days") + '</b></div></div>' : "") +
     (a ? '<div class="r3-about"><div class="r3-abh"><span class="r3-abg">' + gl(p.s) + '</span><div><small>About</small><b>' + esc(p.s) + '</b><span>' + a[0] + ' sign · ' + a[1] + '</span></div></div><p>' + esc(a[2]) + '</p>' +
       '<button class="r3-same" data-r3="same" data-sign="' + esc(p.s) + '"><div><b>Same sign in the community</b><small>' + same + (same === 1 ? " member" : " members") + ' · ' + esc(p.s) + '</small></div><span>See everyone ' + R2.ico.chev + '</span></button></div>' :
       (p.me ? '<button class="r3-todo-r solo" data-r3="edit"><span class="r3-ti">🎂</span><div><b>Add your birthday</b><small>Shows your sign, age and colour here</small></div><span class="r3-go">Add</span></button>' : "")) +
-    (posts.length ? '<div class="r3-h3">Posts</div><div class="r3-posts">' + posts.map(tileHTML).join("") + '</div>' : '<div class="r3-empty">' + (p.me ? "Your posts show up here." : "No posts yet.") + '</div>') +
+    (o.feed ? "" : posts.length ? '<div class="r3-h3">Posts</div><div class="r3-posts">' + posts.map(tileHTML).join("") + '</div>' : '<div class="r3-empty">' + (p.me ? "Your posts show up here." : "No posts yet.") + '</div>') +
   '</div>';
 }
-function openMember(p){ if (!p) return; R2.sheet(memberHTML(p), {cls:"r3-ov"}); }
+/* 4 Dec 2026 (Emmanuel: "everything in the section that is hidden when you click on the profile, apart from posts, gets moved into
+   feed, because that's your feed ... whenever you click on [your] profile picture, you always get directed to feed ... and I want feed
+   to also have my weight journey"): your own card is no longer a sheet. Tapping your picture anywhere (For You, chat, Ranking, People)
+   opens the Feed tab, which draws this card at the top (R3.feedTop, no Posts block, with the weight journey under the level card)
+   above the Photos / Links / Saved grid. Other members still open their card as before. */
+function openMember(p){ if (!p) return;
+  const RU = window.LowiRoomsUI; if (p.me && RU && RU.openOn) { try { R2.closeAll(); } catch(e){}
+    try { const sw = document.getElementById("sheetwrap"); if (sw && sw.classList.contains("open") && typeof closeSheet === "function") closeSheet(); } catch(e){}
+    RU.openOn("feed"); return; }
+  R2.sheet(memberHTML(p), {cls:"r3-ov"}); }
+R3.feedTop = function(){ let m = null; try { m = me(); } catch(e){} return m ? memberHTML(m, {feed:true}) : ""; };
+/* Edit profile opens right over the screen you are on (Feed), so Save, X or a swipe down lands back there, never on the hidden Profile page */
+function editHere(){ const x = document.createElement("button"); x.setAttribute("data-r2p", "edit"); x.style.display = "none"; document.body.appendChild(x); x.click(); x.remove(); }
+R3.editHere = editHere;
+window.addEventListener("lowi:body-weighin", () => setTimeout(() => { try { window.TRIBE && TRIBE.refreshMine && TRIBE.refreshMine(); } catch(e){} }, 60));
 R3.open = q => openMember(find(q));
 function sameHTML(s){
   const L = sameSign(s).sort((a, b) => xpOf(b) - xpOf(a));
@@ -18478,7 +18496,7 @@ function onClick(e){
   if (v === "share") { share(b.getAttribute("data-uid"), b.getAttribute("data-who")); return; }
   /* Nov 8 2026 (Emmanuel: "so many pages don't have a back button. You just click on X and then ... you have to start again"): on
      Profile, Edit opens on top of this card, so its bottom button goes back to the card; elsewhere it still goes to Profile first */
-  if (v === "edit") { if (typeof TAB !== "undefined" && TAB === "profile") { openEdit(); return; } R2.closeAll(); setTimeout(openEdit, 250); return; }
+  if (v === "edit") { if (typeof TAB !== "undefined" && TAB === "profile") { openEdit(); return; } if (b.closest(".rm-feed")) { editHere(); return; } R2.closeAll(); setTimeout(openEdit, 250); return; }
   if (v === "dm") { const n = b.getAttribute("data-who"); R2.closeAll(); setTimeout(() => dm(n), 250); return; }
   if (v === "post") { const id = b.getAttribute("data-id"); R2.closeAll(); setTimeout(() => openPost(id), 250); return; }
 }

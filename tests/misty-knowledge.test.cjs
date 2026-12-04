@@ -77,7 +77,7 @@ test('shared Misty chats live on the server; the link is a short id with no name
   /* changed 25 Nov 2026, later (Emmanuel: "I should be able to share the app's AI ... I don't want to send my chat history or my own Tamagotchi"): Share sends the link to the app's AI; links to shared chats made before still open */
   assert.match(a, /const SHARED_ID = \(\(\) => \{ try \{ const m = \/\[\?&\]chat=/);
   assert.match(h, /:not\(\.lis-full\):not\(#lwAsk\)\{visibility:hidden!important\}/); assert.match(h, /el\.id === "lwAsk" \/\* 25 Nov 2026: a shared Misty chat stays usable before sign-in \*\//);
-  assert.match(R('store-page.js'), /\[\?&\]\(ref\|post\|p\|s\|c\|code\|invite\|app\|chat\|ai\)=/);   /* + ai (25 Nov 2026, later) */
+  assert.match(R('store-page.js'), /\[\?&\]\(ref\|post\|p\|s\|c\|code\|invite\|app\|chat\|ai\|door\)=/);   /* + ai (25 Nov 2026, later), + door (4 Dec 2026 focused doors) */
   assert.match(a, /#lwAsk\{position:fixed;inset:0;z-index:2147483100;/);
 });
 /* 25 Nov 2026 (Emmanuel: "the disclaimer looks very unaesthetic ... ChatGPT doesn't do that ... If I share a screenshot"). Checked in Chromium:

@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const R = (...p) => path.join(__dirname, '..', ...p);
-const DOORS = { kitchen: 'shelf', move: 'move', chat: 'foryou', gap: 'profile', sleep: 'profile', water: 'profile', companion: 'home', mystore: 'foryou' };
+const DOORS = { kitchen: 'shelf', move: 'move', chat: 'foryou', gap: 'profile', sleep: 'profile', water: 'profile', companion: 'home', mystore: 'foryou', behealthy: 'foryou' };
 const html = fs.readFileSync(R('index.html'), 'utf8');
 
 function headScript() {
@@ -166,4 +166,15 @@ test('camera door: own link, manifest and icons; reopens the existing chooser on
   assert.strictEqual(ctx.module.exports.busy(doc(['b3Cam'], null, false)), true);
   assert.strictEqual(ctx.module.exports.busy(doc([], {}, false)), true);
   assert.strictEqual(ctx.module.exports.busy(doc(['sheetwrap'], null, true)), true);
+});
+
+/* 4 Dec 2026: BeHealthy (the food community chat) is its own door; /chat/ keeps opening For You */
+test('behealthy door: own manifest, icon and short link, opens straight into the community chat', () => {
+  const m = JSON.parse(fs.readFileSync(R('doors/behealthy.webmanifest'), 'utf8'));
+  assert.strictEqual(m.start_url, '../?door=behealthy'); assert.strictEqual(m.short_name, 'BeHealthy');
+  for (const sz of [180, 192, 512]) assert.ok(fs.existsSync(R('doors/behealthy/icon-' + sz + '.png')));
+  assert.match(fs.readFileSync(R('behealthy/index.html'), 'utf8'), /location\.replace\('\.\.\/\?door=behealthy'/);
+  assert.match(fs.readFileSync(R('chat/index.html'), 'utf8'), /location\.replace\('\.\.\/\?door=chat'/);
+  const dm = fs.readFileSync(R('door-mode.js'), 'utf8');
+  assert.match(dm, /door\.id === 'behealthy'\) keepBehealthy\(\)/); assert.match(dm, /U\.setTab\(true, true\)/);
 });

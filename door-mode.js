@@ -11,6 +11,9 @@
    - Companion (4 Dec 2026): the living world itself (Home: Misty, body galaxy, lessons, meal reactions); only the tab bar goes.
    - My Store (4 Dec 2026): Community's Circle (Billiards, Ranking, Family tree) as the whole app; the For You / Chat / Feed tabs and
      + Post are hidden, Circle's own games bar stays the menu.
+   - BeHealthy (4 Dec 2026, Emmanuel: BeHealthy, the food community chat, as its own app): opens straight into the community
+     chat room (LowiRoomsUI.setTab(true)), with the room's back arrow hidden so it cannot close away to the For You page.
+     /chat/ still opens For You with Circle and Feed.
    Same account, same data, same server checks as the world: nothing about access or payments is decided here. */
 (function () {
   'use strict';
@@ -19,6 +22,7 @@
   var css = D.createElement('style');
   css.id = 'doorModeCss';
   css.textContent =
+    'html.door-behealthy #cgClose{visibility:hidden!important}' +
     'html.lowi-door #tabbar,html.lowi-door .sec-x{display:none!important}' +
     'html.door-gap .gv-ov{inset:0!important}html.door-gap .gv-ov .gv-x{visibility:hidden!important}' +
     'html.door-mystore .rm-tabs,html.door-mystore .rm-post{display:none!important}' +
@@ -49,6 +53,12 @@
     /* on entry also leave a chat thread the app opened by itself; a chat opened later from Circle stays open */
     if (v === 'fy' || v === 'feed' || v === 'chans' || (first && U.tab && U.tab() === 'chat')) { try { U.setTab(false); } catch (e) { } }
   }
+  function keepBehealthy() {
+    var U = W.LowiRoomsUI;
+    if (!U || !U.setTab || !U.tab) return;
+    if (W.LowiHost && W.LowiHost.tab && W.LowiHost.tab() !== 'foryou') return;
+    if (U.tab() !== 'chat') { try { U.setTab(true, true); } catch (e) { } }
+  }
   function keep() {
     if (!signedIn()) return;            /* the sign-in screen stays on top until there is an account */
     try { if (W.LowiHost && W.LowiHost.tab && W.LowiHost.tab() !== door.tab && typeof W.goTab === 'function') W.goTab(door.tab); } catch (e) { }
@@ -56,6 +66,7 @@
     if (door.id === 'sleep') keepSleep();
     if (door.id === 'water') keepWater();
     if (door.id === 'mystore') keepStore();
+    if (door.id === 'behealthy') keepBehealthy();
   }
   function start() { keep(); setInterval(keep, 1200); }
   if (D.readyState === 'complete') setTimeout(start, 300); else W.addEventListener('load', function () { setTimeout(start, 300); });

@@ -9,7 +9,7 @@ Deno.serve(async (req) => {
     const h = await (await fetch("https://www.youtube.com/watch?v=" + vid + "&hl=en", { headers: { "User-Agent": UA, "Accept-Language": "en" } })).text();
     out.html = h.length; out.consent = h.includes('action="https://consent.youtube.com/s"');
     out.status = (/"playabilityStatus":\{"status":"(\w+)"/.exec(h) || [])[1]; out.len = (/"lengthSeconds":"(\d+)"/.exec(h) || [])[1];
-    const key = (/"INNERTUBE_API_KEY":\s*"([a-zA-Z0-9_-]+)"/.exec(h) || [])[1]; out.key = !!key;
+    out.htmlHead = h.slice(0, 300); const key = "AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8" || (/"INNERTUBE_API_KEY":\s*"([a-zA-Z0-9_-]+)"/.exec(h) || [])[1]; out.key = !!key;
     if (key) {
       const p = await (await fetch("https://www.youtube.com/youtubei/v1/player?key=" + key, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ context: { client: { clientName: "ANDROID", clientVersion: "20.10.38" } }, videoId: vid }) })).json();
       out.pstatus = p?.playabilityStatus?.status; out.preason = p?.playabilityStatus?.reason;

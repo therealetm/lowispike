@@ -22,8 +22,14 @@
    Same account, same data, same server checks as the world: nothing about access or payments is decided here. */
 (function () {
   'use strict';
-  var W = window, D = document, door = W.LowiDoor;
-  if (!door) return;
+  var W = window, D = document;
+  /* 4 Dec 2026 (Emmanuel: "they're all slow ... the only one that opens instantly is Creator"): boot(door) runs a door on a page
+     that is already loaded too. door-live.js opens a Home bubble's door inside the world that is already running (no reload, no
+     black screen) and stops it again with the returned stop() when Home is tapped. A door link (?door=) boots at load as before. */
+  function boot(door) {
+  if (!door) return null;
+  var stopped = false, timer = 0;
+  if (!D.getElementById('doorModeCss')) {
   var css = D.createElement('style');
   css.id = 'doorModeCss';
   css.textContent =
@@ -37,6 +43,7 @@
     'html.door-fhp .rm-tabs .rm-tab[data-rm="chat"],html.door-fhp .rm-tabs .rm-tab[data-rm="room"]{display:none!important}' +
     'html.door-dac #lwAsk:not(.ak-list) .ak-b{visibility:hidden!important;pointer-events:none!important}';
   D.head.appendChild(css);
+  }
 
   function signedIn() { try { return !!(W.LowiAuth && W.LowiAuth.signedIn && W.LowiAuth.signedIn()); } catch (e) { return false; } }
 
@@ -105,7 +112,7 @@
     if (A && A.open && !D.getElementById('lwAsk')) { try { A.open({}); } catch (e) { } }
   }
   function keep() {
-    if (!signedIn()) return;            /* the sign-in screen stays on top until there is an account */
+    if (stopped || !signedIn()) return;            /* the sign-in screen stays on top until there is an account */
     try { if (W.LowiHost && W.LowiHost.tab && W.LowiHost.tab() !== door.tab && typeof W.goTab === 'function') W.goTab(door.tab); } catch (e) { }
     if (door.id === 'gap') keepGap();
     if (door.id === 'sleep') keepSleep();
@@ -135,12 +142,16 @@
     return true;
   }
   function lift() {
-    if (!H.classList.contains('door-wait')) return;
+    if (stopped || !H.classList.contains('door-wait')) return;
     if (doorOpen() || Date.now() - t0 > 2500) { H.classList.remove('door-wait'); return; }
     keep(); setTimeout(lift, 60);
   }
   var started = false;
-  function start() { if (started) return; started = true; keep(); setInterval(keep, 1200); }
+  function start() { if (started || stopped) return; started = true; keep(); timer = setInterval(keep, 1200); }
   if (H.classList.contains('door-wait')) { if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', lift); else lift(); }
   if (D.readyState === 'complete') setTimeout(start, 0); else W.addEventListener('load', function () { setTimeout(start, 0); });
+  return { stop: function () { stopped = true; clearInterval(timer); H.classList.remove('door-wait'); } };
+  }
+  W.LowiDoorMode = { boot: boot };
+  if (W.LowiDoor) boot(W.LowiDoor);
 })();

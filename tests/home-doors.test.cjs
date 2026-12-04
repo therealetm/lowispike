@@ -67,3 +67,37 @@ test('BeHealthy opens on the chat once; For You, Circle and Feed are not pulled 
   ctx.k(); assert.equal(tab, 'chat'); assert.equal(calls, 1);
   tab = 'room'; ctx.k(); ctx.k(); assert.equal(tab, 'room', 'Circle stays'); assert.equal(calls, 1);
 });
+
+/* 4 Dec 2026 (Emmanuel: "they're all slow ... only Creator opens instantly"): bubbles open their door inside the running world */
+test('a bubble opens its door in place (no page load); Studio still opens its own page', () => {
+  const H = {}, ss = {}, entered = [];
+  const W = { addEventListener: (n, f) => { (H[n] = H[n] || []).push(f); }, sessionStorage: { setItem: (k, v) => { ss[k] = v; }, getItem: k => ss[k] || null }, navigator: {}, location: { href: '' },
+    LowiDoorLive: { can: id => id !== 'studio', enter: id => { entered.push(id); return true; } } };
+  W.window = W; W.document = {};
+  vm.createContext(W); vm.runInContext(read('home-doors.js'), W);
+  const tap = k => H.click.forEach(f => f({ target: bub(k), preventDefault() { }, stopPropagation() { }, stopImmediatePropagation() { } }));
+  for (const k of ['fuel', 'settings', 'water', 'move', 'scan', 'sleep', 'gap']) tap(k);
+  assert.deepEqual(entered, ['kitchen', 'behealthy', 'water', 'move', 'camera', 'sleep', 'gap']);
+  assert.equal(W.location.href, '');
+  tap('joy'); assert.equal(W.location.href, 'studio/');
+});
+
+test('door-live: enter boots the door on the loaded world, Home closes it and shows Home again', () => {
+  const cls = new Set(), tabs = [], log = [];
+  let homeFn = null;
+  const D = { documentElement: { classList: { add: (...a) => a.forEach(x => cls.add(x)), remove: (...a) => a.forEach(x => cls.delete(x)) }, setAttribute() { }, removeAttribute() { } },
+    getElementById: () => null, querySelector: () => null };
+  const W = { document: D, addEventListener() { }, sessionStorage: { removeItem() { } }, goTab: t => tabs.push(t),
+    LowiDoorMode: { boot: d => { log.push('boot:' + d.id); return { stop: () => log.push('stop') }; } },
+    LowiHomeBack: { add: f => { homeFn = f; }, remove: () => log.push('btn-off') },
+    LowiKitchen: { close: () => log.push('kitchen-close') } };
+  W.window = W; vm.createContext(W); vm.runInContext(read('door-live.js'), W);
+  assert.ok(W.LowiDoorLive.enter('kitchen'));
+  assert.equal(W.LowiDoor.id, 'kitchen'); assert.ok(cls.has('lowi-door') && cls.has('door-kitchen'));
+  assert.deepEqual(tabs, ['door']); assert.ok(log.includes('boot:kitchen'));
+  assert.equal(W.LowiDoorLive.enter('gap'), false, 'one door at a time');
+  homeFn();
+  assert.equal(W.LowiDoor, undefined); assert.ok(!cls.has('lowi-door') && !cls.has('door-kitchen'));
+  assert.equal(tabs[tabs.length - 1], 'home'); assert.ok(log.includes('stop') && log.includes('kitchen-close') && log.includes('btn-off'));
+  assert.equal(W.LowiDoorLive.can('studio'), false, 'Studio stays its own page');
+});

@@ -15,17 +15,25 @@
     return false;
   }
   if (typeof module !== 'undefined' && module.exports) module.exports = { busy: busy };
-  var door = W.LowiDoor;
-  if (!D || !door || door.id !== 'camera') return;
+  if (!D) return;
+  /* boot() also runs on the world that is already loaded (door-live.js, 4 Dec 2026); stop() ends it when Home is tapped */
+  function boot() {
+  var stopped = false, timer = 0;
   function signedIn() { try { return !!(W.LowiAuth && W.LowiAuth.signedIn && W.LowiAuth.signedIn()); } catch (e) { return false; } }
   function open() {
     try { if (W.LowiLiving && W.LowiLiving.scan) W.LowiLiving.scan('cam'); else if (W.LowiDex && W.LowiDex.scan) W.LowiDex.scan('cam'); } catch (e) { }
   }
   var idle = 0;
   function tick() {
+    if (stopped) return;
     if (!signedIn() || D.visibilityState !== 'visible' || busy()) { idle = 0; return; }
     if (++idle >= 2) { idle = 0; open(); }
   }
-  function start() { if (signedIn() && !D.getElementById('b3Cam')) open(); setInterval(tick, 1200); }
-  if (D.readyState === 'complete') setTimeout(start, 700); else W.addEventListener('load', function () { setTimeout(start, 700); });
+  function start() { if (stopped) return; if (signedIn() && !D.getElementById('b3Cam')) open(); timer = setInterval(tick, 1200); }
+  if (D.readyState === 'complete') setTimeout(start, W.LowiDoor && W.LowiDoor.live ? 0 : 700); else W.addEventListener('load', function () { setTimeout(start, 700); });
+  return { stop: function () { stopped = true; clearInterval(timer); } };
+  }
+  W.LowiCameraDoor = { boot: boot };
+  var door = W.LowiDoor;
+  if (door && door.id === 'camera') boot();
 })();

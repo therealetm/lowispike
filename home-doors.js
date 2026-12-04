@@ -19,7 +19,15 @@
   function go(e) {
     var k = bubble(e); if (!k) return;
     e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
-    if (going) return; going = true;
+    if (going || W.LowiDoor) return;
+    /* 4 Dec 2026 (Emmanuel: "they're all slow ... only Creator opens instantly"): open the door inside the world that is already
+       running (door-live.js), no page load. Studio is its own small page and still opens as a page. */
+    var L = W.LowiDoorLive, id = MAP[k].replace('/', '');
+    if (L && L.can && L.can(id)) {
+      try { if (W.navigator.vibrate) W.navigator.vibrate(8); } catch (er) { }
+      if (L.enter(id)) return;
+    }
+    going = true;
     try { W.sessionStorage.setItem(KEY, '1'); } catch (er) { }
     try { if (W.navigator.vibrate) W.navigator.vibrate(8); } catch (er) { }
     try { W.sessionStorage.setItem('lowi.quick', String(Date.now())); } catch (er) { }   /* the door opens with no launch scene (index.html lwBootJs) */

@@ -724,16 +724,19 @@
     function inApp(api, id) {
         if (!api || !fn(api, 'open')) return false;
         api.open();
-        const box = D.getElementById(id);
-        if (box && !box.querySelector('.hb2-app-x')) {
-            const x = D.createElement('button');
-            x.type = 'button'; x.className = 'hb2-app-x'; x.setAttribute('aria-label', T('Close', 'Schließen', 'Cerrar')); x.textContent = '\u00d7';
-            x.style.cssText = 'position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);right:14px;z-index:2147483001;width:40px;height:40px;' +
-                'border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.10);color:#fff;font:400 26px/1 -apple-system,system-ui,sans-serif;' +
-                '-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer';
+        /* the app screen may draw a moment later (it loads the shared design first): add its close button once it is there */
+        let tries = 0;
+        (function addX() {
+            const box = D.getElementById(id);
+            if (!box) { if (++tries < 40 && fn(api, 'isOpen') && api.isOpen()) setTimeout(addX, 100); return; }
+            if (box.querySelector('.hb2-app-x')) return;
+            const LD = W.LowiDesign, x = D.createElement('button');
+            x.type = 'button'; x.className = 'ld-icon-btn hb2-app-x'; x.setAttribute('aria-label', T('Back to the world', 'Zurück zur Welt', 'Volver al mundo'));
+            x.innerHTML = LD && fn(LD, 'icon') ? LD.icon('close') : '\u00d7';
+            x.style.cssText = 'position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);right:14px;z-index:2147483001';
             x.addEventListener('click', ev => { ev.preventDefault(); ev.stopPropagation(); buzz(6); api.close(); });
             box.appendChild(x);
-        }
+        })();
         return true;
     }
     function directApp(kind) {

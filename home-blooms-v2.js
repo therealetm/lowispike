@@ -720,12 +720,39 @@
         n.classList.toggle('hb2-note-dock', !!p.dock);
     }
 
+    /* 4 Dec 2026: the app each bubble opens. Water and Sleep open their own app screens over the world, with a close button */
+    function inApp(api, id) {
+        if (!api || !fn(api, 'open')) return false;
+        api.open();
+        const box = D.getElementById(id);
+        if (box && !box.querySelector('.hb2-app-x')) {
+            const x = D.createElement('button');
+            x.type = 'button'; x.className = 'hb2-app-x'; x.setAttribute('aria-label', T('Close', 'Schließen', 'Cerrar')); x.textContent = '\u00d7';
+            x.style.cssText = 'position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);right:14px;z-index:2147483001;width:40px;height:40px;' +
+                'border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.10);color:#fff;font:400 26px/1 -apple-system,system-ui,sans-serif;' +
+                '-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer';
+            x.addEventListener('click', ev => { ev.preventDefault(); ev.stopPropagation(); buzz(6); api.close(); });
+            box.appendChild(x);
+        }
+        return true;
+    }
+    function directApp(kind) {
+        if (kind === 'water' || kind === 'drink') return fn(W.LowiWaterDoor, 'open') ? () => inApp(W.LowiWaterDoor, 'watDoor') : null;
+        if (kind === 'sleep') return fn(W.LowiSleepDoor, 'open') ? () => inApp(W.LowiSleepDoor, 'slpDoor') : null;
+        if (kind === 'gap') return fn(W.LowiGapView, 'open') ? () => W.LowiGapView.open() : null;
+        if (kind === 'joy') return () => { W.location.href = 'studio/'; };
+        if (kind === 'settings') return () => community(() => { const R = W.LowiRoomsUI; if (R && fn(R, 'showView')) R.showView('fy'); });
+        return null;
+    }
     function open(kind, src, pick) {
         /* Oct 28 2026: a bubble that opens a page opens that page, whoever asks (companion sheet, tutorial, deep link, old code) */
         const tg = ringTarget(kind);
         /* 1 Dec 2026: Move = the gym, one tap, no bloom (whoever asks: the bubble, the companion sheet, the tutorial, a deep link) */
         if (kind === 'move' && fn(W.LowiMoveBubble, 'page')) { if (st.open) close(true); buzz(8); W.LowiMoveBubble.page(); return true; }
         if (kind === 'fuel' && fn(W.LowiKitchen, 'open')) return shop();   /* 24 Nov 2026: the cart bubble opens the game; since 28 Nov 2026 the kitchen */
+        /* 4 Dec 2026 (Emmanuel: "every bubble is its own app"): no sub-bubbles; a tap opens that bubble's app directly */
+        const app = directApp(kind);
+        if (app) { if (st.open) close(true); buzz(8); try { app(); } catch (e) { } return true; }
         if (tg === 'shop') return shop();
         if (tg === 'hub') return hub(kind);
         if (tg !== 'bloom') return false;
@@ -888,12 +915,7 @@
         /* Oct 28 2026 (Emmanuel: a long press on the timer shows only what happens in the body after a meal): Essenspause keeps a
            hold too: the phases strip and the six markers, without the meals of the day and without buttons (gap-view.js, phases) */
         /* 1 Dec 2026: Move lost its hold (a tap already opens the gym); only Essenspause keeps one */
-        if (kind !== 'gap') return;
-        clearTimeout(st.hold && st.hold.t);
-        st.hold = { el, x: e.clientX, y: e.clientY, t: setTimeout(() => {
-            st.hold = null; st.swallow = Date.now() + 900; buzz(20); close(true);
-            if (kind === 'gap') { const G = W.LowiGapView; if (fn(G, 'open') && !(fn(G, 'isOpen') && G.isOpen() && fn(G, 'mode') && G.mode() === 'phases')) G.open({ phases: true }); return; }
-        }, HOLD_MS) };
+        /* 4 Dec 2026 (Emmanuel: every bubble is its own app): no bubble keeps a hold any more; one tap opens its app */
     }
     function onMove(e) { if (st.hold && Math.hypot(e.clientX - st.hold.x, e.clientY - st.hold.y) > 12) { clearTimeout(st.hold.t); st.hold = null; } }
     function onUp() { if (st.hold) { clearTimeout(st.hold.t); st.hold = null; } }

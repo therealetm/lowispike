@@ -384,3 +384,44 @@
         state: () => ({ off: +S.off.toFixed(3), th: S.th, turning: !!(S.own && S.own.turned), touching: !!S.own, turns: S.turns, cue: S.pts ? !!S.pts.visible : false, skin: SK.m && SK.m.visible ? { a: +SK.st.a.toFixed(3), o: +SK.st.o.toFixed(3), d: SK.d.map(x => +x.toFixed(3)) } : null, shots: SH.list.length, fired: SH.fired })
     };
 })();
+/* 4 Dec 2026 (Emmanuel: "dragging Misty doesn't move her, she only wiggles inside her bubble"): on Home she sits in her DOM bubble
+   (#spBubble), not on the 3D stage, so the drag above never saw her and spirit.js only pushed her body round inside the bubble.
+   Now a press on her that slides past DRAG_PX walks her through the world (LowiPad.drag, the same drive as the old joystick, which
+   lets her out of her bubble); the in-bubble wiggle, the squish and her hold card are cancelled for that press. A still press, a tap
+   and her hold are unchanged; a drag that starts anywhere else still moves the view. */
+(function () {
+    'use strict';
+    const W = typeof window !== 'undefined' ? window : null, D = W && W.document; if (!D) return;
+    const DRAG_PX = 10;
+    let g = null, fake = false, swallow = 0;
+    const onHome = () => { const H = D.documentElement; return H.classList.contains('wh-on') || H.classList.contains('wh-home'); };
+    const pad = () => { const P = W.LowiPad; return P && typeof P.drag === 'function' ? P : null; };
+    function cancelOthers(e) {
+        const tgt = D.querySelector('#spBubble .sp-body') || D.getElementById('spBubble'); if (!tgt) return;
+        fake = true;
+        try { tgt.dispatchEvent(new PointerEvent('pointercancel', { pointerId: e.pointerId, bubbles: true, cancelable: false, pointerType: e.pointerType, isPrimary: true })); } catch (er) { }
+        fake = false;
+    }
+    W.addEventListener('pointerdown', e => {
+        if (fake || g || e.isPrimary === false || (e.button != null && e.button !== 0)) { if (e.isPrimary === false) g = null; return; }
+        const b = e.target && e.target.closest && e.target.closest('#spBubble');
+        if (!b || !onHome() || !pad()) return;
+        g = { id: e.pointerId, x0: e.clientX, y0: e.clientY, on: false };
+    }, true);
+    W.addEventListener('pointermove', e => {
+        if (fake || !g || e.pointerId !== g.id) return;
+        const dx = e.clientX - g.x0, dy = e.clientY - g.y0;
+        if (!g.on) { if (Math.hypot(dx, dy) < DRAG_PX) return; g.on = true; cancelOthers(e); }
+        e.stopPropagation(); if (e.cancelable) e.preventDefault();
+        try { pad().drag(dx, dy); } catch (er) { }
+    }, { capture: true, passive: false });
+    ['pointerup', 'pointercancel'].forEach(n => W.addEventListener(n, e => {
+        if (fake || !g || e.pointerId !== g.id) return;
+        const was = g.on; g = null; if (!was) return;
+        e.stopPropagation(); swallow = Date.now() + 400;
+        try { const P = pad(); if (P && P.dragEnd) P.dragEnd(); } catch (er) { }
+    }, true));
+    W.addEventListener('touchmove', e => { if (g && g.on) { e.stopPropagation(); if (e.cancelable) e.preventDefault(); } }, { capture: true, passive: false });
+    W.addEventListener('click', e => { if (Date.now() < swallow) { swallow = 0; e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation(); } }, true);
+    W.LowiMistyHomeDrag = { state: () => ({ dragging: !!(g && g.on) }) };
+})();

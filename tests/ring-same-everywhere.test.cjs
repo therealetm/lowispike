@@ -139,7 +139,9 @@ test('path 3, code (old Shop module without doors): open(\'fuel\') opens Einkauf
     assert.strictEqual(p.B.open('fuel'), true);
     assert.deepStrictEqual(p.calls, ['kitchen'], 'changed 29 Nov 2026: the kitchen');
     assert.strictEqual(p.B.isOpen(), null);
+    const GV = p.W.LowiGapView; p.W.LowiGapView = null;   /* 4 Dec 2026: with the Gap app there, open('gap') opens it; the bloom is the fallback */
     assert.strictEqual(p.B.open('gap'), true);
+    p.W.LowiGapView = GV;
     assert.deepStrictEqual(p.calls, ['kitchen'], 'never the old Essenspause window');
     assert.strictEqual(p.B.isOpen(), 'gap');
     assert.deepStrictEqual(p.plain(p.B.actions('gap').map(a => a.label)), ['Letzte Mahlzeit', 'Erste Mahlzeit']);

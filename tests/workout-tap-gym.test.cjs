@@ -10,7 +10,7 @@ test('one tap on Move opens the gym; no hold, no bloom, no hold ring', () => {
     assert.doesNotMatch(mb, /onLong:|openBloom\(\);\s*\}\);\s*\}/);
     assert.match(mb, /open: openPage,/, 'whoever asks Move to open gets the gym');
     assert.match(hb, /if \(kind === 'move' && fn\(W\.LowiMoveBubble, 'page'\)\) \{ if \(st\.open\) close\(true\); buzz\(8\); W\.LowiMoveBubble\.page\(\); return true; \}/);
-    assert.match(hb, /if \(kind !== 'gap'\) return;/);
+    assert.doesNotMatch(hb, /st\.hold = \{ el, x: e\.clientX/);
     assert.equal(ring.HOLDS.move, undefined);
 });
 

@@ -69,7 +69,9 @@ function page(fast) {
     vm.runInContext(SRC, W);
     const B = W.LowiHomeBloomsV2;
     B.mount(D);
-    const tap = k => (winH.click || []).forEach(f => f({ target: bubbles[k], preventDefault() { }, stopImmediatePropagation() { }, stopPropagation() { } }));
+    const realTap = k => (winH.click || []).forEach(f => f({ target: bubbles[k], preventDefault() { }, stopImmediatePropagation() { }, stopPropagation() { } }));
+    /* 4 Dec 2026: a tap on the Gap bubble opens the Gap app directly; the two-orb bloom is only the fallback when the Gap app is missing */
+    const tap = k => { if (k !== 'gap') return realTap(k); const G = W.LowiGapView; W.LowiGapView = null; try { realTap(k); } finally { W.LowiGapView = G; } };
     /* a tap on an orb of the open bloom (its overlay is the newest div) */
     const orb = id => {
         const ov = divs[divs.length - 1];
@@ -77,7 +79,7 @@ function page(fast) {
         t.closest = () => t;
         ov.fire('click', { target: t, preventDefault() { }, stopPropagation() { }, isTrusted: false, detail: 0 });
     };
-    return { B, W, s, calls, toasts, tap, orb, ids: () => JSON.parse(JSON.stringify(B.actions('gap').map(a => a.id))), labels: () => JSON.parse(JSON.stringify(B.actions('gap').map(a => a.label))) };
+    return { B, W, s, calls, toasts, tap, realTap, orb, ids: () => JSON.parse(JSON.stringify(B.actions('gap').map(a => a.id))), labels: () => JSON.parse(JSON.stringify(B.actions('gap').map(a => a.label))) };
 }
 const hm = t => { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
 
@@ -186,9 +188,12 @@ test('Andere Zeit: the phone\'s time picker; a time still ahead today means yest
     assert.match(SRC, /never redraw under the open time picker/);
 });
 
-test('hold Gap still opens Nach dem Essen (phases only), unchanged', () => {
-    assert.match(SRC, /if \(kind === 'gap'\) \{ const G = W\.LowiGapView; if \(fn\(G, 'open'\)[^\n]*G\.open\(\{ phases: true/);
-    assert.match(read('living-bubbles.js'), /return G\.open\(\{ phases: true \}\) !== false;/);
+test('4 Dec 2026: no hold on any bubble; one tap on Gap opens the Gap app directly', () => {
+    assert.doesNotMatch(SRC, /st\.hold = \{ el, x: e\.clientX/);
+    const p = page({ start: Date.now() - 3600000 });
+    p.realTap('gap');
+    assert.ok(p.calls.some(c => c.indexOf('gapview:') === 0), 'tap opened the Gap app');
+    assert.ok(!p.B.isOpen(), 'no sub-bubbles opened');
 });
 
 test('only Letzte / Erste Mahlzeit move the timer: the bloom never writes the timer itself', () => {

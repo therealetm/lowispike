@@ -12,18 +12,12 @@ const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const R = require('../hold-ring.js');
 const js = read('hold-ring.js'), css = read('hold-ring.css'), bare = s => s.replace(/\/\*[\s\S]*?\*\//g, '');
 
-test('every Home bubble with a long press, with exactly its own hold time', () => {
-    const blooms = read('home-blooms-v2.js'), ss = read('home-settings-sleep-v2.js'), wh = read('world-home.js');
-    const holdBlooms = +blooms.match(/\n    const HOLD_MS = (\d+);\n    function onDown\(e\)/)[1];
-    assert.match(blooms, /if \(kind !== 'gap'\) return;/, 'Gap is the bubble home-blooms-v2.js holds (Dec 1 2026: Move lost its hold, a tap opens the gym)');
-    const holdSettings = +ss.match(/HOLD_MS = (\d+);/)[1];
-    assert.match(ss, /const el = e\.target && e\.target\.closest && e\.target\.closest\('\[data-orbit="settings"\]'\);/, 'Community (settings) holds for profile and settings');
-    const holdWater = +wh.match(/el\.classList\.remove\('wh-holding'\); waterUndoLast\(\); \}, (\d+)\);/)[1];
-    assert.deepEqual(Object.assign({}, R.HOLDS), { water: holdWater, gap: holdBlooms, settings: holdSettings });
-    assert.deepEqual([holdWater, holdBlooms, holdSettings], [600, 550, 480]);
-    assert.equal(R.SLOP, 12, 'the same slide that cancels the holds cancels the ring');
-    assert.match(wh, /Math\.hypot\(e\.clientX - lp\.x, e\.clientY - lp\.y\) > 12\) lpCancel\(\)/);
-    assert.match(blooms, /Math\.hypot\(e\.clientX - st\.hold\.x, e\.clientY - st\.hold\.y\) > 12\)/);
+test('every Home bubble with a long press, with exactly its own hold time (4 Dec 2026: none any more)', () => {
+    const blooms = read('home-blooms-v2.js'), wh = read('world-home.js');
+    assert.deepEqual(Object.assign({}, R.HOLDS), {}, 'no bubble holds, so the ring never shows');
+    assert.doesNotMatch(blooms, /st\.hold = \{ el, x: e\.clientX/, 'Gap lost its hold');
+    assert.doesNotMatch(wh, /\n        wireWaterHold\(\);/, 'Water lost its hold (undo is in the Water app)');
+    assert.equal(R.SLOP, 12);
 });
 
 test('a thin ring just outside the bubble that fills in the hold time; only a picture', () => {

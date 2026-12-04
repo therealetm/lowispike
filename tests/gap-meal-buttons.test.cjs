@@ -64,10 +64,10 @@ test('a tap on the screen\'s button keeps the screen open and tells it to repain
     assert.match(html, /const inGap = !!a\.closest\("#gvSheet"\);/);
     assert.match(html, /SEL = 0; try \{ window\.dispatchEvent\(new CustomEvent\("lowi:fast", \{detail:\{stop:true\}\}\)\); \}/);
 });
-test('long press on the timer: the phases-only screen (strip + markers), from both hold listeners, opened once', () => {
+test('the phases-only screen (strip + markers) is still in the Gap app; since 4 Dec 2026 the Home bubble has no hold', () => {
     assert.match(gv, /if \(mode === 'phases'\) return phasesOnly\(m\);/);
     assert.match(gv, /function phasesOnly\(m\) \{[^\n]*curve\(m\) \+ markers\(m\)/);
     assert.ok(!/function phasesOnly\(m\) \{[^\n]*(acts\(|today\(|ctlSec\(|recent\()/.test(gv), 'no buttons, meals or stats');
     assert.match(lb, /return G\.open\(\{ phases: true \}\) !== false;/);
-    assert.match(hb, /G\.open\(\{ phases: true \}\)/);
+    assert.doesNotMatch(hb, /st\.hold = \{ el, x: e\.clientX/);
 });

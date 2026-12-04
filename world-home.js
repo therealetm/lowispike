@@ -1288,7 +1288,7 @@
     }
     function boot() {
         if (st.wired) return; st.wired = true;
-        wireWaterHold();
+        /* 4 Dec 2026 (Emmanuel: every bubble is its own app): no long press on Water; a tap opens the Water app, which has undo */
         D.addEventListener('click', onClick, true);
         D.addEventListener('keydown', onKey);
         W.addEventListener('lowi:world-region', onRegion);

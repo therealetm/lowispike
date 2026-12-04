@@ -9,6 +9,8 @@
    - Sleep: the Sleep screen (sleep-door.js) as the whole app.
    - Water (4 Dec 2026): the Water screen (water-door.js) as the whole app, same water data as the world's Water bubble.
    - Companion (4 Dec 2026): the living world itself (Home: Misty, body galaxy, lessons, meal reactions); only the tab bar goes.
+   - My Store (4 Dec 2026): Community's Circle (Billiards, Ranking, Family tree) as the whole app; the For You / Chat / Feed tabs and
+     + Post are hidden, Circle's own games bar stays the menu.
    Same account, same data, same server checks as the world: nothing about access or payments is decided here. */
 (function () {
   'use strict';
@@ -19,6 +21,7 @@
   css.textContent =
     'html.lowi-door #tabbar,html.lowi-door .sec-x{display:none!important}' +
     'html.door-gap .gv-ov{inset:0!important}html.door-gap .gv-ov .gv-x{visibility:hidden!important}' +
+    'html.door-mystore .rm-tabs,html.door-mystore .rm-post{display:none!important}' +
     'html.door-gap .gv-ov .gv-card{max-height:none!important;height:100%!important;border-radius:0!important}';
   D.head.appendChild(css);
 
@@ -37,12 +40,22 @@
     var S = W.LowiWaterDoor;
     if (S && S.open && !S.isOpen()) { try { S.open(); } catch (e) { } }
   }
+  /* My Store: Circle, or one of its own tabs (Ranking, Family tree); For You, Feed and the channel list go back to Circle */
+  function keepStore() {
+    var U = W.LowiRoomsUI, c = D.getElementById('tab-foryou');
+    if (!U || !U.view || !U.setTab || !c || !c.classList.contains('active')) return;
+    var v = U.view(), first = !keepStore.done;
+    keepStore.done = true;
+    /* on entry also leave a chat thread the app opened by itself; a chat opened later from Circle stays open */
+    if (v === 'fy' || v === 'feed' || v === 'chans' || (first && U.tab && U.tab() === 'chat')) { try { U.setTab(false); } catch (e) { } }
+  }
   function keep() {
     if (!signedIn()) return;            /* the sign-in screen stays on top until there is an account */
     try { if (W.LowiHost && W.LowiHost.tab && W.LowiHost.tab() !== door.tab && typeof W.goTab === 'function') W.goTab(door.tab); } catch (e) { }
     if (door.id === 'gap') keepGap();
     if (door.id === 'sleep') keepSleep();
     if (door.id === 'water') keepWater();
+    if (door.id === 'mystore') keepStore();
   }
   function start() { keep(); setInterval(keep, 1200); }
   if (D.readyState === 'complete') setTimeout(start, 300); else W.addEventListener('load', function () { setTimeout(start, 300); });

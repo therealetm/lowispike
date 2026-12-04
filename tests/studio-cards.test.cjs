@@ -69,7 +69,7 @@ test('My posts is an Instagram-style profile with two tabs, and the Saved circle
   assert.match(h, /id="fyProf"/);
   assert.match(h, /data-tr="list-tab" data-k="mine"/, 'Photos tab is back in My posts');
   assert.match(h, /data-tr="list-tab" data-k="saved"/);
-  assert.match(h, /case "list-tab": profArm = ""; listSheet\(b\.dataset\.k\); break;/);
+  assert.match(h, /case "list-tab": profArm = "";[\s\S]{0,1200}?listSheet\(b\.dataset\.k, tmp, false\)[\s\S]{0,400}?listSheet\(b\.dataset\.k\); \} break;/);   /* 4 Dec 2026: in Feed the card on top stays */
   assert.match(h, /\["posts", "Beiträge", "publicaciones"\]/);
 });
 

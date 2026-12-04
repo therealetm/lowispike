@@ -21,12 +21,15 @@
     H.classList.add('lowi-door', 'door-' + id); H.setAttribute('data-door', id);
     if (d[1] === 'door') H.classList.add('door-wait');   /* lifts the moment the door's screen is open (door-mode.js) */
     cur = { id: id, mode: null, cam: null };
-    try { W.goTab(d[1]); } catch (e) { }
+    quiet(); try { W.goTab(d[1]); } catch (e) { }
     try { cur.mode = W.LowiDoorMode.boot(W.LowiDoor); } catch (e) { }
     if (id === 'camera' && W.LowiCameraDoor) { try { cur.cam = W.LowiCameraDoor.boot(); } catch (e) { } }
     if (W.LowiHomeBack) W.LowiHomeBack.add(exit);
     return true;
   }
+  /* 4 Dec 2026 (Emmanuel: Gym and Chat "slide in", Home "warps back ... very unnecessary"): opening a door and Home are instant,
+     the same flag the X and back use (LowiSections.instant): no tab slide (liquid-glass.js), no galaxy warp (galaxy-zoom.js). */
+  function quiet() { try { if (W.LowiSections) W.LowiSections.instant = true; } catch (e) { } }
   function call(o, f) { try { if (o && typeof o[f] === 'function') o[f](); } catch (e) { } }
   function exit() {
     if (!cur) return;
@@ -46,7 +49,7 @@
     try { W.LowiDoor = undefined; delete W.LowiDoor; } catch (e) { }
     H.classList.remove('lowi-door', 'door-' + c.id, 'door-wait'); H.removeAttribute('data-door');
     try { W.sessionStorage.removeItem('lowi.fromHome'); } catch (e) { }
-    try { W.goTab('home'); } catch (e) { }
+    quiet(); try { W.goTab('home'); } catch (e) { }
   }
   /* the world came back from the phone's memory (Studio's Home steps back): it is Home again, no door is waiting */
   W.addEventListener('pageshow', function (e) { if (e.persisted && !cur) { try { W.sessionStorage.removeItem('lowi.fromHome'); } catch (er) { } } });

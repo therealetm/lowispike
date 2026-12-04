@@ -27,7 +27,7 @@
     noGaps: 'Keine Lücken: die ganze Nacht aufgezeichnet.', noClips: 'Keine Clips.', play: 'Abspielen', ok: 'Stimmt so', checked: 'Von dir bestätigt', guess: 'Vorschlag, noch nicht bestätigt',
     del: 'Löschen', delQ: 'Diesen Clip löschen?', back: 'Zurück', ai: 'Mit KI sortieren', aiOff: 'KI-Sortierung ist aus. Bevor sie an geht: wo die Clips ausgewertet werden, deine Zustimmung, Töne zu senden, und die echten Kosten.',
     why: { left: 'App verlassen', paused: 'Handy gesperrt oder pausiert', screen: 'Bildschirm ging aus', mic: 'Mikrofon unterbrochen', closed: 'App geschlossen' },
-    L: { snore: 'Schnarchen', talk: 'Sprechen', cough: 'Husten', noise: 'Geräusch', unsure: 'Unsicher' }, slept: 'aufgezeichnet', open: 'unvollständig'
+    L: { snore: 'Schnarchen', talk: 'Sprechen', cough: 'Husten', noise: 'Geräusch', unsure: 'Unsicher' }, slept: 'aufgezeichnet', open: 'unvollständig', on: 'An', off: 'Aus', span: 'Von – bis', noneSub: 'Starte heute Abend den Schlafmodus. Morgens siehst du hier deine Nacht.'
   } : {
     title: 'Sleep', sub: 'Keep LOWiSPIKE open all night, phone charging next to you.',
     start: 'Start sleep mode', snd: 'Record sounds (tonight)', sndNote: 'Short clips of loud moments. They stay on this phone only.',
@@ -36,7 +36,7 @@
     noGaps: 'No gaps: the whole night was recorded.', noClips: 'No clips.', play: 'Play', ok: 'That\'s right', checked: 'Checked by you', guess: 'Suggestion, not checked yet',
     del: 'Delete', delQ: 'Delete this clip?', back: 'Back', ai: 'Sort with AI', aiOff: 'AI sorting is off. Before it goes on: where clips are analysed, your OK to send sounds, and the real cost.',
     why: { left: 'app left', paused: 'phone locked or paused', screen: 'screen went off', mic: 'mic interrupted', closed: 'app closed' },
-    L: { snore: 'Snoring', talk: 'Talking', cough: 'Coughing', noise: 'Noise', unsure: 'Not sure' }, slept: 'recorded', open: 'incomplete'
+    L: { snore: 'Snoring', talk: 'Talking', cough: 'Coughing', noise: 'Noise', unsure: 'Not sure' }, slept: 'recorded', open: 'incomplete', on: 'On', off: 'Off', span: 'From – to', noneSub: 'Start sleep mode tonight. Your night shows up here in the morning.'
   };
 
   /* ---------- storage ---------- */
@@ -170,71 +170,101 @@
   }
 
   /* ---------- screens ---------- */
-  var CSS = '#slpDoor{position:fixed;inset:0;z-index:2147483000;background:#050912;color:#e8ecf6;font:16px/1.4 -apple-system,system-ui,sans-serif;overflow:auto;-webkit-overflow-scrolling:touch;' +
-    'padding:calc(env(safe-area-inset-top,0px) + 18px) 18px calc(env(safe-area-inset-bottom,0px) + 24px)}' +
-    '#slpDoor h1{font-size:30px;margin:6px 0 4px}#slpDoor h2{font-size:18px;margin:26px 0 8px;color:#b9a8ff}#slpDoor p{color:#a8b0c6;margin:6px 0}' +
-    '#slpDoor .sd-go{display:block;width:100%;margin:22px 0 10px;padding:18px;border:0;border-radius:18px;background:linear-gradient(135deg,#8e72ff,#5b46d6);color:#fff;font-size:19px;font-weight:700}' +
-    '#slpDoor .sd-row{display:flex;gap:12px;align-items:flex-start;padding:12px;border-radius:14px;background:#0d1426;margin:8px 0}' +
-    '#slpDoor .sd-row input{width:24px;height:24px;margin-top:2px;accent-color:#8e72ff}' +
-    '#slpDoor .sd-n{display:block;width:100%;text-align:left;border:0;color:inherit;font:inherit;padding:14px;border-radius:14px;background:#0d1426;margin:8px 0}' +
-    '#slpDoor .sd-n small,#slpDoor .sd-c small{display:block;color:#8a93ab;font-size:13px}' +
-    '#slpDoor .sd-c{padding:12px;border-radius:14px;background:#0d1426;margin:10px 0}#slpDoor .sd-c audio{width:100%;margin:8px 0}' +
-    '#slpDoor .sd-chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}#slpDoor .sd-chips button,#slpDoor .sd-b{border:1px solid #2a3554;background:#121b33;color:#dfe5f5;border-radius:999px;padding:8px 12px;font:inherit;font-size:14px}' +
-    '#slpDoor .sd-chips button.on{background:#8e72ff;border-color:#8e72ff;color:#fff}#slpDoor .sd-b.ok{border-color:#3fb67f;color:#7fe0b0}#slpDoor .sd-b.del{border-color:#5a2a33;color:#ff9aa8}' +
-    '#slpDoor .sd-b[disabled]{opacity:.45}#slpDoor .sd-gap{color:#ffcf7a;font-size:14px;margin:4px 0}' +
-    '#slpDoor.night{background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none;touch-action:none}' +
-    '#slpDoor.night .sd-clock{font-size:64px;font-weight:200;color:#2a2a35;letter-spacing:2px}#slpDoor.night .sd-hint{color:#1f1f29;font-size:14px;margin-top:10px}' +
-    '#slpDoor.night .sd-warn{position:absolute;left:18px;right:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);color:#5a4a2a;font-size:13px;text-align:center}' +
-    '#slpDoor.night .sd-ring{width:88px;height:88px;border-radius:50%;border:2px solid #22222c;margin-top:26px;transition:border-color .2s}#slpDoor.night.holding .sd-ring{border-color:#6d5bd0}';
+  /* Look (4 Dec 2026, Emmanuel: "it looks wrong"): built only from the shared design system (lowi-design.css / lowi-design.js,
+     DESIGN_SYSTEM.md). Root is .ld-shell[data-ld-door="sleep"]; everything below uses .ld-* components and --ld-* tokens.
+     The only door-specific styling is the dark night screen, and it uses tokens too. Behaviour above is unchanged. */
+  var CSS = '#slpDoor .sd-night{display:none}' +
+    '#slpDoor.night{background:var(--ld-bg-deep);background-image:none;user-select:none;-webkit-user-select:none;touch-action:none}' +
+    '#slpDoor.night>.ld-head,#slpDoor.night>.ld-main{display:none}' +
+    '#slpDoor.night .sd-night{display:flex;flex:1 1 auto;flex-direction:column;align-items:center;justify-content:center;gap:var(--ld-s3);opacity:.32}' +
+    '#slpDoor .sd-clock{font-size:72px;font-weight:200;letter-spacing:.04em;color:var(--ld-ink-3);font-variant-numeric:tabular-nums}' +
+    '#slpDoor .sd-ring{width:88px;height:88px;margin-top:var(--ld-s5);border-radius:50%;border:2px solid var(--ld-rim);display:grid;place-items:center;color:var(--ld-ink-3);transition:border-color var(--ld-med),box-shadow var(--ld-med)}' +
+    '#slpDoor .sd-ring svg{width:30px;height:30px}' +
+    '#slpDoor.night.holding .sd-night{opacity:1}#slpDoor.night.holding .sd-ring{border-color:var(--ld-accent);color:var(--ld-accent);box-shadow:var(--ld-glow);transition:border-color 1.2s,box-shadow 1.2s}' +
+    '#slpDoor .sd-hint{font-size:var(--ld-fs-sub);color:var(--ld-ink-3)}' +
+    '#slpDoor .sd-warn{position:absolute;left:var(--ld-gutter);right:var(--ld-gutter);bottom:calc(var(--ld-safe-b) + var(--ld-s6));max-width:var(--ld-max);margin:0 auto;font-size:var(--ld-fs-cap);color:var(--ld-ink-3);text-align:center}' +
+    '#slpDoor .sd-moon{width:56px;height:56px;margin-bottom:var(--ld-s3);border-radius:50%;display:grid;place-items:center;color:var(--ld-accent);background:rgba(var(--ld-accent-rgb),.14);border:1px solid rgba(var(--ld-accent-rgb),.4)}' +
+    '#slpDoor .sd-moon svg{width:28px;height:28px}' +
+    '#slpDoor .sd-hero .ld-btn{margin-top:var(--ld-s5)}#slpDoor .sd-hero .ld-sub{color:var(--ld-ink-2)}' +
+    '#slpDoor .ld-row{color:inherit;font:inherit;text-align:left}' +
+    '#slpDoor .sd-gap-ico{color:var(--ld-mid)}' +
+    '#slpDoor .sd-clip audio{display:block;width:100%;height:40px;margin:var(--ld-s3) 0}' +
+    '#slpDoor .sd-clip-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--ld-s3)}' +
+    '#slpDoor .sd-clip-head b{font-size:17px;font-variant-numeric:tabular-nums}' +
+    '#slpDoor .sd-clip .ld-chips{margin:var(--ld-s2) 0 var(--ld-s3)}' +
+    '#slpDoor .sd-acts{display:flex;gap:var(--ld-s2)}#slpDoor .sd-acts .ld-btn{flex:1 1 0;min-height:var(--ld-tap)}' +
+    '#slpDoor .sd-ai{margin-bottom:var(--ld-s3)}';
+  var LD = function () { return W.LowiDesign; };
+  function ico(n) { var d = LD(); return d && d.icon ? d.icon(n) : ''; }
+  var col = null, sndOn = false;
   function mount() {
     if (el) return el;
     if (!D.getElementById('slpDoorCss')) { var s = D.createElement('style'); s.id = 'slpDoorCss'; s.textContent = CSS; D.head.appendChild(s); }
-    el = D.createElement('div'); el.id = 'slpDoor'; el.setAttribute('data-noi18n', ''); el.setAttribute('role', 'main');
+    var sh = LD().shell({ door: 'sleep', id: 'slpDoor', title: T.title, backLabel: T.back, back: function () { reviewing = ''; showHome(); } });
+    el = sh.root; col = sh.col;
+    el.setAttribute('data-noi18n', ''); el.setAttribute('role', 'application');
+    var night = D.createElement('div'); night.className = 'sd-night'; el.appendChild(night);
     D.body.appendChild(el);
     el.addEventListener('click', onClick);
     return el;
   }
+  function screen(isHome) {
+    el.className = 'ld-shell'; el.onpointerdown = el.onpointerup = el.onpointercancel = el.onpointerleave = null;
+    var b = el.querySelector('.ld-head .ld-back'); if (b) b.style.visibility = isHome ? 'hidden' : '';
+    var t = el.querySelector('.ld-head-title'); if (t) t.textContent = isHome ? '' : T.title;
+    var m = el.querySelector('.ld-main'); if (m) m.scrollTop = 0;
+  }
+  function dayLabel(t) { return new Date(t).toLocaleDateString(de ? 'de-DE' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); }
   function showHome() {
-    if (!el) return; el.className = '';
+    if (!el) return; screen(true);
     var ns = nights().slice(0, 14);
-    el.innerHTML = '<h1>' + esc(T.title) + '</h1><p>' + esc(T.sub) + '</p>' +
-      '<button type="button" class="sd-go" data-sd="start">' + esc(T.start) + '</button>' +
-      '<label class="sd-row"><input type="checkbox" id="sdSnd"><span>' + esc(T.snd) + '<small style="display:block;color:#8a93ab;font-size:13px">' + esc(T.sndNote) + '</small></span></label>' +
-      '<h2>' + esc(T.nights) + '</h2>' + (ns.length ? ns.map(function (n) {
+    col.innerHTML = '<section class="ld-card ld-card--hero sd-hero ld-in"><div class="sd-moon">' + ico('sleep') + '</div>' +
+      '<h2 class="ld-display">' + esc(T.title) + '</h2><p class="ld-sub">' + esc(T.sub) + '</p>' +
+      '<button type="button" class="ld-btn ld-btn--primary ld-btn--lg ld-btn--block" data-sd="start">' + esc(T.start) + '</button></section>' +
+      '<div class="ld-list" style="margin-top:var(--ld-s3)"><button type="button" class="ld-row" data-sd="snd" aria-pressed="' + sndOn + '">' +
+      '<span class="ld-row-tx"><b>' + esc(T.snd) + '</b><small>' + esc(T.sndNote) + '</small></span>' +
+      '<span class="ld-chip' + (sndOn ? ' is-on' : '') + '">' + esc(sndOn ? T.on : T.off) + '</span></button></div>' +
+      '<p class="ld-label">' + esc(T.nights) + '</p>' + (ns.length ? '<div class="ld-list">' + ns.map(function (n) {
         var g = (n.gaps || []).length;
-        return '<button type="button" class="sd-n" data-sd="night" data-id="' + esc(n.id) + '"><b>' + esc(new Date(n.start).toLocaleDateString(de ? 'de-DE' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short' })) +
-          ' · ' + esc(hm(n.start)) + '–' + esc(hm(n.end || n.start)) + '</b><small>' + esc(dur((n.end || n.start) - n.start)) + ' ' + esc(T.slept) +
-          (g ? ' · ' + g + ' ' + esc(T.gaps.split(' (')[0]) : '') + (n.sound ? ' · ' + (n.clips || 0) + ' ' + esc(T.clips) : '') + (n.incomplete ? ' · ' + esc(T.open) : '') + '</small></button>';
-      }).join('') : '<p>' + esc(T.none) + '</p>');
+        return '<button type="button" class="ld-row" data-sd="night" data-id="' + esc(n.id) + '"><span class="ld-row-ico">' + ico('sleep') + '</span>' +
+          '<span class="ld-row-tx"><b>' + esc(dayLabel(n.start)) + ' · ' + esc(hm(n.start)) + '–' + esc(hm(n.end || n.start)) + '</b><small>' + esc(dur((n.end || n.start) - n.start)) + ' ' + esc(T.slept) +
+          (g ? ' · ' + g + ' ' + esc(T.gaps.split(' (')[0]) : '') + (n.sound ? ' · ' + (n.clips || 0) + ' ' + esc(T.clips) : '') + (n.incomplete ? ' · ' + esc(T.open) : '') + '</small></span>' +
+          '<span class="ld-chev">' + ico('chev') + '</span></button>';
+      }).join('') + '</div>' : '<div class="ld-card ld-card--flat ld-empty"><b>' + esc(T.none) + '</b>' + esc(T.noneSub) + '</div>');
   }
   function paintClock() { var c = el && el.querySelector('.sd-clock'); if (c) c.textContent = hm(now()); }
   function paintNight() {
     if (!el || !run) return;
-    el.className = 'night';
+    el.className = 'ld-shell night';
     var warn = lockOk === false ? T.lockNo : (run.sound && run.micNo ? T.micNo : '');
-    el.innerHTML = '<div class="sd-clock"></div><div class="sd-ring"></div><div class="sd-hint">' + esc(T.hold) + '</div>' + (warn ? '<div class="sd-warn">' + esc(warn) + '</div>' : '');
+    var nb = el.querySelector('.sd-night');
+    nb.innerHTML = '<div class="sd-clock"></div><div class="sd-hint">' + esc(T.hold) + '</div><div class="sd-ring">' + ico('sleep') + '</div>' + (warn ? '<div class="sd-warn">' + esc(warn) + '</div>' : '');
     paintClock();
     var down = function (e) { e.preventDefault(); el.classList.add('holding'); clearTimeout(holdT); holdT = setTimeout(function () { el.classList.remove('holding'); finish(); }, 1200); };
     var up = function () { clearTimeout(holdT); if (el) el.classList.remove('holding'); };
     el.onpointerdown = down; el.onpointerup = up; el.onpointercancel = up; el.onpointerleave = up;
   }
   function showReview(id) {
-    if (!el) return; el.className = ''; el.onpointerdown = el.onpointerup = el.onpointercancel = el.onpointerleave = null;
+    if (!el) return;
     var n = nights().filter(function (x) { return x.id === id; })[0]; if (!n) { showHome(); return; }
-    var gaps = (n.gaps || []).map(function (g) { return '<div class="sd-gap">' + esc(hm(g.from)) + '–' + esc(g.to ? hm(g.to) : '?') + ' · ' + esc(T.why[g.why] || g.why) + '</div>'; }).join('');
-    el.innerHTML = '<button type="button" class="sd-b" data-sd="home">‹ ' + esc(T.back) + '</button><h1>' + esc(T.review) + '</h1>' +
-      '<p>' + esc(hm(n.start)) + '–' + esc(hm(n.end || n.start)) + ' · ' + esc(dur((n.end || n.start) - n.start)) + ' ' + esc(T.slept) + '</p>' +
-      '<h2>' + esc(T.gaps) + '</h2>' + (gaps || '<p>' + esc(T.noGaps) + '</p>') +
-      (n.sound ? '<h2>' + esc(T.clips) + '</h2><button type="button" class="sd-b" disabled>' + esc(T.ai) + '</button><p style="font-size:13px">' + esc(T.aiOff) + '</p><div id="sdClips"></div>' : '');
+    screen(false);
+    var gl = n.gaps || [];
+    var gaps = gl.map(function (g) { return '<div class="ld-row"><span class="ld-row-ico sd-gap-ico">' + ico('gap') + '</span><span class="ld-row-tx"><b>' + esc(hm(g.from)) + '–' + esc(g.to ? hm(g.to) : '?') + '</b><small>' + esc(T.why[g.why] || g.why) + '</small></span></div>'; }).join('');
+    col.innerHTML = '<div class="ld-hero ld-in"><h2 class="ld-display">' + esc(T.review) + '</h2><p class="ld-sub">' + esc(dayLabel(n.start)) + '</p></div>' +
+      '<div class="ld-stats"><div class="ld-stat"><b>' + esc(dur((n.end || n.start) - n.start)) + '</b><small>' + esc(T.slept) + '</small></div>' +
+      '<div class="ld-stat"><b>' + esc(hm(n.start)) + '–' + esc(hm(n.end || n.start)) + '</b><small>' + esc(T.span) + '</small></div>' +
+      '<div class="ld-stat"><b>' + gl.length + '</b><small>' + esc(T.gaps.split(' (')[0]) + '</small></div></div>' +
+      '<p class="ld-label">' + esc(T.gaps) + '</p>' + (gaps ? '<div class="ld-list">' + gaps + '</div>' : '<div class="ld-card ld-card--flat"><p class="ld-sub" style="margin:0">' + esc(T.noGaps) + '</p></div>') +
+      (n.sound ? '<p class="ld-label">' + esc(T.clips) + '</p><div class="ld-card ld-card--flat sd-ai"><button type="button" class="ld-btn ld-btn--glass ld-btn--block" disabled>' + esc(T.ai) + '</button><p class="ld-note" style="margin-bottom:0">' + esc(T.aiOff) + '</p></div><div id="sdClips"></div>' : '');
     if (!n.sound) return;
     clipsOf(id).then(function (cs) {
       var box = el && el.querySelector('#sdClips'); if (!box) return;
       cs.sort(function (a, b) { return a.at - b.at; });
-      if (!cs.length) { box.innerHTML = '<p>' + esc(T.noClips) + '</p>'; return; }
+      if (!cs.length) { box.innerHTML = '<div class="ld-card ld-card--flat ld-empty"><b>' + esc(T.noClips) + '</b></div>'; return; }
       box.innerHTML = cs.map(function (c) {
-        return '<div class="sd-c" data-id="' + esc(c.id) + '"><b>' + esc(hm(c.at)) + '</b><small>' + esc(c.verified ? T.checked : (c.label ? T.guess : '')) + '</small>' +
-          '<audio controls preload="none"></audio><div class="sd-chips">' + LABELS.map(function (k) { return '<button type="button" data-sd="label" data-k="' + k + '" class="' + (c.label === k ? 'on' : '') + '">' + esc(T.L[k]) + '</button>'; }).join('') + '</div>' +
-          '<button type="button" class="sd-b ok" data-sd="verify"' + (c.label && !c.verified ? '' : ' disabled') + '>' + esc(T.ok) + '</button> <button type="button" class="sd-b del" data-sd="del">' + esc(T.del) + '</button></div>';
+        return '<div class="ld-card sd-c sd-clip" data-id="' + esc(c.id) + '"><div class="sd-clip-head"><b>' + esc(hm(c.at)) + '</b><span class="ld-cap">' + esc(c.verified ? T.checked : (c.label ? T.guess : '')) + '</span></div>' +
+          '<audio controls preload="none"></audio><div class="ld-chips">' + LABELS.map(function (k) { return '<button type="button" data-sd="label" data-k="' + k + '" class="ld-chip' + (c.label === k ? ' is-on' : '') + '" aria-pressed="' + (c.label === k) + '">' + esc(T.L[k]) + '</button>'; }).join('') + '</div>' +
+          '<div class="sd-acts"><button type="button" class="ld-btn ld-btn--glass" data-sd="verify"' + (c.label && !c.verified ? '' : ' disabled') + '>' + ico('check') + esc(T.ok) + '</button><button type="button" class="ld-btn ld-btn--danger" data-sd="del">' + esc(T.del) + '</button></div></div>';
       }).join('');
       cs.forEach(function (c) { var a = box.querySelector('[data-id="' + c.id + '"] audio'); if (a && c.blob) a.src = URL.createObjectURL(c.blob); });
       box._clips = cs;
@@ -245,7 +275,8 @@
   function onClick(e) {
     var b = e.target.closest('[data-sd]'); if (!b || !el.contains(b)) return;
     var a = b.getAttribute('data-sd');
-    if (a === 'start') { var s = el.querySelector('#sdSnd'); begin(!!(s && s.checked)); return; }
+    if (a === 'start') { begin(sndOn); return; }
+    if (a === 'snd') { sndOn = !sndOn; showHome(); return; }
     if (a === 'home') { reviewing = ''; showHome(); return; }
     if (a === 'night') { reviewing = b.getAttribute('data-id'); showReview(reviewing); return; }
     var c = clipFrom(b); if (!c) return;
@@ -255,7 +286,7 @@
   }
 
   function open() { mount(); closeStale(); if (run) paintNight(); else showHome(); return true; }
-  function close() { if (run) return false; if (el) { el.remove(); el = null; } return true; }
+  function close() { if (run) return false; if (el) { el.remove(); el = null; col = null; } return true; }
   var api = { open: open, close: close, isOpen: function () { return !!el; }, _gapsFrom: gapsFrom, _strings: T };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.LowiSleepDoor = api;
 })(typeof window !== 'undefined' ? window : globalThis);

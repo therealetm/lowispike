@@ -105,7 +105,8 @@ test('sleep: gaps from a frozen heartbeat are flagged', () => {
   assert.deepStrictEqual(g, [{ from: 30e3, to: 300e3, why: 'paused' }]);
   const src = fs.readFileSync(R('sleep-door.js'), 'utf8');
   assert.ok(src.includes("wakeLock.request('screen')"));
-  assert.ok(src.includes('<button type="button" class="sd-b" disabled>'), 'AI sorting stays off until decided');
+  assert.ok(src.includes('<button type="button" class="ld-btn ld-btn--glass ld-btn--block" disabled>'), 'AI sorting stays off until decided');
+  assert.ok(src.includes("LD().shell({ door: 'sleep'"), 'Sleep is built on the shared design-system shell');
   assert.ok(!/fetch\(|XMLHttpRequest|supabase/i.test(src.replace(/\/\*[\s\S]*?\*\//g, '')), 'no clip leaves the phone');
 });
 

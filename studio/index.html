@@ -10,6 +10,13 @@
 <meta name="description" content="Videos that work, and agent prompts to make your own.">
 <link rel="icon" type="image/png" href="../icon-192.png">
 <link rel="apple-touch-icon" href="../icon-180.png">
+<!-- 4 Dec 2026 (Emmanuel: "every bubble is my own app"): Studio is its own home-screen app. Add to Home Screen from here opens the Studio,
+     not the world. Its scope is the whole site, so signing in on the app's page stays inside this app and door-return.js brings you back. -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Studio">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
 /* LOWiSPIKE Studio (22 Nov 2026, Emmanuel: "they get the swipe file and they get the agent file ... I don't want people to have to
    learn anything"). Two sections only: Swipe file (videos that work: cover, views, transcript, strategy) and Agent file (prompts and
@@ -878,6 +885,8 @@ html,body{overflow-x:clip!important}
   $('#view').addEventListener('touchend', function (e) { var p = e.changedTouches[0], dx = p.clientX - sx, dy = p.clientY - sy; if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) step(dx < 0 ? 1 : -1); }, {passive: true});
   $('#dlg').addEventListener('click', function (e) { if (e.target.id === 'dlg') dlgClose(); });
   $('#q').addEventListener('input', function (e) { Q = e.target.value.trim().toLowerCase(); render(); });
+  /* 4 Dec 2026: opened from its own home-screen icon (standalone, nobody sent us here), the Studio is the whole app: no way out to the world */
+  try { if ((navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)) && !D.referrer) $('#back').style.visibility = 'hidden'; } catch (x) {}
   $('#back').addEventListener('click', function (e) { try { if (D.referrer && new URL(D.referrer).origin === location.origin && history.length > 1) { e.preventDefault(); history.back(); } } catch (x) {} });
   D.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if ($('#dlg').classList.contains('on')) dlgClose(); else if (OPEN) close(); } else if (OPEN && e.key === 'ArrowRight') step(1); else if (OPEN && e.key === 'ArrowLeft') step(-1); });
   /* 22 Nov 2026: Studio > Profile (studio/accounts.js) uses these */

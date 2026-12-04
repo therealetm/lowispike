@@ -52,7 +52,7 @@
   /* the gate inside a video page (index.html open() calls this for non-members) */
   function gate(shared) {
     var price = CENTS ? eur(CENTS) : '', h, body, btns;
-    if (!SIGNED) { h = t('sTitle'); body = t('sBody'); btns = '<a class="ml-go" href="../">' + esc(t('sGo')) + '</a>'; }
+    if (!SIGNED) { h = t('sTitle'); body = t('sBody'); btns = '<a class="ml-go" href="../?door=studio">' + esc(t('sGo')) + '</a>'; }
     else if (shared) { h = t('pTitle'); body = t('pBody'); btns = '<button class="ml-go2" data-mg="buy"' + (BUSY ? ' disabled' : '') + '>' + esc(BUSY ? t('opening') : price ? t('orBuy', price) : t('go')) + '</button>'; }
     else { h = t('title'); body = t('full'); btns = (price ? '<p class="ml-price">' + esc(t('per', price)) + '</p>' : '') + '<button class="ml-go" data-mg="buy"' + (BUSY || !DONE ? ' disabled' : '') + '>' + esc(BUSY ? t('opening') : DONE ? t('go') : t('checking')) + '</button>'; }
     return '<div class="pv-gate" id="mgate" role="region" aria-labelledby="mgh"><div class="ml-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></div>' +
@@ -62,7 +62,7 @@
   var MEM = null, SK = 'view';
   function sheetHTML() {
     var price = CENTS ? eur(CENTS) : '', ai = SK === 'ai', shared = !ai && W.StudioShared && W.StudioShared(), h, body, btns;
-    if (!SIGNED) { h = t(ai ? 'aTitle' : 'vTitle'); body = t(ai ? 'aBody' : 'vBody'); btns = '<a class="ml-go" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="../">' + esc(t('sGo')) + '</a>'; }
+    if (!SIGNED) { h = t(ai ? 'aTitle' : 'vTitle'); body = t(ai ? 'aBody' : 'vBody'); btns = '<a class="ml-go" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="../?door=studio">' + esc(t('sGo')) + '</a>'; }
     else if (shared) { h = t('pTitle'); body = t('pBody'); btns = '<button class="ml-go" data-mg="buy"' + (BUSY ? ' disabled' : '') + '>' + esc(BUSY ? t('opening') : price ? t('orBuy', price) : t('go')) + '</button>'; }
     else { h = t('title'); body = t(ai ? 'aBody' : 'full'); btns = (price ? '<p class="ml-price">' + esc(t('per', price)) + '</p>' : '') + '<button class="ml-go" data-mg="buy"' + (BUSY || !DONE ? ' disabled' : '') + '>' + esc(BUSY ? t('opening') : DONE ? t('go') : t('checking')) + '</button>'; }
     return '<div class="ml-card" role="dialog" aria-modal="true" aria-labelledby="mlh"><div class="ml-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></div>' +
@@ -81,6 +81,10 @@
     if (MEM === false) { sheet('ai'); return Promise.resolve(denied(SIGNED ? 403 : 401)); }
     return F0(u, init).then(function (r) { if (r.status === 403 || r.status === 401) r.clone().json().then(function (j) { if (j && (j.error === 'members_only' || j.error === 'sign_in')) { if (j.error === 'sign_in') SIGNED = false; MEM = false; sheet('ai'); } }, function () {}); return r; }); };
   function redraw() { sheetRedraw(); var g = D.getElementById('mgate'); if (!g) return; var shared = g.getAttribute('data-shared') === '1'; var w = D.createElement('div'); w.innerHTML = gate(shared); var n = w.firstChild; n.setAttribute('data-shared', shared ? '1' : '0'); g.replaceWith(n); }
+  /* 4 Dec 2026 focused doors: "Sign in or register" goes to the app's one sign-in (../). Remember this exact page (a shared strategy keeps
+     its key) so door-return.js on the app page brings the person straight back here once they hold an account. */
+  D.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a.ml-go'); if (!a || String(a.getAttribute('href') || '').indexOf('../') !== 0) return;
+    try { localStorage.setItem('lowi.door.return', JSON.stringify({u: location.href, at: Date.now()})); } catch (x) {} }, true);
   D.addEventListener('click', function (e) { var b = e.target.closest('[data-mg="buy"]'); if (b) { e.preventDefault(); buy(); } }, true);
   function session() {   /* the Studio's own Supabase client (index.html sets window.__studioSB), so tokens are refreshed in one place */
     if (!SIGNED) return Promise.resolve(null);

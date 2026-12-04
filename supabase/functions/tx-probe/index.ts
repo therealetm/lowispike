@@ -4,6 +4,19 @@ const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML,
 Deno.serve(async (req) => {
   if (req.headers.get("x-k") !== KEY) return new Response("no", { status: 403 });
   const vid = new URL(req.url).searchParams.get("v") || "0PFOp-3L1mE";
+
+  if (new URL(req.url).searchParams.get("g")) {
+    const key = Deno.env.get("GEMINI_API_KEY") || ""; const g: Record<string, unknown> = { haveKey: !!key };
+    for (const model of ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite", "gemini-2.5-flash"]) {
+      const t0 = Date.now();
+      const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        body: JSON.stringify({ contents: [{ role: "user", parts: [{ fileData: { fileUri: "https://www.youtube.com/watch?v=" + vid }, videoMetadata: { startOffset: "0s", endOffset: "600s" } }, { text: "Write down every spoken word of this video exactly, in its own language, as plain sentences. No summary, no comments." }] }], generationConfig: { temperature: 0, maxOutputTokens: 8192, mediaResolution: "MEDIA_RESOLUTION_LOW" } }) });
+      const txt = await r.text(); let j: any = {}; try { j = JSON.parse(txt); } catch (_e) { /* */ }
+      g[model] = { status: r.status, ms: Date.now() - t0, usage: j.usageMetadata, finish: j?.candidates?.[0]?.finishReason, head: (j?.candidates?.[0]?.content?.parts?.[0]?.text || txt).slice(0, 400) };
+      if (r.ok) break;
+    }
+    return new Response(JSON.stringify(g), { headers: { "Content-Type": "application/json" } });
+  }
   const out: Record<string, unknown> = {};
   try {
     const h = await (await fetch("https://www.youtube.com/watch?v=" + vid + "&hl=en", { headers: { "User-Agent": UA, "Accept-Language": "en" } })).text();

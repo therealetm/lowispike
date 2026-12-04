@@ -21,8 +21,9 @@
       'box-shadow:0 6px 20px rgba(0,0,0,.35);cursor:pointer;-webkit-tap-highlight-color:transparent';
     b.addEventListener('click', function (e) {
       e.preventDefault(); e.stopPropagation();
-      try { W.sessionStorage.removeItem(KEY); } catch (er) { }
-      W.location.href = home();
+      /* forget the door too: the home-screen app would otherwise reopen the same door on the world's page (4 Dec 2026 fix) */
+      try { W.sessionStorage.removeItem(KEY); W.sessionStorage.removeItem('lowi.door'); } catch (er) { }
+      W.location.replace(home());
     });
     D.body.appendChild(b);
   }

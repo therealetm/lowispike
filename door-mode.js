@@ -62,11 +62,16 @@
     /* on entry also leave a chat thread the app opened by itself; a chat opened later from Circle stays open */
     if (v === 'fy' || v === 'feed' || v === 'chans' || (first && U.tab && U.tab() === 'chat')) { try { U.setTab(false); } catch (e) { } }
   }
+  /* BeHealthy opens on the community chat once; after that For You, Circle and Feed stay where you tapped
+     (4 Dec 2026, Emmanuel: "when I click on ... Circle or Feed ... it takes me automatically back to chat") */
+  var bhStarted = false;
   function keepBehealthy() {
+    if (bhStarted) return;
     var U = W.LowiRoomsUI;
     if (!U || !U.setTab || !U.tab) return;
     if (W.LowiHost && W.LowiHost.tab && W.LowiHost.tab() !== 'foryou') return;
-    if (U.tab() !== 'chat') { try { U.setTab(true, true); } catch (e) { } }
+    if (U.tab() !== 'chat') { try { U.setTab(true, true); } catch (e) { return; } }
+    bhStarted = true;
   }
   /* FHP: opens on your Feed (profile + weight journey) once; Circle views lead back to Feed. A chat thread you open stays open. */
   var fhpStarted = false;

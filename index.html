@@ -99,7 +99,7 @@ P.remove=function(){for(let i=0;i<arguments.length;i++)if(this.contains(argument
    goTab asks LowiDoor.route, so every way back to the world lands on the door's own page. door-mode.js does the rest. */
 (function(){var DOORS={kitchen:["Kitchen","profile"],move:["Workout Lab","move"],chat:["Chat","foryou"],gap:["Gap","profile"],sleep:["Sleep","profile"],water:["Water","profile"],pmos:["PMOS Tracker","profile"],camera:["Spike Camera","home"],companion:["Companion","home"],mystore:["My Store","foryou"],behealthy:["BeHealthy","foryou"],fhp:["FHP","foryou"],dac:["DAC","profile"]};
 var k="",sa=false;try{sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches));}catch(e){}
-try{var p=new URLSearchParams(location.search);if(p.has("door"))k=p.get("door")||"";else if(sa)k=sessionStorage.getItem("lowi.door")||"";}catch(e){}
+try{var p=new URLSearchParams(location.search);if(p.has("door"))k=p.get("door")||"";else if(sa&&sessionStorage.getItem("lowi.fromHome")!=="1")k=sessionStorage.getItem("lowi.door")||"";}catch(e){}
 if(!Object.prototype.hasOwnProperty.call(DOORS,k)){try{sessionStorage.removeItem("lowi.door");}catch(e){}return;}
 try{sessionStorage.setItem("lowi.door",k);}catch(e){}
 var d=DOORS[k],h=document.documentElement;h.classList.add("lowi-door","door-"+k);h.setAttribute("data-door",k);

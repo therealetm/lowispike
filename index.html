@@ -97,7 +97,7 @@ P.remove=function(){for(let i=0;i<arguments.length;i++)if(this.contains(argument
 <script>/* 4 Dec 2026 (Emmanuel: "every bubble ... its own app"): the app opened as one door (?door=kitchen|move|chat|gap|sleep|water|companion; Companion = the living world with Misty).
    Picked here, before anything draws, so Add to Home Screen saves THAT door: its own name, icon and manifest (own id and start URL).
    goTab asks LowiDoor.route, so every way back to the world lands on the door's own page. door-mode.js does the rest. */
-(function(){var DOORS={kitchen:["Kitchen","shelf"],move:["Workout Lab","move"],chat:["Chat","foryou"],gap:["Gap","profile"],sleep:["Sleep","profile"],water:["Water","profile"],companion:["Companion","home"]};
+(function(){var DOORS={kitchen:["Kitchen","shelf"],move:["Workout Lab","move"],chat:["Chat","foryou"],gap:["Gap","profile"],sleep:["Sleep","profile"],water:["Water","profile"],camera:["Spike Camera","home"],companion:["Companion","home"]};
 var k="",sa=false;try{sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches));}catch(e){}
 try{var p=new URLSearchParams(location.search);if(p.has("door"))k=p.get("door")||"";else if(sa)k=sessionStorage.getItem("lowi.door")||"";}catch(e){}
 if(!Object.prototype.hasOwnProperty.call(DOORS,k)){try{sessionStorage.removeItem("lowi.door");}catch(e){}return;}
@@ -23618,6 +23618,7 @@ window.addEventListener("load",function(){setTimeout(function(){again(0);},2500)
 <script src="sleep-door.js?v=20261204-140159"></script>
 <script src="lowi-design.js?v=20261204-140159"></script>
 <script src="water-door.js?v=20261204-140159"></script>
+<script src="camera-door.js?v=20261204-140159"></script>
 <script src="door-mode.js?v=20261204-140159"></script>
 <!-- Oct 18: one-page Home ring: eight controls on one true circle round Misty (home-orbit-v2.js, COORD-eight-home.md) -->
 <link rel="stylesheet" id="o8Css" href="home-orbit-v2.css?v=20261204-140159">

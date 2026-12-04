@@ -148,3 +148,22 @@ test('companion door: opens the world (home), own manifest, icon and short link'
   assert.match(page, /location\.replace\('\.\.\/\?door=companion'/);
   assert.ok(page.includes('https://lowispike.com/companion/'));
 });
+
+/* 4 Dec 2026: Insulin Spike Camera door opens the existing six-tile food check, waits while anything is open */
+test('camera door: own link, manifest and icons; reopens the existing chooser only when nothing is open', () => {
+  const src = fs.readFileSync(R('camera-door.js'), 'utf8');
+  assert.match(src, /LowiLiving\.scan\('cam'\)/); assert.ok(!/getUserMedia/.test(src), 'never touches the camera or microphone itself');
+  assert.ok(html.includes('<script src="camera-door.js?v='));
+  assert.ok(fs.readFileSync(R('sw.js'), 'utf8').includes('"camera-door.js"'));
+  const m = JSON.parse(fs.readFileSync(R('doors/camera.webmanifest'), 'utf8'));
+  assert.strictEqual(m.start_url, '../?door=camera'); assert.strictEqual(m.short_name, 'Spike Camera');
+  for (const sz of [180, 192, 512]) assert.ok(fs.existsSync(R('doors/camera/icon-' + sz + '.png')));
+  assert.match(fs.readFileSync(R('camera/index.html'), 'utf8'), /location\.replace\('\.\.\/\?door=camera'/);
+  const ctx = { module: { exports: {} } }; ctx.window = ctx; vm.createContext(ctx);
+  vm.runInContext(src, ctx);
+  const doc = (ids, q, open) => ({ getElementById: id => ids.includes(id) ? { classList: { contains: () => open } } : null, querySelector: () => q });
+  assert.strictEqual(ctx.module.exports.busy(doc([], null, false)), false);
+  assert.strictEqual(ctx.module.exports.busy(doc(['b3Cam'], null, false)), true);
+  assert.strictEqual(ctx.module.exports.busy(doc([], {}, false)), true);
+  assert.strictEqual(ctx.module.exports.busy(doc(['sheetwrap'], null, true)), true);
+});

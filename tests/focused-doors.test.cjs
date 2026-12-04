@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const R = (...p) => path.join(__dirname, '..', ...p);
-const DOORS = { kitchen: 'profile', move: 'move', chat: 'foryou', gap: 'profile', sleep: 'profile', water: 'profile', companion: 'home', mystore: 'foryou', behealthy: 'foryou', dac: 'profile' };
+const DOORS = { kitchen: 'profile', move: 'move', chat: 'foryou', gap: 'profile', sleep: 'profile', water: 'profile', companion: 'home', mystore: 'foryou', behealthy: 'foryou', dac: 'profile', pmos: 'profile' };
 const html = fs.readFileSync(R('index.html'), 'utf8');
 
 function headScript() {
@@ -188,4 +188,37 @@ test('DAC door: the AI chat fills the app, its Back arrow hidden only while a ch
   assert.ok(html.includes('<script src="lowi-ask.js'), 'the AI chat is loaded in the app');
   const m = JSON.parse(fs.readFileSync(R('doors', 'dac.webmanifest'), 'utf8'));
   assert.strictEqual(m.short_name, 'DAC');
+});
+
+/* 4 Dec 2026: PMOS Tracker door: the cycle features in one screen, same cycle data, no phase or hormone claims */
+test('pmos door: paints from LowiCycle, logs a feeling through LowiCycleCare and LowiCycle.save', () => {
+  const day = (() => { const d = new Date(), p = n => (n < 10 ? '0' : '') + n; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); })();
+  const cyc = { days: {} }; let saved = 0;
+  const nodes = [];
+  const mk = () => { const n = { attrs: {}, children: [], innerHTML: '', setAttribute(a, v) { this.attrs[a] = v; }, addEventListener(t, f) { this.on = f; } }; nodes.push(n); return n; };
+  const body = { kids: [], appendChild(n) { this.kids.push(n); }, contains(n) { return this.kids.includes(n); } };
+  const ctx = { navigator: { language: 'en' }, document: { documentElement: { lang: 'en' }, body, head: { appendChild() { } }, getElementById: () => null, createElement: mk } };
+  ctx.window = ctx;
+  ctx.LowiDesign = { esc: s => String(s), icon: () => '', shell: o => { const r = mk(); r.id = o.id; const col = mk(); ctx._col = col; return { root: r, col }; } };
+  ctx.LowiCycle = { enabled: () => true, data: () => cyc, save: () => { saved++; }, markStart: () => true,
+    model: () => ({ has: true, day: 3, len: 28, last: '2026-01-01', from: '2026-01-27', to: '2026-01-31', irregular: false, lateBy: 0 }) };
+  ctx.LowiCycleCare = { FEELS: [{ id: 'cramps' }, { id: 'tired' }], feelOn: (d, id) => (d.sym || []).includes(id), applyFeel: (d, id) => ({ sym: [id] }) };
+  vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(R('pmos-door.js'), 'utf8'), ctx);
+  ctx.LowiPmosDoor.open();
+  const shellRoot = body.kids[0];
+  assert.ok(ctx.LowiPmosDoor.isOpen());
+  const col = ctx._col;
+  assert.match(col.innerHTML, /Cycle day/); assert.match(col.innerHTML, /data-v="cramps"/); assert.match(col.innerHTML, /My period started today/);
+  assert.doesNotMatch(col.innerHTML, /estrogen|progesterone|follicular|luteal|ovulation/i);
+  const btn = { getAttribute: a => (a === 'data-pd' ? 'feel' : 'cramps') };
+  shellRoot.on({ target: { closest: () => btn } });
+  assert.deepStrictEqual(cyc.days[day], { sym: ['cramps'] }); assert.strictEqual(saved, 1);
+  assert.ok(fs.readFileSync(R('door-mode.js'), 'utf8').includes("sc.src = 'pmos-door.js'"));
+  assert.match(fs.readFileSync(R('door-mode.js'), 'utf8'), /door\.id === 'pmos'\) keepPmos\(\)/);
+  const m = JSON.parse(fs.readFileSync(R('doors/pmos.webmanifest'), 'utf8'));
+  assert.strictEqual(m.start_url, '../?door=pmos'); assert.strictEqual(m.short_name, 'PMOS Tracker');
+  for (const sz of [180, 192, 512]) assert.ok(fs.existsSync(R('doors/pmos/icon-' + sz + '.png')));
+  assert.match(fs.readFileSync(R('pmos/index.html'), 'utf8'), /location\.replace\('\.\.\/\?door=pmos'/);
+  assert.ok(fs.readFileSync(R('sw.js'), 'utf8').includes('"pmos-door.js"'));
 });

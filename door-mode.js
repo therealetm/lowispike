@@ -9,6 +9,7 @@
    - Sleep: the Sleep screen (sleep-door.js) as the whole app.
    - FHP (4 Dec 2026): the Community page with only For You and Feed (your profile and weight journey), opening on Feed.
    - Water (4 Dec 2026): the Water screen (water-door.js) as the whole app, same water data as the world's Water bubble.
+   - PMOS Tracker (4 Dec 2026): the cycle screen (pmos-door.js) as the whole app, same cycle data as My cycle.
    - Companion (4 Dec 2026): the living world itself (Home: Misty, body galaxy, lessons, meal reactions); only the tab bar goes.
    - My Store (4 Dec 2026): Community's Circle (Billiards, Ranking, Family tree) as the whole app; the For You / Chat / Feed tabs and
      + Post are hidden, Circle's own games bar stays the menu.
@@ -82,6 +83,18 @@
     var K = W.LowiKitchen;
     if (K && K.open && !K.isOpen()) { try { K.open(); } catch (e) { } }
   }
+  /* PMOS Tracker: pmos-door.js is loaded only in this door (same build version as this file) */
+  var pmosLoading = false;
+  function keepPmos() {
+    var S = W.LowiPmosDoor;
+    if (!S) {
+      if (pmosLoading) return; pmosLoading = true;
+      var me = D.querySelector('script[src*="door-mode.js"]'), v = me ? (me.getAttribute('src').split('?v=')[1] || '') : '';
+      var sc = D.createElement('script'); sc.src = 'pmos-door.js' + (v ? '?v=' + v : ''); sc.onerror = function () { pmosLoading = false; };
+      D.body.appendChild(sc); return;
+    }
+    if (S.open && !S.isOpen()) { try { S.open(); } catch (e) { } }
+  }
   function keepDac() {
     var A = W.LowiAsk;   /* open only when no chat is on screen, so the Chats list or a running answer is never reset */
     if (A && A.open && !D.getElementById('lwAsk')) { try { A.open({}); } catch (e) { } }
@@ -97,6 +110,7 @@
     if (door.id === 'fhp') keepFhp();
     if (door.id === 'kitchen') keepKitchen();
     if (door.id === 'dac') keepDac();
+    if (door.id === 'pmos') keepPmos();
   }
   function start() { keep(); setInterval(keep, 1200); }
   if (D.readyState === 'complete') setTimeout(start, 300); else W.addEventListener('load', function () { setTimeout(start, 300); });

@@ -77,25 +77,49 @@
   function weight(d) { var w = 0; if (!d || !Array.isArray(d.list)) return 0; if (d.list.length > 1) w += d.list.length;
     d.list.forEach(function (a) { if (!a) return; w += (a.inspo || []).length + (a.drafts || []).length + ((a.styles || []).length || 0); if (a.handle || a.bio || a.avatar || a.followers) w += 1; }); return w; }
   function keepBest(d) { try { var b = JSON.parse(localStorage.getItem(BEST) || 'null'); if (weight(d) > 0 && weight(d) >= weight(b)) localStorage.setItem(BEST, JSON.stringify(d)); } catch (e) {} }
-  try { var bk = JSON.parse(localStorage.getItem(BEST) || 'null'); if (!weight(A) && weight(bk)) { A = bk; localStorage.setItem(KEY, JSON.stringify(A)); } else keepBest(A); } catch (e) {}
+  /* 4 Dec 2026, evening (Eman: "all of my accounts have disappeared ... It took a lot of time to set them all up" - he saw them for a split
+     second in his home-screen app, then only a blank "My account"): copies are no longer chosen by date or weight, they are MERGED by
+     account id. Every account in any copy (this phone, the spare copy, the cloud, the old github.io address once it syncs) is kept; only an
+     account deleted with "Delete account" (its id goes in A.gone) stays away. An untouched default "My account" is dropped once real
+     accounts exist. Nothing can replace the list with a smaller one any more. */
+  var MYN = W.myAcc.map(function (x) { return x.toLowerCase(); });
+  function blankAcc(a) { if (!a) return true; for (var k in a) { if (k === 'id') continue; var v = a[k];
+      if (k === 'name') { if (v && MYN.indexOf(String(v).trim().toLowerCase()) < 0) return false; continue; }
+      if (v == null || v === '' || v === false || v === 0) continue; if (Array.isArray(v) && !v.length) continue;
+      if (typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length) continue; return false; } return true; }
+  function merge(x, y) { var ds = [x, y].filter(function (d) { return d && Array.isArray(d.list); }); if (!ds.length) return null;
+    ds.sort(function (p, q) { return (q.t || 0) - (p.t || 0); });
+    var gone = {}; ds.forEach(function (d) { (d.gone || []).forEach(function (id) { gone[id] = 1; }); });
+    var at = {}, list = [];
+    ds.forEach(function (d) { d.list.forEach(function (a) { if (!a || !a.id || gone[a.id]) return;
+      if (at[a.id] != null) { if (blankAcc(list[at[a.id]]) && !blankAcc(a)) list[at[a.id]] = a; return; } at[a.id] = list.length; list.push(a); }); });
+    if (list.some(function (a) { return !blankAcc(a); })) list = list.filter(function (a) { return !blankAcc(a); });
+    var o = {}; for (var k in ds[0]) if (k !== 'seed') o[k] = ds[0][k];
+    o.t = ds[0].t || 0; o.list = list; o.gone = Object.keys(gone);
+    o.cur = ds.map(function (d) { return d.cur; }).filter(function (id) { return list.some(function (a) { return a.id === id; }); })[0] || (list[0] ? list[0].id : '');
+    return o; }
+  function same(p, q) { return !!p && !!q && JSON.stringify(p.list || []) === JSON.stringify(q.list || []) && String(p.gone || []) === String(q.gone || []); }
+  function real(d) { return !!d && Array.isArray(d.list) && d.list.some(function (a) { return !blankAcc(a); }); }
+  function saveBest(d) { try { var b = JSON.parse(localStorage.getItem(BEST) || 'null'), m = merge(b, d); if (m && real(m)) localStorage.setItem(BEST, JSON.stringify(m)); } catch (e) {} }
+  try { var bk = JSON.parse(localStorage.getItem(BEST) || 'null'), m0 = merge(A, bk); if (m0 && !same(m0, A)) { A = m0; localStorage.setItem(KEY, JSON.stringify(A)); } saveBest(A); } catch (e) {}
   try { signed = !!localStorage.getItem('lowi.auth'); } catch (e) {}
 
   function cur() { for (var i = 0; i < A.list.length; i++) if (A.list[i].id === A.cur) return A.list[i]; return A.list[0] || null; }
   function label(a) { return a ? (a.handle || a.name || '') : ''; }
-  function persist() { A.t = Date.now(); delete A.seed; try { localStorage.setItem(KEY, JSON.stringify(A)); localStorage.setItem(BEST, JSON.stringify(A)); } catch (e) {} clearTimeout(saveT); saveT = setTimeout(push, 600); }
+  function persist() { A.t = Date.now(); delete A.seed; try { localStorage.setItem(KEY, JSON.stringify(A)); } catch (e) {} saveBest(A); clearTimeout(saveT); saveT = setTimeout(push, 600); }
   /* 23 Nov 2026 bug (Emmanuel: "Not saved. Check your connection ... keeps appearing even though the things have been saved"): the doc had
      outgrown the database's size check (raised, supabase/proposals/studio_accounts_size_20261123.sql). Everything is always kept on the
      phone first; when the cloud copy fails it says so once and tries again a little later, instead of a scary toast on every save. */
   var failSaid = false, retryT = 0;
-  function push() { if (!SB || !UID || A.seed) return; SB.from('studio_accounts').upsert({user_id: UID, doc: A, updated_at: new Date().toISOString()}).then(function (r) {
+  var merged = false;
+  function push() { if (!SB || !UID || A.seed || !merged) return; SB.from('studio_accounts').upsert({user_id: UID, doc: A, updated_at: new Date().toISOString()}).then(function (r) {
     if (r && r.error) { if (!failSaid) { failSaid = true; S.toast(t('cloudLater')); } clearTimeout(retryT); retryT = setTimeout(push, 60000); } else { failSaid = false; clearTimeout(retryT); } }, function () { clearTimeout(retryT); retryT = setTimeout(push, 60000); }); }
   function cloud(sb) {
     SB = sb; sb.auth.getSession().then(function (r) { var s = r && r.data && r.data.session; if (!s) return; UID = s.user.id; ownCheck();
-      return sb.from('studio_accounts').select('doc').eq('user_id', UID).maybeSingle().then(function (q) { var d = q && q.data && q.data.doc;
-        var dw = weight(d), aw = weight(A);
-        var take = d && Array.isArray(d.list) && (aw === 0 ? dw > 0 || (d.t || 0) > (A.t || 0) : dw > 0 && (d.t || 0) > (A.t || 0));
-        if (take) { A = d; delete A.seed; try { localStorage.setItem(KEY, JSON.stringify(A)); } catch (e) {} keepBest(A); if (S.tab() === 'profile') S.render(); }
-        else if (aw > 0 && (!d || dw === 0 || (d.t || 0) < (A.t || 0))) push(); }); }).catch(function () {});
+      return sb.from('studio_accounts').select('doc').eq('user_id', UID).maybeSingle().then(function (q) { if (q && q.error) return; var d = q && q.data && q.data.doc;
+        var m = merge(A.seed ? null : A, d); merged = true; if (!m) return;
+        if (!same(m, A)) { A = m; try { localStorage.setItem(KEY, JSON.stringify(A)); } catch (e) {} saveBest(A); if (S.tab() === 'profile') S.render(); }
+        if (real(m) && !same(m, d)) { A.t = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(A)); } catch (e) {} push(); } }); }).catch(function () {});
   }
   function avatar(a, size) { var n = (a && (a.name || a.handle) || '?').replace(/^@/, ''), h = S.hue((a && a.id) || 'x');
     return a && a.avatar ? '<span class="av" style="width:' + size + 'px;height:' + size + 'px;background-image:url(&quot;' + esc(a.avatar) + '&quot;)"></span>'
@@ -333,7 +357,7 @@
     if (k === 'cancel') return S.dlgClose();
     if (k === 'fetch') return fetchProfile(b);
     if (k === 'saveacc') return saveAcc(b.dataset.k);
-    if (k === 'delacc') { if (!confirm(t('delAccQ'))) return; A.list = A.list.filter(function (q) { return q.id !== b.dataset.k; }); A.cur = A.list[0] ? A.list[0].id : ''; persist(); S.dlgClose(); return S.setTab('profile'); }
+    if (k === 'delacc') { if (!confirm(t('delAccQ'))) return; A.list = A.list.filter(function (q) { return q.id !== b.dataset.k; }); A.gone = (A.gone || []).concat([b.dataset.k]); A.cur = A.list[0] ? A.list[0].id : ''; persist(); S.dlgClose(); return S.setTab('profile'); }
     if (k === 'rm') { RM = !RM; return S.render(); }
     if (k === 'rmone') { var a = cur(); if (a) { a.inspo = (a.inspo || []).filter(function (id) { return id !== b.dataset.x; }); persist(); if (!a.inspo.length) RM = false; } return S.render(); }
     if (k === 'pick') return picker();

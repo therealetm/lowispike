@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const R = (...p) => path.join(__dirname, '..', ...p);
-const DOORS = { kitchen: 'shelf', move: 'move', chat: 'foryou', gap: 'profile', sleep: 'profile', water: 'profile' };
+const DOORS = { kitchen: 'shelf', move: 'move', chat: 'foryou', gap: 'profile', sleep: 'profile', water: 'profile', companion: 'home' };
 const html = fs.readFileSync(R('index.html'), 'utf8');
 
 function headScript() {
@@ -133,4 +133,18 @@ test('home: Studio sits in the joystick slot, the joystick is hidden, dragging M
   const turn = fs.readFileSync(R('misty-turn.js'), 'utf8');
   assert.match(turn, /P\.drag\(e\.clientX - o\.x0, e\.clientY - o\.y0\)/); assert.match(turn, /LowiPad\.dragEnd\(\)/);
   assert.match(fs.readFileSync(R('misty-pad.js'), 'utf8'), /dragEnd: \(\) =>/);
+});
+
+/* 4 Dec 2026: Companion (the living world with Misty) is its own door */
+test('companion door: opens the world (home), own manifest, icon and short link', () => {
+  const r = runHead('?door=companion');
+  assert.strictEqual(r.door.id, 'companion'); assert.strictEqual(r.door.tab, 'home');
+  assert.strictEqual(r.door.route('shelf'), 'home'); assert.strictEqual(r.door.route('scan'), 'scan');
+  assert.strictEqual(r.title, 'Companion \u00b7 LOWiSPIKE');
+  const m = JSON.parse(fs.readFileSync(R('doors/companion.webmanifest'), 'utf8'));
+  assert.strictEqual(m.start_url, '../?door=companion'); assert.strictEqual(m.short_name, 'Companion');
+  for (const sz of [180, 192, 512]) assert.ok(fs.existsSync(R('doors/companion/icon-' + sz + '.png')));
+  const page = fs.readFileSync(R('companion/index.html'), 'utf8');
+  assert.match(page, /location\.replace\('\.\.\/\?door=companion'/);
+  assert.ok(page.includes('https://lowispike.com/companion/'));
 });

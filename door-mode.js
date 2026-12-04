@@ -8,6 +8,7 @@
    - Gap: the existing gap screen (gap-view.js) as the whole app, it cannot be closed away to an empty page;
    - Sleep: the Sleep screen (sleep-door.js) as the whole app.
    - Water (4 Dec 2026): the Water screen (water-door.js) as the whole app, same water data as the world's Water bubble.
+   - Companion (4 Dec 2026): the living world itself (Home: Misty, body galaxy, lessons, meal reactions); only the tab bar goes.
    Same account, same data, same server checks as the world: nothing about access or payments is decided here. */
 (function () {
   'use strict';

@@ -1,0 +1,1 @@
+{"name":"Transcribe server deploy","on":{"push":{"branches":["tx-deploy"]}},"jobs":{"d":{"runs-on":"ubuntu-latest","env":{"SUPABASE_ACCESS_TOKEN":"${{ secrets.SUPABASE_ACCESS_TOKEN }}"},"steps":[{"uses":"actions/checkout@v4"},{"run":"bash supabase/tx-deploy.sh"}]}}}

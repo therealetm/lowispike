@@ -1,0 +1,248 @@
+/* LOWiSPIKE design system (4 Dec 2026, Emmanuel: "every app door looks like it was designed by the same studio: different apps,
+   same design logic"). ONE shared file of tokens and components. Docs: DESIGN_SYSTEM.md. JS helpers: lowi-design.js.
+
+   Built from the screens Emmanuel likes now: the glass-bubble Home world (glass-nav.css: Misty's membrane as a still picture),
+   Feed / your corner (community-me.css: dark blue glass with a cyan edge) and For You / liquid glass (liquid-glass.css: black
+   space with faint stars, white type, grey secondary text, system font).
+
+   Safety: this file changes NOTHING on its own. Every token is a --ld-* custom property and every component is an .ld-* class, so
+   no existing screen picks it up until a redesign opts in. A door sets its accent with data-ld-door="kitchen" (world, studio,
+   kitchen, move, chat, gap, sleep, water) on its root element.
+   STABLE API: parallel door redesigns build on these names. Add new names; never rename or remove one. */
+
+:root {
+    /* ---------- type ---------- */
+    --ld-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, "Helvetica Neue", sans-serif;
+    --ld-fs-display: 34px;   /* door title (iOS large title) */
+    --ld-fs-title: 28px;     /* screen title inside a door */
+    --ld-fs-h2: 20px;        /* section heading */
+    --ld-fs-body: 16px;      /* body, buttons, fields (16 keeps iPhone Safari from zooming on focus) */
+    --ld-fs-sub: 14px;       /* secondary lines */
+    --ld-fs-cap: 12px;       /* captions, labels, chips; never smaller than 11 */
+    --ld-fs-num: 44px;       /* the one big number of a door (glasses, hours, kcal) */
+    --ld-lh: 1.35;
+    --ld-w-bold: 700;
+    --ld-w-semi: 650;
+    --ld-track-title: -.02em;
+    --ld-track-cap: .06em;
+
+    /* ---------- colour: ink ---------- */
+    --ld-ink: #ffffff;                       /* titles, numbers, main text */
+    --ld-ink-2: rgba(235, 235, 245, .66);    /* secondary text */
+    --ld-ink-3: rgba(235, 235, 245, .42);    /* hints, disabled */
+    --ld-cyan: #8fe7ff;                      /* brand rim colour (Misty's membrane edge) */
+    --ld-violet: #9b87d2;                    /* the membrane's lower edge */
+    --ld-blue: #3a9fe0;                      /* the membrane's core */
+
+    /* ---------- colour: background ---------- */
+    --ld-bg: #040a18;                        /* door background (every door's theme-color) */
+    --ld-bg-deep: #000;
+    --ld-space: radial-gradient(1px 1px at 12% 18%, rgba(255,255,255,.75), transparent 60%),
+        radial-gradient(1px 1px at 72% 9%, rgba(255,255,255,.55), transparent 60%),
+        radial-gradient(1.2px 1.2px at 38% 62%, rgba(255,255,255,.6), transparent 60%),
+        radial-gradient(1px 1px at 86% 44%, rgba(255,255,255,.45), transparent 60%),
+        radial-gradient(1px 1px at 22% 84%, rgba(255,255,255,.5), transparent 60%),
+        radial-gradient(1.4px 1.4px at 58% 30%, rgba(200,220,255,.7), transparent 60%),
+        radial-gradient(1px 1px at 94% 88%, rgba(255,255,255,.4), transparent 60%),
+        radial-gradient(1px 1px at 4% 52%, rgba(255,255,255,.45), transparent 60%);
+
+    /* ---------- colour: status (food / spike) ---------- */
+    --ld-good: #30d158;
+    --ld-mid: #ffd60a;
+    --ld-bad: #ff6b6b;
+
+    /* ---------- accent: one per door (its icon colour); world is the default ---------- */
+    --ld-accent: #8fe7ff;
+    --ld-accent-2: #3a9fe0;
+    --ld-accent-rgb: 143, 231, 255;
+    --ld-on-accent: #04101f;
+
+    /* ---------- glass (Misty's membrane as a still picture) ---------- */
+    --ld-glass-fill: radial-gradient(130% 95% at 20% -8%, rgba(255,255,255,.14), rgba(255,255,255,0) 48%),
+        radial-gradient(120% 90% at 84% 118%, rgba(155,135,210,.18), rgba(155,135,210,0) 58%),
+        linear-gradient(160deg, rgba(20,40,84,.62), rgba(8,16,40,.78));
+    --ld-glass-flat: rgba(255, 255, 255, .05);
+    --ld-glass-press: rgba(var(--ld-accent-rgb), .14);
+    --ld-glass-blur: blur(18px) saturate(1.2);
+    --ld-rim: rgba(143, 231, 255, .28);
+    --ld-rim-strong: rgba(143, 231, 255, .55);
+    --ld-rim-grad: linear-gradient(150deg, rgba(200,246,255,.9) 0%, rgba(143,231,255,.7) 16%, rgba(58,159,224,.5) 42%, rgba(155,135,210,.75) 74%, rgba(143,231,255,.65) 100%);
+    --ld-glass-sh: inset 0 1px 0 rgba(255,255,255,.16), inset 0 0 18px rgba(143,231,255,.10), 0 10px 30px -12px rgba(0,0,0,.6);
+    --ld-glow: 0 0 22px rgba(var(--ld-accent-rgb), .28);
+
+    /* ---------- shape ---------- */
+    --ld-r-xl: 28px;   /* sheets, hero cards */
+    --ld-r-lg: 24px;   /* cards */
+    --ld-r-md: 18px;   /* big buttons, tiles, rows */
+    --ld-r-sm: 14px;   /* fields, small boxes */
+    --ld-r-pill: 999px;
+
+    /* ---------- spacing (4 px grid) ---------- */
+    --ld-s1: 4px; --ld-s2: 8px; --ld-s3: 12px; --ld-s4: 16px; --ld-s5: 20px; --ld-s6: 24px; --ld-s8: 32px; --ld-s10: 40px;
+    --ld-gutter: 16px;            /* left/right page padding */
+    --ld-max: 520px;              /* content column on iPad/desktop */
+    --ld-tap: 44px;               /* minimum tap target */
+    --ld-safe-t: env(safe-area-inset-top, 0px);
+    --ld-safe-b: env(safe-area-inset-bottom, 0px);
+
+    /* ---------- motion ---------- */
+    --ld-ease: cubic-bezier(.2, .9, .25, 1.08);   /* the soft spring of the Feed card */
+    --ld-fast: .16s;
+    --ld-med: .26s;
+
+    /* ---------- layers ---------- */
+    --ld-z-shell: 2147483000;     /* a full-screen door over the world (same as water-door / sleep-door) */
+    --ld-z-sheet: 2147483100;
+}
+
+/* door accents (sampled from the door icons, brightened for text and buttons on dark glass) */
+[data-ld-door="world"]   { --ld-accent: #8fe7ff; --ld-accent-2: #3a9fe0; --ld-accent-rgb: 143, 231, 255; --ld-on-accent: #04101f; }
+[data-ld-door="studio"]  { --ld-accent: #e8bf5e; --ld-accent-2: #b8862c; --ld-accent-rgb: 232, 191, 94;  --ld-on-accent: #1d1404; }
+[data-ld-door="kitchen"] { --ld-accent: #ffa25e; --ld-accent-2: #e8692a; --ld-accent-rgb: 255, 162, 94;  --ld-on-accent: #200d02; }
+[data-ld-door="move"]    { --ld-accent: #47e091; --ld-accent-2: #1fae66; --ld-accent-rgb: 71, 224, 145;  --ld-on-accent: #03180c; }
+[data-ld-door="chat"]    { --ld-accent: #5aa1fb; --ld-accent-2: #2f6fe0; --ld-accent-rgb: 90, 161, 251;  --ld-on-accent: #ffffff; }
+[data-ld-door="gap"]     { --ld-accent: #4fd6e6; --ld-accent-2: #1e9fb2; --ld-accent-rgb: 79, 214, 230;  --ld-on-accent: #03161a; }
+[data-ld-door="sleep"]   { --ld-accent: #a08bff; --ld-accent-2: #5b46d6; --ld-accent-rgb: 160, 139, 255; --ld-on-accent: #ffffff; }
+[data-ld-door="water"]   { --ld-accent: #5fa8ff; --ld-accent-2: #2f6fe0; --ld-accent-rgb: 95, 168, 255;  --ld-on-accent: #ffffff; }
+
+/* ======================= COMPONENTS (opt-in, all .ld-*) ======================= */
+
+/* --- full-screen app shell: <div class="ld-shell" data-ld-door="water"> .ld-head + .ld-main > .ld-col --- */
+.ld-shell { position: fixed; inset: 0; z-index: var(--ld-z-shell); display: flex; flex-direction: column; box-sizing: border-box;
+    color: var(--ld-ink); font: var(--ld-fs-body)/var(--ld-lh) var(--ld-font); -webkit-font-smoothing: antialiased;
+    background-color: var(--ld-bg); background-image: var(--ld-space), radial-gradient(120% 55% at 50% -10%, rgba(var(--ld-accent-rgb), .16), transparent 70%);
+    background-size: 340px 340px, 100% 100%; color-scheme: dark; }
+.ld-shell *, .ld-shell *::before, .ld-shell *::after { box-sizing: border-box; }
+.ld-main { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+    padding: 0 var(--ld-gutter) calc(var(--ld-safe-b) + var(--ld-s8)); }
+.ld-col { width: 100%; max-width: var(--ld-max); margin: 0 auto; }
+
+/* --- header: back button left, title centre, one action right --- */
+.ld-head { flex: none; display: flex; align-items: center; gap: var(--ld-s3); min-height: 56px;
+    padding: calc(var(--ld-safe-t) + var(--ld-s2)) var(--ld-gutter) var(--ld-s2); }
+.ld-head-title { flex: 1 1 auto; min-width: 0; margin: 0; font-size: 17px; font-weight: var(--ld-w-semi); text-align: center;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ld-spacer { flex: none; display: block; width: var(--ld-tap); height: var(--ld-tap); }
+
+/* --- text --- */
+.ld-hero { padding: var(--ld-s2) 0 var(--ld-s4); }
+.ld-display { margin: 0; font-size: var(--ld-fs-display); line-height: 1.1; font-weight: var(--ld-w-bold); letter-spacing: var(--ld-track-title); }
+.ld-title { margin: 0; font-size: var(--ld-fs-title); line-height: 1.15; font-weight: var(--ld-w-bold); letter-spacing: var(--ld-track-title); }
+.ld-h2 { margin: var(--ld-s6) 0 var(--ld-s2); font-size: var(--ld-fs-h2); line-height: 1.25; font-weight: var(--ld-w-semi); letter-spacing: -.01em; }
+.ld-label { margin: var(--ld-s5) var(--ld-s1) var(--ld-s2); font-size: var(--ld-fs-cap); font-weight: var(--ld-w-bold); letter-spacing: var(--ld-track-cap);
+    text-transform: uppercase; color: rgba(var(--ld-accent-rgb), .9); }
+.ld-sub { margin: var(--ld-s1) 0; font-size: var(--ld-fs-sub); color: var(--ld-ink-2); }
+.ld-cap { font-size: var(--ld-fs-cap); color: var(--ld-ink-2); }
+.ld-num { font-size: var(--ld-fs-num); line-height: 1; font-weight: var(--ld-w-bold); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.ld-accent-text { color: var(--ld-accent); }
+
+/* --- round icon button (back, close, more): 44 px glass circle --- */
+.ld-icon-btn { flex: none; width: var(--ld-tap); height: var(--ld-tap); padding: 0; display: grid; place-items: center; border-radius: 50%;
+    color: var(--ld-ink); background: var(--ld-glass-flat); border: 1px solid var(--ld-rim-strong); font: inherit; cursor: pointer;
+    -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: transform var(--ld-fast) ease, background var(--ld-fast) ease; }
+.ld-icon-btn:active { transform: scale(.94); background: var(--ld-glass-press); }
+.ld-icon-btn svg { width: 22px; height: 22px; }
+.ld-back svg { width: 20px; height: 20px; margin-left: -2px; }
+
+/* --- glass card (Feed look) --- */
+.ld-card { position: relative; padding: var(--ld-s4); border-radius: var(--ld-r-lg); background: var(--ld-glass-fill); border: 1px solid var(--ld-rim);
+    box-shadow: var(--ld-glass-sh); -webkit-backdrop-filter: var(--ld-glass-blur); backdrop-filter: var(--ld-glass-blur); }
+.ld-card + .ld-card { margin-top: var(--ld-s3); }
+.ld-card--hero { padding: var(--ld-s5); border-radius: var(--ld-r-xl); border-color: rgba(var(--ld-accent-rgb), .5); box-shadow: var(--ld-glass-sh), var(--ld-glow); }
+.ld-card--flat { background: var(--ld-glass-flat); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* the Home-bubble membrane rim (cyan -> blue -> violet) for the one card per screen that should glow like a bubble */
+.ld-card--rim { border-color: transparent; }
+.ld-card--rim::before { content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; background: var(--ld-rim-grad); pointer-events: none;
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+
+/* --- list row (Feed / Settings row): icon, text with sub line, end value or chevron --- */
+.ld-list { display: grid; gap: var(--ld-s2); }
+.ld-row { display: flex; align-items: center; gap: var(--ld-s3); width: 100%; min-height: 56px; padding: var(--ld-s2) var(--ld-s3); border-radius: var(--ld-r-md);
+    text-align: left; color: inherit; font: inherit; background: var(--ld-glass-flat); border: 1px solid var(--ld-rim); cursor: pointer;
+    -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: transform var(--ld-fast) ease, background var(--ld-fast) ease; }
+.ld-row:active { transform: scale(.98); background: var(--ld-glass-press); }
+.ld-row-ico { flex: none; width: 24px; height: 24px; color: var(--ld-accent); }
+.ld-row-tx { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.ld-row-tx b { font-size: 15px; line-height: 20px; font-weight: var(--ld-w-semi); }
+.ld-row-tx small { font-size: 13px; line-height: 17px; color: var(--ld-ink-2); }
+.ld-row-end { flex: none; color: var(--ld-ink-2); font-size: var(--ld-fs-sub); }
+.ld-chev { flex: none; width: 16px; height: 16px; opacity: .55; }
+
+/* --- buttons --- */
+.ld-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--ld-s2); min-height: 50px; padding: 0 var(--ld-s5);
+    border-radius: var(--ld-r-md); border: 1px solid transparent; font: inherit; font-size: var(--ld-fs-body); font-weight: var(--ld-w-bold); line-height: 1.2;
+    text-align: center; text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+    transition: transform var(--ld-fast) ease, filter var(--ld-fast) ease, background var(--ld-fast) ease; }
+.ld-btn:active { transform: scale(.97); }
+.ld-btn[disabled], .ld-btn[aria-disabled="true"] { opacity: .45; pointer-events: none; }
+.ld-btn--block { display: flex; width: 100%; }
+.ld-btn--lg { min-height: 58px; font-size: 18px; }
+.ld-btn--primary { color: var(--ld-on-accent); background: linear-gradient(135deg, var(--ld-accent), var(--ld-accent-2));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 10px 24px -12px rgba(var(--ld-accent-rgb), .7); }
+.ld-btn--primary:active { filter: brightness(.94); }
+.ld-btn--glass { color: var(--ld-ink); background: var(--ld-glass-flat); border-color: var(--ld-rim-strong); }
+.ld-btn--glass:active { background: var(--ld-glass-press); }
+.ld-btn--quiet { color: var(--ld-accent); background: transparent; min-height: var(--ld-tap); padding: 0 var(--ld-s3); }
+.ld-btn--danger { color: #ff9aa8; background: rgba(255,107,107,.08); border-color: rgba(255,107,107,.45); }
+
+/* --- a row of 2 to 4 equal big choices (Water: sips / glass / bottle) --- */
+.ld-choices { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--ld-s2); }
+.ld-choice { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--ld-s1); min-height: 88px; padding: var(--ld-s3) var(--ld-s2);
+    border-radius: var(--ld-r-md); color: var(--ld-ink); font: inherit; font-weight: var(--ld-w-semi); background: var(--ld-glass-fill); border: 1px solid var(--ld-rim);
+    box-shadow: var(--ld-glass-sh); cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: transform var(--ld-fast) ease; }
+.ld-choice:active { transform: scale(.96); background: var(--ld-glass-press); }
+.ld-choice svg, .ld-choice .ld-choice-ico { width: 30px; height: 30px; color: var(--ld-accent); font-size: 28px; line-height: 1; }
+.ld-choice small { font-size: var(--ld-fs-cap); font-weight: 500; color: var(--ld-ink-2); }
+
+/* --- chips and segmented control --- */
+.ld-chips { display: flex; flex-wrap: wrap; gap: var(--ld-s2); }
+.ld-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 var(--ld-s3); border-radius: var(--ld-r-pill);
+    color: var(--ld-ink); font: inherit; font-size: var(--ld-fs-sub); background: var(--ld-glass-flat); border: 1px solid var(--ld-rim); cursor: pointer;
+    -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.ld-chip.is-on, .ld-chip[aria-pressed="true"] { color: var(--ld-on-accent); background: var(--ld-accent); border-color: var(--ld-accent); font-weight: var(--ld-w-semi); }
+.ld-seg { display: flex; padding: 3px; gap: 2px; border-radius: var(--ld-r-pill); background: rgba(255,255,255,.06); border: 1px solid var(--ld-rim); }
+.ld-seg > button { flex: 1 1 0; min-height: 36px; border: 0; border-radius: var(--ld-r-pill); background: transparent; color: var(--ld-ink-2);
+    font: inherit; font-size: var(--ld-fs-sub); font-weight: var(--ld-w-semi); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ld-seg > button.is-on, .ld-seg > button[aria-selected="true"] { color: var(--ld-ink); background: rgba(var(--ld-accent-rgb), .22); box-shadow: inset 0 1px 0 rgba(255,255,255,.18); }
+
+/* --- fields --- */
+.ld-field { display: block; width: 100%; min-height: 50px; padding: var(--ld-s3) var(--ld-s4); border-radius: var(--ld-r-sm);
+    color: var(--ld-ink); font: inherit; font-size: 16px; background: rgba(255,255,255,.06); border: 1px solid var(--ld-rim); outline: none; -webkit-appearance: none; appearance: none; }
+.ld-field::placeholder { color: var(--ld-ink-3); }
+.ld-field:focus { border-color: var(--ld-accent); box-shadow: 0 0 0 3px rgba(var(--ld-accent-rgb), .22); }
+
+/* --- stats, progress, bar chart (set --ld-p: 40% on the <i>) --- */
+.ld-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: var(--ld-s2); }
+.ld-stat { padding: var(--ld-s3); border-radius: var(--ld-r-sm); background: var(--ld-glass-flat); border: 1px solid var(--ld-rim); }
+.ld-stat b { display: block; font-size: 22px; line-height: 1.1; font-weight: var(--ld-w-bold); font-variant-numeric: tabular-nums; }
+.ld-stat small { display: block; margin-top: 2px; font-size: var(--ld-fs-cap); color: var(--ld-ink-2); }
+.ld-progress { height: 10px; border-radius: var(--ld-r-pill); background: rgba(255,255,255,.08); overflow: hidden; }
+.ld-progress > i { display: block; height: 100%; width: var(--ld-p, 0%); border-radius: inherit; background: linear-gradient(90deg, var(--ld-accent-2), var(--ld-accent));
+    transition: width .5s var(--ld-ease); }
+.ld-bars { display: flex; align-items: flex-end; gap: var(--ld-s2); height: 120px; padding: var(--ld-s3); border-radius: var(--ld-r-sm); background: var(--ld-glass-flat); border: 1px solid var(--ld-rim); }
+.ld-bar { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 4px; font-size: 11px; color: var(--ld-ink-2); }
+.ld-bar > i { display: block; width: 70%; min-height: 3px; height: var(--ld-p, 0%); border-radius: 6px 6px 2px 2px; background: var(--ld-accent); }
+.ld-bar.is-today { color: var(--ld-ink); font-weight: var(--ld-w-semi); }
+
+/* --- empty state, note, divider --- */
+.ld-empty { padding: var(--ld-s8) var(--ld-s4); text-align: center; color: var(--ld-ink-2); }
+.ld-empty b { display: block; margin-bottom: var(--ld-s1); font-size: 17px; color: var(--ld-ink); }
+.ld-note { margin: var(--ld-s4) var(--ld-s1); font-size: var(--ld-fs-cap); line-height: 1.4; color: var(--ld-ink-2); text-align: center; }
+.ld-divider { height: 1px; margin: var(--ld-s4) 0; border: 0; background: var(--ld-rim); }
+
+/* --- bottom sheet --- */
+.ld-scrim { position: fixed; inset: 0; z-index: var(--ld-z-sheet); background: rgba(2, 8, 28, .5); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); animation: ld-fade var(--ld-fast) ease both; }
+.ld-sheet { --ld-tx: -50%; position: fixed; left: 50%; bottom: 0; z-index: calc(var(--ld-z-sheet) + 1); box-sizing: border-box; width: min(var(--ld-max), 100vw); max-height: 88vh; overflow-y: auto; transform: translateX(-50%);
+    padding: var(--ld-s3) var(--ld-gutter) calc(var(--ld-safe-b) + var(--ld-s5)); border-radius: var(--ld-r-xl) var(--ld-r-xl) 0 0; color: var(--ld-ink); font-family: var(--ld-font);
+    background: linear-gradient(180deg, rgba(14,30,70,.94), rgba(6,14,40,.97)); border: 1px solid var(--ld-rim-strong); border-bottom: 0;
+    box-shadow: 0 -12px 40px rgba(0,6,26,.6); -webkit-backdrop-filter: var(--ld-glass-blur); backdrop-filter: var(--ld-glass-blur); animation: ld-up var(--ld-med) var(--ld-ease) both; }
+.ld-grabber { width: 38px; height: 5px; margin: 0 auto var(--ld-s3); border-radius: 3px; background: rgba(255,255,255,.3); }
+
+/* --- focus and motion --- */
+.ld-shell :focus-visible, .ld-sheet :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.ld-in { animation: ld-up var(--ld-med) var(--ld-ease) both; }
+@keyframes ld-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ld-up { from { opacity: 0; transform: translate(var(--ld-tx, 0), 12px); } to { opacity: 1; transform: translate(var(--ld-tx, 0), 0); } }
+@media (prefers-reduced-motion: reduce) {
+    .ld-shell *, .ld-sheet, .ld-scrim, .ld-in { animation: none !important; transition: none !important; }
+}

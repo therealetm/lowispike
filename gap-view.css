@@ -217,3 +217,36 @@ html.lt .gv-ov, html[data-ui="light"] .gv-ov { background: rgba(10, 30, 70, .12)
 .gv-ctl .fst-time { margin-top: 10px; }
 .gv-ctl .fst-earn { margin: 10px 0 0; text-align: center; }
 .gv-ctl .fst-go, .fst-sh.gv-ctl .fst-go { position: static; bottom: auto; margin-top: 12px; min-height: 54px; }
+
+/* 4 Dec 2026: Gap as its own app (lowispike.com/gap/), built from the shared design system (lowi-design.css). The ld-shell,
+   ld-card, ld-btn and ld-note parts give the look; these lines only fit the existing gap pieces into those cards. */
+.gv-door .gv-dc-hero { text-align: center; }
+.gv-door .gv-hero { width: min(66vw, 250px); margin: 0 auto var(--ld-s3); }
+.gv-door .gv-time { font-size: var(--ld-fs-display); font-weight: var(--ld-w-bold); }
+.gv-door .gv-last { padding: var(--ld-s3) 0 0; border: 0; border-radius: 0; background: none; border-top: 1px solid var(--ld-rim); text-align: left; }
+.gv-door .gv-last small { color: var(--ld-ink-3); }
+.gv-door .gv-last b { font-size: var(--ld-fs-body); font-weight: var(--ld-w-semi); color: var(--ld-ink); }
+.gv-door .gv-fix { color: var(--ld-ink); }
+.gv-door .gv-pts { margin: var(--ld-s3) 0 0; text-align: left; color: var(--ld-accent); }
+.gv-door .gv-sub { margin: 0; color: var(--ld-ink-2); }
+.gv-door .gv-ctl { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.gv-door .gv-ctl h3 { font-size: var(--ld-fs-h2); font-weight: var(--ld-w-semi); }
+.gv-door .gv-ctl .fst-go { background: linear-gradient(180deg, var(--ld-accent), var(--ld-accent-2)); color: var(--ld-on-accent); border: 0; border-radius: var(--ld-r-pill); }
+.gv-door .gv-now { margin: 0; border: 0; background: none; }
+.gv-door .gv-now + .ld-card, .gv-door .gv-editslot + .ld-card { margin-top: var(--ld-s3); }
+.gv-door .gv-now small { color: var(--c); }
+.gv-door .gv-now p, .gv-door .gv-list p { color: var(--ld-ink-2); }
+.gv-door .gv-now .gv-next { color: var(--ld-accent); }
+.gv-door .gv-h { margin: 0 0 var(--ld-s3); font-size: var(--ld-fs-cap); font-weight: var(--ld-w-semi); letter-spacing: var(--ld-track-cap); color: var(--ld-ink-3); }
+.gv-door .gv-dc-curve > :first-child { margin-top: 0; }
+.gv-door .gv-list details { border-color: var(--ld-rim); background: transparent; border-radius: var(--ld-r-sm); }
+.gv-door .gv-list li.cur details { background: rgba(var(--ld-accent-rgb), .08); }
+.gv-door .gv-list summary small, .gv-door .gv-hist span { color: var(--ld-ink-3); }
+.gv-door .gv-hist li { background: transparent; border-bottom: 1px solid var(--ld-rim); border-radius: 0; padding: var(--ld-s3) var(--ld-s1); }
+.gv-door .gv-hist li:last-child { border-bottom: 0; }
+.gv-door .gv-hedge { margin: var(--ld-s4) var(--ld-s1) 0; }
+.gv-door .gv-editslot:empty { display: none; }
+.gv-door .gv-editslot { margin-top: var(--ld-s3); }
+.gv-door .ld-card + .gv-editslot, .gv-door .ld-card + .ld-note { margin-top: var(--ld-s3); }
+.gv-door .gv-last .ld-label { margin: 0; }
+.gv-door .gv-now .ld-label { margin: 0 0 var(--ld-s1); }

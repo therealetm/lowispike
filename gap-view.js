@@ -240,9 +240,31 @@
     /* Oct 28 2026 (Emmanuel: a long press on the timer shows only what happens in the body after a meal): the phases strip and the
        six markers, nothing else (no meals of the day, no buttons, no stats) */
     function phasesOnly(m) { return '<div class="gv-hero">' + hero(m) + '<div class="gv-mid">' + (m.start ? '<b class="gv-time" data-gv="time">' + esc(dur(m.elapsed)) + '</b><small>' + esc(s('since')) + '</small>' : '<b class="gv-none">' + esc(s('none')) + '</b>') + '</div></div>' + curve(m) + markers(m) + '<p class="gv-hedge">' + esc(s('hedge')) + '</p>'; }
+    /* 4 Dec 2026 (Emmanuel: the Gap door looked like a wardrobe sheet, "stupid UI"): opened as the Gap app (lowispike.com/gap/)
+       the screen is a full-screen app built from the shared design system (lowi-design.css, .ld-*): header, hero card with the
+       clock, the start/end buttons, the after-meal phases and the history as cards. Same model, same buttons, same data. */
+    const isDoor = () => !!(D && D.documentElement.classList.contains('door-gap'));
+    function doorBody(m) {
+        const L = m.stages, card = (c, x) => x ? '<section class="ld-card' + (c ? ' ' + c : '') + '">' + x + '</section>' : '';
+        const tail = card('gv-dc-curve', curve(m)) + card('gv-dc-list', markers(m)) + card('gv-dc-list', recent(m)) + '<p class="ld-note gv-hedge">' + esc(s('hedge')) + '</p>';
+        if (!m.start) {
+            return card('ld-card--hero gv-dc-hero', '<div class="gv-hero">' + hero(m) + '<div class="gv-mid"><b class="gv-none">' + esc(s('none')) + '</b></div></div><p class="ld-sub gv-sub">' + esc(s('noneSub')) + '</p>') +
+                card('gv-dc-ctl', ctlSec(m)) + tail;
+        }
+        const curM = m.cur >= 0 ? L[m.cur] : null;
+        const nextLine = m.next ? s('next').replace('{n}', m.next.n.charAt(0).toLowerCase() + m.next.n.slice(1)).replace('{d}', dur(m.nextIn)) : s('past');
+        return card('ld-card--hero gv-dc-hero', '<div class="gv-hero">' + hero(m) + '<div class="gv-mid"><b class="gv-time ld-num" data-gv="time">' + esc(dur(m.elapsed)) + '</b><small>' + esc(s('since')) + '</small></div></div>' +
+                '<div class="gv-last"><span><small class="ld-label">' + esc(s('last')) + '</small><b>' + (m.meal ? esc(m.meal) + ' · ' : '') + esc(when(m.start)) + '</b></span>' +
+                (W.LowiFastEdit && W.LowiFastEdit.open ? '<button type="button" class="gv-fix ld-btn ld-btn--glass" data-gv="fix">' + esc(s('fix')) + '</button>' : '') + '</div>' +
+                (m.xp > 0 ? '<p class="ld-cap gv-pts">' + esc(s('pts').replace('{x}', m.xp)) + '</p>' : '')) +
+            '<div class="gv-editslot"></div>' + card('gv-dc-ctl', ctlSec(m)) +
+            (curM && m.hours >= MC_WIN ? '<section class="ld-card ld-card--rim gv-now" style="--c:' + COL[m.cur] + '"><small class="ld-label">' + esc(s('now')) + '</small><h3 class="ld-h2">' + esc(curM.n) + '</h3>' + (curM.x ? '<p>' + rich(curM.x) + '</p>' : '<p>' + esc(curM.t) + '</p>') +
+                '<p class="gv-next ld-sub">' + esc(nextLine) + '</p></section>' : '') + tail;
+    }
     function body(m) {
         const L = m.stages;
         if (mode === 'phases') return phasesOnly(m);
+        if (isDoor()) return doorBody(m);
         if (!m.start) {
             return '<div class="gv-hero">' + hero(m) + '<div class="gv-mid"><b class="gv-none">' + esc(s('none')) + '</b></div></div>' +
                 '<p class="gv-sub">' + esc(s('noneSub')) + '</p>' + ctlSec(m) + acts() + today() + curve(m) + markers(m) + '<p class="gv-hedge">' + esc(s('hedge')) + '</p>';
@@ -435,19 +457,23 @@
         try { if (W.LowiFastStop && W.LowiFastStop.resetSel) W.LowiFastStop.resetSel(); } catch (x) {}
         el = D.createElement('div'); el.className = 'gv-ov'; el.id = 'gvSheet'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'gvTitle');
         el.setAttribute('data-noi18n', '');
-        el.innerHTML = '<div class="gv-card"><div class="gv-top"><button type="button" class="gv-x" data-gv="close" aria-label="' + esc(s('close')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
+        if (isDoor()) {
+            el.className = 'ld-shell gv-door'; el.setAttribute('data-ld-door', 'gap'); el.removeAttribute('aria-modal');
+            el.innerHTML = '<header class="ld-head"><span class="ld-spacer" aria-hidden="true"></span><h1 class="ld-head-title" id="gvTitle">' + esc(s('title')) + '</h1><span class="ld-spacer" aria-hidden="true"></span></header>' +
+                '<main class="ld-main gv-scroll"><div class="ld-col gv-body"></div></main>';
+        } else el.innerHTML = '<div class="gv-card"><div class="gv-top"><button type="button" class="gv-x" data-gv="close" aria-label="' + esc(s('close')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
             '<h2 id="gvTitle">' + esc(s(mode === 'phases' ? 'phT' : 'title')) + '</h2></div><div class="gv-scroll"><div class="gv-body"></div></div></div>';
         D.body.appendChild(el);
         paint();
         requestAnimationFrame(() => { if (el) el.classList.add('on'); });
         el.addEventListener('click', onClick);
-        dragDown(el);
+        if (!isDoor()) dragDown(el);
         mcSwipe(el);
         D.addEventListener('keydown', onKey, true);
         W.addEventListener('lowi:fast', paint); W.addEventListener('storage', paint); W.addEventListener('lowi:meal-logged', paint);
         W.addEventListener('lowi:fast-start', onFresh); D.addEventListener('visibilitychange', onVis);
         tick = setInterval(paint, 30000);
-        setTimeout(() => { const x = el && el.querySelector('.gv-x'); if (x) x.focus({ preventScroll: true }); }, 60);
+        setTimeout(() => { const x = el && (el.querySelector('.gv-x') || el.querySelector('#gvTitle')); if (x) x.focus({ preventScroll: true }); }, 60);
         if (opts && opts.edit && model().start) edit();
         if (opts && opts.ctl) setTimeout(() => { const c = el && el.querySelector('.gv-ctl'); if (c && c.scrollIntoView) c.scrollIntoView({ block: 'nearest' }); }, 120);
         return true;
@@ -503,7 +529,7 @@
     }
     function onKey(e) {
         if (!el) return;
-        if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+        if (e.key === 'Escape') { if (isDoor()) return; e.preventDefault(); close(); return; }
         if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && D.activeElement && D.activeElement.closest && D.activeElement.closest('.mc-row')) {
             e.preventDefault(); const cur = mcSel >= 0 ? mcSel : Math.max(0, model().mcCur); mcPick(cur + (e.key === 'ArrowRight' ? 1 : -1));
             const b = el && el.querySelector('.mc-ph.sel'); if (b) b.focus({ preventScroll: true }); return;

@@ -1,0 +1,32 @@
+{
+  "name": "LOWiSPIKE Water",
+  "short_name": "Water",
+  "description": "Log your water in one tap: sips, a glass or a bottle.",
+  "lang": "en",
+  "id": "../?door=water",
+  "start_url": "../?door=water",
+  "scope": "../",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#040a18",
+  "theme_color": "#040a18",
+  "icons": [
+    {
+      "src": "water/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "water/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "water/icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}

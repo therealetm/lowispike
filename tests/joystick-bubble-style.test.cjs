@@ -57,7 +57,8 @@ test('with the 3D world the joystick gets Misty\'s membrane and the ring bubbles
     assert.ok(!lb && !padGlint, 'no glint oval rule on .lb-bub::before or #whPad.lb-live::before');
     const js = read('home-orbit-v2.js');
     assert.match(js, /LB\.add\(j,\s*\{\s*kind:\s*'joy',\s*ctl:\s*true\s*\}\)/, 'home-orbit-v2.js must register #whPad with LowiBubbles as a control');
-    assert.match(js, /joyBubble\(\);/, 'joyBubble() must run from ensure()');
+    /* 4 Dec 2026: the joystick is hidden (Misty is dragged instead); its slot is the Studio bubble */
+    assert.match(read('home-orbit-v2.css'), /#whPad, #whPadChip \{ display: none !important; \}/);
 });
 
 /* Oct 19 2026: the knob was "a small glass bubble" (radial highlight, white rim). Emmanuel's spec is "the same simple white-icon

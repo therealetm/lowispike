@@ -46,7 +46,7 @@ test('"Supermarket" may break after "Super" and nowhere else; other labels stay 
 });
 
 test('the overview holds every bubble; Gap\'s orbs there open Gap at its time step', () => {
-    /* changed 30 Nov 2026: the Community bubble blooms too, but only from itself (its six shortcuts pushed the all-bubbles circle off the screen) */ assert.match(SRC, /const ALL = BLOOMS\.filter\(k => k !== 'settings'\);/);
+    /* changed 30 Nov 2026: the Community bubble blooms too, but only from itself (its six shortcuts pushed the all-bubbles circle off the screen) */ assert.match(SRC, /const ALL = BLOOMS\.filter\(k => k !== 'settings' && k !== 'joy'\);/);
     assert.match(SRC, /function open\(kind, src, pick\) \{/);
     assert.match(SRC, /st\.gapPick = kind === 'gap' && \(pick === 'last' \|\| pick === 'first'\) \? pick : null;/);
     assert.match(SRC, /const pick = st\.gapPick; st\.gapPick = null; if \(pick\) open\('gap', null, pick\); return;/);

@@ -189,6 +189,7 @@
     function release(e) {
         const o = S.own; if (!o) return;
         clearTimeout(o.lp);
+        if (o.drove) { o.drove = false; try { W.LowiPad && W.LowiPad.dragEnd && W.LowiPad.dragEnd(); } catch (er) { } }
         if (e && e.type === 'pointerup' && !o.turned && !o.long && now() - o.t0 < K.TAP_MS) {
             S.sparkle = true;
             /* energy shot: two quick taps on her with another finger while the controller is held */
@@ -221,6 +222,10 @@
             if (o.long || Math.hypot(e.clientX - o.x0, e.clientY - o.y0) < K.TAP_PX) return;
             o.turned = true; clearTimeout(o.lp); handsOn(); H.classList.add('mt-turning'); S.turns++;
         }
+        /* 4 Dec 2026 (Emmanuel: moving the companion "just moves around the bubble ... nothing's happening"): a drag on Misty walks
+           her through the world (LowiPad.drag, the joystick's drive mode). Only without the controller module does it still turn her. */
+        const P = W.LowiPad;
+        if (P && typeof P.drag === 'function') { o.drove = true; try { P.drag(e.clientX - o.x0, e.clientY - o.y0); } catch (er) { } return; }
         S.off = turnBy(S.off, dx); S.bank = clamp(S.bank - dx * 0.012, -0.35, 0.35); S.cueT = K.CUE;
     }, { capture: true, passive: false });
     ['pointerup', 'pointercancel'].forEach(n => W.addEventListener(n, e => { const o = S.own; if (!o || e.pointerId !== o.id) return; e.stopPropagation(); release(e); }, true));

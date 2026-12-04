@@ -576,6 +576,7 @@
     const SHORT_SKIPS = {};
     ['mic-dictate', 'give-hand-swipe', 'ck-tab-order', 'misty-tap', 'misty-squish', 'misty-turn', 'ring-still', 'water-hold', 'theme-tap', 'theme-triple', 'world-drag', 'world-pinch', 'pad-hold', 'pad-back', 'energy-shot', 'clean-tap', 'galaxy-bubble', 'place-tap', 'world-inside', 'region-pal', 'arrival-x', 'tilt', 'sound-strings', 'scan-deep', 'fix-field', 'page-swipe', 'back-swipe', 'sheet-drag', 'cm-tab-order', 'cm-pan', 'cm-zoom', 'cm-hold', 'cm-room', 'cm-mic', 'cm-photo', 'cm-energy', 'aff-card', 'cook-swipe', 'foryou-swipe', 'visit-reply'].forEach(id => { SHORT_SKIPS[id] = SHORT_SKIP_WHY; });
     const GESTURE_EXEMPT = {
+        'water-door.js': 'The Water door (4 Dec 2026): today\'s glasses, 10 sips / a glass / a bottle, undo and the last 7 days; three big buttons, no tour card needed',
         'sleep-door.js': 'The Sleep door sleep screen: hold anywhere for a second to wake up (4 Dec 2026); the dark screen itself says "Hold to wake up", no tour card needed',
         'life-tree-art.js': 'The Tree of Life picture: one finger moves it, two fingers zoom, a double tap zooms (30 Nov 2026); the screen says so itself, no tour card needed',
         'life-tree.js': 'Holding the Family tree tab flips to the Friends tree, the same as tapping it again (30 Nov 2026); the tour card names the tap',

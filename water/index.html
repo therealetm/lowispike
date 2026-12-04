@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<!-- 4 Dec 2026 (Emmanuel: "every bubble ... its own app"): the short link for the Water door. One account and one app underneath;
+     this page only forwards to the app opened as Water (../?door=water), keeping any ?query and #hash. -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Water · LOWiSPIKE</title>
+<meta name="description" content="Log your water in one tap: sips, a glass or a bottle.">
+<meta name="theme-color" content="#040a18">
+<link rel="manifest" href="../doors/water.webmanifest">
+<link rel="apple-touch-icon" href="../doors/water/icon-180.png">
+<link rel="icon" type="image/png" href="../doors/water/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Water">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="canonical" href="https://lowispike.com/water/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="LOWiSPIKE">
+<meta property="og:title" content="LOWiSPIKE Water">
+<meta property="og:description" content="Log your water in one tap: sips, a glass or a bottle.">
+<meta property="og:url" content="https://lowispike.com/water/">
+<meta property="og:image" content="https://lowispike.com/doors/water/icon-512.png">
+<style>html,body{margin:0;height:100%;background:#040a18}</style>
+<script>(function(){var q=location.search.replace(/^\?/,'').split('&').filter(function(p){return p&&p.indexOf('door=')!==0;}).join('&');
+location.replace('../?door=water'+(q?'&'+q:'')+location.hash);})();</script>
+</head><body><noscript><a href="../?door=water" style="color:#fff">Open Water</a></noscript></body></html>

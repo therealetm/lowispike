@@ -75,6 +75,8 @@
     const ICON = {
         scan: 'M3.5 8.5A2 2 0 0 1 5.5 6.5h2l1.5-2.2h6l1.5 2.2h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2zM15.6 13a3.6 3.6 0 1 1-7.2 0 3.6 3.6 0 0 1 7.2 0z',
         sleep: 'M19.5 14.6A7.8 7.8 0 1 1 9.4 4.5a6.2 6.2 0 0 0 10.1 10.1z',
+        /* 4 Dec 2026: Studio (clapperboard + play), the bubble in the old joystick slot */
+        studio: 'M4 9h16v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM4 9l1-4 15 0-1 4M8.5 5l-1.5 4M13 5l-1.5 4M17.5 5L16 9M10.5 12.5v4.5l4-2.25z',
         /* Oct 21 2026 (Emmanuel): the top bubble is Community (tap); a hold opens Settings. The slot keeps its key 'settings' so every
            module that finds the bubble by [data-orbit="settings"] still does. Two speech bubbles. */
         settings: 'M4 6.5A2.5 2.5 0 0 1 6.5 4h7A2.5 2.5 0 0 1 16 6.5v4a2.5 2.5 0 0 1-2.5 2.5H9l-3 2.5V13h0.5A2.5 2.5 0 0 1 4 10.5zM18.5 9.5A1.5 1.5 0 0 1 20 11v4a2 2 0 0 1-2 2h-.5v2.5l-3-2.5H12a2 2 0 0 1-1.6-.8'
@@ -86,7 +88,9 @@
         water: () => $('#whHud .wh-water'),
         move: () => $('#whHud .wh-move'),
         gap: () => D.getElementById('spFast'),
-        joy: () => D.getElementById('whPad'),
+        /* 4 Dec 2026 (Emmanuel: "the joystick bubble is now open ... we can move the studio to the joystick bubble"): the bottom slot
+           is Studio; Misty moves by dragging her (misty-turn.js), the joystick (#whPad) is hidden (home-orbit-v2.css) */
+        joy: () => $('#whHud .o8-studio'),
         scan: () => $('#whHud .o8-scan'),
         sleep: () => $('#whHud .o8-sleep'),
         settings: () => $('#whHud .o8-settings')
@@ -123,6 +127,7 @@
         /* Nov 5 2026: a tap opens the Scan chooser (Live scan, Photo of your food, Deep analyze), no longer the camera itself */
         scan: [['Scan: live barcode scan, photo of your food or Deep analyze', 'Scan'], ['Scannen: Barcode live, Foto von deinem Essen oder Deep analyze', 'Scannen'], ['Escanear: c\u00f3digo en vivo, foto de tu comida o Deep analyze', 'Escanear']],
         sleep: [['Sleep', 'Sleep'], ['Schlaf', 'Schlaf'], ['Sueño', 'Sueño']],
+        studio: [['Studio: Spoken, Clip, Record', 'Studio'], ['Studio: Spoken, Clip, Aufnehmen', 'Studio'], ['Studio: Spoken, Clip, Grabar', 'Studio']],
         settings: [['Community. Hold for settings', 'Community'], ['Community. Halten f\u00fcr Einstellungen', 'Community'], ['Comunidad. Mant\u00e9n para los ajustes', 'Comunidad']]
     };
     const LI = { en: 0, de: 1, es: 2 };
@@ -144,6 +149,7 @@
         if (!D.getElementById('whHud')) return false;
         make('scan', words('scan')[0], '<span class="wh-cell-tx">' + svg('scan') + '<small>' + words('scan')[1] + '</small></span>');
         make('sleep', words('sleep')[0], '<span class="wh-cell-fill" aria-hidden="true"></span><span class="wh-cell-tx">' + svg('sleep') + '<small>' + words('sleep')[1] + '</small><b class="o8-val"></b></span>');
+        make('studio', words('studio')[0], '<span class="wh-cell-tx">' + svg('studio') + '<small>' + words('studio')[1] + '</small></span>');
         make('settings', words('settings')[0], '<span class="wh-cell-tx">' + svg('settings') + '<small>' + words('settings')[1] + '</small></span>');
         if (labelLang !== lang()) { if (labelLang) relabel(); labelLang = lang(); }
         ORDER.forEach(k => {
@@ -151,7 +157,6 @@
             if (el.getAttribute('data-orbit') !== k) el.setAttribute('data-orbit', k);
             if ((k === 'fuel' || k === 'water' || k === 'move' || k === 'gap') && el.getAttribute('data-home-bubble') !== k) el.setAttribute('data-home-bubble', k);
         });
-        joyBubble();
         const m = D.getElementById('spBubble');
         if (m && !m.hasAttribute('data-home-misty')) m.setAttribute('data-home-misty', '');
         paintSleep();
@@ -176,6 +181,8 @@
     function tap(key, el, e) {
         if (el.dataset.o8Adapter) return;
         if (key === 'scan') { open('scan'); return; }
+        /* Studio without its bloom adapter: straight into Studio */
+        if (key === 'studio') { try { root.location.href = 'studio/'; } catch (er) { } return; }
         /* the bubble is Community: without its adapter a tap still opens Community (the old sheet only if there is no Community tab) */
         /* Oct 28 2026 (owner request 12): the old fallback Settings and Sleep sheets are deleted; Settings and Sleep belong to
            home-settings-sleep-v2.js, a fallback tap on the Community bubble opens Community */

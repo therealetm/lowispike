@@ -34,7 +34,7 @@
     'use strict';
 
     /* ---------------- pure part (also loaded by node tests) ---------------- */
-    const KINDS = ['fuel', 'water', 'move', 'gap'];
+    const KINDS = ['fuel', 'water', 'move', 'gap', 'joy'];
     /* Oct 28 2026 (Emmanuel, iPhone: "wenn du was änderst, dann musst du das doch überall ändern": "Ballaststoffe: noch 13 g" in
        the companion sheet still opened the old Einkaufen / Kochen / Mahlzeit orbs round the ring, hours after the Home tap became
        Einkaufen). THE one map of what each ring bubble does. Every path reads it: the Home tap, open(kind) from other modules (the
@@ -48,7 +48,7 @@
     /* 30 Nov 2026 (Emmanuel: "a shortcut to get to the For You, the chat, the post, the feed, the create, the circle ... when you click on
        the community bubble ... what if it would open those bubbles ... so that it's still ... circle ... how fitting it looks"): the
        Community bubble (slot key 'settings', see home-orbit-v2.js) blooms on the same circle as the others. */
-    const RING = Object.freeze({ fuel: 'bloom', gap: 'bloom', water: 'bloom', move: 'bloom', sleep: 'bloom', settings: 'bloom', drink: 'bloom' });
+    const RING = Object.freeze({ fuel: 'bloom', gap: 'bloom', water: 'bloom', move: 'bloom', sleep: 'bloom', settings: 'bloom', drink: 'bloom', joy: 'bloom' });
     const ringTarget = kind => RING[kind] || '';
     const BLOOMS = Object.keys(RING).filter(k => RING[k] === 'bloom');
     const WATER_GOAL = 6; /* same as spirit.js WATER_GOAL (E-man: six cups a day) */
@@ -372,7 +372,7 @@
                old design"): no Supermarket / Snack shelf / Baskets orbs any more. The cart is the kitchen: one orb (in the all-bubbles
                circle; a tap on the cart bubble itself goes straight in). */
             if (fn(W.LowiKitchen, 'open')) A.push({ id: 'buy-kitchen', label: T('Kitchen', 'Küche', 'Cocina'), icon: 'cook', run: () => { shop(); } });
-        } else if (kind === 'water') {
+        } else if (kind === 'joy') {   /* 4 Dec 2026: Studio has the old joystick slot; Water is Water again */
             /* 1 Dec 2026 (Emmanuel: "create gets its own button in the main page next to chat ... we delete the water thingy ... when you
                click on create, that's when the bubbles can open, B-roll, record"): the water slot is the Create bubble now. */
             /* changed 1 Dec 2026, 11:30 (Emmanuel): Studio, Spoken, Clip, Record */
@@ -380,7 +380,7 @@
             A.push({ id: 'c-spoken', label: T('Spoken', 'Spoken', 'Spoken'), icon: 'chat', run: () => { try { W.location.href = 'studio/#spoken'; } catch (e) { } } });
             A.push({ id: 'c-clip', label: T('Clip', 'Clip', 'Clip'), icon: 'create', run: () => { try { W.location.href = 'studio/#clip'; } catch (e) { } } });
             A.push({ id: 'c-rec', label: T('Record', 'Aufnehmen', 'Grabar'), icon: 'rec', run: () => { try { W.location.href = 'studio/#rec'; } catch (e) { } } });
-        } else if (kind === 'drink') {   /* the old Water bloom, kept dormant (no Home bubble opens it since 1 Dec 2026) */
+        } else if (kind === 'water' || kind === 'drink') {   /* 4 Dec 2026 (Emmanuel: "people are missing our water tracker"): the Water bloom is back on the Water bubble */
             /* wsip (Oct 23, Eman: "x amount of sip, or one cup, or one whole bottle"): three estimates, each tap fills the bubble by that much.
                Amounts live in LowiSpiritCore.WATER (ten sips 1/2 cup since Oct 24, cup, bottle 3 cups; 1 cup ~250 ml). Undo = long press on the Water bubble. */
             const can = fn(W.LowiSpirit, 'water') || fn(W.LowiVitalsBridge, 'water');
@@ -456,7 +456,7 @@
         let n = 0;
         const t = setInterval(() => { const b = D.querySelector(sel); if (b && b.getClientRects().length) { clearInterval(t); b.click(); } else if (++n > 30) clearInterval(t); }, 100);
     }
-    const TITLES = { settings: () => T('Community', 'Community', 'Comunidad'), fuel: () => T('Shopping', 'Einkaufen', 'Compras'), water: () => T('Create', 'Erstellen', 'Crear'), drink: () => T('Water', 'Wasser', 'Agua'), move: () => T('Move', 'Bewegung', 'Movimiento'), gap: () => T('Meal gap', 'Essenspause', 'Pausa'), sleep: () => T('Sleep', 'Schlaf', 'Sueño') };
+    const TITLES = { settings: () => T('Community', 'Community', 'Comunidad'), fuel: () => T('Shopping', 'Einkaufen', 'Compras'), water: () => T('Water', 'Wasser', 'Agua'), joy: () => T('Studio', 'Studio', 'Studio'), drink: () => T('Water', 'Wasser', 'Agua'), move: () => T('Move', 'Bewegung', 'Movimiento'), gap: () => T('Meal gap', 'Essenspause', 'Pausa'), sleep: () => T('Sleep', 'Schlaf', 'Sueño') };
 
     /* ---------- DOM ---------- */
     const st = { root: null, mounted: false, bind: true, open: null, ov: null, src: null, hold: null, swallow: 0 };
@@ -601,7 +601,8 @@
        fit, never below 54 px). Einkaufen's orbs open their page as before; Gap's two orbs open Gap's own bloom at its time step. */
     /* 30 Nov 2026: the Community shortcuts open only from the Community bubble; in the all-bubbles circle six more orbs pushed the
        ring off the screen (Kitchen and First meal were cut at the edge on a 390 px iPhone) */
-    const ALL = BLOOMS.filter(k => k !== 'settings');
+    /* 4 Dec 2026: Studio (joy slot) blooms only from itself too, so Water's three orbs coming back keep the circle on screen */
+    const ALL = BLOOMS.filter(k => k !== 'settings' && k !== 'joy');
     /* every Home bubble that is on screen and has actions: the groups of the all-bubbles ring (shared by one bloom and by open-all) */
     function allGroups() {
         const scope = st.root && st.root !== D ? st.root : D;

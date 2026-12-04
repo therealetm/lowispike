@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const R = (...p) => path.join(__dirname, '..', ...p);
-const DOORS = { kitchen: 'shelf', move: 'move', chat: 'foryou', gap: 'profile', sleep: 'profile' };
+const DOORS = { kitchen: 'shelf', move: 'move', chat: 'foryou', gap: 'profile', sleep: 'profile', water: 'profile' };
 const html = fs.readFileSync(R('index.html'), 'utf8');
 
 function headScript() {
@@ -107,4 +107,30 @@ test('sleep: gaps from a frozen heartbeat are flagged', () => {
   assert.ok(src.includes("wakeLock.request('screen')"));
   assert.ok(src.includes('<button type="button" class="sd-b" disabled>'), 'AI sorting stays off until decided');
   assert.ok(!/fetch\(|XMLHttpRequest|supabase/i.test(src.replace(/\/\*[\s\S]*?\*\//g, '')), 'no clip leaves the phone');
+});
+
+/* 4 Dec 2026: Water is back on Home (Studio took the joystick slot) and is its own door */
+test('water door: reads the same water store the Water bubble writes, logs through LowiSpirit', () => {
+  const store = {}; const day = (() => { const d = new Date(), p = n => (n < 10 ? '0' : '') + n; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); })();
+  store.lowi_fast_v1 = JSON.stringify({ water: { [day]: 2.5 } });
+  const ctx = { module: { exports: {} }, localStorage: { getItem: k => store[k] || null }, navigator: { language: 'en' }, document: { documentElement: { lang: 'en' } } };
+  ctx.globalThis = ctx; vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(R('water-door.js'), 'utf8'), ctx);
+  assert.strictEqual(ctx.module.exports._cups(day), 2.5);
+  const src = fs.readFileSync(R('water-door.js'), 'utf8');
+  assert.match(src, /S\.water\(kind\)/); assert.match(src, /undoWater\(\)/);
+  assert.ok(html.includes('<script src="water-door.js?v='));
+  assert.match(fs.readFileSync(R('door-mode.js'), 'utf8'), /door\.id === 'water'\) keepWater\(\)/);
+  const m = JSON.parse(fs.readFileSync(R('doors/water.webmanifest'), 'utf8'));
+  assert.strictEqual(m.start_url, '../?door=water'); assert.strictEqual(m.short_name, 'Water');
+  for (const sz of [180, 192, 512]) assert.ok(fs.existsSync(R('doors/water/icon-' + sz + '.png')));
+  assert.match(fs.readFileSync(R('water/index.html'), 'utf8'), /location\.replace\('\.\.\/\?door=water'/);
+});
+test('home: Studio sits in the joystick slot, the joystick is hidden, dragging Misty walks her', () => {
+  const orbit = fs.readFileSync(R('home-orbit-v2.js'), 'utf8');
+  assert.match(orbit, /joy: \(\) => \$\('#whHud \.o8-studio'\)/);
+  assert.match(fs.readFileSync(R('home-orbit-v2.css'), 'utf8'), /#whPad, #whPadChip \{ display: none !important; \}/);
+  const turn = fs.readFileSync(R('misty-turn.js'), 'utf8');
+  assert.match(turn, /P\.drag\(e\.clientX - o\.x0, e\.clientY - o\.y0\)/); assert.match(turn, /LowiPad\.dragEnd\(\)/);
+  assert.match(fs.readFileSync(R('misty-pad.js'), 'utf8'), /dragEnd: \(\) =>/);
 });

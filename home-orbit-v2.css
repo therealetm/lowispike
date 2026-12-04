@@ -136,3 +136,6 @@ html.o8.wh-home #whHud .o8-cell .o8-ico { width: calc(var(--o8-d) * .34); height
 /* Oct 28 2026 (Emmanuel, Home screenshot: a fork and knife, a "3" and an orange fill on what is really the Einkaufen bubble; he read
    them as meals eaten). The fuel bubble is the way into Einkaufen: a shopping-cart symbol (above), no number, no fill. */
 html.o8.wh-home #whHud [data-orbit="fuel"].wh-shop .wh-cell-tx > b { display: none !important; }
+/* 4 Dec 2026 (Emmanuel: "the joystick is kind of unnecessary ... you simply touch the companion ... and then you move the companion
+   around"): no joystick any more. A drag that starts on Misty walks her (misty-turn.js -> LowiPad.drag); its Home slot is Studio. */
+#whPad, #whPadChip { display: none !important; }

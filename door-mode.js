@@ -7,6 +7,7 @@
    - hides the world's tab bar and the "back to the world" buttons (.sec-x);
    - Gap: the existing gap screen (gap-view.js) as the whole app, it cannot be closed away to an empty page;
    - Sleep: the Sleep screen (sleep-door.js) as the whole app.
+   - Water (4 Dec 2026): the Water screen (water-door.js) as the whole app, same water data as the world's Water bubble.
    Same account, same data, same server checks as the world: nothing about access or payments is decided here. */
 (function () {
   'use strict';
@@ -31,11 +32,16 @@
     var S = W.LowiSleepDoor;
     if (S && S.open && !S.isOpen()) { try { S.open(); } catch (e) { } }
   }
+  function keepWater() {
+    var S = W.LowiWaterDoor;
+    if (S && S.open && !S.isOpen()) { try { S.open(); } catch (e) { } }
+  }
   function keep() {
     if (!signedIn()) return;            /* the sign-in screen stays on top until there is an account */
     try { if (W.LowiHost && W.LowiHost.tab && W.LowiHost.tab() !== door.tab && typeof W.goTab === 'function') W.goTab(door.tab); } catch (e) { }
     if (door.id === 'gap') keepGap();
     if (door.id === 'sleep') keepSleep();
+    if (door.id === 'water') keepWater();
   }
   function start() { keep(); setInterval(keep, 1200); }
   if (D.readyState === 'complete') setTimeout(start, 300); else W.addEventListener('load', function () { setTimeout(start, 300); });

@@ -92,8 +92,8 @@ const OLD_TRIO = /Kochen|Mahlzeit|\bCook\b|\bMeal\b|Cocinar|Comida/;
 test('one map says what each ring bubble does', () => {
     /* Oct 28 2026, 23:00 (Emmanuel: Supermarkt, Zu Hause, Seller Zone and Hilf mit "also be bubbles"): Einkaufen blooms;
        22:54 (Emmanuel: "nuke that window"): Gap blooms Letzte / Erste Mahlzeit */
-    /* changed 30 Nov 2026: the Community bubble blooms too, but only from itself (its six shortcuts pushed the all-bubbles circle off the screen) */ assert.deepStrictEqual(JSON.parse(JSON.stringify(core.RING)), { fuel: 'bloom', gap: 'bloom', water: 'bloom', move: 'bloom', sleep: 'bloom', settings: 'bloom', drink: 'bloom' });
-    assert.deepStrictEqual(core.BLOOMS, ['fuel', 'gap', 'water', 'move', 'sleep', 'settings', 'drink']); /* 1 Dec 2026: water slot = Create, old Water bloom dormant as drink */
+    /* changed 30 Nov 2026: the Community bubble blooms too, but only from itself (its six shortcuts pushed the all-bubbles circle off the screen) */ assert.deepStrictEqual(JSON.parse(JSON.stringify(core.RING)), { fuel: 'bloom', gap: 'bloom', water: 'bloom', move: 'bloom', sleep: 'bloom', settings: 'bloom', drink: 'bloom', joy: 'bloom' });
+    assert.deepStrictEqual(core.BLOOMS, ['fuel', 'gap', 'water', 'move', 'sleep', 'settings', 'drink', 'joy']); /* 4 Dec 2026: Water is Water again, Studio is the joy slot */
     assert.ok(Object.isFrozen(core.RING), 'nobody can change it at run time');
 });
 
@@ -156,7 +156,7 @@ test('path 3, code (old Shop module without doors): open(\'fuel\') opens Einkauf
 test('path 4, the all-bubbles overview takes its bubbles from the same map: every bubble that blooms', () => {
     /* Nov 5 2026 (Emmanuel: "the supermarket doesn\'t open at all ... still all in that circle"): Einkaufen and Gap are in the overview
        again (was: no Fuel orbs, 28 Oct). Einkaufen's orbs open their page; Gap's open Gap at its time step. */
-    /* changed 30 Nov 2026: the Community bubble blooms too, but only from itself (its six shortcuts pushed the all-bubbles circle off the screen) */ assert.match(SRC, /const ALL = BLOOMS\.filter\(k => k !== 'settings'\);/, 'the overview is the RING map: every bubble that blooms');
+    /* changed 30 Nov 2026: the Community bubble blooms too, but only from itself (its six shortcuts pushed the all-bubbles circle off the screen) */ assert.match(SRC, /const ALL = BLOOMS\.filter\(k => k !== 'settings' && k !== 'joy'\);/, 'the overview is the RING map: every bubble that blooms');
     assert.ok(core.BLOOMS.includes('fuel'), 'Einkaufen blooms on its own');
 });
 

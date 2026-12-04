@@ -120,7 +120,7 @@ test('the old doors never become orbs, whatever store-picks offers (changed 29 N
 test('the bloom is titled Einkaufen and the overview (hold the joystick) holds the shop doors too', () => {
     assert.match(SRC, /fuel: \(\) => T\('Shopping', 'Einkaufen', 'Compras'\)/);
     /* Nov 5 2026 (Emmanuel): every bubble in the one circle, Einkaufen's doors included (was: left out, 28 Oct) */
-    /* changed 30 Nov 2026: the Community bubble blooms too, but only from itself (its six shortcuts pushed the all-bubbles circle off the screen) */ assert.match(SRC, /const ALL = BLOOMS\.filter\(k => k !== 'settings'\);/, 'Einkaufen and Gap are in the overview');
+    /* changed 30 Nov 2026: the Community bubble blooms too, but only from itself (its six shortcuts pushed the all-bubbles circle off the screen) */ assert.match(SRC, /const ALL = BLOOMS\.filter\(k => k !== 'settings' && k !== 'joy'\);/, 'Einkaufen and Gap are in the overview');
 });
 
 test('Hilf mit appearing later refreshes an open Einkaufen bloom', () => {

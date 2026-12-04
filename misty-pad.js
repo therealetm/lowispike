@@ -413,5 +413,19 @@
     });
     W.LowiPad = { state: () => Object.assign({ pad: st.mode, tier: st.tier, energy: +st.value.toFixed(2), held: st.id != null, faded: st.fade, gone: st.gone }, send(null) || {}), mode: m => setMode(m), steer: (vx, vy) => send({ vx, vy }), thrust: v => (v ? startHold(v > 0 ? 1 : -1) : thrust(0)),
         /* a finger is on the controller right now (dragging or held still): body-world-3d.js turns a double tap into the energy shot */
-        held: () => st.id != null };
+        held: () => st.id != null,
+        /* 4 Dec 2026 (Emmanuel: "when you want to move, you simply touch the companion ... keep holding it, and then you move the
+           companion around"): the joystick bubble is gone from Home; a drag that starts on Misty steers her (misty-turn.js calls
+           drag(dx, dy) with the finger's offset from where it landed, dragEnd() on lift). Same drive mode and speed curve as the stick,
+           over a finger-sized radius (DRAG_R px) instead of the stick's 22 px. */
+        drag: (dx, dy) => {
+            st.mDrag = true;
+            if (st.mode === 'auto') userMode('drive'); else if (st.mode !== 'drive') setMode('drive', true);
+            hintDone();
+            const R = 64, d = Math.hypot(dx, dy), k = d > R ? R / d : 1;
+            let vx = dx * k / R, vy = -dy * k / R; const m = Math.hypot(vx, vy);
+            if (m < 0.14) { vx = vy = 0; } else { const s = (m - 0.14) / 0.86 / m; vx *= s; vy *= s; }
+            return send({ vx, vy });
+        },
+        dragEnd: () => { st.mDrag = false; return send({ vx: 0, vy: 0 }); } };
 })();

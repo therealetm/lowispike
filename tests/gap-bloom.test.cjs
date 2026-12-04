@@ -200,7 +200,7 @@ test('only Letzte / Erste Mahlzeit move the timer: the bloom never writes the ti
 test('the all-bubbles overview: every bubble with orbs (Nov 5 2026, Emmanuel: "it\'s not everything that opens"); English and Spanish words', () => {
     /* Was: the overview kept its four step-free groups (Einkaufen and Gap left out, 28 Oct). Emmanuel asked on 5 Nov for every bubble in
        the one circle; Gap's two orbs there open Gap's own bloom at its time step (tests/bloom-all-in-circle.test.cjs). */
-    /* changed 30 Nov 2026: the Community bubble blooms too, but only from itself (its six shortcuts pushed the all-bubbles circle off the screen) */ assert.match(SRC, /const ALL = BLOOMS\.filter\(k => k !== 'settings'\);/);
+    /* changed 30 Nov 2026: the Community bubble blooms too, but only from itself (its six shortcuts pushed the all-bubbles circle off the screen) */ assert.match(SRC, /const ALL = BLOOMS\.filter\(k => k !== 'settings' && k !== 'joy'\);/);
     assert.match(SRC, /if \(st\.all && \(a\.id === 'g-last' \|\| a\.id === 'g-first'\)\)/);
     assert.match(SRC, /T\('Last meal', 'Letzte Mahlzeit', 'Última comida'\)/);
     assert.match(SRC, /T\('First meal', 'Erste Mahlzeit', 'Primera comida'\)/);

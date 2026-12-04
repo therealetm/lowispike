@@ -12,7 +12,7 @@ const HB = read('home-blooms-v2.js'), SS = read('home-settings-sleep-v2.js');
 test('the Community bubble blooms on the same circle as the others, with the shortcuts in order, labels in three languages', () => {
     /* changed 30 Nov 2026, evening: Record and B-roll joined (Emmanuel: "shortcut bubbles in the main page") */
     /* changed 1 Dec 2026 (Emmanuel): Chat opens For You, Circle, Settings; Record / B-roll / Studio are the Create bubble (water slot) */
-    assert.match(HB, /settings: 'bloom', drink: 'bloom' \}\);/);
+    assert.match(HB, /settings: 'bloom', drink: 'bloom', joy: 'bloom' \}\);/);
     const ids = [...HB.matchAll(/A\.push\(\{ id: '(c-\w+)', label: T\('([^']+)', '([^']+)', '([^']+)'\)/g)].map(m => m[1]);
     assert.deepStrictEqual(ids, ['c-create', 'c-spoken', 'c-clip', 'c-rec', 'c-room', 'c-foryou', 'c-circle', 'c-settings']); /* 1 Dec 2026, 11:30 */
     for (const k of ['foryou', 'chat', 'post', 'feed', 'rec', 'broll', 'create', 'circle']) assert.match(HB, new RegExp('\\n\\s+' + k + ": '<"), 'drawn icon ' + k);

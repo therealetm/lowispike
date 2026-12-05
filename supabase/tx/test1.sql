@@ -1,1 +1,1 @@
-select j.title, j.status, j.total, j.done, j.failed, (select json_agg(json_build_object('st', i.status, 'secs', i.secs, 'next', i.next_at, 'step', i.step, 'len', length(i.text), 'tail', right(i.text,100), 'err', left(i.error,160)) order by i.pos) from public.tx_items i where i.job = j.id) items from public.tx_jobs j order by j.created_at, j.id;
+update public.tx_cfg set busy_until = now(); select 1;

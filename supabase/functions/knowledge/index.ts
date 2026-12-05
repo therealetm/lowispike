@@ -501,12 +501,13 @@ async function buildIndex(budget = 100_000, max = 60) {
   return done;
 }
 // meaning vectors from the free built-in gte-small model, a few at a time; stops for good when the model isn't there
-async function embedChunks(budget) {
+// at most `cap` per call: gte-small runs on the function's own CPU, and a long run gets the worker stopped (WORKER_RESOURCE_LIMIT)
+async function embedChunks(budget, cap = 6) {
   const t0 = Date.now(); let n = 0;
-  while (Date.now() - t0 < budget && EMB !== null) {
-    const rows = (await db("knowledge_chunks?emb=is.null&select=key,n,text&limit=20")) || []; if (!rows.length) break;
+  while (Date.now() - t0 < budget && EMB !== null && n < cap) {
+    const rows = (await db("knowledge_chunks?emb=is.null&select=key,n,text&limit=" + Math.max(1, cap - n) + "")) || []; if (!rows.length) break;
     for (const r of rows) {
-      if (Date.now() - t0 > budget) break;
+      if (Date.now() - t0 > budget || n >= cap) break;
       const v = await embed(r.text); if (!v) return n;
       await db("knowledge_chunks?key=eq." + encodeURIComponent(r.key) + "&n=eq." + r.n, { method: "PATCH", body: { emb: "[" + v.map((z) => z.toFixed(6)).join(",") + "]" }, prefer: "return=minimal" });
       n++;

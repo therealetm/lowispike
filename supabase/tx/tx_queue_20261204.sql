@@ -28,7 +28,7 @@ create table if not exists public.tx_items (
   how text not null default '',       -- spoken | caption
   text text not null default '',
   next_at int not null default 0,     -- YouTube: seconds already written down (resume point)
-  step int not null default 600,      -- YouTube: seconds per AI call
+  step int not null default 300,      -- YouTube: seconds per AI call
   tries int not null default 0,
   error text not null default '',
   updated_at timestamptz not null default now(),

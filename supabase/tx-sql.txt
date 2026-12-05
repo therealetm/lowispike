@@ -1,1 +1,1 @@
-supabase/tx/voice_test_member.sql
+supabase/tx/knowledge_index_20261205.sql

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 5 Dec 2026: build Misty's library index after the knowledge deploy, then print numbers only (this log is public: never text).
+# 5 Dec 2026: numbers-only check of Misty's library index after a knowledge deploy (this log is public: never text).
 set -uo pipefail
 REF=vnfwmifmsfecascwaody
 TICK=$(python3 - <<'PY'
@@ -11,6 +11,6 @@ PY
 echo "::add-mask::$TICK"
 call() { curl -sS -m 160 -X POST "https://$REF.supabase.co/functions/v1/knowledge" -H 'Content-Type: application/json' -H "x-tick: $TICK" -d "$1"; echo; }
 sleep 20
-for i in $(seq 1 6); do echo "== embed $i"; call '{"action":"build","ms":40000,"max":4}'; done
-echo "== stats"; call '{"action":"stats"}'
+echo "== build"; call '{"action":"build","ms":30000,"max":4}'
+echo "== selftest count"; call '{"action":"selftest","q":"Wie viele Gründer und Apps sind in meinem Wissen?"}'
 exit 0

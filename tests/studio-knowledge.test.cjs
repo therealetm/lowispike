@@ -74,6 +74,26 @@ test('the prompt keeps sources as fenced data and says to admit when Knowledge d
 test('the chat shows only numbers that match a listed source, and text is escaped', () => {
   const j = R('studio/knowledge.js');
   assert.match(j, /return ok\[x\] \? '<sup class="kn-n">' \+ x \+ '<\/sup>' : '';/);
-  assert.match(j, /function linkify\(s, cites\) \{[^]*?return esc\(s\)/);
+  assert.match(j, /function linkify\(s, cites\) \{[^]*?return esc\(x\)/);
   assert.match(j, /noCite: \['No source numbers in this answer/);
+});
+
+test('the content chat is kept per user and scope on the server, and "New chat" clears it', () => {
+  const f = R('supabase/functions/knowledge/index.ts'), j = R('studio/knowledge.js'), q = R('supabase/tx/knowledge_chat_20261205.sql');
+  assert.match(q, /primary key \(owner, scope\)/); assert.match(q, /enable row level security/); assert.match(q, /revoke all on public\.knowledge_chats from public, anon, authenticated/);
+  assert.match(f, /const chatKey = "knowledge_chats\?owner=eq\." \+ w\.uid/);
+  assert.match(f, /body\.action === "history"/); assert.match(f, /body\.action === "clear"/);
+  // members and the owner only: the history actions come after the sign-in and member checks
+  assert.ok(f.indexOf('if (w.level === "none") return out(req, 403') < f.indexOf('body.action === "history"'));
+  assert.match(j, /call\(\{action: 'history', only: c\.only\}\)/); assert.match(j, /call\(\{action: 'clear', only: c\.only\}\)/);
+});
+test('the chat hides the Home pill, numbers come after punctuation, sources fold into one line per video', () => {
+  const h = R('studio/index.html'), j = R('studio/knowledge.js');
+  assert.match(h, /body\.kn-open #lowiHomeBack\{display:none!important\}/);
+  assert.match(h, /\.kn-chat\.kb \.kn-in\{padding-bottom:8px\}/);
+  assert.match(j, /<details class="kn-src">/);
+  const W = {}, D = {}; const src = j.match(/function linkify\(s, cites\) \{[^]*?\n  \}/)[0];
+  const linkify = new Function('esc', src + '; return linkify;')(s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'));
+  const out = linkify('Why does it work [1]? Because [1] [2].\n- loops [3]', [{n: 1}, {n: 2}]);
+  assert.strictEqual(out, 'Why does it work?<sup class="kn-n">1</sup> Because.<sup class="kn-n">1,2</sup><br>• loops ');
 });

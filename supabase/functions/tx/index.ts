@@ -97,6 +97,11 @@ function ytVideos(j: unknown) {
       const l = o.lockupViewModel, s = JSON.stringify(l), d = /"text":"(\d{1,2}(?::\d\d){1,2})"/.exec(s);
       res.push({ vid: l.contentId, title: clip(l?.metadata?.lockupMetadataViewModel?.title?.content, 300), secs: d ? dur(d[1]) : null }); return;
     }
+    if (o.shortsLockupViewModel) {   /* a Short (the channel's Shorts list): at most 3 minutes, so one AI call */
+      const l = o.shortsLockupViewModel, vid = l?.onTap?.innertubeCommand?.reelWatchEndpoint?.videoId;
+      if (vid) res.push({ vid, title: clip(l?.overlayMetadata?.primaryText?.content || String(l.accessibilityText || "").replace(/, [\d.,]+\s*\w* views.*$/i, ""), 300), secs: 180 });
+      return;
+    }
     if (o.playlistVideoRenderer && o.playlistVideoRenderer.videoId) {
       const p = o.playlistVideoRenderer; res.push({ vid: p.videoId, title: clip(p?.title?.runs?.[0]?.text || p?.title?.simpleText, 300), secs: Number(p.lengthSeconds) || null }); return;
     }
@@ -250,8 +255,8 @@ async function list(job: any, t0: number) {
   if (!token) {
     let browseId = "";
     if (job.kind === "playlist") browseId = "VL" + (/list=([\w-]+)/.exec(job.source) || [])[1];
-    else { const c = await ytChannel(job.source); if (!c.id) { await patchJob(job.id, { status: "done", note: "YouTube did not show this channel." }); return; } browseId = "VLUU" + c.id.slice(2); title = title || c.title; }
-    const j = await ytBrowse({ browseId });
+    else { const c = await ytChannel(job.source); if (!c.id) { await patchJob(job.id, { status: "done", note: "YouTube did not show this channel." }); return; } browseId = (job.what === "shorts" ? "VLUUSH" : "VLUULF") + c.id.slice(2); title = title || c.title; }   /* UULF = long videos only, UUSH = Shorts only */
+    let j: any; try { j = await ytBrowse({ browseId }); } catch (_e) { await patchJob(job.id, { status: "done", note: job.kind === "playlist" ? "YouTube did not show this playlist." : job.what === "shorts" ? "This channel has no Shorts." : "This channel has no long videos." }); return; }
     if (job.kind === "playlist" && !title) title = clip(j?.header?.pageHeaderRenderer?.pageTitle || j?.metadata?.playlistMetadataRenderer?.title, 200);
     const v = ytVideos(j); n = await addItems(job.id, v.res, n, want, have, sk); token = v.token;
   }
@@ -305,9 +310,9 @@ Deno.serve(async (req) => {
     }
     const owner = await ownerId(req); if (!owner) return out(req, 403, { error: "owner_only" });
     if (body.action === "start") {
-      const p = parse(clip(body.text, 60_000)), want = [50, 100, 200, 0].includes(Number(body.want)) ? Number(body.want) : 50, made: string[] = [];
+      const p = parse(clip(body.text, 60_000)), want = [50, 100, 200, 0].includes(Number(body.want)) ? Number(body.want) : 50, what = body.what === "shorts" ? "shorts" : "long", made: string[] = [];
       for (const l of p.lists.slice(0, 5)) {
-        const r = await db("tx_jobs", { method: "POST", body: { owner, kind: l.kind, source: l.url, title: l.kind === "channel" && l.id.startsWith("@") ? decodeURIComponent(l.id) : "", want, status: "listing", note: "Finding the videos…" } });
+        const r = await db("tx_jobs", { method: "POST", body: { owner, kind: l.kind, source: l.url, title: l.kind === "channel" && l.id.startsWith("@") ? decodeURIComponent(l.id) : "", want, what, status: "listing", note: "Finding the videos…" } });
         made.push(r[0].id);
       }
       const vids = p.videos.slice(0, 500);
@@ -323,7 +328,7 @@ Deno.serve(async (req) => {
       return out(req, 200, { ok: true, jobs: made, profiles: p.profiles });
     }
     if (body.action === "list") {
-      const jobs = await db("tx_jobs?owner=eq." + owner + "&order=created_at.desc&limit=40&select=id,kind,source,title,want,status,total,done,failed,skipped,note,created_at,updated_at");
+      const jobs = await db("tx_jobs?owner=eq." + owner + "&order=created_at.desc&limit=40&select=id,kind,source,title,want,status,total,done,failed,skipped,what,note,created_at,updated_at");
       const cfg = (await db("tx_cfg?id=eq.1&select=wait_until,wait_kind,busy_until"))?.[0] || {};
       const ids = jobs.filter((j: any) => j.failed > 0).map((j: any) => j.id);
       const failed = ids.length ? await db("tx_items?job=in.(" + ids.join(",") + ")&status=eq.failed&select=job,title,url,error&order=pos.asc&limit=300") : [];

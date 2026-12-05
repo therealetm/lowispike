@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LOWiSPIKE: one norm for every screen (mockup)</title>
+<style>
+/* Throwaway mockup. Not loaded by the app. Same content as today's screens, fused into one system. */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--text:#f2f6ff;--mute:#aab6d4;--line:rgba(255,255,255,.2);--font:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif}
+body{background:#04050b;color:var(--text);font-family:var(--font);padding:28px 0 60px}
+.intro{max-width:1300px;margin:0 auto;padding:0 24px}
+.intro h1{font-size:24px;font-weight:700;letter-spacing:-.02em}
+.intro p{color:#9aa6c2;font-size:15px;margin-top:6px;line-height:1.45;max-width:980px}
+.kit{max-width:1300px;margin:22px auto 0;padding:0 24px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.kit div{background:#0c1020;border:1px solid #1c2238;border-radius:18px;padding:14px 16px;font-size:13.5px;line-height:1.45;color:#b8c2dc}
+.kit b{display:block;color:#fff;font-size:14.5px;margin-bottom:4px}
+.kit s{color:#7d88a6}
+.map{max-width:1300px;margin:14px auto 0;padding:0 24px;font-size:13.5px;color:#9aa6c2;line-height:1.7}
+.map span{display:inline-block;margin:2px 4px 2px 0;padding:2px 10px;border-radius:999px;border:1px solid #232a44;color:#dfe6f7}
+.map i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0}
+.strip{display:flex;gap:26px;overflow-x:auto;padding:24px 24px 12px;max-width:100%;margin:0 auto}
+.phone{flex:0 0 390px}
+.cap{font-size:13px;color:#8a96b4;text-align:center;margin-top:12px;font-weight:600;line-height:1.4}
+.cap span{font-weight:400}
+.screen{width:390px;height:844px;border-radius:46px;overflow:hidden;position:relative;box-shadow:0 0 0 10px #141826,0 30px 60px rgba(0,0,0,.6)}
+.status{position:absolute;top:0;left:0;right:0;height:54px;display:flex;justify-content:space-between;align-items:center;padding:0 30px;font-weight:600;font-size:16px;z-index:9}
+.world{position:absolute;inset:0;overflow:hidden}
+svg{display:block}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ===== THE NORM: one of each, same everywhere ===== */
+/* 1 header: back bubble left, place pill centre, at most one action bubble right */
+.back,.act-r{position:absolute;top:62px;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;z-index:8;
+  background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.26),rgba(255,255,255,.06) 60%);border:1px solid var(--line);backdrop-filter:blur(14px)}
+.back{left:18px}.act-r{right:18px}
+.tag{position:absolute;top:64px;left:50%;transform:translateX(-50%);z-index:8;display:flex;align-items:center;gap:8px;height:42px;padding:0 16px 0 8px;border-radius:999px;
+  background:rgba(255,255,255,.1);border:1px solid var(--line);backdrop-filter:blur(14px);white-space:nowrap}
+.tag i{width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,var(--hue) 55%);box-shadow:0 0 14px var(--hue)}
+.tag small{font-size:12px;color:var(--mute);font-weight:600;line-height:1}.tag b{font-size:15px;line-height:1.1}
+/* 2 one glass sheet, two heights: half (top 318) or tall (top 176) */
+.sheet{position:absolute;left:10px;right:10px;bottom:10px;top:318px;border-radius:36px;padding:10px 18px 18px;z-index:7;overflow:hidden;
+  background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.05) 34%,rgba(8,12,28,.55));
+  border:1px solid rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.32),0 -10px 40px rgba(0,0,0,.3);backdrop-filter:blur(24px) saturate(1.3)}
+.sheet.tall{top:176px}
+.grab{width:40px;height:5px;border-radius:9px;background:rgba(255,255,255,.3);margin:0 auto 12px}
+/* 3 one type scale, one font */
+.title{font-size:26px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+.sub{color:var(--mute);font-size:14px;margin-top:3px;line-height:1.35}
+.big{font-size:46px;font-weight:800;letter-spacing:-.04em;line-height:1}
+.unit{font-size:18px;font-weight:700;color:var(--mute)}
+.lab{font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--mute);margin:16px 2px 8px}
+.row{display:flex;gap:8px}
+.between{justify-content:space-between;align-items:flex-end}
+/* 4 one segmented control */
+.seg{display:flex;height:42px;padding:3px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid var(--line)}
+.seg span{flex:1;padding:0 6px;display:flex;align-items:center;justify-content:center;gap:5px;border-radius:999px;font-size:14px;font-weight:600;color:var(--mute);white-space:nowrap}
+.seg span.on{background:rgba(255,255,255,.17);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 -2px 0 var(--hue)}
+.seg.sm{height:36px}.seg.sm span{font-size:13px}
+/* 5 one card and one list row */
+.card{border-radius:22px;padding:12px 14px;background:rgba(255,255,255,.07);border:1px solid var(--line)}
+.pick{flex:1;border-radius:22px;padding:12px 6px;text-align:center;background:rgba(255,255,255,.07);border:1px solid var(--line)}
+.pick b{display:block;font-size:16px;margin-top:4px}.pick small{color:var(--mute);font-size:12px}
+.pick .ico{width:40px;height:40px;margin:0 auto;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.1);color:var(--hue)}
+.pick.sel{border-color:var(--hue);background:color-mix(in srgb,var(--hue) 16%,transparent)}
+.li{display:flex;align-items:center;gap:12px;border-radius:22px;padding:12px 14px;background:rgba(255,255,255,.07);border:1px solid var(--line)}
+.li .t{flex:1}.li b{font-size:16px;display:block}.li small{color:var(--mute);font-size:13px}
+.li .v{color:var(--mute);font-weight:600;font-size:15px}
+.li svg.i{color:var(--hue)}
+/* 6 one primary button per screen, in the place colour */
+.btn{height:54px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:17px;color:#0a0f1a;
+  background:linear-gradient(180deg,#fff,var(--hue) 150%);box-shadow:0 8px 26px color-mix(in srgb,var(--hue) 40%,transparent)}
+/* 7 one chip */
+.chip{height:40px;padding:0 14px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px;flex:1;white-space:nowrap;gap:6px}
+.chip small{color:var(--mute);font-weight:500}
+.chip.sel{border-color:var(--hue);color:#fff;background:color-mix(in srgb,var(--hue) 18%,transparent)}
+/* 8 progress in the place colour only */
+.bar{height:8px;border-radius:9px;background:rgba(255,255,255,.14);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--hue);border-radius:9px;box-shadow:0 0 12px var(--hue)}
+.dot{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;background:rgba(255,255,255,.08)}
+.dot.on{background:var(--hue);color:#0a0f1a}.dot.today{border:2px solid var(--hue)}
+.tog{width:52px;height:32px;border-radius:999px;background:rgba(255,255,255,.16);position:relative;flex:none}
+.tog:after{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff}
+.act{display:grid;justify-items:center;gap:6px;font-size:13px;font-weight:600;flex:1}
+.act .c{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.1);border:1px solid var(--line)}
+.act.pri .c{background:linear-gradient(180deg,#fff,var(--hue) 150%);color:#0a0f1a;border:0;box-shadow:0 6px 20px color-mix(in srgb,var(--hue) 45%,transparent)}
+
+.bob{animation:bob 3.4s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-8px)}}
+.flow{animation:flow 7s linear infinite}@keyframes flow{to{transform:translateX(60px) rotate(30deg)}}
+.beat{animation:beat 1.2s ease-in-out infinite;transform-origin:center}@keyframes beat{0%,100%{transform:scale(1);opacity:.5}15%{transform:scale(1.06);opacity:.9}}
+.rise{animation:rise 5s linear infinite}@keyframes rise{from{transform:translateY(40px);opacity:0}30%{opacity:1}to{transform:translateY(-120px);opacity:0}}
+.pulse{animation:pulse 2.4s ease-in-out infinite}@keyframes pulse{50%{opacity:.4}}
+@media (prefers-reduced-motion:reduce){.bob,.flow,.beat,.rise,.pulse{animation:none}}
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>One norm, every screen keeps its heart</h1>
+  <p>Every screen you showed stays: the gap hexagon, the fridge and pantry, the scan choices, the workout parts, the billiards table, the family tree, the studio. What changes is the frame around them. Each feature opens in its body place behind one glass sheet, built from the same eight parts. The place colour is the only colour that changes, and it only shows on the main button, the selected tab and progress.</p>
+</div>
+<div class="kit">
+  <div><b>1 · One header</b>Back bubble left, place pill centre, at most one action bubble right. <s>Today: centred titles, left titles, serif titles, no title, plus a second "Home" pill in Studio.</s></div>
+  <div><b>2 · One glass sheet</b>Two heights only: half (place well in view) or tall (lists, fridge, feeds). Scrolls inside. <s>Today: full pages, floating cards, cream chat area.</s></div>
+  <div><b>3 · One font, one scale</b>Title 26, number 46, body 16, label 12 capitals. <s>Today: gold serif in Kitchen and Workout Lab, sans everywhere else.</s></div>
+  <div><b>4 · One tab bar</b>Glass track, the chosen tab lifts with a line in the place colour. <s>Today: 5 different tab styles (Chat, Circle, Ranking, Family tree, Studio).</s></div>
+  <div><b>5 · One card, one list row</b>Radius 22, same glass, same padding. <s>Today: each screen has its own card.</s></div>
+  <div><b>6 · One main button</b>Per screen, in the place colour. <s>Today: blue, purple, gold, green, light cyan.</s></div>
+  <div><b>7 · One chip</b>Answers, parts, quick times. <s>Today: three chip styles.</s></div>
+  <div><b>8 · Icons, not rainbow</b>Line icons tinted with the place colour. <s>Today: Scan has six differently coloured balls.</s></div>
+</div>
+<div class="map"><b style="color:#fff">Where each of your 13 apps lives:</b><br>
+  <span><i style="background:#2ef8b6"></i>Gut · Kitchen Hub</span>
+  <span><i style="background:#f8ea40"></i>Pancreas · Spike Camera, DAC</span>
+  <span><i style="background:#e78631"></i>Liver · Gap</span>
+  <span><i style="background:#9feb25"></i>Muscles · Workout Lab</span>
+  <span><i style="background:#f14770"></i>Heart · Water</span>
+  <span><i style="background:#1cf7f9"></i>Brain · Sleep, PMOS? (hormones start in the brain: your call)</span>
+  <span><i style="background:#b48cff"></i>Spirit world · BeHealthy chat, For You, My Store (Circle), FHP (Feed), Creator Studio, Settings</span>
+  <span><i style="background:#fff"></i>Home · Companion</span>
+</div>
+<div class="strip" id="strip"></div>
+<script>
+const I = d => `<svg class="i" viewBox="0 0 24 24">${d}</svg>`;
+const ic = {
+  chev: I('<path d="M15 5l-7 7 7 7"/>'),
+  glass: I('<path d="M6 3h12l-1.5 18h-9z M7 9h10"/>'),
+  undo: I('<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>'),
+  cart: I('<path d="M3 4h2l2.5 11h11L21 7H6.5"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>'),
+  receipt: I('<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/>'),
+  pan: I('<circle cx="10" cy="10" r="7"/><circle cx="10" cy="10" r="2.5"/><path d="M15 15l6 6"/>'),
+  trophy: I('<path d="M8 4h8v6a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8"/>'),
+  play: '<svg width="18" height="18" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>'
+};
+let uid=0;
+function misty(size, mood='happy', tilt=0){
+  const id = 'm' + (uid++);
+  const eyes = mood === 'sleep'
+    ? '<path d="M46 60 q5 4 10 0M64 60 q5 4 10 0" stroke="#1a1f3a" stroke-width="2.6" fill="none" stroke-linecap="round"/>'
+    : '<circle cx="51" cy="59" r="3.6" fill="#1a1f3a"/><circle cx="69" cy="59" r="3.6" fill="#1a1f3a"/><circle cx="52.2" cy="57.8" r="1.2" fill="#fff"/><circle cx="70.2" cy="57.8" r="1.2" fill="#fff"/>';
+  const mouth = mood === 'sleep' ? '<ellipse cx="60" cy="68" rx="2.4" ry="1.6" fill="#1a1f3a"/>' : '<path d="M55 66 Q60 70 65 66" stroke="#1a1f3a" stroke-width="2.4" fill="none" stroke-linecap="round"/>';
+  return `<svg width="${size}" height="${size*1.25}" viewBox="0 0 120 150" style="transform:rotate(${tilt}deg);overflow:visible">
+  <defs>
+    <radialGradient id="${id}b" cx="40%" cy="30%" r="75%"><stop offset="0" stop-color="#ffffff" stop-opacity=".75"/><stop offset=".45" stop-color="#9ff0ff" stop-opacity=".35"/><stop offset="1" stop-color="#b48cff" stop-opacity=".55"/></radialGradient>
+    <linearGradient id="${id}t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9ff0ff" stop-opacity=".9"/><stop offset="1" stop-color="#ff8fd8" stop-opacity="0"/></linearGradient>
+    <filter id="${id}g"><feGaussianBlur stdDeviation="6"/></filter>
+  </defs>
+  <ellipse cx="60" cy="58" rx="46" ry="40" fill="#7fe6ff" opacity=".35" filter="url(#${id}g)"/>
+  <g stroke="url(#${id}t)" stroke-width="4" fill="none" stroke-linecap="round">
+    <path d="M30 80 C22 100 34 118 24 142"/><path d="M42 86 C38 106 50 120 42 148"/><path d="M54 88 C52 110 62 124 56 150"/>
+    <path d="M66 88 C70 110 60 124 66 150"/><path d="M78 86 C84 106 72 120 80 148"/><path d="M90 80 C98 100 86 118 96 142"/>
+  </g>
+  <g stroke="#ffd6f3" stroke-opacity=".6" stroke-width="1.6" fill="none"><path d="M48 88 C46 104 54 112 50 126"/><path d="M72 88 C74 104 66 112 70 126"/></g>
+  <path d="M14 70 C14 30 36 14 60 14 C84 14 106 30 106 70 C106 84 92 88 82 84 C74 90 66 86 60 88 C54 86 46 90 38 84 C28 88 14 84 14 70Z" fill="url(#${id}b)" stroke="#e9fbff" stroke-opacity=".8" stroke-width="2"/>
+  <circle cx="80" cy="38" r="11" fill="#a35cf2" opacity=".9"/><circle cx="80" cy="38" r="5" fill="#d9b8ff"/>
+  <ellipse cx="36" cy="44" rx="7" ry="3.4" fill="#ffb27a" opacity=".85" transform="rotate(-25 36 44)"/>
+  <ellipse cx="40" cy="74" rx="5" ry="2.6" fill="#ffb27a" opacity=".7" transform="rotate(20 40 74)"/>
+  <circle cx="90" cy="64" r="2.4" fill="#7dffb8"/><circle cx="30" cy="60" r="2" fill="#7dffb8"/><circle cx="62" cy="30" r="1.8" fill="#fff"/>
+  <ellipse cx="42" cy="30" rx="11" ry="5.5" fill="#fff" opacity=".7" transform="rotate(-20 42 30)"/>
+  <ellipse cx="60" cy="6" rx="18" ry="3.6" fill="none" stroke="#ffe39a" stroke-width="2.4" opacity=".9"/>
+  ${eyes}${mouth}
+  <ellipse cx="45" cy="65" rx="4.5" ry="2.6" fill="#ff9fc4" opacity=".7"/><ellipse cx="75" cy="65" rx="4.5" ry="2.6" fill="#ff9fc4" opacity=".7"/>
+</svg>`;
+}
+
+function rbc(x,y,s,rot,blur=0,op=1){return `<div class="flow" style="position:absolute;left:${x}px;top:${y}px;width:${s}px;height:${s*.62}px;filter:blur(${blur}px);opacity:${op};transform:rotate(${rot}deg)"><div style="width:100%;height:100%;border-radius:50%;background:radial-gradient(ellipse at 50% 45%,#7a1028 0 22%,#d83a5a 40%,#ff7a8c 62%,#a81a38 82%);box-shadow:inset 0 -4px 8px rgba(60,0,20,.5)"></div></div>`}
+const tag=(organ,tissue,h)=>`<div class="tag" style="--hue:${h}"><i></i><div><small>${organ}</small><br><b>${tissue}</b></div></div>`;
+const back=`<div class="back">${ic.chev}</div>`;
+
+const act=(svg)=>`<div class="act-r">${svg}</div>`;
+Object.assign(ic,{
+  plus:I('<path d="M12 5v14M5 12h14"/>'), user:I('<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>'),
+  list:I('<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>'),
+  live:I('<path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3"/><path d="M8 9v6M11 9v6M14 9v6M17 9v6"/><path d="M3 12h18" stroke-opacity=".7"/>'),
+  cam:I('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'),
+  img:I('<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>'),
+  code:I('<rect x="3" y="6" width="18" height="12" rx="3"/><path d="M7 10v4M10 10v4M13 10v4M16 10v4"/>'),
+  pen:I('<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>'),
+  spark:I('<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>'),
+  moon:I('<path d="M20 14A8 8 0 1 1 10 4a6.5 6.5 0 0 0 10 10z"/>'),
+  mic:I('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'),
+  doc:I('<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>'),
+  link:I('<path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/>'),
+  chat:I('<path d="M4 5h16v11H9l-5 4z"/>'),
+  bottle:I('<path d="M10 3h4v3l2 3v12H8V9l2-3z"/>'), drops:I('<path d="M7 4c2 3 3 4.5 3 6a3 3 0 0 1-6 0c0-1.5 1-3 3-6zM16 9c2 3 3 4.5 3 6a3 3 0 0 1-6 0c0-1.5 1-3 3-6z"/>'),
+  right:I('<path d="M9 5l7 7-7 7"/>'), clock:I('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>')
+});
+
+/* ---------- places (painted stand-ins for the 3D scene) ---------- */
+function heartW(){
+  let beams='';for(let k=0;k<9;k++){const x=-20+k*52,w=26+(k%3)*10,h=260+(k%4)*50;
+    beams+=`<path d="M${x} -20 C${x+30} ${h*.4} ${x-20} ${h*.7} ${x+10} ${h}" stroke="#f14770" stroke-opacity="${.12+(k%3)*.06}" stroke-width="${w}" fill="none" stroke-linecap="round"/>`;}
+  return `<div class="world" style="background:radial-gradient(70% 40% at 50% 25%,#5a1430,#240a18 55%,#1a0612)">
+    <svg width="390" height="844" style="position:absolute;inset:0">${beams}<circle class="beat" cx="195" cy="215" r="120" fill="none" stroke="#f14770" stroke-opacity=".5" stroke-width="2"/></svg>
+    ${rbc(20,150,58,-15,2,.75)}${rbc(296,140,50,25,3,.6)}${rbc(300,240,60,-30,0,.9)}${rbc(30,250,44,30,1,.8)}
+    <div class="bob" style="position:absolute;left:150px;top:128px">${misty(90)}</div></div>`;
+}
+function gutW(){
+  let villi='';for(let k=0;k<13;k++){const x=-10+k*32+(k%2)*8,h=90+((k*37)%60),w=24+(k%3)*6,top=210-h;
+    villi+=`<path d="M${x} 260 L${x} ${top+w/2} a${w/2} ${w/2} 0 0 1 ${w} 0 L${x+w} 260Z" fill="url(#vg)" opacity="${.5+(k%3)*.15}"/><circle cx="${x+w/2}" cy="${top+w/2}" r="${w/2.6}" fill="#2ef8b6" opacity=".55" class="pulse" style="animation-delay:${k*.2}s"/>`;}
+  return `<div class="world" style="background:radial-gradient(80% 30% at 50% 10%,#0e3b2e,#07201a 55%,#041611)">
+    <svg width="390" height="844" style="position:absolute;inset:0"><defs><linearGradient id="vg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5affd0"/><stop offset="1" stop-color="#05332a"/></linearGradient></defs>${villi}</svg>
+    <div class="bob" style="position:absolute;left:290px;top:112px">${misty(50,'happy',8)}</div></div>`;
+}
+function muscleW(){
+  let fib='';for(let k=0;k<6;k++){const y=70+k*44;fib+=`<rect x="-40" y="${y}" width="470" height="36" rx="18" fill="url(#mf)" opacity="${.25+(k%3)*.12}" transform="rotate(-8 195 ${y})"/>`;}
+  let mito='';[[50,150],[300,130],[320,260],[70,270]].forEach(([x,y],k)=>{mito+=`<g class="pulse" style="animation-delay:${k*.4}s" transform="translate(${x} ${y}) rotate(${-8+k*12})"><ellipse rx="24" ry="11" fill="#2a4a0a" stroke="#9feb25" stroke-width="2"/><path d="M-16 0 q4 -8 8 0 t8 0 t8 0 t8 0" stroke="#d6ff7a" stroke-width="1.6" fill="none"/></g>`;});
+  return `<div class="world" style="background:radial-gradient(80% 35% at 50% 20%,#22380c,#101c08 55%,#0b1405)">
+    <svg width="390" height="844" style="position:absolute;inset:0"><defs><linearGradient id="mf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b8ff4a"/><stop offset="1" stop-color="#3d6612"/></linearGradient></defs>${fib}${mito}</svg>
+    <div class="bob" style="position:absolute;left:290px;top:110px">${misty(50,'happy',-6)}</div></div>`;
+}
+/* LIVER #e78631: "Rows of busy cells that store sugar for later." Real liver lobules are hexagons: the gap clock echoes them. */
+function liverW(){
+  let hex='';const hp=(cx,cy,r)=>[0,1,2,3,4,5].map(i=>{const a=Math.PI/3*i+Math.PI/6;return `${cx+r*Math.cos(a)},${cy+r*Math.sin(a)}`}).join(' ');
+  for(let r=0;r<5;r++)for(let c=0;c<6;c++){const cx=c*78+(r%2)*39-10,cy=60+r*66;
+    hex+=`<polygon points="${hp(cx,cy,44)}" fill="#3a1c08" fill-opacity=".55" stroke="#e78631" stroke-opacity=".45" stroke-width="2"/>`;
+    for(let s=0;s<6;s++){const a=Math.PI/3*s;hex+=`<line x1="${cx}" y1="${cy}" x2="${cx+36*Math.cos(a)}" y2="${cy+36*Math.sin(a)}" stroke="#e78631" stroke-opacity=".18" stroke-width="5"/>`;}
+    hex+=`<circle cx="${cx}" cy="${cy}" r="6" fill="#ffb066" class="pulse" style="animation-delay:${(r+c)*.3}s"/>`;}
+  let gr='';for(let k=0;k<26;k++)gr+=`<circle cx="${(k*67)%390}" cy="${40+(k*41)%260}" r="${1.5+k%3}" fill="#ffd9a8" opacity=".6"/>`;
+  return `<div class="world" style="background:radial-gradient(80% 35% at 50% 20%,#4a2208,#22120a 55%,#180c05)">
+    <svg width="390" height="844" style="position:absolute;inset:0">${hex}${gr}</svg>
+    <div class="bob" style="position:absolute;left:290px;top:112px">${misty(50,'happy',6)}</div></div>`;
+}
+/* PANCREAS #f8ea40: "A little island of cells. This is where insulin is made." */
+function pancW(){
+  let cells='';for(let k=0;k<46;k++){const a=k*2.39996,rr=10+Math.sqrt(k)*17,x=195+rr*Math.cos(a),y=205+rr*Math.sin(a)*.8;
+    cells+=`<circle cx="${x}" cy="${y}" r="${13-(k%4)}" fill="${k%5?'#5a5012':'#8a7a10'}" stroke="#f8ea40" stroke-opacity=".5" stroke-width="1.5"/><circle cx="${x-3}" cy="${y-3}" r="3" fill="#fff6a8" opacity=".5"/>`;}
+  let ac='';for(let k=0;k<14;k++){const x=(k*71)%390,y=40+(k*53)%250;ac+=`<circle cx="${x}" cy="${y}" r="20" fill="#2a250a" stroke="#f8ea40" stroke-opacity=".2"/>`;}
+  let sp='';for(let k=0;k<12;k++)sp+=`<div class="rise" style="position:absolute;left:${110+k*16}px;top:${200+(k*29)%80}px;width:5px;height:5px;border-radius:50%;background:#fff6a8;box-shadow:0 0 8px #f8ea40;animation-delay:${k*.4}s"></div>`;
+  return `<div class="world" style="background:radial-gradient(70% 35% at 50% 24%,#3a3410,#1c1a0c 55%,#14120a)">
+    <svg width="390" height="844" style="position:absolute;inset:0">${ac}<circle cx="195" cy="205" r="130" fill="#f8ea40" opacity=".07"/>${cells}</svg>${sp}
+    <div class="bob" style="position:absolute;left:160px;top:120px">${misty(70)}</div></div>`;
+}
+/* BRAIN #1cf7f9: "A forest of neurons. Sparks run along every branch." */
+function brainW(){
+  let n='';const br=(x,y,a,l,d)=>{if(d>4)return;const x2=x+l*Math.cos(a),y2=y+l*Math.sin(a);
+    n+=`<line x1="${x}" y1="${y}" x2="${x2}" y2="${y2}" stroke="#1cf7f9" stroke-opacity="${.5-d*.08}" stroke-width="${3.4-d*.6}" stroke-linecap="round"/>`;
+    br(x2,y2,a-.5,l*.72,d+1);br(x2,y2,a+.45,l*.7,d+1);};
+  [[70,170],[320,120],[230,260],[30,300]].forEach(([x,y],k)=>{for(let j=0;j<5;j++)br(x,y,j*1.26+k,44,0);n+=`<circle cx="${x}" cy="${y}" r="11" fill="#0d4a52" stroke="#1cf7f9" stroke-width="2"/><circle class="pulse" cx="${x}" cy="${y}" r="20" fill="#1cf7f9" opacity=".18"/>`;});
+  let sp='';for(let k=0;k<16;k++)sp+=`<div class="pulse" style="position:absolute;left:${(k*61)%380}px;top:${60+(k*37)%250}px;width:4px;height:4px;border-radius:50%;background:#bfffff;box-shadow:0 0 10px #1cf7f9;animation-delay:${k*.3}s"></div>`;
+  return `<div class="world" style="background:radial-gradient(70% 35% at 50% 24%,#0d2c40,#07182a 55%,#050f1a)">
+    <svg width="390" height="844" style="position:absolute;inset:0">${n}</svg>${sp}
+    <div class="bob" style="position:absolute;left:150px;top:125px">${misty(76,'sleep')}</div></div>`;
+}
+/* SPIRIT WORLD: galaxy of everyone's bubbles joined by light threads */
+function spiritW(){
+  const pts=[[40,130],[110,90],[200,120],[290,80],[350,150],[80,220],[170,200],[260,230],[330,250],[30,300],[140,290],[220,320],[310,330]];
+  const cols=['#2ef8b6','#9feb25','#a8e0ff','#f8ea40','#f14770','#b48cff','#1cf7f9','#e78631'];
+  let th='';pts.forEach((p,i)=>{const q=pts[(i*5+3)%pts.length];th+=`<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="#c9b8ff" stroke-opacity=".22" stroke-width="1.2"/>`;});
+  let b='';pts.forEach((p,i)=>{b+=`<circle cx="${p[0]}" cy="${p[1]}" r="${7+i%3*3}" fill="${cols[i%8]}" opacity=".85"/><circle cx="${p[0]-2}" cy="${p[1]-2}" r="2.5" fill="#fff" opacity=".8"/><circle cx="${p[0]}" cy="${p[1]}" r="${16+i%3*3}" fill="${cols[i%8]}" opacity=".12"/>`;});
+  let st='';for(let k=0;k<70;k++)st+=`<circle cx="${(k*53)%390}" cy="${(k*97)%360}" r="${k%7?0.8:1.6}" fill="#fff" opacity="${.3+k%4*.15}"/>`;
+  return `<div class="world" style="background:radial-gradient(80% 40% at 50% 20%,#261a52,#0f0b26 55%,#07061a)"><svg width="390" height="844" style="position:absolute;inset:0">${st}${th}${b}</svg></div>`;
+}
+
+/* ---------- screens: same content as today, in the norm ---------- */
+function water(){ return heartW()+back+tag('Heart','Ventricle','#f14770')+`
+  <div class="sheet" style="--hue:#ff8fb0"><div class="grab"></div>
+    <div class="row between"><div><div class="title">Water</div><div class="sub">Blood is mostly water</div></div>
+      <div style="text-align:right"><span class="big">3</span><span class="unit">/6</span><div class="sub">≈ 0.8 l · 3 to go</div></div></div>
+    <div class="bar" style="margin:12px 0 4px"><i style="width:50%"></i></div>
+    <div class="lab">Log a drink</div>
+    <div class="row">
+      <div class="pick"><div class="ico">${ic.drops}</div><b>10 sips</b><small>½ glass</small></div>
+      <div class="pick sel"><div class="ico">${ic.glass}</div><b>A glass</b><small>250 ml</small></div>
+      <div class="pick"><div class="ico">${ic.bottle}</div><b>A bottle</b><small>0.75 l</small></div></div>
+    <div class="lab">Last 7 days</div>
+    <div class="card"><div class="row" style="align-items:flex-end;height:58px">
+      ${[3,1,0,0,0,2,3].map((v,i)=>`<div style="flex:1;text-align:center;font-size:11px;color:${i==6?'#fff':'var(--mute)'}"><div style="margin:0 auto 4px;width:24px;height:${4+v*11}px;border-radius:6px;background:${i==6?'#ff8fb0':'rgba(255,255,255,.18)'}"></div>${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][i]}</div>`).join('')}</div>
+      <div class="sub" style="margin-top:8px;text-align:center">1¼ a day on average · 0/7 days at 6</div></div>
+    <div class="row" style="margin-top:12px"><div class="chip">${ic.undo} Undo last</div><div class="chip">Bottle <small>0.75 l</small></div></div>
+  </div>`;}
+
+function gap(){
+  const nodes=[['0h',0],['3h',1],['8h',2],['12h',3],['14h',4],['16h',5]],cx=110,cy=96,R=78;
+  const P=i=>{const a=-Math.PI/2+i*Math.PI/3;return [cx+R*Math.cos(a),cy+R*Math.sin(a)]};
+  let path='';for(let i=0;i<=5;i++){const [x,y]=P(i);path+=(i?'L':'M')+x+' '+y;}
+  const ring=`<svg width="220" height="192" viewBox="0 0 220 192"><path d="${path}Z" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="5" stroke-linejoin="round"/>
+    <path d="${path}" fill="none" stroke="#f3a25a" stroke-width="5" stroke-linejoin="round" style="filter:drop-shadow(0 0 6px #e78631)"/>
+    <circle cx="${cx}" cy="${cy}" r="50" fill="#e78631" opacity=".18"/>
+    ${nodes.map(([t,i])=>{const [x,y]=P(i);return `<circle cx="${x}" cy="${y}" r="15" fill="#1d120a" stroke="#f3a25a" stroke-width="2"/><text x="${x}" y="${y+4}" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">${t}</text>`}).join('')}
+    <text x="${cx}" y="${cy+2}" text-anchor="middle" font-size="25" font-weight="800" fill="#fff" letter-spacing="-1">17 h 50</text>
+    <text x="${cx}" y="${cy+21}" text-anchor="middle" font-size="11" fill="#d9c6b4">since last meal</text></svg>`;
+  return liverW()+back+tag('Liver','Liver cells','#e78631')+`
+  <div class="sheet tall" style="--hue:#f3a25a"><div class="grab"></div>
+    <div class="title">Meal gap</div><div class="sub">Your liver now uses its sugar store</div>
+    <div style="display:flex;justify-content:center;margin:8px 0 2px">${ring}</div>
+    <div class="li"><div class="t"><small>Last meal</small><b>11:27 PM yesterday</b></div><div class="chip" style="flex:none">Fix time</div></div>
+    <div class="sub" style="margin:10px 4px 0;color:#f6c08c">So far +57 XP. You get them when you tap "First meal".</div>
+    <div class="lab">When was your first meal?</div>
+    <div class="row"><div class="chip sel">Just now</div><div class="chip">15 min</div><div class="chip">30 min</div></div>
+    <div class="row" style="margin-top:8px"><div class="chip">1 h ago</div><div class="chip">2 h ago</div><div class="chip">${ic.clock} 17:17</div></div>
+    <div class="btn" style="margin-top:16px">First meal: now · +77 XP</div>
+  </div>`;}
+
+function kitchen(){
+  const fr=['🥚','🥩','🫑','🥑','🥬','🍯','🌿','🥒','🥗','🥦','🍄','🥛','🍅','🍓','🥒','🧈'];
+  const pa=['🫙','🥛','🌰','🥜','🧅','🥫','🧃','🐟'];
+  const shelf=(items,cols)=>`<div style="display:grid;grid-template-columns:repeat(${cols},1fr);row-gap:6px">${items.map(e=>`<div style="text-align:center;font-size:24px;padding:4px 0 6px;border-bottom:1px solid rgba(255,255,255,.16);position:relative">${e}<i style="position:absolute;left:3px;bottom:6px;width:8px;height:8px;border-radius:50%;background:#43e08d"></i></div>`).join('')}</div>`;
+  return gutW()+back+tag('Gut','Villi','#2ef8b6')+act(ic.list)+`
+  <div class="sheet tall" style="--hue:#5affd0"><div class="grab"></div>
+    <div class="row between"><div><div class="title">My kitchen</div><div class="sub">In your kitchen now</div></div>
+      <div style="text-align:right"><span class="big" style="font-size:38px">€34.58</span><div class="sub">€422.89 a month</div></div></div>
+    <div class="row" style="margin-top:12px;align-items:stretch">
+      <div class="card" style="flex:2;padding:8px 10px">${shelf(fr,4)}<div class="lab" style="margin:8px 0 0;text-align:center;font-size:11px;letter-spacing:.03em">Fridge · €22.99</div></div>
+      <div class="card" style="flex:1;padding:8px 10px">${shelf(pa,2)}<div class="lab" style="margin:8px 0 0;text-align:center;font-size:11px;letter-spacing:.03em">Pantry · €11.59</div></div></div>
+    <div class="sub" style="text-align:center;margin:10px 0 6px">↑ Drag your shopping into the fridge or the pantry</div>
+    <div class="row" style="margin-bottom:12px">${['🫙','🥛','',''].map((e,i)=>`<div class="card" style="flex:1;height:44px;display:grid;place-items:center;font-size:20px;padding:0;${i==3?'color:var(--mute);font-size:12px;font-weight:700;letter-spacing:.08em':''}">${i==3?'BIN':e}</div>`).join('')}</div>
+    <div class="row">
+      <div class="act"><div class="c">${ic.cart}</div>Market</div><div class="act"><div class="c">${ic.receipt}</div>Receipt</div>
+      <div class="act pri"><div class="c">${ic.pan}</div>Cook</div><div class="act"><div class="c">${ic.trophy}</div>Challenge</div></div>
+  </div>`;}
+
+function move(){ return muscleW()+back+tag('Muscles','Muscle fibres','#9feb25')+`
+  <div class="sheet tall" style="--hue:#c4ff6a"><div class="grab"></div>
+    <div class="row between"><div><div class="title">Workout Lab</div><div class="sub">Tiny power plants burn the sugar</div></div>
+      <div style="text-align:right"><span class="big" style="font-size:40px">0</span><span class="unit">/24 min</span></div></div>
+    <div class="bar" style="margin:12px 0"><i style="width:3%"></i></div>
+    <div class="row between">${['S','M','T','W','T','F','S'].map((d,i)=>`<div class="dot ${[0,3,4].includes(i)?'on':''} ${i==6?'today':''}">${d}</div>`).join('')}</div>
+    <div class="lab">Steps today: tap one</div>
+    <div class="row"><div class="pick"><b>Casual</b><small>under 5k</small></div><div class="pick"><b>Steady</b><small>5k–10k</small></div><div class="pick"><b>Epic</b><small>10k+</small></div></div>
+    <div class="btn" style="margin-top:16px">${ic.play}&nbsp;Start my day · 24 min</div>
+    <div class="lab" style="text-align:center">Or one part</div>
+    <div class="row">${[['Bed',5],['Mobility',3],['Chair',3]].map(([t,m])=>`<div class="chip">${t} <small>${m}</small></div>`).join('')}</div>
+    <div class="row" style="margin-top:8px">${[['Wall',5],['Walk',9]].map(([t,m])=>`<div class="chip">${t} <small>${m}</small></div>`).join('')}</div>
+    <div class="row" style="margin-top:8px"><div class="chip">My body</div><div class="chip">${ic.spark} Coach</div></div>
+  </div>`;}
+
+function scan(){
+  const t=(i,n)=>`<div class="pick" style="padding:14px 4px"><div class="ico" style="width:46px;height:46px">${i}</div><b style="font-size:15px">${n}</b></div>`;
+  return pancW()+back+tag('Pancreas','Islet','#f8ea40')+`
+  <div class="sheet" style="--hue:#f8ea40;top:372px"><div class="grab"></div>
+    <div class="title">What do you want to check?</div><div class="sub">Spike or not, in seconds. The verdict appears right here.</div>
+    <div class="btn" style="margin-top:16px">${ic.live} Live scan</div>
+    <div class="row" style="margin-top:12px">${t(ic.cam,'Food photo')}${t(ic.img,'Gallery')}${t(ic.code,'Barcode')}</div>
+    <div class="row" style="margin-top:8px">${t(ic.pen,'Food name')}${t(ic.spark,'Deep analyze')}${t(ic.chat,'Ask DAC')}</div>
+  </div>`;}
+
+function sleep(){ return brainW()+back+tag('Brain','Neurons','#1cf7f9')+`
+  <div class="sheet" style="--hue:#7ff9fb"><div class="grab"></div>
+    <div class="title">Sleep</div><div class="sub">Keep LOWiSPIKE open all night, phone charging next to you.</div>
+    <div class="btn" style="margin-top:16px">${ic.moon} Start sleep mode</div>
+    <div class="li" style="margin-top:12px"><div class="t"><b>Record sounds tonight</b><small>Short clips of loud moments. They stay on this phone only.</small></div><div class="tog"></div></div>
+    <div class="lab">Last nights</div>
+    <div class="card" style="text-align:center;padding:22px 16px"><b style="font-size:17px">No nights yet</b><div class="sub" style="margin-top:6px">Start sleep mode tonight. Your night shows up here in the morning.</div></div>
+  </div>`;}
+
+function circle(){
+  const pod=(n,lv,who,pts,rank,h,c)=>`<div style="flex:1;text-align:center"><div style="width:${rank==1?76:60}px;height:${rank==1?76:60}px;margin:0 auto;border-radius:50%;border:2px solid ${c};display:grid;place-items:center;background:rgba(255,255,255,.06)">${misty(rank==1?44:34)}</div>
+    <b style="display:block;font-size:15px;margin-top:4px">${n}</b><small style="color:var(--mute);font-size:12px">Lv ${lv} · ${who}</small><div style="font-weight:800;font-size:18px">${pts} ☀︎</div>
+    <div style="height:${h}px;margin-top:6px;border-radius:14px 14px 0 0;background:rgba(255,255,255,.08);border:1px solid var(--line);border-bottom:0;display:grid;place-items:start center;padding-top:6px;font-weight:800">${rank}</div></div>`;
+  const row=(r,n,lv,who,p)=>`<div class="li" style="padding:10px 14px;margin-top:8px"><b style="width:18px;font-size:16px;color:var(--mute)">${r}</b><div class="t"><b>${n}</b><small>Lv ${lv} · ${who}</small></div><b style="font-size:17px">${p} ☀︎</b></div>`;
+  return spiritW()+back+act(ic.user)+`<div class="tag" style="--hue:#b48cff"><i></i><div><small>Spirit world</small><br><b>Your circle</b></div></div>
+  <div class="sheet tall" style="--hue:#c9b8ff"><div class="grab"></div>
+    <div class="seg"><span>Chat</span><span>For You</span><span class="on">Circle</span><span>Feed</span></div>
+    <div class="seg sm" style="margin-top:8px"><span>Billiards</span><span class="on">Ranking</span><span>Family tree</span></div>
+    <div class="row" style="margin-top:10px;align-items:center"><div class="chip sel" style="flex:none">Week</div><div class="chip" style="flex:none">Month</div><div class="chip" style="flex:none">All time</div><small style="margin-left:auto;color:var(--mute);font-size:12px">2 days left</small></div>
+    <div class="row" style="margin-top:12px;align-items:flex-end">${pod('Kreb Krotos',7,'Antje',21,2,34,'#c8d2e8')}${pod('Misty',8,'eman',44,1,52,'#ffd36b')}${pod('Myophrie',4,'Eleonora',14,3,22,'#d99a6c')}</div>
+    ${row(4,'Tilly',3,'Merve',10)}${row(5,'Librlix',5,'Christabel',7)}
+  </div>`;}
+
+function studio(){ return spiritW()+back+act(ic.user)+`<div class="tag" style="--hue:#b48cff"><i></i><div><small>Spirit world</small><br><b>Creator Studio</b></div></div>
+  <div class="sheet tall" style="--hue:#c9b8ff"><div class="grab"></div>
+    <div class="seg"><span>Profile</span><span>Swipe</span><span>Agent</span><span class="on">Knowledge</span></div>
+    <div class="btn" style="margin-top:14px">${ic.chat} Talk to Misty about content</div>
+    <div class="row" style="margin-top:10px"><div class="chip">${ic.doc} Add PDF</div><div class="chip">AI use</div><div class="chip">Members</div></div>
+    <div class="lab">Words from a video</div>
+    <div class="li"><span style="color:var(--hue)">${ic.link}</span><div class="t"><small style="font-size:15px">Paste TikTok, YouTube or Instagram links</small></div></div>
+    <div class="lab">Your transcripts</div>
+    ${['How I Make AI Apps Look 10x Better','One Of The Best Design Skills Just Dropped'].map(t=>`<div class="card" style="margin-bottom:8px"><div class="row between" style="align-items:center"><b style="font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px">${t}</b><small style="color:var(--mute)">Done</small></div>
+      <div class="bar" style="margin:10px 0"><i style="width:100%"></i></div><div class="row"><div class="chip">Copy</div><div class="chip">PDF</div><div class="chip">Ask</div><div class="chip">···</div></div></div>`).join('')}
+  </div>`;}
+
+const screens=[
+  ['Scan opens at the Pancreas','where insulin is made: the spike verdict lands here',scan(),'17:17'],
+  ['Gap opens in the Liver','liver lobules are hexagons, so is your gap clock',gap(),'17:17'],
+  ['Kitchen opens in the Gut','fridge and pantry kept, now in the same glass',kitchen(),'17:16'],
+  ['Workout Lab opens in the Muscles','same parts, no gold serif',move(),'17:17'],
+  ['Water opens at the Heart','glass, sips, bottle, week: all in one sheet',water(),'17:17'],
+  ['Sleep opens in the Brain','Misty sleeps among the neurons',sleep(),'17:17'],
+  ['Circle opens in the spirit world','one tab style for Chat, For You, Circle, Feed and its own tabs',circle(),'17:16'],
+  ['Creator Studio opens in the spirit world','no second "Home" pill: one back bubble',studio(),'17:17']
+];
+document.getElementById('strip').innerHTML=screens.map(([c,s,h,t])=>`<div class="phone"><div class="screen"><div class="status"><span>${t}</span><span>60</span></div>${h}</div><div class="cap">${c}<br><span>${s}</span></div></div>`).join('');
+</script>
+</body>
+</html>

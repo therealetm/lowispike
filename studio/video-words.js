@@ -34,7 +34,7 @@
     ph2: ['Paste link(s) here', 'Link(s) hier einfügen', 'Pega el enlace o los enlaces aquí'],
     dOne: ['%p video', '%p-Video', 'Vídeo de %p'], dMany: ['%n videos · %p', '%n Videos · %p', '%n vídeos · %p'], dCh: ['YouTube channel', 'YouTube-Kanal', 'Canal de YouTube'], dPl: ['YouTube playlist', 'YouTube-Playlist', 'Lista de YouTube'],
     dProf: ['TikTok and Instagram profiles cannot be read in one go yet. Paste the video links instead (as many as you like).', 'TikTok- und Instagram-Profile lassen sich noch nicht am Stück lesen. Füg stattdessen die Videolinks ein (so viele du willst).', 'Los perfiles de TikTok e Instagram aún no se pueden leer de una vez. Pega los enlaces de los vídeos (los que quieras).'],
-    newest: ['Newest videos', 'Neueste Videos', 'Vídeos más nuevos'], all: ['All', 'Alle', 'Todos'],
+    newest: ['Newest videos', 'Neueste Videos', 'Vídeos más nuevos'], which: ['From the channel', 'Vom Kanal', 'Del canal'], long: ['Long videos', 'Lange Videos', 'Vídeos largos'], shorts: ['Shorts', 'Shorts', 'Shorts'], all: ['All', 'Alle', 'Todos'],
     start: ['Start', 'Starten', 'Empezar'], starting: ['Starting…', 'Starte…', 'Empezando…'],
     jobs: ['Your transcripts', 'Deine Transkripte', 'Tus transcripciones'], bg: ['Keeps going when you close the app.', 'Läuft weiter, auch wenn du die App schließt.', 'Sigue aunque cierres la app.'],
     finding: ['Finding the videos…', 'Suche die Videos…', 'Buscando los vídeos…'], working: ['Writing down', 'Schreibe auf', 'Escribiendo'], queued: ['Waiting for its turn', 'Wartet, bis es dran ist', 'Esperando su turno'],
@@ -78,7 +78,7 @@
   }
   function err(e) { var m = String(e && e.message || ''); if ((m === 'members_only' || m === 'sign_in') && window.StudioMember) { StudioMember.sheet('ai'); return ''; }   /* 3 Dec 2026 */ return m === 'limit' ? t('limit') : m === 'bad_link' ? t('bad') : (m === 'owner_only' || m === 'sign_in') ? t('owner') : t('fail'); }
   /* ---- 4 Dec 2026: one box, everything detected (the server reads the same way: supabase/functions/tx parse()) ---- */
-  var WANT = 50, JOBS = null, WAIT = null, SKEW = 0, POLL = 0, TICK = 0, OPEN = false, STARTING = false, BUSYJOB = {};
+  var WANT = 50, WHAT = 'long', JOBS = null, WAIT = null, SKEW = 0, POLL = 0, TICK = 0, OPEN = false, STARTING = false, BUSYJOB = {};
   function detect(text) {
     var found = String(text || '').match(/(?:https?:\/\/)?(?:[a-z0-9-]+\.)*(?:youtube\.com|youtu\.be|tiktok\.com|instagram\.com)\/[^\s<>"']*/gi) || [];
     var r = {videos: [], lists: [], profiles: []}, seen = {};
@@ -114,6 +114,7 @@
     var ch = d.lists.filter(function (x) { return x === 'ch'; }).length, pl = d.lists.length - ch;
     if (ch) parts.push((ch > 1 ? ch + ' × ' : '') + t('dCh')); if (pl) parts.push((pl > 1 ? pl + ' × ' : '') + t('dPl'));
     var h = parts.length ? '<p class="vw-det">' + esc(parts.join(' · ')) + '</p>' : '';
+    if (ch) h += '<div class="vw-want"><b>' + esc(t('which')) + '</b><div class="vw-chips">' + ['long', 'shorts'].map(function (w) { return '<button type="button" class="pill" data-vw="what" data-w="' + w + '" aria-pressed="' + (WHAT === w) + '">' + esc(t(w)) + '</button>'; }).join('') + '</div></div>';
     if (d.lists.length) h += '<div class="vw-want"><b>' + esc(t('newest')) + '</b><div class="vw-chips">' + [50, 100, 200, 0].map(function (n) { return '<button type="button" class="pill" data-vw="want" data-n="' + n + '" aria-pressed="' + (WANT === n) + '">' + (n ? n : esc(t('all'))) + '</button>'; }).join('') + '</div></div>';
     if (d.profiles.length) h += '<p class="note vw-warn">' + esc(t('dProf')) + '</p>';
     if (d.videos.length || d.lists.length) h += '<button type="button" class="btn pri vw-go" data-vw="go"' + (busy || STARTING ? ' disabled' : '') + '>' + esc(isSingleWords(d) ? t('go') : t('start')) + '</button>';
@@ -126,6 +127,7 @@
     var active = JOBS.filter(function (j) { return j.status === 'listing' || j.status === 'working'; }), first = active.length ? active[active.length - 1].id : '';
     var w = WAIT && Date.parse(WAIT.until) > nowMs() ? WAIT : null;
     return '<div class="vw-jh"><b>' + esc(t('jobs')) + '</b>' + (active.length ? '<span class="note">' + esc(t('bg')) + '</span>' : '') + '</div>' + JOBS.map(function (j) {
+      var kindTag = j.kind === 'channel' ? ' · ' + t(j.what === 'shorts' ? 'shorts' : 'long') : '';
       var on = j.status === 'listing' || j.status === 'working', pct = j.total ? Math.round((j.done + j.failed) / j.total * 100) : 0, name = j.title || j.source;
       var line = j.status === 'listing' ? t('finding') + (j.total ? ' ' + j.total : '') : j.total ? t('doneOf').replace('%d', j.done).replace('%t', j.total) : '';
       var now = '';
@@ -138,7 +140,7 @@
         (j.status === 'stopped' ? '<button type="button" class="pill" data-vw="jretry" data-id="' + j.id + '">' + esc(t('goOn')) + '</button>' : '') +
         (on ? '<button type="button" class="pill" data-vw="jstop" data-id="' + j.id + '">' + esc(t('stop')) + '</button>' : '<button type="button" class="pill" data-vw="jrm" data-id="' + j.id + '">' + esc(t('remove')) + '</button>');
       var fails = (j.failedItems || []).length ? '<details class="vw-why"><summary>' + esc(t('failedN').replace('%f', j.failed)) + ' · ' + esc(t('why')) + '</summary>' + j.failedItems.map(function (f) { return '<p><a href="' + esc(f.url) + '" target="_blank" rel="noopener">' + esc(f.title || f.url) + '</a><br><span class="note">' + esc(f.error) + '</span></p>'; }).join('') + '</details>' : '';
-      return '<div class="vw-job' + (on ? ' on' : '') + '"><div class="vw-jt"><b>' + esc(name) + '</b><span class="note">' + esc(on ? '' : j.status === 'stopped' ? t('stopped') : t('fin')) + '</span></div>' +
+      return '<div class="vw-job' + (on ? ' on' : '') + '"><div class="vw-jt"><b>' + esc(name + kindTag) + '</b><span class="note">' + esc(on ? '' : j.status === 'stopped' ? t('stopped') : t('fin')) + '</span></div>' +
         (j.total || on ? '<div class="vw-bar' + (on && !w ? ' run' : '') + '"><i style="width:' + (j.status === 'listing' ? 0 : pct) + '%"></i></div>' : '') + (line || j.skipped ? '<p class="note vw-jl">' + esc(line) + (j.failed ? ' · ' + esc(t('failedN').replace('%f', j.failed)) : '') + (j.skipped ? (line ? ' · ' : '') + esc(t('skippedN').replace('%s', j.skipped)) : '') + '</p>' : '') +
         now + '<div class="vw-jb">' + btns + '</div>' + (on ? '' : fails) + '</div>';
     }).join('');
@@ -160,7 +162,7 @@
   }
   function startQueue(text) {
     STARTING = true; busy = true; paint(t('starting'));
-    S.tx({action: 'start', text: text, want: WANT}).then(function () {
+    S.tx({action: 'start', text: text, want: WANT, what: WHAT}).then(function () {
       busy = false; STARTING = false; var i = D.getElementById('vwLink'); if (i) i.value = ''; paint(''); load();
     }, function (e) { busy = false; STARTING = false; var m = String(e && e.message || ''); paint(m === 'owner_only' ? t('ownerOnly') : m === 'profile' ? t('dProf') : m === 'bad_link' ? t('bad') : t('fail')); });
   }
@@ -241,6 +243,7 @@
   function onClick(e) {
     var b = e.target.closest && e.target.closest('[data-vw]'); if (!b) return; var k = b.dataset.vw;
     if (k === 'close') return close(); if (k === 'go') return go();
+    if (k === 'what') { WHAT = b.dataset.w === 'shorts' ? 'shorts' : 'long'; var dw = D.getElementById('vwDet'); if (dw) dw.innerHTML = detHtml((D.getElementById('vwLink') || {}).value); return; }
     if (k === 'want') { WANT = Number(b.dataset.n) || 0; var dt = D.getElementById('vwDet'); if (dt) dt.innerHTML = detHtml((D.getElementById('vwLink') || {}).value); return; }
     if (k === 'jcopy') return jobCopy(b.dataset.id); if (k === 'jpdf') return jobPdf(b.dataset.id);
     if (k === 'jretry' || k === 'jstop' || k === 'jrm') return jobAct(k, b.dataset.id); if (k === 'lang') return translate(b.dataset.l);

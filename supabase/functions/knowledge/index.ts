@@ -344,7 +344,9 @@ async function gemini(prompt) {
 // cheaper on the paid tier). The index is built once per video / PDF section (one Flash-Lite call per 4 videos for what the title
 // doesn't say) and filled in the background whenever Knowledge is opened, so new channels and PDFs are indexed by themselves.
 const DEEP_MEMBER_DAY = 3, PDF_SECTION = 24_000, CHUNK = 1400, BATCH = 4;
-let EMB = undefined;   // the built-in gte-small session, null when this project doesn't have it
+// The built-in gte-small model works here for one text (tested 5 Dec 2026), but filling vectors for the library stopped the worker
+// (WORKER_RESOURCE_LIMIT) even 6 at a time, so it is off: free Postgres full-text search and the index do the picking. Set to undefined to try again.
+let EMB = null;
 async function embed(text) {
   if (EMB === null) return null;
   try {

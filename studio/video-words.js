@@ -38,7 +38,7 @@
     start: ['Start', 'Starten', 'Empezar'], starting: ['Starting…', 'Starte…', 'Empezando…'],
     jobs: ['Your transcripts', 'Deine Transkripte', 'Tus transcripciones'], bg: ['Keeps going when you close the app.', 'Läuft weiter, auch wenn du die App schließt.', 'Sigue aunque cierres la app.'],
     finding: ['Finding the videos…', 'Suche die Videos…', 'Buscando los vídeos…'], working: ['Writing down', 'Schreibe auf', 'Escribiendo'], queued: ['Waiting for its turn', 'Wartet, bis es dran ist', 'Esperando su turno'],
-    doneOf: ['%d of %t done', '%d von %t fertig', '%d de %t listos'], failedN: ['%f could not be read', '%f ließen sich nicht lesen', '%f no se pudieron leer'],
+    doneOf: ['%d of %t done', '%d von %t fertig', '%d de %t listos'], failedN: ['%f could not be read', '%f ließen sich nicht lesen', '%f no se pudieron leer'], skippedN: ['skipped %s already done', '%s schon fertige übersprungen', '%s ya hechos omitidos'],
     fin: ['Finished', 'Fertig', 'Terminado'], stopped: ['Stopped', 'Gestoppt', 'Detenido'],
     reset: ['Google\'s free daily limit is used up. Goes on by itself in %c (new day at Google).', 'Googles kostenloses Tageslimit ist aufgebraucht. Geht von selbst weiter in %c (neuer Tag bei Google).', 'Se agotó el límite diario gratis de Google. Sigue solo en %c (nuevo día en Google).'],
     retryIn: ['Google\'s free limit says wait. Next try in %c.', 'Googles kostenloses Limit sagt: warten. Nächster Versuch in %c.', 'El límite gratis de Google pide esperar. Próximo intento en %c.'],
@@ -139,7 +139,7 @@
         (on ? '<button type="button" class="pill" data-vw="jstop" data-id="' + j.id + '">' + esc(t('stop')) + '</button>' : '<button type="button" class="pill" data-vw="jrm" data-id="' + j.id + '">' + esc(t('remove')) + '</button>');
       var fails = (j.failedItems || []).length ? '<details class="vw-why"><summary>' + esc(t('failedN').replace('%f', j.failed)) + ' · ' + esc(t('why')) + '</summary>' + j.failedItems.map(function (f) { return '<p><a href="' + esc(f.url) + '" target="_blank" rel="noopener">' + esc(f.title || f.url) + '</a><br><span class="note">' + esc(f.error) + '</span></p>'; }).join('') + '</details>' : '';
       return '<div class="vw-job' + (on ? ' on' : '') + '"><div class="vw-jt"><b>' + esc(name) + '</b><span class="note">' + esc(on ? '' : j.status === 'stopped' ? t('stopped') : t('fin')) + '</span></div>' +
-        (j.total || on ? '<div class="vw-bar' + (on && !w ? ' run' : '') + '"><i style="width:' + (j.status === 'listing' ? 0 : pct) + '%"></i></div>' : '') + (line ? '<p class="note vw-jl">' + esc(line) + (j.failed ? ' · ' + esc(t('failedN').replace('%f', j.failed)) : '') + '</p>' : '') +
+        (j.total || on ? '<div class="vw-bar' + (on && !w ? ' run' : '') + '"><i style="width:' + (j.status === 'listing' ? 0 : pct) + '%"></i></div>' : '') + (line || j.skipped ? '<p class="note vw-jl">' + esc(line) + (j.failed ? ' · ' + esc(t('failedN').replace('%f', j.failed)) : '') + (j.skipped ? (line ? ' · ' : '') + esc(t('skippedN').replace('%s', j.skipped)) : '') + '</p>' : '') +
         now + '<div class="vw-jb">' + btns + '</div>' + (on ? '' : fails) + '</div>';
     }).join('');
   }

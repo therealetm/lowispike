@@ -1,1 +1,1 @@
-supabase/tx/review_approve_test_20261205.sql
+supabase/tx/review_test_cleanup_20261205.sql

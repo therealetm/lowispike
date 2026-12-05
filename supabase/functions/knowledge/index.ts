@@ -172,12 +172,13 @@ function untilPacificMidnight() {
 }
 async function gemini(prompt) {
   const key = Deno.env.get("GEMINI_API_KEY") || ""; if (!key) return { ok: false, kind: "fail" };
+  let last = 0;
   for (const model of MODELS) {
     let r;
     try {
       r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", { signal: AbortSignal.timeout(60_000), method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-        body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.3, maxOutputTokens: 1400 } }) });
-    } catch (_e) { return { ok: false, kind: "fail" }; }
+        body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.3, maxOutputTokens: 2048 } }) });
+    } catch (_e) { last = 2; continue; }
     const t = await r.text(); let j = {}; try { j = JSON.parse(t); } catch (_e) { /* not JSON */ }
     const msg = clip(j?.error?.message || t, 300);
     if (r.status === 404 || (r.status === 400 && /not found|not supported|unknown model/i.test(msg))) continue;
@@ -185,13 +186,13 @@ async function gemini(prompt) {
       const det = JSON.stringify(j?.error?.details || []), delay = /"retryDelay":"(\d+(?:\.\d+)?)s"/.exec(det), daily = /PerDay|per day|daily/i.test(det + " " + msg);
       return { ok: false, kind: "limit", wait: daily ? untilPacificMidnight() : delay ? Math.ceil(Number(delay[1]) + 2) * 1000 : 60_000 };
     }
-    if (!r.ok) return { ok: false, kind: "fail" };
+    if (!r.ok) { last = r.status; console.error("gemini", model, r.status, msg.slice(0, 120)); continue; }   // busy / error: the next free model
     const c = j?.candidates?.[0] || {};
-    const text = (c?.content?.parts || []).map((p) => p.text || "").join("").trim();
-    if (!text) return { ok: false, kind: "fail" };
+    const text = (c?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || "").join("").trim();
+    if (!text) { last = 1; console.error("gemini empty", model, c?.finishReason); continue; }
     return { ok: true, text };
   }
-  return { ok: false, kind: "fail" };
+  return { ok: false, kind: "fail", code: last };
 }
 async function answer(q, history, only, lang) {
   const { docs, nSources } = await corpus(only);
@@ -231,7 +232,7 @@ Deno.serve(async (req) => {
       const s = await sources(false), q = clip(body.q, 300) || "What makes a strong hook?";
       const a = await answer(q, [], "", "en");
       // numbers only: this runs in a public GitHub Actions log
-      return out(req, 200, { ok: true, tx: s.tx.length, pdf: s.pdf.length, answered: !!a.ok && !a.empty, empty: !!a.empty, kind: a.kind || "", pieces: a.pieces || 0, answerChars: (a.answer || "").length, cites: (a.cites || []).length, citesValid: (a.cites || []).every((c) => c.n >= 1 && c.n <= (a.pieces || 0)) });
+      return out(req, 200, { ok: true, tx: s.tx.length, pdf: s.pdf.length, answered: !!a.ok && !a.empty, empty: !!a.empty, kind: a.kind || "", code: a.code || 0, pieces: a.pieces || 0, answerChars: (a.answer || "").length, cites: (a.cites || []).length, citesValid: (a.cites || []).every((c) => c.n >= 1 && c.n <= (a.pieces || 0)) });
     }
     const w = await who(req);
     if (body.action === "list") {

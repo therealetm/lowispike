@@ -390,7 +390,8 @@
   function voiceFor(lang) {
     var vs = (W.speechSynthesis && speechSynthesis.getVoices()) || [], want = lang === 'de' ? 'de' : lang === 'es' ? 'es' : 'en';
     var mine = vs.filter(function (x) { return String(x.lang || '').toLowerCase().indexOf(want) === 0; });
-    return mine.filter(function (x) { return /premium|enhanced|siri/i.test(x.name + ' ' + (x.voiceURI || '')); })[0] || mine.filter(function (x) { return x.localService; })[0] || mine[0] || null;
+    /* the phone's own default voice for the language: a listed premium or enhanced voice may not be downloaded on the iPhone, and then it says nothing */
+    return mine.filter(function (x) { return x.default; })[0] || mine.filter(function (x) { return x.localService && !/premium|enhanced|siri|eloquence|novelty/i.test(x.name + ' ' + (x.voiceURI || '')); })[0] || null;
   }
   var SAYU = null;   /* the utterance being spoken is kept here: iOS can drop one that nothing holds, and then it never ends */
   function say(text, done) {   /* speaks text in short sentences (long single utterances stall on iOS); done(true) when finished */
@@ -405,14 +406,16 @@
       if (SAY !== token) return; if (k >= chunks.length) return finish(true);
       var u = new SpeechSynthesisUtterance(chunks[k++].trim()), started = false; SAYU = u; if (vo) u.voice = vo; u.lang = vo ? vo.lang : ({de: 'de-DE', es: 'es-ES'}[S.L] || 'en-US'); u.rate = 1.02; u.volume = 1;
       u.onstart = function () { started = true; };
-      u.onend = function () { if (SAYU === u) next(); }; u.onerror = function (e) { if (SAYU === u && !(e && e.error === 'interrupted')) finish(false); };
+      u.onend = function () { if (SAYU === u) { SAYU = null; setTimeout(next, 60); } };   /* WebKit: a speak() straight inside onend never ends, so the next part waits a moment */ u.onerror = function (e) { if (SAYU === u && !(e && e.error === 'interrupted')) finish(false); };
       speechSynthesis.speak(u);
       setTimeout(function () { if (SAYU === u && !started && !speechSynthesis.speaking) finish(false); }, 4000);   /* never started: don't hang */
+      /* the end event can go missing (seen in WebKit): once the voice has gone quiet, go on to the next part */
+      var idle = 0, poll = setInterval(function () { if (SAYU !== u) return clearInterval(poll); if (started && !speechSynthesis.speaking && !speechSynthesis.pending) { if (++idle >= 2) { clearInterval(poll); SAYU = null; next(); } } else idle = 0; }, 700);
     };
     next();
   }
   var SAY = null;
-  function stopSpeak() { SAY = null; SAYU = null; keepOff(); try { if (W.speechSynthesis) speechSynthesis.cancel(); } catch (e) {} if (SPK.on) { SPK.on = false; SPK.i = -1; if (CHAT && !CALL) paintChat('nofocus'); } }
+  function stopSpeak() { SAY = null; SAYU = null; keepOff(); try { if (W.speechSynthesis && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel(); } catch (e) {} if (SPK.on) { SPK.on = false; SPK.i = -1; if (CHAT && !CALL) paintChat('nofocus'); } }
   function speakMsg(i) {
     var m = CHAT && CHAT.msgs[i]; if (!m) return;
     if (SPK.on && SPK.i === i) return stopSpeak();
@@ -453,8 +456,8 @@
   function micStream() {
     if (MIC && MIC.stream && MIC.stream.getAudioTracks().some(function (t) { return t.readyState === 'live'; })) return Promise.resolve(MIC);
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !W.MediaRecorder) return Promise.reject(new Error('no_mic'));
-    if (CALL) session('play-and-record');
-    var keepCtx = MIC && MIC.ctx && MIC.ctx.state !== 'closed' ? MIC.ctx : null;
+    session('play-and-record');   /* iOS: without it the mic can record silence while the page is in playback */
+    var keepCtx = MIC && MIC.ctx && MIC.ctx.state !== 'closed' ? MIC.ctx : CTX && CTX.state !== 'closed' ? CTX : null;
     return navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true, autoGainControl: true}}).then(function (stream) {
       var AC = W.AudioContext || W.webkitAudioContext, ctx = keepCtx || (AC ? new AC() : null), an = null;
       if (ctx) { an = ctx.createAnalyser(); an.fftSize = 1024; ctx.createMediaStreamSource(stream).connect(an); }
@@ -464,7 +467,12 @@
   /* the call pauses the mic while Misty talks: with the mic open, iOS sends web sound to the quiet earpiece or mutes it. The audio
      context woken in the call's tap is kept, so listening works again without a tap. */
   function micPause() { if (!MIC || !MIC.stream) return; try { MIC.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} MIC.stream = null; session('playback'); }
-  function micOff() { if (!MIC) return; try { MIC.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} try { if (MIC.ctx) MIC.ctx.close(); } catch (e) {} MIC = null; }
+  function micOff() { if (!MIC) return; try { MIC.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} try { if (MIC.ctx) MIC.ctx.close(); } catch (e) {} if (CTX === MIC.ctx) CTX = null; MIC = null; session('auto'); }
+  /* the level meter's audio context: iOS starts one made outside a tap suspended, and then the call hears only silence and never sends */
+  var CTX = null;
+  function wakeCtx() {
+    try { var AC = W.AudioContext || W.webkitAudioContext; if (!AC) return; if (!CTX || CTX.state === 'closed') CTX = (MIC && MIC.ctx && MIC.ctx.state !== 'closed') ? MIC.ctx : new AC(); if (CTX.state !== 'running') { var p = CTX.resume(); if (p && p.catch) p.catch(function () {}); } } catch (e) {}
+  }
   function level() { if (!MIC || !MIC.an) return 0; var a = new Uint8Array(MIC.an.fftSize); MIC.an.getByteTimeDomainData(a); var s = 0; for (var i = 0; i < a.length; i++) { var x = (a[i] - 128) / 128; s += x * x; } return Math.sqrt(s / a.length); }
   function mimeOk() { var c = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg']; for (var i = 0; i < c.length; i++) if (W.MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(c[i])) return c[i]; return ''; }
   /* records one clip; opts.auto: stops by itself after a pause in speech (the call); resolves with the text */
@@ -472,7 +480,7 @@
     return micStream().then(function (mic) {
       if (mic.ctx && mic.ctx.state === 'suspended') try { mic.ctx.resume(); } catch (e) {}
       return new Promise(function (ok, no) {
-        var type = mimeOk(), rec, parts = [], started = Date.now(), spoke = 0, quietSince = 0, timer = 0, base = 0.012, samples = 0;
+        var type = mimeOk(), rec, parts = [], started = Date.now(), spoke = 0, quietSince = 0, timer = 0, base = 0.012, samples = 0, peak = 0;
         try { rec = type ? new MediaRecorder(mic.stream, {mimeType: type}) : new MediaRecorder(mic.stream); } catch (e) { return no(e); }
         REC.stop = function (cancel) { clearInterval(timer); REC.cancelled = !!cancel; try { if (rec.state !== 'inactive') rec.stop(); } catch (e) {} };
         rec.ondataavailable = function (e) { if (e.data && e.data.size) parts.push(e.data); };
@@ -487,7 +495,9 @@
         };
         rec.start(250);
         timer = setInterval(function () {
-          var lv = level(), now = Date.now();
+          var lv = level(), now = Date.now(); peak = Math.max(peak, lv);
+          /* meter gives nothing at all (its audio context is not running): don't wait for a pause that can't be seen, send what was said */
+          if (opts.auto && !peak && now - started > 7000 && !(mic.ctx && mic.ctx.state === 'running')) { spoke = spoke || started; REC.stop(); return; }
           if (now - started < 600) { base = Math.max(base, lv * 1.6); samples++; return; }   /* the room's noise in the first moment sets the bar */
           var loud = lv > Math.max(0.02, base * 1.8);
           if (opts.onLevel) opts.onLevel(lv);
@@ -504,7 +514,7 @@
   function micErr(e) { var m = String(e && e.message || ''); if (e && (e.status === 401 || e.status === 403)) return gate(); S.toast(/NotAllowed|Permission|denied|no_mic/i.test(m + ' ' + (e && e.name)) ? v('noMic') : m === 'daily' ? t('daily') : m === 'limit' ? t('limit').replace('{w}', waitWords(e.data && e.data.retry_at)) : v('heardNone')); }
   function micTap() {
     if (REC.on) { if (REC.stop) REC.stop(); return; }
-    stopSpeak(); pauseNotes(); REC.on = true; REC.busy = false; paintChat('nofocus');
+    stopSpeak(); pauseNotes(); wakeCtx(); REC.on = true; REC.busy = false; paintChat('nofocus');
     recordClip({auto: false, onSent: function () { REC.busy = true; paintChat('nofocus'); }}).then(function (text) {
       REC.on = false; REC.busy = false; micOff(); var q = D.getElementById('knq'); var cur = q ? q.value : '';
       paintChat('nofocus'); q = D.getElementById('knq');
@@ -538,7 +548,7 @@
   function startCall() {
     if (CALL || !CHAT || CHAT.busy) return; stopSpeak(); pauseNotes(); recCancel();
     /* iPhone: voice and sound may only start from a tap, so they are woken here, inside the tap */
-    audioOn('play-and-record');
+    audioOn('play-and-record'); wakeCtx();
     try { if (W.speechSynthesis) { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } } catch (e) {}
     CALL = {state: 'listen', muted: false, line: '', id: Date.now()}; paintChat('nofocus');
     micStream().then(function (mic) { if (mic.ctx && mic.ctx.state === 'suspended') mic.ctx.resume(); listenTurn(CALL.id); }, function (e) { endCall(); micErr(e); });

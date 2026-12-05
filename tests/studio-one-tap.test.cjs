@@ -12,7 +12,8 @@ test('Make videos is one tap: the B-rolls tab and the phone video picker at once
   /* changed 30 Nov 2026: the Studio profile looks like Instagram / TikTok (highlights row, create sheet, icon tabs) */
   /* changed 1 Dec 2026 (Emmanuel: "Clips opens the clips ... we already have add b-roll"): no phone picker on Clip */
   assert.match(a, /if \(k === 'make'\) \{ S\.dlgClose\(\); PT = 'broll'; RM = false; DV = false; S\.render\(\); \/\* 1 Dec 2026/);
-  assert.match(a, /\['words', '🔗', t\('linkH'\)\]/);
+  /* 5 Dec 2026: Words from a video moved to Studio › Knowledge; an old 'words' tap opens the Knowledge tab */
+  assert.doesNotMatch(a, /\['words', '🔗', t\('linkH'\)\]/); assert.match(a, /\[data-tab="knowledge"\]/);
   for (const k of ['makeV', 'linkW', 'myAcc']) assert.match(a, new RegExp(k + ": \\['[^']+', '[^']+', '[^']+'\\]"), k);
 });
 test('the video machine actions stay at the bottom of the screen; the page clips instead of hiding so sticky works', () => {

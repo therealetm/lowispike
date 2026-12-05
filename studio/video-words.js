@@ -52,7 +52,13 @@
   var t = function (k) { return T[k][I]; }, esc = S.esc;
   var R = null, SHOW = null, busy = false;   /* R: the original words; SHOW: what is on screen now (original or a translation) */
   var LANGS = [['en', 'English'], ['de', 'Deutsch'], ['es', 'Español']];
+  /* 5 Dec 2026 (Emmanuel: "It's quite annoying having to skip from one place to another. Then I can just stay in Knowledge to paste in all
+     the stuff and talk to Misty about content."): the same tool also lives inside Studio › Knowledge (mount); there it has no top bar or
+     Back, and each finished transcript gets Knowledge's Ask and Hide buttons (EXTRA), so a channel shows once. */
+  var HOST = null, EXTRA = null;
+  function hostOn(el) { if (el.__vw) return; el.__vw = 1; el.addEventListener('input', function (e) { if (e.target && e.target.id === 'vwLink') { var dt = D.getElementById('vwDet'); if (dt) dt.innerHTML = detHtml(e.target.value); } }); el.addEventListener('click', onClick); D.addEventListener('visibilitychange', function () { if (OPEN && HOST && !D.hidden) load(); }); }
   function page() {
+    if (HOST) return HOST;
     var el = D.getElementById('vwords'); if (!el) { el = D.createElement('section'); el.id = 'vwords'; el.className = 'view'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); D.body.appendChild(el); el.addEventListener('input', function (e) { if (e.target && e.target.id === 'vwLink') { var dt = D.getElementById('vwDet'); if (dt) dt.innerHTML = detHtml(e.target.value); } }); D.addEventListener('visibilitychange', function () { if (OPEN && !D.hidden) load(); }); el.addEventListener('click', onClick); }
     return el;
   }
@@ -71,6 +77,9 @@
         '<div class="vw-any"><input id="vwAny" type="text" autocomplete="off" placeholder="' + esc(t('any')) + '"><button type="button" class="btn" data-vw="any">' + esc(t('trGo')) + '</button></div>' +
         (SHOW !== R ? '<button type="button" class="btn vw-orig" data-vw="orig">' + esc(t('orig')) + '</button>' : '') + '</div>';
     }
+    var saveB = SHOW && W.StudioAcc && StudioAcc.addDraft ? '<button class="btn pri" data-vw="save">' + esc(t('save')) + '</button>' : '';
+    if (HOST) { el.innerHTML = '<p class="note">' + esc(t('sub2')) + '</p><div class="vw-in vw-in2"><textarea id="vwLink" rows="2" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + esc(t('ph2')) + '">' + esc(link) + '</textarea></div>' +
+      '<div id="vwDet">' + detHtml(link) + '</div>' + (status ? '<p class="vw-st" role="status">' + (busy ? '<span class="vw-spin" aria-hidden="true"></span>' : '') + esc(status) + '</p>' : '') + res + (saveB ? '<div class="btns">' + saveB + '</div>' : '') + '<div id="vwJobs">' + jobsHtml() + '</div>'; return; }
     el.innerHTML = '<div class="vtop"><button class="ib" data-vw="close" aria-label="' + esc(t('back')) + '">‹</button><span class="cnt">' + esc(t('title')) + '</span><span style="width:46px"></span></div>' +
       '<div class="vbody"><p class="note">' + esc(t('sub2')) + '</p><div class="vw-in vw-in2"><textarea id="vwLink" rows="2" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + esc(t('ph2')) + '">' + esc(link) + '</textarea></div>' +
       '<div id="vwDet">' + detHtml(link) + '</div>' + (status ? '<p class="vw-st" role="status">' + (busy ? '<span class="vw-spin" aria-hidden="true"></span>' : '') + esc(status) + '</p>' : '') + res + '<div id="vwJobs">' + jobsHtml() + '</div></div>' +
@@ -142,17 +151,17 @@
       var fails = (j.failedItems || []).length ? '<details class="vw-why"><summary>' + esc(t('failedN').replace('%f', j.failed)) + ' · ' + esc(t('why')) + '</summary>' + j.failedItems.map(function (f) { return '<p><a href="' + esc(f.url) + '" target="_blank" rel="noopener">' + esc(f.title || f.url) + '</a><br><span class="note">' + esc(f.error) + '</span></p>'; }).join('') + '</details>' : '';
       return '<div class="vw-job' + (on ? ' on' : '') + '"><div class="vw-jt"><b>' + esc(name + kindTag) + '</b><span class="note">' + esc(on ? '' : j.status === 'stopped' ? t('stopped') : t('fin')) + '</span></div>' +
         (j.total || on ? '<div class="vw-bar' + (on && !w ? ' run' : '') + '"><i style="width:' + (j.status === 'listing' ? 0 : pct) + '%"></i></div>' : '') + (line || j.skipped ? '<p class="note vw-jl">' + esc(line) + (j.failed ? ' · ' + esc(t('failedN').replace('%f', j.failed)) : '') + (j.skipped ? (line ? ' · ' : '') + esc(t('skippedN').replace('%s', j.skipped)) : '') + '</p>' : '') +
-        now + '<div class="vw-jb">' + btns + '</div>' + (on ? '' : fails) + '</div>';
+        now + '<div class="vw-jb">' + btns + (EXTRA ? EXTRA(j) : '') + '</div>' + (on ? '' : fails) + '</div>';
     }).join('');
   }
   function paintJobs() { var el = D.getElementById('vwJobs'); if (el) el.innerHTML = jobsHtml(); }
   function load() {
     return S.tx({action: 'list'}).then(function (j) {
-      SKEW = Date.parse(j.now) - Date.now(); JOBS = j.jobs || []; WAIT = j.wait; paintJobs(); schedule();
+      SKEW = Date.parse(j.now) - Date.now(); JOBS = j.jobs || []; WAIT = j.wait; paintJobs(); schedule(); if (HOST) try { W.dispatchEvent(new Event('studio-words')); } catch (e) {}
     }, function (e) { if (String(e && e.message) === 'owner_only') JOBS = null; schedule(); });
   }
   function schedule() {
-    clearTimeout(POLL); if (!OPEN) return;
+    clearTimeout(POLL); if (HOST && !D.body.contains(HOST)) unmount(); if (!OPEN) return;
     var act = JOBS && JOBS.some(function (j) { return j.status === 'listing' || j.status === 'working'; });
     if (act) POLL = setTimeout(load, D.hidden ? 30000 : 5000);
   }
@@ -253,6 +262,12 @@
       StudioAcc.addDraft(txt); S.toast(t('saved')); }
   }
   function open() { R = null; SHOW = null; busy = false; OPEN = true; paint(''); load(); clearInterval(TICK); TICK = setInterval(tick, 1000); page().classList.add('on'); D.body.style.overflow = 'hidden'; setTimeout(function () { var i = D.getElementById('vwLink'); try { if (i) i.focus(); } catch (e) { } }, 60); }
-  function close() { OPEN = false; clearTimeout(POLL); clearInterval(TICK); var el = D.getElementById('vwords'); if (el) el.classList.remove('on'); D.body.style.overflow = ''; }
-  W.StudioWords = {open: open, close: close, label: function () { return t('btn'); }, _T: T};
+  function mount(host, extra) {
+    if (!host) return; var same = HOST === host; HOST = host; EXTRA = extra || null; hostOn(host);
+    if (!same || !host.firstChild) { R = R || null; busy = false; paint(''); } else paintJobs();
+    OPEN = true; load(); clearInterval(TICK); TICK = setInterval(tick, 1000);
+  }
+  function unmount() { if (!HOST) return; HOST = null; EXTRA = null; OPEN = false; clearTimeout(POLL); clearInterval(TICK); }
+  function close() { if (HOST) return; OPEN = false; clearTimeout(POLL); clearInterval(TICK); var el = D.getElementById('vwords'); if (el) el.classList.remove('on'); D.body.style.overflow = ''; }
+  W.StudioWords = {open: open, close: close, mount: mount, unmount: unmount, repaint: paintJobs, host: function () { return HOST; }, jobIds: function () { return (JOBS || []).map(function (j) { return String(j.id); }); }, label: function () { return t('btn'); }, _T: T};
 })(window, document);

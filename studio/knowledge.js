@@ -13,8 +13,8 @@
     talk: ['Talk to Misty about content', 'Mit Misty über Content reden', 'Hablar con Misty sobre contenido'],
     add: ['Add PDF', 'PDF hinzufügen', 'Añadir PDF'], adding: ['Reading PDF…', 'PDF wird gelesen…', 'Leyendo PDF…'],
     saving: ['Saving…', 'Speichert…', 'Guardando…'],
-    hTx: ['From your videos', 'Aus deinen Videos', 'De tus vídeos'], hPdf: ['PDFs', 'PDFs', 'PDFs'],
-    note: ['Misty answers from everything here. Channels and videos you turn into words in Profile › Words from a video show up here by themselves.', 'Misty antwortet aus allem hier. Kanäle und Videos, die du in Profil › Text aus Video umwandelst, erscheinen hier von selbst.', 'Misty responde con todo lo que hay aquí. Los canales y vídeos que pasas a texto en Perfil › Texto de un vídeo aparecen aquí solos.'],
+    hTx: ['From your videos', 'Aus deinen Videos', 'De tus vídeos'], hWords: ['Words from a video', 'Text aus Video', 'Texto de un vídeo'], hPdf: ['PDFs', 'PDFs', 'PDFs'],
+    note: ['Misty answers from everything here. Paste video or channel links below: they turn into words here and Misty can use them.', 'Misty antwortet aus allem hier. Füg unten Video- oder Kanal-Links ein: Sie werden hier zu Text und Misty kann sie nutzen.', 'Misty responde con todo lo que hay aquí. Pega abajo enlaces de vídeos o canales: se pasan a texto aquí y Misty puede usarlos.'],
     noTx: ['No transcripts yet.', 'Noch keine Transkripte.', 'Aún no hay transcripciones.'], noPdf: ['No PDFs yet.', 'Noch keine PDFs.', 'Aún no hay PDFs.'],
     loading: ['Loading…', 'Lädt…', 'Cargando…'], fail: ['Could not load. Try again.', 'Konnte nicht laden. Versuch es nochmal.', 'No se pudo cargar. Inténtalo de nuevo.'],
     videos: ['{n} videos', '{n} Videos', '{n} vídeos'], videos1: ['1 video', '1 Video', '1 vídeo'], pages: ['{n} pages', '{n} Seiten', '{n} páginas'], pages1: ['1 page', '1 Seite', '1 página'],
@@ -29,7 +29,7 @@
     chat: ['Misty · Content', 'Misty · Content', 'Misty · Contenido'], back: ['Back', 'Zurück', 'Atrás'],
     hello: ['Ask me anything about content. I answer only from your Knowledge, and the small numbers show where each point comes from.', 'Frag mich alles zu Content. Ich antworte nur aus deinem Wissen, und die kleinen Zahlen zeigen, woher jeder Punkt kommt.', 'Pregúntame lo que quieras sobre contenido. Respondo solo con tu Conocimiento, y los números pequeños muestran de dónde viene cada punto.'],
     helloOne: ['Ask me about “{t}”. I answer from this source only.', 'Frag mich zu „{t}“. Ich antworte nur aus dieser Quelle.', 'Pregúntame sobre «{t}». Respondo solo con esta fuente.'],
-    empty: ['There’s nothing in Knowledge for me to read yet. Turn a channel into words in Profile › Words from a video, or add a PDF.', 'Im Wissen gibt es noch nichts zum Lesen. Wandle in Profil › Text aus Video einen Kanal in Text um oder füge ein PDF hinzu.', 'Aún no hay nada en Conocimiento que pueda leer. Pasa un canal a texto en Perfil › Texto de un vídeo o añade un PDF.'],
+    empty: ['There’s nothing in Knowledge for me to read yet. Paste a channel link in Knowledge, or add a PDF.', 'Im Wissen gibt es noch nichts zum Lesen. Füg im Wissen einen Kanal-Link ein oder ein PDF hinzu.', 'Aún no hay nada en Conocimiento que pueda leer. Pega un enlace de canal en Conocimiento o añade un PDF.'],
     ph: ['Ask about hooks, scripts, formats…', 'Frag nach Hooks, Skripten, Formaten…', 'Pregunta por hooks, guiones, formatos…'], send: ['Send', 'Senden', 'Enviar'],
     think: ['Misty is reading your sources…', 'Misty liest deine Quellen…', 'Misty está leyendo tus fuentes…'],
     from: ['Sources', 'Quellen', 'Fuentes'], part: ['part {n}', 'Teil {n}', 'parte {n}'], copy: ['Copy', 'Kopieren', 'Copiar'], copied: ['Copied', 'Kopiert', 'Copiado'],
@@ -72,15 +72,31 @@
       (ask ? '<button class="pill" data-kn="one" data-id="' + esc(s.id) + '">' + esc(t('ask1')) + '</button>' : '') +
       (owner() ? (isPdf ? '<button class="pill" data-kn="del" data-id="' + esc(s.id) + '"' + (b ? ' disabled' : '') + '>' + esc(t('del')) + '</button>' : '<button class="pill" data-kn="hide" data-id="' + esc(s.id) + '"' + (b ? ' disabled' : '') + '>' + esc(s.hidden ? t('show') : t('hide')) + '</button>') : '') + '</div></div></div>';
   }
+  /* 5 Dec 2026: for the owner, "Words from a video" (the paste box and Your transcripts) lives here, so a channel shows once: its job card
+     carries Ask and Hide, and "From your videos" only lists what has no job card. WHOST is kept between repaints so typing survives. */
+  var WHOST = null, RELOAD = 0;
+  function jobExtra(j) {
+    var s = find('tx:' + j.id), b = s && ST.busy[s.id];
+    if (!s) { if ((j.done || 0) > 0 && !RELOAD) RELOAD = setTimeout(function () { RELOAD = 0; load(); }, 4000); return ''; }
+    return (s.hidden ? '' : '<button class="pill" data-kn="one" data-id="' + esc(s.id) + '">' + esc(t('ask1')) + '</button>') +
+      '<button class="pill" data-kn="hide" data-id="' + esc(s.id) + '"' + (b ? ' disabled' : '') + '>' + esc(s.hidden ? t('show') : t('hide')) + '</button>';
+  }
+  var LASTJ = '';
+  W.addEventListener('studio-words', function () { var ids = StudioWords.jobIds().join(','); if (ids !== LASTJ) { LASTJ = ids; paint(); } });
+  function words() { return owner() && W.StudioWords && StudioWords.mount; }
   function paint() {
     if (!ROOT || S.tab() !== 'knowledge') return;
-    var first = !ST.level && !ST.err;
+    var first = !ST.level && !ST.err, wd = words(), jobIds = wd && StudioWords.jobIds ? StudioWords.jobIds() : null;
+    var txList = ST.tx.filter(function (s) { return !jobIds || jobIds.indexOf(String(s.id).replace(/^tx:/, '')) < 0; });
     ROOT.innerHTML = '<div class="btns lkbar kn-top"><button class="btn pri" data-kn="talk">💬 ' + esc(t('talk')) + '</button>' +
       (owner() ? '<button class="btn" data-kn="add"' + (ST.adding ? ' disabled' : '') + '>' + (ST.adding ? '<span class="vw-spin"></span>' + esc(ST.adding) : '＋ ' + esc(t('add'))) + '</button><input type="file" id="knfile" accept="application/pdf,.pdf" hidden>' : '') + '</div>' +
       '<p class="note kn-note">' + esc(t('note')) + '</p>' +
       (first ? '<div class="empty">' + esc(t('loading')) + '</div>' : ST.err ? '<div class="empty">' + esc(t('fail')) + '</div>' :
-        '<h3 class="kn-h">' + esc(t('hTx')) + '</h3>' + (ST.tx.length ? ST.tx.map(row).join('') : '<p class="note">' + esc(t('noTx')) + '</p>') +
+        (wd ? '<h3 class="kn-h">' + esc(t('hWords')) + '</h3><div id="knWords"></div>' + (txList.length ? '<h3 class="kn-h">' + esc(t('hTx')) + '</h3>' + txList.map(row).join('') : '') :
+        '<h3 class="kn-h">' + esc(t('hTx')) + '</h3>' + (ST.tx.length ? ST.tx.map(row).join('') : '<p class="note">' + esc(t('noTx')) + '</p>')) +
         '<h3 class="kn-h">' + esc(t('hPdf')) + '</h3>' + (ST.pdf.length ? ST.pdf.map(row).join('') : '<p class="note">' + esc(t('noPdf')) + '</p>'));
+    var slot = wd && D.getElementById('knWords');
+    if (slot) { WHOST = WHOST || D.createElement('div'); WHOST.className = 'kn-words'; slot.replaceWith(WHOST); if (StudioWords.host() !== WHOST) StudioWords.mount(WHOST, jobExtra); else StudioWords.repaint(); }
   }
 
   /* ---- PDFs: the owner adds one; its text is read here on the phone with pdf.js (Apache-2.0, vendor/pdfjs-3.11.174) ---- */
@@ -147,23 +163,78 @@
      with Ask) and comes back when you reopen it, also after closing the app. "New chat" starts over. The header with Back sits on top,
      the world's Home pill is hidden while the chat is open, the input bar sits flush on the safe area and follows the keyboard, the
      [n] numbers are small and come after the punctuation, and the sources fold into one line per answer. */
-  var CHATS = {};
+  /* 5 Dec 2026, later (Emmanuel: "Look at how the chatbot food looks compared to my chatbot for the content. That one looks shit, so we
+     already have something that looks good."): the content chat now wears the food chat's design. Its CSS is generated from the food chat's
+     own CSS (scripts/kn-chat-css.js -> kn-chat.css, #lwAsk renamed #knchat), and the markup uses the same ak-* pieces: the companion and its
+     name in the middle, back on the left, share / chats / new chat on the right, the blurred colour background, glass bubbles with the
+     companion beside Misty's answers, quick questions above the box, and the rounded "Ask Misty…" box with mic and send. Only the words
+     are about content, and the answers still come only from Knowledge with source numbers. The food chat itself is not touched.
+     Voice (Emmanuel: "talk on the phone with it, with the AI, just like ChatGPT or Gemini ... I can click on speak and then it speaks the
+     text. Or even better, it sends me voice notes"): under each answer Speak (the phone's own voice, free, nothing sent anywhere) and Voice
+     note (Google's natural voice through knowledge-voice, a player you can replay and save); the mic writes what you say into the box;
+     the phone button starts a hands-free call: you talk, Misty answers out loud from Knowledge, then listens again. iPhone home-screen
+     apps have no speech recognition (WebKit bug 225298), so the mic and the call record short clips and Gemini writes them down. */
+  var CHATS = {}, VIEW = 'chat', NOTES = {};
+  var IC = {back: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>', send: '<svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
+    mic: '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+    share: '<svg viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M5 13v6h14v-6"/></svg>', chats: '<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>',
+    neu: '<svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
+    phone: '<svg viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>',
+    spk: '<svg viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>',
+    stop: '<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>', wave: '<svg viewBox="0 0 24 24"><path d="M3 12h2M7 8v8M11 5v14M15 8v8M19 11v2"/></svg>'};
+  var V = {
+    hi: ['Hi! I’m Misty for content. Ask me about hooks, scripts and what worked, and I answer only from your Knowledge.', 'Hi! Ich bin Misty für Content. Frag mich nach Hooks, Skripten und was funktioniert hat. Ich antworte nur aus deinem Wissen.', '¡Hola! Soy Misty para contenido. Pregúntame por hooks, guiones y qué funcionó; respondo solo con tu Knowledge.'],
+    c1: ['Hook ideas', 'Hook-Ideen', 'Ideas de hooks'], q1: ['Give me 5 hook ideas from my Knowledge.', 'Gib mir 5 Hook-Ideen aus meinem Wissen.', 'Dame 5 ideas de hooks de mi Knowledge.'],
+    c2: ['What worked for founders', 'Was bei Gründern funktioniert hat', 'Qué funcionó a los fundadores'], q2: ['What worked for the founders in my Knowledge to get users and money?', 'Was hat bei den Gründern in meinem Wissen funktioniert, um Nutzer und Geld zu bekommen?', '¿Qué les funcionó a los fundadores de mi Knowledge para conseguir usuarios y dinero?'],
+    c3: ['Turn this into a script', 'Mach daraus ein Skript', 'Conviértelo en guion'], q3: ['Turn the strongest idea in my Knowledge into a 30-second video script.', 'Mach aus der stärksten Idee in meinem Wissen ein 30-Sekunden-Videoskript.', 'Convierte la idea más fuerte de mi Knowledge en un guion de vídeo de 30 segundos.'],
+    c4: ['Best formats', 'Beste Formate', 'Mejores formatos'], q4: ['Which video formats come up most in my Knowledge?', 'Welche Videoformate kommen in meinem Wissen am häufigsten vor?', '¿Qué formatos de vídeo aparecen más en mi Knowledge?'],
+    ph: ['Ask Misty…', 'Frag Misty…', 'Pregunta a Misty…'], sub: ['Content', 'Content', 'Contenido'],
+    chats: ['Your chats', 'Deine Chats', 'Tus chats'], all: ['All your Knowledge', 'Dein ganzes Wissen', 'Todo tu Knowledge'], share: ['Share', 'Teilen', 'Compartir'], shared: ['Copied the chat', 'Chat kopiert', 'Chat copiado'],
+    speak: ['Speak', 'Vorlesen', 'Leer'], stopS: ['Stop', 'Stopp', 'Parar'], note: ['Voice note', 'Sprachnachricht', 'Nota de voz'], making: ['Making voice note…', 'Sprachnachricht wird erstellt…', 'Creando nota de voz…'],
+    save: ['Save', 'Speichern', 'Guardar'], noteDay: ['That’s today’s voice notes. More tomorrow, or tap Speak.', 'Das waren die Sprachnachrichten für heute. Morgen wieder, oder tippe auf Vorlesen.', 'Esas fueron las notas de voz de hoy. Más mañana, o toca Leer.'],
+    noteFail: ['Couldn’t make the voice note. Tap Speak instead.', 'Sprachnachricht ging nicht. Tippe stattdessen auf Vorlesen.', 'No se pudo crear la nota de voz. Toca Leer.'],
+    noVoice: ['This phone has no voice for reading aloud.', 'Dieses Handy hat keine Vorlesestimme.', 'Este móvil no tiene voz para leer.'],
+    noMic: ['Allow the microphone for LOWiSPIKE in Settings, then try again.', 'Erlaube LOWiSPIKE das Mikrofon in den Einstellungen und versuch es nochmal.', 'Permite el micrófono para LOWiSPIKE en Ajustes y vuelve a intentarlo.'],
+    rec: ['Listening… tap the mic to stop', 'Hört zu… tippe aufs Mikro zum Stoppen', 'Escuchando… toca el micrófono para parar'], writing: ['Writing it down…', 'Wird aufgeschrieben…', 'Escribiendo…'], heardNone: ['I didn’t catch that.', 'Das hab ich nicht verstanden.', 'No lo entendí.'],
+    call: ['Call Misty', 'Misty anrufen', 'Llamar a Misty'], cListen: ['Listening…', 'Hört zu…', 'Escuchando…'], cHear: ['Got it…', 'Verstanden…', 'Entendido…'], cThink: ['Reading your sources…', 'Liest deine Quellen…', 'Leyendo tus fuentes…'],
+    cSpeak: ['Speaking · tap to interrupt', 'Spricht · tippen zum Unterbrechen', 'Hablando · toca para interrumpir'], cEnd: ['End', 'Beenden', 'Colgar'], cMute: ['Mute', 'Stumm', 'Silenciar'], cMuted: ['Muted · tap Mute to talk', 'Stumm · tippe auf Stumm zum Reden', 'Silenciado · toca Silenciar para hablar'],
+    cHint: ['Talk when you’re ready. Your words and Misty’s answers are saved in this chat.', 'Sprich, wenn du bereit bist. Deine Worte und Mistys Antworten werden in diesem Chat gespeichert.', 'Habla cuando quieras. Tus palabras y las respuestas de Misty se guardan en este chat.']
+  };
+  var v = function (k) { return V[k][I]; };
+  function css() {
+    if (D.getElementById('knChatCss')) return;
+    var l = D.createElement('link'); l.id = 'knChatCss'; l.rel = 'stylesheet'; l.href = 'kn-chat.css?v=1'; D.head.appendChild(l);
+    var s = D.createElement('style'); s.textContent = '#knchat:not(.on){display:none}#knchat .ak-m.a{white-space:normal}#knchat .ak-t small{display:block;font-size:11.5px;color:rgba(255,255,255,.55);font-weight:500;line-height:1.2;max-width:52vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+      '#knchat .kn-n{font-size:10.5px;font-weight:700;color:#bfe6ff;opacity:.85;margin-left:1px;line-height:0}#knchat .kn-nc{margin:8px 0 0;font-size:12px;color:rgba(255,255,255,.5)}' +
+      '#knchat .kn-src{margin-top:8px;font-size:13px}#knchat .kn-src summary{cursor:pointer;color:#bfe6ff;font-weight:600;list-style:none}#knchat .kn-src summary::-webkit-details-marker{display:none}#knchat .kn-src ul{margin:6px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}' +
+      '#knchat .kn-src li{display:flex;gap:8px}#knchat .kn-ns{flex:none;min-width:22px;color:#bfe6ff;font-weight:700}#knchat .kn-sn{min-width:0}#knchat .kn-sn a{color:#fff}#knchat .kn-sn small{display:block;color:rgba(255,255,255,.5)}' +
+      '#knchat .kn-acts{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0 38px}#knchat .kn-act{display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.08);color:#dff1ff;font:inherit;font-size:13px;font-weight:600;cursor:pointer;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}' +
+      '#knchat .kn-act svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#knchat .kn-act.on{background:rgba(159,216,255,.3)}#knchat .kn-act:disabled{opacity:.5}' +
+      '#knchat .kn-vn{display:flex;align-items:center;gap:8px;margin:6px 0 0 38px;max-width:min(86%,460px)}#knchat .kn-vn audio{flex:1;min-width:0;height:40px}#knchat .kn-sys{align-self:center;max-width:92%;padding:4px 10px;color:rgba(255,255,255,.6);font-size:13.5px;text-align:center}' +
+      '#knchat .ak-bar .ak-i.m.on{background:#ff5a5f;border-color:#ff5a5f}#knchat .ak-bar .ak-i.ph{color:#9fffc9}#knchat .kn-recn{padding:0 16px 4px;font-size:12.5px;color:#ffb3b5;text-align:center}' +
+      '#knchat .kn-call{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top,0px) + 40px) 24px calc(env(safe-area-inset-bottom,0px) + 30px);background:radial-gradient(120% 60% at 50% 20%,rgba(120,95,255,.4),transparent 65%),rgba(6,8,18,.86);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px)}' +
+      '#knchat .kn-cav{width:150px;height:150px;border-radius:50%;display:grid;place-items:center;transition:transform .15s}#knchat .kn-cav .ak-orb{width:100%;height:100%}#knchat .kn-call.listen .kn-cav{animation:knBob 1.6s ease-in-out infinite}#knchat .kn-call.speak .kn-cav{animation:knBob .7s ease-in-out infinite}' +
+      '#knchat .kn-cname{margin-top:18px;font-size:22px;font-weight:700;text-align:center}#knchat .kn-cst{margin-top:6px;min-height:22px;color:#bfe6ff;font-size:15px;text-align:center}#knchat .kn-cq{margin-top:14px;max-width:420px;min-height:44px;color:rgba(255,255,255,.75);font-size:15px;text-align:center;overflow:hidden;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical}' +
+      '#knchat .kn-cbt{display:flex;gap:28px}#knchat .kn-cb{display:flex;flex-direction:column;align-items:center;gap:6px;border:0;background:none;color:#fff;font:inherit;font-size:13px;cursor:pointer}#knchat .kn-cb i{width:68px;height:68px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.14)}#knchat .kn-cb.end i{background:#ff3b30}#knchat .kn-cb.on i{background:#fff;color:#05070c}#knchat .kn-cb svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}' +
+      '#knchat .kn-chint{margin-top:10px;font-size:12.5px;color:rgba(255,255,255,.5);text-align:center;max-width:340px}';
+    D.head.appendChild(s);
+  }
   function page() {
     var el = D.getElementById('knchat');
     if (!el) {
-      el = D.createElement('section'); el.id = 'knchat'; el.className = 'view kn-chat'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); D.body.appendChild(el);
+      css(); el = D.createElement('section'); el.id = 'knchat'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); D.body.appendChild(el);
       el.addEventListener('click', onChat);
       el.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && e.target.id === 'knq') { e.preventDefault(); ask(); } });
-      el.addEventListener('input', function (e) { if (e.target.id === 'knq') grow(e.target); });
+      el.addEventListener('input', function (e) { if (e.target.id === 'knq') { grow(e.target); el.classList.toggle('ak-has', !!e.target.value.trim()); } });
       if (W.visualViewport) { W.visualViewport.addEventListener('resize', fit); W.visualViewport.addEventListener('scroll', fit); }
     }
     return el;
   }
-  function grow(q) { q.style.height = 'auto'; q.style.height = Math.min(140, q.scrollHeight) + 'px'; }
-  function fit() {   /* the chat takes the visible part of the screen, so the input bar sits right on the keyboard with no band under it */
+  function grow(q) { q.style.height = 'auto'; q.style.height = Math.min(168, q.scrollHeight) + 'px'; }
+  function fit() {   /* the chat takes the visible part of the screen, so the box sits right on the keyboard */
     var el = D.getElementById('knchat'), vv = W.visualViewport; if (!el || !el.classList.contains('on') || !vv) return;
     var kb = W.innerHeight - vv.height > 120;
-    el.classList.toggle('kb', kb); el.style.height = kb ? vv.height + 'px' : ''; el.style.top = kb ? vv.offsetTop + 'px' : ''; el.style.bottom = kb ? 'auto' : '';
+    el.classList.toggle('ak-kb', kb); el.style.height = kb ? vv.height + 'px' : ''; el.style.top = kb ? vv.offsetTop + 'px' : ''; el.style.bottom = kb ? 'auto' : '';
     var lg = el.querySelector('#knlog'); if (lg && kb) lg.scrollTop = lg.scrollHeight;
   }
   function linkify(s, cites) {   /* the answer as safe text: **bold**, bullets, and each [n] as a small number after the punctuation */
@@ -173,36 +244,54 @@
     return esc(x).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\[(\d{1,3}(?:\s*,\s*\d{1,3})*)\]/g, function (m, l) { return l.split(',').map(function (x) { x = x.trim(); return ok[x] ? '<sup class="kn-n">' + x + '</sup>' : ''; }).join(''); })
       .replace(/<\/sup>\s*<sup class="kn-n">/g, ',').replace(/\n/g, '<br>');
   }
+  function speakable(s) { return String(s || '').replace(/\s*\[\d{1,3}(?:\s*,\s*\d{1,3})*\]/g, '').replace(/\*\*/g, '').replace(/^[ \t]*[*\-•][ \t]+/gm, '').replace(/\n{2,}/g, '\n').trim(); }
   function srcList(cites) {   /* one line per video or PDF, with all the numbers that point at it */
     var g = [], by = {};
     (cites || []).forEach(function (c) { var k = c.sid + '|' + (c.sub || ''); if (!by[k]) { by[k] = {ns: [], name: c.sub ? c.sub.replace(/ \(caption only\)$/, '') : c.title, from: c.sub ? c.title : '', url: c.url}; g.push(by[k]); } by[k].ns.push(c.n); });
     return g;
   }
-  function bubble(m, i) {
-    if (m.role === 'me') return '<div class="kn-b me">' + esc(m.text) + '</div>';
-    if (m.role === 'sys') return '<div class="kn-b sys">' + esc(m.text) + '</div>';
-    var g = srcList(m.cites), one = CHAT && CHAT.only;
+  function avatar() { return '<i class="ak-orb" aria-hidden="true"></i>'; }
+  function bubble(m, i, lastA) {
+    if (m.role === 'me') return '<div class="ak-m u">' + esc(m.text) + '</div>';
+    if (m.role === 'sys') return '<div class="kn-sys">' + esc(m.text) + '</div>';
+    if (m.role === 'hello') return '<div class="ak-row"><span class="ak-av">' + avatar() + '</span><div class="ak-m a">' + esc(m.text) + '</div></div>';
+    var g = srcList(m.cites), one = CHAT && CHAT.only, n = NOTES[noteKey(m)], spk = SPK.i === i && SPK.on;
     var src = g.map(function (s) { var name = esc(s.name); return '<li><span class="kn-ns">' + s.ns.join(', ') + '</span><span class="kn-sn">' + (s.url ? '<a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + name + '</a>' : name) + (s.from && !one ? '<small>' + esc(s.from) + '</small>' : '') + '</span></li>'; }).join('');
-    return '<div class="kn-b misty"><div class="kn-a">' + linkify(m.text, m.cites) + '</div>' +
-      (src ? '' : '<p class="kn-nc">' + esc(t('noCite')) + '</p>') +
-      '<div class="kn-ft">' + (src ? '<details class="kn-src"><summary>' + esc(t('srcN', g.length)) + '</summary><ul>' + src + '</ul></details>' : '') +
-      '<button class="kn-cp" data-kn="cp" data-i="' + i + '">' + esc(t('copy')) + '</button></div></div>';
+    return '<div class="ak-row"><span class="ak-av">' + (i === lastA ? avatar() : '') + '</span><div class="ak-m a">' + linkify(m.text, m.cites) +
+      (src ? '<details class="kn-src"><summary>' + esc(t('srcN', g.length)) + '</summary><ul>' + src + '</ul></details>' : '<p class="kn-nc">' + esc(t('noCite')) + '</p>') + '</div></div>' +
+      '<div class="kn-acts"><button class="kn-act' + (spk ? ' on' : '') + '" data-kn="spk" data-i="' + i + '">' + (spk ? IC.stop + esc(v('stopS')) : IC.spk + esc(v('speak'))) + '</button>' +
+      (n && n.url ? '' : '<button class="kn-act" data-kn="vn" data-i="' + i + '"' + (n && n.busy ? ' disabled' : '') + '>' + (n && n.busy ? '<span class="vw-spin"></span>' + esc(v('making')) : IC.wave + esc(v('note'))) + '</button>') +
+      '<button class="kn-act" data-kn="cp" data-i="' + i + '">' + esc(t('copy')) + '</button></div>' +
+      (n && n.url ? '<div class="kn-vn"><audio controls preload="auto" src="' + n.url + '"></audio><button class="kn-act" data-kn="vsave" data-i="' + i + '">↓ ' + esc(v('save')) + '</button></div>' : '');
   }
-  function hello() { return {role: 'sys', text: !CHAT.n ? t('empty') : CHAT.only ? t('helloOne', 0, CHAT.onlyTitle) : t('hello', CHAT.n)}; }
+  function hello() { return {role: 'hello', text: !CHAT.n ? t('empty') : CHAT.only ? t('helloOne', 0, CHAT.onlyTitle) : v('hi')}; }
+  function chatList() {   /* "Your chats": the whole Knowledge, then each source (each keeps its own saved chat) */
+    var srcs = ST.tx.filter(function (s) { return !s.hidden; }).concat(ST.pdf.filter(function (s) { return s.status === 'ready'; }));
+    return '<div class="ak-r"><button class="ak-ro" data-kn="pick" data-id=""><b>' + esc(v('all')) + '</b><small>' + esc(t('srcN', srcs.length)) + '</small></button></div>' +
+      srcs.map(function (s) { return '<div class="ak-r"><button class="ak-ro" data-kn="pick" data-id="' + esc(s.id) + '"><b>' + esc(s.title || '') + '</b><small>' + esc(s.kind === 'pdf' ? 'PDF' : t('videos', s.count)) + '</small></button></div>'; }).join('');
+  }
   function paintChat(keepInput) {
-    if (!CHAT) return; var el = page(), q = el.querySelector('#knq'), v = keepInput && q ? q.value : '';
-    var sub = CHAT.only ? CHAT.onlyTitle : t('srcN', CHAT.n);
-    el.innerHTML = '<header class="kn-hd"><button class="kn-ib" data-kn="close" aria-label="' + esc(t('back')) + '"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>' +
-      '<div class="kn-who"><span class="kn-av" aria-hidden="true">✦</span><span class="kn-wt"><b>' + esc(t('chat')) + '</b><small>' + esc(sub) + '</small></span></div>' +
-      '<button class="kn-ib" data-kn="new" aria-label="' + esc(t('newChat')) + '" title="' + esc(t('newChat')) + '"' + (CHAT.busy || !CHAT.msgs.length ? ' disabled' : '') + '><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button></header>' +
-      '<div class="vbody kn-log" id="knlog">' + [hello()].concat(CHAT.msgs).map(function (m, i) { return bubble(m, i - 1); }).join('') +
-      (!CHAT.loaded ? '<div class="kn-b sys"><span class="vw-spin"></span>' + esc(t('loading')) + '</div>' : '') +
-      (CHAT.busy ? '<div class="kn-b sys"><span class="vw-spin"></span>' + esc(t('think')) + '</div>' : '') + '</div>' +
-      '<div class="kn-in"><div class="kn-box"><textarea id="knq" rows="1" maxlength="1500" placeholder="' + esc(t('ph')) + '"' + (CHAT.busy ? ' disabled' : '') + '></textarea>' +
-      '<button class="kn-go" data-kn="send"' + (CHAT.busy ? ' disabled' : '') + ' aria-label="' + esc(t('send')) + '"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg></button></div></div>';
+    if (!CHAT) return; var el = page(), q = el.querySelector('#knq'), val = keepInput && q ? q.value : '';
+    var msgs = [hello()].concat(CHAT.msgs), lastA = -1; msgs.forEach(function (m, i) { if (m.role === 'misty') lastA = i - 1; });
+    var empty = !CHAT.msgs.length, busy = CHAT.busy || REC.on;
+    el.classList.toggle('ak-list', VIEW === 'list'); el.classList.toggle('ak-empty', empty);
+    el.innerHTML = '<div class="ak-h"><button type="button" class="ak-b" data-kn="close" aria-label="' + esc(t('back')) + '">' + IC.back + '<span></span></button>' +
+      '<b class="ak-t"><span class="ak-hav">' + avatar() + '</span><em>Misty</em><small>' + esc(CHAT.only ? CHAT.onlyTitle : v('sub')) + '</small></b>' +
+      '<div class="ak-ic"><button type="button" class="ak-new" data-kn="share" aria-label="' + esc(v('share')) + '"' + (empty ? ' disabled' : '') + '>' + IC.share + '</button>' +
+      '<button type="button" class="ak-new' + (VIEW === 'list' ? ' on' : '') + '" data-kn="chats" aria-label="' + esc(v('chats')) + '">' + IC.chats + '</button>' +
+      '<button type="button" class="ak-new" data-kn="new" aria-label="' + esc(t('newChat')) + '"' + (CHAT.busy || empty ? ' disabled' : '') + '>' + IC.neu + '</button></div></div>' +
+      '<div class="ak-l" id="knlog" aria-live="polite">' + (VIEW === 'list' ? chatList() : msgs.map(function (m, i) { return bubble(m, i - 1, lastA); }).join('') +
+        (!CHAT.loaded ? '<div class="kn-sys"><span class="vw-spin"></span>' + esc(t('loading')) + '</div>' : '') +
+        (CHAT.busy ? '<div class="ak-row ak-think"><span class="ak-av">' + avatar() + '</span><div class="ak-m a"><span class="ak-dots" aria-label="' + esc(t('think')) + '"><i></i><i></i><i></i></span></div></div>' : '')) + '</div>' +
+      '<div class="ak-c">' + ['1', '2', '3', '4'].map(function (n) { return '<button type="button" data-kn="chip" data-c="' + n + '">' + esc(v('c' + n)) + '</button>'; }).join('') + '</div>' +
+      (REC.on && !CALL ? '<p class="kn-recn">' + esc(REC.busy ? v('writing') : v('rec')) + '</p>' : '') +
+      '<div class="ak-f"><div class="ak-box"><textarea id="knq" rows="1" maxlength="1500" enterkeyhint="send" placeholder="' + esc(v('ph')) + '"' + (busy ? ' disabled' : '') + '></textarea>' +
+      '<div class="ak-bar"><button type="button" class="ak-i ph" data-kn="call" aria-label="' + esc(v('call')) + '" title="' + esc(v('call')) + '"' + (CHAT.busy || !CHAT.n ? ' disabled' : '') + '>' + IC.phone + '</button><span class="ak-sp"></span>' +
+      '<button type="button" class="ak-i m' + (REC.on && !CALL ? ' on' : '') + '" data-kn="mic" aria-label="' + esc(v('speak')) + '"' + (CHAT.busy || REC.busy ? ' disabled' : '') + '>' + IC.mic + '</button>' +
+      '<button type="button" class="ak-i s" data-kn="send" aria-label="' + esc(t('send')) + '"' + (busy ? ' disabled' : '') + '>' + IC.send + '</button></div></div></div>' + (CALL ? callHtml() : '');
     el.classList.add('on'); D.body.style.overflow = 'hidden'; D.body.classList.add('kn-open');
-    var nq = el.querySelector('#knq'); if (nq) { nq.value = v; grow(nq); if (!CHAT.busy && keepInput !== 'nofocus') try { nq.focus({preventScroll: true}); } catch (e) {} }
-    var lg = el.querySelector('#knlog'); if (lg) lg.scrollTop = lg.scrollHeight;
+    var nq = el.querySelector('#knq'); if (nq) { nq.value = val; grow(nq); el.classList.toggle('ak-has', !!val.trim()); if (!busy && !CALL && VIEW === 'chat' && keepInput !== 'nofocus') try { nq.focus({preventScroll: true}); } catch (e) {} }
+    var lg = el.querySelector('#knlog'); if (lg && VIEW === 'chat') lg.scrollTop = lg.scrollHeight;
     fit();
   }
   function openChat(only) {
@@ -210,45 +299,221 @@
     if (!member()) return gate();
     var srcs = ST.tx.filter(function (s) { return !s.hidden; }).concat(ST.pdf.filter(function (s) { return s.status === 'ready'; })), one = only ? find(only) : null, key = only || 'all';
     CHAT = CHATS[key] || (CHATS[key] = {only: only || '', onlyTitle: one ? one.title : '', busy: false, loaded: false, msgs: []});
-    CHAT.n = srcs.length; if (one) CHAT.onlyTitle = one.title;
+    CHAT.n = srcs.length; if (one) CHAT.onlyTitle = one.title; VIEW = 'chat';
     paintChat('nofocus');
-    var c = CHAT;
+    var c = CHAT; if (c.loaded) return;
     call({action: 'history', only: c.only}).then(function (j) { if (!c.busy) c.msgs = (j.msgs || []).filter(function (m) { return m && (m.role === 'me' || m.role === 'misty'); }).concat(c.msgs.filter(function (m) { return m.role === 'sys'; }).slice(-1)); },
       function (e) { if (e.status === 401 || e.status === 403) { closeChat(); gate(); } })
       .then(function () { c.loaded = true; if (CHAT === c && D.getElementById('knchat').classList.contains('on')) paintChat('nofocus'); });
   }
   function closeChat() {
-    var el = D.getElementById('knchat'); if (el) { el.classList.remove('on', 'kb'); el.style.height = el.style.top = el.style.bottom = ''; }
+    endCall(); stopSpeak(); recCancel();
+    var el = D.getElementById('knchat'); if (el) { el.classList.remove('on', 'ak-kb'); el.style.height = el.style.top = el.style.bottom = ''; }
     D.body.style.overflow = ''; D.body.classList.remove('kn-open');
   }
   function newChat() {
     if (!CHAT || CHAT.busy || !CHAT.msgs.length || !W.confirm(t('newQ'))) return;
-    var c = CHAT, keep = c.msgs; c.msgs = []; paintChat('nofocus');
+    stopSpeak(); var c = CHAT, keep = c.msgs; c.msgs = []; paintChat('nofocus');
     call({action: 'clear', only: c.only}).catch(function () { c.msgs = keep; S.toast(t('fail')); if (CHAT === c) paintChat('nofocus'); });
   }
   function waitWords(iso) {
     var ms = iso ? new Date(iso).getTime() - Date.now() : 60000; if (!(ms > 0)) ms = 60000;
     return ms < 3600000 ? t('inMin', Math.max(1, Math.ceil(ms / 60000))) : t('at', new Date(Date.now() + ms).toLocaleTimeString(['en-GB', 'de-DE', 'es-ES'][I], {hour: '2-digit', minute: '2-digit'}));
   }
-  function ask() {
-    var el = page(), q = el.querySelector('#knq'), text = q ? q.value.trim() : ''; if (!text || !CHAT || CHAT.busy) return;
+  /* one question to Misty; resolves with her answer's text (or '' when there is none) so the call can speak it */
+  function ask(given) {
+    var el = page(), q = el.querySelector('#knq'), text = given != null ? String(given).trim() : q ? q.value.trim() : ''; if (!text || !CHAT || CHAT.busy) return Promise.resolve('');
     var history = CHAT.msgs.filter(function (m) { return m.role === 'me' || m.role === 'misty'; }).slice(-6).map(function (m) { return {role: m.role, text: m.text}; });
     CHAT.msgs = CHAT.msgs.filter(function (m) { return m.role !== 'sys'; });   /* an old error line goes away with the next question */
-    CHAT.msgs.push({role: 'me', text: text}); CHAT.busy = true; CHAT.loaded = true; q.value = ''; paintChat();
-    var c = CHAT;
-    call({action: 'ask', q: text, history: history, only: c.only, lang: S.L}).then(function (j) {
-      c.msgs.push(j.empty ? {role: 'sys', text: t('empty')} : {role: 'misty', text: j.answer, cites: j.cites || []});
+    CHAT.msgs.push({role: 'me', text: text}); CHAT.busy = true; CHAT.loaded = true; VIEW = 'chat'; if (q && given == null) q.value = ''; paintChat(CALL ? 'nofocus' : '');
+    var c = CHAT, said = '';
+    return call({action: 'ask', q: text, history: history, only: c.only, lang: S.L}).then(function (j) {
+      if (j.empty) { c.msgs.push({role: 'sys', text: t('empty')}); said = t('empty'); } else { c.msgs.push({role: 'misty', text: j.answer, cites: j.cites || []}); said = speakable(j.answer); }
     }, function (e) {
       if (e.status === 401 || e.status === 403) { c.msgs.pop(); gate(); return; }
-      c.msgs.push({role: 'sys', text: e.message === 'daily' ? t('daily') : e.message === 'limit' ? t('limit').replace('{w}', waitWords(e.data && e.data.retry_at)) : t('aFail')});
-    }).then(function () { c.busy = false; if (CHAT === c) paintChat(); });
+      said = e.message === 'daily' ? t('daily') : e.message === 'limit' ? t('limit').replace('{w}', waitWords(e.data && e.data.retry_at)) : t('aFail');
+      c.msgs.push({role: 'sys', text: said});
+    }).then(function () { c.busy = false; if (CHAT === c) paintChat(CALL ? 'nofocus' : ''); return said; });
+  }
+
+  /* ---- Speak: the phone's own voice (speechSynthesis), free and on the phone only ---- */
+  var SPK = {i: -1, on: false};
+  function voiceFor(lang) {
+    var vs = (W.speechSynthesis && speechSynthesis.getVoices()) || [], want = lang === 'de' ? 'de' : lang === 'es' ? 'es' : 'en';
+    var mine = vs.filter(function (x) { return String(x.lang || '').toLowerCase().indexOf(want) === 0; });
+    return mine.filter(function (x) { return /premium|enhanced|siri/i.test(x.name + ' ' + (x.voiceURI || '')); })[0] || mine.filter(function (x) { return x.localService; })[0] || mine[0] || null;
+  }
+  function say(text, done) {   /* speaks text in short sentences (long single utterances stall on iOS); done(true) when finished */
+    if (!W.speechSynthesis || !W.SpeechSynthesisUtterance) { S.toast(v('noVoice')); if (done) done(false); return; }
+    speechSynthesis.cancel();
+    var parts = String(text || '').replace(/\n+/g, '. ').match(/[^.!?…]+[.!?…]*\s*/g) || [], chunks = [], cur = '', token = {}; SAY = token;
+    parts.forEach(function (p) { if ((cur + p).length > 220 && cur) { chunks.push(cur); cur = ''; } cur += p; }); if (cur.trim()) chunks.push(cur);
+    var vo = voiceFor(S.L), k = 0;
+    var next = function () {
+      if (SAY !== token) return; if (k >= chunks.length) { SAY = null; if (done) done(true); return; }
+      var u = new SpeechSynthesisUtterance(chunks[k++].trim()); if (vo) u.voice = vo; u.lang = vo ? vo.lang : ({de: 'de-DE', es: 'es-ES'}[S.L] || 'en-US'); u.rate = 1.02;
+      u.onend = next; u.onerror = function () { if (SAY === token) { SAY = null; if (done) done(false); } }; speechSynthesis.speak(u);
+    };
+    next();
+  }
+  var SAY = null;
+  function stopSpeak() { SAY = null; try { if (W.speechSynthesis) speechSynthesis.cancel(); } catch (e) {} if (SPK.on) { SPK.on = false; SPK.i = -1; if (CHAT && !CALL) paintChat('nofocus'); } }
+  function speakMsg(i) {
+    var m = CHAT && CHAT.msgs[i]; if (!m) return;
+    if (SPK.on && SPK.i === i) return stopSpeak();
+    stopSpeak(); pauseNotes(); SPK.i = i; SPK.on = true; paintChat('nofocus');
+    say(speakable(m.text), function () { if (SPK.i === i) { SPK.on = false; SPK.i = -1; if (CHAT && !CALL) paintChat('nofocus'); } });
+  }
+
+  /* ---- Voice note: Google's natural voice (knowledge-voice), a WAV you can replay and save; kept while the app is open ---- */
+  function noteKey(m) { return (m.text || '').length + ':' + (m.text || '').slice(0, 60); }
+  function voiceCall(body) {
+    return S.tok().then(function (tk) { return fetch(S.SBURL + '/functions/v1/knowledge-voice', {method: 'POST', headers: {apikey: S.PUBKEY, Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json'}, body: JSON.stringify(body)}); })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || !j.ok) { var e = new Error(j && j.error || 'failed'); e.data = j; e.status = r.status; throw e; } return j; }); });
+  }
+  function b64blob(b64, type) { var bin = atob(b64), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Blob([u], {type: type}); }
+  function pauseNotes() { var el = D.getElementById('knchat'); if (el) el.querySelectorAll('audio').forEach(function (a) { try { a.pause(); } catch (e) {} }); }
+  function makeNote(i) {
+    var m = CHAT && CHAT.msgs[i]; if (!m) return; var key = noteKey(m); if (NOTES[key] && (NOTES[key].busy || NOTES[key].url)) return;
+    NOTES[key] = {busy: true}; paintChat('nofocus');
+    voiceCall({action: 'note', text: m.text, lang: S.L}).then(function (j) {
+      var blob = b64blob(j.audio, j.mime || 'audio/wav'); NOTES[key] = {url: URL.createObjectURL(blob), blob: blob};
+      paintChat('nofocus'); stopSpeak();
+      var a = D.querySelector('#knchat audio[src="' + NOTES[key].url + '"]'); if (a) try { a.play().catch(function () {}); } catch (e) {}
+    }, function (e) {
+      delete NOTES[key]; if (e.status === 401 || e.status === 403) return gate();
+      S.toast(e.message === 'daily' ? v('noteDay') : e.message === 'limit' ? t('limit').replace('{w}', waitWords(e.data && e.data.retry_at)) : v('noteFail')); paintChat('nofocus');
+    });
+  }
+  function saveNote(i) {
+    var m = CHAT && CHAT.msgs[i], n = m && NOTES[noteKey(m)]; if (!n || !n.blob) return;
+    var name = 'Misty-' + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.wav';
+    try { var f = new File([n.blob], name, {type: 'audio/wav'}); if (navigator.canShare && navigator.canShare({files: [f]})) return navigator.share({files: [f]}).catch(function () {}); } catch (e) {}
+    var a = D.createElement('a'); a.href = n.url; a.download = name; D.body.appendChild(a); a.click(); a.remove();
+  }
+
+  /* ---- recording: the mic button (words into the box) and the call share it; Gemini writes the clip down ---- */
+  var REC = {on: false, busy: false}, MIC = null;
+  function micStream() {
+    if (MIC && MIC.stream && MIC.stream.getAudioTracks().some(function (t) { return t.readyState === 'live'; })) return Promise.resolve(MIC);
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !W.MediaRecorder) return Promise.reject(new Error('no_mic'));
+    return navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true, autoGainControl: true}}).then(function (stream) {
+      var AC = W.AudioContext || W.webkitAudioContext, ctx = AC ? new AC() : null, an = null;
+      if (ctx) { an = ctx.createAnalyser(); an.fftSize = 1024; ctx.createMediaStreamSource(stream).connect(an); }
+      MIC = {stream: stream, ctx: ctx, an: an}; return MIC;
+    });
+  }
+  function micOff() { if (!MIC) return; try { MIC.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} try { if (MIC.ctx) MIC.ctx.close(); } catch (e) {} MIC = null; }
+  function level() { if (!MIC || !MIC.an) return 0; var a = new Uint8Array(MIC.an.fftSize); MIC.an.getByteTimeDomainData(a); var s = 0; for (var i = 0; i < a.length; i++) { var x = (a[i] - 128) / 128; s += x * x; } return Math.sqrt(s / a.length); }
+  function mimeOk() { var c = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg']; for (var i = 0; i < c.length; i++) if (W.MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(c[i])) return c[i]; return ''; }
+  /* records one clip; opts.auto: stops by itself after a pause in speech (the call); resolves with the text */
+  function recordClip(opts) {
+    return micStream().then(function (mic) {
+      if (mic.ctx && mic.ctx.state === 'suspended') try { mic.ctx.resume(); } catch (e) {}
+      return new Promise(function (ok, no) {
+        var type = mimeOk(), rec, parts = [], started = Date.now(), spoke = 0, quietSince = 0, timer = 0, base = 0.012, samples = 0;
+        try { rec = type ? new MediaRecorder(mic.stream, {mimeType: type}) : new MediaRecorder(mic.stream); } catch (e) { return no(e); }
+        REC.stop = function (cancel) { clearInterval(timer); REC.cancelled = !!cancel; try { if (rec.state !== 'inactive') rec.stop(); } catch (e) {} };
+        rec.ondataavailable = function (e) { if (e.data && e.data.size) parts.push(e.data); };
+        rec.onstop = function () {
+          clearInterval(timer); REC.stop = null; var cancelled = REC.cancelled; REC.cancelled = false;
+          if (cancelled || (opts.auto && !spoke)) return ok('');
+          var blob = new Blob(parts, {type: rec.mimeType || type || 'audio/mp4'}); if (blob.size < 1500) return ok('');
+          if (opts.onSent) opts.onSent();
+          var fr = new FileReader(); fr.onload = function () { var b64 = String(fr.result).split(',')[1] || '';
+            voiceCall({action: 'hear', audio: b64, mime: (blob.type || 'audio/mp4').split(';')[0], lang: S.L}).then(function (j) { ok(j.text || ''); }, no); };
+          fr.onerror = no; fr.readAsDataURL(blob);
+        };
+        rec.start(250);
+        timer = setInterval(function () {
+          var lv = level(), now = Date.now();
+          if (now - started < 600) { base = Math.max(base, lv * 1.6); samples++; return; }   /* the room's noise in the first moment sets the bar */
+          var loud = lv > Math.max(0.02, base * 1.8);
+          if (opts.onLevel) opts.onLevel(lv);
+          if (loud) { spoke = spoke || now; quietSince = 0; } else if (spoke && !quietSince) quietSince = now;
+          if (opts.auto && spoke && quietSince && now - quietSince > 1300) REC.stop();
+          if (opts.auto && !spoke && now - started > 15000) REC.stop();           /* nobody spoke: listen again */
+          if (now - started > (opts.auto ? 30000 : 120000)) REC.stop();
+          if (opts.muted && opts.muted()) REC.stop(true);
+        }, 100);
+      });
+    });
+  }
+  function recCancel() { if (REC.stop) REC.stop(true); REC.on = false; REC.busy = false; if (!CALL) micOff(); }
+  function micErr(e) { var m = String(e && e.message || ''); if (e && (e.status === 401 || e.status === 403)) return gate(); S.toast(/NotAllowed|Permission|denied|no_mic/i.test(m + ' ' + (e && e.name)) ? v('noMic') : m === 'daily' ? t('daily') : m === 'limit' ? t('limit').replace('{w}', waitWords(e.data && e.data.retry_at)) : v('heardNone')); }
+  function micTap() {
+    if (REC.on) { if (REC.stop) REC.stop(); return; }
+    stopSpeak(); pauseNotes(); REC.on = true; REC.busy = false; paintChat('nofocus');
+    recordClip({auto: false, onSent: function () { REC.busy = true; paintChat('nofocus'); }}).then(function (text) {
+      REC.on = false; REC.busy = false; micOff(); var q = D.getElementById('knq'); var cur = q ? q.value : '';
+      paintChat('nofocus'); q = D.getElementById('knq');
+      if (!text) return S.toast(v('heardNone'));
+      if (q) { q.value = (cur ? cur.replace(/\s*$/, ' ') : '') + text; grow(q); page().classList.add('ak-has'); try { q.focus({preventScroll: true}); } catch (e) {} }
+    }, function (e) { REC.on = false; REC.busy = false; micOff(); paintChat('nofocus'); micErr(e); });
+  }
+
+  /* ---- the call: listen, write down, ask, speak, listen again ---- */
+  var CALL = null;
+  function callHtml() {
+    var c = CALL, st = c.muted ? v('cMuted') : c.state === 'speak' ? v('cSpeak') : c.state === 'think' ? v('cThink') : c.state === 'hear' ? v('cHear') : v('cListen');
+    return '<div class="kn-call ' + c.state + '" data-kn="cint"><div style="display:flex;flex-direction:column;align-items:center"><div class="kn-cav" id="kncav">' + avatar() + '</div><div class="kn-cname">Misty</div><div class="kn-cst" role="status">' + esc(st) + '</div>' +
+      '<div class="kn-cq">' + esc(c.line || '') + '</div><p class="kn-chint">' + esc(v('cHint')) + '</p></div>' +
+      '<div class="kn-cbt"><button class="kn-cb' + (c.muted ? ' on' : '') + '" data-kn="cmute"><i>' + IC.mic + '</i>' + esc(v('cMute')) + '</button><button class="kn-cb end" data-kn="cend"><i>' + IC.phone + '</i>' + esc(v('cEnd')) + '</button></div></div>';
+  }
+  function callPaint() { var el = D.getElementById('knchat'), box = el && el.querySelector('.kn-call'); if (!CALL || !box) return paintChat('nofocus'); var tmp = D.createElement('div'); tmp.innerHTML = callHtml(); box.replaceWith(tmp.firstChild); }
+  function startCall() {
+    if (CALL || !CHAT || CHAT.busy) return; stopSpeak(); pauseNotes(); recCancel();
+    /* iPhone: voice and sound may only start from a tap, so they are woken here, inside the tap */
+    try { if (W.speechSynthesis) { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } } catch (e) {}
+    CALL = {state: 'listen', muted: false, line: '', id: Date.now()}; paintChat('nofocus');
+    micStream().then(function (mic) { if (mic.ctx && mic.ctx.state === 'suspended') mic.ctx.resume(); listenTurn(CALL.id); }, function (e) { endCall(); micErr(e); });
+  }
+  function listenTurn(id) {
+    if (!CALL || CALL.id !== id) return;
+    if (CALL.muted) { CALL.state = 'listen'; callPaint(); return; }
+    CALL.state = 'listen'; callPaint();
+    var cav = function (lv) { var a = D.getElementById('kncav'); if (a) a.style.transform = 'scale(' + (1 + Math.min(0.25, lv * 3)).toFixed(3) + ')'; };
+    recordClip({auto: true, onLevel: cav, muted: function () { return !CALL || CALL.id !== id || CALL.muted; }, onSent: function () { if (CALL && CALL.id === id) { CALL.state = 'hear'; callPaint(); } } }).then(function (text) {
+      if (!CALL || CALL.id !== id) return; cav(0);
+      if (!text) return listenTurn(id);
+      CALL.state = 'think'; CALL.line = '“' + text + '”'; callPaint();
+      return ask(text).then(function (said) {
+        if (!CALL || CALL.id !== id) return;
+        CALL.state = 'speak'; CALL.line = said.length > 220 ? said.slice(0, 220) + '…' : said; paintChat('nofocus');
+        say(said || v('heardNone'), function () { if (CALL && CALL.id === id) listenTurn(id); });
+      });
+    }, function (e) {
+      if (!CALL || CALL.id !== id) return;
+      var m = String(e && e.message || ''); if (e && (e.status === 401 || e.status === 403)) { endCall(); return gate(); }
+      if (m === 'daily' || m === 'limit') { var msg = m === 'daily' ? t('daily') : t('limit').replace('{w}', waitWords(e.data && e.data.retry_at)); endCall(); return S.toast(msg); }
+      CALL.state = 'speak'; CALL.line = v('heardNone'); callPaint(); say(v('heardNone'), function () { listenTurn(id); });
+    });
+  }
+  function endCall() { if (!CALL) return; CALL = null; SAY = null; try { if (W.speechSynthesis) speechSynthesis.cancel(); } catch (e) {} if (REC.stop) REC.stop(true); micOff(); if (D.getElementById('knchat')) paintChat('nofocus'); }
+  function shareChat() {
+    if (!CHAT || !CHAT.msgs.length) return;
+    var txt = 'Misty · ' + (CHAT.only ? CHAT.onlyTitle : v('sub')) + '\n\n' + CHAT.msgs.filter(function (m) { return m.role === 'me' || m.role === 'misty'; }).map(function (m) {
+      return (m.role === 'me' ? '• ' : 'Misty: ') + speakable(m.text) + ((m.cites || []).length ? '\n' + m.cites.map(function (c) { return '  [' + c.n + '] ' + c.title + (c.sub ? ' – ' + c.sub : '') + (c.url ? ' ' + c.url : ''); }).join('\n') : '');
+    }).join('\n\n');
+    if (navigator.share) return navigator.share({title: 'Misty · ' + v('sub'), text: txt}).catch(function () {});
+    try { navigator.clipboard.writeText(txt).then(function () { S.toast(v('shared')); }); } catch (x) {}
   }
   function onChat(e) {
     var b = e.target.closest('[data-kn]'); if (!b) return; var k = b.dataset.kn;
-    if (k === 'close') return closeChat(); if (k === 'send') return ask(); if (k === 'new') return newChat();
+    if (k === 'cint') { if (CALL && CALL.state === 'speak' && !e.target.closest('.kn-cb')) { SAY = null; try { speechSynthesis.cancel(); } catch (x) {} listenTurn(CALL.id); } return; }
+    if (k === 'cend') return endCall();
+    if (k === 'cmute') { if (!CALL) return; CALL.muted = !CALL.muted; callPaint(); if (!CALL.muted && CALL.state === 'listen') listenTurn(CALL.id); return; }
+    if (k === 'close') { if (VIEW === 'list') { VIEW = 'chat'; return paintChat('nofocus'); } return closeChat(); }
+    if (k === 'send') return ask(); if (k === 'new') return newChat(); if (k === 'share') return shareChat();
+    if (k === 'chats') { VIEW = VIEW === 'list' ? 'chat' : 'list'; return paintChat('nofocus'); }
+    if (k === 'pick') { stopSpeak(); return openChat(b.dataset.id || ''); }
+    if (k === 'chip') return ask(v('q' + b.dataset.c));
+    if (k === 'mic') return micTap(); if (k === 'call') return startCall();
+    if (k === 'spk') return speakMsg(+b.dataset.i); if (k === 'vn') return makeNote(+b.dataset.i); if (k === 'vsave') return saveNote(+b.dataset.i);
     if (k === 'cp') { var m = CHAT && CHAT.msgs[+b.dataset.i]; if (!m) return; var plain = m.text + ((m.cites || []).length ? '\n\n' + m.cites.map(function (c) { return '[' + c.n + '] ' + c.title + (c.sub ? ' – ' + c.sub : '') + (c.url ? ' ' + c.url : ''); }).join('\n') : '');
       try { navigator.clipboard.writeText(plain).then(function () { b.textContent = t('copied'); }); } catch (x) {} }
   }
+  D.addEventListener('visibilitychange', function () { if (D.hidden) { endCall(); stopSpeak(); recCancel(); } });
 
   /* ---- the tab's buttons ---- */
   D.addEventListener('click', function (e) {

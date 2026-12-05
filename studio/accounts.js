@@ -151,7 +151,7 @@
       .concat(window.StudioSpoken ? [['spokenrec', '🎙', t('spoken'), !DV && PT === 'spoken']] : [])
       .concat([['pt', '⭐', t('inspo'), !DV && !RM && PT === 'inspo', 'inspo']])
       .concat(window.StudioAiMedia ? [['food', '🍳', t('foodH')], ['aiphoto', '✨', t('aiH')]] : [])
-      .concat(window.StudioWords ? [['words', '🔗', t('linkH')]] : []);
+      /* 5 Dec 2026: "Words from a video" moved to Studio › Knowledge (Emmanuel: "stay in Knowledge to paste in all the stuff") */;
     var h = '<div class="ig">' +
       '<div class="ig-bar"><button class="ig-ib" data-acc="create" aria-label="' + esc(t('createT')) + '">＋</button>' +
         '<button class="ig-name" data-acc="switch" aria-haspopup="dialog" aria-label="' + esc(t('switchT')) + '"><b>' + esc(a.name || a.handle) + '</b><span aria-hidden="true">▾</span>' + (A.list.length > 1 ? '<i>' + A.list.length + '</i>' : '') + '</button>' +
@@ -187,7 +187,6 @@
     if (window.StudioVM && StudioVM.mount) R.push(['make', '🎬', t('cMake'), t('cMakeS')]);
     if (window.StudioSpoken) R.push(['spokenrec', '🎙', t('cSpoken'), t('cSpokenS')]);
     if (window.StudioAiMedia) { R.push(['food', '🍳', t('cFood'), t('cFoodS')]); R.push(['aiphoto', '✨', t('cAi'), t('cAiS')]); }
-    if (window.StudioWords) R.push(['words', '🔗', t('cLink'), t('cLinkS')]);
     R.push(['idea', '✎', t('cIdea'), t('cIdeaS')]);
     S.dlg('<h2>' + esc(t('createT')) + '</h2><div class="ig-sheet">' + R.map(function (r) { return '<button class="ig-row2" data-acc="' + r[0] + '"><span>' + r[1] + '</span><b>' + esc(r[2]) + '<small>' + esc(r[3]) + '</small></b></button>'; }).join('') + '</div><div class="btns"><button class="btn" data-acc="cancel">' + esc(t('cancel')) + '</button></div>');
   }
@@ -364,7 +363,7 @@
     if (k === 'drafts') { DV = true; PT = 'inspo'; return S.render(); }
     if (k === 'dback') { DV = false; return S.render(); }
     if (k === 'idea') { S.dlgClose(); return ideaPage(null); }
-    if (k === 'words') { S.dlgClose(); return window.StudioWords && StudioWords.open(); }
+    if (k === 'words') { S.dlgClose(); var kb = document.querySelector('.tabs [data-tab="knowledge"]'); return kb ? kb.click() : window.StudioWords && StudioWords.open(); }
     if (k === 'food') { S.dlgClose(); if (window.StudioAiMedia) StudioAiMedia.openFood(); return; }
     if (k === 'create') return createSheet();
     if (k === 'menu') return menuSheet();

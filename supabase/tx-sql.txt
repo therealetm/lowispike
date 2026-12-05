@@ -1,1 +1,1 @@
-supabase/tx/tx_what_20261205.sql
+supabase/tx/knowledge_20261205.sql

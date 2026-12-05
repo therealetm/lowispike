@@ -767,9 +767,9 @@
     /* ---------- 29 Nov 2026 (Emmanuel: "As an admin I should be able to approve & review these. Put it next to the feedback"): the app
        reviews (review-ask.js, public.app_reviews) are a second tab of the inbox. A new or changed review waits here and shows on the
        website only after Approve (supabase/proposals/app_reviews_approve_20261129.sql); Hide takes it off again. ---------- */
-    const RV = { en: { tabFb: 'Feedback', tabRv: 'Reviews', none: 'No reviews yet.', wait: 'Waiting', live: 'On the website', hiddenL: 'Hidden', ok: 'Approve', hide: 'Hide', show: 'Show again', fail: 'That did not work. Try again.', play: 'Play voice note' },
-        de: { tabFb: 'Feedback', tabRv: 'Bewertungen', none: 'Noch keine Bewertungen.', wait: 'Wartet', live: 'Auf der Webseite', hiddenL: 'Versteckt', ok: 'Freigeben', hide: 'Verstecken', show: 'Wieder zeigen', fail: 'Das hat nicht geklappt. Versuch es nochmal.', play: 'Sprachnachricht abspielen' },
-        es: { tabFb: 'Comentarios', tabRv: 'Reseñas', none: 'Aún no hay reseñas.', wait: 'Pendiente', live: 'En la web', hiddenL: 'Oculta', ok: 'Aprobar', hide: 'Ocultar', show: 'Mostrar de nuevo', fail: 'No funcionó. Inténtalo otra vez.', play: 'Reproducir nota de voz' } };
+    const RV = { en: { tabFb: 'Feedback', tabRv: 'Reviews', none: 'No reviews yet.', wait: 'Waiting', live: 'On the website', hiddenL: 'Hidden', ok: 'Approve', hide: 'Hide', rej: 'Reject', show: 'Show again', fail: 'That did not work. Try again.', play: 'Play voice note' },
+        de: { tabFb: 'Feedback', tabRv: 'Bewertungen', none: 'Noch keine Bewertungen.', wait: 'Wartet', live: 'Auf der Webseite', hiddenL: 'Versteckt', ok: 'Freigeben', hide: 'Verstecken', rej: 'Ablehnen', show: 'Wieder zeigen', fail: 'Das hat nicht geklappt. Versuch es nochmal.', play: 'Sprachnachricht abspielen' },
+        es: { tabFb: 'Comentarios', tabRv: 'Reseñas', none: 'Aún no hay reseñas.', wait: 'Pendiente', live: 'En la web', hiddenL: 'Oculta', ok: 'Aprobar', hide: 'Ocultar', rej: 'Rechazar', show: 'Mostrar de nuevo', fail: 'No funcionó. Inténtalo otra vez.', play: 'Reproducir nota de voz' } };
     const rv = () => RV[lang()] || RV.en;
     let RVN = 0;
     function tabs(on) { const r = rv(); return '<div class="fbk-tabs" role="tablist"><button type="button" role="tab" aria-selected="' + (on === 'fb') + '" class="fbk-tab' + (on === 'fb' ? ' on' : '') + '" data-fbtab="fb">' + esc(r.tabFb) + '</button><button type="button" role="tab" aria-selected="' + (on === 'rv') + '" class="fbk-tab' + (on === 'rv' ? ' on' : '') + '" data-fbtab="rv">' + esc(r.tabRv) + (RVN ? ' <i>' + RVN + '</i>' : '') + '</button></div>'; }
@@ -779,7 +779,7 @@
         return '<div class="fbk-rv" data-uid="' + esc(x.user_id) + '"><div class="fbk-rvh">' + (x.avatar ? '<img alt="" src="' + esc(x.avatar) + '">' : '<span class="fbk-rva">' + esc(String(x.name || '?').charAt(0)) + '</span>') +
             '<span><b>' + esc(x.name || '') + '</b><small>' + '★★★★★'.slice(0, x.stars) + '<em>' + '★★★★★'.slice(x.stars) + '</em> · ' + esc(new Date(x.updated_at || x.created_at).toLocaleDateString()) + '</small></span><i class="fbk-rvs ' + st + '">' + esc(r[st]) + '</i></div>' +
             (x.body ? '<p>' + esc(x.body) + '</p>' : '') + (x.voice_url ? '<audio controls preload="none" src="' + esc(x.voice_url) + '" aria-label="' + esc(r.play) + '"></audio>' : '') + (x.transcript ? '<p class="fbk-rvt">“' + esc(x.transcript) + '”</p>' : '') +
-            '<div class="fbk-rvb">' + (!x.approved || x.hidden ? '<button type="button" class="fbk-btn fbk-pri" data-rv="ok">' + esc(r.ok) + '</button>' : '') + (x.hidden ? '' : '<button type="button" class="fbk-btn" data-rv="hide">' + esc(r.hide) + '</button>') + '</div></div>';
+            '<div class="fbk-rvb">' + (!x.approved || x.hidden ? '<button type="button" class="fbk-btn fbk-pri" data-rv="ok">' + esc(r.ok) + '</button>' : '') + (x.hidden ? '' : '<button type="button" class="fbk-btn" data-rv="hide">' + esc(x.approved ? r.hide : r.rej) + '</button>') + '</div></div>';
     }
     async function openReviews() {
         if (!isOwner()) return;

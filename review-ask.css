@@ -41,3 +41,39 @@
 .rvp-big{font-size:44px;font-weight:900;color:#ffd166}
 .rvp-done .rvp-send{width:100%;margin-top:20px}
 @media (prefers-reduced-motion:reduce){.rva{animation:none}}
+
+/* 5 Dec 2026: one big pop-up, big simple review screen, draft notes */
+.rva-go{display:flex;flex-direction:column;align-items:center;gap:6px;min-height:120px;padding:14px 16px;text-align:center;font-size:19px;border-radius:20px;box-shadow:0 8px 24px rgba(10,132,255,.35)}
+.rva-go .rva-msg{font-size:15px;font-weight:500;line-height:1.4;color:rgba(255,255,255,.92)}
+.rva-go .rva-stars{font-size:34px;letter-spacing:4px;color:#ffd166;line-height:1}
+.rva-go .rva-tap{font-size:20px;font-weight:800}
+.rva-go .rva-xp{margin-top:2px}
+.rvp-in{position:relative;font-size:19px}
+.rvp h2{font-size:30px;padding-right:56px}
+.rvp-x{position:absolute;top:calc(env(safe-area-inset-top,0px) + 16px);right:14px;width:48px;height:48px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:#fff;font-size:22px;cursor:pointer}
+.rvp-q{font-size:21px;margin:22px 0 10px}
+.rvp-back{margin:8px 0 0;padding:10px 14px;border-radius:14px;background:rgba(48,209,88,.15);color:#9ff0b4;font-weight:600}
+.rvp-stars{gap:6px;justify-content:space-between}
+.rvp-stars button{flex:1;max-width:64px;height:64px;font-size:36px;line-height:1;cursor:pointer}
+.rvp-ta{min-height:150px;margin-top:0;font:inherit;font-size:19px;padding:14px}
+.rvp-about{margin:6px 2px 0;color:rgba(243,246,251,.6);font-size:15px}
+.rvp-rec{justify-content:center;min-height:76px;margin-top:14px;font:inherit;font-size:20px;font-weight:700;border-radius:20px;background:rgba(255,59,48,.12);border:2px solid rgba(255,59,48,.6);color:#fff;cursor:pointer}
+.rvp-dot{width:16px;height:16px;border-radius:50%;background:#ff3b30;display:none}
+.rvp-rec.on .rvp-dot{display:inline-block}
+@media (prefers-reduced-motion:no-preference){.rvp-rec.on .rvp-dot{animation:rvpPulse 1s ease-in-out infinite}}
+.rvp-voice{flex-direction:column;align-items:stretch;margin-top:14px;padding:14px;border-radius:18px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15)}
+.rvp-voice>span{font-weight:700}
+.rvp-voice audio{width:100%}
+.rvp-vrow{display:flex;gap:8px}
+.rvp-vrow button{flex:1;min-height:56px;font-size:17px}
+.rvp-vrow button:first-child{border-color:rgba(143,216,255,.5);color:#8fd8ff}
+.rvp-msg{font-size:18px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.06)}
+.rvp-msg.bad{background:rgba(255,59,48,.16);color:#ffd0cb;border:1px solid rgba(255,59,48,.5)}
+.rvp-send{display:block;width:100%;min-height:72px;margin-top:18px;border:0;border-radius:20px;background:#30d158;color:#04210d;font:inherit;font-size:22px;font-weight:800;cursor:pointer}
+.rvp-send:disabled{opacity:.55}
+.rvp-saved{margin:10px 2px 0;color:rgba(243,246,251,.6);font-size:14px;text-align:center}
+.rvp-ic{width:26px;height:26px;flex:none;vertical-align:-6px;margin-right:6px}
+.rvp-vrow .rvp-ic{width:20px;height:20px;vertical-align:-4px}
+.rvp-voice>span{display:flex;align-items:center}
+.rvp .rvp-voice .rvp-play{display:flex;align-items:center;justify-content:center;width:100%;min-height:64px;border-radius:18px;border:0;background:#0a84ff;color:#fff;font:inherit;font-size:20px;font-weight:800;cursor:pointer}
+.rvp .rvp-voice .rvp-play .rvp-ic{width:28px;height:28px}

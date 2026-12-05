@@ -22,7 +22,8 @@
     noText: ['no readable text (a scan): Misty can’t read it', 'kein lesbarer Text (ein Scan): Misty kann ihn nicht lesen', 'sin texto legible (escaneado): Misty no puede leerlo'],
     pdf: ['PDF', 'PDF', 'PDF'], making: ['Making PDF…', 'PDF wird erstellt…', 'Creando PDF…'], ask1: ['Ask', 'Fragen', 'Preguntar'],
     del: ['Delete', 'Löschen', 'Eliminar'], hide: ['Hide', 'Ausblenden', 'Ocultar'], show: ['Show', 'Einblenden', 'Mostrar'],
-    delQ: ['Delete this PDF from Knowledge?', 'Dieses PDF aus Wissen löschen?', '¿Eliminar este PDF de Conocimiento?'],
+    delQ: ['Delete this PDF? Misty stops using it.', 'Dieses PDF löschen? Misty nutzt es dann nicht mehr.', '¿Eliminar este PDF? Misty dejará de usarlo.'],
+    delPdf: ['Delete PDF', 'PDF löschen', 'Eliminar PDF'],
     big: ['That PDF is over 25 MB.', 'Das PDF ist größer als 25 MB.', 'Ese PDF supera los 25 MB.'], notPdf: ['That isn’t a PDF.', 'Das ist kein PDF.', 'Eso no es un PDF.'],
     added: ['Added. Misty can read it now.', 'Hinzugefügt. Misty kann es jetzt lesen.', 'Añadido. Misty ya puede leerlo.'],
     addedScan: ['Added, but it has no text Misty can read (it looks like a scan).', 'Hinzugefügt, aber ohne Text, den Misty lesen kann (sieht aus wie ein Scan).', 'Añadido, pero no tiene texto que Misty pueda leer (parece escaneado).'],
@@ -70,7 +71,7 @@
     return '<div class="kn-it' + (s.hidden ? ' off' : '') + '"><div class="kn-ic" aria-hidden="true">' + (isPdf ? '📄' : s.kind === 'channel' ? '📺' : '🎬') + '</div><div class="kn-tx"><b>' + esc(s.title) + '</b><small>' + esc(meta.filter(Boolean).join(' · ')) + '</small>' +
       '<div class="kn-bt"><button class="pill" data-kn="dl" data-id="' + esc(s.id) + '"' + (b ? ' disabled' : '') + '>' + (b === 'dl' ? '<span class="vw-spin"></span>' + esc(t('making')) : '↓ ' + esc(t('pdf'))) + '</button>' +
       (ask ? '<button class="pill" data-kn="one" data-id="' + esc(s.id) + '">' + esc(t('ask1')) + '</button>' : '') +
-      (owner() ? (isPdf ? '<button class="pill" data-kn="del" data-id="' + esc(s.id) + '"' + (b ? ' disabled' : '') + '>' + esc(t('del')) + '</button>' : '<button class="pill" data-kn="hide" data-id="' + esc(s.id) + '"' + (b ? ' disabled' : '') + '>' + esc(s.hidden ? t('show') : t('hide')) + '</button>') : '') + '</div></div></div>';
+      (owner() ? (isPdf ? '<button class="pill kn-del" data-kn="del" data-id="' + esc(s.id) + '"' + (b ? ' disabled' : '') + '>🗑 ' + esc(t('delPdf')) + '</button>' : '<button class="pill" data-kn="hide" data-id="' + esc(s.id) + '"' + (b ? ' disabled' : '') + '>' + esc(s.hidden ? t('show') : t('hide')) + '</button>') : '') + '</div></div></div>';
   }
   /* 5 Dec 2026: for the owner, "Words from a video" (the paste box and Your transcripts) lives here, so a channel shows once: its job card
      carries Ask and Hide, and "From your videos" only lists what has no job card. WHOST is kept between repaints so typing survives. */

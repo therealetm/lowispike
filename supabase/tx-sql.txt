@@ -1,2 +1,1 @@
-supabase/tx/app_reviews_submit_20261205.sql
-supabase/tx/review_orphans_20261205.sql
+supabase/tx/review_approve_test_20261205.sql

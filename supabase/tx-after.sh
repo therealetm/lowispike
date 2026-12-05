@@ -11,6 +11,6 @@ PY
 echo "::add-mask::$TICK"
 call() { curl -sS -m 160 -X POST "https://$REF.supabase.co/functions/v1/knowledge" -H 'Content-Type: application/json' -H "x-tick: $TICK" -d "$1"; echo; }
 sleep 20
-echo "== build"; call '{"action":"build","ms":30000,"max":4}'
+echo "== selftest en"; call '{"action":"selftest","q":"How many founders and apps are saved in my knowledge?"}'
 echo "== selftest count"; call '{"action":"selftest","q":"Wie viele Gründer und Apps sind in meinem Wissen?"}'
 exit 0

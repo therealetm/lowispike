@@ -6,6 +6,8 @@
 
 This is the operational source of truth for any AI or engineer changing LOWiSPIKE. It governs the entire application, not only the latest feature.
 
+> **Read `WORKING-LESSONS.md` (owner, 5 Dec 2026):** how Emmanuel wants agents to work (save credits, no code reading up front, handoff prompts, design lessons). It overrides the long startup sequence below when they conflict on how much to read.
+
 ## Required startup sequence
 
 Before inspecting implementation details or proposing a change, read:

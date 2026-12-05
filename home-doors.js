@@ -58,7 +58,7 @@
   var SKIP = { 'animation-name': 'none', 'transform': 'none', 'filter': 'none', 'mix-blend-mode': 'normal', 'opacity': '1', 'visibility': 'visible',
     'translate': 'none', 'scale': 'none', 'rotate': 'none', 'display': 'inline' };
   var last = { sv: null, key: '', at: 0 }, bgAt = 0;
-  function read() { try { return JSON.parse(W.localStorage.getItem(SNAP) || 'null') || {}; } catch (e) { return {}; } }
+  function read() { try { var o = JSON.parse(W.localStorage.getItem(SNAP) || 'null'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
   function save(o) { try { W.localStorage.setItem(SNAP, JSON.stringify(o)); return true; } catch (e) { return false; } }
   function homeOn() { var t = D.getElementById('tab-home'); return !!(t && t.classList.contains('active')) && !D.hidden && !W.LowiDoor; }
   function keyframes(names) {

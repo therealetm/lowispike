@@ -1,1 +1,1 @@
-supabase/tx/knowledge_20261205.sql
+supabase/tx/knowledge_chat_20261205.sql

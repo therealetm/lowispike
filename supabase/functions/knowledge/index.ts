@@ -13,14 +13,16 @@
 //   POST {action:"file", id}                     member: a short-lived download link for a PDF
 //   POST multipart action=upload file text title pages   owner: add a PDF
 //   POST {action:"remove", id} / {action:"hide", id, hide}   owner: delete a PDF / leave a transcript out of Knowledge
-//   POST {action:"ask", q, history, only}        member: Misty answers from the sources, with numbered references
+//   POST {action:"ask", q, only}                 member: Misty answers from the sources, with numbered references; the question and the
+//                                                answer are kept in public.knowledge_chats (per user and per scope) and the last turns are the context
+//   POST {action:"history", only} / {action:"clear", only}   member: your saved chat for that scope / start a new one
 //   POST {action:"selftest"} + x-tick            the deploy check: numbers only, never any source text or answer text
 // Free only: the app's existing Gemini key (same models as the transcription queue), no paid service, no fallback. Members other
 // than the owner are counted in public.ai_usage (30 questions a day each); the owner is counted, never stopped.
 const SB = Deno.env.get("SUPABASE_URL")!, SR = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const MODELS = (Deno.env.get("GEMINI_MODEL") || "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-2.5-flash-lite").split(",").map((s) => s.trim()).filter(Boolean);
 const ORIGINS = [/^https:\/\/therealetm\.github\.io$/, /^https:\/\/(www\.)?lowispike\.com$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/, /^capacitor:\/\/localhost$/];
-const MAX_PDF = 25 * 1024 * 1024, MAX_TEXT = 3_000_000, CONTEXT = 48_000, MEMBER_DAY = 30;
+const MAX_PDF = 25 * 1024 * 1024, MAX_TEXT = 3_000_000, CONTEXT = 48_000, MEMBER_DAY = 30, CHAT_KEEP = 80;
 
 function cors(req) {
   const o = req.headers.get("origin") || "";
@@ -232,7 +234,8 @@ Deno.serve(async (req) => {
       const s = await sources(false), q = clip(body.q, 300) || "What makes a strong hook?";
       const a = await answer(q, [], "", "en");
       // numbers only: this runs in a public GitHub Actions log
-      return out(req, 200, { ok: true, tx: s.tx.length, pdf: s.pdf.length, answered: !!a.ok && !a.empty, empty: !!a.empty, kind: a.kind || "", code: a.code || 0, pieces: a.pieces || 0, answerChars: (a.answer || "").length, cites: (a.cites || []).length, citesValid: (a.cites || []).every((c) => c.n >= 1 && c.n <= (a.pieces || 0)) });
+      const chats = await db("knowledge_chats?select=scope&limit=1").then(() => true, () => false);
+      return out(req, 200, { ok: true, chatTable: chats, tx: s.tx.length, pdf: s.pdf.length, answered: !!a.ok && !a.empty, empty: !!a.empty, kind: a.kind || "", code: a.code || 0, pieces: a.pieces || 0, answerChars: (a.answer || "").length, cites: (a.cites || []).length, citesValid: (a.cites || []).every((c) => c.n >= 1 && c.n <= (a.pieces || 0)) });
     }
     const w = await who(req);
     if (body.action === "list") {
@@ -255,13 +258,33 @@ Deno.serve(async (req) => {
       const j = await r.json().catch(() => ({})); const u = j.signedURL || j.signedUrl; if (!r.ok || !u) return out(req, 500, { error: "failed" });
       return out(req, 200, { ok: true, url: SB + "/storage/v1" + (u.startsWith("/") ? u : "/" + u), name: d.file_name });
     }
+    // 5 Dec 2026 (Emmanuel: "there's no chat history. It disappears ... I wanna sometimes just leave or go back into the chat"):
+    // each user's chat is kept per scope ("all" = the whole Knowledge, or one tx:/pdf: source opened with Ask), private to that user.
+    const only = /^(tx:|pdf:)[0-9a-f-]{36}$/.test(clip(body.only, 60)) ? clip(body.only, 60) : "", scope = only || "all";
+    const chatKey = "knowledge_chats?owner=eq." + w.uid + "&scope=eq." + encodeURIComponent(scope);
+    if (body.action === "history") {
+      const row = (await db(chatKey + "&select=msgs,updated_at"))?.[0];
+      return out(req, 200, { ok: true, scope, msgs: Array.isArray(row?.msgs) ? row.msgs : [], updated_at: row?.updated_at || null });
+    }
+    if (body.action === "clear") {
+      await db(chatKey, { method: "DELETE", prefer: "return=minimal" });
+      return out(req, 200, { ok: true });
+    }
     if (body.action === "ask") {
       const q = clip(body.q, 1500); if (!q) return out(req, 400, { error: "bad_request" });
-      const only = /^(tx:|pdf:)[0-9a-f-]{36}$/.test(clip(body.only, 60)) ? clip(body.only, 60) : "";
-      const history = Array.isArray(body.history) ? body.history.slice(-6).map((h) => ({ role: h && h.role === "me" ? "me" : "misty", text: clip(h && h.text, 1200) })) : [];
+      const saved = (await db(chatKey + "&select=msgs"))?.[0]?.msgs;
+      const kept = Array.isArray(saved) ? saved : [];
+      const src = kept.length ? kept : Array.isArray(body.history) ? body.history : [];
+      const history = src.slice(-6).map((h) => ({ role: h && h.role === "me" ? "me" : "misty", text: clip(h && h.text, 1200) }));
       if ((await take(w.level === "owner" ? "owner" : w.uid, MEMBER_DAY)) !== "ok") return out(req, 429, { error: "daily" });
       const a = await answer(q, history, only, ["en", "de", "es"].includes(body.lang) ? body.lang : "");
       if (!a.ok) return out(req, a.kind === "limit" ? 429 : 502, { error: a.kind === "limit" ? "limit" : "failed", retry_at: a.wait ? new Date(Date.now() + a.wait).toISOString() : null });
+      if (!a.empty) {
+        const at = new Date().toISOString();
+        const msgs = kept.concat([{ role: "me", text: q, at }, { role: "misty", text: a.answer, cites: a.cites || [], at }]).slice(-CHAT_KEEP);
+        try { await db("knowledge_chats", { method: "POST", body: { owner: w.uid, scope, msgs, updated_at: at }, prefer: "resolution=merge-duplicates,return=minimal" }); a.saved = true; }
+        catch (e) { console.error("chat save", String(e).slice(0, 160)); a.saved = false; }
+      }
       return out(req, 200, a);
     }
     if (w.level !== "owner") return out(req, 403, { error: "owner_only" });

@@ -1,3 +1,6 @@
--- one-off test (5 Dec 2026): one short YouTube video and the 2 newest videos of one channel, as the owner; shows the owner check and table locks
-with o as (select id from auth.users u where exists (select 1 from pg_proc where proname='is_app_owner') order by created_at limit 0)
-select pg_get_functiondef('public.is_app_owner'::regproc) as def;
+-- one-off test (5 Dec 2026): one short YouTube video + the 2 newest videos of one channel, owned by the app owner.
+with o as (select user_id from public.app_admins order by user_id limit 1),
+j1 as (insert into public.tx_jobs (owner, kind, source, want, status, total, note) select user_id, 'links', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 1, 'working', 1, 'test' from o returning id),
+i1 as (insert into public.tx_items (job, pos, platform, url, vid) select id, 1, 'youtube', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'dQw4w9WgXcQ' from j1 returning job),
+j2 as (insert into public.tx_jobs (owner, kind, source, title, want, status, note) select user_id, 'channel', 'https://www.youtube.com/@mkbhd', '@mkbhd (test)', 2, 'listing', 'test' from o returning id)
+select (select count(*) from public.app_admins) admins, (select id from j1) j1, (select id from j2) j2;

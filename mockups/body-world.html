@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LOWiSPIKE: the world inside your body (mockup)</title>
+<style>
+/* Throwaway mockup. Not loaded by the app. One chrome (glass bubbles), four places in the body. */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--text:#f2f6ff;--mute:#a9b4d6;--glass:rgba(255,255,255,.08);--glass2:rgba(255,255,255,.14);--line:rgba(255,255,255,.22);--acc:#5cd6ff;--onacc:#03203a;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif}
+body{background:#04050b;color:var(--text);font-family:var(--font);padding:28px 0 60px}
+.intro{max-width:1300px;margin:0 auto;padding:0 24px}
+.intro h1{font-size:24px;font-weight:700;letter-spacing:-.02em}
+.intro p{color:#9aa6c2;font-size:15px;margin-top:6px;line-height:1.45;max-width:900px}
+.strip{display:flex;gap:26px;overflow-x:auto;padding:24px 24px 12px;max-width:1800px;margin:0 auto}
+.phone{flex:0 0 390px}
+.cap{font-size:13px;color:#8a96b4;text-align:center;margin-top:12px;font-weight:600}
+.screen{width:390px;height:844px;border-radius:46px;overflow:hidden;position:relative;box-shadow:0 0 0 10px #141826,0 30px 60px rgba(0,0,0,.6)}
+.world{position:absolute;inset:0}
+.status{position:absolute;top:0;left:0;right:0;height:54px;display:flex;justify-content:space-between;align-items:center;padding:0 30px;font-weight:600;font-size:16px;z-index:9}
+svg{display:block}
+
+/* shared chrome */
+.back{position:absolute;top:62px;left:18px;width:44px;height:44px;border-radius:50%;background:var(--glass2);border:1px solid var(--line);display:grid;place-items:center;backdrop-filter:blur(14px);z-index:8}
+.place{position:absolute;top:66px;left:74px;z-index:8}
+.place small{display:block;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--acc)}
+.place b{font-size:26px;font-weight:700;letter-spacing:-.02em}
+.gbub{position:absolute;border-radius:50%;display:grid;place-items:center;align-content:center;gap:2px;color:var(--text);
+  background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.35),rgba(255,255,255,.06) 45%,rgba(255,255,255,.03) 70%);
+  border:1px solid var(--line);box-shadow:inset 0 -10px 20px rgba(0,0,0,.25),0 8px 30px rgba(0,0,0,.25);backdrop-filter:blur(10px)}
+.gbub b{font-size:20px;font-weight:700;line-height:1}
+.panel{position:absolute;left:18px;right:18px;background:rgba(10,14,30,.45);border:1px solid var(--line);border-radius:26px;padding:16px 18px;backdrop-filter:blur(18px);z-index:7}
+.btn{height:56px;border-radius:999px;background:var(--acc);color:var(--onacc);font-weight:700;font-size:17px;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 8px 28px rgba(92,214,255,.4)}
+.btn2{height:44px;border-radius:999px;background:var(--glass2);border:1px solid var(--line);font-weight:600;font-size:15px;display:flex;align-items:center;justify-content:center;flex:1}
+.mute{color:var(--mute)}
+svg.i{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* motion (gentle) */
+.drift{animation:drift 9s ease-in-out infinite}
+.drift2{animation:drift 12s ease-in-out infinite reverse}
+@keyframes drift{50%{transform:translate(10px,-14px) rotate(8deg)}}
+.bob{animation:bob 3.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px)}}
+.twinkle{animation:tw 3s ease-in-out infinite}
+@keyframes tw{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.drift,.drift2,.bob,.twinkle{animation:none}}
+
+/* manga chat */
+.say{position:absolute;z-index:7;background:#fff;color:#15182a;font-weight:700;font-size:17px;line-height:1.3;padding:14px 18px;border:3px solid #15182a;border-radius:28px 28px 28px 28px;box-shadow:5px 5px 0 #15182a}
+.say:after{content:"";position:absolute;width:22px;height:22px;background:#fff;border:3px solid #15182a;border-top:0;border-left:0;transform:rotate(45deg)}
+.say.t-down:after{bottom:-13px;left:36px}
+.say.t-up:after{top:-13px;left:60px;transform:rotate(225deg)}
+.say.t-left:after{left:-13px;top:22px;transform:rotate(135deg)}
+.burst{position:absolute;z-index:7;font-weight:900;font-size:22px;color:#ffd84a;-webkit-text-stroke:2px #15182a;transform:rotate(-12deg);letter-spacing:.02em}
+.me{position:absolute;z-index:7;right:18px;max-width:230px;padding:12px 16px;border-radius:22px 22px 6px 22px;background:rgba(92,214,255,.22);border:1px solid rgba(92,214,255,.6);font-size:16px;backdrop-filter:blur(12px)}
+.input{position:absolute;left:18px;right:18px;bottom:34px;height:56px;border-radius:999px;background:rgba(10,14,30,.5);border:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:0 6px 0 20px;backdrop-filter:blur(16px);z-index:8}
+.input span{flex:1;color:var(--mute);font-size:16px}
+.send{width:44px;height:44px;border-radius:50%;background:var(--acc);color:var(--onacc);display:grid;place-items:center}
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>LOWiSPIKE: the world inside your body</h1>
+  <p>Same glass bubbles, same font, same one button on every screen. What changes is the place. Each bubble takes you somewhere inside the body: the bloodstream crossroads (Home), the river (Water), the brain at night (Sleep), and Misty talking manga-style anywhere in the world (Chat). The flight between places comes later, in its own motion pass.</p>
+</div>
+<div class="strip" id="strip"></div>
+
+<script>
+const I = d => `<svg class="i" viewBox="0 0 24 24">${d}</svg>`;
+const ic = {
+  chev: I('<path d="M15 5l-7 7 7 7"/>'),
+  chat: I('<path d="M4 5h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 3v-3H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M19 9h1a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-1v2l-3-2h-3"/>'),
+  drop: I('<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/>'),
+  run: I('<circle cx="14" cy="4" r="2"/><path d="M8 21l3-6 3 2v5M6 11l3-3 4 1 2 3h3M11 15l-1-5"/>'),
+  cam: I('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'),
+  film: I('<rect x="3" y="5" width="18" height="15" rx="2"/><path d="M3 9h18M10 12.5v5l4-2.5z"/>'),
+  moon: I('<path d="M20 14A8 8 0 1 1 10 4a6 6 0 0 0 10 10z"/>'),
+  timer: I('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>'),
+  cart: I('<path d="M3 4h2l2.5 11h11L21 7H6.5"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>'),
+  glass: I('<path d="M6 3h12l-1.5 18h-9z M7 9h10"/>'),
+  send: I('<path d="M12 19V5M5 12l7-7 7 7"/>'),
+  mic: I('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>')
+};
+
+/* Misty: a cell (nucleus + organelles inside a membrane) that is also a jellyfish (bell + trailing tentacles) */
+let uid = 0;
+function misty(size, mood='happy', tilt=0){
+  const id = 'm' + (uid++);
+  const eyes = mood === 'sleep'
+    ? '<path d="M46 60 q5 4 10 0M64 60 q5 4 10 0" stroke="#1a1f3a" stroke-width="2.6" fill="none" stroke-linecap="round"/>'
+    : '<circle cx="51" cy="59" r="3.6" fill="#1a1f3a"/><circle cx="69" cy="59" r="3.6" fill="#1a1f3a"/><circle cx="52.2" cy="57.8" r="1.2" fill="#fff"/><circle cx="70.2" cy="57.8" r="1.2" fill="#fff"/>';
+  const mouth = mood === 'sleep' ? '<ellipse cx="60" cy="68" rx="2.4" ry="1.6" fill="#1a1f3a"/>' : '<path d="M55 66 Q60 70 65 66" stroke="#1a1f3a" stroke-width="2.4" fill="none" stroke-linecap="round"/>';
+  return `<svg width="${size}" height="${size*1.25}" viewBox="0 0 120 150" style="transform:rotate(${tilt}deg);overflow:visible">
+  <defs>
+    <radialGradient id="${id}b" cx="40%" cy="30%" r="75%"><stop offset="0" stop-color="#ffffff" stop-opacity=".75"/><stop offset=".45" stop-color="#9ff0ff" stop-opacity=".35"/><stop offset="1" stop-color="#b48cff" stop-opacity=".55"/></radialGradient>
+    <linearGradient id="${id}t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9ff0ff" stop-opacity=".9"/><stop offset="1" stop-color="#ff8fd8" stop-opacity="0"/></linearGradient>
+    <filter id="${id}g"><feGaussianBlur stdDeviation="6"/></filter>
+  </defs>
+  <ellipse cx="60" cy="58" rx="46" ry="40" fill="#7fe6ff" opacity=".35" filter="url(#${id}g)"/>
+  <g stroke="url(#${id}t)" stroke-width="4" fill="none" stroke-linecap="round">
+    <path d="M30 80 C22 100 34 118 24 142"/><path d="M42 86 C38 106 50 120 42 148"/><path d="M54 88 C52 110 62 124 56 150"/>
+    <path d="M66 88 C70 110 60 124 66 150"/><path d="M78 86 C84 106 72 120 80 148"/><path d="M90 80 C98 100 86 118 96 142"/>
+  </g>
+  <g stroke="#ffd6f3" stroke-opacity=".6" stroke-width="1.6" fill="none"><path d="M48 88 C46 104 54 112 50 126"/><path d="M72 88 C74 104 66 112 70 126"/></g>
+  <path d="M14 70 C14 30 36 14 60 14 C84 14 106 30 106 70 C106 84 92 88 82 84 C74 90 66 86 60 88 C54 86 46 90 38 84 C28 88 14 84 14 70Z" fill="url(#${id}b)" stroke="#e9fbff" stroke-opacity=".8" stroke-width="2"/>
+  <circle cx="80" cy="38" r="11" fill="#a35cf2" opacity=".9"/><circle cx="80" cy="38" r="5" fill="#d9b8ff"/>
+  <ellipse cx="36" cy="44" rx="7" ry="3.4" fill="#ffb27a" opacity=".85" transform="rotate(-25 36 44)"/>
+  <ellipse cx="40" cy="74" rx="5" ry="2.6" fill="#ffb27a" opacity=".7" transform="rotate(20 40 74)"/>
+  <circle cx="90" cy="64" r="2.4" fill="#7dffb8"/><circle cx="30" cy="60" r="2" fill="#7dffb8"/><circle cx="62" cy="30" r="1.8" fill="#fff"/>
+  <ellipse cx="42" cy="30" rx="11" ry="5.5" fill="#fff" opacity=".7" transform="rotate(-20 42 30)"/>
+  <ellipse cx="60" cy="6" rx="18" ry="3.6" fill="none" stroke="#ffe39a" stroke-width="2.4" opacity=".9"/>
+  ${eyes}${mouth}
+  <ellipse cx="45" cy="65" rx="4.5" ry="2.6" fill="#ff9fc4" opacity=".7"/><ellipse cx="75" cy="65" rx="4.5" ry="2.6" fill="#ff9fc4" opacity=".7"/>
+</svg>`;
+}
+
+/* red blood cell (biconcave disc) */
+function rbc(x,y,s,rot,blur=0,op=1,cls='drift'){
+  return `<div class="${cls}" style="position:absolute;left:${x}px;top:${y}px;width:${s}px;height:${s*.62}px;filter:blur(${blur}px);opacity:${op};transform:rotate(${rot}deg)">
+    <div style="width:100%;height:100%;border-radius:50%;background:radial-gradient(ellipse at 50% 45%,#8a1530 0 22%,#e0405e 40%,#ff7a8c 62%,#b81e3e 82%);box-shadow:inset 0 -4px 8px rgba(60,0,20,.5),0 6px 18px rgba(0,0,0,.35)"></div></div>`;
+}
+function spark(x,y,s,c='#bff6ff'){return `<div class="twinkle" style="position:absolute;left:${x}px;top:${y}px;width:${s}px;height:${s}px;border-radius:50%;background:${c};box-shadow:0 0 ${s*3}px ${c}"></div>`}
+
+/* ---------- HOME: bloodstream crossroads ---------- */
+function home(){
+  const ring=[['chat'],['drop','3/6'],['run'],['cam'],['film'],['moon'],['timer','17:49'],['cart']];
+  const R=146, cx=195, cy=440;
+  const bubs=ring.map(([k,n],i)=>{const a=(-90+i*45)*Math.PI/180,x=cx+Math.cos(a)*R-43,y=cy+Math.sin(a)*R-43;
+    const fill = k==='drop' ? 'background:linear-gradient(to top,rgba(92,214,255,.55) 0 50%,transparent 50%),radial-gradient(circle at 32% 26%,rgba(255,255,255,.35),rgba(255,255,255,.05) 50%);' : '';
+    return `<div class="gbub" style="left:${x}px;top:${y}px;width:86px;height:86px;${fill}">${ic[k]}${n?`<b>${n}</b>`:''}</div>`}).join('');
+  return `<div class="world" style="background:radial-gradient(60% 40% at 50% 52%,#ff5a7a55,transparent 70%),radial-gradient(120% 80% at 50% 50%,#3a0f3c,#12081f 70%,#07040f)">
+    <svg width="390" height="844" style="position:absolute;inset:0">
+      <defs>
+        <linearGradient id="v1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6a88" stop-opacity=".0"/><stop offset=".5" stop-color="#ff6a88" stop-opacity=".35"/><stop offset="1" stop-color="#ff6a88" stop-opacity=".0"/></linearGradient>
+        <linearGradient id="v2" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b35cff" stop-opacity=".0"/><stop offset=".5" stop-color="#b35cff" stop-opacity=".3"/><stop offset="1" stop-color="#b35cff" stop-opacity=".0"/></linearGradient>
+        <filter id="soft"><feGaussianBlur stdDeviation="3"/></filter>
+      </defs>
+      <!-- four vessels meeting at the crossroads -->
+      <path d="M-60 120 C120 300 260 560 460 760" stroke="url(#v1)" stroke-width="170" fill="none"/>
+      <path d="M-60 120 C120 300 260 560 460 760" stroke="#ffb3c4" stroke-opacity=".18" stroke-width="2" fill="none" transform="translate(0,-82)"/>
+      <path d="M-60 120 C120 300 260 560 460 760" stroke="#ffb3c4" stroke-opacity=".18" stroke-width="2" fill="none" transform="translate(0,82)"/>
+      <path d="M450 90 C280 300 140 560 -70 800" stroke="url(#v2)" stroke-width="150" fill="none"/>
+      <path d="M450 90 C280 300 140 560 -70 800" stroke="#d9b8ff" stroke-opacity=".18" stroke-width="2" fill="none" transform="translate(0,-74)"/>
+      <path d="M450 90 C280 300 140 560 -70 800" stroke="#d9b8ff" stroke-opacity=".18" stroke-width="2" fill="none" transform="translate(0,74)"/>
+      <!-- capillaries -->
+      <g stroke="#ff8fa8" stroke-opacity=".25" stroke-width="1.5" fill="none" filter="url(#soft)">
+        <path d="M20 700 C80 650 60 600 130 560"/><path d="M370 220 C320 260 340 300 280 330"/><path d="M30 300 C70 330 60 360 110 380"/>
+      </g>
+    </svg>
+    ${rbc(28,150,70,-20,3,.6)}${rbc(300,170,54,30,4,.5,'drift2')}${rbc(250,90,40,10,6,.35)}
+    ${rbc(10,640,90,15,0,.95,'drift2')}${rbc(300,690,76,-30,0,.9)}${rbc(150,760,58,40,2,.7,'drift2')}
+    ${rbc(320,560,44,-10,5,.4)}${rbc(40,500,36,20,6,.35,'drift2')}
+    ${spark(80,240,4)}${spark(330,300,3)}${spark(60,420,3,'#ffd6f3')}${spark(350,460,4,'#ffd6f3')}${spark(190,180,3)}${spark(120,610,3)}
+    <div class="gbub" style="left:${cx-96}px;top:${cy-96}px;width:192px;height:192px;box-shadow:0 0 70px rgba(127,230,255,.35),inset 0 -12px 24px rgba(0,0,0,.25)">
+      <div class="bob" style="margin-top:10px">${misty(112)}</div>
+    </div>
+    <div style="position:absolute;left:0;right:0;top:${cy+66}px;text-align:center;font-size:13px;font-weight:600;z-index:3">♓︎ Misty · 56%</div>
+    ${bubs}
+  </div>`;
+}
+
+/* ---------- WATER: the river (a vessel tunnel, plasma rises as you drink) ---------- */
+function water(){
+  const vx=195, vy=330; let rings='';
+  for(let k=0;k<11;k++){const t=k/10, rx=20+t*t*330, ry=14+t*t*260;
+    rings+=`<ellipse cx="${vx}" cy="${vy+t*t*60}" rx="${rx}" ry="${ry}" fill="none" stroke="#ff8fa8" stroke-opacity="${.08+t*.22}" stroke-width="${1+t*5}"/>`;}
+  return `<div class="world" style="background:radial-gradient(30% 22% at 50% 38%,#ffd2dc,#ff6d8c 35%,#9b1f48 65%,#3a0a22 90%)">
+    <svg width="390" height="844" style="position:absolute;inset:0">
+      <defs>
+        <linearGradient id="pl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a8" stop-opacity=".75"/><stop offset=".4" stop-color="#7fe6ff" stop-opacity=".55"/><stop offset="1" stop-color="#2a8fd0" stop-opacity=".85"/></linearGradient>
+      </defs>
+      ${rings}
+      <!-- plasma level: half full = 3 of 6 -->
+      <path d="M-10 520 C60 500 120 540 195 520 C270 500 330 540 400 518 L400 860 L-10 860Z" fill="url(#pl)"/>
+      <path d="M-10 520 C60 500 120 540 195 520 C270 500 330 540 400 518" stroke="#fff" stroke-opacity=".8" stroke-width="3" fill="none"/>
+      <path d="M40 560 C90 552 120 566 170 558M230 590 C270 582 300 596 350 588" stroke="#fff" stroke-opacity=".35" stroke-width="2" fill="none"/>
+    </svg>
+    ${rbc(180,300,26,0,2,.7)}${rbc(120,360,40,-20,1,.8,'drift2')}${rbc(250,380,48,25,0,.9)}
+    ${rbc(20,610,70,10,0,.85,'drift2')}${rbc(300,650,60,-25,0,.8)}
+    <div class="bob" style="position:absolute;left:130px;top:388px;z-index:3">${misty(118,'happy',-14)}</div>
+    <div style="position:absolute;left:96px;top:534px;width:200px;height:16px;border-radius:50%;background:rgba(255,255,255,.55);filter:blur(4px);z-index:2"></div>
+  </div>
+  <div class="back">${ic.chev}</div>
+  <div class="place"><small>The river</small><b>Water</b></div>
+  <div style="position:absolute;top:130px;left:0;right:0;text-align:center;z-index:6;text-shadow:0 4px 20px rgba(60,0,20,.6)">
+    <div style="font-size:76px;font-weight:800;letter-spacing:-.04em;line-height:1">3<span style="font-size:38px;opacity:.8">/6</span></div>
+    <div style="font-size:16px;font-weight:600;margin-top:2px">glasses today · 3 to go</div>
+  </div>
+  <div class="panel" style="bottom:34px">
+    <div class="btn">${ic.glass} Log a glass</div>
+    <div style="display:flex;gap:10px;margin-top:10px"><div class="btn2">10 sips</div><div class="btn2">A bottle</div><div class="btn2">Undo</div></div>
+  </div>`;
+}
+
+/* ---------- SLEEP: the brain at night (neurons are the stars) ---------- */
+function sleep(){
+  const pts=[[40,170],[120,120],[210,160],[300,110],[350,200],[90,260],[180,250],[280,240],[30,360],[140,350],[250,340],[350,330],[70,470],[320,460],[200,420]];
+  const links=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,2],[6,7],[7,4],[5,8],[8,9],[9,6],[9,10],[10,7],[10,11],[11,4],[8,12],[12,14],[14,10],[11,13],[13,14]];
+  let L=links.map(([a,b])=>{const[x1,y1]=pts[a],[x2,y2]=pts[b],mx=(x1+x2)/2+((a*7)%20-10),my=(y1+y2)/2-12;
+    return `<path d="M${x1} ${y1} Q${mx} ${my} ${x2} ${y2}" stroke="#9fb6ff" stroke-opacity=".28" stroke-width="1.4" fill="none"/>`}).join('');
+  let N=pts.map(([x,y],i)=>`<circle class="twinkle" style="animation-delay:${i*.3}s" cx="${x}" cy="${y}" r="${i%3?3:5}" fill="${i%4?'#cfe0ff':'#ffd6f3'}" filter="url(#gl)"/>`).join('');
+  return `<div class="world" style="background:radial-gradient(80% 50% at 50% 30%,#2b2a7a,#141344 55%,#080820)">
+    <svg width="390" height="844" style="position:absolute;inset:0">
+      <defs><filter id="gl" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+      ${L}${N}
+      <!-- a signal travelling along one path -->
+      <circle r="4" fill="#fff" filter="url(#gl)"><animateMotion dur="4s" repeatCount="indefinite" path="M30 360 Q85 340 140 350 Q195 330 250 340 Q300 320 350 330"/></circle>
+      <path d="M-20 640 C80 600 300 600 410 640 L410 860 L-20 860Z" fill="#1d1a55" opacity=".8"/>
+    </svg>
+    <div class="bob" style="position:absolute;left:125px;top:450px">${misty(140,'sleep')}</div>
+    <div style="position:absolute;left:250px;top:440px;font-size:22px;font-weight:700;color:#cfd8ff;opacity:.8">z<span style="font-size:16px"> z</span></div>
+  </div>
+  <div class="back">${ic.chev}</div>
+  <div class="place"><small>The brain at night</small><b>Sleep</b></div>
+  <div class="panel" style="bottom:34px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px"><span class="mute" style="font-size:14px">Last night</span><span style="font-weight:600">No night yet</span></div>
+    <div class="btn" style="background:#c9b8ff;color:#1a1240;box-shadow:0 8px 28px rgba(170,150,255,.4)">${ic.moon} Start sleep mode</div>
+  </div>`;
+}
+
+/* ---------- CHAT: manga bubbles from anywhere in the world ---------- */
+function chat(){
+  return home().replace('class="world"','class="world" style="filter:brightness(.45) saturate(.9)"')
+  + `<div class="bob" style="position:absolute;left:24px;top:210px;z-index:7">${misty(96)}</div>
+  <div class="burst" style="left:120px;top:190px">pop!</div>
+  <div class="say t-left" style="left:128px;top:228px;max-width:236px">Yesterday's dinner made a calm wave. Nice!</div>
+  <div class="me" style="top:356px">What should I eat now?</div>
+  <div class="say t-up" style="left:36px;top:470px;max-width:250px">Eggs and greens. I'll keep the river calm 🌊</div>
+  <div class="say t-down" style="left:150px;top:600px;max-width:200px;font-size:15px;padding:10px 14px;transform:rotate(3deg)">Then a 10-min walk?</div>
+  <div class="back">${ic.chev}</div>
+  <div class="input"><span>Talk to Misty</span><div style="color:var(--mute)">${ic.mic}</div><div class="send">${ic.send}</div></div>`;
+}
+
+const screens=[
+  ['Home: the bloodstream crossroads', home(), '17:16'],
+  ['Water: the river (plasma rises as you drink)', water(), '17:17'],
+  ['Sleep: the brain at night (neurons are the stars)', sleep(), '22:40'],
+  ['Chat: Misty talks manga-style, anywhere in the world', chat(), '17:18']
+];
+document.getElementById('strip').innerHTML=screens.map(([c,h,t])=>`<div class="phone"><div class="screen"><div class="status"><span>${t}</span><span>62</span></div>${h}</div><div class="cap">${c}</div></div>`).join('');
+</script>
+</body>
+</html>

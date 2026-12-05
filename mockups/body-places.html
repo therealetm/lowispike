@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LOWiSPIKE: features open inside their body place (mockup)</title>
+<style>
+/* Throwaway mockup. Not loaded by the app. Places use the real colours and lines from body-world-regions.js. */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--text:#f2f6ff;--mute:#aab6d4;--line:rgba(255,255,255,.22);--font:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif}
+body{background:#04050b;color:var(--text);font-family:var(--font);padding:28px 0 60px}
+.intro{max-width:1300px;margin:0 auto;padding:0 24px}
+.intro h1{font-size:24px;font-weight:700;letter-spacing:-.02em}
+.intro p{color:#9aa6c2;font-size:15px;margin-top:6px;line-height:1.45;max-width:940px}
+.strip{display:flex;gap:26px;overflow-x:auto;padding:24px 24px 12px;max-width:1800px;margin:0 auto}
+.phone{flex:0 0 390px}
+.cap{font-size:13px;color:#8a96b4;text-align:center;margin-top:12px;font-weight:600;line-height:1.4}
+.screen{width:390px;height:844px;border-radius:46px;overflow:hidden;position:relative;box-shadow:0 0 0 10px #141826,0 30px 60px rgba(0,0,0,.6)}
+.status{position:absolute;top:0;left:0;right:0;height:54px;display:flex;justify-content:space-between;align-items:center;padding:0 30px;font-weight:600;font-size:16px;z-index:9}
+.world{position:absolute;inset:0;overflow:hidden}
+svg{display:block}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ONE chrome for every place: liquid glass */
+.back{position:absolute;top:62px;left:18px;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;z-index:8;
+  background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.28),rgba(255,255,255,.06) 60%);border:1px solid var(--line);backdrop-filter:blur(14px)}
+.tag{position:absolute;top:64px;left:50%;transform:translateX(-50%);z-index:8;display:flex;align-items:center;gap:8px;height:42px;padding:0 16px 0 8px;border-radius:999px;
+  background:rgba(255,255,255,.1);border:1px solid var(--line);backdrop-filter:blur(14px);white-space:nowrap}
+.tag i{width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,var(--hue) 55%);box-shadow:0 0 14px var(--hue)}
+.tag small{font-size:12px;color:var(--mute);font-weight:600}.tag b{font-size:15px}
+.glass{position:absolute;left:12px;right:12px;bottom:12px;border-radius:36px;padding:20px 18px 18px;z-index:7;
+  background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.05) 40%,rgba(8,12,28,.35));
+  border:1px solid rgba(255,255,255,.24);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 -10px 40px rgba(0,0,0,.25);backdrop-filter:blur(22px) saturate(1.3)}
+.title{font-size:26px;font-weight:700;letter-spacing:-.02em}
+.sub{color:var(--mute);font-size:14px;margin-top:2px}
+.row{display:flex;gap:8px}
+.big{font-size:52px;font-weight:800;letter-spacing:-.04em;line-height:1}
+.bar{height:8px;border-radius:9px;background:rgba(255,255,255,.14);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--hue);border-radius:9px;box-shadow:0 0 12px var(--hue)}
+.pick{flex:1;border-radius:22px;padding:12px 6px;text-align:center;background:rgba(255,255,255,.08);border:1px solid var(--line)}
+.pick b{display:block;font-size:16px;margin-top:4px}.pick small{color:var(--mute);font-size:12px}
+.pick .e{font-size:24px}
+.btn{height:56px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:17px;color:#0a0f1a;
+  background:linear-gradient(180deg,#fff,var(--hue) 160%);box-shadow:0 8px 26px color-mix(in srgb,var(--hue) 45%,transparent)}
+.chip{height:40px;padding:0 14px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px;flex:1;white-space:nowrap}
+.dot{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;background:rgba(255,255,255,.08)}
+.dot.on{background:var(--hue);color:#0a0f1a}.dot.today{border:2px solid var(--hue)}
+.bub{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-size:26px;position:relative;
+  background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.3),rgba(255,255,255,.05) 60%);border:1px solid var(--line)}
+.bub:after{content:"";position:absolute;right:2px;bottom:4px;width:10px;height:10px;border-radius:50%;background:#43e08d;box-shadow:0 0 0 2px #0b1a14}
+.act{display:grid;justify-items:center;gap:6px;font-size:13px;font-weight:600;flex:1}
+.act .c{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.1);border:1px solid var(--line)}
+.act.pri .c{background:linear-gradient(180deg,#fff,var(--hue) 160%);color:#0a0f1a;border:0;box-shadow:0 6px 20px color-mix(in srgb,var(--hue) 50%,transparent)}
+
+.bob{animation:bob 3.4s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-8px)}}
+.flow{animation:flow 7s linear infinite}@keyframes flow{to{transform:translateX(60px) rotate(30deg)}}
+.beat{animation:beat 1.2s ease-in-out infinite;transform-origin:center}@keyframes beat{0%,100%{transform:scale(1);opacity:.5}15%{transform:scale(1.06);opacity:.9}}
+.rise{animation:rise 5s linear infinite}@keyframes rise{from{transform:translateY(40px);opacity:0}30%{opacity:1}to{transform:translateY(-120px);opacity:0}}
+.pulse{animation:pulse 2.4s ease-in-out infinite}@keyframes pulse{50%{opacity:.4}}
+@media (prefers-reduced-motion:reduce){.bob,.flow,.beat,.rise,.pulse{animation:none}}
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>Every bubble opens inside its body place</h1>
+  <p>Tap a Home bubble and Misty flies to the place where that thing really happens in the body. The feature opens there, in one liquid-glass panel, while the place stays alive behind it. The panels hold the same content people know today. Colours, names and lines come from your real places in <code>body-world-regions.js</code>. These are painted stand-ins: the real thing would be your 3D scene behind the glass.</p>
+</div>
+<div class="strip" id="strip"></div>
+<script>
+const I = d => `<svg class="i" viewBox="0 0 24 24">${d}</svg>`;
+const ic = {
+  chev: I('<path d="M15 5l-7 7 7 7"/>'),
+  glass: I('<path d="M6 3h12l-1.5 18h-9z M7 9h10"/>'),
+  undo: I('<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>'),
+  cart: I('<path d="M3 4h2l2.5 11h11L21 7H6.5"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>'),
+  receipt: I('<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/>'),
+  pan: I('<circle cx="10" cy="10" r="7"/><circle cx="10" cy="10" r="2.5"/><path d="M15 15l6 6"/>'),
+  trophy: I('<path d="M8 4h8v6a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8"/>'),
+  play: '<svg width="18" height="18" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>'
+};
+let uid=0;
+function misty(size, mood='happy', tilt=0){
+  const id = 'm' + (uid++);
+  const eyes = mood === 'sleep'
+    ? '<path d="M46 60 q5 4 10 0M64 60 q5 4 10 0" stroke="#1a1f3a" stroke-width="2.6" fill="none" stroke-linecap="round"/>'
+    : '<circle cx="51" cy="59" r="3.6" fill="#1a1f3a"/><circle cx="69" cy="59" r="3.6" fill="#1a1f3a"/><circle cx="52.2" cy="57.8" r="1.2" fill="#fff"/><circle cx="70.2" cy="57.8" r="1.2" fill="#fff"/>';
+  const mouth = mood === 'sleep' ? '<ellipse cx="60" cy="68" rx="2.4" ry="1.6" fill="#1a1f3a"/>' : '<path d="M55 66 Q60 70 65 66" stroke="#1a1f3a" stroke-width="2.4" fill="none" stroke-linecap="round"/>';
+  return `<svg width="${size}" height="${size*1.25}" viewBox="0 0 120 150" style="transform:rotate(${tilt}deg);overflow:visible">
+  <defs>
+    <radialGradient id="${id}b" cx="40%" cy="30%" r="75%"><stop offset="0" stop-color="#ffffff" stop-opacity=".75"/><stop offset=".45" stop-color="#9ff0ff" stop-opacity=".35"/><stop offset="1" stop-color="#b48cff" stop-opacity=".55"/></radialGradient>
+    <linearGradient id="${id}t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9ff0ff" stop-opacity=".9"/><stop offset="1" stop-color="#ff8fd8" stop-opacity="0"/></linearGradient>
+    <filter id="${id}g"><feGaussianBlur stdDeviation="6"/></filter>
+  </defs>
+  <ellipse cx="60" cy="58" rx="46" ry="40" fill="#7fe6ff" opacity=".35" filter="url(#${id}g)"/>
+  <g stroke="url(#${id}t)" stroke-width="4" fill="none" stroke-linecap="round">
+    <path d="M30 80 C22 100 34 118 24 142"/><path d="M42 86 C38 106 50 120 42 148"/><path d="M54 88 C52 110 62 124 56 150"/>
+    <path d="M66 88 C70 110 60 124 66 150"/><path d="M78 86 C84 106 72 120 80 148"/><path d="M90 80 C98 100 86 118 96 142"/>
+  </g>
+  <g stroke="#ffd6f3" stroke-opacity=".6" stroke-width="1.6" fill="none"><path d="M48 88 C46 104 54 112 50 126"/><path d="M72 88 C74 104 66 112 70 126"/></g>
+  <path d="M14 70 C14 30 36 14 60 14 C84 14 106 30 106 70 C106 84 92 88 82 84 C74 90 66 86 60 88 C54 86 46 90 38 84 C28 88 14 84 14 70Z" fill="url(#${id}b)" stroke="#e9fbff" stroke-opacity=".8" stroke-width="2"/>
+  <circle cx="80" cy="38" r="11" fill="#a35cf2" opacity=".9"/><circle cx="80" cy="38" r="5" fill="#d9b8ff"/>
+  <ellipse cx="36" cy="44" rx="7" ry="3.4" fill="#ffb27a" opacity=".85" transform="rotate(-25 36 44)"/>
+  <ellipse cx="40" cy="74" rx="5" ry="2.6" fill="#ffb27a" opacity=".7" transform="rotate(20 40 74)"/>
+  <circle cx="90" cy="64" r="2.4" fill="#7dffb8"/><circle cx="30" cy="60" r="2" fill="#7dffb8"/><circle cx="62" cy="30" r="1.8" fill="#fff"/>
+  <ellipse cx="42" cy="30" rx="11" ry="5.5" fill="#fff" opacity=".7" transform="rotate(-20 42 30)"/>
+  <ellipse cx="60" cy="6" rx="18" ry="3.6" fill="none" stroke="#ffe39a" stroke-width="2.4" opacity=".9"/>
+  ${eyes}${mouth}
+  <ellipse cx="45" cy="65" rx="4.5" ry="2.6" fill="#ff9fc4" opacity=".7"/><ellipse cx="75" cy="65" rx="4.5" ry="2.6" fill="#ff9fc4" opacity=".7"/>
+</svg>`;
+}
+
+function rbc(x,y,s,rot,blur=0,op=1){return `<div class="flow" style="position:absolute;left:${x}px;top:${y}px;width:${s}px;height:${s*.62}px;filter:blur(${blur}px);opacity:${op};transform:rotate(${rot}deg)"><div style="width:100%;height:100%;border-radius:50%;background:radial-gradient(ellipse at 50% 45%,#7a1028 0 22%,#d83a5a 40%,#ff7a8c 62%,#a81a38 82%);box-shadow:inset 0 -4px 8px rgba(60,0,20,.5)"></div></div>`}
+const tag=(organ,tissue,h)=>`<div class="tag" style="--hue:${h}"><i></i><div><small>${organ}</small><br><b>${tissue}</b></div></div>`;
+const back=`<div class="back">${ic.chev}</div>`;
+
+/* WATER at the HEART: hue #f14770, bg #1a0612, fog #240a18. "Inside the pump. Feel the calm beat around you." */
+function heart(){
+  let beams='';for(let k=0;k<9;k++){const x=-20+k*52,w=26+(k%3)*10,h=260+(k%4)*50;
+    beams+=`<path d="M${x} -20 C${x+30} ${h*.4} ${x-20} ${h*.7} ${x+10} ${h}" stroke="#f14770" stroke-opacity="${.12+(k%3)*.06}" stroke-width="${w}" fill="none" stroke-linecap="round"/>`;}
+  return `<div class="world" style="--hue:#f14770;background:radial-gradient(70% 45% at 50% 35%,#5a1430,#240a18 55%,#1a0612)">
+    <svg width="390" height="844" style="position:absolute;inset:0">${beams}
+      <circle class="beat" cx="195" cy="300" r="150" fill="none" stroke="#f14770" stroke-opacity=".5" stroke-width="2"/>
+      <circle class="beat" style="animation-delay:.15s" cx="195" cy="300" r="190" fill="none" stroke="#f14770" stroke-opacity=".25" stroke-width="1.5"/>
+    </svg>
+    ${rbc(20,180,64,-15,2,.75)}${rbc(290,150,52,25,3,.6)}${rbc(300,330,70,-30,0,.9)}${rbc(40,380,48,30,1,.8)}${rbc(170,120,34,0,5,.4)}
+    <div class="bob" style="position:absolute;left:135px;top:200px">${misty(120)}</div>
+  </div>${back}${tag('Heart','Ventricle','#f14770')}
+  <div class="glass" style="--hue:#ff8fb0">
+    <div class="row" style="align-items:flex-end;justify-content:space-between">
+      <div><div class="title">Water</div><div class="sub">Blood is mostly water</div></div>
+      <div style="text-align:right"><span class="big">3</span><span style="font-size:22px;font-weight:700;color:var(--mute)">/6</span><div class="sub">glasses · ≈ 0.8 l</div></div>
+    </div>
+    <div class="bar" style="margin:14px 0 16px"><i style="width:50%"></i></div>
+    <div class="row">
+      <div class="pick"><div class="e">💧</div><b>10 sips</b><small>½ glass</small></div>
+      <div class="pick" style="border-color:#ff8fb0;background:rgba(255,143,176,.16)"><div class="e">🥛</div><b>A glass</b><small>250 ml</small></div>
+      <div class="pick"><div class="e">🍶</div><b>A bottle</b><small>0.75 l</small></div>
+    </div>
+    <div class="row" style="margin-top:14px;align-items:flex-end;justify-content:space-between;height:46px">
+      ${[3,1,0,0,0,2,3].map((v,i)=>`<div style="flex:1;text-align:center;font-size:11px;color:${i==6?'#fff':'var(--mute)'}"><div style="margin:0 auto 4px;width:22px;height:${4+v*9}px;border-radius:6px;background:${i==6?'#ff8fb0':'rgba(255,255,255,.18)'}"></div>${'SMTWTFS'[i]}</div>`).join('')}
+    </div>
+    <div class="row" style="margin-top:14px"><div class="chip">${ic.undo}&nbsp;Undo last</div><div class="chip">Bottle size · 0.75 l</div></div>
+  </div>`;
+}
+
+/* KITCHEN at the GUT: hue #2ef8b6, bg #041611, fog #07201a. "A forest of villi that takes in your food." */
+function gut(){
+  let villi='';for(let k=0;k<13;k++){const x=-10+k*32+(k%2)*8,h=170+((k*37)%90),w=26+(k%3)*6,top=430-h;
+    villi+=`<path d="M${x} 470 L${x} ${top+w/2} a${w/2} ${w/2} 0 0 1 ${w} 0 L${x+w} 470Z" fill="url(#vg)" opacity="${.55+(k%3)*.15}"/>
+            <circle cx="${x+w/2}" cy="${top+w/2}" r="${w/2.6}" fill="#2ef8b6" opacity=".55" class="pulse" style="animation-delay:${k*.2}s"/>`;}
+  let dots='';for(let k=0;k<14;k++)dots+=`<div class="rise" style="position:absolute;left:${20+k*26}px;top:${300+(k*53)%120}px;width:${4+k%3*2}px;height:${4+k%3*2}px;border-radius:50%;background:${k%3?'#fff3b0':'#9ffbe0'};box-shadow:0 0 8px #2ef8b6;animation-delay:${k*.35}s"></div>`;
+  return `<div class="world" style="--hue:#2ef8b6;background:radial-gradient(80% 45% at 50% 25%,#0e3b2e,#07201a 55%,#041611)">
+    <svg width="390" height="844" style="position:absolute;inset:0"><defs><linearGradient id="vg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5affd0"/><stop offset="1" stop-color="#05332a"/></linearGradient></defs>${villi}</svg>
+    ${dots}
+    <div class="bob" style="position:absolute;left:140px;top:140px">${misty(110)}</div>
+  </div>${back}${tag('Gut','Villi','#2ef8b6')}
+  <div class="glass" style="--hue:#5affd0">
+    <div class="row" style="justify-content:space-between;align-items:flex-start">
+      <div><div class="title">My kitchen</div><div class="sub">In your kitchen now</div></div>
+      <div class="chip" style="flex:none">€422.89 /mo</div>
+    </div>
+    <div class="big" style="margin-top:6px">€34.58</div>
+    <div class="row" style="margin-top:14px;justify-content:space-between">
+      ${['🥚','🫑','🥑','🥦','🧀','🍅'].map(e=>`<div class="bub">${e}</div>`).join('')}
+    </div>
+    <div class="sub" style="text-align:center;margin-top:8px">Fridge €22.99 · Pantry €11.59 · tap to see all</div>
+    <div class="row" style="margin-top:16px">
+      <div class="act"><div class="c">${ic.cart}</div>Market</div>
+      <div class="act"><div class="c">${ic.receipt}</div>Receipt</div>
+      <div class="act pri"><div class="c">${ic.pan}</div>Cook</div>
+      <div class="act"><div class="c">${ic.trophy}</div>Challenge</div>
+    </div>
+  </div>`;
+}
+
+/* MOVE at the MUSCLES: hue #9feb25, bg #0b1405, fog #101c08. "Long fibres full of tiny power plants." */
+function muscle(){
+  let fib='';for(let k=0;k<8;k++){const y=90+k*48,o=.25+(k%3)*.12;
+    fib+=`<rect x="-40" y="${y}" width="470" height="40" rx="20" fill="url(#mf)" opacity="${o}" transform="rotate(-8 195 ${y})"/>`;}
+  let mito='';[[60,170],[250,140],[300,300],[110,330],[200,230],[30,260]].forEach(([x,y],k)=>{
+    mito+=`<g class="pulse" style="animation-delay:${k*.4}s" transform="translate(${x} ${y}) rotate(${-8+k*12})"><ellipse rx="26" ry="12" fill="#2a4a0a" stroke="#9feb25" stroke-width="2"/><path d="M-16 0 q4 -8 8 0 t8 0 t8 0 t8 0" stroke="#d6ff7a" stroke-width="1.6" fill="none"/><ellipse rx="34" ry="18" fill="#9feb25" opacity=".18"/></g>`;});
+  return `<div class="world" style="--hue:#9feb25;background:radial-gradient(80% 45% at 50% 30%,#22380c,#101c08 55%,#0b1405)">
+    <svg width="390" height="844" style="position:absolute;inset:0"><defs><pattern id="st" width="10" height="40" patternUnits="userSpaceOnUse"><rect width="5" height="40" fill="#d6ff7a" opacity=".35"/></pattern>
+      <linearGradient id="mf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b8ff4a"/><stop offset="1" stop-color="#3d6612"/></linearGradient></defs>
+      ${fib}<g opacity=".5">${[0,1,2,3,4,5,6,7].map(k=>`<rect x="-40" y="${90+k*48}" width="470" height="40" fill="url(#st)" transform="rotate(-8 195 ${90+k*48})"/>`).join('')}</g>${mito}</svg>
+    <div class="bob" style="position:absolute;left:140px;top:130px">${misty(110)}</div>
+  </div>${back}${tag('Muscles','Muscle fibres','#9feb25')}
+  <div class="glass" style="--hue:#c4ff6a">
+    <div class="row" style="justify-content:space-between;align-items:center">
+      <div><div class="title">Move</div><div class="sub">Tiny power plants burn the sugar</div></div>
+      <div style="text-align:right"><span class="big" style="font-size:40px">0</span><span style="color:var(--mute);font-weight:700">/24 min</span></div>
+    </div>
+    <div class="row" style="margin-top:12px;justify-content:space-between">${['S','M','T','W','T','F','S'].map((d,i)=>`<div class="dot ${[0,3,4].includes(i)?'on':''} ${i==6?'today':''}">${d}</div>`).join('')}</div>
+    <div class="sub" style="margin:16px 0 8px">Steps today: check your step counter, then tap one</div>
+    <div class="row">
+      <div class="pick"><b>Casual</b><small>under 5k</small></div>
+      <div class="pick"><b>Steady</b><small>5k–10k</small></div>
+      <div class="pick"><b>Epic</b><small>10k+</small></div>
+    </div>
+    <div class="btn" style="margin-top:16px">${ic.play}&nbsp;Start my day · 24 min</div>
+    <div class="row" style="margin-top:12px">${['Bed 5','Chair 3','Wall 5','Walk 9'].map(t=>`<div class="chip">${t}</div>`).join('')}</div>
+  </div>`;
+}
+
+const screens=[
+  ['Water opens at the Heart<br><span style="font-weight:400">tap the 3/6 bubble → Misty flies into the pump</span>',heart(),'17:17'],
+  ['Kitchen opens in the Gut<br><span style="font-weight:400">tap the cart bubble → food flows up into the villi</span>',gut(),'17:16'],
+  ['Move opens in the Muscles<br><span style="font-weight:400">tap the run bubble → the power plants light up</span>',muscle(),'17:17']
+];
+document.getElementById('strip').innerHTML=screens.map(([c,h,t])=>`<div class="phone"><div class="screen"><div class="status"><span>${t}</span><span>60</span></div>${h}</div><div class="cap">${c}</div></div>`).join('');
+</script>
+</body>
+</html>

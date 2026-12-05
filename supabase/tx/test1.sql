@@ -1,6 +1,3 @@
--- one-off test (5 Dec 2026): one short YouTube video + the 2 newest videos of one channel, owned by the app owner.
-with o as (select user_id from public.app_admins order by user_id limit 1),
-j1 as (insert into public.tx_jobs (owner, kind, source, want, status, total, note) select user_id, 'links', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 1, 'working', 1, 'test' from o returning id),
-i1 as (insert into public.tx_items (job, pos, platform, url, vid) select id, 1, 'youtube', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'dQw4w9WgXcQ' from j1 returning job),
-j2 as (insert into public.tx_jobs (owner, kind, source, title, want, status, note) select user_id, 'channel', 'https://www.youtube.com/@mkbhd', '@mkbhd (test)', 2, 'listing', 'test' from o returning id)
-select (select count(*) from public.app_admins) admins, (select id from j1) j1, (select id from j2) j2;
+select j.title, j.kind, j.status, j.total, j.done, j.failed, j.note, (select json_agg(json_build_object('t', left(i.title,60), 'st', i.status, 'how', i.how, 'secs', i.secs, 'next', i.next_at, 'len', length(i.text), 'head', left(i.text,120), 'err', left(i.error,160)) order by i.pos) from public.tx_items i where i.job = j.id) items,
+ (select row_to_json(c) from (select wait_until, wait_kind, busy_until from public.tx_cfg) c) cfg
+from public.tx_jobs j order by j.created_at;

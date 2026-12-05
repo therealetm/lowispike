@@ -266,7 +266,7 @@ async function tick() {
       const job = (await db("tx_jobs?status=in.(listing,working)&order=created_at.asc,id.asc&limit=1"))?.[0]; if (!job) break;
       if (job.status === "listing") { await list(job, t0); continue; }
       const it = (await db("tx_items?job=eq." + job.id + "&status=eq.pending&order=pos.asc&limit=1"))?.[0];
-      if (!it) { const c = await recount(job.id); await patchJob(job.id, { status: "done", note: "", ...c }); continue; }
+      if (!it) { const c = await recount(job.id); await patchJob(job.id, { status: "done", note: "", total: c.total, done: c.done, failed: c.failed }); continue; }
       const r = await step(it, job);
       const c = await recount(job.id); await patchJob(job.id, { total: c.total, done: c.done, failed: c.failed });
       if (r === "wait") return;

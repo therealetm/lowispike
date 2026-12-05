@@ -230,26 +230,42 @@ async function step(it: any, job: any): Promise<"ok" | "wait"> {
   await patchItem(it.id, { status: "done", how: "spoken", text: g.text || (caption ? "" : ""), error: g.text ? "" : "Nobody speaks in this video." });
   return "ok";
 }
+/* YouTube videos this owner already has written down (or waiting in another job), so a channel asked for again goes on to the next ones */
+async function haveVids(owner: string, job: string) {
+  const jobs: { id: string }[] = await db("tx_jobs?owner=eq." + owner + "&id=neq." + job + "&select=id");
+  const set = new Set<string>();
+  for (let i = 0; i < jobs.length; i += 100) {
+    const ids = jobs.slice(i, i + 100).map((j) => j.id).join(",");
+    for (let off = 0; ; off += 1000) {
+      const rows: { vid: string }[] = await db("tx_items?job=in.(" + ids + ")&platform=eq.youtube&status=in.(done,pending)&select=vid&order=id.asc&limit=1000&offset=" + off);
+      for (const r of rows) if (r.vid) set.add(r.vid);
+      if (rows.length < 1000) break;
+    }
+  }
+  return set;
+}
 async function list(job: any, t0: number) {
   let token = job.cursor || "", title = job.title, n: number = (await recount(job.id)).total;
-  const want = job.want > 0 ? job.want : ALL;
+  const want = job.want > 0 ? job.want : ALL, have = await haveVids(job.owner, job.id), sk = { n: Number(job.skipped) || 0 };
   if (!token) {
     let browseId = "";
     if (job.kind === "playlist") browseId = "VL" + (/list=([\w-]+)/.exec(job.source) || [])[1];
     else { const c = await ytChannel(job.source); if (!c.id) { await patchJob(job.id, { status: "done", note: "YouTube did not show this channel." }); return; } browseId = "VLUU" + c.id.slice(2); title = title || c.title; }
     const j = await ytBrowse({ browseId });
     if (job.kind === "playlist" && !title) title = clip(j?.header?.pageHeaderRenderer?.pageTitle || j?.metadata?.playlistMetadataRenderer?.title, 200);
-    const v = ytVideos(j); n = await addItems(job.id, v.res, n, want); token = v.token;
+    const v = ytVideos(j); n = await addItems(job.id, v.res, n, want, have, sk); token = v.token;
   }
   while (token && n < want && Date.now() - t0 < WALL - 30_000) {
-    const v = ytVideos(await ytBrowse({ continuation: token })); const before = n; n = await addItems(job.id, v.res, n, want);
+    const v = ytVideos(await ytBrowse({ continuation: token })); const before = n; n = await addItems(job.id, v.res, n, want, have, sk);
     token = v.token; if (n === before && !v.res.length) break;
   }
   const more = !!token && n < want;
-  await patchJob(job.id, { title: title || job.title, cursor: more ? token : null, total: n, status: more ? "listing" : n ? "working" : "done", note: more ? n + " videos found so far" : n ? "" : "No videos found." });
+  await patchJob(job.id, { title: title || job.title, cursor: more ? token : null, total: n, skipped: sk.n, status: more ? "listing" : n ? "working" : "done", note: more ? n + " videos found so far" : n ? "" : sk.n ? "Every video here is already done." : "No videos found." });
 }
-async function addItems(job: string, vids: { vid: string; title: string; secs: number | null }[], have: number, want: number) {
-  const rows = vids.slice(0, Math.max(0, want - have)).map((v, i) => ({ job, pos: have + i + 1, platform: "youtube", vid: v.vid, url: "https://www.youtube.com/watch?v=" + v.vid, title: v.title, secs: v.secs }));
+async function addItems(job: string, all: { vid: string; title: string; secs: number | null }[], have: number, want: number, done: Set<string>, sk: { n: number }) {
+  const vids: typeof all = [];
+  for (const v of all) { if (have + vids.length >= want) break; if (done.has(v.vid)) sk.n++; else vids.push(v); }
+  const rows = vids.map((v, i) => ({ job, pos: have + i + 1, platform: "youtube", vid: v.vid, url: "https://www.youtube.com/watch?v=" + v.vid, title: v.title, secs: v.secs }));
   if (rows.length) await db("tx_items?on_conflict=job,url", { method: "POST", body: rows, prefer: "resolution=ignore-duplicates,return=minimal" });
   return have + rows.length;
 }
@@ -307,7 +323,7 @@ Deno.serve(async (req) => {
       return out(req, 200, { ok: true, jobs: made, profiles: p.profiles });
     }
     if (body.action === "list") {
-      const jobs = await db("tx_jobs?owner=eq." + owner + "&order=created_at.desc&limit=40&select=id,kind,source,title,want,status,total,done,failed,note,created_at,updated_at");
+      const jobs = await db("tx_jobs?owner=eq." + owner + "&order=created_at.desc&limit=40&select=id,kind,source,title,want,status,total,done,failed,skipped,note,created_at,updated_at");
       const cfg = (await db("tx_cfg?id=eq.1&select=wait_until,wait_kind,busy_until"))?.[0] || {};
       const ids = jobs.filter((j: any) => j.failed > 0).map((j: any) => j.id);
       const failed = ids.length ? await db("tx_items?job=in.(" + ids.join(",") + ")&status=eq.failed&select=job,title,url,error&order=pos.asc&limit=300") : [];

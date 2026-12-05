@@ -1,1 +1,1 @@
-supabase/tx/test1.sql
+supabase/tx/tx_skipped_20261205.sql

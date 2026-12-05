@@ -316,6 +316,22 @@ html.vm-fs-on,html.vm-fs-on body{overflow:hidden!important;overscroll-behavior:n
 .ap-vw{display:block;width:100%;max-width:360px;margin:10px auto 0}
 .vw-in{display:flex;gap:8px;margin:12px 0 6px}.vw-in input,.vw-any input{flex:1;min-width:0;min-height:46px;border-radius:14px;border:1px solid var(--line2);background:rgba(255,255,255,.06);color:var(--ink);font:inherit;font-size:16px;padding:0 14px}
 .vw-st{margin:8px 0;color:var(--ink);font-weight:600}.vw-warn{margin:10px 0}
+/* 4 Dec 2026: one box for every link + the owner's transcription queue */
+.vw-in2 textarea{flex:1;min-width:0;min-height:52px;max-height:160px;border-radius:14px;border:1px solid var(--line2);background:rgba(255,255,255,.06);color:var(--ink);font:inherit;font-size:16px;line-height:1.4;padding:12px 14px;resize:vertical}
+.vw-det{margin:2px 0 8px;color:var(--acc2);font-weight:650;font-size:14px}.vw-want{margin:6px 0 10px}.vw-want b{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+.vw-go{display:block;width:100%;margin:8px 0 4px}
+.vw-spin{display:inline-block;width:14px;height:14px;margin:0 8px -2px 0;border-radius:50%;border:2px solid rgba(191,230,255,.25);border-top-color:var(--acc2);animation:vwspin .8s linear infinite}
+@keyframes vwspin{to{transform:rotate(360deg)}}
+.vw-jh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:22px 0 4px}.vw-jh .note{font-size:12px}
+.vw-job{margin:10px 0;padding:12px 14px;border-radius:16px;border:1px solid var(--line2);background:rgba(255,255,255,.04)}.vw-job.on{border-color:var(--line)}
+.vw-jt{display:flex;justify-content:space-between;gap:10px}.vw-jt b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.vw-jt .note{flex:none;font-size:12px}
+.vw-bar{position:relative;height:6px;margin:10px 0 6px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden}.vw-bar i{display:block;height:100%;border-radius:9px;background:var(--acc);transition:width .4s}
+.vw-bar.run:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(191,230,255,.35),transparent);animation:vwrun 1.4s linear infinite}
+@keyframes vwrun{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+.vw-jl{margin:2px 0;font-size:13px}.vw-now{margin:6px 0;font-size:13px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vw-wait{margin:6px 0;font-size:13px;color:#ffd58a}
+.vw-jb{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.vw-jb .pill[disabled]{opacity:.75}
+.vw-why{margin-top:8px;font-size:13px}.vw-why summary{cursor:pointer;color:var(--muted)}.vw-why p{margin:6px 0}.vw-why a{color:var(--acc2);word-break:break-all}
+@media (prefers-reduced-motion:reduce){.vw-spin,.vw-bar.run:after{animation:none}}
 .vw-who{display:flex;align-items:center;gap:10px;margin:14px 0 4px}.vw-who img{width:44px;height:58px;object-fit:cover;border-radius:8px}
 .vw-b{margin:14px 0;padding:12px 14px;border-radius:16px;border:1px solid var(--line2);background:rgba(255,255,255,.04)}
 .vw-bh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}.vw-tx{margin:0;white-space:pre-wrap;font-size:16px;line-height:1.45;-webkit-user-select:text;user-select:text}
@@ -698,6 +714,11 @@ html,body{overflow-x:clip!important}
      strategy with Read more. Neither gets the play button or the TikTok link. */
   var FULL = false, SK = (location.search.match(/[?&]s=([a-f0-9]{32,80})(?:&|$)/) || [])[1] || '', SHARED = false, SHTK = '';
   function LVL() { return FULL ? 'full' : DOC && DOC.level === 'share' ? 'share' : 'over'; }
+  /* 4 Dec 2026: the owner's transcription queue (video-words.js, supabase/functions/tx) */
+  function tx(payload) {
+    return tok().then(function (tk) { return fetch(SBURL + '/functions/v1/tx', {method: 'POST', headers: {'Content-Type': 'application/json', apikey: PUBKEY, Authorization: 'Bearer ' + tk}, body: JSON.stringify(payload)}); })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || !j.ok) { var er = new Error(j && j.error || 'failed'); er.data = j; throw er; } return j; }); });
+  }
   function tok() { var tk = PUBKEY; try { tk = (SB ? null : JSON.parse(localStorage.getItem('lowi.auth') || 'null').access_token) || tk; } catch (e) {}
     return SB ? SB.auth.getSession().then(function (r) { return r && r.data && r.data.session ? r.data.session.access_token : PUBKEY; }).catch(function () { return PUBKEY; }) : Promise.resolve(tk); }
   function rest(path, tk, body) { return fetch(SBURL + '/rest/v1/' + path, body ? {method: 'POST', headers: {apikey: PUBKEY, Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json'}, body: body, cache: 'no-store'} : {headers: {apikey: PUBKEY, Authorization: 'Bearer ' + tk}, cache: 'no-store'}).then(function (r) { return r.ok ? r.json() : null; }); }
@@ -891,7 +912,7 @@ html,body{overflow-x:clip!important}
   $('#back').addEventListener('click', function (e) { try { if (D.referrer && new URL(D.referrer).origin === location.origin && history.length > 1) { e.preventDefault(); history.back(); } } catch (x) {} });
   D.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if ($('#dlg').classList.contains('on')) dlgClose(); else if (OPEN) close(); } else if (OPEN && e.key === 'ArrowRight') step(1); else if (OPEN && e.key === 'ArrowLeft') step(-1); });
   /* 22 Nov 2026: Studio > Profile (studio/accounts.js) uses these */
-  window.STUDIO = {lists: lists, t: t, L: L, esc: esc, $: $, cover: cover, fmtViews: fmtViews, hue: hue, EYE: EYE, toast: toast, dlg: dlg, dlgClose: dlgClose, ai: ai, render: render, sw: function () { return SW; }, tab: function () { return TAB; }, setTab: function (k) { TAB = k; render(); }, sb: function () { return SB; }};
+  window.STUDIO = {lists: lists, t: t, L: L, esc: esc, $: $, cover: cover, fmtViews: fmtViews, hue: hue, EYE: EYE, toast: toast, dlg: dlg, dlgClose: dlgClose, ai: ai, tx: tx, render: render, sw: function () { return SW; }, tab: function () { return TAB; }, setTab: function (k) { TAB = k; render(); }, sb: function () { return SB; }};
   function fromHash() { var id = decodeURIComponent((location.hash || '').slice(1)); if (!id) { if (OPEN) close(true); return; } var inS = SW.some(function (x) { return x.id === id; }), inA = AG.some(function (x) { return x.id === id; }); if (!inS && !inA) return; if (TAB !== 'profile' || !inS) TAB = inS ? 'swipe' : 'agent'; render(); open(id, true); }
   window.addEventListener('popstate', fromHash);
   window.StudioMemberReady = function () { var was = FULL; return loadDoc().then(loadFull).then(function () { if (DATA && FULL !== was) { rebuild(); render(); if (OPEN) open(OPEN.id, true); } }); };   /* 3 Dec 2026: member.js, after a payment or a free pass */
@@ -907,7 +928,7 @@ html,body{overflow-x:clip!important}
 <script src="spoken-edit.js?v=2"></script>
 <script src="spoken.js?v=20"></script>
 <script src="ai-media.js?v=2"></script>
-<script src="video-words.js?v=1"></script>
+<script src="video-words.js?v=2"></script>
 <script src="ai-use.js?v=1"></script>
 <script src="video-machine.js?v=23"></script>
 <script src="../home-back.js"></script>

@@ -96,8 +96,17 @@ async function voicePiece(models, text) {
     if (!r.ok) { last = r; continue; }
     const part = (r.j?.candidates?.[0]?.content?.parts || []).find((p) => p.inlineData && p.inlineData.data);
     if (!part) { last = { ok: false, kind: "fail" }; continue; }
-    const rate = Number((/rate=(\d+)/.exec(part.inlineData.mimeType || "") || [0, 24000])[1]) || 24000;
-    return { ok: true, model, pcm: b64d(part.inlineData.data), rate };
+    let rate = Number((/rate=(\d+)/.exec(part.inlineData.mimeType || "") || [0, 24000])[1]) || 24000;
+    let pcm = b64d(part.inlineData.data);
+    // some voice models send a whole WAV file, not bare samples: take only its samples, or the header clicks inside the joined note
+    if (pcm.length > 44 && pcm[0] === 82 && pcm[1] === 73 && pcm[2] === 70 && pcm[3] === 70) {
+      const dv = new DataView(pcm.buffer, pcm.byteOffset, pcm.byteLength); let o = 12;
+      while (o + 8 <= pcm.length) { const id = String.fromCharCode(pcm[o], pcm[o + 1], pcm[o + 2], pcm[o + 3]), n = dv.getUint32(o + 4, true);
+        if (id === "fmt ") rate = dv.getUint32(o + 12, true) || rate;
+        if (id === "data") { pcm = pcm.subarray(o + 8, Math.min(pcm.length, o + 8 + n)); break; }
+        o += 8 + n + (n % 2); }
+    }
+    return { ok: true, model, pcm, rate };
   }
   return last;
 }

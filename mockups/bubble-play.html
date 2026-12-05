@@ -80,7 +80,7 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 /* Direction: your Home bubbles everywhere. Soft jelly bubbles that wobble, never hard circles.
    Black, silver, gold. Galaxy colour only as liquid energy filling a bubble. */
 :root{--ink:#eef0f4;--mute:#9a9fab;--gold:#e2bd62;--gold2:#a77b25;--silver:215,222,235;--sans:"Inter",-apple-system,"SF Pro Display",sans-serif;
-  --galaxy:radial-gradient(40% 30% at 30% 30%,rgba(255,120,220,.75),transparent 70%),radial-gradient(35% 28% at 68% 42%,rgba(40,210,255,.7),transparent 70%),radial-gradient(30% 25% at 45% 60%,rgba(255,214,120,.45),transparent 70%),linear-gradient(180deg,#7b5cff 0%,#3b2fb8 45%,#121a5c 100%)}
+  --galaxy:radial-gradient(40% 30% at 32% 22%,rgba(255,255,255,.7),transparent 70%),linear-gradient(180deg,#ffffff 0%,#e6e9f0 40%,#b9bfcc 100%)}
 body{background:#000;font-family:var(--sans)}
 .screen{--hue:#e2bd62;background:radial-gradient(120% 70% at 50% 40%,#16171c,#050506 75%)!important;box-shadow:0 0 0 10px #1b1c20,0 0 0 11px rgba(226,189,98,.25),0 30px 60px rgba(0,0,0,.6)}
 .screen>.world{opacity:.1!important;filter:grayscale(1) blur(2px)}
@@ -142,7 +142,7 @@ body{background:#000;font-family:var(--sans)}
 .screen[data-a="sleep"]{--lq:radial-gradient(1px 1px at 30% 40%,#fff,transparent),radial-gradient(1.2px 1.2px at 64% 55%,#fff,transparent),radial-gradient(1px 1px at 48% 70%,#fff,transparent),radial-gradient(40% 30% at 60% 45%,rgba(120,150,255,.6),transparent 70%),linear-gradient(180deg,#9fb0ff 0%,#4b47c4 35%,#1b1d6e 70%,#070a2c 100%)}
 .screen[data-a="move"]{--lq:radial-gradient(30% 20% at 35% 25%,rgba(255,255,255,.55),transparent 70%),linear-gradient(180deg,#f2ffc2 0%,#a9ec4a 38%,#4f9a14 75%,#1f4706 100%)}
 .screen[data-a="kitchen"]{--lq:radial-gradient(30% 20% at 35% 25%,rgba(255,255,255,.5),transparent 70%),linear-gradient(180deg,#d4ffe9 0%,#55dba6 38%,#14845c 75%,#06402b 100%)}
-.screen[data-a="spirit"],.screen[data-a="studio"]{--lq:radial-gradient(1px 1px at 30% 30%,#fff,transparent),radial-gradient(1.2px 1.2px at 62% 40%,#fff,transparent),radial-gradient(40% 30% at 30% 35%,rgba(255,120,220,.7),transparent 70%),radial-gradient(35% 28% at 68% 50%,rgba(40,210,255,.65),transparent 70%),radial-gradient(30% 25% at 45% 65%,rgba(255,214,120,.45),transparent 70%),linear-gradient(180deg,#7b5cff 0%,#3b2fb8 45%,#121a5c 100%)}
+.screen[data-a="spirit"],.screen[data-a="studio"]{--lq:radial-gradient(40% 30% at 32% 22%,rgba(255,255,255,.7),transparent 70%),linear-gradient(180deg,#ffffff 0%,#e6e9f0 40%,#b9bfcc 100%)}
 [style*="--hue:#ff6f95"]{--lq:radial-gradient(30% 20% at 35% 25%,rgba(255,255,255,.55),transparent 70%),linear-gradient(180deg,#d6f2ff 0%,#5cc3ff 35%,#1667d8 75%,#0a2f78 100%)}
 [style*="--hue:#ffa654"]{--lq:radial-gradient(30% 20% at 35% 25%,rgba(255,255,255,.35),transparent 70%),linear-gradient(180deg,rgba(255,196,140,.85) 0%,rgba(214,116,52,.8) 45%,rgba(120,48,18,.85) 100%)}
 [style*="--hue:#f5df45"]{--lq:radial-gradient(30% 20% at 35% 25%,rgba(255,255,255,.55),transparent 70%),linear-gradient(180deg,#fff4cc 0%,#ecc867 38%,#b98a2c 75%,#6d4b10 100%)}
@@ -258,13 +258,13 @@ body{background:#000;font-family:var(--sans)}
 .tabs{position:relative;isolation:isolate}
 .tabs span.on{background:none!important;box-shadow:none!important}
 .tabs .liqtab{position:absolute;top:4px;bottom:4px;border-radius:999px;z-index:-1;pointer-events:none;
-  background:radial-gradient(40% 60% at 30% 20%,rgba(255,255,255,.45),transparent 70%),var(--lq,linear-gradient(180deg,#c7d0e6,#7d88a8));
+  background:radial-gradient(40% 60% at 30% 20%,rgba(255,255,255,.45),transparent 70%),radial-gradient(40% 30% at 32% 22%,rgba(255,255,255,.8),transparent 70%),linear-gradient(180deg,#ffffff 0%,#e6e9f0 40%,#b9bfcc 100%);
   box-shadow:inset 0 1.5px 2px rgba(255,255,255,.6),inset 0 -3px 6px rgba(0,0,0,.25),0 4px 14px rgba(0,0,0,.3);opacity:.9}
 .tabs span{position:relative;z-index:1;cursor:pointer}
-.tabs span.on{color:#fff!important;text-shadow:0 1px 3px rgba(0,0,0,.4)}
+.tabs span.on{color:#0b0c10!important;text-shadow:none}
 /* tap: a quick flood of liquid inside the button */
 .fx{position:absolute;left:-10%;right:-10%;bottom:-10%;height:0;border-radius:45% 55% 0 0/30% 35% 0 0;pointer-events:none;z-index:0;
-  background:radial-gradient(40% 30% at 30% 20%,rgba(255,255,255,.45),transparent 70%),var(--lq,linear-gradient(180deg,#e9d39a,#b98b31))}
+  background:radial-gradient(40% 30% at 32% 22%,rgba(255,255,255,.7),transparent 70%),linear-gradient(180deg,#ffffff 0%,#e6e9f0 40%,#b9bfcc 100%);opacity:.85}
 .cap2>span,.o>.in{position:relative;z-index:2}
 /* galaxy bubbles you can pop */
 .gb{position:absolute;border-radius:50%;pointer-events:auto;cursor:pointer;
@@ -408,8 +408,8 @@ function galaxyW(){
 }
 function spiritW(){
   const pts=[[40,130],[110,90],[200,120],[290,80],[350,150],[80,220],[170,200],[260,230],[330,250],[30,300],[140,290],[220,320],[310,330]];
-  const cols=['#2ef8b6','#9feb25','#a8e0ff','#f8ea40','#f14770','#b48cff','#1cf7f9','#e78631'];
-  let th='';pts.forEach((p,i)=>{const q=pts[(i*5+3)%pts.length];th+=`<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="#c9b8ff" stroke-opacity=".22" stroke-width="1.2"/>`;});
+  const cols=['#2ef8b6','#9feb25','#a8e0ff','#f8ea40','#f14770','#c9d2e6','#1cf7f9','#e78631'];
+  let th='';pts.forEach((p,i)=>{const q=pts[(i*5+3)%pts.length];th+=`<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="#c9d2e6" stroke-opacity=".22" stroke-width="1.2"/>`;});
   let b='';pts.forEach((p,i)=>{b+=`<circle cx="${p[0]}" cy="${p[1]}" r="${7+i%3*3}" fill="${cols[i%8]}" opacity=".85"/><circle cx="${p[0]-2}" cy="${p[1]-2}" r="2.5" fill="#fff" opacity=".8"/><circle cx="${p[0]}" cy="${p[1]}" r="${16+i%3*3}" fill="${cols[i%8]}" opacity=".12"/>`;});
   let st='';for(let k=0;k<70;k++)st+=`<circle cx="${(k*53)%390}" cy="${(k*97)%360}" r="${k%7?0.8:1.6}" fill="#fff" opacity="${.3+k%4*.15}"/>`;
   return `<div class="world" style="background:radial-gradient(80% 40% at 50% 20%,#261a52,#0f0b26 55%,#07061a)"><svg width="390" height="844" style="position:absolute;inset:0">${st}${th}${b}</svg></div>`;
@@ -443,7 +443,7 @@ const cp=(inner,cls='')=>`<div class="cap2 ${cls}"><span style="display:flex;ali
 const it=(orb,b,s,v='')=>`<div class="row">${orb}<div class="t f1"><b>${b}</b>${s?`<small>${s}</small>`:''}</div>${v?`<div class="v">${v}</div>`:''}</div>`;
 const hd=(title,place,r='',l=true)=>`<div class="hd">${l?`<div class="l">${o(ic.chev,46)}</div>`:''}<div class="tt">${title}${place?`<small>${place}</small>`:''}</div>${r?`<div class="r">${r}</div>`:''}</div>`;
 const S=(hue,world,body,t='17:17',o2={})=>`<div class="screen" data-a="${Object.keys(H).find(k=>H[k]===hue)||'spirit'}" style="--hue:${hue};${o2.st||''}">${galaxyW()}<div class="status"><span>${t}</span><span>60</span></div>${body}</div>`;
-const H={water:'#ff6f95',gap:'#ffa654',scan:'#f5df45',sleep:'#4ff3f5',move:'#b8f55a',kitchen:'#4ff2c6',spirit:'#b99bff',studio:'#e59bff'};
+const H={water:'#ff6f95',gap:'#ffa654',scan:'#f5df45',sleep:'#4ff3f5',move:'#b8f55a',kitchen:'#4ff2c6',spirit:'#eef1f6',studio:'#eef1f6'};
 const M=(s,mood)=>`<div class="bob" style="display:inline-block">${misty(s,mood)}</div>`;
 
 /* 1 HOME: unchanged layout, cells in the same material */

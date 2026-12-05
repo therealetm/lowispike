@@ -1,1 +1,0 @@
-supabase/tx/knowledge_index_20261205.sql

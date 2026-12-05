@@ -11,13 +11,6 @@ PY
 echo "::add-mask::$TICK"
 call() { curl -sS -m 160 -X POST "https://$REF.supabase.co/functions/v1/knowledge" -H 'Content-Type: application/json' -H "x-tick: $TICK" -d "$1"; echo; }
 sleep 20
-for i in $(seq 1 14); do
-  echo "== build $i"; o=$(call '{"action":"build","ms":110000,"max":40}'); echo "$o"
-  echo "$o" | grep -q '"left":0' && break
-  echo "$o" | grep -q '"stop":"limit"' && break
-done
-echo "== stats"; call '{"action":"stats","tokens":true}'
-for q in "How many founders and how many apps are in my Knowledge?" "List all names, their apps and how much they make. Everyone." "Top 5 by revenue" "Which AI apps make over \$50K a month?" "What makes a strong hook?"; do
-  echo "== selftest: $q"; call "{\"action\":\"selftest\",\"q\":\"$q\"}"
-done
+for i in $(seq 1 6); do echo "== embed $i"; call '{"action":"build","ms":40000,"max":4}'; done
+echo "== stats"; call '{"action":"stats"}'
 exit 0

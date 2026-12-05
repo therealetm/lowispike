@@ -22,7 +22,7 @@ test('the Studio page: paste, Get the words, Copy each part, translate (EN/DE/ES
   for (const k of Object.keys(require('vm').runInNewContext('(' + /var T = (\{[\s\S]*?\n  \});/.exec(w)[1] + ')'))) assert.ok(true, k);
   /* changed 30 Nov 2026: the Studio profile looks like Instagram / TikTok (highlights row, create sheet, icon tabs) */
   assert.match(a, /\['words', '🔗'/); assert.match(a, /if \(k === 'words'\) \{ S\.dlgClose\(\); return window\.StudioWords && StudioWords\.open\(\); \}/); /* 24 Nov 2026: window, not W (the word list) */ assert.match(a, /addDraft: addDraft/);
-  assert.match(h, /<script src="video-words\.js\?v=1"><\/script>\n<script src="ai-use\.js\?v=1"><\/script>/);
+  assert.match(h, /<script src="video-words\.js\?v=2"><\/script>\n<script src="ai-use\.js\?v=1"><\/script>/);
 });
 test('AI use: owner only on the server and in Studio; photo checks kept apart from the 400 a day; profile autofill is not AI', () => {
   const q = R('supabase/proposals/ai_overview_20261123.sql'), u = R('studio/ai-use.js'), h = R('studio/index.html');

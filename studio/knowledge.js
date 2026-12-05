@@ -221,8 +221,16 @@
       '#knchat .kn-vn{display:flex;align-items:center;gap:8px;margin:6px 0 0 38px;max-width:min(86%,460px)}#knchat .kn-vn audio{flex:1;min-width:0;height:40px}#knchat .kn-sys{align-self:center;max-width:92%;padding:4px 10px;color:rgba(255,255,255,.6);font-size:13.5px;text-align:center}' +
       '#knchat .ak-bar .ak-i.vm.on{background:rgba(159,216,255,.35);border-color:rgba(159,216,255,.6);color:#fff}#knchat .kn-vbox{display:flex;align-items:center;gap:8px;min-width:min(62vw,300px)}#knchat .kn-vbox audio{flex:1;min-width:0;height:40px}#knchat .kn-vt{margin-top:6px;font-size:12.5px;line-height:1.4;color:rgba(255,255,255,.62)}' +
       '#knchat .ak-bar .ak-i.m.on{background:#ff5a5f;border-color:#ff5a5f}#knchat .ak-bar .ak-i.ph{color:#9fffc9}#knchat .kn-recn{padding:0 16px 4px;font-size:12.5px;color:#ffb3b5;text-align:center}' +
-      '#knchat .kn-call{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top,0px) + 40px) 24px calc(env(safe-area-inset-bottom,0px) + 30px);background:radial-gradient(120% 60% at 50% 20%,rgba(120,95,255,.4),transparent 65%),rgba(6,8,18,.86);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px)}' +
-      '#knchat .kn-cav{width:150px;height:150px;border-radius:50%;display:grid;place-items:center;transition:transform .15s}#knchat .kn-cav .ak-orb{width:100%;height:100%}#knchat .kn-call.listen .kn-cav{animation:knBob 1.6s ease-in-out infinite}#knchat .kn-call.speak .kn-cav{animation:knBob .7s ease-in-out infinite}' +
+      '#knchat .kn-call{position:absolute;inset:0;z-index:6;overflow:hidden;isolation:isolate;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top,0px) + 40px) 24px calc(env(safe-area-inset-bottom,0px) + 30px);background:#05070c}' +
+      '#knchat .kn-call>*{position:relative;z-index:1}#knchat .kn-call>.kn-cbg{position:absolute;inset:-70px;z-index:0;background:radial-gradient(60% 40% at 50% 38%,rgba(70,120,220,.35),transparent 70%),radial-gradient(40% 30% at 20% 80%,rgba(60,200,170,.18),transparent 70%),#070a14 center/cover no-repeat;filter:blur(26px) saturate(1.5) brightness(1.15);transform:scale(1.08)}' +
+      '#knchat .kn-call>.kn-cveil{position:absolute;inset:0;z-index:0;background:radial-gradient(70% 45% at 50% 32%,transparent,rgba(5,7,12,.35) 75%),linear-gradient(rgba(5,7,12,.08),rgba(5,7,12,.3) 55%,rgba(5,7,12,.75))}' +
+      /* Misty in her bubble, like on Home: the same clear membrane (rim #3a9fe0 -> #9b87d2 -> #8fe7ff, float, swell, morph as world-home.css) */
+      '#knchat .kn-cav{position:relative;width:min(64vw,270px);height:min(64vw,270px);margin:10px 0 0;border-radius:50%;border:1.5px solid rgba(225,248,255,.42);background:radial-gradient(circle at 30% 22%,rgba(255,255,255,.18),transparent 40%),radial-gradient(circle,transparent 56%,rgba(58,159,224,.14) 72%,rgba(155,135,210,.24) 87%,rgba(143,231,255,.36) 100%);box-shadow:inset 0 0 26px rgba(143,231,255,.22),0 0 34px rgba(58,159,224,.22);transition:transform .15s,box-shadow .4s;animation:knWhFloat 6s ease-in-out infinite,knMemSwell 3.9s ease-in-out infinite,knMemMorph 5.7s ease-in-out infinite}' +
+      '#knchat .kn-mart{position:absolute;inset:11%;display:grid;place-items:center;transform-origin:50% 75%}#knchat .kn-mart svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 7px color-mix(in srgb,var(--tmg-a,#8fe7ff) 34%,transparent))}#knchat .kn-mart .ak-orb{width:46%;height:46%}' +
+      '#knchat .kn-call.speak .kn-cav{box-shadow:inset 0 0 34px rgba(143,231,255,.34),0 0 54px rgba(120,190,255,.42)}#knchat .kn-call.speak .kn-mart{animation:knTalk .55s cubic-bezier(.3,.7,.4,1) infinite}#knchat .kn-call.think .kn-mart{animation:knThink 2.4s ease-in-out infinite}' +
+      '@keyframes knWhFloat{0%,100%{translate:0 0}50%{translate:0 -5px}}@keyframes knMemSwell{0%,100%{scale:1}50%{scale:1.025}}@keyframes knMemMorph{0%,100%{border-radius:50%}33%{border-radius:52% 48% 51% 49%/48% 52% 49% 51%}66%{border-radius:48% 52% 49% 51%/51% 49% 52% 48%}}' +
+      '@keyframes knTalk{0%,100%{transform:translateY(0) scale(1,1)}30%{transform:translateY(-7px) scale(.97,1.04)}60%{transform:translateY(0) scale(1.04,.96)}}@keyframes knThink{0%,100%{transform:rotate(0)}25%{transform:rotate(-4deg)}75%{transform:rotate(4deg)}}' +
+      '@media (prefers-reduced-motion:reduce){#knchat .kn-cav,#knchat .kn-call .kn-mart{animation:none!important}}' +
       '#knchat .kn-cname{margin-top:18px;font-size:22px;font-weight:700;text-align:center}#knchat .kn-cst{margin-top:6px;min-height:22px;color:#bfe6ff;font-size:15px;text-align:center}#knchat .kn-cq{margin-top:14px;max-width:420px;min-height:44px;color:rgba(255,255,255,.75);font-size:15px;text-align:center;overflow:hidden;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical}' +
       '#knchat .kn-cbt{display:flex;gap:28px}#knchat .kn-cb{display:flex;flex-direction:column;align-items:center;gap:6px;border:0;background:none;color:#fff;font:inherit;font-size:13px;cursor:pointer}#knchat .kn-cb i{width:68px;height:68px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.14)}#knchat .kn-cb.end i{background:#ff3b30}#knchat .kn-cb.on i{background:#fff;color:#05070c}#knchat .kn-cb svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}' +
       '#knchat .kn-chint{margin-top:10px;font-size:12.5px;color:rgba(255,255,255,.5);text-align:center;max-width:340px}';
@@ -506,13 +514,26 @@
 
   /* ---- the call: listen, write down, ask, speak, listen again ---- */
   var CALL = null;
+  /* Misty as Home draws her (home-doors.js keeps her drawing and a small picture of the world, lowispike.mistysnap.v1) */
+  function mistySnap() { try { var o = JSON.parse(localStorage.getItem('lowispike.mistysnap.v1') || 'null'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
+  function callArt() {
+    var o = mistySnap(), svg = typeof o.svg === 'string' && /^<svg[\s>]/.test(o.svg) && !/<script|\son\w+=/i.test(o.svg) ? o.svg : '';
+    if (svg && o.kf) { var st = D.getElementById('knMistyKf'); if (!st) { st = D.createElement('style'); st.id = 'knMistyKf'; D.head.appendChild(st); } if (st.textContent !== o.kf) st.textContent = String(o.kf); }
+    var bg = typeof o.bg === 'string' && /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(o.bg) ? o.bg : '';
+    return { bg: '<i class="kn-cbg" aria-hidden="true"' + (bg ? ' style="background-image:url(' + bg + ')"' : '') + '></i><i class="kn-cveil" aria-hidden="true"></i>', misty: '<div class="kn-mart">' + (svg || avatar()) + '</div>' };
+  }
   function callHtml() {
     var c = CALL, st = c.muted ? v('cMuted') : c.state === 'speak' ? v('cSpeak') : c.state === 'think' ? v('cThink') : c.state === 'hear' ? v('cHear') : v('cListen');
-    return '<div class="kn-call ' + c.state + '" data-kn="cint"><div style="display:flex;flex-direction:column;align-items:center"><div class="kn-cav" id="kncav">' + avatar() + '</div><div class="kn-cname">Misty</div><div class="kn-cst" role="status">' + esc(st) + '</div>' +
+    var art = callArt();
+    return '<div class="kn-call ' + c.state + '" data-kn="cint">' + art.bg + '<div style="display:flex;flex-direction:column;align-items:center"><div class="kn-cav" id="kncav">' + art.misty + '</div><div class="kn-cname">Misty</div><div class="kn-cst" role="status">' + esc(st) + '</div>' +
       '<div class="kn-cq">' + esc(c.line || '') + '</div><p class="kn-chint">' + esc(v('cHint')) + '</p></div>' +
       '<div class="kn-cbt"><button class="kn-cb' + (c.muted ? ' on' : '') + '" data-kn="cmute"><i>' + IC.mic + '</i>' + esc(v('cMute')) + '</button><button class="kn-cb end" data-kn="cend"><i>' + IC.phone + '</i>' + esc(v('cEnd')) + '</button></div></div>';
   }
-  function callPaint() { var el = D.getElementById('knchat'), box = el && el.querySelector('.kn-call'); if (!CALL || !box) return paintChat('nofocus'); var tmp = D.createElement('div'); tmp.innerHTML = callHtml(); box.replaceWith(tmp.firstChild); }
+  function callPaint() { var el = D.getElementById('knchat'), box = el && el.querySelector('.kn-call'); if (!CALL || !box) return paintChat('nofocus'); var tmp = D.createElement('div'); tmp.innerHTML = callHtml(); var nb = tmp.firstChild;
+    /* keep Misty and the background as they are, so her idle loops do not restart on every change of state */
+    ['.kn-mart', '.kn-cbg'].forEach(function (q) { var a = box.querySelector(q), b = nb.querySelector(q); if (a && b) b.replaceWith(a); });
+    var oc = box.querySelector('#kncav'), ncv = nb.querySelector('#kncav'); if (oc && ncv && oc.style.transform) ncv.style.transform = oc.style.transform;
+    box.replaceWith(nb); }
   function startCall() {
     if (CALL || !CHAT || CHAT.busy) return; stopSpeak(); pauseNotes(); recCancel();
     /* iPhone: voice and sound may only start from a tap, so they are woken here, inside the tap */

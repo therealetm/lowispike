@@ -135,3 +135,9 @@ test('knowledge index: server wiring (owner-only delete clears the index, deep c
   const sql = fs.readFileSync(path.join(__dirname, '../supabase/tx/knowledge_index_20261205.sql'), 'utf8');
   assert.match(sql, /enable row level security/); assert.match(sql, /revoke all on public.knowledge_items/); assert.match(sql, /on delete cascade/);
 });
+test('knowledge index: German and filler words do not block a count', () => {
+  const X = {}; vm.runInNewContext(core + '\nOUT.kRoute=kRoute;OUT.kData=kData;', {OUT: X, Set});
+  const rows = [{n: 1, key: 'a', kind: 'video', sids: ['tx:1'], title: 'T', people: ['Jane'], topics: [], named: [{type: 'app', name: 'Cat'}]}];
+  for (const q of ['Wie viele Gründer und Apps sind in meinem Wissen?', 'How many founders and apps are saved in my knowledge?', 'How many founders and how many apps are inside the knowledge PDF? Give me numbers.'])
+    assert.ok(X.kData(rows, X.kRoute(q), [], 1, 'en'), q);
+});

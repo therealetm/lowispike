@@ -1,4 +1,6 @@
--- 5 Dec 2026: Misty voice live test. Lets the anonymous test account "Voice Test bot" into Studio (test account, flagged lowi_test).
-update auth.users set raw_app_meta_data = coalesce(raw_app_meta_data,'{}'::jsonb) || '{"lowi_member_grant":true}'::jsonb
- where id = '8090ffec-eced-4a29-9d1c-7673f6be91a9' and is_anonymous;
-select count(*) as granted from auth.users where id = '8090ffec-eced-4a29-9d1c-7673f6be91a9' and (raw_app_meta_data->>'lowi_member_grant')::boolean;
+-- 5 Dec 2026: Misty voice test, read only: today's voice use and the latest saved chat lines (not the test account)
+select day, subject, feature, n from public.ai_usage where day >= current_date - 1 and (subject = 'owner' or feature like 'knowledge%') order by day, feature;
+select k.scope, k.updated_at, m->>'role' as role, left(m->>'text', 70) as txt, m->>'at' as at
+  from public.knowledge_chats k, jsonb_array_elements(k.msgs) m
+ where k.owner <> '8090ffec-eced-4a29-9d1c-7673f6be91a9' and k.updated_at > now() - interval '12 hours'
+ order by m->>'at' desc limit 15;

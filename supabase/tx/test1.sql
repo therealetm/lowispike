@@ -1,3 +1,4 @@
-select j.title, j.kind, j.status, j.total, j.done, j.failed, j.note, (select json_agg(json_build_object('t', left(i.title,60), 'st', i.status, 'how', i.how, 'secs', i.secs, 'next', i.next_at, 'len', length(i.text), 'head', left(i.text,120), 'err', left(i.error,160)) order by i.pos) from public.tx_items i where i.job = j.id) items,
- (select row_to_json(c) from (select wait_until, wait_kind, busy_until from public.tx_cfg) c) cfg
-from public.tx_jobs j order by j.created_at;
+alter table public.tx_items alter column step set default 300;
+update public.tx_items set step = 300 where status = 'pending' and step > 300;
+update public.tx_cfg set busy_until = now();
+select count(*) from public.tx_items where status = 'pending';

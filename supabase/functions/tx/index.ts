@@ -18,7 +18,7 @@ const MODELS = (Deno.env.get("GEMINI_MODEL") || "gemini-3.5-flash-lite,gemini-3.
 const ORIGINS = [/^https:\/\/therealetm\.github\.io$/, /^https:\/\/(www\.)?lowispike\.com$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/, /^capacitor:\/\/localhost$/];
 const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
 const YT = { client: { clientName: "WEB", clientVersion: "2.20241126.01.00", hl: "en" } };
-const MAX_VIDEO = 18 * 1024 * 1024, MAX_TRIES = 4, ALL = 5000, BUDGET = 95_000;
+const MAX_VIDEO = 18 * 1024 * 1024, MAX_TRIES = 4, ALL = 5000, BUDGET = 40_000, WALL = 135_000;
 
 function cors(req: Request): Record<string, string> {
   const o = req.headers.get("origin") || "";
@@ -123,14 +123,14 @@ function untilPacificMidnight() {
   const sec = (Number(p.hour) % 24) * 3600 + Number(p.minute) * 60 + Number(p.second);
   return (86400 - sec + 60) * 1000;
 }
-async function gemini(parts: unknown[], maxOut: number, lowRes = false): Promise<Gem> {
+async function gemini(parts: unknown[], maxOut: number, lowRes = false, ms = 110_000): Promise<Gem> {
   const key = Deno.env.get("GEMINI_API_KEY") || ""; if (!key) return { ok: false, kind: "fail", msg: "The app has no AI key set up." };
   for (const model of MODELS) {
     let r: Response;
     try {
-      r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", { signal: AbortSignal.timeout(ms), method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
         body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { temperature: 0, maxOutputTokens: maxOut, ...(lowRes ? { mediaResolution: "MEDIA_RESOLUTION_LOW" } : {}) } }) });
-    } catch (_e) { return { ok: false, kind: "fail", wait: 60_000, msg: "No connection to the AI." }; }
+    } catch (e) { return { ok: false, kind: "fail", msg: String((e as Error)?.name) === "TimeoutError" ? "slow" : "No connection to the AI." }; }
     const t = await r.text(); let j: any = {}; try { j = JSON.parse(t); } catch (_e) { /* not JSON */ }
     const msg = clip(j?.error?.message || t, 300);
     if (r.status === 404 || (r.status === 400 && /not found|not supported|unknown model/i.test(msg))) continue;
@@ -197,14 +197,15 @@ async function step(it: any, job: any): Promise<"ok" | "wait"> {
     const start = it.next_at, end = it.secs ? Math.min(start + it.step, it.secs) : start + it.step;
     if (it.secs && start >= it.secs || start >= 6 * 3600) { await patchItem(it.id, { status: "done", how: "spoken", error: start >= 6 * 3600 ? "Only the first 6 hours" : "" }); return "ok"; }
     await patchJob(job.id, { note: clip(it.title || it.url, 200) + (start ? " · from " + Math.floor(start / 60) + " min" : "") });
-    const g = await gemini([{ fileData: { fileUri: it.url }, videoMetadata: { startOffset: start + "s", endOffset: end + "s" } }, { text: SAY }], 16384, true);
+    const g = await gemini([{ fileData: { fileUri: it.url }, videoMetadata: { startOffset: start + "s", endOffset: end + "s" } }, { text: SAY }], 16384, true, left());
     if (!g.ok) {
       if (g.kind === "quota") { await setWait(g); return "wait"; }
       if (g.kind === "unreadable") {
         if (start > 0 && !it.secs) { await patchItem(it.id, { status: "done", how: "spoken", error: "" }); return "ok"; }   /* asked past the end: the video is finished */
         await fail(start > 0 ? "YouTube stopped at " + Math.floor(start / 60) + " min: " + g.msg : "YouTube did not let the AI watch this video (private, members-only, age-limited or too new): " + g.msg, true); return "ok";
       }
-      await fail(g.msg); return "ok";
+      if (g.msg === "slow" && it.step > 120) { await patchItem(it.id, { step: Math.max(120, Math.floor(it.step / 2)) }); return "ok"; }   /* the AI took too long: smaller parts */
+      await fail(g.msg === "slow" ? "The AI took too long on this video." : g.msg); return "ok";
     }
     if (!g.text && start > 0 && !it.secs) { await patchItem(it.id, { status: "done", how: "spoken", tries: 0, error: "" }); return "ok"; }   /* nothing after the end */
     if (g.finish === "MAX_TOKENS" && it.step > 150) { await patchItem(it.id, { step: Math.floor(it.step / 2) }); return "ok"; }   /* too many words for one answer: smaller parts */
@@ -224,7 +225,7 @@ async function step(it: any, job: any): Promise<"ok" | "wait"> {
     if (caption) { await patchItem(it.id, { status: "done", how: "caption", text: caption, error: "Instagram did not share the video, so this is the caption only, not the spoken words." }); return "ok"; }
     await fail((it.platform === "tiktok" ? "TikTok" : "Instagram") + " did not share this video (private, removed or blocked)."); return "ok";
   }
-  const g = await gemini([{ inlineData: { mimeType: "video/mp4", data: b64 } }, { text: SAY }], 8192);
+  const g = await gemini([{ inlineData: { mimeType: "video/mp4", data: b64 } }, { text: SAY }], 8192, false, left());
   if (!g.ok) { if (g.kind === "quota") { await setWait(g); return "wait"; } await fail(g.msg, g.kind === "unreadable"); return "ok"; }
   await patchItem(it.id, { status: "done", how: "spoken", text: g.text || (caption ? "" : ""), error: g.text ? "" : "Nobody speaks in this video." });
   return "ok";
@@ -240,7 +241,7 @@ async function list(job: any, t0: number) {
     if (job.kind === "playlist" && !title) title = clip(j?.header?.pageHeaderRenderer?.pageTitle || j?.metadata?.playlistMetadataRenderer?.title, 200);
     const v = ytVideos(j); n = await addItems(job.id, v.res, n, want); token = v.token;
   }
-  while (token && n < want && Date.now() - t0 < BUDGET - 20_000) {
+  while (token && n < want && Date.now() - t0 < WALL - 30_000) {
     const v = ytVideos(await ytBrowse({ continuation: token })); const before = n; n = await addItems(job.id, v.res, n, want);
     token = v.token; if (n === before && !v.res.length) break;
   }
@@ -252,15 +253,17 @@ async function addItems(job: string, vids: { vid: string; title: string; secs: n
   if (rows.length) await db("tx_items?on_conflict=job,url", { method: "POST", body: rows, prefer: "resolution=ignore-duplicates,return=minimal" });
   return have + rows.length;
 }
+let T0 = 0;
+const left = () => Math.max(20_000, WALL - (Date.now() - T0));   /* the server stops a run after about 150 s */
 async function tick() {
-  const t0 = Date.now();
+  const t0 = Date.now(); T0 = t0;
   const cfg = (await db("tx_cfg?id=eq.1&select=wait_until,busy_until"))?.[0];
   if (cfg?.wait_until && Date.parse(cfg.wait_until) > Date.now()) return;
-  const got = await db("tx_cfg?id=eq.1&busy_until=lt." + encodeURIComponent(now()), { method: "PATCH", body: { busy_until: new Date(Date.now() + BUDGET + 30_000).toISOString(), wait_until: null, wait_kind: null } });
+  const got = await db("tx_cfg?id=eq.1&busy_until=lt." + encodeURIComponent(now()), { method: "PATCH", body: { busy_until: new Date(Date.now() + WALL + 15_000).toISOString(), wait_until: null, wait_kind: null } });
   if (!got || !got.length) return;   /* another run is working */
   try {
     while (Date.now() - t0 < BUDGET) {
-      const job = (await db("tx_jobs?status=in.(listing,working)&order=created_at.asc&limit=1"))?.[0]; if (!job) break;
+      const job = (await db("tx_jobs?status=in.(listing,working)&order=created_at.asc,id.asc&limit=1"))?.[0]; if (!job) break;
       if (job.status === "listing") { await list(job, t0); continue; }
       const it = (await db("tx_items?job=eq." + job.id + "&status=eq.pending&order=pos.asc&limit=1"))?.[0];
       if (!it) { const c = await recount(job.id); await patchJob(job.id, { status: "done", note: "", ...c }); continue; }

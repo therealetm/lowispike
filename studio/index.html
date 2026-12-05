@@ -448,6 +448,25 @@ html,body{overflow-x:clip!important}
 .ml-av{flex:0 0 40px;width:40px;height:40px;border-radius:50%;object-fit:cover;display:grid;place-items:center;font-style:normal;font-weight:700;background:rgba(124,196,255,.14);color:var(--acc2)}.ml-u{justify-content:flex-start}.ml-u>span{flex:1}
 .ml-msg{min-height:1em;margin:6px 0;color:var(--muted);font-size:14px}
 .ml-u{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line2)}.ml-u span{min-width:0;display:flex;flex-direction:column}.ml-u b,.ml-u small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ml-u small{color:var(--dim);font-size:13px}.ml-u .pill{flex:none;font-size:13px}
+/* 5 Dec 2026: Knowledge tab and the content chat (knowledge.js) */
+.kn-top{display:flex;flex-wrap:wrap;gap:10px;margin:4px 0 6px}.kn-top .btn{flex:1 1 220px;justify-content:center}.kn-top .btn.pri{min-height:52px;font-size:16px}
+.kn-note{margin:6px 2px 4px;color:var(--muted);font-size:13px;line-height:1.4}.kn-h{margin:18px 2px 6px;font-size:15px}
+.kn-it{display:flex;gap:12px;margin:8px 0;padding:12px;border-radius:16px;border:1px solid var(--line2);background:rgba(255,255,255,.04)}.kn-it.off{opacity:.55}
+.kn-ic{flex:none;width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:rgba(124,196,255,.12);font-size:20px}
+.kn-tx{flex:1;min-width:0}.kn-tx b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kn-tx small{display:block;margin-top:2px;color:var(--muted);font-size:13px}
+.kn-bt{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.kn-bt .pill{font-size:13px}
+.kn-log{display:flex;flex-direction:column;gap:10px;padding-top:6px}
+.kn-b{max-width:88%;padding:10px 13px;border-radius:18px;font-size:15.5px;line-height:1.45;overflow-wrap:anywhere}
+.kn-b.me{align-self:flex-end;background:linear-gradient(180deg,var(--acc2),var(--acc));color:#050912;border-bottom-right-radius:6px;white-space:pre-wrap}
+.kn-b.misty{align-self:flex-start;background:rgba(255,255,255,.07);border:1px solid var(--line2);border-bottom-left-radius:6px}
+.kn-b.sys{align-self:center;max-width:94%;color:var(--muted);font-size:14px;text-align:center;background:none}
+.kn-n{display:inline-grid;place-items:center;min-width:17px;height:17px;margin:0 1px;padding:0 4px;border-radius:9px;background:rgba(124,196,255,.22);color:var(--acc2);font-size:11px;font-weight:800;vertical-align:super;line-height:1}
+.kn-src{margin-top:10px;padding-top:8px;border-top:1px solid var(--line2)}.kn-src small{color:var(--muted);font-size:12px}.kn-src ol{list-style:none;margin:4px 0 0;padding:0}
+.kn-src li{display:flex;gap:8px;margin:6px 0;font-size:13px;line-height:1.35}.kn-src li .kn-n{flex:none;vertical-align:baseline;margin-top:1px}.kn-src a{color:var(--acc2)}
+.kn-nc{margin:8px 0 0;color:var(--muted);font-size:12.5px}.kn-cp{margin-top:8px;padding:4px 10px;border-radius:99px;border:1px solid var(--line2);background:none;color:var(--muted);font:inherit;font-size:12.5px}
+.kn-in{flex:none;display:flex;gap:8px;align-items:flex-end;padding:8px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line2);background:#000}
+.kn-in textarea{flex:1;min-width:0;min-height:46px;max-height:140px;border-radius:22px;border:1px solid var(--line2);background:rgba(255,255,255,.06);color:var(--ink);font:inherit;font-size:16px;line-height:1.35;padding:12px 16px;resize:none}
+.kn-in .btn{width:46px;padding:0;justify-content:center;font-size:20px}
 </style>
 </head>
 <body>
@@ -457,7 +476,7 @@ html,body{overflow-x:clip!important}
     <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg><input id="q" type="search" autocomplete="off"></label>
     <button class="ib" id="share" aria-label="Share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button>
   </div>
-  <div class="tabs" role="tablist"><button role="tab" data-tab="swipe" aria-selected="true"></button><button role="tab" data-tab="agent" aria-selected="false"></button><button role="tab" data-tab="profile" aria-selected="false"></button></div>
+  <div class="tabs" role="tablist"><button role="tab" data-tab="swipe" aria-selected="true"></button><button role="tab" data-tab="agent" aria-selected="false"></button><button role="tab" data-tab="profile" aria-selected="false"></button><button role="tab" data-tab="knowledge" aria-selected="false"></button></div>
   <div class="row"><button class="pill" id="sortb"></button><button class="pill acc" id="editb" hidden></button><button class="pill" id="aib" hidden></button></div>
   <main id="main"></main>
 </div>
@@ -497,7 +516,7 @@ html,body{overflow-x:clip!important}
     shareT: ['LOWiSPIKE Studio: videos that work and agent prompts', 'LOWiSPIKE Studio: Videos, die funktionieren, und Agent-Prompts', 'LOWiSPIKE Studio'], linkCopied: ['Link copied', 'Link kopiert', 'Enlace copiado'],
     copyFail: ['Copy did not work. Hold the text below and tap Copy.', 'Kopieren ging nicht. Halte den Text unten gedrückt und tippe auf Kopieren.', 'No se pudo copiar. Mantén pulsado el texto.'], empty: ['Nothing here yet.', 'Hier ist noch nichts.', 'Aún no hay nada.'], none: ['Nothing found.', 'Nichts gefunden.', 'Nada encontrado.'],
     agentAsk: ['Here is a short video that works. Make my own version of it for my niche and voice (ask me for them if you do not know them). Keep the structure and pacing, use new words, never copy the original clips or text 1:1. I post it myself.', 'Hier ist ein kurzes Video, das funktioniert. Mach mir eine eigene Version für meine Nische und meine Stimme (frag mich danach, wenn du sie nicht kennst). Struktur und Tempo übernehmen, neue Worte, nie fremde Clips oder Texte 1:1 kopieren. Ich poste selbst.', 'Aquí hay un vídeo corto que funciona. Haz mi propia versión para mi nicho y mi voz (pregúntame si no los conoces). Mantén la estructura, usa palabras nuevas, nunca copies 1:1. Yo lo publico.'],
-    profile: ['Profile', 'Profil', 'Perfil'], back: ['Back', 'Zurück', 'Atrás'],
+    profile: ['Profile', 'Profil', 'Perfil'], knowledge: ['Knowledge', 'Wissen', 'Conocimiento'], back: ['Back', 'Zurück', 'Atrás'],
     plMore: ['More', 'Weitere', 'Más'], plNone: ['Not in a playlist yet', 'Noch in keiner Playlist', 'Aún sin lista'], plNoneSub: ['Tick them, then tap “Add to playlist” below.', 'Antippen, dann unten auf „Zur Playlist“ tippen.', 'Márcalos y toca «A una lista» abajo.'],
     plAdd: ['Add to playlist', 'Zur Playlist', 'A una lista'], plAddH: ['Put {n} into which playlist?', '{n} in welche Playlist?', '¿En qué lista pongo {n}?'], plH: ['Playlists', 'Playlists', 'Listas'], plNew: ['New playlist', 'Neue Playlist', 'Nueva lista'], plEditH: ['Edit playlist', 'Playlist bearbeiten', 'Editar lista'],
     plName: ['Name of the playlist', 'Name der Playlist', 'Nombre de la lista'], plPh: ['e.g. Spoken tweeters', 'z. B. Spoken Tweeters', 'p. ej. Tweets hablados'], plPick: ['Tap the videos that belong in it', 'Tippe die Videos an, die reingehören', 'Toca los vídeos que van en ella'],
@@ -507,7 +526,7 @@ html,body{overflow-x:clip!important}
     confirmDel: ['Delete this for good?', 'Wirklich löschen?', '¿Eliminar definitivamente?']
   };
   var t = function (k) { var r = W[k]; return r ? r[L === 'de' ? 1 : L === 'es' ? 2 : 0] : k; };
-  var PLOPEN = false, TAB = (function () { try { var f = JSON.parse(localStorage.getItem('lowispike.bar.studio') || 'null'); return f && ['swipe', 'agent', 'profile'].indexOf(f[0]) >= 0 ? f[0] : 'swipe'; } catch (e) { return 'swipe'; } })(), Q = ''   /* 25 Nov 2026: opens on the first tab of your order (bar-order.js) */, SORT = 'views', OWNER = false, EDIT = false, SEL = {}, PL = '', PLSEL = null, SB = null, DOC = {}, DATA = null, SW = [], AG = [], OPEN = null, TR = {}, PRIV = [], AGS = '', AGH = false   /* 3 Dec 2026: Agent file cards come from the server (agent_file_mine), not cards.json */;
+  var PLOPEN = false, TAB = (function () { try { var f = JSON.parse(localStorage.getItem('lowispike.bar.studio') || 'null'); return f && ['swipe', 'agent', 'profile', 'knowledge'].indexOf(f[0]) >= 0 ? f[0] : 'swipe'; } catch (e) { return 'swipe'; } })(), Q = ''   /* 25 Nov 2026: opens on the first tab of your order (bar-order.js) */, SORT = 'views', OWNER = false, EDIT = false, SEL = {}, PL = '', PLSEL = null, SB = null, DOC = {}, DATA = null, SW = [], AG = [], OPEN = null, TR = {}, PRIV = [], AGS = '', AGH = false   /* 3 Dec 2026: Agent file cards come from the server (agent_file_mine), not cards.json */;
 
   /* copy that reports success only when it worked */
   function copy(text) {
@@ -577,6 +596,10 @@ html,body{overflow-x:clip!important}
     if (TAB === 'profile') { D.querySelectorAll('.tabs button').forEach(function (b) { b.textContent = t(b.dataset.tab); b.setAttribute('aria-selected', b.dataset.tab === TAB ? 'true' : 'false'); });
       $('#q').placeholder = t('search'); $('#sortb').hidden = true; $('#editb').hidden = true; var sb0 = $('#selbar'); if (sb0) sb0.hidden = true; D.body.style.paddingBottom = '';
       return window.StudioAcc ? StudioAcc.render($('#main')) : null; }
+    /* 5 Dec 2026: Knowledge (knowledge.js): every transcript and PDF, and "Talk to Misty about content" */
+    if (TAB === 'knowledge') { D.querySelectorAll('.tabs button').forEach(function (b) { b.textContent = t(b.dataset.tab); b.setAttribute('aria-selected', b.dataset.tab === TAB ? 'true' : 'false'); });
+      $('#q').placeholder = t('search'); $('#sortb').hidden = true; $('#editb').hidden = true; var fb1 = $('#fab'); if (fb1) fb1.hidden = true; var sb1 = $('#selbar'); if (sb1) sb1.hidden = true; D.body.style.paddingBottom = '';
+      return window.StudioKnowledge ? StudioKnowledge.render($('#main')) : null; }
     $('#editb').hidden = !OWNER;
     D.querySelectorAll('.tabs button').forEach(function (b) { b.textContent = t(b.dataset.tab); b.setAttribute('aria-selected', b.dataset.tab === TAB ? 'true' : 'false'); });
     $('#q').placeholder = t('search'); $('#sortb').hidden = TAB !== 'swipe'; $('#sortb').textContent = SORT === 'views' ? t('most') : t('newest');
@@ -912,7 +935,7 @@ html,body{overflow-x:clip!important}
   $('#back').addEventListener('click', function (e) { try { if (D.referrer && new URL(D.referrer).origin === location.origin && history.length > 1) { e.preventDefault(); history.back(); } } catch (x) {} });
   D.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if ($('#dlg').classList.contains('on')) dlgClose(); else if (OPEN) close(); } else if (OPEN && e.key === 'ArrowRight') step(1); else if (OPEN && e.key === 'ArrowLeft') step(-1); });
   /* 22 Nov 2026: Studio > Profile (studio/accounts.js) uses these */
-  window.STUDIO = {lists: lists, t: t, L: L, esc: esc, $: $, cover: cover, fmtViews: fmtViews, hue: hue, EYE: EYE, toast: toast, dlg: dlg, dlgClose: dlgClose, ai: ai, tx: tx, render: render, sw: function () { return SW; }, tab: function () { return TAB; }, setTab: function (k) { TAB = k; render(); }, sb: function () { return SB; }};
+  window.STUDIO = {lists: lists, t: t, L: L, esc: esc, $: $, cover: cover, fmtViews: fmtViews, hue: hue, EYE: EYE, toast: toast, dlg: dlg, dlgClose: dlgClose, ai: ai, tx: tx, render: render, sw: function () { return SW; }, tab: function () { return TAB; }, tok: tok, SBURL: SBURL, PUBKEY: PUBKEY, setTab: function (k) { TAB = k; render(); }, sb: function () { return SB; }};
   function fromHash() { var id = decodeURIComponent((location.hash || '').slice(1)); if (!id) { if (OPEN) close(true); return; } var inS = SW.some(function (x) { return x.id === id; }), inA = AG.some(function (x) { return x.id === id; }); if (!inS && !inA) return; if (TAB !== 'profile' || !inS) TAB = inS ? 'swipe' : 'agent'; render(); open(id, true); }
   window.addEventListener('popstate', fromHash);
   window.StudioMemberReady = function () { var was = FULL; return loadDoc().then(loadFull).then(function () { if (DATA && FULL !== was) { rebuild(); render(); if (OPEN) open(OPEN.id, true); } }); };   /* 3 Dec 2026: member.js, after a payment or a free pass */
@@ -930,6 +953,7 @@ html,body{overflow-x:clip!important}
 <script src="ai-media.js?v=2"></script>
 <script src="video-words.js?v=2"></script>
 <script src="ai-use.js?v=1"></script>
+<script src="knowledge.js?v=1"></script>
 <script src="video-machine.js?v=23"></script>
 <script src="../home-back.js"></script>
 </body>

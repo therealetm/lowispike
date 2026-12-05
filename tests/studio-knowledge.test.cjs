@@ -16,7 +16,7 @@ test('the Studio has a 4th tab, Knowledge, after Profile, and it never touches t
   assert.match(h, /knowledge: \['Knowledge', 'Wissen', 'Conocimiento'\]/);
   assert.match(h, /\['swipe', 'agent', 'profile', 'knowledge'\]\.indexOf/);
   assert.match(h, /if \(TAB === 'knowledge'\) \{[^]*?StudioKnowledge\.render\(\$\('#main'\)\)/);
-  assert.match(h, /<script src="knowledge\.js\?v=1"><\/script>/);
+  assert.match(h, /<script src="knowledge\.js\?v=\d+"><\/script>/);
   const j = R('studio/knowledge.js');
   assert.match(j, /talk: \['Talk to Misty about content', 'Mit Misty über Content reden', 'Hablar con Misty sobre contenido'\]/);
   assert.match(j, /\/functions\/v1\/knowledge'/);

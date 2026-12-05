@@ -174,7 +174,13 @@
      note (Google's natural voice through knowledge-voice, a player you can replay and save); the mic writes what you say into the box;
      the phone button starts a hands-free call: you talk, Misty answers out loud from Knowledge, then listens again. iPhone home-screen
      apps have no speech recognition (WebKit bug 225298), so the mic and the call record short clips and Gemini writes them down. */
-  var CHATS = {}, VIEW = 'chat', NOTES = {};
+  var CHATS = {}, VIEW = 'chat', NOTES = {}, VMODE = false;
+  try { VMODE = localStorage.getItem('knVoiceMode') === '1'; } catch (e) {}
+  /* 5 Dec 2026 (Emmanuel: "the voice note should only appear when we specifically ask the AI to send a voice note ... Or when I click on the
+     button that activates a voice note chat, which means every message that comes back is always a voice note"): no Voice note button
+     under answers any more. A reply comes back as a voice note when the question asks for one, or while the voice-note button by the
+     box is on; the words stay as small text under the player. */
+  var VOICE_ASK = /voice[\s-]?(note|message|memo|msg)|audio (note|message)|sprach(nachricht|notiz|memo|aufnahme)|als (audio|sprach)|vorlesen lassen|nota de voz|mensaje de voz|audio de voz/i;
   var IC = {back: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>', send: '<svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
     mic: '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
     share: '<svg viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M5 13v6h14v-6"/></svg>', chats: '<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>',
@@ -193,6 +199,8 @@
     speak: ['Speak', 'Vorlesen', 'Leer'], stopS: ['Stop', 'Stopp', 'Parar'], note: ['Voice note', 'Sprachnachricht', 'Nota de voz'], making: ['Making voice note…', 'Sprachnachricht wird erstellt…', 'Creando nota de voz…'],
     save: ['Save', 'Speichern', 'Guardar'], noteDay: ['That’s today’s voice notes. More tomorrow, or tap Speak.', 'Das waren die Sprachnachrichten für heute. Morgen wieder, oder tippe auf Vorlesen.', 'Esas fueron las notas de voz de hoy. Más mañana, o toca Leer.'],
     noteFail: ['Couldn’t make the voice note. Tap Speak instead.', 'Sprachnachricht ging nicht. Tippe stattdessen auf Vorlesen.', 'No se pudo crear la nota de voz. Toca Leer.'],
+    vmode: ['Voice-note replies', 'Antworten als Sprachnachricht', 'Respuestas en nota de voz'], vmOn: ['Voice-note replies on: Misty answers with voice notes.', 'Sprachnachrichten an: Misty antwortet mit Sprachnachrichten.', 'Notas de voz activadas: Misty responde con notas de voz.'],
+    vmOff: ['Voice-note replies off.', 'Sprachnachrichten aus.', 'Notas de voz desactivadas.'],
     noVoice: ['This phone has no voice for reading aloud.', 'Dieses Handy hat keine Vorlesestimme.', 'Este móvil no tiene voz para leer.'],
     noMic: ['Allow the microphone for LOWiSPIKE in Settings, then try again.', 'Erlaube LOWiSPIKE das Mikrofon in den Einstellungen und versuch es nochmal.', 'Permite el micrófono para LOWiSPIKE en Ajustes y vuelve a intentarlo.'],
     rec: ['Listening… tap the mic to stop', 'Hört zu… tippe aufs Mikro zum Stoppen', 'Escuchando… toca el micrófono para parar'], writing: ['Writing it down…', 'Wird aufgeschrieben…', 'Escribiendo…'], heardNone: ['I didn’t catch that.', 'Das hab ich nicht verstanden.', 'No lo entendí.'],
@@ -211,6 +219,7 @@
       '#knchat .kn-acts{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0 38px}#knchat .kn-act{display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.08);color:#dff1ff;font:inherit;font-size:13px;font-weight:600;cursor:pointer;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}' +
       '#knchat .kn-act svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#knchat .kn-act.on{background:rgba(159,216,255,.3)}#knchat .kn-act:disabled{opacity:.5}' +
       '#knchat .kn-vn{display:flex;align-items:center;gap:8px;margin:6px 0 0 38px;max-width:min(86%,460px)}#knchat .kn-vn audio{flex:1;min-width:0;height:40px}#knchat .kn-sys{align-self:center;max-width:92%;padding:4px 10px;color:rgba(255,255,255,.6);font-size:13.5px;text-align:center}' +
+      '#knchat .ak-bar .ak-i.vm.on{background:rgba(159,216,255,.35);border-color:rgba(159,216,255,.6);color:#fff}#knchat .kn-vbox{display:flex;align-items:center;gap:8px;min-width:min(62vw,300px)}#knchat .kn-vbox audio{flex:1;min-width:0;height:40px}#knchat .kn-vt{margin-top:6px;font-size:12.5px;line-height:1.4;color:rgba(255,255,255,.62)}' +
       '#knchat .ak-bar .ak-i.m.on{background:#ff5a5f;border-color:#ff5a5f}#knchat .ak-bar .ak-i.ph{color:#9fffc9}#knchat .kn-recn{padding:0 16px 4px;font-size:12.5px;color:#ffb3b5;text-align:center}' +
       '#knchat .kn-call{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top,0px) + 40px) 24px calc(env(safe-area-inset-bottom,0px) + 30px);background:radial-gradient(120% 60% at 50% 20%,rgba(120,95,255,.4),transparent 65%),rgba(6,8,18,.86);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px)}' +
       '#knchat .kn-cav{width:150px;height:150px;border-radius:50%;display:grid;place-items:center;transition:transform .15s}#knchat .kn-cav .ak-orb{width:100%;height:100%}#knchat .kn-call.listen .kn-cav{animation:knBob 1.6s ease-in-out infinite}#knchat .kn-call.speak .kn-cav{animation:knBob .7s ease-in-out infinite}' +
@@ -224,6 +233,7 @@
     if (!el) {
       css(); el = D.createElement('section'); el.id = 'knchat'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); D.body.appendChild(el);
       el.addEventListener('click', onChat);
+      el.addEventListener('play', function (e) { if (e.target && e.target.tagName === 'AUDIO') { session('playback'); stopSpeak(); try { if (PLAYER && !PLAYER.paused) PLAYER.pause(); } catch (x) {} el.querySelectorAll('audio').forEach(function (a) { if (a !== e.target) try { a.pause(); } catch (x) {} }); } }, true);
       el.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && e.target.id === 'knq') { e.preventDefault(); ask(); } });
       el.addEventListener('input', function (e) { if (e.target.id === 'knq') { grow(e.target); el.classList.toggle('ak-has', !!e.target.value.trim()); } });
       if (W.visualViewport) { W.visualViewport.addEventListener('resize', fit); W.visualViewport.addEventListener('scroll', fit); }
@@ -257,12 +267,12 @@
     if (m.role === 'hello') return '<div class="ak-row"><span class="ak-av">' + avatar() + '</span><div class="ak-m a">' + esc(m.text) + '</div></div>';
     var g = srcList(m.cites), one = CHAT && CHAT.only, n = NOTES[noteKey(m)], spk = SPK.i === i && SPK.on;
     var src = g.map(function (s) { var name = esc(s.name); return '<li><span class="kn-ns">' + s.ns.join(', ') + '</span><span class="kn-sn">' + (s.url ? '<a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + name + '</a>' : name) + (s.from && !one ? '<small>' + esc(s.from) + '</small>' : '') + '</span></li>'; }).join('');
-    return '<div class="ak-row"><span class="ak-av">' + (i === lastA ? avatar() : '') + '</span><div class="ak-m a">' + linkify(m.text, m.cites) +
+    var body = linkify(m.text, m.cites);
+    if (m.voice) body = '<div class="kn-vbox">' + (n && n.url ? '<audio controls preload="auto" playsinline src="' + n.url + '"></audio><button class="kn-act" data-kn="vsave" data-i="' + i + '">↓ ' + esc(v('save')) + '</button>' : '<span class="vw-spin"></span>' + esc(v('making'))) + '</div><div class="kn-vt">' + body + '</div>';
+    return '<div class="ak-row"><span class="ak-av">' + (i === lastA ? avatar() : '') + '</span><div class="ak-m a">' + body +
       (src ? '<details class="kn-src"><summary>' + esc(t('srcN', g.length)) + '</summary><ul>' + src + '</ul></details>' : '<p class="kn-nc">' + esc(t('noCite')) + '</p>') + '</div></div>' +
       '<div class="kn-acts"><button class="kn-act' + (spk ? ' on' : '') + '" data-kn="spk" data-i="' + i + '">' + (spk ? IC.stop + esc(v('stopS')) : IC.spk + esc(v('speak'))) + '</button>' +
-      (n && n.url ? '' : '<button class="kn-act" data-kn="vn" data-i="' + i + '"' + (n && n.busy ? ' disabled' : '') + '>' + (n && n.busy ? '<span class="vw-spin"></span>' + esc(v('making')) : IC.wave + esc(v('note'))) + '</button>') +
-      '<button class="kn-act" data-kn="cp" data-i="' + i + '">' + esc(t('copy')) + '</button></div>' +
-      (n && n.url ? '<div class="kn-vn"><audio controls preload="auto" src="' + n.url + '"></audio><button class="kn-act" data-kn="vsave" data-i="' + i + '">↓ ' + esc(v('save')) + '</button></div>' : '');
+      '<button class="kn-act" data-kn="cp" data-i="' + i + '">' + esc(t('copy')) + '</button></div>';
   }
   function hello() { return {role: 'hello', text: !CHAT.n ? t('empty') : CHAT.only ? t('helloOne', 0, CHAT.onlyTitle) : v('hi')}; }
   function chatList() {   /* "Your chats": the whole Knowledge, then each source (each keeps its own saved chat) */
@@ -287,6 +297,7 @@
       (REC.on && !CALL ? '<p class="kn-recn">' + esc(REC.busy ? v('writing') : v('rec')) + '</p>' : '') +
       '<div class="ak-f"><div class="ak-box"><textarea id="knq" rows="1" maxlength="1500" enterkeyhint="send" placeholder="' + esc(v('ph')) + '"' + (busy ? ' disabled' : '') + '></textarea>' +
       '<div class="ak-bar"><button type="button" class="ak-i ph" data-kn="call" aria-label="' + esc(v('call')) + '" title="' + esc(v('call')) + '"' + (CHAT.busy || !CHAT.n ? ' disabled' : '') + '>' + IC.phone + '</button><span class="ak-sp"></span>' +
+      '<button type="button" class="ak-i vm' + (VMODE ? ' on' : '') + '" data-kn="vmode" aria-pressed="' + VMODE + '" aria-label="' + esc(v('vmode')) + '" title="' + esc(v('vmode')) + '">' + IC.wave + '</button>' +
       '<button type="button" class="ak-i m' + (REC.on && !CALL ? ' on' : '') + '" data-kn="mic" aria-label="' + esc(v('speak')) + '"' + (CHAT.busy || REC.busy ? ' disabled' : '') + '>' + IC.mic + '</button>' +
       '<button type="button" class="ak-i s" data-kn="send" aria-label="' + esc(t('send')) + '"' + (busy ? ' disabled' : '') + '>' + IC.send + '</button></div></div></div>' + (CALL ? callHtml() : '');
     el.classList.add('on'); D.body.style.overflow = 'hidden'; D.body.classList.add('kn-open');
@@ -325,16 +336,45 @@
     var el = page(), q = el.querySelector('#knq'), text = given != null ? String(given).trim() : q ? q.value.trim() : ''; if (!text || !CHAT || CHAT.busy) return Promise.resolve('');
     var history = CHAT.msgs.filter(function (m) { return m.role === 'me' || m.role === 'misty'; }).slice(-6).map(function (m) { return {role: m.role, text: m.text}; });
     CHAT.msgs = CHAT.msgs.filter(function (m) { return m.role !== 'sys'; });   /* an old error line goes away with the next question */
+    var voice = !CALL && (VMODE || VOICE_ASK.test(text)); if (voice) audioOn('playback');   /* inside the tap, so the note can play later */
     CHAT.msgs.push({role: 'me', text: text}); CHAT.busy = true; CHAT.loaded = true; VIEW = 'chat'; if (q && given == null) q.value = ''; paintChat(CALL ? 'nofocus' : '');
     var c = CHAT, said = '';
     return call({action: 'ask', q: text, history: history, only: c.only, lang: S.L}).then(function (j) {
-      if (j.empty) { c.msgs.push({role: 'sys', text: t('empty')}); said = t('empty'); } else { c.msgs.push({role: 'misty', text: j.answer, cites: j.cites || []}); said = speakable(j.answer); }
+      if (j.empty) { c.msgs.push({role: 'sys', text: t('empty')}); said = t('empty'); } else { c.msgs.push({role: 'misty', text: j.answer, cites: j.cites || [], voice: voice}); said = speakable(j.answer); if (voice) NOTES[noteKey(c.msgs[c.msgs.length - 1])] = {busy: true}; }
     }, function (e) {
       if (e.status === 401 || e.status === 403) { c.msgs.pop(); gate(); return; }
       said = e.message === 'daily' ? t('daily') : e.message === 'limit' ? t('limit').replace('{w}', waitWords(e.data && e.data.retry_at)) : t('aFail');
       c.msgs.push({role: 'sys', text: said});
-    }).then(function () { c.busy = false; if (CHAT === c) paintChat(CALL ? 'nofocus' : ''); return said; });
+    }).then(function () {
+      c.busy = false; var last = c.msgs[c.msgs.length - 1];
+      if (CHAT === c) paintChat(CALL ? 'nofocus' : last && last.voice ? 'nofocus' : '');
+      if (last && last.voice) makeNote(c, last);
+      return said;
+    });
   }
+
+  /* ---- sound on iPhone (5 Dec 2026, Emmanuel: the call and Speak made no sound): with the silent switch on, iOS mutes web sound unless
+     the page's audio session is "playback". So every tap that will make sound calls audioOn(): it sets navigator.audioSession (Safari 17+),
+     starts a silent looping <audio> (keeps the session in playback while the phone voice speaks) and wakes the one player that later
+     plays voice notes, all inside the tap, because iOS only lets sound start from a tap. ---- */
+  var KEEP = null, PLAYER = null, SILENT = '';
+  function silentUrl() {
+    if (SILENT) return SILENT; var n = 4000, b = new ArrayBuffer(44 + n * 2), d = new DataView(b), w = function (o, x) { for (var i = 0; i < x.length; i++) d.setUint8(o + i, x.charCodeAt(i)); };
+    w(0, 'RIFF'); d.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true); d.setUint32(24, 8000, true); d.setUint32(28, 16000, true); d.setUint16(32, 2, true); d.setUint16(34, 16, true); w(36, 'data'); d.setUint32(40, n * 2, true);
+    SILENT = URL.createObjectURL(new Blob([b], {type: 'audio/wav'})); return SILENT;
+  }
+  function session(type) { try { if (navigator.audioSession && navigator.audioSession.type !== type) navigator.audioSession.type = type; } catch (e) {} }
+  function audioOn(type) {
+    session(type || 'playback');
+    try { if (!KEEP) { KEEP = new Audio(); KEEP.loop = true; KEEP.setAttribute('playsinline', ''); KEEP.src = silentUrl(); } var p = KEEP.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+    try { if (!PLAYER) { PLAYER = new Audio(); PLAYER.setAttribute('playsinline', ''); PLAYER.preload = 'auto'; } if (PLAYER.paused) { PLAYER.src = silentUrl(); var q = PLAYER.play(); if (q && q.catch) q.catch(function () {}); } } catch (e) {}
+  }
+  function keepOff() { try { if (KEEP) KEEP.pause(); } catch (e) {} }
+  function playNote(url) {
+    if (!PLAYER) { PLAYER = new Audio(); PLAYER.setAttribute('playsinline', ''); }
+    session('playback'); pauseNotes(); try { PLAYER.src = url; var p = PLAYER.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+  }
+  if (W.speechSynthesis) { try { speechSynthesis.getVoices(); speechSynthesis.addEventListener('voiceschanged', function () { speechSynthesis.getVoices(); }); } catch (e) {} }
 
   /* ---- Speak: the phone's own voice (speechSynthesis), free and on the phone only ---- */
   var SPK = {i: -1, on: false};
@@ -343,25 +383,31 @@
     var mine = vs.filter(function (x) { return String(x.lang || '').toLowerCase().indexOf(want) === 0; });
     return mine.filter(function (x) { return /premium|enhanced|siri/i.test(x.name + ' ' + (x.voiceURI || '')); })[0] || mine.filter(function (x) { return x.localService; })[0] || mine[0] || null;
   }
+  var SAYU = null;   /* the utterance being spoken is kept here: iOS can drop one that nothing holds, and then it never ends */
   function say(text, done) {   /* speaks text in short sentences (long single utterances stall on iOS); done(true) when finished */
     if (!W.speechSynthesis || !W.SpeechSynthesisUtterance) { S.toast(v('noVoice')); if (done) done(false); return; }
-    speechSynthesis.cancel();
+    if (!CALL) audioOn('playback');
+    try { if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel(); if (speechSynthesis.paused) speechSynthesis.resume(); } catch (e) {}
     var parts = String(text || '').replace(/\n+/g, '. ').match(/[^.!?…]+[.!?…]*\s*/g) || [], chunks = [], cur = '', token = {}; SAY = token;
     parts.forEach(function (p) { if ((cur + p).length > 220 && cur) { chunks.push(cur); cur = ''; } cur += p; }); if (cur.trim()) chunks.push(cur);
     var vo = voiceFor(S.L), k = 0;
+    var finish = function (ok) { if (SAY !== token) return; SAY = null; SAYU = null; if (!CALL) keepOff(); if (done) done(ok); };
     var next = function () {
-      if (SAY !== token) return; if (k >= chunks.length) { SAY = null; if (done) done(true); return; }
-      var u = new SpeechSynthesisUtterance(chunks[k++].trim()); if (vo) u.voice = vo; u.lang = vo ? vo.lang : ({de: 'de-DE', es: 'es-ES'}[S.L] || 'en-US'); u.rate = 1.02;
-      u.onend = next; u.onerror = function () { if (SAY === token) { SAY = null; if (done) done(false); } }; speechSynthesis.speak(u);
+      if (SAY !== token) return; if (k >= chunks.length) return finish(true);
+      var u = new SpeechSynthesisUtterance(chunks[k++].trim()), started = false; SAYU = u; if (vo) u.voice = vo; u.lang = vo ? vo.lang : ({de: 'de-DE', es: 'es-ES'}[S.L] || 'en-US'); u.rate = 1.02; u.volume = 1;
+      u.onstart = function () { started = true; };
+      u.onend = function () { if (SAYU === u) next(); }; u.onerror = function (e) { if (SAYU === u && !(e && e.error === 'interrupted')) finish(false); };
+      speechSynthesis.speak(u);
+      setTimeout(function () { if (SAYU === u && !started && !speechSynthesis.speaking) finish(false); }, 4000);   /* never started: don't hang */
     };
     next();
   }
   var SAY = null;
-  function stopSpeak() { SAY = null; try { if (W.speechSynthesis) speechSynthesis.cancel(); } catch (e) {} if (SPK.on) { SPK.on = false; SPK.i = -1; if (CHAT && !CALL) paintChat('nofocus'); } }
+  function stopSpeak() { SAY = null; SAYU = null; keepOff(); try { if (W.speechSynthesis) speechSynthesis.cancel(); } catch (e) {} if (SPK.on) { SPK.on = false; SPK.i = -1; if (CHAT && !CALL) paintChat('nofocus'); } }
   function speakMsg(i) {
     var m = CHAT && CHAT.msgs[i]; if (!m) return;
     if (SPK.on && SPK.i === i) return stopSpeak();
-    stopSpeak(); pauseNotes(); SPK.i = i; SPK.on = true; paintChat('nofocus');
+    stopSpeak(); pauseNotes(); audioOn('playback'); SPK.i = i; SPK.on = true; paintChat('nofocus');
     say(speakable(m.text), function () { if (SPK.i === i) { SPK.on = false; SPK.i = -1; if (CHAT && !CALL) paintChat('nofocus'); } });
   }
 
@@ -372,17 +418,18 @@
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || !j.ok) { var e = new Error(j && j.error || 'failed'); e.data = j; e.status = r.status; throw e; } return j; }); });
   }
   function b64blob(b64, type) { var bin = atob(b64), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Blob([u], {type: type}); }
-  function pauseNotes() { var el = D.getElementById('knchat'); if (el) el.querySelectorAll('audio').forEach(function (a) { try { a.pause(); } catch (e) {} }); }
-  function makeNote(i) {
-    var m = CHAT && CHAT.msgs[i]; if (!m) return; var key = noteKey(m); if (NOTES[key] && (NOTES[key].busy || NOTES[key].url)) return;
-    NOTES[key] = {busy: true}; paintChat('nofocus');
+  function pauseNotes() { var el = D.getElementById('knchat'); if (el) el.querySelectorAll('audio').forEach(function (a) { try { a.pause(); } catch (e) {} }); try { if (PLAYER && PLAYER.src !== SILENT) PLAYER.pause(); } catch (e) {} }
+  function makeNote(c, m) {   /* the answer m as a voice note (Google's voice); plays at once through the player woken in the tap */
+    var key = noteKey(m); if (NOTES[key] && NOTES[key].url) return; NOTES[key] = {busy: true};
     voiceCall({action: 'note', text: m.text, lang: S.L}).then(function (j) {
       var blob = b64blob(j.audio, j.mime || 'audio/wav'); NOTES[key] = {url: URL.createObjectURL(blob), blob: blob};
-      paintChat('nofocus'); stopSpeak();
-      var a = D.querySelector('#knchat audio[src="' + NOTES[key].url + '"]'); if (a) try { a.play().catch(function () {}); } catch (e) {}
+      if (CHAT === c && !CALL) paintChat('nofocus');
+      var open = D.getElementById('knchat'); if (CHAT === c && !CALL && open && open.classList.contains('on')) { stopSpeak(); playNote(NOTES[key].url); }
     }, function (e) {
-      delete NOTES[key]; if (e.status === 401 || e.status === 403) return gate();
-      S.toast(e.message === 'daily' ? v('noteDay') : e.message === 'limit' ? t('limit').replace('{w}', waitWords(e.data && e.data.retry_at)) : v('noteFail')); paintChat('nofocus');
+      delete NOTES[key]; m.voice = false;
+      if (e.status === 401 || e.status === 403) return gate();
+      S.toast(e.message === 'daily' ? v('noteDay') : e.message === 'limit' ? t('limit').replace('{w}', waitWords(e.data && e.data.retry_at)) : v('noteFail'));
+      if (CHAT === c && !CALL) paintChat('nofocus');
     });
   }
   function saveNote(i) {
@@ -397,12 +444,17 @@
   function micStream() {
     if (MIC && MIC.stream && MIC.stream.getAudioTracks().some(function (t) { return t.readyState === 'live'; })) return Promise.resolve(MIC);
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !W.MediaRecorder) return Promise.reject(new Error('no_mic'));
+    if (CALL) session('play-and-record');
+    var keepCtx = MIC && MIC.ctx && MIC.ctx.state !== 'closed' ? MIC.ctx : null;
     return navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true, autoGainControl: true}}).then(function (stream) {
-      var AC = W.AudioContext || W.webkitAudioContext, ctx = AC ? new AC() : null, an = null;
+      var AC = W.AudioContext || W.webkitAudioContext, ctx = keepCtx || (AC ? new AC() : null), an = null;
       if (ctx) { an = ctx.createAnalyser(); an.fftSize = 1024; ctx.createMediaStreamSource(stream).connect(an); }
       MIC = {stream: stream, ctx: ctx, an: an}; return MIC;
     });
   }
+  /* the call pauses the mic while Misty talks: with the mic open, iOS sends web sound to the quiet earpiece or mutes it. The audio
+     context woken in the call's tap is kept, so listening works again without a tap. */
+  function micPause() { if (!MIC || !MIC.stream) return; try { MIC.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} MIC.stream = null; session('playback'); }
   function micOff() { if (!MIC) return; try { MIC.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} try { if (MIC.ctx) MIC.ctx.close(); } catch (e) {} MIC = null; }
   function level() { if (!MIC || !MIC.an) return 0; var a = new Uint8Array(MIC.an.fftSize); MIC.an.getByteTimeDomainData(a); var s = 0; for (var i = 0; i < a.length; i++) { var x = (a[i] - 128) / 128; s += x * x; } return Math.sqrt(s / a.length); }
   function mimeOk() { var c = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg']; for (var i = 0; i < c.length; i++) if (W.MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(c[i])) return c[i]; return ''; }
@@ -464,6 +516,7 @@
   function startCall() {
     if (CALL || !CHAT || CHAT.busy) return; stopSpeak(); pauseNotes(); recCancel();
     /* iPhone: voice and sound may only start from a tap, so they are woken here, inside the tap */
+    audioOn('play-and-record');
     try { if (W.speechSynthesis) { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } } catch (e) {}
     CALL = {state: 'listen', muted: false, line: '', id: Date.now()}; paintChat('nofocus');
     micStream().then(function (mic) { if (mic.ctx && mic.ctx.state === 'suspended') mic.ctx.resume(); listenTurn(CALL.id); }, function (e) { endCall(); micErr(e); });
@@ -480,16 +533,17 @@
       return ask(text).then(function (said) {
         if (!CALL || CALL.id !== id) return;
         CALL.state = 'speak'; CALL.line = said.length > 220 ? said.slice(0, 220) + '…' : said; paintChat('nofocus');
+        micPause(); try { if (KEEP) KEEP.play().catch(function () {}); } catch (x) {}
         say(said || v('heardNone'), function () { if (CALL && CALL.id === id) listenTurn(id); });
       });
     }, function (e) {
       if (!CALL || CALL.id !== id) return;
       var m = String(e && e.message || ''); if (e && (e.status === 401 || e.status === 403)) { endCall(); return gate(); }
       if (m === 'daily' || m === 'limit') { var msg = m === 'daily' ? t('daily') : t('limit').replace('{w}', waitWords(e.data && e.data.retry_at)); endCall(); return S.toast(msg); }
-      CALL.state = 'speak'; CALL.line = v('heardNone'); callPaint(); say(v('heardNone'), function () { listenTurn(id); });
+      CALL.state = 'speak'; CALL.line = v('heardNone'); callPaint(); micPause(); say(v('heardNone'), function () { listenTurn(id); });
     });
   }
-  function endCall() { if (!CALL) return; CALL = null; SAY = null; try { if (W.speechSynthesis) speechSynthesis.cancel(); } catch (e) {} if (REC.stop) REC.stop(true); micOff(); if (D.getElementById('knchat')) paintChat('nofocus'); }
+  function endCall() { if (!CALL) return; CALL = null; SAY = null; SAYU = null; keepOff(); session('auto'); try { if (W.speechSynthesis) speechSynthesis.cancel(); } catch (e) {} if (REC.stop) REC.stop(true); micOff(); if (D.getElementById('knchat')) paintChat('nofocus'); }
   function shareChat() {
     if (!CHAT || !CHAT.msgs.length) return;
     var txt = 'Misty · ' + (CHAT.only ? CHAT.onlyTitle : v('sub')) + '\n\n' + CHAT.msgs.filter(function (m) { return m.role === 'me' || m.role === 'misty'; }).map(function (m) {
@@ -508,8 +562,9 @@
     if (k === 'chats') { VIEW = VIEW === 'list' ? 'chat' : 'list'; return paintChat('nofocus'); }
     if (k === 'pick') { stopSpeak(); return openChat(b.dataset.id || ''); }
     if (k === 'chip') return ask(v('q' + b.dataset.c));
+    if (k === 'vmode') { VMODE = !VMODE; try { localStorage.setItem('knVoiceMode', VMODE ? '1' : ''); } catch (x) {} if (VMODE) audioOn('playback'); S.toast(v(VMODE ? 'vmOn' : 'vmOff')); return paintChat('nofocus'); }
     if (k === 'mic') return micTap(); if (k === 'call') return startCall();
-    if (k === 'spk') return speakMsg(+b.dataset.i); if (k === 'vn') return makeNote(+b.dataset.i); if (k === 'vsave') return saveNote(+b.dataset.i);
+    if (k === 'spk') return speakMsg(+b.dataset.i); if (k === 'vsave') return saveNote(+b.dataset.i);
     if (k === 'cp') { var m = CHAT && CHAT.msgs[+b.dataset.i]; if (!m) return; var plain = m.text + ((m.cites || []).length ? '\n\n' + m.cites.map(function (c) { return '[' + c.n + '] ' + c.title + (c.sub ? ' – ' + c.sub : '') + (c.url ? ' ' + c.url : ''); }).join('\n') : '');
       try { navigator.clipboard.writeText(plain).then(function () { b.textContent = t('copied'); }); } catch (x) {} }
   }

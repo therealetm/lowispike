@@ -16,3 +16,19 @@ test('knowledge-voice: members only, free Gemini only, daily caps', () => {
 test('Words from a video is mounted inside Knowledge for the owner', () => {
   assert.match(w, /mount: mount/); assert.match(k, /StudioWords\.mount\(WHOST, jobExtra\)/); assert.doesNotMatch(k, /Profile › Words from a video/);
 });
+test('voice notes only on request or in voice-note mode; no Voice note button under answers', () => {
+  assert.doesNotMatch(k, /data-kn="vn"/); assert.match(k, /data-kn="vmode"/); assert.match(k, /knVoiceMode/);
+  const re = eval(k.match(/var VOICE_ASK = (\/.*\/i);/)[1]);
+  ['send me a voice note about hooks', 'Schick mir eine Sprachnachricht', 'kannst du mir das als Sprachnachricht schicken', 'voice message please', 'mándame una nota de voz'].forEach((q) => assert.ok(re.test(q), q));
+  ['give me 5 hook ideas', 'Was hat funktioniert?', 'how do I write a voiceover script'].forEach((q) => assert.ok(!re.test(q), q));
+});
+test('sound on iPhone: audio session, tap-woken player, mic paused while Misty talks', () => {
+  assert.match(k, /navigator\.audioSession/); assert.match(k, /function audioOn/); assert.match(k, /micPause\(\); try/); assert.match(k, /SAYU = u/);
+});
+test('voice note: the speech model gets only the answer, voiced in pieces so nothing is cut', () => {
+  assert.doesNotMatch(f, /Read this warmly|Lies das freundlich/); assert.match(f, /function pieces/);
+  const src = f.slice(f.indexOf('function pieces'), f.indexOf('async function voicePiece'));
+  const pieces = new Function(src + '; return pieces;')();
+  const t = 'One. ' + 'A longer sentence about hooks and scripts that keeps going. '.repeat(50);
+  const p = pieces(t, 650); assert.ok(p.length > 1 && p.every((x) => x.length <= 1040)); assert.equal(p.join(' ').replace(/\s+/g, ' '), t.replace(/\s+/g, ' ').trim());
+});

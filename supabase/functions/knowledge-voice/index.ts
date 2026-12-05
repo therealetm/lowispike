@@ -13,7 +13,7 @@ const SB = Deno.env.get("SUPABASE_URL")!, SR = Deno.env.get("SUPABASE_SERVICE_RO
 const MODELS = (Deno.env.get("GEMINI_MODEL") || "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-2.5-flash-lite").split(",").map((s) => s.trim()).filter(Boolean);
 const TTS_PREF = (Deno.env.get("GEMINI_TTS_MODEL") || "").split(",").map((s) => s.trim()).filter(Boolean);
 const ORIGINS = [/^https:\/\/therealetm\.github\.io$/, /^https:\/\/(www\.)?lowispike\.com$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/, /^capacitor:\/\/localhost$/];
-const NOTE_DAY = 15, HEAR_DAY = 120, MAX_AUDIO = 6 * 1024 * 1024, MAX_NOTE = 2400;
+const NOTE_DAY = 15, HEAR_DAY = 120, MAX_AUDIO = 6 * 1024 * 1024, MAX_NOTE = 5000;
 
 function cors(req) {
   const o = req.headers.get("origin") || "";
@@ -79,20 +79,44 @@ function b64e(u8) { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s +=
 // the answer as plain speech: no [n] numbers, no ** or bullets
 const speakable = (s) => String(s || "").replace(/\s*\[\d{1,3}(?:\s*,\s*\d{1,3})*\]/g, "").replace(/\*\*/g, "").replace(/^[ \t]*[*\-•][ \t]+/gm, "").replace(/\n{2,}/g, "\n").trim();
 
-async function note(text, lang) {
-  const say = speakable(text).slice(0, MAX_NOTE); if (!say) return { ok: false, kind: "empty" };
-  const tone = lang === "de" ? "Lies das freundlich und natürlich vor, wie eine Sprachnachricht an einen Freund:" : lang === "es" ? "Lee esto de forma amable y natural, como un mensaje de voz a un amigo:" : "Read this warmly and naturally, like a voice message to a friend:";
+// 5 Dec 2026 (Emmanuel: the voice note read the style line out loud, "Read this as if you are a friend…", then cut off): the speech model
+// gets ONLY the answer's words, nothing else to read. Long answers are split at sentence ends into short pieces (a TTS call can stop early
+// on long text), each piece is voiced, and the pieces are joined into one WAV, so the whole answer is spoken.
+function pieces(say, max) {
+  const out = [], parts = say.replace(/\n+/g, " \n").match(/[^.!?…\n]+[.!?…]*["')\]]*\s*|\n/g) || [say];
+  let cur = "";
+  for (const p of parts) { if ((cur + p).length > max && cur.trim()) { out.push(cur.trim()); cur = ""; } cur += p; }
+  if (cur.trim()) out.push(cur.trim());
+  return out.flatMap((x) => x.length <= max * 1.6 ? [x] : (x.match(new RegExp("[\\s\\S]{1," + max + "}(\\s|$)", "g")) || [x]).map((y) => y.trim()).filter(Boolean));
+}
+async function voicePiece(models, text) {
   let last = { ok: false, kind: "fail" };
-  for (const model of await ttsModels()) {
-    const r = await gem(model, { contents: [{ parts: [{ text: tone + "\n\n" + say }] }], generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Kore" } } } } }, 90_000);
-    if (!r.ok) { last = r; if (r.kind === "limit" || r.kind === "missing" || r.kind === "fail") continue; }
+  for (const model of models) {
+    const r = await gem(model, { contents: [{ role: "user", parts: [{ text }] }], generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Kore" } } } } }, 90_000);
+    if (!r.ok) { last = r; continue; }
     const part = (r.j?.candidates?.[0]?.content?.parts || []).find((p) => p.inlineData && p.inlineData.data);
     if (!part) { last = { ok: false, kind: "fail" }; continue; }
     const rate = Number((/rate=(\d+)/.exec(part.inlineData.mimeType || "") || [0, 24000])[1]) || 24000;
-    const file = wav(b64d(part.inlineData.data), rate);
-    return { ok: true, model, audio: b64e(file), secs: Math.round((file.length - 44) / (rate * 2)), bytes: file.length };
+    return { ok: true, model, pcm: b64d(part.inlineData.data), rate };
   }
   return last;
+}
+async function note(text, _lang) {
+  const say = speakable(text).slice(0, MAX_NOTE); if (!say) return { ok: false, kind: "empty" };
+  const list = pieces(say, 650);
+  let models = await ttsModels();
+  const first = await voicePiece(models, list[0]); if (!first.ok) return first;
+  models = [first.model].concat(models.filter((m) => m !== first.model));   // the model that worked goes first for the rest
+  const got = [first];
+  for (let i = 1; i < list.length; i += 3) {   // three pieces at a time
+    const batch = await Promise.all(list.slice(i, i + 3).map((x) => voicePiece(models, x)));
+    for (const b of batch) { if (!b.ok) return b; got.push(b); }
+  }
+  const rate = first.rate, gap = new Uint8Array(Math.round(rate * 0.18) * 2), all = [];
+  got.forEach((g, i) => { if (i) all.push(gap); all.push(g.pcm.length % 2 ? g.pcm.subarray(0, g.pcm.length - 1) : g.pcm); });
+  const pcm = new Uint8Array(all.reduce((n, a) => n + a.length, 0)); let o = 0; for (const a of all) { pcm.set(a, o); o += a.length; }
+  const file = wav(pcm, rate);
+  return { ok: true, model: first.model, audio: b64e(file), secs: Math.round((file.length - 44) / (rate * 2)), bytes: file.length, pieces: list.length };
 }
 async function hear(audio, mime, lang) {
   const prompt = "Write down exactly what the speaker says, in the language spoken" + (lang ? " (probably " + lang + ")" : "") + ". Output only the words, no quotes, no notes. If nobody speaks or it is only noise, output nothing.";
@@ -115,9 +139,9 @@ Deno.serve(async (req) => {
     if (body.action === "selftest") {
       const r = await fetch(SB + "/rest/v1/tx_cfg?id=eq.1&select=tick", { headers: { apikey: SR, Authorization: "Bearer " + SR } }); const cfg = r.ok ? (await r.json())[0] : null;
       if (!cfg || req.headers.get("x-tick") !== cfg.tick) return out(req, 403, { error: "no" });
-      const models = await ttsModels(), n = await note("Hi! This is Misty. A strong hook names the problem in the first two seconds.", "en");
-      let h = null; if (n.ok) { const x = await hear(n.audio, "audio/wav", "en"); h = x.ok ? { model: x.model, words: x.text.split(/\s+/).filter(Boolean).length, hasHook: /hook/i.test(x.text) } : { kind: x.kind }; }
-      return out(req, 200, { ok: true, ttsModels: models.slice(0, 8), note: n.ok ? { model: n.model, secs: n.secs, bytes: n.bytes } : { kind: n.kind, status: n.status || 0 }, hear: h });
+      const models = await ttsModels(), n = await note("Hi! This is Misty. A strong hook names the problem in the first two seconds. Then you show the result you promised, fast, before people scroll away. Keep the first line short, put the words on screen, and cut every pause. If a video worked once, make the same format again with a new topic. That is how a series grows. Ask one clear question at the end, so people answer in the comments. Last point: post often, and look at which first seconds kept people watching.", "en");
+      let h = null; if (n.ok) { const x = await hear(n.audio, "audio/wav", "en"); h = x.ok ? { model: x.model, words: x.text.split(/\s+/).filter(Boolean).length, hasHook: /hook/i.test(x.text), hasEnd: /comments|first seconds|watching/i.test(x.text), spokeStyle: /read this|warmly|voice message to a friend/i.test(x.text) } : { kind: x.kind }; }
+      return out(req, 200, { ok: true, ttsModels: models.slice(0, 8), note: n.ok ? { model: n.model, secs: n.secs, bytes: n.bytes, pieces: n.pieces } : { kind: n.kind, status: n.status || 0 }, hear: h });
     }
     const w = await who(req);
     if (w.level === "out") return out(req, 401, { error: "sign_in" });

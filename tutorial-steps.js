@@ -576,7 +576,7 @@
     const SHORT_SKIPS = {};
     ['mic-dictate', 'give-hand-swipe', 'ck-tab-order', 'misty-tap', 'misty-squish', 'misty-turn', 'ring-still', 'water-hold', 'theme-tap', 'theme-triple', 'world-drag', 'world-pinch', 'pad-hold', 'pad-back', 'energy-shot', 'clean-tap', 'galaxy-bubble', 'place-tap', 'world-inside', 'region-pal', 'arrival-x', 'tilt', 'sound-strings', 'scan-deep', 'fix-field', 'page-swipe', 'back-swipe', 'sheet-drag', 'cm-tab-order', 'cm-pan', 'cm-zoom', 'cm-hold', 'cm-room', 'cm-mic', 'cm-photo', 'cm-energy', 'aff-card', 'cook-swipe', 'foryou-swipe', 'visit-reply'].forEach(id => { SHORT_SKIPS[id] = SHORT_SKIP_WHY; });
     const GESTURE_EXEMPT = {
-        'stream-ride.js': 'The stream ride (6 Dec 2026): the hello card says a tap on the companion starts it; inside the ride one short hint at a time shows how to steer, jump, hold to fly fast, tap a planet to fly there and tap a stream to ride again, so no extra tour card',
+        'stream-ride.js': 'The stream ride (6 Dec 2026): the hello card says a tap on the companion starts it; inside the ride one short hint at a time shows how to steer, jump, hold to fly fast, tap a planet to fly there, tap a stream to ride again and pinch out to see the whole galaxy, so no extra tour card',
         'home-doors.js': 'One tap on a Home bubble opens that bubble\'s own full-screen app (4 Dec 2026); the same tap the tour already teaches, no new gesture',
         'water-door.js': 'The Water door (4 Dec 2026): today\'s glasses, 10 sips / a glass / a bottle, undo and the last 7 days; three big buttons, no tour card needed',
         'sleep-door.js': 'The Sleep door sleep screen: hold anywhere for a second to wake up (4 Dec 2026); the dark screen itself says "Hold to wake up", no tour card needed',

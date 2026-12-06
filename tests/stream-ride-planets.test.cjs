@@ -50,8 +50,8 @@ test('pulled into a world she flies free; close to a stream, or with a tap on on
     assert.ok(fl.includes('if (n.d < 24 && G.t - G.flyT > .8) { toStream(n);'), 'near a stream it takes her');
     assert.ok(fl.includes('if (n && n.d > 1400 && !G.inW) {'), 'lost far out in the open she turns back; inside a world she is free');
     assert.ok(fl.includes('const tgt = boost ? 95 : 30;'), 'hold her to fly fast');
-    assert.ok(sr.includes("if (G.mode === 'fly') { drag.dx += dx / Math.min(vw, 520); drag.dy += dy / Math.min(vh, 760);"), 'in flight a drag steers every way');
-    assert.ok(sr.includes("if (!G || (G.mode !== 'ride' && G.mode !== 'fly')) return;\n  let used = true;") && sr.includes("else if (k === ' ') { if (!e.repeat && G.mode === 'ride') jump(); }"), 'keys steer in flight too');
+    assert.ok(sr.includes("if (G.mode === 'fly' || G.mode === 'view') { drag.dx += dx / Math.min(vw, 520); drag.dy += dy / Math.min(vh, 760);"), 'in flight a drag steers every way');
+    assert.ok(sr.includes("if (!G || (G.mode !== 'ride' && G.mode !== 'fly' && G.mode !== 'view')) return;") && sr.includes("else if (k === ' ') { if (!e.repeat && G.mode === 'ride') jump(); }"), 'keys steer in flight too');
     assert.ok(sr.includes("'<button type=\"button\" class=\"lr-way\" data-no-bx hidden>' + ICON.way + '</button>'") && sr.includes("u.way.setAttribute('aria-label', TX.way)"), 'the arrow is a real, named button');
     assert.ok(sr.includes("UI.way.addEventListener('click', e => { e.stopPropagation(); if (R && R.on()) R.way(); });"), 'a tap on the arrow takes her back');
     assert.ok(body('wayTick').includes('if (Math.abs(sx) > .82 || Math.abs(sy) > .72) {'), 'the arrow shows only while the stream is off the screen');

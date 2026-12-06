@@ -2257,3 +2257,13 @@ The cause was ours, not the phones: the app's sound unlock sets navigator.audioS
 **Decision:** In the ride a tap does what is under the finger. A stream: a jump across to it when it runs beside her, a short flight to it when it is further off. A planet (one of the galaxy's own worlds, where the ride sees them): she is pulled across into that world, through its glass. Anything else: the jump it always was; while still in his picture, mid-jump or with a bad cell just ahead on her line, a tap is always that jump, so the game stays fair. Inside a world she flies free: drag to steer every way, hold her to fly fast; its glass glows round her in its own colours, the fog opens so the streams show far off, a ring marks the nearest stream and, while that stream is off the screen, an arrow at the screen's edge points at it (a tap on the arrow takes her back). Close to a stream (about 24 m), or with a tap on one, the stream takes her and she rides on from there. Far out in the open (not in a world, over 1.4 km from any stream) she turns gently back. New hints, once each and one at a time: "Tap a planet to fly there" when one is in good view, "Drag to fly. Tap a stream to ride again" on the first flight (EN, DE, ES). Flying pays nothing, like the rest of the ride.
 
 **Consequences:** The pinch out to the galaxy view (the rest of the same message) is the next step. Tests: `tests/stream-ride-planets.test.cjs`.
+
+## 6 Dec 2026: one galaxy, part three: pinch out in the ride to the whole galaxy
+
+**Status:** Accepted
+
+**Context:** Emmanuel: "when you're playing the game and you pinch out with 2 fingers ... The pinch out works for my already existing pinch out, where ... you are now seeing the galaxy version, you know. That can also then become just a background where people like to just see it, look at it."
+
+**Decision:** In the stream ride two fingers pinched together (on a computer: scroll down, a trackpad pinch or the minus key) hold the ride and pull the camera back, out of the strings, until the whole galaxy turns slowly round our own bubble: the worlds, the strings between them, the ride's streams as a fine line of light and she a warm light on it. Only the galaxy, the X and the speaker show. It stays as long as you like and turns by itself; a drag turns it, scrolling zooms it within the galaxy. Fingers apart (scroll up, the plus key) or a tap bring the camera back to her, exactly where she was, and she rides on. The ride's chrome comes back with her. A hint says it once a ride (after the planet hint, by finger or by mouse), and "Tap to ride on" once in the view (EN, DE, ES).
+
+**Consequences:** Two fingers are always a pinch in the ride: they never steer, jump or hold. Tests: `tests/stream-ride-galaxy-view.test.cjs`.

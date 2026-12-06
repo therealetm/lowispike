@@ -45,6 +45,9 @@
   box-shadow: inset 0 0 0 1px rgba(170,245,255,.45), 0 0 18px rgba(126,246,255,.45); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); will-change: transform; }
 #lwRide .lr-way[hidden] { display: none; }
 #lwRide .lr-way .lr-ic { width: 24px; height: 24px; stroke-width: 2.4; }
+/* the galaxy view (6 Dec 2026): only the galaxy, the X and the speaker; the rest of the ride's chrome fades while it shows */
+#lwRide .lr-prog, #lwRide .lr-score, #lwRide .lr-energy { transition: opacity .6s; }
+#lwRide.lr-view .lr-prog, #lwRide.lr-view .lr-score, #lwRide.lr-view .lr-energy, #lwRide.lr-view .lr-combo { opacity: 0; }
 #lwRide .lr-hurt { position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at 50% 55%, transparent 42%, rgba(255,60,110,.5)); transition: opacity .6s; }
 #lwRide .lr-hurt.on { opacity: 1; transition: none; }
 #lwRide .lr-end { position: absolute; z-index: 3; left: 20px; right: 20px; top: calc(env(safe-area-inset-top) + 76px); max-width: 380px; margin: auto; padding: 24px 20px 20px; text-align: center; border-radius: 26px;

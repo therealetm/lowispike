@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#03070f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>LOWiSPIKE</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<!-- Home: the live 3D world the game rides through (Emmanuel's painting if WebGL is missing). Everything else opens over it. -->
+<div id="world" aria-label="The jelly's corner by the stream"></div>
+<div id="say" role="status" aria-live="polite"></div>
+<div id="bigTime" aria-hidden="true"><small></small><b></b><div class="wid"><span id="w-gap"></span><span id="w-water"></span></div></div>
+<button class="chip" id="lvl" aria-label="Your Companion"></button>
+<button class="chip" id="lightChip" aria-label="Your light. Open the shop."></button>
+<button class="allapps" id="allApps" aria-label="All apps"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="7" r="2.1"/><circle cx="17" cy="7" r="2.1"/><circle cx="7" cy="17" r="2.1"/><circle cx="17" cy="17" r="2.1"/></svg>All apps</button>
+
+<!-- All apps -->
+<section id="hub" aria-label="All apps" inert>
+  <div class="veil"></div>
+  <header class="hd"><button class="gb" id="hubBack" aria-label="Back home"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></button><div class="sil ttl"><span>All apps</span><small>Everything in one world</small></div><span></span></header>
+  <div class="hg" id="hubGrid"></div>
+</section>
+
+<!-- an app, rebuilt in the world -->
+<section id="app" aria-label="App" inert>
+  <div class="veil"></div>
+  <header class="hd"><button class="gb" id="appBack" aria-label="Back"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></button><div class="sil ttl" id="appTtl"></div><span></span></header>
+  <div class="ab" id="appBody"></div>
+</section>
+
+<!-- an app that still runs in its old home, framed by the world -->
+<section id="live" aria-label="App" inert>
+  <header class="hd"><button class="gb" id="liveBack" aria-label="Back"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></button><div class="sil ttl" id="liveTtl"></div><a class="gb" id="liveOut" href="#" target="_blank" rel="noopener" aria-label="Open in a new tab"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4.5h5.5V10M19.5 4.5L11 13M17 14v4a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 5 18V9a1.5 1.5 0 0 1 1.5-1.5H10"/></svg></a></header>
+  <div id="liveHold"></div>
+</section>
+
+<!-- the stream run: only its controls; the world under them is Home's own 3D world -->
+<div id="run" aria-label="Stream run" inert>
+  <div id="hurt"></div>
+  <div class="hud">
+    <button class="gb" id="rx" aria-label="Back"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div id="prog" aria-hidden="true"><i></i></div>
+    <div class="chip" id="rscore"></div>
+  </div>
+  <div class="chip" id="energy" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M13.5 2.5L5.5 13.5h5.5l-1 8 8-11.5h-5.5z"/></svg><i><b></b></i></div>
+  <div class="chip" id="combo" aria-hidden="true"></div>
+  <div id="hint"></div>
+  <div id="end" class="card" role="dialog" aria-label="Run finished"><div class="stars" id="eStars"></div><div class="sub" style="margin:0 0 8px">You caught</div><div class="big" id="endN"></div><p class="sub" id="endT" style="margin:10px 0 18px"></p>
+    <div class="row"><button class="pill" id="eHome">Back</button><button class="pill go" id="eAgain">Again</button></div></div>
+</div>
+
+<!-- sheets, night mode, level up, toast -->
+<div id="scrim"></div>
+<section class="sheet" id="sheet" role="dialog" aria-modal="true" inert></section>
+<div class="nightov" id="night" role="dialog" aria-label="Night mode" inert></div>
+<div id="lvup" role="status" inert></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="js/core.js"></script>
+<script src="data/foods.js"></script>
+<script src="data/lessons.js"></script>
+<script src="js/world.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/apps.js"></script>
+<script src="js/native-a.js"></script>
+<script src="js/native-b.js"></script>
+<script src="vendor/three.min.js"></script>
+<script src="js/surf.js"></script>
+<script>L.boot();</script>
+</body></html>

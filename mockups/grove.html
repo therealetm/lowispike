@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LOWiSPIKE, Misty's ledge (mockup)</title>
+<link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* v11, Emmanuel 5 Dec: dark mode, nothing human. Misty's home is a ledge of stone and moss in the cellular world:
+   glowing cell-trees (mushroom caps, glass stalks with gold rings, spore stems) and a view over the galaxy of cells.
+   The apps are glowing cells on spore stems around her. Tap Misty: she swims out into the galaxy; tap a cell to go in. */
+:root{--ink:#eef1f6;--mute:#93a0ad;--gold:#d9b26a}
+*{box-sizing:border-box;margin:0}
+body{background:#0b0d10;font-family:Gaegu,cursive;color:var(--ink);padding:30px 20px}
+h1{font-size:34px}.intro{max-width:980px;font-size:20px;line-height:1.3;margin:6px 0 26px;color:#c9d1da}
+.row{display:flex;gap:28px;flex-wrap:wrap}.cap{font-size:20px;margin:10px 0 30px;text-align:center;color:#c9d1da}
+.ph{width:390px;height:844px;position:relative;overflow:hidden;border-radius:46px;background:#03060a;box-shadow:0 0 0 9px #1a1c20,0 24px 50px rgba(0,0,0,.6)}
+.st{position:absolute;top:16px;left:34px;right:30px;display:flex;justify-content:space-between;font:600 16px -apple-system,system-ui,sans-serif;z-index:6}
+.nav{position:absolute;font-size:21px;z-index:6;color:#dfe5ec;text-shadow:0 1px 8px #000}
+.big{font-weight:700;font-size:88px;line-height:1;color:transparent;-webkit-text-stroke:2.6px #e9edf2;letter-spacing:2px;text-align:center;filter:drop-shadow(0 0 12px rgba(160,255,220,.25))}
+.lab{text-align:center;font-size:19px;color:#cfd7df;text-shadow:0 1px 8px #000}
+.txt{position:absolute;left:24px;right:24px;top:84px;z-index:5;text-shadow:0 1px 10px #000}.t1{font-weight:700;font-size:26px;line-height:1.15}.t2{font-weight:700;font-size:19px;line-height:1.25;margin-top:8px;color:#cfd7df}
+.glass{background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.04));-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);
+  box-shadow:inset 0 .8px 0 rgba(255,255,255,.25),inset 0 0 0 .8px rgba(255,255,255,.1),0 10px 30px rgba(0,0,0,.4)}
+.card{border-radius:22px;padding:15px 18px;margin-bottom:11px;font-family:-apple-system,system-ui,sans-serif}
+.card b{display:block;font-size:19px;font-weight:600;margin-bottom:3px}.card span{font-size:15px;color:var(--mute)}
+.card.on{box-shadow:inset 0 .8px 0 rgba(255,255,255,.25),inset 0 0 0 1.2px rgba(217,178,106,.75),0 10px 30px rgba(0,0,0,.4)}
+.btn{position:absolute;left:22px;right:22px;bottom:42px;height:56px;border-radius:999px;display:grid;place-items:center;font-weight:700;font-size:23px;z-index:6;
+  box-shadow:inset 0 .8px 0 rgba(255,255,255,.3),inset 0 0 0 1.2px rgba(217,178,106,.8),0 10px 30px rgba(0,0,0,.5);transition:transform .12s}
+.press{transform:scale(.96)}
+svg{overflow:visible}
+.bob{animation:bob 4.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes bob{50%{transform:translateY(-7px)}}
+.sw{animation:sw 6s ease-in-out infinite;transform-box:view-box}@keyframes sw{50%{transform:rotate(1.6deg)}}
+.tw{animation:tw 3.4s ease-in-out infinite}@keyframes tw{50%{opacity:.3}}
+.drift{animation:drift 14s ease-in-out infinite;transform-box:fill-box}@keyframes drift{50%{transform:translate(6px,-10px)}}
+.orb{cursor:pointer;transform-box:fill-box;transform-origin:center;transition:transform .3s cubic-bezier(.3,1.7,.5,1)}.orb.wob{transform:scale(1.18)}
+.misty{cursor:pointer}
+.slosh{animation:slosh 3s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes slosh{50%{transform:translateY(-1.5px) skewY(-3deg)}}
+@media (prefers-reduced-motion:reduce){.bob,.sw,.tw,.drift,.slosh{animation:none}}
+body.solo{padding:0;background:#000}body.solo h1,body.solo .intro,body.solo .cap{display:none}body.solo .row{gap:0}
+body.solo .ph{display:none;border-radius:0;box-shadow:none}body.solo .ph.pick{display:block}
+.finger{position:fixed;width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.55);pointer-events:none;z-index:99;display:none}
+body.solo .finger{display:block}.finger.dn{transform:scale(.8);background:rgba(255,255,255,.28)}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+ <filter id="g2" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="2"/></filter>
+ <filter id="g6" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="6"/></filter>
+ <filter id="g14" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="14"/></filter>
+ <filter id="g40" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="40"/></filter>
+ <filter id="glow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <filter id="rock" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".05 .09" numOctaves="4" seed="7" result="n"/>
+  <feColorMatrix in="n" type="matrix" values="0 0 0 0 .1  0 0 0 0 .16  0 0 0 0 .16  0 0 0 -2.2 1.2" result="c"/><feComposite in="c" in2="SourceGraphic" operator="in" result="t"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="t"/></feMerge></filter>
+ <radialGradient id="capT" cx="50%" cy="85%" r="70%"><stop offset="0" stop-color="#e9fffb"/><stop offset=".35" stop-color="#6ff3e4"/><stop offset="1" stop-color="#0f6f72"/></radialGradient>
+ <radialGradient id="orbG" cx="38%" cy="32%" r="70%"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".6" stop-color="#fff" stop-opacity=".03"/><stop offset="1" stop-color="#fff" stop-opacity=".16"/></radialGradient>
+ <linearGradient id="bam" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0f5a4c"/><stop offset=".35" stop-color="#5fe0bd" stop-opacity=".75"/><stop offset=".55" stop-color="#1c8a73" stop-opacity=".55"/><stop offset="1" stop-color="#0a3d34"/></linearGradient>
+ <linearGradient id="goldL" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7a5a24"/><stop offset=".45" stop-color="#f3d58e"/><stop offset="1" stop-color="#8a6526"/></linearGradient>
+ <linearGradient id="rockG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#141c1e"/><stop offset="1" stop-color="#05080a"/></linearGradient>
+</defs></svg>
+<h1>LOWiSPIKE, Misty's ledge</h1>
+<p class="intro">Dark mode, nothing human. Misty lives on a ledge of stone and moss in the cellular world, next to glowing cell-trees, looking out over the galaxy of cells. The apps are glowing cells on spore stems around her; the trackers fill with liquid. Tap Misty and she swims out into the galaxy; tap a cell and you go inside it.</p>
+<div class="row" id="R"></div><i class="finger"></i>
+<script>
+let uid=0;
+function misty(size, mood='happy', tilt=0){
+  const id = 'm' + (uid++);
+  const eyes = mood === 'sleep'
+    ? '<path d="M46 60 q5 4 10 0M64 60 q5 4 10 0" stroke="#1a1f3a" stroke-width="2.6" fill="none" stroke-linecap="round"/>'
+    : '<circle cx="51" cy="59" r="3.6" fill="#1a1f3a"/><circle cx="69" cy="59" r="3.6" fill="#1a1f3a"/><circle cx="52.2" cy="57.8" r="1.2" fill="#fff"/><circle cx="70.2" cy="57.8" r="1.2" fill="#fff"/>';
+  const mouth = mood === 'sleep' ? '<ellipse cx="60" cy="68" rx="2.4" ry="1.6" fill="#1a1f3a"/>' : '<path d="M55 66 Q60 70 65 66" stroke="#1a1f3a" stroke-width="2.4" fill="none" stroke-linecap="round"/>';
+  return `<svg width="${size}" height="${size*1.25}" viewBox="0 0 120 150" style="transform:rotate(${tilt}deg);overflow:visible">
+  <defs>
+    <radialGradient id="${id}b" cx="40%" cy="30%" r="75%"><stop offset="0" stop-color="#ffffff" stop-opacity=".75"/><stop offset=".45" stop-color="#9ff0ff" stop-opacity=".35"/><stop offset="1" stop-color="#b48cff" stop-opacity=".55"/></radialGradient>
+    <linearGradient id="${id}t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9ff0ff" stop-opacity=".9"/><stop offset="1" stop-color="#ff8fd8" stop-opacity="0"/></linearGradient>
+    <filter id="${id}g"><feGaussianBlur stdDeviation="6"/></filter>
+  </defs>
+  <ellipse cx="60" cy="58" rx="46" ry="40" fill="#7fe6ff" opacity=".35" filter="url(#${id}g)"/>
+  <g stroke="url(#${id}t)" stroke-width="4" fill="none" stroke-linecap="round">
+    <path d="M30 80 C22 100 34 118 24 142"/><path d="M42 86 C38 106 50 120 42 148"/><path d="M54 88 C52 110 62 124 56 150"/>
+    <path d="M66 88 C70 110 60 124 66 150"/><path d="M78 86 C84 106 72 120 80 148"/><path d="M90 80 C98 100 86 118 96 142"/>
+  </g>
+  <g stroke="#ffd6f3" stroke-opacity=".6" stroke-width="1.6" fill="none"><path d="M48 88 C46 104 54 112 50 126"/><path d="M72 88 C74 104 66 112 70 126"/></g>
+  <path d="M14 70 C14 30 36 14 60 14 C84 14 106 30 106 70 C106 84 92 88 82 84 C74 90 66 86 60 88 C54 86 46 90 38 84 C28 88 14 84 14 70Z" fill="url(#${id}b)" stroke="#e9fbff" stroke-opacity=".8" stroke-width="2"/>
+  <circle cx="80" cy="38" r="11" fill="#a35cf2" opacity=".9"/><circle cx="80" cy="38" r="5" fill="#d9b8ff"/>
+  <ellipse cx="36" cy="44" rx="7" ry="3.4" fill="#ffb27a" opacity=".85" transform="rotate(-25 36 44)"/>
+  <ellipse cx="40" cy="74" rx="5" ry="2.6" fill="#ffb27a" opacity=".7" transform="rotate(20 40 74)"/>
+  <circle cx="90" cy="64" r="2.4" fill="#7dffb8"/><circle cx="30" cy="60" r="2" fill="#7dffb8"/><circle cx="62" cy="30" r="1.8" fill="#fff"/>
+  <ellipse cx="42" cy="30" rx="11" ry="5.5" fill="#fff" opacity=".7" transform="rotate(-20 42 30)"/>
+  <ellipse cx="60" cy="6" rx="18" ry="3.6" fill="none" stroke="#ffe39a" stroke-width="2.4" opacity=".9"/>
+  ${eyes}${mouth}
+  <ellipse cx="45" cy="65" rx="4.5" ry="2.6" fill="#ff9fc4" opacity=".7"/><ellipse cx="75" cy="65" rx="4.5" ry="2.6" fill="#ff9fc4" opacity=".7"/>
+</svg>`;
+}
+function rnd(seed){return ()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const PL={Brain:'#3ff0e0',Lung:'#8fd0ff',Heart:'#ff4f86',Liver:'#ff9a3c',Pancreas:'#ffe14a',Gut:'#3dffb5',Muscles:'#a6f23a'};
+const I=d=>`<svg viewBox="0 0 24 24" width="22" height="22" x="-11" y="-11" fill="none" stroke="#eef1f6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const ic={drop:'<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',moon:'<path d="M20 14A8 8 0 1 1 10 4a6.5 6.5 0 0 0 10 10z"/>',
+ cart:'<path d="M3 4h2l2.5 11h11L21 7H7"/><circle cx="9" cy="19" r="1.5"/><circle cx="18" cy="19" r="1.5"/>',run:'<circle cx="14" cy="4" r="2"/><path d="M6 21l4-6 3 2 2-5 4 2M8 11l3-3 4 1"/>',
+ cam:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',chat:'<path d="M4 5h16v11H9l-5 4z"/>',film:'<rect x="3" y="5" width="18" height="15" rx="2"/><path d="M10 10v6l5-3z"/>'};
+
+/* a world of cells: nebula, motes, cell-planets */
+function sky(seed,o={}){const r=rnd(seed);let m='';for(let k=0;k<(o.motes||140);k++){const c=['#9fffe0','#ffffff','#ffd9a0','#9fd8ff'][k%4];const big=r()<.1;
+  m+=`<circle class="${big?'tw':''}" style="animation-delay:-${(r()*4).toFixed(1)}s" cx="${(r()*390).toFixed(1)}" cy="${(r()*(o.h||620)).toFixed(1)}" r="${big?1.7:(.4+r()*.8).toFixed(2)}" fill="${c}" opacity="${(.25+r()*.6).toFixed(2)}" ${big?'filter="url(#glow)"':''}/>`;}
+  return `<rect width="390" height="844" fill="#03060a"/>
+  <ellipse cx="${o.nx||300}" cy="${o.ny||200}" rx="200" ry="150" fill="${o.n1||'#5a1f6a'}" opacity=".45" filter="url(#g40)"/>
+  <ellipse cx="${o.mx||70}" cy="${o.my||300}" rx="170" ry="120" fill="${o.n2||'#0c5a58'}" opacity=".5" filter="url(#g40)"/>
+  <ellipse cx="240" cy="420" rx="120" ry="40" fill="${o.n3||'#a8541f'}" opacity=".28" filter="url(#g40)"/>${m}`;}
+function cellPlanet(x,y,R,c,seed,o={}){const r=rnd(seed),id='cp'+(uid++);let cells='';
+  for(let k=0;k<Math.round(R*1.1);k++){const a=r()*6.283,d=Math.sqrt(r())*R*.95,s=R*(.08+r()*.14);cells+=`<circle cx="${(x+Math.cos(a)*d).toFixed(1)}" cy="${(y+Math.sin(a)*d).toFixed(1)}" r="${s.toFixed(1)}" fill="none" stroke="${c}" stroke-opacity="${(.25+r()*.5).toFixed(2)}" stroke-width="${(R/40).toFixed(2)}"/>`;}
+  return `<g class="${o.cls||''}"><defs><radialGradient id="${id}" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="${o.core||'#fff'}" stop-opacity=".9"/><stop offset=".35" stop-color="${c}" stop-opacity=".8"/><stop offset="1" stop-color="#05080c" stop-opacity=".9"/></radialGradient><clipPath id="${id}c"><circle cx="${x}" cy="${y}" r="${R}"/></clipPath></defs>
+   <circle cx="${x}" cy="${y}" r="${R*1.5}" fill="${c}" opacity=".18" filter="url(#g14)"/><circle cx="${x}" cy="${y}" r="${R}" fill="url(#${id})"/><g clip-path="url(#${id}c)">${cells}</g>
+   <circle cx="${x}" cy="${y}" r="${R}" fill="none" stroke="${c}" stroke-width="${Math.max(1,R/22)}" opacity=".8" filter="url(#glow)"/>
+   ${o.ring?`<ellipse cx="${x}" cy="${y}" rx="${R*1.6}" ry="${R*.32}" fill="none" stroke="${c}" stroke-opacity=".35" stroke-width="1.2" transform="rotate(-14 ${x} ${y})"/>`:''}</g>`;}
+/* cell-trees */
+function mush(x,y,h,w,o={}){const c=o.c||'url(#capT)';const r=rnd(Math.round(x*7+y));let dots='';for(let k=0;k<Math.round(w*.9);k++){const a=r()*3.14,d=r();dots+=`<circle cx="${(x+Math.cos(a)*w*.48*d).toFixed(1)}" cy="${(y-h-w*.16+Math.sin(a)*w*.05*d+w*.1).toFixed(1)}" r="${(.6+r()*1.2).toFixed(1)}" fill="#e9fffb" opacity=".7"/>`;}
+  return `<g class="${o.blur?'':'sw'}" style="${o.blur?`filter:blur(${o.blur}px)`:''};transform-origin:${x}px ${y}px;animation-delay:-${(x%6)}s">
+   <path d="M${x-w*.05} ${y} C${x-w*.07} ${y-h*.5} ${x-w*.03} ${y-h*.8} ${x-w*.03} ${y-h} L${x+w*.03} ${y-h} C${x+w*.04} ${y-h*.8} ${x+w*.08} ${y-h*.5} ${x+w*.07} ${y}Z" fill="#9fe8de" opacity=".55"/>
+   <ellipse cx="${x}" cy="${y-h}" rx="${w*.75}" ry="${w*.3}" fill="${o.glowc||'#3ff0e0'}" opacity=".35" filter="url(#g14)"/>
+   <path d="M${x-w*.5} ${y-h+2} C${x-w*.5} ${y-h-w*.34} ${x+w*.5} ${y-h-w*.34} ${x+w*.5} ${y-h+2} C${x+w*.2} ${y-h+w*.08} ${x-w*.2} ${y-h+w*.08} ${x-w*.5} ${y-h+2}Z" fill="${c}"/>
+   ${dots}</g>`;}
+function bamboo(x,y0,y1,w,o={}){let s=`<g style="${o.blur?`filter:blur(${o.blur}px)`:''}"><rect x="${x-w/2}" y="${y1}" width="${w}" height="${y0-y1}" rx="${w/2}" fill="url(#bam)"/>
+  <rect x="${x-w*.28}" y="${y1}" width="${w*.12}" height="${y0-y1}" fill="#e9fff6" opacity=".35"/>`;
+  for(let yy=y0-60;yy>y1;yy-=o.step||110)s+=`<rect x="${x-w/2-2}" y="${yy}" width="${w+4}" height="${w*.22}" rx="3" fill="url(#goldL)"/><rect x="${x-w/2-2}" y="${yy-2}" width="${w+4}" height="2" fill="#fff6d8" opacity=".5"/>`;
+  if(o.leaf)s+=`<path d="M${x} ${o.leaf} C${x+30} ${o.leaf-30} ${x+60} ${o.leaf-34} ${x+86} ${o.leaf-24} C${x+60} ${o.leaf-18} ${x+30} ${o.leaf-12} ${x} ${o.leaf}Z" fill="#3fa36a" opacity=".85"/><path d="M${x} ${o.leaf+30} C${x+24} ${o.leaf+10} ${x+48} ${o.leaf+8} ${x+70} ${o.leaf+16} C${x+46} ${o.leaf+22} ${x+22} ${o.leaf+26} ${x} ${o.leaf+30}Z" fill="#2f8a58" opacity=".8"/>`;
+  return s+'</g>';}
+function spore(x,y,h,c='#b8e05a',s=1,o={}){const tx=x+(o.bend||0);return `<g class="sw" style="transform-origin:${x}px ${y}px;animation-delay:-${(y%5)}s;${o.blur?`filter:blur(${o.blur}px)`:''}"><path d="M${x} ${y} C${x} ${y-h*.4} ${tx} ${y-h*.7} ${tx} ${y-h}" stroke="#7fbf3a" stroke-opacity=".75" stroke-width="${1.6*s}" fill="none"/>
+  <circle cx="${tx}" cy="${y-h}" r="${5*s}" fill="${c}"/><circle cx="${tx}" cy="${y-h}" r="${5*s}" fill="none" stroke="#e8743a" stroke-width="${1.2*s}" opacity=".8"/><circle cx="${tx-1.5*s}" cy="${y-h-1.5*s}" r="${1.4*s}" fill="#fff" opacity=".6"/></g>`;}
+function moss(x0,x1,yf,seed,n=60){const r=rnd(seed);let s='';for(let k=0;k<n;k++){const x=x0+r()*(x1-x0),y=yf(x)+r()*10-2,rr=2+r()*6;s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rr.toFixed(1)}" fill="${['#2f7a2a','#4f9a32','#6fb83a','#3a8a3a'][k%4]}" opacity="${(.6+r()*.4).toFixed(2)}"/>`;
+  if(r()<.25)s+=`<circle cx="${x.toFixed(1)}" cy="${(y-rr*.4).toFixed(1)}" r="${(rr*.35).toFixed(1)}" fill="#d8ff8a" opacity=".55"/>`;}return s;}
+/* an app cell on its spore stem: glass orb, symbol or number, liquid if it tracks something */
+function appOrb(x,y,R,key,c,o={}){const id='lq'+(uid++);const fill=o.fill;
+  return `<g class="orb" data-k="${key}" style="transform-origin:${x}px ${y}px">
+   ${o.stem?`<path d="${o.stem}" stroke="#7fbf3a" stroke-opacity=".35" stroke-width="1.4" fill="none"/>`:''}
+   <circle cx="${x}" cy="${y}" r="${R*1.5}" fill="${c}" opacity=".16" filter="url(#g14)"/>
+   <defs><clipPath id="${id}"><circle cx="${x}" cy="${y}" r="${R-1.5}"/></clipPath></defs>
+   <circle cx="${x}" cy="${y}" r="${R}" fill="#061014" fill-opacity=".55"/>
+   ${fill!=null?`<g clip-path="url(#${id})"><g class="slosh"><path d="M${x-R} ${y+R-2*R*fill} q${R/2} -4 ${R} 0 t${R} 0 V${y+R} H${x-R}Z" fill="${c}" opacity=".85"/></g></g>`:''}
+   <circle cx="${x}" cy="${y}" r="${R}" fill="url(#orbG)" stroke="${c}" stroke-opacity=".8" stroke-width="1.3"/>
+   <ellipse cx="${x-R*.35}" cy="${y-R*.5}" rx="${R*.32}" ry="${R*.14}" fill="#fff" opacity=".45" transform="rotate(-30 ${x-R*.35} ${y-R*.5})"/>
+   <g transform="translate(${x} ${y-(o.num?7:0)})">${I(ic[key])}</g>
+   ${o.num?`<text x="${x}" y="${y+16}" text-anchor="middle" font-family="Gaegu" font-weight="700" font-size="15" fill="#fff">${o.num}</text>`:''}</g>`;}
+const st=t=>`<div class="st"><span>${t}</span><span>64%</span></div>`;
+const SV=(inner)=>`<svg width="390" height="844" viewBox="0 0 390 844" style="position:absolute;left:0;top:0">${inner}</svg>`;
+const rockTop=x=>x<250?520-Math.sin(x/60)*6+(x>180?(x-180)*.25:0):540;
+
+/* the ledge (home and night share it) */
+function ledge(night){const dim=night?.45:1;
+ return `${sky(3,{n1:night?'#2a1a55':'#5a1f6a',n2:night?'#0a3440':'#0c5a58',n3:night?'#3a2a50':'#a8541f'})}
+  ${cellPlanet(372,250,56,'#ff7a4a',5,{core:'#ffe3a0',ring:1})}
+  ${cellPlanet(92,180,24,'#3dffb5',9)}${cellPlanet(206,96,12,'#8fd0ff',4)}${cellPlanet(362,420,16,'#ff4f86',2)}${cellPlanet(28,402,10,'#ffe14a',6)}
+  <path d="M250 470 C300 460 330 470 390 462 L390 520 L250 520Z" fill="#0a1416" opacity=".85"/>
+  ${[[290,470,1],[340,468,1.3],[372,462,.8]].map(([x,y,s])=>`<path d="M${x-14*s} ${y} C${x-10*s} ${y-8*s} ${x+10*s} ${y-8*s} ${x+14*s} ${y}Z" fill="#0d1c1e"/><circle cx="${x}" cy="${y-9*s}" r="${2.2*s}" fill="#3ff0e0" filter="url(#glow)"/>`).join('')}
+  ${bamboo(26,860,-20,30,{leaf:230,blur:0})}
+  <path d="M-10 520 C60 505 140 508 200 524 C232 534 254 548 262 566 C270 590 256 640 246 700 L236 844 L-10 844Z" fill="url(#rockG)"/>
+  ${[[30,580,180],[10,640,210],[20,720,200],[40,790,190]].map(([x,y,w])=>`<path d="M${x} ${y} C${x+w*.3} ${y-8} ${x+w*.6} ${y+6} ${x+w} ${y-4}" stroke="#1d2b2e" stroke-width="2" fill="none" opacity=".8"/>`).join('')}
+  <path d="M200 524 C232 534 254 548 262 566 C270 590 256 640 246 700" stroke="#3a6a5a" stroke-opacity=".5" stroke-width="2" fill="none"/>
+  <g opacity="${dim}">${mush(104,522,200,130,{})}${mush(160,526,96,62,{})}${mush(58,522,70,44,{})}${mush(136,526,40,26,{})}</g>
+  <g opacity="${night?.7:1}">${moss(-10,262,x=>x<200?520-(x<100?0:(x-100)*.04)+(x>150?(x-150)*.2:0):524+(x-200)*.6,11,110)}</g>
+  ${spore(174,528,46,'#c8e86a',.8)}${spore(184,530,30,'#c8e86a',.6,{bend:6})}${spore(70,526,64,'#c8e86a',.9,{bend:-8})}
+  ${mush(330,860,120,150,{blur:7})}${spore(372,860,200,'#c8e86a',2.2,{blur:5,bend:-20})}${spore(10,860,150,'#e8d86a',2.6,{blur:6,bend:14})}
+  <circle cx="356" cy="690" r="30" fill="#c8e86a" opacity=".18" filter="url(#g6)"/><circle cx="40" cy="610" r="18" fill="#e8b86a" opacity=".22" filter="url(#g6)"/>`;}
+
+const S=[];
+/* 1 HOME */
+S.push(['Home: Misty\'s ledge',`${st('21:15')}
+ ${SV(`${ledge()}
+  <g class="misty" id="mis"><ellipse cx="214" cy="520" rx="46" ry="8" fill="#3ff0e0" opacity=".25" filter="url(#g6)"/><g transform="translate(176 424)"><g class="bob">${misty(76)}</g></g></g>
+  ${appOrb(70,344,28,'drop','#7fd0ff',{fill:.5,num:'3/6',stem:'M64 520 C60 460 74 400 70 372'})}
+  ${appOrb(150,306,26,'clock','#ffb070',{fill:.7,num:'4:12',stem:'M150 522 C140 450 158 360 150 332'})}
+  ${appOrb(262,318,25,'moon','#8fd0ff',{stem:'M236 548 C262 470 250 380 262 343'})}
+  ${appOrb(332,370,24,'run','#a6f23a',{fill:.35,stem:'M250 590 C300 520 330 430 332 394'})}
+  ${appOrb(336,520,22,'cam','#ffe14a',{stem:'M256 640 C300 610 330 560 336 542'})}
+  ${appOrb(300,640,22,'cart','#3dffb5',{stem:'M250 700 C270 680 290 660 300 662'})}
+  ${appOrb(196,620,21,'chat','#eef1f6',{stem:'M200 560 C196 580 196 600 196 599'})}
+  ${appOrb(120,640,21,'film','#eef1f6',{stem:'M110 560 C116 590 120 610 120 619'})}`)}
+ <div class="nav" style="left:26px;top:62px">Gifts</div><div class="nav" style="right:26px;top:62px">Settings</div>
+ <div style="position:absolute;left:0;right:0;top:112px;z-index:5"><div class="big" style="font-size:72px">56%</div><div class="lab">Misty, Glow cell. Next: Bright cell</div></div>
+ <div class="nav" style="left:26px;bottom:26px">Stats</div><div class="nav" style="left:0;right:0;text-align:center;bottom:26px">Tap Misty to fly</div><div class="nav" style="right:26px;bottom:26px">Looks</div>`]);
+
+/* 2 GALAXY: Misty has swum out; every place is a cell, tap one to go in */
+const G=[['Brain','Sleep',196,150,40],['Lung','Breath',86,250,26],['Heart','Water',290,300,46],['Liver','Gap',110,420,40],['Pancreas','Scan',282,470,30],['Gut','Kitchen',178,580,44],['Muscles','Workout Lab',300,690,34]];
+S.push(['The galaxy of cells',`${st('21:16')}
+ ${SV(`${sky(21,{h:844,motes:220,nx:200,ny:420,n1:'#3a1650',mx:300,my:640,n2:'#0a4048'})}
+  <path d="M196 150 C150 200 90 220 86 250 C140 280 250 270 290 300 C220 360 130 380 110 420 C200 440 260 440 282 470 C230 520 190 540 178 580 C230 630 280 650 300 690" stroke="#9fffe0" stroke-opacity=".22" stroke-width="1.4" fill="none" stroke-dasharray="2 6"/>
+  ${G.map(([p,a,x,y,R],i)=>cellPlanet(x,y,R,PL[p],30+i,{core:'#fff',ring:i==2,cls:'drift'})).join('')}
+  <g id="mis2" transform="translate(196 356)"><g class="bob">${misty(40)}</g></g>`)}
+ ${G.map(([p,a,x,y,R])=>`<div class="glass" style="position:absolute;${x>200?`right:${390-(x-R-8)}px`:`left:${x+R+8}px`};top:${y-14}px;padding:4px 11px;border-radius:999px;font-family:-apple-system,system-ui;font-size:13px;white-space:nowrap;z-index:5"><b style="font-weight:600">${a}</b> <span style="color:var(--mute)">${p}</span></div>`).join('')}
+ <div class="nav" style="left:26px;top:62px">‹ Ledge</div>
+ <div class="nav" style="left:0;right:0;text-align:center;bottom:26px">Tap a cell to go in</div>`]);
+
+/* 3 WATER, inside the Heart cell */
+function inside(c,seed){const r=rnd(seed);let org='';for(let k=0;k<14;k++){const x=r()*390,y=r()*844,s=8+r()*30;org+=`<ellipse class="drift" cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" rx="${s.toFixed(0)}" ry="${(s*.6).toFixed(0)}" fill="none" stroke="${c}" stroke-opacity="${(.15+r()*.25).toFixed(2)}" stroke-width="1.4" style="filter:blur(${(r()*3).toFixed(1)}px);animation-delay:-${(r()*10).toFixed(1)}s"/>`;}
+ return `${sky(seed,{motes:90,n1:c,nx:390,ny:0,n2:'#0a2230',mx:0,my:844,n3:c})}<circle cx="195" cy="420" r="520" fill="none" stroke="${c}" stroke-opacity=".35" stroke-width="26" filter="url(#g14)"/><circle cx="195" cy="420" r="505" fill="none" stroke="${c}" stroke-opacity=".5" stroke-width="2"/>${org}`;}
+S.push(['Water, inside the Heart cell',`${st('14:02')}
+ ${SV(`${inside('#ff4f86',41)}
+  ${[0,1,2,3,4,5].map(i=>appOrb(55+i*56,350,22,'drop','#7fd0ff',{fill:i<3?.92:0})).join('')}`)}
+ <div class="nav" style="left:26px;top:62px">‹ Galaxy</div>
+ <div class="txt" style="top:104px"><div class="t1">Drink with me!</div><div class="t2">6 glasses today. I'll count them.</div></div>
+ <div style="position:absolute;left:0;right:0;top:196px;z-index:5"><div class="big" style="-webkit-text-stroke-color:#bfe6ff">3/6</div></div>
+ <div style="position:absolute;left:22px;right:22px;top:410px;z-index:5">
+  <div class="card glass"><b>A few sips</b><span>About half a glass.</span></div>
+  <div class="card glass on"><b>A glass</b><span>250 ml, the usual one.</span></div>
+  <div class="card glass"><b>A bottle</b><span>0.75 l, counts as 3 glasses.</span></div></div>
+ <div class="btn glass">Log it</div>`]);
+
+/* 4 NIGHT on the ledge: the fast runs, Misty sleeps */
+S.push(['Fasting at night',`${st('23:56')}
+ ${SV(`${ledge(1)}<g transform="translate(176 430)"><g class="bob">${misty(76,'sleep')}</g></g>
+  <text class="tw" x="250" y="420" font-family="Gaegu" font-weight="700" font-size="26" fill="#cfd7df">z</text>`)}
+ <div class="nav" style="right:26px;top:62px">Sounds</div>
+ <div style="position:absolute;left:0;right:0;top:120px;z-index:5"><div class="big">13:48</div><div class="lab">without food. Misty is asleep.</div></div>
+ <div style="position:absolute;left:0;right:0;bottom:54px;text-align:center;z-index:5;text-shadow:0 1px 8px #000"><div style="font-weight:700;font-size:26px">Hold to stop</div><div style="font-size:18px;color:#cfd7df">You can eat any time. Nothing is lost.</div></div>`]);
+
+/* 5 FRIENDS: their ledges float nearby, each jellyfish at its own level */
+function islet(x,y,w){return `<path d="M${x-w} ${y} C${x-w*.6} ${y-6} ${x+w*.6} ${y-6} ${x+w} ${y} C${x+w*.5} ${y+w*.5} ${x+w*.1} ${y+w*.9} ${x} ${y+w*1.1} C${x-w*.2} ${y+w*.8} ${x-w*.6} ${y+w*.4} ${x-w} ${y}Z" fill="url(#rockG)"/>${moss(x-w,x+w,()=>y-2,Math.round(x+y),26)}${mush(x-w*.6,y,w*.7,w*.45)}`;}
+S.push(['Friends',`${st('18:22')}
+ ${SV(`${sky(8,{motes:160})}
+  <g class="drift">${islet(86,560,62)}<g transform="translate(60 488)"><g class="bob">${misty(44,'happy')}</g></g></g>
+  <g class="drift" style="animation-delay:-5s">${islet(200,420,74)}<g transform="translate(166 330)"><g class="bob">${misty(64)}</g></g></g>
+  <g class="drift" style="animation-delay:-9s">${islet(312,600,64)}<g transform="translate(284 512)"><g class="bob">${misty(54)}</g></g><path d="M298 520 l6 -12 6 8 6 -14 6 14 6 -8 6 12z" fill="#f3d58e" stroke="#8a6526"/></g>`)}
+ <div class="txt"><div class="t1">Better with friends.</div><div class="t2">Up to two friends. Their ledges float next to yours.</div></div>
+ ${[['Pip','Spark',86,640],['Misty','Glow cell',200,520],['Nova','Legend',312,690]].map(([n,l,x,y])=>`<div style="position:absolute;left:${x-60}px;width:120px;top:${y}px;text-align:center;z-index:5;font-size:21px">${n}<div style="font-size:15px;color:var(--mute)">${l}</div></div>`).join('')}
+ <div class="btn glass">Invite a friend</div>`]);
+
+/* 6 LOOKS */
+const LK=[['Spark',.5,'Owned'],['Little cell',.6,'Owned'],['Glow cell',.72,'Equipped'],['Bright cell',.76,'700 XP'],['Star cell',.8,'1500 XP'],['Legend',.84,'3000 XP']];
+S.push(['My looks',`${st('19:05')}
+ ${SV(sky(14,{motes:90}))}
+ <div class="nav" style="left:26px;top:62px">‹ Ledge</div>
+ <div class="txt" style="top:100px"><div class="t1">My looks</div><div class="t2">I change as you grow.</div></div>
+ <div style="position:absolute;left:18px;right:18px;top:186px;display:grid;grid-template-columns:1fr 1fr;gap:12px;z-index:5">
+ ${LK.map(([n,s,t],i)=>`<div class="glass" style="border-radius:22px;height:190px;position:relative;${t=='Equipped'?'box-shadow:inset 0 0 0 1.2px rgba(217,178,106,.8)':''}">
+  <div style="position:absolute;left:0;right:0;top:12px;display:grid;place-items:center;${i>2?'opacity:.45;filter:grayscale(.6)':''}"><div class="bob" style="display:inline-block">${misty(Math.round(90*s))}</div></div>
+  <div style="position:absolute;bottom:10px;left:0;right:0;text-align:center"><b style="font-size:20px">${n}</b><div style="font-size:15px;color:${t=='Equipped'?'var(--gold)':'var(--mute)'};font-weight:700">${t}</div></div>${i>2?'<div style="position:absolute;top:10px;left:14px;font-size:16px">🔒</div>':''}</div>`).join('')}</div>`]);
+
+document.getElementById('R').innerHTML=S.map(([cap,h],i)=>`<div><div class="ph">${h}</div><div class="cap">${i+1} ${cap}</div></div>`).join('');
+const m=location.hash.match(/^#s(\d+)/);if(m){document.body.classList.add('solo');document.querySelectorAll('.ph')[+m[1]].classList.add('pick');
+ const f=document.querySelector('.finger');addEventListener('pointermove',e=>{f.style.left=e.clientX+'px';f.style.top=e.clientY+'px'});addEventListener('pointerdown',()=>f.classList.add('dn'));addEventListener('pointerup',()=>f.classList.remove('dn'));}
+document.addEventListener('pointerdown',e=>{const o=e.target.closest('.orb,.btn,.card');if(!o)return;o.classList.add(o.matches('.orb')?'wob':'press');setTimeout(()=>o.classList.remove('wob','press'),280);});
+</script></body></html>

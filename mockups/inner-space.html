@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LOWiSPIKE: Inner space, every screen is a place and every control is a cell (mockup)</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+/* Throwaway mockup. Not loaded by the app.
+   Design read: app UI for a metabolic game, sci-fi minimal, dark. You shrink into a living body
+   whose technology is cells and liquid energy. Dials: variance 5, motion 5, density 3.
+   Rules: no cards, no tab bars, no pages. Controls are cells. Amounts are liquid inside a cell.
+   Lists are cells on a thread of light. Text sits beside a cell, never on a panel. One hue per place. */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--ink:#eef1f6;--mute:#9aa3b5;--sans:Geist,-apple-system,"Segoe UI",sans-serif;--mono:"Geist Mono",ui-monospace,Menlo,monospace;--ease:cubic-bezier(.23,1,.32,1)}
+body{background:#06070b;color:var(--ink);font-family:var(--sans);padding:32px 0 60px;-webkit-font-smoothing:antialiased}
+.intro{max-width:1240px;margin:0 auto;padding:0 24px}
+.intro h1{font-size:26px;font-weight:500;letter-spacing:-.02em}
+.intro p{color:var(--mute);font-size:15px;margin-top:8px;line-height:1.55;max-width:860px}
+.rules{max-width:1240px;margin:18px auto 0;padding:0 24px;display:grid;grid-template-columns:repeat(3,1fr);gap:4px 28px;color:#c6ccd8;font-size:14px;line-height:1.5}
+.rules b{font-weight:600;color:#fff}
+.strip{display:flex;gap:28px;overflow-x:auto;padding:28px 24px 12px}
+.phone{flex:0 0 390px}
+.cap{font-size:13px;color:var(--mute);text-align:center;margin-top:12px}
+.screen{width:390px;height:844px;border-radius:46px;overflow:hidden;position:relative;box-shadow:0 0 0 10px #12141b,0 30px 60px rgba(0,0,0,.6);background:#07080c}
+.screen .world{position:absolute;inset:0;opacity:.55}
+.screen:before{content:"";position:absolute;inset:0;z-index:1;background:radial-gradient(120% 70% at 50% 40%,transparent 30%,rgba(5,6,10,.85) 100%)}
+.status{position:absolute;top:0;left:0;right:0;height:54px;display:flex;justify-content:space-between;align-items:center;padding:0 30px;font-weight:600;font-size:15px;z-index:9;font-family:var(--sans)}
+svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.layer{position:absolute;inset:0;z-index:3}
+svg.th{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:visible}
+
+/* the one control: a cell of liquid glass */
+.cell{position:absolute;border-radius:50%;transform:translate(-50%,-50%);display:grid;place-items:center;text-align:center;overflow:hidden;
+  background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.28),rgba(255,255,255,.05) 42%,color-mix(in srgb,var(--hue) 10%,rgba(8,10,16,.55)) 75%);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.26),inset 0 -10px 22px color-mix(in srgb,var(--hue) 22%,transparent),0 8px 22px rgba(0,0,0,.35);
+  transition:transform .2s var(--ease)}
+.cell:active{transform:translate(-50%,-50%) scale(.97)}
+.cell:after{content:"";position:absolute;left:18%;top:9%;width:34%;height:16%;border-radius:50%;background:rgba(255,255,255,.5);transform:rotate(-24deg);filter:blur(.5px);z-index:3}
+.cell .in{position:relative;z-index:2;line-height:1.1}
+.cell svg.i{width:26px;height:26px;display:block;margin:0 auto;stroke-width:1.8}
+.back{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none;background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.28),rgba(255,255,255,.05) 45%,rgba(8,10,16,.5) 75%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.26)}
+.back svg.i{width:22px;height:22px}
+.top .r{margin-left:auto}
+/* liquid energy: the amount inside a cell */
+.liq{position:absolute;left:-50%;width:200%;height:200%;border-radius:43%;background:linear-gradient(180deg,color-mix(in srgb,var(--hue) 85%,#fff),color-mix(in srgb,var(--hue) 70%,#000));opacity:.85;animation:wave 9s linear infinite;z-index:1}
+@keyframes wave{to{transform:rotate(360deg)}}
+.cell.main{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--hue) 80%,#fff),inset 0 -12px 26px color-mix(in srgb,var(--hue) 35%,transparent),0 0 0 6px color-mix(in srgb,var(--hue) 12%,transparent),0 12px 30px rgba(0,0,0,.4)}
+.cell.dim{opacity:.55}
+.n{font-family:var(--mono);font-weight:300;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.lbl{position:absolute;font-size:13.5px;color:var(--mute);line-height:1.35;z-index:3;white-space:nowrap}
+.lbl b{display:block;color:var(--ink);font-weight:500;font-size:15px}
+.lbl.c{transform:translateX(-50%);text-align:center}
+.lbl.r{transform:translateX(-100%);text-align:right}
+.top{position:absolute;top:62px;left:20px;right:20px;display:flex;align-items:center;gap:12px;z-index:5}
+.top .t{font-size:14px;color:var(--mute)}.top .t b{display:block;color:var(--ink);font-weight:500;font-size:17px}
+.toggle{position:absolute;z-index:5;display:flex;gap:22px;white-space:nowrap;font-size:15px;color:var(--mute);transform:translateX(-50%)}
+.toggle span.on{color:var(--ink);position:relative}
+.toggle span.on:after{content:"";position:absolute;left:50%;bottom:-8px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--hue);box-shadow:0 0 8px var(--hue)}
+.pulse{fill:#fff;filter:drop-shadow(0 0 4px var(--hue))}
+.bob{animation:bob 3.6s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-7px)}}
+.flow{animation:flow 7s linear infinite}@keyframes flow{to{transform:translateX(60px) rotate(30deg)}}
+.beat{animation:beat 1.2s ease-in-out infinite;transform-origin:center}@keyframes beat{0%,100%{transform:scale(1);opacity:.5}15%{transform:scale(1.06);opacity:.9}}
+.rise{animation:rise 5s linear infinite}@keyframes rise{from{transform:translateY(40px);opacity:0}30%{opacity:1}to{transform:translateY(-120px);opacity:0}}
+.pulse2,.pulse{animation:none}
+@media (prefers-reduced-motion:reduce){.bob,.flow,.beat,.rise,.liq{animation:none}}
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>Inner space</h1>
+  <p>You shrink into your own body. Nothing in here is made of paper, metal or panels: the technology is cells and liquid energy, like your Home ring. So every screen is a place, and every control on it is a cell. How much water, how long the gap, how full the fridge: you see it as liquid inside a cell. Lists are cells on a thread of light, the same threads that join the galaxy. Dark, quiet, one colour per place, one font. Six screens here to set the rules; the other ten follow once you say yes.</p>
+</div>
+<div class="rules">
+  <div><b>Cells, not cards.</b> No panels, no tab bars, no pull-up sheets. Tap a cell, more cells bloom out of it.</div>
+  <div><b>Liquid is the number.</b> Progress fills a cell from the bottom. The number sits inside in thin mono type.</div>
+  <div><b>Threads are lists.</b> Days, steps, rankings, nights: cells on a line of light, energy pulses along it.</div>
+  <div><b>Text beside, never on.</b> Labels sit next to their cell, so Misty and the place stay fully in view.</div>
+  <div><b>One hue per place.</b> Heart pink, Liver amber, Pancreas gold, Gut teal, Brain cyan, spirit violet. Nothing else is coloured.</div>
+  <div><b>One font, two cuts.</b> Geist for words, Geist Mono for numbers. Sentence case, no shouting labels.</div>
+</div>
+<div class="strip" id="strip"></div>
+<script>
+const I = d => `<svg class="i" viewBox="0 0 24 24">${d}</svg>`;
+const ic = {
+  chev: I('<path d="M15 5l-7 7 7 7"/>'),
+  glass: I('<path d="M6 3h12l-1.5 18h-9z M7 9h10"/>'),
+  undo: I('<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>'),
+  cart: I('<path d="M3 4h2l2.5 11h11L21 7H6.5"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>'),
+  receipt: I('<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/>'),
+  pan: I('<circle cx="10" cy="10" r="7"/><circle cx="10" cy="10" r="2.5"/><path d="M15 15l6 6"/>'),
+  trophy: I('<path d="M8 4h8v6a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8"/>'),
+  play: '<svg width="18" height="18" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>'
+};
+let uid=0;
+function misty(size, mood='happy', tilt=0){
+  const id = 'm' + (uid++);
+  const eyes = mood === 'sleep'
+    ? '<path d="M46 60 q5 4 10 0M64 60 q5 4 10 0" stroke="#1a1f3a" stroke-width="2.6" fill="none" stroke-linecap="round"/>'
+    : '<circle cx="51" cy="59" r="3.6" fill="#1a1f3a"/><circle cx="69" cy="59" r="3.6" fill="#1a1f3a"/><circle cx="52.2" cy="57.8" r="1.2" fill="#fff"/><circle cx="70.2" cy="57.8" r="1.2" fill="#fff"/>';
+  const mouth = mood === 'sleep' ? '<ellipse cx="60" cy="68" rx="2.4" ry="1.6" fill="#1a1f3a"/>' : '<path d="M55 66 Q60 70 65 66" stroke="#1a1f3a" stroke-width="2.4" fill="none" stroke-linecap="round"/>';
+  return `<svg width="${size}" height="${size*1.25}" viewBox="0 0 120 150" style="transform:rotate(${tilt}deg);overflow:visible">
+  <defs>
+    <radialGradient id="${id}b" cx="40%" cy="30%" r="75%"><stop offset="0" stop-color="#ffffff" stop-opacity=".75"/><stop offset=".45" stop-color="#9ff0ff" stop-opacity=".35"/><stop offset="1" stop-color="#b48cff" stop-opacity=".55"/></radialGradient>
+    <linearGradient id="${id}t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9ff0ff" stop-opacity=".9"/><stop offset="1" stop-color="#ff8fd8" stop-opacity="0"/></linearGradient>
+    <filter id="${id}g"><feGaussianBlur stdDeviation="6"/></filter>
+  </defs>
+  <ellipse cx="60" cy="58" rx="46" ry="40" fill="#7fe6ff" opacity=".35" filter="url(#${id}g)"/>
+  <g stroke="url(#${id}t)" stroke-width="4" fill="none" stroke-linecap="round">
+    <path d="M30 80 C22 100 34 118 24 142"/><path d="M42 86 C38 106 50 120 42 148"/><path d="M54 88 C52 110 62 124 56 150"/>
+    <path d="M66 88 C70 110 60 124 66 150"/><path d="M78 86 C84 106 72 120 80 148"/><path d="M90 80 C98 100 86 118 96 142"/>
+  </g>
+  <g stroke="#ffd6f3" stroke-opacity=".6" stroke-width="1.6" fill="none"><path d="M48 88 C46 104 54 112 50 126"/><path d="M72 88 C74 104 66 112 70 126"/></g>
+  <path d="M14 70 C14 30 36 14 60 14 C84 14 106 30 106 70 C106 84 92 88 82 84 C74 90 66 86 60 88 C54 86 46 90 38 84 C28 88 14 84 14 70Z" fill="url(#${id}b)" stroke="#e9fbff" stroke-opacity=".8" stroke-width="2"/>
+  <circle cx="80" cy="38" r="11" fill="#a35cf2" opacity=".9"/><circle cx="80" cy="38" r="5" fill="#d9b8ff"/>
+  <ellipse cx="36" cy="44" rx="7" ry="3.4" fill="#ffb27a" opacity=".85" transform="rotate(-25 36 44)"/>
+  <ellipse cx="40" cy="74" rx="5" ry="2.6" fill="#ffb27a" opacity=".7" transform="rotate(20 40 74)"/>
+  <circle cx="90" cy="64" r="2.4" fill="#7dffb8"/><circle cx="30" cy="60" r="2" fill="#7dffb8"/><circle cx="62" cy="30" r="1.8" fill="#fff"/>
+  <ellipse cx="42" cy="30" rx="11" ry="5.5" fill="#fff" opacity=".7" transform="rotate(-20 42 30)"/>
+  <ellipse cx="60" cy="6" rx="18" ry="3.6" fill="none" stroke="#ffe39a" stroke-width="2.4" opacity=".9"/>
+  ${eyes}${mouth}
+  <ellipse cx="45" cy="65" rx="4.5" ry="2.6" fill="#ff9fc4" opacity=".7"/><ellipse cx="75" cy="65" rx="4.5" ry="2.6" fill="#ff9fc4" opacity=".7"/>
+</svg>`;
+}
+
+function rbc(x,y,s,rot,blur=0,op=1){return `<div class="flow" style="position:absolute;left:${x}px;top:${y}px;width:${s}px;height:${s*.62}px;filter:blur(${blur}px);opacity:${op};transform:rotate(${rot}deg)"><div style="width:100%;height:100%;border-radius:50%;background:radial-gradient(ellipse at 50% 45%,#7a1028 0 22%,#d83a5a 40%,#ff7a8c 62%,#a81a38 82%);box-shadow:inset 0 -4px 8px rgba(60,0,20,.5)"></div></div>`}
+const tag=(organ,tissue,h)=>`<div class="tag" style="--hue:${h}"><i></i><div><small>${organ}</small><br><b>${tissue}</b></div></div>`;
+const back=`<div class="back">${ic.chev}</div>`;
+
+/* ---------- places (painted stand-ins for the 3D scene) ---------- */
+function heartW(){
+  let beams='';for(let k=0;k<9;k++){const x=-20+k*52,w=26+(k%3)*10,h=260+(k%4)*50;
+    beams+=`<path d="M${x} -20 C${x+30} ${h*.4} ${x-20} ${h*.7} ${x+10} ${h}" stroke="#f14770" stroke-opacity="${.12+(k%3)*.06}" stroke-width="${w}" fill="none" stroke-linecap="round"/>`;}
+  return `<div class="world" style="background:radial-gradient(70% 40% at 50% 25%,#5a1430,#240a18 55%,#1a0612)">
+    <svg width="390" height="844" style="position:absolute;inset:0">${beams}<circle class="beat" cx="195" cy="215" r="120" fill="none" stroke="#f14770" stroke-opacity=".5" stroke-width="2"/></svg>
+    ${rbc(20,150,58,-15,2,.75)}${rbc(296,140,50,25,3,.6)}${rbc(300,240,60,-30,0,.9)}${rbc(30,250,44,30,1,.8)}
+    </div>`;
+}
+function gutW(){
+  let villi='';for(let k=0;k<13;k++){const x=-10+k*32+(k%2)*8,h=90+((k*37)%60),w=24+(k%3)*6,top=210-h;
+    villi+=`<path d="M${x} 260 L${x} ${top+w/2} a${w/2} ${w/2} 0 0 1 ${w} 0 L${x+w} 260Z" fill="url(#vg)" opacity="${.5+(k%3)*.15}"/><circle cx="${x+w/2}" cy="${top+w/2}" r="${w/2.6}" fill="#2ef8b6" opacity=".55" class="pulse" style="animation-delay:${k*.2}s"/>`;}
+  return `<div class="world" style="background:radial-gradient(80% 30% at 50% 10%,#0e3b2e,#07201a 55%,#041611)">
+    <svg width="390" height="844" style="position:absolute;inset:0"><defs><linearGradient id="vg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5affd0"/><stop offset="1" stop-color="#05332a"/></linearGradient></defs>${villi}</svg>
+    </div>`;
+}
+function muscleW(){
+  let fib='';for(let k=0;k<6;k++){const y=70+k*44;fib+=`<rect x="-40" y="${y}" width="470" height="36" rx="18" fill="url(#mf)" opacity="${.25+(k%3)*.12}" transform="rotate(-8 195 ${y})"/>`;}
+  let mito='';[[50,150],[300,130],[320,260],[70,270]].forEach(([x,y],k)=>{mito+=`<g class="pulse" style="animation-delay:${k*.4}s" transform="translate(${x} ${y}) rotate(${-8+k*12})"><ellipse rx="24" ry="11" fill="#2a4a0a" stroke="#9feb25" stroke-width="2"/><path d="M-16 0 q4 -8 8 0 t8 0 t8 0 t8 0" stroke="#d6ff7a" stroke-width="1.6" fill="none"/></g>`;});
+  return `<div class="world" style="background:radial-gradient(80% 35% at 50% 20%,#22380c,#101c08 55%,#0b1405)">
+    <svg width="390" height="844" style="position:absolute;inset:0"><defs><linearGradient id="mf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b8ff4a"/><stop offset="1" stop-color="#3d6612"/></linearGradient></defs>${fib}${mito}</svg>
+    </div>`;
+}
+/* LIVER #e78631: "Rows of busy cells that store sugar for later." Real liver lobules are hexagons: the gap clock echoes them. */
+function liverW(){
+  let hex='';const hp=(cx,cy,r)=>[0,1,2,3,4,5].map(i=>{const a=Math.PI/3*i+Math.PI/6;return `${cx+r*Math.cos(a)},${cy+r*Math.sin(a)}`}).join(' ');
+  for(let r=0;r<5;r++)for(let c=0;c<6;c++){const cx=c*78+(r%2)*39-10,cy=60+r*66;
+    hex+=`<polygon points="${hp(cx,cy,44)}" fill="#3a1c08" fill-opacity=".55" stroke="#e78631" stroke-opacity=".45" stroke-width="2"/>`;
+    for(let s=0;s<6;s++){const a=Math.PI/3*s;hex+=`<line x1="${cx}" y1="${cy}" x2="${cx+36*Math.cos(a)}" y2="${cy+36*Math.sin(a)}" stroke="#e78631" stroke-opacity=".18" stroke-width="5"/>`;}
+    hex+=`<circle cx="${cx}" cy="${cy}" r="6" fill="#ffb066" class="pulse" style="animation-delay:${(r+c)*.3}s"/>`;}
+  let gr='';for(let k=0;k<26;k++)gr+=`<circle cx="${(k*67)%390}" cy="${40+(k*41)%260}" r="${1.5+k%3}" fill="#ffd9a8" opacity=".6"/>`;
+  return `<div class="world" style="background:radial-gradient(80% 35% at 50% 20%,#4a2208,#22120a 55%,#180c05)">
+    <svg width="390" height="844" style="position:absolute;inset:0">${hex}${gr}</svg>
+    </div>`;
+}
+/* PANCREAS #f8ea40: "A little island of cells. This is where insulin is made." */
+function pancW(){
+  let cells='';for(let k=0;k<46;k++){const a=k*2.39996,rr=10+Math.sqrt(k)*17,x=195+rr*Math.cos(a),y=205+rr*Math.sin(a)*.8;
+    cells+=`<circle cx="${x}" cy="${y}" r="${13-(k%4)}" fill="${k%5?'#5a5012':'#8a7a10'}" stroke="#f8ea40" stroke-opacity=".5" stroke-width="1.5"/><circle cx="${x-3}" cy="${y-3}" r="3" fill="#fff6a8" opacity=".5"/>`;}
+  let ac='';for(let k=0;k<14;k++){const x=(k*71)%390,y=40+(k*53)%250;ac+=`<circle cx="${x}" cy="${y}" r="20" fill="#2a250a" stroke="#f8ea40" stroke-opacity=".2"/>`;}
+  let sp='';for(let k=0;k<12;k++)sp+=`<div class="rise" style="position:absolute;left:${110+k*16}px;top:${200+(k*29)%80}px;width:5px;height:5px;border-radius:50%;background:#fff6a8;box-shadow:0 0 8px #f8ea40;animation-delay:${k*.4}s"></div>`;
+  return `<div class="world" style="background:radial-gradient(70% 35% at 50% 24%,#3a3410,#1c1a0c 55%,#14120a)">
+    <svg width="390" height="844" style="position:absolute;inset:0">${ac}<circle cx="195" cy="205" r="130" fill="#f8ea40" opacity=".07"/>${cells}</svg>${sp}
+    </div>`;
+}
+/* BRAIN #1cf7f9: "A forest of neurons. Sparks run along every branch." */
+function brainW(){
+  let n='';const br=(x,y,a,l,d)=>{if(d>4)return;const x2=x+l*Math.cos(a),y2=y+l*Math.sin(a);
+    n+=`<line x1="${x}" y1="${y}" x2="${x2}" y2="${y2}" stroke="#1cf7f9" stroke-opacity="${.5-d*.08}" stroke-width="${3.4-d*.6}" stroke-linecap="round"/>`;
+    br(x2,y2,a-.5,l*.72,d+1);br(x2,y2,a+.45,l*.7,d+1);};
+  [[70,170],[320,120],[230,260],[30,300]].forEach(([x,y],k)=>{for(let j=0;j<5;j++)br(x,y,j*1.26+k,44,0);n+=`<circle cx="${x}" cy="${y}" r="11" fill="#0d4a52" stroke="#1cf7f9" stroke-width="2"/><circle class="pulse" cx="${x}" cy="${y}" r="20" fill="#1cf7f9" opacity=".18"/>`;});
+  let sp='';for(let k=0;k<16;k++)sp+=`<div class="pulse" style="position:absolute;left:${(k*61)%380}px;top:${60+(k*37)%250}px;width:4px;height:4px;border-radius:50%;background:#bfffff;box-shadow:0 0 10px #1cf7f9;animation-delay:${k*.3}s"></div>`;
+  return `<div class="world" style="background:radial-gradient(70% 35% at 50% 24%,#0d2c40,#07182a 55%,#050f1a)">
+    <svg width="390" height="844" style="position:absolute;inset:0">${n}</svg>${sp}
+    </div>`;
+}
+/* SPIRIT WORLD: galaxy of everyone's bubbles joined by light threads */
+function spiritW(){
+  const pts=[[40,130],[110,90],[200,120],[290,80],[350,150],[80,220],[170,200],[260,230],[330,250],[30,300],[140,290],[220,320],[310,330]];
+  const cols=['#2ef8b6','#9feb25','#a8e0ff','#f8ea40','#f14770','#b48cff','#1cf7f9','#e78631'];
+  let th='';pts.forEach((p,i)=>{const q=pts[(i*5+3)%pts.length];th+=`<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="#c9b8ff" stroke-opacity=".22" stroke-width="1.2"/>`;});
+  let b='';pts.forEach((p,i)=>{b+=`<circle cx="${p[0]}" cy="${p[1]}" r="${7+i%3*3}" fill="${cols[i%8]}" opacity=".85"/><circle cx="${p[0]-2}" cy="${p[1]-2}" r="2.5" fill="#fff" opacity=".8"/><circle cx="${p[0]}" cy="${p[1]}" r="${16+i%3*3}" fill="${cols[i%8]}" opacity=".12"/>`;});
+  let st='';for(let k=0;k<70;k++)st+=`<circle cx="${(k*53)%390}" cy="${(k*97)%360}" r="${k%7?0.8:1.6}" fill="#fff" opacity="${.3+k%4*.15}"/>`;
+  return `<div class="world" style="background:radial-gradient(80% 40% at 50% 20%,#261a52,#0f0b26 55%,#07061a)"><svg width="390" height="844" style="position:absolute;inset:0">${st}${th}${b}</svg></div>`;
+}
+
+
+Object.assign(ic,{
+  plus:I('<path d="M12 5v14M5 12h14"/>'), moon:I('<path d="M20 14A8 8 0 1 1 10 4a6.5 6.5 0 0 0 10 10z"/>'),
+  scan:I('<path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3"/><path d="M8 9v6M11 9v6M14 9v6M17 9v6"/>'),
+  cam:I('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'), img:I('<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>'),
+  code:I('<rect x="3" y="6" width="18" height="12" rx="3"/><path d="M7 10v4M10 10v4M13 10v4M16 10v4"/>'), pen:I('<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>'),
+  spark:I('<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>'), mic:I('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'),
+  drops:I('<path d="M7 4c2 3 3 4.5 3 6a3 3 0 0 1-6 0c0-1.5 1-3 3-6zM16 9c2 3 3 4.5 3 6a3 3 0 0 1-6 0c0-1.5 1-3 3-6z"/>'),
+  bottle:I('<path d="M10 3h4v3l2 3v12H8V9l2-3z"/>'), list:I('<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>'),
+  user:I('<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>'), clock:I('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'), fork:I('<path d="M7 3v8a2 2 0 0 0 4 0V3M9 11v10M17 3c-2 2-2 6 0 8v10"/>')
+});
+
+/* primitives */
+const cell=(x,y,d,inner='',o={})=>`<div class="cell ${o.cls||''}" style="left:${x}px;top:${y}px;width:${d}px;height:${d}px;${o.hue?`--hue:${o.hue};`:''}${o.style||''}">${o.fill!=null?`<div class="liq" style="top:${100-o.fill}%;animation-delay:-${(x*7)%9}s"></div>`:''}<div class="in">${inner}</div></div>`;
+const lbl=(x,y,t,s,a='')=>`<div class="lbl ${a}" style="left:${x}px;top:${y}px">${t?`<b>${t}</b>`:''}${s||''}</div>`;
+const thread=(pts,hue,o={})=>{const d=pts.map((p,i)=>(i?'L':'M')+p[0]+' '+p[1]).join(' ');const id='p'+Math.random().toString(36).slice(2,7);
+  return `<svg class="th" width="390" height="844"><path id="${id}" d="${d}" fill="none" stroke="${hue}" stroke-opacity="${o.op||.38}" stroke-width="1.2" ${o.dash?'stroke-dasharray="3 5"':''}/>${o.pulse===false?'':`<circle r="2.6" class="pulse" style="--hue:${hue}"><animateMotion dur="${o.dur||4}s" repeatCount="indefinite"><mpath href="#${id}"/></animateMotion></circle>`}</svg>`;};
+const topbar=(a,b,r='')=>`<div class="top"><div class="back">${ic.chev}</div><div class="t">${a}<b>${b}</b></div>${r?`<div class="back r">${r}</div>`:''}</div>`;
+const frame=(hue,world,inner,t='17:17')=>`<div class="screen" style="--hue:${hue}"><div class="status"><span>${t}</span><span>60</span></div>${world}<div class="layer">${inner}</div></div>`;
+const M=(x,y,s,mood)=>`<div class="bob" style="position:absolute;left:${x}px;top:${y}px;z-index:3">${misty(s,mood)}</div>`;
+
+/* WATER at the HEART */
+function water(){const h='#ff6f95';
+  const days=[3,1,0,0,0,2,3],xs=days.map((_,i)=>48+i*49);
+  return frame(h,heartW(),`${topbar('Heart','Water','<span style="font-size:18px">↩︎</span>')}
+   ${M(262,128,62)}
+   ${cell(195,330,214,`<div class="n" style="font-size:72px">3<span style="font-size:30px;opacity:.7">/6</span></div><div style="font-size:14px;opacity:.85;margin-top:4px">glasses today</div>`,{fill:50,cls:'main'})}
+   ${lbl(195,448,'','about 0.8 l, 3 to go','c')}
+   ${thread([[98,536],[195,560],[292,536]],h,{pulse:false,op:.25})}
+   ${cell(98,536,78,`${ic.drops}`)}${cell(195,560,92,`${ic.plus}`,{cls:'main'})}${cell(292,536,78,`${ic.bottle}`)}
+   ${lbl(98,582,'10 sips','½ glass','c')}${lbl(195,612,'A glass','250 ml','c')}${lbl(292,582,'A bottle','0.75 l, change','c')}
+   ${thread(xs.map(x=>[x,744]),h,{dur:5})}
+   ${days.map((v,i)=>cell(xs[i],744,i==6?34:28,'',{fill:v/6*100,cls:i==6?'main':'dim'})).join('')}
+   ${xs.map((x,i)=>lbl(x,768,'',['S','M','T','W','T','F','S'][i],'c')).join('')}
+   ${lbl(24,676,'Last 7 days','1¼ a day on average, 0 of 7 at goal')}
+`);}
+
+/* GAP at the LIVER: the six phases are cells on a hexagon thread */
+function gap(){const h='#ffa654',cx=195,cy=300,R=118;
+  const P=i=>{const a=-Math.PI/2+i*Math.PI/3;return [cx+R*Math.cos(a),cy+R*Math.sin(a)]};const pts=[0,1,2,3,4,5].map(P);
+  return frame(h,liverW(),`${topbar('Liver','Meal gap')}
+   ${thread([...pts,pts[0]],h,{dur:6,op:.5})}
+   ${pts.map((p,i)=>cell(p[0],p[1],44,`<span class="n" style="font-size:13px">${['0h','3h','8h','12h','14h','16h'][i]}</span>`,{fill:100,cls:i==5?'main':''})).join('')}
+   ${cell(cx,cy,150,`<div class="n" style="font-size:42px">17:50</div><div style="font-size:13px;opacity:.85">since your last meal</div>`,{fill:100,cls:'main'})}
+   ${M(40,150,40)}
+   ${lbl(24,456,'Last meal 11:27 PM yesterday','+57 XP so far, yours when you tap First meal')}
+   ${cell(350,470,44,ic.pen)}${lbl(350,494,'','Fix','c')}
+   ${lbl(24,540,'When was your first meal?','')}
+   ${[['now',60],['15 min',135],['30 min',210],['1 h',285],['2 h',345]].map(([t,x],i)=>cell(x,608,i==0?64:52,`<span style="font-size:${i==0?14:12.5}px">${t}</span>`,{cls:i==0?'main':''})).join('')}
+   ${thread([[60,608],[345,608]],h,{pulse:false,op:.2})}
+   ${cell(195,736,104,`<div style="font-size:15px;font-weight:600;color:#2a1404">First meal</div><div class="n" style="font-size:14px;color:#2a1404">+77 XP</div>`,{fill:100,cls:'main'})}
+   ${cell(330,736,46,ic.clock)}${lbl(330,762,'','17:17','c')}`);}
+
+/* SPIKE CAM at the PANCREAS: the six ways to check orbit Misty, like Home */
+function scan(){const h='#f5df45',cx=195,cy=470;
+  const O=[['Food photo',ic.cam,-90],['Gallery',ic.img,-30],['Barcode',ic.code,30],['Food name',ic.pen,150],['Deep analyze',ic.spark,210]];
+  return frame(h,pancW(),`${topbar('Pancreas','Spike Cam')}
+   ${lbl(24,140,'What do you want to check?','Spike or not, in seconds')}
+   ${O.map(([n,i,a])=>{const r=128,x=cx+r*Math.cos(a*Math.PI/180),y=cy+r*Math.sin(a*Math.PI/180);return thread([[cx,cy],[x,y]],h,{op:.22,dur:3})+cell(x,y,72,i)+lbl(x,y+40,'',n,'c')}).join('')}
+   ${cell(cx,cy,132,'',{cls:'main'})}${M(cx-40,cy-58,80)}
+   ${thread([[cx,cy],[cx,cy+150]],h,{op:.4,dur:2})}
+   ${cell(cx,cy+168,96,`${ic.scan}`,{fill:30,cls:'main'})}${lbl(cx,cy+222,'Live scan','','c')}`);}
+
+/* KITCHEN at the GUT: fridge and pantry are membranes full of food cells */
+function kitchen(){const h='#4ff2c6';
+  const fr=['🥚','🥩','🫑','🥑','🥦','🍯','🌿','🥒','🥬','🍄','🥛','🍅','🍓','🧈'],pa=['🍶','🌰','🥜','🧅','🥫','🧃','🐟'];
+  const pack=(cx,cy,R,items,s)=>items.map((e,i)=>{const a=i*2.4,r=Math.sqrt((i+.5)/items.length)*R;return cell(cx+r*Math.cos(a),cy+r*Math.sin(a),s,`<span style="font-size:${s*.48}px">${e}</span>`,{style:'box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)'})}).join('');
+  return frame(h,gutW(),`${topbar('Gut','My kitchen',ic.list)}
+   ${lbl(24,132,'','In your kitchen now, <span class="n" style="color:#eef1f6">€422.89</span> a month')}<div class="n" style="position:absolute;left:22px;top:150px;font-size:54px;z-index:3">€34.58</div>
+   ${cell(140,350,236,'',{cls:'main'})}${pack(140,350,84,fr,40)}
+   ${cell(318,330,128,'')}${pack(318,330,38,pa,34)}
+   ${lbl(140,476,'Fridge','<span class="n">€22.99</span>','c')}${lbl(318,402,'Pantry','<span class="n">€11.59</span>','c')}
+   ${lbl(195,532,'','Drag your shopping into the fridge or the pantry','c')}
+   ${cell(110,592,52,'<span style="font-size:24px">🫙</span>')}${cell(178,592,52,'<span style="font-size:24px">🥛</span>')}${cell(246,592,52,'',{cls:'dim'})}${cell(314,592,52,'<span style="font-size:11px;opacity:.8">Bin</span>',{cls:'dim'})}
+   ${thread([[60,724],[330,724]],h,{dur:4})}
+   ${cell(60,724,56,ic.cart)}${cell(150,724,56,ic.receipt)}${cell(240,724,82,ic.pan,{cls:'main',fill:40})}${cell(330,724,56,ic.trophy)}
+   ${lbl(60,756,'','Market','c')}${lbl(150,756,'','Receipt','c')}${lbl(240,770,'Cook','','c')}${lbl(330,756,'','Challenge','c')}`,'17:16');}
+
+/* RANKING in the spirit world: size of the cell is the sunbeams */
+function ranking(){const h='#b99bff';
+  const pod=[['Misty','eman, Lv 8',44,195,290,128],['Kreb Krotos','A.*, Lv 7',21,82,330,92],['Myophrie','E.*, Lv 4',14,308,342,76]];
+  const rest=[['Tilly','M.*, Lv 3',10],['Librlix','C.*, Lv 5',7],['Pico','I.*, Lv 1',1],['Fern','Lv 1',1]];
+  return frame(h,spiritW(),`${topbar('Spirit world','Your circle')}
+   <div class="toggle" style="left:195px;top:132px"><span>Billiards</span><span class="on">Ranking</span><span>Family tree</span></div>
+   <div class="toggle" style="left:195px;top:176px;font-size:14px"><span class="on">Week</span><span>Month</span><span>All time</span></div>${lbl(195,206,'','2 days left','c')}
+   ${thread([[82,330],[195,290],[308,342]],h,{op:.3,dur:3})}
+   ${pod.map(([n,w,p,x,y,d],i)=>cell(x,y,d,'',{cls:i==0?'main':''})+M(x-d*.27,y-d*.36,d*.54)+lbl(x,y+d/2+8,n,`${w}<br><span class="n" style="color:#eef1f6;font-size:15px">${p}</span> sunbeams`,'c')).join('')}
+   ${thread([[46,520],[46,520+3*62]],h,{dur:5})}
+   ${rest.map(([n,w,p],i)=>{const y=520+i*62,d=52-i*4;return cell(46,y,d,`<span class="n" style="font-size:13px">${i+4}</span>`,{cls:'dim'})+lbl(84,y-19,n,w)+lbl(366,y-10,'',`<span class="n" style="font-size:17px;color:#eef1f6">${p}</span>`,'r')}).join('')}`,'17:16');}
+
+/* SLEEP in the BRAIN */
+function sleep(){const h='#4ff3f5',xs=[54,101,148,195,242,289,336];
+  return frame(h,brainW(),`${topbar('Brain','Sleep')}
+   ${M(150,150,90,'sleep')}
+   ${lbl(195,330,'','Keep LOWiSPIKE open all night,<br>phone charging next to you.','c')}
+   ${cell(195,470,150,`${ic.moon}<div style="font-size:15px;font-weight:500;margin-top:6px">Start sleep mode</div>`,{cls:'main',fill:18})}
+   ${cell(70,612,56,ic.mic,{cls:'dim'})}${lbl(108,592,'Record sounds tonight','Short clips of loud moments.<br>They stay on this phone only.')}
+   ${cell(350,612,40,'<span style="font-size:12px">Off</span>',{cls:'dim'})}
+   ${lbl(24,682,'Last nights','No nights yet. Your night shows up here in the morning.')}
+   ${thread(xs.map(x=>[x,760]),h,{dash:true,dur:6})}
+   ${xs.map(x=>cell(x,760,26,'',{cls:'dim'})).join('')}`);}
+
+const screens=[['Water opens in the Heart',water()],['Meal gap opens in the Liver',gap()],['Spike Cam opens in the Pancreas',scan()],
+  ['My kitchen opens in the Gut',kitchen()],['Ranking in the spirit world',ranking()],['Sleep opens in the Brain',sleep()]];
+document.getElementById('strip').innerHTML=screens.map(([c,h])=>`<div class="phone">${h}<div class="cap">${c}</div></div>`).join('');
+</script>
+</body>
+</html>

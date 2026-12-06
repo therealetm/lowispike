@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LOWiSPIKE, Misty's cosy room (mockup)</title>
+<link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* v10, Emmanuel 5 Dec: inspiration from a cosy hand-drawn focus app he likes. Paper, crayon, one cosy spot where the
+   companion lives, quiet UI: a few hand-written words, one big outlined number, one button. Our own world: Misty in her
+   glass bowl, the apps as little stickers in her room. Mockup only. */
+:root{--paper:#eeeae4;--ink:#24211f;--brown:#97583a;--sea:#5e8f86;--sea2:#46726a;--card:#e1e6dc;--mute:#6f6a64}
+*{box-sizing:border-box;margin:0}
+body{background:#d9d4cc;font-family:Gaegu,cursive;color:var(--ink);padding:30px 20px}
+h1{font-size:34px;margin:0 0 6px}.intro{max-width:900px;font-size:20px;line-height:1.3;margin-bottom:26px}
+.row{display:flex;gap:28px;flex-wrap:wrap;margin-bottom:36px}.cap{font-size:20px;margin-top:10px;text-align:center}
+.ph{width:390px;height:844px;position:relative;overflow:hidden;border-radius:46px;box-shadow:0 0 0 9px #1c1b1a,0 24px 50px rgba(0,0,0,.35);
+  background-color:var(--paper);background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .35  0 0 0 0 .3  0 0 0 0 .25  0 0 0 .22 0'/></filter><rect width='300' height='300' filter='url(%23n)'/></svg>"),url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='600'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='.9 .012' numOctaves='2'/><feColorMatrix values='0 0 0 0 .4  0 0 0 0 .36  0 0 0 0 .3  0 0 0 .14 0'/></filter><rect width='120' height='600' filter='url(%23f)'/></svg>")}
+.ph.night{background-color:#2a2c45}
+.st{position:absolute;top:16px;left:34px;right:30px;display:flex;justify-content:space-between;font:600 16px -apple-system,system-ui,sans-serif;z-index:5}
+.night .st{color:#f2ede6}
+.t1{font-weight:700;font-size:25px;line-height:1.15}.t2{font-weight:700;font-size:20px;line-height:1.2;margin-top:12px}
+.txt{position:absolute;left:24px;right:24px;top:86px;z-index:3}
+.big{font-weight:700;font-size:92px;line-height:1;color:transparent;-webkit-text-stroke:3.2px var(--brown);letter-spacing:2px;text-align:center}
+.night .big{-webkit-text-stroke-color:#f5efe4}
+.lab{text-align:center;font-size:19px;margin-top:2px}
+.nav{position:absolute;font-size:21px;z-index:4}
+.btn{position:absolute;left:22px;right:22px;bottom:44px;height:56px;border-radius:16px;background:var(--sea);border:2.5px solid var(--sea2);display:grid;place-items:center;font-weight:700;font-size:23px;color:#14211f;z-index:4;
+  box-shadow:inset 0 -3px 0 rgba(0,0,0,.12);transition:transform .12s}
+.btn:active,.press{transform:scale(.97)}
+.card{background:var(--card);border-radius:22px;padding:16px 18px;margin-bottom:12px;font-family:-apple-system,system-ui,sans-serif}
+.card b{display:block;font-size:20px;font-weight:600;margin-bottom:4px}.card span{font-size:15.5px;color:#5d6259;line-height:1.35}
+.card.on{box-shadow:inset 0 0 0 2.5px var(--sea)}
+svg{overflow:visible}
+.bob{animation:bob 4.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes bob{50%{transform:translateY(-6px)}}
+.sway{animation:sway 5s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 0}@keyframes sway{50%{transform:rotate(3deg)}}
+.stk{cursor:pointer;transform-box:fill-box;transform-origin:center;transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+.stk:hover,.stk.wob{transform:rotate(-6deg) scale(1.08)}
+.glow{animation:glow 3.5s ease-in-out infinite}@keyframes glow{50%{opacity:.75}}
+.zz{animation:zz 3s ease-in-out infinite}@keyframes zz{from{transform:translateY(0);opacity:0}30%{opacity:1}to{transform:translateY(-26px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.bob,.sway,.glow,.zz{animation:none}}
+body.solo{padding:0;background:#000}body.solo h1,body.solo .intro,body.solo .cap{display:none}body.solo .row{margin:0;gap:0}
+body.solo .ph{display:none;border-radius:0;box-shadow:none}body.solo .ph.pick{display:block}
+.finger{position:fixed;width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;background:rgba(40,40,40,.18);border:2px solid rgba(255,255,255,.6);pointer-events:none;z-index:99;display:none}
+body.solo .finger{display:block}.finger.dn{transform:scale(.8);background:rgba(40,40,40,.3)}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+ <!-- crayon fill: wobbly edge + paper grain eating into the colour -->
+ <filter id="cr" x="-15%" y="-15%" width="130%" height="130%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="3" result="w"/>
+  <feDisplacementMap in="SourceGraphic" in2="w" scale="6" xChannelSelector="R" yChannelSelector="G" result="d"/>
+  <feTurbulence type="fractalNoise" baseFrequency="1.1 .5" numOctaves="2" seed="8" result="g"/><feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.6 2.05" result="ga"/>
+  <feComposite in="d" in2="ga" operator="in"/></filter>
+ <!-- pencil line: shaky, a little broken -->
+ <filter id="pen" x="-15%" y="-15%" width="130%" height="130%"><feTurbulence type="fractalNoise" baseFrequency=".06" numOctaves="2" seed="11" result="w"/>
+  <feDisplacementMap in="SourceGraphic" in2="w" scale="3.2" xChannelSelector="R" yChannelSelector="G" result="d"/>
+  <feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="1" seed="4" result="g"/><feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2 2.1" result="ga"/>
+  <feComposite in="d" in2="ga" operator="in"/></filter>
+ <filter id="soft"><feGaussianBlur stdDeviation="14"/></filter>
+ <!-- sticker: white cut edge around a drawing -->
+ <filter id="stick" x="-30%" y="-30%" width="160%" height="160%"><feMorphology in="SourceAlpha" operator="dilate" radius="4" result="e"/><feFlood flood-color="#fbf9f5"/><feComposite in2="e" operator="in" result="w"/>
+  <feOffset in="e" dy="2" result="o"/><feFlood flood-color="#000" flood-opacity=".16"/><feComposite in2="o" operator="in" result="s"/><feMerge><feMergeNode in="s"/><feMergeNode in="w"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs></svg>
+<h1>LOWiSPIKE, Misty's cosy room</h1>
+<p class="intro">Inspired by the cosy cat app: paper and crayon, one cosy spot where the companion lives, and a quiet screen with one big number and one button. Ours: Misty floats in her glass bowl in a little room. The apps are stickers in that room. Tap one, that app opens.</p>
+<div class="row" id="R"></div>
+<i class="finger"></i>
+<script>
+const P=(d,f,s,w=2.2)=>`<g filter="url(#cr)"><path d="${d}" fill="${f}"/></g><g filter="url(#pen)"><path d="${d}" fill="none" stroke="${s}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+const L=(d,s,w=2.2)=>`<g filter="url(#pen)"><path d="${d}" fill="none" stroke="${s}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+const F=(d,f,op=1)=>`<g filter="url(#cr)" opacity="${op}"><path d="${d}" fill="${f}"/></g>`;
+const E=(cx,cy,rx,ry)=>`M${cx-rx} ${cy}a${rx} ${ry} 0 1 0 ${rx*2} 0a${rx} ${ry} 0 1 0 ${-rx*2} 0Z`;
+
+/* Misty, crayon version: pale bell, blue pencil line, pink cheeks, a little halo */
+function misty(x,y,s=1,o={}){const c=o.c||'#cdeef0',ln=o.ln||'#4b7d9c',sleep=o.sleep;
+  const bell='M-38 0 C-40 -44 40 -44 38 0 C30 7 22 1 13 7 C4 1 -4 7 -13 1 C-22 7 -30 2 -38 0Z';
+  const ten=[-26,-13,0,13,26].map((t,i)=>`M${t} ${i%2?6:3} C${t-7} 20 ${t+7} 32 ${t-2} ${46+i%2*8}`).join(' ');
+  return `<g transform="translate(${x} ${y}) scale(${s})"><g class="bob">
+   ${F(ten.replace(/M/g,'M').split(' M').map((p,i)=>'').join(''),c)}
+   <g filter="url(#pen)"><path d="${ten}" fill="none" stroke="${o.tc||'#8cc6d4'}" stroke-width="3.2" stroke-linecap="round"/></g>
+   ${P(bell,c,ln,2.4)}
+   ${F('M-24 -22 C-18 -32 -4 -36 6 -34 C-4 -30 -14 -26 -20 -18Z','#ffffff',.85)}
+   ${o.crown?P('M-14 -40 L-10 -52 L-4 -44 L0 -56 L4 -44 L10 -52 L14 -40Z','#f4cf62','#a77a2a',1.8):L('M-14 -44 C-8 -49 8 -49 14 -44','#d9a640',2.2)}
+   ${F(E(-17,-12,6,3.4),'#f4a7b9',.9)}${F(E(17,-12,6,3.4),'#f4a7b9',.9)}
+   ${sleep?L('M-15 -20 q4 3 8 0 M7 -20 q4 3 8 0','#2b2a30',2.2):`<circle cx="-11" cy="-19" r="2.8" fill="#2b2a30"/><circle cx="11" cy="-19" r="2.8" fill="#2b2a30"/>`}
+   ${L('M-4 -12 q4 3 8 0','#2b2a30',2)}
+  </g></g>`;}
+/* her bowl: the glass bubble she lives in */
+function bowl(x,y,r,inner,o={}){return `<g transform="translate(${x} ${y})">
+  ${F(`M${-r*.92} ${r*.1} C${-r*.9} ${r*.7} ${r*.9} ${r*.7} ${r*.92} ${r*.1} C${r*.5} ${r*.2} ${-r*.5} ${r*.0} ${-r*.92} ${r*.1}Z`,o.water||'#bfe0ec',.9)}
+  ${F(`M${-r*.94} ${r*.06} C${-r*.5} ${-r*.04} ${r*.5} ${r*.16} ${r*.94} ${r*.06} C${r*.95} ${r*.98} ${-r*.95} ${r*.98} ${-r*.94} ${r*.06}Z`,o.water||'#bfe0ec',.75)}
+  ${inner||''}
+  ${L(`M${-r*.46} ${-r*.88} C${-r} ${-r*.6} ${-r*1.05} ${r*.4} ${-r*.6} ${r*.82} C${-r*.2} ${r*1.04} ${r*.2} ${r*1.04} ${r*.6} ${r*.82} C${r*1.05} ${r*.4} ${r} ${-r*.6} ${r*.46} ${-r*.88}`,'#6b8ea6',2.4)}
+  ${L(`M${-r*.5} ${-r*.9} C${-r*.2} ${-r*.98} ${r*.2} ${-r*.98} ${r*.5} ${-r*.9}`,'#6b8ea6',2)}
+  ${L(`M${-r*.66} ${-r*.3} C${-r*.7} ${-r*.05} ${-r*.66} ${r*.2} ${-r*.56} ${r*.38}`,'#ffffff',4)}
+ </g>`;}
+/* stickers: the apps */
+const ST={
+ glass:(full)=>`${F('M-16 -24 L16 -24 L12 24 L-12 24Z','#e9f4f8')}${full?F('M-14 -6 L14 -6 L12 24 L-12 24Z','#7fc0e0'):''}${L('M-16 -24 L16 -24 L12 24 L-12 24Z','#5f86a0',2.2)}${L('M-10 -18 L-8 16','#fff',3)}`,
+ clock:()=>`${P(E(0,2,24,24),'#f6dcb4','#97583a',2.4)}${F(E(0,2,17,17),'#fbf3e6')}${L('M0 2 L0 -10 M0 2 L9 7','#24211f',2.4)}${P('M-22 -18 L-14 -26 L-10 -20Z M22 -18 L14 -26 L10 -20Z','#d8743f','#97583a',1.6)}${L('M-14 24 L-18 30 M14 24 L18 30','#97583a',2.4)}`,
+ pillow:()=>`${P('M-34 -12 C-20 -20 20 -20 34 -12 C38 0 38 8 34 16 C20 22 -20 22 -34 16 C-38 6 -38 -2 -34 -12Z','#cfe0f2','#6d86a8',2.2)}${L('M-26 -4 C-10 2 10 2 26 -4','#9fb6d2',2)}${F(E(10,-4,5,3),'#f3c4cf',.8)}`,
+ shoe:()=>`${P('M-30 8 C-30 -6 -22 -18 -12 -18 C-6 -8 4 -6 14 -4 C26 -2 34 4 34 12 L34 16 L-30 16Z','#a8cf86','#557a3a',2.2)}${F('M-30 12 L34 12 L34 18 L-30 18Z','#f8f5ee')}${L('M-30 16 L34 16','#557a3a',2)}${L('M-8 -10 L0 -2 M-2 -12 L6 -4','#f8f5ee',2)}`,
+ cam:()=>`${P('M-28 -14 L-12 -14 L-8 -22 L8 -22 L12 -14 L28 -14 L28 20 L-28 20Z','#d9d2c6','#5c574f',2.2)}${P(E(0,3,12,12),'#3d4a57','#24211f',2)}${F(E(-4,-1,3.6,3.6),'#cfe6f6')}${F(E(20,-8,3,3),'#e86e52')}`,
+ basket:()=>`${F('M-14 -8 C-18 -24 -8 -30 -2 -18Z','#7fb35a')}${F('M2 -10 C4 -30 14 -30 14 -12Z','#e86e52')}${F(E(-2,-12,9,8),'#f2b443')}${P('M-30 -8 L30 -8 L24 22 L-24 22Z','#e0b585','#8a5a33',2.2)}${L('M-26 2 L26 2 M-22 12 L22 12 M-12 -8 L-10 22 M10 -8 L8 22','#a8743f',1.6)}`,
+ letter:()=>`${P('M-28 -18 L28 -18 L28 18 L-28 18Z','#fbf3e2','#97583a',2.2)}${L('M-28 -18 L0 4 L28 -18','#97583a',2)}${F(E(0,4,6,6),'#e86e52')}`,
+ film:()=>`${P('M-24 -18 L24 -18 L24 18 L-24 18Z','#3c4250','#24211f',2.2)}${F('M-6 -8 L8 0 L-6 8Z','#f6ecd8')}${[-20,-8,4,16].map(x=>F(`M${x} -16 h5 v4 h-5Z M${x} 12 h5 v4 h-5Z`,'#d9d2c6')).join('')}`,
+ shell:()=>`${P('M0 -26 C-10 -26 -28 -10 -30 8 C-20 16 20 16 30 8 C28 -10 10 -26 0 -26Z','#f6cdbf','#b8624a',2.2)}${L('M0 -24 L0 12 M-10 -20 L-14 12 M10 -20 L14 12 M-20 -10 L-24 10 M20 -10 L24 10','#d8876d',1.6)}${P(E(0,16,9,5),'#f6cdbf','#b8624a',1.8)}`
+};
+const stk=(x,y,k,s=1,arg,lab,cls='')=>`<g class="stk ${cls}" transform="translate(${x} ${y})"><g transform="scale(${s})" filter="url(#stick)">${ST[k](arg)}</g>${lab?`<text y="${46*s}" text-anchor="middle" font-family="Gaegu" font-weight="700" font-size="17" fill="#24211f">${lab}</text>`:''}</g>`;
+/* room pieces */
+const rug=(cx,cy,rx,ry,c='#b6c8d8')=>F(E(cx,cy,rx,ry),c,.85)+F(E(cx,cy,rx*.8,ry*.75),'#c9d8e4',.6);
+const table=(x,y)=>`${P(`M${x-46} ${y} L${x+46} ${y} L${x+42} ${y+10} L${x-42} ${y+10}Z`,'#e8a273','#b0603a',2)}${P(`M${x-5} ${y+10} L${x+5} ${y+10} L${x+6} ${y+74} L${x-6} ${y+74}Z`,'#e8a273','#b0603a',1.8)}${P(`M${x-26} ${y+74} L${x+26} ${y+74} L${x+22} ${y+82} L${x-22} ${y+82}Z`,'#e8a273','#b0603a',1.8)}`;
+const lantern=(x,y,on)=>`${on?`<circle class="glow" cx="${x}" cy="${y}" r="70" fill="#ffd98a" opacity=".5" filter="url(#soft)"/>`:''}${P(`M${x-2} ${y+34} L${x+2} ${y+34} L${x+2} ${y+200} L${x-2} ${y+200}Z`,'#a8743f','#8a5a33',1.4)}${P(`M${x-22} ${y+200} L${x+22} ${y+200} L${x+18} ${y+206} L${x-18} ${y+206}Z`,'#8a5a33','#5b3a22',1.6)}
+  ${P(E(x,y,34,36),on?'#fbe7bd':'#f6e2c4','#b8824a',2.2)}${L(`M${x-34} ${y-8} C${x-10} ${y-4} ${x+10} ${y-4} ${x+34} ${y-8} M${x-32} ${y+12} C${x-10} ${y+16} ${x+10} ${y+16} ${x+32} ${y+12}`,'#d6a874',1.6)}`;
+const plant=(x,y)=>`${F(`M${x} ${y} C${x-30} ${y-30} ${x-34} ${y-70} ${x-8} ${y-90} C${x-6} ${y-60} ${x-4} ${y-30} ${x} ${y}Z`,'#6f9a52')}${F(`M${x} ${y} C${x+26} ${y-24} ${x+34} ${y-60} ${x+14} ${y-80} C${x+8} ${y-50} ${x+4} ${y-24} ${x} ${y}Z`,'#86b064')}${F(`M${x} ${y} C${x-4} ${y-40} ${x+4} ${y-80} ${x+2} ${y-110} C${x+10} ${y-80} ${x+8} ${y-40} ${x} ${y}Z`,'#5d8a45')}
+  ${P(`M${x-22} ${y-4} L${x+22} ${y-4} L${x+16} ${y+30} L${x-16} ${y+30}Z`,'#d8743f','#97583a',2)}`;
+const svg=(inner,h=844)=>`<svg width="390" height="${h}" viewBox="0 0 390 ${h}" style="position:absolute;left:0;top:0">${inner}</svg>`;
+const st=(t='21:15')=>`<div class="st"><span>${t}</span><span>64%</span></div>`;
+
+const screens=[];
+/* 1 HOME: Misty's corner of the room. One big number (time since you ate), one circled action, the apps as stickers */
+screens.push(['Home: Misty\'s room',`${st()}
+ <div class="nav" style="left:26px;top:66px">Gifts</div><div class="nav" style="right:26px;top:66px">Settings</div>
+ <div style="position:absolute;left:0;right:0;top:118px"><div class="big">4:12</div><div class="lab">since you ate ✎</div></div>
+ ${svg(`
+  <g class="stk" transform="translate(195 300)">${L('M-58 -6 C-50 -28 40 -30 58 -10 C66 10 30 26 -10 24 C-48 22 -66 12 -58 -6','#8cb6d6',3)}<text x="0" y="8" text-anchor="middle" font-family="Gaegu" font-weight="700" font-size="34" fill="#24211f" stroke="#24211f" stroke-width=".6">I ate</text></g>
+  ${rug(200,700,170,62)}
+  ${plant(52,640)}
+  ${lantern(330,452,true)}
+  ${table(196,560)}
+  ${bowl(196,500,62,misty(196-196,6,.86))}
+  ${stk(128,640,'glass',.62,true,'3/6')}
+  ${stk(66,470,'clock',.68)}
+  ${stk(108,722,'pillow',.85)}
+  ${stk(204,736,'basket',.8)}
+  ${stk(300,716,'shoe',.78)}
+  ${stk(66,390,'cam',.66)}
+  ${stk(300,378,'letter',.6)}
+  ${stk(370,610,'film',.56)}
+ `)}
+ <div class="nav" style="left:26px;bottom:26px">Stats</div><div class="nav" style="left:0;right:0;text-align:center;bottom:26px">Diary</div><div class="nav" style="right:26px;bottom:26px">Wardrobe</div>`]);
+
+/* 2 NIGHT: the fast runs, Misty sleeps, the window shows the sea at night */
+screens.push(['Fasting at night',`${st('23:56')}
+ ${svg(`
+  ${F('M0 0 L390 0 L390 470 L0 470Z','#353a5e')}
+  ${F('M0 300 C60 290 120 300 190 292 C260 286 320 296 390 290 L390 470 L0 470Z','#2c4a6a')}
+  ${F('M0 360 C80 350 160 360 240 352 C300 346 350 354 390 350 L390 470 L0 470Z','#25405d')}
+  ${[[40,320],[120,338],[210,326],[300,340],[360,330],[80,380],[180,400],[270,392]].map(([x,y],i)=>F(`M${x-14} ${y} h28 v2 h-28Z`,'#f7d98a',.7)).join('')}
+  ${F(E(318,118,22,22),'#f6ecc8')}${F(E(328,112,18,20),'#353a5e')}
+  ${[[40,60],[90,140],[160,80],[230,170],[280,60],[200,40],[60,220],[350,210]].map(([x,y])=>F(E(x,y,2,2),'#f6ecc8')).join('')}
+  ${F('M0 470 L390 470 L390 500 L0 500Z','#4a4566')}${L('M0 470 L390 470','#6a6390',2)}
+  ${F('M0 500 L390 500 L390 844 L0 844Z','#3a3552')}
+  ${rug(196,730,180,70,'#5a6690')}
+  ${lantern(320,520,true)}
+  ${table(190,612)}
+  ${bowl(190,552,64,misty(0,8,.88,{sleep:1}),{water:'#9fc4dc'})}
+  <text class="zz" x="236" y="470" font-family="Gaegu" font-weight="700" font-size="26" fill="#f5efe4">z</text>
+ `)}
+ <div class="nav" style="right:26px;top:66px;color:#f5efe4">Sounds</div>
+ <div style="position:absolute;left:0;right:0;top:120px"><div class="big">13:48</div><div class="lab" style="color:#f5efe4">without food. Misty is asleep.</div></div>
+ <div style="position:absolute;left:0;right:0;bottom:60px;text-align:center;color:#f5efe4"><div style="font-weight:700;font-size:26px">Hold to stop</div><div style="font-size:18px">You can eat any time. Nothing is lost.</div></div>`,'night']);
+
+/* 3 WATER: the glass sticker, opened */
+screens.push(['Water',`${st('14:02')}
+ <div class="nav" style="left:26px;top:66px">‹ Room</div>
+ <div class="txt" style="top:112px"><div class="t1">Drink with me!</div><div class="t2">6 glasses today. I'll count them.</div></div>
+ <div style="position:absolute;left:0;right:0;top:206px"><div class="big" style="-webkit-text-stroke-color:#4f86a8">3/6</div></div>
+ ${svg(`${[0,1,2,3,4,5].map(i=>stk(55+i*56,370,'glass',.72,i<3)).join('')}`)}
+ <div style="position:absolute;left:22px;right:22px;top:438px">
+  <div class="card"><b>A few sips</b><span>About half a glass.</span></div>
+  <div class="card on"><b>A glass</b><span>250 ml, the usual one.</span></div>
+  <div class="card"><b>A bottle</b><span>0.75 l, counts as 3 glasses.</span></div>
+ </div>
+ <div class="btn">Log it</div>`]);
+
+/* 4 GIFT: a finished day earns a sticker */
+screens.push(['A gift',`${st('20:40')}
+ <div class="txt"><div class="t1">Six glasses! I found you a little gift.</div><div class="t2">Gifts decorate my room... or invite friends over.</div></div>
+ <div style="position:absolute;left:22px;right:22px;top:236px;height:420px" class="card"></div>
+ <div style="position:absolute;left:0;right:0;top:256px;text-align:center;font-weight:700;font-size:23px">You drank 6 glasses today!</div>
+ ${svg(`<g transform="translate(195 400)">${[...Array(14)].map((_,i)=>{const a=i/14*Math.PI*2;return L(`M${Math.cos(a)*64} ${Math.sin(a)*64} L${Math.cos(a)*84} ${Math.sin(a)*84}`,'#efb93f',4)}).join('')}</g>
+   ${stk(195,404,'shell',1.5)}`)}
+ <div style="position:absolute;left:0;right:0;top:500px;text-align:center"><div style="font-weight:700;font-size:28px">Pearl shell</div><div style="color:#efb93f;font-size:26px;letter-spacing:4px">★★★★</div>
+  <div style="font-size:18px;color:var(--mute)">From the warm sea</div><div style="font-size:19px;margin-top:14px">“Put it next to my bowl, please.”</div><div style="font-size:17px;color:var(--mute)">Misty</div></div>
+ <div class="btn">Put it in my room</div>`]);
+
+/* 5 FRIENDS: up to two friends' bowls on the shelf; their jellyfish show their level */
+screens.push(['Friends',`${st('18:22')}
+ <div class="txt"><div class="t1">Better with friends.</div><div class="t2">Invite up to two friends. Their jellyfish visit your shelf while you fast.</div></div>
+ ${svg(`
+  ${F('M14 600 L376 600 L370 618 L20 618Z','#d8a274')}${L('M14 600 L376 600 L370 618 L20 618Z','#97583a',2)}
+  ${P('M38 618 h5 v44 h-5Z','#d8a274','#97583a',1.6)}${P('M348 618 h5 v44 h-5Z','#d8a274','#97583a',1.6)}
+  ${bowl(78,548,46,misty(0,6,.56,{c:'#f6d9e4',ln:'#a45a7a',tc:'#e7a9c2'}),{water:'#f3dde6'})}
+  ${bowl(195,532,62,misty(0,8,.8))}
+  ${bowl(312,548,46,misty(0,6,.6,{c:'#f6ecc4',ln:'#9a7a2a',tc:'#e8cf7c',crown:1}),{water:'#f2ead2'})}
+ `)}
+ <div style="position:absolute;left:0;right:0;top:680px;display:flex;justify-content:space-around;font-size:22px;text-align:center"><div>Pip<br><small style="color:var(--mute);font-size:16px">Spark</small></div><div>Misty<br><small style="color:var(--mute);font-size:16px">Glow cell</small></div><div>Nova<br><small style="color:var(--mute);font-size:16px">Legend</small></div></div>
+ <div class="btn">Invite a friend</div>`]);
+
+/* 6 WARDROBE: every stage and look, like a sticker album */
+const looks=[['Spark',.42,{},'You'],['Little cell',.5,{c:'#d9f0dc',ln:'#4f8a5a',tc:'#a6d4ac'},'Owned'],['Glow cell',.58,{},'Equipped'],['Bright cell',.6,{c:'#f6d9e4',ln:'#a45a7a',tc:'#e7a9c2'},'700 XP'],['Star cell',.62,{c:'#e4e0f6',ln:'#5a62a4',tc:'#b2b6e6'},'1500 XP'],['Legend',.64,{c:'#f6ecc4',ln:'#9a7a2a',tc:'#e8cf7c',crown:1},'3000 XP']];
+screens.push(['Wardrobe',`${st('19:05')}
+ <div class="nav" style="left:26px;top:66px">‹ Room</div>
+ <div class="txt" style="top:108px"><div class="t1">My looks</div><div class="t2">I change as you grow. Pick the one you like.</div></div>
+ <div style="position:absolute;left:18px;right:18px;top:200px;display:grid;grid-template-columns:1fr 1fr;gap:12px">
+  ${looks.map(([n,s,o,t],i)=>`<div style="background:var(--card);border-radius:20px;height:186px;position:relative;${t=='Equipped'?'box-shadow:inset 0 0 0 2.5px var(--sea)':''}">
+   <svg width="100%" height="140" viewBox="-80 -70 160 140" style="position:absolute;top:0;left:0">${misty(0,-4,s*1.6,o)}</svg>
+   <div style="position:absolute;bottom:10px;left:0;right:0;text-align:center"><b style="font-size:20px">${n}</b><div style="font-size:16px;color:${t=='Equipped'?'var(--sea2)':'var(--mute)'};font-weight:700">${t=='You'?'Owned':t}</div></div>${i>2?'<div style="position:absolute;top:10px;left:12px;font-size:20px">🔒</div>':''}</div>`).join('')}
+ </div>`]);
+
+document.getElementById('R').innerHTML=screens.map(([cap,html,cls],i)=>`<div><div class="ph ${cls||''}">${html}</div><div class="cap">${i+1} ${cap}</div></div>`).join('');
+const m=location.hash.match(/^#s(\d+)/);if(m){document.body.classList.add('solo');document.querySelectorAll('.ph')[+m[1]].classList.add('pick');
+ const f=document.querySelector('.finger');addEventListener('pointermove',e=>{f.style.left=e.clientX+'px';f.style.top=e.clientY+'px'});addEventListener('pointerdown',()=>f.classList.add('dn'));addEventListener('pointerup',()=>f.classList.remove('dn'));}
+document.addEventListener('pointerdown',e=>{const s=e.target.closest('.stk,.btn');if(!s)return;s.classList.add(s.matches('.btn')?'press':'wob');setTimeout(()=>s.classList.remove('wob','press'),260);});
+</script></body></html>

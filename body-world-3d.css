@@ -89,3 +89,7 @@ html.wb-on #cgSky { opacity: 1; }
 html.spirit-app.bw3-off body #tab-home#tab-home#tab-home {
     background: #04080f url(home-stream/stream.jpg) center 40% / cover no-repeat;
 }
+/* his wide picture on a screen wider than tall (an iPad on its side, a computer), as the live Home does (home-stream.js) */
+@media (min-aspect-ratio: 1/1) {
+    html.spirit-app.bw3-off body #tab-home#tab-home#tab-home { background-image: url(home-stream/stream-wide.jpg); background-position: center 45%; }
+}

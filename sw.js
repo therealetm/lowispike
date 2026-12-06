@@ -58,6 +58,9 @@ STATIC.push("feedback-core.js", "feedback.js", "feedback.css"); /* Nov 5 2026 Se
 STATIC.push("sheet-style.css"); /* Nov 5 2026 shared pop-up shell, loaded after every older style sheet: own line */
 STATIC.push("kitchen-core.js"); /* Oct 24 Kitchen in Shop: on its own line so it never collides with the build stamp next to the STATIC line */
 const OWN = STATIC.filter(f => /\.(js|css)$/.test(f) && f.indexOf("vendor/") !== 0), PLAIN = STATIC.filter(f => OWN.indexOf(f) < 0);
+/* 6 Dec 2026 his wide stream picture (home-stream.js): kept for offline the first time a screen wider than tall shows it, never
+   downloaded ahead (a phone never needs it) */
+const ON_USE = ["home-stream/stream-wide.jpg", "home-stream/mask-wide.webp", "home-stream/flow-wide.webp"];
 self.addEventListener("install", e => {
   self.skipWaiting();
   /* Oct 15: the page itself goes into this build's cache too, so an offline launch right after an update
@@ -176,7 +179,7 @@ self.addEventListener("fetch", e => {
     return;
   }
   e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => {
-    if (res && res.ok && STATIC.some(s => url.pathname.endsWith("/" + s))) { const cp = res.clone(); caches.open(CACHE).then(c => c.put(req, cp)); }
+    if (res && res.ok && (STATIC.some(s => url.pathname.endsWith("/" + s)) || ON_USE.some(s => url.pathname.endsWith("/" + s)))) { const cp = res.clone(); caches.open(CACHE).then(c => c.put(req, cp)); }
     return res;
   })));
 });

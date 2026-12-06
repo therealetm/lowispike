@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-<!-- Home: Emmanuel's picture, alive. Everything else opens over it. -->
+<!-- Home: the live 3D world the game rides through (Emmanuel's painting if WebGL is missing). Everything else opens over it. -->
 <div id="world" aria-label="The jelly's corner by the stream"></div>
 <div id="say" role="status" aria-live="polite"></div>
 <div id="bigTime" aria-hidden="true"><small></small><b></b><div class="wid"><span id="w-gap"></span><span id="w-water"></span></div></div>
@@ -37,16 +37,17 @@
   <div id="liveHold"></div>
 </section>
 
-<!-- the stream run -->
+<!-- the stream run: only its controls; the world under them is Home's own 3D world -->
 <div id="run" aria-label="Stream run" inert>
-  <canvas id="sc"></canvas>
+  <div id="hurt"></div>
   <div class="hud">
     <button class="gb" id="rx" aria-label="Back"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div id="prog" aria-hidden="true"><i></i></div>
     <div class="chip" id="rscore"></div>
   </div>
-  <div id="hint">Pull the jelly back and let go</div>
-  <div id="end" class="card" role="dialog" aria-label="Run finished"><div class="sub" style="margin:0 0 8px">You caught</div><div class="big" id="endN"></div><p class="sub" id="endT" style="margin:10px 0 18px"></p>
+  <div class="chip" id="combo" aria-hidden="true"></div>
+  <div id="hint"></div>
+  <div id="end" class="card" role="dialog" aria-label="Run finished"><div class="stars" id="eStars"></div><div class="sub" style="margin:0 0 8px">You caught</div><div class="big" id="endN"></div><p class="sub" id="endT" style="margin:10px 0 18px"></p>
     <div class="row"><button class="pill" id="eHome">Back</button><button class="pill go" id="eAgain">Again</button></div></div>
 </div>
 

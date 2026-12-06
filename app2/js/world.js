@@ -1,17 +1,20 @@
-/* LOWiSPIKE world · the living Home. Emmanuel's Gemini set: the stream without its jelly (plate), the jelly alone, and glass
-   bubbles, layered. The jelly floats by the water and the bubbles open the apps. Tap the jelly and the world becomes the
-   game: Home itself turns 3D and the jelly rides out of it into the metabolic world (surf.js).
-   Cheap on purpose: one transformed layer of images, a few CSS animations and one canvas. */
+/* LOWiSPIKE world · the living Home. Home is the live 3D world the game rides through (surf.js): the jelly floats over the start
+   of the stream and the app bubbles hang in the same space; their icons and numbers are drawn here, on top, where the 3D bubbles
+   are. Tap the jelly and the ride starts from that same picture. Without WebGL, Home is Emmanuel's painted set instead (the
+   stream without its jelly, the jelly alone, glass bubbles), layered and alive with a few CSS animations and one canvas. */
 (function () {
 'use strict';
 const L = window.L, S = L.S, W = document.getElementById('world');
 const PW = 768, PH = 1376;                 /* the plate, in its own pixels: every world position below is in these */
 const REST = [252, 770], JW = 190, JH = JW * 815 / 498;
 const PORTAL = [400, 410, 80];
-/* the cells: app, x, y, radius, which glass bubble */
-const CELLS = [['kitchen', 92, 600, 46, 3], ['gap', 74, 770, 50, 1], ['sleep', 128, 950, 48, 2], ['behealthy', 268, 520, 42, 3],
-  ['water', 412, 600, 50, 1], ['move', 476, 740, 46, 2], ['camera', 446, 885, 50, 1], ['studio', 330, 1015, 46, 3]];
+/* the cells: app, x, y, radius, which glass bubble on the painting; then in the 3D world: where on a 390 x 844 phone screen,
+   its diameter there and how far away it hangs (metres), so the bubbles at different depths drift apart as the camera moves */
+const CELLS = [['kitchen', 92, 600, 46, 3, .19, .4, 76, 9.5], ['gap', 74, 770, 50, 1, .155, .555, 80, 8.5], ['sleep', 128, 950, 48, 2, .21, .715, 78, 8],
+  ['behealthy', 268, 520, 42, 3, .37, .29, 62, 14], ['water', 412, 600, 50, 1, .8, .385, 78, 10], ['move', 476, 740, 46, 2, .86, .54, 72, 9],
+  ['camera', 446, 885, 50, 1, .8, .7, 80, 8.5], ['studio', 330, 1015, 46, 3, .5, .835, 72, 7.5]];
 const DECO = [[196, 455, 15, 1], [530, 545, 19, 3], [612, 1005, 22, 1], [176, 1135, 17, 2], [650, 690, 13, 3], [560, 1210, 15, 1]];
+const DECO3 = [[.63, .2, 34, 22, 1], [.1, .21, 28, 19, 2], [.95, .87, 42, 7.5, 3], [.05, .89, 32, 7, 1], [.72, .1, 22, 32, 2], [.27, .13, 20, 30, 3], [.93, .25, 26, 16, 1]];
 const NAMES = { behealthy: 'BeHealthy: real meals, real people', water: 'Water Tracker', move: 'Workout Lab: workouts for every body',
   camera: 'Insulin Spike Camera: see a spike before you eat', studio: 'Creator Studio: viral videos into your next post', sleep: 'Sleep Tracker: hear your night',
   gap: 'Gap: time between meals', kitchen: 'Kitchen Hub: your kitchen as a game' };
@@ -28,6 +31,9 @@ W.innerHTML = '<div id="stage"><img id="base" src="art/plate.webp" alt="" dragga
   DECO.map((b, i) => bubble(b[0], b[1], b[2], b[3], null, i)).join('') + CELLS.map((c, i) => bubble(c[1], c[2], c[3], c[4], c[0], i + 3)).join('') +
   '<div id="jelly" role="button" tabindex="0" aria-label="Your jelly. Tap to ride the stream with it."><img src="art/jelly.webp" alt="" draggable="false"></div></div>' +
   '<canvas id="fx"></canvas>';
+W.insertAdjacentHTML('afterbegin', '<canvas id="sc" aria-hidden="true"></canvas>');
+W.insertAdjacentHTML('beforeend', '<div id="tags"></div><div id="flash" aria-hidden="true"></div>');
+W.classList.add('boot');                   /* dark for a moment while the 3D world loads; the painting if it cannot */
 const stage = document.getElementById('stage'), JEL = document.getElementById('jelly');
 /* ---------- camera ---------- */
 let vw = 0, vh = 0, s = 1;                 /* s: plate to screen at rest (cover) */
@@ -41,7 +47,9 @@ function applyCam() {
   const S2 = s * cam.k;
   stage.style.transform = 'translate(' + cam.x.toFixed(1) + 'px,' + cam.y.toFixed(1) + 'px) scale(' + S2.toFixed(4) + ')';
 }
+let three = false;
 function layout() {
+  if (three) { L.eng.resize(); return; }
   const z = L.zoom(), w0 = innerWidth / z; vh = innerHeight / z; vw = w0 / vh >= .7 ? Math.min(w0, Math.max(390, Math.round(vh * .5635))) : w0; /* wide window: a phone-shaped stage (same numbers as the CSS) */
   s = Math.max(vh / PH, vw / PW);
   stage.style.fontSize = (15 / s).toFixed(1) + 'px';      /* labels keep a readable size on screen */
@@ -55,8 +63,8 @@ const toWorld = (cx, cy) => { const r = W.getBoundingClientRect(), z = L.zoom(),
 function placeJelly() { JEL.style.transform = 'translate(' + (J.x - JW / 2).toFixed(1) + 'px,' + (J.y - JH * .3).toFixed(1) + 'px) rotate(' + J.tilt.toFixed(1) + 'deg)'; }
 
 /* ---------- looks and places ---------- */
-function paintWear() { const f = L.look(S.wear)[3]; JEL.querySelector('img').style.filter = f === 'none' ? '' : f; }
-function paintPlace() { W.style.setProperty('--tint', L.placeOf(S.place)[3]); }
+function paintWear() { const f = L.look(S.wear)[3]; JEL.querySelector('img').style.filter = f === 'none' ? '' : f; if (L.eng) L.eng.paint(); }
+function paintPlace() { W.style.setProperty('--tint', L.placeOf(S.place)[3]); if (L.eng) L.eng.paint(); }
 
 /* ---------- numbers on the bubbles and the wallpaper clock ---------- */
 function refresh() {
@@ -84,12 +92,14 @@ const LINES = ['Lead the way.', 'Tap me and we ride the stream.', 'Ooh, the wate
 let said = [];
 function say(t, ms) {
   const e = document.getElementById('say'), p = JPos();
-  e.textContent = t; e.style.left = Math.max(12, Math.min(vw - 242, p[0] - 60)) + 'px'; e.style.top = Math.max(70, p[1] - JH * s * cam.k * .45 - 54) + 'px';
+  const w = three ? innerWidth / L.zoom() : vw;
+  e.textContent = t; e.style.left = Math.max(12, Math.min(w - 242, p[0] - 60)) + 'px'; e.style.top = Math.max(70, p[1] - JHt() * .45 - 54) + 'px';
   e.classList.add('on'); clearTimeout(say.t); say.t = setTimeout(() => e.classList.remove('on'), ms || 3000);
 }
 function line() { let pool = LINES.filter(l => said.indexOf(l) < 0); if (!pool.length) { said = []; pool = LINES; } const l = pool[Math.floor(Math.random() * pool.length)]; said.push(l); return l; }
-const JPos = () => P(J.x, J.y);
-function pet() { const p = JPos(); burst(p[0], p[1], 26); say(line()); }
+const JPos = () => three ? L.eng.jelly() : P(J.x, J.y);
+const JHt = () => three ? L.eng.jelly()[2] : JH * s * cam.k;
+function pet() { const p = JPos(); if (three) L.eng.pet(); else burst(p[0], p[1], 26); say(line()); }
 
 /* ---------- the living layer ---------- */
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -100,6 +110,7 @@ const tw = Array.from({ length: 60 }, () => ({ x: 230 + rnd() * 380, y: 150 + rn
 let bursts = [], T = 0;
 /* bursts are kept in world positions, so they stay put while the camera moves */
 function burst(x, y, n, gold) {
+  if (three) { L.eng.burst(x, y, n, gold); return; }
   const S2 = s * cam.k, wx = (x - cam.x) / S2, wy = (y - cam.y) / S2;
   for (let i = 0; i < n; i++) { const a = rnd() * 6.28, v = 40 + rnd() * 90; bursts.push({ x: wx, y: wy, vx: Math.cos(a) * v / S2, vy: (Math.sin(a) * v - 40) / S2, l: 1, g: gold || rnd() < .4 }); }
   kick();
@@ -139,7 +150,7 @@ function draw(dt) {
   c.globalCompositeOperation = 'source-over';
 }
 function frame(now) {
-  raf = 0; if (!on || document.hidden) return;
+  raf = 0; if (!on || document.hidden || three) return;
   const dt = Math.max(0, Math.min(.05, (now - last) / 1000)); last = now;
   /* the camera eases toward its goal; with reduced motion it jumps */
   const f = L.RM ? 1 : 1 - Math.exp(-dt * 3.2);
@@ -149,25 +160,38 @@ function frame(now) {
   draw(L.RM ? 0 : dt);
   if (!L.RM || bursts.length || moving) raf = requestAnimationFrame(frame);
 }
-function kick() { if (!raf && on && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); } }
-function setOn(v) { on = v; W.classList.toggle('paused', !v); if (v) kick(); else if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+function kick() { if (!raf && on && !three && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); } }
+function setOn(v) { on = v; W.classList.toggle('paused', !v); if (L.eng) L.eng.setOn(v); if (v) kick(); else if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+/* the 3D world is ready: the app bubbles and the jelly's touch area move into screen space, over their 3D selves */
+function go3d() {
+  if (three) return; three = true;
+  if (raf) { cancelAnimationFrame(raf); raf = 0; }
+  const tags = document.getElementById('tags');
+  CELLS.forEach(c => { const b = stage.querySelector('[data-k="' + c[0] + '"]'); if (b) { b.removeAttribute('style'); tags.appendChild(b); } });
+  JEL.removeAttribute('style'); tags.appendChild(JEL);
+  W.classList.remove('boot'); W.classList.add('w3');
+}
+function fallback() { if (!three) { W.classList.remove('boot'); kick(); } }
+function cells3() {
+  return CELLS.map(c => ({ k: c[0], v: c[4], fx: c[5], fy: c[6], d: c[7], z: c[8], el: W.querySelector('[data-k="' + c[0] + '"]') }))
+    .concat(DECO3.map(d => ({ k: null, fx: d[0], fy: d[1], d: d[2], z: d[3], v: d[4], el: null })));
+}
 document.addEventListener('visibilitychange', () => { if (!document.hidden) kick(); });
 
 /* ---------- touch ---------- */
 function squish(e) { e.classList.remove('sq'); void e.offsetWidth; e.classList.add('sq'); setTimeout(() => e.classList.remove('sq'), 720); }
 W.addEventListener('click', e => {
   const b = e.target.closest('.bub,#jelly');
-  if (!b) { document.body.classList.toggle('wall'); return; }
+  if (!b) { if (!(L.eng && L.eng.dragged())) document.body.classList.toggle('wall'); return; }
   document.body.classList.remove('wall');
-  if (b.id === 'jelly') { L.go('play'); return; }   /* the jelly is the game: Home turns 3D under your finger and the ride starts from here (surf.js) */
-  squish(b);
+  if (b.id === 'jelly') { L.go('play'); return; }   /* the jelly is the game: the ride starts from this very picture (surf.js) */
+  if (three) { squish(b.querySelector('.lab') || b); L.eng.poke(b.dataset.k); } else squish(b);
   const k = b.dataset.k; if (k) setTimeout(() => L.go(k), 200);
 });
 JEL.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); L.go('play'); } });
-addEventListener('resize', () => { layout(); if (L.runner && L.runner.resize) L.runner.resize(); });
+addEventListener('resize', layout);
 
-L.world = { layout: layout, P: P, J: () => { const p = JPos(); return [p[0], p[1] - JH * s * cam.k * .1]; }, burst: burst, say: say, pet: pet, setOn: setOn, refresh: refresh, paintWear: paintWear, paintPlace: paintPlace, size: () => [vw, vh],
-  /* where Home is on screen right now, so the ride's first frame can be this exact picture */
-  view: () => { const S2 = s * cam.k, c = P(J.x, J.y + JH * .2); return { s: S2, x: cam.x, y: cam.y, vw: vw, vh: vh, jx: c[0], jy: c[1], jw: JW * S2, jh: JH * S2 }; } };
+L.world = { layout: layout, P: P, J: () => { const p = JPos(); return [p[0], p[1] - JHt() * .1]; }, burst: burst, say: say, pet: pet, setOn: setOn, refresh: refresh, paintWear: paintWear, paintPlace: paintPlace,
+  size: () => [vw, vh], go3d: go3d, fallback: fallback, cells3: cells3 };
 setInterval(refresh, 20000);
 })();

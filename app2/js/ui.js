@@ -44,7 +44,7 @@ function setLayers(o) {
   W.classList.toggle('dim', away); W.classList.toggle('go', !!o.run);
   document.body.classList.toggle('cover', away || !!o.run);
   if (away || o.run) document.body.classList.remove('wall');
-  L.world.setOn(!away && !o.run);
+  L.world.setOn(!away);                 /* the ride is the same live world as Home: it keeps running under the ride's controls */
 }
 /* our own stack is the truth (it also works in a sandboxed preview and survives frames that push their own browser history).
    The phone's back button is caught with one spare history entry: while anything is open it steps back inside the app. */

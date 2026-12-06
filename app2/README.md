@@ -18,14 +18,14 @@ anywhere else a bridged app opens a landing page with a link out. `L.liveUrl` as
 | `index.html` | layers: `#world`, chips, `#hub`, `#app`, `#live`, `#run`, sheet, night, level-up, toast |
 | `css/app.css` | all styling (glass bubbles, tabs, wide-window phone stage, reduced motion) |
 | `js/core.js` | state `lowi3`, `L.award/revoke/spend/cap`, looks/places, icons, **`L.APPS` registry**, `L.canFrame` |
-| `js/world.js` | Home picture layers, bubbles, fx, jelly lines, wallpaper mode |
+| `js/world.js` | Home: the bubbles' icons and numbers over the 3D world, jelly lines, wallpaper mode; the painted plate when WebGL is missing |
 | `js/ui.js` | router and back stack, hub, sheet, toast, level-up, boot |
 | `js/apps.js` | bridge to the working apps, landing page, live frame |
 | `js/native-a.js` | Gap, Water, Companion, Shop |
 | `js/native-b.js` | Sleep (night mode), PMOS, Spike Camera (food name) |
-| `js/surf.js` | the game: Home turns 3D under your finger and the jelly rides out into the metabolic world (three.js) |
+| `js/surf.js` | the world: one live three.js scene for Home and the ride round the stream (spine, light, sugar spikes, speed arrows, stars) |
 | `vendor/three.min.js` | three.js r160 (MIT, `three.LICENSE`); do not hand-edit |
-| `art/` | plate (stream without jelly), jelly, glass bubbles, galaxy; the ride's skies (`sky-*`), water (`caustic`), walls (`comb`), cells (`cell`) and roots (`bark`), all cut from Emmanuel's Gemini pictures |
+| `art/` | plate (stream without jelly, the fallback Home), jelly, glass bubbles, galaxy; the world's skies (`sky-*`), the stream's water (`caustic`), cells (`cell`) and roots (`bark`), all cut from Emmanuel's Gemini pictures (`comb` is unused now) |
 | `data/` | 142 everyday foods, 7 organ lessons (from the old app's data) |
 
 ## Rules kept from the old app
@@ -35,7 +35,7 @@ dark mode only, no emojis (drawn icons), no purple, no humans; reduced motion re
 
 ## Native or bridged
 Native: Companion, Gap, Water, Sleep night mode, PMOS check-in and cycle log, Spike Camera food-name check, Shop (looks and
-places), the surf, All-apps hub.
+places), the ride (Home's own 3D world), All-apps hub.
 Bridged (the old app inside the world's frame): Studio, Kitchen Hub, Workout Lab, BeHealthy, FHP, My Store, DAC, plus live scan,
 photo, gallery and barcode, sleep sound clips and AI review, hormone-friendly meals.
 
@@ -64,6 +64,21 @@ route already handle both kinds.
   slingshot, no separate screen. The world has four parts after his storyboard: the departure (roots, mushrooms), the garden
   of cells and crystals, the golden nerve trail, open space out through a ring of light. Each part has its own painted sky cut
   from his pictures, only the parts without a jelly in them (one companion, never two). A light bloom makes it glow.
+- Home and the game are one live 3D world (6 Dec 2026, after the InCell VR video: "you are truly driving around or floating
+  around your inner world ... this spinal, and you can go around it, and you have to dodge this and do that, and you get points
+  ... make it modern"; and "our home screen should actually be almost like a 3D world, where it feels like it's one continuation
+  from the home screen to the game"). Home is the scene at rest: the jelly floats over the start of a glowing stream, the app
+  bubbles hang in the same space (glass drawn in 3D, icons and numbers drawn on top, at different depths so they drift apart
+  as the camera breathes), and a drag on empty space turns the view round the jelly. Tap the jelly: the bubbles burst off and
+  the camera drops in behind it, the ride starts from that frame. Nothing fades. The ride (about 50 s): the jelly rides the
+  outside of the stream; drag left and right to circle it, and the world rolls so the jelly is always on top. Catch the gold
+  stars (the shape of the light you earn), a combo of 10 doubles them and 24 triples them; glass bubbles are worth 5; gold
+  arrows give a burst of speed; red sugar spikes (singles, slaloms, spirals, a ring with one way through) only slow you down
+  and reset the combo, no fail state. Up to 3 stars at the end (how much light you caught, how few spikes you hit). Out through
+  the ring of light, a white flash, and you are back in the same corner with a new stream waiting. Light stays capped at 40 a
+  day. Home renders at 30 frames a second and stops while an app covers it; with reduced motion Home is a still picture, the
+  launch is short and there is no shake. Without WebGL, Home is the painted plate and the ride says it needs a newer browser.
+  The old slingshot, half-pipe walls, ramps and the painting-funnel are gone.
 - Glass like Apple's lock screen (6 Dec 2026, from Emmanuel's wallpaper screenshots). Tap empty space on Home for the wallpaper
   view: the date, a big glass clock, and two rings like phone widgets (Gap and Water, symbol and number only). Chips, cards and
   sheets are lighter, more saturated glass with a bright top rim, so the world glows through. A web app cannot add real iPhone

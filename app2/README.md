@@ -1,0 +1,48 @@
+# LOWiSPIKE world (app2)
+
+The new, simple app. **Home is Emmanuel's stream picture, alive** (see-through jelly, painted bubbles, meal-gap
+countdown, wallpaper mode). **All apps** opens all 13 apps over the blurred world. The old app in the repo root stays
+live and untouched until this one replaces it.
+
+Plain classic scripts, global namespace `L`, no build, no modules. Works from file://, GitHub Pages and the artifact preview.
+
+## Run it
+`python3 -m http.server 8123` from the repo root, then open `http://localhost:8123/app2/index.html`.
+Live frames (bridged apps) only load on localhost, lowispike.com and therealetm.github.io (`L.canFrame` in `js/core.js`);
+anywhere else a bridged app opens a landing page with a link out. `L.liveUrl` assumes this page sits next to the old doors
+(`../kitchen/`, `../studio/` ...); change it when the new app moves to the site root.
+
+## Files
+| File | What it holds |
+|---|---|
+| `index.html` | layers: `#world`, chips, `#hub`, `#app`, `#live`, `#run`, sheet, night, level-up, toast |
+| `css/app.css` | all styling (glass bubbles, tabs, wide-window phone stage, reduced motion) |
+| `js/core.js` | state `lowi3`, `L.award/revoke/spend/cap`, looks/places, icons, **`L.APPS` registry**, `L.canFrame` |
+| `js/world.js` | Home picture layers, bubbles, fx, jelly lines, wallpaper mode |
+| `js/ui.js` | router and back stack, hub, sheet, toast, level-up, boot |
+| `js/apps.js` | bridge to the working apps, landing page, live frame |
+| `js/native-a.js` | Gap, Water, Companion, Shop |
+| `js/native-b.js` | Sleep (night mode), PMOS, Spike Camera (food name) |
+| `js/runner.js` | the stream run |
+| `data/` | 142 everyday foods, 7 organ lessons (from the old app's data) |
+
+## Rules kept from the old app
+Light/XP once per event id (taps and navigation earn nothing); fasts never rewarded past 16 h; levels 0/100/300/700/1500/3000
+never regress; short warm copy, no guilt; qualitative non-medical health education only; health data stays on the device;
+dark mode only, no emojis (drawn icons), no purple, no humans; reduced motion respected; cheap animations (Android).
+
+## Native or bridged
+Native: Companion, Gap, Water, Sleep night mode, PMOS check-in and cycle log, Spike Camera food-name check, Shop (looks and
+places), Stream run, All-apps hub.
+Bridged (the old app inside the world's frame): Studio, Kitchen Hub, Workout Lab, BeHealthy, FHP, My Store, DAC, plus live scan,
+photo, gallery and barcode, sleep sound clips and AI review, hormone-friendly meals.
+
+To rebuild a bridged app: set `kind: 'native'` on its `L.APPS` entry, add `L.mods.<id> = { open(body, app) { ... } }` in a new
+script (load it before `runner.js`), keep `liveFeat` for the pieces that still bridge. Navigation, back button and the `live-<id>`
+route already handle both kinds.
+
+## Not done yet
+Sign-in and cloud sync (same Supabase later), payments, German and Spanish, migration of the old app's data (`lowispike.v2`,
+kitchen and move keys), reminders, a physical-device run (Android and iPhone), a visual pass with reduced motion on.
+
+`world-tour.mp4` is an 87 s walkthrough. `preview.mp4` is the older first prototype.

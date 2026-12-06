@@ -1,6 +1,6 @@
-/* LOWiSPIKE world · the living Home. Home is the live 3D world the game rides through (surf.js): the jelly floats over the start
-   of the stream and the app bubbles hang in the same space; their icons and numbers are drawn here, on top, where the 3D bubbles
-   are. Tap the jelly and the ride starts from that same picture. Without WebGL, Home is Emmanuel's painted set instead (the
+/* LOWiSPIKE world · the living Home. Home is Emmanuel's stream picture in 3D, the first frame of the ride (surf.js): the jelly
+   stands on his stream and the app bubbles hang in the same space; their icons and numbers are drawn here, on top, where the 3D
+   bubbles are. Tap the jelly and the ride starts from that same picture. Without WebGL, Home is Emmanuel's painted set instead (the
    stream without its jelly, the jelly alone, glass bubbles), layered and alive with a few CSS animations and one canvas. */
 (function () {
 'use strict';
@@ -10,11 +10,10 @@ const REST = [252, 770], JW = 190, JH = JW * 815 / 498;
 const PORTAL = [400, 410, 80];
 /* the cells: app, x, y, radius, which glass bubble on the painting; then in the 3D world: where on a 390 x 844 phone screen,
    its diameter there and how far away it hangs (metres), so the bubbles at different depths drift apart as the camera moves */
-const CELLS = [['kitchen', 92, 600, 46, 3, .19, .4, 76, 9.5], ['gap', 74, 770, 50, 1, .155, .555, 80, 8.5], ['sleep', 128, 950, 48, 2, .21, .715, 78, 8],
-  ['behealthy', 268, 520, 42, 3, .37, .29, 62, 14], ['water', 412, 600, 50, 1, .8, .385, 78, 10], ['move', 476, 740, 46, 2, .86, .54, 72, 9],
-  ['camera', 446, 885, 50, 1, .8, .7, 80, 8.5], ['studio', 330, 1015, 46, 3, .5, .835, 72, 7.5]];
+const CELLS = [['kitchen', 92, 600, 46, 3, .16, .35, 76, 9.5], ['gap', 74, 770, 50, 1, .14, .51, 80, 8.5], ['sleep', 128, 950, 48, 2, .17, .67, 78, 8],
+  ['behealthy', 268, 520, 42, 3, .15, .19, 64, 12], ['water', 412, 600, 50, 1, .875, .29, 74, 11], ['move', 476, 740, 46, 2, .885, .43, 72, 10],
+  ['camera', 446, 885, 50, 1, .28, .855, 80, 7], ['studio', 330, 1015, 46, 3, .875, .575, 72, 9]];   /* in 3D they keep off the portal, the stream and the jelly */
 const DECO = [[196, 455, 15, 1], [530, 545, 19, 3], [612, 1005, 22, 1], [176, 1135, 17, 2], [650, 690, 13, 3], [560, 1210, 15, 1]];
-const DECO3 = [[.63, .2, 34, 22, 1], [.1, .21, 28, 19, 2], [.95, .87, 42, 7.5, 3], [.05, .89, 32, 7, 1], [.72, .1, 22, 32, 2], [.27, .13, 20, 30, 3], [.93, .25, 26, 16, 1]];
 const NAMES = { behealthy: 'BeHealthy: real meals, real people', water: 'Water Tracker', move: 'Workout Lab: workouts for every body',
   camera: 'Insulin Spike Camera: see a spike before you eat', studio: 'Creator Studio: viral videos into your next post', sleep: 'Sleep Tracker: hear your night',
   gap: 'Gap: time between meals', kitchen: 'Kitchen Hub: your kitchen as a game' };
@@ -173,8 +172,7 @@ function go3d() {
 }
 function fallback() { if (!three) { W.classList.remove('boot'); kick(); } }
 function cells3() {
-  return CELLS.map(c => ({ k: c[0], v: c[4], fx: c[5], fy: c[6], d: c[7], z: c[8], el: W.querySelector('[data-k="' + c[0] + '"]') }))
-    .concat(DECO3.map(d => ({ k: null, fx: d[0], fy: d[1], d: d[2], z: d[3], v: d[4], el: null })));
+  return CELLS.map(c => ({ k: c[0], v: c[4], fx: c[5], fy: c[6], d: c[7], z: c[8], el: W.querySelector('[data-k="' + c[0] + '"]') }));   /* his picture has its own glass bubbles */
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) kick(); });
 

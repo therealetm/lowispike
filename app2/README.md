@@ -1,7 +1,7 @@
 # LOWiSPIKE world (app2)
 
-The new, simple app. **Home is Emmanuel's stream picture, alive** (see-through jelly, painted bubbles, meal-gap
-countdown, wallpaper mode). **All apps** opens all 13 apps over the blurred world. The old app in the repo root stays
+The new, simple app. **Home is Emmanuel's stream picture taken apart in 3D and breathing** (the jelly stands on his stream,
+glass bubbles round it, meal-gap countdown, wallpaper mode); tap the jelly and the same picture becomes the ride. **All apps** opens all 13 apps over the blurred world. The old app in the repo root stays
 live and untouched until this one replaces it.
 
 Plain classic scripts, global namespace `L`, no build, no modules. Works from file://, GitHub Pages and the artifact preview.
@@ -18,14 +18,14 @@ anywhere else a bridged app opens a landing page with a link out. `L.liveUrl` as
 | `index.html` | layers: `#world`, chips, `#hub`, `#app`, `#live`, `#run`, sheet, night, level-up, toast |
 | `css/app.css` | all styling (glass bubbles, tabs, wide-window phone stage, reduced motion) |
 | `js/core.js` | state `lowi3`, `L.award/revoke/spend/cap`, looks/places, icons, **`L.APPS` registry**, `L.canFrame` |
-| `js/world.js` | Home: the bubbles' icons and numbers over the 3D world, jelly lines, wallpaper mode; the painted plate when WebGL is missing |
+| `js/world.js` | Home: the bubbles' icons and numbers, placed round his picture's portal and stream (`CELLS`), jelly lines, wallpaper mode; the painted plate when WebGL is missing |
 | `js/ui.js` | router and back stack, hub, sheet, toast, level-up, boot |
 | `js/apps.js` | bridge to the working apps, landing page, live frame |
 | `js/native-a.js` | Gap, Water, Companion, Shop |
 | `js/native-b.js` | Sleep (night mode), PMOS, Spike Camera (food name) |
-| `js/surf.js` | the world: one live three.js scene for Home and the ride round the stream (spine, light, sugar spikes, speed arrows, stars) |
+| `js/surf.js` | the world: one live three.js scene. Home is his picture projected onto its own depth (ground, tunnel, portal) with the far cosmos behind; the ride runs along strings of his water (jumps between strings, bad cells, swipe speed, hold the jelly to fly fast, energy, stars) |
 | `vendor/three.min.js` | three.js r160 (MIT, `three.LICENSE`); do not hand-edit |
-| `art/` | plate (stream without jelly, the fallback Home), jelly, glass bubbles, galaxy; the world's skies (`sky-*`), the stream's water (`caustic`), cells (`cell`) and roots (`bark`), all cut from Emmanuel's Gemini pictures (`comb` is unused now) |
+| `art/` | `stream-clean` (his stream picture, the 3D Home), `home-mask` (where its water flows, where it sparkles, the portal opening), `home-far` (its upper half, laid far behind the portal as the cosmos), plate (the fallback Home), jelly, glass bubbles, galaxy; the ride's skies (`sky-cosmos`, `sky-core`, `sky-trail`), the water (`caustic`) and cells (`cell`), all cut from Emmanuel's pictures (`bark`, `comb`, `sky-depart` are unused now) |
 | `data/` | 142 everyday foods, 7 organ lessons (from the old app's data) |
 
 ## Rules kept from the old app
@@ -79,6 +79,22 @@ route already handle both kinds.
   day. Home renders at 30 frames a second and stops while an app covers it; with reduced motion Home is a still picture, the
   launch is short and there is no shake. Without WebGL, Home is the painted plate and the ride says it needs a newer browser.
   The old slingshot, half-pipe walls, ramps and the painting-funnel are gone.
+- Home is his picture taken apart, and its water is the ride (6 Dec 2026, Emmanuel, with his stream picture: "take everything
+  apart, since that home screen is supposed to be 3-dimensional ... everything is supposed to be kind of like breathing";
+  "the Zylinder can just be made of this water ... similar to that one penguin game, just that our water is more cylindrical";
+  "bad cell, like actual bad cell ... growing out of that water"; "long press on my companion, it gets really, really fast ...
+  the more energies that I gather, the faster that I can go"; "swipe back, then it gets a bit slower"; "jump from string to
+  string ... Our version has more strings of water"; "make it longer"; "it begins from this perspective in the image ... the
+  beginning of our game is our wallpaper, which is also where the interface lives in"). Home is his exact picture, laid onto
+  its own depth (the ground, the tunnel walls, the arch with the portal), so the view breathes in 3D: the camera drifts, his
+  water ripples, the sparkles twinkle, the cosmos behind the portal turns slowly, motes drift, the jelly stands on his stream.
+  The glass bubbles sit round the portal and the stream, never on them. Tap the jelly: his stream rises into a string of water
+  under it, the camera dives low through the tunnel and the portal (a soft flash) into the cosmos. The ride is about 3.5 km of
+  water strings: side strings branch off, braid round the main one and flow back; tap to jump to the string above you (the
+  world rolls over), or to hop over a bad cell when no string is there. Bad cells grow out of the water ahead of you and slow
+  you down. Swipe up for more speed, down for less; swipe sideways to steer round the string. Hold the jelly to fly fast; the
+  more energy you caught (light, gold, glass bubbles), the faster and the longer; flying fast smashes bad cells. Light stays
+  capped at 40 a day. With reduced motion Home is a still picture, the launch is short, no speed lines, no shake.
 - Glass like Apple's lock screen (6 Dec 2026, from Emmanuel's wallpaper screenshots). Tap empty space on Home for the wallpaper
   view: the date, a big glass clock, and two rings like phone widgets (Gap and Water, symbol and number only). Chips, cards and
   sheets are lighter, more saturated glass with a bright top rim, so the world glows through. A web app cannot add real iPhone
@@ -88,6 +104,7 @@ route already handle both kinds.
 
 ## Not done yet
 Sign-in and cloud sync (same Supabase later), payments, German and Spanish, migration of the old app's data (`lowispike.v2`,
-kitchen and move keys), reminders, a physical-device run (Android and iPhone), a visual pass with reduced motion on.
+kitchen and move keys), reminders, a physical-device run (Android and iPhone; the 3D Home and ride were only checked in a desktop browser at phone sizes,
+with and without reduced motion).
 
 `world-tour.mp4` is an 87 s walkthrough. `preview.mp4` is the older first prototype.

@@ -44,7 +44,7 @@ h2,h3,p{margin:0}
 .bub{position:absolute;animation:bob 5.5s ease-in-out infinite;cursor:pointer;display:grid;place-items:center;border:0;padding:0;background:transparent 50% 50%/94% no-repeat;color:#fff}
 .bub.v1{background-image:url(../art/bub1.webp)}.bub.v2{background-image:url(../art/bub2.webp)}.bub.v3{background-image:url(../art/bub3.webp)}
 .bub.deco{pointer-events:none;opacity:.85}
-.bub .ring{position:absolute;inset:16%;border-radius:50%;opacity:0;transition:opacity .2s;background:conic-gradient(rgba(126,246,255,.95) calc(var(--p,0) * 360deg),rgba(126,246,255,.12) 0);-webkit-mask:radial-gradient(closest-side,transparent 84%,#000 87%);mask:radial-gradient(closest-side,transparent 84%,#000 87%)}
+.bub .ring{position:absolute;inset:16%;width:auto;height:auto;margin:0;display:block;pointer-events:none;border-radius:50%;opacity:0;transition:opacity .2s;background:conic-gradient(rgba(126,246,255,.95) calc(var(--p,0) * 360deg),rgba(126,246,255,.12) 0);-webkit-mask:radial-gradient(closest-side,transparent 84%,#000 87%);mask:radial-gradient(closest-side,transparent 84%,#000 87%)}
 .bub.fill .ring{opacity:1}
 @keyframes bob{50%{transform:translateY(-3px) scale(1.04)}}
 .sq{animation:squish .7s cubic-bezier(.2,1.6,.4,1)!important}
@@ -222,6 +222,10 @@ body.cover>.chip,body.cover>.allapps,body.cover>#say,body.cover>#bigTime{opacity
 #end .stars{display:flex;justify-content:center;gap:8px;margin:0 0 10px}
 #end .stars .ic{width:34px;height:34px;stroke:rgba(231,198,111,.55);stroke-width:1.6}
 #end .stars .ic.on{fill:#e7c66f;stroke:#fff3c8;filter:drop-shadow(0 0 8px rgba(231,198,111,.6))}
+#energy{position:absolute;z-index:2;left:14px;top:calc(env(safe-area-inset-top) + 62px);height:32px;padding:0 12px 0 8px;display:flex;align-items:center;gap:7px;pointer-events:none;transition:box-shadow .25s}
+#energy .ic{width:18px;height:18px;fill:#7ef6ff;stroke:#e8feff;stroke-width:.8}
+#energy i{display:block;width:64px;height:6px;border-radius:9px;background:rgba(255,255,255,.14);overflow:hidden}#energy b{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,#7ef6ff,#ffe0a0);transition:width .2s}
+#energy.go{box-shadow:0 0 16px rgba(126,246,255,.75)}#energy.go .ic{fill:#ffe7a6}
 #combo{position:absolute;z-index:2;right:14px;left:auto;top:calc(env(safe-area-inset-top) + 62px);height:32px;padding:0 13px;font-weight:800;font-size:16px;color:#ffe7a6;opacity:0;transform:scale(.8);transition:opacity .25s,transform .25s;pointer-events:none}
 #combo.on{opacity:1;transform:none}
 #combo.pump{animation:pump .35s}@keyframes pump{40%{transform:scale(1.25)}}

@@ -66,18 +66,18 @@ function refresh() {
   const bg = W.querySelector('[data-k=gap]'), bw = W.querySelector('[data-k=water]');
   if (bg) bg.setAttribute('aria-label', S.lastMeal ? 'Gap: ' + L.hm(Date.now() - S.lastMeal) + ' since your last meal' : 'Gap: tell me when you last ate');
   if (bw) bw.setAttribute('aria-label', 'Water Tracker: ' + Math.floor(w) + ' of ' + gl + ' glasses today');
+  /* the wallpaper: a glass clock with the date above it, and two rings like phone widgets (symbol and number only) */
   const bt = document.getElementById('bigTime');
   if (bt) {
-    if (S.lastMeal) {
-      const h = (Date.now() - S.lastMeal) / 36e5;
-      bt.querySelector('b').textContent = L.hm(Date.now() - S.lastMeal);
-      bt.querySelector('small').textContent = h >= S.goal ? 'since your last meal. Goal reached.' : 'since your last meal. Goal ' + S.goal + ' h.';
-    } else {
-      bt.querySelector('b').textContent = L.clock();
-      bt.querySelector('small').textContent = new Date().toLocaleDateString('en', { weekday: 'long', day: 'numeric', month: 'long' });
-    }
+    bt.querySelector('b').textContent = L.clock();
+    bt.querySelector('small').textContent = new Date().toLocaleDateString('en', { weekday: 'short', day: 'numeric', month: 'short' });
+    const h = S.lastMeal ? (Date.now() - S.lastMeal) / 36e5 : 0;
+    document.getElementById('w-gap').innerHTML = ring(S.lastMeal ? Math.min(1, h / S.goal) : 0, 'clock') + '<b>' + (S.lastMeal ? L.hm(Date.now() - S.lastMeal) : '–') + '</b>';
+    document.getElementById('w-water').innerHTML = ring(Math.min(1, w / gl), 'drop') + '<b>' + Math.floor(w) + '/' + gl + '</b>';
   }
 }
+const ring = (p, ic) => '<i class="rg"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19"/><circle class="fg" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="' +
+  (p * 100).toFixed(1) + ' 100"/></svg>' + L.ic(ic) + '</i>';
 
 /* ---------- the jelly talks only when you touch it ---------- */
 const LINES = ['Lead the way.', 'Tap me and we ride the stream.', 'Ooh, the water is warm today.', 'Take me somewhere.', 'I glow a little brighter when you drink water.', 'Your gap is your own. I\'m just keeping you company.'];

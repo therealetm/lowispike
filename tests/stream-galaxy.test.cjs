@@ -42,8 +42,8 @@ test('Home\'s window shows the live galaxy where his painting showed one, from a
     assert.ok(hs.includes('if (calmLv() < 3) skyTick(d);'), 'not in Calm 3+ (no background)');
     assert.ok(hs.includes('if (api.lent && api.lent()) { setTimeout(go, 2000); return; }'), 'never readied in the middle of a ride');
     assert.ok(hs.includes('W.requestIdleCallback(go, { timeout: 1500 })'), 'readied in a quiet moment');
-    assert.ok(hs.includes("skyPose, pickView, set: () => SETS[cur], SETS, PIC: SETS.tall.PIC, WIN: SETS.tall.WIN };"), 'the ride reads the same place and picture');
-    assert.ok(hs.includes('if (skyCam) skyAim();') && hs.includes('poses[cur] = pickView(ws);'), 'another picture: its own camera, box and place');
+    assert.ok(hs.includes("skyPose, pickView, set: () => SETS[cur], center, tex, SETS, PIC: SETS.tall.PIC, WIN: SETS.tall.WIN };"), 'the ride reads the same place and picture');
+    assert.ok(hs.includes('if (skyCam) skyAim();') && hs.includes("const S = SETS[cur], band = shown(S), key = cur + (band ? ':' + band.join('-') : '');") && hs.includes('poses[key] = pickView(ws, 0, S, band);'), 'another picture, or another part of it on screen: its own camera, box and place');
 });
 
 /* the real pickView from home-stream.js, on made-up galaxies */
@@ -65,11 +65,11 @@ test('the window looks out from just outside our bubble, at the worlds, never fr
     /* one glass world out to one side, nothing else: the window frames it */
     for (const dir of [[1, 0], [0, 1], [-0.7, -0.7]]) {
         const w = { x: dir[0] * 190, y: 25, z: dir[1] * 190, r: 22 };
-        const p = S.pickView([ours, w]), v = view(S, p, w);
+        const p = S.pickView([ours, w], 0, S.SETS.tall), v = view(S, p, w);   /* the tall picture (Home's default until 6 Dec 2026, now its stand-in) */
         assert.ok(Math.hypot(p.o[0], p.o[1], p.o[2]) > 46 + 4, 'outside our bubble');
         assert.ok(v.front && Math.pow((v.px - W.cx) / W.rx, 2) + Math.pow((v.py - W.cy) / W.ry, 2) < 1, 'the world is in the window ' + JSON.stringify(dir));
         assert.ok(v.rho > 8 && v.rho < 200, 'and big enough to see, never filling it: ' + v.rho.toFixed(1));
-        assert.deepStrictEqual(S.pickView([ours, w]), p, 'the same every time');
+        assert.deepStrictEqual(S.pickView([ours, w], 0, S.SETS.tall), p, 'the same every time');
     }
     /* a crowded galaxy: never inside or skimming a world */
     let sd = 99; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, ws = [ours];
@@ -79,6 +79,22 @@ test('the window looks out from just outside our bubble, at the worlds, never fr
     const top = S.pickView(ws, 5);
     assert.strictEqual(top.length, 5); assert.ok(top[0].sc >= top[4].sc, 'the list for tuning is best first');
     assert.deepStrictEqual(S.pickView([ours]).o.length, 3, 'an empty galaxy still gives a place');
+});
+
+/* 6 Dec 2026: a phone shows the middle of his wide picture: its windows there count most */
+test('on a narrow screen the windows it shows count most: the galaxy fills the arch a phone sees, not only the windows off its sides', () => {
+    const S = pickView(), WD = S.SETS.wide, ours = { x: 0, y: 0, z: 0, r: 46 };
+    const inArch = (p, w) => { const v = view(WD, p, w); return v.front && Math.pow((v.px - 965) / 95, 2) + Math.pow((v.py - 300) / 130, 2) < 1; };
+    /* worlds all round: some pose puts one in the middle arch */
+    let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, ws = [ours];
+    for (let i = 0; i < 40; i++) { const d = 75 + rnd() * 500, a = rnd() * 6.283; ws.push({ x: Math.cos(a) * d, y: (rnd() - 0.5) * 120, z: Math.sin(a) * d, r: 6 + rnd() * 40 }); }
+    const wide = S.pickView(ws, 0, WD), narrow = S.pickView(ws, 0, WD, [750, 1200]);
+    const n = p => ws.filter(w => w !== ours && inArch(p, w)).length;
+    assert.ok(n(narrow) >= 1, 'a phone: worlds in the arch it shows (' + n(narrow) + ')');
+    assert.ok(n(narrow) >= n(wide), 'at least as many as the view chosen for the whole picture (' + n(wide) + ')');
+    assert.deepStrictEqual(S.pickView(ws, 0, WD, [0, 1920]), wide, 'a screen that shows every window: the same view as before');
+    assert.ok(hs.includes('const wt = band && (e[0] < band[0] || e[0] > band[1]) ? 0 : e[4];'), 'the windows off its sides do not count for the view at rest');
+    assert.ok(hs.includes('if (!(r > 0) || r >= P.w / P.h) return null;') && hs.includes('const half = 0.5 * (r / (P.w / P.h)) / 1.06 * P.w;'), 'the part a resting Home shows, cover-fitted and 6% in');
 });
 
 test('the ride flies through the same galaxy: no painted sky, the galaxy drawn first, the ride on top', () => {
@@ -114,7 +130,7 @@ test('in his wide picture the galaxy shows through all its windows, and the wind
         assert.ok(Math.hypot(p.o[0], p.o[1], p.o[2]) > 46 + 4, 'outside our bubble');
         assert.ok(v.front && WS.WIN.ell.some(e => Math.pow((v.px - e[0]) / e[2], 2) + Math.pow((v.py - e[1]) / e[3], 2) < 1), 'in a window ' + JSON.stringify(dir));
     }
-    assert.notDeepStrictEqual(S.pickView([ours, { x: 220, y: 30, z: 0, r: 24 }], 0, WS), S.pickView([ours, { x: 220, y: 30, z: 0, r: 24 }]), 'its own camera and windows, not the tall one\'s');
+    assert.notDeepStrictEqual(S.pickView([ours, { x: 220, y: 30, z: 0, r: 24 }], 0, WS), S.pickView([ours, { x: 220, y: 30, z: 0, r: 24 }], 0, S.SETS.tall), 'its own camera and windows, not the tall one\'s');
 });
 
 test('the ride starts from the picture Home shows, with its camera, portal, her place and walls', () => {
@@ -123,7 +139,7 @@ test('the ride starts from the picture Home shows, with its camera, portal, her 
     assert.ok(sr.includes('const PITCH = Math.atan((PIC.cy - SET.PIC.hz) / PIC.f);') && sr.includes('const aim = ray(SET.aim[0], SET.aim[1], V3());') && sr.includes('const hp = Math.atan((PIC.cy - SET.heart) / PIC.f) - PITCH;'));
     assert.ok(sr.includes('const WALL = SET.wall || { x: .8, a: 2, b: .2 };'), 'the tall picture\'s walls as before; the wide one\'s further out');
     assert.ok(sr.includes("if (R && (R.R3 !== l.renderer || R.set !== S.name)) { try { R.dispose(); } catch (e) { } R = null; }"), 'the screen turned since the last ride: made again');
-    assert.ok(sr.includes("const src = Object.assign({ stream: HS + S.map, mask: HS + S.mask, flow: HS + S.flow }, SRC);"), 'that picture\'s own files');
+    assert.ok(sr.includes("const src = Object.assign({ stream: HS + S.map, mask: HS + S.mask, flow: HS + S.flow }, SRC), ht = homeTex(S);"), 'that picture\'s own files (its big picture from Home\'s own texture when Home has it)');
     assert.ok(sr.includes("tp = vUv * pic, du = vec2(768., 1376.) / pic, tu = uv / du;"), 'its shader in that picture\'s pixels, sized like Home\'s');
     const T = vm.runInNewContext('(' + sr.match(/\nconst TALL = (\{[^\n]*\});\n/)[1] + ')'), HSS = pickView().SETS.tall;
     for (const k of ['name', 'map', 'mask', 'flow', 'jpx', 'aim', 'heart']) assert.strictEqual(JSON.stringify(T[k]), JSON.stringify(HSS[k]), 'the ride\'s own tall fallback matches Home\'s: ' + k);

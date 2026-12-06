@@ -73,11 +73,16 @@ const HS = 'home-stream/', RA = 'stream-ride/';
    with its camera, its portal and her place on it; this is the tall one, should Home's be missing */
 const TALL = { name: 'tall', map: 'stream.jpg', mask: 'mask.webp', flow: 'flow.webp', jpx: [415, 885], aim: [400, 450], heart: 410, PIC: { w: 768, h: 1376, f: 982, cx: 384, cy: 688, hz: 572 } };
 function homeSet() { try { const S = W.LowiHomeStream && W.LowiHomeStream.set && W.LowiHomeStream.set(); if (S && S.PIC && S.map) return S; } catch (e) { } return TALL; }
+/* his big picture is on the GPU already as Home's texture: the ride draws that same one (one copy, not two) */
+function homeTex(S) { try { const h = W.LowiHomeStream, t = h && h.tex ? h.tex(S.name) : null; return t && t.image && t.image.naturalWidth ? t : null; } catch (e) { return null; } }
+/* a tilt may have slid Home's picture to one side: it glides back to the middle before the ride starts from it (ms to wait) */
+function homeMiddle() { try { const h = W.LowiHomeStream; return h && h.center ? Math.max(0, +h.center() || 0) : 0; } catch (e) { return 0; } }
 const SRC = { caus: HS + 'ripple.webp', liq: RA + 'liquid.webp', cell: RA + 'cell.webp', b1: RA + 'bub1.webp', b2: RA + 'bub2.webp', b3: RA + 'bub3.webp' };
 let IMG = {}, imgsP = null, imgsFor = '';
 function loadImgs(S) {
   if (imgsP && imgsFor === S.name) return imgsP;
-  const src = Object.assign({ stream: HS + S.map, mask: HS + S.mask, flow: HS + S.flow }, SRC);
+  const src = Object.assign({ stream: HS + S.map, mask: HS + S.mask, flow: HS + S.flow }, SRC), ht = homeTex(S);
+  if (ht) { IMG.stream = ht.image; delete src.stream; }
   imgsFor = S.name;
   const p = imgsP = Promise.all(Object.keys(src).map(k => new Promise(res => {
     const im = new Image(); im.decoding = 'async';
@@ -160,6 +165,7 @@ const ease5 = t => t * t * t * (t * (t * 6 - 15) + 10), TAU = Math.PI * 2, wrapA
 const V3 = (x, y, z) => new T3.Vector3(x || 0, y || 0, z || 0);
 function canvasTex(w, h, paint) { const c = document.createElement('canvas'); c.width = w; c.height = h; paint(c.getContext('2d'), w, h); const t = new T3.CanvasTexture(c); t.colorSpace = T3.SRGBColorSpace; TEX.push(t); return t; }
 function tex(k, rep, data) { const t = new T3.Texture(IMG[k]); t.needsUpdate = true; t.colorSpace = data ? T3.NoColorSpace : T3.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = T3.MirroredRepeatWrapping; TEX.push(t); return t; }
+function picTex() { const ht = homeTex(SET); return ht && ht.image === IMG.stream ? ht : tex('stream'); }   /* Home's own, never disposed here */
 const tmp = new T3.Vector3(), tmpN = new T3.Vector3(), PV = new T3.Vector3(), SV3 = new T3.Vector3(), UPV = V3(0, 1, 0), X1 = V3(1, 0, 0);
 const M4 = new T3.Matrix4(), QQ = new T3.Quaternion(), QR = new T3.Quaternion(), COL = new T3.Color();
 
@@ -311,7 +317,7 @@ const PVS = 'varying vec2 vUv; varying vec3 vW; void main(){ vUv = uv; vec4 w = 
 const PFS = 'uniform sampler2D map, mask, caus, flow; uniform float time, fade; uniform vec2 pic; varying vec2 vUv; varying vec3 vW;' +
   'float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }' +
   'void main(){ vec2 uv = clamp(1. - abs(1. - abs(vUv)), vec2(.002), vec2(.998)), tp = vUv * pic, du = vec2(768., 1376.) / pic, tu = uv / du;' +   /* sizes in the tall picture's pixels, as on Home (home-stream.js) */
-  ' float lb = max(0., -log2(max(max(length(dFdx(tp)), length(dFdy(tp))), 1e-4))) * 1.7;' +   /* close up, one pixel of the picture covers many: blur it softly */
+  ' float d1 = length(dFdx(tp)), d2 = length(dFdy(tp)), lb = max(0., -log2(max(max(d1, d2), 1e-4))) * 1.7, st = -log2(max(min(d1, d2), 1e-4));' +   /* close up, one pixel of the picture covers many: blur it softly */
   ' vec3 m = texture2D(mask, uv, lb).rgb;' +
   ' float a = 1. - smoothstep(.3, .85, m.b); if (a < .01) discard;' +
   ' vec3 fl = texture2D(flow, uv).rgb; float wm = fl.b; vec2 dir = (fl.rg * 2. - 1.) * vec2(-1., .558);' +
@@ -325,6 +331,7 @@ const PFS = 'uniform sampler2D map, mask, caus, flow; uniform float time, fade; 
   ' float ph = h21(floor(tu * vec2(384., 688.)));' +
   ' c *= 1. + m.g * (sin(time * (1.4 + ph * 2.6) + ph * 6.283) * .75 + .15);' +
   ' vec2 e = min(vUv, 1. - vUv); a *= smoothstep(-.3, -.02, min(e.x, e.y));' +
+  ' a *= 1. - smoothstep(2., 3.2, st);' +   /* stretched past about 6 times (low over his water near the arch, in the launch), it melts into the galaxy behind instead of showing its pixels as blocks; Home's own view is never near that */
   ' gl_FragColor = linearToOutputTexel(vec4(c, a * fade)); }';
 /* light drifting in the air of the picture */
 const MVS = 'attribute vec3 mc; attribute float sd; uniform float time, px; varying vec3 vC; varying float vA;' +
@@ -433,7 +440,7 @@ function makeHome(caustic) {
   vs.forEach(v => us.forEach(u => { ray(u * PIC.w, v * PIC.h, dd); const t = depthOf(dd); P.push(HC.x + dd.x * t, HC.y + dd.y * t, HC.z + dd.z * t); UV.push(u, 1 - v); }));
   for (let j = 0; j < nv - 1; j++) for (let i = 0; i < nu - 1; i++) { const a = j * nu + i, b = a + nu; I.push(a, b, a + 1, a + 1, b, b + 1); }
   const g = new T3.BufferGeometry(); g.setAttribute('position', new T3.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T3.Float32BufferAttribute(UV, 2)); g.setIndex(I);
-  picM = new T3.Mesh(g, new T3.ShaderMaterial({ uniforms: { map: { value: tex('stream') }, mask: { value: tex('mask', false, true) }, caus: { value: caustic }, flow: { value: tex('flow', false, true) }, time: U.time, fade: { value: 1 }, pic: { value: new T3.Vector2(PIC.w, PIC.h) } },
+  picM = new T3.Mesh(g, new T3.ShaderMaterial({ uniforms: { map: { value: picTex() }, mask: { value: tex('mask', false, true) }, caus: { value: caustic }, flow: { value: tex('flow', false, true) }, time: U.time, fade: { value: 1 }, pic: { value: new T3.Vector2(PIC.w, PIC.h) } },
     vertexShader: PVS, fragmentShader: PFS, transparent: true, side: T3.DoubleSide }));
   picM.renderOrder = 1; picM.frustumCulled = false; homeG.add(picM);
   /* light hanging in the air between you and the portal */
@@ -1542,8 +1549,8 @@ function tap() {
   if (!r || r.width < 4 || r.height < 4) return false;
   busy = true; H.classList.add('lr-wait');
   SND('prime');   /* inside the tap: iOS lets the ride's sound start */
-  const from = { x: r.left + r.width / 2, y: r.top + r.height / 2, h: Math.max(r.height, r.width / (260 / 310)), spots: spots() }, S = homeSet();
-  prepare().then(ok => {
+  const from = { x: r.left + r.width / 2, y: r.top + r.height / 2, h: Math.max(r.height, r.width / (260 / 310)), spots: spots() }, S = homeSet(), mid = homeMiddle();
+  Promise.all([prepare(), new Promise(res => setTimeout(res, mid))]).then(([ok]) => {
     H.classList.remove('lr-wait');
     if (!ok || !canRide(true)) { busy = false; return; }
     begin(from, S);

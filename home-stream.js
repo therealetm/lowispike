@@ -28,7 +28,14 @@
    (an iPad on its side, a computer). Turn the iPad and the other one comes as soon as its files are there (only then are they
    downloaded: a phone never loads the wide one). Each has its own camera, its own water and its own windows: in the wide one the
    galaxy shows through the arch the stream runs into, the window on the left behind its branches and the big one on the right.
-   Probe: LowiHomeStream.look() -> { on, k, loaded, t, sky, set } */
+   His wide one everywhere, sharp, and a tilt looks round it (later on 6 Dec 2026, Emmanuel sent it upscaled to 10K: "I really
+   want it to be of high quality ... Even the iPhone version should use this image, because then people can, in the home screen,
+   kind of like tilt to the left and to the right and see more of that whole home"): stream-wide-hd.webp is his upscale at
+   3840 x 2144 (sharp on every phone and iPad; the 10K itself would not fit in a phone's memory), on every screen. A phone shows
+   its middle; with Home's VR on (body-world-3d.js gyro: rig.gy), turning the phone slides it to its sides, as far as the picture
+   reaches, and back with the phone. A tap on her to ride asks for the middle first (center()): it glides back, then the ride
+   starts from exactly that picture, drawing Home's own texture (tex()). The tall one only stands in should the wide one not load.
+   Probe: LowiHomeStream.look() -> { on, k, loaded, t, sky, set, pan } */
 (function () {
     'use strict';
     const W = window, D = document, H = D.documentElement;
@@ -43,20 +50,25 @@
         tall: { name: 'tall', map: 'stream.jpg', mask: 'mask.webp', flow: 'flow.webp', kMax: 1.25, jpx: [415, 885], aim: [400, 450], heart: 410,
             PIC: { w: 768, h: 1376, f: 982, cx: 384, cy: 688, hz: 572 },
             WIN: { x: 250, y: 122, w: 410, h: 490, cx: 454, cy: 365, rx: 192, ry: 231 } },
-        wide: { name: 'wide', map: 'stream-wide.jpg', mask: 'mask-wide.webp', flow: 'flow-wide.webp', kMax: 1, jpx: [960, 492], aim: [962, 330], heart: 320, wall: { x: .2, a: 6, b: .1 },
+        wide: { name: 'wide', map: 'stream-wide-hd.webp', mask: 'mask-wide.webp', flow: 'flow-wide.webp', kMax: 1, jpx: [960, 492], aim: [962, 330], heart: 320, wall: { x: .2, a: 6, b: .1 },
             PIC: { w: 1920, h: 1072, f: 1000, cx: 960, cy: 536, hz: 380 },
             WIN: { x: 96, y: 0, w: 1696, h: 512, ell: [[300, 235, 190, 235, 0.7], [965, 300, 95, 130, 1], [1100, 240, 58, 150, 0.6], [1540, 250, 235, 250, 1]] } }
     };
     Object.keys(SETS).forEach(n => { const P = SETS[n].PIC; P.pitch = Math.atan((P.cy - P.hz) / P.f); });
-    /* which picture: wider than tall is the wide one; a little either side of square keeps the one on screen (no flicker) */
-    const pick = (a, was) => (was === 'wide' ? a > 0.95 : was === 'tall' ? a > 1.05 : a >= 1) ? 'wide' : 'tall';
-    const winAspect = () => { const w = +W.innerWidth || 0, h = +W.innerHeight || 0; return w > 0 && h > 0 ? w / h : 0; };
+    /* which picture: his wide one on every screen (a phone shows its middle and a tilt looks round it); the tall one only stands
+       in when the wide one cannot load (files(): onerror) */
+    const pick = () => 'wide';
     /* the files of the picture for this screen start loading at once, before the 3D world is ready, so Home opens on the picture
        with no fade-in; the other picture's only when the screen turns */
     const sets = {}, rip = new Image();
-    let ripOk = false, cur = pick(winAspect()), T3 = null, api = null, mesh = null, U = null, offFrame = null, size = null, k = 0, T = 0, snapBy = 0;
+    let ripOk = false, cur = pick(), T3 = null, api = null, mesh = null, U = null, offFrame = null, size = null, k = 0, T = 0, snapBy = 0;
     let poses = {}, skyRT = null, skyCam = null, skyQx = null, skyX = null, skyV = null, skyWant = false, skyLive = false, skyAcc = 0, skyN = 0, skyK = 0;
     rip.decoding = 'async'; rip.onload = () => { ripOk = true; const tx = U && U.caus.value; if (tx) tx.needsUpdate = true; }; rip.src = ART + 'ripple.webp';
+    /* the tilt (Home's VR: body-world-3d.js turns rig.gy with the phone) slides the picture to its sides, as far as it reaches;
+       turning left shows its left, as the world turns. center() holds it in the middle for the ride, which starts from there. */
+    let panX = 0, holdTo = 0;
+    const held = () => performance.now() < holdTo || H.classList.contains('lr-on') || H.classList.contains('lr-wait');
+    function center() { holdTo = performance.now() + 1500; return mesh && mesh.visible && Math.abs(panX) > 0.01 ? 400 : 0; }
     function files(name) {
         if (sets[name]) return sets[name];
         const S = SETS[name], o = sets[name] = { n: 0, bad: false, img: {}, tex: null };
@@ -166,7 +178,7 @@
     /* where his window looks: from just outside our bubble (a few distances, all round, a little above and below), looking out, the
        view whose window holds the most of the galaxy: glass worlds big enough to see and not so close that one fills it, more for
        two in view that a string joins. Worked out once from where the worlds are (the same every time on the same phone). */
-    function pickView(ws, top, S) {
+    function pickView(ws, top, S, band) {
         S = S || SETS[cur];
         const PIC = S.PIC, WIN = S.WIN, E = WIN.ell || [[WIN.cx, WIN.cy, WIN.rx, WIN.ry, 1]];
         const cp = Math.cos(PIC.pitch), sp = Math.sin(PIC.pitch), all = [];
@@ -183,7 +195,9 @@
                     const px = PIC.cx + PIC.f * x1 / -z2, py = PIC.cy - PIC.f * y2 / -z2, rho = PIC.f * w.r / Math.hypot(x, y, z);
                     let v = 0, arc = false;
                     E.forEach(e => {
-                        v = Math.max(v, (1 - Math.pow((px - e[0]) / e[2], 2) - Math.pow((py - e[1]) / e[3], 2)) * e[4]);
+                        /* a window off the sides of a narrow screen (a phone at rest) does not count: the ones it shows do */
+                        const wt = band && (e[0] < band[0] || e[0] > band[1]) ? 0 : e[4];
+                        v = Math.max(v, (1 - Math.pow((px - e[0]) / e[2], 2) - Math.pow((py - e[1]) / e[3], 2)) * wt);
                         /* a world so close that its glass would sweep across a window as a big arc, wherever its centre is */
                         if (rho > 170 && Math.hypot(px - e[0], py - e[1]) < rho + 200) arc = true;
                     });
@@ -200,15 +214,23 @@
         if (top) return all.sort((a, b) => b.sc - a.sc).slice(0, top);
         return best ? { o: best.o, psi: best.psi, sc: +best.sc.toFixed(3) } : { o: [0, 0, 60], psi: Math.PI, sc: 0 };
     }
-    /* worked out once per picture from where the worlds are (the same every time on the same phone) */
+    /* the part of his picture a resting Home shows, in picture pixels, when the screen is narrower than it (a phone: its middle) */
+    function shown(S) {
+        const P = S.PIC, rd = api && api.renderer && size ? api.renderer.getSize(size) : null, r = rd ? rd.x / Math.max(1, rd.y) : 0;
+        if (!(r > 0) || r >= P.w / P.h) return null;
+        const half = 0.5 * (r / (P.w / P.h)) / 1.06 * P.w;
+        return [Math.round((P.cx - half) / 50) * 50, Math.round((P.cx + half) / 50) * 50];
+    }
+    /* worked out once per picture (and the part of it on screen) from where the worlds are (the same every time on the same phone) */
     function skyPose() {
-        if (poses[cur]) return poses[cur];
+        const S = SETS[cur], band = shown(S), key = cur + (band ? ':' + band.join('-') : '');
+        if (poses[key]) return poses[key];
         const a = api || W.LowiWorld3D;
         if (!a || typeof a.skyWorlds !== 'function') return null;
         const ws = a.skyWorlds();
         if (!ws || ws.length < 2) return null;
-        poses[cur] = pickView(ws);
-        return poses[cur];
+        poses[key] = pickView(ws, 0, S, band);
+        return poses[key];
     }
     /* the galaxy is built and its graphics readied in a quiet moment just after Home opens (never during the ride), then drawn */
     function skyLater() {
@@ -265,8 +287,8 @@
     function frame(d) {
         if (!api || !mesh) return;
         api.renderer.getSize(size);
-        /* the screen turned: the other picture as soon as its files are there; one that cannot load gives way to the tall one */
-        const fit = pick(size.x / Math.max(1, size.y), cur);
+        /* his wide one as soon as its files are there; one that cannot load gives way to the tall one */
+        const fit = pick();
         if (fit !== cur && files(fit).n >= 3) useSet(fit);
         else if (sets[cur].bad && cur !== 'tall' && files('tall').n >= 3) useSet('tall');
         const r = api.rig, rest = r.homeRest || (r.homeDist || 3.2) * 1.4, ready = sets[cur].n >= 3 && ripOk;
@@ -283,12 +305,18 @@
         const z = r.dist < rest ? Math.min(1.4, Math.pow(rest / r.dist, 0.6)) : Math.max(0.94, Math.pow(rest / r.dist, 0.3));
         U.uT.value = T; U.uK.value = k; U.uA.value = size.x / Math.max(1, size.y);
         U.uZ.value = (1.06 + 0.012 * Math.sin(T * 0.35)) * z;
-        U.uPan.value.set(Math.sin((r.yaw || 0) + (r.gy || 0)) * 0.016 + Math.sin(T * 0.13) * 0.005, Math.sin(T * 0.21) * 0.004);
+        /* how far it can slide each way without an edge showing; the tilt's soft curve reaches the side at about 30 degrees */
+        const room = Math.max(0, (1 - Math.min(1, U.uA.value / U.uPA.value) / U.uZ.value) / 2 - 0.003);
+        const g = Math.max(-1, Math.min(1, (r.gy || 0) / 0.55)), aim = held() ? 0 : -room * g * (1.5 - 0.5 * g * g);
+        panX += (aim - panX) * Math.min(1, d * (held() ? 10 : 4));
+        U.uPan.value.set(Math.max(-room, Math.min(room, panX + Math.sin(r.yaw || 0) * 0.016 + Math.sin(T * 0.13) * 0.005)), Math.sin(T * 0.21) * 0.004);
         if (calmLv() < 3) skyTick(d);
     }
 
     if (W.LowiWorld3D && W.LowiWorld3D.ready) attach(W.LowiWorld3D);
     W.addEventListener('lowi:world3d-ready', e => attach((e && e.detail) || W.LowiWorld3D));
-    W.LowiHomeStream = { look: () => ({ on: !!(mesh && mesh.visible), k: +k.toFixed(3), loaded: sets[cur].n + (ripOk ? 1 : 0), t: +T.toFixed(2), sky: +skyK.toFixed(2), set: cur }),
-        skyPose, pickView, set: () => SETS[cur], SETS, PIC: SETS.tall.PIC, WIN: SETS.tall.WIN };
+    /* the picture's texture, once it is whole, for the ride to draw the same one (one copy of his big picture on the GPU, not two) */
+    const tex = name => { const o = sets[name]; return o && o.tex && o.n >= 3 && !o.bad && o.img.map.naturalWidth ? o.tex.map : null; };
+    W.LowiHomeStream = { look: () => ({ on: !!(mesh && mesh.visible), k: +k.toFixed(3), loaded: sets[cur].n + (ripOk ? 1 : 0), t: +T.toFixed(2), sky: +skyK.toFixed(2), set: cur, pan: +panX.toFixed(3) }),
+        skyPose, pickView, set: () => SETS[cur], center, tex, SETS, PIC: SETS.tall.PIC, WIN: SETS.tall.WIN };
 })();

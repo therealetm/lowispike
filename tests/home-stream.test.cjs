@@ -93,42 +93,89 @@ test('Home opens on the picture at once, a pinch out fades it to the bloodstream
     const t0 = w.look().t; w.rig.mode = 'home'; w.tick(30); assert.ok(w.look().t > t0, 'the water runs');
 });
 
-/* 6 Dec 2026 (Emmanuel: "the iPad version is missing, so I sent you an image for the iPad ... You figure it out") */
-test('his wide picture on a screen wider than tall: its own files, camera and windows; turning the iPad swaps them; a phone never loads it', async () => {
+/* 6 Dec 2026 (Emmanuel: "the iPad version is missing, so I sent you an image for the iPad ... You figure it out"); the same evening
+   he sent it upscaled ("I really want it to be of high quality ... Even the iPhone version should use this image") */
+test('his wide picture on every screen, phone and iPad, with its own files, camera and windows; one that cannot load gives way to the tall one', async () => {
     const flush = () => new Promise(r => setTimeout(r, 0));
     const ph = run(); await flush(); ph.tick(1);
-    assert.strictEqual(ph.look().set, 'tall', 'a phone: the tall picture');
-    assert.ok(!ph.asked.some(u => /-wide\./.test(u)), 'and never asks for the wide one');
+    assert.strictEqual(ph.look().set, 'wide', 'a phone: his wide picture too');
+    assert.deepStrictEqual(ph.asked.filter(u => /-wide/.test(u)).sort(), ['home-stream/flow-wide.webp', 'home-stream/mask-wide.webp', 'home-stream/stream-wide-hd.webp'], 'asked for at once');
+    assert.ok(!ph.asked.includes('home-stream/stream.jpg'), 'never the tall one, while the wide one loads');
+    assert.deepStrictEqual([ph.look().on, ph.look().k, ph.look().loaded, ph.cover()], [true, 1, 4, 1], 'whole at once, no fade-in');
     const pad = run({ w: 1180, h: 820 });
-    assert.deepStrictEqual(pad.asked.filter(u => /-wide\./.test(u)).sort(), ['home-stream/flow-wide.webp', 'home-stream/mask-wide.webp', 'home-stream/stream-wide.jpg'], 'an iPad on its side asks for the wide one at once');
-    assert.ok(!pad.asked.includes('home-stream/stream.jpg'), 'and not for the tall one');
     await flush(); pad.tick(1);
-    assert.deepStrictEqual([pad.look().set, pad.look().on, pad.look().k, pad.look().loaded, pad.cover()], ['wide', true, 1, 4, 1], 'whole at once, no fade-in');
+    assert.deepStrictEqual([pad.look().set, pad.look().on, pad.look().k, pad.look().loaded, pad.cover()], ['wide', true, 1, 4, 1], 'an iPad on its side: the same');
     const S = pad.win.LowiHomeStream.set();
-    assert.deepStrictEqual([S.name, S.PIC.w, S.PIC.h, S.map], ['wide', 1920, 1072, 'stream-wide.jpg'], 'the ride reads the picture on screen');
-    pad.scr.w = 820; pad.scr.h = 1180; pad.tick(1);
-    assert.strictEqual(pad.look().set, 'wide', 'turned upright: the wide one stays until the tall one is there');
-    await flush(); pad.tick(1);
-    assert.strictEqual(pad.look().set, 'tall', 'then the tall one');
-    pad.scr.w = 1000; pad.scr.h = 980; pad.tick(1);
-    assert.strictEqual(pad.look().set, 'tall', 'a little wider than square keeps the one on screen (no flicker)');
-    pad.scr.w = 1180; pad.scr.h = 820; pad.tick(1);
-    assert.strictEqual(pad.look().set, 'wide', 'turned back: the wide one again, already loaded');
-    const off = run({ w: 1180, h: 820, bad: /-wide\./ }); await flush(); off.tick(1);
+    assert.deepStrictEqual([S.name, S.PIC.w, S.PIC.h, S.map], ['wide', 1920, 1072, 'stream-wide-hd.webp'], 'the ride reads the picture on screen; its camera and windows stay in the 1920 frame (the sharp one is the same picture, twice the size)');
+    pad.scr.w = 820; pad.scr.h = 1180; pad.tick(1); await flush(); pad.tick(1);
+    assert.strictEqual(pad.look().set, 'wide', 'turned upright: still his wide one');
+    assert.ok(!pad.asked.includes('home-stream/stream.jpg'), 'and the tall one is never fetched');
+    const off = run({ bad: /-wide/ }); await flush(); off.tick(1); await flush(); off.tick(1);
     assert.deepStrictEqual([off.look().set, off.look().on], ['tall', true], 'a wide picture that cannot load gives way to the tall one');
 });
 
-test('the wide picture is small enough, kept for offline when used, and still behind Home without the 3D world', () => {
+/* Emmanuel: "people can, in the home screen, kind of like tilt to the left and to the right and see more of that whole home" */
+test('a tilt (Home\'s VR) slides his picture to its sides, never past its edge, and back; the ride starts from its middle', async () => {
+    const flush = () => new Promise(r => setTimeout(r, 0));
+    const ph = run(); await flush(); ph.tick(1);
+    const U = ph.scene.kids[0].material.uniforms, room = (1 - (390 / 844) / (1920 / 1072) / 1.06) / 2 - 0.003;
+    ph.tick(30); assert.ok(Math.abs(ph.look().pan) < 0.001, 'held still: the middle');
+    ph.rig.gy = 0.6; ph.tick(90);
+    assert.ok(ph.look().pan < -room * 0.95, 'turned left: its left side, all the way (' + ph.look().pan + ')');
+    assert.ok(U.uPan.value.x >= -room - 0.02 && U.uPan.value.x < -room * 0.9, 'never past its edge (' + U.uPan.value.x + ')');
+    ph.rig.gy = -0.6; ph.tick(90);
+    assert.ok(ph.look().pan > room * 0.95, 'turned right: its right side');
+    ph.rig.gy = 0.15; ph.tick(90);
+    assert.ok(ph.look().pan < -room * 0.3 && ph.look().pan > -room * 0.6, 'a little turn, a little way (' + ph.look().pan + ')');
+    assert.strictEqual(ph.win.LowiHomeStream.center(), 400, 'a tap to ride: it needs a moment to glide back');
+    ph.tick(12);
+    assert.ok(Math.abs(ph.look().pan) < 0.01, 'in the middle within that moment (' + ph.look().pan + ')');
+    ph.cls.add('lr-on'); ph.tick(90);
+    assert.ok(Math.abs(ph.look().pan) < 0.001, 'and it stays there while she rides');
+    ph.cls.delete('lr-on'); ph.tick(90);
+    assert.ok(ph.look().pan < -room * 0.3, 'back home: it follows the phone again');
+    assert.strictEqual((ph.rig.gy = 0, ph.tick(120), ph.win.LowiHomeStream.center()), 0, 'already in the middle: the ride starts at once');
+    const pad = run({ w: 1180, h: 820 }); await flush(); pad.tick(1);
+    pad.rig.gy = 0.6; pad.tick(90);
+    const PU = pad.scene.kids[0].material.uniforms, padRoom = (1 - Math.min(1, PU.uA.value / PU.uPA.value) / PU.uZ.value) / 2 - 0.003;   /* the room breathes with the picture's slow zoom */
+    assert.ok(padRoom < 0.13 && pad.look().pan < -padRoom * 0.9 && pad.look().pan > -padRoom - 0.01, 'an iPad sees most of it already: it slides as far as there is more (' + pad.look().pan + ' of ' + padRoom + ')');
+    assert.ok(PU.uPan.value.x >= -padRoom - 1e-9, 'never past its edge');
+});
+
+test('the ride draws Home\'s own texture of the big picture and waits for it to glide to the middle', () => {
+    const sr = read('stream-ride.js');
+    assert.ok(sr.includes("function homeTex(S) { try { const h = W.LowiHomeStream, t = h && h.tex ? h.tex(S.name) : null; return t && t.image && t.image.naturalWidth ? t : null; } catch (e) { return null; } }"), 'Home\'s texture, once whole');
+    assert.ok(sr.includes('if (ht) { IMG.stream = ht.image; delete src.stream; }'), 'its picture is not loaded twice');
+    assert.ok(sr.includes("function picTex() { const ht = homeTex(SET); return ht && ht.image === IMG.stream ? ht : tex('stream'); }") && sr.includes("uniforms: { map: { value: picTex() },"), 'nor put on the GPU twice');
+    assert.ok(!/TEX\.push\(ht\)/.test(sr), 'and the ride never disposes Home\'s');
+    assert.ok(sr.includes('S = homeSet(), mid = homeMiddle();') && sr.includes('Promise.all([prepare(), new Promise(res => setTimeout(res, mid))]).then(([ok]) => {'), 'the ride starts once the picture is in the middle');
+    assert.ok(hs.includes("const tex = name => { const o = sets[name]; return o && o.tex && o.n >= 3 && !o.bad && o.img.map.naturalWidth ? o.tex.map : null; };"), 'Home hands it over only whole');
+    assert.ok(hs.includes("const held = () => performance.now() < holdTo || H.classList.contains('lr-on') || H.classList.contains('lr-wait');"), 'held in the middle while the ride gets ready and runs');
+});
+
+test('the wide picture is sharp yet small enough, kept for offline when used, and still behind Home without the 3D world', () => {
     let total = 0;
-    for (const f of ['stream-wide.jpg', 'mask-wide.webp', 'flow-wide.webp']) {
+    const b = fs.readFileSync(path.join(root, 'home-stream', 'stream-wide-hd.webp'));
+    assert.ok(b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP', 'a WebP');
+    const vp8 = b.toString('latin1', 12, 16);
+    const wh = vp8 === 'VP8X' ? [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)] : vp8 === 'VP8 ' ? [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff] : [0, 0];
+    assert.deepStrictEqual(wh, [3840, 2144], 'his upscale at 3840 x 2144: twice the 1920 frame, under every phone\'s texture limit (4096)');
+    assert.ok(!fs.existsSync(path.join(root, 'home-stream', 'stream-wide.jpg')), 'the small copy is gone');
+    for (const f of ['stream-wide-hd.webp', 'mask-wide.webp', 'flow-wide.webp']) {
         const n = fs.statSync(path.join(root, 'home-stream', f)).size; total += n;
         assert.ok(n > 1000, f + ' is a real file');
         assert.ok(read('sw.js').match(/const ON_USE = \[[^\]]*\]/)[0].includes('"home-stream/' + f + '"'), 'cached on use: ' + f);
         assert.ok(!read('sw.js').match(/const STATIC = \[[^\]]*\]/)[0].includes('"home-stream/' + f + '"'), 'never downloaded ahead: ' + f);
     }
-    assert.ok(total < 600 * 1024, 'all three under 600 KB: ' + total);
+    assert.ok(total < 900 * 1024, 'all three under 900 KB: ' + total);
     assert.ok(read('sw.js').includes('|| ON_USE.some(s => url.pathname.endsWith("/" + s))'), 'the fetch handler keeps them');
-    assert.match(read('body-world-3d.css'), /@media \(min-aspect-ratio: 1\/1\) \{\n    html\.spirit-app\.bw3-off body #tab-home#tab-home#tab-home \{ background-image: url\(home-stream\/stream-wide\.jpg\);/);
+    assert.match(read('body-world-3d.css'), /html\.spirit-app\.bw3-off body #tab-home#tab-home#tab-home \{\n    background: #04080f url\(home-stream\/stream-wide-hd\.webp\) center 45% \/ cover no-repeat;/);
     const hs2 = read('home-stream.js');
-    assert.ok(hs2.includes("const pick = (a, was) => (was === 'wide' ? a > 0.95 : was === 'tall' ? a > 1.05 : a >= 1) ? 'wide' : 'tall';"), 'wider than tall, as the still picture');
+    assert.ok(hs2.includes("const pick = () => 'wide';"), 'his wide one on every screen, as the still picture');
+});
+
+test('in the launch, his picture stretched past about 6 times (low over his water near the arch) melts into the galaxy instead of showing its pixels as blocks', () => {
+    const sr = read('stream-ride.js');
+    assert.ok(sr.includes("' float d1 = length(dFdx(tp)), d2 = length(dFdy(tp)), lb = max(0., -log2(max(max(d1, d2), 1e-4))) * 1.7, st = -log2(max(min(d1, d2), 1e-4));' +"), 'how far one picture pixel is stretched, in its most stretched direction');
+    assert.ok(sr.includes("' a *= 1. - smoothstep(2., 3.2, st);' +"), 'past about 6 times it fades; Home\'s own first frame (about 0.6 to 1.5 screen pixels a picture pixel) never is');
 });

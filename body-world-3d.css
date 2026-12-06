@@ -85,11 +85,8 @@ html.wb-on.wb-on.wb-on body #app#app, html.wb-on.wb-on.wb-on #app #main#main, ht
 html.wb-on #cgSky { opacity: 1; }
 
 /* Dec 6 2026 (Emmanuel): his stream picture is Home. Without the 3D world (reduced motion, no WebGL, Save-Data) it is the same
-   picture, still: no flowing water for anyone who asked for less motion. With the world on, body-world-3d-scene.js draws it. */
+   picture, still: no flowing water for anyone who asked for less motion. With the world on, home-stream.js draws it. His wide one
+   on every screen, as the live Home (a phone shows its middle). */
 html.spirit-app.bw3-off body #tab-home#tab-home#tab-home {
-    background: #04080f url(home-stream/stream.jpg) center 40% / cover no-repeat;
-}
-/* his wide picture on a screen wider than tall (an iPad on its side, a computer), as the live Home does (home-stream.js) */
-@media (min-aspect-ratio: 1/1) {
-    html.spirit-app.bw3-off body #tab-home#tab-home#tab-home { background-image: url(home-stream/stream-wide.jpg); background-position: center 45%; }
+    background: #04080f url(home-stream/stream-wide-hd.webp) center 45% / cover no-repeat;
 }

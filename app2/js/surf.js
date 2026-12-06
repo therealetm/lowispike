@@ -643,10 +643,14 @@ function makeBubbles() {
 }
 /* the phone column: on a wide window the bubbles keep a phone's layout in the middle */
 const col = () => { const w = Math.min(vw, vh * .5635); return { x: (vw - w) / 2, w: w, k: w / 390 }; };
+/* his logo: the app bubbles sit in a ring around the jelly, clockwise from the top */
+const RING = { behealthy: 0, water: 1, move: 2, camera: 3, studio: 4, sleep: 5, gap: 6, kitchen: 7 }, HQI = new T3.Quaternion();
 function placeBubbles() {
   const tanH = Math.tan(homeFov() * Math.PI / 360), c = col(), asp = vw / vh;
+  tmp.copy(JHOME).sub(HC).applyQuaternion(HQI.copy(HQ0).invert());
+  const jx = ((tmp.x / -tmp.z) / (tanH * asp) + 1) / 2 * vw, jy = (1 - (tmp.y / -tmp.z) / tanH) / 2 * vh, R = .37 * c.w;
   BB.forEach(b => {
-    const sx = c.x + b.fx * c.w, sy = b.fy * vh;
+    const a = (RING[b.k] || 0) * Math.PI / 4, sx = jx + Math.sin(a) * R, sy = jy - Math.cos(a) * R; b.d = 78;
     tmp.set((sx / vw * 2 - 1) * tanH * asp, (1 - sy / vh * 2) * tanH, -1).applyQuaternion(HQ0);
     b.home.copy(HC).addScaledVector(tmp, b.z);
     b.D = b.d * c.k; b.size = b.D / vh * 2 * tanH * b.z;
@@ -745,7 +749,7 @@ function setHome(keepFly) {
   BB.forEach(b => { b.sp.position.copy(b.home); b.sp.material.opacity = 1; b.sp.visible = true; b.app = keepFly ? -1 : 0; b.fly = null; });
   skies.forEach((m, i) => { if (m) { m.material.opacity = i ? 0 : 1; m.visible = !i; } });
   homeG.visible = true; world.visible = true; tubeG.visible = true; stars.visible = true; aimS.visible = false; warp.visible = false;
-  picM.material.uniforms.fade.value = 1; jglow.material.opacity = .4; U.gs.value = S0; U.grow.value = S0; U.gEnd.value = C.sp + 2;
+  picM.material.uniforms.fade.value = 1; jglow.material.opacity = .4; U.gs.value = S0 - 20; U.grow.value = C.len + 10; U.gEnd.value = C.sp + 2;   /* his water is one string from the first moment: never cut, never appearing */
   floorM.visible = false; floorM.material.opacity = 0;
   SC.fog.color.copy(fogC[0]); BL.k = .4; BL.vg = .25; BL.comp.uniforms.fl.value = 0; CAM.fov = homeFov(); CAM.updateProjectionMatrix();
   homeCam(0, CAM.position, CAM.quaternion); jelHome(0, 0);
@@ -794,7 +798,6 @@ function launch() {
   G.mode = 'launch'; G.lt = 0; G.s = S0; G.th = 0; G.k = 0; G.air = null; G.v = 0; G.ip = 0;
   W.classList.add('fly'); RUN.classList.add('ready'); END.classList.remove('on'); HINT.style.opacity = 0; setScore(); PROG.style.width = '0%'; COMBO.classList.remove('on');
   homeCam(G.t, G.hp = new T3.Vector3(), G.hq = new T3.Quaternion()); G.fov0 = CAM.fov;
-  U.gs.value = S0; U.grow.value = S0;
   BB.forEach(b => {
     if (!b.sp.visible || b.app < 0) { b.sp.visible = false; return; }
     b.fly = { v: tmp.subVectors(b.sp.position, JHOME).setLength(5 + rnd() * 4).add(V3((rnd() - .5) * 2, 1 + rnd() * 2, 2)).clone(), t: 0 };

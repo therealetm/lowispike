@@ -1,9 +1,11 @@
 /* LOWiSPIKE world · Home and the game are one live 3D world. Home is Emmanuel's own stream picture taken apart (6 Dec 2026:
    "this is supposed to be my home screen ... take everything apart ... everything is supposed to be kind of like breathing"):
    the picture is laid on a model of its own space (the water, the walls of roots, the arch) so the view breathes in 3D, the
-   stream flows, its lights twinkle and the cosmos in the portal turns slowly. Tap the jelly: the water under it rises into a
-   string and carries it up through the portal, and the ride goes on through the inner cosmos ("kann ja der Zylinder einfach
-   aus dieses Wasser da bestehen"). More strings of water braid round the main one: tap to jump from string to string, steer
+   stream flows and its lights twinkle. The portal is a window into the ride's own cosmos (6 Dec 2026: "the cut out can just be
+   a window to the game so that the transition seamless"). Tap the jelly: his water comes alive under it, made of the liquid
+   in his pictures, runs flat along his stream, lifts and carries it through the window, and in the cosmos it is a round string
+   you can slide all the way round, upside down on the far side ("kann ja der Zylinder einfach aus dieses Wasser da bestehen").
+   More strings of water braid round the main one: tap to jump from string to string, steer
    round them, jump over the bad cells growing out of the water, swipe up for speed and down to slow down, hold the jelly to
    fly fast on the energy you caught. Light is paid at the end, capped per day. Only one jelly is ever drawn. three.js r160. */
 (function () {
@@ -53,13 +55,17 @@ function depthOf(d) {
 
 /* ---------- the course: the string of water, sampled every DS metres ---------- */
 const DS = 1.5, RS = 1.7, RJ = RS + 1.25, S0 = 12, V0 = 26, VMIN = 14, VMAX = 46;   /* step, string radius, where the jelly rides, Home spot, speeds */
+/* on his stream the water lies flat and wide (half width w, half height h, lifted a hair over the painted water); it rounds out past the window */
+const FLAT = { w: 2.1, h: .12, lift: .12, s0: 16 };
+const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, flatAt = s => 1 - sstep(FLAT.s0, C.sp + 10, s);
 let C = null;
 function buildCourse() {
   /* it starts under the jelly on his painted stream, rises through the portal, then winds through the cosmos */
   const aim = ray(400, 450, V3()); aim.multiplyScalar(PIC.za / -aim.z).add(HC);
   let yaw = Math.atan2(aim.x - JHOME.x, -(aim.z - JHOME.z));
-  const P = [['lead', S0 + 6, 0, 0], ['rise', 48, 0, .34], ['calm', 60, 0, 0]], turn = () => (rnd() < .5 ? -1 : 1) * (.3 + rnd() * .85);
-  let len = S0 + 114;
+  const hp = Math.atan((PIC.cy - 410) / PIC.f) - Math.atan(116 / PIC.f);    /* the climb that points at the bright heart of his portal */
+  const P = [['lead', S0 + 6, 0, 0], ['rise', 30, 0, .22, 0, hp], ['aim', 140, 0, 0, hp, hp], ['calm', 40, 0, 0, hp, 0]], turn = () => (rnd() < .5 ? -1 : 1) * (.3 + rnd() * .85);
+  let len = S0 + 216;
   while (len < 3300) { const l = 70 + rnd() * 90; P.push(['run', l, turn(), rnd() < .3 ? -.42 : (rnd() - .5) * .5]); len += l; }
   P.push(['calm', 50, 0, 0], ['finish', 100, 0, 0]);
   const d0 = V3(Math.sin(yaw), 0, -Math.cos(yaw)), st = JHOME.clone(); st.y -= RJ; st.addScaledVector(d0, -(S0 + DS));
@@ -69,7 +75,7 @@ function buildCourse() {
     const n = Math.max(2, Math.round(pc[1] / DS)), yaw0 = yaw;
     if (pc[0] === 'finish') fin = pos.length * DS + 22;
     for (let i = 0; i < n; i++) {
-      const t = (i + 1) / n, pitch = pc[3] * Math.sin(Math.PI * t);
+      const t = (i + 1) / n, pitch = lerp(pc[4] || 0, pc[5] || 0, ease(t)) + pc[3] * Math.sin(Math.PI * t);
       yaw = yaw0 + pc[2] * ease(t);
       const d = V3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
       x += d.x * DS; y += d.y * DS; z += d.z * DS;
@@ -123,8 +129,8 @@ function cenAt(k, s, out) { const f = frameAt(s, F3); offC(k, s, O3); return out
 /* ---------- the four parts of the world: the cosmos through the portal, the garden of cells, the golden trail, open space ---------- */
 const ZONES = [
   { sky: 'art/sky-cosmos.webp', asp: 1440 / 2048, fog: 0x061026, tint: [.3, .95, .95], mote: [[.5, 1, 1], [1, .8, .42]] },
-  { sky: 'art/sky-core.webp', asp: 575 / 1024, fog: 0x0f0c28, tint: [.62, .6, 1], mote: [[.8, .62, 1], [.5, 1, 1]] },
-  { sky: 'art/sky-trail.webp', asp: 501 / 1024, fog: 0x190c16, tint: [1, .72, .4], mote: [[1, .8, .42], [1, .5, .68]] },
+  { sky: 'art/sky-core.webp', dim: .42, asp: 575 / 1024, fog: 0x0f0c28, tint: [.4, .78, 1], mote: [[.8, .62, 1], [.5, 1, 1]] },
+  { sky: 'art/sky-trail.webp', dim: .5, asp: 501 / 1024, fog: 0x190c16, tint: [.5, .95, .78], mote: [[1, .8, .42], [1, .5, .68]] },
   { sky: null, fog: 0x040a16, tint: [.45, .9, 1], mote: [[.75, .9, 1], [1, .9, .7]] }
 ];
 const zoneAt = s => s < C.zs[0] ? 0 : s < C.zs[1] ? 1 : s < C.zs[2] ? 2 : 3;
@@ -137,29 +143,39 @@ function tintAt(s) {
 }
 
 /* ---------- shaders ---------- */
-/* the strings are water: dark water you look into, a bright rim, threads of light and gold flecks flowing on, slow pulses */
-const SV = 'attribute vec3 tint; attribute float sd; uniform float fogN, fogF; varying vec2 vUv; varying vec3 vT; varying float vS, vF, vFog;' +
-  'void main(){ vUv = uv; vT = tint; vS = sd; vec4 mv = modelViewMatrix * vec4(position, 1.0); vec3 n = normalize(normalMatrix * normal);' +
+/* the strings are his liquid (cut from his pictures): it flows along, light threads and gold veins in see-through water, a soft
+   rim, sparkles, slow pulses of light; the surface ripples. vZ is 1 where it still lies flat on his stream. Where it shows:
+   from gs to grow (it spreads from under the jelly at the launch) and always from gEnd on (the part seen through the window). */
+const SV = 'attribute vec3 tint; attribute float sd; uniform float fogN, fogF, time; uniform vec2 flt; varying vec2 vUv; varying vec3 vT; varying float vS, vF, vFog, vZ;' +
+  'void main(){ vUv = uv; vT = tint; vS = sd; vZ = 1. - smoothstep(flt.x, flt.y, sd);' +
+  ' float wv = (sin(sd * .9 - time * 2.4 + uv.y * 3.1416) * .07 + sin(sd * .31 + time * 1.7 - uv.y * 1.5708) * .09) * (1. - vZ);' +
+  ' vec4 mv = modelViewMatrix * vec4(position + normal * wv, 1.0); vec3 n = normalize(normalMatrix * normal);' +
   ' vF = abs(dot(n, normalize(-mv.xyz))); vFog = smoothstep(fogN, fogF, -mv.z); gl_Position = projectionMatrix * mv; }';
-const SF = 'uniform sampler2D map; uniform float time, grow; uniform vec3 fogC; varying vec2 vUv; varying vec3 vT; varying float vS, vF, vFog;' +
+const SHOW = 'float in1 = step(gs, vS) * step(vS, grow), in2 = step(gEnd, vS); if (in1 + in2 < .5) discard;' +
+  ' float sh = max(in1 * smoothstep(gs, gs + 2.5, vS) * smoothstep(grow, grow - 4., vS), in2 * smoothstep(gEnd, gEnd + 8., vS));';
+const SF = 'uniform sampler2D liq; uniform float time, grow, gs, gEnd; uniform vec3 fogC; varying vec2 vUv; varying vec3 vT; varying float vS, vF, vFog, vZ;' +
   'float h21(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 15731.7); }' +
-  'void main(){ if (vS > grow) discard; float rim = pow(1. - vF, 6.);' +
-  ' float w1 = sin(vUv.y * 9.42 + sin(vUv.x * .55 - time * 1.4) * 1.6 + vUv.x * .08), w2 = sin(vUv.y * 14.1 - sin(vUv.x * .37 - time * 1.1 + 1.3) * 2.1 - vUv.x * .05);' +
-  ' float cz = texture2D(map, vec2(vUv.x * .2 - time * .55, vUv.y * .5)).g, vein = (pow(max(0., w1), 22.) + pow(max(0., w2), 30.) * .7) * (.35 + 1.5 * cz);' +
+  'void main(){ ' + SHOW + ' float rim = pow(1. - vF, 5.);' +
+  ' vec2 q = vec2(vUv.x * .17 - time * .3, vUv.y * .25); q.y += sin(q.x * 12.57 + time * 1.3) * .012 + sin(q.x * 31.4 - time * 2.2 + q.y * 6.283) * .005;' +
+  ' vec3 Lq = texture2D(liq, q).rgb * .8 + texture2D(liq, vec2(q.x * 1.6 - time * .17, q.y + .37)).rgb * .4; Lq = Lq * Lq * 2.3; float l = dot(Lq, vec3(.3, .55, .15));' +
   ' vec2 cg = vec2(vUv.x * 3. - time * 8.3, vUv.y * 9.), cf = fract(cg) - .5; float r = h21(floor(cg));' +
-  ' float fl = step(.85, r) * smoothstep(.3, .0, length(cf)) * (.55 + .45 * sin(time * 7. + r * 50.));' +
+  ' float fl = step(.86, r) * smoothstep(.3, .0, length(cf)) * (.55 + .45 * sin(time * 7. + r * 50.));' +
   ' float pl = pow(.5 + .5 * sin(vS * .05 - time * 2.6), 14.);' +
-  ' vec3 c = vec3(.006, .03, .055) + vT * (cz * .14 + vein * 1.25 + rim * .9 + pl * .2) + mix(vec3(.6, 1., 1.), vec3(1., .78, .38), step(.94, r)) * fl * 1.5;' +
-  ' float a = clamp(.5 + rim * .5 + vein * .5 + fl, 0., 1.);' +
-  ' gl_FragColor = linearToOutputTexel(vec4(mix(c, fogC, vFog), mix(a, 1., vFog))); }';
-const HF = 'uniform float grow; varying vec3 vT; varying float vS, vF, vFog; void main(){ if (vS > grow) discard; float a = pow(vF, 2.4) * .08 * (1. - vFog); gl_FragColor = linearToOutputTexel(vec4(vT * a, 1.)); }';
-/* his picture: the water flows towards the portal, the lights twinkle each on its own beat, the portal is cut out */
+  ' vec3 c = Lq * mix(vec3(1.), vT * 1.25, .25) * (1.25 + pl * .45) + vec3(.004, .02, .04) + vT * rim * .6 + mix(vec3(.7, 1., 1.), vec3(1., .8, .45), step(.93, r)) * fl * 1.3;' +
+  ' float a = clamp(.16 + smoothstep(.015, .25, l) * .8 + rim * .4 + fl, 0., 1.) * sh;' +
+  ' a *= 1. - vZ * smoothstep(.26, .6, abs(sin(vUv.y * 1.5708)));' +
+  ' gl_FragColor = linearToOutputTexel(vec4(mix(c, fogC, vFog * .6), a * (1. - vFog * .85))); }';   /* far off, the water melts into the sky (no dark cables) */
+const HF = 'uniform float grow, gs, gEnd; varying vec3 vT; varying float vS, vF, vFog, vZ; void main(){ ' + SHOW +
+  ' float a = pow(vF, 2.4) * .08 * (1. - vFog) * (1. - vZ) * sh; gl_FragColor = linearToOutputTexel(vec4(vT * a, 1.)); }';
+/* his picture: the water flows towards the portal, the lights twinkle each on its own beat, the portal is cut out: a window into the cosmos */
 const PVS = 'varying vec2 vUv; varying vec3 vW; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }';
 const PFS = 'uniform sampler2D map, mask, caus; uniform float time, fade; varying vec2 vUv; varying vec3 vW;' +
   'float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }' +
-  'void main(){ vec2 uv = clamp(1. - abs(1. - abs(vUv)), vec2(.002), vec2(.998)); vec3 m = texture2D(mask, uv).rgb;' +
+  'void main(){ vec2 uv = clamp(1. - abs(1. - abs(vUv)), vec2(.002), vec2(.998)), tp = vUv * vec2(768., 1376.);' +
+  ' float lb = max(0., -log2(max(max(length(dFdx(tp)), length(dFdy(tp))), 1e-4))) * 1.7;' +   /* close up, one pixel of the picture covers many: blur it softly */
+  ' vec3 m = texture2D(mask, uv, lb).rgb;' +
   ' float a = 1. - smoothstep(.3, .85, m.b); if (a < .01) discard;' +
-  ' vec3 c = texture2D(map, uv).rgb;' +
+  ' vec3 c = texture2D(map, uv, lb).rgb;' +
   ' vec2 g = vec2(vW.x * .45, vW.z * .2 + time * .3); float r1 = texture2D(caus, g).r, r2 = texture2D(caus, g * 1.6 + vec2(.31, time * .19)).r;' +
   ' float rip = clamp(r1 * r2 * 2.4, 0., 1.);' +
   ' c += m.r * (c * (rip * 1.5 - .35) + vec3(.25, .85, .9) * pow(rip, 3.) * .3);' +
@@ -167,14 +183,6 @@ const PFS = 'uniform sampler2D map, mask, caus; uniform float time, fade; varyin
   ' c *= 1. + m.g * (sin(time * (1.4 + ph * 2.6) + ph * 6.283) * .75 + .15);' +
   ' vec2 e = min(vUv, 1. - vUv); a *= smoothstep(-.3, -.02, min(e.x, e.y));' +
   ' gl_FragColor = linearToOutputTexel(vec4(c, a * fade)); }';
-/* the cosmos behind the portal turns and breathes very slowly, its stars twinkle, its heart glows */
-const FFS = 'uniform sampler2D map; uniform float time; varying vec2 vUv;' +
-  'void main(){ vec2 c0 = vec2(.521, .59), q = vUv - c0; float a = sin(time * .11) * .014, k = 1. - .016 * sin(time * .29);' +
-  ' q = mat2(cos(a), sin(a), -sin(a), cos(a)) * q * k + c0; vec3 c = texture2D(map, q).rgb; float l = dot(c, vec3(.3, .5, .2));' +
-  ' float h = fract(sin(dot(floor(q * vec2(384., 500.)), vec2(12.98, 78.23))) * 43758.5);' +
-  ' c *= 1. + smoothstep(.35, .8, l) * .6 * sin(time * (1.2 + h * 2.3) + h * 6.28);' +
-  ' c *= 1. + .16 * sin(time * .5) * exp(-dot(q - c0, q - c0) * 40.);' +
-  ' vec2 e = min(vUv, 1. - vUv); gl_FragColor = linearToOutputTexel(vec4(c, smoothstep(0., .12, min(e.x, e.y)))); }';
 /* light drifting in the air of the picture */
 const MVS = 'attribute vec3 mc; attribute float sd; uniform float time, px; varying vec3 vC; varying float vA;' +
   'void main(){ vec3 p = position + vec3(sin(time * .37 + sd * 6.) * .3, sin(time * .23 + sd * 9.) * .45, cos(time * .31 + sd * 5.) * .3);' +
@@ -194,8 +202,8 @@ const BFS = 'uniform float time; uniform vec3 fogC; varying vec3 vO; varying flo
 
 /* ---------- the scene ---------- */
 const BLOOM = .62;
-let R3, SC, SCJ, CAM, DUM, CV, world = null, tubeG = null, homeG = null, jel, pops, popData, stars, skies, fogC, glowT, ringT, bt = [], gt, jglow, aimS, warp;
-const mats = {}, U = { time: { value: 0 }, grow: { value: 0 }, px: { value: 100 }, fogC: { value: new T3.Color() }, fogN: { value: 34 }, fogF: { value: 230 } }, IM = {};
+let floorM = null, floorD = new T3.Vector3(0, 0, -1), R3, SC, SCJ, CAM, DUM, CV, world = null, tubeG = null, homeG = null, jel, pops, popData, stars, skies, fogC, glowT, ringT, bt = [], gt, jglow, aimS, warp;
+const mats = {}, U = { time: { value: 0 }, grow: { value: 0 }, gs: { value: 0 }, gEnd: { value: 0 }, flt: { value: new T3.Vector2(16, 50) }, px: { value: 100 }, fogC: { value: new T3.Color() }, fogN: { value: 34 }, fogF: { value: 230 } }, IM = {};
 function makeScene() {
   R3 = new T3.WebGLRenderer({ canvas: CV, antialias: false, powerPreference: 'high-performance' });
   R3.setClearColor(0x02060d);
@@ -203,10 +211,16 @@ function makeScene() {
   fogC = ZONES.map(z => new T3.Color(z.fog));
   CAM = new T3.PerspectiveCamera(70, 1, .1, 1500); DUM = new T3.PerspectiveCamera();
   const caustic = tex('art/caustic.webp', true), fogU = { fogC: U.fogC, fogN: U.fogN, fogF: U.fogF };
-  mats.spine = new T3.ShaderMaterial({ uniforms: Object.assign({ map: { value: caustic }, time: U.time, grow: U.grow }, fogU), vertexShader: SV, fragmentShader: SF, transparent: true });
-  mats.halo = new T3.ShaderMaterial({ uniforms: { fogN: U.fogN, fogF: U.fogF, grow: U.grow }, vertexShader: SV, fragmentShader: HF, transparent: true, depthWrite: false, blending: T3.AdditiveBlending });
+  const liq = tex('art/liquid.webp'); liq.wrapS = liq.wrapT = T3.RepeatWrapping; liq.anisotropy = Math.min(4, R3.capabilities.getMaxAnisotropy());
+  const sU = { time: U.time, grow: U.grow, gs: U.gs, gEnd: U.gEnd, flt: U.flt };
+  mats.spine = new T3.ShaderMaterial({ uniforms: Object.assign({ liq: { value: liq } }, sU, fogU), vertexShader: SV, fragmentShader: SF, transparent: true });
+  mats.halo = new T3.ShaderMaterial({ uniforms: Object.assign({ fogN: U.fogN, fogF: U.fogF }, sU), vertexShader: SV, fragmentShader: HF, transparent: true, depthWrite: false, blending: T3.AdditiveBlending });
   mats.bad = new T3.ShaderMaterial({ uniforms: Object.assign({ time: U.time }, fogU), vertexShader: BVS, fragmentShader: BFS });
-  mats.cell = new T3.MeshBasicMaterial({ map: tex('art/cell.webp'), transparent: true, opacity: .8, blending: T3.AdditiveBlending, depthWrite: false, side: T3.DoubleSide });
+  mats.cell = new T3.MeshBasicMaterial({ map: tex('art/cell.webp'), transparent: true, opacity: .38, blending: T3.AdditiveBlending, depthWrite: false, side: T3.DoubleSide });
+  mats.cell.onBeforeCompile = sh => {    /* fades out close to the camera, so flying fast past a cell never whites out the screen */
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vCD;').replace('#include <project_vertex>', '#include <project_vertex>\nvCD = -mvPosition.z;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vCD;').replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a *= smoothstep(6., 26., vCD);');
+  };
   mats.crystal = new T3.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .9 });
   mats.nerve = new T3.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: T3.AdditiveBlending, depthWrite: false, side: T3.DoubleSide });
   mats.ring = new T3.MeshBasicMaterial({ color: 0x9ff6ff, transparent: true, opacity: .9, blending: T3.AdditiveBlending, depthWrite: false });
@@ -235,7 +249,7 @@ function makeScene() {
     if (!z.sky) return null;
     const t = tex(z.sky); t.wrapS = T3.MirroredRepeatWrapping; t.repeat.set(2, 1);
     const R = 620, H = Math.PI * R * z.asp;
-    const m = new T3.Mesh(new T3.CylinderGeometry(R, R, H, 48, 1, true), new T3.MeshBasicMaterial({ map: t, alphaMap: fadeY, side: T3.BackSide, fog: false, transparent: true, opacity: 0, depthWrite: false }));
+    const m = new T3.Mesh(new T3.CylinderGeometry(R, R, H, 48, 1, true), new T3.MeshBasicMaterial({ map: t, color: new T3.Color().setScalar(z.dim || 1), alphaMap: fadeY, side: T3.BackSide, fog: false, transparent: true, opacity: 0, depthWrite: false }));
     m.renderOrder = -10; m.visible = false; SC.add(m); return m;
   });
   const sg = new T3.BufferGeometry(), sp = new Float32Array(1600 * 3);
@@ -259,12 +273,15 @@ function makeScene() {
   warp = new T3.LineSegments(wg, new T3.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, blending: T3.AdditiveBlending, depthWrite: false, depthTest: false, fog: false }));
   warp.userData.d = Array.from({ length: wn }, () => ({ a: rnd() * TAU, r: 2.2 + rnd() * 6, z: -rnd() * 64, l: 3 + rnd() * 6 }));
   warp.frustumCulled = false; warp.visible = false; warp.renderOrder = 26; SC.add(warp);
+  /* a galaxy far below: in the cosmos it shows where down is, so on the far side of the string you hang upside down */
+  floorM = new T3.Mesh(new T3.PlaneGeometry(1300, 1300), new T3.MeshBasicMaterial({ map: gt, color: 0x8fd4ff, transparent: true, opacity: 0, blending: T3.AdditiveBlending, depthWrite: false, fog: false }));
+  floorM.rotation.x = -Math.PI / 2; floorM.renderOrder = -8; floorM.visible = false; floorM.frustumCulled = false; SC.add(floorM);
   makeHome(caustic);
   makeBloom();
 }
 
 /* ---------- Home: the picture on its own space, the cosmos behind the portal, light in the air ---------- */
-let picM = null, farM = null, hmotes = null;
+let picM = null, hmotes = null;
 function makeHome(caustic) {
   homeG = new T3.Group(); SC.add(homeG);
   DUM.position.copy(HC); DUM.up.set(0, 1, 0); DUM.lookAt(tmp.copy(HC).add(FWD)); HQ0.copy(DUM.quaternion);
@@ -280,13 +297,6 @@ function makeHome(caustic) {
   picM = new T3.Mesh(g, new T3.ShaderMaterial({ uniforms: { map: { value: tex('art/stream-clean.jpg') }, mask: { value: tex('art/home-mask.webp', false, true) }, caus: { value: caustic }, time: U.time, fade: { value: 1 } },
     vertexShader: PVS, fragmentShader: PFS, transparent: true, side: T3.DoubleSide }));
   picM.renderOrder = 1; picM.frustumCulled = false; homeG.add(picM);
-  /* the cosmos in the portal, far behind the arch */
-  const X0 = 0, Y0 = 0, X1 = 768, Y1 = 1000, DF = 300, fp = [];
-  [[X0, Y0], [X1, Y0], [X0, Y1], [X1, Y1]].forEach(q => { ray(q[0], q[1], dd).multiplyScalar(DF).add(HC); fp.push(dd.x, dd.y, dd.z); });
-  const fg = new T3.BufferGeometry(); fg.setAttribute('position', new T3.Float32BufferAttribute(fp, 3)); fg.setAttribute('uv', new T3.Float32BufferAttribute([0, 1, 1, 1, 0, 0, 1, 0], 2)); fg.setIndex([0, 2, 1, 1, 2, 3]);
-  farM = new T3.Mesh(fg, new T3.ShaderMaterial({ uniforms: { map: { value: tex('art/home-far.webp') }, time: U.time },
-    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: FFS, transparent: true, depthWrite: false, side: T3.DoubleSide }));
-  farM.renderOrder = -8; farM.frustumCulled = false; homeG.add(farM);
   /* light hanging in the air between you and the portal */
   const mp = [], mc = [], ms = [];
   for (let i = 0; i < 150; i++) {
@@ -361,13 +371,16 @@ function paint() {
 /* ---------- the world beyond the portal ---------- */
 const newB = () => ({ P: [], N: [], U: [], T: [], S: [], I: [] });
 /* a tube along points with frames (right, up): rings of segs+1 vertices */
-function tubeInto(B, pts, rs, us, rad, tint, sOf, segs) {
+function tubeInto(B, pts, rs, us, rad, tint, sOf, segs, flat) {
   const base = B.P.length / 3, n = pts.length;
   for (let i = 0; i < n; i++) {
-    const R = rad(i), t = tint(i), s = sOf(i), p = pts[i], r = rs[i], u = us[i];
+    const R = rad(i), t = tint(i), s = sOf(i), p = pts[i], r = rs[i], u = us[i], z = flat ? flat(i) : 0;
+    const Rw = lerp(R, FLAT.w, z), Rh = lerp(R, FLAT.h, z), up = R - Rh + FLAT.lift * z;    /* flat: wide and thin, its top where the round top was */
     for (let j = 0; j <= segs; j++) {
-      const a = j / segs * TAU, sa = Math.sin(a), ca = Math.cos(a), nx = r.x * sa + u.x * ca, ny = r.y * sa + u.y * ca, nz = r.z * sa + u.z * ca;
-      B.P.push(p.x + nx * R, p.y + ny * R, p.z + nz * R); B.N.push(nx, ny, nz); B.U.push(s / 3.6, j / segs * 4); B.T.push(t[0], t[1], t[2]); B.S.push(s);
+      const a = j / segs * TAU, sa = Math.sin(a), ca = Math.cos(a), ex = sa / Rw, ey = ca / Rh, el = Math.hypot(ex, ey), ns = ex / el, nc = ey / el;
+      const ox = sa * Rw, oy = ca * Rh + up;
+      B.P.push(p.x + r.x * ox + u.x * oy, p.y + r.y * ox + u.y * oy, p.z + r.z * ox + u.z * oy);
+      B.N.push(r.x * ns + u.x * nc, r.y * ns + u.y * nc, r.z * ns + u.z * nc); B.U.push(s / 3.6, j / segs * 4); B.T.push(t[0], t[1], t[2]); B.S.push(s);
     }
   }
   for (let i = 0; i < n - 1; i++) for (let j = 0; j < segs; j++) { const a = base + i * (segs + 1) + j, b = a + segs + 1; B.I.push(a, a + 1, b, b, a + 1, b + 1); }
@@ -391,9 +404,10 @@ function buildWorld() {
   clearWorld(); world = new T3.Group(); tubeG = new T3.Group(); SC.add(world); SC.add(tubeG);
   /* the main string and its soft glow: shown from the moment it rises out of his water */
   const B = newB(), H = newB(), sOf = i => i * DS;
-  tubeInto(B, C.pos, C.right, C.up, () => RS, i => tintAt(i * DS), sOf, 22);
+  U.flt.value.set(FLAT.s0, C.sp + 10);
+  tubeInto(B, C.pos, C.right, C.up, () => RS, i => tintAt(i * DS), sOf, 22, i => flatAt(i * DS));
   const ev = a => a.filter((_, i) => i % 2 === 0 || i === C.n - 1);
-  tubeInto(H, ev(C.pos), ev(C.right), ev(C.up), () => RS * 1.6, i => tintAt(Math.min(C.n - 1, i * 2) * DS), i => Math.min(C.n - 1, i * 2) * DS, 16);
+  tubeInto(H, ev(C.pos), ev(C.right), ev(C.up), () => RS * 1.6, i => tintAt(Math.min(C.n - 1, i * 2) * DS), i => Math.min(C.n - 1, i * 2) * DS, 16, i => flatAt(Math.min(C.n - 1, i * 2) * DS));
   meshB(B, mats.spine, 2, tubeG); meshB(H, mats.halo, 3, tubeG);
   /* the other strings */
   const SB = newB();
@@ -403,7 +417,7 @@ function buildWorld() {
     tubeInto(SB, pts, rs, us, i => rr[i], i => tintAt(ss[i]).map(c => c * .9), i => ss[i], 16);
   }
   if (SB.I.length) meshB(SB, mats.spine);
-  filaments(); decor(); content(); gates();
+  filaments(); decor(); windowDecor(); content(); gates();
 }
 /* other strands of the network, winding past in the distance, kept clear of the ride */
 function filaments() {
@@ -424,7 +438,7 @@ function filaments() {
       const r = new T3.Vector3().crossVectors(T, Math.abs(T.y) > .9 ? X1 : UPV).normalize(); rr.push(r); uu.push(new T3.Vector3().crossVectors(r, T));
     }
     const R = .7 + rnd() * 1.1, tn = ZONES[zoneAt(s0)].tint.map(c => c * .38);
-    tubeInto(B, pts, rr, uu, i => R * (.35 + .65 * Math.sin((i + 1) / (n + 1) * Math.PI)), () => tn, i => i * 3.4, 10);
+    tubeInto(B, pts, rr, uu, i => R * (.35 + .65 * Math.sin((i + 1) / (n + 1) * Math.PI)), () => tn, i => 1e4 + i * 3.4, 10);
   }
   meshB(B, mats.spine);
 }
@@ -432,9 +446,9 @@ function decor() {
   const gp = [], gc = [], s1 = C.sp + 12;
   /* cells of the body: big glowing honeycomb spheres, well off the strings */
   const cel = [];
-  for (let s = s1; s < C.len; s += 6 + rnd() * 12) {
+  for (let s = s1; s < C.len; s += 9 + rnd() * 15) {
     const z = zoneAt(s); if ((z === 3 && rnd() < .75) || (z !== 1 && rnd() < .4)) continue;
-    const r = 2.5 + rnd() * (z === 1 ? 10 : 6); cel.push({ s: s, ang: rnd() * TAU, dist: r + 16 + rnd() * 40, r: r });
+    const r = 2.5 + rnd() * (z === 1 ? 6 : 4.5); cel.push({ s: s, ang: rnd() * TAU, dist: r + 24 + rnd() * 46, r: r });
   }
   const cells = new T3.InstancedMesh(new T3.SphereGeometry(1, 20, 14), mats.cell, Math.max(1, cel.length)); cells.count = cel.length;
   cel.forEach((c, i) => { around(c.s, c.dist, c.ang, PV); QQ.setFromEuler(new T3.Euler(rnd() * 6, rnd() * 6, rnd() * 6)); M4.compose(PV, QQ, SV3.set(c.r, c.r, c.r)); cells.setMatrixAt(i, M4); });
@@ -489,6 +503,19 @@ function decor() {
     const f = frameAt(s + 160, F2), sp = new T3.Sprite(new T3.SpriteMaterial({ map: gt, transparent: true, depthWrite: false, blending: T3.AdditiveBlending, fog: false }));
     sp.position.copy(f.p).addScaledVector(f.r, (rnd() - .5) * 260).addScaledVector(f.u, (rnd() - .3) * 160).addScaledVector(f.d, 120); const z = 60 + rnd() * 60; sp.scale.set(z, z, 1); sp.material.rotation = rnd() * 6; world.add(sp);
   }
+}
+/* the view through the window from Home: his painting has glass planets, a spiral galaxy and a bright heart in the portal.
+   Here they are real, far out in the cosmos, kept clear of the string, and the ride flies past them. */
+function windowDecor() {
+  const d = V3(), clear = (p, r) => { for (let k = 0; k < 2; k++) for (let j = 0; j < Math.min(C.n, 420); j += 2) { const q = C.pos[j]; if (p.distanceTo(q) < r) p.sub(q).setLength(r).add(q); } return p; };
+  const at = (px, py, dist, o, r) => { ray(px, py, d).normalize(); o.position.copy(HC).addScaledVector(d, dist); clear(o.position, r); world.add(o); return o; };
+  const spr = (map, op, col) => new T3.Sprite(new T3.SpriteMaterial({ map: map, color: col || 0xffffff, transparent: true, opacity: op, depthWrite: false, blending: T3.AdditiveBlending, fog: false }));
+  const i0 = Math.round((C.sp + 60) / DS), h = spr(glowT, .7, 0xdff4ff); h.position.copy(C.pos[i0]).addScaledVector(C.dir[i0], 900); h.scale.set(75, 75, 1); world.add(h);
+  const g = at(505, 300, 520, spr(gt, .9), 0); g.scale.set(62, 62, 1); g.material.rotation = .5;
+  [[318, 420, 300, 16, 0, 1], [482, 505, 210, 10, 1, 0], [350, 330, 430, 18, 2, 1], [458, 365, 540, 11, 0, 0]].forEach(q => {
+    const p = at(q[0], q[1], q[2], spr(bt[q[4]], .9), q[3] / 2 + 13); p.scale.set(q[3], q[3], 1);
+    if (q[5]) { const ring = new T3.Mesh(new T3.TorusGeometry(q[3] * .74, q[3] * .012 + .08, 4, 64), mats.ringP); ring.position.copy(p.position); ring.rotation.set(1.2, .2, .35); world.add(ring); }
+  });
 }
 /* a glowing strand along points: a thin four-sided tube, merged into one mesh */
 function strand(pts, r0, cA, cB, P, CC, I) {
@@ -603,7 +630,7 @@ function growCells() {
 }
 
 /* ---------- Home: the app bubbles hang in the picture's space, placed as a phone screen ---------- */
-const RIDE = { back: 7.5, h: 4.6, ahead: 18, la: .5 }, LEAD = { h: 2.4, ahead: 14, la: .9 };
+const RIDE = { back: 9.5, h: 4.6, ahead: 18, la: .5 }, LEAD = { back: 7.5, h: 2.4, ahead: 14, la: .9 };   /* LEAD.back: the launch, before the camera trails */
 const camK = () => ease(clamp((G.s - C.sp - 6) / 45, 0, 1));   /* 0 inside his picture, 1 out in the cosmos */
 let BB = [], vw = 1, vh = 1;
 const homeFov = () => 2 * Math.atan(Math.max(Math.tan(20 * Math.PI / 180), .965 * Math.min(PIC.cy / PIC.f, PIC.cx / PIC.f / (vw / vh)))) * 180 / Math.PI;   /* a hair inside the picture, so breathing never shows its edge */
@@ -717,8 +744,9 @@ function setHome(keepFly) {
     cruise: V0, energy: 25, boostOn: false, fov: homeFov(), camP: new T3.Vector3(), pet: 0, portal: false, hints: {}, hl: [], hintT: 0, hintOff: 0 };
   BB.forEach(b => { b.sp.position.copy(b.home); b.sp.material.opacity = 1; b.sp.visible = true; b.app = keepFly ? -1 : 0; b.fly = null; });
   skies.forEach((m, i) => { if (m) { m.material.opacity = i ? 0 : 1; m.visible = !i; } });
-  homeG.visible = true; world.visible = false; tubeG.visible = false; stars.visible = true; aimS.visible = false; warp.visible = false;
-  picM.material.uniforms.fade.value = 1; jglow.material.opacity = .4; U.grow.value = S0 - 2;
+  homeG.visible = true; world.visible = true; tubeG.visible = true; stars.visible = true; aimS.visible = false; warp.visible = false;
+  picM.material.uniforms.fade.value = 1; jglow.material.opacity = .4; U.gs.value = S0; U.grow.value = S0; U.gEnd.value = C.sp + 2;
+  floorM.visible = false; floorM.material.opacity = 0;
   SC.fog.color.copy(fogC[0]); BL.k = .4; BL.vg = .25; BL.comp.uniforms.fl.value = 0; CAM.fov = homeFov(); CAM.updateProjectionMatrix();
   homeCam(0, CAM.position, CAM.quaternion); jelHome(0, 0);
   if (!keepFly) W.classList.remove('fly');
@@ -766,7 +794,7 @@ function launch() {
   G.mode = 'launch'; G.lt = 0; G.s = S0; G.th = 0; G.k = 0; G.air = null; G.v = 0; G.ip = 0;
   W.classList.add('fly'); RUN.classList.add('ready'); END.classList.remove('on'); HINT.style.opacity = 0; setScore(); PROG.style.width = '0%'; COMBO.classList.remove('on');
   homeCam(G.t, G.hp = new T3.Vector3(), G.hq = new T3.Quaternion()); G.fov0 = CAM.fov;
-  tubeG.visible = true; U.grow.value = S0 - 2;
+  U.gs.value = S0; U.grow.value = S0;
   BB.forEach(b => {
     if (!b.sp.visible || b.app < 0) { b.sp.visible = false; return; }
     b.fly = { v: tmp.subVectors(b.sp.position, JHOME).setLength(5 + rnd() * 4).add(V3((rnd() - .5) * 2, 1 + rnd() * 2, 2)).clone(), t: 0 };
@@ -775,11 +803,8 @@ function launch() {
   pop(jel.position, 24, GO);
 }
 const LT = () => L.RM ? .8 : 1.5;
-/* through the portal: a flash of light, his picture stays behind and the cosmos opens all round */
-function portal() {
-  G.portal = true; homeG.visible = false; world.visible = true; stars.visible = true; U.grow.value = C.len + 10;
-  BL.comp.uniforms.fl.value = L.RM ? .2 : .45; shake = Math.max(shake, .25);
-}
+/* through the window: his picture is behind you now, so it is put away; nothing in view changes */
+function portal() { G.portal = true; homeG.visible = false; U.gs.value = -10; U.grow.value = C.len + 10; }
 const CP = new T3.Vector3(), CQ = new T3.Quaternion(), F = {};
 function step(dt) {
   G.t += dt;
@@ -787,8 +812,8 @@ function step(dt) {
   if (G.mode === 'launch') {
     G.lt += dt; const u = clamp(G.lt / LT(), 0, 1), e = ease5(u);
     G.v = V0 * ease(Math.min(1, u * 1.15)); G.s += G.v * dt;
-    U.grow.value = Math.max(U.grow.value, S0 + 2 + 280 * ease(Math.min(1, u * 1.4)));
-    frameAt(G.s, F); const ck = camK(); rideCam(RIDE.back, lerp(LEAD.h, RIDE.h, ck), lerp(LEAD.ahead, RIDE.ahead, ck), lerp(LEAD.la, RIDE.la, ck), CP, CQ);
+    U.grow.value = Math.max(U.grow.value, S0 + 2 + 280 * ease(Math.min(1, u * 1.4))); U.gs.value = Math.min(U.gs.value, S0 - 20 * ease(Math.min(1, u * 2.2)));
+    frameAt(G.s, F); const ck = camK(); rideCam(LEAD.back, lerp(LEAD.h, RIDE.h, ck), lerp(LEAD.ahead, RIDE.ahead, ck), lerp(LEAD.la, RIDE.la, ck), CP, CQ);
     CAM.position.lerpVectors(G.hp, CP, e); CAM.quaternion.copy(G.hq).slerp(CQ, e);
     jellyAt(G.s, JP); jel.position.copy(JP);
     const wake = u < .18 ? Math.sin(u / .18 * Math.PI) * .08 : 0, h = lerp(JHH, 2.3, e);
@@ -801,14 +826,15 @@ function step(dt) {
     });
     G.fov = lerp(G.fov0, 70, e); CAM.fov = G.fov; CAM.updateProjectionMatrix();
     BL.k = lerp(.4, BLOOM, e); BL.vg = lerp(.25, .55, e);
-    if (!G.portal && CAM.position.z < -PIC.za + .5) portal();
+    if (!G.portal && CAM.position.z < -PIC.za - 2) portal();
     if (u >= 1) { G.mode = 'ride'; G.t = 0; G.camP.copy(CAM.position); hint('Swipe left or right to steer', 2.6); }
     world3(dt, 0); return;
   }
   const fr = frameAt(G.s, F), ride = G.mode === 'ride';
   hintTick();
   if (ride && !G.leaving) {
-    if (!G.air || G.air.hop) G.th = wrapA(G.th + drag.dx * 5.6 + key.dx * dt * 3.4);
+    const free = sstep(C.sp - 4, C.sp + 22, G.s);   /* on his flat stream you ride straight; past the window, all the way round */
+    if (!G.air || G.air.hop) G.th = wrapA(G.th * (1 - (1 - free) * Math.min(1, dt * 6)) + (drag.dx * 5.6 + key.dx * dt * 3.4) * free);
     drag.dx = 0;
     G.cruise = clamp(G.cruise + key.dy * dt * 24, VMIN, VMAX);
     const boost = (hold.n > 0 || key.b) && G.energy > .5;
@@ -836,14 +862,15 @@ function step(dt) {
   jel.material.opacity = G.hitT > 0 ? .55 + .45 * Math.cos(G.hitT * 40) : 1;
   /* the camera rides behind, rolling with you round the string; at the end it swings round in front */
   const sw = G.mode === 'end' ? ease(Math.min(1, G.endT / 1.5)) : 0, fast = clamp((G.v - V0) / 50, 0, 1);
-  const ck = camK(); rideCam(lerp(RIDE.back + fast * 2.5, -9, sw), lerp(lerp(LEAD.h, RIDE.h, ck), 1.9, sw) + Math.sin(sw * Math.PI) * 2.4, lerp(lerp(LEAD.ahead, RIDE.ahead, ck), 0, sw), lerp(lerp(LEAD.la, RIDE.la, ck), 1.4, sw), CP, CQ);
-  G.camP.lerp(CP, 1 - Math.exp(-dt * 12)); CAM.position.copy(G.camP);
+  const ck = camK(); rideCam(lerp(RIDE.back + fast * 1.2, -9, sw), lerp(lerp(LEAD.h, RIDE.h, ck), 1.9, sw) + Math.sin(sw * Math.PI) * 2.4, lerp(lerp(LEAD.ahead, RIDE.ahead, ck), 0, sw), lerp(lerp(LEAD.la, RIDE.la, ck), 1.4, sw), CP, CQ);
+  if (G.jp0) G.camP.add(tmp.subVectors(JP, G.jp0)); else G.jp0 = new T3.Vector3();   /* carried along with the jelly: no lag that grows with speed */
+  G.jp0.copy(JP); G.camP.lerp(CP, 1 - Math.exp(-dt * 12)); CAM.position.copy(G.camP);
   if (shake > 0) { CAM.position.addScaledVector(tmp.set(rnd() - .5, rnd() - .5, rnd() - .5), shake * .5); shake = Math.max(0, shake - dt * 2.2); }
   CAM.quaternion.slerp(CQ, 1 - Math.exp(-dt * (G.air && !G.air.hop ? 9 : 14)));
   const fov = L.RM ? 70 : clamp(58 + G.v * .45, 66, 92); G.fov = lerp(G.fov, fov, Math.min(1, dt * 3)); CAM.fov = G.fov; CAM.updateProjectionMatrix();
-  BL.k = lerp(BL.k, G.mode === 'end' ? BLOOM * .3 : BLOOM + fast * .25, Math.min(1, dt * 2)); BL.vg = .55;
+  BL.k = lerp(BL.k, G.mode === 'end' ? BLOOM * .3 : BLOOM + fast * .1, Math.min(1, dt * 2)); BL.vg = .55;
   aimTick(); warpTick(dt, L.RM ? 0 : clamp((G.v - 42) / 30, 0, 1));
-  if (!G.portal && CAM.position.z < -PIC.za + .5) portal();
+  if (!G.portal && CAM.position.z < -PIC.za - 2) portal();
   world3(dt, zoneAt(G.s));
 }
 /* the ring that shows where a jump would land */
@@ -934,6 +961,9 @@ function world3(dt, z) {
   skies.forEach((m, i) => { if (!m) return; const mt = m.material; mt.opacity += ((i === z ? 1 : 0) - mt.opacity) * f; m.visible = mt.opacity > .01; m.position.copy(CAM.position); });
   SC.fog.color.lerp(fogC[z], f); U.fogC.value.copy(SC.fog.color); U.fogN.value = SC.fog.near; U.fogF.value = SC.fog.far;
   stars.position.copy(CAM.position);
+  const fo = G && G.portal ? .42 : 0, fm = floorM.material; fm.opacity += (fo - fm.opacity) * Math.min(1, dt * 1.2); floorM.visible = fm.opacity > .01;
+  tmp.set(0, 0, -1).applyQuaternion(CAM.quaternion); tmp.y = 0; if (tmp.lengthSq() > 1e-4) floorD.lerp(tmp.normalize(), Math.min(1, dt * .5)).normalize();
+  floorM.position.set(CAM.position.x + floorD.x * 650, CAM.position.y - 300, CAM.position.z + floorD.z * 650); floorM.rotation.z += dt * .006;
   U.time.value += dt;
   draw();
 }

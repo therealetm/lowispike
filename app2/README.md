@@ -23,9 +23,9 @@ anywhere else a bridged app opens a landing page with a link out. `L.liveUrl` as
 | `js/apps.js` | bridge to the working apps, landing page, live frame |
 | `js/native-a.js` | Gap, Water, Companion, Shop |
 | `js/native-b.js` | Sleep (night mode), PMOS, Spike Camera (food name) |
-| `js/surf.js` | the world: one live three.js scene. Home is his picture projected onto its own depth (ground, tunnel, portal) with the far cosmos behind; the ride runs along strings of his water (jumps between strings, bad cells, swipe speed, hold the jelly to fly fast, energy, stars) |
+| `js/surf.js` | the world: one live three.js scene. Home is his picture projected onto its own depth (ground, tunnel, portal); the portal is a window into the ride's own cosmos; the ride runs along strings of his water (jumps between strings, bad cells, swipe speed, hold the jelly to fly fast, energy, stars) |
 | `vendor/three.min.js` | three.js r160 (MIT, `three.LICENSE`); do not hand-edit |
-| `art/` | `stream-clean` (his stream picture, the 3D Home), `home-mask` (where its water flows, where it sparkles, the portal opening), `home-far` (its upper half, laid far behind the portal as the cosmos), plate (the fallback Home), jelly, glass bubbles, galaxy; the ride's skies (`sky-cosmos`, `sky-core`, `sky-trail`), the water (`caustic`) and cells (`cell`), all cut from Emmanuel's pictures (`bark`, `comb`, `sky-depart` are unused now) |
+| `art/` | `stream-clean` (his stream picture, the 3D Home), `home-mask` (where its water flows, where it sparkles, the portal opening), `liquid` (the water the strings are made of, cut seamless from his liquid picture), plate (the fallback Home), jelly, glass bubbles, galaxy; the ride's skies (`sky-cosmos`, `sky-core`, `sky-trail`), the water (`caustic`) and cells (`cell`), all cut from Emmanuel's pictures (`bark`, `comb`, `sky-depart` are unused now) |
 | `data/` | 142 everyday foods, 7 organ lessons (from the old app's data) |
 
 ## Rules kept from the old app
@@ -87,14 +87,27 @@ route already handle both kinds.
   string ... Our version has more strings of water"; "make it longer"; "it begins from this perspective in the image ... the
   beginning of our game is our wallpaper, which is also where the interface lives in"). Home is his exact picture, laid onto
   its own depth (the ground, the tunnel walls, the arch with the portal), so the view breathes in 3D: the camera drifts, his
-  water ripples, the sparkles twinkle, the cosmos behind the portal turns slowly, motes drift, the jelly stands on his stream.
+  water ripples, the sparkles twinkle, motes drift, the jelly stands on his stream.
   The glass bubbles sit round the portal and the stream, never on them. Tap the jelly: his stream rises into a string of water
-  under it, the camera dives low through the tunnel and the portal (a soft flash) into the cosmos. The ride is about 3.5 km of
+  under it, the camera dives low through the tunnel and the portal into the cosmos (the window and the liquid: next entry). The ride is about 3.5 km of
   water strings: side strings branch off, braid round the main one and flow back; tap to jump to the string above you (the
   world rolls over), or to hop over a bad cell when no string is there. Bad cells grow out of the water ahead of you and slow
   you down. Swipe up for more speed, down for less; swipe sideways to steer round the string. Hold the jelly to fly fast; the
   more energy you caught (light, gold, glass bubbles), the faster and the longer; flying fast smashes bad cells. Light stays
   capped at 40 a day. With reduced motion Home is a still picture, the launch is short, no speed lines, no shake.
+- The portal is a window, and the strings are his liquid (6 Dec 2026, Emmanuel, from his phone, with two pictures of glowing
+  liquid: "the background disappears all of a sudden out of nowhere ... the cut out can just be a window to the game so that the
+  transition seamless"; "it's not fluid ... Look at the liquid in our image. You should have just expanded on that"; "in the outer
+  galaxy ... we can now slide around it full circle ... when they're on the other side ... that they're actually on their head").
+  The cut-out portal shows the ride's own cosmos from Home on: the real sky, the planets and galaxy his painting has there, and
+  the string flowing away into the bright heart of the portal. Nothing is swapped or hidden while you can see it and there is no
+  flash: you fly through the window and the picture is put away once it is behind you. The strings are made of his liquid
+  (`art/liquid.webp`, cut seamless from his picture): see-through water with light threads and gold veins that flow along, a
+  rippling surface, sparkles. At the launch his stream comes alive under the jelly: the liquid spreads from under it, runs flat
+  along his painted stream, lifts and goes through the window, and rounds out into a string past it. On his stream you ride
+  straight; past the window you can slide all the way round the string. A galaxy glows far below in the cosmos, so on the far
+  side of the string it hangs over your head and you feel upside down. Up close, his picture is blurred softly instead of
+  showing its pixels.
 - Glass like Apple's lock screen (6 Dec 2026, from Emmanuel's wallpaper screenshots). Tap empty space on Home for the wallpaper
   view: the date, a big glass clock, and two rings like phone widgets (Gap and Water, symbol and number only). Chips, cards and
   sheets are lighter, more saturated glass with a bright top rim, so the world glows through. A web app cannot add real iPhone

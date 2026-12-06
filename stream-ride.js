@@ -24,10 +24,13 @@ const lang = () => { try { return ((W.LowiLang && W.LowiLang.get && W.LowiLang.g
 const T = (en, de, es) => ({ de, es })[lang()] || en;
 const RMq = W.matchMedia ? W.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 const RM = () => !!RMq.matches;
+/* the ride's sound (stream-ride-sound.js, 6 Dec 2026 "My game is on mute. I want sounds"): every call is safe without it */
+const SND = (k, a, b) => { try { const s = W.LowiRideSound; if (s && typeof s[k] === 'function') return s[k](a, b); } catch (e) { } return null; };
 function texts() {
   return {
     name: T('Stream ride', 'Stromfahrt', 'Viaje por la corriente'),
     close: T('Close', 'Schließen', 'Cerrar'),
+    sound: T('Sound', 'Ton', 'Sonido'),
     steer: T('Swipe left or right to steer', 'Wisch nach links oder rechts zum Lenken', 'Desliza a la izquierda o a la derecha para girar'),
     speed: T('Swipe up to go faster, down to go slower', 'Nach oben wischen: schneller, nach unten: langsamer', 'Desliza hacia arriba para ir más rápido y hacia abajo para frenar'),
     cell: T('Tap to jump over the red cells', 'Tippen, um über die roten Zellen zu springen', 'Toca para saltar las células rojas'),
@@ -48,7 +51,8 @@ const ICON = {
   light: '<svg class="lr-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c.7 5.2 3.6 8.4 9.5 9.5-5.9 1.1-8.8 4.3-9.5 9.5-.7-5.2-3.6-8.4-9.5-9.5 5.9-1.1 8.8-4.3 9.5-9.5z"/></svg>',
   star: on => '<svg class="lr-ic' + (on ? ' on' : '') + '" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.6 5.5 6 .8-4.4 4.1 1.1 5.9L12 16.6l-5.3 2.9 1.1-5.9L3.4 9.5l6-.8z"/></svg>',
   x: '<svg class="lr-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
-  bolt: '<svg class="lr-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2.5L5.5 13.5h5.5l-1 8 8-11.5h-5.5z"/></svg>'
+  bolt: '<svg class="lr-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2.5L5.5 13.5h5.5l-1 8 8-11.5h-5.5z"/></svg>',
+  snd: '<svg class="lr-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="lr-w" d="M15.5 9a4 4 0 0 1 0 6M18.2 6.4a7.6 7.6 0 0 1 0 11.2"/><path class="lr-m" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>'
 };
 
 /* ---------- the art: decoded on the first touch of the companion (not before: the skies are big), dropped a minute after the ride ---------- */
@@ -91,7 +95,7 @@ function ui() {
   const r = D.createElement('div'); r.id = 'lwRide'; r.hidden = true; r.setAttribute('aria-hidden', 'true');
   r.setAttribute('role', 'dialog'); r.setAttribute('aria-modal', 'true');
   r.innerHTML = '<div class="lr-gl"></div><div class="lr-hurt"></div>' +
-    '<div class="lr-hud"><button type="button" class="lr-x">' + ICON.x + '</button><div class="lr-prog" aria-hidden="true"><i></i></div><div class="lr-chip lr-score"></div></div>' +
+    '<div class="lr-hud"><button type="button" class="lr-x">' + ICON.x + '</button><div class="lr-prog" aria-hidden="true"><i></i></div><div class="lr-chip lr-score"></div><button type="button" class="lr-snd" data-no-bx aria-pressed="true">' + ICON.snd + '</button></div>' +
     '<div class="lr-chip lr-energy" aria-hidden="true">' + ICON.bolt + '<i><b></b></i></div><div class="lr-chip lr-combo" aria-hidden="true"></div>' +
     '<div class="lr-hint" role="status" aria-live="polite"></div>' +
     '<div class="lr-end" role="group"><div class="lr-stars" role="img"></div><div class="lr-sub lr-cap"></div><div class="lr-big"></div><p class="lr-sub lr-endt"></p>' +
@@ -100,12 +104,14 @@ function ui() {
   D.body.appendChild(r);
   const q = s => r.querySelector(s);
   UI = { root: r, gl: q('.lr-gl'), hurt: q('.lr-hurt'), x: q('.lr-x'), prog: q('.lr-prog i'), score: q('.lr-score'), energy: q('.lr-energy'), combo: q('.lr-combo'),
-    hint: q('.lr-hint'), end: q('.lr-end'), stars: q('.lr-stars'), cap: q('.lr-cap'), endN: q('.lr-big'), endT: q('.lr-endt'), back: q('.lr-back'), again: q('.lr-again'), flash: q('.lr-flash') };
+    hint: q('.lr-hint'), end: q('.lr-end'), stars: q('.lr-stars'), cap: q('.lr-cap'), endN: q('.lr-big'), endT: q('.lr-endt'), back: q('.lr-back'), again: q('.lr-again'), flash: q('.lr-flash'), snd: q('.lr-snd') };
   /* the X is the app's one close button (bottom-close.js stands in for it and presses it); the end card keeps its own two pills */
   UI.x.addEventListener('click', e => { e.stopPropagation(); if (R && R.on()) { if (!R.closeX()) exit(); } });
   UI.back.addEventListener('click', e => { e.stopPropagation(); exit(); });
   UI.again.addEventListener('click', e => { e.stopPropagation(); if (R && R.on()) R.again(); });
-  r.addEventListener('pointerdown', e => { if (R && R.on()) R.down(e); });
+  /* the speaker: sound on or off, remembered (stream-ride-sound.js); a tap, so iOS lets it start the sound right here */
+  UI.snd.addEventListener('click', e => { e.stopPropagation(); SND('setOn', !SND('on')); sndPaint(); });
+  r.addEventListener('pointerdown', e => { if (R && R.on()) { SND('wake'); R.down(e); } });
   r.addEventListener('pointermove', e => { if (R && R.on()) R.move(e); });
   r.addEventListener('pointerup', e => { if (R && R.on()) R.up(e); });
   r.addEventListener('pointercancel', e => { if (R && R.on()) R.up(e); });
@@ -116,7 +122,9 @@ function words() {
   TX = texts(); const u = ui();
   u.root.setAttribute('aria-label', TX.name); u.x.setAttribute('aria-label', TX.close); u.end.setAttribute('aria-label', TX.done);
   u.cap.textContent = TX.caught; u.back.textContent = TX.back; u.again.textContent = TX.again;
+  u.snd.setAttribute('aria-label', TX.sound); sndPaint();
 }
+function sndPaint() { if (!UI) return; const on = !!SND('on'); UI.snd.setAttribute('aria-pressed', on ? 'true' : 'false'); UI.snd.classList.toggle('off', !on); }
 
 /* ---------- the ride itself, made once per renderer (the mockup's world, unchanged where it can be) ---------- */
 function make(T3, R3, el, hooks) {
@@ -798,14 +806,14 @@ function startJump(j) {
 function jump() {
   if (!G || G.mode !== 'ride' || G.air || G.leaving) return;
   const j = jumpTarget();
-  if (j < 0) { G.air = { hop: true, t: 0, h: 0 }; return; }
-  startJump(j); G.jumps++;
+  if (j < 0) { G.air = { hop: true, t: 0, h: 0 }; SND('hop'); return; }
+  startJump(j); G.jumps++; SND('jump');
 }
 function airTick(dt) {
   const a = G.air; if (!a) return;
   a.t += dt;
   if (a.hop) { a.h = Math.max(0, 11.5 * a.t - 18 * a.t * a.t); if (a.t > .64) G.air = null; }
-  else if (a.t >= a.T) { G.k = a.j; G.th = wrapA(a.th1); G.air = null; shake = Math.max(shake, .18); pop(jel.position, 16, CY, tmpN.copy(F.d).multiplyScalar(G.v * .8)); }
+  else if (a.t >= a.T) { G.k = a.j; G.th = wrapA(a.th1); G.air = null; shake = Math.max(shake, .18); SND('land'); pop(jel.position, 16, CY, tmpN.copy(F.d).multiplyScalar(G.v * .8)); }
 }
 
 /* ---------- state ---------- */
@@ -868,7 +876,7 @@ function launch(spots) {
 
 const LT = () => RM() ? .8 : 1.5;
 /* through the window: his picture is behind you now, so it is put away; nothing in view changes */
-function portal() { G.portal = true; homeG.visible = false; U.gs.value = -10; U.grow.value = C.len + 10; }
+function portal() { G.portal = true; homeG.visible = false; U.gs.value = -10; U.grow.value = C.len + 10; SND('portal'); }
 const CP = new T3.Vector3(), CQ = new T3.Quaternion(), F = {};
 function step(dt) {
   G.t += dt;
@@ -961,13 +969,13 @@ function touch(s0, s1) {
     if (it.t === 'x') {
       if (it.s >= s0 - .7 && it.s <= s1 + .7 && da < .38 && h < 1.25 && G.hitT <= 0) hit(it);
     } else if (it.s >= s0 - 1.2 && h < 1.1) {
-      if (it.t === 'p') { if (da < .5) { it.got = true; G.pad = 1.8; shake = .25; pop(jel.position, 22, GO, tmpN.copy(F.d).multiplyScalar(G.v)); } }
+      if (it.t === 'p') { if (da < .5) { it.got = true; G.pad = 1.8; shake = .25; SND('pad'); pop(jel.position, 22, GO, tmpN.copy(F.d).multiplyScalar(G.v)); } }
       else if (da < .42) catchIt(it);
     }
   }
 }
 function catchIt(it) {
-  it.got = true; G.combo++;
+  it.got = true; G.combo++; SND('catch', it.t, G.combo);
   const m = G.combo >= 24 ? 3 : G.combo >= 10 ? 2 : 1;
   if (m !== G.mult) { G.mult = m; COMBO.textContent = '×' + m; COMBO.classList.toggle('on', m > 1); COMBO.classList.remove('pump'); void COMBO.offsetWidth; COMBO.classList.add('pump'); }
   if (it.t === 'b') { G.score += 5 * m; G.energy = Math.min(100, G.energy + 16); it.sp.visible = false; pop(it.sp.position, 40, GO, tmpN.copy(F.d).multiplyScalar(G.v * .8)); shake = .2; }
@@ -981,8 +989,8 @@ function hit(it) {
   it.got = true;
   cellM.setMatrixAt(it.ci, M4.makeScale(0, 0, 0)); cellM.instanceMatrix.needsUpdate = true;
   const ga = cellGlow.geometry.attributes.position; tmp.fromBufferAttribute(ga, it.ci); ga.setXYZ(it.ci, 0, -9999, 0); ga.needsUpdate = true;
-  if (G.boostOn || G.pad > 0) { G.score += 1; setScore(); pop(tmp, 34, RE, tmpN.copy(F.d).multiplyScalar(G.v * .7)); shake = Math.max(shake, .3); return; }   /* flying fast you smash straight through */
-  G.hits++; G.combo = 0; G.v *= .5; G.hitT = .9; shake = RM() ? .15 : .7;
+  if (G.boostOn || G.pad > 0) { G.score += 1; setScore(); SND('hit', true); pop(tmp, 34, RE, tmpN.copy(F.d).multiplyScalar(G.v * .7)); shake = Math.max(shake, .3); return; }   /* flying fast you smash straight through */
+  G.hits++; G.combo = 0; G.v *= .5; G.hitT = .9; shake = RM() ? .15 : .7; SND('hit', false);
   if (G.mult > 1) { G.mult = 1; COMBO.classList.remove('on'); }
   pop(tmp, 34, RE);
   HURT.classList.add('on'); setTimeout(() => HURT.classList.remove('on'), 90);
@@ -1019,6 +1027,7 @@ function world3(dt, z) {
   const f = Math.min(1, dt * 1.1);
   skies.forEach((m, i) => { if (!m) return; const mt = m.material; mt.opacity += ((i === z ? 1 : 0) - mt.opacity) * f; m.visible = mt.opacity > .01; m.position.copy(CAM.position); });
   SC.fog.color.lerp(fogC[z], f); U.fogC.value.copy(SC.fog.color); U.fogN.value = SC.fog.near; U.fogF.value = SC.fog.far;
+  SND('zone', z); if (G) SND('tick', G.v, G.boostOn);
   stars.position.copy(CAM.position);
   const fo = G && G.portal ? .42 : 0, fm = floorM.material; fm.opacity += (fo - fm.opacity) * Math.min(1, dt * 1.2); floorM.visible = fm.opacity > .01;
   tmp.set(0, 0, -1).applyQuaternion(CAM.quaternion); tmp.y = 0; if (tmp.lengthSq() > 1e-4) floorD.lerp(tmp.normalize(), Math.min(1, dt * .5)).normalize();
@@ -1030,7 +1039,7 @@ function finish() {
   if (G.air && !G.air.hop) { G.k = G.air.j; G.th = wrapA(G.air.th1); }
   G.air = null; G.mode = 'end'; G.endT = 0; G.endS = G.s; G.boostOn = false; pop(jel.position, 90, GO); shake = .5; HINT.style.opacity = 0; G.hl = []; aimS.visible = false;
   const r = G.total ? G.got / G.total : 0, st = 1 + (r >= .5 ? 1 : 0) + (r >= .8 && G.hits <= 2 ? 1 : 0);
-  el.stars.innerHTML = [0, 1, 2].map(i => ICON.star(i < st)).join('');
+  el.stars.innerHTML = [0, 1, 2].map(i => ICON.star(i < st)).join(''); SND('finish', st);
   el.stars.setAttribute('aria-label', TX.stars(st));
   el.endN.innerHTML = ICON.light + '<span>' + G.score + '</span>';
   el.endT.textContent = st >= 3 ? TX.great : st === 2 ? TX.good : TX.more;
@@ -1175,6 +1184,7 @@ function tap() {
   const b = D.querySelector('#spBubble .tmg-plant') || D.getElementById('spBubble'), r = b && b.getBoundingClientRect();
   if (!r || r.width < 4 || r.height < 4) return false;
   busy = true; H.classList.add('lr-wait');
+  SND('prime');   /* inside the tap: iOS lets the ride's sound start */
   const from = { x: r.left + r.width / 2, y: r.top + r.height / 2, h: Math.max(r.height, r.width / (260 / 310)), spots: spots() };
   prepare().then(ok => {
     H.classList.remove('lr-wait');
@@ -1192,7 +1202,7 @@ function begin(from) {
     R.lendTo(l); clearTimeout(freeT);
     if (jelCv) R.setJelly(jelCv);
     u.root.hidden = false; u.root.removeAttribute('aria-hidden'); u.root.classList.remove('lr-out'); H.classList.add('lr-on');
-    R.start(from);
+    R.start(from); SND('start', 0); sndPaint();
     try { u.x.focus({ preventScroll: true }); } catch (e) { }
   } catch (e) {
     try { console.warn('stream ride', e); } catch (x) { }
@@ -1205,7 +1215,7 @@ function begin(from) {
 /* back Home through the light: the canvas goes home first, then the light fades and Home is there as it was */
 function exit() {
   if (!R || !R.on() || leaving) return;
-  leaving = true; const u = ui();
+  leaving = true; const u = ui(); SND('stop');
   u.root.setAttribute('aria-hidden', 'true'); u.end.classList.remove('on');
   u.flash.classList.toggle('dark', RM()); u.flash.classList.add('on');
   setTimeout(() => {
@@ -1218,7 +1228,7 @@ function exit() {
 }
 /* the graphics context went away mid-ride: no goodbye, Home takes over at once and the ride is built again next time */
 function lostIt() {
-  const u = ui();
+  const u = ui(); SND('stop');
   try { R.stop(); } catch (e) { }
   try { const a = w3(); if (a && a.unlend) a.unlend(); } catch (e) { }
   u.root.hidden = true; u.root.setAttribute('aria-hidden', 'true'); u.root.classList.remove('lr-out'); H.classList.remove('lr-on');
@@ -1227,7 +1237,7 @@ function lostIt() {
 /* a minute after the ride nothing of it is kept (pictures, models, glow buffers): Home has the memory again */
 function freeLater() {
   clearTimeout(freeT);
-  freeT = setTimeout(() => { if (R && !R.on() && !leaving) { try { R.dispose(); } catch (e) { } R = null; IMG = {}; imgsP = null; } }, 60000);
+  freeT = setTimeout(() => { if (R && !R.on() && !leaving) { try { R.dispose(); } catch (e) { } R = null; IMG = {}; imgsP = null; SND('dispose'); } }, 60000);
 }
 D.addEventListener('pointerdown', e => { const t = e.target; if (t && t.closest && t.closest('#spBubble') && canRide()) prepare(); }, { capture: true, passive: true });
 W.addEventListener('keydown', e => { if (R && R.on() && !leaving) R.keyDown(e); }, true);

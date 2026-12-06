@@ -41,6 +41,18 @@ To rebuild a bridged app: set `kind: 'native'` on its `L.APPS` entry, add `L.mod
 script (load it before `runner.js`), keep `liveFeat` for the pieces that still bridge. Navigation, back button and the `live-<id>`
 route already handle both kinds.
 
+## Decisions (6 Dec 2026, Emmanuel)
+- One repo for now. The new app lives in `app2/`; the old front-end code is not copied. The old app is the spec (its backend,
+  data, rules and what each screen does); every screen is rebuilt fresh in this design. A private repo can be split off any time.
+- Bridged apps are a stopgap, not the new app. Rebuild natively in this order: Kitchen Hub, Workout Lab, FHP, then BeHealthy,
+  My Store, DAC, Studio (these lean on the backend).
+- The game is the world, not a bubble. No Play bubble: tap the jelly, it wakes, and you steer it through the world; the app
+  bubbles are cells you swim into; the tunnel mouth leads into the run. This needs new art, because the jelly is painted into
+  the picture and cannot move without leaving a ghost: (a) the scene without jelly and bubbles, high resolution, (b) the jelly
+  alone, (c) more places down the stream.
+- Home must look more high-quality than a single picture: better art first, then motion. Higgsfield is connected but the
+  balance is 0 credits (about 0.75 per image); Gemini also works for the pictures.
+
 ## Not done yet
 Sign-in and cloud sync (same Supabase later), payments, German and Spanish, migration of the old app's data (`lowispike.v2`,
 kitchen and move keys), reminders, a physical-device run (Android and iPhone), a visual pass with reduced motion on.

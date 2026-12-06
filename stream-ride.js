@@ -717,7 +717,10 @@ function enterView() {
   if (!G.hints.view) { G.hints.view = 1; hint(TX.view, 3, 'view'); }
   return true;
 }
-function leaveView() { if (G && G.vw && G.vw.ph !== 'in') { G.vw.ph = 'in'; hintsDrop(); SND('land'); } }
+function leaveView() { viewAsk = 0; if (G && G.vw && G.vw.ph !== 'in') { G.vw.ph = 'in'; hintsDrop(); SND('land'); } }
+/* a pinch or scroll out mid-jump, in the launch or while she is pulled is not lost: it opens the galaxy as soon as it can */
+let viewAsk = 0;
+function askView() { if (enterView()) { viewAsk = 0; return true; } if (G && !G.leaving && G.mode !== 'end' && G.mode !== 'home') viewAsk = performance.now() + 1600; return false; }
 function viewTick(dt) {
   const V = G.vw;
   if (V.ph === 'out') { V.t = Math.min(1, V.t + dt / VIEW.out); if (V.t >= 1) V.ph = 'orbit'; }
@@ -735,11 +738,12 @@ function viewTick(dt) {
   const k = ease(clamp((V.t - .3) / .7, 0, 1));
   vdots.visible = vyou.visible = k > .01; vdots.material.opacity = k * .55; vyou.material.opacity = k * (.85 + .15 * Math.sin(G.t * 2.4)); vyou.scale.setScalar(.05);
   BL.k = lerp(BLOOM, .5, e); BL.vg = lerp(.55, .3, e);
+  if (!G.portal) homeG.visible = V.t < .3;   /* his Home picture, before she is through its window, would be a dark shape far away */
   warpTick(dt, 0);
   if (V.ph === 'in' && V.t <= 0) {   /* back with her, exactly as she was */
     G.mode = V.from; G.v = V.v; G.vw = null; G.camP.copy(V.P0); CAM.position.copy(V.P0); CAM.quaternion.copy(V.Q0);
     CAM.near = .1; CAM.far = 3000; CAM.fov = G.fov = V.fov0; CAM.updateProjectionMatrix();
-    vdots.visible = vyou.visible = false; RUN.classList.remove('lr-view');
+    vdots.visible = vyou.visible = false; RUN.classList.remove('lr-view'); viewAsk = 0;
   }
 }
 /* two fingers: together for the galaxy, apart to come back */
@@ -752,20 +756,20 @@ function pinchStart() {
 function pinchMove() {
   if (!pinch || pinch.done || ptr.size < 2 || !G) return;
   const r = pinchD() / pinch.d0;
-  if (r < .7 && G.mode !== 'view') { pinch.done = true; enterView(); }
+  if (r < .7 && G.mode !== 'view') { pinch.done = true; askView(); }
   else if (r > 1.35 && G.mode === 'view') { pinch.done = true; leaveView(); }
 }
 /* the wheel: down for the galaxy (further out while it shows), up to come back */
 let whS = 0, whT = 0;
 function wheel(e) {
   if (!G) return;
-  const now = performance.now(), d = clamp(e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1), -150, 150);
-  if (now - whT > 350) whS = 0; whT = now; whS += d;
+  const now = performance.now(), d = clamp(e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1) * (e.ctrlKey ? 3 : 1), -150, 150);   /* ctrlKey: a trackpad pinch, in small steps */
+  if (now - whT > 600) whS = 0; whT = now; whS += d;   /* one scroll, even on a slow machine or a slow mouse wheel */
   if (G.mode === 'view' && G.vw.ph === 'orbit') {
     if (d > 0) { G.vw.D = Math.min(VIEW.dMax / MAP.s, G.vw.D * (1 + d * .0012)); whS = 0; }
     else if (G.vw.D > VIEW.dMin / MAP.s + 1) { G.vw.D = Math.max(VIEW.dMin / MAP.s, G.vw.D * (1 + d * .0012)); whS = 0; }
     else if (whS < -140) { whS = 0; leaveView(); }
-  } else if (G.mode !== 'view' && whS > 140) { whS = 0; enterView(); }
+  } else if (G.mode !== 'view' && whS > 140) { whS = 0; askView(); }
 }
 
 /* the glass of the world she is in, or is being pulled into: it shows as she passes through it */
@@ -1158,7 +1162,7 @@ function setHome() {
     cruise: V0, energy: 25, boostOn: false, fov: homeFov(), camP: new T3.Vector3(), pet: 0, portal: false, hints: {}, hl: [], hintT: 0, hintOff: 0,
     pl: null, fp: new T3.Vector3(), yaw: 0, pitch: 0, flyT: 0, pt: 0, inW: null, vw: null };
   FOGW = 0;
-  homeG.visible = true; tubeG.visible = true; aimS.visible = false; warp.visible = false; inner.visible = false; vdots.visible = vyou.visible = false; RUN.classList.remove('lr-view');
+  homeG.visible = true; tubeG.visible = true; aimS.visible = false; warp.visible = false; inner.visible = false; vdots.visible = vyou.visible = false; RUN.classList.remove('lr-view'); viewAsk = 0;
   CAM.near = .1; CAM.far = 3000;
   /* his water is one string from the first moment, never cut: on his stream it is there from the start. Past his window it grows out
      ahead of her at the launch, and the rest of the ride's world fades in with it: until then his window shows the galaxy only,
@@ -1232,6 +1236,7 @@ function step(dt) {
     if (u >= 1) { G.mode = 'ride'; G.t = 0; G.camP.copy(CAM.position); hint(TX.steer, 2.6); }
     world3(dt, 0); return;
   }
+  if (viewAsk && (G.mode === 'view' || performance.now() > viewAsk || enterView())) viewAsk = 0;
   if (G.mode === 'view') { hintTick(); viewTick(dt); world3(dt, zoneAt(G.s)); return; }
   if (G.mode === 'pull' || G.mode === 'fly') { hintTick(); if (G.mode === 'pull') { wayTick(null); pullTick(dt); } else flyTick(dt); if (G.mode === 'ride') inner.visible = false; else innerTick(); world3(dt, zoneAt(G.s)); return; }
   const fr = frameAt(G.s, F), ride = G.mode === 'ride';
@@ -1431,7 +1436,7 @@ function keyDown(e) {
   const k = e.key;
   if (k === 'Escape') { e.preventDefault(); e.stopPropagation(); hooks.exit(); return; }
   if (!G || (G.mode !== 'ride' && G.mode !== 'fly' && G.mode !== 'view')) return;
-  if (k === '-' || k === '_') { e.preventDefault(); e.stopPropagation(); if (G.mode === 'view') wheel({ deltaY: 120, deltaMode: 0 }); else enterView(); return; }
+  if (k === '-' || k === '_') { e.preventDefault(); e.stopPropagation(); if (G.mode === 'view') wheel({ deltaY: 120, deltaMode: 0 }); else askView(); return; }
   if (k === '+' || k === '=' || (G.mode === 'view' && (k === ' ' || k === 'Enter'))) { e.preventDefault(); e.stopPropagation(); leaveView(); return; }
   let used = true;
   if (k === 'ArrowLeft' || k === 'a') key.dx = -1; else if (k === 'ArrowRight' || k === 'd') key.dx = 1;
@@ -1458,7 +1463,7 @@ function start(from) {
 }
 function stop() {
   on = false; if (raf) cancelAnimationFrame(raf); raf = 0; ptr.clear(); hold.n = 0; drag.on = false; key.dx = key.dy = 0; key.b = false;
-  END.classList.remove('on'); HINT.style.opacity = 0; aimS.visible = false; if (WAY) WAY.hidden = true; RUN.classList.remove('lr-view'); pinch = null;
+  END.classList.remove('on'); HINT.style.opacity = 0; aimS.visible = false; if (WAY) WAY.hidden = true; RUN.classList.remove('lr-view'); pinch = null; viewAsk = 0;
   try { R3.setRenderTarget(null); R3.autoClear = true; if (cc0) R3.setClearColor(cc0, ca0); } catch (e) { }
   if (BL) { BL.main.setSize(2, 2); BL.a.setSize(2, 2); BL.b.setSize(2, 2); SKY.rt.setSize(2, 2); }   /* the big glow and galaxy buffers are not kept while Home is back */
 }

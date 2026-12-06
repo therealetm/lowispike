@@ -18,16 +18,27 @@ test('two fingers are a pinch, never a steer, a jump or a hold: together for the
     const ps = body('pinchStart');
     assert.ok(ps.includes("ptr.forEach(q => { q.lock = 'pinch'; clearTimeout(q.tm); if (q.hold) { q.hold = false; hold.n = Math.max(0, hold.n - 1); } });"), 'both fingers stop steering, holding and tapping');
     const pm = body('pinchMove');
-    assert.ok(pm.includes("if (r < .7 && G.mode !== 'view') { pinch.done = true; enterView(); }") && pm.includes("else if (r > 1.35 && G.mode === 'view') { pinch.done = true; leaveView(); }"), 'one pinch, one change');
+    assert.ok(pm.includes("if (r < .7 && G.mode !== 'view') { pinch.done = true; askView(); }") && pm.includes("else if (r > 1.35 && G.mode === 'view') { pinch.done = true; leaveView(); }"), 'one pinch, one change');
     assert.ok(sr.includes("if (p.lock === 'pinch') { pinchMove(); return; }") && sr.includes('drag.on = ptr.size > 0; if (ptr.size < 2) pinch = null;'), 'a finger of a pinch never steers or taps afterwards');
 });
 
 test('a computer pinches with the wheel or a trackpad, or the minus and plus keys', () => {
     assert.ok(sr.includes("r.addEventListener('wheel', e => { if (R && R.on()) { e.preventDefault(); R.wheel(e); } }, { passive: false });"), 'the layer takes the wheel while the ride is on');
     const w = body('wheel');
-    assert.ok(w.includes("} else if (G.mode !== 'view' && whS > 140) { whS = 0; enterView(); }") && w.includes('else if (whS < -140) { whS = 0; leaveView(); }'), 'down for the galaxy, up to come back');
+    assert.ok(w.includes("} else if (G.mode !== 'view' && whS > 140) { whS = 0; askView(); }") && w.includes('else if (whS < -140) { whS = 0; leaveView(); }'), 'down for the galaxy, up to come back');
     assert.ok(w.includes('G.vw.D = Math.min(VIEW.dMax / MAP.s, G.vw.D * (1 + d * .0012))'), 'further out while it shows, within the galaxy');
+    assert.ok(w.includes('if (now - whT > 600) whS = 0; whT = now; whS += d;'), 'one scroll adds up, even when a slow machine sends its steps far apart');
+    assert.ok(w.includes('* (e.ctrlKey ? 3 : 1), -150, 150);'), 'a trackpad pinch (the wheel with ctrlKey) comes in small steps, so it counts three times');
+    assert.ok(sr.includes("if (G.mode === 'view') wheel({ deltaY: 120, deltaMode: 0 }); else askView(); return; }"), 'the minus key asks the same way');
     assert.ok(sr.includes("if (k === '-' || k === '_') {") && sr.includes("if (k === '+' || k === '=' || (G.mode === 'view' && (k === ' ' || k === 'Enter'))) {"), 'keys');
+});
+
+test('a pinch or scroll out mid-jump, in the launch or while she is pulled is never lost: it opens the galaxy as soon as she can', () => {
+    const a = body('askView');
+    assert.ok(a.includes('if (enterView()) { viewAsk = 0; return true; }'), 'at once when it can');
+    assert.ok(a.includes("if (G && !G.leaving && G.mode !== 'end' && G.mode !== 'home') viewAsk = performance.now() + 1600;"), 'otherwise for a moment, never after the ride is over');
+    assert.ok(sr.includes("  if (viewAsk && (G.mode === 'view' || performance.now() > viewAsk || enterView())) viewAsk = 0;\n  if (G.mode === 'view') {"), 'every frame tries again, until it opens or the moment is gone');
+    assert.ok(body('leaveView').includes('viewAsk = 0;') && body('stop').includes('pinch = null; viewAsk = 0;') && body('viewTick').includes("RUN.classList.remove('lr-view'); viewAsk = 0;"), 'coming back or leaving forgets it');
 });
 
 test('the galaxy view: the ride holds still, the camera pulls back to the galaxy\'s heart, it turns by itself, and comes back exactly', () => {
@@ -39,6 +50,7 @@ test('the galaxy view: the ride holds still, the camera pulls back to the galaxy
     assert.ok(sr.includes('const VIEW = { d: 560, dMin: 320, dMax: 900, out: 1.8, back: 1.4 };'), 'far out in the galaxy, never past its edge');
     const v = body('viewTick');
     assert.ok(v.includes('if (!drag.on && !key.dx) V.yaw += dt * .03;'), 'something to just look at: it turns slowly by itself');
+    assert.ok(v.includes('if (!G.portal) homeG.visible = V.t < .3;'), 'Home\'s picture, seen from far before the window, is not a dark shape in the corner');
     assert.ok(v.includes("G.mode = V.from; G.v = V.v; G.vw = null; G.camP.copy(V.P0); CAM.position.copy(V.P0); CAM.quaternion.copy(V.Q0);"), 'back exactly where she was');
     assert.ok(v.includes('CAM.near = .1; CAM.far = 3000;') && v.includes("RUN.classList.remove('lr-view');"), 'and the ride as it was');
     assert.ok(sr.includes("if (G.mode === 'view') { hintTick(); viewTick(dt); world3(dt, zoneAt(G.s)); return; }"), 'nothing of the ride moves meanwhile');

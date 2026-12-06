@@ -13,7 +13,7 @@ h2,h3,p{margin:0}
 /* ---------- the living world ---------- */
 #world{position:fixed;inset:0;overflow:hidden;transform-origin:52% 32%;transition:transform .9s cubic-bezier(.6,0,.3,1),filter .7s,opacity .9s}
 #world.dim{filter:blur(13px) brightness(.5) saturate(1.2);transform:scale(1.08)}
-#world.go{transform:scale(3);filter:brightness(1.7) blur(3px);opacity:0}
+#world.go .bub,#world.go #fx{opacity:0;transition:opacity .35s}   /* the ride starts from this picture: only the bubbles leave */
 #world.paused *{animation-play-state:paused!important}
 #stage{position:absolute;left:0;top:0;width:768px;height:1376px;transform-origin:0 0;will-change:transform}
 #base{position:absolute;left:0;top:0;width:768px;height:1376px;display:block;pointer-events:none;-webkit-user-drag:none}
@@ -194,8 +194,8 @@ body.cover>.chip,body.cover>.allapps,body.cover>#say,body.cover>#bigTime{opacity
 .item em{font-style:normal;color:#9fb6c8;font-size:13px;display:flex;align-items:center;gap:4px}.item em .ic{width:14px;height:14px}
 
 /* ---------- the stream run ---------- */
-#run{position:fixed;inset:0;z-index:16;opacity:0;pointer-events:none;transition:opacity .6s}
-#run.on{opacity:1;pointer-events:auto}
+#run{position:fixed;inset:0;z-index:16;opacity:0;pointer-events:none;transition:opacity .45s}
+#run.on{pointer-events:auto}#run.on.ready{opacity:1}
 #sc{position:absolute;left:0;top:0;width:100%;height:100%;touch-action:none}
 #prog{flex:1;height:6px;border-radius:9px;background:rgba(255,255,255,.14);overflow:hidden}#prog i{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,#7ef6ff,#ffe0a0);box-shadow:0 0 10px #7ef6ff}
 .hud{position:absolute;z-index:2;top:calc(env(safe-area-inset-top) + 12px);left:14px;right:14px;display:flex;align-items:center;gap:10px;pointer-events:none}
@@ -204,6 +204,7 @@ body.cover>.chip,body.cover>.allapps,body.cover>#say,body.cover>#bigTime{opacity
 #hint{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 26px);text-align:center;font-size:15px;color:#cfe8f5;text-shadow:0 0 6px #000;transition:opacity .8s;pointer-events:none}
 #end{position:absolute;z-index:3;left:20px;right:20px;top:calc(env(safe-area-inset-top) + 76px);transform:translateY(-12px) scale(.96);max-width:380px;margin:auto;padding:24px 20px 20px;text-align:center;opacity:0;pointer-events:none;transition:.4s}
 #end.on{opacity:1;pointer-events:auto;transform:none}
+#end.card{background:linear-gradient(180deg,rgba(20,40,60,.72),rgba(5,12,22,.8))}   /* over a bright ride the card needs more body to stay readable */
 #end .big{display:flex;align-items:center;justify-content:center;gap:8px}#end .big .ic{width:36px;height:36px}
 @media (prefers-reduced-motion:reduce){.gal,.glow,#jelly img,.bub,.gb2,.float,.jp,.hc,.liqb i::before{animation:none}#world{transition:opacity .3s,filter .3s}#world.go{transform:none;filter:none}#app,#hub,#live{transform:none}}
 

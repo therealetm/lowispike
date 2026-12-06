@@ -1,6 +1,6 @@
 /* LOWiSPIKE world · the living Home. Emmanuel's Gemini set: the stream without its jelly (plate), the jelly alone, and glass
    bubbles, layered. The jelly floats by the water and the bubbles open the apps. Tap the jelly and the world becomes the
-   game: the 3D surf down the stream (surf.js).
+   game: Home itself turns 3D and the jelly rides out of it into the metabolic world (surf.js).
    Cheap on purpose: one transformed layer of images, a few CSS animations and one canvas. */
 (function () {
 'use strict';
@@ -159,13 +159,15 @@ W.addEventListener('click', e => {
   const b = e.target.closest('.bub,#jelly');
   if (!b) { document.body.classList.toggle('wall'); return; }
   document.body.classList.remove('wall');
-  if (b.id === 'jelly') { squish(JEL.querySelector('img')); const p = JPos(); burst(p[0], p[1], 30); setTimeout(() => L.go('play'), 260); return; }   /* the jelly is the game */
+  if (b.id === 'jelly') { L.go('play'); return; }   /* the jelly is the game: Home turns 3D under your finger and the ride starts from here (surf.js) */
   squish(b);
   const k = b.dataset.k; if (k) setTimeout(() => L.go(k), 200);
 });
 JEL.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); L.go('play'); } });
 addEventListener('resize', () => { layout(); if (L.runner && L.runner.resize) L.runner.resize(); });
 
-L.world = { layout: layout, P: P, J: () => { const p = JPos(); return [p[0], p[1] - JH * s * cam.k * .1]; }, burst: burst, say: say, pet: pet, setOn: setOn, refresh: refresh, paintWear: paintWear, paintPlace: paintPlace, size: () => [vw, vh] };
+L.world = { layout: layout, P: P, J: () => { const p = JPos(); return [p[0], p[1] - JH * s * cam.k * .1]; }, burst: burst, say: say, pet: pet, setOn: setOn, refresh: refresh, paintWear: paintWear, paintPlace: paintPlace, size: () => [vw, vh],
+  /* where Home is on screen right now, so the ride's first frame can be this exact picture */
+  view: () => { const S2 = s * cam.k, c = P(J.x, J.y + JH * .2); return { s: S2, x: cam.x, y: cam.y, vw: vw, vh: vh, jx: c[0], jy: c[1], jw: JW * S2, jh: JH * S2 }; } };
 setInterval(refresh, 20000);
 })();

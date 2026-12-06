@@ -23,9 +23,9 @@ anywhere else a bridged app opens a landing page with a link out. `L.liveUrl` as
 | `js/apps.js` | bridge to the working apps, landing page, live frame |
 | `js/native-a.js` | Gap, Water, Companion, Shop |
 | `js/native-b.js` | Sleep (night mode), PMOS, Spike Camera (food name) |
-| `js/surf.js` | the game: a fast 3D surf down the stream (three.js), started by tapping the jelly |
+| `js/surf.js` | the game: Home turns 3D under your finger and the jelly rides out into the metabolic world (three.js) |
 | `vendor/three.min.js` | three.js r160 (MIT, `three.LICENSE`); do not hand-edit |
-| `art/` | plate (stream without jelly), jelly, glass bubbles, water and galaxy textures, cut from Emmanuel's Gemini set |
+| `art/` | plate (stream without jelly), jelly, glass bubbles, galaxy; the ride's skies (`sky-*`), water (`caustic`), walls (`comb`), cells (`cell`) and roots (`bark`), all cut from Emmanuel's Gemini pictures |
 | `data/` | 142 everyday foods, 7 organ lessons (from the old app's data) |
 
 ## Rules kept from the old app
@@ -57,6 +57,13 @@ route already handle both kinds.
   with a chase camera. Pull back and let go (slingshot), drag left and right to steer up the walls, golden ramps throw you over
   gaps, a spiral tube rolls the camera, light dots and glass bubbles to catch, about 30 s to the finish. Light from it is capped
   at 40 a day (`L.cap('run')`). The course is generated from a seed; without WebGL it says so, and X goes back.
+- Home is the game's first frame (6 Dec 2026, Emmanuel: "the home screen is supposed to be the game at the same time ... the
+  moment the user clicks on the companion ... the bubbles disappear, and then they are moving through the metabolic world";
+  "your world looks quite empty"). Tap the jelly: the same picture turns 3D (the painting is laid on a funnel of depth around its
+  light), the bubbles fade, the camera flies into the painting behind the jelly and through its light onto the stream. No
+  slingshot, no separate screen. The world has four parts after his storyboard: the departure (roots, mushrooms), the garden
+  of cells and crystals, the golden nerve trail, open space out through a ring of light. Each part has its own painted sky cut
+  from his pictures, only the parts without a jelly in them (one companion, never two). A light bloom makes it glow.
 - Glass like Apple's lock screen (6 Dec 2026, from Emmanuel's wallpaper screenshots). Tap empty space on Home for the wallpaper
   view: the date, a big glass clock, and two rings like phone widgets (Gap and Water, symbol and number only). Chips, cards and
   sheets are lighter, more saturated glass with a bright top rim, so the world glows through. A web app cannot add real iPhone

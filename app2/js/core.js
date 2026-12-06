@@ -86,14 +86,13 @@ L.PLACES = [['stream', 'Stream', 0, 'none'], ['moss', 'Moss', 50, 'hue-rotate(-6
 L.placeOf = id => L.PLACES.find(l => l[0] === id) || L.PLACES[0];
 
 /* ---------- the picture ---------- */
-L.IW = 768; L.IH = 1364;
-/* the jelly, lifted out of the picture: a feathered oval of it at height h (px). Used wherever the jelly shows up outside Home. */
+L.IW = 768; L.IH = 1376;
+/* the jelly on its own (cut from Emmanuel's Gemini picture), at height h (px). Used wherever the jelly shows up outside Home. */
 L.jp = (h, look) => {
-  const k = h / 295, w = Math.round(h * 245 / 295);
   const f = L.look(look || S.wear)[3];
-  return 'width:' + w + 'px;height:' + h + 'px;background-size:' + (L.IW * k).toFixed(1) + 'px ' + (L.IH * k).toFixed(1) + 'px;background-position:' + (w / 2 - 225 * k).toFixed(1) + 'px ' + (h / 2 - 815 * k).toFixed(1) + 'px;filter:' + (f === 'none' ? 'none' : f);
+  return 'width:' + Math.round(h * .62) + 'px;height:' + h + 'px;filter:' + (f === 'none' ? 'none' : f);
 };
-L.jelly = (h, extra) => '<div class="pic jp ' + (extra || '') + '" style="' + L.jp(h) + '" role="img" aria-label="Your jelly"></div>';
+L.jelly = (h, extra) => '<div class="jp ' + (extra || '') + '" style="' + L.jp(h) + '" role="img" aria-label="Your jelly"></div>';
 
 /* ---------- drawn icons, no emoji anywhere ---------- */
 const I = {

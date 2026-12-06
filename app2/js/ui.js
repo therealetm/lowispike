@@ -97,7 +97,7 @@ function bubbleNum(id) {
   return '';
 }
 function renderHub() {
-  $('#hubGrid').innerHTML = L.APPS.map((a, i) =>
+  $('#hubGrid').innerHTML = L.APPS.filter(a => a.id !== 'play').map((a, i) =>
     '<button class="hc" style="--i:' + i + ';--h:' + a.h + '" data-id="' + a.id + '" aria-label="' + L.esc(a.name + ': ' + a.tag) + '"><span class="gb2">' + L.ic(a.ic) + (bubbleNum(a.id) ? '<span class="n">' + bubbleNum(a.id) + '</span>' : '') + '</span><b>' + L.esc(a.short || a.name) + '</b></button>').join('');
   L.$$('#hubGrid .hc').forEach(b => b.onclick = () => L.go(b.dataset.id));
 }
@@ -116,7 +116,7 @@ L.levelUp = n => {
   e.innerHTML = '<div class="card" role="dialog" aria-label="Level up">' + L.jelly(150, 'float') + '<small class="sub">Level ' + n + '</small><h2>' + L.esc(lv[1]) + '</h2><p class="sub">Your jelly glows a little brighter.</p><button class="pill go" id="lvOk" style="margin-top:10px;flex:none;width:100%">Nice</button></div>';
   e.classList.add('on'); e.inert = false;
   const ok = $('#lvOk'); ok.focus({ preventScroll: true });
-  ok.onclick = () => { e.classList.remove('on'); e.inert = true; if (L.world && cur === '') { const p = L.world.P(225, 780); L.world.burst(p[0], p[1], 40); } };
+  ok.onclick = () => { e.classList.remove('on'); e.inert = true; if (L.world && cur === '') { const p = L.world.J(); L.world.burst(p[0], p[1], 40); } };
 };
 
 /* ---------- silver tabs: a small helper every app uses ---------- */

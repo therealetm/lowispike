@@ -34,7 +34,7 @@ function ate(ago) {
   const now = Date.now();
   if (ago == null && S.lastMeal) { const h = (now - S.lastMeal) / 36e5; if (h >= 1 && h <= 72) { S.gaps.push({ e: now, h: Math.round(h * 10) / 10 }); S.gaps = S.gaps.slice(-30); } }
   S.lastMeal = now - (ago || 0) * 36e5; L.save(); L.refresh();
-  if (ago == null) L.react = () => { const p = L.world.P(225, 780); L.world.say('Thanks for telling me. I noticed.'); L.world.burst(p[0], p[1], 18); };
+  if (ago == null) L.react = () => { const p = L.world.J(); L.world.say('Thanks for telling me. I noticed.'); L.world.burst(p[0], p[1], 18); };
 }
 function agoSheet(done) {
   const sh = L.sheet('<h2>When did you last eat?</h2><p class="sub">Your gap counts from that moment.</p><div class="chips" style="margin-top:14px">' +
@@ -162,7 +162,7 @@ L.mods.shop = { open(body) {
   let tab = 0, msg = '';
   function r() {
     const list = tab ? L.PLACES : L.LOOKS, owned = tab ? S.ownedP : S.owned, cur = tab ? S.place : S.wear;
-    const pv = x => { if (tab) { const k = 78 / 520; return 'background-size:' + L.IW * k + 'px ' + L.IH * k + 'px;background-position:' + (39 - 400 * k) + 'px ' + (39 - 700 * k) + 'px;filter:' + x[3]; } const R = 39, ss = R / 110; return 'background-size:' + L.IW * ss + 'px ' + L.IH * ss + 'px;background-position:' + (R - 225 * ss) + 'px ' + (R - 800 * ss) + 'px;filter:' + x[3]; };
+    const pv = x => { if (tab) { const k = 78 / 520; return 'background-size:' + L.IW * k + 'px ' + L.IH * k + 'px;background-position:' + (39 - 400 * k) + 'px ' + (39 - 700 * k) + 'px;filter:' + x[3]; } return 'background:url(art/jelly.webp) 50% 18%/62% auto no-repeat,#061420;filter:' + x[3]; };
     body.innerHTML = '<div class="hero" style="padding:4px 16px 0">' + L.jelly(130) + '<p class="sub">' + (tab ? 'Where your jelly lives. Everyone starts at the Stream.' : 'Everyone has the same jelly. Its colour is yours to pick.') + '</p></div>' + L.tabs(['Looks', 'Places'], tab) +
       '<div class="shopg">' + list.map(x => { const own = owned.indexOf(x[0]) >= 0, on = cur === x[0]; return '<button class="item' + (on ? ' on' : '') + '" data-id="' + x[0] + '" aria-label="' + x[1] + ', ' + (on ? 'wearing' : own ? 'yours' : x[2] + ' light') + '"><span class="pic pv" style="' + pv(x) + '"></span><b>' + x[1] + '</b><em>' + (on ? 'On' : own ? 'Yours' : L.ic('light') + x[2]) + '</em></button>'; }).join('') + '</div>' +
       '<div class="note" role="status">' + E(msg) + '</div><p class="fine" style="text-align:center">You have ' + S.light + ' light. Play, drink water, finish a gap or learn something to earn more.</p>';

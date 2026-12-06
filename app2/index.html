@@ -39,13 +39,13 @@
 
 <!-- the stream run -->
 <div id="run" aria-label="Stream run" inert>
-  <canvas id="rc"></canvas>
+  <canvas id="sc"></canvas>
   <div class="hud">
     <button class="gb" id="rx" aria-label="Back"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    <div id="lives" aria-label="Lives"><i></i><i></i><i></i></div>
+    <div id="prog" aria-hidden="true"><i></i></div>
     <div class="chip" id="rscore"></div>
   </div>
-  <div id="hint">Swipe left or right. Swipe up to jump.</div>
+  <div id="hint">Pull the jelly back and let go</div>
   <div id="end" class="card" role="dialog" aria-label="Run finished"><div class="sub" style="margin:0 0 8px">You caught</div><div class="big" id="endN"></div><p class="sub" id="endT" style="margin:10px 0 18px"></p>
     <div class="row"><button class="pill" id="eHome">Back</button><button class="pill go" id="eAgain">Again</button></div></div>
 </div>
@@ -65,6 +65,7 @@
 <script src="js/apps.js"></script>
 <script src="js/native-a.js"></script>
 <script src="js/native-b.js"></script>
-<script src="js/runner.js"></script>
+<script src="vendor/three.min.js"></script>
+<script src="js/surf.js"></script>
 <script>L.boot();</script>
 </body></html>

@@ -23,7 +23,9 @@ anywhere else a bridged app opens a landing page with a link out. `L.liveUrl` as
 | `js/apps.js` | bridge to the working apps, landing page, live frame |
 | `js/native-a.js` | Gap, Water, Companion, Shop |
 | `js/native-b.js` | Sleep (night mode), PMOS, Spike Camera (food name) |
-| `js/runner.js` | the stream run |
+| `js/surf.js` | the game: a fast 3D surf down the stream (three.js), started by tapping the jelly |
+| `vendor/three.min.js` | three.js r160 (MIT, `three.LICENSE`); do not hand-edit |
+| `art/` | plate (stream without jelly), jelly, glass bubbles, water and galaxy textures, cut from Emmanuel's Gemini set |
 | `data/` | 142 everyday foods, 7 organ lessons (from the old app's data) |
 
 ## Rules kept from the old app
@@ -33,12 +35,12 @@ dark mode only, no emojis (drawn icons), no purple, no humans; reduced motion re
 
 ## Native or bridged
 Native: Companion, Gap, Water, Sleep night mode, PMOS check-in and cycle log, Spike Camera food-name check, Shop (looks and
-places), Stream run, All-apps hub.
+places), the surf, All-apps hub.
 Bridged (the old app inside the world's frame): Studio, Kitchen Hub, Workout Lab, BeHealthy, FHP, My Store, DAC, plus live scan,
 photo, gallery and barcode, sleep sound clips and AI review, hormone-friendly meals.
 
 To rebuild a bridged app: set `kind: 'native'` on its `L.APPS` entry, add `L.mods.<id> = { open(body, app) { ... } }` in a new
-script (load it before `runner.js`), keep `liveFeat` for the pieces that still bridge. Navigation, back button and the `live-<id>`
+script (load it before `vendor/three.min.js`), keep `liveFeat` for the pieces that still bridge. Navigation, back button and the `live-<id>`
 route already handle both kinds.
 
 ## Decisions (6 Dec 2026, Emmanuel)
@@ -50,6 +52,11 @@ route already handle both kinds.
   bubbles are cells you swim into; the tunnel mouth leads into the run. This needs new art, because the jelly is painted into
   the picture and cannot move without leaving a ghost: (a) the scene without jelly and bubbles, high resolution, (b) the jelly
   alone, (c) more places down the stream.
+- The game is a fast surf, not a slow swim (6 Dec 2026, from his Sled Surfers video: "people could just fly around it really
+  slow. It was quite boring... the homepage should be a viral screen recorder"). Tap the jelly: a 3D ride down the glowing stream
+  with a chase camera. Pull back and let go (slingshot), drag left and right to steer up the walls, golden ramps throw you over
+  gaps, a spiral tube rolls the camera, light dots and glass bubbles to catch, about 30 s to the finish. Light from it is capped
+  at 40 a day (`L.cap('run')`). The course is generated from a seed; without WebGL it says so, and X goes back.
 - Home must look more high-quality than a single picture: better art first, then motion. Higgsfield is connected but the
   balance is 0 credits (about 0.75 per image); Gemini also works for the pictures.
 

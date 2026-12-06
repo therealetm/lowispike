@@ -15,7 +15,7 @@ function unlock() { try { if (wl) wl.release(); } catch (e) { /* ignore */ } wl 
 let nTick = 0;
 L.openNight = () => {
   const n = $('#night');
-  n.innerHTML = '<div class="pic jp" style="' + L.jp(150) + ';filter:brightness(.55) saturate(.8)"></div><div class="clock" id="nClock">' + L.clock() + '</div><p class="sub">Sleep well. The light stays low until you wake.</p><button class="pill" id="nWake" style="flex:none;min-width:200px">I’m awake</button>';
+  n.innerHTML = '<div class="jp" style="' + L.jp(150) + ';filter:brightness(.55) saturate(.8)"></div><div class="clock" id="nClock">' + L.clock() + '</div><p class="sub">Sleep well. The light stays low until you wake.</p><button class="pill" id="nWake" style="flex:none;min-width:200px">I’m awake</button>';
   n.classList.add('on'); n.inert = false; lock();
   clearInterval(nTick); nTick = setInterval(() => { const c = $('#nClock'); if (c) c.textContent = L.clock(); }, 15000);
   $('#nWake').onclick = wake; $('#nWake').focus({ preventScroll: true });

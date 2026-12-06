@@ -93,7 +93,7 @@ test('the rider is the user\'s own companion; nothing is paid; every word in Eng
         for (const l of ['en', 'de', 'es']) assert.ok(typeof v(l) === 'string' && v(l).trim(), k + '.' + l);
         assert.notStrictEqual(v('de'), v('en'), k + ' de'); assert.notStrictEqual(v('es'), v('en'), k + ' es');
     }
-    assert.ok(/hint\(TX\.steer, 2\.6\)/.test(sr) && /hint\(TX\.jump, 2\.8\)/.test(sr) && /hint\(TX\.boost, 2\.6\)/.test(sr), 'the ride\'s hints are the translated ones');
+    assert.ok(/hint\(TX\.steer, 2\.6\)/.test(sr) && /hint\(TX\.jump, 2\.8, 'jump'\)/.test(sr) && /hint\(TX\.boost, 2\.6, 'boost'\)/.test(sr), 'the ride\'s hints are the translated ones');
 });
 
 test('a layer like the app\'s others: Android back and Escape leave it, the X is the app\'s one close button, the end card keeps its pills', () => {

@@ -715,7 +715,7 @@ export function createWorld(THREE, canvas, opts) {
        cam (placed in the galaxy's own frame, so its slow turn never moves a view) into target (a render target), at time t (seconds),
        and puts everything back as it was: nothing else of the world is drawn and nothing of it changes. The colours it writes are the
        ones the world shows on the screen, so a view that mixes them in linear light decodes them first (stream-ride.js, home-stream.js).
-       skyWorlds() lists the worlds in the same frame (centre, radius; 0 is our own). */
+       skyWorlds() lists the worlds in the same frame (centre, radius, the two colours of its glass; 0 is our own). */
     const skyCam = new THREE.PerspectiveCamera(), skyM = new THREE.Matrix4(), skyHid = [], skyBg0 = new THREE.Color(), skyFog0 = new THREE.Color(), skyV2 = new THREE.Vector2();
     function skyDraw(cam, target, tSec) {
         if (!cam || !cam.isPerspectiveCamera) return false;
@@ -769,7 +769,7 @@ export function createWorld(THREE, canvas, opts) {
     }
     function skyWorlds() {
         if (!cosmos) cosmos = buildCosmos(); blackCosmos();
-        return [{ x: 0, y: 0, z: 0, r: COSMOS.R }].concat(cosmos.others.map(o => ({ x: o.position.x, y: o.position.y, z: o.position.z, r: o.userData.r })));
+        return [{ x: 0, y: 0, z: 0, r: COSMOS.R }].concat(cosmos.others.map(o => { const u = o.material.uniforms; return { x: o.position.x, y: o.position.y, z: o.position.z, r: o.userData.r, col: '#' + u.uRim.value.getHexString(), col2: '#' + u.uRim2.value.getHexString() }; }));
     }
     /* Nov 5 2026, Calm mode (galaxy-still.js, levels in galaxy-still-core.js): 2+ the scenery's time and the camera's slow turn stop,
        3+ only the glass bubbles, Misty and the lights are drawn, on plain black (light in Day), 4 the quiet frames are drawn about

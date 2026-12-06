@@ -174,6 +174,7 @@
         },
         pad() { strike(step(4), 'bell', 0.1, 1.1, 0); strike(step(7), 'bell', 0.07, 1.3, 0, 0.09); },
         jump() { glide(semi(12), semi(19), 0.22, 0.09); },
+        pull() { glide(semi(7), semi(19), 0.9, 0.07); },   /* pulled across to a world: one long rising breath */
         hop() { glide(semi(12), semi(16), 0.16, 0.06); },
         land() { strike(step(0), 'bell', 0.05, 0.35, 0); },
         hit(smash) {

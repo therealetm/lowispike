@@ -4,7 +4,8 @@
    carries her through the window into the world's own galaxy, the one Home's window shows (one galaxy: skyPass, no painted sky).
    It is a round string you slide all the way round (upside down on the far side);
    more strings braid round it: tap to jump from string to string, steer round them, jump over the bad cells growing out of the
-   water, swipe up for speed and down to slow down, hold her to fly fast on the energy you caught. At the end: stars and the light
+   water, swipe up for speed and down to slow down, hold her to fly fast on the energy you caught. Tap a planet and she is pulled
+   into that world and flies free inside it; close to a stream, or with a tap on one, she rides again. At the end: stars and the light
    you caught, Again or Back. Holding her still opens her card (world-home.js), dragging from her still flies her (misty-turn.js).
    The rider is the user's own companion (LowiWorldHome.mistyFaceArt), never a second creature. One WebGL context: the ride
    borrows Home's own canvas and renderer (LowiWorld3D.lend / unlend), the world draws nothing while it is lent and takes it back
@@ -37,6 +38,9 @@ function texts() {
     cell: T('Tap to jump over the red cells', 'Tippen, um über die roten Zellen zu springen', 'Toca para saltar las células rojas'),
     boost: T('Hold me to fly fast', 'Halt mich gedrückt, dann fliege ich schnell', 'Mantén el dedo sobre mí para volar rápido'),
     jump: T('Tap to jump to the other stream', 'Tippen, um auf den anderen Strom zu springen', 'Toca para saltar a la otra corriente'),
+    planet: T('Tap a planet to fly there', 'Tippe auf einen Planeten, dann fliegst du hin', 'Toca un planeta para volar hasta él'),
+    fly: T('Drag to fly. Tap a stream to ride again', 'Zum Fliegen ziehen. Tippe auf einen Strom, dann fährst du weiter', 'Arrastra para volar. Toca una corriente para seguir el viaje'),
+    way: T('Back to the stream', 'Zurück zum Strom', 'Volver a la corriente'),
     caught: T('You caught', 'Gefangen', 'Atrapaste'),
     great: T('Wonderful ride!', 'Wunderbare Fahrt!', '¡Qué viaje tan bonito!'),
     good: T('Nice ride!', 'Schöne Fahrt!', '¡Buen viaje!'),
@@ -53,6 +57,7 @@ const ICON = {
   star: on => '<svg class="lr-ic' + (on ? ' on' : '') + '" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.6 5.5 6 .8-4.4 4.1 1.1 5.9L12 16.6l-5.3 2.9 1.1-5.9L3.4 9.5l6-.8z"/></svg>',
   x: '<svg class="lr-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   bolt: '<svg class="lr-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2.5L5.5 13.5h5.5l-1 8 8-11.5h-5.5z"/></svg>',
+  way: '<svg class="lr-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>',
   snd: '<svg class="lr-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="lr-w" d="M15.5 9a4 4 0 0 1 0 6M18.2 6.4a7.6 7.6 0 0 1 0 11.2"/><path class="lr-m" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>'
 };
 
@@ -104,17 +109,20 @@ function ui() {
     '<div class="lr-hud"><button type="button" class="lr-x">' + ICON.x + '</button><div class="lr-prog" aria-hidden="true"><i></i></div><div class="lr-chip lr-score"></div><button type="button" class="lr-snd" data-no-bx aria-pressed="true">' + ICON.snd + '</button></div>' +
     '<div class="lr-chip lr-energy" aria-hidden="true">' + ICON.bolt + '<i><b></b></i></div><div class="lr-chip lr-combo" aria-hidden="true"></div>' +
     '<div class="lr-hint" role="status" aria-live="polite"></div>' +
+    '<button type="button" class="lr-way" data-no-bx hidden>' + ICON.way + '</button>' +
     '<div class="lr-end" role="group"><div class="lr-stars" role="img"></div><div class="lr-sub lr-cap"></div><div class="lr-big"></div><p class="lr-sub lr-endt"></p>' +
     '<div class="lr-row"><button type="button" class="lr-pill lr-back" data-no-bx></button><button type="button" class="lr-pill go lr-again" data-no-bx></button></div></div>' +
     '<div class="lr-flash"></div>';
   D.body.appendChild(r);
   const q = s => r.querySelector(s);
   UI = { root: r, gl: q('.lr-gl'), hurt: q('.lr-hurt'), x: q('.lr-x'), prog: q('.lr-prog i'), score: q('.lr-score'), energy: q('.lr-energy'), combo: q('.lr-combo'),
-    hint: q('.lr-hint'), end: q('.lr-end'), stars: q('.lr-stars'), cap: q('.lr-cap'), endN: q('.lr-big'), endT: q('.lr-endt'), back: q('.lr-back'), again: q('.lr-again'), flash: q('.lr-flash'), snd: q('.lr-snd') };
+    hint: q('.lr-hint'), way: q('.lr-way'), end: q('.lr-end'), stars: q('.lr-stars'), cap: q('.lr-cap'), endN: q('.lr-big'), endT: q('.lr-endt'), back: q('.lr-back'), again: q('.lr-again'), flash: q('.lr-flash'), snd: q('.lr-snd') };
   /* the X is the app's one close button (bottom-close.js stands in for it and presses it); the end card keeps its own two pills */
   UI.x.addEventListener('click', e => { e.stopPropagation(); if (R && R.on()) { if (!R.closeX()) exit(); } });
   UI.back.addEventListener('click', e => { e.stopPropagation(); exit(); });
   UI.again.addEventListener('click', e => { e.stopPropagation(); if (R && R.on()) R.again(); });
+  /* in free flight: the arrow to the nearest stream; a tap on it takes her back there */
+  UI.way.addEventListener('click', e => { e.stopPropagation(); if (R && R.on()) R.way(); });
   /* the speaker: sound on or off, remembered (stream-ride-sound.js); a tap, so iOS lets it start the sound right here */
   UI.snd.addEventListener('click', e => { e.stopPropagation(); SND('setOn', !SND('on')); sndPaint(); });
   r.addEventListener('pointerdown', e => { if (R && R.on()) { SND('wake'); R.down(e); } });
@@ -128,13 +136,13 @@ function words() {
   TX = texts(); const u = ui();
   u.root.setAttribute('aria-label', TX.name); u.x.setAttribute('aria-label', TX.close); u.end.setAttribute('aria-label', TX.done);
   u.cap.textContent = TX.caught; u.back.textContent = TX.back; u.again.textContent = TX.again;
-  u.snd.setAttribute('aria-label', TX.sound); sndPaint();
+  u.snd.setAttribute('aria-label', TX.sound); u.way.setAttribute('aria-label', TX.way); sndPaint();
 }
 function sndPaint() { if (!UI) return; const on = !!SND('on'); UI.snd.setAttribute('aria-pressed', on ? 'true' : 'false'); UI.snd.classList.toggle('off', !on); }
 
 /* ---------- the ride itself, made once per renderer (the mockup's world, unchanged where it can be) ---------- */
 function make(T3, R3, el, hooks, SET) {
-const RUN = el.root, END = el.end, HINT = el.hint, PROG = el.prog, HURT = el.hurt, COMBO = el.combo, FLASH = el.flash, EN = el.energy;
+const RUN = el.root, END = el.end, HINT = el.hint, WAY = el.way, PROG = el.prog, HURT = el.hurt, COMBO = el.combo, FLASH = el.flash, EN = el.energy;
 const TEX = [];
 let SIZE = () => { };
 
@@ -330,12 +338,12 @@ const BFS = 'uniform float time; uniform vec3 fogC; varying vec3 vO; varying flo
 
 /* ---------- the scene ---------- */
 const BLOOM = .62;
-let SC, SCJ, CAM, DUM, world = null, tubeG = null, homeG = null, jel, pops, popData, fogC, glowT, ringT, bt = [], jglow, aimS, warp, SKY = null, MAP = null, VEIL = [];
+let SC, SCJ, CAM, DUM, inner = null, world = null, tubeG = null, homeG = null, jel, pops, popData, fogC, glowT, ringT, bt = [], jglow, aimS, warp, SKY = null, MAP = null, VEIL = [];
 const mats = {}, U = { time: { value: 0 }, grow: { value: 0 }, gs: { value: 0 }, gEnd: { value: 0 }, flt: { value: new T3.Vector2(16, 50) }, px: { value: 100 }, fogC: { value: new T3.Color() }, fogN: { value: 34 }, fogF: { value: 230 } };
 function makeScene() {
   SC = new T3.Scene(); SC.fog = new T3.Fog(ZONES[0].fog, 34, 230); SCJ = new T3.Scene();
   fogC = ZONES.map(z => new T3.Color(z.fog));
-  CAM = new T3.PerspectiveCamera(70, 1, .1, 1500); DUM = new T3.PerspectiveCamera();
+  CAM = new T3.PerspectiveCamera(70, 1, .1, 3000); DUM = new T3.PerspectiveCamera();
   const caustic = tex('caus', true), fogU = { fogC: U.fogC, fogN: U.fogN, fogF: U.fogF };
   const liq = tex('liq'); liq.wrapS = liq.wrapT = T3.RepeatWrapping; liq.anisotropy = Math.min(4, R3.capabilities.getMaxAnisotropy());
   const sU = { time: U.time, grow: U.grow, gs: U.gs, gEnd: U.gEnd, flt: U.flt };
@@ -379,6 +387,15 @@ function makeScene() {
   /* where a jump will land: a ring on the other string */
   aimS = new T3.Sprite(new T3.SpriteMaterial({ map: ringT, color: 0xaef8ff, transparent: true, depthWrite: false, depthTest: false, blending: T3.AdditiveBlending, fog: false }));
   aimS.visible = false; aimS.renderOrder = 22; SC.add(aimS);
+  /* inside a world: its glass all round her, faint ahead and bright towards the edges, in the world's own colours (the galaxy draws
+     a world's glass only from outside) */
+  inner = new T3.Mesh(new T3.SphereGeometry(1, 48, 32), new T3.ShaderMaterial({ uniforms: { cA: { value: new T3.Color() }, cB: { value: new T3.Color() }, o: { value: 0 }, time: U.time },
+    vertexShader: 'varying vec3 vN, vV, vP; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); vP = position; gl_Position = projectionMatrix * mv; }',
+    fragmentShader: 'uniform vec3 cA, cB; uniform float o, time; varying vec3 vN, vV, vP; void main(){ float rim = pow(1. - abs(dot(vN, vV)), 2.2);' +
+      ' float veins = .5 + .5 * sin(vP.x * 7. + time * .4) * sin(vP.y * 6. - time * .3) * sin(vP.z * 6.5 + time * .25);' +
+      ' gl_FragColor = vec4(mix(cA, cB, .5 + .5 * vP.y) * (rim * .9 + veins * rim * .35 + .035) * o, 1.); }',
+    side: T3.BackSide, transparent: true, depthWrite: false, blending: T3.AdditiveBlending }));
+  inner.visible = false; inner.frustumCulled = false; inner.renderOrder = 2; SC.add(inner);
   /* speed lines round the lens when you fly fast */
   const wn = 80, wg = new T3.BufferGeometry(), wc = new Float32Array(wn * 6);
   for (let i = 0; i < wn * 6; i += 3) { const g = rnd() < .3; wc[i] = g ? 1 : .6; wc[i + 1] = g ? .85 : 1; wc[i + 2] = g ? .55 : 1; }
@@ -479,6 +496,215 @@ function skyPass() {
   if (c.fov !== CAM.fov || c.aspect !== CAM.aspect) { c.fov = CAM.fov; c.aspect = CAM.aspect; c.updateProjectionMatrix(); }
   return A.sky(c, SKY.rt, performance.now() / 1000);
 }
+/* the galaxy's worlds where the ride sees them: centre and radius in ride metres (ride = HC + q⁻¹·(galaxy − o) / s); our own bubble
+   (0) is left out. The worlds never move, so this is worked out once per course. */
+let WLD = [];
+function worldsInRide() {
+  WLD = []; const A = W.LowiWorld3D;
+  if (!MAP || !A || typeof A.skyWorlds !== 'function') return;
+  const qi = MAP.q.clone().invert();
+  A.skyWorlds().forEach((w, i) => { if (i) WLD.push({ i, c: V3(w.x, w.y, w.z).sub(MAP.o).applyQuaternion(qi).divideScalar(MAP.s).add(HC), r: w.r / MAP.s, col: new T3.Color(w.col || '#7fe6ff'), col2: new T3.Color(w.col2 || w.col || '#a8dcff') }); });
+}
+/* every string's middle every 3 m, worked out once per course, for a tap on a stream and for the nearest stream in flight; only past
+   his window (a stream to land on is out in the cosmos, never on his painted water) and before the finish */
+let STRP = [];
+function stringPts() {
+  STRP = STR.map((g, j) => {
+    const a = j ? g.a : 0, b = j ? g.b : C.n - 1, n = Math.floor((b - a) / 2) + 1, p = new Float32Array(n * 3);
+    let i0 = n, i1 = 0;
+    for (let i = 0; i < n; i++) {
+      const s = (a + i * 2) * DS; cenAt(j, s, tmp); p[i * 3] = tmp.x; p[i * 3 + 1] = tmp.y; p[i * 3 + 2] = tmp.z;
+      if (s >= C.sp + 40 && s <= C.finish - 6) { i0 = Math.min(i0, i); i1 = i + 1; }
+    }
+    return { a, p, i0, i1 };
+  });
+}
+
+/* ---------- one galaxy, part two (6 Dec 2026, Emmanuel: "you can click on the planet, and now all of a sudden the companion is being
+   pulled over to that world ... they can still fly out of that world, you know, normally ... We still see the strings somewhere down
+   below ... the moment you get closer to it, or when you click on it, it pulls you back and now you're riding again", and "when you
+   click on the water stream ... you basically jump to the other water stream"). A tap does what is under the finger: a planet pulls
+   her into that world, a stream takes her (a jump to one beside her, a flight to one further off), anything else is the jump it
+   always was. Inside a world she flies free: drag to steer, hold her to fly fast; a ring shows the nearest stream, and close to one,
+   or with a tap on one, the stream takes her and she rides on. ---------- */
+const NS = {};
+/* the nearest stream to p: which string, where along it, how far, and its middle */
+function nearStream(p, out) {
+  let bd = Infinity, bj = -1, bi = 0;
+  for (let j = 0; j < STRP.length; j++) {
+    const g = STRP[j], P = g.p;
+    for (let i = g.i0; i < g.i1; i++) { const dx = P[i * 3] - p.x, dy = P[i * 3 + 1] - p.y, dz = P[i * 3 + 2] - p.z, d = dx * dx + dy * dy + dz * dz; if (d < bd) { bd = d; bj = j; bi = i; } }
+  }
+  if (bj < 0) return null;
+  const P = STRP[bj].p;
+  out.k = bj; out.s = (STRP[bj].a + bi * 2) * DS; out.d = Math.sqrt(bd); out.x = P[bi * 3]; out.y = P[bi * 3 + 1]; out.z = P[bi * 3 + 2];
+  return out;
+}
+/* the stream under a finger: the nearest water within a finger of it, where it shows */
+function streamAt(x, y) {
+  CAM.updateMatrixWorld(); const k = vh / (2 * Math.tan(CAM.fov * Math.PI / 360)), far = SC.fog.far * .8; let best = null;
+  for (let j = 0; j < STRP.length; j++) {
+    const g = STRP[j], P = g.p;
+    for (let i = g.i0; i < g.i1; i++) {
+      P1.set(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]).applyMatrix4(CAM.matrixWorldInverse); const d = -P1.z;
+      if (d < 4 || d > far) continue;
+      P1.applyMatrix4(CAM.projectionMatrix);
+      const e = Math.hypot(x - (P1.x + 1) / 2 * vw, y - (1 - P1.y) / 2 * vh) / (RS * k / d + 18);
+      if (e < 1 && (!best || e < best.e)) best = { k: j, s: (g.a + i * 2) * DS, e, d };
+    }
+  }
+  return best;
+}
+/* the world under a finger: the nearest whose disc on the screen holds it (never the one she is in) */
+function worldAt(x, y) {
+  CAM.updateMatrixWorld(); let best = null;
+  WLD.forEach(w => {
+    const dist = CAM.position.distanceTo(w.c); if (dist < w.r * 1.1) return;
+    const q = project(w.c); if (q.d <= 0) return;
+    const rp = w.r * q.px / Math.sqrt(Math.max(.05, 1 - (w.r / dist) * (w.r / dist)));
+    if (rp < 12 || Math.hypot(x - q.x, y - q.y) > rp + 10) return;
+    if (!best || dist < best.dist) best = { w, dist };
+  });
+  return best ? best.w : null;
+}
+/* a world in good view (on the screen, big enough to aim at): the moment to say planets can be tapped */
+function planetInView() {
+  CAM.updateMatrixWorld();
+  return WLD.some(w => { if (CAM.position.distanceTo(w.c) < w.r * 1.1) return false; const q = project(w.c); return q.d > 0 && q.x > 0 && q.x < vw && q.y > 0 && q.y < vh && w.r * q.px > 36; });
+}
+/* a bad cell just ahead on her line: then a tap is always the jump over it, whatever is behind it on the screen */
+function dangerNear() {
+  for (let i = G.ip; i < IT.length && IT[i].s < G.s + G.v * 1.1 + 8; i++) { const it = IT[i]; if (it.t === 'x' && !it.got && it.k === G.k && it.s > G.s - 1 && Math.abs(wrapA(it.th - G.th)) < .6) return true; }
+  return false;
+}
+/* string j runs beside her right now, near enough for a jump across */
+function reach(j) {
+  if (j) { if (!offAt(j, G.s + 40, O3) || !offAt(j, G.s, O2) || O2.r < RS * .8) return false; } else { O2.x = O2.y = 0; }
+  offC(G.k, G.s, O1); const dist = Math.hypot(O2.x - O1.x, O2.y - O1.y);
+  return dist >= RS * 3.2 && dist <= 26;
+}
+function tapAt(x, y) {
+  if (!G || G.leaving) return;
+  if (G.mode === 'fly') { const w = worldAt(x, y); if (w) { pullIn(w); return; } const t = streamAt(x, y); if (t) toStream(t); return; }
+  if (G.mode !== 'ride') return;
+  if (!G.portal || G.s < C.sp + 30 || G.air || dangerNear()) { jump(); return; }   /* still in his picture, mid-jump, or a cell ahead */
+  const t = streamAt(x, y);
+  if (t) {
+    if (t.k === G.k && t.s > G.s - 20 && t.s < G.s + 120) { jump(); return; }   /* her own stream just ahead */
+    if (t.k !== G.k && Math.abs(t.s - G.s) < 90 && reach(t.k)) { startJump(t.k); G.jumps++; SND('jump'); return; }
+    toStream(t); return;
+  }
+  const w = worldAt(x, y); if (w) { pullIn(w); return; }
+  jump();
+}
+const flyDir = out => { const c = Math.cos(G.pitch); return out.set(Math.sin(G.yaw) * c, Math.sin(G.pitch), -Math.cos(G.yaw) * c); };
+/* the pull: along a soft curve from where she is to where she goes, the camera carried along behind her */
+function startPull(o) {
+  if (G.air && !G.air.hop) { G.k = G.air.j; G.th = wrapA(G.air.th1); }
+  const p0 = jel.position.clone(), d0 = G.mode === 'fly' ? flyDir(V3()) : frameAt(G.s, F).d.clone(), L = Math.max(1, p0.distanceTo(o.end));
+  o.P = [p0, p0.clone().addScaledVector(d0, L * .35), o.end.clone().addScaledVector(o.d1, -L * .35), o.end];
+  o.T = clamp(.5 + L / 300, .7, 4.2); o.t = 0; o.tr = 0; o.last = p0.clone(); o.u0 = V3(0, 1, 0).applyQuaternion(CAM.quaternion);
+  hintsDrop(); G.pl = o; G.mode = 'pull'; G.air = null; G.boostOn = false; G.jp0 = null; aimS.visible = false;
+  pop(p0, 18, CY, tmpN.copy(d0).multiplyScalar(G.v * .5));
+}
+function pullIn(w) {
+  tmp.subVectors(jel.position, w.c); if (tmp.lengthSq() < 1e-6) tmp.set(0, 0, 1); tmp.normalize();
+  startPull({ w, end: w.c.clone().addScaledVector(tmp, w.r * .45), d1: tmp.clone().negate(), u1: UPV.clone() });
+  G.hints.planet = 1; SND('pull');
+}
+function toStream(t) {
+  const f = frameAt(t.s, F4); cenAt(t.k, t.s, SV3);
+  tmp.subVectors(jel.position, SV3); const th = Math.atan2(tmp.dot(f.r), tmp.dot(f.u));
+  nAt(f, th, NB);
+  startPull({ k: t.k, s: t.s, th, end: SV3.clone().addScaledVector(NB, RJ), d1: f.d.clone(), u1: NB.clone() });
+  SND('jump');
+}
+const bez = (P, u, out) => { const a = 1 - u; return out.copy(P[0]).multiplyScalar(a * a * a).addScaledVector(P[1], 3 * a * a * u).addScaledVector(P[2], 3 * a * u * u).addScaledVector(P[3], u * u * u); };
+function pullTick(dt) {
+  const p = G.pl; p.t += dt;
+  const u = clamp(p.t / p.T, 0, 1), e = ease(u);
+  bez(p.P, e, JP); bez(p.P, Math.min(1, e + .015), LK);
+  if (dt > 0) G.v = lerp(G.v, JP.distanceTo(p.last) / dt, Math.min(1, dt * 8));
+  G.camP.add(tmp.subVectors(JP, p.last)); p.last.copy(JP); jel.position.copy(JP);
+  tmpN.subVectors(LK, JP); if (tmpN.lengthSq() < 1e-8) tmpN.copy(p.d1); tmpN.normalize();
+  NA.copy(p.u0).lerp(p.u1, ease(clamp(u * 1.4, 0, 1))); if (NA.lengthSq() < .01) NA.copy(p.u1); NA.normalize();   /* her string's up turns into the place's */
+  CP.copy(JP).addScaledVector(tmpN, -9).addScaledVector(NA, 3);
+  G.camP.lerp(CP, 1 - Math.exp(-dt * 6)); CAM.position.copy(G.camP);
+  DUM.position.copy(CAM.position); DUM.up.copy(NA); DUM.lookAt(PV.copy(JP).addScaledVector(tmpN, 14)); CAM.quaternion.slerp(DUM.quaternion, 1 - Math.exp(-dt * 8));
+  const st = 1 + Math.sin(u * Math.PI) * .18; jel.scale.set(2.3 * JK * JAS / st, 2.3 * JK * st, 1); jel.material.rotation = lerp(G.tilt, 0, e); jel.material.opacity = 1;
+  const fov = RM() ? 70 : clamp(62 + G.v * .12, 66, 96); G.fov = lerp(G.fov, fov, Math.min(1, dt * 3)); CAM.fov = G.fov; CAM.updateProjectionMatrix();
+  BL.k = lerp(BL.k, BLOOM + .1, Math.min(1, dt * 2)); BL.vg = .55;
+  warpTick(dt, RM() ? 0 : .5 * clamp((G.v - 42) / 60, 0, 1));
+  p.tr += dt; if (p.tr > .05) { p.tr = 0; pop(JP, 2, p.w ? GO : CY); }
+  if (p.w && !p.in && JP.distanceTo(p.w.c) < p.w.r) { p.in = true; SND('portal'); pop(JP, 30, GO); if (!RM()) BL.comp.uniforms.fl.value = .3; }   /* through its glass */
+  if (u >= 1) arrive();
+}
+function arrive() {
+  const p = G.pl; G.pl = null; G.jp0 = null;
+  if (p.w) {   /* inside a world: she flies free from here */
+    G.mode = 'fly'; G.fp.copy(p.end); G.yaw = Math.atan2(p.d1.x, -p.d1.z); G.pitch = Math.asin(clamp(p.d1.y, -1, 1)) * .5; G.v = Math.min(G.v, 40); G.flyT = G.t;
+    if (!G.hints.fly) { G.hints.fly = 1; hint(TX.fly, 3.6, 'fly'); }
+    return;
+  }
+  /* on a stream again: she rides on from there */
+  G.mode = 'ride'; G.inW = null; G.k = p.k; G.s = p.s; G.th = wrapA(p.th); G.air = null; G.ip = 0; G.v = clamp(Math.min(G.v, G.cruise + 10), VMIN, VMAX);
+  hintsDrop(); shake = Math.max(shake, .2); SND('land'); jellyAt(G.s, JP); pop(JP, 20, CY);
+}
+/* free flight: drag to steer (up and down too), hold her to fly fast; the camera follows behind */
+function flyTick(dt) {
+  const boost = hold.n > 0 || key.b; G.boostOn = boost;
+  G.yaw = wrapA(G.yaw + drag.dx * 3.2 + key.dx * dt * 1.8);
+  G.pitch = clamp(G.pitch - drag.dy * 2.6 + key.dy * dt * 1.3, -1.2, 1.2); drag.dx = drag.dy = 0;
+  const n = nearStream(G.fp, NS);
+  G.inW = null; for (const v of WLD) if (G.fp.distanceTo(v.c) < v.r * 1.05) { G.inW = v; break; }
+  if (n && n.d > 1400 && !G.inW) {   /* far out in the open (not in a world) she turns gently back towards the streams */
+    tmp.set(n.x, n.y, n.z).sub(G.fp).normalize(); const k = Math.min(1, dt * .5);
+    G.yaw = wrapA(G.yaw + wrapA(Math.atan2(tmp.x, -tmp.z) - G.yaw) * k); G.pitch += (Math.asin(clamp(tmp.y, -1, 1)) - G.pitch) * k;
+  }
+  const tgt = boost ? 95 : 30; G.v += (tgt - G.v) * Math.min(1, dt * (G.v < tgt ? 2.2 : 1.2));
+  flyDir(tmpN); G.fp.addScaledVector(tmpN, G.v * dt); G.camP.addScaledVector(tmpN, G.v * dt); jel.position.copy(G.fp);
+  G.tilt = lerp(G.tilt, clamp((drag.on ? drag.last : 0) + key.dx, -1, 1) * -.32, Math.min(1, dt * 8)); drag.last *= .9;
+  const pulse = 1 + Math.sin(G.t * 7) * .04, stretch = boost ? 1.1 : 1; jel.scale.set(2.3 * JK * JAS * pulse / stretch, 2.3 * JK / pulse * stretch, 1); jel.material.rotation = G.tilt; jel.material.opacity = 1;
+  CP.copy(G.fp).addScaledVector(tmpN, -8.5).addScaledVector(UPV, 2.6);
+  G.camP.lerp(CP, 1 - Math.exp(-dt * 6)); CAM.position.copy(G.camP);
+  DUM.position.copy(CAM.position); DUM.up.copy(UPV); DUM.lookAt(LK.copy(G.fp).addScaledVector(tmpN, 12)); CAM.quaternion.slerp(DUM.quaternion, 1 - Math.exp(-dt * 7));
+  const fov = RM() ? 70 : clamp(58 + G.v * .3, 66, 90); G.fov = lerp(G.fov, fov, Math.min(1, dt * 3)); CAM.fov = G.fov; CAM.updateProjectionMatrix();
+  BL.k = lerp(BL.k, BLOOM, Math.min(1, dt * 2)); BL.vg = .55;
+  warpTick(dt, RM() ? 0 : clamp((G.v - 42) / 40, 0, 1));
+  /* the way back: a ring on the nearest stream; close to one, the stream takes her */
+  if (n) {
+    aimS.visible = n.d > 30; aimS.position.set(n.x, n.y, n.z);
+    const k = clamp(n.d * .045, 2.4, 48) * (1 + Math.sin(G.t * 5) * .08); aimS.scale.set(k, k, 1);
+    if (n.d < 24 && G.t - G.flyT > .8) { toStream(n); wayTick(null); return; }
+  } else aimS.visible = false;
+  wayTick(n);
+}
+/* the glass of the world she is in, or is being pulled into: it shows as she passes through it */
+let innerW = null;
+function innerTick() {
+  const w = G.pl && G.pl.w ? G.pl.w : G.mode === 'fly' ? G.inW : null;
+  if (!w) { inner.visible = false; return; }
+  if (w !== innerW) { innerW = w; inner.position.copy(w.c); inner.scale.setScalar(w.r * .995); inner.material.uniforms.cA.value.copy(w.col); inner.material.uniforms.cB.value.copy(w.col2); }
+  const k = 1 - sstep(w.r * .97, w.r * 1.03, CAM.position.distanceTo(w.c));
+  inner.material.uniforms.o.value = k * .8; inner.visible = k > .005;
+}
+/* the arrow to the nearest stream: at the edge of the screen, pointing at it, while it is off the screen or behind her */
+function wayTick(n) {
+  if (!WAY) return;
+  let show = false;
+  if (n && G && G.mode === 'fly') {
+    CAM.updateMatrixWorld(); P1.set(n.x, n.y, n.z).applyMatrix4(CAM.matrixWorldInverse);
+    const z = -P1.z, tanH = Math.tan(CAM.fov * Math.PI / 360), sx = z > 0 ? P1.x / (z * tanH * CAM.aspect) : 9, sy = z > 0 ? P1.y / (z * tanH) : 9;
+    if (Math.abs(sx) > .82 || Math.abs(sy) > .72) {
+      show = true;
+      const ax = P1.x, ay = Math.hypot(P1.x, P1.y) < 1e-3 ? -1 : P1.y, a = Math.atan2(-ay, ax), hw = vw / 2 - 42, hh = vh / 2 - 118;
+      const k = Math.min(hw / Math.max(1e-3, Math.abs(Math.cos(a))), hh / Math.max(1e-3, Math.abs(Math.sin(a))));
+      WAY.style.transform = 'translate(' + (vw / 2 + Math.cos(a) * k - 26).toFixed(1) + 'px,' + (vh / 2 + Math.sin(a) * k - 26).toFixed(1) + 'px)';
+      WAY.firstChild.style.transform = 'rotate(' + a.toFixed(3) + 'rad)';
+    }
+  }
+  if (WAY.hidden === show) WAY.hidden = !show;
+}
 /* the rest of the ride's world (past his window) fades in as her string grows out through it */
 function veilList() {
   VEIL = []; const seen = new Set();
@@ -563,7 +789,7 @@ function buildWorld() {
     tubeInto(SB, pts, rs, us, i => rr[i], i => tintAt(ss[i]).map(c => c * .9), i => ss[i], 16);
   }
   if (SB.I.length) meshB(SB, mats.spine);
-  filaments(); decor(); content(); gates(); veilList(); skyMap();
+  filaments(); decor(); content(); gates(); veilList(); skyMap(); stringPts(); worldsInRide();
 }
 /* other strands of the network, winding past in the distance, kept clear of the ride */
 function filaments() {
@@ -832,7 +1058,7 @@ function airTick(dt) {
 }
 
 /* ---------- state ---------- */
-let G = null, raf = 0, last = 0, on = false, shake = 0, JAS = 260 / 310, JK = 1.3;   /* the rider's picture: its shape, and how much larger than the mockup's jelly it is drawn (her picture has room round her) */
+let G = null, raf = 0, last = 0, on = false, shake = 0, FOGW = 0, JAS = 260 / 310, JK = 1.3;   /* the rider's picture: its shape, and how much larger than the mockup's jelly it is drawn (her picture has room round her) */
 function size() {
   vw = Math.max(1, RUN.clientWidth || innerWidth); vh = Math.max(1, RUN.clientHeight || innerHeight);
   SIZE(vw, vh, Math.min(1.5, devicePixelRatio || 1));
@@ -840,8 +1066,10 @@ function size() {
 }
 function setHome() {
   G = { mode: 'home', t: 0, s: S0, th: 0, k: 0, air: null, v: 0, ip: 0, cg: 0, score: 0, got: 0, total: IT.filter(it => (it.t === 'm' || it.t === 'g') && !it.k).length, hits: 0, jumps: 0, combo: 0, mult: 1, pad: 0, hitT: 0, tilt: 0,
-    cruise: V0, energy: 25, boostOn: false, fov: homeFov(), camP: new T3.Vector3(), pet: 0, portal: false, hints: {}, hl: [], hintT: 0, hintOff: 0 };
-  homeG.visible = true; tubeG.visible = true; aimS.visible = false; warp.visible = false;
+    cruise: V0, energy: 25, boostOn: false, fov: homeFov(), camP: new T3.Vector3(), pet: 0, portal: false, hints: {}, hl: [], hintT: 0, hintOff: 0,
+    pl: null, fp: new T3.Vector3(), yaw: 0, pitch: 0, flyT: 0, pt: 0, inW: null };
+  FOGW = 0;
+  homeG.visible = true; tubeG.visible = true; aimS.visible = false; warp.visible = false; inner.visible = false;
   /* his water is one string from the first moment, never cut: on his stream it is there from the start. Past his window it grows out
      ahead of her at the launch, and the rest of the ride's world fades in with it: until then his window shows the galaxy only,
      exactly as Home's does (home-stream.js), so the tap on her changes nothing in view */
@@ -914,6 +1142,7 @@ function step(dt) {
     if (u >= 1) { G.mode = 'ride'; G.t = 0; G.camP.copy(CAM.position); hint(TX.steer, 2.6); }
     world3(dt, 0); return;
   }
+  if (G.mode === 'pull' || G.mode === 'fly') { hintTick(); if (G.mode === 'pull') { wayTick(null); pullTick(dt); } else flyTick(dt); if (G.mode === 'ride') inner.visible = false; else innerTick(); world3(dt, zoneAt(G.s)); return; }
   const fr = frameAt(G.s, F), ride = G.mode === 'ride';
   hintTick();
   if (ride && !G.leaving) {
@@ -933,9 +1162,10 @@ function step(dt) {
     touch(s0, G.s); growCells();
     PROG.style.width = (clamp((G.s - S0) / (C.finish - S0), 0, 1) * 100).toFixed(1) + '%';
     energyHud(boost);
-    if (!G.hints.speed && G.t > 6) { G.hints.speed = 1; hint(TX.speed, 3); }
-    if (!G.hints.cell && C.cell1 > G.s && C.cell1 - G.s < 80) { G.hints.cell = 1; hint(TX.cell, 2.6); }
-    if (!G.hints.boost && G.energy >= 50) { G.hints.boost = 1; hint(TX.boost, 2.6); }
+    if (!G.hints.speed && G.t > 6) { G.hints.speed = 1; hint(TX.speed, 3, 'speed'); }
+    if (!G.hints.cell && C.cell1 > G.s && C.cell1 - G.s < 80) { G.hints.cell = 1; hint(TX.cell, 2.6, 'cell'); }
+    if (!G.hints.boost && G.energy >= 50) { G.hints.boost = 1; hint(TX.boost, 2.6, 'boost'); }
+    if (!G.hints.planet && G.portal && G.s > C.sp + 120 && G.t > G.pt) { G.pt = G.t + .5; if (planetInView()) { G.hints.planet = 1; hint(TX.planet, 3.2, 'planet'); } }
     if (G.s >= C.finish) finish();
   } else if (G.mode === 'end') {
     G.endT += dt; G.s = G.endS + 15 * (1 - Math.exp(-G.endT * 3)); G.v = 0;
@@ -961,7 +1191,7 @@ function step(dt) {
 function aimTick() {
   const j = G.mode === 'ride' && !G.air ? jumpTarget() : -1;
   aimS.visible = j >= 0; if (j < 0) return;
-  if (j && !G.hints.jump) { G.hints.jump = 1; hint(TX.jump, 2.8); }
+  if (j && !G.hints.jump) { G.hints.jump = 1; hint(TX.jump, 2.8, 'jump'); }
   offC(G.k, G.s, O1); offC(j, G.s + 6, O2); const f = frameAt(G.s + 6, F2), th1 = Math.atan2(O1.x - O2.x, O1.y - O2.y);
   nAt(f, th1, tmpN); aimS.position.copy(f.p).addScaledVector(f.r, O2.x).addScaledVector(f.u, O2.y).addScaledVector(tmpN, O2.r + .15);
   const k = 2.4 + Math.sin(G.t * 8) * .25; aimS.scale.set(k, k, 1);
@@ -1014,7 +1244,9 @@ function hit(it) {
   if (navigator.vibrate && !RM()) try { navigator.vibrate(35); } catch (e) { /* not allowed */ }
 }
 /* hints come one after another, never on top of each other */
-function hint(t, secs) { G.hl.push([t, secs]); hintTick(); }
+function hint(t, secs, key) { G.hl.push([t, secs, key]); hintTick(); }
+/* off on a flight, or back on a stream: what was still waiting is not said now (it comes again when it fits), what shows goes */
+function hintsDrop() { G.hl.forEach(h => { if (h[2]) G.hints[h[2]] = 0; }); G.hl = []; if (G.hintT) { G.hintT = 0; G.hintOff = G.t; HINT.style.opacity = 0; } }
 function hintTick() {
   if (G.hintT && G.t > G.hintT) { G.hintT = 0; G.hintOff = G.t; HINT.style.opacity = 0; }
   if (!G.hintT && G.hl.length && G.t - G.hintOff > .5) { const h = G.hl.shift(); HINT.textContent = h[0]; HINT.style.opacity = 1; G.hintT = G.t + h[1]; }
@@ -1041,7 +1273,8 @@ function world3(dt, z) {
   const pa = pops.geometry.attributes.position; let any = false;
   popData.forEach((d, i) => { if (d.l <= 0) return; any = true; d.l -= dt * 1.8; d.v.multiplyScalar(1 - dt * .8); pa.setXYZ(i, pa.getX(i) + d.v.x * dt, pa.getY(i) + d.v.y * dt, pa.getZ(i) + d.v.z * dt); if (d.l <= 0) pa.setXYZ(i, 0, -9999, 0); });
   if (any) pa.needsUpdate = true;
-  const f = Math.min(1, dt * 1.1);
+  const f = Math.min(1, dt * 1.1), fw = G && (G.mode === 'fly' || G.mode === 'pull') ? 1 : 0;
+  FOGW += (fw - FOGW) * Math.min(1, dt * (fw ? .8 : 1.5)); SC.fog.near = 34 + 146 * FOGW; SC.fog.far = 230 + 1370 * FOGW;   /* out among the worlds the streams show from far off */
   SC.fog.color.lerp(fogC[z], f); U.fogC.value.copy(SC.fog.color); U.fogN.value = SC.fog.near; U.fogF.value = SC.fog.far;
   SND('zone', z); if (G) SND('tick', G.v, G.boostOn);
   U.time.value += dt;
@@ -1068,9 +1301,9 @@ function fresh() { seed = (Date.now() % 100000) + 7; buildCourse(); buildStrings
 /* ---------- controls ----------
    Drag left or right to steer round the string, drag up for more speed and down for less, tap to jump, hold her to fly fast.
    Keys: arrows, space to jump, shift to fly fast, Escape (and Android back, through back-swipe.js) to leave. */
-const drag = { on: false, dx: 0, last: 0 }, key = { dx: 0, dy: 0, b: false }, hold = { n: 0 }, ptr = new Map();
+const drag = { on: false, dx: 0, dy: 0, last: 0 }, key = { dx: 0, dy: 0, b: false }, hold = { n: 0 }, ptr = new Map();
 function onJelly(x, y) {
-  if (!G || G.mode !== 'ride') return false;
+  if (!G || (G.mode !== 'ride' && G.mode !== 'fly')) return false;
   CAM.updateMatrixWorld(); const q = project(jel.position), h = jel.scale.y * q.px;
   return Math.abs(x - q.x) < Math.max(48, h * .42) && Math.abs(y - q.y) < Math.max(58, h * .6);
 }
@@ -1089,6 +1322,7 @@ function move(e) {
     if (Math.max(ax, ay) < 12) return;
     p.lock = ax >= ay * .9 ? 'steer' : 'speed';
   }
+  if (G.mode === 'fly') { drag.dx += dx / Math.min(vw, 520); drag.dy += dy / Math.min(vh, 760); drag.last = clamp(dx / 6, -1, 1); return; }   /* in flight a drag steers every way */
   if (G.mode !== 'ride') return;
   if (p.lock === 'steer' || p.hold) { drag.dx += dx / Math.min(vw, 520); drag.last = clamp(dx / 6, -1, 1); }
   else G.cruise = clamp(G.cruise - dy / vh * 64, VMIN, VMAX);
@@ -1097,16 +1331,16 @@ function up(e) {
   const p = ptr.get(e.pointerId); if (!p) return;
   ptr.delete(e.pointerId); clearTimeout(p.tm); drag.on = ptr.size > 0;
   if (p.hold) hold.n = Math.max(0, hold.n - 1);
-  else if (!p.lock && e.type === 'pointerup' && performance.now() - p.t0 < 350) jump();
+  else if (!p.lock && e.type === 'pointerup' && performance.now() - p.t0 < 350) tapAt(e.clientX, e.clientY);
 }
 function keyDown(e) {
   const k = e.key;
   if (k === 'Escape') { e.preventDefault(); e.stopPropagation(); hooks.exit(); return; }
-  if (!G || G.mode !== 'ride') return;
+  if (!G || (G.mode !== 'ride' && G.mode !== 'fly')) return;
   let used = true;
   if (k === 'ArrowLeft' || k === 'a') key.dx = -1; else if (k === 'ArrowRight' || k === 'd') key.dx = 1;
   else if (k === 'ArrowUp' || k === 'w') key.dy = 1; else if (k === 'ArrowDown' || k === 's') key.dy = -1;
-  else if (k === ' ') { if (!e.repeat) jump(); } else if (k === 'Shift') key.b = true; else used = false;
+  else if (k === ' ') { if (!e.repeat && G.mode === 'ride') jump(); } else if (k === 'Shift') key.b = true; else used = false;
   if (used) { e.preventDefault(); e.stopPropagation(); }
 }
 function keyUp(e) {
@@ -1118,7 +1352,7 @@ function keyUp(e) {
 let cc0 = null, ca0 = 1;
 function start(from) {
   cc0 = R3.getClearColor(new T3.Color()); ca0 = R3.getClearAlpha(); R3.setClearColor(0x02060d, 1);
-  drag.dx = 0; drag.on = false; key.dx = key.dy = 0; key.b = false; hold.n = 0; ptr.clear();
+  drag.dx = drag.dy = 0; drag.on = false; key.dx = key.dy = 0; key.b = false; hold.n = 0; ptr.clear();
   END.classList.remove('on'); FLASH.classList.remove('on', 'dark'); HURT.classList.remove('on'); HINT.style.opacity = 0;
   size(); setHome();
   if (from) placeStart(from.x, from.y, from.h);
@@ -1128,7 +1362,7 @@ function start(from) {
 }
 function stop() {
   on = false; if (raf) cancelAnimationFrame(raf); raf = 0; ptr.clear(); hold.n = 0; drag.on = false; key.dx = key.dy = 0; key.b = false;
-  END.classList.remove('on'); HINT.style.opacity = 0; aimS.visible = false;
+  END.classList.remove('on'); HINT.style.opacity = 0; aimS.visible = false; if (WAY) WAY.hidden = true;
   try { R3.setRenderTarget(null); R3.autoClear = true; if (cc0) R3.setClearColor(cc0, ca0); } catch (e) { }
   if (BL) { BL.main.setSize(2, 2); BL.a.setSize(2, 2); BL.b.setSize(2, 2); SKY.rt.setSize(2, 2); }   /* the big glow and galaxy buffers are not kept while Home is back */
 }
@@ -1156,7 +1390,15 @@ return {
   closeX: () => { if (G && G.mode === 'ride' && G.score && !G.leaving) { finish(); return true; } return false; },   /* the X with light caught shows the end card first */
   compile: () => { try { R3.compile(SC, CAM); R3.compile(SCJ, CAM); } catch (e) { } },
   state: () => G, course: () => C, items: () => IT, strings: () => STR, jump: jump, target: () => G && G.mode === 'ride' ? jumpTarget() : -1,
-  look: () => G ? { mode: G.mode, s: +G.s.toFixed(1), v: +G.v.toFixed(1), score: G.score, got: G.got, total: G.total, k: G.k, th: +G.th.toFixed(2), portal: G.portal, fin: C.finish, set: SET.name } : null
+  worlds: () => WLD.map(w => ({ i: w.i, x: +w.c.x.toFixed(1), y: +w.c.y.toFixed(1), z: +w.c.z.toFixed(1), r: +w.r.toFixed(1) })),
+  pull: i => { const w = WLD.find(v => v.i === i); if (!w || !G || (G.mode !== 'ride' && G.mode !== 'fly') || G.leaving) return false; pullIn(w); return true; },
+  tapAt: (x, y) => tapAt(x, y),
+  way: () => { if (G && G.mode === 'fly' && !G.leaving) { const n = nearStream(G.fp, NS); if (n) toStream(n); } },
+  pointOf: (k, s) => { const v = cenAt(k, s, V3()); return { x: v.x, y: v.y, z: v.z }; },
+  screenOf: v => { CAM.updateMatrixWorld(); const q = project(V3(v.x, v.y, v.z)); return { x: +q.x.toFixed(1), y: +q.y.toFixed(1), d: +q.d.toFixed(1), px: q.px }; },
+  look: () => G ? { mode: G.mode, s: +G.s.toFixed(1), v: +G.v.toFixed(1), score: G.score, got: G.got, total: G.total, k: G.k, th: +G.th.toFixed(2), portal: G.portal, fin: C.finish, set: SET.name,
+    fly: G.mode === 'fly' ? [+G.fp.x.toFixed(1), +G.fp.y.toFixed(1), +G.fp.z.toFixed(1)] : null, inW: G.mode === 'fly' && G.inW ? G.inW.i : -1,
+    near: G.mode === 'fly' && NS.d !== undefined ? { k: NS.k, s: NS.s, d: +NS.d.toFixed(1), x: +NS.x.toFixed(1), y: +NS.y.toFixed(1), z: +NS.z.toFixed(1) } : null } : null
 };
 }
 
@@ -1263,6 +1505,7 @@ W.LowiStreamRide = {
   tap, exit, canRide: () => canRide(),
   look: () => { const a = w3(); return { on: !!(R && R.on()), built: !!R, busy, leaving, lent: !!(a && a.lent && a.lent()), ride: R ? R.look() : null }; },
   state: () => (R ? R.state() : null), course: () => (R ? R.course() : null), items: () => (R ? R.items() : null), strings: () => (R ? R.strings() : null),
-  jump: () => { if (R) R.jump(); }, target: () => (R ? R.target() : -1)
+  jump: () => { if (R) R.jump(); }, target: () => (R ? R.target() : -1),
+  worlds: () => (R ? R.worlds() : []), pull: i => !!(R && R.pull(i)), tapAt: (x, y) => { if (R) R.tapAt(x, y); }, screenOf: v => (R ? R.screenOf(v) : null), pointOf: (k, s) => (R ? R.pointOf(k, s) : null)
 };
 })();

@@ -39,6 +39,12 @@
 #lwRide .lr-combo.pump { animation: lrPump .35s; }
 @keyframes lrPump { 40% { transform: scale(1.25); } }
 #lwRide .lr-hint { position: absolute; z-index: 2; left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 26px); text-align: center; font-size: 16px; font-weight: 600; color: #e6f6ff; text-shadow: 0 0 6px #000, 0 0 14px rgba(0,0,0,.6); opacity: 0; transition: opacity .8s; pointer-events: none; }
+/* the way back in free flight (6 Dec 2026): at the edge of the screen, pointing at the nearest stream; a tap takes her there */
+#lwRide .lr-way { position: absolute; z-index: 2; left: 0; top: 0; width: 52px; height: 52px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; display: grid; place-items: center; color: #aef8ff;
+  background: radial-gradient(circle at 50% 45%, rgba(126,246,255,.1) 0 52%, rgba(126,246,255,.18) 78%, rgba(200,250,255,.42) 99%);
+  box-shadow: inset 0 0 0 1px rgba(170,245,255,.45), 0 0 18px rgba(126,246,255,.45); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); will-change: transform; }
+#lwRide .lr-way[hidden] { display: none; }
+#lwRide .lr-way .lr-ic { width: 24px; height: 24px; stroke-width: 2.4; }
 #lwRide .lr-hurt { position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at 50% 55%, transparent 42%, rgba(255,60,110,.5)); transition: opacity .6s; }
 #lwRide .lr-hurt.on { opacity: 1; transition: none; }
 #lwRide .lr-end { position: absolute; z-index: 3; left: 20px; right: 20px; top: calc(env(safe-area-inset-top) + 76px); max-width: 380px; margin: auto; padding: 24px 20px 20px; text-align: center; border-radius: 26px;

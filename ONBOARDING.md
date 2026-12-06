@@ -89,6 +89,8 @@ Settings > Tutorial replays a guided tour (`tutorial.js`, steps ONLY in `tutoria
 
 Hello card (6 Dec 2026): the companion says a tap on her rides the stream (the stream ride, `stream-ride.js`) and holding her opens her card, in EN, DE and ES, voice re-recorded.
 
+Inside the ride (6 Dec 2026, planets): no new tour card. The ride teaches itself with one short hint at a time, now also "Tap a planet to fly there" when a planet is in good view and "Drag to fly. Tap a stream to ride again" on the first flight, in EN, DE and ES; the arrow back to the stream is named "Back to the stream" for screen readers.
+
 Move card (23 Oct 2026): the tour tells people to check the step counter on their own phone at the end of the day, tap Move and pick Casual, Steady or Epic (under 5k, 5k to 10k, 10k plus steps), in EN, DE and ES, with a new voice clip. The Move page step says today's step range is at the top. LOWiSPIKE does not count steps itself.
 
 - **Start my day** (`coach.js`, 30 Nov 2026): the big gold button on the Move gym. First tap: a 45-second setup (goal, body, gear, limitations, Daily or Split, the doctor note) and 4 checks (floor sit-and-rise, one-leg balance, 30-second sit-to-stand, 3-minute walk) that set level 1 to 3; then a voice coach runs the whole session station by station (Easy / Right / Hard after each set). Checks again every 30 days. My body shows this week's muscle map and a body shape that is always labelled Simulation.

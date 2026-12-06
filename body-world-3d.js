@@ -150,6 +150,9 @@
     /* Oct 24: the Oct 23 veil that faded body places behind Home bubbles is gone (see body-world-3d-scene.js placesLook) */
     api.placesLook = () => (world && world.placesLook ? world.placesLook() : null);
     api.cosmosLook = () => (world && world.cosmosLook ? world.cosmosLook() : null);
+    /* Dec 6 2026: Home's stream picture (home-stream.js) tells the world how much of the bloodstream it covers, 0 to 1 */
+    api.setCover = k => { if (world && world.setCover) world.setCover(k); };
+    api.coverLook = () => (world && world.coverLook ? world.coverLook() : null);
     /* Oct 24 (Emmanuel: "I tried to fly into a world and it crashed"): a frame that throws no longer stops the world (scene frameGuard).
        Here we only count it, so a check (or the next agent) can see it happened: LowiWorld3D.frameErrors / lastFrameError. */
     api.frameErrors = 0; api.lastFrameError = null;

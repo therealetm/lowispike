@@ -323,7 +323,7 @@ export function createWorld(THREE, canvas, opts) {
     const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
     function pick(x, y) {
         ndc.set((x / W) * 2 - 1, -(y / H) * 2 + 1); ray.setFromCamera(ndc, camera);
-        const hit = ray.intersectObjects(hitMeshes, false)[0];
+        const hit = coverK < 0.5 ? ray.intersectObjects(hitMeshes, false)[0] : null;   /* a place hidden behind Home's picture is not tapped by accident */
         if (hit) return hit.object.userData.place;
         const cHit = ray.intersectObject(membrane, false)[0];
         return cHit ? 'cell' : null;
@@ -729,6 +729,19 @@ export function createWorld(THREE, canvas, opts) {
             if (scene.fog) scene.fog.color.copy(calmFog);
         }
     }
+    /* Dec 6 2026 (Emmanuel: "You can now update my app, my actual app"): on Home a picture covers the bloodstream (home-stream.js
+       draws his stream into this scene, between the solid cells and the glass). The scene draws no picture itself; it is only told
+       how much of it is covered, 0 to 1. Wholly covered: the solid cells behind it are not drawn (and Misty never bumps a cell
+       nobody can see). Partly covered: the glowing bits drawn after the picture (light shafts, motes, the places' glow and ring)
+       fade with it. A tap never enters a place nobody can see. Pinching out uncovers everything, exactly as before. */
+    let coverK = 0;
+    function setCover(k) { coverK = Math.max(0, Math.min(1, +k || 0)); }
+    function coverStep() {
+        const whole = coverK > 0.998; rbc.visible = plat.visible = !whole; wbcs.forEach(m => { m.visible = !whole; });
+        if (coverK <= 0.002) return;
+        const f = 1 - coverK; shaftMat.opacity *= f; pMat.opacity *= f;
+        Object.values(beacons).forEach(b => { b.glow.material.opacity *= f; b.ring.material.opacity *= f; });
+    }
     function step(dt) {
         const ef = energyFeel(), wdt = dt * worldSpeed() * ef.pace;
         t += wdt; clockT += dt; peakNow = ef.peak;
@@ -796,6 +809,7 @@ export function createWorld(THREE, canvas, opts) {
         curBg.copy(baseBg); if (tint && tintAmt > 0.001) curBg.lerp(tint, tintAmt * (theme === 'light' ? 0.5 : 0.35));
         scene.background.copy(curBg); scene.fog.color.copy(curBg);
         cosmosStep(t, dt);
+        coverStep();
     }
     /* a step() that keeps failing while the camera is gliding somewhere (half a second of bad frames in a row) finishes the glide at
        once, so a trip can never hang half-way with the camera parked between two places */
@@ -968,5 +982,5 @@ export function createWorld(THREE, canvas, opts) {
         return n || {};
     }
     setTheme(opts.theme || 'dark');
-    return { scene, camera, hub, regions, onFrame, memU, resize, placesLook, setFocus, setMode, drag, release, zoom, setPull, setGyro, setGlow, setTend, beaconLook, feelLook, setTheme, flyTo, pick, project, start, stop, fps, renderOnce, warm, get warmed() { return warmed; }, dispose, get running() { return running; }, get dpr() { return dpr; }, get resting() { return resting; }, get idling() { return idling; }, nudge() { if ((resting || idling) && (wake || nextGap > 0)) { nextGap = 0; askFrame(); } }, repaint() { paintNow = true; sinceDraw = 1e9; if (wake || nextGap > 0) { nextGap = 0; askFrame(); } }, cosmosLook: () => ({ vis: !!(cosmos && cosmos.g.visible), rv: typeof cosmosRv === 'number' ? +cosmosRv.toFixed(3) : -1, gx: +cosmosGx.toFixed(3), d: +rig.dist.toFixed(2), m: +((rig.maxD || 14) * 1.05).toFixed(2), stars: cosmos ? +cosmos.stars.material.uniforms.uO.value.toFixed(3) : 0, oth: cosmos && cosmos.others[0] ? +cosmos.others[0].material.uniforms.uO.value.toFixed(3) : 0 }), rig, renderer };
+    return { scene, camera, hub, regions, onFrame, memU, resize, placesLook, setFocus, setMode, setCover, coverLook: () => +coverK.toFixed(3), drag, release, zoom, setPull, setGyro, setGlow, setTend, beaconLook, feelLook, setTheme, flyTo, pick, project, start, stop, fps, renderOnce, warm, get warmed() { return warmed; }, dispose, get running() { return running; }, get dpr() { return dpr; }, get resting() { return resting; }, get idling() { return idling; }, nudge() { if ((resting || idling) && (wake || nextGap > 0)) { nextGap = 0; askFrame(); } }, repaint() { paintNow = true; sinceDraw = 1e9; if (wake || nextGap > 0) { nextGap = 0; askFrame(); } }, cosmosLook: () => ({ vis: !!(cosmos && cosmos.g.visible), rv: typeof cosmosRv === 'number' ? +cosmosRv.toFixed(3) : -1, gx: +cosmosGx.toFixed(3), d: +rig.dist.toFixed(2), m: +((rig.maxD || 14) * 1.05).toFixed(2), stars: cosmos ? +cosmos.stars.material.uniforms.uO.value.toFixed(3) : 0, oth: cosmos && cosmos.others[0] ? +cosmos.others[0].material.uniforms.uO.value.toFixed(3) : 0 }), rig, renderer };
 }

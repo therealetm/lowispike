@@ -10,6 +10,10 @@ const path = require('path');
 const root = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 const shipped = () => fs.readdirSync(root).filter(f => /\.(js|css|html|webmanifest)$/.test(f));
+/* Dec 6 2026 (Emmanuel: "Okay, I like it. You can now update my app, my actual app"; DECISIONS.md): his own stream picture is
+   Home. It is the one picture allowed as a background: only behind Home, only in body-world-3d.css (the still version for phones
+   without the 3D world; with it, home-stream.js draws it alive). The Oct 16 spirit-world wallpaper stays gone everywhere. */
+const HOME_STREAM = { file: 'body-world-3d.css', url: 'url(home-stream/stream.jpg)' };
 
 test('no spirit-world picture files and no reference to them in shipped code', () => {
     const dir = path.join(root, 'spirit');
@@ -25,9 +29,19 @@ test('no spirit-world picture files and no reference to them in shipped code', (
 test('no raster wallpaper: no url(...png/jpg/webp) backgrounds in the app CSS, inline styles or scripts', () => {
     const re = /url\(\s*['"]?(?!data:|blob:)[^)'"]*\.(?:webp|jpe?g|png|avif|gif)(?:\?[^)'"]*)?['"]?\s*\)/i;
     for (const f of shipped()) {
-        const m = read(f).match(re);
+        const src = f === HOME_STREAM.file ? read(f).split(HOME_STREAM.url).join('') : read(f);
+        const m = src.match(re);
         assert.ok(!m, f + ' has a raster background ' + (m && m[0]));
     }
+});
+
+test('the one picture background is Emmanuel\'s stream, still, behind Home without the 3D world', () => {
+    const css = read(HOME_STREAM.file);
+    assert.strictEqual(css.split(HOME_STREAM.url).length - 1, 1, 'his stream is named once');
+    assert.match(css, /html\.spirit-app\.bw3-off body #tab-home#tab-home#tab-home \{\s*background: #04080f url\(home-stream\/stream\.jpg\) center 40% \/ cover no-repeat;\s*\}/, 'only behind Home, only without the 3D world');
+    assert.ok(fs.existsSync(path.join(root, 'home-stream', 'stream.jpg')), 'the picture ships');
+    const js = read('home-stream.js');
+    assert.ok(js.includes("'stream.jpg'") && !/metabolic-spirit-world|spirit\//.test(js), 'the live Home draws his stream, never the old spirit-world picture');
 });
 
 test('Community spirit layer is only the readability veil over the live world', () => {

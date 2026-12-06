@@ -2197,3 +2197,13 @@ The cause was ours, not the phones: the app's sound unlock sets navigator.audioS
 **Decision:** Add a localized Save image action to each text-preview card. Export the card's photo and current text overlay as a portrait PNG, then hand it to the native share sheet where the person can choose Save to Photos. Confirm a completed share as "Image shared" rather than claiming the web app can know which destination was chosen. Keep the existing video recording and save paths unchanged.
 
 **Consequences:** When file sharing is unavailable, download the PNG instead and say so. A dismissed share sheet gets no success message. The WebKit screenshots were reviewed at 375x667, 390x844 and 430x932 in EN/DE/ES; native iOS share-sheet behavior and the Save to Photos destination remain unverified on an Apple device.
+
+## 6 Dec 2026: Home is Emmanuel's stream picture, its water flowing
+
+**Status:** Accepted
+
+**Context:** Emmanuel designed a new Home in the stream mock-up (his painted cave with a stream running into a window onto the cosmos) and approved the flowing water there ("Okay, I like it. You can now update my app, my actual app"). He asked to keep updating the existing app rather than build a new one, with pinching out to the galaxy and tapping a world kept. On 16 Oct 2026 he had removed the old spirit-world wallpaper and said a picture background needs his explicit decision; this is that decision, for this one picture.
+
+**Decision:** Home's background is his stream picture (`home-stream/stream.jpg`), drawn alive by `home-stream.js` in the 3D world's own WebGL: the water flows forward along the stream into the window (flow map, two crossfaded phases, ripples, his sparkles twinkling), the rocks stay still. The companion, her ring of bubbles and the glass stay on top. Pinching out fades the picture into the bloodstream, its places and the galaxy exactly as before; a hidden place cannot be tapped. While the companion flies out of her cell, inside a place and out in the galaxy the picture is away, so every existing flight and travel mechanic works unchanged. Without the 3D world it is the same picture, still. `tests/no-wallpaper.test.cjs` allows exactly this one picture background, only behind Home.
+
+**Consequences:** On Home at rest the glowing places are behind the picture; they show from the first pinch out. Next steps he described (not built): worlds appear along the ride and a tap flies the companion out of the water to one; free flight around a world with gravity pulling her back to the water near a string.

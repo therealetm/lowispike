@@ -154,7 +154,7 @@ const jump = () => { if (R && !R.over && R.h < .05) R.vh = 2.4; };
 RUN.addEventListener('pointerdown', e => { if (e.target.closest('button,.chip')) return; sw = [e.clientX, e.clientY]; });
 RUN.addEventListener('pointerup', e => {
   if (!sw || !R || R.over) { sw = null; return; }
-  const z = L.zoom(), dx = (e.clientX - sw[0]) / z, dy = (e.clientY - sw[1]) / z, cx = e.clientX / z; sw = null;
+  const z = L.zoom(), dx = (e.clientX - sw[0]) / z, dy = (e.clientY - sw[1]) / z, cx = (e.clientX - RUN.getBoundingClientRect().left) / z; sw = null;
   if (Math.abs(dx) > 30 && Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? 1 : -1); else if (dy < -30) jump();
   else if (Math.abs(dx) < 12 && Math.abs(dy) < 12) { if (cx < vw / 3) move(-1); else if (cx > vw * 2 / 3) move(1); else jump(); }
 });

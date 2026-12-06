@@ -210,3 +210,10 @@ h3{margin:0;font-size:18px;letter-spacing:-.01em}
 .sil span,.sil small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 .ab{grid-auto-rows:max-content}
+
+/* wide windows (a laptop, the preview): the world stays phone-shaped in the middle and its own picture glows on the sides */
+@media (min-aspect-ratio:7/10){
+  html::before{content:"";position:fixed;inset:-60px;background:url(../stream-home.jpg) center/cover;filter:blur(30px) brightness(.42) saturate(1.15);z-index:-1;transition:opacity 1.2s}
+  html:has(#night.on)::before{opacity:0}
+  body{position:relative;width:min(100vw,max(390px,56.35vh));margin:0 auto;transform:translateZ(0);box-shadow:0 0 0 1px rgba(140,210,230,.14),0 0 90px rgba(0,0,0,.65)}
+}

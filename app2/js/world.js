@@ -25,7 +25,7 @@ W.innerHTML = '<div id="base" class="pic"></div><div class="cut pic gal" data-c=
   }).join('');
 
 function layout() {
-  const z = L.zoom(); vw = innerWidth / z; vh = innerHeight / z; s = Math.max(vh / IH, vw / IW);
+  const z = L.zoom(), w0 = innerWidth / z; vh = innerHeight / z; vw = w0 / vh >= .7 ? Math.min(w0, Math.max(390, Math.round(vh * .5635))) : w0; s = Math.max(vh / IH, vw / IW); /* wide window: a phone-shaped stage (same numbers as the CSS) */
   ox = Math.min(0, Math.max(vw - IW * s, vw / 2 - 320 * s)); oy = Math.min(0, Math.max(vh - IH * s, vh * .58 - 800 * s));
   const b = document.getElementById('base');
   Object.assign(b.style, { left: ox + 'px', top: oy + 'px', width: IW * s + 'px', height: IH * s + 'px', backgroundSize: '100% 100%' });

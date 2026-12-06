@@ -54,8 +54,10 @@ export function createWorld(THREE, canvas, opts) {
        11 MB colour + depth at 2x) under the Room and the chat. Every resize while resting is held back; waking restores the size and
        draws in the same refresh. */
     let resting = false;
+    /* 6 Dec 2026: lent to the stream ride (stream-ride.js, lend() below): no world frames and no resizes of the shared canvas */
+    let lentTo = false;
     const sizeNow = renderer.setSize.bind(renderer);
-    renderer.setSize = function (w, h, u) { if (resting) return; return sizeNow(w, h, u); };
+    renderer.setSize = function (w, h, u) { if (resting) return; if (lentTo) return; return sizeNow(w, h, u); };
     const scene = new THREE.Scene();
     const PAL = {
         dark: { bg: '#121c33', wall: '#2a3a5a', wallHi: '#6a82ab', hemiSky: '#8fb4e6', hemiGround: '#17223b', key: '#c3cfe6', fog: 0.034, shaft: 0.11, part: 0.75 },
@@ -851,7 +853,7 @@ export function createWorld(THREE, canvas, opts) {
         /* Nov 5 2026: idle = an opaque still page covers the world (Move, body-world-3d.js moveStill). Like resting, only looks again
            2-3 times a second, but the canvas keeps its size and its last picture, so the world is there the very first frame it shows
            again (no 1x1 canvas, no blank flash on the way back Home). The next real frame draws at once. */
-        idling = !!(opts.idle && opts.idle());
+        idling = !!(opts.idle && opts.idle()) || lentTo;
         if (idling) { nextGap = 400; sinceDraw = 1e4; acc = 0; return; }
         const dt = Math.min(0.05, raw);
         const wasChained = !gapFrame;
@@ -940,6 +942,24 @@ export function createWorld(THREE, canvas, opts) {
     function stop() { running = false; if (raf) cancelAnimationFrame(raf); raf = 0; if (wake) { clearTimeout(wake); wake = 0; } nextGap = 0; }
     function fps() { if (!frames.length) return 0; return Math.round(frames.length / frames.reduce((a, b) => a + b, 0)); }
     function renderOnce() { step(0.016); calmRender(); }
+    /* 6 Dec 2026 (Emmanuel: "when I click on my companion ... where's the game?"): the stream ride borrows this renderer and its
+       canvas (one GPU context for both). While lent nothing here draws (idle) and nothing resizes the canvas (a Home re-layout
+       under the ride only notes the new size); size() is the ride's own way to size it. Given back, the world takes its own size
+       and sharpness again and draws in the same moment, so the canvas is never seen blank. */
+    function lend(on) {
+        if (on) {
+            if (lentTo || resting) return null;
+            lentTo = true; idling = true;
+            return { size: (w, h, pr) => { renderer.setPixelRatio(pr); sizeNow(Math.max(1, w | 0), Math.max(1, h | 0), false); } };
+        }
+        if (!lentTo) return false;
+        lentTo = false;
+        try { renderer.setRenderTarget(null); renderer.autoClear = true; renderer.setPixelRatio(dpr); sizeNow(W, H, false); } catch (e) { }
+        paintNow = true; sinceDraw = 1e9; acc = 0;
+        try { renderOnce(); } catch (e) { }
+        if (wake || nextGap > 0) { nextGap = 0; askFrame(); }
+        return true;
+    }
     /* the camera is out past the World Map (spirit world) and the world is the layer under a page (html.wb-on: Community, Cook...) */
     function realmBack() {
         if (rig.mode !== 'home' || !(rig.dist > (rig.maxD || 13) * 1.06) || (reduceMq && reduceMq.matches)) return false;
@@ -982,5 +1002,5 @@ export function createWorld(THREE, canvas, opts) {
         return n || {};
     }
     setTheme(opts.theme || 'dark');
-    return { scene, camera, hub, regions, onFrame, memU, resize, placesLook, setFocus, setMode, setCover, coverLook: () => +coverK.toFixed(3), drag, release, zoom, setPull, setGyro, setGlow, setTend, beaconLook, feelLook, setTheme, flyTo, pick, project, start, stop, fps, renderOnce, warm, get warmed() { return warmed; }, dispose, get running() { return running; }, get dpr() { return dpr; }, get resting() { return resting; }, get idling() { return idling; }, nudge() { if ((resting || idling) && (wake || nextGap > 0)) { nextGap = 0; askFrame(); } }, repaint() { paintNow = true; sinceDraw = 1e9; if (wake || nextGap > 0) { nextGap = 0; askFrame(); } }, cosmosLook: () => ({ vis: !!(cosmos && cosmos.g.visible), rv: typeof cosmosRv === 'number' ? +cosmosRv.toFixed(3) : -1, gx: +cosmosGx.toFixed(3), d: +rig.dist.toFixed(2), m: +((rig.maxD || 14) * 1.05).toFixed(2), stars: cosmos ? +cosmos.stars.material.uniforms.uO.value.toFixed(3) : 0, oth: cosmos && cosmos.others[0] ? +cosmos.others[0].material.uniforms.uO.value.toFixed(3) : 0 }), rig, renderer };
+    return { scene, camera, hub, regions, onFrame, memU, resize, placesLook, setFocus, setMode, setCover, coverLook: () => +coverK.toFixed(3), drag, release, zoom, setPull, setGyro, setGlow, setTend, beaconLook, feelLook, setTheme, flyTo, pick, project, start, stop, fps, renderOnce, warm, get warmed() { return warmed; }, lend, get lent() { return lentTo; }, dispose, get running() { return running; }, get dpr() { return dpr; }, get resting() { return resting; }, get idling() { return idling; }, nudge() { if ((resting || idling) && (wake || nextGap > 0)) { nextGap = 0; askFrame(); } }, repaint() { paintNow = true; sinceDraw = 1e9; if (wake || nextGap > 0) { nextGap = 0; askFrame(); } }, cosmosLook: () => ({ vis: !!(cosmos && cosmos.g.visible), rv: typeof cosmosRv === 'number' ? +cosmosRv.toFixed(3) : -1, gx: +cosmosGx.toFixed(3), d: +rig.dist.toFixed(2), m: +((rig.maxD || 14) * 1.05).toFixed(2), stars: cosmos ? +cosmos.stars.material.uniforms.uO.value.toFixed(3) : 0, oth: cosmos && cosmos.others[0] ? +cosmos.others[0].material.uniforms.uO.value.toFixed(3) : 0 }), rig, renderer };
 }

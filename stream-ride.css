@@ -1,0 +1,58 @@
+/* LOWiSPIKE · the stream ride (stream-ride.js, 6 Dec 2026): the layer over everything while the companion rides; Home's canvas is
+   lent into .lr-gl. The controls are the mockup's (app2/css/app.css "the stream run"), named lr- so nothing in the app can clash. */
+#lwRide { position: fixed; inset: 0; z-index: 100000; background: #02060d; color: #e8f6ff; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; font-family: inherit; }
+#lwRide[hidden] { display: none !important; }
+#lwRide .lr-gl { position: absolute; inset: 0; overflow: hidden; }
+#lwRide .lr-gl canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; display: block; opacity: 1 !important; filter: none !important; transform: none !important; transition: none !important; }
+/* leaving: the canvas is home again, only the light is left and it fades over Home */
+#lwRide.lr-out { background: transparent; pointer-events: none; }
+#lwRide.lr-out > :not(.lr-flash) { display: none; }
+#lwRide .lr-ic { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+#lwRide .lr-hud { position: absolute; z-index: 2; top: calc(env(safe-area-inset-top) + 12px); left: 14px; right: 14px; display: flex; align-items: center; gap: 10px; pointer-events: none; }
+#lwRide .lr-x { pointer-events: auto; position: relative; width: 44px; height: 44px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; display: grid; place-items: center; flex: none; color: #fff;
+  background: radial-gradient(circle at 50% 45%, rgba(255,255,255,.03) 0 52%, rgba(210,238,255,.12) 78%, rgba(230,246,255,.34) 99%);
+  box-shadow: inset 0 0 0 1px rgba(210,238,255,.28), 0 6px 20px rgba(0,0,0,.35); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+#lwRide .lr-x::after { content: ''; position: absolute; left: 15%; top: 9%; width: 46%; height: 28%; border-radius: 50%; background: radial-gradient(ellipse at 40% 40%, rgba(255,255,255,.7), rgba(255,255,255,0) 70%); transform: rotate(-24deg); pointer-events: none; }
+#lwRide .lr-prog { flex: 1; height: 6px; border-radius: 9px; background: rgba(255,255,255,.14); overflow: hidden; }
+#lwRide .lr-prog i { display: block; height: 100%; width: 0; border-radius: 9px; background: linear-gradient(90deg, #7ef6ff, #ffe0a0); box-shadow: 0 0 10px #7ef6ff; }
+#lwRide .lr-chip { display: flex; align-items: center; gap: 7px; height: 40px; padding: 0 14px 0 11px; border-radius: 99px; color: #fff; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums;
+  background: rgba(6,14,26,.4); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: inset 0 0 0 1px rgba(200,240,255,.22); }
+#lwRide .lr-chip .lr-ic { width: 18px; height: 18px; }
+#lwRide .lr-score .lr-ic, #lwRide .lr-big .lr-ic { fill: #ffe7a6; stroke: none; }
+#lwRide .lr-energy { position: absolute; z-index: 2; left: 14px; top: calc(env(safe-area-inset-top) + 62px); height: 32px; padding: 0 12px 0 8px; pointer-events: none; transition: box-shadow .25s; }
+#lwRide .lr-energy .lr-ic { fill: #7ef6ff; stroke: #e8feff; stroke-width: .8; }
+#lwRide .lr-energy i { display: block; width: 64px; height: 6px; border-radius: 9px; background: rgba(255,255,255,.14); overflow: hidden; }
+#lwRide .lr-energy b { display: block; height: 100%; width: 0; border-radius: 9px; background: linear-gradient(90deg, #7ef6ff, #ffe0a0); transition: width .2s; }
+#lwRide .lr-energy.go { box-shadow: 0 0 16px rgba(126,246,255,.75); }
+#lwRide .lr-energy.go .lr-ic { fill: #ffe7a6; }
+#lwRide .lr-combo { position: absolute; z-index: 2; right: 14px; top: calc(env(safe-area-inset-top) + 62px); height: 32px; padding: 0 13px; font-weight: 800; font-size: 16px; color: #ffe7a6; opacity: 0; transform: scale(.8); transition: opacity .25s, transform .25s; pointer-events: none; }
+#lwRide .lr-combo.on { opacity: 1; transform: none; }
+#lwRide .lr-combo.pump { animation: lrPump .35s; }
+@keyframes lrPump { 40% { transform: scale(1.25); } }
+#lwRide .lr-hint { position: absolute; z-index: 2; left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 26px); text-align: center; font-size: 16px; font-weight: 600; color: #e6f6ff; text-shadow: 0 0 6px #000, 0 0 14px rgba(0,0,0,.6); opacity: 0; transition: opacity .8s; pointer-events: none; }
+#lwRide .lr-hurt { position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at 50% 55%, transparent 42%, rgba(255,60,110,.5)); transition: opacity .6s; }
+#lwRide .lr-hurt.on { opacity: 1; transition: none; }
+#lwRide .lr-end { position: absolute; z-index: 3; left: 20px; right: 20px; top: calc(env(safe-area-inset-top) + 76px); max-width: 380px; margin: auto; padding: 24px 20px 20px; text-align: center; border-radius: 26px;
+  background: linear-gradient(180deg, rgba(20,40,60,.72), rgba(5,12,22,.8)); box-shadow: inset 0 1px 0 rgba(220,245,255,.22), inset 0 0 0 1px rgba(200,235,255,.1); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  opacity: 0; visibility: hidden; transform: translateY(-12px) scale(.96); pointer-events: none; transition: opacity .4s, transform .4s, visibility 0s .4s; }
+#lwRide .lr-end.on { opacity: 1; visibility: visible; transform: none; pointer-events: auto; transition: opacity .4s, transform .4s; }
+#lwRide .lr-stars { display: flex; justify-content: center; gap: 8px; margin: 0 0 10px; }
+#lwRide .lr-stars .lr-ic { width: 34px; height: 34px; stroke: rgba(231,198,111,.55); stroke-width: 1.6; }
+#lwRide .lr-stars .lr-ic.on { fill: #e7c66f; stroke: #fff3c8; filter: drop-shadow(0 0 8px rgba(231,198,111,.6)); }
+#lwRide .lr-sub { color: #a9c0d1; font-size: 15px; margin: 0; }
+#lwRide .lr-cap { margin: 0 0 8px; }
+#lwRide .lr-endt { margin: 10px 0 18px; }
+#lwRide .lr-big { font-size: 52px; font-weight: 700; letter-spacing: -.04em; line-height: 1; font-variant-numeric: tabular-nums; display: flex; align-items: center; justify-content: center; gap: 8px; color: #fff; }
+#lwRide .lr-big .lr-ic { width: 36px; height: 36px; }
+#lwRide .lr-row { display: flex; gap: 10px; }
+#lwRide .lr-pill { flex: 1; min-height: 48px; padding: 0 18px; border-radius: 99px; border: 0; cursor: pointer; font: inherit; font-weight: 600; font-size: 16px; color: #d6e8f3;
+  background: linear-gradient(180deg, rgba(235,245,255,.2), rgba(200,220,240,.07)); box-shadow: inset 0 1px 0 rgba(255,255,255,.3), inset 0 0 0 1px rgba(210,235,255,.2); }
+#lwRide .lr-pill.go { color: #03202a; background: linear-gradient(180deg, #a6f6ff, #3cc9e0); box-shadow: inset 0 1px 0 rgba(255,255,255,.65), 0 6px 24px rgba(60,200,230,.35); }
+#lwRide .lr-flash { position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 46%, #fff, #dffbff 40%, #a6ecff); transition: opacity .75s; }
+#lwRide .lr-flash.dark { background: #02060d; }
+#lwRide .lr-flash.on { opacity: 1; transition: opacity .3s; }
+#lwRide button:focus-visible { outline: 3px solid #7ef6ff; outline-offset: 2px; }
+/* the moment between the tap and the ride (her pictures being got ready): she glows */
+html.lr-wait #spBubble .tmg-plant { animation: lrWait .5s ease-in-out infinite alternate; }
+@keyframes lrWait { to { filter: brightness(1.2) drop-shadow(0 0 12px rgba(126,246,255,.85)); } }
+@media (prefers-reduced-motion: reduce) { #lwRide .lr-combo.pump, html.lr-wait #spBubble .tmg-plant { animation: none; } #lwRide .lr-end, #lwRide .lr-flash, #lwRide .lr-hint { transition: none; } }

@@ -1165,6 +1165,9 @@
             if (a === 'open' && sp.id === 'spBubble') {
                 e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
                 if (st.lpOpened) { st.lpOpened = false; return; }
+                /* 6 Dec 2026 (Emmanuel: "when I click on my companion, it's the old stuff that happens. Where's the game?"): on the
+                   stream Home a tap starts the stream ride (stream-ride.js); everywhere else, or when it can't run, she is petted */
+                try { if (W.LowiStreamRide && W.LowiStreamRide.tap && W.LowiStreamRide.tap()) return; } catch (err) { }
                 pet(); return;
             }
             if (a === 'wardrobe' || a === 'path') {

@@ -151,6 +151,29 @@
     api.placesLook = () => (world && world.placesLook ? world.placesLook() : null);
     api.cosmosLook = () => (world && world.cosmosLook ? world.cosmosLook() : null);
     /* Dec 6 2026: Home's stream picture (home-stream.js) tells the world how much of the bloodstream it covers, 0 to 1 */
+    /* 6 Dec 2026 (Emmanuel: "when I click on my companion ... where's the game?"): the stream ride (stream-ride.js) borrows the one
+       WebGL canvas. lend(host) moves the canvas into the ride's own layer and the world stops drawing; Home's layout never moves it
+       back while it is lent (mountHome, attachHome, backdrop). unlend() puts it back where it belongs and the world draws again in
+       the same moment. One canvas, one renderer, one GPU context for Home and the ride. */
+    let lent = null;
+    api.lend = function (host) {
+        if (lent || !host || !world || !canvas || !world.lend || api.state !== 'ready' || api.lost) return null;
+        const l = world.lend(true); if (!l) return null;
+        lent = { parent: canvas.parentElement, next: canvas.nextSibling, host };
+        host.appendChild(canvas); H.classList.add('bw3-lent');
+        return { renderer: world.renderer, canvas, THREE: api.THREE, size: l.size };
+    };
+    api.unlend = function () {
+        if (!lent) return false;
+        const l = lent; lent = null; H.classList.remove('bw3-lent');
+        if (!world || !canvas) return false;
+        if (mode === 'back' && back && back.isConnected) back.appendChild(canvas);
+        else if (stage && stage.isConnected) { stage.insertBefore(canvas, stage.firstChild); stage.classList.add('bw3-live'); }
+        else if (l.parent && l.parent.isConnected) l.parent.insertBefore(canvas, l.next && l.next.parentNode === l.parent ? l.next : null);
+        world.lend(false);
+        return true;
+    };
+    api.lent = () => !!lent;
     api.setCover = k => { if (world && world.setCover) world.setCover(k); };
     api.coverLook = () => (world && world.coverLook ? world.coverLook() : null);
     /* Oct 24 (Emmanuel: "I tried to fly into a world and it crashed"): a frame that throws no longer stops the world (scene frameGuard).
@@ -187,6 +210,7 @@
         /* Nov 5 2026 (Still galaxy): dispose(true) hands every model, material and texture back and gives the graphics context up,
            and the canvas leaves the page wherever it sat (Home's stage or the full-screen #bw3Back), not only hidden */
         try { if (world) api.released = world.dispose(true); } catch (e) {}
+        lent = null; H.classList.remove('bw3-lent');
         world = null; Object.assign(api, { scene: null, camera: null, renderer: null, hub: null, regions: [], rig: null, memU: null });
         if (stage) { stage.remove(); stage = null; }
         if (io) { try { io.disconnect(); } catch (e) { } io = null; }
@@ -387,6 +411,8 @@
                already running must show it at once. The canvas only shows inside .bw3-live (opacity 0 + a 0.6 s fade otherwise), and
                only attachHome added it, so a Home re-render mid-flight left the world invisible over the plain page background. */
             if (canvas && world && api.state === 'ready') stage.classList.add('bw3-live');
+            /* 6 Dec 2026: a Home re-render while the stream ride borrows the canvas hands it straight back to the ride */
+            if (lent && canvas && lent.host) lent.host.appendChild(canvas);
         }
         if (api.allowFull && els.top && !els.top.querySelector('.bw3-open')) {
             const btn = D.createElement('button'); btn.type = 'button'; btn.className = 'bw3-open'; btn.setAttribute('aria-label', tr('open'));
@@ -455,7 +481,7 @@
                 const app = D.getElementById('app'), main = D.getElementById('main');
                 if (app && main && main.parentElement === app) app.insertBefore(back, main); else D.body.insertBefore(back, D.body.firstChild);
             }
-            if (canvas.parentElement !== back) back.appendChild(canvas);
+            if (!lent && canvas.parentElement !== back) back.appendChild(canvas);
             mode = 'back'; H.classList.add('wb-on');
             world.resize(back.clientWidth || W.innerWidth, back.clientHeight || W.innerHeight); world.start();
             return true;
@@ -512,7 +538,7 @@
     function attachHome() {
         mode = 'home';
         if (!world || !stage) return;
-        stage.insertBefore(canvas, stage.firstChild);
+        if (!lent) stage.insertBefore(canvas, stage.firstChild);
         lastLay = ''; layoutHome(); world.start();
         stage.classList.add('bw3-live');
     }
@@ -609,6 +635,7 @@
         let tries = 0;
         const go = () => {
             if (!world || !world.warm || world.warmed) return;
+            if (lent) { setTimeout(go, 3000); return; }   /* never compile the spirit world in the middle of a stream ride */
             if (D.hidden && tries++ < 20) { setTimeout(go, 3000); return; }
             try { world.warm(); api.__warm = true; } catch (e) { }
         };

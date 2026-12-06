@@ -259,14 +259,14 @@ function filaments() {
     const pts = [], rr = [], uu = [], n = 90 + Math.floor(rnd() * 50), w = new T3.Vector3();
     for (let i = 0; i < n; i++) {
       dir.add(w.set(rnd() - .5, rnd() - .5, rnd() - .5).multiplyScalar(.12)).normalize(); p = p.clone().addScaledVector(dir, 3.4);
-      for (let j = 0; j < C.n; j += 3) { const d = p.distanceTo(C.pos[j]); if (d < 16) p.sub(C.pos[j]).setLength(16).add(C.pos[j]); }
+      for (let j = 0; j < C.n; j += 3) { const d = p.distanceTo(C.pos[j]); if (d < 22) p.sub(C.pos[j]).setLength(22).add(C.pos[j]); }
       pts.push(p);
     }
     for (let i = 0; i < n; i++) {
       T.subVectors(pts[Math.min(n - 1, i + 1)], pts[Math.max(0, i - 1)]).normalize();
       const r = new T3.Vector3().crossVectors(T, Math.abs(T.y) > .9 ? X1 : UPV).normalize(); rr.push(r); uu.push(new T3.Vector3().crossVectors(r, T));
     }
-    const R = .7 + rnd() * 1.1, tn = ZONES[zoneAt(s0)].tint.map(c => c * .55);
+    const R = .7 + rnd() * 1.1, tn = ZONES[zoneAt(s0)].tint.map(c => c * .38);
     tubeInto(B, pts, rr, uu, i => R * (.35 + .65 * Math.sin((i + 1) / (n + 1) * Math.PI)), () => tn, i => i * 3.4, 10);
   }
   meshB(B, mats.spine);
@@ -317,7 +317,7 @@ function decor() {
   const P = [], CC = [], I = [];
   for (let s = 30; s < C.len - 20; s += 9 + rnd() * 9) {
     const z = zoneAt(s); if (z !== 2 && !(z === 1 && rnd() < .12)) continue;
-    const ang = rnd() * TAU, soma = around(s, 15 + rnd() * 30, ang), gold = [1, .78 + rnd() * .1, .38], rose = rnd() < .5 ? [1, .42, .62] : [1, .62, .3];
+    const ang = rnd() * TAU, soma = around(s, 15 + rnd() * 30, ang), gold = [.75, .58 + rnd() * .08, .28], rose = rnd() < .5 ? [.75, .3, .46] : [.75, .46, .22];
     for (let d = 0, nd = 5 + Math.floor(rnd() * 4); d < nd; d++) {
       const pts = [soma.clone()], dir = V3(rnd() - .5, rnd() - .5, rnd() - .5).normalize();
       for (let k = 0; k < 7 + Math.floor(rnd() * 5); k++) { dir.add(V3(rnd() - .5, rnd() - .5, rnd() - .5).multiplyScalar(.7)).normalize(); pts.push(pts[pts.length - 1].clone().addScaledVector(dir, 2 + rnd() * 3)); }
@@ -326,7 +326,7 @@ function decor() {
     if (rnd() < .45) {    /* an axon arching round the stream to the other side, never close to it */
       const pts = [], a1 = ang + Math.PI * (.6 + rnd() * .8) * (rnd() < .5 ? -1 : 1), s1 = s + 8 + rnd() * 12;
       for (let k = 0; k <= 16; k++) { const t = k / 16; pts.push(around(lerp(s, s1, t), lerp(soma.distanceTo(frameAt(s, F2).p), 14 + rnd() * 6, t) + Math.sin(t * Math.PI) * 4, lerp(ang, a1, t))); }
-      strand(pts, .36, gold, [1, .9, .6], P, CC, I);
+      strand(pts, .3, gold, [.7, .62, .4], P, CC, I);
     }
     gp.push(soma.x, soma.y, soma.z); gc.push(1, .8, .45);
   }

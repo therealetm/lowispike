@@ -1,7 +1,8 @@
 /* LOWiSPIKE · the stream ride (6 Dec 2026). Emmanuel, on the live Home: "when I click on my companion, it's the old stuff that
    happens. Where's the game?" The ride from the world mockup (app2/js/surf.js), in the real app. On the stream Home (home-stream.js)
    a tap on the companion starts it: the Home bubbles burst into sparkles, the water under the companion rises into a string and
-   carries her through the window into the cosmos. It is a round string you slide all the way round (upside down on the far side);
+   carries her through the window into the world's own galaxy, the one Home's window shows (one galaxy: skyPass, no painted sky).
+   It is a round string you slide all the way round (upside down on the far side);
    more strings braid round it: tap to jump from string to string, steer round them, jump over the bad cells growing out of the
    water, swipe up for speed and down to slow down, hold her to fly fast on the energy you caught. At the end: stars and the light
    you caught, Again or Back. Holding her still opens her card (world-home.js), dragging from her still flies her (misty-turn.js).
@@ -55,11 +56,11 @@ const ICON = {
   snd: '<svg class="lr-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="lr-w" d="M15.5 9a4 4 0 0 1 0 6M18.2 6.4a7.6 7.6 0 0 1 0 11.2"/><path class="lr-m" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>'
 };
 
-/* ---------- the art: decoded on the first touch of the companion (not before: the skies are big), dropped a minute after the ride ---------- */
+/* ---------- the art: decoded on the first touch of the companion, dropped a minute after the ride. No painted sky: far out is the
+   world's own galaxy (skyPass). ---------- */
 const HS = 'home-stream/', RA = 'stream-ride/';
 const SRC = { stream: HS + 'stream.jpg', mask: HS + 'mask.webp', flow: HS + 'flow.webp', caus: HS + 'ripple.webp',
-  liq: RA + 'liquid.webp', cell: RA + 'cell.webp', b1: RA + 'bub1.webp', b2: RA + 'bub2.webp', b3: RA + 'bub3.webp', gal: RA + 'galaxy.webp',
-  sky0: RA + 'sky-cosmos.webp', sky1: RA + 'sky-core.webp', sky2: RA + 'sky-trail.webp' };
+  liq: RA + 'liquid.webp', cell: RA + 'cell.webp', b1: RA + 'bub1.webp', b2: RA + 'bub2.webp', b3: RA + 'bub3.webp' };
 let IMG = {}, imgsP = null;
 function loadImgs() {
   if (imgsP) return imgsP;
@@ -243,10 +244,10 @@ function cenAt(k, s, out) { const f = frameAt(s, F3); offC(k, s, O3); return out
 
 /* ---------- the four parts of the world: the cosmos through the portal, the garden of cells, the golden trail, open space ---------- */
 const ZONES = [
-  { sky: 'sky0', asp: 1440 / 2048, fog: 0x061026, tint: [.3, .95, .95], mote: [[.5, 1, 1], [1, .8, .42]] },
-  { sky: 'sky1', dim: .42, asp: 575 / 1024, fog: 0x0f0c28, tint: [.4, .78, 1], mote: [[.8, .62, 1], [.5, 1, 1]] },
-  { sky: 'sky2', dim: .5, asp: 501 / 1024, fog: 0x190c16, tint: [.5, .95, .78], mote: [[1, .8, .42], [1, .5, .68]] },
-  { sky: null, fog: 0x040a16, tint: [.45, .9, 1], mote: [[.75, .9, 1], [1, .9, .7]] }
+  { fog: 0x061026, tint: [.3, .95, .95], mote: [[.5, 1, 1], [1, .8, .42]] },
+  { fog: 0x0f0c28, tint: [.4, .78, 1], mote: [[.8, .62, 1], [.5, 1, 1]] },
+  { fog: 0x190c16, tint: [.5, .95, .78], mote: [[1, .8, .42], [1, .5, .68]] },
+  { fog: 0x040a16, tint: [.45, .9, 1], mote: [[.75, .9, 1], [1, .9, .7]] }
 ];
 const zoneAt = s => s < C.zs[0] ? 0 : s < C.zs[1] ? 1 : s < C.zs[2] ? 2 : 3;
 function tintAt(s) {
@@ -321,7 +322,7 @@ const BFS = 'uniform float time; uniform vec3 fogC; varying vec3 vO; varying flo
 
 /* ---------- the scene ---------- */
 const BLOOM = .62;
-let floorM = null, floorD = new T3.Vector3(0, 0, -1), SC, SCJ, CAM, DUM, world = null, tubeG = null, homeG = null, jel, pops, popData, stars, skies, fogC, glowT, ringT, bt = [], gt, jglow, aimS, warp;
+let SC, SCJ, CAM, DUM, world = null, tubeG = null, homeG = null, jel, pops, popData, fogC, glowT, ringT, bt = [], jglow, aimS, warp, SKY = null, MAP = null, VEIL = [];
 const mats = {}, U = { time: { value: 0 }, grow: { value: 0 }, gs: { value: 0 }, gEnd: { value: 0 }, flt: { value: new T3.Vector2(16, 50) }, px: { value: 100 }, fogC: { value: new T3.Color() }, fogN: { value: 34 }, fogF: { value: 230 } };
 function makeScene() {
   SC = new T3.Scene(); SC.fog = new T3.Fog(ZONES[0].fog, 34, 230); SCJ = new T3.Scene();
@@ -358,21 +359,9 @@ function makeScene() {
     c.strokeStyle = '#ffd27a'; c.lineWidth = 9; c.lineCap = c.lineJoin = 'round'; c.shadowColor = '#ffb347'; c.shadowBlur = 10;
     [26, 62, 98].forEach(y => { c.beginPath(); c.moveTo(10, y + 18); c.lineTo(32, y - 4); c.lineTo(54, y + 18); c.stroke(); });
   }), transparent: true, blending: T3.AdditiveBlending, depthWrite: false, side: T3.DoubleSide });
-  bt = ['b1', 'b2', 'b3'].map(s => tex(s)); gt = tex('gal');
-  /* each part's sky: a painted band all round you, behind everything */
-  const fadeY = canvasTex(4, 64, (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#000'); g.addColorStop(.2, '#fff'); g.addColorStop(.8, '#fff'); g.addColorStop(1, '#000'); c.fillStyle = g; c.fillRect(0, 0, w, h); });
-  skies = ZONES.map(z => {
-    if (!z.sky) return null;
-    const t = tex(z.sky); t.wrapS = T3.MirroredRepeatWrapping; t.repeat.set(2, 1);
-    const R = 620, H = Math.PI * R * z.asp;
-    const m = new T3.Mesh(new T3.CylinderGeometry(R, R, H, 48, 1, true), new T3.MeshBasicMaterial({ map: t, color: new T3.Color().setScalar(z.dim || 1), alphaMap: fadeY, side: T3.BackSide, fog: false, transparent: true, opacity: 0, depthWrite: false }));
-    m.renderOrder = -10; m.visible = false; SC.add(m); return m;
-  });
-  const sg = new T3.BufferGeometry(), sp = new Float32Array(1600 * 3);
-  for (let i = 0; i < 1600; i++) { const th = rnd() * TAU, ph = Math.acos(rnd() * 2 - 1), r = 420 + rnd() * 140; sp[i * 3] = r * Math.sin(ph) * Math.cos(th); sp[i * 3 + 1] = r * Math.cos(ph); sp[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th); }
-  sg.setAttribute('position', new T3.BufferAttribute(sp, 3));
-  stars = new T3.Points(sg, new T3.PointsMaterial({ map: glowT, color: 0xcfe9ff, size: 3.2, transparent: true, depthWrite: false, blending: T3.AdditiveBlending, fog: false }));
-  stars.renderOrder = -9; SC.add(stars);
+  bt = ['b1', 'b2', 'b3'].map(s => tex(s));
+  /* far out: the world's own galaxy, drawn first each frame from the camera's place in it (skyPass), never a painted sky */
+  SKY = { rt: new T3.WebGLRenderTarget(2, 2, { depthBuffer: true }), cam: new T3.PerspectiveCamera(70, 1, .5, 2600), k: .75 };
   /* the jelly is drawn last, over everything, so its own look is never tinted by the place */
   jel = new T3.Sprite(new T3.SpriteMaterial({ transparent: true, depthTest: false, depthWrite: false, fog: false })); SCJ.add(jel);
   const pg = new T3.BufferGeometry(); popData = Array.from({ length: 320 }, () => ({ l: 0, v: new T3.Vector3() }));
@@ -389,9 +378,6 @@ function makeScene() {
   warp = new T3.LineSegments(wg, new T3.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, blending: T3.AdditiveBlending, depthWrite: false, depthTest: false, fog: false }));
   warp.userData.d = Array.from({ length: wn }, () => ({ a: rnd() * TAU, r: 2.2 + rnd() * 6, z: -rnd() * 64, l: 3 + rnd() * 6 }));
   warp.frustumCulled = false; warp.visible = false; warp.renderOrder = 26; SC.add(warp);
-  /* a galaxy far below: in the cosmos it shows where down is, so on the far side of the string you hang upside down */
-  floorM = new T3.Mesh(new T3.PlaneGeometry(1300, 1300), new T3.MeshBasicMaterial({ map: gt, color: 0x8fd4ff, transparent: true, opacity: 0, blending: T3.AdditiveBlending, depthWrite: false, fog: false }));
-  floorM.rotation.x = -Math.PI / 2; floorM.renderOrder = -8; floorM.visible = false; floorM.frustumCulled = false; SC.add(floorM);
   makeHome(caustic);
   makeBloom();
 }
@@ -440,17 +426,61 @@ function makeBloom() {
     fragmentShader: 'uniform sampler2D t; varying vec2 vUv; void main(){ vec3 c = texture2D(t, vUv).rgb; float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(0.4, 0.95, l), 1.0); }' }, o));
   BL.blur = new T3.ShaderMaterial(Object.assign({ uniforms: { t: { value: null }, d: { value: null } }, vertexShader: V,
     fragmentShader: 'uniform sampler2D t; uniform vec2 d; varying vec2 vUv; void main(){ vec3 c = texture2D(t, vUv).rgb * 0.227; c += (texture2D(t, vUv + d * 1.385).rgb + texture2D(t, vUv - d * 1.385).rgb) * 0.316; c += (texture2D(t, vUv + d * 3.231).rgb + texture2D(t, vUv - d * 3.231).rgb) * 0.07; gl_FragColor = vec4(c, 1.0); }' }, o));
+  /* the galaxy comes in the colours the screen shows (body-world-3d-scene.js skyDraw): back to linear light, under the ride */
+  BL.dec = new T3.ShaderMaterial(Object.assign({ uniforms: { t: { value: null } }, vertexShader: V,
+    fragmentShader: 'uniform sampler2D t; varying vec2 vUv; void main(){ vec3 c = texture2D(t, vUv).rgb; gl_FragColor = vec4(mix(c / 12.92, pow((c + .055) / 1.055, vec3(2.4)), step(.04045, c)), 1.0); }' }, o));
   BL.comp = new T3.ShaderMaterial(Object.assign({ uniforms: { t: { value: null }, g: { value: null }, k: { value: 0 }, fl: { value: 0 }, vg: { value: .55 }, tm: { value: new T3.Matrix3() } }, vertexShader: V,
     fragmentShader: 'uniform sampler2D t, g; uniform float k, fl, vg; uniform mat3 tm; varying vec2 vUv; void main(){ vec3 c = texture2D(t, vUv).rgb + texture2D(g, vUv).rgb * k; vec2 q = vUv - 0.5; c *= 1.0 - vg * dot(q, q); c = mix(max(tm * c, 0.0), vec3(0.85, 1.0, 1.0), fl); gl_FragColor = linearToOutputTexel(vec4(c, 1.0)); }' }, o));
 }
 function bloomSize() {
   const v = R3.getDrawingBufferSize(new T3.Vector2()); BL.w = Math.max(2, v.x >> 2); BL.h = Math.max(2, v.y >> 2);
   BL.main.setSize(v.x, v.y); BL.a.setSize(BL.w, BL.h); BL.b.setSize(BL.w, BL.h);
+  SKY.rt.setSize(Math.max(2, Math.round(v.x * SKY.k)), Math.max(2, Math.round(v.y * SKY.k)));
   U.px.value = .16 * v.y / (2 * Math.tan(homeFov() * Math.PI / 360));
 }
 function pass(m, target) { BL.quad.material = m; R3.setRenderTarget(target); R3.render(BL.sc, BL.cam); }
+/* ---------- one galaxy (6 Dec 2026, Emmanuel: "I want it to be one galaxy ... if we look far, it's still the picture background, not
+   the actual background"): the ride runs through the world's own galaxy. Home's window looks into it from just outside our bubble
+   (home-stream.js skyPose); the ride starts at that same place and its course is laid into the galaxy from there, one ride metre a
+   fifth of the galaxy's (scaled a little per course so the strings keep clear of the worlds). Every frame the galaxy is drawn from
+   the camera's place in it, then the ride on top: the worlds drift past with their own depth as she rides. ---------- */
+function skyMap() {
+  MAP = null;
+  const A = W.LowiWorld3D, HS = W.LowiHomeStream, p = HS && HS.skyPose ? HS.skyPose() : null;
+  if (!p || !A || typeof A.sky !== 'function') return;
+  const ws = A.skyWorlds ? A.skyWorlds() : [], q = new T3.Quaternion().setFromAxisAngle(UPV, p.psi), o = V3(p.o[0], p.o[1], p.o[2]);
+  let best = null;
+  for (let sc = .14; sc < .33; sc += .02) {
+    let worst = 60;
+    for (let i = 0; i < C.n && worst > -40; i += 5) {
+      tmp.copy(C.pos[i]).sub(HC).multiplyScalar(sc).applyQuaternion(q).add(o);
+      for (let j = i * DS < 400 ? 1 : 0; j < ws.length; j++) { const w = ws[j], d = Math.hypot(tmp.x - w.x, tmp.y - w.y, tmp.z - w.z) - w.r; if (d < worst) worst = d; }
+      worst = Math.min(worst, 900 - tmp.length());
+    }
+    const score = worst - Math.abs(sc - .2) * 40;   /* clear of the worlds (60 is clear enough), then as near the usual scale as can be */
+    if (!best || score > best.score) best = { score, sc };
+  }
+  MAP = { o, q, s: best.sc };
+}
+function skyPass() {
+  const A = W.LowiWorld3D;
+  if (!MAP || !A || typeof A.sky !== 'function') return false;
+  const c = SKY.cam;
+  c.position.copy(CAM.position).sub(HC).multiplyScalar(MAP.s).applyQuaternion(MAP.q).add(MAP.o);
+  c.quaternion.copy(MAP.q).multiply(CAM.quaternion);
+  if (c.fov !== CAM.fov || c.aspect !== CAM.aspect) { c.fov = CAM.fov; c.aspect = CAM.aspect; c.updateProjectionMatrix(); }
+  return A.sky(c, SKY.rt, performance.now() / 1000);
+}
+/* the rest of the ride's world (past his window) fades in as her string grows out through it */
+function veilList() {
+  VEIL = []; const seen = new Set();
+  world.traverse(o => { const m = o.material; if (!m || seen.has(m) || m === mats.spine || m.isShaderMaterial) return; seen.add(m); VEIL.push([m, m.opacity]); });
+}
+function veil(k) { world.visible = k > .01; VEIL.forEach(v => { v[0].opacity = v[1] * k; }); }
 function draw() {
-  R3.setRenderTarget(BL.main); R3.render(SC, CAM);
+  R3.setRenderTarget(BL.main);
+  if (skyPass()) { BL.dec.uniforms.t.value = SKY.rt.texture; pass(BL.dec, BL.main); R3.autoClear = false; R3.clearDepth(); R3.render(SC, CAM); R3.autoClear = true; }
+  else R3.render(SC, CAM);
   BL.bright.uniforms.t.value = BL.main.texture; pass(BL.bright, BL.a);
   [1, 2.2].forEach(r => {
     BL.blur.uniforms.t.value = BL.a.texture; BL.blur.uniforms.d.value = BL.d1.set(r / BL.w, 0); pass(BL.blur, BL.b);
@@ -525,7 +555,7 @@ function buildWorld() {
     tubeInto(SB, pts, rs, us, i => rr[i], i => tintAt(ss[i]).map(c => c * .9), i => ss[i], 16);
   }
   if (SB.I.length) meshB(SB, mats.spine);
-  filaments(); decor(); windowDecor(); content(); gates();
+  filaments(); decor(); content(); gates(); veilList(); skyMap();
 }
 /* other strands of the network, winding past in the distance, kept clear of the ride */
 function filaments() {
@@ -595,34 +625,11 @@ function decor() {
     around(s, 14 + Math.pow(rnd(), 1.6) * 44, rnd() * TAU, PV); mp.push(PV.x, PV.y, PV.z); mc.push(c[0] * b, c[1] * b, c[2] * b);
   }
   points(mp, mc, mats.dots); if (gp.length) points(gp, gc, mats.big);
-  /* glass bubbles drifting by, glass planets with rings like the ones in his portal, and galaxies far off */
+  /* glass bubbles drifting by (the planets and galaxies far off are the world's own, drawn behind: skyPass) */
   [0, 1, 2].forEach(v => {
     const p = [], c = [];
     for (let s = s1 + v * 9; s < C.len; s += 24 + rnd() * 30) { around(s, 14 + rnd() * 22, rnd() * TAU, PV); p.push(PV.x, PV.y, PV.z); c.push(.8, .8, .8); }
     points(p, c, new T3.PointsMaterial({ map: bt[v], size: 2.2 + v * .6, vertexColors: true, transparent: true, depthWrite: false, blending: T3.AdditiveBlending }), 4);
-  });
-  for (let s = C.sp + 70; s < C.len; s += 150 + rnd() * 170) {
-    if (zoneAt(s) === 2 && rnd() < .6) continue;
-    const big = 10 + rnd() * 22, sp = new T3.Sprite(new T3.SpriteMaterial({ map: bt[Math.floor(rnd() * 3)], transparent: true, depthWrite: false, blending: T3.AdditiveBlending, opacity: .85 }));
-    around(s + 40, 60 + rnd() * 80, rnd() * TAU, sp.position); sp.scale.set(big, big, 1); world.add(sp);
-    if (rnd() < .55) { const ring = new T3.Mesh(new T3.TorusGeometry(big * .74, big * .012 + .08, 4, 64), mats.ringP); ring.position.copy(sp.position); ring.rotation.set(1.15 + rnd() * .4, rnd() * .5, rnd() * .6); world.add(ring); }
-  }
-  for (let s = C.sp + 60; s < C.len; s += zoneAt(Math.min(C.len - 1, s)) === 3 ? 60 : 200) {
-    const f = frameAt(s + 160, F2), sp = new T3.Sprite(new T3.SpriteMaterial({ map: gt, transparent: true, depthWrite: false, blending: T3.AdditiveBlending, fog: false }));
-    sp.position.copy(f.p).addScaledVector(f.r, (rnd() - .5) * 260).addScaledVector(f.u, (rnd() - .3) * 160).addScaledVector(f.d, 120); const z = 60 + rnd() * 60; sp.scale.set(z, z, 1); sp.material.rotation = rnd() * 6; world.add(sp);
-  }
-}
-/* the view through the window from Home: his painting has glass planets, a spiral galaxy and a bright heart in the portal.
-   Here they are real, far out in the cosmos, kept clear of the string, and the ride flies past them. */
-function windowDecor() {
-  const d = V3(), clear = (p, r) => { for (let k = 0; k < 2; k++) for (let j = 0; j < Math.min(C.n, 420); j += 2) { const q = C.pos[j]; if (p.distanceTo(q) < r) p.sub(q).setLength(r).add(q); } return p; };
-  const at = (px, py, dist, o, r) => { ray(px, py, d).normalize(); o.position.copy(HC).addScaledVector(d, dist); clear(o.position, r); world.add(o); return o; };
-  const spr = (map, op, col) => new T3.Sprite(new T3.SpriteMaterial({ map: map, color: col || 0xffffff, transparent: true, opacity: op, depthWrite: false, blending: T3.AdditiveBlending, fog: false }));
-  const i0 = Math.round((C.sp + 60) / DS), h = spr(glowT, .7, 0xdff4ff); h.position.copy(C.pos[i0]).addScaledVector(C.dir[i0], 900); h.scale.set(75, 75, 1); world.add(h);
-  const g = at(505, 300, 520, spr(gt, .9), 0); g.scale.set(62, 62, 1); g.material.rotation = .5;
-  [[318, 420, 300, 16, 0, 1], [482, 505, 210, 10, 1, 0], [350, 330, 430, 18, 2, 1], [458, 365, 540, 11, 0, 0]].forEach(q => {
-    const p = at(q[0], q[1], q[2], spr(bt[q[4]], .9), q[3] / 2 + 13); p.scale.set(q[3], q[3], 1);
-    if (q[5]) { const ring = new T3.Mesh(new T3.TorusGeometry(q[3] * .74, q[3] * .012 + .08, 4, 64), mats.ringP); ring.position.copy(p.position); ring.rotation.set(1.2, .2, .35); world.add(ring); }
   });
 }
 /* a glowing strand along points: a thin four-sided tube, merged into one mesh */
@@ -826,11 +833,12 @@ function size() {
 function setHome() {
   G = { mode: 'home', t: 0, s: S0, th: 0, k: 0, air: null, v: 0, ip: 0, cg: 0, score: 0, got: 0, total: IT.filter(it => (it.t === 'm' || it.t === 'g') && !it.k).length, hits: 0, jumps: 0, combo: 0, mult: 1, pad: 0, hitT: 0, tilt: 0,
     cruise: V0, energy: 25, boostOn: false, fov: homeFov(), camP: new T3.Vector3(), pet: 0, portal: false, hints: {}, hl: [], hintT: 0, hintOff: 0 };
-  skies.forEach((m, i) => { if (m) { m.material.opacity = i ? 0 : 1; m.visible = !i; } });
-  homeG.visible = true; world.visible = true; tubeG.visible = true; stars.visible = true; aimS.visible = false; warp.visible = false;
-  picM.material.uniforms.fade.value = 1; jglow.material.opacity = .4; U.gs.value = S0 - 20; U.grow.value = C.len + 10; U.gEnd.value = C.sp + 2;   /* his water is one string from the first moment: never cut, never appearing */
+  homeG.visible = true; tubeG.visible = true; aimS.visible = false; warp.visible = false;
+  /* his water is one string from the first moment, never cut: on his stream it is there from the start. Past his window it grows out
+     ahead of her at the launch, and the rest of the ride's world fades in with it: until then his window shows the galaxy only,
+     exactly as Home's does (home-stream.js), so the tap on her changes nothing in view */
+  picM.material.uniforms.fade.value = 1; jglow.material.opacity = .4; U.gs.value = S0 - 20; U.grow.value = C.sp + 2; U.gEnd.value = 1e6; veil(0);
   jglow.position.set(JBASE.x, .04, JBASE.z);
-  floorM.visible = false; floorM.material.opacity = 0;
   SC.fog.color.copy(fogC[0]); BL.k = .4; BL.vg = .25; BL.comp.uniforms.fl.value = 0; CAM.fov = homeFov(); CAM.updateProjectionMatrix();
   homeCam(0, CAM.position, CAM.quaternion); jelHome(0, 0);
   energyHud(false);
@@ -876,7 +884,7 @@ function launch(spots) {
 
 const LT = () => RM() ? .8 : 1.5;
 /* through the window: his picture is behind you now, so it is put away; nothing in view changes */
-function portal() { G.portal = true; homeG.visible = false; U.gs.value = -10; U.grow.value = C.len + 10; SND('portal'); }
+function portal() { G.portal = true; homeG.visible = false; U.gs.value = -10; U.grow.value = C.len + 10; veil(1); SND('portal'); }
 const CP = new T3.Vector3(), CQ = new T3.Quaternion(), F = {};
 function step(dt) {
   G.t += dt;
@@ -885,6 +893,7 @@ function step(dt) {
     G.lt += dt; const u = clamp(G.lt / LT(), 0, 1), e = ease5(u);
     G.v = V0 * ease(Math.min(1, u * 1.15)); G.s += G.v * dt;
     U.grow.value = Math.max(U.grow.value, S0 + 2 + 280 * ease(Math.min(1, u * 1.4))); U.gs.value = Math.min(U.gs.value, S0 - 20 * ease(Math.min(1, u * 2.2)));
+    veil(ease(clamp(u / .55, 0, 1)));
     frameAt(G.s, F); const ck = camK(); rideCam(LEAD.back, lerp(LEAD.h, RIDE.h, ck), lerp(LEAD.ahead, RIDE.ahead, ck), lerp(LEAD.la, RIDE.la, ck), CP, CQ);
     CAM.position.lerpVectors(G.hp, CP, e); CAM.quaternion.copy(G.hq).slerp(CQ, e);
     jellyAt(G.s, JP); jel.position.lerpVectors(G.j0, JP, ease(clamp(u / .42, 0, 1)));   /* from where Home showed her onto the string */
@@ -1019,19 +1028,14 @@ function pop(at, n, c, base) {
   }
   pa.needsUpdate = ca.needsUpdate = true;
 }
-/* what lives around you: bursts, the sky of the part you are in, its haze, the stars */
+/* what lives around you: bursts and the haze of the part you are in (far out is the world's own galaxy: skyPass) */
 function world3(dt, z) {
   const pa = pops.geometry.attributes.position; let any = false;
   popData.forEach((d, i) => { if (d.l <= 0) return; any = true; d.l -= dt * 1.8; d.v.multiplyScalar(1 - dt * .8); pa.setXYZ(i, pa.getX(i) + d.v.x * dt, pa.getY(i) + d.v.y * dt, pa.getZ(i) + d.v.z * dt); if (d.l <= 0) pa.setXYZ(i, 0, -9999, 0); });
   if (any) pa.needsUpdate = true;
   const f = Math.min(1, dt * 1.1);
-  skies.forEach((m, i) => { if (!m) return; const mt = m.material; mt.opacity += ((i === z ? 1 : 0) - mt.opacity) * f; m.visible = mt.opacity > .01; m.position.copy(CAM.position); });
   SC.fog.color.lerp(fogC[z], f); U.fogC.value.copy(SC.fog.color); U.fogN.value = SC.fog.near; U.fogF.value = SC.fog.far;
   SND('zone', z); if (G) SND('tick', G.v, G.boostOn);
-  stars.position.copy(CAM.position);
-  const fo = G && G.portal ? .42 : 0, fm = floorM.material; fm.opacity += (fo - fm.opacity) * Math.min(1, dt * 1.2); floorM.visible = fm.opacity > .01;
-  tmp.set(0, 0, -1).applyQuaternion(CAM.quaternion); tmp.y = 0; if (tmp.lengthSq() > 1e-4) floorD.lerp(tmp.normalize(), Math.min(1, dt * .5)).normalize();
-  floorM.position.set(CAM.position.x + floorD.x * 650, CAM.position.y - 300, CAM.position.z + floorD.z * 650); floorM.rotation.z += dt * .006;
   U.time.value += dt;
   draw();
 }
@@ -1118,13 +1122,13 @@ function stop() {
   on = false; if (raf) cancelAnimationFrame(raf); raf = 0; ptr.clear(); hold.n = 0; drag.on = false; key.dx = key.dy = 0; key.b = false;
   END.classList.remove('on'); HINT.style.opacity = 0; aimS.visible = false;
   try { R3.setRenderTarget(null); R3.autoClear = true; if (cc0) R3.setClearColor(cc0, ca0); } catch (e) { }
-  if (BL) { BL.main.setSize(2, 2); BL.a.setSize(2, 2); BL.b.setSize(2, 2); }   /* the big glow buffers are not kept while Home is back */
+  if (BL) { BL.main.setSize(2, 2); BL.a.setSize(2, 2); BL.b.setSize(2, 2); SKY.rt.setSize(2, 2); }   /* the big glow and galaxy buffers are not kept while Home is back */
 }
 function dispose() {
   stop(); clearWorld();
   [SC, SCJ].forEach(sc => sc && sc.traverse(o => { if (o.geometry) o.geometry.dispose(); const m = o.material; if (m) (Array.isArray(m) ? m : [m]).forEach(x => x.dispose()); }));
   Object.keys(mats).forEach(k => mats[k].dispose());
-  if (BL) { [BL.main, BL.a, BL.b].forEach(t => t.dispose()); [BL.bright, BL.blur, BL.comp].forEach(m => m.dispose()); BL.quad.geometry.dispose(); }
+  if (BL) { [BL.main, BL.a, BL.b, SKY.rt].forEach(t => t.dispose()); [BL.bright, BL.blur, BL.comp, BL.dec].forEach(m => m.dispose()); BL.quad.geometry.dispose(); }
   TEX.forEach(t => t.dispose()); if (jel && jel.material.map) jel.material.map.dispose();
 }
 /* the rider's picture: the user's companion, drawn into a canvas by the page */

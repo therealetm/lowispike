@@ -709,6 +709,68 @@ export function createWorld(THREE, canvas, opts) {
         curBg.lerp(C.tissue, walls * 0.88); scene.background.copy(curBg); scene.fog.color.copy(curBg);
         scene.fog.density = baseFog + (0.0011 - baseFog) * walls;
     }
+    /* 6 Dec 2026 (Emmanuel, on the stream ride and on Home's window: "if we look far, it's still the picture background, not the actual
+       background ... you see the galaxy out there, the fusion of mine and the strings and the cellular world"): this world's own
+       galaxy, drawn for another view. skyDraw(cam, target, t) draws the spirit world as it looks from out among the worlds, through
+       cam (placed in the galaxy's own frame, so its slow turn never moves a view) into target (a render target), at time t (seconds),
+       and puts everything back as it was: nothing else of the world is drawn and nothing of it changes. The colours it writes are the
+       ones the world shows on the screen, so a view that mixes them in linear light decodes them first (stream-ride.js, home-stream.js).
+       skyWorlds() lists the worlds in the same frame (centre, radius; 0 is our own). */
+    const skyCam = new THREE.PerspectiveCamera(), skyM = new THREE.Matrix4(), skyHid = [], skyBg0 = new THREE.Color(), skyFog0 = new THREE.Color(), skyV2 = new THREE.Vector2();
+    function skyDraw(cam, target, tSec) {
+        if (!cam || !cam.isPerspectiveCamera) return false;
+        if (!cosmos) cosmos = buildCosmos(); blackCosmos();
+        const C = cosmos, still = !!(reduceMq && reduceMq.matches) || calmLv() >= 2, tt = still ? 0 : (+tSec || 0);
+        cam.updateMatrixWorld(); C.g.updateMatrixWorld();
+        skyM.multiplyMatrices(C.g.matrixWorld, cam.matrixWorld).decompose(skyCam.position, skyCam.quaternion, skyCam.scale); skyCam.scale.set(1, 1, 1);
+        skyCam.fov = cam.fov; skyCam.aspect = cam.aspect; skyCam.near = Math.max(0.3, cam.near); skyCam.far = 2600; skyCam.zoom = cam.zoom || 1;
+        const vw = cam.view && cam.view.enabled ? cam.view : null;
+        if (vw) skyCam.setViewOffset(vw.fullWidth, vw.fullHeight, vw.offsetX, vw.offsetY, vw.width, vw.height); else { skyCam.clearViewOffset(); skyCam.updateProjectionMatrix(); }
+        skyCam.updateMatrixWorld();
+        /* the looks of a camera out among the worlds (cosmosStep, all the way out); our own bubble fades in only from outside it */
+        const camL = skyCam.position.length(), deep = 1 - smoothC(COSMOS.DEEP0, COSMOS.DEEP1, camL), skyW = smoothC(COSMOS.OUT + 20, COSMOS.DEEP0 - 100, camL);
+        const memW = smoothC(30, 75, camL) * deep, farW = deep, dv = deep > 0.002;
+        const h = target ? target.height : renderer.getDrawingBufferSize(skyV2).y, fullH = vw ? h * vw.fullHeight / Math.max(1, vw.height) : h;
+        const sc = fullH * 0.5 / Math.tan(THREE.MathUtils.degToRad(skyCam.fov / 2));
+        ptsList.forEach(p => { p.material.uniforms.uScale.value = sc; p.material.uniforms.uT.value = tt; });
+        if (C.deepOn !== dv) { C.deepOn = dv; [C.mine, C.mineGlow, C.cells, C.nodes, C.web, C.threads, C.beads, C.sparkPts, C.motes].concat(C.others, C.haze).forEach(o => { o.visible = dv; }); }
+        skyTmp.copy(skyCam.position).applyAxisAngle(skyUp, -C.g.rotation.y).multiplyScalar(skyW); C.stars.position.copy(skyTmp); C.farCells.position.copy(skyTmp);
+        C.mine.material.uniforms.uO.value = memW * 0.9; C.mine.material.uniforms.uT.value = tt; C.mineGlow.material.opacity = memW * 0.22;
+        C.others.forEach((o, i) => { const u = o.userData; o.scale.setScalar(u.r * (1 + 0.02 * Math.sin(tt * 0.6 + u.p))); o.material.uniforms.uO.value = farW * 0.8; o.material.uniforms.uT.value = tt + i; });
+        C.cells.material.uniforms.uO.value = Math.max(memW * 0.5, farW); C.nodes.material.uniforms.uO.value = Math.max(memW * 0.5, farW) * 0.9;
+        C.web.material.opacity = farW * 0.55; C.threads.material.opacity = farW * 0.55; C.beads.material.uniforms.uO.value = farW * 0.9;
+        C.sparkPts.material.uniforms.uO.value = still ? 0 : farW;
+        if (!still && farW > 0.01) {
+            const pa = C.sparkPts.geometry.attributes.position, S = C.S;
+            C.sparks.forEach((s, i) => { const P = C.paths[s.j].arr, u = (((tt * s.s + s.o) % 1) + 1) % 1, f = u * (S - 1), k0 = Math.floor(f), k1 = Math.min(S - 1, k0 + 1), w = f - k0;
+                pa.setXYZ(i, P[k0 * 3] + (P[k1 * 3] - P[k0 * 3]) * w, P[k0 * 3 + 1] + (P[k1 * 3 + 1] - P[k0 * 3 + 1]) * w, P[k0 * 3 + 2] + (P[k1 * 3 + 2] - P[k0 * 3 + 2]) * w); });
+            pa.needsUpdate = true;
+        }
+        C.motes.material.uniforms.uO.value = memW * 0.85; C.stars.material.uniforms.uO.value = 0.8; C.farCells.material.uniforms.uO.value = 0.7;
+        C.haze.forEach(hz => { hz.material.opacity = farW * 0.05; });
+        /* the light frequency lives inside our bubble: seen from outside it, never from among its strands */
+        const fv = C.freq.visible, fo = dv ? 0.6 * smoothC(COSMOS.R, COSMOS.R + 24, camL) : 0;
+        C.freq.visible = fo > 0.005; C.freq.children.forEach(m => { m.material.uniforms.uO.value = fo; m.material.uniforms.uT.value = tt; });
+        /* only the galaxy: everything else in the scene is hidden for this one draw, on the galaxy's own deep dark */
+        skyHid.length = 0; scene.children.forEach(o => { if (o !== C.g && o.visible) { o.visible = false; skyHid.push(o); } });
+        const gv = C.g.visible; C.g.visible = true;
+        const bg = scene.background && scene.background.isColor ? scene.background : null, fog = scene.fog, fd = fog ? fog.density : 0;
+        if (bg) { skyBg0.copy(bg); bg.copy(C.tissue); if (target) bg.convertLinearToSRGB(); }
+        if (fog) { skyFog0.copy(fog.color); if (bg) fog.color.copy(bg); fog.density = 0.0011; }
+        const prev = renderer.getRenderTarget(), ac = renderer.autoClear;
+        try { renderer.setRenderTarget(target || null); renderer.autoClear = true; renderer.render(scene, skyCam); }
+        finally {
+            renderer.setRenderTarget(prev); renderer.autoClear = ac;
+            skyHid.forEach(o => { o.visible = true; }); skyHid.length = 0; C.g.visible = gv; C.freq.visible = fv;
+            if (bg) bg.copy(skyBg0);
+            if (fog) { fog.color.copy(skyFog0); fog.density = fd; }
+        }
+        return true;
+    }
+    function skyWorlds() {
+        if (!cosmos) cosmos = buildCosmos(); blackCosmos();
+        return [{ x: 0, y: 0, z: 0, r: COSMOS.R }].concat(cosmos.others.map(o => ({ x: o.position.x, y: o.position.y, z: o.position.z, r: o.userData.r })));
+    }
     /* Nov 5 2026, Calm mode (galaxy-still.js, levels in galaxy-still-core.js): 2+ the scenery's time and the camera's slow turn stop,
        3+ only the glass bubbles, Misty and the lights are drawn, on plain black (light in Day), 4 the quiet frames are drawn about
        4 times a second (the glass still follows the page's bubbles, so nothing is left behind as a ghost). Nothing is hidden for
@@ -1002,5 +1064,5 @@ export function createWorld(THREE, canvas, opts) {
         return n || {};
     }
     setTheme(opts.theme || 'dark');
-    return { scene, camera, hub, regions, onFrame, memU, resize, placesLook, setFocus, setMode, setCover, coverLook: () => +coverK.toFixed(3), drag, release, zoom, setPull, setGyro, setGlow, setTend, beaconLook, feelLook, setTheme, flyTo, pick, project, start, stop, fps, renderOnce, warm, get warmed() { return warmed; }, lend, get lent() { return lentTo; }, dispose, get running() { return running; }, get dpr() { return dpr; }, get resting() { return resting; }, get idling() { return idling; }, nudge() { if ((resting || idling) && (wake || nextGap > 0)) { nextGap = 0; askFrame(); } }, repaint() { paintNow = true; sinceDraw = 1e9; if (wake || nextGap > 0) { nextGap = 0; askFrame(); } }, cosmosLook: () => ({ vis: !!(cosmos && cosmos.g.visible), rv: typeof cosmosRv === 'number' ? +cosmosRv.toFixed(3) : -1, gx: +cosmosGx.toFixed(3), d: +rig.dist.toFixed(2), m: +((rig.maxD || 14) * 1.05).toFixed(2), stars: cosmos ? +cosmos.stars.material.uniforms.uO.value.toFixed(3) : 0, oth: cosmos && cosmos.others[0] ? +cosmos.others[0].material.uniforms.uO.value.toFixed(3) : 0 }), rig, renderer };
+    return { scene, camera, hub, regions, onFrame, memU, resize, placesLook, setFocus, setMode, setCover, coverLook: () => +coverK.toFixed(3), drag, release, zoom, setPull, setGyro, setGlow, setTend, beaconLook, feelLook, setTheme, flyTo, pick, project, start, stop, fps, renderOnce, warm, get warmed() { return warmed; }, lend, get lent() { return lentTo; }, dispose, get running() { return running; }, get dpr() { return dpr; }, get resting() { return resting; }, get idling() { return idling; }, nudge() { if ((resting || idling) && (wake || nextGap > 0)) { nextGap = 0; askFrame(); } }, repaint() { paintNow = true; sinceDraw = 1e9; if (wake || nextGap > 0) { nextGap = 0; askFrame(); } }, sky: skyDraw, skyWorlds, cosmosLook: () => ({ vis: !!(cosmos && cosmos.g.visible), rv: typeof cosmosRv === 'number' ? +cosmosRv.toFixed(3) : -1, gx: +cosmosGx.toFixed(3), d: +rig.dist.toFixed(2), m: +((rig.maxD || 14) * 1.05).toFixed(2), stars: cosmos ? +cosmos.stars.material.uniforms.uO.value.toFixed(3) : 0, oth: cosmos && cosmos.others[0] ? +cosmos.others[0].material.uniforms.uO.value.toFixed(3) : 0 }), rig, renderer };
 }

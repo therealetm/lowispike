@@ -175,6 +175,12 @@
     };
     api.lent = () => !!lent;
     api.setCover = k => { if (world && world.setCover) world.setCover(k); };
+    /* 6 Dec 2026: the world's own galaxy, drawn for the stream ride and Home's window (body-world-3d-scene.js skyDraw); warmSky builds
+       it and readies its graphics in a quiet moment, as warmLater does, so the first view of it never stalls a frame */
+    api.sky = (cam, target, t) => !!(world && world.sky && api.state === 'ready' && !api.lost && world.sky(cam, target, t));
+    api.skyWorlds = () => (world && world.skyWorlds ? world.skyWorlds() : []);
+    api.skyWarm = () => { try { return !!(world && world.warm && world.warm()); } catch (e) { return false; } };
+    api.skyReady = () => !!(world && world.warmed);
     api.coverLook = () => (world && world.coverLook ? world.coverLook() : null);
     /* Oct 24 (Emmanuel: "I tried to fly into a world and it crashed"): a frame that throws no longer stops the world (scene frameGuard).
        Here we only count it, so a check (or the next agent) can see it happened: LowiWorld3D.frameErrors / lastFrameError. */

@@ -1,0 +1,100 @@
+'use strict';
+/* Dec 6 2026 (Emmanuel: "I want it to be one galaxy ... if we look far, it's still the picture background, not the actual
+   background ... when you're chilling in the corner in that world, you get to still see what's going on back there ... the galaxy
+   out there"). Home's window and the stream ride show the world's own galaxy, live, never a painted sky: the world draws its spirit
+   world for any camera (skyDraw), Home's window looks into it from just outside our bubble (home-stream.js skyPose), and the ride
+   starts at that same place and flies through the same galaxy (stream-ride.js skyPass). */
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const root = path.join(__dirname, '..');
+const read = f => fs.readFileSync(path.join(root, f), 'utf8');
+const sc = read('body-world-3d-scene.js'), bw = read('body-world-3d.js'), hs = read('home-stream.js'), sr = read('stream-ride.js');
+
+test('the world draws its own galaxy for another camera, alone, and puts everything back as it was', () => {
+    const i = sc.indexOf('function skyDraw(cam, target, tSec) {'), seg = sc.slice(i, sc.indexOf('function skyWorlds() {'));
+    assert.ok(i > 0, 'skyDraw');
+    assert.ok(seg.includes('skyM.multiplyMatrices(C.g.matrixWorld, cam.matrixWorld)'), 'the camera is placed in the galaxy\'s own frame: its slow turn never moves a view');
+    assert.ok(seg.includes("scene.children.forEach(o => { if (o !== C.g && o.visible) { o.visible = false; skyHid.push(o); } });"), 'only the galaxy is drawn');
+    assert.ok(/finally \{\n\s+renderer\.setRenderTarget\(prev\); renderer\.autoClear = ac;\n\s+skyHid\.forEach\(o => \{ o\.visible = true; \}\);/.test(seg), 'everything shown again, whatever happens');
+    assert.ok(seg.includes('if (bg) bg.copy(skyBg0);') && seg.includes('fog.color.copy(skyFog0); fog.density = fd;'), 'background and fog put back');
+    assert.ok(seg.includes('bg.copy(C.tissue); if (target) bg.convertLinearToSRGB();'), 'into a target it writes the colours the screen shows, like every galaxy shader');
+    assert.ok(seg.includes('C.freq.visible = fv;'), 'the light frequency put back too');
+    assert.ok(seg.includes('if (C.deepOn !== dv) { C.deepOn = dv;'), 'the deep switch stays in step with cosmosStep');
+    assert.ok(seg.includes("calmLv() >= 2") && seg.includes('tt = still ? 0 : (+tSec || 0)'), 'reduced motion and Calm 2+ hold it still');
+    assert.ok(!/new THREE\.WebGLRenderer|getContext\(/.test(seg), 'no second renderer');
+    assert.match(sc, /, sky: skyDraw, skyWorlds, cosmosLook: \(\) =>/, 'exported');
+    assert.match(bw, /api\.sky = \(cam, target, t\) => !!\(world && world\.sky && api\.state === 'ready' && !api\.lost && world\.sky\(cam, target, t\)\);/);
+    assert.match(bw, /api\.skyWorlds = \(\) => \(world && world\.skyWorlds \? world\.skyWorlds\(\) : \[\]\);/);
+    assert.match(bw, /api\.skyWarm = \(\) => \{ try \{ return !!\(world && world\.warm && world\.warm\(\)\); \} catch \(e\) \{ return false; \} \};/);
+    assert.match(bw, /api\.skyReady = \(\) => !!\(world && world\.warmed\);/);
+});
+
+test('Home\'s window shows the live galaxy where his painting showed one, from a small target, in a quiet moment, never in the ride', () => {
+    assert.ok(hs.includes("'  float pm = smoothstep(.3, .85, m.b) * uCut;',"), 'his window (mask B) is cut out');
+    assert.ok(hs.includes('c = mix(c, mix(uBg, dec(texture2D(sky, clamp(su, vec2(.001), vec2(.999))).rgb), uSk), pm);'), 'the galaxy, decoded to linear light; its deep dark until it is ready');
+    assert.ok(hs.includes("'vec3 dec(vec3 c){ return mix(c / 12.92, pow((c + .055) / 1.055, vec3(2.4)), step(.04045, c)); }',"));
+    assert.ok(hs.includes('skyCam.setViewOffset(PIC.w, PIC.h, WIN.x, WIN.y, WIN.w, WIN.h);'), 'the picture\'s own camera, only the window\'s box');
+    assert.ok(hs.includes('Math.max(0.6, Math.min(1.25,'), 'about one pixel per screen pixel, never more than 1.25 per picture pixel');
+    assert.ok(hs.includes('if (skyLive && skyAcc < 0.045)'), 'about 20 a second at most');
+    assert.ok(hs.includes('if (calmLv() < 3) skyTick(d);'), 'not in Calm 3+ (no background)');
+    assert.ok(hs.includes('if (api.lent && api.lent()) { setTimeout(go, 2000); return; }'), 'never readied in the middle of a ride');
+    assert.ok(hs.includes('W.requestIdleCallback(go, { timeout: 1500 })'), 'readied in a quiet moment');
+    assert.ok(hs.includes("skyPose, pickView, PIC, WIN };"), 'the ride reads the same place');
+});
+
+/* the real pickView from home-stream.js, on made-up galaxies */
+function pickView() {
+    const win = { addEventListener() { } };
+    class Img { set src(v) { this._s = v; } }
+    vm.runInNewContext(hs, { window: win, document: { documentElement: { classList: { contains: () => false } } }, Image: Img, performance: { now: () => 0 }, Math, setTimeout: () => 0 });
+    return win.LowiHomeStream;
+}
+function view(S, p, w) {
+    const P = S.PIC, cs = Math.cos(p.psi), sn = Math.sin(p.psi), cp = Math.cos(P.pitch), sp = Math.sin(P.pitch);
+    const x = w.x - p.o[0], y = w.y - p.o[1], z = w.z - p.o[2], x1 = x * cs - z * sn, z1 = x * sn + z * cs, y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp;
+    return { front: -z2 > 1, px: P.cx + P.f * x1 / -z2, py: P.cy - P.f * y2 / -z2, rho: P.f * w.r / Math.hypot(x, y, z) };
+}
+
+test('the window looks out from just outside our bubble, at the worlds, never from inside one or at a world filling it', () => {
+    const S = pickView(), W = S.WIN;
+    const ours = { x: 0, y: 0, z: 0, r: 46 };
+    /* one glass world out to one side, nothing else: the window frames it */
+    for (const dir of [[1, 0], [0, 1], [-0.7, -0.7]]) {
+        const w = { x: dir[0] * 190, y: 25, z: dir[1] * 190, r: 22 };
+        const p = S.pickView([ours, w]), v = view(S, p, w);
+        assert.ok(Math.hypot(p.o[0], p.o[1], p.o[2]) > 46 + 4, 'outside our bubble');
+        assert.ok(v.front && Math.pow((v.px - W.cx) / W.rx, 2) + Math.pow((v.py - W.cy) / W.ry, 2) < 1, 'the world is in the window ' + JSON.stringify(dir));
+        assert.ok(v.rho > 8 && v.rho < 200, 'and big enough to see, never filling it: ' + v.rho.toFixed(1));
+        assert.deepStrictEqual(S.pickView([ours, w]), p, 'the same every time');
+    }
+    /* a crowded galaxy: never inside or skimming a world */
+    let sd = 99; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, ws = [ours];
+    for (let i = 0; i < 40; i++) { const d = 75 + rnd() * 500, a = rnd() * 6.283; ws.push({ x: Math.cos(a) * d, y: (rnd() - 0.5) * 120, z: Math.sin(a) * d, r: 6 + rnd() * 40 }); }
+    const p = S.pickView(ws);
+    ws.forEach(w => assert.ok(Math.hypot(w.x - p.o[0], w.y - p.o[1], w.z - p.o[2]) > w.r + 10, 'clear of every world'));
+    const top = S.pickView(ws, 5);
+    assert.strictEqual(top.length, 5); assert.ok(top[0].sc >= top[4].sc, 'the list for tuning is best first');
+    assert.deepStrictEqual(S.pickView([ours]).o.length, 3, 'an empty galaxy still gives a place');
+});
+
+test('the ride flies through the same galaxy: no painted sky, the galaxy drawn first, the ride on top', () => {
+    for (const f of ['sky-cosmos', 'sky-core', 'sky-trail', 'galaxy.webp', "tex('gal')", 'floorM', 'windowDecor', 'CylinderGeometry(R, R, H']) assert.ok(!sr.includes(f), 'gone: ' + f);
+    for (const f of ['galaxy', 'sky-cosmos', 'sky-core', 'sky-trail']) {
+        assert.ok(!fs.existsSync(path.join(root, 'stream-ride', f + '.webp')), 'art deleted: ' + f);
+        assert.ok(!read('sw.js').includes('stream-ride/' + f + '.webp'), 'not cached: ' + f);
+    }
+    assert.ok(sr.includes('if (skyPass()) { BL.dec.uniforms.t.value = SKY.rt.texture; pass(BL.dec, BL.main); R3.autoClear = false; R3.clearDepth(); R3.render(SC, CAM); R3.autoClear = true; }'), 'galaxy first, then the ride over it');
+    assert.ok(sr.includes('else R3.render(SC, CAM);'), 'without the world\'s galaxy the ride still draws');
+    assert.ok(sr.includes("fragmentShader: 'uniform sampler2D t; varying vec2 vUv; void main(){ vec3 c = texture2D(t, vUv).rgb; gl_FragColor = vec4(mix(c / 12.92, pow((c + .055) / 1.055, vec3(2.4)), step(.04045, c)), 1.0); }'"), 'decoded into the ride\'s linear light');
+    assert.ok(sr.includes('c.position.copy(CAM.position).sub(HC).multiplyScalar(MAP.s).applyQuaternion(MAP.q).add(MAP.o);') && sr.includes('c.quaternion.copy(MAP.q).multiply(CAM.quaternion);'), 'the camera\'s place in the galaxy');
+    assert.ok(sr.includes('const A = W.LowiWorld3D, HS = W.LowiHomeStream, p = HS && HS.skyPose ? HS.skyPose() : null;'), 'the place Home\'s window looks from');
+    assert.ok(sr.includes('for (let sc = .14; sc < .33; sc += .02) {') && sr.includes('worst = Math.min(worst, 900 - tmp.length());'), 'scaled per course to keep clear of the worlds and inside the galaxy');
+    assert.ok(sr.includes('filaments(); decor(); content(); gates(); veilList(); skyMap();'));
+    assert.ok(sr.includes('U.grow.value = C.sp + 2; U.gEnd.value = 1e6; veil(0);'), 'at Home his window shows only the galaxy, as Home does');
+    assert.ok(sr.includes('veil(ease(clamp(u / .55, 0, 1)));'), 'the ride\'s world fades in as her string grows out');
+    assert.ok(/function portal\(\) \{[^\n]*veil\(1\);/.test(sr), 'all there past the window');
+    assert.ok(sr.includes('SKY.rt.setSize(2, 2);') && sr.includes('[BL.main, BL.a, BL.b, SKY.rt].forEach(t => t.dispose());'), 'its buffer is not kept while Home is back, and freed with the ride');
+});

@@ -12,7 +12,7 @@ const { execFileSync } = require('child_process');
 const root = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 const sc = read('body-world-3d-scene.js'), bw = read('body-world-3d.js'), sr = read('stream-ride.js'), wh = read('world-home.js');
-const ART = ['liquid', 'cell', 'bub1', 'bub2', 'bub3', 'galaxy', 'sky-cosmos', 'sky-core', 'sky-trail'].map(f => 'stream-ride/' + f + '.webp');
+const ART = ['liquid', 'cell', 'bub1', 'bub2', 'bub3'].map(f => 'stream-ride/' + f + '.webp');
 
 test('one canvas: the world lends its renderer, draws nothing and resizes nothing while lent, and takes it back drawn', () => {
     assert.match(sc, /let lentTo = false;\n    const sizeNow = renderer\.setSize\.bind\(renderer\);\n    renderer\.setSize = function \(w, h, u\) \{ if \(resting\) return; if \(lentTo\) return; return sizeNow\(w, h, u\); \};/);
@@ -76,7 +76,7 @@ test('the gates: no ride in reduced motion, in Calm mode, without the 3D world, 
     }
     const m = load({});
     assert.strictEqual(m.R.tap(), true, 'the ride takes the tap');
-    assert.ok(m.images() >= 13, 'its pictures start loading at once');
+    assert.ok(m.images() >= 9, 'its pictures start loading at once (no painted sky among them since the ride flies through the real galaxy)');
     assert.strictEqual(m.R.look().busy, true);
     assert.strictEqual(m.R.tap(), false, 'a second tap while it gets ready does nothing more');
 });

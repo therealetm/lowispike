@@ -38,6 +38,8 @@ Runtime modules may add compatible fields such as `herb`, `health.body`, `health
 - Only canonical `award(amt, label, el, src, eventId, opts?)` writes XP; `opts.quiet` (2026-10-15) skips only its own toast.
 - Mounting, animation replay, notification display, restoring a view, taps (trusted or not), tab switches, opening sheets and navigation award zero. Since 2026-10-15 15:00 (user decision) `xp-tap.js` pays only completed actions that had no reward yet, via `award()` with eventIds: `discover:region-<id>` (5 XP, once ever), `care-sent:<day>:<n>` (5 XP, max 3/day), `fast-edit:<day>:0` (3 XP, max 1/day), and the streak bonus `combo:<day>:<n>`. `LowiTapXPCore.category(entry)` names the category of any ledger entry (src first; Move srcs are always `move`). Old src `tap` entries remain in the ledger and stay minor. Since 2026-10-16 the microbe buddies and the microbe collection are gone: `load()` in index.html removes ledger entries with src `buddy-add` / `buddy-bond:*`, subtracts their XP from S.xp (herb stage never regresses), and deletes S.buddies and S.microbes.
 
+- Stream ride points (2026-12-07, `stream-ride.js` `payRide`, DECISIONS.md): a ride finished to the end pays `clamp(round(score / 200), 1, 10)` XP through `LowiVitalsBridge.awardWith(xp, 'Stream ride · <score>', 'ride', 'ride:<day>:<n>', {score}, true)`, n = 1..3: only the first three rides of a day pay (counted from today's src `ride` entries). A ride left with the X, the autoplay and every tap pay nothing.
+
 An XP ledger entry is:
 
 ```js
@@ -75,6 +77,7 @@ Home Move step range (2026-10-23, `move-estimate-core.js`, replay tests in `test
 | `lowi.appearance` | Appearance | Selected hour, weather look, and mood look. |
 | `lowi.weather.v1` | `spirit.js` weather chip | Last Open-Meteo reading `{temp, code, ts, isDay?, sunrise?, sunset?}`; sunrise/sunset are epoch ms for the reading's location. Reused for 30 minutes; the weather sky ignores the condition after 6 hours. Only written when location permission is already granted or the user tapped the chip. |
 | `lowi.sky.off` | Weather sky | `'1'` when the user switched the live weather sky off in Appearance; absent means on. |
+| `lowi.ride.best.v1` | Stream ride end card (`stream-ride.js` `bestsAdd`, 2026-12-07) | The best finished rides on this phone, best first, at most 5: `[{s: score, d: epoch ms, m: medal 0 bronze .. 3 diamond}]`. Never the ride's time. |
 | `lowi.theme` | UI | `dark`, `light`, or `sunrise`. |
 | `lowispike.lang` | i18n | `en`, `de`, or `es`. |
 | `lowi_sfx` | Audio | `{on, vol}` shared by reward and swipe sound systems. |

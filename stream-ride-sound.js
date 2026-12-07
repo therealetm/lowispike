@@ -188,6 +188,10 @@
         },
         portal() { strike(step(0) / 2, 'bowl', 0.22, 4, -0.2); strike(step(2), 'bowl', 0.1, 3.5, 0.25, 0.35); },
         finish(stars) { finishNotes(stars).forEach((f, i) => strike(f, 'bowl', 0.16, 3.4, (i - 1) * 0.3, 0.45 + i * 0.42)); },
+        /* the finish card (7 Dec 2026): the medal lands with a bright rising run, fireworks bloom, a bump spills light as a falling run */
+        medal() { [0, 2, 4, 7].forEach((s, i) => strike(step(s + 3), 'bell', 0.1 - i * 0.012, 1.6 + i * 0.3, (i - 1.5) * 0.2, i * 0.11)); },
+        firework() { if (!live()) return; const p = pan() * 1.3; strike(step(0) / 2, 'bowl', 0.05, 1.1, p); strike(step(5 + ((Math.random() * 5) | 0)), 'bell', 0.045, 1.8, p, 0.04); },
+        lose() { [4, 2, 0].forEach((s, i) => strike(step(s + 3), 'bell', 0.07, 0.45, pan(), i * 0.07)); },
         look: () => ({ on: enabled(), pref: prefOn, app: appOn(), live: st.live, state: st.ctx ? st.ctx.state : 'none', drone: !!st.drone, zone: st.zone, cut: st.cut, gain: st.master ? +st.master.gain.value.toFixed(4) : 0, bells: st.bells, held: st.held, chord: st.drone ? st.drone.voices.map(v => +v[0].frequency.value.toFixed(2)) : null })
     };
     D.addEventListener('visibilitychange', () => {

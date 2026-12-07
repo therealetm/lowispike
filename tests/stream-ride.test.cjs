@@ -81,10 +81,12 @@ test('the gates: no ride in reduced motion, in Calm mode, without the 3D world, 
     assert.strictEqual(m.R.tap(), false, 'a second tap while it gets ready does nothing more');
 });
 
-test('the rider is the user\'s own companion; nothing is paid; every word in English, German and Spanish', () => {
+test('the rider is the user\'s own companion; only a finished ride pays, a little capped XP; every word in English, German and Spanish', () => {
     assert.ok(sr.includes('WH.mistyFaceArt()'), 'Home\'s own picture of her companion');
     assert.ok(!/jelly\.webp|art\/|ImageLoader|TextureLoader/.test(sr), 'no other creature, no mockup paths');
-    assert.ok(!/LowiXP|award\(|addXp|addXP|sparks|wallet|LowiSun\.add|\.cap\(/.test(sr), 'no XP, light or sparks are paid by a ride');
+    assert.ok(!/LowiXP|award\(|addXp|addXP|sparks|wallet|LowiSun\.add|\.cap\(/.test(sr), 'no light, sparks or other currency is paid by a ride');
+    assert.strictEqual((sr.match(/awardWith\(/g) || []).length, 1, 'one way XP is paid');
+    assert.ok(sr.includes("B.awardWith(xp, TX.name + ' \u00b7 ' + res.score, 'ride', 'ride:' + day + ':' + (n + 1), { score: res.score }, true)") && sr.includes('if (n >= 3) return { xp: 0, before, after: before };') && sr.includes('const xp = clamp(Math.round(res.score / 200), 1, 10);'), 'a finished ride pays 1 to 10 XP, the first three a day, one eventId each');
     const src = sr.slice(sr.indexOf('function texts() {'), sr.indexOf('let TX = texts();'));
     const words = {};
     for (const l of ['en', 'de', 'es']) words[l] = vm.runInNewContext(src + '; texts()', { T: (en, de, es) => ({ en, de, es })[l] });

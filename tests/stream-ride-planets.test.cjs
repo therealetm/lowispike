@@ -58,7 +58,7 @@ test('pulled into a world she flies free; close to a stream, or with a tap on on
     assert.ok(/#lwRide \.lr-way \{[^}]*width: 52px; height: 52px;/.test(css) && css.includes('#lwRide .lr-way[hidden] { display: none; }'), 'a finger-sized arrow, gone when not needed');
     assert.ok(sr.includes('SC.fog.near = 34 + 146 * FOGW; SC.fog.far = 230 + 1370 * FOGW;') && sr.includes('new T3.PerspectiveCamera(70, 1, .1, 3000)'), 'out among the worlds the streams show far below');
     assert.ok(sr.includes("inner.visible = false; inner.frustumCulled = false;") && sr.includes('side: T3.BackSide, transparent: true, depthWrite: false, blending: T3.AdditiveBlending'), 'inside a world its glass is all round her');
-    assert.ok(sr.includes("closeX: () => { if (G && G.mode === 'ride' && G.score && !G.leaving) { finish(); return true; } return false; }"), 'the X in flight leaves, as on Home');
+    assert.ok(sr.includes("closeX: () => { if (G && G.mode === 'ride' && G.score && !G.leaving && !G.auto) { finish(true); return true; } return false; }"), 'the X in flight leaves, as on Home (with light caught, its card first: never paid, never kept)');
 });
 
 test('the hints say it once and at the right time; a flight drops what was waiting; every new word in English, German and Spanish', () => {

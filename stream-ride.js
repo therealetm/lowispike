@@ -6,11 +6,13 @@
    more strings braid round it: tap to jump from string to string, steer round them, jump over the bad cells growing out of the
    water, swipe up for speed and down to slow down, hold her to fly fast on the energy you caught. Tap a planet and she is pulled
    into that world and flies free inside it; close to a stream, or with a tap on one, she rides again. Pinch out (or scroll down) for
-   the whole galaxy, turning slowly, as long as you like; pinch in or tap to ride on. At the end: stars and the light
-   you caught, Again or Back. Holding her still opens her card (world-home.js), dragging from her still flies her (misty-turn.js).
+   the whole galaxy, turning slowly, as long as you like; pinch in or tap to ride on. At the end (7 Dec 2026): fireworks round her, a
+   medal and stars, the light counting up, the time (shown, never kept), the bumps, the points for the total and the best rides on
+   this phone, Again or Back; left alone, the ride plays itself (autoplay) until a touch. A bump on a red cell costs some light. Holding her still opens her card (world-home.js), dragging from her still flies her (misty-turn.js).
    The rider is the user's own companion (LowiWorldHome.mistyFaceArt), never a second creature. One WebGL context: the ride
    borrows Home's own canvas and renderer (LowiWorld3D.lend / unlend), the world draws nothing while it is lent and takes it back
-   exactly as it was. No XP and no light are paid (taps and play earn nothing, AGENTS.md); the score is only the score.
+   exactly as it was. Taps and play earn nothing (AGENTS.md): only a ride to the finish pays a little XP into the total (1 to 10,
+   the first three rides a day, one eventId each: DECISIONS.md 7 Dec 2026); no light or other currency is paid.
    No ride where the 3D world is off (reduced motion, no WebGL, Save-Data: Home is the still picture) or in Calm mode.
    Art: home-stream/ (the picture, its mask, flow and ripples, shared with Home) and stream-ride/ (the ride's own). three.js r160. */
 (function () {
@@ -32,9 +34,9 @@ const COARSE = () => { try { return !!(W.matchMedia && W.matchMedia('(pointer: c
 /* what you feel (7 Dec 2026, Emmanuel: "I also want vibrations ... so the person is also feeling things as he's playing"): every moment
    that has a sound has a buzz (haptics.js LowiHaptic.buzz, Android). An iPhone is felt on every tap of the ride (the label laid over its
    surface in ui()), as iOS lets a web app tick only under the finger */
-const BUZZ = { catch: 8, hit: [26, 40, 46], jump: 12, hop: 8, land: 16, pad: [10, 30, 14], portal: [18, 50, 36], pull: 22, finish: [30, 60, 30, 60, 70], zone: 10, start: 14 };
+const BUZZ = { catch: 8, hit: [26, 40, 46], jump: 12, hop: 8, land: 16, pad: [10, 30, 14], portal: [18, 50, 36], pull: 22, finish: [30, 60, 30, 60, 70], zone: 10, start: 14, lose: [18, 30, 18], medal: [20, 40, 20, 40, 60], firework: 6 };
 const SND = (k, a, b) => {
-  if (BUZZ[k] != null) { try { const h = W.LowiHaptic; if (h && h.buzz) h.buzz(BUZZ[k], k === 'hit' || k === 'finish'); } catch (e) { } }
+  if (BUZZ[k] != null) { try { const h = W.LowiHaptic; if (h && h.buzz) h.buzz(BUZZ[k], k === 'hit' || k === 'finish' || k === 'medal' || k === 'lose'); } catch (e) { } }
   try { const s = W.LowiRideSound; if (s && typeof s[k] === 'function') return s[k](a, b); } catch (e) { } return null; };
 function texts() {
   return {
@@ -59,7 +61,20 @@ function texts() {
     back: T('Back', 'Zurück', 'Volver'),
     again: T('Again', 'Nochmal', 'Otra vez'),
     done: T('Ride finished', 'Fahrt beendet', 'Viaje terminado'),
-    stars: n => T(n + ' of 3 stars', n + ' von 3 Sternen', n + ' de 3 estrellas')
+    stars: n => T(n + ' of 3 stars', n + ' von 3 Sternen', n + ' de 3 estrellas'),
+    /* the finish (7 Dec 2026, Emmanuel: "the end needs to be way more grandiose ... Where is the scoring board?") */
+    medal: i => [T('Bronze medal', 'Bronzemedaille', 'Medalla de bronce'), T('Silver medal', 'Silbermedaille', 'Medalla de plata'), T('Gold medal', 'Goldmedaille', 'Medalla de oro'), T('Diamond medal', 'Diamantmedaille', 'Medalla de diamante')][i],
+    best: T('New best!', 'Neuer Rekord!', '¡Nuevo récord!'),
+    bests: T('Your best rides', 'Deine besten Fahrten', 'Tus mejores viajes'),
+    now: T('now', 'jetzt', 'ahora'),
+    time: T('Time', 'Zeit', 'Tiempo'),
+    hits: n => T(n === 1 ? '1 bump' : n + ' bumps', n === 1 ? '1 Stoß' : n + ' Stöße', n === 1 ? '1 choque' : n + ' choques'),
+    total: n => T('+' + n + ' to your total', '+' + n + ' für dein Gesamtkonto', '+' + n + ' a tu total'),
+    capped: T('Today\'s ride points are in. More tomorrow.', 'Die Fahrtpunkte für heute sind drin. Morgen gibt es mehr.', 'Los puntos de viaje de hoy ya están. Mañana hay más.'),
+    level: (n, m) => T('Level ' + n + ' of ' + m, 'Level ' + n + ' von ' + m, 'Nivel ' + n + ' de ' + m),
+    levelUp: n => T('Level ' + n + ' reached!', 'Level ' + n + ' geschafft!', '¡Nivel ' + n + ' alcanzado!'),
+    auto: T('Autoplay · tap to see your score', 'Autoplay · tippen für dein Ergebnis', 'Juego automático · toca para ver tu resultado'),
+    lostA: n => T(n + ' light lost', n + ' Licht verloren', n + ' de luz perdida')
   };
 }
 let TX = texts();
@@ -67,6 +82,13 @@ const ICON = {
   light: '<svg class="lr-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c.7 5.2 3.6 8.4 9.5 9.5-5.9 1.1-8.8 4.3-9.5 9.5-.7-5.2-3.6-8.4-9.5-9.5 5.9-1.1 8.8-4.3 9.5-9.5z"/></svg>',
   star: on => '<svg class="lr-ic' + (on ? ' on' : '') + '" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.6 5.5 6 .8-4.4 4.1 1.1 5.9L12 16.6l-5.3 2.9 1.1-5.9L3.4 9.5l6-.8z"/></svg>',
   x: '<svg class="lr-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  clock: '<svg class="lr-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5"/></svg>',
+  bump: '<svg class="lr-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>',
+  /* a medal: bronze, silver, gold, or a diamond (all light caught, never bumped) */
+  medal: i => { const c = [['#f3b98a', '#b8692d', '#7c3f14'], ['#f6f9fc', '#b9c4cf', '#6e7b88'], ['#fff1b0', '#e7b53c', '#9b6a12'], ['#e8fdff', '#7fe3ff', '#2f8fd8']][i], id = 'lrm' + i;
+    return '<svg class="lr-medal-ic" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + c[0] + '"/><stop offset=".55" stop-color="' + c[1] + '"/><stop offset="1" stop-color="' + c[2] + '"/></linearGradient></defs>' +
+      '<path d="M20 2h9l5 16h-9zM44 2h-9l-5 16h9z" fill="#7fe6ff" opacity=".85"/><circle cx="32" cy="38" r="21" fill="url(#' + id + ')" stroke="' + c[0] + '" stroke-width="2"/><circle cx="32" cy="38" r="15.5" fill="none" stroke="' + c[2] + '" stroke-opacity=".45" stroke-width="1.5"/>' +
+      (i === 3 ? '<path d="M24 34l4-5h8l4 5-8 11z" fill="#fff" fill-opacity=".9"/><path d="M24 34h16M28 29l4 16 4-16" fill="none" stroke="' + c[2] + '" stroke-width="1.2"/>' : '<path d="M32 27l3.2 6.6 7.2.9-5.3 5 1.3 7.1L32 43.1l-6.4 3.5 1.3-7.1-5.3-5 7.2-.9z" fill="#fff" fill-opacity=".88"/>') + '</svg>'; },
   bolt: '<svg class="lr-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2.5L5.5 13.5h5.5l-1 8 8-11.5h-5.5z"/></svg>',
   way: '<svg class="lr-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>',
   snd: '<svg class="lr-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="lr-w" d="M15.5 9a4 4 0 0 1 0 6M18.2 6.4a7.6 7.6 0 0 1 0 11.2"/><path class="lr-m" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>'
@@ -122,17 +144,23 @@ function ui() {
   const r = D.createElement('div'); r.id = 'lwRide'; r.hidden = true; r.setAttribute('aria-hidden', 'true');
   r.setAttribute('role', 'dialog'); r.setAttribute('aria-modal', 'true');
   r.innerHTML = '<div class="lr-gl"></div><div class="lr-hurt"></div>' +
-    '<div class="lr-hud"><button type="button" class="lr-x">' + ICON.x + '</button><div class="lr-prog" aria-hidden="true"><i></i></div><div class="lr-chip lr-score"></div><button type="button" class="lr-snd" data-no-bx aria-pressed="true">' + ICON.snd + '</button></div>' +
-    '<div class="lr-chip lr-energy" aria-hidden="true">' + ICON.bolt + '<i><b></b></i></div><div class="lr-chip lr-combo" aria-hidden="true"></div>' +
+    '<div class="lr-hud"><button type="button" class="lr-x">' + ICON.x + '</button><div class="lr-prog" aria-hidden="true"><i></i></div><div class="lr-chip lr-score"></div><button type="button" class="lr-snd" data-no-bx aria-pressed="true">' + ICON.snd + '</button><div class="lr-loss" aria-hidden="true"></div></div>' +
+    '<div class="lr-chip lr-energy" aria-hidden="true">' + ICON.bolt + '<i><b></b></i></div><div class="lr-chip lr-time" aria-hidden="true">' + ICON.clock + '<span>0:00.0</span></div><div class="lr-chip lr-combo" aria-hidden="true"></div>' +
     '<div class="lr-hint" role="status" aria-live="polite"></div>' +
     '<button type="button" class="lr-way" data-no-bx hidden>' + ICON.way + '</button>' +
-    '<div class="lr-end" role="group"><div class="lr-stars" role="img"></div><div class="lr-sub lr-cap"></div><div class="lr-big"></div><p class="lr-sub lr-endt"></p>' +
+    '<div class="lr-end" role="group"><div class="lr-top"><div class="lr-medal"></div><div class="lr-tr"><div class="lr-stars" role="img"></div><div class="lr-mrow"><span class="lr-mname"></span><span class="lr-new" hidden></span></div></div></div>' +
+    '<div class="lr-sub lr-cap"></div><div class="lr-big"></div><p class="lr-sub lr-endt"></p>' +
+    '<div class="lr-stats"></div><div class="lr-xp" hidden><div class="lr-xpl"><b></b><span></span></div><div class="lr-xpbar"><i></i></div></div>' +
+    '<div class="lr-board"><div class="lr-sub lr-bt"></div><ol></ol></div>' +
     '<div class="lr-row"><button type="button" class="lr-pill lr-back" data-no-bx></button><button type="button" class="lr-pill go lr-again" data-no-bx></button></div></div>' +
+    '<div class="lr-auto" hidden><span class="lr-dot"></span><span class="lr-autot"></span></div>' +
     '<div class="lr-flash"></div>';
   D.body.appendChild(r);
   const q = s => r.querySelector(s);
   UI = { root: r, gl: q('.lr-gl'), hurt: q('.lr-hurt'), x: q('.lr-x'), prog: q('.lr-prog i'), score: q('.lr-score'), energy: q('.lr-energy'), combo: q('.lr-combo'),
-    hint: q('.lr-hint'), way: q('.lr-way'), end: q('.lr-end'), stars: q('.lr-stars'), cap: q('.lr-cap'), endN: q('.lr-big'), endT: q('.lr-endt'), back: q('.lr-back'), again: q('.lr-again'), flash: q('.lr-flash'), snd: q('.lr-snd') };
+    hint: q('.lr-hint'), way: q('.lr-way'), end: q('.lr-end'), stars: q('.lr-stars'), cap: q('.lr-cap'), endN: q('.lr-big'), endT: q('.lr-endt'), back: q('.lr-back'), again: q('.lr-again'), flash: q('.lr-flash'), snd: q('.lr-snd'),
+    time: q('.lr-time span'), medal: q('.lr-medal'), mname: q('.lr-mname'), isNew: q('.lr-new'), stats: q('.lr-stats'), xp: q('.lr-xp'), xpL: q('.lr-xpl b'), xpT: q('.lr-xpl span'), xpBar: q('.lr-xpbar i'),
+    board: q('.lr-board ol'), boardT: q('.lr-bt'), auto: q('.lr-auto'), autoT: q('.lr-autot'), loss: q('.lr-loss') };
   /* the X is the app's one close button (bottom-close.js stands in for it and presses it); the end card keeps its own two pills */
   UI.x.addEventListener('click', e => { e.stopPropagation(); if (R && R.on()) { if (!R.closeX()) exit(); } });
   UI.back.addEventListener('click', e => { e.stopPropagation(); exit(); });
@@ -154,7 +182,7 @@ function ui() {
 function words() {
   TX = texts(); const u = ui();
   u.root.setAttribute('aria-label', TX.name); u.x.setAttribute('aria-label', TX.close); u.end.setAttribute('aria-label', TX.done);
-  u.cap.textContent = TX.caught; u.back.textContent = TX.back; u.again.textContent = TX.again;
+  u.cap.textContent = TX.caught; u.back.textContent = TX.back; u.again.textContent = TX.again; u.boardT.textContent = TX.bests; u.autoT.textContent = TX.auto;
   u.snd.setAttribute('aria-label', TX.sound); u.way.setAttribute('aria-label', TX.way); sndPaint();
 }
 function sndPaint() { if (!UI) return; const on = !!SND('on'); UI.snd.setAttribute('aria-pressed', on ? 'true' : 'false'); UI.snd.classList.toggle('off', !on); }
@@ -359,7 +387,7 @@ const BFS = 'uniform float time; uniform vec3 fogC; varying vec3 vO; varying flo
 
 /* ---------- the scene ---------- */
 const BLOOM = .62;
-let SC, SCJ, CAM, DUM, inner = null, vdots = null, vyou = null, world = null, tubeG = null, homeG = null, jel, pops, popData, fogC, glowT, ringT, bt = [], jglow, aimS, warp, SKY = null, MAP = null, VEIL = [];
+let SC, SCJ, CAM, DUM, inner = null, vdots = null, vyou = null, world = null, tubeG = null, homeG = null, jel, pops, popData, fws = null, fwData = [], fogC, glowT, ringT, bt = [], jglow, aimS, warp, SKY = null, MAP = null, VEIL = [];
 const mats = {}, U = { time: { value: 0 }, grow: { value: 0 }, gs: { value: 0 }, gEnd: { value: 0 }, flt: { value: new T3.Vector2(16, 50) }, px: { value: 100 }, fogC: { value: new T3.Color() }, fogN: { value: 34 }, fogF: { value: 230 } };
 function makeScene() {
   SC = new T3.Scene(); SC.fog = new T3.Fog(ZONES[0].fog, 34, 230); SCJ = new T3.Scene();
@@ -390,7 +418,7 @@ function makeScene() {
     c.fillStyle = '#fff'; c.beginPath(); c.moveTo(32, 4); c.quadraticCurveTo(35, 29, 60, 32); c.quadraticCurveTo(35, 35, 32, 60); c.quadraticCurveTo(29, 35, 4, 32); c.quadraticCurveTo(29, 29, 32, 4); c.fill();
   });
   mats.dots = pm(.6); mats.big = pm(2.4); mats.motes = pm(1.9, { map: starT, blending: T3.NormalBlending, alphaTest: .02 }); mats.red = pm(3.2);
-  mats.pop = pm(.38, { depthTest: false });
+  mats.pop = pm(.38, { depthTest: false }); mats.fw = pm(.95, { map: starT, depthTest: false });
   /* gold arrows for speed, drawn once */
   mats.pad = new T3.MeshBasicMaterial({ map: canvasTex(64, 128, c => {
     c.strokeStyle = '#ffd27a'; c.lineWidth = 9; c.lineCap = c.lineJoin = 'round'; c.shadowColor = '#ffb347'; c.shadowBlur = 10;
@@ -405,6 +433,11 @@ function makeScene() {
   pg.setAttribute('position', new T3.BufferAttribute(new Float32Array(320 * 3).fill(9999), 3));
   pg.setAttribute('color', new T3.BufferAttribute(new Float32Array(320 * 3), 3));
   pops = new T3.Points(pg, mats.pop); pops.frustumCulled = false; pops.renderOrder = 30; SC.add(pops);
+  /* the finish's fireworks: bigger lights that live longer than the bursts and fall a little as they fade */
+  const fg = new T3.BufferGeometry(); fwData = Array.from({ length: 720 }, () => ({ l: 0, v: new T3.Vector3(), c: GO0 }));
+  fg.setAttribute('position', new T3.BufferAttribute(new Float32Array(720 * 3).fill(9999), 3));
+  fg.setAttribute('color', new T3.BufferAttribute(new Float32Array(720 * 3), 3));
+  fws = new T3.Points(fg, mats.fw); fws.frustumCulled = false; fws.renderOrder = 31; SC.add(fws);
   /* where a jump will land: a ring on the other string */
   aimS = new T3.Sprite(new T3.SpriteMaterial({ map: ringT, color: 0xaef8ff, transparent: true, depthWrite: false, depthTest: false, blending: T3.AdditiveBlending, fog: false }));
   aimS.visible = false; aimS.renderOrder = 22; SC.add(aimS);
@@ -681,7 +714,7 @@ function arrive() {
     return;
   }
   /* on a stream again: she rides on from there */
-  G.mode = 'ride'; G.inW = null; G.k = p.k; G.s = p.s; G.th = wrapA(p.th); G.air = null; G.ip = 0; G.v = clamp(Math.min(G.v, G.cruise + 10), VMIN, VMAX);
+  G.mode = 'ride'; G.inW = null; G.k = p.k; G.s = p.s; G.th = wrapA(p.th); G.air = null; G.ip = 0; G.cg = 0; G.v = clamp(Math.min(G.v, G.cruise + 10), VMIN, VMAX);
   hintsDrop(); shake = Math.max(shake, .2); SND('land'); jellyAt(G.s, JP); pop(JP, 20, CY);
 }
 /* free flight: drag to steer (up and down too), hold her to fly fast; the camera follows behind */
@@ -777,6 +810,7 @@ function pinchMove() {
 let whS = 0, whT = 0;
 function wheel(e) {
   if (!G) return;
+  if (AUTO) { AUTO.idle = 0; if (!END.classList.contains('on')) showEnd(true); return; }
   const now = performance.now(), d = clamp(e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1) * (e.ctrlKey ? 3 : 1), -150, 150);   /* ctrlKey: a trackpad pinch, in small steps */
   if (now - whT > 600) whS = 0; whT = now; whS += d;   /* one scroll, even on a slow machine or a slow mouse wheel */
   if (G.mode === 'view' && G.vw.ph === 'orbit') {
@@ -1037,7 +1071,7 @@ function content() {
   const mp = [], mc = [], f2 = {}, n2 = new T3.Vector3();
   IT.filter(it => it.t === 'm' || it.t === 'g').forEach((it, i) => {
     it.i = i; frameAt(it.s, f2); offC(it.k, it.s, O1); nAt(f2, it.th, n2);
-    tmp.copy(f2.p).addScaledVector(f2.r, O1.x).addScaledVector(f2.u, O1.y).addScaledVector(n2, RJ - .15); mp.push(tmp.x, tmp.y, tmp.z);
+    tmp.copy(f2.p).addScaledVector(f2.r, O1.x).addScaledVector(f2.u, O1.y).addScaledVector(n2, RJ - .15); mp.push(tmp.x, tmp.y, tmp.z); it.p0 = [tmp.x, tmp.y, tmp.z];
     const gold = zoneAt(it.s) !== 2; mc.push.apply(mc, it.t === 'g' ? [1, 1, .9] : gold ? [1, .78, .3] : [.4, 1, 1]);
   });
   motes = points(mp, mc, mats.motes, 6); motes.frustumCulled = false;
@@ -1048,7 +1082,7 @@ function content() {
   CELLD.forEach((c, i) => {
     placeCell(c, i);
     frameAt(c.it.s, f2); offC(c.it.k, c.it.s, O1); nAt(f2, c.it.th, n2);
-    tmp.copy(f2.p).addScaledVector(f2.r, O1.x).addScaledVector(f2.u, O1.y).addScaledVector(n2, O1.r + .5); gp.push(tmp.x, tmp.y, tmp.z); gc.push(1, .2, .42);
+    tmp.copy(f2.p).addScaledVector(f2.r, O1.x).addScaledVector(f2.u, O1.y).addScaledVector(n2, O1.r + .5); gp.push(tmp.x, tmp.y, tmp.z); gc.push(1, .2, .42); c.it.g0 = [tmp.x, tmp.y, tmp.z];
   });
   world.add(cellM);
   cellGlow = points(gp, gc, mats.red, 5); cellGlow.frustumCulled = false;
@@ -1181,12 +1215,15 @@ function size() {
   } catch (e) { SAFE.l = SAFE.r = 0; }
   SIZE(vw, vh, Math.min(1.5, devicePixelRatio || 1));
   CAM.aspect = vw / vh; if (!G || G.mode === 'home') CAM.fov = homeFov(); CAM.updateProjectionMatrix(); bloomSize();
+  if (G && G.mode === 'end') endSpot();
 }
 function setHome() {
   G = { mode: 'home', t: 0, s: S0, th: 0, k: 0, air: null, v: 0, ip: 0, cg: 0, score: 0, got: 0, total: IT.filter(it => (it.t === 'm' || it.t === 'g') && !it.k).length, hits: 0, jumps: 0, combo: 0, mult: 1, pad: 0, hitT: 0, tilt: 0,
     cruise: V0, energy: 25, boostOn: false, fov: homeFov(), camP: new T3.Vector3(), pet: 0, portal: false, hints: {}, hl: [], hintT: 0, hintOff: 0,
-    pl: null, fp: new T3.Vector3(), yaw: 0, pitch: 0, flyT: 0, pt: 0, inW: null, vw: null };
-  FOGW = 0;
+    pl: null, fp: new T3.Vector3(), yaw: 0, pitch: 0, flyT: 0, pt: 0, inW: null, vw: null,
+    time: 0, clock: false, tq: 0, lost: 0, age: 0, auto: false, idleT: 0, res: null, endC: null, ap: null, rsp: 0 };
+  if (el.time) el.time.textContent = fmtT(0);
+  fwClear(); FOGW = 0;
   homeG.visible = true; tubeG.visible = true; aimS.visible = false; warp.visible = false; inner.visible = false; vdots.visible = vyou.visible = false; RUN.classList.remove('lr-view'); viewAsk = 0;
   CAM.near = .1; CAM.far = 3000;
   /* his water is one string from the first moment, never cut: on his stream it is there from the start. Past his window it grows out
@@ -1229,7 +1266,7 @@ function loop(now) {
 /* the companion's tap: Home's bubbles burst into sparkles where they were, the water under her rises into a string and carries her up into the portal */
 function launch(spots) {
   G.mode = 'launch'; G.lt = 0; G.s = S0; G.th = 0; G.k = 0; G.air = null; G.v = 0; G.ip = 0;
-  END.classList.remove('on'); HINT.style.opacity = 0; setScore(); PROG.style.width = '0%'; COMBO.classList.remove('on');
+  END.classList.remove('on'); RUN.classList.remove('lr-fin'); HINT.style.opacity = 0; setScore(); PROG.style.width = '0%'; COMBO.classList.remove('on');
   homeCam(G.t, G.hp = new T3.Vector3(), G.hq = new T3.Quaternion()); G.fov0 = CAM.fov;
   G.j0 = jel.position.clone(); G.h0 = jel.scale.y;
   CAM.updateMatrixWorld(); const d = project(JHOME).d;
@@ -1242,7 +1279,11 @@ const LT = () => RM() ? .8 : 1.5;
 function portal() { G.portal = true; homeG.visible = false; U.gs.value = -10; U.grow.value = C.len + 10; veil(1); SND('portal'); }
 const CP = new T3.Vector3(), CQ = new T3.Quaternion(), F = {};
 function step(dt) {
-  G.t += dt;
+  G.t += dt; G.age += dt;
+  if (G.clock) clockTick(dt);
+  respawnTick(dt);
+  if (G.auto) autoTick(dt);
+  if (AUTO && END.classList.contains('on')) { AUTO.idle += dt; if (AUTO.idle > 9) showEnd(false); }
   const flu = BL.comp.uniforms.fl; if (flu.value > 0) flu.value = Math.max(0, flu.value - dt * 2.6);
   if (G.mode === 'launch') {
     G.lt += dt; const u = clamp(G.lt / LT(), 0, 1), e = ease5(u);
@@ -1258,7 +1299,7 @@ function step(dt) {
     G.fov = lerp(G.fov0, 70, e); CAM.fov = G.fov; CAM.updateProjectionMatrix();
     BL.k = lerp(.4, BLOOM, e); BL.vg = lerp(.25, .55, e);
     if (!G.portal && CAM.position.z < -PIC.za - 2) portal();
-    if (u >= 1) { G.mode = 'ride'; G.t = 0; G.camP.copy(CAM.position); hint(TX.steer, 2.6); }
+    if (u >= 1) { G.mode = 'ride'; G.t = 0; G.clock = true; G.camP.copy(CAM.position); hint(TX.steer, 2.6); }
     world3(dt, 0); return;
   }
   if (viewAsk && (G.mode === 'view' || performance.now() > viewAsk || enterView())) viewAsk = 0;
@@ -1290,21 +1331,21 @@ function step(dt) {
     if (!G.hints.planet && G.portal && G.s > C.sp + 120 && G.t > G.pt) { G.pt = G.t + .5; if (planetInView()) { G.hints.planet = 1; hint(TX.planet, 3.2, 'planet'); } }
     if (G.s >= C.finish) finish();
   } else if (G.mode === 'end') {
-    G.endT += dt; G.s = G.endS + 15 * (1 - Math.exp(-G.endT * 3)); G.v = 0;
+    G.endT += dt; G.s = G.endS + 40 * (1 - Math.exp(-G.endT * .9)); G.v = 0; endTick(dt);
   } else G.s += G.v * dt;
   jellyAt(G.s, JP); jel.position.copy(JP);
   G.tilt = lerp(G.tilt, clamp((drag.on ? drag.last : 0) + key.dx, -1, 1) * -.32, Math.min(1, dt * 8)); drag.last *= .9;
   const pulse = 1 + Math.sin(G.t * 7) * .04, stretch = G.boostOn ? 1.1 : 1; jel.scale.set(2.3 * JK * JAS * pulse / stretch, 2.3 * JK / pulse * stretch, 1); jel.material.rotation = G.tilt;
   jel.material.opacity = G.hitT > 0 ? .55 + .45 * Math.cos(G.hitT * 40) : 1;
-  /* the camera rides behind, rolling with you round the string; at the end it swings round in front */
-  const sw = G.mode === 'end' ? ease(Math.min(1, G.endT / 1.5)) : 0, fast = clamp((G.v - V0) / 50, 0, 1);
-  const ck = camK(); rideCam(lerp(RIDE.back + fast * 1.2, -9, sw), lerp(lerp(LEAD.h, RIDE.h, ck), 1.9, sw) + Math.sin(sw * Math.PI) * 2.4, lerp(lerp(LEAD.ahead, RIDE.ahead, ck), 0, sw), lerp(lerp(LEAD.la, RIDE.la, ck), 1.4, sw), CP, CQ);
+  /* the camera rides behind, rolling with you round the string; at the end it settles into a slow turn round her (endCam) */
+  const fast = clamp((G.v - V0) / 50, 0, 1), ck = camK(), fin = G.mode === 'end';
+  if (fin) endCam(dt, CP, CQ); else rideCam(RIDE.back + fast * 1.2, lerp(LEAD.h, RIDE.h, ck), lerp(LEAD.ahead, RIDE.ahead, ck), lerp(LEAD.la, RIDE.la, ck), CP, CQ);
   if (G.jp0) G.camP.add(tmp.subVectors(JP, G.jp0)); else G.jp0 = new T3.Vector3();   /* carried along with the jelly: no lag that grows with speed */
-  G.jp0.copy(JP); G.camP.lerp(CP, 1 - Math.exp(-dt * 12)); CAM.position.copy(G.camP);
+  G.jp0.copy(JP); G.camP.lerp(CP, 1 - Math.exp(-dt * (fin ? 2.4 : 12))); CAM.position.copy(G.camP);
   if (shake > 0) { CAM.position.addScaledVector(tmp.set(rnd() - .5, rnd() - .5, rnd() - .5), shake * .5); shake = Math.max(0, shake - dt * 2.2); }
-  CAM.quaternion.slerp(CQ, 1 - Math.exp(-dt * (G.air && !G.air.hop ? 9 : 14)));
+  CAM.quaternion.slerp(CQ, 1 - Math.exp(-dt * (fin ? 2.4 : G.air && !G.air.hop ? 9 : 14)));
   const fov = RM() ? 70 : clamp(58 + G.v * .45, 66, 92); G.fov = lerp(G.fov, fov, Math.min(1, dt * 3)); CAM.fov = G.fov; CAM.updateProjectionMatrix();
-  BL.k = lerp(BL.k, G.mode === 'end' ? BLOOM * .3 : BLOOM + fast * .1, Math.min(1, dt * 2)); BL.vg = .55;
+  BL.k = lerp(BL.k, fin ? BLOOM * .9 : BLOOM + fast * .1, Math.min(1, dt * 2)); BL.vg = .55;
   aimTick(); warpTick(dt, RM() ? 0 : clamp((G.v - 42) / 30, 0, 1));
   if (!G.portal && CAM.position.z < -PIC.za - 2) portal();
   world3(dt, zoneAt(G.s));
@@ -1338,13 +1379,13 @@ function touch(s0, s1) {
     if (it.t === 'x') {
       if (it.s >= s0 - .7 && it.s <= s1 + .7 && da < .38 && h < 1.25 && G.hitT <= 0) hit(it);
     } else if (it.s >= s0 - 1.2 && h < 1.1) {
-      if (it.t === 'p') { if (da < .5) { it.got = true; G.pad = 1.8; shake = .25; SND('pad'); pop(jel.position, 22, GO, tmpN.copy(F.d).multiplyScalar(G.v)); } }
+      if (it.t === 'p') { if (da < .5) { it.got = true; it.gt = G.age; G.pad = 1.8; shake = .25; SND('pad'); pop(jel.position, 22, GO, tmpN.copy(F.d).multiplyScalar(G.v)); } }
       else if (da < .42) catchIt(it);
     }
   }
 }
 function catchIt(it) {
-  it.got = true; G.combo++; SND('catch', it.t, G.combo);
+  it.got = true; it.gt = G.age; G.combo++; SND('catch', it.t, G.combo);
   const m = G.combo >= 24 ? 3 : G.combo >= 10 ? 2 : 1;
   if (m !== G.mult) { G.mult = m; COMBO.textContent = '×' + m; COMBO.classList.toggle('on', m > 1); COMBO.classList.remove('pump'); void COMBO.offsetWidth; COMBO.classList.add('pump'); }
   if (it.t === 'b') { G.score += 5 * m; G.energy = Math.min(100, G.energy + 16); it.sp.visible = false; pop(it.sp.position, 40, GO, tmpN.copy(F.d).multiplyScalar(G.v * .8)); shake = .2; }
@@ -1355,11 +1396,15 @@ function catchIt(it) {
   setScore();
 }
 function hit(it) {
-  it.got = true;
+  it.got = true; it.gt = G.age;
   cellM.setMatrixAt(it.ci, M4.makeScale(0, 0, 0)); cellM.instanceMatrix.needsUpdate = true;
   const ga = cellGlow.geometry.attributes.position; tmp.fromBufferAttribute(ga, it.ci); ga.setXYZ(it.ci, 0, -9999, 0); ga.needsUpdate = true;
   if (G.boostOn || G.pad > 0) { G.score += 1; setScore(); SND('hit', true); pop(tmp, 34, RE, tmpN.copy(F.d).multiplyScalar(G.v * .7)); shake = Math.max(shake, .3); return; }   /* flying fast you smash straight through */
   G.hits++; G.combo = 0; G.v *= .5; G.hitT = .9; shake = RM() ? .15 : .7; SND('hit', false);
+  /* like a bump in Mario, some of the light she carries spills out (7 Dec 2026, Emmanuel: "when you hit one of those red stuff, that
+     should actually make you lose like a couple of coins"): 3, and one more for every 500 she carries */
+  const lose = Math.min(G.score, 3 + Math.floor(G.score / 500));
+  if (lose > 0) { G.score -= lose; G.lost += lose; setScore(); spill(lose); }
   if (G.mult > 1) { G.mult = 1; COMBO.classList.remove('on'); }
   pop(tmp, 34, RE);
   HURT.classList.add('on'); setTimeout(() => HURT.classList.remove('on'), 90);
@@ -1395,6 +1440,7 @@ function world3(dt, z) {
   const pa = pops.geometry.attributes.position; let any = false;
   popData.forEach((d, i) => { if (d.l <= 0) return; any = true; d.l -= dt * 1.8; d.v.multiplyScalar(1 - dt * .8); pa.setXYZ(i, pa.getX(i) + d.v.x * dt, pa.getY(i) + d.v.y * dt, pa.getZ(i) + d.v.z * dt); if (d.l <= 0) pa.setXYZ(i, 0, -9999, 0); });
   if (any) pa.needsUpdate = true;
+  fwTick(dt);
   const f = Math.min(1, dt * 1.1), fw = G && (G.mode === 'fly' || G.mode === 'pull' || G.mode === 'view') ? 1 : 0;
   FOGW += (fw - FOGW) * Math.min(1, dt * (fw ? .8 : 1.5)); SC.fog.near = 34 + 146 * FOGW; SC.fog.far = 230 + 1370 * FOGW;   /* out among the worlds the streams show from far off */
   SC.fog.color.lerp(fogC[z], f); U.fogC.value.copy(SC.fog.color); U.fogN.value = SC.fog.near; U.fogF.value = SC.fog.far;
@@ -1402,22 +1448,263 @@ function world3(dt, z) {
   U.time.value += dt;
   draw();
 }
-function finish() {
+/* ---------- the finish (7 Dec 2026, Emmanuel: "the end needs to be way more grandiose. Like, what the fuck? Why is this so boring?
+   Where is the scoring board? ... ich habe den neuen Level geknackt ... me getting like rewards for that, diamonds or medals ... some of
+   the points going into the overall points ... It's also weird ... the camera movement is so weird at the end"). She glides on through
+   the gate, fireworks open round her and the camera settles into a slow turn round her (world-up, never rolled); then the card: a medal
+   (bronze, silver, gold, or a diamond for all the light and no bump), the stars, the light counting up, a new best, the time (shown,
+   never saved), her bumps and what they cost, the points that go to the total (a finished ride pays 1 to 10 XP, the first three rides
+   of a day: DECISIONS.md) with the level bar, and the best rides on this phone. Left alone for a few seconds, the card steps aside and
+   the ride plays itself (autoplay, below). ---------- */
+const PK = [1, .5, .85], BKEY = 'lowi.ride.best.v1';
+function fmtT(t) { const d = Math.max(0, Math.floor(t * 10)), m = Math.floor(d / 600), sx = Math.floor(d / 10) % 60; return m + ':' + (sx < 10 ? '0' : '') + sx + '.' + (d % 10); }
+function clockTick(dt) { G.time += dt; G.tq += dt; if (G.tq >= .1 && el.time) { G.tq = 0; el.time.textContent = fmtT(G.time); } }
+/* light, cells and bubbles come back 45 s after they were caught or bumped, never right before her eyes: flying out and back to an
+   earlier stretch of a stream, or riding round again, there is always more to catch (his loophole, kept quiet: "anyone who's smart will
+   figure that out") */
+function respawnTick(dt) {
+  G.rsp += dt; if (G.rsp < 1) return; G.rsp = 0;
+  let mo = false, ce = false;
+  for (let i = 0; i < IT.length; i++) {
+    const it = IT[i];
+    if (!it.got || !(it.gt >= 0) || G.age - it.gt < 45 || (it.k === G.k && Math.abs(it.s - G.s) < 70)) continue;
+    it.got = false; it.gt = -1;
+    if ((it.t === 'm' || it.t === 'g') && it.p0) { motes.geometry.attributes.position.setXYZ(it.i, it.p0[0], it.p0[1], it.p0[2]); mo = true; }
+    else if (it.t === 'x' && it.g0) { const c = CELLD[it.ci]; c.g = 0; placeCell(c, it.ci); cellGlow.geometry.attributes.position.setXYZ(it.ci, it.g0[0], it.g0[1], it.g0[2]); ce = true; }
+    else if (it.t === 'b' && it.sp) it.sp.visible = true;
+  }
+  if (mo) motes.geometry.attributes.position.needsUpdate = true;
+  if (ce) { cellM.instanceMatrix.needsUpdate = true; cellGlow.geometry.attributes.position.needsUpdate = true; G.cg = 0; }
+}
+const GO0 = [1, .85, .55];
+function firework(at, c) {
+  const pa = fws.geometry.attributes.position, ca = fws.geometry.attributes.color, sp = 3.6 + rnd() * 2.6;
+  for (let k = 0, i = 0; i < fwData.length && k < 64; i++) {
+    const d = fwData[i]; if (d.l > 0) continue; k++;
+    d.l = 1; d.c = c; d.v.set(rnd() - .5, rnd() - .5, rnd() - .5).normalize().multiplyScalar(sp * (.8 + rnd() * .2));
+    pa.setXYZ(i, at.x, at.y, at.z); ca.setXYZ(i, 1, 1, 1);
+  }
+  pa.needsUpdate = ca.needsUpdate = true;
+}
+function fwTick(dt) {
+  if (!fws) return;
+  const pa = fws.geometry.attributes.position, ca = fws.geometry.attributes.color; let any = false;
+  for (let i = 0; i < fwData.length; i++) {
+    const d = fwData[i]; if (d.l <= 0) continue; any = true;
+    d.l -= dt * .62; d.v.multiplyScalar(1 - Math.min(1, dt * 1.15)); d.v.y -= dt * 1.6;
+    if (d.l <= 0) { pa.setXYZ(i, 0, -9999, 0); continue; }
+    pa.setXYZ(i, pa.getX(i) + d.v.x * dt, pa.getY(i) + d.v.y * dt, pa.getZ(i) + d.v.z * dt);
+    const w = clamp((d.l - .82) / .18, 0, 1), a = Math.min(1, d.l * 1.7) * (.72 + .28 * Math.sin(i * 7.1 + d.l * 40));   /* white at first, then its colour, twinkling out */
+    ca.setXYZ(i, lerp(d.c[0], 1, w) * a, lerp(d.c[1], 1, w) * a, lerp(d.c[2], 1, w) * a);
+  }
+  if (any) pa.needsUpdate = ca.needsUpdate = true;
+}
+function fwClear() { if (!fws) return; const pa = fws.geometry.attributes.position; fwData.forEach((d, i) => { d.l = 0; pa.setXYZ(i, 0, -9999, 0); }); pa.needsUpdate = true; }
+/* where the next one opens: behind her and to a side of her as the camera sees her, a little above */
+function fwSpot(out) {
+  const r = tmp.set(1, 0, 0).applyQuaternion(CAM.quaternion), u = tmpN.set(0, 1, 0).applyQuaternion(CAM.quaternion), b = PV.subVectors(jel.position, CAM.position).normalize();
+  const side = (rnd() < .5 ? -1 : 1) * (1.4 + rnd() * 5.2) * Math.min(1, CAM.aspect * 1.6);
+  return out.copy(jel.position).addScaledVector(b, 3 + rnd() * 10).addScaledVector(r, side).addScaledVector(u, .8 + rnd() * 5);
+}
+/* the light a bump costs spills out of her, and the score shows what went */
+function spill(n) {
+  pop(jel.position, 10 + n * 3, GO, tmpN.set(0, 5, 0)); SND('lose');
+  const l = el.loss; if (!l) return;
+  l.textContent = '−' + n; l.classList.remove('on'); void l.offsetWidth; l.classList.add('on');
+  el.score.classList.add('hurt'); clearTimeout(spill.t); spill.t = setTimeout(() => el.score.classList.remove('hurt'), 650);
+}
+function finish(quit) {
   if (G.air && !G.air.hop) { G.k = G.air.j; G.th = wrapA(G.air.th1); }
-  G.air = null; G.mode = 'end'; G.endT = 0; G.endS = G.s; G.boostOn = false; pop(jel.position, 90, GO); shake = .5; HINT.style.opacity = 0; G.hl = []; aimS.visible = false;
-  const r = G.total ? G.got / G.total : 0, st = 1 + (r >= .5 ? 1 : 0) + (r >= .8 && G.hits <= 2 ? 1 : 0);
-  el.stars.innerHTML = [0, 1, 2].map(i => ICON.star(i < st)).join(''); SND('finish', st);
-  el.stars.setAttribute('aria-label', TX.stars(st));
-  el.endN.innerHTML = ICON.light + '<span>' + G.score + '</span>';
-  el.endT.textContent = st >= 3 ? TX.great : st === 2 ? TX.good : TX.more;
-  setTimeout(() => { if (on && G && G.mode === 'end') { END.classList.add('on'); try { el.again.focus({ preventScroll: true }); } catch (e) { } } }, 1000);
+  G.air = null; G.mode = 'end'; G.endT = 0; G.endS = G.s; G.boostOn = false; G.clock = false; key.dx = key.dy = 0; key.b = false; hold.n = 0;
+  if (el.time) el.time.textContent = fmtT(G.time);
+  setScore(); pop(jel.position, 90, GO); pop(jel.position, 50, CY); shake = .5; HINT.style.opacity = 0; G.hl = []; aimS.visible = false;
+  CAM.updateMatrixWorld();
+  const dx = CAM.position.x - jel.position.x, dz = CAM.position.z - jel.position.z;
+  G.endC = { a: Math.atan2(dx, dz), r: Math.max(6, Math.hypot(dx, dz)), h: clamp(CAM.position.y - jel.position.y, -4, 9), fw: .45, n: 0, cnt: 0, ct: 0 };
+  { const q = project(jel.position); G.endC.x = clamp(q.x, 0, vw); G.endC.y = clamp(q.y, 0, vh); G.endC.d = Math.max(4.5, q.d); G.endC.sx = G.endC.x; G.endC.sy = G.endC.y; G.endC.sd = G.endC.d; }
+  const r = G.total ? G.got / G.total : 0, st = 1 + (r >= .5 ? 1 : 0) + (r >= .8 && G.hits <= 2 ? 1 : 0), md = st === 3 && r >= .95 && G.hits === 0 ? 3 : st - 1;
+  SND('finish', st);
+  if (G.auto) { endSpot(); return; }   /* the autoplay's own finish: the fireworks round her in the middle, then the next ride (endTick) */
+  const res = G.res = { score: G.score, st, md, r, time: G.time, hits: G.hits, lost: G.lost, got: G.got, total: G.total, quit: !!quit };
+  res.board = bestsAdd(res, !!quit); res.pay = quit ? null : payRide(res);   /* a ride left early shows its card; only a finished one is kept and pays */
+  endCard(res); endSpot();
+  setTimeout(() => { if (on && G && G.mode === 'end' && !G.auto && !G.leaving) { showEnd(true); SND('medal'); } }, 1100);
+}
+/* the camera at the end (7 Dec 2026, his "the camera movement is so weird at the end"): from where it was it glides into a slow turn
+   round her, a little above, the world's up as up (never rolled with the string). She stays whole and in the free room the card leaves
+   (above it with the phone upright, beside it on its side, in the middle before it shows), at a size that fits that room. */
+const NEGZ = new T3.Vector3(0, 0, -1), QO = new T3.Quaternion();
+function endSpot() {
+  const E = G && G.endC; if (!E) return;
+  const tanH = Math.tan(CAM.fov * Math.PI / 360);
+  let x = vw / 2, y = vh * .48, room = vh * .55;
+  if ((END.classList.contains('on') || (G.res && !G.auto)) && END.offsetHeight) {
+    const L = END.offsetLeft, T = END.offsetTop, top = el.x.getBoundingClientRect().bottom + 10;
+    if (L > vw * .28 && vw > vh) { x = (SAFE.l + L) / 2; y = (top + vh) / 2; room = Math.min(vh - top - 10, (L - SAFE.l) * 1.1); }   /* on its side: left of the card */
+    else { y = (top + T) / 2; room = T - top; }
+  }
+  const hpx = clamp(room * .62, 70, 260);   /* her picture (2.3 x JK m with the room round her) on the screen */
+  E.sx = x; E.sy = y; E.sd = clamp(2.3 * JK * vh / (2 * tanH * hpx), 4.5, 16);
+}
+function endCam(dt, P, Q) {
+  const E = G.endC, k = ease(clamp(G.endT / 1.2, 0, 1)), z = Math.min(1, dt * 3);
+  if (!RM()) E.a += dt * .14 * ease(clamp(G.endT / 2.5, 0, 1));
+  E.x = lerp(E.x, E.sx, z); E.y = lerp(E.y, E.sy, z); E.d = lerp(E.d, E.sd, z);
+  const r = lerp(E.r, E.d * .96, k), h = lerp(E.h, E.d * .28, k);
+  P.set(JP.x + Math.sin(E.a) * r, JP.y + h, JP.z + Math.cos(E.a) * r);
+  DUM.position.copy(P); DUM.up.copy(UPV); DUM.lookAt(JP); Q.copy(DUM.quaternion);
+  const tanH = Math.tan(CAM.fov * Math.PI / 360);
+  tmpN.set((E.x / vw * 2 - 1) * tanH * CAM.aspect, (1 - E.y / vh * 2) * tanH, -1).normalize();
+  Q.multiply(QO.setFromUnitVectors(tmpN, NEGZ));   /* turned so she shows at her spot */
+}
+/* fireworks round her for the first seconds, the light counting up in the card, and a card left alone hands over to the autoplay */
+function endTick(dt) {
+  const E = G.endC; if (!E) return;
+  if (!RM() && G.endT < 6) {
+    E.fw -= dt;
+    if (E.fw <= 0) {
+      E.fw = .3 + rnd() * .35; E.n++;
+      firework(fwSpot(SV3), [GO, CY, PK][(rnd() * 3) | 0]); SND('firework');
+    }
+  }
+  if (G.auto) { if (G.endT > 4.5) autoNext(); return; }
+  const shown = END.classList.contains('on');
+  if (shown && G.res && E.cnt < G.res.score) {
+    E.ct += dt; const v = Math.round(G.res.score * ease(clamp((E.ct - .25) / 1.3, 0, 1)));
+    if (v !== E.cnt) { E.cnt = v; const sp = el.endN.lastChild; if (sp) sp.textContent = v; }
+  }
+  if (shown && !G.leaving) { G.idleT += dt; if (G.idleT > 9) autoStart(); }
+}
+const stat = (ic, v, label, extra) => '<span class="lr-st" role="img" aria-label="' + label + '">' + ic + '<b>' + v + '</b>' + (extra || '') + '</span>';
+function endCard(res) {
+  el.medal.innerHTML = ICON.medal(res.md); el.medal.className = 'lr-medal m' + res.md; el.mname.textContent = TX.medal(res.md);
+  el.stars.innerHTML = [0, 1, 2].map(i => ICON.star(i < res.st)).join(''); el.stars.setAttribute('aria-label', TX.stars(res.st));
+  el.endN.innerHTML = ICON.light + '<span>0</span>'; el.endN.setAttribute('aria-label', TX.caught + ' ' + res.score);
+  el.endT.textContent = res.st >= 3 ? TX.great : res.st === 2 ? TX.good : TX.more;
+  el.isNew.hidden = !res.board.isBest; el.isNew.textContent = TX.best;
+  el.stats.innerHTML = stat(ICON.clock, fmtT(res.time), TX.time + ' ' + fmtT(res.time)) + stat(ICON.light, Math.min(res.got, res.total) + '/' + res.total, TX.caught + ' ' + Math.min(res.got, res.total) + '/' + res.total) +
+    stat(ICON.bump, res.hits, TX.hits(res.hits) + (res.lost ? ', ' + TX.lostA(res.lost) : ''), res.lost ? '<i>−' + res.lost + '</i>' : '');
+  const p = res.pay; el.xp.hidden = !p; el.xp.classList.remove('up');
+  if (p) {
+    const lv = x => { try { return typeof W.levelOf === 'function' ? W.levelOf(x, true) : null; } catch (e) { return null; } }, a = lv(p.before), b = lv(p.after);
+    el.xpL.textContent = p.xp > 0 ? TX.total(p.xp) : TX.capped;
+    const top = (W.LowiWorldHomeCore && W.LowiWorldHomeCore.STAGES && W.LowiWorldHomeCore.STAGES.length) || 6;
+    el.xpT.textContent = b ? (a && b.L > a.L ? TX.levelUp(b.L) : TX.level(b.L, top)) : '';
+    el.xp.classList.toggle('up', !!(a && b && b.L > a.L)); el.xp.classList.toggle('capped', !(p.xp > 0));
+    el.xpBar.style.transition = 'none'; el.xpBar.style.width = Math.round((a && b && b.L > a.L ? 0 : a ? a.pct : 0) * 100) + '%'; void el.xpBar.offsetWidth;
+    el.xpBar.style.transition = ''; el.xpBar.dataset.to = Math.round((b ? b.pct : 0) * 100) + '%';
+  }
+  const L = res.board.list, rows = [];
+  L.slice(0, 3).forEach((x, i) => rows.push([i, x]));
+  if (res.board.rank >= 3) rows.push([res.board.rank, L[res.board.rank]]);
+  el.board.parentNode.hidden = !rows.length;
+  const day = d => { try { return new Date(d).toLocaleDateString(D.documentElement.lang || undefined, { day: 'numeric', month: 'short' }); } catch (e) { return ''; } };
+  el.board.innerHTML = rows.map(([i, x]) => '<li class="' + (x.now ? 'me' : '') + '"><span class="lr-rk r' + Math.min(3, i) + '">' + (i + 1) + '</span><b>' + x.s + '</b><span class="lr-when">' + (x.now ? TX.now : day(x.d)) + '</span></li>').join('');
+}
+function showEnd(v) {
+  END.classList.toggle('on', v); RUN.classList.toggle('lr-fin', !!v); if (G) G.idleT = 0; if (AUTO) AUTO.idle = 0;
+  if (el.auto) el.auto.classList.toggle('dim', !!v);
+  if (G && G.mode === 'end') { endSpot(); clearTimeout(showEnd.t); showEnd.t = setTimeout(() => { if (G && G.mode === 'end') endSpot(); }, 460); }
+  if (v) { try { el.again.focus({ preventScroll: true }); } catch (e) { } if (el.xpBar.dataset.to) requestAnimationFrame(() => { el.xpBar.style.width = el.xpBar.dataset.to; }); }
+}
+/* the best rides on this phone: the score, the day and the medal (the time is never kept) */
+function bestsAdd(res, dry) {
+  let L = [];
+  try { L = JSON.parse(W.localStorage.getItem(BKEY) || '[]'); if (!Array.isArray(L)) L = []; } catch (e) { L = []; }
+  L = L.filter(x => x && Number.isFinite(+x.s)).map(x => ({ s: +x.s, d: +x.d || 0, m: Math.max(0, Math.min(3, x.m | 0)) })).slice(0, 5);
+  const prev = L.reduce((m, x) => Math.max(m, x.s), 0);
+  if (dry) return { list: L, rank: -1, isBest: false, prev };
+  const me = { s: res.score, d: Date.now(), m: res.md, now: true };
+  L.push(me); L.sort((a, b) => b.s - a.s); const rank = L.indexOf(me);
+  try { W.localStorage.setItem(BKEY, JSON.stringify(L.slice(0, 5).map(x => ({ s: x.s, d: x.d, m: x.m })))); } catch (e) { }
+  return { list: L, rank, isBest: res.score > prev && res.score > 0, prev };
+}
+/* some of the ride's light goes to the total (7 Dec 2026, Emmanuel's decision, DECISIONS.md): a finished ride pays 1 XP per 200 light,
+   at least 1 and at most 10, the first three rides of a day (ride:<day>:<n>, so a reload or a retry never pays twice) */
+function payRide(res) {
+  try {
+    const B = W.LowiVitalsBridge, S = B && B.state ? B.state() : null;
+    if (!S || !Array.isArray(S.ledger) || typeof B.awardWith !== 'function' || !(res.score > 0)) return null;
+    const d0 = new Date(), p2 = n => (n < 10 ? '0' : '') + n, day = d0.getFullYear() + '-' + p2(d0.getMonth() + 1) + '-' + p2(d0.getDate()), before = +S.xp || 0;
+    const n = S.ledger.filter(e => e && e.src === 'ride' && e.day === day).length;
+    if (n >= 3) return { xp: 0, before, after: before };
+    const xp = clamp(Math.round(res.score / 200), 1, 10);
+    const got = +B.awardWith(xp, TX.name + ' · ' + res.score, 'ride', 'ride:' + day + ':' + (n + 1), { score: res.score }, true) || 0;
+    return { xp: got, before, after: Math.max(+S.xp || 0, before + got) };
+  } catch (e) { return null; }
 }
 /* Again: through the light, and a new stream is waiting under her */
 function again() {
   if (!G || G.leaving) return;
+  autoOff();
   G.leaving = true; END.classList.remove('on'); FLASH.classList.toggle('dark', RM()); FLASH.classList.add('on');
   setTimeout(() => { if (!on) return; fresh(); FLASH.classList.remove('on'); launch(null); kick(); }, 340);
 }
+
+/* ---------- autoplay (7 Dec 2026, Emmanuel: "sometimes when I finish playing the game, I just like to have it on ... after a few
+   seconds of you seeing the scoreboard [it] disappears, and then it auto plays ... the autoplay is also like a little tutorial ... they
+   will notice that the companion flew out of the world to fly back into the world ... the autoplay shows every variation of how this
+   game can be played, so that someone can pretty much have it on for like an hour or more, like as if it's like the background").
+   Nine seconds after the card shows with no touch, it steps aside and she rides by herself, a new stream every time: catching the
+   light, jumping the red cells and across to other streams, flying fast, slowing right down, out into a world and back to a stream,
+   out to the whole galaxy and back. Its hints are the game's own. A touch brings the card back (the ride plays on behind it), Again
+   plays for real, Back or X goes home. It pays nothing and keeps no score. The screen stays on while it plays. ---------- */
+let AUTO = null;
+function wake(v) {
+  try {
+    if (v && AUTO && !AUTO.wake && navigator.wakeLock && navigator.wakeLock.request) navigator.wakeLock.request('screen').then(w => { if (AUTO && !AUTO.wake) AUTO.wake = w; else w.release(); }, () => { });
+    if (!v && AUTO && AUTO.wake) { AUTO.wake.release(); AUTO.wake = null; }
+  } catch (e) { }
+}
+function autoStart() {
+  if (!G || G.leaving || AUTO || !on) return;
+  AUTO = { idle: 0, wake: null, n: 0 }; wake(true); RUN.classList.add('lr-autoplay');
+  showEnd(false); if (el.auto) { el.auto.hidden = false; el.auto.classList.remove('dim'); }
+  autoNext();
+}
+function autoOff() { if (!AUTO) return; wake(false); AUTO = null; RUN.classList.remove('lr-autoplay'); if (el.auto) el.auto.hidden = true; }
+function autoNext() {
+  if (!AUTO || !G || G.leaving) return;
+  G.leaving = true; FLASH.classList.toggle('dark', RM()); FLASH.classList.add('on');
+  setTimeout(() => { if (!on || !AUTO) return; fresh(); G.auto = true; AUTO.n++; FLASH.classList.remove('on'); launch(null); kick(); }, 340);
+}
+/* a world well in view to fly into */
+function autoWorld() {
+  CAM.updateMatrixWorld(); let best = null;
+  WLD.forEach(w => {
+    const d = CAM.position.distanceTo(w.c); if (d < w.r * 1.1 || d > 2600) return;
+    const q = project(w.c); if (q.d <= 0 || q.x < 0 || q.x > vw || q.y < 0 || q.y > vh) return;
+    const px = w.r * q.px; if (px < 28) return;
+    if (!best || px > best.px) best = { w, px };
+  });
+  return best ? best.w : null;
+}
+/* her hands in the autoplay: the same controls a player has (steer, jump, fly fast, slow down, a tap on a world or a stream) */
+function autoTick(dt) {
+  const A = G.ap || (G.ap = { t: 0, fly: 24 + rnd() * 16, view: 75 + rnd() * 35, slow: 34 + rnd() * 20, sEnd: 0, boost: 0, out: 0, vEnd: 0, jcd: 3 });
+  A.t += dt; A.jcd -= dt; key.dx = 0; key.dy = 0; key.b = false;
+  if (G.leaving) return;
+  if (G.mode === 'ride' && !G.air) {
+    if (dangerNear()) { jump(); return; }   /* a red cell just ahead on her line: over it */
+    if (G.portal && A.t > A.view && G.s > C.sp + 220 && G.s < C.finish - 300) { A.view = A.t + 80 + rnd() * 60; A.vEnd = A.t + 5.5; if (enterView()) return; }
+    if (G.portal && A.t > A.fly && G.s > C.sp + 120 && G.s < C.finish - 200) {
+      const w = autoWorld(); A.fly = A.t + (w ? 42 + rnd() * 34 : 5);
+      if (w) { pullIn(w); A.out = A.t + 3.8 + rnd() * 3; return; }
+    }
+    let tgt = null;
+    for (let i = G.ip; i < IT.length && IT[i].s < G.s + 45; i++) { const it = IT[i]; if (!it.got && it.k === G.k && it.s > G.s + 1 && it.t !== 'x' && it.t !== 'p') { tgt = it; break; } }
+    if (tgt) key.dx = clamp(wrapA(tgt.th - G.th) * 2.2, -1, 1);
+    if (A.jcd <= 0 && G.portal && rnd() < dt * .3 && jumpTarget() >= 0) { A.jcd = 7 + rnd() * 7; jump(); return; }
+    if (A.t > A.slow) { A.slow = A.t + 50 + rnd() * 40; A.sEnd = A.t + 6; }
+    if (A.t < A.sEnd) key.dy = -1; else if (G.cruise < V0) key.dy = 1;
+    if (A.t > A.sEnd && G.energy > 62 && A.t > A.boost + 1) A.boost = A.t + 2.2;
+    key.b = A.t < A.boost && G.energy > 1;
+  } else if (G.mode === 'fly') {
+    key.dx = Math.sin(A.t * .7) * .45;
+    if (A.t > A.out) { const n = nearStream(G.fp, NS); if (n) toStream(n); A.out = A.t + 3; }
+  } else if (G.mode === 'view' && A.t > A.vEnd) leaveView();
+}
+
 function fresh() { seed = (Date.now() % 100000) + 7; buildCourse(); buildStrings(); buildWorld(); setHome(); }
 
 /* ---------- controls ----------
@@ -1430,6 +1717,8 @@ function onJelly(x, y) {
   return Math.abs(x - q.x) < Math.max(48, h * .42) && Math.abs(y - q.y) < Math.max(58, h * .6);
 }
 function down(e) {
+  if (G) G.idleT = 0;
+  if (AUTO) { AUTO.idle = 0; if (!(e.target.closest && e.target.closest('button,.lr-end'))) showEnd(true); return; }
   if (e.target.closest && e.target.closest('button,.lr-end')) return;
   const p = { x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t0: performance.now(), lock: '', hold: false };
   ptr.set(e.pointerId, p); drag.on = true;
@@ -1460,6 +1749,8 @@ function up(e) {
 function keyDown(e) {
   const k = e.key;
   if (k === 'Escape') { e.preventDefault(); e.stopPropagation(); hooks.exit(); return; }
+  if (G) G.idleT = 0;
+  if (AUTO) { AUTO.idle = 0; if (!END.classList.contains('on')) { e.preventDefault(); showEnd(true); } return; }
   if (!G || (G.mode !== 'ride' && G.mode !== 'fly' && G.mode !== 'view')) return;
   if (k === '-' || k === '_') { e.preventDefault(); e.stopPropagation(); if (G.mode === 'view') wheel({ deltaY: 120, deltaMode: 0 }); else askView(); return; }
   if (k === '+' || k === '=' || (G.mode === 'view' && (k === ' ' || k === 'Enter'))) { e.preventDefault(); e.stopPropagation(); leaveView(); return; }
@@ -1487,8 +1778,9 @@ function start(from) {
   kick();
 }
 function stop() {
+  autoOff();
   on = false; if (raf) cancelAnimationFrame(raf); raf = 0; ptr.clear(); hold.n = 0; drag.on = false; key.dx = key.dy = 0; key.b = false;
-  END.classList.remove('on'); HINT.style.opacity = 0; aimS.visible = false; if (WAY) WAY.hidden = true; RUN.classList.remove('lr-view'); pinch = null; viewAsk = 0;
+  END.classList.remove('on'); RUN.classList.remove('lr-fin'); HINT.style.opacity = 0; aimS.visible = false; if (WAY) WAY.hidden = true; RUN.classList.remove('lr-view'); pinch = null; viewAsk = 0;
   try { R3.setRenderTarget(null); R3.autoClear = true; if (cc0) R3.setClearColor(cc0, ca0); } catch (e) { }
   if (BL) { BL.main.setSize(2, 2); BL.a.setSize(2, 2); BL.b.setSize(2, 2); SKY.rt.setSize(2, 2); }   /* the big glow and galaxy buffers are not kept while Home is back */
 }
@@ -1513,7 +1805,7 @@ setHome();
 try { TEX.forEach(t => R3.initTexture(t)); } catch (e) { }   /* every picture on the graphics card now: no stall when the next part of the world comes into view */
 return {
   R3, set: SET.name, on: () => on, lendTo: l => { SIZE = l.size; }, setJelly, start, stop, dispose, again, keyDown, keyUp, down, move, up, size,
-  closeX: () => { if (G && G.mode === 'ride' && G.score && !G.leaving) { finish(); return true; } return false; },   /* the X with light caught shows the end card first */
+  closeX: () => { if (G && G.mode === 'ride' && G.score && !G.leaving && !G.auto) { finish(true); return true; } return false; },   /* the X with light caught shows the end card first (never the autoplay's) */
   compile: () => { try { R3.compile(SC, CAM); R3.compile(SCJ, CAM); } catch (e) { } },
   state: () => G, course: () => C, items: () => IT, strings: () => STR, jump: jump, target: () => G && G.mode === 'ride' ? jumpTarget() : -1,
   worlds: () => WLD.map(w => ({ i: w.i, x: +w.c.x.toFixed(1), y: +w.c.y.toFixed(1), z: +w.c.z.toFixed(1), r: +w.r.toFixed(1) })),
@@ -1524,6 +1816,7 @@ return {
   wheel, view: on => (on ? enterView() : (leaveView(), true)),
   screenOf: v => { CAM.updateMatrixWorld(); const q = project(V3(v.x, v.y, v.z)); return { x: +q.x.toFixed(1), y: +q.y.toFixed(1), d: +q.d.toFixed(1), px: q.px }; },
   look: () => G ? { mode: G.mode, s: +G.s.toFixed(1), v: +G.v.toFixed(1), score: G.score, got: G.got, total: G.total, k: G.k, th: +G.th.toFixed(2), portal: G.portal, fin: C.finish, set: SET.name,
+    time: +G.time.toFixed(1), hits: G.hits, lost: G.lost, auto: !!G.auto, autoplay: AUTO ? AUTO.n : 0, card: END.classList.contains('on'), res: G.res ? { score: G.res.score, md: G.res.md, st: G.res.st, best: G.res.board.isBest, rank: G.res.board.rank, xp: G.res.pay ? G.res.pay.xp : null } : null,
     fly: G.mode === 'fly' ? [+G.fp.x.toFixed(1), +G.fp.y.toFixed(1), +G.fp.z.toFixed(1)] : null, inW: G.mode === 'fly' && G.inW ? G.inW.i : -1,
     view: G.vw ? G.vw.ph : null,
     near: G.mode === 'fly' && NS.d !== undefined ? { k: NS.k, s: NS.s, d: +NS.d.toFixed(1), x: +NS.x.toFixed(1), y: +NS.y.toFixed(1), z: +NS.z.toFixed(1) } : null } : null

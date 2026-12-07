@@ -2293,3 +2293,32 @@ The cause was ours, not the phones: the app's sound unlock sets navigator.audioS
 **Decision:** Every moment of the ride that has a sound also has a buzz (`stream-ride.js` BUZZ: a catch, a hit, a jump, a landing, a boost pad, the window, being pulled to a world, the finish) through `LowiHaptic.buzz` (Android, `navigator.vibrate`, at most one buzz in 45 ms except a hit and the finish). An iPhone lets a web app tick only under the finger since iOS 26.5 (a click from script is no longer felt), so `LowiHaptic.attach(el)` lays a clear switch label inside the ride's surface, Home's bubbles and the bubbles that bloom from them: every real tap there is felt and still reaches the element. On an iPhone the ride's catches and hits are therefore not felt, only taps. Off, as before, with lowi.haptics = '0'. On its side the ride's top row, energy, combo and hint keep out of the notch and island (the same inset as the round back button), the arrow back to a stream stays clear of the island, and a turn mid-flight forgets any finger iOS lost in the turn.
 
 **Consequences:** `tests/ride-turn-haptics.test.cjs`. Nothing new to learn, so no tutorial step.
+
+## 7 Dec 2026: the ride's finish, its time, the cost of a bump, the autoplay, and ride points for the total
+
+**Context:** Emmanuel: "There should be a timer ... where you can see ... how long it took you. But that timer doesn't even get saved ... Only then is when the timer actually is relevant", in a race. "When you hit one of those red stuff, that should actually make you lose like a couple of coins, you know, just like Super Mario." "The end needs to be way more grandiose ... Where is the scoring board? ... ich habe den neuen Level geknackt ... me getting like rewards for that, diamonds or medals, and ... some of the points going into the overall points ... me being able to see who's rank 2, 3 ... the camera movement is so weird at the end." "After like a few seconds of you seeing the scoreboard [it] disappears, and then it auto plays ... the autoplay is also like a little tutorial ... shows every variation of how this game can be played, so that someone can pretty much have it on for like an hour or more." He also found that flying out of a stream and back to collect more is fine: "That's not against the game rule", and not to be told.
+
+**Decision:**
+- **Time:** a chip shows the ride's time in tenths from the launch to the finish. It is on the end card and never stored anywhere.
+- **A bump on a red cell** costs 3 light, plus 1 for every 500 she carries. Flying fast or on a boost arrow still smashes through for free.
+- **What she catches comes back:** light, cells and bubbles return 45 s after they were caught or bumped, never within 70 m of her on her own stream. Riding round again, or flying out and back to an earlier stretch, always has more to catch.
+- **The finish:**
+  - She glides on and fireworks open round her. The camera turns slowly round her with the world's up as up (it used to roll with the string). She stays whole, in the room above the card (beside it on a phone on its side).
+  - The card shows:
+    - a medal: bronze for 1 star, silver for 2, gold for 3, and a diamond for 3 stars with at least 95% of the light and no bump;
+    - the light counting up and "New best!";
+    - the time, the light caught and the bumps with what they cost;
+    - the points for the total and the level bar;
+    - the best rides on this phone. The top 3 are kept in `lowi.ride.best.v1` with the score, the day and the medal (5 kept, never the time); this ride is shown below them when it is lower.
+  - A ride left with the X while light is caught shows its card, but it is not kept and does not pay.
+- **Ride points for the total:** a ride finished to the end pays 1 XP per 200 light, at least 1 and at most 10. Only the first three rides of a day pay. Each pays once (`LowiVitalsBridge.awardWith`, src `ride`, eventId `ride:<day>:<n>`, quiet because the card shows it). This is a completed action with an eventId and a per-day cap (AGENTS.md); taps and play still earn nothing.
+- **Autoplay:**
+  - **When it starts:** if the card is left alone for 9 s, it steps aside and the ride plays itself, a new stream each time, with the player's own controls: riding, catching, jumping red cells and across to other streams, flying fast, slowing right down, being pulled into a world and back to a stream, the galaxy view and back.
+  - **What it shows:** the game's own hints, so it teaches. A small sign says "Autoplay · tap to see your score".
+  - **Touch and leaving:** a touch, a key or the wheel brings the card back while the ride plays on behind it. Again plays for real; Back or X leaves.
+  - **The rules:** it pays and keeps nothing, and keeps the screen awake (Wake Lock) while it plays.
+
+**Consequences:**
+- `tests/stream-ride-finish.test.cjs`; `tests/stream-ride.test.cjs` now allows exactly this one way of paying.
+- Rank 2 and 3 of other people need a shared board (a backend table), not built yet; the card shows this phone's own best rides.
+- Nothing new to learn in the tour: the autoplay is its own lesson.

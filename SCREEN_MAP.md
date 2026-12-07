@@ -184,6 +184,16 @@ Since 6 Dec 2026 a tap on the companion there starts the stream ride (`stream-ri
 
 The ride has sound (6 Dec 2026, `stream-ride-sound.js`): a calm drone and soft bells for each light caught. The speaker at the top right of the ride turns it off or on (remembered); Settings > Game sounds off keeps it quiet, and pressing the speaker turns it back on. The iPhone's silent switch silences it like every app sound.
 
+The ride's finish (7 Dec 2026, `stream-ride.js`): a clock chip under the progress bar shows the ride's time in tenths. It is never kept. A bump on a red cell costs some light: the score flashes red and "−3" floats from it. Light, cells and bubbles come back 45 s after they were caught, so flying out and back always finds more. At the finish she glides on and fireworks open round her, while the camera turns slowly round her. The card rises low on the screen (on its side, at the right), with her whole in the room above it (on its side, left of it). The card shows, from the top:
+- a medal (bronze, silver, gold, or a diamond for all the light and no bump), the stars and "New best!";
+- the light counting up;
+- the time, the light caught and the bumps with the light they cost;
+- "+N to your total" with "Level n of 6" and the bar (or "Level n reached!", or "Today's ride points are in" after three rides);
+- "Your best rides" (this phone's top 3, this ride highlighted, or added below them);
+- Back and Again.
+
+Left alone for 9 s the card steps aside and the ride plays itself ("Autoplay · tap to see your score" at the bottom): a new stream each time, showing every way to play with the game's own hints. A touch brings the card back while it plays on behind it.
+
 His window is open (6 Dec 2026): through the window in his picture, Home shows the world's own galaxy, live (glass worlds, the strings between them, their cells), never the painted one; the ride flies into the same galaxy from the same place, so the planets you see from Home are the ones she rides past. Until the galaxy is ready, a second or two after the world opens, the window is its deep dark. Without the 3D world (reduced motion, no WebGL, Save-Data) Home stays the still picture.
 
 His iPad picture (6 Dec 2026): on a screen wider than tall (an iPad on its side, a computer) Home is his wide stream picture: the stream runs from you into an arch, the galaxy shows live through the arch, the window on the left behind its branches and the big window on the right. Turn the iPad upright and the tall picture comes back. Tapping the companion starts the ride from whichever picture is showing.

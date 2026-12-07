@@ -70,7 +70,7 @@ test('haptics: an iPhone gets a real-tap switch label inside the element, once, 
 test('the ride: every sound moment buzzes, an iPhone feels every tap, a turn mid-flight leaves no finger down', () => {
   const r = read('stream-ride.js');
   assert.match(r, /const BUZZ = \{ catch: 8, hit: \[26, 40, 46\], jump: 12, hop: 8, land: 16,/);
-  assert.match(r, /if \(BUZZ\[k\] != null\) \{ try \{ const h = W\.LowiHaptic; if \(h && h\.buzz\) h\.buzz\(BUZZ\[k\], k === 'hit' \|\| k === 'finish'\); \} catch \(e\) \{ \} \}/);
+  assert.match(r, /if \(BUZZ\[k\] != null\) \{ try \{ const h = W\.LowiHaptic; if \(h && h\.buzz\) h\.buzz\(BUZZ\[k\], k === 'hit' \|\| k === 'finish' \|\| k === 'medal' \|\| k === 'lose'\); \} catch \(e\) \{ \} \}/);
   assert.match(r, /W\.LowiHaptic\.attach\(q\('\.lr-gl'\), \{ touch: 'none', z: 1 \}\)/);
   assert.match(r, /if \(\(w0 > h0\) !== \(vw > vh\)\) \{ ptr\.clear\(\); drag\.on = false; drag\.dx = drag\.dy = 0; pinch = null; hold\.n = 0; \}/);
   assert.match(r, /const wx = clamp\(vw \/ 2 \+ Math\.cos\(a\) \* k - 26, SAFE\.l \+ 12, vw - SAFE\.r - 64\);/);

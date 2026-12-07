@@ -52,22 +52,114 @@
 #lwRide.lr-view .lr-prog, #lwRide.lr-view .lr-score, #lwRide.lr-view .lr-energy, #lwRide.lr-view .lr-combo { opacity: 0; }
 #lwRide .lr-hurt { position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at 50% 55%, transparent 42%, rgba(255,60,110,.5)); transition: opacity .6s; }
 #lwRide .lr-hurt.on { opacity: 1; transition: none; }
-#lwRide .lr-end { position: absolute; z-index: 3; left: 20px; right: 20px; top: calc(env(safe-area-inset-top) + 76px); max-width: 380px; margin: auto; padding: 24px 20px 20px; text-align: center; border-radius: 26px;
-  background: linear-gradient(180deg, rgba(20,40,60,.72), rgba(5,12,22,.8)); box-shadow: inset 0 1px 0 rgba(220,245,255,.22), inset 0 0 0 1px rgba(200,235,255,.1); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
-  opacity: 0; visibility: hidden; transform: translateY(-12px) scale(.96); pointer-events: none; transition: opacity .4s, transform .4s, visibility 0s .4s; }
-#lwRide .lr-end.on { opacity: 1; visibility: visible; transform: none; pointer-events: auto; transition: opacity .4s, transform .4s; }
-#lwRide .lr-stars { display: flex; justify-content: center; gap: 8px; margin: 0 0 10px; }
-#lwRide .lr-stars .lr-ic { width: 34px; height: 34px; stroke: rgba(231,198,111,.55); stroke-width: 1.6; }
+/* the finish (7 Dec 2026, Emmanuel: "the end needs to be way more grandiose ... Where is the scoring board?"): a card low on the screen
+   (the buttons under the thumb, the companion whole in the room above it; on its side the card sits right and she left): the medal
+   beside the stars, the light counting up, the time, the bumps, the points for the total with the level bar, the best rides */
+#lwRide .lr-end { position: absolute; z-index: 3; left: calc(env(safe-area-inset-left, 0px) + 14px); right: calc(env(safe-area-inset-right, 0px) + 14px); bottom: calc(env(safe-area-inset-bottom) + 14px); max-width: 400px; margin: 0 auto; padding: 14px 16px 14px; text-align: center; border-radius: 26px;
+  background: linear-gradient(180deg, rgba(20,40,60,.74), rgba(5,12,22,.84)); box-shadow: inset 0 1px 0 rgba(220,245,255,.22), inset 0 0 0 1px rgba(200,235,255,.1), 0 18px 50px rgba(0,0,0,.4); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  opacity: 0; visibility: hidden; transform: translateY(16px) scale(.96); pointer-events: none; transition: opacity .4s, transform .4s, visibility 0s .4s; }
+#lwRide .lr-end.on { opacity: 1; visibility: visible; transform: none; pointer-events: auto; transition: opacity .4s, transform .45s cubic-bezier(.2,1.25,.4,1); }
+#lwRide .lr-top { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 0 0 6px; }
+#lwRide .lr-medal { width: 56px; height: 56px; flex: none; filter: drop-shadow(0 4px 14px rgba(0,0,0,.45)); }
+#lwRide .lr-medal.m2 { filter: drop-shadow(0 0 14px rgba(255,214,110,.55)); }
+#lwRide .lr-medal.m3 { filter: drop-shadow(0 0 18px rgba(127,227,255,.8)); }
+#lwRide .lr-medal-ic { width: 100%; height: 100%; display: block; }
+#lwRide .lr-tr { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+#lwRide .lr-stars { display: flex; justify-content: center; gap: 6px; margin: 0; }
+#lwRide .lr-stars .lr-ic { width: 28px; height: 28px; stroke: rgba(231,198,111,.55); stroke-width: 1.6; }
 #lwRide .lr-stars .lr-ic.on { fill: #e7c66f; stroke: #fff3c8; filter: drop-shadow(0 0 8px rgba(231,198,111,.6)); }
-#lwRide .lr-sub { color: #a9c0d1; font-size: 15px; margin: 0; }
-#lwRide .lr-cap { margin: 0 0 8px; }
-#lwRide .lr-endt { margin: 10px 0 18px; }
-#lwRide .lr-big { font-size: 52px; font-weight: 700; letter-spacing: -.04em; line-height: 1; font-variant-numeric: tabular-nums; display: flex; align-items: center; justify-content: center; gap: 8px; color: #fff; }
-#lwRide .lr-big .lr-ic { width: 36px; height: 36px; }
+#lwRide .lr-mrow { display: flex; align-items: center; gap: 8px; min-height: 22px; }
+#lwRide .lr-mname { font-size: 15px; font-weight: 700; color: #f4e3b4; letter-spacing: .01em; }
+#lwRide .lr-medal.m0 + .lr-tr .lr-mname { color: #f0c09a; }
+#lwRide .lr-medal.m1 + .lr-tr .lr-mname { color: #e4ecf3; }
+#lwRide .lr-medal.m3 + .lr-tr .lr-mname { color: #aef0ff; }
+#lwRide .lr-new { padding: 2px 9px; border-radius: 99px; font-size: 13px; font-weight: 800; color: #2b1a00; background: linear-gradient(180deg, #fff0b8, #f0bf45); box-shadow: 0 0 14px rgba(255,210,90,.6); }
+#lwRide .lr-new[hidden] { display: none; }
+#lwRide .lr-sub { color: #a9c0d1; font-size: 14px; margin: 0; }
+#lwRide .lr-cap { margin: 2px 0 2px; font-size: 13px; }
+#lwRide .lr-endt { margin: 4px 0 10px; }
+#lwRide .lr-big { font-size: 44px; font-weight: 700; letter-spacing: -.04em; line-height: 1; font-variant-numeric: tabular-nums; display: flex; align-items: center; justify-content: center; gap: 8px; color: #fff; }
+#lwRide .lr-big .lr-ic { width: 32px; height: 32px; }
+#lwRide .lr-stats { display: flex; justify-content: center; gap: 8px; margin: 0 0 10px; }
+#lwRide .lr-st { display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 11px 0 9px; border-radius: 99px; font-size: 15px; color: #fff; font-variant-numeric: tabular-nums; background: rgba(200,230,255,.08); box-shadow: inset 0 0 0 1px rgba(200,235,255,.14); }
+#lwRide .lr-st .lr-ic { width: 17px; height: 17px; }
+#lwRide .lr-st b { font-weight: 650; }
+#lwRide .lr-st i { font-style: normal; font-weight: 700; color: #ff8fab; }
+#lwRide .lr-st:nth-child(2) .lr-ic { fill: #ffe7a6; stroke: none; }
+#lwRide .lr-st:nth-child(3) .lr-ic { color: #ff7a9c; }
+#lwRide .lr-xp { margin: 0 2px 10px; text-align: left; }
+#lwRide .lr-xp[hidden] { display: none; }
+#lwRide .lr-xpl { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 14px; margin: 0 0 5px; }
+#lwRide .lr-xpl b { color: #ffe7a6; font-weight: 700; }
+#lwRide .lr-xpl span { color: #cfe3f0; font-weight: 600; white-space: nowrap; }
+#lwRide .lr-xp.capped .lr-xpl b { color: #a9c0d1; font-weight: 500; }
+#lwRide .lr-xp.up .lr-xpl span { color: #ffe7a6; text-shadow: 0 0 10px rgba(255,210,90,.7); }
+#lwRide .lr-xpbar { height: 7px; border-radius: 9px; background: rgba(255,255,255,.12); overflow: hidden; }
+#lwRide .lr-xpbar i { display: block; height: 100%; width: 0; border-radius: 9px; background: linear-gradient(90deg, #7ef6ff, #ffe0a0); box-shadow: 0 0 10px rgba(126,246,255,.6); transition: width 1.2s cubic-bezier(.3,.8,.3,1) .5s; }
+#lwRide .lr-board { margin: 0 0 12px; }
+#lwRide .lr-board[hidden] { display: none; }
+#lwRide .lr-bt { font-size: 13px; margin: 0 0 6px; }
+#lwRide .lr-board ol { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+#lwRide .lr-board li { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 4px 5px; border-radius: 14px; background: rgba(200,230,255,.06); box-shadow: inset 0 0 0 1px rgba(200,235,255,.1); }
+#lwRide .lr-board li.me { background: rgba(126,246,255,.13); box-shadow: inset 0 0 0 1.5px rgba(126,246,255,.6), 0 0 16px rgba(126,246,255,.25); }
+#lwRide .lr-board li b { font-size: 17px; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; line-height: 1.15; }
+#lwRide .lr-rk { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800; color: #2b1a00; }
+#lwRide .lr-rk.r0 { background: linear-gradient(135deg, #fff1b0, #e7b53c); }
+#lwRide .lr-rk.r1 { background: linear-gradient(135deg, #f6f9fc, #9aa7b4); }
+#lwRide .lr-rk.r2 { background: linear-gradient(135deg, #f3b98a, #b8692d); }
+#lwRide .lr-rk.r3 { background: rgba(200,230,255,.22); color: #e8f6ff; }
+#lwRide .lr-when { font-size: 12px; color: #9fb6c7; }
+#lwRide li.me .lr-when { color: #bff8ff; font-weight: 700; }
 #lwRide .lr-row { display: flex; gap: 10px; }
 #lwRide .lr-pill { flex: 1; min-height: 48px; padding: 0 18px; border-radius: 99px; border: 0; cursor: pointer; font: inherit; font-weight: 600; font-size: 16px; color: #d6e8f3;
   background: linear-gradient(180deg, rgba(235,245,255,.2), rgba(200,220,240,.07)); box-shadow: inset 0 1px 0 rgba(255,255,255,.3), inset 0 0 0 1px rgba(210,235,255,.2); }
 #lwRide .lr-pill.go { color: #03202a; background: linear-gradient(180deg, #a6f6ff, #3cc9e0); box-shadow: inset 0 1px 0 rgba(255,255,255,.65), 0 6px 24px rgba(60,200,230,.35); }
+/* the medal lands, the stars come one by one, a new best glows */
+#lwRide .lr-end.on .lr-medal { animation: lrMedal .8s cubic-bezier(.2,1.5,.4,1) .15s both; }
+#lwRide .lr-end.on .lr-stars .lr-ic.on { animation: lrStar .45s cubic-bezier(.2,1.6,.4,1) both; }
+#lwRide .lr-end.on .lr-stars .lr-ic.on:nth-child(1) { animation-delay: .45s; }
+#lwRide .lr-end.on .lr-stars .lr-ic.on:nth-child(2) { animation-delay: .65s; }
+#lwRide .lr-end.on .lr-stars .lr-ic.on:nth-child(3) { animation-delay: .85s; }
+#lwRide .lr-end.on .lr-new { animation: lrNew 1.6s ease-in-out 1s infinite alternate; }
+@keyframes lrMedal { from { opacity: 0; transform: scale(.2) rotate(-40deg); } }
+@keyframes lrStar { from { opacity: 0; transform: scale(.2); } }
+@keyframes lrNew { to { box-shadow: 0 0 24px rgba(255,214,110,.95); transform: scale(1.06); } }
+/* while the card shows, the ride's own chips step back (the card has the time and the light) */
+#lwRide .lr-energy, #lwRide .lr-time, #lwRide .lr-combo { transition: opacity .4s; }
+#lwRide.lr-fin .lr-energy, #lwRide.lr-fin .lr-time, #lwRide.lr-fin .lr-combo, #lwRide.lr-fin .lr-prog { opacity: 0; }
+/* the time (7 Dec 2026): how long the ride takes, shown, never saved */
+#lwRide .lr-time { position: absolute; z-index: 2; left: 50%; top: calc(env(safe-area-inset-top) + 62px); height: 32px; padding: 0 12px 0 9px; transform: translateX(-50%); pointer-events: none; }
+#lwRide .lr-time .lr-ic { width: 16px; height: 16px; color: #bfefff; }
+#lwRide.lr-view .lr-time { opacity: 0; }
+/* a bump costs light: it spills from the score, which flashes red */
+#lwRide .lr-loss { position: absolute; right: 56px; top: 44px; font-size: 19px; font-weight: 800; color: #ff7a9c; text-shadow: 0 0 10px rgba(255,60,110,.8), 0 1px 2px #000; opacity: 0; pointer-events: none; font-variant-numeric: tabular-nums; }
+#lwRide .lr-loss.on { animation: lrLoss 1s ease-out both; }
+@keyframes lrFade { 15% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes lrLoss { 0% { opacity: 0; transform: translateY(-6px) scale(.8); } 15% { opacity: 1; transform: translateY(0) scale(1.15); } 100% { opacity: 0; transform: translateY(18px) scale(1); } }
+#lwRide .lr-score { transition: box-shadow .3s, color .3s; }
+#lwRide .lr-score.hurt { color: #ffd0dc; box-shadow: inset 0 0 0 1.5px rgba(255,110,150,.9), 0 0 18px rgba(255,60,110,.6); transition: none; }
+/* the autoplay: a small sign at the bottom; the game's own hints sit just above it */
+#lwRide .lr-auto { position: absolute; z-index: 2; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 18px); transform: translateX(-50%); display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px 0 12px; border-radius: 99px; white-space: nowrap;
+  font-size: 14px; font-weight: 600; color: #dff4ff; background: rgba(6,14,26,.5); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: inset 0 0 0 1px rgba(200,240,255,.2); pointer-events: none; transition: opacity .4s; }
+#lwRide .lr-auto[hidden] { display: none; }
+#lwRide .lr-auto.dim { opacity: 0; }
+#lwRide .lr-dot { width: 8px; height: 8px; border-radius: 50%; background: #ff5a7a; box-shadow: 0 0 8px #ff5a7a; animation: lrBlink 1.4s ease-in-out infinite; }
+@keyframes lrBlink { 50% { opacity: .25; } }
+#lwRide.lr-autoplay .lr-hint { bottom: calc(env(safe-area-inset-bottom) + 64px); }
+/* a phone on its side: the card at the right in two columns, the companion in the room on the left */
+@media (orientation: landscape) and (max-height: 520px) {
+  #lwRide .lr-end { left: auto; right: calc(env(safe-area-inset-right, 0px) + 12px); top: calc(env(safe-area-inset-top) + 8px); bottom: calc(env(safe-area-inset-bottom) + 8px); width: min(560px, 62vw); max-width: none; height: fit-content; margin: auto 0;
+    padding: 12px 14px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; align-items: center; }
+  #lwRide .lr-top { grid-column: 1; grid-row: 1; }
+  #lwRide .lr-cap { grid-column: 1; grid-row: 2; }
+  #lwRide .lr-big { grid-column: 1; grid-row: 3; font-size: 40px; }
+  #lwRide .lr-endt { grid-column: 1; grid-row: 4; margin: 4px 0 8px; }
+  #lwRide .lr-stats { grid-column: 1; grid-row: 5; margin: 0; }
+  #lwRide .lr-xp { grid-column: 2; grid-row: 1 / 3; margin: 0; }
+  #lwRide .lr-board { grid-column: 2; grid-row: 3 / 5; margin: 0; }
+  #lwRide .lr-row { grid-column: 2; grid-row: 5; }
+  #lwRide .lr-pill { min-height: 44px; }
+}
 #lwRide .lr-flash { position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 46%, #fff, #dffbff 40%, #a6ecff); transition: opacity .75s; }
 #lwRide .lr-flash.dark { background: #02060d; }
 #lwRide .lr-flash.on { opacity: 1; transition: opacity .3s; }
@@ -75,4 +167,4 @@
 /* the moment between the tap and the ride (her pictures being got ready): she glows */
 html.lr-wait #spBubble .tmg-plant { animation: lrWait .5s ease-in-out infinite alternate; }
 @keyframes lrWait { to { filter: brightness(1.2) drop-shadow(0 0 12px rgba(126,246,255,.85)); } }
-@media (prefers-reduced-motion: reduce) { #lwRide .lr-combo.pump, html.lr-wait #spBubble .tmg-plant { animation: none; } #lwRide .lr-end, #lwRide .lr-flash, #lwRide .lr-hint { transition: none; } }
+@media (prefers-reduced-motion: reduce) { #lwRide .lr-combo.pump, html.lr-wait #spBubble .tmg-plant, #lwRide .lr-end.on .lr-medal, #lwRide .lr-end.on .lr-stars .lr-ic.on, #lwRide .lr-end.on .lr-new, #lwRide .lr-dot { animation: none; } #lwRide .lr-loss.on { animation: lrFade 1s both; } #lwRide .lr-end, #lwRide .lr-flash, #lwRide .lr-hint, #lwRide .lr-xpbar i { transition: none; } }

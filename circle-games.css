@@ -68,3 +68,8 @@ html.csp-game #tab-shelf #shTop,html.csp-game #tab-shelf .sh-top,html.csp-game #
 /* 23 Nov 2026 (Emmanuel: "the same menu bar on ranking ... you can't get out of ranking"): while Ranking shows, the game bar stays
    (community-rooms.css hides every other child of the pane during a view) */
 html.csp-circle #cmPaneChat[data-spirit-chat][data-rm-view="rank"]>#cspBar,html.csp-circle #cmPaneChat[data-spirit-chat][data-rm-view="tree"]>#cspBar{display:grid!important}
+
+/* 7 Dec 2026: Secret Santa (Christmas tab) frame under the Circle bar */
+.csp-santa-pane{position:fixed;left:0;right:0;top:var(--csp-top,120px);bottom:0;z-index:30;background:#5a0f1c;border-radius:18px 18px 0 0;overflow:hidden}
+.csp-santa-pane iframe{width:100%;height:100%;border:0;display:block}
+.csp-dot{position:absolute;top:5px;right:calc(50% - 16px);width:10px;height:10px;border-radius:50%;background:#ff3b30;box-shadow:0 0 0 2px #fff}

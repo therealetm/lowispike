@@ -22,7 +22,7 @@ test('the bar has exactly the three games in order, one menu, German labels, no 
   /* test changed 8 Nov 2026 (Emmanuel: "Weekly Challenge, wo jeder mitmachen kann ... wie bei wo Mission und Shuffle"): a fourth
      tab, Challenge, after the three games (circle-weekly-challenge.test.cjs) */
   /* 23 Nov 2026: Ranking joined the bar as a fifth tab (Emmanuel: "put ranking into the menu bar from circle") */
-  assert.deepStrictEqual(ids, ['billard', 'mischen', 'swipen', 'challenge', 'rank', 'tree']);
+  assert.deepStrictEqual(ids, ['billard', 'mischen', 'swipen', 'challenge', 'rank', 'tree', 'santa']);
   for (const w of ['Billard', 'Mischen', 'Swipen', 'Spiele']) assert.ok(src.includes("'" + w + "'"), w);
   assert.ok(!src.includes("'Freundesbaum'") && !/openTree|csp-tree/.test(src), 'no Friends tree tab or tree hook');
   assert.match(src, /view: 'shuffle'/);

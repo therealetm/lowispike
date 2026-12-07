@@ -35,7 +35,10 @@
     { id: 'rank', ic: '\uD83E\uDD47', t: () => L('Ranking', 'Ranking', 'Ranking'), rank: true },
     /* 2 Dec 2026 (Emmanuel: "family tree ... next to Ranking, in Circle. So we have Billiards, Ranking, Family tree"): out of People, into
        this bar. It shows in the same panel as Ranking (community-rooms-ui.js view 'tree'), the bars stay on top */
-    { id: 'tree', ic: '\uD83C\uDF33', t: () => L('Family tree', 'Familienbaum', 'Árbol familiar'), view2: 'tree' }
+    { id: 'tree', ic: '\uD83C\uDF33', t: () => L('Family tree', 'Familienbaum', 'Árbol familiar'), view2: 'tree' },
+    /* 7 Dec 2026 (Emmanuel: "Secret Santa, LOWiSPIKE Edition ... in Circle as a Christmas event"): the family Secret Santa (santa/),
+       shown in a frame under the bar; the same page opens alone from the WhatsApp link with no sign-in */
+    { id: 'santa', ic: '\uD83C\uDF84', t: () => L('Christmas', 'Weihnachten', 'Navidad'), santa: true }
   ];
   /* the weekly rotation: the newest entry whose start week has come runs; add a plan here and it takes over on its week by itself */
   const CHALLENGES = [{ from: '2026-W45', id: 'fakeaway' }];
@@ -98,7 +101,7 @@
   function barHTML() {
     /* 24 Nov 2026 (Emmanuel: "we removed things but you didn't ... It looks weird"): the bar has as many equal columns as games (--csp-n) */
     try { H.style.setProperty('--csp-n', String(GAMES.filter(g => !g.off).length)); } catch (e) { }
-    return GAMES.filter(g => !g.off).map(g => '<button type="button" class="csp-tab" role="tab" data-csp="' + g.id + '" aria-selected="' + (g.id === cur) + '"><span aria-hidden="true">' + g.ic + '</span><b>' + g.t() + '</b></button>').join('');
+    return GAMES.filter(g => !g.off).map(g => '<button type="button" class="csp-tab" role="tab" data-csp="' + g.id + '" aria-selected="' + (g.id === cur) + '"><span aria-hidden="true">' + g.ic + '</span>' + (g.santa && santaBadge() ? '<i class="csp-dot" aria-hidden="true"></i>' : '') + '<b>' + g.t() + '</b></button>').join('');
   }
   function ensureBar() {
     const pane = D.getElementById('cmPaneChat'); if (!pane) return null;
@@ -113,7 +116,7 @@
       else pane.insertBefore(bar, pane.firstChild ? pane.firstChild.nextSibling : null);
     }
     bar.setAttribute('aria-label', L('Games', 'Spiele', 'Juegos'));
-    const key = li() + ':' + cur;
+    const key = li() + ':' + cur + ':' + santaBadge();
     if (bar.dataset.k !== key) { bar.innerHTML = barHTML(); bar.dataset.k = key; }
     return bar;
   }
@@ -126,6 +129,8 @@
     if (busy) return;
     const rank = rankOn(), tree = treeOn(), circle = circleOn() || rank || tree, game = gameOn();
     if (rank) cur = 'rank'; else if (tree) cur = 'tree'; else if (cur === 'rank' || cur === 'tree') cur = 'billard';
+    if (cur === 'santa' && !circle) cur = 'billard';
+    santaPane(cur === 'santa');
     if ((cur === 'mischen' || cur === 'swipen') && !game) cur = 'billard';
     if (cur === 'challenge' && !circle) cur = 'billard';
     challengePane(circle && cur === 'challenge');
@@ -152,8 +157,20 @@
   let raf = 0;
   const soon = () => { if (raf) return; raf = (W.requestAnimationFrame || setTimeout)(() => { raf = 0; sync(); }); };
 
+  /* Secret Santa: the santa/ page in a frame from under the bar to the bottom; it goes away with any other tab or when Circle closes */
+  const santaBadge = () => { try { return +(localStorage.getItem('santa.badge') || 0) > 0 ? 1 : 0; } catch (e) { return 0; } };
+  let santaEl = null;
+  function santaPane(on) {
+    H.classList.toggle('csp-santa', !!on);
+    if (on && !santaEl) {
+      santaEl = D.createElement('div'); santaEl.id = 'cspSanta'; santaEl.className = 'csp-santa-pane';
+      const f = D.createElement('iframe'); f.title = 'Secret Santa'; f.src = 'santa/?in=1&lang=' + ['en', 'de', 'es'][li()];
+      santaEl.appendChild(f); D.body.appendChild(santaEl);
+    } else if (!on && santaEl) { santaEl.remove(); santaEl = null; }
+  }
   function select(id) {
     const g = GAMES.find(x => x.id === id); if (!g) return;
+    if (g.santa) { try { if (rankOn() || treeOn()) W.LowiRoomsUI.setTab(false); if (tab() === 'shelf') go('foryou'); } catch (e) { } cur = 'santa'; sync(); const b = D.getElementById('cspBar'); if (b) { b.dataset.k = ''; ensureBar(); } return; }
     if (g.rank) { try { if (tab() === 'shelf') go('foryou'); W.LowiRoomsUI && W.LowiRoomsUI.showView('rank'); } catch (e) { console.error(e); } cur = 'rank'; sync(); return; }
     if (g.view2) { try { if (tab() === 'shelf') go('foryou'); W.LowiRoomsUI && W.LowiRoomsUI.showView(g.view2); } catch (e) { console.error(e); } cur = id; sync(); return; }
     if (g.panel && W.LowiKitchen && W.LowiKitchen.openChallenge) { W.LowiKitchen.openChallenge(); return; }

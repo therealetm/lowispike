@@ -15,8 +15,8 @@ function games(lang) {
 
 test('Circle bar shows Billiards | Ranking | Family tree, labelled in English, German and Spanish', () => {
   const on = l => games(l).GAMES.filter(g => !g.off);
-  assert.deepEqual(on('en').map(g => g.id), ['billard', 'rank', 'tree']);
-  assert.deepEqual(on('en').map(g => g.t()), ['Billiards', 'Ranking', 'Family tree']);
+  assert.deepEqual(on('en').map(g => g.id), ['billard', 'rank', 'tree', 'santa']);
+  assert.deepEqual(on('en').map(g => g.t()), ['Billiards', 'Ranking', 'Family tree', 'Christmas']);
   assert.equal(on('de')[2].t(), 'Familienbaum');
   assert.equal(on('es')[2].t(), 'Árbol familiar');
   assert.equal(on('en')[2].ic, '\uD83C\uDF33');

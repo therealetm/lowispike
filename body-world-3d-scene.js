@@ -444,6 +444,91 @@ export function createWorld(THREE, canvas, opts) {
     }
     /* LIMITLESS, new space: move the fixed glass worlds onto the made-up worlds nearest the camera (misty-galaxy.js deepNear, a few
        times a second), and fade each by its distance (in from GEN.SEE) and by how deep out the camera is (genK) */
+    /* Dec 7 2026 (Emmanuel: "the part where we see from his home to the galaxy world, that background is moving and that should
+       look more impressive"): the deep sky behind every world is no longer a plain dark. A dome round the camera shows soft clouds
+       of his blues, violets and teal with a band of gold dust across them, worked out once on the GPU into a picture of the whole sky
+       (2048 x 1024, about 2 ms, again if the phone takes the graphics away), and a few far spiral galaxies glow in it: the biggest
+       right behind his arch as Home looks out, another in his big window on the right. They only add light, so the worlds, strings
+       and stars in front stay as they were; in Dark they are grey and dim. One sky for Home's window, the ride and the galaxy. */
+    const SKYV = 'varying vec2 vU; void main(){ vU = uv; gl_Position = vec4(position.xy, 0., 1.); }';
+    const SKYBAKE = [
+        'varying vec2 vU; uniform vec3 uBand;',
+        'float hs(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }',
+        'float ns(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);',
+        '  return mix(mix(mix(hs(i), hs(i + vec3(1., 0., 0.)), f.x), mix(hs(i + vec3(0., 1., 0.)), hs(i + vec3(1., 1., 0.)), f.x), f.y),',
+        '             mix(mix(hs(i + vec3(0., 0., 1.)), hs(i + vec3(1., 0., 1.)), f.x), mix(hs(i + vec3(0., 1., 1.)), hs(i + vec3(1., 1., 1.)), f.x), f.y), f.z); }',
+        'float fb(vec3 p){ float a = .5, s = 0.; for (int i = 0; i < 6; i++) { s += a * ns(p); p = p * 2.03 + vec3(1.7, 9.2, 3.1); a *= .5; } return s; }',
+        'void main(){',
+        '  float lon = (vU.x - .5) * 6.2831853, lat = (vU.y - .5) * 3.1415927;',
+        '  vec3 d = vec3(cos(lat) * sin(lon), sin(lat), -cos(lat) * cos(lon)), p = d * 2.4, w = vec3(fb(p + 1.3), fb(p + 7.1), fb(p + 4.2));',
+        '  float n = fb(p * 1.5 + w * 1.9), m = fb(p * 2.9 + w * 2.4 + 11.), band = exp(-pow(dot(d, uBand) / .38, 2.));',
+        '  vec3 c = vec3(.13, .26, .60) * smoothstep(.42, .85, n) * (.45 + 1.1 * band) + vec3(.34, .13, .52) * smoothstep(.47, .9, m) * (.35 + .9 * band)',
+        '    + vec3(.04, .40, .46) * smoothstep(.5, .95, n * m * 1.7) * (.5 + .9 * band) + vec3(.85, .55, .18) * pow(smoothstep(.55, .95, fb(p * 6.5 + w * 3.)), 2.5) * .8 * band',
+        /* the band's own glow, like the Milky Way seen from a dark place, with dark dust lanes across it */
+        '    + vec3(.10, .12, .22) * band * (.6 + .8 * n);',
+        '  c *= (.45 + .55 * smoothstep(.28, .62, fb(p * 4.1 - w * 1.3))) * (1. - .55 * smoothstep(.56, .78, fb(p * 3.3 + w * 2.2 + 5.)) * band);',
+        '  gl_FragColor = vec4(c, 1.);',
+        '}'
+    ].join('\n');
+    const DOME_V = 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }';
+    const DOME_F = [
+        'uniform sampler2D uMap; uniform float uO, uG; varying vec3 vD;',
+        'void main(){',
+        '  vec3 d = normalize(vD), c = texture2D(uMap, vec2(atan(d.x, -d.z) / 6.2831853 + .5, asin(clamp(d.y, -1., 1.)) / 3.1415927 + .5)).rgb;',
+        '  c = mix(c, vec3(dot(c, vec3(.3, .5, .2))) * .55, uG);',
+        '  gl_FragColor = vec4(c * uO + fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) / 255., 1.);',
+        '}'
+    ].join('\n');
+    const GAL_V = 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }';
+    const GAL_F = [
+        'uniform vec3 uCol; uniform float uO, uG, uSw; varying vec2 vU;',
+        'float hn(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }',
+        'float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hn(i), hn(i + vec2(1., 0.)), f.x), mix(hn(i + vec2(0., 1.)), hn(i + vec2(1., 1.)), f.x), f.y); }',
+        'void main(){',
+        '  vec2 q = vU * 2. - 1.; float r = length(q); if (r > 1.) discard;',
+        '  float th = atan(q.y, q.x), arms = pow(.5 + .5 * cos(2. * th - uSw * log(r + .04)), 2.2), dust = vn(q * 9.) * .6 + vn(q * 23.) * .4;',
+        '  float disc = exp(-r * 3.1) * (.22 + 1.05 * arms * (.55 + .7 * dust)) * (1. - smoothstep(.55, 1., r)), core = exp(-r * r * 110.) * 1.8 + exp(-r * 8.) * .55;',
+        '  vec3 c = uCol * disc + vec3(1., .88, .7) * core;',
+        '  c = mix(c, vec3(dot(c, vec3(.3, .5, .2))) * .6, uG);',
+        '  gl_FragColor = vec4(c * uO, 1.);',
+        '}'
+    ].join('\n');
+    /* the far galaxies, in the galaxy's own frame: direction, angular radius (degrees), how flat it is seen, its turn, colour, arms */
+    const GALAXIES = [
+        { d: [0.94, 0.14, -0.30], r: 8.5, k: 0.5, t: 0.5, c: [0.55, 0.7, 1.0], sw: 5.2, o: 1.35 },
+        { d: [0.63, 0.18, 0.77], r: 4, k: 0.75, t: -0.4, c: [1.0, 0.62, 0.85], sw: 4.4, o: 0.85 },
+        { d: [-0.72, 0.28, 0.63], r: 3, k: 0.35, t: 1.1, c: [0.95, 0.8, 0.55], sw: 6, o: 0.7 },
+        { d: [-0.35, -0.15, -0.92], r: 2.5, k: 0.6, t: 0.2, c: [0.6, 0.9, 1.0], sw: 5, o: 0.7 }
+    ];
+    function deepSky() {
+        const sg = new THREE.Group(); sg.name = 'cosmos-sky';
+        const rt = new THREE.WebGLRenderTarget(small ? 1024 : 2048, small ? 512 : 1024, { depthBuffer: false });
+        rt.texture.wrapS = THREE.RepeatWrapping; rt.texture.generateMipmaps = false; rt.texture.minFilter = THREE.LinearFilter;
+        const a = new THREE.Vector3().fromArray(GALAXIES[0].d).normalize(), band = a.clone().cross(new THREE.Vector3(0.3, 0.8, 0.5)).normalize();
+        const bake = () => {
+            const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ vertexShader: SKYV, fragmentShader: SKYBAKE, uniforms: { uBand: { value: band } }, depthTest: false, depthWrite: false }));
+            const s = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), prev = renderer.getRenderTarget();
+            s.add(q);
+            try { renderer.setRenderTarget(rt); renderer.render(s, cam); } finally { renderer.setRenderTarget(prev); q.geometry.dispose(); q.material.dispose(); }
+        };
+        bake();
+        try { renderer.domElement.addEventListener('webglcontextrestored', () => { try { bake(); } catch (e) { } }); } catch (e) { }
+        const mats = [];
+        const dome = new THREE.Mesh(new THREE.SphereGeometry(1500, 32, 16), new THREE.ShaderMaterial({ vertexShader: DOME_V, fragmentShader: DOME_F, side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+            uniforms: { uMap: { value: rt.texture }, uO: { value: 0 }, uG: { value: 0 } } }));
+        dome.frustumCulled = false; dome.renderOrder = -100; sg.add(dome); mats.push(dome.material);
+        const zf = new THREE.Vector3(0, 0, 1), qz = new THREE.Quaternion(), pl = new THREE.PlaneGeometry(1, 1);
+        GALAXIES.forEach(G => {
+            const dir = new THREE.Vector3().fromArray(G.d).normalize(), w = 2 * 1400 * Math.tan(G.r * Math.PI / 180);
+            const m = new THREE.Mesh(pl, new THREE.ShaderMaterial({ vertexShader: GAL_V, fragmentShader: GAL_F, side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+                uniforms: { uCol: { value: new THREE.Vector3().fromArray(G.c) }, uO: { value: 0 }, uG: { value: 0 }, uSw: { value: G.sw } } }));
+            m.position.copy(dir).multiplyScalar(1400);
+            m.quaternion.setFromUnitVectors(zf, dir.clone().negate()).multiply(qz.setFromAxisAngle(zf, G.t));
+            m.scale.set(w, w * G.k, 1); m.frustumCulled = false; m.renderOrder = -90; m.userData.o = G.o;
+            sg.add(m); mats.push(m.material);
+        });
+        return { g: sg, rt, set(o, grey) { mats.forEach((mt, i) => { mt.uniforms.uO.value = o * (i ? sg.children[i].userData.o : 1) * (grey ? 0.45 : 1); mt.uniforms.uG.value = grey ? 1 : 0; }); } };
+    }
     function deepStep(C, camL, dt, tt, calm) {
         const GC = typeof window !== 'undefined' && window.LowiMistyGalaxy && window.LowiMistyGalaxy.core;
         const gen = GC && GC.genK ? GC.genK(camL) : 0, slots = C.deepSlots;
@@ -551,6 +636,7 @@ export function createWorld(THREE, canvas, opts) {
         for (let i = 0; i < FN; i++) { const rr = 720 + rnd() * 230, th = rnd() * 6.283, ph = Math.acos((2 * rnd() - 1) * 0.85);
             ptPush(farA, rr * Math.sin(ph) * Math.cos(th), rr * Math.cos(ph) * 0.8, rr * Math.sin(ph) * Math.sin(th), 5 + Math.pow(rnd(), 2) * 16, SPK[RIMS[i % RIMS.length]].clone().multiplyScalar(0.55), rnd()); }
         const farCells = ptsObj(farA, cellTex, false, 5000, 6000, 0); g.add(farCells);
+        const sky = deepSky(); g.add(sky.g);
         /* tissue haze: a few very large, very faint veils of deep blue with a breath of violet */
         const haze = [];
         for (let i = 0; i < 6; i++) { const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: i % 3 === 2 ? '#3d2c70' : '#1f3d70', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); const a = i * 1.1; h.position.set(Math.cos(a) * 260, (rnd() - 0.5) * 160, Math.sin(a) * 260); const sc = 260 + rnd() * 200; h.scale.set(sc, sc, 1); g.add(h); haze.push(h); }
@@ -612,7 +698,7 @@ export function createWorld(THREE, canvas, opts) {
             deepSlots.push(gi);
         }
         scene.add(deep);
-        return { deep, deepSlots, deepT: 0, g, mine, mineGlow, others, cells, nodes, web, threads, beads, sparkPts, sparks, paths, motes, stars, farCells, haze, freq, near, giants, S, tissue: new THREE.Color('#050f2a'), tmp: new THREE.Color() };
+        return { deep, deepSlots, deepT: 0, g, mine, mineGlow, others, cells, nodes, web, threads, beads, sparkPts, sparks, paths, motes, stars, farCells, sky, haze, freq, near, giants, S, tissue: new THREE.Color('#050f2a'), tmp: new THREE.Color() };
     }
     /* 0 inside the World Map, 1 out in the spirit world; the walls and the fog give way as the camera leaves our bubble */
     function cosmosStep(t, dt) {
@@ -663,7 +749,7 @@ export function createWorld(THREE, canvas, opts) {
         const camL = camera.position.length(), deep = 1 - smoothC(COSMOS.DEEP0, COSMOS.DEEP1, camL), skyW = smoothC(COSMOS.OUT + 20, COSMOS.DEEP0 - 100, camL);
         const dv = deep > 0.002, farW = far * deep, memW = mem * deep * rv;
         if (C.deepOn !== dv) { C.deepOn = dv; [C.mine, C.mineGlow, C.cells, C.nodes, C.web, C.threads, C.beads, C.sparkPts, C.motes].concat(C.others, C.haze).forEach(o => { o.visible = dv; }); }
-        skyTmp.copy(camera.position).applyAxisAngle(skyUp, -C.g.rotation.y).multiplyScalar(skyW); C.stars.position.copy(skyTmp); C.farCells.position.copy(skyTmp);
+        skyTmp.copy(camera.position).applyAxisAngle(skyUp, -C.g.rotation.y).multiplyScalar(skyW); C.stars.position.copy(skyTmp); C.farCells.position.copy(skyTmp); C.sky.g.position.copy(skyTmp);
         deepStep(C, camL, dt, tt, calm);
         /* Oct 17 grocery hunt: a fresh shopping check-in makes your own world in the spirit realm glow a little brighter; the extra
            fades back to 0 when check-ins lapse (grocery-hunt.js, LowiGrocery.glow 0..1). 0 = exactly the look from before. */
@@ -682,7 +768,7 @@ export function createWorld(THREE, canvas, opts) {
                 pa.setXYZ(i, P[k0 * 3] + (P[k1 * 3] - P[k0 * 3]) * w, P[k0 * 3 + 1] + (P[k1 * 3 + 1] - P[k0 * 3 + 1]) * w, P[k0 * 3 + 2] + (P[k1 * 3 + 2] - P[k0 * 3 + 2]) * w); });
             pa.needsUpdate = true;
         }
-        C.motes.material.uniforms.uO.value = memW * 0.85; C.stars.material.uniforms.uO.value = far * 0.8; C.farCells.material.uniforms.uO.value = far * 0.7 * calm;
+        C.motes.material.uniforms.uO.value = memW * 0.85; C.stars.material.uniforms.uO.value = far * 0.8; C.farCells.material.uniforms.uO.value = far * 0.7 * calm; C.sky.set(far * calm, black);
         C.haze.forEach(h => { h.material.opacity = farW * 0.05; });
         /* the light frequency takes over from the tube as it fades */
         const fo = smoothC(0.3, 1, walls) * 0.6 * calm;
@@ -717,6 +803,14 @@ export function createWorld(THREE, canvas, opts) {
        ones the world shows on the screen, so a view that mixes them in linear light decodes them first (stream-ride.js, home-stream.js).
        skyWorlds() lists the worlds in the same frame (centre, radius, the two colours of its glass; 0 is our own). */
     const skyCam = new THREE.PerspectiveCamera(), skyM = new THREE.Matrix4(), skyHid = [], skyBg0 = new THREE.Color(), skyFog0 = new THREE.Color(), skyV2 = new THREE.Vector2();
+    /* Dec 7 2026: the deep sky's brightest galaxy (and the band of light it sits in) turned to where a view looks, so his home's
+       middle window always holds it (home-stream.js skyPose: dir is that window's middle, in the worlds' own frame) */
+    function skyAim(dir) {
+        if (!dir || !(Math.hypot(dir[0], dir[1], dir[2]) > 1e-6)) return false;
+        if (!cosmos) cosmos = buildCosmos();
+        cosmos.sky.g.quaternion.setFromUnitVectors(new THREE.Vector3().fromArray(GALAXIES[0].d).normalize(), new THREE.Vector3(dir[0], dir[1], dir[2]).normalize());
+        return true;
+    }
     function skyDraw(cam, target, tSec) {
         if (!cam || !cam.isPerspectiveCamera) return false;
         if (!cosmos) cosmos = buildCosmos(); blackCosmos();
@@ -734,7 +828,7 @@ export function createWorld(THREE, canvas, opts) {
         const sc = fullH * 0.5 / Math.tan(THREE.MathUtils.degToRad(skyCam.fov / 2));
         ptsList.forEach(p => { p.material.uniforms.uScale.value = sc; p.material.uniforms.uT.value = tt; });
         if (C.deepOn !== dv) { C.deepOn = dv; [C.mine, C.mineGlow, C.cells, C.nodes, C.web, C.threads, C.beads, C.sparkPts, C.motes].concat(C.others, C.haze).forEach(o => { o.visible = dv; }); }
-        skyTmp.copy(skyCam.position).applyAxisAngle(skyUp, -C.g.rotation.y).multiplyScalar(skyW); C.stars.position.copy(skyTmp); C.farCells.position.copy(skyTmp);
+        skyTmp.copy(skyCam.position).applyAxisAngle(skyUp, -C.g.rotation.y).multiplyScalar(skyW); C.stars.position.copy(skyTmp); C.farCells.position.copy(skyTmp); C.sky.g.position.copy(skyTmp);
         C.mine.material.uniforms.uO.value = memW * 0.9; C.mine.material.uniforms.uT.value = tt; C.mineGlow.material.opacity = memW * 0.22;
         C.others.forEach((o, i) => { const u = o.userData; o.scale.setScalar(u.r * (1 + 0.02 * Math.sin(tt * 0.6 + u.p))); o.material.uniforms.uO.value = farW * 0.8; o.material.uniforms.uT.value = tt + i; });
         C.cells.material.uniforms.uO.value = Math.max(memW * 0.5, farW); C.nodes.material.uniforms.uO.value = Math.max(memW * 0.5, farW) * 0.9;
@@ -746,7 +840,7 @@ export function createWorld(THREE, canvas, opts) {
                 pa.setXYZ(i, P[k0 * 3] + (P[k1 * 3] - P[k0 * 3]) * w, P[k0 * 3 + 1] + (P[k1 * 3 + 1] - P[k0 * 3 + 1]) * w, P[k0 * 3 + 2] + (P[k1 * 3 + 2] - P[k0 * 3 + 2]) * w); });
             pa.needsUpdate = true;
         }
-        C.motes.material.uniforms.uO.value = memW * 0.85; C.stars.material.uniforms.uO.value = 0.8; C.farCells.material.uniforms.uO.value = 0.7;
+        C.motes.material.uniforms.uO.value = memW * 0.85; C.stars.material.uniforms.uO.value = 0.8; C.farCells.material.uniforms.uO.value = 0.7; C.sky.set(1, false); /* his window is part of his painting: in colour, Dark mode too */
         C.haze.forEach(hz => { hz.material.opacity = farW * 0.05; });
         /* the light frequency lives inside our bubble: seen from outside it, never from among its strands */
         const fv = C.freq.visible, fo = dv ? 0.6 * smoothC(COSMOS.R, COSMOS.R + 24, camL) : 0;
@@ -1064,5 +1158,5 @@ export function createWorld(THREE, canvas, opts) {
         return n || {};
     }
     setTheme(opts.theme || 'dark');
-    return { scene, camera, hub, regions, onFrame, memU, resize, placesLook, setFocus, setMode, setCover, coverLook: () => +coverK.toFixed(3), drag, release, zoom, setPull, setGyro, setGlow, setTend, beaconLook, feelLook, setTheme, flyTo, pick, project, start, stop, fps, renderOnce, warm, get warmed() { return warmed; }, lend, get lent() { return lentTo; }, dispose, get running() { return running; }, get dpr() { return dpr; }, get resting() { return resting; }, get idling() { return idling; }, nudge() { if ((resting || idling) && (wake || nextGap > 0)) { nextGap = 0; askFrame(); } }, repaint() { paintNow = true; sinceDraw = 1e9; if (wake || nextGap > 0) { nextGap = 0; askFrame(); } }, sky: skyDraw, skyWorlds, cosmosLook: () => ({ vis: !!(cosmos && cosmos.g.visible), rv: typeof cosmosRv === 'number' ? +cosmosRv.toFixed(3) : -1, gx: +cosmosGx.toFixed(3), d: +rig.dist.toFixed(2), m: +((rig.maxD || 14) * 1.05).toFixed(2), stars: cosmos ? +cosmos.stars.material.uniforms.uO.value.toFixed(3) : 0, oth: cosmos && cosmos.others[0] ? +cosmos.others[0].material.uniforms.uO.value.toFixed(3) : 0 }), rig, renderer };
+    return { scene, camera, hub, regions, onFrame, memU, resize, placesLook, setFocus, setMode, setCover, coverLook: () => +coverK.toFixed(3), drag, release, zoom, setPull, setGyro, setGlow, setTend, beaconLook, feelLook, setTheme, flyTo, pick, project, start, stop, fps, renderOnce, warm, get warmed() { return warmed; }, lend, get lent() { return lentTo; }, dispose, get running() { return running; }, get dpr() { return dpr; }, get resting() { return resting; }, get idling() { return idling; }, nudge() { if ((resting || idling) && (wake || nextGap > 0)) { nextGap = 0; askFrame(); } }, repaint() { paintNow = true; sinceDraw = 1e9; if (wake || nextGap > 0) { nextGap = 0; askFrame(); } }, sky: skyDraw, skyAim, skyWorlds, cosmosLook: () => ({ vis: !!(cosmos && cosmos.g.visible), rv: typeof cosmosRv === 'number' ? +cosmosRv.toFixed(3) : -1, gx: +cosmosGx.toFixed(3), d: +rig.dist.toFixed(2), m: +((rig.maxD || 14) * 1.05).toFixed(2), stars: cosmos ? +cosmos.stars.material.uniforms.uO.value.toFixed(3) : 0, oth: cosmos && cosmos.others[0] ? +cosmos.others[0].material.uniforms.uO.value.toFixed(3) : 0 }), rig, renderer };
 }

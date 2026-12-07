@@ -60,7 +60,7 @@ STATIC.push("kitchen-core.js"); /* Oct 24 Kitchen in Shop: on its own line so it
 const OWN = STATIC.filter(f => /\.(js|css)$/.test(f) && f.indexOf("vendor/") !== 0), PLAIN = STATIC.filter(f => OWN.indexOf(f) < 0);
 /* 6 Dec 2026 his wide stream picture (home-stream.js): kept for offline the first time a screen wider than tall shows it, never
    downloaded ahead (a phone never needs it) */
-const ON_USE = ["home-stream/stream-wide-hd.webp", "home-stream/mask-wide.webp", "home-stream/flow-wide.webp"];
+const ON_USE = ["home-stream/stream-wide-hd.webp", "home-stream/mask-wide.webp", "home-stream/flow-wide.webp", "home-stream/depth-wide.webp"];
 self.addEventListener("install", e => {
   self.skipWaiting();
   /* Oct 15: the page itself goes into this build's cache too, so an offline launch right after an update

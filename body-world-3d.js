@@ -179,6 +179,7 @@
        it and readies its graphics in a quiet moment, as warmLater does, so the first view of it never stalls a frame */
     api.sky = (cam, target, t) => !!(world && world.sky && api.state === 'ready' && !api.lost && world.sky(cam, target, t));
     api.skyWorlds = () => (world && world.skyWorlds ? world.skyWorlds() : []);
+    api.skyAim = dir => !!(world && world.skyAim && world.skyAim(dir));
     api.skyWarm = () => { try { return !!(world && world.warm && world.warm()); } catch (e) { return false; } };
     api.skyReady = () => !!(world && world.warmed);
     api.coverLook = () => (world && world.coverLook ? world.coverLook() : null);
@@ -292,12 +293,15 @@
     api.calmChanged = function () { try { if (world && world.repaint) world.repaint(); else if (world && world.nudge) world.nudge(); } catch (e) { } };
     function bindGestures(el, onTap, allowPinch, opts) {
         opts = opts || {};
-        const pts = new Map(); let start = null, pinch0 = 0, moved = 0, lastX = 0, lastY = 0, vx = 0, vy = 0, lastT = 0, lpT = 0, lpFired = false, lastTap = null;
+        const pts = new Map(); let start = null, pinch0 = 0, moved = 0, lastX = 0, lastY = 0, vx = 0, vy = 0, lastT = 0, lpT = 0, lpFired = false, lastTap = null, hsDrag = null;
+        /* Dec 7 2026 (Emmanuel: "I should be able to swipe ... to see what's on the other side, to the left of me, to the right of me"):
+           while Home shows his picture, a one-finger swipe looks round his home (home-stream.js); everywhere else it turns the world */
+        const HS = () => { const h = W.LowiHomeStream; return h && h.wants && h.drag && h.release ? h : null; };
         el.addEventListener('pointerdown', e => {
             if (!world) return;
             pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
             try { el.setPointerCapture(e.pointerId); } catch (err) {}
-            if (pts.size === 1) { start = { x: e.clientX, y: e.clientY, t: e.timeStamp }; moved = 0; lastX = e.clientX; lastY = e.clientY; vx = vy = 0; lastT = e.timeStamp;
+            if (pts.size === 1) { start = { x: e.clientX, y: e.clientY, t: e.timeStamp }; moved = 0; lastX = e.clientX; lastY = e.clientY; vx = vy = 0; lastT = e.timeStamp; hsDrag = null;
                 lpFired = false; clearTimeout(lpT);
                 if (opts.onLong) { const sx = e.clientX, sy = e.clientY; lpT = setTimeout(() => { if (!start || moved >= 10 || pts.size !== 1 || padHeld()) return; lpFired = true; const r = el.getBoundingClientRect(); try { navigator.vibrate && navigator.vibrate(12); } catch (err) {} opts.onLong(sx - r.left, sy - r.top); }, 520); } }
             if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); clearTimeout(lpT); }
@@ -314,7 +318,8 @@
             const dx = e.clientX - lastX, dy = e.clientY - lastY, dt = Math.max(1, e.timeStamp - lastT);
             moved += Math.abs(dx) + Math.abs(dy);
             if (navOff()) { lastX = e.clientX; lastY = e.clientY; lastT = e.timeStamp; return; }
-            world.drag(dx, dy);
+            if (hsDrag === null) { const h = HS(); hsDrag = !!(h && h.wants()); }
+            if (hsDrag) { const h = HS(); if (h) h.drag(dx, dy); } else world.drag(dx, dy);
             vx = 0.7 * vx + 0.3 * (dx / dt * 16); vy = 0.7 * vy + 0.3 * (dy / dt * 16);
             lastX = e.clientX; lastY = e.clientY; lastT = e.timeStamp;
         });
@@ -323,6 +328,7 @@
             pts.delete(e.pointerId);
             if (pts.size === 0 && start) {
                 clearTimeout(lpT);
+                if (hsDrag) { const h = HS(); try { if (h) h.release(e.timeStamp - lastT < 90 ? vx : 0, 0); } catch (err) { } }
                 if (lpFired) { lpFired = false; }
                 else if (moved < 10 && e.type === 'pointerup' && e.timeStamp - start.t < 450) {
                     const r = el.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
@@ -332,7 +338,7 @@
                     if (padHeld()) { if (dbl) { lastTap = null; padDouble(); } else lastTap = { x, y, t: e.timeStamp }; }
                     else if (dbl) { lastTap = null; opts.onDouble(x, y); } else { lastTap = { x, y, t: e.timeStamp }; onTap(x, y); }
                 }
-                else if (world && e.timeStamp - lastT < 90 && !navOff()) world.release(vx, vy);
+                else if (world && !hsDrag && e.timeStamp - lastT < 90 && !navOff()) world.release(vx, vy);
                 start = null;
             }
         };

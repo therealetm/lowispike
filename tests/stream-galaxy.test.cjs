@@ -25,7 +25,7 @@ test('the world draws its own galaxy for another camera, alone, and puts everyth
     assert.ok(seg.includes('if (C.deepOn !== dv) { C.deepOn = dv;'), 'the deep switch stays in step with cosmosStep');
     assert.ok(seg.includes("calmLv() >= 2") && seg.includes('tt = still ? 0 : (+tSec || 0)'), 'reduced motion and Calm 2+ hold it still');
     assert.ok(!/new THREE\.WebGLRenderer|getContext\(/.test(seg), 'no second renderer');
-    assert.match(sc, /, sky: skyDraw, skyWorlds, cosmosLook: \(\) =>/, 'exported');
+    assert.match(sc, /, sky: skyDraw, skyAim, skyWorlds, cosmosLook: \(\) =>/, 'exported');
     assert.match(bw, /api\.sky = \(cam, target, t\) => !!\(world && world\.sky && api\.state === 'ready' && !api\.lost && world\.sky\(cam, target, t\)\);/);
     assert.match(bw, /api\.skyWorlds = \(\) => \(world && world\.skyWorlds \? world\.skyWorlds\(\) : \[\]\);/);
     assert.match(bw, /api\.skyWarm = \(\) => \{ try \{ return !!\(world && world\.warm && world\.warm\(\)\); \} catch \(e\) \{ return false; \} \};/);
@@ -33,16 +33,16 @@ test('the world draws its own galaxy for another camera, alone, and puts everyth
 });
 
 test('Home\'s window shows the live galaxy where his painting showed one, from a small target, in a quiet moment, never in the ride', () => {
-    assert.ok(hs.includes("'  float pm = smoothstep(.3, .85, m.b) * uCut;',"), 'his window (mask B) is cut out');
-    assert.ok(hs.includes('c = mix(c, mix(uBg, dec(texture2D(sky, clamp(su, vec2(.001), vec2(.999))).rgb), uSk), pm);'), 'the galaxy, decoded to linear light; its deep dark until it is ready');
+    assert.ok(hs.includes("'  float pm = smoothstep(.3, .85, m.b) * uCut, mb = texture2D(mask, uv, 3.5).b;',"), 'his window (mask B) is cut out');
+    assert.ok(hs.includes('c = mix(c, mix(uBg, dec(texture2D(sky, clamp(su, vec2(.001), vec2(.999))).rgb), uSk) * (.4 + .6 * smoothstep(.4, .95, mb)), pm);'), 'the galaxy, decoded to linear light; its deep dark until it is ready; in the shade of the rock round it (7 Dec 2026)');
     assert.ok(hs.includes("'vec3 dec(vec3 c){ return mix(c / 12.92, pow((c + .055) / 1.055, vec3(2.4)), step(.04045, c)); }',"));
     assert.ok(hs.includes('skyCam.setViewOffset(PIC.w, PIC.h, WIN.x, WIN.y, WIN.w, WIN.h);'), 'the picture\'s own camera, only the window\'s box');
     assert.ok(hs.includes('Math.max(0.6, Math.min(S.kMax,') && hs.includes("kMax: 1.25, jpx") && hs.includes("kMax: 1, jpx"), 'about one pixel per screen pixel, never more than 1.25 per picture pixel (1 in the wide one\'s bigger box)');
     assert.ok(hs.includes('if (skyLive && skyAcc < 0.045)'), 'about 20 a second at most');
-    assert.ok(hs.includes('if (calmLv() < 3) skyTick(d);'), 'not in Calm 3+ (no background)');
+    assert.ok(hs.includes('const calm = calmLv();') && hs.includes('if (calm < 3) skyTick(d);'), 'not in Calm 3+ (no background)');
     assert.ok(hs.includes('if (api.lent && api.lent()) { setTimeout(go, 2000); return; }'), 'never readied in the middle of a ride');
     assert.ok(hs.includes('W.requestIdleCallback(go, { timeout: 1500 })'), 'readied in a quiet moment');
-    assert.ok(hs.includes("skyPose, pickView, set: () => SETS[cur], center, tex, SETS, PIC: SETS.tall.PIC, WIN: SETS.tall.WIN };"), 'the ride reads the same place and picture');
+    assert.ok(hs.includes("skyPose, skyDir, pickView, set: () => SETS[cur], center, tex, wants, drag, release, devTilt, SETS, PIC: SETS.tall.PIC, WIN: SETS.tall.WIN };"), 'the ride reads the same place and picture');
     assert.ok(hs.includes('if (skyCam) skyAim();') && hs.includes("const S = SETS[cur], band = shown(S), key = cur + (band ? ':' + band.join('-') : '');") && hs.includes('poses[key] = pickView(ws, 0, S, band);'), 'another picture, or another part of it on screen: its own camera, box and place');
 });
 
@@ -93,7 +93,7 @@ test('on a narrow screen the windows it shows count most: the galaxy fills the a
     assert.ok(n(narrow) >= 1, 'a phone: worlds in the arch it shows (' + n(narrow) + ')');
     assert.ok(n(narrow) >= n(wide), 'at least as many as the view chosen for the whole picture (' + n(wide) + ')');
     assert.deepStrictEqual(S.pickView(ws, 0, WD, [0, 1920]), wide, 'a screen that shows every window: the same view as before');
-    assert.ok(hs.includes('const wt = band && (e[0] < band[0] || e[0] > band[1]) ? 0 : e[4];'), 'the windows off its sides do not count for the view at rest');
+    assert.ok(hs.includes('const wt = band && (e[0] < band[0] || e[0] > band[1]) ? e[4] * 0.3 : e[4];'), 'the windows off its sides count less for the view at rest (7 Dec 2026: a swipe or a tilt shows them)');
     assert.ok(hs.includes('if (!(r > 0) || r >= P.w / P.h) return null;') && hs.includes('const half = 0.5 * (r / (P.w / P.h)) / 1.06 * P.w;'), 'the part a resting Home shows, cover-fitted and 6% in');
 });
 

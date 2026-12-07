@@ -44,7 +44,7 @@ test('"The bubble is our thing": Calm mode CSS only takes things away, it never 
 test('level 1: drags, pinches, the wheel, the fling, double taps, place taps and the zoom toggle are off; Misty taps still work', () => {
     const js = read('body-world-3d.js');
     assert.match(js, /function navOff\(\) \{ try \{ const G = W\.LowiGalaxyStill; return !!\(G && G\.navOff && G\.navOff\(\)\)/);
-    assert.match(js, /if \(navOff\(\)\) \{ lastX = e\.clientX; lastY = e\.clientY; lastT = e\.timeStamp; return; \}\s*world\.drag\(dx, dy\)/);
+    assert.match(js, /if \(navOff\(\)\) \{ lastX = e\.clientX; lastY = e\.clientY; lastT = e\.timeStamp; return; \}\s*if \(hsDrag === null\)[^\n]*\n\s*if \(hsDrag\) \{[^\n]*\} else world\.drag\(dx, dy\)/);
     assert.match(js, /pts\.size >= 2 && allowPinch && navOff\(\)/);
     assert.match(js, /e\.timeStamp - lastT < 90 && !navOff\(\)\) world\.release/);
     assert.match(js, /e\.preventDefault\(\); if \(navOff\(\)\) return;/, 'wheel');

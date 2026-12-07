@@ -25,12 +25,12 @@ test('the scene draws no picture: it only hears how much is covered, hides the s
 
 test('his water flows forward along the stream, inside the stream only, in one full-screen quad of the same WebGL', () => {
     assert.ok(hs.includes('vec2 dir = (fl.rg * 2. - 1.) * vec2(-1., .558);'), 'flow map direction: forward, into the window');
-    assert.ok(hs.includes("vec2 g = vec2(tu.x * 4., tu.y * 2.2 - uT * .3);"), 'the shimmer runs forward too');
-    assert.ok(hs.includes("'  vec2 du = vec2(768., 1376.) / uPx, tu = uv / du;',") && hs.includes('vec2 sp = (.003 + .045 * pow(1. - uv.y, 2.)) * 1.8 * du;'), 'sizes in the tall picture\'s pixels: either picture\'s water runs and ripples the same on screen');
-    assert.ok(hs.includes('texture2D(map, uv - dir * sp * f0 * wm + rp)') && hs.includes('fw = abs(1. - 2. * f0)'), 'two crossfaded phases, only where the water is (wm)');
+    assert.ok(hs.includes("vec2 g = vec2(tu.x * 4., tu.y * 2.2 - uT * .23);"), 'the shimmer runs forward too');
+    assert.ok(hs.includes("'  vec2 du = vec2(768., 1376.) / uPx, tu = uv / du;',") && hs.includes('vec2 sp = (.003 + .045 * pow(1. - uv.y, 2.)) * 1.35 * du;'), 'sizes in the tall picture\'s pixels: either picture\'s water runs and ripples the same on screen (7 Dec 2026: a quarter slower, the water of a light world)');
+    assert.ok(hs.includes('TG(map, uv - dir * sp * f0 * wm + rp)') && hs.includes('fw = abs(1. - 2. * f0)'), 'two crossfaded phases, only where the water is (wm)');
     assert.ok(hs.includes("mesh.renderOrder = -50") && hs.includes('depthTest: false, depthWrite: false'), 'under every glass bubble and Misty');
     assert.ok(!/getContext|createElement\(['"]canvas/.test(hs), 'no second canvas or WebGL context');
-    assert.ok(hs.includes("if (calmLv() < 2) T = (T + d) % LOOP;"), 'Calm 2+ stops the water');
+    assert.ok(hs.includes("const calm = calmLv();") && hs.includes("if (calm < 2) T = (T + d) % LOOP;"), 'Calm 2+ stops the water');
     for (const c of ['wh-away', 'bwr-in', 'bwr-warping', 'mf-on', 'wh-padfly', 'mf-galaxy']) assert.ok(hs.includes("c.contains('" + c + "')"), 'not drawn: ' + c);
 });
 
@@ -67,11 +67,14 @@ function run(o = {}) {
     const scene = { kids: [], add(m) { m.parent = this; this.kids.push(m); }, remove(m) { m.parent = null; this.kids = this.kids.filter(x => x !== m); } };
     const rig = { mode: 'home', dist: 13.94, homeRest: 13.94, homeDist: 9.96, yaw: 0, gy: 0 };
     const api = { ready: true, THREE, scene, rig, onFrame(fn) { frames.push(fn); return () => {}; }, renderer: { getSize(v) { v.x = scr.w; v.y = scr.h; return v; } }, setCover(k) { cover = k; } };
-    const win = { LowiWorld3D: api, addEventListener() { }, innerWidth: scr.w, innerHeight: scr.h };
+    const ls = {}, win = { LowiWorld3D: api, innerWidth: scr.w, innerHeight: scr.h, DeviceOrientationEvent: function () { },
+        addEventListener(t, f) { (ls[t] = ls[t] || []).push(f); }, removeEventListener(t, f) { ls[t] = (ls[t] || []).filter(x => x !== f); } };
+    if (o.calm) win.LowiGalaxyStill = { level: () => o.calm };
+    const orient = (beta, gamma) => (ls.deviceorientation || []).forEach(f => f({ alpha: 0, beta, gamma }));
     const ctx = { window: win, document: { documentElement: { classList: { contains: c => cls.has(c) } } }, Image: Img, performance: { now: () => now }, Math };
     vm.runInNewContext(hs, ctx);
     const tick = (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) { now += dt * 1000; frames.forEach(fn => fn(dt, now)); } };
-    return { win, rig, cls, scene, tick, scr, asked, cover: () => cover, look: () => win.LowiHomeStream.look() };
+    return { win, rig, cls, scene, tick, scr, asked, orient, ls, cover: () => cover, look: () => win.LowiHomeStream.look(), hs: () => win.LowiHomeStream, wait: ms => { now += ms; } };
 }
 
 test('Home opens on the picture at once, a pinch out fades it to the bloodstream and back, and it is never over a place or the galaxy', async () => {
@@ -80,7 +83,7 @@ test('Home opens on the picture at once, a pinch out fades it to the bloodstream
     w.tick(1); assert.strictEqual(w.look().on, false, 'nothing before the art is there');
     await new Promise(r => setTimeout(r, 0));
     w.tick(1);
-    assert.deepStrictEqual([w.look().on, w.look().k, w.look().loaded, w.cover()], [true, 1, 4, 1], 'whole at once, no fade-in');
+    assert.deepStrictEqual([w.look().on, w.look().k, w.look().loaded, w.cover()], [true, 1, 5, 1], 'whole at once, no fade-in (picture, mask, flow, depth, ripples)');
     w.rig.dist = 13.94 * 2.2; w.tick(60);
     assert.deepStrictEqual([w.look().on, w.cover()], [false, 0], 'pinched out: the bloodstream, its places and the galaxy are back');
     w.rig.dist = 13.94; w.tick(60);
@@ -99,12 +102,12 @@ test('his wide picture on every screen, phone and iPad, with its own files, came
     const flush = () => new Promise(r => setTimeout(r, 0));
     const ph = run(); await flush(); ph.tick(1);
     assert.strictEqual(ph.look().set, 'wide', 'a phone: his wide picture too');
-    assert.deepStrictEqual(ph.asked.filter(u => /-wide/.test(u)).sort(), ['home-stream/flow-wide.webp', 'home-stream/mask-wide.webp', 'home-stream/stream-wide-hd.webp'], 'asked for at once');
+    assert.deepStrictEqual(ph.asked.filter(u => /-wide/.test(u)).sort(), ['home-stream/depth-wide.webp', 'home-stream/flow-wide.webp', 'home-stream/mask-wide.webp', 'home-stream/stream-wide-hd.webp'], 'asked for at once');
     assert.ok(!ph.asked.includes('home-stream/stream.jpg'), 'never the tall one, while the wide one loads');
-    assert.deepStrictEqual([ph.look().on, ph.look().k, ph.look().loaded, ph.cover()], [true, 1, 4, 1], 'whole at once, no fade-in');
+    assert.deepStrictEqual([ph.look().on, ph.look().k, ph.look().loaded, ph.cover()], [true, 1, 5, 1], 'whole at once, no fade-in');
     const pad = run({ w: 1180, h: 820 });
     await flush(); pad.tick(1);
-    assert.deepStrictEqual([pad.look().set, pad.look().on, pad.look().k, pad.look().loaded, pad.cover()], ['wide', true, 1, 4, 1], 'an iPad on its side: the same');
+    assert.deepStrictEqual([pad.look().set, pad.look().on, pad.look().k, pad.look().loaded, pad.cover()], ['wide', true, 1, 5, 1], 'an iPad on its side: the same');
     const S = pad.win.LowiHomeStream.set();
     assert.deepStrictEqual([S.name, S.PIC.w, S.PIC.h, S.map], ['wide', 1920, 1072, 'stream-wide-hd.webp'], 'the ride reads the picture on screen; its camera and windows stay in the 1920 frame (the sharp one is the same picture, twice the size)');
     pad.scr.w = 820; pad.scr.h = 1180; pad.tick(1); await flush(); pad.tick(1);
@@ -112,34 +115,97 @@ test('his wide picture on every screen, phone and iPad, with its own files, came
     assert.ok(!pad.asked.includes('home-stream/stream.jpg'), 'and the tall one is never fetched');
     const off = run({ bad: /-wide/ }); await flush(); off.tick(1); await flush(); off.tick(1);
     assert.deepStrictEqual([off.look().set, off.look().on], ['tall', true], 'a wide picture that cannot load gives way to the tall one');
+    const flat = run({ bad: /depth-wide/ }); await flush(); flat.tick(1); await flush(); flat.tick(1);
+    assert.deepStrictEqual([flat.look().set, flat.look().on, flat.look().depth], ['wide', true, 0], 'without its depth it still shows, flat as before');
 });
 
-/* Emmanuel: "people can, in the home screen, kind of like tilt to the left and to the right and see more of that whole home" */
-test('a tilt (Home\'s VR) slides his picture to its sides, never past its edge, and back; the ride starts from its middle', async () => {
+/* 7 Dec 2026 (Emmanuel: "the tilt is not perfect. Try tilting it multiple times, to the left or the right, and then fix it until the tilt
+   is perfect ... I should be able to swipe, to tilt to the left, to the right, to see what's on the other side") */
+test('the tilt reads gravity only: tipped left is left in every pose, upright and lying down never jump, landscape turns with the screen', () => {
+    const t = run().hs().devTilt, deg = Math.PI / 180;
+    assert.strictEqual(t(0, NaN, 0), null, 'no reading, no tilt');
+    const rest = t(0, 60, 0), l = t(0, 60, -20), r = t(0, 60, 20);
+    assert.ok(Math.abs(rest.h) < 1e-9 && Math.abs(rest.v - 60 * deg) < 1e-9, 'held at 60 degrees: level, leaning 60');
+    assert.ok(l.h > 0.3 && l.h < 0.4 && r.h < -0.3 && r.h > -0.4, 'its left edge down: tipped left, as much as it turned (' + l.h.toFixed(3) + ')');
+    assert.ok(Math.abs(t(123, 60, -20).h - l.h) < 1e-12, 'the compass (alpha) never moves it: nothing drifts');
+    assert.ok(t(0, 0, -20).h > 0.3, 'lying flat: the same');
+    for (const b of [88, 89.9, 90, 90.1, 92]) { const v = t(0, b, 0); assert.ok(isFinite(v.h) && isFinite(v.v) && Math.abs(v.h) < 1e-9, 'upright (' + b + '): no jump'); }
+    assert.ok(Math.abs(t(0, 89, 0).v - t(0, 91, 0).v) < 3 * deg, 'leaning past upright: smooth');
+    assert.ok(t(0, 20, 0, 90).h < -0.3 && Math.abs(t(0, 0, 20, 90).h) < 1e-9, 'in landscape the screen\'s left is what counts');
+});
+
+test('tipping the phone looks round his picture, the same every time, and comes back to the middle held still; the ride starts from the middle', async () => {
     const flush = () => new Promise(r => setTimeout(r, 0));
     const ph = run(); await flush(); ph.tick(1);
-    const U = ph.scene.kids[0].material.uniforms, room = (1 - (390 / 844) / (1920 / 1072) / 1.06) / 2 - 0.003;
-    ph.tick(30); assert.ok(Math.abs(ph.look().pan) < 0.001, 'held still: the middle');
-    ph.rig.gy = 0.6; ph.tick(90);
-    assert.ok(ph.look().pan < -room * 0.95, 'turned left: its left side, all the way (' + ph.look().pan + ')');
-    assert.ok(U.uPan.value.x >= -room - 0.02 && U.uPan.value.x < -room * 0.9, 'never past its edge (' + U.uPan.value.x + ')');
-    ph.rig.gy = -0.6; ph.tick(90);
-    assert.ok(ph.look().pan > room * 0.95, 'turned right: its right side');
-    ph.rig.gy = 0.15; ph.tick(90);
-    assert.ok(ph.look().pan < -room * 0.3 && ph.look().pan > -room * 0.6, 'a little turn, a little way (' + ph.look().pan + ')');
-    assert.strictEqual(ph.win.LowiHomeStream.center(), 400, 'a tap to ride: it needs a moment to glide back');
+    const U = ph.scene.kids[0].material.uniforms, room = ph.look().room;
+    assert.ok(room > 0.35 && room < 0.4, 'a phone: about three screens of his picture (' + room + ')');
+    const hold = (b, g, n) => { for (let i = 0; i < n; i++) { ph.orient(b, g); ph.tick(1); } };
+    hold(60, 0, 30); assert.ok(Math.abs(ph.look().pan) < 0.005 && ph.look().tilt === 'on', 'held still: the middle');
+    for (let k = 0; k < 3; k++) {
+        hold(60, -20, 30); assert.ok(ph.look().pan < -0.2, 'tipped left: its left (' + ph.look().pan + ')');
+        hold(60, 20, 30); assert.ok(ph.look().pan > 0.2, 'tipped right: its right (' + ph.look().pan + ')');
+    }
+    hold(60, -60, 30); assert.ok(ph.look().pan < -room * 0.9 && U.uPan.value.x >= -room - 1e-9, 'far: its side, never past its edge');
+    assert.ok(ph.look().par[0] > 0.02, 'and the near rocks slide past the far ones');
+    hold(60, 0, 60); assert.ok(Math.abs(ph.look().pan) < 0.03, 'back level: the middle');
+    hold(60, -20, 30); const p0 = ph.look().pan; hold(60, -20, 30 * 20);
+    assert.ok(Math.abs(ph.look().pan) < Math.abs(p0) * 0.2, 'held still tipped: the middle comes back by itself (' + p0 + ' -> ' + ph.look().pan + ')');
+    hold(60, 0, 30 * 20); hold(60, 20, 30);
+    assert.strictEqual(ph.hs().center(), 400, 'a tap to ride: it needs a moment to glide back');
     ph.tick(12);
     assert.ok(Math.abs(ph.look().pan) < 0.01, 'in the middle within that moment (' + ph.look().pan + ')');
-    ph.cls.add('lr-on'); ph.tick(90);
+    ph.cls.add('lr-on'); hold(60, 20, 90);
     assert.ok(Math.abs(ph.look().pan) < 0.001, 'and it stays there while she rides');
-    ph.cls.delete('lr-on'); ph.tick(90);
-    assert.ok(ph.look().pan < -room * 0.3, 'back home: it follows the phone again');
-    assert.strictEqual((ph.rig.gy = 0, ph.tick(120), ph.win.LowiHomeStream.center()), 0, 'already in the middle: the ride starts at once');
-    const pad = run({ w: 1180, h: 820 }); await flush(); pad.tick(1);
-    pad.rig.gy = 0.6; pad.tick(90);
-    const PU = pad.scene.kids[0].material.uniforms, padRoom = (1 - Math.min(1, PU.uA.value / PU.uPA.value) / PU.uZ.value) / 2 - 0.003;   /* the room breathes with the picture's slow zoom */
-    assert.ok(padRoom < 0.13 && pad.look().pan < -padRoom * 0.9 && pad.look().pan > -padRoom - 0.01, 'an iPad sees most of it already: it slides as far as there is more (' + pad.look().pan + ' of ' + padRoom + ')');
-    assert.ok(PU.uPan.value.x >= -padRoom - 1e-9, 'never past its edge');
+    ph.cls.delete('lr-on'); hold(60, 20, 30); hold(60, -20, 30);
+    assert.ok(ph.look().pan < -0.2, 'back home: it follows the phone again');
+    const calm = run({ calm: 2 }); await flush(); calm.tick(1);
+    for (let i = 0; i < 30; i++) { calm.orient(60, -30); calm.tick(1); }
+    const CU = calm.scene.kids[0].material.uniforms;
+    assert.deepStrictEqual([calm.look().pan, (calm.ls.deviceorientation || []).length, CU.uDrop.value, CU.uDol.value], [0, 0, 0, 0], 'Calm 2+: no tilt (not even listened to), no drops, no breath');
+});
+
+test('a swipe on the picture looks round it with a fling and a soft stop at its sides; a bubble or the galaxy never', async () => {
+    const flush = () => new Promise(r => setTimeout(r, 0));
+    const ph = run(); await flush(); ph.tick(2);
+    const H = ph.hs(), room = ph.look().room;
+    assert.strictEqual(H.wants(), true, 'Home shows his picture: a swipe is his');
+    for (let i = 0; i < 10; i++) { H.drag(-20, 0); ph.tick(1); }
+    const pw = 390 * 1.06 / ((390 / 844) / (1920 / 1072));
+    assert.ok(Math.abs(ph.look().look - 200 / pw) < 0.01, 'the picture follows the finger (' + ph.look().look + ')');
+    H.release(-25, 0); ph.tick(4); const a = ph.look().look; ph.tick(20);
+    assert.ok(ph.look().look > a + 0.02, 'let go moving: it glides on');
+    ph.tick(200); const b = ph.look().look; ph.tick(30);
+    assert.ok(Math.abs(ph.look().look - b) < 0.005 && b <= room + 0.005, 'and slows to a stop, never past a side (' + b + ')');
+    for (let i = 0; i < 20; i++) { H.drag(-60, 0); ph.tick(1); }
+    assert.ok(ph.look().look > room && ph.look().pan <= room, 'pulled past a side: it gives a little');
+    H.release(0, 0); ph.tick(60);
+    assert.ok(Math.abs(ph.look().look - room) < 0.005, 'and springs back to the side');
+    ph.cls.add('wh-away'); ph.tick(60);
+    assert.strictEqual(H.wants(), false, 'away in a place: the world takes the swipe');
+    ph.cls.delete('wh-away'); ph.tick(1);
+    assert.strictEqual(ph.look().look, 0, 'back on Home: the middle again');
+    ph.tick(2); for (let i = 0; i < 5; i++) { H.drag(-40, 0); ph.tick(1); } H.release(0, 0);
+    ph.wait(5000); ph.tick(1);
+    assert.strictEqual(ph.look().look, 0, 'back from the ride (no frames for a while): the middle again');
+    assert.ok(bw.includes("if (hsDrag === null) { const h = HS(); hsDrag = !!(h && h.wants()); }") && bw.includes('if (hsDrag) { const h = HS(); if (h) h.drag(dx, dy); } else world.drag(dx, dy);'), 'body-world-3d.js hands a Home swipe over, decided once per swipe');
+    assert.ok(bw.includes('if (hsDrag) { const h = HS(); try { if (h) h.release(e.timeStamp - lastT < 90 ? vx : 0, 0); } catch (err) { } }'), 'every swipe ends with a release (the fling only if the finger was still moving)');
+    assert.ok(hs.includes("touchPic = !!(c && e.touches && e.touches.length === 1 && e.target === c && wants());") && hs.includes("D.addEventListener('touchend', () => { if (touchPic) { touchPic = false; tiltAsk(); } }"), 'an iPhone asks for motion on a touch of the picture itself, never on a bubble');
+    assert.ok(hs.includes("const was = said(); if (was === 'no2') return;") && hs.includes("say(TL.ok ? 'yes' : was === 'no' ? 'no2' : 'no');"), 'after two no answers it is never asked again');
+});
+
+test('his home has depth: the nearest point lands on each pixel, the galaxy is farthest, in the rock\'s shade; drops float off his water', () => {
+    assert.ok(hs.includes("dep: 'depth-wide.webp'") && hs.includes("float dp(vec2 u){ return mix(uD0, texture2D(dep, u).r, uHasD); }"), 'his picture\'s depth');
+    assert.ok(hs.includes("for (int i = 1; i <= 10; i++) { float s = 1. - float(i) * .1; vec2 qi = uv0 - Po * (s - uD0); float fi = dp(qi) - s;"), 'a march from near to far');
+    assert.ok(hs.includes("vec2 uf = uv0 + Po * uD0,"), 'the galaxy moves as the farthest thing');
+    assert.ok(hs.includes("vec2 Po = uPar + (vS - .5) * uDol, uv = uv0;") && hs.includes('U.uDol.value = still ? 0 : 0.022 * Math.sin(T * 0.35);'), 'a slow breath opens the depth');
+    assert.ok(hs.includes("'      if (texture2D(flow, bu).b < .6) continue;',") && hs.includes("life = 6.5 + 5. * r2"), 'drops only from his water, slow (6.5 to 11.5 s a hop)');
+    const b = fs.readFileSync(path.join(root, 'home-stream', 'depth-wide.webp'));
+    assert.ok(b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP' && b.length < 100 * 1024, 'a small WebP: ' + b.length);
+    assert.ok(read('sw.js').match(/const ON_USE = \[[^\]]*\]/)[0].includes('"home-stream/depth-wide.webp"'), 'cached on use');
+    const S = run().hs().SETS.wide, d = run().hs().skyDir(S, { psi: 0 }, [S.PIC.cx, S.PIC.hz]), n = Math.hypot(d[0], d[1], d[2]);
+    assert.ok(Math.abs(d[0] / n) < 1e-9 && Math.abs(d[1] / n) < 1e-9 && d[2] / n < -0.999, 'the middle of his horizon looks straight ahead');
+    assert.ok(sc.includes('function skyAim(dir)') && sc.includes('sky: skyDraw, skyAim, skyWorlds,') && bw.includes('api.skyAim = dir =>'), 'the deep sky\'s brightest galaxy is turned into his middle window');
+    assert.ok(sc.includes('C.sky.set(1, false);'), 'his window is part of his painting: in colour, Dark mode too');
 });
 
 test('the ride draws Home\'s own texture of the big picture and waits for it to glide to the middle', () => {
@@ -149,7 +215,7 @@ test('the ride draws Home\'s own texture of the big picture and waits for it to 
     assert.ok(sr.includes("function picTex() { const ht = homeTex(SET); return ht && ht.image === IMG.stream ? ht : tex('stream'); }") && sr.includes("uniforms: { map: { value: picTex() },"), 'nor put on the GPU twice');
     assert.ok(!/TEX\.push\(ht\)/.test(sr), 'and the ride never disposes Home\'s');
     assert.ok(sr.includes('S = homeSet(), mid = homeMiddle();') && sr.includes('Promise.all([prepare(), new Promise(res => setTimeout(res, mid))]).then(([ok]) => {'), 'the ride starts once the picture is in the middle');
-    assert.ok(hs.includes("const tex = name => { const o = sets[name]; return o && o.tex && o.n >= 3 && !o.bad && o.img.map.naturalWidth ? o.tex.map : null; };"), 'Home hands it over only whole');
+    assert.ok(hs.includes("const tex = name => { const o = sets[name]; return o && o.tex && whole(o) && !o.bad && o.img.map.naturalWidth ? o.tex.map : null; };"), 'Home hands it over only whole');
     assert.ok(hs.includes("const held = () => performance.now() < holdTo || H.classList.contains('lr-on') || H.classList.contains('lr-wait');"), 'held in the middle while the ride gets ready and runs');
 });
 

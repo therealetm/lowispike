@@ -29,7 +29,13 @@ const RMq = W.matchMedia ? W.matchMedia('(prefers-reduced-motion: reduce)') : { 
 const RM = () => !!RMq.matches;
 const COARSE = () => { try { return !!(W.matchMedia && W.matchMedia('(pointer: coarse)').matches); } catch (e) { return true; } };   /* a finger (pinch) or a mouse (scroll) */
 /* the ride's sound (stream-ride-sound.js, 6 Dec 2026 "My game is on mute. I want sounds"): every call is safe without it */
-const SND = (k, a, b) => { try { const s = W.LowiRideSound; if (s && typeof s[k] === 'function') return s[k](a, b); } catch (e) { } return null; };
+/* what you feel (7 Dec 2026, Emmanuel: "I also want vibrations ... so the person is also feeling things as he's playing"): every moment
+   that has a sound has a buzz (haptics.js LowiHaptic.buzz, Android). An iPhone is felt on every tap of the ride (the label laid over its
+   surface in ui()), as iOS lets a web app tick only under the finger */
+const BUZZ = { catch: 8, hit: [26, 40, 46], jump: 12, hop: 8, land: 16, pad: [10, 30, 14], portal: [18, 50, 36], pull: 22, finish: [30, 60, 30, 60, 70], zone: 10, start: 14 };
+const SND = (k, a, b) => {
+  if (BUZZ[k] != null) { try { const h = W.LowiHaptic; if (h && h.buzz) h.buzz(BUZZ[k], k === 'hit' || k === 'finish'); } catch (e) { } }
+  try { const s = W.LowiRideSound; if (s && typeof s[k] === 'function') return s[k](a, b); } catch (e) { } return null; };
 function texts() {
   return {
     name: T('Stream ride', 'Stromfahrt', 'Viaje por la corriente'),
@@ -135,6 +141,7 @@ function ui() {
   UI.way.addEventListener('click', e => { e.stopPropagation(); if (R && R.on()) R.way(); });
   /* the speaker: sound on or off, remembered (stream-ride-sound.js); a tap, so iOS lets it start the sound right here */
   UI.snd.addEventListener('click', e => { e.stopPropagation(); SND('setOn', !SND('on')); sndPaint(); });
+  try { if (W.LowiHaptic && W.LowiHaptic.attach) W.LowiHaptic.attach(q('.lr-gl'), { touch: 'none', z: 1 }); } catch (e) { }   /* an iPhone feels every tap of the ride */
   r.addEventListener('pointerdown', e => { if (R && R.on()) { SND('wake'); R.down(e); } });
   r.addEventListener('pointermove', e => { if (R && R.on()) R.move(e); });
   r.addEventListener('pointerup', e => { if (R && R.on()) R.up(e); });
@@ -797,9 +804,10 @@ function wayTick(n) {
     const z = -P1.z, tanH = Math.tan(CAM.fov * Math.PI / 360), sx = z > 0 ? P1.x / (z * tanH * CAM.aspect) : 9, sy = z > 0 ? P1.y / (z * tanH) : 9;
     if (Math.abs(sx) > .82 || Math.abs(sy) > .72) {
       show = true;
-      const ax = P1.x, ay = Math.hypot(P1.x, P1.y) < 1e-3 ? -1 : P1.y, a = Math.atan2(-ay, ax), hw = vw / 2 - 42, hh = vh / 2 - 118;
+      const ax = P1.x, ay = Math.hypot(P1.x, P1.y) < 1e-3 ? -1 : P1.y, a = Math.atan2(-ay, ax), hw = vw / 2 - 42 - Math.max(SAFE.l, SAFE.r), hh = vh / 2 - 118;
       const k = Math.min(hw / Math.max(1e-3, Math.abs(Math.cos(a))), hh / Math.max(1e-3, Math.abs(Math.sin(a))));
-      WAY.style.transform = 'translate(' + (vw / 2 + Math.cos(a) * k - 26).toFixed(1) + 'px,' + (vh / 2 + Math.sin(a) * k - 26).toFixed(1) + 'px)';
+      const wx = clamp(vw / 2 + Math.cos(a) * k - 26, SAFE.l + 12, vw - SAFE.r - 64);   /* on its side: never under the island */
+      WAY.style.transform = 'translate(' + wx.toFixed(1) + 'px,' + (vh / 2 + Math.sin(a) * k - 26).toFixed(1) + 'px)';
       WAY.firstChild.style.transform = 'rotate(' + a.toFixed(3) + 'rad)';
     }
   }
@@ -1159,8 +1167,18 @@ function airTick(dt) {
 
 /* ---------- state ---------- */
 let G = null, raf = 0, last = 0, on = false, shake = 0, FOGW = 0, JAS = 260 / 310, JK = 1.3;   /* the rider's picture: its shape, and how much larger than the mockup's jelly it is drawn (her picture has room round her) */
+const SAFE = { l: 0, r: 0 };
+let safeEl = null;
 function size() {
+  const w0 = vw, h0 = vh;
   vw = Math.max(1, RUN.clientWidth || innerWidth); vh = Math.max(1, RUN.clientHeight || innerHeight);
+  /* turned on its side mid-flight (7 Dec 2026): a finger lost in the turn (iOS sends no up for it) never stays down, or the next touch
+     would count as a second finger, a pinch, and nothing would steer */
+  if ((w0 > h0) !== (vw > vh)) { ptr.clear(); drag.on = false; drag.dx = drag.dy = 0; pinch = null; hold.n = 0; }
+  try {
+    if (!safeEl) { safeEl = D.createElement('div'); safeEl.setAttribute('aria-hidden', 'true'); safeEl.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)'; RUN.appendChild(safeEl); }
+    const cs = getComputedStyle(safeEl); SAFE.l = parseFloat(cs.paddingLeft) || 0; SAFE.r = parseFloat(cs.paddingRight) || 0;
+  } catch (e) { SAFE.l = SAFE.r = 0; }
   SIZE(vw, vh, Math.min(1.5, devicePixelRatio || 1));
   CAM.aspect = vw / vh; if (!G || G.mode === 'home') CAM.fov = homeFov(); CAM.updateProjectionMatrix(); bloomSize();
 }

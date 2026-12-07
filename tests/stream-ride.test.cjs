@@ -56,7 +56,7 @@ function load(env) {
         matchMedia: () => ({ matches: !!env.rm }), addEventListener() {}, setTimeout, clearTimeout, requestAnimationFrame: () => 1, cancelAnimationFrame() {},
         getComputedStyle: () => ({ visibility: 'visible', opacity: '1' }), console,
         LowiWorld3D: env.w3 === false ? undefined : { state: 'ready', renderer: {}, THREE: {}, lost: false, lend: () => null, unlend() {}, lent: () => !!env.lent },
-        LowiHomeStream: { look: () => ({ on: env.stream !== false, k: env.k == null ? 1 : env.k }) },
+        LowiHomeStream: { look: () => ({ on: env.stream !== false, k: env.k == null ? 1 : env.k }), pano: () => (env.pano === false ? null : { name: 'pano', tex: { front: {}, frontAux: {}, round: {}, roundAux: {} }, glsl: 'x', rest: () => ({}) }) },
         LowiGalaxyStill: { navOff: () => !!env.calm },
         LowiWorldHome: { mistyFaceArt: () => null }
     };
@@ -65,7 +65,7 @@ function load(env) {
     return { R: W.LowiStreamRide, images: () => made };
 }
 
-test('the gates: no ride in reduced motion, in Calm mode, without the 3D world, off the stream Home, mid pinch, or while lent', () => {
+test('the gates: no ride in reduced motion, in Calm mode, without the 3D world, off the stream Home, mid pinch, while lent, or before Home\'s panorama is whole', () => {
     assert.strictEqual(load({}).R.canRide(), true, 'stream Home, 3D world ready: rides');
     for (const [why, env] of [['reduced motion', { rm: true }], ['Calm mode', { calm: true }], ['no 3D world', { w3: false }], ['not world-first Home', { whOn: false }],
         ['stream not showing', { stream: false }], ['pinched out', { k: .6 }], ['canvas already lent', { lent: true }]]) {
@@ -74,9 +74,12 @@ test('the gates: no ride in reduced motion, in Calm mode, without the 3D world, 
         assert.strictEqual(m.R.tap(), false, why + ': the tap goes on to pet her');
         assert.strictEqual(m.images(), 0, why + ': nothing loaded');
     }
+    const np = load({ pano: false });
+    assert.strictEqual(np.R.tap(), false, 'Home\'s panorama not whole yet: the tap goes on to pet her');
+    assert.strictEqual(np.images(), 0, 'and nothing is loaded');
     const m = load({});
     assert.strictEqual(m.R.tap(), true, 'the ride takes the tap');
-    assert.ok(m.images() >= 9, 'its pictures start loading at once (no painted sky among them since the ride flies through the real galaxy)');
+    assert.strictEqual(m.images(), 6, 'its own pictures start loading at once (his home is drawn from Home\'s own; no painted sky since the ride flies through the real galaxy)');
     assert.strictEqual(m.R.look().busy, true);
     assert.strictEqual(m.R.tap(), false, 'a second tap while it gets ready does nothing more');
 });

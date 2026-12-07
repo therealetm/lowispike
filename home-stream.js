@@ -1,111 +1,98 @@
-/* LOWiSPIKE · Home is Emmanuel's stream (Dec 6 2026, Emmanuel: "Okay, I like it. You can now update my app, my actual app").
-   The picture he painted (the cave, the stream, the window into the cosmos) fills the screen behind Misty and her ring of bubbles,
-   and it is alive: his water flows forward along its own curve, away from you into the window, rippling and twinkling, while the
-   rocks stay still ("it looks like the background is actually moving"). The flow is the one he approved in the stream mock-up.
+/* LOWiSPIKE · Home is Misty's home, in 3D (7 Dec 2026, Emmanuel: "Can't you use code or something else to just recreate the
+   environment so that the quality is just perfect? ... Maybe recreate the whole thing in 3D", and earlier the same day: "I should be
+   able to swipe, to tilt to the left, to the right, to see what's on the other side, to the left of me, to the right of me").
+   His painting rebuilt as a real place (tools/home3d/home3d.py, path traced in Blender) and seen from where you sit beside Misty, the
+   whole way round: the dark trunks with their glowing veins, the wet stones, his stream running away from you into the arch, and in
+   every opening the world's own galaxy, live ("when you're chilling in the corner in that world, you get to still see what's going on
+   back there"). It fills the screen behind Misty and her ring of bubbles, and it is alive: his water flows forward along the
+   stream's own curve, away from you into the arch, rippling and glittering; slow pulses of light climb the veins; the lights
+   twinkle, each on its own beat; drops lift off the water, hang and sink back (the water of a light world).
+
+   Looking round: a swipe on it (never on a bubble) looks all the way round, and up and down, with a fling that glides on; tipping the
+   phone looks round it too, the way his iOS wallpaper moves (devTilt: gravity only, so it never drifts or jumps, upright, lying down
+   or in landscape), and when the phone is held still the view comes back by itself. The tilt needs no button: an Android phone just
+   tilts; an iPhone is asked once per launch, on the first touch of the picture itself (iOS asks only after a touch), and quietly
+   checked first. Every point knows how far it is, so as you look and as it breathes the near stones pass over the far ones, and
+   the galaxy is the farthest of all.
 
    How: one full-screen quad drawn by the world's own WebGL (body-world-3d.js: one context, no second canvas), after the solid
-   bloodstream and before every glass bubble and Misty's cell, which stay on top. The world is told how much of it the picture
-   covers (LowiWorld3D.setCover): wholly covered, the solid cells are not drawn, and a tap never enters a place nobody can see.
-   Pinch out and the picture fades: the bloodstream, its glowing places and the galaxy are all still there behind it, unchanged.
-   While she flies out of her cell (drag her, or the autopilot), inside a place, flying in or out of one, out in the galaxy, or in
-   any view but Home, it fades away: the world she flies through is the same as before. Back in her cell, it is Home again.
+   bloodstream and before every glass bubble and Misty's cell, which stay on top. Each pixel looks along its own ray into the
+   panorama. The world is told how much it covers (LowiWorld3D.setCover): wholly covered, the solid cells are not drawn, and a tap
+   never enters a place nobody can see. Pinch out and it fades: the bloodstream, its glowing places and the galaxy are all still
+   there behind it. While she flies out of her cell (drag her, or the autopilot), inside a place, flying in or out of one, out in the
+   galaxy, or in any view but Home, it is not drawn. Back in her cell, it is Home again, looking ahead.
 
-   Art (home-stream/): stream.jpg his picture; mask.webp G = his sparkles; flow.webp RG = the stream's direction in the picture,
-   B = the water's soft outline; ripple.webp a tiling ripple texture.
-   No 3D world (reduced motion, no WebGL, Save-Data): the same picture, still (body-world-3d.css). Calm 2+: the water stops.
-   Calm 3+ (no background): not drawn, like the rest of the background.
+   Art (home-stream/, made by tools/home3d/pack.py): home-front.webp the sharp band in front of you (lon -80..80, lat -62..56 degrees,
+   24 pixels a degree), home-round.webp the whole sphere, softer; alpha 0 where the galaxy shows. home-front-aux / home-round-aux:
+   R his water, G the glowing veins, B how far (log, 0.5 to 150 m, 255 = the galaxy). ripple.webp a tiling ripple. home-still.webp
+   Home as one still picture (no 3D world: reduced motion, no WebGL, Save-Data: body-world-3d.css). Calm 2+: the water stops, no
+   drops, no breath, no tilt. Calm 3+ (no background): not drawn, like the rest of the background.
 
-   His window is open (6 Dec 2026, Emmanuel: "if we look far, it's still the picture background, not the actual background ...
-   when you're chilling in the corner in that world, you get to still see what's going on back there ... the galaxy out there,
-   the fusion of mine and the strings and the cellular world"): where his picture shows the window (mask B), it shows the world's
-   own galaxy, live: the glass worlds, the strings between them, their cells. LowiWorld3D.sky draws it, from the picture's own
-   camera placed just outside our bubble (skyPose: the place with the most of the galaxy in his window, worked out once from
-   where the worlds are), into a small target the size of the window, about 20 times a second. The stream ride flies into the
-   same galaxy from the same place (stream-ride.js), so the tap on her is seamless. Until the galaxy is ready (a second or two
-   after the world opens) the window is its deep dark; then the galaxy fades in.
-   His two pictures (6 Dec 2026, Emmanuel: "the iPad version is missing, so I sent you an image for the iPad ... You figure it
-   out"): the tall one on every screen taller than wide (a phone, an iPad held upright), his wide one on a screen wider than tall
-   (an iPad on its side, a computer). Turn the iPad and the other one comes as soon as its files are there (only then are they
-   downloaded: a phone never loads the wide one). Each has its own camera, its own water and its own windows: in the wide one the
-   galaxy shows through the arch the stream runs into, the window on the left behind its branches and the big one on the right.
-   His wide one everywhere, sharp, and a tilt looks round it (later on 6 Dec 2026, Emmanuel sent it upscaled to 10K: "I really
-   want it to be of high quality ... Even the iPhone version should use this image, because then people can, in the home screen,
-   kind of like tilt to the left and to the right and see more of that whole home"): stream-wide-hd.webp is his upscale at
-   3840 x 2144 (sharp on every phone and iPad; the 10K itself would not fit in a phone's memory), on every screen. A phone shows
-   its middle; with Home's VR on (body-world-3d.js gyro: rig.gy), turning the phone slides it to its sides, as far as the picture
-   reaches, and back with the phone. A tap on her to ride asks for the middle first (center()): it glides back, then the ride
-   starts from exactly that picture, drawing Home's own texture (tex()). The tall one only stands in should the wide one not load.
-   His home, in 3D (7 Dec 2026, Emmanuel: "the tilt is not perfect ... That cut through, it doesn't look sensible from the point of
-   view of when he's chilling at home. There's no depth ... I should be able to swipe, to tilt to the left, to the right, to see what's
-   on the other side ... The water, it should kind of give low gravity"): depth-wide.webp is how near each point of his picture is (a
-   depth model run once on his upscale, its edges laid on the picture's own edges). Every point moves by its nearness: looking to a
-   side slides the near rocks and water past the far ones, a slow breath opens the depth from the middle, and the galaxy in his
-   window is the farthest of all, so the rock's edge slides over it like the rim of a real opening, in its own shadow, lit by the
-   galaxy at its edge. A swipe on the picture (never on a bubble) looks round the whole of it, left and right, with a fling and a soft
-   stop at its sides; tipping the phone looks round it too, the way his iOS wallpaper moves (devTilt: gravity only, so it never drifts
-   or jumps, upright, lying down or in landscape), and when the phone is held still the middle comes back by itself. The tilt needs
-   no button: an Android phone just tilts; an iPhone is asked once per launch, on the first touch of the picture itself (iOS asks only
-   after a touch), and quietly checked first. Drops lift off his water, float up slowly, hang and sink back: the water of a light
-   world. Calm 2+: no drops, no breath, no tilt.
-   Probe: LowiHomeStream.look() -> { on, k, loaded, t, sky, set, pan, look, room, tilt, par, depth } */
+   The galaxy in the openings: LowiWorld3D.sky draws it from just outside our bubble (skyPose: the place with the most of the galaxy
+   in the openings, worked out once from where the worlds are), looking where you look, about 20 times a second (at once while you
+   turn); each pixel finds its own direction in it, so it holds still while you look round. Until it is ready (a second or two after
+   the world opens) the openings are its deep dark; then it fades in. The stream ride (stream-ride.js) starts in this same home, from
+   this same view, drawing these same pictures (pano(): one copy on the GPU), and flies into the same galaxy from the same place.
+   Probe: LowiHomeStream.look() -> { on, k, loaded, t, sky, set, yaw, pitch, look, tilt, par, depth } */
 (function () {
     'use strict';
     const W = window, D = document, H = D.documentElement;
     if (W.LowiHomeStream) return;
-    const ART = 'home-stream/', LOOP = 1782;
-    /* his pictures: each with its own camera (focal length f, the water's horizon hz, in picture pixels) and its windows into the
-       galaxy: the box the galaxy is drawn for (padded round mask B, with room for the depth to slide it) and the ellipses that roughly
-       fill its openings, with how much each counts when the view is chosen (pickView). The ride starts from the one Home shows (set()):
-       where she sits on it (jpx), where it aims (aim) and climbs (heart: its portal's bright heart), how far out its walls stand (wall,
-       stream-ride.js). kMax: the galaxy's sharpness at most, per picture pixel. dep: how near each point is (the wide one only). */
-    const SETS = {
-        tall: { name: 'tall', map: 'stream.jpg', mask: 'mask.webp', flow: 'flow.webp', kMax: 1.25, jpx: [415, 885], aim: [400, 450], heart: 410, galaxy: [454, 300],
-            PIC: { w: 768, h: 1376, f: 982, cx: 384, cy: 688, hz: 572 },
-            WIN: { x: 250, y: 122, w: 410, h: 490, cx: 454, cy: 365, rx: 192, ry: 231 } },
-        wide: { name: 'wide', map: 'stream-wide-hd.webp', mask: 'mask-wide.webp', flow: 'flow-wide.webp', dep: 'depth-wide.webp', kMax: 1, jpx: [960, 492], aim: [962, 330], heart: 320, wall: { x: .2, a: 6, b: .1 }, galaxy: [965, 235],
-            PIC: { w: 1920, h: 1072, f: 1000, cx: 960, cy: 536, hz: 380 },
-            WIN: { x: 72, y: 0, w: 1740, h: 560, ell: [[300, 235, 190, 235, 0.7], [965, 300, 95, 130, 1], [1100, 240, 58, 150, 0.6], [1540, 250, 235, 250, 1]] } }
-    };
-    Object.keys(SETS).forEach(n => { const P = SETS[n].PIC; P.pitch = Math.atan((P.cy - P.hz) / P.f); });
-    const keys = S => S.dep ? ['map', 'mask', 'flow', 'dep'] : ['map', 'mask', 'flow'];
-    /* which picture: his wide one on every screen (a phone shows its middle; a swipe or a tilt looks round it); the tall one only
-       stands in when the wide one cannot load (files(): onerror) */
-    const pick = () => 'wide';
-    /* the files of the picture for this screen start loading at once, before the 3D world is ready, so Home opens on the picture
-       with no fade-in; the other picture's only when the screen turns */
-    const sets = {}, rip = new Image();
-    let ripOk = false, cur = pick(), T3 = null, api = null, mesh = null, U = null, offFrame = null, size = null, k = 0, T = 0, snapBy = 0;
-    let poses = {}, skyRT = null, skyCam = null, skyQx = null, skyX = null, skyV = null, skyWant = false, skyLive = false, skyAcc = 0, skyN = 0, skyK = 0;
+    const ART = 'home-stream/', LOOP = 1782, DEG = Math.PI / 180;
+    /* the panorama (pack.py): its files, the band the sharp one covers (degrees: lon from, to, lat from, to) and its size, how high
+       the eye is over the water (metres), and where the arch opens (lon, lat: the deep sky's brightest galaxy is turned there) */
+    const PANO = { name: 'pano', files: { front: 'home-front.webp', frontAux: 'home-front-aux.webp', round: 'home-round.webp', roundAux: 'home-round-aux.webp' },
+        band: [-80, 80, -62, 56], px: [3840, 2832], eye: 1.6, arch: [0, 12], exp: 1.06 };
+    /* where the sphere is open to the galaxy (pack.py SKY): 5 degree cells, 72 a row from lon -180, rows from the top (lat 90) down;
+       only the top 19 rows have any (below them is the ground) */
+    const SKY = 'H////A/////4f////5/////8/////9/////+///////////+///////////+////v//3////////f//z//7//3//f//z//3//n//P//z//z//n/+P//z//z//n/+P//z//z//n/+P//x//z//j/+Pv/x//j/wz/8P//4//j8Az/8Pf/4//n4Bz/8ff/4//n8Hz/8ff+8f/n8Ax/wef+YH+HMAAAAABgAAAAA';
+    const OPEN = (() => {
+        const B = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/', out = new Uint8Array(36 * 72);
+        let acc = 0, n = 0, i = 0;
+        for (const ch of SKY) {
+            const v = B.indexOf(ch); if (v < 0) continue;
+            acc = (acc << 6) | v; n += 6;
+            while (n >= 8) { n -= 8; const by = (acc >> n) & 255; for (let k = 7; k >= 0 && i < out.length; k--) out[i++] = (by >> k) & 1; }
+            acc &= (1 << n) - 1;
+        }
+        return out;
+    })();
+    const open = (lon, lat) => { const i = Math.max(0, Math.min(71, Math.floor((lon + 180) / 5))), j = Math.max(0, Math.min(35, Math.floor((90 - lat) / 5))); return OPEN[j * 72 + i] === 1; };
+    const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    /* Home's view of it: about 70 degrees top to bottom on a phone, about 82 across on a screen wider than tall, a little down on a
+       phone (the stream at the bottom, the arch above Misty), nearly level on its side. The ride starts from this same view (rest()). */
+    const TX = Math.tan(41 * DEG), TY = Math.tan(35 * DEG), PMIN = -50 * DEG, PMAX = 45 * DEG;
+    const restPitch = (w, h) => (w > h ? -2 : -5) * DEG;
+    function rest(w, h) { w = Math.max(1, +w || 1); h = Math.max(1, +h || 1); const f = Math.max(h / (2 * TY), w / (2 * TX)); return { yaw: 0, pitch: restPitch(w, h), tanX: w / 2 / f, tanY: h / 2 / f }; }
+
+    /* the files start loading at once, before the 3D world is ready, so Home opens on its home with no fade-in */
+    const P = { n: 0, need: 4, bad: false, img: {}, tex: null }, rip = new Image();
+    let ripOk = false, T3 = null, api = null, mesh = null, U = null, offFrame = null, size = null, k = 0, T = 0, snapBy = 0;
+    let pose = null, poseKey = '', skyRT = null, skyCam = null, skyQx = null, skyV = null, skyWant = false, skyLive = false, skyAcc = 0, skyN = 0, skyK = 0;
+    const SK = { yaw: 0, pitch: 0, tanY: 0 };
     rip.decoding = 'async'; rip.onload = () => { ripOk = true; const tx = U && U.caus.value; if (tx) tx.needsUpdate = true; }; rip.src = ART + 'ripple.webp';
-    /* where you look across his picture (picture widths from its middle): a swipe moves it, a fling carries on, its sides stop it softly;
-       the tilt adds to it. center() holds it in the middle for the ride, which starts from there. */
-    const L = { x: 0, v: 0, down: false, t: 0 }, ROOM = { now: 0, pw: 1 };
-    let panX = 0, parX = 0, parY = 0, holdTo = 0, seen = false, lastF = 0;
+    Object.keys(PANO.files).forEach(key => {
+        const im = new Image(); im.decoding = 'async';
+        im.onload = () => { P.n++; if (P.tex) P.tex[key].needsUpdate = true; };
+        im.onerror = () => { P.bad = true; };   /* no home in 3D: the bloodstream world shows, as before there was one */
+        im.src = ART + PANO.files[key]; P.img[key] = im;
+    });
+    const whole = () => P.n >= P.need && !P.bad;
+
+    /* where you look: the swipe's yaw (all the way round) and pitch, a fling carrying on; the tilt adds to it. center() brings it back
+       ahead for the ride, which starts from there. VW: what the screen shows this frame. */
+    const L = { yaw: 0, pitch: 0, vy: 0, vp: 0, down: false, t: 0 }, VW = { yaw: 0, pitch: -5 * DEG, tanX: 0.32, tanY: 0.7, f: 600, rest: -5 * DEG };
+    let holdTo = 0, seen = false, lastF = 0;
+    const EO = { x: 0, y: 0, z: 0 };
     const held = () => performance.now() < holdTo || H.classList.contains('lr-on') || H.classList.contains('lr-wait');
-    function center() { holdTo = performance.now() + 1500; return mesh && mesh.visible && (Math.abs(panX) > 0.01 || Math.abs(parX) + Math.abs(parY) > 0.004) ? 400 : 0; }
-    function files(name) {
-        if (sets[name]) return sets[name];
-        const S = SETS[name], o = sets[name] = { n: 0, need: keys(S).length, bad: false, img: {}, tex: null };
-        keys(S).forEach(key => {
-            const im = new Image(); im.decoding = 'async';
-            im.onload = () => { o.n++; if (o.tex) o.tex[key].needsUpdate = true; };
-            im.onerror = () => {
-                /* no depth: the picture still shows, flat as before */
-                if (key === 'dep') { o.noDep = true; o.n++; if (U && cur === name) U.uHasD.value = 0; return; }
-                o.bad = true; if (name !== 'tall') files('tall');   /* the tall one stands in */
-            };
-            im.src = ART + S[key]; o.img[key] = im;
-        });
-        return o;
-    }
-    files(cur);
-    const whole = o => o.n >= o.need;
+    function center() { holdTo = performance.now() + 1500; return mesh && mesh.visible && (Math.abs(wrapA(VW.yaw)) > 0.01 || Math.abs(VW.pitch - VW.rest) > 0.01) ? 400 : 0; }
 
     /* ---------- the tilt: like his iOS wallpaper ----------
        devTilt(alpha, beta, gamma, screen angle): which way is up, seen from the phone (gravity only: no compass, so nothing drifts and
        nothing jumps when the phone stands upright or lies in bed). h: tipped to the left (its left edge down, or its top leaning left
-       when it stands) is +; v: how far it leans back. Tipped left it shows more of the left, tipped back more of the top, the same way
-       his iOS wallpaper moves; the same in landscape (the screen's own turn is taken out). */
+       when it stands) is +; v: how far it leans back. Tipped left it looks left, leaned back it looks up, the same way his iOS
+       wallpaper moves; the same in landscape (the screen's own turn is taken out). */
     function devTilt(alpha, beta, gamma, so) {
         if (![beta, gamma].every(v => typeof v === 'number' && isFinite(v))) return null;
         const R = Math.PI / 180, b = beta * R, g = gamma * R, t = (so || 0) * R;
@@ -145,12 +132,12 @@
         /* the picture itself: never a bubble (they are page buttons above it) */
         D.addEventListener('touchstart', e => { const c = cv(); touchPic = !!(c && e.touches && e.touches.length === 1 && e.target === c && wants()); }, { passive: true, capture: true });
         D.addEventListener('touchend', () => { if (touchPic) { touchPic = false; tiltAsk(); } }, { passive: true, capture: true });
-        D.addEventListener('visibilitychange', () => { if (D.visibilityState === 'visible') { TL.snap = true; L.x = 0; L.v = 0; } });
+        D.addEventListener('visibilitychange', () => { if (D.visibilityState === 'visible') { TL.snap = true; L.vy = L.vp = 0; } });
         /* the screen turns: the tilt starts again from how the phone is held now */
         W.addEventListener('orientationchange', () => { TL.snap = true; TL.raw = null; });
         try { if (W.screen && W.screen.orientation && W.screen.orientation.addEventListener) W.screen.orientation.addEventListener('change', () => { TL.snap = true; TL.raw = null; }); } catch (e) { }
     }
-    /* each frame: a light smoothing; held still (tipping slower than about 11 degrees a second) for a second and a half, the middle
+    /* each frame: a light smoothing; held still (tipping slower than about 11 degrees a second) for a second and a half, the view
        comes back over ~8 s; while it tips, or a moment after, it stays put (~40 s); never more than about 50 degrees from the middle */
     function tiltStep(d) {
         if (!TL.on || TL.raw == null) { TL.snap = true; return null; }
@@ -164,85 +151,130 @@
         return { dy: TL.y - TL.by, dp: TL.p - TL.bp };
     }
 
-    /* ---------- a swipe on the picture (body-world-3d.js hands it over while the picture is Home) ---------- */
+    /* ---------- a swipe on the picture (body-world-3d.js hands it over while Home shows its home) ----------
+       the home follows the finger: dragged right it turns to the left, dragged down you look up; all the way round, and up and down to
+       about 45 degrees above and 50 below the horizon, where it gives a little and springs back */
     function wants() { return !!(mesh && mesh.visible && k > 0.6 && api && homeView(api.rig) && !held()); }
-    function drag(dx) {
+    function drag(dx, dy) {
         if (!wants()) return false;
-        let s = -(+dx || 0) / ROOM.pw;
-        if ((L.x > ROOM.now && s > 0) || (L.x < -ROOM.now && s < 0)) s *= 0.35;   /* past a side: it gives a little, then stops */
-        L.x += s; L.v = 0; L.down = true; L.t = performance.now();
+        const f = Math.max(1, VW.f);
+        L.yaw = wrapA(L.yaw - (+dx || 0) / f);
+        let s = (+dy || 0) / f;
+        const p = VW.rest + L.pitch;
+        if ((p > PMAX && s > 0) || (p < PMIN && s < 0)) s *= 0.35;
+        L.pitch += s; L.vy = L.vp = 0; L.down = true; L.t = performance.now();
         return true;
     }
-    function release(vx) { L.down = false; L.v = Math.max(-1.5, Math.min(1.5, -(+vx || 0) * 62.5 / ROOM.pw)); }
+    function release(vx, vy) { const f = Math.max(1, VW.f); L.down = false; L.vy = clamp(-(+vx || 0) * 62.5 / f, -4, 4); L.vp = clamp((+vy || 0) * 62.5 / f, -2, 2); }
     const soft = (x, R) => { if (!(R > 0)) return 0; const a = Math.abs(x), c = 0.85 * R; return a <= c ? x : Math.sign(x) * (c + (R - c) * Math.tanh((a - c) / (R - c))); };
 
-    const VS = 'varying vec2 vS; void main(){ vS = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }';
-    const FS = [
-        'uniform sampler2D map, mask, flow, caus, sky, dep; uniform float uT, uK, uA, uPA, uZ, uCut, uSk, uD0, uDol, uDrop, uHasD; uniform vec2 uPan, uPx, uPar; uniform vec4 uWin; uniform vec3 uBg; varying vec2 vS;',
+    /* ---------- the look of his home along a ray: shared with the ride (pano().glsl), so the tap on her changes nothing ----------
+       ll: a direction's longitude and latitude (forward is 0, right is +, up is +); panoC / panoA: the colour (alpha 0 = the galaxy)
+       and the passes there, the sharp band in front blended into the softer sphere over 2 degrees; panoD: how far; sxs: the middle of
+       his stream y metres ahead (home3d.py sx) */
+    const GLSL = [
+        'uniform sampler2D tF, tFA, tR, tRA, caus; uniform float uT, uEye, uFlow; uniform vec4 uBand;',
         'float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
+        'vec2 ll(vec3 d){ return vec2(atan(d.x, -d.z), asin(clamp(d.y, -1., 1.))); }',
+        'vec2 bandUv(vec2 L){ return (L - uBand.xz) / (uBand.yw - uBand.xz); }',
+        'float bandW(vec2 L){ vec2 a = min(L - uBand.xz, uBand.yw - L); return smoothstep(0., .035, min(a.x, a.y)); }',
+        'vec2 roundUv(vec2 L){ return vec2(L.x / 6.2831853 + .5, L.y / 3.1415927 + .5); }',
+        'vec4 panoC(vec2 L){ float w = bandW(L); vec4 r = texture2D(tR, roundUv(L)); return w > 0. ? mix(r, texture2D(tF, bandUv(L)), w) : r; }',
+        'vec3 panoA(vec2 L){ float w = bandW(L); vec3 r = texture2D(tRA, roundUv(L)).rgb; return w > 0. ? mix(r, texture2D(tFA, bandUv(L)).rgb, w) : r; }',
+        'float panoD(float b){ return b > .998 ? 1e4 : .5 * exp(b * 5.7262); }',
+        'float sxs(float y){ return (.9 * sin(.17 * y + .3) + .4 * sin(.43 * y - .9)) * (1. - smoothstep(22., 34., y)); }',
+        /* his water: the point on it this ray sees, moved back along the stream and crossfaded in two phases, so it runs on forward,
+           away from you, never stretching; it wobbles with the ripples and the ripples shimmer (in metres on the water, so near and far
+           run alike); the caustics are read for every pixel (their smaller copies need a steady slope) */
+        'vec3 panoWater(vec3 d, vec3 c0, float wa){',
+        '  float dy = min(d.y, -.01); vec3 P = d * (uEye / -dy); float yb = -P.z, rho = length(P.xz);',
+        '  vec2 q = vec2(P.x * .7, yb * .3 - uT * .2), g = vec2(P.x * .45, yb * .2 - uT * .3);',
+        '  float k0 = texture2D(caus, q).r, kx = texture2D(caus, q + vec2(.012, 0.)).r, ky = texture2D(caus, q + vec2(0., .012)).r;',
+        '  float rip = clamp(texture2D(caus, g).r * texture2D(caus, g * 1.6 + vec2(.31, -uT * .15)).r * 2.4, 0., 1.);',
+        '  wa *= step(d.y, -.01); if (wa < .01) return c0;',
+        '  vec3 fd = normalize(vec3(sxs(yb + .5) - sxs(yb - .5), 0., -1.)), o = vec3(k0 - kx, 0., k0 - ky) * clamp(rho * .05, .02, .6);',
+        '  float f0 = fract(uT / 2.3), f1 = fract(uT / 2.3 + .5), fw = abs(1. - 2. * f0), sp = clamp(rho * .06, .05, 2.5) * uFlow;',
+        '  vec3 c = mix(panoC(ll(normalize(P - fd * sp * f0 + o))).rgb, panoC(ll(normalize(P - fd * sp * f1 + o))).rgb, fw);',
+        '  c += c * (rip * 1.1 - .25) + vec3(.25, .85, .9) * pow(rip, 3.) * .3;',
+        '  return mix(c0, c, wa);',
+        '}',
+        /* the lights twinkle: a point brighter than the pixels round it, each on its own beat */
+        'vec3 panoSpark(vec2 L, vec3 c){',
+        '  if (bandW(L) < .5) return c;',
+        '  vec2 u = bandUv(L), px = vec2(1.5 / 3840., 1.5 / 2832.);',
+        '  vec3 b = (texture2D(tF, u + vec2(px.x, 0.)).rgb + texture2D(tF, u - vec2(px.x, 0.)).rgb + texture2D(tF, u + vec2(0., px.y)).rgb + texture2D(tF, u - vec2(0., px.y)).rgb) * .25;',
+        '  float sp = clamp((dot(c - b, vec3(.3, .55, .15)) - .03) * 7., 0., 1.), ph = h21(floor(u * vec2(1280., 944.)));',
+        '  return c * (1. + sp * (sin(uT * (1.4 + ph * 2.6) + ph * 6.283) * .75 + .15) * uFlow);',
+        '}',
+        /* slow pulses of light climb the veins, each trunk on its own beat */
+        'vec3 panoVein(vec3 d, float dist, float v, vec3 c){',
+        '  if (v < .02) return c;',
+        '  float h = uEye + d.y * min(dist, 60.), ph = h21(vec2(floor(atan(d.x, -d.z) * 12.), 1.7));',
+        '  return c * (1. + v * (.2 + 1.3 * pow(.5 + .5 * sin(h * 1.3 - uT * 1.6 * uFlow + ph * 6.283), 8.)));',
+        '}',
+        /* all of it, for a direction from the eye: the colour, its alpha (0 = the galaxy), how far, and how much is water */
+        'vec4 panoLook(vec3 d, out float dist, out float wat){',
+        '  vec2 L = ll(d); vec4 col = panoC(L); vec3 ax = panoA(L); dist = panoD(ax.b); wat = ax.r;',
+        '  vec3 c = panoWater(d, col.rgb, ax.r); c = panoSpark(L, c); c = panoVein(d, dist, ax.g, c);',
+        '  return vec4(c, col.a);',
+        '}'
+    ].join('\n');
+
+    const VS = 'varying vec2 vS; void main(){ vS = position.xy; gl_Position = vec4(position.xy, 0., 1.); }';
+    const FS = GLSL + '\n' + [
+        'uniform sampler2D sky; uniform float uK, uDrop, uSk, uExp; uniform vec3 uF, uR, uU, uEo, uBg; uniform vec2 uTan, uSkT; uniform mat3 uSkM; varying vec2 vS;',
         /* the galaxy is drawn in the colours the screen shows: back to linear light before it is mixed in */
         'vec3 dec(vec3 c){ return mix(c / 12.92, pow((c + .055) / 1.055, vec3(2.4)), step(.04045, c)); }',
-        'float dp(vec2 u){ return mix(uD0, texture2D(dep, u).r, uHasD); }',
         'void main(){',
-        /* cover the screen like a wallpaper, looking where you look */
-        '  vec2 fit = uA < uPA ? vec2(uA / uPA, 1.) : vec2(1., uPA / uA), uv0 = (vS - .5) * fit / uZ + .5 + uPan;',
-        '#ifdef HS_GL2',
-        '  vec2 gX = dFdx(uv0), gY = dFdy(uv0);',
-        '#endif',
-        /* depth: a point of nearness n shows Po * (n - uD0) away; the screen shows the nearest point whose place lands here (a march
-           from near to far through his depth map), so near rocks pass over what is behind them */
-        '  vec2 Po = uPar + (vS - .5) * uDol, uv = uv0;',
-        '  if (abs(Po.x) + abs(Po.y) > 1e-5) {',
-        '    vec2 qp = uv0 - Po * (1. - uD0); float fp = dp(qp) - 1.;',
-        '    for (int i = 1; i <= 10; i++) { float s = 1. - float(i) * .1; vec2 qi = uv0 - Po * (s - uD0); float fi = dp(qi) - s;',
-        '      if (fi >= 0.) { uv = mix(qp, qi, fp / min(fp - fi, -1e-4)); break; } qp = qi; fp = fi; }',
+        '  vec3 dir = normalize(uF + uR * (vS.x * uTan.x) + uU * (vS.y * uTan.y)), hd = dir;',
+        /* depth: the eye has moved a little (uEo, metres: a look to the side leans that way, the breath comes and goes); its ray is
+           followed from near to far, in even steps of nearness, to the first place it passes behind what the panorama saw there, so
+           near stones pass over what is behind them and the galaxy, farthest of all, moves least */
+        '  if (dot(uEo, uEo) > 1e-7) {',
+        '    vec3 pp = uEo + dir * .6; float fp = length(pp) - panoD(panoA(ll(normalize(pp))).b); bool hit = false;',
+        '    for (int i = 1; i <= 10; i++) {',
+        '      float t = 1. / max(1.6667 * (1. - float(i) * .1), .0025); vec3 p = uEo + dir * t; float f = length(p) - panoD(panoA(ll(normalize(p))).b);',
+        '      if (f >= 0.) { hd = normalize(mix(pp, p, fp / min(fp - f, -1e-4))); hit = true; break; }',
+        '      pp = p; fp = f;',
+        '    }',
+        '    if (!hit) hd = normalize(uEo + dir * 400.);',
         '  }',
-        '  float inside = step(0., uv.x) * step(uv.x, 1.) * step(0., uv.y) * step(uv.y, 1.); uv = clamp(uv, vec2(.001), vec2(.999));',
-        /* sizes in the tall picture's pixels (du; tu is the place in them), so the wide picture's water runs, ripples and twinkles the same */
-        '  vec2 du = vec2(768., 1376.) / uPx, tu = uv / du;',
-        /* the water only moves inside the stream (B), along the stream (RG): forward, away from you, into the window, unhurried */
-        '  vec3 m = texture2D(mask, uv).rgb, fl = texture2D(flow, uv).rgb; float wm = fl.b; vec2 dir = (fl.rg * 2. - 1.) * vec2(-1., .558);',
-        '  vec2 sp = (.003 + .045 * pow(1. - uv.y, 2.)) * 1.35 * du; float f0 = fract(uT / 2.3), f1 = fract(uT / 2.3 + .5), fw = abs(1. - 2. * f0);',
-        '  vec2 q = tu * vec2(5., 2.8) - dir * uT * .045;',
-        '  vec2 rp = vec2(texture2D(caus, q).r - texture2D(caus, q + vec2(.012, 0.)).r, texture2D(caus, q).r - texture2D(caus, q + vec2(0., .012)).r) * .012 * du * (1. - uv.y) * wm;',
-        /* two phases crossfaded: the water runs on and never stretches */
-        '  vec3 c = mix(TG(map, uv - dir * sp * f0 * wm + rp).rgb, TG(map, uv - dir * sp * f1 * wm + rp).rgb, fw);',
-        '  vec2 g = vec2(tu.x * 4., tu.y * 2.2 - uT * .23); float rip = clamp(texture2D(caus, g).r * texture2D(caus, g * 1.6 + vec2(.31, -uT * .15)).r * 2.4, 0., 1.);',
-        '  c += wm * (c * (rip * 1.1 - .25) + vec3(.25, .85, .9) * pow(rip, 3.) * .3);',
-        /* his sparkles twinkle */
-        '  float ph = h21(floor(tu * vec2(384., 688.))); c *= 1. + m.g * (sin(uT * (1.4 + ph * 2.6) + ph * 6.283) * .75 + .15);',
-        /* his window: the live galaxy (or its deep dark until it is ready), the farthest thing there is (it moves with nearness 0), in
-           the shadow of the rock round it (mb: the window seen blurred), whose edge its light catches */
-        '  float pm = smoothstep(.3, .85, m.b) * uCut, mb = texture2D(mask, uv, 3.5).b;',
-        /* what stands in his windows (the branches of the side ones) stands dark against the light behind it, as in his painting */
-        '  c *= 1. - .5 * smoothstep(.5, .9, mb) * (1. - m.b) * uCut * uSk;',
-        '  if (pm > .001) {',
-        '    vec2 uf = uv0 + Po * uD0, su = vec2((uf.x - uWin.x) / uWin.z, 1. - (1. - uf.y - uWin.y) / uWin.w);',
-        '    c = mix(c, mix(uBg, dec(texture2D(sky, clamp(su, vec2(.001), vec2(.999))).rgb), uSk) * (.4 + .6 * smoothstep(.4, .95, mb)), pm);',
+        '  float dist, wat; vec4 lk = panoLook(hd, dist, wat); vec3 c = lk.rgb;',
+        /* the openings: the live galaxy (or its deep dark until it is ready), found by direction in its last picture */
+        '  if (lk.a < .998) {',
+        '    vec3 v = uSkM * dir, g = uBg;',
+        '    if (v.z < -.01) { vec2 su = vec2(v.x / -v.z / uSkT.x, v.y / -v.z / uSkT.y) * .5 + .5;',
+        '      if (su.x > 0. && su.x < 1. && su.y > 0. && su.y < 1.) g = mix(uBg, dec(texture2D(sky, su).rgb), uSk); }',
+        '    c = mix(g, c, lk.a);',
         '  }',
-        '  c += vec3(.07, .16, .30) * smoothstep(.05, .4, mb - m.b) * (1. - smoothstep(.45, .75, mb)) * uCut * uSk * .8;',
-        /* a light world: drops lift off his water, float up slowly, hang and sink back; the smallest are motes of light */
-        '  if (uDrop > .001) {',
-        '    float sc = uPx.y / 1072.; vec2 pp = uv * uPx;',
-        '    for (int l = 0; l < 3; l++) {',
-        '      float fk = float(l); vec2 cs = (fk < .5 ? vec2(64., 180.) : fk < 1.5 ? vec2(40., 120.) : vec2(26., 80.)) * sc, of = fk * vec2(23., 37.) * sc;',
-        '      vec2 id = floor((pp + of) / cs); float r1 = h21(id + fk * 7.31);',
-        '      if (r1 > .5) continue;',
-        '      float r2 = h21(id * 1.7 + 3.1 + fk), r3 = h21(id * 2.3 + 9.2 - fk);',
-        '      vec2 base = (id + vec2(.3 + .4 * r3, .02)) * cs - of, bu = base / uPx;',
-        '      if (texture2D(flow, bu).b < .6) continue;',
-        '      float nb = dp(bu), life = 6.5 + 5. * r2, age = fract(uT / life + r3 * 3.7);',
-        '      float rad = (fk < .5 ? 11. : fk < 1.5 ? 6. : 2.4) * (.3 + .9 * nb * nb) * sc, hgt = (cs.y - rad * 3.) * (.4 + r1);',
-        '      vec2 p = base + vec2((r2 - .5) * .2 * cs.x * age + sin(uT * .8 + r3 * 6.28) * 1.4 * sc, rad + hgt * 4. * age * (1. - age));',
-        '      vec2 dd = (pp - p) / rad; float wb = 1. + .09 * sin(uT * 3.7 + r2 * 31.); dd *= vec2(wb, 1. / wb); float rr = dot(dd, dd);',
-        '      if (rr < 1.) {',
-        '        float a = smoothstep(0., .1, age) * (1. - smoothstep(.86, 1., age)) * (1. - smoothstep(.72, 1., rr)) * uDrop;',
-        '        vec3 dc = fk > 1.5 ? vec3(.45, .9, 1.) * (1.2 - rr) : TL(map, (p - dd * rad * 2.4) / uPx).rgb * 1.25 + vec3(.01, .04, .05) + vec3(.35, .7, .9) * smoothstep(.45, 1., rr) * .4 + vec3(1.) * smoothstep(.2, 0., length(dd - vec2(-.35, .42))) * .9;',
-        '        c = mix(c, dc, a);',
+        /* a light world: drops lift off his water, float up slowly, hang and sink back; the smallest are motes of light. They stand on
+           a grid of the water round you (by direction and by the log of how far), so near and far have as many on the screen */
+        '  if (uDrop > .001 && dir.y < -.03 && wat > .3) {',
+        '    vec3 O = uEo; float tw = (uEye + O.y) / -dir.y, ta = max((uEye + O.y - .75) / -dir.y, 0.);',
+        '    vec3 Pw = O + dir * tw, Pa = O + dir * ta; float rB = length(Pw.xz), rA = max(length(Pa.xz), .4), az = atan(Pw.x, -Pw.z);',
+        '    for (int l = 0; l < 2; l++) {',
+        '      float fl = float(l), dl = fl < .5 ? .2 : .13, da = fl < .5 ? .05 : .03, R = fl < .5 ? .034 : .012, pr = fl < .5 ? .09 : .2;',
+        '      float i0 = floor(log(rA) / dl), i1 = floor(log(rB) / dl), ja = floor(az / da), jb = ja + (fract(az / da) < .5 ? -1. : 1.);',
+        '      for (int kk = 0; kk < 5; kk++) {',
+        '        float ir = i0 + float(kk); if (ir > i1) break;',
+        '        for (int m = 0; m < 2; m++) {',
+        '          vec2 id = vec2(m == 0 ? ja : jb, ir); float r1 = h21(id + fl * 7.31); if (r1 > pr) continue;',
+        '          float r2 = h21(id * 1.7 + 3.1 + fl), r3 = h21(id * 2.3 + 9.2 - fl), rho = exp((ir + .15 + .7 * r3) * dl), ph = (id.x + .15 + .7 * r2) * da;',
+        '          vec3 base = vec3(sin(ph) * rho, -uEye, -cos(ph) * rho);',
+        '          if (rho < 1.3 || panoA(ll(normalize(base))).r < .6) continue;',
+        '          float life = 6.5 + 5. * r2, age = fract(uT / life + r3 * 3.7), hgt = (.12 + .4 * r1 / pr) * 4. * age * (1. - age);',
+        '          vec3 C = base + vec3(sin(uT * .8 + r3 * 6.28) * .02, R + hgt, 0.), oc = O - C; float b = dot(oc, dir), disc = b * b - dot(oc, oc) + R * R;',
+        '          if (disc <= 0.) continue;',
+        '          float th = -b - sqrt(disc); if (th <= 0. || th > dist + .3) continue;',
+        '          float rr = 1. - disc / (R * R), a = smoothstep(0., .1, age) * (1. - smoothstep(.86, 1., age)) * (1. - smoothstep(.72, 1., rr)) * uDrop;',
+        '          vec3 n = normalize(O + dir * th - C);',
+        '          vec3 dc = fl > .5 ? vec3(.45, .9, 1.) * (1.2 - rr) : panoC(ll(normalize(dir - n * .4))).rgb * 1.25 + vec3(.01, .04, .05) + vec3(.35, .7, .9) * smoothstep(.45, 1., rr) * .4 + vec3(1.) * pow(max(dot(n, normalize(vec3(-.35, .8, .45))), 0.), 24.) * .9;',
+        '          c = mix(c, dc, a);',
+        '        }',
         '      }',
         '    }',
         '  }',
-        '  gl_FragColor = linearToOutputTexel(vec4(c, uK * inside));',
+        '  gl_FragColor = linearToOutputTexel(vec4(c * uExp, uK));',
         '}'
     ].join('\n');
 
@@ -256,49 +288,32 @@
         return !(c.contains('wh-away') || c.contains('bwr-in') || c.contains('bwr-warping') || c.contains('mf-on') || c.contains('wh-padfly') || c.contains('mf-galaxy'));
     }
 
-    function texFor(name) {
-        const o = files(name);
-        if (o.tex) return o.tex;
-        o.tex = {};
-        keys(SETS[name]).forEach(key => {
-            const tx = new T3.Texture(o.img[key]);
-            tx.colorSpace = key === 'map' ? T3.SRGBColorSpace : T3.NoColorSpace;
-            /* the depth and the flow are only ever seen larger than they are: no smaller copies (none needed, and none to mix up) */
-            if (key === 'dep' || key === 'flow') { tx.generateMipmaps = false; tx.minFilter = T3.LinearFilter; }
-            if (o.img[key].complete && o.img[key].naturalWidth) tx.needsUpdate = true;
-            o.tex[key] = tx;
+    /* its pictures on the GPU, made once; they are only ever seen about their own size or larger, so no smaller copies */
+    function texs() {
+        if (P.tex) return P.tex;
+        P.tex = {};
+        Object.keys(PANO.files).forEach(key => {
+            const tx = new T3.Texture(P.img[key]);
+            tx.colorSpace = key === 'front' || key === 'round' ? T3.SRGBColorSpace : T3.NoColorSpace;
+            tx.generateMipmaps = false; tx.minFilter = T3.LinearFilter; tx.magFilter = T3.LinearFilter;
+            if (P.img[key].complete && P.img[key].naturalWidth) tx.needsUpdate = true;
+            P.tex[key] = tx;
         });
-        return o.tex;
+        return P.tex;
     }
-    /* the picture on screen, its camera and its windows; the galaxy fades in again in the new windows */
-    function useSet(name) {
-        const S = SETS[name], P = S.PIC, Wn = S.WIN, tx = texFor(name), v = U.uWin.value, o = sets[name];
-        cur = name;
-        U.map.value = tx.map; U.mask.value = tx.mask; U.flow.value = tx.flow; U.dep.value = tx.dep || null;
-        U.uHasD.value = tx.dep && !o.noDep ? 1 : 0;
-        U.uPA.value = P.w / P.h; U.uPx.value.set(P.w, P.h);
-        v.x = Wn.x / P.w; v.y = Wn.y / P.h; v.z = Wn.w / P.w; v.w = Wn.h / P.h;
-        skyLive = false; skyK = 0; U.uSk.value = 0;
-        if (skyCam) skyAim();
-    }
-
+    const V3 = (THREE, x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0);
     function build(a) {
-        const THREE = T3 = a.THREE;
-        U = { map: { value: null }, mask: { value: null }, flow: { value: null }, caus: { value: null }, uT: { value: 0 }, uK: { value: 0 }, uA: { value: 1 }, uPA: { value: 1 }, uZ: { value: 1.06 }, uPan: { value: new THREE.Vector2() }, uPx: { value: new THREE.Vector2() },
-            sky: { value: null }, uCut: { value: 0 }, uSk: { value: 0 }, uWin: { value: { x: 0, y: 0, z: 1, w: 1 } }, uBg: { value: { x: 0.0015, y: 0.0048, z: 0.0232 } },
-            dep: { value: null }, uD0: { value: 0.42 }, uDol: { value: 0 }, uDrop: { value: 0 }, uHasD: { value: 0 }, uPar: { value: new THREE.Vector2() } };
-        if (THREE.Vector4) U.uWin.value = new THREE.Vector4(0, 0, 1, 1);
-        if (THREE.Vector3) U.uBg.value = new THREE.Vector3(0.0015, 0.0048, 0.0232);   /* the galaxy's deep dark (#050f2a) in linear light */
+        const THREE = T3 = a.THREE, tx = texs(), b = PANO.band;
+        U = { tF: { value: tx.front }, tFA: { value: tx.frontAux }, tR: { value: tx.round }, tRA: { value: tx.roundAux }, caus: { value: null }, sky: { value: null },
+            uT: { value: 0 }, uK: { value: 0 }, uEye: { value: PANO.eye }, uFlow: { value: 1 }, uBand: { value: new THREE.Vector4(b[0] * DEG, b[1] * DEG, b[2] * DEG, b[3] * DEG) },
+            uF: { value: V3(THREE, 0, 0, -1) }, uR: { value: V3(THREE, 1) }, uU: { value: V3(THREE, 0, 1) }, uEo: { value: V3(THREE) }, uTan: { value: new THREE.Vector2(0.4, 0.7) },
+            uDrop: { value: 0 }, uSk: { value: 0 }, uExp: { value: PANO.exp }, uBg: { value: V3(THREE, 0.0015, 0.0048, 0.0232) },   /* the galaxy's deep dark (#050f2a) in linear light */
+            uSkM: { value: new THREE.Matrix3() }, uSkT: { value: new THREE.Vector2(1, 1) } };
         const ct = new THREE.Texture(rip);
-        ct.colorSpace = THREE.SRGBColorSpace; ct.wrapS = ct.wrapT = THREE.MirroredRepeatWrapping;
+        ct.colorSpace = THREE.NoColorSpace; ct.wrapS = ct.wrapT = THREE.MirroredRepeatWrapping;
         if (ripOk) ct.needsUpdate = true;
         U.caus.value = ct;
-        useSet(cur);
-        /* WebGL 2 reads his picture with the slope of the screen, not of the depth's jumps (no soft seam along a rock's edge), and the
-           drops at full size; WebGL 1 reads it plainly */
-        const gl2 = !!(a.renderer && a.renderer.capabilities && a.renderer.capabilities.isWebGL2);
-        const pre = gl2 ? '#define HS_GL2\n#define TG(s, u) texture2DGradEXT(s, u, gX, gY)\n#define TL(s, u) texture2DLodEXT(s, u, 0.)\n' : '#define TG(s, u) texture2D(s, u)\n#define TL(s, u) texture2D(s, u)\n';
-        const mat = new THREE.ShaderMaterial({ uniforms: U, vertexShader: VS, fragmentShader: pre + FS, transparent: true, depthTest: false, depthWrite: false });
+        const mat = new THREE.ShaderMaterial({ uniforms: U, vertexShader: VS, fragmentShader: FS, transparent: true, depthTest: false, depthWrite: false });
         mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat);
         mesh.name = 'lowi-home-stream'; mesh.frustumCulled = false; mesh.renderOrder = -50; mesh.visible = false;
         size = new THREE.Vector2();
@@ -307,6 +322,8 @@
     function attach(a) {
         if (!a || !a.THREE || !a.scene || !a.onFrame || !a.rig) return false;
         if (api === a && mesh && mesh.parent === a.scene) return true;
+        /* its sharp band is 3840 pixels wide: a graphics card that cannot hold it shows the bloodstream world instead */
+        try { const mx = a.renderer && a.renderer.capabilities && a.renderer.capabilities.maxTextureSize; if (mx && mx < PANO.px[0]) P.bad = true; } catch (e) { }
         if (!mesh) build(a);
         if (mesh.parent && mesh.parent !== a.scene) mesh.parent.remove(mesh);
         if (!mesh.parent) a.scene.add(mesh);
@@ -317,13 +334,18 @@
         return true;
     }
 
-    /* where his window looks: from just outside our bubble (a few distances, all round, a little above and below), looking out, the
-       view whose window holds the most of the galaxy: glass worlds big enough to see and not so close that one fills it, more for
-       two in view that a string joins. Worked out once from where the worlds are (the same every time on the same phone). */
-    function pickView(ws, top, S, band) {
-        S = S || SETS[cur];
-        const PIC = S.PIC, WIN = S.WIN, E = WIN.ell || [[WIN.cx, WIN.cy, WIN.rx, WIN.ry, 1]];
-        const cp = Math.cos(PIC.pitch), sp = Math.sin(PIC.pitch), all = [];
+    /* where his openings look: from just outside our bubble (a few distances, all round, a little above and below), looking out, the
+       view whose openings hold the most of the galaxy: glass worlds big enough to see and not so close that one fills the view, more
+       for two in view that a string joins; one in the view Home rests on counts in full, one round about (a swipe or a tilt shows it)
+       less. Worked out once from where the worlds are (the same every time on the same phone). box: the rest view (half its width,
+       its lowest and highest latitude, degrees). */
+    function restBox() {
+        const lon = Math.atan(VW.tanX) / DEG, h = Math.atan(VW.tanY) / DEG, p = VW.rest / DEG;
+        return [Math.round(lon), Math.round(p - h), Math.round(p + h)];
+    }
+    function pickView(ws, top, box) {
+        box = box || restBox();
+        const all = [];
         let best = null;
         for (const d of [50, 62, 78, 100, 130]) for (let ai = 0; ai < 24; ai++) for (const oy of [-60, -30, 0, 30]) {
             const a = ai * Math.PI / 12, ox = Math.sin(a) * d, oz = Math.cos(a) * d;
@@ -332,19 +354,13 @@
                 const psi = a + Math.PI + dl, cs = Math.cos(psi), sn = Math.sin(psi), vis = [];
                 let sc = 0;
                 ws.forEach(w => {
-                    const x = w.x - ox, y = w.y - oy, z = w.z - oz, x1 = x * cs - z * sn, z1 = x * sn + z * cs, y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp;
-                    if (-z2 < 1) return;
-                    const px = PIC.cx + PIC.f * x1 / -z2, py = PIC.cy - PIC.f * y2 / -z2, rho = PIC.f * w.r / Math.hypot(x, y, z);
-                    let v = 0, arc = false;
-                    E.forEach(e => {
-                        /* a window off the sides of a narrow screen (a phone at rest) counts less: the middle is what it shows first, the
-                           sides what a swipe or a tilt shows (7 Dec 2026: you can look round his whole picture) */
-                        const wt = band && (e[0] < band[0] || e[0] > band[1]) ? e[4] * 0.3 : e[4];
-                        v = Math.max(v, (1 - Math.pow((px - e[0]) / e[2], 2) - Math.pow((py - e[1]) / e[3], 2)) * wt);
-                    });
-                    /* a world so close that its glass would sweep across a window as a big arc, wherever its centre is */
-                    if (rho > 170 && px + rho > WIN.x && px - rho < WIN.x + WIN.w && py + rho > WIN.y && py - rho < WIN.y + WIN.h) arc = true;
-                    if (arc) sc -= 1.5;
+                    const x = w.x - ox, y = w.y - oy, z = w.z - oz, r = Math.hypot(x, y, z);
+                    if (r < 1) return;
+                    const hx = x * cs - z * sn, hz = x * sn + z * cs, lon = Math.atan2(hx, -hz) / DEG, lat = Math.asin(y / r) / DEG, rho = 1000 * w.r / r;
+                    const inRest = Math.abs(lon) <= box[0] && lat >= box[1] && lat <= box[2];
+                    /* a world so close that its glass would sweep across the view as a big arc, wherever its centre is */
+                    if (rho > 170 && Math.abs(lon) <= box[0] + rho / 17 && lat >= box[1] - rho / 17 && lat <= box[2] + rho / 17) sc -= 1.5;
+                    const v = open(lon, lat) ? (inRest ? 1 : 0.35) : 0;
                     if (v <= 0) return;
                     const g = rho < 8 ? 0.15 * rho / 8 : rho < 45 ? 0.15 + 0.85 * (rho - 8) / 37 : rho < 140 ? 1 : rho < 200 ? (200 - rho) / 60 : -1;
                     sc += v * g; vis.push(w);
@@ -357,31 +373,23 @@
         if (top) return all.sort((a, b) => b.sc - a.sc).slice(0, top);
         return best ? { o: best.o, psi: best.psi, sc: +best.sc.toFixed(3) } : { o: [0, 0, 60], psi: Math.PI, sc: 0 };
     }
-    /* the part of his picture a resting Home shows, in picture pixels, when the screen is narrower than it (a phone: its middle) */
-    function shown(S) {
-        const P = S.PIC, rd = api && api.renderer && size ? api.renderer.getSize(size) : null, r = rd ? rd.x / Math.max(1, rd.y) : 0;
-        if (!(r > 0) || r >= P.w / P.h) return null;
-        const half = 0.5 * (r / (P.w / P.h)) / 1.06 * P.w;
-        return [Math.round((P.cx - half) / 50) * 50, Math.round((P.cx + half) / 50) * 50];
-    }
-    /* worked out once per picture (and the part of it on screen) from where the worlds are (the same every time on the same phone) */
+    /* worked out once (for the rest view this screen shows) from where the worlds are; the deep sky's brightest galaxy is turned into
+       the arch, a little above the stream */
     function skyPose() {
-        const S = SETS[cur], band = shown(S), key = cur + (band ? ':' + band.join('-') : '');
-        if (poses[key]) return poses[key];
+        const box = restBox(), key = box.join(':');
+        if (pose && poseKey === key) return pose;
         const a = api || W.LowiWorld3D;
         if (!a || typeof a.skyWorlds !== 'function') return null;
         const ws = a.skyWorlds();
         if (!ws || ws.length < 2) return null;
-        const pz = poses[key] = pickView(ws, 0, S, band);
-        /* the deep sky's brightest galaxy in the middle window, a little above its middle (the bubbles sit lower) */
-        try { if (a.skyAim) a.skyAim(skyDir(S, pz, S.galaxy || [S.PIC.cx, S.PIC.cy * 0.5])); } catch (e) { }
-        return pz;
+        pose = pickView(ws, 0, box); poseKey = key;
+        try { if (a.skyAim) a.skyAim(skyDir(pose, PANO.arch)); } catch (e) { }
+        return pose;
     }
-    /* the direction, in the worlds' own frame, that a point of his picture looks along from a view (the same camera as pickView) */
-    function skyDir(S, p, at) {
-        const P = S.PIC, rx = (at[0] - P.cx) / P.f, ry = (P.cy - at[1]) / P.f, cp = Math.cos(P.pitch), sp = Math.sin(P.pitch);
-        const y1 = ry * cp - sp, z1 = -ry * sp - cp, cs = Math.cos(p.psi), sn = Math.sin(p.psi);
-        return [rx * cs + z1 * sn, y1, -rx * sn + z1 * cs];
+    /* the direction, in the worlds' own frame, that a direction of the home (lon, lat in degrees) looks along from a view */
+    function skyDir(p, at) {
+        const lo = at[0] * DEG, la = at[1] * DEG, x = Math.cos(la) * Math.sin(lo), y = Math.sin(la), z = -Math.cos(la) * Math.cos(lo), cs = Math.cos(p.psi), sn = Math.sin(p.psi);
+        return [x * cs + z * sn, y, -x * sn + z * cs];
     }
     /* the galaxy is built and its graphics readied in a quiet moment just after Home opens (never during the ride), then drawn */
     function skyLater() {
@@ -398,52 +406,49 @@
         const THREE = api.THREE;
         if (!THREE.WebGLRenderTarget || !THREE.PerspectiveCamera || !THREE.Quaternion) return false;
         skyCam = new THREE.PerspectiveCamera(70, 1, 0.5, 2600);
-        skyQx = new THREE.Quaternion(); skyX = new THREE.Vector3(1, 0, 0); skyV = new THREE.Vector2();
+        skyQx = new THREE.Quaternion(); skyV = new THREE.Vector2();
         skyRT = new THREE.WebGLRenderTarget(2, 2, { depthBuffer: true });
-        skyAim();
         U.sky.value = skyRT.texture;
         return true;
     }
-    /* the picture's own camera, only its windows' box */
-    function skyAim() {
-        const S = SETS[cur], PIC = S.PIC, WIN = S.WIN;
-        skyCam.fov = 2 * Math.atan(PIC.cy / PIC.f) * 180 / Math.PI; skyCam.aspect = PIC.w / PIC.h;
-        skyCam.setViewOffset(PIC.w, PIC.h, WIN.x, WIN.y, WIN.w, WIN.h);
-        skyQx.setFromAxisAngle(skyX, -PIC.pitch);
-        skyN = 0; skySize();
-    }
-    /* about one window pixel per screen pixel, at most kMax per picture pixel */
-    function skySize() {
+    /* about six galaxy pixels for every ten on the screen (it is soft and far), the view a quarter wider than the screen's */
+    function skySize(tx, ty) {
         if (!skyRT || !api.renderer.getDrawingBufferSize) return;
-        const S = SETS[cur], PIC = S.PIC, WIN = S.WIN;
-        const v = api.renderer.getDrawingBufferSize(skyV), kk = Math.max(0.6, Math.min(S.kMax, Math.max(v.y / PIC.h, v.x / PIC.w) * 1.06));
-        if (Math.abs(kk - skyN) < 0.12 * skyN) return;
-        skyN = kk; skyRT.setSize(Math.round(WIN.w * kk), Math.round(WIN.h * kk));
+        const v = api.renderer.getDrawingBufferSize(skyV), h = Math.min(1100, v.y * 0.6 * ty / Math.max(0.05, VW.tanY)), w = Math.min(1400, h * tx / ty);
+        const kk = Math.round(w) * 4096 + Math.round(h);
+        if (skyN && Math.abs(w - Math.floor(skyN / 4096)) < 0.12 * w && Math.abs(h - skyN % 4096) < 0.12 * h) return;
+        skyN = kk; skyRT.setSize(Math.max(2, Math.round(w)), Math.max(2, Math.round(h)));
     }
     function skyTick(d) {
         if (!skyWant || !api || typeof api.sky !== 'function') return;
         if (!skyRT && !skyMake()) { skyWant = false; return; }
-        U.uCut.value = 1;
         skyAcc += d;
-        if (skyLive && skyAcc < 0.045) { U.uSk.value = skyK = Math.min(1, skyK + d * 1.2); return; }
+        const turned = Math.abs(wrapA(VW.yaw - SK.yaw)) + Math.abs(VW.pitch - SK.pitch) + Math.abs(VW.tanY - SK.tanY) * 2;
+        if (skyLive && skyAcc < 0.045 && turned < 0.035) { U.uSk.value = skyK = Math.min(1, skyK + d * 1.2); return; }
         skyAcc = 0;
         const p = skyPose(); if (!p) return;
-        skySize();
+        const tx = VW.tanX * 1.25 + 0.04, ty = VW.tanY * 1.25 + 0.04;
+        skySize(tx, ty);
+        skyCam.fov = 2 * Math.atan(ty) / DEG; skyCam.aspect = tx / ty; skyCam.updateProjectionMatrix();
         skyCam.position.set(p.o[0], p.o[1], p.o[2]);
-        skyCam.quaternion.setFromAxisAngle(skyCam.up, p.psi).multiply(skyQx);
-        if (api.sky(skyCam, skyRT, performance.now() / 1000)) skyLive = true;
+        skyCam.quaternion.setFromAxisAngle(skyCam.up, p.psi - VW.yaw).multiply(skyQx.setFromAxisAngle(AXX(), VW.pitch));
+        if (api.sky(skyCam, skyRT, performance.now() / 1000)) {
+            skyLive = true; SK.yaw = VW.yaw; SK.pitch = VW.pitch; SK.tanY = VW.tanY;
+            const cy = Math.cos(VW.yaw), sy = Math.sin(VW.yaw), cp = Math.cos(VW.pitch), sp = Math.sin(VW.pitch);
+            /* home -> that picture's camera: its right, up and back, as rows */
+            U.uSkM.value.set(cy, 0, sy, -sy * sp, cp, cy * sp, -sy * cp, -sp, cy * cp);
+            U.uSkT.value.set(tx, ty);
+        }
         if (skyLive) U.uSk.value = skyK = Math.min(1, skyK + d * 1.2);
     }
+    let axx = null;
+    const AXX = () => axx || (axx = new T3.Vector3(1, 0, 0));
 
     function frame(d) {
         if (!api || !mesh) return;
         api.renderer.getSize(size);
-        /* his wide one as soon as its files are there; one that cannot load gives way to the tall one */
-        const fit = pick();
-        if (fit !== cur && whole(files(fit))) useSet(fit);
-        else if (sets[cur].bad && cur !== 'tall' && whole(files('tall'))) useSet('tall');
-        const r = api.rig, rest = r.homeRest || (r.homeDist || 3.2) * 1.4, ready = whole(sets[cur]) && ripOk, hv = homeView(r);
-        const want = ready && hv ? 1 - sm(rest * 1.1, rest * 1.8, r.dist) : 0;
+        const r = api.rig, rest0 = r.homeRest || (r.homeDist || 3.2) * 1.4, ready = whole() && ripOk, hv = homeView(r);
+        const want = ready && hv ? 1 - sm(rest0 * 1.1, rest0 * 1.8, r.dist) : 0;
         /* ready as the world opens: no fade-in. Later (a slow first download) it fades in over half a second. */
         if (ready && snapBy && performance.now() < snapBy) k = want; else k += (want - k) * Math.min(1, d * 5);
         if (ready) snapBy = 0;
@@ -451,57 +456,61 @@
         mesh.visible = k > 0.002;
         if (api.setCover) api.setCover(k);
         const calm = calmLv();
-        /* the phone's tilt is only listened to while his picture shows */
+        /* the phone's tilt is only listened to while it shows */
         tiltListen(mesh.visible && hv && calm < 2 && tiltOk());
         if (!mesh.visible) { seen = false; return; }
-        /* back on Home (or back from the ride, or from another app: no frames for a while): it looks at the middle again */
+        /* back on Home (or back from the ride, or from another app: no frames for a while): it looks ahead again */
         const nowMs = performance.now();
         if (nowMs - lastF > 1000) seen = false;
         lastF = nowMs;
-        if (!seen) { seen = true; L.x = 0; L.v = 0; L.down = false; panX = 0; parX = parY = 0; TL.snap = true; tiltQuiet(); }
+        if (!seen) { seen = true; L.yaw = L.pitch = L.vy = L.vp = 0; L.down = false; VW.yaw = 0; VW.pitch = VW.rest; TL.snap = true; tiltQuiet(); }
         if (calm < 2) T = (T + d) % LOOP;
-        /* pinch in comes a little closer to the water; pinch out pulls it back as it fades */
-        const z = r.dist < rest ? Math.min(1.4, Math.pow(rest / r.dist, 0.6)) : Math.max(0.94, Math.pow(rest / r.dist, 0.3));
-        U.uT.value = T; U.uK.value = k; U.uA.value = size.x / Math.max(1, size.y);
-        U.uZ.value = (1.06 + 0.006 * Math.sin(T * 0.35)) * z;
-        /* how far it can look each way without an edge showing (a phone: about three screens of his picture) */
-        const fx = Math.min(1, U.uA.value / U.uPA.value), fy = Math.min(1, U.uPA.value / U.uA.value);
-        const room = Math.max(0, (1 - fx / U.uZ.value) / 2 - 0.003), vroom = Math.max(0, (1 - fy / U.uZ.value) / 2 - 0.003);
-        ROOM.now = room; ROOM.pw = Math.max(1, size.x * U.uZ.value / fx);
+        /* pinch in comes a little closer; pinch out pulls it back as it fades */
+        const z = r.dist < rest0 ? Math.min(1.4, Math.pow(rest0 / r.dist, 0.6)) : Math.max(0.94, Math.pow(rest0 / r.dist, 0.3));
+        const sw = Math.max(1, size.x), sh = Math.max(1, size.y), rv = rest(sw, sh), f = Math.max(sh / (2 * TY), sw / (2 * TX)) * z;
+        VW.f = f; VW.tanX = sw / 2 / f; VW.tanY = sh / 2 / f; VW.rest = rv.pitch;
+        U.uT.value = T; U.uK.value = k; U.uTan.value.set(VW.tanX, VW.tanY);
         const hold = held();
-        /* the swipe: a fling glides on and slows; past a side it springs back */
-        if (hold) { L.x *= Math.exp(-d * 10); L.v = 0; L.down = false; }
+        /* the swipe: a fling glides on and slows; past the top or the bottom it springs back; held (the ride), it glides ahead */
+        if (hold) { const e = Math.exp(-d * 10); L.yaw = wrapA(L.yaw) * e; L.pitch *= e; L.vy = L.vp = 0; L.down = false; }
         else if (L.down && performance.now() - L.t > 2500) L.down = false;
         if (!hold && !L.down) {
-            L.x += L.v * d; L.v *= Math.exp(-d * 2.6);
-            const over = L.x > room ? L.x - room : L.x < -room ? L.x + room : 0;
-            if (over) { L.x -= over * Math.min(1, d * 9); L.v *= Math.exp(-d * 14); }
-            if (Math.abs(L.v) < 2e-4) L.v = 0;
+            L.yaw = wrapA(L.yaw + L.vy * d); L.vy *= Math.exp(-d * 2.6);
+            L.pitch += L.vp * d; L.vp *= Math.exp(-d * 2.6);
+            const lo = PMIN - VW.rest, hi = PMAX - VW.rest, over = L.pitch > hi ? L.pitch - hi : L.pitch < lo ? L.pitch - lo : 0;
+            if (over) { L.pitch -= over * Math.min(1, d * 9); L.vp *= Math.exp(-d * 14); }
+            if (Math.abs(L.vy) < 2e-4) L.vy = 0;
+            if (Math.abs(L.vp) < 2e-4) L.vp = 0;
         }
-        /* the tilt: tipped left it shows the left (about 30 degrees reaches the side), leaned back a little more of the top */
+        /* the tilt: tipped left it looks left (tipped 20 degrees, about 25), leaned back it looks up */
         const tl = calm < 2 ? tiltStep(d) : null;
         if (hold) TL.snap = true;
-        const tx = tl && !hold ? -tl.dy * room / 0.5 : 0, ty = tl && !hold ? -tl.dp * vroom / 0.3 : 0;
-        const ax = hold ? 0 : soft(L.x + tx, room), ay = hold ? 0 : soft(ty, vroom);
+        const ty = tl && !hold ? -tl.dy * 1.25 : 0, tp = tl && !hold ? soft(tl.dp * 0.7, 0.5) : 0;
         const ka = hold ? Math.min(1, d * 10) : 1;
-        panX += (ax - panX) * ka;
-        const panY = soft(ay + Math.sin(T * 0.21) * 0.003, vroom);
-        U.uPan.value.set(Math.max(-room, Math.min(room, panX + Math.sin(T * 0.13) * 0.004 * (room > 0.01 ? 1 : 0))), Math.max(-vroom, Math.min(vroom, panY)));
-        /* depth: looking to a side moves you a little that way too, so the near rocks pass over the far ones; at rest it breathes */
+        const yawT = wrapA(L.yaw + ty), pitT = clamp(VW.rest + L.pitch + tp + (calm < 2 ? Math.sin(T * 0.21) * 0.003 : 0), PMIN - 8 * DEG, PMAX + 8 * DEG);
+        VW.yaw = wrapA(VW.yaw + wrapA(yawT - VW.yaw) * ka); VW.pitch += (pitT - VW.pitch) * ka;
+        const cy = Math.cos(VW.yaw), sy = Math.sin(VW.yaw), cp = Math.cos(VW.pitch), sp = Math.sin(VW.pitch);
+        U.uF.value.set(sy * cp, sp, -cy * cp); U.uR.value.set(cy, 0, sy); U.uU.value.set(-sy * sp, cp, cy * sp);
+        /* depth: looking to a side leans you a little that way, looking up lifts you a little, and at rest it breathes in and out */
         const still = calm >= 2;
-        const px = still || !(room > 0) ? 0 : -0.03 * Math.max(-1, Math.min(1, panX / room)), py = still || !(vroom > 0) ? 0 : -0.02 * Math.max(-1, Math.min(1, panY / vroom));
-        parX += (px - parX) * Math.min(1, d * 12); parY += (py - parY) * Math.min(1, d * 8);
-        U.uPar.value.set(parX, parY);
-        U.uDol.value = still ? 0 : 0.022 * Math.sin(T * 0.35);
-        U.uDrop.value = still ? 0 : 1;
+        const ex = still ? 0 : 0.07 * clamp(ty / 0.6, -1, 1), ey = still ? 0 : 0.03 * clamp(tp / 0.4, -1, 1), ez = still ? 0 : 0.035 * Math.sin(T * 0.35);
+        const kp = Math.min(1, d * 8);
+        EO.x += (ex - EO.x) * kp; EO.y += (ey - EO.y) * kp; EO.z = ez;
+        U.uEo.value.set(cy * EO.x + sy * EO.z, EO.y, sy * EO.x - cy * EO.z);
+        U.uDrop.value = still ? 0 : 1; U.uFlow.value = still ? 0 : 1;
         if (calm < 3) skyTick(d);
     }
 
     if (W.LowiWorld3D && W.LowiWorld3D.ready) attach(W.LowiWorld3D);
     W.addEventListener('lowi:world3d-ready', e => attach((e && e.detail) || W.LowiWorld3D));
-    /* the picture's texture, once it is whole, for the ride to draw the same one (one copy of his big picture on the GPU, not two) */
-    const tex = name => { const o = sets[name]; return o && o.tex && whole(o) && !o.bad && o.img.map.naturalWidth ? o.tex.map : null; };
-    W.LowiHomeStream = { look: () => ({ on: !!(mesh && mesh.visible), k: +k.toFixed(3), loaded: sets[cur].n + (ripOk ? 1 : 0), t: +T.toFixed(2), sky: +skyK.toFixed(2), set: cur, pan: +panX.toFixed(3),
-            look: +L.x.toFixed(3), room: +ROOM.now.toFixed(3), tilt: TL.on ? (TL.raw == null ? 'wait' : 'on') : DOE ? (ASK && TL.ok !== true ? 'ask' : 'off') : 'none', par: [+parX.toFixed(4), +parY.toFixed(4)], depth: U ? U.uHasD.value : 0 }),
-        skyPose, skyDir, pickView, set: () => SETS[cur], center, tex, wants, drag, release, devTilt, SETS, PIC: SETS.tall.PIC, WIN: SETS.tall.WIN };
+    /* its pictures, once whole, for the ride to draw the same ones (one copy on the GPU, not two); the ride never disposes them */
+    const tex = name => (P.tex && whole() && P.img[name] && P.img[name].naturalWidth ? P.tex[name] || null : null);
+    /* everything the ride needs to start from Home exactly: its pictures, their band (radians), the eye, the look (GLSL) and the view */
+    const pano = () => (whole() && P.tex ? { name: PANO.name, tex: { front: tex('front'), frontAux: tex('frontAux'), round: tex('round'), roundAux: tex('roundAux') },
+        band: PANO.band.map(v => v * DEG), eye: PANO.eye, arch: PANO.arch.slice(), exp: PANO.exp, glsl: GLSL, rest, time: () => T } : null);
+    const r3 = v => +v.toFixed(3);
+    W.LowiHomeStream = { look: () => ({ on: !!(mesh && mesh.visible), k: +k.toFixed(3), loaded: P.n + (ripOk ? 1 : 0), t: +T.toFixed(2), sky: +skyK.toFixed(2), set: PANO.name,
+            yaw: r3(VW.yaw), pitch: r3(VW.pitch), look: r3(L.yaw), lookUp: r3(L.pitch), tilt: TL.on ? (TL.raw == null ? 'wait' : 'on') : DOE ? (ASK && TL.ok !== true ? 'ask' : 'off') : 'none',
+            par: [r3(EO.x), r3(EO.y), r3(EO.z)], depth: whole() ? 1 : 0 }),
+        skyPose, skyDir, pickView, open, rest, center, tex, pano, wants, drag, release, devTilt, PANO, set: () => ({ name: PANO.name }), view: () => ({ yaw: VW.yaw, pitch: VW.pitch, tanX: VW.tanX, tanY: VW.tanY }) };
 })();

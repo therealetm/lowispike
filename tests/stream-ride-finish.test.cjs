@@ -23,7 +23,7 @@ test('the time: shown in tenths while she rides, and never kept anywhere', () =>
     const fmt = vm.runInNewContext(line('fmtT') + '; fmtT');
     assert.deepStrictEqual(plain([0, 9.96, 61.27, 151.35, -3, 600].map(fmt)), ['0:00.0', '0:09.9', '1:01.2', '2:31.3', '0:00.0', '10:00.0']);
     assert.ok(line('clockTick').includes("if (G.tq >= .1 && el.time) { G.tq = 0; el.time.textContent = fmtT(G.time); }"), 'the chip changes ten times a second, not every frame');
-    assert.ok(sr.includes("if (u >= 1) { G.mode = 'ride'; G.t = 0; G.clock = true;"), 'it starts when the ride does');
+    assert.ok(sr.includes("portal(); G.mode = 'ride'; G.t = 0; G.clock = true;"), 'it starts when the ride does (she bursts out through the arch)');
     assert.ok(body('finish').includes('G.clock = false;'), 'and stops at the finish');
     assert.ok(sr.includes('<div class="lr-chip lr-time" aria-hidden="true">'), 'a chip in the HUD');
     const b = body('bestsAdd');

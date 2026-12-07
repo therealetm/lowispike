@@ -2322,3 +2322,25 @@ The cause was ours, not the phones: the app's sound unlock sets navigator.audioS
 - `tests/stream-ride-finish.test.cjs`; `tests/stream-ride.test.cjs` now allows exactly this one way of paying.
 - Rank 2 and 3 of other people need a shared board (a backend table), not built yet; the card shows this phone's own best rides.
 - Nothing new to learn in the tour: the autoplay is its own lesson.
+
+## 7 Dec 2026: his home rebuilt as a real 3D place; look all the way round; the ride starts inside it
+
+**Status:** Accepted
+
+**Context:** Emmanuel: "Can't you use code or something else to just recreate the environment so that the quality is just perfect? ... Maybe recreate the whole thing in 3D." His picture, even upscaled, ran out at its edges, and the depth guessed from it smeared when the camera moved.
+
+**Decision:**
+- **His home is built in 3D** from his painting in Blender and path traced (`tools/home3d/home3d.py`): the dark trunks with glowing veins arching into a nave, wet stones with gold in them, his stream running away into the arch, and past the arch the galaxy left open. `tools/home3d/pack.py` packs the renders into `home-stream/`:
+  - `home-front.webp`: the sharp band in front (160 x 118 degrees, 24 px a degree), clear where the galaxy shows;
+  - `home-round.webp`: the whole way round, softer;
+  - an `-aux` map beside each: where his water is, the glowing veins, and how far each pixel is;
+  - `home-still.webp`: one still view for anyone without the 3D world (reduced motion, no WebGL, Save-Data).
+- **Home looks all the way round** (no side stops) and from 50 degrees down to 45 up, with the same swipe and tilt as before. The live galaxy shows through every opening, the same one the ride flies into. The water flows, with light under it and rings that spread.
+- **The ride starts inside the same place:** the panorama becomes a 3D shell pushed out to its own distances, so the ride's first frame is Home's own. The camera stays where you sit and follows her up the stream with a long lens; at the arch it bursts out behind her into the galaxy.
+- The old picture's helper maps (`mask`, `flow`, `depth`) are gone. His painting (`stream.jpg`, `stream-wide-hd.webp`) stays in the repo as the source the 3D place was built from.
+
+**Consequences:**
+- Home now downloads about 1.5 MB on first use (it was about 0.85 MB), cached after that; `home-still.webp` (0.24 MB) only for people without the 3D world.
+- Rebuilding needs Blender as a Python module (`pip install bpy`) and about an hour on 4 cores.
+- Nothing new to learn: the swipe and tilt just reach further, so no tour card (the gesture notes in `tutorial-steps.js` say so).
+- Tests: `tests/home-stream.test.cjs`, `tests/stream-galaxy.test.cjs`, `tests/stream-ride.test.cjs`, `tests/no-wallpaper.test.cjs`.

@@ -32,18 +32,19 @@ test('the world draws its own galaxy for another camera, alone, and puts everyth
     assert.match(bw, /api\.skyReady = \(\) => !!\(world && world\.warmed\);/);
 });
 
-test('Home\'s window shows the live galaxy where his painting showed one, from a small target, in a quiet moment, never in the ride', () => {
-    assert.ok(hs.includes("'  float pm = smoothstep(.3, .85, m.b) * uCut, mb = texture2D(mask, uv, 3.5).b;',"), 'his window (mask B) is cut out');
-    assert.ok(hs.includes('c = mix(c, mix(uBg, dec(texture2D(sky, clamp(su, vec2(.001), vec2(.999))).rgb), uSk) * (.4 + .6 * smoothstep(.4, .95, mb)), pm);'), 'the galaxy, decoded to linear light; its deep dark until it is ready; in the shade of the rock round it (7 Dec 2026)');
+test('Home\'s openings show the live galaxy, from a small target, in a quiet moment, never in the ride', () => {
+    assert.ok(hs.includes("'  if (lk.a < .998) {',") && hs.includes("'    c = mix(g, c, lk.a);',"), 'wherever his home is open (alpha 0 in the panorama)');
+    assert.ok(hs.includes("vec3 v = uSkM * dir, g = uBg;") && hs.includes("g = mix(uBg, dec(texture2D(sky, su).rgb), uSk); }"), 'each pixel finds its own direction in the galaxy\'s last picture, decoded to linear light; its deep dark until it is ready');
     assert.ok(hs.includes("'vec3 dec(vec3 c){ return mix(c / 12.92, pow((c + .055) / 1.055, vec3(2.4)), step(.04045, c)); }',"));
-    assert.ok(hs.includes('skyCam.setViewOffset(PIC.w, PIC.h, WIN.x, WIN.y, WIN.w, WIN.h);'), 'the picture\'s own camera, only the window\'s box');
-    assert.ok(hs.includes('Math.max(0.6, Math.min(S.kMax,') && hs.includes("kMax: 1.25, jpx") && hs.includes("kMax: 1, jpx"), 'about one pixel per screen pixel, never more than 1.25 per picture pixel (1 in the wide one\'s bigger box)');
-    assert.ok(hs.includes('if (skyLive && skyAcc < 0.045)'), 'about 20 a second at most');
+    assert.ok(hs.includes('const tx = VW.tanX * 1.25 + 0.04, ty = VW.tanY * 1.25 + 0.04;') && hs.includes('skyCam.quaternion.setFromAxisAngle(skyCam.up, p.psi - VW.yaw).multiply(skyQx.setFromAxisAngle(AXX(), VW.pitch));'), 'drawn looking where you look, a quarter wider, so a turn never shows its edge');
+    assert.ok(hs.includes('U.uSkM.value.set(cy, 0, sy, -sy * sp, cp, cy * sp, -sy * cp, -sp, cy * cp);'), 'and the turn it was drawn at goes with it: it holds still while you look round');
+    assert.ok(hs.includes('h = Math.min(1100, v.y * 0.6 * ty / Math.max(0.05, VW.tanY))'), 'about six galaxy pixels for every ten on the screen (it is soft and far)');
+    assert.ok(hs.includes('if (skyLive && skyAcc < 0.045 && turned < 0.035)'), 'about 20 a second at most, at once while you turn');
     assert.ok(hs.includes('const calm = calmLv();') && hs.includes('if (calm < 3) skyTick(d);'), 'not in Calm 3+ (no background)');
     assert.ok(hs.includes('if (api.lent && api.lent()) { setTimeout(go, 2000); return; }'), 'never readied in the middle of a ride');
     assert.ok(hs.includes('W.requestIdleCallback(go, { timeout: 1500 })'), 'readied in a quiet moment');
-    assert.ok(hs.includes("skyPose, skyDir, pickView, set: () => SETS[cur], center, tex, wants, drag, release, devTilt, SETS, PIC: SETS.tall.PIC, WIN: SETS.tall.WIN };"), 'the ride reads the same place and picture');
-    assert.ok(hs.includes('if (skyCam) skyAim();') && hs.includes("const S = SETS[cur], band = shown(S), key = cur + (band ? ':' + band.join('-') : '');") && hs.includes('poses[key] = pickView(ws, 0, S, band);'), 'another picture, or another part of it on screen: its own camera, box and place');
+    assert.ok(hs.includes('skyPose, skyDir, pickView, open, rest, center, tex, pano,'), 'the ride reads the same place, view and pictures');
+    assert.ok(hs.includes("const box = restBox(), key = box.join(':');") && hs.includes('pose = pickView(ws, 0, box); poseKey = key;'), 'another screen shape: its own place');
 });
 
 /* the real pickView from home-stream.js, on made-up galaxies */
@@ -53,48 +54,49 @@ function pickView() {
     vm.runInNewContext(hs, { window: win, document: { documentElement: { classList: { contains: () => false } } }, Image: Img, performance: { now: () => 0 }, Math, setTimeout: () => 0 });
     return win.LowiHomeStream;
 }
-function view(S, p, w) {
-    const P = S.PIC, cs = Math.cos(p.psi), sn = Math.sin(p.psi), cp = Math.cos(P.pitch), sp = Math.sin(P.pitch);
-    const x = w.x - p.o[0], y = w.y - p.o[1], z = w.z - p.o[2], x1 = x * cs - z * sn, z1 = x * sn + z * cs, y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp;
-    return { front: -z2 > 1, px: P.cx + P.f * x1 / -z2, py: P.cy - P.f * y2 / -z2, rho: P.f * w.r / Math.hypot(x, y, z) };
+/* where a world shows from a pose, as Home looks: longitude and latitude (degrees) and how big (pixels at 1000 a radian) */
+function view(p, w) {
+    const cs = Math.cos(p.psi), sn = Math.sin(p.psi), x = w.x - p.o[0], y = w.y - p.o[1], z = w.z - p.o[2], r = Math.hypot(x, y, z);
+    const hx = x * cs - z * sn, hz = x * sn + z * cs;
+    return { lon: Math.atan2(hx, -hz) * 180 / Math.PI, lat: Math.asin(y / r) * 180 / Math.PI, rho: 1000 * w.r / r };
 }
+const PHONE = [18, -40, 30], WIDE = [41, -24, 20];   /* the rest views (half their width, lowest and highest latitude) of a phone, upright and on its side */
+const inRest = (S, v, box) => S.open(v.lon, v.lat) && Math.abs(v.lon) <= box[0] && v.lat >= box[1] && v.lat <= box[2];
 
-test('the window looks out from just outside our bubble, at the worlds, never from inside one or at a world filling it', () => {
-    const S = pickView(), W = S.WIN;
-    const ours = { x: 0, y: 0, z: 0, r: 46 };
-    /* one glass world out to one side, nothing else: the window frames it */
+test('his openings look out from just outside our bubble, at the worlds, never from inside one or at a world filling them', () => {
+    const S = pickView(), ours = { x: 0, y: 0, z: 0, r: 46 };
+    const box = (w, h) => { const v = S.rest(w, h), D = 180 / Math.PI; return [Math.round(Math.atan(v.tanX) * D), Math.round(v.pitch * D - Math.atan(v.tanY) * D), Math.round(v.pitch * D + Math.atan(v.tanY) * D)]; };
+    assert.deepStrictEqual([box(390, 844), box(844, 390)], [PHONE, WIDE], 'what Home shows at rest on a phone, upright and on its side');
+    /* one glass world out to one side, nothing else: an opening in the view Home rests on frames it */
     for (const dir of [[1, 0], [0, 1], [-0.7, -0.7]]) {
         const w = { x: dir[0] * 190, y: 25, z: dir[1] * 190, r: 22 };
-        const p = S.pickView([ours, w], 0, S.SETS.tall), v = view(S, p, w);   /* the tall picture (Home's default until 6 Dec 2026, now its stand-in) */
+        const p = S.pickView([ours, w], 0, PHONE), v = view(p, w);
         assert.ok(Math.hypot(p.o[0], p.o[1], p.o[2]) > 46 + 4, 'outside our bubble');
-        assert.ok(v.front && Math.pow((v.px - W.cx) / W.rx, 2) + Math.pow((v.py - W.cy) / W.ry, 2) < 1, 'the world is in the window ' + JSON.stringify(dir));
+        assert.ok(inRest(S, v, PHONE), 'the world is in an opening a phone sees ' + JSON.stringify(dir) + ': ' + JSON.stringify(v));
         assert.ok(v.rho > 8 && v.rho < 200, 'and big enough to see, never filling it: ' + v.rho.toFixed(1));
-        assert.deepStrictEqual(S.pickView([ours, w], 0, S.SETS.tall), p, 'the same every time');
+        assert.deepStrictEqual(S.pickView([ours, w], 0, PHONE), p, 'the same every time');
     }
     /* a crowded galaxy: never inside or skimming a world */
     let sd = 99; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, ws = [ours];
     for (let i = 0; i < 40; i++) { const d = 75 + rnd() * 500, a = rnd() * 6.283; ws.push({ x: Math.cos(a) * d, y: (rnd() - 0.5) * 120, z: Math.sin(a) * d, r: 6 + rnd() * 40 }); }
-    const p = S.pickView(ws);
+    const p = S.pickView(ws, 0, PHONE);
     ws.forEach(w => assert.ok(Math.hypot(w.x - p.o[0], w.y - p.o[1], w.z - p.o[2]) > w.r + 10, 'clear of every world'));
-    const top = S.pickView(ws, 5);
+    const top = S.pickView(ws, 5, PHONE);
     assert.strictEqual(top.length, 5); assert.ok(top[0].sc >= top[4].sc, 'the list for tuning is best first');
-    assert.deepStrictEqual(S.pickView([ours]).o.length, 3, 'an empty galaxy still gives a place');
+    assert.deepStrictEqual(S.pickView([ours], 0, PHONE).o.length, 3, 'an empty galaxy still gives a place');
 });
 
-/* 6 Dec 2026: a phone shows the middle of his wide picture: its windows there count most */
-test('on a narrow screen the windows it shows count most: the galaxy fills the arch a phone sees, not only the windows off its sides', () => {
-    const S = pickView(), WD = S.SETS.wide, ours = { x: 0, y: 0, z: 0, r: 46 };
-    const inArch = (p, w) => { const v = view(WD, p, w); return v.front && Math.pow((v.px - 965) / 95, 2) + Math.pow((v.py - 300) / 130, 2) < 1; };
-    /* worlds all round: some pose puts one in the middle arch */
+/* a phone shows less of his home at rest than a screen on its side: the openings it shows count most */
+test('on a narrow screen the openings it shows count most: the galaxy fills what a phone sees at rest, not only what a swipe would show', () => {
+    const S = pickView(), ours = { x: 0, y: 0, z: 0, r: 46 };
     let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, ws = [ours];
     for (let i = 0; i < 40; i++) { const d = 75 + rnd() * 500, a = rnd() * 6.283; ws.push({ x: Math.cos(a) * d, y: (rnd() - 0.5) * 120, z: Math.sin(a) * d, r: 6 + rnd() * 40 }); }
-    const wide = S.pickView(ws, 0, WD), narrow = S.pickView(ws, 0, WD, [750, 1200]);
-    const n = p => ws.filter(w => w !== ours && inArch(p, w)).length;
-    assert.ok(n(narrow) >= 1, 'a phone: worlds in the arch it shows (' + n(narrow) + ')');
-    assert.ok(n(narrow) >= n(wide), 'at least as many as the view chosen for the whole picture (' + n(wide) + ')');
-    assert.deepStrictEqual(S.pickView(ws, 0, WD, [0, 1920]), wide, 'a screen that shows every window: the same view as before');
-    assert.ok(hs.includes('const wt = band && (e[0] < band[0] || e[0] > band[1]) ? e[4] * 0.3 : e[4];'), 'the windows off its sides count less for the view at rest (7 Dec 2026: a swipe or a tilt shows them)');
-    assert.ok(hs.includes('if (!(r > 0) || r >= P.w / P.h) return null;') && hs.includes('const half = 0.5 * (r / (P.w / P.h)) / 1.06 * P.w;'), 'the part a resting Home shows, cover-fitted and 6% in');
+    const phone = S.pickView(ws, 0, PHONE), wide = S.pickView(ws, 0, WIDE);
+    const n = p => ws.filter(w => w !== ours && inRest(S, view(p, w), PHONE)).length;
+    assert.ok(n(phone) >= 1, 'a phone: worlds in the openings it shows (' + n(phone) + ')');
+    assert.ok(n(phone) >= n(wide), 'at least as many as the view chosen for a wider screen (' + n(wide) + ')');
+    assert.ok(hs.includes('const v = open(lon, lat) ? (inRest ? 1 : 0.35) : 0;'), 'an opening round about (a swipe or a tilt shows it) counts a third');
+    assert.ok(hs.includes('if (rho > 170 && Math.abs(lon) <= box[0] + rho / 17 && lat >= box[1] - rho / 17 && lat <= box[2] + rho / 17) sc -= 1.5;'), 'a world so close its glass would sweep across the view counts against it');
 });
 
 test('the ride flies through the same galaxy: no painted sky, the galaxy drawn first, the ride on top', () => {
@@ -116,32 +118,28 @@ test('the ride flies through the same galaxy: no painted sky, the galaxy drawn f
     assert.ok(sr.includes('SKY.rt.setSize(2, 2);') && sr.includes('[BL.main, BL.a, BL.b, SKY.rt].forEach(t => t.dispose());'), 'its buffer is not kept while Home is back, and freed with the ride');
 });
 
-test('in his wide picture the galaxy shows through all its windows, and the window view counts each of them', () => {
-    const S = pickView(), WS = S.SETS.wide, P = WS.PIC;
-    assert.deepStrictEqual(WS.WIN.ell.length, 4, 'left window, the arch, beside the arch, the big window on the right');
-    const ours = { x: 0, y: 0, z: 0, r: 46 };
-    for (const e of WS.WIN.ell) {
-        assert.ok(e[0] - e[2] >= WS.WIN.x - 1 && e[0] + e[2] <= WS.WIN.x + WS.WIN.w + 1 && e[1] + e[3] <= WS.WIN.y + WS.WIN.h + 1, 'inside the box the galaxy is drawn for');
-    }
-    /* a world out to one side: the wide view puts it in one of its windows */
-    for (const dir of [[1, 0], [0, 1], [-0.7, -0.7]]) {
-        const w = { x: dir[0] * 220, y: 30, z: dir[1] * 220, r: 24 };
-        const p = S.pickView([ours, w], 0, WS), v = view({ PIC: P }, p, w);
-        assert.ok(Math.hypot(p.o[0], p.o[1], p.o[2]) > 46 + 4, 'outside our bubble');
-        assert.ok(v.front && WS.WIN.ell.some(e => Math.pow((v.px - e[0]) / e[2], 2) + Math.pow((v.py - e[1]) / e[3], 2) < 1), 'in a window ' + JSON.stringify(dir));
-    }
-    assert.notDeepStrictEqual(S.pickView([ours, { x: 220, y: 30, z: 0, r: 24 }], 0, WS), S.pickView([ours, { x: 220, y: 30, z: 0, r: 24 }], 0, S.SETS.tall), 'its own camera and windows, not the tall one\'s');
+test('his home is open to the galaxy through the arch ahead and between the trunks all round, never through his water or stones', () => {
+    const S = pickView();
+    assert.ok(S.open(0, 12) && S.open(0, 2.5) && S.open(0, 40), 'the arch ahead, over his stream, and above');
+    for (let lon = -177.5; lon < 180; lon += 5) assert.ok(!S.open(lon, -7.5) && !S.open(lon, -45), 'never below the horizon: ' + lon);
+    let n = 0, m = 0;
+    for (let lon = -177.5; lon < 180; lon += 5) for (let lat = 2.5; lat < 90; lat += 5) { m++; if (S.open(lon, lat)) n++; }
+    assert.ok(n > m * 0.6 && n < m * 0.97, 'open between the trunks, all round: ' + n + ' of ' + m + ' cells');
+    assert.ok(hs.includes("try { if (a.skyAim) a.skyAim(skyDir(pose, PANO.arch)); } catch (e) { }"), 'the deep sky\'s brightest galaxy in the arch');
 });
 
-test('the ride starts from the picture Home shows, with its camera, portal, her place and walls', () => {
-    assert.ok(sr.includes("function homeSet() { try { const S = W.LowiHomeStream && W.LowiHomeStream.set && W.LowiHomeStream.set(); if (S && S.PIC && S.map) return S; } catch (e) { } return TALL; }"));
-    assert.ok(sr.includes("const PIC = { w: SET.PIC.w, h: SET.PIC.h, f: SET.PIC.f, cx: SET.PIC.cx, cy: SET.PIC.cy, hc: 2.4, za: 35 }, JPX = SET.jpx, JHH = 2.1;"));
-    assert.ok(sr.includes('const PITCH = Math.atan((PIC.cy - SET.PIC.hz) / PIC.f);') && sr.includes('const aim = ray(SET.aim[0], SET.aim[1], V3());') && sr.includes('const hp = Math.atan((PIC.cy - SET.heart) / PIC.f) - PITCH;'));
-    assert.ok(sr.includes('const WALL = SET.wall || { x: .8, a: 2, b: .2 };'), 'the tall picture\'s walls as before; the wide one\'s further out');
-    assert.ok(sr.includes("if (R && (R.R3 !== l.renderer || R.set !== S.name)) { try { R.dispose(); } catch (e) { } R = null; }"), 'the screen turned since the last ride: made again');
-    assert.ok(sr.includes("const src = Object.assign({ stream: HS + S.map, mask: HS + S.mask, flow: HS + S.flow }, SRC), ht = homeTex(S);"), 'that picture\'s own files (its big picture from Home\'s own texture when Home has it)');
-    assert.ok(sr.includes("tp = vUv * pic, du = vec2(768., 1376.) / pic, tu = uv / du;"), 'its shader in that picture\'s pixels, sized like Home\'s');
-    const T = vm.runInNewContext('(' + sr.match(/\nconst TALL = (\{[^\n]*\});\n/)[1] + ')'), HSS = pickView().SETS.tall;
-    for (const k of ['name', 'map', 'mask', 'flow', 'jpx', 'aim', 'heart']) assert.strictEqual(JSON.stringify(T[k]), JSON.stringify(HSS[k]), 'the ride\'s own tall fallback matches Home\'s: ' + k);
-    for (const k of ['w', 'h', 'f', 'cx', 'cy', 'hz']) assert.strictEqual(T.PIC[k], HSS.PIC[k], 'and its camera: ' + k);
+test('the ride starts from Home\'s panorama: the same eye, view and look, her place over his water, and its string along his stream to the arch', () => {
+    assert.ok(sr.includes('const PIC = { hc: SET.eye, za: 37.6 }, JHH = 2.1, HP = .16;'), 'Home\'s eye, 1.6 m over his water; the ledge in the arch 37.6 m ahead');
+    assert.ok(sr.includes('function homeView() { const r = SET.rest(vw, vh); HQ0.setFromAxisAngle(X1, r.pitch); return r; }') && sr.includes('const homeFov = () => 2 * Math.atan(homeView().tanY) * 180 / Math.PI;'), 'Home\'s own view on this screen');
+    assert.ok(sr.includes('JBASE.set(sx(9), 0, -9); JHOME.copy(JBASE); JHOME.y += JHH / 2 + .12;'), 'she floats over his water, nine metres ahead');
+    assert.ok(sr.includes('HT.t0 = SET.time ? SET.time() : 0; HT.u0 = U.time.value;') && sr.includes('picM.material.uniforms.uT.value = HT.t0 + U.time.value - HT.u0;'), 'his water runs on from where Home\'s was');
+    assert.ok(sr.includes("' gl_FragColor = linearToOutputTexel(vec4(lk.rgb * ex, a * fade)); }';") && sr.includes('ex: { value: SET.exp || 1 }'), 'as bright as Home');
+    /* one stream: the ride's curve is Home's (and the one his home was built on) */
+    const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    const g = hs.match(/'float sxs\(float y\)\{ return (.*?); \}',/)[1], r = sr.match(/\nconst sx = y => (.*);\n/)[1];
+    const fg = vm.runInNewContext('(y => ' + g + ')', { sin: Math.sin, smoothstep: sm }), fr = vm.runInNewContext('(y => ' + r + ')', { Math, sstep: sm });
+    for (const y of [-4, 0, 5, 9, 15, 22, 28, 34, 40]) assert.ok(Math.abs(fg(y) - fr(y)) < 1e-12 && Math.abs(fg(y)) < 1.4, 'one stream at ' + y + ' m');
+    assert.ok(sr.includes('yb += DS / Math.hypot(1, sl); x = sx(yb); z = -yb; yaw = Math.atan(sl);'), 'her string lies along his stream, from under her to the arch');
+    assert.ok(sr.includes('C.sp = Math.max(0, pos.findIndex(p => p.z < -PIC.za)) * DS;'), 'past the ledge the cosmos begins');
+    assert.ok(!/homeSet|TALL|JPX|depthOf|picTex|mask|flow\.webp/.test(sr), 'nothing of the flat picture is left');
 });

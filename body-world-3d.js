@@ -328,7 +328,7 @@
             pts.delete(e.pointerId);
             if (pts.size === 0 && start) {
                 clearTimeout(lpT);
-                if (hsDrag) { const h = HS(); try { if (h) h.release(e.timeStamp - lastT < 90 ? vx : 0, 0); } catch (err) { } }
+                if (hsDrag) { const h = HS(), fling = e.timeStamp - lastT < 90; try { if (h) h.release(fling ? vx : 0, fling ? vy : 0); } catch (err) { } }
                 if (lpFired) { lpFired = false; }
                 else if (moved < 10 && e.type === 'pointerup' && e.timeStamp - start.t < 450) {
                     const r = el.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;

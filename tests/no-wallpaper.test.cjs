@@ -13,7 +13,7 @@ const shipped = () => fs.readdirSync(root).filter(f => /\.(js|css|html|webmanife
 /* Dec 6 2026 (Emmanuel: "Okay, I like it. You can now update my app, my actual app"; DECISIONS.md): his own stream picture is
    Home. It is the one picture allowed as a background: only behind Home, only in body-world-3d.css (the still version for phones
    without the 3D world; with it, home-stream.js draws it alive). The Oct 16 spirit-world wallpaper stays gone everywhere. */
-const HOME_STREAM = { file: 'body-world-3d.css', url: 'url(home-stream/stream-wide-hd.webp)' };   /* his wide one, sharp, on every screen (6 Dec 2026) */
+const HOME_STREAM = { file: 'body-world-3d.css', url: 'url(home-stream/home-still.webp)' };   /* his home in 3D as one still picture, on every screen (7 Dec 2026) */
 
 test('no spirit-world picture files and no reference to them in shipped code', () => {
     const dir = path.join(root, 'spirit');
@@ -37,12 +37,12 @@ test('no raster wallpaper: no url(...png/jpg/webp) backgrounds in the app CSS, i
 
 test('the one picture background is Emmanuel\'s stream, still, behind Home without the 3D world', () => {
     const css = read(HOME_STREAM.file);
-    assert.strictEqual(css.split(HOME_STREAM.url).length - 1, 1, 'his stream is named once, the same on every screen');
-    assert.ok(!css.includes('url(home-stream/stream.jpg)') && !css.includes('stream-wide.jpg'), 'no second still picture');
-    assert.match(css, /html\.spirit-app\.bw3-off body #tab-home#tab-home#tab-home \{\s*background: #04080f url\(home-stream\/stream-wide-hd\.webp\) center 45% \/ cover no-repeat;\s*\}/, 'only behind Home, only without the 3D world');
-    assert.ok(fs.existsSync(path.join(root, 'home-stream', 'stream-wide-hd.webp')) && fs.existsSync(path.join(root, 'home-stream', 'stream.jpg')), 'the picture ships, and the tall one that stands in');
+    assert.strictEqual(css.split(HOME_STREAM.url).length - 1, 1, 'his home is named once, the same on every screen');
+    assert.ok(!css.includes('url(home-stream/stream.jpg)') && !css.includes('stream-wide'), 'no second still picture');
+    assert.match(css, /html\.spirit-app\.bw3-off body #tab-home#tab-home#tab-home \{\s*background: #04080f url\(home-stream\/home-still\.webp\) center 45% \/ cover no-repeat;\s*\}/, 'only behind Home, only without the 3D world');
+    assert.ok(fs.existsSync(path.join(root, 'home-stream', 'home-still.webp')), 'the picture ships');
     const js = read('home-stream.js');
-    assert.ok(js.includes("map: 'stream-wide-hd.webp'") && js.includes("'stream.jpg'") && !/metabolic-spirit-world|spirit\//.test(js), 'the live Home draws his stream, never the old spirit-world picture');
+    assert.ok(js.includes("front: 'home-front.webp'") && js.includes("round: 'home-round.webp'") && !/metabolic-spirit-world|spirit\//.test(js), 'the live Home draws his home in 3D, never the old spirit-world picture');
 });
 
 test('Community spirit layer is only the readability veil over the live world', () => {

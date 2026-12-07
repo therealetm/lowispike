@@ -1,8 +1,10 @@
 'use strict';
-/* Dec 6 2026 (Emmanuel: "Okay, I like it. You can now update my app, my actual app"). Home is his stream picture, alive: the
-   water flows forward (away from you, into the window) along the stream's own curve, the rocks stay still. home-stream.js draws it
-   into the 3D world's own scene; the scene itself stays picture-free and is only told how much of it is covered (setCover).
-   Pinching out uncovers the bloodstream, its places and the galaxy exactly as before. */
+/* Dec 6 2026 (Emmanuel: "Okay, I like it. You can now update my app, my actual app"). Home is his stream, alive. Dec 7 2026 (Emmanuel:
+   "Can't you use code or something else to just recreate the environment so that the quality is just perfect? ... Maybe recreate the
+   whole thing in 3D", and "I should be able to swipe, to tilt to the left, to the right, to see what's on the other side"): his
+   painting rebuilt as a real place (tools/home3d, path traced in Blender) and seen from beside Misty the whole way round, as a
+   panorama with its depth. home-stream.js draws it into the 3D world's own scene; the scene itself stays picture-free and is only
+   told how much of it is covered (setCover). Pinching out uncovers the bloodstream, its places and the galaxy exactly as before. */
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -11,6 +13,17 @@ const vm = require('vm');
 const root = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 const sc = read('body-world-3d-scene.js'), bw = read('body-world-3d.js'), hs = read('home-stream.js');
+const PANO = ['home-front.webp', 'home-front-aux.webp', 'home-round.webp', 'home-round-aux.webp'];
+/* a WebP's own size, from its header (lossy, lossless or extended) */
+function webpSize(f) {
+    const b = fs.readFileSync(path.join(root, 'home-stream', f));
+    assert.ok(b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP', f + ' is a WebP');
+    const k = b.toString('latin1', 12, 16);
+    if (k === 'VP8X') return [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)];
+    if (k === 'VP8L') { const v = b.readUInt32LE(21); return [1 + (v & 0x3fff), 1 + ((v >> 14) & 0x3fff)]; }
+    if (k === 'VP8 ') return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
+    return [0, 0];
+}
 
 test('the scene draws no picture: it only hears how much is covered, hides the solid cells under it and never taps a hidden place', () => {
     assert.match(sc, /function setCover\(k\) \{ coverK = Math\.max\(0, Math\.min\(1, \+k \|\| 0\)\); \}/);
@@ -23,32 +36,39 @@ test('the scene draws no picture: it only hears how much is covered, hides the s
     assert.match(bw, /api\.coverLook = \(\) =>/);
 });
 
-test('his water flows forward along the stream, inside the stream only, in one full-screen quad of the same WebGL', () => {
-    assert.ok(hs.includes('vec2 dir = (fl.rg * 2. - 1.) * vec2(-1., .558);'), 'flow map direction: forward, into the window');
-    assert.ok(hs.includes("vec2 g = vec2(tu.x * 4., tu.y * 2.2 - uT * .23);"), 'the shimmer runs forward too');
-    assert.ok(hs.includes("'  vec2 du = vec2(768., 1376.) / uPx, tu = uv / du;',") && hs.includes('vec2 sp = (.003 + .045 * pow(1. - uv.y, 2.)) * 1.35 * du;'), 'sizes in the tall picture\'s pixels: either picture\'s water runs and ripples the same on screen (7 Dec 2026: a quarter slower, the water of a light world)');
-    assert.ok(hs.includes('TG(map, uv - dir * sp * f0 * wm + rp)') && hs.includes('fw = abs(1. - 2. * f0)'), 'two crossfaded phases, only where the water is (wm)');
+test('his water flows forward along his stream, away from you into the arch, only where his water is, in one full-screen quad of the same WebGL', () => {
+    assert.ok(hs.includes("'float sxs(float y){ return (.9 * sin(.17 * y + .3) + .4 * sin(.43 * y - .9)) * (1. - smoothstep(22., 34., y)); }',"), 'the middle of his stream, as it was built (home3d.py sx)');
+    assert.ok(hs.includes("vec3 fd = normalize(vec3(sxs(yb + .5) - sxs(yb - .5), 0., -1.))"), 'it runs along the stream\'s own curve, away from you');
+    assert.ok(hs.includes("float dy = min(d.y, -.01); vec3 P = d * (uEye / -dy);"), 'each point of the water found on its plane, under the eye');
+    assert.ok(hs.includes("vec3 c = mix(panoC(ll(normalize(P - fd * sp * f0 + o))).rgb, panoC(ll(normalize(P - fd * sp * f1 + o))).rgb, fw);") && hs.includes('fw = abs(1. - 2. * f0)'), 'two crossfaded phases: it runs on, never stretching');
+    assert.ok(hs.includes("wa *= step(d.y, -.01); if (wa < .01) return c0;"), 'only his water moves (the stones, trunks and veins stay still)');
+    assert.ok(hs.includes("sp = clamp(rho * .06, .05, 2.5) * uFlow"), 'in metres on the water: near and far run alike');
     assert.ok(hs.includes("mesh.renderOrder = -50") && hs.includes('depthTest: false, depthWrite: false'), 'under every glass bubble and Misty');
     assert.ok(!/getContext|createElement\(['"]canvas/.test(hs), 'no second canvas or WebGL context');
-    assert.ok(hs.includes("const calm = calmLv();") && hs.includes("if (calm < 2) T = (T + d) % LOOP;"), 'Calm 2+ stops the water');
+    assert.ok(hs.includes("const calm = calmLv();") && hs.includes("if (calm < 2) T = (T + d) % LOOP;") && hs.includes('U.uDrop.value = still ? 0 : 1; U.uFlow.value = still ? 0 : 1;'), 'Calm 2+ stops the water, the lights and the drops');
     for (const c of ['wh-away', 'bwr-in', 'bwr-warping', 'mf-on', 'wh-padfly', 'mf-galaxy']) assert.ok(hs.includes("c.contains('" + c + "')"), 'not drawn: ' + c);
 });
 
-test('it loads once, after the world modules, and its art is cached for offline and kept small', () => {
+test('it loads once, after the world modules; its panorama is cached for offline when used, its ripple ahead, and all of it kept small', () => {
     const html = read('index.html');
     const tags = html.match(/<script src="home-stream\.js\?v=[0-9-]+"><\/script>/g) || [];
     assert.strictEqual(tags.length, 1);
     assert.ok(html.indexOf('<script src="living-bubbles.js?v=') < html.indexOf('<script src="home-stream.js?v='));
-    const sw = read('sw.js');
-    const files = ['stream.jpg', 'mask.webp', 'flow.webp', 'ripple.webp'];
-    assert.ok(sw.includes('"home-stream.js"'));
+    const sw = read('sw.js'), on = sw.match(/const ON_USE = \[[^\]]*\]/)[0], st = sw.match(/const STATIC = \[[^\]]*\]/)[0];
+    assert.ok(sw.includes('"home-stream.js"') && st.includes('"home-stream/ripple.webp"'), 'the code and its small ripple ahead');
     let total = 0;
-    for (const f of files) {
-        assert.ok(sw.includes('"home-stream/' + f + '"'), 'precached ' + f);
+    for (const f of PANO.concat(['home-still.webp'])) {
+        assert.ok(on.includes('"home-stream/' + f + '"'), 'cached on use: ' + f);
+        assert.ok(!st.includes('"home-stream/' + f + '"'), 'never downloaded twice (Home asks for it at once): ' + f);
         const n = fs.statSync(path.join(root, 'home-stream', f)).size; total += n;
-        assert.ok(n > 1000, f + ' is a real file');
+        assert.ok(n > 10000, f + ' is a real file');
     }
-    assert.ok(total < 600 * 1024, 'all four under 600 KB: ' + total);
+    assert.ok(total < 1900 * 1024, 'the panorama and its still picture under 1.9 MB: ' + total);
+    assert.ok(sw.includes('|| ON_USE.some(s => url.pathname.endsWith("/" + s))'), 'the fetch handler keeps them');
+    for (const f of ['mask.webp', 'mask-wide.webp', 'flow.webp', 'flow-wide.webp', 'depth-wide.webp']) {
+        assert.ok(!fs.existsSync(path.join(root, 'home-stream', f)), 'the flat picture\'s maps are gone: ' + f);
+        assert.ok(!sw.includes('home-stream/' + f), 'and not cached: ' + f);
+    }
 });
 
 /* a small fake world: the real home-stream.js runs against it, frame by frame */
@@ -56,17 +76,22 @@ function run(o = {}) {
     let now = 0, cover = -1;
     const frames = [], cls = new Set(), asked = [], scr = { w: o.w || 390, h: o.h || 844 };
     class Img { constructor() { this.complete = false; this.naturalWidth = 0; } set src(v) { this._src = v; asked.push(v); const bad = o.bad && o.bad.test(v); Promise.resolve().then(() => { if (bad) { if (this.onerror) this.onerror(); return; } this.complete = true; this.naturalWidth = 8; if (this.onload) this.onload(); }); } }
-    class V2 { constructor() { this.x = 0; this.y = 0; } set(x, y) { this.x = x; this.y = y; return this; } }
+    class V2 { constructor(x = 0, y = 0) { this.x = x; this.y = y; } set(x, y) { this.x = x; this.y = y; return this; } }
+    class V3 { constructor(x = 0, y = 0, z = 0) { this.x = x; this.y = y; this.z = z; } set(x, y, z) { this.x = x; this.y = y; this.z = z; return this; } }
+    class V4 { constructor(x = 0, y = 0, z = 0, w = 0) { this.x = x; this.y = y; this.z = z; this.w = w; } }
+    class M3 { constructor() { this.e = [1, 0, 0, 0, 1, 0, 0, 0, 1]; } set(...a) { this.e = a; return this; } }
     const THREE = {
-        SRGBColorSpace: 'srgb', NoColorSpace: '', MirroredRepeatWrapping: 1002,
+        SRGBColorSpace: 'srgb', NoColorSpace: '', MirroredRepeatWrapping: 1002, LinearFilter: 1006,
         Texture: class { constructor(im) { this.image = im; this.needsUpdate = false; } },
         ShaderMaterial: class { constructor(o) { Object.assign(this, o); } },
-        PlaneGeometry: class { }, Vector2: V2,
+        PlaneGeometry: class { }, Vector2: V2, Vector3: V3, Vector4: V4, Matrix3: M3,
         Mesh: class { constructor(g, m) { this.geometry = g; this.material = m; this.visible = true; this.parent = null; } }
     };
     const scene = { kids: [], add(m) { m.parent = this; this.kids.push(m); }, remove(m) { m.parent = null; this.kids = this.kids.filter(x => x !== m); } };
     const rig = { mode: 'home', dist: 13.94, homeRest: 13.94, homeDist: 9.96, yaw: 0, gy: 0 };
-    const api = { ready: true, THREE, scene, rig, onFrame(fn) { frames.push(fn); return () => {}; }, renderer: { getSize(v) { v.x = scr.w; v.y = scr.h; return v; } }, setCover(k) { cover = k; } };
+    const renderer = { getSize(v) { v.x = scr.w; v.y = scr.h; return v; } };
+    if (o.maxTex) renderer.capabilities = { maxTextureSize: o.maxTex };
+    const api = { ready: true, THREE, scene, rig, onFrame(fn) { frames.push(fn); return () => {}; }, renderer, setCover(k) { cover = k; } };
     const ls = {}, win = { LowiWorld3D: api, innerWidth: scr.w, innerHeight: scr.h, DeviceOrientationEvent: function () { },
         addEventListener(t, f) { (ls[t] = ls[t] || []).push(f); }, removeEventListener(t, f) { ls[t] = (ls[t] || []).filter(x => x !== f); } };
     if (o.calm) win.LowiGalaxyStill = { level: () => o.calm };
@@ -74,16 +99,17 @@ function run(o = {}) {
     const ctx = { window: win, document: { documentElement: { classList: { contains: c => cls.has(c) } } }, Image: Img, performance: { now: () => now }, Math };
     vm.runInNewContext(hs, ctx);
     const tick = (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) { now += dt * 1000; frames.forEach(fn => fn(dt, now)); } };
-    return { win, rig, cls, scene, tick, scr, asked, orient, ls, cover: () => cover, look: () => win.LowiHomeStream.look(), hs: () => win.LowiHomeStream, wait: ms => { now += ms; } };
+    return { win, rig, cls, scene, tick, scr, asked, orient, ls, cover: () => cover, look: () => win.LowiHomeStream.look(), hs: () => win.LowiHomeStream, U: () => scene.kids[0].material.uniforms, wait: ms => { now += ms; } };
 }
+const flush = () => new Promise(r => setTimeout(r, 0));
 
-test('Home opens on the picture at once, a pinch out fades it to the bloodstream and back, and it is never over a place or the galaxy', async () => {
+test('Home opens on his home at once, a pinch out fades it to the bloodstream and back, and it is never over a place or the galaxy', async () => {
     const w = run();
     assert.strictEqual(w.scene.kids.length, 1, 'one quad in the world\'s scene');
     w.tick(1); assert.strictEqual(w.look().on, false, 'nothing before the art is there');
-    await new Promise(r => setTimeout(r, 0));
+    await flush();
     w.tick(1);
-    assert.deepStrictEqual([w.look().on, w.look().k, w.look().loaded, w.cover()], [true, 1, 5, 1], 'whole at once, no fade-in (picture, mask, flow, depth, ripples)');
+    assert.deepStrictEqual([w.look().on, w.look().k, w.look().loaded, w.cover()], [true, 1, 5, 1], 'whole at once, no fade-in (its four pictures and the ripples)');
     w.rig.dist = 13.94 * 2.2; w.tick(60);
     assert.deepStrictEqual([w.look().on, w.cover()], [false, 0], 'pinched out: the bloodstream, its places and the galaxy are back');
     w.rig.dist = 13.94; w.tick(60);
@@ -96,27 +122,23 @@ test('Home opens on the picture at once, a pinch out fades it to the bloodstream
     const t0 = w.look().t; w.rig.mode = 'home'; w.tick(30); assert.ok(w.look().t > t0, 'the water runs');
 });
 
-/* 6 Dec 2026 (Emmanuel: "the iPad version is missing, so I sent you an image for the iPad ... You figure it out"); the same evening
-   he sent it upscaled ("I really want it to be of high quality ... Even the iPhone version should use this image") */
-test('his wide picture on every screen, phone and iPad, with its own files, camera and windows; one that cannot load gives way to the tall one', async () => {
-    const flush = () => new Promise(r => setTimeout(r, 0));
+test('one panorama on every screen, phone or iPad, upright or on its side, fitted to it; one that cannot load, or a graphics card too small for it, leaves the bloodstream world', async () => {
     const ph = run(); await flush(); ph.tick(1);
-    assert.strictEqual(ph.look().set, 'wide', 'a phone: his wide picture too');
-    assert.deepStrictEqual(ph.asked.filter(u => /-wide/.test(u)).sort(), ['home-stream/depth-wide.webp', 'home-stream/flow-wide.webp', 'home-stream/mask-wide.webp', 'home-stream/stream-wide-hd.webp'], 'asked for at once');
-    assert.ok(!ph.asked.includes('home-stream/stream.jpg'), 'never the tall one, while the wide one loads');
-    assert.deepStrictEqual([ph.look().on, ph.look().k, ph.look().loaded, ph.cover()], [true, 1, 5, 1], 'whole at once, no fade-in');
-    const pad = run({ w: 1180, h: 820 });
-    await flush(); pad.tick(1);
-    assert.deepStrictEqual([pad.look().set, pad.look().on, pad.look().k, pad.look().loaded, pad.cover()], ['wide', true, 1, 5, 1], 'an iPad on its side: the same');
-    const S = pad.win.LowiHomeStream.set();
-    assert.deepStrictEqual([S.name, S.PIC.w, S.PIC.h, S.map], ['wide', 1920, 1072, 'stream-wide-hd.webp'], 'the ride reads the picture on screen; its camera and windows stay in the 1920 frame (the sharp one is the same picture, twice the size)');
-    pad.scr.w = 820; pad.scr.h = 1180; pad.tick(1); await flush(); pad.tick(1);
-    assert.strictEqual(pad.look().set, 'wide', 'turned upright: still his wide one');
-    assert.ok(!pad.asked.includes('home-stream/stream.jpg'), 'and the tall one is never fetched');
-    const off = run({ bad: /-wide/ }); await flush(); off.tick(1); await flush(); off.tick(1);
-    assert.deepStrictEqual([off.look().set, off.look().on], ['tall', true], 'a wide picture that cannot load gives way to the tall one');
-    const flat = run({ bad: /depth-wide/ }); await flush(); flat.tick(1); await flush(); flat.tick(1);
-    assert.deepStrictEqual([flat.look().set, flat.look().on, flat.look().depth], ['wide', true, 0], 'without its depth it still shows, flat as before');
+    assert.deepStrictEqual(ph.asked.filter(u => /home-(front|round)/.test(u)).sort(), PANO.map(f => 'home-stream/' + f).sort(), 'its four pictures, asked for at once');
+    assert.ok(!ph.asked.some(u => /stream\.jpg|stream-wide|home-still/.test(u)), 'never a flat picture (the still one is only CSS, without the 3D world)');
+    assert.deepStrictEqual([ph.look().set, ph.look().on, ph.look().depth], ['pano', true, 1]);
+    const rest = ph.hs().rest, deg = Math.PI / 180;
+    const p = rest(390, 844), l = rest(844, 390), pad = rest(1180, 820);
+    assert.ok(Math.abs(Math.atan(p.tanY) / deg - 35) < 1e-9 && p.pitch === -5 * deg, 'a phone: 70 degrees top to bottom, a little down (the stream below, the arch above her)');
+    assert.ok(Math.abs(Math.atan(l.tanX) / deg - 41) < 1e-9 && l.pitch === -2 * deg && l.tanY < l.tanX, 'on its side: 82 across, nearly level');
+    assert.ok(Math.abs(pad.tanX / pad.tanY - 1180 / 820) < 1e-9, 'never stretched');
+    const U = ph.U();
+    assert.strictEqual(U.uBand.value.x, -80 * deg, 'the sharp band\'s place, in radians');
+    assert.deepStrictEqual([U.tF.value.colorSpace, U.tFA.value.colorSpace, U.tR.value.minFilter, U.tF.value.generateMipmaps], ['srgb', '', 1006, false], 'colour in sRGB, its passes as data; no smaller copies (it is only ever seen about its own size or larger)');
+    const off = run({ bad: /home-front\.webp/ }); await flush(); off.tick(1); await flush(); off.tick(5);
+    assert.deepStrictEqual([off.look().on, off.cover(), off.hs().pano()], [false, 0, null], 'a picture that cannot load: the bloodstream world, as before there was one');
+    const small = run({ maxTex: 2048 }); await flush(); small.tick(5);
+    assert.deepStrictEqual([small.look().on, small.cover()], [false, 0], 'a graphics card that cannot hold its 3840 pixels: the same');
 });
 
 /* 7 Dec 2026 (Emmanuel: "the tilt is not perfect. Try tilting it multiple times, to the left or the right, and then fix it until the tilt
@@ -134,114 +156,130 @@ test('the tilt reads gravity only: tipped left is left in every pose, upright an
     assert.ok(t(0, 20, 0, 90).h < -0.3 && Math.abs(t(0, 0, 20, 90).h) < 1e-9, 'in landscape the screen\'s left is what counts');
 });
 
-test('tipping the phone looks round his picture, the same every time, and comes back to the middle held still; the ride starts from the middle', async () => {
-    const flush = () => new Promise(r => setTimeout(r, 0));
+test('tipping the phone looks round his home, the same every time, and comes back ahead held still; the ride starts from there', async () => {
     const ph = run(); await flush(); ph.tick(1);
-    const U = ph.scene.kids[0].material.uniforms, room = ph.look().room;
-    assert.ok(room > 0.35 && room < 0.4, 'a phone: about three screens of his picture (' + room + ')');
-    const hold = (b, g, n) => { for (let i = 0; i < n; i++) { ph.orient(b, g); ph.tick(1); } };
-    hold(60, 0, 30); assert.ok(Math.abs(ph.look().pan) < 0.005 && ph.look().tilt === 'on', 'held still: the middle');
+    const U = ph.U(), hold = (b, g, n) => { for (let i = 0; i < n; i++) { ph.orient(b, g); ph.tick(1); } };
+    hold(60, 0, 30); assert.ok(Math.abs(ph.look().yaw) < 0.005 && ph.look().tilt === 'on', 'held still: ahead');
     for (let k = 0; k < 3; k++) {
-        hold(60, -20, 30); assert.ok(ph.look().pan < -0.2, 'tipped left: its left (' + ph.look().pan + ')');
-        hold(60, 20, 30); assert.ok(ph.look().pan > 0.2, 'tipped right: its right (' + ph.look().pan + ')');
+        hold(60, -20, 30); assert.ok(ph.look().yaw < -0.2, 'tipped left: it looks left (' + ph.look().yaw + ')');
+        hold(60, 20, 30); assert.ok(ph.look().yaw > 0.2, 'tipped right: it looks right (' + ph.look().yaw + ')');
     }
-    hold(60, -60, 30); assert.ok(ph.look().pan < -room * 0.9 && U.uPan.value.x >= -room - 1e-9, 'far: its side, never past its edge');
-    assert.ok(ph.look().par[0] > 0.02, 'and the near rocks slide past the far ones');
-    hold(60, 0, 60); assert.ok(Math.abs(ph.look().pan) < 0.03, 'back level: the middle');
-    hold(60, -20, 30); const p0 = ph.look().pan; hold(60, -20, 30 * 20);
-    assert.ok(Math.abs(ph.look().pan) < Math.abs(p0) * 0.2, 'held still tipped: the middle comes back by itself (' + p0 + ' -> ' + ph.look().pan + ')');
+    assert.ok(U.uF.value.x > 0.2, 'the view turns with it');
+    hold(60, -20, 30); assert.ok(ph.look().par[0] < -0.02, 'and leans that way a little: the near stones pass over the far ones (' + ph.look().par[0] + ')');
+    hold(60, 0, 60); assert.ok(Math.abs(ph.look().yaw) < 0.03, 'back level: ahead');
+    hold(60, -20, 30); const y0 = ph.look().yaw; hold(60, -20, 30 * 20);
+    assert.ok(Math.abs(ph.look().yaw) < Math.abs(y0) * 0.2, 'held still tipped: it comes back ahead by itself (' + y0 + ' -> ' + ph.look().yaw + ')');
     hold(60, 0, 30 * 20); hold(60, 20, 30);
     assert.strictEqual(ph.hs().center(), 400, 'a tap to ride: it needs a moment to glide back');
     ph.tick(12);
-    assert.ok(Math.abs(ph.look().pan) < 0.01, 'in the middle within that moment (' + ph.look().pan + ')');
+    assert.ok(Math.abs(ph.look().yaw) < 0.01, 'ahead within that moment (' + ph.look().yaw + ')');
     ph.cls.add('lr-on'); hold(60, 20, 90);
-    assert.ok(Math.abs(ph.look().pan) < 0.001, 'and it stays there while she rides');
+    assert.ok(Math.abs(ph.look().yaw) < 0.001, 'and it stays there while she rides');
     ph.cls.delete('lr-on'); hold(60, 20, 30); hold(60, -20, 30);
-    assert.ok(ph.look().pan < -0.2, 'back home: it follows the phone again');
+    assert.ok(ph.look().yaw < -0.2, 'back home: it follows the phone again');
     const calm = run({ calm: 2 }); await flush(); calm.tick(1);
     for (let i = 0; i < 30; i++) { calm.orient(60, -30); calm.tick(1); }
-    const CU = calm.scene.kids[0].material.uniforms;
-    assert.deepStrictEqual([calm.look().pan, (calm.ls.deviceorientation || []).length, CU.uDrop.value, CU.uDol.value], [0, 0, 0, 0], 'Calm 2+: no tilt (not even listened to), no drops, no breath');
+    const CU = calm.U();
+    assert.deepStrictEqual([calm.look().yaw, (calm.ls.deviceorientation || []).length, CU.uDrop.value, CU.uFlow.value, calm.look().par[2]], [0, 0, 0, 0, 0], 'Calm 2+: no tilt (not even listened to), no drops, the water still, no breath');
 });
 
-test('a swipe on the picture looks round it with a fling and a soft stop at its sides; a bubble or the galaxy never', async () => {
-    const flush = () => new Promise(r => setTimeout(r, 0));
+test('a swipe looks all the way round, and up and down to a soft stop, with a fling that glides on; a bubble or the galaxy never', async () => {
     const ph = run(); await flush(); ph.tick(2);
-    const H = ph.hs(), room = ph.look().room;
-    assert.strictEqual(H.wants(), true, 'Home shows his picture: a swipe is his');
+    const H = ph.hs(), f = 844 / 2 / Math.tan(35 * Math.PI / 180);
+    assert.strictEqual(H.wants(), true, 'Home shows his home: a swipe is his');
     for (let i = 0; i < 10; i++) { H.drag(-20, 0); ph.tick(1); }
-    const pw = 390 * 1.06 / ((390 / 844) / (1920 / 1072));
-    assert.ok(Math.abs(ph.look().look - 200 / pw) < 0.01, 'the picture follows the finger (' + ph.look().look + ')');
+    assert.ok(Math.abs(ph.look().look - 200 / f) < 0.01, 'it follows the finger: dragged left, it turns right (' + ph.look().look + ')');
+    for (let i = 0; i < 40; i++) { H.drag(-f * Math.PI / 40, 0); ph.tick(1); }
+    assert.ok(Math.abs(Math.abs(ph.look().look) - Math.PI + 200 / f) < 0.02, 'half way round: behind you (' + ph.look().look + ')');
+    for (let i = 0; i < 40; i++) { H.drag(-f * Math.PI / 40, 0); ph.tick(1); }
+    assert.ok(Math.abs(ph.look().look - 200 / f) < 0.02, 'all the way round, and on (' + ph.look().look + ')');
     H.release(-25, 0); ph.tick(4); const a = ph.look().look; ph.tick(20);
     assert.ok(ph.look().look > a + 0.02, 'let go moving: it glides on');
-    ph.tick(200); const b = ph.look().look; ph.tick(30);
-    assert.ok(Math.abs(ph.look().look - b) < 0.005 && b <= room + 0.005, 'and slows to a stop, never past a side (' + b + ')');
-    for (let i = 0; i < 20; i++) { H.drag(-60, 0); ph.tick(1); }
-    assert.ok(ph.look().look > room && ph.look().pan <= room, 'pulled past a side: it gives a little');
+    ph.tick(300); const b = ph.look().look; ph.tick(30);
+    assert.ok(Math.abs(ph.look().look - b) < 0.005, 'and slows to a stop');
+    for (let i = 0; i < 40; i++) { H.drag(0, 30); ph.tick(1); }
+    const up = ph.look().pitch;
+    assert.ok(up > 45 * Math.PI / 180 && up < 60 * Math.PI / 180, 'pulled up past the top: it gives a little (' + up + ')');
     H.release(0, 0); ph.tick(60);
-    assert.ok(Math.abs(ph.look().look - room) < 0.005, 'and springs back to the side');
+    assert.ok(Math.abs(ph.look().pitch - 45 * Math.PI / 180) < 0.01, 'and springs back to it (' + ph.look().pitch + ')');
+    for (let i = 0; i < 60; i++) { H.drag(0, -30); ph.tick(1); } H.release(0, 0); ph.tick(60);
+    assert.ok(Math.abs(ph.look().pitch + 50 * Math.PI / 180) < 0.01, 'down to 50 degrees below the horizon, no further (' + ph.look().pitch + ')');
     ph.cls.add('wh-away'); ph.tick(60);
     assert.strictEqual(H.wants(), false, 'away in a place: the world takes the swipe');
     ph.cls.delete('wh-away'); ph.tick(1);
-    assert.strictEqual(ph.look().look, 0, 'back on Home: the middle again');
+    assert.deepStrictEqual([ph.look().look, ph.look().lookUp], [0, 0], 'back on Home: ahead again');
     ph.tick(2); for (let i = 0; i < 5; i++) { H.drag(-40, 0); ph.tick(1); } H.release(0, 0);
     ph.wait(5000); ph.tick(1);
-    assert.strictEqual(ph.look().look, 0, 'back from the ride (no frames for a while): the middle again');
+    assert.strictEqual(ph.look().look, 0, 'back from the ride (no frames for a while): ahead again');
     assert.ok(bw.includes("if (hsDrag === null) { const h = HS(); hsDrag = !!(h && h.wants()); }") && bw.includes('if (hsDrag) { const h = HS(); if (h) h.drag(dx, dy); } else world.drag(dx, dy);'), 'body-world-3d.js hands a Home swipe over, decided once per swipe');
-    assert.ok(bw.includes('if (hsDrag) { const h = HS(); try { if (h) h.release(e.timeStamp - lastT < 90 ? vx : 0, 0); } catch (err) { } }'), 'every swipe ends with a release (the fling only if the finger was still moving)');
+    assert.ok(bw.includes('if (hsDrag) { const h = HS(), fling = e.timeStamp - lastT < 90; try { if (h) h.release(fling ? vx : 0, fling ? vy : 0); } catch (err) { } }'), 'every swipe ends with a release, flung round and up or down (only if the finger was still moving)');
     assert.ok(hs.includes("touchPic = !!(c && e.touches && e.touches.length === 1 && e.target === c && wants());") && hs.includes("D.addEventListener('touchend', () => { if (touchPic) { touchPic = false; tiltAsk(); } }"), 'an iPhone asks for motion on a touch of the picture itself, never on a bubble');
     assert.ok(hs.includes("const was = said(); if (was === 'no2') return;") && hs.includes("say(TL.ok ? 'yes' : was === 'no' ? 'no2' : 'no');"), 'after two no answers it is never asked again');
 });
 
-test('his home has depth: the nearest point lands on each pixel, the galaxy is farthest, in the rock\'s shade; drops float off his water', () => {
-    assert.ok(hs.includes("dep: 'depth-wide.webp'") && hs.includes("float dp(vec2 u){ return mix(uD0, texture2D(dep, u).r, uHasD); }"), 'his picture\'s depth');
-    assert.ok(hs.includes("for (int i = 1; i <= 10; i++) { float s = 1. - float(i) * .1; vec2 qi = uv0 - Po * (s - uD0); float fi = dp(qi) - s;"), 'a march from near to far');
-    assert.ok(hs.includes("vec2 uf = uv0 + Po * uD0,"), 'the galaxy moves as the farthest thing');
-    assert.ok(hs.includes("vec2 Po = uPar + (vS - .5) * uDol, uv = uv0;") && hs.includes('U.uDol.value = still ? 0 : 0.022 * Math.sin(T * 0.35);'), 'a slow breath opens the depth');
-    assert.ok(hs.includes("'      if (texture2D(flow, bu).b < .6) continue;',") && hs.includes("life = 6.5 + 5. * r2"), 'drops only from his water, slow (6.5 to 11.5 s a hop)');
-    const b = fs.readFileSync(path.join(root, 'home-stream', 'depth-wide.webp'));
-    assert.ok(b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP' && b.length < 100 * 1024, 'a small WebP: ' + b.length);
-    assert.ok(read('sw.js').match(/const ON_USE = \[[^\]]*\]/)[0].includes('"home-stream/depth-wide.webp"'), 'cached on use');
-    const S = run().hs().SETS.wide, d = run().hs().skyDir(S, { psi: 0 }, [S.PIC.cx, S.PIC.hz]), n = Math.hypot(d[0], d[1], d[2]);
-    assert.ok(Math.abs(d[0] / n) < 1e-9 && Math.abs(d[1] / n) < 1e-9 && d[2] / n < -0.999, 'the middle of his horizon looks straight ahead');
-    assert.ok(sc.includes('function skyAim(dir)') && sc.includes('sky: skyDraw, skyAim, skyWorlds,') && bw.includes('api.skyAim = dir =>'), 'the deep sky\'s brightest galaxy is turned into his middle window');
-    assert.ok(sc.includes('C.sky.set(1, false);'), 'his window is part of his painting: in colour, Dark mode too');
+test('his home has depth: each ray finds the first thing it passes behind, the galaxy farthest of all; it breathes; drops float off his water', () => {
+    assert.ok(hs.includes("'float panoD(float b){ return b > .998 ? 1e4 : .5 * exp(b * 5.7262); }',"), 'how far, from its log depth pass (0.5 m to 150 m); the galaxy farthest');
+    assert.ok(hs.includes("'    for (int i = 1; i <= 10; i++) {',") && hs.includes("float t = 1. / max(1.6667 * (1. - float(i) * .1), .0025); vec3 p = uEo + dir * t;"), 'followed from near to far in even steps of nearness');
+    assert.ok(hs.includes("if (f >= 0.) { hd = normalize(mix(pp, p, fp / min(fp - f, -1e-4))); hit = true; break; }") && hs.includes('if (!hit) hd = normalize(uEo + dir * 400.);'), 'to the first place it passes behind what the panorama saw there');
+    assert.ok(hs.includes('const ex = still ? 0 : 0.07 * clamp(ty / 0.6, -1, 1), ey = still ? 0 : 0.03 * clamp(tp / 0.4, -1, 1), ez = still ? 0 : 0.035 * Math.sin(T * 0.35);'), 'a look to the side leans you that way, a slow breath in and out');
+    assert.ok(hs.includes("if (rho < 1.3 || panoA(ll(normalize(base))).r < .6) continue;") && hs.includes("life = 6.5 + 5. * r2"), 'drops only from his water, slow (6.5 to 11.5 s a hop), never at your feet');
+    for (const f of ['home-front-aux.webp', 'home-round-aux.webp']) assert.ok(fs.statSync(path.join(root, 'home-stream', f)).size < 300 * 1024, f + ' is small');
+    const H = run().hs(), d = H.skyDir({ psi: 0 }, [0, 0]), a = H.skyDir({ psi: 0 }, H.PANO.arch);
+    assert.ok(Math.abs(d[0]) < 1e-9 && Math.abs(d[1]) < 1e-9 && d[2] < -0.999, 'ahead along his stream is straight ahead');
+    assert.ok(Math.abs(a[1] - Math.sin(12 * Math.PI / 180)) < 1e-9, 'the arch a little above it');
+    assert.ok(sc.includes('function skyAim(dir)') && sc.includes('sky: skyDraw, skyAim, skyWorlds,') && bw.includes('api.skyAim = dir =>'), 'the deep sky\'s brightest galaxy is turned into the arch');
+    assert.ok(sc.includes('C.sky.set(1, false);'), 'his openings are part of his home: in colour, Dark mode too');
 });
 
-test('the ride draws Home\'s own texture of the big picture and waits for it to glide to the middle', () => {
+test('the ride draws Home\'s own panorama with Home\'s own look, one copy on the GPU, never freed by the ride, and waits for Home to glide ahead', () => {
     const sr = read('stream-ride.js');
-    assert.ok(sr.includes("function homeTex(S) { try { const h = W.LowiHomeStream, t = h && h.tex ? h.tex(S.name) : null; return t && t.image && t.image.naturalWidth ? t : null; } catch (e) { return null; } }"), 'Home\'s texture, once whole');
-    assert.ok(sr.includes('if (ht) { IMG.stream = ht.image; delete src.stream; }'), 'its picture is not loaded twice');
-    assert.ok(sr.includes("function picTex() { const ht = homeTex(SET); return ht && ht.image === IMG.stream ? ht : tex('stream'); }") && sr.includes("uniforms: { map: { value: picTex() },"), 'nor put on the GPU twice');
-    assert.ok(!/TEX\.push\(ht\)/.test(sr), 'and the ride never disposes Home\'s');
-    assert.ok(sr.includes('S = homeSet(), mid = homeMiddle();') && sr.includes('Promise.all([prepare(), new Promise(res => setTimeout(res, mid))]).then(([ok]) => {'), 'the ride starts once the picture is in the middle');
-    assert.ok(hs.includes("const tex = name => { const o = sets[name]; return o && o.tex && whole(o) && !o.bad && o.img.map.naturalWidth ? o.tex.map : null; };"), 'Home hands it over only whole');
-    assert.ok(hs.includes("const held = () => performance.now() < holdTo || H.classList.contains('lr-on') || H.classList.contains('lr-wait');"), 'held in the middle while the ride gets ready and runs');
+    assert.ok(sr.includes("function homePano() { try { const h = W.LowiHomeStream, p = h && h.pano ? h.pano() : null, t = p && p.tex; return t && t.front && t.frontAux && t.round && t.roundAux && p.glsl && p.rest ? p : null; } catch (e) { return null; } }"), 'Home\'s pictures, once whole');
+    assert.ok(sr.includes("const PFS = SET.glsl + '\\nuniform float fade, ex; uniform vec3 hc; varying vec3 vW;' +") && sr.includes('vec4 lk = panoLook(d, dist, wat);'), 'the same look along each ray from the eye: the tap on her changes nothing');
+    assert.ok(sr.includes('uniforms: { tF: { value: SET.tex.front }, tFA: { value: SET.tex.frontAux }, tR: { value: SET.tex.round }, tRA: { value: SET.tex.roundAux },'), 'Home\'s own textures');
+    assert.ok(!/TEX\.push\(SET|SET\.tex\.[a-zA-Z]+\.dispose/.test(sr), 'and the ride never disposes them');
+    assert.ok(sr.includes("const S = homePano(); if (!S || !r || r.width < 4 || r.height < 4) return false;") && sr.includes('Promise.all([prepare(), new Promise(res => setTimeout(res, mid))]).then(([ok]) => {'), 'the ride starts once Home looks ahead');
+    assert.ok(sr.includes('if (R && (R.R3 !== l.renderer || R.src !== S.tex.front))'), 'Home made its pictures again: the ride is made again');
+    assert.ok(hs.includes("const tex = name => (P.tex && whole() && P.img[name] && P.img[name].naturalWidth ? P.tex[name] || null : null);") && hs.includes('const pano = () => (whole() && P.tex ?'), 'Home hands them over only whole');
+    assert.ok(hs.includes("const held = () => performance.now() < holdTo || H.classList.contains('lr-on') || H.classList.contains('lr-wait');"), 'held ahead while the ride gets ready and runs');
 });
 
-test('the wide picture is sharp yet small enough, kept for offline when used, and still behind Home without the 3D world', () => {
-    let total = 0;
-    const b = fs.readFileSync(path.join(root, 'home-stream', 'stream-wide-hd.webp'));
-    assert.ok(b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP', 'a WebP');
-    const vp8 = b.toString('latin1', 12, 16);
-    const wh = vp8 === 'VP8X' ? [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)] : vp8 === 'VP8 ' ? [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff] : [0, 0];
-    assert.deepStrictEqual(wh, [3840, 2144], 'his upscale at 3840 x 2144: twice the 1920 frame, under every phone\'s texture limit (4096)');
-    assert.ok(!fs.existsSync(path.join(root, 'home-stream', 'stream-wide.jpg')), 'the small copy is gone');
-    for (const f of ['stream-wide-hd.webp', 'mask-wide.webp', 'flow-wide.webp']) {
-        const n = fs.statSync(path.join(root, 'home-stream', f)).size; total += n;
-        assert.ok(n > 1000, f + ' is a real file');
-        assert.ok(read('sw.js').match(/const ON_USE = \[[^\]]*\]/)[0].includes('"home-stream/' + f + '"'), 'cached on use: ' + f);
-        assert.ok(!read('sw.js').match(/const STATIC = \[[^\]]*\]/)[0].includes('"home-stream/' + f + '"'), 'never downloaded ahead: ' + f);
-    }
-    assert.ok(total < 900 * 1024, 'all three under 900 KB: ' + total);
-    assert.ok(read('sw.js').includes('|| ON_USE.some(s => url.pathname.endsWith("/" + s))'), 'the fetch handler keeps them');
-    assert.match(read('body-world-3d.css'), /html\.spirit-app\.bw3-off body #tab-home#tab-home#tab-home \{\n    background: #04080f url\(home-stream\/stream-wide-hd\.webp\) center 45% \/ cover no-repeat;/);
-    const hs2 = read('home-stream.js');
-    assert.ok(hs2.includes("const pick = () => 'wide';"), 'his wide one on every screen, as the still picture');
+test('the panorama is sharp yet small enough: a 3840 band in front at 24 pixels a degree, the whole sphere softer, and still behind Home without the 3D world', () => {
+    assert.deepStrictEqual(webpSize('home-front.webp'), [3840, 2832], 'the band in front: 160 x 118 degrees at 24 pixels a degree, under every phone\'s texture limit (4096)');
+    assert.deepStrictEqual(webpSize('home-round.webp'), [3072, 1536], 'the whole sphere');
+    assert.deepStrictEqual(webpSize('home-front-aux.webp'), [1920, 1416], 'its passes at half size');
+    assert.deepStrictEqual(webpSize('home-round-aux.webp'), [1024, 512]);
+    assert.ok(hs.includes("band: [-80, 80, -62, 56], px: [3840, 2832], eye: 1.6, arch: [0, 12], exp: 1.06 };"), 'the band, its size and the eye as packed (tools/home3d/pack.py)');
+    assert.match(read('body-world-3d.css'), /html\.spirit-app\.bw3-off body #tab-home#tab-home#tab-home \{\n    background: #04080f url\(home-stream\/home-still\.webp\) center 45% \/ cover no-repeat;/);
+    const [w, h] = webpSize('home-still.webp');
+    assert.ok(w >= 1920 && w > h, 'the still picture is his home ahead, wide enough for an iPad on its side: ' + w + 'x' + h);
 });
 
-test('in the launch, his picture stretched past about 6 times (low over his water near the arch) melts into the galaxy instead of showing its pixels as blocks', () => {
-    const sr = read('stream-ride.js');
-    assert.ok(sr.includes("' float d1 = length(dFdx(tp)), d2 = length(dFdy(tp)), lb = max(0., -log2(max(max(d1, d2), 1e-4))) * 1.7, st = -log2(max(min(d1, d2), 1e-4));' +"), 'how far one picture pixel is stretched, in its most stretched direction');
-    assert.ok(sr.includes("' a *= 1. - smoothstep(2., 3.2, st);' +"), 'past about 6 times it fades; Home\'s own first frame (about 0.6 to 1.5 screen pixels a picture pixel) never is');
+test('in the launch the camera stays at Home\'s eye and follows her with a long lens; she bursts out through the arch into the cosmos', () => {
+    const sr = read('stream-ride.js'), i = sr.indexOf("  if (G.mode === 'launch') {"), seg = sr.slice(i, sr.indexOf("  if (viewAsk && (G.mode === 'view'", i));
+    assert.ok(i > 0);
+    assert.ok(seg.includes('CAM.position.copy(G.hp); CAM.quaternion.copy(G.hq).slerp(DUM.quaternion, k);'), 'never moved into the panorama (seen from its own eye it is whole); it turns after her');
+    assert.ok(seg.includes('const want = 2 * Math.atan(h / (2 * .13 * Math.max(1, G.hp.distanceTo(jel.position)))) * 180 / Math.PI;'), 'zoomed so she stays about an eighth of the screen high');
+    assert.ok(seg.includes('if (G.s > C.sp + 4) {') && seg.includes("portal(); G.mode = 'ride'; G.t = 0; G.clock = true;"), 'through the arch: his home stays behind, the ride and its clock begin');
+    assert.ok(seg.includes('rideCam(LEAD.back, LEAD.h, LEAD.ahead, LEAD.la, CP, CQ); G.camP.copy(CP); CAM.position.copy(CP); CAM.quaternion.copy(CQ);') && seg.includes('BL.comp.uniforms.fl.value = .65;'), 'the camera bursts out behind her in a flash of light');
+    assert.ok(!seg.includes('CAM.position.lerpVectors'), 'no flight into the picture');
+    assert.ok(sr.includes("' float ang = sqrt(max(.5 * (xa + xc - sqrt((xa - xc) * (xa - xc) + 4. * xb * xb)), 1e-12)), st = -log2(ang * mix(489., 1375., bandW(ll(d))));' +"), 'how far one panorama pixel is stretched, along its most stretched way');
+    assert.ok(sr.includes("' float a = lk.a * (1. - smoothstep(2., 3.2, st)); if (a < .01) discard;' +"), 'past about 6 times it melts into the galaxy; Home\'s own first frame (under 1 screen pixel a panorama pixel) never does');
+});
+
+test('his home can be built again: tools/home3d renders and packs exactly the files, band, eye and distances Home reads', () => {
+    const py = read('tools/home3d/home3d.py'), pk = read('tools/home3d/pack.py');
+    assert.match(hs, /band: \[-80, 80, -62, 56\], px: \[3840, 2832\], eye: 1\.6,/);
+    assert.match(py, /^EYE = 1\.6 /m, 'the eye over the water');
+    assert.match(pk, /^EYE = np\.array\(\[0\.0, 0\.0, 1\.6\], np\.float32\)$/m);
+    assert.ok(py.includes("jobs.append(('front', SAMPLES or 48, int(3840 * SCALE), int(2832 * SCALE), 8, dict(lon=(-80, 80), lat=(-62, 56))))"), 'the sharp band Home expects');
+    assert.ok(py.includes("jobs.append(('round', SAMPLES or 32, int(3072 * SCALE), int(1536 * SCALE), 4, {}))"), 'the whole way round');
+    assert.match(pk, /^D0, D1 = 0\.5, 150\.0 /m, 'the distance code: 0.5 m at 0 to 150 m at 254');
+    assert.ok(pk.includes('* 254') && pk.includes('c[~np.isfinite(d)] = 255'), '255 is the galaxy');
+    for (const f of PANO.concat('home-still.webp')) assert.ok(pk.includes("'" + f + "'"), 'pack.py writes ' + f);
+    assert.ok(!/home-front-s\.webp/.test(pk), 'nothing Home does not read');
+    /* the ride's distances read the same code back: .5 * exp(b / 255 * ln(300) * 255 / 254) */
+    const rd = read('stream-ride.js');
+    assert.ok(rd.includes('.5 * Math.exp(r.b / 255 * 5.7262)'), 'the ride');
+    assert.ok(hs.includes('.5 * exp(b * 5.7262)'), 'Home');
+    assert.ok(Math.abs(Math.log(150 / 0.5) * 255 / 254 - 5.7262) < 1e-3, 'ln(D1 / D0) over 254 steps, written over 255');
 });

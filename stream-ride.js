@@ -1,7 +1,9 @@
 /* LOWiSPIKE · the stream ride (6 Dec 2026). Emmanuel, on the live Home: "when I click on my companion, it's the old stuff that
    happens. Where's the game?" The ride from the world mockup (app2/js/surf.js), in the real app. On the stream Home (home-stream.js)
    a tap on the companion starts it: the Home bubbles burst into sparkles, the water under the companion rises into a string and
-   carries her through the window into the world's own galaxy, the one Home's window shows (one galaxy: skyPass, no painted sky).
+   carries her along his stream and up through the arch into the world's own galaxy, the one Home's openings show (one galaxy:
+   skyPass, no painted sky). His home is Home's own panorama in 3D (7 Dec 2026): the first frame is Home's, and the camera stays at
+   Home's eye and follows her with a long lens until she is through the arch, then bursts out behind her.
    It is a round string you slide all the way round (upside down on the far side);
    more strings braid round it: tap to jump from string to string, steer round them, jump over the bad cells growing out of the
    water, swipe up for speed and down to slow down, hold her to fly fast on the energy you caught. Tap a planet and she is pulled
@@ -14,7 +16,8 @@
    exactly as it was. Taps and play earn nothing (AGENTS.md): only a ride to the finish pays a little XP into the total (1 to 10,
    the first three rides a day, one eventId each: DECISIONS.md 7 Dec 2026); no light or other currency is paid.
    No ride where the 3D world is off (reduced motion, no WebGL, Save-Data: Home is the still picture) or in Calm mode.
-   Art: home-stream/ (the picture, its mask, flow and ripples, shared with Home) and stream-ride/ (the ride's own). three.js r160. */
+   Art: Home's panorama, drawn from Home's own textures (home-stream.js pano()), its ripple (home-stream/) and stream-ride/ (the
+   ride's own). three.js r160. */
 (function () {
 'use strict';
 const W = window, D = document, H = D.documentElement;
@@ -97,21 +100,16 @@ const ICON = {
 /* ---------- the art: decoded on the first touch of the companion, dropped a minute after the ride. No painted sky: far out is the
    world's own galaxy (skyPass). ---------- */
 const HS = 'home-stream/', RA = 'stream-ride/';
-/* the ride starts from the picture Home shows (home-stream.js SETS: the tall one, or his wide one on a screen wider than tall),
-   with its camera, its portal and her place on it; this is the tall one, should Home's be missing */
-const TALL = { name: 'tall', map: 'stream.jpg', mask: 'mask.webp', flow: 'flow.webp', jpx: [415, 885], aim: [400, 450], heart: 410, PIC: { w: 768, h: 1376, f: 982, cx: 384, cy: 688, hz: 572 } };
-function homeSet() { try { const S = W.LowiHomeStream && W.LowiHomeStream.set && W.LowiHomeStream.set(); if (S && S.PIC && S.map) return S; } catch (e) { } return TALL; }
-/* his big picture is on the GPU already as Home's texture: the ride draws that same one (one copy, not two) */
-function homeTex(S) { try { const h = W.LowiHomeStream, t = h && h.tex ? h.tex(S.name) : null; return t && t.image && t.image.naturalWidth ? t : null; } catch (e) { return null; } }
-/* a tilt may have slid Home's picture to one side: it glides back to the middle before the ride starts from it (ms to wait) */
+/* the ride starts in Home's own home (home-stream.js pano(), 7 Dec 2026: his home in 3D): its pictures, already on the GPU as Home's
+   textures (one copy, not two, never disposed here), the look of it along a ray (the same GLSL), how high the eye is and Home's view */
+function homePano() { try { const h = W.LowiHomeStream, p = h && h.pano ? h.pano() : null, t = p && p.tex; return t && t.front && t.frontAux && t.round && t.roundAux && p.glsl && p.rest ? p : null; } catch (e) { return null; } }
+/* a look round may have turned Home's view: it glides back ahead before the ride starts from it (ms to wait) */
 function homeMiddle() { try { const h = W.LowiHomeStream; return h && h.center ? Math.max(0, +h.center() || 0) : 0; } catch (e) { return 0; } }
 const SRC = { caus: HS + 'ripple.webp', liq: RA + 'liquid.webp', cell: RA + 'cell.webp', b1: RA + 'bub1.webp', b2: RA + 'bub2.webp', b3: RA + 'bub3.webp' };
-let IMG = {}, imgsP = null, imgsFor = '';
-function loadImgs(S) {
-  if (imgsP && imgsFor === S.name) return imgsP;
-  const src = Object.assign({ stream: HS + S.map, mask: HS + S.mask, flow: HS + S.flow }, SRC), ht = homeTex(S);
-  if (ht) { IMG.stream = ht.image; delete src.stream; }
-  imgsFor = S.name;
+let IMG = {}, imgsP = null;
+function loadImgs() {
+  if (imgsP) return imgsP;
+  const src = SRC;
   const p = imgsP = Promise.all(Object.keys(src).map(k => new Promise(res => {
     const im = new Image(); im.decoding = 'async';
     im.onload = () => { const ok = () => { IMG[k] = im; res(true); }; if (im.decode) im.decode().then(ok, ok); else ok(); };
@@ -200,38 +198,20 @@ const ease5 = t => t * t * t * (t * (t * 6 - 15) + 10), TAU = Math.PI * 2, wrapA
 const V3 = (x, y, z) => new T3.Vector3(x || 0, y || 0, z || 0);
 function canvasTex(w, h, paint) { const c = document.createElement('canvas'); c.width = w; c.height = h; paint(c.getContext('2d'), w, h); const t = new T3.CanvasTexture(c); t.colorSpace = T3.SRGBColorSpace; TEX.push(t); return t; }
 function tex(k, rep, data) { const t = new T3.Texture(IMG[k]); t.needsUpdate = true; t.colorSpace = data ? T3.NoColorSpace : T3.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = T3.MirroredRepeatWrapping; TEX.push(t); return t; }
-function picTex() { const ht = homeTex(SET); return ht && ht.image === IMG.stream ? ht : tex('stream'); }   /* Home's own, never disposed here */
 const tmp = new T3.Vector3(), tmpN = new T3.Vector3(), PV = new T3.Vector3(), SV3 = new T3.Vector3(), UPV = V3(0, 1, 0), X1 = V3(1, 0, 0);
 const M4 = new T3.Matrix4(), QQ = new T3.Quaternion(), QR = new T3.Quaternion(), COL = new T3.Color();
 
-/* ---------- his picture and the space in it ----------
-   The picture was taken by a camera 2.4 m over the water, looking a little down (the water's horizon is at y 572 of 1376),
-   with a focal length of 982 px. Every pixel is a ray from that camera; the ray is pushed out to where it meets the water,
-   the walls of roots (a tunnel that widens towards the arch) or the arch itself 35 m away. The portal in the arch is cut
-   out and the cosmos in it hangs far behind, so the view has real depth when the camera breathes or flies in. */
-const PIC = { w: SET.PIC.w, h: SET.PIC.h, f: SET.PIC.f, cx: SET.PIC.cx, cy: SET.PIC.cy, hc: 2.4, za: 35 }, JPX = SET.jpx, JHH = 2.1;
-const PITCH = Math.atan((PIC.cy - SET.PIC.hz) / PIC.f);
-const HC = V3(0, PIC.hc, 0), FWD = V3(0, -Math.sin(PITCH), -Math.cos(PITCH)), UPC = V3(0, Math.cos(PITCH), -Math.sin(PITCH)), RTC = V3(1, 0, 0);
-const HQ0 = new T3.Quaternion(), JHOME = new T3.Vector3(), JBASE = new T3.Vector3();
-const ray = (px, py, out) => out.copy(FWD).addScaledVector(RTC, (px - PIC.cx) / PIC.f).addScaledVector(UPC, (PIC.cy - py) / PIC.f);
-/* the walls of roots: a tunnel wide and high enough at the arch to hold the whole portal; in his wide picture the trees stand
-   further out (it sees much more to the sides), so the launch never brushes past them */
-const WALL = SET.wall || { x: .8, a: 2, b: .2 };
-const wallOut = (x, y, z) => { const ex = (x - WALL.x) / (WALL.a + WALL.b * z), ey = Math.max(0, y - 4) / (3.5 + .2 * z); return ex * ex + ey * ey > 1; };
-function depthOf(d) {
-  let t = PIC.za / -d.z, lo = 0;
-  if (d.y < -1e-4) t = Math.min(t, PIC.hc / -d.y);
-  for (let k = 1; k <= 72; k++) {
-    const tt = k * .55; if (tt >= t) break;
-    if (wallOut(d.x * tt, PIC.hc + d.y * tt, -d.z * tt)) {
-      let hi = tt;
-      for (let j = 0; j < 10; j++) { const m = (lo + hi) / 2; if (wallOut(d.x * m, PIC.hc + d.y * m, -d.z * m)) hi = m; else lo = m; }
-      return hi;
-    }
-    lo = tt;
-  }
-  return t;
-}
+/* ---------- his home and the space in it (7 Dec 2026: built in 3D) ----------
+   Home's panorama was rendered from an eye 1.6 m over his water, looking along the stream (home3d.py: Blender's x right, y forward,
+   z up are the ride's x, -z, y). Every direction from that eye (HC) is pushed out as far as the panorama saw there (its depth
+   pass), so the home has its real depth when the camera breathes or flies in; its openings are cut out and the galaxy shows
+   through them. His stream runs ahead along its own curve (sx) and falls over the ledge in the arch, za metres ahead, where the
+   cosmos begins. She sits over the water a little ahead of you (JHOME), where Home shows her. */
+const PIC = { hc: SET.eye, za: 37.6 }, JHH = 2.1, HP = .16;   /* HP: the climb through the arch, out over the ledge */
+const HC = V3(0, PIC.hc, 0), HQ0 = new T3.Quaternion(), JHOME = new T3.Vector3(), JBASE = new T3.Vector3();
+const sx = y => (.9 * Math.sin(.17 * y + .3) + .4 * Math.sin(.43 * y - .9)) * (1 - sstep(22, 34, y));
+/* Home's view on this screen (home-stream.js rest()): the ride's first picture is the same */
+function homeView() { const r = SET.rest(vw, vh); HQ0.setFromAxisAngle(X1, r.pitch); return r; }
 
 /* ---------- the course: the string of water, sampled every DS metres ---------- */
 const DS = 1.5, RS = 1.7, RJ = RS + 1.25, S0 = 12, V0 = 26, VMIN = 14, VMAX = 46;   /* step, string radius, where the jelly rides, Home spot, speeds */
@@ -240,17 +220,20 @@ const FLAT = { w: 2.1, h: .12, lift: .12, s0: 16 };
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, flatAt = s => 1 - sstep(FLAT.s0, C.sp + 10, s);
 let C = null;
 function buildCourse() {
-  /* it starts under the jelly on his painted stream, rises through the portal, then winds through the cosmos */
-  const aim = ray(SET.aim[0], SET.aim[1], V3()); aim.multiplyScalar(PIC.za / -aim.z).add(HC);
-  let yaw = Math.atan2(aim.x - JHOME.x, -(aim.z - JHOME.z));
-  const hp = Math.atan((PIC.cy - SET.heart) / PIC.f) - PITCH;    /* the climb that points at the bright heart of his portal */
-  const P = [['lead', S0 + 6, 0, 0], ['rise', 30, 0, .22, 0, hp], ['aim', 140, 0, 0, hp, hp], ['calm', 40, 0, 0, hp, 0]], turn = () => (rnd() < .5 ? -1 : 1) * (.3 + rnd() * .85);
-  let len = S0 + 216;
+  /* it starts under the jelly and runs along his stream's own curve, flat on its water, to the arch; there it climbs through the
+     arch, out over the ledge, then winds through the cosmos */
+  const pos = [], dir = [], right = [], up = [], h0 = JHOME.y - RJ, yEnd = 30;
+  let yb = -JHOME.z - S0 - DS, x = 0, y = h0, z = 0, yaw = 0, fin = 0;
+  for (let i = 0; yb < yEnd || i < S0 / DS + 2; i++) {
+    const sl = (sx(yb + .25) - sx(yb - .25)) / .5;
+    yb += DS / Math.hypot(1, sl); x = sx(yb); z = -yb; yaw = Math.atan(sl);
+    const d = V3(Math.sin(yaw), 0, -Math.cos(yaw)), r = V3(Math.cos(yaw), 0, Math.sin(yaw));
+    pos.push(V3(x, y, z)); dir.push(d); right.push(r); up.push(new T3.Vector3().crossVectors(r, d).normalize());
+  }
+  const P = [['rise', 30, -yaw, .22, 0, HP], ['aim', 140, 0, 0, HP, HP], ['calm', 40, 0, 0, HP, 0]], turn = () => (rnd() < .5 ? -1 : 1) * (.3 + rnd() * .85);
+  let len = pos.length * DS + 210;
   while (len < 3300) { const l = 70 + rnd() * 90; P.push(['run', l, turn(), rnd() < .3 ? -.42 : (rnd() - .5) * .5]); len += l; }
   P.push(['calm', 50, 0, 0], ['finish', 100, 0, 0]);
-  const d0 = V3(Math.sin(yaw), 0, -Math.cos(yaw)), st = JHOME.clone(); st.y -= RJ; st.addScaledVector(d0, -(S0 + DS));
-  const pos = [], dir = [], right = [], up = [];
-  let x = st.x, y = st.y, z = st.z, fin = 0;
   P.forEach(pc => {
     const n = Math.max(2, Math.round(pc[1] / DS)), yaw0 = yaw;
     if (pc[0] === 'finish') fin = pos.length * DS + 22;
@@ -347,27 +330,15 @@ const SF = 'uniform sampler2D liq; uniform float time, grow, gs, gEnd; uniform v
   ' gl_FragColor = linearToOutputTexel(vec4(mix(c, fogC, vFog * .6), a * (1. - vFog * .85))); }';   /* far off, the water melts into the sky (no dark cables) */
 const HF = 'uniform float grow, gs, gEnd; varying vec3 vT; varying float vS, vF, vFog, vZ; void main(){ ' + SHOW +
   ' float a = pow(vF, 2.4) * .08 * (1. - vFog) * (1. - vZ) * sh; gl_FragColor = linearToOutputTexel(vec4(vT * a, 1.)); }';
-/* his picture: the water flows towards the portal, the lights twinkle each on its own beat, the portal is cut out: a window into the cosmos */
-const PVS = 'varying vec2 vUv; varying vec3 vW; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }';
-const PFS = 'uniform sampler2D map, mask, caus, flow; uniform float time, fade; uniform vec2 pic; varying vec2 vUv; varying vec3 vW;' +
-  'float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }' +
-  'void main(){ vec2 uv = clamp(1. - abs(1. - abs(vUv)), vec2(.002), vec2(.998)), tp = vUv * pic, du = vec2(768., 1376.) / pic, tu = uv / du;' +   /* sizes in the tall picture's pixels, as on Home (home-stream.js) */
-  ' float d1 = length(dFdx(tp)), d2 = length(dFdy(tp)), lb = max(0., -log2(max(max(d1, d2), 1e-4))) * 1.7, st = -log2(max(min(d1, d2), 1e-4));' +   /* close up, one pixel of the picture covers many: blur it softly */
-  ' vec3 m = texture2D(mask, uv, lb).rgb;' +
-  ' float a = 1. - smoothstep(.3, .85, m.b); if (a < .01) discard;' +
-  ' vec3 fl = texture2D(flow, uv).rgb; float wm = fl.b; vec2 dir = (fl.rg * 2. - 1.) * vec2(-1., .558);' +
-  ' vec2 sp = (.003 + .045 * pow(1. - uv.y, 2.)) * 1.8 * du; float f0 = fract(time / 1.8), f1 = fract(time / 1.8 + .5), fw = abs(1. - 2. * f0);' +
-  ' vec2 q = tu * vec2(5., 2.8) - dir * time * .06, rp = (vec2(texture2D(caus, q).r - texture2D(caus, q + vec2(.012, 0.)).r, texture2D(caus, q).r - texture2D(caus, q + vec2(0., .012)).r)) * .012 * du * (1. - uv.y) * wm;' +
-  ' vec3 c0 = texture2D(map, uv - dir * sp * f0 * wm + rp, lb).rgb, c1 = texture2D(map, uv - dir * sp * f1 * wm + rp, lb).rgb;' +
-  ' vec3 c = mix(c0, c1, fw);' +   /* his water runs along the stream away from you, into the window, rippling; the rocks stay still */
-  ' vec2 g = vec2(vW.x * .45, vW.z * .2 + time * .3); float r1 = texture2D(caus, g).r, r2 = texture2D(caus, g * 1.6 + vec2(.31, time * .19)).r;' +
-  ' float rip = clamp(r1 * r2 * 2.4, 0., 1.);' +
-  ' c += wm * (c * (rip * 1.1 - .25) + vec3(.25, .85, .9) * pow(rip, 3.) * .3);' +
-  ' float ph = h21(floor(tu * vec2(384., 688.)));' +
-  ' c *= 1. + m.g * (sin(time * (1.4 + ph * 2.6) + ph * 6.283) * .75 + .15);' +
-  ' vec2 e = min(vUv, 1. - vUv); a *= smoothstep(-.3, -.02, min(e.x, e.y));' +
-  ' a *= 1. - smoothstep(2., 3.2, st);' +   /* stretched past about 6 times (low over his water near the arch, in the launch), it melts into the galaxy behind instead of showing its pixels as blocks; Home's own view is never near that */
-  ' gl_FragColor = linearToOutputTexel(vec4(c, a * fade)); }';
+/* his home: each point shows what Home's panorama sees in its direction from the eye, with Home's own look (home-stream.js: his water
+   flows along the stream, the veins pulse, the lights twinkle); its openings are cut out: windows into the cosmos */
+const PVS = 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }';
+const PFS = SET.glsl + '\nuniform float fade, ex; uniform vec3 hc; varying vec3 vW;' +
+  'void main(){ vec3 d = normalize(vW - hc); float dist, wat; vec4 lk = panoLook(d, dist, wat);' +
+  ' vec3 gx = dFdx(d), gy = dFdy(d); float xa = dot(gx, gx), xc = dot(gy, gy), xb = dot(gx, gy);' +
+  ' float ang = sqrt(max(.5 * (xa + xc - sqrt((xa - xc) * (xa - xc) + 4. * xb * xb)), 1e-12)), st = -log2(ang * mix(489., 1375., bandW(ll(d))));' +   /* screen pixels per pixel of the panorama, along the most stretched way */
+  ' float a = lk.a * (1. - smoothstep(2., 3.2, st)); if (a < .01) discard;' +   /* stretched past about 6 times (low over his water near the arch, in the launch), it melts into the galaxy behind instead of showing its pixels as blocks; Home's own view is never near that */
+  ' gl_FragColor = linearToOutputTexel(vec4(lk.rgb * ex, a * fade)); }';
 /* light drifting in the air of the picture */
 const MVS = 'attribute vec3 mc; attribute float sd; uniform float time, px; varying vec3 vC; varying float vA;' +
   'void main(){ vec3 p = position + vec3(sin(time * .37 + sd * 6.) * .3, sin(time * .23 + sd * 9.) * .45, cos(time * .31 + sd * 5.) * .3);' +
@@ -393,7 +364,7 @@ function makeScene() {
   SC = new T3.Scene(); SC.fog = new T3.Fog(ZONES[0].fog, 34, 230); SCJ = new T3.Scene();
   fogC = ZONES.map(z => new T3.Color(z.fog));
   CAM = new T3.PerspectiveCamera(70, 1, .1, 3000); DUM = new T3.PerspectiveCamera();
-  const caustic = tex('caus', true), fogU = { fogC: U.fogC, fogN: U.fogN, fogF: U.fogF };
+  const fogU = { fogC: U.fogC, fogN: U.fogN, fogF: U.fogF };
   const liq = tex('liq'); liq.wrapS = liq.wrapT = T3.RepeatWrapping; liq.anisotropy = Math.min(4, R3.capabilities.getMaxAnisotropy());
   const sU = { time: U.time, grow: U.grow, gs: U.gs, gEnd: U.gEnd, flt: U.flt };
   mats.spine = new T3.ShaderMaterial({ uniforms: Object.assign({ liq: { value: liq } }, sU, fogU), vertexShader: SV, fragmentShader: SF, transparent: true });
@@ -462,32 +433,65 @@ function makeScene() {
   warp = new T3.LineSegments(wg, new T3.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, blending: T3.AdditiveBlending, depthWrite: false, depthTest: false, fog: false }));
   warp.userData.d = Array.from({ length: wn }, () => ({ a: rnd() * TAU, r: 2.2 + rnd() * 6, z: -rnd() * 64, l: 3 + rnd() * 6 }));
   warp.frustumCulled = false; warp.visible = false; warp.renderOrder = 26; SC.add(warp);
-  makeHome(caustic);
+  makeHome();
   makeBloom();
 }
 
-/* ---------- Home: the picture on its own space, the cosmos behind the portal, light in the air ---------- */
+/* ---------- Home: his home in 3D, the cosmos in its openings, light in the air ---------- */
 let picM = null, hmotes = null;
-function makeHome(caustic) {
+const HT = { t0: 0, u0: 0 };   /* his water runs on from where Home's was at the tap */
+/* how far Home's panorama saw from its eye in a direction (lon, lat in radians, as home-stream.js ll()), in metres: its depth pass,
+   the nearest of the points round it, so an edge never tears open; his water lies on its own plane; an opening is far out */
+function panoDepth() {
+  const read = (im, w, h) => {
+    const c = D.createElement('canvas'); c.width = w; c.height = h;
+    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, w, h);
+    const d = x.getImageData(0, 0, w, h).data; c.width = c.height = 1; return { d, w, h };
+  };
+  const B = SET.band, E = SET.eye, FA = read(SET.tex.frontAux.image, 480, 354), RA = read(SET.tex.roundAux.image, 512, 256);
+  const at = (m, u, v, wrap) => {   /* u, v as the textures' uv (v up): the nearest code round it, and whether it is his water */
+    const X = Math.floor(u * m.w), Y = Math.floor((1 - v) * m.h); let b = 255;
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+      const xx = wrap ? (X + i + m.w) % m.w : clamp(X + i, 0, m.w - 1), yy = clamp(Y + j, 0, m.h - 1);
+      b = Math.min(b, m.d[(yy * m.w + xx) * 4 + 2]);
+    }
+    const o = (clamp(Y, 0, m.h - 1) * m.w + (wrap ? (X + m.w) % m.w : clamp(X, 0, m.w - 1))) * 4;
+    return { b, wat: m.d[o] > 127 };
+  };
+  return (lon, lat, dy) => {
+    const inB = lon > B[0] + .02 && lon < B[1] - .02 && lat > B[2] + .02 && lat < B[3] - .02;
+    const r = inB ? at(FA, (lon - B[0]) / (B[1] - B[0]), (lat - B[2]) / (B[3] - B[2]), false) : at(RA, lon / TAU + .5, lat / Math.PI + .5, true);
+    if (r.wat && dy < -.01) return Math.min(300, E / -dy);
+    return r.b >= 255 ? 400 : clamp(.5 * Math.exp(r.b / 255 * 5.7262), .5, 300);
+  };
+}
+function makeHome() {
   homeG = new T3.Group(); SC.add(homeG);
-  DUM.position.copy(HC); DUM.up.set(0, 1, 0); DUM.lookAt(tmp.copy(HC).add(FWD)); HQ0.copy(DUM.quaternion);
-  const d = ray(JPX[0], JPX[1], V3()); JBASE.copy(HC).addScaledVector(d, PIC.hc / -d.y); JHOME.copy(JBASE); JHOME.y += JHH / 2 + .12;
-  /* the picture: a grid of rays, each pushed out to where it meets the water, the roots or the arch (with a dark margin for wide screens) */
-  const us = [], vs = [], NX = PIC.w > PIC.h ? 96 : 40;
-  for (let i = -6; i <= NX + 6; i++) us.push(i < 0 ? i / 6 * .55 : i > NX ? 1 + (i - NX) / 6 * .55 : i / NX);
-  for (let j = -12; j <= 84; j++) vs.push(j < 0 ? j / 12 * .3 : j > 72 ? 1 + (j - 72) / 12 * .25 : j / 72);
-  const P = [], UV = [], I = [], dd = V3(), nu = us.length, nv = vs.length;
-  vs.forEach(v => us.forEach(u => { ray(u * PIC.w, v * PIC.h, dd); const t = depthOf(dd); P.push(HC.x + dd.x * t, HC.y + dd.y * t, HC.z + dd.z * t); UV.push(u, 1 - v); }));
-  for (let j = 0; j < nv - 1; j++) for (let i = 0; i < nu - 1; i++) { const a = j * nu + i, b = a + nu; I.push(a, b, a + 1, a + 1, b, b + 1); }
-  const g = new T3.BufferGeometry(); g.setAttribute('position', new T3.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T3.Float32BufferAttribute(UV, 2)); g.setIndex(I);
-  picM = new T3.Mesh(g, new T3.ShaderMaterial({ uniforms: { map: { value: picTex() }, mask: { value: tex('mask', false, true) }, caus: { value: caustic }, flow: { value: tex('flow', false, true) }, time: U.time, fade: { value: 1 }, pic: { value: new T3.Vector2(PIC.w, PIC.h) } },
+  homeView();
+  JBASE.set(sx(9), 0, -9); JHOME.copy(JBASE); JHOME.y += JHH / 2 + .12;   /* she floats over his water, nine metres ahead */
+  /* his home: every direction from the eye pushed out to where the panorama saw something there; finest where Home looks */
+  const seg = (a, b, n) => Array.from({ length: n }, (_, i) => a + (b - a) * i / n), R = Math.PI / 180;
+  const lons = [...seg(-180, -82, 40), ...seg(-82, 82, 220), ...seg(82, 180, 40), 180].map(v => v * R);
+  const lats = [...seg(-90, -64, 10), ...seg(-64, 58, 163), ...seg(58, 90, 13), 90].map(v => v * R);
+  const far = panoDepth(), nu = lons.length, nv = lats.length, P = new Float32Array(nu * nv * 3), I = [];
+  let k = 0;
+  lats.forEach(la => lons.forEach(lo => {
+    const c = Math.cos(la), dx = c * Math.sin(lo), dy = Math.sin(la), dz = -c * Math.cos(lo), t = far(lo, la, dy);
+    P[k++] = HC.x + dx * t; P[k++] = HC.y + dy * t; P[k++] = HC.z + dz * t;
+  }));
+  for (let j = 0; j < nv - 1; j++) for (let i = 0; i < nu - 1; i++) { const a = j * nu + i, b = a + nu; I.push(a, a + 1, b, a + 1, b + 1, b); }
+  const g = new T3.BufferGeometry(); g.setAttribute('position', new T3.BufferAttribute(P, 3)); g.setIndex(I);
+  const ct = tex('caus', true, true), b = SET.band;
+  /* Home's own pictures, shared, never freed here: Home keeps them */
+  picM = new T3.Mesh(g, new T3.ShaderMaterial({ uniforms: { tF: { value: SET.tex.front }, tFA: { value: SET.tex.frontAux }, tR: { value: SET.tex.round }, tRA: { value: SET.tex.roundAux },
+    caus: { value: ct }, uT: { value: 0 }, uEye: { value: SET.eye }, uFlow: { value: 1 }, uBand: { value: new T3.Vector4(b[0], b[1], b[2], b[3]) }, fade: { value: 1 }, ex: { value: SET.exp || 1 }, hc: { value: HC } },
     vertexShader: PVS, fragmentShader: PFS, transparent: true, side: T3.DoubleSide }));
   picM.renderOrder = 1; picM.frustumCulled = false; homeG.add(picM);
-  /* light hanging in the air between you and the portal */
+  /* light hanging in the air over his stream, between you and the arch */
   const mp = [], mc = [], ms = [];
   for (let i = 0; i < 150; i++) {
     const z = 4 + Math.pow(rnd(), .8) * 29, w = 1.5 + z * .09;
-    mp.push(.8 + (rnd() * 2 - 1) * w, .3 + rnd() * (1.6 + z * .3), -z);
+    mp.push(sx(z) + (rnd() * 2 - 1) * w, .3 + rnd() * (1.6 + z * .3), -z);
     const c = rnd() < .28 ? [1, .8, .42] : rnd() < .5 ? [.45, 1, 1] : [.6, .85, 1]; mc.push(c[0], c[1], c[2]); ms.push(rnd());
   }
   const mg = new T3.BufferGeometry(); mg.setAttribute('position', new T3.Float32BufferAttribute(mp, 3)); mg.setAttribute('mc', new T3.Float32BufferAttribute(mc, 3)); mg.setAttribute('sd', new T3.Float32BufferAttribute(ms, 1));
@@ -1120,12 +1124,11 @@ function growCells() {
   if (ch) cellM.instanceMatrix.needsUpdate = true;
 }
 
-/* ---------- the camera at Home: the picture's own camera, framed exactly like Home's flat stream (cover, 6% in) ---------- */
+/* ---------- the camera at Home: Home's own eye and view, so the ride's first frame is Home ---------- */
 const RIDE = { back: 9.5, h: 4.6, ahead: 18, la: .5 }, LEAD = { back: 7.5, h: 2.4, ahead: 14, la: .9 };   /* LEAD.back: the launch, before the camera trails */
 const camK = () => ease(clamp((G.s - C.sp - 6) / 45, 0, 1));   /* 0 inside his picture, 1 out in the cosmos */
 let vw = 1, vh = 1;
-const HOMEZ = 1 / 1.06;   /* home-stream.js shows the picture cover-fitted and 6% closer: the ride's first frame is the same picture */
-const homeFov = () => 2 * Math.atan(Math.max(Math.tan(20 * Math.PI / 180), HOMEZ * Math.min(PIC.cy / PIC.f, PIC.cx / PIC.f / (vw / vh)))) * 180 / Math.PI;
+const homeFov = () => 2 * Math.atan(homeView().tanY) * 180 / Math.PI;   /* Home's own view on this screen (home-stream.js rest()) */
 const P1 = new T3.Vector3();
 function project(v) {
   P1.copy(v).applyMatrix4(CAM.matrixWorldInverse); const depth = -P1.z; P1.applyMatrix4(CAM.projectionMatrix);
@@ -1263,7 +1266,8 @@ function loop(now) {
   raf = requestAnimationFrame(loop);
 }
 
-/* the companion's tap: Home's bubbles burst into sparkles where they were, the water under her rises into a string and carries her up into the portal */
+/* the companion's tap: Home's bubbles burst into sparkles where they were, the water under her rises into a string and carries her
+   along his stream, up through the arch into the cosmos */
 function launch(spots) {
   G.mode = 'launch'; G.lt = 0; G.s = S0; G.th = 0; G.k = 0; G.air = null; G.v = 0; G.ip = 0;
   END.classList.remove('on'); RUN.classList.remove('lr-fin'); HINT.style.opacity = 0; setScore(); PROG.style.width = '0%'; COMBO.classList.remove('on');
@@ -1290,16 +1294,27 @@ function step(dt) {
     G.v = V0 * ease(Math.min(1, u * 1.15)); G.s += G.v * dt;
     U.grow.value = Math.max(U.grow.value, S0 + 2 + 280 * ease(Math.min(1, u * 1.4))); U.gs.value = Math.min(U.gs.value, S0 - 20 * ease(Math.min(1, u * 2.2)));
     veil(ease(clamp(u / .55, 0, 1)));
-    frameAt(G.s, F); const ck = camK(); rideCam(LEAD.back, lerp(LEAD.h, RIDE.h, ck), lerp(LEAD.ahead, RIDE.ahead, ck), lerp(LEAD.la, RIDE.la, ck), CP, CQ);
-    CAM.position.lerpVectors(G.hp, CP, e); CAM.quaternion.copy(G.hq).slerp(CQ, e);
     jellyAt(G.s, JP); jel.position.lerpVectors(G.j0, JP, ease(clamp(u / .42, 0, 1)));   /* from where Home showed her onto the string */
     const wake = u < .18 ? Math.sin(u / .18 * Math.PI) * .08 : 0, h = lerp(G.h0, 2.3 * JK, e);
     jel.scale.set(h * JAS * (1 + wake), h * (1 - wake), 1); jel.material.rotation = 0; jel.material.opacity = 1;
     jglow.material.opacity = .4 * (1 - e);
-    G.fov = lerp(G.fov0, 70, e); CAM.fov = G.fov; CAM.updateProjectionMatrix();
+    /* the camera stays at Home's eye, where his home was made and is always whole, and follows her with a long lens: it turns after
+       her, a little ahead of her, and zooms so she stays a good size; as she nears the arch it zooms on into it */
+    const k = ease(clamp(G.lt / .45, 0, 1)), into = ease(clamp((G.s - C.sp + 10) / 14, 0, 1));
+    jellyAt(G.s + 10, LK); tmp.copy(jel.position).lerp(LK, .35); tmp.y += h * .1;
+    DUM.position.copy(G.hp); DUM.up.set(0, 1, 0); DUM.lookAt(tmp);
+    CAM.position.copy(G.hp); CAM.quaternion.copy(G.hq).slerp(DUM.quaternion, k);
+    const want = 2 * Math.atan(h / (2 * .13 * Math.max(1, G.hp.distanceTo(jel.position)))) * 180 / Math.PI;
+    G.fov = clamp(lerp(G.fov0, Math.min(G.fov0, want), k) * (1 - .45 * into), 10, G.fov0); CAM.fov = G.fov; CAM.updateProjectionMatrix();
     BL.k = lerp(.4, BLOOM, e); BL.vg = lerp(.25, .55, e);
-    if (!G.portal && CAM.position.z < -PIC.za - 2) portal();
-    if (u >= 1) { G.mode = 'ride'; G.t = 0; G.clock = true; G.camP.copy(CAM.position); hint(TX.steer, 2.6); }
+    /* through the arch: the camera bursts out after her, behind her, into the cosmos (his home stays behind) */
+    if (G.s > C.sp + 4) {
+      portal(); G.mode = 'ride'; G.t = 0; G.clock = true; G.jp0 = null;
+      rideCam(LEAD.back, LEAD.h, LEAD.ahead, LEAD.la, CP, CQ); G.camP.copy(CP); CAM.position.copy(CP); CAM.quaternion.copy(CQ);
+      G.fov = Math.max(42, G.fov * 1.8); CAM.fov = G.fov; CAM.updateProjectionMatrix();
+      BL.comp.uniforms.fl.value = .65; BL.k = BLOOM; BL.vg = .55; jglow.material.opacity = 0;
+      hint(TX.steer, 2.6);
+    }
     world3(dt, 0); return;
   }
   if (viewAsk && (G.mode === 'view' || performance.now() > viewAsk || enterView())) viewAsk = 0;
@@ -1445,7 +1460,7 @@ function world3(dt, z) {
   FOGW += (fw - FOGW) * Math.min(1, dt * (fw ? .8 : 1.5)); SC.fog.near = 34 + 146 * FOGW; SC.fog.far = 230 + 1370 * FOGW;   /* out among the worlds the streams show from far off */
   SC.fog.color.lerp(fogC[z], f); U.fogC.value.copy(SC.fog.color); U.fogN.value = SC.fog.near; U.fogF.value = SC.fog.far;
   SND('zone', z); if (G) SND('tick', G.v, G.boostOn);
-  U.time.value += dt;
+  U.time.value += dt; picM.material.uniforms.uT.value = HT.t0 + U.time.value - HT.u0;
   draw();
 }
 /* ---------- the finish (7 Dec 2026, Emmanuel: "the end needs to be way more grandiose. Like, what the fuck? Why is this so boring?
@@ -1771,6 +1786,7 @@ function start(from) {
   cc0 = R3.getClearColor(new T3.Color()); ca0 = R3.getClearAlpha(); R3.setClearColor(0x02060d, 1);
   drag.dx = drag.dy = 0; drag.on = false; key.dx = key.dy = 0; key.b = false; hold.n = 0; ptr.clear();
   END.classList.remove('on'); FLASH.classList.remove('on', 'dark'); HURT.classList.remove('on'); HINT.style.opacity = 0;
+  HT.t0 = SET.time ? SET.time() : 0; HT.u0 = U.time.value;   /* his water runs on from where Home's was */
   size(); setHome();
   if (from) placeStart(from.x, from.y, from.h);
   launch(from && from.spots);
@@ -1804,7 +1820,7 @@ BL.comp.uniforms.tm.value = tintM(null);
 setHome();
 try { TEX.forEach(t => R3.initTexture(t)); } catch (e) { }   /* every picture on the graphics card now: no stall when the next part of the world comes into view */
 return {
-  R3, set: SET.name, on: () => on, lendTo: l => { SIZE = l.size; }, setJelly, start, stop, dispose, again, keyDown, keyUp, down, move, up, size,
+  R3, set: SET.name, src: SET.tex.front, on: () => on, lendTo: l => { SIZE = l.size; }, setJelly, start, stop, dispose, again, keyDown, keyUp, down, move, up, size,
   closeX: () => { if (G && G.mode === 'ride' && G.score && !G.leaving && !G.auto) { finish(true); return true; } return false; },   /* the X with light caught shows the end card first (never the autoplay's) */
   compile: () => { try { R3.compile(SC, CAM); R3.compile(SCJ, CAM); } catch (e) { } },
   state: () => G, course: () => C, items: () => IT, strings: () => STR, jump: jump, target: () => G && G.mode === 'ride' ? jumpTarget() : -1,
@@ -1841,7 +1857,7 @@ function canRide(ignoreBusy) {
   let l = null; try { l = W.LowiHomeStream && W.LowiHomeStream.look(); } catch (e) { l = null; }
   return !!(l && l.on && l.k > .9);
 }
-function prepare() { return Promise.all([loadImgs(homeSet()), jellyArt()]).then(r => { jelCv = r[1]; return !!(r[0] && r[1]); }); }
+function prepare() { return Promise.all([loadImgs(), jellyArt()]).then(r => { jelCv = r[1]; return !!(r[0] && r[1]); }); }
 /* where Home's bubbles are right now: each bursts into sparkles there when the ride takes over */
 function spots() {
   const out = [], vw = innerWidth, vh = innerHeight;
@@ -1857,10 +1873,10 @@ function spots() {
 function tap() {
   if (!canRide()) return false;
   const b = D.querySelector('#spBubble .tmg-plant') || D.getElementById('spBubble'), r = b && b.getBoundingClientRect();
-  if (!r || r.width < 4 || r.height < 4) return false;
+  const S = homePano(); if (!S || !r || r.width < 4 || r.height < 4) return false;
   busy = true; H.classList.add('lr-wait');
   SND('prime');   /* inside the tap: iOS lets the ride's sound start */
-  const from = { x: r.left + r.width / 2, y: r.top + r.height / 2, h: Math.max(r.height, r.width / (260 / 310)), spots: spots() }, S = homeSet(), mid = homeMiddle();
+  const from = { x: r.left + r.width / 2, y: r.top + r.height / 2, h: Math.max(r.height, r.width / (260 / 310)), spots: spots() }, mid = homeMiddle();
   Promise.all([prepare(), new Promise(res => setTimeout(res, mid))]).then(([ok]) => {
     H.classList.remove('lr-wait');
     if (!ok || !canRide(true)) { busy = false; return; }
@@ -1872,8 +1888,8 @@ function begin(from, S) {
   const a = w3(), u = ui(); words();
   const l = a.lend(u.gl); if (!l) { busy = false; return; }
   try {
-    /* a new renderer, or the screen turned since the last ride (the other picture): the ride is made again */
-    if (R && (R.R3 !== l.renderer || R.set !== S.name)) { try { R.dispose(); } catch (e) { } R = null; }
+    /* a new renderer, or Home made its pictures again: the ride is made again */
+    if (R && (R.R3 !== l.renderer || R.src !== S.tex.front)) { try { R.dispose(); } catch (e) { } R = null; }
     if (!R) { R = make(l.THREE, l.renderer, u, hooks, S); R.lendTo(l); R.size(); R.compile(); }
     R.lendTo(l); clearTimeout(freeT);
     if (jelCv) R.setJelly(jelCv);
@@ -1913,7 +1929,7 @@ function lostIt() {
 /* a minute after the ride nothing of it is kept (pictures, models, glow buffers): Home has the memory again */
 function freeLater() {
   clearTimeout(freeT);
-  freeT = setTimeout(() => { if (R && !R.on() && !leaving) { try { R.dispose(); } catch (e) { } R = null; IMG = {}; imgsP = null; imgsFor = ''; SND('dispose'); } }, 60000);
+  freeT = setTimeout(() => { if (R && !R.on() && !leaving) { try { R.dispose(); } catch (e) { } R = null; IMG = {}; imgsP = null; SND('dispose'); } }, 60000);
 }
 D.addEventListener('pointerdown', e => { const t = e.target; if (t && t.closest && t.closest('#spBubble') && canRide()) prepare(); }, { capture: true, passive: true });
 W.addEventListener('keydown', e => { if (R && R.on() && !leaving) R.keyDown(e); }, true);

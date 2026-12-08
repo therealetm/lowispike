@@ -2453,3 +2453,19 @@ The workout player and Mirror mode that open from the gym take the same colours.
 **Limits, said plainly:** his home is a panorama pushed out into depth from one viewpoint. Seen from Home's eye it is whole; while the camera flies through it (about a second at the start, and on the way back) its stones are jagged and thin, and from outside it is a shell with gaps. The end card's Again still jumps back to the start through a flash (a restart is a jump). The first hand-over a few seconds after opening is soft but not pixel-identical: the glow and the stream past the arch come up over 1.5 s. Tested in headless Chromium at 390x844 and 375x667 only, never on a phone; the frame rate on real phones with the game's world drawing Home all the time is not measured.
 
 **Checks:** `tests/home-in-game.test.cjs` (new, 14); the tests that pinned the flash, the hidden home and the stand-in say why they changed. Chromium, network blocked: Home's last frame against the ride's first, and the flight's last frame against Home's first, compared pixel by pixel; long press on the water with and without the menu, tap on the sky, flying back in with the arrow keys, the X.
+
+## 10 Dec 2026: Again is the camera too
+
+**Context:** the entry above said it plainly: "The end card's Again still jumps back to the start through the light." Emmanuel's rule for the ride is "There's no cut, there's no edit, it's just the camera moving", and a redesign is not done until every step of the journey follows it (AGENTS.md, "Update the whole journey").
+
+**Decision:**
+- **Again, and the autoplay's next ride, fly the way home and start again from that frame** (`stream-ride.js` `restart`, `relaunch`): the camera draws back along his stream to Home's own eye while she swims to its start (the same flight as the X, `goHome`), the game is made again there (`renew`) and she takes the stream at once. No light, no fade. The page gives the ride Home's eye and her place through `hooks.home` (`homeEye`, the same one the X uses).
+- **It is the same stream, its light and cells back.** A new stream cannot be swapped in while it is in view: measured from Home's eye, a new course moves a planet and several strings in one frame (about 3 % of the picture jumps). So the stream stays his stream until the world is made again. This replaces "a new stream each time" for Again and the autoplay (7 Dec).
+- **The X on the way back ends the same flight at Home** (the flight's ending is swapped, not the flight). Again pressed while the autoplay is already flying back makes that ride yours.
+- **She stays in the picture the whole way home** (also from the X and from Back): her place is kept in the camera's own view, gliding from where she is on the screen to where Home shows her (`homingTick`, `c0` to `c1`). Before, moved through the world alone, she slid out of sight in the middle of a long flight.
+- The light is kept only where Home's eye cannot be had (`restartLight`), with a new stream behind it as before.
+- No XP, no storage and no words changed.
+
+**Limits, said plainly:** the flight back from the finish takes 3 seconds before the next ride starts (the light took a third of a second). Making the game again at the start costs one long frame (136 ms in the test browser) while the camera stands still. A new stream now only comes when the ride's world is made again. Not measured on a phone.
+
+**Checks:** `tests/ride-again-no-cut.test.cjs` (new, 8: the restart code run in a sandbox, the flight's geometry run with three.js). Chromium, network blocked, 390x844: end card, Again, the flight filmed frame by frame (she is in every frame), launch, riding with the score at 0; the autoplay's next ride; the X in the middle of that flight lands at Home with the menu; the flash layer watched the whole time and never shown.

@@ -1551,11 +1551,16 @@ function paintHome(dt, v) {
    while she swims to her place in front of it; the last frame is the one Home's own picture carries on from. No light, no cut.
    Out: a touch on the open sky from Home and she flies out of the home there, free, the camera leaving Home's eye to follow her. */
 const inHome = p => Math.abs(p.x) < 9 && p.y > -1 && p.y < 15 && p.z < -3 && p.z > -(PIC.za - 6);
-const HM_E = new T3.Vector3(), HM_Q = new T3.Quaternion(), HM_P = new T3.Vector3();
-function goHome(v, spot, done) {
-  if (!G || !on || G.mode === 'homing' || !v) return false;
+const HM_E = new T3.Vector3(), HM_Q = new T3.Quaternion(), HM_P = new T3.Vector3(), HM_I = new T3.Quaternion();
+function goHome(v, spot, done, re) {
+  if (!G || !on || !v) return false;
+  if (G.mode === 'homing') {   /* the X on the way back to the start (Again, the autoplay's next ride): the same flight ends at Home instead */
+    const m = G.hm; if (!m || !m.re || re || !done) return false;
+    autoOff(); END.classList.remove('on'); m.re = false; m.auto = false; m.done = done; return true;
+  }
   if (G.mode === 'view') { RUN.classList.remove('lr-view'); vdots.visible = vyou.visible = false; G.vw = null; }
-  autoOff(); hintsDrop(); END.classList.remove('on'); aimS.visible = false; warp.visible = false; inner.visible = false; if (WAY) WAY.hidden = true; viewAsk = 0; G.air = null; G.boostOn = false; G.clock = false;
+  if (!re) autoOff();
+  hintsDrop(); END.classList.remove('on'); aimS.visible = false; warp.visible = false; inner.visible = false; if (WAY) WAY.hidden = true; viewAsk = 0; G.air = null; G.boostOn = false; G.clock = false;
   /* where Home will show her and how tall: the same spot on the screen, as far away as her riding height asks */
   const p0 = CAM.position.clone(), q0 = CAM.quaternion.clone(), f0 = CAM.fov;
   viewCam(v); CAM.updateMatrixWorld(); HM_P.copy(CAM.position); HM_Q.copy(CAM.quaternion);
@@ -1563,7 +1568,11 @@ function goHome(v, spot, done) {
   screenAt(spot ? spot.x : vw / 2, spot ? spot.y : vh * .45, clamp(hn * fpx / hpx, 3.5, PIC.za - 5), HM_E);
   CAM.position.copy(p0); CAM.quaternion.copy(q0); CAM.fov = f0; CAM.updateProjectionMatrix();
   const far = p0.distanceTo(HM_P);
-  G.hm = { t: 0, T: RM() ? .8 : clamp(1.1 + far / 420, 1.3, 3), p0, q0, f0, f1, n0: CAM.near, r0: CAM.far, j0: jel.position.clone(), h0: jel.scale.y, w0: jel.scale.x, h1: hn, done };
+  G.hm = { t: 0, T: RM() ? .8 : clamp(1.1 + far / 420, 1.3, 3), p0, q0, f0, f1, n0: CAM.near, r0: CAM.far, j0: jel.position.clone(), h0: jel.scale.y, w0: jel.scale.x, h1: hn, done, re: !!re, auto: false };
+  /* she stays in the picture the whole way: her place is kept in the camera's own view, gliding from where she is on the screen to
+     where Home shows her, however the camera turns (in the world alone she slid out of sight in the middle of the flight) */
+  G.hm.c0 = jel.position.clone().sub(p0).applyQuaternion(HM_I.copy(q0).invert()); G.hm.c1 = HM_E.clone().sub(HM_P).applyQuaternion(HM_I.copy(HM_Q).invert());
+  G.hm.cs = G.hm.c0.z < -1.5;   /* (in front of the camera, that is: from behind it she takes the straight way through the world) */
   G.mode = 'homing'; G.leaving = true; G.v = 0; homeG.visible = true;
   if (PR0 && PRK !== PR0) { PRK = PR0; try { size(); } catch (e) { } }   /* Home's own sharpness again now, far out and moving, not in the frame she lands */
   return true;
@@ -1572,13 +1581,13 @@ function homingTick(dt) {
   const m = G.hm; m.t += dt; const u = clamp(m.t / m.T, 0, 1), e = ease5(u);
   CAM.position.lerpVectors(m.p0, HM_P, e); CAM.quaternion.copy(m.q0).slerp(HM_Q, ease(clamp(u * 1.35, 0, 1)));
   G.fov = lerp(m.f0, m.f1, e); CAM.fov = G.fov; CAM.near = lerp(m.n0, .1, e); CAM.far = lerp(m.r0, 3000, e); CAM.updateProjectionMatrix();
-  jel.position.lerpVectors(m.j0, HM_E, e);
+  if (m.cs && u < 1) jel.position.lerpVectors(m.c0, m.c1, e).applyQuaternion(CAM.quaternion).add(CAM.position); else jel.position.lerpVectors(m.j0, HM_E, e);
   const h = lerp(m.h0, m.h1, e); jel.scale.set(lerp(m.w0, m.h1 * JAS, e), h, 1); jel.material.rotation *= 1 - e; jel.material.opacity = 1;
   BL.k = lerp(BL.k, .4, e); BL.vg = lerp(BL.vg, .25, e); BL.comp.uniforms.fl.value = 0;
   warpTick(dt, 0);
   FOGW = Math.min(FOGW, 1 - e); SC.fog.color.lerp(fogC[0], e * e);   /* the air is Home's again by the time she lands */
   world3(dt, 0);
-  if (u >= 1) { const d = m.done; G.hm = null; G.mode = 'home'; G.leaving = false; if (d) d(); }
+  if (u >= 1) { const d = m.done; G.hm = null; G.mode = 'home'; G.leaving = false; if (d) d(m); }
 }
 function flyOut(f) {
   G.mode = 'fly'; G.th = 0; G.k = 0; G.air = null; G.v = 3; G.ip = 0; G.clock = true; G.out = false; G.jp0 = null;
@@ -1776,19 +1785,43 @@ function payRide(res) {
     return { xp: got, before, after: Math.max(+S.xp || 0, before + got) };
   } catch (e) { return null; }
 }
-/* Again: through the light, and a new stream is waiting under her */
-function again() {
-  if (!G || G.leaving) return;
-  autoOff();
+/* Again, and the autoplay's next ride (10 Dec 2026, Emmanuel: "There's no cut, there's no edit, it's just the camera moving"). No
+   light and no new world: the camera draws back along his stream to Home's own eye (the way home), she swims to the start, and from
+   that very frame she takes the stream again. It is the same stream, its light and cells back: a new one would make the worlds and
+   strings jump in view. The X on the way ends the same flight at Home. Only where Home's eye is not to be had (restartLight) the
+   light still covers a new stream. */
+function restart(auto) {
+  let h = null; try { h = hooks.home ? hooks.home() : null; } catch (e) { h = null; }
+  if (!h || !h.v || !goHome(h.v, h.spot, relaunch, true)) return false;
+  G.hm.auto = !!auto; return true;
+}
+function relaunch(m) {
+  if (!on) return;
+  const auto = !!(m && m.auto && AUTO), p = CAM.position.clone(), q = CAM.quaternion.clone(), f = CAM.fov, jp = jel.position.clone(), jw = jel.scale.x, jh = jel.scale.y;
+  if (used) renew(); else setHome();   /* the same stream, its light and cells back; the game starts from nothing */
+  used = true;
+  CAM.position.copy(p); CAM.quaternion.copy(q); CAM.fov = f; CAM.updateProjectionMatrix();
+  jel.position.copy(jp); jel.scale.set(jw, jh, 1); jel.material.rotation = 0; jglow.material.opacity = 0;   /* she and the camera are where they were a frame ago */
+  if (auto) { G.auto = true; AUTO.n++; }
+  launch(null);
+}
+function restartLight(auto) {
   G.leaving = true; END.classList.remove('on'); FLASH.classList.toggle('dark', RM()); FLASH.classList.add('on');
-  setTimeout(() => { if (!on) return; fresh(); used = true; FLASH.classList.remove('on'); launch(null); kick(); }, 340);
+  setTimeout(() => { if (!on || (auto && !AUTO)) return; fresh(); used = true; if (auto) { G.auto = true; AUTO.n++; } FLASH.classList.remove('on'); launch(null); kick(); }, 340);
+}
+function again() {
+  if (!G) return;
+  if (G.mode === 'homing' && G.hm && G.hm.re) { autoOff(); G.hm.auto = false; END.classList.remove('on'); return; }   /* already on the way back (the autoplay's): this ride is yours */
+  if (G.leaving) return;
+  autoOff();
+  if (!restart(false)) restartLight(false);
 }
 
 /* ---------- autoplay (7 Dec 2026, Emmanuel: "sometimes when I finish playing the game, I just like to have it on ... after a few
    seconds of you seeing the scoreboard [it] disappears, and then it auto plays ... the autoplay is also like a little tutorial ... they
    will notice that the companion flew out of the world to fly back into the world ... the autoplay shows every variation of how this
    game can be played, so that someone can pretty much have it on for like an hour or more, like as if it's like the background").
-   Nine seconds after the card shows with no touch, it steps aside and she rides by herself, a new stream every time: catching the
+   Nine seconds after the card shows with no touch, it steps aside and she rides by herself, his stream again and again (10 Dec: back to its start with the camera, no light): catching the
    light, jumping the red cells and across to other streams, flying fast, slowing right down, out into a world and back to a stream,
    out to the whole galaxy and back. Its hints are the game's own. A touch brings the card back (the ride plays on behind it), Again
    plays for real, Back or X goes home. It pays nothing and keeps no score. The screen stays on while it plays. ---------- */
@@ -1808,8 +1841,7 @@ function autoStart() {
 function autoOff() { if (!AUTO) return; wake(false); AUTO = null; RUN.classList.remove('lr-autoplay'); if (el.auto) el.auto.hidden = true; }
 function autoNext() {
   if (!AUTO || !G || G.leaving) return;
-  G.leaving = true; FLASH.classList.toggle('dark', RM()); FLASH.classList.add('on');
-  setTimeout(() => { if (!on || !AUTO) return; fresh(); used = true; G.auto = true; AUTO.n++; FLASH.classList.remove('on'); launch(null); kick(); }, 340);
+  if (!restart(true)) restartLight(true);
 }
 /* a world well in view to fly into */
 function autoWorld() {
@@ -1986,8 +2018,16 @@ const w3 = () => W.LowiWorld3D;
 const hooks = {
   alive: () => { const a = w3(); return !!(a && R && a.renderer === R.R3 && a.state === 'ready' && !a.lost); },
   lost: () => lostIt(),
-  exit: () => exit()
+  exit: () => exit(),
+  home: () => homeEye()
 };
+/* Home's own eye (looking straight ahead) and her place in it: where the way home ends, for the X and for Again */
+function homeEye() {
+  const hs = W.LowiHomeStream, jh = W.LowiJellyHome; let v = null, spot = null;
+  try { if (hs && hs.ahead && hs.view) { hs.ahead(); v = hs.view(); } } catch (e) { v = null; }
+  try { spot = jh && jh.homeSpot ? jh.homeSpot() : null; } catch (e) { spot = null; }
+  return { v, spot };
+}
 /* the stream Home is up and settled, the 3D world is free to lend, nothing else is going on */
 function canRide(ignoreBusy) {
   if ((busy && !ignoreBusy) || leaving || (R && R.on())) return false;
@@ -2059,10 +2099,7 @@ function begin(from, S) {
    leaving. (Where that cannot be: the light, below.) */
 function exit() {
   if (!R || !R.on() || leaving) return;
-  const u = ui(), hs = W.LowiHomeStream, jh = W.LowiJellyHome;
-  let v = null, spot = null;
-  try { if (hs && hs.ahead && hs.view) { hs.ahead(); v = hs.view(); } } catch (e) { v = null; }
-  try { spot = jh && jh.homeSpot ? jh.homeSpot() : null; } catch (e) { spot = null; }
+  const u = ui(), h = homeEye(), v = h.v, spot = h.spot;
   let going = false;
   try { going = !!(v && R.goHome(v, spot, landed)); } catch (e) { going = false; }
   if (!going) { exitLight(); return; }

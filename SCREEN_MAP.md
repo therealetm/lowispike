@@ -196,9 +196,9 @@ The ride's finish (7 Dec 2026, `stream-ride.js`): a clock chip under the progres
 - the time, the light caught and the bumps with the light they cost;
 - "+N to your total" with "Level n of 6" and the bar (or "Level n reached!", or "Today's ride points are in" after three rides);
 - "Your best rides" (this phone's top 3, this ride highlighted, or added below them);
-- Back and Again.
+- Back and Again. Since 10 Dec 2026 Again flies the camera back to the start of his stream (the same flight as the X, she in view the whole way) and she rides it again from there: no flash, the same stream with its light and cells back.
 
-Left alone for 9 s the card steps aside and the ride plays itself ("Autoplay · tap to see your score" at the bottom): a new stream each time, showing every way to play with the game's own hints. A touch brings the card back while it plays on behind it.
+Left alone for 9 s the card steps aside and the ride plays itself ("Autoplay · tap to see your score" at the bottom): his stream again and again (back to its start with the camera, no flash), showing every way to play with the game's own hints. A touch brings the card back while it plays on behind it.
 
 His window is open (6 Dec 2026): through the window in his picture, Home shows the world's own galaxy, live (glass worlds, the strings between them, their cells), never the painted one; the ride flies into the same galaxy from the same place, so the planets you see from Home are the ones she rides past. Until the galaxy is ready, a second or two after the world opens, the window is its deep dark. Without the 3D world (reduced motion, no WebGL, Save-Data) Home stays the still picture.
 

@@ -111,14 +111,15 @@ test('the ride starts in Home\'s own canvas from Home\'s own camera: nothing is 
 });
 
 test('the way home is a camera flight to Home\'s own view; Home takes over in that frame with her in it and its water\'s clock carried on', () => {
-    const g = body(sr, 'goHome'), t = body(sr, 'homingTick'), ex = body(sr, 'exit'), la = body(sr, 'landed');
-    assert.ok(ex.includes('hs.ahead(); v = hs.view();') && ex.includes('spot = jh && jh.homeSpot ? jh.homeSpot() : null;') && ex.includes('going = !!(v && R.goHome(v, spot, landed));'), 'Home says which view it will show and where she will be');
+    const g = body(sr, 'goHome'), t = body(sr, 'homingTick'), ex = body(sr, 'exit'), la = body(sr, 'landed'), eye = body(sr, 'homeEye');
+    /* 10 Dec, later: Home's eye and her place are asked in one place (homeEye), because Again flies the same way home */
+    assert.ok(eye.includes('hs.ahead(); v = hs.view();') && eye.includes('spot = jh && jh.homeSpot ? jh.homeSpot() : null;') && ex.includes('h = homeEye(), v = h.v, spot = h.spot;') && ex.includes('going = !!(v && R.goHome(v, spot, landed));'), 'Home says which view it will show and where she will be');
     assert.ok(ex.includes('if (!going) { exitLight(); return; }'), 'the old way out is kept for where that cannot be');
     assert.ok(ex.includes("u.root.classList.add('lr-home');") && css.includes('#lwRide.lr-home { pointer-events: none; }'), 'the game\'s controls step aside at once');
     assert.ok(g.includes("G.mode = 'homing'; G.leaving = true; G.v = 0; homeG.visible = true;") && g.includes('if (PR0 && PRK !== PR0) { PRK = PR0; try { size(); } catch (e) { } }'), 'Home\'s sharpness again while still far out, not in the landing frame');
-    assert.ok(t.includes('CAM.position.lerpVectors(m.p0, HM_P, e); CAM.quaternion.copy(m.q0).slerp(HM_Q, ease(clamp(u * 1.35, 0, 1)));') && t.includes('jel.position.lerpVectors(m.j0, HM_E, e);'));
+    assert.ok(t.includes('CAM.position.lerpVectors(m.p0, HM_P, e); CAM.quaternion.copy(m.q0).slerp(HM_Q, ease(clamp(u * 1.35, 0, 1)));') && t.includes('else jel.position.lerpVectors(m.j0, HM_E, e);'), 'she lands exactly where Home shows her (on the way she is kept in view: ride-again-no-cut)');
     assert.ok(t.includes('BL.k = lerp(BL.k, .4, e); BL.vg = lerp(BL.vg, .25, e); BL.comp.uniforms.fl.value = 0;') && t.includes('FOGW = Math.min(FOGW, 1 - e); SC.fog.color.lerp(fogC[0], e * e);'), 'the light and the air are Home\'s again by the time she lands');
-    assert.ok(t.includes("if (u >= 1) { const d = m.done; G.hm = null; G.mode = 'home'; G.leaving = false; if (d) d(); }"));
+    assert.ok(t.includes("if (u >= 1) { const d = m.done; G.hm = null; G.mode = 'home'; G.leaving = false; if (d) d(m); }"));
     const a = la.indexOf('hs.time(R.time())'), b = la.indexOf('R.stop(true)'), c = la.indexOf('jh.arrive()'), d = la.indexOf('a.unlend()');
     assert.ok(a > 0 && a < b && b < c && c < d, 'the clock, then the ride stops keeping its buffers, she is put into Home\'s world, and only then the world draws');
     assert.ok(body(sr, 'stop').includes('if (BL && !keep) { BL.main.setSize(2, 2);'), 'the buffers stay when Home draws with them in that very frame');
@@ -178,7 +179,9 @@ test('the game\'s world is kept while Home draws with it and freed when Home has
     assert.ok(ok.includes("if (leaving || busy || RM() || !H.classList.contains('wh-on')) return false;") && ok.includes('(S.level && S.level() >= 2)'), 'not with reduced motion or in Calm mode: Home\'s own still picture');
     assert.ok(sr.includes('function renew() { if (!used) return; seed = seed0; used = false; buildCourse(); buildStrings(); buildWorld(); setHome(); }'), 'the same course: from Home nothing of it changes');
     assert.ok(body(sr, 'landed').includes('if (R && !R.on() && !busy && R.used()) R.renew();') && body(sr, 'start').includes('if (used) renew();'));
-    assert.strictEqual((sr.match(/fresh\(\); used = true;/g) || []).length, 2, 'Again and the autoplay ride a new course, marked used');
+    /* 10 Dec, later: Again and the autoplay fly back and ride the same course (relaunch); a new one only behind the light, where Home's eye is not to be had */
+    assert.strictEqual((sr.match(/fresh\(\); used = true;/g) || []).length, 1, 'a new course only behind the light, marked used');
+    assert.ok(body(sr, 'relaunch').includes('if (used) renew(); else setHome();') && body(sr, 'relaunch').includes('used = true;'), 'Again: the same course made again, marked used');
 });
 
 test('the docs say it: one world, the camera only, and its limits', () => {

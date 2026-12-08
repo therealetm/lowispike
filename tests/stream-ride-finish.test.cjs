@@ -129,7 +129,8 @@ test('fireworks round her at the finish: their own lights, gone before the next 
 test('the autoplay: the card left alone for 9 s steps aside and the ride plays itself, every way it can be played, until a touch', () => {
     assert.ok(body('endTick').includes('if (shown && !G.leaving) { G.idleT += dt; if (G.idleT > 9) autoStart(); }'), 'after nine quiet seconds');
     assert.ok(body('autoStart').includes("showEnd(false); if (el.auto) { el.auto.hidden = false;") && body('autoStart').includes('wake(true)'), 'the card steps aside, the sign shows, the screen stays on');
-    assert.ok(body('autoNext').includes('fresh(); used = true; G.auto = true; AUTO.n++;') && body('endTick').includes('if (G.auto) { if (G.endT > 4.5) autoNext(); return; }'), 'a new stream each time, after its fireworks');
+    /* 10 Dec 2026: the next ride starts with the camera, not through the light: back to the start of his stream and off again (ride-again-no-cut) */
+    assert.ok(body('autoNext').includes('if (!restart(true)) restartLight(true);') && body('relaunch').includes('if (auto) { G.auto = true; AUTO.n++; }') && body('endTick').includes('if (G.auto) { if (G.endT > 4.5) autoNext(); return; }'), 'the next ride each time, after its fireworks');
     const a = body('autoTick');
     for (const k of ['if (dangerNear()) { jump(); return; }', 'enterView()', 'pullIn(w)', 'toStream(n)', 'leaveView()', 'jumpTarget() >= 0', 'key.dy = -1', 'key.b = A.t < A.boost']) assert.ok(a.includes(k), k);
     assert.ok(!/G\.score|G\.got|G\.s =/.test(a), 'her hands only: the player\'s own controls, no shortcuts');

@@ -32,7 +32,8 @@ function ride(o) {
     renew() { calls.push('renew'); box.G = { mode: 'home', leaving: false, hm: null }; box.CAM.position.set(9, 9, 9); box.CAM.fov = 70; box.jel.position.set(8, 8, 8); box.jel.scale.set(1, 1, 1); box.jglow.material.opacity = .34; },
     setHome() { calls.push('setHome'); box.G = { mode: 'home', leaving: false, hm: null }; },
     fresh() { calls.push('fresh'); box.G = { mode: 'home', leaving: false, hm: null }; },
-    launch() { calls.push('launch'); box.G.mode = 'launch'; },
+    launch() { calls.push('launch'); box.G.mode = 'launch'; box.END.classList.remove('on'); },   /* a ride's start puts the card away */
+    showEnd(v) { calls.push('showEnd:' + v); box.END.classList.toggle('on', v); },
     kick() { calls.push('kick'); },
     autoOff() { calls.push('autoOff'); box.AUTO = null; },
     setTimeout(f) { box.timers.push(f); }
@@ -72,6 +73,21 @@ test('the autoplay\'s next ride goes the same way and stays an autoplay', () => 
   r.arrive();
   assert.ok(r.G.auto, 'she rides by herself again'); assert.strictEqual(r.AUTO.n, 1);
   assert.strictEqual(r.G.mode, 'launch');
+});
+
+test('the card called up during the autoplay\'s flight stays up: the ride plays on behind it', () => {
+  const r = ride({ auto: true });
+  r.END.classList.remove('on'); r.autoNext();
+  r.END.classList.add('on');   /* a touch on the way: the card is back */
+  r.arrive();
+  assert.ok(r.G.auto && r.END.classList.contains('on'), 'still there when she starts');
+  assert.deepStrictEqual(r.calls.slice(-2), ['launch', 'showEnd:true']);
+  const q = ride({ auto: true });
+  q.END.classList.remove('on'); q.autoNext(); q.arrive();
+  assert.ok(!q.END.classList.contains('on') && !q.calls.includes('showEnd:true'), 'not shown when nobody asked for it');
+  const mine = ride();
+  mine.again(); mine.arrive();
+  assert.ok(!mine.END.classList.contains('on') && !mine.calls.includes('showEnd:true'), 'your own Again starts with a clear view');
 });
 
 test('Again pressed while the autoplay is already on its way back: this ride is yours', () => {

@@ -1797,13 +1797,14 @@ function restart(auto) {
 }
 function relaunch(m) {
   if (!on) return;
-  const auto = !!(m && m.auto && AUTO), p = CAM.position.clone(), q = CAM.quaternion.clone(), f = CAM.fov, jp = jel.position.clone(), jw = jel.scale.x, jh = jel.scale.y;
+  const auto = !!(m && m.auto && AUTO), card = END.classList.contains('on'), p = CAM.position.clone(), q = CAM.quaternion.clone(), f = CAM.fov, jp = jel.position.clone(), jw = jel.scale.x, jh = jel.scale.y;
   if (used) renew(); else setHome();   /* the same stream, its light and cells back; the game starts from nothing */
   used = true;
   CAM.position.copy(p); CAM.quaternion.copy(q); CAM.fov = f; CAM.updateProjectionMatrix();
   jel.position.copy(jp); jel.scale.set(jw, jh, 1); jel.material.rotation = 0; jglow.material.opacity = 0;   /* she and the camera are where they were a frame ago */
   if (auto) { G.auto = true; AUTO.n++; }
   launch(null);
+  if (auto && card) showEnd(true);   /* the card you called up during the autoplay's flight stays: the ride plays on behind it */
 }
 function restartLight(auto) {
   G.leaving = true; END.classList.remove('on'); FLASH.classList.toggle('dark', RM()); FLASH.classList.add('on');

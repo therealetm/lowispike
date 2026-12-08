@@ -2464,8 +2464,9 @@ The workout player and Mirror mode that open from the gym take the same colours.
 - **The X on the way back ends the same flight at Home** (the flight's ending is swapped, not the flight). Again pressed while the autoplay is already flying back makes that ride yours.
 - **She stays in the picture the whole way home** (also from the X and from Back): her place is kept in the camera's own view, gliding from where she is on the screen to where Home shows her (`homingTick`, `c0` to `c1`). Before, moved through the world alone, she slid out of sight in the middle of a long flight.
 - The light is kept only where Home's eye cannot be had (`restartLight`), with a new stream behind it as before.
+- The score card you call up with a touch while the autoplay flies back stays up when she starts again (the ride plays on behind it, as it always did).
 - No XP, no storage and no words changed.
 
 **Limits, said plainly:** the flight back from the finish takes 3 seconds before the next ride starts (the light took a third of a second). Making the game again at the start costs one long frame (136 ms in the test browser) while the camera stands still. A new stream now only comes when the ride's world is made again. Not measured on a phone.
 
-**Checks:** `tests/ride-again-no-cut.test.cjs` (new, 8: the restart code run in a sandbox, the flight's geometry run with three.js). Chromium, network blocked, 390x844: end card, Again, the flight filmed frame by frame (she is in every frame), launch, riding with the score at 0; the autoplay's next ride; the X in the middle of that flight lands at Home with the menu; the flash layer watched the whole time and never shown.
+**Checks:** `tests/ride-again-no-cut.test.cjs` (new, 9: the restart code run in a sandbox, the flight's geometry run with three.js). Chromium, network blocked, 390x844: end card, Again, the flight filmed frame by frame (she is in every frame), launch, riding with the score at 0; the autoplay's next ride; the X in the middle of that flight lands at Home with the menu; the flash layer watched the whole time and never shown.

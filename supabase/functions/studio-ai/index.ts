@@ -50,10 +50,20 @@ async function userId(req: Request): Promise<string> {
 /* 25 Nov 2026 (Emmanuel: "Why would I be owner only? I'm doing this so people can also use this exact thing like me"): the video machine's
    texts (captions) and a video's words from a link (words) are for every signed-in person, each with their own daily limit; the owner
    keeps his bigger one. Adding to the shared Swipe file (fill) stays the owner's. Returns the limit subject, or "" (then: sign_in). */
-async function who(req: Request, feature: string): Promise<{ sub: string; max: number }> {
+/* 8 Dec 2026: the Studio's AI is for members, and for everyone with an account while the owner has the payment lock off
+   (supabase/tx/studio_lock_20261208.sql). This function asks the database itself: studio_member_uid() reads the account fresh,
+   so someone who paid a minute ago is in. Until today the rule sat inside ai_take, where it also stopped the app's own AI
+   (lowi-ai) for everyone who is not a Studio member. Signed in but not a member: { sub: "", why: "members_only" }. */
+async function isMember(uid: string, req: Request): Promise<boolean> {
+  const url = Deno.env.get("SUPABASE_URL"), key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"), anon = Deno.env.get("SUPABASE_ANON_KEY");
+  try { const r = await fetch(url + "/rest/v1/rpc/studio_member_uid", { method: "POST", headers: { apikey: key!, Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify({ p: uid }) }); if (r.ok) return (await r.json()) === true; } catch (_e) { /* ask the session instead */ }
+  try { const r = await fetch(url + "/rest/v1/rpc/is_studio_member", { method: "POST", headers: { apikey: anon!, Authorization: req.headers.get("authorization") || "", "Content-Type": "application/json" }, body: "{}" }); return r.ok && (await r.json()) === true; } catch (_e) { return false; }
+}
+async function who(req: Request, feature: string): Promise<{ sub: string; max: number; why?: string }> {
   const PER = { captions: [0, 20], words: [0, 30], spoken: [0, 20], transcribe: [0, 40], edit: [0, 20] } as Record<string, number[]>;   /* [owner (no cap, see take), everyone else] */
   if (await isOwner(req)) return { sub: "owner", max: PER[feature][0] };
-  const uid = await userId(req); return uid ? { sub: uid, max: PER[feature][1] } : { sub: "", max: 0 };
+  const uid = await userId(req); if (!uid) return { sub: "", max: 0 };
+  return (await isMember(uid, req)) ? { sub: uid, max: PER[feature][1] } : { sub: "", max: 0, why: "members_only" };
 }
 /* 22 Nov 2026: Studio shares the app's AI limits (public.ai_usage): translate 20 a day per person, fill 100 a day for the owner */
 /* the owner (subject "owner") is counted but never stopped (25 Nov 2026, Emmanuel: "you are capping me, the admin. Don't do that") */
@@ -163,7 +173,7 @@ Deno.serve(async (req) => {
       return out(req, 200, { ok: true, profile: p });
     }
     if (body.action === "captions") {
-      const w = await who(req, "captions"); if (!w.sub) return out(req, 401, { error: "sign_in" });
+      const w = await who(req, "captions"); if (!w.sub) return out(req, w.why ? 403 : 401, { error: w.why || "sign_in" });
       const clips = (Array.isArray(body.clips) ? body.clips : []).slice(0, 12).map((c: Record<string, unknown>) => ({ sec: Math.max(3, Math.min(60, Math.round(Number(c && c.sec) || 8))), style: clip(c && c.style, 40) || "general" }));
       if (!clips.length) return out(req, 400, { error: "bad_request" });
       if ((await take(w.sub, "captions", w.max)) !== "ok") return out(req, 429, { error: "limit" });
@@ -208,7 +218,7 @@ Deno.serve(async (req) => {
        count the characters ... the words ... maximum length, minimum length"): texts on screen for talking videos, in the creator's
        voice and in the exact shape of the viral examples. */
     if (body.action === "spoken") {
-      const w = await who(req, "spoken"); if (!w.sub) return out(req, 401, { error: "sign_in" });
+      const w = await who(req, "spoken"); if (!w.sub) return out(req, w.why ? 403 : 401, { error: w.why || "sign_in" });
       if ((await take(w.sub, "spoken", w.max)) !== "ok") return out(req, 429, { error: "limit" });
       const n = Math.max(1, Math.min(12, Number(body.n) || 6));
       const exs = (Array.isArray(body.examples) ? body.examples : []).slice(0, 30).map((e: Record<string, unknown>) => ({ scr: clip(e && e.screen, 400), hk: clip(e && e.hook, 200), sp: clip(e && e.text, 200) })).filter((e) => e.scr || e.hk);
@@ -231,7 +241,7 @@ Deno.serve(async (req) => {
        transcript ... auto cut pauses or auto cut filler words"): one part (at most ~70 s) of a recording's sound -> short phrases with
        their times, fillers and false starts marked. The phone finds the exact pauses itself; these times only say which words are where. */
     if (body.action === "transcribe") {
-      const w = await who(req, "transcribe"); if (!w.sub) return out(req, 401, { error: "sign_in" });
+      const w = await who(req, "transcribe"); if (!w.sub) return out(req, w.why ? 403 : 401, { error: w.why || "sign_in" });
       const audio = String(body.audio || ""); if (!audio || audio.length > 9_000_000 || !/^[A-Za-z0-9+/=]+$/.test(audio.slice(0, 200))) return out(req, 400, { error: "bad_request" });
       if ((await take(w.sub, "transcribe", w.max)) !== "ok") return out(req, 429, { error: "limit" });
       const r = await gemini([{ inlineData: { mimeType: "audio/wav", data: audio } }, { text: [
@@ -245,7 +255,7 @@ Deno.serve(async (req) => {
        potential to go viral ... a nice 60-second or 61-second video ... it's not just rewriting it, but ... editing it, the video"): the AI
        picks and orders the spoken phrases (never invents words), so the cut video says only what was really said. */
     if (body.action === "edit") {
-      const w = await who(req, "edit"); if (!w.sub) return out(req, 401, { error: "sign_in" });
+      const w = await who(req, "edit"); if (!w.sub) return out(req, w.why ? 403 : 401, { error: w.why || "sign_in" });
       if ((await take(w.sub, "edit", w.max)) !== "ok") return out(req, 429, { error: "limit" });
       const segs = (Array.isArray(body.segs) ? body.segs : []).slice(0, 400).map((g: Record<string, unknown>, i: number) => ({ i, t: clip(g && g.t, 200), d: Math.max(0, Math.min(60, Number(g && g.d) || 0)) })).filter((g) => g.t);
       if (!segs.length) return out(req, 400, { error: "bad_request" });
@@ -270,7 +280,7 @@ Deno.serve(async (req) => {
       return out(req, 200, { ok: true, keep, why: clip(r?.why, 300) });
     }
     if (body.action === "words") {
-      const w = await who(req, "words"); if (!w.sub) return out(req, 401, { error: "sign_in" });
+      const w = await who(req, "words"); if (!w.sub) return out(req, w.why ? 403 : 401, { error: w.why || "sign_in" });
       const link = clip(body.link, 400); if (!/^https:\/\/([a-z0-9-]+\.)*(tiktok\.com|instagram\.com)\//i.test(link)) return out(req, 400, { error: "bad_link" });
       if ((await take(w.sub, "words", w.max)) !== "ok") return out(req, 429, { error: "limit" });
       const m = await meta(link), v = /tiktok\.com/i.test(link) ? await tiktokVideo(link) : null;

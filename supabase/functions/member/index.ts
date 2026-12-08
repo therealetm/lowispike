@@ -6,6 +6,12 @@
 //   {action:"users"}             owner only: everyone with email, name and member state.
 //   {action:"grant", uid, on}    owner only: let someone in for free (app_metadata.lowi_member_grant), or take it back.
 //   {action:"price", euros}      owner only: new monthly price; new checkouts use it at once (Stripe product default price).
+//   {action:"lock", open}        owner only (8 Dec 2026, "give me the power ... the button that locks it in the payment, or turn it
+//                                 off"): open = true switches the payment lock off, everyone with a real account uses the Studio
+//                                 free; open = false locks it again. The database checks the owner itself (studio_open_set,
+//                                 supabase/tx/studio_lock_20261208.sql) and every membership check reads the switch.
+// status also answers {open, anon}: open = the lock is off; anon = a guest session (no account yet), which is never a member and
+// cannot buy: the page asks them to sign in or register first, so a paid membership always belongs to a real account.
 const URL0 = Deno.env.get("SUPABASE_URL")!, ANON = Deno.env.get("SUPABASE_ANON_KEY")!, SRK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const SA = { apikey: SRK, Authorization: "Bearer " + SRK, "Content-Type": "application/json" };
 function cors(_req: Request): Record<string, string> { return { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" }; }   /* bearer token only, no cookies */
@@ -22,6 +28,27 @@ async function product() {
   return await stripe("products?expand[]=default_price", { name: "LOWiSPIKE Creator Membership", "metadata[lowi_kind]": "member",
     "default_price_data[currency]": "eur", "default_price_data[unit_amount]": "9900", "default_price_data[recurring][interval]": "month" });
 }
+/* the person's active subscription. Stripe's search finds it by the id put on it at checkout, however many subscribers there are
+   (the list this replaced only ever saw 100 of them). Search runs about a minute behind a new payment and is not offered in
+   every country, so when it finds nothing the list is read too: its newest 100 when search works (a fresh payment is among
+   them), every page when it does not. */
+async function subscription(uid: string) {
+  if (!/^[0-9a-f-]{36}$/i.test(uid)) return null;
+  const s = await stripe("subscriptions/search?limit=1&query=" + encodeURIComponent("status:'active' AND metadata['uid']:'" + uid + "'"));
+  if (Array.isArray(s?.data) && s.data[0]) return s.data[0];
+  const pages = Array.isArray(s?.data) ? 1 : 30; let after = "";
+  for (let page = 0; page < pages; page++) {
+    const l = await stripe("subscriptions?status=active&limit=100" + (after ? "&starting_after=" + encodeURIComponent(after) : ""));
+    const d = Array.isArray(l?.data) ? l.data : [], mine = d.find((x: any) => x.metadata && x.metadata.uid === uid);
+    if (mine) return mine;
+    if (!l?.has_more || !d.length) break;
+    after = d[d.length - 1].id;
+  }
+  return null;
+}
+async function rpc(auth: string, fn: string, args: Record<string, unknown> = {}) {
+  try { const r = await fetch(URL0 + "/rest/v1/rpc/" + fn, { method: "POST", headers: { apikey: ANON, Authorization: auth, "Content-Type": "application/json" }, body: JSON.stringify(args) }); return r.ok ? await r.json() : null; } catch (_e) { return null; }
+}
 async function setMeta(uid: string, meta: Record<string, unknown>) {
   const r = await fetch(URL0 + "/auth/v1/admin/users/" + uid, { method: "PUT", headers: SA, body: JSON.stringify({ app_metadata: meta }) });
   return r.ok;
@@ -33,21 +60,31 @@ Deno.serve(async (req) => {
   const auth = req.headers.get("authorization") || "";
   const u = await fetch(URL0 + "/auth/v1/user", { headers: { apikey: ANON, Authorization: auth } }); if (!u.ok) return out(req, 401, { error: "sign_in" });
   const user = await u.json(); if (!user?.id) return out(req, 401, { error: "sign_in" });
-  const o = await fetch(URL0 + "/rest/v1/rpc/is_app_owner", { method: "POST", headers: { apikey: ANON, Authorization: auth, "Content-Type": "application/json" }, body: "{}" });
-  const owner = o.ok && (await o.json()) === true, am = user.app_metadata || {}, a = String(b.action || "");
-  const p = await product(); if (!p?.id) return out(req, 502, { error: "stripe" });
+  const owner = (await rpc(auth, "is_app_owner")) === true, am = user.app_metadata || {}, a = String(b.action || "");
+  const anon = user.is_anonymous === true;
+  if (a === "lock") {   /* before Stripe: the switch must work even when Stripe does not answer */
+    if (!owner) return out(req, 403, { error: "owner_only" });
+    const r = await rpc(auth, "studio_open_set", { p_open: b.open === true }); if (typeof r !== "boolean") return out(req, 502, { error: "failed" });
+    return out(req, 200, { ok: true, open: r });
+  }
+  const open = (await rpc(auth, "studio_open")) === true;
+  const known = owner || am.lowi_member_grant === true || Date.parse(am.lowi_member_until || "") > Date.now();
+  /* in already (a member, or the lock is off and this is a real account): no need to ask Stripe, and Stripe being slow or down
+     never keeps a member out. Only the gate (the price) and the owner's panel need Stripe. */
+  if (a === "status" && !owner && (known || (open && !anon))) return out(req, 200, { member: true, owner: false, cents: 0, refresh: false, open, anon });
+  const p = await product(); if (!p?.id) { if (a === "status" && owner) return out(req, 200, { member: true, owner, cents: 0, refresh: false, open, anon }); return out(req, 502, { error: "stripe" }); }
   const cents = Number(p.default_price?.unit_amount) || 0;
   if (a === "status") {
-    let member = owner || am.lowi_member_grant === true || Date.parse(am.lowi_member_until || "") > Date.now(), refresh = false;
-    if (!member) {
-      const s = await stripe("subscriptions?status=active&limit=100");
-      const mine = (s.data || []).find((x: any) => x.metadata && x.metadata.uid === user.id);
+    let member = known, refresh = false;
+    if (!member && !anon) {
+      const mine = await subscription(user.id);
       const end = mine ? Number(mine.current_period_end || mine.items?.data?.[0]?.current_period_end || 0) : 0;
       if (mine) { member = true; refresh = await setMeta(user.id, { lowi_member_until: new Date(((end || Date.now() / 1000 + 2678400) + 86400) * 1000).toISOString() }); }
     }
-    return out(req, 200, { member, owner, cents, refresh });
+    return out(req, 200, { member, owner, cents, refresh, open, anon });
   }
   if (a === "checkout") {
+    if (anon) return out(req, 401, { error: "sign_in" });   /* a guest session cannot hold a membership: register first */
     const back = "https://lowispike.com/studio/";
     const f: Record<string, string> = { mode: "subscription", success_url: back + "#member-ok", cancel_url: back, client_reference_id: user.id, "line_items[0][price]": p.default_price.id,
       "line_items[0][quantity]": "1", "metadata[uid]": user.id, "metadata[lowi_kind]": "member", "subscription_data[metadata][uid]": user.id, "subscription_data[metadata][lowi_kind]": "member" };

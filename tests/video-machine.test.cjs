@@ -32,7 +32,8 @@ test('the AI writes from the creator\'s style and the picked playlist; owner onl
   const f = R('supabase/functions/studio-ai/index.ts');
   /* changed 25 Nov 2026 (Emmanuel: "Why would I be owner only? I'm doing this so people can also use this exact thing like me"): every
      signed-in person, with their own daily limit */
-  assert.match(f, /if \(body\.action === "captions"\) \{\n\s+const w = await who\(req, "captions"\); if \(!w\.sub\) return out\(req, 401, \{ error: "sign_in" \}\);/);
+  /* changed 10 Dec 2026 (the owner's payment lock): signed in without a membership is 403 "members_only", not signed in stays 401 "sign_in" */
+  assert.match(f, /if \(body\.action === "captions"\) \{\n\s+const w = await who\(req, "captions"\); if \(!w\.sub\) return out\(req, w\.why \? 403 : 401, \{ error: w\.why \|\| "sign_in" \}\);/);
   assert.match(f, /No medical claims, no diagnoses, no promises about blood sugar numbers\./);
   const a = R('studio/accounts.js'); assert.match(a, /function style\(v\) \{/); /* changed 28 Nov 2026: the video machine opens from the big 'Make videos from a clip' button (one tap: picker + B-rolls) */ /* changed 30 Nov 2026: Make is the 🎬 Clip highlight and the first row of the create sheet */ assert.match(a, /\.concat\(window\.StudioVM && StudioVM\.mount \? \[\['make', '🎬', t\('clipH'\), !DV && PT === 'broll'\]\] : \[\]\)/); /* changed 1 Dec 2026: + lit when open */
 });

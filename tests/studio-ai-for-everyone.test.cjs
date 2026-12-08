@@ -9,7 +9,9 @@ test('captions and words: any signed-in person, each with their own limit', () =
   /* changed 30 Nov 2026: Studio > Spoken (spoken / transcribe / edit limits, the Spoken tab) */
   assert.match(fn, /const PER = \{ captions: \[0, 20\], words: \[0, 30\], spoken: \[0, 20\], transcribe: \[0, 40\], edit: \[0, 20\] \}/);
   assert.match(fn, /if \(await isOwner\(req\)\) return \{ sub: "owner", max: PER\[feature\]\[0\] \};/);
-  assert.match(fn, /const uid = await userId\(req\); return uid \? \{ sub: uid, max: PER\[feature\]\[1\] \} : \{ sub: "", max: 0 \};/);
+  /* changed 10 Dec 2026 (the owner's payment lock): the Studio's members-only rule moved out of the shared limiter into this function, so a
+     signed-in person who is not a member is told "members_only" (403) here, and the app's own AI is counted for everyone again */
+  assert.match(fn, /const uid = await userId\(req\); if \(!uid\) return \{ sub: "", max: 0 \};\n  return \(await isMember\(uid, req\)\) \? \{ sub: uid, max: PER\[feature\]\[1\] \} : \{ sub: "", max: 0, why: "members_only" \};/);
   assert.match(fn, /take\(w\.sub, "captions", w\.max\)/); assert.match(fn, /take\(w\.sub, "words", w\.max\)/);
   assert.match(fn, /fetch\(url \+ "\/auth\/v1\/user"/, 'the person is the one the session token belongs to');
 });

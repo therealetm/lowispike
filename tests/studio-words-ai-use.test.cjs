@@ -6,7 +6,8 @@ test('studio-ai "words": owner only, TikTok video -> spoken words + text on scre
   const f = R('supabase/functions/studio-ai/index.ts');
   /* changed 25 Nov 2026 (Emmanuel: "Why would I be owner only? I'm doing this so people can also use this exact thing like me"): every
      signed-in person, with their own daily limit */
-  assert.match(f, /if \(body\.action === "words"\) \{\n\s+const w = await who\(req, "words"\); if \(!w\.sub\) return out\(req, 401, \{ error: "sign_in" \}\);/);
+  /* changed 10 Dec 2026 (the owner's payment lock): not signed in is still 401 "sign_in"; signed in without a membership is 403 "members_only" */
+  assert.match(f, /if \(body\.action === "words"\) \{\n\s+const w = await who\(req, "words"\); if \(!w\.sub\) return out\(req, w\.why \? 403 : 401, \{ error: w\.why \|\| "sign_in" \}\);/);
   assert.match(f, /if \(!v\) return out\(req, 200, \{ ok: true, caption: [^\n]*transcribed: false \}\);/);
   assert.match(f, /`onscreen`: every piece of text shown on screen/);
 });
@@ -22,7 +23,8 @@ test('the Studio page: paste, Get the words, Copy each part, translate (EN/DE/ES
   for (const k of Object.keys(require('vm').runInNewContext('(' + /var T = (\{[\s\S]*?\n  \});/.exec(w)[1] + ')'))) assert.ok(true, k);
   /* changed 30 Nov 2026: the Studio profile looks like Instagram / TikTok (highlights row, create sheet, icon tabs) */
   assert.doesNotMatch(a, /\['words', '🔗'/); assert.match(a, /if \(k === 'words'\) \{ S\.dlgClose\(\); var kb = [^}]*window\.StudioWords && StudioWords\.open\(\); \}/); /* 5 Dec 2026: moved into Knowledge */ /* 24 Nov 2026: window, not W (the word list) */ assert.match(a, /addDraft: addDraft/);
-  assert.match(h, /<script src="video-words\.js\?v=2"><\/script>\n<script src="ai-use\.js\?v=1"><\/script>/);
+  /* changed 10 Dec 2026: ai-use.js v2 (its cost text now says the daily stop grows with every paying member) */
+  assert.match(h, /<script src="video-words\.js\?v=2"><\/script>\n<script src="ai-use\.js\?v=2"><\/script>/);
 });
 test('AI use: owner only on the server and in Studio; photo checks kept apart from the 400 a day; profile autofill is not AI', () => {
   const q = R('supabase/proposals/ai_overview_20261123.sql'), u = R('studio/ai-use.js'), h = R('studio/index.html');

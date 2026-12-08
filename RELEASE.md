@@ -87,6 +87,17 @@ These behaviors are enforced by `tests/update.test.cjs` and must remain covered.
 - Removing a cached filename can break offline use; add the replacement before removal and test an upgraded existing install.
 - The push handler imports herb core files. Keep them valid in both window and worker contexts.
 
+## Server changes: database and edge functions (written down 10 Dec 2026)
+
+The app's pages go live through `scripts/release.sh`. The server (Supabase project: SQL and edge functions) does not: it changes only when a commit is pushed to the branch **`tx-deploy`**. `.github/workflows/tx-deploy.yml` then runs `supabase/tx-deploy.sh` with the repository secret `SUPABASE_ACCESS_TOKEN`: it runs every SQL file listed in `supabase/tx-sql.txt`, deploys every function named in `supabase/tx-functions.txt` (one file each, `index.ts`, `verify_jwt` off because each function checks the caller itself) and deletes the functions named in `supabase/tx-delete.txt`.
+
+- Work on a checkout of `origin/tx-deploy` (it has its own history; it is not `main`). Copy the SQL file and the function files from your work branch, set the three lists to exactly what this deploy needs, commit, `git push origin HEAD:tx-deploy`. Afterwards empty the lists again in a second commit only if a re-run would do harm; SQL must be safe to run twice anyway (`create or replace`, `if not exists`, `on conflict do nothing`).
+- Run new SQL on a local Postgres first. `tools/sqltest/studio_lock.mjs` shows how: a stand-in for Supabase's roles and `auth` schema in PGlite, then the real SQL files, then checks as different people.
+- The repository is public, so the workflow log is public. Never print rows with personal data (emails, names, ids, messages) from a deploy; counts and schema only.
+- Put a read-only look before and after the change in the same deploy (`supabase/tx/studio_lock_pre_20261208.sql` and `studio_lock_check_20261208.sql` are the pattern): yes/no answers about what is live and who may call what. The log then proves the change, and nobody has to test with a made-up account on the live project.
+- A deploy is done when the workflow run is green and its log shows `HTTP 20x` for every function and no SQL error (`gh api repos/therealetm/lowispike/actions/runs?branch=tx-deploy`). Keep the same files on `main` so the repository shows what is live.
+- Whoever can push to `tx-deploy` can run SQL on the live database. Keep the branch protected in GitHub (Settings > Branches) and the token scoped to this one project.
+
 ## Rollback
 
 Prefer a new revert commit on `main`; do not rewrite public history. A rollback is itself a new build when runtime files or cache contents change, so advance the build identifier and cache name. Verify Pages and the served build exactly as for a forward release.

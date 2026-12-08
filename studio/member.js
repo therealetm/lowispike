@@ -5,9 +5,30 @@
    - Tapping a video as a non-member shows the start of it and this gate: Become a member (Stripe, price set by the owner).
    - Someone who came through a link the owner shared (?s=1 or a video link) gets "Sign in or register to view"; signed in, they read
      that access is being set up (the owner lets them in free under Members), with Become a member as the second option.
-   Owner only: "Members" button with the monthly price (saved in Stripe, new checkouts use it at once) and free access per person. */
+   Owner only: "Members" button with the monthly price (saved in Stripe, new checkouts use it at once) and free access per person.
+   8 Dec 2026 (Emmanuel: "Do I even have the power to just unlock it? Give me the power ... I want to be able to click on the button
+   that locks it in the payment, or turn it off, and then it's open for everyone else"; and: "the minimum payment subscription ...
+   in the text where I have to write the price ... like faded ... so I can see what's the minimum"):
+   - Members > Payment lock: the owner's own switch. On = members only (as before). Off = everyone with a real account uses the
+     Studio free (the server reads the switch in every membership check; guest sessions stay outside). Turning it off asks once.
+   - The price field carries the lowest sensible price, faded, inside it ("min. 9") and one line that says where it comes from. */
 (function () {
   'use strict';
+  /* ---- what a member can cost, and the lowest monthly price that still covers it ---- */
+  var COST = {
+    DAY: 60,            /* AI requests a day one paying member adds to the app's daily stop (ai_take, supabase/tx/studio_lock_20261208.sql) */
+    CALL_EUR: 0.0035,   /* one text request on Google's paid plan, rounded up: Gemini 3.5 Flash-Lite, $0.30 per million tokens in and $2.50
+                           out (ai.google.dev/gemini-api/docs/pricing, read 8 Dec 2026), about 3,000 tokens in and 900 out */
+    STRIPE_PCT: 0.029, STRIPE_FIX: 0.30,   /* the highest usual card fee */
+    VAT: 0.19           /* German VAT, in case the price includes it */
+  };
+  /* { ai: euros of AI a month for a member who uses their whole share every day, min: the lowest whole-euro price that pays for
+       that after Stripe's fee and VAT, cents: the same in cents } */
+  function floor(c) {
+    c = c || COST; var ai = c.DAY * 30 * c.CALL_EUR, min = Math.ceil((ai + c.STRIPE_FIX) / (1 / (1 + c.VAT) - c.STRIPE_PCT) - 1e-9);
+    return {ai: Math.round(ai * 100) / 100, min: min, cents: min * 100};
+  }
+  if (typeof module === 'object' && module.exports) { module.exports = {COST: COST, floor: floor}; return; }
   var D = document, W = window, H = D.documentElement;
   var FN = 'https://vnfwmifmsfecascwaody.supabase.co/functions/v1/member', PUBKEY = 'sb_publishable_iVA3wCYxzfWu2q8SSgieWw_adXbx4Qd';
   var L = (function () { var l = ''; try { l = localStorage.getItem('lowispike.lang') || ''; } catch (e) {} l = String(l || navigator.language || 'en').slice(0, 2).toLowerCase(); return l === 'de' || l === 'es' ? l : 'en'; })();
@@ -17,6 +38,8 @@
     sTitle: ['Sign in or register to view', 'Melde dich an oder registriere dich', 'Inicia sesión o regístrate para verlo'],
     sBody: ['It’s free. Then open this link again.', 'Das ist kostenlos. Öffne danach diesen Link noch einmal.', 'Es gratis. Luego abre este enlace de nuevo.'],
     sGo: ['Sign in or register', 'Anmelden oder registrieren', 'Iniciar sesión o registrarse'],
+    /* 10 Dec 2026: the owner has the payment lock off, so someone without an account only needs a free one */
+    oBody: ['The Studio is open for everyone right now. A free account is all you need.', 'Das Studio ist gerade für alle offen. Ein kostenloses Konto genügt.', 'El Studio está abierto para todos ahora. Basta con una cuenta gratuita.'],
     pTitle: ['Your access is being set up', 'Dein Zugang wird eingerichtet', 'Estamos activando tu acceso'],
     pBody: ['You’re signed in. Eman is letting you in. Open this link again in a little while.', 'Du bist angemeldet. Eman schaltet dich frei. Öffne den Link gleich noch einmal.', 'Ya has iniciado sesión. Eman te está dando acceso. Abre el enlace de nuevo en un rato.'],
     orBuy: ['Or become a member · {p} per month', 'Oder Mitglied werden · {p} pro Monat', 'O hazte miembro · {p} al mes'],
@@ -29,6 +52,17 @@
     fail: ['That didn’t work. Please try again.', 'Das hat nicht geklappt. Bitte versuch es noch einmal.', 'No ha funcionado. Inténtalo de nuevo.'],
     opening: ['Opening checkout…', 'Kasse wird geöffnet…', 'Abriendo el pago…'],
     members: ['Members', 'Mitglieder', 'Miembros'],
+    mLocked: ['Members · locked', 'Mitglieder · gesperrt', 'Miembros · bloqueado'], mOpen: ['Members · open', 'Mitglieder · offen', 'Miembros · abierto'],
+    lock: ['Payment lock', 'Bezahlschranke', 'Bloqueo de pago'],
+    lockOn: ['On: only members open videos and use the AI.', 'An: Nur Mitglieder öffnen Videos und nutzen die KI.', 'Activado: solo los miembros abren vídeos y usan la IA.'],
+    lockOff: ['Off: everyone with an account uses the Studio free. Their AI use is on you; the app stops it at 400 requests a day.', 'Aus: Alle mit Konto nutzen das Studio gratis. Ihre KI-Nutzung zahlst du; die App stoppt sie bei 400 Anfragen am Tag.', 'Desactivado: cualquiera con cuenta usa el Studio gratis. Su uso de IA corre de tu cuenta; la app lo para en 400 solicitudes al día.'],
+    openQ: ['Open the Studio for everyone, free?', 'Das Studio für alle gratis öffnen?', '¿Abrir el Studio gratis para todos?'],
+    openYes: ['Yes, open it', 'Ja, öffnen', 'Sí, abrir'], openNo: ['Keep it locked', 'Gesperrt lassen', 'Dejarlo bloqueado'],
+    lockSaved: ['Locked. Only members get in now.', 'Gesperrt. Jetzt kommen nur Mitglieder rein.', 'Bloqueado. Ahora solo entran los miembros.'],
+    openSaved: ['Open. Everyone with an account gets in free.', 'Offen. Alle mit Konto kommen gratis rein.', 'Abierto. Cualquiera con cuenta entra gratis.'],
+    minTag: ['min. {p}', 'mind. {p}', 'mín. {p}'],
+    minWhy: ['Lowest sensible price: {p} a month. A member who uses the AI every day can cost you about {a} a month on Google’s paid plan; Stripe’s fee and VAT come off too.', 'Niedrigster sinnvoller Preis: {p} im Monat. Ein Mitglied, das die KI täglich nutzt, kann dich im bezahlten Google-Tarif etwa {a} im Monat kosten; Stripe-Gebühr und Mehrwertsteuer gehen auch noch ab.', 'Precio mínimo razonable: {p} al mes. Un miembro que usa la IA a diario puede costarte unos {a} al mes en el plan de pago de Google; además se descuentan la comisión de Stripe y el IVA.'],
+    low: ['Below {p} a heavy user costs you more than they pay.', 'Unter {p} kostet dich ein Vielnutzer mehr, als er zahlt.', 'Por debajo de {p}, un usuario intensivo te cuesta más de lo que paga.'],
     price: ['Monthly price in €', 'Monatspreis in €', 'Precio mensual en €'],
     save: ['Save price', 'Preis speichern', 'Guardar precio'],
     saved: ['Saved. New checkouts cost {p} per month.', 'Gespeichert. Neue Käufe kosten {p} pro Monat.', 'Guardado. Los nuevos pagos cuestan {p} al mes.'],
@@ -44,15 +78,16 @@
     aBody: ['New texts, Generate, AI pictures and read-aloud are for members.', 'Neue Texte, Generieren, KI-Bilder und Vorlesen sind für Mitglieder.', 'Textos nuevos, Generar, imágenes con IA y lectura en voz alta son para miembros.'],
     notNow: ['Not now', 'Jetzt nicht', 'Ahora no']
   };
-  function t(k, p) { var a = TX[k]; return String(a[L === 'de' ? 1 : L === 'es' ? 2 : 0]).replace('{p}', p || ''); }
+  function t(k, p, a2) { var a = TX[k]; return String(a[L === 'de' ? 1 : L === 'es' ? 2 : 0]).replace('{p}', p || '').replace('{a}', a2 || ''); }
   function eur(c) { var n = (c || 0) / 100; try { return n.toLocaleString(L === 'de' ? 'de-DE' : L === 'es' ? 'es-ES' : 'en-IE', {style: 'currency', currency: 'EUR', minimumFractionDigits: n % 1 ? 2 : 0}); } catch (e) { return '€' + n; } }
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); };
   var CENTS = 0, SBC = null, SIGNED = (function () { try { return !!localStorage.getItem('lowi.auth'); } catch (e) { return false; } })(), DONE = false, BUSY = false, MSG = '';
+  var OPEN = false;   /* the owner's payment lock is off: everyone with a real account is in */
 
   /* the gate inside a video page (index.html open() calls this for non-members) */
   function gate(shared) {
     var price = CENTS ? eur(CENTS) : '', h, body, btns;
-    if (!SIGNED) { h = t('sTitle'); body = t('sBody'); btns = '<a class="ml-go" href="../?door=studio">' + esc(t('sGo')) + '</a>'; }
+    if (!SIGNED) { h = t('sTitle'); body = t(OPEN ? 'oBody' : 'sBody'); btns = '<a class="ml-go" href="../?door=studio">' + esc(t('sGo')) + '</a>'; }
     else if (shared) { h = t('pTitle'); body = t('pBody'); btns = '<button class="ml-go2" data-mg="buy"' + (BUSY ? ' disabled' : '') + '>' + esc(BUSY ? t('opening') : price ? t('orBuy', price) : t('go')) + '</button>'; }
     else { h = t('title'); body = t('full'); btns = (price ? '<p class="ml-price">' + esc(t('per', price)) + '</p>' : '') + '<button class="ml-go" data-mg="buy"' + (BUSY || !DONE ? ' disabled' : '') + '>' + esc(BUSY ? t('opening') : DONE ? t('go') : t('checking')) + '</button>'; }
     return '<div class="pv-gate" id="mgate" role="region" aria-labelledby="mgh"><div class="ml-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></div>' +
@@ -62,7 +97,7 @@
   var MEM = null, SK = 'view';
   function sheetHTML() {
     var price = CENTS ? eur(CENTS) : '', ai = SK === 'ai', shared = !ai && W.StudioShared && W.StudioShared(), h, body, btns;
-    if (!SIGNED) { h = t(ai ? 'aTitle' : 'vTitle'); body = t(ai ? 'aBody' : 'vBody'); btns = '<a class="ml-go" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="../?door=studio">' + esc(t('sGo')) + '</a>'; }
+    if (!SIGNED) { h = t(ai ? 'aTitle' : 'vTitle'); body = t(OPEN ? 'oBody' : ai ? 'aBody' : 'vBody'); btns = '<a class="ml-go" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="../?door=studio">' + esc(t('sGo')) + '</a>'; }
     else if (shared) { h = t('pTitle'); body = t('pBody'); btns = '<button class="ml-go" data-mg="buy"' + (BUSY ? ' disabled' : '') + '>' + esc(BUSY ? t('opening') : price ? t('orBuy', price) : t('go')) + '</button>'; }
     else { h = t('title'); body = t(ai ? 'aBody' : 'full'); btns = (price ? '<p class="ml-price">' + esc(t('per', price)) + '</p>' : '') + '<button class="ml-go" data-mg="buy"' + (BUSY || !DONE ? ' disabled' : '') + '>' + esc(BUSY ? t('opening') : DONE ? t('go') : t('checking')) + '</button>'; }
     return '<div class="ml-card" role="dialog" aria-modal="true" aria-labelledby="mlh"><div class="ml-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></div>' +
@@ -95,12 +130,18 @@
       return fetch(FN, {method: 'POST', headers: {'Content-Type': 'application/json', apikey: PUBKEY, Authorization: 'Bearer ' + s.access_token}, body: JSON.stringify(body)}); })
       .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j && j.error || 'http'); return j; }); });
   }
+  /* someone without a session cannot ask "member": the switch's public yes/no (studio_open, readable by everyone) tells the sheet
+     whether to say "members" or "it is open, a free account is all you need" */
+  function openAsk() { if (!F0) return;
+    F0(FN.replace('/functions/v1/member', '/rest/v1/rpc/studio_open'), {method: 'POST', headers: {'Content-Type': 'application/json', apikey: PUBKEY, Authorization: 'Bearer ' + PUBKEY}, body: '{}'})
+      .then(function (r) { return r.ok ? r.json() : false; }).then(function (j) { if ((j === true) !== OPEN) { OPEN = j === true; redraw(); } }).catch(function () {}); }
   function check() {
-    call({action: 'status'}).then(function (j) { CENTS = j.cents || 0; DONE = true; MEM = !!(j.member || j.owner);
+    call({action: 'status'}).then(function (j) { CENTS = j.cents || 0; DONE = true; MEM = !!(j.member || j.owner); OPEN = !!j.open;
+      if (j.anon && !MEM) SIGNED = false;   /* a guest session is not an account: the sheets say "Sign in or register", never "Become a member" */
       if (j.member || j.owner) { var p = j.refresh && SBC ? SBC.auth.refreshSession().catch(function () {}) : Promise.resolve(); p.then(function () { if (W.StudioMemberReady) W.StudioMemberReady(); }); }
       if (/^#member-ok$/.test(location.hash)) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
       if (j.owner) adminButton(); redraw(); })
-      .catch(function (e) { DONE = true; if (String(e && e.message) === 'sign_in') { SIGNED = false; MEM = false; } redraw(); });
+      .catch(function (e) { DONE = true; if (String(e && e.message) === 'sign_in') { SIGNED = false; MEM = false; openAsk(); } redraw(); });
   }
   function buy() {
     if (BUSY) return; BUSY = true; MSG = ''; redraw();
@@ -111,17 +152,31 @@
   /* ---- owner only ---- */
   function adminButton() {
     var row = D.querySelector('.wrap .row'); if (!row || D.getElementById('mlab')) return;
-    var b = D.createElement('button'); b.className = 'pill'; b.id = 'mlab'; b.textContent = t('members'); b.onclick = admin; row.appendChild(b);
+    var b = D.createElement('button'); b.className = 'pill'; b.id = 'mlab'; b.onclick = admin; row.appendChild(b); pillText();
   }
+  function pillText() { var b = D.getElementById('mlab'); if (b) b.textContent = t(OPEN ? 'mOpen' : 'mLocked'); }   /* the lock's state without opening anything */
   function admin() {
-    var s = D.createElement('div'); s.className = 'ml-admin'; s.setAttribute('role', 'dialog'); s.setAttribute('aria-modal', 'true');
+    var s = D.createElement('div'), F = floor(), minP = eur(F.cents); s.className = 'ml-admin'; s.setAttribute('role', 'dialog'); s.setAttribute('aria-modal', 'true');
     s.innerHTML = '<div class="ml-sheet"><div class="ml-hd"><b>' + esc(t('members')) + '</b><button class="pill" data-x>' + esc(t('close')) + '</button></div>' +
-      '<label class="ml-lab">' + esc(t('price')) + '<span class="ml-pr"><input id="mlpr" type="number" inputmode="decimal" min="1" max="1000" step="0.01" value="' + (CENTS / 100) + '"><button class="pill acc" id="mlps">' + esc(t('save')) + '</button></span></label><p class="ml-msg" id="mlpm"></p>' +
+      '<div class="ml-lock"><span><b id="mlkh">' + esc(t('lock')) + '</b><small id="mlks"></small></span><button type="button" class="ml-sw" id="mlk" role="switch" aria-labelledby="mlkh" aria-describedby="mlks"><i></i></button></div>' +
+      '<div class="ml-ask" id="mlka" hidden><b>' + esc(t('openQ')) + '</b><span><button type="button" class="pill acc" id="mlky">' + esc(t('openYes')) + '</button><button type="button" class="pill" id="mlkn">' + esc(t('openNo')) + '</button></span></div><p class="ml-msg" id="mlkm" role="status"></p>' +
+      '<label class="ml-lab">' + esc(t('price')) + '<span class="ml-pr"><span class="ml-in"><input id="mlpr" type="number" inputmode="decimal" min="1" max="1000" step="0.01" value="' + (CENTS ? CENTS / 100 : '') + '" placeholder="' + F.min + '" aria-describedby="mlmin"><i class="ml-min" aria-hidden="true">' + esc(t('minTag', String(F.min))) + '</i></span><button class="pill acc" id="mlps">' + esc(t('save')) + '</button></span></label>' +
+      '<p class="ml-msg" id="mlmin">' + esc(t('minWhy', minP, eur(Math.round(F.ai * 100)))) + '</p><p class="ml-msg" id="mlpm" role="status"></p>' +
       '<input class="ml-find" id="mlf" type="search" placeholder="' + esc(t('find')) + '"><div class="ml-list" id="mll"><p class="ml-msg">' + esc(t('checking')) + '</p></div></div>';
     D.body.appendChild(s); var US = [];
     s.addEventListener('click', function (e) { if (e.target === s || e.target.hasAttribute('data-x')) s.remove(); });
+    /* the payment lock: locking is one tap; opening the Studio for everyone asks once, because their AI use is then the owner's */
+    var sw = D.getElementById('mlk'), ask = D.getElementById('mlka'), km = D.getElementById('mlkm');
+    function lockPaint() { sw.setAttribute('aria-checked', OPEN ? 'false' : 'true'); D.getElementById('mlks').textContent = t(OPEN ? 'lockOff' : 'lockOn'); pillText(); }
+    function lockSet(open) { sw.disabled = true; ask.hidden = true; km.textContent = '';
+      call({action: 'lock', open: open}).then(function (j) { OPEN = !!j.open; km.textContent = t(OPEN ? 'openSaved' : 'lockSaved'); })
+        .catch(function () { km.textContent = t('fail'); }).then(function () { sw.disabled = false; lockPaint(); }); }
+    sw.onclick = function () { if (OPEN) return lockSet(false); ask.hidden = false; try { D.getElementById('mlkn').focus(); } catch (e) {} };
+    D.getElementById('mlky').onclick = function () { lockSet(true); };
+    D.getElementById('mlkn').onclick = function () { ask.hidden = true; try { sw.focus(); } catch (e) {} };
+    lockPaint();
     D.getElementById('mlps').onclick = function () { var v = Number(D.getElementById('mlpr').value), m = D.getElementById('mlpm'); this.disabled = true; var me = this;
-      call({action: 'price', euros: v}).then(function (j) { CENTS = j.cents; m.textContent = t('saved', eur(j.cents)); }).catch(function () { m.textContent = t('fail'); }).then(function () { me.disabled = false; }); };
+      call({action: 'price', euros: v}).then(function (j) { CENTS = j.cents; m.textContent = t('saved', eur(j.cents)) + (j.cents < F.cents ? ' ' + t('low', minP) : ''); }).catch(function () { m.textContent = t('fail'); }).then(function () { me.disabled = false; }); };
     function list() { var q = String(D.getElementById('mlf').value || '').toLowerCase();
       D.getElementById('mll').innerHTML = US.filter(function (u) { return !q || (u.name + ' ' + u.email).toLowerCase().indexOf(q) >= 0; }).slice(0, 200).map(function (u) {
         return '<div class="ml-u">' + (u.avatar && /^https:\/\//.test(u.avatar) ? '<img class="ml-av" src="' + esc(u.avatar) + '" alt="" loading="lazy">' : '<i class="ml-av">' + esc(String(u.name || u.email || '?').charAt(0).toUpperCase()) + '</i>') + '<span><b>' + esc(u.name || u.email || t('noName')) + '</b><small>' + esc(u.name ? u.email : '') + (u.paid ? ' · ' + esc(t('paid')) : '') + '</small></span>' +

@@ -443,6 +443,18 @@ html,body{overflow-x:clip!important}
 .ml-sheet{width:100%;max-width:520px;max-height:86vh;max-height:86dvh;overflow:auto;padding:16px 16px calc(16px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0;background:rgba(12,19,34,.97);border:1px solid var(--line);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
 .ml-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.ml-hd b{font-size:19px}
 .ml-lab{display:block;color:var(--muted);font-size:14px}.ml-pr{display:flex;gap:8px;margin-top:6px}
+.ml-lock{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 14px;margin-bottom:8px;border-radius:16px;border:1px solid var(--line2);background:rgba(255,255,255,.05)}
+.ml-lock>span{display:flex;flex-direction:column;min-width:0}.ml-lock b{font-size:16px}.ml-lock small{margin-top:3px;color:var(--muted);font-size:14px;line-height:1.35}
+.ml-sw{position:relative;flex:0 0 56px;width:56px;height:34px;padding:0;border-radius:17px;border:1px solid var(--line2);background:rgba(255,255,255,.14);cursor:pointer;transition:background .2s ease}
+.ml-sw::after{content:"";position:absolute;inset:-6px}   /* a 44 px touch target round the 34 px switch */
+.ml-sw i{position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.4);transition:transform .2s ease}
+.ml-sw[aria-checked="true"]{background:var(--acc)}.ml-sw[aria-checked="true"] i{transform:translateX(22px)}.ml-sw:disabled{opacity:.6}
+.ml-sw:focus-visible{outline:2px solid var(--acc2);outline-offset:3px}
+.ml-ask{display:flex;flex-direction:column;gap:10px;padding:12px 14px;margin-bottom:8px;border-radius:16px;border:1px solid var(--acc2);background:rgba(124,196,255,.08)}.ml-ask[hidden]{display:none}.ml-ask>span{display:flex;gap:8px;flex-wrap:wrap}
+.ml-in{position:relative;flex:1;min-width:0;display:flex}.ml-in input{width:100%;padding-right:92px;-moz-appearance:textfield;appearance:textfield}
+.ml-in input::-webkit-outer-spin-button,.ml-in input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}.ml-in input::placeholder{color:var(--muted);opacity:.55}
+.ml-min{position:absolute;right:14px;top:50%;transform:translateY(-50%);color:var(--muted);opacity:.6;font-style:normal;font-size:15px;pointer-events:none;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.ml-sw,.ml-sw i{transition:none}}
 .ml-pr input,.ml-find{flex:1;min-width:0;min-height:44px;padding:0 14px;border-radius:14px;border:1px solid var(--line2);background:rgba(255,255,255,.06);color:var(--ink);font:inherit;font-size:16px}
 .ml-find{width:100%;margin:8px 0 10px}
 .ml-av{flex:0 0 40px;width:40px;height:40px;border-radius:50%;object-fit:cover;display:grid;place-items:center;font-style:normal;font-weight:700;background:rgba(124,196,255,.14);color:var(--acc2)}.ml-u{justify-content:flex-start}.ml-u>span{flex:1}
@@ -957,14 +969,14 @@ body.kn-open #lowiHomeBack{display:none!important}
     .catch(function () { $('#main').innerHTML = '<div class="empty">' + esc(t('none')) + '</div>'; });
 })();
 </script>
-<script src="member.js?v=2"></script>
+<script src="member.js?v=3"></script>
 <script src="../bar-order.js?v=1"></script>
 <script src="accounts.js?v=14"></script>
 <script src="spoken-edit.js?v=2"></script>
 <script src="spoken.js?v=20"></script>
 <script src="ai-media.js?v=2"></script>
 <script src="video-words.js?v=2"></script>
-<script src="ai-use.js?v=1"></script>
+<script src="ai-use.js?v=2"></script>
 <script src="knowledge.js?v=2"></script>
 <script src="video-machine.js?v=23"></script>
 <script src="../home-back.js"></script>

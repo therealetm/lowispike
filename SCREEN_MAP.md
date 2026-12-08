@@ -216,3 +216,7 @@ The whole galaxy from the ride (6 Dec 2026): pinch out with two fingers (on a co
 ## Community Spirit square (isolated branch, pending integration)
 
 Community → Chat retains the existing pager and opens a compact luminous shared square, with one shared-room marker, private personality identity/consent controls, truthful connection state, scrolling history and reachable draft composer. Sender bubbles use the existing profile renderer with consent-filtered metadata. Report/block, privacy and quiet controls open a sheet. Pending/unconfirmed messages expose recovery and stable-ID retry. No bot/seed participants or presence counts. Home, For You and Leaderboard keep their existing navigation and owners. Browser/physical viewport acceptance and screenshots are still pending; see `COMMUNITY_CHAT.md`.
+
+## Studio: the owner's Members panel (10 Dec 2026)
+
+`studio/` > the button "Members · locked" or "Members · open" (owner only, `studio/member.js`). The sheet holds, top to bottom: **Payment lock** (a switch with its state in words: on = only members open videos and use the AI; off = everyone with an account uses the Studio free; turning it off first asks "Open the Studio for everyone, free?"), **Monthly price in €** (the field shows the lowest sensible price faded inside it, "min. 9", one line under it says where that comes from, and a saved price under it gets a plain warning), then the search and the list of people with "Let in free". States: locked, asking, open, saving failed ("That didn't work. Please try again."), price saved, price under the minimum.

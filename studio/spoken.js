@@ -53,18 +53,18 @@
     limit: ['That is enough AI for today. Try again tomorrow.', 'Für heute ist genug KI genutzt. Morgen wieder.', 'Ya usaste bastante IA hoy. Mañana otra vez.'], newText: ['Your text on screen', 'Dein Text im Video', 'Tu texto en pantalla'],
     flash: ['Flash', 'Blitz', 'Flash'], notes: ['Notes', 'Notizen', 'Notas'], notesPh: ['One point per line, or your whole script', 'Ein Punkt pro Zeile, oder dein ganzes Skript', 'Un punto por línea, o tu guion entero'],
     notes0: ['No notes yet. Tap Edit and add bullet points or your script. Only you see them, they are not in the video.', 'Noch keine Notizen. Tipp auf Bearbeiten und schreib Stichpunkte oder dein Skript. Nur du siehst sie, sie sind nicht im Video.', 'Aún no hay notas. Toca Editar y escribe puntos o tu guion. Solo tú las ves, no salen en el vídeo.'],
-    nEdit: ['Edit', 'Bearbeiten', 'Editar'], nHide: ['Hide notes', 'Notizen zu', 'Ocultar notas'], allT: ['All texts', 'Alle Texte', 'Todos los textos'], up: ['Higher', 'Höher', 'Más arriba'], down: ['Lower', 'Tiefer', 'Más abajo'], reset: ['Back to the start place', 'Zurück an den Anfang', 'Volver al sitio inicial'],
+    nEdit: ['Edit', 'Bearbeiten', 'Editar'], nHide: ['Hide notes', 'Notizen zu', 'Ocultar notas'], allT: ['All texts', 'Alle Texte', 'Todos los textos'], up: ['Higher', 'Höher', 'Más arriba'], down: ['Lower', 'Tiefer', 'Más abajo'], left: ['Further left', 'Weiter links', 'Más a la izquierda'], right: ['Further right', 'Weiter rechts', 'Más a la derecha'], reset: ['Back to the start place', 'Zurück an den Anfang', 'Volver al sitio inicial'],
     textB: ['Text', 'Text', 'Texto'], readS: ['Read', 'Vorlesen', 'Leer'], photoS: ['My photo', 'Mein Foto', 'Mi foto'], swipeHint: ['Swipe for the next text. Drag the text off your face.', 'Wisch zum nächsten Text. Zieh den Text weg vom Gesicht.', 'Desliza para el siguiente texto. Aparta el texto de tu cara.'],
     noTorch: ['This camera has no light. The front camera lights your face with the screen.', 'Diese Kamera hat kein Licht. Die Frontkamera leuchtet dein Gesicht mit dem Bildschirm an.', 'Esta cámara no tiene luz. La cámara frontal ilumina tu cara con la pantalla.'],
     saveFail: ['This phone could not make the video. Try again.', 'Dieses Handy konnte das Video nicht machen. Nochmal versuchen.', 'Este móvil no pudo crear el vídeo. Inténtalo otra vez.'],
     savedRaw: ['Saved with your voice. This phone could not put the text in: add it on TikTok.', 'Mit deiner Stimme gespeichert. Den Text konnte dieses Handy nicht einbauen: füg ihn auf TikTok hinzu.', 'Guardado con tu voz. Este móvil no pudo poner el texto: añádelo en TikTok.'],
-    undo: ['Undo', 'Zurück', 'Deshacer'], del: ['Delete', 'Löschen', 'Borrar'], cutHere: ['Cut here', 'Hier schneiden', 'Cortar aquí'], words: ['Your words', 'Deine Wörter', 'Tus palabras'], pause: ['Pause', 'Pause', 'Pausa'],
+    undo: ['Undo', 'Zurück', 'Deshacer'], cutHere: ['Cut here', 'Hier schneiden', 'Cortar aquí'], words: ['Your words', 'Deine Wörter', 'Tus palabras'], pause: ['Pause', 'Pause', 'Pausa'],
     cutB: ['Swipe to the end of the part, then ✂︎ again.', 'Wisch zum Ende des Teils, dann nochmal ✂︎.', 'Desliza hasta el final de la parte y toca ✂︎ otra vez.'], cutSame: ['Swipe first, then ✂︎ again.', 'Erst wischen, dann nochmal ✂︎.', 'Desliza primero y luego ✂︎ otra vez.'], noPause: ['No pause there.', 'Da ist keine Pause.', 'Ahí no hay pausa.'],
     auto: ['Auto-edit', 'Auto-Schnitt', 'Auto-edición'], fillersN: ['Fillers', 'Füllwörter', 'Muletillas'], pausesN: ['Pauses', 'Pausen', 'Pausas'],
     autoDone: ['Cut {n}: fillers, pauses, stutters and repeated takes. Undo brings it all back.', 'Geschnitten: {n}. Füllwörter, Pausen, Stotterer und doppelte Takes. Zurück holt alles wieder.', 'Cortado: {n}. Muletillas, pausas, tartamudeos y tomas repetidas. Deshacer lo recupera todo.'],
     autoNone: ['Nothing to cut. It already sounds clean.', 'Nichts zu schneiden. Klingt schon sauber.', 'Nada que cortar. Ya suena limpio.'],
     filDone: ['{n} fillers removed.', '{n} Füllwörter entfernt.', '{n} muletillas quitadas.'], pauDone: ['{n} pauses shortened.', '{n} Pausen gekürzt.', '{n} pausas acortadas.'],
-    allGone: ['Already removed.', 'Schon entfernt.', 'Ya quitado.'], bigger: ['Show more words', 'Mehr Wörter zeigen', 'Ver más palabras'], smaller: ['Show the video bigger', 'Video größer zeigen', 'Ver el vídeo más grande'],
+    allGone: ['Already removed.', 'Schon entfernt.', 'Ya quitado.'], edBigger: ['Show more words', 'Mehr Wörter zeigen', 'Ver más palabras'], edSmaller: ['Show the video bigger', 'Video größer zeigen', 'Ver el vídeo más grande'],   /* 10 Dec 2026: own names; as "bigger"/"smaller" they replaced the text-size labels above */
     keyHint: ['Yellow: filler · Red: said twice, the better take stays · ❚❚ long pause', 'Gelb: Füllwort · Rot: doppelt gesagt, der bessere Take bleibt · ❚❚ lange Pause', 'Amarillo: muletilla · Rojo: dicho dos veces, se queda la mejor toma · ❚❚ pausa larga'],
     setS: ['Settings', 'Einstellungen', 'Ajustes'],
     /* 1 Dec 2026, late (Emmanuel: "the whole interface looks completely different to spoken ... it should just look the same"): Clip's words */
@@ -328,7 +328,7 @@
   /* the text as it sits on the video (DOM): white, bold, a dark outline, centred near the top */
   function ttlHTML() { if (!ttlOn()) return ''; var x = TTL(); return '<div class="sp-ttl' + (isLt(x.col) ? ' lt' : '') + '" style="color:' + esc(x.col || '#000000') + '"><span>' + esc(String(x.text).trim()) + '</span></div>'; }
   function isLt(c) { return /^#?f{3,6}$/i.test(String(c || '').trim()); }
-  function overlay(s) { var P = POS(); return ttlHTML() + '<div class="sp-tx" style="left:' + (P.x * 100) + '%;top:' + (P.y * 100) + '%;font-size:' + (P.s / 3.9).toFixed(2) + 'cqw"><span>' + esc(s).replace(/\n/g, '<br>') + '</span></div>'; }
+  function overlay(s) { var P = POS(); return ttlHTML() + '<div class="sp-tx" style="left:' + (xFor(s, P) * 100).toFixed(2) + '%;top:' + (P.y * 100) + '%;font-size:' + (P.s / 3.9).toFixed(2) + 'cqw"><span>' + esc(s).replace(/\n/g, '<br>') + '</span></div>'; }
 
   /* 1 Dec 2026, late: the same two buttons as Clip. ✨ New texts (n) for the ticked videos; next to it what comes next for them, the way
      Clip's 🎬 Make → 📲 Save does: 📲 Save n while recorded takes wait to be saved, else 🎙 Record n (opens the camera on the first ticked
@@ -515,11 +515,29 @@
   function wrap(x, s, maxW) { var out = []; String(s || '').split('\n').forEach(function (para) { var line = ''; para.split(/\s+/).forEach(function (w) { var tryL = line ? line + ' ' + w : w; if (x.measureText(tryL).width > maxW && line) { out.push(line); line = w; } else line = tryL; }); out.push(line); }); return out; }
   var FONT = '700 {s}px system-ui, -apple-system, "SF Pro Display", "Helvetica Neue", sans-serif';
   var TXW = 0.78;   /* the text's width in the 9:16 frame: a tall phone shows ~82 % of a TikTok video's width */
+  /* 10 Dec 2026 (Emmanuel: "the remote, where I can move the text ... middle, left, right, center, text size ... The interfaces need to
+     look the same"): the text moves as far as it fits, like in Clip. Its place is one for all texts (A.spPos); each text keeps by its own
+     widest line inside the part of the frame a tall phone shows (TikTok crops a 9:16 video's sides there: about 82 % stays, see TXW), so a
+     short text can sit left or right and a long one stays where all of it shows. Before, the whole 78 % block could be moved to 0.42-0.58
+     whatever the text, which let a wide line run off a tall phone's screen; such a text now comes back into view. */
+  var XL = 0.095, XR = 0.905, MX = null;
+  function wide(s, size) {   /* the widest line of the wrapped text, as a part of the frame's width */
+    try { MX = MX || D.createElement('canvas').getContext('2d'); MX.font = FONT.replace('{s}', size); var m = 0; wrap(MX, s, 390 * TXW).forEach(function (l) { m = Math.max(m, MX.measureText(l).width); }); return Math.max(0.02, Math.min(TXW, m / 390)); } catch (e) { return TXW; }
+  }
+  function xIn(x, w) { var lo = XL + w / 2, hi = XR - w / 2; return lo >= hi ? 0.5 : Math.max(lo, Math.min(hi, x)); }
+  function xFor(s, P) { return xIn(P.x, wide(s, P.s)); }
+  /* one step of any remote (the joystick under the chat, the camera's row, the chat's words). The shared place goes as far as the
+     narrowest text can (s0: only this text, in the camera, where it is the one you see), so a press never goes into nothing. */
+  function nudge(dx, dy, s0) {
+    var P = POS(), w = TXW; (s0 != null ? [{text: s0}] : texts()).forEach(function (x) { if (x && String(x.text || '').trim()) w = Math.min(w, wide(x.text, P.s)); });
+    var lo = XL + w / 2, hi = XR - w / 2; P.x = Math.max(lo, Math.min(hi, Math.max(lo, Math.min(hi, P.x)) + dx)); P.y = Math.max(0.06, Math.min(0.85, P.y + dy)); setPos(P);
+  }
   function drawText(x, s, w, h, P0) {
     var P = P0 || POS(), fs = P.s * w / 390, lh = fs * 1.22; x.font = FONT.replace('{s}', fs); x.textAlign = 'center'; x.textBaseline = 'middle';
-    var ls = wrap(x, s, w * TXW), y0 = P.y * h + lh / 2;
+    var ls = wrap(x, s, w * TXW), y0 = P.y * h + lh / 2, mw = 0; ls.forEach(function (l) { mw = Math.max(mw, x.measureText(l).width); });
+    var cx = xIn(P.x, Math.max(0.02, Math.min(TXW, mw / w))) * w;   /* 10 Dec 2026: as far left or right as this text fits */
     x.lineJoin = 'round'; x.lineWidth = fs * 0.14; x.strokeStyle = 'rgba(0,0,0,.6)'; x.fillStyle = '#fff';
-    ls.forEach(function (l, i) { var y = y0 + i * lh; x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = fs * 0.35; x.strokeText(l, P.x * w, y); x.shadowBlur = 0; x.fillText(l, P.x * w, y); });
+    ls.forEach(function (l, i) { var y = y0 + i * lh; x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = fs * 0.35; x.strokeText(l, cx, y); x.shadowBlur = 0; x.fillText(l, cx, y); });
     if (P.ttl && P.ttl.text) drawTtl(x, P.ttl, w, h);
   }
   /* the title on screen, drawn exactly like Clip draws it: small, centred, at the top (under TikTok's Following | For You) */
@@ -591,8 +609,8 @@
   }
   function remoteHTML() {
     return '<div class="sp-remote" role="group" aria-label="' + esc(t('allT')) + '"><span>' + esc(t('allT')) + '</span><div>' +
-      '<button data-sp="tsize" data-d="-1.5" aria-label="' + esc(t('smaller')) + '">A−</button><button data-sp="tsize" data-d="1.5" aria-label="' + esc(t('bigger')) + '">A+</button><i></i>' +
-      '<button data-sp="tmove" data-dy="-0.025" aria-label="' + esc(t('up')) + '">↑</button><button data-sp="tmove" data-dy="0.025" aria-label="' + esc(t('down')) + '">↓</button><i></i>' +
+      '<button data-sp="tsize" data-d="-2" aria-label="' + esc(t('smaller')) + '">A−</button><button data-sp="tsize" data-d="2" aria-label="' + esc(t('bigger')) + '">A+</button><i></i>' +
+      '<button data-sp="tmove" data-dx="-0.03" aria-label="' + esc(t('left')) + '">←</button><button data-sp="tmove" data-dy="-0.025" aria-label="' + esc(t('up')) + '">↑</button><button data-sp="tmove" data-dy="0.025" aria-label="' + esc(t('down')) + '">↓</button><button data-sp="tmove" data-dx="0.03" aria-label="' + esc(t('right')) + '">→</button><i></i>' +
       '<button data-sp="treset" aria-label="' + esc(t('reset')) + '">⟲</button></div></div>';
   }
   /* 1 Dec 2026 (Emmanuel, with TikTok's camera: "see how the buttons, all they're tucked in very nicely ... They even have the microphone
@@ -1302,7 +1320,7 @@
     R.el.className = 'sp-rec sp-editing';
     R.el.innerHTML = '<div class="sp-ed"><div class="sp-edtop"><button class="sp-ic" data-sp="edback" aria-label="' + esc(t('back')) + '">‹</button><span id="spDur"></span><span class="sp-ic sp-ghost"></span></div>' +
       '<div class="sp-edvw" data-sp="edpp"><div class="sp-cam' + (R.mir ? ' mir' : '') + '"><video class="sp-edv" src="' + R.url + '" playsinline preload="auto"></video></div>' + overlay(cur().text) + '<span class="sp-ppi" aria-hidden="true">▶</span></div>' +
-      '<div class="sp-wbox"><div class="sp-words" id="spWords" role="group" aria-label="' + esc(t('words')) + '"></div><button class="sp-wbig" data-sp="edbig" id="spBig" aria-label="' + esc(t('bigger')) + '">⤢</button></div>' +
+      '<div class="sp-wbox"><div class="sp-words" id="spWords" role="group" aria-label="' + esc(t('words')) + '"></div><button class="sp-wbig" data-sp="edbig" id="spBig" aria-label="' + esc(t('edBigger')) + '">⤢</button></div>' +
       '<div class="sp-ai" id="spAi"><button class="sp-auto" data-sp="edauto" id="spAuto" disabled><span>✨</span>' + esc(t('auto')) + '</button><button class="sp-chip" data-sp="edfil" id="spFil" disabled>' + esc(t('fillersN')) + ' <b>0</b></button><button class="sp-chip" data-sp="edpau" id="spPau" disabled>❚❚ ' + esc(t('pausesN')) + ' <b>0</b></button></div>' +
       '<div class="sp-edpl"><button class="sp-pl" data-sp="edpp" id="spPl" aria-label="▶">▶</button><span id="spTm">0:00 / 0:00</span></div>' +
       '<div class="sp-tl"><div class="sp-tls" id="spTl" aria-label="' + esc(t('where')) + '"><div class="sp-tli" id="spTli"></div></div><i class="sp-tlph" aria-hidden="true"></i></div>' +
@@ -1407,7 +1425,7 @@
     var cutB = D.getElementById('spCut'); if (cutB) { cutB.classList.toggle('armed', ED.mark != null); cutB.setAttribute('aria-pressed', ED.mark != null); }
     var del = D.getElementById('spDel'); if (del) del.disabled = !ED.sel;
     var ed0 = REC.el.querySelector('.sp-ed'); if (ed0) ed0.classList.toggle('big', !!ED.big);
-    var bg = D.getElementById('spBig'); if (bg) { bg.textContent = ED.big ? '⤡' : '⤢'; bg.setAttribute('aria-label', t(ED.big ? 'smaller' : 'bigger')); bg.setAttribute('aria-expanded', !!ED.big); }
+    var bg = D.getElementById('spBig'); if (bg) { bg.textContent = ED.big ? '⤡' : '⤢'; bg.setAttribute('aria-label', t(ED.big ? 'edSmaller' : 'edBigger')); bg.setAttribute('aria-expanded', !!ED.big); }
     var an = ED.an, left = function (list) { return an ? list.filter(function (c) { return !covered(c); }).length : 0; };
     var nf = an ? left(an.cuts.fillers) : 0, np = an ? left(an.cuts.pauses) : 0, na = an ? left(window.StudioSpokenEdit.autoCuts(an)) : 0;
     var cf = D.getElementById('spFil'); if (cf) { cf.disabled = !nf; cf.querySelector('b').textContent = nf; }
@@ -1449,9 +1467,9 @@
     if (k === 'pov') { if (StudioAcc.mixSet) StudioAcc.mixSet(b.dataset.id !== 'one'); SETO = true; return paint(); }
     if (k === 'spttlon') { var T1 = TTL(); T1.on = !T1.on; save(); SETO = true; return paint(); }
     if (k === 'spttlcol') { var T2 = TTL(); T2.col = (T2.col || '#000000') === '#000000' ? '#ffffff' : '#000000'; save(); SETO = true; return paint(); }
-    if (k === 'spmv') { var P2 = POS(); if (b.dataset.c === '1') { P2.x = POS0.x; P2.y = POS0.y; } else { P2.x = Math.max(0.42, Math.min(0.58, P2.x + (+b.dataset.dx || 0) * 0.03)); P2.y = Math.max(0.06, Math.min(0.85, P2.y + (+b.dataset.dy || 0) * 0.025)); } setPos(P2); save(); SETO = true; return paint(); }
+    if (k === 'spmv') { var P2 = POS(); if (b.dataset.c === '1') { P2.x = POS0.x; P2.y = POS0.y; } else { nudge((+b.dataset.dx || 0) * 0.03, (+b.dataset.dy || 0) * 0.025); P2 = POS(); } setPos(P2); save(); if (!DOCK()) SETO = true;   /* under the chat a press must not open Settings over the videos */ return paint(); }
     if (k === 'splang') { A.spLang = b.dataset.l; save(); SETO = true; return paint(); }
-    if (k === 'spsz') { var P1 = POS(); P1.s = Math.max(12, Math.min(40, P1.s + (+b.dataset.d || 0))); setPos(P1); save(); SETO = true; return paint(); }
+    if (k === 'spsz') { var P1 = POS(); P1.s = Math.max(12, Math.min(40, P1.s + (+b.dataset.d || 0))); setPos(P1); save(); if (!DOCK()) SETO = true; return paint(); }
     if (k === 'vgrid' || k === 'vfeed') { VIEW = k === 'vfeed' ? 'feed' : 'grid'; if (VIEW === 'feed') return feedOpen(0); return paint(); }
     if (k === 'saveall') return saveTakes(TAKES.filter(function (x) { return (x.out || x.err) && !x.saved; }));
     if (k === 'write') return writeDlg(null);
@@ -1477,7 +1495,7 @@
     if (k === 'rclose') return closeRec();
     if (k === 'read') { REC.spoke = true; return say(cur().text); }
     if (k === 'tsize') return txSize(+b.dataset.d || 0);
-    if (k === 'tmove') { var P0 = POS(); P0.y = Math.max(0.06, Math.min(0.85, P0.y + (+b.dataset.dy || 0))); setPos(P0); save(); return txApply(); }
+    if (k === 'tmove') { nudge(+b.dataset.dx || 0, +b.dataset.dy || 0, cur().text); save(); return txApply(); }   /* 10 Dec 2026: the same steps as the joystick, left and right too */
     if (k === 'treset') { setPos(POS0); save(); return txApply(); }
     if (k === 'tremote') { REC.remote = !REC.remote; return recPaint(); }
     if (k === 'notes') { REC.notes = !REC.notes; REC.nedit = false; return recPaint(); }
@@ -1512,17 +1530,18 @@
   /* the round button: a tap starts / pauses; holding it records while held */
   /* move the text with a finger, size it with two fingers (or the text remote); never while recording */
   var DR = null;
-  function txApply() { var P = POS(), tx = REC && REC.el.querySelector('.sp-tx'); if (tx) { tx.style.left = (P.x * 100) + '%'; tx.style.top = (P.y * 100) + '%'; tx.style.fontSize = (P.s / 3.9).toFixed(2) + 'cqw'; } }
+  function txApply() { var P = POS(), tx = REC && REC.el.querySelector('.sp-tx'); if (tx) { tx.style.left = (xFor(cur().text, P) * 100).toFixed(2) + '%'; tx.style.top = (P.y * 100) + '%'; tx.style.fontSize = (P.s / 3.9).toFixed(2) + 'cqw'; } }
   function txDown(e) {
     if (!REC || REC.state !== 'idle' || !e.target.closest || !e.target.closest('.sp-rec .sp-tx')) return false;
     var st = REC.el.querySelector('.sp-ui>.sp-stage') || REC.el.querySelector('.sp-stage'), r = st.getBoundingClientRect(), P = POS();
-    DR = {id: e.pointerId, x0: e.clientX, y0: e.clientY, p0: P, w: r.width, h: r.height, pts: {}}; DR.pts[e.pointerId] = [e.clientX, e.clientY];
+    var wd = wide(cur().text, P.s); P.x = xIn(P.x, wd);   /* starts where the text shows, and goes as far as it fits */
+    DR = {id: e.pointerId, x0: e.clientX, y0: e.clientY, p0: P, w: r.width, h: r.height, wd: wd, pts: {}}; DR.pts[e.pointerId] = [e.clientX, e.clientY];
     try { e.target.closest('.sp-tx').setPointerCapture(e.pointerId); } catch (x) { } e.preventDefault(); return true;
   }
   function txMove(e) {
     if (!DR || !REC) return; DR.pts[e.pointerId] = [e.clientX, e.clientY];
     if (e.pointerId !== DR.id) return;
-    setPos({x: Math.max(0.42, Math.min(0.58, DR.p0.x + (e.clientX - DR.x0) / DR.w)), y: Math.max(0.06, Math.min(0.85, DR.p0.y + (e.clientY - DR.y0) / DR.h)), s: POS().s}); txApply();
+    setPos({x: xIn(DR.p0.x + (e.clientX - DR.x0) / DR.w, DR.wd), y: Math.max(0.06, Math.min(0.85, DR.p0.y + (e.clientY - DR.y0) / DR.h)), s: POS().s}); txApply();
   }
   function txUp(e) { if (!DR) return; if (e.pointerId === DR.id) { DR = null; save(); } }
   function txSize(d) { var P = POS(); P.s = Math.max(12, Math.min(40, P.s + d)); setPos(P); save(); txApply(); }
@@ -1550,7 +1569,7 @@
     '.sp-acts{display:flex;gap:8px;padding:6px 12px}.sp-acts .btn{flex:1 1 0;min-width:0;justify-content:center}.sp-prof > .sp-acts{position:sticky;bottom:0;z-index:5;margin:0 -4px;padding:10px 12px calc(env(safe-area-inset-bottom,0px) + 10px);background:linear-gradient(rgba(5,9,18,0),rgba(5,9,18,.92) 30%)}' +
     '.sp-photo{display:flex;flex-direction:column;gap:4px;width:calc(100% - 24px);margin:0 12px 12px;padding:14px;border-radius:16px;border:1.5px dashed rgba(120,180,255,.6);background:rgba(120,180,255,.08);color:inherit;font:inherit;text-align:left;cursor:pointer}.sp-photo b{font-size:17px}.sp-photo small{opacity:.8;font-size:14px;line-height:1.35}' +
     '.sp-tile{position:relative;padding:0;border:0;background:#111;aspect-ratio:9/16;overflow:hidden}.sp-image-save{width:100%;min-height:44px;border-radius:10px;border:1px solid var(--line2);background:rgba(255,255,255,.06);color:inherit;font:inherit;font-weight:800;cursor:pointer;touch-action:manipulation}.sp-image-save:disabled{opacity:.35;cursor:default}.sp-cv{position:absolute;inset:0;background:#1b2233 center/cover no-repeat}' +
-    '.sp-cv,.sp-stage,.sp-edvw{container-type:inline-size}.sp-ttl{position:absolute;left:7%;right:7%;top:11.3%;transform:translateY(-50%);text-align:center;pointer-events:none;z-index:1;font:600 3.33cqw/1.2 system-ui,-apple-system,"SF Pro Display",sans-serif;text-shadow:0 0 .25em rgba(255,255,255,.35)}.sp-ttl span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.sp-ttl.lt{text-shadow:0 0 .25em rgba(0,0,0,.55)}.sp-tx{position:absolute;width:78%;transform:translateX(-50%);text-align:center;pointer-events:none;line-height:1.22}.sp-tx span{display:inline-block;color:#fff;font:700 1em/1.22 system-ui,-apple-system,"SF Pro Display",sans-serif;text-shadow:0 0 3px rgba(0,0,0,.85),0 1px 2px rgba(0,0,0,.9);-webkit-text-stroke:.2px rgba(0,0,0,.5)}' +
+    '.sp-cv,.sp-stage,.sp-edvw{container-type:inline-size}.sp-ttl{position:absolute;left:7%;right:7%;top:11.3%;transform:translateY(-50%);text-align:center;pointer-events:none;z-index:1;font:600 3.33cqw/1.2 system-ui,-apple-system,"SF Pro Display",sans-serif;text-shadow:0 0 .25em rgba(255,255,255,.35)}.sp-ttl span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.sp-ttl.lt{text-shadow:0 0 .25em rgba(0,0,0,.55)}.sp-tx{position:absolute;width:max-content;max-width:78%;transform:translateX(-50%);text-align:center;pointer-events:none;line-height:1.22}.sp-tx span{display:inline-block;color:#fff;font:700 1em/1.22 system-ui,-apple-system,"SF Pro Display",sans-serif;text-shadow:0 0 3px rgba(0,0,0,.85),0 1px 2px rgba(0,0,0,.9);-webkit-text-stroke:.2px rgba(0,0,0,.5)}' +
     '.sp-play1{position:absolute;left:6px;top:6px;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:11px;display:grid;place-items:center}' +
     '.sp-ok{position:absolute;right:6px;bottom:6px;width:24px;height:24px;border-radius:50%;background:#3dffa0;color:#04261a;font-weight:800;display:grid;place-items:center}.sp-done .sp-cv{opacity:.7}' +
     '.sp-rec{position:fixed;inset:0;z-index:2147483000;background:#000;color:#fff;overflow:hidden;overflow:clip;touch-action:pan-y;-webkit-user-select:none;user-select:none;font-family:system-ui,-apple-system,sans-serif}' +
@@ -1669,7 +1688,7 @@
     if (it.lang) { A.spLang = it.lang; touched = true; lines.push(c('rLang', {s: C.langName(it.lang)})); }
     if (it.size || it.sizeTo) { var P1 = POS(); P1.s = Math.max(12, Math.min(40, it.sizeTo || P1.s + it.size)); setPos(P1); touched = true; lines.push(c('rSize', {n: Math.round(P1.s)})); }
     if (it.center) { var P2 = POS(); P2.x = POS0.x; P2.y = POS0.y; setPos(P2); touched = true; lines.push(c('rCenter')); }
-    else if (it.move) { var P3 = POS(); P3.x = Math.max(0.42, Math.min(0.58, P3.x + it.move.dx * 0.06)); P3.y = Math.max(0.06, Math.min(0.85, P3.y + it.move.dy * 0.05)); setPos(P3); touched = true; lines.push(c('rMove')); }
+    else if (it.move) { nudge(it.move.dx * 0.06, it.move.dy * 0.05); touched = true; lines.push(c('rMove')); }
     if (it.cut || it.rolls || it.rollsN || it.pick) lines.push(c('rClipOnly'));
     if (touched) { save(); paint(); }
     var end = function () { return {lines: lines, undo: touched ? undo : null}; };

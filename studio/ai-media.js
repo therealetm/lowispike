@@ -7,7 +7,7 @@
      taking a bite": the AI reads the meal photo (which parts, in which order), draws the plate filling up step by step and, if the
      person wants, them taking the first bite; the phone puts the pictures together into a short vertical video (no upload of it).
    The pictures come from supabase/functions/ai-media (Gemini image models). The owner uses it free; everyone else needs AI credits
-   (public.ai_credits; none are sold yet, so for now it is the owner's). */
+   (public.ai_credits, bought with Stripe in "Buy credits"). */
 (function () {
   'use strict';
   var S = window.STUDIO; if (!S || window.StudioAiMedia) return;

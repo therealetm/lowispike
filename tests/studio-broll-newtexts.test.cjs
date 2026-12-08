@@ -45,8 +45,9 @@ test('Built from sits under the buttons, in Spoken\'s look', () => {
   assert.match(VM, /bar\(\) \+ srcHTML\(\) \+/);
   assert.match(VM, /<details class="sp-src vm-src"/);
   assert.match(VM, /a\.vmLast = Object\.assign\(\{\}, GEN\)/);
-  /* changed 10 Dec 2026 (the chat is the interface): v=24, so phones load the Clip screen that takes its place under the chat */
-  assert.match(HTML, /<script src="video-machine\.js\?v=24"><\/script>/);
+  /* changed 10 Dec 2026 (the chat is the interface): v=24, so phones load the Clip screen that takes its place under the chat;
+     v=25 the same day (a new person's first screen: the three steps and the chat's "＋ Add B-roll") */
+  assert.match(HTML, /<script src="video-machine\.js\?v=25"><\/script>/);
 });
 
 test('examples take turns when the source has more than 20', () => {

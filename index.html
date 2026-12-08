@@ -12419,12 +12419,17 @@ function startHTML(){
     '<div class="r2-fine">' + (back ? "Your meals, streak and profile stay on this phone and move into your account." : "Free. Takes 20 seconds.") + '</div>' +
     '</div></div>';
 }
+/* 10 Dec 2026 (Emmanuel: the Studio must make sense "for new people seeing it for the first time"): someone the Studio sent here to
+   sign in or register (studio/member.js saves where they were, door-return.js takes them back) gets the account form at once, with one
+   line that says they go straight back. Not the health app's start screen, which is about another thing. Same 15 minutes as door-return.js. */
+function fromStudio(){ try { const j = JSON.parse(localStorage.getItem("lowi.door.return") || "null"); return !!(j && j.u && Date.now() - (+j.at || 0) < 15 * 60 * 1000 && /\/studio\//.test(String(j.u))); } catch(e){ return false; } }
+R2.fromStudio = fromStudio;
 function formHTML(mode){
   const up = mode === "signup";
   const s = R2.S(), nm = s && s.user && s.user.name ? s.user.name : "";
   return '<div class="r2-start form">' +
     '<button class="r2-back" data-r2a="home" aria-label="' + (window.LowiLang ? LowiLang.t("Back") : "Back") + '">' + R2.ico.back + '</button>' +
-    '<div class="r2-st-top"><h1>' + (up ? "Create your account" : "Welcome back") + '</h1><p>' + (up ? (nm ? "Two fields. That's it." : "Three fields. That's it.") : "Sign in to get all your stuff back.") + '</p></div>' +
+    '<div class="r2-st-top"><h1>' + (up ? "Create your account" : "Welcome back") + '</h1><p>' + (fromStudio() ? (up ? "For the Studio. You go straight back after." : "Sign in and you go straight back to the Studio.") : up ? (nm ? "Two fields. That's it." : "Three fields. That's it.") : "Sign in to get all your stuff back.") + '</p></div>' +
     '<form class="r2-form" data-r2form="' + mode + '" novalidate autocomplete="on">' +
     /* Oct 21 (TikTok advice: fewer fields convert better): the start already asked the first name, so the form doesn't ask it twice */
     (up ? (nm ? '<input type="hidden" name="name" value="' + esc(nm) + '">' : '<label class="r2-fl"><span>Name</span><input name="name" autocomplete="name" maxlength="40" placeholder="Your first name" value="" required></label>') : "") +
@@ -12987,7 +12992,7 @@ document.addEventListener("click", e => {
 
 R2.authBoot = function(){
   hookProfile();
-  if (needsGate()) showGate("home");
+  if (needsGate()) showGate(fromStudio() ? "signup" : "home");   /* 10 Dec 2026: from the Studio straight to the account form */
   const w = sessionStorage.getItem("r2.welcome");
   if (w) { sessionStorage.removeItem("r2.welcome"); const s = R2.S();
     setTimeout(() => { if (setupPending(s)) R2.onboard(); else R2.toast(w === "back" ? "Welcome back" + (s.user && s.user.name ? ", " + s.user.name : "") : "Signed in"); }, 600); }
@@ -13993,6 +13998,8 @@ const ROWS = [
   ["Three fields. That's it.", "Drei Felder. Das war's.", "Solo tres datos y listo."],
   ["Two fields. That's it.", "Zwei Felder. Das war's.", "Solo dos datos y listo."],
   ["Sign in to get all your stuff back.", "Melde dich an und hol dir alles zurück.", "Inicia sesión para recuperar todas tus cosas."],
+  ["For the Studio. You go straight back after.", "Für das Studio. Danach geht es direkt zurück.", "Para el Studio. Después vuelves directo."],
+  ["Sign in and you go straight back to the Studio.", "Melde dich an, dann geht es direkt zurück ins Studio.", "Inicia sesión y vuelves directo al Studio."],
   ["Name", "Name", "Nombre"],
   ["Email", "E-Mail", "Correo"],
   ["Password", "Passwort", "Contraseña"],

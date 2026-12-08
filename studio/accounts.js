@@ -56,7 +56,8 @@
     remove: ['Remove', 'Entfernen', 'Quitar'], done: ['Done', 'Fertig', 'Listo'], openOn: ['Open profile', 'Profil öffnen', 'Abrir perfil'],
     pickT: ['Pick videos to copy for {h}', 'Videos für {h} auswählen', 'Elige vídeos para {h}'], saveN: ['Save ({n})', 'Speichern ({n})', 'Guardar ({n})'], search: ['Search the Swipe file', 'Swipe-Datei durchsuchen', 'Buscar en el archivo'],
     emptyT: ['Your accounts', 'Deine Accounts', 'Tus cuentas'], emptyP: ['Add each account you run. Then pick the videos from the Swipe file you want to copy for it, so every account has its own plan.', 'Füg jeden Account hinzu, den du führst. Dann wähl aus der Swipe-Datei die Videos, die du dafür nachmachen willst. So hat jeder Account seinen eigenen Plan.', 'Añade cada cuenta que llevas. Luego elige del archivo de swipe los vídeos que quieres copiar para ella.'],
-    noInspo: ['No inspo yet. Tap the person button next to Share profile and pick videos from the Swipe file to copy.', 'Noch keine Inspo. Tipp auf den Personen-Knopf neben Profil teilen und wähl Videos aus der Swipe-Datei zum Nachmachen.', 'Aún no hay inspo. Toca el botón de persona junto a Compartir perfil y elige vídeos del archivo.'],
+    noInspo: ['Inspo = videos you want to sound like. Pick some from the Swipe file and your texts are written in their style.', 'Inspo = Videos, nach denen du klingen willst. Wähl welche aus dem Swipe file, dann werden deine Texte in ihrem Stil geschrieben.', 'Inspo = vídeos a los que quieres sonar. Elige algunos del Swipe file y tus textos se escriben en su estilo.'],
+    pickInspo: ['＋ Pick videos', '＋ Videos wählen', '＋ Elegir vídeos'],
     added: ['Added to {h}', 'Zu {h} hinzugefügt', 'Añadido a {h}'], removed: ['Removed from {h}', 'Von {h} entfernt', 'Quitado de {h}'], local: ['Sign in to the app to keep your accounts on every phone.', 'Melde dich in der App an, damit deine Accounts auf jedem Handy da sind.', 'Inicia sesión para tener tus cuentas en cada móvil.'],
     cancel: ['Cancel', 'Abbrechen', 'Cancelar'], drafts: ['Drafts', 'Entwürfe', 'Borradores'], noDrafts: ['Your ideas go here', 'Hier landen deine Ideen', 'Aquí van tus ideas'], idea: ['Idea', 'Idee', 'Idea'],
     newIdea: ['New idea', 'Neue Idee', 'Nueva idea'], editDraft: ['Draft', 'Entwurf', 'Borrador'], ideaPh: ['Type your idea, the text on screen or what you will say…', 'Schreib deine Idee, den Text fürs Video oder was du sagen willst…', 'Escribe tu idea, el texto en pantalla o lo que dirás…'],
@@ -66,6 +67,10 @@
   var t = function (k, v) { var r = W[k], s = r ? r[L === 'de' ? 1 : L === 'es' ? 2 : 0] : S.t(k); if (v) for (var q in v) s = s.replace('{' + q + '}', v[q]); return s; };
   var DV = false, IDEA = null, recog = null, BIO = false;
   var A = {t: 0, cur: '', list: []}, SB = null, UID = '', RM = false, PT = 'inspo', PICK = null, saveT = 0, signed = false;
+  /* 10 Dec 2026 (Emmanuel: "design it so it makes sense for new people seeing it for the first time"): PT0 = nobody picked a section in
+     this visit yet. An account with nothing in it then opens on 🎬 Clip (where a video gets made) instead of an empty ⭐ Inspo grid; an
+     account with inspo opens on its grid as before. */
+  var PT0 = true;
   try { var raw = JSON.parse(localStorage.getItem(KEY) || 'null'); if (raw && Array.isArray(raw.list)) A = raw; } catch (e) {}
   /* 4 Dec 2026 bug (Eman: Studio > Profile > My account showed his whole history for a split second, then an empty "M" account with 0 Inspo
      and 0 Drafts on lowispike.com). Cause: this phone storage is per address, so lowispike.com started empty; render() then made a blank
@@ -133,6 +138,7 @@
        logic ... like TikTok or Instagram or Apple"): no "add an account first" wall. A new creator gets "My account" at once (rename it in
        Edit profile, add more from the name at the top), so the two things people come for are right there. */
     if (!a) { var nid = 'a' + Date.now().toString(36); A.list.push({id: nid, name: t('myAcc'), handle: '', bio: '', inspo: [], drafts: []}); A.cur = nid; A.seed = true; a = cur(); }   /* 4 Dec 2026: kept in memory only, never saved over a real copy */
+    if (PT0 && !DV && !RM && window.StudioVM && StudioVM.mount) { var bare = !(a.inspo || []).length && !(a.drafts || []).length; if (bare && PT === 'inspo') PT = 'broll'; else if (!bare && PT === 'broll') PT = 'inspo'; }
     var list = items(S.sw()), stats = [[list.length, t('inspo')]];
     if (a.followers) stats.push([num(a.followers), t('followers')]); if (a.likes) stats.push([num(a.likes), t('likes')]);
     /* 30 Nov 2026 (Emmanuel: "I don't like how messy ... too much scrolling ... Use the Instagram and the TikTok UI, so when people open it,
@@ -177,7 +183,7 @@
     var dTile = '<button class="tile dr dtile" data-acc="drafts" aria-label="' + esc(t('drafts') + ': ' + drafts.length) + '">' + (drafts[0] ? '<div class="cv nf" style="background-image:' + grad(drafts[0].id) + '"><q>' + esc(drafts[0].text) + '</q></div>' : '<div class="cv nf dempty"><q>' + esc(t('noDrafts')) + '</q></div>') + '<span class="dlab">' + esc(t('drafts')) + ': ' + drafts.length + '</span></button>';
     h += '<div class="grid">' + (RM ? '' : dTile) + list.map(function (x) { var v = S.fmtViews(x.views);
       return '<button class="tile" ' + (RM ? 'data-acc="rmone" data-x="' + esc(x.id) + '"' : 'data-id="' + esc(x.id) + '"') + ' aria-label="' + esc((RM ? t('remove') + ': ' : '') + x.creator) + '">' + S.cover(x) + (RM ? '<span class="xb on">✕</span>' : '') + (v ? '<span class="vw">' + S.EYE + esc(v) + '</span>' : '') + '</button>'; }).join('') + '</div>' +
-      (list.length ? '' : '<div class="empty">' + esc(t('noInspo')) + '</div>');
+      (list.length ? '' : '<div class="empty">' + esc(t('noInspo')) + (RM ? '' : '<p><button class="btn pri" data-acc="pick">' + esc(t('pickInspo')) + '</button></p>') + '</div>');
     main.innerHTML = h;
   }
 
@@ -359,6 +365,7 @@
     if (k === 'delacc') { if (!confirm(t('delAccQ'))) return; A.list = A.list.filter(function (q) { return q.id !== b.dataset.k; }); A.gone = (A.gone || []).concat([b.dataset.k]); A.cur = A.list[0] ? A.list[0].id : ''; persist(); S.dlgClose(); return S.setTab('profile'); }
     if (k === 'rm') { RM = !RM; return S.render(); }
     if (k === 'rmone') { var a = cur(); if (a) { a.inspo = (a.inspo || []).filter(function (id) { return id !== b.dataset.x; }); persist(); if (!a.inspo.length) RM = false; } return S.render(); }
+    if (k === 'pt' || k === 'make' || k === 'spokenrec' || k === 'drafts' || k === 'mrm') PT0 = false;   /* a section was picked: it stays */
     if (k === 'pick') return picker();
     if (k === 'drafts') { DV = true; PT = 'inspo'; return S.render(); }
     if (k === 'dback') { DV = false; return S.render(); }
@@ -533,7 +540,7 @@
     var go = function (n) { if (document.documentElement.classList.contains('mlocked')) return setTimeout(function () { go(n); }, 300);   /* 3 Dec 2026: members only (member.js): nothing opens behind the lock */
       var ready = cur() && S.sw().length && ((h !== 'rec' && h !== 'spoken') || window.StudioSpoken);
       if (!ready && n < 30) return setTimeout(function () { go(n + 1); }, 150);
-      PT = (h === 'rec' || h === 'spoken') && window.StudioSpoken ? 'spoken' : 'broll'; RM = false; DV = false; S.setTab('profile');
+      PT0 = false; PT = (h === 'rec' || h === 'spoken') && window.StudioSpoken ? 'spoken' : 'broll'; RM = false; DV = false; S.setTab('profile');
       if (h === 'rec' && PT === 'spoken') setTimeout(function () { if (window.StudioSpoken && StudioSpoken.open) StudioSpoken.open(); }, 250); };
     setTimeout(function () { go(0); }, 0);
   })();

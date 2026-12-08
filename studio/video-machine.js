@@ -40,7 +40,7 @@
     del: ['Delete this B-roll from the phone?', 'Diese B-Roll vom Handy löschen?', '¿Borrar este B-roll del móvil?'], back: ['Back', 'Zurück', 'Atrás'], all: ['All clips', 'Alle Clips', 'Todos los clips'],
     setT: ['Settings', 'Einstellungen', 'Ajustes'],   /* 1 Dec 2026: one short name, same as in Spoken */
     fill: ['✨ Fill texts', '✨ Texte füllen', '✨ Rellenar textos'], storeN: ['B-rolls on this phone: {p}', 'B-Rolls auf diesem Handy: {p}', 'B-rolls en este móvil: {p}'], used: ['{p} MB used', '{p} MB belegt', '{p} MB usados'],
-    noRolls: ['Add a B-roll: it is cut into parts once, then you only tap ✨ Fill texts and Save.', 'Füg eine B-Roll hinzu: Sie wird einmal in Teile geschnitten, danach tippst du nur noch auf ✨ Texte füllen und Speichern.', 'Añade un B-roll: se corta en partes una vez y luego solo tocas ✨ Rellenar textos y Guardar.'],
+    noRolls: ['1. Add a video (a B-roll).  2. Tell the chat what to write on it.  3. 🎬 Make, then 📲 Save.', '1. Füg ein Video hinzu (eine B-Roll).  2. Sag dem Chat, was drauf stehen soll.  3. 🎬 Machen, dann 📲 Speichern.', '1. Añade un vídeo (un B-roll).  2. Dile al chat qué escribir encima.  3. 🎬 Hacer y luego 📲 Guardar.'],
     textPh: ['Text on screen', 'Text im Bild', 'Texto en pantalla'],
     aiOne: ['↻ AI text', '↻ KI-Text', '↻ Texto IA'], lib: ['📚 Library', '📚 Bibliothek', '📚 Biblioteca'], libH: ['Pick a text from your Swipe file', 'Nimm einen Text aus deiner Swipe-Datei', 'Elige un texto de tu Swipe file'],
     openTT: ['Open on TikTok ↗', 'Auf TikTok öffnen ↗', 'Abrir en TikTok ↗'], use: ['Use', 'Nehmen', 'Usar'], tr: ['Translate', 'Übersetzen', 'Traducir'], undo: ['↩ Back', '↩ Zurück', '↩ Atrás'],
@@ -48,7 +48,7 @@
     tapMake: ['▶ Tap to make the videos', '▶ Tippen, um die Videos zu machen', '▶ Toca para hacer los vídeos'],
     blocked: ['Making the videos stopped (the phone needed its memory, Low Power Mode, or the app was in the background). Tap the button to go on.', 'Das Machen der Videos hat gestoppt (das Handy brauchte Speicher, Stromsparmodus oder die App war im Hintergrund). Tipp auf den Knopf, um weiterzumachen.', 'Los vídeos se detuvieron (el móvil necesitó memoria, modo ahorro o la app estaba en segundo plano). Toca el botón para seguir.'],
     newH: ['Not used yet', 'Noch nicht benutzt', 'Aún sin usar'], usedH: ['✓ Used', '✓ Benutzt', '✓ Usados'], usedOn: ['✓ Used {p}', '✓ Benutzt {p}', '✓ Usado {p}'],
-    allUsed: ['✓ All used: tap ✨ Fill texts for new ones', '✓ Alle benutzt: tipp auf ✨ Texte füllen für neue', '✓ Todos usados: toca ✨ Rellenar textos'],
+    allUsed: ['✓ All used: tap ✨ New texts', '✓ Alle benutzt: tipp auf ✨ Neue Texte', '✓ Todos usados: toca ✨ Textos nuevos'],
     stylePh: ['Who you are, your message, who you talk to, how you sound. E.g. “I lost 57 kg eating insulin-friendly food. I talk to people who are tired of diets. Short, honest, a bit funny.”', 'Wer du bist, deine Botschaft, mit wem du sprichst, wie du klingst. Z. B. „Ich habe 57 kg mit insulinfreundlichem Essen verloren. Ich spreche mit Leuten, die Diäten satt haben. Kurz, ehrlich, ein bisschen witzig.“', 'Quién eres, tu mensaje, a quién hablas, cómo suenas.'],
     myStyle: ['My style', 'Mein Stil', 'Mi estilo'], newStyle: ['＋ New style', '＋ Neuer Stil', '＋ Nuevo estilo'], styleName: ['Name (e.g. the account)', 'Name (z. B. der Account)', 'Nombre (p. ej. la cuenta)'],
     styleTip: ['Tap a style to use it; tap it again to change it.', 'Tipp einen Stil an, um ihn zu nehmen; nochmal tippen, um ihn zu ändern.', 'Toca un estilo para usarlo; tócalo otra vez para cambiarlo.'], delStyle: ['Delete style', 'Stil löschen', 'Eliminar estilo'], saveStyle: ['Save', 'Speichern', 'Guardar'],
@@ -820,7 +820,8 @@
     recog = r; try { r.start(); } catch (e) { recog = null; return; } var mb = el.querySelector('[data-vm=mic]'); if (mb) mb.textContent = '■ ' + t('stop');
   }
   function micStop() { if (recog) { try { recog.stop(); } catch (e) { } recog = null; } }
-  function loadRolls() { return loadMade().then(bAll).then(function (l) { rolls = (l || []).sort(function (a, b) { return b.ts - a.ts; }); Object.keys(st.cuts).forEach(function (id) { if (!roll(id)) delete st.cuts[id]; }); if (!roll(st.sel) && rolls[0]) st.sel = rolls[0].id; if (st.sel) useRoll(st.sel); }); }
+  var LOADED = false;   /* the shelf was read from the phone at least once (so "no video yet" is known, not assumed) */
+  function loadRolls() { return loadMade().then(bAll).then(function (l) { LOADED = true; rolls = (l || []).sort(function (a, b) { return b.ts - a.ts; }); Object.keys(st.cuts).forEach(function (id) { if (!roll(id)) delete st.cuts[id]; }); if (!roll(st.sel) && rolls[0]) st.sel = rolls[0].id; if (st.sel) useRoll(st.sel); }); }
   /* Studio > Profile > B-rolls: the shelf, the chosen B-roll's parts, Fill texts, Save all */
   /* keep a part's text inside the safe zone, measured the way the video draws it */
   var MC = null;
@@ -1035,7 +1036,11 @@
   var CHAT = {
     ctx: function () { var Y = W.StudioAcc && StudioAcc.styles ? StudioAcc.styles() : {list: []};
       return {kind: 'clip', lists: (S.lists ? S.lists() : []).map(function (q) { return {id: q.id, name: q.name}; }), styles: (Y.list || []).map(function (x) { return {id: x.id, name: x.name}; })}; },
-    run: chatRun
+    run: chatRun,
+    hello: function () { return LOADED && !rolls.length && !ADDING ? W.StudioChat.t('helloNoRoll') : ''; },
+    /* no video yet: the one ready-made ask is the first step itself (it opens the phone's video picker, like the ＋ card below) */
+    tips: function () { return LOADED && !rolls.length && !ADDING ? [['add', '＋ ' + t('add'), 1]] : null; },
+    tip: function (k) { if (k !== 'add') return false; var f = D.getElementById('vmFileP'); if (f) f.click(); return true; }
   };
   /* one understood ask (StudioChat.core.parse), done in this order: which B-rolls, the cut, what it learns from / style / language, the
      remote, then the text (yours as it is, a remix of it, or new ones). Answers with what really happened and a way back (Undo). */

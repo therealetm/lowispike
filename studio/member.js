@@ -36,7 +36,7 @@
     title: ['Members only', 'Nur für Mitglieder', 'Solo para miembros'],
     full: ['Become a member to see the full strategy, the transcript and why it works.', 'Werde Mitglied und sieh die ganze Strategie, das Transkript und warum es wirkt.', 'Hazte miembro para ver la estrategia completa, la transcripción y por qué funciona.'],
     sTitle: ['Sign in or register to view', 'Melde dich an oder registriere dich', 'Inicia sesión o regístrate para verlo'],
-    sBody: ['It’s free. Then open this link again.', 'Das ist kostenlos. Öffne danach diesen Link noch einmal.', 'Es gratis. Luego abre este enlace de nuevo.'],
+    sBody: ['It’s free. You come straight back here after.', 'Das ist kostenlos. Danach bist du direkt wieder hier.', 'Es gratis. Después vuelves directo aquí.'],   /* 10 Dec 2026: door-return.js brings them back, nothing to open again */
     sGo: ['Sign in or register', 'Anmelden oder registrieren', 'Iniciar sesión o registrarse'],
     /* 10 Dec 2026: the owner has the payment lock off, so someone without an account only needs a free one */
     oBody: ['The Studio is open for everyone right now. A free account is all you need.', 'Das Studio ist gerade für alle offen. Ein kostenloses Konto genügt.', 'El Studio está abierto para todos ahora. Basta con una cuenta gratuita.'],

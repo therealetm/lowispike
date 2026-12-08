@@ -239,6 +239,7 @@
     micNo: ['The microphone is off for this page. You can still type, or use the microphone on your keyboard.', 'Das Mikrofon ist für diese Seite aus. Du kannst tippen oder das Mikrofon deiner Tastatur nehmen.', 'El micrófono está apagado para esta página. Puedes escribir o usar el micrófono del teclado.'],
     send: ['Send', 'Senden', 'Enviar'], undo: ['Undo', 'Rückgängig', 'Deshacer'], undone: ['Undone. Everything is as it was.', 'Rückgängig gemacht. Alles ist wie vorher.', 'Deshecho. Todo está como antes.'],
     noUndo: ['Nothing to undo.', 'Nichts rückgängig zu machen.', 'Nada que deshacer.'],
+    helloNoRoll: ['Start by adding a video from your phone: tap ＋ Add B-roll below. Then tell me what to make of it.', 'Füg zuerst ein Video von deinem Handy hinzu: tipp unten auf ＋ B-Roll hinzufügen. Dann sag mir, was ich daraus machen soll.', 'Primero añade un vídeo de tu móvil: toca ＋ Añadir B-roll abajo. Luego dime qué hago con él.'],
     helloClip: ['Tell me what to make. For example: “new texts”, “keep B-roll 1 whole”, “cut it into 6 seconds”, or paste a text and say “remix it”.', 'Sag mir, was ich machen soll. Zum Beispiel: „neue Texte“, „lass B-Roll 1 ganz“, „schneide sie in 6 Sekunden“, oder füg einen Text ein und sag „schreib ihn um“.', 'Dime qué hago. Por ejemplo: «textos nuevos», «deja el B-roll 1 entero», «córtalo en 6 segundos», o pega un texto y di «cámbialo».'],
     helloSp: ['Tell me what to make. For example: “new texts”, “3 texts about my morning routine”, or paste a text and say “use it” or “remix it”.', 'Sag mir, was ich machen soll. Zum Beispiel: „neue Texte“, „3 Texte über meine Morgenroutine“, oder füg einen Text ein und sag „nimm den“ oder „schreib ihn um“.', 'Dime qué hago. Por ejemplo: «textos nuevos», «3 textos sobre mi rutina de la mañana», o pega un texto y di «usa este» o «cámbialo».'],
     help: ['I can write new texts, put your own text on the videos, remix a text you paste (in its own language), learn from a playlist or the whole Swipe file, switch your style or language, and move or resize all texts.', 'Ich kann neue Texte schreiben, deinen eigenen Text auf die Videos setzen, einen eingefügten Text umschreiben (in seiner Sprache), von einer Playlist oder dem ganzen Swipe file lernen, Stil oder Sprache wechseln und alle Texte verschieben oder in der Größe ändern.', 'Puedo escribir textos nuevos, poner tu propio texto en los vídeos, cambiar un texto que pegues (en su idioma), aprender de una playlist o de todo el Swipe file, cambiar tu estilo o idioma y mover o cambiar el tamaño de todos los textos.'],
@@ -315,16 +316,24 @@
     });
     return d;
   }
-  function tipsOf(d) { var a = [['new', t('tNew')]]; if (d.kind === 'clip') a.push(['cut', t('tCut')]); a.push(['own', t('tOwn')], ['remix', t('tRemix')], ['help', t('tHelp')]); return a; }
+  /* the first line, before anything was asked: the screen may have a better one for where the person stands (no video yet) */
+  function hello(d) { var h = ''; try { h = d.api && d.api.hello ? d.api.hello() : ''; } catch (e) { } return h || t(d.kind === 'clip' ? 'helloClip' : 'helloSp'); }
+  /* the ready-made asks; a screen may put its own first step in their place (Clip with no video yet: one button, "＋ Add B-roll") */
+  function tipsOf(d) {
+    var own = null; try { own = d.api && d.api.tips ? d.api.tips() : null; } catch (e) { }
+    if (own && own.length) return own.concat([['help', t('tHelp')]]);
+    var a = [['new', t('tNew')]]; if (d.kind === 'clip') a.push(['cut', t('tCut')]); a.push(['own', t('tOwn')], ['remix', t('tRemix')], ['help', t('tHelp')]); return a;
+  }
   function paint(d) {
     var el = d.el, hd = el.querySelector('.sc-hd'), say = el.querySelector('.sc-say'), ask = el.querySelector('.sc-ask'), tips = el.querySelector('.sc-tips');
     /* what you said, and the way back, in one line above the answer (Undo stays in reach while you scroll through the videos) */
     hd.innerHTML = (d.mine ? '<p class="sc-me"><b>' + esc(t('you')) + '</b> ' + esc(d.mine.replace(/\s+/g, ' ').slice(0, 140)) + '</p>' : '') +
       (d.undo && !d.busy ? '<button type="button" class="sc-undo" data-sc="undo">↩ ' + esc(t('undo')) + '</button>' : '');
-    say.innerHTML = '<p class="sc-bot' + (d.busy ? ' on' : '') + '">' + esc(d.say || t(d.kind === 'clip' ? 'helloClip' : 'helloSp')) + '</p>';
+    d.hi = d.say ? '' : hello(d);
+    say.innerHTML = '<p class="sc-bot' + (d.busy ? ' on' : '') + '">' + esc(d.say || d.hi) + '</p>';
     if (d.ask) { ask.hidden = false; ask.innerHTML = d.ask.opts.map(function (o) { return '<button type="button" class="pill' + (o[2] ? ' acc' : '') + '" data-sc="opt" data-k="' + esc(o[0]) + '">' + esc(o[1]) + '</button>'; }).join(''); }
     else { ask.hidden = true; ask.innerHTML = ''; }
-    tips.innerHTML = tipsOf(d).map(function (x) { return '<button type="button" class="pill" data-sc="tip" data-k="' + x[0] + '"' + (d.busy ? ' disabled' : '') + '>' + esc(x[1]) + '</button>'; }).join('');
+    tips.innerHTML = tipsOf(d).map(function (x) { return '<button type="button" class="pill' + (x[2] ? ' acc' : '') + '" data-sc="tip" data-k="' + esc(x[0]) + '"' + (d.busy ? ' disabled' : '') + '>' + esc(x[1]) + '</button>'; }).join('');
     var ph = d.wait === 'use' ? t('phUse') : d.wait === 'remix' ? t('phRemix') : t('ph'); d.ta.placeholder = ph; d.ta.setAttribute('aria-label', ph);
     if (d.rec) { d.ta.placeholder = t('phHear'); d.ta.setAttribute('aria-label', t('phHear')); }
     el.classList.toggle('busy', !!d.busy); el.classList.toggle('wait', !!d.wait); remPaint(d); goPaint(d);
@@ -371,6 +380,7 @@
   }
   function tip(d, k) {
     if (d.busy) return;
+    if (d.api && d.api.tip && d.api.tip(k)) return;   /* the screen's own first step */
     if (k === 'new') { d.mine = ''; return run(d, {mode: 'write', say: ''}); }
     if (k === 'own' || k === 'remix') { d.wait = k === 'own' ? 'use' : 'remix'; d.mine = ''; d.ask = null; d.say = t(k === 'own' ? 'needUse' : 'needRemix'); d.undo = null; paint(d); try { d.ta.focus(); } catch (e) { } return; }
     if (k === 'cut') { d.mine = ''; d.say = t('cutQ'); d.undo = null; d.ask = {kind: 'cut', opts: [['whole', t('cWhole')], ['5', t('cSec', {n: 5})], ['8', t('cSec', {n: 8})], ['13', t('cSec', {n: 13})], ['21', t('cSec', {n: 21})], ['mixed', t('cMixed')]]}; return paint(d); }
@@ -379,7 +389,7 @@
   function pickOpt(d, k) {
     var a = d.ask; if (!a || d.busy) return; d.ask = null;
     if (a.kind === 'cut') return run(d, {say: '', cut: k === 'whole' ? {whole: true} : k === 'mixed' ? {mixed: true} : {lens: [+k]}});
-    if (k === 'no') return answer(d, t(d.kind === 'clip' ? 'helloClip' : 'helloSp'), null);
+    if (k === 'no') return answer(d, '', null);
     var it = Object.assign({}, a.it); delete it.ask;
     if (k === 'use') it.mode = 'use'; else if (k === 'remix') it.mode = 'remix'; else if (k === 'about') { it.mode = 'write'; it.wish = it.paste; it.paste = ''; }
     run(d, it);
@@ -427,7 +437,11 @@
     paint(d); return d.el;
   }
   /* the screen's remote lives under the speaking bubble; drawn again only when it changed */
-  function remote(kind, html) { var d = DOCKS[kind]; if (!d) return; html = html || ''; if (d.rem === html) return; d.rem = html; d.el.querySelector('.sc-rem').innerHTML = html; remPaint(d); }
+  function remote(kind, html) {
+    var d = DOCKS[kind]; if (!d) return; html = html || '';
+    if (d.rem !== html) { d.rem = html; d.el.querySelector('.sc-rem').innerHTML = html; remPaint(d); }
+    if (!d.say && !d.busy && hello(d) !== d.hi) paint(d);   /* the screen changed (a first video came in): the first line follows */
+  }
   function busy(kind) { var d = DOCKS[kind]; return !!(d && d.busy); }
   W.StudioChat = {place: place, remote: remote, busy: busy, core: core, t: t, langName: langName, _T: T, _docks: DOCKS, _heard: heard};
 })(window, document);

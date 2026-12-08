@@ -23,15 +23,19 @@ test('the Studio page: paste, Get the words, Copy each part, translate (EN/DE/ES
   for (const k of Object.keys(require('vm').runInNewContext('(' + /var T = (\{[\s\S]*?\n  \});/.exec(w)[1] + ')'))) assert.ok(true, k);
   /* changed 30 Nov 2026: the Studio profile looks like Instagram / TikTok (highlights row, create sheet, icon tabs) */
   assert.doesNotMatch(a, /\['words', '🔗'/); assert.match(a, /if \(k === 'words'\) \{ S\.dlgClose\(\); var kb = [^}]*window\.StudioWords && StudioWords\.open\(\); \}/); /* 5 Dec 2026: moved into Knowledge */ /* 24 Nov 2026: window, not W (the word list) */ assert.match(a, /addDraft: addDraft/);
-  /* changed 10 Dec 2026: ai-use.js v2 (its cost text now says the daily stop grows with every paying member) */
-  assert.match(h, /<script src="video-words\.js\?v=2"><\/script>\n<script src="ai-use\.js\?v=2"><\/script>/);
+  /* changed 10 Dec 2026: ai-use.js v2 (its cost text now says the daily stop grows with every paying member); v3 the same day (the
+     cost text no longer says the whole AI is free: pictures and videos cost money at Google) */
+  assert.match(h, /<script src="video-words\.js\?v=2"><\/script>\n<script src="ai-use\.js\?v=3"><\/script>/);
 });
 test('AI use: owner only on the server and in Studio; photo checks kept apart from the 400 a day; profile autofill is not AI', () => {
   const q = R('supabase/proposals/ai_overview_20261123.sql'), u = R('studio/ai-use.js'), h = R('studio/index.html');
   assert.match(q, /if not coalesce\(public\.is_app_owner\(\), false\) then raise exception 'owner only'/);
   assert.match(q, /select coalesce\(sum\(n\), 0\) into total from public\.ai_usage where day = d and feature <> 'profile';/);
   assert.match(q, /filter \(where feature not in \('profile', 'photo'\)\)::int as ai/); assert.match(q, /food_photo' -> 't'/);
-  assert.match(u, /sb\.rpc\('ai_overview'\)/); assert.match(u, /Cost: €0\./);
+  assert.match(u, /sb\.rpc\('ai_overview'\)/);
+  /* changed 10 Dec 2026: "Cost: €0." was true for the texts only; the page now says which part is free and which part Google charges */
+  assert.match(u, /Text AI costs €0: /); assert.doesNotMatch(u, /Cost: €0\./);
+  assert.match(u, /media: \['AI pictures and AI videos are not free: /); assert.match(u, /'<\/p><p class="note au-cost">' \+ esc\(t\('media'\)\) \+ '<\/p>'\);/);
   assert.match(h, /ab\.hidden = !OWNER;/);
 });
 test('every AI function accepts lowispike.com as well as the GitHub address', () => {

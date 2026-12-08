@@ -220,7 +220,7 @@ test('Undo sits beside the answer (in reach while scrolling), outside the part a
 test('typing: Enter sends, Shift+Enter is a new line, a second ask while it writes waits; what you type is escaped', () => {
   assert.match(chat, /if \(e\.key === 'Enter' && !e\.shiftKey && !e\.isComposing\) \{ e\.preventDefault\(\); send\(d\); \}/);
   assert.match(chat, /if \(d\.busy\) \{ d\.say = t\('busy'\); return paint\(d\); \}/);
-  assert.match(chat, /esc\(d\.mine\.replace\(\/\\s\+\/g, ' '\)\.slice\(0, 140\)\)/); assert.match(chat, /esc\(d\.say \|\| t\(/);
+  assert.match(chat, /esc\(d\.mine\.replace\(\/\\s\+\/g, ' '\)\.slice\(0, 140\)\)/); assert.match(chat, /esc\(d\.say \|\| d\.hi\)/);
   assert.match(chat, /maxlength="2400" enterkeyhint="send"/); assert.match(page, /\.sc-in textarea\{[^}]*font-size:16px/, '16 px: the iPhone does not zoom in on the line');
 });
 test('the remote can be folded away and the choice is kept on this phone only', () => {
@@ -310,4 +310,34 @@ test('speaking: a phone that repeats the whole sentence with every result does n
   assert.strictEqual(H(r(['new texts ', 'for b-roll two'])), 'new texts for b-roll two', 'separate pieces are joined');
   assert.strictEqual(H(r(['new', 'new texts', 'new texts for b-roll two'])), 'new texts for b-roll two', 'growing repeats replace each other');
   assert.strictEqual(H(r(['Neue Texte', 'neue texte bitte'])), 'neue texte bitte'); assert.strictEqual(H(r([])), '');
+});
+
+/* ---------- a first-timer (10 Dec 2026: "design it so it makes sense for new people seeing it for the first time") ---------- */
+const acc = R('studio/accounts.js');
+test('first time: an account with nothing in it opens on Clip, an account with inspo on its grid; a section you picked stays', () => {
+  assert.match(acc, /var PT0 = true;/);
+  assert.match(acc, /if \(PT0 && !DV && !RM && window\.StudioVM && StudioVM\.mount\) \{ var bare = !\(a\.inspo \|\| \[\]\)\.length && !\(a\.drafts \|\| \[\]\)\.length; if \(bare && PT === 'inspo'\) PT = 'broll'; else if \(!bare && PT === 'broll'\) PT = 'inspo'; \}/);
+  assert.match(acc, /if \(k === 'pt' \|\| k === 'make' \|\| k === 'spokenrec' \|\| k === 'drafts' \|\| k === 'mrm'\) PT0 = false;/);
+  assert.match(acc, /PT0 = false; PT = \(h === 'rec' \|\| h === 'spoken'\) && window\.StudioSpoken \? 'spoken' : 'broll';/, 'a shortcut from Home counts as picked');
+});
+test('first time: with no video yet the chat says where to start, and the note under the shelf is the three steps', () => {
+  assert.match(clip, /hello: function \(\) \{ return LOADED && !rolls\.length && !ADDING \? W\.StudioChat\.t\('helloNoRoll'\) : ''; \}/);
+  assert.match(clip, /function loadRolls\(\) \{ return loadMade\(\)\.then\(bAll\)\.then\(function \(l\) \{ LOADED = true;/, 'only once the shelf was really read');
+  assert.match(chat, /function hello\(d\) \{ var h = ''; try \{ h = d\.api && d\.api\.hello \? d\.api\.hello\(\) : ''; \} catch \(e\) \{ \} return h \|\| t\(d\.kind === 'clip' \? 'helloClip' : 'helloSp'\); \}/);
+  assert.match(chat, /if \(!d\.say && !d\.busy && hello\(d\) !== d\.hi\) paint\(d\);/, 'the first line follows when the first video comes in');
+  assert.strictEqual(W.StudioChat.t('helloNoRoll'), 'Start by adding a video from your phone: tap ＋ Add B-roll below. Then tell me what to make of it.');
+  assert.match(clip, /noRolls: \['1\. Add a video \(a B-roll\)\.  2\. Tell the chat what to write on it\.  3\. 🎬 Make, then 📲 Save\.',/);
+  assert.doesNotMatch(clip, /Fill texts and Save|tap ✨ Fill texts for new ones/, 'the button has been called ✨ New texts for a while');
+});
+test('first time: the empty Inspo grid says what Inspo is for and has its own button', () => {
+  assert.match(acc, /noInspo: \['Inspo = videos you want to sound like\. Pick some from the Swipe file and your texts are written in their style\.',/);
+  assert.match(acc, /pickInspo: \['＋ Pick videos', '＋ Videos wählen', '＋ Elegir vídeos'\]/);
+  assert.match(acc, /esc\(t\('noInspo'\)\) \+ \(RM \? '' : '<p><button class="btn pri" data-acc="pick">' \+ esc\(t\('pickInspo'\)\) \+ '<\/button><\/p>'\)/);
+});
+test('first time: with no video yet the chat\'s one ready-made ask is the first step itself (it opens the phone\'s video picker)', () => {
+  assert.match(clip, /tips: function \(\) \{ return LOADED && !rolls\.length && !ADDING \? \[\['add', '＋ ' \+ t\('add'\), 1\]\] : null; \},/);
+  assert.match(clip, /tip: function \(k\) \{ if \(k !== 'add'\) return false; var f = D\.getElementById\('vmFileP'\); if \(f\) f\.click\(\); return true; \}/);
+  assert.match(chat, /if \(own && own\.length\) return own\.concat\(\[\['help', t\('tHelp'\)\]\]\);/);
+  assert.match(chat, /if \(d\.api && d\.api\.tip && d\.api\.tip\(k\)\) return;/);
+  assert.match(page, /\.sc-tips \.pill\.acc\{background:var\(--acc2\);color:#050912;border-color:var\(--acc2\);font-weight:800\}/);
 });

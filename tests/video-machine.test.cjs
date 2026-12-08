@@ -333,6 +333,6 @@ test('B-roll: Save video saves one part by itself, from the grid and For You; Sa
   assert.match(js, /if \(e && e\.name === 'AbortError'\) return false; if \(e && e\.name === 'NotAllowedError'\) return dl\(\);/, 'a refused share downloads');
   assert.match(js, /if \(k === 'saveAll'\)/);
   const idx = fs.readFileSync(path.join(__dirname, '..', 'studio', 'index.html'), 'utf8');
-  /* changed 10 Dec 2026 (the chat is the interface): v=24 */
-  assert.match(idx, /video-machine\.js\?v=24/); assert.match(idx, /\.vm-save1\{width:100%;min-height:44px/);
+  /* changed 10 Dec 2026 (the chat is the interface): v=24; v=25 the same day (a new person's first screen) */
+  assert.match(idx, /video-machine\.js\?v=25/); assert.match(idx, /\.vm-save1\{width:100%;min-height:44px/);
 });

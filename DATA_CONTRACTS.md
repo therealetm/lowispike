@@ -232,6 +232,8 @@ Written by lowi-ai `fyfill` (service role) the first time anyone taps ✨ Words 
 - The account's `spPl` (Spoken, in the Studio's own account record) takes the same three kinds of value; `'*'` is not a playlist that went missing.
 - `localStorage['lowi.studio.chat.remote']`: `'0'` = the remote under the chat is folded away, anything else = open. This phone only.
 - The chat keeps no history and sends nothing to the server. Its Undo lives in memory until the next ask or a reload.
+- `localStorage['lowi.studio.own']`: `'1'` once the server said this person is the owner (`is_app_owner`), removed when it says no. Only makes the owner's Agent file tab show at once on the next visit; it grants nothing (the server answers the Agent file to the owner alone). This phone only.
+- `localStorage['lowi.door.return']` (`{u, at}`, written by `studio/member.js` when "Sign in or register" is tapped, kept 15 minutes): read by `door-return.js` (goes back to `u`, pages inside `studio/` on this site only) and, since 10 Dec 2026, by the app's sign-in screen (`fromStudio()` in `index.html`), which then opens on the account form instead of the start screen.
 - What the chat adds to the Studio AI requests (no new action, no new field): the `bio` of `captions` and `spoken` may start with "TODAY'S REQUEST, in my own words …" or "TODAY'S JOB … remix ONE text … <<< the pasted text >>>", cut to the 3000 characters the server takes; `lang` is the language of a pasted text for a remix; `clips[].sec` stays within 3 to 60 (a whole part longer than 21 s asks for a 13 s text).
 
 ## Studio membership and the payment lock (3 Dec and 10 Dec 2026)

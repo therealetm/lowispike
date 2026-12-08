@@ -96,6 +96,7 @@ The app's pages go live through `scripts/release.sh`. The server (Supabase proje
 - The repository is public, so the workflow log is public. Never print rows with personal data (emails, names, ids, messages) from a deploy; counts and schema only.
 - Put a read-only look before and after the change in the same deploy (`supabase/tx/studio_lock_pre_20261208.sql` and `studio_lock_check_20261208.sql` are the pattern): yes/no answers about what is live and who may call what. The log then proves the change, and nobody has to test with a made-up account on the live project.
 - A deploy is done when the workflow run is green and its log shows `HTTP 20x` for every function and no SQL error (`gh api repos/therealetm/lowispike/actions/runs?branch=tx-deploy`). Keep the same files on `main` so the repository shows what is live.
+- An agent's push to `tx-deploy` can be refused by the agent's own permission system (it runs SQL on the live database). Then do not look for another way in: put the work on `main` behind a state that is true without the server (the page says what it is waiting for), write the exact steps into `TICKETS.md`, and tell the owner that one go is needed. LS-STUDIO-LOCK-SERVER is the example.
 - Whoever can push to `tx-deploy` can run SQL on the live database. Keep the branch protected in GitHub (Settings > Branches) and the token scoped to this one project.
 
 ## Rollback

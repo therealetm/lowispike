@@ -99,3 +99,16 @@ Emmanuel: "The goal is ... the fastest app opening in the world." The launch sce
 
 ## LS-MISTY-CARD — Clean up Misty's card (25 Nov 2026)
 Emmanuel: "this section, which we're going to have to clean up because I feel like there's a lot of things in there that's maybe unnecessary or overwhelming." Talk to {name} is now on top. Next: list every row on Today / History / {name}, mark what people use (or what the owner wants), fold or remove the rest; one slice per release, screenshots before and after.
+
+## LS-STUDIO-LOCK-SERVER — Deploy the server part of the Studio payment lock (8 Dec 2026)
+
+- **Status:** blocked (needs the owner's go: an agent's push to `tx-deploy` was refused by its permission system)
+- **Order:** before any other server change; later server work joins this one deploy
+- **Depends on:** nothing else; the pages are live and wait for it
+- **User-visible outcome:** Studio > Members > Payment lock becomes a working switch (today it says "Not ready yet"); the app's own AI (ask, meal fix, translate, voice review, receipt, For You fill) answers people who are not Studio members again; a non-member in the Studio is told "members only" instead of "daily limit reached"; the daily AI stop gets its three steps (guests 300, accounts 400, paying members 60 more a day each).
+- **Files in scope:** `supabase/tx/studio_lock_pre_20261208.sql`, `supabase/tx/studio_lock_20261208.sql`, `supabase/tx/studio_lock_check_20261208.sql`, `supabase/functions/member/index.ts`, `supabase/functions/studio-ai/index.ts`, and the three lists `supabase/tx-sql.txt`, `supabase/tx-functions.txt`, `supabase/tx-delete.txt` (on `main` they already name exactly this deploy).
+- **Explicitly out of scope:** opening the Studio. The deploy leaves it locked; only the owner's switch opens it.
+- **Steps:** 1. On a checkout of `origin/tx-deploy`, bring the tree up to `main` (`git checkout origin/main -- .`), keep the branch's own `supabase/tx-after.sh` (`exit 0`), check that the three lists are the ones from `main`. 2. `node --test tests/*.test.cjs` and `node scripts/release-check.cjs` on that tree. 3. Commit, `git push origin HEAD:tx-deploy`. 4. Read the run of "Transcribe server deploy" (`gh api "repos/therealetm/lowispike/actions/runs?branch=tx-deploy&per_page=2"`, then the job log).
+- **Acceptance:** the log shows the look before (`limiter_refused_non_members` true is the bug, seen live), no SQL error, the look after with every answer true except `open_now` (false), and `HTTP 20x` for `member` and `studio-ai`. In the Studio the owner's Members panel shows the switch without the "Not ready yet" line; flipping it changes "Members · locked" to "Members · open" and back.
+- **Evidence required:** the deploy log; the panel on the live site as the owner. Then update the status paragraph in `DECISIONS.md` (10 Dec 2026 entry) and set this ticket to done.
+- **Rollback:** list `supabase/proposals/studio_members_20261203.sql` and `supabase/proposals/studio_tighten_20261203.sql` in `tx-sql.txt` and deploy `member` and `studio-ai` from commit 6b1c4a30. That brings back the state of 3 Dec, including the bug.

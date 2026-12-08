@@ -189,7 +189,12 @@ test('the owner\'s panel: a real switch with its state in words, a question befo
   const m = R('studio/member.js'), css = R('studio/index.html');
   assert.match(m, /role="switch" aria-labelledby="mlkh" aria-describedby="mlks"/);
   assert.match(m, /sw\.setAttribute\('aria-checked', OPEN \? 'false' : 'true'\)/, 'on = locked');
-  assert.match(m, /sw\.onclick = function \(\) \{ if \(OPEN\) return lockSet\(false\); ask\.hidden = false;/, 'locking is one tap, opening asks first');
+  assert.match(m, /sw\.onclick = function \(\) \{ if \(!HAS\) return; if \(OPEN\) return lockSet\(false\); ask\.hidden = false;/, 'locking is one tap, opening asks first');
+  /* the pages can be live before the server knows the switch: the card then says "not ready yet" and the switch rests, never a
+     button that fails. It wakes by itself the moment the server answers "open". */
+  assert.match(m, /HAS = typeof j\.open === 'boolean';/);
+  assert.match(m, /t\(OPEN \? 'lockOff' : 'lockOn'\) \+ \(HAS \? '' : ' ' \+ t\('lockWait'\)\); if \(!HAS\) sw\.disabled = true;/);
+  assert.match(R('studio/ai-use.js'), /StudioMember\.server\(\) \? ' ' \+ esc\(t\('steps'\)\) : ''/, 'the AI page speaks of the three steps only when the server has them');
   assert.match(m, /D\.getElementById\('mlky'\)\.onclick = function \(\) \{ lockSet\(true\); \};/);
   assert.match(m, /call\(\{action: 'lock', open: open\}\)/);
   assert.match(m, /placeholder="' \+ F\.min \+ '"/); assert.match(m, /<i class="ml-min" aria-hidden="true">' \+ esc\(t\('minTag', String\(F\.min\)\)\)/);
@@ -201,7 +206,7 @@ test('the owner\'s panel: a real switch with its state in words, a question befo
   assert.match(m, /if \(!SIGNED\) \{ h = t\(ai \? 'aTitle' : 'vTitle'\); body = t\(OPEN \? 'oBody' : ai \? 'aBody' : 'vBody'\);/);
   assert.match(m, /\/rest\/v1\/rpc\/studio_open'\)/, 'without a session the page reads the switch\'s public yes/no');
   assert.match(m, /if \(String\(e && e\.message\) === 'sign_in'\) \{ SIGNED = false; MEM = false; openAsk\(\); \}/);
-  for (const k of ['lock', 'lockOn', 'lockOff', 'openQ', 'openYes', 'openNo', 'lockSaved', 'openSaved', 'minTag', 'minWhy', 'low', 'mLocked', 'mOpen', 'oBody']) {
+  for (const k of ['lock', 'lockOn', 'lockOff', 'openQ', 'openYes', 'openNo', 'lockSaved', 'openSaved', 'minTag', 'minWhy', 'low', 'mLocked', 'mOpen', 'oBody', 'lockWait']) {
     const hit = m.match(new RegExp('(?:\\n    |, )' + k + ": \\[('(?:[^'\\\\]|\\\\.)*'), ('(?:[^'\\\\]|\\\\.)*'), ('(?:[^'\\\\]|\\\\.)*')\\]")); assert.ok(hit, k + ' in EN, DE and ES');
     assert.ok(new Set([hit[1], hit[2], hit[3]]).size === 3, k + ': three different texts');
   }
@@ -215,4 +220,12 @@ test('it is written down: the decision, the contract, how server changes go live
   assert.match(R('DATA_CONTRACTS.md'), /studio_settings/); assert.match(R('DATA_CONTRACTS.md'), /action:"lock"|action: "lock"|`lock`/);
   assert.match(R('RELEASE.md'), /tx-deploy/); assert.match(R('TESTING.md'), /studio-lock\.test\.cjs/);
   assert.match(R('SCREEN_MAP.md'), /Payment lock/);
+  /* the server part needs the owner's go: the pages, the docs and the ticket say so until it is deployed */
+  assert.match(R('TICKETS.md'), /## LS-STUDIO-LOCK-SERVER/); assert.match(R('SCREEN_MAP.md'), /not ready yet/);
+  const lists = [R('supabase/tx-sql.txt').trim().split('\n'), R('supabase/tx-functions.txt').trim().split('\n')];
+  assert.deepStrictEqual(lists, [['supabase/tx/studio_lock_pre_20261208.sql', 'supabase/tx/studio_lock_20261208.sql', 'supabase/tx/studio_lock_check_20261208.sql'], ['member', 'studio-ai']], 'the lists on main name exactly this deploy');
+  for (const f of lists[0]) assert.ok(R(f).length > 100, f);
+  const looks = (R('supabase/tx/studio_lock_pre_20261208.sql') + R('supabase/tx/studio_lock_check_20261208.sql')).replace(/--[^\n]*/g, '').replace(/'[^']*'/g, "''");
+  assert.doesNotMatch(looks, /\b(insert|update|delete|create|alter|drop|grant|revoke|truncate|do)\b/i, 'the two looks only read');
+  assert.strictEqual((looks.match(/;/g) || []).length, 2, 'one select each');
 });

@@ -59,6 +59,8 @@
     openQ: ['Open the Studio for everyone, free?', 'Das Studio für alle gratis öffnen?', '¿Abrir el Studio gratis para todos?'],
     openYes: ['Yes, open it', 'Ja, öffnen', 'Sí, abrir'], openNo: ['Keep it locked', 'Gesperrt lassen', 'Dejarlo bloqueado'],
     lockSaved: ['Locked. Only members get in now.', 'Gesperrt. Jetzt kommen nur Mitglieder rein.', 'Bloqueado. Ahora solo entran los miembros.'],
+    /* the pages can be live before the server knows the switch: then the card says so and the switch rests */
+    lockWait: ['Not ready yet: the server update is waiting for your OK.', 'Noch nicht bereit: Das Server-Update wartet auf dein OK.', 'Aún no está listo: la actualización del servidor espera tu OK.'],
     openSaved: ['Open. Everyone with an account gets in free.', 'Offen. Alle mit Konto kommen gratis rein.', 'Abierto. Cualquiera con cuenta entra gratis.'],
     minTag: ['min. {p}', 'mind. {p}', 'mín. {p}'],
     minWhy: ['Lowest sensible price: {p} a month. A member who uses the AI every day can cost you about {a} a month on Google’s paid plan; Stripe’s fee and VAT come off too.', 'Niedrigster sinnvoller Preis: {p} im Monat. Ein Mitglied, das die KI täglich nutzt, kann dich im bezahlten Google-Tarif etwa {a} im Monat kosten; Stripe-Gebühr und Mehrwertsteuer gehen auch noch ab.', 'Precio mínimo razonable: {p} al mes. Un miembro que usa la IA a diario puede costarte unos {a} al mes en el plan de pago de Google; además se descuentan la comisión de Stripe y el IVA.'],
@@ -83,6 +85,7 @@
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); };
   var CENTS = 0, SBC = null, SIGNED = (function () { try { return !!localStorage.getItem('lowi.auth'); } catch (e) { return false; } })(), DONE = false, BUSY = false, MSG = '';
   var OPEN = false;   /* the owner's payment lock is off: everyone with a real account is in */
+  var HAS = false;    /* the server knows the switch (its status answers "open"); before its update is live the card says "not ready yet" */
 
   /* the gate inside a video page (index.html open() calls this for non-members) */
   function gate(shared) {
@@ -136,7 +139,7 @@
     F0(FN.replace('/functions/v1/member', '/rest/v1/rpc/studio_open'), {method: 'POST', headers: {'Content-Type': 'application/json', apikey: PUBKEY, Authorization: 'Bearer ' + PUBKEY}, body: '{}'})
       .then(function (r) { return r.ok ? r.json() : false; }).then(function (j) { if ((j === true) !== OPEN) { OPEN = j === true; redraw(); } }).catch(function () {}); }
   function check() {
-    call({action: 'status'}).then(function (j) { CENTS = j.cents || 0; DONE = true; MEM = !!(j.member || j.owner); OPEN = !!j.open;
+    call({action: 'status'}).then(function (j) { CENTS = j.cents || 0; DONE = true; MEM = !!(j.member || j.owner); OPEN = !!j.open; HAS = typeof j.open === 'boolean';
       if (j.anon && !MEM) SIGNED = false;   /* a guest session is not an account: the sheets say "Sign in or register", never "Become a member" */
       if (j.member || j.owner) { var p = j.refresh && SBC ? SBC.auth.refreshSession().catch(function () {}) : Promise.resolve(); p.then(function () { if (W.StudioMemberReady) W.StudioMemberReady(); }); }
       if (/^#member-ok$/.test(location.hash)) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
@@ -167,11 +170,11 @@
     s.addEventListener('click', function (e) { if (e.target === s || e.target.hasAttribute('data-x')) s.remove(); });
     /* the payment lock: locking is one tap; opening the Studio for everyone asks once, because their AI use is then the owner's */
     var sw = D.getElementById('mlk'), ask = D.getElementById('mlka'), km = D.getElementById('mlkm');
-    function lockPaint() { sw.setAttribute('aria-checked', OPEN ? 'false' : 'true'); D.getElementById('mlks').textContent = t(OPEN ? 'lockOff' : 'lockOn'); pillText(); }
+    function lockPaint() { sw.setAttribute('aria-checked', OPEN ? 'false' : 'true'); D.getElementById('mlks').textContent = t(OPEN ? 'lockOff' : 'lockOn') + (HAS ? '' : ' ' + t('lockWait')); if (!HAS) sw.disabled = true; pillText(); }
     function lockSet(open) { sw.disabled = true; ask.hidden = true; km.textContent = '';
       call({action: 'lock', open: open}).then(function (j) { OPEN = !!j.open; km.textContent = t(OPEN ? 'openSaved' : 'lockSaved'); })
         .catch(function () { km.textContent = t('fail'); }).then(function () { sw.disabled = false; lockPaint(); }); }
-    sw.onclick = function () { if (OPEN) return lockSet(false); ask.hidden = false; try { D.getElementById('mlkn').focus(); } catch (e) {} };
+    sw.onclick = function () { if (!HAS) return; if (OPEN) return lockSet(false); ask.hidden = false; try { D.getElementById('mlkn').focus(); } catch (e) {} };
     D.getElementById('mlky').onclick = function () { lockSet(true); };
     D.getElementById('mlkn').onclick = function () { ask.hidden = true; try { sw.focus(); } catch (e) {} };
     lockPaint();
@@ -187,6 +190,6 @@
     call({action: 'users'}).then(function (j) { US = (j.users || []).sort(function (a, b) { return (b.grant - a.grant) || String(a.name || a.email).localeCompare(String(b.name || b.email)); }); list(); })
       .catch(function () { D.getElementById('mll').innerHTML = '<p class="ml-msg">' + esc(t('fail')) + '</p>'; });
   }
-  W.StudioMember = {check: check, sheet: sheet, ok: function () { return MEM; }, gate: function (shared) { return gate(shared).replace('id="mgate"', 'id="mgate" data-shared="' + (shared ? 1 : 0) + '"'); }};
+  W.StudioMember = {check: check, sheet: sheet, ok: function () { return MEM; }, server: function () { return HAS; }, gate: function (shared) { return gate(shared).replace('id="mgate"', 'id="mgate" data-shared="' + (shared ? 1 : 0) + '"'); }};
   check();
 })();

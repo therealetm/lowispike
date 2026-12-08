@@ -48,33 +48,39 @@ test('the app wires the heal in: loads the file, runs it after connecting, and s
     assert.match(html, /healName\(q, chatOwner\);/);
     assert.match(html, /setName\(n\)\{[^}]*S\.user\.name = n; save\(\);/);
 });
+/* changed 8 Dec 2026 (security): the link now says whose account it is for and asks first (tests/pw-reset.test.cjs), so the tokens
+   here are shaped like real ones (the app reads the account from them) and the question is answered with yes. */
+const jwt = o => 'h.' + Buffer.from(JSON.stringify(o)).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') + '.s';
+const atob = s => Buffer.from(s, 'base64').toString('binary');
 test('a reset link into another account restores that account before the reload', async () => {
     const calls = [];
-    const store = { 'lowi.pwreset': JSON.stringify({ a: 'AT', r: 'RT' }) };
+    const store = { 'lowi.pwreset': JSON.stringify({ a: jwt({ sub: 'sister', email: 's@x.de' }), r: 'RT' }) };
     const sb = { auth: {
         getSession: async () => ({ data: { session: { user: { id: 'guest-1', is_anonymous: true } } } }),
         setSession: async () => { calls.push('setSession'); return { data: { user: { id: 'sister', email: 's@x.de' } }, error: null }; } } };
     const x = { client: async () => sb, setUser: u => calls.push('setUser:' + u.id), restore: async () => { calls.push('restore'); return true; } };
     const W = { location: { hash: '', origin: 'https://a', pathname: '/', reload: () => calls.push('reload') },
         history: { replaceState() {} }, sessionStorage: { getItem: k => store[k] || null, setItem: (k, v) => { store[k] = v; }, removeItem: k => { delete store[k]; } },
-        addEventListener() {}, LowiR2: { X: () => x } };
+        addEventListener() {}, atob, LowiR2: { X: () => x } };
     const D = { readyState: 'loading', addEventListener() {} };
     vm.runInNewContext(read('pw-reset.js'), { window: W, document: D, URLSearchParams, setTimeout: () => 0, JSON });
+    W.LowiPwReset.ask = async info => { calls.push('asked:' + info.email); return true; };
     await W.LowiPwReset.finish();
-    assert.deepEqual(calls, ['setSession', 'setUser:sister', 'restore', 'reload']);
+    assert.deepEqual(calls, ['asked:s@x.de', 'setSession', 'setUser:sister', 'restore', 'reload']);
     assert.deepEqual(JSON.parse(store['lowi.pwreset']), { ask: 1 });
 });
 test('a reset link on a phone already in that account does not overwrite its data', async () => {
     const calls = [];
-    const store = { 'lowi.pwreset': JSON.stringify({ a: 'AT', r: 'RT' }) };
+    const store = { 'lowi.pwreset': JSON.stringify({ a: jwt({ sub: 'sister', email: 's@x.de' }), r: 'RT' }) };
     const sb = { auth: {
         getSession: async () => ({ data: { session: { user: { id: 'sister' } } } }),
         setSession: async () => ({ data: { user: { id: 'sister' } }, error: null }) } };
     const x = { client: async () => sb, setUser: () => calls.push('setUser'), restore: async () => { calls.push('restore'); } };
     const W = { location: { hash: '', origin: 'https://a', pathname: '/', reload: () => calls.push('reload') },
         history: { replaceState() {} }, sessionStorage: { getItem: k => store[k] || null, setItem: (k, v) => { store[k] = v; }, removeItem: k => { delete store[k]; } },
-        addEventListener() {}, LowiR2: { X: () => x } };
+        addEventListener() {}, atob, LowiR2: { X: () => x } };
     vm.runInNewContext(read('pw-reset.js'), { window: W, document: { readyState: 'loading', addEventListener() {} }, URLSearchParams, setTimeout: () => 0, JSON });
+    W.LowiPwReset.ask = async () => { calls.push('asked'); return true; };
     await W.LowiPwReset.finish();
-    assert.deepEqual(calls, ['reload']);
+    assert.deepEqual(calls, ['reload'], 'the phone is already in that account: no question, no restore');
 });

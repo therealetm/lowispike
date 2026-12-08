@@ -678,7 +678,7 @@
         if (a === 'report') { reportSheet(t.getAttribute('data-o'), t.getAttribute('data-n')); return; }
         if (a === 'withdraw') { try { await API.withdraw(t.getAttribute('data-o')); await load(); } catch (x) { say(tr('failed')); } return; }
         if (a === 'alive') { try { await API.alive(); st.mine = null; say(tr('aliveDone')); await load(); } catch (x) { say(tr('failed')); } return; }
-        if (a === 'openfile') { const w = W.open('about:blank', '_blank'); try { const u = await API.fileUrl(t.getAttribute('data-path')); if (u) { if (w) w.location = u; else location.href = u; } else if (w) w.close(); } catch (x) { if (w) w.close(); say(tr('failed')); } }
+        if (a === 'openfile') { const w = W.open('about:blank', '_blank'); if (w) { try { w.opener = null; } catch (x) { } }   /* the opened file can never reach back into the app's tab */ try { const u = await API.fileUrl(t.getAttribute('data-path')); if (u) { if (w) w.location = u; else location.href = u; } else if (w) w.close(); } catch (x) { if (w) w.close(); say(tr('failed')); } }
     }
     function onKey(e) { if (e.key !== 'Escape' || !ov) return; if (inline && !sheet) return; e.preventDefault(); if (sheet) closeSheet(); else close(); }
     /* 2 Dec 2026 (Emmanuel: "I want family tree to be out of the people section. Place it next to Ranking, in Circle ... People can't

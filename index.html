@@ -8111,7 +8111,8 @@ function cmRoom(el, keep){ if (!el) return; if (window.LowiCommunity) return Low
   el.innerHTML = '<div class="cm-list" role="status" data-noi18n>' + t + '</div>';
 }
 function cmMentionUpdate(){ const inp = $("#cmInput"), box = $("#cmMention"); if (!inp || !box) return; const m = inp.value.match(/@([A-Za-z]*)$/);
-  box.innerHTML = m ? CM_MEMBERS.filter(x => x.n.toLowerCase().indexOf(m[1].toLowerCase()) === 0).map(x => '<button class="chip" data-cm="mention" data-n="' + x.n + '">@' + x.n + "</button>").join("") : ""; }
+  const e = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");   /* 8 Dec 2026: names are people's own text, never markup */
+  box.innerHTML = m ? CM_MEMBERS.filter(x => x.n.toLowerCase().indexOf(m[1].toLowerCase()) === 0).map(x => '<button class="chip" data-cm="mention" data-n="' + e(x.n) + '">@' + e(x.n) + "</button>").join("") : ""; }
 function cmSend(){ if (window.LowiCommunity) return LowiCommunity.send();
   let l="en"; try { l=localStorage.getItem("lowispike.lang") || "en"; } catch(e){}
   if (window.LowiHost) LowiHost.toast(l === "de" ? "Chat noch nicht bereit. Dein Text bleibt auf diesem Gerät." : l === "es" ? "Chat aún no disponible. Tu texto se conserva en este dispositivo." : "Chat is not ready. Your text is kept on this device."); }
@@ -14008,6 +14009,14 @@ const ROWS = [
   ["Type your email above, then tap Forgot password? again.", "Gib oben deine E-Mail ein und tipp dann nochmal auf Passwort vergessen?.", "Escribe tu correo arriba y vuelve a tocar ¿Olvidaste tu contraseña?."],
   ["Check your email. If this address has an account, a link to set a new password is on its way (look in spam too).", "Schau in dein Postfach. Wenn diese Adresse ein Konto hat, kommt gleich ein Link für ein neues Passwort (auch im Spam nachsehen).", "Revisa tu correo. Si esta dirección tiene cuenta, te llega un enlace para crear una contraseña nueva (mira también en spam)."],
   ["That reset link is old or used. Ask for a new one.", "Der Link ist abgelaufen oder schon benutzt. Fordere einen neuen an.", "El enlace caducó o ya se usó. Pide uno nuevo."],
+  ["Set a new password?", "Neues Passwort festlegen?", "¿Poner una contraseña nueva?"],
+  ["This link signs this phone in as {email}.", "Dieser Link meldet dieses Handy als {email} an.", "Este enlace inicia sesión en este móvil como {email}."],
+  ["This link signs this phone in to an account.", "Dieser Link meldet dieses Handy bei einem Konto an.", "Este enlace inicia sesión en una cuenta en este móvil."],
+  ["Only go on if that is your own email and you asked for the link yourself.", "Mach nur weiter, wenn das deine eigene E-Mail ist und du den Link selbst angefordert hast.", "Sigue solo si ese es tu propio correo y pediste el enlace tú."],
+  ["Right now this phone is signed in to a different account.", "Gerade ist dieses Handy bei einem anderen Konto angemeldet.", "Ahora mismo este móvil tiene abierta otra cuenta."],
+  ["Yes, that is me", "Ja, das bin ich", "Sí, soy yo"],
+  ["No, stop", "Nein, stopp", "No, parar"],
+  ["Nothing was changed.", "Es wurde nichts geändert.", "No se cambió nada."],
   ["You can make an account later in Profile. Nothing gets lost.", "Du kannst das Konto später im Profil anlegen. Nichts geht verloren.", "Puedes crear la cuenta luego en Perfil. No se pierde nada."],
   ["You can save it later in Profile.", "Du kannst es später im Profil sichern.", "Puedes guardarlo luego en Perfil."],
   ["Not now", "Nicht jetzt", "Ahora no"],

@@ -25,3 +25,77 @@ test('the link signs in once, clears the address bar and opens set a new passwor
     assert.match(src, /sb\.auth\.setSession\(\{ access_token: st\.a, refresh_token: st\.r \}\)/);
     assert.match(src, /setAttribute\('data-r2p', 'pwforgot'\)/);
 });
+
+/* 8 Dec 2026 (security): a reset link signs the phone in to ONE account, and anyone can send someone a link for the sender's own
+   account. The app now reads whose account the link is for, shows it and asks before it signs in. */
+const vm = require('vm');
+const jwt = o => 'h.' + Buffer.from(JSON.stringify(o)).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') + '.s';
+function page(session, token) {
+    const calls = [], store = { 'lowi.pwreset': JSON.stringify({ a: token, r: 'RT' }) };
+    const sb = { auth: { getSession: async () => ({ data: { session } }), setSession: async () => { calls.push('setSession'); return { data: { user: { id: 'x' } }, error: null }; } } };
+    const W = { location: { hash: '', origin: 'https://a', pathname: '/', reload: () => calls.push('reload') }, history: { replaceState() {} },
+        sessionStorage: { getItem: k => store[k] || null, setItem: (k, v) => { store[k] = v; }, removeItem: k => { delete store[k]; } },
+        addEventListener() {}, atob: s2 => Buffer.from(s2, 'base64').toString('binary'),
+        LowiR2: { X: () => ({ client: async () => sb, setUser() {}, restore: async () => true }), toast: m => calls.push('toast:' + m) } };
+    vm.runInNewContext(src, { window: W, document: { readyState: 'loading', addEventListener() {} }, URLSearchParams, setTimeout: () => 0, JSON });
+    return { W, calls, store };
+}
+test('the link says whose account it is for and asks before it signs in', async () => {
+    const p = page(null, jwt({ sub: 'attacker', email: 'someone@example.invalid' })), asked = [];
+    p.W.LowiPwReset.ask = async (info, other) => { asked.push([info.id, info.email, other]); return true; };
+    await p.W.LowiPwReset.finish();
+    assert.deepEqual(asked, [['attacker', 'someone@example.invalid', false]]);
+    assert.deepEqual(p.calls, ['setSession', 'reload']);
+});
+test('"No, stop": nothing is signed in, the tokens are thrown away, the app says nothing changed', async () => {
+    const p = page({ user: { id: 'me', is_anonymous: false } }, jwt({ sub: 'attacker', email: 'someone@example.invalid' })), asked = [];
+    p.W.LowiPwReset.ask = async (info, other) => { asked.push(other); return false; };
+    await p.W.LowiPwReset.finish();
+    assert.deepEqual(asked, [true], 'signed in as someone else: the question says so');
+    assert.deepEqual(p.calls, ['toast:Nothing was changed.']);
+    assert.equal(p.store['lowi.pwreset'], undefined);
+    await p.W.LowiPwReset.finish(); assert.deepEqual(p.calls, ['toast:Nothing was changed.'], 'and it stays that way');
+});
+test('a guest phone is asked too (its entries would land in the link\'s account); the same account is never asked', async () => {
+    const g = page({ user: { id: 'guest', is_anonymous: true } }, jwt({ sub: 'attacker', email: 'a@example.invalid' })), asked = [];
+    g.W.LowiPwReset.ask = async (info, other) => { asked.push(other); return false; };
+    await g.W.LowiPwReset.finish(); assert.deepEqual(asked, [false]); assert.deepEqual(g.calls, ['toast:Nothing was changed.']);
+    const same = page({ user: { id: 'me', is_anonymous: false } }, jwt({ sub: 'me', email: 'me@example.invalid' }));
+    same.W.LowiPwReset.ask = async () => { throw new Error('must not ask'); };
+    await same.W.LowiPwReset.finish(); assert.deepEqual(same.calls, ['setSession', 'reload']);
+});
+test('a link whose account cannot be read is still asked about, never signed in silently; a question that breaks counts as no', async () => {
+    const p = page(null, 'not-a-token'), asked = [];
+    assert.equal(p.W.LowiPwReset.who('not-a-token'), null);
+    assert.deepEqual({ ...p.W.LowiPwReset.who(jwt({ sub: 'u1', email: 'ü@example.invalid' })) }, { id: 'u1', email: 'ü@example.invalid' });
+    p.W.LowiPwReset.ask = async info => { asked.push(info.email); throw new Error('broken'); };
+    await p.W.LowiPwReset.finish();
+    assert.deepEqual(asked, ['']); assert.deepEqual(p.calls, ['toast:Nothing was changed.']);
+});
+test('the question on screen: the email, the warning, No has the focus, both buttons answer', async () => {
+    const made = [];
+    const el = tag => { const e = { tag, style: {}, kids: [], attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, appendChild(c) { this.kids.push(c); return c; }, addEventListener(k, f) { this['on_' + k] = f; }, remove() { this.gone = true; }, focus() { made.focus = this; } }; made.push(e); return e; };
+    const D = { readyState: 'loading', addEventListener() {}, createElement: el, body: el('body') };
+    const W = { location: { hash: '', origin: 'https://a', pathname: '/' }, history: { replaceState() {} }, sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} }, addEventListener() {} };
+    vm.runInNewContext(src, { window: W, document: D, URLSearchParams, setTimeout: () => 0, JSON });
+    const texts = () => made.map(e => e.textContent).filter(Boolean);
+    const q = W.LowiPwReset.ask({ id: 'u', email: 'me@example.invalid' }, true);
+    assert.deepEqual(texts(), ['Set a new password?', 'This link signs this phone in as me@example.invalid.', 'Only go on if that is your own email and you asked for the link yourself.', 'Yes, that is me', 'No, stop', 'Right now this phone is signed in to a different account.']);
+    const box = made.find(e => e.id === 'pwrAsk'); assert.equal(box.attrs.role, 'dialog'); assert.equal(box.attrs['aria-modal'], 'true');
+    assert.equal(made.focus.textContent, 'No, stop', 'the safe answer has the focus');
+    made.find(e => e.textContent === 'No, stop').onclick(); assert.equal(await q, false); assert.ok(box.gone);
+    const q2 = W.LowiPwReset.ask({ id: 'u', email: '' }, false);
+    assert.ok(texts().includes('This link signs this phone in to an account.'));
+    made.filter(e => e.textContent === 'Yes, that is me').pop().onclick(); assert.equal(await q2, true);
+    const q3 = W.LowiPwReset.ask({ id: 'u', email: 'x' }, false); made.filter(e => e.id === 'pwrAsk').pop().on_keydown({ key: 'Escape' }); assert.equal(await q3, false, 'Escape is no');
+});
+test('every sentence of the reset flow exists in English, German and Spanish', () => {
+    const keys = [...src.matchAll(/\b(?:t|say)\((?:form, )?'((?:[^'\\]|\\.)+)'/g)].map(m => m[1].replace(/\\'/g, "'"));
+    assert.ok(keys.length >= 13, 'found ' + keys.length);
+    for (const k of new Set(keys)) {
+        const row = html.split('\n').find(l => l.trimStart().startsWith('[' + JSON.stringify(k) + ','));
+        assert.ok(row, 'no translation row for: ' + k);
+        const r = JSON.parse(row.trim().replace(/,$/, '')); assert.equal(r.length, 3, k); assert.ok(r[1] && r[2] && r[1] !== r[0], k);
+    }
+    assert.match(src, /W\.LowiPwReset = \{ finish, who, ask: askFirst \};/);
+});

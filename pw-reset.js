@@ -42,12 +42,56 @@
         setTimeout(() => { b.disabled = false; }, 30000);
     }, true);
 
-    /* 3. after the link: sign in with the one-time tokens, reload once, then open "set a new password" */
-    let tries = 0;
+    /* 8 Dec 2026 (security, Emmanuel: "make it secure"): a reset link carries a sign-in for ONE account, and anyone can send
+       someone such a link for the SENDER's own account. Opened without a question, the phone was silently signed in there, and
+       whatever the person then wrote down went into the sender's account. So the app reads whose account the link is for (the
+       token says so; nothing is sent anywhere), shows it and asks before it signs in. A phone already in that account is not asked. */
+    function who(tok) {
+        try {
+            let p = String(tok).split('.')[1].replace(/-/g, '+').replace(/_/g, '/'); p += '==='.slice((p.length + 3) % 4);
+            const j = JSON.parse(decodeURIComponent(Array.prototype.map.call(W.atob(p), c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join('')));
+            return { id: String(j.sub || ''), email: String(j.email || '').slice(0, 120) };
+        } catch (e) { return null; }
+    }
+    function askFirst(info, other) {
+        return new Promise(done => {
+            const mk = (tag, css, txt) => { const el = D.createElement(tag); el.style.cssText = css; if (txt != null) el.textContent = txt; return el; };
+            const o = mk('div', 'position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(3,6,14,.8);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)');
+            o.id = 'pwrAsk'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-labelledby', 'pwrAskH');
+            const c = mk('div', 'width:100%;max-width:360px;box-sizing:border-box;border-radius:24px;padding:22px 20px 16px;background:#141a26;border:1px solid rgba(255,255,255,.14);color:#F4F7FB;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.5)');
+            const h = mk('h2', 'margin:0 0 8px;font-size:20px;line-height:1.25', t('Set a new password?')); h.id = 'pwrAskH';
+            const mail = mk('p', 'margin:0 0 6px;color:#C9D3E0;overflow-wrap:anywhere', info && info.email ? t('This link signs this phone in as {email}.').replace('{email}', info.email) : t('This link signs this phone in to an account.'));
+            const own = mk('p', 'margin:0 0 6px;color:#C9D3E0', t('Only go on if that is your own email and you asked for the link yourself.'));
+            const btn = 'display:block;width:100%;min-height:50px;margin-top:10px;border-radius:16px;font:inherit;font-weight:700;cursor:pointer;';
+            const yes = mk('button', btn + 'border:0;background:#7CC4FF;color:#06131f', t('Yes, that is me')), no = mk('button', btn + 'border:1px solid rgba(255,255,255,.22);background:transparent;color:#F4F7FB', t('No, stop'));
+            yes.type = no.type = 'button';
+            c.appendChild(h); c.appendChild(mail); if (other) c.appendChild(mk('p', 'margin:0 0 6px;color:#FFD18A', t('Right now this phone is signed in to a different account.'))); c.appendChild(own); c.appendChild(yes); c.appendChild(no); o.appendChild(c);
+            const end = v => { try { o.remove(); } catch (e) { } done(v); };
+            yes.onclick = () => end(true); no.onclick = () => end(false);
+            o.addEventListener('keydown', e => { if (e.key === 'Escape') end(false); });
+            (D.body || D.documentElement).appendChild(o); try { no.focus(); } catch (e) { }
+        });
+    }
+
+    /* 3. after the link: ask whose account it is, sign in with the one-time tokens, reload once, then open "set a new password" */
+    let tries = 0, asking = false;
     async function finish() {
         let st = null; try { st = JSON.parse(W.sessionStorage.getItem(KEY) || 'null'); } catch (e) { }
         if (!st) return;
         if (st.bad) { W.sessionStorage.removeItem(KEY); setTimeout(() => { try { W.LowiR2.toast(t('That reset link is old or used. Ask for a new one.')); } catch (e) { } }, 2500); return; }
+        if (st.a && !st.ok) {
+            if (asking) return;
+            const info = who(st.a) || { id: '', email: '' };
+            let now = null; try { now = (await (await client()).auth.getSession()).data.session; } catch (e) { }
+            const nowId = now && now.user ? String(now.user.id || '') : '';
+            if (!(nowId && nowId === info.id)) {
+                asking = true; let yes = false;
+                try { yes = await W.LowiPwReset.ask(info, !!nowId && !(now.user.is_anonymous === true)); } catch (e) { yes = false; }
+                asking = false;
+                if (!yes) { W.sessionStorage.removeItem(KEY); try { W.LowiR2.toast(t('Nothing was changed.')); } catch (e) { } return; }
+            }
+            st.ok = 1; W.sessionStorage.setItem(KEY, JSON.stringify(st));
+        }
         if (st.a) {
             try {
                 const sb = await client();
@@ -71,5 +115,5 @@
         }
     }
     if (D.readyState === 'complete') setTimeout(finish, 1200); else W.addEventListener('load', () => setTimeout(finish, 1200));
-    W.LowiPwReset = { finish };
+    W.LowiPwReset = { finish, who, ask: askFirst };
 })(typeof window !== 'undefined' ? window : null, typeof document !== 'undefined' ? document : null);

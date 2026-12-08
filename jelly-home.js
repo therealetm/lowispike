@@ -23,7 +23,7 @@
     'use strict';
     const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
     /* ---------- pure ---------- */
-    const K = { HOLO_MS: 10000, DBL_MS: 380, DBL_MOVE: 44, HOLD_MS: 520, PULL_S: 1.8, TAP_MS: 500, TAP_MOVE: 22, LEARN: 3, NIGHT: [22, 6], FOOD_MAX: 6, BODY: 0.22,
+    const K = { HOLO_MS: 10000, DBL_MS: 380, DBL_MOVE: 44, HOLD_MS: 520, PULL_S: 1.8, FAR_Z: 6.5, EYE: 1.6, NEAR_M: 9, TURN_LIM: 1.45, ARCH: [0, 3], TAP_MS: 500, TAP_MOVE: 22, LEARN: 3, NIGHT: [22, 6], FOOD_MAX: 6, BODY: 0.22,
         BOUNDS: { x: 0.24, y0: -0.56, y1: 0.58, z0: -0.5, z1: 0.8 }, TALL: [0.34, 0.36, 0.62, 0.6, 0.84, 0.84] };
     /* two fingers, both down and up again quickly, neither moved far: the hologram tap (a pinch or a two-finger swipe is not) */
     function twoTap(g) { return !!g && g.max === 2 && g.ms <= K.TAP_MS && g.move <= K.TAP_MOVE; }
@@ -49,7 +49,40 @@
         return [o[0] / l, o[1] / l, o[2] / l];
     }
     function inBounds(p, asp) { const B = K.BOUNDS, mx = Math.max(0.05, asp - B.x); return [clamp(p[0], -mx, mx), clamp(p[1], B.y0, B.y1), clamp(p[2], B.z0, B.z1)]; }
-    const core = { K, twoTap, dblTap, isNight, decide, steer, inBounds };
+    /* ---------- she lives in the world, not on the glass (9 Dec, Emmanuel: "It's connected to the screen, not the world ... if I look
+       behind me, the companion shouldn't just be moving with me") ---------- */
+    const wrapA = a => { a = (a + Math.PI) % (2 * Math.PI); return (a < 0 ? a + 2 * Math.PI : a) - Math.PI; };
+    /* a point of her water (x, y in screen half-heights) keeps its place in the world while the view turns by dyaw / dpitch (radians,
+       right and up are positive) and zooms (tan0 -> tan1: the tangent of half the view's height). Past about 83 degrees to a side
+       it waits at the edge; over = how much further round it really is (she is behind you). */
+    function turnPoint(p, dyaw, dpitch, tan0, tan1, over) {
+        const L = K.TURN_LIM; let ax = wrapA(Math.atan(p[0] * tan0) + (over || 0) - dyaw), o = 0;
+        if (ax > L) { o = ax - L; ax = L; } else if (ax < -L) { o = ax + L; ax = -L; }
+        const ay = clamp(Math.atan(p[1] * tan0) - dpitch, -L, L);
+        return { p: [Math.tan(ax) / tan1, Math.tan(ay) / tan1, p[2]], over: o };
+    }
+    /* she can be seen: inside the view, with a little room */
+    function inView(p, asp) { const B = K.BOUNDS; return Math.abs(p[0]) <= Math.max(0.05, asp - B.x) + 0.12 && p[1] >= B.y0 - 0.12 && p[1] <= B.y1 + 0.12; }
+    /* where a touch points in his home: nx, ny on screen (-1..1, y up), v = the home's view { yaw, pitch, tanX, tanY } -> degrees */
+    function tapDir(nx, ny, v) {
+        const cy = Math.cos(v.yaw), sy = Math.sin(v.yaw), cp = Math.cos(v.pitch), sp = Math.sin(v.pitch), a = nx * v.tanX, b = ny * v.tanY;
+        const x = sy * cp + cy * a - sy * sp * b, y = sp + cp * b, z = -cy * cp + sy * a + cy * sp * b;
+        return { lon: Math.atan2(x, -z) * 180 / Math.PI, lat: Math.atan2(y, Math.hypot(x, z)) * 180 / Math.PI };
+    }
+    /* and back: where a direction of his home (degrees) is on screen, or null when it is behind you or off the screen */
+    function dirPoint(lon, lat, v, asp) {
+        const lo = lon * Math.PI / 180, la = lat * Math.PI / 180, x = Math.cos(la) * Math.sin(lo), y = Math.sin(la), z = -Math.cos(la) * Math.cos(lo);
+        const cy = Math.cos(v.yaw), sy = Math.sin(v.yaw), cp = Math.cos(v.pitch), sp = Math.sin(v.pitch);
+        const f = x * sy * cp + y * sp - z * cy * cp; if (f < 0.2) return null;
+        const nx = (x * cy + z * sy) / f / v.tanX, ny = (-x * sy * sp + y * cp + z * cy * sp) / f / v.tanY;
+        return Math.abs(nx) > 1 || Math.abs(ny) > 1 ? null : [nx * asp, ny, K.FAR_Z];
+    }
+    /* how deep a touch is: on his water the further up the screen, the further away (the eye is 1.6 m over it, she rests 9 m ahead);
+       above the water line it is far */
+    function tapDepth(lat) { if (!(lat < -2)) return K.FAR_Z; const dist = K.EYE / Math.tan(-lat * Math.PI / 180); return clamp((dist / K.NEAR_M - 1) / 0.35, K.BOUNDS.z0, K.FAR_Z); }
+    /* far away she is small */
+    function farScale(z) { return 1 / (1 + 0.3 * Math.max(0, z - K.BOUNDS.z1)); }
+    const core = { K, twoTap, dblTap, isNight, decide, steer, inBounds, turnPoint, inView, tapDir, dirPoint, tapDepth, farScale, wrapA };
     if (typeof module === 'object' && module.exports) { module.exports = core; return; }
 
     const W = window, D = document, H = D.documentElement;
@@ -81,7 +114,7 @@
     const S = {
         api: null, THREE: null, jelly: null, key: '', on: false, holo: false, holoT: 0,
         p: [0, 0, 0], h: [0, 1, 0], swim: { v: 0, ph: 0 }, mode: 'rest', left: 2, target: [0, 0.1, 0], woke: 0, greet: 0, noticed: false,
-        food: [], nextFood: 18, layer: null, hint: null, hintT: 0, scale: 1, lastKeyT: 0, t: 0, spin: 0,
+        food: [], nextFood: 18, hv: null, over: 0, layer: null, hint: null, hintT: 0, scale: 1, lastKeyT: 0, t: 0, spin: 0,
         out: { pos: null, vel: [0, 0, 0], h: [0, 1, 0], hid: [] }
     };
     const homeShown = () => { const t = D.getElementById('tab-home'); return !!(t && t.classList.contains('active') && S.api && S.api.ready && !(S.api.isOpen && S.api.isOpen())); };
@@ -109,13 +142,14 @@
         if (!D.getElementById('aqMenuBtn')) { const b = D.createElement('button'); b.id = 'aqMenuBtn'; b.type = 'button'; b.textContent = tx('menu'); b.addEventListener('click', () => setHolo(!S.holo, 'key')); host.appendChild(b); }
         return S.layer;
     }
+    const homeView = () => { try { const h = W.LowiHomeStream, v = h && h.view && h.wants && h.wants() ? h.view() : null; return v && isFinite(v.yaw) && v.tanY > 0 ? v : null; } catch (e) { return null; } };
     const view = () => { const cv = S.api.renderer.domElement, r = cv.getBoundingClientRect(); return { r, asp: r.width / Math.max(1, r.height) }; };
     const toPx = (p, v) => [v.r.left + (p[0] / v.asp + 1) / 2 * v.r.width, v.r.top + (1 - p[1]) / 2 * v.r.height];
     const fromPx = (x, y, v) => [((x - v.r.left) / v.r.width * 2 - 1) * v.asp, 1 - (y - v.r.top) / v.r.height * 2, 0];
     const snd = (k, o) => { try { W.LowiJellyVoice && LowiJellyVoice.play(k, Object.assign({ form: S.jelly ? S.jelly.form : 0 }, o || {})); } catch (e) { } };
     const SAY_SND = { '?': 'notice', '\u2665': 'pet', 'z': 'sleep' };
     function say(ch) { if (SAY_SND[ch]) snd(SAY_SND[ch]); const L = layer(); if (!L) return; const v = view(), q = toPx(S.p, v), e = D.createElement('span'); e.className = 'aq-say'; e.textContent = ch; e.style.left = q[0] + 'px'; e.style.top = (q[1] - v.r.height * 0.13) + 'px'; L.appendChild(e); setTimeout(() => e.remove(), 2000); }
-    function addFood(p, sink) { if (S.food.length >= K.FOOD_MAX) { const o = S.food.shift(); o.el.remove(); } const L = layer(); if (!L) return; const el = D.createElement('i'); el.className = 'aq-food'; L.appendChild(el); S.food.push({ p: p.slice(), el, sink: sink || 0.012 }); }
+    function addFood(p, sink) { if (S.food.length >= K.FOOD_MAX) { const o = S.food.shift(); o.el.remove(); } const L = layer(); if (!L) return; const el = D.createElement('i'); el.className = 'aq-food'; L.appendChild(el); S.food.push({ p: [p[0], p[1], p[2] || 0], el, sink: sink || 0.012 }); }
     function showHint(on) { if (!S.hint) return; if (on) S.hint.textContent = tx('hint'); S.hint.classList.toggle('on', !!on); }
     function setHolo(on, why) {
         on = !!on; if (S.holo === on) return; S.holo = on; S.holoT = performance.now();
@@ -126,7 +160,7 @@
     }
     function setOn(on) {
         if (S.on === on) return; S.on = on; H.classList.toggle('aq-on', on);
-        if (!on) { H.classList.remove('aq-holo'); S.holo = false; if (S.jelly) S.jelly.group.visible = false; showHint(false); }
+        if (!on) { S.hv = null; S.over = 0; S.pull = null; H.classList.remove('aq-holo'); S.holo = false; if (S.jelly) S.jelly.group.visible = false; showHint(false); }
         else { layer(); S.hintT = performance.now() + 2500; setHolo(true, 'open'); } /* 9 Dec: every time Home opens the menu is there for 10 s, then fades to her aquarium */
     }
 
@@ -145,11 +179,11 @@
     function place(dt) {
         const T = S.THREE, cam = S.api.camera, v = vecs(), g = S.jelly.group, vw = view();
         cam.updateMatrixWorld(); cam.getWorldQuaternion(v.cq); const baseQ = v.cq.clone();
-        const d = 6 * (1 + 0.35 * S.p[2]), m = cam.projectionMatrix.elements, hh = d / m[5];
+        const d = 6 * (1 + 0.35 * clamp(S.p[2], K.BOUNDS.z0, K.BOUNDS.z1)), m = cam.projectionMatrix.elements, hh = d / m[5];
         /* through the camera's own projection: Home's view is not centred on the screen */
         v.a.set(d * (S.p[0] / vw.asp + m[8]) / m[0], d * (S.p[1] + m[9]) / m[5], -d).applyMatrix4(cam.matrixWorld); g.position.copy(v.a);
         const tall = S.holo ? Math.min(K.TALL[S.jelly.form], 250 / Math.max(1, vw.r.height)) : K.TALL[S.jelly.form];
-        const want = tall * hh / S.jelly.height; S.scale += (want - S.scale) * Math.min(1, dt * 4); g.scale.setScalar(S.scale);
+        const want = tall * hh / S.jelly.height * (S.holo ? 1 : farScale(S.p[2])); S.scale += (want - S.scale) * Math.min(1, dt * 4); g.scale.setScalar(S.scale);
         orient(g, S.h, baseQ, S.spin);
     }
 
@@ -160,6 +194,17 @@
         const night = isNight(new Date().getHours()); S.woke = Math.max(0, S.woke - dt); S.greet = Math.max(0, S.greet - dt);
         S.left -= dt;
         const wantsDock = S.holo, hasFood = S.food.length > 0;
+        /* the view turned or zoomed: she, where she is heading and every crumb stay where they are in the world */
+        const hv = homeView();
+        if (hv && S.hv) {
+            const dy = wrapA(hv.yaw - S.hv.yaw), dp = hv.pitch - S.hv.pitch;
+            if (dy || dp || hv.tanY !== S.hv.tanY) {
+                const r = turnPoint(S.p, dy, dp, S.hv.tanY, hv.tanY, S.over); S.p = r.p; S.over = r.over;
+                if (S.pull) S.pull.p = turnPoint(S.pull.p, dy, dp, S.hv.tanY, hv.tanY, 0).p; else S.target = turnPoint(S.target, dy, dp, S.hv.tanY, hv.tanY, 0).p;
+                S.food.forEach(f => { f.p = turnPoint(f.p, dy, dp, S.hv.tanY, hv.tanY, 0).p; });
+            }
+        }
+        S.hv = hv;
         if (S.pull && S.holo) S.pull = null;
         if (S.pull) { S.mode = 'pull'; S.left = 1; S.target = S.pull.p; S.pull.t += dt; }
         else if (S.left <= 0 || (wantsDock && S.mode !== 'dock') || (!wantsDock && S.mode === 'dock') || (hasFood && S.mode !== 'eat' && S.mode !== 'dock') || (!hasFood && S.mode === 'eat')) {
@@ -170,12 +215,19 @@
             if (n.mode === 'wander') S.target = pickTarget(vw);
             if (n.mode === 'sleep') S.target = [S.p[0] * 0.6, K.BOUNDS.y0 + 0.08, 0.1];
         }
+        /* you looked away and she is out of sight: she swims over to where you are looking now */
+        const lost = !S.holo && !S.pull && (S.mode === 'rest' || S.mode === 'wander') && !inView(S.p, vw.asp);
+        if (lost && !inView(S.target, vw.asp)) { S.mode = 'wander'; S.target = pickTarget(vw); S.left = 12; }
         let want = 0, sleep = 0;
         if (S.mode === 'dock') { const b = D.getElementById('spBubble'), r = b && b.getBoundingClientRect(); S.target = r && r.width ? fromPx(r.left + r.width / 2, r.top + r.height * 0.46, vw) : [0, 0, 0]; }
-        if (S.mode === 'eat') { let best = null, bd = 1e9; S.food.forEach(f => { const dd = Math.hypot(f.p[0] - S.p[0], f.p[1] - S.p[1]); if (dd < bd) { bd = dd; best = f; } }); if (best) { S.target = [best.p[0], best.p[1], 0];
-            if (bd < 0.1) { best.el.remove(); S.food.splice(S.food.indexOf(best), 1); S.spin += 0.001; S.greet = 0.9; if (!S.food.length) say('♥'); else snd('eat'); try { navigator.vibrate && navigator.vibrate(6); } catch (e) { } } } }
-        const to = [S.target[0] - S.p[0], S.target[1] - S.p[1], S.target[2] - S.p[2]], dist = Math.hypot(to[0], to[1], to[2]);
-        if (S.mode === 'wander') { want = 0.35; if (dist < 0.12) S.left = 0; }
+        if (S.mode === 'eat') { let best = null, bd = 1e9; S.food.forEach(f => { const dd = Math.hypot(f.p[0] - S.p[0], f.p[1] - S.p[1]); if (dd < bd) { bd = dd; best = f; } }); if (best) { S.target = [best.p[0], best.p[1], best.p[2]];
+            if (bd < 0.1 && Math.abs(best.p[2] - S.p[2]) < 0.6) { best.el.remove(); S.food.splice(S.food.indexOf(best), 1); S.spin += 0.001; S.greet = 0.9; if (!S.food.length) say('♥'); else snd('eat'); try { navigator.vibrate && navigator.vibrate(6); } catch (e) { } } } }
+        const deep = S.mode === 'eat' || S.mode === 'pull', dz = S.target[2] - S.p[2];
+        /* to a far crumb or a far pull her depth eases by itself; her heading stays mostly across the picture */
+        const to = [S.target[0] - S.p[0], S.target[1] - S.p[1], deep ? dz * 0.1 : dz], dist = Math.hypot(to[0], to[1], to[2]);
+        if (deep) S.p[2] += dz * Math.min(1, dt * 1.5);
+        else if (S.p[2] > K.BOUNDS.z1) S.p[2] += (K.BOUNDS.z1 - S.p[2]) * Math.min(1, dt * 0.5);
+        if (S.mode === 'wander') { want = lost ? 0.9 : 0.35; if (dist < 0.12) S.left = 0; }
         else if (S.mode === 'eat') want = 0.85;
         else if (S.mode === 'pull') want = 1;
         else if (S.mode === 'dock') want = 0;
@@ -193,10 +245,16 @@
         S.p[0] += (S.h[0] * sp + (down ? clamp(to[0], -0.12, 0.12) : 0)) * dt; S.p[1] += (S.h[1] * sp - sink) * dt; S.p[2] += (S.h[2] * sp + (down ? clamp(to[2], -0.12, 0.12) : 0)) * dt;
         if (S.mode === 'dock' || (S.mode === 'sleep' && dist < 0.12)) { const k = Math.min(1, dt * (S.mode === 'dock' ? 3.2 : 2.5)); S.p[0] += to[0] * k; S.p[1] += to[1] * k; S.p[2] += to[2] * k; }
         if (S.mode === 'pull') { /* a long press pulls her there, faster the longer it lasts; there the stream takes her and the ride begins, from where she is */
-            const k = Math.min(1, dt * (0.9 + S.pull.t * 2.4)); S.p[0] += to[0] * k; S.p[1] += to[1] * k; S.p[2] += to[2] * k;
-            if (dist < 0.09 || S.pull.t > K.PULL_S) { S.pull = null; S.mode = 'rest'; S.left = 1.5; const q = toPx(S.p, vw); let took = false; try { took = !!(W.LowiStreamRide && LowiStreamRide.tap({ x: q[0], y: q[1] })); } catch (e) { } if (!took) { S.greet = 1; say('♥'); } }
+            const k = Math.min(1, dt * (S.pull.far ? 0.7 + S.pull.t * 1.1 : 0.9 + S.pull.t * 2.4)); S.p[0] += to[0] * k; S.p[1] += to[1] * k; S.p[2] += to[2] * k;
+            if (dist < 0.09 || S.pull.t > K.PULL_S * (S.pull.far ? 1.5 : 1)) {
+                /* in the water: the stream takes her along, away from you into the arch; there (or at the galaxy you touched) the ride begins */
+                const arch = !S.pull.far && hv ? dirPoint(K.ARCH[0], K.ARCH[1], hv, vw.asp) : null;
+                if (arch) S.pull = { p: arch, t: 0, far: true };
+                else { S.pull = null; S.mode = 'rest'; S.left = 1.5; const q = toPx(S.p, vw); let took = false; try { took = !!(W.LowiStreamRide && LowiStreamRide.tap({ x: q[0], y: q[1], h: K.TALL[S.jelly.form] * vw.r.height / 2 * farScale(S.p[2]) })); } catch (e) { } if (!took) { S.greet = 1; say('♥'); } }
+            }
         }
-        S.p = inBounds(S.p, vw.asp);
+        if (lost) { const k = Math.min(1, dt * 0.55); S.p[0] += to[0] * k; S.p[1] += to[1] * k; S.over *= Math.exp(-dt * 2); } /* from far round she comes quicker */
+        S.p = S.holo ? inBounds(S.p, vw.asp) : [clamp(S.p[0], -(vw.asp + 14), vw.asp + 14), clamp(S.p[1], -7, 7), clamp(S.p[2], K.BOUNDS.z0, K.FAR_Z)];
         S.spin *= Math.exp(-dt * 2); if (S.greet > 0) S.spin += dt * 5 * S.greet;
         const turn = [(before[0] - S.h[0]) / Math.max(dt, 1e-3), 0, (before[2] - S.h[2]) / Math.max(dt, 1e-3)];
         S.jelly.update(dt, { pulse, speed: clamp(S.swim.v / 1.5, 0, 1), vel: [clamp(turn[0] * 0.25, -0.6, 0.6), 0, clamp(turn[2] * 0.25, -0.6, 0.6)], sleep });
@@ -204,7 +262,7 @@
         /* crumbs of light: yours where you tapped, and now and then a few that drift down by themselves */
         S.nextFood -= dt;
         if (S.nextFood <= 0 && !night && !S.holo) { S.nextFood = 26 + Math.random() * 22; const x0 = (Math.random() * 2 - 1) * (vw.asp - 0.3); for (let i = 0; i < 3; i++) addFood([x0 + (Math.random() - 0.5) * 0.3, 0.7 + Math.random() * 0.2, 0], 0.03); }
-        for (let i = S.food.length - 1; i >= 0; i--) { const f = S.food[i]; f.p[1] -= f.sink * dt; f.p[0] += Math.sin(S.t * 0.8 + i) * 0.004 * dt * 6; if (f.p[1] < -0.9) { f.el.remove(); S.food.splice(i, 1); continue; } const q = toPx(f.p, vw); f.el.style.left = q[0] + 'px'; f.el.style.top = q[1] + 'px'; f.el.style.opacity = S.holo ? '0' : '1'; }
+        for (let i = S.food.length - 1; i >= 0; i--) { const f = S.food[i]; f.p[1] -= f.sink * dt; f.p[0] += Math.sin(S.t * 0.8 + i) * 0.004 * dt * 6; if (f.p[1] < -0.9) { f.el.remove(); S.food.splice(i, 1); continue; } const q = toPx(f.p, vw); f.el.style.left = q[0] + 'px'; f.el.style.top = q[1] + 'px'; f.el.style.opacity = S.holo ? '0' : '1'; f.el.style.transform = 'scale(' + farScale(f.p[2]).toFixed(2) + ')'; }
         if (S.mode === 'sleep' && dist < 0.2 && Math.floor(S.t / 4.5) !== Math.floor((S.t - dt) / 4.5)) say('z');
         if (S.holo && !tourOn() && now - S.holoT > K.HOLO_MS) { setHolo(false, 'idle'); S.hintT = now + 600; }
         if (tourOn() && !S.holo) setHolo(true, 'tour');
@@ -327,7 +385,13 @@
             const vw = view(), q = toPx(S.p, vw), r = K.TALL[S.jelly.form] * vw.r.height * 0.22;
             S.woke = 25;
             if (Math.hypot(e.clientX - q[0], e.clientY - q[1]) < Math.max(44, r)) { S.greet = 1.1; say('♥'); try { navigator.vibrate && navigator.vibrate(8); } catch (x) { } }
-            else { addFood(fromPx(e.clientX, e.clientY, vw), 0.012); snd('drop'); }
+            else {
+                /* where you touched in his home: on the open galaxy she flies out there and the ride begins; anywhere else a crumb lands there, near or far */
+                const p = fromPx(e.clientX, e.clientY, vw), hv = homeView(), hs = W.LowiHomeStream;
+                const dir = hv ? tapDir(p[0] / vw.asp, p[1], hv) : null; let sky = false; try { sky = !!(dir && hs.open && hs.open(dir.lon, dir.lat)); } catch (x) { }
+                if (sky) { S.pull = { p: [p[0], p[1], K.FAR_Z], t: 0, far: true }; snd('pull'); }
+                else { p[2] = dir ? tapDepth(dir.lat) : 0; addFood(p, 0.012 * farScale(p[2])); snd('drop'); }
+            }
         }, K.DBL_MS + 20);
     }, { passive: true, capture: true });
     D.addEventListener('keydown', e => { if (!S.on || e.metaKey || e.ctrlKey || e.altKey) return; const t = e.target; if (t && /INPUT|TEXTAREA|SELECT/.test(t.tagName)) return; if (e.key === 'm' || e.key === 'M') setHolo(!S.holo, 'key'); });
@@ -335,6 +399,8 @@
     D.addEventListener('visibilitychange', () => { if (S.on && !D.hidden) { setHolo(true, 'open'); S.holoT = performance.now(); } }); /* back in the app: the menu is there again for 10 s */
     D.addEventListener('contextmenu', e => { if (S.on && water(e.target)) { e.preventDefault(); setHolo(!S.holo, 'key'); } });
 
+    /* back from the ride (its X, its end, or flying back into his home): the menu is there again for 10 s (the world's frames pause during the ride, so this watches the ride's own mark) */
+    try { new MutationObserver(() => { const riding = H.classList.contains('lr-on'); if (S.riding && !riding) { S.hv = null; setTimeout(() => { if (S.on) { setHolo(true, 'open'); S.holoT = performance.now(); } }, 400); } S.riding = riding; }).observe(H, { attributes: true, attributeFilter: ['class'] }); } catch (e) { }
     let off = null;
     function boot() {
         const a = W.LowiWorld3D;
@@ -345,6 +411,6 @@
     let tries = 0; (function retry() { if (boot() || ++tries > 120) return; setTimeout(retry, 500); })();
     W.LowiJellyHome = Object.assign({ state: () => ({ on: S.on, holo: S.holo, mode: S.mode, p: S.p.slice(), h: S.h.slice(), food: S.food.length, form: S.jelly ? S.jelly.form : -1, g: S.lastG || null, key: S.key, out: !!S.out.pos }), holo: setHolo, cheer: () => { S.greet = 1.1; S.woke = 25; },
         /* where she is on screen (jelly-talk.js puts her speech bubble above her): { x, y, h } in px, or null */
-        px: () => { if (!S.on || !S.jelly || !S.api) return null; const vw = view(), q = toPx(S.p, vw); return { x: q[0], y: q[1], h: K.TALL[S.jelly.form] * vw.r.height / 2 }; },
+        px: () => { if (!S.on || !S.jelly || !S.api) return null; const vw = view(), q = toPx(S.p, vw); return { x: q[0], y: q[1], h: K.TALL[S.jelly.form] * vw.r.height / 2 * farScale(S.p[2]) }; },
         feed: p => addFood(p || [0.2, 0.3, 0], 0.012) }, core);
 })();

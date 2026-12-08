@@ -88,7 +88,7 @@ test('wiring: no loop of its own, only your steering eats, shared API + event, s
     assert.match(read('region-pals.js'), /const ska = sidekickAt\(\), home = ska \|\| C\.FOLLOW\.home;/);
     const sc = read('body-world-3d-scene.js');
     assert.match(sc, /function zoom\(f, sx, sy\)/); assert.match(sc, /PLACE_MIN = 0\.75/);
-    assert.match(read('body-world-3d.js'), /world\.zoom\(pinchFactor\(pinch0, d\), \(a\.x \+ b\.x\) \/ 2, \(a\.y \+ b\.y\) \/ 2\)/);
+    assert.match(read('body-world-3d.js'), /const pf = pinchFactor\(pinch0, d\)[\s\S]{0,300}world\.zoom\(pf, \(a\.x \+ b\.x\) \/ 2, \(a\.y \+ b\.y\) \/ 2\)/);
     assert.match(read('body-world-regions.js'), /look\.fog \* \(1 \+ 0\.9 \* /);
     const html = read('index.html');
     assert.ok(html.indexOf('misty-hunt.js?v=') > html.indexOf('misty-flight.js?v=') && html.indexOf('misty-hunt.js?v=') < html.indexOf('misty-hints.js?v='));

@@ -312,7 +312,8 @@
             if (pts.size >= 2 && allowPinch && navOff()) { moved = 99; return; }
             if (pts.size >= 2 && allowPinch) {
                 const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
-                world.zoom(pinchFactor(pinch0, d), (a.x + b.x) / 2, (a.y + b.y) / 2); pinch0 = d; moved = 99; e.preventDefault(); return;
+                const pf = pinchFactor(pinch0, d), hz = HS(); /* 9 Dec: on his home a pinch zooms the home itself, never out into the galaxy */
+                if (!(hz && hz.zoom && hz.zoom(pf))) world.zoom(pf, (a.x + b.x) / 2, (a.y + b.y) / 2); pinch0 = d; moved = 99; e.preventDefault(); return;
             }
             if (pts.size !== 1) return;
             const dx = e.clientX - lastX, dy = e.clientY - lastY, dt = Math.max(1, e.timeStamp - lastT);
@@ -343,7 +344,7 @@
             }
         };
         el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
-        if (allowPinch) el.addEventListener('wheel', e => { if (!world) return; e.preventDefault(); if (navOff()) return; world.zoom(e.deltaY > 0 ? 1.08 : 1 / 1.08, e.clientX, e.clientY); }, { passive: false });
+        if (allowPinch) el.addEventListener('wheel', e => { if (!world) return; e.preventDefault(); if (navOff()) return; const wf = e.deltaY > 0 ? 1.08 : 1 / 1.08, hz = HS(); if (!(hz && hz.zoom && hz.zoom(wf))) world.zoom(wf, e.clientX, e.clientY); }, { passive: false });
     }
 
     /* ---------- gyroscope ---------- */
@@ -415,7 +416,7 @@
             bindGestures(stage, (x, y) => { if (!world) return; const id = world.pick(x, y); if (id === 'cell') { try { W.dispatchEvent(new CustomEvent('lowi:misty-pet')); } catch (e) {} } else if (id && !navOff()) api.flyTo(id); }, true,
                 { onLong: (x, y) => { if (!world) return; if (world.pick(x, y) === 'cell') { try { W.dispatchEvent(new CustomEvent('lowi:misty-open')); } catch (e) {} } },
                   /* Oct 16: on Home the re-layout resets rig.fly, so a double tap uses Home's own glide (the World map <-> Misty toggle, same as a tap on the stick) */
-                  onDouble: (x, y) => { if (!world) return; if (navOff()) return; const id = world.pick(x, y); if (id && id !== 'cell') return; const H2 = W.LowiWorldHome; if (H2 && H2.toggleZoom) H2.toggleZoom(); else zoomTap(); } });
+                  onDouble: (x, y) => { if (!world) return; if (navOff()) return; try { const hs = W.LowiHomeStream; if (hs && hs.wants && hs.wants()) return; } catch (e) { } /* 9 Dec: on his home two taps are the menu (jelly-home.js), never the old zoom out */ const id = world.pick(x, y); if (id && id !== 'cell') return; const H2 = W.LowiWorldHome; if (H2 && H2.toggleZoom) H2.toggleZoom(); else zoomTap(); } });
             if (io) io.disconnect();
             if ('IntersectionObserver' in W) { io = new IntersectionObserver(es => { visibleHome = es.some(x => x.isIntersecting); }, { threshold: 0.01 }); io.observe(stage); }
             if (mode === 'home' && canvas) stage.insertBefore(canvas, stage.firstChild);

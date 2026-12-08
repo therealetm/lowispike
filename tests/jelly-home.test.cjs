@@ -59,7 +59,7 @@ test('9 Dec: the menu is there on every open for 10 s; a long press pulls her in
     assert.strictEqual(J.K.HOLO_MS, 10000);
     assert.match(src, /setHolo\(true, 'open'\)/); assert.match(src, /visibilitychange/);
     assert.ok(J.K.HOLD_MS >= 450 && J.K.HOLD_MS <= 700);
-    assert.match(src, /LowiStreamRide\.tap\(\{ x: q\[0\], y: q\[1\] \}\)/);
+    assert.match(src, /LowiStreamRide\.tap\(\{ x: q\[0\], y: q\[1\], h: /);
     assert.match(ride, /function tap\(at\)/);
     for (const l of ['en', 'de', 'es']) assert.match(src, new RegExp("hint: \\{[^}]*" + l + ": '"));
 });
@@ -70,4 +70,42 @@ test('9 Dec: the stream ride draws the same 3D body as Home, in place of its pai
     const call = ride.indexOf('W.LowiRideBody'), draw = ride.indexOf('R3.render(SCJ, CAM); R3.autoClear = true;\n}');
     assert.ok(call > 0 && draw > call && draw - call < 400, 'placed just before her layer is drawn, every frame');
     assert.match(ride.slice(call - 20, draw), /try \{/, 'a fault in the body never stops the ride');
+});
+test('9 Dec: she lives in the world, not on the glass: turning the view moves her across the screen, and back again', () => {
+    const t = 0.7, a = J.turnPoint([0, 0, 0], 0.2, 0, t, t, 0);
+    assert.ok(a.p[0] < -0.25 && a.over === 0, 'you look right: she slides left');
+    const b = J.turnPoint(a.p, -0.2, 0, t, t, a.over); assert.ok(Math.abs(b.p[0]) < 1e-9, 'look back: she is where she was');
+    const up = J.turnPoint([0, 0, 0], 0, 0.2, t, t, 0); assert.ok(up.p[1] < -0.25, 'you look up: she slides down');
+    /* far round she waits at the edge and what is left is remembered, so a full turn brings her back */
+    const far = J.turnPoint([0, 0, 0], 3, 0, t, t, 0); assert.ok(far.over !== 0 && !J.inView(far.p, 0.46));
+    const home = J.turnPoint(far.p, -3, 0, t, t, far.over); assert.ok(Math.abs(home.p[0]) < 1e-6 && Math.abs(home.over) < 1e-9);
+    /* zooming the home out brings a point nearer the middle */
+    assert.ok(Math.abs(J.turnPoint([0.4, 0, 0], 0, 0, 0.7, 1.1, 0).p[0]) < 0.4);
+    assert.ok(J.inView([0, 0, 0], 0.46)); assert.ok(!J.inView([2, 0, 0], 0.46)); assert.ok(!J.inView([0, 3, 0], 0.46));
+});
+test('9 Dec: a touch knows where it points in his home: near water, far water, the open galaxy', () => {
+    const v = { yaw: 0.4, pitch: -0.1, tanX: 0.32, tanY: 0.7 };
+    for (const [nx, ny] of [[0, 0], [0.5, -0.6], [-0.8, 0.3]]) { const d = J.tapDir(nx, ny, v), p = J.dirPoint(d.lon, d.lat, v, 0.46); assert.ok(p && Math.abs(p[0] - nx * 0.46) < 1e-6 && Math.abs(p[1] - ny) < 1e-6, 'there and back'); }
+    assert.strictEqual(J.dirPoint(180, 0, { yaw: 0, pitch: 0, tanX: 0.3, tanY: 0.7 }, 0.46), null, 'behind you');
+    assert.ok(J.tapDepth(-30) < J.tapDepth(-8) && J.tapDepth(-8) < J.tapDepth(-3), 'further up the water is further away');
+    assert.strictEqual(J.tapDepth(5), J.K.FAR_Z); assert.ok(J.tapDepth(-60) >= J.K.BOUNDS.z0);
+    assert.strictEqual(J.farScale(0), 1); assert.ok(J.farScale(J.K.FAR_Z) < 0.5 && J.farScale(J.K.FAR_Z) > 0.25, 'far away she is small, never a dot');
+});
+test('9 Dec: on his home a pinch zooms the home itself and two taps are the menu: neither opens the old galaxy view', () => {
+    const fs = require('fs'), path = require('path'), R = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+    const hs = R('home-stream.js'), bw = R('body-world-3d.js'), jh = R('jelly-home.js'), ride = R('stream-ride.js');
+    assert.match(hs, /function zoom\(f\) \{ if \(!wants\(\)[^\n]*HZ = clamp\(HZ \/ f, HZ_MIN, HZ_MAX\); return true; \}/);
+    assert.match(hs, /\* z \* HZ;/); assert.match(hs, /release, zoom, homeZoom/);
+    assert.match(bw, /if \(!\(hz && hz\.zoom && hz\.zoom\(pf\)\)\) world\.zoom\(pf,/, 'pinch');
+    assert.match(bw, /if \(!\(hz && hz\.zoom && hz\.zoom\(wf\)\)\) world\.zoom\(wf,/, 'wheel');
+    assert.match(bw, /onDouble: \(x, y\) => \{[^\n]*hs\.wants\(\)\) return;[^\n]*toggleZoom\(\)/, 'double tap');
+    /* the galaxy tap and the stream: she is pulled far, then the ride begins from where she is, at her size */
+    assert.match(jh, /if \(sky\) \{ S\.pull = \{ p: \[p\[0\], p\[1\], K\.FAR_Z\], t: 0, far: true \}/);
+    assert.match(jh, /dirPoint\(K\.ARCH\[0\], K\.ARCH\[1\], hv, vw\.asp\)/);
+    assert.match(jh, /LowiStreamRide\.tap\(\{ x: q\[0\], y: q\[1\], h: /);
+    assert.match(ride, /h: okAt && at\.h > 8 \? at\.h :/);
+    /* his home stands in the game world, and flying free back into it is the way Home; then the menu shows again */
+    assert.match(ride, /function makeHomeOutside\(\)/); assert.match(ride, /function portal\(\) \{ G\.portal = true; homeG\.visible = false; if \(homeX\) homeX\.visible = true;/);
+    assert.match(ride, /G\.fp\.distanceTo\(HXC\) < HXR \* \.55\) \{ G\.leaving = true; hooks\.exit\(\); return; \}/);
+    assert.match(jh, /if \(S\.riding && !riding\)[^\n]*setHolo\(true, 'open'\)/);
 });

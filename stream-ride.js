@@ -358,7 +358,7 @@ const BFS = 'uniform float time; uniform vec3 fogC; varying vec3 vO; varying flo
 
 /* ---------- the scene ---------- */
 const BLOOM = .62;
-let SC, SCJ, CAM, DUM, inner = null, vdots = null, vyou = null, world = null, tubeG = null, homeG = null, jel, pops, popData, fws = null, fwData = [], fogC, glowT, ringT, bt = [], jglow, aimS, warp, SKY = null, MAP = null, VEIL = [];
+let SC, SCJ, CAM, DUM, inner = null, vdots = null, vyou = null, world = null, tubeG = null, homeG = null, jel, homeX = null, pops, popData, fws = null, fwData = [], fogC, glowT, ringT, bt = [], jglow, aimS, warp, SKY = null, MAP = null, VEIL = [];
 const mats = {}, U = { time: { value: 0 }, grow: { value: 0 }, gs: { value: 0 }, gEnd: { value: 0 }, flt: { value: new T3.Vector2(16, 50) }, px: { value: 100 }, fogC: { value: new T3.Color() }, fogN: { value: 34 }, fogF: { value: 230 } };
 function makeScene() {
   SC = new T3.Scene(); SC.fog = new T3.Fog(ZONES[0].fog, 34, 230); SCJ = new T3.Scene();
@@ -500,6 +500,33 @@ function makeHome() {
   /* the jelly lights the water under it */
   jglow = new T3.Mesh(new T3.PlaneGeometry(3.4, 3.4), new T3.MeshBasicMaterial({ map: glowT, color: 0x6ff3ff, transparent: true, opacity: .4, blending: T3.AdditiveBlending, depthWrite: false, fog: false }));
   jglow.rotation.x = -Math.PI / 2; jglow.position.set(JBASE.x, .04, JBASE.z); jglow.renderOrder = 4; homeG.add(jglow);
+  makeHomeOutside();
+}
+/* 9 Dec 2026 (Emmanuel: "the home structure and the game should be in the same world ... when I fly out of the stream and go to the
+   start of the game, all of a sudden my home isn't there ... I should even be able to fly back in"): his home, seen from outside.
+   Inside, Home is a picture all round one place (the panorama), which has no outside; so once she is through its arch the same
+   place stands here as a shape: dark trunks leaning together over his glowing water, veins of light on them, open where the
+   stream leaves (towards -z). Flying free, she can fly back into it: that is the way Home (flyTick). */
+const HXC = V3(0, 9, -12), HXR = 24;
+function makeHomeOutside() {
+  homeX = new T3.Group(); homeX.visible = false; SC.add(homeX);
+  /* wet dark bark: nearly black, a cold light on its edges and a little of his water's glow from below */
+  const dark = new T3.ShaderMaterial({ vertexShader: 'varying vec3 vN; varying vec3 vV; varying float vY; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); vY = position.y; gl_Position = projectionMatrix * mv; }',
+    fragmentShader: 'varying vec3 vN; varying vec3 vV; varying float vY; void main(){ float rim = pow(1. - abs(dot(normalize(vN), normalize(vV))), 2.4); vec3 c = vec3(.028, .034, .062) + vec3(.16, .34, .46) * rim + vec3(.02, .16, .15) * smoothstep(9., -1., vY); gl_FragColor = vec4(c, 1.); }' }), vein = new T3.MeshBasicMaterial({ color: 0x8fe7ff, transparent: true, opacity: .85, blending: T3.AdditiveBlending, depthWrite: false });
+  let hs = 4711; const N = 13, top = 27, rnd = () => (hs = (hs * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < N; i++) {
+    const a = (i + .5) / N * Math.PI * 2, open = Math.abs(wrapA(a + Math.PI / 2));   /* -z is where the stream leaves: the arch stays open */
+    if (open < .34) continue;
+    const tw = (rnd() - .5) * .9, r0 = HXR * (.92 + rnd() * .16), lean = .2 + rnd() * .16, pts = [];
+    for (let k = 0; k <= 5; k++) { const u = k / 5, rr = r0 * (1 - u * u * (1 - lean)) * (1 + Math.sin(u * Math.PI) * .1), aa = a + tw * u * u; pts.push(V3(Math.cos(aa) * rr, -1.5 + top * Math.pow(u, .85), HXC.z + Math.sin(aa) * rr)); }
+    const c = new T3.CatmullRomCurve3(pts), th = 1.5 + rnd() * .9;
+    const t = new T3.Mesh(new T3.TubeGeometry(c, 22, th, 7, false), dark); t.frustumCulled = false; homeX.add(t);
+    const vp = pts.map((q, k) => V3(q.x * (1 + th * .9 / Math.max(4, Math.hypot(q.x, q.z - HXC.z))), q.y + Math.sin(k * 1.7 + i) * .4, HXC.z + (q.z - HXC.z) * (1 + th * .9 / Math.max(4, Math.hypot(q.x, q.z - HXC.z)))));
+    const v = new T3.Mesh(new T3.TubeGeometry(new T3.CatmullRomCurve3(vp), 22, .13, 4, false), vein); v.renderOrder = 3; v.frustumCulled = false; homeX.add(v);
+  }
+  const water = new T3.Mesh(new T3.CircleGeometry(HXR * 1.25, 40), new T3.MeshBasicMaterial({ map: glowT, color: 0x35e6d2, transparent: true, opacity: .75, blending: T3.AdditiveBlending, depthWrite: false, side: T3.DoubleSide }));
+  water.rotation.x = -Math.PI / 2; water.position.set(0, .1, HXC.z); water.renderOrder = 2; homeX.add(water);
+  const glow = new T3.Sprite(new T3.SpriteMaterial({ map: glowT, color: 0x7fe9ff, transparent: true, opacity: .5, blending: T3.AdditiveBlending, depthWrite: false })); glow.scale.set(HXR * 2.6, HXR * 2.2, 1); glow.position.copy(HXC); glow.renderOrder = 2; homeX.add(glow);
 }
 
 /* ---------- glow, the place's colour and the portal's flash, in one small pass ---------- */
@@ -726,6 +753,8 @@ function flyTick(dt) {
   const boost = hold.n > 0 || key.b; G.boostOn = boost;
   G.yaw = wrapA(G.yaw + drag.dx * 3.2 + key.dx * dt * 1.8);
   G.pitch = clamp(G.pitch - drag.dy * 2.6 + key.dy * dt * 1.3, -1.2, 1.2); drag.dx = drag.dy = 0;
+  /* flying free back into his home: she is home again (the ride ends, Home shows its menu for a moment) */
+  if (homeX && homeX.visible && !G.leaving && G.t - G.flyT > 1.5 && G.fp.distanceTo(HXC) < HXR * .55) { G.leaving = true; hooks.exit(); return; }
   const n = nearStream(G.fp, NS);
   G.inW = null; for (const v of WLD) if (G.fp.distanceTo(v.c) < v.r * 1.05) { G.inW = v; break; }
   if (n && n.d > 1400 && !G.inW) {   /* far out in the open (not in a world) she turns gently back towards the streams */
@@ -1228,7 +1257,7 @@ function setHome() {
     time: 0, clock: false, tq: 0, lost: 0, age: 0, auto: false, idleT: 0, res: null, endC: null, ap: null, rsp: 0 };
   if (el.time) el.time.textContent = fmtT(0);
   fwClear(); FOGW = 0;
-  homeG.visible = true; tubeG.visible = true; aimS.visible = false; warp.visible = false; inner.visible = false; vdots.visible = vyou.visible = false; RUN.classList.remove('lr-view'); viewAsk = 0;
+  homeG.visible = true; if (homeX) homeX.visible = false; tubeG.visible = true; aimS.visible = false; warp.visible = false; inner.visible = false; vdots.visible = vyou.visible = false; RUN.classList.remove('lr-view'); viewAsk = 0;
   CAM.near = .1; CAM.far = 3000;
   /* his water is one string from the first moment, never cut: on his stream it is there from the start. Past his window it grows out
      ahead of her at the launch, and the rest of the ride's world fades in with it: until then his window shows the galaxy only,
@@ -1281,7 +1310,7 @@ function launch(spots) {
 
 const LT = () => RM() ? .8 : 1.5;
 /* through the window: his picture is behind you now, so it is put away; nothing in view changes */
-function portal() { G.portal = true; homeG.visible = false; U.gs.value = -10; U.grow.value = C.len + 10; veil(1); SND('portal'); }
+function portal() { G.portal = true; homeG.visible = false; if (homeX) homeX.visible = true; U.gs.value = -10; U.grow.value = C.len + 10; veil(1); SND('portal'); }
 const CP = new T3.Vector3(), CQ = new T3.Quaternion(), F = {};
 function step(dt) {
   G.t += dt; G.age += dt;
@@ -1877,7 +1906,7 @@ function tap(at) {   /* at: { x, y } on screen, where her 3D body is (jelly-home
   const S = homePano(), okAt = !!(at && isFinite(at.x) && isFinite(at.y)); if (!S || (!okAt && (!r || r.width < 4 || r.height < 4))) return false;
   busy = true; H.classList.add('lr-wait');
   SND('prime');   /* inside the tap: iOS lets the ride's sound start */
-  const from = { x: okAt ? at.x : r.left + r.width / 2, y: okAt ? at.y : r.top + r.height / 2, h: r && r.height > 4 ? Math.max(r.height, r.width / (260 / 310)) : Math.max(90, innerHeight * .16), spots: spots() }, mid = homeMiddle();
+  const from = { x: okAt ? at.x : r.left + r.width / 2, y: okAt ? at.y : r.top + r.height / 2, h: okAt && at.h > 8 ? at.h : r && r.height > 4 ? Math.max(r.height, r.width / (260 / 310)) : Math.max(90, innerHeight * .16), spots: spots() }, mid = homeMiddle();
   Promise.all([prepare(), new Promise(res => setTimeout(res, mid))]).then(([ok]) => {
     H.classList.remove('lr-wait');
     if (!ok || !canRide(true)) { busy = false; return; }

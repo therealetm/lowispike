@@ -2422,3 +2422,16 @@ The workout player and Mirror mode that open from the gym take the same colours.
 - This is the one exception to "companion speech is event-driven" (AGENTS.md is marked).
 
 **Not done yet (his open thoughts in the same message):** linking her to the food or creator knowledge ("uploading knowledge"), and talking to her by voice. She does not answer questions; she only learns and mirrors words.
+
+## 9 Dec 2026 (night): she lives in the world, not on the screen; a pinch never opens the old galaxy; Home stands in the game
+
+**Context:** Emmanuel: "the companion is connected to the screen, not connected to the world ... the companion should be gradually swimming to wherever I'm looking ... wherever I click, the companion goes to, right? Even if it's far away behind it ... when you click in the galaxy space, it should fly towards the galaxy, and then the game ... should be there ... long press in the water, then it gets pulled by the water towards the game ... if I pinch to zoom out ... all of a sudden I'm in the galaxy. You gotta turn that completely off ... the home structure and the game should be in the same world ... I should even be able to fly back in, and then the interface appears again for 10 seconds."
+
+**Decision:**
+- **She stays in the world** (`jelly-home.js` `turnPoint`, `inView`): when the view of his home turns (a swipe or tipping the phone), she, the crumbs and the place she is swimming to keep their place in the home and slide out of view like the rocks do. Out of view, she swims back to where you are looking, a little faster than her usual drift. She is never parked on the glass.
+- **A tap has depth** (`tapDir`, `tapDepth`, `farScale`): the crumb lands where you tapped in the home, near (low on the water) or far (towards the horizon); far away she and the crumb are drawn smaller. A tap on the open sky in the arch (`LowiHomeStream.open`) sends her flying out there, getting small, and the stream ride starts from where she is. A long press on the water pulls her to that spot, then the stream carries her to the arch, and the ride starts from there. No reward for any of it.
+- **A pinch on Home zooms his home** (`home-stream.js` `zoom`, 0.62 to 1.5 of the normal view; the wheel on a computer too). It never pulls back into the old bloodstream and galaxy view, and two taps on Home no longer zoom there either (two taps are the menu). Away from his home (flying out of her cell, inside a place, the ride) pinch works as before.
+- **Home stands in the game** (`stream-ride.js` `makeHomeOutside`): once she has flown out through the arch, a glowing home stands behind the start of the stream (dark trunks round a pool of light, its opening towards the stream). Flying into it (fly mode) ends the ride and you are Home.
+- **After a ride the menu is there for 10 seconds** again, then she does what she wants.
+
+**Limits, said plainly:** his home is a painted panorama round one viewpoint, so its outside in the game is a stand-in shape in the same colours, not the painting seen from outside. The ride still plays its own short launch (a fade to the same picture, then out through the arch): not yet one unbroken camera move. The speech bubble and the hints were not changed.

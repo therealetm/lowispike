@@ -18,8 +18,8 @@
    How: one full-screen quad drawn by the world's own WebGL (body-world-3d.js: one context, no second canvas), after the solid
    bloodstream and before every glass bubble and Misty's cell, which stay on top. Each pixel looks along its own ray into the
    panorama. The world is told how much it covers (LowiWorld3D.setCover): wholly covered, the solid cells are not drawn, and a tap
-   never enters a place nobody can see. Pinch out and it fades: the bloodstream, its glowing places and the galaxy are all still
-   there behind it. While she flies out of her cell (drag her, or the autopilot), inside a place, flying in or out of one, out in the
+   never enters a place nobody can see. Until 9 Dec 2026 a pinch out faded it into the bloodstream and the galaxy behind it; since
+   then a pinch on Home only zooms the home itself (zoom(), below) and that view opens only when she flies out of her cell. While she flies out of her cell (drag her, or the autopilot), inside a place, flying in or out of one, out in the
    galaxy, or in any view but Home, it is not drawn. Back in her cell, it is Home again, looking ahead.
 
    Art (home-stream/, made by tools/home3d/pack.py): home-front.webp the sharp band in front of you (lon -80..80, lat -62..56 degrees,
@@ -38,7 +38,7 @@
     'use strict';
     const W = window, D = document, H = D.documentElement;
     if (W.LowiHomeStream) return;
-    const ART = 'home-stream/', LOOP = 1782, DEG = Math.PI / 180;
+    const ART = 'home-stream/', LOOP = 1782, DEG = Math.PI / 180, HZ_MIN = 0.62, HZ_MAX = 1.5;
     /* the panorama (pack.py): its files, the band the sharp one covers (degrees: lon from, to, lat from, to) and its size, how high
        the eye is over the water (metres), and where the arch opens (lon, lat: the deep sky's brightest galaxy is turned there) */
     const PANO = { name: 'pano', files: { front: 'home-front.webp', frontAux: 'home-front-aux.webp', round: 'home-round.webp', roundAux: 'home-round-aux.webp' },
@@ -155,6 +155,11 @@
        the home follows the finger: dragged right it turns to the left, dragged down you look up; all the way round, and up and down to
        about 45 degrees above and 50 below the horizon, where it gives a little and springs back */
     function wants() { return !!(mesh && mesh.visible && k > 0.6 && api && homeView(api.rig) && !held()); }
+    /* 9 Dec 2026 (Emmanuel: "if I pinch to zoom out ... all of a sudden I'm in the galaxy. Yeah, you gotta turn that completely off ...
+       Pinching zoom out zooms you out of that 3D home"): while Home shows his home, a pinch (or the wheel) only widens or narrows the
+       view of the home itself (HZ, 0.62 to 1.5); it never pulls the camera back into the old galaxy view. f > 1 = out. */
+    let HZ = 1;
+    function zoom(f) { if (!wants() || !(f > 0) || !isFinite(f)) return false; HZ = clamp(HZ / f, HZ_MIN, HZ_MAX); return true; }
     function drag(dx, dy) {
         if (!wants()) return false;
         const f = Math.max(1, VW.f);
@@ -467,7 +472,7 @@
         if (calm < 2) T = (T + d) % LOOP;
         /* pinch in comes a little closer; pinch out pulls it back as it fades */
         const z = r.dist < rest0 ? Math.min(1.4, Math.pow(rest0 / r.dist, 0.6)) : Math.max(0.94, Math.pow(rest0 / r.dist, 0.3));
-        const sw = Math.max(1, size.x), sh = Math.max(1, size.y), rv = rest(sw, sh), f = Math.max(sh / (2 * TY), sw / (2 * TX)) * z;
+        const sw = Math.max(1, size.x), sh = Math.max(1, size.y), rv = rest(sw, sh), f = Math.max(sh / (2 * TY), sw / (2 * TX)) * z * HZ;
         VW.f = f; VW.tanX = sw / 2 / f; VW.tanY = sh / 2 / f; VW.rest = rv.pitch;
         U.uT.value = T; U.uK.value = k; U.uTan.value.set(VW.tanX, VW.tanY);
         const hold = held();
@@ -512,5 +517,5 @@
     W.LowiHomeStream = { look: () => ({ on: !!(mesh && mesh.visible), k: +k.toFixed(3), loaded: P.n + (ripOk ? 1 : 0), t: +T.toFixed(2), sky: +skyK.toFixed(2), set: PANO.name,
             yaw: r3(VW.yaw), pitch: r3(VW.pitch), look: r3(L.yaw), lookUp: r3(L.pitch), tilt: TL.on ? (TL.raw == null ? 'wait' : 'on') : DOE ? (ASK && TL.ok !== true ? 'ask' : 'off') : 'none',
             par: [r3(EO.x), r3(EO.y), r3(EO.z)], depth: whole() ? 1 : 0 }),
-        skyPose, skyDir, pickView, open, rest, center, tex, pano, wants, drag, release, devTilt, PANO, set: () => ({ name: PANO.name }), view: () => ({ yaw: VW.yaw, pitch: VW.pitch, tanX: VW.tanX, tanY: VW.tanY }) };
+        skyPose, skyDir, pickView, open, rest, center, tex, pano, wants, drag, release, zoom, homeZoom: () => HZ, devTilt, PANO, set: () => ({ name: PANO.name }), view: () => ({ yaw: VW.yaw, pitch: VW.pitch, tanX: VW.tanX, tanY: VW.tanY }) };
 })();

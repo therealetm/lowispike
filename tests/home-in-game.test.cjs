@@ -123,7 +123,7 @@ test('the way home is a camera flight to Home\'s own view; Home takes over in th
     const a = la.indexOf('hs.time(R.time())'), b = la.indexOf('R.stop(true)'), c = la.indexOf('jh.arrive()'), d = la.indexOf('a.unlend()');
     assert.ok(a > 0 && a < b && b < c && c < d, 'the clock, then the ride stops keeping its buffers, she is put into Home\'s world, and only then the world draws');
     assert.ok(body(sr, 'stop').includes('if (BL && !keep) { BL.main.setSize(2, 2);'), 'the buffers stay when Home draws with them in that very frame');
-    assert.ok(/function arrive\(\) \{[\s\S]{0,700}?S\.api\.scene\.add\(S\.jelly\.group\); S\.h = RD\.h\.slice\(\); \} S\.jelly\.group\.visible = true; place\(0\); S\.snap = true;/.test(jh), 'she is in Home\'s world before it draws: never a frame without her');
+    assert.ok(/function arrive\(\) \{[\s\S]{0,700}?S\.api\.scene\.add\(S\.jelly\.group\); S\.h = seenH\(RD\.h\); \} S\.jelly\.group\.visible = true; place\(0\); S\.snap = true;/.test(jh), 'she is in Home\'s world before it draws: never a frame without her');
     assert.ok(body(sr, 'start').includes('if (!cont) { HT.t0 = SET.time ? SET.time() : 0;') && !/HT\.t0 = SET\.time \? SET\.time\(\) : 0; HT\.u0 = U\.time\.value;   \/\* his water runs on from where Home's was \*\/\n  \/\*/.test(sr), 'carrying on from a painted Home the water\'s clock is not set again');
 });
 
@@ -160,8 +160,9 @@ test('flying free back in through his arch is the way Home; on the way in his st
 });
 
 test('she is one body: the ride takes Home\'s own and gives it back; a long press works with the menu up; the menu waits while she is out', () => {
-    assert.ok(jh.includes('if (RD.jelly !== own || own.group.parent !== scene) { RD.jelly = own; RD.made = false; RD.key = key; RD.scene = scene; RD.pos = null; RD.h = S.h.slice(); RD.swim = S.swim; scene.add(own.group); }'), 'her heading and her swim stroke carry on');
-    assert.ok(jh.includes('if (S.jelly.group.parent !== S.api.scene) { S.api.scene.add(S.jelly.group); S.h = RD.h.slice(); S.scale = S.jelly.group.scale.x; }'));
+    assert.ok(jh.includes('if (RD.jelly !== own || own.group.parent !== scene) { RD.jelly = own; RD.made = false; RD.key = key; RD.scene = scene; RD.pos = null; RD.h = seenH(S.h); RD.swim = S.swim; scene.add(own.group); }'), 'her heading and her swim stroke carry on');
+    /* 10 Dec, later: her heading is handed over as the viewer sees it (seenH: Home counts depth into the picture, the ride towards you), so her lean in depth is right on both sides */
+    assert.ok(jh.includes('if (S.jelly.group.parent !== S.api.scene) { S.api.scene.add(S.jelly.group); S.h = seenH(RD.h); S.scale = S.jelly.group.scale.x; }'));
     assert.ok(jh.includes("if (RD.jelly && RD.jelly !== own && RD.made) { try { RD.jelly.dispose(); } catch (e) { } }"), 'a body the ride made for itself is thrown away, never Home\'s');
     assert.ok(jh.includes("on = !!on; if (on && H.classList.contains('lr-on')) return;"));
     assert.ok(jh.includes("if (!S.riding && riding && S.holo) setHolo(false, 'ride');"));

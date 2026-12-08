@@ -7,7 +7,8 @@
      2 Bloomedusa: a petal bell, ribbon arms, long tentacles    5 Radiant: the same, with a crown of light
    Her bell points where she swims (+Y of the group), everything else trails behind. One call per frame, update(dt, o):
      o.pulse 0..1 (the bell squeezing), o.speed 0..1 (stretches the bell, streamlines the arms), o.vel [x, y, z] sideways drift in her
-     own frame (the arms lag behind it), o.sleep 0..1 (dim, slow, closed), o.t seconds.
+     own frame (the arms lag behind it), o.sleep 0..1 (dim, slow, closed), o.t seconds, o.eye the viewer's place in the world (her
+     face is drawn only where it is turned to you). Her front is +Z: faceYaw() says how far to turn it to where she is going.
    No textures, no lights needed (own shaders), no loop of its own. Pure helpers are tested in tests/cell-jelly-3d.test.cjs. */
 (function () {
     'use strict';
@@ -35,7 +36,30 @@
         s.v = clamp(s.v, 0, 3);
         return squeeze(s.ph);
     }
-    const core = { HUE, palette, formFor, swimStep, hsl2rgb, FORMS: ['Puffcell', 'Jellybud', 'Bloomedusa', 'Floramedusa', 'Celestial Bloom', 'Radiant Celestial Bloom'] };
+    /* ---------- her front looks where she is going (10 Dec 2026, Emmanuel: "Why is she still facing the camera? The eyes ... any game,
+       when the character is flying ... that's where they face ... It looks like it's floating through the streams with its back") ----------
+       up = her axis (where her bell points), vel = where she is going, both in the viewer's frame (x right, y up, z towards the viewer).
+       Returns the turn about her own axis, in radians, that brings her front from "towards you" (0) to where she is going: PI = you see
+       her back, +-PI/2 = her side. null when there is no telling: she stands still, or goes straight along her own axis. */
+    function faceBasis(up) {
+        const l = Math.hypot(up[0], up[1], up[2]) || 1, y = [up[0] / l, up[1] / l, up[2] / l];
+        let z = [-y[0] * y[2], -y[1] * y[2], 1 - y[2] * y[2]];                       /* the way to the viewer, flattened off her axis */
+        if (z[0] * z[0] + z[1] * z[1] + z[2] * z[2] < 0.02) { const s = y[2] > 0 ? -1 : 1; z = [-y[0] * y[1] * s, s - y[1] * y[1] * s, -y[2] * y[1] * s]; }
+        const zl = Math.hypot(z[0], z[1], z[2]) || 1; z = [z[0] / zl, z[1] / zl, z[2] / zl];
+        return { y, z, x: [y[1] * z[2] - y[2] * z[1], y[2] * z[0] - y[0] * z[2], y[0] * z[1] - y[1] * z[0]] };
+    }
+    function faceYaw(up, vel) {
+        const vl = Math.hypot(vel[0], vel[1], vel[2]); if (!(vl > 1e-6)) return null;
+        const b = faceBasis(up), d = (vel[0] * b.y[0] + vel[1] * b.y[1] + vel[2] * b.y[2]) / vl;
+        const f = [vel[0] / vl - b.y[0] * d, vel[1] / vl - b.y[1] * d, vel[2] / vl - b.y[2] * d];
+        if (Math.hypot(f[0], f[1], f[2]) < 0.2) return null;
+        return Math.atan2(f[0] * b.x[0] + f[1] * b.x[1] + f[2] * b.x[2], f[0] * b.z[0] + f[1] * b.z[1] + f[2] * b.z[2]);
+    }
+    /* angle a turned towards angle b the short way round, by at most max */
+    function turnTo(a, b, max) { let d = (b - a) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; else if (d < -Math.PI) d += 2 * Math.PI; return a + clamp(d, -max, max); }
+    /* how much of a spot on her skin you see: 1 turned to you, 0 round the back (n = the spot's outward direction, to = the way to you) */
+    function seen(n, to) { const t = clamp((n[0] * to[0] + n[1] * to[1] + n[2] * to[2] + 0.12) / 0.42, 0, 1); return t * t * (3 - 2 * t); }
+    const core = { HUE, palette, formFor, swimStep, hsl2rgb, faceBasis, faceYaw, turnTo, seen, FORMS: ['Puffcell', 'Jellybud', 'Bloomedusa', 'Floramedusa', 'Celestial Bloom', 'Radiant Celestial Bloom'] };
     if (typeof module === 'object' && module.exports) { module.exports = core; return; }
     const W = window;
     if (W.LowiCellJelly) return;
@@ -160,7 +184,8 @@
                 const bl = add(new THREE.CircleGeometry(0.05, 16), blush, face); bl.position.set(sx * 0.29, 0.11, 0.405); bl.rotation.y = sx * 0.6;
             });
             const sm = add(new THREE.TorusGeometry(0.045, 0.011, 6, 14, Math.PI), dark, face); sm.position.set(0, 0.13, 0.49); sm.rotation.z = Math.PI;
-            face.children.forEach(c => { c.renderOrder = (opts.renderOrder || 70) + 0.9; });
+            /* her face is drawn over her glass: each part fades by itself as it turns away from you, so from behind you see no face at all */
+            face.children.forEach(c => { c.renderOrder = (opts.renderOrder || 70) + 0.9; c.material = c.material.clone(); mats.push(c.material); c.userData.op = c.material.opacity; c.userData.n = new THREE.Vector3(c.position.x, 0, c.position.z).normalize(); });
         } else if (form === 2) {     /* Bloomedusa: a petal bell over ribbon arms and long tentacles */
             add(strands(16, 0.4, 0.02, 1.25, 0.02, { seed: 11, spread: 0.25 }), ten({ alpha: 0.75, a: P.c, b: P.a }));
             add(strands(6, 0.14, 0.05, 0.95, 0.1, { frill: true, seed: 4 }), ten({ alpha: 0.6, sway: 0.8, a: P.glow, b: P.c }));
@@ -193,7 +218,7 @@
         }
         /* the middle of the body sits at the origin, so she turns round her own centre */
         const lift = [0, -0.1, 0.25, 0.2, 0.25, 0.25][form]; group.children.forEach(c => { c.position.y += lift; });
-        const state = { form, t: 0 };
+        const state = { form, t: 0 }, fq = new THREE.Quaternion(), fn = new THREE.Vector3(), fp = new THREE.Vector3();
         function update(dt, o) {
             o = o || {}; state.t = o.t != null ? o.t : state.t + dt;
             const sl = clamp(o.sleep || 0, 0, 1);
@@ -204,6 +229,14 @@
             if (halo) halo.rotation.z = state.t * 0.4;
             if (sparks) { sparks.rotation.y = state.t * 0.12; sparks.material.opacity = 0.55 + 0.3 * Math.sin(state.t * 1.7); }
             if (face) face.scale.y = sl > 0.6 ? 0.25 : (Math.sin(state.t * 0.9) > 0.985 ? 0.15 : 1); /* asleep: eyes closed; awake: a blink now and then */
+            if (face && o.eye) {     /* o.eye = where you are (world): only the side of her face turned to you is drawn */
+                group.getWorldQuaternion(fq);
+                face.children.forEach(c => {
+                    fn.copy(c.userData.n).applyQuaternion(fq); c.getWorldPosition(fp); fp.subVectors(o.eye, fp).normalize();
+                    const k = seen([fn.x, fn.y, fn.z], [fp.x, fp.y, fp.z]); c.material.opacity = c.userData.op * k; c.visible = k > 0.01;
+                });
+                state.faded = true;
+            } else if (face && state.faded) { face.children.forEach(c => { c.material.opacity = c.userData.op; c.visible = true; }); state.faded = false; }   /* nobody says where you are: all of her face, as before */
         }
         function dispose() { if (group.parent) group.parent.remove(group); geos.forEach(g => g.dispose()); mats.forEach(m => m.dispose()); }
         return { group, update, dispose, form, height: [1, 1.1, 1.9, 1.8, 2.6, 2.6][form] };

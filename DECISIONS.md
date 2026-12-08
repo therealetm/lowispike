@@ -2470,3 +2470,18 @@ The workout player and Mirror mode that open from the gym take the same colours.
 **Limits, said plainly:** the flight back from the finish takes 3 seconds before the next ride starts (the light took a third of a second). Making the game again at the start costs one long frame (136 ms in the test browser) while the camera stands still. A new stream now only comes when the ride's world is made again. Not measured on a phone.
 
 **Checks:** `tests/ride-again-no-cut.test.cjs` (new, 9: the restart code run in a sandbox, the flight's geometry run with three.js). Chromium, network blocked, 390x844: end card, Again, the flight filmed frame by frame (she is in every frame), launch, riding with the score at 0; the autoplay's next ride; the X in the middle of that flight lands at Home with the menu; the flash layer watched the whole time and never shown.
+
+## 10 Dec 2026: she faces where she goes
+
+**Context:** Emmanuel, with a screenshot of the ride: "Why is she still facing the camera? The eyes. It doesn't make sense. Why haven't you noticed this? I've told you this multiple times ... any game, when the character is flying ... that's where they face ... Even when it's floating through the streams, the eyes are just looking at me. It looks like it's floating through the streams with its back." He had said it on 8 Dec already ("it has to face where it's going"). Her 3D body leant towards where she flew, but her face was always turned to the camera.
+
+**Decision:**
+- **Her front looks where she is going** (`cell-jelly-3d.js` `faceYaw`, `turnTo`; `jelly-home.js` `rideBody` and `live`). In the ride and in free flight the camera follows her, so you see her back; in a turn you see her cheek; when she comes towards you (the flight home), or is slow or still (the end of a ride), she looks at you. She turns smoothly, about two thirds of a second for a full turn-around.
+- **At Home** she looks at you when she rests, sits in the menu, sleeps or is petted, and when she swims across the picture bell first. When she flies off into the picture (a far crumb, a long press far out) she turns her back to you and turns round again when she is there.
+- **Her face is drawn only where it is turned to you** (`seen`, each part of the face fades by itself). Before, the face was drawn over her glass from every side, so from behind it would have shown through.
+- **Her lean in depth was the wrong way round at Home** (swimming into the picture her bell leant towards you). It is right now (`seenH`), and her heading is handed to the ride and back as the viewer sees it.
+- Only the Jellybud (levels 5 to 9) has a face; the other forms are the same from every side, so for them only the lean changes. No XP, no storage and no words changed.
+
+**Limits, said plainly:** diving straight down to a near crumb she is still upside down, face included (bell first). From behind she is a plain bell with her frill: there is no special back view. Checked in a desktop browser only, not on a phone.
+
+**Checks:** `tests/faces-where-she-goes.test.cjs` (new, 9: the turn's maths, her own turning code and her real body run with three.js). Chromium, network blocked, 390x844, a fixture at level 5: Home (face), the start of a ride filmed frame by frame (she turns away in about half a second), riding (back), steering (cheek), the X (face on the way home), Home again; a far crumb (back, then face) and a near one (face).

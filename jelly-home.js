@@ -23,7 +23,7 @@
     'use strict';
     const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
     /* ---------- pure ---------- */
-    const K = { HOLO_MS: 10000, DBL_MS: 380, DBL_MOVE: 44, HOLD_MS: 520, PULL_S: 1.8, FAR_Z: 6.5, EYE: 1.6, NEAR_M: 9, TURN_LIM: 1.45, ARCH: [0, 3], TAP_MS: 500, TAP_MOVE: 22, LEARN: 3, NIGHT: [22, 6], FOOD_MAX: 6, BODY: 0.22,
+    const K = { HOLO_MS: 10000, DBL_MS: 380, DBL_MOVE: 44, HOLD_MS: 520, PULL_S: 1.8, FAR_Z: 6.5, EYE: 1.6, NEAR_M: 9, TURN_LIM: 1.45, ARCH: [0, 3], TAP_MS: 500, TAP_MOVE: 22, LEARN: 3, NIGHT: [22, 6], FOOD_MAX: 6, BODY: 0.22, FACE_TURN: 5,
         BOUNDS: { x: 0.24, y0: -0.56, y1: 0.58, z0: -0.5, z1: 0.8 }, TALL: [0.34, 0.36, 0.62, 0.6, 0.84, 0.84] };
     /* two fingers, both down and up again quickly, neither moved far: the hologram tap (a pinch or a two-finger swipe is not) */
     function twoTap(g) { return !!g && g.max === 2 && g.ms <= K.TAP_MS && g.move <= K.TAP_MOVE; }
@@ -114,7 +114,7 @@
     const S = {
         api: null, THREE: null, jelly: null, key: '', on: false, holo: false, holoT: 0,
         p: [0, 0, 0], h: [0, 1, 0], swim: { v: 0, ph: 0 }, mode: 'rest', left: 2, target: [0, 0.1, 0], woke: 0, greet: 0, noticed: false,
-        food: [], nextFood: 18, hv: null, over: 0, layer: null, hint: null, hintT: 0, scale: 1, lastKeyT: 0, t: 0, spin: 0,
+        food: [], nextFood: 18, hv: null, over: 0, layer: null, hint: null, hintT: 0, scale: 1, lastKeyT: 0, t: 0, spin: 0, face: 0,
         out: { pos: null, vel: [0, 0, 0], h: [0, 1, 0], hid: [] }
     };
     const homeShown = () => { const t = D.getElementById('tab-home'); return !!(t && t.classList.contains('active') && S.api && S.api.ready && !(S.api.isOpen && S.api.isOpen())); };
@@ -167,7 +167,9 @@
 
     /* ---------- placing her: a point of her water (screen half-heights, y up, z into the picture) to the world ---------- */
     let V = null;
-    function vecs() { const T = S.THREE; return V || (V = { a: new T.Vector3(), b: new T.Vector3(), c: new T.Vector3(), x: new T.Vector3(), y: new T.Vector3(), z: new T.Vector3(), m: new T.Matrix4(), q: new T.Quaternion(), cq: new T.Quaternion() }); }
+    function vecs() { const T = S.THREE; return V || (V = { a: new T.Vector3(), b: new T.Vector3(), c: new T.Vector3(), e: new T.Vector3(), x: new T.Vector3(), y: new T.Vector3(), z: new T.Vector3(), m: new T.Matrix4(), q: new T.Quaternion(), cq: new T.Quaternion() }); }
+    /* her heading in her water (z into the picture) as the viewer sees it (z towards you), and back: the same turn both ways */
+    const seenH = h => [h[0], h[1], -h[2]];
     /* her body's turn: +Y along heading hd (in the frame given by quaternion base), her front (+Z) kept towards the viewer where it can */
     function orient(group, hd, baseQ, roll) {
         const v = vecs(); v.y.set(hd[0], hd[1], hd[2]).normalize();
@@ -185,7 +187,7 @@
         v.a.set(d * (S.p[0] / vw.asp + m[8]) / m[0], d * (S.p[1] + m[9]) / m[5], -d).applyMatrix4(cam.matrixWorld); g.position.copy(v.a);
         const tall = S.holo ? Math.min(K.TALL[S.jelly.form], 250 / Math.max(1, vw.r.height)) : K.TALL[S.jelly.form];
         const want = tall * hh / S.jelly.height * (S.holo ? 1 : farScale(S.p[2])); S.scale += (want - S.scale) * (S.snap ? 1 : Math.min(1, dt * 4)); S.snap = false; g.scale.setScalar(S.scale);
-        orient(g, S.h, baseQ, S.spin);
+        orient(g, seenH(S.h), baseQ, S.spin + S.face);   /* 10 Dec: swimming into the picture her bell leans away from you (it leant towards you), and her front turns where she goes */
     }
 
     /* where the ride takes her over: her place on the screen, and the height its sprite needs so that her body is drawn exactly as
@@ -198,7 +200,7 @@
     function homeSpot() { if (!S.jelly || !S.api) return null; const vw = view(), p = [0, 0.06, 0], q = toPx(p, vw); S.arr = p; return { x: q[0], y: q[1], h: K.TALL[S.jelly.form] * vw.r.height / 2 / (0.75 * Math.sqrt(S.jelly.height)) }; }
     function arrive() { if (!S.arr) return; S.p = S.arr.slice(); S.target = S.arr.slice(); S.arr = null; S.mode = 'rest'; S.left = 2.5; S.pull = null; S.over = 0; S.hv = null; S.snap = true; S.swim.v = 0;
         /* the world draws the moment it has its canvas back, before its next frame: she is in it already, where she will be */
-        try { if (S.jelly && S.api && S.api.scene) { if (S.jelly.group.parent !== S.api.scene) { S.api.scene.add(S.jelly.group); S.h = RD.h.slice(); } S.jelly.group.visible = true; place(0); S.snap = true; } } catch (e) { } }
+        try { if (S.jelly && S.api && S.api.scene) { if (S.jelly.group.parent !== S.api.scene) { S.api.scene.add(S.jelly.group); S.h = seenH(RD.h); } S.jelly.group.visible = true; place(0); S.snap = true; } } catch (e) { } }
     /* ---------- her life at Home ---------- */
     function pickTarget(v) { const B = K.BOUNDS, mx = Math.max(0.05, v.asp - B.x); return [(Math.random() * 2 - 1) * mx, B.y0 + 0.15 + Math.random() * (B.y1 - B.y0 - 0.15), B.z0 + Math.random() * (B.z1 - B.z0)]; }
     function live(dt) {
@@ -237,6 +239,7 @@
         const deep = S.mode === 'eat' || S.mode === 'pull', dz = S.target[2] - S.p[2];
         /* to a far crumb or a far pull her depth eases by itself; her heading stays mostly across the picture */
         const to = [S.target[0] - S.p[0], S.target[1] - S.p[1], deep ? dz * 0.1 : dz], dist = Math.hypot(to[0], to[1], to[2]);
+        const p0 = S.p.slice();
         if (deep) S.p[2] += dz * Math.min(1, dt * 1.5);
         else if (S.p[2] > K.BOUNDS.z1) S.p[2] += (K.BOUNDS.z1 - S.p[2]) * Math.min(1, dt * 0.5);
         if (S.mode === 'wander') { want = lost ? 0.9 : 0.35; if (dist < 0.12) S.left = 0; }
@@ -271,8 +274,13 @@
         if (lost) { const k = Math.min(1, dt * 0.55); S.p[0] += to[0] * k; S.p[1] += to[1] * k; S.over *= Math.exp(-dt * 2); } /* from far round she comes quicker */
         S.p = S.holo ? inBounds(S.p, vw.asp) : [clamp(S.p[0], -(vw.asp + 14), vw.asp + 14), clamp(S.p[1], -7, 7), clamp(S.p[2], K.BOUNDS.z0, K.FAR_Z)];
         S.spin *= Math.exp(-dt * 2); if (S.greet > 0) S.spin += dt * 5 * S.greet;
+        /* her front (10 Dec, Emmanuel: "Why is she still facing the camera?"): flying off into the picture she turns her back to you;
+           coming closer, resting, in the menu or asleep she looks at you. Swimming across, her bell leads and her face stays yours. */
+        { const dd = Math.max(dt, 1e-3), own = [(S.p[0] - p0[0]) / dd, (S.p[1] - p0[1]) / dd, -(S.p[2] - p0[2]) * 0.75 / dd];
+          const going = !S.holo && S.mode !== 'dock' && S.mode !== 'sleep' && !(S.greet > 0) && Math.hypot(own[0], own[1], own[2]) > K.BODY * 0.35;
+          const fy = going ? W.LowiCellJelly.faceYaw(seenH(S.h), own) : 0; S.face = W.LowiCellJelly.turnTo(S.face, fy == null ? 0 : fy, dt * K.FACE_TURN); }
         const turn = [(before[0] - S.h[0]) / Math.max(dt, 1e-3), 0, (before[2] - S.h[2]) / Math.max(dt, 1e-3)];
-        S.jelly.update(dt, { pulse, speed: clamp(S.swim.v / 1.5, 0, 1), vel: [clamp(turn[0] * 0.25, -0.6, 0.6), 0, clamp(turn[2] * 0.25, -0.6, 0.6)], sleep });
+        S.jelly.update(dt, { pulse, speed: clamp(S.swim.v / 1.5, 0, 1), vel: [clamp(turn[0] * 0.25, -0.6, 0.6), 0, clamp(turn[2] * 0.25, -0.6, 0.6)], sleep, eye: S.api.camera.getWorldPosition(vecs().e) });
         place(dt);
         /* crumbs of light: yours where you tapped, and now and then a few that drift down by themselves */
         S.nextFood -= dt;
@@ -305,7 +313,7 @@
         const sK = clamp(speed / 3.2, 0, 1), pulse = W.LowiCellJelly.swimStep(S.swim, dt, clamp(0.15 + sK, 0, 1));
         g.position.copy(v.a); g.scale.setScalar(size * 0.75 / Math.sqrt(S.jelly.height)); S.scale = g.scale.x;
         const baseQ = v.cq.clone(); orient(g, O.h, baseQ, 0);
-        S.jelly.update(dt, { pulse, speed: sK, vel: [clamp((before[0] - O.h[0]) / Math.max(dt, 1e-3) * 0.25, -0.7, 0.7), 0, clamp((before[2] - O.h[2]) / Math.max(dt, 1e-3) * 0.25, -0.7, 0.7)], sleep: 0 });
+        S.jelly.update(dt, { pulse, speed: sK, vel: [clamp((before[0] - O.h[0]) / Math.max(dt, 1e-3) * 0.25, -0.7, 0.7), 0, clamp((before[2] - O.h[2]) / Math.max(dt, 1e-3) * 0.25, -0.7, 0.7)], sleep: 0, eye: cam.getWorldPosition(v.e) });
         return true;
     }
     /* ---------- in the stream ride: the same body again (9 Dec, Emmanuel: "the game has a different companion than in the world. That makes no
@@ -322,7 +330,7 @@
         const own = S.jelly && S.api && S.key === key ? S.jelly : null;
         if (own) {
             if (RD.jelly && RD.jelly !== own && RD.made) { try { RD.jelly.dispose(); } catch (e) { } }
-            if (RD.jelly !== own || own.group.parent !== scene) { RD.jelly = own; RD.made = false; RD.key = key; RD.scene = scene; RD.pos = null; RD.h = S.h.slice(); RD.swim = S.swim; scene.add(own.group); }
+            if (RD.jelly !== own || own.group.parent !== scene) { RD.jelly = own; RD.made = false; RD.key = key; RD.scene = scene; RD.pos = null; RD.h = seenH(S.h); RD.swim = S.swim; scene.add(own.group); }
         } else if (!RD.jelly || RD.key !== key || RD.scene !== scene || !RD.made) {
             if (RD.jelly && RD.made && RD.scene === scene) RD.jelly.dispose(); /* another scene: the ride was thrown away and took the old body with it */
             RD.jelly = W.LowiCellJelly.make(T, { form: w.form, sign: w.sign, renderOrder: 70 }); RD.made = true; RD.key = key; RD.scene = scene; RD.pos = null; RD.h = [0, 1, 0];
@@ -342,10 +350,15 @@
         let want = [0, 1, 0];
         if (speed > 0.35) { v.c.set(RD.vel[0], RD.vel[1], RD.vel[2]).normalize().applyQuaternion(v.q.copy(v.cq).invert()); const up = 0.9, l = Math.hypot(v.c.x * 1.6, v.c.y + up, v.c.z * 0.75) || 1; want = [v.c.x * 1.6 / l, (v.c.y + up) / l, v.c.z * 0.75 / l]; }
         const before = RD.h; RD.h = steer(RD.h, want, dt * 5);
+        /* 10 Dec (Emmanuel: "Why is she still facing the camera? The eyes ... It looks like it's floating through the streams with its
+           back"): her front looks where she is going. Flying away from you, you see her back; in a turn her cheek; coming towards you,
+           or slow and still, she looks at you. */
+        const fy = speed > 0.35 ? W.LowiCellJelly.faceYaw(RD.h, [v.c.x, v.c.y, v.c.z]) : 0;
+        S.face = W.LowiCellJelly.turnTo(S.face, fy == null ? S.face : fy, dt * K.FACE_TURN);
         const sK = clamp(speed / 6, 0, 1), pulse = W.LowiCellJelly.swimStep(RD.swim, dt, clamp(0.3 + sK, 0, 1));
         g.position.copy(v.a); g.scale.setScalar(size * 0.75 / Math.sqrt(RD.jelly.height));
-        orient(g, RD.h, v.cq.clone(), 0);
-        RD.jelly.update(dt, { pulse, speed: sK, vel: [clamp((before[0] - RD.h[0]) / dd * 0.25, -0.7, 0.7), 0, clamp((before[2] - RD.h[2]) / dd * 0.25, -0.7, 0.7)], sleep: 0 });
+        orient(g, RD.h, v.cq.clone(), S.face);
+        RD.jelly.update(dt, { pulse, speed: sK, vel: [clamp((before[0] - RD.h[0]) / dd * 0.25, -0.7, 0.7), 0, clamp((before[2] - RD.h[2]) / dd * 0.25, -0.7, 0.7)], sleep: 0, eye: cam.getWorldPosition(v.e) });
         return true;
     }
     W.LowiRideBody = rideBody;
@@ -360,7 +373,7 @@
         dt = clamp(dt > 1 ? dt / 1000 : dt, 0, 0.1);
         if (performance.now() - S.lastKeyT > 2000) { S.lastKeyT = performance.now(); try { ensureJelly(); } catch (e) { return; } }
         if (!S.jelly) return;
-        if (S.jelly.group.parent !== S.api.scene) { S.api.scene.add(S.jelly.group); S.h = RD.h.slice(); S.scale = S.jelly.group.scale.x; }   /* back from the ride: the same body, as it was there */
+        if (S.jelly.group.parent !== S.api.scene) { S.api.scene.add(S.jelly.group); S.h = seenH(RD.h); S.scale = S.jelly.group.scale.x; }   /* back from the ride: the same body, as it was there */
         if (follow(dt)) { S.jelly.group.visible = true; cellGlass(true); return; }
         const home = homeShown();
         setOn(home);

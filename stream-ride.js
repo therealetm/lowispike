@@ -1870,13 +1870,13 @@ function spots() {
   return out;
 }
 /* a tap on the companion (world-home.js asks first): true = the ride takes it, so she is not petted */
-function tap() {
+function tap(at) {   /* at: { x, y } on screen, where her 3D body is (jelly-home.js, a long press): the ride begins from there, not from her bubble */
   if (!canRide()) return false;
   const b = D.querySelector('#spBubble .tmg-plant') || D.getElementById('spBubble'), r = b && b.getBoundingClientRect();
-  const S = homePano(); if (!S || !r || r.width < 4 || r.height < 4) return false;
+  const S = homePano(), okAt = !!(at && isFinite(at.x) && isFinite(at.y)); if (!S || (!okAt && (!r || r.width < 4 || r.height < 4))) return false;
   busy = true; H.classList.add('lr-wait');
   SND('prime');   /* inside the tap: iOS lets the ride's sound start */
-  const from = { x: r.left + r.width / 2, y: r.top + r.height / 2, h: Math.max(r.height, r.width / (260 / 310)), spots: spots() }, mid = homeMiddle();
+  const from = { x: okAt ? at.x : r.left + r.width / 2, y: okAt ? at.y : r.top + r.height / 2, h: r && r.height > 4 ? Math.max(r.height, r.width / (260 / 310)) : Math.max(90, innerHeight * .16), spots: spots() }, mid = homeMiddle();
   Promise.all([prepare(), new Promise(res => setTimeout(res, mid))]).then(([ok]) => {
     H.classList.remove('lr-wait');
     if (!ok || !canRide(true)) { busy = false; return; }

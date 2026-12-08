@@ -2396,3 +2396,15 @@ The workout player and Mirror mode that open from the gym take the same colours.
 **Decision:** `room-frost.css` also covers the full recipe page (`.p2-recov`), the step-by-step cook mode (`.p2-ckov`) and the billiards table in Community > Circle (`room-table.css`): the same code-made frost backdrop, glass chips and rims, white-blue main buttons and progress bar, and a see-through glass table (rail, felt, scoreboard, aim stick) instead of the navy felt that Dark (true black) turned grey. Colours only, dark theme only (`:not(.lt)`).
 
 **Not changed:** Studio (`studio/`) and the light theme keep their looks for now.
+
+## 9 Dec 2026: the menu is there when Home opens; tap twice for it; a long press sends her into the ride
+
+**Context:** Emmanuel: "it's very confusing now using the app because the interface isn't there ... with 2 clicks it's supposed to appear, but it actually doesn't ... how will you know to double click? ... every time you open the app, the interface is there for like 10 seconds, and then it fades out ... if you click somewhere, he flies there. If you long press on it, he gets pulled there ... pulled into the water, and then the stream takes him, and then the game ... no cut."
+
+**Decision (`jelly-home.js`, `stream-ride.js`):**
+- Every time Home opens or the app comes back, the menu (bubbles, top line) is shown for 10 seconds, then fades to her aquarium. It also fades 10 s after the last touch (was 20).
+- Two quick taps anywhere on Home's water show or hide the menu. The two-finger tap still works. The line on Home now says "Tap twice for the menu" (EN/DE/ES).
+- One tap: she swims there (the crumb, as before). A long press (about half a second): she is pulled to that spot, faster and faster, and the stream ride starts from exactly where she is (`LowiStreamRide.tap({x, y})`), no menu needed.
+- Found while checking: the frosted rooms' light-theme guard (`:not(.lt)`) never matched anything, because the light theme is `html[data-theme=light]`. So the frost shows in both themes. Kept on purpose: those rooms have no light look of their own (only the old navy), so the 8 Dec line "the light theme keeps its own Kitchen and Community colours" is not true and is replaced by this.
+
+**Still open from the same message:** the ride draws the painted companion, not the 3D body; Home has no sounds; she does not talk yet (speech bubbles in "alien learning your language", learning from your words).

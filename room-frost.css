@@ -2,7 +2,8 @@
    the gym, the community, every corner"). The Kitchen, the Workout Lab and the Community take the look of the shared room design
    (lowi-design.css): a soft blue backdrop made in code (no picture: the no-wallpaper rule stands), frosted see-through cards, light
    rims and white-blue buttons instead of black, brass and walnut. Colours only: no layout, size or behaviour changes here.
-   Values repeat the --ld-* tokens on purpose, because lowi-design.css only loads when a door opens. */
+   Note (9 Dec): nothing sets html.lt (the light theme is html[data-theme=light]), so :not(.lt) always matches and the frost shows in
+   both themes. That is kept on purpose: these rooms have no light look of their own, only the old navy. Values repeat the --ld-* tokens on purpose, because lowi-design.css only loads when a door opens. */
 html.apple-ui { --rf-bg: #070e1c;
   --rf-frost: radial-gradient(120% 50% at 50% -12%, rgba(143, 231, 255, .18), transparent 70%),
     radial-gradient(85% 55% at 12% 10%, rgba(92, 132, 196, .60), transparent 72%),

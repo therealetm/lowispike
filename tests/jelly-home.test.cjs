@@ -48,3 +48,18 @@ test('wiring: loaded after the companion files, cached offline, no XP, one compa
     assert.ok(read('tutorial-steps.js').includes("'jelly-home.js':"));
     for (const l of ['en', 'de', 'es']) assert.ok(new RegExp(l + ": '").test(src.slice(src.indexOf('const TX'), src.indexOf('const tx'))), l);
 });
+test('9 Dec: two quick taps close together are the menu too; slow or far-apart taps are not', () => {
+    assert.ok(J.dblTap({ x: 100, y: 100, t: 1000 }, { x: 110, y: 104, t: 1200 }));
+    assert.ok(!J.dblTap({ x: 100, y: 100, t: 1000 }, { x: 100, y: 100, t: 1000 + J.K.DBL_MS + 50 }), 'too slow: two crumbs');
+    assert.ok(!J.dblTap({ x: 100, y: 100, t: 1000 }, { x: 260, y: 100, t: 1150 }), 'too far apart');
+    assert.ok(!J.dblTap(null, { x: 1, y: 1, t: 5 }));
+});
+test('9 Dec: the menu is there on every open for 10 s; a long press pulls her into the ride from where she is', () => {
+    const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'jelly-home.js'), 'utf8'), ride = require('fs').readFileSync(require('path').join(__dirname, '..', 'stream-ride.js'), 'utf8');
+    assert.strictEqual(J.K.HOLO_MS, 10000);
+    assert.match(src, /setHolo\(true, 'open'\)/); assert.match(src, /visibilitychange/);
+    assert.ok(J.K.HOLD_MS >= 450 && J.K.HOLD_MS <= 700);
+    assert.match(src, /LowiStreamRide\.tap\(\{ x: q\[0\], y: q\[1\] \}\)/);
+    assert.match(ride, /function tap\(at\)/);
+    for (const l of ['en', 'de', 'es']) assert.match(src, new RegExp("hint: \\{[^}]*" + l + ": '"));
+});

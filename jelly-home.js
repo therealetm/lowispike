@@ -9,9 +9,10 @@
    - she lives there: swims in beats to places she picks, rests, sinks a little and catches herself, eats the plankton that drifts
      down now and then, and sleeps low in the water at night (22:00 to 06:00). Her bell always points where she swims.
    - you: one finger on the water drops a crumb of light, she notices it ("?"), swims over and eats it. One finger on her pets her.
+     A long press pulls her to that spot; there the stream takes her and the ride starts (9 Dec).
      A swipe still looks round his home. No XP for any of it (taps never pay: AGENTS.md).
-   - the hologram (the ring of bubbles, her own bubble, the top line) is hidden. Two fingers tapped anywhere on Home show it, two
-     fingers again hide it; it also leaves by itself after 20 quiet seconds. While it shows she swims into her bubble in the middle
+   - the hologram (the ring of bubbles, her own bubble, the top line) is hidden. It is there for 10 s every time Home opens, then fades (9 Dec). Two quick taps
+     (or two fingers tapped) anywhere on Home show or hide it; it also leaves by itself after 10 quiet seconds. While it shows she swims into her bubble in the middle
      and waits there. A small line says so until you have done it three times. Keyboard: M, or Tab into any bubble (focus shows it).
      Screen readers keep every bubble (they are only faded, never removed). The tutorial keeps it shown while it runs.
    - out in the world (misty-flight's sprite, world-home's cell sprite) the same body takes the sprite's place: it turns to where she
@@ -22,11 +23,13 @@
     'use strict';
     const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
     /* ---------- pure ---------- */
-    const K = { HOLO_MS: 20000, TAP_MS: 500, TAP_MOVE: 22, LEARN: 3, NIGHT: [22, 6], FOOD_MAX: 6, BODY: 0.22,
+    const K = { HOLO_MS: 10000, DBL_MS: 380, DBL_MOVE: 44, HOLD_MS: 520, PULL_S: 1.8, TAP_MS: 500, TAP_MOVE: 22, LEARN: 3, NIGHT: [22, 6], FOOD_MAX: 6, BODY: 0.22,
         BOUNDS: { x: 0.24, y0: -0.56, y1: 0.58, z0: -0.5, z1: 0.8 }, TALL: [0.34, 0.36, 0.62, 0.6, 0.84, 0.84] };
     /* two fingers, both down and up again quickly, neither moved far: the hologram tap (a pinch or a two-finger swipe is not) */
     function twoTap(g) { return !!g && g.max === 2 && g.ms <= K.TAP_MS && g.move <= K.TAP_MOVE; }
     function isNight(h) { h = +h; return h >= K.NIGHT[0] || h < K.NIGHT[1]; }
+    /* two quick taps of one finger close together: the menu too (9 Dec: "how will you know to double click?", so both work) */
+    function dblTap(a, b) { return !!a && !!b && b.t - a.t > 30 && b.t - a.t <= K.DBL_MS && Math.hypot(b.x - a.x, b.y - a.y) <= K.DBL_MOVE; }
     /* what she does next. s: { mode, left (s in this mode), food (crumbs in the water), night, holo, woke (s she stays up after a touch) } */
     function decide(s, rnd) {
         rnd = rnd || Math.random;
@@ -46,7 +49,7 @@
         return [o[0] / l, o[1] / l, o[2] / l];
     }
     function inBounds(p, asp) { const B = K.BOUNDS, mx = Math.max(0.05, asp - B.x); return [clamp(p[0], -mx, mx), clamp(p[1], B.y0, B.y1), clamp(p[2], B.z0, B.z1)]; }
-    const core = { K, twoTap, isNight, decide, steer, inBounds };
+    const core = { K, twoTap, dblTap, isNight, decide, steer, inBounds };
     if (typeof module === 'object' && module.exports) { module.exports = core; return; }
 
     const W = window, D = document, H = D.documentElement;
@@ -54,7 +57,7 @@
     const LS = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } } };
     const LEARN_KEY = 'lowi.aq.learned';
     const lang = () => { try { return (W.LowiLang.get() || 'en').slice(0, 2); } catch (e) { return (H.lang || 'en').slice(0, 2); } };
-    const TX = { hint: { en: 'Tap with two fingers for the menu', de: 'Mit zwei Fingern tippen: Menü', es: 'Toca con dos dedos para el menú' }, menu: { en: 'Show or hide the menu', de: 'Menü zeigen oder ausblenden', es: 'Mostrar u ocultar el menú' } };
+    const TX = { hint: { en: 'Tap twice for the menu', de: 'Zweimal tippen: Menü', es: 'Toca dos veces para el menú' }, menu: { en: 'Show or hide the menu', de: 'Menü zeigen oder ausblenden', es: 'Mostrar u ocultar el menú' } };
     const tx = k => TX[k][lang()] || TX[k].en;
 
     if (!D.getElementById('aqCss')) {
@@ -122,7 +125,7 @@
     function setOn(on) {
         if (S.on === on) return; S.on = on; H.classList.toggle('aq-on', on);
         if (!on) { H.classList.remove('aq-holo'); S.holo = false; if (S.jelly) S.jelly.group.visible = false; showHint(false); }
-        else { layer(); S.hintT = performance.now() + 2500; }
+        else { layer(); S.hintT = performance.now() + 2500; setHolo(true, 'open'); } /* 9 Dec: every time Home opens the menu is there for 10 s, then fades to her aquarium */
     }
 
     /* ---------- placing her: a point of her water (screen half-heights, y up, z into the picture) to the world ---------- */
@@ -155,7 +158,9 @@
         const night = isNight(new Date().getHours()); S.woke = Math.max(0, S.woke - dt); S.greet = Math.max(0, S.greet - dt);
         S.left -= dt;
         const wantsDock = S.holo, hasFood = S.food.length > 0;
-        if (S.left <= 0 || (wantsDock && S.mode !== 'dock') || (!wantsDock && S.mode === 'dock') || (hasFood && S.mode !== 'eat' && S.mode !== 'dock') || (!hasFood && S.mode === 'eat')) {
+        if (S.pull && S.holo) S.pull = null;
+        if (S.pull) { S.mode = 'pull'; S.left = 1; S.target = S.pull.p; S.pull.t += dt; }
+        else if (S.left <= 0 || (wantsDock && S.mode !== 'dock') || (!wantsDock && S.mode === 'dock') || (hasFood && S.mode !== 'eat' && S.mode !== 'dock') || (!hasFood && S.mode === 'eat')) {
             const n = decide({ mode: S.mode, food: S.food.length, night, holo: S.holo, woke: S.woke });
             if (n.mode === 'eat' && S.mode !== 'eat' && !S.noticed) { S.noticed = true; say('?'); }
             if (n.mode !== 'eat') S.noticed = false;
@@ -170,20 +175,25 @@
         const to = [S.target[0] - S.p[0], S.target[1] - S.p[1], S.target[2] - S.p[2]], dist = Math.hypot(to[0], to[1], to[2]);
         if (S.mode === 'wander') { want = 0.35; if (dist < 0.12) S.left = 0; }
         else if (S.mode === 'eat') want = 0.85;
+        else if (S.mode === 'pull') want = 1;
         else if (S.mode === 'dock') want = 0;
         else if (S.mode === 'sleep') { want = dist > 0.2 ? 0.2 : 0; sleep = dist > 0.3 ? 0.3 : 1; }
         else want = S.p[1] < S.target[1] - 0.06 ? 0.18 : 0; /* rest: she lets herself sink, then catches herself */
         if (S.greet > 0) want = Math.max(want, 0.9);
-        const down = dist > 0.05 && to[1] / dist < -0.45; if (down && S.mode !== 'eat') want = 0;
+        const down = dist > 0.05 && to[1] / dist < -0.45; if (down && S.mode !== 'eat' && S.mode !== 'pull') want = 0;
         const still = want === 0 || dist < 0.05;
         const desired = still ? [0, 1, 0] : [to[0] / dist, to[1] / dist, to[2] / dist];
         if (S.mode === 'rest' && !still) { desired[0] *= 0.3; desired[1] = 1; desired[2] *= 0.3; const l = Math.hypot(desired[0], desired[1], desired[2]); desired[0] /= l; desired[1] /= l; desired[2] /= l; }
         const before = S.h;
-        S.h = steer(S.h, desired, dt * (S.mode === 'eat' || S.greet > 0 ? 2.6 : 1.5));
+        S.h = steer(S.h, desired, dt * (S.mode === 'pull' ? 5 : S.mode === 'eat' || S.greet > 0 ? 2.6 : 1.5));
         const pulse = W.LowiCellJelly.swimStep(S.swim, dt, want);
         const sp = S.swim.v * K.BODY * 1.5, sink = (S.mode === 'sleep' && dist < 0.2) || (S.mode === 'dock' && !down) ? 0 : down ? 0.16 : 0.035;
         S.p[0] += (S.h[0] * sp + (down ? clamp(to[0], -0.12, 0.12) : 0)) * dt; S.p[1] += (S.h[1] * sp - sink) * dt; S.p[2] += (S.h[2] * sp + (down ? clamp(to[2], -0.12, 0.12) : 0)) * dt;
         if (S.mode === 'dock' || (S.mode === 'sleep' && dist < 0.12)) { const k = Math.min(1, dt * (S.mode === 'dock' ? 3.2 : 2.5)); S.p[0] += to[0] * k; S.p[1] += to[1] * k; S.p[2] += to[2] * k; }
+        if (S.mode === 'pull') { /* a long press pulls her there, faster the longer it lasts; there the stream takes her and the ride begins, from where she is */
+            const k = Math.min(1, dt * (0.9 + S.pull.t * 2.4)); S.p[0] += to[0] * k; S.p[1] += to[1] * k; S.p[2] += to[2] * k;
+            if (dist < 0.09 || S.pull.t > K.PULL_S) { S.pull = null; S.mode = 'rest'; S.left = 1.5; const q = toPx(S.p, vw); let took = false; try { took = !!(W.LowiStreamRide && LowiStreamRide.tap({ x: q[0], y: q[1] })); } catch (e) { } if (!took) { S.greet = 1; say('♥'); } }
+        }
         S.p = inBounds(S.p, vw.asp);
         S.spin *= Math.exp(-dt * 2); if (S.greet > 0) S.spin += dt * 5 * S.greet;
         const turn = [(before[0] - S.h[0]) / Math.max(dt, 1e-3), 0, (before[2] - S.h[2]) / Math.max(dt, 1e-3)];
@@ -194,7 +204,7 @@
         if (S.nextFood <= 0 && !night && !S.holo) { S.nextFood = 26 + Math.random() * 22; const x0 = (Math.random() * 2 - 1) * (vw.asp - 0.3); for (let i = 0; i < 3; i++) addFood([x0 + (Math.random() - 0.5) * 0.3, 0.7 + Math.random() * 0.2, 0], 0.03); }
         for (let i = S.food.length - 1; i >= 0; i--) { const f = S.food[i]; f.p[1] -= f.sink * dt; f.p[0] += Math.sin(S.t * 0.8 + i) * 0.004 * dt * 6; if (f.p[1] < -0.9) { f.el.remove(); S.food.splice(i, 1); continue; } const q = toPx(f.p, vw); f.el.style.left = q[0] + 'px'; f.el.style.top = q[1] + 'px'; f.el.style.opacity = S.holo ? '0' : '1'; }
         if (S.mode === 'sleep' && dist < 0.2 && Math.floor(S.t / 4.5) !== Math.floor((S.t - dt) / 4.5)) say('z');
-        if (S.holo && !tourOn() && now - S.holoT > K.HOLO_MS) setHolo(false, 'idle');
+        if (S.holo && !tourOn() && now - S.holoT > K.HOLO_MS) { setHolo(false, 'idle'); S.hintT = now + 600; }
         if (tourOn() && !S.holo) setHolo(true, 'tour');
         if (S.hintT && now > S.hintT) { S.hintT = 0; if (!S.holo && (+LS.get(LEARN_KEY) || 0) < K.LEARN) { showHint(true); setTimeout(() => showHint(false), 6500); } }
     }
@@ -262,21 +272,30 @@
     /* one finger on the water: a crumb for her; on her: a pet. A drag (looking round) is neither. */
     /* the open water: his picture itself, or one of Home's empty full-screen layers above it (never a bubble, a sheet or a card) */
     const water = t => !!(t && t.classList && (t.classList.contains('bw3-canvas') || t.classList.contains('sp-heroes') || /^(tab-home|spHome|whHud|bw3Stage)$/.test(t.id || '')));
-    let dn = null;
-    D.addEventListener('pointerdown', e => { S.holoT = performance.now(); dn = S.on && !S.holo && e.isPrimary && water(e.target) ? { x: e.clientX, y: e.clientY, t: e.timeStamp } : null; }, { passive: true, capture: true });
+    let dn = null, lastTap = null, crumbT = 0, holdT = 0;
+    const noHold = () => { clearTimeout(holdT); holdT = 0; };
+    D.addEventListener('pointerdown', e => { S.holoT = performance.now(); dn = S.on && e.isPrimary && water(e.target) ? { x: e.clientX, y: e.clientY, t: e.timeStamp } : null;
+        noHold(); if (dn && !S.holo && S.jelly) { const d = dn; holdT = setTimeout(() => { holdT = 0; if (dn !== d || S.holo || !S.on || (g2 && g2.max > 1)) return; dn = null; lastTap = null; clearTimeout(crumbT); S.woke = 25; S.pull = { p: fromPx(d.x, d.y, view()), t: 0 }; try { navigator.vibrate && navigator.vibrate(12); } catch (x) { } }, K.HOLD_MS); }
+    }, { passive: true, capture: true });
+    D.addEventListener('pointermove', e => { if (holdT && dn && Math.hypot(e.clientX - dn.x, e.clientY - dn.y) > 10) noHold(); }, { passive: true, capture: true });
+    D.addEventListener('pointercancel', () => { noHold(); dn = null; }, { passive: true, capture: true });
     D.addEventListener('pointerup', e => {
-        const d = dn; dn = null; if (!d || !S.on || S.holo || !S.jelly) return;
+        noHold(); const d = dn; dn = null; if (!d || !S.on || !S.jelly) return;
         if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 10 || e.timeStamp - d.t > 450) return;
-        setTimeout(() => { /* wait a beat: the second finger of a two-finger tap must not drop a crumb */
+        const tap = { x: e.clientX, y: e.clientY, t: e.timeStamp };
+        if (dblTap(lastTap, tap)) { lastTap = null; clearTimeout(crumbT); setHolo(!S.holo, 'tap'); return; } /* tap twice: the menu comes or goes, no crumb */
+        lastTap = tap; if (S.holo) return;
+        crumbT = setTimeout(() => { /* wait a beat: the second finger of a two-finger tap must not drop a crumb */
             if (S.holo || (g2 && g2.max > 1) || performance.now() - S.holoT < 380 && S.holo) return;
             const vw = view(), q = toPx(S.p, vw), r = K.TALL[S.jelly.form] * vw.r.height * 0.22;
             S.woke = 25;
             if (Math.hypot(e.clientX - q[0], e.clientY - q[1]) < Math.max(44, r)) { S.greet = 1.1; say('♥'); try { navigator.vibrate && navigator.vibrate(8); } catch (x) { } }
             else addFood(fromPx(e.clientX, e.clientY, vw), 0.012);
-        }, 240);
+        }, K.DBL_MS + 20);
     }, { passive: true, capture: true });
     D.addEventListener('keydown', e => { if (!S.on || e.metaKey || e.ctrlKey || e.altKey) return; const t = e.target; if (t && /INPUT|TEXTAREA|SELECT/.test(t.tagName)) return; if (e.key === 'm' || e.key === 'M') setHolo(!S.holo, 'key'); });
     D.addEventListener('focusin', e => { if (S.on && !S.holo && e.target && e.target.closest && e.target.closest('#tab-home .sp-heroes, #tab-home #whHud, #tab-home .sp-top')) setHolo(true, 'focus'); });
+    D.addEventListener('visibilitychange', () => { if (S.on && !D.hidden) { setHolo(true, 'open'); S.holoT = performance.now(); } }); /* back in the app: the menu is there again for 10 s */
     D.addEventListener('contextmenu', e => { if (S.on && water(e.target)) { e.preventDefault(); setHolo(!S.holo, 'key'); } });
 
     let off = null;

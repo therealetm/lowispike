@@ -1,0 +1,123 @@
+/* Frosted rooms (8 Dec 2026, Emmanuel on his iOS widget pages: "update the whole app interface, every single room ... The kitchen,
+   the gym, the community, every corner"). The Kitchen, the Workout Lab and the Community take the look of the shared room design
+   (lowi-design.css): a soft blue backdrop made in code (no picture: the no-wallpaper rule stands), frosted see-through cards, light
+   rims and white-blue buttons instead of black, brass and walnut. Colours only: no layout, size or behaviour changes here.
+   Values repeat the --ld-* tokens on purpose, because lowi-design.css only loads when a door opens. */
+html.apple-ui { --rf-bg: #070e1c;
+  --rf-frost: radial-gradient(120% 50% at 50% -12%, rgba(143, 231, 255, .18), transparent 70%),
+    radial-gradient(85% 55% at 12% 10%, rgba(92, 132, 196, .60), transparent 72%),
+    radial-gradient(80% 50% at 92% 42%, rgba(72, 150, 164, .40), transparent 72%),
+    radial-gradient(110% 60% at 28% 98%, rgba(64, 96, 160, .50), transparent 72%),
+    linear-gradient(180deg, #0c1728, #070e1c);
+  --rf-glass: radial-gradient(130% 95% at 20% -8%, rgba(255, 255, 255, .16), rgba(255, 255, 255, 0) 50%), rgba(190, 214, 255, .10);
+  --rf-flat: rgba(190, 214, 255, .10);
+  --rf-rim: rgba(214, 232, 255, .30);
+  --rf-sh: inset 0 1px 0 rgba(255, 255, 255, .26), inset 0 0 22px rgba(190, 220, 255, .08), 0 12px 32px -14px rgba(0, 10, 30, .55);
+  --rf-blur: blur(26px) saturate(1.5);
+  --rf-pill: linear-gradient(180deg, #ffffff 0%, #e4f3ff 55%, #c9e6ff 100%);
+  --rf-pill-ink: #06243a; --rf-ink: #ffffff; --rf-ink-2: rgba(235, 235, 245, .72); --rf-accent: #8fe7ff; }
+
+/* ---------- Kitchen: a frosted panel over your home, like a widget over the wallpaper ---------- */
+html.cook-holo.apple-ui:not(.lt) #cookHoloScrim#cookHoloScrim { background-color: var(--rf-bg) !important; background-image: var(--rf-frost) !important; -webkit-backdrop-filter: var(--rf-blur) !important; backdrop-filter: var(--rf-blur) !important; }
+html.cook-holo.cook-holo.cook-holo.apple-ui:not(.lt) #app #main#main > #tab-shelf#tab-shelf.tab.active:not(#bw3x) { background-color: rgba(20, 32, 58, .46) !important; background-image: var(--rf-glass) !important;
+  border-color: var(--rf-rim) !important; box-shadow: var(--rf-sh) !important; -webkit-backdrop-filter: var(--rf-blur); backdrop-filter: var(--rf-blur); border-radius: 32px !important; }
+html.apple-ui:not(.lt) #tab-shelf #shTop.sh-top { background: none !important; }
+html.apple-ui:not(.lt) #tab-shelf .ck-view, html.apple-ui:not(.lt) #tab-shelf .ck-src { background: var(--rf-flat) !important; border-color: var(--rf-rim) !important; }
+
+/* ---------- Workout Lab ---------- */
+html.apple-ui #tab-move.tab.active { background: none !important; }
+html.apple-ui #mv-screen.gym { background-color: var(--rf-bg) !important; background-image: var(--rf-frost) !important; color: var(--rf-ink) !important; }
+html.apple-ui #mv-screen.gym .mv-head .h1, html.apple-ui .gy-tap, html.apple-ui .gy-cin h3 { font-family: inherit !important; color: var(--rf-ink) !important; letter-spacing: -.02em; }
+html.apple-ui #mv-screen.gym .mv-back, html.apple-ui .gy-x, html.apple-ui .gy-m { background: var(--rf-flat) !important; border-color: var(--rf-rim) !important; color: var(--rf-ink) !important; }
+html.apple-ui .gy-wall, html.apple-ui .gy-floor, html.apple-ui .gy-shelf, html.apple-ui #tab-move .wm-guess-row.wm-rack,
+html.apple-ui #mv-screen.gym .card, html.apple-ui .gy-dbody .card {
+  background: var(--rf-glass) !important; border: 1px solid var(--rf-rim) !important; box-shadow: var(--rf-sh) !important;
+  -webkit-backdrop-filter: var(--rf-blur); backdrop-filter: var(--rf-blur); border-radius: 28px !important; }
+html.apple-ui .gy-board { background: var(--rf-flat) !important; box-shadow: inset 0 0 0 1px var(--rf-rim) !important; border-radius: 20px !important; }
+html.apple-ui .gy-bl small, html.apple-ui .gy-q, html.apple-ui .gy-sb small, html.apple-ui #mv-screen.gym .gold, html.apple-ui #mv-screen.gym .tiny.gold { color: var(--rf-accent) !important; }
+html.apple-ui .gy-bl b, html.apple-ui .gy-sb, html.apple-ui .gy-dbody { color: var(--rf-ink) !important; }
+html.apple-ui .gy-bl b span, html.apple-ui .gy-str small, html.apple-ui .gy-camn, html.apple-ui .gy-m small, html.apple-ui .gy-none, html.apple-ui .gy-dbody .foot { color: var(--rf-ink-2) !important; }
+html.apple-ui .gy-cin p { color: rgba(235, 240, 250, .9) !important; }
+html.apple-ui .gy-bar i { background: linear-gradient(90deg, #c8f6ff, #8fe7ff) !important; }
+html.apple-ui .gy-days i { color: rgba(235, 235, 245, .6) !important; background: rgba(190, 214, 255, .10) !important; }
+html.apple-ui .gy-days i.on, html.apple-ui .gy-ate, html.apple-ui .gy-plate, html.apple-ui .gy-m.on, html.apple-ui .gy-go, html.apple-ui .co-start,
+html.apple-ui #mv-screen.gym .btn.primary, html.apple-ui #mv-screen.gym .chip.on, html.apple-ui .gy-dbody .mv-kitrow.on .mv-kitck, html.apple-ui .gy-dbody .chip.on {
+  background: var(--rf-pill) !important; color: var(--rf-pill-ink) !important; box-shadow: inset 0 1px 0 #fff, 0 8px 20px -10px rgba(143, 231, 255, .55) !important; }
+html.apple-ui .gy-m.on small { color: rgba(6, 36, 58, .7) !important; }
+html.apple-ui .gy-days i.now { box-shadow: 0 0 0 2px var(--rf-accent) !important; }
+html.apple-ui .gy-plate em { background: var(--rf-pill-ink) !important; color: var(--rf-accent) !important; }
+html.apple-ui .gy-st.on { background: rgba(143, 231, 255, .16) !important; box-shadow: 0 0 0 2px var(--rf-accent), 0 0 24px rgba(143, 231, 255, .35) !important; }
+html.apple-ui .gy-sbi { background: var(--rf-flat) !important; box-shadow: inset 0 0 0 1.5px var(--rf-rim), 0 6px 12px rgba(0, 10, 30, .4) !important; }
+html.apple-ui .gy-card { background: rgba(4, 10, 24, .55) !important; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+html.apple-ui .gy-cin { background: rgba(22, 34, 58, .82) !important; border-top-color: var(--rf-rim) !important; color: var(--rf-ink) !important;
+  -webkit-backdrop-filter: var(--rf-blur); backdrop-filter: var(--rf-blur); border-radius: 32px 32px 0 0 !important; }
+html.apple-ui #tab-move .wm-rack { color: var(--rf-ink) !important; }
+html.apple-ui #tab-move .wm-rack .wm-rk-ic, html.apple-ui #tab-move .wm-rack .wm-rk-b { background: var(--rf-flat) !important; box-shadow: inset 0 0 0 1px var(--rf-rim) !important; color: var(--rf-ink) !important; }
+html.apple-ui #tab-move .wm-rack .wm-rk-b { border-radius: 20px !important; }
+html.apple-ui #tab-move .wm-rack .wm-rk-tx small { color: var(--rf-accent) !important; }
+html.apple-ui #tab-move .wm-rack .wm-rk-tx b { color: var(--rf-ink) !important; }
+html.apple-ui #tab-move .wm-rack .wm-rk-b small { color: var(--rf-ink-2) !important; }
+html.apple-ui #tab-move .wm-rack .wm-rmday, html.apple-ui .co-links button { border-color: var(--rf-rim) !important; background: var(--rf-flat) !important; color: var(--rf-accent) !important; }
+html.apple-ui #tab-move .wm-rack svg, html.apple-ui .co-sun svg { filter: hue-rotate(168deg) saturate(.85) brightness(1.08); }
+html.apple-ui .co-st b { font-family: inherit !important; letter-spacing: -.02em; }
+html.apple-ui #mv-screen#mv-screen .co-start .co-st small { color: rgba(6, 36, 58, .72) !important; }
+html.apple-ui .co-play { background: var(--rf-pill-ink) !important; color: #c8f6ff !important; }
+html.apple-ui .co-start { border-radius: 28px !important; }
+html.apple-ui #tab-move .wm-rack .wm-rk-m { box-shadow: inset 0 0 0 2px var(--rf-accent) !important; }
+html.apple-ui #tab-move .wm-rack .wm-rk-m i { background: linear-gradient(180deg, #c8f6ff, #8fe7ff) !important; }
+/* the brass in the flat pictures turns to cool glass */
+html.apple-ui #mv-screen.gym .gy-svg, html.apple-ui .gy-card .gy-svg { filter: hue-rotate(168deg) saturate(.85) brightness(1.08) drop-shadow(0 6px 6px rgba(0, 10, 30, .35)) !important; }
+
+/* ---------- Community ---------- */
+html.apple-ui.apple-ui.apple-ui.apple-ui:not(.lt) #app#app #main#main > #tab-foryou#tab-foryou.tab.active { background-color: var(--rf-bg) !important; background-image: var(--rf-frost) !important; }
+html.apple-ui:not(.lt) #tab-foryou .rm-tabs { background: var(--rf-flat) !important; border-color: var(--rf-rim) !important; -webkit-backdrop-filter: var(--rf-blur); backdrop-filter: var(--rf-blur); }
+html.apple-ui.apple-ui.apple-ui:not(.lt) body #tab-foryou#tab-foryou #cmPaneChat#cmPaneChat #cpRoom#cpRoom.cp-room { background-color: transparent !important; background-image: var(--rf-glass) !important; border-color: var(--rf-rim) !important; box-shadow: var(--rf-sh) !important; }
+html.apple-ui.apple-ui.apple-ui:not(.lt) body #tab-foryou#tab-foryou #cmPaneChat#cmPaneChat #cgThread#cgThread.cg-thread { background: none !important; background-color: transparent !important; }
+html.apple-ui:not(.lt) #tab-foryou#tab-foryou .cs-empty { background: var(--rf-flat) !important; border-color: var(--rf-rim) !important; -webkit-backdrop-filter: var(--rf-blur); backdrop-filter: var(--rf-blur); }
+html.apple-ui.apple-ui.apple-ui:not(.lt) body #tab-foryou#tab-foryou #cmPaneChat#cmPaneChat .cm-compose { background: none !important; background-color: transparent !important; }
+html.apple-ui:not(.lt) #tab-foryou#tab-foryou #cmInput { background: rgba(190, 214, 255, .14) !important; }
+/* Circle and Feed: their black panels turn to glass on the same backdrop */
+html.apple-ui.apple-ui.apple-ui.apple-ui:not(.lt) body #app#app #main#main #tab-foryou#tab-foryou #cmPaneChat#cmPaneChat.cm-pane { background: none !important; background-color: transparent !important; }
+html.apple-ui.apple-ui.apple-ui.apple-ui:not(.lt) body #app#app #main#main #tab-foryou#tab-foryou .rm-frame.rm-feed { background-color: transparent !important; background-image: var(--rf-glass) !important;
+  border: 1px solid var(--rf-rim) !important; box-shadow: var(--rf-sh) !important; }
+/* ---------- the workout player and Mirror mode (gym-player.css), same frosted look ---------- */
+html.apple-ui #app #mv-player#mv-player.mp { background-color: var(--rf-bg) !important; background-image: var(--rf-frost) !important; }
+html.apple-ui #app #mv-player#mv-player.mp .mp-stage { background: radial-gradient(80% 70% at 50% 40%, rgba(143, 231, 255, .08), transparent 70%) !important; }
+html.apple-ui #app #mv-player#mv-player.mp .mv-count { color: var(--rf-accent) !important; }
+html.apple-ui #app #mv-player#mv-player.mp .mp-zone b { color: var(--rf-ink) !important; }
+html.apple-ui #app #mv-player#mv-player.mp #mv-type { color: var(--rf-accent) !important; }
+html.apple-ui #app #mv-player#mv-player.mp #mv-type.mv-t-work { color: #ffb35a !important; }
+html.apple-ui #app #mv-player#mv-player.mp .mp-info .mv-move { color: var(--rf-ink) !important; }
+html.apple-ui #app #mv-player#mv-player.mp .mp-info .mv-big { color: #fff !important; }
+html.apple-ui #app #mv-player#mv-player.mp #mv-cue { color: var(--rf-ink-2) !important; }
+html.apple-ui #app #mv-player#mv-player.mp .mp-wrap > .mv-next { color: var(--rf-ink-2) !important; }
+html.apple-ui #app #mv-player#mv-player.mp .mp-segs { background: var(--rf-flat) !important; border-color: var(--rf-rim) !important; }
+html.apple-ui #app #mv-player#mv-player.mp .mp-segs i b { background: linear-gradient(90deg, #c8f6ff, #8fe7ff) !important; }
+html.apple-ui #app #mv-player#mv-player.mp .mp-top .mv-icon, html.apple-ui #app #mv-player#mv-player.mp .mp-ctrl .mv-icon { color: var(--rf-accent) !important; }
+html.apple-ui #app #mv-player#mv-player.mp .mp-top .mv-icon.on { background: var(--rf-pill) !important; color: var(--rf-pill-ink) !important; }
+html.apple-ui #app #mv-player#mv-player.mp .mp-ctrl .mv-play, html.apple-ui #app #mv-player#mv-player.mp .mv-play.mv-play { background: var(--rf-pill) !important; color: var(--rf-pill-ink) !important; box-shadow: 0 8px 18px rgba(143, 231, 255, .35) !important; }
+html.apple-ui #app #mv-player#mv-player.mp .mp-title .tiny { color: var(--rf-accent) !important; }
+html.apple-ui #app #mv-player#mv-player.mp .mp-title .h3 { color: var(--rf-ink) !important; }
+html.apple-ui #app #mv-player#mv-player.mp .mv-confirm .btn.primary { background: var(--rf-pill) !important; color: var(--rf-pill-ink) !important; }
+html.apple-ui .mm-ov.mm-ov { background-color: var(--rf-bg) !important; background-image: var(--rf-frost) !important; color: var(--rf-ink) !important; }
+html.apple-ui .mm-ov.mm-ov :is(.mm-card, .mm-sheet, .mm-panel) { background: var(--rf-glass) !important; border: 1px solid var(--rf-rim) !important; box-shadow: 0 10px 24px rgba(0, 0, 0, .5) !important; color: var(--rf-ink) !important; }
+html.apple-ui .mm-ov.mm-ov :is(.mm-card, .mm-sheet) h2, html.apple-ui .mm-ov.mm-ov :is(.mm-card, .mm-sheet) h3, html.apple-ui .mm-ov.mm-ov .mm-card > b:first-child { font-family: inherit !important; color: var(--rf-ink) !important; }
+html.apple-ui .mm-ov.mm-ov .mm-rt { background: var(--rf-flat) !important; border: 1px solid var(--rf-rim) !important; color: var(--rf-ink) !important; }
+html.apple-ui .mm-ov.mm-ov .mm-rt svg { color: var(--rf-accent) !important; }
+html.apple-ui .mm-ov.mm-ov .mm-new { background: var(--rf-pill) !important; color: var(--rf-pill-ink) !important; }
+html.apple-ui .mm-ov.mm-ov .mm-btn { background: var(--rf-flat) !important; color: var(--rf-ink) !important; border: 1px solid var(--rf-rim) !important; }
+html.apple-ui .mm-ov.mm-ov .mm-btn:first-of-type, html.apple-ui .mm-ov.mm-ov .mm-btn.pri, html.apple-ui .mm-ov.mm-ov .mm-acts .mm-btn:first-child { background: var(--rf-pill) !important; color: var(--rf-pill-ink) !important; }
+html.apple-ui .mm-ov.mm-ov .mm-art svg { color: var(--rf-accent) !important; }
+html.apple-ui .mm-ov.mm-ov .mm-priv, html.apple-ui .mm-ov.mm-ov .mm-note { background: var(--rf-flat) !important; color: var(--rf-ink-2) !important; }
+html.apple-ui .mm-ov.mm-ov .mm-ic { background: var(--rf-glass) !important; border-color: var(--rf-rim) !important; color: var(--rf-accent) !important; }
+html.apple-ui .mm-ov.mm-ov .mm-title b { color: var(--rf-ink) !important; }
+html.apple-ui .mm-ov.mm-ov .mm-title small { color: var(--rf-accent) !important; }
+html.apple-ui .mm-ov.mm-ov .mm-cue { background: var(--rf-flat) !important; border: 1px solid var(--rf-rim) !important; color: var(--rf-ink) !important; }
+html.apple-ui .mm-ov.mm-ov .mm-bar i, html.apple-ui .mm-ov.mm-ov .mm-meter i { background: linear-gradient(90deg, #c8f6ff, #8fe7ff) !important; }
+html.apple-ui .mm-ov.mm-ov .mh-rep { background: var(--rf-glass) !important; border: 2px solid var(--rf-accent) !important; box-shadow: 0 6px 14px rgba(0, 0, 0, .5) !important; }
+html.apple-ui .mm-ov.mm-ov .mh-rep b { color: var(--rf-ink) !important; }
+html.apple-ui .mm-ov.mm-ov .mh-rep small { color: var(--rf-accent) !important; }
+html.apple-ui .mm-ov.mm-ov .mh-misty { background: var(--rf-flat) !important; border: 1px solid var(--rf-rim) !important; color: var(--rf-ink) !important; }
+html.apple-ui .mm-ov.mm-ov .mm-card .mm-cue { color: var(--rf-ink-2) !important; }
+html.apple-ui #app #mv-player#mv-player.mp :is(.mv-icon, .mv-safe, .mp-zone, .mp-info) { background: var(--rf-glass) !important; border-color: var(--rf-rim) !important; box-shadow: var(--rf-sh) !important; color: var(--rf-ink) !important; }
+html.apple-ui #app #mv-player#mv-player#mv-player.mp .mv-icon.on { background: var(--rf-pill) !important; color: var(--rf-pill-ink) !important; }

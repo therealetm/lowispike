@@ -2378,3 +2378,13 @@ The cause was ours, not the phones: the app's sound unlock sets navigator.audioS
 **Decision:** the design system (`lowi-design.css`) changes its tokens, so every room built on it changes together: a soft blurred blue backdrop made in code (`--ld-frost`; no picture, so the no-wallpaper rule of 16 Oct stands), see-through frosted cards (`--ld-glass-fill`, `--ld-glass-flat`, stronger `--ld-glass-blur`), a light rim and rounder corners (28 and 32 px).
 
 **Not changed:** Kitchen and Workout Lab (their own scenes: fridge, gym wall), Community (its black space look) and Studio keep their designs for now; moving them onto the shared design is separate work.
+
+## 8 Dec 2026: Kitchen, Workout Lab and Community in frosted glass
+
+**Context:** Emmanuel: "update the whole app interface, every single room ... The kitchen, the gym, the community, every corner."
+
+**Decision:** one stylesheet, `room-frost.css`, re-colours the three rooms to the shared frosted look: the same code-made blue backdrop, see-through frosted cards, light rims and white-blue buttons. The Workout Lab's black, brass and walnut (and its serif titles) are replaced; its flat pictures are hue-shifted to cool glass. The Kitchen panel and the Community pages (Chat, For You, Circle, Feed) sit on the frost backdrop instead of black. Colours only: no layout, size or behaviour change (`tests/room-frost.test.cjs`). The light theme (`html.lt`) keeps its own Kitchen and Community colours.
+
+The workout player and Mirror mode that open from the gym take the same colours.
+
+**Not changed:** Studio (its own page under `studio/`), the billiards table in Circle and the recipe pages keep their looks for now.

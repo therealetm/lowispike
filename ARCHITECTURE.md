@@ -252,3 +252,5 @@ The ride's finish (2026-12-07, `stream-ride.js`):
 - **The hologram** is CSS only: without `html.aq-holo`, Home's `.sp-top`, the children of `.sp-heroes` (never `.bw3-stage`), `#whHud` and `#whToday` are at opacity 0 with no pointer events (living-bubbles.js follows their opacity), and the scene's glass cell group is hidden. `LowiJellyHome.holo(on)` and the event `lowi:aq-holo` expose it.
 - **Out in the world** it takes the place of the sprites `wh-misty-out` and `wh-misty` (their materials stop writing colour, the misty-face plane too) and turns to their measured velocity.
 Probe: `LowiJellyHome.state()`.
+
+**Frosted rooms (8 Dec 2026):** `room-frost.css` holds colour-only overrides that put the Kitchen (`#tab-shelf`, `#cookHoloScrim`), the Workout Lab (`#mv-screen.gym`, `.gy-*`, `.co-*`, `.wm-rack`) and the Community (`#tab-foryou`) on the shared frosted-glass look. It repeats the `--ld-*` values as `--rf-*` because `lowi-design.css` loads lazily.

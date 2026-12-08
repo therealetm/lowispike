@@ -21,3 +21,8 @@ test('the light theme keeps its own Kitchen and Community colours', () => {
   const lines = css.split('\n').filter((l) => /#tab-shelf|#tab-foryou|#cookHoloScrim/.test(l) && /^html/.test(l));
   assert.ok(lines.length > 5); for (const l of lines) assert.ok(l.includes(':not(.lt)'), l.slice(0, 80));
 });
+test('recipe pages, cook mode and the billiards table take the frosted look too, dark theme only', () => {
+  for (const sel of ['.p2-recov', '.p2-ckov', '.p2-ckbar', '.rt-felt', '.rt-rail', '.rt-board', '.rt-stick']) assert.ok(css.includes(sel), sel);
+  const lines = css.split('\n').filter((l) => /\.p2-recov|\.p2-ckov|\.rt-wrap/.test(l) && /^html/.test(l));
+  assert.ok(lines.length >= 10); for (const l of lines) assert.ok(l.includes(':not(.lt)'), l.slice(0, 80));
+});

@@ -121,3 +121,23 @@ html.apple-ui .mm-ov.mm-ov .mh-misty { background: var(--rf-flat) !important; bo
 html.apple-ui .mm-ov.mm-ov .mm-card .mm-cue { color: var(--rf-ink-2) !important; }
 html.apple-ui #app #mv-player#mv-player.mp :is(.mv-icon, .mv-safe, .mp-zone, .mp-info) { background: var(--rf-glass) !important; border-color: var(--rf-rim) !important; box-shadow: var(--rf-sh) !important; color: var(--rf-ink) !important; }
 html.apple-ui #app #mv-player#mv-player#mv-player.mp .mv-icon.on { background: var(--rf-pill) !important; color: var(--rf-pill-ink) !important; }
+
+/* ---------- Recipe pages and cook mode (8 Dec 2026, open work: "recipe pages still have the old look"): the full recipe sheet
+   and the step-by-step cook mode sit on the same frost backdrop with glass chips and white-blue main buttons ---------- */
+html.apple-ui:not(.lt) .r2-ov:is(.p2-recov, .p2-ckov) .r2-sh.r2-sh { background-color: var(--rf-bg) !important; background-image: var(--rf-frost) !important; }
+html.apple-ui:not(.lt) .p2-recov .p2-hero.p2-hero { background-color: var(--rf-flat) !important; }
+html.apple-ui:not(.lt) .p2-recov .p2-hero .p2-hfade { background: linear-gradient(rgba(12, 23, 40, 0), rgba(12, 23, 40, .92)) !important; }
+html.apple-ui:not(.lt) .r2-ov:is(.p2-recov, .p2-ckov) :is(.p2-fact, .p2-m) { background: var(--rf-flat) !important; border-color: var(--rf-rim) !important; }
+html.apple-ui:not(.lt) .p2-recov .cs-pair.p2-cs { background: var(--rf-glass) !important; border-color: var(--rf-rim) !important; box-shadow: var(--rf-sh) !important; -webkit-backdrop-filter: var(--rf-blur); backdrop-filter: var(--rf-blur); }
+html.apple-ui:not(.lt) .r2-ov:is(.p2-recov, .p2-ckov) .r2-btn.ghost, html.apple-ui:not(.lt) .p2-recov .mybook-save { background: var(--rf-flat) !important; border-color: var(--rf-rim) !important; color: var(--rf-ink) !important; }
+html.apple-ui:not(.lt) .p2-ckov .r2-btn.pri { background: var(--rf-pill) !important; color: var(--rf-pill-ink) !important; box-shadow: inset 0 1px 0 #fff, 0 8px 20px -10px rgba(143, 231, 255, .55) !important; }
+html.apple-ui:not(.lt) .p2-ckov .p2-ckbar i:not(.done) { background: var(--rf-flat) !important; }
+html.apple-ui:not(.lt) .p2-ckov .p2-ckbar i.on::after, html.apple-ui:not(.lt) .p2-ckov .p2-ckbar i.done { background: linear-gradient(90deg, #c8f6ff, #8fe7ff) !important; }
+html.apple-ui:not(.lt) .r2-ov:is(.p2-recov, .p2-ckov) .r2-x.r2-x { background: var(--rf-glass) !important; border-color: var(--rf-rim) !important; color: var(--rf-ink) !important; }
+
+/* ---------- Circle's billiards table (room-table.css): a frosted glass table instead of the navy felt ---------- */
+html.apple-ui:not(.lt) .rt-wrap .rt-rail { background: var(--rf-glass) !important; box-shadow: var(--rf-sh), inset 0 0 0 1px var(--rf-rim) !important; }
+html.apple-ui:not(.lt) .rt-wrap .rt-felt { background: radial-gradient(120% 80% at 50% 30%, rgba(190, 225, 255, .22), rgba(143, 200, 255, .10) 55%, rgba(120, 170, 230, .06) 100%) !important;
+  box-shadow: inset 0 0 0 1px var(--rf-rim), inset 0 10px 26px rgba(0, 10, 30, .28), inset 0 -6px 18px rgba(143, 231, 255, .10) !important; }
+html.apple-ui:not(.lt) .rt-wrap .rt-pocket { background: radial-gradient(circle, rgba(3, 10, 24, .85) 50%, rgba(3, 10, 24, 0) 72%) !important; }
+html.apple-ui:not(.lt) .rt-wrap :is(.rt-board, .rt-stick) { background: var(--rf-glass) !important; box-shadow: var(--rf-sh), inset 0 0 0 1px var(--rf-rim) !important; -webkit-backdrop-filter: var(--rf-blur) !important; backdrop-filter: var(--rf-blur) !important; }

@@ -2388,3 +2388,11 @@ The cause was ours, not the phones: the app's sound unlock sets navigator.audioS
 The workout player and Mirror mode that open from the gym take the same colours.
 
 **Not changed:** Studio (its own page under `studio/`), the billiards table in Circle and the recipe pages keep their looks for now.
+
+## 8 Dec 2026 (late): recipe pages, cook mode and Circle's billiards table in frosted glass
+
+**Context:** open work after the frosted rooms: "Studio, recipe pages, Circle's billiards table and the light theme still have the old look."
+
+**Decision:** `room-frost.css` also covers the full recipe page (`.p2-recov`), the step-by-step cook mode (`.p2-ckov`) and the billiards table in Community > Circle (`room-table.css`): the same code-made frost backdrop, glass chips and rims, white-blue main buttons and progress bar, and a see-through glass table (rail, felt, scoreboard, aim stick) instead of the navy felt that Dark (true black) turned grey. Colours only, dark theme only (`:not(.lt)`).
+
+**Not changed:** Studio (`studio/`) and the light theme keep their looks for now.

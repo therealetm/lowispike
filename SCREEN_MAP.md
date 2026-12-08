@@ -103,6 +103,8 @@ States: incomplete profile, local-only use, signed in, signed out, storage unava
 
 ## Companion surfaces
 
+**Her look since 8 Dec 2026:** everywhere she appears (Home bubble, her room, the level-up card, the world sprite, the ride, the evolution cards) she is drawn from his Cell Jellyfish picture: Puffcell (levels 1-4), Jellybud (5-9), Bloomedusa (10-14), Floramedusa (15-19), Celestial Bloom (20-24) and Radiant Celestial Bloom (25). Her star sign sets the colours (`cell-medusa.js`).
+
 ### Floating herb bubble
 
 Persistent above Scan and recognizable on every primary tab. It is a compact doorway, not a notification generator. Navigation is silent. Tap opens the herb home; direct tapping of the creature may produce a reaction without XP.

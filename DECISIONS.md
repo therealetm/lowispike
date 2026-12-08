@@ -2344,3 +2344,16 @@ The cause was ours, not the phones: the app's sound unlock sets navigator.audioS
 - Rebuilding needs Blender as a Python module (`pip install bpy`) and about an hour on 4 cores.
 - Nothing new to learn: the swipe and tilt just reach further, so no tour card (the gesture notes in `tutorial-steps.js` say so).
 - Tests: `tests/home-stream.test.cjs`, `tests/stream-galaxy.test.cjs`, `tests/stream-ride.test.cjs`, `tests/no-wallpaper.test.cjs`.
+
+## 8 Dec 2026: every companion is his Cell Jellyfish
+
+**Context:** Emmanuel sent his own picture, "Cell Jellyfish Leveling Path" (Puffcell, Jellybud, Bloomedusa, Floramedusa, Celestial Bloom): "This is the world I want. This is how all my companions should look like. Use it. Improve it." Then: "Apply it. You're free to make every other decision."
+
+**Decision:** the companion is drawn from his five painted forms, cut out of his picture (`cell-medusa.js`, art inlined as transparent webp).
+- Each form follows one of the five existing evolutions: levels 1-4 Puffcell, 5-9 Jellybud, 10-14 Bloomedusa, 15-19 Floramedusa, 20-24 Celestial Bloom, and 25 Radiant Celestial Bloom (gold crown of light, more sparkle).
+- XP, levels, thresholds and level names do not change. A form never goes back, because the level never does.
+- Colours come from the star sign (one hue turn per sign; Pisces keeps his lavender and teal). The forms breathe gently, and stay still with reduced motion.
+- The level-up card names the new form (`cmPow0`-`cmPow5`, EN/DE/ES). Between forms it says the form glows stronger. It waits until the new art is in place.
+- It is still one companion: the art is swapped inside the same `plantHTML` SVG (same classes, viewBox and label). Home, the room, the world sprite, the ride and the evolution cards all show it.
+
+**Consequences:** the app downloads about 190 KB more once (cached after that). Faces only exist on Jellybud, as he painted them. Elsewhere misty-face keeps the whole sprite. Tests: `tests/cell-medusa.test.cjs`.

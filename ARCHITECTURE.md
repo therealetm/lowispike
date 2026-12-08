@@ -236,3 +236,11 @@ The ride's finish (2026-12-07, `stream-ride.js`):
 ## Isolated Community chat module (pending integration, 2026-10-15)
 
 `community-chat-core.js`, `community-chat-cloud.js`, `community-chat.js` and `community-chat.css` own Spirit square. The ordered `index.html` bridge exposes the existing authenticated client, message/reaction arrays and safe bubble renderer; `lowi:chat` invalidates the view. The existing cloud channel remains the only realtime subscription. Legacy chat seeds/render/send fallback no longer represent real activity. Replies, mentions, allowed reactions and owner deletion are provided by the module. Public identity comes only from consent-controlled `community_identities`; birthday/health are excluded. See `COMMUNITY_CHAT.md` for access blockers, unapplied backend proposal and verification limits.
+
+### The companion's look: his Cell Jellyfish (8 Dec 2026)
+
+`cell-medusa.js` loads (in `apple-ui.js`'s list) just before `herb-tamagotchi.js`. Once `cell-world.js` and `companion.js` have wrapped `LowiHerbTamagotchi.plantHTML` (`.cell`, `.cf`), it adds the last wrapper (`.cm`). That wrapper keeps the outer `<svg>` tag and draws one of his five forms inside it as an inline data: image, hue-turned by star sign (`LowiBirthCompanion.get().sign`).
+- Without `opts.cfStage`, the form comes from the level (`formFor`); with it, the ten-form sheet uses `formForStage`.
+- `opts.crop` passes through untouched.
+- `herb-tamagotchi.js` `skinReady()` waits for `.cm` while the module is present.
+- Pure helpers and checks: `tests/cell-medusa.test.cjs`.

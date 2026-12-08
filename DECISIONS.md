@@ -2485,3 +2485,18 @@ The workout player and Mirror mode that open from the gym take the same colours.
 **Limits, said plainly:** diving straight down to a near crumb she is still upside down, face included (bell first). From behind she is a plain bell with her frill: there is no special back view. Checked in a desktop browser only, not on a phone.
 
 **Checks:** `tests/faces-where-she-goes.test.cjs` (new, 9: the turn's maths, her own turning code and her real body run with three.js). Chromium, network blocked, 390x844, a fixture at level 5: Home (face), the start of a ride filmed frame by frame (she turns away in about half a second), riding (back), steering (cheek), the X (face on the way home), Home again; a far crumb (back, then face) and a near one (face).
+
+## 10 Dec 2026: left alone she chatters
+
+(A note on the dates in this log: the entries headed 9 and 10 Dec 2026 were written on 8 Dec 2026; the headings ran ahead of the calendar. The order in this file is the order of the decisions, and the newest entry on a subject wins.)
+
+Emmanuel: "the bubbles when the companion is actually saying something, it takes too long for them to appear. Let's have it appear every 2 seconds ... when I'm not clicking on it or making it move, when it's just still, it's just yapping. I wouldn't say every 2 seconds. That's a bit much, right? But like naturally, in a rhythm of 2 seconds with some breaks here and there."
+
+- **This replaces** the rhythm in "9 Dec 2026 (later): she has a voice at Home, and says a line by herself now and then" (first after half a minute, then every one to two minutes, at most 8 times a visit). Everything else in that entry stays: where she may speak, how she speaks at each size, the one field "Teach a word", her words staying on the phone, no reward.
+- **Her rhythm** (`jelly-talk.js`, `R`): about 2 to 4 seconds after the last touch she starts. She speaks in runs of 2 to 5 lines; inside a run the next line begins about two seconds after the last one began (a line stays up as long as it takes to read it, 1.3 to 3.2 s, then the bubble is away for a third of a second to a second). After a run she takes a breath of 5 to 12 seconds, about one breath in five is a long one (16 to 28 s).
+- **Calmer when left alone:** her breaths grow the longer nobody touches the screen (twice as long after two and a half minutes, at most four times), so a phone left open on a table goes quiet instead of talking for an hour. Any touch makes her lively again. There is no cap on a visit any more.
+- **A touch stops her:** while a finger is on Home (feeding, petting, looking round, pulling) and for a few seconds after, she says nothing new. A finger on her bubble keeps it there for the tap.
+- **More to say:** grown (from Bloomedusa on) she mixes the sentences with your words with 16 small thoughts of her own about her home ("Look, bubbles!", "So many stars!", "Tap the water for me?"), in EN/DE/ES, and never says one of her last four lines again. Small she still speaks alien and tries your words. No health talk, no guilt.
+- **"Tap to teach a word"** stands only under the first line of a run (until a word was taught three times), so the chatter is not a wall of hints.
+- **Reduced motion:** single lines with breaths twice as long, never two bubbles in a row.
+- Checked in Chromium at 390x844 and 375x667 (bubbles, rhythm measured on the page, a touch, the menu). Not checked on a phone: how the rhythm feels with her voice on a real speaker.

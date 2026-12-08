@@ -19,13 +19,16 @@ test('she keeps at most 40 words; a word taught again counts up instead of doubl
     assert.deepStrictEqual(T.parse('not json'), []); assert.deepStrictEqual(T.parse('[{"w":"<x>"},{"w":"ok word","n":2}]').map(x => x.w), ['x'].filter(w => T.clean(w)).concat(['ok word']));
 });
 test('small she speaks alien and breaks your words; grown she says them in short sentences of your language', () => {
-    const words = [{ w: 'water' }];
+    const words = [{ w: 'water' }]; let withWord = 0;
     for (let i = 0; i < 40; i++) {
         const a = T.line({ skill: 0, words, rnd: rng(i + 1) }).text;
         assert.ok(a === 'Wa... wat-er?' || /^[A-Z][a-z]+ [a-z]+[?!]$/.test(a), a);
         const c = T.line({ skill: 3, words, lang: 'de', rnd: rng(i + 1) }).text;
-        assert.ok(/water/i.test(c) && !/\{w\}/.test(c), c);
+        /* since 10 Dec 2026 she also has her own small thoughts between the sentences with your word (she chatters now, so she
+           needs more to say): a grown line is a sentence with your word or one of those, never a raw template */
+        assert.ok((/water/i.test(c) || T.SAY.de.idle.includes(c)) && !/\{w\}/.test(c), c); if (/water/i.test(c)) withWord++;
     }
+    assert.ok(withWord >= 14, 'your word is in a good part of what she says: ' + withWord + ' of 40');
     assert.strictEqual(T.broken('water'), 'wa... wat-er?'); assert.strictEqual(T.broken('tea'), 'tea... tea?');
     assert.strictEqual(T.skill(0), 0); assert.strictEqual(T.skill(5), 3);
     assert.deepStrictEqual(T.echo('Water', 0).text, 'wa... wat-er?'); assert.strictEqual(T.echo('water', 2).text, 'Water! Water!'); assert.strictEqual(T.echo('!', 2), null);
@@ -43,9 +46,12 @@ test('her alien words never read as real words of guilt or alarm, and every text
     const all = JSON.stringify(T.SAY).toLowerCase();
     for (const bad of ['sugar', 'glucose', 'zucker', 'azúcar', 'weight', 'gewicht', 'diet', 'should', 'must', 'calor']) assert.ok(!all.includes(bad), bad);
 });
-test('rules: only while she is free at Home, never at night, in the menu, the ride or the tour; a few times a visit; words stay on the phone', () => {
+test('rules: only while she is free at Home, never at night, in the menu, the ride or the tour; her rhythm; words stay on the phone', () => {
     const src = read('jelly-talk.js');
-    assert.ok(T.K.CAP <= 8 && T.K.NEXT[0] >= 60 && T.K.FIRST[0] >= 20);
+    /* until 10 Dec 2026 this pinned "a few times a visit" (CAP 8, a minute or two apart). The owner replaced that rule ("it takes
+       too long for them to appear ... naturally, in a rhythm of 2 seconds with some breaks here and there"): no cap, short runs,
+       breaths that grow while she is left alone. tests/jelly-chatter.test.cjs holds the rhythm itself. */
+    assert.ok(T.K.CAP === undefined && T.R.QUIET[0] >= 2 && T.R.REST[0] >= 5 && T.R.CALM_MAX >= 3 && T.R.GAP[1] <= 1 && T.R.READ[0] >= 1200);
     for (const k of ['st.holo', "'sleep'", "'pull'", 'lr-on', 'LowiTutorial', 'D.hidden', '.r2-ov']) assert.ok(src.includes(k), k);
     assert.ok(!/fetch\(|XMLHttpRequest|supabase|award\(|\bxp\b/i.test(src.replace(/\/\*[\s\S]*?\*\//g, '')), 'never uploaded, never rewarded');
     assert.match(src, /textContent = l\.text/, 'shown as text, never as markup');

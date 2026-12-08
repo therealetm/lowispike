@@ -128,7 +128,8 @@
         scan: [['Scan: live barcode scan, photo of your food or Deep analyze', 'Scan'], ['Scannen: Barcode live, Foto von deinem Essen oder Deep analyze', 'Scannen'], ['Escanear: c\u00f3digo en vivo, foto de tu comida o Deep analyze', 'Escanear']],
         sleep: [['Sleep', 'Sleep'], ['Schlaf', 'Schlaf'], ['Sueño', 'Sueño']],
         studio: [['Studio: Spoken, Clip, Record', 'Studio'], ['Studio: Spoken, Clip, Aufnehmen', 'Studio'], ['Studio: Spoken, Clip, Grabar', 'Studio']],
-        settings: [['Community. Hold for settings', 'Community'], ['Community. Halten f\u00fcr Einstellungen', 'Community'], ['Comunidad. Mant\u00e9n para los ajustes', 'Comunidad']]
+        /* 10 Dec 2026: the hold for Settings is gone since 1 Dec (Settings: the round profile button inside Community); the label names what a tap opens */
+        settings: [['Community: chat, For You, Circle and Feed', 'Community'], ['Community: Chat, F\u00fcr dich, Circle und Feed', 'Community'], ['Comunidad: chat, Para ti, Circle y Feed', 'Comunidad']]
     };
     const LI = { en: 0, de: 1, es: 2 };
     const words = k => WORDS[k][LI[lang()]];

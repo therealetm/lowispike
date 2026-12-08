@@ -40,7 +40,7 @@
      title / text / cta   { en, de, es }; {name} is the companion's name */
 (function (root) {
     'use strict';
-    const VERSION = 52;  /* 52: Dec 6 2026, hello names the stream ride (a tap on the companion on the stream Home). 51: Nov 30 2026, new-tree-of-life names the Friends tree and the companion reading the last words; community: a tap opens its bubbles. 50: Nov 29 2026, new-tree-of-life (family tree and last words). 49: Nov 28 2026, fuel names the receipt and the spending. 48: Nov 28 2026, fuel + shop-week describe the kitchen game. 47: Nov 25 2026, hello names the talk button, community names the billiards and the cross-platform For You, new base card studio, new-humans updated. 46: Nov 24 2026, fuel + shop-week describe the Grocery Run game. 45: Nov 5 2026, new-misty-tabs (Misty's card: Today / History / {name}) and the hello card names the card's new content. 44: Nov 5 2026, every card's words rewritten as whole spoken sentences in EN/DE/ES (owner: the voice read fragments and
+    const VERSION = 53;  /* 53: Dec 10 2026, the tour matches the app again: gap and day open their real pages (the tour stopped on card 3), mirror is the Workout Lab on one tap, community names the tabs, studio points at its Home bubble, settings open from Community's profile button, and the last card is her home ('home', where the aquarium is live) or the plain ending ('done'); voice re-recorded. 52: Dec 6 2026, hello names the stream ride (a tap on the companion on the stream Home). 51: Nov 30 2026, new-tree-of-life names the Friends tree and the companion reading the last words; community: a tap opens its bubbles. 50: Nov 29 2026, new-tree-of-life (family tree and last words). 49: Nov 28 2026, fuel names the receipt and the spending. 48: Nov 28 2026, fuel + shop-week describe the kitchen game. 47: Nov 25 2026, hello names the talk button, community names the billiards and the cross-platform For You, new base card studio, new-humans updated. 46: Nov 24 2026, fuel + shop-week describe the Grocery Run game. 45: Nov 5 2026, new-misty-tabs (Misty's card: Today / History / {name}) and the hello card names the card's new content. 44: Nov 5 2026, every card's words rewritten as whole spoken sentences in EN/DE/ES (owner: the voice read fragments and
        sounded broken, as if words were missing), voice re-recorded; plus the Mirror mode card from the Move lane */
     /* 43: Nov 5 2026, new-people points at Ranking (Members, the round button there, opens People; the Community heading is gone, the round profile button at the end of the tabs opens Settings); 42: Nov 5 2026, new-look-weather in part 'new' (App theme lives inside Look, time of day & weather; Dark for everyone) and the settings card names the look row; 41: Nov 5 2026, new-cart-total in part 'new' (Cart: real quantities and the whole total, I'll buy it / Someone else pays, Give a hand asks for the cart total, never €5; Plan my week says plainly when the budget is too small); 40: Nov 5 2026, new-my-day in part 'new' (My day: a Today card and short lists; a photo with no food offers Retake photo); 39: Nov 5 2026, new-still-galaxy in part 'new' (Settings > Still galaxy); 38: Nov 5 2026, the complete new tutorial (Emmanuel: "a complete new one that is up to date with our version"): Scan with photo, barcode, Log as eaten and Add to cart; Water / Move / Sleep in one card; Shopping with its three doors and Supermarkt with Plan my week; Settings from the Community name (the hold on the bubble does nothing since Oct 29); flying out into the galaxy on the last card. Old step ids water / move / sleep land on day (MOVED). 37: Oct 28 2026, 22:54, Gap blooms Letzte / Erste Mahlzeit (the old Essenspause window is not what a tap opens); 36: Oct 28 2026, new-humans now says the chat is people only too (bot posts live in For You); 35: Oct 27 2026, new-day-recap in part 'new' (Day recap from the companion card and My day: the day read back, care sent, one journal line; shows after the evening catch-up Save); 34: Oct 26 2026, new-evening-catchup in part 'new' (Catch up on today: the evening bubble checklist, first row in Settings); 33: Oct 26 2026, new-quick-tour in part 'new' (the 45-second video tour, Settings row after Tutorial); 32: Oct 26 2026, new-cart-ask in part 'new' (Someone else pays: the whole Cart as a Give a hand basket); 31: Oct 26 2026, new-mic-dictation in part 'new' (a small mic in text fields: speak instead of typing; Home Screen app on iPhone uses the keyboard's mic); 30: Oct 26 2026, new-cook-tabs (Cook opens on Kitchen, the first tab; hold a Cook tab to move it) and new-kitchen no longer says next to Swipe; 29: Oct 26 2026, new-scan-why in part 'new' (the scanner card's curve, How often and Why?); 28: Oct 26 2026, new-kitchen rewritten (Kitchen is a game in Cook next to Shuffle and Swipe) and new-give-hand opens Shop on Seller Zone (Kitchen left Shop); 27: Oct 25 2026, new-give-hand in part 'new' (Give a hand is its own Shop tab next to Kitchen); 26: Oct 25 2026, the short base tour (11 cards, auto demo, What's New never in the base tour); 25: Oct 24 2026, new-meal-curve in part 'new' (Gap: After your meal, five phases and how to lower the spike); 24: Oct 24 2026, Circles removed (new-rooms step gone, cm-name says People; Emmanuel: "nuke Circle ... we just have one chat"); 23: Oct 24 2026, Water card names Size (the bottle size picker), cup is a glass in English; 22: Oct 24 2026, new-kitchen in part 'new' (Shop > Kitchen: at home + shopping cart); 21: Oct 24 2026, new-voice-speed in part 'new' (the 1× / 1.5× / 2× speed pill next to Pause); 20: Oct 24 2026, Hold Scan card (every bubble at once) replaces the Two fingers card, plus new-scan-hold in part 'new'; 19: Oct 23 2026, part 'new' (the newest features, the What's New mini tour plays these); 18: Oct 23 2026, Gap reads h:mm and Log meal is Meal or Snack with a Today list; 17: Oct 23 2026, Water by sips / cup / bottle, hold = take the last one back; 16: Oct 23 2026, the pinch-into-the-galaxy card is gone (no pinch shortcut between Home and Community); 15: Oct 23 2026, Inside Scan says you can type a food name; 14: Oct 22 2026, Mirror mode card right after the basic gestures */
     const AREAS = ['you', 'home', 'food', 'shop', 'play', 'companion', 'together', 'settings', 'extras', 'new', 'end'];
@@ -67,15 +67,18 @@
             /* Nov 5 2026 (new tutorial, Emmanuel: "a complete new one that is up to date with our version"): the base tour follows a
                day: who Misty is, scanning food, meal times, the small daily bubbles, shopping, Community, Settings, then flying. */
             id: 'hello', area: 'you', target: ['[data-home-misty]', '#spBubble'], demo: { g: 'hold', open: 'misty-card' },
-            covers: ['companion', 'misty', 'stream-ride', 'companion-card', 'energy', 'mood', 'energy-peak', 'welcome-energy', 'forms', 'evolution', 'care-room', 'cell-room', 'rename', 'aura'],
+            covers: ['companion', 'misty', 'companion-card', 'energy', 'mood', 'energy-peak', 'welcome-energy', 'forms', 'evolution', 'care-room', 'cell-room', 'rename', 'aura'],
             teaches: ['misty-hold'],
             title: { en: 'Hi, I’m {name}', de: 'Hi, ich bin {name}', es: 'Hola, soy {name}' },
             text: {
                 /* Nov 25 2026: the card's top button opens the chat with the companion (lowi-ask.js); no {name} in the words, so the
                    recorded voice never says another person's companion name */
-                en: 'I’m your companion. Tap me, and we ride the stream. Hold me, and my card opens with a talk button to ask me about food. The card also shows your day, my level and the world.',
-                de: 'Ich bin dein Begleiter. Tipp mich an, dann fahren wir den Strom entlang. Halt mich gedrückt, dann öffnet sich meine Karte. Dort fragst du mich übers Essen und siehst deinen Tag und mein Level.',
-                es: 'Soy tu compañero. Tócame y viajamos por la corriente. Mantenme pulsado y se abre mi tarjeta. Ahí me preguntas lo que quieras sobre comida y ves tu día, mi nivel y el mundo.'
+                /* 10 Dec 2026: "Tap me, and we ride the stream" left this card. In her aquarium a tap on her is a pet and the ride
+                   starts with a hold on the water (jelly-home.js); the last card ('home') says so where it is true, and the plain
+                   last card ('done') keeps the tap for Homes without the 3D world. The hold on her bubble still opens her card. */
+                en: 'I’m your companion. Hold me, and my card opens. It has a talk button to ask me about food, and it shows your day, my level and the world.',
+                de: 'Ich bin dein Begleiter. Halt mich gedrückt, dann öffnet sich meine Karte. Dort fragst du mich übers Essen und siehst deinen Tag, mein Level und die Welt.',
+                es: 'Soy tu compañero. Mantenme pulsado y se abre mi tarjeta. Ahí me preguntas lo que quieras sobre comida y ves tu día, mi nivel y el mundo.'
             }
         },
         {
@@ -94,7 +97,10 @@
         },
         {
             /* Oct 28 2026, 22:54 (Emmanuel: "They're supposed to be bubbles ... nuke that window"): a tap blooms Letzte / Erste Mahlzeit */
-            id: 'gap', area: 'home', target: ['#spFast'], demo: { g: 'tap', open: 'gap-bloom' }, covers: ['home-ring', 'gap', 'fasting'], teaches: ['gap-tap'],
+            /* 10 Dec 2026: since 4 Dec a tap opens the Meal gap page (no bloom). The demo still asked for the bloom, the page opened
+               instead, the tour took it for someone else's window, hid, and never moved on: the first-time tour stopped here, on
+               card 3 (seen in Chromium). The demo now opens that page as its own stage ('gap-view') and closes it again. */
+            id: 'gap', area: 'home', target: ['#spFast'], demo: { g: 'tap', open: 'gap-view' }, covers: ['home-ring', 'gap', 'fasting'], teaches: ['gap-tap'],
             title: { en: 'Gap', de: 'Gap', es: 'Gap' },
             text: {
                 en: 'Tap Gap, and then tap Last meal to start the timer. Tap First meal to stop it.',
@@ -105,13 +111,15 @@
         {
             /* Nov 5 2026 (new tutorial): Water, Move and Sleep are one card. All three are a tap and a pick (home-blooms-v2.js,
                home-settings-sleep-v2.js); the finger shows it on Water. The old ids water / move / sleep land here (MOVED). */
-            id: 'day', area: 'home', target: ['#whHud .wh-water'], demo: { g: 'tap', open: 'water-bloom' },
+            /* 10 Dec 2026: each of the three opens its own page since 4 Dec (water-door.js, the gym, sleep-door.js); the demo opens the
+               real Water page ('water-page'), not the old bloom, and the words name what each page asks for */
+            id: 'day', area: 'home', target: ['#whHud .wh-water'], demo: { g: 'tap', open: 'water-page' },
             covers: ['water', 'hydration', 'move', 'move-page', 'workouts-page', 'sleep'], teaches: ['water-tap', 'move-tap', 'sleep-tap'],
             title: { en: 'Water, Move and Sleep', de: 'Wasser, Bewegung und Schlaf', es: 'Agua, Movimiento y Sueño' },
             text: {
-                en: 'Tap Water to log 10 sips, a glass or a bottle. Tap Move to pick Casual, Steady or Epic. Tap Sleep to log your night.',
-                de: 'Tipp auf Wasser, um 10 Sips, ein Glas oder eine Flasche einzutragen. Tipp auf Bewegung und wähl Locker, Stetig oder Episch. Tipp auf Schlaf, um deine Nacht einzutragen.',
-                es: 'Toca Agua para anotar 10 sorbos, un vaso o una botella. Toca Movimiento para elegir Tranquilo, Constante o Épico. Toca Sueño para anotar tu noche.'
+                en: 'Tap Water to log 10 sips, a glass or a bottle. Tap Move to pick your steps: Casual, Steady or Epic. Tap Sleep before bed to start sleep mode.',
+                de: 'Tipp auf Wasser für 10 Schlucke, ein Glas oder eine Flasche. Tipp auf Bewegung und wähl deine Schritte: Locker, Stetig oder Episch. Vor dem Schlafen tippst du auf Schlaf und startest den Schlafmodus.',
+                es: 'Toca Agua para anotar 10 sorbos, un vaso o una botella. Toca Movimiento y elige tus pasos: Tranquilo, Constante o Épico. Antes de dormir, toca Sueño e inicia el modo de sueño.'
             }
         },
         {
@@ -119,13 +127,15 @@
                The real way in, checked in the code: hold Move on Home (home-blooms-v2.js hold -> LowiMoveBubble.page) = the Move page,
                Mirror mode is its first card (mirror-move.js hero), workouts below it. The finger holds the real Move bubble, then the
                tour opens the real Move page read-only and goes back Home. */
-            id: 'mirror', area: 'home', target: ['#whHud .wh-move'], demo: { g: 'hold', open: 'move-page' },
-            covers: ['mirror-mode'], teaches: ['move-hold'],
-            title: { en: 'Mirror mode', de: 'Spiegel-Modus', es: 'Modo espejo' },
+            /* 10 Dec 2026: one tap opens the gym since 1 Dec (the hold is gone, a slow press is a tap); the page is the Workout Lab
+               (door-live.js), its machines start a workout and Mirror is the first (gym-room.js). The finger taps. */
+            id: 'mirror', area: 'home', target: ['#whHud .wh-move'], demo: { g: 'tap', open: 'move-page' },
+            covers: ['mirror-mode', 'workout-lab'], teaches: ['move-tap'],
+            title: { en: 'Workout Lab', de: 'Workout Lab', es: 'Workout Lab' },
             text: {
-                en: 'Hold Move to open your Move page. Mirror mode is the first card there. You move along with the camera, and your workouts are below it.',
-                de: 'Halt Bewegung gedrückt, dann öffnet sich deine Bewegungsseite. Ganz oben ist der Spiegel-Modus. Dort bewegst du dich mit der Kamera mit, und darunter findest du deine Workouts.',
-                es: 'Mantén pulsado Movimiento y se abre tu página de movimiento. Arriba está el modo espejo, donde te mueves con la cámara. Debajo tienes tus entrenamientos.'
+                en: 'Tap Move to open your Workout Lab. Tap a machine to start a workout. Mirror is the first one: you copy the moves with your camera, and your coach counts with you.',
+                de: 'Tipp auf Bewegung, dann öffnet sich dein Workout Lab. Tipp auf ein Gerät und dein Training startet. Der Spiegel ist das erste: Du machst die Bewegungen vor der Kamera nach, und dein Coach zählt mit.',
+                es: 'Toca Movimiento y se abre tu Workout Lab. Toca una máquina para empezar un entreno. El Espejo es la primera: copias los movimientos con la cámara y tu coach cuenta contigo.'
             }
         },
         {
@@ -159,9 +169,10 @@
             title: { en: 'Community', de: 'Community', es: 'Comunidad' },
             text: {
                 /* Nov 25 2026: the billiards table (Circle tab; the word stays off cards, tests/one-chat-no-circles.test.cjs) and the cross-platform For You */
-                en: 'Tap Community and pick a bubble. Chat with everyone, play billiards with their companions, or watch food videos from TikTok, YouTube and Instagram in For You.',
-                de: 'Tipp auf Community und wähl eine Bubble. Chatte mit allen, spiel Billard mit ihren Begleitern, oder schau in Für dich Essensvideos von TikTok, YouTube und Instagram.',
-                es: 'Toca Comunidad y elige una burbuja. Chatea con todos, juega al billar con sus compañeros, o mira en Para ti vídeos de comida de TikTok, YouTube e Instagram.'
+                /* 10 Dec 2026: since 1 Dec Community's places are one row of tabs at its top (no bubbles to pick from) */
+                en: 'Tap Community and pick a tab at the top. Chat with everyone, play billiards with their companions, or watch food videos from TikTok, YouTube and Instagram in For You.',
+                de: 'Tipp auf Community und wähl oben einen Tab. Chatte mit allen, spiel Billard mit ihren Begleitern, oder schau in Für dich Essensvideos von TikTok, YouTube und Instagram.',
+                es: 'Toca Comunidad y elige una pestaña arriba. Chatea con todos, juega al billar con sus compañeros, o mira en Para ti vídeos de comida de TikTok, YouTube e Instagram.'
             }
         },
         {
@@ -169,13 +180,16 @@
                For You's Create circle (index.html fyToolsHTML, studio/); its video machine cuts a clip into short videos and writes their
                text on screen (studio-ai captions, every signed-in person since Nov 25 2026). The finger shows the tap on For You's Create
                circle (the demo never clicks); the tour never opens the Studio itself. */
-            id: 'studio', area: 'together', target: ['.fy-tool[href="studio/"]'], demo: { g: 'tap', open: 'foryou-feed' },
-            covers: ['studio', 'video-machine', 'video-words'], teaches: ['fy-create'],
+            /* 10 Dec 2026: the Studio opens from its own Home bubble, the clapperboard in the old joystick slot (4 Dec,
+               home-orbit-v2.js .o8-studio); For You has no Create circle any more, so the old card pointed at nothing. The finger
+               taps the bubble; the tour never leaves the app for the Studio page. Its chat is the interface (studio/chat.js, 10 Dec). */
+            id: 'studio', area: 'together', target: ['#whHud .o8-studio'], demo: { g: 'tap', open: null },
+            covers: ['studio', 'video-machine', 'video-words', 'joy', 'studio-chat'], teaches: ['studio-tap'],
             title: { en: 'Studio', de: 'Studio', es: 'Studio' },
             text: {
-                en: 'In For You, tap Create to open the Studio. Drop in a clip, and it becomes short videos with text on screen, ready to save and post anywhere.',
-                de: 'Tipp in Für dich auf Erstellen, dann öffnet sich das Studio. Lad einen Clip hoch, und daraus werden kurze Videos mit Text, fertig zum Speichern und Posten.',
-                es: 'En Para ti, toca Crear para abrir el Studio. Sube un clip y se convierte en vídeos cortos con texto, listos para guardar y publicar donde quieras.'
+                en: 'Tap the clapperboard to open the Studio. Add a video and tell the chat what to write on it. You get short videos with text on screen, ready to save and post.',
+                de: 'Tipp auf die Filmklappe, dann öffnet sich das Studio. Lad ein Video hoch und sag dem Chat, was draufstehen soll. Du bekommst kurze Videos mit Text, fertig zum Speichern und Posten.',
+                es: 'Toca la claqueta para abrir el Studio. Sube un vídeo y dile al chat qué texto ponerle. Recibes vídeos cortos con texto, listos para guardar y publicar.'
             }
         },
         {
@@ -184,14 +198,17 @@
                opens from the round profile button at the end of Community's tabs (community-rooms-ui.js .rm-pf / .rm-menu-btn). The finger holds the bubble.
                Settings rows (community-me.js): Look, time of day & weather (Day / Dark / Night / Auto inside it since Nov 5 2026; the
                separate App theme row is gone), Still galaxy, language, Body sound (Körperklang), VR, Tutorial. */
-            id: 'settings', area: 'settings', target: ['#whHud .o8-settings'], demo: { g: 'hold', open: 'settings-sheet' },
+            /* 10 Dec 2026: the hold on Community is gone since 1 Dec (holdIntent answers null) and Community has no name to tap; Settings
+               open from the round profile button at the top right of Community (community-rooms-ui.js .rm-menu-btn, "Profile &
+               settings"). The finger taps Community, the tour then shows the Settings page. */
+            id: 'settings', area: 'settings', target: ['#whHud .o8-settings'], demo: { g: 'tap', open: 'settings-sheet' },
             covers: ['settings', 'cook', 'theme', 'language', 'day-night', 'me', 'look', 'account', 'deleteAccount', 'body', 'weight', 'bmi', 'care', 'workouts', 'foryou', 'hunt', 'tutorial', 'quickTour', 'back-x', 'home-visit', 'day-card', 'whats-new', 'update', 'true-black', 'koerperklang', 'vr'],
-            teaches: ['community-hold', 'cm-name'],
+            teaches: ['community-tap', 'cm-name'],
             title: { en: 'Settings', de: 'Einstellungen', es: 'Ajustes' },
             text: {
-                en: 'Hold Community, or tap its name inside Community. In Settings, you change the look and weather, your aura, the language, Body sound and VR. You can also send feedback there.',
-                de: 'Halt Community gedrückt oder tipp drinnen auf ihren Namen. In den Einstellungen änderst du Design und Wetter, Aura, Sprache, Körperklang und VR. Dort kannst du auch Feedback senden.',
-                es: 'Mantén pulsada Comunidad o toca su nombre dentro. En Ajustes cambias el aspecto y el tiempo, tu aura, el idioma, Sonido del cuerpo y RV. Ahí también puedes enviar comentarios.'
+                en: 'Tap Community, then the round profile button at the top right. In Settings, you change the look and weather, your aura, the language, Body sound and VR. You can also send feedback there.',
+                de: 'Tipp auf Community und dann oben rechts auf den runden Profil-Knopf. In den Einstellungen änderst du Design und Wetter, Aura, Sprache, Körperklang und VR. Dort kannst du auch Feedback senden.',
+                es: 'Toca Comunidad y luego el botón redondo de perfil, arriba a la derecha. En Ajustes cambias aspecto y tiempo, tu aura, el idioma, Sonido del cuerpo y RV. Ahí también envías comentarios.'
             }
         },
         /* ---------- part: new (Oct 23 2026, Emmanuel: "every time I do an update it's not in the tutorial style ... take them to the
@@ -479,15 +496,36 @@
             }
         },
         {
-            /* Oct 28 2026 (slim structure, batch 10): the old 'fly' card is merged in here. The ring points at the joystick, no
-               finger demo; she does not really fly during the tour (her real first flight comes after Done, tutorial-flight.js) */
-            id: 'done', area: 'end', target: ['#whPad'], demo: { g: 'drag', open: null },
-            covers: ['joy', 'joy-hold', 'autopilot', 'zoom', 'fly-out', 'worlds', 'half-energy', 'spirit-world', 'worldSound', 'galaxy'], teaches: ['pad-drag', 'pad-triple', 'edge-push'],
+            /* 10 Dec 2026: the last card, where Home is her aquarium (jelly-home.js, the 3D world live). The joystick this slot used
+               to show is hidden since 4 Dec, so the old card pointed at nothing and described a flight that no longer exists. This
+               card shows what Home is today: the menu steps aside for it (jelly-home.js lets it fade on this card), the finger
+               drags across his home and the view really turns with it (home-stream.js drag, a look only, nothing is logged), and
+               the words name the three touches a person cannot guess: a tap on the water, a hold on the water, two taps for the
+               bubbles. when: 'aquarium' = only where that Home is live (tutorial.js passes it). */
+            id: 'home', area: 'end', when: 'aquarium', target: ['#bw3Stage', '#tab-home'], demo: { g: 'drag', open: null, look: true },
+            covers: ['aquarium', 'stream-ride', 'home-menu', 'zoom', 'fly-out', 'worlds', 'galaxy', 'spirit-world', 'worldSound'],
+            teaches: ['world-drag', 'home-water-tap', 'home-water-hold', 'home-menu'],
+            title: { en: 'My home', de: 'Mein Zuhause', es: 'Mi casa' },
+            text: {
+                en: 'Drag to look around my home. Tap the water, and I swim there. Hold the water, and the stream takes us on a ride. The bubbles hide after a moment: tap twice to bring them back.',
+                de: 'Zieh, um dich bei mir umzusehen. Tipp aufs Wasser, dann schwimme ich hin. Halt das Wasser gedrückt, dann nimmt uns der Strom mit. Die Bubbles verschwinden gleich wieder: Tipp zweimal, und sie sind da.',
+                es: 'Arrastra para mirar mi casa. Toca el agua y nado hasta ahí. Mantén pulsada el agua y la corriente nos lleva de viaje. Las burbujas se esconden al rato: toca dos veces y vuelven.'
+            },
+            cta: { en: 'Done', de: 'Fertig', es: 'Listo' }
+        },
+        {
+            /* Oct 28 2026 (slim structure, batch 10): the old 'fly' card is merged in here.
+               10 Dec 2026: the joystick is hidden since 4 Dec (home-orbit-v2.css), so this card no longer shows it. It is the last
+               card where Home has no aquarium (reduced motion, no WebGL, Save-Data, Calm: the still picture, the bubbles always
+               there, her painted in her bubble): a tap on her plays (the stream ride where it can run, else a pet), a hold opens
+               her card. when: '!aquarium' = every Home without the live 3D world, and plan({}) in the tests. */
+            id: 'done', area: 'end', when: '!aquarium', target: ['[data-home-misty]', '#spBubble'], demo: { g: 'tap', open: null },
+            covers: ['joy-hold', 'autopilot', 'half-energy', 'tour-again'], teaches: ['misty-play'],
             title: { en: 'You’re all set', de: 'Du bist startklar', es: 'Todo listo' },
             text: {
-                en: 'Drag the joystick, and I fly. Tap it three times for autopilot, or fly me past the edge into the galaxy.',
-                de: 'Zieh am Joystick, dann fliege ich. Tipp dreimal für den Autopiloten, oder flieg mit mir über den Rand in die Galaxie.',
-                es: 'Arrastra el joystick y vuelo. Tócalo tres veces para el piloto automático, o llévame más allá del borde, hasta la galaxia.'
+                en: 'That’s the tour. Tap me to play, and hold me for my card. You find this tour again in Settings, under Tutorial.',
+                de: 'Das war die Tour. Tipp mich an zum Spielen, und halt mich gedrückt für meine Karte. Du findest die Tour jederzeit in den Einstellungen unter Tutorial.',
+                es: 'Ese es el recorrido. Tócame para jugar y mantenme pulsado para ver mi tarjeta. Lo encuentras otra vez en Ajustes, en Tutorial.'
             },
             cta: { en: 'Done', de: 'Fertig', es: 'Listo' }
         }
@@ -510,31 +548,29 @@
     const GESTURES = [
         G('give-hand-swipe', 'home', 'swipe', ['gift-basket.js'], 'Give a hand: swipe a grocery basket right to pay for it, left to skip (Oct 26; shown by What\u2019s New new-cart-swipe)'),
         G('misty-tap', 'home', 'tap', ['body-world-3d.js'], 'tap Misty: she plays'),
-        G('misty-hold', 'home', 'hold', ['body-world-3d.js', 'world-home.js'], 'hold Misty: her card (energy, forms, Evolution path, home)'),
+        G('misty-hold', 'home', 'hold', ['world-home.js', 'body-world-3d.js'], 'hold her in her bubble: her card (talk, your day, level, world); in her aquarium her card opens only from that bubble (10 Dec 2026)'),
+        G('misty-play', 'home', 'tap', ['world-home.js', 'stream-ride.js'], 'tap her in her bubble: the stream ride starts where it can run, else she is petted (6 Dec 2026)'),
         G('misty-squish', 'home', 'hold', ['herb-touch.js', 'spirit.js', 'living-bubbles.js'], 'press Misty: her bubble squishes under your finger'),
         G('misty-turn', 'home', 'drag', ['misty-turn.js'], 'drag starting on Misty: she turns'),
         G('ring-still', 'home', 'hold', ['sym-home.js', 'home-orbit-v2.js'], 'touch an orbiting bubble: the ring stops'),
-        G('water-tap', 'home', 'tap', ['home-blooms-v2.js'], 'tap Water: 10 sips, a glass or a bottle (hold Bottle to change its size)'),
-        G('water-hold', 'home', 'hold', ['world-home.js'], 'hold Water: the last entry comes off'),
+        G('water-tap', 'home', 'tap', ['home-blooms-v2.js', 'water-door.js'], 'tap Water: the Water page (10 sips, a glass or a bottle, undo, the last 7 days; 4 Dec 2026)'),
         G('fuel-tap', 'home', 'tap', ['home-blooms-v2.js', 'sym-home.js'], 'tap Einkaufen (the old Fuel bubble): Shop opens (Oct 28 food plan; a hold only squishes)'),
-        G('move-tap', 'home', 'tap', ['home-blooms-v2.js', 'move-bubble.js'], 'tap Move: Casual, Steady, Epic'),
-        G('move-hold', 'home', 'hold', ['home-blooms-v2.js', 'move-bubble.js'], 'hold Move: the Move page (Mirror mode first, then workouts)'),
-        G('gap-tap', 'home', 'tap', ['home-blooms-v2.js', 'fast-bubble.js'], 'tap Gap: the eating hub (gap, last meal, Log meal, Cook, today\'s meals)'),
-        G('sleep-tap', 'home', 'tap', ['home-settings-sleep-v2.js'], 'tap Sleep: how long did you sleep'),
+        G('move-tap', 'home', 'tap', ['home-blooms-v2.js', 'move-bubble.js'], 'tap Move: the Workout Lab (today\'s steps Casual, Steady, Epic; the machines, Mirror first; 1 Dec 2026, no hold)'),
+        G('gap-tap', 'home', 'tap', ['home-blooms-v2.js', 'fast-bubble.js', 'gap-view.js'], 'tap Gap: the Meal gap page (Last meal starts the timer, First meal stops it; 4 Dec 2026)'),
+        G('sleep-tap', 'home', 'tap', ['home-settings-sleep-v2.js', 'sleep-door.js'], 'tap Sleep: the Sleep page (start sleep mode for the night; 4 Dec 2026)'),
         G('scan-tap', 'home', 'tap', ['home-orbit-v2.js'], 'tap Scan: the Scan screen'),
         /* Oct 24 2026: hold Scan opens every bubble at once (replaces the taught two-finger tap on Misty; bloom-ring.js still answers a
            two-finger tap on Misty as a quiet duplicate of this shortcut, untaught on Emmanuel's word: the tour teaches hold Scan) */
-        G('community-hold', 'home', 'hold', ['home-settings-sleep-v2.js'], 'hold Community: Settings (back since Nov 5 2026)'),
-        G('community-tap', 'home', 'tap', ['home-settings-sleep-v2.js'], 'tap Community: Community'),
+        G('community-tap', 'home', 'tap', ['home-settings-sleep-v2.js'], 'tap Community: Community (a slow press is the same tap; the hold for Settings is gone since 1 Dec 2026)'),
+        G('studio-tap', 'home', 'tap', ['home-orbit-v2.js'], 'tap the clapperboard, the bottom bubble: the Studio opens (4 Dec 2026, the old joystick slot)'),
+        /* 10 Dec 2026: her aquarium Home (jelly-home.js), taught by the last card where that Home is live */
+        G('home-water-tap', 'home', 'tap', ['jelly-home.js'], 'tap the water in her home: a crumb lands there and she swims to it; a tap on her pets her; a tap on the open sky sends her flying out'),
+        G('home-water-hold', 'home', 'hold', ['jelly-home.js', 'stream-ride.js'], 'hold the water in her home: she is pulled there and the stream ride starts from where she is'),
+        G('home-menu', 'home', 'double', ['jelly-home.js'], 'tap twice on her home (or with two fingers at once): the bubbles show or hide; they show for 10 s when Home opens'),
         G('theme-tap', 'home', 'tap', ['top-bar.js'], 'tap the moon/sun: day or night'),
         G('theme-triple', 'home', 'triple', ['top-bar.js', 'atmosphere.js'], 'tap the moon/sun three times: Day & night adjuster'),
         G('world-drag', 'home', 'drag', ['body-world-3d.js', 'home-stream.js', 'world-home.js', 'body-world-3d-scene.js'], 'drag the world: look around (on Home, Dec 7 2026: his home in 3D, all the way round and up and down)'),
         G('world-pinch', 'home', 'pinch', ['body-world-3d.js'], 'pinch: zoom in and out'),
-        G('pad-drag', 'home', 'drag', ['misty-pad.js'], 'drag the joystick: steer'),
-        G('pad-hold', 'home', 'hold', ['misty-pad.js', 'misty-turn.js'], 'hold the joystick middle: forward'),
-        G('pad-back', 'home', 'hold', ['misty-pad.js'], 'tap, then hold the joystick: backwards'),
-        G('pad-triple', 'home', 'triple', ['misty-pad.js', 'misty-flight.js'], 'tap the joystick three times: autopilot'),
-        G('energy-shot', 'home', 'double', ['body-world-3d.js', 'misty-pad.js'], 'hold the joystick and double-tap the world: shoot energy'),
         G('clean-tap', 'home', 'tap', ['clean-view.js'], 'tap the screen while flying: the buttons come back'),
         G('edge-push', 'home', 'push', ['misty-galaxy.js', 'misty-flight.js'], 'push Misty into the edge of her world: out into the galaxy'),
         G('galaxy-bubble', 'home', 'push', ['galaxy-bubbles.js'], 'fly into a glowing bubble: visit that world'),
@@ -551,9 +587,8 @@
         G('back-swipe', 'any', 'swipe', ['back-swipe.js', 'section-nav.js', 'companion.js'], 'swipe in from the left edge: back'),
         G('sheet-drag', 'any', 'drag', ['apple-ui.js', 'gap-view.js', 'people-directory.js', 'store-picks.js', 'companion.js'], 'drag a sheet\'s top bar down: close it'),
         G('cm-tabs', 'community', 'tap', ['community-rooms-ui.js'], 'tap Circle, Chat, For You, Ranking'),
-        G('fy-create', 'community', 'tap', ['index.html'], 'tap Create at the top of For You: the Studio opens (Nov 25 2026, card studio)'),
         G('cm-tab-order', 'community', 'hold', ['community-tab-order.js', 'bar-order.js'], 'hold a Community tab until it wiggles, slide it: new tab order (25 Nov 2026: the same hold works in the other tab bars, bar-order.js)'),
-        G('cm-name', 'community', 'tap', ['community-rooms-ui.js', 'community-me.js'], 'tap the Community name / your picture: rooms, profile, invite'),
+        G('cm-name', 'community', 'tap', ['community-rooms-ui.js', 'community-me.js'], 'tap the round profile button at the top right of Community: your profile and Settings'),
         G('cm-pan', 'community', 'drag', ['community-chat.js'], 'drag the galaxy: move around'),
         G('cm-zoom', 'community', 'pinch', ['community-chat.js'], 'pinch or double-tap the galaxy: zoom'),
         G('cm-hold', 'community', 'hold', ['community-chat.js'], 'hold a companion or a name: their person card'),
@@ -574,12 +609,11 @@
        either taught by a base card or listed here, so nothing is forgotten silently (tests/tutorial-gestures.test.cjs). */
     const SHORT_SKIP_WHY = 'not in the short base tour (Oct 25 2026, max 12 cards): found in place or shown by What\u2019s New';
     const SHORT_SKIPS = {};
-    ['mic-dictate', 'give-hand-swipe', 'ck-tab-order', 'misty-tap', 'misty-squish', 'misty-turn', 'ring-still', 'water-hold', 'theme-tap', 'theme-triple', 'world-drag', 'world-pinch', 'pad-hold', 'pad-back', 'energy-shot', 'clean-tap', 'galaxy-bubble', 'place-tap', 'world-inside', 'region-pal', 'arrival-x', 'tilt', 'sound-strings', 'scan-deep', 'fix-field', 'page-swipe', 'back-swipe', 'sheet-drag', 'cm-tab-order', 'cm-pan', 'cm-zoom', 'cm-hold', 'cm-room', 'cm-mic', 'cm-photo', 'cm-energy', 'aff-card', 'cook-swipe', 'foryou-swipe', 'visit-reply'].forEach(id => { SHORT_SKIPS[id] = SHORT_SKIP_WHY; });
+    ['mic-dictate', 'give-hand-swipe', 'ck-tab-order', 'misty-tap', 'misty-squish', 'misty-turn', 'ring-still', 'theme-tap', 'theme-triple', 'world-pinch', 'clean-tap', 'edge-push', 'galaxy-bubble', 'place-tap', 'world-inside', 'region-pal', 'arrival-x', 'tilt', 'sound-strings', 'scan-deep', 'fix-field', 'page-swipe', 'back-swipe', 'sheet-drag', 'cm-tab-order', 'cm-pan', 'cm-zoom', 'cm-hold', 'cm-room', 'cm-mic', 'cm-photo', 'cm-energy', 'aff-card', 'cook-swipe', 'foryou-swipe', 'visit-reply'].forEach(id => { SHORT_SKIPS[id] = SHORT_SKIP_WHY; });
     const GESTURE_EXEMPT = {
         'jelly-things.js': 'Her things at Home (10 Dec 2026): her pearl and her music shell are toys, found by playing. One finger on the pearl flicks it away and she brings it back; one finger on the shell rings a note; each answers at once under the finger, no reward, nothing to learn first, so no tour card',
         'jelly-talk.js': 'Her speech bubble at Home (9 Dec 2026; 10 Dec: the field is "Say something"): the bubble itself says "Tap to talk" under her line until you have said three things to her, and the one field that opens has its question above it and an example in it; no reward, found by reading the bubble, so no tour card',
-        'jelly-home.js': 'The aquarium Home (8 Dec 2026): the menu shows for 10 s on every open, then a line on Home itself says "Tap twice for the menu" until it was done three times (9 Dec); a long press pulls her into the stream ride, a tap on the open sky sends her flying out to it, a pinch on Home only zooms his home (9 Dec, night); one finger drops a crumb for her or pets her (no reward, found by touching). The tour keeps the menu shown while it runs, so its cards still point at the bubbles',
-        'stream-ride.js': 'The stream ride (6 Dec 2026): the hello card says a tap on the companion starts it; inside the ride one short hint at a time shows how to steer, jump, hold to fly fast, tap a planet to fly there, tap a stream to ride again and pinch out to see the whole galaxy, so no extra tour card',
+        'misty-pad.js': 'The joystick is hidden everywhere since 4 Dec 2026 (home-orbit-v2.css: #whPad, #whPadChip display none; its slot is the Studio bubble). Its code stays, nothing shows it, so its drag, hold, three taps and energy shot are no longer listed or taught (10 Dec 2026)',
         'home-doors.js': 'One tap on a Home bubble opens that bubble\'s own full-screen app (4 Dec 2026); the same tap the tour already teaches, no new gesture',
         'water-door.js': 'The Water door (4 Dec 2026): today\'s glasses, 10 sips / a glass / a bottle, undo and the last 7 days; three big buttons, no tour card needed',
         'sleep-door.js': 'The Sleep door sleep screen: hold anywhere for a second to wake up (4 Dec 2026); the dark screen itself says "Hold to wake up", no tour card needed',
@@ -638,7 +672,10 @@
        more than MAX_BASE cards (tests/tutorial-short.test.cjs) */
     const MAX_BASE = 12;
     function base() { return STEPS.filter(s => s.area !== 'new'); }
-    function plan(ctx) { const c = ctx || {}; return base().filter(s => !s.when || !!c[s.when]); }
+    /* 10 Dec 2026: when: '!name' = only when that condition is NOT true (the plain last card where Home has no aquarium), so a
+       context without the name (plan({})) keeps the card */
+    const whenOk = (w, c) => !w || (w.charAt(0) === '!' ? !c[w.slice(1)] : !!c[w]);
+    function plan(ctx) { const c = ctx || {}; return base().filter(s => whenOk(s.when, c)); }
     /* Skip: jump past the rest of this step's area */
     function skipIndex(list, i) { const a = list[i] && list[i].area; let j = i + 1; while (j < list.length && list[j].area === a) j++; return j; }
     function covered() { const m = {}; STEPS.forEach(s => (s.covers || []).forEach(f => { m[f] = s.id; })); Object.keys(NO_TUTORIAL).forEach(f => { if (!m[f]) m[f] = 'none'; }); return m; }
@@ -708,7 +745,11 @@
        Continue tutorial pill keep the step id in the account) continues on the card that took it over, not from the start. */
     const MOVED = { water: 'day', move: 'day', sleep: 'day' };
     function moved(id) { return (id && MOVED[id]) || id || ''; }
-    const api = { OFF, VERSION, MOVED, moved, AREAS, STEPS, MAX_BASE, base, SHORT_SKIPS, NO_TUTORIAL, GESTURES, GESTURE_EXEMPT, UI, text, fill, plan, skipIndex, covered, newsOk, tourOf, newsCard, unseenNews, tryMatch, taught, TRY_CUE, tryResume, kind, PRACTICE_HOW, LATER_MARK, INSTRUCTION };
+    /* 10 Dec 2026: the tour's last card is 'home' or 'done' depending on the Home it runs on; a tour left on the one continues on the
+       other when the Home changed in between (reduced motion switched, another phone) */
+    const LAST = ['home', 'done'];
+    function lastIn(list, id) { if (LAST.indexOf(id) < 0) return -1; for (let k = (list || []).length - 1; k >= 0; k--) if (LAST.indexOf(list[k].id) >= 0) return k; return -1; }
+    const api = { OFF, VERSION, MOVED, moved, LAST, lastIn, AREAS, STEPS, MAX_BASE, base, SHORT_SKIPS, NO_TUTORIAL, GESTURES, GESTURE_EXEMPT, UI, text, fill, plan, skipIndex, covered, newsOk, tourOf, newsCard, unseenNews, tryMatch, taught, TRY_CUE, tryResume, kind, PRACTICE_HOW, LATER_MARK, INSTRUCTION };
     if (typeof module === 'object' && module.exports) module.exports = api;
     if (root) root.LowiTutorialSteps = api;
 })(typeof window !== 'undefined' ? window : null);

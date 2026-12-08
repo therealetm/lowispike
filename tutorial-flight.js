@@ -21,8 +21,13 @@
     let run = null, pollT = 0, waitT = 0;
     const X = () => (W.LowiMistyExplore && W.LowiMistyExplore.X) || null;
     function emit(d) { try { W.dispatchEvent(new CustomEvent('lowi:first-flight', { detail: d })); } catch (e) { } }
+    /* 10 Dec 2026: Home is his stream home, drawn by the game's world (home-stream.js, jelly-home.js). This autopilot flies the old
+       bloodstream world with her old glass cell, which Home no longer shows: after the first finished tour the screen showed that
+       old world for 20 to 30 seconds (seen in Chromium, 390x844). On the stream Home there is no first flight; the tour's last card
+       shows her home and how the stream ride starts instead. */
+    const streamHome = () => { try { const hs = W.LowiHomeStream; return !!(hs && hs.wants && hs.wants()); } catch (e) { return false; } };
     function ready() {
-        return !!(W.LowiPad && W.LowiMistyFlight && X()) && H.classList.contains('wh-world-live') && !(W.LowiTutorial && W.LowiTutorial.isOn && W.LowiTutorial.isOn());
+        return !streamHome() && !!(W.LowiPad && W.LowiMistyFlight && X()) && H.classList.contains('wh-world-live') && !(W.LowiTutorial && W.LowiTutorial.isOn && W.LowiTutorial.isOn());
     }
     function tune() {
         const x = X(); if (!x) return null;
@@ -81,7 +86,7 @@
     }
     function maybe() {
         clearTimeout(waitT);
-        if (rec()) return;
+        if (rec() || streamHome()) return;
         if (!ready()) { waitT = setTimeout(maybe, 1500); return; }
         start('first-tour');
     }
@@ -89,5 +94,5 @@
         const d = (e && e.detail) || {};
         if (d.reason === 'finished' && !d.news) { clearTimeout(waitT); waitT = setTimeout(maybe, PLAN.AFTER); }
     });
-    W.LowiFirstFlight = { PLAN, KEY, rec, start, finish, handBack, state: () => (run ? { on: true, inside: run.inside, exDue: run.exDue, ph: run.ph.slice(), far: run.far, s: Math.round((Date.now() - run.t0) / 1000) } : { on: false, rec: rec() }) };
+    W.LowiFirstFlight = { PLAN, KEY, rec, streamHome, start, finish, handBack, state: () => (run ? { on: true, inside: run.inside, exDue: run.exDue, ph: run.ph.slice(), far: run.far, s: Math.round((Date.now() - run.t0) / 1000) } : { on: false, rec: rec() }) };
 })();

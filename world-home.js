@@ -267,9 +267,11 @@
             if (unit.textContent !== uv) unit.textContent = uv;
             /* Oct 24 (water model, HANDOFF-hydration.md): the bubble counts glasses like everything else about water (10 sips about
                half a glass, a bottle its own size in glasses), and its words say what a tap and a hold really do (the tile's "+1 glass" is the Today tile's own tap) */
-            { const al = m ? T('Water: ' + m[1] + ' of ' + m[2] + ' glasses. Tap for 10 sips, a glass or a bottle, hold to take the last one off',
-                'Wasser: ' + m[1] + ' von ' + m[2] + ' Gläsern. Tippen für 10 Schlucke, ein Glas oder eine Flasche, halten nimmt das Letzte zurück',
-                'Agua: ' + m[1] + ' de ' + m[2] + ' vasos. Toca para 10 sorbos, un vaso o una botella, mantén para quitar lo último') : (lab || sm) + '';
+            /* 10 Dec 2026: since 4 Dec a tap (and a slow press) opens the Water page; the hold that took the last entry off is gone
+               (checked in Chromium: the count stays). The label said both old things; it now says what the tap does. */
+            { const al = m ? T('Water: ' + m[1] + ' of ' + m[2] + ' glasses. Tap to open Water and log a drink',
+                'Wasser: ' + m[1] + ' von ' + m[2] + ' Gläsern. Tippen öffnet Wasser, dort trägst du ein Getränk ein',
+                'Agua: ' + m[1] + ' de ' + m[2] + ' vasos. Toca para abrir Agua y anotar una bebida') : (lab || sm) + '';
               if (wc.getAttribute('aria-label') !== al) wc.setAttribute('aria-label', al); }
         }
         const tb = hud.querySelector('.wh-todaybtn b'), ts = hud.querySelector('.wh-todaybtn small');
@@ -1298,8 +1300,12 @@
         W.addEventListener('lowi:gyro-state', e => { const d = e && e.detail; if (!d || d.state === 'off') { st.vrTip = null; return; }
             st.vrTip = { text: d.state === 'on' ? T('VR on · tilt your phone to look around', 'VR an · neig dein Handy zum Umsehen', 'RV activa · inclina el móvil para mirar') : d.text, until: Date.now() + 3200 };
             paintHint(); setTimeout(paintHint, 3300); });
-        W.addEventListener('lowi:misty-open', () => { if (homeActive()) openMisty('aura'); });
-        W.addEventListener('lowi:misty-pet', () => { if (homeActive()) pet(); });
+        /* 10 Dec 2026: in her aquarium (jelly-home.js) the old glass cell in the middle of the world is not shown, but its place still
+           answered: a long press on the water there opened her card on top of the stream ride that the same press starts (seen in
+           Chromium, 390x844). While the aquarium is on, that place takes no hold and no pet; her card opens from her bubble in the menu. */
+        const aquarium = () => { try { const J = W.LowiJellyHome; return !!(J && J.state && J.state().on); } catch (e) { return false; } };
+        W.addEventListener('lowi:misty-open', () => { if (homeActive() && !aquarium()) openMisty('aura'); });
+        W.addEventListener('lowi:misty-pet', () => { if (homeActive() && !aquarium()) pet(); });
         wireMistyHold();
         W.addEventListener('resize', layout);
         const mo = new MutationObserver(() => { clearTimeout(st.mt); st.mt = setTimeout(tick, 60); });

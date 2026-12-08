@@ -184,7 +184,8 @@
         if (bb && bb.textContent !== vt) bb.textContent = vt;
         b.classList.toggle('wm-full', v.q >= C.FULL);
         const aria = label() + ', ' + (v.level ? NAMES[v.level]() + ', ' + RANGES[v.level]() : (v.q >= C.FULL ? T('full today', 'heute voll', 'lleno hoy') : T('no steps logged today', 'heute keine Schritte eingetragen', 'hoy sin pasos anotados'))) + '. ' +
-            T('Tap to pick today\'s step range, long press for the Move page.', 'Tippen, um den Schrittbereich von heute zu wählen, lange drücken für die Bewegungsseite.', 'Toca para elegir el rango de pasos de hoy, mantén pulsado para la página Movimiento.');
+            /* 10 Dec 2026: one tap opens the gym since 1 Dec (no bloom, no long press); the label says that */
+            T('Tap to open the Workout Lab.', 'Tippen öffnet das Workout Lab.', 'Toca para abrir el Workout Lab.');
         if (b.getAttribute('aria-label') !== aria) b.setAttribute('aria-label', aria);
     }
 

@@ -727,6 +727,10 @@
         const el = e.target && e.target.closest && e.target.closest('[data-orbit="settings"]');
         if (!el || el.dataset.o8Adapter !== 'settings-sleep' || (e.button && e.button !== 0) || e.isPrimary === false) return;
         const intent = holdIntent('settings');
+        /* 10 Dec 2026: with no hold action (since 1 Dec 2026) a slow press is a tap. Nothing is armed, so the click that ends it opens
+           Community like every other bubble. Before, the hold still fired, did nothing and swallowed that click: a long press on
+           Community opened nothing at all (seen in Chromium; every other bubble opened its page). */
+        if (!intent) { holdCancel(); return; }
         holdCancel(); holdAt = { x: e.clientX, y: e.clientY }; holdEl = el; if (intent) holdCue(true);
         holdT = setTimeout(() => {
             holdT = 0; holdAt = null; holdCue(false); holdFired = true; swallowUntil = Date.now() + 60000;

@@ -209,6 +209,13 @@
         const l = line({ skill: form, words: parse(LS.get(KEY)), lang: lang(), last: S.last, recent: S.recent });
         return show(l, ms || readMs(l.text), plain) ? l : null;
     }
+    /* a line she is given: a scene with one of her things (jelly-things.js) says what she found. Same bubble, same voice, same
+       rules (awake and free in her aquarium); her own chatter waits until it is still again */
+    function tell(text, ms) {
+        const t = String(text == null ? '' : text).trim(); if (!t || S.form || !free(true)) return false;
+        const d = ms || readMs(t); if (!show({ text: t, syl: syl(t), ask: /\?\s*$/.test(t) }, d, true)) return false;
+        S.run = 0; S.nextAt = performance.now() + d + span(R.QUIET) * 1000; return true;
+    }
     /* it is still again from now: she starts after a few seconds, with a new run, lively */
     function quiet(now) { S.touchAt = now; S.run = 0; S.nextAt = now + span(R.QUIET) * 1000; }
     function tick() {
@@ -234,5 +241,5 @@
     for (const up of ['pointerup', 'pointercancel']) D.addEventListener(up, () => { if (S.down > 0) { S.down--; quiet(performance.now()); } }, true);
     D.addEventListener('visibilitychange', () => { S.down = 0; if (!D.hidden) quiet(performance.now()); }); /* back on the screen: lively again */
     W.addEventListener('lowi:aq-holo', e => { if (e.detail && e.detail.on) { hide(); closeForm(); } });
-    W.LowiJellyTalk = Object.assign({ say: () => !!speak(), teach, words: () => parse(LS.get(KEY)), open: openForm, state: () => ({ showing: !!S.until, form: !!S.form, count: S.count, last: S.last, run: S.run, next: Math.max(0, Math.round(S.nextAt - performance.now())), alone: Math.round((performance.now() - S.touchAt) / 1000) }) }, core);
+    W.LowiJellyTalk = Object.assign({ say: () => !!speak(), tell, teach, words: () => parse(LS.get(KEY)), open: openForm, state: () => ({ showing: !!S.until, form: !!S.form, count: S.count, last: S.last, run: S.run, next: Math.max(0, Math.round(S.nextAt - performance.now())), alone: Math.round((performance.now() - S.touchAt) / 1000) }) }, core);
 })();

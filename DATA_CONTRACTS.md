@@ -221,6 +221,7 @@ Home reads canonical XP, companion and fasting state through the existing bridge
 - `mealDup()`: the same food in a different slot today is not a duplicate; a log without a slot matches any slot.
 - `lowi:meal-logged` event detail carries `slot` ("" when none).
 - Words taught to the companion (9 Dec 2026, `jelly-talk.js`): `localStorage["lowi.jelly.words"]` = `[{w, n, t}]` (the word as typed and cleaned to letters, digits, spaces, apostrophe and hyphen, at most 24 characters; times taught; when), at most 40. `localStorage["lowi.jelly.taught"]` counts the first three teachings (the "Tap to teach a word" line). Device only, never uploaded, not in the cloud backup.
+- Her things at Home (10 Dec 2026, `jelly-things.js`): `localStorage["lowi.things.v1"]` = `{ v: 1, got: { pearl: "YYYY-MM-DD" }, met: { pearl: 1 }, n: { pearl: 12 } }` (the day a thing came, that she has found it, how often she fetched it). Only the ids in `IDS` are kept; anything else in the value is dropped on read. Device only, never uploaded, not in the cloud backup, no XP.
 - Snacks to buy: `localStorage["lowi.snackBuy.v1"]` = `[{id, n, at, got}]` (got = 0 while still to buy, else the time it was ticked). Device only.
 
 ## posts.meta.ai (25 Nov 2026)

@@ -36,6 +36,7 @@
         if (s.holo) return { mode: 'dock', left: 1e9 };
         if (s.food > 0) return { mode: 'eat', left: 12 };
         if (s.night && !(s.woke > 0)) return { mode: 'sleep', left: 30 };
+        if (s.play) return { mode: 'play', left: 1e9 };   /* 10 Dec: a scene with one of her things leads her (jelly-things.js) */
         if (s.mode === 'wander') return { mode: 'rest', left: 2.5 + rnd() * 4.5 };
         return { mode: 'wander', left: 5 + rnd() * 5 };
     }
@@ -115,6 +116,7 @@
         api: null, THREE: null, jelly: null, key: '', on: false, holo: false, holoT: 0,
         p: [0, 0, 0], h: [0, 1, 0], swim: { v: 0, ph: 0 }, mode: 'rest', left: 2, target: [0, 0.1, 0], woke: 0, greet: 0, noticed: false,
         food: [], nextFood: 18, hv: null, over: 0, layer: null, hint: null, hintT: 0, scale: 1, lastKeyT: 0, t: 0, spin: 0, face: 0,
+        props: [], play: null,   /* her things in the water and the scene that leads her to them (jelly-things.js) */
         out: { pos: null, vel: [0, 0, 0], h: [0, 1, 0], hid: [] }
     };
     const homeShown = () => { const t = D.getElementById('tab-home'); return !!(t && t.classList.contains('active') && S.api && S.api.ready && !(S.api.isOpen && S.api.isOpen())); };
@@ -147,7 +149,7 @@
     const toPx = (p, v) => [v.r.left + (p[0] / v.asp + 1) / 2 * v.r.width, v.r.top + (1 - p[1]) / 2 * v.r.height];
     const fromPx = (x, y, v) => [((x - v.r.left) / v.r.width * 2 - 1) * v.asp, 1 - (y - v.r.top) / v.r.height * 2, 0];
     const snd = (k, o) => { try { W.LowiJellyVoice && LowiJellyVoice.play(k, Object.assign({ form: S.jelly ? S.jelly.form : 0 }, o || {})); } catch (e) { } };
-    const SAY_SND = { '?': 'notice', '\u2665': 'pet', 'z': 'sleep' };
+    const SAY_SND = { '?': 'notice', '!': 'notice', '!?': 'notice', '\u2665': 'pet', 'z': 'sleep' };
     function say(ch) { if (SAY_SND[ch]) snd(SAY_SND[ch]); const L = layer(); if (!L) return; const v = view(), q = toPx(S.p, v), e = D.createElement('span'); e.className = 'aq-say'; e.textContent = ch; e.style.left = q[0] + 'px'; e.style.top = (q[1] - v.r.height * 0.13) + 'px'; L.appendChild(e); setTimeout(() => e.remove(), 2000); }
     function addFood(p, sink) { if (S.food.length >= K.FOOD_MAX) { const o = S.food.shift(); o.el.remove(); } const L = layer(); if (!L) return; const el = D.createElement('i'); el.className = 'aq-food'; L.appendChild(el); S.food.push({ p: [p[0], p[1], p[2] || 0], el, sink: sink || 0.012 }); }
     function showHint(on) { if (!S.hint) return; if (on) S.hint.textContent = tx('hint'); S.hint.classList.toggle('on', !!on); }
@@ -190,6 +192,12 @@
         orient(g, seenH(S.h), baseQ, S.spin + S.face);   /* 10 Dec: swimming into the picture her bell leans away from you (it leant towards you), and her front turns where she goes */
     }
 
+    /* a point of her water in the world, the way she is placed herself: { pos (world), hh: world units per half screen height there } */
+    function spot(p, out) {
+        const cam = S.api.camera, vw = view(), m = cam.projectionMatrix.elements, d = 6 * (1 + 0.35 * clamp(p[2], K.BOUNDS.z0, K.BOUNDS.z1));
+        out = out || new S.THREE.Vector3(); out.set(d * (p[0] / vw.asp + m[8]) / m[0], d * (p[1] + m[9]) / m[5], -d).applyMatrix4(cam.matrixWorld);
+        return { pos: out, hh: d / m[5] };
+    }
     /* where the ride takes her over: her place on the screen, and the height its sprite needs so that her body is drawn exactly as
        tall as Home draws it this frame (the ride draws her body 0.75 x sqrt(her height) of its sprite) */
     function rideFrom(vw) { const q = toPx(S.p, vw || view()), g = S.jelly.group, m = S.api.camera.projectionMatrix.elements; let px = K.TALL[S.jelly.form] * (vw || view()).r.height / 2 * farScale(S.p[2]);
@@ -216,13 +224,14 @@
                 const r = turnPoint(S.p, dy, dp, S.hv.tanY, hv.tanY, S.over); S.p = r.p; S.over = r.over;
                 if (S.pull) S.pull.p = turnPoint(S.pull.p, dy, dp, S.hv.tanY, hv.tanY, 0).p; else S.target = turnPoint(S.target, dy, dp, S.hv.tanY, hv.tanY, 0).p;
                 S.food.forEach(f => { f.p = turnPoint(f.p, dy, dp, S.hv.tanY, hv.tanY, 0).p; });
+                S.props.forEach(o => { if (o.p) o.p = turnPoint(o.p, dy, dp, S.hv.tanY, hv.tanY, 0).p; });
             }
         }
         S.hv = hv;
         if (S.pull && S.holo) S.pull = null;
         if (S.pull) { S.mode = 'pull'; S.left = 1; S.target = S.pull.p; S.pull.t += dt; }
-        else if (S.left <= 0 || (wantsDock && S.mode !== 'dock') || (!wantsDock && S.mode === 'dock') || (hasFood && S.mode !== 'eat' && S.mode !== 'dock') || (!hasFood && S.mode === 'eat')) {
-            const n = decide({ mode: S.mode, food: S.food.length, night, holo: S.holo, woke: S.woke });
+        else if (S.left <= 0 || (wantsDock && S.mode !== 'dock') || (!wantsDock && S.mode === 'dock') || (hasFood && S.mode !== 'eat' && S.mode !== 'dock') || (!hasFood && S.mode === 'eat') || (!!S.play !== (S.mode === 'play'))) {
+            const n = decide({ mode: S.mode, food: S.food.length, night, holo: S.holo, woke: S.woke, play: !!S.play });
             if (n.mode === 'eat' && S.mode !== 'eat' && !S.noticed) { S.noticed = true; say('?'); }
             if (n.mode !== 'eat') S.noticed = false;
             S.mode = n.mode; S.left = n.left;
@@ -234,9 +243,10 @@
         if (lost && !inView(S.target, vw.asp)) { S.mode = 'wander'; S.target = pickTarget(vw); S.left = 12; }
         let want = 0, sleep = 0;
         if (S.mode === 'dock') { const b = D.getElementById('spBubble'), r = b && b.getBoundingClientRect(); S.target = r && r.width ? fromPx(r.left + r.width / 2, r.top + r.height * 0.46, vw) : [0, 0, 0]; }
+        if (S.mode === 'play') { if (S.play) S.target = S.play.p.slice(); else S.left = 0; }
         if (S.mode === 'eat') { let best = null, bd = 1e9; S.food.forEach(f => { const dd = Math.hypot(f.p[0] - S.p[0], f.p[1] - S.p[1]); if (dd < bd) { bd = dd; best = f; } }); if (best) { S.target = [best.p[0], best.p[1], best.p[2]];
             if (bd < 0.1 && Math.abs(best.p[2] - S.p[2]) < 0.6) { best.el.remove(); S.food.splice(S.food.indexOf(best), 1); S.spin += 0.001; S.greet = 0.9; if (!S.food.length) say('♥'); else snd('eat'); try { navigator.vibrate && navigator.vibrate(6); } catch (e) { } } } }
-        const deep = S.mode === 'eat' || S.mode === 'pull', dz = S.target[2] - S.p[2];
+        const deep = S.mode === 'eat' || S.mode === 'pull' || S.mode === 'play', dz = S.target[2] - S.p[2];
         /* to a far crumb or a far pull her depth eases by itself; her heading stays mostly across the picture */
         const to = [S.target[0] - S.p[0], S.target[1] - S.p[1], deep ? dz * 0.1 : dz], dist = Math.hypot(to[0], to[1], to[2]);
         const p0 = S.p.slice();
@@ -244,19 +254,20 @@
         else if (S.p[2] > K.BOUNDS.z1) S.p[2] += (K.BOUNDS.z1 - S.p[2]) * Math.min(1, dt * 0.5);
         if (S.mode === 'wander') { want = lost ? 0.9 : 0.35; if (dist < 0.12) S.left = 0; }
         else if (S.mode === 'eat') want = 0.85;
+        else if (S.mode === 'play') want = S.play && dist > S.play.near ? S.play.want : S.p[1] < S.target[1] - 0.05 ? 0.18 : 0;   /* led to a thing; waiting by it she hovers as at rest */
         else if (S.mode === 'pull') want = 1;
         else if (S.mode === 'dock') want = 0;
         else if (S.mode === 'sleep') { want = dist > 0.2 ? 0.2 : 0; sleep = dist > 0.3 ? 0.3 : 1; }
         else want = S.p[1] < S.target[1] - 0.06 ? 0.18 : 0; /* rest: she lets herself sink, then catches herself */
         if (S.greet > 0) want = Math.max(want, 0.9);
-        const down = dist > 0.05 && to[1] / dist < -0.45; if (down && S.mode !== 'eat' && S.mode !== 'pull') want = 0;
+        const down = dist > 0.05 && to[1] / dist < -0.45; if (down && S.mode !== 'eat' && S.mode !== 'pull' && S.mode !== 'play') want = 0;
         const still = want === 0 || dist < 0.05;
         const desired = still ? [0, 1, 0] : [to[0] / dist, to[1] / dist, to[2] / dist];
         if (S.mode === 'rest' && !still) { desired[0] *= 0.3; desired[1] = 1; desired[2] *= 0.3; const l = Math.hypot(desired[0], desired[1], desired[2]); desired[0] /= l; desired[1] /= l; desired[2] /= l; }
         const before = S.h;
-        S.h = steer(S.h, desired, dt * (S.mode === 'pull' ? 5 : S.mode === 'eat' || S.greet > 0 ? 2.6 : 1.5));
+        S.h = steer(S.h, desired, dt * (S.mode === 'pull' ? 5 : S.mode === 'eat' || S.mode === 'play' || S.greet > 0 ? 2.6 : 1.5));
         const pulse = W.LowiCellJelly.swimStep(S.swim, dt, want);
-        const sp = S.swim.v * K.BODY * 1.5, sink = (S.mode === 'sleep' && dist < 0.2) || (S.mode === 'dock' && !down) ? 0 : down ? 0.16 : 0.035;
+        const sp = S.swim.v * K.BODY * 1.5, sink = (S.mode === 'sleep' && dist < 0.2) || (S.mode === 'dock' && !down) || (S.mode === 'play' && want > 0.2) ? 0 : down ? 0.16 : 0.035;
         S.p[0] += (S.h[0] * sp + (down ? clamp(to[0], -0.12, 0.12) : 0)) * dt; S.p[1] += (S.h[1] * sp - sink) * dt; S.p[2] += (S.h[2] * sp + (down ? clamp(to[2], -0.12, 0.12) : 0)) * dt;
         if (S.mode === 'dock' || (S.mode === 'sleep' && dist < 0.12)) { const k = Math.min(1, dt * (S.mode === 'dock' ? 3.2 : 2.5)); S.p[0] += to[0] * k; S.p[1] += to[1] * k; S.p[2] += to[2] * k; }
         if (S.mode === 'pull') { /* a long press pulls her there, faster the longer it lasts; there the stream takes her and the ride begins, from where she is */
@@ -286,6 +297,12 @@
         S.nextFood -= dt;
         if (S.nextFood <= 0 && !night && !S.holo) { S.nextFood = 26 + Math.random() * 22; const x0 = (Math.random() * 2 - 1) * (vw.asp - 0.3); for (let i = 0; i < 3; i++) addFood([x0 + (Math.random() - 0.5) * 0.3, 0.7 + Math.random() * 0.2, 0], 0.03); }
         for (let i = S.food.length - 1; i >= 0; i--) { const f = S.food[i]; f.p[1] -= f.sink * dt; f.p[0] += Math.sin(S.t * 0.8 + i) * 0.004 * dt * 6; if (f.p[1] < -0.9) { f.el.remove(); S.food.splice(i, 1); continue; } const q = toPx(f.p, vw); f.el.style.left = q[0] + 'px'; f.el.style.top = q[1] + 'px'; f.el.style.opacity = S.holo ? '0' : '1'; f.el.style.transform = 'scale(' + farScale(f.p[2]).toFixed(2) + ')'; }
+        if (S.props.length) {
+            if (H.classList.contains('lr-on') || H.classList.contains('lr-wait')) propsOff();   /* the ride has her, or takes her this very frame: it draws its own picture, her things wait out of sight */
+            else { const env = { dt, vw, holo: S.holo, night, awake: !(night && !(S.woke > 0)), food: S.food.length, pulled: !!S.pull, t: S.t, toPx, fromPx, farScale, spot,
+                her: { p: S.p, h: S.h, mode: S.mode, speed: sp, tall: K.TALL[S.jelly.form], form: S.jelly.form } };
+                for (const o of S.props) { try { o.tick(dt, env); } catch (e) { } } }
+        }
         if (S.mode === 'sleep' && dist < 0.2 && Math.floor(S.t / 4.5) !== Math.floor((S.t - dt) / 4.5)) say('z');
         if (S.holo && !tourOn() && now - S.holoT > K.HOLO_MS) { setHolo(false, 'idle'); S.hintT = now + 600; }
         if (tourOn() && !S.holo) setHolo(true, 'tour');
@@ -368,15 +385,16 @@
         if (!glass) { const mu = S.api.memU; glass = mu ? S.api.scene.children.find(g => g.isGroup && g.children.some(c => c.material && c.material.uniforms === mu)) || null : null; }
         if (glass && glass.visible !== show) glass.visible = show;
     }
+    function propsOff() { if (S.play) S.play = null; for (const o of S.props) { try { o.off && o.off(); } catch (e) { } } }
     function frame(dt) {
         if (!S.api || !S.api.ready || !S.api.scene) return;
         dt = clamp(dt > 1 ? dt / 1000 : dt, 0, 0.1);
         if (performance.now() - S.lastKeyT > 2000) { S.lastKeyT = performance.now(); try { ensureJelly(); } catch (e) { return; } }
         if (!S.jelly) return;
         if (S.jelly.group.parent !== S.api.scene) { S.api.scene.add(S.jelly.group); S.h = seenH(RD.h); S.scale = S.jelly.group.scale.x; }   /* back from the ride: the same body, as it was there */
-        if (follow(dt)) { S.jelly.group.visible = true; cellGlass(true); return; }
+        if (follow(dt)) { S.jelly.group.visible = true; cellGlass(true); propsOff(); return; }
         const home = homeShown();
-        setOn(home);
+        setOn(home); if (!home) propsOff();
         S.jelly.group.visible = home;
         cellGlass(!home || S.holo);
         if (home) live(dt);
@@ -413,6 +431,8 @@
         noHold(); const d = dn; dn = null; if (!d || !S.on || !S.jelly) return;
         if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 10 || e.timeStamp - d.t > 450) return;
         const tap = { x: e.clientX, y: e.clientY, t: e.timeStamp };
+        if (!S.holo && S.props.length) { const vw = view(), o = S.props.find(x => { try { return x.hit && x.hit(e.clientX, e.clientY, vw, toPx, farScale); } catch (z) { return false; } });
+            if (o) { lastTap = null; clearTimeout(crumbT); S.woke = 25; try { o.tap(e.clientX, e.clientY, vw, fromPx); } catch (z) { } try { navigator.vibrate && navigator.vibrate(8); } catch (z) { } return; } }
         if (dblTap(lastTap, tap)) { lastTap = null; clearTimeout(crumbT); setHolo(!S.holo, 'tap'); return; } /* tap twice: the menu comes or goes, no crumb */
         lastTap = tap; if (S.holo) return;
         crumbT = setTimeout(() => { /* wait a beat: the second finger of a two-finger tap must not drop a crumb */
@@ -446,7 +466,12 @@
         return true;
     }
     let tries = 0; (function retry() { if (boot() || ++tries > 120) return; setTimeout(retry, 500); })();
-    W.LowiJellyHome = Object.assign({ homeSpot, arrive, rideFrom: () => { try { return S.on && S.jelly && S.jelly.group.visible ? rideFrom() : null; } catch (e) { return null; } }, state: () => ({ body: S.jelly ? { s: S.jelly.group.scale.x, h: S.jelly.height, p: S.jelly.group.position.toArray(), q: S.jelly.group.quaternion.toArray() } : null, on: S.on, holo: S.holo, mode: S.mode, p: S.p.slice(), h: S.h.slice(), food: S.food.length, form: S.jelly ? S.jelly.form : -1, g: S.lastG || null, key: S.key, out: !!S.out.pos }), holo: setHolo, cheer: () => { S.greet = 1.1; S.woke = 25; },
+    W.LowiJellyHome = Object.assign({ homeSpot, arrive, rideFrom: () => { try { return S.on && S.jelly && S.jelly.group.visible ? rideFrom() : null; } catch (e) { return null; } }, state: () => ({ body: S.jelly ? { s: S.jelly.group.scale.x, h: S.jelly.height, p: S.jelly.group.position.toArray(), q: S.jelly.group.quaternion.toArray() } : null, on: S.on, holo: S.holo, mode: S.mode, p: S.p.slice(), h: S.h.slice(), food: S.food.length, play: !!S.play, props: S.props.length, form: S.jelly ? S.jelly.form : -1, g: S.lastG || null, key: S.key, out: !!S.out.pos }), holo: setHolo, cheer: () => { S.greet = 1.1; S.woke = 25; },
+        /* her things (jelly-things.js): props.add({ p, tick(dt, env), off(), hit(x, y, vw, toPx, farScale), tap(x, y, vw, fromPx) }) puts one in her water;
+           play({ to, want, near }) lets a scene lead her there (play(null) lets her go); mark('!') shows a mark over her; awake(s) wakes her at night and keeps her up s seconds */
+        props: { add: o => { if (o && typeof o.tick === 'function' && S.props.indexOf(o) < 0) S.props.push(o); return o; }, count: () => S.props.length },
+        play: o => { S.play = o && o.to ? { p: [+o.to[0] || 0, +o.to[1] || 0, +o.to[2] || 0], want: clamp(o.want == null ? 0.6 : +o.want, 0, 1), near: o.near > 0 ? +o.near : 0.08 } : null; },
+        mark: ch => { if (S.on && !S.holo && ['!', '?', '!?', '\u2665', '\u266a'].indexOf(ch) >= 0) say(ch); }, awake: s => { S.woke = Math.max(S.woke, +s || 25); if (S.mode === 'sleep') S.left = 0; },   /* woken for one of her things she gets up at once, not at the end of her nap */
         /* where she is on screen (jelly-talk.js puts her speech bubble above her): { x, y, h } in px, or null */
         px: () => { if (!S.on || !S.jelly || !S.api) return null; const vw = view(), q = toPx(S.p, vw); return { x: q[0], y: q[1], h: K.TALL[S.jelly.form] * vw.r.height / 2 * farScale(S.p[2]) }; },
         feed: p => addFood(p || [0.2, 0.3, 0], 0.012) }, core);

@@ -1,0 +1,256 @@
+/* jelly-things.js (10 Dec 2026, Emmanuel, on a small creator's channel he sent: "I want to recreate this channel but in our game ...
+   an app that also basically is a content machine by simply being open"): her first thing, a pearl of light. She finds it, plays
+   with it alone, and fetches it when you flick it. No reward, nothing leaves the phone. */
+const test = require('node:test'); const assert = require('node:assert'); const fs = require('fs'); const path = require('path'); const vm = require('vm');
+const G = require('../jelly-things.js'); const TALK = require('../jelly-talk.js'); const HOME = require('../jelly-home.js');
+const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+const rng = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
+const P = G.P;
+const fresh = (p, v) => ({ p: p || [0, 0.4, 0.12], v: v || [0, 0, 0], held: false, out: 0 });
+const run = (o, s, e) => { for (let t = 0; t < s; t += 1 / 60) G.stepPearl(o, 1 / 60, e || { asp: 0.46, inView: true }); return o; };
+
+test('what is kept is small and survives junk', () => {
+    assert.deepStrictEqual(G.parse('not json'), { v: 1, got: {}, met: {}, n: {} });
+    assert.deepStrictEqual(G.parse(null), { v: 1, got: {}, met: {}, n: {} });
+    assert.deepStrictEqual(G.parse(JSON.stringify({ got: { pearl: '2026-12-10', bomb: 'x' }, met: { pearl: 7, other: 1 }, n: { pearl: 12.7 }, xp: 500 })), { v: 1, got: { pearl: '2026-12-10' }, met: { pearl: 1 }, n: { pearl: 12 } });
+    assert.deepStrictEqual(G.parse(JSON.stringify({ got: { pearl: '<img>' }, met: { pearl: -1 }, n: { pearl: 1e99 } })).got, {}, 'a day is a day, nothing else');
+    assert.strictEqual(G.parse(JSON.stringify({ n: { pearl: 1e99 } })).n.pearl, 1e6);
+    assert.strictEqual(G.KEY, 'lowi.things.v1');
+});
+test('the pearl sinks slowly to where it rests and stays there', () => {
+    const o = run(fresh([0.1, 0.5, 0.12]), 40);
+    assert.ok(Math.abs(o.p[1] - P.REST_Y) < 0.03, 'rests at ' + o.p[1].toFixed(3));
+    assert.ok(Math.hypot(o.v[0], o.v[1], o.v[2]) < 0.02, 'and is still');
+    const a = fresh([0, 0.5, 0.12]); run(a, 1); assert.ok(a.p[1] < 0.5 && a.p[1] > 0.3, 'slowly: ' + a.p[1].toFixed(2));
+});
+test('pushed under, the water lifts it back; the bottom and the top of the picture send it back', () => {
+    const o = run(fresh([0, -0.6, 0.12]), 20); assert.ok(Math.abs(o.p[1] - P.REST_Y) < 0.04, 'lifted back: ' + o.p[1].toFixed(3));
+    const d = fresh([0, -0.5, 0.12], [0, -3, 0]); let low = 9; for (let i = 0; i < 240; i++) { G.stepPearl(d, 1 / 60, { asp: 0.46, inView: true }); low = Math.min(low, d.p[1]); }
+    assert.ok(low >= P.FLOOR - 1e-9, 'never under the floor: ' + low);
+    const u = fresh([0, 0.5, 0.12], [0, 3, 0]); let hi = -9; for (let i = 0; i < 240; i++) { G.stepPearl(u, 1 / 60, { asp: 0.46, inView: true }); hi = Math.max(hi, u.p[1]); }
+    assert.ok(hi <= P.TOP + 1e-9, 'never over the top: ' + hi);
+});
+test('the sides of the picture send it back softly, on a phone and on a wide screen', () => {
+    for (const asp of [0.46, 0.56, 1.6]) {
+        const o = fresh([0, 0, 0.12], [2.5, 0, 0]); let mx = 0, back = false;
+        for (let i = 0; i < 300; i++) { G.stepPearl(o, 1 / 60, { asp, inView: true }); mx = Math.max(mx, Math.abs(o.p[0])); if (o.v[0] < 0) back = true; }
+        assert.ok(mx <= asp - P.PAD + 1e-9, 'stays inside at ' + asp + ': ' + mx); assert.ok(back || asp > 1, 'and comes back');
+    }
+});
+test('while she carries it, it does not move by itself', () => {
+    const o = fresh([0.1, 0.2, 0.1], [1, 1, 1]); o.held = true; G.stepPearl(o, 0.03, { asp: 0.46, inView: true });
+    assert.deepStrictEqual(o.p, [0.1, 0.2, 0.1]); assert.deepStrictEqual(o.v, [0, 0, 0]);
+});
+test('you looked away: it waits, then drifts back in from the side it went out', () => {
+    const o = fresh([6, -0.4, 0.12]);
+    for (let i = 0; i < 60 * 2; i++) G.stepPearl(o, 1 / 60, { asp: 0.46, inView: false });
+    assert.ok(o.p[0] > 5.9, 'it stays in the world while you look round');
+    for (let i = 0; i < 60 * 12; i++) G.stepPearl(o, 1 / 60, { asp: 0.46, inView: Math.abs(o.p[0]) <= 0.46 + 0.25 });
+    assert.ok(o.p[0] > 0 && o.p[0] <= 0.46 - P.PAD + 1e-9, 'back in view on the right: ' + o.p[0].toFixed(2));
+});
+test('she swims into it: it is pushed along her way, harder the faster she is, and not twice in the same moment', () => {
+    const her = { p: [0, 0, 0.1], h: [1, 0, 0], tall: 0.34, speed: 0.3 };
+    const o = fresh([0.15, 0, 0.12]); assert.strictEqual(G.bump(o, her, 10), true);
+    assert.ok(o.v[0] > 0.3, 'along her way: ' + o.v[0].toFixed(2)); assert.ok(o.v[1] > 0, 'and a little up');
+    assert.strictEqual(G.bump(o, her, 10.2), false, 'not again at once'); assert.strictEqual(G.bump(o, her, 10.6), true, 'again after half a second');
+    const slow = fresh([0.15, 0, 0.12]), fast = fresh([0.15, 0, 0.12]);
+    G.bump(slow, Object.assign({}, her, { speed: 0.05 }), 1); G.bump(fast, Object.assign({}, her, { speed: 0.9 }), 1);
+    assert.ok(fast.v[0] > slow.v[0] * 1.8);
+    assert.strictEqual(G.bump(fresh([0.6, 0, 0.12]), her, 1), false, 'too far');
+    assert.strictEqual(G.bump(fresh([0.15, 0, 0.7]), her, 1), false, 'not at her depth');
+    const held = fresh([0.15, 0, 0.12]); held.held = true; assert.strictEqual(G.bump(held, her, 1), false, 'not while she carries it');
+    const big = { p: [0, 0, 0.1], h: [0, 1, 0], tall: 0.84, speed: 0.3 };
+    assert.strictEqual(G.bump(fresh([0, 0.4, 0.12]), big, 1), true, 'a grown one reaches further');
+    assert.strictEqual(G.bump(fresh([0, 0.4, 0.12]), her, 1), false);
+});
+test('your finger flicks it away from the touch, always a little upwards, always the same strength', () => {
+    const speed = o => Math.hypot(o.v[0], o.v[1]);
+    const l = G.flick(fresh(), [0.03, 0], rng(4)); assert.ok(l.v[0] > 0 && l.v[1] > 0, 'touched on its left: off to the right, and up');
+    const r = G.flick(fresh(), [-0.03, 0], rng(4)); assert.ok(r.v[0] < 0 && r.v[1] > 0);
+    const top = G.flick(fresh(), [0, -0.03], rng(4)); assert.ok(top.v[1] > 0, 'touched on top: still not straight down');
+    for (let s = 1; s < 30; s++) { const c = G.flick(fresh(), [0, 0], rng(s)); assert.ok(c.v[1] > 0.3, 'on its middle: up'); assert.ok(Math.abs(speed(c) - P.FLICK) < 1e-9); }
+    const h = fresh(); h.held = true; G.flick(h, [0.02, 0.02], rng(2)); assert.strictEqual(h.held, false, 'a flick takes it from her');
+});
+test('her first scene is finding it; after that never the same scene twice in a row', () => {
+    assert.strictEqual(G.nextScene({ met: {} }, '', rng(3)), 'discover');
+    assert.strictEqual(G.nextScene(null, 'chase', rng(3)), 'discover');
+    const st = { met: { pearl: 1 } }, seen = new Set(); let last = '';
+    const r = rng(11); for (let i = 0; i < 200; i++) { const s = G.nextScene(st, last, r); assert.notStrictEqual(s, last); assert.notStrictEqual(s, 'discover'); seen.add(s); last = s; }
+    assert.deepStrictEqual([...seen].sort(), ['carry', 'chase', 'nudge']);
+});
+test('her breaks: about a minute apart, longer the longer nobody touches the screen, never endless', () => {
+    assert.strictEqual(G.calm(0), 1); assert.strictEqual(G.calm(-5), 1); assert.ok(G.calm(150) > 1.9 && G.calm(150) < 2.1); assert.strictEqual(G.calm(1e6), G.T.CALM_MAX);
+    for (let s = 1; s < 40; s++) { const g = G.gap(0, rng(s)); assert.ok(g >= G.T.GAP[0] && g <= G.T.GAP[1]); const long = G.gap(9999, rng(s)); assert.ok(long <= G.T.GAP[1] * G.T.CALM_MAX && long >= G.T.GAP[0] * G.T.CALM_MAX); }
+    assert.ok(G.T.FIRST[1] <= 8, 'the first scene comes soon after the menu has gone');
+});
+test('small she speaks alien about it, with the feeling in the mark; grown she says a short sentence in EN, DE and ES', () => {
+    const o = { skill: 0, lang: 'de', rnd: rng(5), alien: TALK.alien };
+    assert.match(G.lineFor('discover', o), /^\p{Lu}\p{L}+\?$/u); assert.match(G.lineFor('moves', o), /^\p{Lu}\p{L}+ \p{L}+!\?$/u);
+    assert.match(G.lineFor('fetch', o), /^\p{Lu}\p{L}+!$/u); assert.match(G.lineFor('nudge', Object.assign({}, o, { skill: 1 })), /^\p{Lu}\p{L}+\.$/u);
+    for (const lang of ['en', 'de', 'es']) for (const kind of G.KINDS) {
+        const list = G.LINES[lang][kind]; assert.ok(list.length >= 2, lang + ' ' + kind);
+        for (const t of list) { assert.ok(Array.from(t).length <= 24, 'short: ' + t); assert.ok(!/[<>&]/.test(t)); }
+        const said = G.lineFor(kind, { skill: 3, lang, rnd: rng(7) }); assert.ok(list.includes(said));
+    }
+    assert.deepStrictEqual(Object.keys(G.LINES.de), Object.keys(G.LINES.en)); assert.deepStrictEqual(Object.keys(G.LINES.es), Object.keys(G.LINES.en));
+    assert.ok(G.LINES.en.moves.includes('Why does it move?') && G.LINES.de.moves.includes('Warum bewegt es sich?') && G.LINES.es.moves.includes('¿Por qué se mueve?'));
+    assert.strictEqual(G.lineFor('discover', { skill: 3, lang: 'xx', rnd: () => 0 }), G.LINES.en.discover[0], 'an unknown language falls back to English');
+});
+test('she does not say the same line again while she has another one', () => {
+    const r = rng(21); let recent = [];
+    for (let i = 0; i < 60; i++) { const t = G.lineFor('nudge', { skill: 2, lang: 'en', rnd: r, recent }); assert.ok(recent.indexOf(t) < 0 || recent.length >= G.LINES.en.nudge.length, t); recent.push(t); if (recent.length > 3) recent.shift(); }
+});
+test('no health talk, no guilt, no reward in her sentences', () => {
+    const all = ['en', 'de', 'es'].flatMap(l => G.KINDS.flatMap(k => G.LINES[l][k])).join(' ').toLowerCase();
+    for (const w of ['xp', 'point', 'punkt', 'punto', 'calor', 'kalor', 'fasting', 'fasten', 'ayun', 'gluc', 'gluk', 'sugar', 'zucker', 'azúcar', 'weight', 'gewicht', 'peso', 'must', 'musst', 'debes', 'sad', 'traurig', 'triste', 'alone', 'allein', 'sola'])
+        assert.ok(!new RegExp('(^|[^\\p{L}])' + w, 'u').test(all), w);
+});
+
+/* ---------- the whole thing in a made-up aquarium: she is led by the scene and swims where it sends her ---------- */
+function aquarium(o) {
+    o = o || {}; const store = Object.assign({}, o.store), lis = {}, marks = [], told = [], sounds = [], timers = []; let clock = 0, prop = null;
+    const her = { p: [0.05, 0.1, 0], h: [0, 1, 0], mode: 'rest', speed: 0, tall: o.tall || 0.34, form: o.form || 0 };
+    const st = { on: true, holo: false, awake: true, food: 0, pulled: false, play: null, woke: 0 };
+    const ctx2d = new Proxy({}, { get: (t, k) => k === 'createRadialGradient' ? () => ({ addColorStop() { } }) : (typeof k === 'string' && /^(fillStyle|strokeStyle|lineWidth|globalCompositeOperation)$/.test(k) ? undefined : () => { }), set: () => true });
+    const doc = { hidden: false, documentElement: { lang: o.lang || 'en', classList: { contains: c => (st.cls || '').split(' ').indexOf(c) >= 0 } }, createElement: () => ({ getContext: () => ctx2d, width: 0, height: 0 }), querySelector: () => null,
+        addEventListener: (t, f) => { (lis[t] = lis[t] || []).push(f); } };
+    const T3 = { SRGBColorSpace: 'srgb', CanvasTexture: function () { this.colorSpace = ''; }, SpriteMaterial: function (m) { Object.assign(this, m); },
+        Sprite: function (m) { this.material = m; this.userData = {}; this.visible = false; this.renderOrder = 0; this.scale = { k: 0, set(a) { this.k = a; } }; this.position = { x: 0, y: 0, z: 0 }; } };
+    const scene = { children: [], add(x) { this.children.push(x); } };
+    const win = { document: doc, LowiWorld3D: { THREE: T3, scene }, LowiLang: { get: () => o.lang || 'en' },
+        LowiCellJelly: { palette: () => ({ a: [0.7, 0.6, 1], b: [0.5, 0.9, 0.85], c: [1, 0.6, 0.9] }) }, LowiBirthCompanion: { get: () => ({ sign: 'pisces' }) },
+        LowiJellyVoice: { play: k => { sounds.push(k); return true; } },
+        LowiJellyTalk: { skill: TALK.skill, alien: TALK.alien, tell: t => { told.push({ t: clock, text: t }); return true; } },
+        LowiJellyHome: { state: () => ({ on: st.on, holo: st.holo, form: her.form }), props: { add: x => { prop = x; return x; }, count: () => 1 },
+            play: x => { st.play = x && x.to ? { p: x.to.slice(), want: x.want == null ? 0.6 : x.want, near: x.near || 0.08 } : null; }, mark: ch => marks.push({ t: clock, ch }), cheer() { marks.push({ t: clock, ch: 'cheer' }); }, awake: s => { st.woke = Math.max(st.woke, s); st.awake = true; st.wakes = (st.wakes | 0) + 1; } } };
+    const ctx = vm.createContext({ window: win, document: doc, localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } }, setTimeout: (f, ms) => { timers.push(f); }, console });
+    vm.runInContext('Math.random = __r;', Object.assign(ctx, { __r: rng(o.seed || 7) }));
+    vm.runInContext(read('jelly-things.js'), ctx);
+    const vw = { asp: o.asp || 0.46, r: { left: 0, top: 0, width: 390, height: 844 } };
+    const toPx = (p, v) => [v.r.left + (p[0] / v.asp + 1) / 2 * v.r.width, v.r.top + (1 - p[1]) / 2 * v.r.height];
+    const fromPx = (x, y, v) => [((x - v.r.left) / v.r.width * 2 - 1) * v.asp, 1 - (y - v.r.top) / v.r.height * 2, 0];
+    const env = () => ({ vw, holo: st.holo, night: !!st.night, awake: st.awake, food: st.food, pulled: st.pulled, t: clock, toPx, fromPx, farScale: () => 1, spot: (p, out) => { out.x = p[0]; out.y = p[1]; out.z = p[2]; return { pos: out, hh: 1 }; }, her });
+    /* she swims the way jelly-home leads her: towards the play target, as fast as it asks, her bell first */
+    function step(s) {
+        for (let t = 0; t < s; t += 1 / 30) {
+            const dt = 1 / 30; clock += dt;
+            if (st.play && !st.holo && st.awake && !st.food) {
+                her.mode = 'play'; const to = [st.play.p[0] - her.p[0], st.play.p[1] - her.p[1], st.play.p[2] - her.p[2]], d = Math.hypot(to[0], to[1]);
+                if (d > st.play.near && st.play.want > 0) { her.h = [to[0] / d, to[1] / d, 0]; her.speed = 0.15 + st.play.want * 0.5; const k = Math.min(d, her.speed * dt); her.p[0] += her.h[0] * k; her.p[1] += her.h[1] * k; } else her.speed = 0;
+                her.p[2] += to[2] * Math.min(1, dt * 1.5);
+            } else { her.mode = st.holo ? 'dock' : st.food ? 'eat' : !st.awake ? 'sleep' : 'rest'; her.speed = 0; }
+            prop.tick(dt, env());
+        }
+    }
+    const api = win.LowiJellyThings;
+    return { step, st, her, prop: () => prop, api, marks, told, sounds, store, scene, vw, toPx, fromPx, fire: (t, e) => (lis[t] || []).forEach(f => f(e)), now: () => clock, kept: () => JSON.parse(store['lowi.things.v1'] || '{}') };
+}
+test('the first time she is free, the pearl comes into her water, she notices it, asks, nudges it and is startled that it moves', () => {
+    const a = aquarium({ seed: 3 }); assert.ok(a.prop(), 'the pearl is one of her things (LowiJellyHome.props)');
+    a.step(2); assert.strictEqual(a.api.state().here, false, 'not before she has been free for a moment'); assert.strictEqual(a.api.state().shown, 0);
+    a.step(40); const s = a.api.state();
+    assert.strictEqual(s.met, 1); assert.strictEqual(s.here, true); assert.ok(s.shown > 0.9, 'it is drawn');
+    const ch = a.marks.map(m => m.ch); assert.deepStrictEqual(ch.filter(c => c !== 'cheer'), ['!', '!?', '♥'], 'her marks in order: ' + ch.join(' '));
+    assert.strictEqual(a.told.length, 2, 'two lines: what is it, and it moves');
+    assert.match(a.told[0].text, /\?$/); assert.match(a.told[1].text, /!\?$/);
+    assert.ok(a.told[0].t > a.marks[0].t && a.told[1].t > a.marks[1].t, 'the mark first, then her words');
+    assert.ok(s.bumps >= 2, 'she nudged it: ' + s.bumps); assert.ok(a.sounds.includes('drop') && a.sounds.includes('bump'));
+    assert.strictEqual(s.scene, '', 'and the scene is over'); assert.strictEqual(s.last, 'discover');
+    assert.deepStrictEqual(Object.keys(a.kept()).sort(), ['got', 'met', 'n', 'v']); assert.match(a.kept().got.pearl, /^\d{4}-\d{2}-\d{2}$/);
+    assert.ok(a.scene.children.length === 1 && a.scene.children[0].name === 'aq-pearl' && a.scene.children[0].userData.lwKeep && a.scene.children[0].userData.calmKeep, 'drawn in the world itself, kept through world travel and Calm');
+});
+test('grown she says it in words, in the language of the app', () => {
+    const a = aquarium({ seed: 3, form: 3, tall: 0.6, lang: 'de' }); a.step(45);
+    assert.ok(G.LINES.de.discover.includes(a.told[0].text), a.told[0].text); assert.ok(G.LINES.de.moves.includes(a.told[1].text), a.told[1].text);
+});
+test('after that she plays with it now and then, and takes longer breaks the longer she is left alone', () => {
+    const a = aquarium({ seed: 5, store: { 'lowi.things.v1': JSON.stringify({ v: 1, got: { pearl: '2026-12-09' }, met: { pearl: 1 }, n: {} }) } });
+    a.step(1); assert.strictEqual(a.api.state().here, true, 'she has it from the start'); assert.ok(a.api.state().shown > 0.9);
+    const seen = []; let cur = ''; const at = [];
+    for (let i = 0; i < 60 * 14; i++) { a.step(1); const s = a.api.state().scene; if (s && s !== cur) { seen.push(s); at.push(a.now()); } cur = s; }
+    assert.ok(seen.length >= 5 && seen.length <= 16, 'scenes in 14 minutes alone: ' + seen.length);
+    assert.ok(seen.indexOf('discover') < 0, 'she finds it only once'); for (let i = 1; i < seen.length; i++) assert.notStrictEqual(seen[i], seen[i - 1]);
+    assert.ok(at[0] <= 8, 'the first one soon: ' + at[0].toFixed(1));
+    const gaps = at.slice(1).map((t, i) => t - at[i]); assert.ok(Math.min(...gaps) >= 30, 'never crowded: ' + Math.min(...gaps).toFixed(0)); assert.ok(gaps[gaps.length - 1] > gaps[0], 'calmer later: ' + gaps.map(g => g.toFixed(0)).join(' '));
+    assert.ok(a.told.length >= 3, 'she says something about it'); assert.ok(a.api.state().bumps >= 3);
+});
+test('your finger on the pearl flicks it at once and she brings it back to where it was', () => {
+    const a = aquarium({ seed: 9, store: { 'lowi.things.v1': JSON.stringify({ v: 1, got: { pearl: '2026-12-09' }, met: { pearl: 1 }, n: {} }) } });
+    a.step(1.5); const p0 = a.api.state().p, q = a.toPx(p0, a.vw);
+    assert.strictEqual(a.prop().hit(q[0] + 10, q[1] - 12, a.vw, a.toPx, () => 1), true, 'a finger near it is on it (44 px and more)');
+    assert.strictEqual(a.prop().hit(q[0] + 80, q[1], a.vw, a.toPx, () => 1), false);
+    a.prop().tap(q[0] + 10, q[1], a.vw, a.fromPx);
+    const s1 = a.api.state(); assert.ok(Math.hypot(s1.v[0], s1.v[1]) > 0.9, 'it shoots off in the same instant'); assert.ok(s1.v[0] < 0, 'away from the finger');
+    assert.ok(a.sounds.includes('flick')); assert.strictEqual(a.st.woke, 25, 'and she is awake for it');
+    a.step(1); assert.strictEqual(a.api.state().scene, 'fetch'); assert.strictEqual(a.marks[0].ch, '!');
+    let held = false; for (let i = 0; i < 300 && a.api.state().scene; i++) { a.step(0.1); if (a.api.state().held) held = true; }
+    assert.ok(held, 'she carried it'); a.step(3);
+    const s2 = a.api.state(); assert.strictEqual(s2.fetched, 1); assert.strictEqual(a.kept().n.pearl, 1);
+    assert.ok(Math.hypot(s2.p[0] - p0[0], s2.p[1] - p0[1]) < 0.35, 'it is back near where it was: ' + s2.p.map(v => v.toFixed(2)));
+    assert.strictEqual(a.told.length, 1, 'the first time she says so'); assert.match(a.told[0].text, /!$/);
+    for (let n = 2; n <= 3; n++) { const t = a.api.state().p, z = a.toPx(t, a.vw); a.prop().tap(z[0], z[1], a.vw, a.fromPx); for (let i = 0; i < 400 && (a.api.state().scene || a.api.state().fetchIn > 0); i++) a.step(0.1); assert.strictEqual(a.api.state().fetched, n); }
+    assert.strictEqual(a.told.length, 1, 'not every time: a heart instead'); assert.ok(a.marks.filter(m => m.ch === '♥').length >= 2);
+});
+test('with the menu up, asleep, or with a crumb waiting, there is no scene; her own scene stops for your touch', () => {
+    const met = { 'lowi.things.v1': JSON.stringify({ v: 1, got: { pearl: '2026-12-09' }, met: { pearl: 1 }, n: {} }) };
+    const m = aquarium({ seed: 4, store: met }); m.st.holo = true; m.step(60); assert.strictEqual(m.api.state().scene, ''); assert.ok(m.api.state().shown < 0.05, 'the pearl fades with the menu, like her crumbs');
+    m.st.holo = false; m.step(8); assert.ok(m.api.state().shown > 0.9); assert.ok(m.api.state().scene || m.api.state().last, 'the menu went: she plays');
+    const n = aquarium({ seed: 4, store: met }); n.st.awake = false; n.step(120); assert.strictEqual(n.api.state().scene, ''); assert.strictEqual(n.marks.length, 0, 'at night she sleeps');
+    const f = aquarium({ seed: 4, store: met }); f.st.food = 2; f.step(60); assert.strictEqual(f.api.state().scene, '');
+    const t = aquarium({ seed: 6, store: met }); for (let i = 0; i < 200 && !t.api.state().scene; i++) t.step(0.1);
+    assert.ok(t.api.state().scene); t.fire('pointerdown', { clientX: 5, clientY: 5 }); assert.strictEqual(t.api.state().scene, '', 'a touch on the water: she stops her game for you');
+    assert.strictEqual(t.st.play, null, 'and is led nowhere'); t.step(10); assert.strictEqual(t.api.state().scene, '', 'the next scene waits');
+});
+test('at night a finger on the pearl wakes her: she gets up at once, brings it back, and stays up until she has', () => {
+    const a = aquarium({ seed: 9, store: { 'lowi.things.v1': JSON.stringify({ v: 1, got: { pearl: '2026-12-09' }, met: { pearl: 1 }, n: {} }) } });
+    a.st.night = true; a.st.awake = false; a.step(90); assert.strictEqual(a.api.state().scene, '', 'asleep: no game'); assert.ok(a.api.state().shown > 0.9, 'the pearl is there all night');
+    const q = a.toPx(a.api.state().p, a.vw); a.prop().tap(q[0], q[1], a.vw, a.fromPx);
+    assert.strictEqual(a.st.awake, true, 'the touch wakes her'); assert.strictEqual(a.st.woke, 25);
+    a.step(1); assert.strictEqual(a.api.state().scene, 'fetch'); const before = a.st.wakes;
+    for (let i = 0; i < 400 && a.api.state().scene; i++) a.step(0.1);
+    assert.ok(a.st.wakes > before + 10, 'she is kept up while she brings it back'); assert.strictEqual(a.api.state().fetched, 1);
+    const n = a.st.wakes; a.step(5); assert.strictEqual(a.st.wakes, n, 'and no longer: she may go back to sleep');
+    /* her aquarium: woken for a thing she gets up at once, not at the end of her nap */
+    assert.match(read('jelly-home.js'), /awake: s => \{ S\.woke = Math\.max\(S\.woke, \+s \|\| 25\); if \(S\.mode === 'sleep'\) S\.left = 0; \}/);
+});
+test('away from Home the pearl is not drawn and her scene is over', () => {
+    const a = aquarium({ seed: 6, store: { 'lowi.things.v1': JSON.stringify({ v: 1, got: { pearl: '2026-12-09' }, met: { pearl: 1 }, n: {} }) } });
+    for (let i = 0; i < 200 && !a.api.state().scene; i++) a.step(0.1);
+    a.prop().off(); assert.strictEqual(a.scene.children[0].visible, false); assert.strictEqual(a.api.state().scene, ''); assert.strictEqual(a.api.state().held, false);
+});
+test('the key P flicks it too', () => {
+    const a = aquarium({ seed: 8, store: { 'lowi.things.v1': JSON.stringify({ v: 1, got: { pearl: '2026-12-09' }, met: { pearl: 1 }, n: {} }) } });
+    a.step(1.5); a.fire('keydown', { key: 'p', target: { tagName: 'BODY' } }); assert.ok(Math.hypot(...a.api.state().v.slice(0, 2)) > 0.9);
+    const b = aquarium({ seed: 8, store: { 'lowi.things.v1': JSON.stringify({ v: 1, got: { pearl: '2026-12-09' }, met: { pearl: 1 }, n: {} }) } });
+    b.step(1.5); b.fire('keydown', { key: 'p', target: { tagName: 'INPUT' } }); assert.ok(Math.hypot(...b.api.state().v.slice(0, 2)) < 0.2, 'not while you type');
+    const c = aquarium({ seed: 8, store: { 'lowi.things.v1': JSON.stringify({ v: 1, got: { pearl: '2026-12-09' }, met: { pearl: 1 }, n: {} }) } });
+    c.step(1.5); c.st.cls = 'lr-on'; c.fire('keydown', { key: 'P', target: { tagName: 'BODY' } }); assert.ok(Math.hypot(...c.api.state().v.slice(0, 2)) < 0.2, 'not in the ride'); assert.ok(!c.sounds.includes('flick'));
+    c.st.cls = ''; c.prop().off(); c.fire('keydown', { key: 'p', target: { tagName: 'BODY' } }); assert.ok(!c.sounds.includes('flick'), 'not while the pearl is out of sight');
+});
+test('her aquarium leads her to it: a scene is a mode of its own, after food and sleep', () => {
+    assert.strictEqual(HOME.decide({ mode: 'rest', food: 0, play: true }).mode, 'play');
+    assert.strictEqual(HOME.decide({ mode: 'rest', food: 2, play: true }).mode, 'eat', 'a crumb first');
+    assert.strictEqual(HOME.decide({ mode: 'rest', food: 0, night: true, play: true }).mode, 'sleep', 'at night she sleeps');
+    assert.strictEqual(HOME.decide({ mode: 'rest', food: 0, night: true, woke: 20, play: true }).mode, 'play', 'unless you woke her');
+    assert.strictEqual(HOME.decide({ mode: 'rest', food: 0, holo: true, play: true }).mode, 'dock', 'the menu first');
+    assert.strictEqual(HOME.decide({ mode: 'play', food: 0 }).mode, 'wander', 'the scene is over: she swims on');
+});
+test('wired: loaded with her, cached offline, drawn by her aquarium, said in her bubble', () => {
+    const src = read('jelly-things.js'), home = read('jelly-home.js'), talk = read('jelly-talk.js');
+    assert.ok(read('apple-ui.js').includes("'jelly-home.js','jelly-voice.js','jelly-talk.js','jelly-things.js'"));
+    assert.ok(read('sw.js').includes('"jelly-things.js"'));
+    assert.match(home, /props: \{ add:/); assert.match(home, /play: o => \{/); assert.match(home, /mark: ch => \{/);
+    assert.match(home, /for \(const o of S\.props\) \{ try \{ o\.tick\(dt, env\)/, 'one call a frame, after she is placed');
+    assert.match(home, /S\.props\.forEach\(o => \{ if \(o\.p\) o\.p = turnPoint\(/, 'you look round: her things stay where they are in the world');
+    assert.match(home, /function propsOff\(\)/); assert.match(home, /if \(H\.classList\.contains\('lr-on'\) \|\| H\.classList\.contains\('lr-wait'\)\) propsOff\(\);/, 'the ride takes her: her things are out of sight in that very frame'); assert.match(home, /o\.tap\(e\.clientX, e\.clientY, vw, fromPx\)/, 'a finger on a thing answers at once, before the crumb and its wait');
+    assert.match(talk, /function tell\(text, ms\)/); assert.match(talk, /W\.LowiJellyTalk = Object\.assign\(\{ say: \(\) => !!speak\(\), tell, teach,/);
+    assert.match(src, /lwKeep = true/); assert.match(src, /depthTest: false/);
+    for (const k of ['bump', 'flick']) assert.ok(require('../jelly-voice.js').KINDS.includes(k), k);
+});
+test('no reward, nothing leaves the phone, nothing but her own bubble writes text', () => {
+    const src = read('jelly-things.js');
+    assert.ok(!/addXP|addXp|awardXp|LowiXP|ledger|S\.xp|xp-tap|care-sent/.test(src), 'taps never pay');
+    assert.ok(!/fetch\(|XMLHttpRequest|sendBeacon|supabase|WebSocket|navigator\.share/.test(src), 'nothing is sent');
+    assert.ok(!/innerHTML|insertAdjacentHTML|document\.write/.test(src), 'no markup from data');
+    assert.deepStrictEqual([...new Set(src.match(/'lowi[.\w]+'/g))], ["'lowi.things.v1'"], 'one key of its own');
+});

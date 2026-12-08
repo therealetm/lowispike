@@ -2,6 +2,7 @@
    had sounds. That's what made it viral.")
    Her small voice and the water's sounds at Home, made live with Web Audio (no files, nothing to download):
    - drop: a crumb lands in the water (a soft plip); notice: her "?" (two rising notes); eat: two small blips; pet: a happy trill;
+     bump: she nudges one of her things (a small glassy tock); flick: you flick her pearl (a quick rising ping) (10 Dec, jelly-things.js);
      pull: a long rising breath while she is pulled to the stream; sleep: a low, quiet sigh; talk: one short note per syllable of
      what she says (jelly-talk.js), the last one rising when she asks.
    - her voice is higher while she is small and lower as she grows (her six forms), always on one pentatonic scale (A = 432 Hz, the
@@ -13,7 +14,7 @@
    No words, no reward, no health claims. Pure helpers (the notes) are tested in tests/jelly-voice.test.cjs. */
 (function () {
     'use strict';
-    const MAX_HZ = 3000, A4 = 432, PENTA = [0, 2, 4, 7, 9], KINDS = ['drop', 'notice', 'eat', 'pet', 'pull', 'sleep', 'talk'];
+    const MAX_HZ = 3000, A4 = 432, PENTA = [0, 2, 4, 7, 9], KINDS = ['drop', 'notice', 'eat', 'pet', 'pull', 'sleep', 'talk', 'bump', 'flick'];
     const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
     /* the i-th step of the pentatonic ladder from A4 (i may be negative) */
     function step(i) { i = Math.round(i); const o = Math.floor(i / 5), k = ((i % 5) + 5) % 5; return Math.min(MAX_HZ, +(A4 * Math.pow(2, (12 * o + PENTA[k]) / 12)).toFixed(2)); }
@@ -29,6 +30,8 @@
         else if (kind === 'pet') { [0, 2, 4].forEach((s, i) => add(step(b + s), step(b + s + (i === 2 ? 1 : 0)), i * 0.11, i === 2 ? 0.22 : 0.09, 0.42)); }
         else if (kind === 'pull') add(step(b - 6), step(b + 1), 0, 0.9, 0.3);
         else if (kind === 'sleep') add(step(b - 5), step(b - 7), 0, 0.7, 0.14);
+        else if (kind === 'bump') add(step(b + 3), step(b + 1), 0, 0.07, 0.3);                       /* she nudges one of her things: a small glassy tock */
+        else if (kind === 'flick') { add(step(b + 1), step(b + 5), 0, 0.09, 0.36); add(step(b + 6), step(b + 4), 0.07, 0.12, 0.26); }   /* you flick her pearl: a quick rising ping */
         else if (kind === 'talk') {
             n = clamp(n | 0 || 2, 1, 7); let t = 0, s = b;
             for (let i = 0; i < n; i++) {

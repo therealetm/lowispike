@@ -295,12 +295,15 @@
       '<button type="submit" class="sc-go" aria-label="' + esc(t('send')) + '"><svg class="sc-i-go" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg>' +
       '<svg class="sc-i-mic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button></form>' +
       '<div class="sc-tips" role="group"></div><div class="sc-rem"></div>';
-    var d = {kind: kind, el: el, api: null, say: '', mine: '', ask: null, wait: '', busy: false, undo: null, rem: '', open: remOpen(), stuck: false, io: null, top: 1, rec: null, noMic: false};
+    var d = {kind: kind, el: el, api: null, say: '', mine: '', ask: null, wait: '', busy: false, undo: null, rem: '', open: remOpen(), stuck: false, mini: false, focus: false, ft: 0, io: null, top: 1, rec: null, noMic: false};
     d.mark = D.createElement('i'); d.mark.className = 'sc-mark'; d.mark.setAttribute('aria-hidden', 'true');   /* where the dock rests on the page (see fit) */
     d.ta = el.querySelector('textarea'); d.form = el.querySelector('form');
     var grow = function () { d.ta.style.height = 'auto'; d.ta.style.height = Math.min(120, d.ta.scrollHeight) + 'px'; };
     d.grow = grow; d.ta.addEventListener('input', function () { grow(); goPaint(d); });
     d.ta.addEventListener('focus', function () { hush(d); });   /* tapping into the line ends listening; what was heard stays to be changed */
+    /* in the line, the ready-made asks are in reach again (see fit); leaving it waits a moment, so a tap on one of them still lands */
+    el.addEventListener('focusin', function () { clearTimeout(d.ft); d.focus = true; fit(d); });
+    el.addEventListener('focusout', function () { clearTimeout(d.ft); d.ft = setTimeout(function () { d.focus = !!(D.activeElement && el.contains(D.activeElement)); fit(d); }, 300); });
     d.ta.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(d); } });
     d.form.addEventListener('submit', function (e) { e.preventDefault(); if (micMode(d)) return listen(d); send(d); });
     el.addEventListener('click', function (e) {
@@ -360,7 +363,7 @@
       var host = d.el.nextElementSibling, g = host && host.querySelector('.vm-grid'); if (!g) return;
       var dr = d.el.getBoundingClientRect(), gr = g.getBoundingClientRect(), vh = W.innerHeight || 800;
       if (gr.top >= dr.bottom - 4 && gr.top < vh * 0.55) return;   /* already in view under the dock */
-      var small = d.stuck ? 0 : d.el.querySelector('.sc-tips').getBoundingClientRect().height;   /* the dock is smaller once it holds on to the top */
+      var small = d.mini ? 0 : d.el.querySelector('.sc-tips').getBoundingClientRect().height;   /* the dock is smaller once it holds on to the top */
       var topPad = parseFloat(W.getComputedStyle(d.el).top) || 0, y = gr.top + (W.pageYOffset || 0) - (dr.height - small) - topPad - 10;
       var calm = W.matchMedia && W.matchMedia('(prefers-reduced-motion: reduce)').matches;
       W.scrollTo({top: Math.max(0, y), behavior: calm ? 'auto' : 'smooth'});
@@ -402,12 +405,12 @@
     var p; try { p = d.api.run(it); } catch (e) { p = Promise.reject(e); }
     Promise.resolve(p).then(done, function (e) { answer(d, t('rFail', {s: String(e && e.message || e || '').slice(0, 120)}), null); });
   }
-  /* While you scroll through the videos the dock holds on to the top of the screen and grows small: the ready-made asks step aside
-     (they are back at the top of the page), so more of the videos stays in view. The room they took is kept as empty space under the
-     dock, so nothing on the page jumps when it happens. */
-  function fit(d, stuck) {
-    stuck = !!stuck; if (d.stuck === stuck) return; d.stuck = stuck; var tips = d.el.querySelector('.sc-tips');
-    if (stuck) { var h = tips.getBoundingClientRect().height; d.el.classList.add('mini'); d.el.style.marginBottom = Math.round(8 + h) + 'px'; }
+  /* While you scroll through the videos the dock holds on to the top of the screen and grows small: the ready-made asks step aside, so
+     more of the videos stays in view. They are back the moment you tap into the line (and at the top of the page). The room they took
+     is kept as empty space under the dock, so nothing on the page jumps when it happens. */
+  function fit(d) {
+    var mini = !!(d.stuck && !d.focus); if (d.mini === mini) return; d.mini = mini; var tips = d.el.querySelector('.sc-tips');
+    if (mini) { var h = tips.getBoundingClientRect().height; d.el.classList.add('mini'); d.el.style.marginBottom = Math.round(8 + h) + 'px'; }
     else { d.el.classList.remove('mini'); d.el.style.marginBottom = ''; }
   }
   /* stuck = the place where the dock rests on the page (its mark) has scrolled above the line the dock holds on to */
@@ -415,12 +418,12 @@
   function watch(d) {
     d.top = (parseFloat(W.getComputedStyle(d.el).top) || 0) + 1;
     if (d.io || !W.IntersectionObserver) return;
-    try { d.io = new W.IntersectionObserver(function () { fit(d, stuckNow(d)); }, {rootMargin: '-' + Math.ceil(d.top) + 'px 0px 0px 0px', threshold: 0}); d.io.observe(d.mark); } catch (e) { }
+    try { d.io = new W.IntersectionObserver(function () { d.stuck = stuckNow(d); fit(d); }, {rootMargin: '-' + Math.ceil(d.top) + 'px 0px 0px 0px', threshold: 0}); d.io.observe(d.mark); } catch (e) { }
   }
   /* a screen takes its place: the dock sits right above the screen's own box and is never drawn again by it (the line being typed stays) */
   function place(kind, host, api) {
     var d = DOCKS[kind] || (DOCKS[kind] = build(kind)); d.api = api;
-    if (host && host.parentNode && d.el.nextElementSibling !== host) { host.parentNode.insertBefore(d.el, host); host.parentNode.insertBefore(d.mark, d.el); watch(d); fit(d, stuckNow(d)); }
+    if (host && host.parentNode && d.el.nextElementSibling !== host) { host.parentNode.insertBefore(d.el, host); host.parentNode.insertBefore(d.mark, d.el); watch(d); d.stuck = stuckNow(d); fit(d); }
     paint(d); return d.el;
   }
   /* the screen's remote lives under the speaking bubble; drawn again only when it changed */

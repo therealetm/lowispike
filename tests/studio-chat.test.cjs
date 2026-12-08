@@ -201,8 +201,10 @@ test('one dock for both screens: placed above the screen\'s own box, the remote 
 test('the dock holds on to the top while you scroll, grows small there, and nothing on the page jumps', () => {
   assert.match(page, /\.sc-dock\{position:sticky;top:calc\(env\(safe-area-inset-top,0px\) \+ 6px\);z-index:6;/);
   assert.match(page, /\.sc-dock\.mini \.sc-tips\{display:none\}/);
-  assert.match(chat, /if \(stuck\) \{ var h = tips\.getBoundingClientRect\(\)\.height; d\.el\.classList\.add\('mini'\); d\.el\.style\.marginBottom = Math\.round\(8 \+ h\) \+ 'px'; \}/, 'the room the asks took stays as empty space');
-  assert.match(chat, /new W\.IntersectionObserver\(function \(\) \{ fit\(d, stuckNow\(d\)\); \}/);
+  assert.match(chat, /if \(mini\) \{ var h = tips\.getBoundingClientRect\(\)\.height; d\.el\.classList\.add\('mini'\); d\.el\.style\.marginBottom = Math\.round\(8 \+ h\) \+ 'px'; \}/, 'the room the asks took stays as empty space');
+  assert.match(chat, /new W\.IntersectionObserver\(function \(\) \{ d\.stuck = stuckNow\(d\); fit\(d\); \}/);
+  assert.match(chat, /var mini = !!\(d\.stuck && !d\.focus\);/, 'a tap into the line brings the ready-made asks back');
+  assert.match(chat, /el\.addEventListener\('focusout', function \(\) \{ clearTimeout\(d\.ft\); d\.ft = setTimeout\(function \(\) \{ d\.focus = !!\(D\.activeElement && el\.contains\(D\.activeElement\)\); fit\(d\); \}, 300\); \}\);/, 'leaving the line waits a moment, so a tap on an ask still lands');
   assert.match(chat, /behavior: calm \? 'auto' : 'smooth'/, 'reduced motion: no smooth scrolling'); assert.match(page, /@media \(prefers-reduced-motion:reduce\)\{\.sc-bot\.on\{animation:none\}\.sc-dock\.hear \.sc-in textarea\{animation:none\}\}/);
   /* the action bar (New texts | Make / Save) is laid out last, so it stays at the bottom of the screen while the videos scroll */
   assert.match(page, /\.vm-prof > \.vm-acts:not\(\.vm-st-acts\),\.sp-prof > \.sp-acts\{order:99\}/);

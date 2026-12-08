@@ -112,3 +112,13 @@ Emmanuel: "this section, which we're going to have to clean up because I feel li
 - **Acceptance:** the log shows the look before (`limiter_refused_non_members` true is the bug, seen live), no SQL error, the look after with every answer true except `open_now` (false), and `HTTP 20x` for `member` and `studio-ai`. In the Studio the owner's Members panel shows the switch without the "Not ready yet" line; flipping it changes "Members · locked" to "Members · open" and back.
 - **Evidence required:** the deploy log; the panel on the live site as the owner. Then update the status paragraph in `DECISIONS.md` (10 Dec 2026 entry) and set this ticket to done.
 - **Rollback:** list `supabase/proposals/studio_members_20261203.sql` and `supabase/proposals/studio_tighten_20261203.sql` in `tx-sql.txt` and deploy `member` and `studio-ai` from commit 6b1c4a30. That brings back the state of 3 Dec, including the bug.
+
+## LS-STUDIO-CHAT-AI — Let the AI understand what is said to the Studio chat (8 Dec 2026)
+
+- **Status:** ready to build, ships with the next server update (see LS-STUDIO-LOCK-SERVER: server deploys wait for the owner's go)
+- **Depends on:** LS-STUDIO-LOCK-SERVER (one deploy for both)
+- **User-visible outcome:** the Studio chat also understands sentences its on-phone patterns do not (today those are asked about with buttons, or taken as a wish for new texts). Same answers, same Undo.
+- **Files in scope:** `supabase/functions/studio-ai/index.ts` (a new action `chat`: the message, the names of the playlists and styles, the number and length of the B-rolls in; one intent in the shape `StudioChatCore.parse` returns out, validated field by field on the server and again on the phone; counted against the person's daily `captions` limit), `studio/chat.js` (ask the server only when `parse` found nothing or asked `'line'`; fall back to today's behaviour on any error), `tests/studio-chat.test.cjs`, `tests/studio-lock.test.cjs`.
+- **Explicitly out of scope:** letting the AI act on its own (it only returns an intent; the phone does the work and keeps Undo), a chat history, any new stored data.
+- **Acceptance:** ten free sentences the patterns miss (in EN/DE/ES) come back as the right intent in the function's test; a made-up field or an out-of-range number from the AI is dropped; with the function failing the chat behaves exactly as today.
+- **Evidence required:** the function's tests, the deploy log, three sentences tried on the live site.

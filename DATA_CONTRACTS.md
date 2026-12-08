@@ -226,6 +226,14 @@ Home reads canonical XP, companion and fasting state through the existing bridge
 ## posts.meta.ai (25 Nov 2026)
 Written by lowi-ai `fyfill` (service role) the first time anyone taps ✨ Words on a For You TikTok/YouTube post: `{transcript, onscreen, sum, video, t}` (transcript/onscreen in the video's language, `sum` 2–4 English sentences, `video` false when only the caption could be read). Read by fy-ai.js (shows it) and by lowi-ai `ask` (anonymous community notes for the companion, with public-room chat meals: `messages.meal` where `room = 'all'`, dish and verdict only).
 
+## Studio: Clip, Spoken and the chat on this phone (10 Dec 2026)
+
+- `localStorage['lowi.vm.v1']` (Clip, this phone only): `{sel, pl, lang, sess, cuts, used, pref, title}`. `pl` is what the texts learn from: `''` = the account's ⭐ Inspo, a playlist id, or `'*'` = the whole Swipe file (10 Dec 2026). `cuts[rollId]` are that B-roll's parts `{start, end, sec, style, text, x, y, size, look, …}`; a B-roll kept whole is one part from 0 to its end (at most 120 s), a custom cut has parts of 3 to 60 s. Old stored cuts stay valid.
+- The account's `spPl` (Spoken, in the Studio's own account record) takes the same three kinds of value; `'*'` is not a playlist that went missing.
+- `localStorage['lowi.studio.chat.remote']`: `'0'` = the remote under the chat is folded away, anything else = open. This phone only.
+- The chat keeps no history and sends nothing to the server. Its Undo lives in memory until the next ask or a reload.
+- What the chat adds to the Studio AI requests (no new action, no new field): the `bio` of `captions` and `spoken` may start with "TODAY'S REQUEST, in my own words …" or "TODAY'S JOB … remix ONE text … <<< the pasted text >>>", cut to the 3000 characters the server takes; `lang` is the language of a pasted text for a remix; `clips[].sec` stays within 3 to 60 (a whole part longer than 21 s asks for a 13 s text).
+
 ## Studio membership and the payment lock (3 Dec and 10 Dec 2026)
 
 - A member is: `app_metadata.lowi_member_grant = true` (the owner let them in), or `app_metadata.lowi_member_until` in the future (paid; written by the `member` function from Stripe), or the owner (`public.app_admins`), or, while the payment lock is off, every signed-in person whose session is not a guest session (`is_anonymous`).

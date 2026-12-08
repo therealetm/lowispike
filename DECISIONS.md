@@ -2410,3 +2410,15 @@ The workout player and Mirror mode that open from the gym take the same colours.
 **The ride shows the same body (9 Dec, later):** `stream-ride.js` calls `LowiRideBody` (jelly-home.js) just before it draws her layer; the 3D cell jelly sits exactly where the painted sprite was (the sprite keeps its place, size and touch area but is not drawn), bell towards where she rides, arms trailing, leaning into turns. Cards and her room still show the painted portrait.
 
 **Still open from the same message:** Home has no sounds; she does not talk yet (speech bubbles in "alien learning your language", learning from your words).
+
+## 9 Dec 2026 (later): she has a voice at Home, and says a line by herself now and then
+
+**Context:** Emmanuel: "And there are no sounds ... the main pages had sounds. That's what made it viral ... Sometimes the companion will just randomly talk like the viral video. So there will be a speech bubble ... in the lower level the talking is more like an alien trying to learn English or your native language ... as you talk to it, it learns from your words and mirrors your words ... I don't want to add random buttons into my interface ... a 80-year-old grandma ... will still be able to use it."
+
+**Decision:**
+- **Sounds** (`jelly-voice.js`, made live, no files): a plip when a crumb lands, two rising notes for her "?", blips when she eats, a trill when petted, a rising breath when a long press pulls her, a quiet sigh asleep, and one note per syllable when she speaks. Higher while she is small, lower as she grows. Same comfort rules as the ride (nothing above 3 kHz, quiet, no beeps). Follows Settings > Game sounds; silent in the ride (it has its own sound) and before the first touch (iOS).
+- **She talks** (`jelly-talk.js`): in her aquarium, awake and free, she says a short line in a speech bubble above her: first after about half a minute, then every one to two minutes, at most 8 times a visit; never at night, in the menu, in the ride, in the tour or over a sheet, never the same line twice in a row. Puffcell speaks alien and breaks your words ("wa... wat-er?"); Jellybud says them clean; from Bloomedusa on, short fixed sentences in EN/DE/ES with your word in them.
+- **You teach her:** no new button. Tapping her speech bubble opens one field ("Teach a word"); she mirrors the word at once and keeps it. At most 40 words, cleaned to letters, digits, spaces, apostrophe and hyphen, 24 characters; on this phone only, never uploaded, no XP.
+- This is the one exception to "companion speech is event-driven" (AGENTS.md is marked).
+
+**Not done yet (his open thoughts in the same message):** linking her to the food or creator knowledge ("uploading knowledge"), and talking to her by voice. She does not answer questions; she only learns and mirrors words.

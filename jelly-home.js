@@ -112,7 +112,9 @@
     const view = () => { const cv = S.api.renderer.domElement, r = cv.getBoundingClientRect(); return { r, asp: r.width / Math.max(1, r.height) }; };
     const toPx = (p, v) => [v.r.left + (p[0] / v.asp + 1) / 2 * v.r.width, v.r.top + (1 - p[1]) / 2 * v.r.height];
     const fromPx = (x, y, v) => [((x - v.r.left) / v.r.width * 2 - 1) * v.asp, 1 - (y - v.r.top) / v.r.height * 2, 0];
-    function say(ch) { const L = layer(); if (!L) return; const v = view(), q = toPx(S.p, v), e = D.createElement('span'); e.className = 'aq-say'; e.textContent = ch; e.style.left = q[0] + 'px'; e.style.top = (q[1] - v.r.height * 0.13) + 'px'; L.appendChild(e); setTimeout(() => e.remove(), 2000); }
+    const snd = (k, o) => { try { W.LowiJellyVoice && LowiJellyVoice.play(k, Object.assign({ form: S.jelly ? S.jelly.form : 0 }, o || {})); } catch (e) { } };
+    const SAY_SND = { '?': 'notice', '\u2665': 'pet', 'z': 'sleep' };
+    function say(ch) { if (SAY_SND[ch]) snd(SAY_SND[ch]); const L = layer(); if (!L) return; const v = view(), q = toPx(S.p, v), e = D.createElement('span'); e.className = 'aq-say'; e.textContent = ch; e.style.left = q[0] + 'px'; e.style.top = (q[1] - v.r.height * 0.13) + 'px'; L.appendChild(e); setTimeout(() => e.remove(), 2000); }
     function addFood(p, sink) { if (S.food.length >= K.FOOD_MAX) { const o = S.food.shift(); o.el.remove(); } const L = layer(); if (!L) return; const el = D.createElement('i'); el.className = 'aq-food'; L.appendChild(el); S.food.push({ p: p.slice(), el, sink: sink || 0.012 }); }
     function showHint(on) { if (!S.hint) return; if (on) S.hint.textContent = tx('hint'); S.hint.classList.toggle('on', !!on); }
     function setHolo(on, why) {
@@ -171,7 +173,7 @@
         let want = 0, sleep = 0;
         if (S.mode === 'dock') { const b = D.getElementById('spBubble'), r = b && b.getBoundingClientRect(); S.target = r && r.width ? fromPx(r.left + r.width / 2, r.top + r.height * 0.46, vw) : [0, 0, 0]; }
         if (S.mode === 'eat') { let best = null, bd = 1e9; S.food.forEach(f => { const dd = Math.hypot(f.p[0] - S.p[0], f.p[1] - S.p[1]); if (dd < bd) { bd = dd; best = f; } }); if (best) { S.target = [best.p[0], best.p[1], 0];
-            if (bd < 0.1) { best.el.remove(); S.food.splice(S.food.indexOf(best), 1); S.spin += 0.001; S.greet = 0.9; if (!S.food.length) say('♥'); try { navigator.vibrate && navigator.vibrate(6); } catch (e) { } } } }
+            if (bd < 0.1) { best.el.remove(); S.food.splice(S.food.indexOf(best), 1); S.spin += 0.001; S.greet = 0.9; if (!S.food.length) say('♥'); else snd('eat'); try { navigator.vibrate && navigator.vibrate(6); } catch (e) { } } } }
         const to = [S.target[0] - S.p[0], S.target[1] - S.p[1], S.target[2] - S.p[2]], dist = Math.hypot(to[0], to[1], to[2]);
         if (S.mode === 'wander') { want = 0.35; if (dist < 0.12) S.left = 0; }
         else if (S.mode === 'eat') want = 0.85;
@@ -309,8 +311,8 @@
     const water = t => !!(t && t.classList && (t.classList.contains('bw3-canvas') || t.classList.contains('sp-heroes') || /^(tab-home|spHome|whHud|bw3Stage)$/.test(t.id || '')));
     let dn = null, lastTap = null, crumbT = 0, holdT = 0;
     const noHold = () => { clearTimeout(holdT); holdT = 0; };
-    D.addEventListener('pointerdown', e => { S.holoT = performance.now(); dn = S.on && e.isPrimary && water(e.target) ? { x: e.clientX, y: e.clientY, t: e.timeStamp } : null;
-        noHold(); if (dn && !S.holo && S.jelly) { const d = dn; holdT = setTimeout(() => { holdT = 0; if (dn !== d || S.holo || !S.on || (g2 && g2.max > 1)) return; dn = null; lastTap = null; clearTimeout(crumbT); S.woke = 25; S.pull = { p: fromPx(d.x, d.y, view()), t: 0 }; try { navigator.vibrate && navigator.vibrate(12); } catch (x) { } }, K.HOLD_MS); }
+    D.addEventListener('pointerdown', e => { S.holoT = performance.now(); if (S.on) { try { W.LowiJellyVoice && LowiJellyVoice.prime(); } catch (x) { } } /* inside the touch: iOS lets her voice start */ dn = S.on && e.isPrimary && water(e.target) ? { x: e.clientX, y: e.clientY, t: e.timeStamp } : null;
+        noHold(); if (dn && !S.holo && S.jelly) { const d = dn; holdT = setTimeout(() => { holdT = 0; if (dn !== d || S.holo || !S.on || (g2 && g2.max > 1)) return; dn = null; lastTap = null; clearTimeout(crumbT); S.woke = 25; S.pull = { p: fromPx(d.x, d.y, view()), t: 0 }; snd('pull'); try { navigator.vibrate && navigator.vibrate(12); } catch (x) { } }, K.HOLD_MS); }
     }, { passive: true, capture: true });
     D.addEventListener('pointermove', e => { if (holdT && dn && Math.hypot(e.clientX - dn.x, e.clientY - dn.y) > 10) noHold(); }, { passive: true, capture: true });
     D.addEventListener('pointercancel', () => { noHold(); dn = null; }, { passive: true, capture: true });
@@ -325,7 +327,7 @@
             const vw = view(), q = toPx(S.p, vw), r = K.TALL[S.jelly.form] * vw.r.height * 0.22;
             S.woke = 25;
             if (Math.hypot(e.clientX - q[0], e.clientY - q[1]) < Math.max(44, r)) { S.greet = 1.1; say('♥'); try { navigator.vibrate && navigator.vibrate(8); } catch (x) { } }
-            else addFood(fromPx(e.clientX, e.clientY, vw), 0.012);
+            else { addFood(fromPx(e.clientX, e.clientY, vw), 0.012); snd('drop'); }
         }, K.DBL_MS + 20);
     }, { passive: true, capture: true });
     D.addEventListener('keydown', e => { if (!S.on || e.metaKey || e.ctrlKey || e.altKey) return; const t = e.target; if (t && /INPUT|TEXTAREA|SELECT/.test(t.tagName)) return; if (e.key === 'm' || e.key === 'M') setHolo(!S.holo, 'key'); });
@@ -341,5 +343,8 @@
         return true;
     }
     let tries = 0; (function retry() { if (boot() || ++tries > 120) return; setTimeout(retry, 500); })();
-    W.LowiJellyHome = Object.assign({ state: () => ({ on: S.on, holo: S.holo, mode: S.mode, p: S.p.slice(), h: S.h.slice(), food: S.food.length, form: S.jelly ? S.jelly.form : -1, g: S.lastG || null, key: S.key, out: !!S.out.pos }), holo: setHolo, feed: p => addFood(p || [0.2, 0.3, 0], 0.012) }, core);
+    W.LowiJellyHome = Object.assign({ state: () => ({ on: S.on, holo: S.holo, mode: S.mode, p: S.p.slice(), h: S.h.slice(), food: S.food.length, form: S.jelly ? S.jelly.form : -1, g: S.lastG || null, key: S.key, out: !!S.out.pos }), holo: setHolo, cheer: () => { S.greet = 1.1; S.woke = 25; },
+        /* where she is on screen (jelly-talk.js puts her speech bubble above her): { x, y, h } in px, or null */
+        px: () => { if (!S.on || !S.jelly || !S.api) return null; const vw = view(), q = toPx(S.p, vw); return { x: q[0], y: q[1], h: K.TALL[S.jelly.form] * vw.r.height / 2 }; },
+        feed: p => addFood(p || [0.2, 0.3, 0], 0.012) }, core);
 })();

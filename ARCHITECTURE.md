@@ -247,6 +247,8 @@ The ride's finish (2026-12-07, `stream-ride.js`):
 
 ### Aquarium Home and the 3D cell jelly (8 Dec 2026)
 
+`jelly-voice.js` (`LowiJellyVoice.prime()` inside a touch, `.play(kind, {form, n, ask})`) makes her sounds live with Web Audio; `jelly-talk.js` (`LowiJellyTalk`) shows her speech bubble above `LowiJellyHome.px()` and keeps the words she is taught; both load right after `jelly-home.js` (apple-ui.js) and do nothing without the aquarium Home. `stream-ride.js` calls `LowiRideBody(scene, camera, sprite, THREE)` (jelly-home.js) before it draws her layer, so the ride shows the same 3D body.
+
 `cell-jelly-3d.js` (`LowiCellJelly.make(THREE, {form, sign})` -> `{group, update(dt, {pulse, speed, vel, sleep}), dispose}`) builds her body from own shaders (no textures except one soft dot, no lights). `jelly-home.js` adds it to `LowiWorld3D.scene` and drives it from `LowiWorld3D.onFrame`:
 - **At Home** (`#tab-home.active`, world not full screen) it sets `html.aq-on`, places her through the camera's own projection, and runs her life (`decide`, `steer`, `swimStep`). Crumbs, symbols and the hint are DOM in `#aqLayer`.
 - **The hologram** is CSS only: without `html.aq-holo`, Home's `.sp-top`, the children of `.sp-heroes` (never `.bw3-stage`), `#whHud` and `#whToday` are at opacity 0 with no pointer events (living-bubbles.js follows their opacity), and the scene's glass cell group is hidden. `LowiJellyHome.holo(on)` and the event `lowi:aq-holo` expose it.

@@ -220,6 +220,7 @@ Home reads canonical XP, companion and fasting state through the existing bridge
 - Set by `LowiVitalsBridge.logMeal()` from `data.slot`, else from `window.LowiMealSlot` (`{slot, at}`, set when the user picks a slot in Log meal; valid for 10 minutes so the Scan and Snap flows log into it).
 - `mealDup()`: the same food in a different slot today is not a duplicate; a log without a slot matches any slot.
 - `lowi:meal-logged` event detail carries `slot` ("" when none).
+- Words taught to the companion (9 Dec 2026, `jelly-talk.js`): `localStorage["lowi.jelly.words"]` = `[{w, n, t}]` (the word as typed and cleaned to letters, digits, spaces, apostrophe and hyphen, at most 24 characters; times taught; when), at most 40. `localStorage["lowi.jelly.taught"]` counts the first three teachings (the "Tap to teach a word" line). Device only, never uploaded, not in the cloud backup.
 - Snacks to buy: `localStorage["lowi.snackBuy.v1"]` = `[{id, n, at, got}]` (got = 0 while still to buy, else the time it was ticked). Device only.
 
 ## posts.meta.ai (25 Nov 2026)

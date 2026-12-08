@@ -14,7 +14,8 @@ test('each Spoken preview offers a clearly named, localized Save image action', 
   assert.match(source, /data-sp="saveimg" data-i=/);
   assert.match(source, /aria-label="' \+ esc\(t\('saveImage'\)\)/);
   assert.match(source, /\(bg \? '' : ' disabled'\)/);
-  assert.match(studioHtml, /<script src="spoken\.js\?v=20"><\/script>/);
+  /* changed 10 Dec 2026 (the chat is the interface): v=21, so phones load the Spoken screen that takes its place under the chat */
+  assert.match(studioHtml, /<script src="spoken\.js\?v=21"><\/script>/);
 });
 
 test('image export matches the preview at portrait resolution and keeps its overlay', () => {

@@ -161,7 +161,8 @@ test('workflow: a new B-roll gets its texts by itself; text language on the pane
   /* changed 25 Nov 2026 (Emmanuel: "it shouldn't just start generating ... pick one by one which one I want to save ... resize them all ... a check mark"): no texts by themselves any more: a new B-roll shows a spinner, is cut, and waits for ✨ New texts */
   assert.doesNotMatch(js, /autoFill\(/); assert.match(js, /if \(k === 'sel'\) \{ useRoll\(b\.dataset\.id\); FR = \[\]; refresh\(\); return; \}/);
   assert.match(js, /<div class="vm-lang"><span>' \+ esc\(t\('textLang'\)\)/); assert.match(js, /'<b class="vm-ok vm-okp">' \+ esc\(t\('made'\)\) \+ '<\/b>'/);
-  for (const l of ['Text language', 'Textsprache', 'Idioma del texto', 'Pick a playlist, then tap ✨ New texts.']) assert.ok(js.includes(l), l);
+  /* changed 10 Dec 2026 (the chat is the interface): the first hint names the chat, then the button */
+  for (const l of ['Text language', 'Textsprache', 'Idioma del texto', 'Tell the chat above what to make, or tap ✨ New texts.']) assert.ok(js.includes(l), l);
 });
 test('used videos are folded under "✓ Used · n", grouped by day, and made again on their own without touching the new parts', () => {
   /* changed 25 Nov 2026 (Emmanuel: "it shouldn't just start generating ... pick one by one which one I want to save ... resize them all ... a check mark"): the Used folder and its day groups are gone ("I don't know if the today and yesterday thing is smart"); each B-roll cover says how many you saved and when */
@@ -332,5 +333,6 @@ test('B-roll: Save video saves one part by itself, from the grid and For You; Sa
   assert.match(js, /if \(e && e\.name === 'AbortError'\) return false; if \(e && e\.name === 'NotAllowedError'\) return dl\(\);/, 'a refused share downloads');
   assert.match(js, /if \(k === 'saveAll'\)/);
   const idx = fs.readFileSync(path.join(__dirname, '..', 'studio', 'index.html'), 'utf8');
-  assert.match(idx, /video-machine\.js\?v=23/); assert.match(idx, /\.vm-save1\{width:100%;min-height:44px/);
+  /* changed 10 Dec 2026 (the chat is the interface): v=24 */
+  assert.match(idx, /video-machine\.js\?v=24/); assert.match(idx, /\.vm-save1\{width:100%;min-height:44px/);
 });

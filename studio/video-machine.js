@@ -73,7 +73,8 @@
     saveAgain: ['📲 Save {p} again', '📲 {p} nochmal speichern', '📲 Guardar {p} otra vez'], sizeN: ['Size {p}', 'Größe {p}', 'Tamaño {p}'],
     saved: ['✓ Saved', '✓ Gespeichert', '✓ Guardado'], made: ['🎬 Made', '🎬 Gemacht', '🎬 Hecho'], noText: ['No text yet', 'Noch kein Text', 'Sin texto aún'], adding: ['Adding…', 'Wird hinzugefügt…', 'Añadiendo…'],
     reOne: ['New text for this part', 'Neuer Text für diesen Teil', 'Texto nuevo para esta parte'], tick: ['Use this part', 'Diesen Teil nehmen', 'Usar esta parte'],
-    daysAgo: ['{p} d ago', 'vor {p} T.', 'hace {p} d'], firstTexts: ['Pick a playlist, then tap ✨ New texts.', 'Wähl eine Playlist und tipp dann auf ✨ Neue Texte.', 'Elige una playlist y toca ✨ Textos nuevos.'],
+    daysAgo: ['{p} d ago', 'vor {p} T.', 'hace {p} d'], firstTexts: ['Tell the chat above what to make, or tap ✨ New texts.', 'Sag dem Chat oben, was er machen soll, oder tipp auf ✨ Neue Texte.', 'Dile al chat de arriba qué hacer, o toca ✨ Textos nuevos.'],
+    swAll: ['Whole Swipe file', 'Ganzes Swipe file', 'Todo el Swipe file'], rollN: ['B-roll {p}', 'B-Roll {p}', 'B-roll {p}'],
     ready: ['Ready', 'Fertig', 'Listo'], today: ['Today', 'Heute', 'Hoy'], yest: ['Yesterday', 'Gestern', 'Ayer'], textLang: ['Text language', 'Textsprache', 'Idioma del texto'],
     fillNote: ['✨ Fill texts writes new texts on every part. Videos you saved stay in ✓ Used below.', '✨ Texte füllen schreibt neue Texte auf alle Teile. Gespeicherte Videos bleiben unten in ✓ Benutzt.', '✨ Rellenar textos escribe textos nuevos en todas las partes. Los vídeos guardados siguen abajo en ✓ Usados.'],
     usedTap: ['Tap a video to make it again and save it for another platform.', 'Tipp ein Video an, um es nochmal zu machen und für eine andere Plattform zu speichern.', 'Toca un vídeo para hacerlo otra vez y guardarlo para otra plataforma.'],
@@ -102,8 +103,21 @@
   var STYLES = ['I', 'you', 'general', 'teaching', 'relatable', 'funny'];
   /* ---------- pure: cut plan (Fibonacci lengths the feed likes) ---------- */
   var LENS = [8, 13, 5, 21];
-  function plan(dur) {
+  /* 10 Dec 2026 (Emmanuel: "what if I want to actually post the long B-roll video, like the 60 seconds of it, and just slap on a text on
+     screen ... What if I want to variate the seconds of the videos that have been cut ... I have no control over that"): asked for, a
+     B-roll stays whole (one video, up to WHOLE s) or is cut into the seconds you name (one length, or several in turn; a rest of at
+     least half a part, 3 s or more, is kept as a last shorter part). With nothing asked it is cut as before. */
+  var WHOLE = 120;
+  function plan(dur, opt) {
     var out = [], at = 0, k = 0, guard = 0; dur = Math.max(0, +dur || 0);
+    var piece = function (from, len) { return {start: Math.round(from * 100) / 100, end: Math.round((from + len) * 100) / 100, sec: Math.max(1, Math.round(len)), style: STYLES[out.length % STYLES.length]}; };
+    if (opt && opt.whole) { if (dur >= 2) { out.push(piece(0, Math.min(dur, WHOLE))); out[0].style = 'general'; } return out; }
+    if (opt && opt.lens && opt.lens.length) {
+      var ls = opt.lens.map(function (x) { return Math.max(3, Math.min(60, Math.round(+x) || 0)); });
+      while (guard++ < 60) { var want = ls[k % ls.length], rest = dur - at; if (rest < want) { if (out.length && rest >= Math.max(3, want / 2)) out.push(piece(at, rest)); break; } out.push(piece(at, want)); at += want; k++; }
+      if (!out.length && dur >= 2) { out.push(piece(0, dur)); out[0].style = 'general'; }
+      return out;
+    }
     while (dur - at >= 5 && guard++ < 40) {
       var left = dur - at, len = 0;
       for (var j = 0; j < LENS.length; j++) { var c = LENS[(k + j) % LENS.length]; if (c <= left) { len = c; k = (k + j + 1) % LENS.length; break; } }
@@ -117,7 +131,7 @@
   /* the safe zone, as shares of the 9:16 frame (TikTok / Reels: top tabs, right buttons, bottom name + caption) */
   var SAFE = {l: 0.08, r: 0.84, t: 0.14, b: 0.68};
   function snap(v, to, d) { return Math.abs(v - to) < d ? to : v; }
-  var core = {plan: plan, SAFE: SAFE, snap: snap, LENS: LENS, STYLES: STYLES};
+  var core = {plan: plan, SAFE: SAFE, snap: snap, LENS: LENS, STYLES: STYLES, WHOLE: WHOLE};
   W.StudioVMCore = core;
 
   /* ---------- the phone's own store for B-rolls ---------- */
@@ -169,6 +183,17 @@
     if (!st.cuts[id] || !st.cuts[id].length) st.cuts[id] = plan(r.dur).map(function (c) { return Object.assign(c, {text: '', x: st.pref.x, y: st.pref.y, size: st.pref.size, look: st.pref.look}, st.pref.font ? {font: st.pref.font} : {}, st.pref.color ? {color: st.pref.color} : {}, st.pref.align ? {align: st.pref.align} : {}); });
     if (st.sel !== id) SELSET = null;
     st.sel = id; if (!st.sess || st.sess.id !== id || st.sess.clips !== st.cuts[id]) st.sess = {id: id, clips: st.cuts[id]}; made = MADE[id] = MADE[id] || {}; keep(); return true;
+  }
+  /* 10 Dec 2026: cut one B-roll again, whole or into other seconds (asked for in the chat). Its parts start empty in your size and place;
+     videos already made from the old parts are dropped from the phone's store (they no longer match), saved ones stay in your gallery
+     and in ✓ Used. */
+  function dress(c) { return Object.assign(c, {text: '', x: st.pref.x, y: st.pref.y, size: st.pref.size, look: st.pref.look}, st.pref.font ? {font: st.pref.font} : {}, st.pref.color ? {color: st.pref.color} : {}, st.pref.align ? {align: st.pref.align} : {}); }
+  function recut(id, opt) {
+    var r = roll(id); if (!r) return null; var next = plan(r.dur, opt && (opt.whole || opt.lens) ? opt : undefined).map(dress); if (!next.length) return null;
+    st.cuts[id] = next; JOBS = JOBS.filter(function (j) { return j.r !== id; }); Object.keys(WANT1).forEach(function (k) { if (k.indexOf(id + ':') === 0) delete WANT1[k]; });
+    MADE[id] = {}; mDelRoll(id);
+    if (st.sess && st.sess.id === id) { st.sess = {id: id, clips: next}; made = MADE[id]; FR = []; SELSET = null; }
+    keep(); return next;
   }
   /* 25 Nov 2026 (Emmanuel: "I'm trying to change the text manually ... it's buggy ... keep snapping back or snapping out"): the editor is
      never drawn again from the background (a video being made, a save): that rebuilt the text box under the finger and closed the
@@ -262,6 +287,7 @@
   function examples() {
     var ids = {};
     if (!st.pl) inspoIds().forEach(function (i) { ids[i] = 1; });
+    else if (st.pl === '*') (S.sw() || []).forEach(function (x) { ids[x.id] = 1; });   /* 10 Dec 2026: "Learn from all of the swipe files, all of them" */
     else { var q = S.lists ? S.lists().filter(function (z) { return z.id === st.pl; })[0] : null; if (!q) return []; (q.items || []).forEach(function (i) { ids[i] = 1; }); }
     /* 25 Nov 2026 (Emmanuel: "how does it learn from the viral text in the playlists ... I don't want this to become a guessing game"):
        each playlist video gives the AI its text on screen first (for B-roll posts that IS the viral text), then its hook and what is
@@ -312,18 +338,27 @@
   function pickEx(pool) { if (pool.length <= 20) return pool; var a = acc() || {};
     var own = Math.min(ownN(), 10), rest = pool.slice(own), m = 20 - own, r = (a.vmRot || 0) % rest.length;
     a.vmRot = r + m; return pool.slice(0, own).concat(rest.slice(r).concat(rest.slice(0, r)).slice(0, m)); }
-  function srcName() { var q = st.pl && S.lists ? S.lists().filter(function (z) { return z.id === st.pl; })[0] : null; return q ? {name: q.name, n: (q.items || []).length} : {name: t('inspoDef'), n: inspoIds().length}; }
+  function srcName() { if (st.pl === '*') return {name: t('swAll'), n: (S.sw() || []).length}; var q = st.pl && S.lists ? S.lists().filter(function (z) { return z.id === st.pl; })[0] : null; return q ? {name: q.name, n: (q.items || []).length} : {name: t('inspoDef'), n: inspoIds().length}; }
   /* new texts for these parts, in their order ('' = keeps its text) */
   function fresh(clips, pk0) {
     var ex = pickEx(examples()), bio = W.StudioAcc && StudioAcc.brief ? StudioAcc.brief(pk0) : '', pk = W.StudioAcc && StudioAcc.lastPk ? StudioAcc.lastPk() : '';
-    var have = known(), hk = have.map(mkK), gk = [], back = [], out = clips.map(function () { return ''; }), need = clips.map(function (_c, i) { return i; }), calls = 0, a = acc();
+    /* 10 Dec 2026: asked for in the chat, today's request (or the text to remix) leads the brief; a remix is written in the language of
+       the pasted text and sized like it; a long part (a whole B-roll) still gets a short text, not a page */
+    var wish = WISH, lang = (wish && wish.lang) || st.lang, rmx = !!(wish && wish.mode === 'remix' && wish.paste);
+    if (wish && W.StudioChat) bio = StudioChat.core.brief(bio, wish);
+    var secOf = function (c) { return wish && wish.sec ? wish.sec : c.sec > 21 ? 13 : c.sec; };
+    var have = known(); if (rmx) have.unshift(String(wish.paste));
+    var hk = have.map(mkK), gk = [], back = [], out = clips.map(function () { return ''; }), need = clips.map(function (_c, i) { return i; }), calls = 0, a = acc();
     var one = !mixOn();   /* Point of view: Same for all (StudioAcc.povRow) */
+    if (rmx) one = true;   /* versions of one text keep its point of view */
     var Y = W.StudioAcc && StudioAcc.styles ? StudioAcc.styles() : {list: [], sel: ''}, sy = Y.list.filter(function (x) { return x.id === Y.sel; })[0], src = srcName(), ti = bio.indexOf('my taste');
     GEN = {live: true, at: Date.now(), src: src.name, srcN: src.n, ex: ex.filter(function (e) { return String(e.screen || '').trim() || String(e.hook || '').trim() || String(e.text || '').trim(); }).length,
       own: Math.min(ex.length, ownN()), style: sy ? sy.name : '', pk: pk, pkAll: !pk && (sy && (sy.pockets || []).length) ? 1 : 0,
-      taste: ti < 0 ? 0 : bio.slice(ti).split('\n- ').length - 1, have: have.length, want: clips.length, made: 0, drop: 0, lang: st.lang, one: one ? 1 : 0};
+      taste: ti < 0 ? 0 : bio.slice(ti).split('\n- ').length - 1, have: have.length, want: clips.length, made: 0, drop: 0, lang: lang, one: one ? 1 : 0};
     refresh();
-    var ok = function (s) { var q = mkK(s); if (!q.k) return null; if (hk.some(function (h) { return same(q, h); }) || gk.some(function (h) { return same(q, h); })) { GEN.drop++; back.unshift(s); return null; } gk.push(q); return s; };
+    /* versions of one remixed text may be close to each other: they are remembered by their exact words only (rmx), so only the very
+       same one twice, or one inside the other, is thrown out */
+    var ok = function (s) { var q = mkK(s); if (!q.k) return null; if (hk.some(function (h) { return same(q, h); }) || gk.some(function (h) { return same(q, h); })) { GEN.drop++; back.unshift(s); return null; } gk.push(rmx ? {k: q.k, w: {}, g: {}, n: q.n} : q); return s; };
     var round = function () { calls++;
       /* the ones most likely to come back, when the brief has room (saved and liked texts are already in it as taste) */
       var room = 3000 - bio.length - 80, av = '', wl = {}; ((a && a.wins) || []).forEach(function (w) { wl[nk(w && w.t)] = 1; });
@@ -331,7 +366,7 @@
       var b2 = av ? bio + '\n\nTexts I already have (never repeat or reword them):' + av : bio;
       var req = need.map(function (i) { return clips[i]; }), xn = Math.min(3, 12 - req.length), xs = [];
       for (var x = 0; x < xn; x++) xs.push(req[x % req.length]);
-      return S.ai({action: 'captions', bio: b2, examples: ex, clips: req.concat(xs).map(function (c) { return {sec: c.sec, style: one ? 'same as every other text' : c.style}; }), lang: st.lang}).then(function (j) {
+      return S.ai({action: 'captions', bio: b2, examples: ex, clips: req.concat(xs).map(function (c) { return {sec: secOf(c), style: one ? 'same as every other text' : c.style}; }), lang: lang}).then(function (j) {
         var tx = (j.texts || []).map(function (s) { return String(s || '').trim(); }), left = [], spare = [];
         need.forEach(function (i, k) { var s = tx[k] && ok(tx[k]); if (s) out[i] = s; else left.push(i); });
         xs.forEach(function (c, k) { var s = tx[req.length + k] && ok(tx[req.length + k]); if (s) spare.push({sec: c.sec, s: s}); });
@@ -342,12 +377,13 @@
     return round().then(function () { GEN.made = out.filter(Boolean).length; GEN.calls = calls; GEN.live = false; if (a) { a.vmLast = Object.assign({}, GEN); delete a.vmLast.live; } accSave(); return {texts: out, pk: pk}; },
       function (e) { GEN.live = false; GEN.fail = 1; throw e; });
   }
+  var WISH = null, WROTE = null;
   function write(clips, pk0) {
-    busy = true; refresh();
+    busy = true; WROTE = {made: 0, want: clips.length, err: ''}; var quiet = !!WISH; refresh();
     return fresh(clips, pk0).then(function (r) { st.aiNote = ''; var made0 = 0;
       r.texts.forEach(function (x, i) { var c = clips[i]; if (!c || !x) return; made0++; if (c.text) seen(c.text); c.text = x; c.pk = r.pk; delete c.orig; clampClip(c); delete made[st.sess.clips.indexOf(c)]; });
-      accSave(); if (made0 < clips.length) S.toast(made0 ? tv('fewNew', {n: made0, m: clips.length - made0}) : t('noNew')); }, function (e) { st.aiNote = t('aiWhy', whyOf(e)); S.toast(st.aiNote); })
-      .then(function () { busy = false; keep(); refresh(); });
+      WROTE.made = made0; accSave(); if (made0 < clips.length && !quiet) S.toast(made0 ? tv('fewNew', {n: made0, m: clips.length - made0}) : t('noNew')); }, function (e) { WROTE.err = String(e && e.message || 'x'); st.aiNote = t('aiWhy', whyOf(e)); if (!quiet) S.toast(st.aiNote); })
+      .then(function () { busy = false; keep(); refresh(); return WROTE; });
   }
   /* under the buttons: while writing, the steps really taken; afterwards "Built from", closed (Spoken's panel and look, .sp-src) */
   function srcHTML() {
@@ -380,9 +416,12 @@
     var v = D.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url(r);
     var cs = st.sess.clips, i = 0;
     if (FR.id !== st.sess.id + ':' + cs.length) { FR = []; FR.id = st.sess.id + ':' + cs.length; }
+    /* 10 Dec 2026 (bug): two B-rolls added one after the other, or a quick switch, and the first part showed the other B-roll's picture:
+       the reader of the B-roll before was still running and wrote into the new list. It now stops as soon as the list is not its own. */
+    var mine = FR;
     var where = function () { return inHost ? HOST : el; };
     var next = function () { while (i < cs.length && FR[i]) i++; if (i >= cs.length || (!inHost && view !== 'clips')) return; v.currentTime = Math.min(cs[i].start + 0.2, (r.dur || 1) - 0.05); };
-    v.onseeked = function () { var w0 = where(), box = w0 && w0.querySelector('[data-fr="' + i + '"]'); try { var c = D.createElement('canvas'); c.width = 270; c.height = 480; cover(c.getContext('2d'), v, 270, 480); FR[i] = c.toDataURL('image/jpeg', 0.75); FRK[r.id + ':' + cs[i].start] = FR[i];
+    v.onseeked = function () { if (FR !== mine || !cs[i]) return; var w0 = where(), box = w0 && w0.querySelector('[data-fr="' + i + '"]'); try { var c = D.createElement('canvas'); c.width = 270; c.height = 480; cover(c.getContext('2d'), v, 270, 480); FR[i] = c.toDataURL('image/jpeg', 0.75); FRK[r.id + ':' + cs[i].start] = FR[i];
         /* the cover taken right after the upload is often black on iPhones (a frame read before the phone has drawn it); the first
            part's picture replaces it once */
         if (inHost) drawTiles();
@@ -586,8 +625,11 @@
     if (!wcOK()) return renderRec(c, onP, rid);
     return renderWC(c, onP, rid).catch(function (e) { if (e && (e.name === 'NotAllowedError' || e.message === 'video')) throw e; return mime() ? renderRec(c, onP, rid) : Promise.reject(e); });
   }
+  /* 10 Dec 2026: a part of up to 30 s as before (10 Mbit/s); longer ones (a whole B-roll, up to 2 min) with less, so the finished file
+     stays under about 70 MB in the phone's memory */
+  function rate(c) { var d = c.end - c.start; return d > 60 ? 4.5e6 : d > 30 ? 6e6 : 10e6; }
   function renderWC(c, onP, rid) {
-    var W0 = 1080, H0 = 1920, cfg = {codec: 'avc1.640028', width: W0, height: H0, bitrate: 10e6, framerate: FPS, avc: {format: 'avc'}};
+    var W0 = 1080, H0 = 1920, cfg = {codec: 'avc1.640028', width: W0, height: H0, bitrate: rate(c), framerate: FPS, avc: {format: 'avc'}};
     return loadMux().then(function () { return W.VideoEncoder.isConfigSupported(cfg); }).then(function (sup) {
       if (!sup || !sup.supported) { cfg.codec = 'avc1.42002a'; return W.VideoEncoder.isConfigSupported(cfg); } return sup; }).then(function (sup) {
       if (!sup || !sup.supported) throw new Error('nocodec');
@@ -630,7 +672,7 @@
          tapped, so clips are drawn muted (they are made in the background now) and posted with a sound added on TikTok */
       var v = rv(); v.onloadedmetadata = v.onseeked = v.onerror = null; if (v.getAttribute('src') !== url(r)) v.src = url(r); else if (v.readyState >= 1) setTimeout(function () { v.currentTime = c.start; }, 0);
       var stream = cv.captureStream(30), ac = null;
-      var rec = new MediaRecorder(stream, {mimeType: mt, videoBitsPerSecond: 8e6}), parts = [];
+      var rec = new MediaRecorder(stream, {mimeType: mt, videoBitsPerSecond: Math.min(8e6, rate(c))}), parts = [];
       rec.ondataavailable = function (e) { if (e.data && e.data.size) parts.push(e.data); };
       rec.onstop = function () { try { if (ac) ac.close(); } catch (e) { } res(new Blob(parts, {type: mt.split(';')[0]})); };
       var draw = function () { cover(ctx, v, W0, H0); drawText(ctx, c, W0, H0); if (onP) onP(Math.min(99, Math.round((v.currentTime - c.start) / (c.end - c.start) * 100))); if (v.currentTime >= c.end || v.ended) { v.pause(); if (rec.state !== 'inactive') rec.stop(); return; } requestAnimationFrame(draw); };
@@ -837,25 +879,25 @@
     var h = HOST; if (!h) return; var ss = st.sess && roll(st.sess.id) ? st.sess : null, pls = S.lists ? S.lists() : [];
     var sel = ss ? selIdx() : [], on = {}; sel.forEach(function (i) { on[i] = 1; });
     var anyText = ss && ss.clips.some(function (c) { return c.text; });
+    var DK = !!(W.StudioChat && StudioChat.remote && h.__dock); if (DK) StudioChat.remote('clip', ss ? remoteHTML(ss) : '');
     var html = (qRun && roll(qRoll) ? '<p class="vm-now" role="status">' + esc(t('nowMaking', fmt(roll(qRoll).dur))) + ' · <span data-pc2>' + qPc + '</span>% · ' + esc(t('leftN', jobsLeft().length)) + '</p>' : '') + '<p class="vm-store" id="vmStore">' + esc(t('storeN', rolls.length) + (MB ? ' · ' + MB : '')) + '</p>' +
       '<div class="vm-shelf" id="vmShelfP"><label class="vm-cd vm-add"><input type="file" accept="video/*" multiple hidden id="vmFileP"><span>＋</span><b>' + esc(t('add')) + '</b></label>' +
       new Array(ADDING + 1).join('<div class="vm-cd vm-adding" role="status"><span class="vm-spin" aria-hidden="true"></span><b>' + esc(t('adding')) + '</b></div>') +
-      rolls.map(function (r) { var us = usedOf(r.id), last = us.reduce(function (m, u) { return Math.max(m, u.ts || 0); }, 0);
-        return '<button class="vm-cd' + (r.id === st.sel ? ' on' : '') + '" data-vm="sel" data-id="' + esc(r.id) + '">' + (r.thumb ? '<img alt="" src="' + esc(r.thumb) + '">' : '') + '<i>' + fmt(r.dur) + '</i>' + (us.length ? '<b class="vm-cdn">✓ ' + us.length + '</b><small class="vm-cdd">' + esc(agoTxt(last)) + '</small>' : '') + (jobsLeft(r.id).length ? '<b class="vm-cdq">🎬 ' + jobsLeft(r.id).length + (qRun && qRoll === r.id ? ' · <span data-pc2>' + qPc + '</span>%' : '') + '</b>' : '') + '<em data-vm="rm" data-id="' + esc(r.id) + '" aria-label="✕">✕</em></button>'; }).join('') + '</div>' +
+      rolls.map(function (r, ri) { var us = usedOf(r.id), last = us.reduce(function (m, u) { return Math.max(m, u.ts || 0); }, 0);
+        return '<button class="vm-cd' + (r.id === st.sel ? ' on' : '') + '" data-vm="sel" data-id="' + esc(r.id) + '" aria-label="' + esc(t('rollN', ri + 1) + ', ' + fmt(r.dur)) + '">' + (r.thumb ? '<img alt="" src="' + esc(r.thumb) + '">' : '') + '<span class="vm-no" aria-hidden="true">' + (ri + 1) + '</span><i>' + fmt(r.dur) + '</i>' + (us.length ? '<b class="vm-cdn">✓ ' + us.length + '</b><small class="vm-cdd">' + esc(agoTxt(last)) + '</small>' : '') + (jobsLeft(r.id).length ? '<b class="vm-cdq">🎬 ' + jobsLeft(r.id).length + (qRun && qRoll === r.id ? ' · <span data-pc2>' + qPc + '</span>%' : '') + '</b>' : '') + '<em data-vm="rm" data-id="' + esc(r.id) + '" aria-label="✕">✕</em></button>'; }).join('') + '</div>' +
       (ss ? (st.aiNote ? '<p class="vm-note">' + esc(st.aiNote) + '</p>' : '') + (qErr ? '<p class="vm-note">' + esc(t('blocked')) + '</p>' : '') +
         /* 30 Nov 2026 (Emmanuel: "too much scrolling ... messy"): style, what it learns from, language, title and the size / place of all
            texts sit in one row that opens when needed (closed by default; it remembers being open) */
         '<details class="vm-set"' + (st.setOpen ? ' open' : '') + '><summary>⚙︎ ' + esc(t('setT')) + '</summary>' +
         styleRow() +
         '<div class="vm-row2"><span class="vm-l2">' + esc(t('learn')) + '</span></div>' +
-        ('<div class="vm-chips vm-plc"><button class="pill' + (!st.pl ? ' acc' : '') + '" data-vm="pl" data-id="" aria-pressed="' + !st.pl + '">' + esc(t('inspoDef')) + ' <small>' + esc(t('plN', inspoIds().length)) + '</small></button>' + pls.map(function (q) { var n = (q.items || []).length; return '<button class="pill' + (st.pl === q.id ? ' acc' : '') + '" data-vm="pl" data-id="' + esc(q.id) + '" aria-pressed="' + (st.pl === q.id) + '">' + esc(q.name) + ' <small>' + esc(t('plN', n)) + '</small></button>'; }).join('') + '</div>') +
+        ('<div class="vm-chips vm-plc"><button class="pill' + (!st.pl ? ' acc' : '') + '" data-vm="pl" data-id="" aria-pressed="' + !st.pl + '">' + esc(t('inspoDef')) + ' <small>' + esc(t('plN', inspoIds().length)) + '</small></button>' +
+          '<button class="pill' + (st.pl === '*' ? ' acc' : '') + '" data-vm="pl" data-id="*" aria-pressed="' + (st.pl === '*') + '">' + esc(t('swAll')) + ' <small>' + esc(t('plN', (S.sw() || []).length)) + '</small></button>' + pls.map(function (q) { var n = (q.items || []).length; return '<button class="pill' + (st.pl === q.id ? ' acc' : '') + '" data-vm="pl" data-id="' + esc(q.id) + '" aria-pressed="' + (st.pl === q.id) + '">' + esc(q.name) + ' <small>' + esc(t('plN', n)) + '</small></button>'; }).join('') + '</div>') +
         '<div class="vm-lang"><span>' + esc(t('textLang')) + '</span>' + ['en', 'de', 'es'].map(function (l) { return '<button class="pill' + (st.lang === l ? ' acc' : '') + '" data-vm="lang" data-l="' + l + '" aria-pressed="' + (st.lang === l) + '">' + l.toUpperCase() + '</button>'; }).join('') + '</div>' +
         '<div class="vm-ttl"><span class="vm-l2">' + esc(t('ttl')) + '</span><input id="vmTtl" class="vm-ttlin" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="' + esc(t('ttlPh')) + '" aria-label="' + esc(t('ttl')) + '">' +
           '<div class="vm-ttlb"><button class="pill' + (st.title.on ? ' acc' : '') + '" data-vm="ttlon" aria-pressed="' + !!st.title.on + '">' + esc(st.title.on ? '✓ ' + t('ttlOn') : t('ttlOff')) + '</button>' +
           '<button class="pill" data-vm="ttlcol">' + esc((st.title.col || '#000000') === '#000000' ? '● ' + t('ttlCol') : '○ ' + t('ttlColW')) + '</button></div></div>' +
-        '<div class="vm-all"><span class="vm-l2">' + esc(t('allT')) + '</span><div class="vm-asz"><button class="pill" data-vm="asz" data-d="-2" aria-label="' + esc(t('sizeAll')) + ' −">A−</button><span>' + esc(t('sizeN', ss.clips[0] ? ss.clips[0].size : st.pref.size)) + '</span><button class="pill" data-vm="asz" data-d="2" aria-label="' + esc(t('sizeAll')) + ' +">A+</button></div>' +
-          '<div class="vm-joy" role="group" aria-label="' + esc(t('allT')) + '"><button data-vm="amv" data-dx="0" data-dy="-1" aria-label="↑">↑</button><button data-vm="amv" data-dx="-1" data-dy="0" aria-label="←">←</button><button data-vm="amv" data-c="1" aria-label="●">●</button><button data-vm="amv" data-dx="1" data-dy="0" aria-label="→">→</button><button data-vm="amv" data-dx="0" data-dy="1" aria-label="↓">↓</button></div>' +
-          '<button class="pill" data-vm="alook">' + esc(ss.clips[0] && ss.clips[0].look === 'box' ? t('box') : t('plain')) + '</button></div>' + '</details>' +
+        (DK ? '' : remoteHTML(ss)) + '</details>' +
         bar() + srcHTML() +
         '<div class="vm-views" role="group"><button class="pill acc" data-vm="vgrid" aria-pressed="true">' + esc(t('vGrid')) + '</button><button class="pill" data-vm="vfeed" aria-pressed="false">' + esc(t('vFeed')) + '</button>' + (W.StudioAcc && StudioAcc.likesPill ? StudioAcc.likesPill('data-vm') : '') + '</div>' +
         (anyText ? '' : '<p class="note vm-first">' + esc(t('firstTexts')) + '</p>') +
@@ -876,6 +918,13 @@
       cdFocusIn(sh); }
     drawTiles(); storeLine();
     if (ss) frames(true); if (JOBS.length) setTimeout(queue, 300);
+  }
+  /* 10 Dec 2026 (Emmanuel: "that remote should maybe be below the speaking bubble"): one size, one joystick and the look for all texts
+     of this B-roll. With the chat on the page it sits under the chat (StudioChat.remote), always in reach; without it, in Settings as before. */
+  function remoteHTML(ss) {
+    return '<div class="vm-all"><span class="vm-l2">' + esc(t('allT')) + '</span><div class="vm-asz"><button class="pill" data-vm="asz" data-d="-2" aria-label="' + esc(t('sizeAll')) + ' −">A−</button><span>' + esc(t('sizeN', ss.clips[0] ? ss.clips[0].size : st.pref.size)) + '</span><button class="pill" data-vm="asz" data-d="2" aria-label="' + esc(t('sizeAll')) + ' +">A+</button></div>' +
+          '<div class="vm-joy" role="group" aria-label="' + esc(t('allT')) + '"><button data-vm="amv" data-dx="0" data-dy="-1" aria-label="↑">↑</button><button data-vm="amv" data-dx="-1" data-dy="0" aria-label="←">←</button><button data-vm="amv" data-c="1" aria-label="●">●</button><button data-vm="amv" data-dx="1" data-dy="0" aria-label="→">→</button><button data-vm="amv" data-dx="0" data-dy="1" aria-label="↓">↓</button></div>' +
+          '<button class="pill" data-vm="alook">' + esc(ss.clips[0] && ss.clips[0].look === 'box' ? t('box') : t('plain')) + '</button></div>';
   }
   /* one change for every part of this B-roll (size, place, look), kept inside the safe zone and remembered for new parts */
   /* 25 Nov 2026: your style (core message) as one row you swipe sideways: tap one to use it, tap it again to change it, ＋ to add one.
@@ -980,10 +1029,122 @@
     if (!FEED) return; var f = FEED; FEED = null; try { f.io && f.io.disconnect(); } catch (e) { } try { f.v.pause(); f.v.removeAttribute('src'); f.v.load(); } catch (e) { }
     f.ov.remove(); D.documentElement.classList.remove('vm-feed-on'); lastHTML = ''; mountPaint();   /* the page underneath never moved: you are back where you were */
   }
+  /* ---------- the chat (10 Dec 2026): what this screen does when asked ---------- */
+  function rollNo(id) { for (var i = 0; i < rolls.length; i++) if (rolls[i].id === id) return i + 1; return 0; }
+  function cutsOf(id) { var r = roll(id); if (r && (!st.cuts[id] || !st.cuts[id].length)) st.cuts[id] = plan(r.dur).map(dress); return st.cuts[id] || []; }
+  var CHAT = {
+    ctx: function () { var Y = W.StudioAcc && StudioAcc.styles ? StudioAcc.styles() : {list: []};
+      return {kind: 'clip', lists: (S.lists ? S.lists() : []).map(function (q) { return {id: q.id, name: q.name}; }), styles: (Y.list || []).map(function (x) { return {id: x.id, name: x.name}; })}; },
+    run: chatRun
+  };
+  /* one understood ask (StudioChat.core.parse), done in this order: which B-rolls, the cut, what it learns from / style / language, the
+     remote, then the text (yours as it is, a remix of it, or new ones). Answers with what really happened and a way back (Undo). */
+  function chatRun(it) {
+    var C = W.StudioChat, c = C.t, lines = [], touched = false;
+    if (!rolls.length) return Promise.resolve({lines: [c('noRolls')]});
+    if (busy) return Promise.resolve({lines: [c('busy')]});
+    var before = {cuts: JSON.stringify(st.cuts), sel: st.sel, pl: st.pl, lang: st.lang, pref: JSON.stringify(st.pref), sty: W.StudioAcc && StudioAcc.styles ? StudioAcc.styles().sel : ''};
+    var undo = function () {
+      try { st.cuts = JSON.parse(before.cuts); st.pref = JSON.parse(before.pref); } catch (e) { }
+      st.pl = before.pl; st.lang = before.lang;
+      if (before.sty && W.StudioAcc && StudioAcc.styleUse && StudioAcc.styles().sel !== before.sty) StudioAcc.styleUse(before.sty);
+      JOBS = []; SELSET = null; FR = []; st.sess = null; if (!useRoll(roll(before.sel) ? before.sel : st.sel)) keep();
+      lastHTML = ''; refresh();
+    };
+    /* which B-rolls */
+    var ids = [], picked = false;
+    if (it.rolls === 'all') ids = rolls.map(function (r) { return r.id; });
+    else if (Array.isArray(it.rolls)) {
+      it.rolls.forEach(function (n) { var r = n === -1 ? rolls[rolls.length - 1] : rolls[n - 1]; if (r) { if (ids.indexOf(r.id) < 0) ids.push(r.id); } else lines.push(c('noRoll', {n: n, m: rolls.length})); });
+      if (!ids.length) return Promise.resolve({lines: lines});
+    } else if (it.rollsN) ids = rolls.slice(0, it.rollsN).map(function (r) { return r.id; });
+    else if (it.pick || it.dur) {
+      if (it.dur) { var near = rolls.filter(function (r) { return Math.abs(r.dur - it.dur) <= it.dur * 0.35; }).sort(function (a, b) { return Math.abs(a.dur - it.dur) - Math.abs(b.dur - it.dur); }); if (near.length) ids = [near[0].id]; }
+      if (!ids.length && it.pick) { var pool = rolls.filter(function (r) { return rolls.length === 1 || r.id !== st.sel; }), few = Math.min.apply(null, pool.map(function (r) { return usedOf(r.id).length; }));
+        pool = pool.filter(function (r) { return usedOf(r.id).length === few; }); ids = [pool[Math.floor(Math.random() * pool.length)].id]; picked = true; }
+      if (!ids.length) ids = [roll(st.sel) ? st.sel : rolls[0].id];
+    } else ids = [roll(st.sel) ? st.sel : rolls[0].id];
+    if (ids.indexOf(st.sel) < 0 || !st.sess || st.sess.id !== st.sel) { useRoll(ids[0]); FR = []; touched = true; if (ids.length === 1 && (picked || !it.cut)) lines.push(c(picked ? 'rPick' : 'rSel', {n: rollNo(ids[0])})); }
+    /* whole, or cut into other seconds */
+    var lost = false;
+    if (it.cut) ids.forEach(function (id) {
+      var r = roll(id), n = rollNo(id), had = (st.cuts[id] || []).some(function (x) { return x.text; }), nx = recut(id, it.cut.mixed ? null : it.cut);
+      if (!nx) { lines.push(c('rShort', {n: n, t: fmt(r.dur)})); return; } touched = true; if (had) lost = true;
+      if (it.cut.whole) lines.push(r.dur > WHOLE + 0.5 ? c('rWholeCut', {n: n, d: fmt(r.dur), t: fmt(WHOLE)}) : c('rWhole', {n: n, t: fmt(nx[0].end)}));
+      else if (it.cut.mixed) lines.push(c('rMixed', {n: n, k: nx.length}));
+      else lines.push(nx.length === 1 ? c('rCut1', {n: n, s: nx[0].sec}) : c('rCut', {n: n, k: nx.length, s: it.cut.lens.join(' · ')}));
+    });
+    if (lost) lines.push(c('rCutLost'));
+    /* what it learns from, the style, the language */
+    if (it.list !== undefined) { st.pl = it.list; touched = true; var sn = srcName(); lines.push(it.list === '*' ? c('rSwipe', {n: sn.n}) : it.list === '' ? c('rInspo', {n: sn.n}) : c('rList', {s: sn.name, n: sn.n})); }
+    if (it.style && W.StudioAcc && StudioAcc.styleUse) { StudioAcc.styleUse(it.style); touched = true; lines.push(c('rStyle', {s: it.styleName || ''})); }
+    if (it.lang) { st.lang = it.lang; touched = true; lines.push(c('rLang', {s: C.langName(it.lang)})); }
+    /* the remote, by words (two steps of the joystick at a time) */
+    if (st.sess && (it.size || it.sizeTo)) { var nz = Math.max(14, Math.min(40, it.sizeTo || (((st.sess.clips[0] && st.sess.clips[0].size) || st.pref.size) + it.size))); allSet(function (x) { x.size = nz; }); st.pref.size = nz; touched = true; lines.push(c('rSize', {n: nz})); }
+    if (st.sess && it.center) { allSet(function (x) { x.x = 0.5; x.y = (SAFE.t + SAFE.b) / 2; }); touched = true; lines.push(c('rCenter')); }
+    else if (st.sess && it.move) { allSet(function (x) { x.x += it.move.dx * 0.06; x.y += it.move.dy * 0.05; }); touched = true; lines.push(c('rMove')); }
+    if (st.sess && it.look) { allSet(function (x) { x.look = it.look; }); st.pref.look = it.look; touched = true; lines.push(c('rLook', {s: t(it.look === 'box' ? 'box' : 'plain')})); }
+    keep(); drawTiles(); lastHTML = ''; refresh();
+    var end = function () { if (it.make) lines.push(chatMake() ? c('rMake') : c('rNoText')); return {lines: lines, undo: touched ? undo : null}; };
+    /* your own text, exactly as you wrote it: on every part of the B-rolls you named (this one, if you named none), or on the part you named */
+    if (it.mode === 'use' && it.paste) {
+      var txt = String(it.paste).trim().slice(0, 600), n = 0;
+      ids.forEach(function (id, k) {
+        var cs = cutsOf(id), idx = Array.isArray(it.where) ? (k ? [] : it.where.map(function (q) { return q - 1; }).filter(function (q) { return cs[q]; })) : it.where === 'one' ? (k ? [] : [Math.max(0, cs.findIndex(function (x) { return !x.text; }))]) : cs.map(function (_x, q) { return q; });
+        idx.forEach(function (q) { var x = cs[q]; if (!x) return; if (x.text && x.text !== txt) seen(x.text); x.text = txt; delete x.orig; delete x.pk; clampClip(x); if (MADE[id]) delete MADE[id][q]; n++; });
+        JOBS = JOBS.filter(function (j) { return !(j.r === id && idx.indexOf(j.i) >= 0); });
+      });
+      if (!n) return Promise.resolve(end());
+      touched = true; accSave(); keep(); drawTiles(); lastHTML = ''; refresh();
+      lines.push(n === 1 ? c('rPut1') : c('rPut', {n: n})); if (!it.make) lines.push(c('rNext'));
+      return Promise.resolve(end());
+    }
+    /* new texts, or new versions of the text you pasted (in its language); one B-roll after the other */
+    if (it.mode === 'write' || it.mode === 'remix') {
+      var rmx = it.mode === 'remix' && !!it.paste, lg = rmx ? (C.core.langOf(it.paste) || st.lang) : st.lang;
+      var wish = rmx ? {mode: 'remix', paste: String(it.paste).slice(0, 1200), say: it.wish || '', lang: lg, sec: C.core.secFor(it.paste)} : {mode: 'write', say: it.wish || '', lang: lg};
+      var total = {made: 0, want: 0, err: ''}, left = it.count || 0, back = st.sel;
+      var one = function (k) {
+        if (k >= ids.length || total.err || (it.count && left <= 0)) return Promise.resolve();
+        var id = ids[k]; if (st.sel !== id || !st.sess || st.sess.id !== id) { useRoll(id); FR = []; }
+        var cs = st.sess.clips, all = cs.map(function (_x, i) { return i; }), ix;
+        if (Array.isArray(it.where)) ix = k ? [] : it.where.map(function (q) { return q - 1; }).filter(function (q) { return cs[q]; });
+        else if (id === back && SELSET && !it.count && ids.length === 1) ix = selIdx();
+        else { ix = all.filter(function (i) { return !isUsed(cs[i]); }); if (!ix.length) ix = all; }
+        if (it.where === 'one') ix = ix.slice(0, 1);
+        if (it.count) { ix = ix.slice(0, left); left -= ix.length; }
+        ix = ix.slice(0, 24); if (!ix.length) return one(k + 1);
+        JOBS = JOBS.filter(function (j) { return !(j.r === id && ix.indexOf(j.i) >= 0); });
+        WISH = wish; touched = true;
+        return write(ix.map(function (i) { return cs[i]; })).then(function (w) { WISH = null; total.made += w.made; total.want += w.want; total.err = w.err; }, function (e) { WISH = null; total.err = String(e && e.message || e || 'x'); }).then(function () { return one(k + 1); });
+      };
+      return one(0).then(function () {
+        if (ids.length > 1 && roll(back) && st.sel !== back) { useRoll(back); FR = []; lastHTML = ''; refresh(); }
+        var why = /^(members_only|sign_in)$/.test(total.err) ? c('rStop') : st.aiNote || c('rStop');   /* the member sheet says the rest */
+        if (total.err && !total.made) lines.push(why);
+        else if (!total.made) lines.push(c('rNone'));
+        else {
+          lines.push(rmx ? (total.made === 1 ? c('rRemixed1', {s: C.langName(lg)}) : c('rRemixed', {n: total.made, s: C.langName(lg)})) : (total.made === 1 ? c('rWrote1') : c('rWrote', {n: total.made})));
+          if (total.made < total.want) lines.push(c('rFew', {m: total.want - total.made}));
+          if (total.err) lines.push(why); if (!it.make) lines.push(c('rNext'));
+        }
+        return end();
+      });
+    }
+    return Promise.resolve(end());
+  }
+  /* 🎬 for every part of this B-roll that has a text and no video yet (the same as the button) */
+  function chatMake() {
+    if (!st.sess || !canMake()) return false; var mi = st.sess.clips.map(function (_c, i) { return i; }).filter(function (i) { return st.sess.clips[i].text && !got(i); }); if (!mi.length) return false;
+    mi.forEach(function (i) { if (!JOBS.some(function (j) { return j.r === st.sess.id && j.i === i; })) JOBS.push({r: st.sess.id, i: i}); });
+    qErr = 0; CRASHED = false; TAPPED = true; unlock(); setTimeout(queue, 60); refresh(); return true;
+  }
   function mount(host) {
     HOST = host; if (!host.__vm) { host.__vm = 1; host.addEventListener('click', function (e) { var b = e.target.closest('[data-vm]'); if (!b) return;
       if (b.dataset.vm === 'popen') { fromProf = true; cur = +b.dataset.i; page(); el.classList.add('on'); D.body.style.overflow = 'hidden'; view = 'edit'; paint(); return; }
       onClick(e); }); }
+    /* 10 Dec 2026: the chat sits right above this box, with the remote under it; its taps on the remote come here */
+    if (W.StudioChat && StudioChat.place) { var dk = StudioChat.place('clip', host, CHAT); host.__dock = 1; if (dk && !dk.__vm) { dk.__vm = 1; dk.addEventListener('click', function (e) { if (e.target.closest('[data-vm]')) onClick(e); }); } }
     mountPaint(); loadRolls().then(mountPaint, mountPaint);
   }
   function open() { fromProf = false; page(); view = 'home'; loadRolls().then(paint, paint); paint(); el.classList.add('on'); D.body.style.overflow = 'hidden'; }

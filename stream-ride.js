@@ -1294,6 +1294,8 @@ function placeStart(x, y, hpx) {
 }
 
 /* ---------- the loop ---------- */
+/* a frame that lands while the page is hidden ends the loop (nothing draws for a screen that is off); back in the app the page calls
+   resume(), so the ride goes on. Without it a ride you left for a moment could stand still, on the way home even with no button to press */
 function kick() { if (!raf && on && !D.hidden) { last = performance.now(); raf = requestAnimationFrame(loop); } }
 function loop(now) {
   raf = 0; if (!on || D.hidden || !G) return;
@@ -1958,7 +1960,7 @@ BL.comp.uniforms.tm.value = tintM(null);
 setHome();
 try { TEX.forEach(t => R3.initTexture(t)); } catch (e) { }   /* every picture on the graphics card now: no stall when the next part of the world comes into view */
 return {
-  R3, set: SET.name, src: SET.tex.front, on: () => on, paint: paintHome, goHome, time: () => picM.material.uniforms.uT.value, renew: () => { if (!on) renew(); }, fresh: () => { if (!on) fresh(); }, used: () => used, lendTo: l => { SIZE = l.size; }, setJelly, start, stop, dispose, again, keyDown, keyUp, down, move, up, size,
+  R3, set: SET.name, src: SET.tex.front, on: () => on, paint: paintHome, goHome, time: () => picM.material.uniforms.uT.value, renew: () => { if (!on) renew(); }, fresh: () => { if (!on) fresh(); }, used: () => used, lendTo: l => { SIZE = l.size; }, setJelly, start, stop, dispose, again, keyDown, keyUp, down, move, up, size, resume: kick,
   closeX: () => { if (G && G.mode === 'ride' && G.score && !G.leaving && !G.auto) { finish(true); return true; } return false; },   /* the X with light caught shows the end card first (never the autoplay's) */
   compile: () => { try { R3.compile(SC, CAM); R3.compile(SCJ, CAM); } catch (e) { } },
   state: () => G, course: () => C, items: () => IT, strings: () => STR, jump: jump, target: () => G && G.mode === 'ride' ? jumpTarget() : -1,
@@ -2148,7 +2150,7 @@ hookPainter(); W.addEventListener('lowi:world3d-ready', e => hookPainter(e && e.
 W.addEventListener('keydown', e => { if (R && R.on() && !leaving) R.keyDown(e); }, true);
 W.addEventListener('keyup', e => { if (R && R.on()) R.keyUp(e); }, true);
 W.addEventListener('resize', () => { if (R && R.on() && !leaving) R.size(); });
-D.addEventListener('visibilitychange', () => { if (!D.hidden && R && R.on()) R.size(); });
+D.addEventListener('visibilitychange', () => { if (!D.hidden && R && R.on()) { R.size(); R.resume(); } });   /* back in the app: the ride goes on */
 W.addEventListener('lowi:lang', () => { if (UI) words(); });
 
 W.LowiStreamRide = {

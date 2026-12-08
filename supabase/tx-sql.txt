@@ -1,1 +1,3 @@
-supabase/tx/tx_queue_20261204.sql
+supabase/tx/studio_lock_pre_20261208.sql
+supabase/tx/studio_lock_20261208.sql
+supabase/tx/studio_lock_check_20261208.sql

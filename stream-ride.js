@@ -867,6 +867,7 @@ function draw() {
     BL.blur.uniforms.t.value = BL.b.texture; BL.blur.uniforms.d.value = BL.d2.set(0, r / BL.h); pass(BL.blur, BL.a);
   });
   const u = BL.comp.uniforms; u.t.value = BL.main.texture; u.g.value = BL.a.texture; u.k.value = BL.k; u.vg.value = BL.vg; pass(BL.comp, null);
+  try { const b = W.LowiRideBody; if (b) b(SCJ, CAM, jel, T3); } catch (e) { }   /* 9 Dec: the same 3D body as at Home takes the painted sprite's place (jelly-home.js) */
   R3.autoClear = false; R3.render(SCJ, CAM); R3.autoClear = true;
 }
 /* the place (a shop item) recolours the world the way the CSS filter did on the painting */

@@ -2407,4 +2407,6 @@ The workout player and Mirror mode that open from the gym take the same colours.
 - One tap: she swims there (the crumb, as before). A long press (about half a second): she is pulled to that spot, faster and faster, and the stream ride starts from exactly where she is (`LowiStreamRide.tap({x, y})`), no menu needed.
 - Found while checking: the frosted rooms' light-theme guard (`:not(.lt)`) never matched anything, because the light theme is `html[data-theme=light]`. So the frost shows in both themes. Kept on purpose: those rooms have no light look of their own (only the old navy), so the 8 Dec line "the light theme keeps its own Kitchen and Community colours" is not true and is replaced by this.
 
-**Still open from the same message:** the ride draws the painted companion, not the 3D body; Home has no sounds; she does not talk yet (speech bubbles in "alien learning your language", learning from your words).
+**The ride shows the same body (9 Dec, later):** `stream-ride.js` calls `LowiRideBody` (jelly-home.js) just before it draws her layer; the 3D cell jelly sits exactly where the painted sprite was (the sprite keeps its place, size and touch area but is not drawn), bell towards where she rides, arms trailing, leaning into turns. Cards and her room still show the painted portrait.
+
+**Still open from the same message:** Home has no sounds; she does not talk yet (speech bubbles in "alien learning your language", learning from your words).

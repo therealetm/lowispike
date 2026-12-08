@@ -233,6 +233,41 @@
         S.jelly.update(dt, { pulse, speed: sK, vel: [clamp((before[0] - O.h[0]) / Math.max(dt, 1e-3) * 0.25, -0.7, 0.7), 0, clamp((before[2] - O.h[2]) / Math.max(dt, 1e-3) * 0.25, -0.7, 0.7)], sleep: 0 });
         return true;
     }
+    /* ---------- in the stream ride: the same body again (9 Dec, Emmanuel: "the game has a different companion than in the world. That makes no
+       sense"). stream-ride.js calls this just before it draws her layer: its painted sprite keeps its place, size and touch area but is
+       not drawn; the 3D body sits there, bell towards where she rides, stretched by her speed, leaning into her turns. ---------- */
+    const RD = { jelly: null, key: '', scene: null, pos: null, vel: [0, 0, 0], h: [0, 1, 0], swim: { v: 0, ph: 0 }, t: 0, hid: null };
+    function rideBody(scene, cam, sp, T) {
+        if (!W.LowiCellJelly || !scene || !cam || !sp || !sp.material || !T) return false;
+        if (!S.THREE) S.THREE = T;
+        const now = performance.now(), dt = clamp((now - (RD.t || now)) / 1000, 0, 0.1), fresh = now - RD.t > 400; RD.t = now;
+        const w = who(), key = w.form + ':' + w.sign;
+        if (!RD.jelly || RD.key !== key || RD.scene !== scene) {
+            if (RD.jelly && RD.scene === scene) RD.jelly.dispose(); /* another scene: the ride was thrown away and took the old body with it */
+            RD.jelly = W.LowiCellJelly.make(T, { form: w.form, sign: w.sign, renderOrder: 70 }); RD.key = key; RD.scene = scene; RD.pos = null;
+            scene.add(RD.jelly.group);
+        }
+        if (sp.material.colorWrite !== false) { sp.material.colorWrite = false; RD.hid = sp; }
+        const v = vecs(), g = RD.jelly.group, shown = sp.visible !== false && sp.material.opacity > 0.03;
+        g.visible = shown; if (!shown) { RD.pos = null; return true; }
+        sp.getWorldPosition(v.a); const size = Math.max(1e-4, sp.scale.y);
+        if (!RD.pos || fresh) { RD.pos = v.a.clone(); RD.vel = [0, 0, 0]; RD.h = [0, 1, 0]; }
+        const k = Math.min(1, dt * 6), dd = Math.max(dt, 1e-3), raw = [(v.a.x - RD.pos.x) / dd, (v.a.y - RD.pos.y) / dd, (v.a.z - RD.pos.z) / dd];
+        RD.vel = [RD.vel[0] + (raw[0] - RD.vel[0]) * k, RD.vel[1] + (raw[1] - RD.vel[1]) * k, RD.vel[2] + (raw[2] - RD.vel[2]) * k]; RD.pos.copy(v.a);
+        const speed = Math.hypot(RD.vel[0], RD.vel[1], RD.vel[2]) / size;
+        cam.updateMatrixWorld(); cam.getWorldQuaternion(v.cq);
+        /* where she is going, seen from the camera that follows her: mostly away from you, so her bell leads and her arms trail towards you.
+           Some "up" stays in it, so she is still read as herself from behind and never shrinks to a disc. */
+        let want = [0, 1, 0];
+        if (speed > 0.35) { v.c.set(RD.vel[0], RD.vel[1], RD.vel[2]).normalize().applyQuaternion(v.q.copy(v.cq).invert()); const up = 0.9, l = Math.hypot(v.c.x * 1.6, v.c.y + up, v.c.z * 0.75) || 1; want = [v.c.x * 1.6 / l, (v.c.y + up) / l, v.c.z * 0.75 / l]; }
+        const before = RD.h; RD.h = steer(RD.h, want, dt * 5);
+        const sK = clamp(speed / 6, 0, 1), pulse = W.LowiCellJelly.swimStep(RD.swim, dt, clamp(0.3 + sK, 0, 1));
+        g.position.copy(v.a); g.scale.setScalar(size * 0.75 / Math.sqrt(RD.jelly.height));
+        orient(g, RD.h, v.cq.clone(), 0);
+        RD.jelly.update(dt, { pulse, speed: sK, vel: [clamp((before[0] - RD.h[0]) / dd * 0.25, -0.7, 0.7), 0, clamp((before[2] - RD.h[2]) / dd * 0.25, -0.7, 0.7)], sleep: 0 });
+        return true;
+    }
+    W.LowiRideBody = rideBody;
     /* her old glass cell in the middle of Home (body-world-3d-scene.js, the group that owns the membrane): part of the hologram */
     let glass = null;
     function cellGlass(show) {

@@ -63,3 +63,11 @@ test('9 Dec: the menu is there on every open for 10 s; a long press pulls her in
     assert.match(ride, /function tap\(at\)/);
     for (const l of ['en', 'de', 'es']) assert.match(src, new RegExp("hint: \\{[^}]*" + l + ": '"));
 });
+test('9 Dec: the stream ride draws the same 3D body as Home, in place of its painted sprite', () => {
+    const fs = require('fs'), path = require('path'), src = fs.readFileSync(path.join(__dirname, '..', 'jelly-home.js'), 'utf8'), ride = fs.readFileSync(path.join(__dirname, '..', 'stream-ride.js'), 'utf8');
+    assert.match(src, /W\.LowiRideBody = rideBody/);
+    assert.match(src, /sp\.material\.colorWrite = false/, 'the painted sprite keeps its place and touch area but is not drawn: never two companions');
+    const call = ride.indexOf('W.LowiRideBody'), draw = ride.indexOf('R3.render(SCJ, CAM); R3.autoClear = true;\n}');
+    assert.ok(call > 0 && draw > call && draw - call < 400, 'placed just before her layer is drawn, every frame');
+    assert.match(ride.slice(call - 20, draw), /try \{/, 'a fault in the body never stops the ride');
+});

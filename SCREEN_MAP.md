@@ -105,6 +105,8 @@ States: incomplete profile, local-only use, signed in, signed out, storage unava
 
 **Her look since 8 Dec 2026:** everywhere she appears (Home bubble, her room, the level-up card, the world sprite, the ride, the evolution cards) she is drawn from his Cell Jellyfish picture: Puffcell (levels 1-4), Jellybud (5-9), Bloomedusa (10-14), Floramedusa (15-19), Celestial Bloom (20-24) and Radiant Celestial Bloom (25). Her star sign sets the colours (`cell-medusa.js`).
 
+**Aquarium Home (8 Dec 2026, later):** with the 3D world live, Home shows no interface: only his home and the 3D cell jelly living in it (swimming, resting, eating, sleeping at night). One finger on the water feeds her, one finger on her pets her, a swipe looks round. A two-finger tap shows or hides the menu (all Home bubbles); while it shows she sits in her bubble. Out in the world the same 3D body flies bell-first (`jelly-home.js`, `cell-jelly-3d.js`).
+
 ### Floating herb bubble
 
 Persistent above Scan and recognizable on every primary tab. It is a compact doorway, not a notification generator. Navigation is silent. Tap opens the herb home; direct tapping of the creature may produce a reaction without XP.

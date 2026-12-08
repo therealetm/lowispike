@@ -2357,3 +2357,16 @@ The cause was ours, not the phones: the app's sound unlock sets navigator.audioS
 - It is still one companion: the art is swapped inside the same `plantHTML` SVG (same classes, viewBox and label). Home, the room, the world sprite, the ride and the evolution cards all show it.
 
 **Consequences:** the app downloads about 190 KB more once (cached after that). Faces only exist on Jellybud, as he painted them. Elsewhere misty-face keeps the whole sprite. Tests: `tests/cell-medusa.test.cjs`.
+
+## 8 Dec 2026 (later): Home is her aquarium; the menu is a two-finger tap
+
+**Context:** Emmanuel, on the painted companion: "What we have here now is a picture. It doesn't fit the world ... more real, but still jelly-like ... just like the picture, but just 3-dimensional ... it has to face where it's going. And the speed should affect its whole body." And on Home: "interact with their own companion as if their screen was actually an aquarium. The hologram only appears when you tap anywhere on the screen with 2 fingers ... the bubbles, the interface ... cell jelly at home is actually moving freely, doing things, swimming, eating, sleeping ... I want to be able to screen record it and then post it." He sent two viral examples (one small character alone in an empty world reacting to what is dropped in; a game followed from behind).
+
+**Decision:**
+- **A real 3D body** (`cell-jelly-3d.js`): the six forms of his painting built as live 3D shapes in the app's own engine (glass bud, face dome with frill, petal bell, lotus, cell planet on a lotus, crown of light), coloured by star sign. Not a Blender render: a render would be a picture again, and she has to turn, show her back and stretch live. Her bell points where she swims; speed stretches the bell and streamlines the arms.
+- **Aquarium Home** (`jelly-home.js`), only while the 3D world is live: she swims in beats, rests, sinks and catches herself, eats plankton that drifts down now and then, and sleeps low in the water from 22:00 to 06:00. One finger on the water drops a crumb she swims to and eats; one finger on her pets her. Symbols only ("?", a heart, "z"), no words, no XP.
+- **The hologram** (ring of bubbles, her bubble, top line, her old glass cell) is hidden. A two-finger tap anywhere on Home shows or hides it; it leaves by itself after 20 quiet seconds. While it shows she waits in her bubble. A line on Home says "Tap with two fingers for the menu" until it was done three times. Keyboard: M or Tab into a bubble; screen readers keep the bubbles; the tour keeps the menu shown.
+- **Still one companion:** the painted one in her Home bubble is hidden while the 3D one is there; out in the world the 3D body takes the flying sprite's place. Cards, lists and her room keep the painted portrait.
+- Without the 3D world (reduced motion, no WebGL, Save-Data, Calm) nothing changes: painted companion, bubbles always there.
+
+**Consequences:** this overrides "the floating bubble ... is the herb's compact form" for Home with the 3D world: the bubbles are one gesture away. Tests: `tests/jelly-home.test.cjs`; look check: `tests/cell-jelly-qa.html`.

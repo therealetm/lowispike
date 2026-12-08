@@ -1,0 +1,291 @@
+/* LOWiSPIKE jelly-home (8 Dec 2026, Emmanuel: "I want people to interact with their own companion as if their screen was actually an
+   aquarium. The hologram only appears when you tap anywhere on the screen with 2 fingers. And when I say hologram, I mean the bubbles,
+   the interface. But apart from that ... cell jelly at home is actually moving freely, doing things, swimming, eating, sleeping, just
+   really being at home. I want to be able to screen record it and then post it"; and on flying: "It has to ... face where it's going.
+   And the speed should affect its whole body.")
+
+   Home is her aquarium. With the 3D world live, the one companion is the 3D cell jelly (cell-jelly-3d.js), drawn in the world's own
+   scene, in front of his home:
+   - she lives there: swims in beats to places she picks, rests, sinks a little and catches herself, eats the plankton that drifts
+     down now and then, and sleeps low in the water at night (22:00 to 06:00). Her bell always points where she swims.
+   - you: one finger on the water drops a crumb of light, she notices it ("?"), swims over and eats it. One finger on her pets her.
+     A swipe still looks round his home. No XP for any of it (taps never pay: AGENTS.md).
+   - the hologram (the ring of bubbles, her own bubble, the top line) is hidden. Two fingers tapped anywhere on Home show it, two
+     fingers again hide it; it also leaves by itself after 20 quiet seconds. While it shows she swims into her bubble in the middle
+     and waits there. A small line says so until you have done it three times. Keyboard: M, or Tab into any bubble (focus shows it).
+     Screen readers keep every bubble (they are only faded, never removed). The tutorial keeps it shown while it runs.
+   - out in the world (misty-flight's sprite, world-home's cell sprite) the same body takes the sprite's place: it turns to where she
+     flies and stretches with her speed.
+   Without the 3D world (reduced motion, no WebGL, Save-Data, Calm) nothing here runs: Home keeps her painted portrait and its bubbles.
+   Pure helpers at the top are tested in tests/jelly-home.test.cjs. */
+(function () {
+    'use strict';
+    const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+    /* ---------- pure ---------- */
+    const K = { HOLO_MS: 20000, TAP_MS: 500, TAP_MOVE: 22, LEARN: 3, NIGHT: [22, 6], FOOD_MAX: 6, BODY: 0.22,
+        BOUNDS: { x: 0.24, y0: -0.56, y1: 0.58, z0: -0.5, z1: 0.8 }, TALL: [0.34, 0.36, 0.62, 0.6, 0.84, 0.84] };
+    /* two fingers, both down and up again quickly, neither moved far: the hologram tap (a pinch or a two-finger swipe is not) */
+    function twoTap(g) { return !!g && g.max === 2 && g.ms <= K.TAP_MS && g.move <= K.TAP_MOVE; }
+    function isNight(h) { h = +h; return h >= K.NIGHT[0] || h < K.NIGHT[1]; }
+    /* what she does next. s: { mode, left (s in this mode), food (crumbs in the water), night, holo, woke (s she stays up after a touch) } */
+    function decide(s, rnd) {
+        rnd = rnd || Math.random;
+        if (s.holo) return { mode: 'dock', left: 1e9 };
+        if (s.food > 0) return { mode: 'eat', left: 12 };
+        if (s.night && !(s.woke > 0)) return { mode: 'sleep', left: 30 };
+        if (s.mode === 'wander') return { mode: 'rest', left: 2.5 + rnd() * 4.5 };
+        return { mode: 'wander', left: 5 + rnd() * 5 };
+    }
+    /* rotate unit vector a towards unit vector b by at most maxRad */
+    function steer(a, b, maxRad) {
+        const d = clamp(a[0] * b[0] + a[1] * b[1] + a[2] * b[2], -1, 1), ang = Math.acos(d);
+        if (ang < 1e-4) return [b[0], b[1], b[2]];
+        const t = Math.min(1, maxRad / ang);
+        if (ang > Math.PI - 1e-3) { const o = Math.abs(a[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0]; b = [b[0] + o[0] * 0.05, b[1] + o[1] * 0.05, b[2] + o[2] * 0.05]; }
+        const s0 = Math.sin((1 - t) * ang), s1 = Math.sin(t * ang), o = [a[0] * s0 + b[0] * s1, a[1] * s0 + b[1] * s1, a[2] * s0 + b[2] * s1], l = Math.hypot(o[0], o[1], o[2]) || 1;
+        return [o[0] / l, o[1] / l, o[2] / l];
+    }
+    function inBounds(p, asp) { const B = K.BOUNDS, mx = Math.max(0.05, asp - B.x); return [clamp(p[0], -mx, mx), clamp(p[1], B.y0, B.y1), clamp(p[2], B.z0, B.z1)]; }
+    const core = { K, twoTap, isNight, decide, steer, inBounds };
+    if (typeof module === 'object' && module.exports) { module.exports = core; return; }
+
+    const W = window, D = document, H = D.documentElement;
+    if (W.LowiJellyHome) return;
+    const LS = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } } };
+    const LEARN_KEY = 'lowi.aq.learned';
+    const lang = () => { try { return (W.LowiLang.get() || 'en').slice(0, 2); } catch (e) { return (H.lang || 'en').slice(0, 2); } };
+    const TX = { hint: { en: 'Tap with two fingers for the menu', de: 'Mit zwei Fingern tippen: Menü', es: 'Toca con dos dedos para el menú' }, menu: { en: 'Show or hide the menu', de: 'Menü zeigen oder ausblenden', es: 'Mostrar u ocultar el menú' } };
+    const tx = k => TX[k][lang()] || TX[k].en;
+
+    if (!D.getElementById('aqCss')) {
+        const st = D.createElement('style'); st.id = 'aqCss';
+        st.textContent =
+            'html.aq-on #tab-home .sp-top,html.aq-on #tab-home .sp-heroes>*:not(.bw3-stage),html.aq-on #tab-home #whHud,html.aq-on #tab-home #whToday{transition:opacity .45s ease}' +
+            'html.aq-on:not(.aq-holo) #tab-home .sp-top,html.aq-on:not(.aq-holo) #tab-home .sp-heroes>*:not(.bw3-stage),html.aq-on:not(.aq-holo) #tab-home #whHud,html.aq-on:not(.aq-holo) #tab-home #whToday{opacity:0!important;pointer-events:none!important}' +
+            'html.aq-on:not(.aq-holo) #tab-home #whHud *,html.aq-on:not(.aq-holo) #tab-home .sp-heroes>*:not(.bw3-stage) *{pointer-events:none!important}' +
+            'html.aq-on #spBubble .sp-creature,html.aq-on #spBubble svg.tmg-plant{opacity:0!important}' +
+            '#aqLayer{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden}' +
+            '.aq-food{position:absolute;width:9px;height:9px;margin:-4.5px;border-radius:50%;background:radial-gradient(#fff,#bff6ee 45%,rgba(140,240,230,0) 72%);box-shadow:0 0 12px 3px rgba(150,240,230,.7)}' +
+            '.aq-say{position:absolute;transform:translate(-50%,-50%);font:700 22px/1 -apple-system,system-ui,sans-serif;color:#fff;text-shadow:0 0 12px rgba(190,170,255,.95),0 1px 2px rgba(0,0,0,.5);animation:aqSay 1.9s ease-out forwards}' +
+            '@keyframes aqSay{0%{opacity:0;margin-top:6px}15%{opacity:1}70%{opacity:1}100%{opacity:0;margin-top:-34px}}' +
+            '.aq-hint{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 34px);transform:translateX(-50%);padding:9px 16px;border-radius:999px;font:600 13px/1.2 -apple-system,system-ui,sans-serif;color:#f2f5ff;' +
+            'background:rgba(120,150,200,.22);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);border:1px solid rgba(255,255,255,.28);white-space:nowrap;opacity:0;transition:opacity .6s ease}' +
+            '.aq-hint.on{opacity:.92}' +
+            '#aqMenuBtn{position:fixed;left:8px;top:8px;z-index:4;opacity:0;pointer-events:none;padding:8px 12px;border-radius:12px}#aqMenuBtn:focus-visible{opacity:1;pointer-events:auto}';
+        D.head.appendChild(st);
+    }
+
+    const S = {
+        api: null, THREE: null, jelly: null, key: '', on: false, holo: false, holoT: 0,
+        p: [0, 0, 0], h: [0, 1, 0], swim: { v: 0, ph: 0 }, mode: 'rest', left: 2, target: [0, 0.1, 0], woke: 0, greet: 0, noticed: false,
+        food: [], nextFood: 18, layer: null, hint: null, hintT: 0, scale: 1, lastKeyT: 0, t: 0, spin: 0,
+        out: { pos: null, vel: [0, 0, 0], h: [0, 1, 0], hid: [] }
+    };
+    const homeShown = () => { const t = D.getElementById('tab-home'); return !!(t && t.classList.contains('active') && S.api && S.api.ready && !(S.api.isOpen && S.api.isOpen())); };
+    const tourOn = () => { try { return !!(W.LowiTutorial && LowiTutorial.isOn && LowiTutorial.isOn()); } catch (e) { return false; } };
+    function who() {
+        let lv = 1, sign = '';
+        try { const T = W.LowiHerbTamagotchi, x = T && T.current && T.current(), Kc = W.LowiWorldHomeCore; if (x && x.m && Kc && Kc.stage) lv = Kc.stage(x.m.xp, true).index + 1; } catch (e) { }
+        try { const B = W.LowiBirthCompanion, c = B && B.get && B.get(); sign = c && c.sign || ''; } catch (e) { }
+        return { form: W.LowiCellJelly.formFor(lv), sign };
+    }
+    function ensureJelly() {
+        const w = who(), key = w.form + ':' + w.sign;
+        if (S.jelly && S.key === key) return;
+        if (S.jelly) S.jelly.dispose();
+        S.jelly = W.LowiCellJelly.make(S.THREE, { form: w.form, sign: w.sign, renderOrder: 70 }); S.key = key;
+        S.jelly.group.userData.lwKeep = true; S.jelly.group.userData.calmKeep = true; S.jelly.group.visible = false;
+        S.api.scene.add(S.jelly.group);
+    }
+    function layer() {
+        if (S.layer && S.layer.isConnected) return S.layer;
+        const host = D.getElementById('tab-home'); if (!host) return null;
+        S.layer = D.createElement('div'); S.layer.id = 'aqLayer'; S.layer.setAttribute('aria-hidden', 'true');
+        S.hint = D.createElement('div'); S.hint.className = 'aq-hint'; S.layer.appendChild(S.hint);
+        host.appendChild(S.layer);
+        if (!D.getElementById('aqMenuBtn')) { const b = D.createElement('button'); b.id = 'aqMenuBtn'; b.type = 'button'; b.textContent = tx('menu'); b.addEventListener('click', () => setHolo(!S.holo, 'key')); host.appendChild(b); }
+        return S.layer;
+    }
+    const view = () => { const cv = S.api.renderer.domElement, r = cv.getBoundingClientRect(); return { r, asp: r.width / Math.max(1, r.height) }; };
+    const toPx = (p, v) => [v.r.left + (p[0] / v.asp + 1) / 2 * v.r.width, v.r.top + (1 - p[1]) / 2 * v.r.height];
+    const fromPx = (x, y, v) => [((x - v.r.left) / v.r.width * 2 - 1) * v.asp, 1 - (y - v.r.top) / v.r.height * 2, 0];
+    function say(ch) { const L = layer(); if (!L) return; const v = view(), q = toPx(S.p, v), e = D.createElement('span'); e.className = 'aq-say'; e.textContent = ch; e.style.left = q[0] + 'px'; e.style.top = (q[1] - v.r.height * 0.13) + 'px'; L.appendChild(e); setTimeout(() => e.remove(), 2000); }
+    function addFood(p, sink) { if (S.food.length >= K.FOOD_MAX) { const o = S.food.shift(); o.el.remove(); } const L = layer(); if (!L) return; const el = D.createElement('i'); el.className = 'aq-food'; L.appendChild(el); S.food.push({ p: p.slice(), el, sink: sink || 0.012 }); }
+    function showHint(on) { if (!S.hint) return; if (on) S.hint.textContent = tx('hint'); S.hint.classList.toggle('on', !!on); }
+    function setHolo(on, why) {
+        on = !!on; if (S.holo === on) return; S.holo = on; S.holoT = performance.now();
+        H.classList.toggle('aq-holo', on);
+        if (on) { showHint(false); if (why === 'tap') LS.set(LEARN_KEY, String(Math.min(K.LEARN, (+LS.get(LEARN_KEY) || 0) + 1))); }
+        S.left = 0;
+        try { W.dispatchEvent(new CustomEvent('lowi:aq-holo', { detail: { on } })); } catch (e) { }
+    }
+    function setOn(on) {
+        if (S.on === on) return; S.on = on; H.classList.toggle('aq-on', on);
+        if (!on) { H.classList.remove('aq-holo'); S.holo = false; if (S.jelly) S.jelly.group.visible = false; showHint(false); }
+        else { layer(); S.hintT = performance.now() + 2500; }
+    }
+
+    /* ---------- placing her: a point of her water (screen half-heights, y up, z into the picture) to the world ---------- */
+    let V = null;
+    function vecs() { const T = S.THREE; return V || (V = { a: new T.Vector3(), b: new T.Vector3(), c: new T.Vector3(), x: new T.Vector3(), y: new T.Vector3(), z: new T.Vector3(), m: new T.Matrix4(), q: new T.Quaternion(), cq: new T.Quaternion() }); }
+    /* her body's turn: +Y along heading hd (in the frame given by quaternion base), her front (+Z) kept towards the viewer where it can */
+    function orient(group, hd, baseQ, roll) {
+        const v = vecs(); v.y.set(hd[0], hd[1], hd[2]).normalize();
+        v.z.set(0, 0, 1); v.z.addScaledVector(v.y, -v.z.dot(v.y)); if (v.z.lengthSq() < 0.02) { v.z.set(0, hd[2] > 0 ? -1 : 1, 0); v.z.addScaledVector(v.y, -v.z.dot(v.y)); } v.z.normalize();
+        v.x.crossVectors(v.y, v.z).normalize();
+        v.m.makeBasis(v.x, v.y, v.z); v.q.setFromRotationMatrix(v.m);
+        if (roll) { v.cq.setFromAxisAngle(v.a.set(0, 1, 0), roll); v.q.multiply(v.cq); }
+        group.quaternion.copy(baseQ).multiply(v.q);
+    }
+    function place(dt) {
+        const T = S.THREE, cam = S.api.camera, v = vecs(), g = S.jelly.group, vw = view();
+        cam.updateMatrixWorld(); cam.getWorldQuaternion(v.cq); const baseQ = v.cq.clone();
+        const d = 6 * (1 + 0.35 * S.p[2]), m = cam.projectionMatrix.elements, hh = d / m[5];
+        /* through the camera's own projection: Home's view is not centred on the screen */
+        v.a.set(d * (S.p[0] / vw.asp + m[8]) / m[0], d * (S.p[1] + m[9]) / m[5], -d).applyMatrix4(cam.matrixWorld); g.position.copy(v.a);
+        const tall = S.holo ? Math.min(K.TALL[S.jelly.form], 250 / Math.max(1, vw.r.height)) : K.TALL[S.jelly.form];
+        const want = tall * hh / S.jelly.height; S.scale += (want - S.scale) * Math.min(1, dt * 4); g.scale.setScalar(S.scale);
+        orient(g, S.h, baseQ, S.spin);
+    }
+
+    /* ---------- her life at Home ---------- */
+    function pickTarget(v) { const B = K.BOUNDS, mx = Math.max(0.05, v.asp - B.x); return [(Math.random() * 2 - 1) * mx, B.y0 + 0.15 + Math.random() * (B.y1 - B.y0 - 0.15), B.z0 + Math.random() * (B.z1 - B.z0)]; }
+    function live(dt) {
+        const vw = view(), now = performance.now(); S.t += dt;
+        const night = isNight(new Date().getHours()); S.woke = Math.max(0, S.woke - dt); S.greet = Math.max(0, S.greet - dt);
+        S.left -= dt;
+        const wantsDock = S.holo, hasFood = S.food.length > 0;
+        if (S.left <= 0 || (wantsDock && S.mode !== 'dock') || (!wantsDock && S.mode === 'dock') || (hasFood && S.mode !== 'eat' && S.mode !== 'dock') || (!hasFood && S.mode === 'eat')) {
+            const n = decide({ mode: S.mode, food: S.food.length, night, holo: S.holo, woke: S.woke });
+            if (n.mode === 'eat' && S.mode !== 'eat' && !S.noticed) { S.noticed = true; say('?'); }
+            if (n.mode !== 'eat') S.noticed = false;
+            S.mode = n.mode; S.left = n.left;
+            if (n.mode === 'wander') S.target = pickTarget(vw);
+            if (n.mode === 'sleep') S.target = [S.p[0] * 0.6, K.BOUNDS.y0 + 0.08, 0.1];
+        }
+        let want = 0, sleep = 0;
+        if (S.mode === 'dock') { const b = D.getElementById('spBubble'), r = b && b.getBoundingClientRect(); S.target = r && r.width ? fromPx(r.left + r.width / 2, r.top + r.height * 0.46, vw) : [0, 0, 0]; }
+        if (S.mode === 'eat') { let best = null, bd = 1e9; S.food.forEach(f => { const dd = Math.hypot(f.p[0] - S.p[0], f.p[1] - S.p[1]); if (dd < bd) { bd = dd; best = f; } }); if (best) { S.target = [best.p[0], best.p[1], 0];
+            if (bd < 0.1) { best.el.remove(); S.food.splice(S.food.indexOf(best), 1); S.spin += 0.001; S.greet = 0.9; if (!S.food.length) say('♥'); try { navigator.vibrate && navigator.vibrate(6); } catch (e) { } } } }
+        const to = [S.target[0] - S.p[0], S.target[1] - S.p[1], S.target[2] - S.p[2]], dist = Math.hypot(to[0], to[1], to[2]);
+        if (S.mode === 'wander') { want = 0.35; if (dist < 0.12) S.left = 0; }
+        else if (S.mode === 'eat') want = 0.85;
+        else if (S.mode === 'dock') want = 0;
+        else if (S.mode === 'sleep') { want = dist > 0.2 ? 0.2 : 0; sleep = dist > 0.3 ? 0.3 : 1; }
+        else want = S.p[1] < S.target[1] - 0.06 ? 0.18 : 0; /* rest: she lets herself sink, then catches herself */
+        if (S.greet > 0) want = Math.max(want, 0.9);
+        const down = dist > 0.05 && to[1] / dist < -0.45; if (down && S.mode !== 'eat') want = 0;
+        const still = want === 0 || dist < 0.05;
+        const desired = still ? [0, 1, 0] : [to[0] / dist, to[1] / dist, to[2] / dist];
+        if (S.mode === 'rest' && !still) { desired[0] *= 0.3; desired[1] = 1; desired[2] *= 0.3; const l = Math.hypot(desired[0], desired[1], desired[2]); desired[0] /= l; desired[1] /= l; desired[2] /= l; }
+        const before = S.h;
+        S.h = steer(S.h, desired, dt * (S.mode === 'eat' || S.greet > 0 ? 2.6 : 1.5));
+        const pulse = W.LowiCellJelly.swimStep(S.swim, dt, want);
+        const sp = S.swim.v * K.BODY * 1.5, sink = (S.mode === 'sleep' && dist < 0.2) || (S.mode === 'dock' && !down) ? 0 : down ? 0.16 : 0.035;
+        S.p[0] += (S.h[0] * sp + (down ? clamp(to[0], -0.12, 0.12) : 0)) * dt; S.p[1] += (S.h[1] * sp - sink) * dt; S.p[2] += (S.h[2] * sp + (down ? clamp(to[2], -0.12, 0.12) : 0)) * dt;
+        if (S.mode === 'dock' || (S.mode === 'sleep' && dist < 0.12)) { const k = Math.min(1, dt * (S.mode === 'dock' ? 3.2 : 2.5)); S.p[0] += to[0] * k; S.p[1] += to[1] * k; S.p[2] += to[2] * k; }
+        S.p = inBounds(S.p, vw.asp);
+        S.spin *= Math.exp(-dt * 2); if (S.greet > 0) S.spin += dt * 5 * S.greet;
+        const turn = [(before[0] - S.h[0]) / Math.max(dt, 1e-3), 0, (before[2] - S.h[2]) / Math.max(dt, 1e-3)];
+        S.jelly.update(dt, { pulse, speed: clamp(S.swim.v / 1.5, 0, 1), vel: [clamp(turn[0] * 0.25, -0.6, 0.6), 0, clamp(turn[2] * 0.25, -0.6, 0.6)], sleep });
+        place(dt);
+        /* crumbs of light: yours where you tapped, and now and then a few that drift down by themselves */
+        S.nextFood -= dt;
+        if (S.nextFood <= 0 && !night && !S.holo) { S.nextFood = 26 + Math.random() * 22; const x0 = (Math.random() * 2 - 1) * (vw.asp - 0.3); for (let i = 0; i < 3; i++) addFood([x0 + (Math.random() - 0.5) * 0.3, 0.7 + Math.random() * 0.2, 0], 0.03); }
+        for (let i = S.food.length - 1; i >= 0; i--) { const f = S.food[i]; f.p[1] -= f.sink * dt; f.p[0] += Math.sin(S.t * 0.8 + i) * 0.004 * dt * 6; if (f.p[1] < -0.9) { f.el.remove(); S.food.splice(i, 1); continue; } const q = toPx(f.p, vw); f.el.style.left = q[0] + 'px'; f.el.style.top = q[1] + 'px'; f.el.style.opacity = S.holo ? '0' : '1'; }
+        if (S.mode === 'sleep' && dist < 0.2 && Math.floor(S.t / 4.5) !== Math.floor((S.t - dt) / 4.5)) say('z');
+        if (S.holo && !tourOn() && now - S.holoT > K.HOLO_MS) setHolo(false, 'idle');
+        if (tourOn() && !S.holo) setHolo(true, 'tour');
+        if (S.hintT && now > S.hintT) { S.hintT = 0; if (!S.holo && (+LS.get(LEARN_KEY) || 0) < K.LEARN) { showHint(true); setTimeout(() => showHint(false), 6500); } }
+    }
+
+    /* ---------- out in the world: the same body takes the sprite's place ---------- */
+    function hideSprite(o) { if (o && o.material && o.material.colorWrite !== false) { o.material.colorWrite = false; S.out.hid.push(o); } }
+    function follow(dt) {
+        const sc = S.api.scene, cand = [sc.getObjectByName('wh-misty-out'), S.api.hub && S.api.hub.getObjectByName('wh-misty')];
+        const sp = cand.find(o => o && o.visible && o.material && o.material.map && o.material.opacity > 0.03);
+        if (!sp) { S.out.pos = null; return false; }
+        hideSprite(sp); hideSprite(sc.getObjectByName('mf-misty-face'));
+        const v = vecs(), g = S.jelly.group, O = S.out; sp.getWorldPosition(v.a); sp.getWorldScale(v.b);
+        const size = Math.max(1e-4, v.b.y);
+        if (!O.pos) { O.pos = v.a.clone(); O.vel = [0, 0, 0]; O.h = [0, 1, 0]; }
+        const k = Math.min(1, dt * 6), raw = [(v.a.x - O.pos.x) / Math.max(dt, 1e-3), (v.a.y - O.pos.y) / Math.max(dt, 1e-3), (v.a.z - O.pos.z) / Math.max(dt, 1e-3)];
+        O.vel = [O.vel[0] + (raw[0] - O.vel[0]) * k, O.vel[1] + (raw[1] - O.vel[1]) * k, O.vel[2] + (raw[2] - O.vel[2]) * k]; O.pos.copy(v.a);
+        const speed = Math.hypot(O.vel[0], O.vel[1], O.vel[2]) / size, moving = speed > 0.35;
+        const cam = S.api.camera; cam.updateMatrixWorld(); cam.getWorldQuaternion(v.cq);
+        /* heading in the camera's frame, so "her front to the viewer" keeps its meaning */
+        let want = [0, 1, 0];
+        if (moving) { v.c.set(O.vel[0], O.vel[1], O.vel[2]).normalize().applyQuaternion(v.q.copy(v.cq).invert()); want = [v.c.x, v.c.y, v.c.z]; }
+        const before = O.h; O.h = steer(O.h, want, dt * 4.5);
+        const sK = clamp(speed / 3.2, 0, 1), pulse = W.LowiCellJelly.swimStep(S.swim, dt, clamp(0.15 + sK, 0, 1));
+        g.position.copy(v.a); g.scale.setScalar(size * 0.75 / Math.sqrt(S.jelly.height)); S.scale = g.scale.x;
+        const baseQ = v.cq.clone(); orient(g, O.h, baseQ, 0);
+        S.jelly.update(dt, { pulse, speed: sK, vel: [clamp((before[0] - O.h[0]) / Math.max(dt, 1e-3) * 0.25, -0.7, 0.7), 0, clamp((before[2] - O.h[2]) / Math.max(dt, 1e-3) * 0.25, -0.7, 0.7)], sleep: 0 });
+        return true;
+    }
+    /* her old glass cell in the middle of Home (body-world-3d-scene.js, the group that owns the membrane): part of the hologram */
+    let glass = null;
+    function cellGlass(show) {
+        if (!glass) { const mu = S.api.memU; glass = mu ? S.api.scene.children.find(g => g.isGroup && g.children.some(c => c.material && c.material.uniforms === mu)) || null : null; }
+        if (glass && glass.visible !== show) glass.visible = show;
+    }
+    function frame(dt) {
+        if (!S.api || !S.api.ready || !S.api.scene) return;
+        dt = clamp(dt > 1 ? dt / 1000 : dt, 0, 0.1);
+        if (performance.now() - S.lastKeyT > 2000) { S.lastKeyT = performance.now(); try { ensureJelly(); } catch (e) { return; } }
+        if (!S.jelly) return;
+        if (follow(dt)) { S.jelly.group.visible = true; cellGlass(true); return; }
+        const home = homeShown();
+        setOn(home);
+        S.jelly.group.visible = home;
+        cellGlass(!home || S.holo);
+        if (home) live(dt);
+    }
+
+    /* ---------- touches ---------- */
+    let g2 = null;
+    const onHome = t => { const e = t && t.closest ? t : null; return !!(e && (e.closest('#tab-home') || e.classList.contains('bw3-canvas') || e.closest('#bw3Stage'))); };
+    D.addEventListener('touchstart', e => {
+        if (!S.on) return;
+        if (e.touches.length === 1 || !g2) g2 = { t: e.timeStamp, max: 1, pts: {}, move: 0, ok: onHome(e.target) }; /* both fingers can land in the same instant */
+        if (!g2) return;
+        g2.max = Math.max(g2.max, e.touches.length);
+        for (const t of e.changedTouches) g2.pts[t.identifier] = [t.clientX, t.clientY];
+    }, { passive: true, capture: true });
+    D.addEventListener('touchmove', e => { if (!g2) return; for (const t of e.changedTouches) { const p = g2.pts[t.identifier]; if (p) g2.move = Math.max(g2.move, Math.hypot(t.clientX - p[0], t.clientY - p[1])); } }, { passive: true, capture: true });
+    D.addEventListener('touchend', e => {
+        if (!g2 || e.touches.length) return;
+        const g = g2; g2 = null; g.ms = e.timeStamp - g.t; S.lastG = { max: g.max, ms: Math.round(g.ms), move: Math.round(g.move), ok: g.ok };
+        if (S.on && g.ok && twoTap(g)) setHolo(!S.holo, 'tap');
+    }, { passive: true, capture: true });
+    D.addEventListener('touchcancel', () => { g2 = null; }, { passive: true, capture: true });
+    /* one finger on the water: a crumb for her; on her: a pet. A drag (looking round) is neither. */
+    /* the open water: his picture itself, or one of Home's empty full-screen layers above it (never a bubble, a sheet or a card) */
+    const water = t => !!(t && t.classList && (t.classList.contains('bw3-canvas') || t.classList.contains('sp-heroes') || /^(tab-home|spHome|whHud|bw3Stage)$/.test(t.id || '')));
+    let dn = null;
+    D.addEventListener('pointerdown', e => { S.holoT = performance.now(); dn = S.on && !S.holo && e.isPrimary && water(e.target) ? { x: e.clientX, y: e.clientY, t: e.timeStamp } : null; }, { passive: true, capture: true });
+    D.addEventListener('pointerup', e => {
+        const d = dn; dn = null; if (!d || !S.on || S.holo || !S.jelly) return;
+        if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 10 || e.timeStamp - d.t > 450) return;
+        setTimeout(() => { /* wait a beat: the second finger of a two-finger tap must not drop a crumb */
+            if (S.holo || (g2 && g2.max > 1) || performance.now() - S.holoT < 380 && S.holo) return;
+            const vw = view(), q = toPx(S.p, vw), r = K.TALL[S.jelly.form] * vw.r.height * 0.22;
+            S.woke = 25;
+            if (Math.hypot(e.clientX - q[0], e.clientY - q[1]) < Math.max(44, r)) { S.greet = 1.1; say('♥'); try { navigator.vibrate && navigator.vibrate(8); } catch (x) { } }
+            else addFood(fromPx(e.clientX, e.clientY, vw), 0.012);
+        }, 240);
+    }, { passive: true, capture: true });
+    D.addEventListener('keydown', e => { if (!S.on || e.metaKey || e.ctrlKey || e.altKey) return; const t = e.target; if (t && /INPUT|TEXTAREA|SELECT/.test(t.tagName)) return; if (e.key === 'm' || e.key === 'M') setHolo(!S.holo, 'key'); });
+    D.addEventListener('focusin', e => { if (S.on && !S.holo && e.target && e.target.closest && e.target.closest('#tab-home .sp-heroes, #tab-home #whHud, #tab-home .sp-top')) setHolo(true, 'focus'); });
+    D.addEventListener('contextmenu', e => { if (S.on && water(e.target)) { e.preventDefault(); setHolo(!S.holo, 'key'); } });
+
+    let off = null;
+    function boot() {
+        const a = W.LowiWorld3D;
+        if (!a || !a.onFrame || !W.LowiCellJelly || off) return !!off;
+        S.api = a; off = a.onFrame(d => { if (!S.THREE && a.THREE) S.THREE = a.THREE; if (S.THREE) frame(d); });
+        return true;
+    }
+    let tries = 0; (function retry() { if (boot() || ++tries > 120) return; setTimeout(retry, 500); })();
+    W.LowiJellyHome = Object.assign({ state: () => ({ on: S.on, holo: S.holo, mode: S.mode, p: S.p.slice(), h: S.h.slice(), food: S.food.length, form: S.jelly ? S.jelly.form : -1, g: S.lastG || null, key: S.key, out: !!S.out.pos }), holo: setHolo, feed: p => addFood(p || [0.2, 0.3, 0], 0.012) }, core);
+})();

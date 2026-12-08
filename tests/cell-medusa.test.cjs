@@ -25,7 +25,7 @@ test('the art box stays inside the viewBox and is inlined', () => {
 test('it loads before the level-up code (in list order), cached offline, and the level-up card waits for it', () => {
     const ui = fs.readFileSync(path.join(__dirname, '..', 'apple-ui.js'), 'utf8'), sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
     assert.ok(ui.includes("'cell-medusa.js','herb-tamagotchi.js'") && ui.indexOf("'cell-medusa.js'") < ui.indexOf("'companion.js'"));
-    assert.ok(sw.includes('STATIC.push("cell-medusa.js")'));
+    assert.ok(sw.includes('STATIC.push("cell-medusa.js"'));
     const t = fs.readFileSync(path.join(__dirname, '..', 'herb-tamagotchi.js'), 'utf8');
     assert.ok(t.includes('(f.cm||!window.LowiCellMedusa)'));
     for (let i = 0; i <= 5; i++) assert.ok(t.includes('cmPow' + i + ':['), 'cmPow' + i);

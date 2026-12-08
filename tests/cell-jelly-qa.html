@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><title>cell jelly 3D QA</title><style>body{margin:0;background:radial-gradient(#1b2a55,#060914)}canvas{display:block}</style>
+<script src="../cell-jelly-3d.js"></script>
+<script type="module">
+import * as THREE from '../vendor/three-0.160.1.module.min.js';
+const q=new URLSearchParams(location.search),sign=q.get('sign')||'pisces',spd=+(q.get('speed')||0),yaw=+(q.get('yaw')||0),sleep=+(q.get('sleep')||0);
+const r=new THREE.WebGLRenderer({antialias:true,alpha:true});r.setSize(innerWidth,innerHeight);r.setPixelRatio(1);document.body.appendChild(r.domElement);
+const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,innerWidth/innerHeight,.1,100);cam.position.set(0,-0.1,+(q.get('z')||6.2));
+const js=[];for(let f=0;f<6;f++){const j=LowiCellJelly.make(THREE,{form:f,sign});j.group.position.set((f-2.5)*1.55,f>=2?0.6:0,0);j.group.rotation.y=yaw;if(spd)j.group.rotation.z=-1.1;sc.add(j.group);js.push(j)}
+const T0=+(q.get('t')||2.3);let t=T0;function fr(){t+=1/60;js.forEach(j=>j.update(1/60,{t,pulse:spd?0.6:0.5+0.5*Math.sin(t*2),speed:spd,vel:[0,0,0],sleep}));r.render(sc,cam);requestAnimationFrame(fr)}fr();window.ready=1;
+</script>

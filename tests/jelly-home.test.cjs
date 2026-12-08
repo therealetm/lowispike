@@ -1,0 +1,50 @@
+/* jelly-home.js + cell-jelly-3d.js (8 Dec 2026): Home is her aquarium; the menu (hologram) is a two-finger tap. */
+const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
+const J = require('../jelly-home.js'), C = require('../cell-jelly-3d.js');
+const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+test('only a quick, still, exactly-two-finger tap is the menu tap', () => {
+    assert.ok(J.twoTap({ max: 2, ms: 180, move: 4 }));
+    assert.ok(!J.twoTap({ max: 1, ms: 100, move: 0 }), 'one finger feeds her, never the menu');
+    assert.ok(!J.twoTap({ max: 3, ms: 100, move: 0 }));
+    assert.ok(!J.twoTap({ max: 2, ms: 900, move: 2 }), 'a hold is not a tap');
+    assert.ok(!J.twoTap({ max: 2, ms: 200, move: 60 }), 'a pinch or two-finger swipe is not a tap');
+});
+test('what she does: the menu docks her, food comes first, she sleeps at night unless you woke her, else swim and rest in turn', () => {
+    assert.strictEqual(J.decide({ mode: 'wander', food: 2, night: true, holo: true }).mode, 'dock');
+    assert.strictEqual(J.decide({ mode: 'sleep', food: 1, night: true }).mode, 'eat');
+    assert.strictEqual(J.decide({ mode: 'rest', food: 0, night: true, woke: 0 }).mode, 'sleep');
+    assert.strictEqual(J.decide({ mode: 'rest', food: 0, night: true, woke: 12 }).mode, 'wander');
+    assert.strictEqual(J.decide({ mode: 'wander', food: 0 }).mode, 'rest');
+    assert.strictEqual(J.decide({ mode: 'rest', food: 0 }).mode, 'wander');
+    assert.ok(J.isNight(23) && J.isNight(3) && !J.isNight(6) && !J.isNight(14));
+});
+test('she turns smoothly towards where she swims and stays in her water', () => {
+    let h = [0, 1, 0]; const to = [1, 0, 0];
+    const one = J.steer(h, to, 0.1); assert.ok(one[0] > 0 && one[0] < 0.11 && Math.abs(Math.hypot(...one) - 1) < 1e-6, 'never a snap');
+    for (let i = 0; i < 40; i++) h = J.steer(h, to, 0.1);
+    assert.ok(h[0] > 0.999);
+    const back = J.steer([0, 1, 0], [0, -1, 0], 0.2); assert.ok(isFinite(back[0]) && Math.abs(Math.hypot(...back) - 1) < 1e-6, 'a full turn-around still turns');
+    const p = J.inBounds([9, 9, 9], 0.46); assert.ok(p[0] <= 0.46 && p[1] <= J.K.BOUNDS.y1 && p[2] <= J.K.BOUNDS.z1);
+});
+test('she swims in beats: a squeeze pushes her, the water slows her; wanting more means faster', () => {
+    const run = want => { const s = { v: 0, ph: 0 }; let max = 0, pmax = 0; for (let i = 0; i < 600; i++) { const p = C.swimStep(s, 1 / 60, want); max = Math.max(max, s.v); pmax = Math.max(pmax, p); assert.ok(p >= 0 && p <= 1 && s.v >= 0 && s.v <= 3); } return { max, pmax, end: s.v }; };
+    const calm = run(0.2), fast = run(0.9);
+    assert.ok(fast.max > calm.max * 1.5); assert.ok(calm.pmax > 0.9);
+});
+test('six forms follow the level, colours follow the star sign', () => {
+    assert.deepStrictEqual([1, 4, 5, 10, 15, 20, 24, 25].map(C.formFor), [0, 0, 1, 2, 3, 4, 4, 5]);
+    assert.strictEqual(C.FORMS.length, 6);
+    const a = C.palette('pisces').a, b = C.palette('leo').a; assert.ok(Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) > 0.2);
+    assert.deepStrictEqual(C.palette('').a, a, 'no sign = as painted');
+});
+test('wiring: loaded after the companion files, cached offline, no XP, one companion, reduced motion untouched', () => {
+    const ui = read('apple-ui.js'), sw = read('sw.js'), src = read('jelly-home.js');
+    assert.ok(ui.includes("'companion.js','cell-jelly-3d.js','jelly-home.js'"));
+    assert.ok(sw.includes('"cell-jelly-3d.js"') && sw.includes('"jelly-home.js"'));
+    assert.ok(!/addXP|awardXP|S\.xp\b|LowiXP/.test(src), 'touching her never pays XP');
+    assert.ok(src.includes("html.aq-on #spBubble .sp-creature,html.aq-on #spBubble svg.tmg-plant{opacity:0!important}"), 'the painted companion is hidden while the 3D one is there');
+    assert.ok(src.includes(":not(.bw3-stage)"), 'hiding the menu never hides the 3D picture itself');
+    assert.ok(src.includes("LowiTutorial") && src.includes("'focusin'") && src.includes('aqMenuBtn'), 'tour, keyboard and screen readers still reach the menu');
+    assert.ok(read('tutorial-steps.js').includes("'jelly-home.js':"));
+    for (const l of ['en', 'de', 'es']) assert.ok(new RegExp(l + ": '").test(src.slice(src.indexOf('const TX'), src.indexOf('const tx'))), l);
+});

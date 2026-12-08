@@ -1,0 +1,212 @@
+/* LOWiSPIKE cell-jelly-3d (8 Dec 2026, Emmanuel: "What we have here now is a picture. It doesn't fit the world ... make it more
+   real, but still jelly-like, jellyfish-like, just like the picture, but just 3-dimensional ... it has to face where it's going.
+   And the speed should affect its whole body.")
+   The cell jelly as a real 3D body, built from the forms he painted (cell-medusa.js keeps the painted portraits for cards and lists):
+     0 Puffcell: a glass bud with a light asleep inside        3 Floramedusa: an open lotus round a brain of cells
+     1 Jellybud: a soft dome with a face and a frill            4 Celestial Bloom: a cell planet on a lotus, long star trails
+     2 Bloomedusa: a petal bell, ribbon arms, long tentacles    5 Radiant: the same, with a crown of light
+   Her bell points where she swims (+Y of the group), everything else trails behind. One call per frame, update(dt, o):
+     o.pulse 0..1 (the bell squeezing), o.speed 0..1 (stretches the bell, streamlines the arms), o.vel [x, y, z] sideways drift in her
+     own frame (the arms lag behind it), o.sleep 0..1 (dim, slow, closed), o.t seconds.
+   No textures, no lights needed (own shaders), no loop of its own. Pure helpers are tested in tests/cell-jelly-3d.test.cjs. */
+(function () {
+    'use strict';
+    const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+    /* ---------- pure helpers ---------- */
+    const HUE = { aries: -110, taurus: -150, gemini: -200, cancer: -55, leo: -215, virgo: -165, libra: 60, scorpio: 80, sagittarius: 20, capricorn: -95, aquarius: -70, pisces: 0 };
+    function hsl2rgb(h, s, l) { h = ((h % 360) + 360) % 360 / 360; const q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q, f = t => { t = (t + 1) % 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < 0.5 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; }; return [f(h + 1 / 3), f(h), f(h - 1 / 3)]; }
+    /* his painting's colours (hue, saturation, light), turned by the star sign's hue */
+    const BASE = { a: [262, 0.95, 0.80], b: [172, 0.78, 0.72], c: [318, 0.95, 0.80], glow: [280, 1, 0.92], deep: [248, 0.6, 0.42] };
+    function palette(sign) {
+        const d = HUE[String(sign || '').toLowerCase()] || 0, out = {};
+        Object.keys(BASE).forEach(k => { out[k] = hsl2rgb(BASE[k][0] + d, BASE[k][1], BASE[k][2]); });
+        return out;
+    }
+    function formFor(level) { const L = Math.max(1, Math.min(25, +level | 0 || 1)); return L >= 25 ? 5 : Math.floor(L / 5); }
+    /* a jellyfish swims in beats: the squeeze pushes her along her heading, the water slows her down again.
+       s = { v, ph } (speed in body lengths / s, beat phase 0..1); want 0..1 = how much she wants to move. Returns the pulse 0..1. */
+    function swimStep(s, dt, want) {
+        const rate = 0.32 + 0.75 * want;                    /* beats per second: calm drifting to a quick swim */
+        const before = s.ph; s.ph = (s.ph + dt * rate) % 1;
+        const squeeze = p => p < 0.28 ? Math.sin(p / 0.28 * Math.PI / 2) : Math.pow(1 - (p - 0.28) / 0.72, 1.6);
+        if (s.ph < before || (before < 0.02 && s.ph >= 0.02 && s.v === 0)) s.kick = 1;
+        if (s.ph < 0.28) s.v += dt * (0.5 + 2.6 * want) * Math.cos(s.ph / 0.28 * Math.PI / 2) * 3.2;
+        s.v *= Math.exp(-dt * 1.35);
+        s.v = clamp(s.v, 0, 3);
+        return squeeze(s.ph);
+    }
+    const core = { HUE, palette, formFor, swimStep, hsl2rgb, FORMS: ['Puffcell', 'Jellybud', 'Bloomedusa', 'Floramedusa', 'Celestial Bloom', 'Radiant Celestial Bloom'] };
+    if (typeof module === 'object' && module.exports) { module.exports = core; return; }
+    const W = window;
+    if (W.LowiCellJelly) return;
+
+    /* ---------- shaders ---------- */
+    const MEM_V = 'attribute float aRim;uniform float uPulse,uSpeed,uT,uOpen;varying vec3 vN,vV;varying vec2 vUv;' +
+        'void main(){vec3 p=position;float k=aRim;' +
+        'p.xz*=1.0-(0.22*uPulse+0.12*uSpeed+0.18*uOpen)*pow(k,1.3);p.y+=0.09*uPulse*k*k-0.05*uOpen*k;p.y*=1.0+0.24*uSpeed;' +
+        'p.xz*=1.0+sin(uT*1.3+position.y*6.0+atan(position.z,position.x)*3.0)*0.014*k;' +
+        'vec4 mv=modelViewMatrix*vec4(p,1.0);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);vUv=uv;gl_Position=projectionMatrix*mv;}';
+    const MEM_F = 'precision highp float;uniform vec3 uA,uB,uC;uniform float uAlpha,uVeins,uGlow,uDim;varying vec3 vN,vV;varying vec2 vUv;' +
+        'void main(){float f=pow(1.0-abs(dot(normalize(vN),normalize(vV))),1.7);vec3 col=mix(uA,uB,smoothstep(0.05,0.95,vUv.y));' +
+        'float v=pow(abs(sin(vUv.x*3.14159*uVeins)),16.0)*smoothstep(0.12,0.9,vUv.y);col+=uC*v*0.55;col=mix(col,vec3(1.0),f*0.55);col+=uGlow*uC*(1.0-vUv.y);' +
+        'float a=uAlpha*(0.5+0.5*vUv.y)+f*0.65+v*0.3;gl_FragColor=vec4(col*uDim,clamp(a,0.0,1.0));}';
+    const TEN_V = 'attribute float aT;attribute float aPh;uniform float uPulse,uSpeed,uT,uSway,uTrail;uniform vec3 uVel;varying float vT;varying float vPh;' +
+        'void main(){vec3 p=position;float s=aT,amp=mix(1.0,0.3,uSpeed)*uSway;' +
+        'p.x+=sin(uT*1.7+aPh-s*5.0)*0.13*s*amp+sin(uT*0.6+aPh*2.3)*0.07*s*s*amp;p.z+=cos(uT*1.3+aPh*1.7-s*4.0)*0.13*s*amp+cos(uT*0.5+aPh*1.3)*0.07*s*s*amp;' +
+        'p.xz-=uVel.xz*s*s*uTrail;p.xz*=1.0-(0.3*uSpeed+0.12*uPulse)*s;p.y-=(0.22*uSpeed-0.06*uPulse)*s;' +
+        'vT=s;vPh=aPh;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);}';
+    const TEN_F = 'precision highp float;uniform vec3 uA,uB;uniform float uAlpha,uDim,uT;varying float vT;varying float vPh;' +
+        'void main(){vec3 col=mix(uA,uB,vT);float d=pow(abs(sin(vT*11.0+vPh*3.0-uT*0.8)),18.0);col+=d*0.35;' +
+        'float a=uAlpha*pow(1.0-vT,0.7)*0.8+d*0.25*(1.0-vT);gl_FragColor=vec4(col*uDim,clamp(a,0.0,1.0));}';
+
+    function make(THREE, opts) {
+        opts = opts || {};
+        const form = clamp(opts.form | 0, 0, 5), P = palette(opts.sign), V3 = a => new THREE.Vector3(a[0], a[1], a[2]);
+        const group = new THREE.Group(); group.name = 'cell-jelly';
+        const U = { uPulse: { value: 0 }, uSpeed: { value: 0 }, uT: { value: 0 }, uOpen: { value: 0 }, uDim: { value: 1 }, uVel: { value: new THREE.Vector3() } };
+        const mats = [], geos = [];
+        const order = { n: 0 };
+        function add(geo, mat, parent) { const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.renderOrder = (opts.renderOrder || 70) + (order.n++) * 0.01; (parent || group).add(m); geos.push(geo); return m; }
+        function mem(o) {
+            const m = new THREE.ShaderMaterial({ vertexShader: MEM_V, fragmentShader: MEM_F, transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide,
+                blending: o.add ? THREE.AdditiveBlending : THREE.NormalBlending,
+                uniforms: Object.assign({ uA: { value: V3(o.a || P.a) }, uB: { value: V3(o.b || P.b) }, uC: { value: V3(o.c || P.c) }, uAlpha: { value: o.alpha == null ? 0.5 : o.alpha }, uVeins: { value: o.veins || 0 }, uGlow: { value: o.glow || 0 } }, U) });
+            mats.push(m); return m;
+        }
+        function ten(o) {
+            const m = new THREE.ShaderMaterial({ vertexShader: TEN_V, fragmentShader: TEN_F, transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide, blending: o.add ? THREE.AdditiveBlending : THREE.NormalBlending,
+                uniforms: Object.assign({ uA: { value: V3(o.a || P.a) }, uB: { value: V3(o.b || P.b) }, uAlpha: { value: o.alpha == null ? 0.8 : o.alpha }, uSway: { value: o.sway == null ? 1 : o.sway }, uTrail: { value: o.trail == null ? 1 : o.trail } }, U) });
+            mats.push(m); return m;
+        }
+        function glowMat(col, op) { const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(col[0], col[1], col[2]), transparent: true, opacity: op, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending }); mats.push(m); return m; }
+        /* a surface of revolution: prof(t) -> [radius, y], t 0 (top) .. 1 (rim); lobes scallop the rim like petals */
+        function bell(prof, o) {
+            o = o || {}; const R = 22, S = 48, pos = [], uv = [], rim = [], idx = [];
+            for (let i = 0; i <= R; i++) {
+                const t = i / R, q = prof(t), rw = Math.pow(t, o.lobePow || 3);
+                for (let j = 0; j <= S; j++) {
+                    const th = j / S * Math.PI * 2, lob = o.lobes ? 1 + (o.lobeDepth || 0.12) * rw * Math.cos(th * o.lobes) : 1;
+                    pos.push(Math.cos(th) * q[0] * lob, q[1] - (o.lobes ? (o.droop || 0) * rw * (0.5 - 0.5 * Math.cos(th * o.lobes)) : 0), Math.sin(th) * q[0] * lob);
+                    uv.push(j / S, t); rim.push(o.still ? 0 : Math.pow(t, 0.9));
+                }
+            }
+            for (let i = 0; i < R; i++) for (let j = 0; j < S; j++) { const a = i * (S + 1) + j, b = a + S + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+            const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('aRim', new THREE.Float32BufferAttribute(rim, 1)); g.setIndex(idx); g.computeVertexNormals(); return g;
+        }
+        /* a ring of petals: each a curved leaf from the centre outwards, opening by `open` (0 = closed up, 1.4 = lying flat) */
+        function petals(n, len, wid, open, o) {
+            o = o || {}; const A = 8, Bn = 12, pos = [], uv = [], rim = [], idx = []; let base = 0;
+            for (let k = 0; k < n; k++) {
+                const yaw = (k + (o.offset || 0)) / n * Math.PI * 2, cy = Math.cos(yaw), sy = Math.sin(yaw);
+                for (let b = 0; b <= Bn; b++) {
+                    const v = b / Bn, w = wid * Math.sin(Math.PI * Math.pow(v, 0.75)) * (1 - 0.15 * v) + 0.004;
+                    const ang = open * (0.35 + 0.65 * v) + (o.curl || 0) * v * v, r0 = (o.r0 || 0.04);
+                    /* the midrib in the petal's own plane: out (z) and up (y) */
+                    let mz = r0, my = 0; { const st = 12; for (let s = 0; s < st * v; s++) { const vv = s / st, a2 = open * (0.35 + 0.65 * vv) + (o.curl || 0) * vv * vv; mz += Math.sin(a2) * len / st; my += Math.cos(a2) * len / st; } }
+                    for (let a = 0; a <= A; a++) {
+                        const u = a / A * 2 - 1, x = u * w, cup = -(o.cup == null ? 0.35 : o.cup) * w * u * u;
+                        const z = mz + cup * Math.cos(ang), y = my - cup * Math.sin(ang) + (o.y || 0);
+                        pos.push(x * cy + z * sy, y, -x * sy + z * cy); uv.push(a / A, v); rim.push(o.still ? 0 : v);
+                    }
+                }
+                for (let b = 0; b < Bn; b++) for (let a = 0; a < A; a++) { const p = base + b * (A + 1) + a, q2 = p + A + 1; idx.push(p, q2, p + 1, q2, q2 + 1, p + 1); }
+                base += (A + 1) * (Bn + 1);
+            }
+            const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('aRim', new THREE.Float32BufferAttribute(rim, 1)); g.setIndex(idx); g.computeVertexNormals(); return g;
+        }
+        /* strands hanging from a ring: n of them, length len (+- jitter), half width w; two crossed strips each so they read from any side */
+        function strands(n, ringR, y0, len, w, o) {
+            o = o || {}; const Sg = 18, pos = [], aT = [], aPh = [], idx = []; let base = 0, seed = o.seed || 7;
+            const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+            for (let k = 0; k < n; k++) {
+                const th = (k + rnd() * 0.5) / n * Math.PI * 2, rr = ringR * (o.fill ? Math.sqrt(rnd()) : 1), x0 = Math.cos(th) * rr, z0 = Math.sin(th) * rr, L = len * (0.45 + 0.75 * rnd()), ph = rnd() * 6.28;
+                for (let c = 0; c < 2; c++) {
+                    const dx = c ? -Math.sin(th) : Math.cos(th), dz = c ? Math.cos(th) : Math.sin(th);
+                    for (let s = 0; s <= Sg; s++) {
+                        const t = s / Sg, ww = w * (o.frill ? (0.55 + 0.45 * Math.sin(t * 9 + ph)) * (1 - t * 0.7) * Math.min(1, t * 4 + 0.12) : (1 - t * 0.85)), spread = (o.spread || 0) * t;
+                        const cx = x0 * (1 + spread), cz = z0 * (1 + spread), y = y0 - t * L;
+                        pos.push(cx - dx * ww, y, cz - dz * ww, cx + dx * ww, y, cz + dz * ww); aT.push(t, t); aPh.push(ph, ph);
+                    }
+                    for (let s = 0; s < Sg; s++) { const p = base + s * 2; idx.push(p, p + 2, p + 1, p + 1, p + 2, p + 3); }
+                    base += (Sg + 1) * 2;
+                }
+            }
+            const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aT', new THREE.Float32BufferAttribute(aT, 1)); g.setAttribute('aPh', new THREE.Float32BufferAttribute(aPh, 1)); g.setIndex(idx); return g;
+        }
+        const brain = new THREE.Group(); group.add(brain);
+        function orb(x, y, z, r, col, op, parent) { const g = new THREE.SphereGeometry(r, 14, 10); const m = add(g, glowMat(col, op), parent || brain); m.position.set(x, y, z); return m; }
+        /* a cluster of little cells (the brain): a ball of glowing spheres */
+        function cells(n, R, y, r, seed) { let s = seed || 3; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+            for (let i = 0; i < n; i++) { const u = rnd() * 2 - 1, th = rnd() * 6.283, q = Math.sqrt(1 - u * u), d = R * Math.cbrt(rnd()); orb(Math.cos(th) * q * d, y + u * d, Math.sin(th) * q * d, r * (0.6 + 0.8 * rnd()), [P.a, P.b, P.c][i % 3], 0.32); } }
+        const dome = (r, h, lip) => t => { const a = t * Math.PI * 0.5 * (1 + (lip || 0)); return [Math.sin(a) * r, Math.cos(a) * h]; };
+        let halo = null, sparks = null, face = null;
+
+        if (form === 0) {            /* Puffcell: a bud of glass, pointed at the top, a light asleep inside */
+            const bud = t => { const a = t * Math.PI; return [Math.sin(a) * 0.42 * (1 - 0.25 * Math.pow(1 - t, 3)), Math.cos(a) * 0.5 + 0.1 * Math.pow(1 - t, 4)]; };
+            orb(0, -0.04, 0, 0.2, P.glow, 0.5); orb(0.06, 0.05, 0.05, 0.1, P.c, 0.6); orb(-0.08, -0.1, 0.02, 0.07, P.b, 0.6);
+            add(petals(3, 0.62, 0.3, 0.22, { curl: 0.5, r0: 0.02, y: -0.3, cup: 0.9 }), mem({ alpha: 0.22, veins: 1, a: P.c, b: P.a }));
+            add(bell(bud, { }), mem({ alpha: 0.4, glow: 0.25 }));
+        } else if (form === 1) {     /* Jellybud: a soft dome, a face, a frill of short petals */
+            add(strands(9, 0.3, -0.02, 0.42, 0.11, { frill: true, spread: 0.5, seed: 5 }), ten({ alpha: 0.6, sway: 0.7, trail: 0.6, a: P.a, b: P.c }));
+            orb(0, 0.2, 0, 0.2, P.glow, 0.22);
+            add(bell(dome(0.52, 0.5, 0.12), { lobes: 9, lobeDepth: 0.05, lobePow: 6 }), mem({ alpha: 0.72, a: P.b, b: P.b, c: P.a, glow: 0.12 }));
+            face = new THREE.Group(); group.add(face);
+            const dark = new THREE.MeshBasicMaterial({ color: 0x1b1840, depthTest: false, depthWrite: false, transparent: true }); mats.push(dark);
+            const white = new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false, depthWrite: false, transparent: true }); mats.push(white);
+            const blush = new THREE.MeshBasicMaterial({ color: 0xff8fb6, transparent: true, opacity: 0.55, depthTest: false, depthWrite: false }); mats.push(blush);
+            [-1, 1].forEach(sx => {
+                const e = add(new THREE.SphereGeometry(0.062, 16, 12), dark, face); e.position.set(sx * 0.17, 0.2, 0.45); e.scale.set(1, 1.15, 0.5);
+                const h = add(new THREE.SphereGeometry(0.02, 8, 6), white, face); h.position.set(sx * 0.17 + 0.02, 0.23, 0.485);
+                const bl = add(new THREE.CircleGeometry(0.05, 16), blush, face); bl.position.set(sx * 0.29, 0.11, 0.405); bl.rotation.y = sx * 0.6;
+            });
+            const sm = add(new THREE.TorusGeometry(0.045, 0.011, 6, 14, Math.PI), dark, face); sm.position.set(0, 0.13, 0.49); sm.rotation.z = Math.PI;
+            face.children.forEach(c => { c.renderOrder = (opts.renderOrder || 70) + 0.9; });
+        } else if (form === 2) {     /* Bloomedusa: a petal bell over ribbon arms and long tentacles */
+            add(strands(16, 0.4, 0.02, 1.25, 0.02, { seed: 11, spread: 0.25 }), ten({ alpha: 0.75, a: P.c, b: P.a }));
+            add(strands(6, 0.14, 0.05, 0.95, 0.1, { frill: true, seed: 4 }), ten({ alpha: 0.6, sway: 0.8, a: P.glow, b: P.c }));
+            cells(7, 0.12, 0.28, 0.05, 9);
+            add(bell(dome(0.3, 0.3), { still: false }), mem({ alpha: 0.35, a: P.c, b: P.a, glow: 0.3 })).position.y = 0.12;
+            add(bell(dome(0.55, 0.5, 0.18), { lobes: 6, lobeDepth: 0.26, droop: 0.22, lobePow: 2 }), mem({ alpha: 0.5, veins: 12, a: P.a, b: P.c }));
+        } else {                     /* Floramedusa, Celestial Bloom, Radiant: the bell has opened into a lotus */
+            const cel = form >= 4;
+            add(strands(cel ? 22 : 14, 0.2, -0.05, cel ? 1.7 : 1.1, 0.02, { seed: 21, spread: 0.6, fill: true }), ten({ alpha: 0.8, a: P.b, b: P.a }));
+            add(strands(cel ? 7 : 5, 0.1, -0.02, cel ? 1.2 : 0.8, 0.1, { frill: true, seed: 8, spread: 0.4 }), ten({ alpha: 0.5, sway: 0.8, a: P.glow, b: P.b }));
+            add(petals(8, 0.78, 0.27, 1.5, { curl: -0.55, offset: 0.5, r0: 0.08 }), mem({ alpha: 0.42, veins: 3, a: P.a, b: P.b }));
+            add(petals(6, 0.62, 0.25, 1.05, { curl: -0.5, r0: 0.06 }), mem({ alpha: 0.5, veins: 3, a: P.c, b: P.a }));
+            if (!cel) { add(petals(5, 0.44, 0.2, 0.6, { curl: -0.35, offset: 0.5 }), mem({ alpha: 0.55, veins: 3, a: P.glow, b: P.c })); orb(0, 0.16, 0, 0.12, P.glow, 0.16); cells(14, 0.17, 0.24, 0.05, 5); }
+            else {
+                orb(0, 0.14, 0, 0.11, P.glow, 0.16);
+                cells(16, 0.27, 0.66, 0.07, 13);
+                const sph = t => { const a = t * Math.PI; return [Math.sin(a) * 0.4, Math.cos(a) * 0.4]; };
+                add(bell(sph, { still: true }), mem({ alpha: 0.2, a: P.b, b: P.a, glow: 0.1 })).position.y = 0.66;
+            }
+            if (form === 5) { halo = add(new THREE.TorusGeometry(0.3, 0.012, 8, 48), glowMat([1, 0.87, 0.6], 0.95)); halo.rotation.x = Math.PI / 2; halo.position.y = 1.24; }
+        }
+        if (form >= 3) {             /* starlight drifting round her */
+            const n = form === 5 ? 46 : form === 4 ? 30 : 16, pos = []; let s = 17; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+            for (let i = 0; i < n; i++) { const th = rnd() * 6.283, r = 0.35 + rnd() * 0.75; pos.push(Math.cos(th) * r, 1.0 - rnd() * 2.6, Math.sin(th) * r); }
+            const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geos.push(g);
+            const dc = document.createElement('canvas'); dc.width = dc.height = 32; const dx = dc.getContext('2d'), dg = dx.createRadialGradient(16, 16, 0, 16, 16, 16); dg.addColorStop(0, 'rgba(255,255,255,1)'); dg.addColorStop(0.35, 'rgba(255,255,255,.7)'); dg.addColorStop(1, 'rgba(255,255,255,0)'); dx.fillStyle = dg; dx.fillRect(0, 0, 32, 32);
+            const dot = new THREE.CanvasTexture(dc); geos.push(dot); /* a soft round dot: never a bare square */
+            const m = new THREE.PointsMaterial({ map: dot, color: form === 5 ? 0xffe6b0 : 0xe8deff, size: 0.07, transparent: true, opacity: 0.85, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, sizeAttenuation: true }); mats.push(m);
+            sparks = new THREE.Points(g, m); sparks.frustumCulled = false; sparks.renderOrder = (opts.renderOrder || 70) + 0.95; group.add(sparks);
+        }
+        /* the middle of the body sits at the origin, so she turns round her own centre */
+        const lift = [0, -0.1, 0.25, 0.2, 0.25, 0.25][form]; group.children.forEach(c => { c.position.y += lift; });
+        const state = { form, t: 0 };
+        function update(dt, o) {
+            o = o || {}; state.t = o.t != null ? o.t : state.t + dt;
+            const sl = clamp(o.sleep || 0, 0, 1);
+            U.uT.value = state.t * (1 - 0.6 * sl); U.uPulse.value = clamp(o.pulse || 0, 0, 1) * (1 - 0.5 * sl); U.uSpeed.value = clamp(o.speed || 0, 0, 1);
+            U.uOpen.value = sl * 0.5; U.uDim.value = 1 - 0.35 * sl;
+            if (o.vel) U.uVel.value.set(o.vel[0], o.vel[1], o.vel[2]);
+            const br = 1 + 0.08 * Math.sin(state.t * 2.1) + 0.12 * U.uPulse.value; brain.scale.setScalar(br * (1 - 0.15 * sl));
+            if (halo) halo.rotation.z = state.t * 0.4;
+            if (sparks) { sparks.rotation.y = state.t * 0.12; sparks.material.opacity = 0.55 + 0.3 * Math.sin(state.t * 1.7); }
+            if (face) face.scale.y = sl > 0.6 ? 0.25 : (Math.sin(state.t * 0.9) > 0.985 ? 0.15 : 1); /* asleep: eyes closed; awake: a blink now and then */
+        }
+        function dispose() { if (group.parent) group.parent.remove(group); geos.forEach(g => g.dispose()); mats.forEach(m => m.dispose()); }
+        return { group, update, dispose, form, height: [1, 1.1, 1.9, 1.8, 2.6, 2.6][form] };
+    }
+    W.LowiCellJelly = Object.assign({ make }, core);
+})();

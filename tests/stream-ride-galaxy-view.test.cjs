@@ -50,7 +50,7 @@ test('the galaxy view: the ride holds still, the camera pulls back to the galaxy
     assert.ok(sr.includes('const VIEW = { d: 560, dMin: 320, dMax: 900, out: 1.8, back: 1.4 };'), 'far out in the galaxy, never past its edge');
     const v = body('viewTick');
     assert.ok(v.includes('if (!drag.on && !key.dx) V.yaw += dt * .03;'), 'something to just look at: it turns slowly by itself');
-    assert.ok(v.includes('if (!G.portal) homeG.visible = V.t < .3;'), 'Home\'s picture, seen from far before the window, is not a dark shape in the corner');
+    assert.ok(v.includes('homeG.visible = V.t < .3;'), 'Home\'s picture, seen from far before the window, is not a dark shape in the corner');
     assert.ok(v.includes("G.mode = V.from; G.v = V.v; G.vw = null; G.camP.copy(V.P0); CAM.position.copy(V.P0); CAM.quaternion.copy(V.Q0);"), 'back exactly where she was');
     assert.ok(v.includes('CAM.near = .1; CAM.far = 3000;') && v.includes("RUN.classList.remove('lr-view');"), 'and the ride as it was');
     assert.ok(sr.includes("if (G.mode === 'view') { hintTick(); viewTick(dt); world3(dt, zoneAt(G.s)); return; }"), 'nothing of the ride moves meanwhile');

@@ -234,7 +234,7 @@ test('his home has depth: each ray finds the first thing it passes behind, the g
 test('the ride draws Home\'s own panorama with Home\'s own look, one copy on the GPU, never freed by the ride, and waits for Home to glide ahead', () => {
     const sr = read('stream-ride.js');
     assert.ok(sr.includes("function homePano() { try { const h = W.LowiHomeStream, p = h && h.pano ? h.pano() : null, t = p && p.tex; return t && t.front && t.frontAux && t.round && t.roundAux && p.glsl && p.rest ? p : null; } catch (e) { return null; } }"), 'Home\'s pictures, once whole');
-    assert.ok(sr.includes("const PFS = SET.glsl + '\\nuniform float fade, ex; uniform vec3 hc; varying vec3 vW;' +") && sr.includes('vec4 lk = panoLook(d, dist, wat);'), 'the same look along each ray from the eye: the tap on her changes nothing');
+    assert.ok(sr.includes("const PFS = SET.glsl + '\\nuniform float fade, ex, outK; uniform vec3 hc; varying vec3 vW;\\n' + POOL +") && sr.includes('vec4 lk = panoLook(d, dist, wat);'), 'the same look along each ray from the eye: the tap on her changes nothing');
     assert.ok(sr.includes('uniforms: { tF: { value: SET.tex.front }, tFA: { value: SET.tex.frontAux }, tR: { value: SET.tex.round }, tRA: { value: SET.tex.roundAux },'), 'Home\'s own textures');
     assert.ok(!/TEX\.push\(SET|SET\.tex\.[a-zA-Z]+\.dispose/.test(sr), 'and the ride never disposes them');
     assert.ok(sr.includes("const S = homePano(), okAt = !!(at && isFinite(at.x) && isFinite(at.y)); if (!S || (!okAt && (!r || r.width < 4 || r.height < 4))) return false;") && sr.includes('Promise.all([prepare(), new Promise(res => setTimeout(res, mid))]).then(([ok]) => {'), 'the ride starts once Home looks ahead');
@@ -254,16 +254,19 @@ test('the panorama is sharp yet small enough: a 3840 band in front at 24 pixels 
     assert.ok(w >= 1920 && w > h, 'the still picture is his home ahead, wide enough for an iPad on its side: ' + w + 'x' + h);
 });
 
-test('in the launch the camera stays at Home\'s eye and follows her with a long lens; she bursts out through the arch into the cosmos', () => {
+test('10 Dec: in the launch only the camera moves: from Home\'s own view of that frame it flies after her down his stream and out through the arch, no flash, no cut', () => {
     const sr = read('stream-ride.js'), i = sr.indexOf("  if (G.mode === 'launch') {"), seg = sr.slice(i, sr.indexOf("  if (viewAsk && (G.mode === 'view'", i));
+    const body = (src, name) => { const a = src.indexOf('\nfunction ' + name + '('); let d = 0; for (let k = src.indexOf('{', a); k > 0 && k < src.length; k++) { if (src[k] === '{') d++; else if (src[k] === '}' && --d === 0) return src.slice(a, k + 1); } return ''; };
     assert.ok(i > 0);
-    assert.ok(seg.includes('CAM.position.copy(G.hp); CAM.quaternion.copy(G.hq).slerp(DUM.quaternion, k);'), 'never moved into the panorama (seen from its own eye it is whole); it turns after her');
-    assert.ok(seg.includes('const want = 2 * Math.atan(h / (2 * .13 * Math.max(1, G.hp.distanceTo(jel.position)))) * 180 / Math.PI;'), 'zoomed so she stays about an eighth of the screen high');
-    assert.ok(seg.includes('if (G.s > C.sp + 4) {') && seg.includes("portal(); G.mode = 'ride'; G.t = 0; G.clock = true;"), 'through the arch: his home stays behind, the ride and its clock begin');
-    assert.ok(seg.includes('rideCam(LEAD.back, LEAD.h, LEAD.ahead, LEAD.la, CP, CQ); G.camP.copy(CP); CAM.position.copy(CP); CAM.quaternion.copy(CQ);') && seg.includes('BL.comp.uniforms.fl.value = .65;'), 'the camera bursts out behind her in a flash of light');
-    assert.ok(!seg.includes('CAM.position.lerpVectors'), 'no flight into the picture');
+    assert.ok(body(sr, 'launch').includes('G.hp = CAM.position.clone(); G.hq = CAM.quaternion.clone(); G.fov0 = G.fov = CAM.fov;'), 'it starts from the camera of the frame before: Home\'s own, wherever you were looking');
+    assert.ok(seg.includes('DUM.position.copy(G.hp); DUM.up.set(0, 1, 0); DUM.lookAt(tmp); QQ.copy(G.hq).slerp(DUM.quaternion, k);'), 'first it turns after her');
+    assert.ok(seg.includes('CAM.position.lerpVectors(G.hp, CP, go); CAM.quaternion.copy(QQ).slerp(CQ, go);'), 'then leaves Home\'s eye and flies to its place behind her: one move');
+    assert.ok(seg.includes('jel.position.lerpVectors(G.j0, JP, ease(clamp(u / .42, 0, 1)));'), 'she slips onto the stream from where Home showed her');
+    assert.ok(seg.includes("if (go >= 1) {") && seg.includes("G.mode = 'ride'; G.t = 0; G.clock = true;"), 'when the camera is behind her it is the ride\'s camera, and the clock begins');
+    assert.ok(!seg.includes('BL.comp.uniforms.fl.value = .65') && !seg.includes('portal()') && !/FLASH/.test(seg), 'no flash of light, nothing put away');
+    assert.ok(!/homeG\.visible = false/.test(body(sr, 'portal')), 'his home stays where it is, behind her, the whole ride');
     assert.ok(sr.includes("' float ang = sqrt(max(.5 * (xa + xc - sqrt((xa - xc) * (xa - xc) + 4. * xb * xb)), 1e-12)), st = -log2(ang * mix(489., 1375., bandW(ll(d))));' +"), 'how far one panorama pixel is stretched, along its most stretched way');
-    assert.ok(sr.includes("' float a = lk.a * (1. - smoothstep(2., 3.2, st)); if (a < .01) discard;' +"), 'past about 6 times it melts into the galaxy; Home\'s own first frame (under 1 screen pixel a panorama pixel) never does');
+    assert.ok(sr.includes("keep = mix(1. - smoothstep(2., 3.2, st), 1., wk); vec3 col = lk.rgb;' +") && sr.includes("' float a = lk.a * keep * (1. - outK * smoothstep(52., 66., length(vW - hc))); if (a * fade < .01) discard;' +"), 'past about 6 times stone melts into the galaxy (his water becomes the pool\'s ripples instead); Home\'s own first frame (under 1 screen pixel a panorama pixel) never does');
 });
 
 test('his home can be built again: tools/home3d renders and packs exactly the files, band, eye and distances Home reads', () => {

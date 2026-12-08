@@ -100,7 +100,7 @@
             'html.aq-on:not(.aq-holo) #tab-home .sp-top,html.aq-on:not(.aq-holo) #tab-home .sp-heroes>*:not(.bw3-stage),html.aq-on:not(.aq-holo) #tab-home #whHud,html.aq-on:not(.aq-holo) #tab-home #whToday{opacity:0!important;pointer-events:none!important}' +
             'html.aq-on:not(.aq-holo) #tab-home #whHud *,html.aq-on:not(.aq-holo) #tab-home .sp-heroes>*:not(.bw3-stage) *{pointer-events:none!important}' +
             'html.aq-on #spBubble .sp-creature,html.aq-on #spBubble svg.tmg-plant{opacity:0!important}' +
-            '#aqLayer{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden}' +
+            '#aqLayer{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden;transition:opacity .3s ease}html.lr-on #aqLayer{opacity:0}' +
             '.aq-food{position:absolute;width:9px;height:9px;margin:-4.5px;border-radius:50%;background:radial-gradient(#fff,#bff6ee 45%,rgba(140,240,230,0) 72%);box-shadow:0 0 12px 3px rgba(150,240,230,.7)}' +
             '.aq-say{position:absolute;transform:translate(-50%,-50%);font:700 22px/1 -apple-system,system-ui,sans-serif;color:#fff;text-shadow:0 0 12px rgba(190,170,255,.95),0 1px 2px rgba(0,0,0,.5);animation:aqSay 1.9s ease-out forwards}' +
             '@keyframes aqSay{0%{opacity:0;margin-top:6px}15%{opacity:1}70%{opacity:1}100%{opacity:0;margin-top:-34px}}' +
@@ -152,7 +152,8 @@
     function addFood(p, sink) { if (S.food.length >= K.FOOD_MAX) { const o = S.food.shift(); o.el.remove(); } const L = layer(); if (!L) return; const el = D.createElement('i'); el.className = 'aq-food'; L.appendChild(el); S.food.push({ p: [p[0], p[1], p[2] || 0], el, sink: sink || 0.012 }); }
     function showHint(on) { if (!S.hint) return; if (on) S.hint.textContent = tx('hint'); S.hint.classList.toggle('on', !!on); }
     function setHolo(on, why) {
-        on = !!on; if (S.holo === on) return; S.holo = on; S.holoT = performance.now();
+        on = !!on; if (on && H.classList.contains('lr-on')) return; /* she is out on the stream: Home's menu waits until she is back */
+        if (S.holo === on) return; S.holo = on; S.holoT = performance.now();
         H.classList.toggle('aq-holo', on);
         if (on) { showHint(false); if (why === 'tap') LS.set(LEARN_KEY, String(Math.min(K.LEARN, (+LS.get(LEARN_KEY) || 0) + 1))); }
         S.left = 0;
@@ -183,10 +184,21 @@
         /* through the camera's own projection: Home's view is not centred on the screen */
         v.a.set(d * (S.p[0] / vw.asp + m[8]) / m[0], d * (S.p[1] + m[9]) / m[5], -d).applyMatrix4(cam.matrixWorld); g.position.copy(v.a);
         const tall = S.holo ? Math.min(K.TALL[S.jelly.form], 250 / Math.max(1, vw.r.height)) : K.TALL[S.jelly.form];
-        const want = tall * hh / S.jelly.height * (S.holo ? 1 : farScale(S.p[2])); S.scale += (want - S.scale) * Math.min(1, dt * 4); g.scale.setScalar(S.scale);
+        const want = tall * hh / S.jelly.height * (S.holo ? 1 : farScale(S.p[2])); S.scale += (want - S.scale) * (S.snap ? 1 : Math.min(1, dt * 4)); S.snap = false; g.scale.setScalar(S.scale);
         orient(g, S.h, baseQ, S.spin);
     }
 
+    /* where the ride takes her over: her place on the screen, and the height its sprite needs so that her body is drawn exactly as
+       tall as Home draws it this frame (the ride draws her body 0.75 x sqrt(her height) of its sprite) */
+    function rideFrom(vw) { const q = toPx(S.p, vw || view()), g = S.jelly.group, m = S.api.camera.projectionMatrix.elements; let px = K.TALL[S.jelly.form] * (vw || view()).r.height / 2 * farScale(S.p[2]);
+        try { const v = vecs(); g.getWorldPosition(v.a).applyMatrix4(S.api.camera.matrixWorldInverse); px = g.scale.x * S.jelly.height * m[5] / Math.max(1e-3, -v.a.z) * (vw || view()).r.height / 2; } catch (e) { }
+        return { x: q[0], y: q[1], h: px / (0.75 * Math.sqrt(S.jelly.height)) }; }
+    /* back from the ride (stream-ride.js, the camera flying home): where Home will show her when it takes over, for the ride to
+       bring her to (homeSpot), and the frame it takes over (arrive): she is there, at rest, at her size */
+    function homeSpot() { if (!S.jelly || !S.api) return null; const vw = view(), p = [0, 0.06, 0], q = toPx(p, vw); S.arr = p; return { x: q[0], y: q[1], h: K.TALL[S.jelly.form] * vw.r.height / 2 / (0.75 * Math.sqrt(S.jelly.height)) }; }
+    function arrive() { if (!S.arr) return; S.p = S.arr.slice(); S.target = S.arr.slice(); S.arr = null; S.mode = 'rest'; S.left = 2.5; S.pull = null; S.over = 0; S.hv = null; S.snap = true; S.swim.v = 0;
+        /* the world draws the moment it has its canvas back, before its next frame: she is in it already, where she will be */
+        try { if (S.jelly && S.api && S.api.scene) { if (S.jelly.group.parent !== S.api.scene) { S.api.scene.add(S.jelly.group); S.h = RD.h.slice(); } S.jelly.group.visible = true; place(0); S.snap = true; } } catch (e) { } }
     /* ---------- her life at Home ---------- */
     function pickTarget(v) { const B = K.BOUNDS, mx = Math.max(0.05, v.asp - B.x); return [(Math.random() * 2 - 1) * mx, B.y0 + 0.15 + Math.random() * (B.y1 - B.y0 - 0.15), B.z0 + Math.random() * (B.z1 - B.z0)]; }
     function live(dt) {
@@ -248,9 +260,12 @@
             const k = Math.min(1, dt * (S.pull.far ? 0.7 + S.pull.t * 1.1 : 0.9 + S.pull.t * 2.4)); S.p[0] += to[0] * k; S.p[1] += to[1] * k; S.p[2] += to[2] * k;
             if (dist < 0.09 || S.pull.t > K.PULL_S * (S.pull.far ? 1.5 : 1)) {
                 /* in the water: the stream takes her along, away from you into the arch; there (or at the galaxy you touched) the ride begins */
-                const arch = !S.pull.far && hv ? dirPoint(K.ARCH[0], K.ARCH[1], hv, vw.asp) : null;
+                /* 10 Dec: Home is the game's own world, so the stream takes her right where she is and the camera goes with her
+                   (stream-ride.js). Only where that world is not made yet she first drifts to the arch, as before. */
+                let took = false; try { took = !!(W.LowiStreamRide && LowiStreamRide.tap(rideFrom(vw))); } catch (e) { }
+                const arch = !took && !S.pull.far && hv ? dirPoint(K.ARCH[0], K.ARCH[1], hv, vw.asp) : null;
                 if (arch) S.pull = { p: arch, t: 0, far: true };
-                else { S.pull = null; S.mode = 'rest'; S.left = 1.5; const q = toPx(S.p, vw); let took = false; try { took = !!(W.LowiStreamRide && LowiStreamRide.tap({ x: q[0], y: q[1], h: K.TALL[S.jelly.form] * vw.r.height / 2 * farScale(S.p[2]) })); } catch (e) { } if (!took) { S.greet = 1; say('♥'); } }
+                else { S.pull = null; S.mode = 'rest'; S.left = 1.5; if (!took) { S.greet = 1; say('♥'); } }
             }
         }
         if (lost) { const k = Math.min(1, dt * 0.55); S.p[0] += to[0] * k; S.p[1] += to[1] * k; S.over *= Math.exp(-dt * 2); } /* from far round she comes quicker */
@@ -296,22 +311,28 @@
     /* ---------- in the stream ride: the same body again (9 Dec, Emmanuel: "the game has a different companion than in the world. That makes no
        sense"). stream-ride.js calls this just before it draws her layer: its painted sprite keeps its place, size and touch area but is
        not drawn; the 3D body sits there, bell towards where she rides, stretched by her speed, leaning into her turns. ---------- */
-    const RD = { jelly: null, key: '', scene: null, pos: null, vel: [0, 0, 0], h: [0, 1, 0], swim: { v: 0, ph: 0 }, t: 0, hid: null };
+    const RD = { jelly: null, made: false, key: '', scene: null, pos: null, vel: [0, 0, 0], h: [0, 1, 0], swim: { v: 0, ph: 0 }, t: 0, hid: null };
     function rideBody(scene, cam, sp, T) {
         if (!W.LowiCellJelly || !scene || !cam || !sp || !sp.material || !T) return false;
         if (!S.THREE) S.THREE = T;
         const now = performance.now(), dt = clamp((now - (RD.t || now)) / 1000, 0, 0.1), fresh = now - RD.t > 400; RD.t = now;
         const w = who(), key = w.form + ':' + w.sign;
-        if (!RD.jelly || RD.key !== key || RD.scene !== scene) {
-            if (RD.jelly && RD.scene === scene) RD.jelly.dispose(); /* another scene: the ride was thrown away and took the old body with it */
-            RD.jelly = W.LowiCellJelly.make(T, { form: w.form, sign: w.sign, renderOrder: 70 }); RD.key = key; RD.scene = scene; RD.pos = null;
+        /* 10 Dec: one body. Home's own (S.jelly) goes into the ride's scene as it is, heading and stroke and all, and comes back to
+           Home's scene after (frame()); only where Home never made one (no aquarium yet) the ride makes its own */
+        const own = S.jelly && S.api && S.key === key ? S.jelly : null;
+        if (own) {
+            if (RD.jelly && RD.jelly !== own && RD.made) { try { RD.jelly.dispose(); } catch (e) { } }
+            if (RD.jelly !== own || own.group.parent !== scene) { RD.jelly = own; RD.made = false; RD.key = key; RD.scene = scene; RD.pos = null; RD.h = S.h.slice(); RD.swim = S.swim; scene.add(own.group); }
+        } else if (!RD.jelly || RD.key !== key || RD.scene !== scene || !RD.made) {
+            if (RD.jelly && RD.made && RD.scene === scene) RD.jelly.dispose(); /* another scene: the ride was thrown away and took the old body with it */
+            RD.jelly = W.LowiCellJelly.make(T, { form: w.form, sign: w.sign, renderOrder: 70 }); RD.made = true; RD.key = key; RD.scene = scene; RD.pos = null; RD.h = [0, 1, 0];
             scene.add(RD.jelly.group);
         }
         if (sp.material.colorWrite !== false) { sp.material.colorWrite = false; RD.hid = sp; }
         const v = vecs(), g = RD.jelly.group, shown = sp.visible !== false && sp.material.opacity > 0.03;
         g.visible = shown; if (!shown) { RD.pos = null; return true; }
         sp.getWorldPosition(v.a); const size = Math.max(1e-4, sp.scale.y);
-        if (!RD.pos || fresh) { RD.pos = v.a.clone(); RD.vel = [0, 0, 0]; RD.h = [0, 1, 0]; }
+        if (!RD.pos || fresh) { RD.pos = v.a.clone(); RD.vel = [0, 0, 0]; if (RD.made) RD.h = [0, 1, 0]; }
         const k = Math.min(1, dt * 6), dd = Math.max(dt, 1e-3), raw = [(v.a.x - RD.pos.x) / dd, (v.a.y - RD.pos.y) / dd, (v.a.z - RD.pos.z) / dd];
         RD.vel = [RD.vel[0] + (raw[0] - RD.vel[0]) * k, RD.vel[1] + (raw[1] - RD.vel[1]) * k, RD.vel[2] + (raw[2] - RD.vel[2]) * k]; RD.pos.copy(v.a);
         const speed = Math.hypot(RD.vel[0], RD.vel[1], RD.vel[2]) / size;
@@ -339,6 +360,7 @@
         dt = clamp(dt > 1 ? dt / 1000 : dt, 0, 0.1);
         if (performance.now() - S.lastKeyT > 2000) { S.lastKeyT = performance.now(); try { ensureJelly(); } catch (e) { return; } }
         if (!S.jelly) return;
+        if (S.jelly.group.parent !== S.api.scene) { S.api.scene.add(S.jelly.group); S.h = RD.h.slice(); S.scale = S.jelly.group.scale.x; }   /* back from the ride: the same body, as it was there */
         if (follow(dt)) { S.jelly.group.visible = true; cellGlass(true); return; }
         const home = homeShown();
         setOn(home);
@@ -370,7 +392,7 @@
     let dn = null, lastTap = null, crumbT = 0, holdT = 0;
     const noHold = () => { clearTimeout(holdT); holdT = 0; };
     D.addEventListener('pointerdown', e => { S.holoT = performance.now(); if (S.on) { try { W.LowiJellyVoice && LowiJellyVoice.prime(); } catch (x) { } } /* inside the touch: iOS lets her voice start */ dn = S.on && e.isPrimary && water(e.target) ? { x: e.clientX, y: e.clientY, t: e.timeStamp } : null;
-        noHold(); if (dn && !S.holo && S.jelly) { const d = dn; holdT = setTimeout(() => { holdT = 0; if (dn !== d || S.holo || !S.on || (g2 && g2.max > 1)) return; dn = null; lastTap = null; clearTimeout(crumbT); S.woke = 25; S.pull = { p: fromPx(d.x, d.y, view()), t: 0 }; snd('pull'); try { navigator.vibrate && navigator.vibrate(12); } catch (x) { } }, K.HOLD_MS); }
+        noHold(); if (dn && S.jelly) { const d = dn; holdT = setTimeout(() => { holdT = 0; if (dn !== d || !S.on || (g2 && g2.max > 1)) return; if (S.holo) setHolo(false, 'hold'); /* 10 Dec: a long press on the water works with the menu up too: the menu steps aside */ dn = null; lastTap = null; clearTimeout(crumbT); S.woke = 25; S.pull = { p: fromPx(d.x, d.y, view()), t: 0 }; snd('pull'); try { navigator.vibrate && navigator.vibrate(12); } catch (x) { } }, K.HOLD_MS); }
     }, { passive: true, capture: true });
     D.addEventListener('pointermove', e => { if (holdT && dn && Math.hypot(e.clientX - dn.x, e.clientY - dn.y) > 10) noHold(); }, { passive: true, capture: true });
     D.addEventListener('pointercancel', () => { noHold(); dn = null; }, { passive: true, capture: true });
@@ -389,7 +411,9 @@
                 /* where you touched in his home: on the open galaxy she flies out there and the ride begins; anywhere else a crumb lands there, near or far */
                 const p = fromPx(e.clientX, e.clientY, vw), hv = homeView(), hs = W.LowiHomeStream;
                 const dir = hv ? tapDir(p[0] / vw.asp, p[1], hv) : null; let sky = false; try { sky = !!(dir && hs.open && hs.open(dir.lon, dir.lat)); } catch (x) { }
-                if (sky) { S.pull = { p: [p[0], p[1], K.FAR_Z], t: 0, far: true }; snd('pull'); }
+                if (sky) { /* the open sky: she flies out of the home there, free, and the camera follows her out (the game's own world); where that is not made yet, the far pull */
+                    let flew = false; try { flew = !!(W.LowiStreamRide && LowiStreamRide.fly && LowiStreamRide.fly(rideFrom(vw), dir)); } catch (x) { }
+                    if (!flew) S.pull = { p: [p[0], p[1], K.FAR_Z], t: 0, far: true }; snd('pull'); }
                 else { p[2] = dir ? tapDepth(dir.lat) : 0; addFood(p, 0.012 * farScale(p[2])); snd('drop'); }
             }
         }, K.DBL_MS + 20);
@@ -400,7 +424,7 @@
     D.addEventListener('contextmenu', e => { if (S.on && water(e.target)) { e.preventDefault(); setHolo(!S.holo, 'key'); } });
 
     /* back from the ride (its X, its end, or flying back into his home): the menu is there again for 10 s (the world's frames pause during the ride, so this watches the ride's own mark) */
-    try { new MutationObserver(() => { const riding = H.classList.contains('lr-on'); if (S.riding && !riding) { S.hv = null; setTimeout(() => { if (S.on) { setHolo(true, 'open'); S.holoT = performance.now(); } }, 400); } S.riding = riding; }).observe(H, { attributes: true, attributeFilter: ['class'] }); } catch (e) { }
+    try { new MutationObserver(() => { const riding = H.classList.contains('lr-on'); if (!S.riding && riding && S.holo) setHolo(false, 'ride'); /* 10 Dec: the ride draws into Home's own canvas: Home's menu steps aside for it */ if (S.riding && !riding) { S.hv = null; setTimeout(() => { if (S.on) { setHolo(true, 'open'); S.holoT = performance.now(); } }, 400); } S.riding = riding; }).observe(H, { attributes: true, attributeFilter: ['class'] }); } catch (e) { }
     let off = null;
     function boot() {
         const a = W.LowiWorld3D;
@@ -409,7 +433,7 @@
         return true;
     }
     let tries = 0; (function retry() { if (boot() || ++tries > 120) return; setTimeout(retry, 500); })();
-    W.LowiJellyHome = Object.assign({ state: () => ({ on: S.on, holo: S.holo, mode: S.mode, p: S.p.slice(), h: S.h.slice(), food: S.food.length, form: S.jelly ? S.jelly.form : -1, g: S.lastG || null, key: S.key, out: !!S.out.pos }), holo: setHolo, cheer: () => { S.greet = 1.1; S.woke = 25; },
+    W.LowiJellyHome = Object.assign({ homeSpot, arrive, rideFrom: () => { try { return S.on && S.jelly && S.jelly.group.visible ? rideFrom() : null; } catch (e) { return null; } }, state: () => ({ body: S.jelly ? { s: S.jelly.group.scale.x, h: S.jelly.height, p: S.jelly.group.position.toArray(), q: S.jelly.group.quaternion.toArray() } : null, on: S.on, holo: S.holo, mode: S.mode, p: S.p.slice(), h: S.h.slice(), food: S.food.length, form: S.jelly ? S.jelly.form : -1, g: S.lastG || null, key: S.key, out: !!S.out.pos }), holo: setHolo, cheer: () => { S.greet = 1.1; S.woke = 25; },
         /* where she is on screen (jelly-talk.js puts her speech bubble above her): { x, y, h } in px, or null */
         px: () => { if (!S.on || !S.jelly || !S.api) return null; const vw = view(), q = toPx(S.p, vw); return { x: q[0], y: q[1], h: K.TALL[S.jelly.form] * vw.r.height / 2 * farScale(S.p[2]) }; },
         feed: p => addFood(p || [0.2, 0.3, 0], 0.012) }, core);

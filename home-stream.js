@@ -86,6 +86,13 @@
     let holdTo = 0, seen = false, lastF = 0;
     const EO = { x: 0, y: 0, z: 0 };
     const held = () => performance.now() < holdTo || H.classList.contains('lr-on') || H.classList.contains('lr-wait');
+    /* 10 Dec 2026: the ride flies home with the camera (stream-ride.js exit): this is the view Home will show on its first frame
+       back (ahead, at rest, its breath where the time stands), told now so the camera can land on it exactly */
+    function ahead() {
+        L.yaw = L.pitch = L.vy = L.vp = 0; L.down = false; TL.snap = true; holdTo = 0;
+        const still = calmLv() >= 2; VW.yaw = 0; VW.pitch = VW.rest + (still ? 0 : Math.sin(T * 0.21) * 0.003);
+        EO.x = EO.y = 0; EO.z = still ? 0 : 0.035 * Math.sin(T * 0.35); if (U) U.uEo.value.set(0, 0, -EO.z);
+    }
     function center() { holdTo = performance.now() + 1500; return mesh && mesh.visible && (Math.abs(wrapA(VW.yaw)) > 0.01 || Math.abs(VW.pitch - VW.rest) > 0.01) ? 400 : 0; }
 
     /* ---------- the tilt: like his iOS wallpaper ----------
@@ -155,6 +162,18 @@
        the home follows the finger: dragged right it turns to the left, dragged down you look up; all the way round, and up and down to
        about 45 degrees above and 50 below the horizon, where it gives a little and springs back */
     function wants() { return !!(mesh && mesh.visible && k > 0.6 && api && homeView(api.rig) && !held()); }
+    /* 10 Dec 2026, Home in the game (stream-ride.js): his home covers the world wholly, so the ride's own world may draw it (inHome);
+       while it does, this picture is not drawn a second time and its own galaxy picture is not made (painted) */
+    let painted = false, ownMat = null, paintMat = null;
+    function inHome() { return !!(mesh && mesh.visible && k > 0.998 && api && homeView(api.rig)); }
+    /* tex: the picture the ride's world drew for this frame (its buffer, in the screen's own colours), or null: Home draws its own again */
+    function setPainted(tex) {
+        if (!mesh || !T3) return;
+        if (!ownMat) ownMat = mesh.material;
+        if (tex && !paintMat) paintMat = new T3.ShaderMaterial({ uniforms: { t: { value: null } }, vertexShader: VS, fragmentShader: 'uniform sampler2D t; varying vec2 vS; void main(){ gl_FragColor = vec4(texture2D(t, vS * .5 + .5).rgb, 1.); }', transparent: true, depthTest: false, depthWrite: false });
+        if (tex) paintMat.uniforms.t.value = tex;
+        painted = !!tex; const m = painted ? paintMat : ownMat; if (mesh.material !== m) mesh.material = m;
+    }
     /* 9 Dec 2026 (Emmanuel: "if I pinch to zoom out ... all of a sudden I'm in the galaxy. Yeah, you gotta turn that completely off ...
        Pinching zoom out zooms you out of that 3D home"): while Home shows his home, a pinch (or the wheel) only widens or narrows the
        view of the home itself (HZ, 0.62 to 1.5); it never pulls the camera back into the old galaxy view. f > 1 = out. */
@@ -222,12 +241,45 @@
         '  vec2 L = ll(d); vec4 col = panoC(L); vec3 ax = panoA(L); dist = panoD(ax.b); wat = ax.r;',
         '  vec3 c = panoWater(d, col.rgb, ax.r); c = panoSpark(L, c); c = panoVein(d, dist, ax.g, c);',
         '  return vec4(c, col.a);',
+        '}',
+        /* a light world: drops lift off his water, float up slowly, hang and sink back; the smallest are motes of light. They stand on
+           a grid of the water round you (by direction and by the log of how far), so near and far have as many on the screen.
+           10 Dec 2026: one function for Home's own picture and for the game's world when it draws his home (stream-ride.js), so they are
+           the same drops in the same places: O is the eye (from the panorama's own eye, in metres), dir its ray */
+        'uniform float uDrop;',
+        'vec3 panoDrops(vec3 c, vec3 O, vec3 dir, float dist, float wat){',
+        '  if (uDrop > .001 && dir.y < -.03 && wat > .3) {',
+        '    float tw = (uEye + O.y) / -dir.y, ta = max((uEye + O.y - .75) / -dir.y, 0.);',
+        '    vec3 Pw = O + dir * tw, Pa = O + dir * ta; float rB = length(Pw.xz), rA = max(length(Pa.xz), .4), az = atan(Pw.x, -Pw.z);',
+        '    for (int l = 0; l < 2; l++) {',
+        '      float fl = float(l), dl = fl < .5 ? .2 : .13, da = fl < .5 ? .05 : .03, R = fl < .5 ? .034 : .012, pr = fl < .5 ? .09 : .2;',
+        '      float i0 = floor(log(rA) / dl), i1 = floor(log(rB) / dl), ja = floor(az / da), jb = ja + (fract(az / da) < .5 ? -1. : 1.);',
+        '      for (int kk = 0; kk < 5; kk++) {',
+        '        float ir = i0 + float(kk); if (ir > i1) break;',
+        '        for (int m = 0; m < 2; m++) {',
+        '          vec2 id = vec2(m == 0 ? ja : jb, ir); float r1 = h21(id + fl * 7.31); if (r1 > pr) continue;',
+        '          float r2 = h21(id * 1.7 + 3.1 + fl), r3 = h21(id * 2.3 + 9.2 - fl), rho = exp((ir + .15 + .7 * r3) * dl), ph = (id.x + .15 + .7 * r2) * da;',
+        '          vec3 base = vec3(sin(ph) * rho, -uEye, -cos(ph) * rho);',
+        '          if (rho < 1.3 || panoA(ll(normalize(base))).r < .6) continue;',
+        '          float life = 6.5 + 5. * r2, age = fract(uT / life + r3 * 3.7), hgt = (.12 + .4 * r1 / pr) * 4. * age * (1. - age);',
+        '          vec3 C = base + vec3(sin(uT * .8 + r3 * 6.28) * .02, R + hgt, 0.), oc = O - C; float b = dot(oc, dir), disc = b * b - dot(oc, oc) + R * R;',
+        '          if (disc <= 0.) continue;',
+        '          float th = -b - sqrt(disc); if (th <= 0. || th > dist + .3) continue;',
+        '          float rr = 1. - disc / (R * R), a = smoothstep(0., .1, age) * (1. - smoothstep(.86, 1., age)) * (1. - smoothstep(.72, 1., rr)) * uDrop;',
+        '          vec3 n = normalize(O + dir * th - C);',
+        '          vec3 dc = fl > .5 ? vec3(.45, .9, 1.) * (1.2 - rr) : panoC(ll(normalize(dir - n * .4))).rgb * 1.25 + vec3(.01, .04, .05) + vec3(.35, .7, .9) * smoothstep(.45, 1., rr) * .4 + vec3(1.) * pow(max(dot(n, normalize(vec3(-.35, .8, .45))), 0.), 24.) * .9;',
+        '          c = mix(c, dc, a);',
+        '        }',
+        '      }',
+        '    }',
+        '  }',
+        '  return c;',
         '}'
     ].join('\n');
 
     const VS = 'varying vec2 vS; void main(){ vS = position.xy; gl_Position = vec4(position.xy, 0., 1.); }';
     const FS = GLSL + '\n' + [
-        'uniform sampler2D sky; uniform float uK, uDrop, uSk, uExp; uniform vec3 uF, uR, uU, uEo, uBg; uniform vec2 uTan, uSkT; uniform mat3 uSkM; varying vec2 vS;',
+        'uniform sampler2D sky; uniform float uK, uSk, uExp; uniform vec3 uF, uR, uU, uEo, uBg; uniform vec2 uTan, uSkT; uniform mat3 uSkM; varying vec2 vS;',
         /* the galaxy is drawn in the colours the screen shows: back to linear light before it is mixed in */
         'vec3 dec(vec3 c){ return mix(c / 12.92, pow((c + .055) / 1.055, vec3(2.4)), step(.04045, c)); }',
         'void main(){',
@@ -252,33 +304,7 @@
         '      if (su.x > 0. && su.x < 1. && su.y > 0. && su.y < 1.) g = mix(uBg, dec(texture2D(sky, su).rgb), uSk); }',
         '    c = mix(g, c, lk.a);',
         '  }',
-        /* a light world: drops lift off his water, float up slowly, hang and sink back; the smallest are motes of light. They stand on
-           a grid of the water round you (by direction and by the log of how far), so near and far have as many on the screen */
-        '  if (uDrop > .001 && dir.y < -.03 && wat > .3) {',
-        '    vec3 O = uEo; float tw = (uEye + O.y) / -dir.y, ta = max((uEye + O.y - .75) / -dir.y, 0.);',
-        '    vec3 Pw = O + dir * tw, Pa = O + dir * ta; float rB = length(Pw.xz), rA = max(length(Pa.xz), .4), az = atan(Pw.x, -Pw.z);',
-        '    for (int l = 0; l < 2; l++) {',
-        '      float fl = float(l), dl = fl < .5 ? .2 : .13, da = fl < .5 ? .05 : .03, R = fl < .5 ? .034 : .012, pr = fl < .5 ? .09 : .2;',
-        '      float i0 = floor(log(rA) / dl), i1 = floor(log(rB) / dl), ja = floor(az / da), jb = ja + (fract(az / da) < .5 ? -1. : 1.);',
-        '      for (int kk = 0; kk < 5; kk++) {',
-        '        float ir = i0 + float(kk); if (ir > i1) break;',
-        '        for (int m = 0; m < 2; m++) {',
-        '          vec2 id = vec2(m == 0 ? ja : jb, ir); float r1 = h21(id + fl * 7.31); if (r1 > pr) continue;',
-        '          float r2 = h21(id * 1.7 + 3.1 + fl), r3 = h21(id * 2.3 + 9.2 - fl), rho = exp((ir + .15 + .7 * r3) * dl), ph = (id.x + .15 + .7 * r2) * da;',
-        '          vec3 base = vec3(sin(ph) * rho, -uEye, -cos(ph) * rho);',
-        '          if (rho < 1.3 || panoA(ll(normalize(base))).r < .6) continue;',
-        '          float life = 6.5 + 5. * r2, age = fract(uT / life + r3 * 3.7), hgt = (.12 + .4 * r1 / pr) * 4. * age * (1. - age);',
-        '          vec3 C = base + vec3(sin(uT * .8 + r3 * 6.28) * .02, R + hgt, 0.), oc = O - C; float b = dot(oc, dir), disc = b * b - dot(oc, oc) + R * R;',
-        '          if (disc <= 0.) continue;',
-        '          float th = -b - sqrt(disc); if (th <= 0. || th > dist + .3) continue;',
-        '          float rr = 1. - disc / (R * R), a = smoothstep(0., .1, age) * (1. - smoothstep(.86, 1., age)) * (1. - smoothstep(.72, 1., rr)) * uDrop;',
-        '          vec3 n = normalize(O + dir * th - C);',
-        '          vec3 dc = fl > .5 ? vec3(.45, .9, 1.) * (1.2 - rr) : panoC(ll(normalize(dir - n * .4))).rgb * 1.25 + vec3(.01, .04, .05) + vec3(.35, .7, .9) * smoothstep(.45, 1., rr) * .4 + vec3(1.) * pow(max(dot(n, normalize(vec3(-.35, .8, .45))), 0.), 24.) * .9;',
-        '          c = mix(c, dc, a);',
-        '        }',
-        '      }',
-        '    }',
-        '  }',
+        '  c = panoDrops(c, uEo, dir, dist, wat);',
         '  gl_FragColor = linearToOutputTexel(vec4(c * uExp, uK));',
         '}'
     ].join('\n');
@@ -503,7 +529,7 @@
         EO.x += (ex - EO.x) * kp; EO.y += (ey - EO.y) * kp; EO.z = ez;
         U.uEo.value.set(cy * EO.x + sy * EO.z, EO.y, sy * EO.x - cy * EO.z);
         U.uDrop.value = still ? 0 : 1; U.uFlow.value = still ? 0 : 1;
-        if (calm < 3) skyTick(d);
+        if (calm < 3 && !painted) skyTick(d);
     }
 
     if (W.LowiWorld3D && W.LowiWorld3D.ready) attach(W.LowiWorld3D);
@@ -512,10 +538,10 @@
     const tex = name => (P.tex && whole() && P.img[name] && P.img[name].naturalWidth ? P.tex[name] || null : null);
     /* everything the ride needs to start from Home exactly: its pictures, their band (radians), the eye, the look (GLSL) and the view */
     const pano = () => (whole() && P.tex ? { name: PANO.name, tex: { front: tex('front'), frontAux: tex('frontAux'), round: tex('round'), roundAux: tex('roundAux') },
-        band: PANO.band.map(v => v * DEG), eye: PANO.eye, arch: PANO.arch.slice(), exp: PANO.exp, glsl: GLSL, rest, time: () => T } : null);
+        band: PANO.band.map(v => v * DEG), eye: PANO.eye, arch: PANO.arch.slice(), exp: PANO.exp, glsl: GLSL, rest, time: () => T, sky: () => (U ? U.uSk.value : 1), drops: () => (U ? U.uDrop.value : 1) } : null);
     const r3 = v => +v.toFixed(3);
     W.LowiHomeStream = { look: () => ({ on: !!(mesh && mesh.visible), k: +k.toFixed(3), loaded: P.n + (ripOk ? 1 : 0), t: +T.toFixed(2), sky: +skyK.toFixed(2), set: PANO.name,
             yaw: r3(VW.yaw), pitch: r3(VW.pitch), look: r3(L.yaw), lookUp: r3(L.pitch), tilt: TL.on ? (TL.raw == null ? 'wait' : 'on') : DOE ? (ASK && TL.ok !== true ? 'ask' : 'off') : 'none',
             par: [r3(EO.x), r3(EO.y), r3(EO.z)], depth: whole() ? 1 : 0 }),
-        skyPose, skyDir, pickView, open, rest, center, tex, pano, wants, drag, release, zoom, homeZoom: () => HZ, devTilt, PANO, set: () => ({ name: PANO.name }), view: () => ({ yaw: VW.yaw, pitch: VW.pitch, tanX: VW.tanX, tanY: VW.tanY }) };
+        skyPose, skyDir, pickView, open, rest, center, ahead, tex, pano, wants, drag, release, zoom, homeZoom: () => HZ, devTilt, PANO, set: () => ({ name: PANO.name }), inHome, painted: setPainted, time: t => { if (typeof t === 'number' && isFinite(t)) T = ((t % LOOP) + LOOP) % LOOP; return T; }, view: () => ({ yaw: VW.yaw, pitch: VW.pitch, tanX: VW.tanX, tanY: VW.tanY, eo: [U ? U.uEo.value.x : 0, U ? U.uEo.value.y : 0, U ? U.uEo.value.z : 0] }) };
 })();

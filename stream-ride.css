@@ -168,3 +168,13 @@
 html.lr-wait #spBubble .tmg-plant { animation: lrWait .5s ease-in-out infinite alternate; }
 @keyframes lrWait { to { filter: brightness(1.2) drop-shadow(0 0 12px rgba(126,246,255,.85)); } }
 @media (prefers-reduced-motion: reduce) { #lwRide .lr-combo.pump, html.lr-wait #spBubble .tmg-plant, #lwRide .lr-end.on .lr-medal, #lwRide .lr-end.on .lr-stars .lr-ic.on, #lwRide .lr-end.on .lr-new, #lwRide .lr-dot { animation: none; } #lwRide .lr-loss.on { animation: lrFade 1s both; } #lwRide .lr-end, #lwRide .lr-flash, #lwRide .lr-hint, #lwRide .lr-xpbar i { transition: none; } }
+/* 10 Dec 2026 (Emmanuel: "I want the interface to be the game ... it's just the camera moving"): Home is the game's own world now, so
+   nothing is swapped in when she takes the stream: only the game's controls come, softly, over the same picture, and they leave the
+   same way while the camera flies home (.lr-home, stream-ride.js exit) */
+@keyframes lrIn { from { opacity: 0; } }
+#lwRide .lr-hud, #lwRide > .lr-chip { animation: lrIn .7s ease .15s both; }
+#lwRide.lr-home .lr-hud, #lwRide.lr-home > .lr-chip, #lwRide.lr-home .lr-hint, #lwRide.lr-home .lr-way, #lwRide.lr-home .lr-end, #lwRide.lr-home .lr-auto, #lwRide.lr-home .lr-hurt { opacity: 0 !important; pointer-events: none !important; transition: opacity .35s ease; }
+#lwRide.lr-home { pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { #lwRide .lr-hud, #lwRide > .lr-chip { animation: none; } }
+/* the canvas stays in Home's own stage (body-world-3d.js lend, stay): this layer is only the controls over it */
+#lwRide.lr-stay { background: transparent; }

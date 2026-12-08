@@ -40,10 +40,10 @@ test('Home\'s openings show the live galaxy, from a small target, in a quiet mom
     assert.ok(hs.includes('U.uSkM.value.set(cy, 0, sy, -sy * sp, cp, cy * sp, -sy * cp, -sp, cy * cp);'), 'and the turn it was drawn at goes with it: it holds still while you look round');
     assert.ok(hs.includes('h = Math.min(1100, v.y * 0.6 * ty / Math.max(0.05, VW.tanY))'), 'about six galaxy pixels for every ten on the screen (it is soft and far)');
     assert.ok(hs.includes('if (skyLive && skyAcc < 0.045 && turned < 0.035)'), 'about 20 a second at most, at once while you turn');
-    assert.ok(hs.includes('const calm = calmLv();') && hs.includes('if (calm < 3) skyTick(d);'), 'not in Calm 3+ (no background)');
+    assert.ok(hs.includes('const calm = calmLv();') && hs.includes('if (calm < 3 && !painted) skyTick(d);'), 'not in Calm 3+ (no background), and not while the game\'s world draws his home (10 Dec: it draws the galaxy itself)');
     assert.ok(hs.includes('if (api.lent && api.lent()) { setTimeout(go, 2000); return; }'), 'never readied in the middle of a ride');
     assert.ok(hs.includes('W.requestIdleCallback(go, { timeout: 1500 })'), 'readied in a quiet moment');
-    assert.ok(hs.includes('skyPose, skyDir, pickView, open, rest, center, tex, pano,'), 'the ride reads the same place, view and pictures');
+    assert.ok(hs.includes('skyPose, skyDir, pickView, open, rest, center, ahead, tex, pano,'), 'the ride reads the same place, view and pictures');
     assert.ok(hs.includes("const box = restBox(), key = box.join(':');") && hs.includes('pose = pickView(ws, 0, box); poseKey = key;'), 'another screen shape: its own place');
 });
 
@@ -105,17 +105,17 @@ test('the ride flies through the same galaxy: no painted sky, the galaxy drawn f
         assert.ok(!fs.existsSync(path.join(root, 'stream-ride', f + '.webp')), 'art deleted: ' + f);
         assert.ok(!read('sw.js').includes('stream-ride/' + f + '.webp'), 'not cached: ' + f);
     }
-    assert.ok(sr.includes('if (skyPass()) { BL.dec.uniforms.t.value = SKY.rt.texture; pass(BL.dec, BL.main); R3.autoClear = false; R3.clearDepth(); R3.render(SC, CAM); R3.autoClear = true; }'), 'galaxy first, then the ride over it');
-    assert.ok(sr.includes('else R3.render(SC, CAM);'), 'without the world\'s galaxy the ride still draws');
-    assert.ok(sr.includes("fragmentShader: 'uniform sampler2D t; varying vec2 vUv; void main(){ vec3 c = texture2D(t, vUv).rgb; gl_FragColor = vec4(mix(c / 12.92, pow((c + .055) / 1.055, vec3(2.4)), step(.04045, c)), 1.0); }'"), 'decoded into the ride\'s linear light');
+    assert.ok(sr.includes('BL.dec.uniforms.t.value = SKY.rt.texture; BL.dec.uniforms.k.value = SKY.f; pass(BL.dec, BL.main); R3.autoClear = false; R3.clearDepth(); R3.render(SC, CAM); R3.autoClear = true;'), 'galaxy first, then the ride over it');
+    assert.ok(sr.includes('const sky = skyPass(); if (!sky) SKY.f = 0;'), 'without the world\'s galaxy the ride still draws, over the galaxy\'s deep dark (10 Dec)');
+    assert.ok(sr.includes("fragmentShader: 'uniform sampler2D t; uniform float k; uniform vec3 bg; varying vec2 vUv; void main(){ vec3 c = texture2D(t, vUv).rgb; gl_FragColor = vec4(mix(bg, mix(c / 12.92, pow((c + .055) / 1.055, vec3(2.4)), step(.04045, c)), k), 1.0); }'"), 'decoded into the ride\'s linear light');
     assert.ok(sr.includes('c.position.copy(CAM.position).sub(HC).multiplyScalar(MAP.s).applyQuaternion(MAP.q).add(MAP.o);') && sr.includes('c.quaternion.copy(MAP.q).multiply(CAM.quaternion);'), 'the camera\'s place in the galaxy');
     assert.ok(sr.includes('const A = W.LowiWorld3D, HS = W.LowiHomeStream, p = HS && HS.skyPose ? HS.skyPose() : null;'), 'the place Home\'s window looks from');
     assert.ok(sr.includes('for (let sc = .14; sc < .33; sc += .02) {') && sr.includes('worst = Math.min(worst, 900 - tmp.length());'), 'scaled per course to keep clear of the worlds and inside the galaxy');
     assert.ok(sr.includes('filaments(); decor(); content(); gates(); veilList(); skyMap();'));
-    assert.ok(sr.includes('U.grow.value = C.sp + 2; U.gEnd.value = 1e6; veil(0);'), 'at Home his window shows only the galaxy, as Home does');
-    assert.ok(sr.includes('veil(ease(clamp(u / .55, 0, 1)));'), 'the ride\'s world fades in as her string grows out');
-    assert.ok(/function portal\(\) \{[^\n]*veil\(1\);/.test(sr), 'all there past the window');
-    assert.ok(sr.includes('SKY.rt.setSize(2, 2);') && sr.includes('[BL.main, BL.a, BL.b, SKY.rt].forEach(t => t.dispose());'), 'its buffer is not kept while Home is back, and freed with the ride');
+    assert.ok(sr.includes('U.gs.value = -10; U.grow.value = C.len + 10; U.gEnd.value = 1e6; veil(1);'), '10 Dec: at Home the stream and the galaxy\'s strings are there the whole time, through his arch');
+    assert.ok(sr.includes('homeK = Math.min(1, homeK + dt / 1.5); const k = ease(homeK); veil(k);'), 'only once, when this world is first made, they grow out and come up over a second and a half');
+    assert.ok(!/veil\(0\)/.test(sr) && !/function portal\(\) \{[^}]*veil\(/.test(sr), 'nothing appears at the tap or past the window any more');
+    assert.ok(sr.includes('SKY.rt.setSize(2, 2);') && sr.includes('[BL.main, BL.a, BL.b, SKY.rt, BL.out].forEach(t => t && t.dispose());'), 'its buffers are not kept while Home is back without it, and freed with the ride');
 });
 
 test('his home is open to the galaxy through the arch ahead and between the trunks all round, never through his water or stones', () => {
@@ -133,7 +133,7 @@ test('the ride starts from Home\'s panorama: the same eye, view and look, her pl
     assert.ok(sr.includes('function homeView() { const r = SET.rest(vw, vh); HQ0.setFromAxisAngle(X1, r.pitch); return r; }') && sr.includes('const homeFov = () => 2 * Math.atan(homeView().tanY) * 180 / Math.PI;'), 'Home\'s own view on this screen');
     assert.ok(sr.includes('JBASE.set(sx(9), 0, -9); JHOME.copy(JBASE); JHOME.y += JHH / 2 + .12;'), 'she floats over his water, nine metres ahead');
     assert.ok(sr.includes('HT.t0 = SET.time ? SET.time() : 0; HT.u0 = U.time.value;') && sr.includes('picM.material.uniforms.uT.value = HT.t0 + U.time.value - HT.u0;'), 'his water runs on from where Home\'s was');
-    assert.ok(sr.includes("' gl_FragColor = linearToOutputTexel(vec4(lk.rgb * ex, a * fade)); }';") && sr.includes('ex: { value: SET.exp || 1 }'), 'as bright as Home');
+    assert.ok(sr.includes("linearToOutputTexel(vec4(panoDrops(col, eo, rd / max(rl, 1e-4), rl, wat) * ex, a * fade)); }';") && sr.includes('ex: { value: SET.exp || 1 }'), 'as bright as Home');
     /* one stream: the ride's curve is Home's (and the one his home was built on) */
     const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
     const g = hs.match(/'float sxs\(float y\)\{ return (.*?); \}',/)[1], r = sr.match(/\nconst sx = y => (.*);\n/)[1];

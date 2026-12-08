@@ -20,10 +20,10 @@ test('one canvas: the world lends its renderer, draws nothing and resizes nothin
     assert.match(sc, /return \{ size: \(w, h, pr\) => \{ renderer\.setPixelRatio\(pr\); sizeNow\(/, 'the ride sizes the canvas through the lend only');
     assert.match(sc, /lentTo = false;\n        try \{ renderer\.setRenderTarget\(null\); renderer\.autoClear = true; renderer\.setPixelRatio\(dpr\); sizeNow\(W, H, false\); \} catch \(e\) \{ \}\n        paintNow = true; sinceDraw = 1e9; acc = 0;\n        try \{ renderOnce\(\); \} catch \(e\) \{ \}/, 'its own size and sharpness again, drawn at once');
     assert.match(sc, /renderOnce, warm, get warmed\(\) \{ return warmed; \}, lend, get lent\(\) \{ return lentTo; \},/);
-    assert.match(bw, /api\.lend = function \(host\) \{\n        if \(lent \|\| !host \|\| !world \|\| !canvas \|\| !world\.lend \|\| api\.state !== 'ready' \|\| api\.lost\) return null;/);
+    assert.match(bw, /api\.lend = function \(host, o\) \{\n        if \(lent \|\| !host \|\| !world \|\| !canvas \|\| !world\.lend \|\| api\.state !== 'ready' \|\| api\.lost\) return null;/);
     assert.match(bw, /api\.unlend = function \(\) \{/);
     assert.match(bw, /stage\.classList\.add\('bw3-live'\);\n            \/\*[^\n]*\*\/\n            if \(lent && canvas && lent\.host\) lent\.host\.appendChild\(canvas\);/, 'a Home re-render hands the canvas straight back to the ride');
-    assert.match(bw, /lent = \{ parent: canvas\.parentElement, next: canvas\.nextSibling, host \};/, 'the lend remembers the ride layer');
+    assert.match(bw, /lent = \{ parent: canvas\.parentElement, next: canvas\.nextSibling, host: stay \? null : host, stay \};/, 'the lend remembers the ride layer (10 Dec: or that the canvas stays in Home\'s own stage)');
     assert.match(bw, /if \(!lent\) stage\.insertBefore\(canvas, stage\.firstChild\);\n        lastLay = '';/, 'attachHome neither');
     assert.match(bw, /if \(!lent && canvas\.parentElement !== back\) back\.appendChild\(canvas\);/, 'nor the backdrop');
     assert.match(bw, /if \(lent\) \{ setTimeout\(go, 3000\); return; \}/, 'no spirit-world compile in the middle of a ride');
@@ -106,7 +106,7 @@ test('a layer like the app\'s others: Android back and Escape leave it, the X is
     assert.ok(sr.includes("if (k === 'Escape') { e.preventDefault(); e.stopPropagation(); hooks.exit(); return; }"));
     assert.ok(sr.includes('class="lr-pill lr-back" data-no-bx') && sr.includes('class="lr-pill go lr-again" data-no-bx'), 'bottom-close.js leaves the two pills in the card');
     assert.ok(sr.includes("u.root.setAttribute('aria-hidden', 'true'); u.end.classList.remove('on');"), 'leaving counts as closed at once');
-    assert.ok(sr.includes("const l = a.lend(u.gl); if (!l) { busy = false; return; }") && sr.includes('try { const a = w3(); if (a && a.unlend) a.unlend(); } catch (e) { }'), 'borrowed and given back');
+    assert.ok(sr.includes("const l = a.lend(u.gl, { stay }); if (!l) { busy = false; return; }") && sr.includes('try { const a = w3(); if (a && a.unlend) a.unlend(); } catch (e) { }') && sr.includes('try { if (a && a.unlend) a.unlend(); } catch (e) { }'), 'borrowed and given back');
     assert.ok(sr.includes('on = true; step(0);'), 'the first picture is drawn before the layer shows');
 });
 

@@ -47,7 +47,7 @@ test('pulled into a world she flies free; close to a stream, or with a tap on on
     const pi = body('pullIn'), ar = body('arrive'), fl = body('flyTick');
     assert.ok(pi.includes('end: w.c.clone().addScaledVector(tmp, w.r * .45)') && pi.includes("SND('pull')"), 'into the world, past its glass');
     assert.ok(ar.includes("G.mode = 'fly';") && ar.includes("G.mode = 'ride'; G.inW = null; G.k = p.k; G.s = p.s;"), 'a world gives free flight, a stream the ride again');
-    assert.ok(fl.includes('if (n.d < 24 && G.t - G.flyT > .8) { toStream(n);'), 'near a stream it takes her');
+    assert.ok(fl.includes('if (n.d < 24 && G.t - G.flyT > .8 && !homeward) { toStream(n);'), 'near a stream it takes her (10 Dec: not on her way back into his home)');
     assert.ok(fl.includes('if (n && n.d > 1400 && !G.inW) {'), 'lost far out in the open she turns back; inside a world she is free');
     assert.ok(fl.includes('const tgt = boost ? 95 : 30;'), 'hold her to fly fast');
     assert.ok(sr.includes("if (G.mode === 'fly' || G.mode === 'view') { drag.dx += dx / Math.min(vw, 520); drag.dy += dy / Math.min(vh, 760);"), 'in flight a drag steers every way');

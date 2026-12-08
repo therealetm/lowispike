@@ -59,8 +59,10 @@ test('9 Dec: the menu is there on every open for 10 s; a long press pulls her in
     assert.strictEqual(J.K.HOLO_MS, 10000);
     assert.match(src, /setHolo\(true, 'open'\)/); assert.match(src, /visibilitychange/);
     assert.ok(J.K.HOLD_MS >= 450 && J.K.HOLD_MS <= 700);
-    assert.match(src, /LowiStreamRide\.tap\(\{ x: q\[0\], y: q\[1\], h: /);
-    assert.match(ride, /function tap\(at\)/);
+    assert.match(src, /took = !!\(W\.LowiStreamRide && LowiStreamRide\.tap\(rideFrom\(vw\)\)\)/, '10 Dec: the stream takes her right where she is');
+    assert.match(src, /function rideFrom\(vw\) \{[\s\S]{0,700}?return \{ x: q\[0\], y: q\[1\], h: px \/ \(0\.75 \* Math\.sqrt\(S\.jelly\.height\)\) \}; \}/, 'her place on the screen and the height the ride must draw her');
+    assert.match(src, /if \(S\.holo\) setHolo\(false, 'hold'\);/, '10 Dec: with the menu up too: it steps aside');
+    assert.match(ride, /function tap\(at, fly\)/);
     for (const l of ['en', 'de', 'es']) assert.match(src, new RegExp("hint: \\{[^}]*" + l + ": '"));
 });
 test('9 Dec: the stream ride draws the same 3D body as Home, in place of its painted sprite', () => {
@@ -100,12 +102,15 @@ test('9 Dec: on his home a pinch zooms the home itself and two taps are the menu
     assert.match(bw, /if \(!\(hz && hz\.zoom && hz\.zoom\(wf\)\)\) world\.zoom\(wf,/, 'wheel');
     assert.match(bw, /onDouble: \(x, y\) => \{[^\n]*hs\.wants\(\)\) return;[^\n]*toggleZoom\(\)/, 'double tap');
     /* the galaxy tap and the stream: she is pulled far, then the ride begins from where she is, at her size */
-    assert.match(jh, /if \(sky\) \{ S\.pull = \{ p: \[p\[0\], p\[1\], K\.FAR_Z\], t: 0, far: true \}/);
+    assert.match(jh, /flew = !!\(W\.LowiStreamRide && LowiStreamRide\.fly && LowiStreamRide\.fly\(rideFrom\(vw\), dir\)\)/, '10 Dec: a touch on the open sky and she flies out of his home there, free');
+    assert.match(jh, /if \(!flew\) S\.pull = \{ p: \[p\[0\], p\[1\], K\.FAR_Z\], t: 0, far: true \}/, 'the far pull only where the game\'s world is not made yet');
     assert.match(jh, /dirPoint\(K\.ARCH\[0\], K\.ARCH\[1\], hv, vw\.asp\)/);
-    assert.match(jh, /LowiStreamRide\.tap\(\{ x: q\[0\], y: q\[1\], h: /);
+    assert.match(jh, /LowiStreamRide\.tap\(rideFrom\(vw\)\)/);
     assert.match(ride, /h: okAt && at\.h > 8 \? at\.h :/);
     /* his home stands in the game world, and flying free back into it is the way Home; then the menu shows again */
-    assert.match(ride, /function makeHomeOutside\(\)/); assert.match(ride, /function portal\(\) \{ G\.portal = true; homeG\.visible = false; if \(homeX\) homeX\.visible = true;/);
-    assert.match(ride, /G\.fp\.distanceTo\(HXC\) < HXR \* \.55\) \{ G\.leaving = true; hooks\.exit\(\); return; \}/);
+    /* 10 Dec: no stand-in any more: his real home stays in the game's world the whole ride, and flying back in through its arch is the way Home */
+    assert.doesNotMatch(ride, /makeHomeOutside|homeX|HXC/); assert.doesNotMatch(ride, /function portal\(\) \{[^}]*homeG\.visible = false/);
+    assert.match(ride, /const inHome = p => Math\.abs\(p\.x\) < 9 && p\.y > -1 && p\.y < 15 && p\.z < -3 && p\.z > -\(PIC\.za - 6\);/);
+    assert.match(ride, /if \(G\.out && !G\.leaving && inHome\(G\.fp\)\) \{ hooks\.exit\(\); return; \}/);
     assert.match(jh, /if \(S\.riding && !riding\)[^\n]*setHolo\(true, 'open'\)/);
 });

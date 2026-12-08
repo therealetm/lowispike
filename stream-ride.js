@@ -2,8 +2,9 @@
    happens. Where's the game?" The ride from the world mockup (app2/js/surf.js), in the real app. On the stream Home (home-stream.js)
    a tap on the companion starts it: the Home bubbles burst into sparkles, the water under the companion rises into a string and
    carries her along his stream and up through the arch into the world's own galaxy, the one Home's openings show (one galaxy:
-   skyPass, no painted sky). His home is Home's own panorama in 3D (7 Dec 2026): the first frame is Home's, and the camera stays at
-   Home's eye and follows her with a long lens until she is through the arch, then bursts out behind her.
+   skyPass, no painted sky). His home is Home's own panorama in 3D (7 Dec 2026). Since 10 Dec 2026 Home and the ride are one world:
+   while Home shows his home this world draws it (paintHome), so the stream and the strings are there the whole time, and the ride
+   starts and ends with the camera flying, in Home's own canvas, no flash and no cut (see "Home in the game" below).
    It is a round string you slide all the way round (upside down on the far side);
    more strings braid round it: tap to jump from string to string, steer round them, jump over the bad cells growing out of the
    water, swipe up for speed and down to slow down, hold her to fly fast on the energy you caught. Tap a planet and she is pulled
@@ -333,17 +334,24 @@ const HF = 'uniform float grow, gs, gEnd; varying vec3 vT; varying float vS, vF,
 /* his home: each point shows what Home's panorama sees in its direction from the eye, with Home's own look (home-stream.js: his water
    flows along the stream, the veins pulse, the lights twinkle); its openings are cut out: windows into the cosmos */
 const PVS = 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }';
-const PFS = SET.glsl + '\nuniform float fade, ex; uniform vec3 hc; varying vec3 vW;' +
+/* his water where the panorama has too few pixels for it (10 Dec 2026: the camera flies down his stream now, low over water the
+   panorama saw from far): the same ripples in metres on the water, in his water's own colours. Under his whole home lies a pool of
+   it (makeHome), so nothing ever opens onto the dark below. */
+const POOL = 'vec3 poolC(vec2 xz, float t){ vec2 g = vec2(xz.x * .45, -xz.y * .2 - t * .3); float rip = clamp(texture2D(caus, g).r * texture2D(caus, g * 1.6 + vec2(.31, -t * .15)).r * 2.4, 0., 1.);' +
+  ' return vec3(.003, .05, .062) * (.4 + rip * 2.6) + vec3(.25, .85, .9) * pow(rip, 3.) * .3; }';
+const PFS = SET.glsl + '\nuniform float fade, ex, outK; uniform vec3 hc; varying vec3 vW;\n' + POOL +
   'void main(){ vec3 d = normalize(vW - hc); float dist, wat; vec4 lk = panoLook(d, dist, wat);' +
   ' vec3 gx = dFdx(d), gy = dFdy(d); float xa = dot(gx, gx), xc = dot(gy, gy), xb = dot(gx, gy);' +
   ' float ang = sqrt(max(.5 * (xa + xc - sqrt((xa - xc) * (xa - xc) + 4. * xb * xb)), 1e-12)), st = -log2(ang * mix(489., 1375., bandW(ll(d))));' +   /* screen pixels per pixel of the panorama, along the most stretched way */
-  ' float a = lk.a * (1. - smoothstep(2., 3.2, st)); if (a < .01) discard;' +   /* stretched past about 6 times (low over his water near the arch, in the launch), it melts into the galaxy behind instead of showing its pixels as blocks; Home's own view is never near that */
-  ' gl_FragColor = linearToOutputTexel(vec4(lk.rgb * ex, a * fade)); }';
+  ' float wk = step(.5, wat) * step(d.y, -.01), keep = mix(1. - smoothstep(2., 3.2, st), 1., wk); vec3 col = lk.rgb;' +   /* his water is never cut away: stretched, it becomes the pool's own ripples */
+  ' if (wk > .5 && st > 1.) col = mix(col, poolC((d * (uEye / -min(d.y, -.01))).xz, uT), smoothstep(1., 2.4, st));' +
+  ' float a = lk.a * keep * (1. - outK * smoothstep(52., 66., length(vW - hc))); if (a * fade < .01) discard;' +   /* stretched past about 6 times (low over his water near the arch, in the launch), it melts into the galaxy behind instead of showing its pixels as blocks; Home's own view is never near that */
+  ' vec3 eo = cameraPosition - hc, rd = vW - cameraPosition; float rl = length(rd); gl_FragColor = linearToOutputTexel(vec4(panoDrops(col, eo, rd / max(rl, 1e-4), rl, wat) * ex, a * fade)); }';   /* Home's own drops over his water (home-stream.js panoDrops), the same ones in the same places */
 /* light drifting in the air of the picture */
 const MVS = 'attribute vec3 mc; attribute float sd; uniform float time, px; varying vec3 vC; varying float vA;' +
   'void main(){ vec3 p = position + vec3(sin(time * .37 + sd * 6.) * .3, sin(time * .23 + sd * 9.) * .45, cos(time * .31 + sd * 5.) * .3);' +
   ' vec4 mv = modelViewMatrix * vec4(p, 1.); gl_PointSize = px * (.55 + .45 * sd) / -mv.z; vA = .5 + .5 * sin(time * (1. + sd * 1.7) + sd * 40.); vC = mc; gl_Position = projectionMatrix * mv; }';
-const MFS = 'uniform sampler2D map; varying vec3 vC; varying float vA; void main(){ float a = texture2D(map, gl_PointCoord).a; gl_FragColor = linearToOutputTexel(vec4(vC * a * vA, 1.)); }';
+const MFS = 'uniform sampler2D map; uniform float mk; varying vec3 vC; varying float vA; void main(){ float a = texture2D(map, gl_PointCoord).a; gl_FragColor = linearToOutputTexel(vec4(vC * a * vA * mk, 1.)); }';
 /* bad cells: dark red, a glowing rim, veins, and they breathe and wobble */
 const BVS = 'uniform float time, fogN, fogF; varying vec3 vO; varying float vF, vP, vFog;' +
   'void main(){ vec3 ip = instanceMatrix[3].xyz; float ph = fract(sin(dot(ip, vec3(12.9, 78.2, 37.7))) * 4375.5) * 6.283;' +
@@ -358,7 +366,7 @@ const BFS = 'uniform float time; uniform vec3 fogC; varying vec3 vO; varying flo
 
 /* ---------- the scene ---------- */
 const BLOOM = .62;
-let SC, SCJ, CAM, DUM, inner = null, vdots = null, vyou = null, world = null, tubeG = null, homeG = null, jel, homeX = null, pops, popData, fws = null, fwData = [], fogC, glowT, ringT, bt = [], jglow, aimS, warp, SKY = null, MAP = null, VEIL = [];
+let SC, SCJ, CAM, DUM, inner = null, vdots = null, vyou = null, world = null, tubeG = null, homeG = null, jel, pops, popData, fws = null, fwData = [], fogC, glowT, ringT, bt = [], jglow, aimS, warp, SKY = null, MAP = null, VEIL = [];
 const mats = {}, U = { time: { value: 0 }, grow: { value: 0 }, gs: { value: 0 }, gEnd: { value: 0 }, flt: { value: new T3.Vector2(16, 50) }, px: { value: 100 }, fogC: { value: new T3.Color() }, fogN: { value: 34 }, fogF: { value: 230 } };
 function makeScene() {
   SC = new T3.Scene(); SC.fog = new T3.Fog(ZONES[0].fog, 34, 230); SCJ = new T3.Scene();
@@ -397,7 +405,7 @@ function makeScene() {
   }), transparent: true, blending: T3.AdditiveBlending, depthWrite: false, side: T3.DoubleSide });
   bt = ['b1', 'b2', 'b3'].map(s => tex(s));
   /* far out: the world's own galaxy, drawn first each frame from the camera's place in it (skyPass), never a painted sky */
-  SKY = { rt: new T3.WebGLRenderTarget(2, 2, { depthBuffer: true }), cam: new T3.PerspectiveCamera(70, 1, .5, 2600), k: .75 };
+  SKY = { rt: new T3.WebGLRenderTarget(2, 2, { depthBuffer: true }), cam: new T3.PerspectiveCamera(70, 1, .5, 2600), k: .75, f: 1 };
   /* the jelly is drawn last, over everything, so its own look is never tinted by the place */
   jel = new T3.Sprite(new T3.SpriteMaterial({ transparent: true, depthTest: false, depthWrite: false, fog: false })); SCJ.add(jel);
   const pg = new T3.BufferGeometry(); popData = Array.from({ length: 320 }, () => ({ l: 0, v: new T3.Vector3() }));
@@ -438,8 +446,8 @@ function makeScene() {
 }
 
 /* ---------- Home: his home in 3D, the cosmos in its openings, light in the air ---------- */
-let picM = null, hmotes = null;
-const HT = { t0: 0, u0: 0 };   /* his water runs on from where Home's was at the tap */
+let picM = null, picS = null, hmotes = null;
+let DROPS = 1; const HT = { t0: 0, u0: 0 };   /* his water runs on from where Home's was at the tap */
 /* how far Home's panorama saw from its eye in a direction (lon, lat in radians, as home-stream.js ll()), in metres: its depth pass,
    the nearest of the points round it, so an edge never tears open; his water lies on its own plane; an opening is far out */
 function panoDepth() {
@@ -479,14 +487,28 @@ function makeHome() {
     const c = Math.cos(la), dx = c * Math.sin(lo), dy = Math.sin(la), dz = -c * Math.cos(lo), t = far(lo, la, dy);
     P[k++] = HC.x + dx * t; P[k++] = HC.y + dy * t; P[k++] = HC.z + dz * t;
   }));
-  for (let j = 0; j < nv - 1; j++) for (let i = 0; i < nu - 1; i++) { const a = j * nu + i, b = a + nu; I.push(a, a + 1, b, a + 1, b + 1, b); }
-  const g = new T3.BufferGeometry(); g.setAttribute('position', new T3.BufferAttribute(P, 3)); g.setIndex(I);
+  /* 10 Dec: the home stays in the world for the whole ride, so it is also seen from outside. A panorama pushed out to its depth
+     has skins stretched between a near thing's edge and what lies behind it (IS): from Home's eye they are what closes the
+     picture, from outside they are spikes. They are drawn while the camera is inside the home and melt away as it leaves; the
+     things themselves (I) stay, and so his home stands there, seen from wherever she flies. */
+  const TD = new Float32Array(nu * nv), IS = [];
+  for (let q = 0; q < nu * nv; q++) TD[q] = Math.hypot(P[q * 3] - HC.x, P[q * 3 + 1] - HC.y, P[q * 3 + 2] - HC.z);
+  const skin = (a, b, c) => { const mn = Math.min(TD[a], TD[b], TD[c]), mx = Math.max(TD[a], TD[b], TD[c]); return mx > mn * 1.3; };
+  for (let j = 0; j < nv - 1; j++) for (let i = 0; i < nu - 1; i++) { const a = j * nu + i, b = a + nu; (skin(a, a + 1, b) ? IS : I).push(a, a + 1, b); (skin(a + 1, b + 1, b) ? IS : I).push(a + 1, b + 1, b); }
+  const pa = new T3.BufferAttribute(P, 3), g = new T3.BufferGeometry(); g.setAttribute('position', pa); g.setIndex(I);
+  const gS = new T3.BufferGeometry(); gS.setAttribute('position', pa); gS.setIndex(IS);
   const ct = tex('caus', true, true), b = SET.band;
   /* Home's own pictures, shared, never freed here: Home keeps them */
   picM = new T3.Mesh(g, new T3.ShaderMaterial({ uniforms: { tF: { value: SET.tex.front }, tFA: { value: SET.tex.frontAux }, tR: { value: SET.tex.round }, tRA: { value: SET.tex.roundAux },
-    caus: { value: ct }, uT: { value: 0 }, uEye: { value: SET.eye }, uFlow: { value: 1 }, uBand: { value: new T3.Vector4(b[0], b[1], b[2], b[3]) }, fade: { value: 1 }, ex: { value: SET.exp || 1 }, hc: { value: HC } },
+    caus: { value: ct }, uT: { value: 0 }, uEye: { value: SET.eye }, uFlow: { value: 1 }, uDrop: { value: 0 }, uBand: { value: new T3.Vector4(b[0], b[1], b[2], b[3]) }, fade: { value: 1 }, outK: { value: 0 }, ex: { value: SET.exp || 1 }, hc: { value: HC } },
     vertexShader: PVS, fragmentShader: PFS, transparent: true, side: T3.DoubleSide }));
   picM.renderOrder = 1; picM.frustumCulled = false; homeG.add(picM);
+  const sm = picM.material.clone(); Object.keys(picM.material.uniforms).forEach(k => { if (k !== 'fade') sm.uniforms[k] = picM.material.uniforms[k]; });
+  picS = new T3.Mesh(gS, sm); picS.renderOrder = 1; picS.frustumCulled = false; homeG.add(picS);
+  /* the pool under his home: his water's own ripples wherever the panorama has none to show (behind a stone, or stretched away) */
+  const pool = new T3.Mesh(new T3.CircleGeometry(46, 48), new T3.ShaderMaterial({ uniforms: { caus: { value: ct }, uT: picM.material.uniforms.uT, ex: picM.material.uniforms.ex }, vertexShader: PVS,
+    fragmentShader: 'uniform sampler2D caus; uniform float uT, ex; varying vec3 vW;\n' + POOL + 'void main(){ float a = 1. - smoothstep(.6, 1., length(vW.xz - vec2(0., -12.)) / 46.); if (a < .01) discard; gl_FragColor = linearToOutputTexel(vec4(poolC(vW.xz, uT) * ex, a)); }', transparent: true }));
+  pool.rotation.x = -Math.PI / 2; pool.position.set(0, -.06, -12); pool.renderOrder = 0; pool.frustumCulled = false; homeG.add(pool);
   /* light hanging in the air over his stream, between you and the arch */
   const mp = [], mc = [], ms = [];
   for (let i = 0; i < 150; i++) {
@@ -495,40 +517,12 @@ function makeHome() {
     const c = rnd() < .28 ? [1, .8, .42] : rnd() < .5 ? [.45, 1, 1] : [.6, .85, 1]; mc.push(c[0], c[1], c[2]); ms.push(rnd());
   }
   const mg = new T3.BufferGeometry(); mg.setAttribute('position', new T3.Float32BufferAttribute(mp, 3)); mg.setAttribute('mc', new T3.Float32BufferAttribute(mc, 3)); mg.setAttribute('sd', new T3.Float32BufferAttribute(ms, 1));
-  hmotes = new T3.Points(mg, new T3.ShaderMaterial({ uniforms: { map: { value: glowT }, time: U.time, px: U.px }, vertexShader: MVS, fragmentShader: MFS, transparent: true, depthWrite: false, blending: T3.AdditiveBlending }));
+  hmotes = new T3.Points(mg, new T3.ShaderMaterial({ uniforms: { map: { value: glowT }, time: U.time, px: U.px, mk: { value: 1 } }, vertexShader: MVS, fragmentShader: MFS, transparent: true, depthWrite: false, blending: T3.AdditiveBlending }));
   hmotes.renderOrder = 5; hmotes.frustumCulled = false; homeG.add(hmotes);
   /* the jelly lights the water under it */
   jglow = new T3.Mesh(new T3.PlaneGeometry(3.4, 3.4), new T3.MeshBasicMaterial({ map: glowT, color: 0x6ff3ff, transparent: true, opacity: .4, blending: T3.AdditiveBlending, depthWrite: false, fog: false }));
   jglow.rotation.x = -Math.PI / 2; jglow.position.set(JBASE.x, .04, JBASE.z); jglow.renderOrder = 4; homeG.add(jglow);
-  makeHomeOutside();
 }
-/* 9 Dec 2026 (Emmanuel: "the home structure and the game should be in the same world ... when I fly out of the stream and go to the
-   start of the game, all of a sudden my home isn't there ... I should even be able to fly back in"): his home, seen from outside.
-   Inside, Home is a picture all round one place (the panorama), which has no outside; so once she is through its arch the same
-   place stands here as a shape: dark trunks leaning together over his glowing water, veins of light on them, open where the
-   stream leaves (towards -z). Flying free, she can fly back into it: that is the way Home (flyTick). */
-const HXC = V3(0, 9, -12), HXR = 24;
-function makeHomeOutside() {
-  homeX = new T3.Group(); homeX.visible = false; SC.add(homeX);
-  /* wet dark bark: nearly black, a cold light on its edges and a little of his water's glow from below */
-  const dark = new T3.ShaderMaterial({ vertexShader: 'varying vec3 vN; varying vec3 vV; varying float vY; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); vY = position.y; gl_Position = projectionMatrix * mv; }',
-    fragmentShader: 'varying vec3 vN; varying vec3 vV; varying float vY; void main(){ float rim = pow(1. - abs(dot(normalize(vN), normalize(vV))), 2.4); vec3 c = vec3(.028, .034, .062) + vec3(.16, .34, .46) * rim + vec3(.02, .16, .15) * smoothstep(9., -1., vY); gl_FragColor = vec4(c, 1.); }' }), vein = new T3.MeshBasicMaterial({ color: 0x8fe7ff, transparent: true, opacity: .85, blending: T3.AdditiveBlending, depthWrite: false });
-  let hs = 4711; const N = 13, top = 27, rnd = () => (hs = (hs * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < N; i++) {
-    const a = (i + .5) / N * Math.PI * 2, open = Math.abs(wrapA(a + Math.PI / 2));   /* -z is where the stream leaves: the arch stays open */
-    if (open < .34) continue;
-    const tw = (rnd() - .5) * .9, r0 = HXR * (.92 + rnd() * .16), lean = .2 + rnd() * .16, pts = [];
-    for (let k = 0; k <= 5; k++) { const u = k / 5, rr = r0 * (1 - u * u * (1 - lean)) * (1 + Math.sin(u * Math.PI) * .1), aa = a + tw * u * u; pts.push(V3(Math.cos(aa) * rr, -1.5 + top * Math.pow(u, .85), HXC.z + Math.sin(aa) * rr)); }
-    const c = new T3.CatmullRomCurve3(pts), th = 1.5 + rnd() * .9;
-    const t = new T3.Mesh(new T3.TubeGeometry(c, 22, th, 7, false), dark); t.frustumCulled = false; homeX.add(t);
-    const vp = pts.map((q, k) => V3(q.x * (1 + th * .9 / Math.max(4, Math.hypot(q.x, q.z - HXC.z))), q.y + Math.sin(k * 1.7 + i) * .4, HXC.z + (q.z - HXC.z) * (1 + th * .9 / Math.max(4, Math.hypot(q.x, q.z - HXC.z)))));
-    const v = new T3.Mesh(new T3.TubeGeometry(new T3.CatmullRomCurve3(vp), 22, .13, 4, false), vein); v.renderOrder = 3; v.frustumCulled = false; homeX.add(v);
-  }
-  const water = new T3.Mesh(new T3.CircleGeometry(HXR * 1.25, 40), new T3.MeshBasicMaterial({ map: glowT, color: 0x35e6d2, transparent: true, opacity: .75, blending: T3.AdditiveBlending, depthWrite: false, side: T3.DoubleSide }));
-  water.rotation.x = -Math.PI / 2; water.position.set(0, .1, HXC.z); water.renderOrder = 2; homeX.add(water);
-  const glow = new T3.Sprite(new T3.SpriteMaterial({ map: glowT, color: 0x7fe9ff, transparent: true, opacity: .5, blending: T3.AdditiveBlending, depthWrite: false })); glow.scale.set(HXR * 2.6, HXR * 2.2, 1); glow.position.copy(HXC); glow.renderOrder = 2; homeX.add(glow);
-}
-
 /* ---------- glow, the place's colour and the portal's flash, in one small pass ---------- */
 let BL = null;
 function makeBloom() {
@@ -542,10 +536,14 @@ function makeBloom() {
   BL.blur = new T3.ShaderMaterial(Object.assign({ uniforms: { t: { value: null }, d: { value: null } }, vertexShader: V,
     fragmentShader: 'uniform sampler2D t; uniform vec2 d; varying vec2 vUv; void main(){ vec3 c = texture2D(t, vUv).rgb * 0.227; c += (texture2D(t, vUv + d * 1.385).rgb + texture2D(t, vUv - d * 1.385).rgb) * 0.316; c += (texture2D(t, vUv + d * 3.231).rgb + texture2D(t, vUv - d * 3.231).rgb) * 0.07; gl_FragColor = vec4(c, 1.0); }' }, o));
   /* the galaxy comes in the colours the screen shows (body-world-3d-scene.js skyDraw): back to linear light, under the ride */
-  BL.dec = new T3.ShaderMaterial(Object.assign({ uniforms: { t: { value: null } }, vertexShader: V,
-    fragmentShader: 'uniform sampler2D t; varying vec2 vUv; void main(){ vec3 c = texture2D(t, vUv).rgb; gl_FragColor = vec4(mix(c / 12.92, pow((c + .055) / 1.055, vec3(2.4)), step(.04045, c)), 1.0); }' }, o));
-  BL.comp = new T3.ShaderMaterial(Object.assign({ uniforms: { t: { value: null }, g: { value: null }, k: { value: 0 }, fl: { value: 0 }, vg: { value: .55 }, tm: { value: new T3.Matrix3() } }, vertexShader: V,
-    fragmentShader: 'uniform sampler2D t, g; uniform float k, fl, vg; uniform mat3 tm; varying vec2 vUv; void main(){ vec3 c = texture2D(t, vUv).rgb + texture2D(g, vUv).rgb * k; vec2 q = vUv - 0.5; c *= 1.0 - vg * dot(q, q); c = mix(max(tm * c, 0.0), vec3(0.85, 1.0, 1.0), fl); gl_FragColor = linearToOutputTexel(vec4(c, 1.0)); }' }, o));
+  /* the galaxy, decoded into the ride's linear light; k: how far it has come up out of its deep dark (Home's own #050f2a, as
+     Home's picture shows until the galaxy is ready: 10 Dec, so it never appears at a blink when this world takes Home over) */
+  BL.dec = new T3.ShaderMaterial(Object.assign({ uniforms: { t: { value: null }, k: { value: 1 }, bg: { value: new T3.Vector3(.0015, .0048, .0232) } }, vertexShader: V,
+    fragmentShader: 'uniform sampler2D t; uniform float k; uniform vec3 bg; varying vec2 vUv; void main(){ vec3 c = texture2D(t, vUv).rgb; gl_FragColor = vec4(mix(bg, mix(c / 12.92, pow((c + .055) / 1.055, vec3(2.4)), step(.04045, c)), k), 1.0); }' }, o));
+  BL.comp = new T3.ShaderMaterial(Object.assign({ uniforms: { t: { value: null }, g: { value: null }, k: { value: 0 }, fl: { value: 0 }, vg: { value: .55 }, enc: { value: 0 }, tm: { value: new T3.Matrix3() } }, vertexShader: V,
+    fragmentShader: 'uniform sampler2D t, g; uniform float k, fl, vg, enc; uniform mat3 tm; varying vec2 vUv; void main(){ vec3 c = texture2D(t, vUv).rgb + texture2D(g, vUv).rgb * k; vec2 q = vUv - 0.5; c *= 1.0 - vg * dot(q, q); c = mix(max(tm * c, 0.0), vec3(0.85, 1.0, 1.0), fl); gl_FragColor = linearToOutputTexel(vec4(c, 1.0));' +
+      /* into Home's buffer (enc): the screen's own colours, written here, as a buffer is never encoded by three */
+      ' if (enc > .5) { vec3 s = clamp(c, 0.0, 1.0); gl_FragColor = vec4(mix(s * 12.92, 1.055 * pow(s, vec3(1.0 / 2.4)) - .055, step(.0031308, s)), 1.0); } }' }, o));
 }
 function bloomSize() {
   const v = R3.getDrawingBufferSize(new T3.Vector2()); BL.w = Math.max(2, v.x >> 2); BL.h = Math.max(2, v.y >> 2);
@@ -735,6 +733,7 @@ function pullTick(dt) {
   warpTick(dt, RM() ? 0 : .5 * clamp((G.v - 42) / 60, 0, 1));
   p.tr += dt; if (p.tr > .05) { p.tr = 0; pop(JP, 2, p.w ? GO : CY); }
   if (p.w && !p.in && JP.distanceTo(p.w.c) < p.w.r) { p.in = true; SND('portal'); pop(JP, 30, GO); if (!RM()) BL.comp.uniforms.fl.value = .3; }   /* through its glass */
+  if (!G.portal && CAM.position.z < -PIC.za - 2) portal();
   if (u >= 1) arrive();
 }
 function arrive() {
@@ -753,9 +752,12 @@ function flyTick(dt) {
   const boost = hold.n > 0 || key.b; G.boostOn = boost;
   G.yaw = wrapA(G.yaw + drag.dx * 3.2 + key.dx * dt * 1.8);
   G.pitch = clamp(G.pitch - drag.dy * 2.6 + key.dy * dt * 1.3, -1.2, 1.2); drag.dx = drag.dy = 0;
-  /* flying free back into his home: she is home again (the ride ends, Home shows its menu for a moment) */
-  if (homeX && homeX.visible && !G.leaving && G.t - G.flyT > 1.5 && G.fp.distanceTo(HXC) < HXR * .55) { G.leaving = true; hooks.exit(); return; }
+  /* 10 Dec: flying free back in through his arch, she is home: the camera settles into Home's own place and the game steps aside */
+  if (!G.out && (G.fp.distanceTo(HC) > PIC.za + 14 || (G.out === false && G.t - G.fly0 > 5))) G.out = true;   /* out of his home (or she never left it) */
+  if (G.out && !G.leaving && inHome(G.fp)) { hooks.exit(); return; }
   const n = nearStream(G.fp, NS);
+  /* heading for his home (it is ahead of her and close): his stream runs out of its arch, and it does not take her on her way in */
+  flyDir(tmpN); tmp.set(0, 5, -PIC.za).sub(G.fp); const hd = tmp.length(), homeward = hd < 260 && tmp.dot(tmpN) > hd * .72;
   G.inW = null; for (const v of WLD) if (G.fp.distanceTo(v.c) < v.r * 1.05) { G.inW = v; break; }
   if (n && n.d > 1400 && !G.inW) {   /* far out in the open (not in a world) she turns gently back towards the streams */
     tmp.set(n.x, n.y, n.z).sub(G.fp).normalize(); const k = Math.min(1, dt * .5);
@@ -771,11 +773,12 @@ function flyTick(dt) {
   const fov = RM() ? 70 : clamp(58 + G.v * .3, 66, 90); G.fov = lerp(G.fov, fov, Math.min(1, dt * 3)); CAM.fov = G.fov; CAM.updateProjectionMatrix();
   BL.k = lerp(BL.k, BLOOM, Math.min(1, dt * 2)); BL.vg = .55;
   warpTick(dt, RM() ? 0 : clamp((G.v - 42) / 40, 0, 1));
+  if (!G.portal && CAM.position.z < -PIC.za - 2) portal();
   /* the way back: a ring on the nearest stream; close to one, the stream takes her */
   if (n) {
     aimS.visible = n.d > 30; aimS.position.set(n.x, n.y, n.z);
     const k = clamp(n.d * .045, 2.4, 48) * (1 + Math.sin(G.t * 5) * .08); aimS.scale.set(k, k, 1);
-    if (n.d < 24 && G.t - G.flyT > .8) { toStream(n); wayTick(null); return; }
+    if (n.d < 24 && G.t - G.flyT > .8 && !homeward) { toStream(n); wayTick(null); return; }
   } else aimS.visible = false;
   wayTick(n);
 }
@@ -818,7 +821,7 @@ function viewTick(dt) {
   const k = ease(clamp((V.t - .3) / .7, 0, 1));
   vdots.visible = vyou.visible = k > .01; vdots.material.opacity = k * .55; vyou.material.opacity = k * (.85 + .15 * Math.sin(G.t * 2.4)); vyou.scale.setScalar(.05);
   BL.k = lerp(BLOOM, .5, e); BL.vg = lerp(.55, .3, e);
-  if (!G.portal) homeG.visible = V.t < .3;   /* his Home picture, before she is through its window, would be a dark shape far away */
+  homeG.visible = V.t < .3;   /* his home would be a dark shape from so far away */
   warpTick(dt, 0);
   if (V.ph === 'in' && V.t <= 0) {   /* back with her, exactly as she was */
     G.mode = V.from; G.v = V.v; G.vw = null; G.camP.copy(V.P0); CAM.position.copy(V.P0); CAM.quaternion.copy(V.Q0);
@@ -886,16 +889,18 @@ function veilList() {
   world.traverse(o => { const m = o.material; if (!m || seen.has(m) || m === mats.spine || m.isShaderMaterial) return; seen.add(m); VEIL.push([m, m.opacity]); });
 }
 function veil(k) { world.visible = k > .01; VEIL.forEach(v => { v[0].opacity = v[1] * k; }); }
-function draw() {
+function draw(bg) {
   R3.setRenderTarget(BL.main);
-  if (skyPass()) { BL.dec.uniforms.t.value = SKY.rt.texture; pass(BL.dec, BL.main); R3.autoClear = false; R3.clearDepth(); R3.render(SC, CAM); R3.autoClear = true; }
-  else R3.render(SC, CAM);
+  /* the galaxy first, then the ride over it; without the world's galaxy (not ready, or none) its deep dark, and the ride still draws */
+  const sky = skyPass(); if (!sky) SKY.f = 0;
+  BL.dec.uniforms.t.value = SKY.rt.texture; BL.dec.uniforms.k.value = SKY.f; pass(BL.dec, BL.main); R3.autoClear = false; R3.clearDepth(); R3.render(SC, CAM); R3.autoClear = true;
   BL.bright.uniforms.t.value = BL.main.texture; pass(BL.bright, BL.a);
   [1, 2.2].forEach(r => {
     BL.blur.uniforms.t.value = BL.a.texture; BL.blur.uniforms.d.value = BL.d1.set(r / BL.w, 0); pass(BL.blur, BL.b);
     BL.blur.uniforms.t.value = BL.b.texture; BL.blur.uniforms.d.value = BL.d2.set(0, r / BL.h); pass(BL.blur, BL.a);
   });
-  const u = BL.comp.uniforms; u.t.value = BL.main.texture; u.g.value = BL.a.texture; u.k.value = BL.k; u.vg.value = BL.vg; pass(BL.comp, null);
+  const u = BL.comp.uniforms; u.t.value = BL.main.texture; u.g.value = BL.a.texture; u.k.value = BL.k; u.vg.value = BL.vg; u.enc.value = bg ? 1 : 0; pass(BL.comp, bg ? BL.out : null);
+  if (bg) return;   /* Home in the game: the picture goes into a buffer; Home's own world shows it and draws her and its glass over it */
   try { const b = W.LowiRideBody; if (b) b(SCJ, CAM, jel, T3); } catch (e) { }   /* 9 Dec: the same 3D body as at Home takes the painted sprite's place (jelly-home.js) */
   R3.autoClear = false; R3.render(SCJ, CAM); R3.autoClear = true;
 }
@@ -1233,6 +1238,7 @@ function airTick(dt) {
 }
 
 /* ---------- state ---------- */
+let PR0 = 0, PRK = 0;   /* the sharpness this ride draws at: Home's own while it carries on from Home's frame, the ride's (1.5 at most) once she is out of the arch */
 let G = null, raf = 0, last = 0, on = false, shake = 0, FOGW = 0, JAS = 260 / 310, JK = 1.3;   /* the rider's picture: its shape, and how much larger than the mockup's jelly it is drawn (her picture has room round her) */
 const SAFE = { l: 0, r: 0 };
 let safeEl = null;
@@ -1246,7 +1252,7 @@ function size() {
     if (!safeEl) { safeEl = D.createElement('div'); safeEl.setAttribute('aria-hidden', 'true'); safeEl.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)'; RUN.appendChild(safeEl); }
     const cs = getComputedStyle(safeEl); SAFE.l = parseFloat(cs.paddingLeft) || 0; SAFE.r = parseFloat(cs.paddingRight) || 0;
   } catch (e) { SAFE.l = SAFE.r = 0; }
-  SIZE(vw, vh, Math.min(1.5, devicePixelRatio || 1));
+  SIZE(vw, vh, PRK || Math.min(1.5, devicePixelRatio || 1));
   CAM.aspect = vw / vh; if (!G || G.mode === 'home') CAM.fov = homeFov(); CAM.updateProjectionMatrix(); bloomSize();
   if (G && G.mode === 'end') endSpot();
 }
@@ -1257,12 +1263,11 @@ function setHome() {
     time: 0, clock: false, tq: 0, lost: 0, age: 0, auto: false, idleT: 0, res: null, endC: null, ap: null, rsp: 0 };
   if (el.time) el.time.textContent = fmtT(0);
   fwClear(); FOGW = 0;
-  homeG.visible = true; if (homeX) homeX.visible = false; tubeG.visible = true; aimS.visible = false; warp.visible = false; inner.visible = false; vdots.visible = vyou.visible = false; RUN.classList.remove('lr-view'); viewAsk = 0;
+  homeG.visible = true; hmotes.visible = true; hmotes.material.uniforms.mk.value = 1; tubeG.visible = true; aimS.visible = false; warp.visible = false; inner.visible = false; vdots.visible = vyou.visible = false; RUN.classList.remove('lr-view'); viewAsk = 0;
   CAM.near = .1; CAM.far = 3000;
-  /* his water is one string from the first moment, never cut: on his stream it is there from the start. Past his window it grows out
-     ahead of her at the launch, and the rest of the ride's world fades in with it: until then his window shows the galaxy only,
-     exactly as Home's does (home-stream.js), so the tap on her changes nothing in view */
-  picM.material.uniforms.fade.value = 1; jglow.material.opacity = .4; U.gs.value = S0 - 20; U.grow.value = C.sp + 2; U.gEnd.value = 1e6; veil(0);
+  /* his water is one string from the first moment, never cut, and since 10 Dec 2026 all of it is there at Home already, with the
+     rest of the ride's world past his window (Home is this world's own picture: paintHome), so the start changes nothing in view */
+  picM.material.uniforms.fade.value = 1; jglow.material.opacity = 0; U.gs.value = -10; U.grow.value = C.len + 10; U.gEnd.value = 1e6; veil(1);   /* 10 Dec: the stream and the strings are there the whole time */
   jglow.position.set(JBASE.x, .04, JBASE.z);
   SC.fog.color.copy(fogC[0]); BL.k = .4; BL.vg = .25; BL.comp.uniforms.fl.value = 0; CAM.fov = homeFov(); CAM.updateProjectionMatrix();
   homeCam(0, CAM.position, CAM.quaternion); jelHome(0, 0);
@@ -1276,10 +1281,13 @@ function jelHome(t, dt) {
   jglow.material.opacity = .34 + (RM() ? 0 : Math.sin(t * 1.25) * .08) + p * .4;
   if (G.pet > 0) G.pet = Math.max(0, G.pet - dt * 1.4);
 }
-/* the companion starts where Home showed her: the same spot on the screen and the same size, at the depth of the water's edge */
+/* the companion starts where Home showed her: the same spot on the screen and the same size */
 function placeStart(x, y, hpx) {
-  CAM.updateMatrixWorld(); const d = project(JHOME).d;
-  screenAt(x, y, d, jel.position);
+  /* 10 Dec: a real place in his home. Her own height (as she rides) seen as tall as Home showed her says how far away she is:
+     small on the screen is far down the stream, so the camera has a real way to go to her */
+  CAM.updateMatrixWorld(); const hn = 2.3 * JK, f = vh / (2 * Math.tan(CAM.fov * Math.PI / 360));
+  const d = clamp(hn * f / Math.max(8, hpx), 3.5, PIC.za - 5);
+  screenAt(x, y, d, jel.position);   /* exactly where Home showed her, even low over the water: the launch lifts her onto the string */
   const q = project(jel.position), h = Math.max(.3, hpx / q.px);
   jel.scale.set(h * JAS, h, 1); jel.material.rotation = 0;
   jglow.position.set(jel.position.x, .04, jel.position.z);
@@ -1299,56 +1307,60 @@ function loop(now) {
 /* the companion's tap: Home's bubbles burst into sparkles where they were, the water under her rises into a string and carries her
    along his stream, up through the arch into the cosmos */
 function launch(spots) {
-  G.mode = 'launch'; G.lt = 0; G.s = S0; G.th = 0; G.k = 0; G.air = null; G.v = 0; G.ip = 0;
+  G.mode = 'launch'; G.lt = 0; G.th = 0; G.k = 0; G.air = null; G.v = 0; G.ip = 0;
   END.classList.remove('on'); RUN.classList.remove('lr-fin'); HINT.style.opacity = 0; setScore(); PROG.style.width = '0%'; COMBO.classList.remove('on');
-  homeCam(G.t, G.hp = new T3.Vector3(), G.hq = new T3.Quaternion()); G.fov0 = CAM.fov;
+  /* the camera is where it was the frame before (Home's own, wherever you were looking); she takes the stream where she is */
+  G.hp = CAM.position.clone(); G.hq = CAM.quaternion.clone(); G.fov0 = G.fov = CAM.fov;
   G.j0 = jel.position.clone(); G.h0 = jel.scale.y;
+  G.s = clamp(-G.j0.z, 7, C.sp - 6);
   CAM.updateMatrixWorld(); const d = project(JHOME).d;
   (spots || []).forEach(p => pop(screenAt(p.x, p.y, d, PV), 6, CY));
-  pop(jel.position, 24, GO);
 }
 
 const LT = () => RM() ? .8 : 1.5;
-/* through the window: his picture is behind you now, so it is put away; nothing in view changes */
-function portal() { G.portal = true; homeG.visible = false; if (homeX) homeX.visible = true; U.gs.value = -10; U.grow.value = C.len + 10; veil(1); SND('portal'); }
+/* through the window (10 Dec: nothing is put away or shown: his home stays where it is, behind her, the whole ride). Out here at
+   speed the ride takes its own sharpness (1.5 at most), in one frame nobody can see */
+function portal() {
+  G.portal = true; SND('portal');
+  if (PRK > 1.5) { PRK = 1.5; try { size(); } catch (e) { } }
+}
 const CP = new T3.Vector3(), CQ = new T3.Quaternion(), F = {};
 function step(dt) {
   G.t += dt; G.age += dt;
+  /* Home was not this world's picture yet (the first tap before it was made, or reduced motion): the stream grows out through the
+     arch and the rest comes up as she goes, not at a blink */
+  const hg = homeK < 1 ? grown(dt) : 1;
   if (G.clock) clockTick(dt);
   respawnTick(dt);
   if (G.auto) autoTick(dt);
   if (AUTO && END.classList.contains('on')) { AUTO.idle += dt; if (AUTO.idle > 9) showEnd(false); }
   const flu = BL.comp.uniforms.fl; if (flu.value > 0) flu.value = Math.max(0, flu.value - dt * 2.6);
   if (G.mode === 'launch') {
+    /* 10 Dec 2026 (Emmanuel: "There's no cut, there's no edit, it's just the camera moving"): she slips onto the stream where she
+       is and it carries her off; the camera turns to her, leaves Home's eye and flies after her, down his stream and out through
+       the arch. One move: no flash, no jump to another camera, nothing hidden or shown. When the camera is behind her it simply
+       is the ride's camera. */
     G.lt += dt; const u = clamp(G.lt / LT(), 0, 1), e = ease5(u);
     G.v = V0 * ease(Math.min(1, u * 1.15)); G.s += G.v * dt;
-    U.grow.value = Math.max(U.grow.value, S0 + 2 + 280 * ease(Math.min(1, u * 1.4))); U.gs.value = Math.min(U.gs.value, S0 - 20 * ease(Math.min(1, u * 2.2)));
-    veil(ease(clamp(u / .55, 0, 1)));
     jellyAt(G.s, JP); jel.position.lerpVectors(G.j0, JP, ease(clamp(u / .42, 0, 1)));   /* from where Home showed her onto the string */
-    const wake = u < .18 ? Math.sin(u / .18 * Math.PI) * .08 : 0, h = lerp(G.h0, 2.3 * JK, e);
+    const wake = u < .18 ? Math.sin(u / .18 * Math.PI) * .08 : 0, h = lerp(G.h0, 2.3 * JK, ease(clamp(u / .5, 0, 1)));
     jel.scale.set(h * JAS * (1 + wake), h * (1 - wake), 1); jel.material.rotation = 0; jel.material.opacity = 1;
-    jglow.material.opacity = .4 * (1 - e);
-    /* the camera stays at Home's eye, where his home was made and is always whole, and follows her with a long lens: it turns after
-       her, a little ahead of her, and zooms so she stays a good size; as she nears the arch it zooms on into it */
-    const k = ease(clamp(G.lt / .45, 0, 1)), into = ease(clamp((G.s - C.sp + 10) / 14, 0, 1));
+    const k = ease(clamp(G.lt / .5, 0, 1)), go = ease5(clamp((G.lt - .12) / (LT() * .86), 0, 1));
     jellyAt(G.s + 10, LK); tmp.copy(jel.position).lerp(LK, .35); tmp.y += h * .1;
-    DUM.position.copy(G.hp); DUM.up.set(0, 1, 0); DUM.lookAt(tmp);
-    CAM.position.copy(G.hp); CAM.quaternion.copy(G.hq).slerp(DUM.quaternion, k);
-    const want = 2 * Math.atan(h / (2 * .13 * Math.max(1, G.hp.distanceTo(jel.position)))) * 180 / Math.PI;
-    G.fov = clamp(lerp(G.fov0, Math.min(G.fov0, want), k) * (1 - .45 * into), 10, G.fov0); CAM.fov = G.fov; CAM.updateProjectionMatrix();
-    BL.k = lerp(.4, BLOOM, e); BL.vg = lerp(.25, .55, e);
-    /* through the arch: the camera bursts out after her, behind her, into the cosmos (his home stays behind) */
-    if (G.s > C.sp + 4) {
-      portal(); G.mode = 'ride'; G.t = 0; G.clock = true; G.jp0 = null;
-      rideCam(LEAD.back, LEAD.h, LEAD.ahead, LEAD.la, CP, CQ); G.camP.copy(CP); CAM.position.copy(CP); CAM.quaternion.copy(CQ);
-      G.fov = Math.max(42, G.fov * 1.8); CAM.fov = G.fov; CAM.updateProjectionMatrix();
-      BL.comp.uniforms.fl.value = .65; BL.k = BLOOM; BL.vg = .55; jglow.material.opacity = 0;
+    DUM.position.copy(G.hp); DUM.up.set(0, 1, 0); DUM.lookAt(tmp); QQ.copy(G.hq).slerp(DUM.quaternion, k);
+    rideCam(LEAD.back, LEAD.h, LEAD.ahead, LEAD.la, CP, CQ);
+    CAM.position.lerpVectors(G.hp, CP, go); CAM.quaternion.copy(QQ).slerp(CQ, go);
+    G.fov = lerp(G.fov0, RM() ? 70 : clamp(58 + G.v * .45, 66, 92), go); CAM.fov = G.fov; CAM.updateProjectionMatrix();
+    BL.k = lerp(.4, BLOOM, e) * hg; BL.vg = lerp(.25, .55, e) * hg;
+    if (go >= 1) {
+      G.mode = 'ride'; G.t = 0; G.clock = true; G.jp0 = null; G.camP.copy(CAM.position);
       hint(TX.steer, 2.6);
     }
     world3(dt, 0); return;
   }
   if (viewAsk && (G.mode === 'view' || performance.now() > viewAsk || enterView())) viewAsk = 0;
   if (G.mode === 'view') { hintTick(); viewTick(dt); world3(dt, zoneAt(G.s)); return; }
+  if (G.mode === 'homing') { homingTick(dt); return; }
   if (G.mode === 'pull' || G.mode === 'fly') { hintTick(); if (G.mode === 'pull') { wayTick(null); pullTick(dt); } else flyTick(dt); if (G.mode === 'ride') inner.visible = false; else innerTick(); world3(dt, zoneAt(G.s)); return; }
   const fr = frameAt(G.s, F), ride = G.mode === 'ride';
   hintTick();
@@ -1481,7 +1493,7 @@ function pop(at, n, c, base) {
   pa.needsUpdate = ca.needsUpdate = true;
 }
 /* what lives around you: bursts and the haze of the part you are in (far out is the world's own galaxy: skyPass) */
-function world3(dt, z) {
+function world3(dt, z, bg) {
   const pa = pops.geometry.attributes.position; let any = false;
   popData.forEach((d, i) => { if (d.l <= 0) return; any = true; d.l -= dt * 1.8; d.v.multiplyScalar(1 - dt * .8); pa.setXYZ(i, pa.getX(i) + d.v.x * dt, pa.getY(i) + d.v.y * dt, pa.getZ(i) + d.v.z * dt); if (d.l <= 0) pa.setXYZ(i, 0, -9999, 0); });
   if (any) pa.needsUpdate = true;
@@ -1489,10 +1501,94 @@ function world3(dt, z) {
   const f = Math.min(1, dt * 1.1), fw = G && (G.mode === 'fly' || G.mode === 'pull' || G.mode === 'view') ? 1 : 0;
   FOGW += (fw - FOGW) * Math.min(1, dt * (fw ? .8 : 1.5)); SC.fog.near = 34 + 146 * FOGW; SC.fog.far = 230 + 1370 * FOGW;   /* out among the worlds the streams show from far off */
   SC.fog.color.lerp(fogC[z], f); U.fogC.value.copy(SC.fog.color); U.fogN.value = SC.fog.near; U.fogF.value = SC.fog.far;
-  SND('zone', z); if (G) SND('tick', G.v, G.boostOn);
-  U.time.value += dt; picM.material.uniforms.uT.value = HT.t0 + U.time.value - HT.u0;
-  draw();
+  if (!bg) { SND('zone', z); if (G) SND('tick', G.v, G.boostOn); }
+  U.time.value += dt; picM.material.uniforms.uT.value = HT.t0 + U.time.value - HT.u0; SKY.f = Math.min(1, SKY.f + dt * 1.2);
+  { const dh = CAM.position.distanceTo(HC), sk = 1 - sstep(PIC.za - 8, PIC.za + 9, dh); picM.material.uniforms.uDrop.value = DROPS * (1 - sstep(1.5, 7, dh));   /* his drops are worked out round Home's eye: they thin out as the camera leaves it */
+    picS.visible = sk > .01; picS.material.uniforms.fade.value = sk * picM.material.uniforms.fade.value; picM.material.uniforms.outK.value = sstep(PIC.za - 6, PIC.za + 12, dh); }
+  draw(bg);
 }
+/* ---------- Home in the game (10 Dec 2026, Emmanuel: "the water slide appears from nowhere. But the water slide should be there the
+   whole time. Why can't you just make it so that the home and the world are the same? ... I want the interface to be the game ...
+   There's no cut, there's no edit, it's just the camera moving"). While Home shows his home, this world draws it, every frame, into
+   Home's own canvas (the page's world asks: paintHome): his home in 3D, the stream running out through the arch, the galaxy's
+   strings beyond it. The camera is Home's own (where you look, how far you zoomed, its breath). So when she takes the stream nothing
+   is swapped in: the world is already there and only the camera moves. ---------- */
+const PSZ = new T3.Vector2(), PDB = new T3.Vector2(), PCC = new T3.Color(); let pkey = '', homeK = 0;
+function grown(dt) {
+  homeK = Math.min(1, homeK + dt / 1.5); const k = ease(homeK); veil(k);
+  U.grow.value = homeK >= 1 ? C.len + 10 : lerp(C.sp + 2, Math.min(C.len + 10, C.sp + 700), k * k); hmotes.visible = k > .01; hmotes.material.uniforms.mk.value = k;
+  return k;
+}
+function viewCam(v) {
+  const e = v.eo || [0, 0, 0];
+  CAM.position.set(HC.x + e[0], HC.y + e[1], HC.z + e[2]);
+  CAM.quaternion.setFromAxisAngle(UPV, -v.yaw).multiply(QR.setFromAxisAngle(X1, v.pitch));
+  CAM.fov = 2 * Math.atan(v.tanY) * 180 / Math.PI; CAM.updateProjectionMatrix();
+}
+function paintHome(dt, v) {
+  if (on || !G || !v) return false;
+  if (G.mode !== 'home') setHome();
+  R3.getSize(PSZ); R3.getDrawingBufferSize(PDB);
+  const key = PSZ.x + 'x' + PSZ.y + ':' + PDB.x + 'x' + PDB.y;
+  if (key !== pkey) { pkey = key; vw = Math.max(1, PSZ.x); vh = Math.max(1, PSZ.y); CAM.aspect = vw / vh; bloomSize(); if (!BL.out) BL.out = new T3.WebGLRenderTarget(2, 2, { depthBuffer: false }); BL.out.setSize(PDB.x, PDB.y); }
+  G.t += dt; viewCam(v); jglow.material.opacity = 0;   /* she is Home's own body here: no glow on the water where she is not */
+  /* the first second and a half after this world is made (Home opened a moment ago on its own picture of the same home): the
+     stream runs out through the arch into the galaxy and the strings and the glow come up, instead of all being there at a blink */
+  if (homeK === 0) SKY.f = SET.sky ? clamp(SET.sky(), 0, 1) : 1;   /* the galaxy comes up from where Home's own picture had it */
+  DROPS = SET.drops ? SET.drops() : 1;
+  if (homeK < 1) { const k = grown(dt); BL.k = .4 * k; BL.vg = .25 * k; }
+  HT.t0 = (SET.time ? SET.time() : 0) - dt; HT.u0 = U.time.value;   /* his water is Home's own, to the frame */
+  const ca = R3.getClearAlpha(); R3.getClearColor(PCC); R3.setClearColor(0x02060d, 1);
+  try { world3(dt, 0, true); } finally { R3.setRenderTarget(null); R3.autoClear = true; R3.setClearColor(PCC, ca); }
+  return BL.out.texture;
+}
+/* ---------- the way home, and the way out (10 Dec 2026, Emmanuel: "the home is in the game, so that when he swims towards the stream,
+   there's no interruption. He could even fly out. There's no difference from me being outside of the home or inside of the home ...
+   it's just the camera moving") ----------
+   Home: from wherever she is (the X, Back, or flying in through the arch herself) the camera draws back to Home's own eye and view
+   while she swims to her place in front of it; the last frame is the one Home's own picture carries on from. No light, no cut.
+   Out: a touch on the open sky from Home and she flies out of the home there, free, the camera leaving Home's eye to follow her. */
+const inHome = p => Math.abs(p.x) < 9 && p.y > -1 && p.y < 15 && p.z < -3 && p.z > -(PIC.za - 6);
+const HM_E = new T3.Vector3(), HM_Q = new T3.Quaternion(), HM_P = new T3.Vector3();
+function goHome(v, spot, done) {
+  if (!G || !on || G.mode === 'homing' || !v) return false;
+  if (G.mode === 'view') { RUN.classList.remove('lr-view'); vdots.visible = vyou.visible = false; G.vw = null; }
+  autoOff(); hintsDrop(); END.classList.remove('on'); aimS.visible = false; warp.visible = false; inner.visible = false; if (WAY) WAY.hidden = true; viewAsk = 0; G.air = null; G.boostOn = false; G.clock = false;
+  /* where Home will show her and how tall: the same spot on the screen, as far away as her riding height asks */
+  const p0 = CAM.position.clone(), q0 = CAM.quaternion.clone(), f0 = CAM.fov;
+  viewCam(v); CAM.updateMatrixWorld(); HM_P.copy(CAM.position); HM_Q.copy(CAM.quaternion);
+  const f1 = CAM.fov, hn = 2.3 * JK, fpx = vh / (2 * Math.tan(f1 * Math.PI / 360)), hpx = Math.max(8, spot ? spot.h : vh * .2);
+  screenAt(spot ? spot.x : vw / 2, spot ? spot.y : vh * .45, clamp(hn * fpx / hpx, 3.5, PIC.za - 5), HM_E);
+  CAM.position.copy(p0); CAM.quaternion.copy(q0); CAM.fov = f0; CAM.updateProjectionMatrix();
+  const far = p0.distanceTo(HM_P);
+  G.hm = { t: 0, T: RM() ? .8 : clamp(1.1 + far / 420, 1.3, 3), p0, q0, f0, f1, n0: CAM.near, r0: CAM.far, j0: jel.position.clone(), h0: jel.scale.y, w0: jel.scale.x, h1: hn, done };
+  G.mode = 'homing'; G.leaving = true; G.v = 0; homeG.visible = true;
+  if (PR0 && PRK !== PR0) { PRK = PR0; try { size(); } catch (e) { } }   /* Home's own sharpness again now, far out and moving, not in the frame she lands */
+  return true;
+}
+function homingTick(dt) {
+  const m = G.hm; m.t += dt; const u = clamp(m.t / m.T, 0, 1), e = ease5(u);
+  CAM.position.lerpVectors(m.p0, HM_P, e); CAM.quaternion.copy(m.q0).slerp(HM_Q, ease(clamp(u * 1.35, 0, 1)));
+  G.fov = lerp(m.f0, m.f1, e); CAM.fov = G.fov; CAM.near = lerp(m.n0, .1, e); CAM.far = lerp(m.r0, 3000, e); CAM.updateProjectionMatrix();
+  jel.position.lerpVectors(m.j0, HM_E, e);
+  const h = lerp(m.h0, m.h1, e); jel.scale.set(lerp(m.w0, m.h1 * JAS, e), h, 1); jel.material.rotation *= 1 - e; jel.material.opacity = 1;
+  BL.k = lerp(BL.k, .4, e); BL.vg = lerp(BL.vg, .25, e); BL.comp.uniforms.fl.value = 0;
+  warpTick(dt, 0);
+  FOGW = Math.min(FOGW, 1 - e); SC.fog.color.lerp(fogC[0], e * e);   /* the air is Home's again by the time she lands */
+  world3(dt, 0);
+  if (u >= 1) { const d = m.done; G.hm = null; G.mode = 'home'; G.leaving = false; if (d) d(); }
+}
+function flyOut(f) {
+  G.mode = 'fly'; G.th = 0; G.k = 0; G.air = null; G.v = 3; G.ip = 0; G.clock = true; G.out = false; G.jp0 = null;
+  END.classList.remove('on'); RUN.classList.remove('lr-fin'); HINT.style.opacity = 0; setScore(); PROG.style.width = '0%'; COMBO.classList.remove('on');
+  G.fp.copy(jel.position); G.camP.copy(CAM.position); G.fov = CAM.fov;
+  const lo = f.lon * Math.PI / 180, la = f.lat * Math.PI / 180;
+  tmp.set(Math.cos(la) * Math.sin(lo), Math.sin(la), -Math.cos(la) * Math.cos(lo)).multiplyScalar(170).add(HC).sub(G.fp).normalize();
+  G.yaw = Math.atan2(tmp.x, -tmp.z); G.pitch = clamp(Math.asin(clamp(tmp.y, -1, 1)), -1.2, 1.2);
+  G.flyT = G.t + 2.4; G.fly0 = G.t;   /* his own stream runs out through the arch beside her: it does not take her until she is well out */
+  G.hints.fly = 1; hint(TX.fly, 3.6, 'fly');
+}
+
 /* ---------- the finish (7 Dec 2026, Emmanuel: "the end needs to be way more grandiose. Like, what the fuck? Why is this so boring?
    Where is the scoring board? ... ich habe den neuen Level geknackt ... me getting like rewards for that, diamonds or medals ... some of
    the points going into the overall points ... It's also weird ... the camera movement is so weird at the end"). She glides on through
@@ -1683,7 +1779,7 @@ function again() {
   if (!G || G.leaving) return;
   autoOff();
   G.leaving = true; END.classList.remove('on'); FLASH.classList.toggle('dark', RM()); FLASH.classList.add('on');
-  setTimeout(() => { if (!on) return; fresh(); FLASH.classList.remove('on'); launch(null); kick(); }, 340);
+  setTimeout(() => { if (!on) return; fresh(); used = true; FLASH.classList.remove('on'); launch(null); kick(); }, 340);
 }
 
 /* ---------- autoplay (7 Dec 2026, Emmanuel: "sometimes when I finish playing the game, I just like to have it on ... after a few
@@ -1711,7 +1807,7 @@ function autoOff() { if (!AUTO) return; wake(false); AUTO = null; RUN.classList.
 function autoNext() {
   if (!AUTO || !G || G.leaving) return;
   G.leaving = true; FLASH.classList.toggle('dark', RM()); FLASH.classList.add('on');
-  setTimeout(() => { if (!on || !AUTO) return; fresh(); G.auto = true; AUTO.n++; FLASH.classList.remove('on'); launch(null); kick(); }, 340);
+  setTimeout(() => { if (!on || !AUTO) return; fresh(); used = true; G.auto = true; AUTO.n++; FLASH.classList.remove('on'); launch(null); kick(); }, 340);
 }
 /* a world well in view to fly into */
 function autoWorld() {
@@ -1750,7 +1846,10 @@ function autoTick(dt) {
   } else if (G.mode === 'view' && A.t > A.vEnd) leaveView();
 }
 
-function fresh() { seed = (Date.now() % 100000) + 7; buildCourse(); buildStrings(); buildWorld(); setHome(); }
+let seed0 = 7, used = false;
+function fresh() { seed0 = seed = (Date.now() % 100000) + 7; used = false; buildCourse(); buildStrings(); buildWorld(); setHome(); }
+/* the same course made again (its light and its cells are back): from Home nothing of it changes */
+function renew() { if (!used) return; seed = seed0; used = false; buildCourse(); buildStrings(); buildWorld(); setHome(); }
 
 /* ---------- controls ----------
    Drag left or right to steer round the string, drag up for more speed and down for less, tap to jump, hold her to fly fast.
@@ -1816,25 +1915,34 @@ function start(from) {
   cc0 = R3.getClearColor(new T3.Color()); ca0 = R3.getClearAlpha(); R3.setClearColor(0x02060d, 1);
   drag.dx = drag.dy = 0; drag.on = false; key.dx = key.dy = 0; key.b = false; hold.n = 0; ptr.clear();
   END.classList.remove('on'); FLASH.classList.remove('on', 'dark'); HURT.classList.remove('on'); HINT.style.opacity = 0;
-  HT.t0 = SET.time ? SET.time() : 0; HT.u0 = U.time.value;   /* his water runs on from where Home's was */
+  /* 10 Dec: Home was this world's own picture a frame ago (paintHome): the ride carries on from that very camera, at Home's own
+     sharpness. Otherwise (the first tap of a visit, before the world was made) it starts from Home's rest view. */
+  const cont = !!(G && G.mode === 'home' && pkey), c0 = cont ? { p: CAM.position.clone(), q: CAM.quaternion.clone(), f: CAM.fov } : null;
+  if (!cont) { HT.t0 = SET.time ? SET.time() : 0; HT.u0 = U.time.value; homeK = 0; SKY.f = SET.sky ? clamp(SET.sky(), 0, 1) : 1; DROPS = SET.drops ? SET.drops() : 1; }   /* his water runs on from where Home's was (painted by this world a frame ago: it already is) */
+  if (used) renew();   /* the last ride's light and cells are back (made again in a quiet moment after it; here only if that never came) */
+  used = true;
+  PRK = PR0 = cont ? Math.max(1, R3.getPixelRatio()) : 0;
   size(); setHome();
+  if (c0) { CAM.position.copy(c0.p); CAM.quaternion.copy(c0.q); CAM.fov = c0.f; CAM.updateProjectionMatrix(); }
+  jglow.material.opacity = 0;   /* nothing lights up that Home was not showing */
   if (from) placeStart(from.x, from.y, from.h);
-  launch(from && from.spots);
+  if (from && from.fly) flyOut(from.fly); else launch(from && from.spots);
   on = true; step(0);   /* the first picture is drawn now, before the layer shows: never a blank frame */
   kick();
 }
-function stop() {
+function stop(keep) {
   autoOff();
   on = false; if (raf) cancelAnimationFrame(raf); raf = 0; ptr.clear(); hold.n = 0; drag.on = false; key.dx = key.dy = 0; key.b = false;
   END.classList.remove('on'); RUN.classList.remove('lr-fin'); HINT.style.opacity = 0; aimS.visible = false; if (WAY) WAY.hidden = true; RUN.classList.remove('lr-view'); pinch = null; viewAsk = 0;
   try { R3.setRenderTarget(null); R3.autoClear = true; if (cc0) R3.setClearColor(cc0, ca0); } catch (e) { }
-  if (BL) { BL.main.setSize(2, 2); BL.a.setSize(2, 2); BL.b.setSize(2, 2); SKY.rt.setSize(2, 2); }   /* the big glow and galaxy buffers are not kept while Home is back */
+  if (BL && !keep) { BL.main.setSize(2, 2); BL.a.setSize(2, 2); BL.b.setSize(2, 2); SKY.rt.setSize(2, 2); if (BL.out) BL.out.setSize(2, 2); }   /* the big glow and galaxy buffers are not kept while Home is back (keep: Home is this world's picture and draws with them in this very frame) */
+  pkey = '';   /* Home's painter sizes them for Home's own canvas again */
 }
 function dispose() {
   stop(); clearWorld();
   [SC, SCJ].forEach(sc => sc && sc.traverse(o => { if (o.geometry) o.geometry.dispose(); const m = o.material; if (m) (Array.isArray(m) ? m : [m]).forEach(x => x.dispose()); }));
   Object.keys(mats).forEach(k => mats[k].dispose());
-  if (BL) { [BL.main, BL.a, BL.b, SKY.rt].forEach(t => t.dispose()); [BL.bright, BL.blur, BL.comp, BL.dec].forEach(m => m.dispose()); BL.quad.geometry.dispose(); }
+  if (BL) { [BL.main, BL.a, BL.b, SKY.rt, BL.out].forEach(t => t && t.dispose()); [BL.bright, BL.blur, BL.comp, BL.dec].forEach(m => m.dispose()); BL.quad.geometry.dispose(); }
   TEX.forEach(t => t.dispose()); if (jel && jel.material.map) jel.material.map.dispose();
 }
 /* the rider's picture: the user's companion, drawn into a canvas by the page */
@@ -1845,12 +1953,12 @@ function setJelly(cv) {
 }
 
 /* ---------- build ---------- */
-seed = 7; makeScene(); buildCourse(); buildStrings(); buildWorld();
+seed0 = seed = 7; makeScene(); buildCourse(); buildStrings(); buildWorld();
 BL.comp.uniforms.tm.value = tintM(null);
 setHome();
 try { TEX.forEach(t => R3.initTexture(t)); } catch (e) { }   /* every picture on the graphics card now: no stall when the next part of the world comes into view */
 return {
-  R3, set: SET.name, src: SET.tex.front, on: () => on, lendTo: l => { SIZE = l.size; }, setJelly, start, stop, dispose, again, keyDown, keyUp, down, move, up, size,
+  R3, set: SET.name, src: SET.tex.front, on: () => on, paint: paintHome, goHome, time: () => picM.material.uniforms.uT.value, renew: () => { if (!on) renew(); }, fresh: () => { if (!on) fresh(); }, used: () => used, lendTo: l => { SIZE = l.size; }, setJelly, start, stop, dispose, again, keyDown, keyUp, down, move, up, size,
   closeX: () => { if (G && G.mode === 'ride' && G.score && !G.leaving && !G.auto) { finish(true); return true; } return false; },   /* the X with light caught shows the end card first (never the autoplay's) */
   compile: () => { try { R3.compile(SC, CAM); R3.compile(SCJ, CAM); } catch (e) { } },
   state: () => G, course: () => C, items: () => IT, strings: () => STR, jump: jump, target: () => G && G.mode === 'ride' ? jumpTarget() : -1,
@@ -1891,6 +1999,7 @@ function prepare() { return Promise.all([loadImgs(), jellyArt()]).then(r => { je
 /* where Home's bubbles are right now: each bursts into sparkles there when the ride takes over */
 function spots() {
   const out = [], vw = innerWidth, vh = innerHeight;
+  if (H.classList.contains('aq-on') && !H.classList.contains('aq-holo')) return out;   /* her aquarium: no bubbles are showing, so none burst */
   D.querySelectorAll('#spHome button, #spHome [role="button"], #tabbar .tb').forEach(e => {
     if (out.length >= 16 || e.closest('#spBubble')) return;
     const r = e.getBoundingClientRect(); if (r.width < 24 || r.width > 170 || r.height < 24 || r.bottom < 0 || r.top > vh || r.right < 0 || r.left > vw) return;
@@ -1900,13 +2009,15 @@ function spots() {
   return out;
 }
 /* a tap on the companion (world-home.js asks first): true = the ride takes it, so she is not petted */
-function tap(at) {   /* at: { x, y } on screen, where her 3D body is (jelly-home.js, a long press): the ride begins from there, not from her bubble */
+function tap(at, fly) {   /* at: { x, y, h } on screen, where her 3D body is (jelly-home.js): the ride begins from there, not from her bubble. fly: { lon, lat } = she flies out of the home that way, free (a touch on the open sky) */
   if (!canRide()) return false;
+  if (!at) { try { at = (W.LowiJellyHome && W.LowiJellyHome.rideFrom && W.LowiJellyHome.rideFrom()) || null; } catch (e) { at = null; } }   /* her 3D body, wherever it is */
   const b = D.querySelector('#spBubble .tmg-plant') || D.getElementById('spBubble'), r = b && b.getBoundingClientRect();
   const S = homePano(), okAt = !!(at && isFinite(at.x) && isFinite(at.y)); if (!S || (!okAt && (!r || r.width < 4 || r.height < 4))) return false;
   busy = true; H.classList.add('lr-wait');
   SND('prime');   /* inside the tap: iOS lets the ride's sound start */
-  const from = { x: okAt ? at.x : r.left + r.width / 2, y: okAt ? at.y : r.top + r.height / 2, h: okAt && at.h > 8 ? at.h : r && r.height > 4 ? Math.max(r.height, r.width / (260 / 310)) : Math.max(90, innerHeight * .16), spots: spots() }, mid = homeMiddle();
+  const from = { x: okAt ? at.x : r.left + r.width / 2, y: okAt ? at.y : r.top + r.height / 2, h: okAt && at.h > 8 ? at.h : r && r.height > 4 ? Math.max(r.height, r.width / (260 / 310)) : Math.max(90, innerHeight * .16), spots: spots(), fly: fly && isFinite(fly.lon) && isFinite(fly.lat) ? { lon: +fly.lon, lat: +fly.lat } : null }, mid = R ? 0 : homeMiddle();   /* 10 Dec: made already (Home is its picture): it starts from wherever you look, at once */
+  if (R && jelCv && !R.on()) { H.classList.remove('lr-wait'); begin(from, S); return true; }   /* the world is made: it begins in this very frame */
   Promise.all([prepare(), new Promise(res => setTimeout(res, mid))]).then(([ok]) => {
     H.classList.remove('lr-wait');
     if (!ok || !canRide(true)) { busy = false; return; }
@@ -1916,7 +2027,14 @@ function tap(at) {   /* at: { x, y } on screen, where her 3D body is (jelly-home
 }
 function begin(from, S) {
   const a = w3(), u = ui(); words();
-  const l = a.lend(u.gl); if (!l) { busy = false; return; }
+  /* 10 Dec: on Home her aquarium fills the screen, so the canvas stays where it is, under Home's own look, and the ride's layer is
+     only its controls (see body-world-3d.js lend). Anywhere else (the tour, a canvas that does not fill the screen) it moves into
+     the ride's own layer as before. */
+  let stay = false;
+  try { const cv = a.renderer.domElement, r = cv.getBoundingClientRect(), tour = !!(W.LowiTutorial && W.LowiTutorial.isOn && W.LowiTutorial.isOn());
+    stay = !tour && H.classList.contains('aq-on') && Math.abs(r.left) < 1 && Math.abs(r.top) < 1 && Math.abs(r.width - innerWidth) < 2 && Math.abs(r.height - innerHeight) < 2; } catch (e) { stay = false; }
+  const l = a.lend(u.gl, { stay }); if (!l) { busy = false; return; }
+  u.root.classList.toggle('lr-stay', stay);
   try {
     /* a new renderer, or Home made its pictures again: the ride is made again */
     if (R && (R.R3 !== l.renderer || R.src !== S.tex.front)) { try { R.dispose(); } catch (e) { } R = null; }
@@ -1934,8 +2052,36 @@ function begin(from, S) {
   }
   busy = false;
 }
-/* back Home through the light: the canvas goes home first, then the light fades and Home is there as it was */
+/* 10 Dec 2026: back Home with the camera. She swims home, the camera draws back to Home's own eye, and on the frame it gets there
+   the canvas goes back to Home, whose picture is this same world from this same camera: nothing to see but the game's controls
+   leaving. (Where that cannot be: the light, below.) */
 function exit() {
+  if (!R || !R.on() || leaving) return;
+  const u = ui(), hs = W.LowiHomeStream, jh = W.LowiJellyHome;
+  let v = null, spot = null;
+  try { if (hs && hs.ahead && hs.view) { hs.ahead(); v = hs.view(); } } catch (e) { v = null; }
+  try { spot = jh && jh.homeSpot ? jh.homeSpot() : null; } catch (e) { spot = null; }
+  let going = false;
+  try { going = !!(v && R.goHome(v, spot, landed)); } catch (e) { going = false; }
+  if (!going) { exitLight(); return; }
+  leaving = true; SND('stop'); u.end.classList.remove('on'); u.root.classList.add('lr-home');
+}
+function landed() {
+  const u = ui(), a = w3();
+  leaving = false;
+  /* Home's water, veins and lights carry on from the ride's own last frame (Home's clock stood still while she was out) */
+  try { const hs = W.LowiHomeStream; if (hs && hs.time && R.time) hs.time(R.time()); } catch (e) { }
+  try { R.stop(true); } catch (e) { }
+  try { const jh = W.LowiJellyHome; if (jh && jh.arrive) jh.arrive(); } catch (e) { }
+  try { if (a && a.unlend) a.unlend(); } catch (e) { }
+  u.root.hidden = true; u.root.setAttribute('aria-hidden', 'true'); u.root.classList.remove('lr-home', 'lr-out'); H.classList.remove('lr-on');
+  freeLater();
+  /* the ride's light and cells are made again in a quiet moment (the same course: from Home nothing of it changes) */
+  const again = () => { try { if (R && !R.on() && !busy && R.used()) R.renew(); } catch (e) { } };
+  if (W.requestIdleCallback) W.requestIdleCallback(again, { timeout: 2500 }); else setTimeout(again, 900);
+}
+/* back Home through the light: the canvas goes home first, then the light fades and Home is there as it was */
+function exitLight() {
   if (!R || !R.on() || leaving) return;
   leaving = true; const u = ui(); SND('stop');
   u.root.setAttribute('aria-hidden', 'true'); u.end.classList.remove('on');
@@ -1957,11 +2103,48 @@ function lostIt() {
   try { R.dispose(); } catch (e) { } R = null; leaving = false;
 }
 /* a minute after the ride nothing of it is kept (pictures, models, glow buffers): Home has the memory again */
-function freeLater() {
+function freeLater(ms) {
   clearTimeout(freeT);
-  freeT = setTimeout(() => { if (R && !R.on() && !leaving) { try { R.dispose(); } catch (e) { } R = null; IMG = {}; imgsP = null; SND('dispose'); } }, 60000);
+  freeT = setTimeout(() => { freeT = 0;
+    if (!R || R.on() || leaving) return;
+    if (performance.now() - paintT < 45000) { freeLater(20000); return; }   /* Home is drawing with it, or was a moment ago: kept */
+    try { R.dispose(); } catch (e) { } R = null; IMG = {}; imgsP = null; SND('dispose'); }, ms || 60000);
 }
 D.addEventListener('pointerdown', e => { const t = e.target; if (t && t.closest && t.closest('#spBubble') && canRide()) prepare(); }, { capture: true, passive: true });
+
+/* ---------- Home in the game: the page's world asks this on every frame it draws (body-world-3d-scene.js setPainter) ----------
+   true = the ride's world drew his home as this frame's background. It does while Home shows his home whole (home-stream.js
+   inHome), the 3D world is live and the ride is made (made in a quiet moment after Home first shows, kept while Home is up). */
+let making = false, paintT = 0;
+function homeOk() {
+  if (leaving || busy || RM() || !H.classList.contains('wh-on')) return false;
+  const a = w3(), hs = W.LowiHomeStream; if (!a || a.state !== 'ready' || a.lost || !a.renderer || !a.THREE || (a.lent && a.lent()) || !hs || !hs.inHome || !hs.inHome()) return false;
+  try { const S = W.LowiGalaxyStill; if (S && ((S.navOff && S.navOff()) || (S.level && S.level() >= 2))) return false; } catch (e) { }
+  return true;
+}
+function homeMake() {
+  if (making || R) return; making = true;
+  const go = () => prepare().then(ok => {
+    making = false; if (!ok || R || !homeOk()) return;
+    const S = homePano(), a = w3(); if (!S) return;
+    try { const u = ui(); words(); R = make(a.THREE, a.renderer, u, hooks, S); if (jelCv) R.setJelly(jelCv); R.compile(); paintT = performance.now(); freeLater(); } catch (e) { try { console.warn('stream ride', e); } catch (x) { } R = null; }
+  }, () => { making = false; });
+  if (W.requestIdleCallback) W.requestIdleCallback(go, { timeout: 1200 }); else setTimeout(go, 300);
+}
+function homePaint(dt) {
+  const hs = W.LowiHomeStream; let ok = false;
+  if (homeOk()) {
+    const S = homePano(), a = w3();
+    if (R && S && (R.R3 !== a.renderer || R.src !== S.tex.front)) { try { R.dispose(); } catch (e) { } R = null; }
+    if (!R) homeMake();
+    else if (S && !R.on()) { try { ok = R.paint(dt, hs.view()) || false; } catch (e) { ok = false; } }
+  }
+  if (ok) paintT = performance.now(); else if (R && !R.on() && !freeT && !leaving && !busy) freeLater();   /* Home is away: about a minute later the ride's world is freed */
+  try { if (hs && hs.painted) hs.painted(ok || null); } catch (e) { }
+  return !!ok;
+}
+function hookPainter(a) { a = a || w3(); try { if (a && a.setPainter) a.setPainter(homePaint); } catch (e) { } }
+hookPainter(); W.addEventListener('lowi:world3d-ready', e => hookPainter(e && e.detail));
 W.addEventListener('keydown', e => { if (R && R.on() && !leaving) R.keyDown(e); }, true);
 W.addEventListener('keyup', e => { if (R && R.on()) R.keyUp(e); }, true);
 W.addEventListener('resize', () => { if (R && R.on() && !leaving) R.size(); });
@@ -1969,7 +2152,7 @@ D.addEventListener('visibilitychange', () => { if (!D.hidden && R && R.on()) R.s
 W.addEventListener('lowi:lang', () => { if (UI) words(); });
 
 W.LowiStreamRide = {
-  tap, exit, canRide: () => canRide(),
+  tap: at => tap(at), fly: (at, dir) => tap(at, dir), exit, canRide: () => canRide(),
   look: () => { const a = w3(); return { on: !!(R && R.on()), built: !!R, busy, leaving, lent: !!(a && a.lent && a.lent()), ride: R ? R.look() : null }; },
   state: () => (R ? R.state() : null), course: () => (R ? R.course() : null), items: () => (R ? R.items() : null), strings: () => (R ? R.strings() : null),
   jump: () => { if (R) R.jump(); }, target: () => (R ? R.target() : -1),

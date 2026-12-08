@@ -140,6 +140,7 @@
                 rest: backFaded, idle: () => moveStill(), onRest: r => { try { canvas.classList.toggle('bw3-rest', !!r); } catch (e) { } } });
             Object.assign(api, { THREE, scene: world.scene, camera: world.camera, renderer: world.renderer, hub: world.hub, regions: world.regions, rig: world.rig, memU: world.memU || null });
             pendingFrames.forEach(fn => { const t = pendingBind.get(fn); const off = world.onFrame(fn); if (t) t.bind(off); }); pendingFrames.clear(); pendingBind.clear();
+            if (api.painter && world.setPainter) world.setPainter(api.painter);
             api.ready = true; api.state = 'ready'; H.classList.add('bw3-ready');
             try { W.dispatchEvent(new CustomEvent('lowi:world3d-ready', { detail: api })); } catch (e) {}
             syncGlow();
@@ -156,17 +157,22 @@
        back while it is lent (mountHome, attachHome, backdrop). unlend() puts it back where it belongs and the world draws again in
        the same moment. One canvas, one renderer, one GPU context for Home and the ride. */
     let lent = null;
-    api.lend = function (host) {
+    /* 10 Dec 2026 (Home in the game): stay = the canvas is lent where it is. On Home it already fills the screen, under Home's own
+       look (the mood's tint and veil, the season's rim: world-mood, season.css); the ride only draws into it and lays its controls
+       over it, so not one pixel changes when she takes the stream or comes home. */
+    api.lend = function (host, o) {
         if (lent || !host || !world || !canvas || !world.lend || api.state !== 'ready' || api.lost) return null;
         const l = world.lend(true); if (!l) return null;
-        lent = { parent: canvas.parentElement, next: canvas.nextSibling, host };
-        host.appendChild(canvas); H.classList.add('bw3-lent');
+        const stay = !!(o && o.stay && canvas.parentElement);
+        lent = { parent: canvas.parentElement, next: canvas.nextSibling, host: stay ? null : host, stay };
+        if (!stay) host.appendChild(canvas); H.classList.add('bw3-lent');
         return { renderer: world.renderer, canvas, THREE: api.THREE, size: l.size };
     };
     api.unlend = function () {
         if (!lent) return false;
         const l = lent; lent = null; H.classList.remove('bw3-lent');
         if (!world || !canvas) return false;
+        if (l.stay && canvas.isConnected) { world.lend(false); return true; }
         if (mode === 'back' && back && back.isConnected) back.appendChild(canvas);
         else if (stage && stage.isConnected) { stage.insertBefore(canvas, stage.firstChild); stage.classList.add('bw3-live'); }
         else if (l.parent && l.parent.isConnected) l.parent.insertBefore(canvas, l.next && l.next.parentNode === l.parent ? l.next : null);
@@ -175,6 +181,8 @@
     };
     api.lent = () => !!lent;
     api.setCover = k => { if (world && world.setCover) world.setCover(k); };
+    /* 10 Dec 2026: Home in the game (stream-ride.js): the ride's world may draw Home's background each frame (scene setPainter) */
+    api.setPainter = fn => { api.painter = typeof fn === 'function' ? fn : null; if (world && world.setPainter) world.setPainter(api.painter); };
     /* 6 Dec 2026: the world's own galaxy, drawn for the stream ride and Home's window (body-world-3d-scene.js skyDraw); warmSky builds
        it and readies its graphics in a quiet moment, as warmLater does, so the first view of it never stalls a frame */
     api.sky = (cam, target, t) => !!(world && world.sky && api.state === 'ready' && !api.lost && world.sky(cam, target, t));

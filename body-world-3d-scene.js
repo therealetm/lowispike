@@ -887,6 +887,18 @@ export function createWorld(THREE, canvas, opts) {
             if (scene.fog) scene.fog.color.copy(calmFog);
         }
     }
+    /* 10 Dec 2026 (Emmanuel: "Why can't you just make it so that the home and the world are the same? ... I want the interface to be
+       the game ... no cut, no edit, it's just the camera moving"): Home in the game. A painter (stream-ride.js, through
+       body-world-3d.js setPainter) is asked before every frame drawn here: while Home shows his home it draws that home as the
+       ride's own world has it (the stream and the galaxy's strings already there through the arch) into its own buffer, and Home's
+       picture (home-stream.js) shows that buffer in the place of its own. Everything here is then drawn exactly as before (the
+       glass and her body over the picture), and Home's own frame rate ladder and sharpness stay in charge. */
+    let painter = null;
+    function setPainter(fn) { painter = typeof fn === 'function' ? fn : null; }
+    function drawFrame(d) {
+        if (painter && !lentTo) { try { painter(d); } catch (e) { } try { renderer.setRenderTarget(null); renderer.autoClear = true; } catch (e) { } }
+        calmRender();
+    }
     /* Dec 6 2026 (Emmanuel: "You can now update my app, my actual app"): on Home a picture covers the bloodstream (home-stream.js
        draws his stream into this scene, between the solid cells and the glass). The scene draws no picture itself; it is only told
        how much of it is covered, 0 to 1. Wholly covered: the solid cells behind it are not drawn (and Misty never bumps a cell
@@ -1067,7 +1079,7 @@ export function createWorld(THREE, canvas, opts) {
             if (!opts.shouldRender || opts.shouldRender()) {
                 const stepped = guard.run('step', () => step(d));
                 frameFns.forEach(fn => hookGuard.run('onFrame', () => fn(d, now)));
-                const drawn = guard.run('render', () => calmRender());
+                const drawn = guard.run('render', () => drawFrame(d));
                 if (stepped && drawn) guard.ok();
             }
         }
@@ -1097,7 +1109,7 @@ export function createWorld(THREE, canvas, opts) {
     function start() { if (running) return; running = true; last = 0; nextGap = 0; gapFrame = true; paintNow = true; raf = requestAnimationFrame(frame); }
     function stop() { running = false; if (raf) cancelAnimationFrame(raf); raf = 0; if (wake) { clearTimeout(wake); wake = 0; } nextGap = 0; }
     function fps() { if (!frames.length) return 0; return Math.round(frames.length / frames.reduce((a, b) => a + b, 0)); }
-    function renderOnce() { step(0.016); calmRender(); }
+    function renderOnce() { step(0.016); drawFrame(0.016); }
     /* 6 Dec 2026 (Emmanuel: "when I click on my companion ... where's the game?"): the stream ride borrows this renderer and its
        canvas (one GPU context for both). While lent nothing here draws (idle) and nothing resizes the canvas (a Home re-layout
        under the ride only notes the new size); size() is the ride's own way to size it. Given back, the world takes its own size
@@ -1158,5 +1170,5 @@ export function createWorld(THREE, canvas, opts) {
         return n || {};
     }
     setTheme(opts.theme || 'dark');
-    return { scene, camera, hub, regions, onFrame, memU, resize, placesLook, setFocus, setMode, setCover, coverLook: () => +coverK.toFixed(3), drag, release, zoom, setPull, setGyro, setGlow, setTend, beaconLook, feelLook, setTheme, flyTo, pick, project, start, stop, fps, renderOnce, warm, get warmed() { return warmed; }, lend, get lent() { return lentTo; }, dispose, get running() { return running; }, get dpr() { return dpr; }, get resting() { return resting; }, get idling() { return idling; }, nudge() { if ((resting || idling) && (wake || nextGap > 0)) { nextGap = 0; askFrame(); } }, repaint() { paintNow = true; sinceDraw = 1e9; if (wake || nextGap > 0) { nextGap = 0; askFrame(); } }, sky: skyDraw, skyAim, skyWorlds, cosmosLook: () => ({ vis: !!(cosmos && cosmos.g.visible), rv: typeof cosmosRv === 'number' ? +cosmosRv.toFixed(3) : -1, gx: +cosmosGx.toFixed(3), d: +rig.dist.toFixed(2), m: +((rig.maxD || 14) * 1.05).toFixed(2), stars: cosmos ? +cosmos.stars.material.uniforms.uO.value.toFixed(3) : 0, oth: cosmos && cosmos.others[0] ? +cosmos.others[0].material.uniforms.uO.value.toFixed(3) : 0 }), rig, renderer };
+    return { scene, camera, hub, regions, onFrame, memU, setPainter, resize, placesLook, setFocus, setMode, setCover, coverLook: () => +coverK.toFixed(3), drag, release, zoom, setPull, setGyro, setGlow, setTend, beaconLook, feelLook, setTheme, flyTo, pick, project, start, stop, fps, renderOnce, warm, get warmed() { return warmed; }, lend, get lent() { return lentTo; }, dispose, get running() { return running; }, get dpr() { return dpr; }, get resting() { return resting; }, get idling() { return idling; }, nudge() { if ((resting || idling) && (wake || nextGap > 0)) { nextGap = 0; askFrame(); } }, repaint() { paintNow = true; sinceDraw = 1e9; if (wake || nextGap > 0) { nextGap = 0; askFrame(); } }, sky: skyDraw, skyAim, skyWorlds, cosmosLook: () => ({ vis: !!(cosmos && cosmos.g.visible), rv: typeof cosmosRv === 'number' ? +cosmosRv.toFixed(3) : -1, gx: +cosmosGx.toFixed(3), d: +rig.dist.toFixed(2), m: +((rig.maxD || 14) * 1.05).toFixed(2), stars: cosmos ? +cosmos.stars.material.uniforms.uO.value.toFixed(3) : 0, oth: cosmos && cosmos.others[0] ? +cosmos.others[0].material.uniforms.uO.value.toFixed(3) : 0 }), rig, renderer };
 }

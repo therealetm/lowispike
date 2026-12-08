@@ -96,7 +96,7 @@ function page(o) {
         addEventListener() { }, matchMedia: () => ({ matches: !!o.still }) };
     const ctx = vm.createContext({ window: win, document: doc, localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } },
         performance: { now: () => clock }, requestAnimationFrame: f => { rafs.push(f); return rafs.length; }, cancelAnimationFrame() { rafs = []; },
-        setInterval: (f, ms) => { ticks.push({ f, ms, at: ms }); }, setTimeout: (f, ms) => { timers.push({ f, at: clock + (ms || 0) }); }, innerWidth: 390, innerHeight: 844, console });
+        setInterval: (f, ms) => { ticks.push({ f, ms, at: ms }); }, setTimeout: (f, ms) => { const t = { f, at: clock + (ms || 0) }; timers.push(t); return t; }, clearTimeout: t => { timers = timers.filter(x => x !== t); }, innerWidth: 390, innerHeight: 844, console });
     vm.runInContext('Math.random = __r;', Object.assign(ctx, { __r: rnd }));
     vm.runInContext(read('jelly-talk.js'), ctx);
     const talk = win.LowiJellyTalk, lines = []; let count = 0;
@@ -123,13 +123,47 @@ test('left alone at Home she starts after a few seconds and keeps a beat of abou
     assert.ok(g.some(x => x >= 6000), 'with a breath here and there');
     assert.ok(p.talk.state().count === p.lines.length && !('CAP' in p.talk.K), 'no cap on a visit any more');
 });
-test('only the first line of a run carries "Tap to teach a word"; after three words taught, none does', () => {
+/* Until 10 Dec 2026 (later) the line read "Tap to teach a word" and went away after three words taught (lowi.jelly.taught). The
+   owner asked for talking ("conversation with her makes her do things in the world"), so the one field is "Say something" now:
+   the line reads "Tap to talk" and goes away after your first three lines to her (lowi.jelly.said). The old count is not read. */
+test('only the first line of a run carries "Tap to talk"; after you have said three things to her, none does', () => {
     const p = page({ seed: 9 }); p.step(40000);
     const g = gaps(p.lines.map(l => l.t));
-    assert.ok(p.lines[0].hint, 'the first line of the first run shows how to teach her');
+    assert.ok(p.lines[0].hint, 'the first line of the first run shows how to talk to her');
     p.lines.forEach((l, i) => { if (i > 0 && g[i - 1] < 4500) assert.ok(!l.hint, 'inside a run the bubble is only her line'); });
-    const q = page({ seed: 9 }); q.store['lowi.jelly.taught'] = '3'; q.step(40000);
+    const q = page({ seed: 9 }); q.store['lowi.jelly.said'] = '3'; q.step(40000);
     assert.ok(q.lines.length >= 4 && q.lines.every(l => !l.hint));
+    const old = page({ seed: 9 }); old.store['lowi.jelly.taught'] = '3'; old.step(20000);
+    assert.ok(old.lines[0].hint, 'someone who only taught words before still learns that she can be talked to');
+    assert.strictEqual(T.TX.tap.en, 'Tap to talk'); assert.strictEqual(T.TX.tap.de, 'Tippen zum Reden'); assert.strictEqual(T.TX.tap.es, 'Toca para hablar');
+});
+test('you say something: your line shows as text, she keeps one new word, answers, and the count of your first lines goes up', () => {
+    const p = page({ seed: 4, form: 3 }); p.step(1000);
+    assert.strictEqual(p.talk.sayTo('   '), false, 'nothing said: nothing happens');
+    assert.strictEqual(p.talk.sayTo('do you like <b>bananas</b>?'), true);
+    const you = p.doc.body.children.find(c => c.tag === 'div');
+    assert.ok(you && you._t === 'do you like b bananas /b ?', 'your line, as text, without markup characters: ' + (you && you._t));
+    assert.deepStrictEqual(JSON.parse(p.store['lowi.jelly.words']).map(x => x.w), ['bananas']); assert.strictEqual(p.store['lowi.jelly.said'], '1');
+    p.step(1500); assert.match(p.bubble()._t, /bananas/i, 'no world of things on this page: she answers all the same');
+    assert.ok(!p.bubble().children.some(x => x.tag === 'small'), 'her answer carries no hint');
+    const h = p.talk.state().heard; assert.strictEqual(h.act, ''); assert.strictEqual(h.word, 'bananas'); assert.strictEqual(h.acted, false);
+    /* with her world of things she is asked to do it, with her answer */
+    const q = page({ seed: 4, form: 3 }); const asked = []; q.global('LowiJellyThings', { act: (name, o) => { asked.push([name, o.line]); return true; } }); q.step(1000);
+    q.talk.sayTo('come here'); q.talk.sayTo('xyzzy plugh');
+    assert.strictEqual(asked[0][0], 'come'); assert.ok(T.ANSWER.en.come.includes(asked[0][1]), asked[0][1]);
+    assert.strictEqual(asked[1][0], 'listen', 'what she does not understand she listens to'); assert.strictEqual(q.store['lowi.jelly.said'], '2');
+    const before = q.lines.length; q.step(6000); assert.strictEqual(q.lines.length, before, 'her own chatter waits while she answers and does it');
+});
+test('a finger already on its way to her bubble still gets it for a moment after it has faded, not the water behind it', () => {
+    const p = page({ seed: 5 }); p.step(3000); let b = null, late = false;
+    for (let i = 0; i < 600 && !late; i++) { p.step(50); b = p.bubble(); late = !!b && !b._c.has('on') && b._c.has('jt-late'); }
+    assert.ok(late, 'faded, but a tap where it was still opens the field'); assert.strictEqual(b.hidden, false);
+    const src = read('jelly-talk.js');
+    assert.match(src, /#jtBubble\.jt-late\{pointer-events:auto\}/); assert.ok(T.K.LATE_MS >= 500 && T.K.LATE_MS <= 900);
+    assert.match(src, /if \(!p \|\| !free\(true\)\) \{ hide\(true\); return; \}/, 'she left Home or the ride has her: gone at once');
+    assert.match(src, /css\(\); hide\(true\);/, 'the field opened: gone at once');
+    const q = page({ seed: 5 }); q.step(3000); for (let i = 0; i < 600; i++) { q.step(50); const x = q.bubble(); if (x && x._c.has('on')) break; }
+    q.home.holo = true; q.step(250); assert.ok(!q.bubble()._c.has('jt-late'), 'the menu came: no late moment');
 });
 test('a touch stops her chatter; she starts again when it is still', () => {
     const p = page({ seed: 12 }); p.step(20000); const before = p.lines.length; assert.ok(before >= 2);

@@ -30,10 +30,11 @@
     function isNight(h) { h = +h; return h >= K.NIGHT[0] || h < K.NIGHT[1]; }
     /* two quick taps of one finger close together: the menu too (9 Dec: "how will you know to double click?", so both work) */
     function dblTap(a, b) { return !!a && !!b && b.t - a.t > 30 && b.t - a.t <= K.DBL_MS && Math.hypot(b.x - a.x, b.y - a.y) <= K.DBL_MOVE; }
-    /* what she does next. s: { mode, left (s in this mode), food (crumbs in the water), night, holo, woke (s she stays up after a touch) } */
+    /* what she does next. s: { mode, left (s in this mode), food (crumbs in the water), night, holo, woke (s she stays up after a touch), nap (s of a nap she was sent to), play (a scene leads her) } */
     function decide(s, rnd) {
         rnd = rnd || Math.random;
         if (s.holo) return { mode: 'dock', left: 1e9 };
+        if (s.nap > 0) return { mode: 'sleep', left: Math.min(30, +s.nap) };   /* 10 Dec: you told her to sleep (jelly-talk.js): a short nap, by day too; plankton drifting by does not wake her, your touch does */
         if (s.food > 0) return { mode: 'eat', left: 12 };
         if (s.night && !(s.woke > 0)) return { mode: 'sleep', left: 30 };
         if (s.play) return { mode: 'play', left: 1e9 };   /* 10 Dec: a scene with one of her things leads her (jelly-things.js) */
@@ -116,7 +117,7 @@
         api: null, THREE: null, jelly: null, key: '', on: false, holo: false, holoT: 0,
         p: [0, 0, 0], h: [0, 1, 0], swim: { v: 0, ph: 0 }, mode: 'rest', left: 2, target: [0, 0.1, 0], woke: 0, greet: 0, noticed: false,
         food: [], nextFood: 18, hv: null, over: 0, layer: null, hint: null, hintT: 0, scale: 1, lastKeyT: 0, t: 0, spin: 0, face: 0,
-        props: [], play: null,   /* her things in the water and the scene that leads her to them (jelly-things.js) */
+        props: [], play: null, nap: 0,   /* her things in the water, the scene that leads her to them (jelly-things.js), and the seconds left of a nap she was sent to */
         out: { pos: null, vel: [0, 0, 0], h: [0, 1, 0], hid: [] }
     };
     const homeShown = () => { const t = D.getElementById('tab-home'); return !!(t && t.classList.contains('active') && S.api && S.api.ready && !(S.api.isOpen && S.api.isOpen())); };
@@ -213,7 +214,7 @@
     function pickTarget(v) { const B = K.BOUNDS, mx = Math.max(0.05, v.asp - B.x); return [(Math.random() * 2 - 1) * mx, B.y0 + 0.15 + Math.random() * (B.y1 - B.y0 - 0.15), B.z0 + Math.random() * (B.z1 - B.z0)]; }
     function live(dt) {
         const vw = view(), now = performance.now(); S.t += dt;
-        const night = isNight(new Date().getHours()); S.woke = Math.max(0, S.woke - dt); S.greet = Math.max(0, S.greet - dt);
+        const night = isNight(new Date().getHours()); S.woke = Math.max(0, S.woke - dt); S.greet = Math.max(0, S.greet - dt); S.nap = Math.max(0, S.nap - dt);
         S.left -= dt;
         const wantsDock = S.holo, hasFood = S.food.length > 0;
         /* the view turned or zoomed: she, where she is heading and every crumb stay where they are in the world */
@@ -230,13 +231,13 @@
         S.hv = hv;
         if (S.pull && S.holo) S.pull = null;
         if (S.pull) { S.mode = 'pull'; S.left = 1; S.target = S.pull.p; S.pull.t += dt; }
-        else if (S.left <= 0 || (wantsDock && S.mode !== 'dock') || (!wantsDock && S.mode === 'dock') || (hasFood && S.mode !== 'eat' && S.mode !== 'dock') || (!hasFood && S.mode === 'eat') || (!!S.play !== (S.mode === 'play'))) {
-            const n = decide({ mode: S.mode, food: S.food.length, night, holo: S.holo, woke: S.woke, play: !!S.play });
+        else if (S.left <= 0 || (wantsDock && S.mode !== 'dock') || (!wantsDock && S.mode === 'dock') || (hasFood && S.mode !== 'eat' && S.mode !== 'dock' && !(S.nap > 0)) || (!hasFood && S.mode === 'eat') || (!!S.play !== (S.mode === 'play')) || (S.nap > 0 && (S.mode === 'rest' || S.mode === 'wander' || S.mode === 'play'))) {
+            const n = decide({ mode: S.mode, food: S.food.length, night, holo: S.holo, woke: S.woke, play: !!S.play, nap: S.nap });
             if (n.mode === 'eat' && S.mode !== 'eat' && !S.noticed) { S.noticed = true; say('?'); }
             if (n.mode !== 'eat') S.noticed = false;
             S.mode = n.mode; S.left = n.left;
             if (n.mode === 'wander') S.target = pickTarget(vw);
-            if (n.mode === 'sleep') S.target = [S.p[0] * 0.6, K.BOUNDS.y0 + 0.08, 0.1];
+            if (n.mode === 'sleep') S.target = S.nap > 0 ? [S.p[0], Math.max(K.BOUNDS.y0 + 0.08, S.p[1] - 0.1), clamp(S.p[2], K.BOUNDS.z0, K.BOUNDS.z1)] : [S.p[0] * 0.6, K.BOUNDS.y0 + 0.08, 0.1];   /* a nap: she dozes off where she is; at night she goes down to her place */
         }
         /* you looked away and she is out of sight: she swims over to where you are looking now */
         const lost = !S.holo && !S.pull && (S.mode === 'rest' || S.mode === 'wander') && !inView(S.p, vw.asp);
@@ -295,11 +296,11 @@
         place(dt);
         /* crumbs of light: yours where you tapped, and now and then a few that drift down by themselves */
         S.nextFood -= dt;
-        if (S.nextFood <= 0 && !night && !S.holo) { S.nextFood = 26 + Math.random() * 22; const x0 = (Math.random() * 2 - 1) * (vw.asp - 0.3); for (let i = 0; i < 3; i++) addFood([x0 + (Math.random() - 0.5) * 0.3, 0.7 + Math.random() * 0.2, 0], 0.03); }
+        if (S.nextFood <= 0 && !night && !S.holo && !(S.nap > 0)) { S.nextFood = 26 + Math.random() * 22; const x0 = (Math.random() * 2 - 1) * (vw.asp - 0.3); for (let i = 0; i < 3; i++) addFood([x0 + (Math.random() - 0.5) * 0.3, 0.7 + Math.random() * 0.2, 0], 0.03); }
         for (let i = S.food.length - 1; i >= 0; i--) { const f = S.food[i]; f.p[1] -= f.sink * dt; f.p[0] += Math.sin(S.t * 0.8 + i) * 0.004 * dt * 6; if (f.p[1] < -0.9) { f.el.remove(); S.food.splice(i, 1); continue; } const q = toPx(f.p, vw); f.el.style.left = q[0] + 'px'; f.el.style.top = q[1] + 'px'; f.el.style.opacity = S.holo ? '0' : '1'; f.el.style.transform = 'scale(' + farScale(f.p[2]).toFixed(2) + ')'; }
         if (S.props.length) {
             if (H.classList.contains('lr-on') || H.classList.contains('lr-wait')) propsOff();   /* the ride has her, or takes her this very frame: it draws its own picture, her things wait out of sight */
-            else { const env = { dt, vw, holo: S.holo, night, awake: !(night && !(S.woke > 0)), food: S.food.length, pulled: !!S.pull, t: S.t, toPx, fromPx, farScale, spot,
+            else { const env = { dt, vw, holo: S.holo, night, awake: !(night && !(S.woke > 0)) && !(S.nap > 0), food: S.food.length, pulled: !!S.pull, t: S.t, toPx, fromPx, farScale, spot,
                 her: { p: S.p, h: S.h, mode: S.mode, speed: sp, tall: K.TALL[S.jelly.form], form: S.jelly.form } };
                 for (const o of S.props) { try { o.tick(dt, env); } catch (e) { } } }
         }
@@ -385,6 +386,7 @@
         if (!glass) { const mu = S.api.memU; glass = mu ? S.api.scene.children.find(g => g.isGroup && g.children.some(c => c.material && c.material.uniforms === mu)) || null : null; }
         if (glass && glass.visible !== show) glass.visible = show;
     }
+    function wake(s) { S.woke = Math.max(S.woke, +s || 25); S.nap = 0; if (S.mode === 'sleep') S.left = 0; }   /* she gets up at once, not at the end of her nap */
     function propsOff() { if (S.play) S.play = null; for (const o of S.props) { try { o.off && o.off(); } catch (e) { } } }
     function frame(dt) {
         if (!S.api || !S.api.ready || !S.api.scene) return;
@@ -422,7 +424,7 @@
     const water = t => !!(t && t.classList && (t.classList.contains('bw3-canvas') || t.classList.contains('sp-heroes') || /^(tab-home|spHome|whHud|bw3Stage)$/.test(t.id || '')));
     let dn = null, lastTap = null, crumbT = 0, holdT = 0;
     const noHold = () => { clearTimeout(holdT); holdT = 0; };
-    D.addEventListener('pointerdown', e => { S.holoT = performance.now(); if (S.on) { try { W.LowiJellyVoice && LowiJellyVoice.prime(); } catch (x) { } } /* inside the touch: iOS lets her voice start */ dn = S.on && e.isPrimary && water(e.target) ? { x: e.clientX, y: e.clientY, t: e.timeStamp } : null;
+    D.addEventListener('pointerdown', e => { S.holoT = performance.now(); if (S.on && S.nap > 0 && water(e.target)) wake(25); /* a touch on the water ends a nap she was sent to */ if (S.on) { try { W.LowiJellyVoice && LowiJellyVoice.prime(); } catch (x) { } } /* inside the touch: iOS lets her voice start */ dn = S.on && e.isPrimary && water(e.target) ? { x: e.clientX, y: e.clientY, t: e.timeStamp } : null;
         noHold(); if (dn && S.jelly) { const d = dn; holdT = setTimeout(() => { holdT = 0; if (dn !== d || !S.on || (g2 && g2.max > 1)) return; if (S.holo) setHolo(false, 'hold'); /* 10 Dec: a long press on the water works with the menu up too: the menu steps aside */ dn = null; lastTap = null; clearTimeout(crumbT); S.woke = 25; S.pull = { p: fromPx(d.x, d.y, view()), t: 0 }; snd('pull'); try { navigator.vibrate && navigator.vibrate(12); } catch (x) { } }, K.HOLD_MS); }
     }, { passive: true, capture: true });
     D.addEventListener('pointermove', e => { if (holdT && dn && Math.hypot(e.clientX - dn.x, e.clientY - dn.y) > 10) noHold(); }, { passive: true, capture: true });
@@ -466,12 +468,15 @@
         return true;
     }
     let tries = 0; (function retry() { if (boot() || ++tries > 120) return; setTimeout(retry, 500); })();
-    W.LowiJellyHome = Object.assign({ homeSpot, arrive, rideFrom: () => { try { return S.on && S.jelly && S.jelly.group.visible ? rideFrom() : null; } catch (e) { return null; } }, state: () => ({ body: S.jelly ? { s: S.jelly.group.scale.x, h: S.jelly.height, p: S.jelly.group.position.toArray(), q: S.jelly.group.quaternion.toArray() } : null, on: S.on, holo: S.holo, mode: S.mode, p: S.p.slice(), h: S.h.slice(), food: S.food.length, play: !!S.play, props: S.props.length, form: S.jelly ? S.jelly.form : -1, g: S.lastG || null, key: S.key, out: !!S.out.pos }), holo: setHolo, cheer: () => { S.greet = 1.1; S.woke = 25; },
+    W.LowiJellyHome = Object.assign({ homeSpot, arrive, rideFrom: () => { try { return S.on && S.jelly && S.jelly.group.visible ? rideFrom() : null; } catch (e) { return null; } }, state: () => ({ body: S.jelly ? { s: S.jelly.group.scale.x, h: S.jelly.height, p: S.jelly.group.position.toArray(), q: S.jelly.group.quaternion.toArray() } : null, on: S.on, holo: S.holo, mode: S.mode, p: S.p.slice(), h: S.h.slice(), food: S.food.length, play: !!S.play, props: S.props.length, nap: S.nap > 0, form: S.jelly ? S.jelly.form : -1, g: S.lastG || null, key: S.key, out: !!S.out.pos }), holo: setHolo, cheer: () => { S.greet = 1.1; S.woke = 25; },
         /* her things (jelly-things.js): props.add({ p, tick(dt, env), off(), hit(x, y, vw, toPx, farScale), tap(x, y, vw, fromPx) }) puts one in her water;
-           play({ to, want, near }) lets a scene lead her there (play(null) lets her go); mark('!') shows a mark over her; awake(s) wakes her at night and keeps her up s seconds */
+           play({ to, want, near }) lets a scene lead her there (play(null) lets her go); mark('!') shows a mark over her; awake(s) wakes her (at night, or from a nap) and keeps her up s seconds */
         props: { add: o => { if (o && typeof o.tick === 'function' && S.props.indexOf(o) < 0) S.props.push(o); return o; }, count: () => S.props.length },
         play: o => { S.play = o && o.to ? { p: [+o.to[0] || 0, +o.to[1] || 0, +o.to[2] || 0], want: clamp(o.want == null ? 0.6 : +o.want, 0, 1), near: o.near > 0 ? +o.near : 0.08 } : null; },
-        mark: ch => { if (S.on && !S.holo && ['!', '?', '!?', '\u2665', '\u266a'].indexOf(ch) >= 0) say(ch); }, awake: s => { S.woke = Math.max(S.woke, +s || 25); if (S.mode === 'sleep') S.left = 0; },   /* woken for one of her things she gets up at once, not at the end of her nap */
+        mark: ch => { if (S.on && !S.holo && ['!', '?', '!?', '\u2665', '\u266a'].indexOf(ch) >= 0) say(ch); }, awake: s => { wake(s); },
+        /* what you tell her (jelly-talk.js): nap(s) sends her to sleep for s seconds (a touch on the water wakes her); ride() is the long press on the water: the stream takes her and the ride begins */
+        nap: s => { if (!S.on || S.holo || S.pull) return false; S.nap = clamp(+s || 20, 3, 120); S.woke = 0; return true; },
+        ride: () => { if (!S.on || S.holo || S.pull || !S.jelly) return false; wake(25); S.pull = { p: [0, -0.3, 0], t: 0 }; snd('pull'); return true; },
         /* where she is on screen (jelly-talk.js puts her speech bubble above her): { x, y, h } in px, or null */
         px: () => { if (!S.on || !S.jelly || !S.api) return null; const vw = view(), q = toPx(S.p, vw); return { x: q[0], y: q[1], h: K.TALL[S.jelly.form] * vw.r.height / 2 * farScale(S.p[2]) }; },
         feed: p => addFood(p || [0.2, 0.3, 0], 0.012) }, core);

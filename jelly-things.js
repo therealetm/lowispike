@@ -9,6 +9,8 @@
    - left alone she plays with it now and then: she nudges it, chases it, or carries it somewhere else. The longer nobody touches the
      screen the longer her breaks get, so a phone left open on the table stays calm;
    - you: one finger on the pearl flicks it away, she fetches it and brings it back to where it was. Key P does the same.
+   What you say to her (jelly-talk.js, "Say something") she does here too: every thing she understands is a small scene of its own
+   (ACT below): she comes close, swims far, up, down, left or right, dances, sings, takes a nap, brings the pearl, dives into the stream.
    It is drawn in the world itself (a sprite in her scene, tinted like her), so a screen recording shows it. It fades with the menu,
    like her crumbs. At night she sleeps and so does the game, until you touch the pearl.
    No reward, no XP (taps never pay: AGENTS.md), no words but hers, nothing leaves the phone: lowi.things.v1 only remembers that
@@ -120,7 +122,7 @@
     const tourOn = () => { try { return !!(W.LowiTutorial && W.LowiTutorial.isOn && W.LowiTutorial.isOn()); } catch (e) { return false; } };
     const busy = () => H.classList.contains('lr-on') || H.classList.contains('lr-wait') || !!D.querySelector('.r2-ov, #sheetwrap.on, #lwRide:not([hidden]), #jtForm');
     const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
-    const S = { st: parse(LS.get(KEY)), scene: null, last: '', freeT: 0, nextIn: span(T.FIRST), alone: 0, now: 0, fetchIn: 0, fetchTo: null, env: null, recent: [] };
+    const S = { st: parse(LS.get(KEY)), scene: null, last: '', freeT: 0, nextIn: span(T.FIRST), alone: 0, now: 0, fetchIn: 0, fetchTo: null, env: null, recent: [], actIn: 0, actName: '', line: '', acts: 0 };
     const save = () => LS.set(KEY, JSON.stringify(S.st));
     const snd = k => { try { const j = J(), st = j && j.state && j.state(); W.LowiJellyVoice && W.LowiJellyVoice.play(k, { form: st ? st.form : 0 }); } catch (e) { } };
 
@@ -212,8 +214,15 @@
             if (max <= 0) { o.noBump = false; return true; }
             return false;
         } }),
-        carry: (to, want, max) => ({ step(c, dt) { max -= dt; const h = c.e.her; c.home.play({ to, want, near: 0.05 }); return max <= 0 || !c.o.held || Math.hypot(h.p[0] - to[0], h.p[1] - to[1]) < 0.09; } }),
+        carry: (to, want, max) => ({ step(c, dt) { max -= dt; const h = c.e.her; c.home.play({ to, want, near: 0.05 }); return max <= 0 || !c.o.held || (Math.hypot(h.p[0] - to[0], h.p[1] - to[1]) < 0.09 && Math.abs(h.p[2] - to[2]) < 0.15); } }),
         letGo: up => ({ step(c) { const o = c.o, h = c.e.her; if (o.held) { o.held = false; o.v = [h.h[0] * 0.12, 0.08 + (up || 0), 0]; o.bumpAt = S.now + 0.9; o.pop = 1; if (up) snd('flick'); } return true; } }),
+        /* she swims to a place in her water (a point, or a function of the moment) and stops there */
+        go: (to, want, max) => ({ in(c) { this.to = typeof to === 'function' ? to(c) : to; }, step(c, dt) { max -= dt; const h = c.e.her, p = this.to; c.home.play({ to: p, want, near: 0.05 }); return max <= 0 || (Math.hypot(h.p[0] - p[0], h.p[1] - p[1]) < 0.08 && Math.abs(h.p[2] - p[2]) < 0.08); } }),
+        /* her answer to what you said (jelly-talk.js gave it with the act) */
+        line: () => ({ step: () => { const tk = TK(); if (S.line && tk && tk.tell) tk.tell(S.line); return true; } }),
+        sing: n => ({ step: c => { try { W.LowiJellyVoice && W.LowiJellyVoice.play('talk', { n: n || 5, form: c.e.her.form }); } catch (e) { } return true; } }),
+        nap: s => ({ step: c => { try { c.home.nap(s); } catch (e) { } return true; } }),
+        ride: () => ({ step: c => { try { c.home.ride(); } catch (e) { } return true; } }),
         /* after bringing it back: she says so the first time and every third time, otherwise a heart */
         fetched: () => ({ step: c => { S.st.n.pearl = Math.min(1e6, (S.st.n.pearl | 0) + 1); save(); if (S.st.n.pearl % 3 === 1) say('fetch'); else c.home.mark('♥'); return true; } })
     };
@@ -225,7 +234,49 @@
         carry: () => { const mx = Math.max(0.08, S.env.vw.asp - 0.22), to = [(Math.random() * 2 - 1) * mx, -0.25 + Math.random() * 0.5, 0.05 + Math.random() * 0.3]; return [B.grab(9), B.carry(to, 0.6, 9), B.wait(0.4), B.letGo(0), B.wait(0.5), B.say('carry'), B.wait(1.6)]; },
         fetch: () => { const to = S.fetchTo || [0, -0.1, 0.1]; return [B.mark('!'), B.grab(10), B.carry(to, 0.95, 9), B.wait(0.35), B.letGo(0.42), B.wait(0.3), B.cheer(), B.fetched()]; }
     };
-    function start(name) { if (!SCENES[name] || !S.env) return false; S.scene = { name, beats: SCENES[name](), i: -1, cur: null }; return true; }
+    /* ---------- what you say to her: each thing she understands is a scene (jelly-talk.js understand() names it) ---------- */
+    const wide = c => Math.max(0.08, c.e.vw.asp - 0.2);
+    const front = c => [clamp(c.e.her.p[0] * 0.3, -0.08, 0.08), -0.06, -0.42];          /* close to you: the middle of the picture, as near as her water goes */
+    /* her dance: one round on a small ring around where she was when you asked, a twirl at every step */
+    const ring = () => { const o = { p: null }, out = [], at = (dx, dy) => c => { if (!o.p) { const h = c.e.her, mx = wide(c) - 0.1; o.p = [clamp(h.p[0], -mx, mx), clamp(h.p[1], -0.3, 0.36), h.p[2]]; } return [o.p[0] + dx, o.p[1] + dy, o.p[2]]; };
+        for (let i = 1; i <= 6; i++) { const a = i / 6 * 6.2832; out.push(B.go(at(Math.sin(a) * 0.11, (1 - Math.cos(a)) * 0.1), 1, 2.2), B.cheer()); } return out; };
+    const listen = () => [B.mark('?'), B.wait(0.5), B.line(), B.wait(1.4)];
+    const ACT = {
+        listen,
+        hello: () => [B.cheer(), B.wait(0.35), B.line(), B.wait(1.3)],
+        come: () => [B.mark('!'), B.go(front, 0.9, 7), B.line(), B.cheer(), B.wait(1.3)],
+        far: () => [B.go(c => [c.e.her.p[0] * 0.5, 0.14, 3], 0.85, 8), B.wait(0.6), B.line(), B.wait(1.6)],
+        up: () => [B.go(c => [c.e.her.p[0], 0.5, c.e.her.p[2]], 0.95, 6), B.line(), B.wait(1.1)],
+        down: () => [B.go(c => [c.e.her.p[0], -0.42, c.e.her.p[2]], 0.95, 6), B.line(), B.wait(1.1)],
+        left: () => [B.go(c => [-wide(c), c.e.her.p[1], c.e.her.p[2]], 0.95, 6), B.line(), B.wait(1.1)],
+        right: () => [B.go(c => [wide(c), c.e.her.p[1], c.e.her.p[2]], 0.95, 6), B.line(), B.wait(1.1)],
+        dance: () => [B.mark('♪'), B.line()].concat(ring(), [B.mark('♥'), B.wait(0.6)]),
+        sing: () => [B.mark('♪'), B.sing(5), B.wait(0.9), B.line(), B.wait(1.5), B.mark('♪'), B.sing(4), B.wait(1)],
+        nap: () => [B.line(), B.wait(1.7), B.nap(30)],
+        wake: () => [B.cheer(), B.wait(0.3), B.line(), B.wait(1.2)],
+        love: () => [B.mark('♥'), B.go(front, 0.8, 7), B.cheer(), B.line(), B.wait(1.3)],
+        name: () => [B.cheer(), B.wait(0.35), B.line(), B.wait(1.5)],
+        how: () => [B.cheer(), B.wait(0.35), B.line(), B.wait(1.3)],
+        what: () => pearl.here ? [B.near(0.07, 0.75, 7), B.line(), B.wait(0.7), B.bump(0.6, 4), B.wait(1)] : listen(),
+        eat: () => [B.go(c => [c.e.her.p[0], 0.42, 0.05], 0.7, 5), B.mark('?'), B.line(), B.wait(1.3)],
+        praise: () => [B.cheer(), B.mark('♥'), B.wait(0.35), B.line(), B.wait(1.1)],
+        stop: () => [B.wait(0.25), B.line(), B.wait(2.6)],
+        pearl: () => pearl.here ? [B.mark('!'), B.grab(10), B.carry([0, 0.02, -0.3], 0.95, 9), B.wait(0.3), B.letGo(0.3), B.line(), B.cheer(), B.wait(0.9)] : listen(),
+        ride: () => [B.line(), B.wait(1.2), B.ride()],
+        bye: () => [B.cheer(), B.wait(0.3), B.line(), B.wait(1.3)]
+    };
+    function start(name) {
+        if (!S.env) return false; const act = name.indexOf('act:') === 0 ? ACT[name.slice(4)] : null, make = act || SCENES[name]; if (!make) return false;
+        S.scene = { name, beats: make(), i: -1, cur: null }; return true;
+    }
+    /* you said something she understood (or not: 'listen'): she does it half a breath later, when your line is on the screen.
+       o: { line: her answer }. false when she is not free to (asleep, the menu, a crumb, the ride, the tour): jelly-talk then only answers */
+    function act(name, o) {
+        const e = S.env; if (!ACT[name] || !e || !free(e)) return false;
+        if (S.scene) stop(false);
+        S.actName = name; S.line = String(o && o.line || ''); S.actIn = 0.45; S.fetchIn = 0; S.alone = 0; S.acts++;
+        return true;
+    }
     function stop(done) {
         const sc = S.scene; if (!sc) return; S.scene = null;
         try { J().play(null); } catch (e) { }
@@ -244,10 +295,11 @@
     /* she may play: awake and free in her aquarium, the menu away, no crumb waiting, nothing else up */
     function free(e) { const m = e.her.mode; return !e.holo && e.awake && !e.food && !e.pulled && (m === 'rest' || m === 'wander' || m === 'play') && !tourOn() && !busy(); }
     function direct(dt, e) {
-        if (!free(e)) { if (S.scene) stop(false); S.freeT = 0; if (e.holo || !e.awake) S.fetchIn = 0; return; }
+        if (!free(e)) { if (S.scene) stop(false); S.freeT = 0; if (e.holo || !e.awake) { S.fetchIn = 0; S.actIn = 0; } return; }
         S.alone += dt; S.freeT += dt;
         if (!S.scene) {
-            if (S.fetchIn > 0) { S.fetchIn -= dt; if (S.fetchIn <= 0) { S.fetchIn = 0; start('fetch'); } }
+            if (S.actIn > 0) { S.actIn -= dt; if (S.actIn <= 0) { S.actIn = 0; start('act:' + S.actName); } }
+            else if (S.fetchIn > 0) { S.fetchIn -= dt; if (S.fetchIn <= 0) { S.fetchIn = 0; start('fetch'); } }
             else if (S.freeT >= S.nextIn) start(nextScene(S.st, S.last));
             if (!S.scene) return;
         }
@@ -282,10 +334,11 @@
     D.addEventListener('keydown', ev => { if (ev.metaKey || ev.ctrlKey || ev.altKey || !(ev.key === 'p' || ev.key === 'P')) return; const t = ev.target; if (t && /INPUT|TEXTAREA|SELECT/.test(t.tagName)) return; keyFlick(); });
     let tries = 0; (function boot() { const j = J(); if (j && j.props && j.play) { j.props.add(pearl); return; } if (++tries < 240) setTimeout(boot, 500); })();
     W.LowiJellyThings = Object.assign({
-        state: () => ({ here: pearl.here, p: pearl.p.slice(), v: pearl.v.slice(), held: pearl.held, shown: pearl.mat ? +pearl.mat.opacity.toFixed(2) : 0, bumps: pearl.bumps, scene: S.scene ? S.scene.name : '', beat: S.scene ? S.scene.i : -1, last: S.last,
+        state: () => ({ act: S.actIn > 0 ? S.actName : '', acted: S.acts, here: pearl.here, p: pearl.p.slice(), v: pearl.v.slice(), held: pearl.held, shown: pearl.mat ? +pearl.mat.opacity.toFixed(2) : 0, bumps: pearl.bumps, scene: S.scene ? S.scene.name : '', beat: S.scene ? S.scene.i : -1, last: S.last,
             next: Math.max(0, +(S.nextIn - S.freeT).toFixed(1)), fetchIn: +S.fetchIn.toFixed(2), met: S.st.met.pearl | 0, fetched: S.st.n.pearl | 0, got: S.st.got.pearl || '' }),
         flick: keyFlick,
         /* play one of her scenes now (the Studio and the tests): 'discover', 'nudge', 'chase', 'carry' */
-        scene: name => { if (S.scene) stop(false); return start(name); }
+        scene: name => { if (S.scene) stop(false); return start(name); },
+        act, acts: () => Object.keys(ACT)
     }, core);
 })();

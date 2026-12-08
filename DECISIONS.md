@@ -2370,3 +2370,11 @@ The cause was ours, not the phones: the app's sound unlock sets navigator.audioS
 - Without the 3D world (reduced motion, no WebGL, Save-Data, Calm) nothing changes: painted companion, bubbles always there.
 
 **Consequences:** this overrides "the floating bubble ... is the herb's compact form" for Home with the 3D world: the bubbles are one gesture away. Tests: `tests/jelly-home.test.cjs`; look check: `tests/cell-jelly-qa.html`.
+
+## 8 Dec 2026 (night): the shared room design turns to frosted glass
+
+**Context:** Emmanuel showed his iOS widget pages over his own wallpaper: "I actually like how iOS makes it look ... take inspiration ... the interfaces of every other room".
+
+**Decision:** the design system (`lowi-design.css`) changes its tokens, so every room built on it changes together: a soft blurred blue backdrop made in code (`--ld-frost`; no picture, so the no-wallpaper rule of 16 Oct stands), see-through frosted cards (`--ld-glass-fill`, `--ld-glass-flat`, stronger `--ld-glass-blur`), a light rim and rounder corners (28 and 32 px).
+
+**Not changed:** Kitchen and Workout Lab (their own scenes: fridge, gym wall), Community (its black space look) and Studio keep their designs for now; moving them onto the shared design is separate work.

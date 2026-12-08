@@ -58,21 +58,28 @@
     --ld-on-accent: #04101f;
 
     /* ---------- glass (Misty's membrane as a still picture) ---------- */
-    --ld-glass-fill: radial-gradient(130% 95% at 20% -8%, rgba(255,255,255,.14), rgba(255,255,255,0) 48%),
-        radial-gradient(120% 90% at 84% 118%, rgba(155,135,210,.18), rgba(155,135,210,0) 58%),
-        linear-gradient(160deg, rgba(20,40,84,.62), rgba(8,16,40,.78));
-    --ld-glass-flat: rgba(255, 255, 255, .05);
+    /* 8 Dec 2026: frosted, see-through blue-grey like the iOS widgets he showed (was a dark, nearly solid navy) */
+    --ld-glass-fill: radial-gradient(130% 95% at 20% -8%, rgba(255,255,255,.16), rgba(255,255,255,0) 50%),
+        linear-gradient(160deg, rgba(150,184,232,.24), rgba(96,128,184,.16));
+    --ld-glass-flat: rgba(190, 214, 255, .10);
     --ld-glass-press: rgba(var(--ld-accent-rgb), .14);
-    --ld-glass-blur: blur(18px) saturate(1.2);
-    --ld-rim: rgba(143, 231, 255, .28);
+    --ld-glass-blur: blur(26px) saturate(1.5);
+    /* 8 Dec 2026 (Emmanuel, on his iOS widget pages: "I actually like how iOS makes it look"): every door sits on a soft, blurred
+       blue backdrop like a frosted wallpaper, made in code (no picture: the no-wallpaper rule stands), a tint of the door's accent on top */
+    --ld-frost: radial-gradient(120% 50% at 50% -12%, rgba(var(--ld-accent-rgb), .20), transparent 70%),
+        radial-gradient(85% 55% at 12% 10%, rgba(92, 132, 196, .60), transparent 72%),
+        radial-gradient(80% 50% at 92% 42%, rgba(72, 150, 164, .40), transparent 72%),
+        radial-gradient(110% 60% at 28% 98%, rgba(64, 96, 160, .50), transparent 72%),
+        linear-gradient(180deg, #0c1728, #070e1c);
+    --ld-rim: rgba(214, 232, 255, .30);
     --ld-rim-strong: rgba(143, 231, 255, .55);
     --ld-rim-grad: linear-gradient(150deg, rgba(200,246,255,.9) 0%, rgba(143,231,255,.7) 16%, rgba(58,159,224,.5) 42%, rgba(155,135,210,.75) 74%, rgba(143,231,255,.65) 100%);
-    --ld-glass-sh: inset 0 1px 0 rgba(255,255,255,.16), inset 0 0 18px rgba(143,231,255,.10), 0 10px 30px -12px rgba(0,0,0,.6);
+    --ld-glass-sh: inset 0 1px 0 rgba(255,255,255,.26), inset 0 0 22px rgba(190,220,255,.08), 0 12px 32px -14px rgba(0,10,30,.55);
     --ld-glow: 0 0 22px rgba(var(--ld-accent-rgb), .28);
 
     /* ---------- shape ---------- */
-    --ld-r-xl: 28px;   /* sheets, hero cards */
-    --ld-r-lg: 24px;   /* cards */
+    --ld-r-xl: 32px;   /* sheets, hero cards */
+    --ld-r-lg: 28px;   /* cards */
     --ld-r-md: 18px;   /* big buttons, tiles, rows */
     --ld-r-sm: 14px;   /* fields, small boxes */
     --ld-r-pill: 999px;
@@ -110,8 +117,8 @@
 /* --- full-screen app shell: <div class="ld-shell" data-ld-door="water"> .ld-head + .ld-main > .ld-col --- */
 .ld-shell { position: fixed; inset: 0; z-index: var(--ld-z-shell); display: flex; flex-direction: column; box-sizing: border-box;
     color: var(--ld-ink); font: var(--ld-fs-body)/var(--ld-lh) var(--ld-font); -webkit-font-smoothing: antialiased;
-    background-color: var(--ld-bg); background-image: var(--ld-space), radial-gradient(120% 55% at 50% -10%, rgba(var(--ld-accent-rgb), .16), transparent 70%);
-    background-size: 340px 340px, 100% 100%; color-scheme: dark; }
+    background-color: var(--ld-bg); background-image: var(--ld-frost);
+    background-size: 100% 100%; color-scheme: dark; }
 .ld-shell *, .ld-shell *::before, .ld-shell *::after { box-sizing: border-box; }
 .ld-main { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
     padding: 0 var(--ld-gutter) calc(var(--ld-safe-b) + var(--ld-s8)); }

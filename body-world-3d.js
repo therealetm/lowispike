@@ -121,6 +121,7 @@
         setPull: k => { api.pull = k > 0 ? k : 1; if (world && world.setPull) world.setPull(mode === 'home' ? api.pull : 1); }, pull: 1,
         hold: false, /* spirit-world.js sets this while it zooms past Home's widest view */
         projectPlace: id => (world && world.project ? world.project(id) : null),
+        onDrawn: fn => (world && world.onDrawn ? world.onDrawn(fn) : null), picture: () => canvas,
         onFrame: fn => { if (typeof fn !== 'function') return () => {}; if (world) return world.onFrame(fn); pendingFrames.add(fn); let off = null; const t = { off: () => { pendingFrames.delete(fn); if (off) off(); } }; t.bind = o => { off = o; }; pendingBind.set(fn, t); return t.off; } });
     const pendingFrames = new Set(), pendingBind = new Map();
     W.LowiWorld3D = api;

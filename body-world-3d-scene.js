@@ -222,6 +222,9 @@ export function createWorld(THREE, canvas, opts) {
     function placesLook() { return Object.keys(beacons).map(id => { const b = beacons[id]; vTmp.copy(b.g.position).project(camera); return { id, x: +((vTmp.x + 1) / 2 * W).toFixed(1), y: +((1 - vTmp.y) / 2 * H).toFixed(1), z: +vTmp.z.toFixed(3), visible: b.g.visible, opacity: +b.core.material.opacity.toFixed(3), off: +b.g.position.distanceTo(b.pos).toFixed(5) }; }); }
     const frameFns = new Set();
     function onFrame(fn) { if (typeof fn !== 'function') return () => {}; frameFns.add(fn); return () => frameFns.delete(fn); }
+    /* 10 Dec 2026 (jelly-film.js): called right after a frame is drawn, while the picture is still in the canvas (a film copies it) */
+    const drawnFns = new Set();
+    function onDrawn(fn) { if (typeof fn !== 'function') return () => {}; drawnFns.add(fn); return () => drawnFns.delete(fn); }
     /* (the little microbe buddies that bobbed next to the gut were removed Oct 16, user decision) */
 
     /* ---------- camera rig ---------- */
@@ -1080,6 +1083,7 @@ export function createWorld(THREE, canvas, opts) {
                 const stepped = guard.run('step', () => step(d));
                 frameFns.forEach(fn => hookGuard.run('onFrame', () => fn(d, now)));
                 const drawn = guard.run('render', () => drawFrame(d));
+                if (drawn && drawnFns.size) drawnFns.forEach(fn => hookGuard.run('onDrawn', () => fn(d, now)));
                 if (stepped && drawn) guard.ok();
             }
         }
@@ -1104,7 +1108,7 @@ export function createWorld(THREE, canvas, opts) {
         if ((now - lastIn < 2500 && calmLv() < 4) || rig.fly) return false;
         if (Math.abs(rig.vy) + Math.abs(rig.vp) > 0.002 || Math.abs(rig.gyT - rig.gy) + Math.abs(rig.gpT - rig.gp) > 0.002) return false;
         const H = typeof document !== 'undefined' && document.documentElement;
-        return !(H && /(^|\s)gx-(in|out|hold)(\s|$)/.test(H.className));
+        return !(H && /(^|\s)(gx-(in|out|hold)|jf-on)(\s|$)/.test(H.className)); /* jf-on: a film is running, every frame counts */
     }
     function start() { if (running) return; running = true; last = 0; nextGap = 0; gapFrame = true; paintNow = true; raf = requestAnimationFrame(frame); }
     function stop() { running = false; if (raf) cancelAnimationFrame(raf); raf = 0; if (wake) { clearTimeout(wake); wake = 0; } nextGap = 0; }
@@ -1170,5 +1174,5 @@ export function createWorld(THREE, canvas, opts) {
         return n || {};
     }
     setTheme(opts.theme || 'dark');
-    return { scene, camera, hub, regions, onFrame, memU, setPainter, resize, placesLook, setFocus, setMode, setCover, coverLook: () => +coverK.toFixed(3), drag, release, zoom, setPull, setGyro, setGlow, setTend, beaconLook, feelLook, setTheme, flyTo, pick, project, start, stop, fps, renderOnce, warm, get warmed() { return warmed; }, lend, get lent() { return lentTo; }, dispose, get running() { return running; }, get dpr() { return dpr; }, get resting() { return resting; }, get idling() { return idling; }, nudge() { if ((resting || idling) && (wake || nextGap > 0)) { nextGap = 0; askFrame(); } }, repaint() { paintNow = true; sinceDraw = 1e9; if (wake || nextGap > 0) { nextGap = 0; askFrame(); } }, sky: skyDraw, skyAim, skyWorlds, cosmosLook: () => ({ vis: !!(cosmos && cosmos.g.visible), rv: typeof cosmosRv === 'number' ? +cosmosRv.toFixed(3) : -1, gx: +cosmosGx.toFixed(3), d: +rig.dist.toFixed(2), m: +((rig.maxD || 14) * 1.05).toFixed(2), stars: cosmos ? +cosmos.stars.material.uniforms.uO.value.toFixed(3) : 0, oth: cosmos && cosmos.others[0] ? +cosmos.others[0].material.uniforms.uO.value.toFixed(3) : 0 }), rig, renderer };
+    return { scene, camera, hub, regions, onFrame, memU, onDrawn, setPainter, resize, placesLook, setFocus, setMode, setCover, coverLook: () => +coverK.toFixed(3), drag, release, zoom, setPull, setGyro, setGlow, setTend, beaconLook, feelLook, setTheme, flyTo, pick, project, start, stop, fps, renderOnce, warm, get warmed() { return warmed; }, lend, get lent() { return lentTo; }, dispose, get running() { return running; }, get dpr() { return dpr; }, get resting() { return resting; }, get idling() { return idling; }, nudge() { if ((resting || idling) && (wake || nextGap > 0)) { nextGap = 0; askFrame(); } }, repaint() { paintNow = true; sinceDraw = 1e9; if (wake || nextGap > 0) { nextGap = 0; askFrame(); } }, sky: skyDraw, skyAim, skyWorlds, cosmosLook: () => ({ vis: !!(cosmos && cosmos.g.visible), rv: typeof cosmosRv === 'number' ? +cosmosRv.toFixed(3) : -1, gx: +cosmosGx.toFixed(3), d: +rig.dist.toFixed(2), m: +((rig.maxD || 14) * 1.05).toFixed(2), stars: cosmos ? +cosmos.stars.material.uniforms.uO.value.toFixed(3) : 0, oth: cosmos && cosmos.others[0] ? +cosmos.others[0].material.uniforms.uO.value.toFixed(3) : 0 }), rig, renderer };
 }

@@ -2596,3 +2596,17 @@ Emmanuel: "conversation with her makes her do things in the world." And on the c
 - **Rules kept:** no reward and no XP for talking; no health talk, no guilt in her answers; only while she is awake and free at Home (not with the menu up, in the ride or the tour); a touch on the water stops what she is doing.
 - **Next:** real conversation needs the server (the AI behind the lock, with a daily limit); the same field will send the line there when that is allowed, and these 21 things stay as what she can do without a network.
 - **How it was checked:** `tests/jelly-say.test.cjs`, the act scenes in `tests/jelly-things.test.cjs`, the hint and your line in `tests/jelly-chatter.test.cjs`. Chromium at 390x844 and 375x667. Not checked: a real phone, its keyboard over the field, and the dictation mic.
+
+## 10 Dec 2026: film her. The app makes the clip
+
+Emmanuel, on the channel he sent: "what this channel doesn't have is the game ... an app that also basically is a content machine by simply being open." The channel's maker records a screen and edits. Here the app hands over a finished upright clip.
+
+- **One button, in her talk field:** tap her speech bubble, then "Film her" (`jelly-film.js`). The field closes and the film runs. It is only shown where the browser can record (MediaRecorder); elsewhere there is no button.
+- **What is in the clip:** the picture of her water exactly as the world draws it, her speech bubble (her words only, not the "Tap to talk" hint), your line, her voice as the sound, and small in the corner her name and LOWiSPIKE. Upright, the shape of the phone's screen, 1280 long; a wide screen gives its middle (9:16). No menu, no buttons, no red dot in the clip.
+- **While it films** a red dot with the seconds stands at the top. A tap on it stops. It stops by itself after 30 seconds, and when she leaves her water (the ride) or the app goes to the background. You can talk to her while it films: the field still opens from her bubble.
+- **Then "Your clip":** it plays, with Share (the phone's own share sheet, where the browser can share files), Save (a download) and Film again. Under a second there is no clip, only "Too short".
+- **Private:** the microphone is never used, nothing is uploaded, nothing is stored. The clip is in memory until the sheet closes. No XP, no reward.
+- **Format:** MP4 where the browser records it (iPhone, new Chrome), else WebM.
+- **Inside:** the world calls `onDrawn` right after each drawn frame (`body-world-3d-scene.js`, `LowiWorld3D.onDrawn`, `.picture()`), the film copies that picture onto its own canvas and records the canvas. While `html.jf-on` is set the world draws every frame instead of resting between touches. `LowiJellyVoice.tap()` gives her voice as a sound track.
+- **Next:** film the ride too; a title card; one tap after a scene that plays it again for the camera.
+- **How it was checked:** `tests/jelly-film.test.cjs`. Chromium: a real 7 second MP4 was recorded, played in the sheet and offered for saving (English at 390x844, German at 320x568; Spanish only by its tested texts). Not checked: a real phone (iPhone's recorder and share sheet), and the sound was not listened to.

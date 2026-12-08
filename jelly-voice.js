@@ -63,7 +63,7 @@
         const tone = ctx.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = MAX_HZ; tone.Q.value = 0.5;
         const master = ctx.createGain(); master.gain.value = gainFor(appVol());
         master.connect(tone); tone.connect(lim); lim.connect(ctx.destination);
-        st.ctx = ctx; st.master = master; return ctx;
+        st.ctx = ctx; st.master = master; st.lim = lim; st.tap = null; return ctx;
     }
     /* inside a touch on Home: iOS lets her voice start from here on */
     function prime() { if (!appOn()) return false; const c = ensure(); if (!c) return false; if (c.state !== 'running') { try { c.resume().catch(() => { }); } catch (e) { } } return true; }
@@ -89,5 +89,7 @@
     }
     D.addEventListener('visibilitychange', () => { const c = st.ctx; if (!c) return; try { if (D.hidden && c.state === 'running') c.suspend().catch(() => { }); else if (!D.hidden && c.state !== 'running' && appOn()) c.resume().catch(() => { }); } catch (e) { } });
     W.addEventListener('pagehide', () => { if (st.ctx) { try { st.ctx.close(); } catch (e) { } st.ctx = null; } });
-    W.LowiJellyVoice = Object.assign({ prime, play, state: () => ({ ctx: st.ctx ? st.ctx.state : 'none', plays: st.plays, on: appOn() }) }, CORE);
+    /* 10 Dec 2026 (jelly-film.js): her voice as a sound track for a film of her. Nothing leaves the phone. */
+    function tap() { const c = ensure(); if (!c || !st.lim || !c.createMediaStreamDestination) return null; if (!st.tap) { try { st.tap = c.createMediaStreamDestination(); st.lim.connect(st.tap); } catch (e) { st.tap = null; } } return st.tap ? st.tap.stream : null; }
+    W.LowiJellyVoice = Object.assign({ prime, play, tap, state: () => ({ ctx: st.ctx ? st.ctx.state : 'none', plays: st.plays, on: appOn() }) }, CORE);
 })();

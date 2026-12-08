@@ -233,6 +233,7 @@
             'background:rgba(20,34,62,.82);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);color:#fff;box-shadow:0 16px 36px -14px rgba(0,10,30,.7)}' +
             '#jtForm label{display:block;font:700 15px/1.2 -apple-system,system-ui,sans-serif;margin:0 44px 8px 4px}' +
             '#jtForm .jt-exrow{display:flex;align-items:center;gap:8px;margin:0 4px 8px;font:500 13px/1.2 -apple-system,system-ui,sans-serif;color:rgba(235,240,250,.8)}' +
+            '#jtForm .jt-film{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;margin-top:8px;border-radius:999px;border:1px solid rgba(214,232,255,.4);background:rgba(190,214,255,.16);color:#fff;font:600 15px/1 -apple-system,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}' +
             '#jtForm .jt-ex{min-height:40px;max-width:100%;padding:0 14px;border-radius:999px;border:1px solid rgba(214,232,255,.4);background:rgba(190,214,255,.16);color:#fff;font:600 15px/1.15 -apple-system,system-ui,sans-serif;text-align:left}' +
             '#jtForm .jt-row{display:flex;gap:8px}#jtForm input{flex:1;min-width:0;height:46px;border-radius:14px;border:1px solid rgba(214,232,255,.34);background:rgba(190,214,255,.14);color:#fff;font:500 17px/1 -apple-system,system-ui,sans-serif;padding:0 12px}' +
             '#jtForm input::placeholder{color:rgba(235,240,250,.55)}' +
@@ -299,6 +300,9 @@
         const inp = f.querySelector('input'); inp.placeholder = tx('ph');
         /* one thing she understands, a new one each time: a tap on it says it, so nobody has to guess what to type */
         const exText = example(lang(), S.opened++), ex = f.querySelector('.jt-ex'); f.querySelector('.jt-exrow span').textContent = tx('ex'); ex.textContent = exText; ex.setAttribute('aria-label', tx('ok') + ': ' + exText); ex.addEventListener('click', () => sayTo(exText));
+        /* film her (jelly-film.js): only where the browser can record */
+        const film = W.LowiJellyFilm; let canFilm = false; try { canFilm = !!(film && film.can()); } catch (e) { }
+        if (canFilm) { const fb = D.createElement('button'); fb.type = 'button'; fb.className = 'jt-film'; fb.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="2.5" y="6.5" width="13" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 10.5l6-3v9l-6-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span></span>'; fb.lastChild.textContent = film.label(); fb.addEventListener('click', () => { closeForm(); film.start(); }); f.appendChild(fb); }
         f.addEventListener('submit', e => { e.preventDefault(); sayTo(inp.value); });
         f.addEventListener('keydown', e => { if (e.key === 'Escape') closeForm(); e.stopPropagation(); });
         for (const t of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click']) f.addEventListener(t, e => e.stopPropagation());

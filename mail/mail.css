@@ -1,0 +1,32 @@
+/* 9 Dec 2026: the public letter page (mail/). The app's dark glass (../lowi-design.css) plus the companion and the stone. */
+@font-face { font-family: "LowiHand"; src: url("../fonts/caveat-600.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
+html, body { margin: 0; background: #0b1230; }
+.ml-home img { border-radius: 9px; display: block; }
+.ml-load { text-align: center; padding: 40px 0; color: var(--ld-ink-2); }
+.ml-who { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 6px 0 10px; }
+.ml-jelly { width: 150px; height: 150px; animation: ml-float 5.5s ease-in-out infinite; filter: drop-shadow(0 10px 30px rgba(120, 160, 255, .35)); }
+@keyframes ml-float { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-8px) } }
+.ml-who h2 { margin: 6px 0 2px; font-size: 26px; }
+.ml-who p { margin: 0; color: var(--ld-ink-2); }
+.ml-lv { display: inline-block; margin-top: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: rgba(143, 231, 255, .16); color: var(--ld-accent); }
+.sl-stone { position: relative; width: 100%; margin: 8px auto 14px; aspect-ratio: 1.18/1; max-width: 420px; display: flex; align-items: center; justify-content: center; }
+.sl-stone svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.sl-hand { position: relative; z-index: 1; width: 76%; max-height: 76%; overflow: hidden; font-family: "LowiHand", "Caveat", "Segoe Print", "Bradley Hand", cursive; font-weight: 600; line-height: 1.12;
+  color: rgba(240, 244, 255, .93); text-align: center; white-space: pre-wrap; overflow-wrap: anywhere; text-shadow: 0 1px 0 rgba(0, 0, 0, .55), 0 -1px 0 rgba(255, 255, 255, .14); transform: rotate(-2deg); }
+.sl-hand.ph { color: rgba(240, 244, 255, .4); }
+.sl-sig { display: block; margin-top: .35em; font-size: .8em; text-align: right; opacity: .85; }
+.ml-ta, .ml-in { width: 100%; box-sizing: border-box; font: 17px/1.4 var(--ld-font); color: var(--ld-ink); background: rgba(0, 0, 0, .25); border: 1px solid var(--ld-rim); border-radius: 16px; padding: 12px 14px; }
+.ml-ta { min-height: 130px; resize: vertical; }
+.ml-in { min-height: 48px; }
+.ml-ta:focus, .ml-in:focus { outline: 2px solid var(--ld-accent); outline-offset: 1px; }
+.ml-count { display: block; text-align: right; color: var(--ld-ink-2); font-size: 12px; margin: 4px 4px 12px; }
+.ml-hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.ml-msg { min-height: 22px; margin: 10px 4px; color: var(--ld-accent); font-weight: 600; text-align: center; }
+.ml-msg.is-err { color: #ffb4a8; }
+.ml-as { color: var(--ld-ink-2); font-size: 13px; margin: 2px 4px 12px; }
+.ml-join { margin-top: 18px; }
+.ml-join h3 { margin: 0 0 6px; font-size: 19px; }
+.ml-join p { margin: 0 0 12px; color: var(--ld-ink-2); }
+.ml-join .ld-btn { text-decoration: none; display: flex; align-items: center; justify-content: center; }
+.ml-rules { color: var(--ld-ink-2); font-size: 12px; text-align: center; margin: 14px 8px 0; }
+@media (prefers-reduced-motion: reduce) { .ml-jelly { animation: none; } }

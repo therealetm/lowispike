@@ -662,6 +662,8 @@
     let tries = 0; (function boot() { const j = J(); if (j && j.props && j.play) { css(); j.props.add(garden); bubble(); sync(); return; } if (++tries < 240) setTimeout(boot, 500); })();
     W.LowiJellyGarden = Object.assign({
         state: () => ({ mode: S.mode, kind: S.kind, pick: S.pick, plants: S.st.plants.map(p => Object.assign({ stage: stage(p) }, p)), bag: Object.assign({}, S.st.bag), flies: S.st.flies, shown: S.flies.filter(f => f.sp.visible).length, own: S.st.own.slice(), on: Object.assign({}, S.st.on), balance: balance(S.st), earned: earned(S.st), spent: S.st.spent, boxes: S.boxes.map(b => ({ id: b.id, x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.w), h: Math.round(b.h) })), page: !!S.page, msg: S.msg, synced: S.synced }),
-        count: () => S.st.plants.length, seen: () => S.boxes.length, visit, open: openPage, close: closePage, plantMode: setMode, sync: () => { const g = sync(); if (S.page) paintPage(); return g; }
+        count: () => S.st.plants.length, seen: () => S.boxes.length,
+        /* 9 Dec 2026: letters on stone (stone-letters.js) spend sunbeams too, from the same purse (the server checks its own week) */
+        spend: n => { n = Math.max(0, n | 0); if (!n || balance(S.st) < n) return false; S.st.spent += n; save(); if (S.page) paintPage(); return true; }, visit, open: openPage, close: closePage, plantMode: setMode, sync: () => { const g = sync(); if (S.page) paintPage(); return g; }
     }, core);
 })();

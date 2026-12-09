@@ -121,7 +121,7 @@ test('voice notes play in the app\'s own player: started in the tap, sound sessi
     assert.match(UI, /\(u\(r\.voice_path\) \? playerHTML\(u\(r\.voice_path\), r\.voice_secs, rv\(\)\.play\) : ''\)/);
     assert.match(UI, /\(x\.voice_url \? playerHTML\(x\.voice_url, 0, r\.play\) : ''\)/);
     const tp = UI.slice(UI.indexOf('function togglePlay(box)'), UI.indexOf('/* ---------- page shell'));
-    assert.ok(tp.indexOf('PL.held = micHold();') > 0 && tp.indexOf('PL.held = micHold();') < tp.indexOf('a.play()'), 'audio session before play');
+    assert.ok(tp.indexOf('PL.held = micHold();') > 0 && tp.indexOf('PL.held = micHold();') < tp.indexOf('pr = a.play()'), 'audio session before play');
     assert.doesNotMatch(tp, /await /, 'play() runs inside the tap');
     assert.match(UI, /a\.onerror = \(\) => \{ if \(PL\.a === a\) playFail\(\); \};/);
     assert.equal(C.voiceLen(Infinity, 28), 28); assert.equal(C.voiceLen(NaN, 0), 0); assert.equal(C.voiceLen(17.2, 0), 17.2); assert.equal(C.voiceLen(undefined, '12'), 12);

@@ -77,3 +77,31 @@
 .rvp-voice>span{display:flex;align-items:center}
 .rvp .rvp-voice .rvp-play{display:flex;align-items:center;justify-content:center;width:100%;min-height:64px;border-radius:18px;border:0;background:#0a84ff;color:#fff;font:inherit;font-size:20px;font-weight:800;cursor:pointer}
 .rvp .rvp-voice .rvp-play .rvp-ic{width:28px;height:28px}
+
+/* 9 Dec 2026: the new ask (a public review, like a Google review) and the form as a full page with Back.
+   The card fades in (no slide-up); the form is a page in the app's underwater glass, header with Back top-left. */
+@keyframes rvaIn{from{opacity:0}to{opacity:1}}
+.rva{padding-top:calc(env(safe-area-inset-top,0px) + 10px);overflow-y:auto}
+.rva-card{max-height:100%;overflow-y:auto;box-sizing:border-box}
+.rva-top b{font-size:21px}
+.rva-go .rva-msg{font-size:16px}
+.rv-fb{margin-top:12px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);text-align:left}
+.rv-fb p{margin:0;font-size:15.5px;font-weight:700;line-height:1.35;color:#f3f6fb}
+.rva-card .rv-fb p{margin:0;color:#f3f6fb}
+.rv-fb button{display:block;width:100%;min-height:48px;margin-top:10px;border-radius:14px;border:1px solid rgba(143,216,255,.5);background:rgba(143,216,255,.14);color:#cfeeff;font:inherit;font-size:16px;font-weight:700;cursor:pointer}
+.rv-fb small{display:block;margin-top:8px;font-size:13.5px;color:rgba(243,246,251,.66)}
+.rvp{display:flex;flex-direction:column;overflow:hidden;background:radial-gradient(120% 60% at 50% 0%,rgba(60,150,235,.5),transparent 62%),linear-gradient(180deg,#0b2a66 0%,#061636 100%)}
+html[data-black] .rvp{background:#000}
+.rvp-head{flex:none;display:flex;align-items:center;gap:10px;box-sizing:border-box;min-height:calc(env(safe-area-inset-top,0px) + 66px);
+  padding:calc(env(safe-area-inset-top,0px) + 10px) max(14px,env(safe-area-inset-right,0px)) 10px calc(env(safe-area-inset-left,0px) + 14px);background:rgba(8,28,70,.93);border-bottom:1px solid rgba(255,255,255,.1)}
+html[data-black] .rvp-head{background:rgba(0,0,0,.92)}
+.rvp .rvp-head h2{flex:1;min-width:0;margin:0;padding:0;font-size:22px;line-height:1.2;overflow-wrap:anywhere}
+.rvp-back{flex:none;width:46px;height:46px;padding:0;border-radius:50%;border:1.5px solid rgba(255,255,255,.42);background:transparent;color:#fff;display:grid;place-items:center;cursor:pointer}
+.rvp-back svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.rvp-head>.rvp-back.lw-bx-src{visibility:hidden}
+.rvp-scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.rvp .rvp-in{padding:14px 18px calc(env(safe-area-inset-bottom,0px) + 28px)}
+.rvp-lead{margin:0;font-size:17px;line-height:1.4;color:rgba(243,246,251,.9)}
+.rvp .rv-fb{margin-top:14px}
+.rvp-back:focus-visible,.rv-fb button:focus-visible{outline:2px solid #7fd4ff;outline-offset:3px}
+@media (max-height:600px){.rva-go{min-height:96px;padding:10px 14px}.rva-go .rva-stars{font-size:26px}.rva-go .rva-msg{font-size:15px}.rv-fb{padding:10px 12px}.rv-fb button{min-height:44px;margin-top:8px}}

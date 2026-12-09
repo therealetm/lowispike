@@ -3040,3 +3040,9 @@ Emmanuel tested the cave on his iPhone in German: the mail stone did not belong 
 - **Persistence:** the ride and the way back from the galaxy show the same water, stones, leaves, plants and letter stones as Home.
 - **Her page:** locked things look locked (dashed, lock) and say what unlocks them; Her pearl and Her shell start play at once; Aura shop sits next to Garden.
 - Sunbeams, never XP. Tutorial untouched (paused by the owner).
+
+## 9 Dec 2026: voice-clip audit, and the Fakeaway week in Spanish
+
+- **The 318 app-voice clips removed on 9 Dec (release 20261209-180646) were all dead.** Each removed id was mapped back to its text by running the phrase harvest at the commit that recorded it (315 of 318), and every text was searched in the current code (EN/DE/ES). All of them were older What's New paragraphs and titles (5 Nov to 8 Dec) that the guide no longer reads (it reads only the newest 3 paragraphs of `version.json` news, `NEWS_PARAS`); the few exact matches today are comments, labels (misty-peak.js "Full glow", Calm mode) or tutorial text (its own voice). The other 3 (one line in three languages from 25 Nov) hash to no string in the current tree. Restored: 0.
+- **Every module that speaks through LowiVoice must be collected by `tools/app-voice/phrases.cjs`**, or the builder removes its clips and the lines drop to the phone voice (as coach.js nearly did). `tests/app-voice-sources.test.cjs` checks it.
+- **The Fakeaway week page and the challenge-week cards speak Spanish:** interface (`UI.es`), each recipe card (instead of, portion, drink, why, reheat), the leftover tip, pack words, and amounts and prices the Spanish way (1,5 kg, 5,79 €, "80 g de fresas"). The page has DE EN ES; `?lang=es` from the app is accepted. Spanish writes "≈" for about (the word wrapped the big total at 320 px).

@@ -21,7 +21,8 @@
   const L = (en, de, es) => [en, de, es == null ? en : es][li()];
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const F = () => W.FAW || null, TX = () => W.FAW_TX || null, AP = () => W.FAWAPP || null;
-  const fl = () => (li() === 1 ? 'de' : 'en');
+  /* 9 Dec 2026: the week's own words now exist in Spanish too (tools/fakeaway/src/p3_text.js UI.es, REC es) */
+  const fl = () => (li() === 1 ? 'de' : li() === 2 ? 'es' : 'en');
 
   /* ---------- pure: dates, state ---------- */
   const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -81,9 +82,9 @@
   function savedPerMonth(off) { off = off || {}; return EXTRAS.reduce((a, x) => a + (off[x.id] ? 0 : x.eur), 0); }
 
   /* ---------- formatting ---------- */
-  const eur0 = v => (li() === 1 ? Math.round(v) + ' €' : '€' + Math.round(v));
-  const eur2 = v => (li() === 1 ? v.toFixed(2).replace('.', ',') + ' €' : '€' + v.toFixed(2));
-  const num = v => { try { return Math.round(v).toLocaleString(li() === 1 ? 'de-DE' : 'en-GB'); } catch (e) { return String(Math.round(v)); } };
+  const eur0 = v => (li() !== 0 ? Math.round(v) + ' €' : '€' + Math.round(v));
+  const eur2 = v => (li() !== 0 ? v.toFixed(2).replace('.', ',') + ' €' : '€' + v.toFixed(2));
+  const num = v => { try { return Math.round(v).toLocaleString(li() === 1 ? 'de-DE' : li() === 2 ? 'es-ES' : 'en-GB'); } catch (e) { return String(Math.round(v)); } };
   const dateWord = d => { try { return d.toLocaleDateString(li() === 1 ? 'de-DE' : li() === 2 ? 'es-ES' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' }); } catch (e) { return ymd(d); } };
   const icon = id => { const t = TX(), f = F(); if (!t || !f) return ''; const r = f.RECIPES[id]; return t.ICONS[(r && r.icon) || id] || t.ICONS[id] || ''; };
   const recTx = id => { const t = TX(); return t && t.REC[id] ? t.REC[id][fl()] : null; };
@@ -128,7 +129,7 @@
     return '<section class="cwk-card cwk-money"><h3>💸 ' + esc(L('What a month of extras costs', 'Was ein Monat Extras kostet', 'Lo que cuesta un mes de extras')) + '</h3>' +
       '<p class="cwk-sub">' + esc(L('Things you buy "now and then". Tap what you don’t buy anyway.', 'Sachen, die man „ab und zu“ kauft. Tipp weg, was du eh nicht kaufst.', 'Cosas que compras "de vez en cuando". Toca lo que no compras.')) + '</p>' +
       '<div class="cwk-extras">' + EXTRAS.map(x => '<button type="button" class="cwk-ex' + (off[x.id] ? '' : ' on') + '" data-cwk="ex" data-id="' + x.id + '" aria-pressed="' + !off[x.id] + '"><span class="cwk-exi" aria-hidden="true">' + x.ic + '</span><span class="cwk-ext"><b>' + esc(x.t()) + '</b><small>' + esc(x.s()) + '</small></span><i>' + esc(eur0(x.eur)) + '</i></button>').join('') + '</div>' +
-      '<div class="cwk-save"><span>' + esc(L('With the challenge you save', 'Mit der Challenge sparst du', 'Con el reto ahorras')) + '</span><b>≈ ' + esc(eur0(m)) + ' ' + esc(L('a month', 'im Monat', 'al mes')) + '</b><small>≈ ' + esc(li() === 1 ? num(m * 12) + ' €' : '€' + num(m * 12)) + ' ' + esc(L('a year', 'im Jahr', 'al año')) + '</small></div>' +
+      '<div class="cwk-save"><span>' + esc(L('With the challenge you save', 'Mit der Challenge sparst du', 'Con el reto ahorras')) + '</span><b>≈ ' + esc(eur0(m)) + ' ' + esc(L('a month', 'im Monat', 'al mes')) + '</b><small>≈ ' + esc(li() !== 0 ? num(m * 12) + ' €' : '€' + num(m * 12)) + ' ' + esc(L('a year', 'im Jahr', 'al año')) + '</small></div>' +
       '<p class="cwk-fine">' + esc(L('Example amounts for one person, not your real spending.', 'Beispielbeträge für eine Person, nicht deine echten Ausgaben.', 'Importes de ejemplo para una persona, no tu gasto real.')) + '</p></section>';
   }
   function listHTML() {
@@ -139,7 +140,7 @@
     const by = {}; b.rows.forEach(r => { const a = f.ITEMS[r.it].aisle; (by[a] = by[a] || []).push(r); });
     return head + '<div class="cwk-list">' + Object.keys(by).map(a => '<h4>' + esc(u.aisles[a] || a) + '</h4><ul>' + by[a].map(r => {
       const I = f.ITEMS[r.it];
-      return '<li><label><input type="checkbox" data-cwk-ck="' + esc(r.it) + '"' + (ck[r.it] ? ' checked' : '') + '><span>' + esc(I[fl()]) + '<small>' + r.packs + ' × ' + esc(I.pk[fl() === 'de' ? 0 : 1]) + '</small></span><i>' + esc(eur2(r.cost)) + '</i></label></li>';
+      return '<li><label><input type="checkbox" data-cwk-ck="' + esc(r.it) + '"' + (ck[r.it] ? ' checked' : '') + '><span>' + esc(I[fl()]) + '<small>' + r.packs + ' × ' + esc(fl() === 'de' ? I.pk[0] : fl() === 'es' ? (I.pk[2] || String(I.pk[1]).replace(/(\d)\.(\d)/g, '$1,$2')) : I.pk[1]) + '</small></span><i>' + esc(eur2(r.cost)) + '</i></label></li>';
     }).join('') + '</ul>').join('') +
       (W.LOWI_SHELF && LOWI_SHELF.addIngredients ? '<button type="button" class="cwk-btn" data-cwk="toapp">' + esc(u.toApp) + '</button>' : '') +
       '<p class="cwk-fine">' + esc(u.prices) + '</p></div>';

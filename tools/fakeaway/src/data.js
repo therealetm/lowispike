@@ -79,6 +79,9 @@ const ITEMS_ES = {
   paprika: ['Pimentón', ['pimentón']], oregano: ['Orégano', ['orégano']], cumin: ['Comino', ['comino']], cinnamon: ['Canela', ['canela']], salt: ['Sal y pimienta', ['sal y pimienta']]
 };
 Object.keys(ITEMS_ES).forEach(k => { const I = ITEMS[k]; if (!I) return; I.es = ITEMS_ES[k][0]; if (I.nm) I.nm.es = ITEMS_ES[k][1]; });
+/* 9 Dec 2026: Spanish pack words on the shopping list (sizes in grams only need the comma, done by the page) */
+const PK_ES = { eggs: '18 unidades', cabbage: '1 pieza', iceberg: '1 pieza', cucumber: '1 unidad', pepper: '3 unidades', garlic: '3 cabezas', kohlrabi: '1 unidad' };
+Object.keys(PK_ES).forEach(k => { const I = ITEMS[k]; if (I && I.pk) I.pk[2] = PK_ES[k]; });
 const AISLES = ['veg', 'dairy', 'meat', 'frozen', 'shelf'];
 const KID = 0.7;   /* a child eats about 70 % of an adult portion */
 

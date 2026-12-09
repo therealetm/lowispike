@@ -34,6 +34,8 @@ h1,h2,h3{font-family:var(--display);font-weight:600;margin:0;text-wrap:balance;l
 .seg{display:flex;background:var(--surface2);border-radius:99px;padding:3px}
 .seg button{min-width:44px;min-height:34px;border-radius:99px;font:800 13px var(--body);color:var(--muted)}
 .seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+/* 9 Dec 2026: three languages (DE EN ES) still fit next to Share on a 320 px phone */
+@media (max-width:359px){.brand{letter-spacing:.06em;gap:6px}.topr{gap:6px}.seg button{min-width:38px}}
 .hero{background:var(--surface);border-radius:28px;padding:20px;display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center}
 .hero .kick{font:800 13px var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--accent-text)}
 .hero h1{font-size:34px}

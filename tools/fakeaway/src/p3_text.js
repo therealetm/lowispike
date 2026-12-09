@@ -53,6 +53,33 @@ const UI = {
     cookOnce: 'You cook once today, in the evening.',
     pcs: { tray: ['baking tray', 'baking trays'] }, tspS: 'tsp', tbsS: 'tbsp', spoonS: 'tbsp', headOf: 'head', pinch: '1 squeeze', lemonN: ['lemon', 'lemons'], eggN: ['egg', 'eggs'],
   },
+  /* 9 Dec 2026: Spanish for the week page and the app's challenge-week cards (challenge-week.js) */
+  es: {
+    title: 'Semana Fakeaway', today: 'Hoy', kick: d => d, cookAt: t => 'Hoy cocinas una vez. Empieza: ' + t, noCook: 'Hoy no hay nada que cocinar.',
+    daysS: ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do'],
+    daysL: ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'],
+    themes: { burger: 'Lunes de burger', pizza: 'Martes de pizza', nuggets: 'Miércoles de nuggets', doener: 'Jueves de kebab', taco: 'Viernes de tacos', fish: 'Sábado de fish and chips', pancakes: 'Domingo de tortitas' },
+    firstT: 'Cómo empezar', first: ['Compra el sábado. La lista está abajo.', 'En casa: reparte el pollo en 2 bolsas. Congela la carne y el pescado.', 'Empieza el domingo. Esta página siempre muestra lo que toca.'], ok: 'Entendido',
+    shopBtn: p => 'Lista de la compra · ≈ ' + p, people: n => n + (n === 1 ? ' persona' : ' personas'),
+    now: 'Ahora', next: 'Después', rest: 'Lo que sobró de ayer',
+    thaw: { chicken: ['Pasa el pollo a la nevera para mañana', '1 bolsa'], beef: ['Pasa la carne picada a la nevera para mañana', '1 paquete'], fish: ['Pasa el pescado a la nevera para mañana', 'la mitad del paquete'] },
+    thawSub: 'Sácalo del congelador y deja que se descongele por la noche', shop: 'Compra', shopSub: p => 'Abrir la lista · aprox. ' + p,
+    min: 'min', persons: 'personas', perPortion: 'por ración', eat: 'Tu plato', drink: 'Para beber',
+    who: '¿Cuántos coméis?', whoHint: 'Niño pequeño = ½ persona', double: 'Hoy cocina el doble. La mitad es tu comida de mañana.', reheat: 'Recalentar',
+    ing: 'Ingredientes', steps: 'Cómo se hace', hungry: '¿Aún con hambre? Añade más verdura o un huevo extra.', more: 'Más info', kcal: 'kcal', protein: 'Proteína', carbs: 'Hidratos', fat: 'Grasa', perPer: 'Valores por ración',
+    why: 'Por qué funciona', close: 'Cerrar',
+    list: 'Lista de la compra', forP: (p, s) => 'para ' + p + ' · 7 días · aprox. ' + s + ' por persona y día', spare: s => 'De eso quedan aprox. ' + s + ' de reserva para la semana que viene.',
+    inBasket: (a, b) => a + ' de ' + b + ' en la cesta', aisles: { veg: 'Fruta y verdura', dairy: 'Lácteos', meat: 'Carne', frozen: 'Congelados', shelf: 'Despensa' },
+    basics: 'Lo sueles tener en casa', basicsSub: s => 'Si falta algo, aprox. ' + s + ' más. No está en el total.',
+    after: 'Después de comprar (2 min)', afterL: ['Reparte el pollo en 2 bolsas.', 'Congela el pollo, la carne picada y el pescado.'],
+    copy: 'Copiar lista', copied: 'Copiada', share: 'Compartir', shared: 'Enlace copiado', toApp: 'A mi lista de LOWiSPIKE', added: n => n + ' cosas en tu lista de la compra', prices: 'Precios: tienda online de Aldi Süd, 6 nov 2026. La fruta y la verdura son precios orientativos (aprox.). Cacao: Lidl.',
+    med: 'No sustituye el consejo médico. Si tomas medicación para la diabetes, habla antes con tu médico.',
+    brand: 'Come mejor. El mismo placer. Energía más estable.',
+    slotN: { breakfast: 'Desayuno', brunch: 'Brunch', dinner: 'Cena', snack: 'Merienda' },
+    slotW: { morning: 'Mañana', forenoon: 'Media mañana', brunch: 'Brunch', midday: 'Mediodía', snack: 'Merienda', evening: 'Noche', night: 'Antes de dormir' },
+    cookOnce: 'Hoy cocinas una vez, por la noche.',
+    pcs: { tray: ['bandeja de horno', 'bandejas de horno'] }, tspS: 'cdta', tbsS: 'cda', spoonS: 'cda', headOf: 'pieza', pinch: 'un chorrito de', lemonN: ['limón', 'limones'], eggN: ['huevo', 'huevos'],
+  },
 };
 
 const REC = {
@@ -144,9 +171,26 @@ const REC_ES = {
   pudding: { name: 'Pudin de chocolate', steps: ['Deja descongelar {straw} y aplástalas con un tenedor.', 'Mezcla {quark}, {yogurt}, {cocoa} y {cinnamon} hasta que quede liso.', 'Incorpora las fresas. Cómelo frío.'] },
   chips: { name: 'Chips de pepino con salsa', steps: ['Corta {cucumber} en rodajas finas y sécalo con papel de cocina.', 'Mézclalo con {oil} y sal.', 'Salsa: mezcla {yogurt}, {quark}, {garlic} (prensado) y sal.'] }
 };
+/* 9 Dec 2026: the rest of each Spanish card (the week page and challenge-week.js show these) */
+const REC_ES_CARD = {
+  pancakes: { statt: 'en vez de tortitas con sirope', portion: '4 tortitas + fresas', drink: 'Té sin azúcar', why: 'Sin harina ni azúcar. El quark, el huevo y la almendra sacian; el dulzor viene de las fresas.' },
+  froyo: { statt: 'en vez de yogur helado con azúcar', portion: '1 bol', drink: 'Agua o té sin azúcar', why: 'Las fresas congeladas dan la sensación de helado. Sin azúcar y con mucha proteína.' },
+  eggpizza: { statt: 'en vez de tostada con crema de cacao', portion: '1 plato (3 huevos)', drink: 'Agua o té sin azúcar', why: 'Proteína para empezar el día, por eso sacia mucho rato. Sabe a pizza, sin nada de masa.' },
+  maccheese: { statt: 'en vez de macarrones con queso', portion: '1 plato grande', drink: 'Té sin azúcar', reheat: '2 min en el microondas o en la sartén', why: 'Coliflor en vez de pasta: casi sin almidón. El huevo y el quark hacen la salsa de queso cremosa y saciante.' },
+  burger: { statt: 'en vez de una hamburguesa con queso en pan', portion: '1 bol grande + 1 huevo frito', drink: 'Agua con gas con limón y hielo', reheat: 'Carne y huevo un momento calientes, la ensalada fría', why: 'Repollo y pepino en vez de pan: el mismo sabor a burger, casi sin almidón. La salsa especial no lleva azúcar.' },
+  pizza: { statt: 'en vez de pizza a domicilio', portion: '2 trozos grandes', drink: 'Agua con rodajas de pepino', reheat: 'Fría o un momento en la sartén', why: 'La base es de quark, huevo y almendra en vez de harina: mucha proteína, casi sin almidón.' },
+  nuggets: { statt: 'en vez de nuggets rebozados', portion: '6 nuggets + brócoli', drink: 'Té frío sin azúcar con limón', reheat: 'Fríos o 5 min en la sartén', why: 'Costra de almendra en vez de pan rallado. El kétchup no lleva azúcar, solo tomate.' },
+  doener: { statt: 'en vez de un kebab en pan', portion: '1 caja llena', drink: 'Agua con gas con limón', reheat: 'La carne un momento caliente, el resto frío', why: 'Sin pan ni patatas fritas. La ensalada de repollo da el crujiente y la salsa de ajo se queda.' },
+  taco: { statt: 'en vez de tacos con tortilla', portion: '3 tacos', drink: 'Agua con gas con limón y hielo', reheat: 'El relleno caliente, hojas de lechuga frescas', why: 'Hojas de lechuga en vez de tortillas. La coliflor del relleno sacia sin almidón.' },
+  fish: { statt: 'en vez de pescado rebozado con patatas', portion: '1 trozo de pescado + un puñado de patatas', drink: 'Agua con limón', why: 'Patatas de colinabo en vez de patatas. Costra de almendra en vez de rebozado.' },
+  pudding: { statt: 'en vez de natillas de chocolate de vasito', portion: '1 bol pequeño', drink: 'Agua', why: 'Cacao de verdad, sin azúcar. Las fresas aplastadas lo endulzan.' },
+  chips: { statt: 'en vez de patatas fritas de bolsa', portion: '1 plato para mojar', drink: 'Agua con limón', why: 'Crujientes y saladas como las patatas de bolsa, pero sin almidón y sin aceite de freír.' },
+};
+Object.keys(REC_ES_CARD).forEach(k => { if (REC_ES[k]) Object.assign(REC_ES[k], REC_ES_CARD[k]); });
 Object.keys(REC_ES).forEach(k => { if (REC[k]) REC[k].es = REC_ES[k]; });
 /* extra leftover tips per recipe */
 const LEFT_TIP = {
   de: { _: 'Die Hälfte in Dosen in den Kühlschrank. Das ist morgen dein Mittagessen.', burger: ' Salat und Soße extra lagern.', taco: ' Nur die Füllung in die Dose, Salatblätter morgen frisch.', doener: ' Soße extra lagern.' },
   en: { _: 'Put half into boxes in the fridge. That is tomorrow’s lunch.', burger: ' Store salad and sauce separately.', taco: ' Only the filling goes in the box. Fresh lettuce tomorrow.', doener: ' Store the sauce separately.' },
+  es: { _: 'Guarda la mitad en táperes en la nevera. Es tu comida de mañana.', burger: ' Guarda la ensalada y la salsa aparte.', taco: ' Solo el relleno va al táper. Lechuga fresca mañana.', doener: ' Guarda la salsa aparte.' },
 };

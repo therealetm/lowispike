@@ -84,6 +84,9 @@ const ITEMS_ES = {
   paprika: ['Pimentón', ['pimentón']], oregano: ['Orégano', ['orégano']], cumin: ['Comino', ['comino']], cinnamon: ['Canela', ['canela']], salt: ['Sal y pimienta', ['sal y pimienta']]
 };
 Object.keys(ITEMS_ES).forEach(k => { const I = ITEMS[k]; if (!I) return; I.es = ITEMS_ES[k][0]; if (I.nm) I.nm.es = ITEMS_ES[k][1]; });
+/* 9 Dec 2026: Spanish pack words on the shopping list (sizes in grams only need the comma, done by the page) */
+const PK_ES = { eggs: '18 unidades', cabbage: '1 pieza', iceberg: '1 pieza', cucumber: '1 unidad', pepper: '3 unidades', garlic: '3 cabezas', kohlrabi: '1 unidad' };
+Object.keys(PK_ES).forEach(k => { const I = ITEMS[k]; if (I && I.pk) I.pk[2] = PK_ES[k]; });
 const AISLES = ['veg', 'dairy', 'meat', 'frozen', 'shelf'];
 const KID = 0.7;   /* a child eats about 70 % of an adult portion */
 
@@ -242,6 +245,33 @@ const UI = {
     cookOnce: 'You cook once today, in the evening.',
     pcs: { tray: ['baking tray', 'baking trays'] }, tspS: 'tsp', tbsS: 'tbsp', spoonS: 'tbsp', headOf: 'head', pinch: '1 squeeze', lemonN: ['lemon', 'lemons'], eggN: ['egg', 'eggs'],
   },
+  /* 9 Dec 2026: Spanish for the week page and the app's challenge-week cards (challenge-week.js) */
+  es: {
+    title: 'Semana Fakeaway', today: 'Hoy', kick: d => d, cookAt: t => 'Hoy cocinas una vez. Empieza: ' + t, noCook: 'Hoy no hay nada que cocinar.',
+    daysS: ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do'],
+    daysL: ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'],
+    themes: { burger: 'Lunes de burger', pizza: 'Martes de pizza', nuggets: 'Miércoles de nuggets', doener: 'Jueves de kebab', taco: 'Viernes de tacos', fish: 'Sábado de fish and chips', pancakes: 'Domingo de tortitas' },
+    firstT: 'Cómo empezar', first: ['Compra el sábado. La lista está abajo.', 'En casa: reparte el pollo en 2 bolsas. Congela la carne y el pescado.', 'Empieza el domingo. Esta página siempre muestra lo que toca.'], ok: 'Entendido',
+    shopBtn: p => 'Lista de la compra · ≈ ' + p, people: n => n + (n === 1 ? ' persona' : ' personas'),
+    now: 'Ahora', next: 'Después', rest: 'Lo que sobró de ayer',
+    thaw: { chicken: ['Pasa el pollo a la nevera para mañana', '1 bolsa'], beef: ['Pasa la carne picada a la nevera para mañana', '1 paquete'], fish: ['Pasa el pescado a la nevera para mañana', 'la mitad del paquete'] },
+    thawSub: 'Sácalo del congelador y deja que se descongele por la noche', shop: 'Compra', shopSub: p => 'Abrir la lista · aprox. ' + p,
+    min: 'min', persons: 'personas', perPortion: 'por ración', eat: 'Tu plato', drink: 'Para beber',
+    who: '¿Cuántos coméis?', whoHint: 'Niño pequeño = ½ persona', double: 'Hoy cocina el doble. La mitad es tu comida de mañana.', reheat: 'Recalentar',
+    ing: 'Ingredientes', steps: 'Cómo se hace', hungry: '¿Aún con hambre? Añade más verdura o un huevo extra.', more: 'Más info', kcal: 'kcal', protein: 'Proteína', carbs: 'Hidratos', fat: 'Grasa', perPer: 'Valores por ración',
+    why: 'Por qué funciona', close: 'Cerrar',
+    list: 'Lista de la compra', forP: (p, s) => 'para ' + p + ' · 7 días · aprox. ' + s + ' por persona y día', spare: s => 'De eso quedan aprox. ' + s + ' de reserva para la semana que viene.',
+    inBasket: (a, b) => a + ' de ' + b + ' en la cesta', aisles: { veg: 'Fruta y verdura', dairy: 'Lácteos', meat: 'Carne', frozen: 'Congelados', shelf: 'Despensa' },
+    basics: 'Lo sueles tener en casa', basicsSub: s => 'Si falta algo, aprox. ' + s + ' más. No está en el total.',
+    after: 'Después de comprar (2 min)', afterL: ['Reparte el pollo en 2 bolsas.', 'Congela el pollo, la carne picada y el pescado.'],
+    copy: 'Copiar lista', copied: 'Copiada', share: 'Compartir', shared: 'Enlace copiado', toApp: 'A mi lista de LOWiSPIKE', added: n => n + ' cosas en tu lista de la compra', prices: 'Precios: tienda online de Aldi Süd, 6 nov 2026. La fruta y la verdura son precios orientativos (aprox.). Cacao: Lidl.',
+    med: 'No sustituye el consejo médico. Si tomas medicación para la diabetes, habla antes con tu médico.',
+    brand: 'Come mejor. El mismo placer. Energía más estable.',
+    slotN: { breakfast: 'Desayuno', brunch: 'Brunch', dinner: 'Cena', snack: 'Merienda' },
+    slotW: { morning: 'Mañana', forenoon: 'Media mañana', brunch: 'Brunch', midday: 'Mediodía', snack: 'Merienda', evening: 'Noche', night: 'Antes de dormir' },
+    cookOnce: 'Hoy cocinas una vez, por la noche.',
+    pcs: { tray: ['bandeja de horno', 'bandejas de horno'] }, tspS: 'cdta', tbsS: 'cda', spoonS: 'cda', headOf: 'pieza', pinch: 'un chorrito de', lemonN: ['limón', 'limones'], eggN: ['huevo', 'huevos'],
+  },
 };
 
 const REC = {
@@ -333,11 +363,28 @@ const REC_ES = {
   pudding: { name: 'Pudin de chocolate', steps: ['Deja descongelar {straw} y aplástalas con un tenedor.', 'Mezcla {quark}, {yogurt}, {cocoa} y {cinnamon} hasta que quede liso.', 'Incorpora las fresas. Cómelo frío.'] },
   chips: { name: 'Chips de pepino con salsa', steps: ['Corta {cucumber} en rodajas finas y sécalo con papel de cocina.', 'Mézclalo con {oil} y sal.', 'Salsa: mezcla {yogurt}, {quark}, {garlic} (prensado) y sal.'] }
 };
+/* 9 Dec 2026: the rest of each Spanish card (the week page and challenge-week.js show these) */
+const REC_ES_CARD = {
+  pancakes: { statt: 'en vez de tortitas con sirope', portion: '4 tortitas + fresas', drink: 'Té sin azúcar', why: 'Sin harina ni azúcar. El quark, el huevo y la almendra sacian; el dulzor viene de las fresas.' },
+  froyo: { statt: 'en vez de yogur helado con azúcar', portion: '1 bol', drink: 'Agua o té sin azúcar', why: 'Las fresas congeladas dan la sensación de helado. Sin azúcar y con mucha proteína.' },
+  eggpizza: { statt: 'en vez de tostada con crema de cacao', portion: '1 plato (3 huevos)', drink: 'Agua o té sin azúcar', why: 'Proteína para empezar el día, por eso sacia mucho rato. Sabe a pizza, sin nada de masa.' },
+  maccheese: { statt: 'en vez de macarrones con queso', portion: '1 plato grande', drink: 'Té sin azúcar', reheat: '2 min en el microondas o en la sartén', why: 'Coliflor en vez de pasta: casi sin almidón. El huevo y el quark hacen la salsa de queso cremosa y saciante.' },
+  burger: { statt: 'en vez de una hamburguesa con queso en pan', portion: '1 bol grande + 1 huevo frito', drink: 'Agua con gas con limón y hielo', reheat: 'Carne y huevo un momento calientes, la ensalada fría', why: 'Repollo y pepino en vez de pan: el mismo sabor a burger, casi sin almidón. La salsa especial no lleva azúcar.' },
+  pizza: { statt: 'en vez de pizza a domicilio', portion: '2 trozos grandes', drink: 'Agua con rodajas de pepino', reheat: 'Fría o un momento en la sartén', why: 'La base es de quark, huevo y almendra en vez de harina: mucha proteína, casi sin almidón.' },
+  nuggets: { statt: 'en vez de nuggets rebozados', portion: '6 nuggets + brócoli', drink: 'Té frío sin azúcar con limón', reheat: 'Fríos o 5 min en la sartén', why: 'Costra de almendra en vez de pan rallado. El kétchup no lleva azúcar, solo tomate.' },
+  doener: { statt: 'en vez de un kebab en pan', portion: '1 caja llena', drink: 'Agua con gas con limón', reheat: 'La carne un momento caliente, el resto frío', why: 'Sin pan ni patatas fritas. La ensalada de repollo da el crujiente y la salsa de ajo se queda.' },
+  taco: { statt: 'en vez de tacos con tortilla', portion: '3 tacos', drink: 'Agua con gas con limón y hielo', reheat: 'El relleno caliente, hojas de lechuga frescas', why: 'Hojas de lechuga en vez de tortillas. La coliflor del relleno sacia sin almidón.' },
+  fish: { statt: 'en vez de pescado rebozado con patatas', portion: '1 trozo de pescado + un puñado de patatas', drink: 'Agua con limón', why: 'Patatas de colinabo en vez de patatas. Costra de almendra en vez de rebozado.' },
+  pudding: { statt: 'en vez de natillas de chocolate de vasito', portion: '1 bol pequeño', drink: 'Agua', why: 'Cacao de verdad, sin azúcar. Las fresas aplastadas lo endulzan.' },
+  chips: { statt: 'en vez de patatas fritas de bolsa', portion: '1 plato para mojar', drink: 'Agua con limón', why: 'Crujientes y saladas como las patatas de bolsa, pero sin almidón y sin aceite de freír.' },
+};
+Object.keys(REC_ES_CARD).forEach(k => { if (REC_ES[k]) Object.assign(REC_ES[k], REC_ES_CARD[k]); });
 Object.keys(REC_ES).forEach(k => { if (REC[k]) REC[k].es = REC_ES[k]; });
 /* extra leftover tips per recipe */
 const LEFT_TIP = {
   de: { _: 'Die Hälfte in Dosen in den Kühlschrank. Das ist morgen dein Mittagessen.', burger: ' Salat und Soße extra lagern.', taco: ' Nur die Füllung in die Dose, Salatblätter morgen frisch.', doener: ' Soße extra lagern.' },
   en: { _: 'Put half into boxes in the fridge. That is tomorrow’s lunch.', burger: ' Store salad and sauce separately.', taco: ' Only the filling goes in the box. Fresh lettuce tomorrow.', doener: ' Store the sauce separately.' },
+  es: { _: 'Guarda la mitad en táperes en la nevera. Es tu comida de mañana.', burger: ' Guarda la ensalada y la salsa aparte.', taco: ' Solo el relleno va al táper. Lechuga fresca mañana.', doener: ' Guarda la salsa aparte.' },
 };
 
 (function () {
@@ -345,14 +392,14 @@ const LEFT_TIP = {
 const F = FAW, KEY = 'faw.v1';
 let st = { lang: null, people: 2, seen: false, checks: {} };
 try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && typeof s === 'object') st = Object.assign(st, s); } catch (e) {}
-if (st.lang !== 'de' && st.lang !== 'en') st.lang = /^de/i.test(navigator.language || 'de') ? 'de' : 'en';
+if (st.lang !== 'de' && st.lang !== 'en' && st.lang !== 'es') st.lang = /^de/i.test(navigator.language || 'de') ? 'de' : /^es/i.test(navigator.language || '') ? 'es' : 'en';
 if (!(st.people >= 1 && st.people <= 6)) st.people = 2;
 const cur0 = { ch: 0, app: false };
 /* Nov 8 2026 (LOWiSPIKE): opened from the app (?app=1&lang=de&theme=dark), the page speaks the app's language, wears the app's
    Day or Night, and leaves the bottom strip to the app's round close button; a shared link (no app) keeps its own choice */
 try { const q = new URLSearchParams(location.search);
   if (q.get('app') === '1') document.documentElement.classList.add('in-app');
-  const ql = q.get('lang'); if ((ql === 'de' || ql === 'en') && q.get('app') === '1') st.lang = ql;
+  const ql = q.get('lang'); if ((ql === 'de' || ql === 'en' || ql === 'es') && q.get('app') === '1') st.lang = ql;
   const th = q.get('theme'); if (th === 'dark' || th === 'light') document.documentElement.setAttribute('data-theme', th);
   /* Nov 8 2026 (Emmanuel, opening the shared link in a private browser: "nun sieht das nicht mehr so aus, als würde das von derselben
      App kommen"): a shared link wears the app's own night look, whatever the phone's light setting */
@@ -361,7 +408,12 @@ try { const q = new URLSearchParams(location.search);
   /* Nov 8 2026: opened as the app's Weekly Challenge (?ch=<calendar week>), the wordmark says so */
   const ch = q.get('ch'); if (q.get('app') === '1' && /^\d{1,2}$/.test(ch || '')) cur0.ch = +ch; } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
-const L = () => st.lang, T = () => UI[st.lang], DE = () => st.lang === 'de';
+const L = () => st.lang, T = () => UI[st.lang], DE = () => st.lang === 'de', ES = () => st.lang === 'es';
+/* 9 Dec 2026: German and Spanish write 1,5 kg and 5,79 €; English writes 1.5 kg and €5.79 */
+const CM = () => st.lang !== 'en';
+const W3 = (en, de, es) => (DE() ? de : ES() ? es : en);
+/* the pack size on the list: the German one with its comma, or the English one (Spanish: comma, and its own word where there is one) */
+const pkOf = I => DE() ? I.pk[0] : ES() ? (I.pk[2] || String(I.pk[1]).replace(/(\d)\.(\d)/g, '$1,$2')) : I.pk[1];
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const todayIdx = () => (new Date().getDay() + 6) % 7;
@@ -381,17 +433,17 @@ function frac(n, set) {
 }
 function gramTxt(g) {
   const r = g < 20 ? Math.max(5, Math.round(g / 5) * 5) : Math.round(g / 10) * 10;
-  if (r >= 1000) { const kg = Math.round(r / 100) / 10; return (DE() ? String(kg).replace('.', ',') : String(kg)) + ' kg'; }
+  if (r >= 1000) { const kg = Math.round(r / 100) / 10; return (CM() ? String(kg).replace('.', ',') : String(kg)) + ' kg'; }
   return r + ' g';
 }
-const eur = v => DE() ? v.toFixed(2).replace('.', ',') + ' €' : '€' + v.toFixed(2);
-const eur0 = v => DE() ? Math.round(v) + ' €' : '€' + Math.round(v);
-const ppl = n => { const s = n % 1 ? frac(n, FR4).txt : String(n); return s + ' ' + (DE() ? (n > 1 ? 'Personen' : 'Person') : (n > 1 ? 'people' : 'person')); };
-const about = () => DE() ? 'ca.' : 'about';
+const eur = v => CM() ? v.toFixed(2).replace('.', ',') + '\u00a0€' : '€' + v.toFixed(2);
+const eur0 = v => CM() ? Math.round(v) + '\u00a0€' : '€' + Math.round(v);
+const ppl = n => { const s = n % 1 ? frac(n, FR4).txt : String(n); return s + ' ' + (n > 1 ? W3('people', 'Personen', 'personas') : W3('person', 'Person', 'persona')); };
+const about = () => W3('about', 'ca.', '≈'); /* es: the short sign, as on the app's challenge cards (aprox. wrapped the big total at 320 px) */
 
 /* amount of an item as text. returns {am, noun}; noun = the name is already inside am */
 function fmt(it, q) {
-  const I = F.ITEMS[it], t = T(), i = DE() ? 0 : 1, nm = I.nm[L()];
+  const I = F.ITEMS[it], t = T(), nm = I.nm[L()] || I.nm.en;
   if (it === 'eggs') { const n = Math.max(1, Math.ceil(q - 1e-9)); return { am: n + ' ' + nm[n > 1 ? 1 : 0], noun: true }; }
   if (I.show === 'none') return { am: '', noun: true, name: nm[0] };
   if (I.show === 'tsp') {
@@ -424,7 +476,7 @@ function stepHtml(s, id, P, tm) {
     const e = r.ing.find(x => x[0] === k); if (!e) return k;
     const f = fmt(k, e[1] * P * tm * (mul ? parseFloat(mul) : 1)), I = F.ITEMS[k];
     if (f.name) return f.name;
-    return f.noun ? '<b>' + esc(f.am) + '</b>' : '<b>' + esc(f.am) + '</b> ' + esc(I.nm[L()][0]);
+    return f.noun ? '<b>' + esc(f.am) + '</b>' : '<b>' + esc(f.am) + '</b> ' + (ES() ? 'de ' : '') + esc((I.nm[L()] || I.nm.en)[0]); /* es: 80 g de fresas */
   });
 }
 const startTime = (day) => {
@@ -472,7 +524,7 @@ function render() {
   }).join('');
   const strip = F.WEEK.map((d, i) => '<button class="dayb' + (i === tdy ? ' today' : '') + '" data-d="' + i + '" data-fid="d' + i + '" aria-pressed="' + (i === cur.sel) + '" aria-label="' + t.daysL[i] + ', ' + esc(t.themes[d.theme]) + '">' + ICONS[dish(d.theme)] + '<span>' + t.daysS[i] + '</span></button>').join('');
   $('#app').innerHTML =
-    '<div class="top"><div class="brand">' + (cur0.ch ? '<span class="chl">\u{1F3C6} ' + esc(DE() ? 'Wochen-Challenge \u00b7 KW\u00a0' + cur0.ch : 'Weekly challenge \u00b7 Wk\u00a0' + cur0.ch) + '</span>' : ICONS.leaf + 'LOWISPIKE') + '</div><div class="topr"><button class="shr" data-act="share" data-fid="share" aria-label="' + esc(t.share) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 13v6h14v-6"/></svg></button><div class="seg" role="group" aria-label="Language"><button data-lang="de" data-fid="ld" aria-pressed="' + DE() + '">DE</button><button data-lang="en" data-fid="le" aria-pressed="' + !DE() + '">EN</button></div></div></div>' +
+    '<div class="top"><div class="brand">' + (cur0.ch ? '<span class="chl">\u{1F3C6} ' + esc(W3('Weekly challenge \u00b7 Wk\u00a0', 'Wochen-Challenge \u00b7 KW\u00a0', 'Reto semanal \u00b7 Sem.\u00a0') + cur0.ch) + '</span>' : ICONS.leaf + 'LOWISPIKE') + '</div><div class="topr"><button class="shr" data-act="share" data-fid="share" aria-label="' + esc(t.share) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 13v6h14v-6"/></svg></button><div class="seg" role="group" aria-label="Language"><button data-lang="de" data-fid="ld" aria-pressed="' + DE() + '">DE</button><button data-lang="en" data-fid="le" aria-pressed="' + (L() === 'en') + '">EN</button><button data-lang="es" data-fid="ls" aria-pressed="' + ES() + '">ES</button></div></div></div>' +
     '<section class="hero"><div><div class="kick">' + (cur.sel === tdy ? t.today + ' · ' : '') + t.daysL[cur.sel] + '</div><h1>' + esc(t.themes[day.theme]) + '</h1><p>' + esc(st0 ? t.cookOnce : t.noCook) + '</p></div><div class="bubble">' + ICONS[dish(day.theme)] + '</div></section>' +
     (st.seen ? '' : '<section class="first"><h2>' + t.firstT + '</h2><ol>' + t.first.map(x => '<li>' + esc(x) + '</li>').join('') + '</ol><button data-act="ok" data-fid="ok">' + t.ok + '</button></section>') +
     '<div class="days">' + strip + '</div>' +
@@ -480,7 +532,7 @@ function render() {
     '<ul class="tl">' + rows + '</ul>' +
     '<div class="foot"><span>' + esc(t.med) + '</span><b>' + esc(t.brand) + '</b>' +
     /* Nov 8 2026: a public page needs the legal notice and the privacy policy one tap away */
-    '<span><a href="../impressum.html" target="_blank" rel="noopener" style="color:inherit">Impressum</a> · <a href="../privacy.html" style="color:inherit">' + (DE() ? 'Datenschutz' : 'Privacy') + '</a></span></div>';
+    '<span><a href="../impressum.html" target="_blank" rel="noopener" style="color:inherit">Impressum</a> · <a href="../privacy.html" style="color:inherit">' + W3('Privacy', 'Datenschutz', 'Privacidad') + '</a></span></div>';
   $('#cta').innerHTML = '<button data-act="shop" data-fid="cta">' + esc(t.shopBtn(eur0(b.total))) + '</button>';
   if (fid) { const el = document.querySelector('[data-fid="' + fid + '"]'); if (el && el !== document.activeElement) el.focus({ preventScroll: true }); }
 }
@@ -501,7 +553,7 @@ function renderRecipe() {
     '<div class="grab"><button class="x" data-act="close" data-fid="x" aria-label="' + t.close + '">×</button></div>' +
     '<div class="rh"><div class="bubble md">' + ICONS[r.icon] + '</div><div><h2>' + esc(x.name) + '</h2><span class="swap">' + esc(x.statt) + '</span></div></div>' +
     (rest ? '<div class="note">' + ICONS.more + '<span><b>' + t.rest + '</b><br>' + t.reheat + ': ' + esc(x.reheat || '') + '</span></div>' : '') +
-    '<div class="facts"><div class="fact"><b>' + r.min + '</b><span>' + t.min + (r.active ? ' · ' + r.active + (DE() ? ' aktiv' : ' active') : '') + '</span></div><div class="fact"><b>' + (P % 1 ? frac(P, FR4).txt : P) + '</b><span>' + t.persons + '</span></div><div class="fact"><b>' + eur(pp.eur) + '</b><span>' + t.perPortion + '</span></div></div>' +
+    '<div class="facts"><div class="fact"><b>' + r.min + '</b><span>' + t.min + (r.active ? ' · ' + r.active + W3(' active', ' aktiv', ' activos') : '') + '</span></div><div class="fact"><b>' + (P % 1 ? frac(P, FR4).txt : P) + '</b><span>' + t.persons + '</span></div><div class="fact"><b>' + eur(pp.eur) + '</b><span>' + t.perPortion + '</span></div></div>' +
     '<div class="eat"><span>' + t.eat + '</span><b>' + esc(x.portion) + '</b></div>' +
     '<div class="note">' + ICONS.drink + '<span><small>' + t.drink + '</small><br>' + esc(x.drink) + '</span></div>' +
     who() +
@@ -515,14 +567,14 @@ function renderRecipe() {
 
 /* ---------- shopping sheet ---------- */
 function renderList() {
-  const t = T(), b = F.basket(st.people, 0), el = $('#sheet-l .in'), i = DE() ? 0 : 1;
+  const t = T(), b = F.basket(st.people, 0), el = $('#sheet-l .in');
   const perDay = (b.total - b.spare) / b.P / 7;
   const groups = F.AISLES.map(a => {
     const rs = b.rows.filter(r => F.ITEMS[r.it].aisle === a); if (!rs.length) return '';
     const sub = rs.reduce((s, r) => s + r.cost, 0);
     return '<div class="sec"><div class="aisle"><h3>' + t.aisles[a] + '</h3><small>' + eur(sub) + '</small></div><ul class="chk">' + rs.map(r => {
       const I = F.ITEMS[r.it], on = !!st.checks[r.it];
-      return '<li class="' + (on ? 'done' : '') + '"><label><input type="checkbox" data-it="' + r.it + '"' + (on ? ' checked' : '') + '><span class="nm">' + esc(I[L()]) + '<span class="pk">' + esc(I.pk[i]) + (I.store ? ' · ' + I.store : '') + '</span></span><span class="am"><b>' + r.packs + '×</b><span class="pk">' + (I.est ? about() + ' ' : '') + eur(r.cost) + '</span></span></label></li>';
+      return '<li class="' + (on ? 'done' : '') + '"><label><input type="checkbox" data-it="' + r.it + '"' + (on ? ' checked' : '') + '><span class="nm">' + esc(I[L()]) + '<span class="pk">' + esc(pkOf(I)) + (I.store ? ' · ' + I.store : '') + '</span></span><span class="am"><b>' + r.packs + '×</b><span class="pk">' + (I.est ? about() + ' ' : '') + eur(r.cost) + '</span></span></label></li>';
     }).join('') + '</ul></div>';
   }).join('');
   const basics = Object.keys(F.ITEMS).filter(k => F.ITEMS[k].basic);
@@ -555,8 +607,8 @@ function share() {
   try { navigator.clipboard.writeText(url).then(() => toast(t.shared), () => {}); } catch (e) {}
 }
 function listText() {
-  const b = F.basket(st.people, 0), i = DE() ? 0 : 1, t = T(), out = [t.list + ' · ' + ppl(st.people) + ' · ' + eur0(b.total)];
-  F.AISLES.forEach(a => { const rs = b.rows.filter(r => F.ITEMS[r.it].aisle === a); if (!rs.length) return; out.push('', t.aisles[a]); rs.forEach(r => out.push('[ ] ' + r.packs + '× ' + F.ITEMS[r.it][L()] + ' (' + F.ITEMS[r.it].pk[i] + ')')); });
+  const b = F.basket(st.people, 0), t = T(), out = [t.list + ' · ' + ppl(st.people) + ' · ' + eur0(b.total)];
+  F.AISLES.forEach(a => { const rs = b.rows.filter(r => F.ITEMS[r.it].aisle === a); if (!rs.length) return; out.push('', t.aisles[a]); rs.forEach(r => out.push('[ ] ' + r.packs + '× ' + F.ITEMS[r.it][L()] + ' (' + pkOf(F.ITEMS[r.it]) + ')')); });
   return out.join('\n');
 }
 function toast(msg) { const e = $('#toast'); e.textContent = msg; e.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => e.classList.remove('on'), 1800); }
@@ -576,13 +628,14 @@ function hasAccount() { try { for (let i = 0; i < localStorage.length; i++) { co
 function renderJoin() {
   const de = DE(), acc = hasAccount(), el = $('#sheet-j .in');
   const pts = de ? ['\u{1F680} Start am Montag, mit Haken für jede Mahlzeit', '\u{1F3A7} Jedes Rezept zum Anhören, Schritt für Schritt', '\u{1F6D2} Die Einkaufsliste mit Preisen, zum Abhaken', '\u{1F4B8} Wie viel du im Monat sparst']
+    : ES() ? ['\u{1F680} Empieza el lunes, marca cada comida', '\u{1F3A7} Cada receta para escuchar, paso a paso', '\u{1F6D2} La lista de la compra con precios, para marcar', '\u{1F4B8} Cuánto ahorras al mes']
     : ['\u{1F680} Start on Monday, tick every meal', '\u{1F3A7} Every recipe to listen to, step by step', '\u{1F6D2} The shopping list with prices, to tick off', '\u{1F4B8} How much you save a month'];
   el.innerHTML = '<div class="grab"><button class="x" data-act="close" data-fid="x" aria-label="' + T().close + '">\u00d7</button></div>' +
-    '<div class="join"><div class="bubble md">' + ICONS.leaf + '</div><h2>' + esc(de ? 'Mach die Challenge in der App' : 'Do the challenge in the app') + '</h2>' +
-    '<p>' + esc(de ? 'Rezepte, Einkaufsliste und deine Woche gibt es in LOWiSPIKE. Kostenlos.' : 'Recipes, the shopping list and your week live in LOWiSPIKE. Free.') + '</p>' +
+    '<div class="join"><div class="bubble md">' + ICONS.leaf + '</div><h2>' + escW3('Do the challenge in the app', 'Mach die Challenge in der App', 'Haz el reto en la app') + '</h2>' +
+    '<p>' + escW3('Recipes, the shopping list and your week live in LOWiSPIKE. Free.', 'Rezepte, Einkaufsliste und deine Woche gibt es in LOWiSPIKE. Kostenlos.', 'Las recetas, la lista de la compra y tu semana están en LOWiSPIKE. Gratis.') + '</p>' +
     '<ul>' + pts.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' +
-    '<a class="btnapp" href="' + esc(APP_URL()) + '" data-fid="join">' + esc(acc ? (de ? 'In der App öffnen' : 'Open in the app') : (de ? 'Kostenlos mitmachen' : 'Join for free')) + '</a>' +
-    (acc ? '' : '<a class="btn2" href="' + esc(APP_URL()) + '">' + esc(de ? 'Ich habe schon ein Konto' : 'I already have an account') + '</a>') + '</div>';
+    '<a class="btnapp" href="' + esc(APP_URL()) + '" data-fid="join">' + esc(acc ? W3('Open in the app', 'In der App öffnen', 'Abrir en la app') : W3('Join for free', 'Kostenlos mitmachen', 'Únete gratis')) + '</a>' +
+    (acc ? '' : '<a class="btn2" href="' + esc(APP_URL()) + '">' + escW3('I already have an account', 'Ich habe schon ein Konto', 'Ya tengo una cuenta') + '</a>') + '</div>';
 }
 function openSheet(w) {
   if (!cur0.app && (w === 'r' || w === 'l')) w = 'j';

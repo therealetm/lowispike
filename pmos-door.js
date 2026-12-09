@@ -11,9 +11,11 @@
 (function (root) {
   'use strict';
   var D = root.document, el = null, shell = null;
-  var de = false;
-  try { de = (D.documentElement.lang || navigator.language || 'en').slice(0, 2) === 'de'; } catch (e) { }
-  var T = de ? {
+  /* 9 Dec 2026 (sweep): Spanish added; the language is read again on every open (this file can load before the page has it) */
+  function lang() { try { var l = String(D.documentElement.lang || navigator.language || 'en').slice(0, 2).toLowerCase(); return l === 'de' || l === 'es' ? l : 'en'; } catch (e) { return 'en'; } }
+  var L = lang(), de = L === 'de';
+  var ALL = {};
+  ALL.de = {
     title: 'PMOS Tracker', sub: 'Dein Zyklus, wie du dich f\u00fchlst und ruhige Essensideen.',
     day: 'Zyklustag', next: 'N\u00e4chste Periode ungef\u00e4hr', est: 'Nur eine Sch\u00e4tzung aus deinen Eintr\u00e4gen.', irr: 'Dein Zyklus wirkt unregelm\u00e4\u00dfig, das Fenster ist deshalb breiter.',
     late: 'Tage \u00fcber dem erwarteten Start', none: 'Noch kein Start eingetragen', noneSub: 'Trag den ersten Tag deiner Periode ein, dann rechnet die App mit.',
@@ -24,7 +26,8 @@
     M: [['Eiwei\u00df zuerst', 'Ei, Joghurt, Fisch, H\u00e4hnchen oder Tofu als Basis jeder Mahlzeit.'], ['Gem\u00fcse auf den halben Teller', 'Salat oder Ofengem\u00fcse zuerst essen, dann den Rest.'], ['Bei Hei\u00dfhunger', 'Griechischer Joghurt mit Beeren und N\u00fcssen statt S\u00fc\u00dfigkeiten.'], ['Warm und s\u00e4ttigend', 'Eine Suppe mit Linsen oder Bohnen h\u00e4lt lange satt.'], ['Genug trinken', 'Wasser oder unges\u00fc\u00dfter Tee statt Saft oder Limo.']],
     full: 'Ganzer Zyklus', fullSub: 'Kalender, sanfter Tag, Einstellungen und Daten l\u00f6schen',
     note: 'PMOS Tracker hilft beim Mitschreiben und stellt keine Diagnose. Wenn dir etwas Sorgen macht, sprich mit einer \u00c4rztin oder einem Arzt.'
-  } : {
+  };
+  ALL.en = {
     title: 'PMOS Tracker', sub: 'Your cycle, how you feel, and calm meal ideas.',
     day: 'Cycle day', next: 'Next period around', est: 'Only an estimate from what you logged.', irr: 'Your cycle looks irregular, so the window is wider.',
     late: 'days past the expected start', none: 'No start logged yet', noneSub: 'Log the first day of your period and the app counts along.',
@@ -36,6 +39,20 @@
     full: 'Full cycle view', fullSub: 'Calendar, gentle day, settings and deleting your data',
     note: 'PMOS Tracker helps you keep notes. It does not diagnose anything. If something worries you, talk to a doctor.'
   };
+  ALL.es = {
+    title: 'PMOS Tracker', sub: 'Tu ciclo, c\u00f3mo te sientes e ideas de comidas tranquilas.',
+    day: 'D\u00eda del ciclo', next: 'Pr\u00f3xima regla hacia el', est: 'Solo una estimaci\u00f3n a partir de lo que anotaste.', irr: 'Tu ciclo parece irregular, por eso la ventana es m\u00e1s amplia.',
+    late: 'd\u00edas despu\u00e9s del inicio esperado', none: 'A\u00fan no hay un inicio anotado', noneSub: 'Anota el primer d\u00eda de tu regla y la app cuenta contigo.',
+    start: 'Mi regla empez\u00f3 hoy', started: 'Hoy anotado como inicio', off: 'El seguimiento del ciclo est\u00e1 apagado', offSub: 'Act\u00edvalo para seguir tu ciclo aqu\u00ed.', on: 'Activar seguimiento',
+    feel: '\u00bfC\u00f3mo te sientes hoy?', feelSub: 'Toca todo lo que encaje. Se guarda en tu ciclo.',
+    F: { good: 'Bien', cramps: 'Calambres', strong: 'Dolor fuerte', tired: 'Cansada', bloat: 'Hinchada', crave: 'Antojos', head: 'Dolor de cabeza', low: 'Desanimada', anx: 'Inquieta', skip: 'Nada hoy' },
+    meals: 'Ideas de comidas tranquilas', mealsSub: 'De la cocina de LOWiSPIKE, para cualquier d\u00eda. No es un consejo m\u00e9dico.',
+    M: [['Prote\u00edna primero', 'Huevos, yogur, pescado, pollo o tofu como base de cada comida.'], ['Medio plato de verduras', 'Come primero la ensalada o la verdura al horno y luego el resto.'], ['Cuando llegan los antojos', 'Yogur griego con frutos rojos y nueces en vez de dulces.'], ['Caliente y saciante', 'Una sopa de lentejas o alubias te deja saciada mucho tiempo.'], ['Bebe suficiente', 'Agua o t\u00e9 sin az\u00facar en vez de zumo o refresco.']],
+    full: 'Ciclo completo', fullSub: 'Calendario, d\u00eda tranquilo, ajustes y borrar tus datos',
+    note: 'PMOS Tracker te ayuda a tomar notas. No diagnostica nada. Si algo te preocupa, habla con una m\u00e9dica o un m\u00e9dico.'
+  };
+  var T = ALL[L];
+  function relang() { var l = lang(); if (l === L) return; L = l; de = L === 'de'; T = ALL[L]; if (root.LowiPmosDoor) root.LowiPmosDoor.strings = T; if (el) { el.remove(); el = null; } }
   var CSS = '[data-ld-door="pmos"]{--ld-accent:#ff86b8;--ld-accent-2:#d9467f;--ld-accent-rgb:255,134,184;--ld-on-accent:#ffffff}' +
     '#pmosDoor .pd-meal b{display:block}html.door-pmos .cw-ov{z-index:2147483001!important}';
   var esc = function (s) { return root.LowiDesign ? root.LowiDesign.esc(s) : String(s == null ? '' : s); };
@@ -43,7 +60,7 @@
   function todayK() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
   function nice(k) {
     if (!k) return '';
-    try { var p = k.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString(de ? 'de-DE' : 'en-GB', { day: 'numeric', month: 'short' }); } catch (e) { return k; }
+    try { var p = k.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString(de ? 'de-DE' : L === 'es' ? 'es-ES' : 'en-GB', { day: 'numeric', month: 'short' }); } catch (e) { return k; }
   }
   function C() { return root.LowiCycle; }
   function data() { try { return C() && C().data ? C().data() : null; } catch (e) { return null; } }
@@ -104,6 +121,7 @@
     paint();
   }
   function open() {
+    relang();
     if (el && D.body.contains(el)) { paint(); return; }
     if (!root.LowiDesign) return;
     if (!D.getElementById('pmosDoorCss')) { var s = D.createElement('style'); s.id = 'pmosDoorCss'; s.textContent = CSS; D.head.appendChild(s); }

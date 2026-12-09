@@ -1261,7 +1261,7 @@
                 '<p class="sp-meal-guess" aria-live="polite"></p>' +
                 '<div class="lm-row lm-row-t"><button type="button" class="lm-own-t" data-sp="lmOwn" aria-expanded="false" aria-controls="lmOwn">' + esc(tr('lmOwn')) + '</button></div>' + own +
                 mtRow(at, 0) +
-                '<button class="r2-btn pri lm-save" type="submit">' + esc(tr(mealSlot === 'snack' ? 'lmSnackSave' : 'save')) + '</button>' + (gc ? '' : fastNote(at)) + '</form>'; /* in the Gap chain the fast already ended there */
+                '<button class="r2-btn pri lm-save" type="submit">' + esc(tr(mealSlot === 'snack' ? 'lmSnackSave' : 'save')) + '</button>' + (gc ? '' : fastNote(at)) + '</form>' + (window.LowiMealDay && LowiMealDay.buttonHTML ? LowiMealDay.buttonHTML() : ''); /* in the Gap chain the fast already ended there. 9 Dec 2026: then "Enter my whole day" (meal-day.js), several meals in the evening, no photo */
             const usual = recent.length ? '<section class="lm-usual" aria-label="' + esc(tr('lmUsual')) + '"><h3 class="lm-h">' + esc(tr('lmUsual')) + '</h3><div class="lm-u-list">' + recent.map((l, i) => {
                 const n = String(l.t || l.n), show = lmShow(n), done = V.mealDup && V.mealDup({t: n, code: l.code, slot: mealSlot});
                 return '<button type="button" class="lm-u' + (done ? ' done' : '') + '" data-sp="quickMeal" data-q="' + i + '" aria-label="' + esc(done ? show + ' \u2713 ' + tr('doneToday') : tr('lmAgain').replace('{t}', show)) + '"><span class="lm-u-t"' + (show !== n ? ' lang="' + lang() + '"' : '') + '>' + esc(show) + '</span><em aria-hidden="true">' + (done ? icon('check') : icon('plus')) + '</em></button>';

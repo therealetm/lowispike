@@ -30,3 +30,26 @@ html[data-theme="light"] .mt-c,.light .mt-c{border-color:rgba(0,0,0,.18);backgro
 html[data-theme="light"] .mt-f select,html[data-theme="light"] .mt-f input,.light .mt-f select,.light .mt-f input{border-color:rgba(0,0,0,.2);background:rgba(0,0,0,.04)}
 html[data-theme="light"] .mt-c[aria-pressed="true"],.light .mt-c[aria-pressed="true"]{border-color:#0a84ff;background:rgba(10,132,255,.12);box-shadow:0 0 0 2px rgba(10,132,255,.2) inset}
 @media (max-width:350px){.mt-chips{grid-template-columns:1fr 1fr}.mt-c{padding:8px 10px}.mt-c b{font-size:16px}.mt-box{grid-template-columns:1fr}}
+/* 9 Dec 2026: the "Eaten: now · Change time" button in Log meal and in the photo sheet had no styles at all (the rules in
+   meal-sheet.css were written for the label it replaced on Oct 28), so it showed as small run-together text that did not look
+   like a button. Now one full-width glass row: clock, when it was eaten, and "Change time" as a pill at the end. */
+.lm-tw{display:flex;flex-direction:column;gap:10px;margin:10px 0}
+html:root body .lm-tw button.lm-time-b{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;margin:0;padding:8px 10px 8px 14px;box-sizing:border-box;border-radius:16px;
+  border:1.5px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:inherit;font:700 17px/1.25 -apple-system,system-ui,sans-serif;text-align:left;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation}
+html:root body .lm-tw button.lm-time-b svg{width:22px;height:22px;flex:none;opacity:.85}
+html:root body .lm-tw button.lm-time-b .lm-time-l{flex:1 1 auto;min-width:0;overflow-wrap:break-word}
+html:root body .lm-tw button.lm-time-b .lm-time-c{flex:none;padding:8px 12px;border-radius:999px;background:rgba(126,240,255,.16);border:1px solid rgba(126,240,255,.4);font:700 14px/1.1 -apple-system,system-ui,sans-serif;white-space:nowrap}
+html:root body .lm-tw button.lm-time-b.set{border-color:rgba(120,230,150,.55);background:rgba(120,230,150,.12)}
+html:root body .lm-tw button.lm-time-b:focus-visible{outline:3px solid var(--acc,#7ef0ff);outline-offset:2px}
+html[data-theme="light"] .lm-tw button.lm-time-b,.light .lm-tw button.lm-time-b{border-color:rgba(0,0,0,.18);background:rgba(0,0,0,.04)}
+@media (max-width:350px){html:root body .lm-tw button.lm-time-b{font-size:16px;padding-left:10px;gap:8px}html:root body .lm-tw button.lm-time-b .lm-time-c{padding:8px 9px;font-size:13px}}
+/* 9 Dec 2026: "Enter my whole day" in Log meal (meal-day.js buttonHTML): one big glass row that opens the My day page */
+html:root body button.md-open{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;margin:12px 0 4px;padding:10px 16px;box-sizing:border-box;border-radius:18px;
+  border:1.5px solid rgba(126,240,255,.45);background:rgba(126,240,255,.12);color:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+html:root body button.md-open .md-open-t{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+html:root body button.md-open b{font:700 18px/1.2 -apple-system,system-ui,sans-serif}
+html:root body button.md-open small{font:600 15px/1.25 -apple-system,system-ui,sans-serif;opacity:.78}
+html:root body button.md-open .md-open-a{flex:none;font-size:28px;line-height:1;opacity:.8}
+html:root body button.md-open:focus-visible{outline:3px solid var(--acc,#7ef0ff);outline-offset:2px}
+html[data-theme="light"] button.md-open,.light button.md-open{border-color:rgba(10,132,255,.45);background:rgba(10,132,255,.08)}

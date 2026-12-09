@@ -12,6 +12,7 @@ STATIC.push("install-replay.js", "install-replay.css"); /* Nov 23 2026 Add to Ho
 STATIC.push("store-page.js", "store-page.css", "store/shot-1.webp", "store/shot-chat.webp", "store/shot-foryou.webp", "store/shot-circle.webp", "store/shot-studio.webp", "store/shot-mirror.webp", "store/shot-home.webp"); /* Nov 23 2026 store-style first page */
 STATIC.push("door-return.js", "door-mode.js", "home-doors.js", "home-back.js", "sleep-door.js", "water-door.js", "pmos-door.js", "camera-door.js", "door-live.js", "public-link.js"); /* 4 Dec 2026 focused doors: Studio as its own home-screen app, back to it after sign-in */
 STATIC.push("lowi-design.css", "lowi-design.js"); /* 4 Dec 2026 shared design system for every door (DESIGN_SYSTEM.md) */
+STATIC.push("meal-day.js"); /* 9 Dec 2026 "My day": a whole day of meals in the evening, no photo */
 STATIC.push("review-ask.js", "review-ask.css", "review-voice/en.mp3", "review-voice/de.mp3", "review-voice/es.mp3"); /* Nov 23 2026 review ask */
 STATIC.push("last-seen.js"); /* Nov 23 2026 when everyone was last online (People list): own line */
 STATIC.push("store-ready.js", "privacy.html", "impressum.html"); /* Nov 3 App Store prep: AI consent, privacy policy + support page */

@@ -23096,7 +23096,15 @@ window.LowiVitalsBridge = {
   /* Oct 23 (E-man: "I don't care about a breakfast or a dinner, I care about food or snack"): Log meal has Meal / Snack. Older
      breakfast / lunch / dinner logs read as Meal everywhere (kind). */
   kind(sl){sl=String(sl||"");return sl==="snack"?"snack":/^(meal|breakfast|lunch|dinner)$/.test(sl)?"meal":"";},
-  mealDup(data){data=data||{};const day=today(),code=String(data.code||"").trim(),k=this.mealKey(data.t),sl=this.kind(data.slot),at=+data.ts||Date.now();
+  /* 9 Dec 2026 (a user who enters her whole day in the evening: "sometimes saving the meal time does not work"): the 3 hour rule
+     compared the clock, not the time she picked. Soup logged for dinner just now, then the same soup entered for lunch at 12:30,
+     was refused as "already logged". mealAt = the time this meal will be logged at (logMeal reads the same LowiMealCtx), and the
+     day it is compared with is the day it was eaten on.
+     Second bug, same day: a time picked in Log meal and then left (sheet closed, nothing saved) stayed for an hour and the next
+     barcode "Ate it, log it" was quietly put at that old time. No time chooser leads to a barcode log, so a barcode meal never
+     takes a picked 'when' time (logMeal below, the same rule); it is left for the meal it was picked for. */
+  mealAt(data){let at=+(data&&data.ts)||0;try{const mc=window.LowiMealCtx,now=Date.now();if(mc&&(mc.from==="gap"&&now-mc.at<20*60000||mc.from==="when"&&now-mc.at<60*60000&&!(data&&data.via==="barcode"))){const a=+mc.ateAt;if(a&&a<now&&(mc.from==="when"?now-a<=7*864e5+60000:now-a<18*3600000&&new Date(a).toDateString()===new Date(now).toDateString()))at=a;}}catch(e){}return at||Date.now();},
+  mealDup(data){data=data||{};const code=String(data.code||"").trim(),k=this.mealKey(data.t),sl=this.kind(data.slot),at=this.mealAt(data),day=(()=>{const q=new Date(at),z=n=>(n<10?"0":"")+n;return q.toDateString()!==new Date().toDateString()?q.getFullYear()+"-"+z(q.getMonth()+1)+"-"+z(q.getDate()):today();})();
     /* meal slots (Oct 19): the same food as a snack and as a meal today is not a duplicate; a log without a slot still blocks. Oct 23, Meal / Snack only: the same food as a meal again 3 h or more later (Paprika at noon, again in the evening) is a new meal; within 3 h it is the same one (edit it to add more). */
     return S.logs.find(l=>l.day===day&&(!sl||!l.slot||this.kind(l.slot)===sl)&&!(sl&&l.slot&&+l.ts&&Math.abs(at-+l.ts)>=108e5)&&((code&&String(l.code||"")===code)||(k&&this.mealKey(l.t)===k)))||null;},
   /* the Log meal slot: breakfast | lunch | dinner | snack, from the log itself or the slot picked in Log meal in the last 10 minutes (Scan and Snap log through here) */
@@ -23119,7 +23127,7 @@ window.LowiVitalsBridge = {
     /* a typed/photo meal gets the app's own verdict when analyseMeal knows the foods; unknown foods stay unknown (no guess) */
     if(!data.lvl&&(data.r==null||data.r==="")&&data.via!=="barcode"&&data.t&&typeof analyseMeal==="function")try{const a=analyseMeal(String(data.t),{trig:S.trig||[]});if(a&&a.ok){lvl=a.lvl||"";rr=a.r||rr;}}catch(e){}
     /* Oct 19 food paths: a meal logged right after Gap "I ate earlier" keeps the time picked there (same day, within 18 h), once */
-    let mts=Date.now(),ateSet=0;try{const mc=window.LowiMealCtx;if(mc&&(mc.from==="gap"&&Date.now()-mc.at<20*60000||mc.from==="when"&&Date.now()-mc.at<60*60000)){const at=+mc.ateAt;if(at&&at<mts&&(mc.from==="when"?mts-at<=7*864e5+60000:mts-at<18*3600000&&new Date(at).toDateString()===new Date(mts).toDateString())){mts=at;ateSet=1;}window.LowiMealCtx=null;}}catch(e){}/* Oct 28 (Antje, ~70): a time picked in the meal time chooser (meal-time.js, from "when") holds for an hour and may be any of the last 7 days ("Gestern Abend"); the meal goes on the day it was eaten */
+    let mts=Date.now(),ateSet=0;try{const mc=window.LowiMealCtx;if(mc&&(mc.from==="gap"&&Date.now()-mc.at<20*60000||mc.from==="when"&&Date.now()-mc.at<60*60000&&data.via!=="barcode")){const at=+mc.ateAt;if(at&&at<mts&&(mc.from==="when"?mts-at<=7*864e5+60000:mts-at<18*3600000&&new Date(at).toDateString()===new Date(mts).toDateString())){mts=at;ateSet=1;}window.LowiMealCtx=null;}}catch(e){}/* Oct 28 (Antje, ~70): a time picked in the meal time chooser (meal-time.js, from "when") holds for an hour and may be any of the last 7 days ("Gestern Abend"); the meal goes on the day it was eaten */
     const mday=(()=>{const q=new Date(mts),z=n=>(n<10?"0":"")+n;return ateSet&&q.toDateString()!==new Date().toDateString()?q.getFullYear()+"-"+z(q.getMonth()+1)+"-"+z(q.getDate()):today();})();/* Oct 21 Scan/Fuel/Gap: Log meal's "When did you eat?" chips (from "when") backdate like the Gap path did; ateSet = eating time known */
     const n=S.logs.filter(l=>l.day===today()).length,log={id:data.id,eventId:id,ts:mts,day:mday,t:data.t,macros:data.macros,photo:data.photo||"",via:data.via||"spirit",r:rr,e:"",lvl};if(data.est)log.est=data.est;
     /* Oct 22 (Seven): the full estimate a photo meal received (dish, foods, nutrition, spike, note) stays with the meal; its photo lives on this device (meal-journal.js) */
@@ -23686,6 +23694,7 @@ window.addEventListener("load",function(){setTimeout(function(){again(0);},2500)
 <script src="sleep-door.js?v=20261209-080127"></script>
 <script src="lowi-design.js?v=20261209-080127"></script>
 <script src="water-door.js?v=20261209-080127"></script>
+<script src="meal-day.js?v=20261209-080127"></script><!-- 9 Dec 2026: "My day", enter a whole day of meals in the evening, no photo (meal-day.js) -->
 <script src="camera-door.js?v=20261209-080127"></script>
 <script src="door-mode.js?v=20261209-080127"></script>
 <script src="home-back.js?v=20261209-080127"></script>

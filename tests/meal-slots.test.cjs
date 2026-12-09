@@ -88,7 +88,7 @@ test('the same food in another slot today is a new meal, not a duplicate', () =>
     assert.ok(m, 'mealDup found');
     const day = '2026-10-19';
     const kind = s => s === 'snack' ? 'snack' : /^(meal|breakfast|lunch|dinner)$/.test(String(s || '')) ? 'meal' : '';
-    const mk = logs => new Function('S', 'today', 'data', m[1] + m[2]).bind({ mealKey: t => String(t || '').trim().toLowerCase(), kind });
+    const mk = logs => new Function('S', 'today', 'data', m[1] + m[2]).bind({ mealKey: t => String(t || '').trim().toLowerCase(), kind, mealAt: d => +(d && d.ts) || Date.now() }); /* 9 Dec 2026: mealDup asks mealAt for the time the meal is logged at (a picked time counts, tests/meal-day.test.cjs) */
     const now = Date.now(), H = 3600000;
     const S = { logs: [{ day, t: 'Paprika', slot: 'snack', ts: now - H }, { day, t: 'Toast' }, { day, t: 'Oats', slot: 'breakfast', ts: now - 5 * H }, { day, t: 'Rice', slot: 'meal', ts: now - H }] };
     const dup = d => mk()(S, () => day, d);

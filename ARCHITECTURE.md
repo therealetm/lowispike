@@ -85,6 +85,7 @@ Most legacy modules are IIFEs or ordered script blocks inside `index.html`. Sear
 | `LowiFast`, `LOWI_FAST`, `LowiFastStop` | Fasting state, card, start/stop flow, and end-fast reward sheet. |
 | `LowiHome` | Home layout helpers. |
 | `LowiF2` | Post-fast “what did you eat?” continuation and `lowi:meal-logged`. |
+| `LowiMealDay` (`meal-day.js`, 9 Dec 2026) | "My day": a full page to enter today's or yesterday's meals with a time of day, no photo; logs/edits/deletes through `LowiVitalsBridge`, offers one explicit Gap tap. Pure helpers exported for `tests/meal-day.test.cjs`. |
 | `LowiF3`, `LowiF3B` | Six-part Daily Quest board and Home narration/compaction. |
 | `LowiE1` | End-of-day ritual and once-daily closing reward. |
 | `LowiN1` | In-app nudges and reminder settings. Navigation-driven companion speech is forbidden even though this older nudge system exists. |

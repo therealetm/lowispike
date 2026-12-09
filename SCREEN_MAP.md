@@ -146,6 +146,8 @@ Only the top active modal owns focus. Escape/back and a reachable close control 
 
 Active fast → user ends fast → `LowiFastStop` reward/result → `LowiF2` asks for meal → photo/barcode/text analysis → log with stable event ID → canonical XP award once → Daily Quest updates → herb water care effect.
 
+**My day (9 Dec 2026, `meal-day.js`):** Log meal > "Enter my whole day" (any `[data-md-open]`, `LowiMealDay.open()`) → full page in the design shell (`#mdPage`, Back = the universal round button): Today | Yesterday, the day's meals in the order eaten (tap one to change its name or time, or delete it), "What did you eat?" + "When?" (Breakfast 08:00, Lunch 12:30, Afternoon 15:30, Dinner 19:00, Exact time) + Save meal; the page stays open for the next meal. Under it the Gap card: "Start Gap at 19:00" or "Update my Gap" (one explicit tap; eating never moves the Gap by itself). Logs through `LowiVitalsBridge.logMeal/editMeal/deleteMeal`.
+
 ### Product scan
 
 Open Scan → choose Barcode → camera/photo/manual input → decode/lookup → evidence/result sheet → catch/report if applicable → stable scan completion → vitamin sparkle and any XP once.

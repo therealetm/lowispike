@@ -16,7 +16,8 @@ const cme = read('community-me.js'), cmeCss = read('community-me.css'), bloom = 
 
 test('Körperklang opens in place from Settings, not by jumping to Home and waiting', () => {
     assert.ok(/const HOME_FIRST = \['gift', 'myday'\];/.test(cme), 'worldSound and vr no longer go to Home first');
-    assert.ok(/if \(id === 'worldSound'\) \{ const A = root\.LowiWorldAudio; if \(A && typeof A\.open === 'function'\) \{ A\.open\(\); return; \} \}/.test(cme));
+    /* 9 Dec 2026: still no jump to Home; Settings (a page now) steps aside and comes back when the Body sound page closes */
+    assert.ok(/if \(id === 'worldSound'\) \{ const A = root\.LowiWorldAudio; if \(A && typeof A\.open === 'function'\) \{ leave\(id\); A\.open\(\); return; \} \}/.test(cme));
     assert.ok(/if \(id === 'worldSound'\) return !!\(root\.LowiWorldAudio && typeof root\.LowiWorldAudio\.open === 'function'\);/.test(cme), 'the row does not need Home\'s hidden button');
     assert.ok(/aria-haspopup="dialog"/.test(cme), 'the row says it opens a sheet');
 });

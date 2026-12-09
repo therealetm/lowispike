@@ -667,7 +667,7 @@ Deno.serve(async (req) => {
     if (body.action === "list") {
       if (w.level === "owner" || w.level === "member") buildSoon();   // new videos / PDFs get indexed in the background
       const s = await sources(w.level === "owner");
-      return out(req, 200, { ok: true, level: w.level, tx: s.tx, pdf: s.pdf });
+      return out(req, 200, { ok: true, level: w.level, tx: s.tx, pdf: s.pdf, can: ["rename"] });   // can: what this server version offers, so the page shows Rename only when it works
     }
     if (w.level === "out") return out(req, 401, { error: "sign_in" });
     if (w.level === "none") return out(req, 403, { error: "members_only" });
@@ -726,6 +726,15 @@ Deno.serve(async (req) => {
       // its index rows (their chunks go with them) and its picked fields, so Misty stops using it
       try { await db("knowledge_items?key=like." + encodeURIComponent("pdf:" + id.slice(4) + "#*"), { method: "DELETE", prefer: "return=minimal" }); await db("knowledge_fields?sid=eq." + encodeURIComponent(id), { method: "DELETE", prefer: "return=minimal" }); } catch (e) { console.error("remove index", String(e).slice(0, 160)); }
       return out(req, 200, { ok: true });
+    }
+    // 9 Dec 2026 (Emmanuel: "make it organized"): the owner gives a PDF a clearer name. Video sources keep the name of their
+    // transcription job (the queue is only read here). Answers name the PDF by its new title from the next question on.
+    if (body.action === "rename") {
+      const title = clip(body.title, 200).trim();
+      if (!id.startsWith("pdf:") || !UUID.test(id.slice(4)) || !title) return out(req, 400, { error: "bad_request" });
+      const r = await db("knowledge_docs?id=eq." + id.slice(4), { method: "PATCH", body: { title } });
+      if (!r || !r.length) return out(req, 404, { error: "not_found" });
+      return out(req, 200, { ok: true, title });
     }
     if (body.action === "hide") {   // only Knowledge's own list: the transcripts stay in Words from a video
       if (!id.startsWith("tx:") || !UUID.test(id.slice(3))) return out(req, 400, { error: "bad_request" });

@@ -138,3 +138,14 @@ Emmanuel: "this section, which we're going to have to clean up because I feel li
 - **User-visible outcome:** the review card gets its Listen button back, speaking the new words (`SAY` in `review-ask.js`, EN/DE/ES) in the tutorial's voices.
 - **Why it is off:** the files in `review-voice/` speak the old ask ("what could be better"), which made a member write a private complaint as her public review.
 - **Acceptance:** three new files, the button back on the card, `tests/review-ask.test.cjs` updated; never the device voice.
+
+## LS-KNOWLEDGE-RENAME — Deploy "rename a PDF" for Studio > Knowledge (9 Dec 2026)
+
+- **Status:** code ready, ships with the next server update (see LS-STUDIO-LOCK-SERVER: server deploys wait for the owner's go)
+- **Depends on:** LS-STUDIO-LOCK-SERVER (one deploy for all)
+- **User-visible outcome:** in Studio > Knowledge the owner's PDF rows get a Rename button (today it is not shown, because the live server does not offer it yet).
+- **Files in scope:** `supabase/functions/knowledge/index.ts` (new owner-only action `rename` for `pdf:` ids; the list answer carries `can: ["rename"]`). No SQL.
+- **Explicitly out of scope:** renaming video sources (their name is the transcription job's; the queue is only read by this function).
+- **Acceptance:** after the deploy the owner sees Rename on a PDF row, saves a new name, and the list and Misty's source lines show it.
+- **Evidence required:** the deploy log (`HTTP 20x` for `knowledge`), one rename on the live site.
+- **Rollback:** deploy the previous `knowledge` function; the page hides Rename again by itself.

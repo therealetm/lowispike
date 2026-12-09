@@ -23,7 +23,7 @@ test('the Studio has a 4th tab, Knowledge, after Profile, and it never touches t
   assert.doesNotMatch(j + fn, /functions\/v1\/lowi-ai/);
 });
 test('access: list is open (no text), text / download / chat members only, add / delete / hide owner only', () => {
-  assert.match(fn, /if \(body\.action === "list"\) \{[^]*?return out\(req, 200, \{ ok: true, level: w\.level, tx: s\.tx, pdf: s\.pdf \}\);/);
+  assert.match(fn, /if \(body\.action === "list"\) \{[^]*?return out\(req, 200, \{ ok: true, level: w\.level, tx: s\.tx, pdf: s\.pdf, can: \["rename"\] \}\);/);   // 9 Dec 2026: the list also says what the server offers (rename), still no text
   const after = fn.slice(fn.indexOf('if (w.level === "out") return out(req, 401'));
   assert.ok(after.indexOf('if (w.level === "none") return out(req, 403, { error: "members_only" });') < after.indexOf('body.action === "text"'));
   assert.ok(after.indexOf('body.action === "ask"') < after.indexOf('if (w.level !== "owner") return out(req, 403, { error: "owner_only" });'));

@@ -397,8 +397,15 @@
         closeSheet();
         sheet = D.createElement('div'); sheet.className = 'tol-sh'; sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true');
         sheet.innerHTML = '<div class="tol-shc"><button type="button" class="tol-shx" data-sh="close" aria-label="' + esc(tr('back')) + '">' + IC.back + '</button>' + html + '</div>';
-        sheet.addEventListener('click', e => { if (e.target === sheet || e.target.closest('[data-sh="close"]')) { closeSheet(); return; } onClick && onClick(e); });
-        ov.appendChild(sheet);
+        sheet.addEventListener('click', e => { if (e.target.closest('[data-sh="close"]')) { closeSheet(); return; } onClick && onClick(e); });
+        /* 9 Dec 2026 (LS-NO-POPUPS-3): the sheet is a full page (sheet-page.css), no backdrop to tap. Inside Circle the tree sits in
+           the Community page's layers, which kept Community's top bar over it: there the page goes on the body (tol-ov keeps the
+           tree's colours and fields) and leaves with the tree. */
+        if (inline) {
+            sheet.classList.add('tol-ov', 'tol-shb'); D.body.appendChild(sheet);
+            const host = ov, me = sheet;
+            try { const mo = new MutationObserver(() => { if (sheet !== me) mo.disconnect(); else if (!host.isConnected || ov !== host) { mo.disconnect(); closeSheet(); } }); mo.observe(D.body, { childList: true, subtree: true }); } catch (e) { }
+        } else ov.appendChild(sheet);
         /* no autofocus: on a phone it would pop the keyboard up at once and hide the round Back button (bottom-close.js steps away) */
         try { sheet.querySelector('.tol-shc').setAttribute('tabindex', '-1'); sheet.querySelector('.tol-shc').focus({ preventScroll: true }); } catch (e) { }
         return sheet;

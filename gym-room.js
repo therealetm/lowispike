@@ -17,7 +17,7 @@
     const S = {
         title: ['Gym', 'Fitnessraum', 'Gimnasio'], week: ['Today', 'Heute', 'Hoy'], min: ['min', 'Min', 'min'], streak: ['days in a row', 'Tage am Stück', 'días seguidos'],
         tap: ['Tap a machine to start', 'Tipp auf ein Gerät, um zu starten', 'Toca una máquina para empezar'], howLong: ['How long?', 'Wie lange?', '¿Cuánto tiempo?'],
-        start: ['Start', 'Starten', 'Empezar'], close: ['Close', 'Schließen', 'Cerrar'], cam: ['Uses your camera. Nothing is recorded.', 'Nutzt deine Kamera. Nichts wird aufgenommen.', 'Usa tu cámara. No se graba nada.'],
+        start: ['Start', 'Starten', 'Empezar'], close: ['Close', 'Schließen', 'Cerrar'], back: ['Back', 'Zurück', 'Atrás'], cam: ['Uses your camera. Nothing is recorded.', 'Nutzt deine Kamera. Nichts wird aufgenommen.', 'Usa tu cámara. No se graba nada.'],
         ate: ['Just ate? Move 10 minutes now', 'Gerade gegessen? Jetzt 10 Minuten bewegen', '¿Acabas de comer? Muévete 10 minutos'], ateGo: ['Go', 'Los', 'Vamos'], isNew: ['New', 'Neu', 'Nuevo'],
         mirror: ['Mirror', 'Spiegel', 'Espejo'], mirrorN: ['Mirror mode', 'Spiegel-Modus', 'Modo espejo'], mirrorS: ['Copy the moves in the mirror. Your coach counts with you.', 'Mach die Bewegungen im Spiegel nach. Dein Coach zählt mit.', 'Copia los movimientos en el espejo. Tu coach cuenta contigo.'],
         desk: ['Chair', 'Stuhl', 'Silla'], deskS: ['Sit on your chair. No equipment. Best right after a meal.', 'Auf deinem Stuhl. Ohne Geräte. Am besten direkt nach dem Essen.', 'En tu silla. Sin material. Mejor justo después de comer.'],
@@ -85,7 +85,7 @@
         const c = ctxCache || {}, cam = k === 'mirror' || k === 'hinge';
         const name = k === 'mirror' ? t('mirrorN') : k === 'hinge' ? t('hingeN') : (c.name ? tr(c.name(k)) : k);
         return '<div class="gy-card" role="dialog" aria-modal="true" aria-label="' + esc(name) + '"><div class="gy-cin">' +
-            '<button type="button" class="gy-x" data-gym="x" aria-label="' + esc(t('close')) + '">✕</button>' +
+            '<button type="button" class="gy-x" data-gym="x" aria-label="' + esc(t('back')) + '">‹</button>' +
             '<div class="gy-cart">' + ART[k]() + '</div><h3>' + esc(name) + '</h3><p>' + esc(t(k + 'S')) + '</p>' +
             (cam ? '<p class="gy-camn">📷 ' + esc(t('cam')) + '</p><button type="button" class="gy-go" data-mm="' + (k === 'hinge' ? 'hinge' : 'open') + '">▶ ' + esc(t('start')) + '</button>'
                 : '<p class="gy-q">' + esc(t('howLong')) + '</p><div class="gy-mins">' + MIN.map(n => '<button type="button" class="gy-m' + (n === mins ? ' on' : '') + '" data-gym="min" data-n="' + n + '" aria-pressed="' + (n === mins) + '"><b>' + n + '</b><small>' + esc(t('min')) + '</small></button>').join('') + '</div>' +
@@ -115,7 +115,7 @@
     function openDrawer(k) {
         closeCard(); const src = D.querySelector('#mv-screen .gy-dr[data-dr="' + k + '"]'); if (!src) return; drawer = k;
         const scr = D.getElementById('mv-screen');
-        (scr || D.body).insertAdjacentHTML('beforeend', '<div class="gy-card gy-drawer" role="dialog" aria-modal="true" aria-label="' + esc(t(k)) + '"><div class="gy-cin"><button type="button" class="gy-x" data-gym="x" aria-label="' + esc(t('close')) + '">✕</button><div class="gy-cart sm">' + SH[k]() + '</div><h3>' + esc(t(k)) + '</h3><p>' + esc(t(k + 'S')) + '</p><div class="gy-dbody"></div></div></div>');
+        (scr || D.body).insertAdjacentHTML('beforeend', '<div class="gy-card gy-drawer" role="dialog" aria-modal="true" aria-label="' + esc(t(k)) + '"><div class="gy-cin"><button type="button" class="gy-x" data-gym="x" aria-label="' + esc(t('back')) + '">‹</button><div class="gy-cart sm">' + SH[k]() + '</div><h3>' + esc(t(k)) + '</h3><p>' + esc(t(k + 'S')) + '</p><div class="gy-dbody"></div></div></div>');
         const body = D.querySelector('.gy-drawer .gy-dbody'); while (src.firstChild) body.appendChild(src.firstChild); body.dataset.k = k;
     }
     /* after the Move screen draws again (a step count, a gear tick), the open card shows the new content */
@@ -126,7 +126,7 @@
     function sfx(n) { try { if (W.LowiSFX && W.LowiSFX.play) W.LowiSFX.play(n); } catch (e) { } }
     D.addEventListener('click', e => {
         const card = e.target.closest && e.target.closest('.gy-card');
-        if (card && e.target === card) { closeCard(); return; }
+        /* 9 Dec 2026 (LS-NO-POPUPS-3): the card is a full page now (sheet-page.css): no backdrop to tap; Back, Escape and the phone's Back close it */
         if (card && e.target.closest('[data-mv="quick"],[data-mm]')) { setTimeout(closeCard, 0); return; }
         const b = e.target.closest && e.target.closest('[data-gym]'); if (!b) return;
         const a = b.dataset.gym;

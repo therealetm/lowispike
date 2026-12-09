@@ -159,18 +159,26 @@
 
   /* Secret Santa: the santa/ page in a frame from under the bar to the bottom; it goes away with any other tab or when Circle closes */
   const santaBadge = () => { try { return +(localStorage.getItem('santa.badge') || 0) > 0 ? 1 : 0; } catch (e) { return 0; } };
-  let santaEl = null;
+  /* 9 Dec 2026 (LS-NO-POPUPS-3): a full page (sheet-page.css) with the round Back top left: Back, Escape and the phone's Back return
+     to the Circle tab it was opened from */
+  let santaEl = null, santaFrom = 'billard';
   function santaPane(on) {
     H.classList.toggle('csp-santa', !!on);
     if (on && !santaEl) {
       santaEl = D.createElement('div'); santaEl.id = 'cspSanta'; santaEl.className = 'csp-santa-pane';
+      santaEl.setAttribute('role', 'dialog'); santaEl.setAttribute('aria-modal', 'true'); santaEl.setAttribute('aria-label', L('Christmas', 'Weihnachten', 'Navidad'));
+      const b = D.createElement('button'); b.type = 'button'; b.className = 'csp-santa-back'; b.setAttribute('aria-label', L('Back', 'Zurück', 'Atrás'));
+      b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      b.addEventListener('click', santaBack);
       const f = D.createElement('iframe'); f.title = 'Secret Santa'; f.src = 'santa/?in=1&lang=' + ['en', 'de', 'es'][li()];
-      santaEl.appendChild(f); D.body.appendChild(santaEl);
+      santaEl.appendChild(b); santaEl.appendChild(f); D.body.appendChild(santaEl);
     } else if (!on && santaEl) { santaEl.remove(); santaEl = null; }
   }
+  function santaBack() { if (!santaEl) return; const to = santaFrom && santaFrom !== 'santa' ? santaFrom : 'billard'; select(GAMES.some(g => g.id === to && !g.off) ? to : 'billard'); if (cur === 'santa') { cur = 'billard'; sync(); } }
+  D.addEventListener('keydown', e => { if (e.key !== 'Escape' || !santaEl || e.defaultPrevented) return; const m = e.target && e.target.closest ? e.target.closest('[aria-modal="true"]') : null; if (m && m !== santaEl) return; e.preventDefault(); santaBack(); });
   function select(id) {
     const g = GAMES.find(x => x.id === id); if (!g) return;
-    if (g.santa) { try { if (rankOn() || treeOn()) W.LowiRoomsUI.setTab(false); if (tab() === 'shelf') go('foryou'); } catch (e) { } cur = 'santa'; sync(); const b = D.getElementById('cspBar'); if (b) { b.dataset.k = ''; ensureBar(); } return; }
+    if (g.santa) { if (cur !== 'santa') santaFrom = cur; try { if (rankOn() || treeOn()) W.LowiRoomsUI.setTab(false); if (tab() === 'shelf') go('foryou'); } catch (e) { } cur = 'santa'; sync(); const b = D.getElementById('cspBar'); if (b) { b.dataset.k = ''; ensureBar(); } return; }
     if (g.rank) { try { if (tab() === 'shelf') go('foryou'); W.LowiRoomsUI && W.LowiRoomsUI.showView('rank'); } catch (e) { console.error(e); } cur = 'rank'; sync(); return; }
     if (g.view2) { try { if (tab() === 'shelf') go('foryou'); W.LowiRoomsUI && W.LowiRoomsUI.showView(g.view2); } catch (e) { console.error(e); } cur = id; sync(); return; }
     if (g.panel && W.LowiKitchen && W.LowiKitchen.openChallenge) { W.LowiKitchen.openChallenge(); return; }

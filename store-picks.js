@@ -414,7 +414,7 @@
             (ls.length ? '<ul class="stp-cart-list">' + ls.map(row).join('') + '</ul>' : '<p class="stp-snack-none">' + esc(T('Your cart is empty. Tap + on a product, or add something below.', 'Dein Warenkorb ist leer. Tipp bei einem Produkt auf + oder füg unten etwas hinzu.', 'Tu carrito está vacío. Toca + en un producto o añade algo abajo.')) + '</p>') +
             cartAddForm() + totalHTML + '</div>' + acts +
             '<div class="stp-foot"><button type="button" class="stp-pill" data-stp="qv-close">' + esc(T('‹ Back to list', '‹ Zurück zur Liste', '‹ Volver a la lista')) + '</button>' +
-            '<button type="button" class="stp-orb stp-close" data-stp="qv-close" aria-label="' + esc(T('Close cart', 'Warenkorb schließen', 'Cerrar carrito')) + '">' + ic.x + '</button></div></div>';
+            '<button type="button" class="stp-orb stp-close" data-stp="qv-close" aria-label="' + esc(T('Back', 'Zurück', 'Atrás')) + '">' + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>' + '</button></div></div>';   /* 9 Dec 2026 (LS-NO-POPUPS-3): a page, its close is Back */
     }
     let cartOpen = false;
     function openCart() {
@@ -703,7 +703,7 @@
                 'Orientación general a partir de la etiqueta, no consejo médico. Tu azúcar en sangre puede reaccionar distinto; consulta tus límites con tu médico.')) + '</p></div>' +
             (shelf() ? '<button type="button" class="stp-go stp-kit-qv" data-stp-kit-qv="' + esc(p.n) + '">' + esc(T('+ Cart', '+ Warenkorb', '+ Carrito')) + '</button>' : '') +
             '<div class="stp-foot"><button type="button" class="stp-pill" data-stp="qv-close">' + esc(T('‹ Back to list', '‹ Zurück zur Liste', '‹ Volver a la lista')) + '</button>' +
-            '<button type="button" class="stp-orb stp-close" data-stp="qv-close" aria-label="' + esc(T('Close product', 'Produkt schließen', 'Cerrar producto')) + '">' + ic.x + '</button></div></div>';
+            '<button type="button" class="stp-orb stp-close" data-stp="qv-close" aria-label="' + esc(T('Back', 'Zurück', 'Atrás')) + '">' + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>' + '</button></div></div>';   /* 9 Dec 2026 (LS-NO-POPUPS-3): a page, its close is Back */
     }
     /* Oct 24: "+ Cart" on a product card puts it on the shopping list, to buy later (Oct 26: the Supermarket's Cart shows it) */
     function qvCart(t) {

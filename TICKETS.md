@@ -200,7 +200,7 @@ Emmanuel: "this section, which we're going to have to clean up because I feel li
 
 ## LS-NO-POPUPS-3 — Smaller overlays found in the sweep (9 Dec 2026)
 
-- **Status:** proposed
+- **Status:** done 9 Dec 2026 (DECISIONS.md "9 Dec 2026: the smaller overlays are pages too"; walked at 390x844 and 320x568)
 - **Still a sheet or card (file: class):** the gym room's cards and drawer (`gym-room.js` `.gy-card`, `.gy-drawer`), the life tree's sheet (`life-tree.js` `.tol-sh`), the Santa pane in Circle (`circle-games.js` `.csp-santa-pane`), the install guide card (`install-guide.js` `.ig-ovcard`), Shop's quick views of the cart and a product (`store-picks.js` `qv`, only reachable when the kitchen is missing).
 - **Phone Back in the Studio:** the Studio's sheets close on Back and Escape; the phone's Back there follows the Studio's own history (#view), not these three pages.
 - **Approach:** the same page look in `sheet-page.css`, Back relabelled, Escape stepping back; walk each journey in the browser.

@@ -150,3 +150,48 @@ html:root:root:root body .cr-ov:not(.cr-ov-inv) .r2-pback-row { display: none !i
 /* LS-NO-POPUPS-2 (9 Dec 2026): gap-view.css sets the Start button to position:static,
    so its sheen (.btn.primary::after) painted across the whole page. Keep it inside the button. */
 html:root:root:root body .gv-ov .gv-ctl .fst-go { position: relative; overflow: hidden; }
+
+/* ---------- LS-NO-POPUPS-3 (9 Dec 2026): the last smaller overlays are pages too ----------
+   The gym room's machine cards and drawers (gym-room.js .gy-card, .gy-drawer), the life tree's inner sheets (life-tree.js .tol-sh),
+   the Christmas tab in Circle (circle-games.js .csp-santa-pane), the install guide (install-guide.js .ig-ov) and Shop's quick views of
+   the cart and a product (store-picks.js .stp-qv). Full screen in the same dark glass page shell: no dimmed backdrop, no blur, no
+   rounded card, no slide; one column of at most 520 px. Their close is a Back (relabelled in each module), drawn as the round back top
+   left (bottom-close.js takes it; where that button never shows, as in the sign-in gate, their own button sits in the same spot).
+   Back, Escape and the phone's Back step back to where you were. */
+html:root:root:root body :is(.gy-card, .tol-sh, .ig-ov, .stp-qv, .csp-santa-pane) {
+  position: fixed !important; inset: 0 !important; display: flex !important; align-items: stretch !important; justify-content: center !important; padding: 0 !important;
+  border: 0 !important; border-radius: 0 !important; box-shadow: none !important; color: var(--ld-ink, #fff); color-scheme: dark; animation: none !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  background: var(--ld-bg, #040a18) radial-gradient(120% 50% at 50% -12%, rgba(143, 231, 255, .18), transparent 70%) !important; }
+html:root:root:root body .tol-sh { z-index: 2147482000 !important; }
+html:root:root:root body .stp-qv { position: absolute !important; z-index: 7 !important; opacity: 1 !important; transition: none !important; }
+html:root:root:root body .csp-santa-pane { z-index: 2147482000 !important; display: block !important; }
+html:root:root:root body :is(.gy-card > .gy-cin, .tol-sh > .tol-shc, .ig-ov > .ig-ovcard, .stp-qv > .stp-qv-card) {
+  position: relative !important; width: 100% !important; max-width: none !important; height: 100% !important; max-height: none !important; margin: 0 !important;
+  border: 0 !important; border-radius: 0 !important; box-shadow: none !important; transform: none !important; transition: none !important; animation: none !important;
+  background: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; color: var(--ld-ink, #fff) !important;
+  overflow-y: auto !important; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; box-sizing: border-box !important;
+  padding: calc(env(safe-area-inset-top, 0px) + 66px) max(16px, calc((100% - 520px) / 2)) calc(env(safe-area-inset-bottom, 0px) + 28px) !important; }
+/* the life tree's game keeps its own night sky */
+html:root:root:root body .tol-sh.tol-gsh > .tol-shc { background: radial-gradient(90% 50% at 50% 12%, rgba(255, 214, 120, .16), rgba(255, 214, 120, 0) 70%) !important; }
+/* the install guide fills the page from the top, not centred at the bottom */
+html:root:root:root body .ig-ov > .ig-ovcard { display: flex !important; justify-content: flex-start !important; }
+html:root:root:root body .ig-ov .ig-ovcard h3 { margin-left: 0 !important; margin-right: 0 !important; }
+html[data-ui=light] body .ig-ov .ig-b { background: rgba(255, 255, 255, .1) !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16) !important; color: #fff !important; }
+/* Shop's quick view: its own scroll fills the page; the "Back to list" pill is the round Back now */
+html:root:root:root body .stp-qv > .stp-qv-card { display: flex !important; flex-direction: column !important; overflow: hidden !important; padding-left: 0 !important; padding-right: 0 !important; padding-bottom: env(safe-area-inset-bottom, 0px) !important; }
+html:root:root:root body .stp-qv > .stp-qv-card > * { width: 100%; max-width: 520px; margin-left: auto; margin-right: auto; box-sizing: border-box; }
+html:root:root:root body .stp-qv .stp-foot > .stp-pill[data-stp="qv-close"] { display: none !important; }
+/* the page's own close, drawn as the round back top left (bottom-close.js hides it and shows its own in the same spot) */
+html:root:root:root body :is(.gy-card .gy-x, .tol-sh .tol-shx, .ig-ov .ig-ovx, .stp-qv .stp-foot > .stp-close, .csp-santa-pane > .csp-santa-back) {
+  position: fixed !important; z-index: 6 !important; top: calc(env(safe-area-inset-top, 0px) + 10px) !important; left: calc(env(safe-area-inset-left, 0px) + 14px) !important; right: auto !important; bottom: auto !important;
+  width: 46px !important; height: 46px !important; display: grid !important; place-items: center; padding: 0 !important; margin: 0 !important; border-radius: 50% !important;
+  color: #fff !important; font: 400 30px/1 system-ui, -apple-system, sans-serif !important; background: rgba(10, 14, 22, .55) !important; border: 1.5px solid rgba(255, 255, 255, .42) !important;
+  box-shadow: none !important; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); cursor: pointer; }
+html:root:root:root body :is(.gy-card .gy-x, .tol-sh .tol-shx, .ig-ov .ig-ovx, .stp-qv .stp-foot > .stp-close, .csp-santa-pane > .csp-santa-back) svg { width: 22px; height: 22px; }
+html:root:root:root body :is(.gy-card .gy-x, .tol-sh .tol-shx, .ig-ov .ig-ovx, .stp-qv .stp-foot > .stp-close, .csp-santa-pane > .csp-santa-back):focus-visible { outline: 2px solid #8fe7ff; outline-offset: 3px; }
+/* the soft band under the Back button */
+html:root:root:root body :is(.gy-card, .tol-sh, .ig-ov, .stp-qv)::after { content: ""; position: absolute; z-index: 5; left: 0; right: 0; top: 0;
+  height: calc(env(safe-area-inset-top, 0px) + 58px); pointer-events: none; background: linear-gradient(180deg, var(--ld-bg, #040a18) 55%, transparent); }
+/* the Christmas page: Secret Santa's own page under the Back band */
+html:root:root:root body .csp-santa-pane > iframe { position: absolute; left: 0; right: 0; bottom: 0; top: calc(env(safe-area-inset-top, 0px) + 66px); width: 100%; height: auto; border: 0; }

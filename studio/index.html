@@ -1075,6 +1075,25 @@ body.kn-open #lowiHomeBack{display:none!important}
   /* 22 Nov 2026: Studio > Profile (studio/accounts.js) uses these */
   window.STUDIO = {lists: lists, t: t, L: L, esc: esc, $: $, cover: cover, fmtViews: fmtViews, hue: hue, EYE: EYE, toast: toast, dlg: dlg, dlgClose: dlgClose, ai: ai, tx: tx, render: render, sw: function () { return SW; }, tab: function () { return TAB; }, tok: tok, SBURL: SBURL, PUBKEY: PUBKEY, setTab: function (k) { TAB = k; render(); }, sb: function () { return SB; }, reloadAgents: function () { return loadPriv(); }};
   function fromHash() { var id = decodeURIComponent((location.hash || '').slice(1)); if (!id) { if (OPEN) close(true); return; } var inS = SW.some(function (x) { return x.id === id; }), inA = AG.some(function (x) { return x.id === id; }); if (!inS && !inA) return; if (TAB !== 'profile' || !inS) TAB = inS ? 'swipe' : 'agent'; render(); open(id, true); }
+  /* 9 Dec 2026 (LS-NO-POPUPS-3): the phone's Back closes the Studio's pages (the copy fallback #fb, the Swipe file library #vmLib, the
+     members page .ml-admin) before it moves the Studio's own history (#view). Each page that opens adds one history step; the
+     phone's Back takes it and closes the page on top; closing a page with its own Back, Done or Escape takes its step back quietly. */
+  (function () {
+    var SEL = '#fb.on, #vmLib, .ml-admin', pushed = 0, skip = 0;
+    function count() { return D.querySelectorAll(SEL).length; }
+    function check() {
+      var n = count();
+      while (pushed < n) { try { history.pushState({studioPg: pushed + 1}, '', location.href); } catch (e) { break; } pushed++; }
+      if (pushed > n) { var k = pushed - n; pushed = n; skip++; try { history.go(-k); } catch (e) { skip--; } }
+    }
+    function shut() { var l = D.querySelectorAll(SEL), el = l[l.length - 1]; if (!el) return; if (el.id === 'fb') el.classList.remove('on'); else el.remove(); }
+    try { new MutationObserver(check).observe(D.body, {childList: true, subtree: true, attributes: true, attributeFilter: ['class']}); } catch (e) {}
+    window.addEventListener('popstate', function (e) {
+      if (skip > 0) { skip--; e.stopImmediatePropagation(); return; }
+      if (pushed > 0) { e.stopImmediatePropagation(); pushed--; shut(); }
+    });
+    window.StudioPages = {open: function () { return pushed; }};
+  })();
   window.addEventListener('popstate', fromHash);
   window.StudioMemberReady = function () { var was = FULL; return loadDoc().then(loadFull).then(function () { if (DATA && FULL !== was) { rebuild(); render(); if (OPEN) open(OPEN.id, true); } }); };   /* 3 Dec 2026: member.js, after a payment or a free pass */
   window.StudioFull = function () { return FULL; };

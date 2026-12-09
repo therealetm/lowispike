@@ -98,7 +98,7 @@
     o_install: ['Install app', 'App installieren', 'Instalar app'], o_where: ['Show me where', 'Zeig mir wo', 'Muéstrame dónde'],
     o_safari: ['Open in Safari', 'In Safari öffnen', 'Abrir en Safari'], o_chrome: ['Open in Chrome', 'In Chrome öffnen', 'Abrir en Chrome'],
     o_signed: ['Copy sign-in & finish', 'Anmeldung kopieren & fertig', 'Copiar acceso y listo'], o_done: ['Got it', 'Alles klar', 'Entendido'],
-    o_later: ['Maybe later', 'Vielleicht später', 'Quizás luego'], o_close: ['Close', 'Schließen', 'Cerrar'],
+    o_later: ['Maybe later', 'Vielleicht später', 'Quizás luego'], o_close: ['Close', 'Schließen', 'Cerrar'], o_back: ['Back', 'Zurück', 'Atrás'],
     t_copied_s: ['Link copied. Paste it in Safari.', 'Link kopiert. Füg ihn in Safari ein.', 'Enlace copiado. Pégalo en Safari.'],
     t_copied_c: ['Link copied. Paste it in Chrome.', 'Link kopiert. Füg ihn in Chrome ein.', 'Enlace copiado. Pégalo en Chrome.'],
     t_noopen: ['Didn\'t open? Use the three dots, like in the video.', 'Nicht geöffnet? Nimm die drei Punkte, wie im Video.', '¿No se abrió? Usa los tres puntos, como en el vídeo.'],
@@ -306,7 +306,7 @@
     else if (ENV.device === 'ios' && ENV.browser === 'safari') pri = '<button type="button" class="ig-b' + (opts.signed ? '' : ' pri') + '" data-ig="where">' + T('o_where') + '</button>';
     const fin = opts.signed ? '<button type="button" class="ig-b pri" data-hof="go" data-ig="done">' + T('o_signed') + '</button>' : (pri ? '' : '<button type="button" class="ig-b pri" data-ig="done">' + T('o_done') + '</button>');
     const o = D.createElement('div'); o.id = 'igOv'; o.className = 'ig-ov'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-labelledby', 'igOvH'); o.setAttribute('data-noi18n', '');
-    o.innerHTML = '<div class="ig-ovcard"><button type="button" class="ig-ovx" data-ig="close" aria-label="' + T('o_close') + '">' + I.x + '</button>' +
+    o.innerHTML = '<div class="ig-ovcard"><button type="button" class="ig-ovx" data-ig="close" aria-label="' + T('o_back') + '">' + I.back + '</button>' +
       '<h3 id="igOvH">' + T('o_h') + '</h3><p class="ig-why">' + T(opts.signed ? 'o_whys' : 'o_why') + '</p>' + player({ dev, cls: 'ig-inov' }) +
       '<div class="ig-acts">' + pri + fin + '<button type="button" class="ig-link" data-ig="later">' + T('o_later') + '</button></div><div class="ig-toast" role="status"></div></div>';
     host().appendChild(o);

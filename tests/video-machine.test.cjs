@@ -28,13 +28,14 @@ test('the AI writes from the creator\'s style and the picked playlist; owner onl
   /* changed 1 Dec 2026: the bio is the text brain's brief (one pocket, the style, the texts you saved) */
   /* changed 2 Dec 2026: one path (fresh) with the examples taking turns and "never repeat" added when the brief has room */
   /* changed 9 Dec 2026 (one profile, DECISIONS.md "9 Dec 2026: the Studio is one profile"): the whole pool is kept too: each text is a remix of one example, taken in turn */ assert.match(js, /var pool0 = examples\(\), ex = pickEx\(pool0\), bio = W\.StudioAcc && StudioAcc\.brief \? StudioAcc\.brief\(pk0\)/);
-  assert.match(js, /: \{action: 'captions', bio: b2, examples: ex,/); assert.match(js, /return S\.ai\(pay\)/);
+  /* changed 9 Dec 2026 (the text writer, studio-ai/write.ts): the brief goes in its parts; bio stays for an older server */
+  assert.match(js, /: \{action: 'captions', mode: 'write', brief: P\.brief,[^\n]*\n\s+bio: b2, examples: ex,/); assert.match(js, /return S\.ai\(pay\)/);
   const f = R('supabase/functions/studio-ai/index.ts');
   /* changed 25 Nov 2026 (Emmanuel: "Why would I be owner only? I'm doing this so people can also use this exact thing like me"): every
      signed-in person, with their own daily limit */
   /* changed 10 Dec 2026 (the owner's payment lock): signed in without a membership is 403 "members_only", not signed in stays 401 "sign_in" */
   assert.match(f, /if \(body\.action === "captions"\) \{\n\s+const w = await who\(req, "captions"\); if \(!w\.sub\) return out\(req, w\.why \? 403 : 401, \{ error: w\.why \|\| "sign_in" \}\);/);
-  assert.match(f, /No medical claims, no diagnoses, no promises about blood sugar numbers\./);
+  assert.match(R('supabase/functions/studio-ai/write.ts'), /No medical claims, no diagnoses, no promises about blood sugar numbers\./);   /* changed 9 Dec 2026: the rules live in the writer */
   const a = R('studio/accounts.js'); assert.match(a, /function style\(v\) \{/); /* changed 28 Nov 2026: the video machine opens from the big 'Make videos from a clip' button (one tap: picker + B-rolls) */ /* changed 30 Nov 2026: Make is the 🎬 Clip highlight and the first row of the create sheet */ /* changed 9 Dec 2026 (one profile, DECISIONS.md "9 Dec 2026: the Studio is one profile"): no Clip circle: the video machine is the profile itself */ assert.match(a, /if \(window\.StudioVM && StudioVM\.mount\) StudioVM\.mount\(D\.getElementById\('vmProf'\)\);/);
 });
 test('accounts.js reads the browser window as window (its W is the word list): the Video link and mic buttons show again', () => {
@@ -53,7 +54,8 @@ test('each clip: its own AI text, a text from the Swipe file library (with the c
   for (const k of ["k === 'aione'", "k === 'trc'", "k === 'trundo'", "k === 'lib'", "k === 'libuse'"]) assert.ok(js.includes(k), k);
   /* changed 9 Dec 2026 (one profile, DECISIONS.md "9 Dec 2026: the Studio is one profile"): members-only says so in plain words instead of an error */ assert.match(js, /var wy = whyOf\(e\); st\.aiNote = MEMB \? t\('aiMember'\) : t\('aiWhy', wy\)/);
   const f = R('supabase/functions/studio-ai/index.ts');
-  assert.match(f, /if \(texts\.filter\(Boolean\)\.length < clips\.length\) \{/, 'a second, plain-text try');
+  /* changed 9 Dec 2026: the second try is a second JSON call for the missing texts only (the plain-text "---" split made fragments) */
+  assert.match(f, /if \(good\.length < want\) \{/, 'a second try for the missing ones');
   assert.match(f, /return out\(req, why === "busy" \? 429 : 502, \{ error: why === "busy" \? "busy" : "ai_failed", detail: clip\(why, 300\) \}\);/);
   assert.match(R('studio/index.html'), /er\.detail = j && j\.detail \|\| '';/);
 });
@@ -183,8 +185,10 @@ test('the B-roll cover is replaced by the first part\'s picture (the upload cove
 test('the AI learns from the playlist\'s text on screen (the viral text itself), not only hooks and spoken words', () => {
   assert.match(js, /return \{screen: String\(x\.onscreen \|\| ''\)\.slice\(0, 500\), hook: x\.hook \|\| '',/);
   const f = R('supabase/functions/studio-ai/index.ts');
-  assert.match(f, /const scr = clip\(e && e\.screen, 500\)/); assert.match(f, /"\\n   on screen: "/);
-  assert.match(f, /Study them before you write: how the first line stops the scroll/); assert.match(f, /Never copy or lightly reword an example\./);
+  /* changed 9 Dec 2026: the writer (write.ts) reads each example's text on screen with its own line breaks */
+  const w = R('supabase/functions/studio-ai/write.ts');
+  assert.match(w, /const s = one\(unslash\(String\(\(e && \(e\.screen \|\| e\.hook\)\) \|\| ""\)\), 500\)/); assert.match(w, /"Example " \+ \(i \+ 1\) \+ ":\\n" \+ e/);
+  assert.match(w, /Study them: how the first words hook/); assert.match(w, /Do not copy or lightly reword an example/);
 });
 /* changed 25 Nov 2026 (Emmanuel: "inspo as default knowledge"): no playlist is needed any more; with none picked the AI learns from Inspo */
 test('texts are written only on a tap, for the ticked parts or one part (↻); Inspo is the default knowledge', () => {
@@ -332,5 +336,5 @@ test('B-roll: Save video saves one part by itself, from the grid and For You; Sa
   assert.match(js, /if \(k === 'saveAll'\)/);
   const idx = fs.readFileSync(path.join(__dirname, '..', 'studio', 'index.html'), 'utf8');
   /* changed 10 Dec 2026 (the chat is the interface): v=24; v=25 the same day (a new person's first screen) */
-  /* changed 9 Dec 2026 (companion camera): v=27 */ assert.match(idx, /video-machine\.js\?v=27/); assert.match(idx, /\.vm-save1\{width:100%;min-height:44px/);
+  /* changed 9 Dec 2026 (companion camera): v=27; (one text writer) v=28 */ assert.match(idx, /video-machine\.js\?v=28/); assert.match(idx, /\.vm-save1\{width:100%;min-height:44px/);
 });

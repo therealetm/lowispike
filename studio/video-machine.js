@@ -414,8 +414,10 @@
     if (wish && W.StudioChat) bio = StudioChat.core.brief(bio, wish);
     var secOf = function (c) { return wish && wish.sec ? wish.sec : c.sec > 21 ? 13 : c.sec; };
     /* one example per text, the next ones on every tap (a.vmTpl goes round the whole source) */
-    var tpl = rmx ? [] : pool0.filter(function (e) { return wordsN(e.screen || e.hook) >= 3; }), remix = tpl.length > 0, a0 = acc() || {}, r0 = (a0.vmTpl || 0) % (tpl.length || 1);
-    if (remix) { a0.vmTpl = (r0 + clips.length) % tpl.length; bio = (REMIX_RULE + '\n\n' + bio).slice(0, 3000); }
+    /* 9 Dec 2026 (Emmanuel: "the text that it generates is nonsensical ... reimagine the whole thing"): no more "text N is a remix of
+       example N" (it forced the subject into an unrelated text's exact lines); the examples are examples, the server writes one clear
+       prompt from the parts (studio-ai/write.ts) and cleans and checks every text */
+    var tpl = [], remix = false, a0 = acc() || {}, r0 = 0, P = W.StudioAcc && StudioAcc.parts ? StudioAcc.parts(pk) : {brief: bio, pocket: '', onePov: false, taste: []};
     var tOf = function (k, turn) { return tpl[(r0 + k + turn * (clips.length + 3)) % tpl.length]; };
     var have = known(); if (rmx) have.unshift(String(wish.paste));
     var hk = have.map(mkK), gk = [], back = [], out = clips.map(function () { return ''; }), need = clips.map(function (_c, i) { return i; }), calls = 0, a = acc();
@@ -433,8 +435,9 @@
     var round = function () { calls++;
       /* the ones most likely to come back, when the brief has room (saved and liked texts are already in it as taste) */
       var room = 3000 - bio.length - 80, av = '', wl = {}; ((a && a.wins) || []).forEach(function (w) { wl[nk(w && w.t)] = 1; });
-      back.concat(clips.map(function (c) { return c.text; }), (a && a.vmSeen) || []).some(function (s) { s = String(s || '').trim(); if (!s || wl[nk(s)]) return false; var l = '\n- ' + s.replace(/\s*\n+\s*/g, ' / ').slice(0, 90); if (av.length + l.length > room) return true; av += l; return false; });
-      var b2 = av ? bio + '\n\nTexts I already have (never repeat or reword them):' + av : bio;
+      back.concat(clips.map(function (c) { return c.text; }), (a && a.vmSeen) || []).some(function (s) { s = String(s || '').trim(); if (!s || wl[nk(s)]) return false; var l = '\n- ' + s.replace(/\s*\n+\s*/g, ' ').slice(0, 90); if (av.length + l.length > room) return true; av += l; return false; });
+      var b2 = av ? bio + '\n\nTexts I already have (never repeat or reword them):' + av : bio, avoid = [];
+      back.concat(clips.map(function (c) { return c.text; }), (a && a.vmSeen) || []).forEach(function (s) { s = String(s || '').replace(/\s+/g, ' ').trim(); if (s && avoid.length < 40 && avoid.indexOf(s) < 0) avoid.push(s.slice(0, 200)); });
       var now = need.slice(0, 12), later = need.slice(12), req = now.map(function (i) { return clips[i]; }), xn = Math.max(0, Math.min(3, 12 - req.length)), xs = [];
       for (var x = 0; x < xn; x++) xs.push(req[x % req.length]);
       /* remix: example k belongs to text k (the same order), only its text on screen is sent, and the seconds asked for are the ones
@@ -442,7 +445,8 @@
       var tps = remix ? now.map(function (i) { return tOf(i, calls - 1); }).concat(xs.map(function (_c, x) { return tOf(clips.length + x, calls - 1); })) : null;
       var pay = remix ? {action: 'captions', mode: 'remix', bio: b2, examples: tps.map(function (e) { return {screen: String(e.screen || e.hook || '').slice(0, 500), hook: '', text: '', views: e.views || 0}; }),
           clips: tps.map(function (e, k) { return {sec: secForWords(wordsN(e.screen || e.hook)), style: 'remix of example ' + (k + 1), like: k + 1}; }), lang: lang}
-        : {action: 'captions', bio: b2, examples: ex, clips: req.concat(xs).map(function (c) { return {sec: secOf(c), style: one ? 'same as every other text' : c.style}; }), lang: lang};
+        : {action: 'captions', mode: 'write', brief: P.brief, pocket: P.pocket, onePov: one, taste: P.taste, avoid: avoid, say: (wish && wish.say) || '', paste: rmx ? String(wish.paste).slice(0, 1200) : '',
+          bio: b2, examples: ex, clips: req.concat(xs).map(function (c) { return {sec: secOf(c), style: one ? 'same as every other text' : c.style}; }), lang: lang};
       return S.ai(pay).then(function (j) {
         var tx = (j.texts || []).map(function (s) { return String(s || '').trim(); }), left = [], spare = [];
         now.forEach(function (i, k) { var s = tx[k] && ok(tx[k]); if (s) out[i] = s; else left.push(i); });

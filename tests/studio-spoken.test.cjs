@@ -9,7 +9,7 @@ const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-const SP = read('studio/spoken.js'), ACC = read('studio/accounts.js'), AI = read('supabase/functions/studio-ai/index.ts'), IDX = read('studio/index.html');
+const SP = read('studio/spoken.js'), ACC = read('studio/accounts.js'), AI = read('supabase/functions/studio-ai/index.ts'), IDX = read('studio/index.html'), WR = read('supabase/functions/studio-ai/write.ts');
 
 test('Spoken sits next to Inspo and B-rolls and shows the texts over the person\'s own photo', () => {
     /* changed 30 Nov 2026: the Studio profile looks like Instagram / TikTok (highlights row, create sheet, icon tabs) */
@@ -22,11 +22,13 @@ test('Spoken sits next to Inspo and B-rolls and shows the texts over the person\
 });
 
 test('the texts are written in the creator\'s style and in the exact shape of the viral examples (inspo + their own viral videos)', () => {
-    assert.match(SP, /S\.ai\(\{action: 'spoken', bio: bio, examples: ex, n: n, avoid:/);
+    /* changed 9 Dec 2026 (the text writer, studio-ai/write.ts): the brief goes in its parts as well */
+    assert.match(SP, /S\.ai\(\{action: 'spoken', bio: bio, brief: P\.brief, pocket: P\.pocket, onePov: P\.onePov, taste: P\.taste, say:/); assert.match(SP, /examples: ex, n: n, avoid: avoid\.map\(/);
     /* changed 1 Dec 2026: through the shared text brain (own viral videos first, then the Inspo / playlist by views) */
     assert.match(ACC, /function examplesOf\(a, src, max, scrN, txN\) \{[^\n]*learnSet\(a\.myViral \|\| \[\], src \|\| items\(S\.sw\(\)\)/);
-    assert.match(AI, /function shape\(list: string\[\]\)/);
-    assert.match(AI, /Stay inside that shape\./);
+    /* changed 9 Dec 2026 (the text writer, studio-ai/write.ts): the examples' shape is measured there (shapeOf) and told to the model */
+    assert.match(WR, /export function shapeOf\(list: string\[\]\)/);
+    assert.match(WR, /the examples have " \+ sh\.min \+ " to " \+ sh\.max \+ " words/);
     assert.match(AI, /spoken: \[0, 20\], transcribe: \[0, 40\], edit: \[0, 20\]/, 'everyone signed in, with a daily limit (the owner has none)');
 });
 
@@ -273,7 +275,7 @@ test('the Spoken remote matches the Clip remote: my style (+ new), learn the sty
   }
   assert.match(SP, /data-sp="sppl" data-id=""/, 'Inspo is the default source');
   assert.match(SP, /if \(k === 'sppl'\) \{ A\.spPl = b\.dataset\.id \|\| ''; save\(\);/);
-  assert.match(SP, /var ex = pickEx\(learnEx\(\)\), bio[^\n]*\n(?:[^\n]*\n){0,10}[^\n]*examples: ex, n: n,/, 'new texts learn from the picked source (changed 2 Dec 2026: through gen(), examples take turns)');
+  assert.match(SP, /var ex = pickEx\(learnEx\(\)\), bio[^\n]*\n(?:[^\n]*\n){0,14}[^\n]*examples: ex, n: n,/, 'new texts learn from the picked source (changed 2 Dec 2026: through gen(), examples take turns; changed 9 Dec 2026: the brief\'s parts sent too)');
   assert.match(SP, /data-sp="spttlon"/); assert.match(SP, /data-sp="spttlcol"/); assert.match(SP, /id="spTtl"/);
   assert.match(SP, /if \(P\.ttl && P\.ttl\.text\) drawTtl\(x, P\.ttl, w, h\);/, 'the title is drawn into the saved video');
   assert.match(SP, /if \(ttlOn\(\)\) q\.ttl = /, 'each take keeps the title it was recorded with');

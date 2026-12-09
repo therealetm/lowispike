@@ -431,8 +431,13 @@
     var body = String(style() || '').slice(0, 2300 - head.length), wins = a.wins || [], room = 2950 - head.length - body.length, tail = '';
     var ws = wins.filter(function (w) { return p && w.p === p; }).concat(wins.filter(function (w) { return !p || w.p !== p; }));
     if (ws.length && room > 160) { tail = '\n\nTexts I already made and kept (my taste: match this voice and level, never repeat or reword them):';
-      ws.some(function (w) { var l = '\n- ' + String(w.t).replace(/\s*\n+\s*/g, ' / ').slice(0, 200); if (tail.length + l.length > room) return true; tail += l; return false; }); }
+      ws.some(function (w) { var l = '\n- ' + String(w.t).replace(/\s*\n+\s*/g, ' ').slice(0, 200); if (tail.length + l.length > room) return true; tail += l; return false; }); }
     return head + body + tail; }
+  /* 9 Dec 2026 (the text writer, studio-ai/write.ts): the same brief in its parts, so the server builds one clear prompt (no rules glued
+     in front, nothing cut at 3000 characters, no " / " joins the AI copied as slashes) */
+  function parts(pk) { var a = cur(); if (!a) return {brief: '', pocket: '', onePov: false, taste: []}; var p = pk === undefined ? pocketNext() : pk; LASTPK = p || '';
+    var wins = a.wins || [], ws = wins.filter(function (w) { return p && w.p === p; }).concat(wins.filter(function (w) { return !p || w.p !== p; }));
+    return {brief: String(style() || '').slice(0, 6000), pocket: p || '', onePov: !mixOn(a), taste: ws.slice(0, 12).map(function (w) { return String(w.t).slice(0, 300); })}; }
   function lastPk() { return LASTPK; }
   function win(text, src, pk) { var a = cur(); text = String(text || '').trim().slice(0, 300); if (!a || !text) return;
     a.wins = (a.wins || []).filter(function (w) { return w.t !== text; }); a.wins.unshift({t: text, s: src || '', p: pk || '', ts: Date.now()}); a.wins = a.wins.slice(0, 30); persist();  if (!/^like/.test(src || '')) sig('save', text, src, true); }
@@ -498,7 +503,7 @@
   }, true);
   var W0 = [];   /* screens that draw ♥ (Clip, Spoken) ask to be redrawn when a like is removed in the list */
   function onLikes(f) { if (typeof f === 'function') W0.push(f); }
-  window.StudioAcc = {cur: cur, save: persist, examplesOf: examplesOf, brief: brief, lastPk: lastPk, win: win, pockets: pockets, pocketUse: pocketUse, pocketRow: pocketRow, mixOn: mixOn, mixSet: mixSet, povRow: povRow, pocketField: pocketField, like: like, isLiked: isLiked, likeBtn: likeBtn, likesPill: likesPill, libOpen: libOpen, onLikes: onLikes, render: render, items: items, addBtn: addBtn, addTo: addTo, cloud: cloud, addDraft: addDraft, style: style, styles: styles, styleUse: styleUse, styleSave: styleSave, styleDel: styleDel};
+  window.StudioAcc = {cur: cur, save: persist, examplesOf: examplesOf, brief: brief, parts: parts, lastPk: lastPk, win: win, pockets: pockets, pocketUse: pocketUse, pocketRow: pocketRow, mixOn: mixOn, mixSet: mixSet, povRow: povRow, pocketField: pocketField, like: like, isLiked: isLiked, likeBtn: likeBtn, likesPill: likesPill, libOpen: libOpen, onLikes: onLikes, render: render, items: items, addBtn: addBtn, addTo: addTo, cloud: cloud, addDraft: addDraft, style: style, styles: styles, styleUse: styleUse, styleSave: styleSave, styleDel: styleDel};
   if (S.tab() === 'profile') S.render();
   /* 30 Nov 2026, evening: Home's shortcut bubbles open studio/#rec (the Spoken camera, on the next text not filmed yet) and studio/#broll */
   (function deep() {

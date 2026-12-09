@@ -295,7 +295,10 @@
     srcPaint();
     var round = function () { calls++;
       var avoid = back.concat(got, have).slice(0, 40);
-      return S.ai({action: 'spoken', bio: bio, examples: ex, n: n, avoid: avoid, lang: lang}).then(function (j) {
+      /* 9 Dec 2026: the parts of the brief, today's ask and the text to remix go separately (studio-ai/write.ts builds one clear prompt) */
+      var P = W.StudioAcc.parts ? W.StudioAcc.parts(pk) : {brief: bio, pocket: '', onePov: false, taste: []};
+      return S.ai({action: 'spoken', bio: bio, brief: P.brief, pocket: P.pocket, onePov: P.onePov, taste: P.taste, say: (wish && wish.say) || '', paste: rmx ? String(wish.paste).slice(0, 1200) : '',
+        examples: ex, n: n, avoid: avoid.map(function (x) { return String(x || '').replace(/\s+/g, ' ').trim().slice(0, 200); }), lang: lang}).then(function (j) {
         (j.texts || []).forEach(function (s) { s = String(s || '').trim(); if (!s) return; var q = mkK(s);
           if (hk.some(function (h) { return same(q, h); }) || gk.some(function (h) { return same(q, h); })) { GEN.drop++; back.unshift(s); return; }
           got.push(s); gk.push(rmx ? {k: q.k, w: {}, g: {}} : q); });

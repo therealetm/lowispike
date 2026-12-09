@@ -23,8 +23,13 @@
 //        a TikTok video -> {caption, author, transcript (spoken words), onscreen (text shown on screen), transcribed}. When the video
 //        file cannot be fetched (Instagram, or TikTok refuses), only the caption comes back and transcribed=false.
 // Deploy: supabase functions deploy studio-ai --no-verify-jwt  (it checks the session itself for fill)
+import { buildPrompt, finish, langName, parseTexts, stripRules, type WriteIn } from "./write.ts";
+import { FIXTURE, legacyRemixPrompt, OLD_MODELS } from "./legacy.ts";
 const ORIGINS = [/^https:\/\/therealetm\.github\.io$/, /^https:\/\/(www\.)?lowispike\.com$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/, /^capacitor:\/\/localhost$/];
 const MODELS = (Deno.env.get("GEMINI_MODEL") || "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-2.5-flash-lite").split(",").map((s) => s.trim()).filter(Boolean);
+/* 9 Dec 2026: the texts on screen are written by the strongest model the key has (a flash model, thinking), falling back to the light ones;
+   a busy model (429) hands over to the next one instead of failing the whole request */
+const WRITE_MODELS = Array.from(new Set((Deno.env.get("GEMINI_WRITE_MODEL") || "gemini-3.5-flash,gemini-3-flash,gemini-2.5-flash").split(",").map((s) => s.trim()).filter(Boolean).concat(MODELS)));
 const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
 const MAX_VIDEO = 18 * 1024 * 1024;
 const LANG: Record<string, string> = { en: "English", de: "German", es: "Spanish" };
@@ -88,6 +93,72 @@ async function gemini(parts: unknown[], schema: unknown, maxTokens = 2048, plain
   }
   throw new Error("no_model");
 }
+const tmo = (ms: number) => (typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(ms) : undefined);
+/* 9 Dec 2026: one call for texts on screen: the write models in order; JSON {texts}; a busy, missing or failing model hands over */
+async function geminiWrite(prompt: string, models = WRITE_MODELS, temperature = 0.9): Promise<{ raw: unknown; model: string }> {
+  const key = Deno.env.get("GEMINI_API_KEY") || ""; if (!key) throw new Error("not_configured");
+  let busy = false, last = "";
+  for (const model of models) {
+    let r: Response;
+    try {
+      r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
+        signal: tmo(70_000), method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature, topP: 0.95, maxOutputTokens: 8192, responseMimeType: "application/json", responseSchema: CAPS } }),
+      });
+    } catch (e) { last = "timeout"; console.error("write", model, String(e).slice(0, 120)); continue; }
+    if (r.status === 429) { busy = true; continue; }
+    if (!r.ok) { last = "ai_failed " + r.status; if (r.status !== 404) console.error("write", model, r.status, (await r.text()).slice(0, 160)); continue; }
+    const j = await r.json(), c = j?.candidates?.[0];
+    const text = (c?.content?.parts || []).filter((p: { thought?: boolean }) => !p.thought).map((p: { text?: string }) => p.text || "").join("");
+    if (!text.trim()) { last = "empty " + (c?.finishReason || ""); continue; }
+    return { raw: text, model };
+  }
+  throw new Error(busy ? "busy" : last || "no_model");
+}
+/* a few passages from the creator's Knowledge that match today's topic (the same index the Knowledge chat uses); [] when none */
+async function knowledgeFor(q: string): Promise<string[]> {
+  const url = Deno.env.get("SUPABASE_URL"), key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const tsq = Array.from(new Set(String(q || "").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 3))).slice(0, 12).join(" | ");
+  if (!tsq || !url || !key) return [];
+  const h = { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json" };
+  try {
+    const get = async (p: string) => { const r = await fetch(url + "/rest/v1/" + p, { headers: h, signal: tmo(8000) }); return r.ok ? await r.json() : []; };
+    const [hid, jobs, docs] = await Promise.all([get("knowledge_hidden?select=job"), get("tx_jobs?done=gt.0&select=id&limit=200"), get("knowledge_docs?status=eq.ready&select=id&limit=300")]);
+    const off = new Set((hid || []).map((x: { job: string }) => x.job));
+    const allowed = (jobs || []).filter((j: { id: string }) => !off.has(j.id)).map((j: { id: string }) => "tx:" + j.id).concat((docs || []).map((d: { id: string }) => "pdf:" + d.id));
+    if (!allowed.length) return [];
+    const r = await fetch(url + "/rest/v1/rpc/knowledge_search", { method: "POST", headers: h, signal: tmo(8000), body: JSON.stringify({ tsq, qemb: null, lim: 4, allowed }) });
+    if (!r.ok) return [];
+    return ((await r.json()) || []).map((x: { text: string }) => clip(x.text, 700)).filter(Boolean);
+  } catch (_e) { return []; }
+}
+/* the whole writing step: one prompt, the answer cleaned and checked, one more call for the ones that were not good enough */
+async function writeTexts(x: WriteIn): Promise<{ texts: string[]; model: string; dropped: number }> {
+  const want = x.n;
+  const a = await geminiWrite(buildPrompt(x));
+  const f = finish(parseTexts(a.raw), x);
+  let good = f.good.slice(0, want), model = a.model, dropped = f.bad.length;
+  if (good.length < want) {
+    const y: WriteIn = { ...x, n: want - good.length, lens: (x.lens || []).slice(good.length), avoid: (x.avoid || []).concat(good, f.bad.map((b) => b.t)) };
+    try { const b = await geminiWrite(buildPrompt(y)), g = finish(parseTexts(b.raw), y, good); good = good.concat(g.good).slice(0, want); dropped += g.bad.length; model = b.model; }
+    catch (e) { console.error("write again", String(e).slice(0, 120)); }
+  }
+  /* last resort: a text that is only a bit short or long is better than an empty card; dashes and fragments never come back */
+  if (good.length < want) for (const b of f.bad) if (good.length < want && b.why.every((w) => w === "short" || w === "long") && !good.includes(b.t)) good.push(b.t);
+  if (f.bad.length) console.log("write dropped", JSON.stringify(f.bad.map((b) => b.why)));
+  return { texts: good, model, dropped };
+}
+/* what the phone sends, as the writer's input: new apps send the parts (brief, say, paste, pocket ...), older ones one long bio */
+function writeIn(body: Record<string, unknown>, n: number, lang: string, kind: "broll" | "spoken", lens: number[]): WriteIn {
+  const arr = (v: unknown, k: number, len: number) => (Array.isArray(v) ? v : []).slice(0, k).map((s) => clip(s, len)).filter(Boolean);
+  const say = clip(body.say, 500), paste = clip(body.paste, 1200);
+  return {
+    brief: clip(body.brief != null ? body.brief : stripRules(String(body.bio || "")), 6000), pocket: clip(body.pocket, 200), onePov: body.onePov === true,
+    say, paste, examples: (Array.isArray(body.examples) ? body.examples : []).slice(0, 30) as WriteIn["examples"],
+    taste: arr(body.taste, 12, 300), avoid: arr(body.avoid, 40, 300), lens, n, lang: langName(lang), kind,
+    emoji: /\bemoji|\bemojis?\b/i.test(say),
+  };
+}
 /* the video file behind a TikTok link: its page carries the play address and the cookies TikTok wants back. Best effort. */
 async function tiktokVideo(link: string): Promise<{ b64: string; mime: string } | null> {
   try {
@@ -138,14 +209,6 @@ const TRANS = { type: "OBJECT", properties: { text: { type: "STRING" } }, requir
 const CAPS = { type: "OBJECT", properties: { texts: { type: "ARRAY", items: { type: "STRING" } } }, required: ["texts"] };
 const SEGS = { type: "OBJECT", properties: { segs: { type: "ARRAY", items: { type: "OBJECT", properties: { s: { type: "NUMBER" }, e: { type: "NUMBER" }, t: { type: "STRING" }, f: { type: "BOOLEAN" } }, required: ["s", "e", "t"] } } }, required: ["segs"] };
 const KEEP = { type: "OBJECT", properties: { keep: { type: "ARRAY", items: { type: "INTEGER" } }, why: { type: "STRING" } }, required: ["keep"] };
-/* the shape of a creator's viral texts on screen: how many words, lines and characters (the AI is told to stay inside it) */
-function shape(list: string[]) {
-  const w = list.map((x) => x.split(/\s+/).filter(Boolean).length).filter(Boolean).sort((a, b) => a - b);
-  if (!w.length) return "";
-  const c = list.map((x) => x.length).sort((a, b) => a - b), ln = list.map((x) => x.split(/\n|\s\/\s/).length);
-  const med = (a: number[]) => a[Math.floor(a.length / 2)];
-  return "Their texts on screen have " + w[0] + " to " + w[w.length - 1] + " words (usually about " + med(w) + "), " + c[0] + " to " + c[c.length - 1] + " characters, " + Math.min(...ln) + " to " + Math.max(...ln) + " lines. Stay inside that shape.";
-}
 const WORDS = { type: "OBJECT", properties: { transcript: { type: "STRING" }, onscreen: { type: "STRING" } }, required: ["transcript", "onscreen"] };
 /* any language a person names, kept to letters, spaces and a few marks so it cannot carry an instruction */
 const anyLang = (v: unknown) => { const x = clip(v, 40); return /^[\p{L}][\p{L} ()'-]{1,39}$/u.test(x) ? x : ""; };
@@ -158,6 +221,21 @@ Deno.serve(async (req) => {
   const lang = LANG[String(body.lang || body.to || "en")] ? String(body.lang || body.to) : "en";
   const toName = LANG[String(body.to || "")] || anyLang(body.to) || LANG[lang];
   try {
+    /* 9 Dec 2026: the deploy check (supabase/tx-after.sh): the same made-up creator (legacy.ts FIXTURE, no real account, no real data)
+       written by the old prompt and by the new writer, on the live model; only callable with the transcription queue's tick */
+    if (body.action === "selftest") {
+      const url = Deno.env.get("SUPABASE_URL"), key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+      const cfg = await fetch(url + "/rest/v1/tx_cfg?id=eq.1&select=tick", { headers: { apikey: key!, Authorization: "Bearer " + key } }).then((r) => r.ok ? r.json() : []).catch(() => []);
+      if (!cfg?.[0]?.tick || req.headers.get("x-tick") !== cfg[0].tick) return out(req, 403, { error: "no" });
+      const n = Math.max(1, Math.min(10, Number(body.n) || 10)), ex = FIXTURE.examples.slice(0, n);
+      let before: string[] = [], beforeModel = "", beforeErr = "";
+      try { const r = await geminiWrite(legacyRemixPrompt(ex, FIXTURE.brief, FIXTURE.taste, "en") + "\n\nReturn JSON {texts}.", OLD_MODELS, 0.2); before = parseTexts(r.raw).map((t) => clip(t, 600)); beforeModel = r.model; } catch (e) { beforeErr = String((e as Error).message || e); }
+      const x: WriteIn = { brief: FIXTURE.brief, examples: FIXTURE.examples.map((t) => ({ screen: t })), taste: FIXTURE.taste, n, lang: "English", kind: "broll", say: clip(body.say, 300) };
+      let after: string[] = [], afterModel = "", dropped = 0, afterErr = "";
+      try { const w = await writeTexts(x); after = w.texts; afterModel = w.model; dropped = w.dropped; } catch (e) { afterErr = String((e as Error).message || e); }
+      const kn = (await knowledgeFor("hook diabetes food weight")).length;
+      return out(req, 200, { ok: true, before, beforeModel, beforeErr, after, afterModel, afterErr, dropped, knowledgePassages: kn, badBefore: before.filter((t) => /[—–]|\s-\s|\s\/\s/.test(t)).length, badAfter: after.filter((t) => /[—–]|\s-\s|\s\/\s/.test(t)).length });
+    }
     if (body.action === "translate") {
       const text = clip(body.text, 6000); if (!text) return out(req, 400, { error: "bad_request" });
       const sub = "ip:" + clip((req.headers.get("x-forwarded-for") || "").split(",")[0], 60) + ":" + clip((req.headers.get("authorization") || "").slice(-24), 24);
@@ -177,56 +255,16 @@ Deno.serve(async (req) => {
       const clips = (Array.isArray(body.clips) ? body.clips : []).slice(0, 12).map((c: Record<string, unknown>) => ({ sec: Math.max(3, Math.min(60, Math.round(Number(c && c.sec) || 8))), style: clip(c && c.style, 40) || "general", like: Math.max(0, Math.round(Number(c && c.like) || 0)) }));
       if (!clips.length) return out(req, 400, { error: "bad_request" });
       if ((await take(w.sub, "captions", w.max)) !== "ok") return out(req, 429, { error: "limit" });
-      /* 25 Nov 2026 (Emmanuel: "how does it learn from the viral text in the playlists and actually utilizes it? ... I don't want this to
-         become a guessing game"): each example now carries its text on screen (for B-roll posts that is the viral text itself), then
-         its hook and what is said; before, only the hook and the spoken words were sent. */
-      const ex = (Array.isArray(body.examples) ? body.examples : []).slice(0, 20).map((e: Record<string, unknown>, i: number) => {
-        const scr = clip(e && e.screen, 500), hk = clip(e && e.hook, 200), sp = clip(e && e.text, 260);
-        return (i + 1) + "." + (scr ? "\n   on screen: " + scr.replace(/\n+/g, " / ") : "") + (hk ? "\n   hook: " + hk : "") + (sp ? "\n   said: " + sp : "");
-      }).join("\n");
-      /* 24 Nov 2026 (Emmanuel: "it did not generate me the texts"): never an empty answer without a reason. The JSON answer first
-         (with room to think); when it fails or comes back short, once more as plain text, one block per clip between --- lines.
-         The reason goes to the caller and to the function log. */
-      /* 9 Dec 2026 (Emmanuel: "we don't want to create shitty text ... not really coming from how it's written in the swipe file ... the
-         viral structure ... how it's written, the amount of text ... it will remix the ones that are already in the playlist"),
-         TICKETS.md LS-STUDIO-REMIX-SERVER. mode "remix": the phone sends one example per text (clips[i].like = its number, only the
-         text on screen). Each text is then a remix of exactly that example: its lines, its length, its point of view; the subject comes
-         from the creator. No style list and no seconds rule, which used to pull every text to the same average. Without mode the old
-         prompt below is used unchanged (older app versions). */
-      const exL = (Array.isArray(body.examples) ? body.examples : []).slice(0, 20).map((e: Record<string, unknown>) => clip(e && e.screen, 500));
-      const remix = body.mode === "remix" && clips.every((c) => c.like >= 1 && c.like <= exL.length && !!exL[c.like - 1]);
-      const wn = (t: string) => t.split(/\s+/).filter(Boolean).length, ln = (t: string) => t.split(/\n+/).filter((l) => l.trim()).length;
-      const prompt = remix ? [
-        "You write the text on screen for short vertical videos (TikTok / Reels): one text over a calm B-roll clip. Each text you write is a remix of ONE viral text that already worked.",
-        "For every number below: read its viral text, then write one new text with the same shape. Keep the number of lines, the line breaks, about the same number of words in each line, the point of view (I / you / nobody), the kind of first line (question, confession, claim, list, number) and the turn at the end. Change the subject to the creator's own topics, and change the words: no phrase of the viral text may be left, and two of your texts must never share a first line.",
-        clips.map((c, i) => { const t = exL[c.like - 1]; return "Text " + (i + 1) + " (" + ln(t) + " lines, about " + wn(t) + " words). Viral text to remix:\n" + t.split(/\n+/).map((l) => "   " + l.trim()).filter((l) => l.trim()).join("\n"); }).join("\n\n"),
-        "The creator, in their own words (topics, audience, voice; take the subject of each text from here, never quote it as a whole, and never repeat or reword a text listed in it as already there):\n" + clip(body.bio, 3000),
-        "Plain everyday words, the way the viral text is written (lowercase stays lowercase). No hashtags, no emojis unless the viral text has them, no quotes around it. Never longer than the viral text by more than a few words.",
-        "No medical claims, no diagnoses, no promises about blood sugar numbers.",
-        "Write in " + (LANG[lang] || "English") + ", also when the viral text is in another language.",
-      ].join("\n\n") : [
-        "You write the text on screen for short vertical videos (TikTok / Reels): one short text over a calm B-roll clip, like viral 'text tweet' posts.",
-        "The creator, in their own words (their voice, topics, audience and pillars; use it, never quote it as a whole):\n" + clip(body.bio, 3000),
-        ex ? "Viral videos the creator picked to learn from (their text on screen, hook and spoken words):\n" + ex + "\n\nStudy them before you write: how the first line stops the scroll, how long each line is, where the line breaks fall, the point of view, the emotional turn near the end, the plain everyday words. Write NEW texts about the creator's own message (above) with those same patterns. Never copy or lightly reword an example." : "",
-        "Write one text per clip, in this order. Each clip has its length in seconds and a style:",
-        clips.map((c, i) => (i + 1) + ". " + c.sec + " s, style: " + c.style).join("\n"),
-        "Styles: 'I' = first person, a confession or realisation; 'you' = speaks to the viewer; 'general' = a universal truth; 'teaching' = one useful tip; 'relatable' = a feeling people share; 'funny' = light and witty.",
-        "Length: it must be readable in the clip's seconds, about 2.5 words per second minus 1 second (5 s about 10 words, 8 s about 18, 13 s about 30, 21 s about 48). Use line breaks between thoughts. Lowercase is fine. No hashtags, no emojis unless they add meaning, no quotes around it.",
-        "No medical claims, no diagnoses, no promises about blood sugar numbers.",
-        "Write in " + (LANG[lang] || "English") + ".",
-      ].filter(Boolean).join("\n\n");
+      /* 9 Dec 2026 (Emmanuel: "the text that it generates is nonsensical ... the texts don't fit the viral swipe file ... reimagine the
+         whole thing ... instead of making it so complicated"): every mode now goes through one writer (write.ts): the creator's style, the
+         swipe file's texts as real examples, Knowledge passages for today's topic, today's ask; cleaned and checked before they come back.
+         The old modes ("remix": text N forced into the exact shape of example N) are gone; their examples are simply examples now. */
+      const lens = clips.map((c) => Math.max(4, Math.round((c.sec - 1) * 2.5)));
+      const x = writeIn(body, clips.length, lang, "broll", lens);
+      const kq = [x.say, x.pocket, x.paste].filter(Boolean).join(" ");
+      if (kq) x.knowledge = await knowledgeFor(kq);
       let texts: string[] = [], why = "";
-      try {
-        const r = await gemini([{ text: prompt + "\n\nReturn JSON {texts}." }], CAPS, 8192);
-        texts = (Array.isArray(r?.texts) ? r.texts : Array.isArray(r) ? r : []).map((x: unknown) => clip(typeof x === "string" ? x : (x as Record<string, unknown>)?.text, 600));
-      } catch (e) { why = String((e as Error).message || e); console.error("captions json", why); }
-      if (texts.filter(Boolean).length < clips.length) {
-        try {
-          const raw = String(await gemini([{ text: prompt + "\n\nAnswer with the texts only, in order, one block per clip, with a line containing only --- between them. No numbers, no labels." }], null, 8192, true));
-          const blocks = raw.split(/\n\s*-{3,}\s*\n/).map((x) => clip(x.replace(/^\s*\d+[.)]\s*/, ""), 600)).filter(Boolean);
-          texts = clips.map((_c, i) => texts[i] || blocks[i] || "");
-        } catch (e) { why = why || String((e as Error).message || e); console.error("captions text", String(e)); }
-      }
+      try { texts = (await writeTexts(x)).texts; } catch (e) { why = String((e as Error).message || e); console.error("captions", why); }
       if (!texts.some(Boolean)) return out(req, why === "busy" ? 429 : 502, { error: why === "busy" ? "busy" : "ai_failed", detail: clip(why, 300) });
       return out(req, 200, { ok: true, texts: clips.map((_c, i) => texts[i] || "") });
     }
@@ -238,19 +276,10 @@ Deno.serve(async (req) => {
       const w = await who(req, "spoken"); if (!w.sub) return out(req, w.why ? 403 : 401, { error: w.why || "sign_in" });
       if ((await take(w.sub, "spoken", w.max)) !== "ok") return out(req, 429, { error: "limit" });
       const n = Math.max(1, Math.min(12, Number(body.n) || 6));
-      const exs = (Array.isArray(body.examples) ? body.examples : []).slice(0, 30).map((e: Record<string, unknown>) => ({ scr: clip(e && e.screen, 400), hk: clip(e && e.hook, 200), sp: clip(e && e.text, 200) })).filter((e) => e.scr || e.hk);
-      const avoid = (Array.isArray(body.avoid) ? body.avoid : []).slice(0, 40).map((x: unknown) => clip(x, 200)).filter(Boolean);
-      const prompt = [
-        "You write the text on screen for TALKING videos (TikTok / Reels): the creator sits in the car or at a desk, the text is shown at the top for the whole video, they read it out loud and then talk freely about it. The text is a scroll-stopping statement, confession, opinion or relatable truth that makes people stay to hear the story.",
-        "The creator, in their own words (their voice, topics, audience):\n" + clip(body.bio, 3000),
-        exs.length ? "Viral texts on screen the creator picked to learn from:\n" + exs.map((e, i) => (i + 1) + ". " + (e.scr || e.hk).replace(/\n+/g, " / ") + (e.sp ? "   (said: " + e.sp + ")" : "")).join("\n") + "\n\n" + shape(exs.map((e) => e.scr || e.hk)) + " Copy their rhythm, point of view and kind of twist, never their exact words." : "",
-        avoid.length ? "Do not repeat these (already written):\n" + avoid.map((a) => "- " + a.replace(/\n+/g, " / ")).join("\n") : "",
-        "Write " + n + " NEW texts, each one different (a confession, a hot take, a relatable moment, a lesson, a funny truth...). Plain everyday words, no hashtags, no emojis, no quotes around it.",
-        "No medical claims, no diagnoses, no promises about blood sugar numbers.",
-        "Write in " + (LANG[lang] || "English") + ". Return JSON {texts}.",
-      ].filter(Boolean).join("\n\n");
-      const r = await gemini([{ text: prompt }], CAPS, 4096);
-      const texts = (Array.isArray(r?.texts) ? r.texts : []).map((x: unknown) => clip(x, 400)).filter(Boolean).slice(0, n);
+      const x = writeIn(body, n, lang, "spoken", []);
+      const kq = [x.say, x.pocket, x.paste].filter(Boolean).join(" ");
+      if (kq) x.knowledge = await knowledgeFor(kq);
+      const texts = (await writeTexts(x)).texts;
       if (!texts.length) return out(req, 502, { error: "ai_failed" });
       return out(req, 200, { ok: true, texts });
     }

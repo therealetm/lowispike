@@ -242,3 +242,11 @@ Since 9 Dec 2026 Community's row is Chat · For You · Circle · Feed · Profile
 
 ## LS-CCAM-2 — The companion in every camera (9 Dec 2026)
 Slice 1 (Studio > Profile > Camera, her on your shoulder, record and save), slice 2 (listening) and slice 3 (her toggle in the Spoken camera, the Video tile in Scan's live camera) are live. Check on a real iPhone: pose speed on the CPU, the recorded file's sound, Share, speech recognition together with the recorder's microphone (if not, the take keeps its sound and listening stops), the Spoken take with her (its picture is at most 1280 px on the long side while she is on), the world's borrowed renderer after the scan camera. Later, optional and paid through credits: smart reactions to the words (server AI).
+
+## LS-STUDIO-WRITER — One simple text writer; Misty like a custom GPT (9 Dec 2026)
+
+- **Status:** in progress (DECISIONS.md "one simple text writer").
+- **User-visible outcome:** ✨ New texts and Spoken give plain, complete sentences shaped like the swipe file, without dashes, slashes or fragments; Misty answers normal questions from her own knowledge and the files.
+- **Files in scope:** `supabase/functions/studio-ai/{index,write,legacy}.ts`, `supabase/functions/knowledge/index.ts`, `studio/accounts.js`, `studio/video-machine.js`, `studio/spoken.js`, `tests/studio-write.test.cjs`.
+- **Acceptance:** tests pass; the deploy's self-tests show the new texts without dashes or slashes and Misty answering a general question without refusing.
+- **Later:** delete `legacy.ts` and the before/after part of the self-test once the comparison is no longer wanted.

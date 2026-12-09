@@ -67,7 +67,7 @@ test('Clip and Spoken show the heart and the list; the server keeps text only an
   assert.match(SP, /W\.StudioAcc\.like\(lx\.text, 'spoken', lx\.pk\)/);
   assert.match(SP, /data-sf="like"/); assert.match(SP, /W\.StudioAcc\.likesPill\('data-sp'\)/);
   /* changed 10 Dec 2026: accounts.js v=15 (an empty account opens on Clip; the empty Inspo grid says what Inspo is for) */
-  assert.match(IDX, /accounts\.js\?v=16/); assert.match(IDX, /\.vm-tb \.vm-lk\{/);
+  /* changed 9 Dec 2026 (one text writer): v=17 */ assert.match(IDX, /accounts\.js\?v=17/); assert.match(IDX, /\.vm-tb \.vm-lk\{/);
   assert.match(ACC, /from\('studio_text_likes'\)\.upsert\(\{user_id: UID, kind: kind, src: [^}]*text: k\}, \{onConflict: 'user_id,kind,text_hash', ignoreDuplicates: true\}\)/);
   assert.ok(!/url|thumb|video|image/i.test((ACC.match(/upsert\(\{user_id: UID, kind[^}]*\}/) || [''])[0]), 'no media in the row');
   assert.match(SQL, /enable row level security/);

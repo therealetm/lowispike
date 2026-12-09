@@ -20,7 +20,8 @@ function edge(file, routes) {
   let handler = null; const calls = [];
   const ctx = vm.createContext({ Deno: { env: { get: k => env[k] }, serve: f => { handler = f; } }, fetch: async (u, init) => { calls.push({ u: String(u), init: init || {} }); return routes(String(u), init || {}); },
     Response, Request, Headers, URLSearchParams, URL, TextEncoder, TextDecoder, AbortController, setTimeout, clearTimeout, atob, btoa, console: { error() { }, log() { }, warn() { } } });
-  vm.runInContext(strip(R(file)).replace(/^export /gm, ''), ctx);
+  /* changed 9 Dec 2026: studio-ai imports its writer (./write.ts); edgeSource puts local imports in place */
+  vm.runInContext(require('./lib-edge-source.cjs').edgeSource(file), ctx);
   const call = async (who, body) => { const r = await handler(new Request('https://fn.test/x', { method: 'POST', headers: Object.assign({ 'content-type': 'application/json' }, who ? { authorization: 'Bearer ' + who } : {}), body: JSON.stringify(body) })); return { status: r.status, body: await r.json() }; };
   return { call, calls };
 }
@@ -119,7 +120,7 @@ function aiWorld(o) {
     if (u.endsWith('/rpc/studio_member_uid')) { if (!st.byId) return json({ message: 'not found' }, 404); assert.strictEqual(tok, 'service-key', 'asked with the service role, never with the person\'s token'); return json(st.members.includes(JSON.parse(init.body).p)); }
     if (u.endsWith('/rpc/is_studio_member')) return json(!!PEOPLE[tok] && st.members.includes(PEOPLE[tok].id));
     if (u.endsWith('/rpc/ai_take')) { st.takes.push(JSON.parse(init.body)); return json('ok'); }
-    if (u.includes('generativelanguage.googleapis.com')) { st.gemini++; return json({ candidates: [{ content: { parts: [{ text: JSON.stringify({ texts: ['a new text'] }) }] } }] }); }
+    if (u.includes('generativelanguage.googleapis.com')) { st.gemini++; return json({ candidates: [{ content: { parts: [{ text: JSON.stringify({ texts: ['I swapped my morning toast for eggs and spinach and my energy stayed steady until lunch today.'] }) /* 9 Dec 2026: the new writer rejects a three-word fragment for an 8 s clip, so the recorded answer is a real sentence */ }] } }] }); }
     return json({}, 404);
   });
   return Object.assign(f, { st });

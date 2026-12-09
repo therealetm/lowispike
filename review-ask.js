@@ -179,10 +179,10 @@ const MIC = '<svg class="rvp-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x=
   function paint() {
     if (!page) return; const box = page.querySelector('.rvp-in'); const recing = !!rec;
     const sec = recing ? Math.floor((Date.now() - recStart) / 1000) : 0;
-    box.innerHTML = '<p class="rvp-lead">' + esc(t('lead')) + '</p>' +
+    box.innerHTML = '<p class="rvp-lead">' + esc(t('lead')) + '</p>' + fbLine() +
       (page.__back ? '<p class="rvp-back">' + esc(t('back')) + '</p>' : '') +
       '<p class="rvp-q">' + esc(t('s1')) + '</p><div class="rvp-stars" role="radiogroup">' + [1, 2, 3, 4, 5].map(i => '<button type="button" role="radio" aria-checked="' + (i === stars) + '" aria-label="' + i + '" data-rvp-s="' + i + '" class="' + (i <= stars ? 'on' : '') + '">★</button>').join('') + '</div>' +
-      '<p class="rvp-q">' + esc(t('s2')) + '</p><textarea class="rvp-ta" data-mic maxlength="1000" placeholder="' + esc(t('ph')) + '">' + esc(body) + '</textarea><p class="rvp-about">' + esc(t('about')) + '</p>' + fbLine() +
+      '<p class="rvp-q">' + esc(t('s2')) + '</p><textarea class="rvp-ta" data-mic maxlength="1000" placeholder="' + esc(t('ph')) + '">' + esc(body) + '</textarea><p class="rvp-about">' + esc(t('about')) + '</p>' +
       (hasVoice() && !recing ? '<div class="rvp-voice"><span>' + MIC + esc(t('play')) + '</span><button type="button" class="rvp-play" data-rvp="play">' + PLAY + '<span class="rvp-pl">' + esc(t('listen')) + '</span></button><div class="rvp-vrow"><button type="button" data-rvp="rec">' + AGAIN + esc(t('again')) + '</button><button type="button" data-rvp="del">' + BIN + esc(t('del')) + '</button></div></div>'
         : '<button type="button" class="rvp-rec' + (recing ? ' on' : '') + '" data-rvp="rec"><span class="rvp-dot"></span>' + (recing ? '' : MIC) + '<span class="rvp-rl">' + esc(recing ? t('recing') + ' ' + sec + 's' : t('rec')) + '</span></button>') +
       (msg ? '<p class="rvp-msg' + (bad ? ' bad' : '') + '" role="alert">' + esc(msg) + '</p>' : '') +

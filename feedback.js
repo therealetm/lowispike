@@ -890,7 +890,7 @@
         TAB = k; I.sel.clear(); stopPlay(); sayI('');
         OV.classList.toggle('fbk-revs', k === 'rv');
         paintTabs(); paintAll();
-        if (k === 'rv') loadReviews();
+        if (k === 'rv') loadReviews(); else { sayI(T().loading); load().then(() => { if (TAB === 'fb') sayI(''); }); }
     }
     /* every review for the owner (server function app_reviews_inbox, owner only). A review deleted here while the server did not
        allow it yet is not shown again, and its delete is tried again now; a new review from that person shows as usual. */

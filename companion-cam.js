@@ -4,8 +4,8 @@
    with something ... attention seeking as I record my video ... Your digital pet ... That add companion / activate companion is in
    our main camera, but also in the Spoken camera and the content creator. Everywhere where you can record yourself.")
    Her live 3D body (cell-jelly-3d.js) on any front-camera video, sitting on your shoulder:
-     LowiCompanionCam.attach(video, host, {mirror}) -> handle: on(bool), label(bool), mirror(bool), track() (the picture with her in it,
-       for a MediaRecorder, not mirrored), untrack(), detach(). The camera picture and her body are drawn by ONE WebGL renderer: in the
+     LowiCompanionCam.attach(video, host, {mirror}) -> handle: on(bool), label(bool), mirror(bool), track({mirror}) (the picture with her in it,
+       for a MediaRecorder, not mirrored unless asked), untrack(), detach(). The camera picture and her body are drawn by ONE WebGL renderer: in the
        app it borrows the world's (LowiWorld3D.lend, as the stream ride does; the world draws nothing meanwhile), in the Studio page it
        makes its own. Where you are comes from the bundled pose model (vendor/mediapipe-0.10.14 pose_landmarker_lite, on the CPU so it
        needs no second graphics context). What she does is companion-cam-core.js (her sign, how she is looked after, the time).
@@ -138,8 +138,15 @@
         function view() {
             const hw = host.clientWidth, hh = host.clientHeight; if (!hw || !hh || !vw || !vh) return null;
             const ka = hw / hh, va = vw / vh;
-            if (va > ka) { const w2 = vh * ka; return { x0: (vw - w2) / 2, x1: (vw + w2) / 2, y0: 0, y1: vh }; }
-            const h2 = vw / ka; return { x0: 0, x1: vw, y0: (vh - h2) / 2, y1: (vh + h2) / 2 };
+            let v; if (va > ka) { const w2 = vh * ka; v = { x0: (vw - w2) / 2, x1: (vw + w2) / 2, y0: 0, y1: vh }; }
+            else { const h2 = vw / ka; v = { x0: 0, x1: vw, y0: (vh - h2) / 2, y1: (vh + h2) / 2 }; }
+            /* the page's buttons (o.inset, screen pixels): she stays out from under them; left and right swap when mirrored */
+            const I = typeof o.inset === 'function' ? o.inset() : o.inset;
+            if (I) {
+                const k = (v.x1 - v.x0) / hw, l = (H.mir ? I.r : I.l) || 0, r = (H.mir ? I.l : I.r) || 0;
+                v = { x0: v.x0 + l * k, x1: v.x1 - r * k, y0: v.y0 + (I.t || 0) * k, y1: v.y1 - (I.b || 0) * k };
+            }
+            return v;
         }
         function setItem(k) {
             if (!G) return; if (G.itemK === k) return; G.itemK = k;
@@ -167,7 +174,9 @@
             const w = vw || video.videoWidth, h = vh || video.videoHeight; if (!w || !h) return;
             if (rec.cv.width !== w || rec.cv.height !== h) { rec.cv.width = w; rec.cv.height = h; }
             const x = rec.ctx;
+            if (rec.mir) { x.save(); x.translate(w, 0); x.scale(-1, 1); }   /* a selfie recorded as the screen shows it (the Spoken camera) */
             if (G && H.want) x.drawImage(G.canvas, 0, 0, w, h); else x.drawImage(video, 0, 0, w, h);
+            if (rec.mir) x.restore();
             if (H.want && H.lab) {   /* the sign label, as on the screen (top left), readable in the saved video */
                 const txt = P.glyph + ' ' + C.energy(P.sign, lang()), fs = Math.round(h * 0.024);
                 x.font = '700 ' + fs + 'px -apple-system,system-ui,sans-serif'; const tw = x.measureText(txt).width, px = fs * 0.8, bx = Math.round(w * 0.04), by = Math.round(h * 0.11);
@@ -204,12 +213,13 @@
         H.hear = kind => B.hear(kind);
         H.kind = () => C.heardKind(H.found ? anc : null, true);
         /* the picture to record: the camera with her in it, not mirrored, about 30 frames a second */
-        H.track = function () {
-            if (rec) return rec.track;
+        H.track = function (to) {
+            const mir = !!(to && to.mirror);
+            if (rec) { rec.mir = mir; return rec.track; }
             const cv = D.createElement('canvas'), ctx = cv.getContext('2d');
             cv.width = vw || video.videoWidth || 720; cv.height = vh || video.videoHeight || 1280;
             const stream = cv.captureStream ? cv.captureStream(30) : null; if (!stream) return null;
-            rec = { cv, ctx, stream, track: stream.getVideoTracks()[0] };
+            rec = { cv, ctx, stream, track: stream.getVideoTracks()[0], mir };
             composite(); if (!raf && !H.dead) raf = requestAnimationFrame(loop);
             return rec.track;
         };
@@ -259,7 +269,7 @@
             '<button type="button" class="ccam-btn ghost ccam-again">' + esc(T('Record again', 'Neu aufnehmen', 'Grabar de nuevo')) + '</button></div></div>';
         (o.host || D.body).appendChild(el);
         const $ = s => el.querySelector(s), vid = $('.ccam-vid'), stage = $('.ccam-stage');
-        PG = { el, face: 'user', stream: null, mic: null, H: null, rec: null, parts: [], blob: null, url: '', words: [], sr: null, clk: 0, t0: 0, from: D.activeElement };
+        PG = { el, onClose: typeof o.onClose === 'function' ? o.onClose : null, face: 'user', stream: null, mic: null, H: null, rec: null, parts: [], blob: null, url: '', words: [], sr: null, clk: 0, t0: 0, from: D.activeElement };
         try { D.documentElement.classList.add('ccam-open'); } catch (e) { }
         const msg = s => { const m = $('.ccam-msg'); m.textContent = s || ''; m.hidden = !s; };
         const herBtn = $('.ccam-her'), signBtn = $('.ccam-sign');
@@ -272,7 +282,7 @@
                 PG.stream = s; vid.srcObject = s; vid.classList.toggle('ccam-mir', PG.face === 'user');
                 try { await vid.play(); } catch (e) { }
                 msg(''); listen();
-                if (!PG.H) { PG.H = attach(vid, stage, { mirror: PG.face === 'user' }); PG.H.on(get(ON_KEY) !== '0'); }
+                if (!PG.H) { PG.H = attach(vid, stage, { mirror: PG.face === 'user', inset: { t: 64, b: 150 } }); PG.H.on(get(ON_KEY) !== '0'); }
                 else PG.H.mirror(PG.face === 'user');
                 paintTools();
                 if (get(HINT_KEY) !== '1' && PG.H.want) { const h = $('.ccam-hint'); h.hidden = false; set(HINT_KEY, '1'); setTimeout(() => { h.hidden = true; }, 5000); }
@@ -381,6 +391,7 @@
         if (!gone) p.el.remove();
         try { if (p.from && p.from.focus && D.contains(p.from)) p.from.focus({ preventScroll: true }); } catch (e) { }
         try { W.dispatchEvent(new CustomEvent('lowi:ccam', { detail: { open: false } })); } catch (e) { }
+        if (p.onClose && !gone) { try { p.onClose(); } catch (e) { } }   /* one step back: to the camera it was opened from */
     }
     /* a small toggle any camera page can put in its tool row: her face, pressed when she is in the picture */
     function toggleHTML(cls) { const n = me().name; return '<button type="button" class="ccam-tool ccam-her' + (cls ? ' ' + cls : '') + '" aria-pressed="false" aria-label="' + esc(T(n + ' in the picture', n + ' im Bild', n + ' en la imagen')) + '">' + IC.her + '</button>'; }

@@ -51,7 +51,7 @@
     edHelp: ['Tap a word or the space between two words, then Delete. Or ✂︎ at the start, swipe, ✂︎ at the end.', 'Tipp ein Wort oder die Lücke zwischen zwei Wörtern, dann Löschen. Oder ✂︎ am Anfang, wischen, ✂︎ am Ende.', 'Toca una palabra o el espacio entre dos, luego Borrar. O ✂︎ al inicio, desliza, ✂︎ al final.'],
     aiFail: ['The AI did not answer. Try again.', 'Die KI hat nicht geantwortet. Nochmal versuchen.', 'La IA no respondió. Inténtalo otra vez.'], signIn: ['Sign in to the app to use the AI.', 'Melde dich in der App an, um die KI zu nutzen.', 'Inicia sesión en la app para usar la IA.'],
     limit: ['That is enough AI for today. Try again tomorrow.', 'Für heute ist genug KI genutzt. Morgen wieder.', 'Ya usaste bastante IA hoy. Mañana otra vez.'], newText: ['Your text on screen', 'Dein Text im Video', 'Tu texto en pantalla'],
-    flash: ['Flash', 'Blitz', 'Flash'], notes: ['Notes', 'Notizen', 'Notas'], notesPh: ['One point per line, or your whole script', 'Ein Punkt pro Zeile, oder dein ganzes Skript', 'Un punto por línea, o tu guion entero'],
+    flash: ['Flash', 'Blitz', 'Flash'], herT: ['Companion', 'Begleiterin', 'Compañera'], notes: ['Notes', 'Notizen', 'Notas'], notesPh: ['One point per line, or your whole script', 'Ein Punkt pro Zeile, oder dein ganzes Skript', 'Un punto por línea, o tu guion entero'],
     notes0: ['No notes yet. Tap Edit and add bullet points or your script. Only you see them, they are not in the video.', 'Noch keine Notizen. Tipp auf Bearbeiten und schreib Stichpunkte oder dein Skript. Nur du siehst sie, sie sind nicht im Video.', 'Aún no hay notas. Toca Editar y escribe puntos o tu guion. Solo tú las ves, no salen en el vídeo.'],
     nEdit: ['Edit', 'Bearbeiten', 'Editar'], nHide: ['Hide notes', 'Notizen zu', 'Ocultar notas'], allT: ['All texts', 'Alle Texte', 'Todos los textos'], up: ['Higher', 'Höher', 'Más arriba'], down: ['Lower', 'Tiefer', 'Más abajo'], left: ['Further left', 'Weiter links', 'Más a la izquierda'], right: ['Further right', 'Weiter rechts', 'Más a la derecha'], reset: ['Back to the start place', 'Zurück an den Anfang', 'Volver al sitio inicial'],
     textB: ['Text', 'Text', 'Texto'], readS: ['Read', 'Vorlesen', 'Leer'], photoS: ['My photo', 'Mein Foto', 'Mi foto'], swipeHint: ['Swipe for the next text. Drag the text off your face.', 'Wisch zum nächsten Text. Zieh den Text weg vom Gesicht.', 'Desliza para el siguiente texto. Aparta el texto de tu cara.'],
@@ -583,8 +583,17 @@
     renew: '<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>',
     upload: '<svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>',
     phone: '<svg viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><circle cx="12" cy="11" r="3"/><path d="M10 18.5h4"/></svg>',
-    mic: '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>'
+    mic: '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>',
+    her: '<svg viewBox="0 0 24 24"><path d="M12 3.5c4.4 0 7.5 3.2 7.5 7.2 0 3.6-2.5 6.3-5.6 6.3h-3.8C7 17 4.5 14.3 4.5 10.7c0-4 3.1-7.2 7.5-7.2z"/><circle cx="9.6" cy="10.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="14.4" cy="10.5" r="1.1" fill="currentColor" stroke="none"/><path d="M8.5 17l-1 3.5M12 17v3.5M15.5 17l1 3.5"/></svg>'
   };
+  /* 9 Dec 2026 (Emmanuel: "That add companion / activate companion is in our main camera, but also in the Spoken camera and the content
+     creator"): her face in the rail puts her on your shoulder in this camera too (companion-cam.js, the same her as the Studio camera).
+     Off until you turn her on; the choice is shared with the other cameras. With her on, the take records the picture with her in it,
+     already turned like the screen shows it (so the finished video is not turned again). She is switched only before the first part. */
+  function herOK() { return !!W.LowiCompanionCam; }
+  function herLbl() { var n = ''; try { n = W.LowiCompanionCam.me().name; } catch (e) { } return n || t('herT'); }
+  function herOn(R) { return !!(R && R.cc && R.cc.want); }
+  function herPref() { try { return localStorage.getItem(W.LowiCompanionCam.ON_KEY) === '1'; } catch (e) { return false; } }
 
   function openRec(i) {
     if (!recMime() || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { S.toast(t('noRec')); return; }
@@ -642,7 +651,8 @@
     var open = !!R.railOpen, items = [
       ['flip', t('flip'), null, !idle], ['flash', t('flash'), R.flash], ['mic'], ['notes', t('notes'), R.notes], ['read', t('readS'), null, live],
       ['renew', t('newS'), null, !idle], ['tremote', t('textB'), R.remote, !idle], ['upload', t('uploadS'), null, !idle], ['asphoto', t('photoS'), null, !idle]];
-    return '<div class="sp-rail' + (open ? ' open' : '') + '">' + items.slice(0, open ? items.length : 4).map(function (x) { return x[0] === 'mic' ? micHTML() : rb(x[0], x[1], x[2], x[3]); }).join('') +
+    if (herOK()) items.splice(1, 0, ['her', herLbl(), herOn(R), !idle]);   /* her face, right under Flip camera */
+    return '<div class="sp-rail' + (open ? ' open' : '') + '">' + items.slice(0, open ? items.length : herOK() ? 5 : 4).map(function (x) { return x[0] === 'mic' ? micHTML() : rb(x[0], x[1], x[2], x[3]); }).join('') +
       '<button class="sp-rb sp-more" data-sp="railx" aria-expanded="' + open + '" aria-label="' + esc(open ? t('less') : t('moreT')) + '"><svg viewBox="0 0 24 24"><path d="' + (open ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6') + '"/></svg></button></div>';
   }
   function segBar(R) {
@@ -663,6 +673,8 @@
     }
     var cm = cl.firstElementChild; cm.className = 'sp-cam' + (R.face === 'user' ? ' mir' : '');
     if (R.v.parentNode !== cm) cm.appendChild(R.v);
+    if (herOK() && (!R.cc || R.cc.dead)) { try { R.cc = W.LowiCompanionCam.attach(R.v, cm, {mirror: R.face === 'user', inset: {t: 60, b: 190, r: 62}});   /* never under the buttons */ if (herPref()) R.cc.on(true); } catch (e) { R.cc = null; } }
+    if (R.cc) R.cc.mirror(R.face === 'user');
     ui.innerHTML = '<div class="sp-stage">' + (R.flash && R.face === 'user' ? '<div class="sp-flash" aria-hidden="true"></div>' : '') + overlay(x.text) + '</div>' +
       segBar(R) +
       '<div class="sp-top"><button class="sp-ic" data-sp="rclose" aria-label="' + esc(t('back')) + '">✕</button>' +
@@ -809,13 +821,15 @@
     if (!R.rec) {
       R.starting = true; R.remote = false; R.state = 'rec'; R.t0 = Date.now(); recPaint(); tickClock();
       var vt = R.stream.getVideoTracks()[0], live = micTrack();
+      /* with her on: the picture with her in it, turned like the screen (companion-cam.js) */
+      R.ccRec = false; if (herOn(R) && R.cc.state().ready) { var ct = R.cc.track({mirror: R.face === 'user'}); if (ct) { vt = ct; R.ccRec = true; } }
       /* the microphone the button shows is the one recorded; it is only opened again when it is gone (ended after the phone spoke,
          a call, the phone's own camera) */
       (live ? Promise.resolve(null) : freshMic().then(function (ms) { return ms; }, function () { return null; })).then(function (ms) {
         R.starting = false; if (REC !== R) { if (ms) ms.getTracks().forEach(function (k) { k.stop(); }); return; }
         var at = live || (ms && ms.getAudioTracks()[0]);
         if (ms && at) { R.stream.getAudioTracks().forEach(function (k) { R.stream.removeTrack(k); }); R.stream.addTrack(at); R.mtr = null; meter(); }
-        var rs = new MediaStream([vt].concat(at ? [at] : [])); R.rs = rs; R.mir = R.face === 'user'; R.hasMic = !!at;
+        var rs = new MediaStream([vt].concat(at ? [at] : [])); R.rs = rs; R.mir = R.face === 'user' && !R.ccRec; R.hasMic = !!at;
         if (segMode()) { R.segs = R.segs || []; startSeg(R); R.t0 = Date.now(); if (R.state !== 'rec') stopSeg(R); return; }
         /* the camera's own picture and the microphone, recorded as they are */
         var mt = recMime(); try { R.rec = new MediaRecorder(rs, {mimeType: mt, videoBitsPerSecond: 12e6, audioBitsPerSecond: 192000}); } catch (e) { R.rec = new MediaRecorder(rs); }
@@ -892,6 +906,7 @@
     try { if (R.rec && R.rec.state !== 'inactive') { R.rec.onstop = null; R.rec.stop(); } } catch (e) { }
     if (R.stream) R.stream.getTracks().forEach(function (k) { k.stop(); }); if (R.mic) R.mic.getTracks().forEach(function (k) { k.stop(); }); try { W.speechSynthesis.cancel(); } catch (e) { }
     if (navigator.audioSession && navigator.audioSession.type !== 'auto') micSess('auto');
+    if (R.cc) { try { R.cc.detach(); } catch (e) { } R.cc = null; }
     try { R.v.pause(); R.v.removeAttribute('src'); R.v.load(); } catch (e) { } R.el.remove(); paint();
   }
   function go(d) { var R = REC, n = vis().length; if (!R || R.state !== 'idle' || n < 2) return; R.i = (R.i + d + n) % n; recPaint(); }
@@ -1522,6 +1537,12 @@
     if (k === 'notes') { REC.notes = !REC.notes; REC.nedit = false; return recPaint(); }
     if (k === 'nedit') { REC.nedit = !REC.nedit; return recPaint(); }
     if (k === 'flash') { REC.flash = !REC.flash; if (REC.face !== 'user' && !torch(REC.flash)) REC.flash = false; return recPaint(); }
+    if (k === 'her') {
+      var hc = REC.cc; if (!hc || REC.state !== 'idle') return;
+      var hon = hc.on(!hc.want); try { localStorage.setItem(W.LowiCompanionCam.ON_KEY, hon ? '1' : '0'); } catch (e) { }
+      if (REC.rec && !(REC.segs && REC.segs.length)) { REC.rec = null; REC.rs = null; REC.segs = null; REC.ms = 0; }   /* the next part starts from the new picture */
+      return recPaint();
+    }
     if (k === 'flip') { if (REC.face !== 'user' && REC.flash) torch(false); REC.face = REC.face === 'user' ? 'environment' : 'user'; recPaint(); return startCam(); }
     if (k === 'asphoto') { if (REC.v.readyState >= 2) toThumb(REC.v).then(setThumb).then(function () { S.toast(t('photoSet')); }); return; }
     if (k === 'retake') { var i = REC.i; dropTake(REC.take); closeRec(); return openRec(i); }

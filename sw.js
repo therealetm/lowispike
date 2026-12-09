@@ -60,6 +60,7 @@ STATIC.push("crash-log.js"); /* Oct 28 item 29 light crash log (Profil > Über &
 STATIC.push("you-stats-core.js", "you-stats.js", "you-stats.css"); /* Oct 27 You & companion stats: own line */
 STATIC.push("feedback-core.js", "feedback.js", "feedback.css"); /* Nov 5 2026 Settings feedback + owner Feedback inbox: own line */
 STATIC.push("back-stack.js"); /* 9 Dec 2026: Back = one step, own line */
+STATIC.push("companion-cam-scan.js", "companion-cam-core.js", "companion-cam.js", "companion-cam.css"); /* 9 Dec 2026 her in the main camera (Scan Video tile): own line */
 STATIC.push("sheet-page.css"); /* 9 Dec 2026: every sheet is a page, own line */
 STATIC.push("sheet-style.css"); /* Nov 5 2026 shared pop-up shell, loaded after every older style sheet: own line */
 STATIC.push("kitchen-core.js"); /* Oct 24 Kitchen in Shop: on its own line so it never collides with the build stamp next to the STATIC line */

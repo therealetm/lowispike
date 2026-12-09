@@ -101,9 +101,10 @@ test('Settings opens from the round profile button in Community; the card no lon
     assert.ok(s, 'there is a Settings step');
     assert.ok((s.teaches || []).includes('community-tap') && !(s.teaches || []).includes('community-hold'), 'it teaches tapping Community, not holding it');
     assert.deepStrictEqual(s.demo, { g: 'tap', open: 'settings-sheet' }, 'its finger taps Community and the tour shows Settings');
-    assert.match(s.text.en, /^Tap Community, then the round profile button/);
-    assert.match(s.text.de, /^Tipp auf Community und dann oben rechts auf den runden Profil-Knopf/);
-    assert.match(s.text.es, /^Toca Comunidad y luego el botón redondo de perfil/);
+    /* 9 Dec 2026: the round profile button became the word Profile, the last of Community's top row (LS-TOUR-PROFILE-WORD) */
+    assert.match(s.text.en, /^Tap Community, then Profile, the last word in the row at the top/);
+    assert.match(s.text.de, /^Tipp auf Community und dann oben in der Leiste ganz rechts auf Profil/);
+    assert.match(s.text.es, /^Toca Comunidad y luego Perfil, la última palabra de la fila de arriba/);
     for (const x of T.STEPS) for (const l of ['en', 'de', 'es']) assert.doesNotMatch(x.text[l], /(Hold|Halt|Mantén)[^.]*(Community|Comunidad)/, x.id + '.' + l + ': no card asks for a hold on Community');
     for (const l of ['en', 'de', 'es']) assert.doesNotMatch(s.text[l], /^(Tap|Tipp|Toca) (Settings|Einstellungen|Ajustes)/i, 'no step says tap Settings (' + l + ')');
     const tap = T.GESTURES.find(g => g.id === 'community-tap'); assert.strictEqual(tap.how, 'tap'); assert.ok(!T.GESTURES.some(g => g.id === 'community-hold'), 'the hold is not listed as a gesture any more');

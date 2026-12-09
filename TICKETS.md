@@ -227,6 +227,8 @@ Emmanuel: "this section, which we're going to have to clean up because I feel li
 
 ## LS-TOUR-PROFILE-WORD — The Settings tour card names the old round profile button (9 Dec 2026)
 
+**Done 9 Dec 2026:** the card now says Profile, the last word of Community's top row (EN/DE/ES), its three clips were recorded again with `tools/tutorial-voice/build.py` in the approved voices, tutorial `VERSION` 55.
+
 Since 9 Dec 2026 Community's row is Chat · For You · Circle · Feed · Profile (DECISIONS.md "Community: Feed is your Instagram profile"). The tour card `settings` in `tutorial-steps.js` still says "Tap Community, then the round profile button at the top right" (EN/DE/ES). Every card has a clip recorded in the approved voice from its exact words (`tests/tutorial-voice*.test.cjs`), so the text can only change together with new clips.
 - New text: EN "Tap Community, then Profile at the end of the row at the top. ...", DE "Tipp auf Community und dann oben in der Leiste ganz rechts auf Profil. ...", ES "Toca Comunidad y luego Perfil, al final de la fila de arriba. ...", the rest unchanged.
 - Record the three clips with the approved voice, update the text, bump `VERSION`.

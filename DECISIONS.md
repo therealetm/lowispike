@@ -2834,7 +2834,7 @@ Emmanuel (msg 9): "The feed interface looks like a pop-up. Why is everything squ
 - **Pages with their own header** (`#sheet.lw-page` with `.pg-head`, e.g. New post) no longer get the page shell's 66 px top room, so the header sits at the top (`sheet-page.css`).
 - **Chat photo check** (`community-chat.js` `lookFood`): reads the small JPEG made for sending, gets Log meal's time (35 s, was 25 s), tries once more when it was slow, unreachable, busy or failed, and a photo it could not read says why under "Photo ready" (could not check / no food / check is off / none left today) with Try again where another try helps; "Food? Tell me what it is" stays. The server function answered its health check (configured, limit 10); its logs were not reachable from here.
 - **Her chatter** had floated over Community's Chat and Ranking; main's own fix the same morning ("her talk line never over another screen") covers it.
-- **Not changed:** the spoken tour card "Settings" still says "the round profile button at the top right" because every card has a recorded clip of its exact words (TICKETS.md LS-TOUR-PROFILE-WORD).
+- **Tour:** the spoken card "Settings" names Profile, the last word of Community's top row; its clips were recorded again (TICKETS.md LS-TOUR-PROFILE-WORD, done).
 ## 9 Dec 2026: Meal gap is Intermittent fasting; universal buttons; the Scan page
 
 - **Owner's words (msg9):** rename "Meal gap" to intermittent fasting, explain it in one plain line about insulin, track it like an intermittent fasting tracker; make its page look like Sleep and Water; "we need to use universal buttons" (the Sleep page's tiles) for Water, Sleep, Fasting and the Kitchen's main buttons; the camera bubble's interface "looks like a pop-up", make it a full page.

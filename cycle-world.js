@@ -110,10 +110,10 @@
     /* Oct 24 2026 (cycle audit, Emmanuel approved): who may find My cycle is no longer women only. Anyone who did not pick
        "man" sees the quiet Profile tile (people who chose "x" and do menstruate never saw it before), and anyone who turned it on
        keeps it. Mirrors LowiCycleCare.canUse (cycle-care-core.js). Turning it ON is still always her own tap. */
+    /* 9 Dec 2026 (Emmanuel: "How do I have a Zyklus when I'm a man?"): people who chose "man" never get it, even after an old yes
+       (their data stays on the phone, only hidden). Everyone else, as before. */
     function eligible(state) {
         if (!state || !state.user) return false;
-        const c = state.health && state.health.cyc;
-        if (c && c.show === true) return true;
         return state.user.gender !== 'm';
     }
     /* on when she said yes (any gender); without a yes it stays the old women-only default: a woman who tracked before the
@@ -121,6 +121,7 @@
     function rule(state) {
         if (!state || !state.user) return false;
         const h = state.health || {}, c = h.cyc && typeof h.cyc === 'object' ? h.cyc : {};
+        if (state.user.gender === 'm') return false;   /* 9 Dec 2026: never for men */
         if (c.show === true) return true;
         if (state.user.gender !== 'f') return false;
         if (c.show === false) return false;

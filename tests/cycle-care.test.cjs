@@ -98,7 +98,7 @@ test('who may turn tracking on, and the not-relevant / delete paths', () => {
     assert.strictEqual(CC.canUse({ user: { gender: 'x' }, health: {} }), true);
     assert.strictEqual(CC.canUse({ user: {}, health: {} }), true);
     assert.strictEqual(CC.canUse({ user: { gender: 'm' }, health: {} }), false);
-    assert.strictEqual(CC.canUse({ user: { gender: 'm' }, health: { cyc: { show: true } } }), true);
+    assert.strictEqual(CC.canUse({ user: { gender: 'm' }, health: { cyc: { show: true } } }), false, 'changed 9 Dec 2026: never for men, even after an old yes');
     for (const g of ['f', 'x', 'm', '']) assert.strictEqual(CC.canUse({ user: { gender: g }, health: {} }), CW.eligible({ user: { gender: g }, health: {} }), 'core and sheet agree: ' + g);
     assert.match(r3d, /data: \(\) => C\(\), save: \(\) => \{ persist\(\); try \{ refreshHome\(\); \} catch\(e\)\{\} \}, delAll\}/);
     assert.match(r3d, /async function delAll\(\)\{[\s\S]{0,400}s\.health\.cyc = \{v: 1, days: \{\}/, 'delete resets the whole cycle object (care data lives inside it)');

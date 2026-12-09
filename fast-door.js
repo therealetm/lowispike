@@ -157,7 +157,9 @@
     var m = model(), keep = el.querySelector('.ld-main'), top = keep ? keep.scrollTop : 0;
     var ch = choices(m), minT = m.running ? m.start + 60000 : m.now - 7 * 864e5;
     var q = m.running ? 'endQ' : 'startQ';
-    var html = heroHTML(m) +
+    /* 9 Dec 2026 (cycle-door.js): the Period | Intermittent fasting switch at the top; empty for men and in the single-door app */
+    var sw = ''; try { sw = W.LowiCycleDoor && W.LowiCycleDoor.switchHTML ? W.LowiCycleDoor.switchHTML('fast') : ''; } catch (e) { }
+    var html = sw + heroHTML(m) +
       '<p class="ld-label" id="fdQ">' + esc(f(q)) + '</p>' +
       '<div class="ld-tiles" role="group" aria-labelledby="fdQ">' + ch.map(function (c) {
         var t = m.now - c[0] * 60000;

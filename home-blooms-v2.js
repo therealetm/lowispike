@@ -743,6 +743,8 @@
         if (kind === 'water' || kind === 'drink') return fn(W.LowiWaterDoor, 'open') ? () => inApp(W.LowiWaterDoor, 'watDoor') : null;
         if (kind === 'sleep') return fn(W.LowiSleepDoor, 'open') ? () => inApp(W.LowiSleepDoor, 'slpDoor') : null;
         /* 9 Dec 2026: the timer bubble opens the Intermittent fasting page (fast-door.js), built like Water and Sleep */
+        /* 9 Dec 2026: with Period in front (cycle-door.js) the same bubble opens the Period page; its switch flips back to fasting */
+        if (kind === 'gap' && W.LowiCycleDoor && fn(W.LowiCycleDoor, 'front') && W.LowiCycleDoor.front() === 'cycle') return () => inApp(W.LowiCycleDoor, 'cycDoor');
         if (kind === 'gap') return fn(W.LowiFastDoor, 'open') ? () => inApp(W.LowiFastDoor, 'fstDoor') : fn(W.LowiGapView, 'open') ? () => W.LowiGapView.open() : null;
         if (kind === 'joy') return () => { W.location.href = 'studio/'; };
         if (kind === 'settings') return () => community(() => { const R = W.LowiRoomsUI; if (R && fn(R, 'showView')) R.showView('fy'); });

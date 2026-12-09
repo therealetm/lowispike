@@ -19536,9 +19536,11 @@ function C(){ const s = gS(); if (!s) return null; s.health = s.health || {};
 function isFem(){ const s = gS(); return !!(s && s.user && s.user.gender === "f"); }
 /* Oct 23 2026, cycle stage 1 (rebuilt from the previous Maya's notes): only for women, and only after a yes (setup asks, or the My cycle tile). Off for everyone else, even with old data. A woman who tracked before the question existed keeps it. The same rule lives in cycle-world.js (rule) for the tests. */
 /* Oct 24 2026 (cycle audit, Emmanuel approved): her own yes counts whatever gender she picked ("x" and others can turn it on in My cycle); without a yes it stays a women-only default, as before. */
-function enabled(){ const c = C(); if (!c) return false; if (c.show === true) return true; if (!isFem()) return false; if (c.show === false) return false; const s = gS(); return !!c.setup || starts().length > 0 || !!(s.health && s.health.cycleOn); }
+/* 9 Dec 2026 (Emmanuel: "How do I have a Zyklus when I'm a man? ... That shouldn't be a thing for men."): nothing about a cycle or a period for people who chose "man", even with an old yes or old data (kept, never deleted, only hidden). */
+function isMan(){ const s = gS(); return !!(s && s.user && s.user.gender === "m"); }
+function enabled(){ const c = C(); if (!c) return false; if (isMan()) return false; if (c.show === true) return true; if (!isFem()) return false; if (c.show === false) return false; const s = gS(); return !!c.setup || starts().length > 0 || !!(s.health && s.health.cycleOn); }
 /* setup (Track your cycle?) and the cell world turn it on or off */
-function setShow(v){ const c = C(); if (!c) return; c.show = !!v; persist(); try { refreshHome(); } catch(e){} }
+function setShow(v){ const c = C(); if (!c) return; if (v && isMan()) return; c.show = !!v; persist(); try { refreshHome(); } catch(e){} }
 /* log a first day: the first two days medium, then light, then spotting (as the old Set button did). fix=true moves the last start (a wrong date) instead of adding one */
 function markStart(k, fix){ const c = C(); if (!c || !k || k > todayK()) return false;
   if (fix) { const st = starts(), last = st[st.length - 1]; if (last && last !== k && Math.abs(diff(last, k)) <= 14) for (let j = 0; j < 7; j++) { const kk = add(last, j), d = c.days[kk]; if (!d || !d.p || d.p === "none") { if (j > 0) break; continue; } const nd = Object.assign({}, d); delete nd.p; if (Object.keys(nd).length) c.days[kk] = nd; else delete c.days[kk]; } }
@@ -23769,6 +23771,7 @@ window.addEventListener("load",function(){setTimeout(function(){again(0);},2500)
 <script src="lowi-design.js?v=20261209-172537"></script>
 <script src="water-door.js?v=20261209-172537"></script>
 <script src="fast-door.js?v=20261209-172537"></script><!-- 9 Dec 2026: Intermittent fasting page, the old Meal gap, built like Water and Sleep (fast-door.js) -->
+<script src="cycle-door.js?v=20261209-172537"></script><!-- 9 Dec 2026: the Period page behind the same timer bubble, Period | Intermittent fasting switch (cycle-door.js); after fast-door.js: it routes LowiFastDoor.open to Period when Period is in front -->
 <script src="meal-day.js?v=20261209-172537"></script><!-- 9 Dec 2026: "My day", enter a whole day of meals in the evening, no photo (meal-day.js) -->
 <script src="camera-door.js?v=20261209-172537"></script>
 <script src="door-mode.js?v=20261209-172537"></script>

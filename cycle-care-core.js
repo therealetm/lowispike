@@ -108,12 +108,11 @@
     }
     /* how sure the phase colour is: 'firm', or 'wide' when cycles vary, she set it to irregular, or the period is late */
     const certainty = m => (!m || !m.has) ? 'none' : (m.irregular || m.lateBy > 0) ? 'wide' : 'firm';
-    /* who may turn tracking on: everyone except people who chose "man", and anyone who already turned it on themselves */
+    /* who may turn tracking on: everyone except people who chose "man" */
     function canUse(st) {
         const g = st && st.user ? st.user.gender : undefined;
         if (!st || !st.user) return false;
-        const c = st.health && st.health.cyc;
-        if (c && c.show === true) return true;
+        /* 9 Dec 2026 (Emmanuel): never for people who chose "man", even after an old yes */
         return g !== 'm';
     }
     return { GOALS, CALM_SPEED, KEEP_DAYS, FEELS, NOT_GREAT_SYM, dayKey, daysBetween, feelOn, applyFeel, notGreat, answered, care, gentle, setGentle, logRest, calmOn, setCalm, energyInput, prune, certainty, canUse };

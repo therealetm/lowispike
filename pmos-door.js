@@ -11,9 +11,22 @@
 (function (root) {
   'use strict';
   var D = root.document, el = null, shell = null;
-  var de = false;
-  try { de = (D.documentElement.lang || navigator.language || 'en').slice(0, 2) === 'de'; } catch (e) { }
-  var T = de ? {
+  var de = false, es = false;
+  try { var lg = String((root.LowiLang && root.LowiLang.get && root.LowiLang.get()) || D.documentElement.lang || navigator.language || 'en').slice(0, 2); de = lg === 'de'; es = lg === 'es'; } catch (e) { }
+  /* 9 Dec 2026: Spanish (the door had only English and German) */
+  var ES = {
+    title: 'PMOS Tracker', sub: 'Tu ciclo, cómo te sientes e ideas de comida tranquilas.',
+    day: 'Día del ciclo', next: 'Próxima regla hacia el', est: 'Solo una estimación con lo que apuntaste.', irr: 'Tu ciclo parece irregular, por eso la ventana es más amplia.',
+    late: 'días después del inicio esperado', none: 'Aún no hay inicio apuntado', noneSub: 'Apunta el primer día de tu regla y la app cuenta contigo.',
+    start: 'Mi regla empezó hoy', started: 'Apuntado hoy como inicio', off: 'El seguimiento del ciclo está desactivado', offSub: 'Actívalo para seguir tu ciclo aquí.', on: 'Activar seguimiento',
+    feel: '¿Cómo te sientes hoy?', feelSub: 'Toca todo lo que encaje. Se guarda en tu ciclo.',
+    F: { good: 'Bien', cramps: 'Calambres', strong: 'Dolor fuerte', tired: 'Cansada', bloat: 'Hinchada', crave: 'Antojos', head: 'Dolor de cabeza', low: 'Desanimada', anx: 'Inquieta', skip: 'Nada hoy' },
+    meals: 'Ideas de comida tranquilas', mealsSub: 'De la cocina de LOWiSPIKE, para cualquier día. No es consejo médico.',
+    M: [['Primero proteína', 'Huevo, yogur, pescado, pollo o tofu como base de cada comida.'], ['Medio plato de verdura', 'Come primero la ensalada o la verdura asada, luego el resto.'], ['Cuando llegan los antojos', 'Yogur griego con frutos rojos y nueces en vez de dulces.'], ['Caliente y saciante', 'Una sopa de lentejas o alubias te sacia durante mucho rato.'], ['Bebe suficiente', 'Agua o té sin azúcar en vez de zumo o refresco.']],
+    full: 'Ciclo completo', fullSub: 'Calendario, día tranquilo, ajustes y borrar datos',
+    note: 'PMOS Tracker te ayuda a apuntar y no diagnostica nada. Si algo te preocupa, habla con un médico.'
+  };
+  var T = es ? ES : de ? {
     title: 'PMOS Tracker', sub: 'Dein Zyklus, wie du dich f\u00fchlst und ruhige Essensideen.',
     day: 'Zyklustag', next: 'N\u00e4chste Periode ungef\u00e4hr', est: 'Nur eine Sch\u00e4tzung aus deinen Eintr\u00e4gen.', irr: 'Dein Zyklus wirkt unregelm\u00e4\u00dfig, das Fenster ist deshalb breiter.',
     late: 'Tage \u00fcber dem erwarteten Start', none: 'Noch kein Start eingetragen', noneSub: 'Trag den ersten Tag deiner Periode ein, dann rechnet die App mit.',
@@ -43,7 +56,7 @@
   function todayK() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
   function nice(k) {
     if (!k) return '';
-    try { var p = k.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString(de ? 'de-DE' : 'en-GB', { day: 'numeric', month: 'short' }); } catch (e) { return k; }
+    try { var p = k.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString(de ? 'de-DE' : es ? 'es-ES' : 'en-GB', { day: 'numeric', month: 'short' }); } catch (e) { return k; }
   }
   function C() { return root.LowiCycle; }
   function data() { try { return C() && C().data ? C().data() : null; } catch (e) { return null; } }
@@ -103,7 +116,9 @@
     } catch (e) { }
     paint();
   }
+  /* 9 Dec 2026: the door shows the Period page (cycle-door.js, EN/DE/ES, never for men) when it is there; this page is the fallback */
   function open() {
+    if (root.LowiCycleDoor && root.LowiCycleDoor.open) { root.LowiCycleDoor.open(); return; }
     if (el && D.body.contains(el)) { paint(); return; }
     if (!root.LowiDesign) return;
     if (!D.getElementById('pmosDoorCss')) { var s = D.createElement('style'); s.id = 'pmosDoorCss'; s.textContent = CSS; D.head.appendChild(s); }
@@ -116,6 +131,8 @@
   /* the full cycle view opens over the door; when it closes, show the fresh numbers */
   var cwWas = false;
   function isOpen() {
+    if (root.LowiCycleDoor && root.LowiCycleDoor.isOpen && root.LowiCycleDoor.isOpen()) return true;
+    if (root.LowiCycleDoor && root.LowiFastDoor && root.LowiFastDoor.isOpen && root.LowiFastDoor.isOpen()) return true;   /* men get the fasting page here */
     var on = !!(el && D.body.contains(el));
     if (on && root.LowiCycleWorld && root.LowiCycleWorld.isOpen) { var w = !!root.LowiCycleWorld.isOpen(); if (cwWas && !w) paint(); cwWas = w; }
     return on;

@@ -25,16 +25,19 @@ test('the new files load with the build tag and are cached offline', () => {
 
 /* Oct 24 2026 (cycle audit, Emmanuel approved): no longer women only. People who chose "x" (or nothing) and do menstruate never
    saw it. Anyone but "man" finds the quiet tile; turning it on is still always their own tap, and without that tap only the old
-   women default applies. Someone who turned it on keeps it whatever gender they pick. */
+   women default applies. Someone who turned it on keeps it whatever gender they pick.
+   Changed 9 Dec 2026 (Emmanuel: "How do I have a Zyklus when I'm a man? ... That shouldn't be a thing for men."): "man" never has it,
+   not even after an old yes; everyone else as before. */
 test('anyone can turn it on; without their own yes it stays off for everyone but the old women default', () => {
     const st = (gender, cyc, cycleOn) => ({ user: { gender }, health: Object.assign({ cyc }, cycleOn ? { cycleOn: true } : {}) });
     for (const g of ['f', 'x', '', undefined]) assert.strictEqual(CW.eligible(st(g)), true, String(g) + ' finds My cycle');
     assert.strictEqual(CW.eligible(st('m')), false, 'men do not get the tile by default');
-    assert.strictEqual(CW.eligible(st('m', { show: true })), true, 'but whoever turned it on keeps it');
+    assert.strictEqual(CW.eligible(st('m', { show: true })), false, 'not even after an old yes (9 Dec 2026)');
+    assert.strictEqual(CW.eligible(st('x', { show: true })), true, 'anyone else who turned it on keeps it');
     assert.strictEqual(CW.eligible(null), false); assert.strictEqual(CW.eligible({}), false);
     for (const g of ['m', 'x', '', undefined]) {
         assert.strictEqual(CW.rule(st(g, { show: null, setup: true, days: { '2026-10-01': { p: 'med' } } }, true)), false, String(g) + ' stays off with old data and no yes');
-        assert.strictEqual(CW.rule(st(g, { show: true, days: {} })), true, String(g) + ' on after their own yes');
+        assert.strictEqual(CW.rule(st(g, { show: true, days: {} })), g !== 'm', String(g) + (g === 'm' ? ' stays off even after a yes (9 Dec 2026)' : ' on after their own yes'));
         assert.strictEqual(CW.rule(st(g, { show: false, days: {} })), false, String(g) + ' off after no');
     }
 });
@@ -89,7 +92,9 @@ test('setup asks women only, after "I am", and the answer is saved through LowiC
 });
 
 test('the cycle module is off unless someone said yes (or the old women default), and its phase tips are retired', () => {
-    assert.match(r3d, /function enabled\(\)\{ const c = C\(\); if \(!c\) return false; if \(c\.show === true\) return true; if \(!isFem\(\)\) return false;/);
+    /* changed 9 Dec 2026: men first, never on (even with an old yes) */
+    assert.match(r3d, /function enabled\(\)\{ const c = C\(\); if \(!c\) return false; if \(isMan\(\)\) return false; if \(c\.show === true\) return true; if \(!isFem\(\)\) return false;/);
+    assert.match(r3d, /function setShow\(v\)\{ const c = C\(\); if \(!c\) return; if \(v && isMan\(\)\) return;/, 'a man cannot turn it on');
     assert.match(r3d, /setShow\(v\)/, 'LowiCycle.setShow exists for setup');
     assert.match(r3d, /markStart/, 'LowiCycle.markStart logs a first day');
     assert.match(r3d, /function cycleInfoX\(\)\{ return \{on: false, ph: "", label: "", tip: "", quest: ""\}; \}/, 'no phase tips or quests at all (retired, Oct 24 2026)');

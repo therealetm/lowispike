@@ -572,6 +572,17 @@
     function paintFast() {
         const el = D.getElementById('spFast');
         if (!el) return;
+        /* 9 Dec 2026: with Period in front (cycle-door.js, her pick or the women default) the timer bubble shows a drop and the cycle day */
+        const cyf = (() => { try { const X = window.LowiCycleDoor; return X && X.face ? X.face() : null; } catch (e) { return null; } })();
+        el.classList.toggle('sp-cyc', !!cyf);
+        if (cyf) {
+            el.style.setProperty('--sp-fill', cyf.fill + '%'); el.classList.remove('done');
+            if (el.getAttribute('aria-label') !== cyf.aria) el.setAttribute('aria-label', cyf.aria);
+            const ct = el.querySelector('.sp-fast-copy');
+            if (ct && ct.innerHTML !== cyf.html) { ct.innerHTML = cyf.html; ct.classList.add('o8-has-l'); }
+            return;
+        }
+        { const ct = el.querySelector('.sp-fast-copy'); const dr = ct && ct.querySelector('.cyd-drop'); if (dr) dr.remove(); }
         const f = fastModel(),
             hours = Math.floor(f.elapsed / 36e5),
             min = Math.floor(f.elapsed / 6e4) % 60;

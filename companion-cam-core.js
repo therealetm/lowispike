@@ -85,6 +85,8 @@
         const ear = Math.hypot(le.x - re.x, le.y - re.y), r = Math.max(18, ear * 0.75);
         const face = { x: (le.x + re.x + nose.x) / 3, y: (le.y + re.y) / 2 + r * 0.05, r };
         const tilt = Math.atan2(le.y - re.y, le.x - re.x);   /* 0 upright; the head's roll in the picture */
+        /* where the head is turned: the nose between the ears (0 = straight at the camera, about +-1 = in profile) */
+        const yaw = ear > 1 ? (nose.x - (le.x + re.x) / 2) / (ear / 2) : 0;
         /* her shoulder: the person's left (on the picture's right before mirroring). In the picture and visible: the point itself, a
            bit up and in, so she sits on top of it; else guessed from the head: down and out from the left ear */
         let sh, seen = false;
@@ -96,21 +98,26 @@
         }
         sh.x = clamp(sh.x, r * 0.6, w - r * 0.6); sh.y = clamp(sh.y, r * 0.6, h - r * 0.4);
         const other = rs && rs.v > 0.5 ? { x: rs.x, y: rs.y } : null;
-        return { face, sh, tilt, seen, other, side: le.x >= re.x ? 1 : -1 };
+        return { face, sh, tilt, yaw, seen, other, side: le.x >= re.x ? 1 : -1 };
     }
     /* when nobody is found: she sits low on the side of the picture (a guess at a shoulder) until someone is */
     function fallback(w, h) { const r = Math.min(w, h) * 0.12; return { face: { x: w * 0.5, y: h * 0.38, r }, sh: { x: w * 0.72, y: h * 0.72 }, tilt: 0, seen: false, other: null, side: 1, none: true }; }
     function smooth(prev, next, dt, rate) {
         if (!prev) return next; if (!next) return prev;
         const k = 1 - Math.exp(-dt * (rate || 8)), m = (a, b) => ({ x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k) });
-        return { face: { x: lerp(prev.face.x, next.face.x, k), y: lerp(prev.face.y, next.face.y, k), r: lerp(prev.face.r, next.face.r, k) }, sh: m(prev.sh, next.sh), tilt: lerp(prev.tilt, next.tilt, k), seen: next.seen, other: next.other, side: next.side, none: next.none };
+        return { face: { x: lerp(prev.face.x, next.face.x, k), y: lerp(prev.face.y, next.face.y, k), r: lerp(prev.face.r, next.face.r, k) }, sh: m(prev.sh, next.sh), tilt: lerp(prev.tilt, next.tilt, k), yaw: lerp(prev.yaw || 0, next.yaw || 0, k), seen: next.seen, other: next.other, side: next.side, none: next.none };
     }
+    /* listening (owner, 9 Dec 2026: "it knows when you're talking to the camera, but also just like a cat or a dog knows you're talking
+       to someone else, and will still make fun of you or disturb you sometimes"): speech while your face is turned to the camera is
+       talking to the camera; speech while you look away (or nobody is found) is talking to someone else */
+    function facing(a) { return !!(a && !a.none && Math.abs(a.yaw || 0) < 0.45); }
+    function heardKind(a, speaking) { return speaking ? (facing(a) ? 'camera' : 'other') : ''; }
     function pick(w, rnd, not) { let s = 0; const ks = Object.keys(w).filter(k => k !== not && w[k] > 0); ks.forEach(k => { s += w[k]; }); let x = rnd() * s; for (const k of ks) { x -= w[k]; if (x <= 0) return k; } return ks[ks.length - 1] || 'perch'; }
     const DUR = { nudge: [1.6, 2.6], peek: [2, 3], fly: [0.9, 1.3], away: [2, 5], back: [1.1, 1.5], hold: [2.5, 4], beg: [1.8, 2.8], show: [2.4, 3.2], sleep: [6, 11], tidy: [2.6, 3.4], circle: [2.6, 3.6] };
     /* her behaviour: a small state machine. Every tick returns { x, y, size, lean, pulse, speed, sleep, item, act, hidden, look } */
     function brain(p, rnd) {
         rnd = rnd || Math.random;
-        const S = { act: 'perch', t: 0, d: 3, x: null, y: null, vx: 0, vy: 0, item: '', hold: 0, edge: 1, n: 0, last: '' };
+        const S = { act: 'perch', t: 0, d: 3, x: null, y: null, vx: 0, vy: 0, item: '', hold: 0, edge: 1, n: 0, last: '', listen: 0, cool: 0, teased: 0, clk: 0 };
         const span = k => { const r = DUR[k]; return (r[0] + rnd() * (r[1] - r[0])) * p.len; };
         function restFor() { return (1.5 + rnd() * 3) * p.rest / Math.sqrt(p.pace); }
         S.d = 1.2 + rnd() * 2;   /* the first thing comes soon, so a short video shows her */
@@ -164,8 +171,13 @@
             dt = clamp(+dt || 0, 0, 0.1); const A = ctx.a || fallback(ctx.w, ctx.h), v0 = ctx.view || { x0: 0, x1: ctx.w };
             ctx = Object.assign({}, ctx, { a: A, close: !A.none && A.face.r * 2.2 > (v0.x1 - v0.x0) * 0.55 });
             if (ctx.reduce) { S.act = 'perch'; S.item = ''; }
-            else { S.t += dt * (S.act === 'perch' ? 1 : p.pace); if (S.t >= S.d) next(ctx); }
+            else {
+                S.clk += dt; S.listen = Math.max(0, S.listen - dt); S.cool = Math.max(0, S.cool - dt);
+                /* you talk to the camera: she sits and listens (no flying off, no tricks) until you stop */
+                S.t += dt * (S.act === 'perch' ? (S.listen > 0 ? 0 : 1) : p.pace); if (S.t >= S.d) next(ctx);
+            }
             const g = keep(target(ctx), ctx);
+            if (S.listen > 0 && S.act === 'perch' && !ctx.reduce) { g.lean = -(ctx.a.side || 1) * 0.35 + Math.sin(S.clk * 3) * 0.08; g.look = 1; }   /* turned to you, a small nod */
             if (S.x == null) { S.x = g.x; S.y = g.y; }
             /* she swims to the point (a spring), quicker when flying, a calm follow when sitting */
             const stiff = ctx.reduce ? 6 : S.act === 'perch' || S.act === 'sleep' ? 10 : 7, damp = 2 * Math.sqrt(stiff) * 0.9;
@@ -177,7 +189,17 @@
             const lean = g.lean != null ? g.lean : clamp(S.vx / Math.max(1, A.face.r * 6), -0.9, 0.9);
             return { x: S.x, y: S.y, size: g.size, lean, out: S.x >= A.face.x ? 1 : -1, pulse: 0, speed: clamp(Math.max(g.speed || 0, sp), 0, 1), sleep: g.sleep || 0, item: S.act === 'hold' || S.act === 'back' || S.act === 'show' ? (S.item || (S.act === 'show' ? p.items[0] : '')) : '', act: S.act, hidden: !!g.hidden, look: g.look || 0, spin: g.spin || 0 };
         }
-        return { tick, state: () => Object.assign({}, S), force(a) { if (ACTS.indexOf(a) >= 0 || a === 'perch') { S.act = a; S.t = 0; S.d = a === 'perch' ? 2 : span(a === 'fly' ? 'fly' : a); } } };
+        /* what she heard: 'camera' = she listens; 'other' = now and then she teases (hops, nudges, peeks), at most every 8 s */
+        function hear(kind) {
+            if (kind === 'camera') { S.listen = 2.5; if (S.act === 'fly' || S.act === 'beg' || S.act === 'circle') { S.act = 'perch'; S.t = 0; S.d = 2; } return 'listen'; }
+            if (kind !== 'other' || S.cool > 0 || S.act === 'away' || S.act === 'fly' || S.act === 'back') return '';
+            S.cool = 8;
+            const tease = p.element === 'fire' || p.element === 'air' ? 0.75 : 0.5;
+            if (rnd() > tease) return '';
+            const w = { beg: p.w.beg + 1, nudge: p.w.nudge, peek: p.w.peek };
+            const a = pick(w, rnd); S.act = a; S.t = 0; S.d = span(a); S.teased++; return a;
+        }
+        return { tick, hear, state: () => Object.assign({}, S), force(a) { if (ACTS.indexOf(a) >= 0 || a === 'perch') { S.act = a; S.t = 0; S.d = a === 'perch' ? 2 : span(a === 'fly' ? 'fly' : a); } } };
     }
     /* the sign from a birthday (YYYY-MM-DD), the same edges as companion-birth-core (the Studio page loads neither) */
     const EDGES = [['capricorn', 1, 19], ['aquarius', 2, 18], ['pisces', 3, 20], ['aries', 4, 19], ['taurus', 5, 20], ['gemini', 6, 20], ['cancer', 7, 22], ['leo', 8, 22], ['virgo', 9, 22], ['libra', 10, 22], ['scorpio', 11, 21], ['sagittarius', 12, 21], ['capricorn', 13, 0]];
@@ -185,7 +207,7 @@
     /* her form from XP when the level table is not loaded (forms arrive at levels 5, 10, 15, 20, 25: world-home-core STAGES) */
     const FORM_XP = [1500, 14000, 33500, 58000, 87500];
     function formOfXp(xp) { xp = +xp || 0; let f = 0; FORM_XP.forEach(x => { if (xp >= x) f++; }); return f; }
-    const core = { SIGNS, signOf, formOfXp, FORM_XP, ELEMENT, MODALITY, ACTS, ITEMS, GLYPH, SIGN_NAME, signKey, persona, careOf, anchors, fallback, smooth, brain, energy, pick };
+    const core = { facing, heardKind, SIGNS, signOf, formOfXp, FORM_XP, ELEMENT, MODALITY, ACTS, ITEMS, GLYPH, SIGN_NAME, signKey, persona, careOf, anchors, fallback, smooth, brain, energy, pick };
     if (typeof module === 'object' && module.exports) module.exports = core;
     if (root) root.LowiCompanionCamCore = core;
 })(typeof window === 'object' ? window : null);

@@ -42,4 +42,16 @@ html.ccam-open { overflow: hidden; }
 .ccam-btn[hidden] { display: none; }
 .ccam-reviewing .ccam-bot, .ccam-reviewing .ccam-tools { display: none; }
 .ccam-reviewing .ccam-top { z-index: 7; }
+/* listening (9 Dec 2026): the pill says the microphone is on; what she hears shows for a moment above the Record button */
+.ccam-live { position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 22px); transform: translateX(-50%); display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; background: rgba(8, 14, 28, .62); border: 1px solid rgba(214, 232, 255, .28); font: 700 13px/1 -apple-system, system-ui, sans-serif; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); pointer-events: none; }
+.ccam-live i { width: 8px; height: 8px; border-radius: 50%; background: #ff9f0a; }
+.ccam-live[hidden], .ccam-said[hidden], .ccam-words[hidden], .ccam-priv2[hidden] { display: none; }
+.ccam-said { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 178px); transform: translateX(-50%); width: min(86vw, 380px); margin: 0; z-index: 5; text-align: center; font: 600 16px/1.35 -apple-system, system-ui, sans-serif; color: #fff; text-shadow: 0 1px 4px rgba(0, 0, 0, .8); pointer-events: none; }
+.ccam-words { margin: 0 16px; padding: 10px 14px; border-radius: 16px; background: rgba(190, 214, 255, .1); border: 1px solid rgba(214, 232, 255, .28); max-height: 30vh; overflow: auto; font-size: 14px; }
+.ccam-words summary { font-weight: 700; cursor: pointer; min-height: 32px; }
+.ccam-words ol { margin: 6px 0 10px; padding: 0; list-style: none; }
+.ccam-words li { margin: 4px 0; line-height: 1.35; }
+.ccam-words li time { color: rgba(235, 235, 245, .6); font-variant-numeric: tabular-nums; margin-right: 6px; }
+.ccam-words li.ccam-w-other { color: rgba(235, 235, 245, .72); font-style: italic; }
+.ccam-recording .ccam-tools .ccam-ear { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .ccam-rec i { transition: none; } }

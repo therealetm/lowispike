@@ -109,3 +109,36 @@ test('wiring: Studio profile opens the camera in one tap; the page is a full pag
     assert.doesNotMatch(js, /fetch\(|XMLHttpRequest|supabase/i, 'nothing is uploaded');
     ['Stays on your phone until you share it.', 'Bleibt auf deinem Handy, bis du es teilst.', 'Se queda en tu móvil hasta que lo compartas.'].forEach(s => assert.ok(js.includes(s), s));
 });
+
+/* owner, 9 Dec 2026: "it knows when you're talking to the camera, but also just like a cat or a dog knows you're talking to someone
+   else, and will still make fun of you or disturb you sometimes" */
+test('listening: speech while facing the camera = to the camera (she listens); looking away = someone else (she teases now and then)', () => {
+    const straight = C.anchors(person(), 720, 1280);
+    const lm = person(); lm[0].x += 0.055; const away = C.anchors(lm, 720, 1280);
+    assert.ok(Math.abs(straight.yaw) < 0.1 && Math.abs(away.yaw) > 0.8);
+    assert.strictEqual(C.heardKind(straight, true), 'camera');
+    assert.strictEqual(C.heardKind(away, true), 'other');
+    assert.strictEqual(C.heardKind(null, true), 'other', 'nobody in the picture: someone else');
+    assert.strictEqual(C.heardKind(straight, false), '');
+    const b = C.brain(C.persona('leo'), seeded(5));
+    for (let i = 0; i < 30; i++) b.tick(1 / 30, { a: straight, w: 720, h: 1280 });
+    assert.strictEqual(b.hear('camera'), 'listen');
+    const before = b.state().t; for (let i = 0; i < 30; i++) b.tick(1 / 30, { a: straight, w: 720, h: 1280 });
+    assert.strictEqual(b.state().act, 'perch'); assert.strictEqual(b.state().t, before, 'while you talk to the camera she stays and listens');
+    let teased = 0, tries = 0;
+    for (let k = 0; k < 40; k++) { for (let i = 0; i < 30 * 9; i++) b.tick(1 / 30, { a: away, w: 720, h: 1280 }); b.force('perch'); tries++; if (['beg', 'nudge', 'peek'].includes(b.hear('other'))) teased++; }
+    assert.ok(teased > 5 && teased < tries, 'sometimes, not always (' + teased + '/' + tries + ')');
+    assert.strictEqual(b.hear('other'), '', 'at most every 8 seconds');
+});
+
+test('listening wiring: the phone\'s speech recognition, a visible Listening pill, the ear toggle, words with times; no server AI', () => {
+    const js = read('companion-cam.js');
+    assert.match(js, /W\.SpeechRecognition \|\| W\.webkitSpeechRecognition/);
+    assert.match(js, /if \('processLocally' in r\) r\.processLocally = true/);
+    assert.match(js, /class="ccam-live" hidden><i aria-hidden="true"><\/i>' \+ esc\(T\('Listening', 'Hört zu', 'Escuchando'\)\)/);
+    assert.match(js, /live\.hidden = !on;/, 'the pill shows exactly while it listens');
+    assert.match(js, /PG\.words\.push\(\{ ms: PG\.rec \? now - PG\.t0 : -1, text: fin\.trim\(\), to: kind \}\)/);
+    assert.match(js, /T\('What you said', 'Was du gesagt hast', 'Lo que dijiste'\)/);
+    assert.match(js, /function stopCam\(\) \{ unlisten\(\);/, 'the camera stops, the listening stops');
+    assert.doesNotMatch(js, /fetch\(|ai-proxy|credits/i, 'nothing goes to a server');
+});

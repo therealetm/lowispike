@@ -19,7 +19,8 @@
     const SRC = (D.currentScript && D.currentScript.src) || '';
     const BASE = SRC ? SRC.replace(/[^/]*$/, '') : new URL('./', location.href).href;
     const MP = BASE + 'vendor/mediapipe-0.10.14/', THREE_URL = BASE + 'vendor/three-0.160.1.module.min.js', JELLY_URL = BASE + 'cell-jelly-3d.js';
-    const ON_KEY = 'lowi.ccam.on', SIGN_KEY = 'lowi.ccam.sign', HINT_KEY = 'lowi.ccam.hint';
+    const ON_KEY = 'lowi.ccam.on', SIGN_KEY = 'lowi.ccam.sign', HINT_KEY = 'lowi.ccam.hint', LISTEN_KEY = 'lowi.ccam.listen';
+    const SR = W.SpeechRecognition || W.webkitSpeechRecognition || null;
     const reduce = () => { try { return W.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
     const lang = () => { let l = ''; try { l = (W.LowiLang && W.LowiLang.get && W.LowiLang.get()) || localStorage.getItem('lowispike.lang') || D.documentElement.lang || 'en'; } catch (e) { l = 'en'; } return String(l).slice(0, 2).toLowerCase(); };
     const T = (en, de, es) => ({ de, es })[lang()] || en;
@@ -199,6 +200,9 @@
         H.persona = () => P;
         H.state = () => ({ on: H.want, ready: !!G, lent: !!(G && G.lent), found: !!H.found, w: vw, h: vh, act: H.last && H.last.act, x: H.last && Math.round(H.last.x), y: H.last && Math.round(H.last.y), size: H.last && Math.round(H.last.size), sign: P.sign, form: who.form, rec: !!rec });
         H.force = a => B.force(a);
+        /* what she heard (the page's listening): 'camera' or 'other'; she listens or teases (companion-cam-core brain.hear) */
+        H.hear = kind => B.hear(kind);
+        H.kind = () => C.heardKind(H.found ? anc : null, true);
         /* the picture to record: the camera with her in it, not mirrored, about 30 frames a second */
         H.track = function () {
             if (rec) return rec.track;
@@ -223,6 +227,7 @@
     const IC = {
         back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>',
         flip: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M9.5 13.5a2.5 2.5 0 0 0 4.6 1.3M14.5 12.5a2.5 2.5 0 0 0-4.6-1.3"/><path d="M14.5 10.5v2h-2M9.5 15.5v-2h2"/></svg>',
+        ear: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>',
         her: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5c4.4 0 7.5 3.2 7.5 7.2 0 3.6-2.5 6.3-5.6 6.3h-3.8C7 17 4.5 14.3 4.5 10.7c0-4 3.1-7.2 7.5-7.2z"/><circle cx="9.6" cy="10.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="14.4" cy="10.5" r="1.1" fill="currentColor" stroke="none"/><path d="M10.3 13.3c1 .8 2.4.8 3.4 0M8 17l-.8 3.5M12 17v3.8M16 17l.8 3.5"/></svg>'
     };
     let PG = null;
@@ -238,18 +243,23 @@
             '<div class="ccam-tools">' +
             '<button type="button" class="ccam-tool ccam-her" aria-pressed="false" aria-label="' + esc(T(who.name + ' in the picture', who.name + ' im Bild', who.name + ' en la imagen')) + '">' + IC.her + '</button>' +
             '<button type="button" class="ccam-tool ccam-sign" aria-pressed="false" aria-label="' + esc(T('Show her star sign', 'Ihr Sternzeichen zeigen', 'Mostrar su signo')) + '"><span aria-hidden="true">' + esc(C.GLYPH[who.sign]) + '</span></button>' +
-            '<button type="button" class="ccam-tool ccam-flip" aria-label="' + esc(T('Switch camera', 'Kamera wechseln', 'Cambiar cámara')) + '">' + IC.flip + '</button></div></header>' +
+            '<button type="button" class="ccam-tool ccam-flip" aria-label="' + esc(T('Switch camera', 'Kamera wechseln', 'Cambiar cámara')) + '">' + IC.flip + '</button>' +
+            (SR ? '<button type="button" class="ccam-tool ccam-ear" aria-pressed="false" aria-label="' + esc(T('Listen and write down what you say', 'Zuhören und mitschreiben, was du sagst', 'Escuchar y escribir lo que dices')) + '">' + IC.ear + '</button>' : '') + '</div>' +
+            '<span class="ccam-live" hidden><i aria-hidden="true"></i>' + esc(T('Listening', 'Hört zu', 'Escuchando')) + '</span></header>' +
+            '<p class="ccam-said" aria-live="polite" hidden></p>' +
             '<p class="ccam-hint" hidden>' + esc(T(who.name + ' sits on your shoulder. Tap the red button to record.', who.name + ' sitzt auf deiner Schulter. Tipp auf den roten Knopf zum Aufnehmen.', who.name + ' se sienta en tu hombro. Toca el botón rojo para grabar.')) + '</p>' +
             '<footer class="ccam-bot"><span class="ccam-time" aria-live="off" hidden>0:00</span>' +
             '<button type="button" class="ccam-rec" aria-label="' + esc(T('Record', 'Aufnehmen', 'Grabar')) + '"><i aria-hidden="true"></i></button>' +
-            '<small class="ccam-priv">' + esc(T('Stays on your phone until you share it.', 'Bleibt auf deinem Handy, bis du es teilst.', 'Se queda en tu móvil hasta que lo compartas.')) + '</small></footer>' +
-            '<div class="ccam-review" hidden><video class="ccam-out" playsinline controls loop></video><div class="ccam-acts">' +
+            '<small class="ccam-priv">' + esc(T('Stays on your phone until you share it.', 'Bleibt auf deinem Handy, bis du es teilst.', 'Se queda en tu móvil hasta que lo compartas.')) + '</small>' +
+            '<small class="ccam-priv ccam-priv2" hidden>' + esc(T('Your phone\u2019s speech service writes down what you say.', 'Der Sprachdienst deines Handys schreibt mit, was du sagst.', 'El servicio de voz de tu móvil escribe lo que dices.')) + '</small></footer>' +
+            '<div class="ccam-review" hidden><video class="ccam-out" playsinline controls loop></video>' +
+            '<details class="ccam-words" hidden><summary>' + esc(T('What you said', 'Was du gesagt hast', 'Lo que dijiste')) + '</summary><ol></ol><button type="button" class="ccam-btn ghost ccam-copy">' + esc(T('Copy text', 'Text kopieren', 'Copiar texto')) + '</button></details><div class="ccam-acts">' +
             '<button type="button" class="ccam-btn ccam-save">' + esc(T('Save video', 'Video speichern', 'Guardar vídeo')) + '</button>' +
             '<button type="button" class="ccam-btn ccam-share">' + esc(T('Share', 'Teilen', 'Compartir')) + '</button>' +
             '<button type="button" class="ccam-btn ghost ccam-again">' + esc(T('Record again', 'Neu aufnehmen', 'Grabar de nuevo')) + '</button></div></div>';
         (o.host || D.body).appendChild(el);
         const $ = s => el.querySelector(s), vid = $('.ccam-vid'), stage = $('.ccam-stage');
-        PG = { el, face: 'user', stream: null, mic: null, H: null, rec: null, parts: [], blob: null, url: '', clk: 0, t0: 0, from: D.activeElement };
+        PG = { el, face: 'user', stream: null, mic: null, H: null, rec: null, parts: [], blob: null, url: '', words: [], sr: null, clk: 0, t0: 0, from: D.activeElement };
         try { D.documentElement.classList.add('ccam-open'); } catch (e) { }
         const msg = s => { const m = $('.ccam-msg'); m.textContent = s || ''; m.hidden = !s; };
         const herBtn = $('.ccam-her'), signBtn = $('.ccam-sign');
@@ -261,7 +271,7 @@
                 if (!PG || PG.el !== el) { s.getTracks().forEach(k => k.stop()); return; }
                 PG.stream = s; vid.srcObject = s; vid.classList.toggle('ccam-mir', PG.face === 'user');
                 try { await vid.play(); } catch (e) { }
-                msg('');
+                msg(''); listen();
                 if (!PG.H) { PG.H = attach(vid, stage, { mirror: PG.face === 'user' }); PG.H.on(get(ON_KEY) !== '0'); }
                 else PG.H.mirror(PG.face === 'user');
                 paintTools();
@@ -270,7 +280,36 @@
                 msg(T('The camera is off or blocked. Allow the camera for this app in your phone’s settings, then come back.', 'Die Kamera ist aus oder gesperrt. Erlaube die Kamera für diese App in den Einstellungen deines Handys und komm zurück.', 'La cámara está apagada o bloqueada. Permite la cámara para esta app en los ajustes del móvil y vuelve.'));
             }
         }
-        function stopCam() { if (PG && PG.stream) { PG.stream.getTracks().forEach(k => k.stop()); PG.stream = null; } }
+        /* ---- listening: the phone's speech recognition, while the camera is on and the ear is pressed ---- */
+        const earBtn = $('.ccam-ear'), live = $('.ccam-live'), said = $('.ccam-said');
+        const listenWanted = () => !!SR && get(LISTEN_KEY) !== '0';
+        let lastHear = 0, saidT = 0;
+        function listen() {
+            if (!PG || PG.el !== el || PG.sr || !listenWanted() || !PG.stream || el.classList.contains('ccam-reviewing')) { paintEar(); return; }
+            let r; try { r = new SR(); } catch (e) { paintEar(); return; }
+            r.lang = ({ de: 'de-DE', es: 'es-ES' })[lang()] || 'en-US'; r.continuous = true; r.interimResults = true;
+            try { if ('processLocally' in r) r.processLocally = true; } catch (e) { }   /* on the phone itself where the browser can */
+            r.onresult = e => {
+                if (!PG || PG.sr !== r) return;
+                let txt = '', fin = '';
+                for (let i = e.resultIndex; i < e.results.length; i++) { const x = e.results[i], s = x[0] && x[0].transcript || ''; if (x.isFinal) fin += s; else txt += s; }
+                const kind = PG.H ? PG.H.kind() : 'other', now = Date.now();
+                if (PG.H && now - lastHear > 1500) { lastHear = now; PG.H.hear(kind); }
+                if (fin.trim()) PG.words.push({ ms: PG.rec ? now - PG.t0 : -1, text: fin.trim(), to: kind });
+                const show = (txt || fin).trim(); if (show) { said.textContent = show; said.hidden = false; clearTimeout(saidT); saidT = setTimeout(() => { said.hidden = true; }, 2600); }
+            };
+            r.onerror = e => { if (e && (e.error === 'not-allowed' || e.error === 'service-not-allowed')) { PG && (PG.srOff = true); } };
+            r.onend = () => { if (!PG || PG.sr !== r) return; PG.sr = null; paintEar(); if (!PG.srOff) setTimeout(listen, 400); };
+            try { r.start(); PG.sr = r; } catch (e) { PG.sr = null; }
+            paintEar();
+        }
+        function unlisten() { if (PG && PG.sr) { const r = PG.sr; PG.sr = null; try { r.onend = null; r.abort(); } catch (e) { } } paintEar(); }
+        function paintEar() {
+            const on = !!(PG && PG.sr);
+            if (earBtn) earBtn.setAttribute('aria-pressed', String(listenWanted()));
+            live.hidden = !on; $('.ccam-priv2').hidden = !on;
+        }
+        function stopCam() { unlisten(); if (PG && PG.stream) { PG.stream.getTracks().forEach(k => k.stop()); PG.stream = null; } }
         function mime() { const M = W.MediaRecorder; if (!M) return ''; return ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'].filter(m => { try { return M.isTypeSupported(m); } catch (e) { return false; } })[0] || ''; }
         async function recStart() {
             if (!PG.stream || PG.rec || !W.MediaRecorder) return;
@@ -280,6 +319,8 @@
             let mic = null; try { mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); } catch (e) { mic = null; }
             if (!PG) { if (mic) mic.getTracks().forEach(k => k.stop()); return; }
             PG.mic = mic;
+            /* if the phone gives the microphone to only one of them, the video's sound wins: listening stops for this take */
+            if (mic) mic.getAudioTracks().forEach(tk => tk.addEventListener('ended', () => { if (PG) { PG.srOff = true; unlisten(); } }));
             const ms = new MediaStream([vt].concat(mic ? mic.getAudioTracks() : [])), mt = mime();
             let r; try { r = new MediaRecorder(ms, mt ? { mimeType: mt, videoBitsPerSecond: 8e6 } : undefined); } catch (e) { r = new MediaRecorder(ms); }
             PG.parts = []; PG.mt = String(r.mimeType || mt || 'video/webm').split(';')[0];
@@ -296,6 +337,8 @@
             const rv = $('.ccam-review'), out = $('.ccam-out'); out.src = PG.url; rv.hidden = false; el.classList.add('ccam-reviewing');
             stopCam(); if (PG.H) { PG.H.detach(); PG.H = null; }
             $('.ccam-share').hidden = !(navigator.canShare && W.File);
+            const wl = $('.ccam-words'), rec = PG.words.filter(w => w.ms >= 0);
+            wl.hidden = !rec.length; wl.querySelector('ol').innerHTML = rec.map(w => '<li class="' + (w.to === 'other' ? 'ccam-w-other' : '') + '"><time>' + Math.floor(w.ms / 60000) + ':' + String(Math.floor(w.ms / 1000) % 60).padStart(2, '0') + '</time> ' + esc(w.text) + '</li>').join('');
             try { out.play().catch(() => { }); } catch (e) { }
         }
         const fileName = () => 'lowispike-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + (/mp4/.test(PG.mt) ? '.mp4' : '.webm');
@@ -314,6 +357,8 @@
             else if (b.classList.contains('ccam-save')) save();
             else if (b.classList.contains('ccam-share')) share();
             else if (b.classList.contains('ccam-again')) again();
+            else if (b.classList.contains('ccam-ear')) { set(LISTEN_KEY, listenWanted() ? '0' : '1'); PG.srOff = false; if (listenWanted()) listen(); else unlisten(); }
+            else if (b.classList.contains('ccam-copy')) { const tx = PG.words.filter(w => w.ms >= 0).map(w => w.text).join('\n'); try { navigator.clipboard.writeText(tx); b.textContent = T('Copied', 'Kopiert', 'Copiado'); } catch (e) { } }
         });
         PG.key = e => { if (e.key === 'Escape' && PG && PG.el === el) { e.preventDefault(); e.stopImmediatePropagation(); back(); } };
         D.addEventListener('keydown', PG.key, true);
@@ -328,7 +373,7 @@
     }
     function close(gone) {
         const p = PG; if (!p) return; PG = null;
-        clearInterval(p.clk); try { if (p.rec) p.rec.stop(); } catch (e) { }
+        clearInterval(p.clk); try { if (p.rec) p.rec.stop(); } catch (e) { } if (p.sr) { try { p.sr.onend = null; p.sr.abort(); } catch (e) { } p.sr = null; }
         if (p.stream) p.stream.getTracks().forEach(k => k.stop()); if (p.mic) p.mic.getTracks().forEach(k => k.stop()); if (p.sess) { p.sess = false; try { W.LowiMicSession.end(); } catch (e) { } }
         if (p.H) p.H.detach(); if (p.url) URL.revokeObjectURL(p.url);
         D.removeEventListener('keydown', p.key, true); D.removeEventListener('visibilitychange', p.vis); try { p.mo.disconnect(); } catch (e) { }

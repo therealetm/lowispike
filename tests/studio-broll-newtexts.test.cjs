@@ -47,7 +47,8 @@ test('Built from sits under the buttons, in Spoken\'s look', () => {
   assert.match(VM, /a\.vmLast = Object\.assign\(\{\}, GEN\)/);
   /* changed 10 Dec 2026 (the chat is the interface): v=24, so phones load the Clip screen that takes its place under the chat;
      v=25 the same day (a new person's first screen: the three steps and the chat's "＋ Add B-roll") */
-  assert.match(HTML, /<script src="video-machine\.js\?v=26"><\/script>/);
+  /* changed 9 Dec 2026 (companion camera): v=27, the Camera button on the profile */
+  assert.match(HTML, /<script src="video-machine\.js\?v=27"><\/script>/);
 });
 
 test('examples take turns when the source has more than 20', () => {

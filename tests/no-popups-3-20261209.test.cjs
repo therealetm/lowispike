@@ -63,11 +63,12 @@ test('inside Circle the life tree\'s page goes on the body (Community\'s bar sta
 
 test('the Studio: the phone\'s Back closes the copy fallback, the Swipe file library and the members page before #view', () => {
   const st = read('studio/index.html');
-  const a = st.indexOf("var SEL = '#fb.on, #vmLib, .ml-admin'"), b = st.indexOf("window.addEventListener('popstate', fromHash);");
+  /* changed 9 Dec 2026 (companion camera): the camera page (#ccamPage) is one more page the phone's Back closes */
+  const a = st.indexOf("var SEL = '#fb.on, #vmLib, .ml-admin, #ccamPage'"), b = st.indexOf("window.addEventListener('popstate', fromHash);");
   assert.ok(a > 0 && b > a, 'the page guard listens before fromHash');
   const g = st.slice(a, b);
   assert.match(g, /history\.pushState\(\{studioPg: pushed \+ 1\}, '', location\.href\)/, 'one history step per page, the URL unchanged');
   assert.match(g, /if \(skip > 0\) \{ skip--; e\.stopImmediatePropagation\(\); return; \}/, 'a page closed by its own Back takes its step back quietly');
   assert.match(g, /if \(pushed > 0\) \{ e\.stopImmediatePropagation\(\); pushed--; shut\(\); \}/);
-  assert.match(g, /if \(el\.id === 'fb'\) el\.classList\.remove\('on'\); else el\.remove\(\);/);
+  assert.match(g, /if \(el\.id === 'fb'\) el\.classList\.remove\('on'\); else if \(el\.id === 'ccamPage' && window\.LowiCompanionCam\) window\.LowiCompanionCam\.close\(\); else el\.remove\(\);/);
 });

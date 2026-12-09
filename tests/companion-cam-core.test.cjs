@@ -1,0 +1,111 @@
+/* 9 Dec 2026 (Emmanuel: "the companion in our camera ... laying on my shoulder ... sometimes it flies out, sometimes it flies back in
+   with something ... attention seeking ... based on your star sign, how you treat it, your personality type"): companion-cam-core.js */
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
+const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+const C = require('../companion-cam-core.js');
+const seeded = s => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+
+/* a person filling the middle of a 720x1280 picture: nose, ears and shoulders in normalized points */
+function person(o) {
+    o = o || {}; const lm = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, visibility: 0.1 }));
+    const cx = o.cx || 0.5, cy = o.cy || 0.36, ear = o.ear || 0.12;
+    lm[0] = { x: cx, y: cy + 0.02, visibility: 0.99 }; lm[7] = { x: cx + ear / 2, y: cy, visibility: 0.95 }; lm[8] = { x: cx - ear / 2, y: cy, visibility: 0.95 };
+    lm[11] = { x: cx + 0.2, y: o.shY || 0.62, visibility: o.shV == null ? 0.9 : o.shV }; lm[12] = { x: cx - 0.2, y: o.shY || 0.62, visibility: 0.9 };
+    return lm;
+}
+
+test('persona: every sign has its own element, label in EN/DE/ES and glyph; the sign\'s own move leads', () => {
+    assert.strictEqual(C.SIGNS.length, 12);
+    for (const s of C.SIGNS) {
+        const p = C.persona(s, { care: 0.5 });
+        assert.ok(['fire', 'earth', 'air', 'water'].includes(p.element), s);
+        assert.strictEqual(p.label.length, 3); p.label.forEach(x => assert.ok(x && x.length > 2, s));
+        assert.ok(p.glyph && p.items.length >= 4);
+        Object.values(p.w).forEach(v => assert.ok(v >= 0 && isFinite(v)));
+    }
+    const top = s => { const w = C.persona(s, { care: 0.5 }).w; return Object.keys(w).filter(k => k !== 'perch').sort((a, b) => w[b] - w[a])[0]; };
+    assert.strictEqual(top('leo'), 'show', 'Leo shows off');
+    assert.strictEqual(top('aries'), 'beg', 'Aries pushes for attention');
+    assert.strictEqual(top('virgo'), 'tidy', 'Virgo tidies');
+    assert.strictEqual(top('sagittarius'), 'fly', 'Sagittarius flies off exploring');
+    assert.strictEqual(top('pisces'), 'sleep', 'Pisces dreams');
+    assert.strictEqual(C.persona('nope').sign, 'pisces', 'unknown sign: the calm default');
+    assert.strictEqual(C.energy('leo', 'en'), 'Leo energy'); assert.strictEqual(C.energy('leo', 'de'), 'Löwe-Energie'); assert.strictEqual(C.energy('leo', 'es'), 'Energía Leo');
+});
+
+test('care: looked after = more cuddles and calm, not much lately = more begging; never zero weights', () => {
+    const hi = C.persona('cancer', { care: 1 }).w, lo = C.persona('cancer', { care: 0 }).w;
+    assert.ok(hi.nudge > lo.nudge && hi.sleep > lo.sleep);
+    assert.ok(lo.beg > hi.beg && lo.peek > hi.peek);
+    const now = Date.UTC(2026, 11, 9, 12);
+    assert.strictEqual(C.careOf(null, now), 0);
+    assert.strictEqual(C.careOf({ logs: [{ ts: now - 3600e3 }, { ts: now - 50 * 3600e3 }] }, now), 1 / 6);
+    assert.strictEqual(C.careOf({ logs: Array.from({ length: 9 }, () => ({ ts: now - 1000 })) }, now), 1);
+    assert.strictEqual(C.persona('leo', { modality: 'fixed' }).rest > C.persona('leo', { modality: 'cardinal' }).rest, true, 'fixed stays put longer');
+});
+
+test('sign from a birthday and form from XP, as the app counts them', () => {
+    assert.strictEqual(C.signOf('1990-08-10'), 'leo'); assert.strictEqual(C.signOf('1990-03-01'), 'pisces'); assert.strictEqual(C.signOf('1990-12-25'), 'capricorn'); assert.strictEqual(C.signOf('x'), '');
+    assert.deepStrictEqual([0, 1499, 1500, 14000, 87500].map(C.formOfXp), [0, 0, 1, 2, 5]);
+    const W = require('../world-home-core.js');
+    C.FORM_XP.forEach((x, i) => assert.strictEqual(W.STAGES[(i + 1) * 5 - 1].xp, x, 'form ' + (i + 1) + ' at level ' + (i + 1) * 5));
+});
+
+test('anchors: the shoulder from the pose (person\'s left), else guessed from the head; face and tilt', () => {
+    const a = C.anchors(person(), 720, 1280);
+    assert.ok(a && a.seen, 'shoulder in the picture');
+    assert.ok(a.sh.x > a.face.x && a.sh.y > a.face.y, 'below the face, on the person\'s left (the picture\'s right)');
+    assert.ok(Math.abs(a.tilt) < 0.01);
+    const b = C.anchors(person({ shV: 0.1, ear: 0.4, cy: 0.45 }), 720, 1280);
+    assert.ok(b && !b.seen, 'close selfie: guessed');
+    assert.ok(b.sh.x <= 720 && b.sh.y <= 1280 && b.sh.y > b.face.y);
+    assert.strictEqual(C.anchors(null, 720, 1280), null);
+    const lm = person(); lm[0].visibility = 0.1; assert.strictEqual(C.anchors(lm, 720, 1280), null, 'no face, no anchors');
+});
+
+test('brain: she starts on the shoulder, does her things, comes back with something, never sits on your face', () => {
+    const a = C.anchors(person(), 720, 1280), view = { x0: 0, x1: 720, y0: 0, y1: 1280 };
+    for (const sign of ['leo', 'pisces', 'virgo', 'aries', 'sagittarius', 'gemini']) {
+        const b = C.brain(C.persona(sign, { care: 0.5 }), seeded(7)), seen = new Set(); let held = false, faceHits = 0;
+        const first = b.tick(1 / 30, { a, w: 720, h: 1280, view });
+        assert.ok(Math.hypot(first.x - a.sh.x, first.y - (a.sh.y - first.size * 0.55)) < first.size, sign + ': starts on the shoulder');
+        for (let i = 0; i < 30 * 240; i++) {
+            const s = b.tick(1 / 30, { a, w: 720, h: 1280, view });
+            seen.add(s.act); if (s.item) held = true;
+            assert.ok(isFinite(s.x) && isFinite(s.y) && s.size > 0);
+            if (!s.hidden && Math.hypot((s.x - a.face.x) / (a.face.r * 1.05), (s.y - a.face.y) / (a.face.r * 1.3)) < 0.9) faceHits++;
+            if (!s.hidden && s.act !== 'fly' && s.act !== 'back') { assert.ok(s.x >= 0 && s.x <= 720 && s.y >= 0 && s.y <= 1280, sign + ' ' + s.act + ' on screen'); }
+        }
+        assert.ok(seen.size >= 4, sign + ': does several things (' + [...seen] + ')');
+        assert.strictEqual(faceHits, 0, sign + ': never on the face');
+        if (seen.has('hold')) assert.ok(held, sign + ': comes back holding something');
+    }
+});
+
+test('reduced motion: she only sits on the shoulder and breathes', () => {
+    const a = C.anchors(person(), 720, 1280), b = C.brain(C.persona('aries'), seeded(3));
+    for (let i = 0; i < 30 * 60; i++) { const s = b.tick(1 / 30, { a, w: 720, h: 1280, reduce: true }); assert.strictEqual(s.act, 'perch'); assert.strictEqual(s.item, ''); }
+});
+
+test('nobody in the picture: she waits on the side, no nudging an empty room', () => {
+    const b = C.brain(C.persona('cancer', { care: 1 }), seeded(11)), seen = new Set();
+    for (let i = 0; i < 30 * 200; i++) seen.add(b.tick(1 / 30, { a: null, w: 720, h: 1280 }).act);
+    assert.ok(!seen.has('nudge'));
+});
+
+test('wiring: Studio profile opens the camera in one tap; the page is a full page with Back, nothing uploaded, camera stops', () => {
+    const vm = read('studio/video-machine.js'), ix = read('studio/index.html'), js = read('companion-cam.js');
+    assert.match(vm, /data-vm="cam"/); assert.match(vm, /if \(k === 'cam'\) \{ try \{ W\.LowiCompanionCam\.open\(\)/);
+    assert.match(vm, /camB: \['Camera', 'Kamera', 'Cámara'\]/);
+    assert.ok(ix.indexOf('../companion-cam-core.js') > 0 && ix.indexOf('../companion-cam-core.js') < ix.indexOf('../companion-cam.js') && ix.indexOf('../companion-cam.js') < ix.indexOf('video-machine.js?'));
+    assert.match(ix, /\.ml-admin, #ccamPage'/, 'the phone\'s Back closes it');
+    assert.match(js, /class="ccam-round ccam-back"/); assert.doesNotMatch(js, /role', 'dialog'/);
+    assert.match(js, /delegate: 'CPU'/, 'the pose model needs no second graphics context');
+    assert.match(js, /A\.lend\(layer\)/, 'borrows the world\'s renderer in the app');
+    assert.match(js, /getTracks\(\)\.forEach\(k => k\.stop\(\)\)/);
+    assert.doesNotMatch(js, /fetch\(|XMLHttpRequest|supabase/i, 'nothing is uploaded');
+    ['Stays on your phone until you share it.', 'Bleibt auf deinem Handy, bis du es teilst.', 'Se queda en tu móvil hasta que lo compartas.'].forEach(s => assert.ok(js.includes(s), s));
+});

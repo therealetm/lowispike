@@ -100,7 +100,7 @@
     upT: ['Start with a video', 'Fang mit einem Video an', 'Empieza con un vídeo'], upS: ['Your video is cut into short parts. Then one tap writes a text on each.', 'Dein Video wird in kurze Teile geschnitten. Dann schreibt ein Tipp einen Text auf jeden.', 'Tu vídeo se corta en partes cortas. Luego un toque escribe un texto en cada una.'],
     upB: ['＋ Upload a video', '＋ Video hochladen', '＋ Subir un vídeo'], upMany: ['One or many. They stay on this phone.', 'Eins oder mehrere. Sie bleiben auf diesem Handy.', 'Uno o varios. Se quedan en este móvil.'],
     lenL: ['Parts of', 'Teile von', 'Partes de'], lenMix: ['mixed', 'gemischt', 'mixto'], lenQ: ['How long is each part?', 'Wie lang ist jeder Teil?', '¿Cuánto dura cada parte?'], lenS: ['{p} s', '{p} s', '{p} s'], lenDone: ['Cut into parts of {p} s', 'In Teile von {p} s geschnitten', 'Cortado en partes de {p} s'],
-    chatB: ['AI chat', 'KI-Chat', 'Chat IA'], chatA: ['AI chat: type or speak, or paste your own text', 'KI-Chat: tippen oder sprechen, oder eigenen Text einfügen', 'Chat IA: escribe o habla, o pega tu propio texto'],
+    camB: ['Camera', 'Kamera', 'Cámara'], camA: ['Camera: record yourself with your companion', 'Kamera: nimm dich mit deinem Begleiter auf', 'Cámara: grábate con tu compañero'], chatB: ['AI chat', 'KI-Chat', 'Chat IA'], chatA: ['AI chat: type or speak, or paste your own text', 'KI-Chat: tippen oder sprechen, oder eigenen Text einfügen', 'Chat IA: escribe o habla, o pega tu propio texto'],
     chatSee: ['See my videos', 'Meine Videos ansehen', 'Ver mis vídeos'],
     chatHow: ['Say what you want, or paste a text you found: one video gets it word for word, the others get remixes.', 'Sag, was du willst, oder füg einen Text ein, den du gefunden hast: ein Video bekommt ihn Wort für Wort, die anderen Varianten.', 'Di lo que quieres o pega un texto que encontraste: un vídeo lo lleva palabra por palabra, los demás versiones.'],
     addA: ['Add another video', 'Noch ein Video hinzufügen', 'Añadir otro vídeo'], sizeA: ['Text size', 'Textgröße', 'Tamaño del texto'], moveA: ['Move all texts', 'Alle Texte verschieben', 'Mover todos los textos'], langA: ['Language of the texts', 'Sprache der Texte', 'Idioma de los textos'],
@@ -833,6 +833,7 @@
     if (k === 'close') return close();
     /* 9 Dec 2026: the one profile */
     if (k === 'len') { var ln = +b.dataset.n; if (st.sess && roll(st.sess.id)) { if (cutTo(st.sess.id, ln)) S.toast(t('lenDone', ln)); } else { st.len = LEN_OPTS.indexOf(ln) >= 0 ? ln : st.len; keep(); } lastHTML = ''; return refresh(); }
+    if (k === 'cam') { try { W.LowiCompanionCam.open(); } catch (x) { } return; }
     if (k === 'chat') return chatOpen();
     if (k === 'chatx') return chatClose();
     if (k === 'setx') { if (S.dlgClose) S.dlgClose(); lastHTML = ''; return refresh(); }
@@ -989,6 +990,9 @@
     if (act) { var ah = (rolls.length || ADDING
         ? '<button class="tt-go" data-vm="newT"' + (busy || !ss ? ' disabled' : '') + '>' + esc(busy ? t('writing') : t('newT')) + '</button>'
         : '<label class="tt-go" for="vmFileP" role="button" tabindex="0">' + esc(t('upB')) + '</label>') +
+        /* 9 Dec 2026 (Emmanuel: "the Creator Studio to have the camera ... access the camera without having to go through all that other
+           stuff"): one tap opens the camera with her on your shoulder (../companion-cam.js), before the chat */
+        (W.LowiCompanionCam ? '<button class="tt-b2 tt-cam" data-vm="cam" aria-label="' + esc(t('camA')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5h3l1.6-2.5h7.8l1.6 2.5h3v11h-17z"/><circle cx="12" cy="12.8" r="3.6"/></svg>' + esc(t('camB')) + '</button>' : '') +
         '<button class="tt-b2" data-vm="chat" aria-label="' + esc(t('chatA')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v10.5H10l-4.5 3.5V16H4z"/></svg>' + esc(t('chatB')) + '</button>' +
         (rolls.length ? '<label class="tt-sq" for="vmFileP" role="button" tabindex="0" aria-label="' + esc(t('addA')) + '">＋</label>' : '');
       if (act.__h !== ah) { act.__h = ah; act.innerHTML = ah; } }

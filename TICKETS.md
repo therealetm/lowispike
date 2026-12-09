@@ -239,3 +239,6 @@ Since 9 Dec 2026 Community's row is Chat · For You · Circle · Feed · Profile
 - **Unblock** (a list of blocked writers on the Letters page) and an **owner view of reported stones** (`reported_at is not null`).
 - **Captcha** for the public page if the rate limits are not enough (the project has none today; Cloudflare Turnstile would need a site key and a secret on the edge function).
 - **Her reaction** to a new stone (a scene in `jelly-things.js`: "!", she swims to it) and the stone sitting on the cave floor rather than on the water line.
+
+## LS-CCAM-2 — The companion in every camera (9 Dec 2026)
+Slice 1 (Studio > Profile > Camera, her on your shoulder, record and save) is live. Still to do: her toggle (her face, on/off) in the Spoken camera (`studio/spoken.js` openRec: attach `LowiCompanionCam.attach(REC.v, stage)` and record `handle.track()` instead of the raw camera track) and in the main camera (a "Record with her" way in the Scan page without breaking Barcode / Meal photo; the app path borrows the world's renderer). Check on a real iPhone: pose speed on the CPU, the recorded file's sound, Share.

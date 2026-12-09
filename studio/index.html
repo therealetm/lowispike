@@ -12,6 +12,7 @@
 <!-- 4 Dec 2026 (Emmanuel: "every bubble is my own app"): Studio is its own home-screen app. Add to Home Screen from here opens the Studio,
      not the world. Its scope is the whole site, so signing in on the app's page stays inside this app and door-return.js brings you back. -->
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="../companion-cam.css?v=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Studio">
@@ -1079,14 +1080,14 @@ body.kn-open #lowiHomeBack{display:none!important}
      members page .ml-admin) before it moves the Studio's own history (#view). Each page that opens adds one history step; the
      phone's Back takes it and closes the page on top; closing a page with its own Back, Done or Escape takes its step back quietly. */
   (function () {
-    var SEL = '#fb.on, #vmLib, .ml-admin', pushed = 0, skip = 0;
+    var SEL = '#fb.on, #vmLib, .ml-admin, #ccamPage', pushed = 0, skip = 0;
     function count() { return D.querySelectorAll(SEL).length; }
     function check() {
       var n = count();
       while (pushed < n) { try { history.pushState({studioPg: pushed + 1}, '', location.href); } catch (e) { break; } pushed++; }
       if (pushed > n) { var k = pushed - n; pushed = n; skip++; try { history.go(-k); } catch (e) { skip--; } }
     }
-    function shut() { var l = D.querySelectorAll(SEL), el = l[l.length - 1]; if (!el) return; if (el.id === 'fb') el.classList.remove('on'); else el.remove(); }
+    function shut() { var l = D.querySelectorAll(SEL), el = l[l.length - 1]; if (!el) return; if (el.id === 'fb') el.classList.remove('on'); else if (el.id === 'ccamPage' && window.LowiCompanionCam) window.LowiCompanionCam.close(); else el.remove(); }
     try { new MutationObserver(check).observe(D.body, {childList: true, subtree: true, attributes: true, attributeFilter: ['class']}); } catch (e) {}
     window.addEventListener('popstate', function (e) {
       if (skip > 0) { skip--; e.stopImmediatePropagation(); return; }
@@ -1112,7 +1113,9 @@ body.kn-open #lowiHomeBack{display:none!important}
 <script src="video-words.js?v=2"></script>
 <script src="ai-use.js?v=3"></script>
 <script src="knowledge.js?v=3"></script>
-<script src="video-machine.js?v=26"></script>
+<script src="../companion-cam-core.js?v=1"></script>
+<script src="../companion-cam.js?v=1"></script>
+<script src="video-machine.js?v=27"></script>
 <script src="../home-back.js"></script>
 </body>
 </html>

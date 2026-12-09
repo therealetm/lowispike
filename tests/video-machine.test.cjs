@@ -332,5 +332,5 @@ test('B-roll: Save video saves one part by itself, from the grid and For You; Sa
   assert.match(js, /if \(k === 'saveAll'\)/);
   const idx = fs.readFileSync(path.join(__dirname, '..', 'studio', 'index.html'), 'utf8');
   /* changed 10 Dec 2026 (the chat is the interface): v=24; v=25 the same day (a new person's first screen) */
-  assert.match(idx, /video-machine\.js\?v=26/); assert.match(idx, /\.vm-save1\{width:100%;min-height:44px/);
+  /* changed 9 Dec 2026 (companion camera): v=27 */ assert.match(idx, /video-machine\.js\?v=27/); assert.match(idx, /\.vm-save1\{width:100%;min-height:44px/);
 });

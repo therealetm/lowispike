@@ -79,8 +79,9 @@ html.apple-ui.apple-ui.apple-ui:not(.lt) body #tab-foryou#tab-foryou #cmPaneChat
 html.apple-ui:not(.lt) #tab-foryou#tab-foryou #cmInput { background: rgba(190, 214, 255, .14) !important; }
 /* Circle and Feed: their black panels turn to glass on the same backdrop */
 html.apple-ui.apple-ui.apple-ui.apple-ui:not(.lt) body #app#app #main#main #tab-foryou#tab-foryou #cmPaneChat#cmPaneChat.cm-pane { background: none !important; background-color: transparent !important; }
-html.apple-ui.apple-ui.apple-ui.apple-ui:not(.lt) body #app#app #main#main #tab-foryou#tab-foryou .rm-frame.rm-feed { background-color: transparent !important; background-image: var(--rf-glass) !important;
-  border: 1px solid var(--rf-rim) !important; box-shadow: var(--rf-sh) !important; }
+/* 9 Dec 2026: Feed is a full-width page now (no box, community-rooms.css), so it gets no glass panel either */
+html.apple-ui.apple-ui.apple-ui.apple-ui:not(.lt) body #app#app #main#main #tab-foryou#tab-foryou .rm-frame.rm-feed { background-color: transparent !important; background-image: none !important;
+  border: 0 !important; box-shadow: none !important; }
 /* ---------- the workout player and Mirror mode (gym-player.css), same frosted look ---------- */
 html.apple-ui #app #mv-player#mv-player.mp { background-color: var(--rf-bg) !important; background-image: var(--rf-frost) !important; }
 html.apple-ui #app #mv-player#mv-player.mp .mp-stage { background: radial-gradient(80% 70% at 50% 40%, rgba(143, 231, 255, .08), transparent 70%) !important; }

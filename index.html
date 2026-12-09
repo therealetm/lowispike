@@ -5473,6 +5473,22 @@ function listSheet(kind, host, fresh){ const h = H(); load(); kind = kind === "s
   const tabs = '<div class="fy-ptabs" role="tablist"><button role="tab" data-tr="list-tab" data-k="mine" aria-selected="' + (kind === "mine") + '" aria-label="' + esc(fyT("Photos")) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h4v4H4zM10 4h4v4h-4zM16 4h4v4h-4zM4 10h4v4H4zM10 10h4v4h-4zM16 10h4v4h-4zM4 16h4v4H4zM10 16h4v4h-4zM16 16h4v4h-4z"/></svg><span>' + esc(fyT("Photos")) + '</span></button>' +
     '<button role="tab" data-tr="list-tab" data-k="links" aria-selected="' + (kind === "links") + '" aria-label="' + esc(fyT("Links")) + '"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg><span>' + esc(fyT("Links")) + '</span></button>' +
     '<button role="tab" data-tr="list-tab" data-k="saved" aria-selected="' + (kind === "saved") + '" aria-label="' + esc(fyT("Saved")) + '">' + FIC.save + '<span>' + esc(fyT("Saved")) + '</span></button></div>';
+  /* 9 Dec 2026 (Emmanuel: "The feed interface looks like a pop-up. Why is everything squeezed in it? ... the first thing we should be
+     seeing in feed are still the pictures ... it's basically its own Instagram account ... everything else goes down ... make sure that
+     the interface looks aligned"): in the Feed tab the page is laid out like an Instagram profile, full width, no frame: a small
+     picture with the name and the three numbers beside it, the sign line, one row of buttons (Edit profile, Share profile, Edit posts),
+     the Photos / Links / Saved tabs and the grid; the level, weight journey, birthday, sign and the option buttons follow under the grid. */
+  const fp = host && window.LowiR3 && LowiR3.feedParts ? LowiR3.feedParts() : null;
+  if (fp) { const nums = '<div class="fy-pnums"><span><b>' + ownAll.length + '</b>' + esc(fyT("posts")) + '</span><span><b>' + linkAll.length + '</b>' + esc(fyT("links")) + '</span><span><b>' + savedAll.length + '</b>' + esc(fyT("saved")) + '</span></div>';
+    const html = '<div id="fyProf" class="fy-ig">' + fp.open + '<div class="fy-ighead">' + fp.pic + '<div class="fy-igmeta"><b class="fy-ign">' + fp.name + '</b>' + nums + '</div></div>' +
+      (fp.info ? '<div class="fy-iginfo">' + fp.info + '</div>' : '') +
+      '<div class="fy-igacts">' + fp.acts + (list.length || profEdit ? '<button type="button" class="r2-btn ghost fy-pedit' + (profEdit ? ' on' : '') + '" data-tr="prof-edit" data-k="' + kind + '">' + esc(fyT(profEdit ? "Done" : "Edit posts")) + '</button>' : '') + '</div></div>' +
+      tabs + banner + (list.length ? '<div class="fy-pgrid">' + list.map(tile).join("") + '</div>' : '<div class="fy-pempty">' + esc(empty) + '</div>') +
+      '<div class="fy-igmore">' + fp.open + '<h3 class="fy-igh">' + esc(fyT("About you")) + '</h3>' + fp.more + '</div></div></div>';
+    PV.kind = kind; PV.list = list; PV.where = kind !== "saved" ? where : null; PV.inFeed = inFeed;
+    const y = host.scrollTop; host.innerHTML = html; host.dataset.k = kind; if (!fresh) host.scrollTop = y;
+    const wj = host.querySelector("[data-r3wj]"); if (wj) { try { if (!(window.LowiWeightJourney && LowiWeightJourney.peek && LowiWeightJourney.peek(wj))) wj.remove(); } catch(e){ wj.remove(); } }
+    return; }
   const top = host && window.LowiR3 && LowiR3.feedTop ? LowiR3.feedTop() : "";
   const html = '<div id="fyProf">' + (top ? '<div class="fy-ptop">' + top + '</div>' : '') + '<div class="fy-phead' + (top ? ' slim' : '') + '">' + (top ? '' : h.avatar(76, u.name, u.avatar)) + '<div class="fy-pmeta">' + (top ? '' : '<b>' + esc(nm) + '</b>') + '<div class="fy-pnums"><span><b>' + ownAll.length + '</b>' + esc(fyT("posts")) + '</span><span><b>' + linkAll.length + '</b>' + esc(fyT("links")) + '</span><span><b>' + savedAll.length + '</b>' + esc(fyT("saved")) + '</span></div>' + (list.length || profEdit ? '<button type="button" class="fy-pedit' + (profEdit ? ' on' : '') + '" data-tr="prof-edit" data-k="' + kind + '">' + esc(fyT(profEdit ? "Done" : "Edit")) + '</button>' : '') + '</div></div>' +
     tabs + banner + (list.length ? '<div class="fy-pgrid">' + list.map(tile).join("") + '</div>' : '<div class="fy-pempty">' + esc(empty) + '</div>') + '</div>';
@@ -5887,6 +5903,7 @@ document.addEventListener("click", e => {
          header): the tab redrew the whole profile without the Feed host, so the profile card and weight journey were dropped and the page jumped.
          In Feed only the counts, tabs and grid change now; the card on top and the scroll stay. */
       const f = b.closest(".rm-feed"), op = f && f.querySelector("#fyProf");
+      if (op && op.classList.contains("fy-ig")) { listSheet(b.dataset.k, f, false); break; } /* 9 Dec 2026: the Feed page redraws in place and keeps its scroll */
       if (op && op.querySelector(".fy-ptop")) { const tmp = document.createElement("div"); listSheet(b.dataset.k, tmp, false); const np = tmp.querySelector("#fyProf");
         if (np) { const keep = op.querySelector(".fy-ptop"); Array.from(op.children).forEach(c => { if (c !== keep) c.remove(); });
           Array.from(np.children).forEach(c => { if (!c.classList.contains("fy-ptop")) op.appendChild(c); }); f.dataset.k = b.dataset.k; break; } }
@@ -9508,7 +9525,7 @@ const T = [
   /* button sweep 16:20: For You rail buttons for screen readers */ ["Like", "Gefällt mir", "Me gusta"], ["Comment", "Kommentieren", "Comentar"], ["More", "Mehr", "Más"],
   /* 21 Nov 2026 My posts profile */
   ["This link doesn't look insulin-friendly, so it can't go in For You.", "Dieser Link wirkt nicht insulinfreundlich, deshalb kann er nicht in Für dich.", "Este enlace no parece apto para la insulina, así que no puede ir en Para ti."], ["posts", "Beiträge", "publicaciones"], ["Share a link", "Link teilen", "Compartir un enlace"], ["Paste a TikTok, Instagram or YouTube link: your own video or someone else's. Photos go in the Community chat.", "Füge einen TikTok-, Instagram- oder YouTube-Link ein: dein eigenes Video oder das von jemand anderem. Fotos gehören in den Community-Chat.", "Pega un enlace de TikTok, Instagram o YouTube: tu vídeo o el de otra persona. Las fotos van al chat de la Comunidad."], ["links", "Links", "enlaces"], ["Links", "Links", "Enlaces"], ["No links yet. Paste a TikTok or Instagram link in Post.", "Noch keine Links. Füge in Posten einen TikTok- oder Instagram-Link ein.", "Aún no hay enlaces. Pega un enlace de TikTok o Instagram en Publicar."], ["saved", "gespeichert", "guardados"], ["My posts", "Meine Beiträge", "Mis posts"], ["Remove from Saved", "Aus Gespeichert entfernen", "Quitar de guardados"], ["Edit", "Bearbeiten", "Editar"], ["Delete?", "Löschen?", "¿Borrar?"], ["Delete", "Löschen", "Borrar"], ["Deleted", "Gelöscht", "Borrado"],
-  ["Nothing yet. Your posts show up here.", "Noch nichts. Deine Beiträge erscheinen hier.", "Aún nada. Tus posts aparecen aquí."],
+  ["Nothing yet. Your posts show up here.", "Noch nichts. Deine Beiträge erscheinen hier.", "Aún nada. Tus posts aparecen aquí."], ["Edit posts", "Beiträge bearbeiten", "Editar posts"], ["About you", "Über dich", "Sobre ti"], /* 9 Dec 2026 Feed page */
   ["Nothing saved yet. Tap the bookmark on any post in For You.", "Noch nichts gespeichert. Tippe in Für dich bei einem Beitrag auf das Lesezeichen.", "Aún no has guardado nada. Toca el marcador en cualquier post de Para ti."],
   ["Saved. Find it in My posts, under the bookmark.", "Gespeichert. Du findest es in Meine Beiträge unter dem Lesezeichen.", "Guardado. Lo encuentras en Mis posts, bajo el marcador."],
   ["That's everyone", "Das war's", "Eso es todo"], ["Newest first. No algorithm.", "Neueste zuerst. Kein Algorithmus.", "Lo más nuevo primero. Sin algoritmo."], ["Post something", "Etwas posten", "Publica algo"],
@@ -15420,7 +15437,7 @@ function decorate(root){
   if (card) { tapable(card, pk(["Level ", "Level ", "Nivel "]) + lvOf(xpNow()).L + ", " + N(xpNow()) + pk([" XP. Open Misty's growth", " XP. Mistys Wachstum öffnen", " XP. Abrir el crecimiento de Misty"])); card.classList.add("r3m-tap");
     const h = hintHTML(), ex = card.querySelector(".r3m-hint"); if (!ex) card.insertAdjacentHTML("beforeend", h); else if (ex.getAttribute("data-k") !== hintKey()) ex.outerHTML = h; }
   root.querySelectorAll(".r3-lvcard").forEach(c => { c.classList.add("r3m-tap");
-    const mp = c.closest(".r3-mp"), mine = !mp || !!(mp.querySelector('[data-r3="edit"]'));
+    const mp = c.closest(".r3-mp"), mine = !mp || !!(mp.querySelector('[data-r3="edit"]')) || !!c.closest(".fy-igmore"); /* 9 Dec 2026: the Feed page's level card sits under the grid, apart from Edit profile */
     if (!mine && !c.getAttribute("data-r3m-xp")) { const nm = mp && mp.querySelector("h2") ? mp.querySelector("h2").childNodes[0].textContent.trim() : "Member"; let xp = 0;
       try { const x = c.querySelector(".r3-xp"); xp = parseInt((x ? x.textContent : "0").replace(/\D/g, ""), 10) || 0; } catch(e){} c.setAttribute("data-r3m-xp", String(xp)); c.setAttribute("data-r3m-who", nm); }
     tapable(c, "Open Misty's growth");
@@ -18400,21 +18417,32 @@ function levelBlock(p){
     '<button class="r3-link" data-r3="board">See Ranking ' + R2.ico.chev + '</button></div>';
 }
 function sameSign(s){ return everyone().filter(x => x.s === s); }
-function memberHTML(p, o){
-  o = o || {}; const bits = detailsBits(p, {signName:true}), a = ABOUT[p.s], d = daysToBday(p.bday), posts = o.feed ? [] : postsOf(p), same = p.s ? sameSign(p.s).length : 0;
-  return '<div class="r3-mp" style="--b1:' + pal(p.s)[0] + ';--b2:' + pal(p.s)[1] + ';--b1r:' + rgb(pal(p.s)[0]) + '">' +
-    '<div class="r3-mph"><div class="r3-mpglow"></div>' + bubble(p, 150) +
-      '<h2>' + esc(p.n) + (p.supporter ? '<span class="r3-sup">Supporter</span>' : "") + '</h2>' +
-      (bits.length ? '<div class="r3-det">' + bits.map(b => '<span>' + esc(b) + '</span>').join("<i>·</i>") + '</div>' : "") +
+/* 9 Dec 2026: the member card is built from parts (mpParts), so the Feed page can put the same pieces in Instagram order
+   (R3.feedParts: small picture and name, Edit / Share, then the grid, then the rest below it) without a second copy of them. */
+function mpParts(p, o){
+  o = o || {}; const bits = detailsBits(p, {signName:true}), a = ABOUT[p.s], d = daysToBday(p.bday), same = p.s ? sameSign(p.s).length : 0;
+  return {
+    open: '<div class="r3-mp" style="--b1:' + pal(p.s)[0] + ';--b2:' + pal(p.s)[1] + ';--b1r:' + rgb(pal(p.s)[0]) + '">',
+    name: esc(p.n) + (p.supporter ? '<span class="r3-sup">Supporter</span>' : ""),
+    info: (bits.length ? '<div class="r3-det">' + bits.map(b => '<span>' + esc(b) + '</span>').join("<i>·</i>") + '</div>' : "") +
       (p.t && MBTI[p.t.slice(0, 4).toUpperCase()] ? '<div class="r3-mbti">' + esc(p.t) + ' · ' + MBTI[p.t.slice(0, 4).toUpperCase()] + '</div>' : "") +
-      (p.bio ? '<p class="r3-bio">' + esc(p.bio) + '</p>' : "") +
-      '<div class="r3-mpacts">' + (p.me ? '<button class="r2-btn ghost" data-r3="edit">Edit profile</button>' : '<button class="r2-btn pri" data-r3="dm" data-who="' + esc(p.n) + '">Message in chat</button>') +
-        '<button class="r2-btn ghost" data-r3="share"' + (p.uid ? ' data-uid="' + esc(p.uid) + '"' : "") + ' data-who="' + esc(p.n) + '">Share profile</button></div></div>' +
-    levelBlock(p) + (o.feed ? '<div class="r3-wj" data-r3wj></div>' : "") +
+      (p.bio ? '<p class="r3-bio">' + esc(p.bio) + '</p>' : ""),
+    acts: (p.me ? '<button class="r2-btn ghost" data-r3="edit">Edit profile</button>' : '<button class="r2-btn pri" data-r3="dm" data-who="' + esc(p.n) + '">Message in chat</button>') +
+        '<button class="r2-btn ghost" data-r3="share"' + (p.uid ? ' data-uid="' + esc(p.uid) + '"' : "") + ' data-who="' + esc(p.n) + '">Share profile</button>',
+    rest: levelBlock(p) + (o.feed ? '<div class="r3-wj" data-r3wj></div>' : "") +
     (p.bday && d != null ? '<div class="r3-g2"><div class="r3-tile"><small>Birthday</small><b>' + esc(bdayLong(p.bday)) + '</b></div><div class="r3-tile"><small>Next birthday</small><b>' + (d === 0 ? "Today 🎉" : d === 1 ? "Tomorrow" : "in " + d + " days") + '</b></div></div>' : "") +
     (a ? '<div class="r3-about"><div class="r3-abh"><span class="r3-abg">' + gl(p.s) + '</span><div><small>About</small><b>' + esc(p.s) + '</b><span>' + a[0] + ' sign · ' + a[1] + '</span></div></div><p>' + esc(a[2]) + '</p>' +
       '<button class="r3-same" data-r3="same" data-sign="' + esc(p.s) + '"><div><b>Same sign in the community</b><small>' + same + (same === 1 ? " member" : " members") + ' · ' + esc(p.s) + '</small></div><span>See everyone ' + R2.ico.chev + '</span></button></div>' :
-      (p.me ? '<button class="r3-todo-r solo" data-r3="edit"><span class="r3-ti">🎂</span><div><b>Add your birthday</b><small>Shows your sign, age and colour here</small></div><span class="r3-go">Add</span></button>' : "")) +
+      (p.me ? '<button class="r3-todo-r solo" data-r3="edit"><span class="r3-ti">🎂</span><div><b>Add your birthday</b><small>Shows your sign, age and colour here</small></div><span class="r3-go">Add</span></button>' : ""))
+  };
+}
+function memberHTML(p, o){
+  o = o || {}; const q = mpParts(p, o), posts = o.feed ? [] : postsOf(p);
+  return q.open +
+    '<div class="r3-mph"><div class="r3-mpglow"></div>' + bubble(p, 150) +
+      '<h2>' + q.name + '</h2>' + q.info +
+      '<div class="r3-mpacts">' + q.acts + '</div></div>' +
+    q.rest +
     (o.feed ? "" : posts.length ? '<div class="r3-h3">Posts</div><div class="r3-posts">' + posts.map(tileHTML).join("") + '</div>' : '<div class="r3-empty">' + (p.me ? "Your posts show up here." : "No posts yet.") + '</div>') +
   '</div>';
 }
@@ -18438,6 +18466,11 @@ document.addEventListener("click", e => { const b = e.target && e.target.closest
   const k = b.dataset.fopt;
   try { if (k === "settings") { if (window.LowiCommunityMe && LowiCommunityMe.open) LowiCommunityMe.open(); return; }
     if (window.LowiG2E && LowiG2E.direct) { if (typeof renderProfile === "function" && !$("#tab-profile").childElementCount) renderProfile(); LowiG2E.direct(k); } } catch(err){ console.error(err); } });
+/* 9 Dec 2026 (Emmanuel: "the first thing we should be seeing in feed are still the pictures ... it's basically its own Instagram
+   account ... everything else goes down"): the Feed page asks for its pieces separately: head (small bubble, name, sign line),
+   acts (Edit profile, Share profile) and more (level, weight journey, birthday, sign, the option buttons), which go under the grid. */
+R3.feedParts = function(){ let m = null; try { m = me(); } catch(e){} if (!m) return null; const q = mpParts(m, {feed:true});
+  return { open: q.open, pic: bubble(m, 86), name: q.name, info: q.info, acts: q.acts, more: q.rest + foptsHTML() }; };
 R3.feedTop = function(){ let m = null; try { m = me(); } catch(e){} return m ? memberHTML(m, {feed:true}) + foptsHTML() : ""; };
 /* Edit profile opens right over the screen you are on (Feed), so Save, X or a swipe down lands back there, never on the hidden Profile page */
 function editHere(){ const x = document.createElement("button"); x.setAttribute("data-r2p", "edit"); x.style.display = "none"; document.body.appendChild(x); x.click(); x.remove(); }

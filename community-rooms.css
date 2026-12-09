@@ -297,3 +297,59 @@ html.csp-circle:not(.cr-room):not(.csp-game) #cmPaneChat[data-spirit-chat]:not([
 html.csp-circle:not(.cr-room):not(.csp-game) #cmPaneChat[data-spirit-chat]:not([data-room]) .cm-compose{display:none!important}
 /* 23 Nov 2026: Circle / Ranking open with no top tab, so no pill */
 #cmPaneChat[data-spirit-chat] .rm-tabs.rm-nosel::before{opacity:0}
+
+/* 9 Dec 2026 (Emmanuel: "remove the profile icon and just have profile in the menu bar. Chat, For You, Circle, Feed, Profile, and then
+   center it"): the round + and profile buttons are gone; the five words sit in one pill, centred on the screen (the back button's room
+   is kept on both sides, so the pill stays in the middle), each word as wide as itself. */
+#cmPaneChat[data-spirit-chat]>.rm-bar .rm-top{justify-content:center}
+#cmPaneChat[data-spirit-chat] .rm-tabs.rm-fitw{justify-content:space-evenly}
+#cmPaneChat[data-spirit-chat] .rm-tabs.rm-fitw .rm-tab{flex:1 1 auto;padding:0 6px;text-align:center}
+@media (min-width:431px){#cmPaneChat[data-spirit-chat]>.rm-bar .rm-top{padding-right:max(var(--rm-tl,0px),var(--rm-tr,0px))}#cmPaneChat[data-spirit-chat]>.rm-bar .rm-top>.rm-tabs{flex:0 1 560px}#cmPaneChat[data-spirit-chat] .rm-tabs.rm-fitw .rm-tab{padding:0 12px}}
+@media (max-width:430px){#cmPaneChat[data-spirit-chat] .rm-tabs.rm-fitw .rm-tab{padding:0 4px;font-size:13px}}
+@media (max-width:379px){#cmPaneChat[data-spirit-chat] .rm-tabs.rm-fitw .rm-tab{padding:0 3px;font-size:12.5px}}
+@media (max-width:339px){#cmPaneChat[data-spirit-chat] .rm-tabs.rm-fitw .rm-tab{padding:0 2px;font-size:11px;letter-spacing:-.2px}}
+/* + New post only in For You: the round button floats at the bottom right of the feed, above the safe area */
+#cmPaneChat[data-spirit-chat] .rm-fy{position:relative}
+#cmPaneChat[data-spirit-chat] .rm-fy #cmPaneFeed #cmFeed>.r3f-fab{display:inline-flex!important;position:absolute!important;top:auto!important;left:auto!important;right:14px!important;bottom:calc(14px + var(--sab,0px))!important;z-index:8;
+ width:58px;height:58px;padding:0!important;justify-content:center;border-radius:50%;grid-column:auto;grid-row:auto}
+#cmPaneChat[data-spirit-chat] .rm-fy #cmPaneFeed #cmFeed>.r3f-fab span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+#cmPaneChat[data-spirit-chat] .rm-fy #cmPaneFeed #cmFeed>.r3f-fab svg{width:26px!important;height:26px!important}
+
+/* 9 Dec 2026 (Emmanuel: "The feed interface looks like a pop-up. Why is everything squeezed in it? ... its own Instagram account ...
+   make sure that the interface looks aligned ... so many different colors and parts"): Feed is a full-width page, no framed box. One
+   left edge (16px) for everything that is not the grid, the grid runs edge to edge, every card below it has the same glass, line and
+   radius, and the only accent colour is the app's cyan. */
+#cmPaneChat[data-spirit-chat][data-rm-view=feed]{padding-bottom:0!important}
+#cmPaneChat[data-spirit-chat][data-rm-view=feed]>.rm-view{margin:0;flex-shrink:0;height:calc(100vh - var(--rm-vt,150px));height:calc(100dvh - var(--rm-vt,150px));min-height:300px}
+#cmPaneChat[data-spirit-chat][data-rm-view=feed]>.rm-view>.rm-feed:not([hidden]){border:0!important;border-radius:0!important;background:transparent!important;background-image:none!important;box-shadow:none!important;padding:4px 0 calc(32px + var(--sab,0px))}
+#cmPaneChat .rm-feed #fyProf.fy-ig{--fy-in:16px;--fy-glass:rgba(160,200,255,.07);--fy-line:rgba(143,231,255,.18)}
+#cmPaneChat .rm-feed .fy-ig>.r3-mp{padding:0 var(--fy-in) 12px;gap:10px}
+#cmPaneChat .rm-feed .fy-ighead{display:flex;align-items:center;gap:18px;padding-top:4px}
+#cmPaneChat .rm-feed .fy-ighead>.lb3{flex:none}
+#cmPaneChat .rm-feed .fy-igmeta{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+#cmPaneChat .rm-feed .fy-ign{font-size:19px;font-weight:750;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#cmPaneChat .rm-feed .fy-ig .fy-pnums{margin:0;gap:0;justify-content:space-between;max-width:240px}
+#cmPaneChat .rm-feed .fy-ig .fy-pnums span{align-items:flex-start;font-size:13px;color:rgba(255,255,255,.62)}
+#cmPaneChat .rm-feed .fy-ig .fy-pnums span b{font-size:18px;line-height:1.1;color:#fff}
+#cmPaneChat .rm-feed .fy-iginfo .r3-det,#cmPaneChat .rm-feed .fy-iginfo .r3-mbti{justify-content:flex-start;text-align:left;margin:0;font-size:14px}
+#cmPaneChat .rm-feed .fy-iginfo .r3-bio{text-align:left;margin:4px 0 0}
+#cmPaneChat .rm-feed .fy-igacts{display:flex;gap:8px}
+#cmPaneChat .rm-feed .fy-igacts .r2-btn{flex:1 1 0;min-width:0;height:38px;margin:0;padding:0 8px;border-radius:12px;font-size:14px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+ background:var(--fy-glass);border:1px solid var(--fy-line);color:#fff}
+#cmPaneChat .rm-feed .fy-igacts .fy-pedit.on{background:rgba(143,231,255,.22);border-color:rgba(143,231,255,.6)}
+#cmPaneChat .rm-feed .fy-ig .fy-ptabs{border-bottom:1px solid var(--fy-line);border-top:0}
+#cmPaneChat .rm-feed .fy-ig .fy-ptabs button[aria-selected=true]{color:#fff;border-bottom-color:#8fe7ff}
+#cmPaneChat .rm-feed .fy-ig .fy-pgrid{padding:2px 0 0;gap:2px}
+#cmPaneChat .rm-feed .fy-igmore>.r3-mp{padding:22px var(--fy-in) 0;gap:12px}
+#cmPaneChat .rm-feed .fy-igh{margin:0;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.62)}
+#cmPaneChat .rm-feed .fy-igmore .r3-lvcard,#cmPaneChat .rm-feed .fy-igmore .r3-about,#cmPaneChat .rm-feed .fy-igmore .r3-tile,#cmPaneChat .rm-feed .fy-igmore .r3-wj .wj-peek,#cmPaneChat .rm-feed .fy-igmore .r3-todo-r{
+ background:var(--fy-glass)!important;border:1px solid var(--fy-line)!important;border-radius:18px!important;box-shadow:none!important}
+#cmPaneChat .rm-feed .fy-igmore .r3-lvb{background:rgba(143,231,255,.18);color:#bff3ff}
+#cmPaneChat .rm-feed .fy-igmore .r3-bar>i{background:#8fe7ff}
+#cmPaneChat .rm-feed .fy-igmore .r3-link,#cmPaneChat .rm-feed .fy-igmore .r3-same span{color:#8fe7ff}
+#cmPaneChat .rm-feed .fy-igmore .r3-fopts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0}
+#cmPaneChat .rm-feed .fy-igmore .r3-fopts .r2-btn{width:100%;height:44px;border-radius:14px;font-size:14px;background:var(--fy-glass);border:1px solid var(--fy-line);color:#fff;justify-content:flex-start;padding:0 14px}
+#cmPaneChat .rm-feed .fy-igmore .r3-same{background:rgba(255,255,255,.04);border:1px solid var(--fy-line);border-radius:14px}
+#cmPaneChat .rm-feed .fy-igmore .r3m-hint,#cmPaneChat .rm-feed .fy-igmore .r3m-hint *{color:#8fe7ff}
+#cmPaneChat .rm-feed .fy-igmore .r3m-hint i{border-color:rgba(143,231,255,.55)}
+#cmPaneChat .rm-feed .fy-igmore .r3m-hint i.got{background:#8fe7ff;border-color:#8fe7ff}

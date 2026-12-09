@@ -836,7 +836,7 @@ function photoBar(toBot){const el=D.getElementById('csPhoto'),btn=D.getElementBy
    🍽 body + whitelisted detail as Share from Log meal, so everyone sees the same card and its Details). Text stays optional: typed text
    replaces the menu line. Not food, no checks left, offline, an error or more than FOOD_MS: a plain photo post, quietly. Bots: plain photo.
    A good read is remembered by picture (food-photo-ai.js), so the same photo just checked in Log meal uses no second photo check. */
-const FOOD_MS=25000;
+const FOOD_MS=35000;/* 9 Dec 2026: was 25 s, shorter than the server's own 26 s budget, so a slow read was thrown away */
 function compName(){try{const B=W.LowiBirthCompanion,n=B&&B.displayName?String(B.displayName()||'').trim():'';if(n)return n;}catch(e){}return tr('foodComp');}
 const LC=()=>['en','de','es'][Math.max(0,lang())]||'en';
 function foodNums(tot,net){if(!tot||typeof tot!=='object')return '';const p=[];if(+tot.kcal>0)p.push(Math.round(+tot.kcal)+' kcal');if(+tot.protein>0)p.push(Math.round(+tot.protein)+' g '+tr('foodProt'));
@@ -846,14 +846,18 @@ function foodChip(pin){const ai=pin.ai||{};
  if(ai.st==='look')return '<b class="cs-food-l" role="status"><i aria-hidden="true"></i>'+esc((pin.wait?tr('foodWait'):tr('foodLook')).replace('{c}',compName()))+'</b>';
  if(ai.st==='ok'){const nums=foodNums(ai.total,ai.net);return '<input class="cs-food-t" type="text" maxlength="80" enterkeyhint="send" autocomplete="off" spellcheck="false" aria-label="'+esc(tr('foodName'))+'" value="'+esc(ai.title)+'">'+
   '<span class="cs-food-row">'+spikePill(ai.lvl)+(nums?'<span class="cs-food-k">'+esc(nums)+'</span>':'')+'</span>'+(ai.desc?'<span class="cs-food-d">'+esc(ai.desc)+'</span>':'')+fixHTML(pin);}
- return '<b>'+tr('photoReady')+'</b>'+(ai.st==='plain'&&foodWanted()?fixHTML(pin):'');}
+ /* 9 Dec 2026 (Emmanuel: "In the chat room, when I upload a picture ... It doesn't scan it and give me the estimates"): a check that
+    gave no read no longer turns into a silent plain photo. The chip says why (could not check, no food, off, none left today) and
+    offers Try again where another try can help; the "Food? Tell me what it is" box stays under it. */
+ const why=ai.st==='plain'&&ai.why?ai.why:'',wl=why==='notfood'?'notFood':why==='consent'?'off':why==='limit'?'out':why==='sign_in'?'signin':why?'noRead':'';
+ return '<b>'+tr('photoReady')+'</b>'+(wl?'<span class="cs-food-why" role="status">'+esc(fxt(wl))+(why!=='notfood'&&why!=='limit'&&why!=='sign_in'?' <button type="button" class="cs-fix-btn cs-food-again" data-csfix="again">'+esc(fxt('again'))+'</button>':'')+'</span>':'')+(ai.st==='plain'&&foodWanted()?fixHTML(pin):'');}
 /* 22 Nov 2026 (Emmanuel, in German: "Ich möchte hier in diesem Fenster bearbeiten können. Der hat das falsch analysiert ... ein
    Edit-Knopf, damit ich die Sachen umändern, nachtragen kann, damit er das nochmal neu kalibriert"): under a food read in the composer,
    "Bearbeiten" opens a box (typed or dictated with the shared mic) and "Neu berechnen" sends the foods and those words to lowi-ai
    (action mealfix, the same fix as the photo result screen); the card is rebuilt from the corrected foods before it is sent. */
-const FXS={en:{edit:'Wrong? Tell me how you made it',what:'Food? Tell me what it is',fixAfter:'Wrong? Tell me how you made it',h:'How did you make it? What is on the plate?',ph:'e.g. lettuce burger, 2 beef patties, cheese, no bun',go:'Fix it',busy:'Fixing…',cancel:'Cancel',fail:'That did not work. Try again.',limit:'That was a lot of fixes today. Try again tomorrow.',signin:'Sign in to use the AI fix.',done:'Updated from what you said.'},
- de:{edit:'Falsch? Sag mir, wie du es gemacht hast',what:'Essen? Sag mir, was es ist',fixAfter:'Falsch? Sag mir, wie du es gemacht hast',h:'Wie hast du es gemacht? Was ist auf dem Teller?',ph:'z. B. Salat-Burger, 2 Rindfleisch-Patties, Käse, ohne Brötchen',go:'Korrigieren',busy:'Korrigiere…',cancel:'Abbrechen',fail:'Hat nicht geklappt. Versuch es noch mal.',limit:'Heute waren es viele Korrekturen. Morgen wieder.',signin:'Melde dich an, um die KI-Korrektur zu nutzen.',done:'Nach deinen Angaben neu berechnet.'},
- es:{edit:'¿Mal? Dime cómo lo hiciste',what:'¿Comida? Dime qué es',fixAfter:'¿Mal? Dime cómo lo hiciste',h:'¿Cómo lo hiciste? ¿Qué hay en el plato?',ph:'p. ej. hamburguesa en lechuga, 2 carnes, queso, sin pan',go:'Corregir',busy:'Corrigiendo…',cancel:'Cancelar',fail:'No funcionó. Inténtalo de nuevo.',limit:'Muchas correcciones hoy. Vuelve mañana.',signin:'Inicia sesión para usar la corrección.',done:'Actualizado con lo que dijiste.'}};
+const FXS={en:{edit:'Wrong? Tell me how you made it',what:'Food? Tell me what it is',fixAfter:'Wrong? Tell me how you made it',h:'How did you make it? What is on the plate?',ph:'e.g. lettuce burger, 2 beef patties, cheese, no bun',go:'Fix it',busy:'Fixing…',cancel:'Cancel',fail:'That did not work. Try again.',limit:'That was a lot of fixes today. Try again tomorrow.',signin:'Sign in to use the AI fix.',done:'Updated from what you said.',noRead:'Could not check this photo.',notFood:'No food found in this photo.',off:'Photo check is off.',out:'No photo checks left today.',again:'Try again'},
+ de:{edit:'Falsch? Sag mir, wie du es gemacht hast',what:'Essen? Sag mir, was es ist',fixAfter:'Falsch? Sag mir, wie du es gemacht hast',h:'Wie hast du es gemacht? Was ist auf dem Teller?',ph:'z. B. Salat-Burger, 2 Rindfleisch-Patties, Käse, ohne Brötchen',go:'Korrigieren',busy:'Korrigiere…',cancel:'Abbrechen',fail:'Hat nicht geklappt. Versuch es noch mal.',limit:'Heute waren es viele Korrekturen. Morgen wieder.',signin:'Melde dich an, um die KI-Korrektur zu nutzen.',done:'Nach deinen Angaben neu berechnet.',noRead:'Konnte das Foto nicht prüfen.',notFood:'Auf dem Foto ist kein Essen zu sehen.',off:'Die Foto-Prüfung ist aus.',out:'Heute keine Foto-Prüfungen mehr übrig.',again:'Nochmal'},
+ es:{edit:'¿Mal? Dime cómo lo hiciste',what:'¿Comida? Dime qué es',fixAfter:'¿Mal? Dime cómo lo hiciste',h:'¿Cómo lo hiciste? ¿Qué hay en el plato?',ph:'p. ej. hamburguesa en lechuga, 2 carnes, queso, sin pan',go:'Corregir',busy:'Corrigiendo…',cancel:'Cancelar',fail:'No funcionó. Inténtalo de nuevo.',limit:'Muchas correcciones hoy. Vuelve mañana.',signin:'Inicia sesión para usar la corrección.',done:'Actualizado con lo que dijiste.',noRead:'No pude revisar esta foto.',notFood:'No veo comida en esta foto.',off:'El análisis de fotos está apagado.',out:'Hoy no quedan análisis de fotos.',again:'Reintentar'}};
 const fxt=k=>(FXS[LC()]||FXS.en)[k];
 /* 25 Nov 2026 (Emmanuel: "sometimes it does it wrong, and then it gives us an option to just talk to the AI and tell it how we prepared it
    ... The interface should be extremely simple"): the button says what it does in plain words, the box takes typing or the mic, and a
@@ -864,7 +868,7 @@ function fixHTML(pin){const f=pin.fx;if(!W.LowiAsk||!W.LowiAsk.call)return '';co
   '<span class="cs-fix-row"><button type="button" class="cs-fix-go" data-csfix="go"'+(f.st==='busy'?' disabled':'')+'>'+esc(fxt(f.st==='busy'?'busy':'go'))+'</button><button type="button" class="cs-fix-x" data-csfix="x">'+esc(fxt('cancel'))+'</button></span></span>';}
 function fixWire(el,pin){const ta=el.querySelector('.cs-fix-ta');if(ta){ta.addEventListener('input',()=>{if(pin.fx)pin.fx.text=ta.value;});if(pin.fx&&pin.fx.st==='open')setTimeout(()=>{try{ta.focus();}catch(e){}},30);}
  el.querySelectorAll('[data-csfix]').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const k=b.dataset.csfix;
-  if(k==='open'){pin.fx={st:'open',text:''};refresh();}else if(k==='x'){pin.fx=null;refresh();}else if(k==='go')fixGo(pin);}));}
+  if(k==='again'){lookFood(pin,null,true);return;}if(k==='open'){pin.fx={st:'open',text:''};refresh();}else if(k==='x'){pin.fx=null;refresh();}else if(k==='go')fixGo(pin);}));}
 async function fixGo(pin){const f=pin.fx,ai=pin.ai||{},r=ai.res||{isFood:true,dishes:[],confidence:'low'};if(!f||f.st==='busy')return;const text=String(f.text||'').trim();if(!text)return;f.st='busy';refresh();
  try{const j=await W.LowiAsk.call({action:'mealfix',lang:LC(),text,dishes:(r.dishes||[]).map(d=>({name:d.name,portion:d.portion,grams:d.grams,kcal:d.kcal,protein:d.protein,carbs:d.carbs,fiber:d.fiber}))});
   if(pendingPhoto!==pin)return;const A=W.LowiFoodAI,dishes=(j.dishes||[]).filter(d=>d&&d.name);if(!dishes.length)throw new Error('fail');
@@ -883,9 +887,16 @@ function foodCard(res){if(!res||!res.isFood||!Array.isArray(res.dishes)||!res.di
  if(!lvl){try{const b=S&&S.bloodSugar?S.bloodSugar(total,res.dishes):null;if(b){lvl=b.level;net=b.net;}}catch(e){}}if(!/^(low|mid|high)$/.test(lvl))return null;
  return {st:'ok',title,base:title,lvl,total,net,desc:String(res.desc||'').trim().slice(0,160),res};}
 function foodDetail(ai,title){const MD=W.LowiMealDetailCore;if(!MD||!MD.fromLog)return null;try{const r=ai.res||{};return MD.fromLog({t:title,ai:{name:title,items:r.dishes||[],total:ai.total,bs:ai.lvl,note:r.note||'',low:r.confidence==='low'}},ai.lvl);}catch(e){return null;}}
-async function lookFood(pin,file){if(!pin||!file||!foodWanted())return;const A=W.LowiFoodAI;pin.ai={st:'look'};refresh();let res=null;
- try{const img=await A.prep(null,file);if(!img||pendingPhoto!==pin)throw new Error('prep');res=await A.analyse(img,{lang:LC(),timeout:FOOD_MS,reuse:true});}catch(e){res=null;}
- if(pendingPhoto!==pin)return;let card=null;try{card=foodCard(res);}catch(e){card=null;}pin.ai=card||{st:'plain'};
+/* 9 Dec 2026: the check reads the photo already made small for sending (pin.blob, a JPEG), so an iPhone original that is slow to
+   decode no longer ends the check before it starts; it gets the same time as Log meal (FOOD_MS) and one quiet second try when it was
+   slow, unreachable or failed, like Log meal (food-photo-ai.js AUTO_RETRY). What went wrong is kept in pin.ai.why for the chip. */
+const FOOD_RETRY=['slow','net','failed','busy'];
+async function lookFood(pin,file,again){const src=(pin&&pin.blob)||file;if(!pin||!src||!foodWanted())return;const A=W.LowiFoodAI;pin.ai={st:'look'};refresh();let res=null,why='';
+ try{let img=await A.prep(null,src);if((!img)&&file&&src!==file)img=await A.prep(null,file);if(!img||pendingPhoto!==pin)throw Object.assign(new Error('failed'),{code:'failed'});
+  const go=()=>A.analyse(img,{lang:LC(),timeout:FOOD_MS,reuse:true,askConsent:!!again});
+  try{res=await go();}catch(e){if(pendingPhoto!==pin||FOOD_RETRY.indexOf(e&&e.code)<0)throw e;res=await go();}
+  if(res&&!res.isFood)why='notfood';}catch(e){res=null;why=(e&&e.code)||'failed';}
+ if(pendingPhoto!==pin)return;let card=null;try{card=foodCard(res);}catch(e){card=null;}pin.ai=card||{st:'plain',why:why||'failed'};
  /* 25 Nov 2026 (Emmanuel: "afterwards we don't even get the stats. We don't even see what it shows ... We don't even get to edit it"):
     a Send tapped while the check ran no longer posts by itself; the result shows first with the fix button, and the next Send posts it */
  if(pin.wait){pin.wait=false;notice=tr('foodSeen').split('{c}').join(compName());}refresh();}

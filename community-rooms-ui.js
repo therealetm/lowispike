@@ -9,7 +9,7 @@ const T={room:['Circle','Circle','Circle'],chat:['Chat','Chat','Chat'],feed:['Fe
  close:['Close','Schließen','Cerrar'],
  create:['Creation','Erstellen','Crear'],rank:['Ranking','Rangliste','Ranking'],aff:['Affiliates','Affiliates','Afiliados'],fy:['For You','Für dich','Para ti'],studio:['Studio','Studio','Estudio'],studioSw:['Studio: Affiliates or Creation','Studio: Affiliates oder Erstellen','Estudio: Afiliados o Crear'],copyLink:['Copy link','Link kopieren','Copiar enlace'],copied:['Link copied','Link kopiert','Enlace copiado'],
  tabs:['Community sections','Community-Bereiche','Secciones de la comunidad'],community:['Community','Community','Comunidad'],hereNow:['{c} here now','{c} gerade da','{c} aquí ahora'],
- menu:['Community menu','Community-Menü','Menú de la comunidad'],profile:['Profile & settings','Profil & Einstellungen','Perfil y ajustes'],mDir:['People','Leute','Personas'],mProfile:['Edit profile','Profil bearbeiten','Editar perfil'],mInvite:['Copy invite link','Einladungslink kopieren','Copiar enlace de invitación'],
+ menu:['Community menu','Community-Menü','Menú de la comunidad'],profile:['Profile & settings','Profil & Einstellungen','Perfil y ajustes'],pfTab:['Profile','Profil','Perfil'],mDir:['People','Leute','Personas'],mProfile:['Edit profile','Profil bearbeiten','Editar perfil'],mInvite:['Copy invite link','Einladungslink kopieren','Copiar enlace de invitación'],
  mCopyAff:['Copy Affiliates link','Affiliates-Link kopieren','Copiar enlace de Afiliados'],mCopyCreate:['Copy Creation link','Erstellen-Link kopieren','Copiar enlace de Crear'],mSettings:['Chat settings','Chat-Einstellungen','Ajustes del chat'],mWelcome:['Welcome & rules','Willkommen & Regeln','Bienvenida y normas'],
  channels:['Channels','Kanäle','Canales'],chGalaxy:['Galaxy chat','Galaxie-Chat','Chat de la galaxia'],chGalaxyEmpty:['No messages yet. Say hi to everyone.','Noch keine Nachrichten. Sag allen Hallo.','Aún no hay mensajes. Saluda a todos.'],
  chReplies:['Replies & mentions','Antworten & Erwähnungen','Respuestas y menciones'],chRepliesEmpty:['Nothing for you yet.','Noch nichts für dich.','Todavía nada para ti.'],
@@ -116,9 +116,11 @@ function ensure(){const pane=D.getElementById('cmPaneChat');if(!pane||!pane.hasA
     + Post sits top right next to the profile button. Feed opens My posts (data-tr="list-mine"), + opens New post (data-r3f="post").
     Later on 1 Dec: Feed is a real tab (view 'feed', paintFeed) that shows My posts under this same row; it no longer opens the
     full-page sheet that covered the row. */
- bar.innerHTML='<div class="rm-top"><div class="rm-tabs" role="tablist">'+tabOrder().filter(k=>k==='chat'||k==='fy').concat(['room']).map(k=>'<button type="button" role="tab" class="rm-tab" data-rm="'+k+'"></button>').join('')+'<button type="button" role="tab" class="rm-tab" data-rm="feed"></button></div>'
-  +'<button type="button" class="rm-pf rm-post" data-r3f="post" data-sfx="open"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>'
-  +'<button type="button" class="rm-pf rm-menu-btn" data-rm="menu" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.7"/><path d="M4.8 20c.9-3.9 3.7-6 7.2-6s6.3 2.1 7.2 6"/></svg></button></div><div class="rm-crumb" hidden><button type="button" class="rm-back" data-rm="back"></button><span class="rm-crumb-t"></span></div><div class="rm-banner" role="status" aria-live="polite"></div>';
+ /* 9 Dec 2026 (Emmanuel: "the plus button ... is everywhere, but it's only related to For You ... remove the profile icon and just have
+    profile in the menu bar. Chat, For You, Circle, Feed, Profile, and then center it"): five words in one centred row. The round +
+    and the round profile button are gone; + New post lives in For You only (community-rooms.css .rm-fy .r3f-fab), and the Profile
+    word (still .rm-menu-btn / data-rm=menu) opens the same page the profile button did (community-me.js). */
+ bar.innerHTML='<div class="rm-top"><div class="rm-tabs" role="tablist">'+tabOrder().filter(k=>k==='chat'||k==='fy').concat(['room']).map(k=>'<button type="button" role="tab" class="rm-tab" data-rm="'+k+'"></button>').join('')+'<button type="button" role="tab" class="rm-tab" data-rm="feed"></button><button type="button" role="tab" class="rm-tab rm-menu-btn" data-rm="menu"></button></div></div><div class="rm-crumb" hidden><button type="button" class="rm-back" data-rm="back"></button><span class="rm-crumb-t"></span></div><div class="rm-banner" role="status" aria-live="polite"></div>';
  pane.insertBefore(bar,pane.firstChild);banner=bar.querySelector('.rm-banner');
  for(const ms of [60,250,600,1100])setTimeout(()=>fit(bar),ms);setTimeout(maybeWelcome,1200);
  bar.addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;const a=b.dataset.rm;
@@ -144,7 +146,7 @@ function paint(){const b=ensure();if(!b)return;const r=R(),chat=open();
  if(chat)dropFrames('');
  D.documentElement.classList.toggle('rm-room-open',!!(chat&&pageActive()));/* item 33: the Home X steps aside in a chat room (see community-rooms.css) */
  const pane=b.parentNode,sel=view==='chans'?'chat':(view==='rank'||view==='tree'?'room':tabOfView(view))||(chat?'chat':'room');/* 1 Dec 2026: Ranking lives in Circle, so Circle lights up */
- const tabs=b.querySelectorAll('.rm-tab');tabs.forEach(t=>{t.textContent=tr(t.dataset.rm);});b.querySelector('.rm-tabs').setAttribute('aria-label',tr('tabs'));
+ const tabs=b.querySelectorAll('.rm-tab');tabs.forEach(t=>{const w=tr(t.dataset.rm==='menu'?'pfTab':t.dataset.rm);if(t.textContent!==w)t.textContent=w;});b.querySelector('.rm-tabs').setAttribute('aria-label',tr('tabs'));
  tabs.forEach(t=>{const on=t.dataset.rm===sel;t.setAttribute('aria-selected',on?'true':'false');t.tabIndex=on?0:-1;});
  /* Phase E: one glowing pill slides under the open section (CSS .rm-tabs::before reads --rm-i) */
  const ti=[...tabs].findIndex(t=>t.dataset.rm===sel),tl=b.querySelector('.rm-tabs');tl.classList.toggle('rm-nosel',ti<0);/* 23 Nov 2026: in Circle / Ranking (no top tab) no pill lights up */if(tl.__n!==tabs.length){tl.__n=tabs.length;tl.style.setProperty('--rm-n',String(tabs.length));}if(tl.__i!==ti){tl.__i=ti;pillTo(tl,'--rm-i',Math.max(0,ti));}
@@ -157,7 +159,7 @@ function paint(){const b=ensure();if(!b)return;const r=R(),chat=open();
  if(pane.__rmV!==(view||'')){pane.__rmV=view||'';if(pane.scrollTop)pane.scrollTop=0;}
  paintChans(pane);paintRank(pane);paintFy(pane);paintFeed(pane);paintTree(pane);
  const cr=b.querySelector('.rm-crumb');cr.hidden=!(chat&&!view);if(!cr.hidden){const bk=cr.querySelector('.rm-back');if(bk.getAttribute('aria-label')!==tr('back')){bk.innerHTML='<i aria-hidden="true"></i>';bk.setAttribute('aria-label',tr('back'));}cr.querySelector('.rm-crumb-t').textContent=tr('chGalaxy');}
- const pf=b.querySelector('.rm-menu-btn');if(pf.getAttribute('aria-label')!==tr('profile'))pf.setAttribute('aria-label',tr('profile'));const ps=b.querySelector('.rm-post');if(ps&&ps.getAttribute('aria-label')!==tr('post'))ps.setAttribute('aria-label',tr('post'));
+ const pf=b.querySelector('.rm-menu-btn');if(pf&&pf.getAttribute('aria-label')!==tr('profile'))pf.setAttribute('aria-label',tr('profile'));
  let h='';
  if(msg)h='<span>'+esc(msg)+'</span>';
  if(banner.__h!==h){banner.innerHTML=h;banner.__h=h;}banner.toggleAttribute('data-on',!!h);
@@ -200,6 +202,8 @@ function paintTree(pane){let box=pane.querySelector(':scope>.rm-view>.rm-tree');
  try{if(T&&!T.inlineIn(box))T.open(Object.assign({},T.takePending?T.takePending():{},{host:box}));}catch(e){console.error(e);}}
 function paintFeed(pane){let box=pane.querySelector(':scope>.rm-view>.rm-feed');const on=view==='feed'&&pageActive();if(!on){if(box)box.hidden=true;return;}
  const vw=ensureView(pane);
+ /* 9 Dec 2026: Feed is a full page: its view reaches the bottom of the screen from wherever the menu row ends */
+ try{const t=Math.max(0,Math.round(vw.getBoundingClientRect().top))+'px';if(pane.__rmVt!==t&&t!=='0px'){pane.__rmVt=t;pane.style.setProperty('--rm-vt',t);}}catch(e){}
  if(!box){box=D.createElement('section');box.className='rm-frame rm-feed';box.setAttribute('data-noi18n','');box.hidden=true;vw.appendChild(box);}
  if(box.getAttribute('aria-label')!==tr('feed'))box.setAttribute('aria-label',tr('feed'));
  const so=sheetOpen(),fresh=box.hidden,again=box.__so&&!so;box.__so=so;

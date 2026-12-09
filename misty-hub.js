@@ -168,6 +168,7 @@
     const ICO2 = {
         talk: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a7.5 7.5 0 0 1-11 6.6L4 20l1.4-4.6A7.5 7.5 0 1 1 20 12z"/></svg>',
         pearl: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle cx="9.8" cy="9.6" r="1.6"/></svg>',
+        eyes: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>',
         shell: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16c0-6 3.6-10 8-10s8 4 8 10z"/><path d="M12 6v10M8 7.6 9.6 16M16 7.6 14.4 16M4 16h16l-2 3H6z"/></svg>',
         garden: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-8"/><path d="M12 13c-4 0-6-2.5-6-6 3.5 0 6 2 6 6zM12 15c0-3.5 2.5-6 6-6 0 3.5-2 6-6 6z"/><path d="M5 21h14"/></svg>',
         letter: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7.5c0-1.4 1-2.5 2.4-2.5h9.2C18 5 19 6.1 19 7.5v9c0 1.4-1 2.5-2.4 2.5H7.4C6 19 5 17.9 5 16.5z"/><path d="M8 9.5h8M8 12.5h8M8 15.5h5"/></svg>',
@@ -203,6 +204,11 @@
         const n = name(), Th = jstate('LowiJellyThings'), G = jstate('LowiJellyGarden');
         const pearl = !!(Th && (Th.got || Th.met)), shell = !!(Th && Th.shell && (Th.shell.got || Th.shell.here || Th.shell.met));
         let h = '';
+        /* 10 Dec 2026 (Emmanuel: "change the camera's perspective to POV ... seeing through its eyes ... move around the cave"): her page
+           steps aside and the camera becomes her eyes at Home (stream-ride.js pov). Where the 3D world is off it says why */
+        const SR = W.LowiStreamRide, w3 = W.LowiWorld3D, rm = !!(W.matchMedia && W.matchMedia('(prefers-reduced-motion: reduce)').matches);
+        h += SR && SR.pov && !rm && w3 && w3.state === 'ready' && !w3.lost ? row('pov', ICO2.eyes, T('Through her eyes', 'Durch ihre Augen', 'A través de sus ojos'), T('See her home as ' + n + ' sees it and swim anywhere in it.', 'Sieh ihr Zuhause, wie ' + n + ' es sieht, und schwimm überall hin.', 'Mira su casa como ' + n + ' la ve y nada por donde quieras.'), '', '')
+            : row('pov', ICO2.eyes, T('Through her eyes', 'Durch ihre Augen', 'A través de sus ojos'), T('Needs the moving 3D home. It is off while reduced motion or Calm is on.', 'Braucht das bewegte 3D-Zuhause. Es ist aus, solange weniger Bewegung oder Ruhe an ist.', 'Necesita la casa 3D en movimiento. Está apagada con movimiento reducido o Calma.'), '', ' aria-disabled="true"');
         /* 9 Dec 2026 (Emmanuel: "I clicked on Ihre Perle ... it just took me to the home screen ... nothing seems like it happened"): the
            row says what happens, and it happens: her page steps aside and she plays with it right there (playThing) */
         h += row('thing', ICO2.pearl, T('Her pearl', 'Ihre Perle', 'Su perla'), pearl ? T('Watch her play with it. Tap the pearl to flick it, she brings it back.', 'Schau ihr beim Spielen zu. Tipp die Perle an, sie holt sie zurück.', 'Mírala jugar. Toca la perla para lanzarla y ella te la trae.') : T('Locked: it comes to her home on her first day.', 'Gesperrt: sie kommt am ersten Tag zu ihr nach Hause.', 'Bloqueada: llega a su casa el primer día.'), '', pearl ? ' data-thing="pearl"' : ' aria-disabled="true" data-locked');
@@ -393,6 +399,13 @@
         let ok = false; try { ok = !!Th.scene(id === 'shell' ? 'shell:tune' : 'chase'); } catch (x) { }
         if (!ok && n < 6) setTimeout(() => playThing(id, n + 1), 400);
     }
+    /* through her eyes (stream-ride.js): once her page has stepped aside and Home is back, tried again a few times until it can */
+    function povGo(n) {
+        const SR = W.LowiStreamRide; if (!SR || !SR.pov) return;
+        try { const J = W.LowiJellyHome; J && J.holo && J.holo(false); } catch (x) { }
+        let ok = false; try { ok = !!SR.pov(); } catch (x) { ok = false; }
+        if (!ok && n < 8) setTimeout(() => povGo(n + 1), 400);
+    }
     function goodnight() {
         try { localStorage.setItem(GN_KEY, nightKey()); } catch (e) { }
         try { W.dispatchEvent(new CustomEvent('lowi:goodnight', { detail: { night: nightKey() } })); } catch (e) { }
@@ -416,7 +429,8 @@
         else if (k === 'talk') { close(); setTimeout(talk, 360); }
         else if (k === 'garden') { try { W.LowiJellyGarden && W.LowiJellyGarden.open(); } catch (x) { console.error(x); } }
         else if (k === 'letters') { try { W.LowiLetters && W.LowiLetters.open && W.LowiLetters.open(); } catch (x) { console.error(x); } }
-        else if (k === 'thing') { const th = b.dataset.thing; close(); setTimeout(() => playThing(th), 420); }   /* she is right there at Home with it, and plays */
+        else if (k === 'thing') { const th = b.dataset.thing; close(); setTimeout(() => playThing(th), 420); }
+        else if (k === 'pov') { close(); setTimeout(() => povGo(0), 420); }   /* through her eyes, at Home */   /* she is right there at Home with it, and plays */
         else if (k === 'hist') { sec = sec === 'hist' ? '' : 'hist'; repaint(); if (sec) setTimeout(() => { const el = q('#mhSec'); if (el) try { el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (x) { } }, 60); }
         else if (k === 'you') { close(); setTimeout(() => { try { W.LowiNutriStats && W.LowiNutriStats.open && W.LowiNutriStats.open(); } catch (x) { console.error(x); } }, 360); }
         else if (k === 'cycle') { try { W.LowiCycleWorld && W.LowiCycleWorld.hubOpen && W.LowiCycleWorld.hubOpen(); } catch (x) { } }

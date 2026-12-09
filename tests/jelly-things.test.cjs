@@ -150,7 +150,7 @@ test('the first time she is free, the pearl comes into her water, she notices it
     const a = aquarium({ seed: 3 }); assert.ok(a.prop(), 'the pearl is one of her things (LowiJellyHome.props)');
     a.step(2); assert.strictEqual(a.api.state().here, false, 'not before she has been free for a moment'); assert.strictEqual(a.api.state().shown, 0);
     a.step(40); const s = a.api.state();
-    assert.strictEqual(s.met, 1); assert.strictEqual(s.here, true); assert.ok(s.shown > 0.9, 'it is drawn');
+    assert.strictEqual(s.met, 1); assert.strictEqual(s.here, true); assert.ok(s.shown > 0.8, "it is drawn (10 Dec 2026: fainter glass, at most 0.86)");
     const ch = a.marks.map(m => m.ch); assert.deepStrictEqual(ch.filter(c => c !== 'cheer'), ['!', '!?', '♥'], 'her marks in order: ' + ch.join(' '));
     assert.strictEqual(a.told.length, 2, 'two lines: what is it, and it moves');
     assert.match(a.told[0].text, /\?$/); assert.match(a.told[1].text, /!\?$/);
@@ -166,7 +166,7 @@ test('grown she says it in words, in the language of the app', () => {
 });
 test('after that she plays with it now and then, and takes longer breaks the longer she is left alone', () => {
     const a = aquarium({ seed: 5, store: { 'lowi.things.v1': JSON.stringify({ v: 1, got: { pearl: '2026-12-09' }, met: { pearl: 1 }, n: {} }) } });
-    a.step(1); assert.strictEqual(a.api.state().here, true, 'she has it from the start'); assert.ok(a.api.state().shown > 0.9);
+    a.step(1); assert.strictEqual(a.api.state().here, true, 'she has it from the start'); assert.ok(a.api.state().shown > 0.8, "10 Dec 2026: fainter glass, at most 0.86");
     const seen = []; let cur = ''; const at = [];
     for (let i = 0; i < 60 * 14; i++) { a.step(1); const s = a.api.state().scene; if (s && s !== cur) { seen.push(s); at.push(a.now()); } cur = s; }
     assert.ok(seen.length >= 5 && seen.length <= 16, 'scenes in 14 minutes alone: ' + seen.length);
@@ -195,7 +195,7 @@ test('your finger on the pearl flicks it at once and she brings it back to where
 test('with the menu up, asleep, or with a crumb waiting, there is no scene; her own scene stops for your touch', () => {
     const met = { 'lowi.things.v1': JSON.stringify({ v: 1, got: { pearl: '2026-12-09' }, met: { pearl: 1 }, n: {} }) };
     const m = aquarium({ seed: 4, store: met }); m.st.holo = true; m.step(60); assert.strictEqual(m.api.state().scene, ''); assert.ok(m.api.state().shown < 0.05, 'the pearl fades with the menu, like her crumbs');
-    m.st.holo = false; m.step(8); assert.ok(m.api.state().shown > 0.9); assert.ok(m.api.state().scene || m.api.state().last, 'the menu went: she plays');
+    m.st.holo = false; m.step(8); assert.ok(m.api.state().shown > 0.8, "10 Dec 2026: fainter glass"); assert.ok(m.api.state().scene || m.api.state().last, 'the menu went: she plays');
     const n = aquarium({ seed: 4, store: met }); n.st.awake = false; n.step(120); assert.strictEqual(n.api.state().scene, ''); assert.strictEqual(n.marks.length, 0, 'at night she sleeps');
     const f = aquarium({ seed: 4, store: met }); f.st.food = 2; f.step(60); assert.strictEqual(f.api.state().scene, '');
     const t = aquarium({ seed: 6, store: met }); for (let i = 0; i < 200 && !t.api.state().scene; i++) t.step(0.1);
@@ -204,7 +204,7 @@ test('with the menu up, asleep, or with a crumb waiting, there is no scene; her 
 });
 test('at night a finger on the pearl wakes her: she gets up at once, brings it back, and stays up until she has', () => {
     const a = aquarium({ seed: 9, store: { 'lowi.things.v1': JSON.stringify({ v: 1, got: { pearl: '2026-12-09' }, met: { pearl: 1 }, n: {} }) } });
-    a.st.night = true; a.st.awake = false; a.step(90); assert.strictEqual(a.api.state().scene, '', 'asleep: no game'); assert.ok(a.api.state().shown > 0.9, 'the pearl is there all night');
+    a.st.night = true; a.st.awake = false; a.step(90); assert.strictEqual(a.api.state().scene, '', 'asleep: no game'); assert.ok(a.api.state().shown > 0.8, "the pearl is there all night (10 Dec 2026: fainter glass)");
     const q = a.toPx(a.api.state().p, a.vw); a.prop().tap(q[0], q[1], a.vw, a.fromPx);
     assert.strictEqual(a.st.awake, true, 'the touch wakes her'); assert.strictEqual(a.st.woke, 25);
     a.step(1); assert.strictEqual(a.api.state().scene, 'fetch'); const before = a.st.wakes;

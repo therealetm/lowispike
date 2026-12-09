@@ -45,6 +45,11 @@ const SND = (k, a, b) => {
 function texts() {
   return {
     name: T('Stream ride', 'Stromfahrt', 'Viaje por la corriente'),
+    /* through her eyes (10 Dec 2026) */
+    povName: T('Through her eyes', 'Durch ihre Augen', 'A través de sus ojos'),
+    pov: T('Left stick: swim and turn. Swipe up or down: rise or sink', 'Linker Stick: schwimmen und drehen. Nach oben oder unten wischen: steigen oder sinken', 'Stick izquierdo: nadar y girar. Desliza arriba o abajo: subir o bajar'),
+    povKeys: T('Arrows or WASD to swim, Space up, Shift down, Escape to leave', 'Pfeile oder WASD zum Schwimmen, Leertaste hoch, Umschalt runter, Escape zum Verlassen', 'Flechas o WASD para nadar, espacio arriba, mayúsculas abajo, Escape para salir'),
+    joy: T('Swim stick', 'Schwimm-Stick', 'Stick para nadar'),
     close: T('Close', 'Schließen', 'Cerrar'),
     sound: T('Sound', 'Ton', 'Sonido'),
     steer: T('Swipe left or right to steer', 'Wisch nach links oder rechts zum Lenken', 'Desliza a la izquierda o a la derecha para girar'),
@@ -148,6 +153,7 @@ function ui() {
     '<div class="lr-hud"><button type="button" class="lr-x">' + ICON.x + '</button><div class="lr-prog" aria-hidden="true"><i></i></div><div class="lr-chip lr-score"></div><button type="button" class="lr-snd" data-no-bx aria-pressed="true">' + ICON.snd + '</button><div class="lr-loss" aria-hidden="true"></div></div>' +
     '<div class="lr-chip lr-energy" aria-hidden="true">' + ICON.bolt + '<i><b></b></i></div><div class="lr-chip lr-time" aria-hidden="true">' + ICON.clock + '<span>0:00.0</span></div><div class="lr-chip lr-combo" aria-hidden="true"></div>' +
     '<div class="lr-hint" role="status" aria-live="polite"></div>' +
+    '<div class="lr-joy" aria-hidden="true"><i></i></div>' +
     '<button type="button" class="lr-way" data-no-bx hidden>' + ICON.way + '</button>' +
     '<div class="lr-end" role="group"><div class="lr-top"><div class="lr-medal"></div><div class="lr-tr"><div class="lr-stars" role="img"></div><div class="lr-mrow"><span class="lr-mname"></span><span class="lr-new" hidden></span></div></div></div>' +
     '<div class="lr-sub lr-cap"></div><div class="lr-big"></div><p class="lr-sub lr-endt"></p>' +
@@ -162,7 +168,7 @@ function ui() {
   UI = { root: r, gl: q('.lr-gl'), hurt: q('.lr-hurt'), x: q('.lr-x'), prog: q('.lr-prog i'), score: q('.lr-score'), energy: q('.lr-energy'), combo: q('.lr-combo'),
     hint: q('.lr-hint'), way: q('.lr-way'), end: q('.lr-end'), stars: q('.lr-stars'), cap: q('.lr-cap'), endN: q('.lr-big'), endT: q('.lr-endt'), back: q('.lr-back'), again: q('.lr-again'), flash: q('.lr-flash'), snd: q('.lr-snd'),
     time: q('.lr-time span'), medal: q('.lr-medal'), mname: q('.lr-mname'), isNew: q('.lr-new'), stats: q('.lr-stats'), xp: q('.lr-xp'), xpL: q('.lr-xpl b'), xpT: q('.lr-xpl span'), xpBar: q('.lr-xpbar i'),
-    board: q('.lr-board ol'), boardT: q('.lr-bt'), race: q('.lr-race'), withF: q('.lr-with'), auto: q('.lr-auto'), autoT: q('.lr-autot'), loss: q('.lr-loss') };
+    board: q('.lr-board ol'), boardT: q('.lr-bt'), race: q('.lr-race'), withF: q('.lr-with'), auto: q('.lr-auto'), autoT: q('.lr-autot'), loss: q('.lr-loss'), joy: q('.lr-joy'), joyK: q('.lr-joy i') };
   /* the X is the app's one close button (bottom-close.js stands in for it and presses it); the end card keeps its own two pills */
   UI.x.addEventListener('click', e => { e.stopPropagation(); if (R && R.on()) { if (!R.closeX()) exit(); } });
   UI.back.addEventListener('click', e => { e.stopPropagation(); exit(); });
@@ -351,11 +357,12 @@ const POOL = 'vec3 poolC(vec2 xz, float t){ vec2 g = vec2(xz.x * .45, -xz.y * .2
    whole world"): the garden's colour drops (jelly-garden.js, home-stream.js tint()) on his home in the ride too, with Home's own
    homeTint (in SET.glsl: the water, the veins, the stones' material). On Home the ride's picture is tinted afterwards instead
    (home-stream.js PAINT_FS), so there the strengths are 0 (homeTints, world3). */
-const PFS = SET.glsl + '\nuniform float fade, ex, outK; uniform vec3 hc; varying vec3 vW;\n' + POOL +
+const PFS = SET.glsl + '\nuniform float fade, ex, outK; uniform vec3 hc; varying vec3 vW;\n' + POOL + '\nuniform float keepK;\n' +
   'void main(){ vec3 d = normalize(vW - hc); float dist, wat; vec4 lk = panoLook(d, dist, wat);' +
   ' vec3 gx = dFdx(d), gy = dFdy(d); float xa = dot(gx, gx), xc = dot(gy, gy), xb = dot(gx, gy);' +
   ' float ang = sqrt(max(.5 * (xa + xc - sqrt((xa - xc) * (xa - xc) + 4. * xb * xb)), 1e-12)), st = -log2(ang * mix(489., 1375., bandW(ll(d))));' +   /* screen pixels per pixel of the panorama, along the most stretched way */
-  ' float wk = step(.5, wat) * step(d.y, -.01), keep = mix(1. - smoothstep(2., 3.2, st), 1., wk); vec3 col = lk.rgb;' +   /* his water is never cut away: stretched, it becomes the pool's own ripples */
+  ' float wk = step(.5, wat) * step(d.y, -.01), keep = mix(1. - smoothstep(2., 3.2, st), 1., wk); vec3 col = lk.rgb;' +
+  ' keep = max(keep, 1. - smoothstep(2. + keepK, 3.2 + keepK, st));' +   /* through her eyes (keepK > 0) close stones stay, soft */   /* his water is never cut away: stretched, it becomes the pool's own ripples */
   ' if (wk > .5 && st > 1.) col = mix(col, poolC((d * (uEye / -min(d.y, -.01))).xz, uT), smoothstep(1., 2.4, st));' +
   ' if (uTw.a + uTs.a + uTv.a > .001) col = homeTint(col, d, wk, lk.a, dist);' +
   ' float a = lk.a * keep * (1. - outK * smoothstep(52., 66., length(vW - hc))); if (a * fade < .01) discard;' +   /* stretched past about 6 times (low over his water near the arch, in the launch), it melts into the galaxy behind instead of showing its pixels as blocks; Home's own view is never near that */
@@ -459,7 +466,7 @@ function makeScene() {
 }
 
 /* ---------- Home: his home in 3D, the cosmos in its openings, light in the air ---------- */
-let picM = null, picS = null, hmotes = null;
+let picM = null, picS = null, hmotes = null, FARD = null;   /* FARD: Home's depth by direction (panoDepth), kept for her eyes (povTick) */
 let DROPS = 1; const HT = { t0: 0, u0: 0 };   /* his water runs on from where Home's was at the tap */
 /* how far Home's panorama saw from its eye in a direction (lon, lat in radians, as home-stream.js ll()), in metres: its depth pass,
    the nearest of the points round it, so an edge never tears open; his water lies on its own plane; an opening is far out */
@@ -494,7 +501,7 @@ function makeHome() {
   const seg = (a, b, n) => Array.from({ length: n }, (_, i) => a + (b - a) * i / n), R = Math.PI / 180;
   const lons = [...seg(-180, -82, 40), ...seg(-82, 82, 220), ...seg(82, 180, 40), 180].map(v => v * R);
   const lats = [...seg(-90, -64, 10), ...seg(-64, 58, 163), ...seg(58, 90, 13), 90].map(v => v * R);
-  const far = panoDepth(), nu = lons.length, nv = lats.length, P = new Float32Array(nu * nv * 3), I = [];
+  const far = panoDepth(); FARD = far; const nu = lons.length, nv = lats.length, P = new Float32Array(nu * nv * 3), I = [];
   let k = 0;
   lats.forEach(la => lons.forEach(lo => {
     const c = Math.cos(la), dx = c * Math.sin(lo), dy = Math.sin(la), dz = -c * Math.cos(lo), t = far(lo, la, dy);
@@ -513,7 +520,7 @@ function makeHome() {
   const ct = tex('caus', true, true), b = SET.band;
   /* Home's own pictures, shared, never freed here: Home keeps them */
   picM = new T3.Mesh(g, new T3.ShaderMaterial({ uniforms: { tF: { value: SET.tex.front }, tFA: { value: SET.tex.frontAux }, tR: { value: SET.tex.round }, tRA: { value: SET.tex.roundAux },
-    caus: { value: ct }, uT: { value: 0 }, uEye: { value: SET.eye }, uFlow: { value: 1 }, uDrop: { value: 0 }, uBand: { value: new T3.Vector4(b[0], b[1], b[2], b[3]) }, fade: { value: 1 }, outK: { value: 0 }, ex: { value: SET.exp || 1 }, hc: { value: HC }, uTw: U.uTw, uTs: U.uTs, uTv: U.uTv, uTk: U.uTk, uTo: { value: new T3.Vector4(1, 1, 1, 0) }, uTc: { value: new T3.Vector4(0, 0, 0, 0) } },
+    caus: { value: ct }, uT: { value: 0 }, uEye: { value: SET.eye }, uFlow: { value: 1 }, uDrop: { value: 0 }, uBand: { value: new T3.Vector4(b[0], b[1], b[2], b[3]) }, fade: { value: 1 }, outK: { value: 0 }, keepK: { value: 0 }, ex: { value: SET.exp || 1 }, hc: { value: HC }, uTw: U.uTw, uTs: U.uTs, uTv: U.uTv, uTk: U.uTk, uTo: { value: new T3.Vector4(1, 1, 1, 0) }, uTc: { value: new T3.Vector4(0, 0, 0, 0) } },
     vertexShader: PVS, fragmentShader: PFS, transparent: true, side: T3.DoubleSide }));
   picM.renderOrder = 1; picM.frustumCulled = false; homeG.add(picM);
   const sm = picM.material.clone(); Object.keys(picM.material.uniforms).forEach(k => { if (k !== 'fade') sm.uniforms[k] = picM.material.uniforms[k]; });
@@ -714,6 +721,7 @@ function reach(j) {
 function tapAt(x, y) {
   if (!G || G.leaving) return;
   if (G.mode === 'view') { leaveView(); return; }
+  if (G.mode === 'pov') return;   /* through her eyes a tap does nothing: the stick and the swipes steer */
   if (G.mode === 'fly') { const w = worldAt(x, y); if (w) { pullIn(w); return; } const t = streamAt(x, y); if (t) toStream(t); return; }
   if (G.mode !== 'ride') return;
   if (!G.portal || G.s < C.sp + 30 || G.air || dangerNear()) { jump(); return; }   /* still in his picture, mid-jump, or a cell ahead */
@@ -1402,6 +1410,7 @@ function step(dt) {
   if (viewAsk && (G.mode === 'view' || performance.now() > viewAsk || enterView())) viewAsk = 0;
   if (G.mode === 'view') { hintTick(); viewTick(dt); world3(dt, zoneAt(G.s)); return; }
   if (G.mode === 'homing') { homingTick(dt); return; }
+  if (G.mode === 'pov') { hintTick(); povTick(dt); return; }
   if (G.mode === 'pull' || G.mode === 'fly') { hintTick(); if (G.mode === 'pull') { wayTick(null); pullTick(dt); } else flyTick(dt); if (G.mode === 'ride') inner.visible = false; else innerTick(); world3(dt, zoneAt(G.s)); return; }
   const fr = frameAt(G.s, F), ride = G.mode === 'ride';
   hintTick();
@@ -1608,6 +1617,7 @@ function goHome(v, spot, done, re) {
     autoOff(); END.classList.remove('on'); m.re = false; m.auto = false; m.done = done; return true;
   }
   if (G.mode === 'view') { RUN.classList.remove('lr-view'); vdots.visible = vyou.visible = false; G.vw = null; }
+  if (G.mode === 'pov') { picM.material.uniforms.keepK.value = 0; RUN.classList.remove('lr-pov'); jel.visible = true; jel.material.opacity = 1; joy.id = null; joyPaint(); G.pv = null; }   /* out of her eyes: she is there again, where you were */
   if (!re) autoOff();
   hintsDrop(); END.classList.remove('on'); aimS.visible = false; warp.visible = false; inner.visible = false; if (WAY) WAY.hidden = true; viewAsk = 0; G.air = null; G.boostOn = false; G.clock = false;
   /* where Home will show her and how tall: the same spot on the screen, as far away as her riding height asks */
@@ -1649,6 +1659,70 @@ function flyOut(f) {
   G.hints.fly = 1; hint(TX.fly, 3.6, 'fly');
 }
 
+/* ---------- through her eyes (10 Dec 2026, Emmanuel: "a way where I can change the camera's perspective to POV, so that I am now
+   controlling my companion and seeing through its eyes ... move around the cave in every corner, through every pit, to every
+   angle"). The camera becomes her eyes where she is and you swim her through his home: the stick at the bottom left (it appears where
+   your thumb lands in the lower left) swims forward or back and turns; a swipe anywhere else turns her (sideways) and lifts her or
+   lets her sink (up or down); keys: arrows or WASD, Space up, Shift down. Play without hands steers too (left and right turn, the
+   fast move swims ahead, the slow move back). His home is Home's panorama pushed out to its depth (makeHome), so she can go
+   anywhere inside it: wherever its wall is in a direction (FARD), she stops POV.WALL short of it and slides along, and never goes
+   under his water or out through the arch. Your plants and letter stones (setProps) stand where they stand, close enough to see.
+   The X, Escape or Back takes her home: the camera draws back out of her eyes to Home's own place, and she is there again.
+   No points, no XP (AGENTS.md). ---------- */
+const POV = { V: 3.2, TURN: 1.7, LIFT: 2.2, WALL: .55, FLOOR: .32, R: PIC.za - 6, FOV: 72, ACC: 3.5, KEEP: 4 };
+const joy = { id: null, x0: 0, y0: 0, x: 0, y: 0 };
+/* where she can be: inside his home, POV.WALL short of what the panorama saw in her direction, over his water, before the arch.
+   p is moved there; returns the way out (unit, from the eye) when it was outside, else null */
+function povKeep(p, out) {
+  if (p.y < POV.FLOOR) p.y = POV.FLOOR;
+  const rx = p.x - HC.x, ry = p.y - HC.y, rz = p.z - HC.z, r = Math.hypot(rx, ry, rz); if (r < 1e-4 || !FARD) return null;
+  const dx = rx / r, dy = ry / r, dz = rz / r, lon = Math.atan2(dx, -dz), lat = Math.asin(clamp(dy, -1, 1));
+  const lim = Math.max(.3, Math.min(POV.R, FARD(lon, lat, dy) - POV.WALL));
+  if (r <= lim) return null;
+  p.set(HC.x + dx * lim, Math.max(POV.FLOOR, HC.y + dy * lim), HC.z + dz * lim);
+  return (out || new T3.Vector3()).set(dx, dy, dz);
+}
+function povIn() {
+  G.mode = 'pov'; G.clock = false; G.air = null; G.v = 0;
+  END.classList.remove('on'); RUN.classList.remove('lr-fin'); RUN.classList.add('lr-pov'); setScore(); PROG.style.width = '0%'; COMBO.classList.remove('on');
+  /* her eyes start where Home shows her, looking where Home looks */
+  CAM.updateMatrixWorld(); DUM.quaternion.copy(CAM.quaternion); tmp.set(0, 0, -1).applyQuaternion(CAM.quaternion);
+  G.pv = { p: jel.position.clone(), v: new T3.Vector3(), yaw: Math.atan2(tmp.x, -tmp.z), pitch: 0, lift: 0, h0: jel.scale.y, w0: jel.scale.x };
+  G.pv.p.y = Math.max(G.pv.p.y, 1.1); povKeep(G.pv.p); G.fov = CAM.fov;   /* her eyes a little over the water, never in it */ jel.visible = false; joy.id = null;
+  G.hints.pov = 1; hint(COARSE() ? TX.pov : TX.povKeys, 5, 'pov');
+}
+function povTick(dt) {
+  const g = G.pv, hf = ext.on && !G.leaving;
+  /* turning: the stick, the keys, a sideways swipe, the camera's left and right */
+  const jx = joy.id != null ? joy.x : 0, jy = joy.id != null ? -joy.y : 0;
+  g.yaw = wrapA(g.yaw + (jx * POV.TURN + key.dx * POV.TURN) * dt + drag.dx * 3.2);
+  g.lift = clamp(g.lift - drag.dy * 9, -1.5, 1.5); drag.dx = drag.dy = 0;
+  const fwd = clamp(jy + key.dy + (hf ? (ext.go ? 1 : ext.slow ? -1 : 0) : 0), -1, 1);
+  const upk = (key.up ? 1 : 0) - (key.down ? 1 : 0);
+  /* where she swims: ahead (level with the water), up or down; she eases into it and out of it */
+  const cy = Math.cos(g.yaw), sy = Math.sin(g.yaw);
+  tmp.set(sy * fwd * POV.V, (g.lift + upk) * POV.LIFT, -cy * fwd * POV.V);
+  g.v.lerp(tmp, 1 - Math.exp(-dt * POV.ACC)); g.lift *= Math.exp(-dt * 2.2);
+  g.p.addScaledVector(g.v, dt);
+  const out = povKeep(g.p, tmpN); if (out) { const k = g.v.dot(out); if (k > 0) g.v.addScaledVector(out, -k); }   /* at a wall: she slides along it */
+  /* her eyes: they look a little up or down as she rises or sinks, never rolled */
+  g.pitch = lerp(g.pitch, clamp(g.v.y / POV.LIFT * .35, -.45, .45), Math.min(1, dt * 3));
+  CAM.position.copy(g.p); DUM.position.copy(g.p); DUM.up.copy(UPV);
+  DUM.lookAt(LK.set(g.p.x + sy * Math.cos(g.pitch), g.p.y + Math.sin(g.pitch), g.p.z - cy * Math.cos(g.pitch)));
+  CAM.quaternion.slerp(DUM.quaternion, RM() ? 1 : 1 - Math.exp(-dt * 10));
+  G.fov = lerp(G.fov, POV.FOV, Math.min(1, dt * 3)); CAM.fov = G.fov; CAM.near = .05; CAM.updateProjectionMatrix();
+  jel.position.copy(g.p);
+  /* her eyes go close to his stones: there the panorama's pixels are stretched many times, and his home is kept, soft, instead of melting into the galaxy (PFS keepK) */
+  const ku = picM.material.uniforms.keepK; ku.value = lerp(ku.value, POV.KEEP, Math.min(1, dt * 4));
+  BL.k = lerp(BL.k, .4, Math.min(1, dt * 2)); BL.vg = .3;
+  joyPaint();
+  world3(dt, 0);
+}
+function joyPaint() {
+  const u = UI; if (!u || !u.joy) return;
+  const on = !!(G && G.mode === 'pov' && joy.id != null); u.joy.classList.toggle('on', on);
+  if (on) { u.joy.style.left = joy.x0 + 'px'; u.joy.style.top = joy.y0 + 'px'; u.joyK.style.transform = 'translate(' + (joy.x * 34).toFixed(1) + 'px,' + (joy.y * 34).toFixed(1) + 'px)'; }
+}
 /* ---------- the finish (7 Dec 2026, Emmanuel: "the end needs to be way more grandiose. Like, what the fuck? Why is this so boring?
    Where is the scoring board? ... ich habe den neuen Level geknackt ... me getting like rewards for that, diamonds or medals ... some of
    the points going into the overall points ... It's also weird ... the camera movement is so weird at the end"). She glides on through
@@ -1948,7 +2022,7 @@ function renew() { if (!used) return; seed = seed0; used = false; buildCourse();
 /* ---------- controls ----------
    Drag left or right to steer round the string, drag up for more speed and down for less, tap to jump, hold her to fly fast.
    Keys: arrows, space to jump, shift to fly fast, Escape (and Android back, through back-swipe.js) to leave. */
-const drag = { on: false, dx: 0, dy: 0, last: 0 }, key = { dx: 0, dy: 0, b: false }, hold = { n: 0 }, ptr = new Map();
+const drag = { on: false, dx: 0, dy: 0, last: 0 }, key = { dx: 0, dy: 0, b: false, up: false, down: false }, hold = { n: 0 }, ptr = new Map();
 /* 9 Dec 2026, play without hands (ride-hands-free.js; Emmanuel: "control my companion ... with my eyes, or with my head, or with my
    hands not touching the screen"): the phone's camera steers through the same controls the arrow keys have. x: -1 left .. 1 right,
    go: fly fast (it speeds up, and uses the energy she caught, like holding her). She jumps the red cells by herself, as nobody
@@ -1982,6 +2056,9 @@ function down(e) {
   if (G) G.idleT = 0;
   if (AUTO) { AUTO.idle = 0; if (!(e.target.closest && e.target.closest('button,.lr-end'))) showEnd(true); return; }
   if (e.target.closest && e.target.closest('button,.lr-end')) return;
+  if (G && G.mode === 'pov' && joy.id == null && e.clientX < vw * .5 && e.clientY > vh * .5) {   /* her eyes: the stick, where the thumb lands */
+    joy.id = e.pointerId; joy.x0 = e.clientX; joy.y0 = e.clientY; joy.x = joy.y = 0; joyPaint(); try { RUN.setPointerCapture(e.pointerId); } catch (er) { } return;
+  }
   const p = { x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t0: performance.now(), lock: '', hold: false };
   ptr.set(e.pointerId, p); drag.on = true;
   if (ptr.size === 2) { pinchStart(); try { RUN.setPointerCapture(e.pointerId); } catch (er) { } return; }   /* two fingers: a pinch, never a steer, a jump or a hold */
@@ -1989,6 +2066,7 @@ function down(e) {
   try { RUN.setPointerCapture(e.pointerId); } catch (er) { /* fine */ }
 }
 function move(e) {
+  if (joy.id != null && e.pointerId === joy.id) { const r = 56, dx = e.clientX - joy.x0, dy = e.clientY - joy.y0, l = Math.hypot(dx, dy), k = l > r ? r / l : 1; joy.x = dx * k / r; joy.y = dy * k / r; joyPaint(); return; }
   const p = ptr.get(e.pointerId); if (!p || !G) return;
   const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
   if (p.lock === 'pinch') { pinchMove(); return; }
@@ -1997,12 +2075,14 @@ function move(e) {
     if (Math.max(ax, ay) < 12) return;
     p.lock = ax >= ay * .9 ? 'steer' : 'speed';
   }
+  if (G.mode === 'pov') { drag.dx += dx / Math.min(vw, 520); drag.dy += dy / Math.min(vh, 760); return; }   /* her eyes: sideways turns, up or down lifts or sinks */
   if (G.mode === 'fly' || G.mode === 'view') { drag.dx += dx / Math.min(vw, 520); drag.dy += dy / Math.min(vh, 760); drag.last = clamp(dx / 6, -1, 1); return; }   /* in flight a drag steers every way; in the galaxy view it turns it */
   if (G.mode !== 'ride') return;
   if (p.lock === 'steer' || p.hold) { drag.dx += dx / Math.min(vw, 520); drag.last = clamp(dx / 6, -1, 1); }
   else G.cruise = clamp(G.cruise - dy / vh * 64, VMIN, VMAX);
 }
 function up(e) {
+  if (joy.id != null && e.pointerId === joy.id) { joy.id = null; joy.x = joy.y = 0; joyPaint(); return; }
   const p = ptr.get(e.pointerId); if (!p) return;
   ptr.delete(e.pointerId); clearTimeout(p.tm); drag.on = ptr.size > 0; if (ptr.size < 2) pinch = null;
   if (p.hold) hold.n = Math.max(0, hold.n - 1);
@@ -2013,6 +2093,13 @@ function keyDown(e) {
   if (k === 'Escape') { e.preventDefault(); e.stopPropagation(); hooks.exit(); return; }
   if (G) G.idleT = 0;
   if (AUTO) { AUTO.idle = 0; if (!END.classList.contains('on')) { e.preventDefault(); showEnd(true); } return; }
+  if (G && G.mode === 'pov') {
+    let u2 = true;
+    if (k === 'ArrowLeft' || k === 'a') key.dx = -1; else if (k === 'ArrowRight' || k === 'd') key.dx = 1;
+    else if (k === 'ArrowUp' || k === 'w') key.dy = 1; else if (k === 'ArrowDown' || k === 's') key.dy = -1;
+    else if (k === ' ') key.up = true; else if (k === 'Shift') key.down = true; else u2 = false;
+    if (u2) { e.preventDefault(); e.stopPropagation(); } return;
+  }
   if (!G || (G.mode !== 'ride' && G.mode !== 'fly' && G.mode !== 'view')) return;
   if (k === '-' || k === '_') { e.preventDefault(); e.stopPropagation(); if (G.mode === 'view') wheel({ deltaY: 120, deltaMode: 0 }); else askView(); return; }
   if (k === '+' || k === '=' || (G.mode === 'view' && (k === ' ' || k === 'Enter'))) { e.preventDefault(); e.stopPropagation(); leaveView(); return; }
@@ -2024,7 +2111,7 @@ function keyDown(e) {
 }
 function keyUp(e) {
   const k = e.key;
-  if (['ArrowLeft', 'ArrowRight', 'a', 'd'].indexOf(k) >= 0) key.dx = 0; else if (['ArrowUp', 'ArrowDown', 'w', 's'].indexOf(k) >= 0) key.dy = 0; else if (k === 'Shift') key.b = false;
+  if (['ArrowLeft', 'ArrowRight', 'a', 'd'].indexOf(k) >= 0) key.dx = 0; else if (['ArrowUp', 'ArrowDown', 'w', 's'].indexOf(k) >= 0) key.dy = 0; else if (k === 'Shift') { key.b = false; key.down = false; } else if (k === ' ') key.up = false;
 }
 
 /* ---------- start, stop, hand back ---------- */
@@ -2044,14 +2131,14 @@ function start(from) {
   if (c0) { CAM.position.copy(c0.p); CAM.quaternion.copy(c0.q); CAM.fov = c0.f; CAM.updateProjectionMatrix(); }
   jglow.material.opacity = 0;   /* nothing lights up that Home was not showing */
   if (from) placeStart(from.x, from.y, from.h);
-  if (from && from.fly) flyOut(from.fly); else launch(from && from.spots);
+  if (from && from.pov) povIn(); else if (from && from.fly) flyOut(from.fly); else launch(from && from.spots);
   on = true; step(0);   /* the first picture is drawn now, before the layer shows: never a blank frame */
   kick();
 }
 function stop(keep) {
   autoOff();
   on = false; if (raf) cancelAnimationFrame(raf); raf = 0; ptr.clear(); hold.n = 0; drag.on = false; key.dx = key.dy = 0; key.b = false;
-  END.classList.remove('on'); RUN.classList.remove('lr-fin'); HINT.style.opacity = 0; aimS.visible = false; if (WAY) WAY.hidden = true; RUN.classList.remove('lr-view'); pinch = null; viewAsk = 0;
+  END.classList.remove('on'); RUN.classList.remove('lr-fin'); HINT.style.opacity = 0; aimS.visible = false; if (WAY) WAY.hidden = true; RUN.classList.remove('lr-pov'); if (picM) picM.material.uniforms.keepK.value = 0; jel.visible = true; joy.id = null; key.up = key.down = false; RUN.classList.remove('lr-view'); pinch = null; viewAsk = 0;
   try { R3.setRenderTarget(null); R3.autoClear = true; if (cc0) R3.setClearColor(cc0, ca0); } catch (e) { }
   if (BL && !keep) { BL.main.setSize(2, 2); BL.a.setSize(2, 2); BL.b.setSize(2, 2); SKY.rt.setSize(2, 2); if (BL.out) BL.out.setSize(2, 2); }   /* the big glow and galaxy buffers are not kept while Home is back (keep: Home is this world's picture and draws with them in this very frame) */
   pkey = '';   /* Home's painter sizes them for Home's own canvas again */
@@ -2090,18 +2177,20 @@ return {
   way: () => { if (G && G.mode === 'fly' && !G.leaving) { const n = nearStream(G.fp, NS); if (n) toStream(n); } },
   pointOf: (k, s) => { const v = cenAt(k, s, V3()); return { x: v.x, y: v.y, z: v.z }; },
   wheel, view: on => (on ? enterView() : (leaveView(), true)),
+  povKeep: (x, y, z) => { const v = V3(x, y, z), o = povKeep(v); return { x: v.x, y: v.y, z: v.z, hit: !!o }; },
   screenOf: v => { CAM.updateMatrixWorld(); const q = project(V3(v.x, v.y, v.z)); return { x: +q.x.toFixed(1), y: +q.y.toFixed(1), d: +q.d.toFixed(1), px: q.px }; },
   look: () => G ? { mode: G.mode, s: +G.s.toFixed(1), v: +G.v.toFixed(1), score: G.score, got: G.got, total: G.total, k: G.k, th: +G.th.toFixed(2), portal: G.portal, fin: C.finish, set: SET.name,
     time: +G.time.toFixed(1), hits: G.hits, lost: G.lost, auto: !!G.auto, autoplay: AUTO ? AUTO.n : 0, sign: !!(AUTO && !AUTO.gone), card: END.classList.contains('on'), res: G.res ? { score: G.res.score, md: G.res.md, st: G.res.st, best: G.res.board.isBest, rank: G.res.board.rank, xp: G.res.pay ? G.res.pay.xp : null } : null,
     fly: G.mode === 'fly' ? [+G.fp.x.toFixed(1), +G.fp.y.toFixed(1), +G.fp.z.toFixed(1)] : null, inW: G.mode === 'fly' && G.inW ? G.inW.i : -1,
     view: G.vw ? G.vw.ph : null,
+    pov: G.mode === 'pov' && G.pv ? { p: [+G.pv.p.x.toFixed(2), +G.pv.p.y.toFixed(2), +G.pv.p.z.toFixed(2)], yaw: +G.pv.yaw.toFixed(2), joy: joy.id != null } : null,
     near: G.mode === 'fly' && NS.d !== undefined ? { k: NS.k, s: NS.s, d: +NS.d.toFixed(1), x: +NS.x.toFixed(1), y: +NS.y.toFixed(1), z: +NS.z.toFixed(1) } : null } : null
 };
 }
 
 
 /* ---------- the page side: when a tap rides, borrowing and giving back the canvas ---------- */
-let R = null, busy = false, leaving = false, freeT = 0, jelCv = null;
+let R = null, busy = false, leaving = false, freeT = 0, jelCv = null, POVN = false;   /* POVN: the tap being made is through her eyes (pov) */
 const w3 = () => W.LowiWorld3D;
 const hooks = {
   alive: () => { const a = w3(); return !!(a && R && a.renderer === R.R3 && a.state === 'ready' && !a.lost); },
@@ -2152,7 +2241,7 @@ function tap(at, fly) {   /* at: { x, y, h } on screen, where her 3D body is (je
   const S = homePano(), okAt = !!(at && isFinite(at.x) && isFinite(at.y)); if (!S || (!okAt && (!r || r.width < 4 || r.height < 4))) return false;
   busy = true; H.classList.add('lr-wait');
   SND('prime');   /* inside the tap: iOS lets the ride's sound start */
-  const from = { x: okAt ? at.x : r.left + r.width / 2, y: okAt ? at.y : r.top + r.height / 2, h: okAt && at.h > 8 ? at.h : r && r.height > 4 ? Math.max(r.height, r.width / (260 / 310)) : Math.max(90, innerHeight * .16), spots: spots(), fly: fly && isFinite(fly.lon) && isFinite(fly.lat) ? { lon: +fly.lon, lat: +fly.lat } : null }, mid = R ? 0 : homeMiddle();   /* 10 Dec: made already (Home is its picture): it starts from wherever you look, at once */
+  const from = { x: okAt ? at.x : r.left + r.width / 2, y: okAt ? at.y : r.top + r.height / 2, h: okAt && at.h > 8 ? at.h : r && r.height > 4 ? Math.max(r.height, r.width / (260 / 310)) : Math.max(90, innerHeight * .16), spots: spots(), fly: fly && isFinite(fly.lon) && isFinite(fly.lat) ? { lon: +fly.lon, lat: +fly.lat } : null, pov: POVN }, mid = R ? 0 : homeMiddle();   /* 10 Dec: made already (Home is its picture): it starts from wherever you look, at once */
   if (R && jelCv && !R.on()) { H.classList.remove('lr-wait'); begin(from, S); return true; }   /* the world is made: it begins in this very frame */
   Promise.all([prepare(), new Promise(res => setTimeout(res, mid))]).then(([ok]) => {
     H.classList.remove('lr-wait');
@@ -2294,6 +2383,9 @@ W.addEventListener('lowi:lang', () => { if (UI) words(); });
 
 W.LowiStreamRide = {
   tap: at => tap(at), fly: (at, dir) => tap(at, dir), exit, canRide: () => canRide(),
+  /* through her eyes (10 Dec 2026): the camera becomes her eyes at Home and you swim her through his home; false = not now */
+  pov: at => { POVN = true; try { return tap(at); } finally { POVN = false; } },
+  povKeep: (x, y, z) => (R && R.povKeep ? R.povKeep(x, y, z) : null),
   look: () => { const a = w3(); return { on: !!(R && R.on()), built: !!R, busy, leaving, lent: !!(a && a.lent && a.lent()), ride: R ? R.look() : null }; },
   state: () => (R ? R.state() : null), course: () => (R ? R.course() : null), items: () => (R ? R.items() : null), strings: () => (R ? R.strings() : null),
   jump: () => { if (R) R.jump(); }, target: () => (R ? R.target() : -1),

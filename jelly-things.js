@@ -23,7 +23,7 @@
     const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
     const KEY = 'lowi.things.v1', IDS = ['pearl', 'shell'];
     /* the pearl in her water's own measure (half screen heights and seconds; y up, z into the picture) */
-    const P = { R: 0.05, REST_Y: -0.46, FLOOR: -0.68, TOP: 0.62, PAD: 0.1, Z: [-0.25, 0.7], Z_HOME: 0.12, DRAG: 1.15, SINK: 0.14, LIFT: 1.6, BOUNCE: 0.45, BUMP_GAP: 0.5, FLICK: 0.95, HIT_PX: 30, OUT_S: 4, GLOW: 2.3 };
+    const P = { R: 0.05, REST_Y: -0.46, FLOOR: -0.68, TOP: 0.62, PAD: 0.1, Z: [-0.25, 0.7], Z_HOME: 0.12, DRAG: 1.15, SINK: 0.14, LIFT: 1.6, BOUNCE: 0.45, BUMP_GAP: 0.5, FLICK: 0.95, HIT_PX: 30, OUT_S: 4, GLOW: 2.3, SEEN: 0.82, FADE: 0.86 };
     /* her scenes: the first one FIRST s after she is free, then one every GAP s; the breaks grow by one length every CALM_S seconds
        nobody touches the screen, up to CALM_MAX; FETCH s after your flick she goes for it; a touch holds her next scene back TOUCH s */
     const T = { FIRST: [3.5, 6], GAP: [36, 68], CALM_S: 150, CALM_MAX: 3, FETCH: 0.45, TOUCH: 2.5 };
@@ -70,12 +70,22 @@
        back softly while it is in view. Out of view (you looked away) it waits OUT_S seconds and then drifts back in from that side. */
     function stepPearl(o, dt, e) {
         dt = clamp(+dt || 0, 0, 0.05); if (o.held) { o.v[0] = o.v[1] = o.v[2] = 0; o.out = 0; return o; }
-        const k = Math.exp(-dt * P.DRAG); o.v[0] *= k; o.v[1] *= k; o.v[2] *= k;
+        const x0 = o.p[0], y0 = o.p[1], k = Math.exp(-dt * P.DRAG); o.v[0] *= k; o.v[1] *= k; o.v[2] *= k;
         o.v[1] += (o.p[1] > P.REST_Y ? -P.SINK : (P.REST_Y - o.p[1]) * P.LIFT) * dt;
         o.p[0] += o.v[0] * dt; o.p[1] += o.v[1] * dt; o.p[2] += o.v[2] * dt;
         o.p[2] += (P.Z_HOME - o.p[2]) * Math.min(1, dt * 0.3);
         o.p[2] = clamp(o.p[2], P.Z[0], P.Z[1]);
         const mx = Math.max(0.08, (e && e.asp || 0.46) - P.PAD);
+        /* 10 Dec 2026 (Emmanuel: "That bubble is stuck on the screen ... when I change the direction ... it's not stuck in the world"):
+           anchored (e.anchored: it keeps its place in the world while you look round), out of view it simply stays where it is, and
+           the edges of the picture only send it back when its own push takes it there, never when the view turns past it */
+        if (e && e.anchored) {
+            if (e.inView === false) { o.out = (o.out || 0) + dt; return o; }
+            o.out = 0; const mx = Math.max(0.08, (e.asp || 0.46) - P.PAD);
+            if (Math.abs(x0) <= mx && Math.abs(o.p[0]) > mx) { o.p[0] = Math.sign(o.p[0]) * mx; o.v[0] = -Math.sign(o.p[0]) * Math.abs(o.v[0]) * P.BOUNCE; }
+            if (y0 <= P.TOP && o.p[1] > P.TOP) { o.p[1] = P.TOP; o.v[1] = -Math.abs(o.v[1]) * P.BOUNCE; } else if (y0 >= P.FLOOR && o.p[1] < P.FLOOR) { o.p[1] = P.FLOOR; o.v[1] = Math.abs(o.v[1]) * P.BOUNCE; }
+            return o;
+        }
         if (e && e.inView === false) {
             o.out = (o.out || 0) + dt;
             if (o.out > P.OUT_S) { const to = (o.p[0] < 0 ? -1 : 1) * (mx - 0.06); o.p[0] += (to - o.p[0]) * Math.min(1, dt * 0.9); o.p[1] += (clamp(o.p[1], P.REST_Y, P.TOP) - o.p[1]) * Math.min(1, dt * 0.9); }
@@ -141,7 +151,20 @@
         const fresh = list.filter(t => (o.recent || []).indexOf(t) < 0), from = fresh.length ? fresh : list;
         return from[Math.min(from.length - 1, Math.floor(rnd() * from.length))];
     }
-    const core = { KEY, IDS, P, T, SH, TUNES, LINES, KINDS, parse, stepPearl, head, reach, tip, bump, flick, nextScene, calm, gap, lineFor, noteOf, shellSpot, touch, due };
+    /* 10 Dec 2026: her pearl keeps its place in his home while you look round. Home's picture is his panorama seen from one eye
+       (home-stream.js view(): yaw, pitch, tanX, tanY), so a place in it is a point seen from that eye: toHome turns a spot in her water
+       (x, y in half screen heights, z her depth, as Home looks now) into that point, fromHome turns it back for how Home looks now
+       (null when it is behind you). The same view both ways gives the same spot back. */
+    function basis(v) { const cy = Math.cos(v.yaw), sy = Math.sin(v.yaw), cp = Math.cos(v.pitch), sp = Math.sin(v.pitch); return { F: [sy * cp, sp, -cy * cp], R: [cy, 0, sy], U: [-sy * sp, cp, cy * sp] }; }
+    function toHome(p, v, asp) {
+        const b = basis(v), d = 6 * (1 + 0.35 * p[2]), a = p[0] / (asp || 0.46) * v.tanX, c = p[1] * v.tanY;
+        return [0, 1, 2].map(i => (b.F[i] + b.R[i] * a + b.U[i] * c) * d);
+    }
+    function fromHome(q, v, asp) {
+        const b = basis(v), dot = w => q[0] * w[0] + q[1] * w[1] + q[2] * w[2], z = dot(b.F); if (!(z > 0.05)) return null;
+        return [dot(b.R) / z / v.tanX * (asp || 0.46), dot(b.U) / z / v.tanY, (z / 6 - 1) / 0.35];
+    }
+    const core = { KEY, IDS, P, T, SH, TUNES, LINES, KINDS, parse, stepPearl, toHome, fromHome, head, reach, tip, bump, flick, nextScene, calm, gap, lineFor, noteOf, shellSpot, touch, due };
     if (typeof module === 'object' && module.exports) { module.exports = core; return; }
 
     /* ---------- in her aquarium ---------- */
@@ -160,22 +183,24 @@
     const snd = k => { try { const j = J(), st = j && j.state && j.state(); W.LowiJellyVoice && W.LowiJellyVoice.play(k, { form: st ? st.form : 0 }); } catch (e) { } };
 
     /* the pearl's picture: a glass bead in her own colours with a light inside, a clear edge and a soft glow round it (drawn once) */
+    /* 10 Dec 2026 (Emmanuel: "it should hide better among the other bubbles ... it sticks out too much"): a thin glass bubble like
+       the others in her water (clear in the middle, its rim and a soft light catching it), a little smaller and fainter than before */
     function pearlTex(T3) {
         const N = 256, c = D.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'), m = N / 2, r = m / P.GLOW;
         let pal = null; try { const B = W.LowiBirthCompanion, b = B && B.get && B.get(); pal = W.LowiCellJelly.palette(b && b.sign || ''); } catch (e) { }
         const A = pal && pal.a || [0.74, 0.62, 1], Bc = pal && pal.b || [0.5, 0.92, 0.86], Cc = pal && pal.c || [1, 0.62, 0.9], WH = [1, 1, 1];
         const mix = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t];
         const rgb = (v, a) => 'rgba(' + v.map(n => Math.round(clamp(n, 0, 1) * 255)).join(',') + ',' + a + ')';
-        let g = x.createRadialGradient(m, m, r * 0.9, m, m, m); g.addColorStop(0, rgb(Bc, 0.34)); g.addColorStop(0.35, rgb(Bc, 0.1)); g.addColorStop(1, rgb(Bc, 0));
+        let g = x.createRadialGradient(m, m, r * 0.9, m, m, m); g.addColorStop(0, rgb(Bc, 0.16)); g.addColorStop(0.35, rgb(Bc, 0.05)); g.addColorStop(1, rgb(Bc, 0));
         x.fillStyle = g; x.fillRect(0, 0, N, N);
         g = x.createRadialGradient(m - r * 0.28, m - r * 0.34, r * 0.05, m, m, r);
-        g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.16, rgb(mix(Cc, WH, 0.62), 1)); g.addColorStop(0.5, rgb(mix(A, WH, 0.2), 1)); g.addColorStop(0.84, rgb(mix(A, Bc, 0.35), 1)); g.addColorStop(1, rgb(mix(A, [0.08, 0.1, 0.34], 0.6), 1));
+        g.addColorStop(0, 'rgba(255,255,255,.62)'); g.addColorStop(0.16, rgb(mix(Cc, WH, 0.62), 0.34)); g.addColorStop(0.5, rgb(mix(A, WH, 0.2), 0.16)); g.addColorStop(0.84, rgb(mix(A, Bc, 0.35), 0.34)); g.addColorStop(1, rgb(mix(A, Bc, 0.5), 0.62));
         x.beginPath(); x.arc(m, m, r, 0, 6.2832); x.fillStyle = g; x.fill();
         x.save(); x.beginPath(); x.arc(m, m, r, 0, 6.2832); x.clip(); x.globalCompositeOperation = 'lighter';
         g = x.createRadialGradient(m + r * 0.34, m + r * 0.5, 0, m + r * 0.34, m + r * 0.5, r * 0.62); g.addColorStop(0, rgb(Bc, 0.45)); g.addColorStop(1, rgb(Bc, 0));
         x.fillStyle = g; x.fillRect(0, 0, N, N); x.restore();
-        x.beginPath(); x.arc(m, m, r - 1, 0, 6.2832); x.lineWidth = 2; x.strokeStyle = 'rgba(255,255,255,.5)'; x.stroke();
-        x.beginPath(); x.ellipse(m - r * 0.36, m - r * 0.42, r * 0.22, r * 0.13, -0.6, 0, 6.2832); x.fillStyle = 'rgba(255,255,255,.95)'; x.fill();
+        x.beginPath(); x.arc(m, m, r - 1, 0, 6.2832); x.lineWidth = 2; x.strokeStyle = 'rgba(255,255,255,.38)'; x.stroke();
+        x.beginPath(); x.ellipse(m - r * 0.36, m - r * 0.42, r * 0.22, r * 0.13, -0.6, 0, 6.2832); x.fillStyle = 'rgba(255,255,255,.7)'; x.fill();
         x.beginPath(); x.arc(m - r * 0.08, m - r * 0.62, r * 0.05, 0, 6.2832); x.fillStyle = 'rgba(255,255,255,.8)'; x.fill();
         const t = new T3.CanvasTexture(c); if (T3.SRGBColorSpace && 'colorSpace' in t) t.colorSpace = T3.SRGBColorSpace; return t;
     }
@@ -203,10 +228,10 @@
         try { J().awake(25); } catch (e) { }
     }
     function draw(dt, e) {
-        const o = pearl, want = o.here && !e.holo ? 1 : 0; o.mat.opacity += (want - o.mat.opacity) * Math.min(1, dt * 7); o.pop = Math.max(0, o.pop - dt * 4);
+        const o = pearl, want = o.here && !e.holo ? P.FADE : 0; o.mat.opacity += (want - o.mat.opacity) * Math.min(1, dt * 7); o.pop = Math.max(0, o.pop - dt * 4);
         const show = o.mat.opacity > 0.02; if (o.sp.visible !== show) o.sp.visible = show; if (!show) return;
         const bob = o.held ? 0 : Math.sin(S.now * 1.3) * 0.006, s = e.spot([o.p[0], o.p[1] + bob, o.p[2]], o.sp.position);
-        const k = 2 * P.R * P.GLOW * s.hh * e.farScale(o.p[2]) * (1 + 0.22 * o.pop);
+        const k = 2 * P.R * P.GLOW * P.SEEN * s.hh * e.farScale(o.p[2]) * (1 + 0.22 * o.pop);
         o.sp.scale.set(k, k, 1); o.sp.renderOrder = o.p[2] > e.her.p[2] + 0.03 ? 69 : 71;   /* behind her or in front of her (her body draws at 70) */
     }
 
@@ -295,7 +320,7 @@
         dropShell: () => ({ step: c => { const o = c.o; if (!o.here) { o.p[1] = 0.95; o.fall = true; o.here = true; S.coming = ''; if (!S.st.got.shell) { S.st.got.shell = today(); save(); } snd('drop'); } return true; } }),
         note: ch => ({ step: c => { c.home.mark(ch || '♪'); return true; } }),
         /* it comes into her water from above, on the side where she is not */
-        drop: () => ({ step: c => { const o = c.o; if (!o.here) { const side = c.e.her.p[0] > 0 ? -1 : 1; o.p = [side * Math.min(0.2, c.e.vw.asp * 0.45), 0.9, P.Z_HOME]; o.v = [0, -0.95, 0]; o.held = false; o.here = true; if (!S.st.got.pearl) { S.st.got.pearl = today(); save(); } snd('drop'); } return true; } }),
+        drop: () => ({ step: c => { const o = c.o; if (!o.here) { const side = c.e.her.p[0] > 0 ? -1 : 1; o.p = [side * Math.min(0.2, c.e.vw.asp * 0.45), 0.9, P.Z_HOME]; o.w = null; o.v = [0, -0.95, 0]; o.held = false; o.here = true; if (!S.st.got.pearl) { S.st.got.pearl = today(); save(); } snd('drop'); } return true; } }),
         /* she swims up to it and stops beside it, `room` away from touching it */
         near: (room, want, max) => ({ step: (c, dt) => {
             max -= dt; const o = c.o, h = c.e.her, g = h.tall * 0.25 + reach(h) + room, dx = h.p[0] - o.p[0], dy = h.p[1] - o.p[1], d = Math.hypot(dx, dy) || 1e-3;
@@ -449,17 +474,22 @@
         if (e.night) { try { J().awake(3); } catch (x) { } }   /* woken at night for it, she stays up until her scene is over */
         run(dt, e);
     }
+    /* how Home looks right now (home-stream.js), or null where there is no panorama (then her water is the screen, as before) */
+    function look() { try { const h = W.LowiHomeStream, v = h && h.view && h.view(); return v && isFinite(v.yaw) && isFinite(v.pitch) && v.tanX > 0 && v.tanY > 0 ? v : null; } catch (x) { return null; } }
     function tick(dt, e) {
         if (!pearl.sp && !make()) return;
         S.now += dt; S.env = e; const o = pearl;
         if (o.here) {
             if (o.held) { o.p = tip(e.her); o.v = [0, 0, 0]; o.out = 0; }
             else {
-                for (let left = Math.min(dt, 0.1); left > 1e-4; left -= 0.034) stepPearl(o, Math.min(0.034, left), { asp: e.vw.asp, inView: Math.abs(o.p[0]) <= e.vw.asp + 0.25 && Math.abs(o.p[1]) <= 1.25 });   /* small steps: a slow phone keeps the same water */
+                /* anchored in the world (10 Dec 2026): where the camera sees its world place now is where it is in her water */
+                const hv = look(); if (o.w && hv) { const q = fromHome(o.w, hv, e.vw.asp); if (q) o.p = q; }
+                for (let left = Math.min(dt, 0.1); left > 1e-4; left -= 0.034) stepPearl(o, Math.min(0.034, left), { asp: e.vw.asp, anchored: !!hv, inView: Math.abs(o.p[0]) <= e.vw.asp + 0.25 && Math.abs(o.p[1]) <= 1.25 });   /* small steps: a slow phone keeps the same water */
                 if (!o.noBump && bump(o, e.her, S.now)) { o.bumps++; o.pop = 1; snd('bump'); }
             }
         }
         draw(dt, e); direct(dt, e);
+        { const hv = look(); o.w = o.here && hv ? toHome(o.p, hv, e.vw.asp) : null; }   /* its place in his home, for the next frame */
     }
     /* a touch on Home: her own scene stops for you (your flick has its own answer), and her next one waits a moment.
        A finger landing on the pearl shows at once that it felt it. */

@@ -45,7 +45,7 @@
         },
         es: {
             heat: 'Gira el mando', heatS: 'Calienta la sartén', boilS: 'Calienta el agua', pour: 'Mantén para verter', spoon: 'Toca para echar una cucharada', sprinkle: 'Mantén para espolvorear',
-            slice: 'Desliza encima para cortar', crack: 'Toca el huevo para cascarlo', drop: 'Arrástralo dentro', stir: 'Remueve en círculos', mix: 'Mezcla en círculos', flip: 'Desliza hacia arriba para dar la vuelta',
+            slice: 'Desliza encima para cortar', crack: 'Toca el huevo para cascarlo', drop: 'Arrástralo dentro', stir: 'Remueve dando vueltas', mix: 'Mezcla dando vueltas', flip: 'Desliza hacia arriba para dar la vuelta',
             bake: 'Desliza hacia arriba: al horno', bakeF: 'Desliza hacia arriba: a la freidora', wait: 'Espera al ding', out: 'Toca para sacarlo', plate: 'Desliza hacia abajo para servir', ready: '¡Listo!',
             bHeat: 'Encender', bPour: 'Mantén: verter', bSpoon: 'Cucharada', bSprinkle: 'Mantén: espolvorear', bSlice: 'Cortar', bCrack: 'Cascar', bDrop: 'Echar', bStir: 'Remover', bMix: 'Mezclar', bFlip: 'Dar la vuelta', bBake: 'Adentro', bOut: 'Sacar', bPlate: 'Servir',
             rest: 'y el resto', perfect: '¡Perfecto!', film: 'Haciendo tu vídeo…', filmGo: 'Hacer mi vídeo', share: 'Compartir vídeo', save: 'Guardar', saved: 'Guardado.', ate: 'Me lo comí', again: 'Cocinar otra cosa',
@@ -423,7 +423,7 @@
         }
         if (s.t === 'bake' && (a === 'tap' || a === 'swipeUp')) {
             if (!this.st.inside) {
-                this.st.inside = true; this.st.inT = this.t; this.sfx.play('door'); this.sfx.play('whoosh'); 
+                this.st.inside = true; this.st.inT = this.t; this.sfx.play('door'); this.sfx.play('whoosh');
                 setTimeout(() => { if (this.dead) return; this.oven.run = true; this.oven.light = 1; this.sfx.start('hum'); this.sfx.play('click'); if (this.onStep) this.onStep(); }, 900);
                 if (this.onStep) this.onStep(); return;
             }
@@ -458,7 +458,7 @@
                     const seg = st.segs[Math.min(st.segs.length - 1, Math.floor(j / 2))], fx = ((seg.a + seg.b) / 2 - .5) * 170 + seg.off, tx = R(-rx * .6, rx * .6), ty = R(-ry * .5, ry * .5);
                     setTimeout(() => { if (this.dead) return; this.flyers.push({ art: g.img, sx: pc.sx, sw: pc.sw, sy: pc.sy, sh: pc.sh, from: this.toFrame('board', fx, 10 + (pc.sy ? 20 : -20)), toStn: 'vessel', tx, ty: ty + 40, dur: .55, t: 0, h: 120, sz: 30, done: () => { this.addBit(Object.assign(pc, { x: tx, y: ty, z: 0, vz: -60 })); this.land({ x: tx, y: ty, kind: 'img' }); } }); }, 300 + j * 45);
                 });
-                
+
                 setTimeout(() => !this.dead && this.next(), 1300);
             }, 380);
         }

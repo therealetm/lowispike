@@ -2817,6 +2817,13 @@ Emmanuel: "I am giving the license to the deploying and approval ... secure the 
 - **Tested on a real Postgres in memory:** `tools/sqltest/ride_races.mjs`, `tools/sqltest/hardening.mjs` (like `studio_lock.mjs`, run by hand); `tests/server-deploy.test.cjs` keeps the lists, the looks and the race push honest.
 - **What is left:** TICKETS.md LS-SECURITY-2026-12 (ranked; the first two need the owner: the AI budget for 10,000 people, and captcha plus email confirmation in the Supabase dashboard) and LS-RIDE-RACE-SERVER (the app side of races).
 
+## 9 Dec 2026: security and scale review, part 2
+
+- **Server (tx-deploy 57a9e4fd, green, look after all true):** `public.fn_rate` + `fn_rate_take(bucket, subject, max, global)`, a counter for server functions that is not the AI budget (service role only). `tiktok-meta` counts every new look at TikTok: 60 an hour per caller (Cloudflare's address, which the caller cannot set), 1,500 an hour for everyone; stored answers are free; https links only. `food-photo` stops at 3,000 Gemini asks a day for everyone together, and names/translations at 60 a day per person, in the database. Both go on if the counter does not answer (stored covers and the per-person photo limit still hold). The public `media` bucket takes images, audio and video only, 20 MB a file.
+- **App:** chat photos, voice notes, albums, meal cards, post links and shop label photos accept media only from our own Supabase project (a stranger's project would see every viewer's address). Profile changes are no longer pushed live to every phone (with 10,000 people that is 10,000 deliveries per XP change); the app fetches profiles changed since its last look every 3 minutes while it is visible.
+- **Measured (counts only):** 441 named profiles, no inline avatars (1 KB of avatar links in all), 64 likes, 82 reactions: the start load is small today; paging it waits until there are more people (TICKETS.md LS-SECURITY-2026-12 item 3).
+- **Checked:** `tools/sqltest/rate_media.mjs` (10 checks on a local Postgres), `tests/security-scale-1209.test.cjs`, the app loaded in Chromium at 390x844 without errors (no live sign-in: agents do not create accounts on the production backend).
+
 ## 9 Dec 2026: the new body everywhere, her page rebuilt, the garden moves onto her page
 
 Emmanuel: "in the leaderboard, the companions still look like the old design ... check if everyone got a companion update with the new design"; "The Misty interface ... World Wild, I'm drifting along with you, talk to Misty, all of it doesn't make sense. Completely update that"; "that planting a seed thing needs to go ... inside of the companion interface".

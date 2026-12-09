@@ -416,3 +416,74 @@ html.lw-bx-on .b3-cam.b3-pick:not(.b3-man) .b3-cmsg, html.lw-bx-on.lg .b3-cam.sg
   .b3-cam.b3-pick .b3-shade::before, .b3-cam.b3-pick .b3-shade::after, .b3-cam.b3-pick .b3-pickbox.b3-pchoose, .b3-pchoose::after, .b3-pchoose .b3-plens, .b3-pchoose .b3-plens::after,
   .b3-pchoose .b3-pq, .b3-pchoose .b3-pqs, .b3-cam.b3-pick .b3-pchoose .b3-popt, .b3-cam.b3-pick .b3-pchoose .b3-plib, .b3-cam.b3-pick.b3-man .b3-cbot { animation: none !important; }
 }
+
+/* ===== sj: the camera in the dark glass / jelly style (9 Dec 2026, Emmanuel: "The interface of the camera just looks bad ...
+   doesn't fit all the other designs"). scan-glass.js adds .sj to the scanner and, on the live camera, builds one dock at the
+   bottom: hint, a row of tiles (Snap, Type number, Photo, Focus), the shopping-list chip. Same glass, radius and tile shape as
+   the Water and Sleep pages (lowi-design.css). The universal Back (top left, bottom-close.js) closes the camera, so the old
+   bottom X row is not drawn while that Back is up. ===== */
+html:has(#lwBX.on) .b3-cam.b3-cam.sj.sj .b3-cbot .sg-xrow.sg-xrow:not(:has(.b3-deep)) { display: none !important; }
+html.lw-bx-on.lw-bx-on .b3-cam.b3-cam.b3-cam.sj.b3-livebc .b3-cbot.b3-cbot { padding-bottom: 12px !important; }
+/* top: the title in a glass pill, centred between Back (left) and the light (right) */
+html .b3-cam.sj.b3-livebc .b3-ctop { display: flex; align-items: center; justify-content: center; min-height: 0; height: auto; background: none !important; border: 0 !important; box-shadow: none !important;
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important; padding: calc(env(safe-area-inset-top, 0px) + 12px) 70px 0; }
+html .b3-cam.sj.b3-livebc .b3-ctitle { flex: 0 1 auto; min-width: 0; margin: 0; padding: 10px 16px; border-radius: 999px; font-size: 15px; line-height: 1.2; font-weight: 650; letter-spacing: -.01em; text-align: center; color: #fff;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.05)), rgba(10,16,32,.58); border: 1px solid rgba(255,255,255,.18);
+    -webkit-backdrop-filter: blur(22px) saturate(1.5); backdrop-filter: blur(22px) saturate(1.5); box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 8px 24px rgba(0,0,0,.35); }
+html .b3-cam.sj.b3-livebc .b3-torch { position: absolute; right: 14px; top: calc(env(safe-area-inset-top, 0px) + 10px); width: 46px; height: 46px; margin: 0; border-radius: 50%; color: #fff;
+    background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.05)), rgba(10,16,32,.58); border: 1px solid rgba(255,255,255,.18); -webkit-backdrop-filter: blur(22px) saturate(1.5); backdrop-filter: blur(22px) saturate(1.5); }
+/* the frame: four thin rounded corners, nothing filled */
+html .b3-cam.sj.b3-livebc .b3-frame { left: 9%; right: 9%; top: 26%; height: min(26vh, 200px); }
+html .b3-cam.sj.b3-livebc .b3-frame i[class^=c] { width: 40px; height: 40px; border-width: 3px; border-style: solid; border-color: rgba(255,255,255,.94) !important; background: none !important; box-shadow: none !important;
+    filter: drop-shadow(0 0 8px rgba(110,190,255,.6)); }
+html .b3-cam.sj.b3-livebc .b3-frame .c1 { border-right-width: 0 !important; border-bottom-width: 0 !important; border-radius: 18px 0 0 0; }
+html .b3-cam.sj.b3-livebc .b3-frame .c2 { border-left-width: 0 !important; border-bottom-width: 0 !important; border-radius: 0 18px 0 0; }
+html .b3-cam.sj.b3-livebc .b3-frame .c3 { border-right-width: 0 !important; border-top-width: 0 !important; border-radius: 0 0 0 18px; }
+html .b3-cam.sj.b3-livebc .b3-frame .c4 { border-left-width: 0 !important; border-top-width: 0 !important; border-radius: 0 0 18px 0; }
+html .b3-cam.sj.b3-livebc.got .b3-frame i[class^=c] { border-color: #5fe08a !important; filter: drop-shadow(0 0 8px rgba(95,224,138,.6)); }
+/* the dock */
+html .b3-cam.sj.b3-livebc .b3-cbot { position: absolute; left: 12px; right: 12px; top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); width: auto; max-width: 520px; margin: 0 auto; min-height: 0 !important; height: auto !important;
+    display: flex; flex-direction: column; align-items: stretch; gap: 12px; padding: 14px 12px 12px !important; border-radius: 30px; color: #fff;
+    background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.04)), rgba(10,16,32,.66) !important; border: 1px solid rgba(255,255,255,.18) !important;
+    -webkit-backdrop-filter: blur(28px) saturate(1.5); backdrop-filter: blur(28px) saturate(1.5); box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 18px 50px rgba(0,0,0,.5) !important; }
+html .b3-cam.sj.b3-livebc .b3-chint { margin: 0; padding: 0 6px; font-size: 15px; line-height: 1.3; font-weight: 600; text-align: center; color: rgba(255,255,255,.92); }
+html .b3-cam.sj.b3-livebc .b3-chint:empty { display: none; }
+html .b3-cam.sj.b3-livebc .sj-row { display: flex; gap: 8px; }
+html .b3-cam.sj .sj-row > .sj-b, html .b3-cam.sj .sj-row > .b3-sbtn { position: static !important; flex: 1 1 0; min-width: 0; width: auto; height: auto; min-height: 72px; margin: 0; padding: 10px 4px; border-radius: 20px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font: inherit; font-size: 12.5px; line-height: 1.15; font-weight: 650; text-align: center; color: #fff; cursor: pointer;
+    background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.05)) !important; border: 1px solid rgba(255,255,255,.2) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 6px 18px rgba(0,0,0,.28) !important;
+    -webkit-backdrop-filter: none; backdrop-filter: none; -webkit-tap-highlight-color: transparent; transition: transform .14s ease, background .14s ease; }
+html .b3-cam.sj .sj-row > .b3-sbtn { display: none; }
+html .b3-cam.sj.live:not(.typing):not(.held):not(.snapped) .sj-row > .b3-sbtn:not([hidden]) { display: flex; }
+html .b3-cam.sj .sj-row > button svg { width: 26px; height: 26px; flex: none; color: #9fd8ff; }
+html .b3-cam.sj .sj-row > button > span { display: block; max-width: 100%; overflow-wrap: anywhere; }
+html .b3-cam.sj .sj-row > button:active { transform: scale(.95); background: rgba(255,255,255,.2) !important; }
+html .b3-cam.sj .sj-row > .b3-focusb[aria-pressed=true] { background: linear-gradient(180deg, rgba(120,200,255,.5), rgba(70,130,255,.3)) !important; border-color: rgba(150,210,255,.8) !important; color: #fff; }
+html .b3-cam.sj.b3-livebc .ss-liverow { margin: 0; }
+/* typing the number inside the camera */
+html .b3-cam.sj .sj-untype { display: none; }
+html .b3-cam.sj.b3-livebc.sj-typing .sj-row, html .b3-cam.sj.b3-livebc.sj-typing .ss-liverow, html .b3-cam.sj.b3-livebc.sj-typing .b3-chint { display: none !important; }
+html .b3-cam.sj.b3-livebc.sj-typing .sj-untype { display: inline-flex; align-self: flex-start; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px 0 10px; border-radius: 999px; font: inherit; font-size: 15px; font-weight: 650; color: #fff;
+    background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2); cursor: pointer; }
+html .b3-cam.sj.b3-livebc.sj-typing .sj-untype svg { width: 18px; height: 18px; }
+html .b3-cam.sj.b3-livebc.sj-typing #b3BcF { display: flex !important; align-items: center; gap: 8px; margin: 0; }
+html .b3-cam.sj.b3-livebc.sj-typing #b3BcF .input { flex: 1 1 auto; min-width: 0; min-height: 54px; font-size: 18px; border-radius: 18px; }
+html .b3-cam.sj.b3-livebc.sj-typing #b3BcF .b3-go { flex: none; width: 54px; height: 54px; border-radius: 50%; }
+html .b3-cam.sj.b3-livebc.sj-typing.kb .b3-cbot { bottom: calc(var(--b3kb, 0px) + 10px); }
+/* a result card or a kept photo is up: the dock steps back */
+html .b3-cam.sj.b3-livebc:is(.held, .ss-open) .sj-row { display: none; }
+@media (max-width: 350px) { html .b3-cam.sj .sj-row > .sj-b, html .b3-cam.sj .sj-row > .b3-sbtn { font-size: 11.5px; min-height: 68px; padding: 8px 2px; } html .b3-cam.sj.b3-livebc .sj-row { gap: 6px; } }
+@media (max-height: 620px) { html .b3-cam.sj.b3-livebc .b3-frame { top: 20%; height: min(22vh, 130px); } }
+@media (prefers-reduced-motion:reduce) { html .b3-cam.sj .sj-row > button { transition: none; } html .b3-cam.sj .sj-row > button:active { transform: none; } }
+html .b3-cam.sj .b3-cbox .b3-cbtn { min-height: 48px; height: auto; padding: 8px 14px; line-height: 1.2; white-space: normal; }
+/* the typing panels (Barcode number, Food name; from the chooser or inside the live camera): one glass card, the question above the field */
+html .b3-cam.sj .sj-q { display: none; margin: 0; padding: 0 4px; font-size: 17px; line-height: 1.25; font-weight: 700; letter-spacing: -.01em; color: #fff; }
+html .b3-cam.sj.b3-man-bc .sj-q-bc, html .b3-cam.sj.b3-man-nm .sj-q-nm, html .b3-cam.sj.b3-livebc.sj-typing .sj-q-bc { display: block; }
+html .b3-cam.sj.b3-pick.b3-man .b3-cbot .sg-xrow.sg-xrow { display: none !important; }
+html.lw-bx-on.lw-bx-on .b3-cam.b3-cam.b3-cam.sj.b3-pick.b3-man .b3-cbot.b3-cbot, html .b3-cam.b3-cam.b3-cam.sj.b3-pick.b3-man .b3-cbot.b3-cbot { padding: 14px 12px 14px !important; gap: 12px; border-radius: 30px;
+    background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.04)), rgba(10,16,32,.66) !important; border: 1px solid rgba(255,255,255,.18) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 18px 50px rgba(0,0,0,.5) !important; }
+html .b3-cam.sj.b3-pick.b3-man .b3-ctype .input { min-height: 54px; font-size: 18px; border-radius: 18px; }
+html .b3-cam.sj.b3-pick.b3-man .b3-ctype .b3-go { width: 54px; height: 54px; border-radius: 50%; flex: none; }
+html .b3-cam.sj.b3-pick.b3-man .b3-mback { min-height: 44px; }
+@media (max-width: 350px) { html .b3-cam.sj.b3-livebc .b3-ctop { padding-left: 62px; padding-right: 62px; } html .b3-cam.sj.b3-livebc .b3-ctitle { font-size: 13.5px; padding: 10px 12px; } }

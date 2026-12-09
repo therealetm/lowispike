@@ -2681,3 +2681,14 @@ Emmanuel: "In the sleep section, I also want to be able to still track in the in
 - **No reward:** no goal, no bar that fills, no XP, no praise for longer nights.
 - **Spanish:** the whole Sleep page (hours, tracker, morning review) is now in EN, DE and ES; it reads the language again each time it opens.
 - **How it was checked:** `tests/sleep-hours.test.cjs`. Chromium: 390x844 (EN, ES) and 320x568 (DE): tap 7, add half an hour, pick another night, remove it, and the Home bubble's label read the same hours. Not checked: a real phone.
+
+## 9 Dec 2026: the camera in the same glass as the rest
+
+Emmanuel: "The interface of the camera just looks bad. The design just looks weird. It doesn't fit all the other designs."
+
+- **What was wrong (seen with a camera running):** Snap and Focus were placed next to the old bottom X. Since the universal Back moved to the top left (22 Nov), Snap sat off screen and Focus lay on top of the title; under them a tall empty panel with a gap where the X used to be. The typing panels had the same empty band and no line saying what to type.
+- **Live camera now:** the title in a glass pill at the top between Back and the light; a frame of four thin rounded corners; one glass dock at the bottom with the hint, four tiles (Snap, Type number, Phone camera, Focus where the phone can) and the shopping list. Tiles are built like the ones on the Water and Sleep pages. `scan-glass.js` (`dress`) moves the same Snap and Focus buttons into the row; `scan-glass.css` block "sj" is the look.
+- **Type number inside the camera:** the tile shows the app's own barcode field in the dock (same check as before), "Back to camera" returns. It also works when the camera is off or blocked, next to "Phone camera" (a photo of the barcode, no permission needed). The Scan contract stays: one capture surface, barcode photo and manual number reachable inside it.
+- **Typing panels (from the chooser):** one glass card, the question above the field ("Type the number under the barcode", "Type what you ate or want to check"), bigger field and Go button, no empty band.
+- **Not changed:** the six-tile chooser, the result cards, what each button does, permissions. The camera, capture and logging code in `index.html` is untouched.
+- **How it was checked:** `tests/scan-jelly-dock.test.cjs` and the existing scan tests. Chromium with a fake camera at 390x844 (EN) and 320x568 (DE): chooser, live camera, Snap with no barcode, Type number and back, a typed number through to its card, a typed food name through to its verdict card, camera off (no camera), Back to Home. Not checked: a real phone, a real barcode read, the light, Spanish on screen (its texts are tested).

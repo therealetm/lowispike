@@ -73,8 +73,66 @@
         if (typeof ResizeObserver === 'function') { const ro = new ResizeObserver(() => fitPick(cam)); ro.observe(bot); ro.observe(cam); }
         requestAnimationFrame(() => fitPick(cam));
     }
+    /* 9 Dec 2026 (Emmanuel: "The interface of the camera just looks bad ... doesn't fit all the other designs"). What was wrong on the
+       phone: Snap and Focus were placed next to the old bottom X; since the universal Back moved to the top left (22 Nov) Snap sat
+       off screen and Focus on top of the title, over a big empty panel. Now the live camera has one glass dock at the bottom:
+       the hint, then a row of tiles (Snap, Type number, Photo, Focus) built like the tiles on the Water page. Snap and Focus are the
+       same nodes (their taps stay in index.html); Photo is the app's own data-b3="livephoto"; Type number shows the app's own barcode
+       field (#b3BcF, same submit) inside the dock, so the number can be typed without leaving the camera, with or without permission.
+       Look: scan-glass.css, block "sj". */
+    const SJ_TX = {
+        en: { bcT: 'Type the number under the barcode', nmT: 'Type what you ate or want to check', type: 'Type number', photo: 'Phone camera', cam: 'Back to camera', row: 'Camera tools' },
+        de: { bcT: 'Tippe die Nummer unter dem Strichcode', nmT: 'Tippe, was du gegessen hast oder prüfen willst', type: 'Nummer tippen', photo: 'Handy-Kamera', cam: 'Zurück zur Kamera', row: 'Kamera-Werkzeuge' },
+        es: { bcT: 'Escribe el número bajo el código de barras', nmT: 'Escribe lo que comiste o quieres comprobar', type: 'Escribir número', photo: 'Cámara del móvil', cam: 'Volver a la cámara', row: 'Herramientas de cámara' }
+    };
+    const SJ_IC = {
+        type: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="3"/><path d="M7 10h.01M11 10h.01M15 10h.01M7.5 14h9"/></svg>',
+        photo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.2l1.2-1.8h6.2L16.3 6h1.2A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.2"/></svg>',
+        back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>'
+    };
+    function sjLang() { let l = 'en'; try { l = (window.LowiLang && window.LowiLang.get && window.LowiLang.get()) || H.lang || 'en'; } catch (e) { } l = String(l).slice(0, 2); return SJ_TX[l] ? l : 'en'; }
+    function sjTyping(cam, on) {
+        if (!cam) return;
+        cam.classList.toggle('sj-typing', !!on);
+        const i = cam.querySelector('#b3Bc');
+        if (on) { if (i) setTimeout(() => { try { i.focus(); } catch (e) { } }, 60); }
+        else { try { if (i) i.blur(); } catch (e) { } cam.classList.remove('typing', 'kb'); if (cam.style && cam.style.removeProperty) cam.style.removeProperty('--b3kb'); }
+    }
+    function dress(cam) { try { dress1(cam); } catch (e) { } }
+    function dress1(cam) {
+        if (!cam || cam.__sj || !cam.classList || !D.createElement || typeof cam.addEventListener !== 'function') return;
+        cam.__sj = 1; cam.classList.add('sj');
+        const bot = cam.querySelector('.b3-cbot'); if (!bot) return;
+        const T = SJ_TX[sjLang()], hint = bot.querySelector('#b3Hint');
+        /* every typing field says in words what goes in it (grandma test): a line above the barcode field and the food-name field */
+        [['#b3BcF', 'sj-q sj-q-bc', T.bcT, 'b3Bc'], ['#b3NmF', 'sj-q sj-q-nm', T.nmT, 'b3Nm']].forEach(x => {
+            const f = bot.querySelector(x[0]); if (!f || f.parentElement !== bot) return;
+            const l = D.createElement('label'); l.className = x[1]; l.htmlFor = x[3]; l.textContent = x[2]; bot.insertBefore(l, f);
+        });
+        if (!cam.classList.contains('b3-livebc')) return;
+        const row = D.createElement('div'); row.className = 'sj-row'; row.setAttribute('role', 'group'); row.setAttribute('aria-label', T.row);
+        const mk = (cls, ic, label) => { const b = D.createElement('button'); b.type = 'button'; b.className = 'sj-b ' + cls; b.innerHTML = ic + '<span>' + label + '</span>'; return b; };
+        const snap = cam.querySelector('#b3Snap'), focus = cam.querySelector('#b3Focus');
+        const type = mk('sj-type', SJ_IC.type, T.type); type.setAttribute('data-sj', 'type');
+        const photo = mk('sj-photo', SJ_IC.photo, T.photo); photo.setAttribute('data-b3', 'livephoto');
+        if (snap) row.appendChild(snap);
+        row.appendChild(type); row.appendChild(photo);
+        if (focus) row.appendChild(focus);
+        if (hint && hint.parentElement === bot) bot.insertBefore(row, hint.nextSibling); else bot.insertBefore(row, bot.firstChild);
+        const back = mk('sj-untype', SJ_IC.back, T.cam); back.setAttribute('data-sj', 'untype');
+        const form = bot.querySelector('.sj-q-bc') || bot.querySelector('#b3BcF'); if (form && form.parentElement === bot) bot.insertBefore(back, form); else bot.appendChild(back);
+        /* a result is up (a typed number was found): the typing field has done its job, the tiles are back for the next product */
+        try { new MutationObserver(() => { if (cam.classList.contains('held') && cam.classList.contains('sj-typing')) { cam.classList.remove('sj-typing'); const i = cam.querySelector('#b3Bc'); if (i) { i.value = ''; try { i.blur(); } catch (e) { } } } }).observe(cam, { attributes: true, attributeFilter: ['class'] }); } catch (e) { }
+        cam.addEventListener('click', e => {
+            /* the app's own "Type the number" buttons (no barcode found, camera off) open the same field in the dock */
+            const ct = e.target && e.target.closest && e.target.closest('[data-b3="camtype"]'); if (ct) { sjTyping(cam, true); return; }
+            const b = e.target && e.target.closest && e.target.closest('[data-sj]'); if (!b) return;
+            e.preventDefault(); sjTyping(cam, b.getAttribute('data-sj') === 'type');
+        });
+    }
     function sync() {
         const cam = D.getElementById('b3Cam');
+        if (cam && !cam.__sj) dress(cam);
         if (cam && cam.parentElement === D.body) adopt(cam);
         if (cam && !cam.__sgx) dockX(cam);
         if (cam) { watchPick(cam); fitPick(cam); }
@@ -115,5 +173,5 @@
         window.addEventListener('orientationchange', () => setTimeout(re, 250));
     }
     if (D.body) boot(); else D.addEventListener('DOMContentLoaded', boot, { once: true });
-    window.LowiScanGlass = { sync, measure, dockX, fitPick };
+    window.LowiScanGlass = { sync, measure, dockX, fitPick, dress, typing: sjTyping, TX: SJ_TX };
 })();

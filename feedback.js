@@ -173,17 +173,90 @@
         stop: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/></svg>',
         img: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5" stroke="currentColor" stroke-width="1.7" fill="none"/><circle cx="9" cy="10" r="1.6" fill="currentColor"/><path d="M5 17l4.5-4.5 3 3L15 13l4 4" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linejoin="round"/></svg>',
         l: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
-        r: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6l6 6-6 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>'
+        r: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6l6 6-6 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
+        play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>',
+        pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z" fill="currentColor"/></svg>'
     };
 
-    /* ---------- overlay shell (one at a time, above Settings) ---------- */
+    /* ---------- voice notes: the app's own small player (9 Dec 2026) ----------
+       Emmanuel, in his inbox: "The voice note didn't work" (the player showed 00:00). What was wrong with the browser's own player:
+       1. a phone records without writing the length into the file (MediaRecorder streams it), so the built-in player shows 00:00 as
+          the length and looks dead even while it plays;
+       2. it was told to load nothing until tapped (preload="none");
+       3. the app keeps iPhone's sound in 'ambient' mode so its sounds mix with music, and ambient is silent when the ring switch is
+          off: a voice note played without a sound. LowiMicSession.begin() in the tap moves the session to 'auto' while it plays.
+       This player shows the time that has played (and the length when it is known: the sender's timer, or the file), starts in the
+       tap itself, and says so in words when a file cannot be played, with a link to open it. One voice note plays at a time. */
+    const PL = { box: null, a: null, held: false, t: 0 };
+    function playerHTML(url, secs, label) {
+        const n = Math.max(0, Math.round(+secs || 0));
+        return '<div class="fbk-play" data-src="' + esc(url) + '" data-secs="' + n + '"><button type="button" class="fbk-pbtn" data-fbk="play" aria-label="' + esc(label) + '">' + IC.play + '</button>' +
+            '<span class="fbk-pbar" aria-hidden="true"><i></i></span><span class="fbk-ptime">' + (n ? C.mmss(n) : '') + '</span></div>';
+    }
+    function paintPlay() {
+        const b = PL.box, a = PL.a;
+        if (!b || !b.isConnected) { if (a) stopPlay(); return; }
+        const on = !!(a && !a.paused && !a.ended), total = C.voiceLen(a && a.duration, b.getAttribute('data-secs')), cur = a ? a.currentTime || 0 : 0;
+        const r = rv(), btn = b.querySelector('.fbk-pbtn'), bar = b.querySelector('.fbk-pbar i'), tm = b.querySelector('.fbk-ptime');
+        b.classList.toggle('is-on', on); b.classList.toggle('is-open', !!a); b.classList.toggle('no-len', !!a && !total);
+        if (btn && btn.getAttribute('data-on') !== String(on)) { btn.setAttribute('data-on', String(on)); btn.innerHTML = on ? IC.pause : IC.play; btn.setAttribute('aria-label', on ? r.pause : r.play); }
+        if (bar) bar.style.width = total ? Math.min(100, cur / total * 100).toFixed(1) + '%' : '';
+        if (tm) tm.textContent = a ? C.mmss(cur) + (total ? ' / ' + C.mmss(total) : '') : (total ? C.mmss(total) : '');
+    }
+    function stopPlay(keepLen) {
+        const b = PL.box, a = PL.a;
+        clearInterval(PL.t); PL.t = 0;
+        if (a) { a.onended = a.onerror = null; try { a.pause(); a.removeAttribute('src'); a.load(); } catch (e) { } }
+        micRelease(PL.held);
+        PL.box = null; PL.a = null; PL.held = false;
+        if (b && b.isConnected) { if (keepLen) b.setAttribute('data-secs', String(keepLen)); PL.box = b; paintPlay(); PL.box = null; }
+    }
+    function playFail() {
+        const b = PL.box, r = rv();
+        stopPlay();
+        if (!b || !b.isConnected) return;
+        let p = b.nextElementSibling;
+        if (!p || !p.classList.contains('fbk-perr')) { p = D.createElement('p'); p.className = 'fbk-perr'; p.setAttribute('role', 'alert'); b.after(p); }
+        p.innerHTML = esc(r.playFail) + ' <a href="' + esc(b.getAttribute('data-src') || '') + '" target="_blank" rel="noopener">' + esc(r.openFile) + '</a>';
+    }
+    function togglePlay(box) {
+        if (!box) return;
+        if (PL.box === box && PL.a) {
+            if (PL.a.paused) PL.a.play().then(paintPlay, playFail); else PL.a.pause();
+            paintPlay();
+            return;
+        }
+        stopPlay();
+        const src = box.getAttribute('data-src'), old = box.nextElementSibling;
+        if (old && old.classList.contains('fbk-perr')) old.remove();
+        PL.box = box;
+        if (!src) { playFail(); return; }
+        PL.held = micHold();   /* in the tap: iPhone plays it even when the ring switch is off */
+        const a = PL.a = new Audio();
+        a.preload = 'auto'; a.src = src;
+        a.onended = () => { if (PL.a === a) stopPlay(Math.max(1, Math.round(a.currentTime || 0))); };
+        a.onerror = () => { if (PL.a === a) playFail(); };
+        PL.t = setInterval(paintPlay, 200);
+        let pr; try { pr = a.play(); } catch (e) { playFail(); return; }
+        if (pr && pr.then) pr.then(paintPlay, () => { if (PL.a === a) playFail(); });
+        paintPlay();
+    }
+
+    /* ---------- page shell (one at a time, above Settings) ----------
+       9 Dec 2026 (Emmanuel: "that whole review feedback place doesn't even work. Even the back button doesn't work ... I actually
+       don't want any pop-ups anymore. I want everything to be like an interface"): Send feedback and the owner's inbox are full
+       pages now (no dimmed backdrop, no slide-up), with one Back arrow in the top-left corner. Back is wired here, once, for every
+       page this file opens. Cause of the dead Back: the Reviews tab opened its own shell and its click handler knew only
+       Approve / Reject, so nothing ever listened to the close button there (the round Back of bottom-close.js presses that button). */
+    const BACK = { en: 'Back', de: 'Zur\u00fcck', es: 'Atr\u00e1s' };
     let OV = null, onClose = null;
     function shell(cls, title, body) {
         closeShell(true);
         const o = D.createElement('div');
-        o.className = 'fbk-ov ' + cls;
-        o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-labelledby', 'fbkTitle');
-        o.innerHTML = '<div class="fbk-panel"><div class="fbk-head"><h2 id="fbkTitle">' + esc(title) + '</h2><button type="button" class="fbk-x" data-fbk="close" aria-label="' + esc(T().close) + '">' + IC.x + '</button></div><div class="fbk-body">' + body + '</div></div>';
+        o.className = 'fbk-ov fbk-page ' + cls;
+        o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-labelledby', 'fbkTitle'); o.setAttribute('data-noi18n', '');
+        o.innerHTML = '<div class="fbk-panel"><div class="fbk-head"><button type="button" class="fbk-x fbk-back" data-fbk="close" data-bx aria-label="' + esc(BACK[lang()] || BACK.en) + '">' + IC.l + '</button><h2 id="fbkTitle">' + esc(title) + '</h2></div><div class="fbk-body">' + body + '</div></div>';
+        o.addEventListener('click', e => { const b = e.target.closest('[data-fbk="close"]'); if (b && o.contains(b)) closeShell(false); });
         D.body.appendChild(o);
         OV = o;
         try { o.querySelector('.fbk-x').focus({ preventScroll: true }); } catch (e) { }
@@ -192,6 +265,7 @@
     function closeShell(force) {
         if (!OV) return true;
         if (!force && onClose && onClose() === false) return false;
+        stopPlay();
         OV.remove(); OV = null; onClose = null;
         return true;
     }
@@ -240,8 +314,7 @@
         const b = e.target.closest('[data-fbk]');
         if (!b || b.disabled) return;
         const a = b.getAttribute('data-fbk'), i = b.hasAttribute('data-i') ? +b.getAttribute('data-i') : S.cur;
-        if (a === 'close') closeShell(false);
-        else if (a === 'add') { if (!S.rec) $('#fbkFile').click(); }
+        if (a === 'add') { if (!S.rec) $('#fbkFile').click(); }
         else if (a === 'left' || a === 'right') { S.shots = C.move(S.shots, i, a === 'left' ? -1 : 1); S.cur = Math.max(0, i + (a === 'left' ? -1 : 1)); paintShots(); }
         else if (a === 'remove') { const s = S.shots.splice(i, 1)[0]; if (s) try { URL.revokeObjectURL(s.url); } catch (er) { } S.cur = Math.min(S.cur, S.shots.length - 1); paintShots(); paintSendBtn(); }
         else if (a === 'thumb') { scrollTo(i); }
@@ -523,15 +596,20 @@
         const t = T();
         if (!isOwner()) return;
         I.sel.clear(); I.err = '';
-        const o = shell('fbk-inbox', t.inbox, tabs('fb') + '<div class="fbk-ibar"></div><p class="fbk-status" role="status" aria-live="polite"></p><div class="fbk-list"><p class="fbk-hint">' + esc(t.loading) + '</p></div>');
+        /* 9 Dec 2026: one page, two tabs (Feedback, Reviews). Switching a tab repaints this page; it no longer opens a second shell. */
+        const o = shell('fbk-inbox', t.inbox, '<div class="fbk-tabwrap">' + tabs(TAB) + '</div><div class="fbk-ibar"></div><p class="fbk-status" role="status" aria-live="polite"></p><div class="fbk-list"><p class="fbk-hint">' + esc(t.loading) + '</p></div>');
+        o.classList.toggle('fbk-revs', TAB === 'rv');
         o.addEventListener('click', onInboxClick);
         o.addEventListener('change', e => {
             const c = e.target.closest('[data-fbk-sel]');
             if (c) { const id = c.getAttribute('data-fbk-sel'); if (c.checked) I.sel.add(id); else I.sel.delete(id); paintBar(); return; }
             if (e.target.id === 'fbkAll') { const v = visible(); if (e.target.checked) v.forEach(r => I.sel.add(r.id)); else I.sel.clear(); paintList(); paintBar(); }
         });
-        onClose = () => !I.busy;
+        onClose = () => !I.busy && !R.busy;
+        if (TAB === 'rv') { paintRv(); await loadReviews(); return; }
         await load();
+        /* the count of reviews waiting shows on the tab as soon as the inbox opens */
+        if (OV === o && !R.loaded) loadReviews();
     }
     async function load() {
         const t = T(), sb = await client();
@@ -556,10 +634,10 @@
             } catch (e) { }
         }
     }
-    function paintAll() { paintBar(); paintList(); }
+    function paintAll() { if (TAB === 'rv') { paintRv(); return; } paintBar(); paintList(); }
     function paintBar() {
         const el = OV && OV.querySelector('.fbk-ibar'), t = T();
-        if (!el) return;
+        if (!el || TAB !== 'fb') return;
         const v = visible(), s = selRows(), n = s.length;
         const all = v.length && n === v.length;
         el.innerHTML =
@@ -583,7 +661,7 @@
             '<button type="button" class="fbk-chip sm" data-fbk="toggle" data-id="' + esc(r.id) + '">' + esc(r.status === 'done' ? t.reopen : t.markDone) + '</button>' +
             '<button type="button" class="fbk-chip sm fbk-del" data-fbk="del1" data-id="' + esc(r.id) + '"' + (I.busy ? ' disabled' : '') + '>' + esc(t.del1) + '</button></header>' +
             (r.message ? '<p class="fbk-msg">' + esc(r.message) + '</p>' : '') +
-            (r.voice_path ? '<div class="fbk-aud"><span class="fbk-lbl">' + esc(t.voice) + ' \u00b7 ' + esc(t.secs(r.voice_secs || 0)) + '</span>' + (u(r.voice_path) ? '<audio controls preload="none" src="' + esc(u(r.voice_path)) + '"></audio>' : '') +
+            (r.voice_path ? '<div class="fbk-aud"><span class="fbk-lbl">' + esc(t.voice) + ' \u00b7 ' + esc(t.secs(r.voice_secs || 0)) + '</span>' + (u(r.voice_path) ? playerHTML(u(r.voice_path), r.voice_secs, rv().play) : '') +
                 (String(r.transcript || '').trim() ? '<p class="fbk-tr"><span class="fbk-lbl">' + esc(t.transcript) + '</span>' + esc(r.transcript) + '</p>' :
                     '<button type="button" class="fbk-chip sm" data-fbk="tr1" data-id="' + esc(r.id) + '"' + (I.busy ? ' disabled' : '') + '>' + esc(t.transcribe) + '</button>') + '</div>' : '') +
             (shots.length ? '<div class="fbk-thumbs">' + shots.map((p, k) => '<a href="' + esc(u(p)) + '" target="_blank" rel="noopener" class="fbk-tn" aria-label="' + esc(t.shotN(k + 1, shots.length)) + '"><img loading="lazy" src="' + esc(u(p)) + '" alt="' + esc(t.shotN(k + 1, shots.length)) + '"><b>' + (k + 1) + '</b></a>').join('') + '</div>' : '') +
@@ -591,7 +669,7 @@
     }
     function paintList() {
         const el = OV && OV.querySelector('.fbk-list'), t = T();
-        if (!el) return;
+        if (!el || TAB !== 'fb') return;
         if (I.err) { el.innerHTML = '<p class="fbk-status warn">' + esc(I.err) + '</p>'; return; }
         const v = visible();
         el.innerHTML = v.length ? v.map(card).join('') : '<p class="fbk-hint">' + esc(I.filter === 'new' ? t.emptyNew : t.empty) + '</p>';
@@ -599,10 +677,14 @@
     function sayI(m, kind) { const el = OV && OV.querySelector('.fbk-status'); if (el) { el.textContent = m || ''; el.className = 'fbk-status' + (kind ? ' ' + kind : ''); } }
 
     async function onInboxClick(e) {
+        const tb = e.target.closest('[data-fbtab]');
+        if (tb) { setTab(tb.getAttribute('data-fbtab')); return; }
+        if (e.target.closest('[data-rv],[data-rvf]')) { onReviewClick(e); return; }
         const b = e.target.closest('[data-fbk]');
         if (!b || b.disabled) return;
         const a = b.getAttribute('data-fbk'), id = b.getAttribute('data-id');
-        if (a === 'close') closeShell(false);
+        if (TAB !== 'fb' && a !== 'play') return;
+        if (a === 'play') togglePlay(b.closest('.fbk-play'));
         else if (a === 'fnew' || a === 'fall') { I.filter = a === 'fnew' ? 'new' : 'all'; I.sel.clear(); paintAll(); }
         else if (a === 'refresh') { sayI(T().loading); await load(); sayI(''); }
         else if (a === 'tr1') transcribe([I.rows.find(r => r.id === id)].filter(Boolean));
@@ -766,37 +848,144 @@
 
     /* ---------- 29 Nov 2026 (Emmanuel: "As an admin I should be able to approve & review these. Put it next to the feedback"): the app
        reviews (review-ask.js, public.app_reviews) are a second tab of the inbox. A new or changed review waits here and shows on the
-       website only after Approve (supabase/proposals/app_reviews_approve_20261129.sql); Hide takes it off again. ---------- */
-    const RV = { en: { tabFb: 'Feedback', tabRv: 'Reviews', none: 'No reviews yet.', wait: 'Waiting', live: 'On the website', hiddenL: 'Hidden', ok: 'Approve', hide: 'Hide', rej: 'Reject', show: 'Show again', fail: 'That did not work. Try again.', play: 'Play voice note' },
-        de: { tabFb: 'Feedback', tabRv: 'Bewertungen', none: 'Noch keine Bewertungen.', wait: 'Wartet', live: 'Auf der Webseite', hiddenL: 'Versteckt', ok: 'Freigeben', hide: 'Verstecken', rej: 'Ablehnen', show: 'Wieder zeigen', fail: 'Das hat nicht geklappt. Versuch es nochmal.', play: 'Sprachnachricht abspielen' },
-        es: { tabFb: 'Comentarios', tabRv: 'Reseñas', none: 'Aún no hay reseñas.', wait: 'Pendiente', live: 'En la web', hiddenL: 'Oculta', ok: 'Aprobar', hide: 'Ocultar', rej: 'Rechazar', show: 'Mostrar de nuevo', fail: 'No funcionó. Inténtalo otra vez.', play: 'Reproducir nota de voz' } };
-    const rv = () => RV[lang()] || RV.en;
-    let RVN = 0;
+       website only after Approve (supabase/proposals/app_reviews_approve_20261129.sql).
+       9 Dec 2026 (Emmanuel: "some of them I rejected, and it still stayed there. Now it has a big approve button. Doesn't make sense
+       ... I want to be able to delete those ones"). What was wrong: Reject only set hidden, and the list showed every review in one
+       pile, a hidden one with a big green Approve. Now the tab has three lists, Waiting / On the website / Rejected: a rejected review
+       leaves Waiting at once, and under Rejected it has no Approve, only Back to waiting and Delete. Delete (two taps) removes the
+       review for good: the row, then its voice file (feedback-core.js removeReview). Where the server does not allow the delete yet
+       (supabase/proposals/app_reviews_delete_20261209.sql not run), the review is taken off the website, leaves this inbox for good,
+       and the delete is finished by itself the next time the inbox opens after the SQL was run (marks in lowi.review.marks). ---------- */
+    const RV = { en: { tabFb: 'Feedback', tabRv: 'Reviews', none: 'No reviews yet.', wait: 'Waiting', live: 'On the website', rejL: 'Rejected', ok: 'Approve', hide: 'Take off the website', rej: 'Reject', toWait: 'Back to waiting', del: 'Delete',
+            fail: 'That did not work. Try again.', play: 'Play voice note', pause: 'Pause', said: 'What was said', noneWait: 'No review is waiting.', noneLive: 'No review is on the website.', noneRej: 'Nothing rejected.',
+            didOk: 'Approved. It is on the website now.', didRej: 'Rejected. It is not on the website. You find it under Rejected.', didHide: 'Taken off the website. You find it under Rejected.', didWait: 'It is waiting again.',
+            deleted: 'Deleted for good.', deletedFile: 'Deleted. Its voice file stays on the server until supabase/proposals/app_reviews_delete_20261209.sql was run once.',
+            delLocal: 'Gone from your inbox and from the website. To erase it from the server too, run supabase/proposals/app_reviews_delete_20261209.sql once in the Supabase SQL editor. The app then finishes the delete by itself.',
+            playFail: 'This voice note could not be played.', openFile: 'Open the file' },
+        de: { tabFb: 'Feedback', tabRv: 'Bewertungen', none: 'Noch keine Bewertungen.', wait: 'Wartet', live: 'Auf der Webseite', rejL: 'Abgelehnt', ok: 'Freigeben', hide: 'Von der Webseite nehmen', rej: 'Ablehnen', toWait: 'Zurück zu Wartet', del: 'Löschen',
+            fail: 'Das hat nicht geklappt. Versuch es nochmal.', play: 'Sprachnachricht abspielen', pause: 'Pause', said: 'Was gesagt wurde', noneWait: 'Keine Bewertung wartet.', noneLive: 'Keine Bewertung ist auf der Webseite.', noneRej: 'Nichts abgelehnt.',
+            didOk: 'Freigegeben. Sie ist jetzt auf der Webseite.', didRej: 'Abgelehnt. Sie ist nicht auf der Webseite. Du findest sie unter Abgelehnt.', didHide: 'Von der Webseite genommen. Du findest sie unter Abgelehnt.', didWait: 'Sie wartet wieder.',
+            deleted: 'Endgültig gelöscht.', deletedFile: 'Gelöscht. Die Sprachdatei bleibt auf dem Server, bis supabase/proposals/app_reviews_delete_20261209.sql einmal ausgeführt wurde.',
+            delLocal: 'Weg aus deinem Postfach und von der Webseite. Damit sie auch vom Server gelöscht wird, führe supabase/proposals/app_reviews_delete_20261209.sql einmal im Supabase SQL Editor aus. Die App löscht sie dann von selbst zu Ende.',
+            playFail: 'Diese Sprachnachricht ließ sich nicht abspielen.', openFile: 'Datei öffnen' },
+        es: { tabFb: 'Comentarios', tabRv: 'Reseñas', none: 'Aún no hay reseñas.', wait: 'Pendiente', live: 'En la web', rejL: 'Rechazada', ok: 'Aprobar', hide: 'Quitar de la web', rej: 'Rechazar', toWait: 'Volver a pendiente', del: 'Borrar',
+            fail: 'No funcionó. Inténtalo otra vez.', play: 'Reproducir nota de voz', pause: 'Pausa', said: 'Lo que se dijo', noneWait: 'No hay reseñas pendientes.', noneLive: 'No hay reseñas en la web.', noneRej: 'Nada rechazado.',
+            didOk: 'Aprobada. Ya está en la web.', didRej: 'Rechazada. No está en la web. La encuentras en Rechazada.', didHide: 'Quitada de la web. La encuentras en Rechazada.', didWait: 'Vuelve a estar pendiente.',
+            deleted: 'Borrada para siempre.', deletedFile: 'Borrada. Su archivo de voz sigue en el servidor hasta ejecutar una vez supabase/proposals/app_reviews_delete_20261209.sql.',
+            delLocal: 'Ya no está en tu buzón ni en la web. Para borrarla también del servidor, ejecuta una vez supabase/proposals/app_reviews_delete_20261209.sql en el editor SQL de Supabase. La app termina el borrado sola.',
+            playFail: 'No se pudo reproducir esta nota de voz.', openFile: 'Abrir el archivo' } };
+    function rv() { return RV[lang()] || RV.en; }
+    const R = { rows: [], filter: 'wait', busy: false, err: '', loaded: false };
+    let TAB = 'fb', RVN = 0;
+    const MKEY = 'lowi.review.marks';
+    function marks() { try { const o = JSON.parse(localStorage.getItem(MKEY) || 'null'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
+    function setMarks(m) { try { localStorage.setItem(MKEY, JSON.stringify(m)); } catch (e) { } }
+    function mark(uid, o) { const m = marks(); if (o) m[uid] = o; else delete m[uid]; setMarks(m); }
+    const rvState = x => C.reviewState(x, marks());
     function tabs(on) { const r = rv(); return '<div class="fbk-tabs" role="tablist"><button type="button" role="tab" aria-selected="' + (on === 'fb') + '" class="fbk-tab' + (on === 'fb' ? ' on' : '') + '" data-fbtab="fb">' + esc(r.tabFb) + '</button><button type="button" role="tab" aria-selected="' + (on === 'rv') + '" class="fbk-tab' + (on === 'rv' ? ' on' : '') + '" data-fbtab="rv">' + esc(r.tabRv) + (RVN ? ' <i>' + RVN + '</i>' : '') + '</button></div>'; }
-    async function loadReviews() { const c = await client(); if (!c) throw new Error('offline'); const r = await c.rpc('app_reviews_inbox'); if (r.error) throw r.error; const rows = r.data || []; RVN = rows.filter(x => !x.approved && !x.hidden).length; return rows; }
+    function paintTabs() { const w = OV && OV.querySelector('.fbk-tabwrap'); if (w) w.innerHTML = tabs(TAB); }
+    function setTab(k) {
+        k = k === 'rv' ? 'rv' : 'fb';
+        if (k === TAB || I.busy || R.busy || !OV) return;
+        TAB = k; I.sel.clear(); stopPlay(); sayI('');
+        OV.classList.toggle('fbk-revs', k === 'rv');
+        paintTabs(); paintAll();
+        if (k === 'rv') loadReviews();
+    }
+    /* every review for the owner (server function app_reviews_inbox, owner only). A review deleted here while the server did not
+       allow it yet is not shown again, and its delete is tried again now; a new review from that person shows as usual. */
+    async function loadReviews() {
+        const here = OV;
+        let rows = null, c = null;
+        try { c = await client(); if (!c) throw new Error('offline'); const r = await c.rpc('app_reviews_inbox'); if (r.error) throw r.error; rows = r.data || []; } catch (e) { rows = null; }
+        if (rows) {
+            const m = marks(), keep = [];
+            let changed = false;
+            for (const x of rows) {
+                const k = m[x.user_id];
+                if (!k || !k.del) { keep.push(x); continue; }
+                if (C.reviewNewer(x, k.at)) { delete m[x.user_id]; changed = true; keep.push(x); continue; }   /* they wrote a new one */
+                let res; try { res = await C.removeReview(c, x); } catch (e) { res = { ok: false }; }
+                if (res.ok) { delete m[x.user_id]; changed = true; }
+            }
+            Object.keys(m).forEach(uid => { if (m[uid].del && !rows.some(x => x.user_id === uid)) { delete m[uid]; changed = true; } });
+            /* voice files of deleted reviews the server kept: try them again */
+            if (Array.isArray(m._files) && m._files.length) {
+                let left = m._files;
+                try { const f = await c.storage.from('media').remove(m._files.slice(0, 100)); const gone = new Set((f && !f.error && Array.isArray(f.data) ? f.data : []).map(o => o && o.name)); left = m._files.filter(p => !gone.has(p)); } catch (e) { }
+                if (left.length !== m._files.length) { if (left.length) m._files = left; else delete m._files; changed = true; }
+            }
+            if (changed) setMarks(m);
+            R.rows = keep; R.err = ''; R.loaded = true;
+        } else { R.err = rv().fail; }
+        RVN = C.reviewCounts(R.rows, marks()).wait;
+        if (OV && OV === here) { paintTabs(); if (TAB === 'rv') paintRv(); }
+        return R.rows;
+    }
     function revRow(x) {
-        const r = rv(), st = x.hidden ? 'hiddenL' : x.approved ? 'live' : 'wait';
-        return '<div class="fbk-rv" data-uid="' + esc(x.user_id) + '"><div class="fbk-rvh">' + (x.avatar ? '<img alt="" src="' + esc(x.avatar) + '">' : '<span class="fbk-rva">' + esc(String(x.name || '?').charAt(0)) + '</span>') +
-            '<span><b>' + esc(x.name || '') + '</b><small>' + '★★★★★'.slice(0, x.stars) + '<em>' + '★★★★★'.slice(x.stars) + '</em> · ' + esc(new Date(x.updated_at || x.created_at).toLocaleDateString()) + '</small></span><i class="fbk-rvs ' + st + '">' + esc(r[st]) + '</i></div>' +
-            (x.body ? '<p>' + esc(x.body) + '</p>' : '') + (x.voice_url ? '<audio controls preload="none" src="' + esc(x.voice_url) + '" aria-label="' + esc(r.play) + '"></audio>' : '') + (x.transcript ? '<p class="fbk-rvt">“' + esc(x.transcript) + '”</p>' : '') +
-            '<div class="fbk-rvb">' + (!x.approved || x.hidden ? '<button type="button" class="fbk-btn fbk-pri" data-rv="ok">' + esc(r.ok) + '</button>' : '') + (x.hidden ? '' : '<button type="button" class="fbk-btn" data-rv="hide">' + esc(x.approved ? r.hide : r.rej) + '</button>') + '</div></div>';
+        const r = rv(), st = rvState(x), lab = st === 'rej' ? r.rejL : st === 'live' ? r.live : r.wait, d = new Date(x.updated_at || x.created_at);
+        const n = Math.max(0, Math.min(5, +x.stars || 0)), off = R.busy ? ' disabled' : '';
+        return '<div class="fbk-rv is-' + st + '" data-uid="' + esc(x.user_id) + '"><div class="fbk-rvh">' + (x.avatar ? '<img alt="" src="' + esc(x.avatar) + '">' : '<span class="fbk-rva">' + esc(String(x.name || '?').charAt(0)) + '</span>') +
+            '<span><b>' + esc(x.name || '') + '</b><small aria-label="' + n + ' / 5">' + '★★★★★'.slice(0, n) + '<em>' + '★★★★★'.slice(n) + '</em>' + (isNaN(d) ? '' : ' · ' + esc(d.toLocaleDateString())) + '</small></span><i class="fbk-rvs ' + st + '">' + esc(lab) + '</i></div>' +
+            (x.body ? '<p>' + esc(x.body) + '</p>' : '') + (x.voice_url ? playerHTML(x.voice_url, 0, r.play) : '') + (x.transcript ? '<p class="fbk-rvt"><span class="fbk-lbl">' + esc(r.said) + '</span>“' + esc(x.transcript) + '”</p>' : '') +
+            '<div class="fbk-rvb">' +
+            (st === 'wait' ? '<button type="button" class="fbk-btn fbk-pri" data-rv="ok"' + off + '>' + esc(r.ok) + '</button><button type="button" class="fbk-btn" data-rv="hide"' + off + '>' + esc(r.rej) + '</button>' :
+                st === 'live' ? '<button type="button" class="fbk-btn" data-rv="hide"' + off + '>' + esc(r.hide) + '</button>' :
+                    '<button type="button" class="fbk-btn" data-rv="wait"' + off + '>' + esc(r.toWait) + '</button>') +
+            '<button type="button" class="fbk-btn fbk-rvdel" data-rv="del"' + off + '>' + esc(r.del) + '</button></div></div>';
     }
-    async function openReviews() {
-        if (!isOwner()) return;
-        const t = T(), o = shell('fbk-inbox fbk-revs', t.inbox, tabs('rv') + '<div class="fbk-list"><p class="fbk-hint">' + esc(t.loading) + '</p></div>');
-        const paint = rows => { const l = o.querySelector('.fbk-list'); if (l) l.innerHTML = rows.length ? rows.map(revRow).join('') : '<p class="fbk-hint">' + esc(rv().none) + '</p>'; const tb = o.querySelector('.fbk-tabs'); if (tb) tb.outerHTML = tabs('rv'); };
-        try { paint(await loadReviews()); } catch (e) { const l = o.querySelector('.fbk-list'); if (l) l.innerHTML = '<p class="fbk-hint">' + esc(rv().fail) + '</p>'; }
-        o.addEventListener('click', async e => {
-            const b = e.target.closest('[data-rv]'); if (!b) return; const card = b.closest('.fbk-rv'), uid = card && card.dataset.uid; if (!uid) return;
-            b.disabled = true;
-            try { const c = await client(); if (!c) throw new Error('offline'); const patch = b.dataset.rv === 'ok' ? { approved: true, hidden: false } : { hidden: true };
-                const r = await c.from('app_reviews').update(patch).eq('user_id', uid); if (r.error) throw r.error; paint(await loadReviews()); }
-            catch (x) { b.disabled = false; const l = o.querySelector('.fbk-list'); if (l) l.insertAdjacentHTML('afterbegin', '<p class="fbk-hint">' + esc(rv().fail) + '</p>'); }
-        });
+    function paintRv() {
+        if (!OV || TAB !== 'rv') return;
+        const r = rv(), bar = OV.querySelector('.fbk-ibar'), l = OV.querySelector('.fbk-list'), n = C.reviewCounts(R.rows, marks());
+        if (bar) bar.innerHTML = '<div class="fbk-seg fbk-seg3" role="group">' + [['wait', r.wait], ['live', r.live], ['rej', r.rejL]].map(f =>
+            '<button type="button" data-rvf="' + f[0] + '" aria-pressed="' + (R.filter === f[0]) + '">' + esc(f[1]) + ' (' + n[f[0]] + ')</button>').join('') + '</div>';
+        if (!l) return;
+        if (R.err && !R.rows.length) { l.innerHTML = '<p class="fbk-status warn">' + esc(R.err) + '</p>'; return; }
+        if (!R.loaded) { l.innerHTML = '<p class="fbk-hint">' + esc(T().loading) + '</p>'; return; }
+        const v = R.rows.filter(x => rvState(x) === R.filter);
+        l.innerHTML = v.length ? v.map(revRow).join('') : '<p class="fbk-hint">' + esc(!R.rows.length ? r.none : R.filter === 'wait' ? r.noneWait : R.filter === 'live' ? r.noneLive : r.noneRej) + '</p>';
     }
-    document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-fbtab]'); if (!b || !b.closest('.fbk-ov')) return; if (b.dataset.fbtab === 'rv') openReviews(); else openInbox(); });
-    /* the count of reviews waiting shows on the tab as soon as the inbox opens */
-    const _oi = openInbox;
-    window.LowiFeedback = { open: openSend, openReviews,
-        openInbox: async function () { await _oi(); try { await loadReviews(); const tb = document.querySelector('.fbk-inbox:not(.fbk-revs) .fbk-tabs'); if (tb) tb.outerHTML = tabs('fb'); } catch (e) { } }, close: () => closeShell(false), isOwner, _S: S, _I: I };
+    async function onReviewClick(e) {
+        const f = e.target.closest('[data-rvf]');
+        if (f) { if (R.busy) return; R.filter = f.getAttribute('data-rvf'); stopPlay(); sayI(''); paintRv(); return; }
+        const b = e.target.closest('[data-rv]'); if (!b || b.disabled || R.busy) return;
+        const card = b.closest('.fbk-rv'), uid = card && card.dataset.uid, x = R.rows.find(y => y.user_id === uid), a = b.dataset.rv, r = rv();
+        if (!x) return;
+        if (a === 'del' && !b.classList.contains('armed')) { armDel(b); return; }   /* two taps: the second deletes for good */
+        const c = await client();
+        if (!c) { sayI(T().offline, 'warn'); return; }
+        R.busy = true; stopPlay(); b.disabled = true;
+        let msg = '', bad = false;
+        try {
+            if (a === 'del') {
+                const res = await C.removeReview(c, x);
+                if (res.ok) {
+                    mark(uid, null); R.rows = R.rows.filter(y => y !== x); msg = res.file === 'kept' ? r.deletedFile : r.deleted;
+                    if (res.file === 'kept' && res.path) { const m = marks(); m._files = (Array.isArray(m._files) ? m._files : []).filter(p => p !== res.path).concat(res.path).slice(-200); setMarks(m); }
+                }
+                else if (res.why === 'denied' || res.why === 'missing') {
+                    /* as far as today's server rules go: off the website, and never in this inbox again */
+                    const u = await c.from('app_reviews').update({ hidden: true }).eq('user_id', uid).select('user_id,updated_at');
+                    if (u.error || !(u.data && u.data.length)) throw (u.error || new Error('kept'));
+                    mark(uid, { del: 1, at: u.data[0].updated_at || new Date().toISOString() });
+                    R.rows = R.rows.filter(y => y !== x); msg = r.delLocal;
+                } else throw new Error(res.why || 'error');
+            } else {
+                const patch = a === 'ok' ? { approved: true, hidden: false } : a === 'wait' ? { approved: false, hidden: false } : { hidden: true };
+                const was = rvState(x);
+                const u = await c.from('app_reviews').update(patch).eq('user_id', uid).select('user_id,hidden,approved,updated_at');
+                if (u.error || !(u.data && u.data.length)) throw (u.error || new Error('kept'));
+                Object.assign(x, patch, { updated_at: u.data[0].updated_at || x.updated_at });
+                /* remembered on this phone: a review that changes after it was rejected is a new one and waits again */
+                mark(uid, a === 'hide' ? { at: x.updated_at || new Date().toISOString() } : null);
+                msg = a === 'ok' ? r.didOk : a === 'wait' ? r.didWait : was === 'live' ? r.didHide : r.didRej;
+            }
+        } catch (er) { msg = C.classify(er) === 'offline' ? T().offline : r.fail; bad = true; }
+        R.busy = false;
+        RVN = C.reviewCounts(R.rows, marks()).wait;
+        if (!OV) return;
+        paintTabs(); paintRv(); sayI(msg, bad ? 'warn' : '');
+    }
+    function openReviews() { TAB = 'rv'; return openInbox(); }
+    window.LowiFeedback = { open: openSend, openReviews, openInbox: function () { TAB = 'fb'; return openInbox(); }, close: () => closeShell(false), isOwner, _S: S, _I: I, _R: R };
 })();

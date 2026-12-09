@@ -261,7 +261,56 @@
         return { ok: true, rows: ids.length, files, ids };
     }
 
-    const api = { MAX_SHOTS, MAX_VOICE, MAX_TEXT, SHOT_EDGE, SHOT_Q, UUID, filesOf, removeAll, newKey, shotPath, voicePath, voiceExt, row, ready, classify, who, stamp, ref, label, folder, shotName, voiceName, exportText, manifest, move, needsTranscript, crc32, zip, fit, mmss, micError, micSetup, voiceType, recOptions, PATH_SHOT, PATH_VOICE };
+    /* ---------- 9 Dec 2026: the owner's Reviews tab (public.app_reviews) ---------- */
+    /* a voice note's length: what the file says when it says something useful, else what the sender's timer measured, else unknown (0).
+       Phones record without writing the length into the file, so the file often says Infinity or nothing. */
+    function voiceLen(dur, secs) {
+        const d = +dur, s = +secs;
+        if (isFinite(d) && d > 0) return d;
+        return isFinite(s) && s > 0 ? s : 0;
+    }
+    /* did this review change after the owner's mark (rejected / deleted at `at`)? Then it is a new review from that person. */
+    function reviewNewer(x, at) {
+        const a = Date.parse(at || ''), b = Date.parse(x && (x.updated_at || x.created_at) || '');
+        return !!(a && b && b > a + 2000);
+    }
+    /* where a review stands for the owner: 'wait' (not public yet), 'live' (on the website), 'rej' (rejected or taken off).
+       marks = what the owner did on this phone ({ uid: { at, del } }): a rejected review that changed since is waiting again. */
+    function reviewState(x, marks) {
+        if (!x) return 'wait';
+        if (x.hidden) { const m = marks && marks[x.user_id]; return m && !m.del && reviewNewer(x, m.at) ? 'wait' : 'rej'; }
+        return x.approved ? 'live' : 'wait';
+    }
+    function reviewCounts(rows, marks) {
+        const n = { wait: 0, live: 0, rej: 0 };
+        (rows || []).forEach(x => { n[reviewState(x, marks)]++; });
+        return n;
+    }
+    /* the Storage path (bucket 'media') of a review's voice note, only when it is that person's own review file */
+    function reviewFile(url, uid) {
+        const m = /\/storage\/v1\/object\/public\/media\/([0-9a-f-]{36})\/(review-[0-9]{6,20}\.(?:m4a|webm|ogg))(?:\?.*)?$/i.exec(String(url || ''));
+        if (!m || !UUID.test(m[1]) || (uid && String(uid).toLowerCase() !== m[1].toLowerCase())) return null;
+        return m[1] + '/' + m[2];
+    }
+    /* delete one review for good (Emmanuel: "I want to be able to delete those ones"): the row first (it comes back from the delete,
+       so a row the server kept is never counted as gone), then its voice file. The rights are in
+       supabase/proposals/app_reviews_delete_20261209.sql; without them the answer is why: 'denied' and nothing was touched.
+       -> { ok, file: 'none' | 'gone' | 'kept', path, why } */
+    async function removeReview(sb, row) {
+        if (!row || !row.user_id) return { ok: false, why: 'error', file: 'none' };
+        if (!sb) return { ok: false, why: 'offline', file: 'none' };
+        const path = reviewFile(row.voice_url, row.user_id);
+        let r;
+        try { r = await sb.from('app_reviews').delete().eq('user_id', row.user_id).select('user_id'); } catch (e) { r = { error: e }; }
+        if (!r || r.error) return { ok: false, why: classify(r && r.error), file: path ? 'kept' : 'none', path };
+        if (!(Array.isArray(r.data) && r.data.length)) return { ok: false, why: 'denied', file: path ? 'kept' : 'none', path };
+        if (!path) return { ok: true, file: 'none', path: null };
+        let f;
+        try { f = await sb.storage.from('media').remove([path]); } catch (e) { f = { error: e }; }
+        return { ok: true, file: f && !f.error && Array.isArray(f.data) && f.data.length ? 'gone' : 'kept', path };
+    }
+
+    const api = { voiceLen, reviewNewer, reviewState, reviewCounts, reviewFile, removeReview, MAX_SHOTS, MAX_VOICE, MAX_TEXT, SHOT_EDGE, SHOT_Q, UUID, filesOf, removeAll, newKey, shotPath, voicePath, voiceExt, row, ready, classify, who, stamp, ref, label, folder, shotName, voiceName, exportText, manifest, move, needsTranscript, crc32, zip, fit, mmss, micError, micSetup, voiceType, recOptions, PATH_SHOT, PATH_VOICE };
     if (typeof module === 'object' && module.exports) module.exports = api;
     if (root) root.LowiFeedbackCore = api;
 })(typeof window !== 'undefined' ? window : null);

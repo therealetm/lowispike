@@ -118,7 +118,9 @@ html.mp-world.mp-world body #app #main > #tab-move.tab.tab.tab.tab.tab.tab { bac
 #tab-move .wm-rack .wm-rk-b{appearance:none;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;min-height:96px;padding:10px 4px 9px;border:0;border-radius:16px;background:radial-gradient(circle at 50% 18%,#3a3127,#1c1711 75%);box-shadow:inset 0 0 0 1.5px rgba(217,178,106,.45),0 6px 12px rgba(0,0,0,.45);color:#f3e4c4;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s,box-shadow .15s,background .15s}
 #tab-move .wm-rack .wm-rk-b:active{transform:scale(.95)}
 #tab-move .wm-rack .wm-rk-b:focus-visible{outline:2px solid #f0d79f;outline-offset:2px}
-#tab-move .wm-rack .wm-rk-b b{font-size:16px;font-weight:800;line-height:1.15}
+#tab-move .wm-rack .wm-rk-b b{font-size:16px;font-weight:800;line-height:1.15;overflow-wrap:normal;word-break:normal}
+/* 10 Dec 2026 (bug sweep): at 320 px "Tranquilo" / "Constante" broke inside the word; a smaller size keeps each name whole */
+@media (max-width:359px){#tab-move .wm-rack .wm-rk-b b{font-size:13.5px;letter-spacing:-.01em}}
 #tab-move .wm-rack .wm-rk-b small{font-size:13px;font-weight:700;color:#c9bca5;font-variant-numeric:tabular-nums}
 #tab-move .wm-rack .wm-rk-m{position:relative;display:block;width:30px;height:30px;margin-bottom:3px;border-radius:50%;overflow:hidden;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 2px #c99a4b}
 #tab-move .wm-rack .wm-rk-m i{position:absolute;left:0;right:0;bottom:0;height:calc(var(--wm-q,.5)*100%);background:linear-gradient(180deg,#f3d99c,#c99a4b)}

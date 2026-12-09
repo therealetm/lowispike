@@ -811,7 +811,7 @@
                 (p.c != null || p.p != null ? '<div class="kg-nut"><small>' + esc(t('per100')) + '</small>' + [['carbs', p.c], ['sugar', p.s], ['protein', p.p], ['fatS', p.fat], ['kcalS', p.kcal, 'kcal']].map(x => '<div><span>' + esc(t(x[0])) + '</span><b>' + esc(nut(x[1], x[2])) + '</b></div>').join('') + '</div>' : '') +
                 '<button type="button" class="kg-btn kg-wide" data-kg="psh">↗ ' + esc(t('shareS')) + '</button>' +
                 (flow.mode === 'link' ? '<button type="button" class="kg-btn kg-pri kg-wide" data-kg="plink">' + esc(t('thisMine')) + '</button>' :
-                    '<div class="kg-buy"><label><span>' + esc(t('price')) + '</span><input class="kg-price" type="text" inputmode="decimal" placeholder="0,00" value="' + esc(flow.price ? String(flow.price.toFixed(2)).replace('.', li() ? ',' : '.') : '') + '"></label>' +
+                    '<div class="kg-buy"><label><span>' + esc(t('price')) + '</span><input class="kg-price" type="text" inputmode="decimal" placeholder="' + (li() ? '0,00' : '0.00') + '" value="' + esc(flow.price ? String(flow.price.toFixed(2)).replace('.', li() ? ',' : '.') : '') + '"></label>' +
                     '<div class="kg-qty"><span>' + esc(t('howMany')) + '</span><button type="button" data-kg="qm" aria-label="−">−</button><b>' + flow.n + '</b><button type="button" data-kg="qp" aria-label="+">+</button></div></div>' +
                     '<button type="button" class="kg-btn kg-pri kg-wide" data-kg="pbuy">🧺 ' + esc(t('intoBasket')) + '</button>');
         } else if (kind === 'item') {
@@ -845,7 +845,7 @@
             const k = keyOf(flow.name || '');
             h = head(t('addBuy'), 'spend') + '<label class="kg-lab"><span>' + esc(t('whatBought')) + '</span><input class="kg-find kg-an" type="text" data-mic value="' + esc(flow.name || '') + '" placeholder="' + esc(t('whatPh')) + '"></label>' +
                 '<div class="kg-anprev">' + (flow.name ? '<span class="kg-fe">' + art({ k, name: flow.name }) + '</span><b>' + esc(k ? catName(k) : '') + '</b>' : '') + '</div>' +
-                '<div class="kg-buy"><label><span>' + esc(t('price')) + '</span><input class="kg-price" type="text" inputmode="decimal" placeholder="0,00" value="' + esc(flow.price ? String(flow.price.toFixed(2)).replace('.', li() ? ',' : '.') : '') + '"></label>' +
+                '<div class="kg-buy"><label><span>' + esc(t('price')) + '</span><input class="kg-price" type="text" inputmode="decimal" placeholder="' + (li() ? '0,00' : '0.00') + '" value="' + esc(flow.price ? String(flow.price.toFixed(2)).replace('.', li() ? ',' : '.') : '') + '"></label>' +
                 '<div class="kg-qty"><span>' + esc(t('howMany')) + '</span><button type="button" data-kg="qm" aria-label="−">−</button><b>' + flow.n + '</b><button type="button" data-kg="qp" aria-label="+">+</button></div></div>' +
                 '<p class="kg-sub">' + esc(t('which')) + '</p><div class="kg-shops">' + SHOPS.map(x => '<button type="button" class="kg-chip' + (flow.shop === x[1] ? ' on' : '') + '" data-kg="anshop" data-s="' + esc(x[1]) + '">' + esc(x[1]) + '</button>').join('') + '</div>' +
                 '<button type="button" class="kg-btn kg-pri kg-wide" data-kg="ansave">' + esc(t('saveS')) + '</button>';

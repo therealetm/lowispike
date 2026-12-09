@@ -285,7 +285,7 @@
 .kg-isthis { margin: 2px; color: #f0d79f; font-weight: 800; }
 .kg-nut { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin: 12px 0 4px; padding: 10px; border-radius: 14px; background: rgba(255, 255, 255, .05); }
 .kg-nut small { grid-column: 1 / -1; color: #b8ab95; font-size: 12.5px; }
-.kg-nut div { display: flex; flex-direction: column; align-items: center; text-align: center; } .kg-nut span { font-size: 11px; color: #b8ab95; } .kg-nut b { font-size: 14px; }
+.kg-nut div { display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; } .kg-nut span { font-size: 11px; color: #b8ab95; max-width: 100%; overflow-wrap: anywhere; hyphens: auto; } /* 10 Dec 2026: "Carbohidratos" / "Kohlenhydrate" ran into the next label at 320 px */ .kg-nut b { font-size: 14px; }
 .kg-danger { color: #ffb0a8 !important; border-color: rgba(255, 120, 110, .35) !important; }
 .kg-close.kg-bk2 { min-width: 46px; padding: 0 12px; font-size: 22px !important; }
 /* spending edit */

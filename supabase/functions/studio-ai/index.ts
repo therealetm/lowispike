@@ -174,7 +174,7 @@ Deno.serve(async (req) => {
     }
     if (body.action === "captions") {
       const w = await who(req, "captions"); if (!w.sub) return out(req, w.why ? 403 : 401, { error: w.why || "sign_in" });
-      const clips = (Array.isArray(body.clips) ? body.clips : []).slice(0, 12).map((c: Record<string, unknown>) => ({ sec: Math.max(3, Math.min(60, Math.round(Number(c && c.sec) || 8))), style: clip(c && c.style, 40) || "general" }));
+      const clips = (Array.isArray(body.clips) ? body.clips : []).slice(0, 12).map((c: Record<string, unknown>) => ({ sec: Math.max(3, Math.min(60, Math.round(Number(c && c.sec) || 8))), style: clip(c && c.style, 40) || "general", like: Math.max(0, Math.round(Number(c && c.like) || 0)) }));
       if (!clips.length) return out(req, 400, { error: "bad_request" });
       if ((await take(w.sub, "captions", w.max)) !== "ok") return out(req, 429, { error: "limit" });
       /* 25 Nov 2026 (Emmanuel: "how does it learn from the viral text in the playlists and actually utilizes it? ... I don't want this to
@@ -187,7 +187,24 @@ Deno.serve(async (req) => {
       /* 24 Nov 2026 (Emmanuel: "it did not generate me the texts"): never an empty answer without a reason. The JSON answer first
          (with room to think); when it fails or comes back short, once more as plain text, one block per clip between --- lines.
          The reason goes to the caller and to the function log. */
-      const prompt = [
+      /* 9 Dec 2026 (Emmanuel: "we don't want to create shitty text ... not really coming from how it's written in the swipe file ... the
+         viral structure ... how it's written, the amount of text ... it will remix the ones that are already in the playlist"),
+         TICKETS.md LS-STUDIO-REMIX-SERVER. mode "remix": the phone sends one example per text (clips[i].like = its number, only the
+         text on screen). Each text is then a remix of exactly that example: its lines, its length, its point of view; the subject comes
+         from the creator. No style list and no seconds rule, which used to pull every text to the same average. Without mode the old
+         prompt below is used unchanged (older app versions). */
+      const exL = (Array.isArray(body.examples) ? body.examples : []).slice(0, 20).map((e: Record<string, unknown>) => clip(e && e.screen, 500));
+      const remix = body.mode === "remix" && clips.every((c) => c.like >= 1 && c.like <= exL.length && !!exL[c.like - 1]);
+      const wn = (t: string) => t.split(/\s+/).filter(Boolean).length, ln = (t: string) => t.split(/\n+/).filter((l) => l.trim()).length;
+      const prompt = remix ? [
+        "You write the text on screen for short vertical videos (TikTok / Reels): one text over a calm B-roll clip. Each text you write is a remix of ONE viral text that already worked.",
+        "For every number below: read its viral text, then write one new text with the same shape. Keep the number of lines, the line breaks, about the same number of words in each line, the point of view (I / you / nobody), the kind of first line (question, confession, claim, list, number) and the turn at the end. Change the subject to the creator's own topics, and change the words: no phrase of the viral text may be left, and two of your texts must never share a first line.",
+        clips.map((c, i) => { const t = exL[c.like - 1]; return "Text " + (i + 1) + " (" + ln(t) + " lines, about " + wn(t) + " words). Viral text to remix:\n" + t.split(/\n+/).map((l) => "   " + l.trim()).filter((l) => l.trim()).join("\n"); }).join("\n\n"),
+        "The creator, in their own words (topics, audience, voice; take the subject of each text from here, never quote it as a whole, and never repeat or reword a text listed in it as already there):\n" + clip(body.bio, 3000),
+        "Plain everyday words, the way the viral text is written (lowercase stays lowercase). No hashtags, no emojis unless the viral text has them, no quotes around it. Never longer than the viral text by more than a few words.",
+        "No medical claims, no diagnoses, no promises about blood sugar numbers.",
+        "Write in " + (LANG[lang] || "English") + ", also when the viral text is in another language.",
+      ].join("\n\n") : [
         "You write the text on screen for short vertical videos (TikTok / Reels): one short text over a calm B-roll clip, like viral 'text tweet' posts.",
         "The creator, in their own words (their voice, topics, audience and pillars; use it, never quote it as a whole):\n" + clip(body.bio, 3000),
         ex ? "Viral videos the creator picked to learn from (their text on screen, hook and spoken words):\n" + ex + "\n\nStudy them before you write: how the first line stops the scroll, how long each line is, where the line breaks fall, the point of view, the emotional turn near the end, the plain everyday words. Write NEW texts about the creator's own message (above) with those same patterns. Never copy or lightly reword an example." : "",

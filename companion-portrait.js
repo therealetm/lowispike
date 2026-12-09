@@ -67,7 +67,11 @@
     const mem = {}, failed = new Set(), want = [];
     /* the 3D picture for a key, when it has been drawn (this session or before) */
     function snap(k) { fresh(); return mem[k] || store.k[k] || ''; }
-    function ask(k) { if (!failed.has(k) && want.indexOf(k) < 0) want.push(k); boot(); }
+    function ask(k) { if (!failed.has(k) && want.indexOf(k) < 0) want.push(k); boot(); soon(); }
+    /* the world draws no frames while another screen covers it (Community, her page): the pictures are drawn between timers then */
+    let drainT = 0, waits = 0;
+    function soon() { if (!drainT && want.length) drainT = setTimeout(drain, 250); }
+    function drain() { drainT = 0; tick = 2; pump(); if (want.length) drainT = setTimeout(drain, 160); }
     const n1 = v => (+v).toFixed(1);
     let uid = 0;
     /* the inside of a picture: the 3D one, else his painting turned to the sign's colour */
@@ -135,7 +139,7 @@
     }
     function pump() {
         if (!want.length || D.hidden) return;
-        const A = W.LowiWorld3D; if (!A || !A.THREE || !A.renderer || A.lost || (A.lent && A.lent())) return;
+        const A = W.LowiWorld3D; if (!A || !A.THREE || !A.renderer || A.lost || (A.lent && A.lent())) { if (!drainT && want.length && ++waits < 40) drainT = setTimeout(drain, 1500); return; }   /* no 3D at all: the painting stays, the timer stops */
         if (++tick % 3) return;   /* one picture every third frame, never two in one */
         const k = want.shift();
         try { if (!draw(k)) failed.add(k); } catch (e) { failed.add(k); }

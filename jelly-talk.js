@@ -350,6 +350,9 @@
         if (st.mode === 'sleep' || st.mode === 'pull') return false;
         try { if (W.LowiTutorial && LowiTutorial.isOn && LowiTutorial.isOn()) return false; } catch (e) { }
         if (D.querySelector('.r2-ov, #sheetwrap.on, #lwRide:not([hidden])')) return false;
+        /* 9 Dec 2026: never over another screen (her line showed over Community > Ranking) or a full page (her garden) */
+        const th = D.getElementById('tab-home'); if (th && !th.classList.contains('active')) return false;
+        if (D.querySelector('.ld-shell')) return false;
         return true;
     }
     /* the phone's keyboard comes from below. The field is at the top, so it is never behind it; the page may still have been

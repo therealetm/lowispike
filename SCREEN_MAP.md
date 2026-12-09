@@ -237,3 +237,11 @@ Scrolled, the dock holds on to the top of the screen and is smaller (no ready-ma
 ## Studio > Spoken: where the text on screen can go (10 Dec 2026)
 
 One place for all texts of the account, set by the remote under the chat (A−, size, A+, and the five-way joystick), by the camera's row (rail > Text: A− A+ · ← ↑ ↓ → · ⟲), by a finger on the text in the camera (two fingers size it), or by words in the chat. Each text is shown as close to that place as it fits inside what a tall phone shows of the 9:16 picture: the grid tiles, the For You feed, the camera, the saved video and the saved image agree. The title on screen keeps its own fixed place at the top.
+
+## Feedback and reviews (9 Dec 2026)
+
+All full pages above everything else, header with Back top-left, no pop-up and no slide-up (`feedback.js`, `review-ask.js`):
+- **Send feedback** (Settings > Send feedback): screenshots, one big voice-note button, a text box, "Send without my name", Send. Done state: a thank-you with Done.
+- **Feedback inbox** (owner only, Settings > Feedback inbox): tabs Feedback and Reviews. Feedback: New / All, select, Transcribe, Copy, Download package, Mark done, Delete. Reviews: Waiting / On the website / Rejected; a card shows name, stars, date, words, the voice note in the app's player and what was said; Approve and Reject while waiting, "Take off the website" when public, "Back to waiting" when rejected, Delete (two taps) always. Empty states say in words what is missing.
+- **The review ask**: a card on Home, low on the screen so the companion stays in view, after 5 minutes of use, once. It says it is a public review like a Google review, and that a problem or a wish goes to Feedback (button). Later / No thanks.
+- **Your public review**: the lead, the Feedback note, 1. stars, 2. words or a voice note (record, listen, record again, delete), Send. Done state: thank-you (with the XP the first time). Back keeps what was written as a draft.

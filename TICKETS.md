@@ -122,3 +122,19 @@ Emmanuel: "this section, which we're going to have to clean up because I feel li
 - **Explicitly out of scope:** letting the AI act on its own (it only returns an intent; the phone does the work and keeps Undo), a chat history, any new stored data.
 - **Acceptance:** ten free sentences the patterns miss (in EN/DE/ES) come back as the right intent in the function's test; a made-up field or an out-of-range number from the AI is dropped; with the function failing the chat behaves exactly as today.
 - **Evidence required:** the function's tests, the deploy log, three sentences tried on the live site.
+
+## LS-REVIEW-DELETE-SQL — Let the owner delete reviews for good on the server (9 Dec 2026)
+
+- **Status:** blocked (needs the owner: run one SQL file; agents do not write to the production database)
+- **User-visible outcome:** in Settings > Feedback inbox > Reviews, Delete erases a review and its voice file on the server. Today the server refuses, so the app takes the review off the website and out of the inbox on that phone, and waits.
+- **Files in scope:** `supabase/proposals/app_reviews_delete_20261209.sql` (delete right on `public.app_reviews` for the owner policy; owner-only select and delete policies for `media/<account>/review-*` files; the guard trigger also puts a rejected review back to waiting when its writer changes it).
+- **Steps:** paste the file into the Supabase SQL editor and run it once (safe to run again). Then open the inbox: reviews deleted before are erased by themselves.
+- **Acceptance:** Delete on a review says "Deleted for good."; the row is gone from `app_reviews` and its `review-*` file from the `media` bucket; a member still cannot delete or unhide.
+- **Explicitly out of scope:** deleting feedback (already works since 5 Nov), any change to who may read reviews.
+
+## LS-REVIEW-VOICE — New recordings for the review ask (9 Dec 2026)
+
+- **Status:** proposed (needs the paid voice tool, `tools/review-voice.py`)
+- **User-visible outcome:** the review card gets its Listen button back, speaking the new words (`SAY` in `review-ask.js`, EN/DE/ES) in the tutorial's voices.
+- **Why it is off:** the files in `review-voice/` speak the old ask ("what could be better"), which made a member write a private complaint as her public review.
+- **Acceptance:** three new files, the button back on the card, `tests/review-ask.test.cjs` updated; never the device voice.

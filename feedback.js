@@ -5,7 +5,7 @@
    then Copy all transcribed, so if a hundred people send me stuff I don't have to do it one by one", "saves and bundles all the
    images ... so you will know exactly what user said what", "They can choose to be anonymous."
 
-   Send sheet: screenshots first (any order, move left / right, remove), then one big Record button. While recording, the big
+   Send page (a full page since 9 Dec 2026): screenshots first (any order, move left / right, remove), then one big Record button. While recording, the big
    screenshot viewer stays swipeable: only the timer changes, nothing re-renders, so swiping never touches the recorder.
    Adding screenshots is paused while recording (the photo picker can take the microphone away on iPhone).
    Inbox: newest first, select some or all, Transcribe selected (server function, one note after another), Copy selected (one

@@ -159,11 +159,18 @@
            it is Misty talking, so it is a speech bubble coming out of Misty: above her (below when that would cover the Daily Quest
            or leave the screen), with a tail pointing at her. Only when she is nowhere on screen does it fall back to top centre,
            and even then never on the Daily Quest. */
-        el.style.top = ''; el.style.left = ''; el.classList.remove('lp-said', 'lp-up', 'lp-down', 'lp-dock');
+        el.style.top = ''; el.style.left = ''; el.classList.remove('lp-said', 'lp-up', 'lp-down', 'lp-page', 'lp-dock');
         /* 9 Dec 2026 (every sheet is a page, sheet-page.css): Misty is behind a full page, so the line is no speech bubble out of
            her there; it sits at the bottom centre of the page and never on its title (the product name after a scan) */
+        /* LS-NO-POPUPS-2 (same day): at the bottom it covered a page's last row on a small phone (320 px: the buttons under the
+           product). On a page it now sits in the page's top band, to the right of Back, where no content is (pages start 66 px
+           down, sheet-page.css): one line, two at most, never over a button or the title. Full-screen pages with their own top
+           controls (recipe, cook mode) keep the bottom centre. */
         try {
-            if (D.querySelector('body > .r2-ov.r2-page.on:not(.off):not(.r2-parked), #sheetwrap.open')) {
+            if (D.querySelector('body > .r2-ov.r2-page.on:not(.off):not(.r2-parked):not(.full), #sheetwrap.open, body > :is(.cf-ov, .hs-ov, .stp-ov.in, .fe-ov.in), #rsSheet.open')) {
+                el.classList.add('lp-page'); return;   /* place: sheet-page.css .lp-praise.lp-page */
+            }
+            if (D.querySelector('body > .r2-ov.r2-page.on:not(.off):not(.r2-parked)')) {
                 const h = el.offsetHeight, sb = parseFloat(getComputedStyle(D.documentElement).getPropertyValue('--sab')) || 0;
                 el.style.top = Math.round(W.innerHeight - sb - h - 18) + 'px';   /* left stays the stylesheet's centre (sun-meter.css) */
                 return;

@@ -77,3 +77,73 @@ html:root:root body .rm-ob > .rm-ob-card-wrap { width: 100%; max-width: none; ma
   background: transparent; padding-top: calc(env(safe-area-inset-top, 0px) + 56px); }
 html:root:root body .rm-ob > .rm-ob-card-wrap > * { width: 100%; max-width: 560px; margin-left: auto; margin-right: auto; box-sizing: border-box; }
 @media (prefers-reduced-motion: reduce) { html:root:root:root:root body .wa-panel.wa-sheet.wa-sheet { transition: none !important; } }
+
+/* ---------- LS-NO-POPUPS-2 (9 Dec 2026): the overlays drawn by their own modules are pages too ----------
+   The companion card (companion.js .cf-ov), the Gap card (gap-view.js .gv-ov, the Fast buttons' #fstSheet inside it), shop finds (grocery-hunt.js .gh-ov), the Shop panel and the baskets (store-picks.js /
+   gift-basket.js .stp-ov), the support page (herb-shop.js .hs-ov), the fast-start fix where no Gap panel exists (fast-edit.js .fe-ov)
+   and "Same item at other stores" (index.html #rsSheet). Full screen in the same dark glass page shell as .r2-page: no dimmed
+   backdrop, no blur, no rounded card, no grab handle, no slide or zoom; one column of at most 520 px. Their own close is now a Back
+   (relabelled in each module) and sits top left as the round back of bottom-close.js. Back, Escape and the phone's Back step back one
+   page (index.html foreignSweep: a page-styled module overlay closing itself brings back the page it was opened from). */
+html:root:root:root body :is(.cf-ov, .stp-ov, .hs-ov, .fe-ov, .gv-ov) { align-items: stretch !important; justify-content: center !important; padding: 0 !important;
+  color: var(--ld-ink, #fff); color-scheme: dark; animation: none !important; transition: opacity .12s ease !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  background: var(--ld-bg, #040a18) radial-gradient(120% 50% at 50% -12%, rgba(143, 231, 255, .18), transparent 70%) !important; }
+html:root:root:root body :is(.cf-ov > .cf-panel, .stp-ov > .stp-card, .hs-ov > .hs-panel, .fe-ov > .fe-card, .gv-ov > .gv-card) {
+  position: relative !important; width: 100% !important; max-width: none !important; height: 100% !important; max-height: none !important; margin: 0 !important;
+  border: 0 !important; border-radius: 0 !important; box-shadow: none !important; transform: none !important; transition: none !important; animation: none !important;
+  background: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; color: var(--ld-ink, #fff);
+  padding-top: calc(env(safe-area-inset-top, 0px) + 62px) !important; padding-bottom: env(safe-area-inset-bottom, 0px) !important; box-sizing: border-box !important; }
+html:root:root:root body :is(.cf-ov > .cf-panel, .stp-ov > .stp-card, .hs-ov > .hs-panel, .gv-ov > .gv-card) > * { width: 100%; max-width: 520px; margin-left: auto; margin-right: auto; box-sizing: border-box; }
+html:root:root:root body .fe-ov > .fe-card { overflow-y: auto !important; padding-left: max(16px, calc((100% - 520px) / 2)) !important; padding-right: max(16px, calc((100% - 520px) / 2)) !important; }
+/* the grab handle, the drag-to-close look and the dividers of the old card */
+html:root:root:root body .cf-ov > .cf-panel::before { display: none !important; }
+html:root:root:root body .cf-ov.cf-dragging { background: var(--ld-bg, #040a18) !important; }
+html:root:root:root body .hs-ov .hs-head { border-bottom: 0 !important; }
+/* the row of "Back" R2 used to put on a module sheet opened over another: the page's own Back does that now */
+html:root:root:root body :is(.cf-ov, .stp-ov, .hs-ov, .fe-ov, .gv-ov) .r2-pback-row { display: none !important; }
+/* the soft band under the Back button, as on .r2-page */
+html:root:root:root body :is(.cf-ov, .stp-ov, .hs-ov, .fe-ov, .gv-ov)::after { content: ""; position: absolute; z-index: 5; left: 0; right: 0; top: 0;
+  height: calc(env(safe-area-inset-top, 0px) + 58px); pointer-events: none; background: linear-gradient(180deg, var(--ld-bg, #040a18) 55%, transparent); }
+html:root:root:root body .stp-ov.out, html:root:root:root body .fe-ov.out { opacity: 0 !important; }
+@media (prefers-reduced-motion: reduce) { html:root:root:root body :is(.cf-ov, .stp-ov, .hs-ov, .fe-ov, .gv-ov) { transition: none !important; } }
+
+/* the cart's "Same item at other stores" (index.html rsSheet) */
+html:root:root:root body #rsSheet { position: fixed; z-index: 260; }
+html:root:root:root body #rsSheet .rs-bg { display: none !important; }
+html:root:root:root body #rsSheet .rs-sh { top: 0 !important; bottom: 0 !important; left: 0 !important; right: 0 !important;
+  width: 100% !important; height: 100% !important; max-height: none !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+  transform: none !important; transition: opacity .12s ease !important; opacity: 0; visibility: hidden; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  background: var(--ld-bg, #040a18) radial-gradient(120% 50% at 50% -12%, rgba(143, 231, 255, .18), transparent 70%) !important; color: var(--ld-ink, #fff);
+  padding: calc(env(safe-area-inset-top, 0px) + 66px) max(16px, calc((100% - 520px) / 2)) calc(env(safe-area-inset-bottom, 0px) + 28px) !important; box-sizing: border-box; }
+html:root:root:root body #rsSheet.open .rs-sh { opacity: 1; visibility: visible; }
+html:root:root:root body #rsSheet .rs-sh > .grab, html:root:root:root body #rsSheet .rs-sh > .pf-hd { display: none !important; }
+@media (prefers-reduced-motion: reduce) { html:root:root:root body #rsSheet .rs-sh { transition: none !important; } }
+
+/* Misty's line (praise.js) while a page is up: in the page's top band, right of Back, where no content is (pages start 66 px down).
+   At the bottom it covered the last row of a page on a 320 px phone (LS-NO-POPUPS-2). */
+html:root:root:root body .lp-praise.lp-page { top: calc(env(safe-area-inset-top, 0px) + 10px) !important; left: calc(env(safe-area-inset-left, 0px) + 70px) !important;
+  right: auto !important; bottom: auto !important; max-width: calc(100vw - 84px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) !important;
+  min-height: 46px; transform: translateY(-6px) !important; transform-origin: left center; z-index: 2147483600 !important; }
+html:root:root:root body .lp-praise.lp-page.on { transform: none !important; }
+html:root:root:root body .lp-praise.lp-page.lp-open { max-width: calc(100vw - 84px) !important; }
+@media (prefers-reduced-motion: reduce) { html:root:root:root body .lp-praise.lp-page { transform: none !important; } }
+
+/* the fast-start fix's own Back (fast-edit.js .fe-back, only on its own page): the same round back as every page, top left, shown at once */
+html:root:root:root body .fe-ov:not(.out), html:root:root:root body .stp-ov:not(.out) { opacity: 1 !important; }
+html:root:root:root body .fe-ov .fe-back { position: fixed; z-index: 6; top: calc(env(safe-area-inset-top, 0px) + 10px); left: calc(env(safe-area-inset-left, 0px) + 14px);
+  width: 46px; height: 46px; display: grid; place-items: center; padding: 0; margin: 0; border-radius: 50%; color: #fff; font: 400 30px/1 system-ui, -apple-system, sans-serif;
+  background: rgba(10, 14, 22, .55); border: 1.5px solid rgba(255, 255, 255, .42); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); cursor: pointer; }
+html:root:root:root body .fe-ov .fe-back:focus-visible { outline: 2px solid #8fe7ff; outline-offset: 3px; }
+
+/* a friend's home (cell-room.js .cr-ov) is a page too; the invitation card (.cr-ov-inv, a yes / no question) stays a card */
+html:root:root:root body .cr-ov:not(.cr-ov-inv) { align-items: stretch !important; animation: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  background: var(--ld-bg, #040a18) radial-gradient(120% 50% at 50% -12%, rgba(143, 231, 255, .18), transparent 70%) !important; }
+html:root:root:root body .cr-ov:not(.cr-ov-inv) > .cr-panel { width: 100% !important; max-width: none !important; height: 100% !important; margin: 0 !important; border: 0 !important;
+  border-radius: 0 !important; box-shadow: none !important; background: transparent !important; padding-top: calc(env(safe-area-inset-top, 0px) + 56px) !important; box-sizing: border-box; }
+html:root:root:root body .cr-ov:not(.cr-ov-inv) > .cr-panel > * { width: 100%; max-width: 600px; margin-left: auto; margin-right: auto; box-sizing: border-box; }
+html:root:root:root body .cr-ov:not(.cr-ov-inv) .r2-pback-row { display: none !important; }
+
+/* LS-NO-POPUPS-2 (9 Dec 2026): gap-view.css sets the Start button to position:static,
+   so its sheen (.btn.primary::after) painted across the whole page. Keep it inside the button. */
+html:root:root:root body .gv-ov .gv-ctl .fst-go { position: relative; overflow: hidden; }

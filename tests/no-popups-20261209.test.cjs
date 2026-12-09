@@ -63,8 +63,11 @@ test('sheet-page.css is linked once just before sheet-style.css and precached', 
   assert.match(sw, /^STATIC\.push\("sheet-page\.css"\);/m);
 });
 
-test('Misty\'s line never sits on a page\'s title: while a page is up it is at the bottom centre', () => {
+test('Misty\'s line never sits on a page\'s title: while a page is up it is at the bottom centre (LS-NO-POPUPS-2: top band, right of Back)', () => {
   const p = read('praise.js');
-  assert.match(p, /if \(D\.querySelector\('body > \.r2-ov\.r2-page\.on:not\(\.off\):not\(\.r2-parked\), #sheetwrap\.open'\)\) \{/);
+  /* 9 Dec 2026 (LS-NO-POPUPS-2): at 320 px the bottom centre covered a page's last row; it now sits in the page's top band (lp-page),
+     full-screen pages with their own top controls keep the bottom centre */
+  assert.match(p, /if \(D\.querySelector\('body > \.r2-ov\.r2-page\.on:not\(\.off\):not\(\.r2-parked\):not\(\.full\), #sheetwrap\.open, [^']*'\)\) \{\n\s*el\.classList\.add\('lp-page'\); return;/);
+  assert.match(p, /if \(D\.querySelector\('body > \.r2-ov\.r2-page\.on:not\(\.off\):not\(\.r2-parked\)'\)\) \{/);
   assert.match(p, /el\.style\.top = Math\.round\(W\.innerHeight - sb - h - 18\) \+ 'px';/);
 });

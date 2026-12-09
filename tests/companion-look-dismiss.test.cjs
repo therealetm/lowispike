@@ -18,7 +18,8 @@ test('pull down and edge swipe both go through dismiss(): back to the card when 
 
 test('touch: non-passive move so iOS does not bounce first; the list only hands over at scrollTop 0 moving down', () => {
     assert.match(js, /D\.addEventListener\('touchmove', [^\n]*\{ capture: true, passive: false \}\)/);
-    assert.match(js, /pull = top \|\| \(kind === 'touch' && sc && sc\.scrollTop <= 0\)/);
+    /* 9 Dec 2026 (LS-NO-POPUPS-2): the card is a full page now, so nothing pulls it down any more; the left-edge swipe stays Back */
+    assert.match(js, /const pull = false, edge = x - r\.left <= EDGE;/);
     assert.match(js, /if \(g\.pull && g\.inScroll && g\.sc\.scrollTop > 0\) g\.pull = false;/);
     assert.match(js, /if \(!\(g\.pull && downward\) && !\(g\.edge && rightward\)\) \{ if \(Math\.abs\(dx\) > 6 \|\| Math\.abs\(dy\) > 6\) G = null; return; \}/, 'moving up scrolls the list as before');
     assert.match(js, /NOGRAB = 'input\[type=range\], textarea, select, \[contenteditable\], \.no-pull'/);
@@ -36,8 +37,8 @@ test('nothing is lost: every choice saves at once and a half-picked style is kep
     assert.ok(!/V\.pend = null; V\.pickOpen = false;/.test(js), 'open() no longer wipes a half-picked style');
 });
 
-test('the top bar is a drag handle and the X is still there', () => {
+test('the top bar is a drag handle and the X is still there (9 Dec 2026: the X is Back, the card is a page)', () => {
     assert.match(css, /\.cf-ov \.cf-head, \.cf-ov \.cf-panel > \.r2-pback-row \{ touch-action: none; \}/);
     assert.match(css, /\.cf-ov\.cf-dragging \{ background: rgba\(3, 8, 24, calc\(\.72 \* var\(--cf-pull, 1\)\)\); \}/);
-    assert.match(js, /class="cf-x"/);
+    assert.match(js, /class="cf-x cf-x-back" data-cf="close" aria-label="' \+ esc\(L\('Back', 'Zurück', 'Atrás'\)\)/);
 });

@@ -220,3 +220,21 @@ test('page mode: the backdrop does nothing (there is none to tap), code closing 
   assert.strictEqual(t.R2.openCount(), 0); assert.strictEqual(t.doc.body.querySelectorAll('.r2-ov').length, 0);
   assert.ok(a);
 });
+
+/* 9 Dec 2026 (LS-NO-POPUPS-2): the module overlays are pages too (sheet-page.css). Their own close (their X, now a Back, their Escape,
+   the phone's Back) steps back ONE page: the page they were opened from comes back, not the Home under it. */
+test('page mode: a module page (Forms over Misty, Shop finds over a page) closing itself brings the page under it back; no extra Back row', () => {
+  const t = rig({ page: true });
+  const misty = t.R2.sheet('Misty', { cls: 'wh-ms-ov mh-ov' });
+  const forms = new t.El('div', 'cf-ov'); const panel = new t.El('div', 'cf-panel'); forms.appendChild(panel); t.doc.body.appendChild(forms);
+  assert.ok(misty.classList.contains('r2-parked'), 'Misty is parked under Forms');
+  assert.strictEqual(panel.querySelector('.r2-pback'), null, 'its own Back steps back; no second back row');
+  forms.remove(); t.flush();
+  assert.deepStrictEqual(t.shown(), [misty], 'one step back: Misty\'s page is there again');
+  const finds = new t.El('div', 'stp-ov gh-ov'); t.doc.body.appendChild(finds);
+  assert.ok(misty.classList.contains('r2-parked'));
+  finds.remove(); t.flush();
+  assert.deepStrictEqual(t.shown(), [misty]);
+  t.R2.pageBack(misty); t.flush();
+  assert.strictEqual(t.R2.openCount(), 0);
+});

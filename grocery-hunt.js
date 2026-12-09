@@ -173,7 +173,7 @@
     let ov = null, view = 'home', msg = '', stores = null, where = null, q = '', picking = null, lastRes = null;
     function shell(inner, foot) {
         return '<div class="stp-card gh-card" role="dialog" aria-modal="true" aria-label="' + esc(T('Shop finds', 'Ladenfunde', 'Hallazgos en la tienda')) + '">' + inner +
-            '<div class="stp-foot">' + (foot || '') + '<button type="button" class="stp-orb" data-gh="close" aria-label="' + esc(T('Close', 'Schließen', 'Cerrar')) + '">' + IC.x + '</button></div></div>';
+            '<div class="stp-foot">' + (foot || '') + '<button type="button" class="stp-orb" data-gh="close" aria-label="' + esc(T('Back', 'Zurück', 'Atrás')) + '">' + IC.back + '</button></div></div>';   /* 9 Dec 2026: a page, its close is Back (sheet-page.css) */
     }
     function storeName(st) { return st ? (st.brand && st.name && st.name.toLowerCase().indexOf(st.brand.toLowerCase()) < 0 ? st.brand + ' ' + st.name : st.name || st.brand) + (st.town ? ' · ' + st.town : '') : ''; }
     /* 0.32: the same verdict words as the scanner card (shop-scan-core.js v_none / v_mild / v_spike): Lower / Moderate / Higher */

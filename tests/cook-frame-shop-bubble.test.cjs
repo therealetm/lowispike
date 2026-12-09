@@ -64,7 +64,8 @@ test('Hilf mit from Einkaufen takes the same frame: no fade, no zoom, no second 
   assert.match(g, /if \(inframe\) \{ ov\.classList\.add\('in'\); D\.documentElement\.classList\.add\('gb-inframe-on'\); \}/, 'shown at once');
   assert.match(g, /if \(o\.classList\.contains\('gb-inframe'\)\) \{ D\.documentElement\.classList\.remove\('gb-inframe-on'\); try \{ o\.remove\(\); \} catch \(e\) \{\} return; \}/, 'a tab switch removes it at once');
   assert.match(g, /if \(a === 'close'\) \{ spend\(e\); closeUser\(e\.isTrusted\); return; \}/, 'X closes Einkaufen itself, as on its other tabs');
-  assert.match(R('index.html'), /\{sel: "\.stp-ov\.gb-inframe", panel: "\[role=dialog\]", noBack: true\},\n  \{sel: "\.stp-ov", panel: "\[role=dialog\]"\},/, 'no Back row is put on top of the same-frame tab (it pushed the tab bar 40 px down for a moment)');
+  /* 9 Dec 2026 (LS-NO-POPUPS-2): both are pages now (page: true), their own Back steps back one page */
+  assert.match(R('index.html'), /\{sel: "\.stp-ov\.gb-inframe", panel: "\[role=dialog\]", noBack: true, page: true\},\n  \{sel: "\.stp-ov", panel: "\[role=dialog\]", page: true\},/, 'no Back row is put on top of the same-frame tab (it pushed the tab bar 40 px down for a moment)');
   const css = R('gift-basket.css');
   assert.match(css, /\.stp-ov\.gb-ov\.gb-inframe, \.stp-ov\.gb-ov\.gb-inframe \.stp-card \{ transition: none !important; animation: none !important; \}/);
   assert.match(css, /\.stp-ov\.gb-ov\.gb-inframe \{ background: transparent !important;/);

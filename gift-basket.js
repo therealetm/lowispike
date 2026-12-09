@@ -127,8 +127,8 @@
             tabBtn('give', T('Pay a basket', 'Korb bezahlen', 'Pagar una cesta')) + tabBtn('mine', T('Share my basket', 'Korb teilen', 'Compartir mi cesta')) + '</div></div>' +
             '<p class="gb-msg' + (msg ? ' on' : '') + (msgKind ? ' gb-' + msgKind : '') + '" role="status" aria-live="polite">' + esc(msg) + '</p>' +
             '<div class="stp-scroll gb-scroll" data-noi18n>' + inner + '</div>' +
-            '<div class="stp-foot gb-foot"><span></span><button type="button" class="stp-orb gb-x" data-stp="close" data-gb="close" aria-label="' + esc(T('Close', 'Schließen', 'Cerrar')) + '">' +
-            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>';
+            '<div class="stp-foot gb-foot"><span></span><button type="button" class="stp-orb gb-x" data-stp="close" data-gb="close" aria-label="' + esc(T('Back', 'Zurück', 'Atrás')) + '">' +   /* 9 Dec 2026: a page, its close is Back */
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></div></div>';
     }
     /* Oct 28 2026 (owner request 13, Emmanuel: in Einkaufen > Hilf mit the top menu bar disappears and you have to press X):
        opened from Einkaufen, this panel carries Einkaufen's own section bar with Hilf mit lit, so Supermarkt, Zu Hause, Seller zone

@@ -9218,10 +9218,11 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-lc]"
   const onTop = el => { const z = parseInt(getComputedStyle(el).zIndex, 10) || 0;
     return [[.5, .5], [.5, .3], [.5, .7]].every(([fx, fy]) => { const t = document.elementFromPoint(innerWidth * fx, innerHeight * fy); return !t || el.contains(t) || layerZ(t) < z; }); };
   addEventListener("keydown", e => { if (e.key !== "Escape" || e.defaultPrevented) return; let w = null;
-    try { const sh = isOpen("lcShop"), c = isOpen("lsCart"); if (sh && onTop(sh)) w = "shop"; else if (c && !sh && onTop(c)) w = "cart"; } catch(x){ w = null; }
+    /* 9 Dec 2026 (LS-NO-POPUPS-2): "Same item at other stores" (#rsSheet) is a page over the recipe; Back closes it first */
+    try { const rs = isOpen("rsSheet"), sh = isOpen("lcShop"), c = isOpen("lsCart"); if (rs) w = "rs"; else if (sh && onTop(sh)) w = "shop"; else if (c && !sh && onTop(c)) w = "cart"; } catch(x){ w = null; }
     if (!w) return;
     e.preventDefault(); e.stopImmediatePropagation();
-    if (w === "shop") lcShopClose(); else closeCart();
+    if (w === "rs") rsClose(); else if (w === "shop") lcShopClose(); else closeCart();
   }, true);
 })();
 /* /cart-escape */
@@ -9262,7 +9263,7 @@ function rsSheet(k){ if (!RS) return; const items = rsItems(RS.rec), i = items.f
   const own = LC_OWN[sid], ownP = own ? lcRound(i.p * .9) : 0;
   const diff = d => Math.abs(d) < .005 ? '<span class="rs-d">same price</span>' : d < 0 ? '<span class="rs-d good">' + lcEur(-d) + " cheaper</span>" : '<span class="rs-d">' + lcEur(d) + " more</span>";
   rsOpen('<div class="rs-shd">' + lcFace(i, "rs-big") + '<div style="flex:1;min-width:0"><div class="h2">' + esc(i.n) + "</div>" + (i.q ? '<div class="small muted">' + esc(i.q) + "</div>" : "") +
-      '<div class="small rs-here"><span>At ' + cur[1] + '</span> <b class="num">' + lcEur(here) + "</b></div></div>" + '<button class="td-x big" data-lc="rs-close" aria-label="' + (window.LowiLang ? LowiLang.t("Close") : "Close") + '">' + ICO.x + "</button></div>" +
+      '<div class="small rs-here"><span>At ' + cur[1] + '</span> <b class="num">' + lcEur(here) + "</b></div></div>" + '<button class="td-x big rs-back" data-lc="rs-close" aria-label="' + (window.LowiR2 && LowiR2.backLabel ? LowiR2.backLabel() : "Back") + '">' + (window.LowiR2 && LowiR2.ico ? LowiR2.ico.back : ICO.x) + "</button></div>" +
     '<div class="sh-lab"><span>Same item at other stores</span><span>cheapest first</span></div><div class="card rs-cmp">' +
     rows.map((t, n) => { const s = t[0], mine = s[0] === sid, picked = !mine && s[0] === at;
       return '<div class="rs-cr' + (mine ? " mine" : "") + (picked ? " picked" : "") + '" data-s="' + s[0] + '"><span class="lc-dot" style="background:' + s[2] + '"></span><span class="rs-cn"><b>' + s[1] + "</b>" + (n === 0 ? '<span class="lc-cheap">cheapest</span>' : "") + (mine ? '<span class="rs-d">your store</span>' : diff(t[1] - here)) + '</span><span class="num rs-cp">' + lcEur(t[1]) + "</span>" +
@@ -12281,15 +12282,15 @@ R2.openCount = () => ovStack.filter(x => !x.parked).length;
 /* Sheets and pages drawn by their own modules. close(el) is their own close; when they close themselves (their X, their
    swipe, their backdrop) the watcher sees it and finishes the stack step: parked parents close, or come back on Back. */
 const FOREIGN = [
-  {sel: ".cf-ov", panel: ".cf-panel", close: el => window.LowiCompanion && LowiCompanion.close ? LowiCompanion.close() : el.remove()},
-  {sel: ".gv-ov", panel: "[role=dialog]"},
-  {sel: ".fe-ov", panel: ".fe-card", close: el => window.LowiFastEdit && LowiFastEdit.close ? LowiFastEdit.close() : el.remove()},
-  {sel: ".hs-ov", panel: "[role=dialog]"},
-  {sel: ".cr-ov", panel: "[role=dialog]"},
+  {sel: ".cf-ov", panel: ".cf-panel", page: true, close: el => window.LowiCompanion && LowiCompanion.close ? LowiCompanion.close() : el.remove()},
+  {sel: ".gv-ov", panel: "[role=dialog]", page: true},
+  {sel: ".fe-ov", panel: ".fe-card", page: true, close: el => window.LowiFastEdit && LowiFastEdit.close ? LowiFastEdit.close() : el.remove()},
+  {sel: ".hs-ov", panel: "[role=dialog]", page: true},
+  {sel: ".cr-ov", panel: "[role=dialog]", page: true},
   /* Oct 28 2026: Hilf mit opened from Einkaufen is a tab in the same frame (gift-basket.js), so no "Back" row is put on top of it */
-  {sel: ".stp-ov.gb-inframe", panel: "[role=dialog]", noBack: true},
-  {sel: ".stp-ov", panel: "[role=dialog]"},
-  {sel: ".gh-ov", panel: "[role=dialog]"},
+  {sel: ".stp-ov.gb-inframe", panel: "[role=dialog]", noBack: true, page: true},
+  {sel: ".stp-ov", panel: "[role=dialog]", page: true},
+  {sel: ".gh-ov", panel: "[role=dialog]", page: true},
   {sel: ".wj-ov", full: true}, {sel: ".yd-ov", full: true}, {sel: ".bs-ov", full: true}
 ];
 const FOREIGN_SEL = FOREIGN.map(f => f.sel).join(",");
@@ -12302,13 +12303,15 @@ function foreignClose(el){
 R2.adopt = function(el, o){
   o = o || {};
   if (!el || ovStack.some(x => x.ov === el)) return el;
-  const item = {ov: el, foreign: true, full: !!o.full, panel: o.panel, noBack: !!o.noBack, closeFn: o.close || foreignClose};
+  /* 9 Dec 2026 (LS-NO-POPUPS-2): a module overlay drawn as a page (sheet-page.css) has its own Back; it steps back one page */
+  const page = !!o.page && R2.pageMode !== false;
+  const item = {ov: el, foreign: true, full: !!o.full, page, panel: o.panel, noBack: !!o.noBack, closeFn: o.close || foreignClose};
   ovStack.push(item); ovPark(item); ovBackBtn(item);
   try { item.mo = new MutationObserver(foreignSoon); item.mo.observe(el, {attributes: true, attributeFilter: ["class", "hidden"]}); } catch(e){}
   return el;
 };
 function foreignSweep(){
-  ovStack.slice().forEach(it => { if (it.foreign && !it.gone && !foreignOpen(it.ov)) { it.gone = true; R2.close(it.ov, it.backing ? "back" : undefined); } });
+  ovStack.slice().forEach(it => { if (it.foreign && !it.gone && !foreignOpen(it.ov)) { it.gone = true; R2.close(it.ov, it.backing || it.page ? "back" : undefined); } });
   for (const el of document.body.children) { if (!el.matches(FOREIGN_SEL) || !foreignOpen(el) || ovStack.some(x => x.ov === el)) continue;
     R2.adopt(el, FOREIGN.find(f => el.matches(f.sel))); }
 }
@@ -20380,7 +20383,7 @@ function sheetAt(t){
   if (sh) { const ov = sh.parentNode; const all = document.querySelectorAll(".r2-ov.on:not(.off)"); if (all[all.length - 1] !== ov) return null;
     return {sh, kind:"r2", ov, scrim:ov.querySelector(".r2-scrim")}; }
   /* 9 Dec 2026: the classic sheet is a page (sheet-page.css): nothing to swipe down */
-  sh = t.closest("#rsSheet.open > .rs-sh"); if (sh) return {sh, kind:"rs", scrim:sh.parentNode.querySelector(".rs-bg")};
+  /* 9 Dec 2026 (LS-NO-POPUPS-2): "Same item at other stores" (#rsSheet) is a page too: nothing to swipe down */
   return null;
 }
 const FORM = "input, textarea, select, [contenteditable=''], [contenteditable='true'], [draggable='true'], [data-nodismiss], .p2-search, label";

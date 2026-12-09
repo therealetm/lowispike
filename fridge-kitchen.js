@@ -694,7 +694,7 @@
         placeAll();
         const sp = spending(), nl = st.list.length, empty = !st.fridge.length && !st.cab.length && !st.bag.length;
         const baskets = [0, 1, 2].map(b => st.bag.filter((x, i) => i % 3 === b));
-        return '<div class="kg-hud"><button type="button" class="kg-x" data-kg="close" aria-label="' + esc(t('close')) + '">✕</button><b class="kg-title">' + esc(t('title')) + '</b>' +
+        return '<div class="kg-hud"><button type="button" class="kg-x" data-kg="close" aria-label="' + esc(t('back')) + '">‹</button><b class="kg-title">' + esc(t('title')) + '</b>' +
             '<button type="button" class="kg-pill" data-kg="spend" aria-label="' + esc(t('spend')) + '"><span class="kg-coin">€</span><b>' + esc(eur(sp.tot[perPick()])) + '</b><small class="kg-pu">' + esc(t(PERU[perPick()])) + '</small></button>' +
             '<button type="button" class="kg-pill kg-pl" data-kg="list" aria-label="' + esc(t('listT')) + '">📝' + (nl ? '<i>' + nl + '</i>' : '') + '</button></div>' +
             '<div class="kg-stage">' +
@@ -1490,6 +1490,26 @@
         D.documentElement.classList.add('kg-on');
         return true;
     }
+    /* 9 Dec 2026 (LS-NO-POPUPS-2, Emmanuel: "the back buttons don't work"): the kitchen and its sheets are pages, and Escape / the
+       phone's Back (back-swipe.js sends Escape to the layer on top) step back one page, exactly like the Back top left: an open sheet
+       first (its own ‹), then a scene back to the kitchen, then out. Before, nothing listened: the phone's Back left the app. */
+    function stepBack() {
+        if (!ov) return;
+        const sh = ov.querySelector('.kg-sheet:not([hidden])');
+        if (sh) { const b = sh.querySelector('.kg-sh-h .kg-bk2') || sh.querySelector('[data-kg="shut"]'); if (b) b.click(); else { flow = null; shut(); } return; }
+        const hb = ov.querySelector('.kg-hud .kg-x'); if (hb) { hb.click(); return; }
+        close();
+    }
+    function onKey(e) {
+        if (!ov || e.key !== 'Escape' || e.defaultPrevented) return;
+        /* a layer opened over the kitchen (the scanner, a page) closes on its own first */
+        try { const B = W.LowiBackSwipe, top = B && B.topLayer ? B.topLayer() : null; if (top && !ov.contains(top) && top !== ov) return; } catch (x) { }
+        e.preventDefault(); e.stopPropagation(); stepBack();
+        /* tell back-swipe.js this back did something (closing a sheet changes no open marker it counts), or it went on and left the app */
+        if (ov) ov.setAttribute('data-back-step', String(++backN));
+    }
+    let backN = 0;
+    try { D.addEventListener('keydown', onKey); } catch (e) { }
     function close() { if (!ov) return; chalOff(); stopHeat(); ov.remove(); ov = null; sheet = ''; ck = null; flow = null; D.documentElement.classList.remove('kg-on'); }
     try { D.addEventListener('visibilitychange', () => { if (D.hidden && ck && ck.on) { stopHeat(); if (ov) paint(); } }); } catch (e) { }
     function openChallenge() { open(); go('challenge'); return true; }

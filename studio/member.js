@@ -72,7 +72,7 @@
     letIn: ['Let in free', 'Gratis freischalten', 'Dar acceso gratis'],
     remove: ['Free access on · remove', 'Gratis frei · entfernen', 'Acceso gratis · quitar'],
     paid: ['Paid', 'Bezahlt', 'Pagado'],
-    close: ['Close', 'Schließen', 'Cerrar'],
+    close: ['Close', 'Schließen', 'Cerrar'], pgBack: ['Back', 'Zurück', 'Atrás'],
     noName: ['No name yet', 'Noch kein Name', 'Sin nombre'],
     vTitle: ['Sign in or register to view more', 'Melde dich an oder registriere dich, um mehr zu sehen', 'Inicia sesión o regístrate para ver más'],
     vBody: ['Members see every video, the full strategy and the transcript.', 'Mitglieder sehen jedes Video, die ganze Strategie und das Transkript.', 'Los miembros ven cada vídeo, la estrategia completa y la transcripción.'],
@@ -160,13 +160,15 @@
   function pillText() { var b = D.getElementById('mlab'); if (b) b.textContent = t(OPEN ? 'mOpen' : 'mLocked'); }   /* the lock's state without opening anything */
   function admin() {
     var s = D.createElement('div'), F = floor(), minP = eur(F.cents); s.className = 'ml-admin'; s.setAttribute('role', 'dialog'); s.setAttribute('aria-modal', 'true');
-    s.innerHTML = '<div class="ml-sheet"><div class="ml-hd"><b>' + esc(t('members')) + '</b><button class="pill" data-x>' + esc(t('close')) + '</button></div>' +
+    /* 9 Dec 2026 (LS-NO-POPUPS-2): the members sheet is a page: Back top left and Escape close it (studio/index.html .ml-admin) */
+    s.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); s.remove(); } });
+    s.innerHTML = '<div class="ml-sheet"><button type="button" class="pg-back" data-x aria-label="' + esc(t('pgBack')) + '">\u2039</button><div class="ml-hd"><b>' + esc(t('members')) + '</b><button class="pill" data-x>' + esc(t('close')) + '</button></div>' +
       '<div class="ml-lock"><span><b id="mlkh">' + esc(t('lock')) + '</b><small id="mlks"></small></span><button type="button" class="ml-sw" id="mlk" role="switch" aria-labelledby="mlkh" aria-describedby="mlks"><i></i></button></div>' +
       '<div class="ml-ask" id="mlka" hidden><b>' + esc(t('openQ')) + '</b><span><button type="button" class="pill acc" id="mlky">' + esc(t('openYes')) + '</button><button type="button" class="pill" id="mlkn">' + esc(t('openNo')) + '</button></span></div><p class="ml-msg" id="mlkm" role="status"></p>' +
       '<label class="ml-lab">' + esc(t('price')) + '<span class="ml-pr"><span class="ml-in"><input id="mlpr" type="number" inputmode="decimal" min="1" max="1000" step="0.01" value="' + (CENTS ? CENTS / 100 : '') + '" placeholder="' + F.min + '" aria-describedby="mlmin"><i class="ml-min" aria-hidden="true">' + esc(t('minTag', String(F.min))) + '</i></span><button class="pill acc" id="mlps">' + esc(t('save')) + '</button></span></label>' +
       '<p class="ml-msg" id="mlmin">' + esc(t('minWhy', minP, eur(Math.round(F.ai * 100)))) + '</p><p class="ml-msg" id="mlpm" role="status"></p>' +
       '<input class="ml-find" id="mlf" type="search" placeholder="' + esc(t('find')) + '"><div class="ml-list" id="mll"><p class="ml-msg">' + esc(t('checking')) + '</p></div></div>';
-    D.body.appendChild(s); var US = [];
+    D.body.appendChild(s); var US = []; try { s.querySelector('.pg-back').focus({preventScroll: true}); } catch (e) {}
     s.addEventListener('click', function (e) { if (e.target === s || e.target.hasAttribute('data-x')) s.remove(); });
     /* the payment lock: locking is one tap; opening the Studio for everyone asks once, because their AI use is then the owner's */
     var sw = D.getElementById('mlk'), ask = D.getElementById('mlka'), km = D.getElementById('mlkm');

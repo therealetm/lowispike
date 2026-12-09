@@ -193,8 +193,15 @@ Emmanuel: "this section, which we're going to have to clean up because I feel li
 - **Acceptance:** no bottom sheet, scrim or grab handle left in the app; every page has Back top left that returns where you were; Android back works; EN/DE/ES.
 ## LS-NO-POPUPS-2 — The overlays that are still not pages (9 Dec 2026)
 
+- **Status:** done 9 Dec 2026 (DECISIONS.md "9 Dec 2026: the last pop-ups are pages"); what is left is LS-NO-POPUPS-3
+- **Done:** the companion card (`.cf-ov`), the Gap card (`.gv-ov`, the Fast buttons' `#fstSheet` live in it), the fast-start fix on its own (`.fe-ov`), the support page (`herb-shop.js` `.hs-ov`), the Shop panel, the baskets and Shop finds (`.stp-ov`, `.gh-ov`), "Same item at other stores" (`#rsSheet`), every kitchen sheet (a food, a shop's products, one product, the plate, the weekly challenge's recipe), a friend's home (`cell-room.js` `.cr-ov`), "Your clip" (`jelly-film.js`), and the Studio's copy fallback, Swipe file library and members sheet. Escape / the phone's Back now work on the kitchen, My day, "Your clip" and "Same item at other stores" (they left the app before). Misty's line sits in a page's top band (it covered the last row at 320 px).
+- **Already pages, checked:** the starter interview (`herb-start.js`, an R2 page; `.hs-ov` is the support page in `herb-shop.js`), `#f2Sheet` (classic sheet), My day, the Feedback pages, the garden page (`jelly-garden.js`), the ride's race page (`ride-race.js`).
+- **Kept on purpose:** the ride's end card and its autoplay sign (`stream-ride.js`: part of the game, drawn over the ride), the talk line and bubbles at the top of Home (`jelly-talk.js`, the world's own chat), the review ask (`review-ask.js`, a card by design), a friend's invitation card (`.cr-ov-inv`, a yes / no question).
+
+## LS-NO-POPUPS-3 — Smaller overlays found in the sweep (9 Dec 2026)
+
 - **Status:** proposed
-- **Done on 9 Dec:** every `LowiR2.sheet` and the classic `#sheet` are pages (`sheet-page.css`, DECISIONS.md "no pop-ups: every sheet is a page"); People, Body sound and the Community rules card look like pages.
-- **Still their own sheet or card:** the companion card (`companion.js` `.cf-ov`), fast edit (`.fe-ov`), the starter interview (`herb-start.js` `.hs-ov`), the shop (`.stp-ov`), shop finds (`.gh-ov`), the cart (`#rsSheet`), the Fast sheets (`#fstSheet`, `#f2Sheet`), the kitchen game's small sheets (`fridge-kitchen.js` item / products / plate), and anything in the files other agents own today (`stream-ride.js`, `jelly-*.js`, `studio/*`, `feedback*.js`, `review-ask.js`, `meal-day.js`).
-- **Approach:** the same page look in `sheet-page.css` per overlay, walk each journey in the browser.
+- **Still a sheet or card (file: class):** the gym room's cards and drawer (`gym-room.js` `.gy-card`, `.gy-drawer`), the life tree's sheet (`life-tree.js` `.tol-sh`), the Santa pane in Circle (`circle-games.js` `.csp-santa-pane`), the install guide card (`install-guide.js` `.ig-ovcard`), Shop's quick views of the cart and a product (`store-picks.js` `qv`, only reachable when the kitchen is missing).
+- **Phone Back in the Studio:** the Studio's sheets close on Back and Escape; the phone's Back there follows the Studio's own history (#view), not these three pages.
+- **Approach:** the same page look in `sheet-page.css`, Back relabelled, Escape stepping back; walk each journey in the browser.
 - **Acceptance:** no bottom sheet, scrim or grab handle left; Back top left returns where you were; Android back works.

@@ -281,7 +281,8 @@
         const hubNm = fromCard() ? companionName() : '';
         const xBtn = hubNm
             ? '<button type="button" class="cf-x cf-x-back" data-cf="close" data-bx-label="' + esc(hubNm) + '" aria-label="' + esc(L('Back to ' + hubNm, 'Zurück zu ' + hubNm, 'Volver a ' + hubNm)) + '">\u2039 ' + esc(hubNm) + '</button>'
-            : '<button type="button" class="cf-x" data-cf="close" aria-label="' + esc(L('Close', 'Schließen', 'Cerrar')) + '">×</button>';
+            /* 9 Dec 2026 (LS-NO-POPUPS-2): the card is a page (sheet-page.css); its close is Back, top left */
+            : '<button type="button" class="cf-x cf-x-back" data-cf="close" aria-label="' + esc(L('Back', 'Zurück', 'Atrás')) + '">\u2039</button>';
         if (!m || !g) return '<div class="cf-panel cf-misty" role="dialog" aria-modal="true" aria-label="Misty"><header class="cf-head"><h2>Misty</h2>' + xBtn + '</header><div class="cf-scroll"><p>' + esc(L('Your companion is still waking up.', 'Dein Begleiter wacht gerade auf.', 'Tu compañero se está despertando.')) + '</p></div></div>';
         /* Bug hunt Oct 23: the title is the same name Misty's card shows (BH-006 chain), never the old herb auto name ("Sunny Leaf") */
         const nm = companionName();
@@ -420,7 +421,8 @@
         if (target.closest && target.closest(NOGRAB)) return;
         const r = p.getBoundingClientRect(), sc = p.querySelector('.cf-scroll');
         const inScroll = !!(sc && sc.contains(target)), top = !inScroll || (target.closest && target.closest('.cf-head, .r2-pback-row'));
-        const pull = top || (kind === 'touch' && sc && sc.scrollTop <= 0), edge = x - r.left <= EDGE;
+        /* 9 Dec 2026 (LS-NO-POPUPS-2): the card is a full page now: no pull-down to close; the left-edge swipe stays a Back */
+        const pull = false, edge = x - r.left <= EDGE;
         if (!pull && !edge) return;
         G = { kind, x0: x, y0: y, lx: x, ly: y, lt: performance.now(), v: 0, mode: '', pull, edge, p, sc, inScroll, h: r.height, w: r.width };
     }

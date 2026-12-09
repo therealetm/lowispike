@@ -142,6 +142,13 @@
     el.addEventListener('submit', function (e) { e.preventDefault(); save(); });
     el.addEventListener('input', function (e) { var t = e.target; if (t && t.id === 'mdWhat') st.draft = t.value; if (t && t.id === 'mdTime') { st.exact = t.value; st.pick = 'exact'; } });
     el.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+    /* 9 Dec 2026 (LS-NO-POPUPS-2): a page the phone's Back can find (back-swipe.js sends Escape to the top aria-modal layer); before,
+       Escape with the focus outside the page did nothing and the phone's Back left the app */
+    el.setAttribute('aria-modal', 'true');
+    if (!mount.keyed) { mount.keyed = 1; D.addEventListener('keydown', function (e) {
+      if (!el || e.key !== 'Escape' || e.defaultPrevented) return;
+      try { var B = W.LowiBackSwipe, top = B && B.topLayer ? B.topLayer() : null; if (top && top !== el && !el.contains(top)) return; } catch (x) { }
+      e.preventDefault(); close(); }); }
   }
   function say(txt, bad) { st.say = txt || ''; st.bad = !!bad; var p = el && el.querySelector('.md-say'); if (p) { p.textContent = st.say; p.hidden = !st.say; p.classList.toggle('bad', st.bad); } }
   function paint(keepFocus) {

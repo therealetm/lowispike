@@ -42,7 +42,7 @@
     fill: ['✨ Fill texts', '✨ Texte füllen', '✨ Rellenar textos'], storeN: ['B-rolls on this phone: {p}', 'B-Rolls auf diesem Handy: {p}', 'B-rolls en este móvil: {p}'], used: ['{p} MB used', '{p} MB belegt', '{p} MB usados'],
     noRolls: ['1. Add a video (a B-roll).  2. Tell the chat what to write on it.  3. 🎬 Make, then 📲 Save.', '1. Füg ein Video hinzu (eine B-Roll).  2. Sag dem Chat, was drauf stehen soll.  3. 🎬 Machen, dann 📲 Speichern.', '1. Añade un vídeo (un B-roll).  2. Dile al chat qué escribir encima.  3. 🎬 Hacer y luego 📲 Guardar.'],
     textPh: ['Text on screen', 'Text im Bild', 'Texto en pantalla'],
-    aiOne: ['↻ AI text', '↻ KI-Text', '↻ Texto IA'], lib: ['📚 Library', '📚 Bibliothek', '📚 Biblioteca'], libH: ['Pick a text from your Swipe file', 'Nimm einen Text aus deiner Swipe-Datei', 'Elige un texto de tu Swipe file'],
+    pgBack: ['Back', 'Zurück', 'Atrás'], libNone: ['No texts yet. Save videos to your Swipe file first.', 'Noch keine Texte. Speichere zuerst Videos in deiner Swipe-Datei.', 'Aún no hay textos. Guarda primero vídeos en tu archivo Swipe.'], aiOne: ['↻ AI text', '↻ KI-Text', '↻ Texto IA'], lib: ['📚 Library', '📚 Bibliothek', '📚 Biblioteca'], libH: ['Pick a text from your Swipe file', 'Nimm einen Text aus deiner Swipe-Datei', 'Elige un texto de tu Swipe file'],
     openTT: ['Open on TikTok ↗', 'Auf TikTok öffnen ↗', 'Abrir en TikTok ↗'], use: ['Use', 'Nehmen', 'Usar'], tr: ['Translate', 'Übersetzen', 'Traducir'], undo: ['↩ Back', '↩ Zurück', '↩ Atrás'],
     prep: ['🎬 Making your videos: {p} done', '🎬 Videos werden gemacht: {p} fertig', '🎬 Haciendo tus vídeos: {p} listos'],
     tapMake: ['▶ Tap to make the videos', '▶ Tippen, um die Videos zu machen', '▶ Toca para hacer los vídeos'],
@@ -895,11 +895,15 @@
     ((q && q.items) || []).forEach(function (i) { ids[i] = 1; });
     var list = all.filter(function (x) { return ids[x.id]; }).concat(all.filter(function (x) { return !ids[x.id]; })).filter(function (x) { return x.hook || x.onscreen; }).slice(0, 80);
     var d = D.createElement('div'); d.className = 'vm-lib'; d.id = 'vmLib';
-    d.innerHTML = '<div class="vm-libin"><div class="vm-ch"><b>' + esc(t('libH')) + '</b><button class="ib" data-vm="libx" aria-label="✕">✕</button></div>' + list.map(function (x) {
+    /* 9 Dec 2026 (LS-NO-POPUPS-2): the library is a page (Back top left, Escape), not a bottom sheet (studio/index.html .vm-lib) */
+    d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', t('libH'));
+    d.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); libClose(); } });
+    d.innerHTML = '<div class="vm-libin"><button type="button" class="pg-back" data-vm="libx" aria-label="' + esc(t('pgBack')) + '">\u2039</button><div class="vm-ch"><b>' + esc(t('libH')) + '</b><button class="ib" data-vm="libx" aria-label="✕">✕</button></div>' + list.map(function (x) {
       var txt = String(x.onscreen || x.hook || '');
       return '<div class="vm-li"><p>' + esc(txt).replace(/\n/g, '<br>') + '</p><div class="vm-row"><small>' + esc(x.creator || '') + '</small>' + (x.link ? '<a class="pill" href="' + esc(x.link) + '" target="_blank" rel="noopener">' + esc(t('openTT')) + '</a>' : '') + '<button class="pill acc" data-vm="libuse" data-t="' + esc(txt) + '">' + esc(t('use')) + '</button></div></div>';
-    }).join('') + '</div>';
+    }).join('') + (list.length ? '' : '<p class="vm-ns">' + esc(t('libNone')) + '</p>') + '</div>';
     el.appendChild(d);
+    try { d.querySelector('.pg-back').focus({preventScroll: true}); } catch (e) {}
   }
   function libClose() { var d = D.getElementById('vmLib'); if (d) d.remove(); }
   function mic() {

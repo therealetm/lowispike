@@ -17,21 +17,21 @@
     'use strict';
     const D = W.document;
     const STR = {
-        en: { title: 'Meal gap', since: 'since your last meal', none: 'Eating break stopped', noneSub: 'When you’re done eating, tap “Last meal” below. Meals and scans don’t start it.', phT: 'After your meal', close: 'Close',
+        en: { title: 'Meal gap', since: 'since your last meal', none: 'Eating break stopped', noneSub: 'When you’re done eating, tap “Last meal” below. Meals and scans don’t start it.', phT: 'After your meal', close: 'Close', back: 'Back',
             last: 'Last meal', fix: 'Fix time', now: 'Now', next: 'Next: {n} in about {d}', past: 'Past the last marker. Listen to your body.', markers: 'Typical markers',
             pts: 'So far +{x} XP. You get them when you tap “First meal”.', recent: 'Recent gaps', log: 'Log a meal', cook: 'Cook', shop: 'Shop', edit: 'Edit last meal',
             hedge: 'A general guide from typical patterns, not a measurement. Every body runs its own clock. On diabetes medication? Ask your doctor before long gaps.',
             hexL: 'Six markers on a hexagon; the lit trail shows the time since your last meal', today: 'Today', yday: 'Yesterday', ago1: 'yesterday',
             mcH: 'After your meal', mcTyp: 'Typical, not measured', mcLever: 'Lower the spike', mcMove: 'Open Move', mcRow: 'After-meal phases', mcPrev: 'Previous phase', mcNext: 'Next phase', mcSay: 'Read this phase aloud', mcStop: 'Stop reading', mcRate: 'Voice speed {r}',
             mcCare: 'On insulin or diabetes medication? Talk to your care team before changing meals or exercise: these tips can lower your blood sugar.' },
-        de: { title: 'Essenspause', since: 'seit deiner letzten Mahlzeit', none: 'Essenspause steht', noneSub: 'Wenn du fertig gegessen hast, tipp unten auf „Letzte Mahlzeit“. Mahlzeiten und Scans starten sie nicht.', phT: 'Nach dem Essen', close: 'Schließen',
+        de: { title: 'Essenspause', since: 'seit deiner letzten Mahlzeit', none: 'Essenspause steht', noneSub: 'Wenn du fertig gegessen hast, tipp unten auf „Letzte Mahlzeit“. Mahlzeiten und Scans starten sie nicht.', phT: 'Nach dem Essen', close: 'Schließen', back: 'Zurück',
             last: 'Letzte Mahlzeit', fix: 'Zeit ändern', now: 'Jetzt', next: 'Als Nächstes: {n} in etwa {d}', past: 'Über die letzte Marke hinaus. Hör auf deinen Körper.', markers: 'Typische Marken',
             pts: 'Bisher +{x} XP. Du bekommst sie, wenn du auf „Erste Mahlzeit“ tippst.', recent: 'Letzte Pausen', log: 'Mahlzeit eintragen', cook: 'Kochen', shop: 'Einkaufen', edit: 'Letzte Mahlzeit ändern',
             hedge: 'Eine grobe Orientierung aus typischen Verläufen, keine Messung. Jeder Körper hat seine eigene Uhr. Nimmst du Diabetes-Medikamente? Frag vor langen Pausen deine Ärztin oder deinen Arzt.',
             hexL: 'Sechs Marken auf einem Sechseck; die leuchtende Spur zeigt die Zeit seit deiner letzten Mahlzeit', today: 'Heute', yday: 'Gestern', ago1: 'gestern',
             mcH: 'Nach dem Essen', mcTyp: 'Typisch, nicht gemessen', mcLever: 'Spike senken', mcMove: 'Zu Bewegung', mcRow: 'Phasen nach dem Essen', mcPrev: 'Vorherige Phase', mcNext: 'Nächste Phase', mcSay: 'Diese Phase vorlesen', mcStop: 'Vorlesen stoppen', mcRate: 'Sprechtempo {r}',
             mcCare: 'Nimmst du Insulin oder Diabetes-Medikamente? Sprich mit deinem Behandlungsteam, bevor du Essen oder Bewegung umstellst: Diese Tipps können deinen Blutzucker senken.' },
-        es: { title: 'Pausa entre comidas', since: 'desde tu última comida', none: 'Pausa detenida', noneSub: 'Cuando termines de comer, toca «Última comida» abajo. Las comidas y escaneos no la inician.', phT: 'Después de comer', close: 'Cerrar',
+        es: { title: 'Pausa entre comidas', since: 'desde tu última comida', none: 'Pausa detenida', noneSub: 'Cuando termines de comer, toca «Última comida» abajo. Las comidas y escaneos no la inician.', phT: 'Después de comer', close: 'Cerrar', back: 'Atrás',
             last: 'Última comida', fix: 'Cambiar hora', now: 'Ahora', next: 'Después: {n} en unas {d}', past: 'Más allá del último marcador. Escucha a tu cuerpo.', markers: 'Marcadores típicos',
             pts: 'Por ahora +{x} XP. Los recibes al tocar «Primera comida».', recent: 'Pausas recientes', log: 'Registrar comida', cook: 'Cocinar', shop: 'Comprar', edit: 'Cambiar última comida',
             hedge: 'Una guía general según patrones típicos, no una medición. Cada cuerpo tiene su propio reloj. ¿Tomas medicación para la diabetes? Consulta a tu médico antes de pausas largas.',
@@ -244,6 +244,7 @@
        the screen is a full-screen app built from the shared design system (lowi-design.css, .ld-*): header, hero card with the
        clock, the start/end buttons, the after-meal phases and the history as cards. Same model, same buttons, same data. */
     const isDoor = () => !!(D && D.documentElement.classList.contains('door-gap'));
+    const pageLook = () => !!(W.LowiR2 && W.LowiR2.pageMode !== false);   /* every sheet is a page (index.html R2.sheet) */
     function doorBody(m) {
         const L = m.stages, card = (c, x) => x ? '<section class="ld-card' + (c ? ' ' + c : '') + '">' + x + '</section>' : '';
         const tail = card('gv-dc-curve', curve(m)) + card('gv-dc-list', markers(m)) + card('gv-dc-list', recent(m)) + '<p class="ld-note gv-hedge">' + esc(s('hedge')) + '</p>';
@@ -461,13 +462,14 @@
             el.className = 'ld-shell gv-door'; el.setAttribute('data-ld-door', 'gap'); el.removeAttribute('aria-modal');
             el.innerHTML = '<header class="ld-head"><span class="ld-spacer" aria-hidden="true"></span><h1 class="ld-head-title" id="gvTitle">' + esc(s('title')) + '</h1><span class="ld-spacer" aria-hidden="true"></span></header>' +
                 '<main class="ld-main gv-scroll"><div class="ld-col gv-body"></div></main>';
-        } else el.innerHTML = '<div class="gv-card"><div class="gv-top"><button type="button" class="gv-x" data-gv="close" aria-label="' + esc(s('close')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
+        /* 9 Dec 2026 (LS-NO-POPUPS-2): the Gap card is a page (sheet-page.css): its X is Back, top left; no drag down */
+        } else el.innerHTML = '<div class="gv-card"><div class="gv-top"><button type="button" class="gv-x" data-gv="close" aria-label="' + esc(s('back')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>' +
             '<h2 id="gvTitle">' + esc(s(mode === 'phases' ? 'phT' : 'title')) + '</h2></div><div class="gv-scroll"><div class="gv-body"></div></div></div>';
         D.body.appendChild(el);
         paint();
         requestAnimationFrame(() => { if (el) el.classList.add('on'); });
         el.addEventListener('click', onClick);
-        if (!isDoor()) dragDown(el);
+        if (!isDoor() && !pageLook()) dragDown(el);
         mcSwipe(el);
         D.addEventListener('keydown', onKey, true);
         W.addEventListener('lowi:fast', paint); W.addEventListener('storage', paint); W.addEventListener('lowi:meal-logged', paint);

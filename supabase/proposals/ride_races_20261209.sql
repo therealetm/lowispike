@@ -1,4 +1,5 @@
--- 9 Dec 2026, race a friend on the stream ride (ride-race.js). NOT DEPLOYED: see TICKETS.md LS-RIDE-RACE-SERVER.
+-- 9 Dec 2026, race a friend on the stream ride (ride-race.js). The table and its two functions are deployed (9 Dec 2026, tx-deploy);
+-- the push (n1-push) and the app's use of the table are not yet: see TICKETS.md LS-RIDE-RACE-SERVER. Safe to run twice.
 -- What works today without this file: invitations, answers and results travel as private world notes (public.world_notes, live),
 -- and each phone keeps its own list. This table adds what the phone cannot do alone:
 --   1. a push to both phones when the race opens (n1-push action "races", supabase/proposals/ride_races_push_20261209.ts),
@@ -26,12 +27,24 @@ create unique index if not exists ride_races_one on public.ride_races (from_uid,
 create index if not exists ride_races_to on public.ride_races (to_uid, starts_at desc);
 create index if not exists ride_races_due on public.ride_races (starts_at) where pushed_at is null and status = 'on';
 alter table public.ride_races enable row level security;
-revoke all on public.ride_races from anon;
-grant select, insert on public.ride_races to authenticated;
+-- 9 Dec 2026 (server-deploy review): nothing but reading and inviting for people. Supabase grants every right on a new table to anon
+-- and authenticated, so all of it is taken back first. Only the four columns of an invitation can be written: status, scores,
+-- pushed_at and created_at always start at their defaults (created_at could otherwise be back-dated past the 20-a-day count).
+revoke all on public.ride_races from public, anon, authenticated;
+grant select on public.ride_races to authenticated;
+grant insert (id, from_uid, to_uid, seed, starts_at) on public.ride_races to authenticated;
 drop policy if exists "ride races read own" on public.ride_races;
 create policy "ride races read own" on public.ride_races for select to authenticated
   using (from_uid = (select auth.uid()) or to_uid = (select auth.uid()));
--- the same rules as a world note: not when kicked, not to someone who blocked you, 20 a day, at most 60 days ahead
+-- the same rules as a world note: not when kicked, not to someone who blocked you, 20 a day, at most 60 days ahead.
+-- The count runs in a security definer function: a policy that reads its own table is refused by Postgres ("infinite recursion
+-- detected in policy"), the bug world_notes_fix_20261128.sql fixed for notes (found again here by tools/sqltest/ride_races.mjs).
+create or replace function public.ride_races_sent_today()
+returns integer language sql stable security definer set search_path to '' as $$
+  select count(*)::int from public.ride_races r where r.from_uid = (select auth.uid()) and r.created_at > now() - interval '1 day';
+$$;
+revoke all on function public.ride_races_sent_today() from public, anon;
+grant execute on function public.ride_races_sent_today() to authenticated;
 drop policy if exists "ride races invite" on public.ride_races;
 create policy "ride races invite" on public.ride_races for insert to authenticated
   with check (
@@ -39,7 +52,7 @@ create policy "ride races invite" on public.ride_races for insert to authenticat
     and starts_at > now() - interval '5 minutes' and starts_at < now() + interval '60 days'
     and not exists (select 1 from public.community_kicks k where k.user_id = (select auth.uid()))
     and not exists (select 1 from public.community_blocks b where b.user_id = to_uid and b.blocked_user_id = (select auth.uid()))
-    and (select count(*) from public.ride_races r where r.from_uid = (select auth.uid()) and r.created_at > now() - interval '1 day') < 20
+    and public.ride_races_sent_today() < 20
   );
 -- the invited one answers (once the answer is "no" it stays no)
 create or replace function public.ride_race_answer(p_id uuid, p_yes boolean)

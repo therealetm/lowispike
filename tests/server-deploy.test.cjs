@@ -18,3 +18,12 @@ test('the review delete SQL can run twice and gives delete only to the owner pol
   for (const m of s.matchAll(/create policy [^;]+;/g)) assert.match(m[0], /is_app_owner\(\)/, 'every new policy is the owner\'s');
   assert.doesNotMatch(s.replace(/--[^\n]*/g, ''), /\bdrop table\b|\btruncate\b|\bdelete from\b/i);
 });
+test('the ride race look only reads; the table SQL takes every right back and counts outside its own policy', () => {
+  const look = R('supabase/tx/ride_races_check_20261209.sql').replace(/--[^\n]*/g, '').replace(/'[^']*'/g, "''");
+  assert.doesNotMatch(look, /\b(insert|update|delete|create|alter|drop|grant|revoke|truncate|do)\b/i);
+  const s = R('supabase/proposals/ride_races_20261209.sql');
+  assert.match(s, /revoke all on public\.ride_races from public, anon, authenticated;/);
+  assert.match(s, /grant insert \(id, from_uid, to_uid, seed, starts_at\) on public\.ride_races to authenticated;/);
+  assert.doesNotMatch(s.replace(/--[^\n]*/g, ''), /with check \([^;]*from public\.ride_races/, 'a policy that reads its own table is refused by Postgres');
+  assert.match(R('tools/sqltest/ride_races.mjs'), /created_at cannot be back-dated/);
+});

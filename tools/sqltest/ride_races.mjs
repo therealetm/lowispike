@@ -1,0 +1,54 @@
+/* supabase/proposals/ride_races_20261209.sql on a real Postgres in memory (run by hand, like studio_lock.mjs):
+     cd <dir with @electric-sql/pglite> && cp <repo>/tools/sqltest/ride_races.mjs . && REPO=<repo> node ride_races.mjs
+   Checks who may invite, answer and write a result, that a result is kept once, and that the SQL runs twice. */
+import { PGlite } from '@electric-sql/pglite';
+import fs from 'fs';
+const R = (process.env.REPO || process.cwd()).replace(/\/$/, '') + '/supabase/';
+const db = new PGlite();
+const q = async (s, p) => (await db.query(s, p)).rows;
+let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad++; };
+const fails = async (f) => { try { await f(); return false; } catch (e) { return true; } };
+await db.exec(`
+create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
+alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
+create schema auth;
+create table auth.users (id uuid primary key);
+create function auth.jwt() returns jsonb language sql stable as $$ select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb $$;
+create function auth.uid() returns uuid language sql stable as $$ select nullif(auth.jwt()->>'sub', '')::uuid $$;
+grant usage on schema auth to anon, authenticated, service_role; grant execute on all functions in schema auth to anon, authenticated, service_role;
+grant usage on schema public to anon, authenticated, service_role;
+create table public.community_kicks (user_id uuid); create table public.community_blocks (user_id uuid, blocked_user_id uuid);
+grant select on public.community_kicks, public.community_blocks to authenticated;
+`);
+const A = '11111111-1111-4111-8111-111111111111', B = '22222222-2222-4222-8222-222222222222', C = '33333333-3333-4333-8333-333333333333';
+await db.exec(`insert into auth.users values ('${A}'),('${B}'),('${C}');`);
+const sql = fs.readFileSync(R + 'proposals/ride_races_20261209.sql', 'utf8').replace(/notify pgrst[^;]*;/, '');
+await db.exec(sql); await db.exec(sql); ok(true, 'the SQL runs twice');
+const as = async (uid, f) => { await db.exec(`set role authenticated; select set_config('request.jwt.claims', '{"sub":"${uid}"}', false);`); try { return await f(); } finally { await db.exec(`reset role;`); } };
+const soon = "now() + interval '1 hour'";
+ok(!(await fails(() => as(A, () => q(`insert into public.ride_races (to_uid, seed, starts_at) values ('${B}', 5, ${soon})`)))), 'A invites B');
+ok(await fails(() => as(A, () => q(`insert into public.ride_races (to_uid, seed, starts_at, status) values ('${B}', 6, ${soon}, 'on')`))), 'an invitation cannot start as "on"');
+ok(await fails(() => as(A, () => q(`insert into public.ride_races (to_uid, seed, starts_at, created_at) values ('${B}', 7, ${soon}, now() - interval '2 days')`))), 'created_at cannot be back-dated');
+ok(await fails(() => as(A, () => q(`insert into public.ride_races (from_uid, to_uid, seed, starts_at) values ('${C}', '${B}', 8, ${soon})`))), 'nobody invites in another name');
+ok(await fails(() => as(A, () => q(`insert into public.ride_races (to_uid, seed, starts_at) values ('${A}', 9, ${soon})`))), 'nobody races themselves');
+await db.exec(`insert into public.community_blocks values ('${B}', '${C}')`);
+ok(await fails(() => as(C, () => q(`insert into public.ride_races (to_uid, seed, starts_at) values ('${B}', 5, ${soon})`))), 'someone B blocked cannot invite B');
+const id = (await q(`select id from public.ride_races`))[0].id;
+ok((await as(C, () => q(`select * from public.ride_races`))).length === 0, 'C cannot read A and B\'s race');
+ok((await as(B, () => q(`select * from public.ride_races`))).length === 1, 'B reads it');
+ok(await fails(() => as(A, () => q(`update public.ride_races set status = 'on'`))), 'nobody updates the table directly');
+ok(await fails(() => as(A, () => q(`delete from public.ride_races`))), 'nobody deletes directly');
+ok((await as(A, () => q(`select public.ride_race_answer('${id}', true) as r`)))[0].r !== true, 'the sender cannot answer for B');
+ok((await as(B, () => q(`select public.ride_race_answer('${id}', true) as r`)))[0].r === true, 'B says I\'m in');
+ok((await as(B, () => q(`select public.ride_race_result('${id}', 100, 2, 30) as r`)))[0].r === false, 'no result before the start time');
+await db.exec(`update public.ride_races set starts_at = now() - interval '1 minute'`);
+ok((await as(B, () => q(`select public.ride_race_result('${id}', 100, 2, 30) as r`)))[0].r === true, 'B\'s result is kept');
+ok((await as(B, () => q(`select public.ride_race_result('${id}', 999, 3, 10) as r`)))[0].r === false, 'a second result is refused');
+ok((await as(A, () => q(`select public.ride_race_result('${id}', 50, 1, 40) as r`)))[0].r === true, 'A\'s result is kept');
+ok((await as(C, () => q(`select public.ride_race_result('${id}', 50, 1, 40) as r`)))[0].r === false, 'C cannot write a result');
+ok((await as(A, () => q(`select public.ride_race_result('${id}', -5, 1, 40) as r`)))[0].r === false, 'nonsense numbers are refused');
+const r = (await q(`select from_score, to_score from public.ride_races`))[0];
+ok(r.from_score === 50 && r.to_score === 100, 'the numbers are the first ones sent');
+ok(await fails(() => db.exec(`set role anon; select * from public.ride_races;`)).finally(() => db.exec('reset role')), 'guests read nothing');
+console.log(bad ? bad + ' FAILED' : 'ALL OK'); process.exit(bad ? 1 : 0);

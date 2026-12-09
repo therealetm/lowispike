@@ -2978,3 +2978,13 @@ Owner (message 11): "when the camera's on and recording us for the content creat
 - **Fixed on the way:** workout Done goes straight back to the gym (no warp ring, no fading the app in, the 3D camera put back at once, `move-player.js`); in the player the round Back is End, not Home; on the done screen it is Done. Escape now works on Water, Sleep and Intermittent fasting. Scan: typing a barcode or a food name steps back to the chooser, a result to the camera; the screen's own Back shows while the keyboard is up. "What happens after a meal" steps back to the fasting page. The garden's Back says Back (it opens from her page).
 - **Kept on purpose:** the stream ride's flight home at the end of a ride (its own decided landing, `tests/home-in-game.test.cjs`).
 - **How it was checked:** `tests/back-stack.test.cjs`. Chromium at 390x844 and 320x568, every door opened through `LowiDoorLive.enter` (what a bubble tap calls), each page stepped back with the round Back, the phone's Back and Escape.
+
+## 9 Dec 2026: Back goes one step back in Community, Settings and her page (Back audit, Agent B)
+
+- **Owner:** "the back button ... is always sending me directly into the home page ... sometimes I just want to go back once." Back (round Back, phone Back, Escape, Done) goes exactly one step back to where you came from, never Home unless Home was the step before.
+- **Community:** `community-rooms-ui.js` keeps a small trail of places (Chat, Circle and its games, For You, Feed, Ranking, Family tree). The round Back (`section-nav.js` #secX), the phone Back and Escape step back one place (`LowiRoomsUI.step`); only at the place you entered Community does Back go Home, and then its label says "Back to Home". Ping-pong between two tabs does not pile up steps.
+- **Pages over the chat:** Escape on Settings, Your details, People or any classic sheet over an open chat now closes only that page (`community-chat.js` escOver), not the chat as well.
+- **Settings pages:** Look & time of day (`atmosphere.js`) and World sound (`world-audio.js`) no longer close themselves on the round Back's touch before it steps, which used to skip two steps.
+- **Her page:** Growth and Aura shop fold back to her page on the round Back, Escape and the phone Back (`misty-hub.js` `.mh-sback` is a round-Back target, `data-back-step`). Her look, Garden and Letters go back to her page; sending a letter and pressing Done steps back once (`stone-letters.js`).
+- **Kept on purpose:** the post viewer and New post hide the round Back and show their own Back (unchanged, both work).
+- **How it was checked:** `tests/back-community-20261209.test.cjs`; Chromium at 390x844 and 320x568, each journey with the round Back, Escape and the phone Back.

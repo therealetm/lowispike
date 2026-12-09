@@ -51,14 +51,6 @@
     try { W.sessionStorage.removeItem('lowi.fromHome'); } catch (e) { }
     quiet(); try { W.goTab('home'); } catch (e) { }
   }
-  /* 9 Dec 2026 (bug sweep: Water, Sleep and Intermittent fasting stayed open on Escape, only their Back closed them): Escape is
-     the same Home, unless something inside the door took it first (a picker, a dialog) or the tutorial's card is up */
-  if (D.addEventListener) D.addEventListener('keydown', function (e) {
-    if (!cur || e.key !== 'Escape' || e.defaultPrevented) return;
-    var up = Array.prototype.some.call(D.querySelectorAll('[aria-modal="true"]'), function (d) { return d.getClientRects().length > 0; });
-    if (up) return;
-    exit();
-  });
   /* the world came back from the phone's memory (Studio's Home steps back): it is Home again, no door is waiting */
   W.addEventListener('pageshow', function (e) { if (e.persisted && !cur) { try { W.sessionStorage.removeItem('lowi.fromHome'); } catch (er) { } } });
   W.LowiDoorLive = { can: can, enter: enter, exit: exit, isOpen: function () { return !!cur; }, current: function () { return cur && cur.id; }, doors: DOORS };

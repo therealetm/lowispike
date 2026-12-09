@@ -23,34 +23,6 @@ test('Water speaks the language the app has when it opens, not the one it had wh
     assert.strictEqual(W._strings.title, 'Agua');
 });
 
-test('Escape closes a door opened from a Home bubble (Water, Sleep, Intermittent fasting), unless a dialog inside took it', () => {
-    let keydown = null, modal = [];
-    const cls = new Set();
-    const doc = {
-        documentElement: { classList: { add: (...a) => a.forEach(x => cls.add(x)), remove: (...a) => a.forEach(x => cls.delete(x)), contains: x => cls.has(x) }, setAttribute() { }, removeAttribute() { } },
-        addEventListener: (n, f) => { if (n === 'keydown') keydown = f; },
-        querySelectorAll: s => (s === '[aria-modal="true"]' ? modal : []), querySelector: () => null, getElementById: () => null
-    };
-    const closed = [];
-    const win = {
-        document: doc, addEventListener() { }, sessionStorage: { removeItem() { } }, goTab() { },
-        LowiDoorMode: { boot: () => ({ stop() { } }) },
-        LowiWaterDoor: { close: () => closed.push('water') }, LowiSleepDoor: { close: () => { closed.push('sleep'); return true; } }, LowiFastDoor: { close: () => closed.push('fast') }
-    };
-    vm.runInContext(read('door-live.js'), vm.createContext({ window: win, document: doc }));
-    const L = win.LowiDoorLive;
-    assert.ok(typeof keydown === 'function', 'door-live listens for Escape');
-    assert.ok(L.enter('water')); assert.ok(L.isOpen());
-    keydown({ key: 'Enter', defaultPrevented: false }); assert.ok(L.isOpen(), 'other keys do nothing');
-    modal = [{ getClientRects: () => [1] }];
-    keydown({ key: 'Escape', defaultPrevented: false }); assert.ok(L.isOpen(), 'a dialog on top takes Escape first');
-    modal = [{ getClientRects: () => [] }];
-    keydown({ key: 'Escape', defaultPrevented: true }); assert.ok(L.isOpen(), 'something inside the door already handled it');
-    keydown({ key: 'Escape', defaultPrevented: false });
-    assert.ok(!L.isOpen(), 'Escape is Home'); assert.ok(closed.includes('water'));
-    keydown({ key: 'Escape', defaultPrevented: false });   /* no door: nothing happens */
-});
-
 test('the letter page never says "3 Std.." (a German time ends in a dot, so it is not put before the end of a sentence)', () => {
     const C = require(R('stone-letters-core.js'));
     const mail = read('mail/mail.js');

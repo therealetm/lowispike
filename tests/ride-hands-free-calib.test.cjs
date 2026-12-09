@@ -191,3 +191,40 @@ test('which model each way needs, and four ways remembered', () => {
     assert.deepStrictEqual(C.prefs({ mode: 'finger', sens: 4 }), { mode: 'finger', sens: 4 });
     assert.strictEqual(C.calib('nope').mode, 'head');
 });
+
+/* ---------- the page, the lock-in and the pill (ride-hands-free.js, by its source) ---------- */
+const fs = require('fs'), path = require('path');
+const hf = fs.readFileSync(path.join(__dirname, '..', 'ride-hands-free.js'), 'utf8');
+
+test('the lock-in is a full screen of its own, like Face ID: a ring that fills, the points it found, then "Locked in"', () => {
+    assert.ok(hf.includes("sc.id = 'hfScan'; sc.setAttribute('role', 'dialog'); sc.setAttribute('aria-modal', 'true');") && /#hfScan\{position:fixed;inset:0;z-index:100300/.test(hf), 'the whole screen, above the page');
+    assert.ok(hf.includes('const TICKS = 60;') && hf.includes("l.classList.toggle('on', i < lit)"), 'a ring of ticks lit as it goes');
+    assert.ok(hf.includes("g.arc(") && !/drawImage|putImageData|toDataURL/.test(hf), 'the points the model found are drawn as dots; the camera picture never');
+    assert.ok(hf.includes('else if (!quiet) scanOpen();'), 'Start opens the lock-in; coming back from another screen does not ask again');
+    assert.ok(hf.includes("S.keep = { mode: K.md, rest: r.rest, gaze: r.gaze"), 'this session keeps its lock-in');
+    assert.ok(hf.includes('navigator.vibrate(30)') && hf.includes('now - S.doneT > 1400) { scanClose(); close(); }'), '"Locked in" stays a moment, a small buzz, then back to her');
+    assert.ok(hf.includes("S.scan.x.addEventListener('click', () => { off(false); });") && hf.includes("if (e.key === 'Escape') { e.stopPropagation(); off(false); }"), 'Back or Escape during it: the camera is off, nothing half on');
+    assert.ok(hf.includes('prefers-reduced-motion') && hf.includes("if (RM()) { S.err = 'rm'; S.phase = 'off'; paint(); return; }"), 'reduced motion: no camera, no scan');
+});
+
+test('the lock-in words, per way, in EN, DE and ES', () => {
+    for (const s of ['Follow the dot with your eyes', 'Folge dem Punkt mit den Augen', 'Sigue el punto con los ojos', 'High five!', 'High Five!', '¡Choca esos cinco!', 'Point one finger', 'Zeig einen Finger', 'Señala con un dedo',
+        'Look at the screen', 'Schau auf den Bildschirm', 'Mira la pantalla', 'Locked in', 'Eingelesen', 'Fijado', 'Open all five fingers.', 'Alle fünf Finger auf.', 'Abre los cinco dedos.', 'Try again', 'Nochmal', 'Otra vez']) assert.ok(hf.includes(s), s);
+    for (const m of ['head', 'eyes', 'hand', 'finger']) assert.ok(hf.includes(m + ": T('") && hf.includes('ICON[md]'), m);
+});
+
+test('Hand and Finger use the hand model (a face in the picture is never a hand); the model ships in the app', () => {
+    assert.ok(hf.includes("S.mp.HandLandmarker.createFromOptions(S.files, { baseOptions: { modelAssetPath: base + 'hand_landmarker.task'") && hf.includes('numHands: 2'));
+    assert.ok(hf.includes('C.pickHand(hs, S.cal ? null : S.track)'), 'locking in takes the high five; then the same hand');
+    assert.ok(!hf.includes('PoseLandmarker'), 'the body model is not used here any more');
+    assert.ok(fs.existsSync(path.join(__dirname, '..', 'vendor/mediapipe-0.10.14/hand_landmarker.task')));
+    assert.ok(fs.readFileSync(path.join(__dirname, '..', 'vendor/mediapipe-0.10.14/README.md'), 'utf8').includes('hand_landmarker.task'));
+});
+
+test('on: a pill at the top of the screen, in view at Home and in the ride, with Stop', () => {
+    assert.ok(/#hfDot\{position:fixed;z-index:100150;left:50%;top:calc\(env\(safe-area-inset-top,0px\) \+ 12px\)/.test(hf), 'at the top, never down where you would have to scroll to');
+    assert.ok(hf.includes('html.lr-on #hfDot{top:calc(env(safe-area-inset-top,0px) + 104px)}'), 'in the ride: under its own top rows');
+    assert.ok(hf.includes("stop: T('Stop', 'Stopp', 'Parar')") && hf.includes("b.addEventListener('click', e => { e.stopPropagation(); off(true); });"));
+    assert.ok(hf.includes("const o = S.out, show = S.phase === 'on' && !S.open && !S.cal && o.seen && o.sx != null && !RM();"), 'Eyes: a faint ring where it thinks you look');
+    assert.ok(hf.includes('r.steer(o.seen ? { x: o.x, go: o.go, slow: o.slow } : null)'), 'the ride gets slow too');
+});

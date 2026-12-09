@@ -677,7 +677,14 @@
            every 1.2 s for a world nobody could see, one of the regular hitches in the spirit world */
         const homeSeen = () => { const t = D.getElementById('tab-home'); return !t || t.classList.contains('active') || /(^|\s)gx-(hold|in)(\s|$)/.test(H.className) || mode === 'full'; };
         setInterval(() => { if (api.state !== 'fallback' && !D.hidden && homeSeen()) { mountHome(); syncGlow(); } }, 1200);
-        W.addEventListener('resize', () => { lastLay = ''; if (mode === 'back' && back && world) world.resize(back.clientWidth || W.innerWidth, back.clientHeight || W.innerHeight); else if (mode === 'home') layoutHome(); else if (full && world) { const r = full.querySelector('.bw3-view').getBoundingClientRect(); world.resize(r.width, r.height); } });
+        const reflow = () => { lastLay = ''; if (mode === 'back' && back && world) world.resize(back.clientWidth || W.innerWidth, back.clientHeight || W.innerHeight); else if (mode === 'home') layoutHome(); else if (full && world) { const r = full.querySelector('.bw3-view').getBoundingClientRect(); world.resize(r.width, r.height); } };
+        W.addEventListener('resize', reflow);
+        /* 9 Dec 2026 ("when I tilt my phone ... it looks squeezed"): an iPhone turned on its side can send its resize before the
+           screen has its new shape; measured again once the turn is over, so the picture never keeps the old shape stretched */
+        const turned = () => { [60, 250, 600].forEach(ms => setTimeout(reflow, ms)); };
+        W.addEventListener('orientationchange', turned);
+        try { if (W.screen && W.screen.orientation && W.screen.orientation.addEventListener) W.screen.orientation.addEventListener('change', turned); } catch (e) { }
+        try { if (W.visualViewport) W.visualViewport.addEventListener('resize', () => setTimeout(reflow, 60)); } catch (e) { }
         new MutationObserver(() => { if (world) world.setTheme(themeNow()); }).observe(H, { attributes: true, attributeFilter: ['data-theme', 'data-black'] });
         D.addEventListener('visibilitychange', () => { if (D.hidden && world) world.stop(); else if (world && !api.lost) world.start(); });
         if (mqReduce.addEventListener) mqReduce.addEventListener('change', () => { if (mqReduce.matches) fail('reduced-motion'); });

@@ -107,6 +107,6 @@ Your garden (9 Dec 2026; no Home bubble since the evening of 9 Dec: "Her garden"
 
 Home in the game (10 Dec 2026): nothing new to learn and no new words. The same touches as before (long press on the water, a touch on the open sky, the X) now happen in one world with one moving camera, with no flash between Home and the ride; a long press works with the menu showing too. No tour card changed.
 
-Play without hands (9 Dec 2026): not in the tour and not in the hello card (an accessibility setting, `GESTURE_EXEMPT` in `tutorial-steps.js`). Two quick taps on the companion with the menu gone open its page; the page explains itself in EN, DE and ES.
+Play without hands (9 Dec 2026): not in the tour and not in the hello card (an accessibility setting, `GESTURE_EXEMPT` in `tutorial-steps.js`). Two quick taps on the companion with the menu gone open its page; the page explains itself in EN, DE and ES, and Start shows its own lock-in screen with what to do (second round, 9 Dec 2026).
 
 Race a friend (9 Dec 2026): not in the tour (`news.json` for its release: `"tutorial": {"none": "a button on the ride's own score card that explains itself on its page"}`). Play with sits on the score card beside Again; its page says what it does in EN, DE and ES.

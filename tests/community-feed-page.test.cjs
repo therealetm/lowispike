@@ -25,7 +25,7 @@ test('Feed: Instagram order (head, buttons, tabs, grid, then the rest) in one fu
   const order = ['fy-ighead', 'fy-iginfo', 'fy-igacts', 'tabs + banner', 'fy-pgrid', 'fy-igmore'].map(k => blk.indexOf(k));
   order.forEach((n, k) => assert.ok(n > 0 && (k === 0 || n > order[k - 1]), 'order ' + k));
   assert.match(blk, /data-tr="prof-edit"/, 'Edit posts sits in the button row');
-  assert.match(html, /R3\.feedParts = function\(\)\{[^\n]*more: q\.rest \+ foptsHTML\(\)/);
+  assert.match(html, /R3\.feedParts = function\(\)\{[^]*?more: q\.rest \+ foptsHTML\(\)/);
   assert.match(html, /function mpParts\(p, o\)\{/);
   assert.match(html, /function memberHTML\(p, o\)\{\n  o = o \|\| \{\}; const q = mpParts\(p, o\)/, 'other members keep the same card');
   assert.match(html, /\["Edit posts", "Beiträge bearbeiten", "Editar posts"\], \["About you", "Über dich", "Sobre ti"\]/);

@@ -224,3 +224,9 @@ Emmanuel: "this section, which we're going to have to clean up because I feel li
 
 ## Her look page still uses the old ten form names (9 Dec 2026, companion-room)
 `companion.js` (Her page > Her look) now shows the new body in every picture, but its words are still the old ten-form path ("Tide Drifter", "Form 4 of 10", "Tide Spark"). Rewrite it around the six forms of `cell-medusa.js` / `cell-jelly-3d.js` (Puffcell, Jellybud, Bloomedusa, Floramedusa, Celestial Bloom, Radiant) and their levels 1, 5, 10, 15, 20, 25, in EN/DE/ES. Also: the Letters row on her page says "Soon" until letters on stone expose `window.LowiLetters.open()`.
+
+## LS-TOUR-PROFILE-WORD — The Settings tour card names the old round profile button (9 Dec 2026)
+
+Since 9 Dec 2026 Community's row is Chat · For You · Circle · Feed · Profile (DECISIONS.md "Community: Feed is your Instagram profile"). The tour card `settings` in `tutorial-steps.js` still says "Tap Community, then the round profile button at the top right" (EN/DE/ES). Every card has a clip recorded in the approved voice from its exact words (`tests/tutorial-voice*.test.cjs`), so the text can only change together with new clips.
+- New text: EN "Tap Community, then Profile at the end of the row at the top. ...", DE "Tipp auf Community und dann oben in der Leiste ganz rechts auf Profil. ...", ES "Toca Comunidad y luego Perfil, al final de la fila de arriba. ...", the rest unchanged.
+- Record the three clips with the approved voice, update the text, bump `VERSION`.

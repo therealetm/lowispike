@@ -6,8 +6,12 @@
    to make the person notice that, okay, this is actually working. I know you've got like this little thing down there, but I
    didn't even notice it ... show 5 fingers, do the high five first ... handprint ID ... a finger option".
 
-   - Two quick taps on her at Home, with the menu gone (jelly-home.js), open one full page (#hfPage, not a pop-up): what do you steer
-     with (Head, Eyes, Hand, Finger), how small a move is enough (1 to 5), Start. One tap on her is what it always was.
+   - 10 Dec 2026 (third round): three quick taps on her at Home (jelly-home.js), menu up or not, turn it on at once with the way used
+     last: the camera, the lock-in with a timer, and it closes by itself. Turning it on never starts the ride: she follows you at Home;
+     the ride starts with a tap on the stream, by saying "play" (the browser's speech recognition, only while the camera is on), or,
+     where that cannot listen, the fast move held for two seconds. The pill's way button opens a switcher (Head, Eyes, Hand, Finger,
+     Settings) right there, in the ride too; a new way is locked in on the spot. The full page (#hfPage, not a pop-up) is Settings:
+     what you steer with, how small a move is enough (1 to 5), Start. One tap on her is what it always was.
    - Start turns the FRONT camera on. Its pictures are read on this phone by MediaPipe (vendor/mediapipe-0.10.14: the face model for
      Head and Eyes, the hand model for Hand and Finger) and thrown away at once: nothing is sent, nothing is saved, no picture is
      ever shown. Only the way and the sensitivity are remembered (lowi.handsfree.v1).
@@ -47,11 +51,19 @@
         fast: { head: T('lean in', 'beug dich vor', 'acércate'), eyes: T('squint', 'mach die Augen schmal', 'entrecierra los ojos'), hand: T('push your hand closer', 'schieb die Hand näher', 'acerca la mano'), finger: T('point forward', 'zeig nach vorn', 'señala hacia delante') },
         start: T('Start', 'Start', 'Empezar'), off: T('Turn camera off', 'Kamera ausschalten', 'Apagar la cámara'), again: T('Lock in again', 'Neu einlesen', 'Volver a fijar'), back: T('Back', 'Zurück', 'Volver'),
         priv: T('Uses the front camera on this phone only. Nothing is sent, nothing is saved.', 'Nutzt nur die Frontkamera auf diesem Handy. Nichts wird gesendet, nichts gespeichert.', 'Usa solo la cámara frontal de este móvil. No se envía ni se guarda nada.'),
-        more: T('She jumps the red cells by herself. On the score card, hold the fast move to ride again.', 'Über die roten Zellen springt sie von selbst. Auf der Ergebniskarte: die Schnell-Bewegung halten, dann fährt sie nochmal.', 'Ella salta sola las células rojas. En la tarjeta de resultado, mantén el gesto rápido para otro viaje.'),
+        tips: T('She jumps the red cells by herself. On the score card, hold the fast move to ride again.', 'Über die roten Zellen springt sie von selbst. Auf der Ergebniskarte: die Schnell-Bewegung halten, dann fährt sie nochmal.', 'Ella salta sola las células rojas. En la tarjeta de resultado, mantén el gesto rápido para otro viaje.'),
         tryIt: T('Try it: the dot follows you', 'Probier es: der Punkt folgt dir', 'Pruébalo: el punto te sigue'),
         asking: T('Starting the camera…', 'Kamera startet…', 'Iniciando la cámara…'),
         loading: T('Getting ready. The first time takes a moment.', 'Wird vorbereitet. Beim ersten Mal dauert es kurz.', 'Preparando. La primera vez tarda un momento.'),
-        see: f => T('Locked in. Go back, then ' + f + ' for a second to start the ride.', 'Eingelesen. Geh zurück, dann ' + f + ' eine Sekunde lang: die Fahrt beginnt.', 'Fijado. Vuelve y ' + f + ' un segundo: empieza el viaje.'),
+        see: f => T('Locked in. She follows you. To ride: tap the stream, say “play”, or ' + f + ' for two seconds.', 'Eingelesen. Sie folgt dir. Zum Fahren: tipp auf den Strom, sag „spielen“ oder ' + f + ' zwei Sekunden lang.', 'Fijado. Te sigue. Para correr: toca la corriente, di «jugar» o ' + f + ' dos segundos.'),
+        /* 10 Dec 2026: what starts the ride once it sees you (never turning it on by itself) */
+        playV: T('Say “play” to ride.', 'Sag „spielen“, dann fährt sie los.', 'Di «jugar» para correr.'),
+        playG: f => T('To ride, ' + f + ' for two seconds.', 'Zum Fahren ' + f + ' zwei Sekunden lang.', 'Para correr, ' + f + ' dos segundos.'),
+        left: n => T(n + ' s', n + ' Sek.', n + ' s'), wait: T('Waiting for you', 'Ich warte auf dich', 'Te espero'),
+        sw: T('Steer with', 'Lenken mit', 'Guiar con'), more: T('Settings', 'Einstellungen', 'Ajustes'),
+        swA: T('Change how you steer', 'Ändern, womit du lenkst', 'Cambiar con qué guías'),
+        mic: T('Listening for “play”', 'Hört auf „spielen“', 'Escucha «jugar»'),
+        micP: T('While the camera is on, your browser\'s speech recognition listens for “play”; your browser may use its own online service for that. LOWiSPIKE keeps nothing.', 'Solange die Kamera an ist, hört die Spracherkennung deines Browsers auf „spielen“; dein Browser nutzt dafür eventuell seinen eigenen Online-Dienst. LOWiSPIKE speichert nichts.', 'Mientras la cámara está encendida, el reconocimiento de voz de tu navegador escucha «jugar»; tu navegador puede usar su propio servicio en línea para ello. LOWiSPIKE no guarda nada.'),
         lost: { head: T('I can\'t see your face. Hold the phone in front of you.', 'Ich sehe dein Gesicht nicht. Halt das Handy vor dich.', 'No veo tu cara. Pon el móvil delante de ti.'), hand: T('I can\'t see your hand. Hold it up in front of the camera.', 'Ich sehe deine Hand nicht. Halt sie vor die Kamera.', 'No veo tu mano. Ponla delante de la cámara.') },
         /* the lock-in: per way, what to do (t), the line under it (s); need: what is missing right now */
         scan: {
@@ -84,7 +96,8 @@
             fail: T('The camera did not start. Tap Start again.', 'Die Kamera ist nicht gestartet. Tipp nochmal auf Start.', 'La cámara no se inició. Toca Empezar otra vez.')
         },
         stop: T('Stop', 'Stopp', 'Parar'),
-        dot: T('Camera on, steering without hands. Tap to stop the camera', 'Kamera an, Lenken ohne Hände. Tippen stoppt die Kamera', 'Cámara encendida, guiar sin manos. Toca para pararla'),
+        dot: T('Camera on, steering without hands', 'Kamera an, Lenken ohne Hände', 'Cámara encendida, guiar sin manos'),
+        stopA: T('Stop the camera', 'Kamera stoppen', 'Parar la cámara'),
         offToast: T('Camera off.', 'Kamera aus.', 'Cámara apagada.')
     });
     const ICON = {
@@ -92,6 +105,7 @@
         eyes: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="2.6"/></svg>',
         hand: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12V5.500a1.5 1.5 0 013 0V11m0-6.500a1.5 1.5 0 013 0V11m0-5a1.5 1.5 0 013 0v8c0 4-2.5 7-6.5 7-3 0-4.5-1.5-6-4l-2-3.500a1.4 1.4 0 012.4-1.400L8 14"/></svg>',
         finger: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13V4.5a1.5 1.5 0 013 0V12l4 .8c1.200.3 2 1.300 1.900 2.500L18.500 19c-.3 1.300-1.400 2-2.700 2H12c-1 0-1.900-.5-2.400-1.300L6.300 15a1.400 1.400 0 012.200-1.700z"/></svg>',
+        mic: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21"/></svg>',
         cam: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.2"/></svg>'
     };
     const LS = { get() { try { return C.prefs(JSON.parse(W.localStorage.getItem(KEY) || 'null')); } catch (e) { return C.prefs(null); } }, set(v) { try { W.localStorage.setItem(KEY, JSON.stringify(C.prefs(v))); } catch (e) { } } };
@@ -104,7 +118,8 @@
     /* phase: off | asking | loading | on | paused (wanted, but the camera is let go: background, or another screen) */
     const S = { open: false, phase: 'off', err: '', steer: C.create(pref), out: { x: 0, go: false, slow: false, seen: false, ready: false, g: 0 }, m: null, raw: null, pts: null, fake: false,
         stream: null, video: null, mp: null, files: null, models: {}, gen: 0, raf: 0, last: 0, detT: 0, vt: -1, cost: 30, away: 0, goT: 0, cool: 0, mine: false, closedAt: 0, page: null, dot: null,
-        cal: null, cr: null, scan: null, doneT: 0, keep: null, track: null, gz: null };
+        cal: null, cr: null, scan: null, doneT: 0, keep: null, track: null, gz: null, sw: null,
+        v: { rec: null, want: false, on: false, ok: null, last: 0, tries: 0, heard: '' } };
 
     /* ---------- the camera and the model: only on this phone ---------- */
     function camOff() {
@@ -159,26 +174,61 @@
     async function start(quiet) {
         if (S.phase === 'asking' || S.phase === 'loading' || S.phase === 'on') return;
         if (RM()) { S.err = 'rm'; S.phase = 'off'; paint(); return; }
-        const gen = ++S.gen; S.err = ''; S.phase = 'asking'; paint();
+        const gen = ++S.gen; S.err = ''; S.phase = 'asking'; paint(); if (!quiet && !S.open) scanOpen();   /* from three taps: the lock-in screen at once, saying what it waits for */
         try { if (!S.fake) await camOn(gen); }
-        catch (e) { if (gen !== S.gen) return; camOff(); S.phase = 'off'; S.err = errOf(e); paint(); if (quiet) toast(tx().err[S.err]); return; }
+        catch (e) { if (gen !== S.gen) return; camOff(); scanClose(); S.phase = 'off'; S.err = errOf(e); paint(); if (quiet) toast(tx().err[S.err]); else if (!S.open) open(); return; }
         S.phase = 'loading'; paint();
         try { if (!S.fake) await model(C.kindOf(mode())); }
-        catch (e) { if (gen !== S.gen) return; camOff(); S.phase = 'off'; S.err = 'load'; paint(); return; }
+        catch (e) { if (gen !== S.gen) return; camOff(); scanClose(); S.phase = 'off'; S.err = 'load'; paint(); if (!quiet && !S.open) open(); return; }
         if (gen !== S.gen) return;
         S.phase = 'on'; S.steer.reset(); S.m = null; S.raw = null; S.away = 0; S.goT = 0; S.last = 0;
         /* this session's lock-in is kept (back from another screen, or the background): no new scan; otherwise the scan */
         if (S.keep && S.keep.mode === mode()) { S.steer.lock(S.keep.rest, S.keep.gaze); S.track = S.keep.track || null; }
-        else if (!quiet) scanOpen();
+        else if (!quiet && !(S.scan && S.scan.md === mode())) scanOpen();
+        else if (!quiet) { S.cal = C.calib(mode(), CALO); S.cr = S.cal.out(); S.doneT = 0; }
         paint(); kick();
     }
     function letGo() { try { const r = SR(); if (r && r.steer) r.steer(null); } catch (e) { } if (S.mine) { S.mine = false; try { JH().play(null); } catch (e) { } } }
     function off(say) {
-        S.gen++; const was = S.phase !== 'off'; camOff(); letGo(); scanClose(); S.phase = 'off'; S.m = null; S.raw = null; S.keep = null; S.track = null; S.steer.reset(); S.out = S.steer.out(); paint(); gazePaint();
+        S.gen++; const was = S.phase !== 'off'; camOff(); voiceOff(); swClose(); letGo(); scanClose(); S.phase = 'off'; S.m = null; S.raw = null; S.keep = null; S.track = null; S.steer.reset(); S.out = S.steer.out(); paint(); gazePaint();
         if (say && was) toast(tx().offToast);
     }
-    function pause() { if (S.phase !== 'on') return; S.gen++; camOff(); letGo(); scanClose(); S.phase = 'paused'; S.m = null; S.raw = null; S.steer.reset(); S.out = S.steer.out(); paint(); gazePaint(); }
+    function pause() { if (S.phase !== 'on') return; S.gen++; camOff(); voiceOff(); swClose(); letGo(); scanClose(); S.phase = 'paused'; S.m = null; S.raw = null; S.steer.reset(); S.out = S.steer.out(); paint(); gazePaint(); }
     function resume() { if (S.phase !== 'paused') return; S.phase = 'off'; start(true); }
+
+    /* ---------- "play": the browser's own speech recognition, only while the camera is on (10 Dec 2026) ----------
+       Emmanuel: "What should activate the stream if you're not using your hands at all? Maybe saying the words play." The words are
+       matched here; nothing is recorded or kept by the app. Where the browser has no speech recognition (or it is refused), the fast
+       move held for two seconds starts the ride instead. */
+    /* the recognizer comes from the app's one shared mic (mic-dictate.js LowiMic.recognizer): null where in-page recognition is missing or broken */
+    const SRec = () => { try { return W.LowiMic && W.LowiMic.engine && W.LowiMic.engine() === 'native' && W.LowiMic.recognizer ? W.LowiMic : null; } catch (e) { return null; } };
+    const voiceOk = () => S.v.ok !== false && !!SRec();
+    function voiceOn() {
+        const V = S.v; V.want = true; if (V.on || !voiceOk()) return;
+        let r = V.rec;
+        if (!r) {
+            try { r = SRec().recognizer(); } catch (e) { r = null; } if (!r) { V.ok = false; dotPaint(); return; }
+            r.continuous = true; r.interimResults = true; r.maxAlternatives = 3;
+            /* not processLocally: in tests (Chromium, 10 Dec 2026) asking for on-device words crashed the whole page; the browser's own recognition is used as it is */
+            r.onresult = e => { for (let i = e.resultIndex; i < e.results.length; i++) for (let j = 0; j < e.results[i].length; j++) { const tx = e.results[i][j].transcript || ''; if (C.heard(tx, lang())) { V.heard = tx; said(); return; } } };
+            r.onerror = e => { const n = e && e.error;
+                if (n === 'not-allowed' || n === 'service-not-allowed' || n === 'language-not-supported' || n === 'network') { V.ok = false; V.want = false; dotPaint(); } };
+            r.onend = () => { V.on = false; dotPaint(); if (V.want && voiceOk() && S.phase === 'on' && ++V.tries < 200) setTimeout(() => { if (V.want && !V.on && S.phase === 'on') voiceOn(); }, 400); };
+            r.onstart = () => { V.on = true; V.ok = true; dotPaint(); };
+            V.rec = r;
+        }
+        try { r.lang = ({ de: 'de-DE', es: 'es-ES' })[lang()] || 'en-US'; r.start(); V.on = true; } catch (e) { }
+        dotPaint();
+    }
+    function voiceOff() { const V = S.v; V.want = false; V.tries = 0; if (V.rec && V.on) { try { V.rec.abort(); } catch (e) { } } V.on = false; }
+    /* "play" heard: at Home, the ride begins (the same as the long press on the water); in the ride's score card, ride again */
+    function said() {
+        const now = performance.now(); if (now - S.v.last < 3000) return; S.v.last = now;
+        if (S.cal || S.open) return;
+        if (riding()) { const a = D.querySelector('#lwRide .lr-again'); if (a && a.offsetParent && H.classList.contains('lr-on')) { try { a.click(); } catch (e) { } } return; }   /* only its own Again button, on the score card */
+        const j = JH(); if (S.mine) { S.mine = false; try { j.play(null); } catch (e) { } }
+        try { if (j && j.ride) j.ride(); } catch (e) { }
+    }
 
     /* ---------- every frame while it is on ---------- */
     function kick() { if (!S.raf && S.phase === 'on') S.raf = requestAnimationFrame(loop); }
@@ -187,6 +237,7 @@
         const dt = S.last ? Math.min(0.1, (now - S.last) / 1000) : 0; S.last = now;
         if (!S.fake) { const k = C.kindOf(mode()); if (S.models[k]) measure(now); }
         if (S.cal) { scanStep(dt, now); dotPaint(); kick(); return; }
+        if (!S.v.want && !S.open) voiceOn();
         S.out = S.steer.step(S.m, dt);
         const here = S.open || riding() || atHome();
         if (here || !S.away) S.away = here ? 0 : now;
@@ -207,13 +258,17 @@
             try { if (!S.mine && j.awake) j.awake(25); j.play({ to, want: o.go ? 0.9 : o.slow ? 0.25 : 0.5, near: 0.06 }); S.mine = true; } catch (e) { }
         } else if (o.sx == null && Math.abs(o.x) > 0.2 && (!st.play || S.mine)) { try { if (!S.mine && j.awake) j.awake(25); j.play({ to: [st.p[0] + o.x * 0.5, st.p[1], Math.min(0.8, Math.max(-0.5, st.p[2]))], want: 0.3 + 0.4 * Math.abs(o.x), near: 0.03 }); S.mine = true; } catch (e) { } }
         else if (S.mine && o.sx == null) { S.mine = false; try { j.play(null); } catch (e) { } }
-        /* the fast move held for a second starts the ride (not in the first moments after the page closed) */
-        S.goT = o.go && now - S.closedAt > 1500 && now > S.cool ? S.goT + dt : 0;
-        if (S.goT > 0.9) { S.goT = 0; S.cool = now + 4000; if (S.mine) { S.mine = false; try { j.play(null); } catch (e) { } } try { if (j.ride) j.ride(); } catch (e) { } }
+        /* 10 Dec 2026 (Emmanuel: "sometimes I just want to activate it and interact with it ... the only time it starts the game is
+           when you actually tap on the stream"): turning it on never starts the ride. Where "play" cannot be heard, the fast move held
+           for two seconds is the way to start it without hands (not in the first moments after the page or the lock-in closed) */
+        S.goT = !voiceOk() && o.go && now - S.closedAt > 1500 && now > S.cool ? S.goT + dt : 0;
+        if (S.goT > 2) { S.goT = 0; S.cool = now + 4000; if (S.mine) { S.mine = false; try { j.play(null); } catch (e) { } } try { if (j.ride) j.ride(); } catch (e) { } }
     }
 
     /* ---------- the lock-in: full screen, like Face ID ---------- */
     const TICKS = 60;
+    /* 10 Dec 2026: the holds the lock-in asks for (seconds), with a timer on the screen: Head 2.5, Hand and Finger 2; Eyes: five dots */
+    const CALO = { hold: 2.5, handHold: 2 };
     function scanOpen() {
         css(); scanClose();
         const md = mode(), t = tx(), sc = D.createElement('div');
@@ -223,29 +278,36 @@
             '<div class="hfs-stage"><svg class="hfs-ring" viewBox="0 0 200 200" aria-hidden="true">' + ticks + '</svg><div class="hfs-glass"><span class="hfs-glyph">' + ICON[md] + '</span><canvas width="300" height="300"></canvas><i class="hfs-sweep"></i></div>' +
             '<svg class="hfs-ok" viewBox="0 0 52 52" aria-hidden="true"><path d="M14 27l8 8 16-18"/></svg></div>' +
             '<div class="hfs-dot" aria-hidden="true"><svg viewBox="0 0 60 60"><circle class="hfs-dr" cx="30" cy="30" r="26"/></svg><i></i></div>' +
-            '<div class="hfs-txt"><h2></h2><p class="hfs-s"></p><p class="hfs-need" role="status" aria-live="polite"></p><button type="button" class="hfs-retry" hidden></button></div>';
+            '<div class="hfs-txt"><p class="hfs-time" aria-hidden="true"></p><h2></h2><p class="hfs-s"></p><p class="hfs-need" role="status" aria-live="polite"></p><button type="button" class="hfs-retry" hidden></button></div>';
         const q = s => sc.querySelector(s);
-        S.scan = { root: sc, ticks: [...sc.querySelectorAll('.hfs-ring line')], cv: q('canvas'), h: q('h2'), s: q('.hfs-s'), need: q('.hfs-need'), retry: q('.hfs-retry'), dot: q('.hfs-dot'), dr: q('.hfs-dr'), x: q('.hfs-x'), stage: q('.hfs-stage'), lit: -1, txt: q('.hfs-txt'), md };
+        S.scan = { root: sc, ticks: [...sc.querySelectorAll('.hfs-ring line')], cv: q('canvas'), h: q('h2'), s: q('.hfs-s'), need: q('.hfs-need'), retry: q('.hfs-retry'), dot: q('.hfs-dot'), dr: q('.hfs-dr'), time: q('.hfs-time'), x: q('.hfs-x'), stage: q('.hfs-stage'), lit: -1, txt: q('.hfs-txt'), md };
         S.scan.x.setAttribute('aria-label', t.cancel); S.scan.x.textContent = '‹';
         S.scan.x.addEventListener('click', () => { off(false); });
-        S.scan.retry.textContent = t.retry; S.scan.retry.addEventListener('click', () => { S.cal = C.calib(mode()); S.scan.root.classList.remove('fail'); S.scan.retry.hidden = true; });
+        S.scan.retry.textContent = t.retry; S.scan.retry.addEventListener('click', () => { S.cal = C.calib(mode(), CALO); S.scan.root.classList.remove('fail'); S.scan.retry.hidden = true; });
         sc.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); off(false); } });
         D.body.appendChild(sc);
-        S.cal = C.calib(md); S.cr = S.cal.out(); S.doneT = 0; S.track = null;
+        S.cal = C.calib(md, CALO); S.cr = S.cal.out(); S.doneT = 0; S.track = null; letGo();
+        sc.style.pointerEvents = 'none'; setTimeout(() => { sc.style.pointerEvents = ''; }, 450);   /* the tap that opened it never presses what is under it */
         scanText();
         try { S.scan.x.focus({ preventScroll: true }); } catch (e) { }
     }
     function scanClose() { S.cal = null; S.cr = null; if (S.scan) { S.scan.root.remove(); S.scan = null; } }
     function scanText() {
         const K = S.scan; if (!K) return; const t = tx(), md = K.md, r = S.cr || {};
-        let h = t.scan[md].t, s = t.scan[md].s, n = '';
-        if (r.done) { h = t.locked; s = t.use[md]; }
+        let h = t.scan[md].t, s = t.scan[md].s, n = '', tm = '';
+        if (r.done) { h = t.locked; s = t.use[md] + ' ' + (voiceOk() ? t.playV : t.playG(t.fast[md])); }
         else if (r.fail) { h = t.retryT; s = t.retryS; }
-        else if (r.need === 'see') n = t.lost[handy(md) ? 'hand' : 'head'];
+        else if (S.phase === 'asking') n = t.asking;
+        else if (S.phase === 'loading') n = t.loading;
+        else if (r.need === 'see') { n = t.lost[handy(md) ? 'hand' : 'head']; tm = t.wait; }
         else if (r.need === 'open' || r.need === 'point') n = t.need[r.need];
         if (K.h.textContent !== h) K.h.textContent = h;
         if (K.s.textContent !== s) K.s.textContent = s;
         if (K.need.textContent !== n) K.need.textContent = n;
+        /* the timer: the seconds still to hold, counting down while it sees you (10 Dec 2026, "like Apple") */
+        if (!r.done && !r.fail && S.phase === 'on' && !tm) tm = t.left(Math.max(1, Math.ceil((r.left != null ? r.left : 0) - 1e-6)));
+        if (K.time.textContent !== tm) K.time.textContent = tm;
+        K.time.classList.toggle('w', !r.seen);
     }
     function scanStep(dt, now) {
         const K = S.scan; if (!K || !S.cal) return;
@@ -268,7 +330,7 @@
         scanText();
         if (r.done) {
             if (!S.doneT) { S.doneT = now; S.steer.lock(r.rest, r.gaze); S.keep = { mode: K.md, rest: r.rest, gaze: r.gaze, track: r.track || S.track }; if (r.track) S.track = r.track; try { if (navigator.vibrate) navigator.vibrate(30); } catch (e) { } }
-            else if (now - S.doneT > 1400) { scanClose(); close(); }
+            else if (now - S.doneT > 1800) { scanClose(); S.closedAt = now; close(); }   /* it closes by itself: you are back where you were */
         }
     }
     /* the points the model found, as glowing dots in the ring (mirrored, as in a mirror): never the camera picture itself */
@@ -322,6 +384,18 @@
             '#hfDot[hidden]{display:none}#hfDot i{width:10px;height:10px;border-radius:50%;background:#5dff9b;box-shadow:0 0 10px #5dff9b;animation:hfLive 1.6s ease-in-out infinite}#hfDot.no{box-shadow:inset 0 0 0 1px rgba(255,184,102,.5)}#hfDot.no i{background:#ffb866;box-shadow:0 0 10px #ffb866}' +
             '#hfDot svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}#hfDot .hf-stop{display:flex;align-items:center;gap:6px;padding-left:8px;border-left:1px solid rgba(255,255,255,.25)}#hfDot .hf-stop::before{content:"";width:9px;height:9px;border-radius:2px;background:#fff}' +
             '@keyframes hfLive{50%{opacity:.45}}' +
+            /* 10 Dec 2026: the pill's two buttons (the way: opens the switcher; Stop), the switcher under it, the lock-in timer */
+            '#hfDot>button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;height:44px;cursor:pointer;color:#fff;font:inherit}#hfDot .hf-swb{padding-right:2px}#hfDot .hf-mic{display:flex;color:#9ff6ff}#hfDot .hf-mic[hidden]{display:none}#hfDot .hf-mic svg{width:16px;height:16px}' +
+            '#hfDot>button:focus-visible{outline:2px solid #9ff6ff;outline-offset:2px;border-radius:99px}' +
+            '#hfSw{position:fixed;z-index:100160;left:50%;top:calc(env(safe-area-inset-top,0px) + 62px);transform:translateX(-50%);width:min(92vw,380px);box-sizing:border-box;padding:12px;border-radius:24px;color:#fff;font:600 14px/1.2 -apple-system,system-ui,sans-serif;background:rgba(6,14,26,.82);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:inset 0 0 0 1px rgba(200,240,255,.22),0 12px 40px rgba(0,0,0,.45)}' +
+            'html.lr-on #hfSw{top:calc(env(safe-area-inset-top,0px) + 154px)}' +
+            '#hfSw .hfw-q{margin:0 2px 8px;color:#b9d3e4;font-weight:600}#hfSw .hfw-row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}' +
+            '#hfSw .hfw-m{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:64px;padding:6px 2px;border:0;border-radius:16px;cursor:pointer;color:#e8f6ff;font:inherit;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(200,240,255,.16)}' +
+            '#hfSw .hfw-m svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}#hfSw .hfw-m b{font-size:13px}' +
+            '#hfSw .hfw-m[aria-pressed="true"]{background:rgba(120,230,255,.16);box-shadow:inset 0 0 0 2px #7ef6ff;color:#fff}' +
+            '#hfSw .hfw-more{display:block;width:100%;min-height:44px;margin-top:8px;border:0;border-radius:14px;cursor:pointer;color:#cfe8f5;font:inherit;background:rgba(255,255,255,.05)}' +
+            '#hfSw button:focus-visible{outline:2px solid #9ff6ff;outline-offset:2px}' +
+            '#hfScan .hfs-time{margin:0 0 4px;min-height:1.2em;font:750 34px/1.1 -apple-system,system-ui,sans-serif;color:#8ff4ff;font-variant-numeric:tabular-nums;letter-spacing:.02em}#hfScan .hfs-time.w{font-size:17px;color:#ffd9a0}#hfScan.done .hfs-time{visibility:hidden}' +
             '#hfGaze{position:fixed;z-index:100140;left:0;top:0;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;pointer-events:none;box-shadow:inset 0 0 0 2px rgba(143,244,255,.55),0 0 16px rgba(143,244,255,.35);will-change:transform;transition:opacity .3s}#hfGaze[hidden]{display:none}' +
             /* the lock-in */
             '#hfScan{position:fixed;inset:0;z-index:100300;overflow:hidden;color:#eafaff;font:500 16px/1.4 -apple-system,system-ui,sans-serif;background:radial-gradient(70% 45% at 50% 42%,rgba(60,190,230,.30) 0%,rgba(40,120,180,.14) 45%,rgba(0,0,0,0) 80%),#02060d}' +
@@ -392,7 +466,7 @@
         P.tr.hidden = !live; P.trL.textContent = t.tryIt;
         P.go.textContent = S.phase === 'off' ? t.start : t.off; P.go.classList.toggle('off', S.phase !== 'off'); P.go.disabled = RM() && S.phase === 'off';
         P.re.hidden = !live; P.re.textContent = t.again;
-        P.more.textContent = t.more; P.priv.textContent = t.priv;
+        P.more.textContent = t.tips + ' ' + t.micP; P.priv.textContent = t.priv;
         statePaint();
     }
     function statePaint() {
@@ -411,23 +485,50 @@
         P.knob.style.transform = 'translateX(' + (o.x * (w / 2 - 13)).toFixed(1) + 'px)'; P.knob.classList.toggle('no', !o.seen);
         P.lamp.classList.toggle('on', !!o.go); P.lamp.classList.toggle('slow', !!o.slow); statePaint();
     }
+    /* the pill (10 Dec 2026, Emmanuel: "click on ... the profile label, not stop ... change the control to eyes or to fingers ... not always
+       having to go back"): the way's icon and name open the switcher right there; Stop turns the camera off. A small mic shows while it
+       listens for "play". */
     function dotPaint() {
         const show = S.phase === 'on' && !S.open;
         if (!S.dot) {
             if (!show) return; css();
-            const b = D.createElement('button'); b.id = 'hfDot'; b.type = 'button'; b.setAttribute('data-no-bx', ''); b.innerHTML = '<i></i><span class="hf-ic"></span><span class="hf-stop"></span>';
-            b.addEventListener('click', e => { e.stopPropagation(); off(true); });
+            const b = D.createElement('div'); b.id = 'hfDot'; b.setAttribute('role', 'group'); b.setAttribute('data-no-bx', '');
+            b.innerHTML = '<button type="button" class="hf-swb" aria-haspopup="true" aria-expanded="false"><i></i><span class="hf-ic"></span><span class="hf-way"></span><span class="hf-mic" hidden>' + ICON.mic + '</span></button><button type="button" class="hf-stop"></button>';
+            b.querySelector('.hf-stop').addEventListener('click', e => { e.stopPropagation(); off(true); });
+            b.querySelector('.hf-swb').addEventListener('click', e => { e.stopPropagation(); if (S.sw) swClose(); else swOpen(); });
             b.addEventListener('pointerdown', e => e.stopPropagation());   /* never a jump, a crumb or a steer */
             D.body.appendChild(b); S.dot = b;
         }
         if (S.dot.hidden === show) S.dot.hidden = !show;
-        if (show) {
-            const no = !S.out.seen; if (S.dot.classList.contains('no') !== no) S.dot.classList.toggle('no', no);
-            const t = tx(), l = t.dot; if (S.dot.getAttribute('aria-label') !== l) S.dot.setAttribute('aria-label', l);
-            const md = mode(), ic = S.dot.querySelector('.hf-ic'), st = S.dot.querySelector('.hf-stop');
-            if (ic.dataset.m !== md) { ic.dataset.m = md; ic.innerHTML = ICON[md]; }
-            if (st.textContent !== t.stop) st.textContent = t.stop;
-        }
+        if (!show) { swClose(); return; }
+        const no = !S.out.seen; if (S.dot.classList.contains('no') !== no) S.dot.classList.toggle('no', no);
+        const t = tx(), md = mode(), sw = S.dot.querySelector('.hf-swb'), ic = S.dot.querySelector('.hf-ic'), way = S.dot.querySelector('.hf-way'), st = S.dot.querySelector('.hf-stop'), mic = S.dot.querySelector('.hf-mic');
+        if (S.dot.getAttribute('aria-label') !== t.dot) S.dot.setAttribute('aria-label', t.dot);
+        const sl = t.swA + ': ' + t.mode[md] + (S.v.on ? '. ' + t.mic : ''); if (sw.getAttribute('aria-label') !== sl) sw.setAttribute('aria-label', sl);
+        if (ic.dataset.m !== md) { ic.dataset.m = md; ic.innerHTML = ICON[md]; }
+        if (way.textContent !== t.mode[md]) way.textContent = t.mode[md];
+        if (mic.hidden === !!S.v.on) mic.hidden = !S.v.on;
+        if (st.textContent !== t.stop) { st.textContent = t.stop; st.setAttribute('aria-label', t.stopA); }
+    }
+    function swOpen() {
+        if (S.sw || !S.dot) return; css();
+        const t = tx(), md = mode(), p = D.createElement('div'); p.id = 'hfSw'; p.setAttribute('role', 'group'); p.setAttribute('aria-label', t.swA);
+        p.innerHTML = '<p class="hfw-q">' + t.sw + '</p><div class="hfw-row">' + C.MODES.map(m => '<button type="button" class="hfw-m" data-mode="' + m + '" aria-pressed="' + (m === md) + '">' + ICON[m] + '<b>' + t.mode[m] + '</b></button>').join('') + '</div><button type="button" class="hfw-more">' + t.more + '</button>';
+        p.addEventListener('pointerdown', e => e.stopPropagation());
+        p.addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('button'); if (!b) return; if (b.classList.contains('hfw-more')) { swClose(); open(); return; } pickWay(b.dataset.mode); });
+        p.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); swClose(); } });
+        D.body.appendChild(p); S.sw = p;
+        S.dot.querySelector('.hf-swb').setAttribute('aria-expanded', 'true');
+        try { (p.querySelector('[aria-pressed="true"]') || p.querySelector('button')).focus({ preventScroll: true }); } catch (e) { }
+        setTimeout(() => D.addEventListener('pointerdown', swAway, true), 0);
+    }
+    function swAway(e) { if (S.sw && !S.sw.contains(e.target) && !(S.dot && S.dot.contains(e.target))) swClose(); }
+    function swClose() { D.removeEventListener('pointerdown', swAway, true); if (!S.sw) return; S.sw.remove(); S.sw = null; if (S.dot) S.dot.querySelector('.hf-swb').setAttribute('aria-expanded', 'false'); }
+    /* another way while it is on: only that way is locked in, right where you are (at Home or in the ride) */
+    async function pickWay(m) {
+        swClose(); if (C.MODES.indexOf(m) < 0 || m === pref.mode) return;
+        await setMode(m);
+        if (S.phase === 'on' && pref.mode === m) { S.keep = null; S.steer.reset(); scanOpen(); }
     }
     /* where it thinks you look (eyes, locked): a faint ring, so you can see it follows */
     function gazePaint() {
@@ -449,6 +550,17 @@
         try { (S.page.modes.find(b => b.dataset.mode === pref.mode) || S.page.go).focus({ preventScroll: true }); } catch (e) { }
         return true;
     }
+    /* three quick taps on her (jelly-home.js, 10 Dec 2026): straight on with the way used last (Head the first time): the camera, the
+       lock-in with its timer, then back at Home where she follows you. Already on: its settings page. A problem (no camera, refused,
+       Reduce Motion): the page, which says it in words. */
+    function quick() {
+        if (riding()) return false;
+        try { if (W.LowiTutorial && W.LowiTutorial.isOn && W.LowiTutorial.isOn()) return false; } catch (e) { }
+        if (S.phase === 'on' || S.phase === 'asking' || S.phase === 'loading') return open();
+        if (S.phase === 'paused') { resume(); return true; }
+        if (RM()) return open();
+        letGo(); start(false); return true;
+    }
     function close() {
         if (!S.open) return;
         if (S.cal) { off(false); }   /* Back during the lock-in: nothing half on */
@@ -462,10 +574,10 @@
     W.addEventListener('lowi:lang', () => { paint(); scanText(); });
     W.addEventListener('pagehide', () => off(false));
 
-    W.LowiHandsFree = { open, close, start: () => start(false), off: () => off(false), setMode, isOn: () => S.phase === 'on',
-        look: () => ({ open: S.open, phase: S.phase, err: S.err, mode: pref.mode, sens: pref.sens, out: Object.assign({}, S.out), cam: !!S.stream, cost: Math.round(S.cost), models: Object.keys(S.models), dot: !!(S.dot && !S.dot.hidden), mine: S.mine,
+    W.LowiHandsFree = { open, quick, close, start: () => start(false), off: () => off(false), setMode, isOn: () => S.phase === 'on',
+        look: () => ({ open: S.open, phase: S.phase, err: S.err, mode: pref.mode, sens: pref.sens, out: Object.assign({}, S.out), cam: !!S.stream, cost: Math.round(S.cost), models: Object.keys(S.models), dot: !!(S.dot && !S.dot.hidden), sw: !!S.sw, voice: { ok: S.v.ok, on: S.v.on, can: !!SRec(), heard: S.v.heard }, mine: S.mine,
             scan: S.cal ? Object.assign({}, S.cr, { rest: undefined, gaze: undefined, track: undefined, gazeOk: !!(S.cr && S.cr.gaze) }) : null, locked: !!S.keep }),
         /* tests and probes: what a camera picture would have given (read.<mode>'s result, or for Hand / Finger the hand from
            read.hands), with no camera at all; _pts: points to draw in the lock-in ring */
-        _fake: on => { S.fake = !!on; }, _feed: m => { S.raw = m; S.m = m && handy(mode()) && isFinite(m.cx) ? C.handM(m, mode()) : m; }, _pts: p => { S.pts = p; } };
+        _fake: on => { S.fake = !!on; }, _feed: m => { S.raw = m; S.m = m && handy(mode()) && isFinite(m.cx) ? C.handM(m, mode()) : m; }, _pts: p => { S.pts = p; }, _said: () => said() };
 })();

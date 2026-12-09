@@ -23,7 +23,7 @@
     'use strict';
     const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
     /* ---------- pure ---------- */
-    const K = { HOLO_MS: 10000, DBL_MS: 380, DBL_MOVE: 44, HOLD_MS: 520, PULL_S: 1.8, FAR_Z: 6.5, EYE: 1.6, NEAR_M: 9, TURN_LIM: 1.45, ARCH: [0, 3], TAP_MS: 500, TAP_MOVE: 22, LEARN: 3, NIGHT: [22, 6], FOOD_MAX: 6, BODY: 0.22, FACE_TURN: 5,
+    const K = { HOLO_MS: 10000, DBL_MS: 380, DBL_MOVE: 44, TRI_GAP: 420, HOLD_MS: 520, PULL_S: 1.8, FAR_Z: 6.5, EYE: 1.6, NEAR_M: 9, TURN_LIM: 1.45, ARCH: [0, 3], TAP_MS: 500, TAP_MOVE: 22, LEARN: 3, NIGHT: [22, 6], FOOD_MAX: 6, BODY: 0.22, FACE_TURN: 5,
         BOUNDS: { x: 0.24, y0: -0.56, y1: 0.58, z0: -0.5, z1: 0.8 }, TALL: [0.34, 0.36, 0.62, 0.6, 0.84, 0.84] };
     /* two fingers, both down and up again quickly, neither moved far: the hologram tap (a pinch or a two-finger swipe is not) */
     function twoTap(g) { return !!g && g.max === 2 && g.ms <= K.TAP_MS && g.move <= K.TAP_MOVE; }
@@ -426,7 +426,30 @@
     /* one finger on the water: a crumb for her; on her: a pet. A drag (looking round) is neither. */
     /* the open water: his picture itself, or one of Home's empty full-screen layers above it (never a bubble, a sheet or a card) */
     const water = t => !!(t && t.classList && (t.classList.contains('bw3-canvas') || t.classList.contains('sp-heroes') || /^(tab-home|spHome|whHud|bw3Stage)$/.test(t.id || '')));
-    let dn = null, lastTap = null, crumbT = 0, holdT = 0;
+    let dn = null, lastTap = null, crumbT = 0, holdT = 0, menuT = 0, tri = [], bubT = 0, bubDn = -1e9, bubPass = false, triAt = -1e9;
+    /* her on the screen: within her body, at least a finger wide */
+    function herAt(x, y) { if (!S.on || !S.jelly) return false; try { const vw = view(), q = toPx(S.p, vw), r = K.TALL[S.jelly.form] * vw.r.height * 0.22; return Math.hypot(x - q[0], y - q[1]) < Math.max(44, r); } catch (e) { return false; } }
+    /* the third of three quick taps on her (each within K.TRI_GAP of the last, close together): Play without hands */
+    function tri3(tap) {
+        tri = tri.filter(a => tap.t - a.t <= K.TRI_GAP * 2 && Math.hypot(a.x - tap.x, a.y - tap.y) <= K.DBL_MOVE * 1.5);
+        if (tri.length && tap.t - tri[tri.length - 1].t > K.TRI_GAP) tri = [];
+        tri.push(tap); if (tri.length < 3) return false;
+        tri = []; let took = false; try { took = !!(W.LowiHandsFree && W.LowiHandsFree.quick && W.LowiHandsFree.quick()); } catch (z) { }
+        if (took) { clearTimeout(menuT); menuT = 0; clearTimeout(bubT); bubT = 0; triAt = tap.t; clearTimeout(crumbT); lastTap = null; if (S.holo) setHolo(false, 'tap'); }   /* the menu steps aside: she sees you, back at Home */
+        return took;
+    }
+    /* with the menu up, she is under her own bubble (#spBubble): its taps count too (a tap there is a pet, nothing else) */
+    D.addEventListener('pointerup', e => { if (!S.on || e.isPrimary === false) return; const b = e.target && e.target.closest && e.target.closest('#spBubble'); if (!b) return; tri3({ x: e.clientX, y: e.clientY, t: e.timeStamp }); }, { passive: true, capture: true });
+    /* a tap on her bubble starts the stream ride (world-home.js, 6 Dec); so a third tap can still come, that tap waits K.TRI_GAP
+       and then goes on as it was; three taps never start the ride. A long press is left to world-home (her sheet). */
+    D.addEventListener('pointerdown', e => { if (e.isPrimary !== false && e.target && e.target.closest && e.target.closest('#spBubble')) bubDn = e.timeStamp; }, { passive: true, capture: true });
+    W.addEventListener('click', e => {
+        if (bubPass || !S.on) return; const b = e.target && e.target.closest && e.target.closest('#spBubble'); if (!b) return;
+        if (e.timeStamp - bubDn > K.HOLD_MS) return;
+        e.preventDefault(); e.stopImmediatePropagation(); clearTimeout(bubT); bubT = 0;
+        if (e.timeStamp - triAt < K.TRI_GAP + 300) return;
+        bubT = setTimeout(() => { bubT = 0; if (!S.on || !b.isConnected) return; bubPass = true; try { b.click(); } catch (z) { } bubPass = false; }, K.TRI_GAP + 40);
+    }, true);
     const noHold = () => { clearTimeout(holdT); holdT = 0; };
     D.addEventListener('pointerdown', e => { S.holoT = performance.now(); if (S.on && S.nap > 0 && water(e.target)) wake(25); /* a touch on the water ends a nap she was sent to */ if (S.on) { try { W.LowiJellyVoice && LowiJellyVoice.prime(); } catch (x) { } } /* inside the touch: iOS lets her voice start */ dn = S.on && e.isPrimary && water(e.target) ? { x: e.clientX, y: e.clientY, t: e.timeStamp } : null;
         noHold(); if (dn && S.jelly) { const d = dn; holdT = setTimeout(() => { holdT = 0; if (dn !== d || !S.on || (g2 && g2.max > 1)) return; if (S.holo) setHolo(false, 'hold'); /* 10 Dec: a long press on the water works with the menu up too: the menu steps aside */ dn = null; lastTap = null; clearTimeout(crumbT); S.woke = 25; S.pull = { p: fromPx(d.x, d.y, view()), t: 0 }; snd('pull'); try { navigator.vibrate && navigator.vibrate(12); } catch (x) { } }, K.HOLD_MS); }
@@ -439,12 +462,11 @@
         const tap = { x: e.clientX, y: e.clientY, t: e.timeStamp };
         if (!S.holo && S.props.length) { const vw = view(), o = S.props.find(x => { try { return x.hit && x.hit(e.clientX, e.clientY, vw, toPx, farScale); } catch (z) { return false; } });
             if (o) { lastTap = null; clearTimeout(crumbT); S.woke = 25; try { o.tap(e.clientX, e.clientY, vw, fromPx); } catch (z) { } try { navigator.vibrate && navigator.vibrate(8); } catch (z) { } return; } }
-        /* 9 Dec 2026 (Emmanuel: "When I double click on it, on the companion ... obviously after the bubbles have disappeared, that should
-           turn on my camera"): two quick taps ON HER with the menu gone open "Play without hands" (ride-hands-free.js), not the menu */
-        if (!S.holo && dblTap(lastTap, tap)) { const vw = view(), q = toPx(S.p, vw), r = K.TALL[S.jelly.form] * vw.r.height * 0.22; let took = false;
-            if (Math.hypot(tap.x - q[0], tap.y - q[1]) < Math.max(44, r)) { try { took = !!(W.LowiHandsFree && W.LowiHandsFree.open && W.LowiHandsFree.open()); } catch (z) { } }
-            if (took) { lastTap = null; clearTimeout(crumbT); return; } }
-        if (dblTap(lastTap, tap)) { lastTap = null; clearTimeout(crumbT); setHolo(!S.holo, 'tap'); return; } /* tap twice: the menu comes or goes, no crumb */
+        /* 10 Dec 2026 (Emmanuel: "let's remove the double tap. The moment someone opens the app, they can triple tap on the companion"):
+           three quick taps ON HER turn on "Play without hands" (ride-hands-free.js), with or without the menu up (her bubble's taps are
+           counted below). Two taps on her still bring the menu or take it away, a moment later, so a third tap can still come. */
+        if (herAt(tap.x, tap.y) && tri3(tap)) return;
+        if (dblTap(lastTap, tap)) { lastTap = null; clearTimeout(crumbT); clearTimeout(menuT); if (herAt(tap.x, tap.y)) menuT = setTimeout(() => { menuT = 0; setHolo(!S.holo, 'tap'); }, K.DBL_MS + 40); else setHolo(!S.holo, 'tap'); return; } /* tap twice: the menu comes or goes, no crumb */
         lastTap = tap; if (S.holo) return;
         crumbT = setTimeout(() => { /* wait a beat: the second finger of a two-finger tap must not drop a crumb */
             if (S.holo || (g2 && g2.max > 1) || performance.now() - S.holoT < 380 && S.holo) return;

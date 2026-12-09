@@ -372,8 +372,16 @@
     start(rec);
     return eng;
   }
+  /* 10 Dec 2026: the ONE place another module gets a recognizer (ride-hands-free.js listens for "play" while hands-free is on):
+     a fresh SpeechRecognition in the app language, or null where this phone's in-page recognition is missing or known broken */
+  function recognizer() {
+    if (!SR || engine() !== 'native') return null;
+    var r; try { r = new SR(); } catch (e) { return null; }
+    try { r.lang = C.langTag(lang()); } catch (e) { }
+    return r;
+  }
   W.LowiMic = {
-    engine: engine, refresh: scanSoon, stop: function () { stop('gone'); }, dictate: dictate,
+    engine: engine, recognizer: recognizer, refresh: scanSoon, stop: function () { stop('gone'); }, dictate: dictate,
     listeningIn: function (el) { return !!(session && session.rec && session.rec.el === el); },
     listening: function () { return !!session; },
     state: function () { return { appleTouch: appleTouch, standalone: standalone, nativeBroken: nativeBroken, attached: attached.length, engine: engine() }; }

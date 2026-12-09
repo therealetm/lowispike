@@ -228,6 +228,9 @@
         o = o || {};
         mode = MODES.indexOf(mode) >= 0 ? mode : 'head';
         const dots = o.dots || DOTS;
+        /* 10 Dec 2026 (Emmanuel: "there should be a timer so you know how long ... just like Apple"): the app asks for longer holds
+           (o.hold, o.handHold in seconds), long enough to watch the ring fill and the seconds count down */
+        const HOLD = o.hold > 0 ? o.hold : CAL.hold, HAND = o.handHold > 0 ? o.handHold : CAL.handHold;
         const S = { t: 0, miss: 0, i: 0, it: 0, sum: null, n: 0, samples: [], done: false, fail: '', rest: null, gaze: null, track: null, need: 'see', seen: false };
         const keys = KEYS[mode];
         function add(m) { if (!S.sum) { S.sum = {}; keys.forEach(k => { S.sum[k] = 0; }); } keys.forEach(k => { S.sum[k] += m[k]; }); S.n++; }
@@ -235,9 +238,10 @@
         function miss(dt) { S.miss += dt; if (S.miss <= CAL.grace) return; S.t = Math.max(0, S.t - dt * CAL.decay); if (S.t === 0) { S.sum = null; S.n = 0; } }
         function mean() { const r = {}; keys.forEach(k => { r[k] = S.sum[k] / S.n; }); return r; }
         function res() {
-            const tot = mode === 'eyes' ? dots.length * (CAL.settle + CAL.collect) : mode === 'head' ? CAL.hold : CAL.handHold;
+            const tot = mode === 'eyes' ? dots.length * (CAL.settle + CAL.collect) : mode === 'head' ? HOLD : HAND;
             const el = mode === 'eyes' ? S.i * (CAL.settle + CAL.collect) + S.it : S.t;
-            return { phase: S.done ? 'done' : S.fail ? 'fail' : 'scan', p: S.done ? 1 : clamp(el / tot, 0, 0.999), need: S.done ? '' : S.need, seen: S.seen,
+            /* left: the seconds still to go (the timer on the lock-in), counted only while you are seen */
+            return { phase: S.done ? 'done' : S.fail ? 'fail' : 'scan', p: S.done ? 1 : clamp(el / tot, 0, 0.999), left: S.done ? 0 : Math.max(0, tot - el), tot, need: S.done ? '' : S.need, seen: S.seen,
                 dot: mode === 'eyes' && !S.done ? dots[Math.min(S.i, dots.length - 1)].slice() : null, i: S.i, dp: mode === 'eyes' ? clamp(S.it / (CAL.settle + CAL.collect), 0, 1) : 0,
                 done: S.done, fail: S.fail, rest: S.rest, gaze: S.gaze, track: S.track };
         }
@@ -251,7 +255,7 @@
                 S.need = !h ? 'see' : good ? '' : mode === 'hand' ? 'open' : 'point';
                 if (!good) { miss(dt); return res(); }
                 S.miss = 0; add(handM(h, mode)); S.t += dt; S.track = { cx: h.cx, cy: h.cy, palm: h.palm, side: h.side };
-                if (S.t >= CAL.handHold - 1e-6 && S.n >= 4) { S.rest = mean(); S.done = true; }
+                if (S.t >= HAND - 1e-6 && S.n >= 4) { S.rest = mean(); S.done = true; }
                 return res();
             }
             const okM = !!m && keys.every(k => isFinite(m[k]));
@@ -260,7 +264,7 @@
                 S.need = okM ? '' : 'see';
                 if (!okM) { miss(dt); return res(); }
                 S.miss = 0; add(m); S.t += dt;
-                if (S.t >= CAL.hold - 1e-6 && S.n >= 4) { S.rest = mean(); S.done = true; }
+                if (S.t >= HOLD - 1e-6 && S.n >= 4) { S.rest = mean(); S.done = true; }
                 return res();
             }
             /* the eyes: each dot, a moment to get there (settle), then a moment of looking at it (collect); it waits while no face is seen */
@@ -343,7 +347,12 @@
     /* which camera model a way needs */
     const kindOf = mode => FACE[mode] ? 'face' : 'hand';
 
-    const api = { MODES, GAIN, P, CAL_S, LOST_S, LOST_HAND_S, F, DOTS, CAL, read: { head, eyes, hands, hand: handPose }, hand1, pickHand, handM, fitGaze, gazeAt, calib, shape, create, prefs, blendMap, gain, sens, kindOf };
+    /* 10 Dec 2026: "play" said out loud (the browser's speech recognition hands over what it heard). English "play" works in every
+       language; German "spielen" / "los", Spanish "jugar". A word inside another word never counts ("display", "playa" is Spanish
+       for beach, so Spanish only takes jugar / juega / juguemos). */
+    const PLAY = { en: /(^|[^a-z\u00e0-\u00ff])(play|let's play)($|[^a-z\u00e0-\u00ff])/i, de: /(^|[^a-z\u00e0-\u00ff])(spielen|spiel|los)($|[^a-z\u00e0-\u00ff])/i, es: /(^|[^a-z\u00e0-\u00ff])(jugar|juega|juguemos)($|[^a-z\u00e0-\u00ff])/i };
+    function heard(text, lang) { const t = String(text || '').toLowerCase().trim(); if (!t) return false; const l = PLAY[lang] ? lang : 'en'; return PLAY[l].test(t) || (l !== 'es' && PLAY.en.test(t)) || (l === 'es' && /(^|\s)play($|\s)/.test(t)); }
+    const api = { heard, MODES, GAIN, P, CAL_S, LOST_S, LOST_HAND_S, F, DOTS, CAL, read: { head, eyes, hands, hand: handPose }, hand1, pickHand, handM, fitGaze, gazeAt, calib, shape, create, prefs, blendMap, gain, sens, kindOf };
     if (typeof module === 'object' && module.exports) module.exports = api;
     if (root) root.LowiHandsFreeCore = api;
 })(typeof window !== 'undefined' ? window : null);

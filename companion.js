@@ -303,7 +303,7 @@
         const steps = six ? PT.forms(lvNow, xp, lv => (K.STAGES[lv - 1] || {}).xp || 0, lang()) : C.path(stages() || FALLBACK, m.xp, m.index, g.el, lang());
         const ci = six ? Math.max(0, steps.findIndex(x => x.current)) : C.clampStage(m.index), now = steps[ci] || steps[0], nx = steps[ci + 1] || null;
         const pct = nx ? Math.max(0, Math.min(100, Math.round((xp - now.xp) / Math.max(1, nx.xp - now.xp) * 100))) : 100;
-        const nextTxt = !nx ? L('Her last form. She keeps glowing with you.', 'Ihre letzte Form. Sie leuchtet weiter mit dir.', 'Su \u00faltima forma. Sigue brillando contigo.')
+        const nextTxt = !nx ? L('The last form. Keep glowing together.', 'Die letzte Form. Ihr leuchtet weiter zusammen.', 'Su \u00faltima forma. Sigue brillando contigo.')
             : nx.left > 0 ? (six ? L(nx.left + ' XP to ' + nx.name + ' at level ' + nx.lv, 'Noch ' + nx.left + ' XP bis ' + nx.name + ' bei Level ' + nx.lv, 'Faltan ' + nx.left + ' XP para ' + nx.name + ' en el nivel ' + nx.lv) : L(nx.left + ' XP to ' + nx.name, 'Noch ' + nx.left + ' XP bis ' + nx.name, 'Faltan ' + nx.left + ' XP para ' + nx.name))
                 : L('Ready to grow into ' + nx.name, 'Bereit f\u00fcr ' + nx.name, 'Lista para ' + nx.name);
         const evo = { E: [] };

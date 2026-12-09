@@ -202,6 +202,8 @@
     }
     /* g = the friend's shared look; null = a friend who shares none: the plain current cell (cell-room tints it to their hue) */
     function friendSVG(g, id) {
+        /* 9 Dec 2026 (Emmanuel: "the companions still look like the old design"): every friend is the new body (companion-portrait.js) */
+        try { const P = typeof W !== 'undefined' && W && W.LowiPortrait; if (P && P.svg) { const s = P.svg(g || null, id); if (s) return s; } } catch (e) { }
         try {
             const T = HT(), f = T && T.plantHTML, base = f && f.cell ? (f.cf ? f.original : f) : null, c = T && T.current && T.current();
             if (base && c && c.m) {

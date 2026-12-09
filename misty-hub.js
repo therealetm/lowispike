@@ -143,23 +143,118 @@
         return doorsHtml() + secHtml() + cycleHtml() + advHtml() +
             '<section class="cme-sec ms-sec"><div class="cme-list"><button type="button" class="cme-row ms-row" data-mh="rename"><span class="cme-ico">' + ICO.pen + '</span><span class="cme-tx"><b>' + esc(T('Rename ' + name(), name() + ' umbenennen', 'Cambiar el nombre de ' + name())) + '</b></span><svg class="cme-chev" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button></div></section>';
     }
+    /* ---------- 9 Dec 2026: her page, rebuilt (Emmanuel: "The Misty interface ... where it says World Wild, I'm drifting along with
+       you, talk to Misty, all of it doesn't make sense. Completely update that based on all the new logic ... History, today, Misty,
+       all of it is weird"). One clear page in today's dark glass style (lowi-design.css), top to bottom:
+       - her picture (the new body: companion-portrait.js), her name (pen: rename), her level and how far to the next one;
+       - Now: what she is doing right now, in plain words (her aquarium: jelly-home.js / jelly-things.js);
+       - one button: Say something (her talk field at the top of Home, jelly-talk.js; the AI chat only where she has no aquarium);
+       - Her things: her pearl, her music shell (jelly-things.js), her garden (jelly-garden.js: its Home bubble moved here, Emmanuel:
+         "the main interface always stays the same with the bubbles, so that planting a seed thing needs to go ... inside of the
+         companion interface"), her letters (letters on stone: a row that says when they come, until that feature is live);
+       - Her look: her forms (companion.js), the aura shop and her levels (opened in place, as before), rename;
+       - Today with you, in plain words (misty-sheet-core.js numbers), and earlier days (misty-history.js) one tap away;
+       - her place on the board (the rank pill), at night Say goodnight.
+       Gone: the Today / History / {name} tabs, "I'm drifting along with you", the World glow rows, Adventure unlocks ("three taps on
+       the controller": that controller is gone). Nothing here pays XP. ---------- */
+    const ICO2 = {
+        talk: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a7.5 7.5 0 0 1-11 6.6L4 20l1.4-4.6A7.5 7.5 0 1 1 20 12z"/></svg>',
+        pearl: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle cx="9.8" cy="9.6" r="1.6"/></svg>',
+        shell: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16c0-6 3.6-10 8-10s8 4 8 10z"/><path d="M12 6v10M8 7.6 9.6 16M16 7.6 14.4 16M4 16h16l-2 3H6z"/></svg>',
+        garden: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-8"/><path d="M12 13c-4 0-6-2.5-6-6 3.5 0 6 2 6 6zM12 15c0-3.5 2.5-6 6-6 0 3.5-2 6-6 6z"/><path d="M5 21h14"/></svg>',
+        letter: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7.5c0-1.4 1-2.5 2.4-2.5h9.2C18 5 19 6.1 19 7.5v9c0 1.4-1 2.5-2.4 2.5H7.4C6 19 5 17.9 5 16.5z"/><path d="M8 9.5h8M8 12.5h8M8 15.5h5"/></svg>',
+        forms: ICO.forms, aura: ICO.glow, grow: ICO.trip, pen: ICO.pen, day: ICO.sun,
+        chev: '<svg class="ld-chev" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>'
+    };
+    function jstate(api) { try { const A = W[api]; return A && A.state ? A.state() : null; } catch (e) { return null; } }
+    /* what she is doing right now, in plain words */
+    function nowLine() {
+        const n = name(), J = jstate('LowiJellyHome'), Th = jstate('LowiJellyThings');
+        if (D.documentElement.classList.contains('lr-on')) return T(n + ' is out on a stream ride', n + ' ist auf einer Stromfahrt', n + ' está en un paseo por la corriente');
+        if (isNight()) return saidGoodnight() ? T(n + ' is asleep in her water. See you in the morning.', n + ' schläft in ihrem Wasser. Bis morgen früh.', n + ' duerme en su agua. Hasta mañana.') : T(n + ' is getting sleepy', n + ' wird müde', n + ' tiene sueño');
+        if (J && J.nap) return T(n + ' is taking a little nap', n + ' macht ein kleines Nickerchen', n + ' toma una siestecita');
+        const act = Th && Th.act;
+        const ACTS = { dance: ['dancing', 'tanzt', 'está bailando'], sing: ['singing', 'singt', 'está cantando'], bring: ['bringing her pearl', 'bringt ihre Perle', 'trae su perla'], sleep: ['taking a nap', 'macht ein Nickerchen', 'toma una siesta'] };
+        if (act && ACTS[act]) { const w = ACTS[act]; return T(n + ' is ' + w[0], n + ' ' + w[1], n + ' ' + w[2]); }
+        if (J && J.play) return T(n + ' is playing with her pearl', n + ' spielt mit ihrer Perle', n + ' juega con su perla');
+        if (J && J.food) return T(n + ' is catching her food', n + ' fängt ihr Futter', n + ' atrapa su comida');
+        if (J && J.on) return T(n + ' is swimming around her home', n + ' schwimmt in ihrem Zuhause herum', n + ' nada por su casa');
+        return T(n + ' is resting in her bubble', n + ' ruht in ihrer Blase', n + ' descansa en su burbuja');
+    }
+    function row(k, ico, b, small, end, extra) {
+        /* a row that only tells (a thing that has not come yet, letters before they are live) is not a button and has no arrow */
+        if (/aria-disabled/.test(extra || '')) return '<div class="ld-row mh2-row mh2-info"><span class="ld-row-ico" aria-hidden="true">' + ico + '</span><span class="ld-row-tx"><b>' + esc(b) + '</b>' + (small ? '<small>' + esc(small) + '</small>' : '') + '</span>' + (end ? '<span class="ld-row-end">' + esc(end) + '</span>' : '') + '</div>';
+        return '<button type="button" class="ld-row mh2-row" data-mh="' + k + '"' + (extra || '') + '><span class="ld-row-ico" aria-hidden="true">' + ico + '</span>' +
+            '<span class="ld-row-tx"><b>' + esc(b) + '</b>' + (small ? '<small>' + esc(small) + '</small>' : '') + '</span>' +
+            (end ? '<span class="ld-row-end">' + esc(end) + '</span>' : '') + ICO2.chev + '</button>';
+    }
+    function thingsHtml() {
+        const n = name(), Th = jstate('LowiJellyThings'), G = jstate('LowiJellyGarden');
+        const pearl = !!(Th && (Th.got || Th.met)), shell = !!(Th && Th.shell && (Th.shell.got || Th.shell.here || Th.shell.met));
+        let h = '';
+        h += row('thing', ICO2.pearl, T('Her pearl', 'Ihre Perle', 'Su perla'), pearl ? T('A pearl of light she plays with. Flick it, she brings it back.', 'Eine Lichtperle zum Spielen. Schnipp sie weg, sie holt sie zurück.', 'Una perla de luz para jugar. Lánzala y ella te la trae.') : T('It comes to her home on her first day.', 'Sie kommt am ersten Tag zu ihr nach Hause.', 'Llega a su casa el primer día.'), '', pearl ? ' data-thing="pearl"' : ' aria-disabled="true"');
+        h += row('thing', ICO2.shell, T('Her music shell', 'Ihre Musikmuschel', 'Su concha musical'), shell ? T('It rings a note when she or you touch it.', 'Sie klingt, wenn sie oder du sie berührst.', 'Suena una nota cuando ella o tú la tocan.') : T('It comes on a day you do something healthy.', 'Sie kommt an einem Tag, an dem du etwas Gesundes tust.', 'Llega el día que hagas algo saludable.'), '', shell ? ' data-thing="shell"' : ' aria-disabled="true"');
+        if (W.LowiJellyGarden) {
+            const plants = G && G.plants ? G.plants.length : 0, beams = G && G.balance != null ? G.balance : 0;
+            h += row('garden', ICO2.garden, T('Her garden', 'Ihr Garten', 'Su jardín'), plants ? T(plants + (plants === 1 ? ' plant' : ' plants') + ' in her home. Plant more with your sunbeams.', plants + (plants === 1 ? ' Pflanze' : ' Pflanzen') + ' bei ihr. Pflanz mehr mit deinen Sonnenstrahlen.', plants + (plants === 1 ? ' planta' : ' plantas') + ' en su casa. Planta más con tus rayos de sol.') : T('Plant cell flowers in her home with your sunbeams.', 'Pflanz Zellblumen bei ihr, mit deinen Sonnenstrahlen.', 'Planta flores de célula en su casa con tus rayos de sol.'), '\u2600\uFE0E ' + beams, ' aria-label="' + esc(T('Her garden: ' + beams + ' sunbeams to spend', 'Ihr Garten: ' + beams + ' Sonnenstrahlen zum Ausgeben', 'Su jardín: ' + beams + ' rayos de sol para gastar')) + '"');
+        }
+        const Lt = W.LowiLetters, live = !!(Lt && typeof Lt.open === 'function');
+        h += row('letters', ICO2.letter, T('Letters', 'Briefe', 'Cartas'), live ? T('Letters on stone from friends. Keep them in her home.', 'Briefe auf Stein von Freunden. Bewahr sie bei ihr auf.', 'Cartas en piedra de amigos. Guárdalas en su casa.') : T('Soon: friends send her letters on stone. They take a while to arrive.', 'Bald: Freunde schicken ihr Briefe auf Stein. Sie brauchen eine Weile.', 'Pronto: tus amigos le mandan cartas en piedra. Tardan un poco en llegar.'), live ? '' : T('Soon', 'Bald', 'Pronto'), live ? '' : ' aria-disabled="true"');
+        return '<p class="ld-label mh2-lab">' + esc(T('Her things', 'Ihre Sachen', 'Sus cosas')) + '</p><div class="ld-list mh2-list">' + h + '</div>';
+    }
+    function lookHtml() {
+        const n = name(), rows = [];
+        if (W.LowiCompanion && W.LowiCompanion.open) rows.push(row('door', ICO2.forms, T('Her look', 'Ihr Aussehen', 'Su aspecto'), T('Her forms and how she grows into the next one', 'Ihre Formen und wie sie in die nächste wächst', 'Sus formas y cómo crece a la siguiente'), '', ' data-door="look"'));
+        rows.push(row('door', ICO2.aura, T('Aura shop', 'Aura-Shop', 'Tienda de auras'), T('A glow around her, paid with XP', 'Ein Leuchten um sie, bezahlt mit XP', 'Un brillo a su alrededor, pagado con XP'), '', ' data-door="aura" aria-expanded="' + (sec === 'aura') + '" aria-controls="mhSec"'));
+        rows.push(row('door', ICO2.grow, T('Levels', 'Level', 'Niveles'), T('What every level gives her', 'Was ihr jedes Level bringt', 'Lo que le da cada nivel'), '', ' data-door="grow" aria-expanded="' + (sec === 'grow') + '" aria-controls="mhSec"'));
+        rows.push(row('rename', ICO2.pen, T('Rename ' + n, n + ' umbenennen', 'Cambiar el nombre de ' + n), '', ''));
+        return '<p class="ld-label mh2-lab">' + esc(T('Her look', 'Ihr Aussehen', 'Su aspecto')) + '</p><div class="ld-list mh2-list">' + rows.join('') + '</div>' + (sec === 'aura' || sec === 'grow' ? secHtml() : '');
+    }
+    /* today, in plain words: what you did and what it gave her */
+    function dayWords() {
+        let d = null; try { const M = W.LowiMistySheet; d = M && M.data ? M.data(dayKey()) : null; } catch (e) { d = null; }
+        const out = [];
+        if (d) {
+            const m = (d.meals || []).length, w = +d.water || 0, mv = Math.round(+d.moveMin || 0), xp = Math.round(+d.xp || 0);
+            if (m) out.push(T('You logged ' + m + (m === 1 ? ' meal' : ' meals'), 'Du hast ' + m + (m === 1 ? ' Mahlzeit' : ' Mahlzeiten') + ' eingetragen', 'Registraste ' + m + (m === 1 ? ' comida' : ' comidas')));
+            if (w) out.push(T(w + (w === 1 ? ' cup' : ' cups') + ' of water', w + ' Sips Wasser', w + (w === 1 ? ' vaso' : ' vasos') + ' de agua'));
+            if (mv) out.push(T(mv + ' min of Move', mv + ' Min. Move', mv + ' min de Move'));
+            if (xp > 0) out.push(T('She got ' + xp + ' XP from it', 'Sie hat ' + xp + ' XP davon bekommen', 'Ella ganó ' + xp + ' XP con eso'));
+        }
+        return out;
+    }
+    function todayHtml2() {
+        const words = dayWords();
+        const body = words.length ? '<ul class="mh2-day">' + words.map(w => '<li>' + esc(w) + '</li>').join('') + '</ul>' :
+            '<p class="ld-sub mh2-empty">' + esc(T('Nothing logged yet today. A meal, a cup of water or a Move makes her stronger.', 'Heute noch nichts eingetragen. Eine Mahlzeit, ein Sip Wasser oder ein Move machen sie stärker.', 'Hoy aún nada registrado. Una comida, un vaso de agua o un Move la hacen más fuerte.')) + '</p>';
+        return '<p class="ld-label mh2-lab">' + esc(T('Today with you', 'Heute mit dir', 'Hoy contigo')) + '</p><section class="ld-card ld-card--flat mh2-today">' + body + '</section>' +
+            '<div class="ld-list mh2-list">' + row('hist', ICO2.day, T('Earlier days', 'Frühere Tage', 'Días anteriores'), T('Yesterday, this week, this month, this year', 'Gestern, diese Woche, dieser Monat, dieses Jahr', 'Ayer, esta semana, este mes, este año'), '', ' aria-expanded="' + (sec === 'hist') + '"') + '</div>' +
+            (sec === 'hist' ? '<section class="mh-sec mh2-hist" id="mhSec"><div class="mh-body">' + historyTab() + '</div></section>' : '');
+    }
+    function portrait() {
+        try { const P = W.LowiPortrait; if (P && P.own) return P.own('mhbig', { cls: 'mh2-port' }); } catch (e) { }
+        return art();
+    }
     function html(sayOverride) {
-        const xp = xpNow(), s = stageOf(xp), a = aura(), v = cell(), st = status();
-        const say = sayOverride || line(v);
-        if (sec) tab = 'misty';
-        const body = tab === 'history' ? historyTab() : tab === 'misty' ? companionTab() : todayTab(xp, s);
-        return '<div class="mh cme cme-in" id="mistyHub" data-noi18n data-tab="' + tab + '" style="--a:' + esc(a.a) + ';--b:' + esc(a.b) + '">' +
-            '<header class="mh-head cme-head">' +
-                '<div class="mh-art"><span class="mh-glow" aria-hidden="true"></span>' + art() + fx() + '</div>' +
-                '<div class="mh-id"><div class="mh-name"><h2>' + esc(name()) + '</h2></div>' +
-                    (s ? '<p class="mh-lv">' + esc(T('Level ', 'Level ', 'Nivel ') + s.level + ' \u00b7 ' + s.name) + '</p>' : '') +
-                    '<p class="mh-st"><b>' + esc(st.title) + '</b>' + (st.sub ? '<span>' + esc(st.sub) + '</span>' : '') + '</p>' +
-                '</div>' +
-                rankHtml() +
+        const xp = xpNow(), s = stageOf(xp), a = aura(), n = name();
+        const say = sayOverride || '';
+        const pct = s ? Math.round(s.pct * 100) : 0;
+        const talkLabel = T('Say something to ' + n, 'Sag ' + n + ' etwas', 'Dile algo a ' + n);
+        return '<div class="mh mh2 cme cme-in" id="mistyHub" data-noi18n data-sec="' + esc(sec) + '" style="--a:' + esc(a.a) + ';--b:' + esc(a.b) + '">' +
+            '<header class="mh2-hero">' +
+                '<div class="mh2-art"><span class="mh-glow" aria-hidden="true"></span>' + portrait() + fx() + '</div>' +
+                '<div class="mh-name"><h2 class="ld-display">' + esc(n) + '</h2></div>' +
+                (s ? '<p class="mh2-lv">' + esc(T('Level ', 'Level ', 'Nivel ') + s.level + ' · ' + s.name) + '</p>' +
+                    '<div class="ld-progress mh2-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '" aria-label="' + esc(T('Progress to the next level', 'Fortschritt zum nächsten Level', 'Progreso al siguiente nivel')) + '"><i style="--ld-p:' + pct + '%"></i></div>' +
+                    '<p class="ld-cap mh2-next">' + esc(s.next ? T(s.left + ' XP to level ' + (s.level + 1) + ', ' + s.next, 'Noch ' + s.left + ' XP bis Level ' + (s.level + 1) + ', ' + s.next, 'Faltan ' + s.left + ' XP para el nivel ' + (s.level + 1) + ', ' + s.next) : T('Top level reached', 'Höchstes Level erreicht', 'Nivel máximo alcanzado')) + '</p>' : '') +
             '</header>' +
-            (say ? '<p class="mh-say" role="status" aria-live="polite">' + esc(say) + '</p>' : '<p class="mh-say" role="status" aria-live="polite" hidden></p>') +
-            talkBtn() + tabsHtml() +
-            '<div class="mh-body" role="tabpanel">' + body + '</div>' +
+            '<section class="ld-card ld-card--hero mh2-now" aria-label="' + esc(T('Now', 'Jetzt', 'Ahora')) + '"><span class="ld-label">' + esc(T('Now', 'Jetzt', 'Ahora')) + '</span><p class="mh2-nowtx">' + esc(nowLine()) + '</p>' +
+                (say ? '<p class="mh-say mh2-say" role="status" aria-live="polite">' + esc(say) + '</p>' : '<p class="mh-say mh2-say" role="status" aria-live="polite" hidden></p>') + '</section>' +
+            '<button type="button" class="ld-btn ld-btn--primary ld-btn--block ld-btn--lg mh2-talk" data-mh="talk">' + ICO2.talk + '<span>' + esc(talkLabel) + '</span></button>' +
+            goodnightHtml() +
+            thingsHtml() + lookHtml() + todayHtml2() +
+            (rankHtml() ? '<p class="ld-label mh2-lab">' + esc(T('Her place', 'Ihr Platz', 'Su puesto')) + '</p><div class="mh2-rank">' + rankHtml() + '</div>' : '') +
+            cycleHtml() +
         '</div>';
     }
     /* Oct 17: Misty's energy scale and her way back (misty-scale.js), right under her words */
@@ -265,6 +360,14 @@
         if (W.LowiR2 && W.LowiR2.keepFocus) W.LowiR2.keepFocus(ex, t.firstChild); else ex.replaceWith(t.firstChild);
     }
     function close() { const ex = sheet(); const ov = ex && ex.closest('.r2-ov'); try { if (ov && W.LowiR2 && W.LowiR2.close) W.LowiR2.close(ov); else if (ov) ov.remove(); } catch (e) { ov && ov.remove(); } }
+    /* 9 Dec 2026: talking is her talk field at the top of Home (jelly-talk.js); the AI chat only where she has no aquarium */
+    function talk() {
+        const J = jstate('LowiJellyHome');
+        if (W.LowiJellyTalk && W.LowiJellyTalk.open && J && J.on) { try { W.LowiJellyTalk.open(); return; } catch (x) { console.error(x); } }
+        try { W.LowiAsk && W.LowiAsk.open({}); } catch (x) { console.error(x); }
+    }
+    /* planting from her garden page happens at Home: her page steps aside with the garden page */
+    D.addEventListener('click', e => { const b = e.target && e.target.closest && e.target.closest('#jgPage [data-jg="plant"]'); if (b && !b.disabled && sheet()) close(); }, true);
     function goodnight() {
         try { localStorage.setItem(GN_KEY, nightKey()); } catch (e) { }
         try { W.dispatchEvent(new CustomEvent('lowi:goodnight', { detail: { night: nightKey() } })); } catch (e) { }
@@ -285,7 +388,11 @@
         else if (k === 'forms') door('look');
         else if (k === 'glow') openSec('aura');
         else if (k === 'rename') renameOpen();
-        else if (k === 'talk') { close(); setTimeout(() => { try { W.LowiAsk && W.LowiAsk.open({}); } catch (x) { console.error(x); } }, 360); }
+        else if (k === 'talk') { close(); setTimeout(talk, 360); }
+        else if (k === 'garden') { try { W.LowiJellyGarden && W.LowiJellyGarden.open(); } catch (x) { console.error(x); } }
+        else if (k === 'letters') { try { W.LowiLetters && W.LowiLetters.open && W.LowiLetters.open(); } catch (x) { console.error(x); } }
+        else if (k === 'thing') { close(); }   /* she is right there at Home with it */
+        else if (k === 'hist') { sec = sec === 'hist' ? '' : 'hist'; repaint(); if (sec) setTimeout(() => { const el = q('#mhSec'); if (el) try { el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (x) { } }, 60); }
         else if (k === 'you') { close(); setTimeout(() => { try { W.LowiNutriStats && W.LowiNutriStats.open && W.LowiNutriStats.open(); } catch (x) { console.error(x); } }, 360); }
         else if (k === 'cycle') { try { W.LowiCycleWorld && W.LowiCycleWorld.hubOpen && W.LowiCycleWorld.hubOpen(); } catch (x) { } }
         else if (k.indexOf('t-') === 0 && TODAY_ACT[k.slice(2)]) { const go = TODAY_ACT[k.slice(2)]; close(); setTimeout(() => { try { go(); } catch (x) { console.error(x); } }, 360); }
@@ -616,7 +723,9 @@
     function face(x, slot) {
         if (!x) return '';
         const g = genomeOf(x.p); let s = '';
-        if (g) { try { s = CC().miniSVG(g, 'mhrk' + slot); } catch (e) { s = ''; } }
+        /* 9 Dec 2026: the new body for everyone (companion-portrait.js), yours as on Home */
+        try { const P = W.LowiPortrait; if (P && P.svg) s = x.p.me && P.own ? P.own('mhrk' + slot, { level: x.lv }) : P.svg(g, 'mhrk' + slot, { level: x.lv }); } catch (e) { s = ''; }
+        if (!s && g) { try { s = CC().miniSVG(g, 'mhrk' + slot); } catch (e) { s = ''; } }
         return '<span class="mh-rk-f ' + slot + (s ? '' : ' hid') + '" aria-hidden="true">' + (s || '<i></i>') + '</span>';
     }
     async function fetchLooks(uids) {

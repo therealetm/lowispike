@@ -161,10 +161,19 @@
            own name, plus the level. A companion whose owner never shared a name still shows its form here, once, as its name. */
         return g.nm ? { g, name: g.nm, form, named: true } : { g, name: form, form: '', named: false };
     }
-    function art(c, key, big) {
-        if (!c || !c.g) return '<span class="rk-orb rk-hid" aria-hidden="true"><i></i></span>';
+    function art(c, key, big, lv) {
+        /* 9 Dec 2026 (Emmanuel: "the companions still look like the old design ... check if everyone got a companion update"): every
+           companion on the board is the new body (companion-portrait.js), drawn for the level it shows; yours is yours. Someone who
+           shares no look gets the same body in calm default colours instead of a grey ball. */
+        const P = W.LowiPortrait;
+        if (!c || !c.g) {
+            if (c && c.me && P && P.own) { try { return '<span class="rk-orb" aria-hidden="true">' + P.own(key, { level: lv }) + '</span>'; } catch (e) { } }
+            let h = ''; try { h = P && P.svg ? P.svg(null, key, { level: lv }) : ''; } catch (e) { h = ''; }
+            return '<span class="rk-orb rk-hid' + (h ? ' rk-hid-lp' : '') + '" aria-hidden="true">' + (h || '<i></i>') + '</span>';
+        }
         let s = '';
-        try { s = big && LC() && LC().friendSVG ? LC().friendSVG(c.g, key) : CC().miniSVG(c.g, key); } catch (e) { s = ''; }
+        try { if (P && P.svg) s = c.me && P.own ? P.own(key, { level: lv }) : P.svg(c.g, key, { level: lv }); } catch (e) { s = ''; }
+        if (!s) try { s = big && LC() && LC().friendSVG ? LC().friendSVG(c.g, key) : CC().miniSVG(c.g, key); } catch (e) { s = ''; }
         if (!s) { try { s = CC().miniSVG(c.g, key); } catch (e) { } }
         return '<span class="rk-orb" aria-hidden="true">' + s + '</span>';
     }
@@ -222,13 +231,13 @@
         const c = companion(x.p, x.lv), d = mv[idOf(x.p)];
         return '<button type="button" class="rk-pod-i rk-p' + x.rank + (x.p.me ? ' me' : '') + '"' + attrs(x, c, d) + '>' +
             (x.rank === 1 ? '<span class="rk-crown" aria-hidden="true">' + ico('crown', '', 'rk-crown-i', '\u265b') + '</span>' : '') +
-            '<span class="rk-pod-art">' + art(c, 'rkp' + slot, true) + mvHTML(d) + '</span>' +
+            '<span class="rk-pod-art">' + art(c, 'rkp' + slot, true, x.lv) + mvHTML(d) + '</span>' +
             '<b class="rk-cn">' + esc(c ? c.name : tr('hidden')) + '</b>' + ownerLine(x.p, x.lv, c) + ptsHTML(x) +
             '<span class="rk-step" aria-hidden="true"><b class="rk-medal m' + x.rank + '">' + x.rank + '</b></span></button>';
     }
     function rowHTML(x, i, mv) {
         const c = companion(x.p, x.lv), d = mv[idOf(x.p)];
-        return '<li><button type="button" class="rk-row' + (x.p.me ? ' me' : '') + '"' + attrs(x, c, d) + '><span class="rk-n"><b class="num">' + x.rank + '</b>' + mvHTML(d) + '</span>' + art(c, 'rkl' + i, false) +
+        return '<li><button type="button" class="rk-row' + (x.p.me ? ' me' : '') + '"' + attrs(x, c, d) + '><span class="rk-n"><b class="num">' + x.rank + '</b>' + mvHTML(d) + '</span>' + art(c, 'rkl' + i, false, x.lv) +
             '<span class="rk-who"><b class="rk-cn">' + esc(c ? c.name : tr('hidden')) + '</b>' + ownerLine(x.p, x.lv, c) + '</span>' + ptsHTML(x) + '</button></li>';
     }
     /* your level and how far to the next one, for the ring around the level number */
@@ -242,7 +251,7 @@
             '<small class="rk-own"><span class="rk-lv num">' + esc(tr('lv', { n: lv })) + '</span>' + (shared() ? (myName(self) ? '<span class="rk-ownr">' + esc(myName(self)) + '</span>' : '') : '<span class="rk-ownr">' + ico('eye', '', 'rk-eye', '') + esc(tr('hiddenMe')) + '</span>') + '</small>';
         return '<button type="button" class="rk-me' + (x ? '' : ' off') + '" data-rk="ladder" data-me="1" data-key="_me" aria-haspopup="dialog" aria-label="' + esc(tr('yourPlace') + ', ' + (x ? '#' + x.rank + ', ' + score(x) + ' ' + unitLong() : tr('notYet')) + ', ' + (c ? c.name : (typeof window !== 'undefined' && window.LowiDefaultName ? window.LowiDefaultName() : 'Misty')) + ', ' + tr('lv', { n: lv }) + (d ? ', ' + tr(d > 0 ? 'up' : 'down', { n: Math.abs(d) }) : '') + ', ' + tr('levels')) + '" data-who="' + esc(self.n || '') + '">' +
             '<span class="rk-me-rk"><b class="num">' + (x ? '#' + x.rank : '\u2013') + '</b>' + mvHTML(d) + '</span>' +
-            '<span class="rk-me-art">' + art(c, 'rkme', false) + ring + '</span>' +
+            '<span class="rk-me-art">' + art(c, 'rkme', false, lv) + ring + '</span>' +
             '<span class="rk-who"><b class="rk-cn">' + esc(c ? c.name : (typeof window !== 'undefined' && window.LowiDefaultName ? window.LowiDefaultName() : 'Misty')) + '</b>' + sub + '</span>' +
             (x ? ptsHTML(x) : '') + '<span class="rk-me-go" aria-hidden="true">' + ico('chevron', '', 'rk-chev', '\u203a') + '</span></button>';
     }
@@ -298,7 +307,7 @@
         const next = d.next == null ? '<p class="rk-lad-next">' + esc(tr('ladMax')) + '</p>' :
             '<p class="rk-lad-next">' + esc(tr('ladNext', { x: K.fmt(d.toNext, lang()), n: d.my + 1 })) + '</p>';
         const lo = d.my > 1 ? d.steps[d.my - 1].xp : 0, prog = d.next == null ? 1 : Math.max(0, Math.min(1, (d.xp - lo) / Math.max(1, d.next - lo)));
-        let h = '<div class="rk-lad-h">' + art(c, 'rklad', true) +
+        let h = '<div class="rk-lad-h">' + art(c, 'rklad', true, d.my) +
             '<div class="rk-lad-hw"><b class="rk-lad-cn">' + esc(c ? c.name : (typeof window !== 'undefined' && window.LowiDefaultName ? window.LowiDefaultName() : 'Misty')) + '</b><span class="rk-lad-lv">' + esc(tr('ladLv', { n: d.my })) + '</span>' + next +
             '<span class="rk-lad-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(prog * 100) + '"><i style="width:' + (prog * 100).toFixed(1) + '%"></i></span></div>' +
             '<button type="button" class="rk-lad-x" data-lad="close" aria-label="' + esc(tr('close')) + '">\u00d7</button></div>';
@@ -463,7 +472,7 @@
         const them = list.find(x => K.same(x.p, who)) || null, tp = them ? them.p : (ppl.find(p => K.same(p, who)) || Object.assign({ n: '' }, who));
         const self = ppl.find(p => p && p.me) || { me: true, n: '' }, lvM = me ? me.lv : K.level(self), lvT = them ? them.lv : K.level(tp), cM = companion(self, lvM), cT = companion(tp, lvT);
         const nm = nameOf(tp), aM = K.across(ppl, now, mc, self), aT = K.across(ppl, now, mc, tp), sp = K.span(k, now);
-        const side = (c, key, owner, lv, cls) => '<div class="rk-vs-s ' + cls + '">' + art(c, key, true) + '<b class="rk-cn">' + esc(c ? c.name : tr('hidden')) + '</b>' +
+        const side = (c, key, owner, lv, cls) => '<div class="rk-vs-s ' + cls + '">' + art(c, key, true, lv) + '<b class="rk-cn">' + esc(c ? c.name : tr('hidden')) + '</b>' +
             '<small class="rk-own"><span class="rk-lv num">' + esc(tr('lv', { n: lv })) + '</span><span class="rk-ownr">' + esc(owner) + '</span></small></div>';
         let h = '<div class="rk-vs-h">' + side(cM, 'rkcm', myName(self) || tr('you'), lvM, 'me') + '<b class="rk-vs-b" aria-hidden="true">' + esc(tr('vs')) + '</b>' + side(cT, 'rkct', nm, lvT, 'them') +
             '<button type="button" class="rk-lad-x" data-cmp="close" aria-label="' + esc(tr('close')) + '">\u00d7</button></div>';

@@ -518,9 +518,14 @@
             '@media (prefers-reduced-motion: reduce){#whHud > .jg-bub,#jgBar button{transition:none}}';
         D.head.appendChild(st);
     }
+    /* 9 Dec 2026 (Emmanuel: "I don't like that there's another bubble there. The main interface always stays the same with the bubbles,
+       so that planting a seed thing needs to go ... inside of the companion interface"): no garden bubble on Home any more. Her page
+       (misty-hub.js, "Her garden") opens this page; GARDEN_BUBBLE turns the old bubble back on with one line. */
+    const GARDEN_BUBBLE = false;
     function bubble() {
         const hud = D.getElementById('whHud'); if (!hud) return false;
         let b = hud.querySelector('.jg-bub');
+        if (!GARDEN_BUBBLE) { if (b) b.remove(); return true; }
         if (!b) { css(); b = D.createElement('button'); b.type = 'button'; b.className = 'jg-bub'; b.setAttribute('data-hb', 'garden'); b.innerHTML = ICO; b.addEventListener('click', () => openPage()); hud.appendChild(b); }
         const l = t('bub'); if (b.getAttribute('aria-label') !== l) b.setAttribute('aria-label', l);
         const away = night(); if (b.hidden !== away) b.hidden = away;   /* not at night: her home sleeps */
@@ -646,7 +651,7 @@
         });
         return true;
     }
-    function closePage() { const pg = S.page; if (!pg) return; S.page = null; try { pg.root.remove(); } catch (e) { } try { const b = D.querySelector('#whHud .jg-bub'); b && b.focus({ preventScroll: true }); } catch (e) { } }
+    function closePage() { const pg = S.page; if (!pg) return; S.page = null; try { pg.root.remove(); } catch (e) { } try { const b = D.querySelector('#mistyHub [data-mh="garden"]') || D.querySelector('#whHud .jg-bub'); b && b.focus({ preventScroll: true }); } catch (e) { } }
     D.addEventListener('keydown', ev => {
         if (ev.key === 'Escape') { if (S.page) { closePage(); ev.stopPropagation(); } else if (S.mode) setMode(false); return; }
         if (ev.metaKey || ev.ctrlKey || ev.altKey || !(ev.key === 'g' || ev.key === 'G')) return; const tg = ev.target; if (tg && /INPUT|TEXTAREA|SELECT/.test(tg.tagName)) return;

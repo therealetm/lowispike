@@ -28,23 +28,28 @@
     function formForStage(st) { const s = Math.max(0, Math.min(9, +st | 0)); return s === 9 ? 5 : Math.min(4, Math.floor(s / 2)); }
     function hueFor(sign) { const h = HUE[String(sign || '').toLowerCase()]; return typeof h === 'number' ? h : 0; }
     /* the art box inside a viewBox: centred, a little low, scaled by form */
-    function box(vb, f) {
-        const k = SCALE[f], a = ART[FORMS[f][0]], vw = vb[2], vh = vb[3];
+    function box(vb, f, dims) {
+        const k = SCALE[f], a = dims || ART[FORMS[f][0]], vw = vb[2], vh = vb[3];
         const s = Math.min(vw * 0.98 / a[0], vh * 0.98 / a[1]) * k, w = a[0] * s, h = a[1] * s;
         return { x: vb[0] + (vw - w) / 2, y: vb[1] + (vh - h) * 0.5, w, h };
     }
-    function svg(open, vb, f, hue, id, dim) {
-        const b = box(vb, f), a = ART[FORMS[f][0]], r = f === 5, cx = b.x + b.w / 2, cy = b.y + b.h * (f >= 2 ? 0.3 : 0.5);
+    /* 9 Dec 2026: once companion-portrait.js has drawn the 3D body of this form and sign, that picture replaces the painting */
+    function svg(open, vb, f, hue, id, dim, sign) {
+        const P = typeof window !== 'undefined' ? window.LowiPortrait : null, pk = P ? P.keyOf(f, String(sign || '').toLowerCase()) : '';
+        let shot = ''; try { shot = P ? P.snap(pk) : ''; if (P && !shot) P.ask(pk); } catch (e) { shot = ''; }
+        const a = shot ? [P.PW, P.PH, shot] : ART[FORMS[f][0]], b = box(vb, f, a), r = f === 5, cx = b.x + b.w / 2, cy = b.y + b.h * (f >= 2 ? 0.3 : 0.5);
         const n = (v) => (+v).toFixed(1);
         let s = open + '<defs><filter id="' + id + 'h" x="-5%" y="-5%" width="110%" height="110%"><feColorMatrix type="hueRotate" values="' + hue + '"/></filter>' +
             '<radialGradient id="' + id + 'g"><stop stop-color="' + (r ? '#ffe7b0' : '#cdb8ff') + '" stop-opacity="' + (r ? '.5' : '.28') + '"/><stop offset="1" stop-color="#cdb8ff" stop-opacity="0"/></radialGradient></defs>' +
             '<ellipse class="cm-glow" cx="' + n(cx) + '" cy="' + n(cy) + '" rx="' + n(b.w * 0.62) + '" ry="' + n(b.w * 0.62) + '" fill="url(#' + id + 'g)"/>';
         if (r) s += '<ellipse class="cm-halo" cx="' + n(cx) + '" cy="' + n(b.y + b.h * 0.02) + '" rx="' + n(b.w * 0.24) + '" ry="' + n(b.w * 0.06) + '" fill="none" stroke="#ffe2a6" stroke-width="' + n(Math.max(1.2, b.w * 0.012)) + '" opacity=".9"/>';
-        s += '<g class="cm-b"' + (dim ? ' opacity=".72"' : '') + '><image href="' + a[2] + '" x="' + n(b.x) + '" y="' + n(b.y) + '" width="' + n(b.w) + '" height="' + n(b.h) + '" filter="url(#' + id + 'h)" preserveAspectRatio="xMidYMid meet"/></g>';
+        s += '<g class="cm-b"' + (dim ? ' opacity=".72"' : '') + '><image' + (pk ? ' data-lp="' + pk + '"' : '') + ' href="' + a[2] + '" x="' + n(b.x) + '" y="' + n(b.y) + '" width="' + n(b.w) + '" height="' + n(b.h) + '"' + (shot ? '' : ' filter="url(#' + id + 'h)"') + ' preserveAspectRatio="xMidYMid meet"/></g>';
         if (r || f >= 3) { for (let i = 0; i < (r ? 14 : 6); i++) { const t = i * 2.39996, q = 0.35 + (i * 0.37 % 1) * 0.6; s += '<circle class="cm-sp" cx="' + n(cx + Math.cos(t) * b.w * 0.55 * q) + '" cy="' + n(b.y + b.h * 0.45 + Math.sin(t) * b.h * 0.45 * q) + '" r="' + n(0.8 + (i % 3) * 0.5) + '" fill="' + (r ? '#ffe9b8' : '#e6dcff') + '" opacity=".85"/>'; } }
         return s + '</svg>';
     }
-    const core = { formFor, formForStage, hueFor, box, FORMS, HUE, ART_KEYS: Object.keys(ART) };
+    /* 9 Dec 2026: companion-portrait.js paints other people's companions from the same art (art(f) = [w, h, url] of form f) */
+    function art(f) { const k = FORMS[Math.max(0, Math.min(5, f | 0))][0]; return ART[k] ? ART[k].slice() : null; }
+    const core = { formFor, formForStage, hueFor, box, art, FORMS, HUE, ART_KEYS: Object.keys(ART) };
     if (typeof module === 'object' && module.exports) { module.exports = core; return; }
     const W = window, D = document;
     if (W.LowiCellMedusa) return;
@@ -77,7 +82,7 @@
                 const f = opts && opts.cfStage != null ? formForStage(opts.cfStage) : formFor(levelOf(m));
                 const idm = /id="([A-Za-z0-9_-]+?)glow"/.exec(out), id = (idm ? idm[1] : 'cm' + (++uid)) + 'cm';
                 const o = open[0].replace(/class="/, 'class="cm-form cm-f' + (f + 1) + ' ');
-                return svg(o, vb, f, hueFor(sign()), id, !!(m && m.dim));
+                return svg(o, vb, f, hueFor(sign()), id, !!(m && m.dim), sign());
             } catch (e) { return out; }
         };
         Object.keys(prev).forEach(k => { try { fn[k] = prev[k]; } catch (e) { } });

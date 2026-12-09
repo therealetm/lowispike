@@ -257,3 +257,4 @@
 /* Nov 7 2026 (design pass): the small "how it works" chip keeps its look but takes a finger-sized tap */
 .rm-rank .rk-how{position:relative}
 .rm-rank .rk-how::after{content:"";position:absolute;inset:-10px -4px}
+.rk-orb.rk-hid-lp svg{opacity:.82}

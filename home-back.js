@@ -51,5 +51,13 @@
     }
     leave();
   }
+  /* 9 Dec 2026 (Emmanuel's screenshots: the "‹ Home" pill covered a video's check button and the camera's caption line): the Studio has
+     its own round Back at the top left (#back). It is the one way home from there (one step back to the world it came from); no pill. */
+  var sb = studio && D.getElementById('back');
+  if (sb) {
+    sb.style.visibility = 'visible';
+    sb.addEventListener('click', function (e) { e.preventDefault(); e.stopImmediatePropagation(); tap(); }, true);
+    return;
+  }
   W.LowiHomeBack.add(tap);
 })();

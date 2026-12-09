@@ -16,8 +16,11 @@ test('Spoken camera: her face in the rail, off until turned on, only before the 
 
 test('the picture to record can be mirrored (selfie as shown) with the sign label still readable', () => {
   assert.match(CC, /H\.track = function \(to\) \{/);
-  assert.match(CC, /if \(rec\.mir\) \{ x\.save\(\); x\.translate\(w, 0\); x\.scale\(-1, 1\); \}/);
-  assert.ok(CC.indexOf('if (rec.mir) x.restore();') < CC.indexOf('if (H.want && H.lab)'), 'the label is drawn after the mirror is undone');
+  /* 9 Dec 2026 (both formats, one take): the mirror moved into paint(), used by every recorded picture (whole, 9:16, 16:9); the label
+     (badge) is drawn after paint() has undone the mirror */
+  assert.match(CC, /if \(mir\) \{ x\.save\(\); x\.translate\(cw, 0\); x\.scale\(-1, 1\); \}/);
+  assert.match(CC, /paint\(out\.ctx, out\.cv\.width, out\.cv\.height, c, rec\.mir, src\);\s*if \(H\.want && H\.lab\) badge\(/);
+  assert.ok(CC.indexOf('if (mir) x.restore();') > 0, 'the mirror is undone');
 });
 
 test('she keeps out from under the page buttons and inside the screen', () => {

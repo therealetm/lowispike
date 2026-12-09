@@ -100,12 +100,59 @@
         const other = rs && rs.v > 0.5 ? { x: rs.x, y: rs.y } : null;
         return { face, sh, tilt, yaw, seen, other, side: le.x >= re.x ? 1 : -1 };
     }
+    /* a close selfie (9 Dec 2026, Emmanuel's screenshot: his face filled the screen, no shoulders in the picture, and the pose model saw
+       nobody, so she sat small at the edge): the face model (vendor face_landmarker, 478 points, normalized) finds the face alone.
+       234 / 454 are the cheeks (454 the person's left), 1 the nose tip, 10 the top of the forehead, 152 the chin. Same shape as anchors(). */
+    function anchorsFace(lm, w, h) {
+        if (!lm || lm.length < 455) return null;
+        const P = i => lm[i] && isFinite(lm[i].x) && isFinite(lm[i].y) ? { x: lm[i].x * w, y: lm[i].y * h } : null;
+        const lc = P(454), rc = P(234), nose = P(1), top = P(10), chin = P(152);
+        if (!lc || !rc || !nose || !top || !chin) return null;
+        const wid = Math.hypot(lc.x - rc.x, lc.y - rc.y); if (wid < 8) return null;
+        const r = Math.max(18, wid * 0.75), side = lc.x >= rc.x ? 1 : -1;
+        const face = { x: (lc.x + rc.x) / 2, y: (top.y + chin.y) / 2, r };
+        const tilt = Math.atan2(lc.y - rc.y, lc.x - rc.x), yaw = (nose.x - face.x) / (wid / 2);
+        const sh = { x: clamp(lc.x + side * r * 1.5, r * 0.6, w - r * 0.6), y: clamp(face.y + r * 2.3, r * 0.6, h - r * 0.4) };
+        return { face, sh, tilt, yaw, seen: false, other: null, side, close: true };
+    }
+    /* her size: about a third of the face, but never a speck at the edge nor a blob over you: a fifth to under a third of the picture's
+       visible width (9 Dec 2026: she read as a small flat dot in a close selfie) */
+    function sizeFor(r, viewW) { const s = r * 0.6; if (!(viewW > 0)) return s; return clamp(s, viewW * 0.2, viewW * 0.3); }
+    /* the two pictures one recording makes (9 Dec 2026, Emmanuel: "It records TikTok format and YouTube format at the same time"): the
+       largest 9:16 (vertical) and 16:9 (wide) parts of the camera picture (w x h), each centred on the focus point where it can move
+       (fy, fx: 0..1, default the middle), whole even pixels for the video encoders */
+    function crops(w, h, f) {
+        f = f || {}; const ev = n => Math.max(2, Math.floor(n / 2) * 2);
+        const box = (a, fx, fy) => {
+            let cw = w, ch = w / a; if (ch > h) { ch = h; cw = h * a; }
+            cw = ev(cw); ch = ev(ch);
+            const x = clamp(Math.round((fx == null ? 0.5 : fx) * w - cw / 2), 0, w - cw), y = clamp(Math.round((fy == null ? 0.5 : fy) * h - ch / 2), 0, h - ch);
+            return { x, y, w: cw, h: ch };
+        };
+        return { v: box(9 / 16, f.vx, f.vy), h: box(16 / 9, f.hx, f.hy) };
+    }
+    /* what to ask the camera for: its whole picture, never a 9:16 slice of it (that slice was the "zoomed in" picture). 4:3 is the
+       sensor's own shape (the widest view, both formats are cut from it); no aspect ratio is forced. q '720' or '1080' */
+    function camAsk(face, q) {
+        const hi = String(q) !== '720';
+        return { facingMode: face || 'user', width: { ideal: hi ? 1920 : 1280 }, height: { ideal: hi ? 1440 : 960 }, frameRate: { ideal: 30, max: 30 } };
+    }
+    /* the widest the lens goes: the lowest zoom the camera offers (null when it has no zoom control) */
+    function zoomOut(caps) { const z = caps && caps.zoom; return z && isFinite(z.min) ? { advanced: [{ zoom: z.min }] } : null; }
+    /* both formats at once, or the vertical one only: two recorders need a recorder, a canvas stream and a phone with some room */
+    function dualOK(o) {
+        o = o || {};
+        if (!o.recorder || !o.capture) return false;
+        if (o.cores && o.cores < 4) return false;
+        if (o.memory && o.memory < 3) return false;
+        return true;
+    }
     /* when nobody is found: she sits low on the side of the picture (a guess at a shoulder) until someone is */
     function fallback(w, h) { const r = Math.min(w, h) * 0.12; return { face: { x: w * 0.5, y: h * 0.38, r }, sh: { x: w * 0.72, y: h * 0.72 }, tilt: 0, seen: false, other: null, side: 1, none: true }; }
     function smooth(prev, next, dt, rate) {
         if (!prev) return next; if (!next) return prev;
         const k = 1 - Math.exp(-dt * (rate || 8)), m = (a, b) => ({ x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k) });
-        return { face: { x: lerp(prev.face.x, next.face.x, k), y: lerp(prev.face.y, next.face.y, k), r: lerp(prev.face.r, next.face.r, k) }, sh: m(prev.sh, next.sh), tilt: lerp(prev.tilt, next.tilt, k), yaw: lerp(prev.yaw || 0, next.yaw || 0, k), seen: next.seen, other: next.other, side: next.side, none: next.none };
+        return { face: { x: lerp(prev.face.x, next.face.x, k), y: lerp(prev.face.y, next.face.y, k), r: lerp(prev.face.r, next.face.r, k) }, sh: m(prev.sh, next.sh), tilt: lerp(prev.tilt, next.tilt, k), yaw: lerp(prev.yaw || 0, next.yaw || 0, k), seen: next.seen, other: next.other, side: next.side, none: next.none, close: next.close };
     }
     /* listening (owner, 9 Dec 2026: "it knows when you're talking to the camera, but also just like a cat or a dog knows you're talking
        to someone else, and will still make fun of you or disturb you sometimes"): speech while your face is turned to the camera is
@@ -135,7 +182,7 @@
             if (a !== 'show' && a !== 'tidy') S.item = '';
         }
         function target(ctx) {
-            const A = ctx.a, r = A.face.r, f = A.face, sh = A.sh, k = S.d > 0 ? clamp(S.t / S.d, 0, 1) : 1, t = S.t, size0 = r * 0.6;   /* about a third of the face: small enough to sit on a shoulder, big enough to see */
+            const A = ctx.a, r = A.face.r, f = A.face, sh = A.sh, k = S.d > 0 ? clamp(S.t / S.d, 0, 1) : 1, t = S.t, size0 = sizeFor(r, ctx.view ? ctx.view.x1 - ctx.view.x0 : 0);   /* about a third of the face: small enough to sit on a shoulder, big enough to see */
             const perch = { x: sh.x, y: sh.y - size0 * 0.55 + Math.sin(t * 2.2) * r * 0.03, size: size0, lean: -A.tilt * 0.5, speed: 0, sleep: 0 };
             switch (S.act) {
                 case 'nudge': { const s = A.side, bump = Math.max(0, Math.sin(t * 7)) * r * 0.12; return { x: f.x + s * (r * 1.15 - bump), y: f.y + r * 0.35, size: size0 * 0.95, lean: -s * 0.5, speed: 0.2, look: 1 }; }
@@ -155,14 +202,22 @@
            face's oval sideways, then into the part of the picture the screen shows (ctx.view, after the page's cover crop) */
         function keep(g, ctx, faceOnly) {
             if (g.hidden || (!faceOnly && (S.act === 'fly' || S.act === 'back'))) return g;
-            const A = ctx.a, f = A.face, rx = f.r * 1.1 + g.size * 0.45, ry = f.r * 1.45 + g.size * 0.45;
-            const dx = (g.x - f.x) / rx, dy = (g.y - f.y) / ry, d = Math.hypot(dx, dy);
+            /* the face's oval: hair above, the chin closer below (9 Dec 2026: in a close selfie the old round oval left her no place but
+               above the head; the jaw is narrower, so the corner by your chin, on your shoulder, is free) */
+            const A = ctx.a, f = A.face, rx = f.r * 1.1 + g.size * 0.45, ryUp = f.r * 1.45 + g.size * 0.45, ryDn = f.r * 1.05 + g.size * 0.3;
+            const inside = (x, y) => { const ry = y >= f.y ? ryDn : ryUp; return Math.hypot((x - f.x) / rx, (y - f.y) / ry) < 1; };
+            const ry = g.y >= f.y ? ryDn : ryUp, dx = (g.x - f.x) / rx, dy = (g.y - f.y) / ry;
             const v = ctx.view || { x0: 0, x1: ctx.w, y0: 0, y1: ctx.h }, m = g.size * 0.6;
-            if (!A.none && d < 1) {
+            if (!A.none && inside(g.x, g.y)) {
                 const side = Math.abs(dx) > 0.05 ? Math.sign(dx) : A.side, nx = f.x + side * rx * Math.sqrt(Math.max(0, 1 - dy * dy));
+                const cx = side > 0 ? v.x1 - m : v.x0 + m, cy = v.y1 - m * 0.8, ox = side > 0 ? v.x0 + m : v.x1 - m;
                 if (nx - m >= v.x0 && nx + m <= v.x1) g.x = nx;
-                else if (f.y + ry + m <= v.y1) g.y = f.y + ry;          /* a close selfie: no room beside your face, so under your chin */
-                else g.y = Math.max(v.y0 + m * 1.1, f.y - ry);          /* else above your head */
+                else if (f.y + ryDn + m <= v.y1) g.y = f.y + ryDn;      /* a close selfie: no room beside your face, so under your chin */
+                else if (!inside(cx, cy)) { g.x = cx; g.y = cy; }       /* else low in the corner on her side: your shoulder */
+                else if (!inside(ox, cy)) { g.x = ox; g.y = cy; }       /* or the other corner */
+                else if (f.y - ryUp - m >= v.y0) g.y = f.y - ryUp;      /* or above your head, when there is room there */
+                else { g.x = cx; g.y = cy; }                             /* your face fills the picture: low in the corner on her side, where
+                                                                            your shoulder is, never on your eyes or forehead */
             }
             if (!faceOnly) { g.x = clamp(g.x, v.x0 + m, v.x1 - m); g.y = clamp(g.y, v.y0 + m * 1.1, v.y1 - m * 0.8); }
             return g;
@@ -212,7 +267,7 @@
     /* her form from XP when the level table is not loaded (forms arrive at levels 5, 10, 15, 20, 25: world-home-core STAGES) */
     const FORM_XP = [1500, 14000, 33500, 58000, 87500];
     function formOfXp(xp) { xp = +xp || 0; let f = 0; FORM_XP.forEach(x => { if (xp >= x) f++; }); return f; }
-    const core = { facing, heardKind, SIGNS, signOf, formOfXp, FORM_XP, ELEMENT, MODALITY, ACTS, ITEMS, GLYPH, SIGN_NAME, signKey, persona, careOf, anchors, fallback, smooth, brain, energy, pick };
+    const core = { facing, heardKind, SIGNS, signOf, formOfXp, FORM_XP, ELEMENT, MODALITY, ACTS, ITEMS, GLYPH, SIGN_NAME, signKey, persona, careOf, anchors, anchorsFace, sizeFor, crops, camAsk, zoomOut, dualOK, fallback, smooth, brain, energy, pick };
     if (typeof module === 'object' && module.exports) module.exports = core;
     if (root) root.LowiCompanionCamCore = core;
 })(typeof window === 'object' ? window : null);

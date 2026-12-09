@@ -55,3 +55,37 @@ html.ccam-open { overflow: hidden; }
 .ccam-words li.ccam-w-other { color: rgba(235, 235, 245, .72); font-style: italic; }
 .ccam-recording .ccam-tools .ccam-ear { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .ccam-rec i { transition: none; } }
+/* both formats (9 Dec 2026): the screen shows the vertical (9:16) video; the small window shows the wide (16:9) one and slides away
+   to a tab when tapped; the settings are a page inside the camera page (no pop-up) */
+.ccam-pip { position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 66px); z-index: 5; width: 136px; height: 77px; margin-left: -68px; padding: 0; border-radius: 12px; border: 2px solid rgba(255, 255, 255, .85); background: rgba(10, 16, 30, .82); overflow: hidden; box-shadow: 0 6px 18px rgba(0, 0, 0, .45); cursor: pointer; transition: width .3s cubic-bezier(.2, .8, .2, 1), height .3s cubic-bezier(.2, .8, .2, 1), margin-left .3s cubic-bezier(.2, .8, .2, 1); -webkit-tap-highlight-color: transparent; }
+.ccam-pip canvas { display: block; width: 136px; height: 73px; transition: opacity .2s; }
+.ccam-pip span { position: absolute; left: 5px; bottom: 4px; padding: 2px 6px; border-radius: 6px; background: rgba(8, 14, 28, .7); color: #fff; font: 700 11px/1.1 -apple-system, system-ui, sans-serif; }
+/* tapped: it slides shut into a small 16:9 tab; tapped again it slides open */
+.ccam-pip.ccam-pip-off { width: 60px; height: 32px; margin-left: -30px; border-radius: 999px; }
+.ccam-pip.ccam-pip-off canvas { opacity: 0; }
+.ccam-pip.ccam-pip-off span { left: 50%; bottom: 50%; transform: translate(-50%, 50%); background: none; font-size: 12px; }
+.ccam-pipon .ccam-chip { top: calc(env(safe-area-inset-top, 0px) + 152px); }
+.ccam-pipon .ccam-hint { top: calc(env(safe-area-inset-top, 0px) + 152px); }
+.ccam-pipshut .ccam-chip, .ccam-pipshut .ccam-hint { top: calc(env(safe-area-inset-top, 0px) + 108px); }
+.ccam-pip[hidden] { display: none; }
+.ccam-recording .ccam-tools .ccam-gear { visibility: hidden; }
+.ccam-set { position: absolute; inset: 0; z-index: 8; overflow: auto; background: linear-gradient(180deg, #0b1424, #070d18); padding: calc(env(safe-area-inset-top, 0px) + 12px) 18px calc(env(safe-area-inset-bottom, 0px) + 24px); }
+.ccam-set[hidden] { display: none; }
+.ccam-set-top { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
+.ccam-set h2 { margin: 0; font-size: 22px; }
+.ccam-set h3 { margin: 22px 0 10px; font-size: 16px; color: rgba(235, 235, 245, .82); }
+.ccam-opt { display: block; width: 100%; min-height: 60px; margin: 0 0 10px; padding: 10px 16px; border-radius: 16px; text-align: left; border: 1px solid rgba(214, 232, 255, .28); background: rgba(190, 214, 255, .08); color: #fff; font: inherit; cursor: pointer; }
+.ccam-opt b { display: block; font-size: 17px; }
+.ccam-opt small { display: block; margin-top: 3px; font-size: 14px; color: rgba(235, 235, 245, .75); }
+.ccam-opt[aria-pressed="true"] { background: linear-gradient(180deg, #ffffff, #c9e6ff); color: #06243a; border-color: transparent; }
+.ccam-opt[aria-pressed="true"] small { color: #24455e; }
+.ccam-opt:disabled { opacity: .45; }
+.ccam-note { margin: 4px 2px 0; font-size: 14px; color: rgba(235, 235, 245, .78); }
+.ccam-note[hidden], .ccam-which[hidden] { display: none; }
+.ccam-review .ccam-note { text-align: center; margin: 8px 16px 0; }
+.ccam-which { display: flex; gap: 6px; justify-content: center; padding: 10px 16px 0; }
+.ccam-w { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(214, 232, 255, .3); background: rgba(190, 214, 255, .1); color: #fff; font: 700 15px/1 -apple-system, system-ui, sans-serif; cursor: pointer; }
+.ccam-w[aria-pressed="true"] { background: #fff; color: #06243a; border-color: transparent; }
+.ccam-setting .ccam-top, .ccam-setting .ccam-bot, .ccam-setting .ccam-hint, .ccam-setting .ccam-said { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { .ccam-pip, .ccam-pip canvas { transition: none; } }
+.ccam-set h3 { text-transform: none; letter-spacing: 0; }

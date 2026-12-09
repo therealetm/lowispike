@@ -143,3 +143,9 @@ test('back-stack.js loads before the phone\'s Back and is cached', () => {
     assert.ok(a > 0 && b > a);
     assert.ok(read('sw.js').includes('STATIC.push("back-stack.js");'));
 });
+
+test('the door\'s Home pill never covers a control in the app: out of sight under the round Back, no taps (the Studio keeps its own)', () => {
+    const css = read('bottom-close.css');
+    assert.ok(css.includes('#lowiHomeBack{opacity:0!important;pointer-events:none!important;top:calc(env(safe-area-inset-top, 0px) + 10px)!important;bottom:auto!important;'));
+    assert.ok(!read('studio/index.html').includes('bottom-close.css'), 'the Studio has no round Back, so its pill stays visible');
+});

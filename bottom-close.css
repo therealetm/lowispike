@@ -61,3 +61,7 @@ html.lw-bx-on.g2e-on:not(.g2e-open) #tab-profile{overflow-y:auto!important;-webk
    phones) the round back button sat on the Move title ("ve") and on the start of the Add to Home Screen banner. Those start right of it. */
 html.lw-bx-on .lc-banner{padding-left:66px}
 html.lw-bx-on #mv-screen.tabmode>.stack>.mv-head{padding-left:58px}
+/* 9 Dec 2026 (Back audit, Agent B: the Home pill covered the chat's "Send a photo" button and the lowest Settings rows while a field
+   had focus): in the app the door's Home pill (home-back.js) is never seen or tapped. It is only the floor the round Back presses on a
+   door's first page, so it sits under the round Back, out of sight, and takes no taps. The Studio has no round Back and keeps its pill. */
+#lowiHomeBack{opacity:0!important;pointer-events:none!important;top:calc(env(safe-area-inset-top, 0px) + 10px)!important;bottom:auto!important;left:calc(env(safe-area-inset-left, 0px) + 14px)!important}

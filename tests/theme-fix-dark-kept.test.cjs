@@ -61,7 +61,8 @@ test('Settings: Look, time of day & weather opens the sheet with Day / Dark / Ni
     const src = read('community-me.js'), atm = read('atmosphere.js'), css = read('atmosphere.css');
     assert.ok(!src.includes("if (id === 'theme') return true;"), 'no separate App theme row');
     assert.ok(src.includes("if (id === 'sky') return !!(root.LowiAtmos && typeof root.LowiAtmos.openSheet === 'function');"));
-    assert.ok(src.includes("if (id === 'sky') { close(false); openSky(); return; }"));
+    /* 9 Dec 2026: Settings is a page; it steps aside (leave) and comes back when the sheet closes */
+    assert.ok(src.includes("leave(id);\n        if (id === 'sky') { openSky(); return; }"));
     assert.ok(atm.includes("data-atm-quick=\"black\"") && atm.includes("quick(q.getAttribute('data-atm-quick'), { byHand: true })"));
     assert.ok(/\.atm-grouped \.atm-quick button \{[^}]*height: 44px/.test(css), '44 px tap targets');
 });

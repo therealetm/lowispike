@@ -125,6 +125,10 @@ Check both `prefers-reduced-motion: reduce` and the default. If translucent UI c
 - With location denied or offline, no weather is shown, day/night follows the clock, and no prompt repeats.
 - The sky never covers text or takes touches; it is hidden while the scan camera is open and holds still under Reduce Motion.
 
+### Settings page (9 Dec 2026)
+
+`tests/settings-page-20261209.test.cjs` pins the page (no sheet, Back top left, row kinds, sheets shown as pages, Back on the delete question). Browser walk: open Settings at 390x844 and 320x568, tap every row, leave each by the round back button, by Escape and by `history.back()` (Android), and check Settings comes back at the same scroll position.
+
 ## Evidence language
 
 Report exactly what was performed:

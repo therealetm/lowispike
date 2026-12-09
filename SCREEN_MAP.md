@@ -259,6 +259,10 @@ Scrolled, the dock holds on to the top of the screen and is smaller (no ready-ma
 
 One place for all texts of the account, set by the remote under the chat (A−, size, A+, and the five-way joystick), by the camera's row (rail > Text: A− A+ · ← ↑ ↓ → · ⟲), by a finger on the text in the camera (two fingers size it), or by words in the chat. Each text is shown as close to that place as it fits inside what a tall phone shows of the 9:16 picture: the grid tiles, the For You feed, the camera, the saved video and the saved image agree. The title on screen keeps its own fixed place at the top.
 
+## Settings is a page (9 Dec 2026)
+
+Settings (`community-me.js`, `#cmePage`; opened by Community > Settings, the Circle header name, `openSettings`) is a full page in the design system's shell (`lowi-design.css` `.ld-shell`): Back top left, the title, your card (opens Your details), then You, Circle, App, Help & info and Delete account. No sheet, no grab handle, no scrim, no slide-up. Switches (Aura, VR, Language), Support (a link), Invite friends (copies the link, "Link copied" at the bottom) and the delete question work on the page itself. Every other row leaves the page and opens its own page; a sheet it opens (My cycle, Privacy & quiet hours, Look & time of day, Calm mode, About, Notifications, People, Body sound, Community rules) is shown full screen while it is up (`.cme-sub`, `html.cme-sub-host`, `community-me.css`). Back from there (the round back button top left, Escape, the phone's Back) brings Settings back at the same scroll position. Back on the delete question answers No. The tutorial row starts the tour and does not come back.
+
 ## Feedback and reviews (9 Dec 2026)
 
 All full pages above everything else, header with Back top-left, no pop-up and no slide-up (`feedback.js`, `review-ask.js`):

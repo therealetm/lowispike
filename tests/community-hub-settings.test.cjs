@@ -57,7 +57,8 @@ test('the hub renders Settings rows: Day/Dark/Night/Auto choice, EN/DE/ES, red D
 });
 
 test('a hold that opened the hub cannot close it or press a row when the finger lifts', () => {
-    assert.match(SRC, /if \(armed \|\| e\.detail === 0\) close\(true\)/);
+    /* 9 Dec 2026: the backdrop that closed on a click is gone (Settings is a full page, no scrim); the guard stays on the page */
+    assert.match(SRC, /pg\.addEventListener\('pointerdown', arm, true\)/);
     assert.match(SRC, /if \(!armed && e\.detail !== 0\) \{ e\.preventDefault\(\); e\.stopPropagation\(\); return; \}/);
 });
 

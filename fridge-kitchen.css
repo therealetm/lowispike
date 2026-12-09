@@ -657,3 +657,12 @@ button.kg-tr:active { background: var(--ld-glass-press); }
 .kg-chal .cwk-sheet { background: rgba(2, 8, 28, .5); }
 .kg-chal .cwk-sh-in { background: #0d1c41; border: 1px solid var(--ld-rim-strong); }
 @media (prefers-reduced-motion: reduce) { .kg-glow span, .kg-cb.kg-glow, .kg-apb.kg-want { animation: none !important; } }
+
+/* 9 Dec 2026 (Emmanuel: "I actually don't want any pop-ups anymore"): Spending, the shopping List and the Receipt steps are pages, not
+   slide-up sheets: full screen in the kitchen's own dark glass, no slide, Back (‹) top left as before. The small sheets inside the
+   cooking game (an item, a product, the plate) stay as they are for now (TICKETS.md). */
+.kg-sheet:is(.kg-s-spend, .kg-s-sped, .kg-s-spadd, .kg-s-list, .kg-s-receipt, .kg-s-reading, .kg-s-review) {
+  top: 0; max-height: none; border-radius: 0; border-top: 0; box-shadow: none; animation: none; transform: none; opacity: 1;
+  padding-top: calc(env(safe-area-inset-top, 0px) + 14px); background-color: var(--ld-bg, #040a18); background-image: var(--ld-frost, none); }
+.kg-sheet:is(.kg-s-spend, .kg-s-sped, .kg-s-spadd, .kg-s-list, .kg-s-receipt, .kg-s-reading, .kg-s-review) > * { max-width: 520px; margin-left: auto; margin-right: auto; }
+.kg-sheet:is(.kg-s-spend, .kg-s-sped, .kg-s-spadd, .kg-s-list, .kg-s-receipt, .kg-s-reading, .kg-s-review) > .kg-sh-h { max-width: none; margin: -14px -14px 8px; background: var(--ld-bg, #040a18); }

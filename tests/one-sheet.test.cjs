@@ -6,13 +6,14 @@ const fs = require('fs');
 const path = require('path');
 const R = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 
-test('the hub opens in the shared shell (LowiR2.sheet, one-sheet class), with the old card only as a fallback', () => {
+/* 9 Dec 2026 (Emmanuel: "make that an actual interface, not a pop-up"): the hub left the sheet shell; it is a full page in the design
+   system's shell now (this pin replaces the Oct 22 one-sheet pin) */
+test('the hub is a full page (ld-shell, Back top left), not a sheet: no R2.sheet, no grab, no scrim', () => {
     const js = R('community-me.js');
-    assert.match(js, /R2\.sheet\('<div class="cme cme-in" id="cmeSheet"><\/div>', \{ cls: 'cme-ov one-sheet', onClose: \(\) => done\(false\) \}\)/);
-    assert.match(js, /if \(ov\) \{ const o = ov; done\(refocus\); try \{ root\.LowiR2\.close\(o\); \}/, 'closing the hub closes its sheet');
-    assert.match(js, /\(ov \? '' : '<button type="button" class="cme-ibtn" data-cme="close"/, 'no second X inside the shell');
-    /* the hold guard moves to the sheet: the click that ends the hold presses nothing */
-    assert.match(js, /ov\.addEventListener\('click', e => \{ if \(!armed && e\.detail !== 0\) \{ e\.preventDefault\(\); e\.stopPropagation\(\); return; \}/);
+    assert.ok(!/R2\.sheet\(/.test(js), 'no bottom sheet');
+    assert.match(js, /pg\.className = 'cme-ov cme-pg ld-shell'/);
+    assert.match(js, /<header class="ld-head"><button type="button" class="ld-icon-btn ld-back cme-pg-back" data-cme="close"/);
+    assert.match(js, /pg\.addEventListener\('click', e => \{ if \(!armed && e\.detail !== 0\) \{ e\.preventDefault\(\); e\.stopPropagation\(\); return; \}/);
 });
 
 test('the settings page is one iOS list: every group is rows with one line, no tile grid (Oct 29 2026)', () => {

@@ -177,3 +177,17 @@ Emmanuel: "this section, which we're going to have to clean up because I feel li
 - **Acceptance:** two test accounts: an invitation creates one row; I'm in sets it on; at the time both test phones get one push (none in quiet hours, none twice); each result is accepted once, a second one is refused; a blocked or kicked sender is refused.
 - **Evidence required:** the deploy log, the two phones' pushes, the rows.
 - **Rollback:** `drop table public.ride_races cascade;` and remove the `races` call from n1-push; the app keeps working on notes alone.
+
+## LS-NO-POPUPS — Turn the remaining sheets into pages (9 Dec 2026)
+
+- **Status:** proposed
+- **Owner's words:** "I actually don't want any pop-ups anymore."
+- **Done on 9 Dec:** Settings is a page and everything it opens shows as a page (`community-me.js/.css`); Kitchen Spending, List and Receipt are pages (`fridge-kitchen.css`).
+- **Still a pop-up, slide-up or drawer (file: what opens it):**
+  - `index.html` `LowiR2.sheet` (about 28 calls) and the classic `sheet()` / `#sheetwrap`: product card after a scan (`b3-ov`), search (`b3-search-ov`), Log a meal / meal steps (`g2-ov`, `g2h-ov`, `g2c-ov`, `g2h-qov`), recipe and check sheets (`p2-recov`, `p2-ckov`, `r3-ov`, `r3-lbov`), person card in Community (`cs-overlay`), cycle info (`cy-ov`), onboarding step sheet (`r2-obov`), profile edit and the classic sheets (Notifications when not opened from Settings).
+  - `meal-detail.js` (spike label on a meal post), `meal-journal.js` (a logged meal's picture and estimate, share), `nutri-stats.js` (Today's stats), `label-photos.js` (missing label photos on the scan card), `grocery-bucket.js` (bucket on the product card), `spike-catch.js` (spike lists), `recipe-book.js` (recipe book sheets), `swaflo.js` (swap result), `discovery.js` (discovery history / appeal), `shop-plan.js` (shopping form), `day-recap.js` (Day recap), `misty-hub.js` (Misty's sheet), `spirit.js`, `sym-home.js`, `world-home.js`, `inside-row.js`, `owner-admin.js` (owner tools).
+  - `people-directory.js` (People, when not opened from Settings), `world-audio.js` (Body sound from Home's HUD), `community-rooms-ui.js` (Community rules card from Community), `atmosphere.js` / `cycle-world.js` / `galaxy-still.js` / `home-settings-sleep-v2.js` About (when not opened from Settings: they are pages only from Settings today).
+  - `fridge-kitchen.js` small sheets in the kitchen game: a food (`item`), a shop's products (`prods`, `prod`), the plate after cooking (`plate`).
+- **Files out of scope today (other agents):** `studio/*`, `jelly-*.js`, `stream-ride.js`, `ride-race*.js`, `meal-day.js`.
+- **Approach:** the cheapest general step is `LowiR2.sheet` itself: give it a page mode (full screen, Back top left, no grab or scrim) like `.cme-sub` in `community-me.css`, then turn it on per screen and walk each journey in the browser (AGENTS.md "Update the whole journey").
+- **Acceptance:** no bottom sheet, scrim or grab handle left in the app; every page has Back top left that returns where you were; Android back works; EN/DE/ES.

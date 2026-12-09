@@ -7,13 +7,19 @@
    (the hold on the Community bubble, openSettings) opens this hub, so nothing lives in two places. World sound is not a row here: it
    moves inside Look & sound. Rows run through the same routes as Settings (home-settings-sleep-v2.js), so a route that is missing
    right now is simply not listed. Outside Community the picture still opens the Profile tab as before.
-   Dark glass, glowing cyan edge, no emoji. Nothing here stores data. */
+   Dark glass, glowing cyan edge, no emoji. Nothing here stores data.
+   9 Dec 2026 (Emmanuel: "that profile icon where you get to settings ... make that an actual interface, not a pop-up ... I actually
+   don't want any pop-ups anymore ... the back buttons don't work"): Settings is a real full page now (#cmePage, the design system's
+   shell: lowi-design.css .ld-shell, Back top left), no bottom sheet, no grab handle, no scrim. A row that opens something closes
+   this page, and when that thing is left (its Back, Escape, the phone's Back) this page comes back at the same scroll position
+   (track()). A bottom sheet a row opens (My cycle, Privacy & quiet hours, Look / time of day, Notifications) is shown as a page as
+   well (.cme-sub / html.cme-sub-host, community-me.css). Invite friends copies the link and stays here. */
 (function (root) {
     'use strict';
     const TX = {
-        en: { title: 'Settings', you: 'You', circle: 'Circle', settings: 'App', help: 'Help & info', account: 'Account', close: 'Close', level: 'Level', guest: 'You', mine: 'Name, photo, weight, health, account' },
-        de: { title: 'Einstellungen', you: 'Du', circle: 'Circle', settings: 'App', help: 'Hilfe & Info', account: 'Konto', close: 'Schlie\u00dfen', level: 'Level', guest: 'Du', mine: 'Name, Foto, Gewicht, Gesundheit, Konto' },
-        es: { title: 'Ajustes', you: 'T\u00fa', circle: 'Circle', settings: 'App', help: 'Ayuda e info', account: 'Cuenta', close: 'Cerrar', level: 'Nivel', guest: 'T\u00fa', mine: 'Nombre, foto, peso, salud, cuenta' }
+        en: { title: 'Settings', you: 'You', circle: 'Circle', settings: 'App', help: 'Help & info', account: 'Account', close: 'Close', back: 'Back', copied: 'Link copied', level: 'Level', guest: 'You', mine: 'Name, photo, weight, health, account' },
+        de: { title: 'Einstellungen', you: 'Du', circle: 'Circle', settings: 'App', help: 'Hilfe & Info', account: 'Konto', close: 'Schlie\u00dfen', back: 'Zur\u00fcck', copied: 'Link kopiert', level: 'Level', guest: 'Du', mine: 'Name, Foto, Gewicht, Gesundheit, Konto' },
+        es: { title: 'Ajustes', you: 'T\u00fa', circle: 'Circle', settings: 'App', help: 'Ayuda e info', account: 'Cuenta', close: 'Cerrar', back: 'Atr\u00e1s', copied: 'Enlace copiado', level: 'Nivel', guest: 'T\u00fa', mine: 'Nombre, foto, peso, salud, cuenta' }
     };
     /* the places that only work on Home (they press a Home control): go Home first, then run */
     /* Nov 5 2026 (owner: K\u00f6rperklang "opens in a weird place"; VR off was hard to find): worldSound and vr left HOME_FIRST.
@@ -41,6 +47,7 @@
         aura: '<circle cx="12" cy="12" r="4" ' + P + '/><path d="M12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2M5.5 5.5l1.4 1.4M17.1 17.1l1.4 1.4M5.5 18.5l1.4-1.4M17.1 6.9l1.4-1.4" ' + P + '/>',
         vr: '<path d="M3.5 8.5h17a1 1 0 011 1v5a2 2 0 01-2 2h-3.6l-1.9-2.4a1.3 1.3 0 00-2 0l-1.9 2.4H4.5a2 2 0 01-2-2v-5a1 1 0 011-1z" ' + P + '/>',
         x: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11" ' + P + ' stroke-width="2.2"/>',
+        back: '<path d="M15 5l-7 7 7 7" ' + P + '/>',
         chev: '<path d="M9.5 6l6 6-6 6" ' + P + '/>'
     };
     /* Oct 29 2026 (Emmanuel: "alles bei Community ... sinngemäß, richtig sortiert ... so wie Apple iOS mit der Einstellung", then
@@ -78,7 +85,14 @@
         de: { t: 'LOWiSPIKE unterst\u00fctzen', s: 'Zahl, was du willst \u00b7 keine Credits oder Extras' },
         es: { t: 'Apoyar LOWiSPIKE', s: 'Paga lo que quieras \u00b7 sin cr\u00e9ditos ni funciones' }
     };
-    const core = { TX, HOME_FIRST, SKIP, OWN, GROUPS, G2E, groups, xpText, SUPPORT_URL, SUP };
+    /* 9 Dec 2026, the full page. IN_PLACE: the row works on the page itself, the page stays. NO_RETURN: the row starts something
+       that is not a page to come back from (the guided tour walks the app). Every other row opens a page or a sheet shown as a
+       page; leaving it brings Settings back (track). */
+    const IN_PLACE = ['support', 'language', 'aura', 'vr', 'invite', 'deleteAccount'], NO_RETURN = ['tutorial'];
+    const PAGE = { id: 'cmePage', z: 250 };
+    /* what a row does to the Settings page: 'stay' | 'go' (leave, no return) | 'page' (leave, come back when that page closes) */
+    function rowKind(id) { return IN_PLACE.includes(id) ? 'stay' : NO_RETURN.includes(id) ? 'go' : 'page'; }
+    const core = { TX, HOME_FIRST, SKIP, OWN, GROUPS, G2E, groups, xpText, SUPPORT_URL, SUP, IN_PLACE, NO_RETURN, PAGE, rowKind };
     if (typeof module === 'object' && module.exports) module.exports = core;
     if (!root || !root.document) return;
 
@@ -87,7 +101,7 @@
     const S = () => root.LowiHomeSettingsSleepV2 || null;
     const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
     const svg = (k, cls) => '<svg class="' + (cls || 'cme-ico') + '" viewBox="0 0 24 24" aria-hidden="true">' + (ICON[k] || '') + '</svg>';
-    let ov = null, el = null, back = null, lastFocus = null, asking = false, armed = false;
+    let pg = null, el = null, lastFocus = null, asking = false, armed = false, openedAt = 0;
     const inCommunity = () => { const t = D.getElementById('tab-foryou'); return !!(t && (t.classList.contains('active') || t.classList.contains('on') || t.getBoundingClientRect().width > 2 && getComputedStyle(t).display !== 'none')) && !H.classList.contains('wh-home'); };
     const hasPresence = () => !!(root.LowiCommunity && typeof root.LowiCommunity.settings === 'function');
     function me() {
@@ -173,10 +187,11 @@
         const sec = g => g.key === 'danger'
             ? '<section class="cme-sec cme-sec-danger" aria-label="' + T.account + '"><div class="cme-list">' + g.ids.map(row).join('') + '</div></section>'
             : '<section class="cme-sec" aria-label="' + T[g.key] + '"><h3>' + T[g.key] + '</h3><div class="cme-list">' + g.ids.map(row).join('') + '</div></section>';
-        /* iOS style: the title, then your card (picture, name, level) that opens Your details */
-        el.innerHTML = '<div class="cme-top"><h2 class="cme-h" id="cmeTitle">' + esc(T.title) + '</h2>' +
-            (ov ? '' : '<button type="button" class="cme-ibtn" data-cme="close" aria-label="' + T.close + '">' + svg('x') + '</button>') + '</div>' +
-            '<div class="cme-body"><button type="button" class="cme-head cme-me" data-cme="me">' +
+        /* iOS style: your card (picture, name, level) that opens Your details, then the groups. The title and Back are the page's
+           own header (open()). */
+        const h = pg && pg.querySelector('#cmeTitle'); if (h) h.textContent = T.title;
+        const bk = pg && pg.querySelector('.cme-pg-back'); if (bk) bk.setAttribute('aria-label', T.back);
+        el.innerHTML = '<div class="cme-body"><button type="button" class="cme-head cme-me" data-cme="me">' +
             '<span class="cme-av" aria-hidden="true">' + av + '</span>' +
             '<span class="cme-who"><b>' + esc(m.name || T.guest) + '</b><small>' + (m.xp ? xpText(m.xp, lang()) + ' \u00b7 ' : '') + esc(T.mine) + '</small></span>' + svg('chev', 'cme-chev') + '</button>' +
             gs.map(sec).join('') + (ver ? '<p class="cme-ver">' + esc(ver) + '</p>' : '') + '</div>';
@@ -202,69 +217,124 @@
     function open() {
         const s = S(); if (!s || typeof s.has !== 'function') return false;
         if (el) return true;
+        stopTrack();
         lastFocus = D.activeElement; asking = false;
-        /* opened by a hold, the finger is still down: the click that ends that hold must not close the hub or press a row, so only a
+        /* opened by a hold, the finger is still down: the click that ends that hold must not close the page or press a row, so only a
            press that starts after it opened (or a keyboard click) counts */
         armed = false;
         const arm = () => { armed = true; };
-        const R2 = root.LowiR2;
-        /* Oct 22 One UI: the hub lives in the one shared sheet shell (LowiR2.sheet + one-sheet.css): the same dark glass, grab handle,
-           drag to close and round X at the bottom centre as Fuel, Log a meal and Misty's sheet. The old free-standing card stays only as a
-           fallback if the shell is missing. */
-        if (R2 && typeof R2.sheet === 'function') {
-            try { ov = R2.sheet('<div class="cme cme-in" id="cmeSheet"></div>', { cls: 'cme-ov one-sheet', onClose: () => done(false) }); } catch (e) { ov = null; }
-        }
-        if (ov) {
-            el = ov.querySelector('#cmeSheet');
-            const sh = ov.querySelector('.r2-sh'); if (sh) sh.setAttribute('aria-labelledby', 'cmeTitle');
-            ov.addEventListener('pointerdown', arm, true);
-            ov.addEventListener('click', e => { if (!armed && e.detail !== 0) { e.preventDefault(); e.stopPropagation(); return; } if (el && el.contains(e.target)) onClick(e); }, true);
-            render(); H.classList.add('cme-open');
-            return true;
-        }
-        back = D.createElement('div'); back.className = 'cme-back'; back.addEventListener('pointerdown', arm); back.addEventListener('click', e => { if (armed || e.detail === 0) close(true); });
-        el = D.createElement('div'); el.className = 'cme'; el.id = 'cmeSheet'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'cmeTitle');
-        el.addEventListener('pointerdown', arm, true); el.addEventListener('click', e => { if (!armed && e.detail !== 0) { e.preventDefault(); e.stopPropagation(); return; } onClick(e); }, true);
-        render();
-        D.body.appendChild(back); D.body.appendChild(el); H.classList.add('cme-open');
-        const f = el.querySelector('.cme-me') || el.querySelector('button'); if (f) { try { f.focus({ preventScroll: true }); } catch (e) { } }
+        const T = TX[lang()];
+        /* 9 Dec 2026: a full page in the design system's shell (lowi-design.css): header with Back top left, the title, one scrolling
+           column. Not a sheet: no grab handle, no scrim, no slide-up, nothing to drag. */
+        pg = D.createElement('div'); pg.id = PAGE.id; pg.className = 'cme-ov cme-pg ld-shell'; pg.setAttribute('data-ld-door', 'world');
+        pg.setAttribute('role', 'dialog'); pg.setAttribute('aria-modal', 'true'); pg.setAttribute('aria-labelledby', 'cmeTitle');
+        pg.innerHTML = '<header class="ld-head"><button type="button" class="ld-icon-btn ld-back cme-pg-back" data-cme="close" aria-label="' + esc(T.back) + '">' + svg('back') + '</button>' +
+            '<h1 class="ld-head-title cme-h" id="cmeTitle">' + esc(T.title) + '</h1><span class="ld-spacer"></span></header>' +
+            '<main class="ld-main cme-pg-main"><div class="ld-col"><div class="cme-in" id="cmeSheet"></div></div></main>';
+        el = pg.querySelector('#cmeSheet');
+        pg.addEventListener('pointerdown', arm, true);
+        pg.addEventListener('click', e => { if (!armed && e.detail !== 0) { e.preventDefault(); e.stopPropagation(); return; } onClick(e); }, true);
+        render(); openedAt = Date.now();
+        D.body.appendChild(pg); H.classList.add('cme-open');
+        if (keepScroll) { try { pg.querySelector('.cme-pg-main').scrollTop = keepScroll; } catch (e) { } keepScroll = 0; }
+        const f = (keepRow && el.querySelector('[data-cme="' + keepRow + '"]')) || pg.querySelector('.cme-pg-back'); keepRow = '';
+        if (f) { try { f.focus({ preventScroll: true }); } catch (e) { } }
         return true;
-    }
-    function done(refocus) {
-        if (!ov) return;
-        ov = null; el = null; asking = false; H.classList.remove('cme-open');
-        if (refocus && lastFocus && lastFocus.focus) { try { lastFocus.focus({ preventScroll: true }); } catch (e) { } }
     }
     function close(refocus) {
         if (!el) return;
-        if (ov) { const o = ov; done(refocus); try { root.LowiR2.close(o); } catch (e) { o.remove(); } return; }
-        el.remove(); if (back) back.remove(); el = null; back = null; asking = false; H.classList.remove('cme-open');
+        const p = pg; pg = null; el = null; asking = false; H.classList.remove('cme-open');
+        if (p) p.remove();
         if (refocus && lastFocus && lastFocus.focus) { try { lastFocus.focus({ preventScroll: true }); } catch (e) { } }
     }
+    /* ---- leaving for a row's own page, and coming back (9 Dec 2026) ----
+       The row closed Settings and opened something of its own: a page (Your details, People, Feedback, About), or a bottom sheet
+       (My cycle, Privacy & quiet hours, Look & time of day, Notifications). A sheet is shown as a page while it is up (.cme-sub on an
+       R2 sheet, html.cme-sub-host for the classic sheet). When everything the row opened is gone again and you are still on the same
+       screen, Settings comes back where it was. A row that changed the tab is brought back by section-nav (away()). */
+    const LAYERS = '.r2-ov, #sheetwrap.open, [role="dialog"], [aria-modal="true"], .ld-shell';
+    /* what a row can open that is shown as a page while it is up (marked before its first paint) */
+    const SUBS = '.r2-ov, .pd-ov, .wa-panel, .rm-ob-card-wrap';
+    let trackIv = 0, trackMo = null, keepScroll = 0, keepRow = '';
+    function alive(x) {
+        if (!x || !x.isConnected || x.hidden) return false;
+        if (x.closest && x.closest('.off, .r2-parked, [inert], [aria-hidden="true"]')) return false;
+        if (x.id === 'sheetwrap' && !x.classList.contains('open')) return false;
+        const r = x.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return false;
+        const cs = getComputedStyle(x); return cs.display !== 'none' && cs.visibility !== 'hidden' && +cs.opacity > 0.05;
+    }
+    const layers = () => { try { return [...D.querySelectorAll(LAYERS)].filter(alive); } catch (e) { return []; } };
+    const tabNow = () => { try { const L = root.LowiSections; if (L && typeof L.tab === 'function') return String(L.tab()); } catch (e) { } const t = D.querySelector('.tab.active'); return t ? t.id : ''; };
+    const touring = () => { try { const T2 = root.LowiTutorial; return !!(T2 && typeof T2.isOpen === 'function' && T2.isOpen()); } catch (e) { return false; } };
+    function asPage(x) {
+        if (!x || !x.classList) return;
+        if (x.id === 'sheetwrap') H.classList.add('cme-sub-host');
+        else if (x.classList.contains('r2-sh')) { const o = x.closest('.r2-ov'); if (o) o.classList.add('cme-sub'); }
+        else x.classList.add('cme-sub');   /* .r2-ov, the People list (.pd-ov), the Body sound panel, the Community rules card */
+    }
+    function stopTrack() {
+        if (trackIv) { clearInterval(trackIv); trackIv = 0; }
+        if (trackMo) { try { trackMo.disconnect(); } catch (e) { } trackMo = null; }
+        H.classList.remove('cme-sub-host');
+    }
+    function track(before, tab0) {
+        stopTrack();
+        let mine = null, n = 0;
+        /* a sheet is a page from its first frame: mark it the moment it is added, before it is painted */
+        try {
+            trackMo = new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(x => { if (x.nodeType === 1 && !before.has(x) && x.matches && (x.matches(SUBS) || x.querySelector(':scope > .rm-ob-card-wrap'))) asPage(x.classList.contains('rm-ob') ? x.querySelector('.rm-ob-card-wrap') || x : x); })));
+            trackMo.observe(D.body, { childList: true });
+        } catch (e) { trackMo = null; }
+        trackIv = setInterval(() => {
+            n++;
+            if (el || tabNow() !== tab0) { stopTrack(); return; }   /* Settings is back already, or the row went to another screen */
+            const now = layers().filter(x => !before.has(x));
+            now.forEach(asPage);
+            if (!mine) { if (now.length) { mine = now; return; } if (n < 14) return; }   /* nothing opened at all: Settings comes back */
+            if (now.length) { mine = now; return; }                 /* still up, or it opened the next thing: wait for that too */
+            stopTrack();
+            if (touring()) return;
+            open();
+        }, 120);
+    }
     /* the Day & night adjuster (atmosphere.js): Day / Dark / Night / Auto, the time-of-day slider, live weather, world speed.
-       This page comes back when the sheet closes. */
+       This page comes back when it closes (track). */
     function openSky() {
         const A = root.LowiAtmos; let sh = null;
         try { sh = A.openSheet(); } catch (x) { console.error(x); }
-        if (!sh) { open(); return; }
-        const iv = setInterval(() => { if (!sh.isConnected || sh.classList.contains('off')) { clearInterval(iv); if (!el) open(); } }, 250);
+        if (!sh) { stopTrack(); open(); }
+    }
+    function leave(id) {
+        const before = new Set(layers()), tab0 = tabNow(), m = pg && pg.querySelector('.cme-pg-main');
+        keepScroll = m ? m.scrollTop : 0; keepRow = id; before.delete(pg);
+        close(false);
+        if (rowKind(id) === 'page') track(before, tab0); else { keepScroll = 0; keepRow = ''; }
+    }
+    function note(msg) {
+        if (!pg) return;
+        let n = pg.querySelector('.cme-note'); if (!n) { n = D.createElement('p'); n.className = 'cme-note'; n.setAttribute('role', 'status'); pg.appendChild(n); }
+        n.textContent = msg; n.classList.remove('on'); void n.offsetWidth; n.classList.add('on');
+        clearTimeout(note.t); note.t = setTimeout(() => { if (n.isConnected) n.remove(); }, 2600);
     }
     function onClick(e) {
         const b = e.target && e.target.closest && e.target.closest('[data-cme]'); if (!b) return;
         if (b.getAttribute('data-cme') === 'support') return;   /* a real link: the browser opens the Stripe page, Settings stays */
         e.preventDefault();
         const id = b.getAttribute('data-cme'), s = S();
-        if (id === 'sky') { close(false); openSky(); return; }
         if (id === 'close') { close(true); return; }
         if (id === 'deleteAccount') { askDelete(); return; }
         if (id === 'delCancel') { asking = false; render(); const f = el && el.querySelector('[data-cme="deleteAccount"]'); if (f) { try { f.focus({ preventScroll: true }); } catch (e) { } } return; }
         if (id === 'delGo') { delGo(b); return; }
-        /* Day/night switches in place and the page stays open */
+        /* switches work in place and the page stays open */
         if (id === 'vr') { vrToggle(b); return; }
         if (id === 'aura') { const Wh = root.LowiWorldHome; if (Wh && Wh.setAuraOn) Wh.setAuraOn(!Wh.auraOn()); render(); const f = el && el.querySelector('[data-cme="aura"]'); if (f) { try { f.focus({ preventScroll: true }); } catch (e) { } } return; }
-        if (id === 'worldSound') { const A = root.LowiWorldAudio; if (A && typeof A.open === 'function') { A.open(); return; } }
-        close(false);
-        if (id === 'galaxyStill') { try { root.LowiGalaxyStill.tap({ back: () => open() }); } catch (e) { } return; }
+        /* Body sound opens its own panel; it is shown as a page too and Settings comes back when it closes */
+        if (id === 'worldSound') { const A = root.LowiWorldAudio; if (A && typeof A.open === 'function') { leave(id); A.open(); return; } }
+        /* 9 Dec 2026: Invite friends copies the link; nothing opens, so the page stays and says so */
+        if (id === 'invite') { try { root.LowiRoomsUI.invite(); } catch (x) { } note(TX[lang()].copied); return; }
+        if (id === 'galaxyStill') { leave(id); try { root.LowiGalaxyStill.tap({ back: () => open() }); } catch (e) { } return; }
+        leave(id);
+        if (id === 'sky') { openSky(); return; }
         run(id);
     }
     /* one place that knows where each row goes; a page or sheet you open from here brings this page back when you leave it */
@@ -277,7 +347,6 @@
             if (id === 'look') { away(() => s.run('look')); return; }
             if (id === 'cycle') { root.LowiCycleWorld.open(); return; }
             if (id === 'people') { root.LowiPeopleDir.open(); return; }
-            if (id === 'invite') { root.LowiRoomsUI.invite(); return; }
             if (id === 'rules') { root.LowiCommunityWelcome.open(); return; }
         } catch (x) { console.error(x); return; }
         if (HOME_FIRST.includes(id) && typeof root.goTab === 'function') { root.goTab('home'); setTimeout(() => s.run(id), 700); return; }
@@ -294,10 +363,17 @@
     D.addEventListener('keydown', e => {
         if (!el) return;
         if (D.querySelector('.wa-panel.wa-sheet:not(.mb-ghost)')) return;   /* Nov 5 2026: the K\u00f6rperklang sheet over Settings handles its own keys */
-        if (e.key === 'Escape') { close(true); return; }
-        if (e.key === 'Tab' && !ov) { const bs = [...el.querySelectorAll('button')]; const i = bs.indexOf(D.activeElement), last = bs.length - 1; if (e.shiftKey && i <= 0) { e.preventDefault(); bs[last].focus(); } else if (!e.shiftKey && (i === last || i < 0)) { e.preventDefault(); bs[0].focus(); } }
+        /* the Escape (or phone Back) that closed a page opened from here brings Settings back inside that same key press: that press
+           must not close Settings again */
+        if (e.key === 'Escape') {
+            if (Date.now() - openedAt < 250) return;
+            /* Back on the delete question answers No and stays on Settings */
+            if (asking) { asking = false; render(); const f = el && el.querySelector('[data-cme="deleteAccount"]'); if (f) { try { f.focus({ preventScroll: true }); } catch (x) { } } return; }
+            close(true); return;
+        }
+        if (e.key === 'Tab' && pg) { const bs = [...pg.querySelectorAll('button, a[href]')]; const i = bs.indexOf(D.activeElement), last = bs.length - 1; if (e.shiftKey && i <= 0) { e.preventDefault(); bs[last].focus(); } else if (!e.shiftKey && (i === last || i < 0)) { e.preventDefault(); bs[0].focus(); } }
     });
     D.addEventListener('lowi:tab', () => close(false));
     try { new MutationObserver(() => { if (el && !asking) render(); }).observe(H, { attributes: true, attributeFilter: ['lang'] }); } catch (e) { }
-    root.LowiCommunityMe = Object.assign({}, core, { open, close: () => close(false), isOpen: () => !!el });
+    root.LowiCommunityMe = Object.assign({}, core, { open, close: () => { stopTrack(); close(false); }, isOpen: () => !!el, returning: () => !!trackIv });
 })(typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? globalThis : null));

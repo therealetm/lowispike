@@ -222,8 +222,8 @@ Emmanuel: "this section, which we're going to have to clean up because I feel li
   9. Smaller: translate without sign-in keys its limit on a header the caller sets (since 9 Dec such callers stop at 300 of the 400, so they cannot use up the AI for people with accounts); `delete-my-account` removes any push subscription named in the request; `knowledge` list shows the library's titles and source links to signed-out visitors (teaser by design?); the owner is also recognised by display name in rankings (`ranking-core.js` OWN_NAME, a tested owner decision).
 - **Out of scope:** paid content already in public git history (`studio/cards.json` before b23a18fd); moving DECISIONS.md out of the public repo.
 
-## Her look page still uses the old ten form names (9 Dec 2026, companion-room)
-`companion.js` (Her page > Her look) now shows the new body in every picture, but its words are still the old ten-form path ("Tide Drifter", "Form 4 of 10", "Tide Spark"). Rewrite it around the six forms of `cell-medusa.js` / `cell-jelly-3d.js` (Puffcell, Jellybud, Bloomedusa, Floramedusa, Celestial Bloom, Radiant) and their levels 1, 5, 10, 15, 20, 25, in EN/DE/ES. Also: the Letters row on her page says "Soon" until letters on stone expose `window.LowiLetters.open()`.
+## Letters row on her page says "Soon" (9 Dec 2026, companion-room)
+The Letters row on her page says "Soon" until letters on stone expose `window.LowiLetters.open()`. (Her look page and its cards moved to the six forms on 9 Dec 2026, look-forms.)
 
 ## LS-TOUR-PROFILE-WORD — The Settings tour card names the old round profile button (9 Dec 2026)
 

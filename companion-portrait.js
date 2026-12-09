@@ -48,7 +48,24 @@
         }
         return out;
     }
-    const core = { HUE, BY_A, PW, PH, signOf, formFor, formForStage, formOf, keyOf, hueFor, keep, frame, unpremultiply };
+    /* 9 Dec 2026: her six forms (his "Cell Jellyfish Leveling Path"), the levels they come at, and one plain line on each (EN/DE/ES).
+       The names are his painting's names in every language. */
+    const FORM_LV = [1, 5, 10, 15, 20, 25];
+    const FORM_NAME = ['Puffcell', 'Jellybud', 'Bloomedusa', 'Floramedusa', 'Celestial Bloom', 'Radiant Celestial Bloom'];
+    const FORM_SAY = [
+        ['A glass bud with a light asleep inside', 'Eine Glasknospe mit einem schlafenden Licht darin', 'Un brote de cristal con una luz dormida dentro'],
+        ['A soft dome with a face and a frill', 'Eine weiche Kuppel mit Gesicht und R\u00fcschen', 'Una c\u00fapula suave con cara y volantes'],
+        ['A petal bell with ribbon arms and long tentacles', 'Eine Bl\u00fctenglocke mit B\u00e4nderarmen und langen Tentakeln', 'Una campana de p\u00e9talos con brazos de cinta y tent\u00e1culos largos'],
+        ['An open lotus around a ball of cells', 'Ein offener Lotus um eine Kugel aus Zellen', 'Un loto abierto alrededor de una bola de c\u00e9lulas'],
+        ['A cell planet on a lotus, with long star trails', 'Ein Zellplanet auf einem Lotus, mit langen Sternschweifen', 'Un planeta de c\u00e9lulas sobre un loto, con largas estelas de estrellas'],
+        ['All of it, with a crown of light', 'Alles davon, mit einer Krone aus Licht', 'Todo eso, con una corona de luz']
+    ];
+    /* the six forms for the Look page: xpAt(level) = the XP a level starts at (world-home-core STAGES) */
+    function forms(level, xp, xpAt, lang) {
+        const li = ({ de: 1, es: 2 })[String(lang || 'en').slice(0, 2)] || 0, L = Math.max(1, +level | 0), cur = formFor(L), x = Math.max(0, +xp || 0);
+        return FORM_LV.map((lv, i) => { const at = Math.max(0, +(xpAt ? xpAt(lv) : 0) || 0); return { i, lv, xp: at, name: FORM_NAME[i], trait: FORM_SAY[i][li], reached: L >= lv, current: i === cur, left: Math.max(0, Math.ceil(at - x)) }; });
+    }
+    const core = { HUE, BY_A, PW, PH, signOf, formFor, formForStage, formOf, keyOf, hueFor, keep, frame, unpremultiply, FORM_LV, FORM_NAME, FORM_SAY, forms };
     if (typeof module === 'object' && module.exports) { module.exports = core; return; }
 
     const W = window, D = document;

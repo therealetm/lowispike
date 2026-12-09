@@ -76,3 +76,28 @@ test('her talk line stays on Home: never over another screen or a full page', ()
     const p = read('companion-portrait.js');
     assert.match(p, /\+\+waits < 40/, 'without 3D the waiting timer stops');
 });
+
+/* 9 Dec 2026 (Emmanuel: her look still said "Tide Drifter", "Form 4 of 10"): the Look page shows her six forms */
+test('forms(): six forms at levels 1, 5, 10, 15, 20, 25 with names and lines in EN/DE/ES', () => {
+    const xpAt = lv => lv * 100;
+    const f = P.forms(7, 650, xpAt, 'de');
+    assert.strictEqual(f.length, 6);
+    assert.deepStrictEqual(f.map(x => x.lv), [1, 5, 10, 15, 20, 25]);
+    assert.deepStrictEqual(f.map(x => x.name), ['Puffcell', 'Jellybud', 'Bloomedusa', 'Floramedusa', 'Celestial Bloom', 'Radiant Celestial Bloom']);
+    assert.deepStrictEqual(f.map(x => x.reached), [true, true, false, false, false, false]);
+    assert.strictEqual(f.findIndex(x => x.current), 1, 'level 7 is a Jellybud');
+    assert.strictEqual(f[2].left, 350, 'XP left to level 10');
+    for (const x of f) assert.ok(x.trait && !/Tide|Drifter/.test(x.trait), x.name);
+    for (const l of ['en', 'de', 'es']) assert.strictEqual(new Set(P.forms(1, 0, xpAt, l).map(x => x.trait)).size, 6, l);
+    assert.strictEqual(P.forms(25, 9999, xpAt, 'en')[5].current, true);
+});
+
+test('Look page and cards: six forms, never "of 10" for her forms', () => {
+    const c = read('companion.js'), e = read('evo-card.js');
+    assert.match(c, /PT\.forms\(lvNow/);
+    assert.match(c, /Her forms/);
+    assert.match(c, /total: c\.steps\.length/);
+    assert.doesNotMatch(e, /' of 10\./);
+    assert.match(e, /tot = d\.total \|\| 10/);
+    assert.match(e, /pips = t\.tot \|\| 10/);
+});

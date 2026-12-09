@@ -28,30 +28,30 @@
         return { c: [a, b, a, b], ink: a, a, b };
     }
     function slug(s) { return String(s || '').normalize ? String(s).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) : 'misty'; }
-    function fileName(f, owner) { return 'lowispike-' + (slug(owner) || 'misty') + '-form-' + ((f && f.i | 0) + 1) + (f && f.reached ? '-' + (slug(f.name) || 'card') : '') + '.png'; }
+    function fileName(f, owner) { return 'lowispike-' + (slug(owner) || 'misty') + '-form-' + ((f && f.n) || ((f && f.i | 0) + 1)) + (f && f.reached ? '-' + (slug(f.name) || 'card') : '') + '.png'; }
     /* the words on one card, in the user's language (pure: tested in tests/evo-card.test.cjs) */
     function cardText(f, d) {
-        d = d || {}; const lang = d.lang || 'en', L = (en, de, es) => [en, de, es][li(lang)], ph = phaseOf(f.i), n = (f.i | 0) + 1;
-        const no = (n < 10 ? '0' : '') + n + '/10';
+        d = d || {}; const lang = d.lang || 'en', L = (en, de, es) => [en, de, es][li(lang)], ph = f.ph != null && PHASES[f.ph] ? PHASES[f.ph] : phaseOf(f.i), n = f.n || (f.i | 0) + 1, tot = d.total || 10;   /* 9 Dec 2026: her six forms pass n, ph and total */
+        const no = (n < 10 ? '0' : '') + n + '/' + tot;
         if (!f.reached) {
             return {
                 locked: true, no, title: '???', sub: L('Form ', 'Form ', 'Forma ') + n + ' · ' + L('Sealed', 'Versiegelt', 'Sellada'),
-                line1: L('Unlocks at ' + nf(f.xp, lang) + ' XP', 'Freigeschaltet ab ' + nf(f.xp, lang) + ' XP', 'Se desbloquea con ' + nf(f.xp, lang) + ' XP'),
+                line1: f.lv ? L('Unlocks at level ' + f.lv, 'Freigeschaltet ab Level ' + f.lv, 'Se desbloquea en el nivel ' + f.lv) : L('Unlocks at ' + nf(f.xp, lang) + ' XP', 'Freigeschaltet ab ' + nf(f.xp, lang) + ' XP', 'Se desbloquea con ' + nf(f.xp, lang) + ' XP'),
                 line2: f.next && f.left > 0 ? L(nf(f.left, lang) + ' XP to go', 'Noch ' + nf(f.left, lang) + ' XP', 'Faltan ' + nf(f.left, lang) + ' XP')
                     : f.next ? L('Ready to evolve', 'Bereit zur Entwicklung', 'Lista para evolucionar') : L('Keep going to reveal it', 'Bleib dran, dann zeigt sie sich', 'Sigue y se revelará'),
-                alt: L('Sealed card, Form ' + n + ' of 10. Unlocks at ' + nf(f.xp, lang) + ' XP.', 'Versiegelte Karte, Form ' + n + ' von 10. Freigeschaltet ab ' + nf(f.xp, lang) + ' XP.', 'Carta sellada, forma ' + n + ' de 10. Se desbloquea con ' + nf(f.xp, lang) + ' XP.')
+                alt: L('Sealed card, Form ' + n + ' of ' + tot + '. Unlocks at ' + nf(f.xp, lang) + ' XP.', 'Versiegelte Karte, Form ' + n + ' von ' + tot + '. Freigeschaltet ab ' + nf(f.xp, lang) + ' XP.', 'Carta sellada, forma ' + n + ' de ' + tot + '. Se desbloquea con ' + nf(f.xp, lang) + ' XP.')
             };
         }
         const owner = String(d.owner || (typeof window !== 'undefined' && window.LowiDefaultName ? window.LowiDefaultName() : 'Misty')).slice(0, 24), fam = String(d.fam || '');
         return {
             locked: false, no, title: String(f.name || ''), sub: owner + (fam ? ' · ' + fam : ''),
-            phase: ph.l[li(lang)], stars: ph.stars, power: n,
-            reached: L('Reached at ' + nf(f.xp, lang) + ' XP', 'Erreicht ab ' + nf(f.xp, lang) + ' XP', 'Alcanzada con ' + nf(f.xp, lang) + ' XP'),
+            phase: ph.l[li(lang)], stars: ph.stars, power: n, tot,
+            reached: f.lv ? L('Reached at level ' + f.lv, 'Erreicht ab Level ' + f.lv, 'Alcanzada en el nivel ' + f.lv) : L('Reached at ' + nf(f.xp, lang) + ' XP', 'Erreicht ab ' + nf(f.xp, lang) + ' XP', 'Alcanzada con ' + nf(f.xp, lang) + ' XP'),
             grewK: L('New at this form', 'Neu in dieser Form', 'Nuevo en esta forma'), grew: String(f.trait || '').replace(/^(\S+)\s+\1(?=\s|$)/i, '$1'), /* the Glow family's first trait reads "Glow glow core" */
             powerK: L('Power', 'Kraft', 'Poder'), now: f.current ? L('Now', 'Jetzt', 'Ahora') : '',
-            alt: L(f.name + ', Form ' + n + ' of 10. ' + ph.l[0] + '. New at this form: ' + (f.trait || '') + '. Reached at ' + nf(f.xp, lang) + ' XP.',
-                f.name + ', Form ' + n + ' von 10. ' + ph.l[1] + '. Neu in dieser Form: ' + (f.trait || '') + '. Erreicht ab ' + nf(f.xp, lang) + ' XP.',
-                f.name + ', forma ' + n + ' de 10. ' + ph.l[2] + '. Nuevo en esta forma: ' + (f.trait || '') + '. Alcanzada con ' + nf(f.xp, lang) + ' XP.')
+            alt: L(f.name + ', Form ' + n + ' of ' + tot + '. ' + ph.l[0] + '. New at this form: ' + (f.trait || '') + '. Reached at ' + nf(f.xp, lang) + ' XP.',
+                f.name + ', Form ' + n + ' von ' + tot + '. ' + ph.l[1] + '. Neu in dieser Form: ' + (f.trait || '') + '. Erreicht ab ' + nf(f.xp, lang) + ' XP.',
+                f.name + ', forma ' + n + ' de ' + tot + '. ' + ph.l[2] + '. Nuevo en esta forma: ' + (f.trait || '') + '. Alcanzada con ' + nf(f.xp, lang) + ' XP.')
         };
     }
     const core = { phaseOf, frameOf, fileName, cardText, slug };
@@ -200,11 +200,11 @@
         x.fillText(t.grewK.toUpperCase(), 92, 884); try { x.letterSpacing = '0px'; } catch (e) { }
         x.font = '700 40px ' + FONT; x.fillStyle = '#fff';
         wrap(x, t.grew, CW - 184, 2).forEach((l, k) => x.fillText(l, 92, 942 + k * 52));
-        /* power: ten pips, one per form reached */
+        /* power: one pip per form, filled up to this one */
         x.font = '800 22px ' + FONT; x.fillStyle = 'rgba(255,255,255,.72)'; try { x.letterSpacing = '3px'; } catch (e) { }
         x.fillText(t.powerK.toUpperCase(), 70, 1092); try { x.letterSpacing = '0px'; } catch (e) { }
-        const px0 = 250, gap = 58;
-        for (let k = 0; k < 10; k++) {
+        const pips = t.tot || 10, px0 = 250, gap = pips < 10 ? 76 : 58;   /* one pip per form */
+        for (let k = 0; k < pips; k++) {
             x.beginPath(); x.arc(px0 + k * gap, 1084, 15, 0, 6.3);
             if (k < t.power) { x.fillStyle = fr.ink; x.fill(); } else { x.lineWidth = 3; x.strokeStyle = 'rgba(255,255,255,.28)'; x.stroke(); }
         }
@@ -230,7 +230,7 @@
         footer(x, t, { ink: '#bdbdc4' });
     }
     async function render(f, d) {
-        const t = cardText(f, d), fr = frameOf(f.i, d.pal), cv = D.createElement('canvas');
+        const t = cardText(f, d), fr = frameOf(f.ph != null ? [0, 2, 5, 8][f.ph] : f.i, d.pal), cv = D.createElement('canvas');
         cv.width = CW; cv.height = CH;
         const x = cv.getContext('2d');
         if (!x) return null;

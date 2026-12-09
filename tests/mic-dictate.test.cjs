@@ -107,7 +107,9 @@ test('the app loads ONE shared mic component and opts fields in or out with data
     assert.match(js, /C\.chooseEngine\(env\(\)\)/, 'engine decided by the tested core');
     assert.doesNotMatch(js, /getUserMedia\([^)]*\)[^;]*;\s*\/\/ ?boot/i);
     // no screen has its own copy of the mic
-    for (const f of fs.readdirSync(root).filter(f => /\.js$/.test(f) && !/^mic-dictate/.test(f) && f !== 'sw.js')) {
+    /* 9 Dec 2026 (owner: the camera "listens ... transcribes everything"): companion-cam.js is not a field's mic but the camera's own
+       running transcript while you film (with times, for the auto-edit), so it keeps its own recognizer; fields still use only this one */
+    for (const f of fs.readdirSync(root).filter(f => /\.js$/.test(f) && !/^mic-dictate/.test(f) && f !== 'sw.js' && f !== 'companion-cam.js')) {
         assert.doesNotMatch(read(f), /webkitSpeechRecognition/, f + ' has its own speech recognition');
     }
     const sw = read('sw.js');

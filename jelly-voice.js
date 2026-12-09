@@ -14,7 +14,7 @@
    No words, no reward, no health claims. Pure helpers (the notes) are tested in tests/jelly-voice.test.cjs. */
 (function () {
     'use strict';
-    const MAX_HZ = 3000, A4 = 432, PENTA = [0, 2, 4, 7, 9], KINDS = ['drop', 'notice', 'eat', 'pet', 'pull', 'sleep', 'talk', 'bump', 'flick'];
+    const MAX_HZ = 3000, A4 = 432, PENTA = [0, 2, 4, 7, 9], KINDS = ['drop', 'notice', 'eat', 'pet', 'pull', 'sleep', 'talk', 'bump', 'flick', 'note'];
     const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
     /* the i-th step of the pentatonic ladder from A4 (i may be negative) */
     function step(i) { i = Math.round(i); const o = Math.floor(i / 5), k = ((i % 5) + 5) % 5; return Math.min(MAX_HZ, +(A4 * Math.pow(2, (12 * o + PENTA[k]) / 12)).toFixed(2)); }
@@ -32,6 +32,7 @@
         else if (kind === 'sleep') add(step(b - 5), step(b - 7), 0, 0.7, 0.14);
         else if (kind === 'bump') add(step(b + 3), step(b + 1), 0, 0.07, 0.3);                       /* she nudges one of her things: a small glassy tock */
         else if (kind === 'flick') { add(step(b + 1), step(b + 5), 0, 0.09, 0.36); add(step(b + 6), step(b + 4), 0.07, 0.12, 0.26); }   /* you flick her pearl: a quick rising ping */
+        else if (kind === 'note') { const s = clamp(Math.round(+n || 0), -5, 8); add(step(s), step(s), 0, 0.5, 0.34); }   /* her music shell: one ringing note of the ladder (n = which step), the same for every form */
         else if (kind === 'talk') {
             n = clamp(n | 0 || 2, 1, 7); let t = 0, s = b;
             for (let i = 0; i < n; i++) {

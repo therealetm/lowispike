@@ -116,9 +116,10 @@
         ['nap', { en: ['sleep', 'nap', 'good night', 'goodnight', 'night night', 'tired', 'rest'], de: ['schlaf*', 'gute nacht', 'müde', 'nickerchen', 'ruh*'], es: ['duerme', 'dormir', 'buenas noches', 'siesta', 'descansa'] }],
         ['wake', { en: ['wake up', 'wake', 'good morning'], de: ['wach auf', 'aufwachen', 'guten morgen', 'aufstehen'], es: ['despierta', 'buenos días'] }],
         ['ride', { en: ['ride', 'the stream', "let's go", 'lets go', 'adventure'], de: ['strom', "los geht's", 'los gehts', "auf geht's", 'abenteuer', 'lass uns fliegen'], es: ['corriente', 'vamos', 'vámonos', 'aventura'] }],
+        /* before the pearl: "play music", "play your shell" is a song, not the ball */
+        ['sing', { en: ['sing', 'song', 'music', 'la la', 'shell', 'tune'], de: ['sing*', 'lied', 'musik', 'muschel', 'melodie'], es: ['canta*', 'canción', 'música', 'concha', 'melodía'] }],
         ['pearl', { en: ['pearl', 'ball', 'fetch', 'toy', 'bring*', 'catch', 'play*', 'game'], de: ['perle', 'ball', 'hol*', 'spielzeug', 'bring*', 'fang*', 'spiel*'], es: ['perla', 'pelota', 'trae*', 'juguete', 'atrapa', 'jueg*', 'juga*'] }],
         ['dance', { en: ['dance', 'dancing', 'spin', 'twirl', 'turn around'], de: ['tanz*', 'dreh*', 'pirouette'], es: ['baila*', 'gira', 'girar', 'vuelta'] }],
-        ['sing', { en: ['sing', 'song', 'music', 'la la'], de: ['sing*', 'lied', 'musik'], es: ['canta*', 'canción', 'música'] }],
         ['come', { en: ['come', 'here', 'closer', 'near'], de: ['komm*', 'hierher', 'näher', 'zu mir'], es: ['ven', 'aquí', 'acércate', 'cerca'] }],
         ['far', { en: ['go away', 'away', 'far', 'back off', 'go back'], de: ['geh weg', 'weg', 'weit', 'zurück', 'nach hinten'], es: ['vete', 'lejos', 'atrás', 'aléjate'] }],
         ['up', { en: ['up', 'top', 'higher', 'jump'], de: ['hoch', 'oben', 'rauf', 'höher', 'spring*'], es: ['arriba', 'sube', 'salta'] }],

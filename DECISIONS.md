@@ -2610,3 +2610,18 @@ Emmanuel, on the channel he sent: "what this channel doesn't have is the game ..
 - **Inside:** the world calls `onDrawn` right after each drawn frame (`body-world-3d-scene.js`, `LowiWorld3D.onDrawn`, `.picture()`), the film copies that picture onto its own canvas and records the canvas. While `html.jf-on` is set the world draws every frame instead of resting between touches. `LowiJellyVoice.tap()` gives her voice as a sound track.
 - **Next:** film the ride too; a title card; one tap after a scene that plays it again for the camera.
 - **How it was checked:** `tests/jelly-film.test.cjs`. Chromium: a real 7 second MP4 was recorded, played in the sheet and offered for saving (English at 390x844, German at 320x568; Spanish only by its tested texts). Not checked: a real phone (iPhone's recorder and share sheet), and the sound was not listened to.
+
+## 10 Dec 2026: a new thing on a healthy day. The second one is a music shell
+
+Emmanuel: "Animal Crossing feeling ... collect things." And the channel he sent: its most played clip (over 2 million plays) is the character with a small music machine. The rule from "her things" stays: one new thing, and the scene is her finding out what it is.
+
+- **When it comes:** on a later day than the pearl, once she knows the pearl, on a day you did something healthy (the day's sun has at least one point: a meal, water, a Move, a scan; `LowiSun.live().raw > 0`, read only). A few seconds after the app sees it, the shell sinks into her water. One new thing a day at most. No healthy action, no new thing; nothing is taken away, ever.
+- **What it is:** a fan shell in her colours on the floor of her water, left of the middle (`jelly-things.js`, a sprite in the world like the pearl). It does not move.
+- **Her finding it:** "!", she swims over, asks what it is, touches it with her bell, it rings one note, "!?", "It sings!", three more notes, a heart. Alien while she is small, sentences once she can speak (EN/DE/ES).
+- **It plays small tunes:** seven tunes on her own five-note ladder (`TUNES`; `jelly-voice.js` kind `note`, soft, 432 to 970 Hz). Each ring is the next note of the tune it is in; after the last note another tune starts.
+- **Left alone** she now and then plays the rest of the tune, or rings it and sings between the notes. She stops at the shell so it stays in view beside her. It only rings when she means it, not when she swims past.
+- **You:** one finger on the shell rings the next note at once. Play three or more and stop: she comes over, dances a ring above it and sings back (after her plankton, if some drifted by).
+- **Say it:** "sing", "music", "play your shell" ("spiel deine Muschel", "toca tu concha"): with the shell she plays its tune and sings along; without it she sings alone as before. A song wins over the ball when a line says "play music".
+- **Rules kept:** no XP, no reward, no count shown, no streak, no words but hers; with the menu up it fades and cannot be rung; not in the ride; at night she sleeps. `lowi.things.v1` remembers the day it came and that she knows it.
+- **Next things** (same rule, one per healthy day): a cell flower that opens, cell butterflies, a bottle with a letter, drops that colour the water.
+- **How it was checked:** the shell tests in `tests/jelly-things.test.cjs` (when it comes, where it lies, tunes, her finding it in a made-up aquarium, your taps, her answer after plankton, silence when she swims past, "sing") and the phrases in `tests/jelly-say.test.cjs`. Chromium at 390x844 and 375x667: it sank in, she found it and rang it, three taps brought her over, tune and duet ran. Not checked: a real phone, and the notes were not listened to (their pitches are tested).

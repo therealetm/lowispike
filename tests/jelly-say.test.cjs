@@ -25,6 +25,8 @@ test('she understands the same things in English, German and Spanish', () => {
     ];
     for (const [id, en, de, es] of rows) { assert.strictEqual(act(en, 'en'), id, en); assert.strictEqual(act(de, 'de'), id, de); assert.strictEqual(act(es, 'es'), id, es); }
     assert.deepStrictEqual(rows.map(r => r[0]).sort(), T.ACT_IDS.slice().sort(), 'every thing she can do is in this table');
+    /* 10 Dec 2026: her music shell is asked for like a song */
+    for (const [en, de, es] of [['play your shell', 'spiel deine Muschel', 'toca tu concha'], ['play a tune', 'spiel eine Melodie', 'toca una melodía'], ['music!', 'Musik!', '¡música!']]) { assert.strictEqual(act(en, 'en'), 'sing', en); assert.strictEqual(act(de, 'de'), 'sing', de); assert.strictEqual(act(es, 'es'), 'sing', es); }
 });
 test('a line that says two things: the more important one wins; your language first, then the other two', () => {
     assert.strictEqual(act('good night', 'en'), 'nap', 'not praise for "good"');

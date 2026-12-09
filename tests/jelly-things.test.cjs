@@ -108,7 +108,7 @@ test('no health talk, no guilt, no reward in her sentences', () => {
 
 /* ---------- the whole thing in a made-up aquarium: she is led by the scene and swims where it sends her ---------- */
 function aquarium(o) {
-    o = o || {}; const store = Object.assign({}, o.store), lis = {}, marks = [], told = [], sounds = [], timers = []; let clock = 0, prop = null;
+    o = o || {}; const store = Object.assign({}, o.store), lis = {}, marks = [], told = [], sounds = [], timers = [], props = []; let clock = 0, prop = null;   /* 10 Dec 2026: she has two things now (pearl, shell); prop stays the first one, the pearl */
     const her = { p: [0.05, 0.1, 0], h: [0, 1, 0], mode: 'rest', speed: 0, tall: o.tall || 0.34, form: o.form || 0 };
     const st = { on: true, holo: false, awake: true, food: 0, pulled: false, play: null, woke: 0 };
     const ctx2d = new Proxy({}, { get: (t, k) => k === 'createRadialGradient' ? () => ({ addColorStop() { } }) : (typeof k === 'string' && /^(fillStyle|strokeStyle|lineWidth|globalCompositeOperation)$/.test(k) ? undefined : () => { }), set: () => true });
@@ -121,7 +121,7 @@ function aquarium(o) {
         LowiCellJelly: { palette: () => ({ a: [0.7, 0.6, 1], b: [0.5, 0.9, 0.85], c: [1, 0.6, 0.9] }) }, LowiBirthCompanion: { get: () => ({ sign: 'pisces' }) },
         LowiJellyVoice: { play: k => { sounds.push(k); return true; } },
         LowiJellyTalk: { skill: TALK.skill, alien: TALK.alien, tell: t => { told.push({ t: clock, text: t }); return true; } },
-        LowiJellyHome: { state: () => ({ on: st.on, holo: st.holo, form: her.form }), props: { add: x => { prop = x; return x; }, count: () => 1 },
+        LowiJellyHome: { state: () => ({ on: st.on, holo: st.holo, form: her.form }), props: { add: x => { props.push(x); if (!prop) prop = x; return x; }, count: () => props.length },
             play: x => { st.play = x && x.to ? { p: x.to.slice(), want: x.want == null ? 0.6 : x.want, near: x.near || 0.08 } : null; }, mark: ch => marks.push({ t: clock, ch }), cheer() { marks.push({ t: clock, ch: 'cheer' }); }, awake: s => { st.woke = Math.max(st.woke, s); st.awake = true; st.wakes = (st.wakes | 0) + 1; },
             nap: s => { st.napped = s; st.awake = false; return true; }, ride: () => { st.rode = (st.rode | 0) + 1; return true; } } };
     const ctx = vm.createContext({ window: win, document: doc, localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } }, setTimeout: (f, ms) => { timers.push(f); }, console });
@@ -140,11 +140,11 @@ function aquarium(o) {
                 if (d > st.play.near && st.play.want > 0) { her.h = [to[0] / d, to[1] / d, 0]; her.speed = 0.15 + st.play.want * 0.5; const k = Math.min(d, her.speed * dt); her.p[0] += her.h[0] * k; her.p[1] += her.h[1] * k; } else her.speed = 0;
                 her.p[2] += to[2] * Math.min(1, dt * 1.5);
             } else { her.mode = st.holo ? 'dock' : st.food ? 'eat' : !st.awake ? 'sleep' : 'rest'; her.speed = 0; }
-            prop.tick(dt, env());
+            const e = env(); for (const x of props) x.tick(dt, e);
         }
     }
     const api = win.LowiJellyThings;
-    return { step, st, her, prop: () => prop, api, marks, told, sounds, store, scene, vw, toPx, fromPx, fire: (t, e) => (lis[t] || []).forEach(f => f(e)), now: () => clock, kept: () => JSON.parse(store['lowi.things.v1'] || '{}') };
+    return { step, st, her, prop: () => prop, shell: () => props[1], win, api, marks, told, sounds, store, scene, vw, toPx, fromPx, fire: (t, e) => (lis[t] || []).forEach(f => f(e)), now: () => clock, kept: () => JSON.parse(store['lowi.things.v1'] || '{}') };
 }
 test('the first time she is free, the pearl comes into her water, she notices it, asks, nudges it and is startled that it moves', () => {
     const a = aquarium({ seed: 3 }); assert.ok(a.prop(), 'the pearl is one of her things (LowiJellyHome.props)');
@@ -302,4 +302,109 @@ test('no reward, nothing leaves the phone, nothing but her own bubble writes tex
     assert.ok(!/fetch\(|XMLHttpRequest|sendBeacon|supabase|WebSocket|navigator\.share/.test(src), 'nothing is sent');
     assert.ok(!/innerHTML|insertAdjacentHTML|document\.write/.test(src), 'no markup from data');
     assert.deepStrictEqual([...new Set(src.match(/'lowi[.\w]+'/g))], ["'lowi.things.v1'"], 'one key of its own');
+});
+
+/* ---------- her second thing: the music shell (10 Dec 2026, DECISIONS.md "a new thing on a healthy day") ---------- */
+test('shell: it comes on a later day than the pearl, once she knows the pearl, on a day you did something healthy', () => {
+    assert.strictEqual(G.due(null, '2026-12-10', true), 'pearl'); assert.strictEqual(G.due({ got: {}, met: {} }, '2026-12-10', false), 'pearl', 'the pearl needs nothing');
+    const st = { got: { pearl: '2026-12-09' }, met: { pearl: 1 } };
+    assert.strictEqual(G.due(st, '2026-12-10', true), 'shell');
+    assert.strictEqual(G.due(st, '2026-12-10', false), '', 'not without something healthy that day');
+    assert.strictEqual(G.due(st, '2026-12-09', true), '', 'not on the pearl\'s own day: one new thing a day');
+    assert.strictEqual(G.due(st, '2026-12-08', true), ''); assert.strictEqual(G.due(st, 'soon', true), ''); assert.strictEqual(G.due(st, '', true), '');
+    assert.strictEqual(G.due({ got: { pearl: '2026-12-09' }, met: {} }, '2026-12-10', true), '', 'not before she has found the pearl');
+    assert.strictEqual(G.due({ got: { pearl: '2026-12-09', shell: '2026-12-10' }, met: { pearl: 1 } }, '2026-12-11', true), '', 'it comes once');
+});
+test('shell: what is kept about it, and junk is dropped', () => {
+    assert.deepStrictEqual(G.IDS, ['pearl', 'shell']);
+    const st = G.parse(JSON.stringify({ got: { shell: '2026-12-10', pearl: 'x', bomb: '2026-12-10' }, met: { shell: 3 }, n: { shell: -1 } }));
+    assert.deepStrictEqual(st, { v: 1, got: { shell: '2026-12-10' }, met: { shell: 1 }, n: {} });
+});
+test('shell: it lies on the floor left of the middle, inside the picture on every phone', () => {
+    for (const asp of [0.3, 0.38, 0.46, 0.56, 0.8, 1.7]) { const p = G.shellSpot(asp); assert.ok(p[0] < 0 && p[0] >= -0.34 && -p[0] + G.SH.R < Math.max(asp, 0.2), 'asp ' + asp + ': ' + p[0]); assert.strictEqual(p[1], G.SH.Y); }
+    assert.ok(G.SH.Y > G.P.FLOOR && G.SH.Y < G.P.REST_Y + 0.05); assert.ok(isFinite(G.shellSpot(NaN)[0]));
+});
+test('shell: its tunes stay on her five-note ladder and wrap', () => {
+    const V = require('../jelly-voice.js'); assert.ok(V.KINDS.includes('note'));
+    assert.ok(G.TUNES.length >= 5); for (const t of G.TUNES) { assert.ok(t.length >= 4 && t.length <= 7); for (const n of t) assert.ok(Number.isInteger(n) && n >= 0 && n <= 6); }
+    assert.strictEqual(G.noteOf(0, 0), G.TUNES[0][0]); assert.strictEqual(G.noteOf(0, G.TUNES[0].length), G.TUNES[0][0]); assert.strictEqual(G.noteOf(G.TUNES.length, 1), G.TUNES[0][1]); assert.strictEqual(G.noteOf(-1, -1), G.TUNES[G.TUNES.length - 1].slice(-1)[0]);
+    for (let n = -9; n < 20; n++) { const ph = V.phrase('note', 3, n); assert.strictEqual(ph.length, 1); assert.ok(ph[0].f0 === ph[0].f1 && ph[0].f0 >= 200 && ph[0].f0 <= 1800 && ph[0].d <= 0.6 && ph[0].a <= 0.4, 'a soft steady note: ' + ph[0].f0); }
+    assert.deepStrictEqual(V.phrase('note', 0, 2), V.phrase('note', 5, 2), 'the shell sounds the same whatever her form');
+});
+test('shell: her bell on it rings it once per beat, not from afar, not through the depth of the water', () => {
+    const o = { p: [0, -0.5, 0.16], bumpAt: -9 }, her = { p: [0, -0.5 - 0.34 * 0.25, 0.16], h: [0, 1, 0], tall: 0.34 };
+    assert.strictEqual(G.touch(o, her, 1), true); assert.strictEqual(G.touch(o, her, 1.2), false, 'not twice in one beat'); assert.strictEqual(G.touch(o, her, 1 + G.SH.GAP + 0.01), true);
+    assert.strictEqual(G.touch({ p: [0.4, -0.5, 0.16], bumpAt: -9 }, her, 5), false); assert.strictEqual(G.touch({ p: [0, -0.5, 0.9], bumpAt: -9 }, her, 5), false);
+});
+test('shell: with the shell coming she finds it next; once she knows it, it joins her play and never twice in a row', () => {
+    const st = { got: { pearl: '2026-12-09' }, met: { pearl: 1 } };
+    assert.strictEqual(G.nextScene(st, 'nudge', rng(3), 'shell'), 'shell:find');
+    assert.strictEqual(G.nextScene({ got: { pearl: 'a', shell: 'b' }, met: { pearl: 1 } }, '', rng(3)), 'shell:find', 'a discovery that was interrupted is finished');
+    const both = { got: { pearl: 'a', shell: 'b' }, met: { pearl: 1, shell: 1 } }, seen = new Set(); let last = ''; const r = rng(5);
+    for (let i = 0; i < 300; i++) { const s = G.nextScene(both, last, r); assert.notStrictEqual(s, last); seen.add(s); last = s; }
+    for (const s of ['nudge', 'chase', 'carry', 'shell:tune', 'shell:duet']) assert.ok(seen.has(s), s); assert.ok(!seen.has('shell:find') && !seen.has('discover'));
+    const only = new Set(); for (let i = 0; i < 100; i++) only.add(G.nextScene(st, '', r)); assert.ok(![...only].some(s => /shell/.test(s)), 'no shell scenes before it has come');
+});
+test('shell: her lines about it in EN, DE and ES; small she says it in her own language', () => {
+    for (const k of ['shellFind', 'sings', 'tune', 'duet']) { assert.ok(G.KINDS.includes(k)); for (const l of ['en', 'de', 'es']) assert.ok(G.LINES[l][k].length >= 2, l + k); }
+    assert.match(G.lineFor('shellFind', { skill: 0, alien: () => 'lu' }), /^Lu\?$/); assert.match(G.lineFor('sings', { skill: 0, alien: () => 'lu' }), /!\?$/); assert.match(G.lineFor('tune', { skill: 1, alien: () => 'la' }), /^La la!$/);
+    assert.ok(G.LINES.de.sings.includes('Sie singt!') && G.LINES.es.sings.includes('¡Canta!'));
+});
+/* the pearl is known since yesterday; today something healthy was done */
+const withPearl = o => aquarium(Object.assign({ store: { 'lowi.things.v1': JSON.stringify({ v: 1, got: { pearl: '2020-01-01' }, met: { pearl: 1 } }) } }, o));
+test('shell: on a healthy day it sinks into her water, she finds it, rings it and is startled that it sings', () => {
+    const a = withPearl({ seed: 5, form: 4, lang: 'en' }); a.win.LowiSun = { live: () => ({ raw: 3 }) };
+    a.step(1); assert.strictEqual(a.api.state().shell.here, false); assert.strictEqual(a.scene.children.length, 1, 'nothing of it exists before it has come');
+    let t = 0; while (!a.api.state().shell.here && t < 200) { a.step(1); t++; } assert.ok(a.api.state().shell.here && t <= 12, 'it came after ' + t + ' s: a new thing does not wait for her next long break');
+    assert.strictEqual(a.api.state().scene, 'shell:find'); assert.ok(a.sounds.includes('drop'));
+    a.step(45); const s = a.api.state();
+    assert.strictEqual(s.scene, '', 'the scene is over'); assert.strictEqual(s.last, 'shell:find'); assert.strictEqual(s.shell.met, 1); assert.strictEqual(s.shell.fall, false); assert.ok(Math.abs(s.shell.p[1] - G.SH.Y) < 1e-6, 'it lies on the floor');
+    assert.ok(s.shell.notes >= 3, 'she rang it: ' + s.shell.notes); assert.ok(a.sounds.filter(k => k === 'note').length >= 3);
+    const said = a.told.map(x => x.text); assert.ok(said.some(x => G.LINES.en.shellFind.includes(x)), said.join('|')); assert.ok(said.some(x => G.LINES.en.sings.includes(x)), said.join('|'));
+    const ch = a.marks.map(m => m.ch).filter(c => c !== 'cheer'); assert.deepStrictEqual(ch.slice(-3), ['!', '!?', '♥'], ch.join(' '));
+    assert.match(a.kept().got.shell, /^\d{4}-\d{2}-\d{2}$/); assert.strictEqual(a.kept().met.shell, 1);
+    assert.ok(a.scene.children.some(x => x.name === 'aq-shell' && x.userData.lwKeep && x.userData.calmKeep));
+    assert.strictEqual(a.shell().sp.material.opacity > 0.9, true);
+});
+test('shell: without something healthy today it does not come; the pearl goes on as before', () => {
+    const a = withPearl({ seed: 5 }); a.win.LowiSun = { live: () => ({ raw: 0 }) };
+    a.step(400); assert.strictEqual(a.api.state().shell.here, false); assert.strictEqual(a.kept().got.shell, undefined); assert.ok(['nudge', 'chase', 'carry'].includes(a.api.state().last), a.api.state().last);
+    const b = withPearl({ seed: 5 }); b.step(400); assert.strictEqual(b.api.state().shell.here, false, 'and not when the day\'s sun cannot be read');
+});
+const withBoth = o => aquarium(Object.assign({ store: { 'lowi.things.v1': JSON.stringify({ v: 1, got: { pearl: '2020-01-01', shell: '2020-01-02' }, met: { pearl: 1, shell: 1 } }) } }, o));
+test('shell: your finger rings it at once, note after note; play three and she comes, dances and sings back', () => {
+    const a = withBoth({ seed: 9 }); a.step(1); const sh = a.shell(), q = a.toPx(a.api.state().shell.p, a.vw);
+    assert.ok(a.api.state().shell.here && a.api.state().shell.shown > 0.9, 'it is there from the start');
+    assert.strictEqual(sh.hit(q[0], q[1], a.vw, a.toPx, () => 1), true); assert.strictEqual(sh.hit(q[0] + 120, q[1] - 200, a.vw, a.toPx, () => 1), false);
+    const before = a.sounds.filter(k => k === 'note').length;
+    for (let i = 0; i < 3; i++) { a.fire('pointerdown', { clientX: q[0], clientY: q[1] }); sh.tap(q[0], q[1], a.vw, a.fromPx); a.step(0.3); }
+    assert.strictEqual(a.sounds.filter(k => k === 'note').length - before, 3, 'one note per tap'); assert.strictEqual(a.api.state().shell.notes, 3);
+    a.step(G.SH.AFTER + 0.2); assert.strictEqual(a.api.state().scene, 'shell:heard');
+    a.step(20); assert.strictEqual(a.api.state().last, 'shell:heard'); const ch = a.marks.map(m => m.ch); assert.ok(ch.includes('♪') && ch.includes('♥') && ch.includes('cheer'), ch.join(' ')); assert.ok(a.sounds.includes('talk'), 'she sings back');
+    const c = withBoth({ seed: 9 }); c.step(1); const s2 = c.shell(); s2.tap(q[0], q[1], c.vw, c.fromPx); c.step(G.SH.AFTER + 0.5); assert.strictEqual(c.api.state().scene, '', 'one note is not yet a tune');
+    assert.ok(!Object.keys(a.store).some(k => /xp|ledger/i.test(k)), 'no reward');
+    /* plankton drifted by while you played: she eats first, then she answers */
+    const d = withBoth({ seed: 9 }); d.step(1); const s3 = d.shell(); d.st.food = 3; for (let i = 0; i < 3; i++) { s3.tap(q[0], q[1], d.vw, d.fromPx); d.step(0.3); }
+    d.step(4); assert.strictEqual(d.api.state().scene, '', 'not while she eats'); d.st.food = 0; d.step(0.2); assert.strictEqual(d.api.state().scene, 'shell:heard');
+});
+test('shell: left alone she plays a tune on it now and then; it is silent when she only swims past', () => {
+    const a = withBoth({ seed: 4, form: 4 }); a.step(1); a.api.scene('shell:tune'); a.step(30);
+    assert.strictEqual(a.api.state().last, 'shell:tune'); assert.ok(a.api.state().shell.notes >= 4, 'a whole tune: ' + a.api.state().shell.notes); assert.ok(a.marks.some(m => m.ch === '♪'));
+    assert.ok(a.told.some(x => G.LINES.en.tune.includes(x.text)));
+    const n = a.api.state().shell.notes; const p = a.api.state().shell.p; a.her.p = [p[0], p[1] - 0.05, p[2]]; a.step(3);
+    assert.strictEqual(a.api.state().shell.notes, n, 'only a nudge of hers in a scene rings it');
+    const b = withBoth({ seed: 4 }); b.step(1); b.api.scene('shell:duet'); b.step(30); assert.strictEqual(b.api.state().last, 'shell:duet'); assert.ok(b.api.state().shell.notes >= 3 && b.sounds.includes('talk'));
+});
+test('shell: "sing" or "play your shell": with her shell she plays its tune and sings along; without it she sings alone', () => {
+    const a = withBoth({ seed: 6, form: 4 }); a.step(1); assert.strictEqual(a.api.act('sing', { line: 'La la laaa!' }), true); a.step(25);
+    assert.strictEqual(a.api.state().last, 'act:sing'); assert.ok(a.api.state().shell.notes >= 4, 'the whole tune: ' + a.api.state().shell.notes); assert.ok(a.sounds.includes('talk'), 'and her own voice');
+    assert.ok(a.told.some(x => x.text === 'La la laaa!')); assert.ok(a.marks.filter(m => m.ch === '♪').length >= 2);
+    const b = aquarium({ seed: 6, store: { 'lowi.things.v1': JSON.stringify({ v: 1, got: { pearl: '2020-01-01' }, met: { pearl: 1 } }) } }); b.step(1); b.api.act('sing', { line: 'La!' }); b.step(12);
+    assert.strictEqual(b.api.state().last, 'act:sing'); assert.strictEqual(b.api.state().shell.notes, 0); assert.ok(b.sounds.includes('talk'));
+});
+test('shell: with the menu up it fades and cannot be rung; nothing is sent and the day\'s sun is only read', () => {
+    const a = withBoth({ seed: 2 }); a.step(1); a.st.holo = true; a.step(1.5); const sh = a.shell(), q = a.toPx(a.api.state().shell.p, a.vw);
+    assert.ok(a.api.state().shell.shown < 0.05); assert.strictEqual(sh.hit(q[0], q[1], a.vw, a.toPx, () => 1), false);
+    const src = read('jelly-things.js'); assert.ok(!/fetch\(|XMLHttpRequest|sendBeacon|supabase|addXP|LowiXP/.test(src)); assert.match(src, /W\.LowiSun\.live\(\)/);
+    assert.match(src, /j\.props\.add\(pearl\); j\.props\.add\(shell\)/);
 });

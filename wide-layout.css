@@ -84,3 +84,38 @@ html.spirit-app.g2e-on.g2e-open[data-lay=desktop] #tab-profile#tab-profile{paddi
 
 /* ---------- side navigation (desktop / iPad on its side): Scan reads like every other item ---------- */
 /* it used to be a tall centered block left over from the old 88px orb, so the camera floated away from its word */
+
+/* ---------- 9 Dec 2026 (Emmanuel: "when I open the workout lab and the iPad, it looks wrong ... Even the chat, feed, For You page,
+   profile") ---------- */
+/* the left glass sidebar is gone (no #tabbar any more), but desktop/iPad-on-its-side still kept 248 px for it: a black strip down
+   the left with every page pushed right. No sidebar, no reserve. */
+html.spirit-app[data-lay=desktop]{--side:0px}
+/* Workout Lab: one centred column on iPad upright instead of machines spread across the whole width (the camera dots floated
+   away from their machines); on its side the day card, steps and coach on the left, the machines on the right */
+html.spirit-app:is([data-lay=tablet],[data-lay=desktop]) #mv-screen.gym>.stack{max-width:640px!important;width:100%!important;margin-left:auto!important;margin-right:auto!important;box-sizing:border-box}
+html.spirit-app:is([data-lay=tablet],[data-lay=desktop]) #mv-screen.gym .gy-mirror{width:auto;min-width:200px}
+html.spirit-app:is([data-lay=tablet],[data-lay=desktop]) #mv-screen.gym .gy-floor .gy-st{justify-self:center;width:min(100%,190px)}
+html.spirit-app[data-lay=desktop][data-orient=land] #mv-screen.gym>.stack{max-width:1040px!important}
+html.spirit-app[data-lay=desktop][data-orient=land] #mv-screen.gym .gy{column-count:2;column-gap:24px}
+html.spirit-app[data-lay=desktop][data-orient=land] #mv-screen.gym .gy>*{break-inside:avoid;-webkit-column-break-inside:avoid}
+html.spirit-app[data-lay=desktop][data-orient=land] #mv-screen.gym .gy>.gy-tap{break-before:column;-webkit-column-break-before:always;margin-top:0}
+/* Chat: the tab row, the room and the writing field sat on the left of a centred column (their own margin:0 beat the column's
+   auto margins); now all three share the centre */
+html.spirit-app:is([data-lay=tablet],[data-lay=desktop]) #cmPaneChat[data-spirit-chat]>.rm-bar,
+html.spirit-app:is([data-lay=tablet],[data-lay=desktop]) #cmPaneChat[data-spirit-chat]>.cp-room,
+html.spirit-app:is([data-lay=tablet],[data-lay=desktop]) #cmPaneChat[data-spirit-chat]>.cm-compose,
+html.spirit-app:is([data-lay=tablet],[data-lay=desktop]) #cmPaneChat[data-spirit-chat]>.cs-status{margin-left:auto!important;margin-right:auto!important}
+html.spirit-app:is([data-lay=tablet],[data-lay=desktop]) body #tab-foryou #cmPaneChat#cmPaneChat[data-room] .cp-room.cg-room#cpRoom,
+html.spirit-app:is([data-lay=tablet],[data-lay=desktop]) body #tab-foryou #cmPaneChat#cmPaneChat[data-room] .cm-compose{margin-left:auto!important;margin-right:auto!important}
+/* For You: the round + sat in the far corner of the screen, away from the centred posts; now at the edge of the same 760 px
+   column as the chat */
+html.spirit-app:is([data-lay=tablet],[data-lay=desktop]) #cmPaneChat[data-spirit-chat] .rm-fy #cmPaneFeed #cmFeed>.r3f-fab{right:max(14px,calc(50% - 380px))!important}
+/* Circle: its row (Billiards, Ranking, Family tree ...) sat on the left and the room stretched across the whole screen; both now
+   share the chat's centred 760 px column */
+html.spirit-app:is([data-lay=tablet],[data-lay=desktop]) body #tab-foryou #cmPaneChat#cmPaneChat>#cspBar{margin-left:auto!important;margin-right:auto!important}
+html.spirit-app:is([data-lay=tablet],[data-lay=desktop]) body #tab-foryou #cmPaneChat#cmPaneChat:not([data-room])>#cpRoom.cp-room{width:100%!important;max-width:760px!important;margin-left:auto!important;margin-right:auto!important}
+/* Kitchen on its side: fridge, counter and the bottom row in one 980 px stage instead of a fridge as wide as the screen */
+html.spirit-app[data-lay=desktop] #kgOv.kg-kitchen>.kg-hud,
+html.spirit-app[data-lay=desktop] #kgOv.kg-kitchen>.kg-stage,
+html.spirit-app[data-lay=desktop] #kgOv.kg-kitchen>.kg-counter,
+html.spirit-app[data-lay=desktop] #kgOv.kg-kitchen>.kg-bar{width:100%;max-width:980px;margin-left:auto;margin-right:auto;box-sizing:border-box}

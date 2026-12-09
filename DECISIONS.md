@@ -2831,6 +2831,15 @@ Emmanuel: "I am giving the license to the deploying and approval ... secure the 
 - Same channel (`lowi-room-all`) and payloads, so older app versions in the room keep working; they only see fewer sleeping phones. Sharding the room, broadcast-from-database messages and a lighter "online" wait for a live test with two real accounts (TICKETS.md LS-SECURITY-2026-12 item 3).
 - **Checked:** `tests/community-rooms-park.test.cjs` (the real module against `tools/sim/fake-realtime.cjs`, which now has a fake page-visibility API); two browser tabs in Chromium against the same fake realtime, one of them running the previous `community-rooms.js`: the background tab parks, both others see it go, a message reaches only the two looking, it comes back, reloads and all three see three again, no page errors.
 
+## 9 Dec 2026: iPad layout pass
+
+Emmanuel: "when I open the workout lab and the iPad, it looks wrong. A lot of things on the iPad actually looks wrong ... Even the chat, feed, For You page, profile." All fixes are CSS in `wide-layout.css`, behind `data-lay=tablet|desktop`, so phones do not change (checked at 390x844 and 320x568).
+- The old left sidebar is gone, but iPad on its side and laptops still kept 248 px for it (`--side`): a black strip with every page pushed right. Now `--side:0`.
+- Workout Lab: a centred 640 px column upright (machines no longer spread across the screen, camera dots stay by their machines); on its side, the day card, steps and coach on the left and the machines on the right.
+- Chat: the tab row, room and writing field share one centred 760 px column (they sat on the left). Circle: its row and room in the same column. For You: the round + sits at the edge of that column, not the far corner.
+- Kitchen on its side: fridge, counter and bottom row in a 980 px stage.
+- Checked in Chromium at 820x1180, 1024x1366 and 1180x820 (Home, Water, Scan, Sleep, Fasting, Workout Lab, Kitchen, Studio, Chat, For You, Circle, Feed, Profile, her page). Water, Scan, Sleep, Fasting, Feed, Profile and her page already had a centred column and were left as they are. `tests/ipad-layout-1209.test.cjs`.
+
 ## 9 Dec 2026: the new body everywhere, her page rebuilt, the garden moves onto her page
 
 Emmanuel: "in the leaderboard, the companions still look like the old design ... check if everyone got a companion update with the new design"; "The Misty interface ... World Wild, I'm drifting along with you, talk to Misty, all of it doesn't make sense. Completely update that"; "that planting a seed thing needs to go ... inside of the companion interface".

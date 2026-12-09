@@ -48,6 +48,9 @@
   function signedIn() { try { return !!(W.LowiAuth && W.LowiAuth.signedIn && W.LowiAuth.signedIn()); } catch (e) { return false; } }
 
   function keepGap() {
+    /* 9 Dec 2026: the gap door is the Intermittent fasting page (fast-door.js); the old Gap screen only where it is missing */
+    var P = W.LowiFastDoor;
+    if (P && P.open) { if (!P.isOpen()) { try { P.open(); } catch (e) { } } return; }
     var G = W.LowiGapView;
     if (!G || !G.open) return;
     if (!G.isOpen()) { try { G.open(); } catch (e) { } }
@@ -131,7 +134,7 @@
   function doorOpen() {
     try {
       switch (door.id) {
-        case 'gap': return !!(W.LowiGapView && W.LowiGapView.isOpen && W.LowiGapView.isOpen());
+        case 'gap': return !!(W.LowiFastDoor && W.LowiFastDoor.isOpen && W.LowiFastDoor.isOpen()) || !!(W.LowiGapView && W.LowiGapView.isOpen && W.LowiGapView.isOpen());
         case 'sleep': return !!(W.LowiSleepDoor && W.LowiSleepDoor.isOpen && W.LowiSleepDoor.isOpen());
         case 'water': return !!(W.LowiWaterDoor && W.LowiWaterDoor.isOpen && W.LowiWaterDoor.isOpen());
         case 'kitchen': return !!(W.LowiKitchen && W.LowiKitchen.isOpen && W.LowiKitchen.isOpen());

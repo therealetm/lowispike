@@ -456,7 +456,7 @@
         let n = 0;
         const t = setInterval(() => { const b = D.querySelector(sel); if (b && b.getClientRects().length) { clearInterval(t); b.click(); } else if (++n > 30) clearInterval(t); }, 100);
     }
-    const TITLES = { settings: () => T('Community', 'Community', 'Comunidad'), fuel: () => T('Shopping', 'Einkaufen', 'Compras'), water: () => T('Water', 'Wasser', 'Agua'), joy: () => T('Studio', 'Studio', 'Studio'), drink: () => T('Water', 'Wasser', 'Agua'), move: () => T('Move', 'Bewegung', 'Movimiento'), gap: () => T('Meal gap', 'Essenspause', 'Pausa'), sleep: () => T('Sleep', 'Schlaf', 'Sueño') };
+    const TITLES = { settings: () => T('Community', 'Community', 'Comunidad'), fuel: () => T('Shopping', 'Einkaufen', 'Compras'), water: () => T('Water', 'Wasser', 'Agua'), joy: () => T('Studio', 'Studio', 'Studio'), drink: () => T('Water', 'Wasser', 'Agua'), move: () => T('Move', 'Bewegung', 'Movimiento'), gap: () => T('Intermittent fasting', 'Intervallfasten', 'Ayuno intermitente'), sleep: () => T('Sleep', 'Schlaf', 'Sueño') };
 
     /* ---------- DOM ---------- */
     const st = { root: null, mounted: false, bind: true, open: null, ov: null, src: null, hold: null, swallow: 0 };
@@ -742,7 +742,8 @@
     function directApp(kind) {
         if (kind === 'water' || kind === 'drink') return fn(W.LowiWaterDoor, 'open') ? () => inApp(W.LowiWaterDoor, 'watDoor') : null;
         if (kind === 'sleep') return fn(W.LowiSleepDoor, 'open') ? () => inApp(W.LowiSleepDoor, 'slpDoor') : null;
-        if (kind === 'gap') return fn(W.LowiGapView, 'open') ? () => W.LowiGapView.open() : null;
+        /* 9 Dec 2026: the timer bubble opens the Intermittent fasting page (fast-door.js), built like Water and Sleep */
+        if (kind === 'gap') return fn(W.LowiFastDoor, 'open') ? () => inApp(W.LowiFastDoor, 'fstDoor') : fn(W.LowiGapView, 'open') ? () => W.LowiGapView.open() : null;
         if (kind === 'joy') return () => { W.location.href = 'studio/'; };
         if (kind === 'settings') return () => community(() => { const R = W.LowiRoomsUI; if (R && fn(R, 'showView')) R.showView('fy'); });
         return null;

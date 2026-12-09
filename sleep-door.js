@@ -302,11 +302,11 @@
       '<div class="sl-hero-tx" aria-live="polite"><div class="ld-num">' + esc(e.band ? e.text : '–') + '</div><p class="ld-sub">' + esc(T.hrs + ' · ' + when) + '</p>' +
       (e.band ? '' : '<span class="ld-cap">' + esc(T.notYet) + '</span>') + '</div></section>' +
       '<p class="ld-label" id="slAsk">' + esc(T.ask) + '</p>' +
-      '<div class="sl-grid" role="group" aria-labelledby="slAsk">' + CHOICES.map(function (h) {
+      '<div class="sl-grid ld-tiles" role="group" aria-labelledby="slAsk">' + CHOICES.map(function (h) {
         var on = e.hours === h;
         return '<button type="button" class="ld-choice' + (on ? ' is-on' : '') + '" data-sd="hours" data-h="' + h + '" aria-pressed="' + on + '" aria-label="' + h + ' ' + esc(T.hrs) + '"><b>' + h + '</b><small>' + esc(T.hrs) + '</small></button>';
       }).join('') + '</div>' +
-      '<div class="sl-fine"><button type="button" class="ld-btn ld-btn--glass" data-sd="step" data-d="-' + STEP + '"' + (cur - STEP < 0.5 ? ' disabled' : '') + ' aria-label="' + esc(T.less) + '">\u2212 ' + esc(T.half) + '</button>' +
+      '<div class="sl-fine ld-fine"><button type="button" class="ld-btn ld-btn--glass" data-sd="step" data-d="-' + STEP + '"' + (cur - STEP < 0.5 ? ' disabled' : '') + ' aria-label="' + esc(T.less) + '">\u2212 ' + esc(T.half) + '</button>' +
       '<button type="button" class="ld-btn ld-btn--glass" data-sd="step" data-d="' + STEP + '"' + (cur + STEP > 16 ? ' disabled' : '') + ' aria-label="' + esc(T.more) + '">+ ' + esc(T.half) + '</button></div>' +
       '<div class="ld-list sl-list">' +
       (rec && rec !== e.hours ? '<button type="button" class="ld-row" data-sd="userec" data-h="' + rec + '"><span class="ld-row-ico">' + ico('sleep') + '</span><span class="ld-row-tx"><b>' + esc(T.useRec) + '</b><small>' + esc(num(rec) + ' ' + T.hrs) + '</small></span></button>' : '') +

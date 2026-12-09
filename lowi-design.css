@@ -253,3 +253,24 @@
 @media (prefers-reduced-motion: reduce) {
     .ld-shell *, .ld-sheet, .ld-scrim, .ld-in { animation: none !important; transition: none !important; }
 }
+
+/* ======================= UNIVERSAL BUTTONS (9 Dec 2026) =======================
+   Emmanuel: "Why doesn't it look like the interface of Sleep? Those buttons look nice ... we need to use universal buttons."
+   The Sleep page's buttons are the one set every page uses: the big glass tile (.ld-choice, a number or word on top, a small line
+   under it), in a row (.ld-choices) or a 3-column grid (.ld-tiles), the picked tile (.is-on), the pair of glass fine-tune buttons
+   (.ld-fine > .ld-btn--glass), the list row (.ld-row) and one bright main button (.ld-btn--primary). Water, Sleep, Intermittent
+   fasting, the Scan page and the Kitchen's main buttons use them. Added names only (STABLE API above). */
+.ld-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--ld-s2); }
+.ld-tiles .ld-choice { min-height: 84px; }
+.ld-choice b { display: block; font-size: 30px; line-height: 1; font-weight: var(--ld-w-bold); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.ld-choice b svg { width: 30px; height: 30px; color: var(--ld-accent); }
+.ld-choice.is-on, .ld-choice[aria-pressed="true"] { border-color: rgba(var(--ld-accent-rgb), .75); background: rgba(var(--ld-accent-rgb), .22); box-shadow: inset 0 1px 0 rgba(255,255,255,.18); }
+.ld-fine { display: grid; grid-template-columns: 1fr 1fr; gap: var(--ld-s2); margin-top: var(--ld-s2); }
+.ld-fine .ld-btn { min-height: 56px; }
+@media (max-width: 340px) { .ld-choice b { font-size: 26px; } .ld-tiles .ld-choice { min-height: 76px; padding: var(--ld-s2) var(--ld-s1); } }
+/* the Kitchen's main buttons in the same look (fridge-kitchen.css keeps its layout; only shape, type and glass change) */
+#kgOv .kg-btn, #kgOv .kg-go { border-radius: var(--ld-r-md); font-family: var(--ld-font); font-size: var(--ld-fs-body) !important; font-weight: var(--ld-w-bold) !important; letter-spacing: 0; }
+#kgOv .kg-btn:not(.kg-pri):not(.kg-danger) { background: var(--ld-glass-fill); border: 1px solid var(--ld-rim); box-shadow: var(--ld-glass-sh); color: var(--ld-ink); }
+#kgOv .kg-btn:active, #kgOv .kg-go:active { transform: scale(.97); }
+/* a long page name never cuts off: smaller on small phones, two lines if it must (Intermittent fasting, After your meal) */
+.ld-head-title.ld-head-title--wrap { font-size: min(26.4px, 6.4vw); line-height: 1.1; white-space: normal; overflow: visible; text-overflow: clip; }

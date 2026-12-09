@@ -487,3 +487,42 @@ html .b3-cam.sj.b3-pick.b3-man .b3-ctype .input { min-height: 54px; font-size: 1
 html .b3-cam.sj.b3-pick.b3-man .b3-ctype .b3-go { width: 54px; height: 54px; border-radius: 50%; flex: none; }
 html .b3-cam.sj.b3-pick.b3-man .b3-mback { min-height: 44px; }
 @media (max-width: 350px) { html .b3-cam.sj.b3-livebc .b3-ctop { padding-left: 62px; padding-right: 62px; } html .b3-cam.sj.b3-livebc .b3-ctitle { font-size: 13.5px; padding: 10px 12px; } }
+
+/* ===== the Scan page (9 Dec 2026, Emmanuel: "the bubble for the camera user interface, it looks bad ... that looks like a pop-up.
+   It doesn't look like an interface"). The photo-first states of the scanner (.b3-pick: the six ways to check, reading a photo,
+   typing a number or a name) are a full page like Water and Sleep: the frosted backdrop of lowi-design.css, the page name centred at
+   the top (Back stays top left, bottom-close.js), a header card with the lens and the question, "Pick one", then the six glass
+   tiles filling the width. No floating card, no empty screen around it. The live camera keeps its own dock (sj, above). ===== */
+html .b3-cam.b3-cam.b3-pick { background-color: var(--ld-bg, #040a18) !important; background-image: var(--ld-frost, none) !important; background-size: 100% 100% !important; background-position: 0 0 !important; background-repeat: no-repeat !important; }
+html .b3-cam.b3-pick .b3-shade { display: none !important; }
+html .b3-cam.b3-pick .b3-ctop { position: absolute; left: 0; right: 0; top: 0; z-index: 5; height: auto; min-height: 56px; display: flex; align-items: center; justify-content: center;
+  padding: calc(env(safe-area-inset-top, 0px) + 8px) 72px 8px; background: none !important; border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; pointer-events: none; }
+html .b3-cam.b3-pick .b3-ctop > :not(.b3-ctitle) { pointer-events: auto; }
+html .b3-cam.b3-pick .b3-ctitle { flex: 0 1 auto; visibility: hidden !important; font-size: 0 !important; line-height: 0; margin: 0; padding: 0; }
+html .b3-cam.b3-pick .b3-ctitle::after { content: attr(data-page); visibility: visible; display: block; font: 700 min(26.4px, 6.6vw)/1.15 var(--ld-font, -apple-system, system-ui, sans-serif); letter-spacing: -.02em; color: #fff; white-space: nowrap; }
+html .b3-cam.b3-cam.b3-pick:not(.b3-man) .b3-cmsg.b3-cmsg { top: calc(env(safe-area-inset-top, 0px) + 64px) !important; bottom: 0 !important; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+  padding: 0 16px calc(env(safe-area-inset-bottom, 0px) + 24px); overflow-y: auto; }
+html .b3-cam.b3-pick .b3-cmsg > .b3-pickbox.b3-pchoose { margin: 0; }
+html .b3-cam.b3-cam.b3-pick .b3-pickbox.b3-pchoose { display: block !important; position: relative; overflow: visible; width: 100%; max-width: 520px; padding: 0 !important; border-radius: 0; text-align: left;
+  background: none !important; border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; animation: none; }
+html .b3-cam.b3-pick .b3-pchoose::before, html .b3-cam.b3-pick .b3-pchoose::after { display: none !important; }
+/* the header card (Sleep's moon card: picture left, words right) */
+html .b3-cam.b3-pick .b3-phero { display: flex; align-items: center; gap: 18px; padding: 20px; border-radius: var(--ld-r-xl, 32px); background: var(--ld-glass-fill); border: 1px solid rgba(143, 231, 255, .5);
+  box-shadow: var(--ld-glass-sh), var(--ld-glow); -webkit-backdrop-filter: var(--ld-glass-blur); backdrop-filter: var(--ld-glass-blur); }
+html .b3-cam.b3-cam.b3-pick .b3-pchoose .b3-plens { display: block !important; flex: none; width: 64px !important; height: 64px !important; margin: 0 !important; grid-row: auto; }
+html .b3-cam.b3-pick .b3-phtx { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+html .b3-cam.b3-cam.b3-pick .b3-pchoose .b3-pq { display: block !important; margin: 0; font-size: 20px; line-height: 1.2; font-weight: 700; letter-spacing: -.01em; text-align: left; color: #fff; }
+html .b3-cam.b3-cam.b3-pick .b3-pchoose .b3-pqs { display: block !important; margin: 0; font-size: 14px; line-height: 1.3; text-align: left; color: rgba(235, 235, 245, .66); }
+html .b3-cam.b3-pick .b3-plabel { margin: 20px 4px 8px; font: 700 12px/1.35 var(--ld-font, -apple-system, system-ui, sans-serif); letter-spacing: .06em; text-transform: uppercase; color: rgba(143, 231, 255, .9); }
+/* the six tiles: the universal glass tile (lowi-design.css .ld-choice) */
+html .b3-cam.b3-pick .b3-pchoose .b3-popts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; margin: 0; }
+html .b3-cam.b3-cam.b3-pick .b3-pchoose .b3-popt { min-height: 112px; padding: 14px 4px 12px; border-radius: var(--ld-r-md, 18px); background: var(--ld-glass-fill) !important; border: 1px solid var(--ld-rim) !important;
+  box-shadow: var(--ld-glass-sh) !important; color: #fff; }
+html .b3-cam.b3-pick .b3-pchoose .b3-popt:active { transform: scale(.96); }
+@media (max-height: 620px) { html .b3-cam.b3-pick .b3-phero { padding: 14px; gap: 14px; } html .b3-cam.b3-cam.b3-pick .b3-pchoose .b3-plens { width: 48px !important; height: 48px !important; }
+  html .b3-cam.b3-cam.b3-pick .b3-pchoose .b3-popt { min-height: 96px; padding: 10px 3px; gap: 6px; } html .b3-cam.b3-pick .b3-pchoose .b3-poic { width: 46px; height: 46px; } html .b3-cam.b3-pick .b3-plabel { margin-top: 14px; } }
+@media (max-width: 340px) { html .b3-cam.b3-cam.b3-pick .b3-pchoose .b3-pq { font-size: 18px; } html .b3-cam.b3-pick .b3-pickbox .b3-potx b { font-size: 13px; } }
+/* typing a number or a name: the field card sits under the page name, where the eye and the keyboard expect it (not at the bottom
+   like a sheet); its own Back leads to the six tiles */
+html .b3-cam.b3-cam.b3-cam.b3-pick.b3-man .b3-cbot.b3-cbot { top: calc(env(safe-area-inset-top, 0px) + 64px) !important; bottom: auto !important; left: 16px !important; right: 16px !important; max-width: 520px; margin: 0 auto !important; }
+html .b3-cam.b3-cam.b3-pick.b3-man .b3-cmsg.b3-cmsg { display: none !important; }

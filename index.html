@@ -16334,6 +16334,7 @@ Object.assign(B3_TX, {
      the three ways in, one tap each, each said in two short lines (a barcode in a food photo is still read for free, quietly). */
   chooseT: ["What do you want to check?", "Was möchtest du prüfen?", "¿Qué quieres revisar?"],
   chooseS: ["Spike or not, in seconds", "Spike oder nicht, in Sekunden", "¿Pico o no? En segundos"],
+  chooseL: ["Pick one", "Wähl eins", "Elige uno"], pageT: ["Scan", "Scannen", "Escanear"],
   optLiveS: ["Product after product: into your cart or skip", "Produkt für Produkt: in den Wagen oder überspringen", "Producto tras producto: al carro o saltar"],
   optPhoto: ["Photo of your food", "Foto von deinem Essen", "Foto de tu comida"],
   optPhotoS: ["Opens your camera, the AI checks your plate", "Öffnet deine Kamera, die KI prüft dein Essen", "Abre tu cámara; la IA revisa tu plato"],
@@ -16937,7 +16938,7 @@ function openScanner(mode){
   closeScanner(true);
   const el = document.createElement("div"); el.className = "b3-cam"; el.id = "b3Cam"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true");
   el.innerHTML = '<video id="b3Vid" playsinline webkit-playsinline muted autoplay disablepictureinpicture></video><canvas class="b3-still" id="b3Still" aria-hidden="true"></canvas><div class="b3-shade"></div>' +
-    '<div class="b3-ctop"><button class="b3-cx" data-b3="camclose" aria-label="' + esc(t("close")) + '">' + IC.x + '</button><span class="b3-ctitle">' + esc(t("scanBig")) + '</span>' + (window.LowiShopScan && mode === "shop" ? LowiShopScan.pill() : "") + '<button class="b3-torch" data-b3="torch" hidden aria-label="' + esc(t("torch")) + '">' + IC.bolt + '</button></div>' +
+    '<div class="b3-ctop"><button class="b3-cx" data-b3="camclose" aria-label="' + esc(t("close")) + '">' + IC.x + '</button><span class="b3-ctitle" data-page="' + esc(t("pageT")) + '">' + esc(t("scanBig")) + '</span>' + (window.LowiShopScan && mode === "shop" ? LowiShopScan.pill() : "") + '<button class="b3-torch" data-b3="torch" hidden aria-label="' + esc(t("torch")) + '">' + IC.bolt + '</button></div>' +
     '<div class="b3-frame" id="b3Frame"><i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i><i class="b3-laser"></i></div>' +
     '<div class="b3-cmsg" id="b3CMsg"></div>' +
     '<div class="b3-cbot"><button type="button" class="b3-mback" data-b3="pickback">' + IC_BACK + '<span>' + esc(t("manBack")) + '</span></button><div class="b3-chint" id="b3Hint">' + esc(mode === "photo" ? t("aimPhoto") : t("aim")) + '</div>' +
@@ -17237,9 +17238,12 @@ function pickHTML(s){
      for screen readers (and gpt-open.js still writes its hints into Deep analyze's <small>). */
   const tile = (tag, attrs, cls, art, title, sub) => '<' + tag + ' class="b3-popt ' + cls + '" ' + attrs + '><span class="b3-poic" aria-hidden="true">' + art + '</span><span class="b3-potx"><b>' + esc(title) + '</b><small>' + esc(sub) + '</small></span></' + tag + '>';
   return '<div class="b3-pickbox b3-pstart b3-pchoose">' +
-    '<div class="b3-plens" aria-hidden="true"><i class="b3-pring"></i><i class="b3-pring b3-pring2"></i><span class="b3-pcore"><i class="b3-pbeam"></i>' + IC_SPARK + '</span></div>' +
-    '<b class="b3-pq">' + esc(t("chooseT")) + '</b><small class="b3-pqs">' + esc(t("chooseS")) + '</small>' +
-    '<div class="b3-popts">' +
+    /* 9 Dec 2026 (Emmanuel: "looks like a pop-up, it doesn't look like an interface"): a page like Water and Sleep: the lens and the
+       question are its header card (.b3-phero), "Pick one" names the six tiles under it (scan-glass.css, "the Scan page") */
+    '<div class="b3-phero"><div class="b3-plens" aria-hidden="true"><i class="b3-pring"></i><i class="b3-pring b3-pring2"></i><span class="b3-pcore"><i class="b3-pbeam"></i>' + IC_SPARK + '</span></div>' +
+    '<span class="b3-phtx"><b class="b3-pq">' + esc(t("chooseT")) + '</b><small class="b3-pqs">' + esc(t("chooseS")) + '</small></span></div>' +
+    '<p class="b3-plabel" id="b3PLab">' + esc(t("chooseL")) + '</p>' +
+    '<div class="b3-popts" role="group" aria-labelledby="b3PLab">' +
       tile("button", 'type="button" data-b3="picklive"', "b3-popt-live", IC.bc + '<i class="b3-fx b3-fx-laser"></i>', t("tileLive"), t("optLiveS")) +
       tile("button", 'type="button" data-b3="pickshoot"', "b3-popt-photo", IC.cam + '<i class="b3-fx b3-fx-flash"></i>', t("actPhoto"), t("optPhotoS")) +
       tile("button", 'type="button" data-b3="picklib"', "b3-popt-lib", IC_PICS, t("tileLib"), t("optLibS")) +
@@ -23749,6 +23753,7 @@ window.addEventListener("load",function(){setTimeout(function(){again(0);},2500)
 <script src="sleep-door.js?v=20261209-112538"></script>
 <script src="lowi-design.js?v=20261209-112538"></script>
 <script src="water-door.js?v=20261209-112538"></script>
+<script src="fast-door.js?v=20261209-112538"></script><!-- 9 Dec 2026: Intermittent fasting page, the old Meal gap, built like Water and Sleep (fast-door.js) -->
 <script src="meal-day.js?v=20261209-112538"></script><!-- 9 Dec 2026: "My day", enter a whole day of meals in the evening, no photo (meal-day.js) -->
 <script src="camera-door.js?v=20261209-112538"></script>
 <script src="door-mode.js?v=20261209-112538"></script>

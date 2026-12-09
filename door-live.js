@@ -40,7 +40,7 @@
     if (c.cam) call(c.cam, 'stop');
     if (W.LowiHomeBack) W.LowiHomeBack.remove();
     /* close the door's screen; the world underneath was never left */
-    call(W.LowiKitchen, 'close'); call(W.LowiGapView, 'close'); call(W.LowiSleepDoor, 'close'); call(W.LowiWaterDoor, 'close');
+    call(W.LowiKitchen, 'close'); call(W.LowiGapView, 'close'); call(W.LowiFastDoor, 'close'); call(W.LowiSleepDoor, 'close'); call(W.LowiWaterDoor, 'close');
     call(W.LowiAsk, 'close');
     try { var cw = W.LowiCycleWorld; if (cw && cw.isOpen && cw.isOpen() && cw.close) cw.close(); } catch (e) { }
     var pm = D.getElementById('pmosDoor'); if (pm) pm.remove();

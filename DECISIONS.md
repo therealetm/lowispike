@@ -2816,4 +2816,3 @@ Emmanuel: "I am giving the license to the deploying and approval ... secure the 
 - **How the live database was read without leaking it:** one run (a68ff0e8) ran `supabase/tx/security_audit_20261209.sql` from a one-off `tx-after.sh` that encrypted the answer with a key that never entered the repo (the workflow log is public). Schema, grants, policies, buckets, realtime tables, cron names and table statistics only; no rows. Never list that file in `tx-sql.txt`.
 - **Tested on a real Postgres in memory:** `tools/sqltest/ride_races.mjs`, `tools/sqltest/hardening.mjs` (like `studio_lock.mjs`, run by hand); `tests/server-deploy.test.cjs` keeps the lists, the looks and the race push honest.
 - **What is left:** TICKETS.md LS-SECURITY-2026-12 (ranked; the first two need the owner: the AI budget for 10,000 people, and captcha plus email confirmation in the Supabase dashboard) and LS-RIDE-RACE-SERVER (the app side of races).
-

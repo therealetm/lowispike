@@ -149,9 +149,13 @@ test('wired in: loaded after her things, precached, one key, no XP and nothing s
 
 test('the colour drops reach his home: Home\'s own picture and the ride\'s picture of it are tinted alike', () => {
     const hs = read('home-stream.js');
-    assert.match(hs, /function tint\(o\)/); assert.match(hs, /uniform vec4 uTw, uTs, uTv;/); assert.match(hs, /PAINT_FS/);
+    /* 9 Dec 2026 (stale pin updated): one homeTint in the shared GLSL now tints Home, the ride's picture of Home and the ride itself
+       (stream-ride.js), with the stones' materials; the plain stone tint is its fallback (uTk 0) */
+    assert.match(hs, /function tint\(o\)/); assert.match(hs, /uniform vec4 uTw, uTs, uTv, uTo, uTc; uniform float uTk;/); assert.match(hs, /PAINT_FS/);
     assert.match(hs, /uniforms: Object\.assign\(\{\}, U, \{ t: \{ value: null \} \}\)/);
-    assert.strictEqual((hs.match(/uTs\.rgb \* \(lum \* 2\.4 \+ \.03\)/g) || []).length, 2);
+    assert.strictEqual((hs.match(/uTs\.rgb \* \(lum \* 2\.4 \+ \.03\)/g) || []).length, 1);
+    assert.strictEqual((hs.match(/homeTint\(c, /g) || []).length, 2, 'Home and the ride\'s picture of Home');
+    assert.match(read('stream-ride.js'), /col = homeTint\(col, d, wk, lk\.a, dist\)/, 'and the ride itself (Emmanuel: the water colour must stay in the game)');
 });
 
 test('she notices your garden: a new seed, a plant that grew, and now and then she visits one (her rules of speech)', () => {

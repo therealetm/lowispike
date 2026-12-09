@@ -69,7 +69,7 @@
     /* the files start loading at once, before the 3D world is ready, so Home opens on its home with no fade-in */
     const P = { n: 0, need: 4, bad: false, img: {}, tex: null }, rip = new Image();
     let ripOk = false, T3 = null, api = null, mesh = null, U = null, offFrame = null, size = null, k = 0, T = 0, snapBy = 0;
-    const TINT = { water: [1, 1, 1, 0], stone: [1, 1, 1, 0], leaf: [1, 1, 1, 0] };   /* the garden's colour drops (tint(), below) */
+    const TINT = { water: [1, 1, 1, 0], stone: [1, 1, 1, 0], leaf: [1, 1, 1, 0], old: [1, 1, 1, 0], spread: [0, 0, 0, 0], kind: 0 };   /* the garden's colour drops (tint(), below) */
     let pose = null, poseKey = '', skyRT = null, skyCam = null, skyQx = null, skyV = null, skyWant = false, skyLive = false, skyAcc = 0, skyN = 0, skyK = 0;
     const SK = { yaw: 0, pitch: 0, tanY: 0 };
     rip.decoding = 'async'; rip.onload = () => { ripOk = true; const tx = U && U.caus.value; if (tx) tx.needsUpdate = true; }; rip.src = ART + 'ripple.webp';
@@ -276,15 +276,55 @@
         '    }',
         '  }',
         '  return c;',
+        '}',
+        /* 9 Dec 2026, the garden's colour drops (jelly-garden.js), one look for Home, for the ride's picture of Home and for the ride
+           itself (stream-ride.js), so a drop stays whatever you do (Emmanuel: "Whatever watercolor I pick, it has to affect the whole
+           world"). uTw / uTs / uTv: his water, the stones, the glowing veins (rgb in linear light, a = how strong; 0 = his own colours).
+           uTc / uTo: while a new water colour spreads from where she mixes it in (x, z on the water, how far it has come, on), the
+           water beyond it keeps the old one (uTo). uTk: the stones' material (Emmanuel: "Changing the colors of the stones ... looks
+           lazy ... doesn't fit the world"): 1 moonstone (a milky sheen that shifts with the light), 2 ember rock (dark basalt with
+           glowing cracks that breathe), 3 moss stone (soft moss in patches over the rock). Each keeps the rock's own light and shade. */
+        'uniform vec4 uTw, uTs, uTv, uTo, uTc; uniform float uTk;',
+        'float tn3(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }',
+        'float tv3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);',
+        '  return mix(mix(mix(tn3(i), tn3(i + vec3(1., 0., 0.)), f.x), mix(tn3(i + vec3(0., 1., 0.)), tn3(i + vec3(1., 1., 0.)), f.x), f.y),',
+        '    mix(mix(tn3(i + vec3(0., 0., 1.)), tn3(i + vec3(1., 0., 1.)), f.x), mix(tn3(i + vec3(0., 1., 1.)), tn3(i + vec3(1., 1., 1.)), f.x), f.y), f.z); }',
+        'float tfb(vec3 p){ return tv3(p) * .55 + tv3(p * 2.03 + 1.7) * .3 + tv3(p * 4.1 + 3.1) * .15; }',
+        'vec3 stoneMat(vec3 c, vec3 d, float dist, float m){',
+        '  float lum = dot(c, vec3(.3, .55, .15)), sh = clamp(lum * 7., .12, 1.8); vec3 p = d * min(dist, 40.);',
+        /* moonstone: a pale, milky stone with a blue-violet glow that moves over it as the light shifts */
+        '  if (uTk < 1.5) { float ir = tfb(p * 2.2 + uT * .03), hl = smoothstep(.02, .22, lum);',
+        '    float vein = 1. - smoothstep(.0, .025, abs(tfb(p * 1.7 + 4.) - .5));',
+        '    vec3 milk = mix(vec3(.07, .085, .13), vec3(.15, .17, .24), tv3(p * 5.)) * sh * sh * .8;',
+        '    vec3 glow = mix(vec3(.45, .35, 1.), vec3(.3, .8, 1.), ir) * smoothstep(.42, .7, ir) * (.15 + 1.6 * hl) * .9;',
+        '    return mix(c, milk + glow + c * .75 + vec3(.5, .6, .8) * vein * .06 * sh, m); }',
+        /* ember rock: dark basalt, thin glowing cracks deepest in its shadows, breathing slowly */
+        '  if (uTk < 2.5) { float n = tfb(p * 3.4), w = abs(n - .5), cr = 1. - smoothstep(.0, .016, w), halo = 1. - smoothstep(.0, .07, w), dark = 1. - smoothstep(.0, .12, lum);',
+        '    float br = .75 + .25 * sin(uT * 1.1 + n * 14.);',
+        '    return mix(c, c * vec3(.4, .34, .36) + uTs.rgb * (cr * .75 + halo * .08) * (.35 + .65 * dark) * br, m); }',
+        /* moss stone: soft, matte moss in patches over the rock, darker in its hollows */
+        '  float n = tfb(p * 1.4), moss = smoothstep(.47, .62, n + (tv3(p * 22.) - .5) * .12), fz = tv3(p * 34.), f2 = tv3(p * 8. + 2.);',
+        '  vec3 mc = mix(vec3(.02, .045, .012), mix(vec3(.06, .14, .03), uTs.rgb * .3, .5), .35 + .65 * f2) * sh * (.55 + .8 * fz);',
+        '  return mix(c, mix(c * .85, mc, moss * .92), m);',
+        '}',
+        'vec3 homeTint(vec3 c, vec3 d, float wk, float al, float dist){',
+        '  float vn = smoothstep(.05, .45, panoA(ll(d)).g), lum = dot(c, vec3(.3, .55, .15)); vec4 tw = uTw;',
+        '  if (uTc.w > .5 && wk > .001) {',
+        '    vec3 P = d * (uEye / -min(d.y, -.01)); vec2 q = P.xz - uTc.xy; float r = length(q) + sin(atan(q.y, q.x) * 5. + uT * .9) * .3 + sin(atan(q.y, q.x) * 11. - uT * 1.3) * .12;',
+        '    float k = 1. - smoothstep(uTc.z - 1.2, uTc.z, r); tw = mix(uTo, uTw, k);',
+        '    c += uTw.rgb * (lum * 3. + .01) * smoothstep(uTc.z - 1.4, uTc.z - .3, r) * (1. - smoothstep(uTc.z - .3, uTc.z + .2, r)) * wk * .8;',
+        '  }',
+        '  c = mix(c, tw.rgb * (lum * 2.3 + .004), wk * tw.a);',
+        '  c = mix(c, uTv.rgb * lum * 2.1, vn * (1. - wk) * uTv.a);',
+        '  float sm = (1. - wk) * (1. - vn) * smoothstep(.03, -.1, d.y) * al * uTs.a;',
+        '  if (sm > .001) c = uTk > .5 ? stoneMat(c, d, dist, sm) : mix(c, uTs.rgb * (lum * 2.4 + .03), sm);',
+        '  return c;',
         '}'
     ].join('\n');
 
     const VS = 'varying vec2 vS; void main(){ vS = position.xy; gl_Position = vec4(position.xy, 0., 1.); }';
     const FS = GLSL + '\n' + [
         'uniform sampler2D sky; uniform float uK, uSk, uExp; uniform vec3 uF, uR, uU, uEo, uBg; uniform vec2 uTan, uSkT; uniform mat3 uSkM; varying vec2 vS;',
-        /* 9 Dec 2026, the garden's colour drops (jelly-garden.js): a tint for his water, for the stones and for the glowing veins,
-           rgb in linear light and how strong (0 = his own colours, and then nothing here is read) */
-        'uniform vec4 uTw, uTs, uTv;',
         /* the galaxy is drawn in the colours the screen shows: back to linear light before it is mixed in */
         'vec3 dec(vec3 c){ return mix(c / 12.92, pow((c + .055) / 1.055, vec3(2.4)), step(.04045, c)); }',
         'void main(){',
@@ -302,12 +342,8 @@
         '    if (!hit) hd = normalize(uEo + dir * 400.);',
         '  }',
         '  float dist, wat; vec4 lk = panoLook(hd, dist, wat); vec3 c = lk.rgb;',
-        '  if (uTw.a + uTs.a + uTv.a > .001) {',
-        '    float vn = smoothstep(.05, .45, panoA(ll(hd)).g), lum = dot(c, vec3(.3, .55, .15)), wk = wat * step(hd.y, -.01);',
-        '    c = mix(c, uTw.rgb * (lum * 2.3 + .004), wk * uTw.a);',
-        '    c = mix(c, uTv.rgb * lum * 2.1, vn * (1. - wk) * uTv.a);',
-        '    c = mix(c, uTs.rgb * (lum * 2.4 + .03), (1. - wk) * (1. - vn) * smoothstep(.03, -.1, hd.y) * lk.a * uTs.a);',
-        '  }',
+        /* the garden's colour drops (homeTint, above; nothing is read while there are none) */
+        '  if (uTw.a + uTs.a + uTv.a + uTo.a > .001) c = homeTint(c, hd, wat * step(hd.y, -.01), lk.a, dist);',
         /* the openings: the live galaxy (or its deep dark until it is ready), found by direction in its last picture */
         '  if (lk.a < .998) {',
         '    vec3 v = uSkM * dir, g = uBg;',
@@ -323,19 +359,17 @@
     /* the picture the ride's world drew of his home (setPainted), with the garden's colour drops on it: the panorama says where his
        water, the veins and the stones are for each pixel; the picture is in the screen's colours, so it is tinted in linear light */
     const PAINT_FS = GLSL + '\n' + [
-        'uniform sampler2D t; uniform vec3 uF, uR, uU; uniform vec2 uTan; uniform vec4 uTw, uTs, uTv; varying vec2 vS;',
+        'uniform sampler2D t; uniform vec3 uF, uR, uU; uniform vec2 uTan; varying vec2 vS;',
         'vec3 dec(vec3 c){ return mix(c / 12.92, pow((c + .055) / 1.055, vec3(2.4)), step(.04045, c)); }',
         'vec3 enc(vec3 c){ return mix(c * 12.92, 1.055 * pow(max(c, vec3(0.)), vec3(1. / 2.4)) - .055, step(.0031308, c)); }',
         'void main(){',
         '  vec3 s = texture2D(t, vS * .5 + .5).rgb;',
-        '  if (uTw.a + uTs.a + uTv.a > .001) {',
+        '  if (uTw.a + uTs.a + uTv.a + uTo.a > .001) {',
         '    vec3 dir = normalize(uF + uR * (vS.x * uTan.x) + uU * (vS.y * uTan.y)); vec2 L = ll(dir); vec3 ax = panoA(L); float al = panoC(L).a;',
-        '    vec3 c = dec(s); float vn = smoothstep(.05, .45, ax.g), lum = dot(c, vec3(.3, .55, .15)), wk = ax.r * step(dir.y, -.01);',
+        '    vec3 c = dec(s); float wk = ax.r * step(dir.y, -.01);',
         /* his stream runs on out through the arch, where the panorama has no water: there its own teal says where it is */
         '    wk = max(wk, (1. - al) * smoothstep(.015, .09, min(c.g, c.b) - c.r * 1.15) * smoothstep(.3, -.05, dir.y));',
-        '    c = mix(c, uTw.rgb * (lum * 2.3 + .004), wk * uTw.a);',
-        '    c = mix(c, uTv.rgb * lum * 2.1, vn * (1. - wk) * uTv.a);',
-        '    c = mix(c, uTs.rgb * (lum * 2.4 + .03), (1. - wk) * (1. - vn) * smoothstep(.03, -.1, dir.y) * al * uTs.a);',
+        '    c = homeTint(c, dir, wk, al, panoD(ax.b));',
         '    s = enc(c);',
         '  }',
         '  gl_FragColor = vec4(s, 1.);',
@@ -373,7 +407,7 @@
             uF: { value: V3(THREE, 0, 0, -1) }, uR: { value: V3(THREE, 1) }, uU: { value: V3(THREE, 0, 1) }, uEo: { value: V3(THREE) }, uTan: { value: new THREE.Vector2(0.4, 0.7) },
             uDrop: { value: 0 }, uSk: { value: 0 }, uExp: { value: PANO.exp }, uBg: { value: V3(THREE, 0.0015, 0.0048, 0.0232) },   /* the galaxy's deep dark (#050f2a) in linear light */
             uSkM: { value: new THREE.Matrix3() }, uSkT: { value: new THREE.Vector2(1, 1) },
-            uTw: { value: new THREE.Vector4(TINT.water[0], TINT.water[1], TINT.water[2], TINT.water[3]) }, uTs: { value: new THREE.Vector4(TINT.stone[0], TINT.stone[1], TINT.stone[2], TINT.stone[3]) }, uTv: { value: new THREE.Vector4(TINT.leaf[0], TINT.leaf[1], TINT.leaf[2], TINT.leaf[3]) } };
+            uTw: { value: new THREE.Vector4(TINT.water[0], TINT.water[1], TINT.water[2], TINT.water[3]) }, uTs: { value: new THREE.Vector4(TINT.stone[0], TINT.stone[1], TINT.stone[2], TINT.stone[3]) }, uTv: { value: new THREE.Vector4(TINT.leaf[0], TINT.leaf[1], TINT.leaf[2], TINT.leaf[3]) } , uTo: { value: new THREE.Vector4(TINT.old[0], TINT.old[1], TINT.old[2], TINT.old[3]) }, uTc: { value: new THREE.Vector4(TINT.spread[0], TINT.spread[1], TINT.spread[2], TINT.spread[3]) }, uTk: { value: TINT.kind } };
         const ct = new THREE.Texture(rip);
         ct.colorSpace = THREE.NoColorSpace; ct.wrapS = ct.wrapT = THREE.MirroredRepeatWrapping;
         if (ripOk) ct.needsUpdate = true;
@@ -574,11 +608,15 @@
     const pano = () => (whole() && P.tex ? { name: PANO.name, tex: { front: tex('front'), frontAux: tex('frontAux'), round: tex('round'), roundAux: tex('roundAux') },
         band: PANO.band.map(v => v * DEG), eye: PANO.eye, arch: PANO.arch.slice(), exp: PANO.exp, glsl: GLSL, rest, time: () => T, sky: () => (U ? U.uSk.value : 1), drops: () => (U ? U.uDrop.value : 1) } : null);
     const r3 = v => +v.toFixed(3);
-    /* the garden's colour drops: tint({ water, stone, leaf }) with [r, g, b, strength] each (linear light, 0..1; strength 0 or null = his own colours) */
+    /* the garden's colour drops: tint({ water, stone, leaf }) with [r, g, b, strength] each (linear light, 0..1; strength 0 or null = his own colours).
+       9 Dec 2026: old ([r, g, b, a]: the water colour beyond a spreading new one) and spread ([x, z, metres it has come, 1 = on]: a new
+       water colour spreading from where she mixes it in; [0, 0, 0, 0] = all of his water has it), kind (the stones' material, 0 = a
+       plain tint, 1 moonstone, 2 ember rock, 3 moss stone: homeTint in GLSL) */
     function tint(o) {
-        o = o || {}; const N = { water: 'uTw', stone: 'uTs', leaf: 'uTv' };
-        Object.keys(N).forEach(k => { if (!(k in o)) return; const v = Array.isArray(o[k]) ? o[k] : [1, 1, 1, 0], c = i => Math.max(0, Math.min(1, +v[i] || 0)); TINT[k] = [c(0), c(1), c(2), c(3)]; if (U && U[N[k]]) U[N[k]].value.set(TINT[k][0], TINT[k][1], TINT[k][2], TINT[k][3]); });
-        return { water: TINT.water.slice(), stone: TINT.stone.slice(), leaf: TINT.leaf.slice() };
+        o = o || {}; const N = { water: 'uTw', stone: 'uTs', leaf: 'uTv', old: 'uTo', spread: 'uTc' };
+        Object.keys(N).forEach(k => { if (!(k in o)) return; const sp = k === 'spread', v = Array.isArray(o[k]) ? o[k] : sp ? [0, 0, 0, 0] : [1, 1, 1, 0], c = i => sp ? (+v[i] || 0) : Math.max(0, Math.min(1, +v[i] || 0)); TINT[k] = [c(0), c(1), c(2), c(3)]; if (U && U[N[k]]) U[N[k]].value.set(TINT[k][0], TINT[k][1], TINT[k][2], TINT[k][3]); });
+        if ('kind' in o) { TINT.kind = Math.max(0, Math.min(3, +o.kind | 0)); if (U && U.uTk) U.uTk.value = TINT.kind; }
+        return { water: TINT.water.slice(), stone: TINT.stone.slice(), leaf: TINT.leaf.slice(), old: TINT.old.slice(), spread: TINT.spread.slice(), kind: TINT.kind };
     }
     W.LowiHomeStream = { look: () => ({ on: !!(mesh && mesh.visible), k: +k.toFixed(3), loaded: P.n + (ripOk ? 1 : 0), t: +T.toFixed(2), sky: +skyK.toFixed(2), set: PANO.name,
             yaw: r3(VW.yaw), pitch: r3(VW.pitch), look: r3(L.yaw), lookUp: r3(L.pitch), tilt: TL.on ? (TL.raw == null ? 'wait' : 'on') : DOE ? (ASK && TL.ok !== true ? 'ask' : 'off') : 'none',

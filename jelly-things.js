@@ -123,11 +123,11 @@
     /* her sentences about it once she can speak (fixed, EN/DE/ES): no health talk, no guilt, no claims */
     const LINES = {
         en: { discover: ['What is that?', 'Oh! What is it?'], moves: ['It moves!', 'Why does it move?', 'Is it alive?'], nudge: ['Boop.', 'Roll, roll.', 'My pearl.', 'Come back!'], chase: ['Catch it!', 'Wheee!', 'Faster!', 'Got you!'], carry: ['Mine.', 'It stays here.', 'Careful...'], fetch: ['Again?', 'Here!', 'For you.', 'Throw it again!'], shellFind: ['What is that?', 'A shell?'], sings: ['It sings!', 'It makes sounds!', 'Did you hear that?'], tune: ['La la la!', 'My song.', 'Listen!', 'Music!'], duet: ['Together!', 'La!', 'Sing with me!'],
-            seed: ['A seed!', 'What will it be?'], grew: ['It grew!', 'Look, it got bigger!'], visit: ['Pretty.', 'It glows!', 'My garden.'] },
+            seed: ['A seed!', 'What will it be?'], grew: ['It grew!', 'Look, it got bigger!'], visit: ['Pretty.', 'It glows!', 'My garden.'], mix: ['Watch this!', 'A new colour!', 'Stir, stir!'] },
         de: { discover: ['Was ist das?', 'Oh! Was ist das?'], moves: ['Es bewegt sich!', 'Warum bewegt es sich?', 'Lebt es?'], nudge: ['Stups.', 'Roll, roll.', 'Meine Perle.', 'Komm zurück!'], chase: ['Fang sie!', 'Hui!', 'Schneller!', 'Hab dich!'], carry: ['Meins.', 'Die bleibt hier.', 'Vorsichtig...'], fetch: ['Nochmal?', 'Hier!', 'Für dich.', 'Wirf nochmal!'], shellFind: ['Was ist das?', 'Eine Muschel?'], sings: ['Sie singt!', 'Sie macht Töne!', 'Hast du das gehört?'], tune: ['La la la!', 'Mein Lied.', 'Hör mal!', 'Musik!'], duet: ['Zusammen!', 'La!', 'Sing mit mir!'],
-            seed: ['Ein Samen!', 'Was wird das wohl?'], grew: ['Es ist gewachsen!', 'Schau, es ist größer!'], visit: ['Hübsch.', 'Es leuchtet!', 'Mein Garten.'] },
+            seed: ['Ein Samen!', 'Was wird das wohl?'], grew: ['Es ist gewachsen!', 'Schau, es ist größer!'], visit: ['Hübsch.', 'Es leuchtet!', 'Mein Garten.'], mix: ['Schau mal!', 'Eine neue Farbe!', 'Rühren, rühren!'] },
         es: { discover: ['¿Qué es eso?', '¡Oh! ¿Qué es?'], moves: ['¡Se mueve!', '¿Por qué se mueve?', '¿Está viva?'], nudge: ['Toc.', 'Rueda, rueda.', 'Mi perla.', '¡Vuelve!'], chase: ['¡Atrápala!', '¡Yupi!', '¡Más rápido!', '¡Te tengo!'], carry: ['Mía.', 'Se queda aquí.', 'Con cuidado...'], fetch: ['¿Otra vez?', '¡Aquí!', 'Para ti.', '¡Tírala otra vez!'], shellFind: ['¿Qué es eso?', '¿Una concha?'], sings: ['¡Canta!', '¡Hace sonidos!', '¿Lo has oído?'], tune: ['¡La la la!', 'Mi canción.', '¡Escucha!', '¡Música!'], duet: ['¡Juntos!', '¡La!', '¡Canta conmigo!'],
-            seed: ['¡Una semilla!', '¿Qué será?'], grew: ['¡Ha crecido!', '¡Mira, está más grande!'], visit: ['Bonito.', '¡Brilla!', 'Mi jardín.'] }
+            seed: ['¡Una semilla!', '¿Qué será?'], grew: ['¡Ha crecido!', '¡Mira, está más grande!'], visit: ['Bonito.', '¡Brilla!', 'Mi jardín.'], mix: ['¡Mira esto!', '¡Un color nuevo!', '¡A remover!'] }
     };
     const KINDS = Object.keys(LINES.en);
     /* what she says. o: { skill (jelly-talk: 0 alien .. 3 sentences), lang, rnd, recent (lines she just said), alien (jelly-talk's
@@ -327,6 +327,7 @@
         /* she swims to a place in her water (a point, or a function of the moment) and stops there */
         go: (to, want, max) => ({ in(c) { this.to = typeof to === 'function' ? to(c) : to; }, step(c, dt) { max -= dt; const h = c.e.her, p = this.to; c.home.play({ to: p, want, near: 0.05 }); return max <= 0 || (Math.hypot(h.p[0] - p[0], h.p[1] - p[1]) < 0.08 && Math.abs(h.p[2] - p[2]) < 0.08); } }),
         /* her answer to what you said (jelly-talk.js gave it with the act) */
+        fn: f => ({ step: c => { try { f(c); } catch (e) { } return true; } }),
         line: () => ({ step: () => { const tk = TK(); if (S.line && tk && tk.tell) tk.tell(S.line); return true; } }),
         sing: n => ({ step: c => { try { W.LowiJellyVoice && W.LowiJellyVoice.play('talk', { n: n || 5, form: c.e.her.form }); } catch (e) { } return true; } }),
         nap: s => ({ step: c => { try { c.home.nap(s); } catch (e) { } return true; } }),
@@ -352,6 +353,15 @@
         'garden:seed': () => gb([B.mark('!'), B.wait(0.6), B.near(0.1, 0.7, 8), B.wait(0.5), B.say('seed'), B.wait(1.9), B.cheer(), B.mark('♥'), B.wait(0.8)]),
         'garden:grew': () => gb([B.mark('!'), B.wait(0.4), B.near(0.1, 0.75, 8), B.wait(0.4), B.say('grew'), B.cheer(), B.wait(1.8)]),
         'garden:visit': () => gb([B.near(0.12, 0.5, 9), B.wait(0.9), B.say('visit'), B.wait(1.8)]),
+        /* 9 Dec 2026 (Emmanuel: "it should actually feel like the companion mischt etwas im Wasser"): a colour drop from the garden. She
+           swims down to her water, stirs it in a wide swirl, and the colour spreads from where she stirs (jelly-garden.js mixGo) */
+        'garden:mix': () => {
+            const o = { p: null }, at = c => { if (!o.p) { const mx = Math.max(0.06, c.e.vw.asp - 0.3); o.p = [clamp(c.e.her.p[0] * 0.5, -mx, mx), -0.3, 0.2]; } return o.p; };
+            const pt = a => c => { const p = at(c); return [p[0] + Math.sin(a) * 0.17, p[1] + (1 - Math.cos(a)) * 0.07, p[2]]; };
+            const b = [B.mark('!'), B.go(at, 0.85, 4), B.say('mix'), B.fn(c => { let q = null; try { q = c.e.toPx(c.e.her.p, c.e.vw); } catch (e) { } try { W.LowiJellyGarden.mixGo(q ? q[0] : NaN, q ? q[1] : NaN); } catch (e) { } })];
+            for (let i = 1; i <= 10; i++) b.push(B.go(pt(i / 5 * 6.2832), 1, 1.4));
+            return b.concat([B.cheer(), B.mark('\u2665'), B.wait(1.2)]);
+        },
         fetch: () => { const to = S.fetchTo || [0, -0.1, 0.1]; return [B.mark('!'), B.grab(10), B.carry(to, 0.95, 9), B.wait(0.35), B.letGo(0.42), B.wait(0.3), B.cheer(), B.fetched()]; }
     };
     /* ---------- what you say to her: each thing she understands is a scene (jelly-talk.js understand() names it) ---------- */
@@ -476,6 +486,8 @@
         bring: id => { if (id !== 'shell' || shell.here) return false; S.coming = 'shell'; S.freeT = S.nextIn; return true; },
         /* play one of her scenes now (the Studio and the tests): 'discover', 'nudge', 'chase', 'carry' */
         scene: name => { if (S.scene) stop(false); return start(name); },
-        act, acts: () => Object.keys(ACT), garden
+        act, acts: () => Object.keys(ACT), garden,
+        /* jelly-garden.js: a colour drop to stir in now (her page and the garden page have just stepped aside). false = not free yet */
+        mix: () => { const e = S.env; if (!e || !free(e)) return false; if (S.scene) stop(false); S.alone = 0; return start('garden:mix'); }
     }, core);
 })();

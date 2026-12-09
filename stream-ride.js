@@ -324,7 +324,7 @@ const SV = 'attribute vec3 tint; attribute float sd; uniform float fogN, fogF, t
   ' vF = abs(dot(n, normalize(-mv.xyz))); vFog = smoothstep(fogN, fogF, -mv.z); gl_Position = projectionMatrix * mv; }';
 const SHOW = 'float in1 = step(gs, vS) * step(vS, grow), in2 = step(gEnd, vS); if (in1 + in2 < .5) discard;' +
   ' float sh = max(in1 * smoothstep(gs, gs + 2.5, vS) * smoothstep(grow, grow - 4., vS), in2 * smoothstep(gEnd, gEnd + 8., vS)); sh *= smoothstep(' + (S0 + 5).toFixed(1) + ', ' + (S0 + 24).toFixed(1) + ', vS); if (sh < .004) discard;';   /* over his painted stream it is clear: the string rises out of that water */
-const SF = 'uniform sampler2D liq; uniform float time, grow, gs, gEnd; uniform vec3 fogC; varying vec2 vUv; varying vec3 vT; varying float vS, vF, vFog, vZ;' +
+const SF = 'uniform sampler2D liq; uniform float time, grow, gs, gEnd; uniform vec3 fogC; uniform vec4 uTw; varying vec2 vUv; varying vec3 vT; varying float vS, vF, vFog, vZ;' +
   'float h21(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 15731.7); }' +
   'void main(){ ' + SHOW + ' float rim = pow(1. - vF, 5.);' +
   ' vec2 q = vec2(vUv.x * .17 - time * .3, vUv.y * .25); q.y += sin(q.x * 12.57 + time * 1.3) * .012 + sin(q.x * 31.4 - time * 2.2 + q.y * 6.283) * .005;' +
@@ -333,6 +333,7 @@ const SF = 'uniform sampler2D liq; uniform float time, grow, gs, gEnd; uniform v
   ' float fl = step(.86, r) * smoothstep(.3, .0, length(cf)) * (.55 + .45 * sin(time * 7. + r * 50.));' +
   ' float pl = pow(.5 + .5 * sin(vS * .05 - time * 2.6), 14.);' +
   ' vec3 c = Lq * mix(vec3(1.), vT * 1.25, .25) * (1.25 + pl * .45) + vec3(.004, .02, .04) + vT * rim * .6 + mix(vec3(.7, 1., 1.), vec3(1., .8, .45), step(.93, r)) * fl * 1.3;' +
+  ' c = mix(c, uTw.rgb * (dot(c, vec3(.3, .55, .15)) * 2.3 + .004), uTw.a * .9);' +   /* 9 Dec 2026: his water's colour drop (jelly-garden.js) is in the ride's water too */
   ' float a = clamp(.16 + smoothstep(.015, .25, l) * .8 + rim * .4 + fl, 0., 1.) * sh;' +
   ' a *= 1. - vZ * smoothstep(.26, .6, abs(sin(vUv.y * 1.5708)));' +
   ' gl_FragColor = linearToOutputTexel(vec4(mix(c, fogC, vFog * .6), a * (1. - vFog * .85))); }';   /* far off, the water melts into the sky (no dark cables) */
@@ -346,12 +347,17 @@ const PVS = 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position,
    it (makeHome), so nothing ever opens onto the dark below. */
 const POOL = 'vec3 poolC(vec2 xz, float t){ vec2 g = vec2(xz.x * .45, -xz.y * .2 - t * .3); float rip = clamp(texture2D(caus, g).r * texture2D(caus, g * 1.6 + vec2(.31, -t * .15)).r * 2.4, 0., 1.);' +
   ' return vec3(.003, .05, .062) * (.4 + rip * 2.6) + vec3(.25, .85, .9) * pow(rip, 3.) * .3; }';
+/* 9 Dec 2026 (Emmanuel: "when I play the game, the water color doesn't even stay ... Whatever watercolor I pick, it has to affect the
+   whole world"): the garden's colour drops (jelly-garden.js, home-stream.js tint()) on his home in the ride too, with Home's own
+   homeTint (in SET.glsl: the water, the veins, the stones' material). On Home the ride's picture is tinted afterwards instead
+   (home-stream.js PAINT_FS), so there the strengths are 0 (homeTints, world3). */
 const PFS = SET.glsl + '\nuniform float fade, ex, outK; uniform vec3 hc; varying vec3 vW;\n' + POOL +
   'void main(){ vec3 d = normalize(vW - hc); float dist, wat; vec4 lk = panoLook(d, dist, wat);' +
   ' vec3 gx = dFdx(d), gy = dFdy(d); float xa = dot(gx, gx), xc = dot(gy, gy), xb = dot(gx, gy);' +
   ' float ang = sqrt(max(.5 * (xa + xc - sqrt((xa - xc) * (xa - xc) + 4. * xb * xb)), 1e-12)), st = -log2(ang * mix(489., 1375., bandW(ll(d))));' +   /* screen pixels per pixel of the panorama, along the most stretched way */
   ' float wk = step(.5, wat) * step(d.y, -.01), keep = mix(1. - smoothstep(2., 3.2, st), 1., wk); vec3 col = lk.rgb;' +   /* his water is never cut away: stretched, it becomes the pool's own ripples */
   ' if (wk > .5 && st > 1.) col = mix(col, poolC((d * (uEye / -min(d.y, -.01))).xz, uT), smoothstep(1., 2.4, st));' +
+  ' if (uTw.a + uTs.a + uTv.a > .001) col = homeTint(col, d, wk, lk.a, dist);' +
   ' float a = lk.a * keep * (1. - outK * smoothstep(52., 66., length(vW - hc))); if (a * fade < .01) discard;' +   /* stretched past about 6 times (low over his water near the arch, in the launch), it melts into the galaxy behind instead of showing its pixels as blocks; Home's own view is never near that */
   ' vec3 eo = cameraPosition - hc, rd = vW - cameraPosition; float rl = length(rd); gl_FragColor = linearToOutputTexel(vec4(panoDrops(col, eo, rd / max(rl, 1e-4), rl, wat) * ex, a * fade)); }';   /* Home's own drops over his water (home-stream.js panoDrops), the same ones in the same places */
 /* light drifting in the air of the picture */
@@ -374,14 +380,14 @@ const BFS = 'uniform float time; uniform vec3 fogC; varying vec3 vO; varying flo
 /* ---------- the scene ---------- */
 const BLOOM = .62;
 let SC, SCJ, CAM, DUM, inner = null, vdots = null, vyou = null, world = null, tubeG = null, homeG = null, jel, pops, popData, fws = null, fwData = [], fogC, glowT, ringT, bt = [], jglow, aimS, warp, SKY = null, MAP = null, VEIL = [];
-const mats = {}, U = { time: { value: 0 }, grow: { value: 0 }, gs: { value: 0 }, gEnd: { value: 0 }, flt: { value: new T3.Vector2(16, 50) }, px: { value: 100 }, fogC: { value: new T3.Color() }, fogN: { value: 34 }, fogF: { value: 230 } };
+const mats = {}, U = { time: { value: 0 }, grow: { value: 0 }, gs: { value: 0 }, gEnd: { value: 0 }, flt: { value: new T3.Vector2(16, 50) }, px: { value: 100 }, fogC: { value: new T3.Color() }, fogN: { value: 34 }, fogF: { value: 230 }, uTw: { value: new T3.Vector4(1, 1, 1, 0) }, uTs: { value: new T3.Vector4(1, 1, 1, 0) }, uTv: { value: new T3.Vector4(1, 1, 1, 0) }, uTk: { value: 0 } };
 function makeScene() {
   SC = new T3.Scene(); SC.fog = new T3.Fog(ZONES[0].fog, 34, 230); SCJ = new T3.Scene();
   fogC = ZONES.map(z => new T3.Color(z.fog));
   CAM = new T3.PerspectiveCamera(70, 1, .1, 3000); DUM = new T3.PerspectiveCamera();
   const fogU = { fogC: U.fogC, fogN: U.fogN, fogF: U.fogF };
   const liq = tex('liq'); liq.wrapS = liq.wrapT = T3.RepeatWrapping; liq.anisotropy = Math.min(4, R3.capabilities.getMaxAnisotropy());
-  const sU = { time: U.time, grow: U.grow, gs: U.gs, gEnd: U.gEnd, flt: U.flt };
+  const sU = { time: U.time, grow: U.grow, gs: U.gs, gEnd: U.gEnd, flt: U.flt, uTw: U.uTw };
   mats.spine = new T3.ShaderMaterial({ uniforms: Object.assign({ liq: { value: liq } }, sU, fogU), vertexShader: SV, fragmentShader: SF, transparent: true });
   mats.halo = new T3.ShaderMaterial({ uniforms: Object.assign({ fogN: U.fogN, fogF: U.fogF }, sU), vertexShader: SV, fragmentShader: HF, transparent: true, depthWrite: false, blending: T3.AdditiveBlending });
   mats.bad = new T3.ShaderMaterial({ uniforms: Object.assign({ time: U.time }, fogU), vertexShader: BVS, fragmentShader: BFS });
@@ -507,14 +513,14 @@ function makeHome() {
   const ct = tex('caus', true, true), b = SET.band;
   /* Home's own pictures, shared, never freed here: Home keeps them */
   picM = new T3.Mesh(g, new T3.ShaderMaterial({ uniforms: { tF: { value: SET.tex.front }, tFA: { value: SET.tex.frontAux }, tR: { value: SET.tex.round }, tRA: { value: SET.tex.roundAux },
-    caus: { value: ct }, uT: { value: 0 }, uEye: { value: SET.eye }, uFlow: { value: 1 }, uDrop: { value: 0 }, uBand: { value: new T3.Vector4(b[0], b[1], b[2], b[3]) }, fade: { value: 1 }, outK: { value: 0 }, ex: { value: SET.exp || 1 }, hc: { value: HC } },
+    caus: { value: ct }, uT: { value: 0 }, uEye: { value: SET.eye }, uFlow: { value: 1 }, uDrop: { value: 0 }, uBand: { value: new T3.Vector4(b[0], b[1], b[2], b[3]) }, fade: { value: 1 }, outK: { value: 0 }, ex: { value: SET.exp || 1 }, hc: { value: HC }, uTw: U.uTw, uTs: U.uTs, uTv: U.uTv, uTk: U.uTk, uTo: { value: new T3.Vector4(1, 1, 1, 0) }, uTc: { value: new T3.Vector4(0, 0, 0, 0) } },
     vertexShader: PVS, fragmentShader: PFS, transparent: true, side: T3.DoubleSide }));
   picM.renderOrder = 1; picM.frustumCulled = false; homeG.add(picM);
   const sm = picM.material.clone(); Object.keys(picM.material.uniforms).forEach(k => { if (k !== 'fade') sm.uniforms[k] = picM.material.uniforms[k]; });
   picS = new T3.Mesh(gS, sm); picS.renderOrder = 1; picS.frustumCulled = false; homeG.add(picS);
   /* the pool under his home: his water's own ripples wherever the panorama has none to show (behind a stone, or stretched away) */
-  const pool = new T3.Mesh(new T3.CircleGeometry(46, 48), new T3.ShaderMaterial({ uniforms: { caus: { value: ct }, uT: picM.material.uniforms.uT, ex: picM.material.uniforms.ex }, vertexShader: PVS,
-    fragmentShader: 'uniform sampler2D caus; uniform float uT, ex; varying vec3 vW;\n' + POOL + 'void main(){ float a = 1. - smoothstep(.6, 1., length(vW.xz - vec2(0., -12.)) / 46.); if (a < .01) discard; gl_FragColor = linearToOutputTexel(vec4(poolC(vW.xz, uT) * ex, a)); }', transparent: true }));
+  const pool = new T3.Mesh(new T3.CircleGeometry(46, 48), new T3.ShaderMaterial({ uniforms: { caus: { value: ct }, uT: picM.material.uniforms.uT, ex: picM.material.uniforms.ex, uTw: U.uTw }, vertexShader: PVS,
+    fragmentShader: 'uniform sampler2D caus; uniform float uT, ex; uniform vec4 uTw; varying vec3 vW;\n' + POOL + 'void main(){ float a = 1. - smoothstep(.6, 1., length(vW.xz - vec2(0., -12.)) / 46.); if (a < .01) discard; vec3 c = poolC(vW.xz, uT); c = mix(c, uTw.rgb * (dot(c, vec3(.3, .55, .15)) * 2.3 + .004), uTw.a); gl_FragColor = linearToOutputTexel(vec4(c * ex, a)); }', transparent: true }));
   pool.rotation.x = -Math.PI / 2; pool.position.set(0, -.06, -12); pool.renderOrder = 0; pool.frustumCulled = false; homeG.add(pool);
   /* light hanging in the air over his stream, between you and the arch */
   const mp = [], mc = [], ms = [];
@@ -532,6 +538,26 @@ function makeHome() {
 }
 /* ---------- glow, the place's colour and the portal's flash, in one small pass ---------- */
 let BL = null;
+/* 9 Dec 2026 (Emmanuel: "when you play the game ... everything that you did in your home wasn't really affected"): what you put in
+   his home stays in the ride's home too: your plants (jelly-garden.js) and your letter stones (stone-letters.js) stand where they
+   stand at Home, in the same pictures. list: [{ x, z (metres on the ground, Home's own: from the eye's foot, -z ahead), h (metres
+   tall), w (wide / tall), base (0..1 where the ground is in the picture), cv (a canvas) }]. Seen only while the ride is out (world3). */
+let propG = null, propT = [];
+function setProps(list) {
+  if (!homeG) return 0;
+  if (!propG) { propG = new T3.Group(); propG.name = 'lr-home-props'; homeG.add(propG); }
+  while (propG.children.length) { const o = propG.children.pop(); try { o.material.dispose(); } catch (e) { } }
+  propT.forEach(t => { try { t.dispose(); } catch (e) { } }); propT = [];
+  const made = new Map();
+  (Array.isArray(list) ? list : []).slice(0, 40).forEach(it => {
+    if (!it || !it.cv || !isFinite(it.x) || !isFinite(it.z) || !(it.h > 0)) return;
+    let t = made.get(it.cv); if (!t) { t = new T3.CanvasTexture(it.cv); t.colorSpace = T3.SRGBColorSpace; made.set(it.cv, t); propT.push(t); }
+    const sp = new T3.Sprite(new T3.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false }));
+    sp.center.set(0.5, it.base > 0 ? it.base : 0.1); sp.scale.set(it.h * (it.w || 1), it.h, 1); sp.position.set(+it.x, 0, +it.z); sp.renderOrder = 2; sp.frustumCulled = false;
+    propG.add(sp);
+  });
+  return propG.children.length;
+}
 function makeBloom() {
   const half = R3.capabilities.isWebGL2 && (R3.extensions.has('EXT_color_buffer_float') || R3.extensions.has('EXT_color_buffer_half_float'));
   const rt = (depth, hf) => new T3.WebGLRenderTarget(2, 2, { type: hf ? T3.HalfFloatType : T3.UnsignedByteType, depthBuffer: depth });
@@ -1507,6 +1533,13 @@ function pop(at, n, c, base) {
   }
   pa.needsUpdate = ca.needsUpdate = true;
 }
+/* the garden's colour drops, every frame from Home's own (home-stream.js tint()); none while the ride draws Home's background (bg) */
+function homeTints(bg) {
+  let t = null; try { t = !bg && W.LowiHomeStream && W.LowiHomeStream.tint ? W.LowiHomeStream.tint({}) : null; } catch (e) { t = null; }
+  const put = (u, v) => { if (v && !bg) u.value.set(v[0], v[1], v[2], v[3]); else u.value.w = 0; };
+  put(U.uTw, t && t.water); put(U.uTs, t && t.stone); put(U.uTv, t && t.leaf);
+  U.uTk.value = t && !bg ? +t.kind || 0 : 0;
+}
 /* what lives around you: bursts and the haze of the part you are in (far out is the world's own galaxy: skyPass) */
 function world3(dt, z, bg) {
   const pa = pops.geometry.attributes.position; let any = false;
@@ -1517,6 +1550,7 @@ function world3(dt, z, bg) {
   FOGW += (fw - FOGW) * Math.min(1, dt * (fw ? .8 : 1.5)); SC.fog.near = 34 + 146 * FOGW; SC.fog.far = 230 + 1370 * FOGW;   /* out among the worlds the streams show from far off */
   SC.fog.color.lerp(fogC[z], f); U.fogC.value.copy(SC.fog.color); U.fogN.value = SC.fog.near; U.fogF.value = SC.fog.far;
   if (!bg) { SND('zone', z); if (G) SND('tick', G.v, G.boostOn); }
+  homeTints(bg); if (propG) propG.visible = !bg;
   U.time.value += dt; picM.material.uniforms.uT.value = HT.t0 + U.time.value - HT.u0; SKY.f = Math.min(1, SKY.f + dt * 1.2);
   { const dh = CAM.position.distanceTo(HC), sk = 1 - sstep(PIC.za - 8, PIC.za + 9, dh); picM.material.uniforms.uDrop.value = DROPS * (1 - sstep(1.5, 7, dh));   /* his drops are worked out round Home's eye: they thin out as the camera leaves it */
     picS.visible = sk > .01; picS.material.uniforms.fade.value = sk * picM.material.uniforms.fade.value; picM.material.uniforms.outK.value = sstep(PIC.za - 6, PIC.za + 12, dh); }
@@ -2026,6 +2060,7 @@ function dispose() {
   Object.keys(mats).forEach(k => mats[k].dispose());
   if (BL) { [BL.main, BL.a, BL.b, SKY.rt, BL.out].forEach(t => t && t.dispose()); [BL.bright, BL.blur, BL.comp, BL.dec].forEach(m => m.dispose()); BL.quad.geometry.dispose(); }
   TEX.forEach(t => t.dispose()); if (jel && jel.material.map) jel.material.map.dispose();
+  propT.forEach(t => { try { t.dispose(); } catch (e) { } }); propT = []; propG = null;
 }
 /* the rider's picture: the user's companion, drawn into a canvas by the page */
 function setJelly(cv) {
@@ -2040,7 +2075,7 @@ BL.comp.uniforms.tm.value = tintM(null);
 setHome();
 try { TEX.forEach(t => R3.initTexture(t)); } catch (e) { }   /* every picture on the graphics card now: no stall when the next part of the world comes into view */
 return {
-  R3, set: SET.name, src: SET.tex.front, on: () => on, paint: paintHome, goHome, time: () => picM.material.uniforms.uT.value, renew: () => { if (!on) renew(); }, fresh: () => { if (!on) fresh(); }, used: () => used, lendTo: l => { SIZE = l.size; }, setJelly, start, stop, dispose, again, keyDown, keyUp, down, move, up, size, resume: kick,
+  R3, set: SET.name, src: SET.tex.front, props: setProps, on: () => on, paint: paintHome, goHome, time: () => picM.material.uniforms.uT.value, renew: () => { if (!on) renew(); }, fresh: () => { if (!on) fresh(); }, used: () => used, lendTo: l => { SIZE = l.size; }, setJelly, start, stop, dispose, again, keyDown, keyUp, down, move, up, size, resume: kick,
   steer: steerBy, steered: () => ext.on,
   /* a race (ride-race.js): both phones make this stream from the same number, the same way (renew), so its light and cells are the same */
   raceCourse: n => { n = +n || 7; if (on) return seed0 === n; seed0 = n; used = true; renew(); return true; },
@@ -2101,6 +2136,12 @@ function spots() {
   });
   return out;
 }
+/* what you put in his home (your plants, your letter stones): the same pictures in the same places in the ride's home (setProps) */
+function homeProps() {
+  let out = [];
+  for (const m of [W.LowiJellyGarden, W.LowiStoneLetters]) { try { if (m && m.ridePics) out = out.concat(m.ridePics() || []); } catch (e) { } }
+  return out;
+}
 /* a tap on the companion (world-home.js asks first): true = the ride takes it, so she is not petted */
 function tap(at, fly) {   /* at: { x, y, h } on screen, where her 3D body is (jelly-home.js): the ride begins from there, not from her bubble. fly: { lon, lat } = she flies out of the home that way, free (a touch on the open sky) */
   if (!canRide()) return false;
@@ -2134,6 +2175,7 @@ function begin(from, S) {
     if (!R) { R = make(l.THREE, l.renderer, u, hooks, S); R.lendTo(l); R.size(); R.compile(); }
     R.lendTo(l); clearTimeout(freeT);
     if (jelCv) R.setJelly(jelCv);
+    try { R.props(homeProps()); } catch (e) { }
     if (RACE) R.raceCourse(RACE.seed);
     u.root.hidden = false; u.root.removeAttribute('aria-hidden'); u.root.classList.remove('lr-out'); H.classList.add('lr-on');
     R.start(from); SND('start', 0); sndPaint();

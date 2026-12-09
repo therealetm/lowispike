@@ -30,8 +30,8 @@ test('the page\'s world asks a painter for each frame\'s background, never while
 test('Home\'s picture steps aside for the game\'s own picture of his home: one quad, a plain copy, its own galaxy picture not made meanwhile', () => {
     assert.ok(hs.includes("function inHome() { return !!(mesh && mesh.visible && k > 0.998 && api && homeView(api.rig)); }"), 'only while his home covers the world wholly');
     const sp = hs.slice(hs.indexOf('function setPainted(tex) {'), hs.indexOf('/* 9 Dec 2026 (Emmanuel: "if I pinch to zoom out'));
-    /* 9 Dec 2026 (jelly-garden.js colour drops): the copy is PAINT_FS, still the buffer as it is unless a drop is on (then tinted in linear light and back) */
-    assert.ok(sp.includes('fragmentShader: PAINT_FS') && hs.includes("'  vec3 s = texture2D(t, vS * .5 + .5).rgb;',") && hs.includes("'  if (uTw.a + uTs.a + uTv.a > .001) {',") && hs.includes("'  gl_FragColor = vec4(s, 1.);',"), 'the buffer is already in the screen\'s colours: shown as it is');
+    /* 9 Dec 2026 (jelly-garden.js colour drops; pin updated the same day: a water colour spreading out (uTo) counts too): the copy is PAINT_FS, still the buffer as it is unless a drop is on (then tinted in linear light and back) */
+    assert.ok(sp.includes('fragmentShader: PAINT_FS') && hs.includes("'  vec3 s = texture2D(t, vS * .5 + .5).rgb;',") && hs.includes("'  if (uTw.a + uTs.a + uTv.a + uTo.a > .001) {',") && hs.includes("'  gl_FragColor = vec4(s, 1.);',"), 'the buffer is already in the screen\'s colours: shown as it is');
     assert.ok(sp.includes('painted = !!tex; const m = painted ? paintMat : ownMat; if (mesh.material !== m) mesh.material = m;'), 'the same quad: Home\'s own picture again the frame the game cannot draw');
     assert.ok(hs.includes('if (calm < 3 && !painted) skyTick(d);'));
     assert.ok(/inHome, painted: setPainted, time: t => \{[^\n]*\}, view: \(\) => \(\{ yaw: VW\.yaw, pitch: VW\.pitch, tanX: VW\.tanX, tanY: VW\.tanY, eo: \[/.test(hs), 'the view the game\'s camera copies: where you look, how far you zoomed, the eye\'s small move');

@@ -27,3 +27,17 @@ test('the ride race look only reads; the table SQL takes every right back and co
   assert.doesNotMatch(s.replace(/--[^\n]*/g, ''), /with check \([^;]*from public\.ride_races/, 'a policy that reads its own table is refused by Postgres');
   assert.match(R('tools/sqltest/ride_races.mjs'), /created_at cannot be back-dated/);
 });
+test('the hardening of 9 Dec 2026: read-only check, safe twice, no data deleted, tested on a real Postgres', () => {
+  const look = R('supabase/tx/hardening_check_20261209.sql').replace(/--[^\n]*/g, '').replace(/'[^']*'/g, "''");
+  assert.doesNotMatch(look, /\b(insert|update|delete|create|alter|drop|grant|revoke|truncate|do)\b/i);
+  const s = R('supabase/tx/hardening_20261209.sql').replace(/--[^\n]*/g, '');
+  assert.doesNotMatch(s, /\bdrop table\b|\bdelete from\b|\btruncate public/i);
+  assert.match(s, /create index if not exists/); assert.match(s, /drop trigger if exists world_notes_stamp/);
+  assert.match(R('tools/sqltest/hardening.mjs'), /a changed transcript waits for approval again/);
+});
+test('ai-media "plan" is counted against the daily AI stop (it was free and unlimited)', () => {
+  const s = R('supabase/functions/ai-media/index.ts');
+  assert.match(s, /take\(me\.uid, "media-plan", PLAN_DAY\)/);
+  const plan = s.slice(s.indexOf('b.action === "plan"'), s.indexOf('b.action === "image"'));
+  assert.ok(plan.indexOf('take(me.uid') < plan.indexOf('gemini('), 'counted before Gemini is asked');
+});

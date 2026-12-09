@@ -45,6 +45,13 @@ async function refund(uid: string, n: number) {
 async function count(subject: string, feature: string) {
   try { await fetch(URL0 + "/rest/v1/rpc/ai_take", { method: "POST", headers: { apikey: SRK, Authorization: "Bearer " + SRK, "Content-Type": "application/json" }, body: JSON.stringify({ p_subject: subject, p_feature: feature, p_user_max: 1_000_000_000, p_global_max: 1_000_000_000 }) }); } catch (_e) { /* counting never blocks */ }
 }
+/* 9 Dec 2026 (security review): "plan" reads a photo with Gemini and cost nothing to the caller, so a loop of guest accounts could
+   run up the bill. It now takes one unit of the person's own daily allowance and of the whole app's daily stop (public.ai_take, the
+   same counter as lowi-ai). Anything but "ok" (or the counter not answering) refuses the call. */
+const PLAN_DAY = 30, APP_DAY = 400;
+async function take(subject: string, feature: string, max: number): Promise<boolean> {
+  try { const r = await fetch(URL0 + "/rest/v1/rpc/ai_take", { method: "POST", headers: { apikey: SRK, Authorization: "Bearer " + SRK, "Content-Type": "application/json" }, body: JSON.stringify({ p_subject: subject, p_feature: feature, p_user_max: max, p_global_max: APP_DAY }) }); return r.ok && (await r.json()) === "ok"; } catch (_e) { return false; }
+}
 const b64ok = (s: unknown) => typeof s === "string" && s.length > 100 && s.length < 2_800_000 && /^[A-Za-z0-9+/=]+$/.test(s.slice(0, 200));
 
 async function gemini(models: string[], parts: unknown[], cfg: Record<string, unknown>) {
@@ -90,6 +97,7 @@ Deno.serve(async (req) => {
   try {
     if (b.action === "plan") {
       if (!b64ok(b.food)) return out(req, 400, { error: "bad_request" });
+      if (me.owner) await count("owner", "media-plan"); else if (!(await take(me.uid, "media-plan", PLAN_DAY))) return out(req, 429, { error: "limit" });
       const j = await gemini(TEXT_MODELS, [{ inlineData: { mimeType: "image/jpeg", data: b.food } }, { text: "Look at this meal. Name it in a few words (`title`) and list its visible parts in the order a cook would put them on the plate, bottom layer first, 3 to 6 parts, two or three words each (`steps`). Only food you can see. Return JSON." }],
         { temperature: 0.2, maxOutputTokens: 800, responseMimeType: "application/json", responseSchema: PLAN });
       const p = JSON.parse(j?.candidates?.[0]?.content?.parts?.map((x: { text?: string }) => x.text || "").join("") || "{}");

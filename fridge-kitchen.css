@@ -670,3 +670,9 @@ button.kg-tr:active { background: var(--ld-glass-press); }
    rounded card; its own ✕ and the kitchen's Back (‹) close it, Escape / the phone's Back the same (stepBack) */
 .kg-chal .cwk-sheet.cwk-sheet { background: var(--ld-bg, #040a18); -webkit-backdrop-filter: none; backdrop-filter: none; animation: none; }
 .kg-chal .cwk-sheet.cwk-sheet .cwk-sh-in { inset: 0; border: 0; border-radius: 0; background: transparent; }
+
+/* 9 Dec 2026 universal buttons (Emmanuel: "we need to use universal buttons", the Sleep page's): the kitchen's main buttons take the
+   shared tile's shape, type and glass (lowi-design.css UNIVERSAL BUTTONS); layout unchanged */
+#kgOv .kg-btn, #kgOv .kg-go { border-radius: var(--ld-r-md); font-family: var(--ld-font); font-size: var(--ld-fs-body) !important; font-weight: var(--ld-w-bold) !important; letter-spacing: 0; }
+#kgOv .kg-btn:not(.kg-pri):not(.kg-danger) { background: var(--ld-glass-fill); border: 1px solid var(--ld-rim); box-shadow: var(--ld-glass-sh); color: var(--ld-ink); }
+#kgOv .kg-btn:active, #kgOv .kg-go:active { transform: scale(.97); }

@@ -35,8 +35,9 @@ test('onboarding names the bubbles the way the ring does: Fuel (not Meals), Gap 
     /* Oct 21 (TikTok advice, simpler conversion): the how-you-play list left the start; the app teaches the bubbles itself */
     assert(!/play:\[/.test(hs), 'no how-you-play step before the account');
     assert(!/como Comidas o/.test(hs));
-    assert(/'Fuel \(meals\)'/.test(hs) && /'Gap \(fasting\)'/.test(hs));
-    assert(/'Pause \(Fasten\)'/.test(hs) && /'Pausa \(ayuno\)'/.test(hs));
+    /* 9 Dec 2026 (Emmanuel): Gap is Intermittent fasting (DECISIONS) */
+    assert(/'Fuel \(meals\)'/.test(hs) && /'Intermittent fasting'\]/.test(hs));
+    assert(/'Intervallfasten'\]/.test(hs) && /'Ayuno intermitente'\]/.test(hs));
     assert(!/'Shop & scan','Meals'/.test(hs));
     /* the ring names those words point at. Nov 6 2026 (test changed, why): Emmanuel's rule "bubbles show only numbers or symbols"
        (AGENTS.md); the word labels inside the bubbles were hidden since 24 Oct and are gone from the CSS, so the names live in each
@@ -45,7 +46,7 @@ test('onboarding names the bubbles the way the ring does: Fuel (not Meals), Gap 
     for (const w of ['Shopping', 'Einkaufen', 'Compras', 'Pause', 'Pausa']) assert(!css.includes("content: '" + w + "'"), 'no word inside a bubble: ' + w);
     assert(/const aria = T\('Shopping\. Tap to open Shopping\.', 'Einkaufen\. Tippen öffnet Einkaufen\.', 'Compras\. Toca para abrir Compras\.'\);/.test(read('sym-home.js')), 'Einkaufen in its spoken label');
     assert(/fuel: \(\) => T\('Shopping', 'Einkaufen', 'Compras'\)/.test(read('home-blooms-v2.js')), 'and as its bloom title');
-    assert(/gapAria: \['Meal gap: /.test(read('spirit.js')), 'Gap in its spoken label');
+    assert(/gapAria: \['Intermittent fasting: /.test(read('spirit.js')), 'Intermittent fasting in its spoken label'); /* 9 Dec 2026 rename */
 });
 
 test('VoiceOver hears the Fuel bubble by its ring name, not "Meals"', () => {

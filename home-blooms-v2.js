@@ -292,7 +292,7 @@
         now: () => T('Now', 'Jetzt', 'Ahora'),
         ago: n => n >= 60 ? T(n / 60 + ' h ago', 'vor ' + n / 60 + ' h', 'hace ' + n / 60 + ' h') : T(n + ' min ago', 'vor ' + n + ' min', 'hace ' + n + ' min'),
         other: () => T('Other time', 'Andere Zeit', 'Otra hora'),
-        off: () => T('You are not fasting right now. Start your fast when you\u2019re done eating.', 'Gerade l\u00e4uft kein Fasten. Starte dein Fasten, wenn du fertig gegessen hast.', 'Ahora no est\u00e1s en ayuno. Empieza tu ayuno cuando termines de comer.')
+        off: () => T('You are not fasting right now. Tap \u201cLast meal\u201d when you\u2019re done eating.', 'Gerade l\u00e4uft kein Fasten. Tipp auf \u201eLetzte Mahlzeit\u201c, wenn du fertig gegessen hast.', 'Ahora no est\u00e1s en ayuno. Toca \u00ab\u00daltima comida\u00bb cuando termines de comer.')
     };
     function gapActs(A) {
         const g = gapState();

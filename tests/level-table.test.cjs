@@ -99,5 +99,5 @@ test('How you earn XP lists what award() really pays, and is translated', () => 
   assert.ok(!body.includes('XP never comes from eating less or fasting longer'));
   // the code these lines describe
   for (const s of ['label:"Water logged"', 'label:"Product scanned"', 'label:"Recipe finished"', 'CAP_H = 16', 'xpLabel:"Day closed"', 'xpAll:"Daily quest complete"']) assert.ok(html.includes(s), s);
-  for (const s of ['Daily check-in and daily quests', 'Meal gaps: 2 XP an hour, up to 16 hours', 'A gap longer than 16 hours earns nothing extra, and eating less never earns XP.']) assert.ok(html.includes('["' + s + '", "'), 'translated: ' + s);
+  for (const s of ['Daily check-in and daily quests', 'Intermittent fasting: 2 XP an hour, up to 16 hours', 'A fast longer than 16 hours earns nothing extra, and eating less never earns XP.' /* 9 Dec 2026 rename */]) assert.ok(html.includes('["' + s + '", "'), 'translated: ' + s);
 });

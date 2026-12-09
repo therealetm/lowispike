@@ -78,7 +78,7 @@ test('"Last meal today?": Yes is the Gap bubble\'s own Last meal at the meal tim
     const p = page({ lang: 'de' });
     const h = p.A.html(1000);
     assert.match(h, /<b class="lma-q" id="lmaQ\d+">Letzte Mahlzeit heute\?<\/b>/);
-    assert.match(h, /data-lma="yes">Ja, Gap starten<\/button><button type="button" class="lma-no" data-lma="no">Noch nicht<\/button>/);
+    assert.match(h, /data-lma="yes">Ja, Fasten starten<\/button><button type="button" class="lma-no" data-lma="no">Noch nicht<\/button>/);
     assert.match(h, /data-lma-t="1000"/);
     const yes = p.click('yes', 1000);
     assert.deepEqual(p.commits.map(c => Array.from(c)), [['last', 1000]], 'exactly the bubble\'s Last meal, at the meal time');
@@ -90,8 +90,8 @@ test('"Last meal today?": Yes is the Gap bubble\'s own Last meal at the meal tim
     assert.equal(page({ noGap: true }).A.html(1000), '', 'no Gap bubble, no question');
     assert.equal(page({ noGap: true }).A.ask(1000), false);
     const en = page({ lang: 'en' }).A._tx, es = page({ lang: 'es' }).A._tx;
-    assert.deepEqual([en.q(), en.yes(), en.no()], ['Last meal today?', 'Yes, start Gap', 'Not yet']);
-    assert.deepEqual([es.q(), es.yes(), es.no()], ['¿La última comida de hoy?', 'Sí, iniciar Gap', 'Todavía no']);
+    assert.deepEqual([en.q(), en.yes(), en.no()], ['Last meal today?', 'Yes, start my fast', 'Not yet']); /* 9 Dec 2026: Gap is Intermittent fasting */
+    assert.deepEqual([es.q(), es.yes(), es.no()], ['¿La última comida de hoy?', 'Sí, empezar mi ayuno', 'Todavía no']);
     assert.equal((lma.replace(/\/\*[\s\S]*?\*\//g, '').match(/\.commit\(/g) || []).length, 1, 'the one place that touches the Gap is the Yes answer');
 });
 

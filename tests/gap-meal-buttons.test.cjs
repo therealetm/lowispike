@@ -58,14 +58,14 @@ test('the screen puts the buttons in its body, running and stopped, and never re
     assert.match(html, /el\.innerHTML = el\.dataset\.mode === "ctl" \? ctl\(\) : body\(\);/);
     assert.match(gv, /if \(ae && ae\.id === 'fstIn' && el\.contains\(ae\)\) return;/);
     assert.match(gvcss, /\.gv-ctl \.fst-go, \.fst-sh\.gv-ctl \.fst-go \{ position: static;/, 'the button stays in its card');
-    for (const t of ["noneSub: 'Wenn du fertig gegessen hast, tipp unten auf „Letzte Mahlzeit“.", "phT: 'Nach dem Essen'", "phT: 'After your meal'", "phT: 'Después de comer'"]) assert.ok(gv.includes(t), t);
+    /* 9 Dec 2026: the old Gap screen's line now points to the Intermittent fasting page (DECISIONS) */ for (const t of ["noneSub: 'Wenn du fertig gegessen hast, starte dein Fasten auf der Seite Intervallfasten.", "phT: 'Nach dem Essen'", "phT: 'After your meal'", "phT: 'Después de comer'"]) assert.ok(gv.includes(t), t);
 });
 test('a tap on the screen\'s button keeps the screen open and tells it to repaint', () => {
     assert.match(html, /const inGap = !!a\.closest\("#gvSheet"\);/);
     assert.match(html, /SEL = 0; try \{ window\.dispatchEvent\(new CustomEvent\("lowi:fast", \{detail:\{stop:true\}\}\)\); \}/);
 });
 test('the phases-only screen (strip + markers) is still in the Gap app; since 4 Dec 2026 the Home bubble has no hold', () => {
-    assert.match(gv, /if \(mode === 'phases'\) return phasesOnly\(m\);/);
+    assert.match(gv, /if \(mode === 'phases'\) return page \? '<section class="ld-card ld-card--hero gv-dc-hero">' \+ phasesOnly\(m\)[^\n]*: phasesOnly\(m\);/); /* 9 Dec 2026: from the fasting page the phases are a page */
     assert.match(gv, /function phasesOnly\(m\) \{[^\n]*curve\(m\) \+ markers\(m\)/);
     assert.ok(!/function phasesOnly\(m\) \{[^\n]*(acts\(|today\(|ctlSec\(|recent\()/.test(gv), 'no buttons, meals or stats');
     assert.match(lb, /return G\.open\(\{ phases: true \}\) !== false;/);

@@ -32,11 +32,11 @@ test('a good day in German: each stat says what it is, its unit and where it com
     const st = k => v.stats.find(x => x.k === k);
     assert.deepEqual([st('meals').n, st('meals').b], ['3', 'Mahlzeiten eingetragen']);
     assert.equal(st('meals').sub, '2 \u00d7 kleiner Anstieg erwartet \u00b7 1 \u00d7 nicht bewertet');
-    assert.deepEqual([st('gap').n, st('gap').b, st('gap').sub], ['14 Std.', 'L\u00e4ngste Zeit ohne Essen', 'aus deinen Mahlzeiten und der Essenspause']);
+    assert.deepEqual([st('gap').n, st('gap').b, st('gap').sub], ['14 Std.', 'L\u00e4ngste Zeit ohne Essen', 'aus deinen Mahlzeiten und deinem Fasten']); /* 9 Dec 2026: Gap is Intermittent fasting (DECISIONS) */
     assert.deepEqual([st('move').n, st('move').b], ['12.345', 'Schritte']);
     assert.deepEqual([st('water').n, st('water').b, st('water').sub], ['4', 'Gl\u00e4ser Wasser', 'so oft hast du heute Wasser eingetragen']);
     assert.equal(st('xp').b, 'Punkte (XP) heute');
-    assert.equal(st('xp').sub, 'damit w\u00e4chst Misty: Essen +30, Wasser +10, Essenspause +20');
+    assert.equal(st('xp').sub, 'damit w\u00e4chst Misty: Essen +30, Wasser +10, Fasten +20');
     assert.match(v.takeaway, /^F\u00fcr deine 2 bewerteten Mahlzeiten heute erwartet die App nur einen kleinen Blutzuckeranstieg/);
     assert.match(v.takeaway, /Sch\u00e4tzung aus dem Essen, kein Messwert/);
     assert.match(v.estimate, /Dein Blutzucker wird nicht gemessen/);

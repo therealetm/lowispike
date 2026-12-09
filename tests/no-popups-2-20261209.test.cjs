@@ -37,7 +37,7 @@ test('every close is a Back (EN/DE/ES) where a module draws its own', () => {
   const gv = read('gap-view.js');
   assert.match(gv, /close: 'Close', back: 'Back'/); assert.match(gv, /close: 'Schließen', back: 'Zurück'/); assert.match(gv, /close: 'Cerrar', back: 'Atrás'/);
   assert.match(gv, /class="gv-x" data-gv="close" aria-label="' \+ esc\(s\('back'\)\)/);
-  assert.match(gv, /if \(!isDoor\(\) && !pageLook\(\)\) dragDown\(el\);/, 'no drag down on a page');
+  assert.match(gv, /if \(!isDoor\(\) && (!page && )?!pageLook\(\)\) dragDown\(el\);/, 'no drag down on a page'); /* 9 Dec 2026: + the fasting page's phases page */
   const fe = read('fast-edit.js');
   assert.match(fe, /\(inline \? '' : '<button type="button" class="fe-back" data-fse="cancel" aria-label="' \+ esc\(w\('back'\)\) \+ '">\\u2039<\/button>'\)/);
   assert.match(fe, /back: 'Zur\\u00fcck'/); assert.match(fe, /back: 'Atr\\u00e1s'/);

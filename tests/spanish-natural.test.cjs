@@ -66,7 +66,7 @@ test('rewritten setup rows keep their English keys, all three languages and ever
 test('first screens: Spanish bubble names match the real bubbles, and the shopping step asks plainly', () => {
     const s = decode(read('herb-start.js'));
     assert.match(s, /plantH:'Come mejor\. Conviértete en tu versión más sana, jugando\.'|plantH:'Come mejor\. Convi\\u00e9rtete en tu versi\\u00f3n m\\u00e1s sana, jugando\.'/);
-    assert.match(s, /'Movimiento','Pausa \(ayuno\)'/);
+    assert.match(s, /'Movimiento','Ayuno intermitente'/); /* 9 Dec 2026: Gap is Intermittent fasting */
     assert.match(decode(read('move-bubble.js')), /'Move', 'Bewegung', 'Movimiento'/, 'the Move bubble on Home reads "Movimiento"');
     const shop = decode(read('shop-plan.js'));
     assert.match(shop, /¿Con qué frecuencia sueles hacer la compra\?/); /* Oct 25: bubbles replaced the typed number */

@@ -92,7 +92,7 @@ test('first meal via the Gap bubble starts the clock at that meal, with no point
     const f = h.fast();
     assert.strictEqual(f.last, t0 - 30 * 60000, 'the clock starts at the meal');
     assert.deepStrictEqual(f.hist, []);
-    assert.match(h.toasts.pop(), /Eating break started at/);
+    assert.match(h.toasts.pop(), /Fast started at/); /* 9 Dec 2026: Gap is Intermittent fasting */
     assert.ok(Math.abs(h.win.LOWI_FAST.hours() - 0.5) < 0.01, 'half an hour since that meal');
 });
 

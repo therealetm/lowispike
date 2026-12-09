@@ -11,33 +11,65 @@
      suggestion until you tap "That's right"; you can change it any time. Nothing is deleted unless you delete that clip yourself.
      AI sorting is shown but switched off: sending sounds to a server needs Emmanuel's decision on where they are analysed, the
      sleeper's consent and the real cost first. A voice is never taken as proof of who snored.
-   API: window.LowiSleepDoor = { open, close, isOpen, _gapsFrom } */
+   - By hand (9 Dec 2026, Emmanuel: "maybe I didn't use the sleep tracker. I just want to track it ... just like the water tracker"):
+     the top of the page is one big number and six one-tap choices (4 to 9 hours, half an hour more or less), for last night or any
+     of the last 7 nights. No new store: it writes the same one-entry-a-night record the Home Sleep bubble uses
+     (S.health.sleepDays through LowiHomeSettingsSleepV2.sleep.setHours / clear), so the bubble, the ring and this page agree.
+     A recorded night can be taken over with one tap. No goal, no bar that fills, no XP: sleeping longer earns nothing.
+   EN / DE / ES.
+   API: window.LowiSleepDoor = { open, close, isOpen, _gapsFrom, _strings, _all, _week, _lang } */
 (function (root) {
   'use strict';
   var W = root, D = W.document;
   var NKEY = 'lowi.sleep.nights.v1', RUN = 'lowi.sleep.run.v1', DB = 'lowi-sleep', ST = 'clips';
   var BEAT = 15000, GAP_MS = 45000, CLIP_MS = 8000, COOL_MS = 20000, MAX_CLIPS = 80;
   var LABELS = ['snore', 'talk', 'cough', 'noise', 'unsure'];
-  var de = /^de/i.test((D && D.documentElement.lang) || (W.navigator && W.navigator.language) || '');
-  var T = de ? {
-    title: 'Schlaf', sub: 'Lass LOWiSPIKE die Nacht über offen, das Handy am Ladekabel neben dir.',
-    start: 'Schlafmodus starten', snd: 'Geräusche aufnehmen (heute Nacht)', sndNote: 'Kurze Clips bei lauten Momenten. Sie bleiben nur auf diesem Handy.',
-    nights: 'Letzte Nächte', none: 'Noch keine Nacht.', hold: 'Gedrückt halten zum Aufwachen', lockNo: 'Dieses Handy lässt den Bildschirm nicht wach halten. Stell Automatische Sperre auf Nie, sonst stoppt die Aufnahme.',
-    micNo: 'Kein Mikrofon: die Nacht läuft ohne Geräusche.', review: 'Dein Morgen', clips: 'Clips', gaps: 'Lücken (keine Daten)',
-    noGaps: 'Keine Lücken: die ganze Nacht aufgezeichnet.', noClips: 'Keine Clips.', play: 'Abspielen', ok: 'Stimmt so', checked: 'Von dir bestätigt', guess: 'Vorschlag, noch nicht bestätigt',
-    del: 'Löschen', delQ: 'Diesen Clip löschen?', back: 'Zurück', ai: 'Mit KI sortieren', aiOff: 'KI-Sortierung ist aus. Bevor sie an geht: wo die Clips ausgewertet werden, deine Zustimmung, Töne zu senden, und die echten Kosten.',
-    why: { left: 'App verlassen', paused: 'Handy gesperrt oder pausiert', screen: 'Bildschirm ging aus', mic: 'Mikrofon unterbrochen', closed: 'App geschlossen' },
-    L: { snore: 'Schnarchen', talk: 'Sprechen', cough: 'Husten', noise: 'Geräusch', unsure: 'Unsicher' }, slept: 'aufgezeichnet', open: 'unvollständig', on: 'An', off: 'Aus', span: 'Von – bis', noneSub: 'Starte heute Abend den Schlafmodus. Morgens siehst du hier deine Nacht.'
-  } : {
-    title: 'Sleep', sub: 'Keep LOWiSPIKE open all night, phone charging next to you.',
-    start: 'Start sleep mode', snd: 'Record sounds (tonight)', sndNote: 'Short clips of loud moments. They stay on this phone only.',
-    nights: 'Last nights', none: 'No nights yet.', hold: 'Hold to wake up', lockNo: 'This phone won\'t keep the screen awake. Set Auto-Lock to Never, or recording stops when it locks.',
-    micNo: 'No microphone: the night runs without sounds.', review: 'Your morning', clips: 'Clips', gaps: 'Gaps (no data)',
-    noGaps: 'No gaps: the whole night was recorded.', noClips: 'No clips.', play: 'Play', ok: 'That\'s right', checked: 'Checked by you', guess: 'Suggestion, not checked yet',
-    del: 'Delete', delQ: 'Delete this clip?', back: 'Back', ai: 'Sort with AI', aiOff: 'AI sorting is off. Before it goes on: where clips are analysed, your OK to send sounds, and the real cost.',
-    why: { left: 'app left', paused: 'phone locked or paused', screen: 'screen went off', mic: 'mic interrupted', closed: 'app closed' },
-    L: { snore: 'Snoring', talk: 'Talking', cough: 'Coughing', noise: 'Noise', unsure: 'Not sure' }, slept: 'recorded', open: 'incomplete', on: 'On', off: 'Off', span: 'From – to', noneSub: 'Start sleep mode tonight. Your night shows up here in the morning.'
+  function lang() { try { var l = String((D && D.documentElement.lang) || (W.navigator && W.navigator.language) || 'en').slice(0, 2).toLowerCase(); return l === 'de' || l === 'es' ? l : 'en'; } catch (e) { return 'en'; } }
+  var L = lang(), de = L === 'de', LOC = de ? 'de-DE' : L === 'es' ? 'es-ES' : 'en-GB';
+  var ALL = {
+    de: {
+      title: 'Schlaf', sub: 'Lass LOWiSPIKE die Nacht über offen, das Handy am Ladekabel neben dir.',
+      start: 'Schlafmodus starten', snd: 'Geräusche aufnehmen (heute Nacht)', sndNote: 'Kurze Clips bei lauten Momenten. Sie bleiben nur auf diesem Handy.',
+      nights: 'Aufgezeichnete Nächte', none: 'Noch keine Nacht.', hold: 'Gedrückt halten zum Aufwachen', lockNo: 'Dieses Handy lässt den Bildschirm nicht wach halten. Stell Automatische Sperre auf Nie, sonst stoppt die Aufnahme.',
+      micNo: 'Kein Mikrofon: die Nacht läuft ohne Geräusche.', review: 'Dein Morgen', clips: 'Clips', gaps: 'Lücken (keine Daten)',
+      noGaps: 'Keine Lücken: die ganze Nacht aufgezeichnet.', noClips: 'Keine Clips.', play: 'Abspielen', ok: 'Stimmt so', checked: 'Von dir bestätigt', guess: 'Vorschlag, noch nicht bestätigt',
+      del: 'Löschen', delQ: 'Diesen Clip löschen?', back: 'Zurück', ai: 'Mit KI sortieren', aiOff: 'KI-Sortierung ist aus. Bevor sie an geht: wo die Clips ausgewertet werden, deine Zustimmung, Töne zu senden, und die echten Kosten.',
+      why: { left: 'App verlassen', paused: 'Handy gesperrt oder pausiert', screen: 'Bildschirm ging aus', mic: 'Mikrofon unterbrochen', closed: 'App geschlossen' },
+      L: { snore: 'Schnarchen', talk: 'Sprechen', cough: 'Husten', noise: 'Geräusch', unsure: 'Unsicher' }, slept: 'aufgezeichnet', open: 'unvollständig', on: 'An', off: 'Aus', span: 'Von – bis', noneSub: 'Starte heute Abend den Schlafmodus. Morgens siehst du hier deine Nacht.',
+      ask: 'Wie lange hast du geschlafen?', hrs: 'Stunden', lastNight: 'letzte Nacht', nightTo: 'Nacht auf {d}', notYet: 'Noch nicht eingetragen', half: '½ Std.', less: '½ Std. weniger', more: '½ Std. mehr',
+      remove: 'Eintrag löschen', removeS: 'Nimmt die Stunden dieser Nacht zurück', removeNone: 'Für diese Nacht ist nichts eingetragen.', useRec: 'Aufzeichnung übernehmen', week: 'Letzte 7 Nächte', weekS: 'Tippe eine Nacht an, um sie zu ändern.',
+      avg: 'Stunden im Schnitt', logged: 'Nächte eingetragen', note: 'Ungefähr reicht. Deine Schlafdaten bleiben auf diesem Handy.', tracker: 'Nacht aufzeichnen', trackTitle: 'Schlafmodus', pickNight: 'Nacht auf {d}: {v}', nothing: 'nichts eingetragen'
+    },
+    es: {
+      title: 'Sueño', sub: 'Deja LOWiSPIKE abierta toda la noche, con el móvil cargando a tu lado.',
+      start: 'Empezar modo sueño', snd: 'Grabar sonidos (esta noche)', sndNote: 'Clips cortos de los momentos ruidosos. Se quedan solo en este móvil.',
+      nights: 'Noches grabadas', none: 'Aún no hay noches.', hold: 'Mantén pulsado para despertar', lockNo: 'Este móvil no deja la pantalla encendida. Pon el bloqueo automático en Nunca o la grabación se para.',
+      micNo: 'Sin micrófono: la noche sigue sin sonidos.', review: 'Tu mañana', clips: 'Clips', gaps: 'Huecos (sin datos)',
+      noGaps: 'Sin huecos: se grabó toda la noche.', noClips: 'Sin clips.', play: 'Reproducir', ok: 'Es correcto', checked: 'Confirmado por ti', guess: 'Sugerencia, sin confirmar',
+      del: 'Borrar', delQ: '¿Borrar este clip?', back: 'Atrás', ai: 'Ordenar con IA', aiOff: 'La IA está apagada. Antes de encenderla: dónde se analizan los clips, tu permiso para enviar sonidos y el coste real.',
+      why: { left: 'saliste de la app', paused: 'móvil bloqueado o en pausa', screen: 'la pantalla se apagó', mic: 'micrófono interrumpido', closed: 'app cerrada' },
+      L: { snore: 'Ronquidos', talk: 'Hablar', cough: 'Tos', noise: 'Ruido', unsure: 'No sé' }, slept: 'grabado', open: 'incompleta', on: 'Sí', off: 'No', span: 'De – a', noneSub: 'Empieza el modo sueño esta noche. Por la mañana verás aquí tu noche.',
+      ask: '¿Cuánto dormiste?', hrs: 'horas', lastNight: 'anoche', nightTo: 'noche del {d}', notYet: 'Aún sin anotar', half: '½ h', less: '½ h menos', more: '½ h más',
+      remove: 'Borrar entrada', removeS: 'Quita las horas de esta noche', removeNone: 'No hay nada anotado para esta noche.', useRec: 'Usar mi grabación', week: 'Últimas 7 noches', weekS: 'Toca una noche para cambiarla.',
+      avg: 'horas de media', logged: 'noches anotadas', note: 'Aproximado vale. Tus datos de sueño se quedan en este móvil.', tracker: 'Grabar la noche', trackTitle: 'Modo sueño', pickNight: 'Noche del {d}: {v}', nothing: 'nada anotado'
+    },
+    en: {
+      title: 'Sleep', sub: 'Keep LOWiSPIKE open all night, phone charging next to you.',
+      start: 'Start sleep mode', snd: 'Record sounds (tonight)', sndNote: 'Short clips of loud moments. They stay on this phone only.',
+      nights: 'Recorded nights', none: 'No nights yet.', hold: 'Hold to wake up', lockNo: 'This phone won\'t keep the screen awake. Set Auto-Lock to Never, or recording stops when it locks.',
+      micNo: 'No microphone: the night runs without sounds.', review: 'Your morning', clips: 'Clips', gaps: 'Gaps (no data)',
+      noGaps: 'No gaps: the whole night was recorded.', noClips: 'No clips.', play: 'Play', ok: 'That\'s right', checked: 'Checked by you', guess: 'Suggestion, not checked yet',
+      del: 'Delete', delQ: 'Delete this clip?', back: 'Back', ai: 'Sort with AI', aiOff: 'AI sorting is off. Before it goes on: where clips are analysed, your OK to send sounds, and the real cost.',
+      why: { left: 'app left', paused: 'phone locked or paused', screen: 'screen went off', mic: 'mic interrupted', closed: 'app closed' },
+      L: { snore: 'Snoring', talk: 'Talking', cough: 'Coughing', noise: 'Noise', unsure: 'Not sure' }, slept: 'recorded', open: 'incomplete', on: 'On', off: 'Off', span: 'From – to', noneSub: 'Start sleep mode tonight. Your night shows up here in the morning.',
+      ask: 'How long did you sleep?', hrs: 'hours', lastNight: 'last night', nightTo: 'night to {d}', notYet: 'Not logged yet', half: '½ h', less: '½ h less', more: '½ h more',
+      remove: 'Remove entry', removeS: 'Takes back the hours for this night', removeNone: 'Nothing is logged for this night.', useRec: 'Use my recording', week: 'Last 7 nights', weekS: 'Tap a night to change it.',
+      avg: 'hours on average', logged: 'nights logged', note: 'Rough is fine. Your sleep data stays on this phone.', tracker: 'Record the night', trackTitle: 'Sleep mode', pickNight: 'Night to {d}: {v}', nothing: 'nothing logged'
+    }
   };
+  var T = ALL[L];
+  /* the language can change while the app runs (Settings): the page reads it again each time it opens */
+  function relang() { var l = lang(); if (l === L) return; L = l; de = L === 'de'; LOC = de ? 'de-DE' : L === 'es' ? 'es-ES' : 'en-GB'; T = ALL[L]; api._strings = T; if (el && !run) { el.remove(); el = null; col = null; } }
 
   /* ---------- storage ---------- */
   function readJ(k, d) { try { var v = JSON.parse(W.localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } }
@@ -193,7 +225,21 @@
     '#slpDoor .sd-clip-head b{font-size:17px;font-variant-numeric:tabular-nums}' +
     '#slpDoor .sd-clip .ld-chips{margin:var(--ld-s2) 0 var(--ld-s3)}' +
     '#slpDoor .sd-acts{display:flex;gap:var(--ld-s2)}#slpDoor .sd-acts .ld-btn{flex:1 1 0;min-height:var(--ld-tap)}' +
-    '#slpDoor .sd-ai{margin-bottom:var(--ld-s3)}';
+    '#slpDoor .sd-ai{margin-bottom:var(--ld-s3)}' +
+    /* by hand (9 Dec 2026): the number, six choices, half an hour more or less, the last 7 nights */
+    '#slpDoor .sl-hero{display:flex;align-items:center;gap:var(--ld-s5)}#slpDoor .sl-hero .sd-moon{flex:none;width:84px;height:84px;margin:0}#slpDoor .sl-hero .sd-moon svg{width:42px;height:42px}' +
+    '#slpDoor .sl-hero-tx{flex:1 1 auto;min-width:0}#slpDoor .sl-hero-tx .ld-sub{margin:var(--ld-s1) 0 0}#slpDoor .sl-hero-tx .ld-cap{display:block;margin-top:var(--ld-s2)}' +
+    '#slpDoor .sl-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--ld-s2)}' +
+    '#slpDoor .sl-grid .ld-choice{min-height:84px}#slpDoor .sl-grid .ld-choice b{font-size:30px;line-height:1;font-weight:var(--ld-w-bold,700);font-variant-numeric:tabular-nums}' +
+    '#slpDoor .ld-choice.is-on{border-color:rgba(var(--ld-accent-rgb),.75);background:rgba(var(--ld-accent-rgb),.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}' +
+    '#slpDoor .sl-fine{display:grid;grid-template-columns:1fr 1fr;gap:var(--ld-s2);margin-top:var(--ld-s2)}#slpDoor .sl-fine .ld-btn{min-height:56px}' +
+    '#slpDoor .ld-row[disabled],#slpDoor .ld-btn[disabled]{opacity:.45;pointer-events:none}' +
+    '#slpDoor .sl-list{margin-top:var(--ld-s3)}' +
+    '#slpDoor .sl-bars .ld-bar{border:0;background:none;padding:0;font:inherit;font-size:11px;color:var(--ld-ink-2);cursor:pointer;min-width:0;-webkit-tap-highlight-color:transparent}' +
+    '#slpDoor .sl-bars .ld-bar>span{white-space:nowrap}#slpDoor .sl-bars .ld-bar>i{opacity:.55}#slpDoor .sl-bars .ld-bar.is-sel>i{opacity:1}' +
+    '#slpDoor .sl-bars .ld-bar.is-sel{color:var(--ld-ink);font-weight:var(--ld-w-semi)}#slpDoor .sl-bars .ld-bar.is-none>i{background:var(--ld-rim-strong);height:3px}' +
+    '#slpDoor .sl-weeknote{margin:var(--ld-s2) 0 0}#slpDoor .ld-stats{margin-top:var(--ld-s2)}' +
+    '#slpDoor .sl-track{display:block}#slpDoor .sl-track .ld-h2{margin:0 0 var(--ld-s1)}#slpDoor .sl-track .ld-sub{margin:0;color:var(--ld-ink-2)}#slpDoor .sl-track .ld-btn{margin-top:var(--ld-s4)}';
   var LD = function () { return W.LowiDesign; };
   function ico(n) { var d = LD(); return d && d.icon ? d.icon(n) : ''; }
   var col = null, sndOn = false;
@@ -211,15 +257,81 @@
   function screen(isHome) {
     el.className = 'ld-shell'; el.onpointerdown = el.onpointerup = el.onpointercancel = el.onpointerleave = null;
     var b = el.querySelector('.ld-head .ld-back'); if (b) b.style.visibility = isHome ? 'hidden' : '';
-    var t = el.querySelector('.ld-head-title'); if (t) t.textContent = isHome ? '' : T.title;
+    var t = el.querySelector('.ld-head-title'); if (t) t.textContent = T.title;
     var m = el.querySelector('.ld-main'); if (m) m.scrollTop = 0;
   }
-  function dayLabel(t) { return new Date(t).toLocaleDateString(de ? 'de-DE' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); }
-  function showHome() {
-    if (!el) return; screen(true);
-    var ns = nights().slice(0, 14);
-    col.innerHTML = '<section class="ld-card ld-card--hero sd-hero ld-in"><div class="sd-moon">' + ico('sleep') + '</div>' +
-      '<h2 class="ld-display">' + esc(T.title) + '</h2><p class="ld-sub">' + esc(T.sub) + '</p>' +
+  function dayLabel(t) { return new Date(t).toLocaleDateString(LOC, { weekday: 'short', day: 'numeric', month: 'short' }); }
+
+  /* ---------- hours by hand ---------- */
+  var CHOICES = [4, 5, 6, 7, 8, 9], STEP = 0.5, selDay = '';
+  function dayKey(t) { var d = new Date(t == null ? now() : t), p = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
+  function dayAt(k) { var a = String(k).split('-'); return new Date(+a[0], +a[1] - 1, +a[2], 12).getTime(); }
+  function SL() { var S = W.LowiHomeSettingsSleepV2; return S && S.sleep && typeof S.sleep.setHours === 'function' && typeof S.sleep.get === 'function' ? S : null; }
+  function num(h) { var n = String(Math.round(h * 100) / 100); return L === 'en' ? n : n.replace('.', ','); }
+  var BAND_TX = { under6: '<6', '6to7': '6–7', '7plus': '7+' }, BAND_H = { under6: 5, '6to7': 6.5, '7plus': 7.5 };
+  /* what is logged for the night that ended on `day`: {hours|null, band|null, text, approx} */
+  function entry(day) {
+    var S = SL(), e = S ? S.sleep.get(day) : null;
+    if (!e || !e.band) return { hours: null, band: null, text: '', approx: 0 };
+    if (e.hours != null) return { hours: e.hours, band: e.band, text: num(e.hours), approx: e.hours };
+    return { hours: null, band: e.band, text: BAND_TX[e.band], approx: BAND_H[e.band] };
+  }
+  /* the longest recorded night that ended on that day, in hours (time from start to wake-up) */
+  function recorded(day, list) {
+    var best = 0; (list || nights()).forEach(function (n) { if (n && n.end && n.start && dayKey(n.end) === day) best = Math.max(best, n.end - n.start); });
+    return best >= 30 * 60000 ? Math.round(best / 3600000 * 4) / 4 : 0;
+  }
+  /* the last 7 nights, oldest first, keyed by the morning they ended on */
+  function week(at, read) {
+    var out = [], t0 = dayAt(dayKey(at));
+    for (var i = 6; i >= 0; i--) { var k = dayKey(t0 - i * 864e5), e = read(k); out.push({ k: k, t: dayAt(k), text: e.text, approx: e.approx, logged: !!e.band }); }
+    var got = out.filter(function (x) { return x.logged; }), sum = got.reduce(function (a, x) { return a + x.approx; }, 0);
+    return { days: out, logged: got.length, avg: got.length ? Math.round(sum / got.length * 10) / 10 : null };
+  }
+  function setHours(h) {
+    var S = SL(); if (!S) return false;
+    var C = W.LowiHomeSettingsSleepV2, lo = C.HOURS_MIN || 0.5, hi = C.HOURS_MAX || 16;
+    return S.sleep.setHours(Math.max(lo, Math.min(hi, h)), selDay);
+  }
+  function manualHTML() {
+    if (!SL()) return '';
+    var today = dayKey(); if (!selDay || dayAt(selDay) > dayAt(today) || dayAt(today) - dayAt(selDay) > 6.5 * 864e5) selDay = today;
+    var e = entry(selDay), wk = week(now(), entry), rec = recorded(selDay), cur = e.hours != null ? e.hours : (e.band ? BAND_H[e.band] : 7);
+    var when = selDay === today ? T.lastNight : T.nightTo.replace('{d}', dayLabel(dayAt(selDay)));
+    return '<section class="ld-card ld-card--hero ld-card--rim sl-hero"><div class="sd-moon" aria-hidden="true">' + ico('sleep') + '</div>' +
+      '<div class="sl-hero-tx" aria-live="polite"><div class="ld-num">' + esc(e.band ? e.text : '–') + '</div><p class="ld-sub">' + esc(T.hrs + ' · ' + when) + '</p>' +
+      (e.band ? '' : '<span class="ld-cap">' + esc(T.notYet) + '</span>') + '</div></section>' +
+      '<p class="ld-label" id="slAsk">' + esc(T.ask) + '</p>' +
+      '<div class="sl-grid" role="group" aria-labelledby="slAsk">' + CHOICES.map(function (h) {
+        var on = e.hours === h;
+        return '<button type="button" class="ld-choice' + (on ? ' is-on' : '') + '" data-sd="hours" data-h="' + h + '" aria-pressed="' + on + '" aria-label="' + h + ' ' + esc(T.hrs) + '"><b>' + h + '</b><small>' + esc(T.hrs) + '</small></button>';
+      }).join('') + '</div>' +
+      '<div class="sl-fine"><button type="button" class="ld-btn ld-btn--glass" data-sd="step" data-d="-' + STEP + '"' + (cur - STEP < 0.5 ? ' disabled' : '') + ' aria-label="' + esc(T.less) + '">\u2212 ' + esc(T.half) + '</button>' +
+      '<button type="button" class="ld-btn ld-btn--glass" data-sd="step" data-d="' + STEP + '"' + (cur + STEP > 16 ? ' disabled' : '') + ' aria-label="' + esc(T.more) + '">+ ' + esc(T.half) + '</button></div>' +
+      '<div class="ld-list sl-list">' +
+      (rec && rec !== e.hours ? '<button type="button" class="ld-row" data-sd="userec" data-h="' + rec + '"><span class="ld-row-ico">' + ico('sleep') + '</span><span class="ld-row-tx"><b>' + esc(T.useRec) + '</b><small>' + esc(num(rec) + ' ' + T.hrs) + '</small></span></button>' : '') +
+      '<button type="button" class="ld-row" data-sd="clear"' + (e.band ? '' : ' disabled') + '><span class="ld-row-ico">' + ico('undo') + '</span><span class="ld-row-tx"><b>' + esc(T.remove) + '</b><small>' + esc(e.band ? T.removeS : T.removeNone) + '</small></span></button></div>' +
+      '<p class="ld-label">' + esc(T.week) + '</p>' +
+      '<div class="ld-bars sl-bars">' + wk.days.map(function (x) {
+        var sel = x.k === selDay, d = new Date(x.t);
+        return '<button type="button" class="ld-bar' + (sel ? ' is-sel' : '') + (x.logged ? '' : ' is-none') + '" data-sd="day" data-k="' + x.k + '" aria-pressed="' + sel + '" aria-label="' +
+          esc(T.pickNight.replace('{d}', dayLabel(x.t)).replace('{v}', x.logged ? x.text + ' ' + T.hrs : T.nothing)) + '"><span>' + esc(x.logged ? x.text : '–') + '</span><i style="--ld-p:' + Math.round(Math.min(1, x.approx / 10) * 100) + '%"></i>' +
+          esc(d.toLocaleDateString(LOC, { weekday: 'short' }).replace('.', '')) + '</button>';
+      }).join('') + '</div>' +
+      '<p class="ld-note sl-weeknote">' + esc(T.weekS) + '</p>' +
+      '<div class="ld-stats"><div class="ld-stat"><b>' + esc(wk.avg == null ? '–' : num(wk.avg)) + '</b><small>' + esc(T.avg) + '</small></div>' +
+      '<div class="ld-stat"><b>' + wk.logged + '/7</b><small>' + esc(T.logged) + '</small></div></div>' +
+      '<p class="ld-note">' + esc(T.note) + '</p>';
+  }
+  var atHome = false;
+  function showHome(keep) {
+    if (!el) return;
+    var m = el.querySelector('.ld-main'), top = keep && m ? m.scrollTop : 0;
+    screen(true); atHome = true;
+    var ns = nights().slice(0, 14), man = manualHTML();
+    col.innerHTML = man + (man ? '<p class="ld-label">' + esc(T.tracker) + '</p>' : '') +
+      '<section class="ld-card sl-track' + (man ? '' : ' ld-card--hero sd-hero ld-in') + '">' + (man ? '' : '<div class="sd-moon">' + ico('sleep') + '</div>') +
+      '<h2 class="' + (man ? 'ld-h2' : 'ld-display') + '">' + esc(man ? T.trackTitle : T.title) + '</h2><p class="ld-sub">' + esc(T.sub) + '</p>' +
       '<button type="button" class="ld-btn ld-btn--primary ld-btn--lg ld-btn--block" data-sd="start">' + esc(T.start) + '</button></section>' +
       '<div class="ld-list" style="margin-top:var(--ld-s3)"><button type="button" class="ld-row" data-sd="snd" aria-pressed="' + sndOn + '">' +
       '<span class="ld-row-tx"><b>' + esc(T.snd) + '</b><small>' + esc(T.sndNote) + '</small></span>' +
@@ -231,11 +343,12 @@
           (g ? ' · ' + g + ' ' + esc(T.gaps.split(' (')[0]) : '') + (n.sound ? ' · ' + (n.clips || 0) + ' ' + esc(T.clips) : '') + (n.incomplete ? ' · ' + esc(T.open) : '') + '</small></span>' +
           '<span class="ld-chev">' + ico('chev') + '</span></button>';
       }).join('') + '</div>' : '<div class="ld-card ld-card--flat ld-empty"><b>' + esc(T.none) + '</b>' + esc(T.noneSub) + '</div>');
+    if (keep && m) m.scrollTop = top;
   }
   function paintClock() { var c = el && el.querySelector('.sd-clock'); if (c) c.textContent = hm(now()); }
   function paintNight() {
     if (!el || !run) return;
-    el.className = 'ld-shell night';
+    atHome = false; el.className = 'ld-shell night';
     var warn = lockOk === false ? T.lockNo : (run.sound && run.micNo ? T.micNo : '');
     var nb = el.querySelector('.sd-night');
     nb.innerHTML = '<div class="sd-clock"></div><div class="sd-hint">' + esc(T.hold) + '</div><div class="sd-ring">' + ico('sleep') + '</div>' + (warn ? '<div class="sd-warn">' + esc(warn) + '</div>' : '');
@@ -247,7 +360,7 @@
   function showReview(id) {
     if (!el) return;
     var n = nights().filter(function (x) { return x.id === id; })[0]; if (!n) { showHome(); return; }
-    screen(false);
+    screen(false); atHome = false;
     var gl = n.gaps || [];
     var gaps = gl.map(function (g) { return '<div class="ld-row"><span class="ld-row-ico sd-gap-ico">' + ico('gap') + '</span><span class="ld-row-tx"><b>' + esc(hm(g.from)) + '–' + esc(g.to ? hm(g.to) : '?') + '</b><small>' + esc(T.why[g.why] || g.why) + '</small></span></div>'; }).join('');
     col.innerHTML = '<div class="ld-hero ld-in"><h2 class="ld-display">' + esc(T.review) + '</h2><p class="ld-sub">' + esc(dayLabel(n.start)) + '</p></div>' +
@@ -278,6 +391,11 @@
     if (a === 'start') { begin(sndOn); return; }
     if (a === 'snd') { sndOn = !sndOn; showHome(); return; }
     if (a === 'home') { reviewing = ''; showHome(); return; }
+    /* hours by hand: one tap writes the night that is picked; the same tap again changes it (one entry per night) */
+    if (a === 'hours' || a === 'userec') { setHours(+b.getAttribute('data-h')); showHome(true); return; }
+    if (a === 'step') { var e0 = entry(selDay), base = e0.hours != null ? e0.hours : (e0.band ? BAND_H[e0.band] : 7); setHours(base + (+b.getAttribute('data-d') || 0)); showHome(true); return; }
+    if (a === 'clear') { var S0 = SL(); if (S0) S0.sleep.clear(selDay); showHome(true); return; }
+    if (a === 'day') { selDay = b.getAttribute('data-k') || ''; showHome(true); return; }
     if (a === 'night') { reviewing = b.getAttribute('data-id'); showReview(reviewing); return; }
     var c = clipFrom(b); if (!c) return;
     if (a === 'label') { c.label = b.getAttribute('data-k'); c.verified = false; putClip(c).then(function () { showReview(c.night); }); return; }
@@ -285,8 +403,10 @@
     if (a === 'del') { if (!W.confirm(T.delQ)) return; delClip(c.id).then(function () { showReview(c.night); }); }
   }
 
-  function open() { mount(); closeStale(); if (run) paintNight(); else showHome(); return true; }
+  /* the Home Sleep bubble changed last night's answer while this page is up: show the same thing */
+  if (D && D.addEventListener) D.addEventListener('lowi:sleep', function () { if (el && atHome && !run) showHome(true); });
+  function open() { relang(); mount(); closeStale(); selDay = ''; if (run) paintNight(); else showHome(); return true; }
   function close() { if (run) return false; if (el) { el.remove(); el = null; col = null; } return true; }
-  var api = { open: open, close: close, isOpen: function () { return !!el; }, _gapsFrom: gapsFrom, _strings: T };
+  var api = { open: open, close: close, isOpen: function () { return !!el; }, _gapsFrom: gapsFrom, _strings: T, _all: ALL, _week: week, _recorded: recorded, _lang: lang, _choices: CHOICES };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.LowiSleepDoor = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -74,14 +74,34 @@
         while (keys.length > KEEP_DAYS) delete m[keys.shift()];
         return true;
     }
+    /* 9 Dec 2026 (Emmanuel: log the hours by hand "just like the water tracker"): the Sleep page (sleep-door.js) writes exact hours into
+       the same one-entry-a-night record. The band is worked out from the hours, so the Home bubble, the ring and the page agree. */
+    const HOURS_MIN = 0.5, HOURS_MAX = 16;
+    function normHours(h) { h = Math.round(+h * 4) / 4; return h >= HOURS_MIN && h <= HOURS_MAX ? h : null; }
+    function bandOf(hours) { const h = normHours(hours); return h == null ? null : h < 6 ? 'under6' : h < 7 ? '6to7' : '7plus'; }
+    function writeSleepHours(health, day, hours, ts) {
+        const h = normHours(hours);
+        if (h == null || !writeSleep(health, day, bandOf(h), ts)) return false;
+        health.sleepDays[day].hours = h; return true;
+    }
+    function readSleepHours(health, day) {
+        const m = health && health.sleepDays, e = m && typeof m === 'object' ? m[day] : null;
+        return e && BANDS.includes(e.band) ? normHours(e.hours) : null;
+    }
+    function fmtHours(h, lang) {
+        const l = String(lang || 'en').slice(0, 2).toLowerCase(), n = String(Math.round(+h * 100) / 100);
+        return (l === 'de' || l === 'es' ? n.replace('.', ',') : n) + '\u00a0' + (l === 'de' ? 'Std.' : 'h');
+    }
     function clearSleep(health, day) {
         const m = health && health.sleepDays;
         if (!m || typeof m !== 'object' || !m[day]) return false;
         delete m[day]; return true;
     }
-    function sleepView(band, lang) {
+    function sleepView(band, lang, hours) {
         const t = pick(lang);
         if (!BANDS.includes(band)) return { band: null, done: false, fill: 0, value: t.log, aria: t.sleep + ', ' + t.notLogged };
+        const h = normHours(hours);
+        if (h != null && bandOf(h) === band) { const v = fmtHours(h, lang); return { band, hours: h, done: true, fill: FILL[band], value: v, aria: t.sleep + ', ' + v }; }
         return { band, done: true, fill: FILL[band], value: t.short[band], aria: t.sleep + ', ' + t[band] };
     }
 
@@ -249,7 +269,7 @@
         return [{ key: 'main', ids: SETTINGS_IDS.filter(has) }, { key: 'account', ids: ACCOUNT_IDS.filter(has) }].filter(g => g.ids.length);
     }
 
-    const core = { BANDS, FILL, SHELL_TOKEN, KEEP_DAYS, MORE, MORE_GROUPS, MORE_REMOVED, COMMUNITY_PLACES, EXPLORE_MOVED, EXPLORE_LIGHT, SETTINGS_IDS, ACCOUNT_IDS, HINT_KEY, HOLD_MS, moreGroups, placePanel, TX, dayKey, readSleep, writeSleep, clearSleep, sleepView, fan, entries, tapIntent, holdIntent, pageGroups, rowAction, versionLabel };
+    const core = { BANDS, FILL, SHELL_TOKEN, KEEP_DAYS, MORE, MORE_GROUPS, MORE_REMOVED, COMMUNITY_PLACES, EXPLORE_MOVED, EXPLORE_LIGHT, SETTINGS_IDS, ACCOUNT_IDS, HINT_KEY, HOLD_MS, moreGroups, placePanel, TX, dayKey, readSleep, writeSleep, clearSleep, writeSleepHours, readSleepHours, bandOf, normHours, fmtHours, HOURS_MIN, HOURS_MAX, sleepView, fan, entries, tapIntent, holdIntent, pageGroups, rowAction, versionLabel };
     if (typeof module === 'object' && module.exports) module.exports = core;
     if (!root || !root.document) return;
 
@@ -289,13 +309,17 @@
     const bridge = () => { const B = root.LowiVitalsBridge; return B && typeof B.state === 'function' && typeof B.save === 'function' ? B : null; };
     function health() { const B = bridge(); if (!B) return null; const S = B.state(); if (!S) return null; if (!S.health || typeof S.health !== 'object') S.health = {}; return S.health; }
     function sleepToday() { return readSleep(health(), dayKey()); }
-    function setSleep(band) {
+    function sleepHoursToday() { return readSleepHours(health(), dayKey()); }
+    /* day: the morning the night ended on (default today). hours: exact hours from the Sleep page; without them the band alone is kept. */
+    function setSleep(band, day, hours) {
         const B = bridge(), h = health(); if (!B || !h) return false;
-        const day = dayKey(), ok = band ? writeSleep(h, day, band, Date.now()) : clearSleep(h, day);
+        day = day || dayKey();
+        const ok = hours != null ? writeSleepHours(h, day, hours, Date.now()) : band ? writeSleep(h, day, band, Date.now()) : clearSleep(h, day);
         if (!ok) return false;
+        band = readSleep(h, day);
         B.save();
         paintSleep();
-        D.dispatchEvent(new CustomEvent('lowi:sleep', { detail: { day, band: band || null, value: band ? SHELL_TOKEN[band] : '', source: 'settings-sleep' } }));
+        D.dispatchEvent(new CustomEvent('lowi:sleep', { detail: { day, band: band || null, hours: readSleepHours(h, day), value: band ? SHELL_TOKEN[band] : '', source: 'settings-sleep' } }));
         return true;
     }
 
@@ -676,7 +700,7 @@
     /* ---- the Sleep bubble face (the shell made it; we only paint inside) ---- */
     function paintSleep() {
         const b = findBubble('sleep'); if (!b) return;
-        const v = sleepView(sleepToday(), lang());
+        const v = sleepView(sleepToday(), lang(), sleepHoursToday());
         const val = b.querySelector('.o8-val'); if (val && val.textContent !== v.value) val.textContent = v.value;
         if (b.getAttribute('aria-label') !== v.aria) b.setAttribute('aria-label', v.aria);
         const f = String(v.fill.toFixed(3)); if (b.style.getPropertyValue('--wh-fill') !== f) b.style.setProperty('--wh-fill', f);
@@ -826,7 +850,9 @@
         version: () => { const bm = D.querySelector('meta[name="lowi-build"]'); return versionLabel(bm && bm.content, lang()); },
         signedIn: () => signedIn(), wipeDevice: () => wipeDevice(), deleteAccount: () => serverDelete(),
         label: id => t()[id] || id, icon: id => (ICON[id] ? svg(id) : ''), hint: { shown: () => !!ls.get(HINT_KEY), show: () => { ls.set(HINT_KEY, ''); try { root.localStorage.removeItem(HINT_KEY); } catch (e) { } hintSince = 1; maybeHint(); } },
-        sleep: { today: () => { const band = sleepToday(); return Object.assign({ day: dayKey() }, sleepView(band, lang())); }, set: band => setSleep(band), clear: () => setSleep(null) },
+        sleep: { today: () => { const band = sleepToday(); return Object.assign({ day: dayKey() }, sleepView(band, lang(), sleepHoursToday())); }, set: band => setSleep(band), clear: day => setSleep(null, day),
+            /* the Sleep page: exact hours for the night that ended on `day` (default today); get() reads any day */
+            setHours: (hours, day) => setSleep(null, day, hours), get: day => { const h = health(), d = day || dayKey(); return { day: d, band: readSleep(h, d), hours: readSleepHours(h, d) }; } },
         available: () => ({ settings: entries('settings', env), more: entries('more', env) })
     });
     root.LowiHomeSettingsSleepV2 = api;

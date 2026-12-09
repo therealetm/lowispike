@@ -2669,3 +2669,15 @@ Emmanuel: "I feel like the kitchen branding colors doesn't fit our overall thing
 - **How:** one layer at the end of `fridge-kitchen.css` and one attribute in `fridge-kitchen.js` `open()`; `tests/kitchen-look.test.cjs`. In the Dark (true black) look its dark blues turn neutral like every other screen.
 - **Not done here:** the kitchen's sheets (Spending, List, Receipt) are still slide-up sheets; turning them into full pages belongs to the "no pop-ups" work.
 - **How it was checked:** Chromium at 390x844 and 375x667, before and after, every screen above; not a real phone.
+
+## 9 Dec 2026: sleep hours by hand, as easy as Water
+
+Emmanuel: "In the sleep section, I also want to be able to still track in the interface how many hours sleep I got. Maybe I didn't use the sleep tracker. I just want to track it. Just like the water tracker."
+
+- **The Sleep page starts with the hours** (`sleep-door.js`): one big number for last night, six one-tap tiles (4 to 9 hours), half an hour less or more, and Remove entry. The night tracker (Sleep mode, sounds, recorded nights) sits below it, unchanged.
+- **Any of the last 7 nights:** tap a bar in "Last 7 nights" and the tiles change that night. Under it: the average of the logged nights and how many were logged.
+- **One record:** the hours go into the same one-entry-a-night record the Home Sleep bubble writes (`S.health.sleepDays`, private, this phone only). The band (under 6, 6 to 7, 7 or more) is worked out from the hours, so the bubble, the ring and the page always agree; the bubble shows the exact hours when there are some. A tap on a band on Home replaces the entry.
+- **A recorded night** that ended that morning can be taken over with one tap ("Use my recording"). It is never copied by itself: recorded time is time in bed, not sleep.
+- **No reward:** no goal, no bar that fills, no XP, no praise for longer nights.
+- **Spanish:** the whole Sleep page (hours, tracker, morning review) is now in EN, DE and ES; it reads the language again each time it opens.
+- **How it was checked:** `tests/sleep-hours.test.cjs`. Chromium: 390x844 (EN, ES) and 320x568 (DE): tap 7, add half an hour, pick another night, remove it, and the Home bubble's label read the same hours. Not checked: a real phone.

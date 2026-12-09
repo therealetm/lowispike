@@ -281,3 +281,5 @@ Home in the game (10 Dec 2026): one world for Home and the ride. `body-world-3d-
 Probe: `LowiJellyHome.state()`.
 
 **Frosted rooms (8 Dec 2026):** `room-frost.css` holds colour-only overrides that put the Kitchen (`#tab-shelf`, `#cookHoloScrim`), the Workout Lab (`#mv-screen.gym`, `.gy-*`, `.co-*`, `.wm-rack`) and the Community (`#tab-foryou`) on the shared frosted-glass look. It repeats the `--ld-*` values as `--rf-*` because `lowi-design.css` loads lazily.
+
+- 9 Dec 2026: `fast-door.js` (`LowiFastDoor`, loaded after `water-door.js`) is the Intermittent fasting page; `gap-view.js` `open()` hands to it unless asked for the phases view (`{phases:true,page:true}`). Start/end/edit still go through `LowiFastStop` and `LowiFastEdit` in index.html.

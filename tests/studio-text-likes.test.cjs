@@ -60,14 +60,14 @@ test('the heart and the list button render with the state and no media', () => {
 });
 
 test('Clip and Spoken show the heart and the list; the server keeps text only and only the owner reads everyone', () => {
-  assert.match(VM, /lkB\('data-vm', 'data-i="' \+ i \+ '"', c\.text\)/);
+  /* changed 9 Dec 2026 (one profile, DECISIONS.md "9 Dec 2026: the Studio is one profile"): the heart sits on the part's page */ assert.match(VM, /lkB\('data-vm', 'data-i="' \+ cur \+ '"', c\.text\)/);
   assert.match(VM, /if \(k === 'like'\) \{[^\n]*StudioAcc\.like\(lc\.text, 'clip', lc\.pk\)/);
-  assert.match(VM, /StudioAcc\.likesPill\('data-vm'\)/);
+  assert.match(read('studio/accounts.js'), /\['mlib', '♥', t\('mTexts'\), t\('mTextsS'\)\]/, 'the list is ☰ > Your texts');
   assert.match(SP, /W\.StudioAcc\.likeBtn\('data-sp', 'data-id="' \+ esc\(x\.id\) \+ '"', x\.text\)/);
   assert.match(SP, /W\.StudioAcc\.like\(lx\.text, 'spoken', lx\.pk\)/);
   assert.match(SP, /data-sf="like"/); assert.match(SP, /W\.StudioAcc\.likesPill\('data-sp'\)/);
   /* changed 10 Dec 2026: accounts.js v=15 (an empty account opens on Clip; the empty Inspo grid says what Inspo is for) */
-  assert.match(IDX, /accounts\.js\?v=15/); assert.match(IDX, /\.vm-tb \.vm-lk\{/);
+  assert.match(IDX, /accounts\.js\?v=16/); assert.match(IDX, /\.vm-tb \.vm-lk\{/);
   assert.match(ACC, /from\('studio_text_likes'\)\.upsert\(\{user_id: UID, kind: kind, src: [^}]*text: k\}, \{onConflict: 'user_id,kind,text_hash', ignoreDuplicates: true\}\)/);
   assert.ok(!/url|thumb|video|image/i.test((ACC.match(/upsert\(\{user_id: UID, kind[^}]*\}/) || [''])[0]), 'no media in the row');
   assert.match(SQL, /enable row level security/);

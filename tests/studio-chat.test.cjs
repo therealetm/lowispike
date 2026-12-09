@@ -173,7 +173,7 @@ test('the chat never talks to the server on its own: writing is the screens\' ow
   assert.doesNotMatch(chat, /fetch\(|S\.ai\(|XMLHttpRequest|supabase/);
   assert.match(clip, /if \(wish && W\.StudioChat\) bio = StudioChat\.core\.brief\(bio, wish\);/);
   assert.match(spoken, /if \(wish && W\.StudioChat\) bio = StudioChat\.core\.brief\(bio, wish\);/);
-  assert.match(clip, /S\.ai\(\{action: 'captions', bio: b2, examples: ex,/); assert.match(spoken, /action: 'spoken'/);
+  /* changed 9 Dec 2026 (one profile, DECISIONS.md "9 Dec 2026: the Studio is one profile"): the payload is built first (remix or classic), then sent */ assert.match(clip, /return S\.ai\(pay\)/); assert.match(clip, /action: 'captions', mode: 'remix'/); assert.match(spoken, /action: 'spoken'/);
   assert.match(clip, /if \(rmx\) one = true;/, 'versions of one text keep its point of view');
 });
 test('every line of the chat exists in English, German and Spanish; the screens only use lines that exist', () => {
@@ -190,12 +190,12 @@ test('every line of the chat exists in English, German and Spanish; the screens 
 test('one dock for both screens: placed above the screen\'s own box, the remote under the speaking bubble, the same in Clip and Spoken', () => {
   assert.match(chat, /function place\(kind, host, api\) \{/); assert.match(chat, /host\.parentNode\.insertBefore\(d\.el, host\);/);
   assert.match(chat, /'<div class="sc-tips" role="group"><\/div><div class="sc-rem"><\/div>'/, 'the remote is the last thing in the dock, under the line you type in');
-  assert.match(clip, /var dk = StudioChat\.place\('clip', host, CHAT\); host\.__dock = 1;/); assert.match(spoken, /StudioChat\.place\('spoken', host, CHAT\); host\.__dock = 1;/);
-  assert.match(clip, /if \(DK\) StudioChat\.remote\('clip', ss \? remoteHTML\(ss\) : ''\);/); assert.match(spoken, /if \(DOCK\(\)\) StudioChat\.remote\('spoken', allRemoteHTML\(\)\);/);
-  assert.match(clip, /\(DK \? '' : remoteHTML\(ss\)\) \+ '<\/details>' \+/, 'without the chat the remote is in Settings as before');
+  /* changed 9 Dec 2026 (one profile, DECISIONS.md "9 Dec 2026: the Studio is one profile"): the chat is its own page behind the small AI chat button; the same dock is placed there */ assert.match(clip, /StudioChat\.place\('clip', D\.getElementById\('oneChatHost'\), CHAT\);/); assert.match(spoken, /if \(!ONE && W\.StudioChat && StudioChat\.place\) \{ StudioChat\.place\('spoken', host, CHAT\); host\.__dock = 1; \}/);
+  /* changed 9 Dec 2026 (one profile, DECISIONS.md "9 Dec 2026: the Studio is one profile"): size, place and language are the fixed strip under the bio (#oneStrip), not a remote under the bubble */ assert.match(clip, /id="oneStrip"|getElementById\('oneStrip'\)/); assert.match(spoken, /if \(DOCK\(\)\) StudioChat\.remote\('spoken', allRemoteHTML\(\)\);/);
+  assert.doesNotMatch(clip, /remoteHTML\(/, 'one strip, no second remote');
   assert.match(spoken, /\(DOCK\(\) \? '' : allRemoteHTML\(\)\) \+/);
   /* the same remote in both: size and place of all texts */
-  for (const k of ['class="vm-all"', 'class="vm-asz"', 'class="vm-joy"']) { assert.ok(clip.includes(k), k); assert.ok(spoken.includes(k), k); }
+  for (const k of ['class="vm-all"', 'class="vm-asz"', 'class="vm-joy"']) assert.ok(spoken.includes(k), k); for (const k of ['class="tt-sz"', 'class="tt-mv"', 'class="tt-lg"']) assert.ok(clip.includes(k), k);
   assert.match(page, /<script src="chat\.js\?v=\d+"><\/script>\s*\n?\s*<script src="spoken-edit\.js/, 'loaded before the screens that use it');
 });
 test('the dock holds on to the top while you scroll, grows small there, and nothing on the page jumps', () => {
@@ -280,13 +280,13 @@ test('Clip does one ask in a fixed order and says what really happened: B-rolls,
 });
 test('the whole Swipe file can be what it learns from, in Clip and in Spoken (asked for in the chat, or picked in Settings)', () => {
   assert.match(clip, /else if \(st\.pl === '\*'\) \(S\.sw\(\) \|\| \[\]\)\.forEach\(function \(x\) \{ ids\[x\.id\] = 1; \}\);/);
-  assert.match(clip, /data-vm="pl" data-id="\*"/); assert.match(spoken, /data-sp="sppl" data-id="\*"/);
+  /* changed 9 Dec 2026 (one profile, DECISIONS.md "9 Dec 2026: the Studio is one profile"): the pills are built by one helper on the Texts and style page */ assert.match(clip, /pl\('\*', t\('swAll'\), \(S\.sw\(\) \|\| \[\]\)\.length\)/); assert.match(clip, /data-vm="pl" data-id="' \+ esc\(id\)/); assert.match(spoken, /data-sp="sppl" data-id="\*"/);
   assert.match(spoken, /if \(pl === '\*' && W\.StudioAcc\.examplesOf\) return W\.StudioAcc\.examplesOf\(A, S\.sw\(\) \|\| \[\], 120, 400, 200\);/);
   assert.match(spoken, /if \(pl && pl !== '\*' && !pls\.some\(function \(q\) \{ return q\.id === pl; \}\)\) pl = '';/, 'the star is not a playlist that went missing');
   for (const src of [clip, spoken]) assert.match(src, /swAll: \['Whole Swipe file', 'Ganzes Swipe file', 'Todo el Swipe file'\]/);
 });
 test('B-rolls carry their number, so "B-roll 2" means the second one on the shelf', () => {
-  assert.match(clip, /<span class="vm-no" aria-hidden="true">/); assert.match(clip, /rollN: \['B-roll \{p\}', 'B-Roll \{p\}', 'B-roll \{p\}'\]/);
+  /* changed 9 Dec 2026 (one profile, DECISIONS.md "9 Dec 2026: the Studio is one profile"): the small B-roll thumbs stand in shelf order and say their number in the spoken label */ assert.match(clip, /aria-label="' \+ esc\(t\('rollN', ri \+ 1\) \+ ', ' \+ fmt\(r\.dur\)\)/); assert.match(clip, /rollN: \['B-roll \{p\}', 'B-Roll \{p\}', 'B-roll \{p\}'\]/);
   assert.match(clip, /function rollNo\(id\) \{ for \(var i = 0; i < rolls\.length; i\+\+\) if \(rolls\[i\]\.id === id\) return i \+ 1; return 0; \}/);
   assert.match(page, /\.vm-no\{position:absolute;right:8px;bottom:8px;/);
 });
@@ -315,10 +315,9 @@ test('speaking: a phone that repeats the whole sentence with every result does n
 /* ---------- a first-timer (10 Dec 2026: "design it so it makes sense for new people seeing it for the first time") ---------- */
 const acc = R('studio/accounts.js');
 test('first time: an account with nothing in it opens on Clip, an account with inspo on its grid; a section you picked stays', () => {
-  assert.match(acc, /var PT0 = true;/);
-  assert.match(acc, /if \(PT0 && !DV && !RM && window\.StudioVM && StudioVM\.mount\) \{ var bare = !\(a\.inspo \|\| \[\]\)\.length && !\(a\.drafts \|\| \[\]\)\.length; if \(bare && PT === 'inspo'\) PT = 'broll'; else if \(!bare && PT === 'broll'\) PT = 'inspo'; \}/);
-  assert.match(acc, /if \(k === 'pt' \|\| k === 'make' \|\| k === 'spokenrec' \|\| k === 'drafts' \|\| k === 'mrm'\) PT0 = false;/);
-  assert.match(acc, /PT0 = false; PT = \(h === 'rec' \|\| h === 'spoken'\) && window\.StudioSpoken \? 'spoken' : 'broll';/, 'a shortcut from Home counts as picked');
+  /* changed 9 Dec 2026 (one profile, DECISIONS.md "9 Dec 2026: the Studio is one profile"): no sections, so nothing to pick: every account opens on the one profile */ assert.doesNotMatch(acc, /var PT0\b|PT = '/);
+  assert.match(acc, /main\.innerHTML = h \+ '<div id="vmProf" class="vm-prof one"><\/div><div id="spProf" class="sp-prof one"><\/div>';/);
+  assert.match(acc, /S\.setTab\('profile'\);   \/\* 9 Dec 2026: one profile, so #broll, #clip and #spoken all land on it \*\//, 'a shortcut from Home lands on the profile');
 });
 test('first time: with no video yet the chat says where to start, and the note under the shelf is the three steps', () => {
   assert.match(clip, /hello: function \(\) \{ return LOADED && !rolls\.length && !ADDING \? W\.StudioChat\.t\('helloNoRoll'\) : ''; \}/);
@@ -332,7 +331,7 @@ test('first time: with no video yet the chat says where to start, and the note u
 test('first time: the empty Inspo grid says what Inspo is for and has its own button', () => {
   assert.match(acc, /noInspo: \['Inspo = videos you want to sound like\. Pick some from the Swipe file and your texts are written in their style\.',/);
   assert.match(acc, /pickInspo: \['＋ Pick videos', '＋ Videos wählen', '＋ Elegir vídeos'\]/);
-  assert.match(acc, /esc\(t\('noInspo'\)\) \+ \(RM \? '' : '<p><button class="btn pri" data-acc="pick">' \+ esc\(t\('pickInspo'\)\) \+ '<\/button><\/p>'\)/);
+  /* changed 9 Dec 2026 (one profile, DECISIONS.md "9 Dec 2026: the Studio is one profile"): no Inspo grid; Inspo is a number in the profile head and a row of the ☰ menu, both open the picker, and the row says what Inspo is for */ assert.match(acc, /\['pick', '⭐', t\('mInspo'\) \+ ' · ' \+ \(\(a && a\.inspo\) \|\| \[\]\)\.length, t\('mInspoS'\)\]/);
 });
 test('first time: with no video yet the chat\'s one ready-made ask is the first step itself (it opens the phone\'s video picker)', () => {
   assert.match(clip, /tips: function \(\) \{ return LOADED && !rolls\.length && !ADDING \? \[\['add', '＋ ' \+ t\('add'\), 1\]\] : null; \},/);

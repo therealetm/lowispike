@@ -31,7 +31,7 @@ test('the phone builds the food video (picture to picture, push-in and a pop, th
     assert.match(UI, /new MediaRecorder\(cv\.captureStream\(30\), \{mimeType: mt, videoBitsPerSecond: 8e6\}\)/);
     assert.match(UI, /var FK = 'lowi\.ai\.faces';/, 'your face photos stay on this phone');
     /* changed 30 Nov 2026: the Studio profile looks like Instagram / TikTok (highlights row, create sheet, icon tabs) */
-    assert.match(read('studio/accounts.js'), /\['food', '🍳', t\('foodH'\)\]/);
+    /* changed 9 Dec 2026 (one profile, DECISIONS.md "9 Dec 2026: the Studio is one profile"): the round Food button is a row of the ☰ menu */ assert.match(read('studio/accounts.js'), /R\.push\(\['food', '🍳', t\('cFood'\), t\('cFoodS'\)\]\)/);
     assert.match(read('studio/spoken.js'), /if \(k === 'aiphoto'\) return W\.StudioAiMedia\.openMe\(\{onUse:/);
     assert.match(read('studio/index.html'), /<script src="ai-media\.js\?v=\d+"><\/script>/);
 });

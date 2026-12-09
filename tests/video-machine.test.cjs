@@ -27,15 +27,15 @@ test('B-rolls stay on the phone; the video is made on the phone and saved throug
 test('the AI writes from the creator\'s style and the picked playlist; owner only on the server', () => {
   /* changed 1 Dec 2026: the bio is the text brain's brief (one pocket, the style, the texts you saved) */
   /* changed 2 Dec 2026: one path (fresh) with the examples taking turns and "never repeat" added when the brief has room */
-  assert.match(js, /var ex = pickEx\(examples\(\)\), bio = W\.StudioAcc && StudioAcc\.brief \? StudioAcc\.brief\(pk0\)/);
-  assert.match(js, /S\.ai\(\{action: 'captions', bio: b2, examples: ex,/);
+  /* changed 9 Dec 2026 (one profile, DECISIONS.md "9 Dec 2026: the Studio is one profile"): the whole pool is kept too: each text is a remix of one example, taken in turn */ assert.match(js, /var pool0 = examples\(\), ex = pickEx\(pool0\), bio = W\.StudioAcc && StudioAcc\.brief \? StudioAcc\.brief\(pk0\)/);
+  assert.match(js, /: \{action: 'captions', bio: b2, examples: ex,/); assert.match(js, /return S\.ai\(pay\)/);
   const f = R('supabase/functions/studio-ai/index.ts');
   /* changed 25 Nov 2026 (Emmanuel: "Why would I be owner only? I'm doing this so people can also use this exact thing like me"): every
      signed-in person, with their own daily limit */
   /* changed 10 Dec 2026 (the owner's payment lock): signed in without a membership is 403 "members_only", not signed in stays 401 "sign_in" */
   assert.match(f, /if \(body\.action === "captions"\) \{\n\s+const w = await who\(req, "captions"\); if \(!w\.sub\) return out\(req, w\.why \? 403 : 401, \{ error: w\.why \|\| "sign_in" \}\);/);
   assert.match(f, /No medical claims, no diagnoses, no promises about blood sugar numbers\./);
-  const a = R('studio/accounts.js'); assert.match(a, /function style\(v\) \{/); /* changed 28 Nov 2026: the video machine opens from the big 'Make videos from a clip' button (one tap: picker + B-rolls) */ /* changed 30 Nov 2026: Make is the 🎬 Clip highlight and the first row of the create sheet */ assert.match(a, /\.concat\(window\.StudioVM && StudioVM\.mount \? \[\['make', '🎬', t\('clipH'\), !DV && PT === 'broll'\]\] : \[\]\)/); /* changed 1 Dec 2026: + lit when open */
+  const a = R('studio/accounts.js'); assert.match(a, /function style\(v\) \{/); /* changed 28 Nov 2026: the video machine opens from the big 'Make videos from a clip' button (one tap: picker + B-rolls) */ /* changed 30 Nov 2026: Make is the 🎬 Clip highlight and the first row of the create sheet */ /* changed 9 Dec 2026 (one profile, DECISIONS.md "9 Dec 2026: the Studio is one profile"): no Clip circle: the video machine is the profile itself */ assert.match(a, /if \(window\.StudioVM && StudioVM\.mount\) StudioVM\.mount\(D\.getElementById\('vmProf'\)\);/);
 });
 test('accounts.js reads the browser window as window (its W is the word list): the Video link and mic buttons show again', () => {
   const a = R('studio/accounts.js');
@@ -51,7 +51,7 @@ test('clips are made in the background so Save is one tap; drawn muted (iPhones 
 });
 test('each clip: its own AI text, a text from the Swipe file library (with the creator\'s TikTok), translate EN/DE/ES and back; AI errors say why', () => {
   for (const k of ["k === 'aione'", "k === 'trc'", "k === 'trundo'", "k === 'lib'", "k === 'libuse'"]) assert.ok(js.includes(k), k);
-  assert.match(js, /st\.aiNote = t\('aiWhy', whyOf\(e\)\)/);
+  /* changed 9 Dec 2026 (one profile, DECISIONS.md "9 Dec 2026: the Studio is one profile"): members-only says so in plain words instead of an error */ assert.match(js, /var wy = whyOf\(e\); st\.aiNote = MEMB \? t\('aiMember'\) : t\('aiWhy', wy\)/);
   const f = R('supabase/functions/studio-ai/index.ts');
   assert.match(f, /if \(texts\.filter\(Boolean\)\.length < clips\.length\) \{/, 'a second, plain-text try');
   assert.match(f, /return out\(req, why === "busy" \? 429 : 502, \{ error: why === "busy" \? "busy" : "ai_failed", detail: clip\(why, 300\) \}\);/);
@@ -64,18 +64,18 @@ test('Profile has Inspo | B-rolls: the shelf on top, the chosen B-roll\'s parts 
   /* changed 30 Nov 2026: Studio > Spoken (the Spoken tab) */
   /* changed 30 Nov 2026: the Studio profile looks like Instagram / TikTok (highlights row, create sheet, icon tabs) */
   /* changed 1 Dec 2026: no icon tabs; the round tools switch the view (⭐ Inspo is data-acc="pt" data-v="inspo") */
-  assert.match(a, /\['pt', '⭐', t\('inspo'\)/); assert.match(a, /if \(k === 'pt'\) \{ PT = b\.dataset\.v === 'broll' \|\| b\.dataset\.v === 'spoken' \? b\.dataset\.v : 'inspo';/);
-  assert.match(a, /StudioVM\.mount\(document\.getElementById\('vmProf'\)\)/);
+  /* changed 9 Dec 2026 (one profile, DECISIONS.md "9 Dec 2026: the Studio is one profile"): no Inspo | B-rolls switch; one page */ assert.doesNotMatch(a, /k === 'pt'/);
+  assert.match(a, /StudioVM\.mount\(D\.getElementById\('vmProf'\)\)/);
   assert.match(js, /W\.StudioVM = \{open: open, close: close, mount: mount,/);
   /* changed 25 Nov 2026 (Emmanuel: "it shouldn't just start generating ... pick one by one which one I want to save ... resize them all ... a check mark"): ✨ New texts, then 🎬 Make → 📲 Save for the ticked parts */
   assert.match(js, /var a = '<button class="btn pri" data-vm="newT"/, 'one button writes the texts, each tap again');
   for (const l of ['✨ New texts', '✨ Neue Texte', '✨ Textos nuevos']) assert.ok(js.includes(l), l);
 });
 test('a B-roll is cut once, when it is added; its parts (texts, positions) are kept and never cut again', () => {
-  assert.match(js, /if \(!st\.cuts\[id\] \|\| !st\.cuts\[id\]\.length\) st\.cuts\[id\] = plan\(r\.dur\)/);
+  /* changed 9 Dec 2026 (one profile, DECISIONS.md "9 Dec 2026: the Studio is one profile"): cut once into parts of the picked length (5 s unless you chose 6, 7, 8 or 10) */ assert.match(js, /if \(!st\.cuts\[id\] \|\| !st\.cuts\[id\]\.length\) st\.cuts\[id\] = plan\(r\.dur, \{lens: \[st\.len\]\}\)\.map\(dress\)/);
   assert.match(js, /return bPut\(o\)\.then\(function \(\) \{ useRoll\(o\.id\); \}\);/);
   /* changed 29 Nov 2026: + the title on screen */
-  assert.match(js, /cuts: st\.cuts, used: st\.used, pref: st\.pref, title: st\.title\}\)\)/, 'the parts are saved');   /* changed 24 Nov 2026, evening: + the Used folder; 25 Nov: + your size/place */
+  assert.match(js, /cuts: st\.cuts, used: st\.used, pref: st\.pref, title: st\.title, len: st\.len\}\)\)/, 'the parts are saved');   /* changed 24 Nov 2026, evening: + the Used folder; 25 Nov: + your size/place */
   const go = /function go\(\) \{[\s\S]*?\n  \}/.exec(js)[0]; assert.doesNotMatch(go, /plan\(/, 'Fill texts does not re-cut');
 });
 test('only B-rolls use space: made videos are not stored; the profile says how much is used', () => {
@@ -152,22 +152,22 @@ test('nothing is made in the background before a tap in this visit; a visit that
    Save -> parts to "✓ Used · 3" (folded); Fill again -> 3 new parts, Used stays 3; a used video is made again and saved on its own. */
 test('the B-rolls panel never redraws in a loop and never moves the page', () => {
   /* changed 25 Nov 2026 (one queue for every B-roll): */ assert.match(js, /var j = JOBS\[0\]; if \(!j\) return;/, 'nothing left: no redraw, no new round');
-  assert.match(js, /if \(html === lastHTML && h\.firstChild\) \{ drawTiles\(\); storeLine\(\); return; \}/);   /* changed 25 Nov 2026: the previews are canvases, redrawn without a redraw of the panel */
+  assert.match(js, /if \(html === lastHTML && h\.firstChild\) \{ drawTiles\(\); return; \}/);   /* 9 Dec 2026: the storage line left the profile with the old shelf */   /* changed 25 Nov 2026: the previews are canvases, redrawn without a redraw of the panel */
   assert.doesNotMatch(js.slice(js.indexOf('function mountPaint')), /scrollIntoView/);
-  assert.match(js, /if \(same && sl >= 0\) sh\.scrollLeft = sl;/);
+  assert.match(js, /var shp = D\.getElementById\('vmShelfP'\); if \(shp && sl >= 0\) shp\.scrollLeft = sl;/);   /* 9 Dec 2026: the thumb row keeps its place */
   assert.match(js, /if \(FR\.id === st\.sess\.id \+ ':' \+ st\.sess\.clips\.length && st\.sess\.clips\.every\(function \(_c, k\) \{ return FR\[k\]; \}\)\) return;/);
 });
 test('workflow: a new B-roll gets its texts by itself; text language on the panel; each part says Ready', () => {
   /* changed 25 Nov 2026 (Emmanuel: "it shouldn't just start generating ... pick one by one which one I want to save ... resize them all ... a check mark"): no texts by themselves any more: a new B-roll shows a spinner, is cut, and waits for ✨ New texts */
   assert.doesNotMatch(js, /autoFill\(/); assert.match(js, /if \(k === 'sel'\) \{ useRoll\(b\.dataset\.id\); FR = \[\]; refresh\(\); return; \}/);
-  assert.match(js, /<div class="vm-lang"><span>' \+ esc\(t\('textLang'\)\)/); assert.match(js, /'<b class="vm-ok vm-okp">' \+ esc\(t\('made'\)\) \+ '<\/b>'/);
+  /* changed 9 Dec 2026 (one profile, DECISIONS.md "9 Dec 2026: the Studio is one profile"): EN | DE | ES sit in the fixed strip under the bio */ assert.match(js, /<div class="tt-lg" role="group" aria-label="' \+ esc\(t\('langA'\)\)/); assert.match(js, /'<b class="vm-ok vm-okp">' \+ esc\(t\('made'\)\) \+ '<\/b>'/);
   /* changed 10 Dec 2026 (the chat is the interface): the first hint names the chat, then the button */
   for (const l of ['Text language', 'Textsprache', 'Idioma del texto', 'Tell the chat above what to make, or tap ✨ New texts.']) assert.ok(js.includes(l), l);
 });
 test('used videos are folded under "✓ Used · n", grouped by day, and made again on their own without touching the new parts', () => {
   /* changed 25 Nov 2026 (Emmanuel: "it shouldn't just start generating ... pick one by one which one I want to save ... resize them all ... a check mark"): the Used folder and its day groups are gone ("I don't know if the today and yesterday thing is smart"); each B-roll cover says how many you saved and when */
   assert.doesNotMatch(js, /data-vm="utog"/); assert.doesNotMatch(js, /<h5 class="vm-day">/);
-  assert.match(js, /'<b class="vm-cdn">✓ ' \+ us\.length \+ '<\/b><small class="vm-cdd">' \+ esc\(agoTxt\(last\)\) \+ '<\/small>'/);
+  /* changed 9 Dec 2026 (one profile, DECISIONS.md "9 Dec 2026: the Studio is one profile"): the small thumbs carry no saved count; a saved part says Saved on its own tile */ assert.match(js, /u \? '<b class="vm-used">' \+ esc\(t\('saved'\)\) \+ '<\/b>'/);
   const uo = js.slice(js.indexOf("if (k === 'uopen')"), js.indexOf("if (k === 'uopen')") + 1200);
   assert.doesNotMatch(js, /Object\.assign\(st\.sess\.clips\[j\]/, 'a saved recipe is never written over a part');
 });
@@ -190,7 +190,7 @@ test('the AI learns from the playlist\'s text on screen (the viral text itself),
 test('texts are written only on a tap, for the ticked parts or one part (↻); Inspo is the default knowledge', () => {
   assert.match(js, /if \(k === 'newT'\) \{ if \(busy\) return;\s*var all = /);
   assert.match(js, /if \(k === 'reone'\) \{[^\n]*return write\(\[st\.sess\.clips\[ri\]\]\); \}/);
-  assert.match(js, /data-vm="tsel"/); assert.match(js, /function selIdx0\(\)/);
+  /* changed 9 Dec 2026 (one profile, DECISIONS.md "9 Dec 2026: the Studio is one profile"): no ticks on the tiles: New texts writes every part, a part's own page writes one */ assert.doesNotMatch(js, /data-vm="tsel"/); assert.match(js, /function selIdx0\(\)/);
 });
 test('🎬 Make only for the ticked parts, then 📲 Save; saved parts show ✓ Saved and keep it when moved or resized', () => {
   assert.match(js, /if \(k === 'makeSel'\) \{ var mi = selIdx\(\)\.filter/); assert.match(js, /if \(k === 'saveSel'\) \{[^\n]*markUsed\(si\)/);
@@ -198,14 +198,14 @@ test('🎬 Make only for the ticked parts, then 📲 Save; saved parts show ✓ 
   assert.match(js, /howMake: \['🎬 Make puts the text on the video/);
 });
 test('one size and one joystick for all texts, kept in the safe zone and remembered for new parts', () => {
-  /* changed 25 Nov 2026: A− / A+ buttons instead of the slider */ assert.match(js, /data-vm="asz" data-d="2"/); assert.match(js, /data-vm="amv" data-dx="0" data-dy="-1"/); assert.match(js, /data-vm="amv" data-c="1"/);
+  /* changed 25 Nov 2026: A− / A+ buttons instead of the slider */ assert.match(js, /data-vm="asz" data-d="2"/); /* changed 9 Dec 2026 (one profile, DECISIONS.md "9 Dec 2026: the Studio is one profile"): five named buttons: left, up, centre, down, right */ assert.match(js, /'<button data-vm="amv"' \+ \(m\[0\] === 'mvC' \? ' data-c="1"' : ' data-dx="' \+ m\[2\] \+ '" data-dy="' \+ m\[3\] \+ '"'\)/);
   assert.match(js, /function allSet\(fn\) \{ if \(!st\.sess\) return; st\.sess\.clips\.forEach\(function \(c\) \{ fn\(c\); clampClip\(c\); \}\);/);
   assert.match(js, /x: st\.pref\.x, y: st\.pref\.y, size: st\.pref\.size, look: st\.pref\.look/);
   assert.match(js, /function clampClip\(c\)/);
 });
 test('previews are drawn by the video\'s own drawText(); an upload shows a spinner; making never hangs silently', () => {
   assert.match(js, /if \(c\.text\) drawText\(x, c, w, h\);/); assert.match(js, /<canvas data-tc="' \+ i \+ '" width="270" height="480">/);
-  assert.match(js, /new Array\(ADDING \+ 1\)\.join\('<div class="vm-cd vm-adding" role="status">/);
+  assert.match(js, /new Array\(ADDING \+ 1\)\.join\('<div class="one-roll vm-adding" role="status"/);   /* 9 Dec 2026: the spinner is a thumb in the row */
   assert.match(js, /if \(Date\.now\(\) - lastT > 12000\) \{ clearInterval\(wd\); fail\(new Error\('stall'\)\); \}/);
 });
 /* 25 Nov 2026 (Emmanuel: "I want to be able to edit my core up here, my style ... select a new style or type in a new style, and the old
@@ -217,17 +217,17 @@ test('styles: several per account, one picked (✓), tap again to edit, ＋ to a
   assert.match(a, /function styleList\(a\) \{ a = a \|\| cur\(\); if \(!a\) return \[\]; if \(!Array\.isArray\(a\.styles\)\) \{ a\.styles = a\.style \? \[\{id: 's1', name: 'My style', text: a\.style\}\] : \[\];/, 'the old single style becomes the first');
   assert.match(a, /styles: styles, styleUse: styleUse, styleSave: styleSave, styleDel: styleDel\};/);
   assert.match(js, /if \(!sid\) return styleDlg\(null\); if \(sid === A2\.sel\) return styleDlg\(sx\); StudioAcc\.styleUse\(sid\);/);
-  assert.match(js, /styleRow\(\) \+\s*'<div class="vm-row2"><span class="vm-l2">' \+ esc\(t\('learn'\)\)/);
+  /* changed 9 Dec 2026 (one profile, DECISIONS.md "9 Dec 2026: the Studio is one profile"): styles are on the Texts and style page (☰), under what it learns from */ assert.match(js, /pl\(q\.id, q\.name, \(q\.items \|\| \[\]\)\.length\); \}\)\.join\(''\) \+ '<\/div>' \+\s*styleRow\(\) \+/);
 });
 test('the style and playlist rows swipe sideways instead of stacking (the page stays short)', () => {
   assert.match(R('studio/index.html'), /\.vm-plc\{display:flex;flex-wrap:nowrap!important;gap:8px;overflow-x:auto;/);
-  assert.match(js, /<div class="vm-chips vm-plc">' \+\s*A\.list\.map/); assert.match(js, /\('<div class="vm-chips vm-plc"><button class="pill' \+ \(!st\.pl \? ' acc' : ''\)/);   /* changed 25 Nov 2026: ⭐ Inspo first in the playlist row */
+  assert.match(js, /<div class="vm-chips vm-plc">' \+\s*A\.list\.map/); assert.match(js, /<div class="vm-chips vm-plc">' \+ pl\('', t\('setAuto'\)/);   /* changed 25 Nov 2026: ⭐ Inspo first in the playlist row */
 });
 /* 25 Nov 2026 (Emmanuel: "wouldn't it make sense to have the default just be the AI learning from the inspo ... inspo as default knowledge
    and the playlist as selective ones"; "sometimes it doesn't work. I have to click on it 3 times or 4 times") */
 test('the AI learns from the account\'s Inspo by default (⭐ Inspo first in the row); a playlist is the specific choice', () => {
-  assert.match(js, /if \(!st\.pl\) inspoIds\(\)\.forEach\(function \(i\) \{ ids\[i\] = 1; \}\);/);
-  assert.match(js, /data-vm="pl" data-id="" aria-pressed="' \+ !st\.pl \+ '">' \+ esc\(t\('inspoDef'\)\)/);
+  /* changed 9 Dec 2026 (one profile, DECISIONS.md "9 Dec 2026: the Studio is one profile"): the default is automatic: your Inspo plus the text-on-screen playlist, or every Swipe file video with text on it */ assert.match(js, /if \(!st\.pl\) ids = autoIds\(\);/); assert.match(js, /function autoIds\(\) \{ var ids = \{\}, q = autoList\(\); inspoIds\(\)\.forEach\(function \(i\) \{ ids\[i\] = 1; \}\);/);
+  assert.match(js, /pl\('', t\('setAuto'\) \+ ': ' \+ \(aq \? aq\.name : t\('autoSrc'\)\), an\)/);
   assert.doesNotMatch(js, /return S\.toast\(t\('pickPl'\)\)/, 'no playlist needed any more');
 });
 test('a failed AI call in Studio tries again by itself twice, except for answers that cannot change', () => {
@@ -253,7 +253,7 @@ test('one queue for every B-roll: jobs carry their B-roll, making goes on while 
   assert.match(js, /function madeOf\(rid, i\)/); assert.match(js, /JOBS\.push\(\{r: st\.sess\.id, i: i\}\)/);
   assert.match(js, /render\(c, function \(pc\) \{[\s\S]{0,400}\}, rid\)/, 'made from its own B-roll');
   assert.match(js, /var r = roll\(rid \|\| st\.sess\.id\); if \(!r\) return rej\(new Error\('norec'\)\);/);
-  assert.match(js, /<b class="vm-cdq">🎬 ' \+ jobsLeft\(r\.id\)\.length/); assert.match(js, /<p class="vm-now" role="status">/);
+  assert.match(js, /var jl = jobsLeft\(r\.id\)\.length;/); assert.match(js, /\(jl \? '<b>🎬 ' \+ jl \+ '<\/b>' : ''\)/);   /* 9 Dec 2026: on the small thumb */ assert.match(js, /<p class="vm-now" role="status">/);
 });
 /* 25 Nov 2026 (Emmanuel: "I'm trying to change the text manually ... it's buggy ... I can't even see my video or where the text is ...
    Keep snapping back or snapping out"). Checked in Chromium: typing for 8 s while a video was being made -> the same text box, still
@@ -261,7 +261,7 @@ test('one queue for every B-roll: jobs carry their B-roll, making goes on while 
 test('the editor is never redrawn from the background; typing shrinks the video above the keyboard; no AutoFill on the text box', () => {
   /* changed 29 Nov 2026: refresh() also redraws an open For You feed, then does what it did (refreshMain) */
   assert.match(js, /function refresh\(\) \{ if \(FEED\) feedPaint\(\); refreshMain\(\); \}/);
-  assert.match(js, /function refreshMain\(\) \{ if \(inEdit\(\)\) \{ mkSync\(\); if \(HOST && HOST\.isConnected\) mountPaint\(\); return; \}/);
+  assert.match(js, /if \(inEdit\(\)\) \{ mkSync\(\); if \(HOST && HOST\.isConnected\) mountPaint\(\); return; \}/); assert.match(js, /function refreshMain\(\) \{ if \(inPart\(\)\) \{ partSync\(\); if \(HOST && HOST\.isConnected\) mountPaint\(\); return; \}/);   /* 9 Dec 2026: the part page is not redrawn from the background either */
   /* changed 25 Nov 2026 (Emmanuel: "you made an extra box for it ... on Instagram ... I can edit the text on the B-roll"): the box under the
      video is gone; the text is typed right on the video */
   assert.match(js, /name="vm-onscreen-text" autocomplete="off"/);
@@ -312,12 +312,10 @@ test('Studio profile has one menu row: no icon tabs; Clip, Spoken and Inspo circ
   const a = R('studio/accounts.js'), h = R('studio/index.html');
   assert.doesNotMatch(a, /class="ig-tabs"/, 'the second bar is gone');
   assert.doesNotMatch(h, /\.ig-tabs\{/, 'its CSS is gone');
-  assert.match(a, /\['make', '🎬', t\('clipH'\), !DV && PT === 'broll'\]/);
-  assert.match(a, /\['spokenrec', '🎙', t\('spoken'\), !DV && PT === 'spoken'\]/);
-  assert.match(a, /\['pt', '⭐', t\('inspo'\), !DV && !RM && PT === 'inspo', 'inspo'\]/);
-  assert.match(a, /'<button class="ig-h' \+ \(x\[3\] \? ' on' : ''\)/);
+  /* changed 9 Dec 2026 (one profile, DECISIONS.md "9 Dec 2026: the Studio is one profile"): no circles at all: one profile, one main button, one small chat button */
+  assert.doesNotMatch(a, /class="ig-h/); assert.doesNotMatch(a, /\['make', '🎬'/); assert.doesNotMatch(a, /\['spokenrec', '🎙'/);
+  assert.match(a, /<div class="tt-act" id="oneAct">/); assert.match(a, /<div class="tt-strip" id="oneStrip" hidden>/);
   assert.match(h, /\.ig-h\.on span\{border:2px solid var\(--acc\)/);
-  assert.match(a, /if \(k === 'pt'\) \{ PT = b\.dataset\.v === 'broll' \|\| b\.dataset\.v === 'spoken' \? b\.dataset\.v : 'inspo';/);
 });
 
 /* 2 Dec 2026, night (Emmanuel: "I want to individually be able to save a B roll, because it seems like that save button isn't even working.
@@ -325,7 +323,7 @@ test('Studio profile has one menu row: no icon tabs; Clip, Spoken and Inspo circ
 test('B-roll: Save video saves one part by itself, from the grid and For You; Save all stays', () => {
   for (const k of ['saveVid', 'vidShared', 'vidDl', 'vidFail', 'vidReady']) assert.match(js, new RegExp('\\b' + k + ": \\['[^']+', '[^']+', '[^']+'\\]"), k);
   assert.match(js, /saveVid: \['Save video', 'Video speichern', 'Guardar vídeo'\]/);
-  assert.match(js, /data-vm="save1" data-i="' \+ i \+ '"/, 'a Save video button under every part of the grid');
+  /* changed 9 Dec 2026 (one profile, DECISIONS.md "9 Dec 2026: the Studio is one profile"): Save video is the first of the four buttons on the part's page */ assert.match(js, /b\('save1p', PIC\.v,/, 'Save video on every part'); assert.match(js, /if \(k === 'save1p'\) return saveOne\(cur\)\.then\(partSync, partSync\);/); assert.match(js, /'<div class="one-all">' \+ barB\(\) \+ '<\/div>'/, 'make and save all, under the grid');
   assert.match(js, /if \(k === 'save1'\) return saveOne\(\+b\.dataset\.i\);/);
   assert.match(js, /<div class="vf-side"><button class="vf-b vf-save" data-vf="save"/, 'For You: Save video on top, like Spoken');
   assert.match(js, /var gb = got\(i\); if \(gb\) return share\(\[fileOf\(gb, i\)\]\)/, 'a made part shares only its own video');
@@ -334,5 +332,5 @@ test('B-roll: Save video saves one part by itself, from the grid and For You; Sa
   assert.match(js, /if \(k === 'saveAll'\)/);
   const idx = fs.readFileSync(path.join(__dirname, '..', 'studio', 'index.html'), 'utf8');
   /* changed 10 Dec 2026 (the chat is the interface): v=24; v=25 the same day (a new person's first screen) */
-  assert.match(idx, /video-machine\.js\?v=25/); assert.match(idx, /\.vm-save1\{width:100%;min-height:44px/);
+  assert.match(idx, /video-machine\.js\?v=26/); assert.match(idx, /\.vm-save1\{width:100%;min-height:44px/);
 });

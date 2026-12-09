@@ -945,13 +945,17 @@
   function bar() {
     var sel = selIdx(), n = sel.length, ready = sel.filter(function (i) { return got(i); }).length, wantLeft = jobsLeft(st.sess.id).length, here = qRun && qRoll === st.sess.id;
     var a = '<button class="btn pri" data-vm="newT"' + (busy ? ' disabled' : '') + '>' + esc(busy ? t('writing') : t('newT')) + (n && n < st.sess.clips.length && !busy ? ' (' + n + ')' : '') + '</button>';
-    var b;
+    return '<div class="vm-acts">' + a + barB() + '</div>';
+  }
+  /* 9 Dec 2026 (one profile): the second button of the old bar, alone under the grid: make every part with a text, then save them all in one go */
+  function barB() {
+    var sel = selIdx(), n = sel.length, ready = sel.filter(function (i) { return got(i); }).length, wantLeft = jobsLeft(st.sess.id).length, here = qRun && qRoll === st.sess.id, b;
     if (!n) b = '<button class="btn" disabled>' + esc(t('pickParts')) + '</button>';
     else if (ready === n) b = '<button class="btn pri" data-vm="saveSel">' + esc(sel.every(function (i) { return isUsed(st.sess.clips[i]); }) ? t('saveAgain', n) : t('saveN', n)) + '</button>';
     else if (qErr) b = '<button class="btn" data-vm="kick">' + esc(t('goOn')) + '</button>';
     else if (wantLeft) b = '<button class="btn" disabled>' + esc(t('leftN', wantLeft)) + (here ? ' · <span data-pc2>' + qPc + '</span>%' : '') + '</button>';
     else b = '<button class="btn" data-vm="makeSel">' + esc(n - ready === 1 ? t('make1') : t('makeN', n - ready)) + '</button>';
-    return '<div class="vm-acts">' + a + b + '</div>';
+    return b;
   }
   function agoTxt(ts) { var d0 = new Date(); d0.setHours(0, 0, 0, 0); if (ts >= d0.getTime()) return t('today'); if (ts >= d0.getTime() - 864e5) return t('yest'); return t('daysAgo', Math.ceil((d0.getTime() - ts) / 864e5)); }
   var lastHTML = '', MB = '';
@@ -1002,7 +1006,7 @@
         new Array(ADDING + 1).join('<div class="one-roll vm-adding" role="status" aria-label="' + esc(t('adding')) + '"><span class="vm-spin" aria-hidden="true"></span></div>') + '</div>' + (ss ? lenPick(lenOf(ss.id)) : '') + '</div>' +
       (ss ? (st.aiNote ? '<p class="vm-note" role="status">' + esc(st.aiNote) + '</p>' : '') + (qErr ? '<p class="vm-note">' + esc(t('blocked')) + ' <button class="pill" data-vm="kick">' + esc(t('goOn')) + '</button></p>' : '') +
         (GEN && GEN.live ? srcHTML() : '') +
-        '<div class="vm-grid one-grid">' + ss.clips.map(function (c, i) { return tile2(c, i); }).join('') + '</div>' : '');
+        '<div class="vm-grid one-grid">' + ss.clips.map(function (c, i) { return tile2(c, i); }).join('') + '</div>' + (selIdx().length ? '<div class="one-all">' + barB() + '</div>' : '') : '');
     if (html === lastHTML && h.firstChild) { drawTiles(); return; }   /* nothing changed: no redraw */
     var sh0 = D.getElementById('vmShelfP'), sl = sh0 ? sh0.scrollLeft : -1;
     lastHTML = html; h.innerHTML = html; h.__sel = st.sel;

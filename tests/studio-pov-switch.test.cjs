@@ -62,8 +62,8 @@ test('Clip: Same for all asks every part for the same style, hides the per-part 
   assert.match(VM, /style: one \? 'same as every other text' : c\.style/);
   assert.match(VM, /var one = !mixOn\(\);/);
   assert.match(VM, /if \(g\.one\) stL \+= ' · ' \+ t\('povOne'\)/);
-  assert.strictEqual((VM.match(/mixOn\(\) \? '<em>'/g) || []).length, 2, 'both tile kinds');
-  assert.match(VM, /StudioAcc\.povRow\('data-vm'\)/);
+  /* changed 9 Dec 2026 (one profile, DECISIONS.md "9 Dec 2026: the Studio is one profile"): the profile tile shows the video, its seconds and Ready only; the editor's tile keeps the badge */ assert.strictEqual((VM.match(/mixOn\(\) \? '<em>'/g) || []).length, 1, 'the editor tile');
+  assert.doesNotMatch(VM, /StudioAcc\.povRow\('data-vm'\)/, 'with examples every text keeps its example\'s point of view, so the row is gone from Texts and style');
   assert.match(VM, /k === 'pov'.*mixSet\(b\.dataset\.id !== 'one'\)/);
 });
 

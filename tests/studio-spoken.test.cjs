@@ -14,8 +14,8 @@ const SP = read('studio/spoken.js'), ACC = read('studio/accounts.js'), AI = read
 test('Spoken sits next to Inspo and B-rolls and shows the texts over the person\'s own photo', () => {
     /* changed 30 Nov 2026: the Studio profile looks like Instagram / TikTok (highlights row, create sheet, icon tabs) */
     /* changed 1 Dec 2026 (Eman: "We have two menu bars"): no icon tabs; the 🎙 Spoken circle sits next to Clip and ⭐ Inspo and opens it */
-    assert.match(ACC, /\.concat\(window\.StudioSpoken \? \[\['spokenrec', '🎙', t\('spoken'\), !DV && PT === 'spoken'\]\] : \[\]\)/);
-    assert.match(ACC, /if \(PT === 'spoken' && window\.StudioSpoken\) \{ main\.innerHTML = h \+ '<div id="spProf" class="sp-prof"><\/div>'; StudioSpoken\.mount/);
+    /* changed 9 Dec 2026 (one profile, DECISIONS.md "9 Dec 2026: the Studio is one profile"): Spoken is not a section: Record sits on every part, and the recorded takes show in the same profile */ assert.match(read('studio/video-machine.js'), /StudioSpoken\.record\(acc\(\), \{/);
+    assert.match(ACC, /if \(window\.StudioSpoken\) StudioSpoken\.mount\(D\.getElementById\('spProf'\), a, true\);/);
     assert.match(IDX, /<script src="spoken\.js\?v=\d+"><\/script>/);
     assert.match(SP, /var r = W\.indexedDB\.open\('lowi-spoken', 2\)/, 'the photo (and, changed 30 Nov 2026 night, the takes) stay on the phone');
     assert.match(SP, /c\.width = 1080; c\.height = 1920;/, 'the photo is made 9:16');

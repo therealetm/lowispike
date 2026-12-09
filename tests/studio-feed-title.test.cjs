@@ -23,7 +23,7 @@ test('typing shows the real words in the text box (cursor, taps and selection la
 
 test('title on screen: one saved line, on or off, black or white, drawn small at the top of every part and every made video', () => {
     assert.match(js, /if \(!st\.title \|\| typeof st\.title !== 'object'\) st\.title = \{text: '', on: false, col: '#000000'\};/);
-    assert.match(js, /pref: st\.pref, title: st\.title\}\)\)/, 'kept on the phone');
+    assert.match(js, /pref: st\.pref, title: st\.title, len: st\.len\}\)\)/, 'kept on the phone');
     assert.match(js, /var TTL_Y = 0\.113, TTL_SIZE = 13;/, 'at the top, above the safe zone');
     const dt = js.slice(js.indexOf('function drawText(ctx, c, w, h)'), js.indexOf('function round(ctx'));
     assert.match(dt, /drawTitle\(ctx, w, h\);\n  \}/, 'every drawText (previews, editor, feed, the saved video) draws the title too');
@@ -37,9 +37,9 @@ test('title on screen: one saved line, on or off, black or white, drawn small at
 });
 
 test('▦ Profile | ▶ For You: a full-screen feed, swipe up (snap), the part plays, ❤ Keep = the tick, ↻ New text, ✎ Edit, double tap keeps', () => {
-    assert.match(js, /data-vm="vgrid" aria-pressed="true">' \+ esc\(t\('vGrid'\)\)/); assert.match(js, /if \(k === 'vfeed'\) return feedOpen\(0\);/);
+    /* changed 9 Dec 2026 (one profile, DECISIONS.md "9 Dec 2026: the Studio is one profile"): the Profile | For You switch is off the screen (one grid, tap a part for its page); the feed code stays for later */ assert.doesNotMatch(js, /data-vm="vgrid" aria-pressed="true">/); assert.match(js, /if \(k === 'vfeed'\) return feedOpen\(0\);/);
     /* changed 30 Nov 2026: the Studio profile looks like Instagram / TikTok (highlights row, create sheet, icon tabs) */
-    assert.ok(js.indexOf('data-vm="vfeed"') > js.indexOf("'</details>'"), 'the switch sits under the closed settings row');
+    assert.doesNotMatch(js, /data-vm="vfeed"/, 'no second way to look at the same parts');
     assert.match(html, /\.vf-list\{position:absolute;inset:0;overflow-y:scroll;scroll-snap-type:y mandatory;/);
     assert.match(html, /\.vf-s\{position:relative;height:100%;height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;/);
     assert.match(js, /if \(e\.isIntersecting && e\.intersectionRatio > 0\.6\) feedPlay\(\+e\.target\.dataset\.i\);/, 'the part on screen plays');

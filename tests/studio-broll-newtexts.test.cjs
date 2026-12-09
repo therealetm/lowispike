@@ -33,8 +33,8 @@ test('everything you have is checked, and nothing old is put back', () => {
   assert.match(VM, /a\.vmSeen = a\.vmSeen\.slice\(0, 400\)/);
   assert.match(VM, /if \(c\.text\) seen\(c\.text\); c\.text = x;/, 'a replaced text is remembered');
   assert.match(VM, /if \(!c \|\| !x\) return;/, 'a part with no new text keeps its own');
-  assert.match(VM, /if \(need\.length && calls < 2\) \{ refresh\(\); return round\(\); \}/, 'one more try, not endless');
-  assert.match(VM, /xn = Math\.min\(3, 12 - req\.length\)/, 'a few extra');
+  /* changed 9 Dec 2026 (one profile, DECISIONS.md "9 Dec 2026: the Studio is one profile"): twelve texts a call, so a long B-roll needs more calls; still bounded */ assert.match(VM, /if \(need\.length && calls < Math\.ceil\(clips\.length \/ 12\) \+ 1\) \{ refresh\(\); return round\(\); \}/, 'bounded, not endless');
+  assert.match(VM, /xn = Math\.max\(0, Math\.min\(3, 12 - req\.length\)\)/, 'a few extra');
   assert.match(VM, /if \(k === 'aione'\) \{[^\n]*return write\(\[c1\]/, 'the editor ✨ goes the same way');
   for (const k of ['stRead', 'stSkip', 'stWrite', 'stAgain', 'stTaste', 'built', 'srcEx', 'srcMade', 'srcDrop', 'srcTaste', 'srcNot', 'fewNew', 'noNew']) {
     assert.ok(new RegExp('\\b' + k + ": \\[('[^']*'), ('[^']*'), ('[^']*')\\]").test(VM), k + ' in English, German and Spanish');
@@ -42,12 +42,12 @@ test('everything you have is checked, and nothing old is put back', () => {
 });
 
 test('Built from sits under the buttons, in Spoken\'s look', () => {
-  assert.match(VM, /bar\(\) \+ srcHTML\(\) \+/);
+  /* changed 9 Dec 2026 (one profile, DECISIONS.md "9 Dec 2026: the Studio is one profile"): Built from shows while texts are written and lives in ☰ > Texts and style otherwise */ assert.match(VM, /\(GEN && GEN\.live \? srcHTML\(\) : ''\) \+/); assert.match(VM, /\(GEN && GEN\.live \? '' : srcHTML\(\)\) \+/);
   assert.match(VM, /<details class="sp-src vm-src"/);
   assert.match(VM, /a\.vmLast = Object\.assign\(\{\}, GEN\)/);
   /* changed 10 Dec 2026 (the chat is the interface): v=24, so phones load the Clip screen that takes its place under the chat;
      v=25 the same day (a new person's first screen: the three steps and the chat's "＋ Add B-roll") */
-  assert.match(HTML, /<script src="video-machine\.js\?v=25"><\/script>/);
+  assert.match(HTML, /<script src="video-machine\.js\?v=26"><\/script>/);
 });
 
 test('examples take turns when the source has more than 20', () => {

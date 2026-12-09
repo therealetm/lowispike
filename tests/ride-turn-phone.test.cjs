@@ -11,9 +11,10 @@ const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const sr = read('stream-ride.js'), bw = read('body-world-3d.js');
 
 test('the ride: every frame its picture has the shape of the screen it is drawn on', () => {
-    const i = sr.indexOf('function loop(now) {'), j = sr.indexOf('\n}\n', i), loop = sr.slice(i, j);
-    assert.ok(loop.includes("if (G.mode !== 'home' && !G.leaving && RUN.clientWidth && RUN.clientHeight && (RUN.clientWidth !== vw || RUN.clientHeight !== vh)) size();"), 'checked in the loop, before the frame is drawn');
-    assert.ok(loop.indexOf('size();') < loop.indexOf('step(dt)'), 'before it draws');
+    const i = sr.indexOf('function step(dt) {'), j = sr.indexOf('\n}\n', i), st = sr.slice(i, j);
+    assert.ok(st.includes("if (G.mode !== 'home' && !G.leaving && RUN.clientWidth && RUN.clientHeight && (RUN.clientWidth !== vw || RUN.clientHeight !== vh)) size();"), 'checked at the start of every ride frame');
+    assert.ok(st.indexOf('size();') < st.indexOf('\n', st.indexOf('size();')) && st.indexOf('size();') < 900, 'before it draws');
+    assert.ok(/  else step\(dt\);/.test(sr), 'every frame that is not Home is a step');
     const k = sr.indexOf('function size() {'), sz = sr.slice(k, sr.indexOf('\n}\n', k));
     assert.ok(sz.includes('vw = Math.max(1, RUN.clientWidth || innerWidth); vh = Math.max(1, RUN.clientHeight || innerHeight);') && sz.includes('CAM.aspect = vw / vh;') && sz.includes('CAM.updateProjectionMatrix()'), 'size() takes the new shape for the picture and the camera');
 });

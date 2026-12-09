@@ -1308,10 +1308,6 @@ function loop(now) {
   raf = 0; if (!on || D.hidden || !G) return;
   if (!hooks.alive()) { hooks.lost(); return; }
   const dt = Math.max(0, Math.min(.05, (now - last) / 1000)); last = now;
-  /* 9 Dec 2026 (Emmanuel: "when I tilt my phone as I'm playing the game ... it looks squeezed"): an iPhone turned on its side can
-     send its resize before the screen has its new shape (or none at all from the home-screen app), so the picture kept the old
-     shape, stretched across the new one. Every frame the ride's own size is checked against the screen it is drawn on. */
-  if (G.mode !== 'home' && !G.leaving && RUN.clientWidth && RUN.clientHeight && (RUN.clientWidth !== vw || RUN.clientHeight !== vh)) size();
   if (G.mode === 'home') { G.t += dt; homeCam(G.t, CAM.position, CAM.quaternion); jelHome(G.t, dt); world3(dt, 0); }
   else step(dt);
   raf = requestAnimationFrame(loop);
@@ -1339,6 +1335,10 @@ function portal() {
 }
 const CP = new T3.Vector3(), CQ = new T3.Quaternion(), F = {};
 function step(dt) {
+  /* 9 Dec 2026 (Emmanuel: "when I tilt my phone as I'm playing the game ... it looks squeezed"): an iPhone turned on its side can
+     send its resize before the screen has its new shape (or none at all from the home-screen app), so the picture kept the old
+     shape, stretched across the new one. Every frame (here, at the start of each ride frame) the ride's own size is checked against the screen it is drawn on. */
+  if (G.mode !== 'home' && !G.leaving && RUN.clientWidth && RUN.clientHeight && (RUN.clientWidth !== vw || RUN.clientHeight !== vh)) size();
   G.t += dt; G.age += dt;
   /* Home was not this world's picture yet (the first tap before it was made, or reduced motion): the stream grows out through the
      arch and the rest comes up as she goes, not at a blink */

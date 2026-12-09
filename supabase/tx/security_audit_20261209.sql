@@ -1,4 +1,5 @@
--- read only: the security and scale look of 9 Dec 2026 (its answer is encrypted before it reaches the public log)
+-- read only: the security and scale look of 9 Dec 2026. Ran once (tx-deploy a68ff0e8) from a one-off tx-after.sh that encrypted the
+-- answer with a key held outside the repo, because the workflow log is public. Never list it in tx-sql.txt (it would print in clear).
 select json_build_object(
  'no_rls', (select json_agg(n.nspname||'.'||c.relname) from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind in ('r','p') and n.nspname in ('public','storage','private') and not c.relrowsecurity),
  'policies', (select json_agg(json_build_object('s',schemaname,'t',tablename,'p',policyname,'cmd',cmd,'roles',roles,'q',left(qual,400),'w',left(with_check,400))) from pg_policies where schemaname in ('public','storage','realtime')),

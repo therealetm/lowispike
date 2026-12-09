@@ -41,3 +41,12 @@ test('ai-media "plan" is counted against the daily AI stop (it was free and unli
   const plan = s.slice(s.indexOf('b.action === "plan"'), s.indexOf('b.action === "image"'));
   assert.ok(plan.indexOf('take(me.uid') < plan.indexOf('gemini('), 'counted before Gemini is asked');
 });
+test('the race push lives in n1-push, runs from the cron before the automatic-nudge switch, and the deploy sends every file', () => {
+  const idx = R('supabase/functions/n1-push/index.ts'), r = R('supabase/functions/n1-push/races.ts');
+  assert.match(idx, /import \{ races \} from "\.\/races\.ts";/);
+  const cron = idx.slice(idx.indexOf('if (b.a === "cron")'));
+  assert.ok(cron.indexOf('races(db, send, T)') > 0 && cron.indexOf('races(db, send, T)') < cron.indexOf('AUTO_OFF'), 'a race push is one person to another, not an automatic nudge');
+  assert.match(r, /pushed_at=is\.null/); assert.match(r, /energyOpen\(row, now\)/);
+  for (const l of ['en', 'de', 'es']) assert.match(r, new RegExp('\\b' + l + ': \\(n\\)'));
+  assert.match(R('supabase/tx-deploy.sh'), /for x in \*\.ts; do printf -- "-F file=@%s "/);
+});

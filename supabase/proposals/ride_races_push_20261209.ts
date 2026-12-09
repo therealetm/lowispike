@@ -1,3 +1,4 @@
+/* 9 Dec 2026: moved into supabase/functions/n1-push/races.ts (deployed); this first draft is kept for history only. */
 /* 9 Dec 2026, race a friend (ride-race.js). NOT DEPLOYED and not imported anywhere: the n1-push action "races" to add to
    supabase/functions/n1-push/index.ts with TICKETS.md LS-RIDE-RACE-SERVER, after supabase/proposals/ride_races_20261209.sql.
    Called by the 5-minute cron (x-n1-key). Each race that is on and whose start time has come is claimed once (pushed_at set in one

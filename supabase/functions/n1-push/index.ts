@@ -13,6 +13,7 @@
 import { after, decide, okEndpoint, push, type Row, words, lang } from "./logic.ts";
 import { afterPillar, decidePillar, energyNow, energyNudge, energyOpen, on, safeName, type Ctx, type PRow } from "./pillars.ts";
 import { decideNibblo, nbNudge, nbSlot, NB_FRESH_MIN, type NbPost } from "./nibblo.ts";
+import { races } from "./races.ts";
 
 const URL0 = Deno.env.get("SUPABASE_URL")!, SRK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const JWK = JSON.parse(Deno.env.get("N1_VAPID_JWK") || "{}"), PUB = Deno.env.get("N1_VAPID_PUB") || "", CRON = Deno.env.get("N1_CRON_KEY") || "";
@@ -282,6 +283,7 @@ Deno.serve(async req => {
     if (b.a === "cron") {
       if (!CRON || req.headers.get("x-n1-key") !== CRON) return J({ ok: false }, 401);
       if (!b.dry) { try { await gifts(); } catch (_e) { /* the pillar pushes still go out */ } }
+      if (!b.dry) { try { await races(db, send, T); } catch (_e) { /* the ride_races table may be missing; nothing else depends on it */ } }
       if (AUTO_OFF && !b.dry) return J({ ok: true, off: true });
       if (!b.dry) { try { await nibblo(); } catch (_e) { /* fallback only; the database trigger is the main path */ } }
       return await cron(!!b.dry, typeof b.at === "number" ? b.at : undefined);

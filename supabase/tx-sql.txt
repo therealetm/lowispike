@@ -1,2 +1,1 @@
-supabase/tx/hardening_20261209.sql
-supabase/tx/hardening_check_20261209.sql
+supabase/tx/ride_races_check_20261209.sql

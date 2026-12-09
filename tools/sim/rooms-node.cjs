@@ -16,11 +16,16 @@ function world(opts) {
     ctx.window = ctx; ctx.globalThis = ctx; ctx.LOWI_ROOM_CAP = opts.cap || 0;
     ctx.sessionStorage = { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) };
     ctx.CustomEvent = function (type, init) { this.type = type; this.detail = init && init.detail; };
-    ctx.document = { dispatchEvent: e => { events.push(e.detail); return true; } };
+    /* 9 Dec 2026: a fake page-visibility API so the background parking in community-rooms.js can be exercised (p.hide()/p.show()). */
+    const vis = []; ctx.LOWI_PARK_MS = opts.parkMs || 0;
+    ctx.document = { visibilityState: 'visible', dispatchEvent: e => { events.push(e.detail); return true; },
+      addEventListener: (t, f) => { if (t === 'visibilitychange') vis.push(f); } };
+    const setVis = v => { ctx.document.visibilityState = v; vis.forEach(f => f()); };
     vm.createContext(ctx); vm.runInContext(CORE, ctx); vm.runInContext(RT, ctx);
     const client = srv.client(), got = { energy: 0, insert: 0 };
     const p = { uid, name: name || uid, ctx, client, events, got, rooms: ctx.LowiRooms,
-      start: () => ctx.LowiRooms.start({ client: async () => client, uid: () => uid, name: () => p.name, onInsert: () => got.insert++, onEnergy: () => got.energy++, onSwitch: () => {}, onStatus: () => {} }) };
+      hide: () => setVis('hidden'), show: () => setVis('visible'), status: [],
+      start: () => ctx.LowiRooms.start({ client: async () => client, uid: () => uid, name: () => p.name, onInsert: () => got.insert++, onEnergy: () => got.energy++, onSwitch: () => {}, onStatus: st => p.status.push(st) }) };
     phones.push(p); return p;
   }
   function census() { const by = new Map(); for (const p of phones) { const r = p.rooms.active() ? p.rooms.num() : 0; by.set(r, (by.get(r) || 0) + 1); } return by; }

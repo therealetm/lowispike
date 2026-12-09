@@ -2824,6 +2824,13 @@ Emmanuel: "I am giving the license to the deploying and approval ... secure the 
 - **Measured (counts only):** 441 named profiles, no inline avatars (1 KB of avatar links in all), 64 likes, 82 reactions: the start load is small today; paging it waits until there are more people (TICKETS.md LS-SECURITY-2026-12 item 3).
 - **Checked:** `tools/sqltest/rate_media.mjs` (10 checks on a local Postgres), `tests/security-scale-1209.test.cjs`, the app loaded in Chromium at 390x844 without errors (no live sign-in: agents do not create accounts on the production backend).
 
+## 9 Dec 2026: security and scale review, part 3: the Community room lets sleeping phones go
+
+- A phone whose app has been in the background for 90 s leaves the one realtime room (`community-rooms.js` `park`): no presence entry, no chat INSERTs, no energy balls for a phone nobody looks at. Back in front it joins again; the SUBSCRIBED status makes the chat reload what it missed (`index.html` onStatus -> `lowi:chat` 'reconnect'). "Online" now means looking at the app (or away less than 90 s).
+- Presence syncs are read and painted at most every 250 ms, not once per arrival.
+- Same channel (`lowi-room-all`) and payloads, so older app versions in the room keep working; they only see fewer sleeping phones. Sharding the room, broadcast-from-database messages and a lighter "online" wait for a live test with two real accounts (TICKETS.md LS-SECURITY-2026-12 item 3).
+- **Checked:** `tests/community-rooms-park.test.cjs` (the real module against `tools/sim/fake-realtime.cjs`, which now has a fake page-visibility API); two browser tabs in Chromium against the same fake realtime, one of them running the previous `community-rooms.js`: the background tab parks, both others see it go, a message reaches only the two looking, it comes back, reloads and all three see three again, no page errors.
+
 ## 9 Dec 2026: the new body everywhere, her page rebuilt, the garden moves onto her page
 
 Emmanuel: "in the leaderboard, the companions still look like the old design ... check if everyone got a companion update with the new design"; "The Misty interface ... World Wild, I'm drifting along with you, talk to Misty, all of it doesn't make sense. Completely update that"; "that planting a seed thing needs to go ... inside of the companion interface".

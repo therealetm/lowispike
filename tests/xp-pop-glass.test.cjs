@@ -7,5 +7,5 @@ test('XP card is blue glass under the Daily Quest, cell stage names', () => {
   assert.ok(!/Herb'|Bloom'/.test(cfg), 'no herb stage names');
   // Oct 22, 2026: stage names come from the one level table (world-home-core.js STAGES), not a Comet list of their own
   assert.ok(!/Comet'/.test(cfg) && cfg.includes('WHC.STAGES'));
-  assert.strictEqual(require('../herb-config.js').stages[5].name[0], 'Legend');
+  assert.strictEqual(require('../herb-config.js').stages[5].name[0], 'Jellybud'); /* 9 Dec 2026 (one vocabulary): her form at level 6 (was Legend) */
 });

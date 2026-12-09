@@ -43,6 +43,14 @@
         const s = c.stage(xp, true), P = arr => c.pick(arr, lang());
         return { name: P(s.cur.n), next: s.next ? P(s.next.n) : '', pct: s.pct, left: s.left, level: s.index + 1, levels: (c.STAGES || []).length || 6 };
     }
+    /* 9 Dec 2026 (one vocabulary): levels carry her form names, so the line under the bar names the next form only when it changes:
+       "600 XP to Jellybud at level 5", else "300 XP to level 7" */
+    function nextLine(s) {
+        if (!s.next) return T('Top level reached', 'Höchstes Level erreicht', 'Nivel máximo alcanzado');
+        const lv = s.level + 1;
+        if (s.next !== s.name) return T(s.left + ' XP to ' + s.next + ' at level ' + lv, 'Noch ' + s.left + ' XP bis ' + s.next + ' bei Level ' + lv, 'Faltan ' + s.left + ' XP para ' + s.next + ' en el nivel ' + lv);
+        return T(s.left + ' XP to level ' + lv, 'Noch ' + s.left + ' XP bis Level ' + lv, 'Faltan ' + s.left + ' XP para el nivel ' + lv);
+    }
     /* Misty's Home artwork, cloned so the card shows exactly the Misty you see on Home */
     function art() {
         const live = D.querySelector('#spBubble .sp-home-herb svg.tmg-plant') || D.querySelector('#spBubble svg.tmg-plant');
@@ -246,7 +254,7 @@
                 '<div class="mh-name"><h2 class="ld-display">' + esc(n) + '</h2></div>' +
                 (s ? '<p class="mh2-lv">' + esc(T('Level ', 'Level ', 'Nivel ') + s.level + ' · ' + s.name) + '</p>' +
                     '<div class="ld-progress mh2-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '" aria-label="' + esc(T('Progress to the next level', 'Fortschritt zum nächsten Level', 'Progreso al siguiente nivel')) + '"><i style="--ld-p:' + pct + '%"></i></div>' +
-                    '<p class="ld-cap mh2-next">' + esc(s.next ? T(s.left + ' XP to level ' + (s.level + 1) + ', ' + s.next, 'Noch ' + s.left + ' XP bis Level ' + (s.level + 1) + ', ' + s.next, 'Faltan ' + s.left + ' XP para el nivel ' + (s.level + 1) + ', ' + s.next) : T('Top level reached', 'Höchstes Level erreicht', 'Nivel máximo alcanzado')) + '</p>' : '') +
+                    '<p class="ld-cap mh2-next">' + esc(nextLine(s)) + '</p>' : '') +
             '</header>' +
             '<section class="ld-card ld-card--hero mh2-now" aria-label="' + esc(T('Now', 'Jetzt', 'Ahora')) + '"><span class="ld-label">' + esc(T('Now', 'Jetzt', 'Ahora')) + '</span><p class="mh2-nowtx">' + esc(nowLine()) + '</p>' +
                 (say ? '<p class="mh-say mh2-say" role="status" aria-live="polite">' + esc(say) + '</p>' : '<p class="mh-say mh2-say" role="status" aria-live="polite" hidden></p>') + '</section>' +

@@ -73,31 +73,35 @@
        Hooks for later steps, read through hooks(L) and left empty on purpose: stats (swim speed, shot strength, world-to-world
        speed per level), powers (e.g. the spike magnet, full at 25) and the Home bubble's look per evolution stage. */
     const STAGES = [
-        { xp: 0, n: ['Spark', 'Funke', 'Chispa'], d: ['Just born. Every log makes you glow.', 'Gerade entstanden. Jeder Eintrag lässt dich leuchten.', 'Recién nacida. Cada registro te hace brillar.'] },
-        { xp: 100, n: ['Little cell', 'Kleine Zelle', 'Celulita'], d: ['Your membrane gets its first shimmer.', 'Deine Membran bekommt ihren ersten Schimmer.', 'Tu membrana recibe su primer brillo.'] },
-        { xp: 300, n: ['Glow cell', 'Leuchtzelle', 'Célula brillante'], d: ['Stronger light, calmer flow.', 'Stärkeres Licht, ruhigerer Fluss.', 'Más luz, flujo más tranquilo.'] },
-        { xp: 700, n: ['Bright cell', 'Strahlende Zelle', 'Célula radiante'], d: ['Your glow reaches further.', 'Dein Leuchten reicht weiter.', 'Tu brillo llega más lejos.'] },
-        { xp: 1500, evo: 1, n: ['Star cell', 'Sternzelle', 'Célula estelar'], d: ['A whole halo of light.', 'Ein ganzer Lichtkranz.', 'Todo un halo de luz.'] },
-        { xp: 3000, n: ['Legend', 'Legende', 'Leyenda'], d: ['The brightest cell in your body.', 'Die hellste Zelle in deinem Körper.', 'La célula más brillante de tu cuerpo.'] },
-        { xp: 5000, n: ['Nova', 'Nova', 'Nova'], d: ['Your light breaks out in a mane of blades and a gold crown.', 'Dein Licht bricht als Klingenmähne mit Goldkrone hervor.', 'Tu luz estalla en una melena de cuchillas y una corona dorada.'] },
-        { xp: 7500, n: ['Titan', 'Titan', 'Titán'], d: ['Twin tails and a third pair of wings.', 'Zwei Schwänze und ein drittes Flügelpaar.', 'Dos colas y un tercer par de alas.'] },
-        { xp: 10500, n: ['Monarch', 'Monarch', 'Monarca'], d: ['Power spikes all around you and a second pair of horns.', 'Kraftzacken rund um dich und ein zweites Hörnerpaar.', 'Picos de poder a tu alrededor y un segundo par de cuernos.'] },
-        { xp: 14000, evo: 2, n: ['Majesty', 'Majestät', 'Majestad'], d: ['A tall gold crown and a ring of stars.', 'Eine hohe Goldkrone und ein Sternenring.', 'Una gran corona dorada y un anillo de estrellas.'] },
-        { xp: 17500, n: ['Pulsar cell', 'Pulsarzelle', 'Célula púlsar'], d: ['Your light beats in a steady pulse.', 'Dein Licht schlägt in einem ruhigen Puls.', 'Tu luz late con un pulso firme.'] },
-        { xp: 21200, n: ['Prism cell', 'Prismazelle', 'Célula prisma'], d: ['Your glow splits into every colour.', 'Dein Leuchten bricht sich in alle Farben.', 'Tu brillo se abre en todos los colores.'] },
-        { xp: 25100, n: ['Crystal cell', 'Kristallzelle', 'Célula de cristal'], d: ['Your membrane turns clear and hard as crystal.', 'Deine Membran wird klar und fest wie Kristall.', 'Tu membrana se vuelve clara y dura como el cristal.'] },
-        { xp: 29200, n: ['Thunder cell', 'Donnerzelle', 'Célula trueno'], d: ['Sparks crackle along your edges.', 'Funken knistern an deinen Rändern.', 'Chispas crepitan por tus bordes.'] },
-        { xp: 33500, evo: 3, n: ['Supernova', 'Supernova', 'Supernova'], d: ['Your light bursts out brighter than ever.', 'Dein Licht bricht heller hervor als je zuvor.', 'Tu luz estalla más brillante que nunca.'] },
-        { xp: 38000, n: ['Orbit cell', 'Orbitzelle', 'Célula órbita'], d: ['Small lights start to circle you.', 'Kleine Lichter beginnen, dich zu umkreisen.', 'Pequeñas luces empiezan a girar a tu alrededor.'] },
-        { xp: 42700, n: ['Quasar cell', 'Quasarzelle', 'Célula cuásar'], d: ['A beam of light runs right through you.', 'Ein Lichtstrahl geht mitten durch dich.', 'Un rayo de luz te atraviesa.'] },
-        { xp: 47600, n: ['Zenith cell', 'Zenitzelle', 'Célula cénit'], d: ['You shine from the highest point of the sky.', 'Du strahlst vom höchsten Punkt des Himmels.', 'Brillas desde lo más alto del cielo.'] },
-        { xp: 52700, n: ['Phoenix cell', 'Phönixzelle', 'Célula fénix'], d: ['Flames of light rise around you.', 'Flammen aus Licht steigen um dich auf.', 'Llamas de luz se alzan a tu alrededor.'] },
-        { xp: 58000, evo: 4, n: ['Galaxy', 'Galaxie', 'Galaxia'], d: ['A whole galaxy turns inside your glow.', 'Eine ganze Galaxie dreht sich in deinem Leuchten.', 'Una galaxia entera gira dentro de tu brillo.'] },
-        { xp: 63500, n: ['Celestial cell', 'Himmelszelle', 'Célula celestial'], d: ['The sky itself seems to follow you.', 'Der Himmel selbst scheint dir zu folgen.', 'El cielo mismo parece seguirte.'] },
-        { xp: 69200, n: ['Eternal cell', 'Ewige Zelle', 'Célula eterna'], d: ['Your light no longer fades.', 'Dein Licht verblasst nicht mehr.', 'Tu luz ya no se apaga.'] },
-        { xp: 75100, n: ['Cosmic cell', 'Kosmoszelle', 'Célula cósmica'], d: ['Stars gather in your wake.', 'Sterne sammeln sich hinter dir.', 'Las estrellas se reúnen a tu paso.'] },
-        { xp: 81200, n: ['Genesis cell', 'Genesiszelle', 'Célula génesis'], d: ['New light is born wherever you swim.', 'Wo du schwimmst, entsteht neues Licht.', 'Donde nadas nace luz nueva.'] },
-        { xp: 87500, evo: 5, n: ['Cosmos', 'Kosmos', 'Cosmos'], d: ['The final form: a whole universe of light.', 'Die letzte Form: ein ganzes Universum aus Licht.', 'La forma final: todo un universo de luz.'] }
+        /* 9 Dec 2026 (coordinator: one vocabulary): every level is named after the form she has at it, the six forms of the new body
+           (companion-portrait.js FORM_NAME: Puffcell 1-4, Jellybud 5-9, Bloomedusa 10-14, Floramedusa 15-19, Celestial Bloom 20-24,
+           Radiant Celestial Bloom 25); "Level N" stays the number. The old names (Spark, Bright cell, Star cell ... Cosmos) are gone, and the
+           lines that described the old body (blades, horns, wings) say what the new one does. */
+        { xp: 0, n: ['Puffcell', 'Puffcell', 'Puffcell'], d: ['A glass bud with a light asleep inside.', 'Eine Glasknospe mit einem schlafenden Licht darin.', 'Un brote de cristal con una luz dormida dentro.'] },
+        { xp: 100, n: ['Puffcell', 'Puffcell', 'Puffcell'], d: ['Your membrane gets its first shimmer.', 'Deine Membran bekommt ihren ersten Schimmer.', 'Tu membrana recibe su primer brillo.'] },
+        { xp: 300, n: ['Puffcell', 'Puffcell', 'Puffcell'], d: ['Stronger light, calmer flow.', 'Stärkeres Licht, ruhigerer Fluss.', 'Más luz, flujo más tranquilo.'] },
+        { xp: 700, n: ['Puffcell', 'Puffcell', 'Puffcell'], d: ['Your glow reaches further.', 'Dein Leuchten reicht weiter.', 'Tu brillo llega más lejos.'] },
+        { xp: 1500, evo: 1, n: ['Jellybud', 'Jellybud', 'Jellybud'], d: ['A soft dome with a face and a frill.', 'Eine weiche Kuppel mit Gesicht und Rüschen.', 'Una cúpula suave con cara y volantes.'] },
+        { xp: 3000, n: ['Jellybud', 'Jellybud', 'Jellybud'], d: ['Your glow grows brighter.', 'Dein Leuchten wird heller.', 'Tu brillo se vuelve más intenso.'] },
+        { xp: 5000, n: ['Jellybud', 'Jellybud', 'Jellybud'], d: ['Your frill swings wider when you swim.', 'Deine Rüschen schwingen weiter, wenn du schwimmst.', 'Tus volantes se abren más al nadar.'] },
+        { xp: 7500, n: ['Jellybud', 'Jellybud', 'Jellybud'], d: ['Your colours get deeper.', 'Deine Farben werden tiefer.', 'Tus colores se vuelven más intensos.'] },
+        { xp: 10500, n: ['Jellybud', 'Jellybud', 'Jellybud'], d: ['Your dome starts to open like a flower.', 'Deine Kuppel öffnet sich langsam wie eine Blüte.', 'Tu cúpula empieza a abrirse como una flor.'] },
+        { xp: 14000, evo: 2, n: ['Bloomedusa', 'Bloomedusa', 'Bloomedusa'], d: ['A petal bell with ribbon arms and long tentacles.', 'Eine Blütenglocke mit Bänderarmen und langen Tentakeln.', 'Una campana de pétalos con brazos de cinta y tentáculos largos.'] },
+        { xp: 17500, n: ['Bloomedusa', 'Bloomedusa', 'Bloomedusa'], d: ['Your light beats in a steady pulse.', 'Dein Licht schlägt in einem ruhigen Puls.', 'Tu luz late con un pulso firme.'] },
+        { xp: 21200, n: ['Bloomedusa', 'Bloomedusa', 'Bloomedusa'], d: ['Your glow splits into every colour.', 'Dein Leuchten bricht sich in alle Farben.', 'Tu brillo se abre en todos los colores.'] },
+        { xp: 25100, n: ['Bloomedusa', 'Bloomedusa', 'Bloomedusa'], d: ['Your membrane turns clear and hard as crystal.', 'Deine Membran wird klar und fest wie Kristall.', 'Tu membrana se vuelve clara y dura como el cristal.'] },
+        { xp: 29200, n: ['Bloomedusa', 'Bloomedusa', 'Bloomedusa'], d: ['Sparks crackle along your edges.', 'Funken knistern an deinen Rändern.', 'Chispas crepitan por tus bordes.'] },
+        { xp: 33500, evo: 3, n: ['Floramedusa', 'Floramedusa', 'Floramedusa'], d: ['An open lotus around a ball of cells.', 'Ein offener Lotus um eine Kugel aus Zellen.', 'Un loto abierto alrededor de una bola de células.'] },
+        { xp: 38000, n: ['Floramedusa', 'Floramedusa', 'Floramedusa'], d: ['Small lights start to circle you.', 'Kleine Lichter beginnen, dich zu umkreisen.', 'Pequeñas luces empiezan a girar a tu alrededor.'] },
+        { xp: 42700, n: ['Floramedusa', 'Floramedusa', 'Floramedusa'], d: ['A beam of light runs right through you.', 'Ein Lichtstrahl geht mitten durch dich.', 'Un rayo de luz te atraviesa.'] },
+        { xp: 47600, n: ['Floramedusa', 'Floramedusa', 'Floramedusa'], d: ['You shine from the highest point of the sky.', 'Du strahlst vom höchsten Punkt des Himmels.', 'Brillas desde lo más alto del cielo.'] },
+        { xp: 52700, n: ['Floramedusa', 'Floramedusa', 'Floramedusa'], d: ['Flames of light rise around you.', 'Flammen aus Licht steigen um dich auf.', 'Llamas de luz se alzan a tu alrededor.'] },
+        { xp: 58000, evo: 4, n: ['Celestial Bloom', 'Celestial Bloom', 'Celestial Bloom'], d: ['A cell planet on a lotus, with long star trails.', 'Ein Zellplanet auf einem Lotus, mit langen Sternschweifen.', 'Un planeta de células sobre un loto, con largas estelas de estrellas.'] },
+        { xp: 63500, n: ['Celestial Bloom', 'Celestial Bloom', 'Celestial Bloom'], d: ['The sky itself seems to follow you.', 'Der Himmel selbst scheint dir zu folgen.', 'El cielo mismo parece seguirte.'] },
+        { xp: 69200, n: ['Celestial Bloom', 'Celestial Bloom', 'Celestial Bloom'], d: ['Your light no longer fades.', 'Dein Licht verblasst nicht mehr.', 'Tu luz ya no se apaga.'] },
+        { xp: 75100, n: ['Celestial Bloom', 'Celestial Bloom', 'Celestial Bloom'], d: ['Stars gather in your wake.', 'Sterne sammeln sich hinter dir.', 'Las estrellas se reúnen a tu paso.'] },
+        { xp: 81200, n: ['Celestial Bloom', 'Celestial Bloom', 'Celestial Bloom'], d: ['New light is born wherever you swim.', 'Wo du schwimmst, entsteht neues Licht.', 'Donde nadas nace luz nueva.'] },
+        { xp: 87500, evo: 5, n: ['Radiant Celestial Bloom', 'Radiant Celestial Bloom', 'Radiant Celestial Bloom'], d: ['All of it, with a crown of light. Her last form.', 'Alles davon, mit einer Krone aus Licht. Ihre letzte Form.', 'Todo eso, con una corona de luz. Su última forma.'] }
     ];
     STAGES.forEach(s => { s.evo = s.evo || 0; });
     const MAX_LEVEL = STAGES.length;

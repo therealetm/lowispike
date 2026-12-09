@@ -18,15 +18,17 @@ const REGULAR_DAY = 40 + 40 + 45 + 12 + 36 + 20 + 30 + 15 + 10;
 test('25 levels, rising XP, names in EN/DE/ES, all different', () => {
   assert.strictEqual(WHC.STAGES.length, 25);
   assert.strictEqual(WHC.MAX_LEVEL, 25);
-  for (let l = 0; l < 3; l++) assert.strictEqual(new Set(WHC.STAGES.map(s => s.n[l])).size, 25, 'unique names in language ' + l);
+  /* 9 Dec 2026 (coordinator: one vocabulary): levels are named after her six forms (Puffcell 1-4 ... Radiant Celestial Bloom 25), so names repeat within a form; this pin was the old 25 unique names */
+  for (let l = 0; l < 3; l++) assert.strictEqual(new Set(WHC.STAGES.map(s => s.n[l])).size, 6, 'six form names in language ' + l);
   WHC.STAGES.forEach((s, i) => {
     assert.strictEqual(s.n.length, 3); assert.strictEqual(s.d.length, 3);
     s.n.concat(s.d).forEach(x => assert.ok(x && x.length > 2));
     if (i) assert.ok(s.xp > WHC.STAGES[i - 1].xp);
   });
-  assert.deepStrictEqual(WHC.STAGES.slice(10).map(s => s.n[0]), ['Pulsar cell', 'Prism cell', 'Crystal cell', 'Thunder cell', 'Supernova', 'Orbit cell', 'Quasar cell', 'Zenith cell', 'Phoenix cell', 'Galaxy', 'Celestial cell', 'Eternal cell', 'Cosmic cell', 'Genesis cell', 'Cosmos']);
-  /* cell theme: every non-evolution name from 11 on is a "... cell" in all three languages */
-  WHC.STAGES.slice(10).forEach(s => { if (!s.evo) assert.ok(/cell$/.test(s.n[0]) && /zelle$/i.test(s.n[1].replace(/ Zelle$/, 'zelle')) && /^Célula /.test(s.n[2]), s.n[0]); });
+  const F = ['Puffcell', 'Jellybud', 'Bloomedusa', 'Floramedusa', 'Celestial Bloom', 'Radiant Celestial Bloom'];
+  WHC.STAGES.forEach((s, i) => { const L = i + 1, f = L >= 25 ? 5 : Math.floor(L / 5); for (let l = 0; l < 3; l++) assert.strictEqual(s.n[l], F[f], 'level ' + L); });
+  /* the old cell names (Bright cell, Star cell ...) and the old body (blades, horns, wings) are gone */
+  WHC.STAGES.forEach(s => s.n.concat(s.d).forEach(x => assert.doesNotMatch(x, /\bcell$|Zelle$|horns|Hörner|\bwings\b|blades/i, x)));
 });
 
 test('evolution stages sit at levels 5, 10, 15, 20 and 25', () => {

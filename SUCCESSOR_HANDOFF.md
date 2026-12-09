@@ -128,7 +128,7 @@ iPhone.
 - The companion is the glass bubble creature (Misty), not a plant. Code still says `herb` in many places
   (`herb-*.js`, `LowiHerb`, `herbXP`); grep before assuming any herb file is dead.
 - The six growth stages still use the XP thresholds 0, 100, 300, 700, 1500, 3000, now shown as Level 1 to 6 with
-  the names in `world-home-core.js` `STAGES` (Spark to Legend). The herb stage names are legacy.
+  the names in `world-home-core.js` `STAGES` (since 9 Dec 2026 the six form names, Puffcell to Radiant Celestial Bloom, one per level; were Spark to Legend). The herb stage names are legacy.
 - Tabs (verified in `index.html` `#tabbar`): Today, Community, Scan (centre orb), Cook, Move. Profile opens from the
   header avatar. Home is world-first (`SCREEN_MAP.md` "Spirit surfaces" and "World-first Home").
 - The XP leaderboard and the VIP, courses and mentoring rewards are gone. The **Care board** (Move > Care board)

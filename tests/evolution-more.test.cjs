@@ -24,9 +24,10 @@ test('level names (world-home-core) use the same thresholds, so level and form n
     assert.strictEqual(WH.stage(xp - 1).index, Math.max(0, i - 1));
   });
   assert.strictEqual(WH.stage(87500).next, null);
-  assert.strictEqual(WH.stage(14000).next.n[0], 'Pulsar cell');
-  assert.strictEqual(WH.stage(3000).next.n[0], 'Nova');
-  assert.strictEqual(WH.stage(14000).cur.n[0], 'Majesty');
+  /* 9 Dec 2026 (one vocabulary): the names are her six forms now (were Pulsar cell, Nova, Majesty) */
+  assert.strictEqual(WH.stage(14000).next.n[0], 'Bloomedusa');
+  assert.strictEqual(WH.stage(3000).next.n[0], 'Jellybud');
+  assert.strictEqual(WH.stage(14000).cur.n[0], 'Bloomedusa');
 });
 
 test('evolution never needs a food or the Collection: thresholds are XP numbers only', () => {
@@ -81,10 +82,12 @@ test('the evolution path lists all ten forms with names in every language', () =
     assert.strictEqual(p.length, 10);
     p.forEach(x => assert.ok(x.name && x.name.length > 2 && x.trait, lang + ' name'));
     assert.ok(p[6].current && p[5].reached && !p[7].reached && p[7].left === 2300, lang + ': current form and XP left');
-    assert.ok(new Set(p.map(x => x.name)).size === 10, lang + ': ten different names');
+    /* 9 Dec 2026 (one vocabulary): the old ten names ("Fire Majesty") became the six forms, two shared stages per form */
+    assert.ok(new Set(p.map(x => x.name)).size === 6, lang + ': six form names');
   }
-  assert.match(C.formName(9, 'fire', 'en'), /Majesty/);
-  assert.match(C.formName(9, 'water', 'de'), /Majestät/);
+  assert.strictEqual(C.formName(9, 'fire', 'en'), 'Radiant Celestial Bloom');
+  assert.strictEqual(C.formName(4, 'water', 'de'), 'Bloomedusa');
+  assert.strictEqual(C.formName(0), 'Puffcell');
 });
 
 test('frames grow with the forms so nothing is cut off', () => {

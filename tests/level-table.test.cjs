@@ -32,7 +32,8 @@ test('no old plant or comet level name is shown anywhere in the app', () => {
 
 test('world-home-core STAGES is the one table: 25 cell stages (evolution step 1) with rising XP and names in EN/DE/ES', () => {
   assert.strictEqual(WHC.STAGES.length, 25);
-  assert.deepStrictEqual(WHC.STAGES.slice(0, 6).map(s => s.n[0]), ['Spark', 'Little cell', 'Glow cell', 'Bright cell', 'Star cell', 'Legend']);
+  /* 9 Dec 2026 (one vocabulary): levels carry her form names (were Spark, Little cell, Glow cell, Bright cell, Star cell, Legend) */
+  assert.deepStrictEqual(WHC.STAGES.slice(0, 6).map(s => s.n[0]), ['Puffcell', 'Puffcell', 'Puffcell', 'Puffcell', 'Jellybud', 'Jellybud']);
   WHC.STAGES.forEach((s, i) => {
     assert.strictEqual(s.n.length, 3);
     if (i) assert.ok(s.xp > WHC.STAGES[i - 1].xp);
@@ -72,8 +73,9 @@ test('levelOf on the table: XP, XP to next and the bar agree with the growth she
   const L = fn({ LowiWorldHomeCore: WHC });
   const o = L.levelOf(1327);
   assert.deepStrictEqual([o.L, o.into, o.need, o.left], [4, 627, 800, 173]);
-  assert.strictEqual(L.titleOf(4), 'Bright cell');
-  assert.strictEqual(L.titleOf(5), 'Star cell');
+  /* 9 Dec 2026 (one vocabulary): form names (were Bright cell, Star cell) */
+  assert.strictEqual(L.titleOf(4), 'Puffcell');
+  assert.strictEqual(L.titleOf(5), 'Jellybud');
   assert.strictEqual(L.levelOf(3000).L, 6);
   assert.strictEqual(L.levelOf(5000).L, 7);
   assert.strictEqual(L.levelOf(4999).L, 6);

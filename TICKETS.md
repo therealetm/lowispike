@@ -245,7 +245,7 @@ Slice 1 (Studio > Profile > Camera, her on your shoulder, record and save), slic
 
 ## LS-STUDIO-WRITER — One simple text writer; Misty like a custom GPT (9 Dec 2026)
 
-- **Status:** in progress (DECISIONS.md "one simple text writer").
+- **Status:** done 9 Dec 2026: server tx-deploy b33aa063 (studio-ai v19, knowledge v11, HTTP 201; self-tests: 10/10 new texts on gemini-3.5-flash, 0 with dashes or slashes, 0 dropped; Misty answered a general question on gemini-3.5-flash, not refused); client build 20261209-222828. Not yet tried: the live page by a signed-in member (no test account on production).
 - **User-visible outcome:** ✨ New texts and Spoken give plain, complete sentences shaped like the swipe file, without dashes, slashes or fragments; Misty answers normal questions from her own knowledge and the files.
 - **Files in scope:** `supabase/functions/studio-ai/{index,write,legacy}.ts`, `supabase/functions/knowledge/index.ts`, `studio/accounts.js`, `studio/video-machine.js`, `studio/spoken.js`, `tests/studio-write.test.cjs`.
 - **Acceptance:** tests pass; the deploy's self-tests show the new texts without dashes or slashes and Misty answering a general question without refusing.

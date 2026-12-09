@@ -1,3 +1,6 @@
 supabase/tx/studio_lock_pre_20261208.sql
 supabase/tx/studio_lock_20261208.sql
 supabase/tx/studio_lock_check_20261208.sql
+supabase/tx/review_delete_check_20261209.sql
+supabase/proposals/app_reviews_delete_20261209.sql
+supabase/tx/review_delete_check_20261209.sql

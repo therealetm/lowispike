@@ -21,7 +21,7 @@
   var PREF = 'lowi.timer.front', FAST = 'lowi_fast_v1';
   var ALL = {
     en: { title: 'Period', sw: 'Which page this bubble opens', swC: 'Period', swF: 'Intermittent fasting', why: 'Know where you are in your cycle and how you feel.',
-      day: 'Cycle day {d}', of: 'of {n}', next: 'Next period around {a} – {b}', late: '{n} days past the expected start', est: 'Only an estimate from the dates you logged.', irr: 'Your cycle looks irregular, so the window is wider.',
+      dayL: 'Cycle day', day: 'Cycle day {d}', of: 'of {n}', next: 'Next period around {a} – {b}', late: '{n} days past the expected start', est: 'Only an estimate from the dates you logged.', irr: 'Your cycle looks irregular, so the window is wider.',
       none: 'No start logged yet', noneS: 'Tap the day your period started and the app counts along.', off: 'Track your period?', offS: 'See your cycle day and the next period. Private on this phone.', on: 'Yes, track it',
       startQ: 'When did your period start?', today: 'Today', yest: 'Yesterday', ago: 'days ago', start: 'start', other: 'Other day', otherS: 'pick a date',
       startAt: 'Period started {d}', saved: 'Saved: started {d}.', logged: 'started', feel: 'How do you feel today?', feelS: 'Tap everything that fits.',
@@ -32,7 +32,7 @@
       note: 'An estimate from your own dates, not medical advice and not birth control. If something worries you, talk to a doctor.',
       aria: 'Period: cycle day {d}. Next period around {a}.', aria0: 'Period tracker', ariaOff: 'Period tracker, not set up yet' },
     de: { title: 'Periode', sw: 'Welche Seite diese Blase öffnet', swC: 'Periode', swF: 'Intervallfasten', why: 'Wisse, wo du in deinem Zyklus bist und wie es dir geht.',
-      day: 'Zyklustag {d}', of: 'von {n}', next: 'Nächste Periode ungefähr {a} – {b}', late: '{n} Tage über dem erwarteten Start', est: 'Nur eine Schätzung aus deinen eingetragenen Tagen.', irr: 'Dein Zyklus wirkt unregelmäßig, das Fenster ist deshalb breiter.',
+      dayL: 'Zyklustag', day: 'Zyklustag {d}', of: 'von {n}', next: 'Nächste Periode ungefähr {a} – {b}', late: '{n} Tage über dem erwarteten Start', est: 'Nur eine Schätzung aus deinen eingetragenen Tagen.', irr: 'Dein Zyklus wirkt unregelmäßig, das Fenster ist deshalb breiter.',
       none: 'Noch kein Start eingetragen', noneS: 'Tipp den Tag an, an dem deine Periode angefangen hat, dann rechnet die App mit.', off: 'Periode verfolgen?', offS: 'Sieh deinen Zyklustag und die nächste Periode. Privat auf diesem Handy.', on: 'Ja, verfolgen',
       startQ: 'Wann hat deine Periode angefangen?', today: 'Heute', yest: 'Gestern', ago: 'Tage her', start: 'Start', other: 'Anderer Tag', otherS: 'Datum wählen',
       startAt: 'Periode hat am {d} angefangen', saved: 'Gespeichert: Start am {d}.', logged: 'eingetragen', feel: 'Wie fühlst du dich heute?', feelS: 'Tipp alles an, was passt.',
@@ -43,7 +43,7 @@
       note: 'Eine Schätzung aus deinen eigenen Daten, keine medizinische Empfehlung und keine Verhütung. Wenn dir etwas Sorgen macht, sprich mit einer Ärztin oder einem Arzt.',
       aria: 'Periode: Zyklustag {d}. Nächste Periode ungefähr {a}.', aria0: 'Periodentracker', ariaOff: 'Periodentracker, noch nicht eingerichtet' },
     es: { title: 'Regla', sw: 'Qué página abre esta burbuja', swC: 'Regla', swF: 'Ayuno intermitente', why: 'Sabe en qué punto de tu ciclo estás y cómo te sientes.',
-      day: 'Día {d} del ciclo', of: 'de {n}', next: 'Próxima regla hacia el {a} – {b}', late: '{n} días después del inicio esperado', est: 'Solo una estimación con las fechas que apuntaste.', irr: 'Tu ciclo parece irregular, por eso la ventana es más amplia.',
+      dayL: 'Día del ciclo', day: 'Día {d} del ciclo', of: 'de {n}', next: 'Próxima regla hacia el {a} – {b}', late: '{n} días después del inicio esperado', est: 'Solo una estimación con las fechas que apuntaste.', irr: 'Tu ciclo parece irregular, por eso la ventana es más amplia.',
       none: 'Aún no hay inicio apuntado', noneS: 'Toca el día en que empezó tu regla y la app cuenta contigo.', off: '¿Seguir tu regla?', offS: 'Mira tu día del ciclo y la próxima regla. Privado en este móvil.', on: 'Sí, seguirla',
       startQ: '¿Cuándo empezó tu regla?', today: 'Hoy', yest: 'Ayer', ago: 'días antes', start: 'inicio', other: 'Otro día', otherS: 'elegir fecha',
       startAt: 'La regla empezó el {d}', saved: 'Guardado: empezó el {d}.', logged: 'apuntado', feel: '¿Cómo te sientes hoy?', feelS: 'Toca todo lo que encaje.',
@@ -59,7 +59,8 @@
   }
   var L = 'en', T = ALL.en, LOC = 'en-GB';
   function relang() { L = lang(); T = ALL[L]; LOC = L === 'de' ? 'de-DE' : L === 'es' ? 'es-ES' : 'en-GB'; }
-  function f(k, o) { var s = T[k] == null ? ALL.en[k] : T[k]; if (o) Object.keys(o).forEach(function (x) { s = String(s).split('{' + x + '}').join(o[x]); }); return s; }
+  /* a German date ends in a dot ("7. Dez."): never two dots at the end of a sentence */
+  function f(k, o) { var s = T[k] == null ? ALL.en[k] : T[k]; if (o) { Object.keys(o).forEach(function (x) { s = String(s).split('{' + x + '}').join(o[x]); }); s = s.replace(/\.\./g, '.'); } return s; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function ico(n, c) { var X = W.LowiDesign; return X && X.icon ? X.icon(n, c) : ''; }
   var DROP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3.2c3.3 4 5.6 7.2 5.6 10.3a5.6 5.6 0 0 1-11.2 0c0-3.1 2.3-6.3 5.6-10.3z"/><path d="M9.4 14.2a2.7 2.7 0 0 0 2.2 2.6"/></svg>';
@@ -76,7 +77,8 @@
   /* everyone but "man" (the profile's Geschlecht); the same people My cycle is offered to */
   function canUse(st) { if (st === undefined) st = state(); if (!st || !st.user) return false; return genderOf(st) !== 'm'; }
   function fastUsed(fs) {
-    if (fs === undefined) { try { fs = JSON.parse(W.localStorage.getItem(FAST) || '{}') || {}; } catch (e) { fs = {}; } }
+    if (fs === undefined) { try { fs = JSON.parse(W.localStorage.getItem(FAST) || '{}'); } catch (e) { fs = {}; }
+      if (!fs || typeof fs !== 'object') fs = {}; }
     return !!(fs && ((Array.isArray(fs.hist) && fs.hist.length) || (!fs.off && +fs.last > 0)));
   }
   function readPref() { try { var v = W.localStorage.getItem(PREF); return v === 'cycle' || v === 'fast' ? v : ''; } catch (e) { return ''; } }
@@ -188,8 +190,8 @@
     '#cycDoor .cyd-other{position:relative;overflow:hidden}#cycDoor .cyd-other input{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;padding:0;margin:0;cursor:pointer;font-size:16px}' +
     '#cycDoor .cyd-msg{margin:var(--ld-s3) 0 0}#cycDoor .cyd-msg:empty{display:none}#cycDoor .cyd-go{margin-top:var(--ld-s3)}' +
     '#cycDoor .ld-list{margin-top:var(--ld-s3)}#cycDoor .ld-stats{margin-top:var(--ld-s2)}#cycDoor .ld-chips{margin-top:var(--ld-s2)}#cycDoor .cyd-meal b{display:block}' +
-    '#cycDoor .cyd-on{margin-top:var(--ld-s4)}html.cyd-open .cw-ov{z-index:2147483001!important}' +
-    '#spFast .cyd-drop{display:block;color:#fff}#spFast .cyd-drop svg{width:100%;height:100%}';
+    '#cycDoor .cyd-w b{font-size:clamp(17px,5.4vw,24px);letter-spacing:-.01em;overflow-wrap:anywhere}#cycDoor .cyd-on{margin-top:var(--ld-s4)}html.cyd-open .cw-ov{z-index:2147483001!important}' +
+    '#spFast .cyd-drop{display:block;color:#ff9cc6!important}#spFast .cyd-drop svg{width:100%;height:100%}';
 
   function ensureDesign(cb) {
     if (W.LowiDesign && D.querySelector('link[href*="lowi-design.css"]')) return cb();
@@ -228,7 +230,7 @@
         '<span class="ld-cap">' + esc(f('est') + (m.irregular ? ' ' + f('irr') : '')) + '</span>'
       : '<div class="ld-num cyd-num">–</div><p class="ld-sub">' + esc(f('none')) + '</p><span class="ld-cap">' + esc(f('noneS')) + '</span>';
     return '<section class="ld-card ld-card--hero ld-card--rim cyd-hero" aria-live="polite"><div class="cyd-ring" style="--cyd-p:' + pct + '" aria-hidden="true">' + DROP + '</div>' +
-      '<div class="cyd-tx">' + (has ? '<span class="ld-label" style="margin:0">' + esc(f('day', { d: m.day })) + '</span>' : '') + body + '</div></section>';
+      '<div class="cyd-tx">' + (has ? '<span class="ld-label" style="margin:0">' + esc(f('dayL')) + '</span>' : '') + body + '</div></section>';
   }
   function startHTML(m) {
     if (!on()) return '';
@@ -236,7 +238,7 @@
     return '<p class="ld-label" id="cydQ">' + esc(f('startQ')) + '</p><div class="ld-tiles" role="group" aria-labelledby="cydQ">' +
       list.map(function (c) {
         var k = agoK(c[0]), is = last === k;
-        return tile('data-cyd="start" data-k="' + k + '" aria-pressed="' + is + '" aria-label="' + esc(f('startAt', { d: nice(k) })) + '"', c[1], is ? '✓ ' + f('logged') : c[2], is ? 'is-on' : '');
+        return tile('data-cyd="start" data-k="' + k + '" aria-pressed="' + is + '" aria-label="' + esc(f('startAt', { d: nice(k) })) + '"', c[1], is ? '✓ ' + f('logged') : c[2], (is ? 'is-on' : '') + (c[0] < 2 ? ' cyd-w' : ''));
       }).join('') +
       '<label class="ld-choice cyd-other"><b>' + ico('plus') + '</b><small>' + esc(f('other')) + '</small>' +
       '<input type="date" data-cyd="when" aria-label="' + esc(f('other')) + '" max="' + todayK() + '" min="' + agoK(120) + '" value="' + (pend || todayK()) + '"></label></div>' +
@@ -253,8 +255,9 @@
         return '<button type="button" class="ld-chip' + (o ? ' is-on' : '') + '" aria-pressed="' + o + '" data-cyd="feel" data-v="' + id + '">' + esc((T.F[id]) || ALL.en.F[id] || id) + '</button>'; }).join('') + '</div>';
   }
   function statsHTML(m) {
-    if (!on() || !m || !m.has) return '';
-    var avg = m.lens && m.lens.length ? Math.round(m.lens.reduce(function (a, b) { return a + b; }, 0) / m.lens.length) : m.len;
+    /* only from her own cycles (two starts or more), never the 28-day default shown as if it were hers */
+    if (!on() || !m || !m.has || !m.lens || !m.lens.length) return '';
+    var avg = Math.round(m.lens.reduce(function (a, b) { return a + b; }, 0) / m.lens.length);
     return '<div class="ld-stats"><div class="ld-stat"><b>' + esc(avg) + '</b><small>' + esc(f('cyc')) + '</small></div>' +
       '<div class="ld-stat"><b>' + esc(m.plen) + '</b><small>' + esc(f('per')) + '</small></div></div>';
   }

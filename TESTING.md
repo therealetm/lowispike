@@ -182,6 +182,8 @@ The recovered Home patch includes `tests/world-home.test.cjs`, covering aura unl
 
 `node --test tests/fasting-page.test.cjs` (9 Dec 2026) guards the Intermittent fasting page (`fast-door.js`): its model and time choices, goals capped at 16 h, EN/DE/ES strings without "Gap", its wiring (Home bubble, door, tutorial, sw.js), the universal tile buttons and the Scan page CSS/markup.
 
+`node --test tests/cycle-door.test.cjs` (9 Dec 2026) guards the Period page behind the timer bubble (`cycle-door.js`): never for men, which page is in front (her pick, then the women default), EN/DE/ES with the same keys and no fertility, ovulation or hormone words, universal tiles and chips, saves only through `LowiCycle`, no XP, and the wiring (the wrapped `LowiFastDoor`, the bubble face in `spirit.js`, the switch in `fast-door.js`, the PMOS door).
+
 `tests/reviews-clean.test.cjs` (9 Dec 2026) covers the review ask (when it is due, the words in EN/DE/ES, the withdrawn old ask) and the owner's Feedback inbox (the three review lists, delete with a made-up server, the page shell and Back, the voice player). The browser pass for these pages uses made-up data: stub `LOWI_CLOUD_X`, `LOWI_CLOUD.live` and `LowiOwnerAdmin.isOwner`, open with `LowiFeedback.openReviews()`, and bring the ask forward with `LowiReviewAsk._skip(300000)`.
 
 `tests/no-popups-20261209.test.cjs` (9 Dec 2026) pins "every sheet is a page": `LowiR2.sheet` adds `.r2-page` (no grab, X = Back in EN/DE/ES, no backdrop close), Back / Escape step back one page and the parked page keeps its scroll, the classic `#sheet` is a page, `sheet-page.css` is linked before `sheet-style.css` and precached. `tests/sheet-replace.test.cjs` runs the stack in both modes (its older tests with `pageMode: false`).

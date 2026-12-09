@@ -230,3 +230,10 @@ Emmanuel: "this section, which we're going to have to clean up because I feel li
 Since 9 Dec 2026 Community's row is Chat · For You · Circle · Feed · Profile (DECISIONS.md "Community: Feed is your Instagram profile"). The tour card `settings` in `tutorial-steps.js` still says "Tap Community, then the round profile button at the top right" (EN/DE/ES). Every card has a clip recorded in the approved voice from its exact words (`tests/tutorial-voice*.test.cjs`), so the text can only change together with new clips.
 - New text: EN "Tap Community, then Profile at the end of the row at the top. ...", DE "Tipp auf Community und dann oben in der Leiste ganz rechts auf Profil. ...", ES "Toca Comunidad y luego Perfil, al final de la fila de arriba. ...", the rest unchanged.
 - Record the three clips with the approved voice, update the text, bump `VERSION`.
+## LS-STONE-LETTERS-MORE — Letters on stone: what the first slice left out (9 Dec 2026)
+- **Status:** open (the first slice is DECISIONS.md "letters on stone")
+- **Cave graffiti:** friends draw a small picture on her cave wall, the receiver approves it (Emmanuel's idea in the same message). Needs a drawing page, a `cave_drawings` table like `stone_letters` (approve before it shows) and a wall spot in `home-stream.js`.
+- **A push when a stone arrives** (n1-push cron: letters with `arrive_at` just passed, once each, quiet hours), and a note to the sender that it arrived.
+- **Unblock** (a list of blocked writers on the Letters page) and an **owner view of reported stones** (`reported_at is not null`).
+- **Captcha** for the public page if the rate limits are not enough (the project has none today; Cloudflare Turnstile would need a site key and a secret on the edge function).
+- **Her reaction** to a new stone (a scene in `jelly-things.js`: "!", she swims to it) and the stone sitting on the cave floor rather than on the water line.

@@ -280,16 +280,16 @@
     const J = () => W.LowiJellyHome, G = () => W.LowiJellyGarden, HS = () => W.LowiHomeStream;
     const view = () => { try { const h = HS(), v = h && h.view && (!h.wants || h.wants()) ? h.view() : null; return v && isFinite(v.yaw) && v.tanY > 0 ? v : null; } catch (e) { return null; } };
     /* 9 Dec 2026 (Emmanuel: "a mail stone ... doesn't look like it belongs to the world ... a scripture looking like stone ... next to
-       the trees"): the Letters stone is a standing stone carved with an alien script at the root of the far left trunk (stone-carve.js
-       TREES t0), modelled and lit like his home; a tap on it opens the Letters page. A letter stone is a lying pebble of one of his
+       the trees"): the Letters stone is a standing stone carved with an alien script on the left bank by the near trunks, beside her (stone-carve.js
+       MAIL), modelled and lit like his home; a tap on it opens the Letters page. A letter stone is a lying pebble of one of his
        world's materials with its words carved in; a new one lies by the script stone until you keep it, then it lies under the tree
        you pick (placeMode: glowing rings at the roots, no floor tap). Kept stones keep their place (the server's x, z). */
     const K = () => W.LowiStoneCarve || null;
-    const MAIL_H = 3.0, LETTER_H = 0.75;
+    const MAIL_H = 1.9, LETTER_H = 0.6;
     function spotOf(l, k) {
         const k3 = K(); if (!k3) return null;
         if (l.x != null && l.z != null) return k3.unpack(l.x, l.z);
-        return k3.spotAt('t0', l.id === 'mail' ? 0 : k + 1);
+        return k3.mailSpot(l.id === 'mail' ? 0 : k + 1);
     }
     /* the picture of a stone (drawn once per stone and look; the same canvas serves her cave and the ride) */
     const CV = {};
@@ -367,7 +367,7 @@
     /* the stone goes under the tree you picked, beside the stones already there */
     async function placeAt(treeId) {
         const id = S.place, l = letter(id), k3 = K(); if (!l || !k3) { placeOff(); return; }
-        const n = S.inbox.filter(q => q.id !== id && q.state === 'kept' && q.x != null && (k3.treeOf(k3.unpack(q.x, q.z).x, k3.unpack(q.x, q.z).z) || {}).id === treeId).length + (treeId === 't0' ? 1 : 0);
+        const n = S.inbox.filter(q => q.id !== id && q.state === 'kept' && q.x != null && (k3.treeOf(k3.unpack(q.x, q.z).x, k3.unpack(q.x, q.z).z) || {}).id === treeId).length;
         const p0 = k3.spotAt(treeId, n); placeOff(); if (!p0) return;
         const p = k3.pack(p0); l.x = p.x; l.z = p.z; l.state = 'kept'; if (S.sp[id]) S.sp[id].fall = 0.6;
         const r = await rpc('stone_letter_keep', { p_id: id, p_x: p.x, p_z: p.z }).catch(() => null);

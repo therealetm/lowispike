@@ -56,7 +56,10 @@ test('carve: a lit, shaped stone with a soft edge and a shadow, not a flat recol
 
 test('the letters: a script stone at a tree opens Letters; a new letter is kept under the tree you pick, never a floor tap', () => {
   const sl = read('stone-letters.js');
-  assert.match(sl, /return k3\.spotAt\('t0', l\.id === 'mail' \? 0 : k \+ 1\)/);
+  assert.match(sl, /return k3\.mailSpot\(l\.id === 'mail' \? 0 : k \+ 1\)/);
+  /* 9 Dec 2026 ("you can kind of see that alien scripture"): the script stone stands near her, not at a far tree; pebbles in front */
+  assert.ok(K.MAIL.z > -15 && K.MAIL.z < -8 && K.MAIL.x < -1.5 && K.MAIL.x > -3.5);
+  for (let k = 1; k < 7; k++) { const p = K.mailSpot(k); assert.ok(p.z > K.MAIL.z && Math.abs(K.unpack(p.x, p.z).x - p.x) < 1e-9); }
   assert.match(sl, /mat: mail \? 'basalt' : k3\.matOf\(l\.id\)/);
   assert.match(sl, /if \(b\.id === 'mail'\) return open\(\);/);
   assert.match(sl, /if \(S\.place\) \{ const b = treeUnder\(x, y\); if \(b\) return placeAt\(b\.id\);/);

@@ -26,6 +26,10 @@
         const a = (k * 2.4) % 6.283, r = 0.65 + 0.25 * Math.floor((k - 1) / 5), s = t.side === 'left' ? 1 : -1;
         return { x: +(t.x + s * Math.abs(Math.cos(a)) * r).toFixed(2), z: +(t.z + Math.sin(a) * r).toFixed(2) };
     }
+    /* the script stone (9 Dec 2026, Emmanuel: "you can kind of see that alien scripture"): on the left bank in front of the near left
+       trunks, beside her in the portrait view of Home, not at a far tree where it was a speck; new letter stones lie in front of it */
+    const MAIL = { x: -2.3, z: -12, h: 1.9 };
+    function mailSpot(k) { k = Math.max(0, k | 0); if (!k) return { x: MAIL.x, z: MAIL.z }; const i = k - 1; return { x: +(MAIL.x + 0.5 + 0.32 * (i % 3)).toFixed(2), z: +(MAIL.z + 0.45 + 0.4 * Math.floor(i / 3)).toFixed(2) }; }
     /* the tree a spot is at (for a stone that has a place already) */
     function treeOf(x, z) { let best = null, bd = 1e9; for (const t of TREES) { const d = Math.hypot(t.x - x, t.z - z); if (d < bd) { bd = d; best = t; } } return bd < 2.5 ? best : null; }
 
@@ -155,7 +159,7 @@
     /* a mask from a 2D canvas's alpha (0..1) */
     function maskOf(img) { const d = img.data, m = new Float32Array(d.length / 4); for (let i = 0; i < m.length; i++) m[i] = d[i * 4 + 3] / 255; return m; }
 
-    const core = { TREES, TRUNKS, spotAt, treeOf, pack, unpack, MATS, MAT_IDS, matOf, seedOf, glyphs, drawScript, carve, maskOf, vnoise, fbm };
+    const core = { TREES, TRUNKS, MAIL, mailSpot, spotAt, treeOf, pack, unpack, MATS, MAT_IDS, matOf, seedOf, glyphs, drawScript, carve, maskOf, vnoise, fbm };
     if (typeof module === 'object' && module.exports) module.exports = core;
     else root.LowiStoneCarve = core;
 })(typeof window !== 'undefined' ? window : globalThis);

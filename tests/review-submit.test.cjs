@@ -20,8 +20,10 @@ test('the draft is kept on every change and cleared only after the server confir
   assert.match(js, /catch \(e\) \{ busy = false; saveDraft\(\{ failed: true \}\);/);
 });
 test('everyone who saw the broken ask and never sent is asked again; a saved review is never asked', () => {
-  assert.match(js, /KEY = 'lowi\.review\.v2', OLD = 'lowi\.review\.v1'/);
-  assert.match(js, /if \(r && r\.data\) \{ put\(\{ done: Date\.now\(\) \}\); return false; \}/);
+  /* 9 Dec 2026 (pins changed, why): the old ask is withdrawn and everyone is asked once more (Emmanuel: "delete the old review request ...
+     send out a new review request"). New state key; only a review sent since the new ask counts as done. */
+  assert.match(js, /KEY = 'lowi\.review\.v3', OLD = 'lowi\.review\.v2'/);
+  assert.match(js, /if \(r && r\.data && isNew\(r\.data\)\) \{ put\(\{ done: Date\.now\(\) \}\); return false; \}/);
   assert.match(js, /if \(hasDraft\(\) \|\| jget\(OLD\)\) return true;/);
 });
 test('big and simple: whole card is the button, big record, big send, both languages', () => {

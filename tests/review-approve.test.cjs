@@ -11,9 +11,12 @@ test('the website shows only approved reviews; a person cannot approve their own
 });
 test('Reviews is a tab next to Feedback in the owner inbox, with Approve and Hide, three languages', () => {
   const js = R('feedback.js');
-  assert.match(js, /const o = shell\('fbk-inbox', t\.inbox, tabs\('fb'\) \+/);
-  assert.match(js, /c\.rpc\('app_reviews_inbox'\)/); assert.match(js, /\{ approved: true, hidden: false \} : \{ hidden: true \}/);
-  assert.match(js, /if \(!isOwner\(\)\) return;\n        const t = T\(\), o = shell\('fbk-inbox fbk-revs'/);
+  /* 9 Dec 2026 (pins changed, why): the two tabs are one page now. The Reviews tab used to open a second shell whose click handler
+     did not know the close button, so Back did nothing there (Emmanuel: "Even the back button doesn't work"). */
+  assert.match(js, /const o = shell\('fbk-inbox', t\.inbox, '<div class="fbk-tabwrap">' \+ tabs\(TAB\) \+/);
+  assert.equal((js.match(/shell\('fbk-inbox/g) || []).length, 1, 'one inbox page, never a second shell for Reviews');
+  assert.match(js, /c\.rpc\('app_reviews_inbox'\)/); assert.match(js, /\{ approved: true, hidden: false \} : a === 'wait' \? \{ approved: false, hidden: false \} : \{ hidden: true \}/);
+  assert.match(js, /async function openInbox\(\) \{\s*const t = T\(\);\s*if \(!isOwner\(\)\) return;/);
   for (const l of ['en', 'de', 'es']) assert.match(js, new RegExp(l + ": \\{ tabFb: '"));
   assert.match(R('review-ask.js'), /once Eman has read it/);
 });

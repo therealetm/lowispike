@@ -856,22 +856,22 @@
        review for good: the row, then its voice file (feedback-core.js removeReview). Where the server does not allow the delete yet
        (supabase/proposals/app_reviews_delete_20261209.sql not run), the review is taken off the website, leaves this inbox for good,
        and the delete is finished by itself the next time the inbox opens after the SQL was run (marks in lowi.review.marks). ---------- */
-    const RV = { en: { tabFb: 'Feedback', tabRv: 'Reviews', none: 'No reviews yet.', wait: 'Waiting', live: 'On the website', rejL: 'Rejected', ok: 'Approve', hide: 'Take off the website', rej: 'Reject', toWait: 'Back to waiting', del: 'Delete',
+    const RV = { en: { tabFb: 'Feedback', tabRv: 'Reviews', none: 'No reviews yet.', wait: 'Waiting', live: 'On the website', rejL: 'Rejected', ok: 'Approve', hide: 'Take off the website', rej: 'Reject', toWait: 'Back to waiting', delRv: 'Delete',
             fail: 'That did not work. Try again.', play: 'Play voice note', pause: 'Pause', said: 'What was said', noneWait: 'No review is waiting.', noneLive: 'No review is on the website.', noneRej: 'Nothing rejected.',
             didOk: 'Approved. It is on the website now.', didRej: 'Rejected. It is not on the website. You find it under Rejected.', didHide: 'Taken off the website. You find it under Rejected.', didWait: 'It is waiting again.',
-            deleted: 'Deleted for good.', deletedFile: 'Deleted. Its voice file stays on the server until supabase/proposals/app_reviews_delete_20261209.sql was run once.',
+            rvGone: 'Deleted for good.', deletedFile: 'Deleted. Its voice file stays on the server until supabase/proposals/app_reviews_delete_20261209.sql was run once.',
             delLocal: 'Gone from your inbox and from the website. To erase it from the server too, run supabase/proposals/app_reviews_delete_20261209.sql once in the Supabase SQL editor. The app then finishes the delete by itself.',
             playFail: 'This voice note could not be played.', openFile: 'Open the file' },
-        de: { tabFb: 'Feedback', tabRv: 'Bewertungen', none: 'Noch keine Bewertungen.', wait: 'Wartet', live: 'Auf der Webseite', rejL: 'Abgelehnt', ok: 'Freigeben', hide: 'Von der Webseite nehmen', rej: 'Ablehnen', toWait: 'Zurück zu Wartet', del: 'Löschen',
+        de: { tabFb: 'Feedback', tabRv: 'Bewertungen', none: 'Noch keine Bewertungen.', wait: 'Wartet', live: 'Auf der Webseite', rejL: 'Abgelehnt', ok: 'Freigeben', hide: 'Von der Webseite nehmen', rej: 'Ablehnen', toWait: 'Zurück zu Wartet', delRv: 'Löschen',
             fail: 'Das hat nicht geklappt. Versuch es nochmal.', play: 'Sprachnachricht abspielen', pause: 'Pause', said: 'Was gesagt wurde', noneWait: 'Keine Bewertung wartet.', noneLive: 'Keine Bewertung ist auf der Webseite.', noneRej: 'Nichts abgelehnt.',
             didOk: 'Freigegeben. Sie ist jetzt auf der Webseite.', didRej: 'Abgelehnt. Sie ist nicht auf der Webseite. Du findest sie unter Abgelehnt.', didHide: 'Von der Webseite genommen. Du findest sie unter Abgelehnt.', didWait: 'Sie wartet wieder.',
-            deleted: 'Endgültig gelöscht.', deletedFile: 'Gelöscht. Die Sprachdatei bleibt auf dem Server, bis supabase/proposals/app_reviews_delete_20261209.sql einmal ausgeführt wurde.',
+            rvGone: 'Endgültig gelöscht.', deletedFile: 'Gelöscht. Die Sprachdatei bleibt auf dem Server, bis supabase/proposals/app_reviews_delete_20261209.sql einmal ausgeführt wurde.',
             delLocal: 'Weg aus deinem Postfach und von der Webseite. Damit sie auch vom Server gelöscht wird, führe supabase/proposals/app_reviews_delete_20261209.sql einmal im Supabase SQL Editor aus. Die App löscht sie dann von selbst zu Ende.',
             playFail: 'Diese Sprachnachricht ließ sich nicht abspielen.', openFile: 'Datei öffnen' },
-        es: { tabFb: 'Comentarios', tabRv: 'Reseñas', none: 'Aún no hay reseñas.', wait: 'Pendiente', live: 'En la web', rejL: 'Rechazada', ok: 'Aprobar', hide: 'Quitar de la web', rej: 'Rechazar', toWait: 'Volver a pendiente', del: 'Borrar',
+        es: { tabFb: 'Comentarios', tabRv: 'Reseñas', none: 'Aún no hay reseñas.', wait: 'Pendiente', live: 'En la web', rejL: 'Rechazada', ok: 'Aprobar', hide: 'Quitar de la web', rej: 'Rechazar', toWait: 'Volver a pendiente', delRv: 'Borrar',
             fail: 'No funcionó. Inténtalo otra vez.', play: 'Reproducir nota de voz', pause: 'Pausa', said: 'Lo que se dijo', noneWait: 'No hay reseñas pendientes.', noneLive: 'No hay reseñas en la web.', noneRej: 'Nada rechazado.',
             didOk: 'Aprobada. Ya está en la web.', didRej: 'Rechazada. No está en la web. La encuentras en Rechazada.', didHide: 'Quitada de la web. La encuentras en Rechazada.', didWait: 'Vuelve a estar pendiente.',
-            deleted: 'Borrada para siempre.', deletedFile: 'Borrada. Su archivo de voz sigue en el servidor hasta ejecutar una vez supabase/proposals/app_reviews_delete_20261209.sql.',
+            rvGone: 'Borrada para siempre.', deletedFile: 'Borrada. Su archivo de voz sigue en el servidor hasta ejecutar una vez supabase/proposals/app_reviews_delete_20261209.sql.',
             delLocal: 'Ya no está en tu buzón ni en la web. Para borrarla también del servidor, ejecuta una vez supabase/proposals/app_reviews_delete_20261209.sql en el editor SQL de Supabase. La app termina el borrado sola.',
             playFail: 'No se pudo reproducir esta nota de voz.', openFile: 'Abrir el archivo' } };
     function rv() { return RV[lang()] || RV.en; }
@@ -932,7 +932,7 @@
             (st === 'wait' ? '<button type="button" class="fbk-btn fbk-pri" data-rv="ok"' + off + '>' + esc(r.ok) + '</button><button type="button" class="fbk-btn" data-rv="hide"' + off + '>' + esc(r.rej) + '</button>' :
                 st === 'live' ? '<button type="button" class="fbk-btn" data-rv="hide"' + off + '>' + esc(r.hide) + '</button>' :
                     '<button type="button" class="fbk-btn" data-rv="wait"' + off + '>' + esc(r.toWait) + '</button>') +
-            '<button type="button" class="fbk-btn fbk-rvdel" data-rv="del"' + off + '>' + esc(r.del) + '</button></div></div>';
+            '<button type="button" class="fbk-btn fbk-rvdel" data-rv="del"' + off + '>' + esc(r.delRv) + '</button></div></div>';
     }
     function paintRv() {
         if (!OV || TAB !== 'rv') return;
@@ -960,7 +960,7 @@
             if (a === 'del') {
                 const res = await C.removeReview(c, x);
                 if (res.ok) {
-                    mark(uid, null); R.rows = R.rows.filter(y => y !== x); msg = res.file === 'kept' ? r.deletedFile : r.deleted;
+                    mark(uid, null); R.rows = R.rows.filter(y => y !== x); msg = res.file === 'kept' ? r.deletedFile : r.rvGone;
                     if (res.file === 'kept' && res.path) { const m = marks(); m._files = (Array.isArray(m._files) ? m._files : []).filter(p => p !== res.path).concat(res.path).slice(-200); setMarks(m); }
                 }
                 else if (res.why === 'denied' || res.why === 'missing') {

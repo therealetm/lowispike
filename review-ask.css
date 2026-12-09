@@ -105,3 +105,5 @@ html[data-black] .rvp-head{background:rgba(0,0,0,.92)}
 .rvp .rv-fb{margin-top:14px}
 .rvp-back:focus-visible,.rv-fb button:focus-visible{outline:2px solid #7fd4ff;outline-offset:3px}
 @media (max-height:600px){.rva-go{min-height:96px;padding:10px 14px}.rva-go .rva-stars{font-size:26px}.rva-go .rva-msg{font-size:15px}.rv-fb{padding:10px 12px}.rv-fb button{min-height:44px;margin-top:8px}}
+/* a short phone (iPhone SE): the card keeps its two answers on screen */
+@media (max-height:600px){.rva-go .rva-stars{display:none}.rv-fb small{display:none}.rva-card{padding:14px 14px 12px}.rva-top b{font-size:19px}.rva-row button{min-height:44px}}

@@ -68,3 +68,11 @@ test('her page: one column, no tabs, no old copy; garden, things, letters, look,
     const g = read('jelly-garden.js');
     assert.match(g, /const GARDEN_BUBBLE = false;/, 'no garden bubble on Home');
 });
+
+test('her talk line stays on Home: never over another screen or a full page', () => {
+    const src = read('jelly-talk.js');
+    assert.match(src, /const th = D\.getElementById\('tab-home'\); if \(th && !th\.classList\.contains\('active'\)\) return false;/);
+    assert.match(src, /if \(D\.querySelector\('\.ld-shell'\)\) return false;/);
+    const p = read('companion-portrait.js');
+    assert.match(p, /\+\+waits < 40/, 'without 3D the waiting timer stops');
+});

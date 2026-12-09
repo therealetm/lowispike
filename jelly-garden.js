@@ -580,6 +580,7 @@
             '#jgPage .jg-buy[hidden]{display:none}#jgPage .jg-buyN{margin:0 2px 8px;font-weight:700;font-size:17px}#jgPage .jg-sum{display:flex;gap:8px}#jgPage .jg-sum span{flex:1 1 0;display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:14px;background:rgba(255,255,255,.07)}' +
             '#jgPage .jg-sum small{font-size:12px;color:var(--ld-ink-2)}#jgPage .jg-sum b{display:inline-flex;align-items:center;gap:4px;font-size:20px;font-variant-numeric:tabular-nums}#jgPage .jg-sum b svg{width:17px;height:17px;color:#ffd978}' +
             '#jgPage .jg-short{margin:8px 2px 0;font-size:13px;line-height:1.35;color:#ffd9a0}#jgPage .jg-buyRow{display:flex;gap:8px;margin-top:10px}#jgPage .jg-buyRow .ld-btn{flex:1 1 0;min-height:48px}#jgPage .jg-buyRow .ld-btn--primary{flex:1.6 1 0;display:inline-flex;align-items:center;justify-content:center;gap:6px}#jgPage .jg-buyRow svg{width:18px;height:18px}' +
+            '#jgPage .jg-done{display:flex;align-items:center;gap:10px;margin:2px;font-weight:600;font-size:15px;line-height:1.35}#jgPage .jg-done svg{flex:none;width:26px;height:26px;color:#ffd978}' +
             '.jg-fx{position:fixed;left:0;top:0;z-index:2147483000;width:26px;height:26px;margin:-13px 0 0 -13px;color:#ffd978;pointer-events:none;filter:drop-shadow(0 0 8px rgba(255,210,110,.9))}.jg-fx svg{width:100%;height:100%}' +
             '@media (prefers-reduced-motion: reduce){#whHud > .jg-bub,#jgBar button{transition:none}}';
         D.head.appendChild(st);
@@ -724,6 +725,12 @@
     function paintBuy() {
         const pg = S.page; if (!pg) return; let el = pg.root.querySelector('.jg-buy');
         const item = S.sel, price = priceOf(item), bal = balance(S.st);
+        /* just bought: the bar says what you spent and what happens now, where your eyes are, for a few seconds */
+        if ((!item || !price) && S.doneMsg && performance.now() < S.doneT) {
+            if (!el) { el = D.createElement('div'); el.className = 'jg-buy'; el.setAttribute('role', 'group'); el.addEventListener('click', pageClick); pg.root.appendChild(el); }
+            el.hidden = false; pg.root.classList.add('jg-buying'); el.innerHTML = '<p class="jg-done" role="status">' + SUN + '<span>' + esc(S.doneMsg) + '</span></p>';
+            clearTimeout(S.doneTm); S.doneTm = setTimeout(() => { S.doneMsg = ''; paintBuy(); }, Math.max(0, S.doneT - performance.now()) + 20); return;
+        }
         if (!item || !price) { if (el) el.hidden = true; pg.root.classList.remove('jg-buying'); return; }
         if (!el) { el = D.createElement('div'); el.className = 'jg-buy'; el.setAttribute('role', 'group'); el.addEventListener('click', pageClick); pg.root.appendChild(el); }
         const ok = bal >= price, need = price - bal;
@@ -766,7 +773,7 @@
     function pageClick(ev) {
         const b = ev.target && ev.target.closest ? ev.target.closest('[data-jg]') : null; if (!b || b.disabled || S.anim) return; const k = b.getAttribute('data-jg'), item = b.getAttribute('data-item') || '';
         if (k === 'plant') { closePage(); setTimeout(() => setMode(true), 60); return; }
-        if (k === 'pick') { S.sel = S.sel === item ? '' : item; S.pageMsg = ''; snd('bump'); }
+        if (k === 'pick') { S.sel = S.sel === item ? '' : item; S.pageMsg = ''; S.doneMsg = ''; snd('bump'); }
         else if (k === 'unpick') { S.sel = ''; }
         else if (k === 'use') {
             const part = b.getAttribute('data-part'), name = b.getAttribute('data-name') || '';
@@ -777,14 +784,16 @@
             if (res.ok) {
                 save(); snd('note', { n: 4 }); S.sel = '';
                 S.pageMsg = a[0] === 'seed' ? t('got', { n: res.price, t: kindName(a[1]) }) : item === 'fly' ? t('gotFly', { n: res.price }) : t('gotDrop', { n: res.price, c: cname() });
-                const y0 = S.page.main.scrollTop; paintBuy();
-                spendFx(item, res.price, from, () => { if (!S.page) return; const y = S.page.main.scrollTop; paintPage(); S.page.main.scrollTop = y; if (a[0] === 'drop') goMix(a[1]); });
-                void y0; return;
+                const msg = S.pageMsg;
+                spendFx(item, res.price, from, () => { if (!S.page) return; S.doneMsg = msg; S.doneT = performance.now() + 4500; const y = S.page.main.scrollTop; paintPage(); S.page.main.scrollTop = y; if (a[0] === 'drop') goMix(a[1]); });
+                return;
             }
             else if (res.why === 'beams') S.pageMsg = res.need === 1 ? t('need1') : t('need', { n: res.need });
             else if (res.why === 'have' && item === 'fly') S.pageMsg = t('flyFull');
         }
         const y = S.page.main.scrollTop; paintPage(); S.page.main.scrollTop = y;
+        /* the thing you picked stays in full view above the checkout bar (a long German line must not hide under it) */
+        if (k === 'pick' && S.sel) try { const it = S.page.main.querySelector('[data-item="' + S.sel + '"]'), bar = S.page.root.querySelector('.jg-buy'); if (it && bar) { const over = it.getBoundingClientRect().bottom + 12 - bar.getBoundingClientRect().top; if (over > 0) S.page.main.scrollBy({ top: over, behavior: W.matchMedia && W.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } } catch (e) { }
     }
     function openPage() {
         if (S.page) return true; if (S.mode) setMode(false);

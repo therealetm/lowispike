@@ -22,22 +22,22 @@
     const TX = {
         en: { title: 'Letters', hero: 'Letters on stone', heroS: 'People write to {c}. Each letter travels as a stone and stays in your cave.', link: 'Your letter link', linkS: 'Put it in your bio. Anyone can write to {c} there, even without an account.', copy: 'Copy link', copied: 'Link copied.', share: 'Share', open: 'Anyone with the link can write', openS: 'You decide which stones stay in your cave.',
             fresh: 'New stones', freshS: 'Tap one to read it.', cave: 'In your cave', way: 'On the way', none: 'No letters yet. Share your link, or write to someone from their Community card.', noneWay: 'You have no letters on the way.', to: 'To {n}', from: 'From {n}', anon: 'From someone without a name', viaWeb: 'from your letter link', arrives: 'Arrives {t}', faster: 'Faster', fasterSun: 'One speed faster · 5 sunbeams', fasterCr: 'In 1 hour · 3 credits', credits: 'You have {n} credits.', buy: 'Buy credits', packs: 'Credits for faster stones and AI pictures', pack: '{c} credits · {p}', payOff: 'Buying is not open yet.',
-            signin: 'Sign in to send and get letters.', off: 'Letters open soon. Try again later.', mailStone: 'Your letters: open the Letters page',
-            keep: 'Keep it in my cave', keepS: 'Then tap the ground where it should lie.', move: 'Move it', notNow: 'Not now', hide: 'Take it out of my cave', block: 'Block {n}', blockAnon: 'Block this writer', report: 'Report', reported: 'Thank you. The stone is gone and the writer is blocked.', blocked: 'Blocked. Their stones are gone.', hidden: 'Hidden.', kept: 'It is in your cave now.',
-            place: 'Tap the ground where the stone should lie.', placeSky: 'Only on the ground.', done: 'Done', cancel: 'Cancel', back: 'Back',
-            write: 'A letter to {n}', writeS: 'Your words become a handwritten stone. {c} carries it to {n}: it arrives in {s}.', ph: 'Write to {n}…', send: 'Send the stone', sending: 'Sending…', sent: 'Your stone is on its way to {n}.', sentAt: 'It arrives {t}.', count: '{n} of {m}', btn: 'Letter stone', btnA: 'Write a letter stone to {n}', newStone: 'A letter stone arrived in your cave.', stoneA: 'Letter stone from {n}. Tap to read.', me: 'you' },
+            signin: 'Sign in to send and get letters.', off: 'Letters open soon. Try again later.', mailStone: 'The script stone: open your letters',
+            keep: 'Keep it in my cave', keepS: 'Then pick the tree it should lie under.', move: 'Move it', notNow: 'Not now', hide: 'Take it out of my cave', block: 'Block {n}', blockAnon: 'Block this writer', report: 'Report', reported: 'Thank you. The stone is gone and the writer is blocked.', blocked: 'Blocked. Their stones are gone.', hidden: 'Hidden.', kept: 'It is in your cave now.',
+            place: 'Pick a tree: tap a glowing ring at its root. Swipe to look around.', placeSky: 'Tap one of the glowing rings at a tree.', done: 'Done', cancel: 'Cancel', back: 'Back',
+            write: 'A letter to {n}', writeS: 'Your words become a handwritten stone. {c} carries it to {n}: it arrives in {s}.', ph: 'Write to {n}…', send: 'Send the stone', sending: 'Sending…', sent: 'Your stone is on its way to {n}.', sentAt: 'It arrives {t}.', count: '{n} of {m}', btn: 'Letter stone', btnA: 'Write a letter stone to {n}', newStone: 'A letter stone arrived in your cave.', stoneA: 'Letter stone from {n}. Tap to read.', treeA: 'Tree {n}: put the stone here', me: 'you' },
         de: { title: 'Briefe', hero: 'Briefe auf Stein', heroS: 'Menschen schreiben {c}. Jeder Brief reist als Stein und bleibt in deiner Höhle.', link: 'Dein Brief-Link', linkS: 'Pack ihn in deine Bio. Dort kann jede Person {c} schreiben, auch ohne Konto.', copy: 'Link kopieren', copied: 'Link kopiert.', share: 'Teilen', open: 'Alle mit dem Link dürfen schreiben', openS: 'Du entscheidest, welche Steine in deiner Höhle bleiben.',
             fresh: 'Neue Steine', freshS: 'Tippe einen an, um ihn zu lesen.', cave: 'In deiner Höhle', way: 'Unterwegs', none: 'Noch keine Briefe. Teile deinen Link oder schreib jemandem über seine Community-Karte.', noneWay: 'Du hast keine Briefe unterwegs.', to: 'An {n}', from: 'Von {n}', anon: 'Von jemandem ohne Namen', viaWeb: 'über deinen Brief-Link', arrives: 'Kommt {t} an', faster: 'Schneller', fasterSun: 'Eine Stufe schneller · 5 Sonnenstrahlen', fasterCr: 'In 1 Stunde · 3 Credits', credits: 'Du hast {n} Credits.', buy: 'Credits kaufen', packs: 'Credits für schnellere Steine und KI-Bilder', pack: '{c} Credits · {p}', payOff: 'Kaufen ist noch nicht offen.',
-            signin: 'Melde dich an, um Briefe zu senden und zu bekommen.', off: 'Briefe öffnen bald. Versuch es später.', mailStone: 'Deine Briefe: die Briefseite öffnen',
-            keep: 'In meiner Höhle behalten', keepS: 'Dann tippe auf den Boden, wo er liegen soll.', move: 'Umlegen', notNow: 'Jetzt nicht', hide: 'Aus meiner Höhle nehmen', block: '{n} blockieren', blockAnon: 'Diese Person blockieren', report: 'Melden', reported: 'Danke. Der Stein ist weg und die Person ist blockiert.', blocked: 'Blockiert. Ihre Steine sind weg.', hidden: 'Versteckt.', kept: 'Er liegt jetzt in deiner Höhle.',
-            place: 'Tippe auf den Boden, wo der Stein liegen soll.', placeSky: 'Nur auf den Boden.', done: 'Fertig', cancel: 'Abbrechen', back: 'Zurück',
-            write: 'Ein Brief an {n}', writeS: 'Deine Worte werden ein handgeschriebener Stein. {c} bringt ihn zu {n}: er kommt in {s} an.', ph: 'Schreib {n}…', send: 'Stein senden', sending: 'Wird gesendet…', sent: 'Dein Stein ist unterwegs zu {n}.', sentAt: 'Er kommt {t} an.', count: '{n} von {m}', btn: 'Brief-Stein', btnA: '{n} einen Brief-Stein schreiben', newStone: 'Ein Brief-Stein ist in deiner Höhle angekommen.', stoneA: 'Brief-Stein von {n}. Tippen zum Lesen.', me: 'dir' },
+            signin: 'Melde dich an, um Briefe zu senden und zu bekommen.', off: 'Briefe öffnen bald. Versuch es später.', mailStone: 'Der Schriftstein: deine Briefe öffnen',
+            keep: 'In meiner Höhle behalten', keepS: 'Dann such dir den Baum aus, unter dem er liegen soll.', move: 'Umlegen', notNow: 'Jetzt nicht', hide: 'Aus meiner Höhle nehmen', block: '{n} blockieren', blockAnon: 'Diese Person blockieren', report: 'Melden', reported: 'Danke. Der Stein ist weg und die Person ist blockiert.', blocked: 'Blockiert. Ihre Steine sind weg.', hidden: 'Versteckt.', kept: 'Er liegt jetzt in deiner Höhle.',
+            place: 'Such dir einen Baum aus: tippe auf einen leuchtenden Ring an seiner Wurzel. Wisch, um dich umzusehen.', placeSky: 'Tippe auf einen der leuchtenden Ringe an einem Baum.', done: 'Fertig', cancel: 'Abbrechen', back: 'Zurück',
+            write: 'Ein Brief an {n}', writeS: 'Deine Worte werden ein handgeschriebener Stein. {c} bringt ihn zu {n}: er kommt in {s} an.', ph: 'Schreib {n}…', send: 'Stein senden', sending: 'Wird gesendet…', sent: 'Dein Stein ist unterwegs zu {n}.', sentAt: 'Er kommt {t} an.', count: '{n} von {m}', btn: 'Brief-Stein', btnA: '{n} einen Brief-Stein schreiben', newStone: 'Ein Brief-Stein ist in deiner Höhle angekommen.', stoneA: 'Brief-Stein von {n}. Tippen zum Lesen.', treeA: 'Baum {n}: den Stein hierhin legen', me: 'dir' },
         es: { title: 'Cartas', hero: 'Cartas en piedra', heroS: 'La gente le escribe a {c}. Cada carta viaja como una piedra y se queda en tu cueva.', link: 'Tu enlace de cartas', linkS: 'Ponlo en tu bio. Allí cualquiera puede escribirle a {c}, incluso sin cuenta.', copy: 'Copiar enlace', copied: 'Enlace copiado.', share: 'Compartir', open: 'Cualquiera con el enlace puede escribir', openS: 'Tú decides qué piedras se quedan en tu cueva.',
             fresh: 'Piedras nuevas', freshS: 'Toca una para leerla.', cave: 'En tu cueva', way: 'En camino', none: 'Aún no hay cartas. Comparte tu enlace o escríbele a alguien desde su tarjeta de la comunidad.', noneWay: 'No tienes cartas en camino.', to: 'Para {n}', from: 'De {n}', anon: 'De alguien sin nombre', viaWeb: 'por tu enlace de cartas', arrives: 'Llega {t}', faster: 'Más rápido', fasterSun: 'Un nivel más rápido · 5 rayos de sol', fasterCr: 'En 1 hora · 3 créditos', credits: 'Tienes {n} créditos.', buy: 'Comprar créditos', packs: 'Créditos para piedras más rápidas e imágenes con IA', pack: '{c} créditos · {p}', payOff: 'La compra aún no está abierta.',
-            signin: 'Inicia sesión para enviar y recibir cartas.', off: 'Las cartas abren pronto. Inténtalo más tarde.', mailStone: 'Tus cartas: abrir la página de cartas',
-            keep: 'Guardarla en mi cueva', keepS: 'Luego toca el suelo donde debe quedarse.', move: 'Moverla', notNow: 'Ahora no', hide: 'Sacarla de mi cueva', block: 'Bloquear a {n}', blockAnon: 'Bloquear a esta persona', report: 'Denunciar', reported: 'Gracias. La piedra ya no está y la persona está bloqueada.', blocked: 'Bloqueado. Sus piedras ya no están.', hidden: 'Oculta.', kept: 'Ya está en tu cueva.',
-            place: 'Toca el suelo donde debe quedarse la piedra.', placeSky: 'Solo en el suelo.', done: 'Listo', cancel: 'Cancelar', back: 'Atrás',
-            write: 'Una carta para {n}', writeS: 'Tus palabras se vuelven una piedra escrita a mano. {c} la lleva a {n}: llega en {s}.', ph: 'Escríbele a {n}…', send: 'Enviar la piedra', sending: 'Enviando…', sent: 'Tu piedra va de camino a {n}.', sentAt: 'Llega {t}.', count: '{n} de {m}', btn: 'Carta en piedra', btnA: 'Escribirle una carta en piedra a {n}', newStone: 'Una carta en piedra llegó a tu cueva.', stoneA: 'Carta en piedra de {n}. Toca para leer.', me: 'ti' }
+            signin: 'Inicia sesión para enviar y recibir cartas.', off: 'Las cartas abren pronto. Inténtalo más tarde.', mailStone: 'La piedra escrita: abrir tus cartas',
+            keep: 'Guardarla en mi cueva', keepS: 'Luego elige el árbol bajo el que debe quedarse.', move: 'Moverla', notNow: 'Ahora no', hide: 'Sacarla de mi cueva', block: 'Bloquear a {n}', blockAnon: 'Bloquear a esta persona', report: 'Denunciar', reported: 'Gracias. La piedra ya no está y la persona está bloqueada.', blocked: 'Bloqueado. Sus piedras ya no están.', hidden: 'Oculta.', kept: 'Ya está en tu cueva.',
+            place: 'Elige un árbol: toca un anillo de luz en su raíz. Desliza para mirar alrededor.', placeSky: 'Toca uno de los anillos de luz junto a un árbol.', done: 'Listo', cancel: 'Cancelar', back: 'Atrás',
+            write: 'Una carta para {n}', writeS: 'Tus palabras se vuelven una piedra escrita a mano. {c} la lleva a {n}: llega en {s}.', ph: 'Escríbele a {n}…', send: 'Enviar la piedra', sending: 'Enviando…', sent: 'Tu piedra va de camino a {n}.', sentAt: 'Llega {t}.', count: '{n} de {m}', btn: 'Carta en piedra', btnA: 'Escribirle una carta en piedra a {n}', newStone: 'Una carta en piedra llegó a tu cueva.', stoneA: 'Carta en piedra de {n}. Toca para leer.', treeA: 'Árbol {n}: poner la piedra aquí', me: 'ti' }
     };
     const t = (k, o) => C.fill(TX[lang()][k] != null ? TX[lang()][k] : TX.en[k], o);
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -133,6 +133,7 @@
             '.sl-sw[aria-checked="true"] i{background:#4cd9a0}.sl-sw[aria-checked="true"] i::after{transform:translateX(20px)}.sl-sw span{flex:1 1 auto;display:flex;flex-direction:column}.sl-sw small{color:var(--ld-ink-2,#c9d0e6);font-size:13px}' +
             '.sl-acts{display:flex;flex-direction:column;gap:8px}.sl-quiet{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:6px}.sl-quiet button{background:none;border:0;color:var(--ld-ink-2,#c9d0e6);font:inherit;font-size:14px;text-decoration:underline;min-height:44px;padding:0 10px;cursor:pointer}' +
             '#slBar{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);transform:translateX(-50%);z-index:60;width:min(430px,calc(100vw - 20px));box-sizing:border-box;padding:12px;border-radius:24px;color:#f2f5ff;font:600 15px/1.3 -apple-system,system-ui,sans-serif;background:rgba(20,32,70,.55);-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);border:1px solid rgba(255,255,255,.26);box-shadow:0 10px 34px rgba(0,6,30,.45)}' +
+            '.sl-tree{position:fixed;transform:translate(-50%,-50%) scaleY(.45);border:0;padding:0;background:none;border-radius:50%;cursor:pointer;-webkit-tap-highlight-color:transparent}.sl-tree i{position:absolute;inset:0;border-radius:50%;border:3px solid rgba(160,240,255,.95);box-shadow:0 0 22px rgba(140,230,255,.85),inset 0 0 14px rgba(140,230,255,.6);animation:slTree 1.8s ease-in-out infinite}@keyframes slTree{50%{transform:scale(1.15);opacity:.65}}@media (prefers-reduced-motion: reduce){.sl-tree i{animation:none}}' +
             '#slBar[hidden]{display:none}#slBar p{margin:0 4px 10px;text-align:center}#slBar button{width:100%;font:inherit;color:#06122e;border:0;border-radius:16px;min-height:48px;background:linear-gradient(135deg,#8fe7ff,#5aa1fb);font-weight:700;cursor:pointer}' +
             '@media (prefers-reduced-motion: reduce){.sl-sw i,.sl-sw i::after{transition:none}}';
         D.head.appendChild(st);
@@ -278,35 +279,39 @@
     /* ---------- in her cave: the stones lie on the ground ---------- */
     const J = () => W.LowiJellyHome, G = () => W.LowiJellyGarden, HS = () => W.LowiHomeStream;
     const view = () => { try { const h = HS(), v = h && h.view && (!h.wants || h.wants()) ? h.view() : null; return v && isFinite(v.yaw) && v.tanY > 0 ? v : null; } catch (e) { return null; } };
-    /* where a stone lies: its own spot (kept ones); else, the first time it is seen, a place on the ground in the lower part of the
-       picture (new ones side by side, the mail stone on the right), remembered on this phone so it stays put while the view turns */
-    let spots = {}; try { spots = JSON.parse(LS.get('lowi.stones.spots') || '{}') || {}; } catch (e) { spots = {}; }
-    function spotOf(l, k, v) {
-        if (l.x != null && l.z != null) return { x: +l.x, z: +l.z };
-        if (spots[l.id]) return spots[l.id];
-        const g = G(), at = l.id === 'mail' ? [0.58, -0.52] : [-0.42 + (k % 4) * 0.28, -0.62 + Math.floor(k / 4) * 0.12];
-        const p = g && g.ground ? g.ground(at[0], at[1], v) || g.ground(at[0] * 0.5, -0.3, v) : null; if (!p) return null;
-        spots[l.id] = { x: p.x, z: p.z }; LS.set('lowi.stones.spots', JSON.stringify(spots)); return spots[l.id];
+    /* 9 Dec 2026 (Emmanuel: "a mail stone ... doesn't look like it belongs to the world ... a scripture looking like stone ... next to
+       the trees"): the Letters stone is a standing stone carved with an alien script at the root of the far left trunk (stone-carve.js
+       TREES t0), modelled and lit like his home; a tap on it opens the Letters page. A letter stone is a lying pebble of one of his
+       world's materials with its words carved in; a new one lies by the script stone until you keep it, then it lies under the tree
+       you pick (placeMode: glowing rings at the roots, no floor tap). Kept stones keep their place (the server's x, z). */
+    const K = () => W.LowiStoneCarve || null;
+    const MAIL_H = 3.0, LETTER_H = 0.75;
+    function spotOf(l, k) {
+        const k3 = K(); if (!k3) return null;
+        if (l.x != null && l.z != null) return k3.unpack(l.x, l.z);
+        return k3.spotAt('t0', l.id === 'mail' ? 0 : k + 1);
     }
-    function texCanvas(l) {
-        const cv = D.createElement('canvas'); cv.width = 256; cv.height = 220; const x = cv.getContext('2d'), c = comp();
-        const pts = C.outline(l.id).map(p => [14 + p[0] * 228, 14 + p[1] * 170]), n = pts.length, mid = i => [(pts[i % n][0] + pts[(i + 1) % n][0]) / 2, (pts[i % n][1] + pts[(i + 1) % n][1]) / 2];
-        const path = () => { x.beginPath(); const m0 = mid(0); x.moveTo(m0[0], m0[1]); for (let i = 1; i <= n; i++) { const p = pts[i % n], m = mid(i); x.quadraticCurveTo(p[0], p[1], m[0], m[1]); } x.closePath(); };
-        const sh = x.createRadialGradient(128, 196, 4, 128, 196, 118); sh.addColorStop(0, 'rgba(0,0,20,.45)'); sh.addColorStop(1, 'rgba(0,0,20,0)'); x.fillStyle = sh; x.fillRect(0, 170, 256, 50);
-        path(); const g = x.createRadialGradient(96, 60, 10, 128, 100, 150); g.addColorStop(0, '#9aa0bd'); g.addColorStop(0.55, '#5d6282'); g.addColorStop(1, '#2c2f4e'); x.fillStyle = g; x.fill();
-        x.save(); path(); x.clip(); const rim = x.createRadialGradient(128, 100, 70, 128, 100, 140); rim.addColorStop(0, c.a + '00'); rim.addColorStop(1, c.a + 'aa'); x.fillStyle = rim; x.fillRect(0, 0, 256, 220);
-        const hi = x.createLinearGradient(0, 14, 0, 110); hi.addColorStop(0, 'rgba(255,255,255,.3)'); hi.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = hi; x.fillRect(0, 0, 256, 120);
-        x.fillStyle = 'rgba(240,244,255,.92)'; x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowOffsetY = 1.5; x.textAlign = 'center'; x.textBaseline = 'middle';
-        if (l.id === 'mail') { x.strokeStyle = 'rgba(240,244,255,.92)'; x.lineWidth = 7; x.lineJoin = 'round'; x.strokeRect(78, 62, 100, 70); x.beginPath(); x.moveTo(78, 66); x.lineTo(128, 104); x.lineTo(178, 66); x.stroke(); }
-        else { const ls = C.lines(l.body, 17, 4); const fs = ls.length > 3 ? 24 : 28; x.font = '600 ' + fs + 'px LowiHand, Caveat, cursive'; x.rotate(-0.03); ls.forEach((s, i) => x.fillText(s, 132, 100 + (i - (ls.length - 1) / 2) * fs * 1.05)); }
-        x.restore(); path(); x.lineWidth = 3; x.strokeStyle = c.b + 'aa'; x.stroke();
-        return cv;
+    /* the picture of a stone (drawn once per stone and look; the same canvas serves her cave and the ride) */
+    const CV = {};
+    function stoneCanvas(l) {
+        const k3 = K(); if (!k3) return null;
+        const mail = l.id === 'mail', glow = mail ? 0.85 : l.state === 'new' ? 1 : 0.55, key = l.id + ':' + (mail ? me() : l.body) + ':' + glow;
+        if (CV[l.id] && CV[l.id].key === key) return CV[l.id].cv;
+        const w = mail ? 150 : 200, h = mail ? 220 : 130, cv = D.createElement('canvas'); cv.width = w; cv.height = h;
+        const m = D.createElement('canvas'); m.width = w; m.height = h; const x = m.getContext('2d');
+        if (mail) k3.drawScript(x, k3.seedOf(me() || 'lowi'), w * 0.31, h * 0.2, w * 0.38, h * 0.6, 2, 5, 2.4);
+        else { const ls = C.lines(l.body, 17, 3); const fs = ls.length > 2 ? 15 : 17; x.font = '600 ' + fs + 'px LowiHand, Caveat, cursive'; x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; ls.forEach((s2, i) => x.fillText(s2, w / 2, h * 0.47 + (i - (ls.length - 1) / 2) * fs * 1.05)); }
+        const cut = k3.maskOf(x.getImageData(0, 0, w, h)), b = D.createElement('canvas'); b.width = w; b.height = h; const y = b.getContext('2d');
+        try { y.filter = 'blur(3px)'; } catch (e) { } y.drawImage(m, 0, 0); const soft = k3.maskOf(y.getImageData(0, 0, w, h));
+        const px = k3.carve({ w, h, shape: mail ? 'tall' : 'flat', seed: k3.seedOf(l.id), mat: mail ? 'basalt' : k3.matOf(l.id), cut, soft, glow });
+        cv.getContext('2d').putImageData(new ImageData(px, w, h), 0, 0);
+        CV[l.id] = { key, cv }; return cv;
     }
     function sprite(l) {
         const a = W.LowiWorld3D, T3 = a.THREE, mat = new T3.SpriteMaterial({ transparent: true, depthWrite: false, depthTest: false, fog: false, opacity: 0 }), sp = new T3.Sprite(mat);
-        sp.name = 'aq-stone'; sp.userData.lwKeep = true; sp.userData.calmKeep = true; sp.renderOrder = 69; sp.frustumCulled = false; sp.visible = false; sp.center.set(0.5, 0.08); a.scene.add(sp);
-        const tx = new T3.CanvasTexture(texCanvas(l)); if (T3.SRGBColorSpace && 'colorSpace' in tx) tx.colorSpace = T3.SRGBColorSpace; mat.map = tx;
-        return { sp, mat, tx, fall: S.seen['f:' + l.id] ? 0 : 1, key: l.body };
+        sp.name = 'aq-stone'; sp.userData.lwKeep = true; sp.userData.calmKeep = true; sp.renderOrder = 69; sp.frustumCulled = false; sp.visible = false; sp.center.set(0.5, l.id === 'mail' ? 0.08 : 0.2); a.scene.add(sp);
+        const cv = stoneCanvas(l), tx = new T3.CanvasTexture(cv); if (T3.SRGBColorSpace && 'colorSpace' in tx) tx.colorSpace = T3.SRGBColorSpace; mat.map = tx;
+        return { sp, mat, tx, asp: cv.width / cv.height, fall: S.seen['f:' + l.id] ? 0 : 1, key: CV[l.id].key };
     }
     function dropSp(o) { try { o.sp.parent && o.sp.parent.remove(o.sp); o.mat.dispose(); o.tx.dispose(); } catch (e) { } }
     function put(o, nx, ny, sw, sh) {
@@ -314,55 +319,69 @@
         o.sp.position.set(d * (nx + m[8]) / m[0], d * (ny + m[9]) / m[5], -d).applyMatrix4(cam.matrixWorld);
         const hh = d / m[5]; o.sp.scale.set(sw * hh, sh * hh, 1);
     }
-    function hideAll() { for (const id of Object.keys(S.sp)) { const o = S.sp[id]; o.sp.visible = false; o.mat.opacity = 0; } S.boxes = []; }
+    function hideAll() { for (const id of Object.keys(S.sp)) { const o = S.sp[id]; o.sp.visible = false; o.mat.opacity = 0; } S.boxes = []; S.trees = []; }
+    function stonesNow() { if (!me() || S.off || !K()) return []; return S.inbox.filter(l => l.state === 'new' || l.state === 'kept').concat([{ id: 'mail', body: '' }]); }
     function draw(dt, e) {
         const a = W.LowiWorld3D, g = G(); if (!a || !a.THREE || !a.scene || !a.camera || !g || !g.project) { hideAll(); return; }
         const v = view(); if (!v) { hideAll(); return; }
-        const r = e.vw.r, dim = e.holo ? 0.22 : 1, live = {}, list = me() && !S.off ? S.inbox.filter(l => l.state === 'new' || l.state === 'kept') : [];
-        const all = list.concat(me() && !S.off ? [{ id: 'mail', body: '' }] : []);
+        const r = e.vw.r, dim = e.holo ? 0.22 : 1, live = {}, all = stonesNow();
         S.boxes.length = 0; let free = 0;
         all.forEach((l, i) => {
-            live[l.id] = 1; let o = S.sp[l.id]; if (!o) { o = S.sp[l.id] = sprite(l); if (l.id === 'mail') o.fall = 0; }
-            const p = spotOf(l, l.x == null && l.id !== 'mail' ? free++ : 0, v), q = p && g.project(p.x, 0, p.z, v), size = l.id === 'mail' ? 0.34 : 0.46;
+            live[l.id] = 1; let o = S.sp[l.id];
+            if (o && stoneCanvas(l) && o.key !== CV[l.id].key) { dropSp(o); delete S.sp[l.id]; o = null; }   /* a letter you kept glows less */
+            if (!o) { o = S.sp[l.id] = sprite(l); if (l.id === 'mail') o.fall = 0; }
+            const p = spotOf(l, l.x == null && l.id !== 'mail' ? free++ : 0), q = p && g.project(p.x, 0, p.z, v), size = l.id === 'mail' ? MAIL_H : LETTER_H;
             if (o.fall > 0) { o.fall = Math.max(0, o.fall - dt / 1.4); if (o.fall === 0) { S.seen['f:' + l.id] = 1; LS.set('lowi.stones.seen', JSON.stringify(S.seen)); try { W.LowiJellyVoice && W.LowiJellyVoice.play('drop', {}); } catch (z) { } } }
-            const side = q ? size / (q.f * v.tanY) : 0, inside = !!q && Math.abs(q.nx) < 1 + side && q.ny < 1.05 && q.ny + side > -1.05;
+            const side = q ? size / (q.f * v.tanY) : 0, inside = !!q && Math.abs(q.nx) < 1 + side * o.asp && q.ny < 1.05 && q.ny + side > -1.05;
             o.mat.opacity += ((inside ? dim : 0) - o.mat.opacity) * Math.min(1, dt * 6);
             const vis = inside && o.mat.opacity > 0.02; if (o.sp.visible !== vis) o.sp.visible = vis; if (!vis) return;
-            const lift = o.fall * o.fall * 1.6, pulse = l.state === 'new' ? 1 + 0.05 * Math.sin(S.now * 3 + i) : 1;
-            put(o, q.nx, q.ny + lift, side * pulse, side * 0.86 * pulse);
-            o.mat.rotation = l.state === 'new' ? Math.sin(S.now * 2 + i) * 0.04 : 0;
-            const px = side * r.height / 2;
-            S.boxes.push({ id: l.id, x: r.left + (q.nx + 1) / 2 * r.width, y: r.top + (1 - q.ny - lift) / 2 * r.height, w: px, h: px * 0.86, f: q.f });
+            const lift = o.fall * o.fall * 1.6 * Math.max(1, side * 3), pulse = l.state === 'new' ? 1 + 0.04 * Math.sin(S.now * 3 + i) : 1;
+            put(o, q.nx, q.ny + lift, side * o.asp * pulse, side * pulse);
+            o.mat.rotation = 0;
+            const px = side * r.height / 2, foot = l.id === 'mail' ? 0.08 : 0.2;
+            S.boxes.push({ id: l.id, x: r.left + (q.nx + 1) / 2 * r.width, y: r.top + (1 - q.ny - lift) / 2 * r.height + px * foot, w: Math.max(44, px * o.asp * 0.8), h: Math.max(44, px * 0.95), f: q.f });
         });
         for (const id of Object.keys(S.sp)) if (!live[id]) { dropSp(S.sp[id]); delete S.sp[id]; }
+        /* picking a tree: a ring of light at each root in view */
+        S.trees = [];
+        if (S.place && K()) for (const tr of K().TREES) { const q = g.project(tr.x, 0, tr.z, v); if (!q || Math.abs(q.nx) > 1.02 || Math.abs(q.ny) > 1.02) continue; S.trees.push({ id: tr.id, x: r.left + (q.nx + 1) / 2 * r.width, y: r.top + (1 - q.ny) / 2 * r.height, w: Math.max(52, 1.6 / (q.f * v.tanY) * r.height / 2), f: q.f }); }
         labels();
     }
-    /* each stone in view is a real button for screen readers and keyboards (the world itself is a picture) */
+    /* each stone in view is a real button for screen readers and keyboards (the world itself is a picture); so is each tree's ring
+       while you pick one (those are seen and tapped) */
     function labels() {
-        let host = D.getElementById('slMarks'); if (!host) { host = D.createElement('div'); host.id = 'slMarks'; host.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;z-index:2'; D.body.appendChild(host); }
-        const html = S.boxes.map(b => { const l = b.id === 'mail' ? null : letter(b.id); return '<button type="button" data-slm="' + esc(b.id) + '" aria-label="' + esc(l ? t('stoneA', { n: l.from_name || '…' }) : t('mailStone')) + '" style="position:fixed;left:' + Math.round(b.x - b.w / 2) + 'px;top:' + Math.round(b.y - b.h) + 'px;width:' + Math.round(b.w) + 'px;height:' + Math.round(b.h) + 'px;opacity:0;pointer-events:none;border:0;padding:0;background:none"></button>'; }).join('');
-        const key = S.boxes.map(b => b.id + ':' + Math.round(b.x / 8) + ':' + Math.round(b.y / 8)).join('|'); if (host._k !== key) { host._k = key; host.innerHTML = html; }
+        let host = D.getElementById('slMarks'); if (!host) { css(); host = D.createElement('div'); host.id = 'slMarks'; host.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;z-index:61'; D.body.appendChild(host); }
+        const html = S.boxes.map(b => { const l = b.id === 'mail' ? null : letter(b.id); return '<button type="button" data-slm="' + esc(b.id) + '" aria-label="' + esc(l ? t('stoneA', { n: l.from_name || '…' }) : t('mailStone')) + '" style="position:fixed;left:' + Math.round(b.x - b.w / 2) + 'px;top:' + Math.round(b.y - b.h) + 'px;width:' + Math.round(b.w) + 'px;height:' + Math.round(b.h) + 'px;opacity:0;pointer-events:none;border:0;padding:0;background:none"></button>'; }).join('') +
+            S.trees.map((b, i) => '<button type="button" class="sl-tree" data-slt="' + esc(b.id) + '" aria-label="' + esc(t('treeA', { n: i + 1 })) + '" style="left:' + Math.round(b.x) + 'px;top:' + Math.round(b.y) + 'px;width:' + Math.round(b.w) + 'px;height:' + Math.round(b.w) + 'px"><i></i></button>').join('');
+        const key = S.boxes.map(b => b.id + ':' + Math.round(b.x / 8) + ':' + Math.round(b.y / 8)).join('|') + '#' + S.trees.map(b => b.id + ':' + Math.round(b.x / 4) + ':' + Math.round(b.y / 4)).join('|'); if (host._k !== key) { host._k = key; host.innerHTML = html; }
     }
-    function stoneUnder(x, y) { let best = null; for (const b of S.boxes) if (Math.abs(x - b.x) <= Math.max(22, b.w / 2) && y <= b.y + 10 && y >= b.y - Math.max(30, b.h)) { if (!best || b.f < best.f) best = b; } return best; }
+    function stoneUnder(x, y) { let best = null; for (const b of S.boxes) if (Math.abs(x - b.x) <= b.w / 2 && y <= b.y + 10 && y >= b.y - b.h) { if (!best || b.f < best.f) best = b; } return best; }
+    function treeUnder(x, y) { let best = null, bd = 1e9; for (const b of S.trees) { const d = Math.hypot(x - b.x, (y - b.y) * 1.6); if (d < Math.max(40, b.w * 0.7) && d < bd) { bd = d; best = b; } } return best; }
     function placeMode(id) {
         const j = J(); try { j && j.holo && j.holo(false); } catch (e) { }
         S.place = id; let bar = D.getElementById('slBar');
         if (!bar) { css(); bar = D.createElement('div'); bar.id = 'slBar'; bar.setAttribute('role', 'group'); bar.setAttribute('data-noi18n', ''); D.body.appendChild(bar); bar.addEventListener('click', ev => { if (ev.target.closest('[data-slb]')) placeOff(); }); }
         bar.innerHTML = '<p aria-live="polite">' + esc(t('place')) + '</p><button type="button" data-slb="x">' + esc(t('cancel')) + '</button>'; bar.hidden = false; H.classList.add('sl-place');
     }
-    function placeOff() { S.place = ''; const bar = D.getElementById('slBar'); if (bar) bar.hidden = true; H.classList.remove('sl-place'); }
-    async function tap(x, y, vw) {
-        if (S.place) {
-            const v = view(), g = G(), p = v && g && g.ground ? g.ground((x - vw.r.left) / vw.r.width * 2 - 1, 1 - (y - vw.r.top) / vw.r.height * 2, v) : null;
-            if (!p) { const bar = D.getElementById('slBar'); if (bar) bar.querySelector('p').textContent = t('placeSky'); return; }
-            const id = S.place, l = letter(id); placeOff();
-            if (l) { l.x = p.x; l.z = p.z; l.state = 'kept'; }
-            const r = await rpc('stone_letter_keep', { p_id: id, p_x: p.x, p_z: p.z }).catch(() => null);
-            try { W.LowiJellyVoice && W.LowiJellyVoice.play('drop', {}); } catch (e) { } if (r !== true) toast(C.errText('fail', lang())); return;
-        }
+    function placeOff() { S.place = ''; S.trees = []; const bar = D.getElementById('slBar'); if (bar) bar.hidden = true; H.classList.remove('sl-place'); labels(); }
+    /* the stone goes under the tree you picked, beside the stones already there */
+    async function placeAt(treeId) {
+        const id = S.place, l = letter(id), k3 = K(); if (!l || !k3) { placeOff(); return; }
+        const n = S.inbox.filter(q => q.id !== id && q.state === 'kept' && q.x != null && (k3.treeOf(k3.unpack(q.x, q.z).x, k3.unpack(q.x, q.z).z) || {}).id === treeId).length + (treeId === 't0' ? 1 : 0);
+        const p0 = k3.spotAt(treeId, n); placeOff(); if (!p0) return;
+        const p = k3.pack(p0); l.x = p.x; l.z = p.z; l.state = 'kept'; if (S.sp[id]) S.sp[id].fall = 0.6;
+        const r = await rpc('stone_letter_keep', { p_id: id, p_x: p.x, p_z: p.z }).catch(() => null);
+        try { W.LowiJellyVoice && W.LowiJellyVoice.play('drop', {}); } catch (e) { } if (r !== true) toast(C.errText('fail', lang()));
+    }
+    async function tap(x, y) {
+        if (S.place) { const b = treeUnder(x, y); if (b) return placeAt(b.id); const bar = D.getElementById('slBar'); if (bar) bar.querySelector('p').textContent = t('placeSky'); return; }
         const b = stoneUnder(x, y); if (!b) return;
         if (b.id === 'mail') return open();
         show('read', b.id);
+    }
+    /* the ride (stream-ride.js homeProps): the same stones in the same places */
+    function ridePics() {
+        let free = 0; return stonesNow().map(l => { const p = spotOf(l, l.x == null && l.id !== 'mail' ? free++ : 0), cv = stoneCanvas(l); if (!p || !cv) return null; const mail = l.id === 'mail'; return { x: p.x, z: p.z, h: mail ? MAIL_H : LETTER_H, w: cv.width / cv.height, base: mail ? 0.08 : 0.2, cv }; }).filter(Boolean);
     }
     const prop = {
         tick(dt, e) {
@@ -374,7 +393,7 @@
         hit(x, y) { return !!S.place || !!stoneUnder(x, y); },
         tap
     };
-    D.addEventListener('click', ev => { const b = ev.target && ev.target.closest ? ev.target.closest('#slMarks [data-slm]') : null; if (!b) return; const id = b.getAttribute('data-slm'); if (id === 'mail') open(); else show('read', id); });
+    D.addEventListener('click', ev => { const tb = ev.target && ev.target.closest ? ev.target.closest('#slMarks [data-slt]') : null; if (tb && S.place) { ev.preventDefault(); placeAt(tb.getAttribute('data-slt')); return; } const b = ev.target && ev.target.closest ? ev.target.closest('#slMarks [data-slm]') : null; if (!b) return; const id = b.getAttribute('data-slm'); if (id === 'mail') open(); else show('read', id); });
     D.addEventListener('keydown', ev => {
         if (ev.key === 'Escape') { if (S.page) { backOne(); ev.stopPropagation(); } else if (S.place) placeOff(); }
     }, true);
@@ -393,7 +412,7 @@
 
     /* her page (misty-hub.js) has a Letters row: it opens this page once LowiLetters.open exists */
     W.LowiLetters = { open: () => open() };
-    W.LowiStoneLetters = { open, write, read: id => show('read', id), close: closeAll, load, label: n => ({ text: t('btn'), aria: t('btnA', { n }) }),
+    W.LowiStoneLetters = { open, write, ridePics, placeAt: id => placeAt(id), trees: () => S.trees.map(b => ({ id: b.id, x: Math.round(b.x), y: Math.round(b.y) })), read: id => show('read', id), close: closeAll, load, label: n => ({ text: t('btn'), aria: t('btnA', { n }) }),
         state: () => ({ inbox: S.inbox.map(l => Object.assign({}, l)), sent: S.sent.slice(), box: S.box, off: S.off, page: S.page ? S.page.kind : '', stack: S.stack.length, place: S.place, boxes: S.boxes.map(b => ({ id: b.id, x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.w), h: Math.round(b.h) })), world: S.world }),
         _set: o => { Object.assign(S, o || {}); paint(); } };
 })();

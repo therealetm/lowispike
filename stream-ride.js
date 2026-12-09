@@ -1553,7 +1553,9 @@ function world3(dt, z, bg) {
   homeTints(bg); if (propG) propG.visible = !bg;
   U.time.value += dt; picM.material.uniforms.uT.value = HT.t0 + U.time.value - HT.u0; SKY.f = Math.min(1, SKY.f + dt * 1.2);
   { const dh = CAM.position.distanceTo(HC), sk = 1 - sstep(PIC.za - 8, PIC.za + 9, dh); picM.material.uniforms.uDrop.value = DROPS * (1 - sstep(1.5, 7, dh));   /* his drops are worked out round Home's eye: they thin out as the camera leaves it */
-    picS.visible = sk > .01; picS.material.uniforms.fade.value = sk * picM.material.uniforms.fade.value; picM.material.uniforms.outK.value = sstep(PIC.za - 6, PIC.za + 12, dh); }
+    picS.visible = sk > .01; picS.material.uniforms.fade.value = sk * picM.material.uniforms.fade.value; picM.material.uniforms.outK.value = sstep(PIC.za - 6, PIC.za + 12, dh);
+    /* his stones and plants stand where Home shows them: inside the home they are drawn over its coarse depth picture as Home draws them (else a rock skin hides the script stone), from outside behind it */
+    if (propG) { const dtst = sk < .5; for (const o of propG.children) if (o.material.depthTest !== dtst) { o.material.depthTest = dtst; o.material.needsUpdate = true; } } }
   draw(bg);
 }
 /* ---------- Home in the game (10 Dec 2026, Emmanuel: "the water slide appears from nowhere. But the water slide should be there the

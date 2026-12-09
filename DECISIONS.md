@@ -3029,3 +3029,14 @@ Emmanuel, testing as a man: "How do I have a Zyklus when I'm a man? ... That sho
 - **Everyone else:** still 8+1 Home bubbles. The timer bubble opens either Intermittent fasting or Period (`cycle-door.js`); a switch at the top of both pages flips which one is in front, one tap. Default: women who never used the fasting timer get Period first; everyone else fasting first. The bubble shows which is in front (timer and h:mm, or a pink drop and the cycle day).
 - **Same data, same boundaries:** saves go through `LowiCycle` as My cycle does; no new cycle store, no server, no XP. Only an estimate from her own dates; not medical advice and not birth control; no fertility, ovulation or hormone claims. The PMOS Tracker door shows the same page and the old one gained Spanish.
 - The tour was not changed (tutorial updates are paused by the owner).
+
+
+## 9 Dec 2026: the cave world feels real (letters at the trees, a garden checkout, colours that spread and stay)
+
+Emmanuel tested the cave on his iPhone in German: the mail stone did not belong to the world, the Letters stone should be a carved script stone by the trees, he could not see what he spent or where his seeds were, colours changed at a blink and the water turned green again after the ride or the galaxy.
+- **Letters:** a standing stone carved with alien script, lit like his home (`stone-carve.js`), stands at the root of the far left tree; a tap opens Letters. A kept letter lies under the tree you pick (glowing rings at the roots), never at a random floor tap. Letter stones are carved pebbles in his world's materials (basalt, moonstone, ember rock, moss stone).
+- **Garden:** a checkout bar shows Costs, You have and Left after before Buy; on buying, sunbeams fly from your balance into the item and a line says what you got. A Next step card says what to do (plant, buy seeds, earn sunbeams, wait). Counts read plainly ("At your home: 1. Room for 5 more.").
+- **Colours:** a new water colour is mixed in by her (she swims down and swirls) and spreads from there over seconds; stone and leaf colours ease in. Stone colours are real materials in the shader (moonstone, ember rock with glowing cracks, moss stone), not tints.
+- **Persistence:** the ride and the way back from the galaxy show the same water, stones, leaves, plants and letter stones as Home.
+- **Her page:** locked things look locked (dashed, lock) and say what unlocks them; Her pearl and Her shell start play at once; Aura shop sits next to Garden.
+- Sunbeams, never XP. Tutorial untouched (paused by the owner).

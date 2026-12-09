@@ -96,7 +96,9 @@ test('the app: loaded after the core, precached, on Community cards and on her p
   const au = R('apple-ui.js'), sw = R('sw.js'), cc = R('community-chat.js');
   assert.ok(au.indexOf("'stone-letters-core.js'") > 0 && au.indexOf("'stone-letters-core.js'") < au.indexOf("'stone-letters.js'"));
   assert.ok(au.indexOf("'jelly-garden.js'") < au.indexOf("'stone-letters.js'"));
-  assert.match(sw, /"stone-letters-core\.js", "stone-letters\.js", "fonts\/caveat-600\.woff2"/);
+  /* 9 Dec 2026: stone-carve.js (the carved stones, modelled and lit like his home) loads between the core and the page */
+  assert.match(sw, /"stone-letters-core\.js", "stone-carve\.js", "stone-letters\.js", "fonts\/caveat-600\.woff2"/);
+  assert.ok(au.indexOf("'stone-letters-core.js'") < au.indexOf("'stone-carve.js'") && au.indexOf("'stone-carve.js'") < au.indexOf("'stone-letters.js'"));
   assert.match(cc, /button\('stone-letter'/); assert.match(cc, /a==='stone-letter'.*LowiStoneLetters\.write\(b\.dataset\.uid/);
   assert.match(APP, /W\.LowiLetters = \{ open: \(\) => open\(\) \}/);
   assert.match(R('misty-hub.js'), /W\.LowiLetters\.open\(\)/);

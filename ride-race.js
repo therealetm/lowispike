@@ -11,8 +11,12 @@
      A finished ride sends its result as a note; both pages then show both results and who won. The score card says it too.
    - "Send a link" works for anyone, without an account: the link opens the app on this page with your score to beat.
    - The list of your races is kept on this phone (lowi.ride.races.v1:<account>). No XP for any of it. Race notes pay no care points.
-   What the phone cannot do without a server change (TICKETS.md LS-RIDE-RACE-SERVER): wake a friend at the race's time with a push,
-   check a result, or keep the list across phones. The rules are ride-race-core.js. Probe: LowiRideRace.look(). */
+   - Since 9 Dec 2026 (TICKETS.md LS-RIDE-RACE-SERVER) each race is also a row in public.ride_races (live): the invitation writes it
+     beside the note, the answer goes through ride_race_answer, the result through ride_race_result (kept once, by the server), and
+     the page reads the account's rows when it opens (the list on every phone of the account). When the race opens the server pushes
+     both phones (n1-push races.ts); the push opens the app with ?n1go=race, which opens this page (index.html go()). The notes stay,
+     so an older phone still gets the words; without the table (offline, signed out) everything works on notes alone.
+   The rules are ride-race-core.js. Probe: LowiRideRace.look(). */
 (function () {
     'use strict';
     const W = window, D = document, H = D.documentElement;
@@ -72,6 +76,44 @@
        you blocked never shows. Without those modules: the people the Community room shows */
     const friends = () => { try { const r = W.LowiCellRoom, c = W.LowiCommunity, safe = f => { try { return f() || []; } catch (e) { return []; } };
         return C.friends(r && r.friends ? safe(r.friends) : [], r && r.people ? safe(r.people) : c && c.people ? safe(c.people) : [], c && c.bots ? safe(c.bots) : [], c && c.blocked ? c.blocked : null); } catch (e) { return []; } };
+    /* ---------- the races table (public.ride_races) ---------- */
+    const client = async () => { const x = W.LOWI_CLOUD_X; if (!x || !x.client || !me()) throw new Error('signin'); const sb = await x.client(); if (!sb) throw new Error('signin'); return sb; };
+    const nameOf = uid => { try { const f = friends().find(x => x.uid === uid); return f ? f.name : ''; } catch (e) { return ''; } };
+    let rows = [], syncing = null, syncT = 0;
+    /* this account's races of the last two weeks, laid over the list on the phone; then whatever the phone still owes the server */
+    function sync(force) {
+        if (syncing) return syncing;
+        if (!force && Date.now() - syncT < 20000) return Promise.resolve(false);
+        const uid = me(); if (!uid) return Promise.resolve(false);
+        syncT = Date.now();
+        syncing = (async () => {
+            const sb = await client();
+            const r = await sb.from('ride_races').select('id,from_uid,to_uid,seed,starts_at,status,from_score,from_stars,from_time,to_score,to_stars,to_time')
+                .gte('starts_at', new Date(Date.now() - 14 * 864e5).toISOString()).order('starts_at', { ascending: false }).limit(40);
+            if (r.error || !Array.isArray(r.data)) return false;
+            rows = r.data; const before = JSON.stringify(load());
+            let l = C.merge(load(), rows, uid, nameOf); save(l);
+            for (const x of l) { const w = x.sid && rows.find(y => String(y.id).toLowerCase() === x.sid), o = C.owe(x, w, uid);
+                if (o === 'answer') await sendAnswer(x, x.ans === 'yes'); else if (o === 'result') await sendResult(x, x.mine); }
+            if (JSON.stringify(load()) !== before) { if (S.open) paint(); cardLine(); }
+            return true;
+        })().catch(() => false).finally(() => { syncing = null; });
+        return syncing;
+    }
+    async function writeRow(uid, at) {
+        const o = C.row(uid, C.SEED, at); if (!o) return '';
+        const sb = await client(); const id = W.crypto && W.crypto.randomUUID ? W.crypto.randomUUID() : '';
+        if (id) { const r = await sb.from('ride_races').insert(Object.assign({ id }, o)); if (r.error) throw r.error; return id; }
+        const r = await sb.from('ride_races').insert(o).select('id').single(); if (r.error) throw r.error; return r.data && r.data.id || '';
+    }
+    const setRace = (id, f) => { const l = load(); const r = l.find(x => x.id === id); if (r) { f(r); save(l); } };
+    async function sendAnswer(r, yes) {
+        try { const sb = await client(); const x = await sb.rpc('ride_race_answer', { p_id: r.sid, p_yes: !!yes }); if (!x.error) setRace(r.id, y => { delete y.ans; }); } catch (e) { }
+    }
+    async function sendResult(r, v) {
+        if (!r.sid || !v) return false;
+        try { const sb = await client(); const x = await sb.rpc('ride_race_result', { p_id: r.sid, p_score: Math.round(v.score) || 0, p_stars: Math.max(0, Math.min(3, Math.round(v.st) || 0)), p_time: Math.max(0, Math.min(36000, +v.time || 0)) }); return !x.error && x.data === true; } catch (e) { return false; }
+    }
     const S = { open: false, page: null, uid: '', name: '', at: 0, slot: '', last: null, busy: false, err: '' };
 
     /* ---------- what happens ---------- */
@@ -83,12 +125,17 @@
         if (!(S.at > Date.now() - 60000)) { S.err = t.pickT; return paint(); }
         const e = { k: 'i', seed: C.SEED, at: S.at }, who = { uid: S.uid, name: S.name };
         S.busy = true; S.err = ''; paint();
-        try { await sendNote(S.uid, 'i', e); put(e, who, true); toast(t.sent(S.name)); S.uid = ''; S.name = ''; }
+        try { await sendNote(S.uid, 'i', e); put(e, who, true); toast(t.sent(S.name));
+            /* the race's row (the push at its time, the list on every phone): a refused or missing table leaves the note working alone */
+            const id = C.idOf(e.seed, e.at, who.uid); writeRow(who.uid, e.at).then(sid => { if (sid) setRace(id, r => { r.sid = String(sid).toLowerCase(); }); }, () => { });
+            S.uid = ''; S.name = ''; }
         catch (x) { S.err = x && x.message === 'refused' ? t.refused : x && x.message === 'signin' ? t.signin : t.fail; }
         S.busy = false; paint();
     }
     async function answer(r, yes) {
         const e = { k: yes ? 'a' : 'n', seed: r.seed, at: r.at }; put(e, r.with, true);
+        /* the server's answer: now when the row is known, else on the next sync (its row may not have been read yet) */
+        setRace(r.id, y => { y.ans = yes ? 'yes' : 'no'; }); { const x = load().find(y => y.id === r.id); if (x && x.sid) sendAnswer(x, yes); else sync(true); }
         try { if (canSend() && r.with.uid) await sendNote(r.with.uid, e.k, e); } catch (x) { toast(tx().fail); }
     }
     function remove(r) { save(load().filter(x => x.id !== r.id)); paint(); }
@@ -115,6 +162,7 @@
         const e = { k: 'r', seed: r.seed, at: r.at, score: d.score, st: d.st, time: d.time };
         const first = !r.mine; put(e, r.with, true); cardLine(r.id);
         if (first && canSend()) sendNote(r.with.uid, 'r', e).catch(() => { });
+        if (first) { const x = load().find(y => y.id === r.id); if (x && x.sid) sendResult(x, x.mine); else sync(true); }
     });
     function line(r, t) {
         t = t || tx(); const n = r.with.name || t.friend, w = C.when(r.at, lang()), st = C.stage(r);
@@ -235,6 +283,7 @@
         if (o && o.score >= 0) S.last = { score: o.score, st: o.st || 0, time: o.time || 0 };
         if (!S.page) build();
         S.open = true; S.err = ''; try { if (W.LowiWorldNotes && W.LowiWorldNotes.load) W.LowiWorldNotes.load().then(ingest, () => { }); } catch (e) { }
+        sync(true);
         ingest(); paint();
         try { S.page.back.focus({ preventScroll: true }); } catch (e) { }
         return true;
@@ -242,6 +291,9 @@
     function close() { if (!S.open) return; S.open = false; if (S.page) { S.page.root.remove(); S.page = null; } }
 
     setInterval(() => { if (!D.hidden) ingest(); }, 30000); setTimeout(ingest, 9000);
+    /* the races table: at start, every two minutes while the app is in view (a race on another phone of the account, an answer) */
+    setTimeout(() => sync(true), 10000); setInterval(() => { if (!D.hidden) sync(false); }, 120000);
+    D.addEventListener('visibilitychange', () => { if (!D.hidden) sync(false); });
     W.addEventListener('lowi:lang', () => paint());
     /* a race link opened the app: its race is in the list and the page shows it (once the app is up) */
     try {
@@ -252,5 +304,5 @@
             if (plain || e) { const go = n => { if (typeof W.goTab === 'function' && !D.querySelector('#r2gate')) open(); else if (n > 0) setTimeout(() => go(n - 1), 1500); }; setTimeout(() => go(20), 2500); } }
     } catch (e) { }
 
-    W.LowiRideRace = { open, close, note, ingest, look: () => ({ open: S.open, races: load().map(r => ({ id: r.id, st: r.st, stage: C.stage(r), mine: r.mine, theirs: r.theirs, with: r.with.name })), canSend: canSend(), friends: friends().length, last: S.last }) };
+    W.LowiRideRace = { open, close, note, ingest, sync: () => sync(true), look: () => ({ open: S.open, rows: rows.length, races: load().map(r => ({ id: r.id, sid: r.sid || '', st: r.st, stage: C.stage(r), mine: r.mine, theirs: r.theirs, with: r.with.name })), canSend: canSend(), friends: friends().length, last: S.last }) };
 })();

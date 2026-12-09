@@ -69,7 +69,10 @@
             const w = r.with && typeof r.with === 'object' ? { uid: String(r.with.uid || '').slice(0, 64), name: String(r.with.name || '').slice(0, 40) } : { uid: '', name: '' };
             const id = idOf(r.seed, r.at, w.uid); if (seen[id]) return; seen[id] = 1;
             if (now - r.at > KEEP_MS) return;
-            out.push({ id, seed: +r.seed, at: +r.at, with: w, st: ['sent', 'asked', 'on', 'no'].indexOf(r.st) >= 0 ? r.st : 'on', mine: res(r.mine), theirs: res(r.theirs), told: !!r.told, t: +r.t || 0 });
+            const o = { id, seed: +r.seed, at: +r.at, with: w, st: ['sent', 'asked', 'on', 'no'].indexOf(r.st) >= 0 ? r.st : 'on', mine: res(r.mine), theirs: res(r.theirs), told: !!r.told, t: +r.t || 0 };
+            if (UUID.test(String(r.sid || ''))) o.sid = String(r.sid).toLowerCase();   /* the race's row in public.ride_races (9 Dec 2026) */
+            if (r.ans === 'yes' || r.ans === 'no') o.ans = r.ans;   /* an answer the server has not taken yet */
+            out.push(o);
         });
         out.sort((a, b) => b.at - a.at || b.t - a.t);
         return out.slice(0, KEEP);
@@ -108,6 +111,45 @@
         if (r.st === 'sent') return open ? 'go' : 'sent';   /* the time has come: ride, even if they never answered */
         return open ? 'go' : 'wait';
     }
+    /* ---------- the races on the server (public.ride_races, 9 Dec 2026, TICKETS.md LS-RIDE-RACE-SERVER) ----------
+       The notes stay (an older phone still gets the words); the table adds the list on every phone of the account, the push when a
+       race opens, and each result kept once. merge() lays the rows the server gives this account over the list on the phone:
+       row: { id, from_uid, to_uid, seed, starts_at (ISO), status 'asked'|'on'|'no', from_score/stars/time, to_score/stars/time }.
+       me: this account's uid; names(uid): a name the phone knows (the friend lists), or ''. The server wins for the state and for
+       results it holds; a result the phone has and the server not yet is kept (sent again by ride-race.js). */
+    const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    function rowRes(sc, st, tm) { return sc == null || !(+sc >= 0) ? null : res({ score: +sc, st: +st || 0, time: +tm || 0 }); }
+    function merge(list, rows, me, names, now) {
+        now = now == null ? Date.now() : now; list = clean(list, now);
+        if (!me || !Array.isArray(rows)) return list;
+        rows.forEach(w => {
+            if (!w || !UUID.test(String(w.id || '')) || !(w.from_uid === me || w.to_uid === me) || w.from_uid === w.to_uid) return;
+            const at = Math.round(new Date(w.starts_at).getTime() / MIN) * MIN, seed = +w.seed; if (!isFinite(at) || !(seed >= 1)) return;
+            const sent = w.from_uid === me, other = String(sent ? w.to_uid : w.from_uid), id = idOf(seed, at, other);
+            let r = list.find(x => x.id === id || x.sid === String(w.id).toLowerCase());
+            if (!r) { if (now - at > KEEP_MS) return; r = { id, seed, at, with: { uid: other, name: '' }, st: '', mine: null, theirs: null, told: false, t: now }; list.push(r); }
+            r.sid = String(w.id).toLowerCase();
+            if (!r.with.name && names) { try { r.with.name = String(names(other) || '').slice(0, 40); } catch (e) { } }
+            r.st = w.status === 'no' ? 'no' : w.status === 'on' ? 'on' : sent ? (r.st === 'on' ? 'on' : 'sent') : r.ans ? (r.ans === 'yes' ? 'on' : 'no') : (r.st === 'on' ? 'on' : 'asked');
+            if (w.status !== 'asked') delete r.ans;
+            const m = sent ? rowRes(w.from_score, w.from_stars, w.from_time) : rowRes(w.to_score, w.to_stars, w.to_time);
+            const th = sent ? rowRes(w.to_score, w.to_stars, w.to_time) : rowRes(w.from_score, w.from_stars, w.from_time);
+            if (m) r.mine = m; if (th) r.theirs = th;
+        });
+        return clean(list, now);
+    }
+    /* what this phone still owes the server for a race: 'answer' (it said I'm in / Not now before the row was known), 'result' (a
+       result the row does not hold yet), or '' */
+    function owe(r, row, me, now) {
+        now = now == null ? Date.now() : now;
+        if (!r || !row || !me) return '';
+        const sent = row.from_uid === me;
+        if (!sent && row.status === 'asked' && r.ans) return 'answer';
+        if (r.mine && (sent ? row.from_score == null : row.to_score == null) && row.status !== 'no' && (sent || row.status === 'on') && now >= r.at && now <= r.at + OPEN_MS) return 'result';   /* the server takes a result from the start time on, for two days */
+        return '';
+    }
+    /* the row an invitation writes (only these columns may be written: the rest starts at the server's defaults) */
+    function row(to, seed, at) { return UUID.test(String(to || '')) && seed >= 1 && at > 0 ? { to_uid: String(to), seed: Math.round(seed), starts_at: new Date(at).toISOString() } : null; }
     function winner(a, b) {
         if (!a || !b) return ''; if (a.score !== b.score) return a.score > b.score ? 'me' : 'them';
         if (a.time > 0 && b.time > 0 && Math.abs(a.time - b.time) >= 0.1) return a.time < b.time ? 'me' : 'them';
@@ -138,7 +180,7 @@
         const by = (x, y) => x.name.localeCompare(y.name);
         return out.filter(x => x.friend).sort(by).concat(out.filter(x => !x.friend).sort(by)).slice(0, 80);
     }
-    const api = { BASE, SEED, OPEN_MS, code, parse, link, fromText, fromSearch, when, words, note, idOf, clean, apply, stage, winner, slots, typed, friends };
+    const api = { BASE, SEED, OPEN_MS, UUID, merge, owe, row, code, parse, link, fromText, fromSearch, when, words, note, idOf, clean, apply, stage, winner, slots, typed, friends };
     if (typeof module === 'object' && module.exports) module.exports = api;
     if (root) root.LowiRideRaceCore = api;
 })(typeof window !== 'undefined' ? window : null);

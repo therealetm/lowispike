@@ -23059,6 +23059,7 @@ D.addEventListener("click", e => { const a = e.target && e.target.closest && e.t
 function go(q, tries){ const n = N(); tries = tries || 0;
   if (window.LisPush && LisPush.route(q)) return;
   if (q === "tree") { if (window.LowiLifeTree) LowiLifeTree.open({}); return; } /* 29 Nov 2026: Tree of Life pushes (legacy-notify) */
+  if (q === "race") { const h = D.documentElement.classList, wait = h.contains("gate-up") || h.contains("gate-boot") || h.contains("g1-touring"); if (!wait && window.LowiRideRace && LowiRideRace.open) LowiRideRace.open(); else if (tries < 40) setTimeout(() => go(q, tries + 1), 500); return; } /* 9 Dec 2026: the race-time push (n1-push races.ts) opens the race page (ride-race.js), a full page over any tab, once the start gate and the tour are gone */
   if (q === "close") { setTimeout(() => { try { if (window.LowiE1 && !D.documentElement.classList.contains("e1-up")) LowiE1.open(); } catch(e){} }, tries ? 0 : 900); return; }
   if (!n || !n.appFree()) { if (tries < 40) setTimeout(() => go(q, tries + 1), 500); return; }
   if (!q || q === "quest") { const h = D.getElementById("tab-home"); if (h && !h.classList.contains("active")) window.goTab("home"); return; }

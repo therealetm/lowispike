@@ -72,6 +72,7 @@
         const n = String(name || '').toLowerCase(), s = String(text || '').toLowerCase();
         if (RX.fryer.test(n + ' ' + s)) return 'fryer';
         if (RX.glass.test(n) && !RX.pan.test(n)) return 'glass';
+        if (/sheet-pan|blech|traybake|tray bake/.test(n)) return 'oven';
         if (RX.pan.test(n)) return 'pan';
         if (RX.cold.test(n)) return 'bowl';
         if (RX.pot.test(n)) return 'pot';
@@ -94,7 +95,7 @@
         eggs: ['#fff6e0', '#ffc533'], bread: ['#c8904a', '#f2d9a8'], pickles: ['#7a9a3a', '#c8d890'], seeds: ['#d8c690', '#efe2b8'], chocolate: ['#5a3420', '#7a4a2a']
     };
     const LIQ = {
-        oil: ['#e8c75a', .5], butter: ['#f5d98a', .75], milk: ['#f7f5ee', .95], cream: ['#fbf6e8', .95], yogurt: ['#f6f3ec', 1], quark: ['#f4efe4', 1], cottage: ['#f2ede2', 1],
+        oil: ['#f3cf5a', .32], butter: ['#f5d98a', .75], milk: ['#f7f5ee', .95], cream: ['#fbf6e8', .95], yogurt: ['#f6f3ec', 1], quark: ['#f4efe4', 1], cottage: ['#f2ede2', 1],
         creamcheese: ['#f7f2e6', 1], honey: ['#d99a2b', .85], juice: ['#f5a623', .85], water: ['#bfe3f7', .35], coffee: ['#5a3a22', .92], tea: ['#b5793a', .7], cola: ['#3b1d12', .9]
     };
     const SPOONY = /^(quark|cottage|creamcheese|yogurt|butter|cream)$/;
@@ -125,7 +126,8 @@
         spec = spec || {}; const m = spec.method || method(spec.title, ''), ings = (spec.ings || []).map((g, i) => Object.assign({ i }, g));
         const vessel = m === 'oven' || m === 'fryer' ? 'tray' : m;
         const used = {}, prep = [], take = (g) => { used[g.i] = 1; return g.i; };
-        const kindOf = g => g.k === 'eggs' ? 'crack' : g.act === 'chop' && g.k !== 'mince' ? 'slice' : g.act === 'add' ? addKind(g.k, g.name) : 'drop';
+        const ICE = /^(ice|eis|eiswürfel|hielo)\b/i, SOLID = /^(mince|beef|chicken|turkey|pork|fish|salmon|shrimp|tofu|sausage|bacon)$/;
+        const kindOf = g => ICE.test(g.name || '') ? 'ice' : g.k === 'eggs' ? 'crack' : g.act === 'chop' && g.k !== 'mince' ? 'slice' : g.act === 'add' && !SOLID.test(g.k || '') ? addKind(g.k, g.name) : 'drop';
         const by = t => ings.filter(g => !used[g.i] && kindOf(g) === t);
         const isFat = g => /^(oil|butter)$/.test(g.k || '');
         if (m === 'pan' || m === 'pot') prep.push({ t: 'heat' });
@@ -140,7 +142,8 @@
             else prep.push({ t, i: [take(list[0])] });
         }
         /* never more than six prep steps: the rest goes in with the cooking */
-        while (prep.filter(s => s.i).length > MAXPREP) { const last = prep.map(s => s).reverse().find(s => s.i && s.t !== 'heat'); last.i.forEach(i => { delete used[i]; }); prep.splice(prep.indexOf(last), 1); }
+        const cut = ['sprinkle', 'pour', 'spoon', 'slice', 'drop', 'crack'];
+        while (prep.filter(s => s.i).length > MAXPREP) { let last = null; for (const t of cut) { last = prep.slice().reverse().find(s => s.t === t && !(s.t === 'pour' && isFat(ings[s.i[0]]) && m === 'pan')); if (last) break; } if (!last) break; last.i.forEach(i => { delete used[i]; }); prep.splice(prep.indexOf(last), 1); }
         const rest = ings.filter(g => !used[g.i]).map(g => g.i);
         const steps = prep.slice();
         const form = ings.some(g => g.k === 'eggs') ? eggForm(spec.title, m) : '';
@@ -342,11 +345,12 @@
     EP.restIn = function (rest) {
         this.st.restIn = true;
         rest.forEach((ii, j) => {
-            const g = this.ing(ii), kind = g.k === 'eggs' ? 'crack' : g.act === 'add' ? addKind(g.k, g.name) : 'piece';
+            const g = this.ing(ii), kind = /^(ice|eis|eiswürfel|hielo)\b/i.test(g.name || '') ? 'ice' : g.k === 'eggs' ? 'crack' : g.act === 'add' && !/^(mince|beef|chicken|turkey|pork|fish|salmon|shrimp|tofu)$/.test(g.k || '') ? addKind(g.k, g.name) : 'piece';
             setTimeout(() => {
                 if (this.dead) return;
-                if (kind === 'pour' || kind === 'spoon') this.addBit({ kind: kind === 'pour' ? 'pool' : 'dollop', k: g.k, x: R(-30, 30), y: R(-20, 20), r: 0, rT: kind === 'pour' ? 52 : 24, col: (LIQ[g.k] || ['#f4efe4', 1])[0], a: (LIQ[g.k] || ['', .9])[1], z: 140, vz: 0 });
+                if (kind === 'pour' || kind === 'spoon') this.addBit({ kind: kind === 'pour' ? 'pool' : 'dollop', k: g.k, x: R(-30, 30), y: R(-20, 20), r: 0, rT: kind === 'pour' ? (this.pl.vessel === 'pan' ? 34 : 52) : 20, col: (LIQ[g.k] || ['#f4efe4', 1])[0], a: (LIQ[g.k] || ['', .9])[1], z: 140, vz: 0 });
                 else if (kind === 'sprinkle') this.sprinkleBurst(g, 14);
+                else if (kind === 'ice') for (let q = 0; q < 4; q++) this.addBit({ kind: 'ice', x: R(-40, 40), y: R(-30, 30), z: R(120, 180), sz: R(20, 26) });
                 else if (kind === 'crack') this.addBit({ kind: 'egg', x: R(-30, 30), y: R(-20, 20), z: 150, r: 6, rT: 40 });
                 else this.piecesOf(ii, 3, g.act !== 'chop').forEach(p => this.addBit(Object.assign(p, { x: R(-70, 70), y: R(-50, 50), z: R(130, 200) })));
             }, j * 160);
@@ -388,7 +392,7 @@
         }
         if (s.t === 'spoon' && a === 'tap') {
             if (this.st.dollops >= 4) return; this.st.dollops++; this.st.scoop = this.t; const g = this.ing(s.i[0]); const L = LIQ[g.k] || ['#f4efe4', 1];
-            setTimeout(() => { if (!this.dead) this.addBit({ kind: 'dollop', k: g.k, x: R(-45, 45), y: R(-30, 30), z: 120, r: 4, rT: R(20, 26), col: L[0], a: L[1] }); }, 180);
+            setTimeout(() => { if (!this.dead) this.addBit({ kind: 'dollop', k: g.k, x: R(-45, 45), y: R(-30, 30), z: 120, r: 4, rT: this.pl.vessel === 'pan' ? R(18, 22) : R(30, 36), col: L[0], a: L[1] }); }, 180);
             this.sfx.play('scrape');
             if (this.st.dollops >= 4) setTimeout(() => !this.dead && this.next(), 750);
             return;
@@ -422,7 +426,7 @@
     };
     EP.dropBits = function (g, ii, x, y, crumb, z) {
         if (crumb) { for (let q = 0; q < 7; q++) this.addBit({ kind: 'crumb', k: g.k, x: x + R(-26, 26), y: y + R(-18, 18), z: (z || 40) + R(0, 40), col: (COL[g.k] || COL.mince)[0], sz: R(6, 10) }); return; }
-        this.addBit(Object.assign(this.piecesOf(ii, 1, true)[0], { x, y, z: z || 30, vz: -40, sz: 36 }));
+        this.addBit(Object.assign(this.piecesOf(ii, 1, true)[0], { x, y, z: z || 30, vz: -40, sz: 46 }));
     };
     EP.cut = function (f) {
         const st = this.st, g = st.g; if (st.cuts.length >= 4 || st.sliding) return;
@@ -463,6 +467,9 @@
         /* the food lands on the plate one piece after another, arranged in a mound, then herbs and the beauty shot */
         if (this.pl.vessel === 'glass') { setTimeout(() => { if (this.dead) return; this.sfx.play('clink'); for (let i = 0; i < 3; i++) this.bits.push({ kind: 'leaf', x: R(-20, 20), y: R(-16, 16), z: R(60, 100), vz: 0, rot: R(0, TAU), vr: R(-4, 4), sq: 0, sz: R(6, 9), born: this.t, quiet: true }); }, 500); setTimeout(() => { if (this.dead) return; this.doneAll = true; this.beautyT = this.t; this.sfx.play('tada'); buzz(25); if (this.onStep) this.onStep(); if (this.onDone) this.onDone(); }, 1300); return; }
         const src = this.bits.filter(b => !(b.kind === 'pool' && /^(oil|water|butter)$/.test(b.k || ''))).slice().sort((a, b) => (a.kind === 'pool' ? -1 : 0) - (b.kind === 'pool' ? -1 : 0)); this.bits = [];
+        const soft = src.filter(b => b.kind === 'pool' || b.kind === 'dollop');
+        if (soft.length) { const b0 = soft[soft.length - 1]; let c = b0.col || '#f4efe4'; if (this.mixT && this.mixCol) c = mixHex(c, this.mixCol, this.mixT * .55); src.splice(0, src.length, { kind: 'pool', k: b0.k, col: c, a: 1, rT: 66, r: 66, born: this.t, sz: 60 }, ...src.filter(b => soft.indexOf(b) < 0).map(b => Object.assign(b, { sz: (b.sz || 30) * (b.kind === 'grain' ? 1 : 1.35) }))); }
+        else src.forEach(b => { if (b.kind !== 'grain') b.sz = (b.sz || 30) * 1.35; });
         let n = 0; const solids = src.filter(b => b.kind !== 'pool' && b.kind !== 'grain' && b.kind !== 'dollop').length;
         src.forEach((b, j) => {
             const k = b.kind === 'pool' || b.kind === 'dollop' ? 0 : n++, ang = k * 2.4, rad = b.kind === 'pool' ? 0 : b.kind === 'grain' ? R(0, 60) : Math.sqrt(k / Math.max(1, solids)) * 62;
@@ -500,7 +507,7 @@
                 if (s.t === 'pour') {
                     let pool = this.bits.find(b => b.kind === 'pool' && b.k === g.k); const L = LIQ[g.k] || ['#f4efe4', .9];
                     if (!pool) { pool = { kind: 'pool', k: g.k, x: 0, y: 0, z: 0, r: 4, rT: 4, col: g.k === 'oil' || g.k === 'butter' ? L[0] : L[0], a: L[1] }; this.addBit(pool); if (this.hot()) this.sfx.play('hiss', .5); }
-                    pool.rT = 10 + st.prog * (this.pl.vessel === 'glass' ? 50 : 78);
+                    pool.rT = 10 + st.prog * (this.pl.vessel === 'glass' ? 50 : g.k === 'oil' || g.k === 'butter' ? 58 : this.pl.vessel === 'pan' ? 40 : 74);
                     if (Math.random() < dt * 20) this.part('drop', R(-8, 8), R(-6, 6), { vx: R(-40, 40), vy: R(-70, -20), life: .35, col: L[0], r: 2, g: 300 });
                 } else {
                     st.gAcc = (st.gAcc || 0) + dt * 40; while (st.gAcc > 1) { st.gAcc--; s.i.forEach(ii => { const gg = this.ing(ii); this.addBit({ kind: 'grain', x: R(-60, 60), y: R(-40, 40), z: R(110, 140), col: spiceCol(gg.name || gg.k), sz: R(2, 3.4), quiet: true }); }); }
@@ -585,6 +592,7 @@
         } else if (b.kind === 'crumb') {
             const c = mixHex(b.col || '#c9404c', '#6b3a1f', Math.min(1, cook * 1.3)); g.fillStyle = c; g.beginPath(); const r = sz / 2; for (let i = 0; i < 7; i++) { const an = i / 7 * TAU, rr2 = r * (.7 + ((i * 37) % 5) / 10); g.lineTo(Math.cos(an) * rr2, Math.sin(an) * rr2 * .8); } g.closePath(); g.fill();
             g.fillStyle = 'rgba(255,255,255,.18)'; ell(g, -r * .3, -r * .3, r * .3, r * .2); g.fill();
+        } else if (b.kind === 'ice') { g.fillStyle = 'rgba(225,245,255,.55)'; rr(g, -sz / 2, -sz / 2, sz, sz, 5); g.fill(); g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 1.5; g.stroke(); g.fillStyle = 'rgba(255,255,255,.7)'; rr(g, -sz / 3, -sz / 3, sz / 3, sz / 6, 2); g.fill();
         } else if (b.kind === 'grain') { g.fillStyle = b.col; ell(g, 0, 0, sz * .6, sz * .45); g.fill(); }
         else if (b.kind === 'leaf') { g.fillStyle = '#4f9a3f'; g.beginPath(); g.moveTo(-sz, 0); g.quadraticCurveTo(0, -sz * .8, sz, 0); g.quadraticCurveTo(0, sz * .8, -sz, 0); g.fill(); g.strokeStyle = '#7cc06a'; g.lineWidth = .8; g.beginPath(); g.moveTo(-sz * .8, 0); g.lineTo(sz * .8, 0); g.stroke(); }
         else if (b.kind === 'img') { g.fillStyle = (COL[b.k] || ['#9bd36a'])[0]; rr(g, -sz / 3, -sz / 3, sz / 1.5, sz / 1.5, 5); g.fill(); }
@@ -618,7 +626,7 @@
         }
     };
     EP.drawBits = function (g, arr, cook, cx, cy) {
-        const order = { pool: 0, egg: 1, dollop: 2, crumb: 3, img: 4, grain: 5, leaf: 6 };
+        const order = { pool: 0, egg: 1, dollop: 2, crumb: 3, img: 4, ice: 5, grain: 6, leaf: 7 };
         const list = arr.slice().sort((a, b) => (order[a.kind] - order[b.kind]) || (a.z > 0) - (b.z > 0) || a.y - b.y);
         for (const b of list) {
             const x = cx + b.x, y = cy + b.y - b.z * .9;
@@ -719,9 +727,9 @@
             g.fillStyle = 'rgba(200,230,255,.08)'; ell(g, 0, 4, rx - 2, ry - 2); g.fill();
             g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 2; g.beginPath(); g.ellipse(0, 0, rx, ry, 0, 3.7, 4.6); g.stroke();
         } else {
-            const og = g.createLinearGradient(-rx, -ry, rx, ry); og.addColorStop(0, '#fbf7ef'); og.addColorStop(1, '#d8cfbf'); g.fillStyle = og; ell(g, 0, 0, rx + 12, ry + 11); g.fill();
-            const ig = g.createRadialGradient(-rx * .2, -ry * .3, 5, 0, 8, rx); ig.addColorStop(0, '#f3ede2'); ig.addColorStop(1, '#cfc4b0'); g.fillStyle = ig; ell(g, 0, 6, rx, ry); g.fill();
-            g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 2; g.beginPath(); g.ellipse(0, 0, rx + 10, ry + 9, 0, 3.5, 5.6); g.stroke();
+            const og = g.createLinearGradient(-rx, -ry, rx, ry); og.addColorStop(0, '#5f7fa8'); og.addColorStop(1, '#22344f'); g.fillStyle = og; ell(g, 0, 0, rx + 12, ry + 11); g.fill();
+            const ig = g.createRadialGradient(-rx * .2, -ry * .3, 5, 0, 8, rx); ig.addColorStop(0, '#3d5476'); ig.addColorStop(1, '#1b2940'); g.fillStyle = ig; ell(g, 0, 6, rx, ry); g.fill();
+            g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = 2; g.beginPath(); g.ellipse(0, 0, rx + 10, ry + 9, 0, 3.5, 5.6); g.stroke();
         }
         /* the food inside; on a flip it flies up and turns */
         g.save();
@@ -886,14 +894,14 @@
     /* ---------- gestures ---------- */
     EP.down = function (x, y) {
         const s = this.step(); if (!s || this.st.done) return; const L = this.toLocal(x, y), st = this.st; this.idle = 0;
-        this.ptr = { x, y, x0: x, y0: y, t0: this.t, L0: L, last: L, moved: 0 };
+        this.ptr = { x, y, x0: x, y0: y, t0: this.t, L0: L, last: L, moved: 0, si: this.si };
         if (s.t === 'slice') { st.knife.rest = false; st.knife.follow = true; st.knife.x = L.x; st.knife.y = L.y; }
         if (s.t === 'drop') { const it = st.items.filter(i => !i.gone).sort((a, b) => Math.hypot(a.x - L.x, a.y - L.y) - Math.hypot(b.x - L.x, b.y - L.y))[0]; if (it && Math.hypot(it.x - L.x, it.y - L.y) < 60) { it.drag = true; it.ox = it.x; it.oy = it.y; this.ptr.item = it; this.sfx.play('plop'); } }
         if (s.t === 'pour' || s.t === 'sprinkle') this.act('holdOn');
         if (s.t === 'stir' || s.t === 'mix') { st.spoon = { x: L.x, y: L.y }; st.lastA = Math.atan2((L.y - 40) / this.vr()[1], L.x / this.vr()[0]); }
     };
     EP.move = function (x, y) {
-        const P = this.ptr; if (!P) return; const s = this.step(), st = this.st; if (!s) return; const L = this.toLocal(x, y), last = P.last; P.moved += Math.hypot(x - P.x, y - P.y); P.x = x; P.y = y; this.idle = 0;
+        const P = this.ptr; if (!P || P.si !== this.si) return; const s = this.step(), st = this.st; if (!s) return; const L = this.toLocal(x, y), last = P.last; P.moved += Math.hypot(x - P.x, y - P.y); P.x = x; P.y = y; this.idle = 0;
         if (s.t === 'slice' && !st.sliding) {
             const a = Math.atan2(L.y - last.y, L.x - last.x); st.knife.x = L.x; st.knife.y = L.y; if (Math.hypot(L.x - last.x, L.y - last.y) > 2) st.knife.a = Math.abs(a) > Math.PI / 2 ? a + Math.PI : a;
             /* the knife went through the food's middle line: cut right there */
@@ -904,7 +912,7 @@
         P.last = L;
     };
     EP.up = function (x, y) {
-        const P = this.ptr; this.ptr = null; const s = this.step(), st = this.st; if (!P || !s) return;
+        const P = this.ptr; this.ptr = null; const s = this.step(), st = this.st; if (!P || !s || P.si !== this.si) { if (s && (s.t === 'pour' || s.t === 'sprinkle') && st.hold) this.act('holdOff'); return; }
         const dy = y - P.y0, dx = x - P.x0, quick = this.t - P.t0 < .6, tap = P.moved < 12, L = this.toLocal(x, y);
         if (s.t === 'slice') { st.knife.follow = false; if (tap && !st.sliding) this.cut(); else if (!P.cut && P.moved > 40 && !st.sliding) this.cut(); st.knife.rest = true; }
         else if (s.t === 'heat') { if (tap) this.act('tap'); }

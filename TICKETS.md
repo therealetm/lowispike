@@ -102,7 +102,7 @@ Emmanuel: "this section, which we're going to have to clean up because I feel li
 
 ## LS-STUDIO-LOCK-SERVER — Deploy the server part of the Studio payment lock (8 Dec 2026)
 
-- **Status:** blocked (needs the owner's go: an agent's push to `tx-deploy` was refused by its permission system)
+- **Status:** done 9 Dec 2026 (tx-deploy 2986c4ca, run green: look before showed the bug, SQL without error, look after all true except `open_now` false, `member` and `studio-ai` HTTP 201). Left for the owner: flip the switch once on the live site.
 - **Order:** before any other server change; later server work joins this one deploy
 - **Depends on:** nothing else; the pages are live and wait for it
 - **User-visible outcome:** Studio > Members > Payment lock becomes a working switch (today it says "Not ready yet"); the app's own AI (ask, meal fix, translate, voice review, receipt, For You fill) answers people who are not Studio members again; a non-member in the Studio is told "members only" instead of "daily limit reached"; the daily AI stop gets its three steps (guests 300, accounts 400, paying members 60 more a day each).
@@ -125,7 +125,7 @@ Emmanuel: "this section, which we're going to have to clean up because I feel li
 
 ## LS-REVIEW-DELETE-SQL — Let the owner delete reviews for good on the server (9 Dec 2026)
 
-- **Status:** blocked (needs the owner: run one SQL file; agents do not write to the production database)
+- **Status:** done 9 Dec 2026 (deployed through tx-deploy 2986c4ca with `supabase/tx/review_delete_check_20261209.sql` before and after: delete right, voice read and delete policies false before, true after; still exactly one policy that can delete, the owner's). The inbox finishes earlier local deletes by itself the next time it opens.
 - **User-visible outcome:** in Settings > Feedback inbox > Reviews, Delete erases a review and its voice file on the server. Today the server refuses, so the app takes the review off the website and out of the inbox on that phone, and waits.
 - **Files in scope:** `supabase/proposals/app_reviews_delete_20261209.sql` (delete right on `public.app_reviews` for the owner policy; owner-only select and delete policies for `media/<account>/review-*` files; the guard trigger also puts a rejected review back to waiting when its writer changes it).
 - **Steps:** paste the file into the Supabase SQL editor and run it once (safe to run again). Then open the inbox: reviews deleted before are erased by themselves.
@@ -141,7 +141,7 @@ Emmanuel: "this section, which we're going to have to clean up because I feel li
 
 ## LS-KNOWLEDGE-RENAME — Deploy "rename a PDF" for Studio > Knowledge (9 Dec 2026)
 
-- **Status:** code ready, ships with the next server update (see LS-STUDIO-LOCK-SERVER: server deploys wait for the owner's go)
+- **Status:** done 9 Dec 2026 (tx-deploy 2986c4ca, `knowledge` HTTP 201; the list answer now carries `can: ["rename"]`, so the page shows Rename by itself)
 - **Depends on:** LS-STUDIO-LOCK-SERVER (one deploy for all)
 - **User-visible outcome:** in Studio > Knowledge the owner's PDF rows get a Rename button (today it is not shown, because the live server does not offer it yet).
 - **Files in scope:** `supabase/functions/knowledge/index.ts` (new owner-only action `rename` for `pdf:` ids; the list answer carries `can: ["rename"]`). No SQL.
@@ -152,7 +152,7 @@ Emmanuel: "this section, which we're going to have to clean up because I feel li
 
 ## LS-STUDIO-REMIX-SERVER — New texts as remixes of the playlist, on the server (9 Dec 2026)
 
-- **Status:** code written and tested on branch `studio-one` (`supabase/functions/studio-ai/index.ts`, mode `remix`), NOT deployed. Ships with the next server update (server deploys wait for the owner's go, see LS-STUDIO-LOCK-SERVER).
+- **Status:** done 9 Dec 2026 (`studio-ai` with mode `remix` deployed with the payment lock, tx-deploy 2986c4ca, HTTP 201).
 - **User-visible outcome:** ✨ New texts in the one-profile Studio come back shaped like the viral texts in the playlist (same lines, length and point of view, new subject), not averaged into one style.
 - **Files in scope:** `supabase/functions/studio-ai/index.ts` (`captions` with `mode: "remix"`: every clip carries `like`, the number of its example; each text is written as a remix of that example only; no style list and no seconds rule; without `mode`, or when an example is missing, the old prompt answers unchanged), `tests/studio-one-profile.test.cjs`.
 - **Until it is deployed:** the phone already sends `mode`, `like` and one example per text, and puts the same rule (`REMIX_RULE`) at the top of the brief, so today's server follows it as far as its old prompt lets it.

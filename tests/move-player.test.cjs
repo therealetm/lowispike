@@ -105,7 +105,8 @@ test('Move player: the world hook, warp in and out, reduced motion', () => {
     assert.ok(js.includes("W.LowiLivingWorld.enter('move-player')"));
     assert.ok(js.includes("W.LowiLivingWorld.leave && W.LowiLivingWorld.leave('move-player')"));
     assert.ok(js.includes("r.mode === 'home' && (H.classList.contains('wb-on') || D.querySelector('#bw3Stage canvas'))"));
-    assert.ok(js.includes('glide(saved.dist, saved.pitch, 1500)'), 'camera comes back where it was');
+    /* 9 Dec 2026 (Emmanuel: Done showed "a transition going into the galaxy"): the camera still comes back where it was, at once, no flight */
+    assert.ok(js.includes('glide(saved.dist, saved.pitch, 0)'), 'camera comes back where it was, at once');
     assert.ok(js.includes("if (!ms || reduced()) { r.dist = to;"), 'reduced motion: no glide');
     assert.ok(css.includes("html.mp-noworld #app #mv-player.mp {"), 'no WebGL: a drawn glow, never black');
     assert.ok(css.includes('@keyframes mpWarp'));

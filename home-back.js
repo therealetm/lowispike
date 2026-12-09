@@ -11,8 +11,10 @@
     if (!D.body) return null;
     var b = D.createElement('button');
     b.id = 'lowiHomeBack'; b.type = 'button';
-    var de = /^de/i.test(D.documentElement.lang || W.navigator.language || '');
-    b.setAttribute('aria-label', de ? 'Zurück zur Welt' : 'Back to the world');
+    /* 9 Dec 2026 (back-stack.js): the floor of the round Back. A screen's own Back inside the door goes first; this only when none is left */
+    b.setAttribute('data-bx-floor', '');
+    var lg = String(D.documentElement.lang || W.navigator.language || '').slice(0, 2).toLowerCase();
+    b.setAttribute('aria-label', lg === 'de' ? 'Zurück zur Welt' : lg === 'es' ? 'Volver al mundo' : 'Back to the world');
     b.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>Home</span>';
     b.style.cssText = 'position:fixed;left:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:2147483600;display:flex;align-items:center;gap:4px;' +
       'height:40px;padding:0 14px 0 10px;border-radius:20px;border:1px solid rgba(255,255,255,.22);background:rgba(10,14,28,.62);color:#fff;' +

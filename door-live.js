@@ -17,25 +17,77 @@
   function enter(id) {
     if (!can(id)) return false;
     var d = DOORS[id];
-    W.LowiDoor = { id: id, name: d[0], tab: d[1], live: true, route: function (t) { return t === 'scan' ? t : d[1]; } };
+    W.LowiDoor = { id: id, name: d[0], tab: d[1], live: true, route: function (t) {
+      /* 9 Dec 2026: a Back that asks for Home (section-nav's back / edge swipe / Escape mark it LowiSections.instant) on the door's
+         page is the one step back to Home: the door ends here and Home shows. Anything else stays on the door's page as before. */
+      if (t === 'home' && d[1] !== 'home' && cur && cur.id === id && !cur.entering && backing()) { teardown(cur); return 'home'; }
+      return t === 'scan' ? t : d[1]; } };
     H.classList.add('lowi-door', 'door-' + id); H.setAttribute('data-door', id);
     if (d[1] === 'door') H.classList.add('door-wait');   /* lifts the moment the door's screen is open (door-mode.js) */
-    cur = { id: id, mode: null, cam: null };
+    cur = { id: id, mode: null, cam: null, entering: true };
     quiet(); try { W.goTab(d[1]); } catch (e) { }
     try { cur.mode = W.LowiDoorMode.boot(W.LowiDoor); } catch (e) { }
     if (id === 'camera' && W.LowiCameraDoor) { try { cur.cam = W.LowiCameraDoor.boot(); } catch (e) { } }
     if (W.LowiHomeBack) W.LowiHomeBack.add(exit);
+    /* 9 Dec 2026 (back-stack.js): the door is one screen over Home. Back inside it goes to the door's own pages first; on the door's
+       first page Back is this one step to Home. The door's screen closing itself (its own Back, Escape, the phone's Back) is that
+       same step: the door ends, Home shows, nothing opens it again. */
+    try { if (W.LowiBackStack) W.LowiBackStack.push('door:' + id, exit, { label: 'Home' }); } catch (e) { }
+    cur.entering = false;
+    watch(cur);
     return true;
+  }
+  /* the door's own screen: open, or closed by its own Back. The camera has two layers (the chooser, a result over it). */
+  function shut(c) {
+    try {
+      switch (c.id) {
+        case 'kitchen': return !(W.LowiKitchen && W.LowiKitchen.isOpen && W.LowiKitchen.isOpen());
+        case 'water': return !(W.LowiWaterDoor && W.LowiWaterDoor.isOpen && W.LowiWaterDoor.isOpen());
+        case 'sleep': return !(W.LowiSleepDoor && W.LowiSleepDoor.isOpen && W.LowiSleepDoor.isOpen());
+        case 'gap': return !(W.LowiFastDoor && W.LowiFastDoor.isOpen && W.LowiFastDoor.isOpen()) && !(W.LowiGapView && W.LowiGapView.isOpen && W.LowiGapView.isOpen());
+        case 'camera': {
+          var cam = !!D.getElementById('b3Cam'), busy = W.LowiCameraDoor && W.LowiCameraDoor.busy ? W.LowiCameraDoor.busy() : cam;
+          if (cam) { c.camLast = 'cam'; return false; }
+          if (busy) { c.camLast = 'over'; return false; }
+          /* a result (or any page) over the chooser closed: one step back is the chooser, at once */
+          if (c.camLast === 'over') { c.camLast = 'wait'; c.camAt = Date.now(); try { if (W.LowiLiving && W.LowiLiving.scan) W.LowiLiving.scan('cam'); else if (W.LowiDex && W.LowiDex.scan) W.LowiDex.scan('cam'); } catch (e) { } return false; }
+          if (c.camLast === 'wait') return Date.now() - c.camAt > 2500;
+          return c.camLast === 'cam';
+        }
+      }
+    } catch (e) { }
+    return false;
+  }
+  function watch(c) {
+    if (!c) return;
+    var seen = false;
+    (function tick() {
+      if (cur !== c) return;
+      var s = shut(c);
+      if (!s) seen = true;
+      else if (seen) { exit(); if (cur !== c) return; seen = false; }   /* a running sleep night refuses: Sleep stays */
+      /* a door whose screen never shows (signed out, a load error) keeps its Home step and is not closed under you */
+      c.watchT = typeof setTimeout === 'function' ? setTimeout(tick, 150) : 0;
+    })();
   }
   /* 4 Dec 2026 (Emmanuel: Gym and Chat "slide in", Home "warps back ... very unnecessary"): opening a door and Home are instant,
      the same flag the X and back use (LowiSections.instant): no tab slide (liquid-glass.js), no galaxy warp (galaxy-zoom.js). */
   function quiet() { try { if (W.LowiSections) W.LowiSections.instant = true; } catch (e) { } }
   function call(o, f) { try { if (o && typeof o[f] === 'function') o[f](); } catch (e) { } }
+  function backing() { try { return !!(W.LowiSections && W.LowiSections.instant); } catch (e) { return false; } }
   function exit() {
     if (!cur) return;
     /* a sleep night that is running is never ended by Home: Sleep stays open (its own wake ring ends the night) */
     try { var S = W.LowiSleepDoor; if (cur.id === 'sleep' && S && S.close && S.close() === false) return; } catch (e) { }
-    var c = cur; cur = null;
+    if (!teardown(cur)) return;
+    quiet(); try { W.goTab('home'); } catch (e) { }
+  }
+  function teardown(c) {
+    if (!c || cur !== c) return false;
+    try { var S = W.LowiSleepDoor; if (c.id === 'sleep' && S && S.isOpen && S.isOpen() && S.close && S.close() === false) return false; } catch (e) { }
+    cur = null;
+    if (c.watchT && typeof clearTimeout === 'function') clearTimeout(c.watchT);
+    try { if (W.LowiBackStack) W.LowiBackStack.drop('door:' + c.id); } catch (e) { }
     if (c.mode) call(c.mode, 'stop');
     if (c.cam) call(c.cam, 'stop');
     if (W.LowiHomeBack) W.LowiHomeBack.remove();
@@ -49,7 +101,7 @@
     try { W.LowiDoor = undefined; delete W.LowiDoor; } catch (e) { }
     H.classList.remove('lowi-door', 'door-' + c.id, 'door-wait'); H.removeAttribute('data-door');
     try { W.sessionStorage.removeItem('lowi.fromHome'); } catch (e) { }
-    quiet(); try { W.goTab('home'); } catch (e) { }
+    return true;
   }
   /* the world came back from the phone's memory (Studio's Home steps back): it is Home again, no door is waiting */
   W.addEventListener('pageshow', function (e) { if (e.persisted && !cur) { try { W.sessionStorage.removeItem('lowi.fromHome'); } catch (er) { } } });

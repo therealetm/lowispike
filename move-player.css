@@ -658,3 +658,8 @@ html #app #mv-player.mp .mp-zone i { background: #ff7a2f !important; box-shadow:
 html #app #mv-player.mp .mp-zone span { font-size: 13px !important; color: #ffd2b8 !important; }
 html #app #mv-player.mp .mp-info { background: rgba(255, 255, 255, .06) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 html #app #mv-player.mp .mv-play { width: 84px !important; height: 84px !important; }
+
+/* 9 Dec 2026 (Emmanuel: Done "should just go back normally"): leaving the player is plain, no warp ring, no slow fade */
+html #app #mv-player.mp.mp-out.mp-plain { opacity: 0; transition: opacity .12s linear, visibility 0s linear .12s !important; }
+#app #mv-player.mp.mp-out.mp-plain .mp-veil::before { animation: none !important; opacity: 0 !important; }
+#app #mv-player.mp.mp-out.mp-plain .mp-wrap > * { transform: none !important; transition: opacity .12s linear !important; }

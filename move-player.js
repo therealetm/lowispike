@@ -422,7 +422,9 @@
         else if (via === 'camera' && saved) {
             const t = D.querySelector('.tab.active');
             /* if the player was closed onto Community the world is meant to stay out there */
-            if (!(t && t.id === 'tab-foryou')) glide(saved.dist, saved.pitch, 1500);
+            /* 9 Dec 2026 (Emmanuel: "I clicked on done, and all of a sudden I see a transition going into the galaxy ... That's just no. I should
+               just go back normally"): the camera is put back at once, under the page, no flight */
+            if (!(t && t.id === 'tab-foryou')) glide(saved.dist, saved.pitch, 0);
         }
         via = ''; saved = null;
     }
@@ -445,10 +447,12 @@
         el = el || D.getElementById('mv-player');
         const was = H.classList.contains('mp-on');
         H.classList.remove('mp-on');
-        if (was) { H.classList.add('mp-back'); clearTimeout(close.t); close.t = setTimeout(() => H.classList.remove('mp-back'), 700); }
+        /* 9 Dec 2026: Done / X / Back go straight back to the page you started from: no warp ring, no fade of the page in, the player
+           simply goes (mp-plain); was: mp-back faded the whole app in over 0.6 s and mp-out played the warp ring backwards */
+        void was;
         if (el && el.classList.contains('mp')) {
-            el.classList.add('mp-out'); el.classList.remove('mp-in');
-            clearTimeout(outT); outT = setTimeout(() => { el.classList.remove('mp-out'); }, 700);
+            el.classList.add('mp-out', 'mp-plain'); el.classList.remove('mp-in');
+            clearTimeout(outT); outT = setTimeout(() => { el.classList.remove('mp-out', 'mp-plain'); }, 300);
         }
         worldLeave();
         S = null;

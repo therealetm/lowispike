@@ -47,7 +47,8 @@ test('a sheet that is closing never keeps the button hidden, and a tap presses t
 test('it presses the screen\'s own back / close, steps away while typing, and rises above fields, the composer and the bin', () => {
     const js = read('bottom-close.js');
     assert.ok(js.includes('t.click()'), 'presses the original control');
-    assert.ok(/if \(!top \|\| typing\(\)\)/.test(js), 'hidden while a text field has focus');
+    /* 9 Dec 2026 (back-stack.js): a screen with no Back of its own still gets the round Back through the shared list (viaStack) */
+    assert.ok(/if \(\(!top && !viaStack\) \|\| typing\(\)\)/.test(js), 'hidden while a text field has focus');
     assert.ok(js.includes('.kg-bin') && js.includes('.cc-composer') && js.includes('textarea'), 'clears the bin, composer and text fields');
     /* per-item remove buttons are never treated as a close */
     for (const c of ['.stp-snack-x', '.mr-add-x', '.cg-photo-x']) assert.ok(js.includes(c), c);

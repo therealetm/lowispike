@@ -66,7 +66,8 @@ test('Type it in opens the fields with the food name focused, Back closes them, 
     const live = scanner(false); live.ctx.pickManual(true);
     assert.ok(!live.cls.has('b3-man'), 'only on the chooser, never on the live camera');
     assert.match(html, /document\.addEventListener\("keydown", e => \{ if \(e\.key !== "Escape" \|\| !CAM\) return; if \(CAM\.el && CAM\.el\.classList\.contains\("b3-man"\)\) \{ pickManual\(false\); return; \} closeScanner\(\); \}\);/, 'Escape (and so the phone\'s back) first closes the fields');
-    assert.match(html, /'<div class="b3-cbot"><button type="button" class="b3-mback" data-b3="pickback">' \+ IC_BACK \+ '<span>' \+ esc\(t\("manBack"\)\) \+ '<\/span><\/button>/);
+    /* 9 Dec 2026 (Back = one step, back-stack.js): it is the round Back's source (data-bx), so Back from typing goes to the chooser */
+    assert.match(html, /'<div class="b3-cbot"><button type="button" class="b3-mback" data-b3="pickback" data-bx aria-label="' \+ esc\(t\("manBack"\)\) \+ '">' \+ IC_BACK \+ '<span>' \+ esc\(t\("manBack"\)\) \+ '<\/span><\/button>/);
 });
 
 test('until then the panel under the card is only the round X, and the card reaches down to it', () => {

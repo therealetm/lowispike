@@ -97,6 +97,8 @@
         try { if (layers(sig()) !== layers(before) || topClosed()) closedEvt = e; } catch (x) { }
         setTimeout(() => {
             if (sig() !== before || topClosed()) { guard(); return; }
+            /* 9 Dec 2026 (back-stack.js): nothing closed, but a screen sits over the one before (a door from a Home bubble): one step */
+            try { const S = W.LowiBackStack; if (S && S.size() && S.back()) { guard(); return; } } catch (x) { }
             if (activeTab() !== 'home') { home(); guard(); return; }
             try { history.back(); } catch (e) { }            /* Today with nothing open: back leaves, as it always did */
         }, 80);

@@ -285,3 +285,5 @@ Probe: `LowiJellyHome.state()`.
 **Frosted rooms (8 Dec 2026):** `room-frost.css` holds colour-only overrides that put the Kitchen (`#tab-shelf`, `#cookHoloScrim`), the Workout Lab (`#mv-screen.gym`, `.gy-*`, `.co-*`, `.wm-rack`) and the Community (`#tab-foryou`) on the shared frosted-glass look. It repeats the `--ld-*` values as `--rf-*` because `lowi-design.css` loads lazily.
 
 - 9 Dec 2026: `fast-door.js` (`LowiFastDoor`, loaded after `water-door.js`) is the Intermittent fasting page; `gap-view.js` `open()` hands to it unless asked for the phases view (`{phases:true,page:true}`). Start/end/edit still go through `LowiFastStop` and `LowiFastEdit` in index.html.
+
+- 9 Dec 2026: `back-stack.js` (`LowiBackStack`, before `back-swipe.js`) is the shared list of screens opened over another; `bottom-close.js` (round Back), `back-swipe.js` (phone Back) and Escape step through it after the screen's own Back. `door-live.js` pushes each in-place door and ends it when its screen closes; `home-back.js`'s Home button is the floor of the round Back (`data-bx-floor`).

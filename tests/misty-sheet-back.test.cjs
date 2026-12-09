@@ -24,7 +24,7 @@ test('evolution card: "‹ Look" back, not a close', () => {
 
 test('bottom button names where Back goes (data-bx-label), only for a back', () => {
   const s = R('bottom-close.js');
-  assert.match(s, /k === 'back' \? String\(top\.getAttribute\('data-bx-label'\)/);
+  assert.match(s, /k === 'back' && top \? String\(top\.getAttribute\('data-bx-label'\)/); /* 9 Dec 2026: top can be absent (back-stack.js) */
   assert.match(s, /lw-bx-lab/);
   assert.match(R('bottom-close.css'), /\.lw-bx\.lw-bx-named\{/);
 });

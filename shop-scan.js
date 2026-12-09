@@ -247,7 +247,7 @@
         const c = card(el);
         c.innerHTML = '<div class="ss-sheet ss-v-' + lvl + '" data-ctx="' + esc(ctx) + '">' +
             '<div class="ss-head"><span class="ss-img">' + (img ? '<img alt="" src="' + esc(img) + '">' : IC.bc) + '</span><div class="ss-name"><b>' + esc(name) + '</b>' + (q.brand ? '<small>' + esc(q.brand) + '</small>' : '') + '</div>' +
-            '<button type="button" class="ss-x" data-ss="next" aria-label="' + esc(T('next')) + '">' + IC.x + '</button></div>' +
+            '<button type="button" class="ss-x" data-ss="next" data-bx aria-label="' + esc(T('next')) + '">' + IC.x + '</button></div>' +
             verdictHTML(lvl, o.est, q, rr.g) + acts + extrasHTML(pv, lvl) + detailsHTML(q, r) + '</div>';
         /* the companion reacts to the verdict, as it did to the old result (companion.js); shopping stays quiet */
         if (ctx !== 'shop' && lvl !== 'unknown') { try { W.dispatchEvent(new CustomEvent('lowi:scan-verdict', { detail: { verdict: okv } })); } catch (e) {} }
@@ -315,7 +315,7 @@
         const c = card(el);
         c.innerHTML = '<div class="ss-sheet ss-v-unknown ss-unk">' +
             '<div class="ss-head"><span class="ss-img">' + IC.unknown + '</span><div class="ss-name"><b>' + esc(T(offline === 'noreach' ? 'noReachT' : offline ? 'offlineT' : (code ? 'unknownT' : 'byName'))) + '</b><small>' + esc(code ? T('bc', code) + ' · ' + T('unknownS') : T('unknownS')) + '</small></div>' +
-            '<button type="button" class="ss-x" data-ss="next" aria-label="' + esc(T('next')) + '">' + IC.x + '</button></div>' +
+            '<button type="button" class="ss-x" data-ss="next" data-bx aria-label="' + esc(T('next')) + '">' + IC.x + '</button></div>' +
             '<form class="ss-find" autocomplete="off"><input class="input" name="q" maxlength="80" enterkeyhint="search" placeholder="' + esc(T('namePh')) + '" aria-label="' + esc(T('namePh')) + '"><button class="ss-go" aria-label="' + esc(T('search')) + '">' + IC.search + '</button></form>' +
             (offline && code ? '<button type="button" class="b3-cbtn ghost ss-retry" data-ss="retry" data-code="' + esc(code) + '">' + esc(T('retry')) + '</button>' : '') +
             (!offline && code ? '<button type="button" class="b3-cbtn ghost ss-pack" data-ss="pack" data-code="' + esc(code) + '">' + esc(T('packPhoto')) + '</button>' : '') +

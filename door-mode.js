@@ -35,10 +35,10 @@
   css.textContent =
     'html.door-behealthy #cgClose{visibility:hidden!important}' +
     'html.lowi-door #tabbar,html.lowi-door .sec-x{display:none!important}' +
-    'html.door-gap .gv-ov{inset:0!important}html.door-gap .gv-ov .gv-x{visibility:hidden!important}' +
+    'html.door-gap .gv-ov:not(.gv-page){inset:0!important}html.door-gap .gv-ov:not(.gv-page) .gv-x{visibility:hidden!important}' +
     'html.door-mystore .rm-tabs,html.door-mystore .rm-post{display:none!important}' +
     'html.door-kitchen #kgOv .kg-x[data-kg="close"]{visibility:hidden!important}' +
-    'html.door-gap .gv-ov .gv-card{max-height:none!important;height:100%!important;border-radius:0!important}' +
+    'html.door-gap .gv-ov:not(.gv-page) .gv-card{max-height:none!important;height:100%!important;border-radius:0!important}' +
     /* FHP (4 Dec 2026): For You and Feed only; Chat and Circle stay in the Chat door */
     'html.door-fhp .rm-tabs .rm-tab[data-rm="chat"],html.door-fhp .rm-tabs .rm-tab[data-rm="room"]{display:none!important}' +
     'html.door-dac #lwAsk:not(.ak-list) .ak-b{visibility:hidden!important;pointer-events:none!important}';
@@ -114,8 +114,12 @@
     var A = W.LowiAsk;   /* open only when no chat is on screen, so the Chats list or a running answer is never reset */
     if (A && A.open && !D.getElementById('lwAsk')) { try { A.open({}); } catch (e) { } }
   }
+  var shownOnce = false;
   function keep() {
     if (stopped || !signedIn()) return;            /* the sign-in screen stays on top until there is an account */
+    /* 9 Dec 2026 (back-stack.js): a door opened from a Home bubble inside the running world (door-live.js) is opened once; when its
+       screen closes by its own Back that was the step back to Home (door-live.js ends the door), so it is never opened again here */
+    if (door.live) { if (shownOnce) return; if (doorOpen() && door.id !== 'move' && door.id !== 'camera') { shownOnce = true; return; } }
     try { if (W.LowiHost && W.LowiHost.tab && W.LowiHost.tab() !== door.tab && typeof W.goTab === 'function') W.goTab(door.tab); } catch (e) { }
     if (door.id === 'gap') keepGap();
     if (door.id === 'sleep') keepSleep();

@@ -6821,7 +6821,7 @@ function playerHTML(){
      Same ids and data-mv actions as before, so the timer, sounds, audio coach and saving are untouched. */
   const segs = P.plan.blocks.map((b, i) => '<i class="' + b.type + '" style="flex:' + b.dur + '"><b id="mv-seg' + i + '"></b></i>').join("");
   return '<div class="mp-veil" aria-hidden="true"></div><div class="mp-wrap">' +
-    '<div class="mv-ptop mp-top"><button class="mv-icon mp-x" data-mv="end-ask" aria-label="End">' + IC.x + '</button><div class="mp-title"><div class="tiny">' + esc(P.name) + (P.postMeal ? " · after a meal" : "") + '</div><div class="h3 num" id="mv-left">' + mmss(P.plan.total) + '</div></div><button class="mv-icon' + (M.sound ? " on" : "") + '" data-mv="sound" aria-label="Beeps">' + IC.bell + '</button><button class="mv-icon' + ((M.voice || (AUD() && !LowiAudio.muted())) ? " on" : "") + '" data-mv="voice" aria-label="' + (AUD() ? "Mute or unmute audio" : "Voice cues") + '">' + IC.voice + '</button></div>' +
+    '<div class="mv-ptop mp-top"><button class="mv-icon mp-x" data-mv="end-ask" data-bx aria-label="End">' + IC.x + '</button><div class="mp-title"><div class="tiny">' + esc(P.name) + (P.postMeal ? " · after a meal" : "") + '</div><div class="h3 num" id="mv-left">' + mmss(P.plan.total) + '</div></div><button class="mv-icon' + (M.sound ? " on" : "") + '" data-mv="sound" aria-label="Beeps">' + IC.bell + '</button><button class="mv-icon' + ((M.voice || (AUD() && !LowiAudio.muted())) ? " on" : "") + '" data-mv="voice" aria-label="' + (AUD() ? "Mute or unmute audio" : "Voice cues") + '">' + IC.voice + '</button></div>' +
     '<div class="mv-segs mp-segs">' + segs + '</div>' +
     '<div class="mv-stage mp-stage"><svg id="mv-fig" viewBox="10 0 190 200" aria-hidden="true"></svg><div class="mv-count" id="mv-count">3</div>' +
     '<div class="mv-safe" id="mv-safe" role="note"><span>' + esc(safetyChipText()) + '</span><button data-mv="safe-x" aria-label="Dismiss tip">' + IC.x + '</button></div>' +
@@ -6925,7 +6925,9 @@ function finish(complete){
   sess.xp = xp; save();
   const sk = moveStreak();
   const el = $("#mv-player"); clearTimeout(P.msTimer); el.classList.remove("mv-asking");
-  el.innerHTML = '<div class="mv-done"><div class="mv-badge">' + (min >= 3 ? IC.flame : IC.sprout) + '</div><div class="h1" style="margin-top:14px">' + (min >= 3 ? (complete ? "Session done" : "Nice work") : "Saved") + '</div>' +
+  /* 9 Dec 2026 (Emmanuel: Done "should just go back normally"; Back = one step): the round Back on this screen is Done, back to the gym,
+     never Home (it pressed the door's Home before). The button is the round Back's source and stays out of sight. */
+  el.innerHTML = '<button type="button" class="mv-done-back" data-mv="done" data-bx aria-label="' + (window.LowiLang ? LowiLang.t("Back") : "Back") + '" style="position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);left:14px;width:44px;height:44px;border:0;background:none"></button><div class="mv-done"><div class="mv-badge">' + (min >= 3 ? IC.flame : IC.sprout) + '</div><div class="h1" style="margin-top:14px">' + (min >= 3 ? (complete ? "Session done" : "Nice work") : "Saved") + '</div>' +
     '<div class="p muted" style="margin-top:6px">' + (min >= 3 ? min + " min moved" + (sess.postMeal ? ", right after " + esc(P.mealName) + "." : ".") : "Under 3 minutes this time. Next one counts.") + '</div>' +
     (lines.length ? '<div class="mv-xp">' + lines.map(l => '<div>' + esc(l) + '</div>').join("") + '</div>' : '') +
     (P.ms >= 0 ? bodySummaryHTML(P.fmt, P.ms, P.msWhen) : '') +
@@ -16952,7 +16954,7 @@ function openScanner(mode){
     '<div class="b3-ctop"><button class="b3-cx" data-b3="camclose" aria-label="' + esc(t("close")) + '">' + IC.x + '</button><span class="b3-ctitle" data-page="' + esc(t("pageT")) + '">' + esc(t("scanBig")) + '</span>' + (window.LowiShopScan && mode === "shop" ? LowiShopScan.pill() : "") + '<button class="b3-torch" data-b3="torch" hidden aria-label="' + esc(t("torch")) + '">' + IC.bolt + '</button></div>' +
     '<div class="b3-frame" id="b3Frame"><i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i><i class="b3-laser"></i></div>' +
     '<div class="b3-cmsg" id="b3CMsg"></div>' +
-    '<div class="b3-cbot"><button type="button" class="b3-mback" data-b3="pickback">' + IC_BACK + '<span>' + esc(t("manBack")) + '</span></button><div class="b3-chint" id="b3Hint">' + esc(mode === "photo" ? t("aimPhoto") : t("aim")) + '</div>' +
+    '<div class="b3-cbot"><button type="button" class="b3-mback" data-b3="pickback" data-bx aria-label="' + esc(t("manBack")) + '">' + IC_BACK + '<span>' + esc(t("manBack")) + '</span></button><div class="b3-chint" id="b3Hint">' + esc(mode === "photo" ? t("aimPhoto") : t("aim")) + '</div>' +
       '<button type="button" class="b3-shut" data-b3="camshot" aria-label="' + esc(t("shoot")) + '"><i></i></button>' +
       '<form class="b3-type b3-ctype" id="b3BcF" autocomplete="off"><input class="input" id="b3Bc" inputmode="numeric" pattern="[0-9]*" maxlength="14" placeholder="' + esc(t("bcPh")) + '" enterkeyhint="go"><button class="b3-go" aria-label="' + esc(t("check")) + '">' + IC.go + '</button></form>' +
       /* Oct 23 name check: the food-name field next to the barcode field. A typed food or product name gets its verdict straight away */
@@ -23581,6 +23583,7 @@ window.LowiCommunityHost = {
    screen without nav-moves.js. If the phone failed to fetch it (a flaky network during an update), the app loads it again, fresh. */
 (function(){function again(n){if(window.LowiNavMoves||n>2)return;var s=document.createElement("script");s.src="nav-moves.js?r="+Date.now();s.onload=function(){if(!window.LowiNavMoves)setTimeout(function(){again(n+1);},2500);};s.onerror=function(){setTimeout(function(){again(n+1);},2500);};document.body.appendChild(s);}
 window.addEventListener("load",function(){setTimeout(function(){again(0);},2500);});})();</script>
+<script src="back-stack.js?v=20261209-134525"></script><!-- 9 Dec 2026: one shared list of screens opened over another, Back = one step (back-stack.js) -->
 <script src="back-swipe.js?v=20261209-134525"></script>
 <link rel="stylesheet" id="mvdCss" href="move-durations.css?v=20261209-134525">
 <link rel="stylesheet" id="mvpCss" href="move-player.css?v=20261209-134525">

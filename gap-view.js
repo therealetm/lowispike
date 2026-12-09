@@ -244,7 +244,9 @@
        the screen is a full-screen app built from the shared design system (lowi-design.css, .ld-*): header, hero card with the
        clock, the start/end buttons, the after-meal phases and the history as cards. Same model, same buttons, same data. */
     let page = false;
-    const isDoor = () => !!(D && D.documentElement.classList.contains('door-gap'));
+    /* 9 Dec 2026 (Back = one step): the gap door's first page is the Intermittent fasting page (fast-door.js). This view is the door's
+       own screen only where that page is missing; over it, it is a page with its own Back (back to the fasting page, not Home). */
+    const isDoor = () => !!(D && D.documentElement.classList.contains('door-gap')) && !(W.LowiFastDoor && typeof W.LowiFastDoor.open === 'function');
     const pageLook = () => !!(W.LowiR2 && W.LowiR2.pageMode !== false);   /* every sheet is a page (index.html R2.sheet) */
     function doorBody(m) {
         const L = m.stages, card = (c, x) => x ? '<section class="ld-card' + (c ? ' ' + c : '') + '">' + x + '</section>' : '';

@@ -33,7 +33,7 @@
   if (D.readyState === 'complete') setTimeout(start, W.LowiDoor && W.LowiDoor.live ? 0 : 700); else W.addEventListener('load', function () { setTimeout(start, 700); });
   return { stop: function () { stopped = true; clearInterval(timer); } };
   }
-  W.LowiCameraDoor = { boot: boot };
+  W.LowiCameraDoor = { boot: boot, busy: function () { return busy(D); } };
   var door = W.LowiDoor;
   if (door && door.id === 'camera') boot();
 })();

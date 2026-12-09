@@ -31,6 +31,7 @@
         back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
         close: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'
     };
+    const stackSize = () => { try { const S = W.LowiBackStack; return S && typeof S.size === 'function' ? S.size() : 0; } catch (e) { return 0; } };
     const labelOf = el => ((el.getAttribute('aria-label') || el.getAttribute('title') || '') + '').trim();
     function kindOf(el) {
         const l = labelOf(el), c = String(el.className && el.className.baseVal != null ? el.className.baseVal : el.className || '') + ' ' + (el.id || '');
@@ -87,7 +88,10 @@
             if (!shown(el)) { if (wasSrc) el.classList.remove(SRC); continue; }
             hide.push(el);
             /* the page's own back (#secX) is the floor: a sheet, a zoomed shelf or an overlay on that page closes first */
-            const z = el.matches('#secX,.sec-x') ? -1 : layerZ(el);
+            /* 9 Dec 2026 (back-stack.js, Emmanuel: "the back button ... is always sending me directly into the home page"): the Home
+               pill of a door (home-back.js, "Back to the world", z near the top of everything) is the floor under even #secX: it took
+               every Back inside Kitchen, Water, Sleep, Fasting and the gym straight to Home. Now the screen's own Back goes first. */
+            const z = el.matches('[data-bx-floor]') ? -2 : el.matches('#secX,.sec-x') ? -1 : layerZ(el);
             /* same layer: a Back wins over an X (Nov 8 2026, one step back instead of closing everything) */
             if (z > topZ || (z === topZ && (kindOf(el) === 'back' || !top || kindOf(top) !== 'back'))) { top = el; topZ = z; }
         }
@@ -113,6 +117,8 @@
            opened, e.g. Settings > Your details, can still be listed under the page behind it) */
         let t = null; try { t = pick().top; } catch (x) { }
         if (!t || !t.isConnected) t = target;
+        /* 9 Dec 2026: a screen with no Back of its own: one step back through the shared list (back-stack.js) */
+        if ((!t || !t.isConnected) && stackSize()) { try { W.LowiBackStack.back(); } catch (x) { } setTimeout(schedule, 60); setTimeout(schedule, 360); return; }
         if (!t || !t.isConnected) { schedule(); return; }
         try { if (navigator.vibrate) navigator.vibrate(8); } catch (x) { }
         /* press the screen's own back / close, so its own logic runs */
@@ -239,11 +245,14 @@
         hide.forEach(el => el.classList.add(SRC));
         const b = ensureBtn();
         target = top;
-        if (!top || typing()) { b.classList.remove('on'); H.classList.toggle('lw-bx-on', !!top); return; }
+        const viaStack = !top && stackSize() > 0;
+        /* 9 Dec 2026: while the keyboard is up the round Back steps away, so the screen's own Back shows again (the barcode field's Back) */
+        if (typing()) hide.forEach(el => el.classList.remove(SRC));
+        if ((!top && !viaStack) || typing()) { b.classList.remove('on'); H.classList.toggle('lw-bx-on', !!top || viaStack); return; }
         H.classList.add('lw-bx-on');
-        const k = kindOf(top), lab = labelOf(top) || (k === 'back' ? T('Back', 'Zurück', 'Atrás') : T('Close', 'Schließen', 'Cerrar'));
+        const k = top ? kindOf(top) : 'back', lab = (top && labelOf(top)) || (k === 'back' ? T('Back', 'Zurück', 'Atrás') : T('Close', 'Schließen', 'Cerrar'));
         /* Nov 5 2026 (Misty sheet plan): a child screen names where Back goes ("\u2039 Misty"): data-bx-label on its own back button */
-        const named = k === 'back' ? String(top.getAttribute('data-bx-label') || '').trim().slice(0, 18) : '';
+        const named = k === 'back' && top ? String(top.getAttribute('data-bx-label') || '').trim().slice(0, 18) : '';
         const sig = k + '|' + lab + '|' + named;
         if (sig !== last) {
             /* 22 Nov 2026 (Emmanuel: "make it a back button just like the other ones ... move all the other ones to the same corner, so

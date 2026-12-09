@@ -136,6 +136,12 @@ html.apple-ui:not(.lt) .p2-ckov .r2-btn.pri { background: var(--rf-pill) !import
 html.apple-ui:not(.lt) .p2-ckov .p2-ckbar i:not(.done) { background: var(--rf-flat) !important; }
 html.apple-ui:not(.lt) .p2-ckov .p2-ckbar i.on::after, html.apple-ui:not(.lt) .p2-ckov .p2-ckbar i.done { background: linear-gradient(90deg, #c8f6ff, #8fe7ff) !important; }
 html.apple-ui:not(.lt) .r2-ov:is(.p2-recov, .p2-ckov) .r2-x.r2-x { background: var(--rf-glass) !important; border-color: var(--rf-rim) !important; color: var(--rf-ink) !important; }
+/* 9 Dec 2026 (old look leftovers): the gold "Recommended" shop card becomes glass with the cyan label like every other card here;
+   Save recipe is a glass button under Cook it / Shop it (index.html recipeHTML), not a band above the photo */
+html.apple-ui:not(.lt) .p2-recov .p2-best.p2-best { background: var(--rf-glass) !important; border: 1px solid var(--rf-rim) !important; box-shadow: var(--rf-sh) !important; color: var(--rf-ink) !important; }
+html.apple-ui:not(.lt) .p2-recov .p2-best .tiny.gold { color: var(--rf-accent) !important; }
+html.apple-ui:not(.lt) .p2-recov .mybook-save.p2-save { border-color: var(--rf-rim) !important; background: var(--rf-flat) !important; color: var(--rf-ink) !important; }
+html.apple-ui:not(.lt) .p2-recov .mybook-save.p2-save[aria-pressed=true] { color: var(--rf-accent) !important; border-color: rgba(143, 231, 255, .55) !important; }
 
 /* ---------- Circle's billiards table (room-table.css): a frosted glass table instead of the navy felt ---------- */
 html.apple-ui:not(.lt) .rt-wrap .rt-rail { background: var(--rf-glass) !important; box-shadow: var(--rf-sh), inset 0 0 0 1px var(--rf-rim) !important; }

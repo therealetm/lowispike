@@ -13159,6 +13159,7 @@ html[data-ui=light] .p2-ia{background:linear-gradient(145deg,color-mix(in srgb,v
 .p2-hint{font-size:12.5px;color:var(--r2-mut);margin-top:8px}
 .p2-best{display:flex;align-items:center;gap:12px;padding:14px;border-radius:18px;background:linear-gradient(135deg,rgba(202,161,90,.16),rgba(202,161,90,.05));border:1px solid rgba(202,161,90,.35);color:var(--r2-ink,inherit);width:100%;font:inherit;box-sizing:border-box}
 .p2-best.tap{cursor:pointer;transition:transform .15s}
+.p2-recov .mybook-save.p2-save{display:block;width:100%;min-height:48px;margin:12px 0 20px;border-radius:999px;border:1px solid rgba(214,232,255,.3);font-weight:700}
 .p2-best.tap:active{transform:scale(.98)}
 .p2-best .h3{margin-top:2px}
 .p2-shops{display:flex;flex-direction:column;gap:6px;margin-top:10px}
@@ -13631,7 +13632,8 @@ function minsLabel(r){ return r.mins ? r.mins + " min" + (r.extra ? " " + r.extr
 let OPEN = null;   // {r, ov}
 function recipeHTML(r){ const b = basket(r), e = ease(r), cur = storeId(), pick = b.tot.find(x => x.s[0] === cur) || b.best;
   const pic = r.img ? '<img alt="" src="' + r.img + '">' : '<span class="p2-hemo">' + r.e + '</span>';
-  return (window.LowiBook ? LowiBook.button(r) : "") + '<div class="p2-hero">' + pic + '<i class="p2-hfade"></i></div>' +
+  /* 9 Dec 2026 (old look leftovers): Save recipe no longer sits as a band above the photo; it is a glass button under Cook it / Shop it */
+  return '<div class="p2-hero">' + pic + '<i class="p2-hfade"></i></div>' +
     '<div class="p2-rh p2-up" style="--d:0"><div class="tiny gold">' + (r.swapName ? "Your low-spike swap" : "Recipe") + '</div><div class="h1 p2-rn">' + esc(r.swapName || r.n) + '</div>' +
       (r.swapName && r.swapName !== r.n ? '<div class="small muted">Recipe Book: ' + esc(r.n) + '</div>' : "") + '</div>' +
     '<div class="p2-facts p2-up" style="--d:1">' + (r.mins ? '<span class="p2-fact">' + IC.clock + '<b>' + esc(minsLabel(r)) + '</b></span>' : "") +
@@ -13639,6 +13641,7 @@ function recipeHTML(r){ const b = basket(r), e = ease(r), cur = storeId(), pick 
     (r.note ? '<div class="sh-heads p2-heads p2-up" style="--d:2"><b>Heads-up</b><span>' + esc(r.note) + '</span></div>' : "") +
     (window.LowiCS ? LowiCS.pair(r.id, {cls:"p2-start p2-up p2-cs", cook:'data-p2="cook"', cookId:"p2Start", shopId:"p2Shop", close:true, noCook:!r.steps.length}).replace('class="cs-pair', 'style="--d:2" class="cs-pair')
       : (r.steps.length ? '<button class="r2-btn pri big p2-start p2-up" style="--d:2" data-p2="cook" id="p2Start">' + IC.play + '<span>Start cooking</span></button>' : "")) +
+    (window.LowiBook ? LowiBook.button(r).replace('class="btn ghost mybook-save"', 'class="btn ghost mybook-save p2-save"') : "") +
     '<div class="p2-sec p2-up" style="--d:3"><div class="p2-lab"><span>Probably at home</span><span class="p2-cnt">' + b.home.length + '</span></div>' +
       '<div class="p2-ings" id="p2Home">' + (b.home.length ? b.home.map(i => ingChip(i, true)).join("") : '<span class="small muted">Nothing yet. Tap what you have below.</span>') + '</div></div>' +
     '<div class="p2-sec p2-up" style="--d:4"><div class="p2-lab"><span>To buy</span><span class="p2-cnt">' + b.buy.length + '</span></div>' +

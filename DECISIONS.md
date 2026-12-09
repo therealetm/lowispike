@@ -2893,3 +2893,11 @@ Emmanuel's rule from LS-NO-POPUPS-2 ("I actually don't want any pop-ups anymore 
 - **Life tree inside Circle:** the tree sits inside Community's layers, so Community's top bar stayed over its page; there the page goes on the body (class `tol-ov tol-shb` keeps the tree's colours and fields) and leaves with the tree.
 - **Studio:** the phone's Back closes the copy fallback, the Swipe file library and the members page before it moves the Studio's own history (#view): each page adds one history step (same URL); closing a page by its own Back, Done or Escape takes the step back quietly.
 - **How it was checked:** `tests/no-popups-3-20261209.test.cjs`; browser walk at 390x844 and 320x568 (open, Escape, the round Back, the phone's Back for each page; the Studio's stacked pages then #view).
+
+## 9 Dec 2026: old look leftovers walked: the recipe page loses its gold card and the band above the photo
+
+Coordinator list: recipe pages, billiards table, light theme, the portrait on her page and the cards still had the old look.
+
+- **Changed:** the recipe page (`index.html` `recipeHTML`, `.p2-recov`) opens on the photo; "Save recipe" was a full-width band above it and is now a glass button under Cook it / Shop it. The "Recommended" shop card was gold and is now glass with the cyan label like every card there (`room-frost.css`, colours only; the layout line sits with the page's own CSS in `index.html`).
+- **Walked and already in the new design (no change):** cook mode (glass chips, white-blue Let's go), the billiards table (glass rail and felt, her ball in the new body, mounted on its own because Community needs a signed-in account here), the light theme (the frosted pages and her pages are the same dark glass in both themes, 8 Dec), her page portrait and the six-form cards (`companion-portrait.js`, the Look page entry above).
+- **How it was checked:** Chromium at 390x844 and 375x667, dark and light theme; `tests/recipe-page-glass.test.cjs`. Not a real phone; Community's live billiards with other people not seen.

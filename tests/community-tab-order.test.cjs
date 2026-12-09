@@ -66,7 +66,8 @@ test('wired in: tabs built in the saved order, labelled by id, hold-drag on wind
   assert.ok(iOrder > 0 && iOrder < iUi, 'loaded before community-rooms-ui.js');
   assert.ok(html.includes('community-tab-order.css?v='));
   assert.match(ui, /tabOrder\(\)\.filter\(k=>k==='chat'\|\|k==='fy'\)\.concat\(\['room'\]\)\.map\(k=>'<button type="button" role="tab" class="rm-tab" data-rm="'\+k\+'"><\/button>'\)/);
-  assert.match(ui, /tabs\.forEach\(t=>\{t\.textContent=tr\(t\.dataset\.rm\);\}\)/, 'labels follow the tab, not its position');
+  /* 9 Dec 2026: the Profile word (data-rm=menu) has its own label key; still labelled by id, not by position */
+  assert.match(ui, /tabs\.forEach\(t=>\{const w=tr\(t\.dataset\.rm==='menu'\?'pfTab':t\.dataset\.rm\);if\(t\.textContent!==w\)t\.textContent=w;\}\)/, 'labels follow the tab, not its position');
   assert.doesNotMatch(ui, /tabs\[0\]\.textContent/);
   assert.match(js, /setTimeout\(lift, HOLD_MS\)/);
   assert.match(js, /W\[f\]\('pointermove', onMove, true\)/, 'drag followed on window capture');

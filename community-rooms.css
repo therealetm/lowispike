@@ -353,3 +353,4 @@ html.csp-circle:not(.cr-room):not(.csp-game) #cmPaneChat[data-spirit-chat]:not([
 #cmPaneChat .rm-feed .fy-igmore .r3m-hint,#cmPaneChat .rm-feed .fy-igmore .r3m-hint *{color:#8fe7ff}
 #cmPaneChat .rm-feed .fy-igmore .r3m-hint i{border-color:rgba(143,231,255,.55)}
 #cmPaneChat .rm-feed .fy-igmore .r3m-hint i.got{background:#8fe7ff;border-color:#8fe7ff}
+@media (max-width:359px){#cmPaneChat .rm-feed .fy-igacts{gap:6px}#cmPaneChat .rm-feed .fy-igacts .r2-btn{font-size:12.5px;padding:0 4px}#cmPaneChat .rm-feed .fy-ighead{gap:14px}#cmPaneChat .rm-feed .fy-ighead>.lb3{--sz:72px!important}}

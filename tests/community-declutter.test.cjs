@@ -11,7 +11,10 @@ test('Community: no heading; the tabs are the top row and one round profile butt
   const ui = noComments(read('community-rooms-ui.js'));
   assert.doesNotMatch(ui, /class="rm-head"|class="rm-name"|class="rm-live"|class="rm-chev"/, 'the Community name, live line and arrow are gone');
   assert.match(ui, /<div class="rm-top"><div class="rm-tabs" role="tablist">/, 'the tabs are the top row');
-  assert.match(ui, /<button type="button" class="rm-pf rm-menu-btn" data-rm="menu" aria-haspopup="dialog">/, 'profile button opens the menu (settings)');
+  /* 9 Dec 2026 (Emmanuel: "remove the profile icon and just have profile in the menu bar"): the round button became the Profile word,
+     the last tab of the row; it still carries .rm-menu-btn / data-rm=menu and opens the same page */
+  assert.match(ui, /<button type="button" role="tab" class="rm-tab rm-menu-btn" data-rm="menu"><\/button><\/div><\/div>/, 'the Profile word opens the menu (settings)');
+  assert.match(ui, /pfTab:\['Profile','Profil','Perfil'\]/);
   assert.match(ui, /else if\(a==='menu'\)\{\s*toggleMenu\(false\);try\{if\(W\.LowiCommunityMe&&typeof W\.LowiCommunityMe\.open==='function'&&W\.LowiCommunityMe\.open\(\)\)return;/, 'the one tap opens the settings page, no word-vs-arrow split');
   assert.doesNotMatch(ui, /LowiPeopleDir\.open\(\{at:'here'\}\)/, 'nothing above the chat opens who is online');
   assert.match(ui, /profile:\['Profile & settings','Profil & Einstellungen','Perfil y ajustes'\]/, 'labelled in all three languages');

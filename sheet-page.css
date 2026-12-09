@@ -51,6 +51,9 @@ html:root:root:root:root body #sheetwrap #sheet { top: 0 !important; bottom: 0 !
   transform: none !important; transition: none !important; animation: none !important; background: transparent !important; color: var(--ld-ink, #fff);
   -webkit-backdrop-filter: none !important; backdrop-filter: none !important; overflow-y: auto !important; overscroll-behavior: contain;
   padding: calc(env(safe-area-inset-top, 0px) + 66px) max(16px, calc((100% - 520px) / 2)) calc(env(safe-area-inset-bottom, 0px) + 28px) !important; }
+/* 9 Dec 2026 (Emmanuel's screenshot of New post: the header sat in the middle of the screen with empty space above): a page that brings
+   its own sticky header with Back (foryou-ig.css #sheet.lw-page .pg-head, which already keeps the safe area) gets no extra top room */
+html:root:root:root:root body #sheetwrap #sheet.lw-page:has(.pg-head) { padding-top: 0 !important; }
 html:root:root:root:root body #sheetwrap #sheet .grab { display: none !important; }
 html:root:root:root:root body #sheetwrap #sheet > .pf-hd { position: static !important; height: 0 !important; margin: 0 !important; background: none !important; cursor: auto; touch-action: auto; }
 html:root:root:root:root body #sheetwrap #sheet:focus, html:root:root:root:root body .r2-ov.r2-page .r2-sh:focus { outline: none !important; }

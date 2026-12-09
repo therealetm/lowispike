@@ -18465,7 +18465,12 @@ function foptsHTML(){ let de = false; try { de = !!(window.LowiLang && LowiLang.
 document.addEventListener("click", e => { const b = e.target && e.target.closest && e.target.closest("[data-fopt]"); if (!b) return; e.preventDefault();
   const k = b.dataset.fopt;
   try { if (k === "settings") { if (window.LowiCommunityMe && LowiCommunityMe.open) LowiCommunityMe.open(); return; }
-    if (window.LowiG2E && LowiG2E.direct) { if (typeof renderProfile === "function" && !$("#tab-profile").childElementCount) renderProfile(); LowiG2E.direct(k); } } catch(err){ console.error(err); } });
+    if (window.LowiG2E && LowiG2E.direct) { if (typeof renderProfile === "function" && !$("#tab-profile").childElementCount) renderProfile(); LowiG2E.direct(k); backToFeed(); } } catch(err){ console.error(err); } });
+/* 9 Dec 2026 (Community walk: Feed > My swaps > Back landed on Chat): a screen opened from the Feed page's option buttons leaves the
+   Community tab; when Back brings Community back, it opens on Feed again, where the button was. Going Home instead cancels it. */
+function backToFeed(){ let left = false, n = 0; const t = setInterval(() => { n++; const at = document.querySelector("#main > .tab.active"), id = at ? at.id : "";
+  if (id && id !== "tab-foryou") left = true; if (id === "tab-home" || n > 2400) { clearInterval(t); return; }
+  if (left && id === "tab-foryou") { clearInterval(t); try { window.LowiRoomsUI && LowiRoomsUI.openOn && LowiRoomsUI.openOn("feed"); } catch(e){} } }, 250); }
 /* 9 Dec 2026 (Emmanuel: "the first thing we should be seeing in feed are still the pictures ... it's basically its own Instagram
    account ... everything else goes down"): the Feed page asks for its pieces separately: head (small bubble, name, sign line),
    acts (Edit profile, Share profile) and more (level, weight journey, birthday, sign, the option buttons), which go under the grid. */

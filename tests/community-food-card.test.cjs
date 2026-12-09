@@ -115,10 +115,14 @@ test('a food read becomes the card: AI title, the result screen\'s spike level, 
 
 test('composer: the photo is checked when it is added, with a calm looking line, and falls back to a plain photo', () => {
     assert.match(chat, /pendingPhoto=\{id:newPhotoId\(\),[^\n]*lookFood\(pendingPhoto,file\);/);
-    assert.match(chat, /async function lookFood\(pin,file\)\{if\(!pin\|\|!file\|\|!foodWanted\(\)\)return;/);
-    assert.match(chat, /A\.analyse\(img,\{lang:LC\(\),timeout:FOOD_MS,reuse:true\}\)/);
-    assert.match(chat, /const FOOD_MS=25000;/);
-    assert.match(chat, /pin\.ai=card\|\|\{st:'plain'\}/, 'anything else is a plain photo');
+    /* 9 Dec 2026 (Emmanuel: the chat photo "doesn't scan it and give me the estimates"): the check reads the small JPEG already made
+       for sending, gets Log meal's time (35 s, was 25 s, under the server's own 26 s) and one second try, and a photo it could not
+       read says why (pin.ai.why) instead of turning silently into a plain photo */
+    assert.match(chat, /async function lookFood\(pin,file,again\)\{const src=\(pin&&pin\.blob\)\|\|file;if\(!pin\|\|!src\|\|!foodWanted\(\)\)return;/);
+    assert.match(chat, /A\.analyse\(img,\{lang:LC\(\),timeout:FOOD_MS,reuse:true,askConsent:!!again\}\)/);
+    assert.match(chat, /const FOOD_MS=35000;/);
+    assert.match(chat, /const FOOD_RETRY=\['slow','net','failed','busy'\];/);
+    assert.match(chat, /pin\.ai=card\|\|\{st:'plain',why:why\|\|'failed'\}/, 'anything else is a plain photo that says why');
     assert.match(chat, /if\(pendingPhoto!==pin\)return;/, 'a removed photo is dropped quietly');
     assert.match(chat, /function foodWanted\(\)\{if\(sel&&botOf\(sel\)\)return false;/, 'bots get a plain photo');
     assert.match(chat, /navigator\.onLine!==false/);

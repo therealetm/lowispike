@@ -645,7 +645,7 @@ body.kn-open #lowiHomeBack{display:none!important}
     confirmDel: ['Delete this for good?', 'Wirklich löschen?', '¿Eliminar definitivamente?']
   };
   var t = function (k) { var r = W[k]; return r ? r[L === 'de' ? 1 : L === 'es' ? 2 : 0] : k; };
-  var PLOPEN = false, TAB = (function () { try { var f = JSON.parse(localStorage.getItem('lowispike.bar.studio') || 'null'); return f && ['swipe', 'agent', 'profile', 'knowledge'].indexOf(f[0]) >= 0 ? f[0] : 'swipe'; } catch (e) { return 'swipe'; } })(), Q = ''   /* 25 Nov 2026: opens on the first tab of your order (bar-order.js) */, SORT = 'views', OWNER = false, EDIT = false, SEL = {}, PL = '', PLSEL = null, SB = null, DOC = {}, DATA = null, SW = [], AG = [], OPEN = null, TR = {}, PRIV = [], AGS = '', AGH = false   /* 3 Dec 2026: Agent file cards come from the server (agent_file_mine), not cards.json */;
+  var PLOPEN = false, TAB = (function () { try { var f = JSON.parse(localStorage.getItem('lowispike.bar.studio') || 'null'); return f && ['swipe', 'agent', 'profile', 'knowledge'].indexOf(f[0]) >= 0 ? f[0] : 'profile'; } catch (e) { return 'profile'; } })(), Q = ''   /* 25 Nov 2026: opens on the first tab of your order (bar-order.js); 9 Dec 2026 (one profile): with no order of your own it opens on Profile */, SORT = 'views', OWNER = false, EDIT = false, SEL = {}, PL = '', PLSEL = null, SB = null, DOC = {}, DATA = null, SW = [], AG = [], OPEN = null, TR = {}, PRIV = [], AGS = '', AGH = false   /* 3 Dec 2026: Agent file cards come from the server (agent_file_mine), not cards.json */;
 
   /* copy that reports success only when it worked */
   function copy(text) {

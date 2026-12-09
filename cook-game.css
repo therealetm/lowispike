@@ -1,0 +1,43 @@
+/* cook-game.css (9 Dec 2026): the cooking game inside the Kitchen (#kgOv, cook-game.js). The counter is drawn on the canvas; around it
+   the app's own dark glass (lowi-design.css tokens, the kitchen's orange accent): one instruction, one big button, the finished dish. */
+.kg-cg { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.cg { flex: 1; min-height: 0; display: flex; flex-direction: column; color: var(--ld-ink, #fff); font-family: var(--ld-font, system-ui, sans-serif); }
+.cg-stage { position: relative; flex: 1; min-height: 0; margin: 0 10px; border-radius: var(--ld-r-lg, 28px); overflow: hidden; background: #1c1d22;
+  box-shadow: inset 0 0 0 1px var(--ld-rim, rgba(214, 232, 255, .3)), 0 14px 40px -18px rgba(0, 0, 0, .8); }
+.cg-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; -webkit-user-select: none; user-select: none; }
+.cg-cv.cg-under { visibility: hidden; }
+.cg-vid { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #0b0b0d; }
+.cg-panel { flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px)); }
+.cg-dots { display: flex; gap: 6px; height: 8px; }
+.cg-dots i { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, .2); transition: background .3s, transform .3s; }
+.cg-dots i.on { background: var(--ld-accent, #ffa25e); }
+.cg-dots i.cur { background: #fff; transform: scale(1.25); }
+.cg-say { margin: 0; text-align: center; min-height: 44px; display: flex; flex-direction: column; justify-content: center; }
+.cg-say b { font-size: 20px; font-weight: 750; letter-spacing: -.01em; line-height: 1.2; }
+.cg-say small { font-size: var(--ld-fs-sub, 14px); color: var(--ld-ink-2, rgba(255, 255, 255, .72)); min-height: 1em; }
+.cg-do, .cg-b { min-height: 54px; width: 100%; max-width: 420px; border-radius: var(--ld-r-md, 18px); border: 0; font: 700 18px/1.2 var(--ld-font, system-ui, sans-serif);
+  background: linear-gradient(180deg, var(--ld-accent, #ffa25e), var(--ld-accent-2, #e8692a)); color: var(--ld-on-accent, #200d02) !important; box-shadow: 0 10px 24px -12px rgba(var(--ld-accent-rgb, 255, 162, 94), .9);
+  touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+.cg-do:active, .cg-b:active { transform: scale(.98); }
+.cg-do:disabled { opacity: .45; }
+.cg-do:focus-visible, .cg-b:focus-visible, .cg-mini:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.cg-panel.fin { gap: 8px; }
+.cg-fhead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.cg-fhead b { font-size: 22px; font-weight: 800; }
+.cg-stars { color: #ffd166; font-size: 20px; letter-spacing: 2px; }
+.cg-v { font-size: 13px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: rgba(255, 255, 255, .1); }
+.cg-v-ok { color: var(--ld-good, #30d158); } .cg-v-mid { color: var(--ld-mid, #ffd60a); } .cg-v-high { color: var(--ld-bad, #ff6b6b); }
+.cg-film { display: flex; gap: 8px; width: 100%; max-width: 420px; }
+.cg-film .cg-share { flex: 2; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.cg-film .cg-save { flex: 1; }
+.cg-b { background: var(--ld-glass-flat, rgba(190, 214, 255, .1)); color: var(--ld-ink, #fff) !important; box-shadow: inset 0 0 0 1px var(--ld-rim, rgba(214, 232, 255, .3)); }
+.cg-b.cg-pri, .cg-film .cg-share:not(:disabled) { background: linear-gradient(180deg, var(--ld-accent, #ffa25e), var(--ld-accent-2, #e8692a)); color: var(--ld-on-accent, #200d02) !important; box-shadow: none; }
+.cg-b:disabled { opacity: .8; }
+.cg-row { display: flex; gap: 8px; width: 100%; max-width: 420px; }
+.cg-row .cg-b { flex: 1; font-size: 16px; }
+.cg-fsub { font-size: var(--ld-fs-cap, 12px); color: var(--ld-ink-2, rgba(255, 255, 255, .7)); text-align: center; }
+.cg-mini { border: 0; background: none; color: var(--ld-ink-2, rgba(255, 255, 255, .8)) !important; font: 600 14px var(--ld-font, system-ui); min-height: 40px; text-decoration: underline; }
+.cg-spin { width: 16px; height: 16px; border-radius: 50%; border: 2.5px solid rgba(255, 255, 255, .3); border-top-color: #fff; animation: cg-spin .8s linear infinite; }
+@keyframes cg-spin { to { transform: rotate(360deg); } }
+@media (max-height: 700px) { .cg-say b { font-size: 18px; } .cg-do, .cg-b { min-height: 48px; } .cg-panel { padding-top: 6px; gap: 4px; } .cg-fsub { display: none; } }
+@media (prefers-reduced-motion: reduce) { .cg-spin { animation: none; } .cg-dots i { transition: none; } }

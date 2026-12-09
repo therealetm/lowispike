@@ -727,6 +727,7 @@
         ov.className = 'kg kg-' + scene; ov.setAttribute('data-emoji', '');
         ov.innerHTML = (scene === 'market' ? marketHTML() : scene === 'cook' ? cookHTML() : scene === 'challenge' ? challengeHTML() : kitchenHTML()) + '<div class="kg-sheet" hidden></div><div class="kg-toast" role="status"></div>';
         sheet = ''; if (keep) { openSheet(keep); const s = ov.querySelector('.kg-sheet'); if (s) s.scrollTop = shTop; }
+        if (scene === 'cook' && ck && ck.stage === 'game') mountGame();
         if (scene === 'challenge') { const host = ov.querySelector('.kg-chal'); try { if (host && W.LowiChallenge && W.LowiChallenge.mount) W.LowiChallenge.mount(host); } catch (e) { } }
         const f = ov.querySelector('.kg-mk .kg-find'); if (f) f.addEventListener('input', () => { const q = f.value.toLowerCase().trim(); ov.querySelectorAll('.kg-slot').forEach(s => { s.hidden = !!q && s.dataset.q.indexOf(q) < 0; }); ov.querySelectorAll('.kg-aisle').forEach(a => { a.hidden = !a.querySelector('.kg-slot:not([hidden])'); }); });
         const rf = ov.querySelector('.kg-rfind'); if (rf) rf.addEventListener('input', () => { const q = rf.value.toLowerCase().trim(); ov.querySelectorAll('.kg-rec').forEach(c => { c.hidden = !!q && c.dataset.q.indexOf(q) < 0; }); });
@@ -998,13 +999,15 @@
     }
     function methodOf(r) {
         const s = [r.n || ''].concat(r.prep || [], r.make || [], r.steps || []).join(' ').toLowerCase();
+        /* 9 Dec 2026: the cooking game (cook-game.js) decides by the dish name first, so a frozen yogurt is a bowl, not a pan */
+        try { if (W.LowiCookGame && W.LowiCookGame.method) return W.LowiCookGame.method(r.n, [].concat(r.prep || [], r.make || [], r.steps || []).join(' ')); } catch (e) { }
         return /air-?fr|airfryer|heißluft/.test(s) ? 'fryer' : /\b(bake|oven|roast|backofen|muffin)/.test(s) ? 'oven' : /\b(boil|simmer|poach|jammy|soft-boiled|hard-boiled|soup)/.test(s) ? 'pot' : /\b(fry|pan|sear|saut|scrambl|brown|toast|omelet|frittata|pancake|grill|stir|cook|heat)/.test(s) ? 'pan' : 'bowl';
     }
-    const APPL = { pan: ['🍳', 'aPan'], pot: ['🍲', 'aPot'], fryer: ['', 'aFryer'], oven: ['', 'aOven'], bowl: ['🥗', 'aBowl'] };
+    const APPL = { pan: ['🍳', 'aPan'], pot: ['🍲', 'aPot'], fryer: ['', 'aFryer'], oven: ['', 'aOven'], bowl: ['🥗', 'aBowl'], glass: ['🥤', 'aGlass'] };
     Object.assign(S, {
         chalShort: ['Challenge', 'Challenge', 'Reto'], chalT: ['Weekly challenge', 'Wochen-Challenge', 'Reto semanal'], chalSub: ['7 days of fakeaway dishes, no sugar, no junk food', '7 Tage Fakeaway-Gerichte, ohne Zucker, ohne Junkfood', '7 días de platos fakeaway, sin azúcar ni comida basura'],
         spoonIn: ['Hold: spoon it in', 'Halten: löffeln', 'Mantén: con cuchara'], pourIn: ['Hold: pour it in', 'Halten: eingießen', 'Mantén: verter'], sprinkle: ['Hold: sprinkle', 'Halten: streuen', 'Mantén: espolvorear'],
-        aPan: ['Pan', 'Pfanne', 'Sartén'], aPot: ['Pot', 'Topf', 'Olla'], aFryer: ['Air fryer', 'Heißluftfritteuse', 'Freidora de aire'], aOven: ['Oven', 'Ofen', 'Horno'], aBowl: ['Bowl', 'Schüssel', 'Bol'],
+        aPan: ['Pan', 'Pfanne', 'Sartén'], aPot: ['Pot', 'Topf', 'Olla'], aFryer: ['Air fryer', 'Heißluftfritteuse', 'Freidora de aire'], aOven: ['Oven', 'Ofen', 'Horno'], aBowl: ['Bowl', 'Schüssel', 'Bol'], aGlass: ['Glass', 'Glas', 'Vaso'],
         swipeCut: ['Swipe across it to cut', 'Wisch drüber, um zu schneiden', 'Desliza encima para cortar'], tapCrack: ['Tap the egg to crack it', 'Tipp auf das Ei, um es aufzuschlagen', 'Toca el huevo para cascarlo'],
         tapAdd: ['Tap it to put it in the bowl', 'Tipp drauf, dann kommt es in die Schüssel', 'Tócalo para echarlo al bol'], putIn: ['Tap the {a} to put it all in', 'Tipp auf: {a}. Dann kommt alles hinein', 'Toca: {a}. Entra todo'],
         wrongAppl: ['This recipe uses: {a}', 'Dieses Rezept braucht: {a}', 'Esta receta usa: {a}'], knob: ['Turn the knob', 'Dreh den Knopf', 'Gira el mando'],
@@ -1017,7 +1020,7 @@
     function startRecipe(id) {
         const r = recipes().find(x => String(x.id) === String(id)); if (!r) return;
         const ings = ingsOf(r).map(i => { const k = ingKey(i), h = haveK(k); return { k, name: String(i.n || ''), id: h ? h.id : '', have: !!h, act: /gerieben|grated|rallad|gemahlen|ground|molid|passier|passata|tomatenmark|paste|pulver|powder/i.test(String(i.n || '')) ? 'add' : ACT(k), cut: 0, done: false, item: h ? { k: h.k, name: h.name, pname: h.pname, shop: h.shop } : { k, name: '' } }; });
-        ck = { stage: 'prep', rid: String(r.id), title: String(r.n), img: r.faw ? '' : photo(r.id), icon: r.faw ? r.icon : '', v: verdictOf(r.r), method: methodOf(r), prep: [].concat(r.prep || []).map(String), make: [].concat(r.make || r.steps || []).map(String), ings, cur: 0, placed: false, on: false, prog: 0, stirs: 0, shook: false, asked: false, last: 0, tosses: 0, stars: 0, dinged: false };
+        ck = { stage: W.LowiCookGame && W.LowiCookGame.mount ? 'game' : 'prep', gid: Date.now().toString(36), rid: String(r.id), title: String(r.n), img: r.faw ? '' : photo(r.id), icon: r.faw ? r.icon : '', v: verdictOf(r.r), method: methodOf(r), prep: [].concat(r.prep || []).map(String), make: [].concat(r.make || r.steps || []).map(String), ings, cur: 0, placed: false, on: false, prog: 0, stirs: 0, shook: false, asked: false, last: 0, tosses: 0, stars: 0, dinged: false };
         SFX.play('pop'); paint();
     }
     const ingArt = g => art(g.item || { k: g.k, name: g.name });
@@ -1097,6 +1100,8 @@
                     '<span class="kg-rtx"><b>' + esc(x.r.n) + '</b><small>' + esc(t('youHave', { a: x.have, b: x.ings.length })) + ' · ' + esc(t(APPL[x.m][1])) + '</small><span class="kg-ring2">' + x.ings.slice(0, 7).map(i => '<span class="kg-mini' + (i.have ? '' : ' off') + '">' + art(i.h || { k: i.k, name: i.k ? '' : i.name }) + '</span>').join('') + '</span></span>' +
                     (verdictOf(x.r.r) ? '<i class="kg-dot kg-' + verdictOf(x.r.r) + '" aria-hidden="true"></i>' : '') + '</button>').join('') : '<p class="kg-hint">' + esc(t('noRec')) + '</p>') + '</div>';
         }
+        /* 9 Dec 2026: the cooking game (cook-game.js) plays the recipe on its own canvas; paint() mounts it here */
+        if (ck.stage === 'game') return back + '<div class="kg-cg"></div>';
         if (ck.stage === 'prep') {
             /* 29 Nov 2026, fifth pass (Emmanuel: "The cutting isn't even really cutting ... Frischkäse-Packung and I'm cutting Frischkäse instead
                of pouring it"): each food is handled the way it is in a real kitchen.
@@ -1140,7 +1145,19 @@
     const base0 = x => '<span class="kg-em">' + esc(x.r.e || '🍽️') + '</span>';
     const dishD = p => Math.max(0, Math.min(1, (p - .3) / .4)).toFixed(2);
     let heatT = 0;
-    function stopHeat() { clearInterval(heatT); heatT = 0; if (ck) ck.on = false; SFX.stop(); }
+    function stopHeat() { clearInterval(heatT); heatT = 0; if (ck) ck.on = false; SFX.stop(); try { if (W.LowiCookGame && W.LowiCookGame.stop) W.LowiCookGame.stop(); } catch (e) { } }
+    /* 9 Dec 2026 (Emmanuel: "It doesn't look like you're actually cooking ... use the cooking game as content"): the recipe, the kitchen's own
+       food pictures and the insulin check go to cook-game.js; it hands back "I ate this" (ate(), the same meal log), "Cook something else" and
+       "what's missing on my list" (the same shopping list). */
+    function missToList() { let n = 0; for (const g of ck.ings) if (!g.have && g.k) { addTo('list', { k: g.k, name: '', n: 1 }); n++; } save(); toast('📝 ' + n); }
+    function mountGame() {
+        const host = ov && ov.querySelector('.kg-cg'); if (!host || !ck) return;
+        const items = ck.ings.filter(g => g.have).map(g => find('fridge', g.id) || find('cab', g.id)).filter(Boolean);
+        const v = ck.v || plateOf(items.length ? items : ck.ings.map(g => ({ k: g.k, name: g.name }))).v;
+        const spec = { id: ck.rid + ':' + ck.gid, title: ck.title, method: ck.method, verdict: v ? { v, t: t(v) } : null, missing: ck.ings.some(g => !g.have && g.k),
+            ings: ck.ings.map(g => ({ k: g.k, name: g.name, label: (g.k && catName(g.k)) || g.name, act: g.act, have: g.have, food: foodArt(g), pack: ingArt(g) })) };
+        try { W.LowiCookGame.mount(host, spec, { ate: () => ate(), again: () => { ck = { stage: 'pick' }; paint(); }, missing: () => missToList() }); } catch (e) { ck.stage = 'prep'; paint(); }
+    }
     function liveCook() {
         if (!ov || !ck) return;
         ov.querySelectorAll('.kg-pan2, .kg-tray2, .kg-fbasket').forEach(v => { v.style.setProperty('--b', Math.min(1.3, ck.prog).toFixed(2)); v.style.setProperty('--d', dishD(ck.prog)); });
@@ -1463,7 +1480,7 @@
         /* cooking */
         if (a === 'rec') { startRecipe(b.dataset.id); return; }
         if (a === 'ing') { const i = +b.dataset.i; if (ck && ck.stage === 'prep' && ck.ings[i] && !ck.ings[i].done) { ck.cur = i; SFX.play('pop'); paint(); } return; }
-        if (a === 'misslist') { let n = 0; for (const g of ck.ings) if (!g.have && g.k) { addTo('list', { k: g.k, name: '', n: 1 }); n++; } save(); toast('📝 ' + n); return; }
+        if (a === 'misslist') { missToList(); return; }
         if (a === 'act') { if (Date.now() - holdEnd > 450) prepAct(); return; }
         if (a === 'appl') { useAppl(b.dataset.a); return; }
         if (a === 'selon') { selMode = true; sel = new Set(); openSheet('spend', { keepScroll: true }); return; }

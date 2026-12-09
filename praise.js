@@ -160,6 +160,15 @@
            or leave the screen), with a tail pointing at her. Only when she is nowhere on screen does it fall back to top centre,
            and even then never on the Daily Quest. */
         el.style.top = ''; el.style.left = ''; el.classList.remove('lp-said', 'lp-up', 'lp-down', 'lp-dock');
+        /* 9 Dec 2026 (every sheet is a page, sheet-page.css): Misty is behind a full page, so the line is no speech bubble out of
+           her there; it sits at the bottom centre of the page and never on its title (the product name after a scan) */
+        try {
+            if (D.querySelector('body > .r2-ov.r2-page.on:not(.off):not(.r2-parked), #sheetwrap.open')) {
+                const h = el.offsetHeight, sb = parseFloat(getComputedStyle(D.documentElement).getPropertyValue('--sab')) || 0;
+                el.style.top = Math.round(W.innerHeight - sb - h - 18) + 'px';   /* left stays the stylesheet's centre (sun-meter.css) */
+                return;
+            }
+        } catch (e) { }
         try {
             const vw = W.innerWidth, vh = W.innerHeight, quest = visRect(D.getElementById('f3Board')), obs = controls();
             const a = mistyAt(vw, vh);

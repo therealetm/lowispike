@@ -13,7 +13,7 @@ const vm = require('vm');
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const HTML = read('index.html');
 
-function rig() {
+function rig(o) {
   let observers = [];
   const timers = [];
   class El {
@@ -60,7 +60,9 @@ function rig() {
     querySelectorAll: s => doc.body.querySelectorAll(s), addEventListener() { } };
   doc.documentElement.lang = 'en';
   const legacy = new El('div'); legacy.attrs.id = 'sheetwrap'; doc.body.appendChild(legacy);
-  const R2 = { ico: { x: 'x', back: '<' } };
+  /* 9 Dec 2026: every sheet is a page now (R2.pageMode, see the page tests at the end). The tests above still check the sheet stack
+     underneath it (parking, chevron, close-all) with pageMode off; the page tests turn it on. */
+  const R2 = { ico: { x: 'x', back: '<' }, pageMode: !!(o && o.page) };
   const ctx = { R2, document: doc, window: {}, requestAnimationFrame: f => f(), setTimeout: (f) => { timers.push(f); return timers.length; },
     MutationObserver: class { constructor(f) { this.f = f; } observe(el) { if (el === doc.body) observers.push(this.f); } disconnect() { } },
     closeSheet: () => legacy.classList.remove('open') };
@@ -189,4 +191,32 @@ test('wiring: parked is hidden whole, the chevron has its style, every module sh
   const live = read('tests/sheet-replace-live.cjs');
   for (const p of ['Fuel sheet > Log a meal', "Today's stats > Log a meal", "Misty's sheet > Forms", "Misty's sheet > Glow", 'Profile hub > Weight journey', 'Gap sheet > last meal time', 'Gap sheet > Log a meal', 'Move sheet > pick a move']) assert.ok(live.includes(p), 'live walk covers ' + p);
   assert.ok(!/R2\.close = function\(ov\)\{?\s*\n\s*const i = ov \? ovStack\.findIndex\(x => x\.ov === ov\) : ovStack\.length - 1;/.test(HTML), 'the old close-one-only shell is gone');
+});
+
+/* 9 Dec 2026 (Emmanuel: "I actually don't want any pop-ups anymore ... the back buttons don't work"): every sheet is a page. No grab
+   handle, the X is Back, and Back (the X, Escape, the phone's Back) walks back ONE page: the parent comes back, not the Home under it. */
+test('page mode: a sheet is a page with Back, no grab, no chevron row; Back from a nested page brings the parent back', () => {
+  const t = rig({ page: true }); const seen = [];
+  const a = t.R2.sheet('<h3>Fuel</h3>', { onClose: () => seen.push('fuel') });
+  assert.ok(a.classList.contains('r2-page'));
+  assert.match(a.innerHTML, /class="r2-x r2-pgback" data-r2="close" aria-label="Back"/);
+  assert.doesNotMatch(a.innerHTML, /r2-grab/);
+  const b = t.R2.sheet('<h3>Log a meal</h3>', { onClose: () => seen.push('log') });
+  assert.strictEqual(b.querySelector('.r2-pback-row'), null, 'the page\'s own Back steps back; no second back row');
+  assert.deepStrictEqual(t.shown(), [b]);
+  t.R2.pageBack(b); t.flush();
+  assert.deepStrictEqual(t.shown(), [a], 'one step back: the parent page is there again');
+  assert.deepStrictEqual(seen, ['log']);
+  t.R2.pageBack(a); t.flush();
+  assert.strictEqual(t.R2.openCount(), 0); assert.deepStrictEqual(seen, ['log', 'fuel']);
+});
+
+test('page mode: the backdrop does nothing (there is none to tap), code closing a page still closes the whole stack', () => {
+  const t = rig({ page: true });
+  const a = t.R2.sheet('<h3>A</h3>'); const b = t.R2.sheet('<h3>B</h3>');
+  b.querySelector('.r2-scrim').click(); t.flush();
+  assert.deepStrictEqual(t.shown(), [b]);
+  t.R2.close(b); t.flush();
+  assert.strictEqual(t.R2.openCount(), 0); assert.strictEqual(t.doc.body.querySelectorAll('.r2-ov').length, 0);
+  assert.ok(a);
 });

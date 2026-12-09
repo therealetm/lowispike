@@ -19,7 +19,7 @@ const D=document,H=D.documentElement,R2=window.LowiR2;
 })(0);
 H.classList.add('apple-ui');
 if(!R2 || !R2.sheet) return;
-const states=new WeakMap(), reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+const states=new WeakMap(), pages=new WeakMap(), reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 let sequence=0;
 function render(s){s.sh.style.setProperty('transform','translate3d(0,'+s.y+'px,0)','important');}
 function stop(s){cancelAnimationFrame(s.raf);s.raf=0;s.last=0;}
@@ -46,6 +46,25 @@ const sheet=R2.sheet;
 R2.sheet=function(html,opts){
   opts=opts||{};const trigger=D.activeElement,ov=sheet.apply(this,arguments),sh=ov&&ov.querySelector('.r2-sh');
   if(!sh||opts.noClose) return ov;
+  /* 9 Dec 2026: a page (r2-page, index.html R2.sheet) has no slide, no spring, no drag: it is there, Back / Escape step back one page */
+  if(ov.classList.contains('r2-page')){
+    const heading=sh.querySelector('h1,h2,.h1,.h2');if(heading){if(!heading.id)heading.id='au-sheet-title-'+(++sequence);sh.setAttribute('aria-labelledby',heading.id);}
+    sh.tabIndex=-1;
+    requestAnimationFrame(()=>{if(R2.top()===ov&&!sh.contains(D.activeElement))try{sh.focus({preventScroll:true});}catch(e){}});
+    setTimeout(()=>{if(R2.top()===ov&&ov.isConnected&&strayFocus(D.activeElement))try{sh.focus({preventScroll:true});}catch(e){}},320);
+    ov.addEventListener('keydown',e=>{
+      if(R2.top()!==ov)return;
+      if(e.key==='Escape'){e.preventDefault();e.stopPropagation();R2.pageBack(ov);return;}
+      if(e.key==='Tab'){
+        const nodes=Array.from(sh.querySelectorAll('button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex="0"]')).filter(n=>!n.hidden&&n.getClientRects().length);
+        if(!nodes.length){e.preventDefault();return;}
+        const first=nodes[0],last=nodes[nodes.length-1];
+        if(e.shiftKey&&(D.activeElement===first||D.activeElement===sh)){e.preventDefault();last.focus();}else if(!e.shiftKey&&(D.activeElement===last||D.activeElement===sh)){e.preventDefault();first.focus();}
+      }
+    });
+    pages.set(ov,trigger);
+    return ov;
+  }
   /* Home's panels bloom out of the bubble you tapped (misty-bloom.js) instead of sliding up; the grab-to-dismiss spring stays */
   const bloom=!!(window.LowiBloom&&LowiBloom.wants(sh,opts));
   const s={ov,sh,y:bloom?0:sh.getBoundingClientRect().height+30,v:0,target:0,raf:0,last:0,closing:false,trigger,bloom};
@@ -104,6 +123,9 @@ function refocusTop(closing,trigger){
   return true;
 }
 R2.motionClose=function(ov,remove){
+  /* a page fades out in a blink (sheet-style.css .r2-page.off), focus goes back to the page under it or to what opened it */
+  if(pages.has(ov)){const trig=pages.get(ov);pages.delete(ov);const a=D.activeElement;if(!a||a===D.body||a===H||ov.contains(a))refocusTop(ov,trig);
+    setTimeout(()=>{remove();const b=D.activeElement;if(!R2.top()&&(!b||b===D.body||b===H)&&trig&&trig.isConnected)try{trig.focus({preventScroll:true});}catch(e){}},reduced()?0:140);return true;}
   const s=states.get(ov);if(!s)return false;s.closing=true;
   const a=D.activeElement;if(!a||a===D.body||a===H||ov.contains(a))refocusTop(ov,s.trigger);
   const gone=()=>{remove();states.delete(ov);const b=D.activeElement,free=!b||b===D.body||b===H;/* Oct 23: never pull focus out of a field the user is already typing in (camera food-name field) */if(!R2.top()){if(free&&s.trigger&&s.trigger.isConnected)s.trigger.focus({preventScroll:true});}else if(free)refocusTop(ov,s.trigger);};
@@ -143,13 +165,13 @@ function bodyKey(e){
   if(e.key!=='Escape'&&e.key!=='Tab')return;
   if(e.defaultPrevented)return;
   const a=D.activeElement;if(!strayFocus(a))return;
-  const top=R2.top();if(!top||!states.has(top))return;
+  const top=R2.top();if(!top||!states.has(top)&&!pages.has(top))return;
   const sh=top.querySelector('.r2-sh');if(!sh)return;
   const r=sh.getBoundingClientRect();if(!r.width||!r.height)return;
   let hit=null;try{hit=D.elementFromPoint(r.left+r.width/2,r.top+Math.min(r.height/2,48));}catch(x){}
   if(!hit||!top.contains(hit))return;
   e.preventDefault();
-  if(e.key==='Escape')R2.close(top);else refocusTop(null,null);
+  if(e.key==='Escape'){if(pages.has(top))R2.pageBack(top);else R2.close(top);}else refocusTop(null,null);
 }
 D.addEventListener('keydown',bodyKey);
 const toast=D.getElementById('toast');if(toast){toast.setAttribute('role','status');toast.setAttribute('aria-live','polite');toast.setAttribute('aria-atomic','true');}

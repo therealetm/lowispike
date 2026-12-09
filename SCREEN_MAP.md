@@ -133,8 +133,8 @@ Short modal reveal after crossing one or more stage thresholds. A large XP jump 
 
 | Surface | Owner/use |
 |---|---|
-| `.r2-ov > .r2-sh` | Preferred shared bottom-sheet system through `LowiR2.sheet`; enhanced by `apple-ui.js` and `LowiPF`. |
-| `#sheetwrap / #sheet` | Older shared sheet for core actions. |
+| `.r2-ov > .r2-sh` | Shared shell through `LowiR2.sheet`. Since 9 Dec 2026 every one opens as a full PAGE (`.r2-page`, `sheet-page.css`): dark glass, Back top left, no grab, no scrim, no slide; Back / Escape / phone Back step back one page (`R2.pageBack`), a page opened from a page parks it and it comes back at the same scroll. `apple-ui.js` gives pages keys and focus only; `LowiPF` swipe-down skips them. |
+| `#sheetwrap / #sheet` | Older shared sheet for core actions; a full page too since 9 Dec 2026 (`sheet-page.css`). |
 | `#rsSheet` | Cart/store sheet. |
 | `#fstSheet` | Fast-ending flow. |
 | `#f2Sheet` | Post-fast meal continuation. |

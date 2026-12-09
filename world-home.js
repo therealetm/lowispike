@@ -318,7 +318,7 @@
         syncX();
     }
     /* ---------- one bottom-centre X for every sheet ---------- */
-    function topR2() { try { const t = W.LowiR2 && W.LowiR2.top && W.LowiR2.top(); return t && t.isConnected && !t.classList.contains('full') && t.querySelector('.r2-x') ? t : null; } catch (e) { return null; } }
+    function topR2() { try { const t = W.LowiR2 && W.LowiR2.top && W.LowiR2.top(); return t && t.isConnected && !t.classList.contains('full') && !t.classList.contains('r2-page') && t.querySelector('.r2-x') ? t : null; }   /* 9 Dec 2026: a page (r2-page) keeps its own Back top left */ catch (e) { return null; } }
     function topWorld() { return D.querySelector('.sp-world.on'); }
     function ensureX() {
         let x = D.getElementById('whX');

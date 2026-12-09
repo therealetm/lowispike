@@ -180,7 +180,7 @@ Emmanuel: "this section, which we're going to have to clean up because I feel li
 
 ## LS-NO-POPUPS — Turn the remaining sheets into pages (9 Dec 2026)
 
-- **Status:** proposed
+- **Status:** mostly done 9 Dec 2026 (every `LowiR2.sheet`, the classic `#sheet`, People, Body sound and the rules card are pages; what is left is LS-NO-POPUPS-2)
 - **Owner's words:** "I actually don't want any pop-ups anymore."
 - **Done on 9 Dec:** Settings is a page and everything it opens shows as a page (`community-me.js/.css`); Kitchen Spending, List and Receipt are pages (`fridge-kitchen.css`).
 - **Still a pop-up, slide-up or drawer (file: what opens it):**
@@ -191,3 +191,10 @@ Emmanuel: "this section, which we're going to have to clean up because I feel li
 - **Files out of scope today (other agents):** `studio/*`, `jelly-*.js`, `stream-ride.js`, `ride-race*.js`, `meal-day.js`.
 - **Approach:** the cheapest general step is `LowiR2.sheet` itself: give it a page mode (full screen, Back top left, no grab or scrim) like `.cme-sub` in `community-me.css`, then turn it on per screen and walk each journey in the browser (AGENTS.md "Update the whole journey").
 - **Acceptance:** no bottom sheet, scrim or grab handle left in the app; every page has Back top left that returns where you were; Android back works; EN/DE/ES.
+## LS-NO-POPUPS-2 — The overlays that are still not pages (9 Dec 2026)
+
+- **Status:** proposed
+- **Done on 9 Dec:** every `LowiR2.sheet` and the classic `#sheet` are pages (`sheet-page.css`, DECISIONS.md "no pop-ups: every sheet is a page"); People, Body sound and the Community rules card look like pages.
+- **Still their own sheet or card:** the companion card (`companion.js` `.cf-ov`), fast edit (`.fe-ov`), the starter interview (`herb-start.js` `.hs-ov`), the shop (`.stp-ov`), shop finds (`.gh-ov`), the cart (`#rsSheet`), the Fast sheets (`#fstSheet`, `#f2Sheet`), the kitchen game's small sheets (`fridge-kitchen.js` item / products / plate), and anything in the files other agents own today (`stream-ride.js`, `jelly-*.js`, `studio/*`, `feedback*.js`, `review-ask.js`, `meal-day.js`).
+- **Approach:** the same page look in `sheet-page.css` per overlay, walk each journey in the browser.
+- **Acceptance:** no bottom sheet, scrim or grab handle left; Back top left returns where you were; Android back works.

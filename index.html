@@ -12187,6 +12187,7 @@ const PARK = "r2-parked";
 function ovPark(item){
   const under = [];
   ovStack.forEach(x => { if (x === item || x.parked || x.full) return;
+    try { const sc = x.ov.querySelector(".r2-sh"); x.scrollY = sc ? sc.scrollTop : 0; } catch(e){}
     x.parked = true; x.ov.classList.add(PARK); x.ov.setAttribute("aria-hidden", "true"); try { x.ov.inert = true; } catch(e){}
     under.push(x); });
   item.under = under;
@@ -12200,9 +12201,11 @@ function ovPark(item){
 function ovUnpark(x){
   if (!ovStack.includes(x)) return;
   x.parked = false; x.ov.classList.remove(PARK); x.ov.removeAttribute("aria-hidden"); try { x.ov.inert = false; } catch(e){}
+  /* 9 Dec 2026: back on the page you came from, at the same scroll position */
+  try { const sc = x.ov.querySelector(".r2-sh"); if (sc && x.scrollY) sc.scrollTop = x.scrollY; } catch(e){}
 }
 function ovBackBtn(item){
-  if (item.full || item.noBack || !item.under || !item.under.length) return;
+  if (item.full || item.page || item.noBack || !item.under || !item.under.length) return;   /* a page's own Back already steps back */
   const host = item.foreign ? (item.ov.querySelector(item.panel || "[role=dialog]") || item.ov.firstElementChild || item.ov) : item.ov.querySelector(".r2-sh");
   if (!host || host.querySelector(":scope > .r2-pback-row")) return;
   const row = document.createElement("div"); row.className = "r2-pback-row";
@@ -12217,23 +12220,34 @@ function ovDrop(it){
   ovStack.forEach(x => { if (!x.under) return; const k = x.under.indexOf(it); if (k < 0) return; x.under.splice(k, 1);
     if (!x.under.length) { const b = x.ov.querySelector(".r2-pback-row"); if (b) b.remove(); } });
 }
+/* 9 Dec 2026 (Emmanuel: "I actually don't want any pop-ups anymore. I want everything to be like an interface ... No slide ups or
+   pop-ups ... the back buttons don't work"): every sheet is a PAGE (class r2-page, sheet-page.css): full screen in the dark glass
+   page shell, no grab handle, no dimmed backdrop, no slide-up. Its X became Back (top left, the round back of bottom-close.js stands
+   in for it). Back, Escape and the phone's Back walk back ONE page: a page opened from a page parks it (scroll kept) and Back brings
+   it back where it was (R2.back); code that closes a sheet (R2.close) still closes the whole stack as before. */
+if (R2.pageMode === undefined) R2.pageMode = true;   /* false only in tests/sheet-replace.test.cjs, which still checks the old sheet stack */
+R2.backLabel = () => { const lg = (document.documentElement.lang || "en").slice(0, 2); return lg === "de" ? "Zur\u00fcck" : lg === "es" ? "Atr\u00e1s" : "Back"; };
 R2.sheet = function(html, opts){
   opts = opts || {};
+  const page = R2.pageMode !== false;
   const ov = document.createElement("div");
-  ov.className = "r2-ov" + (opts.full ? " full" : "") + (opts.cls ? " " + opts.cls : "");
-  ov.innerHTML = '<div class="r2-scrim"></div><div class="r2-sh" role="dialog" aria-modal="true">' + (opts.full ? "" : '<div class="r2-grab"></div>') +
-    (opts.noClose ? "" : '<button class="r2-x" data-r2="close" aria-label="' + (window.LowiLang ? LowiLang.t("Close") : "Close") + '">' + R2.ico.x + '</button>') + '<div class="r2-shb">' + html + '</div></div>';
+  ov.className = "r2-ov" + (page ? " r2-page" : "") + (opts.full ? " full" : "") + (opts.cls ? " " + opts.cls : "");
+  ov.innerHTML = '<div class="r2-scrim"></div><div class="r2-sh" role="dialog" aria-modal="true">' + (opts.full || page ? "" : '<div class="r2-grab"></div>') +
+    (opts.noClose ? "" : page ? '<button class="r2-x r2-pgback" data-r2="close" aria-label="' + R2.backLabel() + '">' + R2.ico.back + '</button>'
+      : '<button class="r2-x" data-r2="close" aria-label="' + (window.LowiLang ? LowiLang.t("Close") : "Close") + '">' + R2.ico.x + '</button>') + '<div class="r2-shb">' + html + '</div></div>';
   document.body.appendChild(ov);
-  const item = {ov, onClose: opts.onClose, full: !!opts.full, noBack: !!opts.noBack || !!opts.noClose};
+  const item = {ov, onClose: opts.onClose, full: !!opts.full, page, noBack: !!opts.noBack || !!opts.noClose};
   ovStack.push(item);
   ovPark(item); ovBackBtn(item);
   requestAnimationFrame(() => requestAnimationFrame(() => ov.classList.add("on")));
-  if (!opts.noClose) ov.querySelector(".r2-scrim").addEventListener("click", () => R2.close(ov));
+  if (!opts.noClose && !page) ov.querySelector(".r2-scrim").addEventListener("click", () => R2.close(ov));
   return ov;
 };
+/* a page's own Back (its X, Escape, the phone's Back): one step back, to the page it was opened from, or out */
+R2.pageBack = function(ov){ ov = ov || R2.top(); if (!ov) return; if (ov.classList && ov.classList.contains("r2-page")) R2.back(ov); else R2.close(ov); };
 function ovTopIndex(){ for (let i = ovStack.length - 1; i >= 0; i--) if (!ovStack[i].parked) return i; return ovStack.length - 1; }
 /* Oct 25 2026: move a full screen's X out of the scrolling sheet to the bottom centre (CSS .r2-ov.r2-xb > .r2-x) */
-R2.xBottom = function(ov){ try { const x = ov && ov.querySelector(":scope > .r2-sh > .r2-x"); if (!x) return; ov.appendChild(x); ov.classList.add("r2-xb"); } catch(e){} };
+R2.xBottom = function(ov){ try { if (ov && ov.classList.contains("r2-page")) return; const x = ov && ov.querySelector(":scope > .r2-sh > .r2-x"); if (!x) return; ov.appendChild(x); ov.classList.add("r2-xb"); } catch(e){} };
 /* BH-059 (P-CLOSE-UNDER-FINGER, Oct 27 2026): a button that closes its sheet and opens the next thing (the Community profile card's
    Pick my type, Chat, Send care, Add my birthday; Edit, DM, Post; Room; ...) uncovered the page under the finger, and the 2nd tap of
    a double tap pressed it: live Chromium 390, the chat / galaxy under the profile card got the 2nd tap 118-356 ms later. A close
@@ -12378,7 +12392,7 @@ R2.boot = function(){
   watchTabs();
   document.addEventListener("click", e => {
     const t = e.target.closest("[data-r2theme]"); if (t) { R2.applyTheme(t.getAttribute("data-r2theme")); const m = R2.theme(); R2.toast(m === "sunrise" ? "Auto on" : m === "light" ? "Day on" : R2.blackKind() ? "Dark on" : "Night on"); return; }
-    const c = e.target.closest('[data-r2="close"]'); if (c) { const ov = c.closest(".r2-ov"); R2.close(ov); }
+    const c = e.target.closest('[data-r2="close"]'); if (c) { const ov = c.closest(".r2-ov"); if (ov && ov.classList.contains("r2-page")) R2.pageBack(ov); else R2.close(ov); }
   });
   document.addEventListener("visibilitychange", () => { if (!document.hidden && R2.theme() === "sunrise") R2.applyTheme(); });
 };
@@ -20338,7 +20352,7 @@ function roomForX(sh){ const h = sh.querySelector(".h2, .h3"); if (!h) return; c
 function fixR2(ov){
   if (!ov || ov.nodeType !== 1 || !ov.classList.contains("r2-ov") || ov.__pf) return;
   ov.__pf = 1;
-  if (ov.classList.contains("full")) return;               // full screens (recipe, cook mode, onboarding) keep their own controls
+  if (ov.classList.contains("full") || ov.classList.contains("r2-page")) return;   // full screens (recipe, cook mode, onboarding) and pages (9 Dec 2026: no swipe-down, Back top left) keep their own controls
   const sh = ov.querySelector(":scope > .r2-sh"); if (!sh) return;
   const x = sh.querySelector(":scope > .r2-x"), grab = sh.querySelector(":scope > .r2-grab");
   if (!x) return;                                         // no close at all = the flow must not be dismissed
@@ -20365,7 +20379,7 @@ function sheetAt(t){
   let sh = t.closest(".r2-ov.pf-sw.on > .r2-sh");
   if (sh) { const ov = sh.parentNode; const all = document.querySelectorAll(".r2-ov.on:not(.off)"); if (all[all.length - 1] !== ov) return null;
     return {sh, kind:"r2", ov, scrim:ov.querySelector(".r2-scrim")}; }
-  sh = t.closest("#sheetwrap.open > #sheet"); if (sh) return {sh, kind:"sheet", scrim:null};
+  /* 9 Dec 2026: the classic sheet is a page (sheet-page.css): nothing to swipe down */
   sh = t.closest("#rsSheet.open > .rs-sh"); if (sh) return {sh, kind:"rs", scrim:sh.parentNode.querySelector(".rs-bg")};
   return null;
 }
@@ -23770,6 +23784,7 @@ window.addEventListener("load",function(){setTimeout(function(){again(0);},2500)
 <script src="section-nav.js?v=20261209-084638"></script>
 <link rel="stylesheet" href="circle-games.css?v=20261209-084638">
 <script src="circle-games.js?v=20261209-084638"></script>
+<link rel="stylesheet" href="sheet-page.css?v=20261209-084638">
 <link rel="stylesheet" href="sheet-style.css?v=20261209-084638">
 <link rel="stylesheet" href="bottom-close.css?v=20261209-084638">
 <script src="bottom-close.js?v=20261209-084638"></script>

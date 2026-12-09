@@ -14,7 +14,7 @@ html, body { margin: 0; background: #0b1230; }
 .sl-hand { position: relative; z-index: 1; width: 76%; max-height: 76%; overflow: hidden; font-family: "LowiHand", "Caveat", "Segoe Print", "Bradley Hand", cursive; font-weight: 600; line-height: 1.12;
   color: rgba(240, 244, 255, .93); text-align: center; white-space: pre-wrap; overflow-wrap: anywhere; text-shadow: 0 1px 0 rgba(0, 0, 0, .55), 0 -1px 0 rgba(255, 255, 255, .14); transform: rotate(-2deg); }
 .sl-hand.ph { color: rgba(240, 244, 255, .4); }
-.sl-sig { display: block; margin-top: .35em; font-size: .8em; text-align: right; opacity: .85; }
+.sl-sig { display: block; margin-top: .35em; padding-right: .4em; font-size: .8em; text-align: right; opacity: .85; }
 .ml-ta, .ml-in { width: 100%; box-sizing: border-box; font: 17px/1.4 var(--ld-font); color: var(--ld-ink); background: rgba(0, 0, 0, .25); border: 1px solid var(--ld-rim); border-radius: 16px; padding: 12px 14px; }
 .ml-ta { min-height: 130px; resize: vertical; }
 .ml-in { min-height: 48px; }

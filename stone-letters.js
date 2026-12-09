@@ -120,7 +120,7 @@
             '.sl-stone svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}' +
             '.sl-hand{position:relative;z-index:1;width:76%;max-height:76%;overflow:hidden;font-family:"LowiHand","Caveat","Segoe Print","Bradley Hand",cursive;font-weight:600;line-height:1.12;color:rgba(240,244,255,.93);text-align:center;white-space:pre-wrap;overflow-wrap:anywhere;' +
             'text-shadow:0 1px 0 rgba(0,0,0,.55),0 -1px 0 rgba(255,255,255,.14);transform:rotate(-2deg)}' +
-            '.sl-hand.ph{color:rgba(240,244,255,.4)}.sl-sig{display:block;margin-top:.35em;font-size:.8em;text-align:right;opacity:.85}' +
+            '.sl-hand.ph{color:rgba(240,244,255,.4)}.sl-sig{display:block;margin-top:.35em;padding-right:.4em;font-size:.8em;text-align:right;opacity:.85}' +
             '.sl-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 12px;border-radius:var(--ld-r-lg,18px);background:var(--ld-glass-flat,rgba(255,255,255,.06));border:1px solid var(--ld-rim,rgba(255,255,255,.14));color:var(--ld-ink,#fff);font:inherit;cursor:pointer;margin-bottom:8px;min-height:64px}' +
             '.sl-row:active{background:var(--ld-glass-press,rgba(255,255,255,.12))}.sl-row svg.sl-mini{flex:none;width:58px;height:46px}.sl-row .sl-tx{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}' +
             '.sl-row .sl-tx b{font-size:15px}.sl-row .sl-tx small{color:var(--ld-ink-2,#c9d0e6);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sl-row.is-new{border-color:rgba(143,231,255,.6);box-shadow:0 0 16px rgba(143,231,255,.25)}' +

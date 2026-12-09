@@ -59,7 +59,7 @@
         const n = S.box.name || 'Misty', who = '<div class="ml-who">' + jelly(S.box.ca, S.box.cb) + '<h2>' + esc(n) + '</h2>' + (S.box.lv ? '<span class="ml-lv">' + esc(t('lv', { n: S.box.lv })) + '</span>' : '') + '</div>';
         if (!S.box.open) { app.innerHTML = who + '<p class="ld-sub" style="text-align:center">' + esc(t('closed', { n })) + '</p>' + join(); return; }
         if (S.done) {
-            app.innerHTML = who + stone(S.body, S.name ? '– ' + S.name : '') + '<section class="ld-hero" style="text-align:center"><h2 class="ld-title">' + esc(t('sent')) + '</h2><p class="ld-sub">' + esc(t('sentAt', { n, t: C.eta(S.done.arrive_at, Date.now(), lang) })) + '</p></section>' +
+            app.innerHTML = '<section class="ld-hero" style="text-align:center"><h2 class="ld-title">' + esc(t('sent')) + '</h2><p class="ld-sub">' + esc(t('sentAt', { n, t: C.eta(S.done.arrive_at, Date.now(), lang) })) + '</p></section>' + stone(S.body, S.name ? '– ' + S.name : '') +
                 join() + '<p></p><button type="button" class="ld-btn ld-btn--glass ld-btn--block" data-ml="again">' + esc(t('again')) + '</button>';
             return;
         }

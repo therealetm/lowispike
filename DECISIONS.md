@@ -2625,3 +2625,10 @@ Emmanuel: "Animal Crossing feeling ... collect things." And the channel he sent:
 - **Rules kept:** no XP, no reward, no count shown, no streak, no words but hers; with the menu up it fades and cannot be rung; not in the ride; at night she sleeps. `lowi.things.v1` remembers the day it came and that she knows it.
 - **Next things** (same rule, one per healthy day): a cell flower that opens, cell butterflies, a bottle with a letter, drops that colour the water.
 - **How it was checked:** the shell tests in `tests/jelly-things.test.cjs` (when it comes, where it lies, tunes, her finding it in a made-up aquarium, your taps, her answer after plankton, silence when she swims past, "sing") and the phrases in `tests/jelly-say.test.cjs`. Chromium at 390x844 and 375x667: it sank in, she found it and rang it, three taps brought her over, tune and duet ran. Not checked: a real phone, and the notes were not listened to (their pitches are tested).
+
+## 9 Dec 2026: the tour matches the app again
+
+- **Why:** the guided tour stopped on its third card and pointed at controls that no longer exist (a hold on Community, the old first flight, the herb pad). A tour that lies is worse than none.
+- **Decision:** every card opens a real screen and shows a real gesture; the tour plays through alone; in the aquarium it ends at Home with her in view and a drag to look around, elsewhere and with reduced motion it ends on the plain last card. No old first flight after the tour on the stream Home.
+- **Rules kept:** content only in `tutorial-steps.js` (VERSION 53), voice only from the approved recorded voices (`tools/tutorial-voice/build.py`), the tour never sits over setup, German says "Sips".
+- **How it was checked:** suite 5488/5488 with the dated pin updates; Chromium at 390x844 and 320x568: all 11 cards played by themselves in EN and DE, the look demo turned the view and came back, Done ended cleanly. Not checked: a real phone; the new clips were not listened to.

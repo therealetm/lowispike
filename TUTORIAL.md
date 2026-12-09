@@ -27,6 +27,8 @@ Emmanuel, 19 Oct 2026: "There should be a tutorial button where you can click on
 through everything from the beginning, as if you were new. Obviously, you can skip if you already know this. So, with every new
 update, the tutorial also needs to be updated."
 
+**9 Dec 2026, VERSION 53 (the tour matches the app again):** the tour stopped on its third card and still showed controls that are gone. Every card now opens a screen that exists (gap opens the Gap view, the day card opens the Water page, Settings opens from the profile button, Studio from its Home button), every demo is a tap or a drag that the app really answers, and the tour plays to its end by itself. At Home in the aquarium the last card is `home`: the menu hides, she swims into view and the finger drags to look around (`LowiHomeStream.drag`); anywhere else, and with reduced motion, the last card is `done`. `tutorial.js` picks the ending when it is reached (`endFix`). The old first flight no longer starts after the tour on the stream Home (`tutorial-flight.js`). Labels fixed on the way: Community no longer says "Hold for settings", Water says "Tap to open Water and log a drink". German water wording is "Sips".
+
 **25 Nov 2026, VERSION 47 (Emmanuel: "understand the full app now"):** hello names the talk button, community names the billiards and the
 cross-platform For You, a new `studio` card follows Community (finger on For You's Create, route `foryou-feed`), and What's New's card
 has a "Take the full tour" button (`data-lt="full"`) that starts this tour from the beginning.

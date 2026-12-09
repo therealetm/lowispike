@@ -33,7 +33,10 @@ test('Shopping names its three doors by their purpose, and Supermarket names Pla
     assert.match(f.text.en, /Tap Shopping to open your kitchen\. Add a photo of your receipt/);
     assert.match(f.text.de, /dann öffnet sich deine Küche\. Füg ein Foto vom Kassenbon hinzu/);
     assert.match(f.text.es, /se abre tu cocina\. Añade una foto del ticket/);
-    assert.match(w.text.en, /Throw it in the bin and it goes on your shopping list\. Tap Cook, put food in the pan/);   /* changed 28 Nov 2026 */
+    /* changed 9 Dec 2026: Cook opens the cooking game (cook-game.js), so the card names the finger gestures and the short video */
+    assert.match(w.text.en, /Throw it in the bin and it goes on your shopping list\. Tap Cook to slice, stir and flip with your finger, then share a short video of your dish/);
+    assert.match(w.text.de, /Tipp auf Kochen, schneide, rühre und wende mit dem Finger, und teil dann ein kurzes Video/);
+    assert.match(w.text.es, /Toca Cocinar para cortar, remover y dar la vuelta con el dedo, y luego comparte un vídeo corto/);
     /* changed 28 Nov 2026: both cards open the kitchen game read-only */
     assert.strictEqual(f.demo.open, 'kitchen'); assert.strictEqual(w.demo.open, 'kitchen', 'both cards open the game read-only');
     assert.match(read('tutorial.js'), /'kitchen': \{ stage: '\.kg', go: \(\) => \{ if \(W\.LowiKitchen && !W\.LowiKitchen\.isOpen\(\)\) W\.LowiKitchen\.open\(\); \}/);

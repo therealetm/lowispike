@@ -10,7 +10,7 @@ tour is 9 cards that follow a day in the app, each one short sentence in EN / DE
 3. `gap`: Gap, Last meal starts the timer, First meal stops it
 4. `day`: Water (10 sips / a glass / a bottle), Move (Casual / Steady / Epic), Sleep, one card (old ids water / move / sleep -> `MOVED`)
 5. `fuel`: Shopping and its three doors: Supermarkt (shop and plan), Seller Zone (ready snacks), Hilf mit (help pay)
-6. `shop-week`: inside Supermarkt, + puts a product in the cart, Meine Woche planen makes dinners, a budget and a list
+6. `shop-week`: used up food goes in the bin and onto the shopping list; Cook opens the cooking game (slice, stir, flip with a finger) and its short video (9 Dec 2026)
 7. `community`: Community (play, chat, For You, Ranking)
 8. `settings`: hold Community (back since 5 Nov 2026, `holdIntent`) or tap the Community name inside Community: the one Settings
    page (App theme Day / Dark / Night / Auto, language, Körperklang, VR, Tutorial). The finger holds the bubble

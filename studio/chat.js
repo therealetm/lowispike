@@ -80,7 +80,7 @@
   var LANGW = [['en', /\b(english|englisch|ingles)\b/], ['de', /\b(german|deutsch|aleman)\b/], ['es', /\b(spanish|spanisch|espanol|castellano)\b/]];
   /* words a playlist or style name must not be mistaken for */
   var COMMON = ' text texts texte textos video videos clip clips b-roll b-rolls broll new neu nuevo all alle todo one eins uno style stil estilo playlist liste lista me my the it this ';
-  function isCmd(line) { var f = fold(line); if (words(f) > 28) return false; return RX.remix.test(f) || RX.use.test(f) || RX.write.test(f) || RX.whole.test(f) || /\bb-?rolls?\b/.test(f) || /\b(this|below|above|following|das hier|folgend\w*|unten|esto|abajo|siguiente)\b/.test(f) && words(f) <= 14; }
+  function isCmd(line) { var f = fold(line); if (words(f) > 28) return false; return RX.remix.test(f) || RX.use.test(f) || RX.write.test(f) || RX.whole.test(f) || /\bb-?rolls?\b/.test(f) || /\b(this|below|above|following|das hier|folgend\w*|unten|esto|abajo|siguiente)\b/.test(f) && words(f) <= 14 && (/[:：]\s*$/.test(String(line).trim()) || APPW.test(f)); }   /* 9 Dec 2026: a line of a pasted text that only holds "this" is not an ask */
   /* what you said and the text you brought: in quotes, under your sentence, above it, or after a colon */
   function split(text) {
     var s = String(text || '').replace(/\r/g, '').trim(), m;

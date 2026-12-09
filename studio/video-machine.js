@@ -97,9 +97,9 @@
     fewNew: ['{n} new · {m} kept their text (the AI only repeated)', '{n} neu · {m} behalten ihren Text (die KI hat nur wiederholt)', '{n} nuevos · {m} conservan su texto (la IA solo repetía)'],
     noNew: ['Only repeats came back, your texts stay. Try another source or topic.', 'Es kamen nur Wiederholungen, deine Texte bleiben. Probier eine andere Quelle oder ein anderes Thema.', 'Solo volvieron repeticiones, tus textos se quedan. Prueba otra fuente o tema.'],
     /* 9 Dec 2026: one profile */
-    upT: ['Upload a video', 'Video hochladen', 'Subir un vídeo'], upS: ['Your video is cut into short parts. Then one tap writes a text on each.', 'Dein Video wird in kurze Teile geschnitten. Dann schreibt ein Tipp einen Text auf jeden.', 'Tu vídeo se corta en partes cortas. Luego un toque escribe un texto en cada una.'],
+    upT: ['Start with a video', 'Fang mit einem Video an', 'Empieza con un vídeo'], upS: ['Your video is cut into short parts. Then one tap writes a text on each.', 'Dein Video wird in kurze Teile geschnitten. Dann schreibt ein Tipp einen Text auf jeden.', 'Tu vídeo se corta en partes cortas. Luego un toque escribe un texto en cada una.'],
     upB: ['＋ Upload a video', '＋ Video hochladen', '＋ Subir un vídeo'], upMany: ['One or many. They stay on this phone.', 'Eins oder mehrere. Sie bleiben auf diesem Handy.', 'Uno o varios. Se quedan en este móvil.'],
-    lenQ: ['How long is each part?', 'Wie lang ist jeder Teil?', '¿Cuánto dura cada parte?'], lenS: ['{p} s', '{p} s', '{p} s'], lenDone: ['Cut into parts of {p} s', 'In Teile von {p} s geschnitten', 'Cortado en partes de {p} s'],
+    lenL: ['Parts of', 'Teile von', 'Partes de'], lenMix: ['mixed', 'gemischt', 'mixto'], lenQ: ['How long is each part?', 'Wie lang ist jeder Teil?', '¿Cuánto dura cada parte?'], lenS: ['{p} s', '{p} s', '{p} s'], lenDone: ['Cut into parts of {p} s', 'In Teile von {p} s geschnitten', 'Cortado en partes de {p} s'],
     chatB: ['AI chat', 'KI-Chat', 'Chat IA'], chatA: ['AI chat: type or speak, or paste your own text', 'KI-Chat: tippen oder sprechen, oder eigenen Text einfügen', 'Chat IA: escribe o habla, o pega tu propio texto'],
     chatSee: ['See my videos', 'Meine Videos ansehen', 'Ver mis vídeos'],
     chatHow: ['Say what you want, or paste a text you found: one video gets it word for word, the others get remixes.', 'Sag, was du willst, oder füg einen Text ein, den du gefunden hast: ein Video bekommt ihn Wort für Wort, die anderen Varianten.', 'Di lo que quieres o pega un texto que encontraste: un vídeo lo lleva palabra por palabra, los demás versiones.'],
@@ -112,7 +112,7 @@
     picWait: ['Making the picture…', 'Bild wird gemacht…', 'Creando la imagen…'], noCam: ['The camera is not available here.', 'Die Kamera ist hier nicht verfügbar.', 'La cámara no está disponible aquí.'],
     delRoll: ['Delete this video', 'Dieses Video löschen', 'Borrar este vídeo'], vidsN: ['Videos', 'Videos', 'Vídeos'],
     autoSrc: ['Swipe file: text on screen', 'Swipe file: Text im Bild', 'Swipe file: texto en pantalla'],
-    setLearn: ['Learn from', 'Lernen von', 'Aprender de'], setAuto: ['Auto', 'Auto', 'Auto'], setLook: ['Look of the texts', 'Aussehen der Texte', 'Aspecto de los textos'], setDone: ['Done', 'Fertig', 'Listo'],
+    setH: ['Texts and style', 'Texte und Stil', 'Textos y estilo'], setLearn: ['Learn from', 'Lernen von', 'Aprender de'], setAuto: ['Auto', 'Auto', 'Auto'], setLook: ['Look of the texts', 'Aussehen der Texte', 'Aspecto de los textos'], setDone: ['Done', 'Fertig', 'Listo'],
     aiPlain: ['No new texts: {p}.', 'Keine neuen Texte: {p}.', 'Sin textos nuevos: {p}.'], aiMember: ['New texts are for members. Sign in or become a member, then tap again. You can still write your own text: open a part and tap Edit.', 'Neue Texte sind für Mitglieder. Melde dich an oder werde Mitglied, dann tipp nochmal. Eigene Texte gehen trotzdem: Teil öffnen und Bearbeiten tippen.', 'Los textos nuevos son para miembros. Inicia sesión o hazte miembro y toca otra vez. Aún puedes escribir tu texto: abre una parte y toca Editar.'],
     aiDown: ['the AI did not answer', 'die KI hat nicht geantwortet', 'la IA no respondió'],
     ST: {I: ['I', 'Ich', 'Yo'], you: ['You', 'Du', 'Tú'], general: ['General', 'Allgemein', 'General'], teaching: ['Teaching', 'Lehrreich', 'Enseña'], relatable: ['Relatable', 'Nachfühlbar', 'Identificable'], funny: ['Funny', 'Lustig', 'Gracioso']}
@@ -972,6 +972,8 @@
      heart and ↻ under every part, Grid | For You, "Built from", the sticky bar with Make / Save. */
   var MV = [['mvL', '←', -1, 0], ['mvU', '↑', 0, -1], ['mvC', '●', 0, 0], ['mvD', '↓', 0, 1], ['mvR', '→', 1, 0]];
   function lenRow(cur0) { return '<div class="one-len" role="group" aria-label="' + esc(t('lenQ')) + '"><span>' + esc(t('lenQ')) + '</span>' + LEN_OPTS.map(function (n) { return '<button class="pill' + (cur0 === n ? ' acc' : '') + '" data-vm="len" data-n="' + n + '" aria-pressed="' + (cur0 === n) + '">' + esc(t('lenS', n)) + '</button>'; }).join('') + '</div>'; }
+  /* with videos, the length is the phone's own picker beside the B-rolls (one row, so the grid starts higher) */
+  function lenPick(cur0) { return '<label class="one-lp"><span>' + esc(t('lenL')) + '</span><select id="oneLen" aria-label="' + esc(t('lenQ')) + '">' + (cur0 ? '' : '<option value="" selected>' + esc(t('lenMix')) + '</option>') + LEN_OPTS.map(function (n) { return '<option value="' + n + '"' + (cur0 === n ? ' selected' : '') + '>' + esc(t('lenS', n)) + '</option>'; }).join('') + '</select></label>'; }
   function headPaint(ss) {
     var act = D.getElementById('oneAct'), strip = D.getElementById('oneStrip'), nb = D.getElementById('oneN');
     if (nb) nb.textContent = String(rolls.reduce(function (m, r) { return m + (st.cuts[r.id] || []).length; }, 0));
@@ -993,12 +995,12 @@
     headPaint(ss);
     var file = '<input type="file" accept="video/*" multiple hidden id="vmFileP">', html;
     if (!rolls.length && !ADDING) html = file + (LOADED ? '<div class="one-empty"><span class="one-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="13" height="14" rx="3"/><path d="M16 10l5-3v10l-5-3"/></svg></span><h2>' + esc(t('upT')) + '</h2><p>' + esc(t('upS')) + '</p>' +
-        '<label class="btn pri one-up" for="vmFileP" role="button" tabindex="0">' + esc(t('upB')) + '</label><small>' + esc(t('upMany')) + '</small>' + lenRow(st.len) + '</div>' : '');
+        '<small>' + esc(t('upMany')) + '</small>' + lenRow(st.len) + '</div>' : '');
     else html = file + (qRun && roll(qRoll) ? '<p class="vm-now" role="status">' + esc(t('nowMaking', fmt(roll(qRoll).dur))) + ' · <span data-pc2>' + qPc + '</span>% · ' + esc(t('leftN', jobsLeft().length)) + '</p>' : '') +
-      '<div class="one-rolls" id="vmShelfP">' + rolls.map(function (r, ri) { var jl = jobsLeft(r.id).length;
+      '<div class="one-bar"><div class="one-rolls" id="vmShelfP">' + rolls.map(function (r, ri) { var jl = jobsLeft(r.id).length;
         return '<button class="one-roll' + (r.id === st.sel ? ' on' : '') + '" data-vm="sel" data-id="' + esc(r.id) + '" aria-pressed="' + (r.id === st.sel) + '" aria-label="' + esc(t('rollN', ri + 1) + ', ' + fmt(r.dur)) + '">' + (r.thumb ? '<img alt="" src="' + esc(r.thumb) + '">' : '') + '<i>' + fmt(r.dur) + '</i>' + (jl ? '<b>🎬 ' + jl + '</b>' : '') + '</button>'; }).join('') +
-        new Array(ADDING + 1).join('<div class="one-roll vm-adding" role="status" aria-label="' + esc(t('adding')) + '"><span class="vm-spin" aria-hidden="true"></span></div>') + '</div>' +
-      (ss ? lenRow(lenOf(ss.id)) + (st.aiNote ? '<p class="vm-note" role="status">' + esc(st.aiNote) + '</p>' : '') + (qErr ? '<p class="vm-note">' + esc(t('blocked')) + ' <button class="pill" data-vm="kick">' + esc(t('goOn')) + '</button></p>' : '') +
+        new Array(ADDING + 1).join('<div class="one-roll vm-adding" role="status" aria-label="' + esc(t('adding')) + '"><span class="vm-spin" aria-hidden="true"></span></div>') + '</div>' + (ss ? lenPick(lenOf(ss.id)) : '') + '</div>' +
+      (ss ? (st.aiNote ? '<p class="vm-note" role="status">' + esc(st.aiNote) + '</p>' : '') + (qErr ? '<p class="vm-note">' + esc(t('blocked')) + ' <button class="pill" data-vm="kick">' + esc(t('goOn')) + '</button></p>' : '') +
         (GEN && GEN.live ? srcHTML() : '') +
         '<div class="vm-grid one-grid">' + ss.clips.map(function (c, i) { return tile2(c, i); }).join('') + '</div>' : '');
     if (html === lastHTML && h.firstChild) { drawTiles(); return; }   /* nothing changed: no redraw */
@@ -1006,6 +1008,7 @@
     lastHTML = html; h.innerHTML = html; h.__sel = st.sel;
     var f = D.getElementById('vmFileP'); if (f) f.onchange = function () { addFiles(f.files); f.value = ''; };
     var shp = D.getElementById('vmShelfP'); if (shp && sl >= 0) shp.scrollLeft = sl;
+    var lp = D.getElementById('oneLen'); if (lp) lp.onchange = function () { var ln = +lp.value; if (!ln || !st.sess) return; if (cutTo(st.sess.id, ln)) S.toast(t('lenDone', ln)); lastHTML = ''; refresh(); };
     drawTiles();
     if (ss) frames(true); if (JOBS.length) setTimeout(queue, 300);
   }
@@ -1013,7 +1016,7 @@
   function setOpen() {
     if (!S.dlg) return; var pls = S.lists ? S.lists() : [], ss = st.sess, aq = autoList(), an = Object.keys(autoIds()).length;
     var pl = function (id, name, n) { return '<button class="pill' + (st.pl === id ? ' acc' : '') + '" data-vm="pl" data-id="' + esc(id) + '" aria-pressed="' + (st.pl === id) + '">' + esc(name) + ' <small>' + esc(t('plN', n)) + '</small></button>'; };
-    S.dlg('<div class="one-set"><h2>' + esc(t('setT')) + '</h2>' +
+    S.dlg('<div class="one-set"><h2>' + esc(t('setH')) + '</h2>' +
       '<div class="vm-row2"><span class="vm-l2">' + esc(t('setLearn')) + '</span></div><div class="vm-chips vm-plc">' + pl('', t('setAuto') + ': ' + (aq ? aq.name : t('autoSrc')), an) + pl('*', t('swAll'), (S.sw() || []).length) + pls.map(function (q) { return pl(q.id, q.name, (q.items || []).length); }).join('') + '</div>' +
       styleRow() +
       '<div class="vm-ttl"><span class="vm-l2">' + esc(t('ttl')) + '</span><input id="vmTtl" class="vm-ttlin" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="' + esc(t('ttlPh')) + '" aria-label="' + esc(t('ttl')) + '">' +
@@ -1050,7 +1053,7 @@
     r: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.6" fill="currentColor"/></svg>', e: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></svg>'};
   function partActs() {
     var c = st.sess.clips[cur], has = !!String(c.text || '').trim(), dis = has ? '' : ' disabled';
-    var b = function (k, ic, lbl, extra) { return '<button class="pt-b' + (extra || '') + '" data-vm="' + k + '"' + (k === 'open' ? '' : dis) + '><span>' + ic + '</span><small>' + lbl + '</small></button>'; };
+    var b = function (k, ic, lbl, extra) { return '<button class="pt-b' + (extra || '') + '" data-vm="' + k + '" data-i="' + cur + '"' + (k === 'open' ? '' : dis) + '><span>' + ic + '</span><small>' + lbl + '</small></button>'; };
     return (st.aiNote ? '<p class="vm-note" role="status">' + esc(st.aiNote) + '</p>' : '') + (has ? '' : '<p class="note pt-no">' + esc(t('pNoText')) + '</p>') +
       '<div class="pt-acts">' + b('save1p', PIC.v, has ? save1Lab(cur).replace(/^⇩ /, '') : esc(t('pSaveV')), got(cur) ? ' ok' : '') + b('savepic', PIC.p, esc(t('pSaveP'))) + b('recpart', PIC.r, esc(t('pRec'))) + b('open', PIC.e, esc(t('pEdit'))) + '</div>' +
       (has ? '<p class="note pt-rs">' + esc(t('pRecS')) + '</p>' : '') +
@@ -1099,7 +1102,7 @@
     var A = W.StudioAcc && StudioAcc.styles ? StudioAcc.styles() : null; if (!A) return '';
     return '<div class="vm-row2"><span class="vm-l2">' + esc(t('myStyle')) + '</span></div><div class="vm-chips vm-plc">' +
       A.list.map(function (x) { return '<button class="pill' + (x.id === A.sel ? ' acc' : '') + '" data-vm="sty" data-id="' + esc(x.id) + '" aria-pressed="' + (x.id === A.sel) + '" title="' + esc(x.text.slice(0, 200)) + '">' + (x.id === A.sel ? '✓ ' : '') + esc(x.name) + '</button>'; }).join('') +
-      '<button class="pill" data-vm="sty" data-id="">' + esc(t('newStyle')) + '</button></div>' + (StudioAcc.pocketRow ? StudioAcc.pocketRow('data-vm') : '') + (StudioAcc.povRow ? StudioAcc.povRow('data-vm') : '');
+      '<button class="pill" data-vm="sty" data-id="">' + esc(t('newStyle')) + '</button></div>' + (StudioAcc.pocketRow ? StudioAcc.pocketRow('data-vm') : '');   /* 9 Dec 2026: no Point of view row; with examples every text keeps its example's point of view */
   }
   function styleDlg(x) {
     if (!S.dlg) return; x = x || {id: '', name: '', text: ''};

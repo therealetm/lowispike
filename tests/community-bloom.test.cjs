@@ -39,6 +39,8 @@ test('Record and B-roll on Home go straight into Studio: the Spoken camera on th
     assert.match(HB, /id: 'c-spoken'[^\n]*W\.location\.href = 'studio\/#spoken'/);
     assert.match(HB, /id: 'c-clip'[^\n]*W\.location\.href = 'studio\/#clip'/);
     assert.match(ACC, /if \(h !== 'rec' && h !== 'broll' && h !== 'spoken' && h !== 'clip'\) return;/);
-    assert.match(ACC, /if \(h === 'rec' && PT === 'spoken'\) setTimeout\(function \(\) \{ if \(window\.StudioSpoken && StudioSpoken\.open\) StudioSpoken\.open\(\); \}, 250\);/);
+    /* updated 9 Dec 2026 (DECISIONS.md "9 Dec 2026: the Studio is one profile"): no Spoken section any more; #rec lands on the profile and
+       opens the camera on the first part with a text not saved yet (its hook on screen, the rest as notes) */
+    assert.match(ACC, /S\.setTab\('profile'\);[^\n]*\n\s*if \(h === 'rec'\) setTimeout\(function \(\) \{ if \(window\.StudioVM && StudioVM\.recNext\) StudioVM\.recNext\(\); \}, 600\);/);
     assert.match(SP, /function openNext\(\) \{ if \(!A\) return false; var l = (texts|vis)\(\); if \(!l\.length\) return false; var i = 0; for \(var k = 0; k < l\.length; k\+\+\) if \(!l\[k\]\.done\)/);
 });

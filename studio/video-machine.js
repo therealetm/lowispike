@@ -1325,7 +1325,8 @@
     mountPaint(); loadRolls().then(mountPaint, mountPaint);
   }
   /* Home's Record bubble (studio/#rec): the first part with a text that was not saved yet */
-  function recNext() { if (!st.sess) return false; var cs = st.sess.clips, i = -1; cs.forEach(function (c, k) { if (i < 0 && c.text && !isUsed(c)) i = k; }); if (i < 0) cs.forEach(function (c, k) { if (i < 0 && c.text) i = k; }); return i >= 0 ? recPart(i) : false; }
+  function recNext() { if (!LOADED) { loadRolls().then(function () { if (HOST && HOST.isConnected) mountPaint(); if (LOADED) recNext(); }); return true; }   /* 9 Dec 2026: from Home the B-rolls are not read from the phone yet */
+    if (!st.sess) return false; var cs = st.sess.clips, i = -1; cs.forEach(function (c, k) { if (i < 0 && c.text && !isUsed(c)) i = k; }); if (i < 0) cs.forEach(function (c, k) { if (i < 0 && c.text) i = k; }); return i >= 0 ? recPart(i) : false; }
   function open() { fromProf = false; page(); view = 'home'; loadRolls().then(paint, paint); paint(); el.classList.add('on'); D.body.style.overflow = 'hidden'; }
   function close() { micStop(); if (el) el.classList.remove('on'); D.body.style.overflow = ''; view = 'home'; if (HOST && HOST.isConnected) mountPaint(); }
   W.StudioVM = {open: open, close: close, mount: mount, settings: setOpen, chat: chatOpen, recNext: recNext, label: function () { return t('btn'); }, core: core, _T: T};

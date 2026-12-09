@@ -267,10 +267,13 @@
         const reply = el('span', 'hv-reply', foot), more = el('span', 'hv-more', foot);
         const x = el('button', 'hv-x', card); x.type = 'button'; x.textContent = '\u00d7';
         const set = (node, t) => { if (node.textContent !== t) node.textContent = t; };   /* unchanged words stay untouched (no re-announcement) */
+        /* 9 Dec 2026: a race note (ride-race.js: an invitation to race on the stream ride, an answer, a result) shows its own words, the
+           time in this phone's clock, and its button opens the race page instead of a reply */
+        const race = () => { try { return e.wn && W.LowiRideRace && W.LowiRideRace.note ? W.LowiRideRace.note(e.text, { uid: e.uid, by: e.by }) : null; } catch (y) { return null; } };
         const fill = () => {
-            const L2 = L();
-            set(who, name); set(msg, short(e.text, 160));
-            set(reply, words(L2, 'reply'));
+            const L2 = L(), rc = race();
+            set(who, name); set(msg, rc ? rc.text : short(e.text, 160));
+            set(reply, rc ? rc.label : words(L2, 'reply'));
             /* someone else waiting behind them is said on the card, so you know the x brings the next one */
             set(more, st.queue.length ? words(L2, 'waiting', { k: st.queue.length }) : st.more ? words(L2, 'more', { k: st.more }) : (e.count > 1 ? words(L2, 'count', { k: e.count }) : ''));
             const lab = words(L2, 'open', { n: name }) + ': ' + short(e.text, 160);
@@ -283,8 +286,8 @@
         e.nodes = { flier, ripple, base, card };
         const p = placeNodes(e);
 
-        open.addEventListener('click', () => { const ids = e.ids.slice(), id = e.id, uid = e.uid, by = e.by, wn = e.wn; done(ids); remove();
-            try { if (wn && W.LowiWorldNotes) W.LowiWorldNotes.compose(uid, by); else if (c && c.openMessage) c.openMessage(uid, id); } catch (y) { } schedule(); });
+        open.addEventListener('click', () => { const ids = e.ids.slice(), id = e.id, uid = e.uid, by = e.by, wn = e.wn, rc = race(); done(ids); remove();
+            try { if (rc) rc.open(); else if (wn && W.LowiWorldNotes) W.LowiWorldNotes.compose(uid, by); else if (c && c.openMessage) c.openMessage(uid, id); } catch (y) { } schedule(); });
         x.addEventListener('click', () => leave(true));
         keyFn = ev => { if (ev.key === 'Escape' && st.current === e) leave(true); };
         D.addEventListener('keydown', keyFn);

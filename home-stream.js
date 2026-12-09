@@ -69,6 +69,7 @@
     /* the files start loading at once, before the 3D world is ready, so Home opens on its home with no fade-in */
     const P = { n: 0, need: 4, bad: false, img: {}, tex: null }, rip = new Image();
     let ripOk = false, T3 = null, api = null, mesh = null, U = null, offFrame = null, size = null, k = 0, T = 0, snapBy = 0;
+    const TINT = { water: [1, 1, 1, 0], stone: [1, 1, 1, 0], leaf: [1, 1, 1, 0] };   /* the garden's colour drops (tint(), below) */
     let pose = null, poseKey = '', skyRT = null, skyCam = null, skyQx = null, skyV = null, skyWant = false, skyLive = false, skyAcc = 0, skyN = 0, skyK = 0;
     const SK = { yaw: 0, pitch: 0, tanY: 0 };
     rip.decoding = 'async'; rip.onload = () => { ripOk = true; const tx = U && U.caus.value; if (tx) tx.needsUpdate = true; }; rip.src = ART + 'ripple.webp';
@@ -170,7 +171,8 @@
     function setPainted(tex) {
         if (!mesh || !T3) return;
         if (!ownMat) ownMat = mesh.material;
-        if (tex && !paintMat) paintMat = new T3.ShaderMaterial({ uniforms: { t: { value: null } }, vertexShader: VS, fragmentShader: 'uniform sampler2D t; varying vec2 vS; void main(){ gl_FragColor = vec4(texture2D(t, vS * .5 + .5).rgb, 1.); }', transparent: true, depthTest: false, depthWrite: false });
+        /* 9 Dec 2026: the garden's colour drops tint the ride's picture of his home too (PAINT_FS); the uniforms are Home's own (shared) */
+        if (tex && !paintMat) paintMat = new T3.ShaderMaterial({ uniforms: Object.assign({}, U, { t: { value: null } }), vertexShader: VS, fragmentShader: PAINT_FS, transparent: true, depthTest: false, depthWrite: false });
         if (tex) paintMat.uniforms.t.value = tex;
         painted = !!tex; const m = painted ? paintMat : ownMat; if (mesh.material !== m) mesh.material = m;
     }
@@ -280,6 +282,9 @@
     const VS = 'varying vec2 vS; void main(){ vS = position.xy; gl_Position = vec4(position.xy, 0., 1.); }';
     const FS = GLSL + '\n' + [
         'uniform sampler2D sky; uniform float uK, uSk, uExp; uniform vec3 uF, uR, uU, uEo, uBg; uniform vec2 uTan, uSkT; uniform mat3 uSkM; varying vec2 vS;',
+        /* 9 Dec 2026, the garden's colour drops (jelly-garden.js): a tint for his water, for the stones and for the glowing veins,
+           rgb in linear light and how strong (0 = his own colours, and then nothing here is read) */
+        'uniform vec4 uTw, uTs, uTv;',
         /* the galaxy is drawn in the colours the screen shows: back to linear light before it is mixed in */
         'vec3 dec(vec3 c){ return mix(c / 12.92, pow((c + .055) / 1.055, vec3(2.4)), step(.04045, c)); }',
         'void main(){',
@@ -297,6 +302,12 @@
         '    if (!hit) hd = normalize(uEo + dir * 400.);',
         '  }',
         '  float dist, wat; vec4 lk = panoLook(hd, dist, wat); vec3 c = lk.rgb;',
+        '  if (uTw.a + uTs.a + uTv.a > .001) {',
+        '    float vn = smoothstep(.05, .45, panoA(ll(hd)).g), lum = dot(c, vec3(.3, .55, .15)), wk = wat * step(hd.y, -.01);',
+        '    c = mix(c, uTw.rgb * (lum * 2.3 + .004), wk * uTw.a);',
+        '    c = mix(c, uTv.rgb * lum * 2.1, vn * (1. - wk) * uTv.a);',
+        '    c = mix(c, uTs.rgb * (lum * 2.4 + .03), (1. - wk) * (1. - vn) * smoothstep(.03, -.1, hd.y) * lk.a * uTs.a);',
+        '  }',
         /* the openings: the live galaxy (or its deep dark until it is ready), found by direction in its last picture */
         '  if (lk.a < .998) {',
         '    vec3 v = uSkM * dir, g = uBg;',
@@ -306,6 +317,28 @@
         '  }',
         '  c = panoDrops(c, uEo, dir, dist, wat);',
         '  gl_FragColor = linearToOutputTexel(vec4(c * uExp, uK));',
+        '}'
+    ].join('\n');
+
+    /* the picture the ride's world drew of his home (setPainted), with the garden's colour drops on it: the panorama says where his
+       water, the veins and the stones are for each pixel; the picture is in the screen's colours, so it is tinted in linear light */
+    const PAINT_FS = GLSL + '\n' + [
+        'uniform sampler2D t; uniform vec3 uF, uR, uU; uniform vec2 uTan; uniform vec4 uTw, uTs, uTv; varying vec2 vS;',
+        'vec3 dec(vec3 c){ return mix(c / 12.92, pow((c + .055) / 1.055, vec3(2.4)), step(.04045, c)); }',
+        'vec3 enc(vec3 c){ return mix(c * 12.92, 1.055 * pow(max(c, vec3(0.)), vec3(1. / 2.4)) - .055, step(.0031308, c)); }',
+        'void main(){',
+        '  vec3 s = texture2D(t, vS * .5 + .5).rgb;',
+        '  if (uTw.a + uTs.a + uTv.a > .001) {',
+        '    vec3 dir = normalize(uF + uR * (vS.x * uTan.x) + uU * (vS.y * uTan.y)); vec2 L = ll(dir); vec3 ax = panoA(L); float al = panoC(L).a;',
+        '    vec3 c = dec(s); float vn = smoothstep(.05, .45, ax.g), lum = dot(c, vec3(.3, .55, .15)), wk = ax.r * step(dir.y, -.01);',
+        /* his stream runs on out through the arch, where the panorama has no water: there its own teal says where it is */
+        '    wk = max(wk, (1. - al) * smoothstep(.015, .09, min(c.g, c.b) - c.r * 1.15) * smoothstep(.3, -.05, dir.y));',
+        '    c = mix(c, uTw.rgb * (lum * 2.3 + .004), wk * uTw.a);',
+        '    c = mix(c, uTv.rgb * lum * 2.1, vn * (1. - wk) * uTv.a);',
+        '    c = mix(c, uTs.rgb * (lum * 2.4 + .03), (1. - wk) * (1. - vn) * smoothstep(.03, -.1, dir.y) * al * uTs.a);',
+        '    s = enc(c);',
+        '  }',
+        '  gl_FragColor = vec4(s, 1.);',
         '}'
     ].join('\n');
 
@@ -339,7 +372,8 @@
             uT: { value: 0 }, uK: { value: 0 }, uEye: { value: PANO.eye }, uFlow: { value: 1 }, uBand: { value: new THREE.Vector4(b[0] * DEG, b[1] * DEG, b[2] * DEG, b[3] * DEG) },
             uF: { value: V3(THREE, 0, 0, -1) }, uR: { value: V3(THREE, 1) }, uU: { value: V3(THREE, 0, 1) }, uEo: { value: V3(THREE) }, uTan: { value: new THREE.Vector2(0.4, 0.7) },
             uDrop: { value: 0 }, uSk: { value: 0 }, uExp: { value: PANO.exp }, uBg: { value: V3(THREE, 0.0015, 0.0048, 0.0232) },   /* the galaxy's deep dark (#050f2a) in linear light */
-            uSkM: { value: new THREE.Matrix3() }, uSkT: { value: new THREE.Vector2(1, 1) } };
+            uSkM: { value: new THREE.Matrix3() }, uSkT: { value: new THREE.Vector2(1, 1) },
+            uTw: { value: new THREE.Vector4(TINT.water[0], TINT.water[1], TINT.water[2], TINT.water[3]) }, uTs: { value: new THREE.Vector4(TINT.stone[0], TINT.stone[1], TINT.stone[2], TINT.stone[3]) }, uTv: { value: new THREE.Vector4(TINT.leaf[0], TINT.leaf[1], TINT.leaf[2], TINT.leaf[3]) } };
         const ct = new THREE.Texture(rip);
         ct.colorSpace = THREE.NoColorSpace; ct.wrapS = ct.wrapT = THREE.MirroredRepeatWrapping;
         if (ripOk) ct.needsUpdate = true;
@@ -540,8 +574,14 @@
     const pano = () => (whole() && P.tex ? { name: PANO.name, tex: { front: tex('front'), frontAux: tex('frontAux'), round: tex('round'), roundAux: tex('roundAux') },
         band: PANO.band.map(v => v * DEG), eye: PANO.eye, arch: PANO.arch.slice(), exp: PANO.exp, glsl: GLSL, rest, time: () => T, sky: () => (U ? U.uSk.value : 1), drops: () => (U ? U.uDrop.value : 1) } : null);
     const r3 = v => +v.toFixed(3);
+    /* the garden's colour drops: tint({ water, stone, leaf }) with [r, g, b, strength] each (linear light, 0..1; strength 0 or null = his own colours) */
+    function tint(o) {
+        o = o || {}; const N = { water: 'uTw', stone: 'uTs', leaf: 'uTv' };
+        Object.keys(N).forEach(k => { if (!(k in o)) return; const v = Array.isArray(o[k]) ? o[k] : [1, 1, 1, 0], c = i => Math.max(0, Math.min(1, +v[i] || 0)); TINT[k] = [c(0), c(1), c(2), c(3)]; if (U && U[N[k]]) U[N[k]].value.set(TINT[k][0], TINT[k][1], TINT[k][2], TINT[k][3]); });
+        return { water: TINT.water.slice(), stone: TINT.stone.slice(), leaf: TINT.leaf.slice() };
+    }
     W.LowiHomeStream = { look: () => ({ on: !!(mesh && mesh.visible), k: +k.toFixed(3), loaded: P.n + (ripOk ? 1 : 0), t: +T.toFixed(2), sky: +skyK.toFixed(2), set: PANO.name,
             yaw: r3(VW.yaw), pitch: r3(VW.pitch), look: r3(L.yaw), lookUp: r3(L.pitch), tilt: TL.on ? (TL.raw == null ? 'wait' : 'on') : DOE ? (ASK && TL.ok !== true ? 'ask' : 'off') : 'none',
             par: [r3(EO.x), r3(EO.y), r3(EO.z)], depth: whole() ? 1 : 0 }),
-        skyPose, skyDir, pickView, open, rest, center, ahead, tex, pano, wants, drag, release, zoom, homeZoom: () => HZ, devTilt, PANO, set: () => ({ name: PANO.name }), inHome, painted: setPainted, time: t => { if (typeof t === 'number' && isFinite(t)) T = ((t % LOOP) + LOOP) % LOOP; return T; }, view: () => ({ yaw: VW.yaw, pitch: VW.pitch, tanX: VW.tanX, tanY: VW.tanY, eo: [U ? U.uEo.value.x : 0, U ? U.uEo.value.y : 0, U ? U.uEo.value.z : 0] }) };
+        skyPose, skyDir, pickView, open, rest, center, ahead, tex, pano, tint, wants, drag, release, zoom, homeZoom: () => HZ, devTilt, PANO, set: () => ({ name: PANO.name }), inHome, painted: setPainted, time: t => { if (typeof t === 'number' && isFinite(t)) T = ((t % LOOP) + LOOP) % LOOP; return T; }, view: () => ({ yaw: VW.yaw, pitch: VW.pitch, tanX: VW.tanX, tanY: VW.tanY, eo: [U ? U.uEo.value.x : 0, U ? U.uEo.value.y : 0, U ? U.uEo.value.z : 0] }) };
 })();

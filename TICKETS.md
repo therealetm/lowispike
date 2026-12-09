@@ -158,3 +158,22 @@ Emmanuel: "this section, which we're going to have to clean up because I feel li
 - **Until it is deployed:** the phone already sends `mode`, `like` and one example per text, and puts the same rule (`REMIX_RULE`) at the top of the brief, so today's server follows it as far as its old prompt lets it.
 - **Acceptance:** the function's tests pass; on the live site three taps of New texts give fifteen different texts, each with the line count of its example.
 - **Evidence required:** the function's tests, the deploy log, three taps tried on the live site.
+
+## LS-GARDEN-MORE — The garden, next steps (9 Dec 2026)
+
+- **Status:** proposed (the first slice is in: `jelly-garden.js`, DECISIONS.md "your home grows")
+- **User-visible outcome:** things she collects on rides and between galaxies can be planted in her garden; a "virus" drop that spreads a colour slowly over the stones; more seeds (glow grass that climbs the veins, cell trees) and drops; mixing two drops into a new colour; optionally buying sunbeam packs or items with real money.
+- **Files in scope:** `jelly-garden.js` (+ tests); a small hook in `stream-ride.js` for ride finds (owned by the ride's slice); payments need a server and a store decision (owner).
+- **Explicitly out of scope:** XP for buying or tapping; a second companion; anything sent to the server without the owner's go.
+- **Acceptance:** a ride find shows in the bag and can be planted; the virus spreads over days and can be stopped; real-money items only after the owner picks the price and the store.
+
+## LS-RIDE-RACE-SERVER — Race a friend: push at race time, the list on every phone, results kept once (9 Dec 2026)
+
+- **Status:** written, not deployed (server deploys wait for the owner's go, see LS-STUDIO-LOCK-SERVER; join that deploy)
+- **Depends on:** the live app part (`ride-race.js`, world notes) shipping first; nothing on the server today
+- **User-visible outcome:** when a race opens, both phones get one push ("It's time: your race with Lina is open."), a tap opens the race page; a race shows on every phone of the account; each rider's result is kept once by the server.
+- **Files in scope:** `supabase/proposals/ride_races_20261209.sql` (table `public.ride_races`, RLS, `ride_race_answer`, `ride_race_result`), `supabase/proposals/ride_races_push_20261209.ts` (move into `supabase/functions/n1-push/`, call `races()` from the cron branch of `index.ts`), `ride-race.js` (write the race row beside the note, read the rows on open, call the two functions; keep the notes as they are so older phones still get the words), `tests/ride-race.test.cjs`.
+- **Explicitly out of scope:** rankings, XP, rewards, races with more than two people, checking that a score is real.
+- **Acceptance:** two test accounts: an invitation creates one row; I'm in sets it on; at the time both test phones get one push (none in quiet hours, none twice); each result is accepted once, a second one is refused; a blocked or kicked sender is refused.
+- **Evidence required:** the deploy log, the two phones' pushes, the rows.
+- **Rollback:** `drop table public.ride_races cascade;` and remove the `races` call from n1-push; the app keeps working on notes alone.

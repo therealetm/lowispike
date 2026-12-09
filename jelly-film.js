@@ -1,5 +1,5 @@
 /* jelly-film.js (10 Dec 2026, Emmanuel: "an app that also basically is a content machine by simply being open").
-   Film her. One tap on the camera in her talk field films what happens in her water: the picture the world draws, her speech
+   Film her. One tap on the camera cell beside her talk field films what happens in her water: the picture the world draws, her speech
    bubble, your line and her voice, upright like a phone video, with her name and LOWiSPIKE small in the corner. A tap on the red
    dot stops it (it stops by itself after 30 seconds); then you see the clip and share it or save it.
 
@@ -80,27 +80,52 @@
         D.head.appendChild(s);
     }
     function rr(g, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
-    /* one of the two speech bubbles, drawn where it is on the screen */
+    /* The two bubbles, drawn where they are on the screen and of the same stuff as on the screen (jelly-talk.js css()): hers a wet
+       jelly membrane with light inside and two small bubbles leading to her (above her, or under her when she swims at the top),
+       yours a pearl capsule at the top where you typed it. A canvas cannot blur the water behind it, so hers is a little denser. */
     /* her own words only: the small "tap to talk" hint under them is for the person holding the phone, not for the film */
     function words(el) { let t = ''; for (const n of el.childNodes) if (n.nodeType === 3) t += n.nodeValue; return t.trim(); }
-    function bubble(g, el, k, sx, light) {
+    function light(g, cx, cy, r, c0, c1) { const q = g.createRadialGradient(cx, cy, 0, cx, cy, Math.max(1, r)); q.addColorStop(0, c0); q.addColorStop(1, c1); g.fillStyle = q; g.fillRect(cx - r, cy - r, r * 2, r * 2); }
+    /* one small bubble of the trail */
+    function dot(g, cx, cy, r, k) {
+        g.save(); g.shadowColor = 'rgba(110,220,255,.7)'; g.shadowBlur = 8 * k; g.fillStyle = 'rgba(40,92,150,.62)'; g.beginPath(); g.arc(cx, cy, r, 0, 6.2832); g.fill();
+        g.shadowColor = 'transparent'; g.clip(); light(g, cx - r * 0.35, cy - r * 0.4, r * 0.9, 'rgba(255,255,255,.8)', 'rgba(255,255,255,0)'); g.restore();
+        g.save(); g.lineWidth = Math.max(1, k); g.strokeStyle = 'rgba(214,244,255,.75)'; g.beginPath(); g.arc(cx, cy, r, 0, 6.2832); g.stroke(); g.restore();
+    }
+    /* the membrane: x, y, w, h in film px; mine = your pearl capsule */
+    function jelly(g, x, y, w, h, r, k, mine, think) {
+        g.save(); g.shadowColor = mine ? 'rgba(150,228,255,.6)' : 'rgba(110,220,255,.6)'; g.shadowBlur = 20 * k;
+        g.fillStyle = mine ? 'rgba(232,245,255,.93)' : think ? 'rgba(36,86,146,.62)' : 'rgba(26,74,128,.7)'; rr(g, x, y, w, h, r); g.fill();
+        g.shadowColor = 'transparent'; g.clip();
+        light(g, x + w * 0.86, y + h * 1.06, Math.max(w, h) * 0.6, mine ? 'rgba(255,176,232,.5)' : 'rgba(255,150,225,.38)', 'rgba(255,150,225,0)');   /* light inside: lilac from below right */
+        light(g, x + w * 0.05, y + h * 1.04, Math.max(w, h) * 0.5, mine ? 'rgba(120,236,224,.45)' : 'rgba(90,235,220,.32)', 'rgba(90,235,220,0)');     /* and sea green from below left */
+        light(g, x + w * 0.22, y + h * 0.14, Math.min(w, h) * 0.42, mine ? 'rgba(255,255,255,1)' : 'rgba(255,255,255,.5)', 'rgba(255,255,255,0)');     /* the wet shine */
+        g.lineWidth = 9 * k; g.strokeStyle = mine ? 'rgba(255,255,255,.55)' : 'rgba(150,232,255,.26)'; rr(g, x, y, w, h, r); g.stroke();              /* the rim glows inward */
+        g.restore();
+        g.save(); g.lineWidth = Math.max(1, 1.2 * k); g.strokeStyle = mine ? 'rgba(255,255,255,.95)' : 'rgba(214,244,255,.7)'; rr(g, x, y, w, h, r); g.stroke(); g.restore();
+    }
+    function bubble(g, el, k, sx, mine) {
         if (!el || el.hidden || !el.classList.contains('on')) return;
         const text = words(el); if (!text) return;
         const r = el.getBoundingClientRect(); if (r.width < 4) return;
-        const fs = 16 * k, pad = 14 * k, lh = fs * 1.3;
+        const fs = 16 * k, pad = (mine ? 17 : 21) * k, lh = fs * 1.3, below = !mine && el.classList.contains('jt-below'), think = !mine && el.classList.contains('jt-think');
         g.save();
         g.font = '600 ' + fs + 'px -apple-system, system-ui, sans-serif';
-        const lines = wrap(text, t => g.measureText(t).width, Math.min(272 * k, S.sz.w - 32 * k - pad * 2));
-        const w = Math.max(44 * k, lines.reduce((m, ln) => Math.max(m, g.measureText(ln).width), 0) + pad * 2), h = Math.max(44 * k, lines.length * lh + 20 * k);
-        /* her bubble stands on its tip above her, your line sits in its corner: the box is measured here, so a bubble that is still growing on the screen is whole in the film */
-        let x = light ? (r.right - sx) * k - w : ((r.left + r.right) / 2 - sx) * k - w / 2; const y = Math.max(8 * k, r.bottom * k - h);
+        const lines = wrap(text, t => g.measureText(t).width, Math.min((mine ? 296 : 266) * k, S.sz.w - 28 * k - pad * 2));
+        const w = Math.max(58 * k, lines.reduce((m, ln) => Math.max(m, g.measureText(ln).width), 0) + pad * 2), h = Math.max(44 * k, lines.length * lh + 23 * k);
+        /* her bubble stands above her (or hangs under her), your line hangs from the top: the box is measured here, so a bubble that is still growing on the screen is whole in the film */
+        const mid = ((r.left + r.right) / 2 - sx) * k;
+        let x = mine ? (r.right - sx) * k - w : mid - w / 2; const y = mine || below ? Math.max(8 * k, r.top * k) : Math.max(8 * k, r.bottom * k - h);
         x = Math.max(8 * k, Math.min(S.sz.w - w - 8 * k, x));
-        g.shadowColor = 'rgba(0,10,30,.45)'; g.shadowBlur = 18 * k; g.shadowOffsetY = 6 * k;
-        g.fillStyle = light ? '#e9f4ff' : 'rgba(30,46,82,.88)'; rr(g, x, y, w, h, 20 * k); g.fill();
-        g.shadowColor = 'transparent'; g.lineWidth = Math.max(1, k); g.strokeStyle = light ? 'rgba(255,255,255,.9)' : 'rgba(214,232,255,.4)'; g.stroke();
-        g.fillStyle = light ? '#06243a' : '#fff'; g.textBaseline = 'middle'; g.textAlign = light ? 'left' : 'center';
+        if (!mine) {   /* the two small bubbles that lead to her, leaning to where she is as on the screen */
+            const dx = (parseFloat(el.style.getPropertyValue('--jt-dx')) || 0) * k, cx = x + w / 2, dir = below ? -1 : 1, edge = below ? y : y + h;
+            dot(g, cx + dx, edge + dir * 24 * k, 4 * k, k); dot(g, cx + dx * 0.55, edge + dir * 10 * k, 7 * k, k);
+        }
+        jelly(g, x, y, w, h, (mine ? 27 : think ? 50 : 42) * k, k, mine, think);
+        g.fillStyle = mine ? '#06243a' : '#fff'; g.textBaseline = 'middle'; g.textAlign = mine ? 'left' : 'center';
+        if (!mine) { g.shadowColor = 'rgba(0,22,56,.8)'; g.shadowBlur = 5 * k; g.shadowOffsetY = k; }
         const top = y + h / 2 - (lines.length - 1) * lh / 2;
-        lines.forEach((ln, i) => g.fillText(ln, light ? x + pad : x + w / 2, top + i * lh));
+        lines.forEach((ln, i) => g.fillText(ln, mine ? x + pad : x + w / 2, top + i * lh));
         g.restore();
     }
     function draw() {

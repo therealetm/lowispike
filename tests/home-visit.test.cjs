@@ -124,7 +124,8 @@ test('item 30: no reading timer: the visit stays until Reply, x or Escape; a res
     assert.match(js, /x\.addEventListener\('click', \(\) => leave\(true\)\)/);
     assert.match(js, /ev\.key === 'Escape' && st\.current === e\) leave\(true\)/);
     /* changed 28 Nov 2026: a world note's Reply writes back into the sender's world (world-notes.js); a room message still opens in Community */
-    assert.match(js, /open\.addEventListener\('click', \(\) => \{[^}]*done\(ids\); remove\(\);\s*try \{ if \(wn && W\.LowiWorldNotes\) W\.LowiWorldNotes\.compose\(uid, by\); else if \(c && c\.openMessage\) c\.openMessage\(uid, id\)/);
+    /* changed 9 Dec 2026: a race note (ride-race.js) opens the race page instead of a reply; every other note as before */
+    assert.match(js, /open\.addEventListener\('click', \(\) => \{[^}]*done\(ids\); remove\(\);\s*try \{ if \(rc\) rc\.open\(\); else if \(wn && W\.LowiWorldNotes\) W\.LowiWorldNotes\.compose\(uid, by\); else if \(c && c\.openMessage\) c\.openMessage\(uid, id\)/);
     /* answered or closed is remembered; being shown alone is not (a reload before you answer brings them back) */
     const arrive = js.slice(js.indexOf('const arrive = () => {'), js.indexOf('if (reduce || e.back)'));
     assert(arrive.length > 50); assert.doesNotMatch(arrive, /done\(|setTimeout/);
@@ -184,7 +185,7 @@ test('the page shows the message as text and animates only transform and opacity
     const js = read('home-visit.js');
     assert.doesNotMatch(js.replace(/face\.innerHTML = svg/, ''), /innerHTML\s*=/, 'only the room\'s own companion drawing goes in as markup');
     assert.match(js, /const set = \(node, t\) => \{ if \(node\.textContent !== t\) node\.textContent = t; \}/, 'text only, and unchanged words stay untouched');
-    assert.match(js, /set\(msg, short\(e\.text/); assert.match(js, /set\(who, name\)/);
+    assert.match(js, /set\(msg, (rc \? rc\.text : )?short\(e\.text/);   /* 9 Dec 2026: a race note shows its own words (ride-race.js), as text too */ assert.match(js, /set\(who, name\)/);
     for (const m of js.matchAll(/anim\(\w+, (\[[^\]]*\])/g)) assert.doesNotMatch(m[1], /left|top|width|height|filter|box-shadow/, m[1]);
     assert.doesNotMatch(js, /requestAnimationFrame|getContext\(|THREE/, 'no animation loop, no canvas, no WebGL');
     assert.match(js, /prefers-reduced-motion: reduce/);

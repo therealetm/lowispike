@@ -47,14 +47,15 @@
         notes = notes.filter(n => n.id !== 'wn:' + raw);
         try { const sb = await client(); await sb.rpc('world_note_seen', { p_id: raw }); } catch (e) { }
     }
-    async function send(uid, text) {
+    /* quiet (9 Dec 2026): a race note (ride-race.js) is play, not care: it pays no care points */
+    async function send(uid, text, quiet) {
         const body = String(text || '').replace(/\s+\n/g, '\n').trim().slice(0, MAX);
         if (!body) throw new Error('empty');
         const u = me(); if (!u) throw new Error('signin');
         const sb = await client();
         const r = await sb.from('world_notes').insert({ to_uid: uid, from_name: myName(), body });
         if (r && r.error) { const m = String(r.error.message || '') + ' ' + String(r.error.code || ''); throw new Error(/row-level|42501|policy/i.test(m) ? 'refused' : 'fail'); }
-        try { W.dispatchEvent(new CustomEvent('lowi:care-sent', { detail: { to: uid, kind: 'world-note' } })); } catch (e) { }
+        if (!quiet) { try { W.dispatchEvent(new CustomEvent('lowi:care-sent', { detail: { to: uid, kind: 'world-note' } })); } catch (e) { } }
         return true;
     }
 

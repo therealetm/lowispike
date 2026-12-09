@@ -111,6 +111,12 @@
 #lwRide .lr-when { font-size: 12px; color: #9fb6c7; }
 #lwRide li.me .lr-when { color: #bff8ff; font-weight: 700; }
 #lwRide .lr-row { display: flex; gap: 10px; }
+/* 9 Dec 2026: three pills (Back, Play with, Again) on one line, also at 320 px */
+#lwRide .lr-row.three { gap: 8px; }
+#lwRide .lr-row.three .lr-pill { padding: 0 8px; font-size: 15px; white-space: nowrap; }
+#lwRide .lr-pill[hidden] { display: none; }
+#lwRide .lr-race { margin: 0 0 10px; color: #ffe7a6; font-weight: 600; }
+#lwRide .lr-race[hidden] { display: none; }
 #lwRide .lr-pill { flex: 1; min-height: 48px; padding: 0 18px; border-radius: 99px; border: 0; cursor: pointer; font: inherit; font-weight: 600; font-size: 16px; color: #d6e8f3;
   background: linear-gradient(180deg, rgba(235,245,255,.2), rgba(200,220,240,.07)); box-shadow: inset 0 1px 0 rgba(255,255,255,.3), inset 0 0 0 1px rgba(210,235,255,.2); }
 #lwRide .lr-pill.go { color: #03202a; background: linear-gradient(180deg, #a6f6ff, #3cc9e0); box-shadow: inset 0 1px 0 rgba(255,255,255,.65), 0 6px 24px rgba(60,200,230,.35); }
@@ -143,6 +149,8 @@
   font-size: 14px; font-weight: 600; color: #dff4ff; background: rgba(6,14,26,.5); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: inset 0 0 0 1px rgba(200,240,255,.2); pointer-events: none; transition: opacity .4s; }
 #lwRide .lr-auto[hidden] { display: none; }
 #lwRide .lr-auto.dim { opacity: 0; }
+/* 9 Dec 2026: after its seven seconds the sign fades slowly; a recording of the autoplay then shows only the ride */
+#lwRide .lr-auto.gone { opacity: 0; transition: opacity 1.2s ease; }
 #lwRide .lr-dot { width: 8px; height: 8px; border-radius: 50%; background: #ff5a7a; box-shadow: 0 0 8px #ff5a7a; animation: lrBlink 1.4s ease-in-out infinite; }
 @keyframes lrBlink { 50% { opacity: .25; } }
 #lwRide.lr-autoplay .lr-hint { bottom: calc(env(safe-area-inset-bottom) + 64px); }

@@ -201,7 +201,9 @@ test('her bubble never sits on her: above her, or under her when she swims at th
     p.step(100); const t2 = parseFloat(b.style.top);
     assert.ok(b.classList.contains('jt-below'), 'at the top there is no room above her: it goes under her');
     assert.ok(t2 - b.offsetHeight >= p.at.y + p.at.h / 2 + 14 - 0.5, 'its top edge starts below her (' + t2 + ')');
-    assert.match(read('jelly-talk.js'), /#jtBubble\.jt-below::after\{bottom:auto;top:-7px/, 'and its little tail points up at her');
+    /* until 9 Dec 2026 (later) this pinned a square tail (top:-7px). The owner: "the bubbles ... doesn't really fit the world ... a
+       cellular jelly bubble world": the tail is two small bubbles that lead to her now (tests/jelly-talk-top.test.cjs) */
+    assert.match(read('jelly-talk.js'), /#jtBubble\.jt-below::after\{bottom:auto;top:-17px\}#jtBubble\.jt-below::before\{bottom:auto;top:-28px\}/, 'and its small bubbles lead up to her');
 });
 test('she talks while she rests or wanders, not while she eats', () => {
     const p = page({ seed: 17 }); p.home.mode = 'eat'; p.step(20000); assert.strictEqual(p.lines.length, 0);

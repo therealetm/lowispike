@@ -110,10 +110,11 @@
         o.held = false; o.v[0] = dx / l * P.FLICK; o.v[1] = dy / l * P.FLICK; o.v[2] = (rnd() - 0.4) * 0.4; return o;
     }
     /* her next scene with it: the first one is always her finding it; after that never the same one twice in a row */
-    function nextScene(st, last, rnd, coming) {
+    /* garden: how many of your plants are in view (jelly-garden.js): with some, she now and then visits one of them */
+    function nextScene(st, last, rnd, coming, garden) {
         if (!(st && st.met && st.met.pearl > 0)) return 'discover';
         if (coming === 'shell' || (st.got && st.got.shell && !(st.met.shell > 0))) return 'shell:find';
-        const pool = ['nudge', 'chase', 'carry', 'nudge', 'chase'].concat(st.met.shell > 0 ? ['shell:tune', 'shell:tune', 'shell:duet'] : []).filter(s => s !== last);
+        const pool = ['nudge', 'chase', 'carry', 'nudge', 'chase'].concat(st.met.shell > 0 ? ['shell:tune', 'shell:tune', 'shell:duet'] : [], garden > 0 ? ['garden:visit', 'garden:visit'] : []).filter(s => s !== last);
         return pool[Math.min(pool.length - 1, Math.floor((rnd || Math.random)() * pool.length))];
     }
     function calm(alone) { return clamp(1 + (+alone > 0 ? +alone : 0) / T.CALM_S, 1, T.CALM_MAX); }
@@ -121,9 +122,12 @@
     function gap(alone, rnd) { return span(T.GAP, rnd) * calm(alone); }
     /* her sentences about it once she can speak (fixed, EN/DE/ES): no health talk, no guilt, no claims */
     const LINES = {
-        en: { discover: ['What is that?', 'Oh! What is it?'], moves: ['It moves!', 'Why does it move?', 'Is it alive?'], nudge: ['Boop.', 'Roll, roll.', 'My pearl.', 'Come back!'], chase: ['Catch it!', 'Wheee!', 'Faster!', 'Got you!'], carry: ['Mine.', 'It stays here.', 'Careful...'], fetch: ['Again?', 'Here!', 'For you.', 'Throw it again!'], shellFind: ['What is that?', 'A shell?'], sings: ['It sings!', 'It makes sounds!', 'Did you hear that?'], tune: ['La la la!', 'My song.', 'Listen!', 'Music!'], duet: ['Together!', 'La!', 'Sing with me!'] },
-        de: { discover: ['Was ist das?', 'Oh! Was ist das?'], moves: ['Es bewegt sich!', 'Warum bewegt es sich?', 'Lebt es?'], nudge: ['Stups.', 'Roll, roll.', 'Meine Perle.', 'Komm zurück!'], chase: ['Fang sie!', 'Hui!', 'Schneller!', 'Hab dich!'], carry: ['Meins.', 'Die bleibt hier.', 'Vorsichtig...'], fetch: ['Nochmal?', 'Hier!', 'Für dich.', 'Wirf nochmal!'], shellFind: ['Was ist das?', 'Eine Muschel?'], sings: ['Sie singt!', 'Sie macht Töne!', 'Hast du das gehört?'], tune: ['La la la!', 'Mein Lied.', 'Hör mal!', 'Musik!'], duet: ['Zusammen!', 'La!', 'Sing mit mir!'] },
-        es: { discover: ['¿Qué es eso?', '¡Oh! ¿Qué es?'], moves: ['¡Se mueve!', '¿Por qué se mueve?', '¿Está viva?'], nudge: ['Toc.', 'Rueda, rueda.', 'Mi perla.', '¡Vuelve!'], chase: ['¡Atrápala!', '¡Yupi!', '¡Más rápido!', '¡Te tengo!'], carry: ['Mía.', 'Se queda aquí.', 'Con cuidado...'], fetch: ['¿Otra vez?', '¡Aquí!', 'Para ti.', '¡Tírala otra vez!'], shellFind: ['¿Qué es eso?', '¿Una concha?'], sings: ['¡Canta!', '¡Hace sonidos!', '¿Lo has oído?'], tune: ['¡La la la!', 'Mi canción.', '¡Escucha!', '¡Música!'], duet: ['¡Juntos!', '¡La!', '¡Canta conmigo!'] }
+        en: { discover: ['What is that?', 'Oh! What is it?'], moves: ['It moves!', 'Why does it move?', 'Is it alive?'], nudge: ['Boop.', 'Roll, roll.', 'My pearl.', 'Come back!'], chase: ['Catch it!', 'Wheee!', 'Faster!', 'Got you!'], carry: ['Mine.', 'It stays here.', 'Careful...'], fetch: ['Again?', 'Here!', 'For you.', 'Throw it again!'], shellFind: ['What is that?', 'A shell?'], sings: ['It sings!', 'It makes sounds!', 'Did you hear that?'], tune: ['La la la!', 'My song.', 'Listen!', 'Music!'], duet: ['Together!', 'La!', 'Sing with me!'],
+            seed: ['A seed!', 'What will it be?'], grew: ['It grew!', 'Look, it got bigger!'], visit: ['Pretty.', 'It glows!', 'My garden.'] },
+        de: { discover: ['Was ist das?', 'Oh! Was ist das?'], moves: ['Es bewegt sich!', 'Warum bewegt es sich?', 'Lebt es?'], nudge: ['Stups.', 'Roll, roll.', 'Meine Perle.', 'Komm zurück!'], chase: ['Fang sie!', 'Hui!', 'Schneller!', 'Hab dich!'], carry: ['Meins.', 'Die bleibt hier.', 'Vorsichtig...'], fetch: ['Nochmal?', 'Hier!', 'Für dich.', 'Wirf nochmal!'], shellFind: ['Was ist das?', 'Eine Muschel?'], sings: ['Sie singt!', 'Sie macht Töne!', 'Hast du das gehört?'], tune: ['La la la!', 'Mein Lied.', 'Hör mal!', 'Musik!'], duet: ['Zusammen!', 'La!', 'Sing mit mir!'],
+            seed: ['Ein Samen!', 'Was wird das wohl?'], grew: ['Es ist gewachsen!', 'Schau, es ist größer!'], visit: ['Hübsch.', 'Es leuchtet!', 'Mein Garten.'] },
+        es: { discover: ['¿Qué es eso?', '¡Oh! ¿Qué es?'], moves: ['¡Se mueve!', '¿Por qué se mueve?', '¿Está viva?'], nudge: ['Toc.', 'Rueda, rueda.', 'Mi perla.', '¡Vuelve!'], chase: ['¡Atrápala!', '¡Yupi!', '¡Más rápido!', '¡Te tengo!'], carry: ['Mía.', 'Se queda aquí.', 'Con cuidado...'], fetch: ['¿Otra vez?', '¡Aquí!', 'Para ti.', '¡Tírala otra vez!'], shellFind: ['¿Qué es eso?', '¿Una concha?'], sings: ['¡Canta!', '¡Hace sonidos!', '¿Lo has oído?'], tune: ['¡La la la!', 'Mi canción.', '¡Escucha!', '¡Música!'], duet: ['¡Juntos!', '¡La!', '¡Canta conmigo!'],
+            seed: ['¡Una semilla!', '¿Qué será?'], grew: ['¡Ha crecido!', '¡Mira, está más grande!'], visit: ['Bonito.', '¡Brilla!', 'Mi jardín.'] }
     };
     const KINDS = Object.keys(LINES.en);
     /* what she says. o: { skill (jelly-talk: 0 alien .. 3 sentences), lang, rnd, recent (lines she just said), alien (jelly-talk's
@@ -132,7 +136,7 @@
         o = o || {}; const rnd = o.rnd || Math.random, L = LINES[o.lang] || LINES.en, list = L[kind] || [];
         if ((o.skill | 0) < 2 || !list.length) {
             const al = typeof o.alien === 'function' ? o.alien : () => 'bo', up = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s, a = up(al(rnd)), b = al(rnd, 1);
-            return kind === 'discover' || kind === 'shellFind' ? a + '?' : kind === 'moves' || kind === 'sings' ? a + ' ' + b + '!?' : kind === 'fetch' || kind === 'duet' ? a + '!' : kind === 'chase' || kind === 'tune' ? a + ' ' + b + '!' : a + '.';
+            return kind === 'discover' || kind === 'shellFind' || kind === 'seed' ? a + '?' : kind === 'moves' || kind === 'sings' ? a + ' ' + b + '!?' : kind === 'fetch' || kind === 'duet' ? a + '!' : kind === 'chase' || kind === 'tune' || kind === 'grew' ? a + ' ' + b + '!' : a + '.';
         }
         const fresh = list.filter(t => (o.recent || []).indexOf(t) < 0), from = fresh.length ? fresh : list;
         return from[Math.min(from.length - 1, Math.floor(rnd() * from.length))];
@@ -147,7 +151,7 @@
     const lang = () => { try { return (W.LowiLang.get() || 'en').slice(0, 2); } catch (e) { return (H.lang || 'en').slice(0, 2); } };
     const J = () => W.LowiJellyHome, TK = () => W.LowiJellyTalk;
     const tourOn = () => { try { return !!(W.LowiTutorial && W.LowiTutorial.isOn && W.LowiTutorial.isOn()); } catch (e) { return false; } };
-    const busy = () => H.classList.contains('lr-on') || H.classList.contains('lr-wait') || !!D.querySelector('.r2-ov, #sheetwrap.on, #lwRide:not([hidden]), #jtForm');
+    const busy = () => H.classList.contains('lr-on') || H.classList.contains('lr-wait') || !!D.querySelector('.r2-ov, #sheetwrap.on, #lwRide:not([hidden]), #jtForm, #jgPage');
     const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
     const S = { st: parse(LS.get(KEY)), scene: null, last: '', freeT: 0, nextIn: span(T.FIRST), alone: 0, now: 0, fetchIn: 0, fetchTo: null, env: null, recent: [], actIn: 0, actName: '', line: '', acts: 0, dueT: 0, coming: '', yours: 0, yoursIn: 0, heardIn: 0 };
     const save = () => LS.set(KEY, JSON.stringify(S.st));
@@ -330,6 +334,7 @@
         /* after bringing it back: she says so the first time and every third time, otherwise a heart */
         fetched: () => ({ step: c => { S.st.n.pearl = Math.min(1e6, (S.st.n.pearl | 0) + 1); save(); if (S.st.n.pearl % 3 === 1) say('fetch'); else c.home.mark('♥'); return true; } })
     };
+    const gb = b => { b.o = S.gardenO; return b; };
     const SCENES = {
         discover: () => [B.drop(), B.until(c => c.o.p[1] < 0.4, 4), B.mark('!'), B.met(), B.wait(0.7), B.near(0.09, 0.75, 8), B.wait(0.5), B.say('discover'), B.wait(1.9), B.bump(0.8, 6), B.wait(0.3), B.mark('!?'), B.wait(0.8), B.say('moves'), B.wait(2.2),
             B.near(0.07, 0.85, 7), B.bump(0.9, 5), B.wait(0.6), B.cheer(), B.mark('♥')],
@@ -342,6 +347,11 @@
         'shell:duet': () => [B.near(0.09, 0.6, 8), B.wait(0.4), B.ringIt(0.6, 4), B.sing(2), B.wait(0.7), B.ringIt(0.6, 4), B.sing(3), B.wait(0.8), B.ringIt(0.6, 4), B.wait(0.3), B.say('duet'), B.cheer(), B.wait(1.5)],
         /* you played her shell: she comes over, dances a ring and answers with her own voice */
         'shell:heard': () => { const p = shell.p, k = 0.13, pts = [0, 1, 2, 3, 4, 5].map(i => [p[0] + 0.2 + Math.cos(i * 1.0472) * k, p[1] + 0.3 + Math.sin(i * 1.0472) * k, p[2]]); return [B.mark('♪'), B.go(pts[0], 0.8, 5)].concat(pts.slice(1).map(q => B.go(q, 0.9, 2)), [B.sing(4), B.cheer(), B.mark('♥'), B.wait(1.2)]); },
+        /* your garden (jelly-garden.js, DECISIONS.md "your home grows"): she notices a new seed or a plant that grew, or visits one.
+           The plant is the scene's thing: jelly-garden keeps its place (o.p) in her water while the view turns */
+        'garden:seed': () => gb([B.mark('!'), B.wait(0.6), B.near(0.1, 0.7, 8), B.wait(0.5), B.say('seed'), B.wait(1.9), B.cheer(), B.mark('♥'), B.wait(0.8)]),
+        'garden:grew': () => gb([B.mark('!'), B.wait(0.4), B.near(0.1, 0.75, 8), B.wait(0.4), B.say('grew'), B.cheer(), B.wait(1.8)]),
+        'garden:visit': () => gb([B.near(0.12, 0.5, 9), B.wait(0.9), B.say('visit'), B.wait(1.8)]),
         fetch: () => { const to = S.fetchTo || [0, -0.1, 0.1]; return [B.mark('!'), B.grab(10), B.carry(to, 0.95, 9), B.wait(0.35), B.letGo(0.42), B.wait(0.3), B.cheer(), B.fetched()]; }
     };
     /* ---------- what you say to her: each thing she understands is a scene (jelly-talk.js understand() names it) ---------- */
@@ -382,6 +392,7 @@
     };
     function start(name) {
         if (!S.env) return false; const act = name.indexOf('act:') === 0 ? ACT[name.slice(4)] : null, make = act || SCENES[name]; if (!make) return false;
+        if (name === 'garden:visit') { let o = null; try { o = W.LowiJellyGarden.visit(); } catch (e) { } if (!o) return false; S.gardenO = o; }
         const beats = make(); S.scene = { name, o: beats.o || (name.indexOf('shell') === 0 ? shell : pearl), beats, i: -1, cur: null }; return true;
     }
     /* you said something she understood (or not: 'listen'): she does it half a breath later, when your line is on the screen.
@@ -408,6 +419,12 @@
         }
     }
     /* she may play: awake and free in her aquarium, the menu away, no crumb waiting, nothing else up */
+    const gardenN = () => { try { return W.LowiJellyGarden ? W.LowiJellyGarden.seen() : 0; } catch (e) { return 0; } };
+    /* jelly-garden.js: she notices something new in your garden ('seed' or 'grew'; o: the plant as her scene's thing). false when she is not free */
+    function garden(name, o) {
+        const e = S.env; if (!e || !free(e) || S.scene || S.actIn > 0 || S.fetchIn > 0 || !SCENES['garden:' + name] || !o || !o.p) return false;
+        S.gardenO = o; S.alone = 0; return start('garden:' + name);
+    }
     function free(e) { const m = e.her.mode; return !e.holo && e.awake && !e.food && !e.pulled && (m === 'rest' || m === 'wander' || m === 'play') && !tourOn() && !busy(); }
     function direct(dt, e) {
         if (!free(e)) { if (S.scene) stop(false); S.freeT = 0; if (e.holo || !e.awake) { S.fetchIn = 0; S.actIn = 0; } return; }
@@ -415,7 +432,7 @@
         if (!S.scene) {
             if (S.actIn > 0) { S.actIn -= dt; if (S.actIn <= 0) { S.actIn = 0; start('act:' + S.actName); } }
             else if (S.fetchIn > 0) { S.fetchIn -= dt; if (S.fetchIn <= 0) { S.fetchIn = 0; start('fetch'); } }
-            else if (S.freeT >= S.nextIn) start(nextScene(S.st, S.last, null, S.coming));
+            else if (S.freeT >= S.nextIn) { if (!start(nextScene(S.st, S.last, null, S.coming, gardenN()))) { S.freeT = 0; S.nextIn = gap(S.alone); } }
             else if ((S.dueT -= dt) <= 0) { S.dueT = W.LowiSun ? 20 : 1; const was = S.coming; S.coming = due(S.st, today(), healthy()) === 'shell' ? 'shell' : ''; if (S.coming && !was) S.nextIn = Math.min(S.nextIn, S.freeT + 4); }   /* a new thing does not wait for her next break: it comes a few seconds later */   /* now and then: may a new thing come today? */
             if (!S.scene) return;
         }
@@ -459,6 +476,6 @@
         bring: id => { if (id !== 'shell' || shell.here) return false; S.coming = 'shell'; S.freeT = S.nextIn; return true; },
         /* play one of her scenes now (the Studio and the tests): 'discover', 'nudge', 'chase', 'carry' */
         scene: name => { if (S.scene) stop(false); return start(name); },
-        act, acts: () => Object.keys(ACT)
+        act, acts: () => Object.keys(ACT), garden
     }, core);
 })();

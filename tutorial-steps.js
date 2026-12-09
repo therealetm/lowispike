@@ -538,7 +538,8 @@
         about: 'About & info in Settings is a read-only info sheet (slim batch 9); nothing to learn',
         support: 'Pay what you want in Settings opens the existing voluntary support view (X-16, Oct 28); nothing to learn',
         feedback: 'Send feedback in Settings (Nov 5 2026, feedback.js) explains itself on its own page (voice note first); the tutorial task may turn this into a step',
-        feedbackInbox: 'Feedback inbox (Nov 5 2026) is shown only to the app owner; not part of the user tour'
+        feedbackInbox: 'Feedback inbox (Nov 5 2026) is shown only to the app owner; not part of the user tour',
+        garden: 'Garden bubble at Home (9 Dec 2026, jelly-garden.js): its page says what you get (seeds, butterflies, colour drops, your sunbeams) and its plant bar says "tap the ground"; found by playing, like her pearl and shell'
     };
 
     /* Every gesture the app answers to (Oct 21 2026 audit). src: the files whose handlers do it; the test checks they exist and
@@ -611,6 +612,9 @@
     const SHORT_SKIPS = {};
     ['mic-dictate', 'give-hand-swipe', 'ck-tab-order', 'misty-tap', 'misty-squish', 'misty-turn', 'ring-still', 'theme-tap', 'theme-triple', 'world-pinch', 'clean-tap', 'edge-push', 'galaxy-bubble', 'place-tap', 'world-inside', 'region-pal', 'arrival-x', 'tilt', 'sound-strings', 'scan-deep', 'fix-field', 'page-swipe', 'back-swipe', 'sheet-drag', 'cm-tab-order', 'cm-pan', 'cm-zoom', 'cm-hold', 'cm-room', 'cm-mic', 'cm-photo', 'cm-energy', 'aff-card', 'cook-swipe', 'foryou-swipe', 'visit-reply'].forEach(id => { SHORT_SKIPS[id] = SHORT_SKIP_WHY; });
     const GESTURE_EXEMPT = {
+        'jelly-garden.js': 'Your garden at Home (9 Dec 2026): one tap on the garden bubble opens its page; in plant mode one tap on the ground plants the seed, one tap on a plant picks it up (the bar under it says so each time, "Take out" and "Done" are buttons); outside plant mode a tap on a plant only makes it shiver. Plain taps the tour already teaches',
+        'ride-race.js': 'Race a friend (9 Dec 2026): no gesture of its own. Its full page stops pointer events so a tap on it never steers or jumps the ride underneath; every action is a labelled button (Play with on the score card, I\'m in, Not now, Ride now, Send invitation, Send a link, Back).',
+        'ride-hands-free.js': 'Play without hands (9 Dec 2026): two quick taps on the companion at Home (menu gone) open a full page that asks its two questions in words (what do you steer with, how small a move is enough) and has one Start button; the steering itself is done with the head, the eyes or a raised hand in front of the camera, not on the screen, and the page shows a try-out dot that follows you before anything is steered. An accessibility setting, no reward, so no tour step.',
         'jelly-things.js': 'Her things at Home (10 Dec 2026): her pearl and her music shell are toys, found by playing. One finger on the pearl flicks it away and she brings it back; one finger on the shell rings a note; each answers at once under the finger, no reward, nothing to learn first, so no tour card',
         'jelly-talk.js': 'Her speech bubble at Home (9 Dec 2026; 10 Dec: the field is "Say something"): the bubble itself says "Tap to talk" under her line until you have said three things to her, and the one field that opens has its question above it and an example in it; no reward, found by reading the bubble, so no tour card',
         'misty-pad.js': 'The joystick is hidden everywhere since 4 Dec 2026 (home-orbit-v2.css: #whPad, #whPadChip display none; its slot is the Studio bubble). Its code stays, nothing shows it, so its drag, hold, three taps and energy shot are no longer listed or taught (10 Dec 2026)',

@@ -1,0 +1,256 @@
+/* LOWiSPIKE · race a friend on the stream ride (9 Dec 2026). Emmanuel: "what happened to the racing other people? ... at the finish
+   line when the scoreboard opens I can tap on play with and then I can choose ... they get a notification in the world to race me at
+   XYZ time ... then we set a date and then we race together."
+
+   - The score card has "Play with" (stream-ride.js). It opens this full page (#rrPage, not a pop-up): who (the real members the
+     Community knows, never a bot or someone you blocked), when (in 10 minutes, this evening, tomorrow evening, or your own time), Send.
+   - The invitation is a private world note (world-notes.js, public.world_notes: live today): the friend's Home shows your companion
+     flying in with the words (home-visit.js), and its button opens this page on their phone with "I'm in" and "Not now". Their answer
+     comes back the same way.
+   - From the set time on (for two days) each rides the same stream (LowiStreamRide.race: both phones make it from the same number).
+     A finished ride sends its result as a note; both pages then show both results and who won. The score card says it too.
+   - "Send a link" works for anyone, without an account: the link opens the app on this page with your score to beat.
+   - The list of your races is kept on this phone (lowi.ride.races.v1:<account>). No XP for any of it. Race notes pay no care points.
+   What the phone cannot do without a server change (TICKETS.md LS-RIDE-RACE-SERVER): wake a friend at the race's time with a push,
+   check a result, or keep the list across phones. The rules are ride-race-core.js. Probe: LowiRideRace.look(). */
+(function () {
+    'use strict';
+    const W = window, D = document, H = D.documentElement;
+    if (W.LowiRideRace) return;
+    const C = W.LowiRideRaceCore; if (!C) return;
+    const KEY = 'lowi.ride.races.v1';
+    const lang = () => { try { const l = String((W.LowiLang && W.LowiLang.get && W.LowiLang.get()) || H.lang || 'en').slice(0, 2); return l === 'de' || l === 'es' ? l : 'en'; } catch (e) { return 'en'; } };
+    const T = (en, de, es) => ({ de, es })[lang()] || en;
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    const tx = () => ({
+        title: T('Race a friend', 'Mit einem Freund um die Wette', 'Carrera con un amigo'),
+        sub: T('You both ride the same stream. Whoever catches more light wins.', 'Ihr fahrt beide denselben Strom. Wer mehr Licht fängt, gewinnt.', 'Los dos recorréis la misma corriente. Gana quien atrape más luz.'),
+        yours: T('Your races', 'Deine Rennen', 'Tus carreras'),
+        who: T('Who do you race?', 'Gegen wen fährst du?', '¿Contra quién corres?'),
+        gF: T('Your friends', 'Deine Freunde', 'Tus amigos'), gC: T('Community', 'Community', 'Comunidad'),
+        when: T('When?', 'Wann?', '¿Cuándo?'),
+        slot: { soon: T('In 10 minutes', 'In 10 Minuten', 'En 10 minutos'), eve: w => T('Evening, ', 'Abends, ', 'Por la tarde, ') + w, tom: w => w.charAt(0).toUpperCase() + w.slice(1) },
+        other: T('Another time', 'Andere Zeit', 'Otra hora'),
+        send: T('Send invitation', 'Einladung senden', 'Enviar invitación'), sending: T('Sending…', 'Wird gesendet…', 'Enviando…'),
+        sent: n => T(n + ' gets your invitation in their world.', n + ' bekommt deine Einladung in die eigene Welt.', n + ' recibe tu invitación en su mundo.'),
+        pick: T('Choose a friend first.', 'Wähl zuerst einen Freund.', 'Elige primero a un amigo.'),
+        pickT: T('Choose a time that is still ahead.', 'Wähl eine Zeit, die noch kommt.', 'Elige una hora que aún no haya pasado.'),
+        fail: T('That did not send. Try again.', 'Das ging nicht raus. Versuch es nochmal.', 'No se envió. Inténtalo otra vez.'),
+        refused: T('This invitation could not be delivered.', 'Diese Einladung konnte nicht zugestellt werden.', 'Esta invitación no se pudo entregar.'),
+        signin: T('Sign in to invite a friend. A link works without an account.', 'Melde dich an, um einen Freund einzuladen. Ein Link geht auch ohne Konto.', 'Inicia sesión para invitar a un amigo. Un enlace funciona sin cuenta.'),
+        nobody: T('No one to ask yet. People show up here once they are in the Community. A link works for anyone.', 'Noch niemand zum Fragen. Wer in der Community ist, erscheint hier. Ein Link geht für alle.', 'Aún no hay a quién preguntar. Quien esté en la Comunidad aparece aquí. Un enlace sirve para cualquiera.'),
+        linkQ: T('Or race someone who is not in the list', 'Oder jemand, der nicht in der Liste ist', 'O alguien que no está en la lista'),
+        linkB: T('Send a link', 'Link senden', 'Enviar un enlace'),
+        linkNeed: T('Finish a ride first. Then the link carries your score to beat.', 'Fahr zuerst eine Fahrt zu Ende. Dann trägt der Link dein Ergebnis zum Schlagen.', 'Termina primero un viaje. Así el enlace lleva tu resultado a batir.'),
+        copied: T('Link copied. Paste it into a message.', 'Link kopiert. Füg ihn in eine Nachricht ein.', 'Enlace copiado. Pégalo en un mensaje.'),
+        yes: T('I\'m in', 'Ich bin dabei', 'Me apunto'), no: T('Not now', 'Jetzt nicht', 'Ahora no'), ride: T('Ride now', 'Jetzt fahren', 'Correr ahora'), rm: T('Remove', 'Entfernen', 'Quitar'),
+        back: T('Back', 'Zurück', 'Volver'), open: T('Open', 'Öffnen', 'Abrir'),
+        cant: T('The ride can\'t start right now. Go to Home and tap "Ride now" again.', 'Die Fahrt kann gerade nicht starten. Geh zu Home und tipp nochmal auf „Jetzt fahren“.', 'El viaje no puede empezar ahora. Ve a Inicio y toca «Correr ahora» otra vez.'),
+        time: n => T('It\'s time: your race with ' + n + ' is open.', 'Es ist so weit: dein Rennen mit ' + n + ' ist offen.', 'Es la hora: tu carrera con ' + n + ' está abierta.'),
+        friend: T('a friend', 'ein Freund', 'un amigo'),
+        st: {
+            asked: (n, w) => T(n + ' asks you to race, ' + w + '.', n + ' will mit dir um die Wette fahren, ' + w + '.', n + ' te propone una carrera, ' + w + '.'),
+            sent: (n, w) => T('You asked ' + n + ', ' + w + '. Waiting for an answer.', 'Du hast ' + n + ' gefragt, ' + w + '. Die Antwort fehlt noch.', 'Le preguntaste a ' + n + ', ' + w + '. Falta su respuesta.'),
+            wait: (n, w) => T('You and ' + n + ' race ' + w + '.', 'Du und ' + n + ' fahrt ' + w + '.', n + ' y tú corréis ' + w + '.'),
+            go: n => T('It\'s time. Ride your race with ' + n + '.', 'Es ist so weit. Fahr dein Rennen mit ' + n + '.', 'Es la hora. Corre tu carrera con ' + n + '.'),
+            goL: s => T('A friend\'s stream. Beat ' + s + ' light.', 'Der Strom eines Freundes. Schlag ' + s + ' Licht.', 'La corriente de un amigo. Supera ' + s + ' de luz.'),
+            mine: (n, a) => T('You: ' + a + ' light. Waiting for ' + n + '.', 'Du: ' + a + ' Licht. ' + n + ' fehlt noch.', 'Tú: ' + a + ' de luz. Falta ' + n + '.'),
+            mineL: a => T('You: ' + a + ' light. Your link is out.', 'Du: ' + a + ' Licht. Dein Link ist unterwegs.', 'Tú: ' + a + ' de luz. Tu enlace está enviado.'),
+            done: (n, a, b, w) => T('You ' + a + ' · ' + n + ' ' + b + '. ', 'Du ' + a + ' · ' + n + ' ' + b + '. ', 'Tú ' + a + ' · ' + n + ' ' + b + '. ') + (w === 'me' ? T('You won!', 'Du hast gewonnen!', '¡Ganaste!') : w === 'them' ? T(n + ' won.', n + ' hat gewonnen.', 'Ganó ' + n + '.') : T('A tie.', 'Unentschieden.', 'Empate.')),
+            doneL: (a, b, w) => T('You ' + a + ' · to beat ' + b + '. ', 'Du ' + a + ' · zu schlagen ' + b + '. ', 'Tú ' + a + ' · a batir ' + b + '. ') + (w === 'me' ? T('You beat it!', 'Geschlagen!', '¡Lo superaste!') : w === 'them' ? T('Not this time.', 'Diesmal nicht.', 'Esta vez no.') : T('A tie.', 'Unentschieden.', 'Empate.')),
+            no: n => T(n + ' can\'t this time.', n + ' kann diesmal nicht.', n + ' no puede esta vez.'),
+            late: T('This race is over. Nobody rode in time.', 'Dieses Rennen ist vorbei. Niemand ist rechtzeitig gefahren.', 'Esta carrera terminó. Nadie corrió a tiempo.')
+        }
+    });
+    const toast = m => { try { if (W.LowiR2 && W.LowiR2.toast) W.LowiR2.toast(m); } catch (e) { } };
+    const me = () => { try { const x = W.LOWI_CLOUD_X, st = x && x.state && x.state(); return (st && st.live && st.uid) || ''; } catch (e) { return ''; } };
+    const canSend = () => !!(me() && W.LowiWorldNotes && W.LowiWorldNotes.send);
+    const key = () => KEY + ':' + (me() || 'anon');
+    const load = () => { try { return C.clean(JSON.parse(W.localStorage.getItem(key()) || '[]')); } catch (e) { return []; } };
+    const save = l => { try { W.localStorage.setItem(key(), JSON.stringify(C.clean(l))); } catch (e) { } };
+    /* your friends (the Friends list), then everyone in the Community (the same real-members list as Add a friend); a bot or someone
+       you blocked never shows. Without those modules: the people the Community room shows */
+    const friends = () => { try { const r = W.LowiCellRoom, c = W.LowiCommunity, safe = f => { try { return f() || []; } catch (e) { return []; } };
+        return C.friends(r && r.friends ? safe(r.friends) : [], r && r.people ? safe(r.people) : c && c.people ? safe(c.people) : [], c && c.bots ? safe(c.bots) : [], c && c.blocked ? c.blocked : null); } catch (e) { return []; } };
+    const S = { open: false, page: null, uid: '', name: '', at: 0, slot: '', last: null, busy: false, err: '' };
+
+    /* ---------- what happens ---------- */
+    function put(e, who, mine) { const l = C.apply(load(), e, who, mine); save(l); if (S.open) paint(); cardLine(); return l; }
+    async function sendNote(uid, k, o) { await W.LowiWorldNotes.send(uid, C.note(k, lang(), Object.assign({ when: C.when(o.at, lang()) }, o)), true); }
+    async function invite() {
+        const t = tx(); if (S.busy) return;
+        if (!S.uid) { S.err = t.pick; return paint(); }
+        if (!(S.at > Date.now() - 60000)) { S.err = t.pickT; return paint(); }
+        const e = { k: 'i', seed: C.SEED, at: S.at }, who = { uid: S.uid, name: S.name };
+        S.busy = true; S.err = ''; paint();
+        try { await sendNote(S.uid, 'i', e); put(e, who, true); toast(t.sent(S.name)); S.uid = ''; S.name = ''; }
+        catch (x) { S.err = x && x.message === 'refused' ? t.refused : x && x.message === 'signin' ? t.signin : t.fail; }
+        S.busy = false; paint();
+    }
+    async function answer(r, yes) {
+        const e = { k: yes ? 'a' : 'n', seed: r.seed, at: r.at }; put(e, r.with, true);
+        try { if (canSend() && r.with.uid) await sendNote(r.with.uid, e.k, e); } catch (x) { toast(tx().fail); }
+    }
+    function remove(r) { save(load().filter(x => x.id !== r.id)); paint(); }
+    function ride(r) {
+        const sr = W.LowiStreamRide; close();
+        let ok = false; try { ok = !!(sr && sr.race && sr.race(r.id, r.seed)); } catch (e) { ok = false; }
+        if (!ok) toast(tx().cant);
+    }
+    async function shareLink() {
+        const t = tx(), v = S.last; if (!v) { S.err = t.linkNeed; return paint(); }
+        const e = { k: 'l', seed: C.SEED, at: Math.floor(Date.now() / 60000) * 60000, score: v.score, st: v.st, time: v.time || 0 };
+        const text = C.note('l', lang(), e);
+        save(C.apply(load(), Object.assign({ mineRes: v }, e), null, true));
+        try { if (navigator.share) { await navigator.share({ text }); paint(); return; } } catch (x) { if (x && x.name === 'AbortError') { paint(); return; } }
+        try { await navigator.clipboard.writeText(text); toast(t.copied); } catch (x) { S.err = text; }
+        paint();
+    }
+    /* a finished ride: a race's result is kept, sent to the friend and said on the card */
+    W.addEventListener('lowi:ride-finish', ev => {
+        const d = ev && ev.detail; if (!d || d.quit) return;
+        S.last = { score: d.score, st: d.st, time: d.time };
+        const r = d.race ? load().find(x => x.id === d.race) : null; if (!r) return;
+        if (!r.with.uid) { save(load().map(x => x.id === r.id && !x.mine ? Object.assign({}, x, { mine: S.last }) : x)); cardLine(r.id); return; }
+        const e = { k: 'r', seed: r.seed, at: r.at, score: d.score, st: d.st, time: d.time };
+        const first = !r.mine; put(e, r.with, true); cardLine(r.id);
+        if (first && canSend()) sendNote(r.with.uid, 'r', e).catch(() => { });
+    });
+    function line(r, t) {
+        t = t || tx(); const n = r.with.name || t.friend, w = C.when(r.at, lang()), st = C.stage(r);
+        if (st === 'asked') return t.st.asked(n, w); if (st === 'sent') return t.st.sent(n, w); if (st === 'wait') return t.st.wait(n, w);
+        if (st === 'go') return r.with.uid ? t.st.go(n) : t.st.goL(r.theirs ? r.theirs.score : 0);
+        if (st === 'mine') return r.with.uid ? t.st.mine(n, r.mine.score) : t.st.mineL(r.mine.score);
+        if (st === 'done') return r.with.uid ? t.st.done(n, r.mine.score, r.theirs.score, C.winner(r.mine, r.theirs)) : t.st.doneL(r.mine.score, r.theirs.score, C.winner(r.mine, r.theirs));
+        if (st === 'no') return t.st.no(n); return t.st.late;
+    }
+    /* the score card's own line: the race just ridden, or the one whose result just came in */
+    let cardId = '';
+    function cardLine(id) {
+        if (id) cardId = id; const el = D.querySelector('#lwRide .lr-race'); if (!el || !cardId) return;
+        const r = load().find(x => x.id === cardId); if (!r || !r.mine) return;
+        el.textContent = line(r); el.hidden = false;
+    }
+    W.addEventListener('lowi:ride-finish', ev => { if (!(ev.detail && ev.detail.race)) cardId = ''; }, true);
+
+    /* ---------- notes from friends (world-notes.js) ---------- */
+    function ingest() {
+        let ns = []; try { ns = W.LowiWorldNotes ? W.LowiWorldNotes.list() : []; } catch (e) { ns = []; }
+        let l = load(), ch = false; const before = JSON.stringify(l);
+        ns.forEach(n => { const f = C.fromText(n.text); if (f && f.ev.k !== 'l' && n.uid) l = C.apply(l, f.ev, { uid: n.uid, name: n.by }, false); });
+        /* a race whose time has come is said once, when you are in the app */
+        const t = tx(); l.forEach(r => { if (!r.told && r.with.uid && (r.st === 'on' || r.st === 'sent') && C.stage(r) === 'go') { r.told = true; ch = true; if (!S.open && !D.hidden) toast(t.time(r.with.name || t.friend)); } });
+        if (ch || JSON.stringify(l) !== before) { save(l); if (S.open) paint(); cardLine(); }
+    }
+    /* home-visit.js asks: is this note a race note? Then its card shows these words (the time in this phone's own clock) and its
+       button opens this page */
+    function note(text, from) {
+        const f = C.fromText(text); if (!f || f.ev.k === 'l') return null;
+        if (from && from.uid) { const l = C.apply(load(), f.ev, { uid: from.uid, name: from.by || from.name }, false); save(l); }
+        return { text: C.words(f.ev.k, lang(), { when: C.when(f.ev.at, lang()), score: f.ev.score }), label: tx().open, open: () => open() };
+    }
+
+    /* ---------- the page ---------- */
+    function css() {
+        if (D.getElementById('rrCss')) return;
+        const s = D.createElement('style'); s.id = 'rrCss';
+        s.textContent = '#rrPage{position:fixed;inset:0;z-index:100200;overflow:auto;-webkit-overflow-scrolling:touch;background:rgba(5,10,22,.92);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);color:#e8f6ff;font:500 16px/1.4 -apple-system,system-ui,sans-serif}' +
+            '#rrPage .rr-in{box-sizing:border-box;max-width:460px;min-height:100%;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 62px) 18px calc(env(safe-area-inset-bottom,0px) + 24px);display:flex;flex-direction:column;gap:10px}' +
+            '#rrPage h2{margin:0;font-size:24px;line-height:1.15;font-weight:700;color:#fff}#rrPage p{margin:0}#rrPage .rr-sub{color:#b9d3e4}' +
+            '#rrPage .rr-q{margin-top:10px;font-weight:700;color:#fff}#rrPage [hidden]{display:none!important}' +
+            '#rrPage .rr-back{position:absolute;left:calc(env(safe-area-inset-left,0px) + 14px);top:calc(env(safe-area-inset-top,0px) + 10px);width:44px;height:44px;border-radius:50%;border:0;cursor:pointer;color:#fff;background:rgba(255,255,255,.12);font-size:22px}' +
+            '#rrPage .rr-list,#rrPage .rr-people{display:flex;flex-direction:column;gap:8px}' +
+            '#rrPage .rr-race{padding:12px 14px;border-radius:20px;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(200,240,255,.16)}#rrPage .rr-race.hot{box-shadow:inset 0 0 0 2px #ffe08a}' +
+            '#rrPage .rr-acts{display:flex;gap:8px;margin-top:10px}#rrPage .rr-acts:empty{display:none}' +
+            '#rrPage .rr-b{flex:1;min-height:48px;padding:0 14px;border-radius:99px;border:0;cursor:pointer;font:inherit;font-weight:700;color:#fff;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}' +
+            '#rrPage .rr-b.go{color:#03202a;background:linear-gradient(180deg,#a6f6ff,#3cc9e0);box-shadow:inset 0 1px 0 rgba(255,255,255,.65),0 6px 24px rgba(60,200,230,.3)}#rrPage .rr-b:disabled{opacity:.6}' +
+            '#rrPage .rr-in>.rr-b{flex:0 0 auto}' +
+            '#rrPage .rr-b.small{flex:0 0 auto;min-height:44px;font-weight:600;color:#b9d3e4;background:none;box-shadow:none;padding:0 6px}' +
+            '#rrPage .rr-people{max-height:232px;overflow:auto;padding:2px}' +
+            '#rrPage .rr-p{display:flex;align-items:center;gap:12px;min-height:52px;padding:0 14px;border-radius:18px;border:0;cursor:pointer;font:inherit;font-size:17px;font-weight:600;text-align:left;color:#e8f6ff;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(200,240,255,.14)}' +
+            '#rrPage .rr-g{margin:4px 2px 0;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#8fb3c8}' +
+            '#rrPage .rr-p i{width:14px;height:14px;border-radius:50%;flex:none;background:var(--c,#7ef6ff);box-shadow:0 0 10px var(--c,#7ef6ff)}' +
+            '#rrPage .rr-p[aria-checked="true"],#rrPage .rr-s[aria-checked="true"]{background:rgba(120,230,255,.16);box-shadow:inset 0 0 0 2px #7ef6ff;color:#fff}' +
+            '#rrPage .rr-slots{display:grid;grid-template-columns:1fr;gap:8px}' +
+            '#rrPage .rr-s{min-height:48px;padding:0 14px;border-radius:18px;border:0;cursor:pointer;font:inherit;font-weight:600;text-align:left;color:#e8f6ff;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(200,240,255,.14)}' +
+            '#rrPage .rr-other{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:0 14px;border-radius:18px;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(200,240,255,.14);font-weight:600}' +
+            '#rrPage .rr-other.on{box-shadow:inset 0 0 0 2px #7ef6ff}#rrPage .rr-other input{min-height:40px;max-width:60%;border:0;border-radius:10px;padding:0 8px;font:inherit;font-size:16px;color:#fff;background:rgba(255,255,255,.1);color-scheme:dark}' +
+            '#rrPage .rr-note{color:#b9d3e4}#rrPage .rr-err{min-height:1.3em;color:#ffc3b8;overflow-wrap:anywhere}' +
+            '#rrPage button:focus-visible,#rrPage input:focus-visible{outline:2px solid #9ff6ff;outline-offset:3px}';
+        (D.head || H).appendChild(s);
+    }
+    function build() {
+        css();
+        const p = D.createElement('div'); p.id = 'rrPage'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-modal', 'true');
+        p.innerHTML = '<div class="rr-in"><button type="button" class="rr-back" data-bx>‹</button><h2></h2><p class="rr-sub"></p>' +
+            '<p class="rr-q rr-qy"></p><div class="rr-list"></div>' +
+            '<p class="rr-q rr-qw" id="rrQ1"></p><p class="rr-note rr-none"></p><div class="rr-people" role="radiogroup" aria-labelledby="rrQ1"></div>' +
+            '<p class="rr-q rr-qt" id="rrQ2"></p><div class="rr-slots" role="radiogroup" aria-labelledby="rrQ2"></div><label class="rr-other"><span></span><input type="datetime-local"></label>' +
+            '<p class="rr-err" role="status" aria-live="polite"></p><button type="button" class="rr-b go rr-send"></button>' +
+            '<p class="rr-q rr-ql"></p><button type="button" class="rr-b rr-link"></button></div>';
+        const q = s => p.querySelector(s);
+        S.page = { root: p, h: q('h2'), sub: q('.rr-sub'), qy: q('.rr-qy'), list: q('.rr-list'), qw: q('.rr-qw'), none: q('.rr-none'), people: q('.rr-people'), qt: q('.rr-qt'), slots: q('.rr-slots'), other: q('.rr-other'), otherL: q('.rr-other span'), input: q('.rr-other input'), err: q('.rr-err'), send: q('.rr-send'), ql: q('.rr-ql'), link: q('.rr-link'), back: q('.rr-back') };
+        S.page.back.addEventListener('click', close);
+        p.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } });
+        p.addEventListener('pointerdown', e => e.stopPropagation()); p.addEventListener('pointerup', e => e.stopPropagation());   /* over the ride: never a jump or a steer under it */
+        p.addEventListener('click', e => {
+            e.stopPropagation();
+            const b = e.target.closest && e.target.closest('[data-rr]'); if (!b) return;
+            const a = b.dataset.rr, r = b.dataset.id ? load().find(x => x.id === b.dataset.id) : null;
+            if (a === 'p') { S.uid = b.dataset.uid; S.name = b.dataset.name; S.err = ''; paint(); }
+            else if (a === 's') { S.slot = b.dataset.slot; S.at = +b.dataset.at; S.err = ''; paint(); }
+            else if (a === 'yes' && r) answer(r, true); else if (a === 'no' && r) answer(r, false);
+            else if (a === 'ride' && r) ride(r); else if (a === 'rm' && r) remove(r);
+        });
+        S.page.input.addEventListener('change', () => { const v = C.typed(S.page.input.value); S.slot = 'other'; S.at = v; S.err = v ? '' : tx().pickT; paint(); });
+        S.page.send.addEventListener('click', invite);
+        S.page.link.addEventListener('click', shareLink);
+        D.body.appendChild(p);
+    }
+    function paint() {
+        const P = S.page; if (!P || !S.open) return; const t = tx(), L = lang(), now = Date.now();
+        P.root.setAttribute('aria-label', t.title); P.h.textContent = t.title; P.sub.textContent = t.sub; P.back.setAttribute('aria-label', t.back);
+        const races = load(); P.qy.hidden = P.list.hidden = !races.length; P.qy.textContent = t.yours;
+        P.list.innerHTML = races.map(r => { const st = C.stage(r, now), id = esc(r.id);
+            const acts = st === 'asked' ? '<button type="button" class="rr-b" data-rr="no" data-id="' + id + '">' + esc(t.no) + '</button><button type="button" class="rr-b go" data-rr="yes" data-id="' + id + '">' + esc(t.yes) + '</button>'
+                : st === 'go' ? '<button type="button" class="rr-b go" data-rr="ride" data-id="' + id + '">' + esc(t.ride) + '</button>'
+                : st === 'no' || st === 'late' || st === 'done' ? '<button type="button" class="rr-b small" data-rr="rm" data-id="' + id + '">' + esc(t.rm) + '</button>' : '';
+            return '<div class="rr-race' + (st === 'asked' || st === 'go' ? ' hot' : '') + '"><p>' + esc(line(r, t)) + '</p><div class="rr-acts">' + acts + '</div></div>'; }).join('');
+        const ok = canSend(), fr = ok ? friends() : [];
+        P.qw.textContent = t.who; P.none.hidden = ok && fr.length > 0; P.none.textContent = !ok ? t.signin : t.nobody;
+        P.people.hidden = !fr.length;
+        if (S.uid && !fr.some(f => f.uid === S.uid)) { S.uid = ''; S.name = ''; }
+        let grp = '';
+        P.people.innerHTML = fr.map(f => { const g = f.friend ? 'f' : 'c', head = g !== grp ? '<p class="rr-g" role="presentation">' + esc(g === 'f' ? t.gF : t.gC) + '</p>' : ''; grp = g; return head + '<button type="button" class="rr-p" role="radio" aria-checked="' + (f.uid === S.uid) + '" data-rr="p" data-uid="' + esc(f.uid) + '" data-name="' + esc(f.name) + '"' + (/^[#a-z0-9(),.% -]+$/i.test(f.color) ? ' style="--c:' + f.color + '"' : '') + '><i></i>' + esc(f.name) + '</button>'; }).join('');
+        const form = ok && fr.length > 0; P.qt.hidden = P.slots.hidden = P.other.hidden = P.send.hidden = !form;
+        P.qt.textContent = t.when;
+        const sl = C.slots(now); if (!S.slot) { S.slot = 'eve'; S.at = sl[1].at; } else if (S.slot !== 'other') S.at = (sl.find(x => x.id === S.slot) || sl[1]).at;
+        P.slots.innerHTML = sl.map(x => '<button type="button" class="rr-s" role="radio" aria-checked="' + (S.slot === x.id) + '" data-rr="s" data-slot="' + x.id + '" data-at="' + x.at + '">' + esc(x.id === 'soon' ? t.slot.soon : x.id === 'eve' ? t.slot.eve(C.when(x.at, L, now)) : t.slot.tom(C.when(x.at, L, now))) + '</button>').join('');
+        P.otherL.textContent = t.other; P.other.classList.toggle('on', S.slot === 'other');
+        P.send.textContent = S.busy ? t.sending : t.send; P.send.disabled = S.busy;
+        P.err.textContent = S.err || '';
+        P.ql.textContent = t.linkQ; P.link.textContent = t.linkB;
+    }
+    function open(o) {
+        if (o && o.score >= 0) S.last = { score: o.score, st: o.st || 0, time: o.time || 0 };
+        if (!S.page) build();
+        S.open = true; S.err = ''; try { if (W.LowiWorldNotes && W.LowiWorldNotes.load) W.LowiWorldNotes.load().then(ingest, () => { }); } catch (e) { }
+        ingest(); paint();
+        try { S.page.back.focus({ preventScroll: true }); } catch (e) { }
+        return true;
+    }
+    function close() { if (!S.open) return; S.open = false; if (S.page) { S.page.root.remove(); S.page = null; } }
+
+    setInterval(() => { if (!D.hidden) ingest(); }, 30000); setTimeout(ingest, 9000);
+    W.addEventListener('lowi:lang', () => paint());
+    /* a race link opened the app: its race is in the list and the page shows it (once the app is up) */
+    try {
+        /* ?race=open: the page itself (the race-time push, TICKETS.md LS-RIDE-RACE-SERVER, opens the app this way) */
+        const e = C.fromSearch(W.location.search), plain = /[?&]race=open(&|$)/.test(W.location.search);
+        if (e || plain) { const u = new URL(W.location.href); u.searchParams.delete('race'); W.history.replaceState(W.history.state, '', u.pathname + u.search + u.hash);
+            if (e && e.k === 'l') save(C.apply(load(), e, null, false));
+            if (plain || e) { const go = n => { if (typeof W.goTab === 'function' && !D.querySelector('#r2gate')) open(); else if (n > 0) setTimeout(() => go(n - 1), 1500); }; setTimeout(() => go(20), 2500); } }
+    } catch (e) { }
+
+    W.LowiRideRace = { open, close, note, ingest, look: () => ({ open: S.open, races: load().map(r => ({ id: r.id, st: r.st, stage: C.stage(r), mine: r.mine, theirs: r.theirs, with: r.with.name })), canSend: canSend(), friends: friends().length, last: S.last }) };
+})();

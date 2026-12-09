@@ -439,6 +439,11 @@
         const tap = { x: e.clientX, y: e.clientY, t: e.timeStamp };
         if (!S.holo && S.props.length) { const vw = view(), o = S.props.find(x => { try { return x.hit && x.hit(e.clientX, e.clientY, vw, toPx, farScale); } catch (z) { return false; } });
             if (o) { lastTap = null; clearTimeout(crumbT); S.woke = 25; try { o.tap(e.clientX, e.clientY, vw, fromPx); } catch (z) { } try { navigator.vibrate && navigator.vibrate(8); } catch (z) { } return; } }
+        /* 9 Dec 2026 (Emmanuel: "When I double click on it, on the companion ... obviously after the bubbles have disappeared, that should
+           turn on my camera"): two quick taps ON HER with the menu gone open "Play without hands" (ride-hands-free.js), not the menu */
+        if (!S.holo && dblTap(lastTap, tap)) { const vw = view(), q = toPx(S.p, vw), r = K.TALL[S.jelly.form] * vw.r.height * 0.22; let took = false;
+            if (Math.hypot(tap.x - q[0], tap.y - q[1]) < Math.max(44, r)) { try { took = !!(W.LowiHandsFree && W.LowiHandsFree.open && W.LowiHandsFree.open()); } catch (z) { } }
+            if (took) { lastTap = null; clearTimeout(crumbT); return; } }
         if (dblTap(lastTap, tap)) { lastTap = null; clearTimeout(crumbT); setHolo(!S.holo, 'tap'); return; } /* tap twice: the menu comes or goes, no crumb */
         lastTap = tap; if (S.holo) return;
         crumbT = setTimeout(() => { /* wait a beat: the second finger of a two-finger tap must not drop a crumb */

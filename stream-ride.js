@@ -78,7 +78,9 @@ function texts() {
     level: (n, m) => T('Level ' + n + ' of ' + m, 'Level ' + n + ' von ' + m, 'Nivel ' + n + ' de ' + m),
     levelUp: n => T('Level ' + n + ' reached!', 'Level ' + n + ' geschafft!', '¡Nivel ' + n + ' alcanzado!'),
     auto: T('Autoplay · tap to see your score', 'Autoplay · tippen für dein Ergebnis', 'Juego automático · toca para ver tu resultado'),
-    lostA: n => T(n + ' light lost', n + ' Licht verloren', n + ' de luz perdida')
+    lostA: n => T(n + ' light lost', n + ' Licht verloren', n + ' de luz perdida'),
+    withF: T('Play with', 'Spielen mit', 'Jugar con'),
+    withA: T('Play with a friend: race this stream together', 'Mit einem Freund spielen: fahrt diesen Strom um die Wette', 'Jugar con un amigo: una carrera por esta corriente')
   };
 }
 let TX = texts();
@@ -151,7 +153,8 @@ function ui() {
     '<div class="lr-sub lr-cap"></div><div class="lr-big"></div><p class="lr-sub lr-endt"></p>' +
     '<div class="lr-stats"></div><div class="lr-xp" hidden><div class="lr-xpl"><b></b><span></span></div><div class="lr-xpbar"><i></i></div></div>' +
     '<div class="lr-board"><div class="lr-sub lr-bt"></div><ol></ol></div>' +
-    '<div class="lr-row"><button type="button" class="lr-pill lr-back" data-no-bx></button><button type="button" class="lr-pill go lr-again" data-no-bx></button></div></div>' +
+    '<p class="lr-sub lr-race" role="status" hidden></p>' +
+    '<div class="lr-row"><button type="button" class="lr-pill lr-back" data-no-bx></button><button type="button" class="lr-pill lr-with" data-no-bx hidden></button><button type="button" class="lr-pill go lr-again" data-no-bx></button></div></div>' +
     '<div class="lr-auto" hidden><span class="lr-dot"></span><span class="lr-autot"></span></div>' +
     '<div class="lr-flash"></div>';
   D.body.appendChild(r);
@@ -159,11 +162,13 @@ function ui() {
   UI = { root: r, gl: q('.lr-gl'), hurt: q('.lr-hurt'), x: q('.lr-x'), prog: q('.lr-prog i'), score: q('.lr-score'), energy: q('.lr-energy'), combo: q('.lr-combo'),
     hint: q('.lr-hint'), way: q('.lr-way'), end: q('.lr-end'), stars: q('.lr-stars'), cap: q('.lr-cap'), endN: q('.lr-big'), endT: q('.lr-endt'), back: q('.lr-back'), again: q('.lr-again'), flash: q('.lr-flash'), snd: q('.lr-snd'),
     time: q('.lr-time span'), medal: q('.lr-medal'), mname: q('.lr-mname'), isNew: q('.lr-new'), stats: q('.lr-stats'), xp: q('.lr-xp'), xpL: q('.lr-xpl b'), xpT: q('.lr-xpl span'), xpBar: q('.lr-xpbar i'),
-    board: q('.lr-board ol'), boardT: q('.lr-bt'), auto: q('.lr-auto'), autoT: q('.lr-autot'), loss: q('.lr-loss') };
+    board: q('.lr-board ol'), boardT: q('.lr-bt'), race: q('.lr-race'), withF: q('.lr-with'), auto: q('.lr-auto'), autoT: q('.lr-autot'), loss: q('.lr-loss') };
   /* the X is the app's one close button (bottom-close.js stands in for it and presses it); the end card keeps its own two pills */
   UI.x.addEventListener('click', e => { e.stopPropagation(); if (R && R.on()) { if (!R.closeX()) exit(); } });
   UI.back.addEventListener('click', e => { e.stopPropagation(); exit(); });
   UI.again.addEventListener('click', e => { e.stopPropagation(); if (R && R.on()) R.again(); });
+  /* 9 Dec 2026 (Emmanuel: "at the finish line when the scoreboard opens ... I can tap on play with"): race a friend (ride-race.js, a full page) */
+  UI.withF.addEventListener('click', e => { e.stopPropagation(); try { const r = R && R.state() && R.state().res; if (W.LowiRideRace) W.LowiRideRace.open(r && !r.quit ? { score: r.score, st: r.st, time: +(+r.time || 0).toFixed(1) } : null); } catch (er) { } });
   /* in free flight: the arrow to the nearest stream; a tap on it takes her back there */
   UI.way.addEventListener('click', e => { e.stopPropagation(); if (R && R.on()) R.way(); });
   /* the speaker: sound on or off, remembered (stream-ride-sound.js); a tap, so iOS lets it start the sound right here */
@@ -183,10 +188,12 @@ function words() {
   u.root.setAttribute('aria-label', TX.name); u.x.setAttribute('aria-label', TX.close); u.end.setAttribute('aria-label', TX.done);
   u.cap.textContent = TX.caught; u.back.textContent = TX.back; u.again.textContent = TX.again; u.boardT.textContent = TX.bests; u.autoT.textContent = TX.auto;
   u.snd.setAttribute('aria-label', TX.sound); u.way.setAttribute('aria-label', TX.way); sndPaint();
+  u.withF.textContent = TX.withF; u.withF.setAttribute('aria-label', TX.withA); u.withF.hidden = !W.LowiRideRace; u.withF.parentNode.classList.toggle('three', !u.withF.hidden);
 }
 function sndPaint() { if (!UI) return; const on = !!SND('on'); UI.snd.setAttribute('aria-pressed', on ? 'true' : 'false'); UI.snd.classList.toggle('off', !on); }
 
 /* ---------- the ride itself, made once per renderer (the mockup's world, unchanged where it can be) ---------- */
+let RACE = null, PEND = null;   /* { code, seed }: the race the next finished ride belongs to (ride-race.js); PEND: the one to start once she is home */
 function make(T3, R3, el, hooks, SET) {
 const RUN = el.root, END = el.end, HINT = el.hint, WAY = el.way, PROG = el.prog, HURT = el.hurt, COMBO = el.combo, FLASH = el.flash, EN = el.energy;
 const TEX = [];
@@ -1335,7 +1342,9 @@ function step(dt) {
   if (G.clock) clockTick(dt);
   respawnTick(dt);
   if (G.auto) autoTick(dt);
+  extTick(dt);
   if (AUTO && END.classList.contains('on')) { AUTO.idle += dt; if (AUTO.idle > 9) showEnd(false); }
+  if (AUTO && !AUTO.gone && (AUTO.sign += dt) > SIGN_S) signGone(true);   /* the sign has said it: from here the picture is only the ride */
   const flu = BL.comp.uniforms.fl; if (flu.value > 0) flu.value = Math.max(0, flu.value - dt * 2.6);
   if (G.mode === 'launch') {
     /* 10 Dec 2026 (Emmanuel: "There's no cut, there's no edit, it's just the camera moving"): she slips onto the stream where she
@@ -1680,6 +1689,8 @@ function finish(quit) {
   const res = G.res = { score: G.score, st, md, r, time: G.time, hits: G.hits, lost: G.lost, got: G.got, total: G.total, quit: !!quit };
   res.board = bestsAdd(res, !!quit); res.pay = quit ? null : payRide(res);   /* a ride left early shows its card; only a finished one is kept and pays */
   endCard(res); endSpot();
+  /* the ride is over (never the autoplay's): ride-race.js keeps a race's result, sends it to the friend and writes its line on the card */
+  try { const race = RACE ? RACE.code : null; if (!quit) RACE = null; W.dispatchEvent(new CustomEvent('lowi:ride-finish', { detail: { score: res.score, st: res.st, md: res.md, time: +res.time.toFixed(1), hits: res.hits, quit: !!quit, race } })); } catch (e) { }
   setTimeout(() => { if (on && G && G.mode === 'end' && !G.auto && !G.leaving) { showEnd(true); SND('medal'); } }, 1100);
 }
 /* the camera at the end (7 Dec 2026, his "the camera movement is so weird at the end"): from where it was it glides into a slow turn
@@ -1729,6 +1740,7 @@ function endTick(dt) {
 }
 const stat = (ic, v, label, extra) => '<span class="lr-st" role="img" aria-label="' + label + '">' + ic + '<b>' + v + '</b>' + (extra || '') + '</span>';
 function endCard(res) {
+  if (el.race) { el.race.hidden = true; el.race.textContent = ''; }
   el.medal.innerHTML = ICON.medal(res.md); el.medal.className = 'lr-medal m' + res.md; el.mname.textContent = TX.medal(res.md);
   el.stars.innerHTML = [0, 1, 2].map(i => ICON.star(i < res.st)).join(''); el.stars.setAttribute('aria-label', TX.stars(res.st));
   el.endN.innerHTML = ICON.light + '<span>0</span>'; el.endN.setAttribute('aria-label', TX.caught + ' ' + res.score);
@@ -1756,6 +1768,7 @@ function endCard(res) {
 function showEnd(v) {
   END.classList.toggle('on', v); RUN.classList.toggle('lr-fin', !!v); if (G) G.idleT = 0; if (AUTO) AUTO.idle = 0;
   if (el.auto) el.auto.classList.toggle('dim', !!v);
+  if (AUTO && !v) signGone(false);   /* your touch called the card up; as it steps aside the sign is back for its seven seconds */
   if (G && G.mode === 'end') { endSpot(); clearTimeout(showEnd.t); showEnd.t = setTimeout(() => { if (G && G.mode === 'end') endSpot(); }, 460); }
   if (v) { try { el.again.focus({ preventScroll: true }); } catch (e) { } if (el.xpBar.dataset.to) requestAnimationFrame(() => { el.xpBar.style.width = el.xpBar.dataset.to; }); }
 }
@@ -1808,7 +1821,7 @@ function relaunch(m) {
 }
 function restartLight(auto) {
   G.leaving = true; END.classList.remove('on'); FLASH.classList.toggle('dark', RM()); FLASH.classList.add('on');
-  setTimeout(() => { if (!on || (auto && !AUTO)) return; fresh(); used = true; if (auto) { G.auto = true; AUTO.n++; } FLASH.classList.remove('on'); launch(null); kick(); }, 340);
+  setTimeout(() => { if (!on || (auto && !AUTO)) return; if (RACE) { seed0 = RACE.seed; used = true; renew(); } else fresh(); used = true;   /* a race keeps its stream */ if (auto) { G.auto = true; AUTO.n++; } FLASH.classList.remove('on'); launch(null); kick(); }, 340);
 }
 function again() {
   if (!G) return;
@@ -1826,6 +1839,12 @@ function again() {
    light, jumping the red cells and across to other streams, flying fast, slowing right down, out into a world and back to a stream,
    out to the whole galaxy and back. Its hints are the game's own. A touch brings the card back (the ride plays on behind it), Again
    plays for real, Back or X goes home. It pays nothing and keeps no score. The screen stays on while it plays. ---------- */
+/* 9 Dec 2026 (Emmanuel: "in the auto play the scoreboard button should just be there for like five seconds or 10 seconds ... I screen
+   record that part ... they don't have to know it's auto"): the sign ("Autoplay · tap to see your score") shows for SIGN_S seconds
+   when the autoplay starts and then fades, so a recording looks like someone playing. A touch still brings the card, and when the
+   card steps aside again the sign is back for the same seven seconds. Nothing else on the screen says autoplay. */
+const SIGN_S = 7;
+function signGone(v) { if (!AUTO) return; AUTO.gone = !!v; if (!v) AUTO.sign = 0; if (el.auto) el.auto.classList.toggle('gone', !!v); }
 let AUTO = null;
 function wake(v) {
   try {
@@ -1835,8 +1854,8 @@ function wake(v) {
 }
 function autoStart() {
   if (!G || G.leaving || AUTO || !on) return;
-  AUTO = { idle: 0, wake: null, n: 0 }; wake(true); RUN.classList.add('lr-autoplay');
-  showEnd(false); if (el.auto) { el.auto.hidden = false; el.auto.classList.remove('dim'); }
+  AUTO = { idle: 0, wake: null, n: 0, sign: 0, gone: false }; wake(true); RUN.classList.add('lr-autoplay');
+  showEnd(false); if (el.auto) { el.auto.hidden = false; el.auto.classList.remove('dim'); el.auto.classList.remove('gone'); }
   autoNext();
 }
 function autoOff() { if (!AUTO) return; wake(false); AUTO = null; RUN.classList.remove('lr-autoplay'); if (el.auto) el.auto.hidden = true; }
@@ -1890,6 +1909,30 @@ function renew() { if (!used) return; seed = seed0; used = false; buildCourse();
    Drag left or right to steer round the string, drag up for more speed and down for less, tap to jump, hold her to fly fast.
    Keys: arrows, space to jump, shift to fly fast, Escape (and Android back, through back-swipe.js) to leave. */
 const drag = { on: false, dx: 0, dy: 0, last: 0 }, key = { dx: 0, dy: 0, b: false }, hold = { n: 0 }, ptr = new Map();
+/* 9 Dec 2026, play without hands (ride-hands-free.js; Emmanuel: "control my companion ... with my eyes, or with my head, or with my
+   hands not touching the screen"): the phone's camera steers through the same controls the arrow keys have. x: -1 left .. 1 right,
+   go: fly fast (it speeds up, and uses the energy she caught, like holding her). She jumps the red cells by herself, as nobody
+   taps. On the score card the go move, held, is Again. Not told anything for 0.6 s (the camera lost you, or was turned off) it
+   lets go. The autoplay is never steered. Touch works as always beside it (the arrow keys rest while it steers). */
+const ext = { on: false, x: 0, go: false, t: 0, hold: 0 };
+function steerBy(v) {
+  if (!v) { if (ext.on) { ext.on = false; ext.hold = 0; key.dx = key.dy = 0; key.b = false; } return; }
+  ext.on = true; ext.t = performance.now(); ext.x = clamp(+v.x || 0, -1, 1); ext.go = !!v.go;
+}
+function extTick(dt) {
+  if (!ext.on) return;
+  if (performance.now() - ext.t > 600) { steerBy(null); return; }
+  if (G.mode === 'end') {
+    ext.hold = ext.go && END.classList.contains('on') && !G.leaving ? ext.hold + dt : 0;
+    if (ext.hold > 1.2) { ext.hold = 0; again(); }
+    return;
+  }
+  ext.hold = 0;
+  if (G.auto || G.leaving) return;
+  key.dx = ext.x; key.b = ext.go;
+  key.dy = G.mode === 'ride' ? (ext.go ? 1 : G.cruise > V0 ? -.5 : 0) : 0;   /* the go move speeds her up; let go, she eases back to her own pace */
+  if (G.mode === 'ride' && !G.air && dangerNear()) jump();
+}
 function onJelly(x, y) {
   if (!G || (G.mode !== 'ride' && G.mode !== 'fly')) return false;
   CAM.updateMatrixWorld(); const q = project(jel.position), h = jel.scale.y * q.px;
@@ -1994,6 +2037,9 @@ setHome();
 try { TEX.forEach(t => R3.initTexture(t)); } catch (e) { }   /* every picture on the graphics card now: no stall when the next part of the world comes into view */
 return {
   R3, set: SET.name, src: SET.tex.front, on: () => on, paint: paintHome, goHome, time: () => picM.material.uniforms.uT.value, renew: () => { if (!on) renew(); }, fresh: () => { if (!on) fresh(); }, used: () => used, lendTo: l => { SIZE = l.size; }, setJelly, start, stop, dispose, again, keyDown, keyUp, down, move, up, size, resume: kick,
+  steer: steerBy, steered: () => ext.on,
+  /* a race (ride-race.js): both phones make this stream from the same number, the same way (renew), so its light and cells are the same */
+  raceCourse: n => { n = +n || 7; if (on) return seed0 === n; seed0 = n; used = true; renew(); return true; },
   closeX: () => { if (G && G.mode === 'ride' && G.score && !G.leaving && !G.auto) { finish(true); return true; } return false; },   /* the X with light caught shows the end card first (never the autoplay's) */
   compile: () => { try { R3.compile(SC, CAM); R3.compile(SCJ, CAM); } catch (e) { } },
   state: () => G, course: () => C, items: () => IT, strings: () => STR, jump: jump, target: () => G && G.mode === 'ride' ? jumpTarget() : -1,
@@ -2005,7 +2051,7 @@ return {
   wheel, view: on => (on ? enterView() : (leaveView(), true)),
   screenOf: v => { CAM.updateMatrixWorld(); const q = project(V3(v.x, v.y, v.z)); return { x: +q.x.toFixed(1), y: +q.y.toFixed(1), d: +q.d.toFixed(1), px: q.px }; },
   look: () => G ? { mode: G.mode, s: +G.s.toFixed(1), v: +G.v.toFixed(1), score: G.score, got: G.got, total: G.total, k: G.k, th: +G.th.toFixed(2), portal: G.portal, fin: C.finish, set: SET.name,
-    time: +G.time.toFixed(1), hits: G.hits, lost: G.lost, auto: !!G.auto, autoplay: AUTO ? AUTO.n : 0, card: END.classList.contains('on'), res: G.res ? { score: G.res.score, md: G.res.md, st: G.res.st, best: G.res.board.isBest, rank: G.res.board.rank, xp: G.res.pay ? G.res.pay.xp : null } : null,
+    time: +G.time.toFixed(1), hits: G.hits, lost: G.lost, auto: !!G.auto, autoplay: AUTO ? AUTO.n : 0, sign: !!(AUTO && !AUTO.gone), card: END.classList.contains('on'), res: G.res ? { score: G.res.score, md: G.res.md, st: G.res.st, best: G.res.board.isBest, rank: G.res.board.rank, xp: G.res.pay ? G.res.pay.xp : null } : null,
     fly: G.mode === 'fly' ? [+G.fp.x.toFixed(1), +G.fp.y.toFixed(1), +G.fp.z.toFixed(1)] : null, inW: G.mode === 'fly' && G.inW ? G.inW.i : -1,
     view: G.vw ? G.vw.ph : null,
     near: G.mode === 'fly' && NS.d !== undefined ? { k: NS.k, s: NS.s, d: +NS.d.toFixed(1), x: +NS.x.toFixed(1), y: +NS.y.toFixed(1), z: +NS.z.toFixed(1) } : null } : null
@@ -2084,6 +2130,7 @@ function begin(from, S) {
     if (!R) { R = make(l.THREE, l.renderer, u, hooks, S); R.lendTo(l); R.size(); R.compile(); }
     R.lendTo(l); clearTimeout(freeT);
     if (jelCv) R.setJelly(jelCv);
+    if (RACE) R.raceCourse(RACE.seed);
     u.root.hidden = false; u.root.removeAttribute('aria-hidden'); u.root.classList.remove('lr-out'); H.classList.add('lr-on');
     R.start(from); SND('start', 0); sndPaint();
     try { u.x.focus({ preventScroll: true }); } catch (e) { }
@@ -2104,7 +2151,7 @@ function exit() {
   let going = false;
   try { going = !!(v && R.goHome(v, spot, landed)); } catch (e) { going = false; }
   if (!going) { exitLight(); return; }
-  leaving = true; SND('stop'); u.end.classList.remove('on'); u.root.classList.add('lr-home');
+  leaving = true; RACE = null; SND('stop'); u.end.classList.remove('on'); u.root.classList.add('lr-home');
 }
 function landed() {
   const u = ui(), a = w3();
@@ -2119,11 +2166,12 @@ function landed() {
   /* the ride's light and cells are made again in a quiet moment (the same course: from Home nothing of it changes) */
   const again = () => { try { if (R && !R.on() && !busy && R.used()) R.renew(); } catch (e) { } };
   if (W.requestIdleCallback) W.requestIdleCallback(again, { timeout: 2500 }); else setTimeout(again, 900);
+  if (PEND) { const pd = PEND; PEND = null; setTimeout(() => { try { W.LowiStreamRide.race(pd.code, pd.seed); } catch (e) { } }, 600); }
 }
 /* back Home through the light: the canvas goes home first, then the light fades and Home is there as it was */
 function exitLight() {
   if (!R || !R.on() || leaving) return;
-  leaving = true; const u = ui(); SND('stop');
+  leaving = true; RACE = null; const u = ui(); SND('stop');
   u.root.setAttribute('aria-hidden', 'true'); u.end.classList.remove('on');
   u.flash.classList.toggle('dark', RM()); u.flash.classList.add('on');
   setTimeout(() => {
@@ -2131,7 +2179,8 @@ function exitLight() {
     try { const a = w3(); if (a && a.unlend) a.unlend(); } catch (e) { }
     u.root.classList.add('lr-out'); H.classList.remove('lr-on');
     requestAnimationFrame(() => u.flash.classList.remove('on'));
-    setTimeout(() => { u.root.hidden = true; u.root.classList.remove('lr-out'); u.flash.classList.remove('dark'); leaving = false; freeLater(); }, 800);
+    setTimeout(() => { u.root.hidden = true; u.root.classList.remove('lr-out'); u.flash.classList.remove('dark'); leaving = false; freeLater();
+      if (PEND) { const pd = PEND; PEND = null; setTimeout(() => { try { W.LowiStreamRide.race(pd.code, pd.seed); } catch (e) { } }, 600); } }, 800);
   }, 340);
 }
 /* the graphics context went away mid-ride: no goodbye, Home takes over at once and the ride is built again next time */
@@ -2197,6 +2246,19 @@ W.LowiStreamRide = {
   state: () => (R ? R.state() : null), course: () => (R ? R.course() : null), items: () => (R ? R.items() : null), strings: () => (R ? R.strings() : null),
   jump: () => { if (R) R.jump(); }, target: () => (R ? R.target() : -1),
   worlds: () => (R ? R.worlds() : []), pull: i => !!(R && R.pull(i)), tapAt: (x, y) => { if (R) R.tapAt(x, y); }, screenOf: v => (R ? R.screenOf(v) : null), pointOf: (k, s) => (R ? R.pointOf(k, s) : null),
-  view: on => !!(R && R.view(on))
+  view: on => !!(R && R.view(on)),
+  steer: v => { if (R && R.on()) R.steer(v); },   /* play without hands (ride-hands-free.js): { x, go } every frame, null lets go */
+  /* race(code, seed): the next ride is this race's, on the stream made from seed. From the score card it is Again; from Home it starts
+     the ride. false = it cannot start now. raceOn(): the race the running ride belongs to */
+  race: (code, n) => {
+    n = +n || 7; if (!code || leaving) return false;
+    if (R && R.on()) {
+      if (R.raceCourse(n)) { RACE = { code: String(code), seed: n }; R.again(); return true; }
+      PEND = { code: String(code), seed: n }; exit(); return true;   /* another stream is out: she flies home, then takes the race's (landed) */
+    }
+    if (!canRide()) return false;
+    RACE = { code: String(code), seed: n }; if (!tap()) { RACE = null; return false; } return true;
+  },
+  raceOn: () => (RACE ? RACE.code : null)
 };
 })();

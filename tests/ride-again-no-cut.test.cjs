@@ -21,7 +21,7 @@ function ride(o) {
   const cls = () => { const s = new Set(); return { add: c => s.add(c), remove: c => s.delete(c), toggle(c, v) { if (v === undefined ? !s.has(c) : v) s.add(c); else s.delete(c); }, contains: c => s.has(c) }; };
   const V = (x, y, z) => ({ x: x || 0, y: y || 0, z: z || 0, clone() { return V(this.x, this.y, this.z); }, copy(v) { this.x = v.x; this.y = v.y; this.z = v.z; return this; }, set(a, b, c) { this.x = a; this.y = b; this.z = c; return this; }, at() { return [this.x, this.y, this.z]; } });
   const calls = [], box = {
-    calls, timers: [], on: true, used: true, AUTO: o.auto ? { n: 0 } : null,
+    calls, timers: [], on: true, used: true, AUTO: o.auto ? { n: 0 } : null, RACE: o.race || null, seed0: 7,   /* 9 Dec 2026: RACE, a race's ride (ride-race.js) */
     G: { mode: 'end', leaving: false, hm: null },
     hooks: { home: () => (o.noHome ? null : { v: o.noView ? null : { yaw: 0 }, spot: { x: 195, y: 380, h: 160 } }) },
     END: { classList: cls() }, FLASH: { classList: cls() }, RM: () => false,
@@ -117,6 +117,13 @@ test('only where Home\'s eye is not to be had the light still covers the restart
   const a = ride({ auto: true, noHome: true });
   a.autoNext(); a.timers[0]();
   assert.ok(a.G.auto && a.AUTO.n === 1 && a.calls.includes('fresh'));
+});
+
+test('a race\'s ride keeps its stream, also where the light covers the restart (9 Dec 2026, ride-race.js)', () => {
+  const r = ride({ noHome: true, race: { code: 'x', seed: 4242 } });
+  r.again(); r.timers[0]();
+  assert.deepStrictEqual(r.calls, ['autoOff', 'renew', 'launch', 'kick']);
+  assert.strictEqual(r.seed0, 4242);
 });
 
 test('the X on the way back ends the same flight at Home; the page gives Home\'s eye in one place', () => {

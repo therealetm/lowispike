@@ -46,9 +46,10 @@ test('a tour left on an old card continues on the card that took it over, never 
     assert.match(read('tutorial.js'), /const want = S\.moved \? S\.moved\(o\.at\) : o\.at;/, 'start({ at }) maps old ids');
 });
 
-test('the Settings card holds the Community bubble; leaving Shop does not hide the next card', () => {
+/* 10 Dec 2026: was "the Settings card holds the Community bubble": the hold is gone since 1 Dec, the finger taps (tutorial-gestures.test.cjs) */
+test('the Settings card taps the Community bubble; leaving Shop does not hide the next card', () => {
     const js = read('tutorial.js'), st = card('settings');
-    assert.deepStrictEqual(st.demo, { g: 'hold', open: 'settings-sheet' });
+    assert.deepStrictEqual(st.demo, { g: 'tap', open: 'settings-sheet' });
     assert.match(js, /'settings-sheet': \{ stage: '\.cme-ov'/);
     assert.match(js, /el\.closest\('\.stp-ov\.out'\)/, 'Shop closing does not hide the next card');
     /* changed 25 Nov 2026: the Studio card's For You page (foryou-feed) keeps the card at the bottom too */

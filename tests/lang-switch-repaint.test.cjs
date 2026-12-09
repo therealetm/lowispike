@@ -63,7 +63,9 @@ test('the ring repaints its own bubbles (Scan, Sleep, Settings) in all three lan
     assert.ok(/D\.addEventListener\('lowi:lang', \(\) => \{ relabel\(\);/.test(js), 'ring listens for lowi:lang');
     /* Nov 5 2026 (evening, Emmanuel: "the camera opens directly. It's confusing"): the Scan bubble opens the chooser, and says so (was: "Take a photo of a product or a meal") */
     assert.ok(/scan: \[\['Scan: live barcode scan, photo of your food or Deep analyze', 'Scan'\], \['Scannen: Barcode live, Foto von deinem Essen oder Deep analyze', 'Scannen'\], \['Escanear: c\\u00f3digo en vivo, foto de tu comida o Deep analyze', 'Escanear'\]\]/.test(js), 'Nov 5 2026: the Scan bubble opens the chooser (live barcode, food photo, Deep analyze)');
-    assert.ok(/settings: \[\['Community\. Hold for settings', 'Community'\], \['Community\. Halten f\\u00fcr Einstellungen', 'Community'\], \['Comunidad\. Mant\\u00e9n para los ajustes', 'Comunidad'\]\]/.test(js), 'the top bubble is Community (Oct 21 2026)');
+    /* 10 Dec 2026: the label no longer says "Hold for settings": that hold is gone since 1 Dec; it names what the tap opens */
+    assert.ok(js.includes("settings: [['Community: chat, For You, Circle and Feed', 'Community'], ['Community: Chat, F\\u00fcr dich, Circle und Feed', 'Community'], ['Comunidad: chat, Para ti, Circle y Feed', 'Comunidad']]"), 'the top bubble is Community (Oct 21 2026)');
+    assert.ok(!/Hold for settings|Halten f\\u00fcr Einstellungen|Mant\\u00e9n para los ajustes/.test(js), 'no label promises a hold that does nothing');
     assert.ok(/if \(labelLang !== lang\(\)\)/.test(js), 'also catches a language change without the event (compares with the last language written)');
     /* the core export (node): offscreen added for the ring-return fix (Misty flying back in) */
     const core = require('../home-orbit-v2.js');

@@ -31,14 +31,18 @@ test('companion gate: the name screen carries the first-XP chip and the account 
     assert.doesNotMatch(hs, /hs-scene rew/, 'no separate reward screen');
 });
 
-test('the last tour card is the joystick card', () => {
+/* 10 Dec 2026: was "the last tour card is the joystick card". The joystick is hidden since 4 Dec, so no card points at it: the plain
+   last card ('done') shows her bubble (tap to play, hold for her card), and in her aquarium the last card is 'home'. */
+test('the last tour card shows her, not the hidden joystick', () => {
     const S = require('../tutorial-steps.js');
     const list = S.base ? S.base() : (S.steps || S);
     const arr = Array.isArray(list) ? list : (list.base || []);
     const done = (Array.isArray(arr) && arr.length ? arr : (global.LowiTutorialSteps || [])).find(s => s.id === 'done');
     if (done) {
-        assert.deepStrictEqual(done.target, ['#whPad']);
-        assert.ok(done.teaches.includes('pad-drag') && done.teaches.includes('pad-triple'));
+        assert.deepStrictEqual(done.target, ['[data-home-misty]', '#spBubble']);
+        assert.ok(done.teaches.includes('misty-play') && !done.teaches.includes('pad-drag') && !done.teaches.includes('pad-triple'));
+        assert.ok(!S.STEPS.some(s => (s.target || []).includes('#whPad')), 'no card points at the hidden joystick');
+        assert.strictEqual(S.plan({ aquarium: true }).slice(-1)[0].id, 'home');
     }
     assert.doesNotMatch(read('tutorial-steps.js'), /id: 'fly'/, 'no separate fly card');
 });

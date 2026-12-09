@@ -121,6 +121,7 @@
         out: { pos: null, vel: [0, 0, 0], h: [0, 1, 0], hid: [] }
     };
     const homeShown = () => { const t = D.getElementById('tab-home'); return !!(t && t.classList.contains('active') && S.api && S.api.ready && !(S.api.isOpen && S.api.isOpen())); };
+    const tourStep = () => { try { return (W.LowiTutorial && LowiTutorial.step && LowiTutorial.step()) || ''; } catch (e) { return ''; } };
     const tourOn = () => { try { return !!(W.LowiTutorial && LowiTutorial.isOn && LowiTutorial.isOn()); } catch (e) { return false; } };
     function who() {
         let lv = 1, sign = '';
@@ -306,7 +307,10 @@
         }
         if (S.mode === 'sleep' && dist < 0.2 && Math.floor(S.t / 4.5) !== Math.floor((S.t - dt) / 4.5)) say('z');
         if (S.holo && !tourOn() && now - S.holoT > K.HOLO_MS) { setHolo(false, 'idle'); S.hintT = now + 600; }
-        if (tourOn() && !S.holo) setHolo(true, 'tour');
+        /* the tour needs the bubbles for its cards; its last card ('home', tutorial-steps.js) is about her home itself, so there the menu steps aside */
+        if (tourOn()) { const home = tourStep() === 'home'; if (!home && !S.holo) setHolo(true, 'tour'); else if (home && S.holo) setHolo(false, 'tour-home'); }
+        /* on that card she swims to the upper half of her water, so the card below never covers her (smallest iPhone, long German text) */
+        { const home = tourOn() && tourStep() === 'home'; if (home && !S.play) { S.play = { p: [0, 0.36, 0], want: 0.6, near: 0.08 }; S.tourPlay = true; } else if (!home && S.tourPlay) { S.tourPlay = false; S.play = null; } }
         if (S.hintT && now > S.hintT) { S.hintT = 0; if (!S.holo && (+LS.get(LEARN_KEY) || 0) < K.LEARN) { showHint(true); setTimeout(() => showHint(false), 6500); } }
     }
 

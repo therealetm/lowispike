@@ -25,7 +25,7 @@
         touch: { g: 'tap' },
         'misty-hold': { g: 'hold' },
         'misty-turn': { g: 'drag' },
-        mirror: { g: 'hold', vis: 'mirror' },  /* Oct 23: Mirror left the Move bloom; hold Move opens the Move page, Mirror is its first card */
+        mirror: { g: 'tap', vis: 'mirror' },  /* 10 Dec 2026: one tap on Move opens the Workout Lab since 1 Dec (the hold is gone); Mirror is its first machine. Was g 'hold' (Oct 23). */
         energy: { vis: 'energy' },
         mood: { vis: 'mood' },
         'energy-peak': { vis: 'peak' },

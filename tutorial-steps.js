@@ -117,9 +117,9 @@
             covers: ['water', 'hydration', 'move', 'move-page', 'workouts-page', 'sleep'], teaches: ['water-tap', 'move-tap', 'sleep-tap'],
             title: { en: 'Water, Move and Sleep', de: 'Wasser, Bewegung und Schlaf', es: 'Agua, Movimiento y Sueño' },
             text: {
-                en: 'Tap Water to log 10 sips, a glass or a bottle. Tap Move to pick your steps: Casual, Steady or Epic. Tap Sleep before bed to start sleep mode.',
-                de: 'Tipp auf Wasser für 10 Schlucke, ein Glas oder eine Flasche. Tipp auf Bewegung und wähl deine Schritte: Locker, Stetig oder Episch. Vor dem Schlafen tippst du auf Schlaf und startest den Schlafmodus.',
-                es: 'Toca Agua para anotar 10 sorbos, un vaso o una botella. Toca Movimiento y elige tus pasos: Tranquilo, Constante o Épico. Antes de dormir, toca Sueño e inicia el modo de sueño.'
+                en: 'Tap Water to log 10 sips, a glass or a bottle. Tap Move to pick Casual, Steady or Epic steps. Tap Sleep before bed to start sleep mode.',
+                de: 'Tipp auf Wasser für 10 Sips, ein Glas oder eine Flasche. Tipp auf Bewegung und wähl deine Schritte, von Locker bis Episch. Vor dem Schlafen tippst du auf Schlaf und startest den Schlafmodus.',
+                es: 'Toca Agua para anotar 10 sorbos, un vaso o una botella. Toca Movimiento y elige Tranquilo, Constante o Épico para tus pasos. Antes de dormir, toca Sueño e inicia el modo de sueño.'
             }
         },
         {
@@ -133,9 +133,9 @@
             covers: ['mirror-mode', 'workout-lab'], teaches: ['move-tap'],
             title: { en: 'Workout Lab', de: 'Workout Lab', es: 'Workout Lab' },
             text: {
-                en: 'Tap Move to open your Workout Lab. Tap a machine to start a workout. Mirror is the first one: you copy the moves with your camera, and your coach counts with you.',
-                de: 'Tipp auf Bewegung, dann öffnet sich dein Workout Lab. Tipp auf ein Gerät und dein Training startet. Der Spiegel ist das erste: Du machst die Bewegungen vor der Kamera nach, und dein Coach zählt mit.',
-                es: 'Toca Movimiento y se abre tu Workout Lab. Toca una máquina para empezar un entreno. El Espejo es la primera: copias los movimientos con la cámara y tu coach cuenta contigo.'
+                en: 'Tap Move to open your Workout Lab. Tap a machine to start a workout. Mirror is the first one. You copy the moves with your camera, and your coach counts with you.',
+                de: 'Tipp auf Bewegung, dann öffnet sich dein Workout Lab. Tipp auf ein Gerät und dein Training startet. Der Spiegel ist das erste. Du machst die Bewegungen vor der Kamera nach, und dein Coach zählt mit.',
+                es: 'Toca Movimiento y se abre tu Workout Lab. Toca una máquina para empezar un entreno. El Espejo es la primera. Copias los movimientos con la cámara y tu coach cuenta contigo.'
             }
         },
         {
@@ -507,9 +507,9 @@
             teaches: ['world-drag', 'home-water-tap', 'home-water-hold', 'home-menu'],
             title: { en: 'My home', de: 'Mein Zuhause', es: 'Mi casa' },
             text: {
-                en: 'Drag to look around my home. Tap the water, and I swim there. Hold the water, and the stream takes us on a ride. The bubbles hide after a moment: tap twice to bring them back.',
-                de: 'Zieh, um dich bei mir umzusehen. Tipp aufs Wasser, dann schwimme ich hin. Halt das Wasser gedrückt, dann nimmt uns der Strom mit. Die Bubbles verschwinden gleich wieder: Tipp zweimal, und sie sind da.',
-                es: 'Arrastra para mirar mi casa. Toca el agua y nado hasta ahí. Mantén pulsada el agua y la corriente nos lleva de viaje. Las burbujas se esconden al rato: toca dos veces y vuelven.'
+                en: 'Drag to look around my home. Tap the water, and I swim there. Hold the water, and the stream takes us on a ride. The bubbles hide after a moment. Tap twice to bring them back.',
+                de: 'Zieh, um dich in meinem Zuhause umzusehen. Tipp aufs Wasser, dann schwimme ich hin. Halt das Wasser gedrückt, dann nimmt uns der Strom mit. Die Bubbles verschwinden gleich wieder. Tipp zweimal, und sie sind da.',
+                es: 'Arrastra para mirar mi casa. Toca el agua y nado hasta ahí. Mantén pulsada el agua y la corriente nos lleva de viaje. Las burbujas se esconden al rato. Toca dos veces y vuelven.'
             },
             cta: { en: 'Done', de: 'Fertig', es: 'Listo' }
         },

@@ -53,7 +53,7 @@
         put(x, innerHeight + 40, T.MOVE); hand.classList.add('ltd-away');
     }
     /* one gesture on one element; resolves through cb(true) when done, cb(false) when stopped */
-    function gesture(el, g, mine, cb) {
+    function gesture(el, g, mine, cb, look) {
         if (!el) { hand.classList.add('ltd-hide'); cb(true); return; }   /* nothing to point at: no stale finger from the last card */
         const p = center(el), size = Math.max(54, Math.min(110, Math.max(p.r.width, p.r.height) + 18));
         hand.classList.remove('ltd-away', 'ltd-hide'); hand.dataset.g = g;
@@ -66,6 +66,20 @@
             if (g === 'hold') {
                 ringAt(p, size, 'ltd-holding'); ring.style.animationDuration = T.HOLD + 'ms';
                 later(() => { if (mine !== tok) return; press(false); ring.className = 'ltd-ring'; cb(true); }, T.HOLD);
+            } else if (g === 'drag' && typeof look === 'function') {
+                /* 10 Dec 2026: a look around (the last card in her aquarium): the finger goes right, left and back to the middle,
+                   and look(dx, dy) gets every small step so the real view turns under it; look(0, 0, true) lets go. With reduced
+                   motion the finger stays where it is and nothing turns. */
+                if (reduced()) { later(() => { if (mine !== tok) return; press(false); cb(true); }, T.TAP); return; }
+                const A = Math.min(86, innerWidth * 0.22), t0 = performance.now(), dur = T.DRAG * 1.7; let px = 0;
+                const at = u => A * Math.sin(u * Math.PI * 2) * (1 - 0.15 * u);
+                const frame = () => {
+                    if (mine !== tok) { try { look(0, 0, true); } catch (e) { } return; }
+                    const u = Math.min(1, (performance.now() - t0) / dur), x = u >= 1 ? 0 : at(u);
+                    put(p.x + x, p.y, 0); try { look(x - px, 0, false); } catch (e) { } px = x;
+                    if (u < 1) requestAnimationFrame(frame); else { try { look(0, 0, true); } catch (e) { } press(false); cb(true); }
+                };
+                requestAnimationFrame(frame);
             } else if (g === 'drag') {
                 knob.style.left = Math.round(p.x - 17) + 'px'; knob.style.top = Math.round(p.y - 17) + 'px'; knob.classList.add('ltd-on');
                 knob.style.transform = 'translate(0,0)';
@@ -100,7 +114,7 @@
             const shown = () => { if (mine !== tok) return; later(() => { if (mine === tok && o.onShown) o.onShown(); }, o.show == null ? T.SHOW : o.show); };
             if (o.then) later(() => { if (mine !== tok) return; try { o.then(shown, mine); } catch (e) { shown(); } }, T.AFTER);
             else { later(() => { if (mine === tok && o.el && o.el.isConnected) aside(center(o.el)); }, T.AFTER); shown(); }
-        });
+        }, o.onMove);
         return mine;
     }
     const alive = m => m === tok;

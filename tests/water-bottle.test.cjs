@@ -125,7 +125,8 @@ test('water words say glass everywhere (no cups), and the Home bubble says what 
   assert.doesNotMatch(ts2, /Becher|cup: 'Cup'/);
   const wh = read('world-home.js');
   assert.doesNotMatch(wh, /add a cup/);
-  assert.ok(wh.includes("' glasses. Tap for 10 sips, a glass or a bottle, hold to take the last one off'"));
+  /* 10 Dec 2026: a tap opens the Water page since 4 Dec and the hold that took the last entry off is gone; the label says what the tap does */
+  assert.ok(wh.includes("' glasses. Tap to open Water and log a drink'") && !wh.includes('hold to take the last one off'));
   const steps = read('tutorial-steps.js');
   /* Oct 25 2026 short tour: one Water card, one sentence: 10 sips, a glass or a bottle (never cups) */
   assert.ok(steps.includes('10 sips, a glass or a bottle') && steps.includes('10 Sips, ein Glas oder eine Flasche') && steps.includes('10 sorbos, un vaso o una botella'));

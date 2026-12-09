@@ -75,6 +75,8 @@
     const bloom = k => ({ stage: '#hb2Bloom', go: () => { if (W.LowiHomeBloomsV2) W.LowiHomeBloomsV2.open(k); }, back: () => { if (W.LowiHomeBloomsV2) W.LowiHomeBloomsV2.close(); } });
     Object.assign(OPEN, {
         'misty-card': { stage: '.wh-ms-ov', go: () => { if (W.LowiWorldHome && W.LowiWorldHome.openMisty) W.LowiWorldHome.openMisty('aura'); }, back: () => { if (vis($('.wh-ms-ov')) && W.LowiWorldHome && W.LowiWorldHome.closeTop) W.LowiWorldHome.closeTop(); } },
+        /* 10 Dec 2026: Water opens its own page since 4 Dec (water-door.js); the Day card's demo opens and closes that page. Opening logs nothing. */
+        'water-page': { stage: '#watDoor', go: () => { if (W.LowiWaterDoor) W.LowiWaterDoor.open(); }, back: () => { if (W.LowiWaterDoor) W.LowiWaterDoor.close(); } },
         'gap-view': { stage: '#gvSheet', go: () => { if (W.LowiGapView) W.LowiGapView.open(); }, back: () => { if (W.LowiGapView) W.LowiGapView.close(); } },
         /* Oct 28 2026 food plan: the old Fuel bubble is Einkaufen, its demo opens Shop read-only */
         'home-shop': { stage: '.stp-card', go: () => { const P = W.LowiStorePicks; if (P && !P.isOpen()) P.open('tour'); }, back: () => { try { if (W.LowiStorePicks && LowiStorePicks.isOpen()) LowiStorePicks.close(); } catch (e) { } } },
@@ -247,6 +249,8 @@
             if (!D2) { demoOpen(s); demoDone = at; demoGo(); return; }
             D2.run({
                 root, el, g: s.demo.g,
+                /* the last card in her aquarium: the finger drags across her home and the view really turns with it (a look only) */
+                onMove: s.demo.look ? (dx, dy, end) => { try { const hs = W.LowiHomeStream; if (!hs || !hs.drag) return; if (end) hs.release(0, 0); else hs.drag(dx, dy); } catch (e) { } } : null,
                 onGesture: () => { if (on && i === at && !paused) demoOpen(s); },
                 then: s.demo.open === 'scan-demo' ? (done, m) => D2.scanThen(done, m) : null,
                 /* a slow phone can take seconds to draw the page it opened (WebKit iPad, Oct 25 2026: the You sheet showed 2.4 s late and
@@ -459,7 +463,7 @@
     }
     function go(n, how) {
         if (n >= list.length) { stop('finished'); return; }
-        cancelAuto();
+        endFix(Math.max(0, n)); cancelAuto();
         i = Math.max(0, n); held = false; if (root) { root.classList.remove('lt-held'); root.removeAttribute('aria-hidden'); }
         if (mode !== 'news') { const st = store.get(); st.last = step().id; store.set(st); }
         secUntil = Date.now() + 2500;
@@ -510,12 +514,21 @@
             if (home && !home.classList.contains('active') && typeof window.goTab === 'function') window.goTab('home');
         } catch (e) { }
     }
+    /* 10 Dec 2026: Home is her aquarium where the 3D world runs (jelly-home.js); elsewhere (reduced motion, no WebGL, Save-Data,
+       Calm) it is the still picture with the bubbles. The tour has a true last card for each ('home' / 'done'). The world often
+       comes up after the tour has started (first run), so the last card is chosen again when the tour reaches it (endFix). */
+    function aquarium() { try { const J = W.LowiJellyHome, st = J && J.state && J.state(); return !!(st && (st.on || st.body)); } catch (e) { return false; } }
+    function endFix(n) {
+        if (mode === 'news' || n !== list.length - 1) return;
+        const cur = list[n], want = aquarium() ? 'home' : 'done'; if (!cur || (cur.id !== 'home' && cur.id !== 'done') || cur.id === want) return;
+        const alt = S.plan({ aquarium: want === 'home' }).find(x => x.id === want); if (alt) list[n] = alt;
+    }
     function start(opts) {
         if (S.OFF) return false;   /* Oct 29 2026: tutorial removed for now (tutorial-steps.js OFF) */
         const o = opts || {};
         if (on) stop('restart');
         mode = 'tour'; opened = '';
-        list = S.plan({ noOwnCompanion: !ownCompanion(), claimReady: !ownCompanion() && claimReady() });
+        list = S.plan({ noOwnCompanion: !ownCompanion(), claimReady: !ownCompanion() && claimReady(), aquarium: aquarium() });
         if (!list.length) return false;
         on = true; i = 0; held = false; afterClaim = false; startedAt = Date.now(); paused = false;
         lastFocus = D.activeElement;

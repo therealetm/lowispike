@@ -370,8 +370,28 @@
     if (o) { if (h) o.outerHTML = h; else o.remove(); } else if (h) { bar = HOST.querySelector('.sp-acts'); if (bar) bar.insertAdjacentHTML('afterend', h); }
   }
   /* ---------- the grid ---------- */
+  /* 9 Dec 2026 (Emmanuel: "make it all one thing ... There doesn't need to be a spoken section"): in the one profile this file is the
+     camera, the review, the Descript-style edit and the videos you recorded. Its grid there shows only recorded videos, as more tiles of
+     the same profile grid; the thumbnail shelf, its settings, its own ✨ New texts and its chat dock are not drawn. */
+  var ONE = false;
+  function paintOne() {
+    var rec = []; texts().forEach(function (x, i) { var tk = takeOf(x.id); if (tk) rec.push([x, i, tk]); });
+    HOST.innerHTML = rec.length ? '<div class="vm-grid one-grid sp-grid one-rec">' + rec.map(function (q) { var x = q[0], tk = q[2], bg = thumbUrl(tk) || THUMB;
+      return '<button class="vm-tile sp-tile sp-hastake" data-sp="tfeed" data-i="' + q[1] + '" aria-label="' + esc(t('playTake') + ': ' + x.text) + '"><div class="sp-cv"' + (bg ? ' style="background-image:url(&quot;' + bg + '&quot;)"' : '') + '>' + overlay(x.text) + '</div><span class="sp-play1" aria-hidden="true">▶</span><span class="sp-tb" data-take="' + tk.id + '"></span></button>'; }).join('') + '</div>' : '';
+    TAKES.forEach(function (tk) { HOST.querySelectorAll('[data-take="' + tk.id + '"]').forEach(function (el) { takeBadge(el, tk); }); });
+  }
+  /* Record from a part of a B-roll: the hook is the text on screen, the rest are the notes (open when there are any). The text goes to
+     the front of this account's spoken texts; one not filmed yet makes room at the end, so the list stays at nine. */
+  function record(acc, o) {
+    if (acc) A = acc; if (!A) return false; var txt = String(o && o.text || '').trim(); if (!txt) return false;
+    var l = texts(), i = -1; l.forEach(function (x, k) { if (i < 0 && x.text === txt && !takeOf(x.id)) i = k; });
+    if (i < 0) { var x0 = mkText(txt, o.pk); l.unshift(x0); i = 0; for (var k = l.length - 1; k > 0 && l.length > CAP; k--) if (!takeOf(l[k].id) && !l[k].done) l.splice(k, 1); }
+    if (o.notes) l[i].notes = String(o.notes).slice(0, 2000); save();
+    openRec(i); if (REC && l[i].notes) { REC.notes = true; recPaint(); } return !!REC;
+  }
   function paint() {
     if (!HOST || !HOST.isConnected) return;
+    if (ONE) return paintOne();
     var list = texts(), learned = (A.myViral || []).length;
     /* 1 Dec 2026 (Emmanuel: "Spoken ... look and work like Clips"): the thumbnail shelf on top (like the B-roll shelf), the settings, ✨ New
        texts for the ticked videos, ＋ to write, ⋯ for the AI photo and your viral videos; then up to nine videos, each with its tick and ↻.
@@ -1723,15 +1743,15 @@
     }
     return Promise.resolve(end());
   }
-  function mount(host, acc) {
-    HOST = host; A = acc;
-    /* 10 Dec 2026: the chat sits right above this box, with the remote under it (its taps reach the page's own tap handler) */
-    if (W.StudioChat && StudioChat.place) { StudioChat.place('spoken', host, CHAT); host.__dock = 1; }
+  function mount(host, acc, one) {
+    HOST = host; A = acc; ONE = !!one;
+    /* 10 Dec 2026: the chat sits right above this box, with the remote under it (its taps reach the page's own tap handler); 9 Dec 2026: not in the one profile */
+    if (!ONE && W.StudioChat && StudioChat.place) { StudioChat.place('spoken', host, CHAT); host.__dock = 1; }
     if (HOST.__acc !== A.id) SPSEL = null; HOST.__acc = A.id; thLoad();
     if (TAKES.acc !== A.id) { var acc0 = A.id; takesLoad(acc0).then(function (l) { if (!A || A.id !== acc0) return; var have = {}; TAKES.forEach(function (k) { have[k.id] = 1; }); TAKES = TAKES.filter(function (k) { return k.acc === acc0; }).concat(l.filter(function (k) { return !have[k.id]; })).sort(function (a, b) { return a.at - b.at; }); TAKES.acc = acc0; paint(); setTimeout(bgRun, 1200); }); }
     paint();
   }
   /* Home's Record bubble: the next text not filmed yet (the grid tells what to do when there are none) */
   function openNext() { if (!A) return false; var l = vis(); if (!l.length) return false; var i = 0; for (var k = 0; k < l.length; k++) if (!l[k].done) { i = k; break; } openRec(i); return true; }
-  W.StudioSpoken = {mount: mount, open: openNext, _bake: bake, _sound: soundTrack, _islands: islands, _join: joinParts, _wav: wavB64, _ed: function () { return ED; }};
+  W.StudioSpoken = {mount: mount, open: openNext, record: record, _bake: bake, _sound: soundTrack, _islands: islands, _join: joinParts, _wav: wavB64, _ed: function () { return ED; }};
 })();

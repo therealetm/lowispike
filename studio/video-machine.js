@@ -255,7 +255,7 @@
     keep(); return nx;
   }
   function refresh() { if (FEED) feedPaint(); refreshMain(); }   /* 29 Nov 2026: an open For You feed follows every change too */
-  function refreshMain() { if (inEdit()) { mkSync(); if (HOST && HOST.isConnected) mountPaint(); return; } if (el && el.classList.contains('on')) paint(); if (HOST && HOST.isConnected) mountPaint(); }
+  function refreshMain() { if (inPart()) { partSync(); if (HOST && HOST.isConnected) mountPaint(); return; } if (inEdit()) { mkSync(); if (HOST && HOST.isConnected) mountPaint(); return; } if (el && el.classList.contains('on')) paint(); if (HOST && HOST.isConnected) mountPaint(); }
   var url = function (r) { if (!r) return ''; if (!urls[r.id]) urls[r.id] = URL.createObjectURL(r.blob); return urls[r.id]; };
   var roll = function (id) { return rolls.filter(function (r) { return r.id === id; })[0] || null; };
   var mixOn = function () { return !(W.StudioAcc && StudioAcc.mixOn) || StudioAcc.mixOn(); };
@@ -290,9 +290,11 @@
       p.innerHTML = top(t('clips'), 'home') + '<div class="vbody">' + (st.aiNote ? '<p class="vm-note">' + esc(st.aiNote) + '</p>' : '') + (qErr ? '<p class="vm-note">' + esc(t('blocked')) + '</p>' : '') + '<div class="vm-grid">' + ss.clips.map(function (c, i) { return tile(c, i, 'open'); }).join('') +
         '</div><p class="note vm-ns">' + esc(t('noSound')) + '</p></div><div class="vnav"><button class="btn" data-vm="again"' + (busy ? ' disabled' : '') + '>' + esc(busy ? t('writing') : t('again')) + '</button>' + saveBtn('pri') + '</div>';
       frames(); setTimeout(queue, 300);
+    } else if (view === 'part') {
+      p.innerHTML = partHTML(); var bx0 = D.getElementById('ptBox'); if (bx0) bx0.__h = partActs(); partWire();
     } else if (view === 'edit') {
       var c = st.sess.clips[cur];
-      p.innerHTML = top((cur + 1) + ' / ' + st.sess.clips.length, fromProf ? 'close' : 'clips') + '<div class="vbody vm-eb"><div class="vm-stage" id="vmStage"><video id="vmV" playsinline muted loop autoplay src="' + esc(url(roll(st.sess.id))) + '"></video>' +
+      p.innerHTML = top((cur + 1) + ' / ' + st.sess.clips.length, fromProf ? 'part' : 'clips') + '<div class="vbody vm-eb"><div class="vm-stage" id="vmStage"><video id="vmV" playsinline muted loop autoplay src="' + esc(url(roll(st.sess.id))) + '"></video>' +
         '<canvas class="vm-pv" id="vmC" aria-hidden="true"></canvas><div class="vm-safe" aria-hidden="true"></div><i class="vm-gx" aria-hidden="true"></i><i class="vm-gy" aria-hidden="true"></i>' +
         '<div class="vm-text ghost" id="vmT" style="left:' + (c.x * 100) + '%;top:' + (c.y * 100) + '%;--fs:' + c.size + '">' + lines(c.text) + '</div>' +
         '<textarea id="vmIn" class="vm-inl' + (c.look === 'box' ? ' box' : '') + '" hidden rows="1" name="vm-onscreen-text" autocomplete="off" autocorrect="on" autocapitalize="off" spellcheck="true" data-form-type="other" aria-label="' + esc(t('textPh')) + '"></textarea>' +
@@ -794,11 +796,12 @@
   function fileOf(blob, i) { var ext = /mp4/.test(blob.type) ? 'mp4' : 'webm'; return new File([blob], 'lowispike-clip-' + (i + 1) + '.' + ext, {type: blob.type}); }
   /* 2 Dec 2026, night: a share the phone refuses (iPhone: NotAllowedError) now downloads instead of doing nothing; a cancel stays a
      cancel; anything else says so. One video says "Video geteilt" like Spoken's Bild geteilt. */
-  function share(files) {
+  function share(files, wd) {
+    wd = wd || {shared: t('vidShared'), dl: t('vidDl'), fail: t('vidFail')};
     if (!files.length) return Promise.resolve(false);
-    var dl = function () { files.forEach(function (f) { var u = URL.createObjectURL(f), a = D.createElement('a'); a.href = u; a.download = f.name; D.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 60000); }); if (files.length === 1) S.toast(t('vidDl')); return true; };
+    var dl = function () { files.forEach(function (f) { var u = URL.createObjectURL(f), a = D.createElement('a'); a.href = u; a.download = f.name; D.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 60000); }); if (files.length === 1) S.toast(wd.dl); return true; };
     var can = false; try { can = !!(navigator.share && navigator.canShare && navigator.canShare({files: files})); } catch (e) { can = false; }
-    if (can) return navigator.share({files: files}).then(function () { if (files.length === 1) S.toast(t('vidShared')); return true; }, function (e) { if (e && e.name === 'AbortError') return false; if (e && e.name === 'NotAllowedError') return dl(); S.toast(t('vidFail')); return false; });
+    if (can) return navigator.share({files: files}).then(function () { if (files.length === 1) S.toast(wd.shared); return true; }, function (e) { if (e && e.name === 'AbortError') return false; if (e && e.name === 'NotAllowedError') return dl(); S.toast(wd.fail); return false; });
     return Promise.resolve(dl());
   }
   /* one part on its own, from the grid or For You: made → the share sheet with only this video; not made yet → made first (it jumps the
@@ -828,12 +831,21 @@
   function onClick(e) {
     var b = e.target.closest('[data-vm]'); if (!b) return; var k = b.dataset.vm;
     if (k === 'close') return close();
+    /* 9 Dec 2026: the one profile */
+    if (k === 'len') { var ln = +b.dataset.n; if (st.sess && roll(st.sess.id)) { if (cutTo(st.sess.id, ln)) S.toast(t('lenDone', ln)); } else { st.len = LEN_OPTS.indexOf(ln) >= 0 ? ln : st.len; keep(); } lastHTML = ''; return refresh(); }
+    if (k === 'chat') return chatOpen();
+    if (k === 'chatx') return chatClose();
+    if (k === 'setx') { if (S.dlgClose) S.dlgClose(); lastHTML = ''; return refresh(); }
+    if (k === 'part') { view = 'part'; return paint(); }
+    if (k === 'save1p') return saveOne(cur).then(partSync, partSync);
+    if (k === 'savepic') return savePic(cur, b);
+    if (k === 'recpart') return recPart(cur);
     if (k === 'home') { view = 'home'; return paint(); }
     if (k === 'clips') { view = 'clips'; return paint(); }
     if (k === 'style') { styleOpen = true; paint(); var ta = D.getElementById('vmStyle'); if (ta) ta.focus(); return; }
     if (k === 'styleSave') { micStop(); if (W.StudioAcc && StudioAcc.style) StudioAcc.style((D.getElementById('vmStyle') || {}).value || ''); styleOpen = false; S.toast('✓'); return paint(); }
     if (k === 'mic') return mic();
-    if (k === 'rm') { e.stopPropagation(); if (!confirm(t('del'))) return; var id = b.dataset.id; rolls = rolls.filter(function (r) { return r.id !== id; }); if (st.sel === id) st.sel = ''; if (st.sess && st.sess.id === id) st.sess = null; keep(); bDel(id).then(paint, paint); return; }
+    if (k === 'rm') { e.stopPropagation(); if (!confirm(t('del'))) return; var id = b.dataset.id; rolls = rolls.filter(function (r) { return r.id !== id; }); if (st.sel === id) st.sel = ''; if (st.sess && st.sess.id === id) st.sess = null; delete st.cuts[id]; if (!st.sel && rolls[0]) useRoll(rolls[0].id); keep(); if (fromProf) { close(); bDel(id).then(refresh, refresh); return; } bDel(id).then(paint, paint); return; }
     if (k === 'sel') { useRoll(b.dataset.id); FR = []; refresh(); return; }
     if (k === 'pl') { st.pl = b.dataset.id; keep(); return refresh(); }
     if (k === 'pk') { if (StudioAcc.pocketUse) StudioAcc.pocketUse(b.dataset.id); return refresh(); }
@@ -862,6 +874,7 @@
     if (k === 'again') return write(st.sess.clips);
     if (k === 'open') { cur = +b.dataset.i; view = 'edit'; return paint(); }
     if (k === 'prev' || k === 'next') { var n = st.sess.clips.length; cur = (cur + (k === 'next' ? 1 : -1) + n) % n; return paint(); }
+    if (k === 'aione' && view === 'part') { var cp = st.sess.clips[cur]; if (busy) return; return write([cp], cp.pk != null ? cp.pk : undefined).then(partSync); }
     if (k === 'aione') { var c1 = st.sess.clips[cur]; if (busy) return; b.disabled = true; b.textContent = t('writing'); return write([c1], c1.pk != null ? c1.pk : undefined).then(paint); }
     if (k === 'trc') { var c2 = st.sess.clips[cur]; if (!c2.text) return; var src = c2.orig != null ? c2.orig : c2.text; b.disabled = true; return S.ai({action: 'translate', text: src, to: b.dataset.l}).then(function (j) { if (c2.orig == null) c2.orig = c2.text; c2.text = j.text || c2.text; delete made[cur]; keep(); paint(); }, function (e) { S.toast(t('aiWhy', whyOf(e))); paint(); }); }
     if (k === 'trundo') { var c3 = st.sess.clips[cur]; if (c3.orig != null) { c3.text = c3.orig; delete c3.orig; delete made[cur]; keep(); } return paint(); }
@@ -924,13 +937,9 @@
      parts not saved yet; when every part is saved, all of them, so "📲 Save all again" is one tap */
   function selIdx0() { if (!st.sess) return []; var w = st.sess.clips.map(function (_c, i) { return i; }).filter(function (i) { return st.sess.clips[i].text; }), n = w.filter(function (i) { return !isUsed(st.sess.clips[i]); }); return n.length ? n : w; }
   function selIdx() { if (!st.sess) return []; var all = st.sess.clips.map(function (_c, i) { return i; }); if (SELSET) return all.filter(function (i) { return SELSET[i]; }); return selIdx0(); }
-  function tile2(c, i, on) { var u = isUsed(c), m = got(i), mk = qRun && qNow === i && qRoll === (st.sess && st.sess.id);
-    return '<div class="vm-t2' + (on ? ' on' : '') + (u ? ' used' : '') + '"><button class="vm-tile vm-tc" data-vm="popen" data-i="' + i + '" aria-label="' + esc(fmt(c.sec) + ' ' + (c.text || t('noText'))) + '"><canvas data-tc="' + i + '" width="270" height="480"></canvas>' +
-      '<i>' + fmt(c.sec) + '</i>' + (mixOn() ? '<em>' + esc(T.ST[c.style] ? T.ST[c.style][I] : c.style) + '</em>' : '') +
-      (mk ? '<b class="vm-pc" data-pc>' + qPc + '%</b>' : u ? '<b class="vm-used">' + esc(t('saved')) + (m ? ' · 📲' : '') + '</b>' : m ? '<b class="vm-ok vm-okp">' + esc(t('made')) + '</b>' : !c.text ? '<b class="vm-nt">' + esc(t('noText')) + '</b>' : '') + '</button>' +
-      '<div class="vm-tb"><button class="vm-sel" data-vm="tsel" data-i="' + i + '" aria-pressed="' + !!on + '" aria-label="' + esc(t('tick')) + '"><span>' + (on ? '✓' : '') + '</span></button>' +
-      lkB('data-vm', 'data-i="' + i + '"', c.text) + '<button class="vm-re" data-vm="reone" data-i="' + i + '" aria-label="' + esc(t('reOne')) + '"' + (busy ? ' disabled' : '') + '>↻</button></div>' +
-      '<button class="vm-save1' + (got(i) ? ' ok' : '') + '" data-vm="save1" data-i="' + i + '" aria-label="' + esc(t('saveVid')) + '"' + (c.text ? '' : ' disabled') + '>' + save1Lab(i) + '</button></div>'; }
+  function tile2(c, i) { var u = isUsed(c), m = got(i), mk = qRun && qNow === i && qRoll === (st.sess && st.sess.id);
+    return '<button class="vm-tile vm-tc' + (u ? ' used' : '') + '" data-vm="popen" data-i="' + i + '" aria-label="' + esc(fmt(c.sec) + ' ' + (c.text || t('noText'))) + '"><canvas data-tc="' + i + '" width="270" height="480"></canvas>' +
+      '<i>' + fmt(c.sec) + '</i>' + (mk ? '<b class="vm-pc" data-pc>' + qPc + '%</b>' : u ? '<b class="vm-used">' + esc(t('saved')) + '</b>' : m ? '<b class="vm-ok vm-okp">' + esc(t('made')) + '</b>' : '') + '</button>'; }
   /* 1 Dec 2026, night: ♥ keeps the words of this part in your likes (accounts.js like); no text, no heart */
   function lkB(attr, val, txt) { return txt && W.StudioAcc && StudioAcc.likeBtn ? StudioAcc.likeBtn(attr, val, txt) : '<button class="vm-lk" tabindex="-1" disabled aria-hidden="true">♡</button>'; }
   function bar() {
@@ -1196,7 +1205,8 @@
     hello: function () { return LOADED && !rolls.length && !ADDING ? W.StudioChat.t('helloNoRoll') : ''; },
     /* no video yet: the one ready-made ask is the first step itself (it opens the phone's video picker, like the ＋ card below) */
     tips: function () { return LOADED && !rolls.length && !ADDING ? [['add', '＋ ' + t('add'), 1]] : null; },
-    tip: function (k) { if (k !== 'add') return false; var f = D.getElementById('vmFileP'); if (f) f.click(); return true; }
+    tip: function (k) { if (k !== 'add') return false; var f = D.getElementById('vmFileP'); if (f) f.click(); return true; },
+    paste: 'remix'   /* a pasted text with no ask: one video word for word, the others remixes (no question) */
   };
   /* one understood ask (StudioChat.core.parse), done in this order: which B-rolls, the cut, what it learns from / style / language, the
      remote, then the text (yours as it is, a remix of it, or new ones). Answers with what really happened and a way back (Undo). */
@@ -1264,7 +1274,7 @@
     if (it.mode === 'write' || it.mode === 'remix') {
       var rmx = it.mode === 'remix' && !!it.paste, lg = rmx ? (C.core.langOf(it.paste) || st.lang) : st.lang;
       var wish = rmx ? {mode: 'remix', paste: String(it.paste).slice(0, 1200), say: it.wish || '', lang: lg, sec: C.core.secFor(it.paste)} : {mode: 'write', say: it.wish || '', lang: lg};
-      var total = {made: 0, want: 0, err: ''}, left = it.count || 0, back = st.sel;
+      var total = {made: 0, want: 0, err: ''}, left = it.count || 0, back = st.sel, word = rmx && !Array.isArray(it.where);   /* 9 Dec 2026 (Emmanuel: "one video always has to be the word for word thing ... and the rest of them remixes") */
       var one = function (k) {
         if (k >= ids.length || total.err || (it.count && left <= 0)) return Promise.resolve();
         var id = ids[k]; if (st.sel !== id || !st.sess || st.sess.id !== id) { useRoll(id); FR = []; }
@@ -1275,6 +1285,7 @@
         if (it.where === 'one') ix = ix.slice(0, 1);
         if (it.count) { ix = ix.slice(0, left); left -= ix.length; }
         ix = ix.slice(0, 24); if (!ix.length) return one(k + 1);
+        if (word) { word = false; var wc = cs[ix[0]], wt = String(it.paste).trim().slice(0, 600); if (wc.text && wc.text !== wt) seen(wc.text); wc.text = wt; delete wc.orig; delete wc.pk; clampClip(wc); if (MADE[id]) delete MADE[id][ix[0]]; JOBS = JOBS.filter(function (j) { return !(j.r === id && j.i === ix[0]); }); ix = ix.slice(1); touched = true; lines.push(c('rWord')); keep(); drawTiles(); if (!ix.length) return one(k + 1); }
         JOBS = JOBS.filter(function (j) { return !(j.r === id && ix.indexOf(j.i) >= 0); });
         WISH = wish; touched = true;
         return write(ix.map(function (i) { return cs[i]; })).then(function (w) { WISH = null; total.made += w.made; total.want += w.want; total.err = w.err; }, function (e) { WISH = null; total.err = String(e && e.message || e || 'x'); }).then(function () { return one(k + 1); });
@@ -1301,14 +1312,14 @@
     qErr = 0; CRASHED = false; TAPPED = true; unlock(); setTimeout(queue, 60); refresh(); return true;
   }
   function mount(host) {
-    HOST = host; if (!host.__vm) { host.__vm = 1; host.addEventListener('click', function (e) { var b = e.target.closest('[data-vm]'); if (!b) return;
-      if (b.dataset.vm === 'popen') { fromProf = true; cur = +b.dataset.i; page(); el.classList.add('on'); D.body.style.overflow = 'hidden'; view = 'edit'; paint(); return; }
+    HOST = host; lastHTML = ''; if (!host.__vm) { host.__vm = 1; host.addEventListener('click', function (e) { var b = e.target.closest('[data-vm]'); if (!b) return;
+      if (b.dataset.vm === 'popen') { fromProf = true; cur = +b.dataset.i; page(); el.classList.add('on'); D.body.style.overflow = 'hidden'; view = 'part'; paint(); return; }
       onClick(e); }); }
-    /* 10 Dec 2026: the chat sits right above this box, with the remote under it; its taps on the remote come here */
-    if (W.StudioChat && StudioChat.place) { var dk = StudioChat.place('clip', host, CHAT); host.__dock = 1; if (dk && !dk.__vm) { dk.__vm = 1; dk.addEventListener('click', function (e) { if (e.target.closest('[data-vm]')) onClick(e); }); } }
     mountPaint(); loadRolls().then(mountPaint, mountPaint);
   }
+  /* Home's Record bubble (studio/#rec): the first part with a text that was not saved yet */
+  function recNext() { if (!st.sess) return false; var cs = st.sess.clips, i = -1; cs.forEach(function (c, k) { if (i < 0 && c.text && !isUsed(c)) i = k; }); if (i < 0) cs.forEach(function (c, k) { if (i < 0 && c.text) i = k; }); return i >= 0 ? recPart(i) : false; }
   function open() { fromProf = false; page(); view = 'home'; loadRolls().then(paint, paint); paint(); el.classList.add('on'); D.body.style.overflow = 'hidden'; }
   function close() { micStop(); if (el) el.classList.remove('on'); D.body.style.overflow = ''; view = 'home'; if (HOST && HOST.isConnected) mountPaint(); }
-  W.StudioVM = {open: open, close: close, mount: mount, label: function () { return t('btn'); }, core: core, _T: T};
+  W.StudioVM = {open: open, close: close, mount: mount, settings: setOpen, chat: chatOpen, recNext: recNext, label: function () { return t('btn'); }, core: core, _T: T};
 })(window, document);

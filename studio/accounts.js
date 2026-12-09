@@ -59,6 +59,12 @@
     noInspo: ['Inspo = videos you want to sound like. Pick some from the Swipe file and your texts are written in their style.', 'Inspo = Videos, nach denen du klingen willst. Wähl welche aus dem Swipe file, dann werden deine Texte in ihrem Stil geschrieben.', 'Inspo = vídeos a los que quieres sonar. Elige algunos del Swipe file y tus textos se escriben en su estilo.'],
     pickInspo: ['＋ Pick videos', '＋ Videos wählen', '＋ Elegir vídeos'],
     added: ['Added to {h}', 'Zu {h} hinzugefügt', 'Añadido a {h}'], removed: ['Removed from {h}', 'Von {h} entfernt', 'Quitado de {h}'], local: ['Sign in to the app to keep your accounts on every phone.', 'Melde dich in der App an, damit deine Accounts auf jedem Handy da sind.', 'Inicia sesión para tener tus cuentas en cada móvil.'],
+    /* 9 Dec 2026: one profile */
+    videosN: ['Videos', 'Videos', 'Vídeos'], mSet: ['Texts and style', 'Texte und Stil', 'Textos y estilo'], mSetS: ['What the texts learn from, your style, the title on screen', 'Wovon die Texte lernen, dein Stil, der Titel im Bild', 'De qué aprenden los textos, tu estilo, el título en pantalla'],
+    mInspo: ['Inspo videos', 'Inspo-Videos', 'Vídeos de inspo'], mInspoS: ['Videos you want to sound like', 'Videos, nach denen du klingen willst', 'Vídeos a los que quieres sonar'],
+    mIdeas: ['Ideas', 'Ideen', 'Ideas'], mIdeasS: ['Type or say an idea, it is kept as a draft', 'Idee tippen oder sagen, sie bleibt als Entwurf', 'Escribe o di una idea, queda como borrador'],
+    mTexts: ['Your texts', 'Deine Texte', 'Tus textos'], mTextsS: ['Liked and saved texts', 'Gelikte und gesicherte Texte', 'Textos con me gusta y guardados'],
+    mAccS: ['Switch or add an account', 'Account wechseln oder hinzufügen', 'Cambiar o añadir cuenta'], mEditS: ['Picture, name, bio', 'Bild, Name, Bio', 'Foto, nombre, bio'],
     cancel: ['Cancel', 'Abbrechen', 'Cancelar'], drafts: ['Drafts', 'Entwürfe', 'Borradores'], noDrafts: ['Your ideas go here', 'Hier landen deine Ideen', 'Aquí van tus ideas'], idea: ['Idea', 'Idee', 'Idea'],
     newIdea: ['New idea', 'Neue Idee', 'Nueva idea'], editDraft: ['Draft', 'Entwurf', 'Borrador'], ideaPh: ['Type your idea, the text on screen or what you will say…', 'Schreib deine Idee, den Text fürs Video oder was du sagen willst…', 'Escribe tu idea, el texto en pantalla o lo que dirás…'],
     speak: ['Tap and speak your idea', 'Tippen und Idee sagen', 'Toca y di tu idea'], listening: ['Listening… tap to stop', 'Hört zu… tippen zum Stoppen', 'Escuchando… toca para parar'], kbMic: ['Tip: tap the microphone on your keyboard to speak.', 'Tipp: Tippe aufs Mikrofon deiner Tastatur, um zu sprechen.', 'Consejo: toca el micrófono del teclado para hablar.'],
@@ -66,11 +72,7 @@
   };
   var t = function (k, v) { var r = W[k], s = r ? r[L === 'de' ? 1 : L === 'es' ? 2 : 0] : S.t(k); if (v) for (var q in v) s = s.replace('{' + q + '}', v[q]); return s; };
   var DV = false, IDEA = null, recog = null, BIO = false;
-  var A = {t: 0, cur: '', list: []}, SB = null, UID = '', RM = false, PT = 'inspo', PICK = null, saveT = 0, signed = false;
-  /* 10 Dec 2026 (Emmanuel: "design it so it makes sense for new people seeing it for the first time"): PT0 = nobody picked a section in
-     this visit yet. An account with nothing in it then opens on 🎬 Clip (where a video gets made) instead of an empty ⭐ Inspo grid; an
-     account with inspo opens on its grid as before. */
-  var PT0 = true;
+  var A = {t: 0, cur: '', list: []}, SB = null, UID = '', PICK = null, saveT = 0, signed = false;
   try { var raw = JSON.parse(localStorage.getItem(KEY) || 'null'); if (raw && Array.isArray(raw.list)) A = raw; } catch (e) {}
   /* 4 Dec 2026 bug (Eman: Studio > Profile > My account showed his whole history for a split second, then an empty "M" account with 0 Inspo
      and 0 Drafts on lowispike.com). Cause: this phone storage is per address, so lowispike.com started empty; render() then made a blank
@@ -134,80 +136,52 @@
 
   function render(main) {
     var a = cur();
-    /* 28 Nov 2026 (Emmanuel: "a lot of things ... take like 3 clicks or 4 clicks to get somewhere, where it should just take 1 click ... design
-       logic ... like TikTok or Instagram or Apple"): no "add an account first" wall. A new creator gets "My account" at once (rename it in
-       Edit profile, add more from the name at the top), so the two things people come for are right there. */
+    /* 28 Nov 2026: no "add an account first" wall. A new creator gets "My account" at once (rename it in Edit profile). */
     if (!a) { var nid = 'a' + Date.now().toString(36); A.list.push({id: nid, name: t('myAcc'), handle: '', bio: '', inspo: [], drafts: []}); A.cur = nid; A.seed = true; a = cur(); }   /* 4 Dec 2026: kept in memory only, never saved over a real copy */
-    if (PT0 && !DV && !RM && window.StudioVM && StudioVM.mount) { var bare = !(a.inspo || []).length && !(a.drafts || []).length; if (bare && PT === 'inspo') PT = 'broll'; else if (!bare && PT === 'broll') PT = 'inspo'; }
-    var list = items(S.sw()), stats = [[list.length, t('inspo')]];
-    if (a.followers) stats.push([num(a.followers), t('followers')]); if (a.likes) stats.push([num(a.likes), t('likes')]);
-    /* 30 Nov 2026 (Emmanuel: "I don't like how messy ... too much scrolling ... Use the Instagram and the TikTok UI, so when people open it,
-       they for a second might even think they're on their own profile ... organize it smartly ... scroll to the left ... B-rolls, inspo,
-       spoken ... click on your profile picture, and it's like you're posting a story ... edit profile ... share profile ... and the other
-       button ... discover people"): the profile as people know it. A top bar (＋ create, the account name ▾ to switch, ☰), the picture
-       beside the numbers, name and bio, Edit profile · Share profile · discover (find creators to copy = Add inspo), one row of round
-       tools like highlights, then icon tabs B-rolls · Inspo · Spoken that also change with a sideways swipe. Tapping the picture (or ＋)
-       is "posting a story": every way to make something, in one sheet. */
-    var drafts0 = (a.drafts || []);
-    /* 1 Dec 2026 (Eman: "draft is the same as the plus button ... you can remove the plus button"): no separate New tile; Drafts opens the + Idea tile */
-    /* 1 Dec 2026, late (Eman: "We have two menu bars ... Is that necessary?"): the icon tabs (B-rolls · Inspo · Spoken) under the round tools did
-       the same as Clip and Spoken. One row now: the round tools switch what shows below and the open one is lit; ⭐ Inspo took the grid tab's place. */
-    var HL = [['drafts', '✎', t('drafts') + (drafts0.length ? ' ' + drafts0.length : ''), DV]]
-      .concat(window.StudioVM && StudioVM.mount ? [['make', '🎬', t('clipH'), !DV && PT === 'broll']] : [])
-      .concat(window.StudioSpoken ? [['spokenrec', '🎙', t('spoken'), !DV && PT === 'spoken']] : [])
-      .concat([['pt', '⭐', t('inspo'), !DV && !RM && PT === 'inspo', 'inspo']])
-      .concat(window.StudioAiMedia ? [['food', '🍳', t('foodH')], ['aiphoto', '✨', t('aiH')]] : [])
-      /* 5 Dec 2026: "Words from a video" moved to Studio › Knowledge (Emmanuel: "stay in Knowledge to paste in all the stuff") */;
-    var h = '<div class="ig">' +
-      '<div class="ig-bar"><button class="ig-ib" data-acc="create" aria-label="' + esc(t('createT')) + '">＋</button>' +
-        '<button class="ig-name" data-acc="switch" aria-haspopup="dialog" aria-label="' + esc(t('switchT')) + '"><b>' + esc(a.name || a.handle) + '</b><span aria-hidden="true">▾</span>' + (A.list.length > 1 ? '<i>' + A.list.length + '</i>' : '') + '</button>' +
-        '<button class="ig-ib" data-acc="menu" aria-label="' + esc(t('menuT')) + '">☰</button></div>' +
-      '<div class="ig-row"><button class="ig-av" data-acc="create" aria-label="' + esc(t('createT')) + '">' + avatar(a, 86) + '<span class="ig-plus" aria-hidden="true">＋</span></button>' +
-        '<div class="ig-st">' + stats.map(function (q) { return '<span><b>' + esc(String(q[0])) + '</b>' + esc(q[1]) + '</span>'; }).join('') + '</div></div>' +
-      '<div class="ig-who">' + (a.handle ? '<b>' + esc(a.handle) + '</b>' : '') + (a.bio ? '<p class="ig-bio' + (BIO ? ' open' : '') + '" data-acc="bio">' + esc(a.bio) + '</p>' : '') + '</div>' +
-      '<div class="ig-bt"><button class="ig-b" data-acc="edit">' + esc(t('editAcc')) + '</button><button class="ig-b" data-acc="share">' + esc(t('shareP')) + '</button>' +
-        '<button class="ig-b ig-sq" data-acc="pick" aria-label="' + esc(t('addInspo')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="8" r="3.6"/><path d="M3.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M18.5 7v6M15.5 10h6"/></svg></button></div>' +
-      '<div class="ig-hl">' + HL.map(function (x) { return '<button class="ig-h' + (x[3] ? ' on' : '') + '" data-acc="' + x[0] + '"' + (x[4] ? ' data-v="' + x[4] + '"' : '') + (x.length > 3 ? ' aria-pressed="' + !!x[3] + '"' : '') + '><span>' + x[1] + '</span><small>' + esc(x[2]) + '</small></button>'; }).join('') + '</div>' +
-      (PT === 'inspo' && RM ? '<div class="ap-gh"><span>' + esc(t('remove')) + '</span><button class="pill acc" data-acc="rm">' + esc(t('done')) + '</button></div>' : '') + '</div>';
-    if (PT === 'spoken' && window.StudioSpoken) { main.innerHTML = h + '<div id="spProf" class="sp-prof"></div>'; StudioSpoken.mount(document.getElementById('spProf'), a); return; }
-    if (PT === 'broll' && window.StudioVM && StudioVM.mount) { main.innerHTML = h + '<div id="vmProf" class="vm-prof"></div>'; StudioVM.mount(document.getElementById('vmProf')); return; }
-    /* 23 Nov 2026 (Emmanuel: "quickly note down my content ideas ... speak ... it writes it ... click on draft ... like TikTok has
-       the drafts on the left ... in the form of that text on screen thingy"): the first tile is Drafts (like TikTok); it opens this
-       account's drafts as text-on-screen tiles. "+ Idea" (and the + tile in Drafts) opens a page to type or speak an idea. */
-    var drafts = (a.drafts || []);
-    if (DV) {
-      h += '<div class="ap-gh"><button class="pill" data-acc="dback">‹ ' + esc(t('inspo')) + '</button><span>' + esc(t('drafts')) + ' · ' + drafts.length + '</span></div><div class="grid">' +
-        '<button class="tile add" data-acc="idea"><span>+</span>' + esc(t('idea')) + '</button>' + drafts.map(draftTile).join('') + '</div>';
-      main.innerHTML = h; return;
-    }
-    var dTile = '<button class="tile dr dtile" data-acc="drafts" aria-label="' + esc(t('drafts') + ': ' + drafts.length) + '">' + (drafts[0] ? '<div class="cv nf" style="background-image:' + grad(drafts[0].id) + '"><q>' + esc(drafts[0].text) + '</q></div>' : '<div class="cv nf dempty"><q>' + esc(t('noDrafts')) + '</q></div>') + '<span class="dlab">' + esc(t('drafts')) + ': ' + drafts.length + '</span></button>';
-    h += '<div class="grid">' + (RM ? '' : dTile) + list.map(function (x) { var v = S.fmtViews(x.views);
-      return '<button class="tile" ' + (RM ? 'data-acc="rmone" data-x="' + esc(x.id) + '"' : 'data-id="' + esc(x.id) + '"') + ' aria-label="' + esc((RM ? t('remove') + ': ' : '') + x.creator) + '">' + S.cover(x) + (RM ? '<span class="xb on">✕</span>' : '') + (v ? '<span class="vw">' + S.EYE + esc(v) + '</span>' : '') + '</button>'; }).join('') + '</div>' +
-      (list.length ? '' : '<div class="empty">' + esc(t('noInspo')) + (RM ? '' : '<p><button class="btn pri" data-acc="pick">' + esc(t('pickInspo')) + '</button></p>') + '</div>');
-    main.innerHTML = h;
+    /* 9 Dec 2026 (Emmanuel: "we're going to have to start on the foundation ... All you did is you added things on top of it ... When
+       you click into your profile, it should look like your own account ... let's make it one thing ... There doesn't need to be a
+       spoken section and a B-roll section or an AI photo section. Nuke everything ... the button for generate text ... can be where
+       the TikTok button followers ... the button next to the follow button, that could be the AI ... the controls ... below the
+       description ... a fixed section there ... the language buttons also need to be somewhere there"): ONE profile, laid out like
+       the TikTok profile he sent. Name and numbers on the left, the picture on the right; where Follow | Message | the small button
+       sit: ✨ New texts, the AI chat, ＋ another video (#oneAct, filled by video-machine.js); the bio; under it the fixed strip (text
+       size, move all texts, language: #oneStrip); then the grid of your videos (video-machine.js parts, then the videos you recorded,
+       spoken.js). The row of round tools (Drafts · Clip · Spoken · Inspo · Food · AI photo) is gone, and so are the sections behind it:
+       what they held is on a part's page (Save video, Save picture, Record, Edit) or behind ☰. */
+    var stats = '<span><b id="oneN">0</b>' + esc(t('videosN')) + '</span><button class="tt-stb" data-acc="pick" aria-label="' + esc(t('mInspo')) + '"><b>' + (a.inspo || []).length + '</b>' + esc(t('inspo')) + '</button>' +
+      (a.followers ? '<span><b>' + esc(num(a.followers)) + '</b>' + esc(t('followers')) + '</span>' : '') + (a.likes ? '<span><b>' + esc(num(a.likes)) + '</b>' + esc(t('likes')) + '</span>' : '');
+    var h = '<div class="ig tt">' +
+      '<div class="tt-top"><button class="tt-sw" data-acc="switch" aria-haspopup="dialog" aria-label="' + esc(t('switchT')) + '">' + esc(t('accounts')) + ' <span aria-hidden="true">▾</span>' + (A.list.length > 1 ? '<i>' + A.list.length + '</i>' : '') + '</button><button class="ig-ib" data-acc="menu" aria-label="' + esc(t('menuT')) + '">☰</button></div>' +
+      '<div class="tt-head"><div class="tt-id"><h2>' + esc(a.name || a.handle) + '</h2>' + (a.handle && a.name ? '<small>' + esc(a.handle) + '</small>' : '') + '<div class="tt-st">' + stats + '</div></div>' +
+        '<button class="tt-av" data-acc="edit" aria-label="' + esc(t('editAcc')) + '">' + avatar(a, 88) + '</button></div>' +
+      '<div class="tt-act" id="oneAct"></div>' +
+      (a.bio ? '<p class="ig-bio' + (BIO ? ' open' : '') + '" data-acc="bio">' + esc(a.bio) + '</p>' : '') +
+      '<div class="tt-strip" id="oneStrip" hidden></div></div>';
+    main.innerHTML = h + '<div id="vmProf" class="vm-prof one"></div><div id="spProf" class="sp-prof one"></div>';
+    if (window.StudioSpoken) StudioSpoken.mount(D.getElementById('spProf'), a, true);
+    if (window.StudioVM && StudioVM.mount) StudioVM.mount(D.getElementById('vmProf'));
   }
+  /* Ideas (drafts): their own page, opened from ☰ */
+  function draftsPage() {
+    var a = cur(); if (!a) return; var drafts = a.drafts || [], el = $('#accdr');
+    if (!el) { el = D.createElement('section'); el.id = 'accdr'; el.className = 'view'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); D.body.appendChild(el); }
+    el.innerHTML = '<div class="vtop"><button class="ib" data-acc="dback" aria-label="' + esc(t('back')) + '">‹</button><span class="cnt">' + esc(t('mIdeas')) + ' · ' + drafts.length + '</span><span style="width:46px"></span></div>' +
+      '<div class="vbody"><div class="grid" style="margin:0 -18px"><button class="tile add" data-acc="idea"><span>+</span>' + esc(t('idea')) + '</button>' + drafts.map(draftTile).join('') + '</div></div>';
+    el.classList.add('on'); D.body.style.overflow = 'hidden'; DV = true;
+  }
+  function draftsClose() { var el = $('#accdr'); if (el) el.classList.remove('on'); D.body.style.overflow = ''; DV = false; }
 
   /* "posting a story": every way to make something, one tap each */
-  function createSheet() {
-    var R = [];
-    if (window.StudioVM && StudioVM.mount) R.push(['make', '🎬', t('cMake'), t('cMakeS')]);
-    if (window.StudioSpoken) R.push(['spokenrec', '🎙', t('cSpoken'), t('cSpokenS')]);
-    if (window.StudioAiMedia) { R.push(['food', '🍳', t('cFood'), t('cFoodS')]); R.push(['aiphoto', '✨', t('cAi'), t('cAiS')]); }
-    R.push(['idea', '✎', t('cIdea'), t('cIdeaS')]);
-    S.dlg('<h2>' + esc(t('createT')) + '</h2><div class="ig-sheet">' + R.map(function (r) { return '<button class="ig-row2" data-acc="' + r[0] + '"><span>' + r[1] + '</span><b>' + esc(r[2]) + '<small>' + esc(r[3]) + '</small></b></button>'; }).join('') + '</div><div class="btns"><button class="btn" data-acc="cancel">' + esc(t('cancel')) + '</button></div>');
-  }
+  /* ☰: everything that is not the daily loop, one page, one line each (9 Dec 2026: the old "Create" sheet went with the sections) */
   function menuSheet() {
-    var R = [['switch', '👤', t('mAcc')], ['edit', '✎', t('editAcc')], ['mrm', '✕', t('mRm')]];
-    if (window.StudioAiMedia && StudioAiMedia.buy) R.push(['mcred', '✨', t('mCred')]);
-    var ab = D.getElementById('aib'); if (ab && !ab.hidden && window.StudioAiUse) R.push(['mai', '📊', t('mAi')]);
-    S.dlg('<h2>' + esc(t('menuT')) + '</h2><div class="ig-sheet">' + R.map(function (r) { return '<button class="ig-row2" data-acc="' + r[0] + '"><span>' + r[1] + '</span><b>' + esc(r[2]) + '</b></button>'; }).join('') + '</div><div class="btns"><button class="btn" data-acc="cancel">' + esc(t('cancel')) + '</button></div>');
+    var a = cur(), R = [];
+    if (window.StudioVM && StudioVM.settings) R.push(['mset', '✎', t('mSet'), t('mSetS')]);
+    R.push(['pick', '⭐', t('mInspo') + ' · ' + ((a && a.inspo) || []).length, t('mInspoS')], ['drafts', '💡', t('mIdeas') + ' · ' + ((a && a.drafts) || []).length, t('mIdeasS')], ['mlib', '♥', t('mTexts'), t('mTextsS')]);
+    if (window.StudioAiMedia) { R.push(['aiphoto', '✨', t('cAi'), t('cAiS')]); R.push(['food', '🍳', t('cFood'), t('cFoodS')]); if (StudioAiMedia.buy) R.push(['mcred', '🪙', t('mCred'), '']); }
+    R.push(['switch', '👤', t('mAcc'), t('mAccS')], ['edit', '🖼', t('editAcc'), t('mEditS')], ['share', '↗', t('shareP'), '']);
+    var ab = D.getElementById('aib'); if (ab && !ab.hidden && window.StudioAiUse) R.push(['mai', '📊', t('mAi'), '']);
+    S.dlg('<h2>' + esc(t('menuT')) + '</h2><div class="ig-sheet">' + R.map(function (r) { return '<button class="ig-row2" data-acc="' + r[0] + '"><span>' + r[1] + '</span><b>' + esc(r[2]) + (r[3] ? '<small>' + esc(r[3]) + '</small>' : '') + '</b></button>'; }).join('') + '</div><div class="btns pin"><button class="btn" data-acc="cancel">' + esc(t('back')) + '</button></div>');
   }
-  /* Instagram: swipe sideways on the grid to go to the next tab */
-  var swX = 0, swY = 0, swOn = false;
-  D.addEventListener('touchstart', function (e) { var m = D.getElementById('main'); swOn = !!(m && e.touches[0] && m.contains(e.target) && S.tab() === 'profile' && !e.target.closest('.vm-shelf,.vm-chips,.ig-hl,input,textarea,.vm-joy')); if (swOn) { swX = e.touches[0].clientX; swY = e.touches[0].clientY; } }, {passive: true});
-  D.addEventListener('touchend', function (e) { if (!swOn || !e.changedTouches[0]) return; swOn = false; var dx = e.changedTouches[0].clientX - swX, dy = e.changedTouches[0].clientY - swY;
-    if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.6) return; var order = (window.StudioVM && StudioVM.mount ? ['broll'] : []).concat(window.StudioSpoken ? ['spoken'] : []).concat(['inspo']), i = order.indexOf(PT);
-    var n = Math.max(0, Math.min(order.length - 1, i + (dx < 0 ? 1 : -1))); if (n !== i) { PT = order[n]; RM = false; DV = false; S.render(); } }, {passive: true});
   function grad(id) { var h = S.hue(String(id || 'd')); return 'linear-gradient(160deg,hsl(' + h + ' 46% 24%),hsl(' + ((h + 40) % 360) + ' 50% 12%))'; }
   function draftTile(d) { return '<button class="tile dr" data-acc="dopen" data-x="' + esc(d.id) + '" aria-label="' + esc(d.text.slice(0, 80)) + '"><div class="cv nf" style="background-image:' + grad(d.id) + '"><q>' + esc(d.text) + '</q></div><span class="vw dt">' + esc(dayTxt(d.ts)) + '</span></button>'; }
   function dayTxt(ts) { try { return new Date(ts).toLocaleDateString(L === 'de' ? 'de-DE' : L === 'es' ? 'es-ES' : 'en-GB', {day: 'numeric', month: 'short'}); } catch (e) { return ''; } }
@@ -272,7 +246,7 @@
     var trs = (IDEA.tr || []).filter(function (r) { return String(r.text || '').trim(); }).map(function (r) { return {l: r.l, text: String(r.text).slice(0, 4000)}; });
     if (IDEA.id) a.drafts = a.drafts.map(function (q) { return q.id === IDEA.id ? {id: q.id, text: txt, tr: trs, ts: Date.now()} : q; }).sort(function (x, y) { return y.ts - x.ts; });
     else a.drafts.unshift({id: 'd' + Date.now().toString(36), text: txt.slice(0, 4000), tr: trs, ts: Date.now()});
-    persist(); ideaClose(); DV = true; S.render(); S.toast(t('drafted'));
+    persist(); ideaClose(); if (DV) draftsPage(); else S.render(); S.toast(t('drafted'));
   }
 
   /* the switcher, like TikTok / YouTube: tap the name, pick an account or add one */
@@ -356,35 +330,29 @@
     if (k === 'ord') { ORD = !ORD; return switcher(); }
     if (k === 'up' || k === 'down') return move(b.dataset.k, k === 'up' ? -1 : 1);
     if (k === 'pic') return pickPic();
-    if (k === 'use') { A.cur = b.dataset.k; RM = false; DV = false; persist(); S.dlgClose(); return S.setTab('profile'); }
+    if (k === 'use') { A.cur = b.dataset.k; persist(); S.dlgClose(); return S.setTab('profile'); }
     if (k === 'add') return accDlg();
     if (k === 'edit') return accDlg(cur());
     if (k === 'cancel') return S.dlgClose();
     if (k === 'fetch') return fetchProfile(b);
     if (k === 'saveacc') return saveAcc(b.dataset.k);
     if (k === 'delacc') { if (!confirm(t('delAccQ'))) return; A.list = A.list.filter(function (q) { return q.id !== b.dataset.k; }); A.gone = (A.gone || []).concat([b.dataset.k]); A.cur = A.list[0] ? A.list[0].id : ''; persist(); S.dlgClose(); return S.setTab('profile'); }
-    if (k === 'rm') { RM = !RM; return S.render(); }
-    if (k === 'rmone') { var a = cur(); if (a) { a.inspo = (a.inspo || []).filter(function (id) { return id !== b.dataset.x; }); persist(); if (!a.inspo.length) RM = false; } return S.render(); }
-    if (k === 'pt' || k === 'make' || k === 'spokenrec' || k === 'drafts' || k === 'mrm') PT0 = false;   /* a section was picked: it stays */
-    if (k === 'pick') return picker();
-    if (k === 'drafts') { DV = true; PT = 'inspo'; return S.render(); }
-    if (k === 'dback') { DV = false; return S.render(); }
+    if (k === 'pick') { S.dlgClose(); return picker(); }
+    if (k === 'mset') { S.dlgClose(); return window.StudioVM && StudioVM.settings && StudioVM.settings(); }
+    if (k === 'mlib') { S.dlgClose(); return libOpen(); }
+    if (k === 'drafts') { S.dlgClose(); return draftsPage(); }
+    if (k === 'dback') return draftsClose();
     if (k === 'idea') { S.dlgClose(); return ideaPage(null); }
     if (k === 'words') { S.dlgClose(); var kb = document.querySelector('.tabs [data-tab="knowledge"]'); return kb ? kb.click() : window.StudioWords && StudioWords.open(); }
     if (k === 'food') { S.dlgClose(); if (window.StudioAiMedia) StudioAiMedia.openFood(); return; }
-    if (k === 'create') return createSheet();
     if (k === 'menu') return menuSheet();
     if (k === 'bio') { BIO = !BIO; b.classList.toggle('open', BIO); return; }
     if (k === 'share') { var ac = cur(), url = (ac && ac.link) || location.href.split('#')[0], txt = (ac && (ac.handle || ac.name)) || '';
       S.dlgClose(); if (navigator.share) { navigator.share({title: txt, url: url}).catch(function () { }); return; } try { navigator.clipboard.writeText(url).then(function () { S.toast(t('copied')); }); } catch (e) { } return; }
     if (k === 'aiphoto') { S.dlgClose(); if (window.StudioAiMedia) StudioAiMedia.openMe({}); return; }
-    if (k === 'spokenrec') { S.dlgClose(); PT = 'spoken'; RM = false; DV = false; return S.render(); }
     if (k === 'mai') { S.dlgClose(); if (window.StudioAiUse) StudioAiUse.open(); return; }
-    if (k === 'mrm') { S.dlgClose(); PT = 'inspo'; RM = true; DV = false; return S.render(); }
     if (k === 'mcred') { S.dlgClose(); if (window.StudioAiMedia && StudioAiMedia.buy) StudioAiMedia.buy(); return; }
-    if (k === 'pt') { PT = b.dataset.v === 'broll' || b.dataset.v === 'spoken' ? b.dataset.v : 'inspo'; RM = false; DV = false; return S.render(); }
     if (k === 'vm') return window.StudioVM && StudioVM.open();
-    if (k === 'make') { S.dlgClose(); PT = 'broll'; RM = false; DV = false; S.render(); /* 1 Dec 2026: Clip opens the clips; adding a video stays on ＋ Add B-roll */ var sg = D.querySelector('.ap-seg'); if (sg) sg.scrollIntoView({block: 'start', behavior: 'smooth'}); return; }
     if (k === 'itr') return ideaTr(b.dataset.l, b);
     if (k === 'itrany') return ideaTr(($('#ideaAny') || {}).value, b);
     if (k === 'icopy') return ideaCopy(b);
@@ -394,7 +362,7 @@
     if (k === 'imic') return micToggle();
     if (k === 'iclose') return ideaClose();
     if (k === 'isave') return ideaSave();
-    if (k === 'idel') { if (!confirm(t('delDraftQ'))) return; var ax = cur(); if (ax && IDEA) { ax.drafts = (ax.drafts || []).filter(function (q) { return q.id !== IDEA.id; }); persist(); } ideaClose(); return S.render(); }
+    if (k === 'idel') { if (!confirm(t('delDraftQ'))) return; var ax = cur(); if (ax && IDEA) { ax.drafts = (ax.drafts || []).filter(function (q) { return q.id !== IDEA.id; }); persist(); } ideaClose(); return DV ? draftsPage() : S.render(); }
     if (k === 'pclose') return pclose();
     if (k === 'ptog') { var id = b.dataset.x; if (PICK[id]) delete PICK[id]; else PICK[id] = 1; return paintPick(); }
     if (k === 'psave') { var c = cur(); if (c) { var keep = (c.inspo || []).filter(function (id2) { return PICK[id2]; }), add = Object.keys(PICK).filter(function (id2) { return keep.indexOf(id2) < 0; }); c.inspo = add.concat(keep); persist(); } pclose(); return S.setTab('profile'); }
@@ -418,7 +386,7 @@
     if (!x) { x = {id: 's' + Date.now().toString(36)}; l.push(x); }
     x.name = String(o.name || '').trim().slice(0, 40) || ('Style ' + l.length); x.text = String(o.text || '').slice(0, 4000); if (o.pockets !== undefined) x.pockets = Array.isArray(o.pockets) ? pocketsIn(o.pockets.join('\n')) : pocketsIn(o.pockets); a.styleId = x.id; a.style = x.text; persist(); return x.id; }
   function styleDel(id) { var a = cur(); if (!a) return; a.styles = styleList(a).filter(function (x) { return x.id !== id; }); if (a.styleId === id) a.styleId = a.styles[0] ? a.styles[0].id : ''; a.style = (styleCur(a) || {}).text || ''; persist(); }
-  function addDraft(txt) { var a = cur(); txt = String(txt || '').trim(); if (!a || !txt) return false; a.drafts = a.drafts || []; a.drafts.unshift({id: 'd' + Date.now().toString(36), text: txt.slice(0, 4000), ts: Date.now()}); persist(); DV = true; S.render(); return true; }
+  function addDraft(txt) { var a = cur(); txt = String(txt || '').trim(); if (!a || !txt) return false; a.drafts = a.drafts || []; a.drafts.unshift({id: 'd' + Date.now().toString(36), text: txt.slice(0, 4000), ts: Date.now()}); persist(); return true; }
   /* the viral examples the AI learns from for this account: its own viral videos and its inspo videos (text on screen first) */
   /* 1 Dec 2026 (Emmanuel: "the more I feed it, the more it learns and actually does these texts really, really good, so that the things
      that are generated have higher potential to go viral ... if you have a smarter way to connect this ... just apply it"): the text
@@ -538,10 +506,10 @@
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { }
     /* Studio draws itself once its cards are loaded: wait for that (and for spoken.js), then open the place */
     var go = function (n) { if (document.documentElement.classList.contains('mlocked')) return setTimeout(function () { go(n); }, 300);   /* 3 Dec 2026: members only (member.js): nothing opens behind the lock */
-      var ready = cur() && S.sw().length && ((h !== 'rec' && h !== 'spoken') || window.StudioSpoken);
+      var ready = cur() && S.sw().length && (h !== 'rec' || window.StudioSpoken);
       if (!ready && n < 30) return setTimeout(function () { go(n + 1); }, 150);
-      PT0 = false; PT = (h === 'rec' || h === 'spoken') && window.StudioSpoken ? 'spoken' : 'broll'; RM = false; DV = false; S.setTab('profile');
-      if (h === 'rec' && PT === 'spoken') setTimeout(function () { if (window.StudioSpoken && StudioSpoken.open) StudioSpoken.open(); }, 250); };
+      S.setTab('profile');   /* 9 Dec 2026: one profile, so #broll, #clip and #spoken all land on it */
+      if (h === 'rec') setTimeout(function () { if (window.StudioVM && StudioVM.recNext) StudioVM.recNext(); }, 600); };
     setTimeout(function () { go(0); }, 0);
   })();
 })();

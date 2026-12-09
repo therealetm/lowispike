@@ -281,6 +281,8 @@
     rNext: ['Next: 🎬 Make, then 📲 Save.', 'Als Nächstes: 🎬 Machen, dann 📲 Speichern.', 'Ahora: 🎬 Hacer y luego 📲 Guardar.'], rNextSp: ['Tap a video to film it.', 'Tipp auf ein Video, um es zu filmen.', 'Toca un vídeo para grabarlo.'],
     rMake: ['Making the videos now.', 'Die Videos werden jetzt gemacht.', 'Haciendo los vídeos ahora.'], rNoText: ['There is no text to work with yet.', 'Es gibt noch keinen Text dafür.', 'Aún no hay texto para eso.'],
     rClipOnly: ['B-rolls and their cuts are in 🎬 Clip.', 'B-Rolls und ihre Schnitte sind in 🎬 Clip.', 'Los B-rolls y sus cortes están en 🎬 Clip.'],
+    rWord: ['Your text is on one video, word for word.', 'Dein Text ist auf einem Video, Wort für Wort.', 'Tu texto está en un vídeo, palabra por palabra.'],
+    aBoth: ['Word for word + remixes', 'Wort für Wort + Varianten', 'Palabra por palabra + versiones'],
     rem: ['All texts', 'Alle Texte', 'Todos los textos'], you: ['You', 'Du', 'Tú']
   };
   function t(k, v) { var s = (T[k] || [k])[I] || (T[k] || [k])[0]; if (v) for (var q in v) s = s.split('{' + q + '}').join(v[q]); return s; }
@@ -407,6 +409,11 @@
     if (!d.api) return;
     if (it.undo) { if (d.undo) { var u = d.undo; d.undo = null; try { u(); } catch (e) { } return answer(d, t('undone')); } return answer(d, t('noUndo')); }
     if (it.help) return answer(d, t('help') + (d.kind === 'clip' ? ' ' + t('helpClip') : ''), null);
+    /* 9 Dec 2026 (Emmanuel: "I paste the text into that section and then I click on generate, and now I get different variations ... one
+       video always has to be the word for word thing"): where the screen says so (api.paste), a pasted text is not asked about: one video
+       gets it word for word and the others get remixes. One sentence that could be an ask or a text is still asked about, shorter. */
+    if (it.ask === 'paste' && d.api.paste) { it = Object.assign({}, it, {mode: d.api.paste}); delete it.ask; }
+    if (it.ask && d.api.paste) { d.say = t('askPaste'); d.undo = null; d.ask = {kind: 'paste', it: it, opts: [['remix', t('aBoth'), 1], ['about', t('aAbout')], ['no', t('aNo')]]}; return paint(d); }
     if (it.ask) { d.say = t('askPaste'); d.undo = null; d.ask = {kind: 'paste', it: it, opts: [['use', t(d.kind === 'clip' ? 'aUse' : 'aUse1'), 1], ['remix', t('aRemix')]].concat(it.ask === 'line' ? [['about', t('aAbout')]] : []).concat([['no', t('aNo')]])}; return paint(d); }
     if (it.need === 'text') { d.wait = it.mode; d.keep = it; d.say = t(it.mode === 'use' ? 'needUse' : 'needRemix'); d.undo = null; paint(d); try { d.ta.focus(); } catch (e) { } return; }
     if (d.keep && it.paste && !it.rolls && !it.where) { if (d.keep.rolls) it.rolls = d.keep.rolls; if (d.keep.where) it.where = d.keep.where; } d.keep = null;
@@ -433,7 +440,7 @@
   /* a screen takes its place: the dock sits right above the screen's own box and is never drawn again by it (the line being typed stays) */
   function place(kind, host, api) {
     var d = DOCKS[kind] || (DOCKS[kind] = build(kind)); d.api = api;
-    if (host && host.parentNode && d.el.nextElementSibling !== host) { host.parentNode.insertBefore(d.el, host); host.parentNode.insertBefore(d.mark, d.el); watch(d); d.stuck = stuckNow(d); fit(d); }
+    if (host && host.parentNode && (d.el.nextElementSibling !== host || !d.el.isConnected)) { host.parentNode.insertBefore(d.el, host); host.parentNode.insertBefore(d.mark, d.el); watch(d); d.stuck = stuckNow(d); fit(d); }
     paint(d); return d.el;
   }
   /* the screen's remote lives under the speaking bubble; drawn again only when it changed */

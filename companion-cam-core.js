@@ -185,6 +185,11 @@
             S.x += S.vx * dt; S.y += S.vy * dt;
             if (S.act === 'away') { S.x = g.x; S.y = g.y; S.vx = S.vy = 0; }
             else { const k2 = S.act === 'fly' ? { x: S.x, y: S.y } : keep({ x: S.x, y: S.y, size: g.size }, ctx, true); if (k2.x !== S.x || k2.y !== S.y) { S.x = lerp(S.x, k2.x, 0.5); S.y = lerp(S.y, k2.y, 0.5); } }   /* on the way too: never across your face */
+            if (S.act !== 'fly' && S.act !== 'away' && S.act !== 'back' && !g.hidden) {   /* a spring's overshoot never pushes her past the screen's edge */
+                const v = ctx.view || { x0: 0, x1: ctx.w, y0: 0, y1: ctx.h }, m = g.size * 0.6;
+                if (v.x1 - v.x0 > m * 2) S.x = clamp(S.x, v.x0 + m, v.x1 - m);
+                if (v.y1 - v.y0 > m * 2) S.y = clamp(S.y, v.y0 + m * 1.1, v.y1 - m * 0.8);
+            }
             const sp = Math.hypot(S.vx, S.vy) / Math.max(1, A.face.r * 4);
             const lean = g.lean != null ? g.lean : clamp(S.vx / Math.max(1, A.face.r * 6), -0.9, 0.9);
             return { x: S.x, y: S.y, size: g.size, lean, out: S.x >= A.face.x ? 1 : -1, pulse: 0, speed: clamp(Math.max(g.speed || 0, sp), 0, 1), sleep: g.sleep || 0, item: S.act === 'hold' || S.act === 'back' || S.act === 'show' ? (S.item || (S.act === 'show' ? p.items[0] : '')) : '', act: S.act, hidden: !!g.hidden, look: g.look || 0, spin: g.spin || 0 };

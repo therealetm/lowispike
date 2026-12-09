@@ -2965,6 +2965,15 @@ Owner (message 11): "when the camera's on and recording us for the content creat
 - **No server AI:** nothing here calls a server. Smart replies to the words would be a later, optional paid feature through the existing credits (TICKETS LS-CCAM-2), never free unlimited.
 - **The phone's microphone:** if the phone gives the microphone to only one of them during a take, the video's sound wins and listening stops for that take. Needs a real iPhone check.
 - **How it was checked:** `tests/companion-cam-core.test.cjs` (facing vs looking away, listening, teasing at most every 8 s); Chromium with the fake camera and a stand-in speech recognizer: the pill, the words above Record, a 10 s take with four lines listed under the video. Not on a real phone.
+## 9 Dec 2026: her in the Spoken camera and in Scan's camera
+
+Owner: "That add companion / activate companion is in our main camera, but also in the Spoken camera and the content creator. Everywhere where you can record yourself."
+
+- **Spoken camera (`studio/spoken.js`):** her face stands in the tool column right under Flip camera. Off until you turn her on (the choice `lowi.ccam.on` is shared with the Studio camera); she can be switched only before the first part, like Flip. With her on, each part records the picture with her in it, already turned like the screen shows it, so the finished video is not turned a second time and her sign label stays readable. She keeps out from under the buttons (top bar, the column on the right, the round button).
+- **Main camera (Scan's live camera, `companion-cam-scan.js`):** one more tile in the camera's tile row: **Video** with her face. A tap lets the scan camera go and opens the companion camera page; its Back goes one step back, to the scan camera. Barcode, Snap, Type number, Phone camera and Focus are unchanged; `index.html` and `scan-glass.*` are not touched (the tile is added from the outside). The page's files load on that first tap, not at app start. In the app the page borrows the world's WebGL renderer (one context).
+- **Back:** the camera page is one step on the shared Back list (`back-stack.js`, id `ccam`): the phone's Back or the round Back stops a take, leaves the review, or closes the page, one step at a time.
+- **How it was checked:** `tests/companion-cam-cameras.test.cjs`; Chromium with the fake camera at 390x844 and 375x667: Spoken take recorded with her in it (preview and recording match), Scan > Video > Back returns to the scan camera (round Back and the shared Back list). Not checked on a real phone.
+
 ## 9 Dec 2026: tutorial updates paused by the owner until the app is finished
 
 - **Owner's decision:** the tutorial (`tutorial-steps.js`, its recorded voice) is not updated with each release until the app is finished. A change that would have needed a new or changed step gets a `NO_TUTORIAL` reason where a test asks for one. The rule "the tutorial stays current" (AGENTS.md) is on hold until he lifts this.

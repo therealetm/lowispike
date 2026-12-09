@@ -372,6 +372,9 @@
         });
         PG.key = e => { if (e.key === 'Escape' && PG && PG.el === el) { e.preventDefault(); e.stopImmediatePropagation(); back(); } };
         D.addEventListener('keydown', PG.key, true);
+        /* the app's shared Back list (back-stack.js): the phone's Back or the round Back take one step here, like this page's own Back */
+        const BS = () => W.LowiBackStack, stack = () => { const S = BS(); if (S && S.push && PG && PG.el === el) S.push('ccam', () => { back(); stack(); }, { label: T('Camera', 'Kamera', 'Cámara') }); };
+        PG.stack = stack; stack();
         PG.vis = () => { if (D.hidden && PG && PG.el === el) { recStop(); stopCam(); } else if (!D.hidden && PG && !PG.stream && !el.classList.contains('ccam-reviewing')) cam(); };
         D.addEventListener('visibilitychange', PG.vis);
         /* removed by someone else (the Studio's phone Back takes the page away): camera, microphone and her go with it */
@@ -386,6 +389,7 @@
         clearInterval(p.clk); try { if (p.rec) p.rec.stop(); } catch (e) { } if (p.sr) { try { p.sr.onend = null; p.sr.abort(); } catch (e) { } p.sr = null; }
         if (p.stream) p.stream.getTracks().forEach(k => k.stop()); if (p.mic) p.mic.getTracks().forEach(k => k.stop()); if (p.sess) { p.sess = false; try { W.LowiMicSession.end(); } catch (e) { } }
         if (p.H) p.H.detach(); if (p.url) URL.revokeObjectURL(p.url);
+        try { const S = W.LowiBackStack; if (S && S.drop) S.drop('ccam'); } catch (e) { }
         D.removeEventListener('keydown', p.key, true); D.removeEventListener('visibilitychange', p.vis); try { p.mo.disconnect(); } catch (e) { }
         try { D.documentElement.classList.remove('ccam-open'); } catch (e) { }
         if (!gone) p.el.remove();

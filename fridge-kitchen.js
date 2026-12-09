@@ -809,11 +809,12 @@
             h = head(shopName(flow.shop), 'prods') + '<div class="kg-pbig">' + photo2(p.img ? big(p.img) : '', { k: flow.k, name: p.name, shop: shopName(flow.shop) }) + '</div>' +
                 '<b class="kg-pname">' + esc(p.name) + '</b><p class="kg-psub">' + esc([p.brand, p.size].filter(Boolean).join(' · ')) + '</p>' + (r ? '<span class="kg-verdict kg-v-' + r + '">' + esc(t(r)) + '</span>' : '') +
                 (p.c != null || p.p != null ? '<div class="kg-nut"><small>' + esc(t('per100')) + '</small>' + [['carbs', p.c], ['sugar', p.s], ['protein', p.p], ['fatS', p.fat], ['kcalS', p.kcal, 'kcal']].map(x => '<div><span>' + esc(t(x[0])) + '</span><b>' + esc(nut(x[1], x[2])) + '</b></div>').join('') + '</div>' : '') +
-                '<button type="button" class="kg-btn kg-wide" data-kg="psh">↗ ' + esc(t('shareS')) + '</button>' +
+                /* 9 Dec 2026: how many and Into my basket come before Share, so on a small phone (320x568) they are on screen without scrolling */
                 (flow.mode === 'link' ? '<button type="button" class="kg-btn kg-pri kg-wide" data-kg="plink">' + esc(t('thisMine')) + '</button>' :
                     '<div class="kg-buy"><label><span>' + esc(t('price')) + '</span><input class="kg-price" type="text" inputmode="decimal" placeholder="' + (li() ? '0,00' : '0.00') + '" value="' + esc(flow.price ? String(flow.price.toFixed(2)).replace('.', li() ? ',' : '.') : '') + '"></label>' +
                     '<div class="kg-qty"><span>' + esc(t('howMany')) + '</span><button type="button" data-kg="qm" aria-label="−">−</button><b>' + flow.n + '</b><button type="button" data-kg="qp" aria-label="+">+</button></div></div>' +
-                    '<button type="button" class="kg-btn kg-pri kg-wide" data-kg="pbuy">🧺 ' + esc(t('intoBasket')) + '</button>');
+                    '<button type="button" class="kg-btn kg-pri kg-wide" data-kg="pbuy">🧺 ' + esc(t('intoBasket')) + '</button>') +
+                '<button type="button" class="kg-btn kg-wide" data-kg="psh">↗ ' + esc(t('shareS')) + '</button>';
         } else if (kind === 'item') {
             /* a food from the fridge or the pantry: the real product */
             const it = find(flow.zone, flow.id); if (!it) { shut(); return; }
@@ -979,12 +980,13 @@
     const FAWK = { beef: 'mince', chicken: 'chicken', fish: 'fish', eggs: 'eggs', quark: 'quark', yogurt: 'yogurt', gouda: 'cheese', mozz: 'cheese', cauli: 'cauliflower', broc: 'broccoli', straw: 'strawberry', cabbage: 'lettuce', iceberg: 'lettuce', cucumber: 'cucumber', tomato: 'tomato', pepper: 'pepper', onion: 'onion', garlic: 'garlic', kohlrabi: '', lemon: 'lemon', passata: 'tomato', paste: 'tomato', almond: 'almonds', cocoa: '', oil: 'oil', mustard: 'salt', vinegar: '', paprika: 'salt', oregano: 'salt', cumin: 'salt', cinnamon: 'salt', salt: 'salt' };
     function fawRecipes() {
         const F = W.FAW, T = W.FAW_TX; if (!F || !T || !F.RECIPES || !T.REC) return [];
-        const lg = li() === 1 ? 'de' : 'en';
+        const lg = li() === 1 ? 'de' : li() === 2 ? 'es' : 'en';   /* 9 Dec 2026: Spanish names and steps (faw-core.js REC.es, ITEMS.es) */
         return Object.keys(F.RECIPES).map(id => { const r = F.RECIPES[id], tx = (T.REC[id] || {})[lg] || (T.REC[id] || {}).en; if (!tx) return null;
-            const nm = it => (F.ITEMS[it] || {})[lg] || it;
+            const nm = it => (F.ITEMS[it] || {})[lg] || (F.ITEMS[it] || {}).en || it;
             return { id: 'faw:' + id, n: tx.name, e: '', r: 'ja', faw: true, icon: T.ICONS[r.icon] || '', slot: r.slot,
                 ing: r.ing.filter(e => e[0] !== 'salt' || true).map(e => ({ n: nm(e[0]), g: '', k: FAWK[e[0]] || '' })),
-                prep: [], make: (tx.steps || []).map(st2 => String(st2).replace(/\{(\w+)\}/g, (m, x) => F.ITEMS[x] ? nm(x) : '')) }; }).filter(Boolean);
+                /* {oil*0.5} (half the oil) names the oil too; {pieces}, {trays}, {leftover} are week-plan amounts the Kitchen leaves out */
+                prep: [], make: (tx.steps || []).map(st2 => String(st2).replace(/\{(\w+)(?:\*[\d.]+)?\}/g, (m, x) => F.ITEMS[x] ? nm(x) : '').replace(/\s*\(\s*\)/g, '').replace(/\s{2,}/g, ' ').trim()).filter(Boolean) }; }).filter(Boolean);
     }
     function recipes() { let a = []; try { a = typeof W.LowiAllRecipes === 'function' ? W.LowiAllRecipes() : []; } catch (e) { a = []; } return fawRecipes().concat(a); }
     function photo(id) { try { /* global FOOD_IMG from index.html */ return (typeof FOOD_IMG !== 'undefined' && FOOD_IMG[id]) || ''; } catch (e) { return ''; } }

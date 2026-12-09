@@ -256,6 +256,20 @@ const ITEMS = {
   cinnamon: { basic: 1, price: 0.79, show: 'tsp', de: 'Zimt', en: 'Cinnamon', nm: { de: ['Zimt'], en: ['cinnamon'] } },
   salt:     { basic: 1, price: 1.24, show: 'none', de: 'Salz & Pfeffer', en: 'Salt & pepper', nm: { de: ['Salz & Pfeffer'], en: ['salt & pepper'] } },
 };
+/* 9 Dec 2026: Spanish names (the Kitchen and its recipes speak Spanish; this page itself stays German / English). [name, [one, many]] */
+const ITEMS_ES = {
+  beef: ['Carne picada de ternera', ['carne picada']], chicken: ['Pechuga de pollo', ['pollo']], fish: ['Filete de panga, congelado', ['pescado']],
+  eggs: ['Huevos', ['huevo', 'huevos']], quark: ['Queso quark desnatado', ['quark']], yogurt: ['Yogur estilo griego', ['yogur']],
+  gouda: ['Gouda rallado', ['queso']], mozz: ['Mozzarella', ['mozzarella']], cauli: ['Coliflor, congelada', ['coliflor']],
+  broc: ['Brócoli, congelado', ['brócoli']], straw: ['Fresas, congeladas', ['fresas']], cabbage: ['Repollo blanco', ['repollo']],
+  iceberg: ['Lechuga iceberg', ['hoja de lechuga', 'hojas de lechuga']], cucumber: ['Pepino', ['pepino', 'pepinos']],
+  tomato: ['Tomates', ['tomate', 'tomates']], pepper: ['Pimientos', ['pimiento', 'pimientos']], onion: ['Cebollas', ['cebolla', 'cebollas']],
+  garlic: ['Ajo', ['diente de ajo', 'dientes de ajo']], kohlrabi: ['Colinabo', ['colinabo', 'colinabos']], lemon: ['Limones', ['limón', 'limones']],
+  passata: ['Tomate triturado', ['tomate triturado']], paste: ['Concentrado de tomate', ['concentrado de tomate']], almond: ['Almendra molida', ['almendra molida']],
+  cocoa: ['Cacao sin azúcar', ['cacao']], oil: ['Aceite (de colza o de oliva)', ['aceite']], mustard: ['Mostaza', ['mostaza']], vinegar: ['Vinagre', ['vinagre']],
+  paprika: ['Pimentón', ['pimentón']], oregano: ['Orégano', ['orégano']], cumin: ['Comino', ['comino']], cinnamon: ['Canela', ['canela']], salt: ['Sal y pimienta', ['sal y pimienta']]
+};
+Object.keys(ITEMS_ES).forEach(k => { const I = ITEMS[k]; if (!I) return; I.es = ITEMS_ES[k][0]; if (I.nm) I.nm.es = ITEMS_ES[k][1]; });
 const AISLES = ['veg', 'dairy', 'meat', 'frozen', 'shelf'];
 const KID = 0.7;   /* a child eats about 70 % of an adult portion */
 
@@ -489,6 +503,22 @@ const REC = {
       steps: ['Slice {cucumber} thin and pat dry with paper towel.', 'Toss with {oil} and salt.', 'Dip: stir {yogurt}, {quark}, {garlic} (pressed) and salt.'] },
   },
 };
+/* 9 Dec 2026: Spanish name and steps for the Kitchen (fridge-kitchen.js shows these recipes in the user's language) */
+const REC_ES = {
+  pancakes: { name: 'Tortitas de fresa', steps: ['Deja descongelar {straw} y aplástalas con un tenedor.', 'Mezcla {eggs}, {quark}, {almond} y {cinnamon} hasta tener una masa.', 'Calienta {oil} en una sartén. Haz montoncitos pequeños ({pieces}). 2 min por cada lado.', 'Pon {yogurt} y las fresas encima. Listo.'] },
+  froyo: { name: 'Yogur helado de fresa', steps: ['Pon {straw} directamente del congelador en un bol.', 'Añade {quark} y {yogurt}. Aplasta con un tenedor y remueve hasta que quede cremoso. Sigue helado.', 'Espolvorea {almond} y {cinnamon} por encima. Cómelo enseguida.'] },
+  eggpizza: { name: 'Revuelto pizza', steps: ['Pica {tomato} y {pepper}.', 'Calienta {oil} en una sartén. Fríe la verdura 2 min.', 'Bate {eggs} y viértelos encima. Remueve hasta que cuajen.', 'Añade {gouda} y {oregano}. {salt}. Listo.'] },
+  maccheese: { name: 'Macarrones con queso de coliflor', steps: ['Horno a 200 °C. Cuece {cauli} 8 min en agua con sal y escúrrela bien.', 'Mezcla {quark}, {eggs}, {yogurt}, {mustard} y {garlic} (prensado). {salt}.', 'Incorpora la coliflor y ponlo todo en una fuente de horno.', 'Cubre con {gouda} y {almond}. Hornea 20 min hasta que se dore.', '{leftover}'] },
+  burger: { name: 'Bowl estilo burger con huevo frito', steps: ['Corta {cabbage} muy fino. Mézclalo con {vinegar}, {oil*0.5} y sal. Es la base.', 'Pica {cucumber}, {tomato} y {onion}. Ponlos sobre el repollo en los boles.', 'Salsa especial: mezcla {yogurt}, {paste}, {mustard} y {paprika}.', 'Fríe {beef} 6 min hasta que quede suelta. {salt}. Añade {gouda} y deja que se funda.', 'Calienta {oil*0.5} en una sartén y fríe {eggs} a la plancha. Ponlo todo sobre la base, la salsa encima.', '{leftover}'] },
+  pizza: { name: 'Pizza en bandeja', steps: ['Horno a 200 °C. Mezcla {quark}, {eggs}, {almond}, {gouda} y {oregano}. {salt}.', 'Cubre {trays} con papel de horno y úntalo con {oil}. Extiende la masa de 1 cm. Hornea 15 min.', 'Pica {pepper} y {onion}.', 'Unta {passata} sobre la base. Añade pimiento, cebolla y {mozz}. Hornea 10 min más.', '{leftover}'] },
+  nuggets: { name: 'Nuggets crujientes con kétchup', steps: ['Horno a 200 °C. Corta {chicken} en trozos (unos 3 cm).', 'Rebozado: mezcla {almond}, {gouda}, {paprika} y sal. Bate {eggs} en un plato.', 'Pasa los trozos por el huevo y luego por el rebozado. Ponlos en una bandeja ({pieces}).', 'Mezcla {broc} con {oil} y añádelo a la bandeja. Hornea todo 20 min.', 'Kétchup: cuece {passata}, {paste} y {vinegar} 5 min a fuego lento. Salsa: {yogurt} con sal.', '{leftover}'] },
+  doener: { name: 'Caja de kebab', steps: ['Corta {chicken} en tiras finas. Mézclalo con {paprika}, {cumin}, {oregano}, {oil} y sal.', 'Fríelo en una sartén muy caliente 8 min hasta que esté hecho y dorado.', 'Corta {cabbage} fino y amásalo con {lemon} y sal. Pica {tomato}, {cucumber} y {onion}.', 'Salsa de ajo: mezcla {yogurt}, {quark}, {garlic} (prensado) y sal.', 'Llena las cajas: ensalada de repollo, verdura, carne y la salsa encima.', '{leftover}'] },
+  taco: { name: 'Tacos de lechuga', steps: ['Pica {onion} y {pepper}. Deja descongelar un poco {cauli} y pícala muy fina.', 'Dora {beef} con {oil} 5 min. Añade la cebolla, el pimiento y la coliflor.', 'Añade {passata}, {paprika}, {cumin}, {garlic} (prensado) y sal. Cuece 10 min hasta que espese.', 'Fresco: corta {tomato} en dados y mézclalo con {lemon} y sal. Lava {iceberg}.', 'Rellena las hojas de lechuga. Pon encima {gouda}, los tomates y {yogurt}.', '{leftover}'] },
+  fish: { name: 'Fish and chips', steps: ['Horno a 220 °C. Pela {kohlrabi} y córtalo en bastones. Mézclalo con {oil*0.5}, {paprika} y sal.', 'Ponlo en una bandeja y hornea 25 min. Dale la vuelta una vez.', 'Seca {fish}. Bate {eggs} y mezcla {almond} con sal. Pasa el pescado por el huevo y luego por la almendra.', 'Pon el pescado en otra bandeja con {oil*0.5}. Hornéalo los últimos 12 min.', 'Salsa: mezcla {yogurt}, {cucumber} (bien picado), {mustard} y {lemon}.'] },
+  pudding: { name: 'Pudin de chocolate', steps: ['Deja descongelar {straw} y aplástalas con un tenedor.', 'Mezcla {quark}, {yogurt}, {cocoa} y {cinnamon} hasta que quede liso.', 'Incorpora las fresas. Cómelo frío.'] },
+  chips: { name: 'Chips de pepino con salsa', steps: ['Corta {cucumber} en rodajas finas y sécalo con papel de cocina.', 'Mézclalo con {oil} y sal.', 'Salsa: mezcla {yogurt}, {quark}, {garlic} (prensado) y sal.'] }
+};
+Object.keys(REC_ES).forEach(k => { if (REC[k]) REC[k].es = REC_ES[k]; });
 /* extra leftover tips per recipe */
 const LEFT_TIP = {
   de: { _: 'Die Hälfte in Dosen in den Kühlschrank. Das ist morgen dein Mittagessen.', burger: ' Salat und Soße extra lagern.', taco: ' Nur die Füllung in die Dose, Salatblätter morgen frisch.', doener: ' Soße extra lagern.' },

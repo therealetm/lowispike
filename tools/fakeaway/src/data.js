@@ -65,6 +65,20 @@ const ITEMS = {
   cinnamon: { basic: 1, price: 0.79, show: 'tsp', de: 'Zimt', en: 'Cinnamon', nm: { de: ['Zimt'], en: ['cinnamon'] } },
   salt:     { basic: 1, price: 1.24, show: 'none', de: 'Salz & Pfeffer', en: 'Salt & pepper', nm: { de: ['Salz & Pfeffer'], en: ['salt & pepper'] } },
 };
+/* 9 Dec 2026: Spanish names (the Kitchen and its recipes speak Spanish; this page itself stays German / English). [name, [one, many]] */
+const ITEMS_ES = {
+  beef: ['Carne picada de ternera', ['carne picada']], chicken: ['Pechuga de pollo', ['pollo']], fish: ['Filete de panga, congelado', ['pescado']],
+  eggs: ['Huevos', ['huevo', 'huevos']], quark: ['Queso quark desnatado', ['quark']], yogurt: ['Yogur estilo griego', ['yogur']],
+  gouda: ['Gouda rallado', ['queso']], mozz: ['Mozzarella', ['mozzarella']], cauli: ['Coliflor, congelada', ['coliflor']],
+  broc: ['Brócoli, congelado', ['brócoli']], straw: ['Fresas, congeladas', ['fresas']], cabbage: ['Repollo blanco', ['repollo']],
+  iceberg: ['Lechuga iceberg', ['hoja de lechuga', 'hojas de lechuga']], cucumber: ['Pepino', ['pepino', 'pepinos']],
+  tomato: ['Tomates', ['tomate', 'tomates']], pepper: ['Pimientos', ['pimiento', 'pimientos']], onion: ['Cebollas', ['cebolla', 'cebollas']],
+  garlic: ['Ajo', ['diente de ajo', 'dientes de ajo']], kohlrabi: ['Colinabo', ['colinabo', 'colinabos']], lemon: ['Limones', ['limón', 'limones']],
+  passata: ['Tomate triturado', ['tomate triturado']], paste: ['Concentrado de tomate', ['concentrado de tomate']], almond: ['Almendra molida', ['almendra molida']],
+  cocoa: ['Cacao sin azúcar', ['cacao']], oil: ['Aceite (de colza o de oliva)', ['aceite']], mustard: ['Mostaza', ['mostaza']], vinegar: ['Vinagre', ['vinagre']],
+  paprika: ['Pimentón', ['pimentón']], oregano: ['Orégano', ['orégano']], cumin: ['Comino', ['comino']], cinnamon: ['Canela', ['canela']], salt: ['Sal y pimienta', ['sal y pimienta']]
+};
+Object.keys(ITEMS_ES).forEach(k => { const I = ITEMS[k]; if (!I) return; I.es = ITEMS_ES[k][0]; if (I.nm) I.nm.es = ITEMS_ES[k][1]; });
 const AISLES = ['veg', 'dairy', 'meat', 'frozen', 'shelf'];
 const KID = 0.7;   /* a child eats about 70 % of an adult portion */
 

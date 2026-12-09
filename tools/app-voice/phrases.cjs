@@ -70,6 +70,20 @@ function harvest(newsOnly) {
     /* ---- evening catch-up (evening-catchup-core.js SAY, MAYA-HANDOFF 0.39): what the companion says through the bubble checklist ---- */
     const EC = require(path.join(ROOT, 'evening-catchup-core.js'));
     for (const l of LANGS) (EC.SAY[l] || []).forEach(s => add('evening-catchup', l, s));
+    /* ---- Start my day (coach.js, 9 Dec 2026): the lines the coach says during the checks (every say(t('key')) and the counted
+       numbers), en de es. Spanish "Empezar" etc. had no clip because the coach was never harvested. ---- */
+    {
+        const co = fs.readFileSync(path.join(ROOT, 'coach.js'), 'utf8');
+        const q = "'((?:[^'\\\\]|\\\\.)*)'";
+        for (const m of co.matchAll(/say\(t\('(\w+)'\)/g)) {
+            const row = new RegExp('\\b' + m[1] + ': \\[' + q + ', ' + q + ', ' + q + '\\]').exec(co);
+            if (!row) throw new Error('app-voice phrases: coach.js key ' + m[1] + ' has no [en, de, es] row');
+            LANGS.forEach((l, i) => add('coach', l, row[i + 1].replace(/\\'/g, "'")));
+        }
+        const nm = /const NUM = (\[\[[^\n]*\]\]);/.exec(co);
+        if (!nm) throw new Error('app-voice phrases: coach.js NUM not found');
+        JSON.parse(nm[1].replace(/'/g, '"')).forEach((list, i) => list.forEach(w => add('coach', LANGS[i], w)));
+    }
 
     /* ---- scan-ball guide ---- */
     const g1 = html.indexOf('id="g1js"');

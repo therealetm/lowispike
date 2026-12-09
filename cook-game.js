@@ -98,6 +98,17 @@
         oil: ['#f3cf5a', .32], butter: ['#f5d98a', .75], milk: ['#f7f5ee', .95], cream: ['#fbf6e8', .95], yogurt: ['#f6f3ec', 1], quark: ['#f4efe4', 1], cottage: ['#f2ede2', 1],
         creamcheese: ['#f7f2e6', 1], honey: ['#d99a2b', .85], juice: ['#f5a623', .85], water: ['#bfe3f7', .35], coffee: ['#5a3a22', .92], tea: ['#b5793a', .7], cola: ['#3b1d12', .9]
     };
+    /* the colour of a liquid or a soft food, by its kind and then its name (passata is red, vinegar pale) */
+    function liqOf(k, name) {
+        const n = String(name || '').toLowerCase();
+        if (/passata|tomat|ketchup|sauce|soße|salsa|paste|mark/.test(n)) return ['#c8321f', .95];
+        if (/vinegar|essig|vinagre/.test(n)) return ['#e8d9a8', .4];
+        if (/soy|soja/.test(n)) return ['#3a2414', .85];
+        if (/pesto/.test(n)) return ['#5a8a2a', .95];
+        if (/mustard|senf|mostaza/.test(n)) return ['#d9a520', .95];
+        if (/broth|brühe|caldo|stock/.test(n)) return ['#d6a14a', .6];
+        return LIQ[k] || ['#f4efe4', .95];
+    }
     const SPOONY = /^(quark|cottage|creamcheese|yogurt|butter|cream)$/;
     /* the colour of a spice by its name */
     function spiceCol(name) {
@@ -348,7 +359,7 @@
             const g = this.ing(ii), kind = /^(ice|eis|eiswürfel|hielo)\b/i.test(g.name || '') ? 'ice' : g.k === 'eggs' ? 'crack' : g.act === 'add' && !/^(mince|beef|chicken|turkey|pork|fish|salmon|shrimp|tofu)$/.test(g.k || '') ? addKind(g.k, g.name) : 'piece';
             setTimeout(() => {
                 if (this.dead) return;
-                if (kind === 'pour' || kind === 'spoon') this.addBit({ kind: kind === 'pour' ? 'pool' : 'dollop', k: g.k, x: R(-30, 30), y: R(-20, 20), r: 0, rT: kind === 'pour' ? (this.pl.vessel === 'pan' ? 34 : 52) : 20, col: (LIQ[g.k] || ['#f4efe4', 1])[0], a: (LIQ[g.k] || ['', .9])[1], z: 140, vz: 0 });
+                if (kind === 'pour' || kind === 'spoon') this.addBit({ kind: kind === 'pour' ? 'pool' : 'dollop', k: g.k, x: R(-30, 30), y: R(-20, 20), r: 0, rT: kind === 'pour' ? (this.pl.vessel === 'pan' ? 34 : 52) : 20, col: liqOf(g.k, g.name)[0], a: liqOf(g.k, g.name)[1], z: 140, vz: 0 });
                 else if (kind === 'sprinkle') this.sprinkleBurst(g, 14);
                 else if (kind === 'ice') for (let q = 0; q < 4; q++) this.addBit({ kind: 'ice', x: R(-40, 40), y: R(-30, 30), z: R(120, 180), sz: R(20, 26) });
                 else if (kind === 'crack') this.addBit({ kind: 'egg', x: R(-30, 30), y: R(-20, 20), z: 150, r: 6, rT: 40 });
@@ -391,7 +402,7 @@
             return;
         }
         if (s.t === 'spoon' && a === 'tap') {
-            if (this.st.dollops >= 4) return; this.st.dollops++; this.st.scoop = this.t; const g = this.ing(s.i[0]); const L = LIQ[g.k] || ['#f4efe4', 1];
+            if (this.st.dollops >= 4) return; this.st.dollops++; this.st.scoop = this.t; const g = this.ing(s.i[0]); const L = liqOf(g.k, g.name);
             setTimeout(() => { if (!this.dead) this.addBit({ kind: 'dollop', k: g.k, x: R(-45, 45), y: R(-30, 30), z: 120, r: 4, rT: this.pl.vessel === 'pan' ? R(18, 22) : R(30, 36), col: L[0], a: L[1] }); }, 180);
             this.sfx.play('scrape');
             if (this.st.dollops >= 4) setTimeout(() => !this.dead && this.next(), 750);
@@ -467,17 +478,18 @@
         /* the food lands on the plate one piece after another, arranged in a mound, then herbs and the beauty shot */
         if (this.pl.vessel === 'glass') { setTimeout(() => { if (this.dead) return; this.sfx.play('clink'); for (let i = 0; i < 3; i++) this.bits.push({ kind: 'leaf', x: R(-20, 20), y: R(-16, 16), z: R(60, 100), vz: 0, rot: R(0, TAU), vr: R(-4, 4), sq: 0, sz: R(6, 9), born: this.t, quiet: true }); }, 500); setTimeout(() => { if (this.dead) return; this.doneAll = true; this.beautyT = this.t; this.sfx.play('tada'); buzz(25); if (this.onStep) this.onStep(); if (this.onDone) this.onDone(); }, 1300); return; }
         const src = this.bits.filter(b => !(b.kind === 'pool' && /^(oil|water|butter)$/.test(b.k || ''))).slice().sort((a, b) => (a.kind === 'pool' ? -1 : 0) - (b.kind === 'pool' ? -1 : 0)); this.bits = [];
+        { let gr = 0; for (let i = src.length - 1; i >= 0; i--) if (src[i].kind === 'grain' && ++gr > 36) src.splice(i, 1); }
         const soft = src.filter(b => b.kind === 'pool' || b.kind === 'dollop');
         if (soft.length) { const b0 = soft[soft.length - 1]; let c = b0.col || '#f4efe4'; if (this.mixT && this.mixCol) c = mixHex(c, this.mixCol, this.mixT * .55); src.splice(0, src.length, { kind: 'pool', k: b0.k, col: c, a: 1, rT: 66, r: 66, born: this.t, sz: 60 }, ...src.filter(b => soft.indexOf(b) < 0).map(b => Object.assign(b, { sz: (b.sz || 30) * (b.kind === 'grain' ? 1 : 1.35) }))); }
         else src.forEach(b => { if (b.kind !== 'grain') b.sz = (b.sz || 30) * 1.35; });
         let n = 0; const solids = src.filter(b => b.kind !== 'pool' && b.kind !== 'grain' && b.kind !== 'dollop').length;
         src.forEach((b, j) => {
             const k = b.kind === 'pool' || b.kind === 'dollop' ? 0 : n++, ang = k * 2.4, rad = b.kind === 'pool' ? 0 : b.kind === 'grain' ? R(0, 60) : Math.sqrt(k / Math.max(1, solids)) * 62;
-            const nb = Object.assign({}, b, { x: Math.cos(ang) * rad + (b.kind === 'pool' ? R(-10, 10) : 0), y: Math.sin(ang) * rad * .8, z: 160 + j * 6, vz: 0, born: this.t });
+            const nb = Object.assign({}, b, { x: Math.cos(ang) * rad + (b.kind === 'pool' ? R(-10, 10) : 0), y: Math.sin(ang) * rad * .8, z: 160 + Math.min(j, 30) * 4, vz: 0, born: this.t, landed: b.kind === 'grain' ? 1 : 0 });
             if (b.kind === 'pool') nb.r = nb.rT = Math.min(70, (b.rT || 50) * .9);
-            setTimeout(() => { if (this.dead) return; this.plateBits.push(nb); }, 120 + j * 40);
+            setTimeout(() => { if (this.dead) return; this.plateBits.push(nb); }, b.kind === 'grain' ? R(200, 700) : 120 + Math.min(k, 24) * 35);
         });
-        const garnishT = 260 + src.length * 40;
+        const garnishT = 300 + Math.min(n, 24) * 35;
         setTimeout(() => { if (this.dead) return; this.sfx.play('grain'); for (let i = 0; i < 9; i++) this.plateBits.push({ kind: 'leaf', x: R(-55, 55), y: R(-38, 38), z: R(80, 150), vz: 0, rot: R(0, TAU), vr: R(-4, 4), sq: 0, sz: R(5, 8), born: this.t }); }, garnishT + 200);
         setTimeout(() => { if (this.dead) return; this.sfx.play('clink'); this.doneAll = true; this.beautyT = this.t; this.sfx.play('tada'); buzz(25); if (this.onStep) this.onStep(); if (this.onDone) this.onDone(); }, garnishT + 700);
     };
@@ -505,8 +517,8 @@
                 st.prog = Math.min(1, st.prog + dt / (this.film ? .9 : 1.4)); this.idle = 0;
                 const g = this.ing(s.i[0]);
                 if (s.t === 'pour') {
-                    let pool = this.bits.find(b => b.kind === 'pool' && b.k === g.k); const L = LIQ[g.k] || ['#f4efe4', .9];
-                    if (!pool) { pool = { kind: 'pool', k: g.k, x: 0, y: 0, z: 0, r: 4, rT: 4, col: g.k === 'oil' || g.k === 'butter' ? L[0] : L[0], a: L[1] }; this.addBit(pool); if (this.hot()) this.sfx.play('hiss', .5); }
+                    let pool = this.bits.find(b => b.kind === 'pool' && b.k === g.k && b.n === g.name); const L = liqOf(g.k, g.name);
+                    if (!pool) { pool = { kind: 'pool', k: g.k, n: g.name, x: 0, y: 0, z: 0, r: 4, rT: 4, col: g.k === 'oil' || g.k === 'butter' ? L[0] : L[0], a: L[1] }; this.addBit(pool); if (this.hot()) this.sfx.play('hiss', .5); }
                     pool.rT = 10 + st.prog * (this.pl.vessel === 'glass' ? 50 : g.k === 'oil' || g.k === 'butter' ? 58 : this.pl.vessel === 'pan' ? 40 : 74);
                     if (Math.random() < dt * 20) this.part('drop', R(-8, 8), R(-6, 6), { vx: R(-40, 40), vy: R(-70, -20), life: .35, col: L[0], r: 2, g: 300 });
                 } else {
@@ -610,7 +622,7 @@
         }
         if (b.kind === 'dollop') {
             const r = b.r || 4; let c = b.col || '#f6f3ec'; if (this.mixT && this.pl.vessel !== 'pan') c = mixHex(c, this.mixCol || c, this.mixT * .55);
-            g.save(); g.translate(x, y); g.scale(1 + q * .35, 1 - q * .3); g.fillStyle = c; g.beginPath(); for (let i = 0; i <= 10; i++) { const an = i / 10 * TAU; const rr2 = r * (1 + Math.sin(an * 4 + b.born * 5) * .08); g.lineTo(Math.cos(an) * rr2, Math.sin(an) * rr2 * .8); } g.fill();
+            g.save(); g.translate(x, y); g.scale(1 + q * .35, 1 - q * .3); g.fillStyle = c; g.beginPath(); for (let i = 0; i <= 10; i++) { const an = i / 10 * TAU; const rr2 = r * (1 + Math.sin(an * 4 + b.born * 5) * .08); g.lineTo(Math.cos(an) * rr2, Math.sin(an) * rr2 * .8); } g.fill(); g.strokeStyle = 'rgba(60,40,20,.16)'; g.lineWidth = 1.5; g.stroke();
             g.fillStyle = 'rgba(255,255,255,.55)'; ell(g, -r * .3, -r * .35, r * .35, r * .18); g.fill(); g.fillStyle = 'rgba(0,0,0,.06)'; ell(g, r * .15, r * .3, r * .6, r * .2); g.fill(); g.restore(); return;
         }
         if (b.kind === 'egg') {
@@ -720,7 +732,7 @@
         } else if (v === 'tray') {
             const tw = rx * 2.1, th = ry * 2.1; g.fillStyle = 'rgba(0,0,0,.35)'; rr(g, -tw / 2 + 6, -th / 2 + 10, tw, th, 16); g.fill();
             g.fillStyle = '#2d2f35'; rr(g, -tw / 2, -th / 2, tw, th, 16); g.fill(); g.fillStyle = '#3c3f46'; rr(g, -tw / 2 + 8, -th / 2 + 8, tw - 16, th - 16, 10); g.fill();
-            g.fillStyle = mixHex('#f3ead6', '#d9b98a', cook * .6); rr(g, -tw / 2 + 16, -th / 2 + 14, tw - 32, th - 28, 4); g.fill();
+            g.fillStyle = mixHex('#dcc8a2', '#b98a52', cook * .6); rr(g, -tw / 2 + 16, -th / 2 + 14, tw - 32, th - 28, 4); g.fill();
             g.strokeStyle = 'rgba(0,0,0,.08)'; g.lineWidth = 1; for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(-tw / 2 + 20 + i * 50, -th / 2 + 16); g.lineTo(-tw / 2 + 40 + i * 50, th / 2 - 16); g.stroke(); }
         } else if (v === 'glass') {
             g.fillStyle = 'rgba(255,255,255,.08)'; ell(g, 0, 0, rx + 6, ry + 6); g.fill(); g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 3; ell(g, 0, 0, rx + 6, ry + 6); g.stroke();
@@ -754,7 +766,7 @@
             g.save(); g.translate(px, py); g.rotate(ang); shadow(g, 0, 40, 40, 10, .25);
             if (im && im.ready) g.drawImage(im.raw, -48, -48, 96, 96); g.restore();
             if (s.t === 'pour' && st.hold && tilt > .5) {
-                const L = LIQ[gg.k] || ['#f4efe4', .9], sx = px - 44, sy = py - 10; g.strokeStyle = hexA(L[0], Math.min(1, L[1] + .15)); g.lineCap = 'round'; g.lineWidth = gg.k === 'oil' ? 5 : 8;
+                const L = liqOf(gg.k, gg.name), sx = px - 44, sy = py - 10; g.strokeStyle = hexA(L[0], Math.min(1, L[1] + .15)); g.lineCap = 'round'; g.lineWidth = gg.k === 'oil' ? 5 : 8;
                 g.beginPath(); g.moveTo(sx, sy); for (let y = sy; y < 40; y += 8) g.lineTo(sx + (y - sy) * -.55 + Math.sin(this.t * 30 + y * .2) * 1.5, y); g.stroke();
                 g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(sx - 2, sy); g.lineTo(sx - 2 + (40 - sy) * -.55, 40); g.stroke();
             }
@@ -763,7 +775,7 @@
         if (s.t === 'spoon') {
             const gg = this.ing(s.i[0]), im = gg.pk || gg.img; g.save(); g.translate(96, -150); shadow(g, 0, 44, 46, 12, .3); if (im && im.ready) g.drawImage(im.raw, -50, -50, 100, 100); g.restore();
             const k = st.scoop ? clamp((this.t - st.scoop) / .35, 0, 1) : 1, sx = 96 - k * 96, sy = -150 + Math.sin(k * Math.PI) * -30 + k * 120;
-            drawSpoon(g, sx + 18, sy - 6, -.7, st.scoop && k < 1 ? (LIQ[gg.k] || ['#f4efe4'])[0] : null);
+            drawSpoon(g, sx + 18, sy - 6, -.7, st.scoop && k < 1 ? liqOf(gg.k, gg.name)[0] : null);
         }
         if (s.t === 'crack' && !(st.open && this.t - st.open > .7)) {
             const e = st.egg, op = st.open ? clamp((this.t - st.open) / .4, 0, 1) : 0, sh = this.shake > 0 ? Math.sin(this.t * 80) * 3 : 0;
@@ -1008,7 +1020,7 @@
         const tg = g.createLinearGradient(0, 0, 0, 120); tg.addColorStop(0, 'rgba(0,0,0,.55)'); tg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = tg; g.fillRect(0, 0, SW, 120);
         g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'top'; g.font = '800 25px -apple-system, "SF Pro Display", system-ui, sans-serif'; g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 8;
         const lines = wrapT(g, spec.title, 320).slice(0, 2); lines.forEach((l, i) => g.fillText(l, SW / 2, 26 + i * 30));
-        const s = F.step(); const cap = F.doneAll ? w('perfect') : s ? F.say() : '';
+        const s = F.step(); const cap = F.doneAll ? w('perfect') : s ? (F.sub() || F.btn().replace(/^\S+\s/, '')) : '';
         if (cap) { g.font = '700 17px -apple-system, system-ui, sans-serif'; const tw = g.measureText(cap).width + 32; g.shadowBlur = 0; g.fillStyle = 'rgba(0,0,0,.45)'; rr(g, SW / 2 - tw / 2, 640 - 92, tw, 36, 18); g.fill(); g.fillStyle = '#fff'; g.fillText(cap, SW / 2, 640 - 83); }
         g.shadowBlur = 0; g.font = '700 12px -apple-system, system-ui, sans-serif'; g.fillStyle = 'rgba(255,255,255,.75)'; g.textAlign = 'right'; g.fillText('LOWiSPIKE', SW - 14, 640 - 28);
         g.restore();

@@ -118,7 +118,7 @@ test('the hand: the first place it is held is its middle; moved it steers, pushe
     const s = C.create({ mode: 'hand' }); run(s, H(0.3), 1); assert.strictEqual(s.out().x, 0, 'wherever it is first held');
     assert.ok(run(s, H(0.2), 1).x > 0.9, 'a hand\'s width to the right'); assert.ok(run(s, H(0.36), 1).x < -0.3); assert.strictEqual(run(s, H(0.305), 1).x, 0);
     assert.strictEqual(run(s, H(0.3, 1.25), 0.5).go, true, 'pushed towards the camera it looks bigger'); assert.strictEqual(run(s, H(0.3, 1.02), 0.3).go, false);
-    run(s, H(0.2), 1); const gone = run(s, null, 0.5); assert.deepStrictEqual([gone.x, gone.go, gone.seen], [0, false, false]);
+    run(s, H(0.2), 1); const gone = run(s, null, 0.8);   /* 9 Dec 2026 second round: a hand is let go after 0.7 s (LOST_HAND_S; the hand model misses pictures of a hand near the lens), was 0.4 s */ assert.deepStrictEqual([gone.x, gone.go, gone.seen], [0, false, false]);
     run(s, H(0.6), 1); assert.strictEqual(s.out().x, 0, 'held up again somewhere else: that is the new middle');
 });
 
@@ -152,7 +152,8 @@ test('the page: a full page with its questions in words, three ways, a slider, S
     assert.ok(hf.includes('class="hf-back" data-bx') && hf.includes("if (e.key === 'Escape') { e.stopPropagation(); close(); }"));
     assert.ok(hf.includes('role="radiogroup" aria-labelledby="hfQ1"') && hf.includes('<input type="range" min="1" max="5" step="1" aria-labelledby="hfQ2">'));
     for (const k of ['rm', 'unsupported', 'denied', 'nocam', 'busy', 'load', 'fail']) { const m = hf.match(new RegExp('\\n            ' + k + ": T\\('((?:[^'\\\\]|\\\\.)+)', '((?:[^'\\\\]|\\\\.)+)', '((?:[^'\\\\]|\\\\.)+)'\\)")); assert.ok(m && m[1] !== m[2] && m[2] !== m[3], k + ' in three languages'); }
-    assert.ok(hf.includes('not the exact spot') && hf.includes('nicht den genauen Punkt') && hf.includes('no el punto exacto'), 'the page is honest about Eyes');
+    /* 9 Dec 2026, second round: Eyes now learns where on the screen you look (five dots), so the page says that instead of "not the exact spot" */
+    assert.ok(hf.includes('She goes where you look on the screen.') && hf.includes('wo du auf den Bildschirm schaust') && hf.includes('Va adonde miras en la pantalla') && hf.includes('First you follow five dots'), 'the page says what Eyes does');
     assert.ok(hf.includes("if (RM()) { S.err = 'rm'; S.phase = 'off'; paint(); return; }"), 'reduced motion: no camera, said in words');
 });
 
@@ -185,6 +186,10 @@ test('in the ride: it steers through the arrow keys\' own controls, jumps the re
     ctx.G.cruise = 40; frame({ x: 0, go: false }); assert.strictEqual(ctx.key.dy, -0.5, 'let go: she eases back to her own pace');
     ctx.danger = true; frame({ x: 0, go: false }); assert.strictEqual(ctx.jumps, 1, 'a red cell ahead: she jumps by herself'); ctx.danger = false;
     ctx.G.mode = 'fly'; frame({ x: 0.3, go: true }); assert.deepStrictEqual({ ...ctx.key }, { dx: 0.3, dy: 0, b: true }, 'in free flight it turns her and never tips her up or down');
+    /* 9 Dec 2026, second round: the slow move (lean back, pull the hand back, eyes wide) slows her; let go, she comes back up to her pace */
+    ctx.G.mode = 'ride'; ctx.G.cruise = 26; frame({ x: 0, go: false, slow: true }); assert.strictEqual(ctx.key.dy, -1, 'slow');
+    frame({ x: 0, go: true, slow: true }); assert.strictEqual(ctx.key.dy, 1, 'fast wins over slow');
+    ctx.G.cruise = 18; frame({ x: 0, go: false }); assert.strictEqual(ctx.key.dy, 0.5, 'let go after slowing: back up to her pace'); ctx.G.cruise = 26;
     ctx.G.mode = 'ride'; ctx.G.auto = true; ctx.key.dx = 0.77; frame({ x: -1, go: true }); assert.strictEqual(ctx.key.dx, 0.77, 'the autoplay is not steered'); ctx.G.auto = false;
     ctx.G.mode = 'end'; ctx.card = true; for (let i = 0; i < 60; i++) frame({ x: 0, go: true }); assert.strictEqual(ctx.agains, 0, 'under 1.2 s: nothing');
     for (let i = 0; i < 30; i++) frame({ x: 0, go: true }); assert.strictEqual(ctx.agains, 1, 'the go move held on the card: Again, once');

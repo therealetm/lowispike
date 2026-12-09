@@ -1914,10 +1914,10 @@ const drag = { on: false, dx: 0, dy: 0, last: 0 }, key = { dx: 0, dy: 0, b: fals
    go: fly fast (it speeds up, and uses the energy she caught, like holding her). She jumps the red cells by herself, as nobody
    taps. On the score card the go move, held, is Again. Not told anything for 0.6 s (the camera lost you, or was turned off) it
    lets go. The autoplay is never steered. Touch works as always beside it (the arrow keys rest while it steers). */
-const ext = { on: false, x: 0, go: false, t: 0, hold: 0 };
+const ext = { on: false, x: 0, go: false, slow: false, t: 0, hold: 0 };   /* slow (9 Dec 2026, second round: "Backwards is slowing down, forward is speeding"): she eases down to her slowest */
 function steerBy(v) {
   if (!v) { if (ext.on) { ext.on = false; ext.hold = 0; key.dx = key.dy = 0; key.b = false; } return; }
-  ext.on = true; ext.t = performance.now(); ext.x = clamp(+v.x || 0, -1, 1); ext.go = !!v.go;
+  ext.on = true; ext.t = performance.now(); ext.x = clamp(+v.x || 0, -1, 1); ext.go = !!v.go; ext.slow = !ext.go && !!v.slow;
 }
 function extTick(dt) {
   if (!ext.on) return;
@@ -1930,7 +1930,7 @@ function extTick(dt) {
   ext.hold = 0;
   if (G.auto || G.leaving) return;
   key.dx = ext.x; key.b = ext.go;
-  key.dy = G.mode === 'ride' ? (ext.go ? 1 : G.cruise > V0 ? -.5 : 0) : 0;   /* the go move speeds her up; let go, she eases back to her own pace */
+  key.dy = G.mode === 'ride' ? (ext.go ? 1 : ext.slow ? -1 : G.cruise > V0 ? -.5 : G.cruise < V0 - .5 ? .5 : 0) : 0;   /* the go move speeds her up, the slow move slows her; let go, she eases back to her own pace */
   if (G.mode === 'ride' && !G.air && dangerNear()) jump();
 }
 function onJelly(x, y) {

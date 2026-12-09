@@ -6,7 +6,9 @@ const test = require('node:test'), assert = require('node:assert'), fs = require
 const R = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 test('Misty\'s card: Talk to {name} is the big button under the speech line on every tab (no longer folded inside "More")', () => {
   const m = R('misty-hub.js');
-  assert.match(m, /talkBtn\(\) \+ tabsHtml\(\) \+/); assert.match(m, /const world = peakHtml\(\) \+ worldRows\(\) \+ goodnightHtml\(\);/);
+  /* 9 Dec 2026: her page was rebuilt without tabs (Emmanuel: "Today, History, Misty, all of it is weird"): talking is the one primary
+     button under "Now", and it opens her talk field at the top of Home (jelly-talk.js) */
+  assert.match(m, /ld-btn ld-btn--primary ld-btn--block ld-btn--lg mh2-talk" data-mh="talk"/); assert.match(m, /W\.LowiJellyTalk\.open\(\)/);
   assert.match(m, /return doorsHtml\(\) \+ secHtml\(\)/); assert.match(R('misty-hub.css'), /\.mh-talk\{/);
 });
 test('For You video posts get ✨ Words: written down once, kept on the post for everyone, retried by itself', () => {

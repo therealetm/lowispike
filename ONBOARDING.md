@@ -103,7 +103,7 @@ Aquarium Home (8 Dec 2026): Home is the companion's aquarium. With the 3D world 
 
 Her things (10 Dec 2026): a new person sees a pearl of light sink into her water a few seconds after the menu has gone, and sees her find it. Nothing to learn and nothing to read: one finger on the pearl flicks it away and she brings it back. No reward, no tour card (`tutorial-steps.js` `GESTURE_EXEMPT`).
 
-Your garden (9 Dec 2026): a sprout bubble at the bottom left of Home opens the Garden page: sunbeams (from meals, water, Moves, scans and rides) buy seeds, cell butterflies and colour drops for the water, the stones and the leaves. A first seed is a gift. "Plant a seed", then one tap on the ground; plants grow over real days, faster on a healthy day, and she notices them. No tour card: the page and the plant bar say what to do (`tutorial-steps.js` `GESTURE_EXEMPT`).
+Your garden (9 Dec 2026; no Home bubble since the evening of 9 Dec: "Her garden" on her page opens it): the Garden page: sunbeams (from meals, water, Moves, scans and rides) buy seeds, cell butterflies and colour drops for the water, the stones and the leaves. A first seed is a gift. "Plant a seed", then one tap on the ground; plants grow over real days, faster on a healthy day, and she notices them. No tour card: the page and the plant bar say what to do (`tutorial-steps.js` `GESTURE_EXEMPT`).
 
 Home in the game (10 Dec 2026): nothing new to learn and no new words. The same touches as before (long press on the water, a touch on the open sky, the X) now happen in one world with one moving camera, with no flash between Home and the ride; a long press works with the menu showing too. No tour card changed.
 

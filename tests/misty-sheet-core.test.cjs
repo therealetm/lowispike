@@ -67,8 +67,9 @@ test('Today tab: Settings row design, three groups, honest words', () => {
   assert.match(s, /'\\u2248 ' \+ fmt\(d\.kcal\)/);
   assert.match(h, /const TABS = \['today', 'history', 'misty'\];/);
   assert.match(h, /cls: 'wh-ms-ov mh-ov one-sheet'/);
-  assert.match(h, /class="mh cme cme-in" id="mistyHub"/);
-  assert.doesNotMatch(s + h.slice(h.indexOf('function tabsHtml'), h.indexOf("/* Oct 17: Misty's energy scale")), /\b[Ss]he\b/);
+  /* 9 Dec 2026: her page was rebuilt (one column, no tabs; misty-sheet.js numbers now read out as "Today with you"); her own page speaks of her as "she" */
+  assert.match(h, /class="mh mh2 cme cme-in" id="mistyHub"/);
+  assert.doesNotMatch(s + h.slice(h.indexOf('function tabsHtml'), h.indexOf('/* ---------- 9 Dec 2026: her page, rebuilt')), /\b[Ss]he\b/);
 });
 
 test('a past day reads its level change from the XP it had then, not today\'s total; period and day agree', () => {

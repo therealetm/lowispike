@@ -53,8 +53,9 @@ test('peek: nothing when Misty is on no board or alone on it', () => {
 
 test('Misty card: the peek sits under her picture and name, small label + short value, opens the Ranking at Your place, EN/DE/ES', () => {
   const js = R('misty-hub.js'), css = R('misty-hub.css');
-  assert.ok(/class="mh-lv"[\s\S]{0,1500}rankHtml\(\) \+\s*'<\/header>'/.test(js), 'in the header, right under her picture, name and level');
-  assert.ok(/\.mh-head > \.mh-rk \{ grid-column: 1 \/ -1;/.test(css), 'a full-width row of the header');
+  /* 9 Dec 2026: her page was rebuilt as one column; the peek is its own small section, "Her place" */
+  assert.ok(/'Her place', 'Ihr Platz', 'Su puesto'[\s\S]{0,120}rankHtml\(\)/.test(js), 'its own section on her page');
+  assert.ok(/\.mh2-rank \.mh-rk \{ margin: 0; \}/.test(css), 'sits in the page column');
   assert.ok(js.includes('k.peek(ppl, Date.now(), care)'), 'the Ranking rules (ranking-core peek)');
   assert.ok(js.includes("['Worldwide', 'Weltweit', 'Mundial']") && js.includes("['All time', 'Gesamt', 'Total']"), 'EN/DE/ES');
   assert.ok(/R\.setPeriod\(k\)[\s\S]{0,80}R\.open\(\)/.test(js) && js.includes('.rk .rk-me'), 'opens that board, at Your place');

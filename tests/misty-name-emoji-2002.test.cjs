@@ -22,7 +22,8 @@ test("the emoji-to-icon walker skips the companion's name on Misty's card", () =
 });
 
 test("Misty's card still writes the name inside .mh-name, so the skip applies", () => {
-  assert.match(hub, /<div class="mh-name"><h2>' \+ esc\(name\(\)\) \+ '<\/h2><\/div>/);
+  /* 9 Dec 2026: her rebuilt page keeps the name inside .mh-name (now with the design system's display size) */
+  assert.match(hub, /<div class="mh-name"><h2 class="ld-display">' \+ esc\(n\) \+ '<\/h2><\/div>/);
 });
 
 test('user text that was already skipped stays skipped', () => {

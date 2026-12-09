@@ -248,7 +248,7 @@
         const say = sayOverride || '';
         const pct = s ? Math.round(s.pct * 100) : 0;
         const talkLabel = T('Say something to ' + n, 'Sag ' + n + ' etwas', 'Dile algo a ' + n);
-        return '<div class="mh mh2 cme cme-in" id="mistyHub" data-noi18n data-sec="' + esc(sec) + '" style="--a:' + esc(a.a) + ';--b:' + esc(a.b) + '">' +
+        return '<div class="mh mh2 cme cme-in" id="mistyHub" data-noi18n data-sec="' + esc(sec) + '" data-back-step="' + esc(sec || 'top') + '" style="--a:' + esc(a.a) + ';--b:' + esc(a.b) + '">' +
             '<header class="mh2-hero">' +
                 '<div class="mh2-art"><span class="mh-glow" aria-hidden="true"></span>' + portrait() + fx() + '</div>' +
                 '<div class="mh-name"><h2 class="ld-display">' + esc(n) + '</h2></div>' +
@@ -327,8 +327,10 @@
         try { const H = W.LowiWorldHome; if (H && H.mistyHTML) inner = H.mistyHTML(H.state.sheetTab || sec, H.state.preview || ''); } catch (e) { console.error(e); }
         if (!inner) return '';
         /* Nov 5 2026 (Misty sheet plan, phase 1): Growth and the Aura shop open inside the card; "\u2039 Misty" folds the section away and
-           goes back to the card's doors (the bottom button stays the card's one close, so it is kept out of it: data-no-bx) */
-        const back = '<button type="button" class="mh-sback" data-mh="sback" data-no-bx aria-label="' + esc(T('Back to ' + name(), 'Zur\u00fcck zu ' + name(), 'Volver a ' + name())) + '"><span aria-hidden="true">\u2039</span> ' + esc(name()) + '</button>';
+           goes back to the card's doors.
+           9 Dec 2026 (Back audit, Emmanuel: "sometimes I just want to go back once"): the round Back, Escape and the phone's Back
+           now do the same (one step: the section folds away, her page stays); they closed her whole page before (it was data-no-bx) */
+        const back = '<button type="button" class="mh-sback" data-mh="sback" aria-label="' + esc(T('Back to ' + name(), 'Zur\u00fcck zu ' + name(), 'Volver a ' + name())) + '"><span aria-hidden="true">\u2039</span> ' + esc(name()) + '</button>';
         return '<section class="mh-sec" id="mhSec" aria-label="' + esc(sec === 'grow' ? T('Growth', 'Wachstum', 'Crecimiento') : T('Aura shop', 'Aura-Shop', 'Tienda de auras')) + '">' + back + inner + '</section>';
     }
     /* open one section of the card in place (also the landing spot of every old Glow / growth / aura link) */
@@ -447,6 +449,15 @@
     D.addEventListener('click', e => { if (e.target.closest && e.target.closest('#mistyHub [data-mhrnx]')) { e.preventDefault(); renameClose(true); } });
     /* Escape cancels the rename, not the whole card. Back (Safari swipe / Android back) sends Escape too: the form carries
        data-back-layer so back-swipe.js sees that back closed it and stays in the app (bug hunt Oct 24 17:02). */
+    /* 9 Dec 2026 (Back audit): Escape (and so the phone's Back, back-swipe.js) on an open section folds it away first, while her page is on top */
+    D.addEventListener('keydown', e => {
+        if (e.key !== 'Escape' || !sec || e.defaultPrevented) return;
+        const s = sheet(), b = s && s.querySelector('.mh-sback'); if (!b) return;
+        if (e.target && e.target.closest && e.target.closest('#mistyHub .mh-rnf')) return;
+        const ov = s.closest('.r2-ov'); let top = null; try { top = W.LowiR2 && W.LowiR2.top ? W.LowiR2.top() : null; } catch (x) { }
+        if (top && ov && top !== ov) return;
+        e.preventDefault(); e.stopImmediatePropagation(); b.click();
+    }, true);
     D.addEventListener('keydown', e => { if (e.key !== 'Escape' || !e.target || !e.target.closest || !e.target.closest('#mistyHub .mh-rnf')) return; e.preventDefault(); e.stopImmediatePropagation(); renameClose(true); }, true);
     function openDetails(tab) { try { if (W.LowiWorldHome && W.LowiWorldHome.openDetails) return W.LowiWorldHome.openDetails(tab); } catch (e) { } return false; }
     /* lowi:aura / lowi:companion (Oct 19): a new aura or name shows on the card right away; a background repaint never wipes a

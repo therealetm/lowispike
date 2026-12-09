@@ -138,6 +138,7 @@
     H.classList.toggle('csp-game', game);
     if (circle || game) { const bar = ensureBar(); if (circle) measure(bar); watchPane(); }
     else { const bar = D.getElementById('cspBar'); if (bar && bar.dataset.k !== li() + ':billard') { bar.innerHTML = barHTML(); bar.dataset.k = li() + ':billard'; } }
+    try { if (W.LowiRoomsUI && W.LowiRoomsUI.note) W.LowiRoomsUI.note(); } catch (e) { }   /* 9 Dec 2026: Back steps through the Circle games too */
   }
   /* the Weekly Challenge panel lives in Circle's pane, under the bar, while Challenge is the chosen tab */
   function challengePane(on) {

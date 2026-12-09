@@ -43,7 +43,24 @@ function setTab(chat,entry){const c=W.LowiCommunity;
  /* Oct 28 (Emmanuel: the Room should open zoomed out on everyone): coming to the Room from another tab starts fitted to everyone */
  if(!wasRoom){try{if(W.LowiCgMap&&W.LowiCgMap.reset)W.LowiCgMap.reset();}catch(e){}}}
 /* back from the chat: true when it went to the tab you came from; false = nothing to go back to (the caller leaves Community) */
-function back(){if(!open())return false;const f=from;from='';if(f==='create'||f==='aff'||f==='rank'||f==='fy'||f==='feed'||f==='tree'){showView(f);return true;}if(f==='room'){setTab(false);return true;}return false;}
+/* 9 Dec 2026 (Back audit, Emmanuel: "It's always sending me directly into the home page ... sometimes I just want to go back once"):
+   Community remembers where you were inside it (Chat, For You, Circle and its game, Ranking, Family tree, Feed). Back (the round
+   Back, the edge swipe, the phone's Back, Escape, the chat's own arrow) goes ONE step back to the place before; only from the place
+   Community opened on does it leave for where you came from (Home). Coming back to the place below by its own tab counts as that
+   step (like section-nav.js's trail), so going to and fro between two tabs never piles up Backs. */
+let trail=[],here='',stepping=false,noteT=0;
+function place(){const c=cur();if(c!=='room')return c;let g='';try{g=W.LowiCircleGames&&LowiCircleGames.current?LowiCircleGames.current():'';}catch(e){}return 'room'+(g&&g!=='rank'&&g!=='tree'?':'+g:'');}
+function placeNote(){if(noteT)return;noteT=setTimeout(noteNow,0);}
+function noteNow(){noteT=0;if(!pageActive()||!(bar&&bar.isConnected)){return;}const p=place();if(!here){here=p;return;}if(p===here)return;
+ if(stepping){here=p;return;}const top=trail[trail.length-1];if(top===p)trail.pop();else{const i=trail.indexOf(p);if(i>=0)trail.length=i;trail.push(here);if(trail.length>12)trail.shift();}here=p;relabel();}
+function relabel(){try{const S=W.LowiSections;if(S&&S.label)S.label();}catch(e){}}
+function goPlace(p){const k=p.split(':'),c=k[0],g=k[1]||'';stepping=true;
+ try{if(c==='chat')setTab(true,true);else if(c==='room'){if(cur()!=='room')setTab(false);const C=W.LowiCircleGames;if(C&&C.select&&g&&C.current()!==g)C.select(g);else if(C&&C.select&&!g&&C.current()==='santa')C.select('billard');}else showView(c);}
+ finally{const done=()=>{stepping=false;here=place();relabel();};if(noteT){clearTimeout(noteT);noteT=0;}done();setTimeout(()=>{here=place();},0);}}
+/* one step back inside Community: true when it stepped, false = Community was opened here (the caller leaves Community) */
+function step(){if(noteT){clearTimeout(noteT);noteNow();}while(trail.length){const p=trail.pop();if(p!==here){goPlace(p);return true;}}return false;}
+function forget(){trail=[];here='';relabel();}
+function back(){if(step())return true;if(!open())return false;const f=from;from='';if(f==='create'||f==='aff'||f==='rank'||f==='fy'||f==='feed'||f==='tree'){showView(f);return true;}if(f==='room'){setTab(false);return true;}return false;}
 function goBack(){const S=W.LowiSections;if(S&&typeof S.back==='function'&&D.documentElement.classList.contains('rm-room-open')){S.back();return;}if(!back())setTab(false);}
 function openThread(){view='';const c=W.LowiCommunity;if(c&&c.thread&&!open())c.thread(true);paint();}
 /* Oct 21: two more tabs, Creation (LOWiSPIKE Create, being built) and Affiliates (the Master Blueprint). Each is its own page with its
@@ -141,7 +158,7 @@ function colorOf(uid){try{return (W.LowiCommunity&&W.LowiCommunity.colorOf&&W.Lo
 function hereNow(){const r=R();if(!r||!C()||r.status()!=='in')return {me:false,rows:[],count:0};const P=W.LowiPeopleDir;
  if(P&&P.here){try{return P.here();}catch(e){return {me:false,rows:[],count:0};}}
  const ms=r.members(),id=me(),rows=ms.filter(u=>u!==id).map(u=>({uid:u,n:nameOf(u)})).filter(x=>x.n);return {me:ms.includes(id),rows,count:rows.length+(ms.includes(id)?1:0)};}
-function paint(){const b=ensure();if(!b)return;const r=R(),chat=open();
+function paint(){placeNote();const b=ensure();if(!b)return;const r=R(),chat=open();
  if(chat&&view)view='';/* the message room was opened by other code: Chat wins */
  if(chat)dropFrames('');
  D.documentElement.classList.toggle('rm-room-open',!!(chat&&pageActive()));/* item 33: the Home X steps aside in a chat room (see community-rooms.css) */
@@ -303,7 +320,7 @@ setInterval(watch,1500);if(D.readyState!=='loading')watch();else D.addEventListe
 let pageWatch=null,pageOn=false;
 function watchPage(){const p=D.getElementById('tab-foryou');if(!p||typeof MutationObserver!=='function'||p.__rmPage)return;p.__rmPage=1;pageOn=p.classList.contains('active');
  pageWatch=new MutationObserver(recs=>{let kids=false,cls=false;for(const r of recs){if(r.type==='childList')kids=true;else cls=true;}
-  const on=p.classList.contains('active');if(cls&&on&&!pageOn)paint();if(cls&&pageOn&&!on){dropFrames(null);D.documentElement.classList.remove('rm-room-open');from='';if(open()){try{W.LowiCommunity.thread(false);}catch(x){}}/* Oct 23 2026 (Emmanuel: back from Community froze the app): html.rm-view stopped every world frame (body-world-3d.js) and stayed on behind Home after Ranking, Creation or Affiliates, so Home froze on the last zoomed-out Community frame. The tab is kept in view and comes back with paint() on the way in. */D.documentElement.classList.remove('rm-view');/* item 36: leaving Community closes the chat, so html.cr-room never stays on behind Home */if(menu&&!menu.hidden)toggleMenu(false);}pageOn=on;
+  const on=p.classList.contains('active');if(cls&&on&&!pageOn)paint();if(cls&&pageOn&&!on){setTimeout(()=>{const h=D.getElementById('tab-home');if(!h||h.classList.contains('active'))forget();},0);dropFrames(null);D.documentElement.classList.remove('rm-room-open');from='';if(open()){try{W.LowiCommunity.thread(false);}catch(x){}}/* Oct 23 2026 (Emmanuel: back from Community froze the app): html.rm-view stopped every world frame (body-world-3d.js) and stayed on behind Home after Ranking, Creation or Affiliates, so Home froze on the last zoomed-out Community frame. The tab is kept in view and comes back with paint() on the way in. */D.documentElement.classList.remove('rm-view');/* item 36: leaving Community closes the chat, so html.cr-room never stays on behind Home */if(menu&&!menu.hidden)toggleMenu(false);}pageOn=on;
   if(kids&&on&&!(bar&&bar.isConnected))paint();});
  pageWatch.observe(p,{attributes:true,attributeFilter:['class'],childList:true});}
 setInterval(watchPage,1500);if(D.readyState!=='loading')watchPage();else D.addEventListener('DOMContentLoaded',watchPage);
@@ -407,5 +424,5 @@ function openOn(v){try{if(W.LowiCommunityTabs&&W.LowiCommunityTabs.want)W.LowiCo
  /* BH-034: switch the view in the same task as goTab, before the browser draws. A timer let the default view (the galaxy, with
     people you can tap) show for 0.3-2.5 s on a busy phone, and a tap meant for the new view picked a person there. */
  let k=0;const t=()=>{k++;if(!ensure()||!on()){if(k<30)setTimeout(t,100);return;}const was=view;showView(v);if(v==='fy'&&was==='fy')paintFyFeed();/* already there: show the newest post */};t();}
-W.LowiRoomsUI={paint,setTab,back,from:()=>from,fit,showView,openOn,tab:()=>open()?'chat':tabOfView(view)||'room',view:()=>view,frames:()=>Object.keys(frames),menu:toggleMenu,copyView,inviteUrl,invite:()=>copyText(inviteUrl(),tr('copied')),_chanRows:chanRows,_menuKeys:()=>menuItems().map(x=>x[0])};
+W.LowiRoomsUI={paint,setTab,back,step,note:placeNote,trail:()=>trail.slice(),here:()=>here,from:()=>from,fit,showView,openOn,tab:()=>open()?'chat':tabOfView(view)||'room',view:()=>view,frames:()=>Object.keys(frames),menu:toggleMenu,copyView,inviteUrl,invite:()=>copyText(inviteUrl(),tr('copied')),_chanRows:chanRows,_menuKeys:()=>menuItems().map(x=>x[0])};
 })(window,document);

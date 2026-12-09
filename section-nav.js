@@ -37,13 +37,17 @@
             xBtn = D.createElement('button');
             xBtn.id = 'secX'; xBtn.type = 'button'; xBtn.className = 'sec-x';
             xBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
-            xBtn.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); close(); });
+            xBtn.addEventListener('click', e => { e.preventDefault(); e.stopPropagation();
+                /* 9 Dec 2026 (Back audit): on Community and Profile the round Back steps back inside first, like the edge swipe and the
+                   phone's Back (innerBack); it went straight to the page before, Home mostly */
+                const t = tabOf(); if ((t === 'foryou' || t === 'profile') && innerBack()) return;
+                close(); });
             D.body.appendChild(xBtn);
         }
         label();
         return xBtn;
     }
-    function label() { if (xBtn) { const up = trail.length && trail[trail.length - 1].tab !== 'home', s = up ? T('Back', 'Zurück', 'Atrás') : T('Back to Home', 'Zurück zur Startseite', 'Volver al inicio'); xBtn.setAttribute('aria-label', s); xBtn.title = s; } }
+    function label() { if (xBtn) { let inner = false; try { const U = W.LowiRoomsUI; inner = tabOf() === 'foryou' && !!(U && U.trail && U.trail().length); } catch (e) { } const up = inner || trail.length && trail[trail.length - 1].tab !== 'home', s = up ? T('Back', 'Zurück', 'Atrás') : T('Back to Home', 'Zurück zur Startseite', 'Volver al inicio'); xBtn.setAttribute('aria-label', s); xBtn.title = s; } }
 
     /* ---------- where you came from ----------
        Oct 28 2026 (owner request 13, Emmanuel: one back always brings you back to where you came from): the X, the edge swipe,
@@ -144,6 +148,9 @@
             const k = tabOf() === 'move' ? 'lb' : 'fy', M = W.LowiNavMoves, L = D.querySelector('#tab-' + tabOf() + ' .nm-layer-' + k);
             if (M && typeof M.isOpen === 'function' && M.isOpen(k) && !(L && L.classList && L.classList.contains('fyw'))) { try { M.show(k, false); return true; } catch (e) { return false; } }
         }
+        /* 9 Dec 2026 (Back audit): Community steps back one place inside itself first (Circle > For You, Ranking > Circle, Feed >
+           the tab before), see community-rooms-ui.js step(); only from the place it opened on does Back leave Community */
+        if (tabOf() === 'foryou') { const U0 = W.LowiRoomsUI; if (U0 && typeof U0.step === 'function') { try { if (U0.step()) return true; } catch (e) { } } }
         if (tabOf() !== 'foryou' || !H.classList.contains('rm-room-open')) return false;
         /* item 36: the chat has no channel list behind it any more. Back goes to the Community tab you came from (LowiRoomsUI.back),
            else this returns false and Community closes. */
@@ -262,7 +269,7 @@
         W.addEventListener('keydown', onKeyLast);
         try { new MutationObserver(label).observe(H, { attributes: true, attributeFilter: ['lang'] }); } catch (e) { }
     }
-    api.close = close; api.back = back; api.tab = tabOf; api.wrap = wrap; api.reopen = reopen; api.from = () => (trail.length ? trail[trail.length - 1].tab : '');
+    api.close = close; api.back = back; api.label = label; api.tab = tabOf; api.wrap = wrap; api.reopen = reopen; api.from = () => (trail.length ? trail[trail.length - 1].tab : '');
     /* Oct 22 (code error sweep 20:02): our own quiet history.back() (Home came back without the X) is not a user's back.
        back-swipe.js asks before it acts on a pop: it took this pop for a swipe back on Home and went back again, out of
        LOWiSPIKE (Safari then left or reloaded the app). True while the quiet pop is pending, and for the event we swallowed. */

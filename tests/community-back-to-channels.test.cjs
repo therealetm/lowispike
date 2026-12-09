@@ -22,7 +22,8 @@ test('phone back and edge swipe in a chat room go to the tab you came from first
 
 test('Escape in a chat room goes back like the room\'s back arrow (item 36; was the channel list)', () => {
   const c = R('community-chat.js');
-  assert.match(c, /e\.key==='Escape'&&threadOpen&&active\(\)&&!D\.querySelector\('\.r2-ov\.on'\)\)\{[^{}]*?S\.back\(\);else thread\(false\)/);
+  /* 9 Dec 2026 (Back audit): + &&!escOver, a page over the chat (Settings, Your details) closes alone on Escape / the phone's Back */
+  assert.match(c, /e\.key==='Escape'&&threadOpen&&active\(\)&&!escOver&&!D\.querySelector\('\.r2-ov\.on'\)\)\{[^{}]*?S\.back\(\);else thread\(false\)/);
 });
 
 test('item 38: the Home back button stays in its place in the chat room; the room flag still clears with Community', () => {

@@ -238,7 +238,8 @@
         const b = ev.target && ev.target.closest ? ev.target.closest('[data-sl]') : null; if (!b || b.disabled) return;
         const k = b.getAttribute('data-sl'), id = b.getAttribute('data-id') || '', L = lang();
         if (k === 'read') return show('read', id);
-        if (k === 'close') return closeAll();
+        /* 9 Dec 2026 (Back audit): Done after sending is one step back (to the letters you wrote from), not out of Letters */
+        if (k === 'close') return backOne();
         if (k === 'buy') return show('buy');
         if (k === 'pack') return buy(b.getAttribute('data-k'), b);
         if (k === 'copy') { const url = S.box ? C.link(S.box.handle) : ''; try { await navigator.clipboard.writeText(url); say(t('copied')); } catch (e) { try { const r = D.createRange(); r.selectNodeContents(S.page.sh.col.querySelector('.sl-link')); const s = W.getSelection(); s.removeAllRanges(); s.addRange(r); } catch (y) { } } return; }

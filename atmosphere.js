@@ -294,6 +294,9 @@
                 const sh = ov.querySelector('.r2-sh');
                 if (sh && sh.contains(e.target)) return;
                 if (e.target && e.target.closest && e.target.closest('#tbTheme')) return;
+                /* 9 Dec 2026 (Back audit): the round Back (bottom-close.js #lwBX) presses this page's own Back; closing here as well made
+                   one tap two Backs (Settings closed too, Community went Home) */
+                if (e.target && e.target.closest && e.target.closest('#lwBX, .lw-bx')) return;
                 document.removeEventListener('pointerdown', away, true);
                 try { r.close(ov); } catch (x) { ov.remove(); }
             };

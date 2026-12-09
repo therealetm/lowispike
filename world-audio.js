@@ -424,7 +424,8 @@
         }
     }
     /* outside tap closes the panel (the world keeps its drag) */
-    D.addEventListener('pointerdown', e => { const p = livePanel(); if (p && !p.contains(e.target) && !(e.target.closest && e.target.closest('.wa-btn'))) togglePanel(false); }, true);
+    /* 9 Dec 2026 (Back audit): not on the round Back (#lwBX): it presses the panel's own close, and closing here too made one tap two Backs */
+    D.addEventListener('pointerdown', e => { const p = livePanel(); if (p && !p.contains(e.target) && !(e.target.closest && e.target.closest('.wa-btn, #lwBX, .lw-bx'))) togglePanel(false); }, true);
     /* Nov 5 2026: a modal sheet keeps keyboard focus inside it (Tab wraps) */
     D.addEventListener('keydown', e => {
         const p = livePanel(); if (!p || e.key !== 'Tab') return;

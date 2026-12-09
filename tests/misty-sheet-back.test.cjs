@@ -31,7 +31,9 @@ test('bottom button names where Back goes (data-bx-label), only for a back', () 
 
 test('Growth and Aura shop inside the card fold back with "‹ Misty", kept out of the bottom button', () => {
   const s = R('misty-hub.js');
-  assert.match(s, /class="mh-sback" data-mh="sback" data-no-bx/);
+  /* 9 Dec 2026 (Back audit, Emmanuel: "sometimes I just want to go back once"): the round Back now takes "‹ Misty" (no data-no-bx), so
+     Back folds the section away instead of closing her whole page; tests/back-community-20261209.test.cjs pins the rest */
+  assert.match(s, /class="mh-sback" data-mh="sback" aria-label=/);
   assert.match(s, /k === 'sback'/);
 });
 

@@ -61,7 +61,7 @@
         fryer: /air-?fr|airfryer|heißluft|freidora de aire/,
         glass: /\b(water|wasser|tea|tee|fizz|coffee|kaffee|matcha|lemonade|limonade|float|schorle|latte|drink|soda|spritz)\b/,
         cold: /frozen|freez|gefror|pops|bark|pudding|mousse|cups|jars|parfait|overnight|smoothie|salad|salat|tabbouleh|board|dip\b|bites|yogurt with|joghurt mit|cottage cheese with|skyr|chia|bowl with|cucumber (boats|rounds)|rounds with|cheesecake/,
-        pan: /fried|\bfry\b|pan\b|pfanne|omelet|scrambl|rührei|pancake|pfannkuchen|schmarrn|okonomiyaki|frittata|\bwok\b|smash|burger|halloumi|cutlet|schnitzel|frikadell|risotto|carbonara|seared|grilled|crispy/,
+        pan: /fried|\bfry\b|pan\b|pfanne|omelet|scrambl|rührei|pancake|pfannkuchen|schmarrn|okonomiyaki|frittata|\bwok\b|smash|burger|halloumi|cutlet|schnitzel|frikadell|risotto|carbonara|seared|grilled/,
         pot: /soup|suppe|broth|brühe|ramen|jammy|boiled|gekocht|chili|ragout|ragù|bolognese|curry|stew|eintopf/,
         oven: /bake|baked|roast|sheet-pan|\btray\b|blech|lasagne|muffin|gratin|crisps|\bchips\b|fries|nuggets|pizza|ofen|horno|steak|crunch/,
         sPan: /\b(fry|fried|sear|saut|brown|toast|grill|skillet|pan|pfanne|braten|anbraten|sartén)/,
@@ -766,9 +766,9 @@
             g.save(); g.translate(px, py); g.rotate(ang); shadow(g, 0, 40, 40, 10, .25);
             if (im && im.ready) g.drawImage(im.raw, -48, -48, 96, 96); g.restore();
             if (s.t === 'pour' && st.hold && tilt > .5) {
-                const L = liqOf(gg.k, gg.name), sx = px - 44, sy = py - 10; g.strokeStyle = hexA(L[0], Math.min(1, L[1] + .15)); g.lineCap = 'round'; g.lineWidth = gg.k === 'oil' ? 5 : 8;
-                g.beginPath(); g.moveTo(sx, sy); for (let y = sy; y < 40; y += 8) g.lineTo(sx + (y - sy) * -.55 + Math.sin(this.t * 30 + y * .2) * 1.5, y); g.stroke();
-                g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(sx - 2, sy); g.lineTo(sx - 2 + (40 - sy) * -.55, 40); g.stroke();
+                const L = liqOf(gg.k, gg.name), sx = px + 44 * Math.sin(ang), sy = py - 44 * Math.cos(ang); g.strokeStyle = hexA(L[0], Math.min(1, L[1] + .25)); g.lineCap = 'round'; g.lineWidth = gg.k === 'oil' ? 5 : 8;
+                g.beginPath(); g.moveTo(sx, sy); g.quadraticCurveTo(sx - 14, sy + 10, sx - 16 + Math.sin(this.t * 25) * 1.5, 44); g.stroke();
+                g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(sx - 2, sy + 2); g.quadraticCurveTo(sx - 16, sy + 12, sx - 18, 44); g.stroke();
             }
             if (s.t === 'sprinkle' && st.hold && tilt > .5) for (let i = 0; i < 6; i++) { g.fillStyle = spiceCol(gg.name || gg.k); const yy = ((this.t * 400 + i * 37) % 160); ell(g, px - 30 + Math.sin(i * 9) * 20, py + 20 + yy, 1.6, 1.6); g.fill(); }
         }

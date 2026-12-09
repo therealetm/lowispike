@@ -219,11 +219,24 @@ The whole galaxy from the ride (6 Dec 2026): pinch out with two fingers (on a co
 
 Community → Chat retains the existing pager and opens a compact luminous shared square, with one shared-room marker, private personality identity/consent controls, truthful connection state, scrolling history and reachable draft composer. Sender bubbles use the existing profile renderer with consent-filtered metadata. Report/block, privacy and quiet controls open a sheet. Pending/unconfirmed messages expose recovery and stable-ID retry. No bot/seed participants or presence counts. Home, For You and Leaderboard keep their existing navigation and owners. Browser/physical viewport acceptance and screenshots are still pending; see `COMMUNITY_CHAT.md`.
 
+## Studio: the one profile (9 Dec 2026)
+
+`studio/` > Profile (DECISIONS.md "9 Dec 2026: the Studio is one profile"). Top to bottom: Accounts ▾ and ☰; the name, Videos and Inspo numbers, the picture (tap: Edit profile); **✨ New texts** (or **＋ Upload a video** for a new person), **AI chat**, **＋**; the bio; the strip (A− size A+ · EN DE ES · ← ↑ ● ↓ →; hidden until there is a video); the B-rolls and "Parts of 5 s"; the grid of parts with their texts; "🎬 Make N videos" under it.
+
+- **Empty:** a video icon, "Start with a video", one line on what happens, "One or many. They stay on this phone.", and "How long is each part?" 5 s 6 s 7 s 8 s 10 s.
+- **A part** (tap a tile): its own page with Back, the part playing with its text, Save video · Save picture · Record · Edit, one line ("The first line stays on screen. The rest becomes your notes."), ♥ and Delete this video, and ‹ New text › at the bottom.
+- **Record:** the camera with the hook at the top and the notes card (bullets) under it, movable as before.
+- **AI chat:** its own page with Back: one line on what it does, the chat (type or the mic), ready-made asks, "See my videos".
+- **☰:** one page listing Texts and style, Inspo videos, Ideas, Your texts, AI photo of me, Food video (AI), AI credits, Accounts, Edit profile, Share, Back.
+- Checked at 390x844 and 375x667.
+
 ## Studio: the owner's Members panel (10 Dec 2026)
 
 `studio/` > the button "Members · locked" or "Members · open" (owner only, `studio/member.js`). The sheet holds, top to bottom: **Payment lock** (a switch with its state in words: on = only members open videos and use the AI; off = everyone with an account uses the Studio free; turning it off first asks "Open the Studio for everyone, free?"), **Monthly price in €** (the field shows the lowest sensible price faded inside it, "min. 9", one line under it says where that comes from, and a saved price under it gets a plain warning), then the search and the list of people with "Let in free". States: locked, asking, open, saving failed ("That didn't work. Please try again."), price saved, price under the minimum, and **not ready yet** (the pages are live before the server knows the switch: the card adds "Not ready yet: the server update is waiting for your OK." and the switch rests; it wakes by itself once the server answers). Someone without an account who opens a locked video or the AI gets the sign-in sheet; while the lock is off its text is "The Studio is open for everyone right now. A free account is all you need."
 
 ## Studio: the chat on top of Clip and Spoken (10 Dec 2026)
+
+(Replaced 9 Dec 2026 by "Studio: the one profile": no Clip / Spoken sections and no chat dock; the chat is its own page.)
 
 `studio/` > Profile > 🎬 Clip and 🎙 Spoken. Top to bottom on both: the profile head and its round tools, then **the chat dock** (`studio/chat.js`): what you said and ↩ Undo in one line, the answer, the line to type into with "Aa" (folds the remote) on its left and the round button on its right (a microphone while the line is empty and the browser can listen, else the send arrow), the ready-made asks (✨ New texts, ✂︎ Length in Clip only, ✎ My own text, ↻ Remix a text, What can I say?), and the remote "All texts" (A−, size, A+, in Clip the look, and the five-way joystick). Under the dock the screen's own box as before: the shelf (B-rolls with their number in Clip, thumbnails in Spoken), Settings, "Built from", Grid / For You, the videos. The bar with ✨ New texts and Make / Save (Clip) or Record (Spoken) stays at the bottom of the screen.
 
@@ -233,7 +246,7 @@ Scrolled, the dock holds on to the top of the screen and is smaller (no ready-ma
 
 - **`studio/` signed out or not a member:** search, three tabs (Swipe file, Profile, Knowledge; the Agent file tab is the owner's), under them one line ("Videos that worked: tap one to see why. Make your own in Profile."), the sort pill and the videos. A tapped video opens the sheet "Sign in or register to view more" (not signed in) or "Become a member" (signed in, not a member).
 - **"Sign in or register"** opens the app page, which shows the account form at once ("Create your account · For the Studio. You go straight back after.", with "Already have one? Sign in" and the back arrow to the app's start screen). With an account, `door-return.js` goes back to the Studio page they came from.
-- **Profile, an account with nothing in it:** opens on 🎬 Clip. The chat says "Start by adding a video from your phone: tap ＋ Add B-roll below. Then tell me what to make of it." and its first ready-made ask is "＋ Add B-roll" (the phone's video picker). Under the empty shelf: "1. Add a video (a B-roll). 2. Tell the chat what to write on it. 3. 🎬 Make, then 📲 Save." After the first video the chat's usual asks are back. ⭐ Inspo, empty: what Inspo is for and "＋ Pick videos".
+- **Profile, an account with nothing in it:** (replaced 9 Dec 2026, see "Studio: the one profile": one action, ＋ Upload a video) opens on 🎬 Clip. The chat says "Start by adding a video from your phone: tap ＋ Add B-roll below. Then tell me what to make of it." and its first ready-made ask is "＋ Add B-roll" (the phone's video picker). Under the empty shelf: "1. Add a video (a B-roll). 2. Tell the chat what to write on it. 3. 🎬 Make, then 📲 Save." After the first video the chat's usual asks are back. ⭐ Inspo, empty: what Inspo is for and "＋ Pick videos".
 - **The owner** sees four tabs; on Agent file the line reads "The prompts your clients' agents read. Clients get them through Client links."
 
 ## Studio > Spoken: where the text on screen can go (10 Dec 2026)

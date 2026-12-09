@@ -166,7 +166,7 @@
     var a = cur(); if (!a) return; var drafts = a.drafts || [], el = $('#accdr');
     if (!el) { el = D.createElement('section'); el.id = 'accdr'; el.className = 'view'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); D.body.appendChild(el); }
     el.innerHTML = '<div class="vtop"><button class="ib" data-acc="dback" aria-label="' + esc(t('back')) + '">‹</button><span class="cnt">' + esc(t('mIdeas')) + ' · ' + drafts.length + '</span><span style="width:46px"></span></div>' +
-      '<div class="vbody"><div class="grid" style="margin:0 -18px"><button class="tile add" data-acc="idea"><span>+</span>' + esc(t('idea')) + '</button>' + drafts.map(draftTile).join('') + '</div></div>';
+      '<div class="vbody"><div class="grid" style="margin:0 -18px"><button class="tile add" data-acc="idea"><span>+</span>' + esc(t('idea')) + '</button>' + drafts.map(draftTile).join('') + '</div>' + (drafts.length ? '' : '<p style="text-align:center;margin:18px 12px 0;color:var(--muted);font-size:15px">' + esc(t('mIdeasS')) + '</p>') + '</div>';   /* 9 Dec 2026: the empty page says in words what goes here */
     el.classList.add('on'); D.body.style.overflow = 'hidden'; DV = true;
   }
   function draftsClose() { var el = $('#accdr'); if (el) el.classList.remove('on'); D.body.style.overflow = ''; DV = false; }

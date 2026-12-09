@@ -171,7 +171,7 @@
   function hookNotes(text) {
     var s = String(text || '').replace(/\r/g, '').trim(); if (!s) return {hook: '', notes: ''};
     var lines = s.split(/\n+/).map(function (l) { return l.trim(); }).filter(Boolean), hook = '', rest = [];
-    var sent = function (l) { return (l.match(/[^.!?…]+[.!?…]+["”’)]*|[^.!?…]+$/g) || [l]).map(function (x) { return x.trim(); }).filter(Boolean); };
+    var sent = function (l) { l = l.replace(/(\d)\.(\d)/g, '$1\u2024$2'); return (l.match(/[^.!?…]+[.!?…]+["”’)]*|[^.!?…]+$/g) || [l]).map(function (x) { return x.trim().replace(/\u2024/g, '.'); }).filter(Boolean); };   /* 2.5 hours stays one sentence */
     if (lines.length > 1) { hook = lines[0]; lines.slice(1).forEach(function (l) { rest = rest.concat(sent(l)); }); }
     else { var ss = sent(lines[0]); if (ss.length > 1) { hook = ss[0]; rest = ss.slice(1); } else hook = lines[0]; }
     return {hook: hook, notes: rest.map(function (x) { return '• ' + x.replace(/[.…]+$/, ''); }).join('\n')};
@@ -1299,7 +1299,7 @@
       };
       return one(0).then(function () {
         if (ids.length > 1 && roll(back) && st.sel !== back) { useRoll(back); FR = []; lastHTML = ''; refresh(); }
-        var why = /^(members_only|sign_in)$/.test(total.err) ? c('rStop') : st.aiNote || c('rStop');   /* the member sheet says the rest */
+        var why = /^(members_only|sign_in)$/.test(total.err) ? t('aiMember') : st.aiNote || c('rStop');   /* 9 Dec 2026: after "Not now" on the member sheet the chat itself says why, in plain words, and what still works */
         if (total.err && !total.made) lines.push(why);
         else if (!total.made) lines.push(c('rNone'));
         else {

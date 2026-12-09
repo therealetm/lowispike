@@ -601,7 +601,8 @@
   function rb(k, lbl, on, dis) { return '<button class="sp-rb' + (on ? ' on' : '') + '" data-sp="' + k + '" aria-label="' + esc(lbl) + '"' + (on != null ? ' aria-pressed="' + !!on + '"' : '') + (dis ? ' disabled' : '') + '><small>' + esc(lbl) + '</small>' + IC[k === 'tremote' ? 'text' : k === 'asphoto' ? 'photo' : k] + '</button>'; }
   /* the notes card (1 Dec 2026, like TikTok's teleprompter: "You can move it around ... and even change the sizes"): drag it by its top
      bar, size it with the corner, A− / A+ for the letters; where it sits is kept per account. Never in the video. */
-  function NP() { var p = (A && A.spNotesPos) || {}; return {x: p.x != null ? +p.x : 0.06, y: p.y != null ? +p.y : 0.2, w: +p.w || 0.72, h: +p.h || 0.3, fs: +p.fs || 19}; }
+  /* 9 Dec 2026: by default the notes start under the hook (above it when the hook sits low), so they never cover it */
+  function NP() { var p = (A && A.spNotesPos) || {}, hy = POS().y; return {x: p.x != null ? +p.x : 0.06, y: p.y != null ? +p.y : (hy < 0.5 ? Math.min(0.6, hy + 0.17) : 0.1), w: +p.w || 0.72, h: +p.h || 0.3, fs: +p.fs || 19}; }
   function notesHTML() {
     var R = REC, x = cur(), nt = String(x.notes || '').trim(), P = NP();
     if (!R.notes) return '';

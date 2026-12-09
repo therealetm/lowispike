@@ -149,3 +149,12 @@ Emmanuel: "this section, which we're going to have to clean up because I feel li
 - **Acceptance:** after the deploy the owner sees Rename on a PDF row, saves a new name, and the list and Misty's source lines show it.
 - **Evidence required:** the deploy log (`HTTP 20x` for `knowledge`), one rename on the live site.
 - **Rollback:** deploy the previous `knowledge` function; the page hides Rename again by itself.
+
+## LS-STUDIO-REMIX-SERVER — New texts as remixes of the playlist, on the server (9 Dec 2026)
+
+- **Status:** code written and tested on branch `studio-one` (`supabase/functions/studio-ai/index.ts`, mode `remix`), NOT deployed. Ships with the next server update (server deploys wait for the owner's go, see LS-STUDIO-LOCK-SERVER).
+- **User-visible outcome:** ✨ New texts in the one-profile Studio come back shaped like the viral texts in the playlist (same lines, length and point of view, new subject), not averaged into one style.
+- **Files in scope:** `supabase/functions/studio-ai/index.ts` (`captions` with `mode: "remix"`: every clip carries `like`, the number of its example; each text is written as a remix of that example only; no style list and no seconds rule; without `mode`, or when an example is missing, the old prompt answers unchanged), `tests/studio-one-profile.test.cjs`.
+- **Until it is deployed:** the phone already sends `mode`, `like` and one example per text, and puts the same rule (`REMIX_RULE`) at the top of the brief, so today's server follows it as far as its old prompt lets it.
+- **Acceptance:** the function's tests pass; on the live site three taps of New texts give fifteen different texts, each with the line count of its example.
+- **Evidence required:** the function's tests, the deploy log, three taps tried on the live site.

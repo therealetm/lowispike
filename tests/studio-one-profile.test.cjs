@@ -140,3 +140,14 @@ test('server: without mode, or when an example is missing, the old prompt answer
   await s.call({ action: 'captions', mode: 'remix', bio: 'x', lang: 'en', examples: EX, clips: [{ sec: 8, style: 'I', like: 5 }] });
   assert.match(s.prompts[1], /Styles: 'I' = first person/, 'like points at no example: the old way, never an error');
 });
+
+/* 9 Dec 2026, from the browser walk (TESTING.md): a number like 2.5 is not the end of a sentence; the notes open under the hook, not on
+   it; the empty Ideas page says in words what goes there; without a login the AI chat says why in plain words */
+test('walk fixes: decimals stay in one note, notes start under the hook, empty Ideas has words, chat says why without login', () => {
+  const h = plain(C.hookNotes('my 2.5 hour lunch break was actually a nap. then I cooked.'));
+  assert.strictEqual(h.hook, 'my 2.5 hour lunch break was actually a nap.'); assert.deepStrictEqual(h.notes.split('\n'), ['• then I cooked']);
+  assert.deepStrictEqual(plain(C.hookNotes('top line\nI slept 7.5 hours. Then I ate.')).notes.split('\n'), ['• I slept 7.5 hours', '• Then I ate']);
+  assert.match(SP, /function NP\(\) \{ var p = \(A && A\.spNotesPos\) \|\| \{\}, hy = POS\(\)\.y; return \{x: p\.x != null \? \+p\.x : 0\.06, y: p\.y != null \? \+p\.y : \(hy < 0\.5 \? Math\.min\(0\.6, hy \+ 0\.17\) : 0\.1\),/);
+  assert.match(ACC, /\(drafts\.length \? '' : '<p [^>]*>' \+ esc\(t\('mIdeasS'\)\) \+ '<\/p>'\)/);
+  assert.match(VM, /test\(total\.err\) \? t\('aiMember'\) : st\.aiNote/);
+});

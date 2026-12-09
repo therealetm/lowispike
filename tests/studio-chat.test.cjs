@@ -276,7 +276,8 @@ test('Clip does one ask in a fixed order and says what really happened: B-rolls,
   assert.match(body, /if \(!rolls\.length\) return Promise\.resolve\(\{lines: \[c\('noRolls'\)\]\}\);/); assert.match(body, /lines\.push\(c\('noRoll', \{n: n, m: rolls\.length\}\)\)/);
   assert.match(body, /if \(x\.text && x\.text !== txt\) seen\(x\.text\); x\.text = txt;/, 'your own text goes on exactly as written');
   assert.match(body, /if \(total\.made < total\.want\) lines\.push\(c\('rFew', \{m: total\.want - total\.made\}\)\);/, 'fewer came back than asked: it says so');
-  assert.match(body, /var why = \/\^\(members_only\|sign_in\)\$\/\.test\(total\.err\) \? c\('rStop'\) : st\.aiNote \|\| c\('rStop'\);/);
+  /* updated 9 Dec 2026 (one profile): without a login the chat says in plain words why (aiMember), not only "I stopped there" */
+  assert.match(body, /var why = \/\^\(members_only\|sign_in\)\$\/\.test\(total\.err\) \? t\('aiMember'\) : st\.aiNote \|\| c\('rStop'\);/);
 });
 test('the whole Swipe file can be what it learns from, in Clip and in Spoken (asked for in the chat, or picked in Settings)', () => {
   assert.match(clip, /else if \(st\.pl === '\*'\) \(S\.sw\(\) \|\| \[\]\)\.forEach\(function \(x\) \{ ids\[x\.id\] = 1; \}\);/);

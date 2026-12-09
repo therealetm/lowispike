@@ -12,14 +12,17 @@
   var GOAL = 6, ML = 250;
   function lang() { try { var l = (D.documentElement.lang || navigator.language || 'en').slice(0, 2); return l === 'de' || l === 'es' ? l : 'en'; } catch (e) { return 'en'; } }
   var L = lang(), de = L === 'de';
-  var T = {
+  var ALL = {
     en: { title: 'Water', of: 'of 6 glasses today', toGo: '{n} to go', done: 'Goal reached', log: 'Log a drink', sips: '10 sips', glass: 'A glass', bottle: 'A bottle', sipsS: 'about ½ glass', glassS: '250 ml',
       size: 'Bottle size', sizeS: 'Tap to change', undo: 'Undo last', undoS: 'Takes back your last entry', week: 'Last 7 days', avg: 'a day on average', hit: 'days at 6 glasses', none: 'Nothing logged yet today.', hold: 'Rough is fine: a glass is about 250 ml, 10 sips about half a glass.' },
     de: { title: 'Wasser', of: 'von 6 Gläsern heute', toGo: 'noch {n}', done: 'Ziel erreicht', log: 'Getränk eintragen', sips: '10 Schlucke', glass: 'Ein Glas', bottle: 'Eine Flasche', sipsS: 'etwa ½ Glas', glassS: '250 ml',
       size: 'Flaschengröße', sizeS: 'Tippen zum Ändern', undo: 'Letztes zurück', undoS: 'Nimmt deinen letzten Eintrag zurück', week: 'Letzte 7 Tage', avg: 'pro Tag im Schnitt', hit: 'Tage mit 6 Gläsern', none: 'Heute noch nichts eingetragen.', hold: 'Ungefähr reicht: ein Glas etwa 250 ml, 10 Schlucke etwa ein halbes Glas.' },
     es: { title: 'Agua', of: 'de 6 vasos hoy', toGo: 'faltan {n}', done: 'Meta cumplida', log: 'Anotar bebida', sips: '10 sorbos', glass: 'Un vaso', bottle: 'Una botella', sipsS: 'medio vaso', glassS: '250 ml',
       size: 'Tamaño de botella', sizeS: 'Toca para cambiar', undo: 'Deshacer', undoS: 'Quita tu última entrada', week: 'Últimos 7 días', avg: 'al día de media', hit: 'días con 6 vasos', none: 'Nada registrado hoy.', hold: 'Aproximado vale: un vaso unos 250 ml, 10 sorbos medio vaso.' }
-  }[L];
+  }, T = ALL[L];
+  /* 9 Dec 2026 (bug sweep: the page stayed in English for German and Spanish): the language is read again on every open, like
+     sleep-door.js, because this file can load before the page has its language */
+  function relang() { var l = lang(); if (l === L) return; L = l; de = L === 'de'; T = ALL[L]; api._strings = T; if (el) { el.remove(); el = null; } }
   function esc(s) { var X = root.LowiDesign; if (X && X.esc) return X.esc(s); return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function ico(n, c) { var X = root.LowiDesign; return X && X.icon ? X.icon(n, c) : ''; }
   function dayKey(t) { var d = new Date(t == null ? Date.now() : t), p = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
@@ -137,8 +140,8 @@
   }
   function onData() { if (el) paint(); }
   if (root.addEventListener) ['lowi:water', 'lowi:state', 'storage'].forEach(function (n) { root.addEventListener(n, onData); });
-  function open() { wantOpen = true; if (el) { paint(); return true; } ensureDesign(function () { if (!wantOpen || el || !root.LowiDesign) return; mount(); paint(); }); return true; }
+  function open() { relang(); wantOpen = true; if (el) { paint(); return true; } ensureDesign(function () { if (!wantOpen || el || !root.LowiDesign) return; mount(); paint(); }); return true; }
   function close() { wantOpen = false; if (el) { el.remove(); el = null; } return true; }
-  var api = { open: open, close: close, isOpen: function () { return !!el || (wantOpen && loading); }, _cups: cups, _strings: T };
+  var api = { open: open, close: close, isOpen: function () { return !!el || (wantOpen && loading); }, _cups: cups, _strings: T, _lang: function () { return L; } };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.LowiWaterDoor = api;
 })(typeof window !== 'undefined' ? window : globalThis);

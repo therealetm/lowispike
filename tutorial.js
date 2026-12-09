@@ -74,7 +74,9 @@
        read-only through the same API the bubble uses. Only open/close calls: never a log, a water, a sleep or a meal entry. */
     const bloom = k => ({ stage: '#hb2Bloom', go: () => { if (W.LowiHomeBloomsV2) W.LowiHomeBloomsV2.open(k); }, back: () => { if (W.LowiHomeBloomsV2) W.LowiHomeBloomsV2.close(); } });
     Object.assign(OPEN, {
-        'misty-card': { stage: '.wh-ms-ov', go: () => { if (W.LowiWorldHome && W.LowiWorldHome.openMisty) W.LowiWorldHome.openMisty('aura'); }, back: () => { if (vis($('.wh-ms-ov')) && W.LowiWorldHome && W.LowiWorldHome.closeTop) W.LowiWorldHome.closeTop(); } },
+        /* 9 Dec 2026 (bug sweep): her card became a page (r2-page) the same day, and world-home's closeTop() leaves pages alone, so
+           Next on "Hi, I'm ..." left her card open and the next card waited behind it for "Continue tutorial": close it itself */
+        'misty-card': { stage: '.wh-ms-ov', go: () => { if (W.LowiWorldHome && W.LowiWorldHome.openMisty) W.LowiWorldHome.openMisty('aura'); }, back: () => { const M = W.LowiMistyHub, h = $('.r2-ov:not(.off) #mistyHub'); if (h && M && M.close) { M.close(); return; } if (vis($('.wh-ms-ov')) && W.LowiWorldHome && W.LowiWorldHome.closeTop) W.LowiWorldHome.closeTop(); } },
         /* 10 Dec 2026: Water opens its own page since 4 Dec (water-door.js); the Day card's demo opens and closes that page. Opening logs nothing. */
         'water-page': { stage: '#watDoor', go: () => { if (W.LowiWaterDoor) W.LowiWaterDoor.open(); }, back: () => { if (W.LowiWaterDoor) W.LowiWaterDoor.close(); } },
         'gap-view': { stage: '#fstDoor', go: () => { if (W.LowiFastDoor) W.LowiFastDoor.open(); else if (W.LowiGapView) W.LowiGapView.open(); }, back: () => { if (W.LowiFastDoor) W.LowiFastDoor.close(); if (W.LowiGapView) W.LowiGapView.close(); } },

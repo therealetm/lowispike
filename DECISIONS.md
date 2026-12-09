@@ -2934,3 +2934,12 @@ Coordinator decision: her page, the Look page and the level table use the same w
 - The Levels list shows "Level 7 · Jellybud", since the names repeat.
 - `companion-core.js` `formName` (a shared look's stage, used for other people's companions in ranking fallbacks and bot profiles) gives the six form names too, instead of "Tide Drifter".
 - Tests: seven old pins (old names) updated with dated reasons; `tests/evolution-levels.test.cjs` now checks every level's name and that no old cell name or old body part is left. Tutorial and onboarding never named a level, so no voice change.
+
+
+
+## 9 Dec 2026: Bug sweep (new and returning user, 390x844 and 320x568, EN / DE / ES)
+
+- **Walked in Chromium with the server cut off:** Home, her card and talk field, Scan (Live scan, Food photo, Gallery, Barcode, Food name), Kitchen, Move, the ride, Water, Sleep, Intermittent fasting, Settings, the tutorial replay card by card, Letters, the public letter page (mail/, server faked) and the post page; the new user up to the name step (no account was created). No console errors and no missing files.
+- **Fixed:** Water stayed in English for German and Spanish (it read the language once at load; now on every open like Sleep). Escape did nothing on Water, Sleep and Intermittent fasting opened from a Home bubble (now it is Home, unless a dialog inside took it). The letter page said "in 3 Std.." in German. The Continue tutorial pill sat on the ride (on her, or on "Swipe left or right to steer"); it now waits until the ride is over. Next on the first tutorial card ("Hi, I'm ...") left her card open, so the second card waited behind it until Continue tutorial was tapped: her card is a page since today and world-home's closeTop() leaves pages alone, so the tour closes misty-hub.js itself.
+- **Seen and left:** at 320 px the Scan name field's placeholder is cut ("Oder Lebensmitte…"); `pmos-door.js` has no Spanish; the last tutorial card's demo finger covers the card's title for a moment.
+- **Checked by:** `tests/bug-sweep-20261209.test.cjs` (one test per fix) and the same walk again in the browser after the fixes.

@@ -51,7 +51,7 @@
     /* pure: show the pill? on = tour running, heldWhy = why it is hidden ('' = card on screen) */
     function shouldShow(o) {
         o = o || {};
-        if (!o.active || o.setup || o.pending) return false;
+        if (!o.active || o.setup || o.pending || o.ride) return false;   /* 9 Dec 2026 (bug sweep): never over the ride (it sat on her or on "Swipe left or right to steer") */
         if (!o.on) return true;
         return !!o.heldWhy && QUIET_HOLDS.indexOf(o.heldWhy) < 0;
     }
@@ -109,6 +109,7 @@
         if (!r) return '';
         return r.classList.contains('lt-held') ? (r.getAttribute('data-held') || 'held') : '';
     }
+    function rideOn() { try { const R = W.LowiStreamRide, l = R && R.look && R.look(); return !!(l && l.on); } catch (e) { return false; } }
     function setupUp() {
         const t = T();
         try { if (t && t.busyBy && t.busyBy() === 'setup') return true; } catch (e) { }
@@ -213,7 +214,7 @@
         const t = T();
         if (!t || !D.body) return;
         const st = store.get();
-        const show = shouldShow({ active: active(st), on: t.isOn(), heldWhy: heldWhy(), setup: setupUp(), pending: Date.now() < pendingUntil });
+        const show = shouldShow({ active: active(st), on: t.isOn(), heldWhy: heldWhy(), setup: setupUp(), pending: Date.now() < pendingUntil, ride: rideOn() });
         if (!show) { hide(); return; }
         if (!btn) make();
         label();

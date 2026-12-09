@@ -1,2 +1,1 @@
-supabase/proposals/ride_races_20261209.sql
 supabase/tx/ride_races_check_20261209.sql

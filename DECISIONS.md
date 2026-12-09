@@ -2659,3 +2659,13 @@ Emmanuel: "I should be able to delete and add agent files ... the knowledge spac
 - **Rename** a PDF needs the `knowledge` function's new `rename` action. The button only shows when the server says it can (`can: ["rename"]` in the list), so it appears by itself after the next server deploy (TICKETS.md LS-KNOWLEDGE-RENAME). Video sources keep the name of their transcription job.
 - Members see the same tidy list with Ask and Download; no Add, Delete or agent files. Empty, loading and failed states say in words what is missing.
 - Tests: `tests/studio-knowledge-clean.test.cjs` runs the tab against a pretend page.
+
+## 9 Dec 2026: the Kitchen looks like the rest of the app
+
+Emmanuel: "I feel like the kitchen branding colors doesn't fit our overall thing."
+
+- **What changed:** the kitchen's brass, walnut, cream and serif titles (its own "dark luxury kitchen" from 29 Nov) are replaced by the app's shared design tokens (`lowi-design.css`), the same ones Water and Gap use: the frosted blue backdrop, glass cards, buttons and sheets with a light rim, white system type, grey secondary text. `#kgOv` is the `kitchen` door, so its one accent (orange, `DESIGN_SYSTEM.md`) marks the main button, labels and highlights, as every door has its own accent.
+- **What stayed:** every screen, size and control (fridge, cupboard, counter, bin, Market, Receipt, Cook, Challenge, Spending, List, a food's page); real objects keep their own colours (food, the steel bin and wire baskets, the stove's fire, the cutting board, plates).
+- **How:** one layer at the end of `fridge-kitchen.css` and one attribute in `fridge-kitchen.js` `open()`; `tests/kitchen-look.test.cjs`. In the Dark (true black) look its dark blues turn neutral like every other screen.
+- **Not done here:** the kitchen's sheets (Spending, List, Receipt) are still slide-up sheets; turning them into full pages belongs to the "no pop-ups" work.
+- **How it was checked:** Chromium at 390x844 and 375x667, before and after, every screen above; not a real phone.

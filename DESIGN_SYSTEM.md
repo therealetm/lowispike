@@ -57,3 +57,7 @@ document.body.appendChild(s.root);
 4. Back button top left, always the same.
 5. Tap targets at least 44 px.
 6. Don't edit `lowi-design.css` from a door task; if something is missing, add it in a small separate change, never by renaming.
+
+## The Kitchen (9 Dec 2026)
+
+The Kitchen game (`fridge-kitchen.js`, its own `#kgOv`, not an `.ld-shell`) sets `data-ld-door="kitchen"` and its look comes from these tokens through one layer at the end of `fridge-kitchen.css` ("the kitchen in the app's own look"): `--ld-frost` backdrop, glass cards, buttons and sheets with `--ld-rim`, white system type, `--ld-ink-2` secondary text, the kitchen accent for the main button, labels and highlights. The old brass, walnut, cream and serif titles are gone. Real objects keep their own colours (food, steel bin and baskets, fire, cutting board, plates). `tests/kitchen-look.test.cjs` guards it. In the Dark (true black) look, `true-black.js` turns its dark blues neutral like everywhere else.

@@ -542,3 +542,118 @@ button.kg-tr:active { background: rgba(217, 178, 106, .12); }
 .kg-ticket small { color: #e0b65e; }
 .kg-board { background: repeating-linear-gradient(178deg, rgba(40, 20, 5, .22) 0 3px, transparent 3px 11px), radial-gradient(120% 90% at 30% 20%, #a8743f, #85552a 60%, #63401f) !important; }
 .kg-boardh { color: #f3e4c4; }
+/* ---------- 9 Dec 2026: the kitchen in the app's own look (Emmanuel: "the kitchen branding colors doesn't fit our overall thing") ----------
+   The brass, walnut, cream and serif titles go. Like Water and Gap, the kitchen now uses the shared tokens of lowi-design.css: the frosted blue
+   backdrop, glass cards and buttons with a light rim, white system type, grey secondary text, and the kitchen's one accent (--ld-accent,
+   data-ld-door="kitchen" on #kgOv) for the main button, labels and highlights. Real objects keep their own colours: food, the steel bin and
+   baskets, the stove's fire, the cutting board, plates. This layer only overrides colours, borders and type; sizes and layout stay. */
+.kg { background: var(--ld-frost); background-color: var(--ld-bg); color: var(--ld-ink); font-family: var(--ld-font); -webkit-font-smoothing: antialiased; }
+.kg.kg-market, .kg.kg-cook { background: var(--ld-frost); background-color: var(--ld-bg); }
+/* top bar: a glass back button, a plain title, glass pills */
+.kg-x { width: 44px; height: 44px; border: 1px solid var(--ld-rim-strong); background: var(--ld-glass-flat); color: var(--ld-ink) !important; font-size: 20px; box-shadow: none; }
+.kg-x:active { background: var(--ld-glass-press); }
+.kg-title { font: 700 21px/1.15 var(--ld-font); letter-spacing: -.01em; color: var(--ld-ink); }
+.kg-pill { border: 1px solid var(--ld-rim); background: var(--ld-glass-flat); box-shadow: none; }
+.kg-pill b { color: var(--ld-ink); }
+.kg-pill .kg-pu { color: var(--ld-ink-2); }
+.kg-coin { background: linear-gradient(135deg, var(--ld-accent), var(--ld-accent-2)); color: var(--ld-on-accent); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3); }
+.kg-pl i { box-shadow: 0 0 0 2px var(--ld-bg); }
+.kg-n { background: rgba(255, 255, 255, .94); color: #04101f; }
+.kg-more { background: rgba(255, 255, 255, .94); color: #04101f; }
+.kg-over { box-shadow: 0 0 0 3px var(--ld-accent), 0 0 24px rgba(var(--ld-accent-rgb), .5) !important; }
+/* the fridge: steel outside, cool white light inside */
+.kg-fridge { box-shadow: inset 0 0 0 1.5px var(--ld-rim), 0 18px 34px rgba(0, 6, 26, .55); }
+.kg-fbody { background: linear-gradient(180deg, #f8fbff 0%, #e8eff8 45%, #d4dfed 100%); box-shadow: inset 0 0 0 2px #b8c7da, inset 0 10px 30px rgba(255, 255, 255, .8), inset 0 -20px 30px rgba(40, 70, 120, .18); }
+.kg-led { box-shadow: 0 0 18px 8px rgba(225, 240, 255, .9); }
+.kg-door { background: linear-gradient(90deg, rgba(120, 150, 190, .16), rgba(255, 255, 255, .3)); box-shadow: inset 1px 0 0 rgba(90, 120, 160, .3); }
+.kg-glass { background: linear-gradient(180deg, rgba(255, 255, 255, .92), rgba(200, 222, 240, .6) 50%, rgba(90, 120, 160, .3)); box-shadow: 0 3px 5px rgba(30, 60, 110, .18); }
+.kg-door .kg-glass { border-bottom-color: rgba(110, 140, 180, .45); }
+.kg-handle, .kg-knob, .kg-ohandle { background: linear-gradient(90deg, #8a95a6, #eef3f9, #a7b2c2); }
+.kg-tag { color: var(--ld-ink-2); }
+/* the cupboard: a frosted glass cabinet with glass shelves */
+.kg-pantry { background: var(--ld-glass-fill); box-shadow: inset 0 0 0 1px var(--ld-rim), var(--ld-glass-sh); -webkit-backdrop-filter: var(--ld-glass-blur); backdrop-filter: var(--ld-glass-blur); }
+.kg-pin { background: linear-gradient(180deg, rgba(190, 214, 255, .14), rgba(4, 10, 24, .35)); box-shadow: inset 0 0 0 1px var(--ld-rim), inset 0 0 18px rgba(0, 6, 26, .35); }
+.kg-pin .kg-glass { background: linear-gradient(180deg, rgba(214, 232, 255, .7), rgba(143, 200, 255, .2)); box-shadow: 0 3px 4px rgba(0, 6, 26, .35); }
+.kg-spot.kg-over { background: rgba(var(--ld-accent-rgb), .22); box-shadow: inset 0 0 0 2px var(--ld-accent) !important; }
+/* the counter and the round buttons: glass */
+.kg-counter { border-top: 1px solid var(--ld-rim); background: rgba(190, 214, 255, .06); box-shadow: none; -webkit-backdrop-filter: var(--ld-glass-blur); backdrop-filter: var(--ld-glass-blur); }
+.kg-hint1 { color: var(--ld-ink); }
+.kg-worth2 { color: var(--ld-ink-2); } .kg-worth2 b { color: var(--ld-ink); }
+.kg-wire { border-color: #c3ccd8; background: repeating-linear-gradient(90deg, rgba(195, 204, 216, .85) 0 2px, transparent 2px 9px), repeating-linear-gradient(0deg, rgba(195, 204, 216, .7) 0 2px, transparent 2px 10px); }
+.kg-bar { background: rgba(4, 10, 24, .35); border-top: 1px solid var(--ld-rim); }
+.kg-rb span { background: var(--ld-glass-fill); box-shadow: inset 0 0 0 1px var(--ld-rim-strong), var(--ld-glass-sh); }
+.kg-rb b { color: var(--ld-ink); font-weight: 650; }
+.kg-rb.kg-hot span { background: linear-gradient(135deg, var(--ld-accent), var(--ld-accent-2)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 8px 20px -8px rgba(var(--ld-accent-rgb), .7); }
+.kg-glow span, .kg-cb.kg-glow { animation-name: kgGlowLd; }
+@keyframes kgGlowLd { 50% { box-shadow: inset 0 0 0 1.5px var(--ld-accent), 0 0 0 8px rgba(var(--ld-accent-rgb), .16), 0 0 30px rgba(var(--ld-accent-rgb), .45); } }
+/* the market: glass shelves, white price tags */
+.kg-mkh, .kg-carts { color: var(--ld-ink-2); }
+.kg-aisle h3 { font: 650 18px/1.2 var(--ld-font); color: var(--ld-ink); }
+.kg-treat h3 { color: var(--ld-ink-2); }
+.kg-plank { background: repeating-linear-gradient(180deg, transparent 0, transparent 122px, rgba(214, 232, 255, .55) 122px, rgba(143, 200, 255, .18) 126px, rgba(0, 6, 26, .25) 136px); }
+.kg-fl, .kg-tray .kg-fl { color: var(--ld-ink); }
+.kg-ptag { background: rgba(255, 255, 255, .94); color: #04101f !important; }
+.kg-cart { background: rgba(4, 10, 24, .55); border-top: 1px solid var(--ld-rim); }
+.kg-go, .kg-big.kg-pri, .kg-btn.kg-pri, .kg-cb.kg-hot, .kg-chal .cwk-badge.on, .kg-chal .cwk-play, .kg-chal [data-cwk="join"], .kg-chal [data-cwk="again"], .kg-chal [data-cwk="now"] {
+  background: linear-gradient(135deg, var(--ld-accent), var(--ld-accent-2)) !important; color: var(--ld-on-accent) !important; border-color: transparent !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 10px 24px -12px rgba(var(--ld-accent-rgb), .7) !important; }
+/* cooking */
+.kg-tray, .kg-rec, .kg-ticket, .kg-chalb, .kg-chal .cwk-card, .kg-chal .cwk-hero { background: var(--ld-glass-fill); border: 1px solid var(--ld-rim); box-shadow: var(--ld-glass-sh); -webkit-backdrop-filter: var(--ld-glass-blur); backdrop-filter: var(--ld-glass-blur); }
+.kg-tray small, .kg-step small, .kg-sub, .kg-ticket small, .kg-chal .cwk-kick { color: rgba(var(--ld-accent-rgb), .95); }
+.kg-ticket { color: var(--ld-ink); border-radius: var(--ld-r-md); }
+.kg-tke { background: rgba(255, 255, 255, .08); }
+.kg-q, .kg-chalb b, .kg-chal .cwk-hero h2, .kg-chal h3 { font-family: var(--ld-font) !important; color: var(--ld-ink) !important; letter-spacing: -.01em; }
+.kg-q { font-weight: 650 !important; }
+.kg-rph { background: rgba(255, 255, 255, .06); }
+.kg-rtx small, .kg-chalb small, .kg-real small { color: var(--ld-ink-2); }
+.kg-chali { background: linear-gradient(135deg, var(--ld-accent), var(--ld-accent-2)); }
+.kg-go2, .kg-isthis, .kg-anprev b, .kg-pc2 em, .kg-tr em, .kg-tr .kg-ask, .kg-tt > span:first-child { color: var(--ld-accent); }
+.kg-ing.cur { background: rgba(var(--ld-accent-rgb), .18); box-shadow: inset 0 0 0 2px var(--ld-accent); }
+.kg-mini-b { border-color: var(--ld-rim-strong); color: var(--ld-ink) !important; }
+.kg-cb { border: 1px solid var(--ld-rim-strong); background: var(--ld-glass-flat); color: var(--ld-ink) !important; box-shadow: none; }
+.kg-mlab.kg-raw { color: var(--ld-ink); }
+.kg-dish { box-shadow: 0 0 0 3px rgba(214, 232, 255, .5), 0 14px 28px rgba(0, 6, 26, .5) !important; }
+.kg-plate3 { box-shadow: 0 0 0 3px rgba(214, 232, 255, .5), 0 18px 32px rgba(0, 6, 26, .55); }
+.kg-oven, .kg-oven2 { box-shadow: inset 0 0 0 2px var(--ld-rim), 0 12px 22px rgba(0, 6, 26, .5); }
+.kg-ap { box-shadow: inset 0 0 0 1px var(--ld-rim); }
+.kg-ap small { color: var(--ld-ink); }
+.kg-okn i, .kg-odisp i, .kg-knob2 { background: radial-gradient(circle at 35% 30%, #f2f6fb, #7d8899); }
+.kg-knob2 i { background: #1b2230; }
+.kg-apb.kg-want { animation-name: kgWantLd; } @keyframes kgWantLd { 50% { box-shadow: 0 0 0 3px var(--ld-accent), 0 0 26px rgba(var(--ld-accent-rgb), .55); } }
+.kg-flatp { background: #f4f8fc !important; }
+.kg-pbig:has(.kg-pce) { background: var(--ld-glass-flat); }
+/* fields and buttons */
+.kg-find, .kg-ta, .kg-price, .kg-rp { border: 1px solid var(--ld-rim); background: rgba(255, 255, 255, .06); color: var(--ld-ink); }
+.kg-find:focus, .kg-ta:focus, .kg-price:focus, .kg-rp:focus { outline: none; border-color: var(--ld-accent); box-shadow: 0 0 0 3px rgba(var(--ld-accent-rgb), .22); }
+.kg-find::placeholder, .kg-ta::placeholder { color: var(--ld-ink-3); }
+.kg-big, .kg-btn, .kg-close, .kg-chip, .kg-qty button, .kg-del, .kg-pop button { border: 1px solid var(--ld-rim); background: var(--ld-glass-flat); color: var(--ld-ink); }
+.kg-chip.on { background: var(--ld-accent); border-color: var(--ld-accent); color: var(--ld-on-accent) !important; }
+.kg-danger, .kg-chip.kg-danger { color: #ff9aa8 !important; border-color: rgba(255, 107, 107, .45) !important; }
+/* the sheets (Spending, List, Receipt, a food): the app's dark blue glass */
+.kg-sheet { background: linear-gradient(180deg, rgba(14, 30, 70, .96), rgba(6, 14, 40, .98)); border-top: 1px solid var(--ld-rim-strong); box-shadow: 0 -12px 40px rgba(0, 6, 26, .6); -webkit-backdrop-filter: var(--ld-glass-blur); backdrop-filter: var(--ld-glass-blur); }
+.kg-sh-h { background: #0d1c41; }
+.kg-sh-h b { font-weight: 700; letter-spacing: -.01em; }
+.kg-hint, .kg-or, .kg-worth, .kg-psub, .kg-rch small, .kg-rln em, .kg-prod small, .kg-buy label, .kg-qty, .kg-ln em, .kg-sp4 small, .kg-th, .kg-tr > span:not(:first-child), .kg-pc2 small, .kg-nut small, .kg-nut span, .kg-lab span { color: var(--ld-ink-2); }
+.kg-worth b { color: var(--ld-ink); }
+.kg-spin { border-top-color: var(--ld-accent); }
+.kg-rc { border-color: var(--ld-rim); background: var(--ld-glass-flat); }
+.kg-rch { background: rgba(255, 255, 255, .05); }
+.kg-rl input[type=checkbox] { accent-color: var(--ld-accent); }
+.kg-prod, .kg-pc2 { border-color: var(--ld-rim); background: var(--ld-glass-flat); }
+.kg-prod.on { border-color: var(--ld-accent); background: rgba(var(--ld-accent-rgb), .14); box-shadow: inset 0 0 0 1px var(--ld-accent); }
+.kg-sel { background: rgba(var(--ld-accent-rgb), .12) !important; }
+.kg-tick { border-color: var(--ld-accent); } .kg-sel .kg-tick { background: var(--ld-accent); box-shadow: inset 0 0 0 3px #0d1c41; }
+.kg-sp4 div, .kg-sp4 button { background: var(--ld-glass-flat); border: 1px solid var(--ld-rim); }
+.kg-sp4 button.on { background: rgba(var(--ld-accent-rgb), .16); border-color: rgba(var(--ld-accent-rgb), .8); box-shadow: 0 0 0 1px rgba(var(--ld-accent-rgb), .25), 0 6px 18px rgba(var(--ld-accent-rgb), .16); }
+.kg-sp4 button.on small { color: var(--ld-accent); }
+.kg-tab { border-color: var(--ld-rim); }
+.kg-tt { background: rgba(var(--ld-accent-rgb), .12); }
+button.kg-tr:active { background: var(--ld-glass-press); }
+.kg-pop { background: #0d1c41; border: 1px solid var(--ld-rim-strong); box-shadow: 0 14px 34px rgba(0, 6, 26, .55); }
+.kg-pop small { color: var(--ld-ink-2); }
+.kg-toast { background: rgba(255, 255, 255, .95); color: #04101f; }
+/* the weekly challenge inside the kitchen: the same glass */
+.kg-chal .cwk-pic { background: #f4f8fc; border-color: var(--ld-rim-strong); }
+.kg-chal .cwk-sheet { background: rgba(2, 8, 28, .5); }
+.kg-chal .cwk-sh-in { background: #0d1c41; border: 1px solid var(--ld-rim-strong); }
+@media (prefers-reduced-motion: reduce) { .kg-glow span, .kg-cb.kg-glow, .kg-apb.kg-want { animation: none !important; } }

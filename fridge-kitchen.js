@@ -1483,7 +1483,7 @@
     function open() {
         if (ov) return true;
         st = load(); placeAll(); save(); scene = 'kitchen'; ck = null; fresh = [];
-        ov = D.createElement('div'); ov.id = 'kgOv'; ov.className = 'kg'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', t('title'));
+        ov = D.createElement('div'); ov.id = 'kgOv'; ov.className = 'kg'; ov.setAttribute('data-ld-door', 'kitchen'); ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', t('title'));
         D.body.appendChild(ov); paint();
         ov.addEventListener('click', onClick);
         ov.addEventListener('pointerdown', onDown); ov.addEventListener('pointermove', onMove, { passive: false }); ov.addEventListener('pointerup', onUp); ov.addEventListener('pointercancel', onUp);

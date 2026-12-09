@@ -292,7 +292,7 @@
         now: () => T('Now', 'Jetzt', 'Ahora'),
         ago: n => n >= 60 ? T(n / 60 + ' h ago', 'vor ' + n / 60 + ' h', 'hace ' + n / 60 + ' h') : T(n + ' min ago', 'vor ' + n + ' min', 'hace ' + n + ' min'),
         other: () => T('Other time', 'Andere Zeit', 'Otra hora'),
-        off: () => T('No meal gap running right now. Tap \u201cLast meal\u201d when you\u2019re done eating.', 'Gerade l\u00e4uft keine Essenspause. Tipp auf \u201eLetzte Mahlzeit\u201c, wenn du fertig gegessen hast.', 'Ahora no hay pausa en marcha. Toca \u00abÚltima comida\u00bb cuando termines de comer.')
+        off: () => T('You are not fasting right now. Start your fast when you\u2019re done eating.', 'Gerade l\u00e4uft kein Fasten. Starte dein Fasten, wenn du fertig gegessen hast.', 'Ahora no est\u00e1s en ayuno. Empieza tu ayuno cuando termines de comer.')
     };
     function gapActs(A) {
         const g = gapState();
@@ -355,10 +355,10 @@
     function gapNoteText() {
         const g = gapState();
         if (!g) return '';
-        if (st.gapPick === 'last') return T('When was your last meal? The meal gap counts from then.', 'Wann war deine letzte Mahlzeit? Ab da zählt die Essenspause.', '¿Cuándo fue tu última comida? La pausa cuenta desde entonces.');
-        if (st.gapPick === 'first') return T('When did you eat again? The meal gap stops then.', 'Wann hast du wieder gegessen? Dann stoppt die Essenspause.', '¿Cuándo volviste a comer? La pausa se detiene entonces.');
-        if (g.running) return T('Meal gap since ', 'Essenspause seit ', 'Pausa desde las ') + hhmm(g.start) + ' \u00b7 ' + gapText(g.start, Date.now()) + T('. Eating again? Tap \u201cFirst meal\u201d.', '. Isst du wieder? Tipp auf \u201eErste Mahlzeit\u201c.', '. ¿Vuelves a comer? Toca \u00abPrimera comida\u00bb.');
-        return T('No meal gap running. Done eating? Tap \u201cLast meal\u201d.', 'Gerade keine Essenspause. Fertig gegessen? Tipp auf \u201eLetzte Mahlzeit\u201c.', 'No hay pausa en marcha. ¿Terminaste de comer? Toca \u00abÚltima comida\u00bb.');
+        if (st.gapPick === 'last') return T('When was your last meal? Your fast counts from then.', 'Wann war deine letzte Mahlzeit? Ab da zählt dein Fasten.', '¿Cuándo fue tu última comida? Tu ayuno cuenta desde entonces.');
+        if (st.gapPick === 'first') return T('When did you eat again? Your fast ends then.', 'Wann hast du wieder gegessen? Dann endet dein Fasten.', '¿Cuándo volviste a comer? Tu ayuno termina entonces.');
+        if (g.running) return T('Fasting since ', 'Fasten seit ', 'Ayuno desde las ') + hhmm(g.start) + ' \u00b7 ' + gapText(g.start, Date.now()) + T('. Eating again? Tap \u201cFirst meal\u201d.', '. Isst du wieder? Tipp auf \u201eErste Mahlzeit\u201c.', '. ¿Vuelves a comer? Toca \u00abPrimera comida\u00bb.');
+        return T('Not fasting. Done eating? Tap \u201cLast meal\u201d.', 'Gerade kein Fasten. Fertig gegessen? Tipp auf \u201eLetzte Mahlzeit\u201c.', 'No estás en ayuno. ¿Terminaste de comer? Toca \u00abÚltima comida\u00bb.');
     }
 
     /* the orbs for one bubble: [{id, label, sub, icon, run, keep, disabled, q}] (missing modules -> left out) */

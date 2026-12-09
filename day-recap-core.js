@@ -105,9 +105,9 @@
             es: ['Para tus {j} comidas valoradas de hoy, la app espera solo una subida peque\u00f1a del az\u00facar, sin probable pico de az\u00facar. Es una estimaci\u00f3n por la comida, no una medici\u00f3n.']
         },
         take_gap: {
-            en: ['Your longest time without food was {n} hours, counted from your logged meals and meal break.'],
-            de: ['Am l\u00e4ngsten hast du {n} Stunden nichts gegessen, gerechnet aus deinen eingetragenen Mahlzeiten und der Essenspause.'],
-            es: ['Lo m\u00e1s largo sin comer fueron {n} horas, contado con tus comidas registradas y tu pausa.']
+            en: ['Your longest time without food was {n} hours, counted from your logged meals and your fasting.'],
+            de: ['Am l\u00e4ngsten hast du {n} Stunden nichts gegessen, gerechnet aus deinen eingetragenen Mahlzeiten und deinem Fasten.'],
+            es: ['Lo m\u00e1s largo sin comer fueron {n} horas, contado con tus comidas registradas y tu ayuno.']
         },
         take_move: {
             en: ['You moved {n} minutes today, counted in the app\u2019s Move.'],
@@ -166,7 +166,7 @@
         door: { en: 'Your day', de: 'Dein Tag', es: 'Tu d\u00eda' },
         meals: { en: 'Meals logged', de: 'Mahlzeiten eingetragen', es: 'Comidas registradas' },
         gap: { en: 'Longest time without food', de: 'L\u00e4ngste Zeit ohne Essen', es: 'Lo m\u00e1s largo sin comer' },
-        gapSub: { en: 'from your logged meals and meal break', de: 'aus deinen Mahlzeiten und der Essenspause', es: 'seg\u00fan tus comidas y tu pausa' },
+        gapSub: { en: 'from your logged meals and your fasting', de: 'aus deinen Mahlzeiten und deinem Fasten', es: 'seg\u00fan tus comidas y tu ayuno' },
         hours: { en: '{n} hrs', de: '{n} Std.', es: '{n} h' },
         move: { en: 'Movement', de: 'Bewegung', es: 'Movimiento' },
         moveSub: { en: 'counted in Move', de: 'gez\u00e4hlt mit Bewegen', es: 'contado con Move' },
@@ -176,7 +176,7 @@
         waterSub: { en: 'how often you logged water today', de: 'so oft hast du heute Wasser eingetragen', es: 'las veces que registraste agua hoy' },
         xp: { en: 'Points (XP) today', de: 'Punkte (XP) heute', es: 'Puntos (XP) hoy' },
         xpSub: { en: 'make {name} grow', de: 'damit w\u00e4chst {name}', es: 'con ellos crece {name}' },
-        xpMeal: { en: 'meals', de: 'Essen', es: 'comidas' }, xpWater: { en: 'water', de: 'Wasser', es: 'agua' }, xpMove: { en: 'movement', de: 'Bewegung', es: 'movimiento' }, xpGap: { en: 'meal break', de: 'Essenspause', es: 'pausa' }, xpOther: { en: 'other', de: 'Sonstiges', es: 'otros' },
+        xpMeal: { en: 'meals', de: 'Essen', es: 'comidas' }, xpWater: { en: 'water', de: 'Wasser', es: 'agua' }, xpMove: { en: 'movement', de: 'Bewegung', es: 'movimiento' }, xpGap: { en: 'fasting', de: 'Fasten', es: 'ayuno' }, xpOther: { en: 'other', de: 'Sonstiges', es: 'otros' },
         calm: { en: 'small rise expected', de: 'kleiner Anstieg erwartet', es: 'subida peque\u00f1a esperada' },
         mid: { en: 'medium rise expected', de: 'mittlerer Anstieg erwartet', es: 'subida media esperada' },
         spike: { en: 'likely blood sugar spike', de: 'wahrscheinlicher Blutzucker-Spike', es: 'probable pico de az\u00facar' },

@@ -526,3 +526,5 @@ html .b3-cam.b3-pick .b3-pchoose .b3-popt:active { transform: scale(.96); }
    like a sheet); its own Back leads to the six tiles */
 html .b3-cam.b3-cam.b3-cam.b3-pick.b3-man .b3-cbot.b3-cbot { top: calc(env(safe-area-inset-top, 0px) + 64px) !important; bottom: auto !important; left: 16px !important; right: 16px !important; max-width: 520px; margin: 0 auto !important; }
 html .b3-cam.b3-cam.b3-pick.b3-man .b3-cmsg.b3-cmsg { display: none !important; }
+/* the result on the Scan page reads from the top, under the page name, like the rest of the page (not a card pinned to the bottom) */
+html .b3-cam.b3-cam.b3-pick .ss-card { top: calc(env(safe-area-inset-top, 0px) + 64px); bottom: 0; align-items: flex-start; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); }

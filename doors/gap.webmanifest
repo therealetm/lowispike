@@ -1,7 +1,7 @@
 {
-  "name": "LOWiSPIKE Gap",
-  "short_name": "Gap",
-  "description": "Your eating gap and fasting timer.",
+  "name": "LOWiSPIKE Intermittent fasting",
+  "short_name": "Fasting",
+  "description": "Your intermittent fasting tracker: start, timer, goal, history.",
   "lang": "en",
   "id": "../?door=gap",
   "start_url": "../?door=gap",

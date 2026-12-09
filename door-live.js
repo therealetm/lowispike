@@ -10,7 +10,7 @@
   'use strict';
   var W = window, D = document, H = D.documentElement;
   /* the same doors as the head script: [name, page under it] */
-  var DOORS = { kitchen: ['Kitchen', 'door'], move: ['Workout Lab', 'move'], gap: ['Gap', 'door'], sleep: ['Sleep', 'door'], water: ['Water', 'door'],
+  var DOORS = { kitchen: ['Kitchen', 'door'], move: ['Workout Lab', 'move'], gap: ['Fasting', 'door'], sleep: ['Sleep', 'door'], water: ['Water', 'door'],
     camera: ['Spike Camera', 'home'], behealthy: ['BeHealthy', 'foryou'] };
   var cur = null;   /* { id, mode, cam } while a door is open in place */
   function can(id) { return !W.LowiDoor && !cur && Object.prototype.hasOwnProperty.call(DOORS, id) && !!W.LowiDoorMode && typeof W.goTab === 'function'; }

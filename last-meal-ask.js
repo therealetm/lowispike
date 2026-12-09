@@ -14,7 +14,7 @@
     const T = (en, de, es) => [en, de, es][li()];
     const TX = {
         q: () => T('Last meal today?', 'Letzte Mahlzeit heute?', '¿La última comida de hoy?'),
-        yes: () => T('Yes, start Gap', 'Ja, Gap starten', 'Sí, iniciar Gap'),
+        yes: () => T('Yes, start my fast', 'Ja, Fasten starten', 'Sí, empezar mi ayuno'),
         no: () => T('Not yet', 'Noch nicht', 'Todavía no')
     };
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);

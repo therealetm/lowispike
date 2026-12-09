@@ -11171,7 +11171,7 @@ async function start(){
   live = true;
   applyChat(); applyMembers(); syncMyLikes(); chatNotify("ready");
   fyBotsLater(sb); /* server bot flag: keeps bots off the Ranking and the add-friend list (25 Oct 2026: also when bot-accounts.js arrives after the connection) */
-  subscribe(); startRooms(); pushProfile(); clearTimeout(backT); setTimeout(() => syncNow("open"), 600); syncNote();
+  subscribe(); startRooms(); pushProfile(); profSince = new Date().toISOString(); clearTimeout(profPollT); profPollT = setTimeout(pollProfiles, 180000); clearTimeout(backT); setTimeout(() => syncNow("open"), 600); syncNote();
   healName(q, chatOwner);
   refreshUI();
   /* a photo picked before the cloud existed never left the phone: upload it once so others see it */
@@ -11192,7 +11192,6 @@ function subscribe(){
     .on("postgres_changes", {event:"*", schema:"public", table:"reactions"}, p => onRx(p))
     .on("postgres_changes", {event:"*", schema:"public", table:"posts"}, p => onPost(p))
     .on("postgres_changes", {event:"*", schema:"public", table:"post_likes"}, p => onLike(p))
-    .on("postgres_changes", {event:"*", schema:"public", table:"profiles"}, p => onProfile(p))
     .subscribe(status => { if (!rooms) { chatRealtime = status; chatNotify(status === "SUBSCRIBED" ? "reconnect" : "status"); } });
 }
 function onMsg(r){ if (!r || !r.id || (r.room || "all") !== ROOM() || chatBot(r)) return; const have = MSGS.find(m => m.id === r.id);
@@ -11221,7 +11220,16 @@ function onLike(p){ const r = p.eventType === "DELETE" ? p.old : p.new; if (!r |
   document.querySelectorAll('[data-tr="like"][data-id="' + r.post_id + '"] span').forEach(sp => { let mine = 0; try { mine = TRIBE_likes()[r.post_id] ? 1 : 0; } catch(e){} sp.textContent = likeCount(r.post_id) + mine; });
 }
 function TRIBE_likes(){ try { return JSON.parse(localStorage.getItem("lowispike.foryou.v1") || "{}").likes || {}; } catch(e){ return {}; } }
-function onProfile(p){ const r = p.new; if (!r || !r.id || r.id === uid) return; PEOPLE = PEOPLE.filter(x => x.uid !== r.id); if (r.name) PEOPLE.push(mapPerson(r)); applyMembers(); }
+function onProfile(p){ const r = p.new; if (!r || !r.id || r.id === uid) return; if (r.avatar) AVATARS[r.id] = r.avatar; PEOPLE = PEOPLE.filter(x => x.uid !== r.id); if (r.name) PEOPLE.push(mapPerson(r)); applyMembers(); }
+/* 9 Dec 2026 (security and scale review, TICKETS.md LS-SECURITY-2026-12 item 3): profile changes no longer come live. Every phone
+   used to get every profile write of everybody (each XP change, each app open), checked once per listener: with 10,000 people
+   that is 10,000 x 10,000. Instead, while the app is open and visible, it asks every 3 minutes for the profiles changed since. */
+let profSince = "", profPollT = 0;
+function pollProfiles(){ clearTimeout(profPollT); profPollT = setTimeout(pollProfiles, 180000);
+  if (!live || !sb || document.visibilityState === "hidden") return;
+  const since = profSince || new Date(Date.now() - 300000).toISOString(); profSince = new Date(Date.now() - 60000).toISOString(); /* a minute of overlap: a phone clock a little off misses nothing */
+  sb.from("profiles").select("id,name,sign,mbti,lv,streak,bio,avatar,bday,xp,xp_week,wk,xp_month,mo,weight,bot,test,joined_at,updated_at").gt("updated_at", since).neq("name", "").limit(200)
+    .then(r => { if (r && !r.error && Array.isArray(r.data)) { r.data.forEach(x => onProfile({new:x})); if (r.data.length) refreshUI(); } else profSince = since; }, () => { profSince = since; }); }
 function newPostsPill(){ const f = $("#fyFeed"); if (!f || $("#lcNew")) return;
   const b = document.createElement("button"); b.id = "lcNew"; b.className = "lc-newpill"; b.textContent = "↑ New posts"; b.setAttribute("data-cl", "newposts");
   (f.parentNode || document.body).appendChild(b); }

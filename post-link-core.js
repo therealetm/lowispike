@@ -5,7 +5,7 @@
    the caption is plain text, at most 8 pictures. Pure: encode(post) / decode(hash). */
 (function (root) {
   'use strict';
-  const MEDIA = /^https:\/\/[a-z0-9-]{8,40}\.supabase\.co\/storage\/v1\/object\/public\/media\/[A-Za-z0-9_\-\/.]{4,200}$/;
+  const MEDIA = /^https:\/\/vnfwmifmsfecascwaody\.supabase\.co\/storage\/v1\/object\/public\/media\/[A-Za-z0-9_\-\/.]{4,200}$/;
   const okUrl = u => typeof u === 'string' && u.length < 400 && MEDIA.test(u) && u.indexOf('..') < 0;
   function b64e(s) {
     const bytes = typeof TextEncoder !== 'undefined' ? new TextEncoder().encode(s) : Buffer.from(s, 'utf8');

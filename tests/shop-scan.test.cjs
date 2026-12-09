@@ -89,7 +89,9 @@ test('add to cart: the same product again counts up, an open list item is ticked
 
 test('add to cart: only known label photo hosts reach the list (the list puts the photo in an <img src>)', () => {
     assert.equal(C.safeImg('https://images.openfoodfacts.org/a.jpg'), 'https://images.openfoodfacts.org/a.jpg');
-    assert.equal(C.safeImg('https://abc.supabase.co/storage/v1/object/public/x.jpg'), 'https://abc.supabase.co/storage/v1/object/public/x.jpg');
+    /* changed 9 Dec 2026 (security review, TICKETS.md LS-SECURITY-2026-12 item 6): only our own Supabase project, never another one */
+    assert.equal(C.safeImg('https://vnfwmifmsfecascwaody.supabase.co/storage/v1/object/public/x.jpg'), 'https://vnfwmifmsfecascwaody.supabase.co/storage/v1/object/public/x.jpg');
+    assert.equal(C.safeImg('https://abc.supabase.co/storage/v1/object/public/x.jpg'), '');
     assert.equal(C.safeImg('http://images.openfoodfacts.org/a.jpg'), '');
     assert.equal(C.safeImg('https://evil.example/a.jpg'), '');
     assert.equal(C.safeImg('https://images.openfoodfacts.org/a.jpg" onerror="x'), '');

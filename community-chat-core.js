@@ -13,11 +13,11 @@ const type = v => /^[IE][NS][TF][JP]$/.test(String(v || '').toUpperCase()) ? Str
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const image = v => /^https:\/\//.test(String(v || '')) || /^data:image\/(png|jpeg|webp);base64,/.test(String(v || '')) ? v : '';
 /* Oct 16 (E-man, handoff Task 11): a chat photo is an ordinary message whose body carries '📷 <public URL>' from OUR media bucket (uid/chat-<id>.jpg). No schema change; older clients still read it as text, and only links from the app's own bucket ever render as a picture. */
-const PHOTO_RE = /(^|\s)\u{1F4F7} (https:\/\/[a-z0-9-]{8,40}\.supabase\.co\/storage\/v1\/object\/public\/media\/([A-Za-z0-9_-]{6,64})\/chat-[A-Za-z0-9_-]{4,80}\.(?:jpe?g|webp|png))(?=\s|$)/u;
+const PHOTO_RE = /(^|\s)\u{1F4F7} (https:\/\/vnfwmifmsfecascwaody\.supabase\.co\/storage\/v1\/object\/public\/media\/([A-Za-z0-9_-]{6,64})\/chat-[A-Za-z0-9_-]{4,80}\.(?:jpe?g|webp|png))(?=\s|$)/u;
 function photo(text, uid){ const s=String(text||''), m=PHOTO_RE.exec(s); if(!m||(uid&&m[3]!==uid))return null; const caption=(s.slice(0,m.index)+m[1]+s.slice(m.index+m[0].length)).replace(/\s+/g,' ').trim(); return {src:m[2],caption}; }
 /* Oct 16 (E-man: "I can't even send voice notes"): a voice note is the same kind of message: '🎤 <public URL>#d=<seconds>', the file at
    <uid>/voice-<id>.<m4a|mp4|aac|webm|ogg> in the same media bucket. Older clients read it as text; only our own bucket links play. */
-const VOICE_RE = /(^|\s)\u{1F3A4} (https:\/\/[a-z0-9-]{8,40}\.supabase\.co\/storage\/v1\/object\/public\/media\/([A-Za-z0-9_-]{6,64})\/voice-[A-Za-z0-9_-]{4,80}\.(?:m4a|mp4|aac|webm|ogg))(?:#d=(\d{1,3}))?(?=\s|$)/u;
+const VOICE_RE = /(^|\s)\u{1F3A4} (https:\/\/vnfwmifmsfecascwaody\.supabase\.co\/storage\/v1\/object\/public\/media\/([A-Za-z0-9_-]{6,64})\/voice-[A-Za-z0-9_-]{4,80}\.(?:m4a|mp4|aac|webm|ogg))(?:#d=(\d{1,3}))?(?=\s|$)/u;
 function voice(text, uid){ const s=String(text||''), m=VOICE_RE.exec(s); if(!m||(uid&&m[3]!==uid))return null; const rest=(s.slice(0,m.index)+m[1]+s.slice(m.index+m[0].length)).replace(/\s+/g,' ').trim(); return {src:m[2],dur:Math.min(600,+m[4]||0),rest}; }
 function voiceBody(src, dur){ const s=String(src||''); if(!voice('\u{1F3A4} '+s))return ''; const d=Math.max(1,Math.min(600,Math.round(+dur||0))); return '\u{1F3A4} '+s+'#d='+d; }
 function photoBody(src, caption){ const s=String(src||''); if(!photo('\u{1F4F7} '+s))return ''; const c=String(caption||'').replace(/\s+/g,' ').trim().slice(0,600-s.length-4); return '\u{1F4F7} '+s+(c?' '+c:''); }
@@ -25,7 +25,7 @@ function photoBody(src, caption){ const s=String(src||''); if(!photo('\u{1F4F7} 
    like ... iMessage"): an album is a photo message whose first picture is <uid>/chat-<id>-1.jpg followed by ' \u29C9<n>' (2 to 8);
    pictures 2..n sit next to it as chat-<id>-2.jpg ... so the message stays short. Older clients read it as a photo with the first
    picture (the count shows in the caption). */
-const ALBUM_RE = /(^|\s)\u{1F4F7} (https:\/\/[a-z0-9-]{8,40}\.supabase\.co\/storage\/v1\/object\/public\/media\/([A-Za-z0-9_-]{6,64})\/chat-[A-Za-z0-9_-]{4,72})-1\.jpg \u29C9([2-8])(?=\s|$)/u;
+const ALBUM_RE = /(^|\s)\u{1F4F7} (https:\/\/vnfwmifmsfecascwaody\.supabase\.co\/storage\/v1\/object\/public\/media\/([A-Za-z0-9_-]{6,64})\/chat-[A-Za-z0-9_-]{4,72})-1\.jpg \u29C9([2-8])(?=\s|$)/u;
 function album(text, uid){ const s=String(text||''), m=ALBUM_RE.exec(s); if(!m||(uid&&m[3]!==uid))return null; const n=+m[4], srcs=[]; for(let k=1;k<=n;k++)srcs.push(m[2]+'-'+k+'.jpg');
  const caption=(s.slice(0,m.index)+m[1]+s.slice(m.index+m[0].length)).replace(/\s+/g,' ').trim(); return {srcs,caption}; }
 function albumBody(src1, n, caption){ const s=String(src1||''); n=Math.floor(+n||0); if(n<2||n>8||!/-1\.jpg$/.test(s))return ''; const head='\u{1F4F7} '+s+' \u29C9'+n; if(!album(head))return '';
@@ -44,7 +44,7 @@ function unpinBody(){return PIN_MARK+'unpin';}
 function pinned(messages){let best=null;for(const m of (messages||[])){if(!m||m.status||typeof m.t!=='string')continue;const p=pinOf(m.t);if(!p)continue;const ts=+m.ts||0;if(!best||ts>=best.ts)best={...p,mark:m.id,uid:m.uid,ts};}return best&&!best.unpin?best:null;}
 /* Oct 22 (Seven: "Logging, sharing to the community"): a shared meal is the same kind of message: '🍽 <public URL>#l=<low|mid|high>&n=<dish, URI-encoded> <caption>',
    the photo at <uid>/meal-<id>.jpg in the same media bucket. Only that meal: photo, dish name, spike rating, the caption typed. Never weight or health data. */
-const MEAL_RE = /(^|\s)\u{1F37D}\uFE0F? (https:\/\/[a-z0-9-]{8,40}\.supabase\.co\/storage\/v1\/object\/public\/media\/([A-Za-z0-9_-]{6,64})\/meal-[A-Za-z0-9_-]{4,80}\.(?:jpe?g|webp|png))#l=(low|mid|high)&n=([A-Za-z0-9%._~!*'()-]{1,400})(?=\s|$)/u;
+const MEAL_RE = /(^|\s)\u{1F37D}\uFE0F? (https:\/\/vnfwmifmsfecascwaody\.supabase\.co\/storage\/v1\/object\/public\/media\/([A-Za-z0-9_-]{6,64})\/meal-[A-Za-z0-9_-]{4,80}\.(?:jpe?g|webp|png))#l=(low|mid|high)&n=([A-Za-z0-9%._~!*'()-]{1,400})(?=\s|$)/u;
 function dish(v){ let s=''; try{ s=decodeURIComponent(String(v||'')); }catch(e){ s=''; } return s.replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim().slice(0,80); }
 function meal(text, uid){ const s=String(text||''), m=MEAL_RE.exec(s); if(!m||(uid&&m[3]!==uid))return null; const name=dish(m[5]); if(!name)return null; const caption=(s.slice(0,m.index)+m[1]+s.slice(m.index+m[0].length)).replace(/\s+/g,' ').trim(); return {src:m[2],lvl:m[4],name,caption}; }
 function mealBody(src, name, lvl, caption){ const n=dish(encodeURIComponent(String(name||'').replace(/\s+/g,' ').trim().slice(0,80))), l=lvl==='medium'?'mid':String(lvl||''); if(!n||!/^(low|mid|high)$/.test(l))return ''; const head='\u{1F37D} '+String(src||'')+'#l='+l+'&n='+encodeURIComponent(n).replace(/[!'()*]/g,c=>'%'+c.charCodeAt(0).toString(16).toUpperCase()); if(!meal(head))return ''; const c=String(caption||'').replace(/\s+/g,' ').trim().slice(0,Math.max(0,600-head.length-1)); return head+(c?' '+c:''); }

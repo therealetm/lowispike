@@ -151,7 +151,7 @@
 
     const norm = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, ' ').trim();
     /* only the label photo hosts the app already uses (Open Food Facts, the shared dex storage), never a quote or a space */
-    const safeImg = u => { u = String(u || ''); return /^https:\/\/((images|static)\.openfoodfacts\.org|[a-z0-9-]+\.supabase\.co\/storage)\//.test(u) && !/["'<>\s]/.test(u) ? u : ''; };
+    const safeImg = u => { u = String(u || ''); return /^https:\/\/((images|static)\.openfoodfacts\.org|vnfwmifmsfecascwaody\.supabase\.co\/storage)\//.test(u) && !/["'<>\s]/.test(u) ? u : ''; };
 
     /* Add a scanned product to the shopping list (LOWI_SHELF's SH.list) as "in the cart" (ticked, like a tick in shop mode).
        - the same product already open on the list: tick it off (no duplicate)

@@ -1,1 +1,3 @@
-supabase/tx/ride_races_check_20261209.sql
+supabase/tx/rate_media_20261209.sql
+supabase/tx/rate_media_check_20261209.sql
+supabase/tx/scale_look_20261209.sql

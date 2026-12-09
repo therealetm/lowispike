@@ -6,7 +6,8 @@ const K=require('../community-chat-core.js');
 const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
 const html=read('index.html'),js=read('community-chat.js'),css=read('community-voice.css'),sw=read('sw.js');
 const UID='0f3c2b1a-1111-2222-3333-444455556666';
-const SRC='https://abcdefghijklmnop.supabase.co/storage/v1/object/public/media/'+UID+'/voice-v1234abcd.m4a';
+/* changed 9 Dec 2026 (security review, TICKETS.md LS-SECURITY-2026-12 item 6): media links are only accepted from our own Supabase project, so the placeholder host became vnfwmifmsfecascwaody */
+const SRC='https://vnfwmifmsfecascwaody.supabase.co/storage/v1/object/public/media/'+UID+'/voice-v1234abcd.m4a';
 function storage(){const d={};return {getItem:k=>d[k]||null,setItem:(k,v)=>{d[k]=String(v);}};}
 
 test('voice body: only our own media bucket link, from the sender\'s own folder, plays as a voice note',()=>{

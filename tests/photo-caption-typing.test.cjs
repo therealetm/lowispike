@@ -7,7 +7,8 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),fs=requir
 const K=require('../community-chat-core.js');
 const js=fs.readFileSync(path.join(__dirname,'..','community-chat.js'),'utf8');
 const UID='0f3c2b1a-1111-2222-3333-444455556666';
-const SRC='https://abcdefghijklmnop.supabase.co/storage/v1/object/public/media/'+UID+'/chat-p1234abcd.jpg';
+/* changed 9 Dec 2026 (security review, TICKETS.md LS-SECURITY-2026-12 item 6): media links are only accepted from our own Supabase project, so the placeholder host became vnfwmifmsfecascwaody */
+const SRC='https://vnfwmifmsfecascwaody.supabase.co/storage/v1/object/public/media/'+UID+'/chat-p1234abcd.jpg';
 function storage(){const d={};return {getItem:k=>d[k]||null,setItem:(k,v)=>{d[k]=String(v);}};}
 
 test('nothing typed during the upload: the caption and the answered reply leave the composer',()=>{

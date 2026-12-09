@@ -54,7 +54,8 @@ test('a share carries only that meal: name, spike rating, caption; never weight 
 });
 
 test('the Community meal card message: photo, dish name, spike rating, caption; only its owner\'s photo', () => {
-    const uid = 'user_12345678', src = 'https://abcdefghijkl.supabase.co/storage/v1/object/public/media/' + uid + '/meal-p0123456789abcdef.jpg';
+/* changed 9 Dec 2026 (security review, TICKETS.md LS-SECURITY-2026-12 item 6): media links are only accepted from our own Supabase project, so the placeholder host became vnfwmifmsfecascwaody */
+    const uid = 'user_12345678', src = 'https://vnfwmifmsfecascwaody.supabase.co/storage/v1/object/public/media/' + uid + '/meal-p0123456789abcdef.jpg';
     const body = K.mealBody(src, 'Chicken & rice (bowl)!', 'medium', 'Lunch  after the gym');
     assert.ok(body.startsWith('\u{1F37D} ' + src + '#l=mid&n='));
     assert.ok(body.length <= 600);

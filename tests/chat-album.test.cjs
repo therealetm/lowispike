@@ -15,7 +15,8 @@ const fs = require('fs');
 const path = require('path');
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const K = require('../community-chat-core.js');
-const U = 'https://abcdefghijkl.supabase.co/storage/v1/object/public/media/user1234/chat-abc123';
+/* changed 9 Dec 2026 (security review, TICKETS.md LS-SECURITY-2026-12 item 6): media links are only accepted from our own Supabase project, so the placeholder host became vnfwmifmsfecascwaody */
+const U = 'https://vnfwmifmsfecascwaody.supabase.co/storage/v1/object/public/media/user1234/chat-abc123';
 
 test('an album is short, carries 2 to 8 pictures of the sender only, and old clients still see a photo', () => {
     const b = K.albumBody(U + '-1.jpg', 3, 'Meine Woche');

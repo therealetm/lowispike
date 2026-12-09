@@ -98,6 +98,23 @@ async function resolve(link: URL, admin: ReturnType<typeof createClient>): Promi
   } catch { return { thumb: "", vid, title, author, handle }; }
 }
 
+/* 9 Dec 2026 (security review, TICKETS.md LS-SECURITY-2026-12 item 7): anyone may ask (the Studio page asks without an account), so
+   each new look at TikTok is counted: 60 an hour per caller (by the address Cloudflare saw, which the caller cannot set) and 1,500
+   an hour for everyone together (public.fn_rate_take). Answers already stored on the post cost nothing and are not counted. When
+   the counter does not answer, the call goes on (the stored covers must never break). */
+function caller(req: Request) {
+  const ip = req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || (req.headers.get("x-forwarded-for") || "").split(",")[0];
+  return "ip:" + String(ip || "?").trim().slice(0, 60);
+}
+async function allowed(req: Request): Promise<boolean> {
+  try {
+    const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, hour = new Date().toISOString().slice(0, 13);
+    const r = await fetch(SB_URL + "/rest/v1/rpc/fn_rate_take", { method: "POST", headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_bucket: "tiktok-meta:" + hour, p_subject: caller(req), p_max: 60, p_global: 1500 }) });
+    return r.ok ? (await r.json()) !== false : true;
+  } catch (_e) { return true; }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ ok: false, error: "method" }, 405);
@@ -114,6 +131,7 @@ Deno.serve(async (req) => {
     const old = row.meta && typeof row.meta === "object" ? row.meta : {};
     // done: the stored picture and the creator; without a creator it tries again at most once a day
     if (typeof old.thumb === "string" && old.thumb.startsWith(PUB) && old.vid && (old.author || old.handle || Date.now() - Number(old.tt || 0) < 864e5)) return json({ ok: true, meta: old, cached: true });
+    if (!(await allowed(req))) return json({ ok: false, error: "busy" }, 429);
     const m = await resolve(link, admin);
     if (!m) return json({ ok: false, error: "unknown video" }, 422);
     const meta = { ...old, vid: m.vid, tt: Date.now() } as Record<string, unknown>;
@@ -127,6 +145,8 @@ Deno.serve(async (req) => {
   }
   const link = ttUrl(body.url);
   if (!link) return json({ ok: false, error: "not a TikTok link" }, 400);
+  if (link.protocol !== "https:") return json({ ok: false, error: "not a TikTok link" }, 400);
+  if (!(await allowed(req))) return json({ ok: false, error: "busy" }, 429);
   const m = await resolve(link, admin);
   return m ? json({ ok: !!m.thumb, meta: m }) : json({ ok: false, error: "unknown video" }, 422);
 });

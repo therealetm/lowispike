@@ -323,6 +323,21 @@ async function gemini(key: string, image: string, mime: string, lang: string, na
   return { status: 502, body: { error: "no_model", status: last } };
 }
 
+/* 9 Dec 2026 (security review, TICKETS.md LS-SECURITY-2026-12 item 4): one app-wide daily stop for everything this function asks
+   Gemini (photos, typed names, translations): 3,000 a day together (public.fn_rate_take, its own counter, so photo checks never use
+   up Misty's AI budget and the other way round), and names and translations at most 60 a day per person, kept in the database (the
+   worker's memory forgot them on every restart). The owner is not stopped. When the counter does not answer, the call goes on: the
+   durable per-person photo limit still holds. */
+const APP_FOOD_DAY = 3000;
+async function appOk(sub: string, kind: string, max: number): Promise<boolean> {
+  try {
+    const SB = Deno.env.get("SUPABASE_URL")!, SR = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, day = new Date().toISOString().slice(0, 10);
+    const r = await fetch(SB + "/rest/v1/rpc/fn_rate_take", { method: "POST", headers: { apikey: SR, Authorization: "Bearer " + SR, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_bucket: "food-photo:" + day, p_subject: sub + ":" + kind, p_max: max, p_global: APP_FOOD_DAY }) });
+    return r.ok ? (await r.json()) !== false : true;
+  } catch (_e) { return true; }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors(req) });
   const key = Deno.env.get("GEMINI_API_KEY") || "";
@@ -348,6 +363,7 @@ Deno.serve(async (req) => {
     const names = trList(body.translate.names), portions = trList(body.translate.portions);
     if (!names.length || names.some((n) => n.length < 1)) return out(req, 400, { error: "bad_request", mode: "translate" });
     if (!boss && !nameBurst(u.id)) return out(req, 429, { error: "busy", mode: "translate" });
+    if (!boss && !(await appOk(u.id, "name", NAME_PER_DAY))) return out(req, 429, { error: "limit", mode: "translate" });
     try {
       const r = await translate(key, names, portions);
       return out(req, r.status, r.body);
@@ -360,6 +376,7 @@ Deno.serve(async (req) => {
     const name = nameText(body.text), nl = ["en", "de", "es"].includes(String(body.lang)) ? String(body.lang) : "en";
     if (name.length < 2) return out(req, 400, { error: "bad_name" });
     if (!boss && !nameBurst(u.id)) return out(req, 429, { error: "busy" });
+    if (!boss && !(await appOk(u.id, "name", NAME_PER_DAY))) return out(req, 429, { error: "limit" });
     try {
       const r = await gemini(key, "", "", nl, name);
       return out(req, r.status, { ...r.body, mode: "name" });
@@ -380,6 +397,7 @@ Deno.serve(async (req) => {
   }
   const c = tally(u.stamps, now, tz);
   if (!c.ok) return out(req, 429, { error: "limit", limit: DAY_MAX, left: 0 });
+  if (!(await appOk(u.id, "photo", ROLL_MAX))) return out(req, 429, { error: "busy", limit: DAY_MAX, left: c.left });
   // Count it before Google is asked (a second phone cannot slip in between), hand it back if the read fails.
   const durable = await store(u.id, c.recent.concat(now));
   if (!burst(u.id, durable)) {

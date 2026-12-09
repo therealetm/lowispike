@@ -8,7 +8,8 @@ const assert = require('node:assert/strict');
 const fs = require('fs'), path = require('path');
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const K = require('../post-link-core.js');
-const M = 'https://abcdefghijkl.supabase.co/storage/v1/object/public/media/1234-uid/';
+/* changed 9 Dec 2026 (security review, TICKETS.md LS-SECURITY-2026-12 item 6): media links are only accepted from our own Supabase project, so the placeholder host became vnfwmifmsfecascwaody */
+const M = 'https://vnfwmifmsfecascwaody.supabase.co/storage/v1/object/public/media/1234-uid/';
 
 test('a carousel travels in the link and comes back the same, short', () => {
   const slides = [1, 2, 3, 4, 5, 6, 7, 8].map(i => M + 'p_9' + (i > 1 ? '-' + i : '') + '.jpg');

@@ -36,8 +36,11 @@
         if (!sign) { try { const c = JSON.parse(get('lowispike.companion.v1') || 'null'); sign = C.signOf(c && c.bday) || C.signOf(st && st.user && st.user.bday); name = name || (c && (c.name || c.n)) || ''; } catch (e) { } }
         try { const P = W.LowiPortrait, m = P && P.mine && P.mine(); if (m && m.level) form = P.formFor ? P.formFor(m.level) : C.formOfXp(st && st.xp); else form = C.formOfXp(st && st.xp); } catch (e) { form = C.formOfXp(st && st.xp); }
         try { care = C.careOf(st, Date.now()); } catch (e) { }
+        /* 10 Dec 2026 (owner message 13): her name is your companion's name (companion-name.js, loaded before this file); "Misty"
+           is only the owner's own fallback */
         if (!name) { try { name = (W.LowiDefaultName && W.LowiDefaultName()) || 'Misty'; } catch (e) { name = 'Misty'; } }
-        return { sign: C.signKey(sign), form, care, name, modality, rhythm };
+        let things = []; try { const t0 = JSON.parse(get('lowi.things.v1') || 'null'); things = ['pearl', 'shell'].filter(k => t0 && t0.met && t0.met[k]); } catch (e) { }
+        return { sign: C.signKey(sign), form, care, name, modality, rhythm, things };
     }
 
     /* ---------- loading: three.js, her body, the pose model (each once) ---------- */
@@ -67,7 +70,7 @@
     }
 
     /* ---------- the things she brings back: small pictures drawn once ---------- */
-    const ITEM_EMO = { shell: '🐚', flower: '🌸', leaf: '🍃', star: '⭐', berry: '🫐' };
+    const ITEM_EMO = { shell: '🐚', flower: '🌸', leaf: '🍃', star: '⭐', berry: '🫐', bubble: '🫧' };
     function itemCanvas(k) {
         const c = D.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
         if (k === 'pearl' || !ITEM_EMO[k]) {
@@ -84,11 +87,11 @@
         const layer = D.createElement('div'); layer.className = 'ccam-layer'; layer.setAttribute('aria-hidden', 'true'); layer.hidden = true;
         const chip = D.createElement('div'); chip.className = 'ccam-chip'; chip.hidden = true;
         host.appendChild(layer); (o.frame ? host : layer).appendChild(chip);   /* with a placed 9:16 picture the layer is larger than the screen */
-        let who = me(), P = C.persona(who.sign, { care: who.care, modality: who.modality, rhythm: who.rhythm }), B = C.brain(P);
+        let who = me(), P = C.persona(who.sign, { care: who.care, modality: who.modality, things: who.things }), B = C.brain(P);
         let G = null, getting = null, raf = 0, lastT = 0, t = 0, anc = null, detT = 0, cost = 40, busy = false, vw = 0, vh = 0;
         let rec = null;   /* { outs: [{ kind, cv, ctx, stream, track }], mir, at } while a recording takes the picture */
         let pip = null, placed = '', box = null, hf = null, faceM = null, faceWait = 0;   /* the wide (16:9) window; where the 9:16 picture sits on the screen */
-        const paintChip = () => { chip.textContent = P.glyph + ' ' + C.energy(P.sign, lang()); chip.hidden = !(H.lab && H.want); };
+        const paintChip = () => { const en = C.energy(P.sign, lang()); chip.textContent = en ? P.glyph + ' ' + en : ''; chip.hidden = !(H.lab && H.want && en); };   /* an unknown sign: no glyph, no chip */
         async function acquire() {
             if (G || getting) return getting;
             getting = (async () => {
@@ -165,6 +168,16 @@
             box = { s: sc, l: Math.round(hw / 2 - (cx + c.w / 2) * sc), t: Math.round(hh / 2 - (c.y + c.h / 2) * sc), w: Math.round(vw * sc), h: Math.round(vh * sc), hw, hh };
             [video, layer].forEach(el => { const st = el.style; st.left = box.l + 'px'; st.top = box.t + 'px'; st.width = box.w + 'px'; st.height = box.h + 'px'; st.right = 'auto'; st.bottom = 'auto'; });
         }
+        /* 10 Dec 2026: the page's buttons as rectangles in the video's pixels (o.avoid: screen rectangles relative to the host),
+           mapped through the cover crop and the mirror; she keeps out from under them (companion-cam-core keep()) */
+        function avoidPx() {
+            const A = typeof o.avoid === 'function' ? o.avoid() : o.avoid; if (!A || !A.length || !vw || !vh) return null;
+            const hw = host.clientWidth, hh = host.clientHeight; if (!hw || !hh) return null;
+            let s0, l0, t0;
+            if (o.frame && box) { s0 = box.s; l0 = box.l; t0 = box.t; }
+            else { s0 = Math.max(hw / vw, hh / vh); l0 = (hw - vw * s0) / 2; t0 = (hh - vh * s0) / 2; }
+            return A.map(r => { let x0 = (r.x0 - l0) / s0, x1 = (r.x1 - l0) / s0; if (H.mir) { const a = vw - x1, b = vw - x0; x0 = a; x1 = b; } return { x0, x1, y0: (r.y0 - t0) / s0, y1: (r.y1 - t0) / s0 }; });
+        }
         /* the part of the video the screen shows (object-fit: cover crops the long side; or the placed 9:16 picture) */
         function view() {
             const hw = host.clientWidth, hh = host.clientHeight; if (!hw || !hh || !vw || !vh) return null;
@@ -188,17 +201,22 @@
             G.itemM.map = G.texs[k]; G.itemM.needsUpdate = true; G.item.visible = true;
         }
         function draw(dt) {
-            const s = B.tick(dt, { a: anc, w: vw, h: vh, reduce: reduce(), view: view() });
+            const s = B.tick(dt, { a: anc, w: vw, h: vh, reduce: reduce(), view: view(), avoid: avoidPx() });
             const g = G, bd = g.body, grp = bd.group, sc = s.size;
             grp.visible = !s.hidden; grp.position.set(s.x - vw / 2, vh / 2 - s.y, 0); grp.scale.setScalar(sc);
             /* her 3D body seen a little from above and turning slowly, so the dome reads round and lit (9 Dec 2026: straight from the
                front the flat camera made her a flat half disc) */
-            grp.rotation.set(0.42, s.spin ? t * 5 : (reduce() ? 0.3 : 0.3 + Math.sin(t * 0.55) * 0.35), -s.lean);
-            const rest = !s.hidden && (s.act === 'perch' || s.act === 'sleep' || !s.act);
+            /* 10 Dec 2026: she faces where she flies (fly, back, circle, drift) and turns to you when she peeks, begs or holds a present */
+            const moving = ['fly', 'back', 'circle', 'drift', 'tidy', 'climb'].indexOf(s.act) >= 0, toYou = ['peek', 'beg', 'hold', 'keep', 'nudge'].indexOf(s.act) >= 0 || s.look;
+            const wantYaw = moving && Math.abs(s.vx) + Math.abs(s.vy) > 0.05 ? Math.max(-1.3, Math.min(1.3, Math.atan2((H.mir ? -1 : 1) * s.vx, Math.abs(s.vy) + 0.6) * 1.4)) : toYou ? 0 : 0.3 + Math.sin(t * 0.55) * 0.35;
+            const J = W.LowiCellJelly, turn = J && J.turnTo ? J.turnTo : (a, b2, m) => a + Math.max(-m, Math.min(m, b2 - a));
+            g.yaw = reduce() ? 0.3 : turn(g.yaw == null ? 0.3 : g.yaw, wantYaw, dt * 4);
+            grp.rotation.set(0.42, s.spin ? t * 5 : g.yaw, -s.lean);
+            const rest = !s.hidden && (s.act === 'perch' || s.act === 'keep' || s.act === 'hop' || s.act === 'sway' || !s.act);
             g.shadow.visible = rest; if (rest) { g.shadow.position.set(s.x - vw / 2, vh / 2 - s.y - sc * 0.62, -20); g.shadow.scale.set(sc * 1.25, sc * 0.4, 1); }
             const pulse = reduce() ? 0.15 + 0.1 * Math.sin(t * 1.4) : 0.3 + 0.35 * Math.max(0, Math.sin(t * (2 + 3 * s.speed)));
-            bd.update(dt, { t, pulse, speed: s.speed, vel: [0, 0, 0], sleep: s.sleep, eye: g.eye });
-            setItem(s.hidden ? '' : s.item);
+            bd.update(dt, { t, pulse: Math.max(pulse, s.pulse || 0), speed: s.speed, vel: [s.vx || 0, -(s.vy || 0), 0], sleep: 0, eye: g.eye });
+            setItem(s.hidden ? '' : (s.item || s.gift || ''));
             if (g.item.visible) {   /* held on her outer side, away from your face; on the inner side when the screen's edge is there */
                 const v = view() || { x0: 0, x1: vw }; let ix = s.x + s.out * sc * 0.62; if (ix - sc * 0.3 < v.x0 || ix + sc * 0.3 > v.x1) ix = s.x - s.out * sc * 0.62;
                 g.item.position.set(ix - vw / 2, vh / 2 - s.y - sc * 0.3, 50); g.item.scale.setScalar(sc * 0.6);
@@ -267,7 +285,7 @@
         };
         H.label = function (v) { H.lab = !!v; set(SIGN_KEY, H.lab ? '1' : '0'); paintChip(); return H.lab; };
         H.mirror = function (v) { H.mir = !!v; placed = ''; place(); show(); };
-        H.refresh = function () { who = me(); P = C.persona(who.sign, { care: who.care, modality: who.modality, rhythm: who.rhythm }); B = C.brain(P); paintChip(); };
+        H.refresh = function () { who = me(); P = C.persona(who.sign, { care: who.care, modality: who.modality, things: who.things }); B = C.brain(P); paintChip(); };
         H.persona = () => P;
         H.state = () => ({ on: H.want, ready: !!G, lent: !!(G && G.lent), found: !!H.found, w: vw, h: vh, act: H.last && H.last.act, x: H.last && Math.round(H.last.x), y: H.last && Math.round(H.last.y), size: H.last && Math.round(H.last.size), sign: P.sign, form: who.form, rec: !!rec, outs: rec ? rec.outs.map(x => x.kind + ':' + x.cv.width + 'x' + x.cv.height) : [], crops: vw ? C.crops(vw, vh) : null, view: view(), face: !!(anc && anc.close), anc: anc && { f: [Math.round(anc.face.x), Math.round(anc.face.y), Math.round(anc.face.r)], sh: [Math.round(anc.sh.x), Math.round(anc.sh.y)], none: !!anc.none } });
         H.force = a => B.force(a);
@@ -330,7 +348,7 @@
             (SR ? '<button type="button" class="ccam-tool ccam-ear" aria-pressed="false" aria-label="' + esc(T('Listen and write down what you say', 'Zuhören und mitschreiben, was du sagst', 'Escuchar y escribir lo que dices')) + '">' + IC.ear + '</button>' : '') + '</div>' +
             '<span class="ccam-live" hidden><i aria-hidden="true"></i>' + esc(T('Listening', 'Hört zu', 'Escuchando')) + '</span></header>' +
             '<p class="ccam-said" aria-live="polite" hidden></p>' +
-            '<p class="ccam-hint" hidden>' + esc(T(who.name + ' sits on your shoulder. Tap the red button to record.', who.name + ' sitzt auf deiner Schulter. Tipp auf den roten Knopf zum Aufnehmen.', who.name + ' se sienta en tu hombro. Toca el botón rojo para grabar.')) + '</p>' +
+            '<p class="ccam-hint" hidden>' + esc(T(who.name + ' sits on your shoulder and brings you things', who.name + ' sitzt auf deiner Schulter und bringt dir Sachen', who.name + ' se sienta en tu hombro y te trae cosas')) + '</p>' +
             '<button type="button" class="ccam-pip" hidden aria-pressed="true" aria-label="' + esc(T('Wide picture for YouTube. Tap to hide or show it', 'Breites Bild für YouTube. Tippen zum Aus- oder Einblenden', 'Imagen ancha para YouTube. Toca para ocultarla o mostrarla')) + '"><canvas width="192" height="108" aria-hidden="true"></canvas><span aria-hidden="true">16:9</span></button>' +
             '<section class="ccam-set" hidden role="region" aria-label="' + esc(T('Video settings', 'Video-Einstellungen', 'Ajustes de vídeo')) + '"><header class="ccam-set-top"><button type="button" class="ccam-round ccam-set-back" aria-label="' + esc(T('Back', 'Zurück', 'Atrás')) + '">' + IC.back + '</button><h2>' + esc(T('Video settings', 'Video-Einstellungen', 'Ajustes de vídeo')) + '</h2></header>' +
             '<h3>' + esc(T('Which videos does one recording make?', 'Welche Videos macht eine Aufnahme?', '¿Qué vídeos hace una grabación?')) + '</h3>' +
@@ -373,7 +391,7 @@
                 PG.stream = s; vid.srcObject = s; vid.classList.toggle('ccam-mir', PG.face === 'user');
                 try { await vid.play(); } catch (e) { }
                 msg(''); listen();
-                if (!PG.H) { PG.H = attach(vid, stage, { mirror: PG.face === 'user', inset: insets, frame: '9:16', cap: () => quality() === '720' ? 1280 : 1920 }); PG.H.on(get(ON_KEY) !== '0'); }
+                if (!PG.H) { PG.H = attach(vid, stage, { mirror: PG.face === 'user', inset: insets, avoid: avoidRects, frame: '9:16', cap: () => quality() === '720' ? 1280 : 1920 }); PG.H.on(get(ON_KEY) !== '0'); }
                 else PG.H.mirror(PG.face === 'user');
                 paintTools(); paintPip();
                 if (get(HINT_KEY) !== '1' && PG.H.want) { const h = $('.ccam-hint'); h.hidden = false; set(HINT_KEY, '1'); setTimeout(() => { h.hidden = true; }, 5000); }
@@ -395,6 +413,15 @@
             const rb = $('.ccam-rec').getBoundingClientRect();
             const b = br && rb.height ? Math.max(150, sr.bottom - rb.top + 8) : 150;
             insV = { t, b }; return insV;
+        }
+        /* 10 Dec 2026: the tool column, the words she heard, the sign chip and the hint as rectangles (screen pixels, relative to the
+           stage): she keeps clear of the buttons */
+        let avT = 0, avV = null;
+        function avoidRects() {
+            const now = Date.now(); if (avV && now - avT < 400) return avV; avT = now;
+            const sr = stage.getBoundingClientRect(), out = [];
+            ['.ccam-tools', '.ccam-said', '.ccam-chip', '.ccam-hint'].forEach(q => { const e = el.querySelector(q); if (!e || e.hidden) return; const r = e.getBoundingClientRect(); if (!r.width || !r.height) return; out.push({ x0: r.left - sr.left - 6, x1: r.right - sr.left + 6, y0: r.top - sr.top - 6, y1: r.bottom - sr.top + 6 }); });
+            avV = out; return avV;
         }
         function paintPip() {
             const on = dual() && !!PG.H && !el.classList.contains('ccam-reviewing') && setEl.hidden;
@@ -425,6 +452,7 @@
                 for (let i = e.resultIndex; i < e.results.length; i++) { const x = e.results[i], s = x[0] && x[0].transcript || ''; if (x.isFinal) fin += s; else txt += s; }
                 const kind = PG.H ? PG.H.kind() : 'other', now = Date.now();
                 if (PG.H && now - lastHear > 1500) { lastHear = now; PG.H.hear(kind); }
+                if (PG.H && who.name && (' ' + (txt || fin).toLowerCase() + ' ').indexOf(' ' + String(who.name).toLowerCase()) >= 0) PG.H.hear('name');   /* her name: a happy spin, the ignored meter back to 0 */
                 if (fin.trim()) PG.words.push({ ms: PG.rec ? now - PG.t0 : -1, text: fin.trim(), to: kind });
                 const show = (txt || fin).trim(); if (show) { said.textContent = show; said.hidden = false; clearTimeout(saidT); saidT = setTimeout(() => { said.hidden = true; }, 2600); }
             };

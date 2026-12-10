@@ -31,14 +31,20 @@ test('persona: every sign has its own element, label in EN/DE/ES and glyph; the 
     assert.strictEqual(top('aries'), 'beg', 'Aries pushes for attention');
     assert.strictEqual(top('virgo'), 'tidy', 'Virgo tidies');
     assert.strictEqual(top('sagittarius'), 'fly', 'Sagittarius flies off exploring');
-    assert.strictEqual(top('pisces'), 'sleep', 'Pisces dreams');
-    assert.strictEqual(C.persona('nope').sign, 'pisces', 'unknown sign: the calm default');
+    /* changed 10 Dec 2026, owner message 13 ("it falls asleep ... that shouldn't be a thing"): Pisces drifts with a bubble, she never
+       sleeps; an unknown sign is lively and neutral (Gemini's weights, no glyph), no longer Pisces */
+    assert.strictEqual(top('pisces'), 'drift', 'Pisces drifts');
+    assert.strictEqual(C.persona('nope').sign, '', 'unknown sign: no sign');
+    assert.notStrictEqual(C.persona('nope').sign, 'pisces'); assert.strictEqual(C.persona('nope').glyph, '');
+    assert.deepStrictEqual(C.persona('nope').w, C.persona('gemini').w, 'unknown sign: Gemini\'s lively weights');
     assert.strictEqual(C.energy('leo', 'en'), 'Leo energy'); assert.strictEqual(C.energy('leo', 'de'), 'Löwe-Energie'); assert.strictEqual(C.energy('leo', 'es'), 'Energía Leo');
 });
 
-test('care: looked after = more cuddles and calm, not much lately = more begging; never zero weights', () => {
+/* changed 10 Dec 2026, owner message 13: care raises nudges and presents; no sleep weight */
+test('care: care raises nudges and presents; no sleep weight; not much lately = more begging; never zero weights', () => {
     const hi = C.persona('cancer', { care: 1 }).w, lo = C.persona('cancer', { care: 0 }).w;
-    assert.ok(hi.nudge > lo.nudge && hi.sleep > lo.sleep);
+    assert.ok(hi.nudge > lo.nudge && hi.fly > lo.fly, 'looked after: more cuddles and more presents');
+    assert.ok(!('sleep' in hi) && !('sleep' in lo) && C.ACTS.indexOf('sleep') < 0, 'no sleep weight');
     assert.ok(lo.beg > hi.beg && lo.peek > hi.peek);
     const now = Date.UTC(2026, 11, 9, 12);
     assert.strictEqual(C.careOf(null, now), 0);
@@ -120,11 +126,20 @@ test('listening: speech while facing the camera = to the camera (she listens); l
     assert.strictEqual(C.heardKind(away, true), 'other');
     assert.strictEqual(C.heardKind(null, true), 'other', 'nobody in the picture: someone else');
     assert.strictEqual(C.heardKind(straight, false), '');
+    /* changed 10 Dec 2026, owner message 13: the clock keeps running while you talk; only shoulder moves; the big move fires in the pause */
     const b = C.brain(C.persona('leo'), seeded(5));
     for (let i = 0; i < 30; i++) b.tick(1 / 30, { a: straight, w: 720, h: 1280 });
+    b.force('perch');   /* a fetch already under way would finish first (she comes back holding something) */
     assert.strictEqual(b.hear('camera'), 'listen');
-    const before = b.state().t; for (let i = 0; i < 30; i++) b.tick(1 / 30, { a: straight, w: 720, h: 1280 });
-    assert.strictEqual(b.state().act, 'perch'); assert.strictEqual(b.state().t, before, 'while you talk to the camera she stays and listens');
+    const before = b.state().clk, acts = new Set();
+    for (let i = 0; i < 30 * 20; i++) { if (i % 30 === 0) b.hear('camera'); b.tick(1 / 30, { a: straight, w: 720, h: 1280 }); acts.add(b.state().act); }
+    assert.ok(b.state().clk > before + 19, 'her clock runs while you talk');
+    [...acts].forEach(a => assert.ok(a === 'perch' || C.SHOULDER.includes(a), 'only shoulder moves while you talk: ' + a));
+    assert.ok([...acts].some(a => a !== 'perch'), 'she still moves while you talk');
+    assert.ok(b.state().pending, 'a big move waits for the pause');
+    const pend = b.state().pending; let fired = false;
+    for (let i = 0; i < 30 * 3; i++) { b.tick(1 / 30, { a: straight, w: 720, h: 1280 }); if (!C.SHOULDER.includes(b.state().act) && b.state().act !== 'perch') { fired = true; break; } }
+    assert.ok(fired, 'the saved move (' + pend + ') fires in your pause');
     let teased = 0, tries = 0;
     for (let k = 0; k < 40; k++) { for (let i = 0; i < 30 * 9; i++) b.tick(1 / 30, { a: away, w: 720, h: 1280 }); b.force('perch'); tries++; if (['beg', 'nudge', 'peek'].includes(b.hear('other'))) teased++; }
     assert.ok(teased > 5 && teased < tries, 'sometimes, not always (' + teased + '/' + tries + ')');

@@ -20,29 +20,35 @@
     const SIGNS = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces'];
     const ELEMENT = { aries: 'fire', leo: 'fire', sagittarius: 'fire', taurus: 'earth', virgo: 'earth', capricorn: 'earth', gemini: 'air', libra: 'air', aquarius: 'air', cancer: 'water', scorpio: 'water', pisces: 'water' };
     const MODALITY = { aries: 'cardinal', cancer: 'cardinal', libra: 'cardinal', capricorn: 'cardinal', taurus: 'fixed', leo: 'fixed', scorpio: 'fixed', aquarius: 'fixed', gemini: 'mutable', virgo: 'mutable', sagittarius: 'mutable', pisces: 'mutable' };
-    const ACTS = ['perch', 'nudge', 'peek', 'fly', 'beg', 'show', 'sleep', 'tidy', 'circle'];
+    /* 10 Dec 2026 (owner message 13: "it falls asleep ... that shouldn't be a thing ... it should be flying off, being active, bringing
+       me things"): in the camera she never sleeps. 'sleep' is gone from every table; drift (a slow loop beside your head) and hop (a
+       small hop on your shoulder) are new awake moves. */
+    const ACTS = ['perch', 'nudge', 'peek', 'fly', 'beg', 'show', 'tidy', 'circle', 'drift', 'hop', 'sway', 'climb'];
     /* how often each thing happens, per element (relative weights; perch is the rest between two things) */
     const BASE = {
-        fire: { perch: 3, nudge: 2, peek: 2, fly: 2, beg: 3, show: 4, sleep: 0.5, tidy: 0.5, circle: 1.5 },
-        earth: { perch: 6, nudge: 1.5, peek: 1, fly: 1.5, beg: 1, show: 1, sleep: 2, tidy: 3, circle: 1 },
-        air: { perch: 3, nudge: 1.5, peek: 3.5, fly: 4, beg: 1.5, show: 1.5, sleep: 0.5, tidy: 1, circle: 3 },
-        water: { perch: 4, nudge: 4, peek: 1.5, fly: 1.5, beg: 2, show: 1, sleep: 3, tidy: 0.5, circle: 1.5 }
+        fire: { perch: 3, nudge: 2, peek: 2, fly: 2.5, beg: 3, show: 4, tidy: 0.5, circle: 1.5, drift: 1, hop: 2, sway: 1, climb: 0.5 },
+        earth: { perch: 6, nudge: 1.5, peek: 1, fly: 2, beg: 1, show: 1, tidy: 3, circle: 1, drift: 1, hop: 2, sway: 1.5, climb: 1 },
+        air: { perch: 3, nudge: 1.5, peek: 3.5, fly: 4, beg: 1.5, show: 1.5, tidy: 1, circle: 3, drift: 1.5, hop: 2, sway: 1, climb: 0.5 },
+        water: { perch: 4, nudge: 4, peek: 1.5, fly: 2, beg: 2, show: 1, tidy: 0.5, circle: 1.5, drift: 2, hop: 2, sway: 1.5, climb: 0.5 }
     };
-    /* each sign's own move, so a viewer can guess it: Leo shows off, Aries pushes, Virgo tidies, Pisces dreams ... */
+    /* each sign's own move, so a viewer can guess it: Leo shows off, Aries pushes, Virgo tidies, Pisces drifts with a bubble, Taurus
+       fetches a snack ... show = her showpiece when nobody pays attention (the ignored meter's last tier) */
     const SIG = {
-        aries: { beg: 3, nudge: 1.5, lab: ['pushy', 'drängelt', 'insistente'], pace: 1.35 },
-        taurus: { perch: 3, sleep: 1.5, lab: ['comfy', 'gemütlich', 'cómoda'], pace: 0.8, items: ['berry', 'leaf'] },
-        gemini: { peek: 2.5, circle: 2, lab: ['curious', 'neugierig', 'curiosa'], pace: 1.3 },
-        cancer: { nudge: 3, perch: 1.5, lab: ['cuddly', 'verschmust', 'mimosa'], pace: 0.9, items: ['shell', 'pearl'] },
-        leo: { show: 4, peek: 1.5, lab: ['shows off', 'gibt an', 'presumida'], pace: 1.1, items: ['star', 'flower'] },
-        virgo: { tidy: 4, perch: 1, lab: ['tidy', 'ordentlich', 'ordenada'], pace: 0.95, items: ['leaf', 'pearl'] },
-        libra: { show: 1.5, circle: 1.5, lab: ['charming', 'charmant', 'encantadora'], pace: 1, items: ['flower'] },
-        scorpio: { peek: 3, perch: 1, lab: ['intense', 'intensiv', 'intensa'], pace: 0.9, items: ['pearl'] },
-        sagittarius: { fly: 4, lab: ['adventurous', 'abenteuerlustig', 'aventurera'], pace: 1.35, items: ['star', 'leaf', 'shell'] },
-        capricorn: { perch: 4, tidy: 1.5, lab: ['patient', 'geduldig', 'paciente'], pace: 0.85 },
-        aquarius: { circle: 3, fly: 1.5, lab: ['quirky', 'eigenwillig', 'original'], pace: 1.15, items: ['star'] },
-        pisces: { sleep: 3, perch: 1.5, lab: ['dreamy', 'verträumt', 'soñadora'], pace: 0.75, items: ['shell', 'pearl', 'flower'] }
+        aries: { beg: 3, nudge: 1.5, lab: ['pushy', 'drängelt', 'insistente'], pace: 1.35, piece: 'burst' },
+        taurus: { fly: 1.5, perch: 3, lab: ['comfy', 'gemütlich', 'cómoda'], pace: 0.8, items: ['berry', 'leaf'], piece: 'snack' },
+        gemini: { peek: 2.5, circle: 2, lab: ['curious', 'neugierig', 'curiosa'], pace: 1.3, piece: 'peekaboo' },
+        cancer: { nudge: 3, perch: 1.5, lab: ['cuddly', 'verschmust', 'mimosa'], pace: 0.9, items: ['shell', 'pearl'], piece: 'hug' },
+        leo: { show: 4, peek: 1.5, lab: ['shows off', 'gibt an', 'presumida'], pace: 1.1, items: ['star', 'flower'], piece: 'spin' },
+        virgo: { tidy: 4, perch: 1, lab: ['tidy', 'ordentlich', 'ordenada'], pace: 0.95, items: ['leaf', 'pearl'], piece: 'polish' },
+        libra: { show: 1.5, circle: 1.5, lab: ['charming', 'charmant', 'encantadora'], pace: 1, items: ['flower'], piece: 'flower' },
+        scorpio: { peek: 3, perch: 1, lab: ['intense', 'intensiv', 'intensa'], pace: 0.9, items: ['pearl'], piece: 'stare' },
+        sagittarius: { fly: 4, lab: ['adventurous', 'abenteuerlustig', 'aventurera'], pace: 1.35, items: ['star', 'leaf', 'shell'], piece: 'trip' },
+        capricorn: { perch: 4, tidy: 1.5, climb: 1.5, lab: ['patient', 'geduldig', 'paciente'], pace: 0.85, piece: 'climb' },
+        aquarius: { circle: 3, fly: 1.5, lab: ['quirky', 'eigenwillig', 'original'], pace: 1.15, items: ['star'], piece: 'eight' },
+        pisces: { drift: 3, perch: 1.5, lab: ['dreamy', 'verträumt', 'soñadora'], pace: 0.75, items: ['shell', 'pearl', 'flower'], piece: 'bubble' }
     };
+    /* an unknown sign: lively and neutral (Gemini's weights), no glyph, no sign name (Pisces is no longer the default) */
+    const NOSIGN = { lab: ['lively', 'lebhaft', 'animada'], pace: 1.1, piece: 'peekaboo' };
     const ITEMS = ['pearl', 'shell', 'flower', 'leaf', 'star', 'berry'];
     const SIGN_NAME = {
         aries: ['Aries', 'Widder', 'Aries'], taurus: ['Taurus', 'Stier', 'Tauro'], gemini: ['Gemini', 'Zwillinge', 'Géminis'], cancer: ['Cancer', 'Krebs', 'Cáncer'],
@@ -51,23 +57,28 @@
     };
     const GLYPH = { aries: '♈', taurus: '♉', gemini: '♊', cancer: '♋', leo: '♌', virgo: '♍', libra: '♎', scorpio: '♏', sagittarius: '♐', capricorn: '♑', aquarius: '♒', pisces: '♓' };
     const li = lang => ({ de: 1, es: 2 })[String(lang || 'en').slice(0, 2)] || 0;
-    function signKey(s) { s = String(s || '').toLowerCase(); return SIGNS.indexOf(s) >= 0 ? s : 'pisces'; }
+    function signKey(s) { s = String(s || '').toLowerCase(); return SIGNS.indexOf(s) >= 0 ? s : ''; }
     /* the sign label (optional, off by default): "Leo energy", "Löwe-Energie", "Energía Leo" */
     function energy(sign, lang) {
-        const k = signKey(sign), n = SIGN_NAME[k][li(lang)];
+        const k = signKey(sign); if (!k) return '';
+        const n = SIGN_NAME[k][li(lang)];
         return [n + ' energy', n + '-Energie', 'Energía ' + n][li(lang)];
     }
     function persona(sign, o) {
-        o = o || {}; const k = signKey(sign), el = ELEMENT[k], mod = o.modality || MODALITY[k], sg = SIG[k];
+        o = o || {}; const k = signKey(sign), el = k ? ELEMENT[k] : 'air', mod = o.modality || (k ? MODALITY[k] : 'mutable'), sg = k ? SIG[k] : Object.assign({}, SIG.gemini, NOSIGN);
         const care = clamp(o.care == null ? 0.6 : +o.care || 0, 0, 1);
-        const w = {}; ACTS.forEach(a => { w[a] = (BASE[el][a] || 0) + 2 * (sg[a] || 0); });   /* the sign's own move counts double: it is what a viewer recognises */
+        const w = {}; ACTS.forEach(a => { w[a] = (BASE[el][a] || 0) + 2 * (+sg[a] || 0); });   /* the sign's own move counts double: it is what a viewer recognises */
         /* fixed signs stay put longer, cardinal ones start things, mutable ones switch quickly */
         const rest = mod === 'fixed' ? 1.35 : mod === 'cardinal' ? 0.8 : 0.9, len = mod === 'mutable' ? 0.75 : 1;
-        /* looked after: cuddles and calm sleep; not much lately: she wants your attention more (never sad) */
-        w.nudge *= 0.7 + 0.8 * care; w.sleep *= 0.6 + 0.8 * care; w.beg *= 1.6 - 0.9 * care; w.peek *= 1.3 - 0.4 * care;
-        if (o.rhythm === 'night' || o.rhythm === 'dusk') w.sleep *= 1.3;
-        const items = (sg.items || []).concat(ITEMS);
-        return { sign: k, element: el, modality: mod, care, w, rest, len, pace: sg.pace || 1, items, label: sg.lab, glyph: GLYPH[k] };
+        /* 10 Dec 2026: care changes her flavour, never her energy. Looked after: more cuddles and more presents; not much lately: she
+           begs for your attention more (never sad, never guilt). The time of day (rhythm) no longer counts in the camera. */
+        w.nudge *= 0.7 + 0.8 * care; w.fly *= 0.8 + 0.6 * care; w.beg *= 1.6 - 0.9 * care; w.peek *= 1.3 - 0.4 * care;
+        /* what she brings: the things she has met in her world first (lowi.things.v1: pearl, shell), then her sign's, then any */
+        const met = (Array.isArray(o.things) ? o.things : []).filter(x => ITEMS.indexOf(x) >= 0);
+        const items = met.concat(sg.items || [], ITEMS).filter((x, i, a) => a.indexOf(x) === i);
+        const hot = el === 'fire' || el === 'air';
+        return { sign: k, element: el, modality: mod, care, w, rest, len, pace: sg.pace || 1, items, label: sg.lab, glyph: k ? GLYPH[k] : '', piece: sg.piece || 'spin',
+            cap: hot ? 1.6 : 2.4, ignEvery: hot ? 6 : 9 };
     }
     /* 0..1 from what was logged in the last 48 hours (meals, water, Moves, scans: every entry of state.logs has ts) */
     function careOf(state, now) {
@@ -160,46 +171,125 @@
     function facing(a) { return !!(a && !a.none && Math.abs(a.yaw || 0) < 0.45); }
     function heardKind(a, speaking) { return speaking ? (facing(a) ? 'camera' : 'other') : ''; }
     function pick(w, rnd, not) { let s = 0; const ks = Object.keys(w).filter(k => k !== not && w[k] > 0); ks.forEach(k => { s += w[k]; }); let x = rnd() * s; for (const k of ks) { x -= w[k]; if (x <= 0) return k; } return ks[ks.length - 1] || 'perch'; }
-    const DUR = { nudge: [1.6, 2.6], peek: [2, 3], fly: [0.9, 1.3], away: [2, 5], back: [1.1, 1.5], hold: [2.5, 4], beg: [1.8, 2.8], show: [2.4, 3.2], sleep: [6, 11], tidy: [2.6, 3.4], circle: [2.6, 3.6] };
-    /* her behaviour: a small state machine. Every tick returns { x, y, size, lean, pulse, speed, sleep, item, act, hidden, look } */
+    const DUR = { nudge: [1.6, 2.6], peek: [2, 3], fly: [0.9, 1.3], away: [1.5, 3], back: [1.1, 1.5], hold: [2.5, 4], beg: [1.8, 2.8], show: [2.4, 3.2], tidy: [2.6, 3.4], circle: [2.6, 3.6], drift: [2.6, 3.6], hop: [0.9, 1.4], sway: [1.2, 2], climb: [2.6, 3.4], keep: [3, 3] };
+    /* moves that stay on your shoulder (allowed while you talk to the camera) and the big ones that wait for your pause */
+    const SHOULDER = ['hop', 'sway', 'drift', 'nudge'], BIG = ['fly', 'show', 'peek', 'beg', 'circle', 'climb', 'tidy'];
+    /* 10 Dec 2026 (owner message 13): her behaviour, a small state machine. She never sleeps; she rests briefly and fidgets while she
+       rests; while you talk to the camera she keeps to small moves on your shoulder and saves the big ones for your pause; when nobody
+       pays attention she escalates (the ignored meter); she fetches something at least every 25 s (40 s while you talk).
+       Every tick returns { x, y, vx, vy, size, lean, pulse, speed, sleep: 0, item, act, hidden, look, spin, gift } */
     function brain(p, rnd) {
         rnd = rnd || Math.random;
-        const S = { act: 'perch', t: 0, d: 3, x: null, y: null, vx: 0, vy: 0, item: '', hold: 0, edge: 1, n: 0, last: '', listen: 0, cool: 0, teased: 0, clk: 0 };
-        const span = k => { const r = DUR[k]; return (r[0] + rnd() * (r[1] - r[0])) * p.len; };
-        function restFor() { return (1.5 + rnd() * 3) * p.rest / Math.sqrt(p.pace); }
-        S.d = 1.2 + rnd() * 2;   /* the first thing comes soon, so a short video shows her */
+        const S = { act: 'perch', t: 0, d: 3, x: null, y: null, vx: 0, vy: 0, item: '', hold: 0, edge: 1, n: 0, last: '', listen: 0, cool: 0, teased: 0, clk: 0,
+            pending: '', ign: 0, esc: 0, fetchT: 0, talkT: 0, sp: '', small: 0, keepT: 0, fid: 0, fidK: '', fidT: 0, side: 1, gift: '', giftT: 0, giftIn: 6 };
+        const span = k => { const r = DUR[k] || DUR.hop; return (r[0] + rnd() * (r[1] - r[0])) * (k === 'keep' ? 1 : p.len); };
+        /* short rests: at most 1.6 s (fire, air) or 2.4 s (earth, water) */
+        function restFor() { return Math.min(p.cap || 2.4, (0.6 + rnd() * 1.0) * p.rest / Math.sqrt(Math.max(0.9, p.pace))); }
+        S.d = 0.8 + rnd() * 1.2;   /* the first thing comes soon, so a short video shows her */
+        function start(a, ctx, o) {
+            o = o || {}; if (a === 'sleep') a = 'drift';   /* hard guard: she never sleeps in the camera */
+            S.last = a; S.act = a; S.t = 0; S.d = o.d || span(a); S.n++; S.sp = o.sp || ''; S.small = o.small ? 1 : 0;
+            if (a === 'fly') { S.edge = (ctx && ctx.a && ctx.a.sh.x > ctx.w / 2) ? 1 : -1; S.fetchT = 0; }
+            S.item = o.item || (a === 'drift' && p.piece === 'bubble' && o.sp ? 'bubble' : '');
+            if (a === 'peek' && o.sp === 'peekaboo') S.side = 1;
+        }
+        /* the ignored meter: each time it fills she goes one tier further (glance and hop, beg or nudge, a present by your face, her
+           sign's showpiece); each tier takes 1 off the meter. Hearing her name resets it. */
+        function tier(ctx) {
+            if (S.ign < 1) return false;
+            S.ign -= 1; S.esc = S.esc >= 4 ? 3 : S.esc + 1; const k = S.esc;
+            if (S.listen > 0 && k >= 3) { S.pending = 'tier'; S.esc--; S.ign += 1; return false; }
+            if (k === 1) { start('hop', ctx, { sp: 'glance' }); return true; }
+            if (k === 2) { start(rnd() < 0.5 && !(ctx.a && ctx.a.none) ? 'nudge' : 'beg', ctx); return true; }
+            if (k === 3) { start('fly', ctx, { sp: 'present' }); return true; }
+            showpiece(ctx); return true;
+        }
+        function showpiece(ctx) {
+            let sp = p.piece;
+            if ((sp === 'burst' || sp === 'hug') && ctx && ctx.a && ctx.a.none) sp = 'spin';   /* nobody in the picture: nothing to nudge */
+            if (sp === 'spin') start('show', ctx, { sp, item: 'star' });
+            else if (sp === 'flower') start('show', ctx, { sp, item: 'flower' });
+            else if (sp === 'burst') start('nudge', ctx, { sp, d: 2.6 });
+            else if (sp === 'stare') start('peek', ctx, { sp, d: 3.6 });
+            else if (sp === 'peekaboo') start('peek', ctx, { sp, d: 3.4 });
+            else if (sp === 'trip') start('fly', ctx, { sp });
+            else if (sp === 'hug') start('nudge', ctx, { sp, d: 3 });
+            else if (sp === 'polish') start('tidy', ctx, { sp });
+            else if (sp === 'climb') start('climb', ctx, { sp });
+            else if (sp === 'eight') start('circle', ctx, { sp });
+            else if (sp === 'snack') start('fly', ctx, { sp });
+            else start('drift', ctx, { sp: 'bubble', item: 'bubble' });
+        }
         function next(ctx) {
-            if (S.act === 'fly') { S.act = 'away'; S.t = 0; S.d = span('away'); return; }
-            if (S.act === 'away') { S.act = 'back'; S.t = 0; S.d = span('back'); S.item = p.items[Math.floor(rnd() * Math.min(p.items.length, 4))] || 'pearl'; return; }
+            if (S.act === 'fly') { S.act = 'away'; S.t = 0; S.d = span('away') * (S.sp === 'trip' ? 1.8 : 1); return; }
+            if (S.act === 'away') {
+                S.act = 'back'; S.t = 0; S.d = span('back');
+                S.item = S.sp === 'snack' ? 'berry' : p.items[Math.floor(rnd() * Math.min(p.items.length, 4))] || 'pearl'; return;
+            }
             if (S.act === 'back') { S.act = 'hold'; S.t = 0; S.d = span('hold'); return; }
-            if (S.act !== 'perch') { S.act = 'perch'; S.t = 0; S.d = restFor(); S.item = ''; return; }
+            if (S.act === 'hold' && S.item && rnd() < 0.35) { S.act = 'keep'; S.t = 0; S.d = span('keep'); S.sp = ''; return; }   /* she leaves it on your shoulder a moment */
+            if (S.act !== 'perch') { S.act = 'perch'; S.t = 0; S.d = restFor(); S.item = ''; S.sp = ''; S.small = 0; return; }
+            /* the big move she saved for your pause */
+            if (S.pending && S.listen <= 0) { const pd = S.pending; S.pending = ''; if (pd === 'tier') { if (tier(ctx)) return; } else { start(pd, ctx); return; } }
+            const talking = S.talkT > 0;
+            if (S.fetchT >= (talking ? 40 : 25)) { if (S.listen > 0) S.pending = 'fly'; else { start('fly', ctx); return; } }
+            if (tier(ctx)) return;
             const w = Object.assign({}, p.w); delete w.perch;
             if (ctx.a && ctx.a.none) { w.nudge = 0; w.beg *= 0.5; }   /* nobody in the picture: nothing to nudge */
-            if (ctx.close) { w.circle = 0; w.tidy = 0; w.nudge *= 0.4; }   /* a close selfie: no room to fly round your head */
-            const a = pick(w, rnd, S.last);
-            S.last = a; S.act = a; S.t = 0; S.d = span(a); S.n++;
-            if (a === 'fly') S.edge = (ctx.a && ctx.a.sh.x > ctx.w / 2) ? 1 : -1;
-            if (a !== 'show' && a !== 'tidy') S.item = '';
+            if (ctx.close) { w.circle = 0; w.tidy = 0; w.climb = 0; w.nudge *= 0.4; }   /* a close selfie: no room to fly round your head */
+            if (S.listen > 0) {   /* you talk to the camera: only small moves on your shoulder; a big one waits for your pause */
+                const a0 = pick(w, rnd, S.last);
+                if (BIG.indexOf(a0) >= 0 && !S.pending) S.pending = a0;
+                const sw = {}; SHOULDER.forEach(k => { sw[k] = k === 'nudge' && ctx.a && ctx.a.none ? 0 : 1; });
+                const a = pick(sw, rnd, S.last); start(a, ctx, { small: true }); return;
+            }
+            start(pick(w, rnd, S.last), ctx);
         }
         function target(ctx) {
             const A = ctx.a, r = A.face.r, f = A.face, sh = A.sh, k = S.d > 0 ? clamp(S.t / S.d, 0, 1) : 1, t = S.t, size0 = sizeFor(r, ctx.view ? ctx.view.x1 - ctx.view.x0 : 0);   /* about a third of the face: small enough to sit on a shoulder, big enough to see */
-            const perch = { x: sh.x, y: sh.y - size0 * 0.55 + Math.sin(t * 2.2) * r * 0.03, size: size0, lean: -A.tilt * 0.5, speed: 0, sleep: 0 };
+            const py = sh.y - size0 * 0.55;
+            /* resting is never still: she fidgets (looks left or right, glances into the lens, a small hop, a wiggle, a lean) */
+            const fk = S.fidK, fe = Math.sin(Math.PI * clamp(S.fidT / 0.5, 0, 1));
+            const perch = { x: sh.x + (fk === 'lean' ? A.side * r * 0.06 * fe : 0), y: py + Math.sin(S.clk * 2.2) * r * 0.03 - (fk === 'hop' ? r * 0.12 * fe : 0), size: size0,
+                lean: -A.tilt * 0.5 + (fk === 'left' ? 0.25 * fe : fk === 'right' ? -0.25 * fe : fk === 'lean' ? -A.side * 0.3 * fe : 0), speed: 0.05, look: fk === 'lens' ? 1 : 0, wig: fk === 'wiggle' ? fe : 0 };
             switch (S.act) {
-                case 'nudge': { const s = A.side, bump = Math.max(0, Math.sin(t * 7)) * r * 0.12; return { x: f.x + s * (r * 1.15 - bump), y: f.y + r * 0.35, size: size0 * 0.95, lean: -s * 0.5, speed: 0.2, look: 1 }; }
-                case 'peek': { const e = Math.sin(Math.PI * k); return { x: lerp(sh.x, f.x + A.side * r * 1.35, e), y: lerp(sh.y - size0 * 0.55, f.y + r * 0.2, e), size: size0 * (1 + 0.8 * e), lean: -A.side * 0.25 * e, speed: 0.1, look: 1 }; }   /* close to the lens, beside your face, never on it */
+                case 'nudge': {
+                    const s = A.side, soft = S.small ? 0.5 : 1, burst = S.sp === 'burst' ? 2.2 : 1, hug = S.sp === 'hug';
+                    const bump = Math.max(0, Math.sin(t * 7 * burst)) * r * 0.12 * soft * (hug ? 0.4 : 1);
+                    return { x: f.x + s * (r * (hug ? 1.02 : 1.15) - bump), y: f.y + r * (hug ? 0.5 : 0.35), size: size0 * 0.95, lean: -s * 0.5, speed: 0.2 * burst, look: 1 };
+                }
+                case 'peek': {
+                    const e = Math.sin(Math.PI * k), side = S.sp === 'peekaboo' ? (k < 0.5 ? A.side : -A.side) : A.side;
+                    const ee = S.sp === 'peekaboo' ? Math.sin(Math.PI * ((k * 2) % 1)) : e;
+                    return { x: lerp(sh.x, f.x + side * r * 1.35, ee), y: lerp(py, f.y + r * 0.2, ee), size: size0 * (1 + (S.sp === 'stare' ? 1 : 0.8) * ee), lean: -side * 0.25 * ee, speed: S.sp === 'stare' ? 0.02 : 0.1, look: 1 };
+                }   /* close to the lens, beside your face, never on it */
                 case 'fly': { const ex = S.edge > 0 ? ctx.w + size0 * 2.5 : -size0 * 2.5; return { x: lerp(sh.x, ex, k * k), y: lerp(sh.y, -size0 * 1.5, k), size: size0, speed: 1 }; }
                 case 'away': return { x: S.edge > 0 ? ctx.w + size0 * 3 : -size0 * 3, y: -size0 * 2, size: size0, speed: 0, hidden: true };
-                case 'back': { const sx = S.edge > 0 ? ctx.w + size0 * 2.5 : -size0 * 2.5, e = 1 - Math.pow(1 - k, 2); return { x: lerp(sx, sh.x, e), y: lerp(-size0 * 1.2, sh.y - size0 * 0.55, e), size: size0, speed: 1 - k * 0.7 }; }
-                case 'hold': { const e = Math.sin(Math.PI * clamp(k * 1.2, 0, 1)); return { x: lerp(sh.x, f.x + A.side * r * 1.3, e * 0.8), y: lerp(sh.y - size0 * 0.55, f.y + r * 0.6, e * 0.8), size: size0 * (1 + 0.25 * e), speed: 0.15, look: 1 }; }
+                case 'back': { const sx = S.edge > 0 ? ctx.w + size0 * 2.5 : -size0 * 2.5, e = 1 - Math.pow(1 - k, 2); return { x: lerp(sx, sh.x, e), y: lerp(-size0 * 1.2, py, e), size: size0, speed: 1 - k * 0.7 }; }
+                case 'hold': { const e = Math.sin(Math.PI * clamp(k * 1.2, 0, 1)); return { x: lerp(sh.x, f.x + A.side * r * 1.3, e * 0.8), y: lerp(py, f.y + r * 0.6, e * 0.8), size: size0 * (1 + 0.25 * e), speed: 0.15, look: 1, munch: S.item === 'berry' ? 1 : 0 }; }
+                case 'keep': return Object.assign(perch, { look: 1, speed: 0.08 });
                 case 'beg': { const hop = Math.abs(Math.sin(t * 6.5)) * r * 0.45; return { x: f.x + A.side * r * 1.25, y: f.y + r * 0.2 - hop, size: size0, speed: 0.35, look: 1 }; }
-                case 'show': { const e = Math.sin(Math.PI * k); return { x: f.x + A.side * r * 0.6 + Math.sin(t * 3) * r * 0.25, y: lerp(sh.y - size0 * 0.55, f.y - r * 2.1, e), size: size0 * (1 + 0.45 * e), lean: Math.sin(t * 5) * 0.35, speed: 0.3, spin: 1 }; }
-                case 'sleep': return Object.assign(perch, { sleep: clamp(S.t / 1.2, 0, 1) * clamp((S.d - S.t) / 0.8, 0, 1), y: sh.y - size0 * 0.45 });
-                case 'tidy': case 'circle': { const rr = r * (S.act === 'tidy' ? 1.55 : 1.85), a = k * Math.PI * 2 * (S.act === 'circle' ? 1.5 : 1) - Math.PI / 2; return { x: f.x + Math.cos(a) * rr, y: f.y + Math.sin(a) * rr * 0.8, size: size0 * 0.9, lean: -Math.cos(a) * 0.4, speed: 0.6 }; }
+                case 'show': { const e = Math.sin(Math.PI * k); return { x: f.x + A.side * r * 0.6 + Math.sin(t * 3) * r * 0.25, y: lerp(py, f.y - r * 2.1, e), size: size0 * (1 + 0.45 * e), lean: Math.sin(t * 5) * 0.35, speed: 0.3, spin: 1 }; }
+                case 'hop': { const e = Math.abs(Math.sin(Math.PI * k * (S.sp === 'glance' ? 2 : 1))); return Object.assign(perch, { y: py - e * r * 0.28, speed: 0.25, look: S.sp === 'glance' ? 1 : perch.look, lean: -A.side * 0.15 * e }); }
+                case 'sway': return Object.assign(perch, { x: sh.x + Math.sin(t * 4) * r * 0.1, lean: Math.sin(t * 4) * 0.3, speed: 0.15 });
+                case 'drift': {   /* a slow loop rising beside your head, eyes open */
+                    const big = S.small ? 0.35 : 1, a = k * Math.PI * 2, rx = r * 0.55 * big, ry = r * 0.9 * big;
+                    const cx = lerp(sh.x, f.x + A.side * r * 1.45, S.small ? 0.25 : 0.7), cy = lerp(py, f.y + r * 0.2, S.small ? 0.2 : 0.75) - Math.sin(Math.PI * k) * r * 0.4 * big;
+                    return { x: cx + Math.sin(a) * rx, y: cy - Math.cos(a) * ry * 0.4, size: size0, lean: Math.cos(a) * 0.3, speed: 0.3, look: S.small ? 1 : 0 };
+                }
+                case 'climb': { const e = Math.sin(Math.PI * k); return { x: lerp(sh.x, f.x, e), y: lerp(py, f.y - r * 1.75, e), size: size0 * 0.95, lean: -A.side * 0.2 * (1 - e), speed: 0.3, look: 1 }; }
+                case 'tidy': case 'circle': {
+                    if (S.sp === 'polish') { const a = k * Math.PI * 6; return { x: sh.x + Math.cos(a) * r * 0.25, y: py + Math.sin(a) * r * 0.12, size: size0 * 0.95, lean: -Math.cos(a) * 0.4, speed: 0.4 }; }
+                    const rr = r * (S.act === 'tidy' ? 1.55 : 1.85), a = k * Math.PI * 2 * (S.act === 'circle' ? 1.5 : 1) - Math.PI / 2;
+                    if (S.sp === 'eight') { const b = k * Math.PI * 2; return { x: f.x + Math.sin(b) * rr, y: f.y - r * 1.2 + Math.sin(2 * b) * r * 0.6, size: size0 * 0.9, lean: -Math.cos(b) * 0.4, speed: 0.6 }; }
+                    return { x: f.x + Math.cos(a) * rr, y: f.y + Math.sin(a) * rr * 0.8, size: size0 * 0.9, lean: -Math.cos(a) * 0.4, speed: 0.6 };
+                }
                 default: return perch;
             }
         }
-        /* never on your face (the subject stays fully in view) and never cut off by the screen's edges: the point is pushed out of the
-           face's oval sideways, then into the part of the picture the screen shows (ctx.view, after the page's cover crop) */
+        /* never on your face (the subject stays fully in view), never under the page's buttons (ctx.avoid, rectangles in the video's
+           pixels) and never cut off by the screen's edges: the point is pushed out of the face's oval sideways, then out of the
+           rectangles, then into the part of the picture the screen shows (ctx.view, after the page's cover crop) */
         function keep(g, ctx, faceOnly) {
             if (g.hidden || (!faceOnly && (S.act === 'fly' || S.act === 'back'))) return g;
             /* the face's oval: hair above, the chin closer below (9 Dec 2026: in a close selfie the old round oval left her no place but
@@ -219,23 +309,44 @@
                 else { g.x = cx; g.y = cy; }                             /* your face fills the picture: low in the corner on her side, where
                                                                             your shoulder is, never on your eyes or forehead */
             }
+            const av = Array.isArray(ctx.avoid) ? ctx.avoid : [];
+            for (const R of av) {   /* out of a button's rectangle by the shortest way that stays on the screen and off your face */
+                if (!R || !(R.x1 > R.x0) || !(R.y1 > R.y0)) continue;
+                if (g.x + m <= R.x0 || g.x - m >= R.x1 || g.y + m <= R.y0 || g.y - m >= R.y1) continue;
+                const opts = [{ x: R.x0 - m, y: g.y }, { x: R.x1 + m, y: g.y }, { x: g.x, y: R.y0 - m }, { x: g.x, y: R.y1 + m }]
+                    .filter(q => q.x - m >= v.x0 - 0.5 && q.x + m <= v.x1 + 0.5 && q.y - m >= v.y0 - 0.5 && q.y + m <= v.y1 + 0.5 && (A.none || !inside(q.x, q.y)))
+                    .sort((a1, b1) => Math.hypot(a1.x - g.x, a1.y - g.y) - Math.hypot(b1.x - g.x, b1.y - g.y));
+                if (opts[0]) { g.x = opts[0].x; g.y = opts[0].y; }
+            }
             if (!faceOnly) { g.x = clamp(g.x, v.x0 + m, v.x1 - m); g.y = clamp(g.y, v.y0 + m * 1.1, v.y1 - m * 0.8); }
             return g;
         }
         function tick(dt, ctx) {
             dt = clamp(+dt || 0, 0, 0.1); const A = ctx.a || fallback(ctx.w, ctx.h), v0 = ctx.view || { x0: 0, x1: ctx.w };
             ctx = Object.assign({}, ctx, { a: A, close: !A.none && A.face.r * 2.2 > (v0.x1 - v0.x0) * 0.55 });
-            if (ctx.reduce) { S.act = 'perch'; S.item = ''; }
-            else {
-                S.clk += dt; S.listen = Math.max(0, S.listen - dt); S.cool = Math.max(0, S.cool - dt);
-                /* you talk to the camera: she sits and listens (no flying off, no tricks) until you stop */
-                S.t += dt * (S.act === 'perch' ? (S.listen > 0 ? 0 : 1) : p.pace); if (S.t >= S.d) next(ctx);
+            S.clk += dt;
+            if (ctx.reduce) {   /* reduced motion: she perches with her eyes open; now and then a present fades in beside her; she never flies */
+                S.act = 'perch'; S.item = ''; S.giftIn -= dt;
+                if (S.giftT > 0) { S.giftT -= dt; if (S.giftT <= 0) S.gift = ''; }
+                else if (S.giftIn <= 0) { S.gift = p.items[Math.floor(rnd() * Math.min(p.items.length, 4))] || 'pearl'; S.giftT = 3; S.giftIn = 12 + rnd() * 10; }
+            } else {
+                S.listen = Math.max(0, S.listen - dt); S.cool = Math.max(0, S.cool - dt); S.talkT = Math.max(0, S.talkT - dt);
+                if (S.act !== 'fly' && S.act !== 'away' && S.act !== 'back') S.fetchT += dt;
+                S.ign += dt / (p.ignEvery || 6) * (S.listen > 0 ? 0.5 : 1);
+                /* the clock always runs, also while you talk (10 Dec 2026: talking used to freeze her on your shoulder) */
+                S.t += dt * (S.act === 'perch' ? 1 : p.pace); if (S.t >= S.d) next(ctx);
+                /* your pause: the saved big move starts at once from a rest or a shoulder move */
+                if (S.pending && S.listen <= 0 && (S.act === 'perch' || SHOULDER.indexOf(S.act) >= 0)) { S.act = 'perch'; S.t = S.d; next(ctx); }
+                if (S.act === 'perch' || S.act === 'keep') {   /* a fidget every 0.6 to 1.2 s */
+                    S.fid -= dt; S.fidT += dt;
+                    if (S.fid <= 0) { S.fid = 0.6 + rnd() * 0.6; S.fidT = 0; S.fidK = ['left', 'right', 'lens', 'hop', 'wiggle', 'lean'][Math.floor(rnd() * 6)]; }
+                } else S.fidK = '';
             }
             const g = keep(target(ctx), ctx);
             if (S.listen > 0 && S.act === 'perch' && !ctx.reduce) { g.lean = -(ctx.a.side || 1) * 0.35 + Math.sin(S.clk * 3) * 0.08; g.look = 1; }   /* turned to you, a small nod */
             if (S.x == null) { S.x = g.x; S.y = g.y; }
             /* she swims to the point (a spring), quicker when flying, a calm follow when sitting */
-            const stiff = ctx.reduce ? 6 : S.act === 'perch' || S.act === 'sleep' ? 10 : 7, damp = 2 * Math.sqrt(stiff) * 0.9;
+            const stiff = ctx.reduce ? 6 : S.act === 'perch' || S.act === 'keep' ? 10 : 7, damp = 2 * Math.sqrt(stiff) * 0.9;
             S.vx += ((g.x - S.x) * stiff - S.vx * damp) * dt; S.vy += ((g.y - S.y) * stiff - S.vy * damp) * dt;
             S.x += S.vx * dt; S.y += S.vy * dt;
             if (S.act === 'away') { S.x = g.x; S.y = g.y; S.vx = S.vy = 0; }
@@ -245,21 +356,30 @@
                 if (v.x1 - v.x0 > m * 2) S.x = clamp(S.x, v.x0 + m, v.x1 - m);
                 if (v.y1 - v.y0 > m * 2) S.y = clamp(S.y, v.y0 + m * 1.1, v.y1 - m * 0.8);
             }
-            const sp = Math.hypot(S.vx, S.vy) / Math.max(1, A.face.r * 4);
-            const lean = g.lean != null ? g.lean : clamp(S.vx / Math.max(1, A.face.r * 6), -0.9, 0.9);
-            return { x: S.x, y: S.y, size: g.size, lean, out: S.x >= A.face.x ? 1 : -1, pulse: 0, speed: clamp(Math.max(g.speed || 0, sp), 0, 1), sleep: g.sleep || 0, item: S.act === 'hold' || S.act === 'back' || S.act === 'show' ? (S.item || (S.act === 'show' ? p.items[0] : '')) : '', act: S.act, hidden: !!g.hidden, look: g.look || 0, spin: g.spin || 0 };
+            const fr = Math.max(1, A.face.r), sp = Math.hypot(S.vx, S.vy) / (fr * 4);
+            const lean = g.lean != null ? g.lean : clamp(S.vx / (fr * 6), -0.9, 0.9);
+            const pulse = ctx.reduce ? 0.15 : clamp(0.25 + 0.2 * (g.wig || 0) + 0.15 * (g.speed || 0) + 0.05 * Math.sin(S.clk * 3), 0.1, 1);   /* never zero: she breathes */
+            const itemNow = S.act === 'hold' || S.act === 'back' || S.act === 'show' || S.act === 'keep' || (S.act === 'drift' && S.item) ? (S.item || (S.act === 'show' ? p.items[0] : '')) : '';
+            return { x: S.x, y: S.y, vx: S.vx / fr, vy: S.vy / fr, size: g.size, lean, out: S.x >= A.face.x ? 1 : -1, pulse, speed: clamp(Math.max(g.speed || 0, sp, ctx.reduce ? 0 : 0.03), 0, 1), sleep: 0,
+                item: ctx.reduce ? '' : itemNow, act: S.act, hidden: !!g.hidden, look: g.look || 0, spin: g.spin || (S.sp === 'spin' ? 1 : 0), munch: g.munch || 0, gift: ctx.reduce ? S.gift : '' };
         }
-        /* what she heard: 'camera' = she listens; 'other' = now and then she teases (hops, nudges, peeks), at most every 8 s */
+        /* what she heard: 'camera' = she keeps to your shoulder until your pause; 'name' = her name: a happy spin, the ignored meter
+           back to 0; 'other' = now and then she teases (hops, nudges, peeks), at most every 8 s */
         function hear(kind) {
-            if (kind === 'camera') { S.listen = 2.5; if (S.act === 'fly' || S.act === 'beg' || S.act === 'circle') { S.act = 'perch'; S.t = 0; S.d = 2; } return 'listen'; }
+            if (kind === 'camera') {
+                S.listen = 1.2; S.talkT = 6;
+                if (S.act === 'beg' || S.act === 'circle' || S.act === 'show' || S.act === 'peek' || S.act === 'climb' || S.act === 'tidy') { if (!S.pending) S.pending = S.act; S.act = 'perch'; S.t = 0; S.d = restFor(); S.item = ''; S.sp = ''; }
+                return 'listen';
+            }
+            if (kind === 'name') { S.ign = 0; S.esc = 0; if (S.act !== 'fly' && S.act !== 'away' && S.act !== 'back') { start('show', null, { sp: 'spin', d: 1.6 }); } return 'spin'; }
             if (kind !== 'other' || S.cool > 0 || S.act === 'away' || S.act === 'fly' || S.act === 'back') return '';
             S.cool = 8;
             const tease = p.element === 'fire' || p.element === 'air' ? 0.75 : 0.5;
             if (rnd() > tease) return '';
             const w = { beg: p.w.beg + 1, nudge: p.w.nudge, peek: p.w.peek };
-            const a = pick(w, rnd); S.act = a; S.t = 0; S.d = span(a); S.teased++; return a;
+            const a = pick(w, rnd); start(a, null); S.teased++; return a;
         }
-        return { tick, hear, state: () => Object.assign({}, S), force(a) { if (ACTS.indexOf(a) >= 0 || a === 'perch') { S.act = a; S.t = 0; S.d = a === 'perch' ? 2 : span(a === 'fly' ? 'fly' : a); } } };
+        return { tick, hear, state: () => Object.assign({}, S), force(a) { if (a === 'sleep') a = 'drift'; if (ACTS.indexOf(a) >= 0 || a === 'perch') { S.act = a; S.t = 0; S.d = a === 'perch' ? 2 : span(a); } } };
     }
     /* the sign from a birthday (YYYY-MM-DD), the same edges as companion-birth-core (the Studio page loads neither) */
     const EDGES = [['capricorn', 1, 19], ['aquarius', 2, 18], ['pisces', 3, 20], ['aries', 4, 19], ['taurus', 5, 20], ['gemini', 6, 20], ['cancer', 7, 22], ['leo', 8, 22], ['virgo', 9, 22], ['libra', 10, 22], ['scorpio', 11, 21], ['sagittarius', 12, 21], ['capricorn', 13, 0]];
@@ -267,7 +387,7 @@
     /* her form from XP when the level table is not loaded (forms arrive at levels 5, 10, 15, 20, 25: world-home-core STAGES) */
     const FORM_XP = [1500, 14000, 33500, 58000, 87500];
     function formOfXp(xp) { xp = +xp || 0; let f = 0; FORM_XP.forEach(x => { if (xp >= x) f++; }); return f; }
-    const core = { facing, heardKind, SIGNS, signOf, formOfXp, FORM_XP, ELEMENT, MODALITY, ACTS, ITEMS, GLYPH, SIGN_NAME, signKey, persona, careOf, anchors, anchorsFace, sizeFor, crops, camAsk, zoomOut, dualOK, fallback, smooth, brain, energy, pick };
+    const core = { facing, heardKind, SHOULDER, BIG, SIGNS, signOf, formOfXp, FORM_XP, ELEMENT, MODALITY, ACTS, ITEMS, GLYPH, SIGN_NAME, signKey, persona, careOf, anchors, anchorsFace, sizeFor, crops, camAsk, zoomOut, dualOK, fallback, smooth, brain, energy, pick };
     if (typeof module === 'object' && module.exports) module.exports = core;
     if (root) root.LowiCompanionCamCore = core;
 })(typeof window === 'object' ? window : null);

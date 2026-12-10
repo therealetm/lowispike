@@ -399,9 +399,14 @@
     var key = ss.id + ':' + ss.clips.length + ':' + (ss.clips[0] ? ss.clips[0].sec : 0);
     if (FR.id === key && ss.clips.every(function (_c, k) { return FR[k]; })) return;
     if (FR.id !== key) { FR = []; FR.id = key; }
-    var mine = FR, cs = ss.clips, i = 0, v = D.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url(r);
-    var next = function () { while (i < cs.length && FR[i]) i++; if (i >= cs.length || FR !== mine) return; v.currentTime = Math.min(cs[i].start + 0.2, (r.dur || 1) - 0.05); };
-    v.onseeked = function () { if (FR !== mine || !cs[i]) return; try { var c = D.createElement('canvas'); c.width = 270; c.height = 480; cover(c.getContext('2d'), v, 270, 480); FR[i] = c.toDataURL('image/jpeg', 0.75); FRK[r.id + ':' + cs[i].start] = FR[i];
+    /* 10 Dec 2026 (owner: the Studio crashes when opening): one reader per video at a time. Every refresh('frame') used to start
+       another hidden <video> of the whole B-roll while the pictures were still being read, until the iPhone ran out of memory. */
+    if (FR.busy) return;
+    var mine = FR, cs = ss.clips, i = 0, v = D.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; mine.busy = 1;
+    var done = function () { if (!v) return; mine.busy = 0; v.onseeked = v.onloadedmetadata = v.onerror = null; try { v.removeAttribute('src'); v.load(); } catch (e) { } v = null; };
+    v.onerror = done; v.src = url(r); setTimeout(done, 30000);   /* a seek that never answers frees the reader too */
+    var next = function () { while (i < cs.length && FR[i]) i++; if (!v || i >= cs.length || FR !== mine) return done(); v.currentTime = Math.min(cs[i].start + 0.2, (r.dur || 1) - 0.05); };
+    v.onseeked = function () { if (FR !== mine || !cs[i]) return done(); try { var c = D.createElement('canvas'); c.width = 270; c.height = 480; cover(c.getContext('2d'), v, 270, 480); FR[i] = c.toDataURL('image/jpeg', 0.75); FRK[r.id + ':' + cs[i].start] = FR[i];
         if (i === 0 && !r.tf) { r.thumb = FR[0]; r.tf = 1; bPut(r).catch(function () { }); } refresh('frame'); } catch (e) { } i++; next(); };
     v.onloadedmetadata = next;
   }

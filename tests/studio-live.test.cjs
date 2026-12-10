@@ -6,7 +6,9 @@
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
 const C = require('../studio/live-core.js');
 const { harness, sse, js, frame } = require('./lib-studio-live.cjs');
-const FX = fs.readFileSync(path.join(__dirname, 'fixtures', 'studio-live-sample.sse'), 'utf8');
+/* the file ends with one newline (git diff --check in CI and release.sh refuses a blank line at the end); the stream's closing blank
+   line is added here (integration, 10 Dec 2026) */
+const FX = fs.readFileSync(path.join(__dirname, 'fixtures', 'studio-live-sample.sse'), 'utf8').replace(/\n*$/, '\n\n');
 const ALL = C.sseFeed({}, FX);
 const plain = (x) => JSON.parse(JSON.stringify(x));
 function rnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }

@@ -75,4 +75,3 @@ data: {"seq":25,"t":40140,"id":"pick","state":"ok","p":{"n":3},"say":"Picked the
 
 event: done
 data: {"seq":26,"t":40150,"run":"00000000-0000-4000-8000-000000000001","texts":[],"kept":[],"dna":{"niche":"weight loss with type 2 diabetes","proof":"","audience":"adults starting from zero","voice":"blunt, warm, lowercase","angles":["ordering at restaurants","evening cravings"],"thin":false},"model":"gemini-3.5-flash","editor":"gemini-3.5-flash","calls":5,"ms":40150,"drafts":10,"passed":8,"rewritten":1,"dropped":2}
-

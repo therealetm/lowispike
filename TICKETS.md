@@ -338,3 +338,12 @@ Slice 1 (Studio > Profile > Camera, her on your shoulder, record and save), slic
   4. A "Support the beta" button: pay what you want, once or monthly, through the existing Stripe setup (`credits-buy`, `stripe-webhook`). Optional, never a wall.
   5. All of this sits behind one beta switch so it can be turned off at launch.
 - **Acceptance:** a member run after the pot is used up is refused with the friendly message and costs nothing; the owner is never refused; the notice shows in all three languages; the support button opens a Stripe page; tests cover the cap and the owner bypass.
+
+## LS-STUDIO-ONE — One clip, one text, "New text" (owner idea 10 Dec 2026, decide first)
+
+- **Status:** proposed; the owner wants to settle the design in pictures before building
+- **Idea (owner):** stop generating 6-9 texts at once. Upload a video, pick the seconds you want (e.g. 5 s), tap Generate: one text on that one clip. Then Save picture, Save B-roll, or Record (spoken), and post. One "New text" button for another try. Less overwhelming, one AI call per tap instead of nine, and all the model's effort goes into one text.
+- **Related owner ideas to weigh with it:**
+  1. **Free hook library without AI per use:** extract each Swipe-file video's structure once (owner-paid study, or by hand), and let people fill a chosen structure with their own words (like the old Notion hook templates). Works offline and costs nothing per use; AI "make it sharper" stays a paid extra. A creator's 20-25 most viral videos could be studied in bulk, like the YouTube-to-PDF Knowledge flow.
+  2. **Share from TikTok into the app:** Android can receive shares from an installed PWA (Web Share Target in `manifest.webmanifest`); an iPhone Home Screen app cannot, so offer an iOS Shortcut that opens `lowispike.com/?share=<link>`. The same path can save recipes.
+  3. **On-device AI:** Chrome desktop and some Android phones have a built-in small model; on iPhone only native apps can use Apple's on-device model, not a web app. Too weak for punchlines; at most for offline drafts.

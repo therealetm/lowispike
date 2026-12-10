@@ -1,7 +1,7 @@
 /* 1 Dec 2026 (Emmanuel: "Spoken ... should work like Clips ... thumbnails instead of B-rolls ... up to nine videos ... I click on it ...
    the ones I want new text ... the one I haven't clicked on doesn't change"): Spoken's grid holds up to nine videos with a tick and ↻ each,
    ✨ New texts rewrites only the ticked ones in place, and a shelf of thumbnails sits on top like Clip's B-roll shelf. */
-/* changed 10 Dec 2026 (owner message 13: one Studio screen, see DECISIONS.md "10 Dec 2026: one Studio screen"): Talking is the second
+/* changed 10 Dec 2026 (owner message 13: one Studio screen, see DECISIONS.md "10 Dec 2026: the Studio is one screen"): Talking is the second
    mode of the one screen and works like On-screen text: pick how many (3 / 6 / 9), the one gold button writes them and the new texts
    REPLACE the old ones (a text you already filmed keeps its own words), each card has ♥ and a round Record, ▶ n plays its takes.
    No ticks, no per-card ↻, no thumbnail shelf, no Grid | For You switch: the owner asked for one interface. */

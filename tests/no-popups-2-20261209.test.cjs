@@ -84,7 +84,7 @@ test('My day (meal-day.js): the phone\'s Back finds the page (aria-modal) and Es
 });
 
 test('the Studio\'s last bottom sheets are pages: copy fallback, Swipe file library, members sheet (Back top left, Escape)', () => {
-  /* changed 10 Dec 2026 (owner message 13: one Studio screen, DECISIONS.md "10 Dec 2026: one Studio screen"): every Studio page shares
+  /* changed 10 Dec 2026 (owner message 13: one Studio screen, DECISIONS.md "10 Dec 2026: the Studio is one screen"): every Studio page shares
      one shell (.st-page: black, full screen, the title on top) and one Back: the round #back top left, the phone's Back and Escape all
      go through studio/pages.js, one step each; the Swipe file library left with the old video machine views */
   const s = read('studio/index.html'), vm = read('studio/video-machine.js'), mb = read('studio/member.js'), pg = read('studio/pages.js'), st = read('studio/st.css');

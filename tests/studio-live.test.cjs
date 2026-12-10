@@ -1,6 +1,6 @@
 'use strict';
 /* 10 Dec 2026 (owner message 13: "a visible live window of what it's doing, like Claude Code's activity view ... the generating replaces
-   the texts"; DECISIONS.md "10 Dec 2026: one Studio screen"). The Studio's Live window: studio/live-core.js (the stream parser, the
+   the texts"; DECISIONS.md "10 Dec 2026: the Studio is one screen"). The Studio's Live window: studio/live-core.js (the stream parser, the
    reducer, the words) runs here as it is, and studio/live.js runs for real in a pretend page against a pretend server
    (tests/lib-studio-live.cjs: no network, no accounts). The stream is tests/fixtures/studio-live-sample.sse (SPEC §3.9). */
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');

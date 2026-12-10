@@ -11,7 +11,7 @@ test('each Spoken preview offers a clearly named, localized Save image action', 
   assert.match(source, /imageShared: \['Image shared', 'Bild geteilt', 'Imagen compartida'\]/);
   assert.match(source, /imageDownloaded: \['Image downloaded', 'Bild heruntergeladen', 'Imagen descargada'\]/);
   assert.match(source, /imageFail: \['Could not save this image\. Try again\.', 'Dieses Bild konnte nicht gespeichert werden\. Versuch es noch einmal\.', 'No se pudo guardar la imagen\. Inténtalo otra vez\.'\]/);
-  /* changed 10 Dec 2026 (owner message 13: one Studio screen, see DECISIONS.md "10 Dec 2026: one Studio screen"): the Talking texts are
+  /* changed 10 Dec 2026 (owner message 13: one Studio screen, see DECISIONS.md "10 Dec 2026: the Studio is one screen"): the Talking texts are
      cards on the one screen (no per-card picture); Save image stays on each preview of the ▶ feed of your takes */
   assert.match(source, /data-sf="saveimg" data-i="' \+ i \+ '" aria-label="' \+ esc\(t\('saveImage'\)\)/);
   assert.match(source, /\(imageSrc \? '' : ' disabled'\)/);

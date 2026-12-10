@@ -2,7 +2,7 @@
 // the chopped up versions, just like a TikTok profile ... the text on screen was already on there ... not cover the profile picture or
 // the like button ... magnets ... clicks into the center ... a text on screen bio ... one is in I form, one is in U form ... save all the
 // clips into my gallery"). Studio > Video machine, phase 1 (studio/video-machine.js, studio-ai "captions").
-/* changed 10 Dec 2026 (owner message 13: one Studio screen, see DECISIONS.md "10 Dec 2026: one Studio screen"): video-machine.js is the
+/* changed 10 Dec 2026 (owner message 13: one Studio screen, see DECISIONS.md "10 Dec 2026: the Studio is one screen"): video-machine.js is the
    B-roll ENGINE only (store, cutting, renderer, make queue, share sheet). The one Studio screen and the Part page live in studio/home.js,
    the text writer in studio/live.js + studio/live-core.js. Pins on the old views (editor, For You, toolbar, styles, playlists, ticks)
    now pin where the same promise is kept today, or that the old surface is gone (replace, never stack). */

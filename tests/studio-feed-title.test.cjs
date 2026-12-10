@@ -5,7 +5,7 @@
      ... rewrites the text ... But I also want the Instagram profile button"
    - "a title on screen section where I can write a title ... save it ... activate ... every time it generates me a text on screen, it
      will also generate me that title text ... at the top ... in black writing" */
-/* changed 10 Dec 2026 (owner message 13: one Studio screen, see DECISIONS.md "10 Dec 2026: one Studio screen"): the full-screen
+/* changed 10 Dec 2026 (owner message 13: one Studio screen, see DECISIONS.md "10 Dec 2026: the Studio is one screen"): the full-screen
    editor box and the For You feed are gone. A part opens its own Part page: the real words sit in a plain text field under the
    preview (no box drawn over the video to line up with), the preview is drawn by the same code as the saved video, and the
    title on top is set in About you and switched on/off on the Part page. */
@@ -19,7 +19,8 @@ const home = fs.readFileSync(path.join(__dirname, '..', 'studio', 'home.js'), 'u
 const css = fs.readFileSync(path.join(__dirname, '..', 'studio', 'st.css'), 'utf8');
 
 test('typing happens in a plain text field under the preview; the preview is the same drawing as the saved video', () => {
-    assert.match(home, /<textarea id="stPtx" class="ld-field st-ptext" rows="3" maxlength="600"/, 'one plain field, the real words, cursor and selection are the phone\'s own');
+    /* changed 10 Dec 2026 (walk): a name and autocomplete="off", so the phone offers no saved form words over the text */
+    assert.match(home, /<textarea id="stPtx" class="ld-field st-ptext" name="st-onscreen-text" autocomplete="off" rows="3" maxlength="600"/, 'one plain field, the real words, cursor and selection are the phone\'s own');
     assert.match(home, /'<div class="st-prev"><canvas id="stPcv" width="472" height="840"/, 'a 9:16 preview above it');
     assert.match(home, /function partDraw\(\) \{ var cv = D\.getElementById\('stPcv'\), v = VM\(\); if \(cv && v && PARTI >= 0\) v\.drawPart\(cv, PARTI\); \}/, 'the preview uses the machine\'s own drawPart');
     assert.match(home, /tx\.addEventListener\('input', function \(\) \{ clearTimeout\(tm\); var val = tx\.value; tm = setTimeout\(function \(\) \{ v\.setText\(r, i, val\); partDraw\(\); \}, 350\); \}\);/, 'typing saves after a short pause and never redraws the page (the keyboard stays)');

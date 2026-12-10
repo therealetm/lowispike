@@ -5,7 +5,7 @@
    DECISIONS.md "9 Dec 2026: the Studio is one profile"; TICKETS.md LS-STUDIO-REMIX-SERVER.
    The rules of the texts run here for real (the phone's core and the server function with its types stripped, against a pretend
    backend); the screen is pinned as text and was walked in a browser (TESTING.md). */
-/* changed 10 Dec 2026 (owner message 13: one Studio screen, see DECISIONS.md "10 Dec 2026: one Studio screen"): "one interface ... no
+/* changed 10 Dec 2026 (owner message 13: one Studio screen, see DECISIONS.md "10 Dec 2026: the Studio is one screen"): "one interface ... no
    AI chat box ... the generating replaces the texts". The profile, its strip, the small AI chat button and chat.js are gone; the one
    screen is studio/home.js (hero, B-roll | Talking, which video, seconds, the Live window, the parts, Save all, the rows) with one
    field and one gold button in the dock; each part opens its own page (pages.js, round Back). The client pins below follow the same

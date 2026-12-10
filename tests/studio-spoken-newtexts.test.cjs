@@ -3,7 +3,7 @@
    Some of the ones that I saved are in there ... I'm not sure if it's actually extracting it from the playlist or from the swipe file ...
    some sort of transparent preview mechanism". ✨ New texts and ↻ never bring back a text you have (also liked / saved / replaced ones),
    and show what they really used. */
-/* changed 10 Dec 2026 (owner message 13: one Studio screen, see DECISIONS.md "10 Dec 2026: one Studio screen"): spoken.js no longer
+/* changed 10 Dec 2026 (owner message 13: one Studio screen, see DECISIONS.md "10 Dec 2026: the Studio is one screen"): spoken.js no longer
    writes texts (its nk/mkK/same/seen/known/pickEx are gone with the old ✨ New texts and Built from panel). One writer for Talking and
    B-roll: the phone sends what you have (studio/live-core.js payloadOf: avoid, liked, pool), the server drops near-repeats
    (supabase/functions/studio-ai/write.ts problems(): "repeat", read here, never changed), and the Live window shows what was really

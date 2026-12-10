@@ -201,7 +201,7 @@ test('the owner\'s panel: a real switch with its state in words, a question befo
   assert.match(m, /placeholder="' \+ F\.min \+ '"/); assert.match(m, /<i class="ml-min" aria-hidden="true">' \+ esc\(t\('minTag', String\(F\.min\)\)\)/);
   assert.match(m, /j\.cents < F\.cents \? ' ' \+ t\('low', minP\) : ''/, 'a price under the minimum is saved, with a plain warning');
   assert.match(m, /if \(j\.anon && !MEM\) SIGNED = false;/, 'a guest is asked to sign in or register, never to pay');
-  /* changed 10 Dec 2026 (owner message 13: one Studio screen, DECISIONS.md "10 Dec 2026: one Studio screen"): no pill button; the
+  /* changed 10 Dec 2026 (owner message 13: one Studio screen, DECISIONS.md "10 Dec 2026: the Studio is one screen"): no pill button; the
      owner's Members row on the one screen says in words whether the lock is on or open, and repaints when it changes */
   const hm = R('studio/home.js');
   assert.match(hm, /row\('members', 'members', t\('rMembers'\), t\(W\.StudioMember && W\.StudioMember\.isOpen && W\.StudioMember\.isOpen\(\) \? 'rMembersO' : 'rMembersL'\)\)/, 'the row itself says locked or open');

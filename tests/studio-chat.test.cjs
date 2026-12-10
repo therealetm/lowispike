@@ -5,7 +5,7 @@
 // bubble, because I want to more just be able to speak with my chatbots as I still see all the videos ... The interfaces need to look
 // the same. The only difference is one is B-roll and one is spoken videos.").
 // Studio > Clip and Studio > Spoken: one chat dock on top of both (studio/chat.js), the remote under it, the videos under that.
-/* changed 10 Dec 2026 (owner message 13: one Studio screen, see DECISIONS.md "10 Dec 2026: one Studio screen"): "one interface ... no
+/* changed 10 Dec 2026 (owner message 13: one Studio screen, see DECISIONS.md "10 Dec 2026: the Studio is one screen"): "one interface ... no
    manual AI settings, no separate AI chat box". studio/chat.js and its regex parser are deleted (replace, never stack). What the chat
    promised now lives in ONE field and ONE gold button at the bottom of the Studio (studio/home.js dock): the button reads the field
    (studio/live-core.js intentOf: Write, Remix a pasted text, or Ask your Knowledge) and says on itself what it will do (goLabel);

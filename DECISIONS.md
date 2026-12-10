@@ -3071,3 +3071,53 @@ Emmanuel: the generated texts were "nonsensical", full of "minus signs, dashes o
 - **The writer now** (`supabase/functions/studio-ai/write.ts`, pure): one prompt per request: the creator (`brief`, `pocket`, point of view), the swipe file as real numbered examples with their line breaks, facts from the creator's Knowledge (when there is an ask), texts they liked, today's ask (`say`) or the text to remix (`paste`), what is already used, and plain rules (the account's language, the examples' length, a complete thought, only . , ? ! and apostrophes, no dashes, slashes, hashtags, quotes or emoji unless asked, no medical claims). Every answer is cleaned (dashes, slashes, labels, hashtags and emoji out; hyphenated words and 24/7 stay) and checked (fragment, label, link, copy of an example, repeat, length); missing texts are asked for once more; a text that only misses the length still fills the card. Strong models first (`gemini-3.5-flash`, `gemini-3-flash`, `gemini-2.5-flash`, then the lite ones; a busy or unknown model hands over), temperature 0.9. Spoken uses the same writer. The daily limits (`ai_take`) are unchanged.
 - **Misty** (`supabase/functions/knowledge`): answers from her own knowledge and the files together, cites files as [n] when she uses them, never answers only "the files do not cover it", keeps the last 10 turns, longer answers on the strong models (temperature 0.6); with no files she still answers. Only "list ..." / "liste ..." / "name all" / "nenne alle" / "aufzählen" opens the index list.
 - **Checks:** `tests/studio-write.test.cjs` with recorded provider answers; the deploy runs both functions' self-tests (the queue's tick, synthetic data only: a made-up creator and made-up examples; old prompt vs new writer).
+
+## 10 Dec 2026: the Studio's text engine: a Writer and an Editor, built on viral structure
+
+Owner (message 13): "I was hoping that it was able to analyze that and then creatively recreate new text based on the viral
+structure ... Sometimes the punchline is missing ... There needs to be something that checks for logic ... I should be able to see
+what it's doing in the back end."
+
+- Every Swipe-file video is studied once into a blueprint (pattern, beats from hook to punchline, template, point, why it works,
+  length), cached on the server (public.studio_blueprints). Each account gets a cached Creator DNA (niche, proof, audience,
+  pains, voice, angles) from its bio, About you text, own best videos and liked texts. They replace pockets, point of view,
+  "Learn from" and Topic.
+- One run (studio-ai action "write"): a plan in code (donors by format, views, niche, Inspo, recency, diversity; each part's
+  words capped by reading time, floor(seconds × 3) + 2, and floored by the donor so the point is never cut), the Writer drafts
+  2 candidates per part on one donor's structure, code checks, a separate Editor writes the point it understood and scores
+  hook, sense, punchline, completeness, niche, voice, freshness and safety, failures are rewritten once or dropped. Only texts
+  that pass come back; a part with nothing good keeps its old text and the window says so. Passing texts that were not picked
+  become instant alternatives for ↻.
+- Knowledge is added only when the wish names a topic that matches the niche. Taste is ♥ likes only (a saved video is not a
+  like). Old texts are checked in code for repeats and never put into the prompt.
+- Every step streams to the phone (server-sent events) and is stored per run (public.studio_runs, own rows only), so a phone
+  that slept gets its texts back. The old captions/spoken actions stay for old app versions.
+- One run counts once in the daily limits (20 a day for members, owner uncapped, 400 a day in total); it makes 2 to 6 model
+  calls, about $0.03 to $0.06 (estimate, to verify against the key's billing).
+- Replaces "9 Dec 2026: one simple text writer" for the app; write.ts stays for the old actions.
+
+## 10 Dec 2026: the Studio is one screen; the AI works in the open; the camera companion never sleeps
+
+Owner (message 13): "design it as sleek as my workout lab ... It's anxious ... I don't understand what to click ... you still have
+the old interfaces somewhere hidden ... one interface ... when I generate a new text, the older text is below there ... If I like
+something, I'll like it. If I save it, I'll save it ... [the companion] should be flying off ... being active, bringing me things."
+
+- One page in the app's design (lowi-design, gold Studio accent, true black): account card, On-screen text | Talking, which
+  video, how long each part is (5 / 7 / 10 / 15 seconds), the Live window, the parts, Save all, rows (About you, Swipe file,
+  Knowledge, Your texts, AI pictures; owner: Agent file, Members, AI use), and a dock at the bottom with one optional field and
+  one gold Write button. Every page has the round Back and goes back one step.
+- Live window: the steps, the Writer's drafts and the Editor's verdicts as they happen, folded to one line when done. The dock
+  field is the only AI input: a wish steers the run, a pasted viral text is remixed, a question is answered from Knowledge in
+  the same window ("Write texts about this"). The AI chat page, its chips, the phone-side parser and the Misty chat page are gone.
+- Write replaces the texts on every part of the shown B-roll, saved ones included. Old texts are remembered silently only to
+  avoid repeats. Like and Save are the only keepers (Your texts). Recorded takes moved to Talking > Your recordings.
+- Deleted: the four tabs, the pill row, the ☰ menu, the size/language/arrow strip, Texts and style (Learn from, styles, pockets,
+  topic, point of view), the 25 Nov editor and Library, the old Video machine and Spoken screens, the centred member card,
+  "Delete this video" next to ♡ (now "Delete this B-roll" behind ⋯), Save picture.
+- Camera companion: in the camera she never sleeps (replaces "dozes" and "care = calm" of 9 Dec); talking no longer freezes her
+  (replaces "she sits and listens, no flying off"): small moves on your shoulder while you talk, the big moves in your pauses; if
+  nobody pays attention she escalates (glance, beg, a present, her sign's showpiece); rests are short; at least one fetch every
+  25 to 40 seconds; she faces where she flies and keeps clear of the buttons; her name is your companion's name, not "Misty".
+- Learn from a TikTok account: paste the account's top video links into Add viral videos (studied once, real views, offered as a
+  playlist @handle, then "like @handle" in the field); listing someone else's videos is not possible within TikTok's terms
+  (tickets LS-STUDIO-TIKTOK-LOGIN, LS-STUDIO-SHORTS-SWIPE).

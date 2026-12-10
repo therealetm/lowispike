@@ -20,7 +20,7 @@ test('fill (the shared Swipe file) stays the owner\'s', () => {
 });
 test('Studio asks to sign in, it never says "owner only" for these', () => {
   for (const f of ['studio/video-words.js']) { const s = R(f); assert.match(s, /\(m === 'owner_only' \|\| m === 'sign_in'\) \? t\('owner'\)/, f); assert.doesNotMatch(s, /sign in as the owner|Only the Studio owner/, f); }
-  /* changed 10 Dec 2026 (owner message 13: one Studio screen, DECISIONS.md "10 Dec 2026: one Studio screen"): the texts are written by
+  /* changed 10 Dec 2026 (owner message 13: one Studio screen, DECISIONS.md "10 Dec 2026: the Studio is one screen"): the texts are written by
      studio/live.js; a 401 / 403 opens the member page, which asks someone not signed in to sign in or register */
   const lv = R('studio/live.js'), mb = R('studio/member.js');
   assert.match(lv, /if \(status === 401 \|\| status === 403\) \{ if \(e !== 'origin' && HOOK\.gate\) HOOK\.gate\(\);/);

@@ -47,7 +47,7 @@ test('grid, camera and the saved video put a text at the same place', () => {
 
 test('every remote takes the same step: the joystick, the camera\'s row, and the chat\'s words twice as far', () => {
   assert.match(SP, /function nudge\(dx, dy, s0\) \{/);
-  /* changed 10 Dec 2026 (owner message 13: one Studio screen, DECISIONS.md "10 Dec 2026: one Studio screen"): the Settings joystick and the chat's words are gone with
+  /* changed 10 Dec 2026 (owner message 13: one Studio screen, DECISIONS.md "10 Dec 2026: the Studio is one screen"): the Settings joystick and the chat's words are gone with
      the old Spoken screen; the camera's row is the one remote: 3 % sideways, 2.5 % up and down */
   assert.doesNotMatch(SP, /data-sp="spmv"|data-sp="spsz"|k === 'spmv'|k === 'spsz'/);
   assert.match(SP, /if \(k === 'tmove'\) \{ nudge\(\+b\.dataset\.dx \|\| 0, \+b\.dataset\.dy \|\| 0, cur\(\)\.text\); save\(\); return txApply\(\); \}/);
@@ -69,7 +69,7 @@ test('a press never goes into nothing: the shared place goes as far as the narro
 });
 
 test('under the chat a press on the remote does not open Settings over the videos', () => {
-  /* changed 10 Dec 2026 (owner message 13: one Studio screen, DECISIONS.md "10 Dec 2026: one Studio screen"): no chat, no Settings fold: the remote lives in the camera,
+  /* changed 10 Dec 2026 (owner message 13: one Studio screen, DECISIONS.md "10 Dec 2026: the Studio is one screen"): no chat, no Settings fold: the remote lives in the camera,
      and a press there only moves the text in the camera (txApply), never redraws a page under it */
   assert.doesNotMatch(SP, /SETO = true|function DOCK\(/);
   assert.match(SP, /if \(k === 'tsize'\) return txSize\(\+b\.dataset\.d \|\| 0\);/);

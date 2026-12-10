@@ -1,7 +1,7 @@
 'use strict';
 /* 10 Dec 2026 (owner message 13: "the profile is anxious ... confusing ... old hidden interfaces ... make it sleek like the Workout Lab
    and the Sleep page ... ONE interface ... no manual AI settings, no separate AI chat box ... the generating replaces the texts";
-   DECISIONS.md "10 Dec 2026: one Studio screen"). The Studio is one screen (studio/home.js) in the Sleep / Workout Lab design
+   DECISIONS.md "10 Dec 2026: the Studio is one screen"). The Studio is one screen (studio/home.js) in the Sleep / Workout Lab design
    (lowi-design.css): the hero, B-roll | Talking, which video, the seconds, the Live window, the parts, Save all, the rows; one field and
    one gold button in the dock. Everything behind it is a full page with the one round Back (studio/pages.js), which runs here for real
    in a tiny pretend page. Old surfaces are deleted, not hidden (replace, never stack). */

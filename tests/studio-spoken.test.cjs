@@ -15,7 +15,7 @@ test('Spoken sits next to Inspo and B-rolls and shows the texts over the person\
     /* changed 30 Nov 2026: the Studio profile looks like Instagram / TikTok (highlights row, create sheet, icon tabs) */
     /* changed 1 Dec 2026 (Eman: "We have two menu bars"): no icon tabs; the 🎙 Spoken circle sits next to Clip and ⭐ Inspo and opens it */
     /* changed 9 Dec 2026 (one profile, DECISIONS.md "9 Dec 2026: the Studio is one profile"): Spoken is not a section: Record sits on every part, and the recorded takes show in the same profile */ assert.match(read('studio/video-machine.js'), /StudioSpoken\.record\(acc\(\), \{/);
-    /* changed 10 Dec 2026 (owner message 13: one Studio screen, DECISIONS.md "10 Dec 2026: one Studio screen"): Talking is one of the two modes of the one screen; each
+    /* changed 10 Dec 2026 (owner message 13: one Studio screen, DECISIONS.md "10 Dec 2026: the Studio is one screen"): Talking is one of the two modes of the one screen; each
        card has its round Record, and the takes have their own page, Recordings (home.js) */
     assert.match(HM, /\[\['broll', 'segA'\], \['talk', 'segB'\]\]/); assert.match(HM, /return W\.StudioSpoken\.record\(a, \{text: tx\.text, notes: ol\.join\('\\n'\)\}\);/);
     assert.match(HM, /var host = D\.createElement\('div'\); host\.className = 'st-recs'; body\.appendChild\(host\); W\.StudioSpoken\.mount\(host, a, true\);/);
@@ -26,7 +26,7 @@ test('Spoken sits next to Inspo and B-rolls and shows the texts over the person\
 
 test('the texts are written in the creator\'s style and in the exact shape of the viral examples (inspo + their own viral videos)', () => {
     /* changed 9 Dec 2026 (the text writer, studio-ai/write.ts): the brief goes in its parts as well */
-    /* changed 10 Dec 2026 (owner message 13: one Studio screen, DECISIONS.md "10 Dec 2026: one Studio screen"): the Talking texts come from the one writer (live.js,
+    /* changed 10 Dec 2026 (owner message 13: one Studio screen, DECISIONS.md "10 Dec 2026: the Studio is one screen"): the Talking texts come from the one writer (live.js,
        kind "spoken"): About you, the ♥ texts, n texts, the pool with your own best videos first, then Inspo, then the Swipe file by views
        (talking videos first); an older server gets the spoken call with the same brief */
     assert.match(HM, /LV\.run\(\{kind: 'spoken', n: talkN\(\), ask: o\.ask, paste: o\.paste, account: a, pool: pool,/);
@@ -81,7 +81,7 @@ test('the pause finder: speech with a pause in the middle becomes two pieces', (
 test('many links at once: the Swipe file fills each one (40 at most) and your own viral videos read up to 30', () => {
     assert.match(IDX, /var many = v\('f_link'\)\.split\(/);
     assert.match(IDX, /<textarea id="f_link"/);
-    /* changed 10 Dec 2026 (owner message 13: one Studio screen, DECISIONS.md "10 Dec 2026: one Studio screen"): your own best videos are pasted on About you (up to 10, the spec's number), each read by "words" */
+    /* changed 10 Dec 2026 (owner message 13: one Studio screen, DECISIONS.md "10 Dec 2026: the Studio is one screen"): your own best videos are pasted on About you (up to 10, the spec's number), each read by "words" */
     assert.match(HM, /\.filter\(function \(u\) \{ return \/\^https:\\\/\\\/\(\[a-z0-9-\]\+\\\.\)\*\(tiktok\\\.com\|instagram\\\.com\)\\\/\/i\.test\(u\); \}\)\.slice\(0, 10\);/);
     assert.match(HM, /return S\.ai\(\{action: 'words', link: u\}\)/);
 });
@@ -188,7 +188,7 @@ test('the save never hangs at 99 %: the end of the video closes the last stretch
 test('takes are kept on the phone and finished in the background; save one, or all; For You with Record, New text and Save', () => {
     assert.match(SP, /function bgRun\(\)/);
     assert.match(SP, /if \(k === 'saveall'\) return saveTakes\(TAKES\.filter/);
-    /* changed 10 Dec 2026 (owner message 13: one Studio screen, DECISIONS.md "10 Dec 2026: one Studio screen"): Save all sits under the takes on Recordings; ▶ opens the feed */
+    /* changed 10 Dec 2026 (owner message 13: one Studio screen, DECISIONS.md "10 Dec 2026: the Studio is one screen"): Save all sits under the takes on Recordings; ▶ opens the feed */
     assert.match(SP, /if \(ns > 1\) HOST\.insertAdjacentHTML\('beforeend', '<button type="button" class="ld-btn ld-btn--glass ld-btn--block st-saveall" data-sp="saveall">'/);
     assert.match(SP, /if \(k === 'tfeed'\) \{ VIEW = 'feed'; return feedOpen\(\+b\.dataset\.i\); \}/);
     assert.match(SP, /function feedOpen\(start\)/);
@@ -198,7 +198,7 @@ test('takes are kept on the phone and finished in the background; save one, or a
 });
 test('B-roll For You: Save on every part', () => {
     const VM = read('studio/video-machine.js');
-    /* changed 10 Dec 2026 (owner message 13: one Studio screen, DECISIONS.md "10 Dec 2026: one Studio screen"): no B-roll For You; ↓ Save on every Part page, the engine's saveOne() */
+    /* changed 10 Dec 2026 (owner message 13: one Studio screen, DECISIONS.md "10 Dec 2026: the Studio is one screen"): no B-roll For You; ↓ Save on every Part page, the engine's saveOne() */
     assert.match(HM, /<button type="button" class="st-pa" data-p="save">/); assert.match(HM, /if \(k === 'save'\) \{ tx\.blur\(\); return v\.saveOne\(i\); \}/);
     assert.match(VM, /saveOne: function \(i\) \{ return saveOne\(i\); \}/);
 });
@@ -268,7 +268,7 @@ test('notes: a card you drag by its bar and size by its corner, letters A− / A
 test('the video shows on its tile in the grid: a picture from the take, and a tap plays it in For You where it can be saved', () => {
     assert.match(SP, /function takeThumb\(tk, v\) \{/);
     assert.match(SP, /tk\.thumb = b; takePut\(tk\);/, 'kept with the take after the camera closes');
-    /* changed 10 Dec 2026 (owner message 13: one Studio screen, DECISIONS.md "10 Dec 2026: one Studio screen"): Recordings shows the tiles with a take; a Talking card with takes has ▶ n, which opens the same feed */
+    /* changed 10 Dec 2026 (owner message 13: one Studio screen, DECISIONS.md "10 Dec 2026: the Studio is one screen"): Recordings shows the tiles with a take; a Talking card with takes has ▶ n, which opens the same feed */
     assert.match(SP, /data-sp="tfeed" data-i="' \+ q\[1\] \+ '"/); assert.match(HM, /data-h="tfeed" data-i="' \+ i \+ '">▶ ' \+ k \+ '<\/button>'/);
     assert.match(HM, /if \(k === 'tfeed'\) return W\.StudioSpoken && W\.StudioSpoken\.feed\(a, \+b\.dataset\.i\);/);
     assert.match(SP, /if \(k === 'tfeed'\) \{ VIEW = 'feed'; return feedOpen\(\+b\.dataset\.i\); \}/);
@@ -281,7 +281,7 @@ test('dialogs and toasts opened from the camera or For You show above them (1 De
 
 /* 1 Dec 2026, Emmanuel: "just duplicate the one from clips and put it into spoken": the Spoken remote has what the Clip remote has */
 test('the Spoken remote matches the Clip remote: my style (+ new), learn the style from, text language, title on screen, size and place', () => {
-  /* changed 10 Dec 2026 (owner message 13: one Studio screen, DECISIONS.md "10 Dec 2026: one Studio screen"): one set of settings for both modes: how you
+  /* changed 10 Dec 2026 (owner message 13: one Studio screen, DECISIONS.md "10 Dec 2026: the Studio is one screen"): one set of settings for both modes: how you
      write and the texts' language on About you (no style list, no "learn from"), one line on top of every video (About you, on/off on
      the Part page) that the filmed videos read too; in the camera the A− / A+ and arrows move the text */
   assert.doesNotMatch(SP, /data-sp="sppl"|styleDlg|function learnEx/);

@@ -38,7 +38,7 @@ test('Record and B-roll on Home go straight into Studio: the Spoken camera on th
     assert.match(HB, /id: 'c-rec'[^\n]*W\.location\.href = 'studio\/#rec'/);
     assert.match(HB, /id: 'c-spoken'[^\n]*W\.location\.href = 'studio\/#spoken'/);
     assert.match(HB, /id: 'c-clip'[^\n]*W\.location\.href = 'studio\/#clip'/);
-    /* changed 10 Dec 2026 (owner message 13: one Studio screen, DECISIONS.md "10 Dec 2026: one Studio screen"): the links are read by
+    /* changed 10 Dec 2026 (owner message 13: one Studio screen, DECISIONS.md "10 Dec 2026: the Studio is one screen"): the links are read by
        studio/home.js: #broll / #clip open On-screen text, #spoken Talking, #rec Talking and the camera on the first text without a take */
     const HM = read('studio/home.js');
     assert.match(HM, /if \(!a \|\| !\/\^\(rec\|broll\|clip\|spoken\)\$\/\.test\(h\)\) return;/);

@@ -23,7 +23,7 @@ test('hold to lift (450 ms, a move first cancels), the ending tap does not switc
   assert.match(js, /if \(Math\.abs\(e\.clientX - sx\) > SLOP \|\| Math\.abs\(e\.clientY - sy\) > SLOP\) clearTimeout\(hold\);/);
   assert.match(js, /bar\.addEventListener\('click', function \(e\) \{ if \(eat\) \{ e\.preventDefault\(\); e\.stopPropagation\(\);/);
   assert.match(R('index.html'), /<script src="bar-order\.js\?v=/);
-  /* changed 10 Dec 2026 (owner message 13: one Studio screen, DECISIONS.md "10 Dec 2026: one Studio screen"): the Studio has no tab bar
+  /* changed 10 Dec 2026 (owner message 13: one Studio screen, DECISIONS.md "10 Dec 2026: the Studio is one screen"): the Studio has no tab bar
      any more (one screen, rows open full pages), so there is no bar to reorder and no first tab to open on */
   const st = R('studio/index.html'); assert.doesNotMatch(st, /bar-order\.js|lowispike\.bar\.studio|class="tabs"/);
   assert.match(st, /<main id="st" class="ld-shell" data-ld-door="studio">/, 'one screen');

@@ -62,7 +62,7 @@ test('inside Circle the life tree\'s page goes on the body (Community\'s bar sta
 });
 
 test('the Studio: the phone\'s Back closes the copy fallback, the Swipe file library and the members page before #view', () => {
-  /* changed 10 Dec 2026 (owner message 13: one Studio screen, see DECISIONS.md "10 Dec 2026: one Studio screen"): one page stack for
+  /* changed 10 Dec 2026 (owner message 13: one Studio screen, see DECISIONS.md "10 Dec 2026: the Studio is one screen"): one page stack for
      every surface (studio/pages.js): each open page is one history step, the phone's Back and the round Back close the newest one, so
      the copy fallback, the members page and the camera close before the video page under them; #view no longer reopens from the hash
      on Back (fromHash runs once, at start) */

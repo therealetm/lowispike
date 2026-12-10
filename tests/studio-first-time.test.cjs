@@ -42,7 +42,7 @@ test('the Studio\'s sign-in sheet no longer asks to open the link again: you com
 });
 
 test('one line under the tabs says what the open tab is for (Swipe file, Agent file), in three languages', () => {
-  /* changed 10 Dec 2026 (owner message 13: one Studio screen, DECISIONS.md "10 Dec 2026: one Studio screen"): no tabs; each page is a
+  /* changed 10 Dec 2026 (owner message 13: one Studio screen, DECISIONS.md "10 Dec 2026: the Studio is one screen"): no tabs; each page is a
      row on the one screen whose second line says what it is for, in three languages */
   const HM = R('studio/home.js');
   assert.doesNotMatch(PAGE, /id="tabsub"|class="tabs"|subSwipe: \[/);

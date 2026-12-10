@@ -2,7 +2,7 @@
 /* 2 Dec 2026, Eman: "Everything you do on Spoken, I want that also on B-roll ... put the transparent thingy in there and the mechanism.
    Cuz I feel like the B-roll section repeats itself also too often". B-roll's ✨ New texts, ↻, New text in For You and ✨ in the editor
    never bring back a text you have, and show what they really used (Spoken's panel). */
-/* changed 10 Dec 2026 (owner message 13: one Studio screen, see DECISIONS.md "10 Dec 2026: one Studio screen"): video-machine.js is the
+/* changed 10 Dec 2026 (owner message 13: one Studio screen, see DECISIONS.md "10 Dec 2026: the Studio is one screen"): video-machine.js is the
    B-roll engine only; its own writer (nk/mkK/same/known/pickEx, Built from, For You, the editor ✨) is gone. One Write on the one screen:
    the phone sends the texts now on the parts first and the replaced ones after (studio/live-core.js payloadOf), the server drops
    near-repeats (supabase/functions/studio-ai/write.ts problems(), read here, never changed), a part keeps its text when nothing good

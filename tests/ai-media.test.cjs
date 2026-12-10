@@ -32,7 +32,7 @@ test('the phone builds the food video (picture to picture, push-in and a pop, th
     assert.match(UI, /var FK = 'lowi\.ai\.faces';/, 'your face photos stay on this phone');
     /* changed 30 Nov 2026: the Studio profile looks like Instagram / TikTok (highlights row, create sheet, icon tabs) */
     /* changed 9 Dec 2026 (one profile, DECISIONS.md "9 Dec 2026: the Studio is one profile"): the round Food button is a row of the ☰ menu */
-    /* changed 10 Dec 2026 (owner message 13: one Studio screen, DECISIONS.md "10 Dec 2026: one Studio screen"): no ☰ menu; the food video is a row of the AI pictures page */
+    /* changed 10 Dec 2026 (owner message 13: one Studio screen, DECISIONS.md "10 Dec 2026: the Studio is one screen"): no ☰ menu; the food video is a row of the AI pictures page */
     const hm = read('studio/home.js'); assert.match(hm, /row\('pfood', 'food', t\('pFood'\), t\('pFoodS'\)\)/); assert.match(hm, /if \(k === 'pfood'\) return W\.StudioAiMedia && W\.StudioAiMedia\.openFood\(\);/);
     /* changed 10 Dec 2026 (owner message 13: one Studio screen ...): the Spoken picture tools left with the old Spoken screen (Save picture → Save all); "Pictures of me" is a row of the AI pictures page */
     assert.doesNotMatch(read('studio/spoken.js'), /data-sp="aiphoto"/); assert.match(hm, /row\('pme', 'about', t\('pMe'\), t\('pMeS'\)\)/); assert.match(hm, /if \(k === 'pme'\) return W\.StudioAiMedia && W\.StudioAiMedia\.openMe\(\);/);

@@ -85,8 +85,8 @@ test('no B-roll yet: the button adds one (EN / DE / ES)', () => {
 });
 test('while it writes: Stop, and how many are ready', () => {
   const g = G('write', { running: true, n: 9, ready: 4, secs: 21 });
-  assert.strictEqual(g.title, 'Stop'); assert.strictEqual(g.glyph, '■'); assert.strictEqual(g.sub, '4 of 9 ready · 21 s');
-  assert.strictEqual(G('write', { running: true, n: 9, ready: 4, secs: 21 }, 'de').sub, '4 von 9 fertig · 21 s');
+  assert.strictEqual(g.title, 'Stop'); assert.strictEqual(g.glyph, '■'); assert.strictEqual(g.sub, '4 of 9 ready · 21\u00a0s');
+  assert.strictEqual(G('write', { running: true, n: 9, ready: 4, secs: 21 }, 'de').sub, '4 von 9 fertig · 21\u00a0s');
 });
 test('a question: Ask your Knowledge, answers with sources', () => {
   assert.deepStrictEqual(plain(G('ask', { n: 6 })), { title: 'Ask your Knowledge', sub: 'Answers with sources', glyph: '?' });

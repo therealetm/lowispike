@@ -19,6 +19,8 @@ test('Spoken sits next to Inspo and B-rolls and shows the texts over the person\
        card has its round Record, and the takes have their own page, Recordings (home.js) */
     assert.match(HM, /\[\['broll', 'segA'\], \['talk', 'segB'\]\]/); assert.match(HM, /return W\.StudioSpoken\.record\(a, \{text: tx\.text, notes: ol\.join\('\\n'\)\}\);/);
     assert.match(HM, /var host = D\.createElement\('div'\); host\.className = 'st-recs'; body\.appendChild\(host\); W\.StudioSpoken\.mount\(host, a, true\);/);
+    /* 10 Dec 2026 (walk): with no takes the Recordings page says so in words, in a card beside the grid that hides once a take is there */
+    assert.match(HM, /none\.innerHTML = '<p>' \+ esc\(t\('recEmpty'\)\) \+ '<\/p>'; body\.appendChild\(none\);/); assert.match(HM, /none\.hidden = !!W\.StudioSpoken\.recorded\(a\);/);
     assert.match(IDX, /<script src="spoken\.js\?v=\d+"><\/script>/);
     assert.match(SP, /var r = W\.indexedDB\.open\('lowi-spoken', 2\)/, 'the photo (and, changed 30 Nov 2026 night, the takes) stay on the phone');
     assert.match(SP, /c\.width = 1080; c\.height = 1920;/, 'the photo is made 9:16');

@@ -213,7 +213,7 @@
       /* 22 Nov 2026 (Emmanuel: "organized just like the other page ... a text on screen ... to make it easier to understand what they're
          clicking on"): agent prompts are a 3-column grid of covers like the Swipe file; the prompt's title is the text on screen. */
       h = (EDIT ? '<button class="tile add" data-add="agent"><span>+</span>' + esc(t('addPrompt')) + '</button>' : '') + list.map(function (x) { return '<button class="tile ag' + (x.hide ? ' hid' : '') + (SEL[x.id] ? ' sel' : '') + '" data-id="' + esc(x.id) + '" aria-label="' + esc(x.title) + '"><div class="cv nf" style="background-image:linear-gradient(160deg,hsl(' + hue(x.id) + ' 46% 24%),hsl(' + ((hue(x.id) + 40) % 360) + ' 50% 12%))"><q>' + esc(x.title) + '</q></div>' + xbox(x) + '<span class="vw">' + ROBOT + esc(t('prompt')) + '</span></button>'; }).join('');
-      M.innerHTML = (OWNER && !EDIT ? '<div class="ld-list"><button type="button" class="ld-row st-row" id="linksb"><span class="ld-row-tx"><b>' + esc(t('links')) + '</b></span>›</button></div>' : '') + (list.length || EDIT ? '<div class="grid">' + h + '</div>' : '<div class="empty">' + esc(Q ? t('none') : AGS === 'locked' ? t('agLocked') : AGS ? t('empty') : t('agLoading')) + '</div>');
+      M.innerHTML = (OWNER && !EDIT ? '<div class="ld-list st-links"><button type="button" class="ld-row st-row" id="linksb"><span class="ld-row-tx"><b>' + esc(t('links')) + '</b></span>' + (window.LowiDesign ? window.LowiDesign.icon('chev', 'ld-chev') : '<span class="ld-chev" aria-hidden="true">›</span>') + '</button></div>' : '') + (list.length || EDIT ? '<div class="grid">' + h + '</div>' : '<div class="empty">' + esc(Q ? t('none') : AGS === 'locked' ? t('agLocked') : AGS ? t('empty') : t('agLoading')) + '</div>');
     }
   }
 

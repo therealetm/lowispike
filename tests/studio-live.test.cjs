@@ -104,13 +104,18 @@ test('error and Stop lines: stopped is a warning, a failure is a failure, in pla
 });
 test('doneRow: the folded row sums the whole Write, says 1 text, and says Stopped', () => {
   const vm = reduceAll(ALL);
-  assert.strictEqual(C.doneRow(vm, 'en'), '✓ 3 new texts · 1 rewritten · 40 s');
-  assert.strictEqual(C.doneRow(vm, 'en', { n: 9, r: 2, ms: 30000 }), '✓ 12 new texts · 3 rewritten · 70 s', 'the earlier runs of the same Write');
+  assert.strictEqual(C.doneRow(vm, 'en'), '✓ 3 new texts · 1 rewritten · 40\u00a0s');
+  assert.strictEqual(C.doneRow(vm, 'en', { n: 9, r: 2, ms: 30000 }), '✓ 12 new texts · 3 rewritten · 70\u00a0s', 'the earlier runs of the same Write');
   const one = C.liveReduce(C.blank(), { type: 'done', data: { texts: [{ slot: 1, target: 'x', text: 'a' }], ms: 4000, rewritten: 0 } }, 'en');
-  assert.strictEqual(C.doneRow(one, 'en'), '✓ 1 new text · 0 rewritten · 4 s');
+  assert.strictEqual(C.doneRow(one, 'en'), '✓ 1 new text · 0 rewritten · 4\u00a0s');
   const st = C.liveReduce(C.liveReduce(C.blank(), { type: 'text', data: { slot: 1, target: 'x', text: 'a' } }, 'en'), { type: 'error', data: { error: 'stopped' } }, 'en');
-  assert.match(C.doneRow(st, 'en'), /^! Stopped · 1 new text · \d+ s$/);
+  assert.match(C.doneRow(st, 'en'), /^! Stopped · 1 new text · \d+\u00a0s$/);
   assert.match(C.doneRow(C.liveReduce(C.blank(), { type: 'error', data: { error: 'timeout' } }, 'en'), 'en'), /^✕ /);
+});
+test('one text is one text: the rows say "Plan: 1 text" and "Writing 1 draft" (walk, 10 Dec 2026)', () => {
+  assert.strictEqual(C.stepText('plan', { n: 1, mix: { reframe: 1 } }, 'en', '', 'ok'), 'Plan: 1 text · 1 reframe');
+  assert.strictEqual(C.stepText('write', { n: 1 }, 'de', '', 'run'), 'Schreibe 1 Entwurf'); assert.strictEqual(C.stepText('write', { n: 1 }, 'es', '', 'ok'), '1 borrador escrito');
+  assert.strictEqual(C.stepText('write', { n: 2 }, 'en', '', 'run'), 'Writing 2 drafts');
 });
 test('every word of the Live window exists in English, German and Spanish', () => {
   for (const [name, tab] of [['WORDS', C.WORDS], ['STEPS', C.STEPS], ['REASONS', C.REASONS], ['PATTERNS', C.PATTERNS], ['BEATS', C.BEATS], ['ERRORS', C.ERRORS]]) {

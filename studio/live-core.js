@@ -16,10 +16,10 @@
   /* every word the Live window and the dock show, EN / DE / ES */
   var WORDS = {
     live: ['Live', 'Live', 'En directo'], writer: ['Writer', 'Autor', 'Redactor'], editor: ['Editor', 'Lektor', 'Editor'], check: ['Check', 'Prüfung', 'Revisión'], thinking: ['Thinking', 'Denkt nach', 'Pensando'],
-    doneRow: ['{n} new texts · {r} rewritten · {s} s', '{n} neue Texte · {r} neu geschrieben · {s} s', '{n} textos nuevos · {r} reescritos · {s} s'],
-    doneStop: ['Stopped · {n} new texts · {s} s', 'Gestoppt · {n} neue Texte · {s} s', 'Detenido · {n} textos nuevos · {s} s'],
-    doneStop1: ['Stopped · 1 new text · {s} s', 'Gestoppt · 1 neuer Text · {s} s', 'Detenido · 1 texto nuevo · {s} s'],
-    doneRow1: ['1 new text · {r} rewritten · {s} s', '1 neuer Text · {r} neu geschrieben · {s} s', '1 texto nuevo · {r} reescritos · {s} s'],
+    doneRow: ['{n} new texts · {r} rewritten · {s}\u00a0s', '{n} neue Texte · {r} neu geschrieben · {s}\u00a0s', '{n} textos nuevos · {r} reescritos · {s}\u00a0s'],
+    doneStop: ['Stopped · {n} new texts · {s}\u00a0s', 'Gestoppt · {n} neue Texte · {s}\u00a0s', 'Detenido · {n} textos nuevos · {s}\u00a0s'],
+    doneStop1: ['Stopped · 1 new text · {s}\u00a0s', 'Gestoppt · 1 neuer Text · {s}\u00a0s', 'Detenido · 1 texto nuevo · {s}\u00a0s'],
+    doneRow1: ['1 new text · {r} rewritten · {s}\u00a0s', '1 neuer Text · {r} neu geschrieben · {s}\u00a0s', '1 texto nuevo · {r} reescritos · {s}\u00a0s'],
     goW1: ['Write 1 text', '1 Text schreiben', 'Escribir 1 texto'], goR1: ['Remix into 1 text', 'In 1 Text umschreiben', 'Convertir en 1 texto'], goS1: ['Write 1 text to say', '1 Text zum Sprechen schreiben', 'Escribir 1 texto para decir'],
     start1: ['Writing 1 text for {handle}', 'Schreibe 1 Text für {handle}', 'Escribiendo 1 texto para {handle}'], plan1: ['Plan: 1 text · {mix}', 'Plan: 1 Text · {mix}', 'Plan: 1 texto · {mix}'],
     write1: ['Writing 1 draft', 'Schreibe 1 Entwurf', 'Escribiendo 1 borrador'], writeOk1: ['Wrote 1 draft', '1 Entwurf geschrieben', '1 borrador escrito'],
@@ -34,7 +34,7 @@
     goA: ['Ask your Knowledge', 'Frag dein Wissen', 'Pregunta a tu Conocimiento'], subA: ['Answers with sources', 'Antwortet mit Quellen', 'Responde con fuentes'],
     goS: ['Write {n} texts to say', '{n} Texte zum Sprechen schreiben', 'Escribir {n} textos para decir'], subS: ['Read the first line, then talk', 'Lies die erste Zeile, dann sprich frei', 'Lee la primera línea y luego habla'],
     goAdd: ['Add a B-roll video', 'B-Roll-Video hinzufügen', 'Añadir un vídeo B-roll'], subAdd: ['It writes a text on every part', 'Es schreibt auf jeden Teil einen Text', 'Escribe un texto en cada parte'],
-    stop: ['Stop', 'Stopp', 'Parar'], subRun: ['{k} of {n} ready · {s} s', '{k} von {n} fertig · {s} s', '{k} de {n} listos · {s} s'],
+    stop: ['Stop', 'Stopp', 'Parar'], subRun: ['{k} of {n} ready · {s}\u00a0s', '{k} von {n} fertig · {s}\u00a0s', '{k} de {n} listos · {s}\u00a0s'],
     limitT: ['More texts tomorrow', 'Morgen gibt es neue Texte', 'Mañana hay más textos'], limitS: ['Today\'s runs are used up', 'Die Läufe für heute sind aufgebraucht', 'Se acabaron los usos de hoy'],
     offT: ['You\'re offline', 'Du bist offline', 'Estás sin conexión'], offS: ['Nothing was changed', 'Nichts wurde geändert', 'No cambió nada'],
     en: ['English', 'Englisch', 'inglés'], de: ['German', 'Deutsch', 'alemán'], es: ['Spanish', 'Spanisch', 'español'],
@@ -101,6 +101,7 @@
     var key = id;
     if ((id === 'write' || id === 'check' || id === 'fix') && state && state !== 'run') key = id + 'Ok';
     var r = STEPS[key]; if (!r) return String(say || id || '');
+    if (+p.n === 1 && WORDS[key + '1']) r = WORDS[key + '1'];   /* "Plan: 1 text", not "1 texts" (walk, 10 Dec 2026) */
     var s = fill(r[i], p).replace(/\s+·\s*$/, '').replace(/ für $| for $| para $/, '').trim();
     return s;
   }

@@ -74,6 +74,8 @@ html.st-cam #back.st-back,#back.st-back.is-cam{display:none}
 .st-saveall{margin-top:14px;min-height:50px}
 .st-saveall svg{width:20px;height:20px}
 .st-empty{display:flex;flex-direction:column;align-items:center;gap:6px;padding:22px 18px;text-align:center;margin-top:16px;border-radius:22px}
+.st-empty[hidden]{display:none}
+.st-links{margin:12px 0}
 .st-empty b{font-size:17px}
 .st-empty p{margin:0;color:var(--st-ink2);font-size:14px;line-height:1.4}
 .st-empty-ic{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:rgba(232,191,94,.14);color:var(--st-gold)}
@@ -191,7 +193,8 @@ html.st-cam #back.st-back,#back.st-back.is-cam{display:none}
 .st-pnav{display:flex;align-items:center;justify-content:center;gap:10px}
 .st-pflip{flex:none;width:44px;height:44px;border-radius:50%}
 .st-pflip[disabled]{opacity:.3}
-.st-prev{width:min(236px,60vw);aspect-ratio:9/16;max-height:420px;border-radius:18px;overflow:hidden;border:1px solid var(--ld-rim);background:#111;touch-action:none}
+/* small phones: the video gives way so Like, New text and Save show without scrolling (walk at 320x568, 10 Dec 2026) */
+.st-prev{width:max(120px,min(236px,60vw,calc((100vh - 300px) * .5625)));aspect-ratio:9/16;max-height:420px;border-radius:18px;overflow:hidden;border:1px solid var(--ld-rim);background:#111;touch-action:none}
 .st-prev canvas{display:block;width:100%;height:100%;cursor:grab}
 .st-pline{margin:8px 0 0;text-align:center;color:var(--st-gold);font-size:13px}
 .st-ptext{box-sizing:border-box;width:100%;margin-top:14px;font-size:17px;font-weight:650;line-height:1.35;min-height:0;resize:none}
@@ -203,6 +206,7 @@ html.st-cam #back.st-back,#back.st-back.is-cam{display:none}
 .st-pa small{font-size:12px;color:var(--st-ink2)}
 .st-pa.is-on i{color:var(--st-gold);border-color:var(--st-gold);background:rgba(232,191,94,.16)}
 .st-why{margin-top:10px;font:inherit;color:inherit;text-align:left}
+.st-why .ld-chev{transition:transform .16s ease}.st-why[aria-expanded="true"] .ld-chev{transform:rotate(90deg)}
 .st-whyb{margin:8px 4px 0;color:var(--st-ink2);font-size:14px;line-height:1.45}
 .st-toprow{margin-top:10px}
 [data-ld-door=studio] .ld-row,[data-ld-door=studio] .ld-field{box-sizing:border-box}
@@ -245,7 +249,7 @@ html.st-cam #back.st-back,#back.st-back.is-cam{display:none}
 @media (prefers-reduced-motion:reduce){
   .st-page,.st-tile.is-new,.st-tile.is-wait::after,.st-spin{animation:none!important}
   .st-tile.is-wait::after{display:none}
-  .st-go,.st-rec,.st-rt,.st-pa i,#back.st-back{transition:none}
+  .st-go,.st-rec,.st-rt,.st-pa i,#back.st-back,.st-why .ld-chev{transition:none}
   .st-go:active,.st-rec:active,.st-rt:active,.st-pa:active i{transform:none}
 }
 
@@ -261,7 +265,7 @@ html.st-cam #back.st-back,#back.st-back.is-cam{display:none}
 .tile{position:relative;display:block;aspect-ratio:3/4;padding:0;border:1px solid rgba(255,255,255,.08);border-radius:16px;background:#111;color:#fff;font:inherit;text-align:left;cursor:pointer;overflow:hidden}
 .cv{position:absolute;inset:0;background-size:cover;background-position:center}
 .cv.nf{display:flex;align-items:center;justify-content:center;padding:14px 8px 34px}
-.cv.nf q{font-size:12.5px;font-weight:700;line-height:1.28;text-align:center;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:8;-webkit-box-orient:vertical;overflow:hidden;quotes:none}
+.cv.nf q{font-size:12.5px;font-weight:700;line-height:1.28;text-align:center;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;quotes:none}
 .tile::after{content:"";position:absolute;left:0;right:0;bottom:0;height:34%;background:linear-gradient(180deg,transparent,rgba(0,0,0,.6));pointer-events:none}
 .tile .vw{position:absolute;left:8px;bottom:7px;z-index:2;display:flex;align-items:center;gap:5px;font-size:16px;font-weight:700;text-shadow:0 1px 6px rgba(0,0,0,.6)}
 .tile .vw svg{width:20px;height:20px}
@@ -428,6 +432,8 @@ html.st-cam #back.st-back,#back.st-back.is-cam{display:none}
 .vw-why p{margin:6px 0}
 .vw-why a{color:var(--acc2);word-break:break-all}
 @media (prefers-reduced-motion:reduce){.vw-spin,.vw-bar.run:after{animation:none}}
+/* small phones: the swipe tiles are 80 px wide, so their cover text is smaller and stops above the views (walk at 320x568, 10 Dec 2026) */
+@media (max-width:360px){.cv.nf{padding:10px 6px 28px}.cv.nf q{font-size:10.5px;overflow-wrap:break-word;hyphens:auto}.tile .vw{left:6px;bottom:5px;font-size:13px;gap:3px}.tile .vw svg{width:16px;height:16px}}
 .vw-who{display:flex;align-items:center;gap:10px;margin:14px 0 4px}
 .vw-who img{width:44px;height:58px;object-fit:cover;border-radius:8px}
 .vw-b{margin:14px 0;padding:12px 14px;border-radius:16px;border:1px solid var(--line2);background:rgba(255,255,255,.04)}

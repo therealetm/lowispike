@@ -232,7 +232,8 @@
     var cl = DOCK.querySelector('.st-clear'); if (cl) cl.hidden = !txt;
     DOCK.classList.toggle('is-tall', D.activeElement === fieldEl());
   }
-  function grow() { var f = fieldEl(); if (!f) return; f.style.height = ''; if (D.activeElement === f) f.style.height = Math.min(f.scrollHeight, 4 * 22 + 20) + 'px'; }
+  /* the typed text stays readable after the keyboard goes down too: one line cut in half read as a broken field (walk at 320x568, 10 Dec 2026) */
+  function grow() { var f = fieldEl(); if (!f) return; f.style.height = ''; if (D.activeElement === f || f.value) { f.style.height = Math.min(f.scrollHeight, 4 * 22 + 20) + 'px'; if (D.activeElement !== f) f.scrollTop = 0; } }
   var REC = null;
   function micTap() {
     var SR = W.SpeechRecognition || W.webkitSpeechRecognition, f = fieldEl(); if (!SR || !f) return;
@@ -509,8 +510,11 @@
   function recsPage() {
     var a = A(); if (!a || !W.StudioSpoken) return;
     P.push('recs', {title: t('recT'), render: function (body) {
+      /* the empty line sits beside the grid, not in it: spoken.js repaints its host when the takes load and wiped a line inside it (walk, 10 Dec 2026) */
+      var none = D.createElement('div'); none.className = 'ld-card ld-card--flat st-empty'; none.innerHTML = '<p>' + esc(t('recEmpty')) + '</p>'; body.appendChild(none);
       var host = D.createElement('div'); host.className = 'st-recs'; body.appendChild(host); W.StudioSpoken.mount(host, a, true);
-      if (!W.StudioSpoken.recorded(a)) host.innerHTML = '<div class="ld-card ld-card--flat st-empty"><p>' + esc(t('recEmpty')) + '</p></div>';
+      var sync = function () { none.hidden = !!W.StudioSpoken.recorded(a); }; sync();
+      if (W.MutationObserver) new W.MutationObserver(sync).observe(host, {childList: true});
     }});
   }
   function picsPage() {

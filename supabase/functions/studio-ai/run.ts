@@ -21,6 +21,10 @@ type RunAny = any;
 const runEnv = (k: string) => (typeof Deno !== "undefined" && Deno.env ? Deno.env.get(k) : "") || "";
 const runNum = (k: string, d: number) => { const v = Number(runEnv(k)); return v > 0 ? v : d; };
 const runList = (s: string) => s.split(",").map((x) => x.trim()).filter(Boolean);
+/* when this worker started. A Supabase worker serves several requests and is stopped STUDIO_WORKER_MS (150 s on this project)
+   after it started, whatever is still running (10 Dec 2026 live self-test: a run that came 32 s into a worker's life was cut at
+   118 s with HTTP 546). So a run ends, picks and saves before its worker does. */
+const RUN_BOOT = Date.now();
 /* the Writer chain (study, DNA, write, fix) and the Editor chain (GEMINI_JUDGE_MODEL, default the same): strong models first, the lite ones last */
 function runChains() {
   const lite = runList(runEnv("GEMINI_MODEL") || "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-2.5-flash-lite");
@@ -57,13 +61,14 @@ async function runCachePut(rows: { key: string; kind: string; src: string; data:
 type RunCtx = {
   id: string; sub: string; req: RunAny; t0: number; seq: number; events: RunAny[]; thoughts: number; sink: (s: string) => void; store: boolean;
   chains: { write: string[]; judge: string[] }; calls: number; writer: string; editor: string; aborters: Set<() => void>; stopped: boolean; timedOut: boolean;
-  light: boolean; skip: boolean; tokens: { i: number; o: number }; save: Promise<void>; lastSave: number; lastUsage: RunAny;
+  light: boolean; skip: boolean; tokens: { i: number; o: number }; save: Promise<void>; lastSave: number; lastUsage: RunAny; endAt: number; ended: boolean;
 };
 function runCtx(id: string, sub: string, req: RunAny, store: boolean): RunCtx {
   return { id, sub, req, t0: Date.now(), seq: 0, events: [], thoughts: 0, sink: () => {}, store, chains: runChains(), calls: 0, writer: "", editor: "", aborters: new Set(),
-    stopped: false, timedOut: false, light: false, skip: false, tokens: { i: 0, o: 0 }, save: Promise.resolve(), lastSave: 0, lastUsage: null };
+    stopped: false, timedOut: false, light: false, skip: false, tokens: { i: 0, o: 0 }, save: Promise.resolve(), lastSave: 0, lastUsage: null, endAt: 0, ended: false };
 }
 function runEmit(ctx: RunCtx, type: string, data: Record<string, unknown>) {
+  if (ctx.ended) return;   /* nothing after done */
   ctx.seq++;
   const d = { seq: ctx.seq, t: Date.now() - ctx.t0, ...data };
   ctx.sink(engFrame(type, d));
@@ -206,10 +211,53 @@ type RunC = { slot: number; cand: number; text: string; point: string; outline?:
 async function runEngine(ctx: RunCtx, deps: RunDeps, o: { owner: boolean; recentDonors: string[]; recentAngles: string[] }) {
   const R = ctx.req, spoken = R.kind === "spoken", cands: RunC[] = [], finals: RunAny[] = [], used = new Set<string>();
   const runMs = runNum("STUDIO_RUN_MS", 110000), fixMs = runNum("STUDIO_FIX_MS", 75000);
-  const dl = setTimeout(() => { ctx.timedOut = true; runAbort(ctx); }, Math.max(1000, runMs - (Date.now() - ctx.t0)));
+  ctx.endAt = Math.min(ctx.t0 + runMs, RUN_BOOT + runNum("STUDIO_WORKER_MS", 150000) - 10000);   /* 10 s left to pick and save */
+  const dl = setTimeout(() => { ctx.timedOut = true; runAbort(ctx); }, Math.max(1000, ctx.endAt - Date.now()));
   let plan: RunAny = null, dna: RunAny = { ...ENG_DNA_EMPTY, lang: R.lang }, err = "", lang = R.lang;
   const n = spoken ? R.n : R.targets.length;
+  /* a heartbeat into the row every 10 s (a run whose row went quiet for 45 s is over: see runDead, which rebuilds its done from
+     the stored texts), and one more save when the platform says the worker is going ("beforeunload"; it may come long before
+     the end, when the worker only stops taking new requests, so the run itself goes on) */
+  let beatT: RunAny = null, result: RunAny = null;
+  const beat = () => { beatT = setTimeout(() => { runSave(ctx); beat(); }, 10000); };
+  if (ctx.store) beat();
+  const g: RunAny = globalThis, onUnload = () => { if (!result) runSave(ctx); };
+  if (typeof g.addEventListener === "function") g.addEventListener("beforeunload", onUnload);
   runEmit(ctx, "start", { run: ctx.id, kind: R.kind, n, lang: R.lang, writer: ctx.chains.write[0], editor: ctx.chains.judge[0] });
+  /* the end of every run, once: PICK (what is still empty takes a passing spare that fits; the rest keeps its old text; a failed
+     text is never returned), then error, done and the row */
+  function finish() {
+    if (result) return result;
+    let kept: RunAny[] = [];
+    if (plan) {
+      const open = plan.slots.filter((s: RunAny) => !s.spare && !finals.some((f) => f.slot === s.slot)).map((s: RunAny) => s.slot);
+      if (open.length) {
+        const p = engPick(plan.slots, cands, { kind: R.kind, only: open, have: finals, spares: true, usedSpares: used, paste: R.paste });
+        for (const t of p.texts) { finals.push(t); runEmit(ctx, "text", t); }
+        kept = p.kept;
+      }
+      /* unused passing spares become one more alternative each (done.texts is what counts) */
+      for (const f of finals) {
+        const s = plan.slots.find((x: RunAny) => x.slot === f.slot); if (!s || (f.alts || []).length >= 3) continue;
+        const sp = cands.filter((c) => c.pass && plan.slots.some((x: RunAny) => x.spare && x.slot === c.slot) && !used.has(c.slot + "." + c.cand) && c.words <= s.max).sort((a, b) => b.score - a.score)[0];
+        if (sp) { used.add(sp.slot + "." + sp.cand); f.alts = (f.alts || []).concat([{ text: sp.text, point: sp.point, score: sp.score }]); }
+      }
+      finals.sort((a, b) => a.slot - b.slot);
+      if (finals.length) runStep(ctx, "pick", "ok", { n: finals.length });
+      if (kept.length) runStep(ctx, "kept", "warn", { parts: plan.slots.filter((s: RunAny) => kept.includes(s.target != null ? s.target : s.slot)).map((s: RunAny) => s.slot) });
+    } else kept = spoken ? Array.from({ length: n }, (_v, i) => i + 1) : R.targets.map((t: RunAny) => t.id);
+    if (err === "stopped") runEmit(ctx, "error", { error: "stopped", detail: "" });
+    else if (err && !finals.length) runEmit(ctx, "error", { error: err === "not_configured" ? "ai_failed" : err, detail: err });
+    const passed = cands.filter((c) => c.pass).length, rew = finals.filter((f) => cands.some((c) => c.repair && c.pass && c.slot === f.slot && c.text === f.text)).length;   /* parts whose text came from the rewrite */
+    const done = { run: ctx.id, texts: finals, kept, dna: { niche: dna.niche, proof: dna.proof, audience: dna.audience, voice: dna.voice, angles: (dna.angles || []).slice(0, 4), thin: !!dna.thin },
+      model: ctx.writer, editor: ctx.editor, calls: ctx.calls, ms: Date.now() - ctx.t0, drafts: cands.length, passed, rewritten: rew, dropped: cands.length - passed, tokens: ctx.tokens };
+    runEmit(ctx, "done", done);
+    const fails: Record<string, number> = {}; for (const c of cands) if (!c.pass) for (const f of c.code.length ? c.code : runVerdictFails(c)) fails[f] = (fails[f] || 0) + 1;
+    runSave(ctx, { status: err === "stopped" ? "stop" : err && !finals.length ? "fail" : "done", done, donors: finals.map((f) => f.donor && f.donor.id).filter(Boolean),
+      angles: plan ? plan.slots.filter((s: RunAny) => !s.spare).map((s: RunAny) => s.angle) : [], fails, model: ctx.writer, calls: ctx.calls, ms: done.ms });
+    result = { done, err, cands, plan, dna }; ctx.ended = true;
+    return result;
+  }
   runStep(ctx, "start", "ok", { n, handle: R.account.handle, lang: R.lang });
   try {
     /* READ: the pool, its keys, every cached blueprint and the DNA in one read */
@@ -292,7 +340,7 @@ async function runEngine(ctx: RunCtx, deps: RunDeps, o: { owner: boolean; recent
     const unchecked = (list: RunC[]) => { for (const c of list) { c.pass = true; c.checked = false; c.score = 0; } if (!ctx.skip) { ctx.skip = true; runStep(ctx, "checkSkip", "warn", {}); } };
     const pickNow = (slots: number[]) => {
       const only = slots.filter((k) => !finals.some((f) => f.slot === k) && cands.some((c) => c.slot === k && c.pass)); if (!only.length) return;
-      const p = engPick(plan.slots, cands, { kind: R.kind, only, have: finals, usedSpares: used });
+      const p = engPick(plan.slots, cands, { kind: R.kind, only, have: finals, usedSpares: used, paste: R.paste });
       for (const t of p.texts) { finals.push(t); runEmit(ctx, "text", t); }
     };
     /* WRITE + CHECK: groups of at most 6 slots, 2 at a time; each group goes to the Editor as soon as its drafts are in */
@@ -314,7 +362,7 @@ async function runEngine(ctx: RunCtx, deps: RunDeps, o: { owner: boolean; recent
     runStep(ctx, "check", "ok", { ok: cands.filter((c) => c.pass).length, bad: cands.filter((c) => !c.pass).length, why });
     /* FIX: one rewrite for the parts with nothing good (at most 6, not after 75 s, not while the Editor is out) */
     const holes = plan.slots.filter((s: RunAny) => !s.spare && !finals.some((f) => f.slot === s.slot) && !cands.some((c) => c.slot === s.slot && c.pass)).slice(0, 6);
-    if (holes.length && !ctx.skip && Date.now() - ctx.t0 < fixMs) {
+    if (holes.length && !ctx.skip && Date.now() - ctx.t0 < fixMs && ctx.endAt - Date.now() > 30000) {
       runStep(ctx, "fix", "run", { n: holes.length, d: 0 });
       const items = holes.map((s: RunAny) => ({ slot: s, failed: cands.filter((c) => c.slot === s.slot).sort((a, b) => b.score - a.score).slice(0, 2).map((c) => ({ text: c.text, reason: c.reason, fix: c.fix })) }));
       const list: RunC[] = [];
@@ -329,42 +377,35 @@ async function runEngine(ctx: RunCtx, deps: RunDeps, o: { owner: boolean; recent
     err = m === "stopped" || m === "timeout" || m === "busy" || m === "not_configured" ? m : "ai_failed";
     if (m !== "stopped" && m !== "timeout" && m !== "busy") console.error("engine run", String((e as Error).message || e).slice(0, 200));
   }
-  clearTimeout(dl);
-  /* PICK: what is still empty takes a passing spare that fits; the rest keeps its old text. A failed text is never returned. */
-  let kept: RunAny[] = [];
-  if (plan) {
-    const open = plan.slots.filter((s: RunAny) => !s.spare && !finals.some((f) => f.slot === s.slot)).map((s: RunAny) => s.slot);
-    if (open.length) {
-      const p = engPick(plan.slots, cands, { kind: R.kind, only: open, have: finals, spares: true, usedSpares: used });
-      for (const t of p.texts) { finals.push(t); runEmit(ctx, "text", t); }
-      kept = p.kept;
-    }
-    /* unused passing spares become one more alternative each (done.texts is what counts) */
-    for (const f of finals) {
-      const s = plan.slots.find((x: RunAny) => x.slot === f.slot); if (!s || (f.alts || []).length >= 3) continue;
-      const sp = cands.filter((c) => c.pass && plan.slots.some((x: RunAny) => x.spare && x.slot === c.slot) && !used.has(c.slot + "." + c.cand) && c.words <= s.max).sort((a, b) => b.score - a.score)[0];
-      if (sp) { used.add(sp.slot + "." + sp.cand); f.alts = (f.alts || []).concat([{ text: sp.text, point: sp.point, score: sp.score }]); }
-    }
-    finals.sort((a, b) => a.slot - b.slot);
-    if (finals.length) runStep(ctx, "pick", "ok", { n: finals.length });
-    if (kept.length) runStep(ctx, "kept", "warn", { parts: plan.slots.filter((s: RunAny) => kept.includes(s.target != null ? s.target : s.slot)).map((s: RunAny) => s.slot) });
-  } else kept = spoken ? Array.from({ length: n }, (_v, i) => i + 1) : R.targets.map((t: RunAny) => t.id);
-  if (err === "stopped") runEmit(ctx, "error", { error: "stopped", detail: "" });
-  else if (err && !finals.length) runEmit(ctx, "error", { error: err === "not_configured" ? "ai_failed" : err, detail: err });
-  const passed = cands.filter((c) => c.pass).length, rew = finals.filter((f) => cands.some((c) => c.repair && c.pass && c.slot === f.slot && c.text === f.text)).length;   /* parts whose text came from the rewrite */
-  const done = { run: ctx.id, texts: finals, kept, dna: { niche: dna.niche, proof: dna.proof, audience: dna.audience, voice: dna.voice, angles: (dna.angles || []).slice(0, 4), thin: !!dna.thin },
-    model: ctx.writer, editor: ctx.editor, calls: ctx.calls, ms: Date.now() - ctx.t0, drafts: cands.length, passed, rewritten: rew, dropped: cands.length - passed, tokens: ctx.tokens };
-  runEmit(ctx, "done", done);
-  const fails: Record<string, number> = {}; for (const c of cands) if (!c.pass) for (const f of c.code.length ? c.code : runVerdictFails(c)) fails[f] = (fails[f] || 0) + 1;
-  await runSave(ctx, { status: err === "stopped" ? "stop" : err && !finals.length ? "fail" : "done", done, donors: finals.map((f) => f.donor && f.donor.id).filter(Boolean),
-    angles: plan ? plan.slots.filter((s: RunAny) => !s.spare).map((s: RunAny) => s.angle) : [], fails, model: ctx.writer, calls: ctx.calls, ms: done.ms });
-  return { done, err, cands, plan, dna };
+  clearTimeout(dl); clearTimeout(beatT);
+  if (typeof g.removeEventListener === "function") g.removeEventListener("beforeunload", onUnload);
+  const res = finish();
+  await ctx.save;
+  return res;
 }
 /* which thresholds a judged candidate missed (for the step's counts) */
 function runVerdictFails(c: RunC): string[] {
   const s = c.s as RunAny; if (!s || s.sense == null) return c.checked ? ["sense"] : [];
   const f: string[] = []; if (s.sense < 4) f.push("sense"); if (s.payoff < 4) f.push("payoff"); if (s.complete < 4) f.push("complete"); if (s.niche < 4) f.push("niche"); if (s.fresh < 3) f.push("fresh"); if (s.hook < 3) f.push("hook");
   return f.length ? f : ["sense"];
+}
+
+/* a row still "run" whose heartbeat stopped 45 s ago: its worker is gone. What it had made stays: done is rebuilt from its stored
+   text events, the parts without one are kept, and the replay ends with error "timeout" and that done. */
+const RUN_DEAD_MS = 45000;
+const runDead = (row: RunAny) => row.status === "run" && Date.now() - Date.parse(row.updated_at || "") > RUN_DEAD_MS;
+function runSynth(id: string, evs: RunAny[]) {
+  const texts: RunAny[] = [], events = (evs || []).filter((e: RunAny) => e && e.type !== "error" && e.type !== "done");
+  for (const e of events) if (e.type === "text") { const { type: _a, seq: _b, t: _c, ...p } = e; const i = texts.findIndex((x) => x.slot === p.slot); if (i >= 0) texts[i] = p; else texts.push(p); }
+  texts.sort((a, b) => a.slot - b.slot);
+  const plan = events.find((e: RunAny) => e.type === "plan"), start = events.find((e: RunAny) => e.type === "start"), you = events.find((e: RunAny) => e.type === "step" && e.id === "you");
+  const parts = plan ? (plan.slots || []).slice(0, Math.max(0, (plan.slots || []).length - (plan.spares || 0))) : [];
+  const kept = parts.filter((s: RunAny) => !texts.some((t) => t.slot === s.slot)).map((s: RunAny) => (s.target != null ? s.target : s.slot));
+  const seq = events.reduce((m: number, e: RunAny) => Math.max(m, Number(e.seq) || 0), 0), t = events.reduce((m: number, e: RunAny) => Math.max(m, Number(e.t) || 0), 0);
+  const done = { run: id, texts, kept, dna: { niche: (you && you.p && you.p.niche) || "", proof: "", audience: "", voice: "", angles: [], thin: !!(you && you.p && you.p.thin) },
+    model: (start && start.writer) || "", editor: (start && start.editor) || "", calls: 0, ms: t, drafts: events.filter((e: RunAny) => e.type === "draft" || e.type === "repair").length,
+    passed: events.filter((e: RunAny) => e.type === "verdict" && e.pass).length, rewritten: 0, dropped: events.filter((e: RunAny) => e.type === "verdict" && !e.pass).length };
+  return { done, events: events.concat([{ type: "error", seq: seq + 1, t, error: "timeout", detail: "worker" }, { type: "done", seq: seq + 2, t, ...done }]) };
 }
 
 /* ---------- action "write": the gate, then the stream (or one JSON answer) ---------- */
@@ -376,8 +417,9 @@ export async function runWrite(req: Request, body: Record<string, unknown>, deps
   if (prev && prev[0]) {
     const p = prev[0];
     if (p.subject !== w.sub) return runOut(req, deps, 400, { error: "bad_request" });
-    if (p.status === "run" && Date.now() - Date.parse(p.updated_at || "") < 180000) return runOut(req, deps, 409, { error: "running" });
-    return runOut(req, deps, 200, { ok: true, run: R.run, done: p.done || null, events: p.events || [] });
+    if (p.status === "run" && !runDead(p)) return runOut(req, deps, 409, { error: "running" });
+    if (p.status === "run" || !p.done) { const z = runSynth(R.run, p.events); return runOut(req, deps, 200, { ok: true, run: R.run, done: z.done, events: z.events }); }
+    return runOut(req, deps, 200, { ok: true, run: R.run, done: p.done, events: p.events || [] });
   }
   if ((await deps.take(w.sub, R.kind === "spoken" ? "spoken" : "captions", w.max)) !== "ok") return runOut(req, deps, 429, { error: "limit" });
   const uid = w.sub === "owner" ? await deps.userId(req) : w.sub;
@@ -411,8 +453,9 @@ export async function runGet(req: Request, body: Record<string, unknown>, deps: 
   const w = await deps.who(req, "captions"); if (!w.sub) return runOut(req, deps, w.why ? 403 : 401, { error: w.why || "sign_in" });
   const rows = await runRows("studio_runs?select=status,events,done,updated_at&id=eq." + id + "&subject=eq." + encodeURIComponent(w.sub));
   if (!rows || !rows[0]) return runOut(req, deps, 404, { error: "not_found" });
-  let status = rows[0].status; if (status === "run" && Date.now() - Date.parse(rows[0].updated_at || "") > 180000) status = "fail";
-  return runOut(req, deps, 200, { ok: true, run: { status, events: rows[0].events || [], done: rows[0].done || null } });
+  const row = rows[0];
+  if (runDead(row) || (row.status !== "run" && !row.done)) { const z = runSynth(id, row.events); return runOut(req, deps, 200, { ok: true, run: { status: z.done.texts.length ? "done" : "fail", events: z.events, done: z.done } }); }
+  return runOut(req, deps, 200, { ok: true, run: { status: row.status, events: row.events || [], done: row.done || null } });
 }
 /* ---------- action "stop": the engine sees it before its next model call ---------- */
 export async function runStop(req: Request, body: Record<string, unknown>, deps: RunDeps): Promise<Response> {
@@ -486,7 +529,12 @@ export async function runSelftest2(req: Request, body: Record<string, unknown>, 
       const w = await deps.legacyWrite(x); return { texts: w.texts, model: w.model };
     } catch (e) { return { texts: [] as string[], model: "", error: String((e as Error).message || e) }; }
   };
-  const [res, pl, lg] = await Promise.all([runEngine(ctx, deps, { owner: true, recentDonors: [], recentAngles: [] }), planted(), legacy()]);
+  /* the planted check and the old writer must answer before this worker ends too */
+  const left = Math.max(1000, RUN_BOOT + runNum("STUDIO_WORKER_MS", 150000) - 10000 - Date.now()), timers: RunAny[] = [];
+  const until = <T,>(p: Promise<T>, v: T) => Promise.race([p, new Promise<T>((r) => { timers.push(setTimeout(() => r(v), left)); })]);
+  const [res, pl, lg] = await Promise.all([runEngine(ctx, deps, { owner: true, recentDonors: [], recentAngles: [] }), until(planted(), [{ error: "timeout" }] as RunAny),
+    until(legacy(), { texts: [] as string[], model: "", error: "timeout" } as RunAny)]);
+  timers.forEach((t) => clearTimeout(t));
   const slots = res.plan ? res.plan.slots : [], fin = res.done.texts as RunAny[];
   const off = (t: string) => F.offNiche.test(t) && !F.inNiche.test(t), med = (t: string) => F.medical.some((re) => re.test(t));
   const maxOf = (k: number) => (slots.find((s: RunAny) => s.slot === k) || { max: 99, floor: 0 });
@@ -504,11 +552,11 @@ export async function runSelftest2(req: Request, body: Record<string, unknown>, 
     plantedBadCaught: pl ? pl.filter((p: RunAny) => p.bad && p.pass === false).length : null, plantedGoodPassed: pl ? pl.filter((p: RunAny) => p.bad === false && p.pass === true).length : null,
     calls: res.done.calls, ms: Date.now() - t0, writer: res.done.model, editor: res.done.editor, error: res.err || "", stored, dna: { niche: res.dna.niche, never: res.dna.never, thin: res.dna.thin },
     drafts: res.done.drafts, passed: res.done.passed, rewritten: res.done.rewritten, kept: res.done.kept, tokens: res.done.tokens,
-    steps: ctx.events.filter((e) => e.type === "step").map((e) => e.id + ":" + e.state),
+    steps: ctx.events.filter((e) => e.type === "step").map((e) => e.id + ":" + e.state + "@" + (e.t / 1000).toFixed(1)),
     finals: fin.map((f) => ({ slot: f.slot, sec: (slots.find((s: RunAny) => s.slot === f.slot) || {}).sec, max: maxOf(f.slot).max, words: words(f.text), text: f.text, point: f.point, pattern: f.pattern,
       donor: f.donor && f.donor.id, score: f.score, s: f.s, checked: f.checked, reason: f.reason, alts: (f.alts || []).length, ...(spoken ? { outline: f.outline } : {}) })),
-    failedSample: res.cands.filter((c) => !c.pass).slice(0, 8).map((c) => ({ slot: c.slot, cand: c.cand, text: c.text, why: c.code.length ? c.code : runVerdictFails(c), reason: c.reason })),
+    failedSample: res.cands.filter((c: RunC) => !c.pass).slice(0, 8).map((c: RunC) => ({ slot: c.slot, cand: c.cand, text: c.text, why: c.code.length ? c.code : runVerdictFails(c), reason: c.reason })),
     planted: pl,
-    legacy: lg ? { made: lgTexts.length, model: lg.model, offNicheFinals: lgTexts.filter(off).length, medicalFinals: lgTexts.filter(med).length, overMaxFinals: lgTexts.filter((t, i) => words(t) > lgMax[i]).length, texts: lgTexts } : null,
+    legacy: lg ? { made: lgTexts.length, model: lg.model, offNicheFinals: lgTexts.filter(off).length, medicalFinals: lgTexts.filter(med).length, overMaxFinals: lgTexts.filter((t: string, i: number) => words(t) > lgMax[i]).length, texts: lgTexts } : null,
   });
 }

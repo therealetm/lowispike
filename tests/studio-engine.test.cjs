@@ -231,6 +231,22 @@ test('engPick: only passing texts; spares fill holes; diversity swaps in the nex
   assert.deepStrictEqual(J(sp.kept), ['t1'], 'a spare longer than the part does not fill it');
 });
 
+test('engPick with a paste: every remix keeps the pasted frame, so only the words it added must differ (live self-test, 10 Dec 2026: 6 passing remixes, 1 used); the Editor is told the frame is expected', () => {
+  const P = 'nobody tells you the hardest part of changing\nis that the old you still has your phone number';
+  const slot = k => ({ slot: k, target: 'p' + k, sec: 10, max: 22, spare: false, donor: { id: 'paste', who: 'you', views: 0, pattern: 'nobody' } });
+  const c = (s, text) => ({ slot: s, cand: 1, text, point: 'p', pass: true, score: 40, s: {}, checked: true, words: text.split(/\s+/).length });
+  const cands = [c(1, 'nobody tells you the hardest part of walking after dinner\nis that the couch still calls you'), c(2, 'nobody tells you the hardest part of family dinners\nis that everyone has an opinion on your plate'),
+    c(3, 'nobody tells you the hardest part of eating out\nis that the bread basket still knows your name')];
+  assert.ok(E.engPick([slot(1), slot(2), slot(3)], cands, { kind: 'broll' }).texts.length < 3, 'without the paste they read alike: some would be left out');
+  const r = E.engPick([slot(1), slot(2), slot(3)], cands, { kind: 'broll', paste: P });
+  assert.strictEqual(r.texts.length, 3); assert.deepStrictEqual(J(r.kept), []);
+  assert.strictEqual(E.engPick([slot(1), slot(2)], [c(1, cands[0].text), c(2, cands[0].text)], { kind: 'broll', paste: P }).texts.length, 1, 'the same remix twice is still one');
+  const d = E.engNormDna({ niche: 'losing weight with type 2 diabetes', voice: 'blunt' }, 'en');
+  const ep = E.engPrompts.editor({ kind: 'broll', lang: 'en', ui: 'en', dna: d, liked: [], ask: '', paste: P, knowledge: [] }, [{ slot: 1, cand: 1, text: cands[0].text, point: 'p', pattern: 'nobody', beats: '', origPoint: '' }]);
+  assert.match(ep, /REMIX one pasted viral text on purpose/); assert.match(ep, /not a lack of freshness/);
+  assert.doesNotMatch(E.engPrompts.editor({ kind: 'broll', lang: 'en', ui: 'en', dna: d, liked: [], ask: '', paste: '', knowledge: [] }, []), /REMIX one pasted/);
+});
+
 test('engThought, engSay and engFrame: a grey line, an English fallback, one SSE frame with one-line data', () => {
   assert.strictEqual(E.engThought('**Planning the punchline**\n\nSlot 1: the last line has to *flip* the diet shame.'), 'Planning the punchline: Slot 1: the last line has to flip the diet shame.');
   assert.ok(E.engThought('x '.repeat(400)).length <= 241);

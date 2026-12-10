@@ -259,6 +259,30 @@ test('write: the whole-run deadline (STUDIO_RUN_MS) aborts the open calls; nothi
   assert.strictEqual(w.st.runs.find(x => x.id === RUN(6)).status, last.data.texts.length ? 'done' : 'fail');
 });
 
+test('write: a run ends before its worker does (STUDIO_WORKER_MS: a Supabase worker is stopped 150 s after it started, whatever runs in it)', async () => {
+  const w = world(Object.assign({}, MAIN, { delay: 15, env: { STUDIO_WORKER_MS: '11500' } }));
+  const t = Date.now(), r = await w.call('member', req(17, { pool: POOL.slice(0, 1) }));
+  const last = r.events[r.events.length - 1];
+  assert.strictEqual(last.type, 'done'); assert.ok(Date.now() - t < 6000, 'ended about 10 s before the worker\'s end, not at the 110 s run budget');
+  assert.ok(!w.st.log.some(l => l.kind === 'fix'), 'no rewrite with less than 30 s left');
+  assert.notStrictEqual(w.st.runs.find(x => x.id === RUN(17)).status, 'run', 'the row is closed');
+});
+
+test('run: a worker that died mid-run (its heartbeat stopped 45 s ago) still gives back what it had made: done rebuilt from the stored texts, the rest kept, error "timeout"', async () => {
+  const w = world(MAIN), id = RUN(18), old = new Date(Date.now() - 60000).toISOString();
+  const T1 = { slot: 1, target: 'r7:0', text: G[0], point: 'p', pattern: 'reframe', donor: { id: 'V1', who: '@made.up', views: 1 }, score: 44, s: {}, checked: true, reason: 'Sharp.', alts: [] };
+  const events = [{ type: 'start', seq: 1, t: 0, run: id, kind: 'broll', n: 3, lang: 'en', writer: 'gemini-3.5-flash', editor: 'gemini-3.5-flash' },
+    { type: 'plan', seq: 2, t: 900, slots: [{ slot: 1, target: 'r7:0' }, { slot: 2, target: 'r7:1' }, { slot: 3, target: 'r7:2' }, { slot: 4, target: null }], spares: 1 },
+    { type: 'verdict', seq: 3, t: 30000, slot: 1, cand: 1, pass: true }, Object.assign({ type: 'text', seq: 4, t: 30001 }, T1)];
+  w.st.runs.push({ id, subject: UIDS.member, uid: UIDS.member, status: 'run', events, done: null, created_at: Date.now() - 90000, updated_at: old });
+  const r = await w.call('member', { action: 'run', id });
+  assert.strictEqual(r.body.run.status, 'done'); assert.deepStrictEqual(J(r.body.run.done.texts), [T1]); assert.deepStrictEqual(r.body.run.done.kept, ['r7:1', 'r7:2']);
+  const ev = r.body.run.events; assert.deepStrictEqual(ev.slice(-2).map(e => e.type), ['error', 'done']); assert.strictEqual(ev[ev.length - 2].error, 'timeout'); assert.strictEqual(ev[ev.length - 1].seq, 6);
+  const again = await w.call('member', req(18)); assert.strictEqual(again.status, 200, 'the same run id is no longer "running"'); assert.deepStrictEqual(J(again.body.done.texts), [T1]);
+  w.st.runs.find(x => x.id === id).updated_at = new Date().toISOString();
+  assert.strictEqual((await w.call('member', req(18))).status, 409, 'a heartbeat in the last 45 s: still running');
+});
+
 test('write: Stop ends with error "stopped" after the finals already made, and the row says "stop"', async () => {
   let n = 0;
   const w = world(Object.assign({}, MAIN, { onGemini: (st) => { if (++n === 4) { const r = st.runs.find(x => x.id === RUN(7)); if (r) r.status = 'stop'; } } }));

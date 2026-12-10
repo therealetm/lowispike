@@ -347,6 +347,7 @@ export function engEditorPrompt(c: EngCtx, drafts: EngDraftIn[]): string {
     "THE CREATOR: " + d.niche + " · " + (d.proof || "no personal facts given") + " · audience " + (d.audience || "-") + " · voice " + (d.voice || "-") + " · never " + (d.never.join(", ") || "-"),
     c.liked.length ? "TEXTS THE CREATOR LIKED (their voice): " + c.liked.slice(0, 6).map((t) => "<<<" + t + ">>>").join(" ") : "",
     "TODAY'S WISH: " + (c.ask ? "<<<" + c.ask + ">>>" : "none"),
+    c.paste ? "These drafts REMIX one pasted viral text on purpose: <<<" + c.paste + ">>>. Keeping its frame words (the fixed words that carry\nthe pattern) is expected and is not a lack of freshness. fresh = 1 only when a draft keeps the original's content or point\ninstead of moving it into this creator's world." : "",
     "Each draft comes with the structure it had to follow (beats, the original's point) and the point the writer intended.",
     "First write \"got\": the point YOU understood from the text alone, one sentence. \"same\" = true only if it is the writer's\nintended point. Then score 1 to 5:\n" +
     "- hook: the first line makes a stranger stop.\n" +
@@ -462,7 +463,13 @@ export function engVerdict(raw: Record<string, unknown> | null, d: { slot: numbe
 /* ---------- the pick ---------- */
 type EngCand = { slot: number; cand: number; text: string; point: string; outline?: string[]; pass: boolean; score: number; s: Record<string, number>; checked: boolean; words: number; reason?: string; got?: string };
 const engFirst2 = (t: string) => engTok(t).slice(0, 2).join(" ");
-export const engDiverse = (t: string, finals: { text: string }[], strict = true) => finals.every((f) => (!strict || engFirst2(f.text) !== engFirst2(t)) && overlap(f.text, t) < 0.6);
+/* two finals must not read alike. A paste remix keeps the pasted frame on purpose ("nobody tells you the hardest part of ..."),
+   so with a paste only the words the remix added are compared (10 Dec 2026, live self-test: 6 passing remixes, 1 used) */
+const engMinus = (t: string, drop: Set<string>) => engTok(t).filter((w) => !drop.has(w)).join(" ");
+export const engDiverse = (t: string, finals: { text: string }[], strict = true, paste = "") => {
+  if (paste) { const drop = new Set(engTok(paste)), mine = engMinus(t, drop); return finals.every((f) => { const o = engMinus(f.text, drop); return engNk(f.text) !== engNk(t) && (!mine || !o || overlap(o, mine) < 0.6); }); }
+  return finals.every((f) => (!strict || engFirst2(f.text) !== engFirst2(t)) && overlap(f.text, t) < 0.6);
+};
 export function engPayload(s: EngSlot, c: EngCand, from: EngSlot, alts: EngCand[], kind: string) {
   const d = from.donor;
   const p: Record<string, unknown> = { slot: s.slot, target: s.target, text: c.text, point: c.point, pattern: d ? d.pattern : "other", donor: d ? { id: d.id, who: d.who, views: d.views } : { id: "", who: "", views: 0 },
@@ -471,7 +478,8 @@ export function engPayload(s: EngSlot, c: EngCand, from: EngSlot, alts: EngCand[
   return p;
 }
 /* best passing candidate per slot (never a failed one), diversity against the finals so far; then spares fill holes; then alternatives */
-export function engPick(slots: EngSlot[], cands: EngCand[], o: { kind: string; only?: number[]; have?: Record<string, unknown>[]; spares?: boolean; usedSpares?: Set<string> }) {
+export function engPick(slots: EngSlot[], cands: EngCand[], o: { kind: string; only?: number[]; have?: Record<string, unknown>[]; spares?: boolean; usedSpares?: Set<string>; paste?: string }) {
+  const pz = o.paste || "", div = (t: string, f: { text: string }[], strict = true) => engDiverse(t, f, strict, pz);
   const finals = (o.have || []).map((h) => ({ text: String(h.text || "") })), used = o.usedSpares || new Set<string>(), out: Record<string, unknown>[] = [], kept: (string | number)[] = [];
   const passes = (slot: number) => cands.filter((c) => c.slot === slot && c.pass).sort((a, b) => b.score - a.score || a.cand - b.cand);
   const spareSlots = slots.filter((s) => s.spare);
@@ -479,12 +487,12 @@ export function engPick(slots: EngSlot[], cands: EngCand[], o: { kind: string; o
   const todo = slots.filter((x) => !x.spare && (!o.only || o.only.includes(x.slot)));
   const got = new Map<number, { c: EngCand; from: EngSlot }>();
   for (const s of todo) {
-    const own = passes(s.slot), pick = own.find((c) => engDiverse(c.text, finals)) || own.find((c) => engDiverse(c.text, finals, false));
+    const own = passes(s.slot), pick = own.find((c) => div(c.text, finals)) || own.find((c) => div(c.text, finals, false));
     if (pick) { got.set(s.slot, { c: pick, from: s }); finals.push({ text: pick.text }); }
   }
   if (o.spares) for (const s of todo) {
     if (got.has(s.slot)) continue;
-    const sp = sparePass().find((x) => x.c.words <= s.max && engDiverse(x.c.text, finals)) || sparePass().find((x) => x.c.words <= s.max && engDiverse(x.c.text, finals, false));
+    const sp = sparePass().find((x) => x.c.words <= s.max && div(x.c.text, finals)) || sparePass().find((x) => x.c.words <= s.max && div(x.c.text, finals, false));
     if (sp) { got.set(s.slot, { c: sp.c, from: sp.sp }); used.add(sp.c.slot + "." + sp.c.cand); finals.push({ text: sp.c.text }); }
   }
   for (const s of todo) {

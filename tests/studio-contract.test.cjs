@@ -174,3 +174,38 @@ test('"like @handle": the phone sends the @handle as who, so the server learns o
   const only = h.LV.state().vm.steps.find((s) => s.id === 'only');
   assert.ok(only, 'the server applied the filter'); assert.strictEqual(only.state, 'ok'); assert.strictEqual(only.title, 'Learning only from @made.up (4 videos)');
 });
+
+test('the Live window as the real server orders it: a code check comes before the Editor\'s row and sits under its draft; no nameless rows; one reason, said once', () => {
+  const ev = (type, data) => ({ type, data });
+  let vm = C.blank();
+  for (const e of [ev('step', { id: 'write', state: 'run', p: { n: 4 } }), ev('draft', { slot: 2, cand: 2, text: 'too short', point: 'p' }),
+    ev('verdict', { slot: 2, cand: 2, pass: false, fails: ['short'], reason: 'Too short to make its point: 12 words, needs 13.', by: 'code' }),
+    ev('draft', { slot: 1, cand: 1, text: 'a cat line', point: 'p' }), ev('step', { id: 'check', state: 'run', p: {} }),
+    ev('verdict', { slot: 1, cand: 1, pass: false, fails: ['sense', 'niche'], reason: 'Off niche: a dating line, not weight loss.', by: 'editor' })]) vm = C.liveReduce(vm, e, 'en');
+  assert.deepStrictEqual(vm.steps.map((s) => s.id), ['write', 'check']);
+  assert.deepStrictEqual(vm.steps[0].kids.map((k) => k.role), ['writer', 'check', 'writer'], 'the code check right under its draft');
+  assert.strictEqual(vm.steps[0].kids[1].text, '✕ 2.2 · Too short to make its point: 12 words, needs 13.', 'the label is not said twice');
+  assert.strictEqual(vm.steps[1].kids[0].text, '✕ 1.1 · Off niche: a dating line, not weight loss.', 'niche before sense, and once');
+  const p = C.liveReduce(C.blank(), ev('verdict', { slot: 2, cand: 1, pass: false, fails: ['sense', 'payoff', 'complete'], reason: 'Stops at the setup: the walk has no result.', by: 'editor' }), 'en');
+  assert.strictEqual(p.steps[0].kids[0].text, '✕ 2.1 · No punchline: Stops at the setup: the walk has no result.', 'the telling reason first');
+  assert.strictEqual(p.steps[0].title, 'Checking sense, punchline and niche', 'a row opened by its lines has a name');
+  const v2 = C.liveReduce(C.blank(), ev('draft', { slot: 1, cand: 1, text: 'x', point: 'p' }), 'de'); assert.strictEqual(v2.steps[0].title, 'Schreibe Entwürfe');
+  /* a Write of more than 12 parts is two runs: the summary of the last one warns when the first one kept a part */
+  const ok = C.liveReduce(C.blank(), ev('done', { texts: [{ slot: 1, target: 'r:12', text: 'a' }], kept: [], ms: 2000 }), 'en');
+  assert.match(C.doneRow(ok, 'en', { n: 11, r: 1, ms: 9000, w: true }), /^! 12 new texts · 1 rewritten · 11 s$/);
+  assert.match(C.doneRow(ok, 'en', { n: 12, r: 1, ms: 9000 }), /^✓ 13 new texts/);
+});
+
+test('a Write of more than 12 parts is two runs against the real server; the window keeps the first run\'s rows above the second', async () => {
+  const w = W.world(W.MAIN), h = LH.harness({ server: (b) => w.raw('member', b) });
+  const T13 = Array.from({ length: 13 }, (_v, i) => ({ id: 'r7:' + i, sec: 10, text: '' }));
+  h.LV.run(runOpts({ targets: T13.slice(0, 12), runOf: { i: 1, k: 2, n: 0, r: 0, ms: 0 } }));
+  assert.ok(await h.wait(() => h.ends.length === 1, 20000));
+  h.LV.mount(h.host); h.LV.run(runOpts({ targets: T13.slice(12), runOf: { i: 2, k: 2, n: 9, r: 1, ms: 9000 } }));
+  assert.ok(await h.wait(() => h.ends.length === 2, 20000));
+  assert.deepStrictEqual(h.calls.filter((c) => c.body.action === 'write').map((c) => c.body.targets.length), [12, 1], 'the server takes at most 12 parts a run');
+  h.LV.open(true);
+  const html = h.host.innerHTML, i1 = html.indexOf('Run 1 of 2 · '), i2 = html.indexOf('>Run 2 of 2<');
+  assert.ok(i1 >= 0 && i2 > i1, 'Run 1 of 2 (its summary) above Run 2 of 2');
+  assert.ok((html.match(/st-lv-r is-/g) || []).length > 12, 'both runs\' rows are in the window');
+});

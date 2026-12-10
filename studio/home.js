@@ -267,7 +267,7 @@
   function nextRun() {
     var a = A(), b = QUEUE && QUEUE[RUNI]; if (!a || !b) { QUEUE = null; return; }
     WAIT = {rid: QUEUE.rid, idx: {}}; b.forEach(function (x) { WAIT.idx[x.i] = 1; });
-    var ok = LV.run({kind: 'broll', targets: b, ask: QUEUE.o.ask, paste: QUEUE.o.paste, account: a, pool: C.poolOf(a, swipePool(), 'broll'), avoid: avoidOf(a), lang: a.lang, rollId: QUEUE.rid, sig: VM().sig(QUEUE.rid), runOf: QUEUE.length > 1 ? {i: RUNI + 1, k: QUEUE.length, n: QUEUE.sum.n, r: QUEUE.sum.r, ms: QUEUE.sum.ms} : null});
+    var ok = LV.run({kind: 'broll', targets: b, ask: QUEUE.o.ask, paste: QUEUE.o.paste, account: a, pool: C.poolOf(a, swipePool(), 'broll'), avoid: avoidOf(a), lang: a.lang, rollId: QUEUE.rid, sig: VM().sig(QUEUE.rid), runOf: QUEUE.length > 1 ? {i: RUNI + 1, k: QUEUE.length, n: QUEUE.sum.n, r: QUEUE.sum.r, ms: QUEUE.sum.ms, w: !!QUEUE.sum.w} : null});
     if (!ok) { WAIT = null; QUEUE = null; return; }
     afterStart();
   }
@@ -319,7 +319,7 @@
     if (ONE && ONE.run === run.id) { var cb = ONE.done; ONE = null; if (cb) try { cb(); } catch (e) { } }
     var lvm = LV.state().vm || {};
     if (QUEUE && run.kind === 'broll' && RUNI + 1 < QUEUE.length && (run.state === 'ok' || run.state === 'warn') && !lvm.error) {
-      QUEUE.sum.n += Object.keys(lvm.tiles || {}).length; QUEUE.sum.r += (fin && fin.rewritten) || 0; QUEUE.sum.ms += (fin && fin.ms) || 0;
+      QUEUE.sum.n += Object.keys(lvm.tiles || {}).length; QUEUE.sum.r += (fin && fin.rewritten) || 0; QUEUE.sum.ms += (fin && fin.ms) || 0; QUEUE.sum.w = QUEUE.sum.w || run.state === 'warn';
       RUNI++; setTimeout(nextRun, 400);
     }
     else QUEUE = null;

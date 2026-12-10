@@ -125,6 +125,8 @@ html.st-cam #back.st-back,#back.st-back.is-cam{display:none}
 .st-ths{margin:4px 0 0 28px;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 10px);cursor:pointer}
 .st-th{margin:0;color:var(--st-ink2);font:italic 12.5px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace}
 .st-lv-note{display:block;margin:8px 0 0;color:var(--st-ink2);font-size:12px}
+.st-lv-run{margin:12px 0 4px}
+.st-lv-run:first-child{margin-top:4px}
 .st-lv-fold{border:0;border-radius:0;background:none;min-height:56px;text-align:left;font:inherit;color:inherit;width:100%}
 .st-lv-fold .ld-row-tx b{font-size:15px}
 .st-ans{padding:6px 18px 16px}

@@ -17,7 +17,7 @@
   'use strict';
   var S = W.STUDIO, C = W.StudioLiveCore; if (!S || !C || W.StudioLive) return;
   var KEY = 'lowi.studio.run.v1', MAXEV = 300;
-  var VM = null, R = null, HOST = null, OPEN = false, STICK = true, TICK = 0, HOOK = {}, ANS = null, LIS = [];
+  var VM = null, R = null, HOST = null, OPEN = false, STICK = true, TICK = 0, HOOK = {}, ANS = null, LIS = [], PREV = [];
   var lang = function () { return S.L; };
   var esc = S.esc;
   var RM = W.matchMedia && W.matchMedia('(prefers-reduced-motion: reduce)');
@@ -89,10 +89,14 @@
   /* o = {kind, targets, n, ask, paste, account, pool, avoid, rollId, sig, runOf:{i,k}} */
   function run(o) {
     if (R && !R.ended) return false;
-    var stream = canStream(), id = C.uuid();
+    var stream = canStream(), id = C.uuid(), R0 = R;
     var body = C.payloadOf({kind: o.kind, targets: o.targets, n: o.n, ask: o.ask, paste: o.paste, account: o.account, pool: o.pool, avoid: o.avoid, lang: o.lang || S.L, ui: S.L, run: id, stream: stream});
     R = {id: id, kind: body.kind, body: body, o: o, account: (o.account || {}).id || '', rollId: o.rollId || '', sig: o.sig || '', runOf: o.runOf || null, t0: Date.now(),
       events: [], seen: {}, lastSeq: 0, landed: {}, started: false, ended: false, ac: W.AbortController ? new W.AbortController() : null};
+    /* a Write of more than 12 parts is several runs: the earlier runs' rows stay in the window above this one (integration, 10 Dec
+       2026: unfolding a 13-part Write showed only the last run's one text) */
+    if (o.runOf && o.runOf.i > 1 && VM && VM.steps.length && R0 && R0.ended && R0.runOf) PREV.push({title: C.w('runOf', lang(), {i: R0.runOf.i, k: R0.runOf.k}) + ' · ' + C.doneRow(VM, lang()).replace(/^[✓!✕] /, ''), html: VM.steps.map(rowHTML).join('')});
+    else PREV = [];
     VM = C.blank(); VM.state = 'run'; VM.t0 = R.t0; VM.kind = body.kind; VM.n = body.kind === 'broll' ? (body.targets || []).length : body.n; ANS = null; OPEN = false; STICK = true;
     /* the first row says what was sent */
     if (o.ask) VM = C.liveReduce(VM, {type: 'step', data: {id: 'wish', state: 'ok', p: {wish: String(o.ask).slice(0, 120)}}}, lang());
@@ -228,7 +232,7 @@
   function ask(q) {
     if (R && !R.ended) return false;
     var my = R = {id: 'ask' + Date.now(), ask: true, kind: 'ask', events: [], seen: {}, lastSeq: 0, landed: {}, started: true, ended: false, t0: Date.now(), o: {}};
-    VM = C.blank(); VM.state = 'run'; VM.t0 = my.t0; VM.kind = 'ask'; ANS = {q: q, text: '', cites: []}; OPEN = false; STICK = true;
+    VM = C.blank(); VM.state = 'run'; VM.t0 = my.t0; VM.kind = 'ask'; ANS = {q: q, text: '', cites: []}; OPEN = false; STICK = true; PREV = [];
     VM = C.liveReduce(VM, {type: 'step', data: {id: 'misty', state: 'run', p: {}}}, lang());
     clearInterval(TICK); TICK = setInterval(tick, 1000); paint(); emit('start', {id: my.id, kind: 'ask'});
     post({action: 'ask', q: String(q).slice(0, 500), lang: S.L}, {fn: 'knowledge'}).then(function (r) { return json(r).then(function (j) { return {r: r, j: j}; }); }).then(function (x) {
@@ -282,12 +286,13 @@
     HOST.hidden = false;
     var running = R && !R.ended, L = lang(), pre0 = R && R.runOf && R.runOf.k > 1 ? C.w('runOf', L, {i: R.runOf.i, k: R.runOf.k}) + ' · ' : '';
     var folded = !running && !OPEN && R && !R.ask, ro = R && R.runOf, last = !running && ro && ro.k > 1 && ro.i === ro.k && VM.state !== 'fail';
-    var sum = C.doneRow(VM, L, last ? ro : null).replace(/^[✓!✕] /, ''), pre1 = last ? '' : pre0;
-    var body = VM.steps.map(rowHTML).join('') + (VM.note ? '<p class="ld-fine st-lv-note">' + esc(VM.note) + '</p>' : '') + (VM.unchecked ? '<p class="ld-fine st-lv-note">' + esc(C.w('notChecked', L)) + '</p>' : '');
+    var sum = C.doneRow(VM, L, last ? ro : null).replace(/^[✓!✕] /, ''), pre1 = last ? '' : pre0, st1 = last && ro.w && VM.state === 'ok' ? 'warn' : VM.state;
+    var body = (PREV.length ? PREV.map(function (x) { return '<p class="ld-label st-lv-run">' + esc(x.title) + '</p>' + x.html; }).join('') + (R && R.runOf ? '<p class="ld-label st-lv-run">' + esc(C.w('runOf', L, {i: R.runOf.i, k: R.runOf.k})) + '</p>' : '') : '') +
+      VM.steps.map(rowHTML).join('') + (VM.note ? '<p class="ld-fine st-lv-note">' + esc(VM.note) + '</p>' : '') + (VM.unchecked ? '<p class="ld-fine st-lv-note">' + esc(C.w('notChecked', L)) + '</p>' : '');
     var head = '<div class="st-lv-h">' + ico(running ? 'run' : VM.state) + '<b class="st-lv-t" aria-hidden="' + (running ? 'false' : 'true') + '">' + esc(pre0 + (running ? current() : current() || C.w('live', L))) + '</b><span class="st-lv-n" aria-hidden="true">' + clock() + '</span></div>';
     var h;
-    if (folded) h = '<button type="button" class="ld-row st-lv-fold" data-live="fold" aria-expanded="false">' + ico(VM.state) + '<span class="ld-row-tx"><b>' + esc(pre1 + sum) + '</b></span>' + (W.LowiDesign ? W.LowiDesign.icon('chev', 'ld-chev') : '›') + '</button>';
-    else if (!running && R && !R.ask) h = '<button type="button" class="ld-row st-lv-fold" data-live="fold" aria-expanded="true">' + ico(VM.state) + '<span class="ld-row-tx"><b>' + esc(pre1 + sum) + '</b></span>' + (W.LowiDesign ? W.LowiDesign.icon('chev', 'ld-chev st-chev-up') : '›') + '</button><div class="st-lv-b">' + body + '</div>';
+    if (folded) h = '<button type="button" class="ld-row st-lv-fold" data-live="fold" aria-expanded="false">' + ico(st1) + '<span class="ld-row-tx"><b>' + esc(pre1 + sum) + '</b></span>' + (W.LowiDesign ? W.LowiDesign.icon('chev', 'ld-chev') : '›') + '</button>';
+    else if (!running && R && !R.ask) h = '<button type="button" class="ld-row st-lv-fold" data-live="fold" aria-expanded="true">' + ico(st1) + '<span class="ld-row-tx"><b>' + esc(pre1 + sum) + '</b></span>' + (W.LowiDesign ? W.LowiDesign.icon('chev', 'ld-chev st-chev-up') : '›') + '</button><div class="st-lv-b">' + body + '</div>';
     else h = head + (R && R.ask && ANS && ANS.text && !running ? '' : '<div class="st-lv-b">' + body + '</div>') + ansHTML();
     if (HOST.__k === h) return;
     var b0 = HOST.querySelector('.st-lv-b'), top0 = b0 ? b0.scrollTop : 0;
@@ -329,7 +334,7 @@
     running: function () { return !!(R && !R.ended); },
     state: function () { return {vm: VM, running: !!(R && !R.ended), kind: R ? R.kind : '', ready: VM ? VM.ready : 0, n: VM ? VM.n : 0, secs: R && !R.ended ? Math.round((Date.now() - R.t0) / 1000) : secs(), runOf: R && R.runOf, answer: ANS}; },
     open: function (on) { OPEN = on !== false; if (HOST) { HOST.__k = ''; paint(); } },
-    clear: function () { if (R && !R.ended) return; VM = null; R = null; ANS = null; paint(); },
+    clear: function () { if (R && !R.ended) return; VM = null; R = null; ANS = null; PREV = []; paint(); },
     _legacyBody: legacyBody, _canStream: canStream, KEY: KEY
   };
 })(window, document);

@@ -145,6 +145,18 @@
   function step(vm, id) { for (var i = 0; i < vm.steps.length; i++) if (vm.steps[i].id === id) return vm.steps[i]; var s = {id: id, state: 'run', title: '', detail: '', kids: [], thoughts: []}; vm.steps.push(s); return s; }
   function cut(s, n) { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
   function oneLine(s) { return String(s || '').split(/\n+/).map(function (x) { return x.trim(); }).filter(Boolean).join(' / '); }
+  /* the reason a failed draft shows first: the most telling one (the Editor marks "sense" too whenever it got another point than the
+     Writer meant, so "No punchline" would hide behind "Doesn't make sense") */
+  var PRI = ['safe', 'niche', 'payoff', 'complete', 'sense', 'fit', 'short', 'fragment', 'repeat', 'fresh', 'marks', 'hook', 'voice'];
+  function mainFail(f) { for (var i = 0; i < PRI.length; i++) if (f.indexOf(PRI[i]) >= 0) return PRI[i]; return f[0]; }
+  /* "Too short to make its point: Too short to make its point: 12 words" said the same thing twice: the label goes when the reason
+     already starts with it, or its first words name the same fault ("Off niche: ..." after "Off your niche") */
+  function joinWhy(label, reason) {
+    if (!reason) return label; if (!label) return reason;
+    var lw = nk(label).split(' ').filter(function (x) { return x.length >= 3; }), hw = nk(reason.split(':')[0]).split(' ');
+    if (nk(reason).indexOf(nk(label)) === 0 || (lw.length && lw.filter(function (x) { return hw.indexOf(x) >= 0; }).length >= Math.ceil(lw.length * 0.6))) return reason;
+    return label + ': ' + reason;
+  }
   /* one event into the model (a copy is not made: the model is the window's own state) */
   function liveReduce(vm, ev, lang) {
     vm = vm || blank(); if (!ev || !ev.type || TYPES.indexOf(ev.type) < 0) return vm;
@@ -179,9 +191,13 @@
         ws.kids.push({role: 'writer', slot: d.slot, cand: d.cand, text: d.slot + '.' + d.cand + ' · ' + cut(oneLine(d.text), 120), ok: null}); break;
       }
       case 'verdict': {
-        var key = d.slot + '.' + d.cand, vs = step(vm, vm.fixing[key] ? 'fix' : 'check');
+        /* a check by code comes the moment its draft is written, before the Editor's row exists: it sits in the row of its draft
+           (integration, 10 Dec 2026: it used to open a nameless "check" row while the Writer was still writing) */
+        var key = d.slot + '.' + d.cand, home = '';
+        if (d.by === 'code') vm.steps.forEach(function (s0) { s0.kids.forEach(function (k) { if (k.role === 'writer' && k.slot === d.slot && k.cand === d.cand) home = s0.id; }); });
+        var vs = step(vm, home || (vm.fixing[key] ? 'fix' : 'check'));
         var sl = vm.plan && (vm.plan.slots || []).filter(function (x) { return x.slot === d.slot; })[0];
-        var why = d.pass ? cut(d.reason || '', 140) : (d.fails && d.fails.length ? reasonText(d.fails[0], lang, {s: sl ? sl.sec : '?'}) : '') + (d.reason ? ': ' + cut(d.reason, 140) : '');
+        var why = d.pass ? cut(d.reason || '', 140) : joinWhy(d.fails && d.fails.length ? reasonText(mainFail(d.fails), lang, {s: sl ? sl.sec : '?'}) : '', cut(d.reason || '', 140));
         vs.kids.push({role: d.by === 'code' ? 'check' : 'editor', slot: d.slot, cand: d.cand, ok: !!d.pass, why: why, text: (d.pass ? '✓ ' : '✕ ') + key + ' · ' + why});
         /* the Writer's line of that draft is struck through when it failed */
         vm.steps.forEach(function (s0) { s0.kids.forEach(function (k) { if (k.role === 'writer' && k.slot === d.slot && k.cand === d.cand) k.ok = !!d.pass; }); });
@@ -203,6 +219,8 @@
       }
       case 'error': vm.error = d.error || 'ai_failed'; vm.state = d.error === 'stopped' ? 'warn' : 'fail'; var es = step(vm, 'error'); es.state = d.error === 'stopped' ? 'warn' : 'fail'; es.title = errorText(vm.error, lang); break;
     }
+    /* a row opened by its lines before its own step event still has a name */
+    vm.steps.forEach(function (s0) { if (!s0.title) s0.title = stepText(s0.id, s0.p || {}, lang, s0.say, s0.state).replace(/\s{2,}/g, ' ').trim(); });
     return vm;
   }
   /* the folded summary row: "✓ 9 new texts · 1 rewritten · 41 s" */
@@ -212,7 +230,7 @@
     var f = vm.final || {}, n = Object.keys(vm.tiles || {}).length + (add.n || 0), ms = (f.ms || vm.t || 0) + (add.ms || 0), s = ms > 0 ? Math.max(1, Math.round(ms / 1000)) : 0;
     if (vm.state === 'fail' && !n) return '✕ ' + errorText(vm.error, lang);
     if (vm.error === 'stopped') return '! ' + w('doneStop', lang, {n: n, s: s});
-    return (vm.state === 'ok' ? '✓ ' : '! ') + w('doneRow', lang, {n: n, r: (f.rewritten || 0) + (add.r || 0), s: s});
+    return (vm.state === 'ok' && !add.w ? '✓ ' : '! ') + w('doneRow', lang, {n: n, r: (f.rewritten || 0) + (add.r || 0), s: s});   /* add.w: an earlier run of the same Write kept a part */
   }
   /* ---------- the one field ---------- */
   var WRITE_V = /^(write|make|give|schreib|schreibe|mach|mache|gib|escribe|haz|dame|crea)\b/i, WRITE_ANY = /\b(write|make|schreib\w*|mach\w*|escrib\w*|haz)\b/i;

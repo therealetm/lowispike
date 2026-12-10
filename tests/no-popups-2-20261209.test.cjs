@@ -84,16 +84,19 @@ test('My day (meal-day.js): the phone\'s Back finds the page (aria-modal) and Es
 });
 
 test('the Studio\'s last bottom sheets are pages: copy fallback, Swipe file library, members sheet (Back top left, Escape)', () => {
-  const s = read('studio/index.html'), vm = read('studio/video-machine.js'), mb = read('studio/member.js');
-  assert.match(s, /\.fb,\.vm-lib,\.ml-admin\{align-items:stretch!important;/);
-  assert.match(s, /\.fb \.in,\.vm-libin,\.ml-sheet\{[^}]*height:100%;[^}]*border-radius:0!important;/);
-  assert.match(s, /<div class="fb" id="fb" role="dialog" aria-modal="true"><div class="in"><button type="button" class="pg-back" id="fbb">/);
-  assert.match(s, /\$\('#fbb'\)\.onclick = \$\('#fbx'\)\.onclick; \$\('#fbb'\)\.setAttribute\('aria-label', t\('back'\)\);/);
-  assert.match(vm, /pgBack: \['Back', 'Zurück', 'Atrás'\], libNone: \[/);
-  assert.match(vm, /<button type="button" class="pg-back" data-vm="libx" aria-label="' \+ esc\(t\('pgBack'\)\) \+ '">/);
-  assert.match(vm, /if \(e\.key === 'Escape'\) \{ e\.preventDefault\(\); e\.stopPropagation\(\); libClose\(\); \}/);
-  assert.match(mb, /<button type="button" class="pg-back" data-x aria-label="' \+ esc\(t\('pgBack'\)\) \+ '">/);
-  assert.match(mb, /if \(e\.key === 'Escape'\) \{ e\.preventDefault\(\); e\.stopPropagation\(\); s\.remove\(\); \}/);
+  /* changed 10 Dec 2026 (owner message 13: one Studio screen, DECISIONS.md "10 Dec 2026: one Studio screen"): every Studio page shares
+     one shell (.st-page: black, full screen, the title on top) and one Back: the round #back top left, the phone's Back and Escape all
+     go through studio/pages.js, one step each; the Swipe file library left with the old video machine views */
+  const s = read('studio/index.html'), vm = read('studio/video-machine.js'), mb = read('studio/member.js'), pg = read('studio/pages.js'), st = read('studio/st.css');
+  assert.match(st, /\.st-page\{position:fixed;inset:0;z-index:40;overflow-y:auto;overscroll-behavior:contain;[^}]*background:#000;/);
+  assert.match(s, /<section class="fb st-page" id="fb" role="region" data-ld-door="studio"><header class="st-pg-h">/);
+  assert.match(mb, /s\.className = 'ml-admin st-page'; s\.setAttribute\('data-ld-door', 'studio'\); s\.setAttribute\('role', 'region'\);/);
+  assert.match(mb, /<header class="st-pg-h"><span class="st-pg-sp" aria-hidden="true"><\/span><h1 class="ld-head-title st-pg-t">' \+ esc\(t\('members'\)\)/);
+  assert.match(pg, /var BACK = \{en: 'Back', de: 'Zurück', es: 'Atrás'\}\[L\];/);
+  assert.match(pg, /D\.addEventListener\('keydown', function \(e\) \{ if \(e\.key !== 'Escape' \|\| !count\(\)\) return;[^\n]*back\(\); \}, true\);/);
+  assert.match(pg, /#fb\.on, #mlock:not\(\[hidden\]\), \.ml-admin,/);
+  assert.doesNotMatch(vm, /libClose|vm-lib|data-vm="libx"/);
+  assert.doesNotMatch(st, /\.fb \.in\{|align-items:flex-end;justify-content:center;background:rgba\(0,0,0,\.5\)/, 'no bottom sheet left in the CSS');
 });
 
 test('Misty\'s line on a page sits in the top band right of Back, not over the last row (320 px)', () => {

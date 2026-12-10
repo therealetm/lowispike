@@ -38,9 +38,12 @@ test('Record and B-roll on Home go straight into Studio: the Spoken camera on th
     assert.match(HB, /id: 'c-rec'[^\n]*W\.location\.href = 'studio\/#rec'/);
     assert.match(HB, /id: 'c-spoken'[^\n]*W\.location\.href = 'studio\/#spoken'/);
     assert.match(HB, /id: 'c-clip'[^\n]*W\.location\.href = 'studio\/#clip'/);
-    assert.match(ACC, /if \(h !== 'rec' && h !== 'broll' && h !== 'spoken' && h !== 'clip'\) return;/);
-    /* updated 9 Dec 2026 (DECISIONS.md "9 Dec 2026: the Studio is one profile"): no Spoken section any more; #rec lands on the profile and
-       opens the camera on the first part with a text not saved yet (its hook on screen, the rest as notes) */
-    assert.match(ACC, /S\.setTab\('profile'\);[^\n]*\n\s*if \(h === 'rec'\) setTimeout\(function \(\) \{ if \(window\.StudioVM && StudioVM\.recNext\) StudioVM\.recNext\(\); \}, 600\);/);
+    /* changed 10 Dec 2026 (owner message 13: one Studio screen, DECISIONS.md "10 Dec 2026: one Studio screen"): the links are read by
+       studio/home.js: #broll / #clip open On-screen text, #spoken Talking, #rec Talking and the camera on the first text without a take */
+    const HM = read('studio/home.js');
+    assert.match(HM, /if \(!a \|\| !\/\^\(rec\|broll\|clip\|spoken\)\$\/\.test\(h\)\) return;/);
+    assert.match(HM, /var want = h === 'broll' \|\| h === 'clip' \? 'broll' : 'talk'; if \(a\.mode !== want\) W\.StudioAcc\.update\(a\.id, \{mode: want\}\);/);
+    assert.match(HM, /if \(h === 'rec' && W\.StudioSpoken\) \{ var l = talkTexts\(\), i = -1; l\.forEach\(function \(x, k\) \{ if \(i < 0 && !W\.StudioSpoken\.takes\(x\.id\)\) i = k; \}\);/);
+    assert.doesNotMatch(ACC, /StudioVM\.recNext\(\)/, 'one reader of the links, not two');
     assert.match(SP, /function openNext\(\) \{ if \(!A\) return false; var l = (texts|vis)\(\); if \(!l\.length\) return false; var i = 0; for \(var k = 0; k < l\.length; k\+\+\) if \(!l\[k\]\.done\)/);
 });

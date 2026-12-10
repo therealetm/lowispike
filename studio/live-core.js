@@ -198,7 +198,7 @@
   }
   /* ---------- the one field ---------- */
   var WRITE_V = /^(write|make|give|schreib|schreibe|mach|mache|gib|escribe|haz|dame|crea)\b/i, WRITE_ANY = /\b(write|make|schreib\w*|mach\w*|escrib\w*|haz)\b/i;
-  var QWORDS = /^(what|why|how|which|when|is|are|can|does|do|who|was|warum|wie|welche|welcher|welches|wann|ist|kann|gibt|wer|qu[eé]|por qu[eé]|c[oó]mo|cu[aá]l|cu[aá]ndo|es|puede|qui[eé]n|d[oó]nde)\b/i;
+  var QWORDS = /^(what|why|how|which|when|is|are|can|does|do|who|was|warum|wie|welche|welcher|welches|wann|ist|kann|gibt|wer|qu[eé]|por qu[eé]|c[oó]mo|cu[aá]l|cu[aá]ndo|es|puede|qui[eé]n|d[oó]nde)(?![\p{L}\p{N}])/iu;   /* not \b: "qué" ends in a letter \b does not know */
   function wordsOf(s) { var m = String(s || '').trim().match(/\S+/g); return m ? m.length : 0; }
   function intentOf(text, ctx) {
     var s = String(text || '').trim(); if (!s) return 'write';
@@ -263,7 +263,8 @@
     o = o || {}; var a = o.account || {}, kind = o.kind === 'spoken' ? 'spoken' : 'broll';
     var liked = (Array.isArray(a.liked) ? a.liked : []).map(function (x) { return typeof x === 'string' ? x : x && x.t; }).filter(Boolean).slice(0, 20).map(function (s) { return trim(s, 300); });
     var avoid = [], seenA = {};
-    (o.avoid || []).forEach(function (s) { s = String(s || '').replace(/\s+/g, ' ').trim(); var k = nk(s); if (!s || seenA[k] || avoid.length >= 60) return; seenA[k] = 1; avoid.push(trim(s, 300)); });
+    var onT = kind === 'broll' ? (o.targets || []).map(function (x) { return x && x.text; }) : [];   /* the texts now on the targets first */
+    onT.concat(o.avoid || []).forEach(function (s) { s = String(s || '').replace(/\s+/g, ' ').trim(); var k = nk(s); if (!s || seenA[k] || avoid.length >= 60) return; seenA[k] = 1; avoid.push(trim(s, 300)); });
     var p = {action: 'write', v: 1, stream: o.stream !== false, run: o.run || uuid(), kind: kind, lang: ['en', 'de', 'es'].indexOf(o.lang) >= 0 ? o.lang : 'en', ui: ['en', 'de', 'es'].indexOf(o.ui) >= 0 ? o.ui : 'en',
       account: {id: trim(a.id || '', 60), name: trim(a.name || '', 80), handle: trim(a.handle || '', 60), bio: trim(a.bio || '', 400), about: trim(a.about || '', 4000),
         angles: (Array.isArray(a.angles) ? a.angles : []).slice(0, 20).map(function (s) { return trim(s, 80); }), followers: +a.followers || 0},

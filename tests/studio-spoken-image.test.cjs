@@ -11,14 +11,17 @@ test('each Spoken preview offers a clearly named, localized Save image action', 
   assert.match(source, /imageShared: \['Image shared', 'Bild geteilt', 'Imagen compartida'\]/);
   assert.match(source, /imageDownloaded: \['Image downloaded', 'Bild heruntergeladen', 'Imagen descargada'\]/);
   assert.match(source, /imageFail: \['Could not save this image\. Try again\.', 'Dieses Bild konnte nicht gespeichert werden\. Versuch es noch einmal\.', 'No se pudo guardar la imagen\. Inténtalo otra vez\.'\]/);
-  assert.match(source, /data-sp="saveimg" data-i=/);
-  assert.match(source, /aria-label="' \+ esc\(t\('saveImage'\)\)/);
-  assert.match(source, /\(bg \? '' : ' disabled'\)/);
+  /* changed 10 Dec 2026 (owner message 13: one Studio screen, see DECISIONS.md "10 Dec 2026: one Studio screen"): the Talking texts are
+     cards on the one screen (no per-card picture); Save image stays on each preview of the ▶ feed of your takes */
+  assert.match(source, /data-sf="saveimg" data-i="' \+ i \+ '" aria-label="' \+ esc\(t\('saveImage'\)\)/);
+  assert.match(source, /\(imageSrc \? '' : ' disabled'\)/);
+  assert.match(source, /if \(k === 'saveimg'\) return saveImageFor\(vis\(\)\[i\]\);/);
   /* changed 10 Dec 2026 (the chat is the interface): v=21, so phones load the Spoken screen that takes its place under the chat;
      v=22 the same day (one text remote: the same steps everywhere, left and right in the camera too) */
   /* changed 9 Dec 2026 (her in the Spoken camera: her face in the rail, companion-cam.js): v=24 */
   /* changed 9 Dec 2026 (one text writer): v=25 */
-  assert.match(studioHtml, /<script src="spoken\.js\?v=25"><\/script>/);
+  /* changed 10 Dec 2026 (owner message 13: one Studio screen ...): v=26 */
+  assert.match(studioHtml, /<script src="spoken\.js\?v=26"><\/script>/);
 });
 
 test('image export matches the preview at portrait resolution and keeps its overlay', () => {

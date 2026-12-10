@@ -176,7 +176,7 @@
     });
   }
   /* 25 Nov 2026 (Emmanuel: "when I upload a B-roll, I don't see any loading ... it shouldn't just start generating"): a placeholder
-     with a spinner shows on the shelf while each B-roll is read, stored and cut; no text is written until you tap ✨ New texts */
+     with a spinner shows on the shelf while each B-roll is read, stored and cut; no text is written until you tap the gold Write button */
   function addFiles(list) {
     var files = Array.prototype.slice.call(list || []); if (!files.length) return;
     ADDING += files.length; refresh('add');

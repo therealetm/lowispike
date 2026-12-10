@@ -94,8 +94,8 @@
   function gate(shared) {
     var price = CENTS ? eur(CENTS) : '', h, body, btns;
     if (!SIGNED) { h = t('sTitle'); body = t(OPEN ? 'oBody' : 'sBody'); btns = '<a class="ml-go ld-btn ld-btn--primary ld-btn--block" href="../?door=studio">' + esc(t('sGo')) + '</a>'; }
-    else if (shared) { h = t('pTitle'); body = t('pBody'); btns = '<button class="ml-go2" data-mg="buy"' + (BUSY ? ' disabled' : '') + '>' + esc(BUSY ? t('opening') : price ? t('orBuy', price) : t('go')) + '</button>'; }
-    else { h = t('title'); body = t('full'); btns = (price ? '<p class="ml-price">' + esc(t('per', price)) + '</p>' : '') + '<button class="ml-go" data-mg="buy"' + (BUSY || !DONE ? ' disabled' : '') + '>' + esc(BUSY ? t('opening') : DONE ? t('go') : t('checking')) + '</button>'; }
+    else if (shared) { h = t('pTitle'); body = t('pBody'); btns = '<button class="ml-go2 ld-btn ld-btn--glass ld-btn--block" data-mg="buy"' + (BUSY ? ' disabled' : '') + '>' + esc(BUSY ? t('opening') : price ? t('orBuy', price) : t('go')) + '</button>'; }
+    else { h = t('title'); body = t('full'); btns = (price ? '<p class="ml-price">' + esc(t('per', price)) + '</p>' : '') + '<button class="ml-go ld-btn ld-btn--primary ld-btn--block" data-mg="buy"' + (BUSY || !DONE ? ' disabled' : '') + '>' + esc(BUSY ? t('opening') : DONE ? t('go') : t('checking')) + '</button>'; }
     return '<div class="pv-gate" id="mgate" role="region" aria-labelledby="mgh"><div class="ml-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></div>' +
       '<h2 id="mgh">' + esc(h) + '</h2><p class="ml-body">' + esc(body) + '</p>' + btns + (MSG ? '<p class="ml-note">' + esc(MSG) + '</p>' : '') + '</div>';
   }
@@ -163,7 +163,7 @@
   function admin() {
     var old = D.querySelector('.ml-admin'); if (old) old.remove();
     var s = D.createElement('section'), F = floor(), minP = eur(F.cents); s.className = 'ml-admin st-page'; s.setAttribute('data-ld-door', 'studio'); s.setAttribute('role', 'region'); s.setAttribute('aria-label', t('members'));
-    /* 9 Dec 2026 (LS-NO-POPUPS-2): the members sheet is a page: Back top left and Escape close it (studio/index.html .ml-admin) */
+    /* 9 Dec 2026 (LS-NO-POPUPS-2): the members sheet is a page: Back top left and Escape close it; 10 Dec 2026: the round Back, the phone's Back and Escape go through studio/pages.js */
     s.innerHTML = '<div class="ml-sheet"><header class="st-pg-h"><span class="st-pg-sp" aria-hidden="true"></span><h1 class="ld-head-title st-pg-t">' + esc(t('members')) + '</h1><span class="st-pg-sp"></span></header>' +
       '<div class="ml-lock"><span><b id="mlkh">' + esc(t('lock')) + '</b><small id="mlks"></small></span><button type="button" class="ml-sw" id="mlk" role="switch" aria-labelledby="mlkh" aria-describedby="mlks"><i></i></button></div>' +
       '<div class="ml-ask" id="mlka" hidden><b>' + esc(t('openQ')) + '</b><span><button type="button" class="ld-btn ld-btn--primary" id="mlky">' + esc(t('openYes')) + '</button><button type="button" class="ld-btn ld-btn--glass" id="mlkn">' + esc(t('openNo')) + '</button></span></div><p class="ml-msg" id="mlkm" role="status"></p>' +

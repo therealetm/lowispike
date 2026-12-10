@@ -130,7 +130,9 @@
   function POS() { var p = (A && A.spPos) || POS0, q = {x: +p.x || 0.5, y: +p.y || 0.17, s: +p.s || 21}; if (ttlOn()) q.ttl = {text: String(TTL().text).trim(), col: TTL().col || '#000000'}; return q; }
   /* 1 Dec 2026: the title on screen, like in Clip: one saved line per account, on or off, black or white, small at the top of every video.
      The first time, the line already written in Clip is filled in (off until you turn it on). */
-  function TTL() { if (!A) return {text: '', on: false, col: '#000000'}; if (!A.spTitle || typeof A.spTitle !== 'object') { var v = ''; try { var c = JSON.parse(localStorage.getItem('lowi.vm.v1') || '{}'); v = String((c.title && c.title.text) || ''); } catch (e) { } A.spTitle = {text: v.slice(0, 80), on: false, col: '#000000'}; } return A.spTitle; }
+  /* 10 Dec 2026 (owner message 13: one Studio screen): one "Line on top of every video" (About you, on/off on the Part page), the same
+     line on the B-roll parts and on the videos you film; the old per-account Spoken line is only read when the B-roll engine is missing */
+  function TTL() { if (W.StudioVM && W.StudioVM.title) return W.StudioVM.title(); if (!A) return {text: '', on: false, col: '#000000'}; if (!A.spTitle || typeof A.spTitle !== 'object') { var v = ''; try { var c = JSON.parse(localStorage.getItem('lowi.vm.v1') || '{}'); v = String((c.title && c.title.text) || ''); } catch (e) { } A.spTitle = {text: v.slice(0, 80), on: false, col: '#000000'}; } return A.spTitle; }
   function ttlOn() { var x = TTL(); return !!(x.on && String(x.text || '').trim()); }
   function setPos(p) { A.spPos = {x: Math.round(p.x * 1000) / 1000, y: Math.round(p.y * 1000) / 1000, s: Math.round(p.s * 10) / 10}; }
 
@@ -207,6 +209,9 @@
     var rec = []; texts().forEach(function (x, i) { var tk = takeOf(x.id); if (tk) rec.push([x, i, tk]); });
     HOST.innerHTML = rec.length ? '<div class="vm-grid one-grid sp-grid one-rec">' + rec.map(function (q) { var x = q[0], tk = q[2], bg = thumbUrl(tk) || THUMB;
       return '<button class="vm-tile sp-tile sp-hastake" data-sp="tfeed" data-i="' + q[1] + '" aria-label="' + esc(t('playTake') + ': ' + x.text) + '"><div class="sp-cv"' + (bg ? ' style="background-image:url(&quot;' + bg + '&quot;)"' : '') + '>' + overlay(x.text) + '</div><span class="sp-play1" aria-hidden="true">▶</span><span class="sp-tb" data-take="' + tk.id + '"></span></button>'; }).join('') + '</div>' : '';
+    /* save every finished take not saved yet in one go (one by one in the ▶ feed) */
+    var ns = TAKES.filter(function (x) { return (x.out || x.err) && !x.saved; }).length;
+    if (ns > 1) HOST.insertAdjacentHTML('beforeend', '<button type="button" class="ld-btn ld-btn--glass ld-btn--block st-saveall" data-sp="saveall">' + esc(t('saveAll', {n: ns})) + '</button>');
     TAKES.forEach(function (tk) { HOST.querySelectorAll('[data-take="' + tk.id + '"]').forEach(function (el) { takeBadge(el, tk); }); });
   }
   /* Record from a part of a B-roll: the hook is the text on screen, the rest are the notes (open when there are any). The text goes to
@@ -1257,12 +1262,7 @@
   /* ---------- taps ---------- */
   function onClick(e) {
     var b = e.target.closest('[data-sp]'); if (!b) return; var k = b.dataset.sp;
-    if (k === 'spmv') { var P2 = POS(); if (b.dataset.c === '1') { P2.x = POS0.x; P2.y = POS0.y; } else { nudge((+b.dataset.dx || 0) * 0.03, (+b.dataset.dy || 0) * 0.025); P2 = POS(); } setPos(P2); save(); return paint(); }
-    if (k === 'spsz') { var P1 = POS(); P1.s = Math.max(12, Math.min(40, P1.s + (+b.dataset.d || 0))); setPos(P1); save(); return paint(); }
-    if (k === 'vgrid' || k === 'vfeed') { VIEW = k === 'vfeed' ? 'feed' : 'grid'; if (VIEW === 'feed') return feedOpen(0); return paint(); }
     if (k === 'saveall') return saveTakes(TAKES.filter(function (x) { return (x.out || x.err) && !x.saved; }));
-    if (k === 'reone') return newText(+b.dataset.i);
-    if (k === 'like') { var lx = texts().filter(function (q) { return q.id === b.dataset.id; })[0]; if (lx && lx.text && W.StudioAcc && W.StudioAcc.like) { W.StudioAcc.like(lx.text, 'spoken', lx.pk); paint(); } return; }
     if (k === 'rec') return openRec(+b.dataset.i);
     if (k === 'tfeed') { VIEW = 'feed'; return feedOpen(+b.dataset.i); }
     if (k === 'saveimg') return saveImage(+b.dataset.i);

@@ -75,6 +75,7 @@
     savedEmpty: ['Save a video and its text shows up here.', 'Sichere ein Video, dann erscheint sein Text hier.', 'Guarda un vídeo y su texto aparece aquí.'],
     thisB: ['This B-roll', 'Dieses B-Roll', 'Este B-roll'], delB: ['Delete this B-roll and its {n} parts', 'Dieses B-Roll und seine {n} Teile löschen', 'Borrar este B-roll y sus {n} partes'],
     delBS: ['Saved videos stay in your gallery', 'Gesicherte Videos bleiben in deiner Galerie', 'Los vídeos guardados se quedan en tu galería'],
+    storeMB: ['Your B-rolls use {n} MB on this phone. Made videos go to your gallery, not here.', 'Deine B-Rolls belegen {n} MB auf diesem Handy. Fertige Videos landen in deiner Galerie, nicht hier.', 'Tus B-rolls ocupan {n} MB en este móvil. Los vídeos hechos van a tu galería, no aquí.'],
     picsT: ['AI pictures', 'KI-Bilder', 'Imágenes IA'], pMe: ['AI photo of me', 'KI-Foto von mir', 'Foto IA de mí'], pMeS: ['You in a new place, your face kept', 'Du an einem neuen Ort, dein Gesicht bleibt', 'Tú en otro lugar, tu cara se mantiene'],
     pFood: ['Food video (AI)', 'Essens-Video (KI)', 'Vídeo de comida (IA)'], pFoodS: ['Your meal photo becomes a video', 'Aus deinem Essensfoto wird ein Video', 'Tu foto de comida se vuelve vídeo'],
     pCred: ['AI credits', 'KI-Credits', 'Créditos IA'], pCredS: ['A picture costs 1 credit', 'Ein Bild kostet 1 Credit', 'Una imagen cuesta 1 crédito'],
@@ -243,7 +244,7 @@
 
   /* ---------- Write, Remix, Ask, Stop ---------- */
   function gateOk() { if (W.StudioMember && W.StudioMember.ok && W.StudioMember.ok() === false) { W.StudioMember.sheet('ai'); return false; } return true; }
-  function avoidOf(a) { return (a.vmSeen || []).slice(0, 60); }
+  function avoidOf(a) { return (a.vmSeen || []).slice(0, 40); }   /* the last 40 replaced; live-core puts the texts now on the targets first, ≤60 in all */
   function go() {
     if (LV.running()) { LV.stop(); return; }
     var m = mode(), txt = fieldVal(), intent = C.intentOf(txt);
@@ -256,7 +257,7 @@
     var a = A(); if (!a || LV.running()) return;
     if (!gateOk()) return;
     var m = mode(), pool = C.poolOf(a, swipePool(), m === 'talk' ? 'spoken' : 'broll');
-    if (m === 'talk') { QUEUE = null; ONE = null; if (LV.run({kind: 'spoken', n: talkN(), ask: o.ask, paste: o.paste, account: a, pool: pool, avoid: avoidOf(a).concat(talkTexts().map(function (x) { return x.text; })), lang: a.lang})) { TALKRUN = ''; afterStart(); } return; }
+    if (m === 'talk') { QUEUE = null; ONE = null; if (LV.run({kind: 'spoken', n: talkN(), ask: o.ask, paste: o.paste, account: a, pool: pool, avoid: talkTexts().map(function (x) { return x.text; }).concat(avoidOf(a)), lang: a.lang})) { TALKRUN = ''; afterStart(); } return; }
     var r = rid(), cs = parts(), all = cs.map(function (c, i) { return {id: r + ':' + i, sec: c.sec || Math.round(c.end - c.start) || 7, text: c.text || '', i: i}; });
     if (!all.length) return;
     QUEUE = []; for (var k = 0; k < all.length; k += 12) QUEUE.push(all.slice(k, k + 12));
@@ -292,7 +293,9 @@
     var a = A(); if (!a || (run.account && a.id !== run.account)) return;
     if (run.kind === 'broll') {
       var m = String(d.target || '').match(/^(.*):(\d+)$/); if (!m) return; var i = +m[2];
-      if (VM().setText(m[1], i, d.text, {why: whyOf(d), alts: altsOf(d)})) { FLASH[i] = Date.now(); if (WAIT && WAIT.idx) delete WAIT.idx[i]; }
+      if (VM().setText(m[1], i, d.text, {why: whyOf(d), alts: altsOf(d)})) { FLASH[i] = Date.now(); if (WAIT && WAIT.idx) delete WAIT.idx[i];
+        /* the open Part page shows the new words in its field too (else leaving the field would put the old words back) */
+        var pt = PARTI === i && m[1] === rid() ? D.getElementById('stPtx') : null; if (pt && D.activeElement !== pt) pt.value = d.text; }
       return;
     }
     var l = talkTexts();
@@ -355,7 +358,7 @@
       '<div class="st-prev"><canvas id="stPcv" width="472" height="840" aria-label="' + esc(t('partA', {k: i + 1})) + '"></canvas></div>' +
       '<button type="button" class="ld-icon-btn st-pflip" data-p="next" aria-label="' + esc(t('nextP')) + '"' + (i < cs.length - 1 ? '' : ' disabled') + '>' + (W.LowiDesign ? W.LowiDesign.icon('chev') : '›') + '</button></div>' +
       '<p class="st-pline" aria-live="polite" hidden></p>' +
-      '<textarea id="stPtx" class="ld-field st-ptext" rows="3" maxlength="600" placeholder="' + esc(t('textPh')) + '" aria-label="' + esc(t('textPh')) + '">' + esc(txt) + '</textarea>' +
+      '<textarea id="stPtx" class="ld-field st-ptext" name="st-onscreen-text" autocomplete="off" rows="3" maxlength="600" placeholder="' + esc(t('textPh')) + '" aria-label="' + esc(t('textPh')) + '">' + esc(txt) + '</textarea>' +
       '<div class="st-pacts"><button type="button" class="st-pa' + (on ? ' is-on' : '') + '" data-p="like" aria-pressed="' + on + '"><i aria-hidden="true">' + (on ? '♥' : '♡') + '</i><small>' + esc(t('like')) + '</small></button>' +
       '<button type="button" class="st-pa" data-p="new"><i aria-hidden="true">↻</i><small>' + esc(t('newT')) + '</small></button>' +
       '<button type="button" class="st-pa" data-p="save"><i aria-hidden="true">' + ic('down') + '</i><small>' + esc(t('save')) + '</small></button></div>' +
@@ -382,9 +385,15 @@
     /* drag the text to move it (place, size and look count for every part) */
     var drag = null;
     function pos(e) { var b = cv.getBoundingClientRect(); return {x: Math.min(1, Math.max(0, (e.clientX - b.left) / b.width)), y: Math.min(1, Math.max(0, (e.clientY - b.top) / b.height))}; }
-    cv.addEventListener('pointerdown', function (e) { var c = parts()[i]; if (!c || !String(c.text || '').trim()) return; var p = pos(e); drag = {dx: c.x - p.x, dy: c.y - p.y}; try { cv.setPointerCapture(e.pointerId); } catch (x) { } e.preventDefault(); });
-    cv.addEventListener('pointermove', function (e) { if (!drag) return; var c = parts()[i], p = pos(e); c.x = p.x + drag.dx; c.y = p.y + drag.dy; v.clampClip(c); partDraw(); });
-    var end = function () { if (!drag) return; drag = null; var c = parts()[i], x = c.x, y = c.y; v.look(function (q) { q.x = x; q.y = y; }); partDraw(); };
+    /* the drag of the old editor, moved here: a 6 px dead zone (a tap goes to the text field), magnets on the centre lines (a small
+       buzz where the phone can), kept inside the safe zone */
+    var snap = (W.StudioVMCore && W.StudioVMCore.snap) || function (q) { return q; };
+    cv.addEventListener('pointerdown', function (e) { var c = parts()[i]; if (!c || !String(c.text || '').trim()) return; var p = pos(e); drag = {dx: c.x - p.x, dy: c.y - p.y, sx: e.clientX, sy: e.clientY, moved: false}; try { cv.setPointerCapture(e.pointerId); } catch (x) { } e.preventDefault(); });
+    cv.addEventListener('pointermove', function (e) { if (!drag) return; if (!drag.moved) { if (Math.abs(e.clientX - drag.sx) < 6 && Math.abs(e.clientY - drag.sy) < 6) return; drag.moved = true; }
+      var c = parts()[i], p = pos(e), x = snap(p.x + drag.dx, 0.5, 0.035), y = snap(p.y + drag.dy, 0.5, 0.03);
+      if ((x === 0.5 && c.x !== 0.5) || (y === 0.5 && c.y !== 0.5)) { try { if (navigator.vibrate) navigator.vibrate(6); } catch (x2) { } }
+      c.x = x; c.y = y; v.clampClip(c); partDraw(); });
+    var end = function (e) { if (!drag) return; var moved = drag.moved; drag = null; if (!moved) { if (e && e.type === 'pointerup') try { tx.focus(); } catch (x3) { } return; } var c = parts()[i], x = c.x, y = c.y; v.look(function (q) { q.x = x; q.y = y; }); partDraw(); };
     cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
     body.addEventListener('click', function (e) {
       var b = e.target.closest('[data-p]'); if (!b || b.disabled) return; var k = b.dataset.p, c = parts()[i]; if (!c) return;
@@ -488,8 +497,10 @@
   }
   function brollPage() {
     var n = parts().length, r = rid(), sure = false; if (!r) return;
-    var html = '<div class="ld-list"><button type="button" class="ld-row st-row st-red" data-br="del"><span class="ld-row-ico">' + ic('trash') + '</span><span class="ld-row-tx"><b>' + esc(t('delB', {n: n})) + '</b><small>' + esc(t('delBS')) + '</small></span></button></div>';
+    var html = '<div class="ld-list"><button type="button" class="ld-row st-row st-red" data-br="del"><span class="ld-row-ico">' + ic('trash') + '</span><span class="ld-row-tx"><b>' + esc(t('delB', {n: n})) + '</b><small>' + esc(t('delBS')) + '</small></span></button></div><p class="ld-note st-store" hidden></p>';
     P.push('broll', {title: t('thisB'), html: html, render: function (body) {
+      /* only B-rolls use space on the phone (made videos go to the gallery): say how much, beside the one way to free it */
+      try { if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(function (e) { var p0 = body.querySelector('.st-store'); if (!p0 || !e || e.usage == null) return; p0.textContent = t('storeMB', {n: Math.max(1, Math.round(e.usage / 1048576))}); p0.hidden = false; }, function () { }); } catch (er) { }
       body.addEventListener('click', function (e) { var b = e.target.closest('[data-br]'); if (!b) return;
         if (!sure) { sure = true; b.querySelector('b').textContent = t('again'); b.classList.add('is-sure'); return; }
         VM().del(r).then(function () { P.back(); soon(); }); });

@@ -9,13 +9,16 @@ const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-const SP = read('studio/spoken.js'), ACC = read('studio/accounts.js'), AI = read('supabase/functions/studio-ai/index.ts'), IDX = read('studio/index.html'), WR = read('supabase/functions/studio-ai/write.ts');
+const SP = read('studio/spoken.js'), ACC = read('studio/accounts.js'), HM = read('studio/home.js'), LV = read('studio/live.js'), LCS = read('studio/live-core.js'), AI = read('supabase/functions/studio-ai/index.ts'), IDX = read('studio/index.html'), WR = read('supabase/functions/studio-ai/write.ts');
 
 test('Spoken sits next to Inspo and B-rolls and shows the texts over the person\'s own photo', () => {
     /* changed 30 Nov 2026: the Studio profile looks like Instagram / TikTok (highlights row, create sheet, icon tabs) */
     /* changed 1 Dec 2026 (Eman: "We have two menu bars"): no icon tabs; the 🎙 Spoken circle sits next to Clip and ⭐ Inspo and opens it */
     /* changed 9 Dec 2026 (one profile, DECISIONS.md "9 Dec 2026: the Studio is one profile"): Spoken is not a section: Record sits on every part, and the recorded takes show in the same profile */ assert.match(read('studio/video-machine.js'), /StudioSpoken\.record\(acc\(\), \{/);
-    assert.match(ACC, /if \(window\.StudioSpoken\) StudioSpoken\.mount\(D\.getElementById\('spProf'\), a, true\);/);
+    /* changed 10 Dec 2026 (owner message 13: one Studio screen, DECISIONS.md "10 Dec 2026: one Studio screen"): Talking is one of the two modes of the one screen; each
+       card has its round Record, and the takes have their own page, Recordings (home.js) */
+    assert.match(HM, /\[\['broll', 'segA'\], \['talk', 'segB'\]\]/); assert.match(HM, /return W\.StudioSpoken\.record\(a, \{text: tx\.text, notes: ol\.join\('\\n'\)\}\);/);
+    assert.match(HM, /var host = D\.createElement\('div'\); host\.className = 'st-recs'; body\.appendChild\(host\); W\.StudioSpoken\.mount\(host, a, true\);/);
     assert.match(IDX, /<script src="spoken\.js\?v=\d+"><\/script>/);
     assert.match(SP, /var r = W\.indexedDB\.open\('lowi-spoken', 2\)/, 'the photo (and, changed 30 Nov 2026 night, the takes) stay on the phone');
     assert.match(SP, /c\.width = 1080; c\.height = 1920;/, 'the photo is made 9:16');
@@ -23,9 +26,12 @@ test('Spoken sits next to Inspo and B-rolls and shows the texts over the person\
 
 test('the texts are written in the creator\'s style and in the exact shape of the viral examples (inspo + their own viral videos)', () => {
     /* changed 9 Dec 2026 (the text writer, studio-ai/write.ts): the brief goes in its parts as well */
-    assert.match(SP, /S\.ai\(\{action: 'spoken', bio: bio, brief: P\.brief, pocket: P\.pocket, onePov: P\.onePov, taste: P\.taste, say:/); assert.match(SP, /examples: ex, n: n, avoid: avoid\.map\(/);
-    /* changed 1 Dec 2026: through the shared text brain (own viral videos first, then the Inspo / playlist by views) */
-    assert.match(ACC, /function examplesOf\(a, src, max, scrN, txN\) \{[^\n]*learnSet\(a\.myViral \|\| \[\], src \|\| items\(S\.sw\(\)\)/);
+    /* changed 10 Dec 2026 (owner message 13: one Studio screen, DECISIONS.md "10 Dec 2026: one Studio screen"): the Talking texts come from the one writer (live.js,
+       kind "spoken"): About you, the ♥ texts, n texts, the pool with your own best videos first, then Inspo, then the Swipe file by views
+       (talking videos first); an older server gets the spoken call with the same brief */
+    assert.match(HM, /LV\.run\(\{kind: 'spoken', n: talkN\(\), ask: o\.ask, paste: o\.paste, account: a, pool: pool,/);
+    assert.match(LCS, /else p\.n = Math\.max\(1, Math\.min\(12, \+o\.n \|\| 6\)\);/); assert.match(LCS, /var fits = function \(x\) \{ return kind === 'spoken' \? !!\(String\(x\.hook \|\| ''\)\.trim\(\) \|\| String\(x\.transcript \|\| ''\)\.trim\(\)\)/);
+    assert.match(LV, /if \(o\.kind === 'spoken'\) return Object\.assign\(\{action: 'spoken', n: Math\.max\(1, Math\.min\(12, \+o\.n \|\| 6\)\)\}, base\);/);
     /* changed 9 Dec 2026 (the text writer, studio-ai/write.ts): the examples' shape is measured there (shapeOf) and told to the model */
     assert.match(WR, /export function shapeOf\(list: string\[\]\)/);
     assert.match(WR, /the examples have " \+ sh\.min \+ " to " \+ sh\.max \+ " words/);
@@ -75,7 +81,9 @@ test('the pause finder: speech with a pause in the middle becomes two pieces', (
 test('many links at once: the Swipe file fills each one (40 at most) and your own viral videos read up to 30', () => {
     assert.match(IDX, /var many = v\('f_link'\)\.split\(/);
     assert.match(IDX, /<textarea id="f_link"/);
-    assert.match(SP, /\.slice\(0, 30\);\s*\n?\s*if \(!links\.length\) return;/);
+    /* changed 10 Dec 2026 (owner message 13: one Studio screen, DECISIONS.md "10 Dec 2026: one Studio screen"): your own best videos are pasted on About you (up to 10, the spec's number), each read by "words" */
+    assert.match(HM, /\.filter\(function \(u\) \{ return \/\^https:\\\/\\\/\(\[a-z0-9-\]\+\\\.\)\*\(tiktok\\\.com\|instagram\\\.com\)\\\/\/i\.test\(u\); \}\)\.slice\(0, 10\);/);
+    assert.match(HM, /return S\.ai\(\{action: 'words', link: u\}\)/);
 });
 
 test('the camera opens step by step (camera + mic, plain, camera only without sound) and says why when it cannot', () => {
@@ -180,7 +188,9 @@ test('the save never hangs at 99 %: the end of the video closes the last stretch
 test('takes are kept on the phone and finished in the background; save one, or all; For You with Record, New text and Save', () => {
     assert.match(SP, /function bgRun\(\)/);
     assert.match(SP, /if \(k === 'saveall'\) return saveTakes\(TAKES\.filter/);
-    assert.match(SP, /if \(k === 'vgrid' \|\| k === 'vfeed'\)/);
+    /* changed 10 Dec 2026 (owner message 13: one Studio screen, DECISIONS.md "10 Dec 2026: one Studio screen"): Save all sits under the takes on Recordings; ▶ opens the feed */
+    assert.match(SP, /if \(ns > 1\) HOST\.insertAdjacentHTML\('beforeend', '<button type="button" class="ld-btn ld-btn--glass ld-btn--block st-saveall" data-sp="saveall">'/);
+    assert.match(SP, /if \(k === 'tfeed'\) \{ VIEW = 'feed'; return feedOpen\(\+b\.dataset\.i\); \}/);
     assert.match(SP, /function feedOpen\(start\)/);
     assert.match(SP, /data-sf="rec"[\s\S]*data-sf="renew"[\s\S]*data-sf="save"/);
     assert.match(SP, /if \(k === 'renew'\) return newText\(REC\.i,/, 'a new text from the camera');
@@ -188,8 +198,9 @@ test('takes are kept on the phone and finished in the background; save one, or a
 });
 test('B-roll For You: Save on every part', () => {
     const VM = read('studio/video-machine.js');
-    assert.match(VM, /data-vf="save" data-i="' \+ i \+ '"/);
-    assert.match(VM, /if \(k === 'save'\) return saveOne\(i\)/);   /* changed 2 Dec 2026, night: For You and the grid share saveOne() */
+    /* changed 10 Dec 2026 (owner message 13: one Studio screen, DECISIONS.md "10 Dec 2026: one Studio screen"): no B-roll For You; ↓ Save on every Part page, the engine's saveOne() */
+    assert.match(HM, /<button type="button" class="st-pa" data-p="save">/); assert.match(HM, /if \(k === 'save'\) \{ tx\.blur\(\); return v\.saveOne\(i\); \}/);
+    assert.match(VM, /saveOne: function \(i\) \{ return saveOne\(i\); \}/);
 });
 
 /* 30 Nov 2026, late, Emmanuel: "It's lagging when I save ... very, very low quality. And there's no sound ... Find a better solution ... If I
@@ -257,7 +268,9 @@ test('notes: a card you drag by its bar and size by its corner, letters A− / A
 test('the video shows on its tile in the grid: a picture from the take, and a tap plays it in For You where it can be saved', () => {
     assert.match(SP, /function takeThumb\(tk, v\) \{/);
     assert.match(SP, /tk\.thumb = b; takePut\(tk\);/, 'kept with the take after the camera closes');
-    assert.match(SP, /data-sp="' \+ \(tk \? 'tfeed' : 'rec'\) \+ '"/);
+    /* changed 10 Dec 2026 (owner message 13: one Studio screen, DECISIONS.md "10 Dec 2026: one Studio screen"): Recordings shows the tiles with a take; a Talking card with takes has ▶ n, which opens the same feed */
+    assert.match(SP, /data-sp="tfeed" data-i="' \+ q\[1\] \+ '"/); assert.match(HM, /data-h="tfeed" data-i="' \+ i \+ '">▶ ' \+ k \+ '<\/button>'/);
+    assert.match(HM, /if \(k === 'tfeed'\) return W\.StudioSpoken && W\.StudioSpoken\.feed\(a, \+b\.dataset\.i\);/);
     assert.match(SP, /if \(k === 'tfeed'\) \{ VIEW = 'feed'; return feedOpen\(\+b\.dataset\.i\); \}/);
 });
 
@@ -268,18 +281,15 @@ test('dialogs and toasts opened from the camera or For You show above them (1 De
 
 /* 1 Dec 2026, Emmanuel: "just duplicate the one from clips and put it into spoken": the Spoken remote has what the Clip remote has */
 test('the Spoken remote matches the Clip remote: my style (+ new), learn the style from, text language, title on screen, size and place', () => {
-  const VM = read('studio/video-machine.js');
-  for (const k of ['learn', 'inspoDef', 'ttl', 'ttlPh', 'ttlOn', 'ttlOff', 'ttlCol', 'ttlColW', 'newStyle']) {
-    const m = VM.match(new RegExp(k + ": (\\[[^\\]]+\\])")); assert.ok(m, k);
-    assert.ok(SP.includes(k + ': ' + m[1]), 'same words as Clip: ' + k);
-  }
-  assert.match(SP, /data-sp="sppl" data-id=""/, 'Inspo is the default source');
-  assert.match(SP, /if \(k === 'sppl'\) \{ A\.spPl = b\.dataset\.id \|\| ''; save\(\);/);
-  assert.match(SP, /var ex = pickEx\(learnEx\(\)\), bio[^\n]*\n(?:[^\n]*\n){0,14}[^\n]*examples: ex, n: n,/, 'new texts learn from the picked source (changed 2 Dec 2026: through gen(), examples take turns; changed 9 Dec 2026: the brief\'s parts sent too)');
-  assert.match(SP, /data-sp="spttlon"/); assert.match(SP, /data-sp="spttlcol"/); assert.match(SP, /id="spTtl"/);
+  /* changed 10 Dec 2026 (owner message 13: one Studio screen, DECISIONS.md "10 Dec 2026: one Studio screen"): one set of settings for both modes: how you
+     write and the texts' language on About you (no style list, no "learn from"), one line on top of every video (About you, on/off on
+     the Part page) that the filmed videos read too; in the camera the A− / A+ and arrows move the text */
+  assert.doesNotMatch(SP, /data-sp="sppl"|styleDlg|function learnEx/);
+  assert.match(SP, /function TTL\(\) \{ if \(W\.StudioVM && W\.StudioVM\.title\) return W\.StudioVM\.title\(\);/, 'the same line as the B-roll parts');
   assert.match(SP, /if \(P\.ttl && P\.ttl\.text\) drawTtl\(x, P\.ttl, w, h\);/, 'the title is drawn into the saved video');
   assert.match(SP, /if \(ttlOn\(\)\) q\.ttl = /, 'each take keeps the title it was recorded with');
-  assert.match(SP, /data-sp="spmv"/, 'the same arrows move all texts');
+  assert.match(SP, /data-sp="tsize" data-d="-2"/); assert.match(SP, /data-sp="tmove" data-dx="-0\.03"/, 'the same arrows move the text');
+  assert.match(HM, /field\('abTop', t\('lineTop'\), ttl\.text \|\| '', t\('lineTopPh'\), \{max: 120\}\)/); assert.match(HM, /data-ab="lang" data-l="' \+ l \+ '"/);
 });
 
 /* 1 Dec 2026, night, Emmanuel: "when I click on the sidebar, all of a sudden there's a black bar around it ... And then it freezes" */

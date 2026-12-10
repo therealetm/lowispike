@@ -2,16 +2,22 @@
 /* 2 Dec 2026, Eman: "Everything you do on Spoken, I want that also on B-roll ... put the transparent thingy in there and the mechanism.
    Cuz I feel like the B-roll section repeats itself also too often". B-roll's ✨ New texts, ↻, New text in For You and ✨ in the editor
    never bring back a text you have, and show what they really used (Spoken's panel). */
+/* changed 10 Dec 2026 (owner message 13: one Studio screen, see DECISIONS.md "10 Dec 2026: one Studio screen"): video-machine.js is the
+   B-roll engine only; its own writer (nk/mkK/same/known/pickEx, Built from, For You, the editor ✨) is gone. One Write on the one screen:
+   the phone sends the texts now on the parts first and the replaced ones after (studio/live-core.js payloadOf), the server drops
+   near-repeats (supabase/functions/studio-ai/write.ts problems(), read here, never changed), a part keeps its text when nothing good
+   enough came ("kept"), and the Live window shows what was really used. The same promises are pinned where they are kept today. */
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
-const VM = fs.readFileSync(path.join(__dirname, '..', 'studio/video-machine.js'), 'utf8');
-const HTML = fs.readFileSync(path.join(__dirname, '..', 'studio/index.html'), 'utf8');
-
-const a = VM.indexOf('  function nk(s)'), b = VM.indexOf('  function seen(s)');
-const F = new Function(VM.slice(a, b) + '\nreturn {mkK: mkK, same: same};')();
-const dup = (x, y) => F.same(F.mkK(x), F.mkK(y));
+const vm = require('vm');
+const { edgeSource } = require('./lib-edge-source.cjs');
+const R = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+const LC = require('../studio/live-core.js');
+const VM = R('studio/video-machine.js'), HOME = R('studio/home.js'), HTML = R('studio/index.html');
+const S = {}; vm.runInNewContext(edgeSource('supabase/functions/studio-ai/write.ts') + '\nOUT.problems=problems;', { OUT: S, Set });
+const dup = (x, y) => S.problems(y, { have: [x] }).includes('repeat');
 
 test('the same text, or nearly the same, is caught', () => {
   assert.ok(dup('I stopped eating sugar and my cravings disappeared.', 'I stopped eating sugar and my cravings disappeared'));
@@ -21,43 +27,44 @@ test('the same text, or nearly the same, is caught', () => {
   assert.ok(dup('POV: you stopped eating sugar', 'pov you stopped eating sugar!'), 'a short hook copied is still a copy');
 });
 
-test('short hooks with the same pattern are not repeats', () => {
-  assert.ok(!dup('POV: you stopped eating sugar', 'POV: you stopped eating bread'));
+test('short hooks with the same pattern are not repeats, and both stay in the list the phone sends', () => {
   assert.ok(!dup('POV: your friends order pizza', 'POV: your mom cooks rice'));
   assert.ok(!dup('Me after one salad:', 'Me after one week of walking:'));
-  assert.ok(!dup('', 'anything'));
+  const p = LC.payloadOf({ kind: 'broll', avoid: ['POV: you stopped eating sugar', 'POV: you stopped eating bread', 'pov you stopped eating sugar!', ''] });
+  assert.deepStrictEqual(p.avoid, ['POV: you stopped eating sugar', 'POV: you stopped eating bread'], 'only true doubles fold, empty ones drop');
 });
 
 test('everything you have is checked, and nothing old is put back', () => {
-  assert.match(VM, /function known\(\) \{[^\n]*\n[^\n]*\(a\.liked \|\| \[\]\)[^\n]*\(a\.wins \|\| \[\]\)[^\n]*\n[^\n]*st\.sess\.clips[^\n]*st\.cuts[^\n]*\n[^\n]*st\.used[^\n]*a\.vmSeen/);
-  assert.match(VM, /a\.vmSeen = a\.vmSeen\.slice\(0, 400\)/);
-  assert.match(VM, /if \(c\.text\) seen\(c\.text\); c\.text = x;/, 'a replaced text is remembered');
-  assert.match(VM, /if \(!c \|\| !x\) return;/, 'a part with no new text keeps its own');
-  /* changed 9 Dec 2026 (one profile, DECISIONS.md "9 Dec 2026: the Studio is one profile"): twelve texts a call, so a long B-roll needs more calls; still bounded */ assert.match(VM, /if \(need\.length && calls < Math\.ceil\(clips\.length \/ 12\) \+ 1\) \{ refresh\(\); return round\(\); \}/, 'bounded, not endless');
-  assert.match(VM, /xn = Math\.max\(0, Math\.min\(3, 12 - req\.length\)\)/, 'a few extra');
-  assert.match(VM, /if \(k === 'aione'\) \{[^\n]*return write\(\[c1\]/, 'the editor ✨ goes the same way');
-  for (const k of ['stRead', 'stSkip', 'stWrite', 'stAgain', 'stTaste', 'built', 'srcEx', 'srcMade', 'srcDrop', 'srcTaste', 'srcNot', 'fewNew', 'noNew']) {
-    assert.ok(new RegExp('\\b' + k + ": \\[('[^']*'), ('[^']*'), ('[^']*')\\]").test(VM), k + ' in English, German and Spanish');
-  }
+  const p = LC.payloadOf({ kind: 'broll', targets: [{ id: 'r1:0', sec: 7, text: 'the text on part one' }, { id: 'r1:1', sec: 7, text: '' }],
+    avoid: ['a text replaced last week', 'THE TEXT ON PART ONE'], account: { liked: ['a liked one'], wins: ['a saved one'] } });
+  assert.deepStrictEqual(p.avoid, ['the text on part one', 'a text replaced last week'], 'the texts on the parts first, then the replaced ones');
+  assert.deepStrictEqual(p.liked, ['a liked one']); assert.doesNotMatch(JSON.stringify(p), /a saved one/);
+  assert.match(VM, /var old = String\(c\.text \|\| ''\)\.trim\(\); if \(old && old !== text\.trim\(\)\) seen\(old\);/, 'a replaced text is remembered');
+  assert.match(VM, /old\.forEach\(function \(x\) \{ if \(x\) seen\(x\); \}\);/, 'a re-cut clears the texts and remembers them');
+  assert.match(HOME, /avoid: avoidOf\(a\), lang: a\.lang, rollId: QUEUE\.rid/);
+  assert.match(HOME, /if \(!m\) return; var i = \+m\[2\];/, 'a text lands only on the part it was written for');
+  let s = LC.liveReduce(LC.blank(), { type: 'step', data: { id: 'kept', state: 'warn', p: { parts: ['r1:1', 'r1:2'] }, say: '' } }, 'en');
+  assert.match(s.steps[0].title, /^2 parts kept their text/, 'a part with no good new text keeps its own');
+  for (const k of ['kept', 'fix', 'fixOk']) assert.strictEqual((LC.STEPS[k] || []).length, 3, k + ' in English, German and Spanish');
+  for (const k of ['doneRow', 'doneStop']) assert.strictEqual((LC.WORDS[k] || []).length, 3, k + ' in English, German and Spanish');
 });
 
-test('Built from sits under the buttons, in Spoken\'s look', () => {
-  /* changed 9 Dec 2026 (one profile, DECISIONS.md "9 Dec 2026: the Studio is one profile"): Built from shows while texts are written and lives in ☰ > Texts and style otherwise */ assert.match(VM, /\(GEN && GEN\.live \? srcHTML\(\) : ''\) \+/); assert.match(VM, /\(GEN && GEN\.live \? '' : srcHTML\(\)\) \+/);
-  assert.match(VM, /<details class="sp-src vm-src"/);
-  assert.match(VM, /a\.vmLast = Object\.assign\(\{\}, GEN\)/);
-  /* changed 10 Dec 2026 (the chat is the interface): v=24, so phones load the Clip screen that takes its place under the chat;
-     v=25 the same day (a new person's first screen: the three steps and the chat's "＋ Add B-roll") */
-  /* changed 9 Dec 2026 (companion camera): v=27, the Camera button on the profile */
-  /* changed 9 Dec 2026 (one text writer): v=28, phones load the new payload (brief, taste, say, paste) */
-  assert.match(HTML, /<script src="video-machine\.js\?v=28"><\/script>/);
+test('the Live window sits on the one screen and shows what was really used', () => {
+  let s = LC.blank();
+  s = LC.liveReduce(s, { type: 'step', data: { id: 'read', state: 'ok', p: { n: 14 } } }, 'en');
+  s = LC.liveReduce(s, { type: 'example', data: { i: 2, id: 'V2', who: '@creator_b', views: 870000, pattern: 'confession', beats: ['hook', 'setup', 'payoff'] } }, 'en');
+  s = LC.liveReduce(s, { type: 'text', data: { target: 'r1:0', slot: 1, text: 'new words', donor: { id: 'V2' }, pattern: 'confession', point: 'p' } }, 'en');
+  assert.strictEqual(s.ready, 1); assert.strictEqual(s.tiles['r1:0'].why.pattern, 'confession', '"Why this text" knows the example it followed');
+  assert.match(s.steps[0].kids[0].text, /^#2 @creator_b · 870K/);
+  assert.match(HTML, /<script src="video-machine\.js\?v=29"><\/script>\s*<script src="live-core\.js\?v=1"><\/script>\s*<script src="live\.js\?v=1"><\/script>/);
 });
 
-test('examples take turns when the source has more than 20', () => {
-  const s = VM.slice(VM.indexOf('  function ownN()'), VM.indexOf('  function srcName()'));
-  const A = {myViral: [], vmRot: 0};
-  const f = new Function('acc', s + '\nreturn pickEx;')(() => A);
-  const pool = Array.from({length: 50}, (_, i) => i);
-  const one = f(pool), two = f(pool);
-  assert.strictEqual(one.length, 20); assert.deepStrictEqual(one.slice(0, 2), [0, 1]); assert.deepStrictEqual(two.slice(0, 2), [20, 21]);
-  assert.deepStrictEqual(f(pool.slice(0, 12)), pool.slice(0, 12));
+test('examples: the B-roll pool puts videos with text on screen first, by real views, at most 60', () => {
+  const swipe = Array.from({ length: 50 }, (_, i) => ({ id: 's' + i, onscreen: 'screen text ' + i, views: i }))
+    .concat(Array.from({ length: 30 }, (_, i) => ({ id: 't' + i, hook: 'only said ' + i, views: 1000 + i })));
+  const pool = LC.poolOf({}, swipe, 'broll');
+  assert.strictEqual(pool.length, 60);
+  assert.deepStrictEqual(pool.slice(0, 2).map((e) => e.id), ['s49', 's48'], 'the matching format first');
+  assert.ok(pool.slice(0, 50).every((e) => e.fmt === 'text')); assert.strictEqual(pool[50].id, 't29');
+  assert.strictEqual(LC.payloadOf({ kind: 'broll', pool: pool.concat(pool) }).pool.length, 60);
 });

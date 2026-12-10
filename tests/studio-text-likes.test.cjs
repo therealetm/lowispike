@@ -67,7 +67,7 @@ test('the tiles and the Talking cards show the heart, the list is the Your texts
   assert.match(HOME, /W\.StudioAcc\.likeBtn\('data-h', 'data-i="' \+ i \+ '"', txt\)/); assert.match(HOME, /W\.StudioAcc\.likeBtn\('data-h', 'data-t="' \+ i \+ '"', x\.text\)/);
   assert.match(HOME, /W\.StudioAcc\.like\(x\.text, b\.dataset\.t != null \? 'spoken' : 'clip'\)/);
   assert.match(HOME, /row\('texts', 'texts', t\('rTexts'\)/); assert.doesNotMatch(ACC, /\['mlib', '♥'/);
-  assert.match(SP, /W\.StudioAcc\.like\(lx\.text, 'spoken', lx\.pk\)/);
+  assert.match(SP, /var on1 = W\.StudioAcc\.like\(x\.text, 'spoken', x\.pk\);/, 'the ♡ in the takes feed');   /* the Talking cards' ♥ is home.js's data-h="like" */
   assert.match(IDX, /accounts\.js\?v=18/); assert.match(read('studio/st.css'), /\.st-heart\{/);
   assert.match(ACC, /from\('studio_text_likes'\)\.upsert\(\{user_id: UID, kind: kind, src: [^}]*text: k\}, \{onConflict: 'user_id,kind,text_hash', ignoreDuplicates: true\}\)/);
   assert.ok(!/url|thumb|video|image/i.test((ACC.match(/upsert\(\{user_id: UID, kind[^}]*\}/) || [''])[0]), 'no media in the row');

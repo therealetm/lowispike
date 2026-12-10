@@ -23,6 +23,8 @@
     goW1: ['Write 1 text', '1 Text schreiben', 'Escribir 1 texto'], goR1: ['Remix into 1 text', 'In 1 Text umschreiben', 'Convertir en 1 texto'], goS1: ['Write 1 text to say', '1 Text zum Sprechen schreiben', 'Escribir 1 texto para decir'],
     start1: ['Writing 1 text for {handle}', 'Schreibe 1 Text für {handle}', 'Escribiendo 1 texto para {handle}'], plan1: ['Plan: 1 text · {mix}', 'Plan: 1 Text · {mix}', 'Plan: 1 texto · {mix}'],
     write1: ['Writing 1 draft', 'Schreibe 1 Entwurf', 'Escribiendo 1 borrador'], writeOk1: ['Wrote 1 draft', '1 Entwurf geschrieben', '1 borrador escrito'],
+    study1: ['Studying 1 new one (only the first time)', 'Lerne 1 neues kennen (nur beim ersten Mal)', 'Estudiando 1 nuevo (solo la primera vez)'], studyOk1: ['Studied 1 new one', '1 neues kennengelernt', '1 nuevo estudiado'],
+    read1: ['Reading 1 viral video', 'Lese 1 virales Video', 'Leyendo 1 vídeo viral'], kept1: ['1 part kept its text: nothing good enough', '1 Teil behält seinen Text: nichts war gut genug', '1 parte mantiene su texto: nada fue lo bastante bueno'],
     runOf: ['Run {i} of {k}', 'Lauf {i} von {k}', 'Ronda {i} de {k}'],
     oldSrv: ['Live details need the newest server', 'Live-Details brauchen den neuesten Server', 'Los detalles en vivo necesitan el servidor más nuevo'],
     lost: ['Connection lost. Getting your texts…', 'Verbindung weg. Hole deine Texte…', 'Se perdió la conexión. Recuperando tus textos…'],
@@ -44,10 +46,12 @@
     start: ['Writing {n} texts for {handle}', 'Schreibe {n} Texte für {handle}', 'Escribiendo {n} textos para {handle}'],
     read: ['Reading {n} viral videos', 'Lese {n} virale Videos', 'Leyendo {n} vídeos virales'],
     study: ['Studying {n} new ones (only the first time)', 'Lerne {n} neue kennen (nur beim ersten Mal)', 'Estudiando {n} nuevos (solo la primera vez)'],
+    studyOk: ['Studied {n} new ones', '{n} neue kennengelernt', '{n} nuevos estudiados'],
     you: ['Your niche: {niche}', 'Deine Nische: {niche}', 'Tu nicho: {niche}'],
     thin: ['Guessed from your bio. Tell it more in About you.', 'Aus deiner Bio geraten. Erzähl mehr unter Über dich.', 'Deducido de tu bio. Cuéntale más en Sobre ti.'],
     wish: ['Your wish: {wish}', 'Dein Wunsch: {wish}', 'Tu deseo: {wish}'],
     only: ['Learning only from {who} ({n} videos)', 'Lerne nur von {who} ({n} Videos)', 'Aprendo solo de {who} ({n} vídeos)'],
+    onlyWarn: ['Too few videos from {who} ({n}): learning from all', 'Zu wenige Videos von {who} ({n}): lerne von allen', 'Muy pocos vídeos de {who} ({n}): aprendo de todos'],
     know: ['Knowledge: {n} passages about {topic}', 'Wissen: {n} Stellen zu {topic}', 'Conocimiento: {n} pasajes sobre {topic}'],
     plan: ['Plan: {n} texts · {mix}', 'Plan: {n} Texte · {mix}', 'Plan: {n} textos · {mix}'],
     short: ['Your parts are {s} s, so only short structures fit. 7 or 10 s gives longer texts room.', 'Deine Teile sind {s} s lang, da passen nur kurze Strukturen. Mit 7 oder 10 s haben längere Texte Platz.', 'Tus partes duran {s} s, así que solo caben estructuras cortas. Con 7 o 10 s caben textos más largos.'],
@@ -96,10 +100,11 @@
   function stepText(id, p, lang, say, state) {
     p = Object.assign({}, p || {}); var i = LI(lang);
     if (id === 'plan') p.mix = mixText(p.mix, lang);
-    if (id === 'kept') p.k = (p.parts || []).length;
+    if (id === 'kept') { p.k = (p.parts || []).length; p.n = p.k; }
     if (id === 'start' && !p.handle) p.handle = '';
     var key = id;
-    if ((id === 'write' || id === 'check' || id === 'fix') && state && state !== 'run') key = id + 'Ok';
+    if ((id === 'write' || id === 'check' || id === 'fix' || id === 'study') && state && state !== 'run') key = id + 'Ok';
+    if (id === 'only' && state === 'warn') key = 'onlyWarn';   /* "like @x" with fewer than 3 of its videos: the server learns from all (integration, 10 Dec 2026) */
     var r = STEPS[key]; if (!r) return String(say || id || '');
     if (+p.n === 1 && WORDS[key + '1']) r = WORDS[key + '1'];   /* "Plan: 1 text", not "1 texts" (walk, 10 Dec 2026) */
     var s = fill(r[i], p).replace(/\s+·\s*$/, '').replace(/ für $| for $| para $/, '').trim();
@@ -126,6 +131,16 @@
     return out;
   }
   var TYPES = ['start', 'step', 'example', 'plan', 'thought', 'draft', 'verdict', 'repair', 'text', 'done', 'error'];
+  /* one stored event as the stream gives it, {type, data}. The server keeps its events flat, {type, seq, t, ...payload}: in the JSON
+     answer (stream:false), the 200 replay of a finished run id and the "run" answer (DATA_CONTRACTS "Studio text engine", as
+     implemented). The phone's own store keeps {type, data}. Both come in here; anything else is null (integration, 10 Dec 2026). */
+  function evOf(e) {
+    if (!e || typeof e !== 'object') return null;
+    if (e.type && e.data && typeof e.data === 'object' && !Array.isArray(e.data)) return {type: String(e.type), data: e.data};
+    var type = e.type || e.event; if (!type) return null;
+    var d = {}; for (var k in e) if (Object.prototype.hasOwnProperty.call(e, k) && k !== 'type' && k !== 'event') d[k] = e[k];
+    return {type: String(type), data: d};
+  }
   function blank() { return {run: '', state: 'idle', t0: 0, t: 0, kind: '', n: 0, lang: 'en', steps: [], tiles: {}, final: null, ready: 0, error: '', note: '', fixing: {}, last: '', ex: {}}; }
   function step(vm, id) { for (var i = 0; i < vm.steps.length; i++) if (vm.steps[i].id === id) return vm.steps[i]; var s = {id: id, state: 'run', title: '', detail: '', kids: [], thoughts: []}; vm.steps.push(s); return s; }
   function cut(s, n) { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
@@ -182,6 +197,8 @@
         vm.final = d; vm.state = vm.error ? vm.state : (d.kept && d.kept.length) || vm.unchecked ? 'warn' : 'ok';
         (d.texts || []).forEach(function (x) { liveReduce(vm, {type: 'text', data: x}, lang); });
         vm.ready = Object.keys(vm.tiles).length;
+        /* a run whose worker died still hands back what it made (error "timeout", then done with texts): that is a warning, not a failure */
+        if (vm.state === 'fail' && vm.ready) vm.state = 'warn';
         break;
       }
       case 'error': vm.error = d.error || 'ai_failed'; vm.state = d.error === 'stopped' ? 'warn' : 'fail'; var es = step(vm, 'error'); es.state = d.error === 'stopped' ? 'warn' : 'fail'; es.title = errorText(vm.error, lang); break;
@@ -193,7 +210,7 @@
   function doneRow(vm, lang, add) {
     add = add || {};
     var f = vm.final || {}, n = Object.keys(vm.tiles || {}).length + (add.n || 0), ms = (f.ms || vm.t || 0) + (add.ms || 0), s = ms > 0 ? Math.max(1, Math.round(ms / 1000)) : 0;
-    if (vm.state === 'fail') return '✕ ' + errorText(vm.error, lang);
+    if (vm.state === 'fail' && !n) return '✕ ' + errorText(vm.error, lang);
     if (vm.error === 'stopped') return '! ' + w('doneStop', lang, {n: n, s: s});
     return (vm.state === 'ok' ? '✓ ' : '! ') + w('doneRow', lang, {n: n, r: (f.rewritten || 0) + (add.r || 0), s: s});
   }
@@ -233,7 +250,10 @@
   }
   function nk(s) { return String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); }
   function exOf(x, extra) {
-    var e = {id: trim(x.id || '', 80), who: trim(x.creator || x.who || '', 80), views: +x.views || 0, pl: (x.pl || []).slice(0, 5).map(function (p) { return trim(p, 60); }),
+    /* who = the @handle when the creator line has one ("Name @handle" from Fill): the server's "like @handle" matches who on its
+       own, so the whole line never matched (integration, 10 Dec 2026) */
+    var cr = String(x.creator || x.who || ''), hm = cr.match(/@[A-Za-z0-9._]{2,30}/);
+    var e = {id: trim(x.id || '', 80), who: trim(hm ? hm[0].replace(/[.]+$/, '') : cr, 80), views: +x.views || 0, pl: (x.pl || []).slice(0, 5).map(function (p) { return trim(p, 60); }),
       fmt: String(x.onscreen || x.screen || '').trim() ? 'text' : 'talk', screen: trim(x.onscreen || x.screen || '', 600), hook: trim(x.hook || '', 300), transcript: trim(x.transcript || '', 800),
       strategy: (Array.isArray(x.strategy) ? x.strategy : []).slice(0, 6).map(function (s) { return trim(s, 160); }), why: trim(x.why || '', 300)};
     if (extra) for (var k in extra) e[k] = extra[k];
@@ -284,7 +304,7 @@
     return ev;
   }
   var api = {WORDS: WORDS, STEPS: STEPS, REASONS: REASONS, PATTERNS: PATTERNS, BEATS: BEATS, ERRORS: ERRORS, w: w, fill: fill, sseFeed: sseFeed, liveReduce: liveReduce, blank: blank, stepText: stepText, reasonText: reasonText,
-    exOf: exOf, answerHTML: answerHTML, patternText: patternText, beatText: beatText, errorText: errorText, doneRow: doneRow, intentOf: intentOf, goLabel: goLabel, poolOf: poolOf, payloadOf: payloadOf, cutSig: cutSig, uuid: uuid, fmtViews: fmtViews, synthetic: synthetic, nk: nk, wordsOf: wordsOf, LI: LI};
+    TYPES: TYPES, exOf: exOf, evOf: evOf, answerHTML: answerHTML, patternText: patternText, beatText: beatText, errorText: errorText, doneRow: doneRow, intentOf: intentOf, goLabel: goLabel, poolOf: poolOf, payloadOf: payloadOf, cutSig: cutSig, uuid: uuid, fmtViews: fmtViews, synthetic: synthetic, nk: nk, wordsOf: wordsOf, LI: LI};
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (root) root.StudioLiveCore = api;
 })(typeof window === 'object' ? window : null);

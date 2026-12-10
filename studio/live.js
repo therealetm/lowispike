@@ -127,6 +127,8 @@
     if (status === 409 || e === 'running') return recover(true);
     if (status === 401 || status === 403) { if (e !== 'origin' && HOOK.gate) HOOK.gate(); R.ended = true; clearInterval(TICK); VM = null; paint(); emit('done', {id: R.id, state: 'gate'}); return; }
     if (status === 429 && e === 'limit') { feed({type: 'error', data: {error: 'limit'}}); R.errored = true; finish(); emit('limit'); return; }
+    /* JSON mode with nothing made (429 busy, 502 ai_failed, 504 timeout) still carries the run's events, ending in error and done */
+    if (j && Array.isArray(j.events) && j.events.length && (e === 'busy' || e === 'ai_failed' || e === 'timeout')) return replay(j, R);
     fail(e === 'not_configured' ? 'not_configured' : e === 'bad_request' ? 'bad_request' : e === 'busy' ? 'busy' : e === 'timeout' ? 'timeout' : 'ai_failed');
   }
   function read(r, my) {
@@ -146,14 +148,14 @@
   function ended(my) { if (my !== R || my.ended) return; if (my.started) recover(); else fail('ai_failed'); }
   /* JSON mode or a finished run with the same id: the same events, 50 ms apart */
   function replay(j, my) {
-    var ev = (j && (j.events || (j.run && j.run.events))) || [];
-    if (!ev.length && j && j.done) ev = [{type: 'done', data: j.done}];
+    var ev = ((j && (j.events || (j.run && j.run.events))) || []).map(C.evOf).filter(Boolean);   /* the server's events are flat: {type, seq, t, ...} */
+    if (!ev.some(function (e) { return e.type === 'done'; }) && j && j.done) ev.push({type: 'done', data: j.done});
     if (!ev.length) { if (j && Array.isArray(j.texts)) return legacyAnswer(j); return fail('ai_failed'); }
     var i = 0;
     (function next() {
       if (my !== R || my.ended) return;
       if (i >= ev.length) { if (!my.ended) finish(); return; }
-      var e = ev[i++]; feed(e.type ? e : {type: e.event || 'message', data: e.data || e});
+      feed(ev[i++]);
       setTimeout(next, 50);
     })();
   }
@@ -166,11 +168,13 @@
     var until = Date.now() + 90000;
     (function poll() {
       if (my !== R || my.ended) return;
-      post({action: 'run', id: my.id}).then(function (r) { return json(r).then(function (j) { return {ok: r.ok, j: j}; }); }).then(function (x) {
+      post({action: 'run', id: my.id}).then(function (r) { return json(r).then(function (j) { return {ok: r.ok, status: r.status, j: j}; }); }).then(function (x) {
         if (my !== R || my.ended) return;
+        /* the server does not know this run (404), is an old one (400) or the session is gone (401/403): asking again does not help */
+        if (!x.ok && [400, 401, 403, 404].indexOf(x.status) >= 0) return fail('timeout');
         var rn = x.j && x.j.run;
         if (rn && rn.status && rn.status !== 'run') {
-          (rn.events || []).forEach(function (e) { if (!e.data || !e.data.seq || e.data.seq > my.lastSeq) feed(e); });
+          (rn.events || []).map(C.evOf).filter(Boolean).forEach(function (e) { if (!e.data.seq || e.data.seq > my.lastSeq) feed(e); });
           if (!my.ended && rn.done) feed({type: 'done', data: rn.done});
           if (!my.ended) finish();
           return;

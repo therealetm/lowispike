@@ -250,3 +250,55 @@ Slice 1 (Studio > Profile > Camera, her on your shoulder, record and save), slic
 - **Files in scope:** `supabase/functions/studio-ai/{index,write,legacy}.ts`, `supabase/functions/knowledge/index.ts`, `studio/accounts.js`, `studio/video-machine.js`, `studio/spoken.js`, `tests/studio-write.test.cjs`.
 - **Acceptance:** tests pass; the deploy's self-tests show the new texts without dashes or slashes and Misty answering a general question without refusing.
 - **Later:** delete `legacy.ts` and the before/after part of the self-test once the comparison is no longer wanted.
+
+## LS-STUDIO-ENGINE — The Studio's text engine: a Writer and an Editor, built on viral structure (10 Dec 2026)
+
+- **Status:** server deployed 10 Dec 2026, tx-deploy run 48460319780 green (studio-ai v22, the engine SQL applied and checked yes/no). Self-test v2 on the made-up creator: B-roll 7 of 9 made, 4 of 4 planted bad texts caught, 3 of 3 good ones passed, 0 off-niche, 0 medical, 0 over the word limit; paste 3 of 3; spoken 3 of 3. Not done until the files are on main (the integrator merges branch `studio-engine` with the UI).
+- **Owner step (quality):** the Gemini key answers `gemini-3.5-flash` with 429 "You exceeded your current quota, please check your plan and billing details", and `gemini-3-flash` / `gemini-2.5-flash` with 404, so most live texts were written and judged by `gemini-3.5-flash-lite` (the Live window says "Busy: using the lighter model"). Billing or a higher quota for `gemini-3.5-flash` on that key gives the Writer and the Editor the strong model; `GEMINI_WRITE_MODEL` / `GEMINI_JUDGE_MODEL` can name other models without a code change.
+- **User-visible outcome:** Write studies the hook, setup, turn and punchline of the swipe file's viral videos, writes two drafts per part in the creator's niche and voice, and a second model (the Editor) checks every draft for sense, punchline, completeness, niche, voice, freshness and safety; failures are rewritten once or dropped. Only passing texts replace the text on the chosen B-roll; the Live window shows every step, the Writer's thinking, every draft and every verdict.
+- **Files in scope:** `supabase/functions/studio-ai/{engine,run}.ts` (new), `index.ts` and `legacy.ts` (additions), `supabase/tx/studio_engine{,_pre,_check}_20261210.sql`, `tools/sqltest/studio_engine.mjs`, `tools/studio-engine-eval.cjs`, `tests/studio-engine.test.cjs`, `tests/studio-engine-stream.test.cjs`, `tests/fixtures/studio-engine-sample.sse`; on `tx-deploy`: `tx-sql.txt`, `tx-functions.txt`, `tx-after.sh`.
+- **Contract:** DATA_CONTRACTS.md "Studio text engine".
+- **Acceptance (done when):** the tx-deploy run is green; self-test v2 catches at least 3 of the 4 planted bad texts, passes at least 2 of the 3 good ones, makes at least 6 of 9 texts, and no final is off-niche, medical or over its word limit; `node --test tests/*.test.cjs` passes above 5821; the files are on main.
+
+## LS-STUDIO-ONE-SCREEN — The Studio is one screen; the AI works in the open (10 Dec 2026)
+
+- **Status:** in progress (BUILDER-UI)
+- **Scope:** the one Studio screen of the 10 Dec 2026 design: the dock field as the only AI input, the Live window, Write replacing the texts on the chosen B-roll (♥ and Save are the only ways to keep a text), every page a full page with the round Back, the old surfaces deleted.
+- **Acceptance (done when):** the browser walk at 390×844 and 320×568 is complete (open, every tap, back out, screenshots) and it is released.
+
+## LS-CAM-AWAKE — The camera companion never falls asleep (10 Dec 2026)
+
+- **Status:** in progress (BUILDER-UI)
+- **Scope:** the companion in the Studio camera stays awake while the camera is open (design part D).
+- **Acceptance (done when):** the simulation test passes and it is released. Still open after that: a check on a real iPhone.
+
+## LS-STUDIO-CAPTIONS-RETIRE — Route the old captions and spoken through the engine (10 Dec 2026)
+
+- **Status:** proposed (not before 7 days after both the engine and the one screen are live)
+- **Scope:** `studio-ai` `captions` and `spoken` (the old writer in write.ts, kept for installed old app versions) answer through the engine once no old client calls them; the old `selftest` (no `v`) goes with them.
+- **Acceptance:** their tests are rewritten to the engine, never deleted (the test count only goes up); old clients that still call them get texts.
+
+## LS-STUDIO-TIKTOK-LOGIN — A creator's own TikTok videos and views (10 Dec 2026)
+
+- **Status:** blocked (owner steps first)
+- **Scope:** TikTok's Display API (Login Kit, `video.list`) so a creator links their TikTok account and the engine learns from their own best videos with real views (the pool's `own:true`).
+- **Owner steps:** a TikTok developer app, its review, and a client secret stored as an edge function secret (never in the repo).
+- **Acceptance:** a linked account's own videos appear in the pool with views; unlinking removes them; no token is stored on the phone.
+
+## LS-STUDIO-SHORTS-SWIPE — YouTube Shorts into the swipe file (10 Dec 2026)
+
+- **Status:** proposed
+- **Scope:** let the YouTube channel import (`tx`) send Shorts to the swipe file, followed by a `study` step so their structure is learned.
+- **Acceptance:** an imported Short shows in the swipe file with its transcript and, after the owner's "Study the rest", its structure.
+
+## LS-STUDIO-RUNS-ADMIN — The owner's "Last runs" list (10 Dec 2026)
+
+- **Status:** proposed
+- **Scope:** an owner-only list of the last engine runs from `public.studio_runs`: counts, timings, models and the Editor's reason codes for everyone; the texts only for the owner's own runs. Needs an owner-only read path (edge action or a security definer function), not a wider policy.
+- **Acceptance:** the owner sees why runs failed (reason code counts) without seeing members' texts.
+
+## LS-TUTORIAL-STUDIO — The tutorial's Studio step after the one screen (10 Dec 2026)
+
+- **Status:** blocked (tutorial updates are paused)
+- **Scope:** when tutorials resume, the `studio` step in `tutorial-steps.js` must say "type in the field, tap Write" instead of the chat, in EN/DE/ES, with new voice clips and a `VERSION` bump.
+- **Acceptance:** `tests/tutorial-steps.test.cjs` and `tests/onboarding-current.test.cjs` pass with the new text.

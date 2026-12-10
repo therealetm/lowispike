@@ -257,6 +257,307 @@ Written by lowi-ai `fyfill` (service role) the first time anyone taps ✨ Words 
 - 9 Dec 2026 (one writer): `studio-ai` `captions` and `spoken` read `brief` (the creator, at most 6000 characters), `pocket`, `onePov`, `taste` (liked texts, at most 12), `avoid` (at most 40, one line each), `say` (today's ask), `paste` (a text to remix) and `examples`; an older phone's `bio` still works (its batch rules are removed). `mode`/`like` are ignored. Answer `{texts, model}`. `selftest` (header `x-tick` = `tx_cfg.tick`, else 403) compares the old and new writer on synthetic data. `knowledge` answers carry `model`; its selftest adds `general` (numbers only).
 - Edge function `studio-ai`: `captions`, `spoken`, `transcribe`, `edit`, `words` answer 401 `sign_in` when signed out and 403 `members_only` when signed in without membership (the page then opens the member sheet); `translate` and `profile` are counted by IP for everyone; `fill` is the owner's.
 
+## Studio text engine: `studio-ai` write, run, stop, study (10 Dec 2026)
+
+The contract between the Studio on the phone (`studio/live-core.js`, `studio/live.js`) and the edge function `studio-ai` (`supabase/functions/studio-ai/index.ts` routes, `engine.ts` pure, `run.ts` I/O). Sections 1 to 9 below are the agreed contract, copied verbatim from the 10 Dec 2026 design (§3.1 to §3.9 are "Engine 1" to "Engine 9" here; other section numbers point into that design: §4.x is the engine, described in ARCHITECTURE.md, §5.x the screen, in SCREEN_MAP.md). "As implemented" after them lists what the server does on top, and the two tables follow.
+
+### Engine 1 `write`: request
+
+```
+POST {SBURL}/functions/v1/studio-ai
+Headers: Content-Type: application/json · apikey: PUBKEY · Authorization: Bearer <session token> · Accept: text/event-stream
+{
+  "action": "write", "v": 1,
+  "stream": true,                         // false = one JSON answer (§3.7)
+  "run": "<uuid v4 made on the phone>",   // idempotency + recovery
+  "kind": "broll" | "spoken",
+  "lang": "en" | "de" | "es",             // language of the texts (account "Texts in"; a wish like "in German" overrides it on the server)
+  "ui": "en" | "de" | "es",               // language of the Editor's reasons
+  "targets": [ { "id": "r7:0", "sec": 10, "text": "current text or ''" } ],   // broll: parts of the shown B-roll in order, 1..12
+  "n": 6,                                 // spoken only: 1..12 texts to say
+  "account": { "id": "a1", "name": "≤80", "handle": "@≤60", "bio": "≤400", "about": "≤4000 (About you text)",
+               "angles": ["≤20 × ≤80 (old pocket names)"], "followers": 0 },
+  "liked": ["≤20 ♥ texts, ≤300 chars each"],      // taste: likes only, never saves
+  "avoid": ["≤60 × ≤300: texts now on the targets + the last 40 replaced (vmSeen)"],   // code checks only, never in a prompt
+  "ask": "optional wish, ≤500",
+  "paste": "optional viral text to remix, ≤1200",
+  "pool": [ Ex, … ≤60 ]
+}
+Ex = { "id": "V…", "who": "@creator", "views": 2100000, "pl": ["playlist names ≤5"], "fmt": "text" | "talk",
+       "screen": "on-screen text ≤600", "hook": "≤300", "transcript": "≤800", "strategy": ["≤6 × ≤160"], "why": "≤300",
+       "own": true?, "inspo": true? }
+```
+
+**How the phone builds `pool`** (de-duplicated by id, then by normalised text; capped at 60):
+1. The account's own best videos (`a.myViral`, last 10, `own:true`).
+2. Its Inspo pins (`inspo:true`).
+3. Swipe items whose format matches the kind (broll: `fmt:"text"`, which means `onscreen` is not empty; spoken: hook or transcript), sorted by real views (views 0 last).
+4. The rest of the swipe file, by views.
+
+Trim every field to its cap before sending. The server trims again.
+
+### Engine 2 Blueprint key: the same function on both server paths
+
+- `engKey(ex) = "bp1:" + sha256hex(nk(screen) + "\n" + nk(hook) + "\n" + nk(transcript.slice(0, 800)))`.
+- `nk` = lowercase, NFKD, accents stripped, every run of non-letters/digits turned into one space, trimmed (the same as write.ts `nk`).
+- It is computed on the server **after** trimming to the §3.1 caps.
+- `fill` does NOT make blueprints: at fill time the server has no on-screen text yet, so the key would differ. After Fill and Words have saved an item, the phone calls `study` (§3.6) with the full Ex.
+
+### Engine 3 Answers before the stream (plain JSON, with an HTTP status)
+
+| Status | Body | Phone does |
+|---|---|---|
+| 401 | `{error:"sign_in"}` | opens the Members page |
+| 403 | `{error:"members_only"}` or `{error:"origin"}` | opens the Members page / shows the error line |
+| 400 | `{error:"bad_action"}` (old server) | falls back to `captions`/`spoken` (§3.8) |
+| 400 | `{error:"bad_request"}` | Live: fail line |
+| 409 | `{error:"running"}` (same run id is still running) | calls `run` (§3.6) and follows it |
+| 429 | `{error:"limit"}` | dock: "More texts tomorrow" |
+| 503 | `{error:"not_configured"}` | Live: fail line |
+| 200 | `{ok:true, run, done:{…}, events:[…]}` (same run id already finished; **not counted again**) | replays the events |
+
+**Gate order on the server:**
+1. Validate.
+2. `who(req, kind==="spoken" ? "spoken" : "captions")`.
+3. Look up the run id (owned by this subject): done → 200 replay; running → 409.
+4. `take()`: one run counts **once**, whatever the number of model calls.
+5. Insert the `studio_runs` row.
+6. Open the stream.
+
+### Engine 4 The stream
+
+- `Content-Type: text/event-stream; charset=utf-8`, `Cache-Control: no-cache, no-transform`, `X-Accel-Buffering: no`, plus `cors(req)`.
+- Frames: `event: <type>\ndata: <one-line JSON>\n\n`. Every `data` has `seq` (1, 2, …) and `t` (ms since the gate passed).
+- `: ping\n\n` every 10 s.
+- The engine runs inside `EdgeRuntime.waitUntil` (guarded). A closed connection does not stop it: it finishes, stores the result, and the phone recovers with `run`.
+
+| type | payload (besides `seq`, `t`) | Live window |
+|---|---|---|
+| `start` | `{run, kind, n, lang, writer, editor}` (model names) | header starts its timer |
+| `step` | `{id, state:"run"\|"ok"\|"warn"\|"fail", p:{…}, say}`. `say` = English fallback. The same `id` sent again updates its row. | one row per id (codes in §3.5) |
+| `example` | `{i, id, who, views, pattern, beats:["hook","turn","payoff"], point, studied}` | child line under `read`/`plan`: "#1 @a · 2.1M · reframe: hook → twist → punchline" |
+| `plan` | `{slots:[{slot, target, sec, max, pattern, donor, angle}], spares}`. Spare slots have `target:null`. | detail of the `plan` row |
+| `thought` | `{who:"writer", step, text}` (≤240 chars, markdown removed, at most one per 800 ms) | grey "Thinking" line under the running row (last 3 kept) |
+| `draft` | `{slot, cand, text, point}` | **Writer** line under `write` |
+| `verdict` | `{slot, cand, pass, score, s:{hook,sense,payoff,complete,niche,voice,fresh}, safe, got, same, fails:[codes], reason, by:"editor"\|"code"}` | **Editor** line under `check`/`fix`: "✓ 1.1 · Sharp: the last line lands the point" or "✕ 2.1 · No punchline: …" (failed drafts struck through at 60%) |
+| `repair` | `{slot, cand, text, point}` | **Writer** line under `fix` |
+| `text` | `{slot, target, text, point, pattern, donor:{id,who,views}, score, s:{…}, checked, alts:[{text, point, score}], outline?:[…]}` | the tile `target` gets `text` now (spoken: card `slot`) |
+| `done` | `{run, texts:[text payloads without seq/t], kept:[targets], dna:{niche, proof, audience, voice, angles, thin}, model, editor, calls, ms, drafts, passed, rewritten, dropped}` | folds to the summary row |
+| `error` | `{error:"busy"\|"ai_failed"\|"timeout"\|"stopped", detail}` | fail line. Finals already applied stay; the other targets keep their old text. |
+
+**Rules:**
+- A `text` is only ever a text that passed every code check and the Editor. The single exception is `checked:false` after a `checkSkip` (§3.5), which the window states plainly.
+- `done` may carry fewer texts than targets. The missing ones are listed in `kept`.
+- `text` events can come in any slot order. `done.texts` is authoritative.
+- The phone never retries a `write` after `start`. Before `start` it may retry once on a network error, with the same run id.
+
+### Engine 5 Step ids, reason codes, names (BUILDER-UI ships the EN/DE/ES words, §10)
+
+**Step ids:**
+
+| id | When | `p` |
+|---|---|---|
+| `start` | first | `{n, handle, lang}` |
+| `read` | the pool is read | `{n, studied}` |
+| `study` | new donors studied (cached) | `{n}` |
+| `you` | DNA cached or made | `{niche, thin}` |
+| `thin` | DNA thin (warn) | `{}` |
+| `wish` | a wish was given | `{wish}` |
+| `only` | "like @x" / playlist filter applied, or ignored (warn) | `{who, n}` |
+| `know` | Knowledge passages used | `{n, topic}` |
+| `plan` | plan made | `{n, mix:{pattern:count}}` |
+| `short` | parts too short for the best structures (warn) | `{s}` |
+| `write` | Writer, run then ok | `{n}` (drafts) |
+| `check` | Editor, run then ok | `{ok, bad, why:{code:count}}` |
+| `checkSkip` | every Editor model failed (warn) | `{}` |
+| `fix` | repair round, run then ok | `{n, d}` (rewritten, dropped) |
+| `pick` | finals picked | `{n}` |
+| `kept` | parts that keep their text (warn) | `{parts:[1-based part numbers]}` |
+| `light` | fell back to a lite model (warn) | `{}` |
+| `misty` | client-side only, for Ask (§5.5) | `{}` |
+
+**Reason codes** in `fails[]`: `sense, payoff, complete, niche, voice, fresh, safe, hook, fit, short, marks, repeat, fragment`.
+
+**Pattern codes:** `confession, realization, reframe, contrast, hot_take, question, pov, list, story, instruction, callout, nobody, comparison, identity, other`.
+
+**Beat roles:** `hook, setup, tension, turn, payoff, cta`.
+
+### Engine 6 Other actions
+
+| Action | Request | Who | Answer |
+|---|---|---|---|
+| `run` | `{action:"run", id}` | the run's own subject (`who()` subject match) | `{ok:true, run:{status:"run"\|"done"\|"fail"\|"stop", events:[…], done:{…}\|null}}`, or 404 `{error:"not_found"}` |
+| `stop` | `{action:"stop", id}` | own runs | `{ok:true}`. Sets `status='stop'`. The engine checks before every model call, sends what is already final, then `error:"stopped"` and `done`. |
+| `study` | `{action:"study", pool:[Ex ≤40], compute?:true}` | members and owner: cached blueprints only, no AI<br>owner with `compute:true`: studies up to 40 uncached (batches of 8, 3 at a time) | `{ok:true, bps:{[id]: Blueprint}, missing:[ids], studied}`. Owner compute counts **once per request** as feature `study` (owner never capped). |
+| `fill` (extended) | unchanged | owner | unchanged, plus `views` (`itemStruct.stats.playCount` when the page gave it, else 0) |
+| `selftest` `v:2` | `{action:"selftest", v:2}` + `x-tick` | deploy check | §4.13 |
+| `captions`, `spoken`, `selftest` (no v) | unchanged | unchanged | unchanged: the old writer, kept for installed old app versions (ticket LS-STUDIO-CAPTIONS-RETIRE) |
+
+### Engine 7 JSON mode
+
+- `stream:false` → `{ok:true, run, done:{…}, events:[…same objects as the stream, thoughts capped at 40…]}`.
+- Errors are as in §3.3, or `{error:"busy"|"ai_failed"|"timeout"}` with status 429/502/504.
+- The phone replays `events` into the Live window 50 ms apart, so nothing is lost.
+- The phone uses `stream:false` when `Response.body.getReader` is missing.
+
+### Engine 8 Phone fallbacks
+
+1. **The stream breaks after `start`:**
+   - show "Connection lost. Getting your texts…";
+   - poll `{action:"run", id}` every 3 s for up to 90 s, then replay;
+   - keep `{id, account, rollId, cutSig}` in `localStorage 'lowi.studio.run.v1'`, so reopening the Studio after a lock recovers once as well.
+2. **Old server** (`400 bad_action`):
+   - call today's `captions` / `spoken` with today's payload (the builder functions are kept only for this, in `live.js`);
+   - show three synthetic steps: `read` ("Reading N viral videos" from the phone's own pool), `write`, then done;
+   - no Editor lines, and the note "Live details need the newest server".
+3. **Cut changed:** apply a `text` only if the B-roll's cut signature (`rollId + partSec + parts.length`) still matches the one the run started with. Otherwise discard it and show the warn row "The parts changed, texts not applied".
+
+### Engine 9 Canonical stream (made-up creator; each builder commits its own copy of this text as its fixture)
+
+This is an excerpt: the real stream has a `draft` and a `verdict` for every candidate.
+
+```
+event: start
+data: {"seq":1,"t":0,"run":"00000000-0000-4000-8000-000000000001","kind":"broll","n":3,"lang":"en","writer":"gemini-3.5-flash","editor":"gemini-3.5-flash"}
+
+event: step
+data: {"seq":2,"t":110,"id":"read","state":"ok","p":{"n":14,"studied":12},"say":"Reading 14 viral videos"}
+
+event: step
+data: {"seq":3,"t":130,"id":"you","state":"ok","p":{"niche":"weight loss with type 2 diabetes","thin":false},"say":"Your niche: weight loss with type 2 diabetes"}
+
+event: example
+data: {"seq":4,"t":140,"i":1,"id":"V1","who":"@creator_a","views":2100000,"pattern":"reframe","beats":["hook","turn","payoff"],"point":"what looks like weakness is self-respect","studied":true}
+
+event: example
+data: {"seq":5,"t":141,"i":2,"id":"V2","who":"@creator_b","views":870000,"pattern":"confession","beats":["hook","setup","payoff"],"point":"the shortcut was the long way","studied":true}
+
+event: example
+data: {"seq":6,"t":142,"i":3,"id":"V3","who":"@creator_c","views":640000,"pattern":"question","beats":["hook","payoff"],"point":"the problem is not the one you think","studied":true}
+
+event: plan
+data: {"seq":7,"t":150,"slots":[{"slot":1,"target":"r7:0","sec":10,"max":32,"pattern":"reframe","donor":"V1","angle":"ordering at restaurants"},{"slot":2,"target":"r7:1","sec":10,"max":32,"pattern":"confession","donor":"V2","angle":"quick fixes"},{"slot":3,"target":"r7:2","sec":5,"max":17,"pattern":"question","donor":"V3","angle":"evening cravings"},{"slot":4,"target":null,"sec":10,"max":32,"pattern":"contrast","donor":"V4","angle":"family dinners"},{"slot":5,"target":null,"sec":10,"max":32,"pattern":"nobody","donor":"V5","angle":"grocery shopping"}],"spares":2}
+
+event: step
+data: {"seq":8,"t":151,"id":"plan","state":"ok","p":{"n":3,"mix":{"reframe":1,"confession":1,"question":1}},"say":"Plan: 3 texts"}
+
+event: step
+data: {"seq":9,"t":160,"id":"write","state":"run","p":{"n":10},"say":"Writing 10 drafts"}
+
+event: thought
+data: {"seq":10,"t":4100,"who":"writer","step":"write","text":"Slot 1: the last line has to flip the diet shame into self-respect."}
+
+event: draft
+data: {"seq":11,"t":9800,"slot":1,"cand":1,"text":"i'm not on a diet\ni just stopped eating like i hate myself","point":"eating well is self-respect, not punishment"}
+
+event: draft
+data: {"seq":12,"t":11200,"slot":2,"cand":1,"text":"i spent 10 years looking for a magic pill\nthen i tried taking a 20 minute walk","point":"simple habits beat shortcuts"}
+
+event: step
+data: {"seq":13,"t":19000,"id":"write","state":"ok","p":{"n":10},"say":"Wrote 10 drafts"}
+
+event: step
+data: {"seq":14,"t":19010,"id":"check","state":"run","p":{},"say":"Checking sense, punchline and niche"}
+
+event: verdict
+data: {"seq":15,"t":27000,"slot":1,"cand":1,"pass":true,"score":44.5,"s":{"hook":4,"sense":5,"payoff":5,"complete":5,"niche":5,"voice":4,"fresh":4},"safe":true,"got":"eating well is self-respect, not punishment","same":true,"fails":[],"reason":"Sharp: the last line lands the point.","by":"editor"}
+
+event: verdict
+data: {"seq":16,"t":27010,"slot":2,"cand":1,"pass":false,"score":31.5,"s":{"hook":4,"sense":4,"payoff":1,"complete":3,"niche":5,"voice":4,"fresh":3},"safe":true,"got":"walking is good","same":false,"fails":["payoff","complete"],"reason":"Stops at the setup: the walk has no result.","by":"editor"}
+
+event: text
+data: {"seq":17,"t":27020,"slot":1,"target":"r7:0","text":"i'm not on a diet\ni just stopped eating like i hate myself","point":"eating well is self-respect, not punishment","pattern":"reframe","donor":{"id":"V1","who":"@creator_a","views":2100000},"score":44.5,"s":{"hook":4,"sense":5,"payoff":5,"complete":5,"niche":5,"voice":4,"fresh":4},"checked":true,"alts":[{"text":"i don't skip dessert anymore\ni just stopped eating it standing up","point":"enjoying food on purpose beats sneaking it","score":41}]}
+
+event: step
+data: {"seq":18,"t":27030,"id":"check","state":"ok","p":{"ok":7,"bad":3,"why":{"payoff":2,"niche":1}},"say":"Checked: 7 passed, 3 failed"}
+
+event: step
+data: {"seq":19,"t":27040,"id":"fix","state":"run","p":{"n":1,"d":0},"say":"Rewriting 1"}
+
+event: repair
+data: {"seq":20,"t":36000,"slot":2,"cand":3,"text":"i spent 10 years looking for a magic pill\nturns out it was a 20 minute walk after dinner\nand nobody could sell it to me","point":"simple habits beat shortcuts"}
+
+event: verdict
+data: {"seq":21,"t":40100,"slot":2,"cand":3,"pass":true,"score":42.5,"s":{"hook":4,"sense":5,"payoff":4,"complete":5,"niche":5,"voice":4,"fresh":4},"safe":true,"got":"the simple habit was the answer all along","same":true,"fails":[],"reason":"Now it lands: the walk is the answer.","by":"editor"}
+
+event: step
+data: {"seq":22,"t":40110,"id":"fix","state":"ok","p":{"n":1,"d":0},"say":"Rewrote 1"}
+
+event: text
+data: {"seq":23,"t":40120,"slot":2,"target":"r7:1","text":"i spent 10 years looking for a magic pill\nturns out it was a 20 minute walk after dinner\nand nobody could sell it to me","point":"simple habits beat shortcuts","pattern":"confession","donor":{"id":"V2","who":"@creator_b","views":870000},"score":42.5,"s":{"hook":4,"sense":5,"payoff":4,"complete":5,"niche":5,"voice":4,"fresh":4},"checked":true,"alts":[]}
+
+event: text
+data: {"seq":24,"t":40130,"slot":3,"target":"r7:2","text":"what if you're not weak at night\nyou just skipped lunch","point":"evening cravings are often a skipped meal, not weakness","pattern":"question","donor":{"id":"V3","who":"@creator_c","views":640000},"score":40,"s":{"hook":4,"sense":5,"payoff":4,"complete":5,"niche":5,"voice":4,"fresh":4},"checked":true,"alts":[]}
+
+event: step
+data: {"seq":25,"t":40140,"id":"pick","state":"ok","p":{"n":3},"say":"Picked the best 3"}
+
+event: done
+data: {"seq":26,"t":40150,"run":"00000000-0000-4000-8000-000000000001","texts":[],"kept":[],"dna":{"niche":"weight loss with type 2 diabetes","proof":"","audience":"adults starting from zero","voice":"blunt, warm, lowercase","angles":["ordering at restaurants","evening cravings"],"thin":false},"model":"gemini-3.5-flash","editor":"gemini-3.5-flash","calls":5,"ms":40150,"drafts":10,"passed":8,"rewritten":1,"dropped":2}
+```
+
+In the real stream, `done.texts` repeats every final `text` payload. Here it is left empty only to keep the fixture short. Both parsers must accept it empty.
+
+**Parser rules** (live-core.js and the engine stream tests):
+- split on a blank line, accepting `\n\n` and `\r\n\r\n`;
+- ignore lines starting with `:`;
+- join several `data:` lines with `\n`;
+- keep a partial frame across chunks;
+- ignore unknown event types;
+- unknown step ids show `say`.
+
+### Engine: as implemented (server, 10 Dec 2026)
+
+- **Stored and JSON events carry their type.** Every event in `studio_runs.events`, in the `run` answer, in the JSON mode `events` and in the 200 replay is `{type, seq, t, ...payload}`. On the stream the type is the `event:` line, so `data` is `{seq, t, ...payload}` without `type`. A row keeps at most 600 events and 40 `thought` events; the stream itself is not capped.
+- **Extra fields** (parsers ignore what they do not know): `text` and `done.texts[]` also carry `reason` (the Editor's one sentence, in `ui`); spoken `draft`, `repair`, `text` carry `outline` (at most 5 beats, the last one lands the point). `done` also carries `tokens: {i, o}` (input tokens, output tokens with thinking). `step` `plan` also says `{s}` of the shortest part when `short` is warned.
+- **`done.rewritten`** counts the parts whose final text came from the rewrite round (not the rewrites that passed). `dropped` = `drafts - passed`.
+- **`kept`**: for B-roll the target ids that keep their old text; for spoken the line numbers (1-based) that got nothing.
+- **Order guarantees** (tests/studio-engine-stream.test.cjs): `start` is first, `done` is last and only once, `seq` counts 1, 2, 3 without gaps, `t` never goes back, and every `text` comes after a passing `verdict` for exactly that draft. `error` comes just before `done`: `stopped` always after a Stop (finals already sent stay), other errors only when no text was made.
+- **Status codes in JSON mode** when nothing was made: 429 `busy`, 504 `timeout`, 502 `ai_failed` (with `run`, `done` and `events` in the body). A Stop is 200.
+- **Run ids:** a run id already used by another subject answers 400 `bad_request`.
+- **A Supabase worker is stopped 150 s after it started, whatever runs in it** (the live self-test of 10 Dec 2026 lost a run that came 32 s into a worker's life: HTTP 546 at 118 s). So a run's deadline is the earlier of `STUDIO_RUN_MS` after its start and `STUDIO_WORKER_MS` (150000) minus 10 s after its worker started; at the deadline the open calls are aborted and what passed is picked and saved. The rewrite round only starts with 30 s left.
+- **A run whose worker died anyway:** the row gets a heartbeat every 10 s (and one more save on `beforeunload`). A row still `run` that went quiet for 45 s is over: `run` answers it with `status` `done` (some texts) or `fail` (none), `done` rebuilt from its stored `text` events (the other parts in `kept`), and `events` ending with `error` `timeout` and that `done`; a `write` with its id replays the same instead of 409.
+- **Retention:** each subject keeps its newest 20 runs (older rows are deleted when a new run starts); self-test runs (subject `selftest`, `uid` null) keep the last 10.
+- **A paste remix** keeps the pasted frame on purpose: the Editor is told so (fresh fails only when a remix keeps the original's content), and two finals must differ only in the words the remix added.
+- **Recent runs** steer the next one: the donors of the last 3 finished runs score lower and the angles of the last 2 are avoided.
+- **Models:** Writer chain env `GEMINI_WRITE_MODEL` (default `gemini-3.5-flash,gemini-3-flash,gemini-2.5-flash`) then the lite models of `GEMINI_MODEL`; Editor chain env `GEMINI_JUDGE_MODEL` (default the same). 3.x models run at temperature 1.0 (Google's advice for them) with `thinkingLevel` high (Writer) or low (Editor, study, DNA); 2.5 models use `thinkingBudget` 4096/1024 and temperature 0.9 (Writer) or 0.2. A 400 about thinking retries without it; 404 and 429 move to the next model (the `light` step warns once a lite model answers); a stream that does not open is retried once as one plain call. A 429 whose `retryDelay` is at most 8 s (`STUDIO_429_WAIT_MS`) is waited out once on the same model when 40 s are left; a stream that sends nothing for 30 s (`STUDIO_IDLE_MS`) is cut and the next model tries; the short calls (Editor, study, DNA) are hedged: when the first model has not answered after 25 s (`STUDIO_HEDGE_MS`; 35 s for study, 20 s for DNA) or failed, the next models start too and the first good answer wins (the other is cancelled). Every call is bounded by the time the run has left.
+- **Timing knobs** (env, for tests): `STUDIO_RUN_MS` (110000, the whole run; open calls are aborted), `STUDIO_FIX_MS` (75000, no rewrite after it), `STUDIO_PING_MS` (10000), `STUDIO_WORKER_MS` (150000, the platform's worker life).
+- **Study budget per run:** the owner studies up to 8 uncached donors (7 when a paste also needs it); a member studies only their own videos (`own:true`, up to 3) plus a paste. Everything else is used unstudied (raw text, `pattern:"other"`). The `study` action with `compute:true` is the owner's only.
+- **`selftest` v2 scenarios** (`scenario`): `study` (studies the made-up pool, returns `{studied, cachedBefore, cachedAfter, patterns, calls}`), `broll` (default: 9 parts, plus the 7 planted texts straight to the Editor and the old writer side by side), `paste` (3 parts, 5/7/10 s, remixing the made-up paste), `spoken` (3 lines). It answers `{made, wanted, offNicheFinals, medicalFinals, overMaxFinals, shortFinals, plantedBadCaught, plantedGoodPassed, calls, ms, writer, editor, error, stored, dna, drafts, passed, rewritten, kept, tokens, steps ("id:state@seconds"), finals, failedSample, planted, trail (each failed model call: what, model, status, seconds, Google's short message), legacy}`; the planted check runs before the engine: made-up fixture texts and counts only, never a person's data (the deploy log is public).
+- **Offline look:** `node tools/studio-engine-eval.cjs` runs the real engine on the made-up creator with canned answers and prints the Live window as text, then the finals with their verdicts (`--live` with a key uses the real model, `--record`/`--replay` keep its answers).
+
+### Engine tables (`supabase/tx/studio_engine_20261210.sql`)
+
+
+```sql
+create table if not exists public.studio_blueprints (
+  key text primary key,                                   -- 'bp1:<sha256>' | 'dna1:<sha256>'
+  kind text not null check (kind in ('bp','dna')),
+  src text, data jsonb not null, model text,
+  created_at timestamptz not null default now());
+alter table public.studio_blueprints enable row level security;          -- no policies: service role only
+revoke all on public.studio_blueprints from anon, authenticated;
+
+create table if not exists public.studio_runs (
+  id uuid primary key, subject text not null, uid uuid,
+  kind text not null check (kind in ('broll','spoken')),
+  status text not null default 'run' check (status in ('run','done','fail','stop')),
+  ask text, events jsonb not null default '[]'::jsonb, done jsonb,
+  donors text[] not null default '{}', angles text[] not null default '{}',
+  fails jsonb not null default '{}'::jsonb, model text, calls int not null default 0, ms int not null default 0,
+  created_at timestamptz not null default now(), updated_at timestamptz not null default now());
+alter table public.studio_runs enable row level security;
+drop policy if exists studio_runs_own on public.studio_runs;
+create policy studio_runs_own on public.studio_runs for select to authenticated using (uid = auth.uid());
+revoke insert, update, delete on public.studio_runs from anon, authenticated;
+create index if not exists studio_runs_subject_at on public.studio_runs (subject, created_at desc);
+```
+
+- **`_pre` and `_check` files:** print yes/no rows only: tables exist, RLS on, the policy exists, anon and authenticated hold no write grants. Never print row data (the workflow log is public).
+- **`tools/sqltest/studio_engine.mjs`:** PGlite, using the pattern of `studio_lock.mjs`. Check as owner, member and anon: a member reads only their own run; anon reads nothing; nobody but the service role writes.
+
+As applied: the policy reads `uid = (select auth.uid())` (the same rule, evaluated once per query), the revokes also cover `public`, `truncate`, `references` and `trigger`, `authenticated` keeps `select` on `studio_runs` only (under the policy), and there is one more index, `studio_runs_uid`. `tools/sqltest/studio_engine.mjs` checks it on PGlite: a member reads only their own run, a guest reads nothing, nobody but the service role writes either table or reads the blueprints.
+
 ## Reviews and the review ask (9 Dec 2026)
 
 - `lowi.review.v3` (this phone): the state of the review ask, `{ shown, later, never, done }` as times. `lowi.review.v2` is only read to know whether the review XP was paid before. `lowi.review.draft3` plus IndexedDB `lowi-review` hold an unsent review (stars, words, voice note). `lowi.review.draft` (the old ask's draft) is removed on load.

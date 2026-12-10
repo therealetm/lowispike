@@ -326,3 +326,15 @@ Slice 1 (Studio > Profile > Camera, her on your shoulder, record and save), slic
 - **Status:** done 10 Dec 2026 (server tx-deploy 4a8c00d2, run 48484760473, HTTP 201: the broll self-test had 6 checked finals with 6 distinct readings and no draft failed as a copied reading; `tests/studio-followups-1210.test.cjs`). Still open and not from this change: that self-test made 6 of 9 texts (the deploy before made 8 of 9) with gemini-3.5-flash over its free daily quota (429), so the rewrite fell back to the lite model.
 - **Scope:** on `gemini-3.5-flash-lite` the Editor gave broll parts 2 and 3 the same `got` and the same reason although their texts differ ("feeling good matters more than losing fast" against "i just stopped eating the old way"), so part 3 was passed without its own reading. In `run.ts` `judge`, treat a verdict whose `got` (normalised) equals another verdict's of the same batch for a different text as not judged: send those drafts to the Editor once more on their own, and fail them (`sense`) if the second answer echoes again.
 - **Acceptance:** a pretend Editor that copies one verdict onto two drafts gets asked again for the second; the self-test log shows a distinct reading for every final.
+
+## LS-AI-BUDGET — Beta AI paid by the owner: daily budget, notice, support button (10 Dec 2026)
+
+- **Status:** proposed (owner request 10 Dec 2026)
+- **Why:** once Gemini billing is on, every member's Studio/AI call costs the owner money. During the beta he pays; after launch this changes.
+- **Scope:**
+  1. A total daily spend cap for everyone but the owner (a setting the owner can change, start at a small amount), on top of the per-person caps that already exist in `supabase/functions/studio-ai/index.ts` (`PER`, `take`). Estimate cost per call from the model's token counts. When the day's pot is used up, members get a friendly "back tomorrow" message; nothing breaks.
+  2. The owner stays unlimited (`is_app_owner()`, already counted but never stopped).
+  3. A short, always-visible beta notice where members use the AI: the AI is paid out of the founder's pocket during the beta. EN/DE/ES. Warm, no guilt-tripping wording that sounds like alarm.
+  4. A "Support the beta" button: pay what you want, once or monthly, through the existing Stripe setup (`credits-buy`, `stripe-webhook`). Optional, never a wall.
+  5. All of this sits behind one beta switch so it can be turned off at launch.
+- **Acceptance:** a member run after the pot is used up is refused with the friendly message and costs nothing; the owner is never refused; the notice shows in all three languages; the support button opens a Stripe page; tests cover the cap and the owner bypass.

@@ -41,7 +41,10 @@ test('everything you have is checked, and nothing old is put back', () => {
   assert.deepStrictEqual(p.liked, ['a liked one']); assert.doesNotMatch(JSON.stringify(p), /a saved one/);
   assert.match(VM, /var old = String\(c\.text \|\| ''\)\.trim\(\); if \(old && old !== text\.trim\(\)\) seen\(old\);/, 'a replaced text is remembered');
   assert.match(VM, /old\.forEach\(function \(x\) \{ if \(x\) seen\(x\); \}\);/, 'a re-cut clears the texts and remembers them');
-  assert.match(HOME, /avoid: avoidOf\(a\), lang: a\.lang, rollId: QUEUE\.rid/);
+  /* changed 10 Dec 2026 (integration of studio-engine and studio-ui): each run also avoids the texts on the roll's other parts, so two
+     parts never get the same words (the browser walk found run 2 of a 13-part Write repeating a part of run 1) */
+  assert.match(HOME, /avoid: avoidFor\(a, WAIT\.idx\), lang: a\.lang, rollId: QUEUE\.rid/);
+  assert.match(HOME, /function avoidFor\(a, skip\) \{ return othersOf\(skip\)\.concat\(avoidOf\(a\)\); \}/);
   assert.match(HOME, /if \(!m\) return; var i = \+m\[2\];/, 'a text lands only on the part it was written for');
   let s = LC.liveReduce(LC.blank(), { type: 'step', data: { id: 'kept', state: 'warn', p: { parts: ['r1:1', 'r1:2'] }, say: '' } }, 'en');
   assert.match(s.steps[0].title, /^2 parts kept their text/, 'a part with no good new text keeps its own');

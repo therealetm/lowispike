@@ -53,7 +53,8 @@ test('no For You feed: one grid of parts, a part opens its page with ♡ Like, �
     assert.doesNotMatch(html + css, /\.vf-list|\.vf-s\{|\.vm-feed/);
     assert.match(home, /data-p="like" aria-pressed="' \+ on \+ '"><i aria-hidden="true">' \+ \(on \? '♥' : '♡'\) \+ '<\/i>/, 'an empty heart until it is liked');
     assert.match(home, /if \(k === 'like'\) \{ if \(!String\(c\.text \|\| ''\)\.trim\(\)\) return; var on = W\.StudioAcc\.like\(c\.text, 'clip'\);/, 'Like keeps the text in the account taste');
-    assert.match(home, /var alts = \(c\.alts \|\| \[\]\)\.filter\(function \(s\) \{ return s && s !== c\.text; \}\);\n\s+if \(alts\.length\) \{ v\.setText\(r, i, alts\[0\], \{alts: alts\.slice\(1\)\}\);/, '↻ shows a kept alternative first, no AI call');
+    /* changed 10 Dec 2026 (integration of studio-engine and studio-ui): a kept alternative that another part already shows is skipped */
+    assert.match(home, /var alts = \(c\.alts \|\| \[\]\)\.filter\(function \(s\) \{ return s && s !== c\.text && others\.indexOf\(String\(s\)\.trim\(\)\) < 0; \}\);\n\s+if \(alts\.length\) \{ v\.setText\(r, i, alts\[0\], \{alts: alts\.slice\(1\)\}\);/, '↻ shows a kept alternative first, no AI call');
     assert.match(home, /if \(k === 'save'\) \{ tx\.blur\(\); return v\.saveOne\(i\); \}/);
     assert.match(home, /if \(k === 'prev' \|\| k === 'next'\) \{ tx\.blur\(\); return partPage\(i \+ \(k === 'next' \? 1 : -1\)\); \}/, '‹ › step through the parts');
     for (const k of ['like', 'newT', 'save', 'textPh'])

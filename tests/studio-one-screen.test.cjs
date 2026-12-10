@@ -68,6 +68,22 @@ test('↻ on a part: the next version first, with no AI call; only then a one-pa
   assert.match(n, /if \(alts\.length\) \{ v\.setText\(r, i, alts\[0\], \{alts: alts\.slice\(1\)\}\); tx\.value = alts\[0\]; partDraw\(\); return; \}/);
   assert.match(n, /targets: \[\{id: r \+ ':' \+ i, sec: c\.sec \|\| 7, text: c\.text \|\| '', i: i\}\]/);
 });
+test('no two parts of one roll get the same words: a run avoids the texts now on the roll\'s other parts (integration, 10 Dec 2026)', () => {
+  /* the browser walk found run 2 of a 13-part Write, and a Part page "New text", picking a text another part already showed */
+  const src = HOME.slice(HOME.indexOf('  function othersOf(skip)'), HOME.indexOf('  function go() {'));
+  const roll = [{ text: 'one\nline' }, { text: '' }, { text: 'two' }, { text: 'three ' }];
+  const f = new Function('parts', 'avoidOf', src + '; return {othersOf: othersOf, avoidFor: avoidFor};')(() => roll, (a) => a.vmSeen || []);
+  assert.deepStrictEqual(f.othersOf({ 2: 1 }), ['one\nline', 'three'], 'the parts being rewritten and the empty ones are left out');
+  assert.deepStrictEqual(f.avoidFor({ vmSeen: ['gone'] }, { 0: 1 }), ['two', 'three', 'gone'], 'the other parts first, then the replaced ones');
+  const nx = HOME.slice(HOME.indexOf('  function nextRun()'), HOME.indexOf('  function afterStart()'));
+  assert.ok(nx.indexOf('WAIT.idx[x.i] = 1') < nx.indexOf('avoidFor(a, WAIT.idx)'), 'each queued run avoids what the earlier runs put on the roll');
+  const n = HOME.slice(HOME.indexOf("      if (k === 'new') {"), HOME.indexOf("      if (k === 'save')"));
+  assert.match(n, /var sk = \{\}; sk\[i\] = 1; var others = othersOf\(sk\);/);
+  assert.match(n, /others\.indexOf\(String\(s\)\.trim\(\)\) < 0/, 'a kept next version that another part shows is skipped');
+  assert.match(n, /avoid: others\.concat\(avoidOf\(a\)\)/);
+  const p = LC.payloadOf({ kind: 'broll', targets: [{ id: 'r:3', text: 'three' }], avoid: ['one', 'two', 'three'] });
+  assert.deepStrictEqual(p.avoid, ['three', 'one', 'two'], 'the text on the target first, then the roll, each once');
+});
 test('every page is pushed on the one stack, with a title', () => {
   for (const id of ['part', 'about', 'accounts', 'texts', 'broll', 'recs', 'pics', 'know']) assert.match(HOME, new RegExp("P\\.push\\('" + id + "', \\{title: "), id);
   assert.doesNotMatch(nocom(HOME), /S\.sheet\(|class="sheet/);

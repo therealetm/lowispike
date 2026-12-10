@@ -278,7 +278,7 @@ Headers: Content-Type: application/json · apikey: PUBKEY · Authorization: Bear
   "account": { "id": "a1", "name": "≤80", "handle": "@≤60", "bio": "≤400", "about": "≤4000 (About you text)",
                "angles": ["≤20 × ≤80 (old pocket names)"], "followers": 0 },
   "liked": ["≤20 ♥ texts, ≤300 chars each"],      // taste: likes only, never saves
-  "avoid": ["≤60 × ≤300: texts now on the targets + the last 40 replaced (vmSeen)"],   // code checks only, never in a prompt
+  "avoid": ["≤60 × ≤300: texts now on the targets, then on the roll's other parts (10 Dec 2026), then the last 40 replaced (vmSeen)"],   // code checks only, never in a prompt
   "ask": "optional wish, ≤500",
   "paste": "optional viral text to remix, ≤1200",
   "pool": [ Ex, … ≤60 ]

@@ -246,6 +246,10 @@
   /* ---------- Write, Remix, Ask, Stop ---------- */
   function gateOk() { if (W.StudioMember && W.StudioMember.ok && W.StudioMember.ok() === false) { W.StudioMember.sheet('ai'); return false; } return true; }
   function avoidOf(a) { return (a.vmSeen || []).slice(0, 40); }   /* the last 40 replaced; live-core puts the texts now on the targets first, ≤60 in all */
+  /* the texts now on the roll's OTHER parts (not being rewritten) go first into avoid: two parts of one roll never get the same words
+     (integration, 10 Dec 2026: run 2 of a 13-part Write and a Part page "New text" could pick a text another part already shows) */
+  function othersOf(skip) { return parts().map(function (c, i) { return skip[i] ? '' : String(c.text || '').trim(); }).filter(Boolean); }
+  function avoidFor(a, skip) { return othersOf(skip).concat(avoidOf(a)); }
   function go() {
     if (LV.running()) { LV.stop(); return; }
     var m = mode(), txt = fieldVal(), intent = C.intentOf(txt);
@@ -267,7 +271,7 @@
   function nextRun() {
     var a = A(), b = QUEUE && QUEUE[RUNI]; if (!a || !b) { QUEUE = null; return; }
     WAIT = {rid: QUEUE.rid, idx: {}}; b.forEach(function (x) { WAIT.idx[x.i] = 1; });
-    var ok = LV.run({kind: 'broll', targets: b, ask: QUEUE.o.ask, paste: QUEUE.o.paste, account: a, pool: C.poolOf(a, swipePool(), 'broll'), avoid: avoidOf(a), lang: a.lang, rollId: QUEUE.rid, sig: VM().sig(QUEUE.rid), runOf: QUEUE.length > 1 ? {i: RUNI + 1, k: QUEUE.length, n: QUEUE.sum.n, r: QUEUE.sum.r, ms: QUEUE.sum.ms, w: !!QUEUE.sum.w} : null});
+    var ok = LV.run({kind: 'broll', targets: b, ask: QUEUE.o.ask, paste: QUEUE.o.paste, account: a, pool: C.poolOf(a, swipePool(), 'broll'), avoid: avoidFor(a, WAIT.idx), lang: a.lang, rollId: QUEUE.rid, sig: VM().sig(QUEUE.rid), runOf: QUEUE.length > 1 ? {i: RUNI + 1, k: QUEUE.length, n: QUEUE.sum.n, r: QUEUE.sum.r, ms: QUEUE.sum.ms, w: !!QUEUE.sum.w} : null});
     if (!ok) { WAIT = null; QUEUE = null; return; }
     afterStart();
   }
@@ -401,10 +405,11 @@
       if (k === 'prev' || k === 'next') { tx.blur(); return partPage(i + (k === 'next' ? 1 : -1)); }
       if (k === 'like') { if (!String(c.text || '').trim()) return; var on = W.StudioAcc.like(c.text, 'clip'); b.classList.toggle('is-on', !!on); b.setAttribute('aria-pressed', !!on); b.querySelector('i').textContent = on ? '♥' : '♡'; return; }
       if (k === 'new') {
-        var alts = (c.alts || []).filter(function (s) { return s && s !== c.text; });
+        var sk = {}; sk[i] = 1; var others = othersOf(sk);
+        var alts = (c.alts || []).filter(function (s) { return s && s !== c.text && others.indexOf(String(s).trim()) < 0; });
         if (alts.length) { v.setText(r, i, alts[0], {alts: alts.slice(1)}); tx.value = alts[0]; partDraw(); return; }
         if (LV.running() || !gateOk()) return; var a = A(); if (!a) return;
-        if (LV.run({kind: 'broll', targets: [{id: r + ':' + i, sec: c.sec || 7, text: c.text || '', i: i}], account: a, pool: C.poolOf(a, swipePool(), 'broll'), avoid: avoidOf(a), lang: a.lang, rollId: r, sig: v.sig(r)})) { WAIT = {rid: r, idx: {}}; WAIT.idx[i] = 1; partLine(); }
+        if (LV.run({kind: 'broll', targets: [{id: r + ':' + i, sec: c.sec || 7, text: c.text || '', i: i}], account: a, pool: C.poolOf(a, swipePool(), 'broll'), avoid: others.concat(avoidOf(a)), lang: a.lang, rollId: r, sig: v.sig(r)})) { WAIT = {rid: r, idx: {}}; WAIT.idx[i] = 1; partLine(); }
         return;
       }
       if (k === 'save') { tx.blur(); return v.saveOne(i); }

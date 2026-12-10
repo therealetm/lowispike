@@ -323,6 +323,6 @@ Slice 1 (Studio > Profile > Camera, her on your shoulder, record and save), slic
 
 ## LS-STUDIO-EDITOR-ECHO — An Editor reading copied onto another draft (10 Dec 2026)
 
-- **Status:** proposed (seen in the live self-test of d06c4665, tx-deploy run 48481109698)
+- **Status:** done 10 Dec 2026 (server tx-deploy 4a8c00d2, run 48484760473, HTTP 201: the broll self-test had 6 checked finals with 6 distinct readings and no draft failed as a copied reading; `tests/studio-followups-1210.test.cjs`). Still open and not from this change: that self-test made 6 of 9 texts (the deploy before made 8 of 9) with gemini-3.5-flash over its free daily quota (429), so the rewrite fell back to the lite model.
 - **Scope:** on `gemini-3.5-flash-lite` the Editor gave broll parts 2 and 3 the same `got` and the same reason although their texts differ ("feeling good matters more than losing fast" against "i just stopped eating the old way"), so part 3 was passed without its own reading. In `run.ts` `judge`, treat a verdict whose `got` (normalised) equals another verdict's of the same batch for a different text as not judged: send those drafts to the Editor once more on their own, and fail them (`sense`) if the second answer echoes again.
 - **Acceptance:** a pretend Editor that copies one verdict onto two drafts gets asked again for the second; the self-test log shows a distinct reading for every final.

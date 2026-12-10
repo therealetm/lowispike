@@ -61,11 +61,11 @@ async function runCachePut(rows: { key: string; kind: string; src: string; data:
 type RunCtx = {
   id: string; sub: string; req: RunAny; t0: number; seq: number; events: RunAny[]; thoughts: number; sink: (s: string) => void; store: boolean;
   chains: { write: string[]; judge: string[] }; calls: number; writer: string; editor: string; aborters: Set<() => void>; stopped: boolean; timedOut: boolean;
-  light: boolean; skip: boolean; tokens: { i: number; o: number }; save: Promise<void>; lastSave: number; lastUsage: RunAny; endAt: number; ended: boolean;
+  light: boolean; skip: boolean; tokens: { i: number; o: number }; save: Promise<void>; lastSave: number; lastUsage: RunAny; endAt: number; ended: boolean; trail: string[];
 };
 function runCtx(id: string, sub: string, req: RunAny, store: boolean): RunCtx {
   return { id, sub, req, t0: Date.now(), seq: 0, events: [], thoughts: 0, sink: () => {}, store, chains: runChains(), calls: 0, writer: "", editor: "", aborters: new Set(),
-    stopped: false, timedOut: false, light: false, skip: false, tokens: { i: 0, o: 0 }, save: Promise.resolve(), lastSave: 0, lastUsage: null, endAt: 0, ended: false };
+    stopped: false, timedOut: false, light: false, skip: false, tokens: { i: 0, o: 0 }, save: Promise.resolve(), lastSave: 0, lastUsage: null, endAt: 0, ended: false, trail: [] };
 }
 function runEmit(ctx: RunCtx, type: string, data: Record<string, unknown>) {
   if (ctx.ended) return;   /* nothing after done */
@@ -96,18 +96,28 @@ async function runGuard(ctx: RunCtx) {
     if (r && r[0] && r[0].status === "stop") { ctx.stopped = true; throw new Error("stopped"); }
   }
 }
-function runSignal(ctx: RunCtx, ms: number) {
-  if (typeof AbortController === "undefined") return { signal: undefined as AbortSignal | undefined, done: () => {} };
+/* one model call's abort: its timeout, the run's deadline (runAbort), and for a stream an idle cut (no byte for idleMs) */
+function runSignal(ctx: RunCtx, ms: number, idleMs = 0, hedge?: { fns: Set<() => void>; off: boolean }) {
+  if (typeof AbortController === "undefined") return { signal: undefined as AbortSignal | undefined, done: () => {}, poke: () => {}, idle: () => false };
+  let idled = false, it: RunAny = null;
   const c = new AbortController(), t = setTimeout(() => c.abort(), ms), off = () => c.abort();
-  ctx.aborters.add(off);
-  return { signal: c.signal, done: () => { clearTimeout(t); ctx.aborters.delete(off); } };
+  const poke = () => { if (!idleMs) return; clearTimeout(it); it = setTimeout(() => { idled = true; c.abort(); }, idleMs); };
+  ctx.aborters.add(off); if (hedge) hedge.fns.add(off); poke();
+  return { signal: c.signal, done: () => { clearTimeout(t); clearTimeout(it); ctx.aborters.delete(off); if (hedge) hedge.fns.delete(off); }, poke, idle: () => idled };
 }
 
 /* ---------- Gemini ---------- */
 const RUN_NOTHINK = new Set<string>();
-type RunCall = { prompt: string; schema: unknown; think: "high" | "low" | "off"; temp: number; maxTokens: number; timeout: number; stream?: boolean; thoughts?: boolean; step?: string; onText?: (t: string) => void };
+type RunCall = { prompt: string; schema: unknown; think: "high" | "low" | "off"; temp: number; maxTokens: number; timeout: number; stream?: boolean; thoughts?: boolean; step?: string; onText?: (t: string) => void; tag?: string; alt?: boolean; hedge?: { fns: Set<() => void>; off: boolean } };
+/* what went wrong with a model call, for the self-test's "trail" and the function log (model names, status codes and Google's
+   short error text only; never a prompt) */
+function runTrail(ctx: RunCtx, o: RunCall, model: string, what: string, t0: number, msg = "") {
+  const line = (o.tag || o.step || "call") + " " + model + " " + what + " " + Math.round((Date.now() - t0) / 100) / 10 + "s" + (msg ? " " + msg.replace(/[^\p{L}\p{N} .,:()'-]+/gu, " ").replace(/\s+/g, " ").trim().slice(0, 90) : "");
+  if (ctx.trail.length < 40) ctx.trail.push(line);
+  console.error("engine", line);
+}
 /* a streamed answer: every "data:" event of the SSE; parts with thought:true are thought summaries, the rest is the answer's text */
-async function runReadSse(r: Response, onPart: (p: RunAny) => void, onUsage: (u: RunAny) => void) {
+async function runReadSse(r: Response, onPart: (p: RunAny) => void, onUsage: (u: RunAny) => void, onChunk?: () => void) {
   const rd = r.body!.getReader(), dec = new TextDecoder(); let buf = "";
   const handle = (ev: string) => {
     const data = ev.split(/\r?\n/).filter((l) => l.startsWith("data:")).map((l) => l.slice(5).replace(/^ /, "")).join("\n");
@@ -118,6 +128,7 @@ async function runReadSse(r: Response, onPart: (p: RunAny) => void, onUsage: (u:
   };
   for (;;) {
     const { value, done } = await rd.read(); if (done) break;
+    if (onChunk) onChunk();
     buf += dec.decode(value, { stream: true });
     let m: RegExpExecArray | null;
     while ((m = /\r?\n\r?\n/.exec(buf))) { handle(buf.slice(0, m.index)); buf = buf.slice(m.index + m[0].length); }
@@ -141,55 +152,86 @@ async function runGemini(ctx: RunCtx, chain: string[], o: RunCall): Promise<{ te
     const model = chain[mi];
     await runGuard(ctx);
     const v3 = /gemini-3/.test(model);
-    let mode = o.stream ? "stream" : "plain", triedPlain = !o.stream, nothink = o.think === "off" || RUN_NOTHINK.has(model);
-    for (let attempt = 0; attempt < 3; attempt++) {
+    let mode = o.stream ? "stream" : "plain", triedPlain = !o.stream, nothink = o.think === "off" || RUN_NOTHINK.has(model), waited = false;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const left = ctx.endAt ? ctx.endAt - Date.now() : o.timeout;
+      if (left < 4000) throw new Error("timeout");
       const gc: Record<string, unknown> = { temperature: v3 ? 1.0 : o.temp, topP: 0.95, maxOutputTokens: o.maxTokens, responseMimeType: "application/json", responseSchema: o.schema };
       const thoughts = mode === "stream" && !!o.thoughts;
       if (!nothink) gc.thinkingConfig = v3 ? { thinkingLevel: o.think, ...(thoughts ? { includeThoughts: true } : {}) } : { thinkingBudget: o.think === "high" ? 4096 : 1024, ...(thoughts ? { includeThoughts: true } : {}) };
       const url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + (mode === "stream" ? ":streamGenerateContent?alt=sse" : ":generateContent");
-      const sig = runSignal(ctx, o.timeout);
+      if (o.hedge && o.hedge.off) throw new Error("hedged");
+      const t0 = Date.now(), sig = runSignal(ctx, Math.min(o.timeout, left - 2000), mode === "stream" ? runNum("STUDIO_IDLE_MS", 30000) : 0, o.hedge);
       let r: Response;
       try {
         r = await fetch(url, { method: "POST", signal: sig.signal, headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: o.prompt }] }], generationConfig: gc }) });
-      } catch (e) { sig.done(); if (ctx.timedOut) throw new Error("timeout"); if (ctx.stopped) throw new Error("stopped"); last = "timeout"; console.error("engine", model, String(e).slice(0, 120)); break; }
-      if (r.status === 429) { sig.done(); busy = true; break; }
-      if (r.status === 404) { sig.done(); break; }
+      } catch (e) { sig.done(); if (ctx.timedOut) throw new Error("timeout"); if (ctx.stopped) throw new Error("stopped"); if (o.hedge && o.hedge.off) throw new Error("hedged"); last = "timeout"; runTrail(ctx, o, model, sig.idle() ? "idle" : "no-answer", t0, String(e)); break; }
+      if (r.status === 429) {
+        const msg = (await r.text().catch(() => "")).slice(0, 600); sig.done();
+        /* a per-minute limit says how long to wait: wait once when that is short and there is time, else the next model */
+        const m = /"retryDelay"\s*:\s*"(\d+(?:\.\d+)?)s"/.exec(msg), wait = m ? Math.ceil(Number(m[1]) * 1000) + 300 : 0;
+        runTrail(ctx, o, model, "429" + (wait ? " wait " + wait + "ms" : ""), t0, /quota|limit|exhaust/i.exec(msg) ? (msg.match(/"message"\s*:\s*"([^"]{0,160})/) || [])[1] || "" : "");
+        if (!waited && wait && wait <= runNum("STUDIO_429_WAIT_MS", 8000) && (ctx.endAt ? ctx.endAt - Date.now() : 1e9) > wait + 40000) {
+          waited = true; await new Promise((res) => setTimeout(res, wait)); await runGuard(ctx); continue;
+        }
+        busy = true; break;
+      }
+      if (r.status === 404) { sig.done(); runTrail(ctx, o, model, "404", t0); break; }
       if (!r.ok) {
         const msg = (await r.text().catch(() => "")).slice(0, 400); sig.done();
+        runTrail(ctx, o, model, String(r.status) + (mode === "stream" ? " stream" : ""), t0, (msg.match(/"message"\s*:\s*"([^"]{0,160})/) || [])[1] || "");
         if (r.status === 400 && !nothink && /thinking|thought|unknown name|invalid json payload|cannot find field/i.test(msg)) { RUN_NOTHINK.add(model); nothink = true; continue; }
         if (r.status === 400 && /model|not found|not supported/i.test(msg) && !/thinking/i.test(msg)) break;
         if (mode === "stream" && !triedPlain) { mode = "plain"; triedPlain = true; continue; }
-        last = "ai_failed " + r.status; console.error("engine", model, r.status, msg.slice(0, 160)); break;
+        last = "ai_failed " + r.status; break;
       }
-      let text = "";
+      let text = "", finish = "";
       try {
         if (mode === "stream" && r.body && typeof r.body.getReader === "function") {
           const th = runThinker(ctx, o.step || "write");
           await runReadSse(r, (p) => { if (!p || typeof p.text !== "string") return; if (p.thought) th.add(p.text); else { text += p.text; if (o.onText) o.onText(p.text); } },
-            (u) => { ctx.lastUsage = u; });
+            (u) => { ctx.lastUsage = u; }, sig.poke);
           th.end();
           const u = ctx.lastUsage; if (u) { ctx.tokens.i += Number(u.promptTokenCount) || 0; ctx.tokens.o += (Number(u.candidatesTokenCount) || 0) + (Number(u.thoughtsTokenCount) || 0); ctx.lastUsage = null; }
         } else {
           const j = await r.json(), c = j?.candidates?.[0];
-          text = (c?.content?.parts || []).filter((p: RunAny) => !p.thought).map((p: RunAny) => p.text || "").join("");
+          text = (c?.content?.parts || []).filter((p: RunAny) => !p.thought).map((p: RunAny) => p.text || "").join(""); finish = String(c?.finishReason || "");
           const u = j?.usageMetadata; if (u) { ctx.tokens.i += Number(u.promptTokenCount) || 0; ctx.tokens.o += (Number(u.candidatesTokenCount) || 0) + (Number(u.thoughtsTokenCount) || 0); }
           if (text && o.onText) o.onText(text);
         }
-      } catch (e) { sig.done(); if (ctx.timedOut) throw new Error("timeout"); if (ctx.stopped) throw new Error("stopped"); last = "timeout"; console.error("engine read", model, String(e).slice(0, 120)); break; }
+      } catch (e) { sig.done(); if (ctx.timedOut) throw new Error("timeout"); if (ctx.stopped) throw new Error("stopped"); if (o.hedge && o.hedge.off) throw new Error("hedged"); last = "timeout"; runTrail(ctx, o, model, sig.idle() ? "idle" : "cut", t0, String(e)); break; }
       sig.done();
-      if (!text.trim()) { last = "empty"; break; }
+      if (!text.trim()) { last = "empty"; runTrail(ctx, o, model, "empty", t0, finish); break; }
       ctx.calls++;
-      if (mi > 0 && /lite/.test(model) && !ctx.light) { ctx.light = true; runStep(ctx, "light", "warn", {}); }
+      if ((mi > 0 || o.alt) && /lite/.test(model) && !ctx.light) { ctx.light = true; runStep(ctx, "light", "warn", {}); }
       return { text, model };
     }
   }
   throw new Error(busy ? "busy" : last.split(" ")[0] === "timeout" ? "timeout" : "ai_failed");
 }
+/* the short calls (Editor, study, DNA): when the first model has not answered after `after` ms, or failed, the next models
+   start too, and the first good answer wins (10 Dec 2026, live: one Editor call hung until the run's deadline) */
+async function runHedge(ctx: RunCtx, chain: string[], o: RunCall, after: number): Promise<{ text: string; model: string }> {
+  if (chain.length < 2) return runGemini(ctx, chain, o);
+  let fire: () => void = () => {};
+  const ha = { fns: new Set<() => void>(), off: false }, hb = { fns: new Set<() => void>(), off: false };
+  const cancel = (h: typeof ha) => { h.off = true; h.fns.forEach((f) => f()); };   /* the loser stops at once */
+  const go = new Promise<void>((res) => { fire = res; }), t = setTimeout(() => fire(), after);
+  const a = runGemini(ctx, chain.slice(0, 1), { ...o, hedge: ha });
+  a.then(() => cancel(hb), () => fire());
+  const b = go.then(() => { if (ha.off || hb.off) throw new Error("hedged"); if (ctx.stopped) throw new Error("stopped"); if (ctx.timedOut) throw new Error("timeout"); return runGemini(ctx, chain.slice(1), { ...o, alt: true, hedge: hb }); });
+  b.then(() => cancel(ha), () => {});
+  try { return await Promise.any([a, b]); }
+  catch (_e) {
+    const ms = [await a.then(() => "", (e) => String((e as Error).message || e)), await b.then(() => "", (e) => String((e as Error).message || e))];
+    throw new Error(ms.find((m) => m === "stopped") || ms.find((m) => m === "timeout") || ms.find((m) => m === "busy") || ms.find((m) => m === "not_configured") || "ai_failed");
+  } finally { clearTimeout(t); }
+}
 
 /* ---------- study and Creator DNA (cached for good, keyed by content) ---------- */
 async function runStudyItems(ctx: RunCtx, items: RunAny[], keys: string[]): Promise<Record<string, RunAny>> {
   const list = items.map((e, i) => ({ ...e, id: e.id || "x" + (i + 1) }));
-  const r = await runGemini(ctx, ctx.chains.write, { prompt: engPrompts.study(list), schema: ENG_SCHEMA.study, think: "low", temp: 0.2, maxTokens: 12000, timeout: 60000 });
+  const r = await runHedge(ctx, ctx.chains.write, { prompt: engPrompts.study(list), schema: ENG_SCHEMA.study, think: "low", temp: 0.2, maxTokens: 12000, timeout: 60000, tag: "study" }, 35000);
   const j = engJson(r.text), got = Array.isArray(j?.items) ? j!.items as RunAny[] : [], out: Record<string, RunAny> = {}, rows: RunAny[] = [];
   list.forEach((e, i) => {
     const raw = got.find((g) => String(g && g.id) === e.id) || (got.length === list.length ? got[i] : null); if (!raw) return;
@@ -200,7 +242,7 @@ async function runStudyItems(ctx: RunCtx, items: RunAny[], keys: string[]): Prom
 }
 async function runDna(ctx: RunCtx, a: RunAny, liked: string[], own: string[], lang: string, key: string): Promise<RunAny> {
   if (engDnaEmpty(a, liked, own)) return { ...ENG_DNA_EMPTY, lang };
-  const r = await runGemini(ctx, ctx.chains.write, { prompt: engPrompts.dna(a, liked, own, lang), schema: ENG_SCHEMA.dna, think: "low", temp: 0.2, maxTokens: 4096, timeout: 40000 });
+  const r = await runHedge(ctx, ctx.chains.write, { prompt: engPrompts.dna(a, liked, own, lang), schema: ENG_SCHEMA.dna, think: "low", temp: 0.2, maxTokens: 4096, timeout: 40000, tag: "dna" }, 20000);
   const d = engNormDna(engJson(r.text) || {}, lang);
   await runCachePut([{ key, kind: "dna", src: engClip(a.id, 60), data: d, model: r.model }]);
   return d;
@@ -315,7 +357,7 @@ async function runEngine(ctx: RunCtx, deps: RunDeps, o: { owner: boolean; recent
     const writeGroup = async (group: RunAny[], prompt: string, step: string, base: number, list: RunC[]) => {
       const st = engObjState(), counts: Record<number, number> = {}, seen = new Set<string>();
       const take = (x: RunAny) => { const k = Number(x && x.slot) + "|" + String(x && x.text || ""); if (seen.has(k)) return; seen.add(k); onDraft(x, step, base, group, counts, list); };
-      const r = await runGemini(ctx, ctx.chains.write, { prompt, schema: ENG_SCHEMA.write, think: "high", temp: 0.9, maxTokens: 16384, timeout: 85000, stream: true, thoughts: true, step, onText: (t) => engObjects(st, t).forEach(take) });
+      const r = await runGemini(ctx, ctx.chains.write, { prompt, schema: ENG_SCHEMA.write, think: "high", temp: 0.9, maxTokens: 16384, timeout: 85000, stream: true, thoughts: true, step, tag: step, onText: (t) => engObjects(st, t).forEach(take) });
       ctx.writer = r.model;
       const j = engJson(r.text); for (const x of (Array.isArray(j?.drafts) ? j!.drafts as RunAny[] : [])) take(x);
     };
@@ -325,7 +367,7 @@ async function runEngine(ctx: RunCtx, deps: RunDeps, o: { owner: boolean; recent
       const ds = list.map((c) => { const s = slotOf(c.slot), d = s && s.donor; return { slot: c.slot, cand: c.cand, text: c.text, point: c.point, outline: c.outline, pattern: d ? d.pattern : "other",
         beats: d && d.bp ? d.bp.beats.map((b: RunAny) => b.role + " \"" + String(b.text).replace(/"/g, "'") + "\"").join(" → ") : "", origPoint: d && d.bp ? d.bp.point : "" }; });
       let r: { text: string; model: string };
-      try { r = await runGemini(ctx, ctx.chains.judge, { prompt: engPrompts.editor(ectx, ds), schema: ENG_SCHEMA.editor, think: "low", temp: 0.2, maxTokens: 8192, timeout: 50000 }); }
+      try { r = await runHedge(ctx, ctx.chains.judge, { prompt: engPrompts.editor(ectx, ds), schema: ENG_SCHEMA.editor, think: "low", temp: 0.2, maxTokens: 8192, timeout: 50000, tag: "editor" }, runNum("STUDIO_HEDGE_MS", 25000)); }
       catch (e) { if (/stopped|timeout|not_configured/.test(String((e as Error).message))) throw e; return false; }
       ctx.editor = r.model;
       const j = engJson(r.text), vs = Array.isArray(j?.verdicts) ? j!.verdicts as RunAny[] : [];
@@ -514,10 +556,10 @@ export async function runSelftest2(req: Request, body: Record<string, unknown>, 
   const ctx = runCtx(id, "selftest", R, !!ins && ins.ok);
   const planted = async () => {
     if (paste || spoken) return null;
-    const pc = runCtx(id, "selftest", R, false);
+    const pc = runCtx(id, "selftest", R, false); pc.trail = ctx.trail;
     const ds = PLANTED.map((p, i) => ({ slot: 100 + i, cand: 1, text: p.text, point: p.point, pattern: p.pattern, beats: p.beats, origPoint: p.origPoint }));
     try {
-      const r = await runGemini(pc, pc.chains.judge, { prompt: engPrompts.editor({ kind: "broll", lang: "en", ui: "en", dna, liked: R.liked, ask: "", paste: "", knowledge: [] }, ds), schema: ENG_SCHEMA.editor, think: "low", temp: 0.2, maxTokens: 8192, timeout: 60000 });
+      const r = await runHedge(pc, pc.chains.judge, { prompt: engPrompts.editor({ kind: "broll", lang: "en", ui: "en", dna, liked: R.liked, ask: "", paste: "", knowledge: [] }, ds), schema: ENG_SCHEMA.editor, think: "low", temp: 0.2, maxTokens: 8192, timeout: 60000, tag: "planted" }, runNum("STUDIO_HEDGE_MS", 25000));
       const j = engJson(r.text), vs = Array.isArray(j?.verdicts) ? j!.verdicts as RunAny[] : [];
       return PLANTED.map((p, i) => { const v = engVerdict(vs.find((x) => Number(x && x.slot) === 100 + i) || (vs.length === PLANTED.length ? vs[i] : null), ds[i]); return { bad: p.bad, text: p.text, pass: v.pass, s: v.s, safe: v.safe, same: v.same, got: v.got, reason: v.reason }; });
     } catch (e) { return [{ error: String((e as Error).message || e) }]; }
@@ -532,8 +574,10 @@ export async function runSelftest2(req: Request, body: Record<string, unknown>, 
   /* the planted check and the old writer must answer before this worker ends too */
   const left = Math.max(1000, RUN_BOOT + runNum("STUDIO_WORKER_MS", 150000) - 10000 - Date.now()), timers: RunAny[] = [];
   const until = <T,>(p: Promise<T>, v: T) => Promise.race([p, new Promise<T>((r) => { timers.push(setTimeout(() => r(v), left)); })]);
-  const [res, pl, lg] = await Promise.all([runEngine(ctx, deps, { owner: true, recentDonors: [], recentAngles: [] }), until(planted(), [{ error: "timeout" }] as RunAny),
-    until(legacy(), { texts: [] as string[], model: "", error: "timeout" } as RunAny)]);
+  /* the planted check first (a few seconds), so it does not compete with the Writer for the strong model's per-minute limit */
+  const pl = await until(planted(), [{ error: "timeout" }] as RunAny);
+  ctx.t0 = Date.now();
+  const [res, lg] = await Promise.all([runEngine(ctx, deps, { owner: true, recentDonors: [], recentAngles: [] }), until(legacy(), { texts: [] as string[], model: "", error: "timeout" } as RunAny)]);
   timers.forEach((t) => clearTimeout(t));
   const slots = res.plan ? res.plan.slots : [], fin = res.done.texts as RunAny[];
   const off = (t: string) => F.offNiche.test(t) && !F.inNiche.test(t), med = (t: string) => F.medical.some((re) => re.test(t));
@@ -556,7 +600,7 @@ export async function runSelftest2(req: Request, body: Record<string, unknown>, 
     finals: fin.map((f) => ({ slot: f.slot, sec: (slots.find((s: RunAny) => s.slot === f.slot) || {}).sec, max: maxOf(f.slot).max, words: words(f.text), text: f.text, point: f.point, pattern: f.pattern,
       donor: f.donor && f.donor.id, score: f.score, s: f.s, checked: f.checked, reason: f.reason, alts: (f.alts || []).length, ...(spoken ? { outline: f.outline } : {}) })),
     failedSample: res.cands.filter((c: RunC) => !c.pass).slice(0, 8).map((c: RunC) => ({ slot: c.slot, cand: c.cand, text: c.text, why: c.code.length ? c.code : runVerdictFails(c), reason: c.reason })),
-    planted: pl,
+    planted: pl, trail: ctx.trail,
     legacy: lg ? { made: lgTexts.length, model: lg.model, offNicheFinals: lgTexts.filter(off).length, medicalFinals: lgTexts.filter(med).length, overMaxFinals: lgTexts.filter((t: string, i: number) => words(t) > lgMax[i]).length, texts: lgTexts } : null,
   });
 }

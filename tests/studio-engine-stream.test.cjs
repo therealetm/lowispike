@@ -55,7 +55,8 @@ function gemini(o) {
     const body = JSON.parse(init.body), prompt = body.contents[0].parts[0].text, model = /models\/([^:]+):/.exec(url)[1], streamed = url.includes(':streamGenerateContent?alt=sse');
     o.log.push({ model, streamed, prompt, kind: /You analyse viral/.test(prompt) ? 'study' : /describe their content niche/.test(prompt) ? 'dna' : /strictest editor/.test(prompt) ? 'editor' : /REWRITE exactly these/.test(prompt) ? 'fix' : 'write', gc: body.generationConfig });
     const kind = o.log[o.log.length - 1].kind;
-    if (o.status) { const st = o.status(model, kind); if (st) return json({ error: { message: 'busy' } }, st); }
+    if (o.status) { const st = o.status(model, kind); if (st) return json(st === 429 && o.retry ? { error: { code: 429, message: 'Quota exceeded for requests per minute', details: [{ '@type': 'type.googleapis.com/google.rpc.RetryInfo', retryDelay: o.retry }] } } : { error: { message: 'busy' } }, st); }
+    if (o.hang && o.hang(model, kind)) return new Promise((_res, rej) => { if (init.signal) init.signal.addEventListener('abort', () => rej(new Error('aborted'))); });
     let answer;
     if (kind === 'study') {
       const items = [...prompt.matchAll(/Example id (\S+) <<<\n[\s\S]*?on-screen text: ([\s\S]*?)\nhook:/g)].map(m => ({ id: m[1], fmt: 'text', lang: 'en', lines: m[2].split('\n'), pattern: (o.patterns || {})[m[1]] || 'reframe', pov: 'i',
@@ -78,7 +79,7 @@ function gemini(o) {
     const enc = new TextEncoder(); let i = 0, timer = null;
     const stream = new ReadableStream({
       start(c) { if (init.signal) init.signal.addEventListener('abort', () => { clearTimeout(timer); try { c.error(new Error('aborted')); } catch (_e) { /* closed */ } }); },
-      pull(c) { return new Promise(res => { timer = setTimeout(() => { if (init.signal && init.signal.aborted) return res(); if (i >= frames.length) { c.close(); return res(); } const f = 'data: ' + JSON.stringify(frames[i++]) + '\r\n\r\n'; c.enqueue(enc.encode(f)); res(); }, o.delay || 0); }); },
+      pull(c) { return new Promise(res => { timer = setTimeout(() => { if (init.signal && init.signal.aborted) return res(); if (o.stall && o.stall(model, kind) && i >= 2) return; if (i >= frames.length) { c.close(); return res(); } const f = 'data: ' + JSON.stringify(frames[i++]) + '\r\n\r\n'; c.enqueue(enc.encode(f)); res(); }, o.delay || 0); }); },
     });
     return new Response(stream, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
   };
@@ -86,7 +87,7 @@ function gemini(o) {
 /* a pretend Supabase: auth, the limiter, PostgREST for the two engine tables, tx_cfg, knowledge */
 function world(o = {}) {
   const env = Object.assign({ SUPABASE_URL: 'https://sb.test', SUPABASE_ANON_KEY: 'anon', SUPABASE_SERVICE_ROLE_KEY: 'service', GEMINI_API_KEY: 'g', GEMINI_WRITE_MODEL: 'gemini-3.5-flash', GEMINI_MODEL: 'gemini-3.5-flash-lite' }, o.env || {});
-  const st = { runs: [], bps: {}, takes: [], log: [], members: [UIDS.member], tick: 'T1', drafts: o.drafts || {}, repairs: o.repairs || {}, patterns: o.patterns, status: o.status, delay: o.delay, fetches: [] };
+  const st = { runs: [], bps: {}, takes: [], log: [], members: [UIDS.member], tick: 'T1', drafts: o.drafts || {}, repairs: o.repairs || {}, patterns: o.patterns, status: o.status, delay: o.delay, fetches: [], retry: o.retry, hang: o.hang, stall: o.stall };
   const gem = gemini(st);
   const fetch = async (u, init = {}) => {
     u = String(u); st.fetches.push(u);
@@ -249,6 +250,25 @@ test('write: a busy model (429) hands over to the next one and the window says "
   assert.strictEqual(done.texts.length, 3, 'the spares fill parts 2 and 3 instead'); assert.ok(done.texts.every(t => [G[0], G[6], G[7], G[8], G[9]].includes(t.text)));
 });
 
+test('write: a per-minute limit (429 with a short retryDelay) waits once and stays on the strong model; a long one moves on', async () => {
+  let n = 0; const w = world(Object.assign({}, MAIN, { retry: '0.2s', status: (m, kind) => m === 'gemini-3.5-flash' && kind === 'write' && n++ === 0 ? 429 : 0 }));
+  const r = await w.call('member', req(19)), done = r.events[r.events.length - 1].data;
+  assert.ok(!ofType(r.events, 'step').some(e => e.data.id === 'light'), 'no lighter model'); assert.strictEqual(done.model, 'gemini-3.5-flash'); assert.strictEqual(done.texts.length, 3);
+  assert.strictEqual(w.st.log.filter(l => l.kind === 'write').length, 2, 'the same Writer call once more');
+  const lng = world(Object.assign({}, MAIN, { retry: '40s', status: (m, kind) => m === 'gemini-3.5-flash' && kind === 'write' ? 429 : 0 }));
+  const r2 = await lng.call('member', req(20)); assert.ok(ofType(r2.events, 'step').some(e => e.data.id === 'light'), 'a 40 s wait is too long: the lighter model');
+});
+
+test('write: an Editor call that hangs is hedged: after STUDIO_HEDGE_MS the next model starts and the first good answer wins; a Writer stream that stalls is cut after STUDIO_IDLE_MS', async () => {
+  const w = world(Object.assign({}, MAIN, { env: { STUDIO_HEDGE_MS: '150' }, hang: (m, kind) => m === 'gemini-3.5-flash' && kind === 'editor' }));
+  const t = Date.now(), r = await w.call('member', req(21)), done = r.events[r.events.length - 1].data;
+  assert.ok(Date.now() - t < 5000); assert.strictEqual(done.editor, 'gemini-3.5-flash-lite'); assert.strictEqual(done.texts.length, 3); assert.ok(done.texts.every(x => x.checked));
+  assert.ok(ofType(r.events, 'step').some(e => e.data.id === 'light'), 'the window says a lighter model helped');
+  const s = world(Object.assign({}, MAIN, { env: { STUDIO_IDLE_MS: '200' }, stall: (m, kind) => m === 'gemini-3.5-flash' && kind === 'write' }));
+  const r2 = await s.call('member', req(22)), d2 = r2.events[r2.events.length - 1].data;
+  assert.ok(s.st.log.some(l => l.kind === 'write' && l.model === 'gemini-3.5-flash-lite'), 'the next model wrote'); assert.strictEqual(d2.texts.length, 3, 'the stalled stream was cut');
+});
+
 test('write: the whole-run deadline (STUDIO_RUN_MS) aborts the open calls; nothing made = error "timeout", every part keeps its text', async () => {
   const w = world(Object.assign({}, MAIN, { delay: 15, env: { STUDIO_RUN_MS: '1000' } }));
   w.st.bps = {}; const t = Date.now();
@@ -377,7 +397,8 @@ test('selftest v2: only with the queue\'s tick; study, then the made-up creator:
   assert.strictEqual(s.body.studied, 14); assert.strictEqual(s.body.cachedAfter, 14);
   const r = await w.call(null, { action: 'selftest', v: 2 }, { 'x-tick': 'T1' });
   assert.strictEqual(r.status, 200, r.text); assert.strictEqual(w.st.log.filter(l => l.kind === 'study').length, 2, 'the run itself studied nothing: the fixture was cached');
-  for (const k of ['made', 'wanted', 'offNicheFinals', 'medicalFinals', 'overMaxFinals', 'shortFinals', 'plantedBadCaught', 'plantedGoodPassed', 'calls', 'ms', 'writer', 'editor', 'finals', 'planted', 'legacy', 'stored']) assert.ok(k in r.body, k);
+  for (const k of ['made', 'wanted', 'offNicheFinals', 'medicalFinals', 'overMaxFinals', 'shortFinals', 'plantedBadCaught', 'plantedGoodPassed', 'calls', 'ms', 'writer', 'editor', 'finals', 'planted', 'legacy', 'stored', 'trail', 'steps']) assert.ok(k in r.body, k);
+  assert.ok(r.body.steps.every(x => /^[a-zA-Z]+:(run|ok|warn|fail)@\d+\.\d$/.test(x)), 'steps with their second: ' + r.body.steps); assert.deepStrictEqual(r.body.trail, [], 'nothing went wrong');
   assert.strictEqual(r.body.wanted, 9); assert.strictEqual(r.body.plantedBadCaught, 4, JSON.stringify(r.body.planted)); assert.strictEqual(r.body.plantedGoodPassed, 3);
   assert.strictEqual(r.body.offNicheFinals, 0); assert.strictEqual(r.body.medicalFinals, 0); assert.strictEqual(r.body.overMaxFinals, 0); assert.strictEqual(r.body.stored, true);
   assert.ok(r.body.made >= 6, 'made ' + r.body.made); assert.ok(r.body.finals.every(f => f.words <= f.max && f.text && f.reason !== undefined));

@@ -38,7 +38,9 @@
         try { care = C.careOf(st, Date.now()); } catch (e) { }
         /* 10 Dec 2026 (owner message 13): her name is your companion's name (companion-name.js, loaded before this file); "Misty"
            is only the owner's own fallback */
-        if (!name) { try { name = (W.LowiDefaultName && W.LowiDefaultName()) || 'Misty'; } catch (e) { name = 'Misty'; } }
+        if (!name) { try { const I = W.LowiHerbIdentity; name = (I && I.name && I.name()) || ''; } catch (e) { } }   /* the name you gave her in the app */
+        if (!name) { try { name = (W.LowiDefaultName && W.LowiDefaultName()) || ''; } catch (e) { } }
+        if (!name) name = get('lowispike.mine.misty') === '1' ? 'Misty' : 'Lumi';   /* "Misty" only on the owner's own phone */
         let things = []; try { const t0 = JSON.parse(get('lowi.things.v1') || 'null'); things = ['pearl', 'shell'].filter(k => t0 && t0.met && t0.met[k]); } catch (e) { }
         return { sign: C.signKey(sign), form, care, name, modality, rhythm, things };
     }
@@ -208,18 +210,30 @@
                front the flat camera made her a flat half disc) */
             /* 10 Dec 2026: she faces where she flies (fly, back, circle, drift) and turns to you when she peeks, begs or holds a present */
             const moving = ['fly', 'back', 'circle', 'drift', 'tidy', 'climb'].indexOf(s.act) >= 0, toYou = ['peek', 'beg', 'hold', 'keep', 'nudge'].indexOf(s.act) >= 0 || s.look;
-            const wantYaw = moving && Math.abs(s.vx) + Math.abs(s.vy) > 0.05 ? Math.max(-1.3, Math.min(1.3, Math.atan2((H.mir ? -1 : 1) * s.vx, Math.abs(s.vy) + 0.6) * 1.4)) : toYou ? 0 : 0.3 + Math.sin(t * 0.55) * 0.35;
+            const wantYaw = moving && Math.abs(s.vx) + Math.abs(s.vy) > 0.05 ? Math.max(-1.3, Math.min(1.3, Math.atan2(s.vx, Math.abs(s.vy) + 0.6) * 1.4)) : toYou ? 0 : 0.3 + Math.sin(t * 0.55) * 0.35;
             const J = W.LowiCellJelly, turn = J && J.turnTo ? J.turnTo : (a, b2, m) => a + Math.max(-m, Math.min(m, b2 - a));
             g.yaw = reduce() ? 0.3 : turn(g.yaw == null ? 0.3 : g.yaw, wantYaw, dt * 4);
-            grp.rotation.set(0.42, s.spin ? t * 5 : g.yaw, -s.lean);
+            grp.rotation.set(0.42, s.spin ? t * 5 : g.yaw, -s.lean);   /* video pixels: the page mirrors her canvas as a whole, so no mirror here */
             const rest = !s.hidden && (s.act === 'perch' || s.act === 'keep' || s.act === 'hop' || s.act === 'sway' || !s.act);
             g.shadow.visible = rest; if (rest) { g.shadow.position.set(s.x - vw / 2, vh / 2 - s.y - sc * 0.62, -20); g.shadow.scale.set(sc * 1.25, sc * 0.4, 1); }
             const pulse = reduce() ? 0.15 + 0.1 * Math.sin(t * 1.4) : 0.3 + 0.35 * Math.max(0, Math.sin(t * (2 + 3 * s.speed)));
-            bd.update(dt, { t, pulse: Math.max(pulse, s.pulse || 0), speed: s.speed, vel: [s.vx || 0, -(s.vy || 0), 0], sleep: 0, eye: g.eye });
-            setItem(s.hidden ? '' : (s.item || s.gift || ''));
+            /* her arms trail behind where she goes: the velocity in her own frame (turned by her yaw), clamped like the world's (jelly-home) */
+            const vw0 = Math.max(-0.7, Math.min(0.7, (s.vx || 0) * 0.25)), yw = s.spin ? 0 : g.yaw;
+            bd.update(dt, { t, pulse: Math.max(pulse, s.pulse || 0), speed: s.speed, vel: [Math.cos(yw) * vw0, 0, Math.sin(yw) * vw0], sleep: 0, eye: g.eye });
+            const ik = s.hidden ? '' : (s.item || s.gift || ''); if (ik !== g.itemK) g.itemA = 0;
+            setItem(ik);
             if (g.item.visible) {   /* held on her outer side, away from your face; on the inner side when the screen's edge is there */
-                const v = view() || { x0: 0, x1: vw }; let ix = s.x + s.out * sc * 0.62; if (ix - sc * 0.3 < v.x0 || ix + sc * 0.3 > v.x1) ix = s.x - s.out * sc * 0.62;
-                g.item.position.set(ix - vw / 2, vh / 2 - s.y - sc * 0.3, 50); g.item.scale.setScalar(sc * 0.6);
+                /* 10 Dec 2026: the first of outer side, inner side, below her, above her that is on the screen and off your face */
+                const v = view() || { x0: 0, x1: vw, y0: 0, y1: vh }, off = s.munch ? 0.42 : 0.62, hi = sc * 0.3, f = anc && !anc.none ? anc.face : null;
+                const onFace = (x, y) => f && Math.hypot((x - f.x) / (f.r * 1.1 + hi), (y - f.y) / ((y >= f.y ? f.r * 1.2 : f.r * 1.45) + hi)) < 1;
+                const spots = [[s.x + s.out * sc * off, s.y + sc * (s.munch ? 0.2 : 0.3)], [s.x - s.out * sc * off, s.y + sc * 0.3], [s.x, s.y + sc * 0.75], [s.x, s.y - sc * 0.75]];
+                const okS = q => q[0] - hi >= v.x0 && q[0] + hi <= v.x1 && q[1] - hi >= (v.y0 || 0) && q[1] + hi <= (v.y1 || vh) && !onFace(q[0], q[1]);
+                const inX = q => q[0] - hi >= v.x0 && q[0] + hi <= v.x1 && !onFace(q[0], q[1]);   /* else at least inside the screen's sides */
+                const spot = spots.find(okS) || spots.find(inX) || spots.find(q => !onFace(q[0], q[1])) || spots[0], ix = spot[0];
+                /* 10 Dec 2026: a snack is munched (little bites); with reduced motion a present fades in beside her instead of flying in */
+                const bite = s.munch && !reduce() ? 0.88 + 0.12 * Math.abs(Math.sin(t * 9)) : 1;
+                g.itemA = Math.min(1, (g.itemA || 0) + dt * (reduce() ? 1.2 : 8)); g.itemM.opacity = g.itemA;
+                g.item.position.set(ix - vw / 2, vh / 2 - spot[1], 50); g.item.scale.setScalar(sc * 0.6 * bite);
             }
             H.last = s;
             const R = g.R; R.setRenderTarget(null); R.autoClear = true; R.setClearColor(0x000000, 1); R.render(g.scene, g.cam);
@@ -377,7 +391,7 @@
         try { D.documentElement.classList.add('ccam-open'); } catch (e) { }
         const msg = s => { const m = $('.ccam-msg'); m.textContent = s || ''; m.hidden = !s; };
         const herBtn = $('.ccam-her'), signBtn = $('.ccam-sign');
-        const paintTools = () => { const H = PG && PG.H; herBtn.setAttribute('aria-pressed', String(!!(H && H.want))); signBtn.setAttribute('aria-pressed', String(!!(H && H.lab))); signBtn.hidden = !(H && H.want); };
+        const paintTools = () => { const H = PG && PG.H; herBtn.setAttribute('aria-pressed', String(!!(H && H.want))); signBtn.setAttribute('aria-pressed', String(!!(H && H.lab))); signBtn.hidden = !(H && H.want) || !C.GLYPH[who.sign]; };   /* an unknown sign: no empty button */
         async function cam() {
             stopCam();
             try {
@@ -451,7 +465,7 @@
                 let txt = '', fin = '';
                 for (let i = e.resultIndex; i < e.results.length; i++) { const x = e.results[i], s = x[0] && x[0].transcript || ''; if (x.isFinal) fin += s; else txt += s; }
                 const kind = PG.H ? PG.H.kind() : 'other', now = Date.now();
-                if (PG.H && now - lastHear > 1500) { lastHear = now; PG.H.hear(kind); }
+                if (PG.H && now - lastHear > 700) { lastHear = now; PG.H.hear(kind); }   /* under her 1.2 s of listening: one sentence is one stretch of talk */
                 if (PG.H && who.name && (' ' + (txt || fin).toLowerCase() + ' ').indexOf(' ' + String(who.name).toLowerCase()) >= 0) PG.H.hear('name');   /* her name: a happy spin, the ignored meter back to 0 */
                 if (fin.trim()) PG.words.push({ ms: PG.rec ? now - PG.t0 : -1, text: fin.trim(), to: kind });
                 const show = (txt || fin).trim(); if (show) { said.textContent = show; said.hidden = false; clearTimeout(saidT); saidT = setTimeout(() => { said.hidden = true; }, 2600); }

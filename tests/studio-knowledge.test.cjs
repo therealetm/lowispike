@@ -1,5 +1,8 @@
 // 5 Dec 2026 (Emmanuel: "We have profile, swipe file, agent file. And then ... another thing called knowledge ... all the PDFs ...
 // talk to Misty ... about content ... that opens the chat"): Studio > Knowledge and its own content chat.
+/* changed 10 Dec 2026 (owner message 13: one Studio screen ...): no tabs and no chat page any more. Knowledge is a row on the main screen
+   (a page), and a question typed in the dock goes to the same knowledge {action:"ask"} and is answered in the Live window. Tests 1, 8, 9
+   and 10 pin that; the server tests are unchanged. */
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path'), vm = require('vm');
 const R = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const fn = R('supabase/functions/knowledge/index.ts');
@@ -10,15 +13,14 @@ const DOCS = [
   {sid: 'tx:a', title: 'Hormozi channel', sub: 'Pricing', url: 'https://youtu.be/2', text: 'Raise your prices. Value equation: dream outcome times likelihood divided by time and effort.'},
   {sid: 'pdf:b', title: 'Storytelling ebook', sub: '', url: '', text: 'Every story needs a character who wants something and an obstacle in the way. ' + 'Filler sentence about nothing in particular. '.repeat(80)}
 ];
-test('the Studio has a 4th tab, Knowledge, after Profile, and it never touches the food chat', () => {
-  const h = R('studio/index.html');
-  assert.match(h, /data-tab="profile" aria-selected="false"><\/button><button role="tab" data-tab="knowledge"/);
-  assert.match(h, /knowledge: \['Knowledge', 'Wissen', 'Conocimiento'\]/);
-  assert.match(h, /\['swipe', 'agent', 'profile', 'knowledge'\]\.indexOf/);
-  assert.match(h, /if \(TAB === 'knowledge'\) \{[^]*?StudioKnowledge\.render\(\$\('#main'\)\)/);
+test('Knowledge is a row on the one Studio screen and opens as a page; it never touches the food chat', () => {
+  const h = R('studio/index.html'), home = R('studio/home.js');
+  assert.doesNotMatch(h, /data-tab="knowledge"/);
+  assert.match(home, /rKnow: \['Knowledge', 'Wissen', 'Conocimiento'\]/);
+  assert.match(home, /if \(k === 'know'\) return knowPage\(\);/); assert.match(home, /W\.StudioKnowledge\.render\(/);
   assert.match(h, /<script src="knowledge\.js\?v=\d+"><\/script>/);
   const j = R('studio/knowledge.js');
-  assert.match(j, /talk: \['Talk to Misty about content', 'Mit Misty über Content reden', 'Hablar con Misty sobre contenido'\]/);
+  assert.doesNotMatch(j, /data-kn="talk"/);
   assert.match(j, /\/functions\/v1\/knowledge'/);
   assert.doesNotMatch(j + fn, /functions\/v1\/lowi-ai/);
 });
@@ -72,31 +74,28 @@ test('the prompt keeps sources as fenced data; Misty answers like a custom GPT, 
   /* changed 9 Dec 2026 (Emmanuel: "it goes 'I didn't find this in the PDFs' ... not able to just logically answer you like ChatGPT") */
   assert.match(p, /answer from your own knowledge and reasoning anyway/); assert.match(p, /Never reply only that the files do not contain it/); assert.doesNotMatch(p, /your Knowledge doesn't cover it/); assert.match(p, /Eman: hi/);
 });
-test('the chat shows only numbers that match a listed source, and text is escaped', () => {
-  const j = R('studio/knowledge.js');
-  assert.match(j, /return ok\[x\] \? '<sup class="kn-n">' \+ x \+ '<\/sup>' : '';/);
-  assert.match(j, /function linkify\(s, cites\) \{[^]*?return esc\(x\)/);
-  assert.match(j, /noCite: \['No source numbers in this answer/);
+test('the Ask answer shows only numbers that match a listed source, and text is escaped', () => {
+  const C = require('../studio/live-core.js'), L = R('studio/live.js');
+  assert.match(L, /<p class="st-ans-t">' \+ C\.answerHTML\(ANS\.text, ANS\.cites\) \+ '<\/p>'/);
+  assert.strictEqual(C.answerHTML('a <b>[9]</b>', [{n: 1}]), 'a &lt;b&gt;&lt;/b&gt;');
+  assert.match(R('studio/live-core.js'), /sources: \['Sources', 'Quellen', 'Fuentes'\]/); assert.match(L, /c\.url && \/\^https:\\\/\\\/\/\.test\(c\.url\)/);
 });
 
-test('the content chat is kept per user and scope on the server, and "New chat" clears it', () => {
-  const f = R('supabase/functions/knowledge/index.ts'), j = R('studio/knowledge.js'), q = R('supabase/tx/knowledge_chat_20261205.sql');
+test('the content chat history stays on the server for old clients; the Studio asks one question at a time from the dock', () => {
+  const f = R('supabase/functions/knowledge/index.ts'), j = R('studio/knowledge.js'), q = R('supabase/tx/knowledge_chat_20261205.sql'), L = R('studio/live.js');
   assert.match(q, /primary key \(owner, scope\)/); assert.match(q, /enable row level security/); assert.match(q, /revoke all on public\.knowledge_chats from public, anon, authenticated/);
   assert.match(f, /const chatKey = "knowledge_chats\?owner=eq\." \+ w\.uid/);
   assert.match(f, /body\.action === "history"/); assert.match(f, /body\.action === "clear"/);
   // members and the owner only: the history actions come after the sign-in and member checks
   assert.ok(f.indexOf('if (w.level === "none") return out(req, 403') < f.indexOf('body.action === "history"'));
-  assert.match(j, /call\(\{action: 'history', only: c\.only\}\)/); assert.match(j, /call\(\{action: 'clear', only: c\.only\}\)/);
+  assert.doesNotMatch(j, /call\(\{action: 'history'/); assert.match(L, /post\(\{action: 'ask', q: String\(q\)\.slice\(0, 500\), lang: S\.L\}, \{fn: 'knowledge'\}\)/);
 });
-test('the chat hides the Home pill, numbers come after punctuation, sources fold into one line per video', () => {
-  const h = R('studio/index.html'), j = R('studio/knowledge.js');
-  assert.match(h, /body\.kn-open #lowiHomeBack\{display:none!important\}/);
-  assert.match(h, /\.kn-chat\.kb \.kn-in\{padding-bottom:8px\}/);
-  assert.match(j, /<details class="kn-src">/);
-  const W = {}, D = {}; const src = j.match(/function linkify\(s, cites\) \{[^]*?\n  \}/)[0];
-  const linkify = new Function('esc', src + '; return linkify;')(s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'));
-  const out = linkify('Why does it work [1]? Because [1] [2].\n- loops [3]', [{n: 1}, {n: 2}]);
-  assert.strictEqual(out, 'Why does it work?<sup class="kn-n">1</sup> Because.<sup class="kn-n">1,2</sup><br>• loops ');
+test('numbers come after punctuation, neighbours merge, sources are chips under the answer; the chat CSS is gone', () => {
+  const h = R('studio/index.html'), C = require('../studio/live-core.js'), L = R('studio/live.js');
+  assert.doesNotMatch(h, /\.kn-chat\.kb \.kn-in\{padding-bottom:8px\}/); assert.ok(!fs.existsSync(path.join(__dirname, '..', 'studio/kn-chat.css')));
+  assert.match(L, /<div class="ld-chips st-ans-c">'/);
+  const out = C.answerHTML('Why does it work [1]? Because [1] [2].\n- loops [3]', [{n: 1}, {n: 2}]);
+  assert.strictEqual(out, 'Why does it work?<sup class="st-n">1</sup> Because.<sup class="st-n">1,2</sup><br>- loops');
 });
 
 // 5 Dec 2026: the library index (count / list / rank / filter with no AI; any channel or PDF)

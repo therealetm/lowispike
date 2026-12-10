@@ -47,13 +47,15 @@ test('grid, camera and the saved video put a text at the same place', () => {
 
 test('every remote takes the same step: the joystick, the camera\'s row, and the chat\'s words twice as far', () => {
   assert.match(SP, /function nudge\(dx, dy, s0\) \{/);
-  assert.match(SP, /nudge\(\(\+b\.dataset\.dx \|\| 0\) \* 0\.03, \(\+b\.dataset\.dy \|\| 0\) \* 0\.025\);/, 'joystick: 3 % sideways, 2.5 % up and down');
+  /* changed 10 Dec 2026 (owner message 13: one Studio screen, DECISIONS.md "10 Dec 2026: the Studio is one screen"): the Settings joystick and the chat's words are gone with
+     the old Spoken screen; the camera's row is the one remote: 3 % sideways, 2.5 % up and down */
+  assert.doesNotMatch(SP, /data-sp="spmv"|data-sp="spsz"|k === 'spmv'|k === 'spsz'/);
   assert.match(SP, /if \(k === 'tmove'\) \{ nudge\(\+b\.dataset\.dx \|\| 0, \+b\.dataset\.dy \|\| 0, cur\(\)\.text\); save\(\); return txApply\(\); \}/);
   for (const a of ['data-sp="tmove" data-dx="-0.03"', 'data-sp="tmove" data-dy="-0.025"', 'data-sp="tmove" data-dy="0.025"', 'data-sp="tmove" data-dx="0.03"']) assert.ok(SP.includes(a), a);
-  assert.match(SP, /else if \(it\.move\) \{ nudge\(it\.move\.dx \* 0\.06, it\.move\.dy \* 0\.05\); touched = true;/);
+  assert.match(SP, /data-sp="treset" aria-label="' \+ esc\(t\('reset'\)\) \+ '">⟲<\/button>/, 'and one press back to the start');
   /* size: 2 a press on both, 12 to 40 */
   assert.match(SP, /data-sp="tsize" data-d="-2"/); assert.match(SP, /data-sp="tsize" data-d="2"/);
-  assert.match(SP, /data-sp="spsz" data-d="-2"/); assert.match(SP, /data-sp="spsz" data-d="2"/);
+  assert.match(SP, /function txSize\(d\) \{ var P = POS\(\); P\.s = Math\.max\(12, Math\.min\(40, P\.s \+ d\)\);/);
   assert.doesNotMatch(SP, /data-d="-?1\.5"/);
   assert.doesNotMatch(SP, /Math\.max\(0\.42, Math\.min\(0\.58/, 'no fixed band left anywhere');
 });
@@ -67,8 +69,11 @@ test('a press never goes into nothing: the shared place goes as far as the narro
 });
 
 test('under the chat a press on the remote does not open Settings over the videos', () => {
-  assert.match(SP, /setPos\(P2\); save\(\); if \(!DOCK\(\)\) SETO = true;/);
-  assert.match(SP, /if \(k === 'spsz'\) \{[^\n]*save\(\); if \(!DOCK\(\)\) SETO = true; return paint\(\); \}/);
+  /* changed 10 Dec 2026 (owner message 13: one Studio screen, DECISIONS.md "10 Dec 2026: the Studio is one screen"): no chat, no Settings fold: the remote lives in the camera,
+     and a press there only moves the text in the camera (txApply), never redraws a page under it */
+  assert.doesNotMatch(SP, /SETO = true|function DOCK\(/);
+  assert.match(SP, /if \(k === 'tsize'\) return txSize\(\+b\.dataset\.d \|\| 0\);/);
+  assert.match(SP, /if \(k === 'treset'\) \{ setPos\(POS0\); save\(\); return txApply\(\); \}/);
 });
 
 test('Spoken\'s wording: no name is used twice, every name used exists, and the camera\'s row is read out as what it does', () => {

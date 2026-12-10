@@ -5,50 +5,57 @@
      ... rewrites the text ... But I also want the Instagram profile button"
    - "a title on screen section where I can write a title ... save it ... activate ... every time it generates me a text on screen, it
      will also generate me that title text ... at the top ... in black writing" */
+/* changed 10 Dec 2026 (owner message 13: one Studio screen, see DECISIONS.md "10 Dec 2026: the Studio is one screen"): the full-screen
+   editor box and the For You feed are gone. A part opens its own Part page: the real words sit in a plain text field under the
+   preview (no box drawn over the video to line up with), the preview is drawn by the same code as the saved video, and the
+   title on top is set in About you and switched on/off on the Part page. */
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 const js = fs.readFileSync(path.join(__dirname, '..', 'studio', 'video-machine.js'), 'utf8');
 const html = fs.readFileSync(path.join(__dirname, '..', 'studio', 'index.html'), 'utf8');
+const home = fs.readFileSync(path.join(__dirname, '..', 'studio', 'home.js'), 'utf8');
+const css = fs.readFileSync(path.join(__dirname, '..', 'studio', 'st.css'), 'utf8');
 
-test('typing shows the real words in the text box (cursor, taps and selection land on them); only the title is drawn behind', () => {
-    assert.match(js, /var x = ftx\.getContext\('2d'\); x\.clearRect\(0, 0, cw, ch\); drawTitle\(x, cw, ch\);/);
-    assert.doesNotMatch(js, /drawText\(x, Object\.assign\(\{\}, c, \{y: fsTyY\(\)\}\), cw, ch\)/, 'no second copy of the words behind the box');
-    assert.match(js, /fs\.classList\.add\('on', 'typing'\)/); assert.match(js, /fs\.classList\.remove\('on', 'typing'\)/);
-    assert.match(js, /ta\.classList\.toggle\('box', c\.look === 'box'\); ta\.style\.setProperty\('--tc',/, 'colour and box follow the part');
-    assert.match(html, /\.vm-fs\.typing \.vm-inl\{color:var\(--tc,#fff\)!important;-webkit-text-fill-color:var\(--tc,#fff\)!important;/);
-    assert.match(html, /\.vm-fs\.typing \.vm-inl\.box\{background:var\(--tbg,#fff\)!important;/);
+test('typing happens in a plain text field under the preview; the preview is the same drawing as the saved video', () => {
+    /* changed 10 Dec 2026 (walk): a name and autocomplete="off", so the phone offers no saved form words over the text */
+    assert.match(home, /<textarea id="stPtx" class="ld-field st-ptext" name="st-onscreen-text" autocomplete="off" rows="3" maxlength="600"/, 'one plain field, the real words, cursor and selection are the phone\'s own');
+    assert.match(home, /'<div class="st-prev"><canvas id="stPcv" width="472" height="840"/, 'a 9:16 preview above it');
+    assert.match(home, /function partDraw\(\) \{ var cv = D\.getElementById\('stPcv'\), v = VM\(\); if \(cv && v && PARTI >= 0\) v\.drawPart\(cv, PARTI\); \}/, 'the preview uses the machine\'s own drawPart');
+    assert.match(home, /tx\.addEventListener\('input', function \(\) \{ clearTimeout\(tm\); var val = tx\.value; tm = setTimeout\(function \(\) \{ v\.setText\(r, i, val\); partDraw\(\); \}, 350\); \}\);/, 'typing saves after a short pause and never redraws the page (the keyboard stays)');
+    assert.match(home, /tx\.addEventListener\('blur', function \(\) \{ clearTimeout\(tm\);/, 'leaving the field keeps the last word');
+    assert.match(css, /\.st-ptext\{box-sizing:border-box;width:100%;/, 'the field fits the screen at 320 px');
+    assert.doesNotMatch(js, /ftx\.getContext|fs\.classList\.add\('on', 'typing'\)/, 'the old full-screen editor box is gone');
+    assert.doesNotMatch(html, /\.vm-fs\.typing/);
 });
 
-test('title on screen: one saved line, on or off, black or white, drawn small at the top of every part and every made video', () => {
+test('title on screen: one saved line, on or off, drawn small at the top of every part and every made video', () => {
     assert.match(js, /if \(!st\.title \|\| typeof st\.title !== 'object'\) st\.title = \{text: '', on: false, col: '#000000'\};/);
     assert.match(js, /pref: st\.pref, title: st\.title, len: st\.len\}\)\)/, 'kept on the phone');
     assert.match(js, /var TTL_Y = 0\.113, TTL_SIZE = 13;/, 'at the top, above the safe zone');
     const dt = js.slice(js.indexOf('function drawText(ctx, c, w, h)'), js.indexOf('function round(ctx'));
-    assert.match(dt, /drawTitle\(ctx, w, h\);\n  \}/, 'every drawText (previews, editor, feed, the saved video) draws the title too');
-    assert.match(js, /if \(c\.text\) drawText\(x, c, w, h\); else drawTitle\(x, w, h\);/);
+    assert.match(dt, /drawTitle\(ctx, w, h\);\n  \}/, 'every drawText (previews, the Part page, the saved video) draws the title too');
+    assert.match(js, /if \(c\.text\) drawText\(x, o && o\.text != null \? Object\.assign\(\{\}, c, \{text: o\.text\}\) : c, w, h\); else drawTitle\(x, w, h\);/);
     assert.match(js, /if \(titleOn\(\)\) k\.push\('T', String\(st\.title\.text\)\.trim\(\), st\.title\.col \|\| ''\);/, 'a changed title makes the video again');
-    assert.match(js, /if \(k === 'ttlon'\) \{ st\.title\.on = !st\.title\.on;/); assert.match(js, /if \(k === 'ttlcol'\)/);
-    assert.match(js, /ti\.oninput = function \(\) \{ st\.title\.text = ti\.value\.slice\(0, 80\); keep\(\); drawTiles\(\); \};/, 'typing the title never redraws the panel (keyboard stays)');
-    assert.doesNotMatch(js, /id="vmTtl"[^>]*value=/, 'the value is set after drawing, never in the HTML');
-    /* the drawing itself in a fake canvas */
+    assert.match(js, /title: function \(\) \{ return st\.title; \}/, 'the Studio screen reads the same title');
+    /* set in About you, switched on the Part page */
+    assert.match(home, /field\('abTop', t\('lineTop'\), ttl\.text \|\| '', t\('lineTopPh'\), \{max: 120\}\)/);
+    assert.match(home, /tt\.text = nt; if \(!nt\) tt\.on = false; v\.keep\(\);/, 'an empty title is off');
+    assert.match(home, /if \(k === 'top'\) \{ var tt = v\.title\(\); tt\.on = !tt\.on; v\.keep\(\);/);
+    for (const k of ['lineTop', 'lineTopPh', 'topLine', 'topNone'])
+        assert.match(home, new RegExp(k + ": \\['[^']+', '[^']+', '[^']+'\\]"), k + ' in EN / DE / ES');
     const SAFE = { t: 0.14 }; assert.ok(0.113 < SAFE.t, 'above the safe zone, under TikTok\'s top tabs');
 });
 
-test('▦ Profile | ▶ For You: a full-screen feed, swipe up (snap), the part plays, ❤ Keep = the tick, ↻ New text, ✎ Edit, double tap keeps', () => {
-    /* changed 9 Dec 2026 (one profile, DECISIONS.md "9 Dec 2026: the Studio is one profile"): the Profile | For You switch is off the screen (one grid, tap a part for its page); the feed code stays for later */ assert.doesNotMatch(js, /data-vm="vgrid" aria-pressed="true">/); assert.match(js, /if \(k === 'vfeed'\) return feedOpen\(0\);/);
-    /* changed 30 Nov 2026: the Studio profile looks like Instagram / TikTok (highlights row, create sheet, icon tabs) */
-    assert.doesNotMatch(js, /data-vm="vfeed"/, 'no second way to look at the same parts');
-    assert.match(html, /\.vf-list\{position:absolute;inset:0;overflow-y:scroll;scroll-snap-type:y mandatory;/);
-    assert.match(html, /\.vf-s\{position:relative;height:100%;height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;/);
-    assert.match(js, /if \(e\.isIntersecting && e\.intersectionRatio > 0\.6\) feedPlay\(\+e\.target\.dataset\.i\);/, 'the part on screen plays');
-    assert.match(js, /if \(c && \(v\.currentTime >= c\.end \|\| v\.currentTime < c\.start - 0\.3\)\) v\.currentTime = c\.start;/, 'and loops its own seconds');
-    assert.match(js, /if \(SELSET\[i\]\) delete SELSET\[i\]; else SELSET\[i\] = 1;/, '❤ is the same tick Make & save uses');
-    assert.match(js, /if \(now - FEED\.last < 320\) \{ feedLike\(FEED\.cur, true\);/, 'double tap keeps it');
-    assert.match(js, /if \(k === 're'\) \{ if \(busy\) return;[^\n]*return write\(\[ss\.clips\[i\]\]\); \}/);
-    assert.match(js, /function refresh\(\) \{ if \(FEED\) feedPaint\(\); refreshMain\(\); \}/, 'a new text shows in the feed at once');
-    for (const k of ['vGrid', 'vFeed', 'vfLike', 'vfNew', 'vfEdit', 'vfSound', 'vfDone', 'vfNone', 'ttl', 'ttlPh', 'ttlOn', 'ttlOff', 'ttlCol', 'ttlColW'])
-        assert.match(js, new RegExp(k + ": \\['[^']+', '[^']+', '[^']+'\\]"), k + ' in EN / DE / ES');
-    assert.match(html, /@media \(prefers-reduced-motion:reduce\)\{\.vm-feed \.vf-like\.pop span/);
+test('no For You feed: one grid of parts, a part opens its page with ♡ Like, ↻ New text and Save', () => {
+    assert.doesNotMatch(js, /feedOpen|feedPaint|data-vm="vfeed"/, 'no second way to look at the same parts');
+    assert.doesNotMatch(html + css, /\.vf-list|\.vf-s\{|\.vm-feed/);
+    assert.match(home, /data-p="like" aria-pressed="' \+ on \+ '"><i aria-hidden="true">' \+ \(on \? '♥' : '♡'\) \+ '<\/i>/, 'an empty heart until it is liked');
+    assert.match(home, /if \(k === 'like'\) \{ if \(!String\(c\.text \|\| ''\)\.trim\(\)\) return; var on = W\.StudioAcc\.like\(c\.text, 'clip'\);/, 'Like keeps the text in the account taste');
+    assert.match(home, /var alts = \(c\.alts \|\| \[\]\)\.filter\(function \(s\) \{ return s && s !== c\.text; \}\);\n\s+if \(alts\.length\) \{ v\.setText\(r, i, alts\[0\], \{alts: alts\.slice\(1\)\}\);/, '↻ shows a kept alternative first, no AI call');
+    assert.match(home, /if \(k === 'save'\) \{ tx\.blur\(\); return v\.saveOne\(i\); \}/);
+    assert.match(home, /if \(k === 'prev' \|\| k === 'next'\) \{ tx\.blur\(\); return partPage\(i \+ \(k === 'next' \? 1 : -1\)\); \}/, '‹ › step through the parts');
+    for (const k of ['like', 'newT', 'save', 'textPh'])
+        assert.match(home, new RegExp('\\b' + k + ": \\['[^']+', '[^']+', '[^']+'\\]"), k + ' in EN / DE / ES');
 });

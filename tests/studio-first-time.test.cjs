@@ -2,7 +2,7 @@
    sense for new people seeing it for the first time ... less effort, more efficiency").
    - "Sign in or register" in the Studio lands on the account form, with one line that says they go straight back (not on the health
      app's start screen), and door-return.js takes them back.
-   - Under the tabs one line says what the open tab is for.
+   - Under the tabs one line says what the open tab is for (changed 10 Dec 2026, owner message 13: no tabs; each row says it).
    - The Agent file is the owner's tool (the server answers nobody else), so nobody else gets a tab that only says "private".
    - The owner's AI page no longer says the whole AI is free.
    The Clip screen's own first steps are pinned in studio-chat.test.cjs ("first time: ..."). */
@@ -42,25 +42,27 @@ test('the Studio\'s sign-in sheet no longer asks to open the link again: you com
 });
 
 test('one line under the tabs says what the open tab is for (Swipe file, Agent file), in three languages', () => {
-  assert.match(PAGE, /<p class="tabsub" id="tabsub" hidden><\/p>\n  <div class="row">/);
-  assert.match(PAGE, /subSwipe: \['Videos that worked: tap one to see why\. Make your own in Profile\.', 'Videos, die funktioniert haben: [^']+', 'Vídeos que funcionaron: [^']+'\]/);
-  assert.match(PAGE, /subAgent: \['The prompts your clients’ agents read\. [^']+', 'Die Prompts, die die Agenten deiner Kunden lesen\. [^']+', 'Los prompts que leen los agentes de tus clientes\. [^']+'\]/);
-  /* not while editing, searching or inside a playlist; Profile and Knowledge say it themselves */
-  assert.match(PAGE, /var tk = !EDIT && !Q && !PL && \(TAB === 'swipe' \|\| TAB === 'agent'\) \? TAB : ''; ts\.hidden = !tk;/);
-  assert.match(PAGE, /\.tabsub\{margin:-2px 4px 10px;color:var\(--dim\);font-size:13px;line-height:1\.35\}/);
+  /* changed 10 Dec 2026 (owner message 13: one Studio screen, DECISIONS.md "10 Dec 2026: the Studio is one screen"): no tabs; each page is a
+     row on the one screen whose second line says what it is for, in three languages */
+  const HM = R('studio/home.js');
+  assert.doesNotMatch(PAGE, /id="tabsub"|class="tabs"|subSwipe: \[/);
+  assert.match(HM, /rSwipe: \['Swipe file', 'Swipe-Datei', 'Archivo de swipe'\], rSwipeS: \['Viral videos it learns from', 'Virale Videos, von denen sie lernt', 'Vídeos virales de los que aprende'\]/);
+  assert.match(HM, /rAgent: \['Agent file', 'Agent-Datei', 'Archivo de agente'\], rAgentS: \['Your prompts for other AIs', 'Deine Prompts für andere KIs', 'Tus prompts para otras IA'\]/);
+  assert.match(HM, /row\('swipe', 'swipe', t\('rSwipe'\), t\('rSwipeS'\)\)/);
 });
 
 test('the Agent tab is the owner\'s: hidden for everyone else, who is never left on it; the server still decides', () => {
-  assert.match(PAGE, /body:not\(\.is-owner\) \.tabs button\[data-tab=agent\]\{display:none\}/);
+  /* changed 10 Dec 2026 (owner message 13: one Studio screen ...): the Agent file is a row only the owner gets */
+  const HM = R('studio/home.js');
+  assert.match(HM, /if \(owner\(\)\) h \+= row\('agent', 'agent', t\('rAgent'\), t\('rAgentS'\)\)/);
   assert.match(PAGE, /function ownerTab\(on\) \{ D\.body\.classList\.toggle\('is-owner', !!on\);/);
-  assert.match(PAGE, /OWNER = !!\(r && r\.data === true\); ownerTab\(OWNER\);/);
-  assert.match(PAGE, /if \(!has\) \{ AGS = 'locked'; ownerTab\(false\); return render\(\); \}/, 'signed out: no Agent tab');
+  assert.match(PAGE, /OWNER = !!\(r && r\.data === true\); ownerTab\(OWNER\); if \(window\.StudioHome\) StudioHome\.repaint\('owner'\);/);
+  assert.match(PAGE, /if \(!has\) \{ AGS = 'locked'; ownerTab\(false\); return render\(\); \}/, 'signed out: no Agent file');
   assert.match(PAGE, /if \(TAB === 'agent' && AGS === 'locked' && !OWNER\) TAB = 'swipe';/);
-  /* remembered on the phone only so the tab is there at once; it needs a sign-in too and decides nothing */
+  /* remembered on the phone only so the row is there at once; it needs a sign-in too and decides nothing */
   assert.match(PAGE, /if \(localStorage\.getItem\('lowi\.studio\.own'\) && localStorage\.getItem\('lowi\.auth'\)\) D\.body\.classList\.add\('is-owner'\);/);
   assert.match(R('supabase/proposals/agent_client_links_20261203.sql'), /if not coalesce\(public\.is_app_owner\(\), false\) then return jsonb_build_object\('status', 'locked'\); end if;/);
-  /* the tab itself stays in the page for the owner */
-  assert.match(PAGE, /<button role="tab" data-tab="agent" aria-selected="false"><\/button>/);
+  assert.doesNotMatch(PAGE, /data-tab="agent"/, 'no tab left');
 });
 
 test('the owner\'s AI page says which part is free (texts) and which part Google charges (pictures, videos)', () => {

@@ -11,7 +11,10 @@
    in the text where I have to write the price ... like faded ... so I can see what's the minimum"):
    - Members > Payment lock: the owner's own switch. On = members only (as before). Off = everyone with a real account uses the
      Studio free (the server reads the switch in every membership check; guest sessions stay outside). Turning it off asks once.
-   - The price field carries the lowest sensible price, faded, inside it ("min. 9") and one line that says where it comes from. */
+   - The price field carries the lowest sensible price, faded, inside it ("min. 9") and one line that says where it comes from.
+   changed 10 Dec 2026 (owner message 13: one Studio screen, no pop-ups): the member gate is a full page (#mlock: hero, one primary
+   button, a note; the round Back closes it, no centred card and no "Not now"), and Members is a row on the main screen
+   (studio/home.js calls StudioMember.admin), not a pill. */
 (function () {
   'use strict';
   /* ---- what a member can cost, and the lowest monthly price that still covers it ---- */
@@ -90,9 +93,9 @@
   /* the gate inside a video page (index.html open() calls this for non-members) */
   function gate(shared) {
     var price = CENTS ? eur(CENTS) : '', h, body, btns;
-    if (!SIGNED) { h = t('sTitle'); body = t(OPEN ? 'oBody' : 'sBody'); btns = '<a class="ml-go" href="../?door=studio">' + esc(t('sGo')) + '</a>'; }
-    else if (shared) { h = t('pTitle'); body = t('pBody'); btns = '<button class="ml-go2" data-mg="buy"' + (BUSY ? ' disabled' : '') + '>' + esc(BUSY ? t('opening') : price ? t('orBuy', price) : t('go')) + '</button>'; }
-    else { h = t('title'); body = t('full'); btns = (price ? '<p class="ml-price">' + esc(t('per', price)) + '</p>' : '') + '<button class="ml-go" data-mg="buy"' + (BUSY || !DONE ? ' disabled' : '') + '>' + esc(BUSY ? t('opening') : DONE ? t('go') : t('checking')) + '</button>'; }
+    if (!SIGNED) { h = t('sTitle'); body = t(OPEN ? 'oBody' : 'sBody'); btns = '<a class="ml-go ld-btn ld-btn--primary ld-btn--block" href="../?door=studio">' + esc(t('sGo')) + '</a>'; }
+    else if (shared) { h = t('pTitle'); body = t('pBody'); btns = '<button class="ml-go2 ld-btn ld-btn--glass ld-btn--block" data-mg="buy"' + (BUSY ? ' disabled' : '') + '>' + esc(BUSY ? t('opening') : price ? t('orBuy', price) : t('go')) + '</button>'; }
+    else { h = t('title'); body = t('full'); btns = (price ? '<p class="ml-price">' + esc(t('per', price)) + '</p>' : '') + '<button class="ml-go ld-btn ld-btn--primary ld-btn--block" data-mg="buy"' + (BUSY || !DONE ? ' disabled' : '') + '>' + esc(BUSY ? t('opening') : DONE ? t('go') : t('checking')) + '</button>'; }
     return '<div class="pv-gate" id="mgate" role="region" aria-labelledby="mgh"><div class="ml-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></div>' +
       '<h2 id="mgh">' + esc(h) + '</h2><p class="ml-body">' + esc(body) + '</p>' + btns + (MSG ? '<p class="ml-note">' + esc(MSG) + '</p>' : '') + '</div>';
   }
@@ -100,16 +103,17 @@
   var MEM = null, SK = 'view';
   function sheetHTML() {
     var price = CENTS ? eur(CENTS) : '', ai = SK === 'ai', shared = !ai && W.StudioShared && W.StudioShared(), h, body, btns;
-    if (!SIGNED) { h = t(ai ? 'aTitle' : 'vTitle'); body = t(OPEN ? 'oBody' : ai ? 'aBody' : 'vBody'); btns = '<a class="ml-go" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="../?door=studio">' + esc(t('sGo')) + '</a>'; }
-    else if (shared) { h = t('pTitle'); body = t('pBody'); btns = '<button class="ml-go" data-mg="buy"' + (BUSY ? ' disabled' : '') + '>' + esc(BUSY ? t('opening') : price ? t('orBuy', price) : t('go')) + '</button>'; }
-    else { h = t('title'); body = t(ai ? 'aBody' : 'full'); btns = (price ? '<p class="ml-price">' + esc(t('per', price)) + '</p>' : '') + '<button class="ml-go" data-mg="buy"' + (BUSY || !DONE ? ' disabled' : '') + '>' + esc(BUSY ? t('opening') : DONE ? t('go') : t('checking')) + '</button>'; }
-    return '<div class="ml-card" role="dialog" aria-modal="true" aria-labelledby="mlh"><div class="ml-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></div>' +
-      '<h1 id="mlh">' + esc(h) + '</h1><p class="ml-body">' + esc(body) + '</p>' + btns + (MSG ? '<p class="ml-note">' + esc(MSG) + '</p>' : '') + '<button class="ml-back" data-mg="x" style="background:none;border:0;font:inherit;cursor:pointer">' + esc(t('notNow')) + '</button></div>';
+    if (!SIGNED) { h = t(ai ? 'aTitle' : 'vTitle'); body = t(OPEN ? 'oBody' : ai ? 'aBody' : 'vBody'); btns = '<a class="ml-go ld-btn ld-btn--primary ld-btn--block" href="../?door=studio">' + esc(t('sGo')) + '</a>'; }
+    else if (shared) { h = t('pTitle'); body = t('pBody'); btns = '<button class="ml-go ld-btn ld-btn--primary ld-btn--block" data-mg="buy"' + (BUSY ? ' disabled' : '') + '>' + esc(BUSY ? t('opening') : price ? t('orBuy', price) : t('go')) + '</button>'; }
+    else { h = t('title'); body = t(ai ? 'aBody' : 'full'); btns = '<button class="ml-go ld-btn ld-btn--primary ld-btn--block" data-mg="buy"' + (BUSY || !DONE ? ' disabled' : '') + '>' + esc(BUSY ? t('opening') : DONE ? t('go') : t('checking')) + '</button>'; }
+    if (price && SIGNED && !shared) btns += '<p class="ld-note ml-price">' + esc(t('per', price)) + '</p>';
+    return '<div class="ml-pg" role="region" aria-labelledby="mlh"><div class="ld-card ld-card--hero ml-hero"><span class="ml-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></span>' +
+      '<h1 id="mlh" class="ml-h">' + esc(h) + '</h1><p class="ml-body">' + esc(body) + '</p></div>' + btns + (MSG ? '<p class="ld-note ml-note">' + esc(MSG) + '</p>' : '') + '</div>';
   }
-  function sheet(kind) { SK = kind === 'ai' ? 'ai' : 'view'; MSG = ''; var m = D.getElementById('mlock'); if (!m) { m = D.createElement('div'); m.id = 'mlock'; D.body.appendChild(m); }
+  function sheet(kind) { SK = kind === 'ai' ? 'ai' : 'view'; MSG = ''; var m = D.getElementById('mlock'); if (!m) { m = D.createElement('section'); m.id = 'mlock'; m.className = 'st-page'; m.setAttribute('data-ld-door', 'studio'); D.body.appendChild(m); }
     m.hidden = false; m.innerHTML = sheetHTML(); var g = m.querySelector('.ml-go'); if (g) try { g.focus(); } catch (e) {} }
   function sheetRedraw() { var m = D.getElementById('mlock'); if (m && !m.hidden) m.innerHTML = sheetHTML(); }
-  D.addEventListener('click', function (e) { var m = D.getElementById('mlock'); if (!m || m.hidden) return; if (e.target === m || e.target.closest('[data-mg="x"]')) { e.preventDefault(); m.hidden = true; } }, true);
+  /* the page closes with the Studio's round Back (studio/pages.js), the phone's Back or Escape: one step */
   /* the AI (studio-ai, ai-media) answers members and the owner only; the server checks too. Non-members get the sheet, no call. */
   var F0 = W.fetch && W.fetch.bind(W);
   function aiCall(u, init) { if (!/\/functions\/v1\/(studio-ai|ai-media)(\?|$)/.test(u)) return false; var a = ''; try { a = JSON.parse(init && init.body || '{}').action || ''; } catch (e) {} return a !== 'profile' && a !== 'credits'; }
@@ -153,23 +157,20 @@
   }
 
   /* ---- owner only ---- */
-  function adminButton() {
-    var row = D.querySelector('.wrap .row'); if (!row || D.getElementById('mlab')) return;
-    var b = D.createElement('button'); b.className = 'pill'; b.id = 'mlab'; b.onclick = admin; row.appendChild(b); pillText();
-  }
-  function pillText() { var b = D.getElementById('mlab'); if (b) b.textContent = t(OPEN ? 'mOpen' : 'mLocked'); }   /* the lock's state without opening anything */
+  function adminButton() { OWN = true; if (W.StudioHome && W.StudioHome.repaint) W.StudioHome.repaint('owner'); }
+  function pillText() { if (W.StudioHome && W.StudioHome.repaint) W.StudioHome.repaint('lock'); }   /* the Members row shows the lock's state */
+  var OWN = false;
   function admin() {
-    var s = D.createElement('div'), F = floor(), minP = eur(F.cents); s.className = 'ml-admin'; s.setAttribute('role', 'dialog'); s.setAttribute('aria-modal', 'true');
-    /* 9 Dec 2026 (LS-NO-POPUPS-2): the members sheet is a page: Back top left and Escape close it (studio/index.html .ml-admin) */
-    s.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); s.remove(); } });
-    s.innerHTML = '<div class="ml-sheet"><button type="button" class="pg-back" data-x aria-label="' + esc(t('pgBack')) + '">\u2039</button><div class="ml-hd"><b>' + esc(t('members')) + '</b><button class="pill" data-x>' + esc(t('close')) + '</button></div>' +
+    var old = D.querySelector('.ml-admin'); if (old) old.remove();
+    var s = D.createElement('section'), F = floor(), minP = eur(F.cents); s.className = 'ml-admin st-page'; s.setAttribute('data-ld-door', 'studio'); s.setAttribute('role', 'region'); s.setAttribute('aria-label', t('members'));
+    /* 9 Dec 2026 (LS-NO-POPUPS-2): the members sheet is a page: Back top left and Escape close it; 10 Dec 2026: the round Back, the phone's Back and Escape go through studio/pages.js */
+    s.innerHTML = '<div class="ml-sheet"><header class="st-pg-h"><span class="st-pg-sp" aria-hidden="true"></span><h1 class="ld-head-title st-pg-t">' + esc(t('members')) + '</h1><span class="st-pg-sp"></span></header>' +
       '<div class="ml-lock"><span><b id="mlkh">' + esc(t('lock')) + '</b><small id="mlks"></small></span><button type="button" class="ml-sw" id="mlk" role="switch" aria-labelledby="mlkh" aria-describedby="mlks"><i></i></button></div>' +
-      '<div class="ml-ask" id="mlka" hidden><b>' + esc(t('openQ')) + '</b><span><button type="button" class="pill acc" id="mlky">' + esc(t('openYes')) + '</button><button type="button" class="pill" id="mlkn">' + esc(t('openNo')) + '</button></span></div><p class="ml-msg" id="mlkm" role="status"></p>' +
-      '<label class="ml-lab">' + esc(t('price')) + '<span class="ml-pr"><span class="ml-in"><input id="mlpr" type="number" inputmode="decimal" min="1" max="1000" step="0.01" value="' + (CENTS ? CENTS / 100 : '') + '" placeholder="' + F.min + '" aria-describedby="mlmin"><i class="ml-min" aria-hidden="true">' + esc(t('minTag', String(F.min))) + '</i></span><button class="pill acc" id="mlps">' + esc(t('save')) + '</button></span></label>' +
+      '<div class="ml-ask" id="mlka" hidden><b>' + esc(t('openQ')) + '</b><span><button type="button" class="ld-btn ld-btn--primary" id="mlky">' + esc(t('openYes')) + '</button><button type="button" class="ld-btn ld-btn--glass" id="mlkn">' + esc(t('openNo')) + '</button></span></div><p class="ml-msg" id="mlkm" role="status"></p>' +
+      '<label class="ml-lab">' + esc(t('price')) + '<span class="ml-pr"><span class="ml-in"><input id="mlpr" type="number" inputmode="decimal" min="1" max="1000" step="0.01" value="' + (CENTS ? CENTS / 100 : '') + '" placeholder="' + F.min + '" aria-describedby="mlmin"><i class="ml-min" aria-hidden="true">' + esc(t('minTag', String(F.min))) + '</i></span><button class="ld-btn ld-btn--primary" id="mlps">' + esc(t('save')) + '</button></span></label>' +
       '<p class="ml-msg" id="mlmin">' + esc(t('minWhy', minP, eur(Math.round(F.ai * 100)))) + '</p><p class="ml-msg" id="mlpm" role="status"></p>' +
       '<input class="ml-find" id="mlf" type="search" placeholder="' + esc(t('find')) + '"><div class="ml-list" id="mll"><p class="ml-msg">' + esc(t('checking')) + '</p></div></div>';
-    D.body.appendChild(s); var US = []; try { s.querySelector('.pg-back').focus({preventScroll: true}); } catch (e) {}
-    s.addEventListener('click', function (e) { if (e.target === s || e.target.hasAttribute('data-x')) s.remove(); });
+    D.body.appendChild(s); var US = []; try { D.getElementById('mlk').focus({preventScroll: true}); } catch (e) {}
     /* the payment lock: locking is one tap; opening the Studio for everyone asks once, because their AI use is then the owner's */
     var sw = D.getElementById('mlk'), ask = D.getElementById('mlka'), km = D.getElementById('mlkm');
     function lockPaint() { sw.setAttribute('aria-checked', OPEN ? 'false' : 'true'); D.getElementById('mlks').textContent = t(OPEN ? 'lockOff' : 'lockOn') + (HAS ? '' : ' ' + t('lockWait')); if (!HAS) sw.disabled = true; pillText(); }
@@ -185,13 +186,13 @@
     function list() { var q = String(D.getElementById('mlf').value || '').toLowerCase();
       D.getElementById('mll').innerHTML = US.filter(function (u) { return !q || (u.name + ' ' + u.email).toLowerCase().indexOf(q) >= 0; }).slice(0, 200).map(function (u) {
         return '<div class="ml-u">' + (u.avatar && /^https:\/\//.test(u.avatar) ? '<img class="ml-av" src="' + esc(u.avatar) + '" alt="" loading="lazy">' : '<i class="ml-av">' + esc(String(u.name || u.email || '?').charAt(0).toUpperCase()) + '</i>') + '<span><b>' + esc(u.name || u.email || t('noName')) + '</b><small>' + esc(u.name ? u.email : '') + (u.paid ? ' · ' + esc(t('paid')) : '') + '</small></span>' +
-          '<button class="pill' + (u.grant ? ' acc' : '') + '" data-u="' + esc(u.id) + '">' + esc(u.grant ? t('remove') : t('letIn')) + '</button></div>'; }).join(''); }
+          '<button class="ld-chip' + (u.grant ? ' is-on' : '') + '" data-u="' + esc(u.id) + '">' + esc(u.grant ? t('remove') : t('letIn')) + '</button></div>'; }).join(''); }
     D.getElementById('mlf').oninput = list;
     D.getElementById('mll').onclick = function (e) { var b = e.target.closest('[data-u]'); if (!b) return; var u = US.filter(function (x) { return x.id === b.getAttribute('data-u'); })[0]; if (!u) return; b.disabled = true;
       call({action: 'grant', uid: u.id, on: !u.grant}).then(function (j) { if (j.ok) u.grant = !u.grant; list(); }).catch(function () { b.disabled = false; }); };
     call({action: 'users'}).then(function (j) { US = (j.users || []).sort(function (a, b) { return (b.grant - a.grant) || String(a.name || a.email).localeCompare(String(b.name || b.email)); }); list(); })
       .catch(function () { D.getElementById('mll').innerHTML = '<p class="ml-msg">' + esc(t('fail')) + '</p>'; });
   }
-  W.StudioMember = {check: check, sheet: sheet, ok: function () { return MEM; }, server: function () { return HAS; }, gate: function (shared) { return gate(shared).replace('id="mgate"', 'id="mgate" data-shared="' + (shared ? 1 : 0) + '"'); }};
+  W.StudioMember = {check: check, sheet: sheet, admin: admin, owner: function () { return OWN; }, lockText: function () { return t(OPEN ? 'mOpen' : 'mLocked'); }, isOpen: function () { return !!OPEN; }, ok: function () { return MEM; }, server: function () { return HAS; }, gate: function (shared) { return gate(shared).replace('id="mgate"', 'id="mgate" data-shared="' + (shared ? 1 : 0) + '"'); }};
   check();
 })();

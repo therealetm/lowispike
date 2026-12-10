@@ -11,6 +11,10 @@ const vm = require('vm');
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const ACC = read('studio/accounts.js'), VM = read('studio/video-machine.js'), SP = read('studio/spoken.js'), IDX = read('studio/index.html');
 const SQL = read('supabase/proposals/studio_text_likes_20261201.sql');
+/* changed 10 Dec 2026 (owner message 13: one Studio screen ...): the taste now goes out as payload.liked (studio/live-core.js payloadOf),
+   not through a brief in accounts.js; the heart is .st-heart on the main screen's tiles and Talking cards; the list is the Your texts row.
+   Tests 1, 3 and 4 pin that; test 2 is unchanged. */
+const C = require('../studio/live-core.js'), HOME = read('studio/home.js');
 
 function load(acc) {
   const store = {'lowi.studio.accounts.v1': JSON.stringify({t: 1, cur: 'a1', list: [acc]})};
@@ -36,10 +40,10 @@ test('a like keeps only the words, once, and feeds the taste; unlike takes it ou
   assert.strictEqual(d.liked.length, 1);
   assert.deepStrictEqual(Object.keys(d.liked[0]).sort(), ['p', 's', 't', 'ts'], 'text, Clip or Spoken, pocket, time: nothing else');
   assert.strictEqual(d.liked[0].s, 'spoken');
-  assert.match(A.brief('food'), /my taste[^\n]*\n- Protein first\. Then sleep\.$/, 'a like goes back to the AI as taste');
+  assert.deepStrictEqual(C.payloadOf({kind: 'spoken', account: doc()}).liked, ['Protein first. Then sleep.'], 'a like goes back to the AI as taste');
   assert.strictEqual(A.like('Protein first. Then sleep.', 'spoken', 'food'), false, 'a second tap removes the like');
   assert.strictEqual(doc().liked.length, 0);
-  assert.ok(!/Protein/.test(A.brief('food')), 'and it leaves the taste');
+  assert.deepStrictEqual(C.payloadOf({kind: 'spoken', account: doc()}).liked, [], 'and it leaves the taste');
 });
 
 test('unlike never removes a text you saved; saved texts stay wins', () => {
@@ -53,21 +57,18 @@ test('unlike never removes a text you saved; saved texts stay wins', () => {
 
 test('the heart and the list button render with the state and no media', () => {
   const {A} = load({id: 'a1', inspo: [], styles: [], styleId: ''});
-  assert.match(A.likeBtn('data-vm', 'data-i="2"', 'hello'), /data-vm="like" data-i="2" aria-pressed="false"[^>]*>♡</);
+  assert.match(A.likeBtn('data-h', 'data-i="2"', 'hello'), /class="st-heart" data-h="like" data-i="2" aria-pressed="false"[^>]*>♡</);
   A.like('hello', 'clip', '');
-  assert.match(A.likeBtn('data-sp', 'data-id="x"', 'hello'), /class="vm-lk on" data-sp="like" data-id="x" aria-pressed="true"[^>]*>♥</);
-  assert.match(A.likesPill('data-vm'), /data-vm="liked"[^>]*>♥ 1</);
+  assert.match(A.likeBtn('data-h', 'data-t="0"', 'hello'), /class="st-heart is-on" data-h="like" data-t="0" aria-pressed="true"[^>]*>♥</);
+  assert.strictEqual(A.liked().length, 1); assert.ok(!A.likesPill, 'the ♥ count pill is gone: the Your texts row says it');
 });
 
-test('Clip and Spoken show the heart and the list; the server keeps text only and only the owner reads everyone', () => {
-  /* changed 9 Dec 2026 (one profile, DECISIONS.md "9 Dec 2026: the Studio is one profile"): the heart sits on the part's page */ assert.match(VM, /lkB\('data-vm', 'data-i="' \+ cur \+ '"', c\.text\)/);
-  assert.match(VM, /if \(k === 'like'\) \{[^\n]*StudioAcc\.like\(lc\.text, 'clip', lc\.pk\)/);
-  assert.match(read('studio/accounts.js'), /\['mlib', '♥', t\('mTexts'\), t\('mTextsS'\)\]/, 'the list is ☰ > Your texts');
-  assert.match(SP, /W\.StudioAcc\.likeBtn\('data-sp', 'data-id="' \+ esc\(x\.id\) \+ '"', x\.text\)/);
-  assert.match(SP, /W\.StudioAcc\.like\(lx\.text, 'spoken', lx\.pk\)/);
-  assert.match(SP, /data-sf="like"/); assert.match(SP, /W\.StudioAcc\.likesPill\('data-sp'\)/);
-  /* changed 10 Dec 2026: accounts.js v=15 (an empty account opens on Clip; the empty Inspo grid says what Inspo is for) */
-  /* changed 9 Dec 2026 (one text writer): v=17 */ assert.match(IDX, /accounts\.js\?v=17/); assert.match(IDX, /\.vm-tb \.vm-lk\{/);
+test('the tiles and the Talking cards show the heart, the list is the Your texts row; the server keeps text only and only the owner reads everyone', () => {
+  assert.match(HOME, /W\.StudioAcc\.likeBtn\('data-h', 'data-i="' \+ i \+ '"', txt\)/); assert.match(HOME, /W\.StudioAcc\.likeBtn\('data-h', 'data-t="' \+ i \+ '"', x\.text\)/);
+  assert.match(HOME, /W\.StudioAcc\.like\(x\.text, b\.dataset\.t != null \? 'spoken' : 'clip'\)/);
+  assert.match(HOME, /row\('texts', 'texts', t\('rTexts'\)/); assert.doesNotMatch(ACC, /\['mlib', '♥'/);
+  assert.match(SP, /var on1 = W\.StudioAcc\.like\(x\.text, 'spoken', x\.pk\);/, 'the ♡ in the takes feed');   /* the Talking cards' ♥ is home.js's data-h="like" */
+  assert.match(IDX, /accounts\.js\?v=18/); assert.match(read('studio/st.css'), /\.st-heart\{/);
   assert.match(ACC, /from\('studio_text_likes'\)\.upsert\(\{user_id: UID, kind: kind, src: [^}]*text: k\}, \{onConflict: 'user_id,kind,text_hash', ignoreDuplicates: true\}\)/);
   assert.ok(!/url|thumb|video|image/i.test((ACC.match(/upsert\(\{user_id: UID, kind[^}]*\}/) || [''])[0]), 'no media in the row');
   assert.match(SQL, /enable row level security/);

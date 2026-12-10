@@ -103,11 +103,14 @@ test('nobody in the picture: she waits on the side, no nudging an empty room', (
 });
 
 test('wiring: Studio profile opens the camera in one tap; the page is a full page with Back, nothing uploaded, camera stops', () => {
-    const vm = read('studio/video-machine.js'), ix = read('studio/index.html'), js = read('companion-cam.js');
-    assert.match(vm, /data-vm="cam"/); assert.match(vm, /if \(k === 'cam'\) \{ try \{ W\.LowiCompanionCam\.open\(\)/);
-    assert.match(vm, /camB: \['Camera', 'Kamera', 'Cámara'\]/);
-    assert.ok(ix.indexOf('../companion-cam-core.js') > 0 && ix.indexOf('../companion-cam-core.js') < ix.indexOf('../companion-cam.js') && ix.indexOf('../companion-cam.js') < ix.indexOf('video-machine.js?'));
-    assert.match(ix, /\.ml-admin, #ccamPage'/, 'the phone\'s Back closes it');
+    /* changed 10 Dec 2026 (owner message 13: one Studio screen ...): the camera opens from the row "Film with {name}" under Talking
+       (studio/home.js); the round Back, the phone's Back and Escape go through the page stack (studio/pages.js) */
+    const home = read('studio/home.js'), pg = read('studio/pages.js'), ix = read('studio/index.html'), js = read('companion-cam.js');
+    assert.match(home, /row\('film', 'film', t\('rFilm', \{name: nm\}\), t\('rFilmS', \{name: nm\}\)\)/); assert.match(home, /if \(k === 'film'\) \{ try \{ W\.LowiCompanionCam\.open\(\); \}/);
+    assert.match(home, /rFilm: \['Film with \{name\}', 'Mit \{name\} filmen', 'Grabar con \{name\}'\]/);
+    assert.ok(ix.indexOf('../companion-cam-core.js') > 0 && ix.indexOf('../companion-cam-core.js') < ix.indexOf('../companion-cam.js') && ix.indexOf('../companion-cam.js') < ix.indexOf('home.js?'));
+    assert.match(pg, /#kxpage:not\(\[hidden\]\), #ccamPage, #spRec\.on';/, 'the phone\'s Back closes it');
+    assert.match(pg, /if \(el\.id === 'ccamPage'\) \{ if \(W\.LowiCompanionCam && W\.LowiCompanionCam\.close\) W\.LowiCompanionCam\.close\(\); else el\.remove\(\); return; \}/);
     assert.match(js, /class="ccam-round ccam-back"/); assert.doesNotMatch(js, /role', 'dialog'/);
     assert.match(js, /delegate: 'CPU'/, 'the pose model needs no second graphics context');
     assert.match(js, /A\.lend\(layer\)/, 'borrows the world\'s renderer in the app');

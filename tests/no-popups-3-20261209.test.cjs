@@ -62,13 +62,17 @@ test('inside Circle the life tree\'s page goes on the body (Community\'s bar sta
 });
 
 test('the Studio: the phone\'s Back closes the copy fallback, the Swipe file library and the members page before #view', () => {
-  const st = read('studio/index.html');
-  /* changed 9 Dec 2026 (companion camera): the camera page (#ccamPage) is one more page the phone's Back closes */
-  const a = st.indexOf("var SEL = '#fb.on, #vmLib, .ml-admin, #ccamPage'"), b = st.indexOf("window.addEventListener('popstate', fromHash);");
-  assert.ok(a > 0 && b > a, 'the page guard listens before fromHash');
-  const g = st.slice(a, b);
-  assert.match(g, /history\.pushState\(\{studioPg: pushed \+ 1\}, '', location\.href\)/, 'one history step per page, the URL unchanged');
-  assert.match(g, /if \(skip > 0\) \{ skip--; e\.stopImmediatePropagation\(\); return; \}/, 'a page closed by its own Back takes its step back quietly');
-  assert.match(g, /if \(pushed > 0\) \{ e\.stopImmediatePropagation\(\); pushed--; shut\(\); \}/);
-  assert.match(g, /if \(el\.id === 'fb'\) el\.classList\.remove\('on'\); else if \(el\.id === 'ccamPage' && window\.LowiCompanionCam\) window\.LowiCompanionCam\.close\(\); else el\.remove\(\);/);
+  /* changed 10 Dec 2026 (owner message 13: one Studio screen, see DECISIONS.md "10 Dec 2026: the Studio is one screen"): one page stack for
+     every surface (studio/pages.js): each open page is one history step, the phone's Back and the round Back close the newest one, so
+     the copy fallback, the members page and the camera close before the video page under them; #view no longer reopens from the hash
+     on Back (fromHash runs once, at start) */
+  const st = read('studio/index.html'), pg = read('studio/pages.js');
+  assert.doesNotMatch(st, /addEventListener\('popstate', fromHash\)/, 'Back never opens a video page');
+  assert.match(pg, /var FOREIGN = '#view\.on, #fb\.on, #mlock:not\(\[hidden\]\), \.ml-admin, #aiuse\.on, #amFood\.on, #vwords\.on, #kxpage:not\(\[hidden\]\), #ccamPage, #spRec\.on';/);
+  assert.match(pg, /history\.pushState\(\{studioPg: pushed \+ 1\}, '', location\.href\)/, 'one history step per page, the URL unchanged');
+  assert.match(pg, /if \(skip > 0\) \{ skip--; e\.stopImmediatePropagation\(\); return; \}/, 'a page closed by its own Back takes its step back quietly');
+  assert.match(pg, /if \(pushed > 0\) \{ e\.stopImmediatePropagation\(\); pushed--; var l = open\(\), el = l\[l\.length - 1\]; if \(el\) shut\(el\);/, 'the newest page closes first');
+  assert.match(pg, /if \(el\.id === 'fb'\) \{ el\.classList\.remove\('on'\); return; \}/); assert.match(pg, /if \(el\.id === 'ccamPage'\) \{ if \(W\.LowiCompanionCam && W\.LowiCompanionCam\.close\) W\.LowiCompanionCam\.close\(\); else el\.remove\(\); return; \}/);
+  assert.match(pg, /if \(el\.classList\.contains\('ml-admin'\)\) \{ el\.remove\(\); return; \}/);
+  assert.ok(st.indexOf('<script src="pages.js?v=') > 0 && st.indexOf('<script src="pages.js?v=') < st.indexOf('<script src="home.js?v='), 'the stack is there before the screen');
 });

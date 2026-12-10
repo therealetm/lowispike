@@ -19,5 +19,11 @@ test('fill (the shared Swipe file) stays the owner\'s', () => {
   assert.match(fn, /if \(body\.action === "fill"\) \{\n\s+if \(!\(await isOwner\(req\)\)\) return out\(req, 403, \{ error: "owner_only" \}\);/);
 });
 test('Studio asks to sign in, it never says "owner only" for these', () => {
-  for (const f of ['studio/video-machine.js', 'studio/video-words.js']) { const s = R(f); assert.match(s, /\(m === 'owner_only' \|\| m === 'sign_in'\) \? t\('owner'\)/, f); assert.doesNotMatch(s, /sign in as the owner|Only the Studio owner/, f); }
+  for (const f of ['studio/video-words.js']) { const s = R(f); assert.match(s, /\(m === 'owner_only' \|\| m === 'sign_in'\) \? t\('owner'\)/, f); assert.doesNotMatch(s, /sign in as the owner|Only the Studio owner/, f); }
+  /* changed 10 Dec 2026 (owner message 13: one Studio screen, DECISIONS.md "10 Dec 2026: the Studio is one screen"): the texts are written by
+     studio/live.js; a 401 / 403 opens the member page, which asks someone not signed in to sign in or register */
+  const lv = R('studio/live.js'), mb = R('studio/member.js');
+  assert.match(lv, /if \(status === 401 \|\| status === 403\) \{ if \(e !== 'origin' && HOOK\.gate\) HOOK\.gate\(\);/);
+  assert.match(mb, /if \(!SIGNED\) \{ h = t\(ai \? 'aTitle' : 'vTitle'\);/); assert.match(mb, /aTitle: \['Sign in or register to use the AI',/);
+  for (const f of ['studio/live.js', 'studio/live-core.js', 'studio/home.js', 'studio/video-machine.js']) assert.doesNotMatch(R(f), /owner only|Only the Studio owner|sign in as the owner/i, f);
 });

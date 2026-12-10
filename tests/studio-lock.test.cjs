@@ -201,7 +201,12 @@ test('the owner\'s panel: a real switch with its state in words, a question befo
   assert.match(m, /placeholder="' \+ F\.min \+ '"/); assert.match(m, /<i class="ml-min" aria-hidden="true">' \+ esc\(t\('minTag', String\(F\.min\)\)\)/);
   assert.match(m, /j\.cents < F\.cents \? ' ' \+ t\('low', minP\) : ''/, 'a price under the minimum is saved, with a plain warning');
   assert.match(m, /if \(j\.anon && !MEM\) SIGNED = false;/, 'a guest is asked to sign in or register, never to pay');
-  assert.match(m, /b\.textContent = t\(OPEN \? 'mOpen' : 'mLocked'\)/, 'the button itself says locked or open');
+  /* changed 10 Dec 2026 (owner message 13: one Studio screen, DECISIONS.md "10 Dec 2026: the Studio is one screen"): no pill button; the
+     owner's Members row on the one screen says in words whether the lock is on or open, and repaints when it changes */
+  const hm = R('studio/home.js');
+  assert.match(hm, /row\('members', 'members', t\('rMembers'\), t\(W\.StudioMember && W\.StudioMember\.isOpen && W\.StudioMember\.isOpen\(\) \? 'rMembersO' : 'rMembersL'\)\)/, 'the row itself says locked or open');
+  assert.match(m, /function pillText\(\) \{ if \(W\.StudioHome && W\.StudioHome\.repaint\) W\.StudioHome\.repaint\('lock'\); \}/);
+  assert.match(hm, /rMembersL: \['Payment lock on: only members use the AI', 'Bezahlsperre an: nur Mitglieder nutzen die KI', 'Bloqueo de pago: solo los miembros usan la IA'\]/);
   /* someone without an account, while the lock is off: "it is open, a free account is all you need", never "for members" */
   assert.match(m, /if \(!SIGNED\) \{ h = t\('sTitle'\); body = t\(OPEN \? 'oBody' : 'sBody'\);/);
   assert.match(m, /if \(!SIGNED\) \{ h = t\(ai \? 'aTitle' : 'vTitle'\); body = t\(OPEN \? 'oBody' : ai \? 'aBody' : 'vBody'\);/);
@@ -211,11 +216,14 @@ test('the owner\'s panel: a real switch with its state in words, a question befo
     const hit = m.match(new RegExp('(?:\\n    |, )' + k + ": \\[('(?:[^'\\\\]|\\\\.)*'), ('(?:[^'\\\\]|\\\\.)*'), ('(?:[^'\\\\]|\\\\.)*')\\]")); assert.ok(hit, k + ' in EN, DE and ES');
     assert.ok(new Set([hit[1], hit[2], hit[3]]).size === 3, k + ': three different texts');
   }
-  assert.match(css, /\.ml-sw::after\{content:"";position:absolute;inset:-6px\}/, 'a 44 px touch target');
-  assert.match(css, /\.ml-min\{position:absolute;right:14px;[^}]*opacity:\.6;[^}]*pointer-events:none/);
-  assert.match(css, /@media \(prefers-reduced-motion:reduce\)\{\.ml-sw,\.ml-sw i\{transition:none\}\}/);
+  /* changed 10 Dec 2026 (owner message 13: one Studio screen ...): the Studio's own rules moved from index.html into studio/st.css */
+  const st = R('studio/st.css');
+  assert.match(st, /\.ml-sw::after\{content:"";position:absolute;inset:-6px\}/, 'a 44 px touch target');
+  assert.match(st, /\.ml-min\{position:absolute;right:14px;[^}]*opacity:\.6;[^}]*pointer-events:none/);
+  assert.match(st, /@media \(prefers-reduced-motion:reduce\)\{\.ml-sw,\.ml-sw i\{transition:none\}\}/);
   /* changed 10 Dec 2026: member.js v4 (the sign-in sheet says "you come straight back here", door-return.js does it) */
-  assert.match(css, /<script src="member\.js\?v=4"><\/script>/);
+  /* changed 10 Dec 2026 (owner message 13: one Studio screen ...): v=5, the gate and the members panel are full pages */
+  assert.match(css, /<script src="member\.js\?v=5"><\/script>/);
 });
 test('it is written down: the decision, the contract, how server changes go live', () => {
   assert.match(R('DECISIONS.md'), /## 10 Dec 2026: the Studio's payment lock is the owner's own switch/);

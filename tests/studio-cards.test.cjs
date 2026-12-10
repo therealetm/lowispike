@@ -1,4 +1,6 @@
 /* Studio (21 Nov 2026): all 42 cards stay complete, one source (studio/cards.json) drives the page, For You opens it. */
+/* changed 10 Dec 2026 (owner message 13: one Studio screen ...): no tab bar and no share button in a top bar; Swipe file and Agent file are
+   rows that open pages, Share profile is on the Accounts page, the video page rows are data-a buttons (vrow). Tests 38, 39, 41, 42 pin that. */
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
 const R = p => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
 const D = JSON.parse(R('studio/cards.json'));
@@ -130,21 +132,21 @@ test('chat photo post: own words, name with a liquid-glass spike badge, numbers;
 });
 test('Studio (22 Nov): two sections, app language, share, transcript / translate / copy for agent, next, owner fill with AI', () => {
   const st = R('studio/index.html'), fn = R('supabase/functions/studio-ai/index.ts');
-  assert.match(st, /data-tab="swipe"/); assert.match(st, /data-tab="agent"/);
+  const home = R('studio/home.js'); assert.match(home, /row\('swipe', 'swipe'/); assert.match(home, /row\('agent', 'agent'/); assert.doesNotMatch(st, /data-tab="/);
   assert.doesNotMatch(st, /id="chips"|Ordner verwalten/, 'no folders');
   assert.match(st, /localStorage\.getItem\('lowispike\.lang'\)/, 'follows the app language');
-  assert.match(st, /id="share"/); assert.match(st, /navigator\.share/);
-  assert.match(st, /data-a="tr"/); assert.match(st, /data-a="lang"/); assert.match(st, /data-a="copy"/);
+  assert.match(home, /data-ac="share"/); assert.match(st, /navigator\.share/);
+  for (const a of ['tr', 'lang', 'copy']) assert.ok(st.includes("vrow('" + a + "'"), a);
   assert.match(st, /data-a="next"/); assert.match(st, /data-a="prev"/);
   assert.match(st, /action: 'fill'/); assert.match(st, /SB\.rpc\('is_app_owner'\)/); assert.match(st, /SB\.rpc\('studio_save', \{doc: DOC\}\)/);
   assert.match(st, /fetch\('cards\.json'/, 'built-in items still come from cards.json');
   assert.match(fn, /if \(!\(await isOwner\(req\)\)\) return out\(req, 403, \{ error: "owner_only" \}\)/, 'fill is owner only');
   assert.match(fn, /GEMINI_API_KEY/);
 });
-test('Studio: only Swipe file and Agent file, no folders', () => { const st = R('studio/index.html'); assert.match(st, /data-tab="swipe"/); assert.match(st, /data-tab="agent"/); assert.doesNotMatch(st, /id="chips"|Ordner verwalten|defaultFolders/); });
+test('Studio: only Swipe file and Agent file, no folders', () => { const st = R('studio/index.html'), home = R('studio/home.js'); assert.match(home, /if \(k === 'swipe'\) return S\.openSwipe && S\.openSwipe\(\);/); assert.match(home, /if \(k === 'agent'\) return S\.openAgent && S\.openAgent\(\);/); assert.doesNotMatch(st, /id="chips"|Ordner verwalten|defaultFolders/); });
 test('Studio: speaks the app language (EN/DE/ES) and starts in English', () => { const st = R('studio/index.html'); assert.match(st, /<html lang="en">/); assert.match(st, /swipe: \['Swipe file', 'Swipe-Datei', 'Archivo de swipe'\]/); });
-test('Studio: share button at the top and on each open item', () => { const st = R('studio/index.html'); assert.match(st, /class="ib" id="share"/); assert.match(st, /data-a="share"/); });
-test('Studio: an open video has Copy for agent, Transcript, Translate and Previous / Next', () => { const st = R('studio/index.html'); for (const a of ['copy', 'tr', 'lang', 'prev', 'next']) assert.match(st, new RegExp('data-a="' + a + '"')); });
+test('Studio: share on the Accounts page and on each open item', () => { const st = R('studio/index.html'); assert.doesNotMatch(st, /id="share"/); assert.match(R('studio/home.js'), /data-ac="share">/); assert.match(st, /<button class="ib" data-a="share"/); });
+test('Studio: an open video has Copy for agent, Transcript, Translate and Previous / Next', () => { const st = R('studio/index.html'); assert.match(st, /function vrow\(a, title, sub, extra\) \{ return '<button type="button" class="ld-row st-row" data-a="' \+ a/); for (const a of ['copy', 'tr', 'lang']) assert.ok(st.includes("vrow('" + a + "'"), a); for (const a of ['prev', 'next']) assert.match(st, new RegExp('data-a="' + a + '"')); });
 test('Studio: Copy for agent carries link, transcript and strategy', () => { const st = R('studio/index.html'); assert.match(st, /'Link: ' \+ \(x\.link \|\| '-'\)/); assert.match(st, /t\('transcript'\) \+ ':'/); assert.match(st, /t\('strategy'\) \+ ':'/); });
 test('Studio: the owner adds a video by link + transcript and lets the AI fill hook, strategy and why', () => { const st = R('studio/index.html'); assert.match(st, /ai\(\{action: 'fill', link: v\('f_link'\), transcript: v\('f_tr'\), lang: L\}\)/); assert.match(st, /data-add="swipe"/); assert.match(st, /data-add="agent"/); });
 test('studio-ai: fill is owner only, uses the server Gemini key, translate limited to en/de/es', () => { const fn = R('supabase/functions/studio-ai/index.ts'); assert.match(fn, /return out\(req, 403, \{ error: "owner_only" \}\)/); assert.match(fn, /Deno\.env\.get\("GEMINI_API_KEY"\)/); assert.match(fn, /const LANG: Record<string, string> = \{ en: "English", de: "German", es: "Spanish" \}/); });

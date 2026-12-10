@@ -22,8 +22,16 @@
 //        me the transcript, if there is a transcript, or the text on the screen ... and the bio. And then I can translate it"):
 //        a TikTok video -> {caption, author, transcript (spoken words), onscreen (text shown on screen), transcribed}. When the video
 //        file cannot be fetched (Instagram, or TikTok refuses), only the caption comes back and transcribed=false.
+//   POST {action:"write", v:1, stream, run, kind, lang, ui, targets|n, account, liked, avoid, ask?, paste?, pool}  every signed-in member (counts once as
+//        captions / spoken) (10 Dec 2026, owner message 13: "analyze that and then creatively recreate new text based on the viral structure
+//        ... something that checks for logic ... I should be able to see what it's doing in the back end"): the text engine (engine.ts pure,
+//        run.ts I/O): a plan in code, the Writer on one viral donor's structure per part, code checks, a separate Editor, one repair round,
+//        the pick; streamed as server-sent events and stored per run (public.studio_runs). {action:"run", id} / {action:"stop", id}: a run's
+//        stored events / stop it. {action:"study", pool, compute?}: cached blueprints (owner: study the rest). DATA_CONTRACTS.md "studio-ai write".
 // Deploy: supabase functions deploy studio-ai --no-verify-jwt  (it checks the session itself for fill)
 import { buildPrompt, finish, langName, parseTexts, stripRules, type WriteIn } from "./write.ts";
+import { engPlan, engPick, engMax, engKey, engParseWish, engPass, engScore, engChecks, engObjects, engPrompts } from "./engine.ts";
+import { runWrite, runStudy, runGet, runStop, runSelftest2 } from "./run.ts";
 import { FIXTURE, legacyRemixPrompt, OLD_MODELS } from "./legacy.ts";
 const ORIGINS = [/^https:\/\/therealetm\.github\.io$/, /^https:\/\/(www\.)?lowispike\.com$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/, /^capacitor:\/\/localhost$/];
 const MODELS = (Deno.env.get("GEMINI_MODEL") || "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-2.5-flash-lite").split(",").map((s) => s.trim()).filter(Boolean);
@@ -132,6 +140,22 @@ async function knowledgeFor(q: string): Promise<string[]> {
     return ((await r.json()) || []).map((x: { text: string }) => clip(x.text, 700)).filter(Boolean);
   } catch (_e) { return []; }
 }
+/* 10 Dec 2026: the engine's Knowledge search: the query is built by engine.ts (an AND of up to 3 content words, then an OR); [] when none */
+async function knowledgeSearch(tsq: string, lim = 4): Promise<string[]> {
+  const url = Deno.env.get("SUPABASE_URL"), key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!/^[\p{L}\p{N}]+( [&|] [\p{L}\p{N}]+)*$/u.test(String(tsq || "")) || !url || !key) return [];
+  const h = { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json" };
+  try {
+    const get = async (p: string) => { const r = await fetch(url + "/rest/v1/" + p, { headers: h, signal: tmo(8000) }); return r.ok ? await r.json() : []; };
+    const [hid, jobs, docs] = await Promise.all([get("knowledge_hidden?select=job"), get("tx_jobs?done=gt.0&select=id&limit=200"), get("knowledge_docs?status=eq.ready&select=id&limit=300")]);
+    const off = new Set((hid || []).map((x: { job: string }) => x.job));
+    const allowed = (jobs || []).filter((j: { id: string }) => !off.has(j.id)).map((j: { id: string }) => "tx:" + j.id).concat((docs || []).map((d: { id: string }) => "pdf:" + d.id));
+    if (!allowed.length) return [];
+    const r = await fetch(url + "/rest/v1/rpc/knowledge_search", { method: "POST", headers: h, signal: tmo(8000), body: JSON.stringify({ tsq, qemb: null, lim: Math.max(1, Math.min(8, lim)), allowed }) });
+    if (!r.ok) return [];
+    return ((await r.json()) || []).map((x: { text: string }) => clip(x.text, 700)).filter(Boolean);
+  } catch (_e) { return []; }
+}
 /* the whole writing step: one prompt, the answer cleaned and checked, one more call for the ones that were not good enough */
 async function writeTexts(x: WriteIn): Promise<{ texts: string[]; model: string; dropped: number }> {
   const want = x.n;
@@ -160,13 +184,15 @@ function writeIn(body: Record<string, unknown>, n: number, lang: string, kind: "
   };
 }
 /* the video file behind a TikTok link: its page carries the play address and the cookies TikTok wants back. Best effort. */
-async function tiktokVideo(link: string): Promise<{ b64: string; mime: string } | null> {
+/* 10 Dec 2026: `info.views` = the page's play count (itemStruct.stats.playCount), 0 when the page does not give it */
+async function tiktokVideo(link: string, info?: { views: number }): Promise<{ b64: string; mime: string } | null> {
   try {
     let r = await fetch(link, { headers: { "User-Agent": UA, "Accept-Language": "en" }, redirect: "follow" });
     if (!r.ok) return null;
     const cookies = (r.headers.get("set-cookie") || "").split(/,(?=\s*[A-Za-z0-9_-]+=)/).map((c) => c.split(";")[0].trim()).filter(Boolean).join("; ");
     const h = await r.text(), m = /<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>([\s\S]*?)<\/script>/.exec(h);
     const it = m ? JSON.parse(m[1])?.__DEFAULT_SCOPE__?.["webapp.video-detail"]?.itemInfo?.itemStruct : null;
+    if (info) info.views = Math.max(0, Math.floor(Number(it?.stats?.playCount) || Number(it?.statsV2?.playCount) || 0));
     const src = it?.video?.playAddr || it?.video?.downloadAddr || "";
     if (!/^https:\/\//.test(src)) return null;
     r = await fetch(src, { headers: { "User-Agent": UA, Referer: "https://www.tiktok.com/", Cookie: cookies, Range: "bytes=0-" } });
@@ -221,6 +247,15 @@ Deno.serve(async (req) => {
   const lang = LANG[String(body.lang || body.to || "en")] ? String(body.lang || body.to) : "en";
   const toName = LANG[String(body.to || "")] || anyLang(body.to) || LANG[lang];
   try {
+    /* 10 Dec 2026 (owner message 13): the text engine's actions (run.ts); the old captions / spoken / selftest stay for installed app versions */
+    if (body.action === "write" || body.action === "run" || body.action === "stop" || body.action === "study" || (body.action === "selftest" && body.v === 2)) {
+      const deps = { who, take, userId, cors, clip, knowledgeSearch, legacyWrite: writeTexts };
+      if (body.action === "write") return await runWrite(req, body, deps);
+      if (body.action === "run") return await runGet(req, body, deps);
+      if (body.action === "stop") return await runStop(req, body, deps);
+      if (body.action === "study") return await runStudy(req, body, deps);
+      return await runSelftest2(req, body, deps);
+    }
     /* 9 Dec 2026: the deploy check (supabase/tx-after.sh): the same made-up creator (legacy.ts FIXTURE, no real account, no real data)
        written by the old prompt and by the new writer, on the live model; only callable with the transcription queue's tick */
     if (body.action === "selftest") {
@@ -343,8 +378,8 @@ Deno.serve(async (req) => {
       if ((await take("owner", "fill", 100)) !== "ok") return out(req, 429, { error: "limit" });
       const link = clip(body.link, 400); if (!/^https:\/\/([a-z0-9-]+\.)*(tiktok\.com|instagram\.com)\//i.test(link)) return out(req, 400, { error: "bad_link" });
       const m = await meta(link); let transcript = clip(body.transcript, 8000), transcribed = false;
-      const parts: unknown[] = [];
-      if (!transcript && /tiktok\.com/i.test(link)) { const v = await tiktokVideo(link); if (v) { parts.push({ inlineData: { mimeType: v.mime, data: v.b64 } }); transcribed = true; } }
+      const parts: unknown[] = [], vi = { views: 0 };
+      if (!transcript && /tiktok\.com/i.test(link)) { const v = await tiktokVideo(link, vi); if (v) { parts.push({ inlineData: { mimeType: v.mime, data: v.b64 } }); transcribed = true; } }
       parts.push({ text: [
         "You help a content creator study a viral short video so they can make their own version.",
         "Creator: " + clip(m.author || m.handle, 80) + ". Caption: " + clip(m.title, 400) + ".",
@@ -353,7 +388,7 @@ Deno.serve(async (req) => {
         "Write `hook`, `strategy` and `why` in " + LANG[lang] + ". Keep `transcript` in the video's own language. Return JSON.",
       ].join("\n") });
       const r = await gemini(parts, FILL, 4096);
-      return out(req, 200, { ok: true, meta: { thumb: m.thumb || "", author: m.author || "", handle: m.handle || "", title: m.title || "" }, transcript: transcript || clip(r.transcript, 8000), transcribed: transcribed && !!clip(r.transcript, 10), hook: clip(r.hook, 300), strategy: (Array.isArray(r.strategy) ? r.strategy : []).map((s: unknown) => clip(s, 200)).filter(Boolean).slice(0, 6), why: clip(r.why, 400) });
+      return out(req, 200, { ok: true, meta: { thumb: m.thumb || "", author: m.author || "", handle: m.handle || "", title: m.title || "" }, transcript: transcript || clip(r.transcript, 8000), transcribed: transcribed && !!clip(r.transcript, 10), hook: clip(r.hook, 300), strategy: (Array.isArray(r.strategy) ? r.strategy : []).map((s: unknown) => clip(s, 200)).filter(Boolean).slice(0, 6), why: clip(r.why, 400), views: vi.views });
     }
     return out(req, 400, { error: "bad_action" });
   } catch (e) {

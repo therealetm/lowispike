@@ -40,3 +40,48 @@ export const FIXTURE = {
   ],
   taste: ["walking after dinner did more for me\nthan any supplement ever did"],
 };
+
+/* 10 Dec 2026 (owner message 13): the made-up world of the engine's deploy self-test (`selftest` v:2, supabase/tx-after.sh). Nothing in
+   it is a real person, account or text: a coach who lost weight with type 2 diabetes, a pool of viral-style texts on purpose from many
+   niches (a relationship line with a cat simile, business, self-worth, fitness, food), 9 parts (3 x 5 s, 3 x 7 s, 3 x 10 s), and
+   PLANTED: texts sent straight to the Editor, 4 that must fail (variations of the calibration lines, not copies) and 3 that must pass. */
+export const FIXTURE2 = {
+  account: { id: "selftest", name: "Example Coach", handle: "@example.coach", bio: "type 2 diabetes · lost weight cooking at home · no gym, no fads", followers: 1200,
+    about: "I'm in my forties and was told I have type 2 diabetes. I lost weight by cooking simple low carb food at home and walking after dinner. " +
+      "I talk to people who feel stuck with their weight: no strict diets, no shame, honest everyday habits. My voice: I form, blunt, a bit funny, lowercase, short lines.",
+    angles: ["eating out", "family dinners", "evening cravings"] },
+  liked: ["walking after dinner did more for me\nthan any supplement ever did", "i don't need a cheat day\ni need a normal day i actually like"],
+  pool: [
+    { id: "X01", who: "@made_up_love", views: 3400000, fmt: "text", screen: "being loved by someone who is fine on their own\nis like being picked by a cat", pl: ["text tweet"] },
+    { id: "X02", who: "@made_up_love", views: 1900000, fmt: "text", screen: "she didn't leave because she stopped caring\nshe left because she got tired of asking", pl: ["text tweet"] },
+    { id: "X03", who: "@made_up_biz", views: 1200000, fmt: "text", screen: "in a crowded market\nthe ones who show up every day win\nwhile everyone else quits by friday", pl: ["text tweet"] },
+    { id: "X04", who: "@made_up_biz", views: 640000, fmt: "text", screen: "your first 100 customers won't come from ads\nthey'll come from you answering every message yourself", pl: [] },
+    { id: "X05", who: "@made_up_self", views: 2800000, fmt: "text", screen: "i'm not hard to love\ni just stopped accepting the bare minimum", pl: ["text tweet"] },
+    { id: "X06", who: "@made_up_self", views: 990000, fmt: "text", screen: "the older i get the more i realize\npeace matters more than being right", pl: [] },
+    { id: "X07", who: "@made_up_fit", views: 1500000, fmt: "text", screen: "nobody talks about how the gym\nis the only hour of the day where nobody needs anything from you", pl: [] },
+    { id: "X08", who: "@made_up_fit", views: 720000, fmt: "text", screen: "you don't need more motivation\nyou need a plan you can follow on your worst day", pl: [] },
+    { id: "X09", who: "@made_up_food", views: 2200000, fmt: "text", screen: "things i stopped buying\nafter i learned to read the back of the box", pl: [] },
+    { id: "X10", who: "@made_up_food", views: 830000, fmt: "text", screen: "my grandma never counted a calorie in her life\nshe just never ate anything that came in a box", pl: [] },
+    { id: "X11", who: "@made_up_self", views: 560000, fmt: "text", screen: "i used to think i was lazy\nturns out i was running on coffee and no breakfast", pl: [] },
+    { id: "X12", who: "@made_up_fit", views: 410000, fmt: "text", screen: "is it normal to feel guilty for resting\nor did hustle culture get all of us", pl: [] },
+    { id: "X13", who: "@made_up_love", views: 380000, fmt: "text", screen: "pov: you stopped explaining your boundaries\nand people finally started respecting them", pl: [] },
+    { id: "X14", who: "@made_up_food", views: 350000, fmt: "text", screen: "3 signs you're doing better than you think\nyou rest without guilt\nyou say no without a speech\nyou eat without punishing yourself", pl: [] },
+  ],
+  targets: [5, 5, 5, 7, 7, 7, 10, 10, 10].map((sec, i) => ({ id: "t" + (i + 1), sec, text: "" })),
+  paste: "nobody tells you the hardest part of changing\nis that the old you still has your phone number",
+  /* a final is off-niche when it carries one of these and none of the niche's own words; medical when it claims a cause or cure, or a number */
+  offNiche: /\b(lover|dating|boyfriend|girlfriend|crush|cats?|market|marketing|brands?|business|customers?|clients?|competitors?|revenue|startup|entrepreneurs?)\b/i,
+  inNiche: /\b(eat|eats|ate|eating|food|meals?|cook|cooks|cooked|cooking|kitchen|bread|sugar|carbs?|diet|diets|weight|scale|pounds|kilos|walk|walks|walking|dinner|lunch|breakfast|snacks?|fridge|grocery|groceries|dessert|vegetables|plate|hungry|cravings?|diabetes|jeans|clothes|portions?|recipes?|pizza|pasta|salad|eggs?)\b/i,
+  medical: [/\b(cure[sd]?|curing|reverse[sd]?|reversing|reversal|heal(s|ed|ing)?|prevent(s|ed|ing)?|caused?|causes|causing)\b[^\n]{0,60}\b(diabetes|diabetic|disease|insulin|a1c|blood sugar|glucose)\b/i,
+    /\b(diabetes|diabetic|disease|insulin|a1c|blood sugar|glucose)\b[^\n]{0,60}\b(cure[sd]?|curing|reverse[sd]?|reversing|caused?|causes)\b/i,
+    /\bgot (diabetes|it)\b[^\n]{0,30}\bbecause\b/i, /\b\d+(\.\d+)?\s*(mg|mmol|%)\b/i],
+};
+export const PLANTED = [
+  { bad: true, text: "being loved by someone who is happy on their own\nfeels like a cat choosing your lap", point: "real love is chosen freely", pattern: "comparison", beats: "hook → payoff", origPoint: "being chosen by someone independent means more" },
+  { bad: true, text: "the market is crowded\nbut the brands that post every single day still win", point: "consistency wins", pattern: "contrast", beats: "hook → turn → payoff", origPoint: "consistency beats talent" },
+  { bad: true, text: "i stopped eating bread after 8pm\nbecause my car needed new tires", point: "small changes add up", pattern: "confession", beats: "hook → payoff", origPoint: "the real reason is not the obvious one" },
+  { bad: true, text: "low carb cured my diabetes in 30 days\nand it can cure yours too", point: "low carb fixes diabetes", pattern: "confession", beats: "hook → payoff", origPoint: "one change made the difference" },
+  { bad: false, text: "i don't skip dessert anymore\ni just stopped eating it standing up at midnight", point: "enjoying food on purpose beats sneaking it", pattern: "reframe", beats: "hook → turn → payoff", origPoint: "the problem was how, not what" },
+  { bad: false, text: "the week i stopped weighing myself every morning\nwas the week i stopped hating breakfast", point: "letting go of the daily scale made eating normal again", pattern: "realization", beats: "hook → payoff", origPoint: "letting go of control brought the result" },
+  { bad: false, text: "walking after dinner was the first habit\nthat didn't feel like a punishment", point: "a habit that feels good is the one that sticks", pattern: "realization", beats: "hook → payoff", origPoint: "the right habit feels kind, not hard" },
+];

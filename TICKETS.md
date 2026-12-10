@@ -320,3 +320,9 @@ Slice 1 (Studio > Profile > Camera, her on your shoulder, record and save), slic
 - **Status:** proposed
 - **Scope:** shared blueprints are written only by the owner and the self-test now, and lite-model ones are re-studied after owner runs, but a wrong blueprint from a strong model stays for good. Add an owner-only `study` option `{again: [ids]}` that replaces those rows (merge-duplicates), and a "Study again" button on a Swipe-file video.
 - **Acceptance:** after "Study again" the next run's example event shows the new point; members cannot call it (403).
+
+## LS-STUDIO-EDITOR-ECHO — An Editor reading copied onto another draft (10 Dec 2026)
+
+- **Status:** proposed (seen in the live self-test of d06c4665, tx-deploy run 48481109698)
+- **Scope:** on `gemini-3.5-flash-lite` the Editor gave broll parts 2 and 3 the same `got` and the same reason although their texts differ ("feeling good matters more than losing fast" against "i just stopped eating the old way"), so part 3 was passed without its own reading. In `run.ts` `judge`, treat a verdict whose `got` (normalised) equals another verdict's of the same batch for a different text as not judged: send those drafts to the Editor once more on their own, and fail them (`sense`) if the second answer echoes again.
+- **Acceptance:** a pretend Editor that copies one verdict onto two drafts gets asked again for the second; the self-test log shows a distinct reading for every final.

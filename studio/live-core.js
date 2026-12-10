@@ -84,6 +84,7 @@
     ai_failed: ['Something went wrong. Your texts are unchanged. Try again.', 'Etwas ist schiefgelaufen. Deine Texte bleiben. Versuch es nochmal.', 'Algo salió mal. Tus textos no cambian. Inténtalo de nuevo.'],
     timeout: ['That took too long. Finished texts stay.', 'Das hat zu lange gedauert. Fertige Texte bleiben.', 'Tardó demasiado. Los textos terminados se quedan.'],
     limit: ['That was today\'s last run. More tomorrow.', 'Das war der letzte Lauf für heute. Morgen geht\'s weiter.', 'Fue la última de hoy. Mañana hay más.'],
+    askDaily: ['That was today\'s last question. More tomorrow.', 'Das war die letzte Frage für heute. Morgen geht\'s weiter.', 'Fue la última pregunta de hoy. Mañana hay más.'],
     offline: ['No connection. Nothing was changed.', 'Keine Verbindung. Nichts wurde geändert.', 'Sin conexión. No cambió nada.'],
     stopped: ['Stopped. Finished texts stay.', 'Gestoppt. Fertige Texte bleiben.', 'Detenido. Los textos terminados se quedan.']
   };

@@ -239,7 +239,9 @@
       if (my !== R) return;
       if (x.r.status === 401 || x.r.status === 403) { my.ended = true; clearInterval(TICK); VM = null; ANS = null; paint(); if (HOOK.gate) HOOK.gate(); emit('done', {id: my.id, state: 'gate'}); return; }
       var j = x.j || {};
-      if (!x.r.ok || !j.ok) { VM = C.liveReduce(VM, {type: 'step', data: {id: 'misty', state: 'fail', p: {}}}, lang()); VM = C.liveReduce(VM, {type: 'error', data: {error: 'ai_failed'}}, lang()); ANS = null; }
+      /* knowledge's 429: {error:'daily'} = today's questions are used up, {error:'limit'} = the AI is full (integration, 10 Dec 2026) */
+      var why = x.r.status === 429 ? (j.error === 'daily' ? 'askDaily' : 'busy') : 'ai_failed';
+      if (!x.r.ok || !j.ok) { VM = C.liveReduce(VM, {type: 'step', data: {id: 'misty', state: 'fail', p: {}}}, lang()); VM = C.liveReduce(VM, {type: 'error', data: {error: why}}, lang()); ANS = null; }
       else {
         VM = C.liveReduce(VM, {type: 'step', data: {id: 'misty', state: 'ok', p: {}}}, lang()); VM.state = 'ok';
         ANS.text = String(j.answer || ''); ANS.cites = (j.cites || j.sources || []).slice(0, 8); ANS.empty = !!j.empty;

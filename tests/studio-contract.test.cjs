@@ -209,3 +209,16 @@ test('a Write of more than 12 parts is two runs against the real server; the win
   assert.ok(i1 >= 0 && i2 > i1, 'Run 1 of 2 (its summary) above Run 2 of 2');
   assert.ok((html.match(/st-lv-r is-/g) || []).length > 12, 'both runs\' rows are in the window');
 });
+test('Ask: knowledge\'s 429 answers say what happened ({error:"daily"} = today\'s questions are used up, {error:"limit"} = the AI is full)', async () => {
+  const KN = fs.readFileSync(path.join(__dirname, '../supabase/functions/knowledge/index.ts'), 'utf8');
+  assert.match(KN, /return out\(req, 429, \{ error: "daily" \}\)/, 'the server\'s daily cap');
+  assert.match(KN, /a\.kind === "limit" \? 429 : 502, \{ error: a\.kind === "limit" \? "limit" : "failed"/, 'the server\'s AI limit');
+  for (const [err, want] of [['daily', C.ERRORS.askDaily], ['limit', C.ERRORS.busy]]) {
+    for (const [L, i] of [['en', 0], ['de', 1], ['es', 2]]) {
+      const h = LH.harness({ L, server: () => LH.js({ error: err }, 429) });
+      h.LV.ask('why?'); await h.wait(() => !h.LV.running());
+      const st = h.LV.state(); assert.strictEqual(st.vm.state, 'fail'); assert.strictEqual(st.answer, null);
+      assert.ok(st.vm.steps.some((s) => s.id === 'error' && s.title === want[i]), err + ' ' + L);
+    }
+  }
+});

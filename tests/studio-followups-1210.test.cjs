@@ -1,0 +1,62 @@
+/* Studio follow-ups (10 Dec 2026, after the one-screen Studio 20261210-064719): the live window shows a Writer's thought line once,
+   phones load the changed ai-media.js / ai-use.js, and an Editor reading copied onto another draft is no reading (LS-STUDIO-EDITOR-ECHO). */
+const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path'), vm = require('vm');
+const { edgeSource } = require('./lib-edge-source.cjs');
+const W = require('./lib-studio-engine-world.cjs');
+const C = require('../studio/live-core.js');
+const R = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+const E = {};
+vm.runInNewContext(edgeSource('supabase/functions/studio-ai/engine.ts') + '\nOUT.engEchoes=engEchoes;OUT.engEchoFail=engEchoFail;OUT.engVerdict=engVerdict;', { OUT: E, crypto: require('node:crypto').webcrypto, TextEncoder, console });
+
+test('live window: the same thought from two Writer calls of one step shows once; another step or other words still show', () => {
+  const t = (seq, text, step) => ({ type: 'thought', data: { seq, who: 'writer', step: step || 'write', text } });
+  const evs = [{ type: 'step', data: { seq: 1, id: 'write', state: 'run', p: { n: 6 } } }, t(2, 'Planning the punchlines: Slot 1: the last line has to flip the diet shame into self-respect.'),
+    t(3, 'Planning the punchlines: Slot 1: the last line has to flip the diet shame into self-respect.'), t(4, 'planning the punchlines   slot 1, the last line has to flip the diet shame into self-respect'),
+    t(5, 'Slot 2 borrows the confession shape.'), t(6, 'Planning the punchlines: Slot 1: the last line has to flip the diet shame into self-respect.', 'fix'), t(7, '   ')];
+  const m = evs.reduce((v, e) => C.liveReduce(v, e, 'en'), C.blank());
+  const w = m.steps.find((s) => s.id === 'write'), f = m.steps.find((s) => s.id === 'fix');
+  assert.deepStrictEqual([...w.thoughts], ['Planning the punchlines: Slot 1: the last line has to flip the diet shame into self-respect.', 'Slot 2 borrows the confession shape.']);
+  assert.strictEqual(f.thoughts.length, 1, 'the rewrite step has its own lines');
+});
+
+test('the phones load the changed helpers: ai-media.js, ai-use.js and live-core.js have new tags', () => {
+  const h = R('studio/index.html');
+  assert.match(h, /<script src="ai-media\.js\?v=3"><\/script>/); assert.match(h, /<script src="ai-use\.js\?v=4"><\/script>/); assert.match(h, /<script src="live-core\.js\?v=2"><\/script>/);
+});
+
+test('engEchoes: a reading repeated for another text is an echo; the same text twice is not; the second answer that echoes again fails as "sense"', () => {
+  assert.deepStrictEqual([...E.engEchoes(['feeling good matters more than losing fast', 'Feeling good matters more than losing fast!', 'stop eating the old way'], ['feeling good beats fast', 'i just stopped eating the old way', 'x'])], [1]);
+  assert.deepStrictEqual([...E.engEchoes(['a', 'a', ''], ['same text', 'same  text', 'y'])], [], 'one text written twice may read the same');
+  assert.deepStrictEqual([...E.engEchoes(['', ''], ['a', 'b'])], [], 'no reading is not an echo (it already fails as unjudged)');
+  const v = E.engVerdict({ hook: 5, sense: 5, payoff: 5, complete: 5, niche: 5, voice: 5, fresh: 5, safe: true, got: 'x', reason: 'Sharp.' }, { slot: 3, cand: 1, text: 'a\nb' });
+  assert.strictEqual(v.pass, true);
+  const f = E.engEchoFail(v); assert.strictEqual(f.pass, false); assert.strictEqual(f.fails[0], 'sense'); assert.ok(f.s.sense <= 2); assert.match(f.reason, /another draft's reading/);
+  assert.strictEqual(E.engEchoFail(f).fails.filter((x) => x === 'sense').length, 1);
+});
+
+test('server: an Editor that copies one reading onto two drafts is asked again for the second, on its own; a distinct reading counts', async () => {
+  const w = W.world(Object.assign({}, W.MAIN, { echo: {} }));
+  const r = await w.call('member', W.req(1)); assert.strictEqual(r.status, 200);
+  const eds = w.st.log.filter((l) => l.kind === 'editor'), lone = eds.filter((l) => (l.prompt.match(/^Draft \d+\.\d+ · /gm) || []).length === 1);
+  const ks = w.st.echoed || []; assert.ok(ks.length >= 1); assert.strictEqual(lone.length, ks.length, 'one lone re-ask per copied reading');
+  for (const k of ks) {
+    assert.ok(lone.some((l) => new RegExp('^Draft ' + k.slot + '\\.' + k.cand + ' · ', 'm').test(l.prompt)), 'the copied draft is the one asked again');
+    const vs = W.ofType(r.events, 'verdict').filter((e) => e.data.by === 'editor' && e.data.slot === k.slot && e.data.cand === k.cand);
+    assert.strictEqual(vs.length, 1, 'one verdict per draft'); assert.notStrictEqual(vs[0].data.got, k.got, 'its own reading');
+  }
+  /* every final has a reading of its own */
+  const done = W.ofType(r.events, 'done')[0].data, gots = done.texts.filter((x) => x.checked !== false).map((x) => x.point);
+  assert.strictEqual(new Set(gots).size, gots.length);
+});
+
+test('server: when the lone re-ask echoes again, that draft fails as "sense" and never becomes a text', async () => {
+  const w = W.world(Object.assign({}, W.MAIN, { echo: { again: true } }));
+  const r = await w.call('member', W.req(1)); assert.strictEqual(r.status, 200);
+  const ks = w.st.echoed || []; assert.ok(ks.length >= 1);
+  const written = {}; for (const e of r.events) if (e.type === 'draft' || e.type === 'repair') written[e.data.slot + '.' + e.data.cand] = e.data.text;
+  for (const k of ks) {
+    const v = W.ofType(r.events, 'verdict').find((e) => e.data.by === 'editor' && e.data.slot === k.slot && e.data.cand === k.cand);
+    assert.strictEqual(v.data.pass, false); assert.ok(v.data.fails.includes('sense')); assert.match(v.data.reason, /another draft's reading/);
+    assert.ok(!W.ofType(r.events, 'done')[0].data.texts.some((x) => x.slot === k.slot && x.text === written[k.slot + '.' + k.cand]));
+  }
+});

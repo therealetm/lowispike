@@ -3153,3 +3153,8 @@ logic ... I should be able to see what it's doing") confirmed findings that chan
 - **The deploy check is honest:** held-out planted texts (not paraphrases of the Editor's own examples), every scenario must make
   every text it was asked for, and a blind judge compares the engine's finals with the old one-shot writer's on the same made-up
   creator; red when the engine scores lower.
+
+## 10 Dec 2026: the Editor reads every draft itself, and the live window says a thought once
+
+- **LS-STUDIO-EDITOR-ECHO:** when the Editor gives a draft the same reading (`got`) as another draft of the same batch with a different text, that draft was not really read: `studio-ai` (`run.ts` `judge`, `engine.ts` `engEchoes`) asks the Editor once more about it alone (at most 6 per batch). If the answer is the copied reading again, or no answer, the draft fails as "sense" ("The Editor gave it another draft's reading.") and the rewrite or a spare takes its place.
+- **Live window:** two Writer calls of one step (the groups written side by side, a retried stream) can summarise their thinking in the same words; `live-core.js` shows a thought line only once per step (compared without case and punctuation).

@@ -555,6 +555,18 @@ export function engVerdict(raw: Record<string, unknown> | null, d: { slot: numbe
   return { slot: d.slot, cand: d.cand, pass: engPass(v), score: engScore(s), s, safe, got: engStr(raw.got, 240), same: true, fails: engFails(v), reason: engStr(raw.reason, 240), fix: engStr(raw.fix, 240), by: "editor", punchline: engStr(raw.punchline, 160), twist };
 }
 
+/* LS-STUDIO-EDITOR-ECHO (10 Dec 2026): a lite Editor gave two different drafts of one batch the same reading ("got") and reason, so
+   the second passed without its own reading. The drafts whose reading repeats an earlier draft's of the batch, for another text: */
+export function engEchoes(gots: string[], texts: string[]): number[] {
+  const out: number[] = [];
+  gots.forEach((g, i) => { const k = engNk(g); if (!k) return; for (let j = 0; j < i; j++) if (engNk(gots[j]) === k && engNk(texts[j]) !== engNk(texts[i])) { out.push(i); return; } });
+  return out;
+}
+/* asked again on its own and still the copied reading (or no answer): it was never really read, so it fails as "sense" */
+export function engEchoFail<T extends { pass: boolean; fails: string[]; reason: string; s: Record<string, number> }>(v: T): T {
+  return { ...v, pass: false, fails: v.fails.includes("sense") ? v.fails : ["sense", ...v.fails], s: { ...v.s, sense: Math.min(Number(v.s.sense) || 1, 2) }, reason: "The Editor gave it another draft's reading." };
+}
+
 /* ---------- the pick ---------- */
 type EngCand = { slot: number; cand: number; text: string; point: string; outline?: string[]; pass: boolean; score: number; s: Record<string, number>; checked: boolean; words: number; reason?: string; got?: string };
 /* what the phone shows as "the point": the Editor's own reading when it checked the text, the Writer's intent only when unchecked

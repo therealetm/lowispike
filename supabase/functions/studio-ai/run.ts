@@ -5,7 +5,7 @@
 // server-sent event stream, and the actions write / run / stop / study / selftest v2. index.ts hands in what it owns as `deps`
 // (who, take, userId, cors, clip, knowledgeSearch); this file never imports index.ts. Every top-level name starts with run / RUN_.
 // Only the existing GEMINI_API_KEY secret is used. Made-up data only in the self-test (legacy.ts FIXTURE2 / PLANTED).
-import { ENG_UUID, ENG_SCHEMA, engReq, engPool, engKey, engMemberKey, engDnaKey, engDnaEmpty, engDnaFallback, ENG_DNA_EMPTY, engNormBp, engNormDna, engParseWish, engKnowledge, engPlan, engPlanEvent, engExampleEvent, engGroups, engPrompts, engChecks, engVerdict, engPick, engObjects, engObjState, engJson, engThought, engSay, engFrame, engClip, engDonors, engDraftText, engAltOf, engMain, ENG_BLIND, engShuffle, engSeed } from "./engine.ts";
+import { ENG_UUID, ENG_SCHEMA, engReq, engPool, engKey, engMemberKey, engDnaKey, engDnaEmpty, engDnaFallback, ENG_DNA_EMPTY, engNormBp, engNormDna, engParseWish, engKnowledge, engPlan, engPlanEvent, engExampleEvent, engGroups, engPrompts, engChecks, engVerdict, engEchoes, engEchoFail, engNk, engPick, engObjects, engObjState, engJson, engThought, engSay, engFrame, engClip, engDonors, engDraftText, engAltOf, engMain, ENG_BLIND, engShuffle, engSeed } from "./engine.ts";
 import { FIXTURE2, PLANTED } from "./legacy.ts";
 import { clean, words } from "./write.ts";
 
@@ -394,13 +394,24 @@ async function runEngine(ctx: RunCtx, deps: RunDeps, o: { owner: boolean; recent
       let r: { text: string; model: string };
       /* changed 10 Dec 2026 (review of owner message 13): the Editor thinks hard (it writes its evidence before any score) */
       const think = runEnv("STUDIO_EDITOR_THINK") === "low" ? "low" : "high";
-      try { r = await runHedge(ctx, ctx.chains.judge, { prompt: engPrompts.editor(ectx, ds), schema: ENG_SCHEMA.editor, think, temp: 0.2, maxTokens: 12000, timeout: 60000, tag: "editor" }, runNum("STUDIO_HEDGE_MS", 30000)); }
+      const ask = (d: RunAny[]) => runHedge(ctx, ctx.chains.judge, { prompt: engPrompts.editor(ectx, d), schema: ENG_SCHEMA.editor, think, temp: 0.2, maxTokens: 12000, timeout: 60000, tag: "editor" }, runNum("STUDIO_HEDGE_MS", 30000));
+      const read = (a: { text: string; model: string }, l: RunC[], d: RunAny[]) => {
+        const j = engJson(a.text), vs = Array.isArray(j?.verdicts) ? j!.verdicts as RunAny[] : [];
+        return l.map((c, i) => engVerdict(vs.find((v) => Number(v && v.slot) === c.slot && Number(v && v.cand) === c.cand) || (vs.length === l.length ? vs[i] : null), { slot: c.slot, cand: c.cand, text: c.text, pattern: d[i].pattern }, { lite: runLite(a.model) }));
+      };
+      try { r = await ask(ds); }
       catch (e) { if (/stopped|timeout|not_configured/.test(String((e as Error).message))) throw e; return false; }
       ctx.editor = r.model;
-      const j = engJson(r.text), vs = Array.isArray(j?.verdicts) ? j!.verdicts as RunAny[] : [];
+      const out = read(r, list, ds);
+      /* LS-STUDIO-EDITOR-ECHO: a reading copied from another draft of the batch is no reading; that draft is asked once more on its
+         own (at most 6 per batch), and fails as "sense" when the answer is the copied reading again */
+      await Promise.all(engEchoes(out.map((v) => v.got), list.map((c) => c.text)).map(async (i, k) => {
+        let v2: typeof out[number] | null = null;
+        if (k < 6) { try { v2 = read(await ask([ds[i]]), [list[i]], [ds[i]])[0]; } catch (e) { if (/stopped|timeout|not_configured/.test(String((e as Error).message))) throw e; } }
+        out[i] = v2 && v2.got && engNk(v2.got) !== engNk(out[i].got) ? v2 : engEchoFail(out[i]);
+      }));
       list.forEach((c, i) => {
-        const raw = vs.find((v) => Number(v && v.slot) === c.slot && Number(v && v.cand) === c.cand) || (vs.length === list.length ? vs[i] : null);
-        const v = engVerdict(raw, { slot: c.slot, cand: c.cand, text: c.text, pattern: ds[i].pattern }, { lite: runLite(r.model) });
+        const v = out[i];
         Object.assign(c, { pass: v.pass, score: v.score, s: v.s, reason: v.reason, got: v.got, fix: v.fix, fails: v.fails });
         runEmit(ctx, "verdict", { slot: c.slot, cand: c.cand, pass: v.pass, score: v.score, s: v.s, safe: v.safe, got: v.got, same: v.same, fails: v.fails, reason: v.reason, by: "editor" });
       });

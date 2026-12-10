@@ -70,7 +70,11 @@ function gemini(o) {
     else if (kind === 'editor') {
       /* changed 10 Dec 2026 (review of owner message 13): the Editor no longer sees the writer's intended point */
       const ds = [...prompt.matchAll(/Draft (\d+)\.(\d+) · [^\n]*\n  Text: <<<([\s\S]*?)>>>/g)];
-      answer = { verdicts: ds.map(m => Object.assign({ slot: Number(m[1]), cand: Number(m[2]), got: 'what it says' }, judge(m[3]))) };
+      /* changed 10 Dec 2026 (LS-STUDIO-EDITOR-ECHO): every draft gets its own reading (one shared 'what it says' is now an echo);
+         o.echo copies the first draft's reading and reason onto the second of a batch, o.echo.again answers a lone re-ask with it too */
+      answer = { verdicts: ds.map(m => Object.assign({ slot: Number(m[1]), cand: Number(m[2]), got: 'it says ' + m[3].replace(/\s+/g, ' ').trim().slice(0, 200) }, judge(m[3]))) };
+      if (o.echo && answer.verdicts.length > 1) { const a = answer.verdicts[0], b = answer.verdicts[1]; (o.echoed = o.echoed || []).push({ slot: b.slot, cand: b.cand, got: a.got }); Object.assign(b, { got: a.got, reason: a.reason }); }
+      else if (o.echo && o.echo.again && answer.verdicts.length === 1) { const v = answer.verdicts[0], e = (o.echoed || []).find(x => x.slot === v.slot && x.cand === v.cand); if (e) v.got = e.got; }
     } else {
       const slots = [...prompt.matchAll(/^Slot (\d+)( \(spare\))? · about (\d+) words, at most (\d+)/gm)].map(m => Number(m[1]));
       const src = kind === 'fix' ? o.repairs : o.drafts;
@@ -92,7 +96,7 @@ function gemini(o) {
 /* a pretend Supabase: auth, the limiter, PostgREST for the two engine tables, tx_cfg, knowledge */
 function world(o = {}) {
   const env = Object.assign({ SUPABASE_URL: 'https://sb.test', SUPABASE_ANON_KEY: 'anon', SUPABASE_SERVICE_ROLE_KEY: 'service', GEMINI_API_KEY: 'g', GEMINI_WRITE_MODEL: 'gemini-3.5-flash', GEMINI_MODEL: 'gemini-3.5-flash-lite' }, o.env || {});
-  const st = { runs: [], bps: {}, takes: [], log: [], members: [UIDS.member], tick: 'T1', drafts: o.drafts || {}, repairs: o.repairs || {}, patterns: o.patterns, status: o.status, delay: o.delay, fetches: [], retry: o.retry, hang: o.hang, stall: o.stall, asLines: o.asLines };
+  const st = { runs: [], bps: {}, takes: [], log: [], members: [UIDS.member], tick: 'T1', drafts: o.drafts || {}, repairs: o.repairs || {}, patterns: o.patterns, status: o.status, delay: o.delay, fetches: [], retry: o.retry, hang: o.hang, stall: o.stall, asLines: o.asLines, echo: o.echo };
   const gem = gemini(st);
   const fetch = async (u, init = {}) => {
     u = String(u); st.fetches.push(u);

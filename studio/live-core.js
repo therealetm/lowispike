@@ -194,7 +194,12 @@
       }
       case 'plan': vm.plan = d; var pl = step(vm, 'plan'); pl.detail = (d.slots || []).filter(function (x) { return x.target; }).map(function (x) { return x.slot + ' · ' + patternText(x.pattern, lang) + (x.angle ? ' · ' + x.angle : ''); }).join('\n'); break;
       case 'thought': {
-        var th = step(vm, d.step || vm.last || 'write'); th.thoughts.push(cut(d.text, 240)); if (th.thoughts.length > 40) th.thoughts.shift(); break;
+        /* changed 10 Dec 2026 (review of the live window: "Planning the punchlines: Slot 1 ..." twice): two Writer calls of one step
+           (the two groups written side by side, a retried stream) can summarise their thinking in the same words; a line already in
+           the step is not shown again */
+        var th = step(vm, d.step || vm.last || 'write'), tx = cut(d.text, 240), tk = nk(tx);
+        if (tk && !th.thoughts.some(function (x) { return nk(x) === tk; })) { th.thoughts.push(tx); if (th.thoughts.length > 40) th.thoughts.shift(); }
+        break;
       }
       case 'draft': case 'repair': {
         var ws = step(vm, ev.type === 'repair' ? 'fix' : 'write'); if (ev.type === 'repair') vm.fixing[d.slot + '.' + d.cand] = 1;

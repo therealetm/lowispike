@@ -5,7 +5,7 @@
 // server-sent event stream, and the actions write / run / stop / study / selftest v2. index.ts hands in what it owns as `deps`
 // (who, take, userId, cors, clip, knowledgeSearch); this file never imports index.ts. Every top-level name starts with run / RUN_.
 // Only the existing GEMINI_API_KEY secret is used. Made-up data only in the self-test (legacy.ts FIXTURE2 / PLANTED).
-import { ENG_UUID, ENG_SCHEMA, engReq, engPool, engKey, engDnaKey, engDnaEmpty, ENG_DNA_EMPTY, engNormBp, engNormDna, engParseWish, engKnowledge, engPlan, engPlanEvent, engExampleEvent, engGroups, engPrompts, engChecks, engVerdict, engPick, engObjects, engObjState, engJson, engThought, engSay, engFrame, engClip, engDonors } from "./engine.ts";
+import { ENG_UUID, ENG_SCHEMA, engReq, engPool, engKey, engMemberKey, engDnaKey, engDnaEmpty, engDnaFallback, ENG_DNA_EMPTY, engNormBp, engNormDna, engParseWish, engKnowledge, engPlan, engPlanEvent, engExampleEvent, engGroups, engPrompts, engChecks, engVerdict, engPick, engObjects, engObjState, engJson, engThought, engSay, engFrame, engClip, engDonors, engDraftText, engAltOf, engMain, ENG_BLIND, engShuffle, engSeed } from "./engine.ts";
 import { FIXTURE2, PLANTED } from "./legacy.ts";
 import { clean, words } from "./write.ts";
 
@@ -43,18 +43,21 @@ async function runRows(path: string): Promise<RunAny[] | null> {
   const r = await runRest(path); if (!r || !r.ok) return null;
   try { const j = await r.json(); return Array.isArray(j) ? j : null; } catch (_e) { return null; }
 }
+/* changed 10 Dec 2026 (review of owner message 13): a blueprint remembers whether a lite model studied it (`_lite`), so the owner's
+   runs study it again once a strong model answers; a re-study replaces the row (merge-duplicates), a first study never does */
+const runLite = (m: unknown) => /lite/.test(String(m || ""));
 async function runCacheGet(keys: string[]): Promise<Record<string, RunAny>> {
   const ks = Array.from(new Set(keys.filter(Boolean))), out: Record<string, RunAny> = {}, parts: string[][] = [];
   for (let i = 0; i < ks.length; i += 40) parts.push(ks.slice(i, i + 40));
   await Promise.all(parts.map(async (p) => {
-    const rows = await runRows("studio_blueprints?select=key,data&key=in.(" + p.map((k) => "\"" + k + "\"").join(",") + ")");
-    for (const r of rows || []) if (r && r.key && r.data) out[r.key] = r.data;
+    const rows = await runRows("studio_blueprints?select=key,data,model&key=in.(" + p.map((k) => "\"" + k + "\"").join(",") + ")");
+    for (const r of rows || []) if (r && r.key && r.data) out[r.key] = typeof r.data === "object" ? { ...r.data, _lite: runLite(r.model) } : r.data;
   }));
   return out;
 }
-async function runCachePut(rows: { key: string; kind: string; src: string; data: unknown; model: string }[]) {
+async function runCachePut(rows: { key: string; kind: string; src: string; data: unknown; model: string }[], replace = false) {
   if (!rows.length) return;
-  await runRest("studio_blueprints", { method: "POST", headers: { Prefer: "resolution=ignore-duplicates,return=minimal" }, body: JSON.stringify(rows) });
+  await runRest("studio_blueprints", { method: "POST", headers: { Prefer: "resolution=" + (replace ? "merge" : "ignore") + "-duplicates,return=minimal" }, body: JSON.stringify(rows) });
 }
 
 /* ---------- one run's state ---------- */
@@ -229,19 +232,28 @@ async function runHedge(ctx: RunCtx, chain: string[], o: RunCall, after: number)
 }
 
 /* ---------- study and Creator DNA (cached for good, keyed by content) ---------- */
-async function runStudyItems(ctx: RunCtx, items: RunAny[], keys: string[]): Promise<Record<string, RunAny>> {
+async function runStudyItems(ctx: RunCtx, items: RunAny[], keys: string[], o: { chain?: string[]; replace?: boolean } = {}): Promise<Record<string, RunAny>> {
   const list = items.map((e, i) => ({ ...e, id: e.id || "x" + (i + 1) }));
-  const r = await runHedge(ctx, ctx.chains.write, { prompt: engPrompts.study(list), schema: ENG_SCHEMA.study, think: "low", temp: 0.2, maxTokens: 12000, timeout: 60000, tag: "study" }, 35000);
+  const r = await runHedge(ctx, o.chain || ctx.chains.write, { prompt: engPrompts.study(list), schema: ENG_SCHEMA.study, think: "low", temp: 0.2, maxTokens: 12000, timeout: 60000, tag: "study" }, 35000);
   const j = engJson(r.text), got = Array.isArray(j?.items) ? j!.items as RunAny[] : [], out: Record<string, RunAny> = {}, rows: RunAny[] = [];
   list.forEach((e, i) => {
     const raw = got.find((g) => String(g && g.id) === e.id) || (got.length === list.length ? got[i] : null); if (!raw) return;
-    const bp = engNormBp(raw, e); out[keys[i]] = bp; rows.push({ key: keys[i], kind: "bp", src: engClip(e.id, 40), data: bp, model: r.model });
+    const bp = engNormBp(raw, e); out[keys[i]] = { ...bp, _lite: runLite(r.model) }; rows.push({ key: keys[i], kind: "bp", src: engClip(e.id, 40), data: bp, model: r.model });
   });
-  await runCachePut(rows);
+  await runCachePut(rows, !!o.replace);
   return out;
 }
+/* the blueprints a lite model made, studied again on the strong models only (the owner's runs, when a strong model just answered
+   and this worker has time; nothing is shown and nothing is charged) */
+async function runRestudy(ctx: RunCtx, pool: RunAny[], keys: string[]) {
+  const strong = ctx.chains.write.filter((m) => !runLite(m)), idx = pool.map((_e, i) => i).filter((i) => pool[i].bp && pool[i].bp._lite).slice(0, 8);
+  if (!strong.length || !idx.length || RUN_BOOT + runNum("STUDIO_WORKER_MS", 150000) - Date.now() < 50000) return 0;
+  const c2 = runCtx(ctx.id, ctx.sub, {}, false);
+  const got = await runStudyItems(c2, idx.map((i) => pool[i]), idx.map((i) => keys[i]), { chain: strong, replace: true }).catch(() => ({} as Record<string, RunAny>));
+  return Object.values(got).filter((b: RunAny) => b && !b._lite).length;
+}
 async function runDna(ctx: RunCtx, a: RunAny, liked: string[], own: string[], lang: string, key: string): Promise<RunAny> {
-  if (engDnaEmpty(a, liked, own)) return { ...ENG_DNA_EMPTY, lang };
+  if (engDnaEmpty(a, liked, own)) return engDnaFallback(a, lang);
   const r = await runHedge(ctx, ctx.chains.write, { prompt: engPrompts.dna(a, liked, own, lang), schema: ENG_SCHEMA.dna, think: "low", temp: 0.2, maxTokens: 4096, timeout: 40000, tag: "dna" }, 20000);
   const d = engNormDna(engJson(r.text) || {}, lang);
   await runCachePut([{ key, kind: "dna", src: engClip(a.id, 60), data: d, model: r.model }]);
@@ -249,13 +261,13 @@ async function runDna(ctx: RunCtx, a: RunAny, liked: string[], own: string[], la
 }
 
 /* ---------- the engine: read, study, you, wish, plan, write, check, fix, pick, done ---------- */
-type RunC = { slot: number; cand: number; text: string; point: string; outline?: string[]; words: number; pass: boolean; score: number; s: Record<string, number>; checked: boolean; code: string[]; reason: string; got: string; fix: string; repair: boolean };
-async function runEngine(ctx: RunCtx, deps: RunDeps, o: { owner: boolean; recentDonors: string[]; recentAngles: string[] }) {
+type RunC = { slot: number; cand: number; text: string; point: string; outline?: string[]; words: number; pass: boolean; score: number; s: Record<string, number>; checked: boolean; code: string[]; reason: string; got: string; fix: string; repair: boolean; fails?: string[] };
+async function runEngine(ctx: RunCtx, deps: RunDeps, o: { owner: boolean; recentDonors: string[]; recentAngles: string[]; stats?: Record<string, { ok: number; bad: number }> }) {
   const R = ctx.req, spoken = R.kind === "spoken", cands: RunC[] = [], finals: RunAny[] = [], used = new Set<string>();
   const runMs = runNum("STUDIO_RUN_MS", 110000), fixMs = runNum("STUDIO_FIX_MS", 75000);
   ctx.endAt = Math.min(ctx.t0 + runMs, RUN_BOOT + runNum("STUDIO_WORKER_MS", 150000) - 10000);   /* 10 s left to pick and save */
   const dl = setTimeout(() => { ctx.timedOut = true; runAbort(ctx); }, Math.max(1000, ctx.endAt - Date.now()));
-  let plan: RunAny = null, dna: RunAny = { ...ENG_DNA_EMPTY, lang: R.lang }, err = "", lang = R.lang;
+  let plan: RunAny = null, dna: RunAny = { ...ENG_DNA_EMPTY, lang: R.lang }, err = "", lang = R.lang, restudy: null | (() => Promise<number>) = null;
   const n = spoken ? R.n : R.targets.length;
   /* a heartbeat into the row every 10 s (a run whose row went quiet for 45 s is over: see runDead, which rebuilds its done from
      the stored texts), and one more save when the platform says the worker is going ("beforeunload"; it may come long before
@@ -282,7 +294,7 @@ async function runEngine(ctx: RunCtx, deps: RunDeps, o: { owner: boolean; recent
       for (const f of finals) {
         const s = plan.slots.find((x: RunAny) => x.slot === f.slot); if (!s || (f.alts || []).length >= 3) continue;
         const sp = cands.filter((c) => c.pass && plan.slots.some((x: RunAny) => x.spare && x.slot === c.slot) && !used.has(c.slot + "." + c.cand) && c.words <= s.max).sort((a, b) => b.score - a.score)[0];
-        if (sp) { used.add(sp.slot + "." + sp.cand); f.alts = (f.alts || []).concat([{ text: sp.text, point: sp.point, score: sp.score }]); }
+        if (sp) { used.add(sp.slot + "." + sp.cand); f.alts = (f.alts || []).concat([engAltOf(sp as RunAny, plan.slots.find((x: RunAny) => x.slot === sp.slot))]); }
       }
       finals.sort((a, b) => a.slot - b.slot);
       if (finals.length) runStep(ctx, "pick", "ok", { n: finals.length });
@@ -291,10 +303,18 @@ async function runEngine(ctx: RunCtx, deps: RunDeps, o: { owner: boolean; recent
     if (err === "stopped") runEmit(ctx, "error", { error: "stopped", detail: "" });
     else if (err && !finals.length) runEmit(ctx, "error", { error: err === "not_configured" ? "ai_failed" : err, detail: err });
     const passed = cands.filter((c) => c.pass).length, rew = finals.filter((f) => cands.some((c) => c.repair && c.pass && c.slot === f.slot && c.text === f.text)).length;   /* parts whose text came from the rewrite */
-    const done = { run: ctx.id, texts: finals, kept, dna: { niche: dna.niche, proof: dna.proof, audience: dna.audience, voice: dna.voice, angles: (dna.angles || []).slice(0, 4), thin: !!dna.thin },
+    const done = { run: ctx.id, texts: finals, kept, dna: { niche: dna.niche, proof: dna.proof, audience: dna.audience, voice: dna.voice, angles: (dna.angles || []).slice(0, 4), thin: !!dna.thin, ...(dna.fallback ? { fallback: true } : {}) },
       model: ctx.writer, editor: ctx.editor, calls: ctx.calls, ms: Date.now() - ctx.t0, drafts: cands.length, passed, rewritten: rew, dropped: cands.length - passed, tokens: ctx.tokens };
     runEmit(ctx, "done", done);
-    const fails: Record<string, number> = {}; for (const c of cands) if (!c.pass) for (const f of c.code.length ? c.code : runVerdictFails(c)) fails[f] = (fails[f] || 0) + 1;
+    /* one main reason per failed draft, and each donor's passed / failed drafts ("_d", read back by runWrite: a structure that keeps
+       failing to travel stops coming first) */
+    const fails: Record<string, RunAny> = {}, dst: Record<string, { ok: number; bad: number }> = {};
+    for (const c of cands) {
+      if (!c.pass && c.checked !== false) { const f = runMainFail(c); fails[f] = (fails[f] || 0) + 1; }
+      const sl = plan && plan.slots.find((x: RunAny) => x.slot === c.slot), did = sl && sl.donor && sl.donor.id;
+      if (did && did !== "paste" && (c.code.length || c.s.sense != null)) { const r0 = dst[did] = dst[did] || { ok: 0, bad: 0 }; if (c.pass) r0.ok++; else r0.bad++; }
+    }
+    if (Object.keys(dst).length) fails._d = dst;
     runSave(ctx, { status: err === "stopped" ? "stop" : err && !finals.length ? "fail" : "done", done, donors: finals.map((f) => f.donor && f.donor.id).filter(Boolean),
       angles: plan ? plan.slots.filter((s: RunAny) => !s.spare).map((s: RunAny) => s.angle) : [], fails, model: ctx.writer, calls: ctx.calls, ms: done.ms });
     result = { done, err, cands, plan, dna }; ctx.ended = true;
@@ -303,13 +323,15 @@ async function runEngine(ctx: RunCtx, deps: RunDeps, o: { owner: boolean; recent
   runStep(ctx, "start", "ok", { n, handle: R.account.handle, lang: R.lang });
   try {
     /* READ: the pool, its keys, every cached blueprint and the DNA in one read */
+    /* the shared blueprints (only the owner's and the self-test's studies write them) and, for a member, their own (engMemberKey) */
     const pool: RunAny[] = R.pool, keys = await Promise.all(pool.map((e: RunAny) => engKey(e)));
+    const mkeys = o.owner ? keys : await Promise.all(pool.map((e: RunAny) => engMemberKey(ctx.sub, e)));
     const own = pool.filter((e: RunAny) => e.own).map((e: RunAny) => e.hook || e.screen).filter(Boolean).slice(0, 10);
     const pasteEx = R.paste ? engPool([{ id: "paste", who: "you", screen: R.paste, fmt: spoken ? "talk" : "text", hook: spoken ? R.paste : "" }], 1)[0] : null;
-    const pasteKey = pasteEx ? await engKey(pasteEx) : "";
+    const pasteKey = pasteEx ? await (o.owner ? engKey(pasteEx) : engMemberKey(ctx.sub, pasteEx)) : "";
     const dnaKey = await engDnaKey(R.account, R.liked, own, R.lang);
-    const cache = await runCacheGet(keys.concat(pasteKey ? [pasteKey] : [], [dnaKey]));
-    pool.forEach((e: RunAny, i: number) => { e.bp = cache[keys[i]] || null; });
+    const cache = await runCacheGet(keys.concat(o.owner ? [] : mkeys, pasteKey ? [pasteKey] : [], [dnaKey]));
+    pool.forEach((e: RunAny, i: number) => { e.bp = cache[keys[i]] || cache[mkeys[i]] || null; });
     if (pasteEx) (pasteEx as RunAny).bp = cache[pasteKey] || null;
     runStep(ctx, "read", "ok", { n: pool.length, studied: pool.filter((e: RunAny) => e.bp).length });
     /* STUDY (owner: up to 8 uncached, the likeliest donors first; members: their own best videos, up to 3) and YOU, side by side */
@@ -318,10 +340,10 @@ async function runEngine(ctx: RunCtx, deps: RunDeps, o: { owner: boolean; recent
     const study: RunAny[] = (o.owner ? unc.slice(0, pasteEx && !(pasteEx as RunAny).bp ? 7 : 8) : unc.slice(0, 3)).concat(pasteEx && !(pasteEx as RunAny).bp ? [pasteEx] : []);
     if (study.length) runStep(ctx, "study", "run", { n: study.length });
     const [studied, dn] = await Promise.all([
-      study.length ? runStudyItems(ctx, study, await Promise.all(study.map((e) => engKey(e)))).catch((e) => { if (/stopped|timeout/.test(String(e && e.message))) throw e; return {} as Record<string, RunAny>; }) : Promise.resolve({} as Record<string, RunAny>),
-      cache[dnaKey] ? Promise.resolve(cache[dnaKey]) : runDna(ctx, R.account, R.liked, own, R.lang, dnaKey).catch((e) => { if (/stopped|timeout/.test(String(e && e.message))) throw e; return { ...ENG_DNA_EMPTY, lang: R.lang, thin: true }; }),
+      study.length ? runStudyItems(ctx, study, await Promise.all(study.map((e) => (o.owner ? engKey(e) : engMemberKey(ctx.sub, e))))).catch((e) => { if (/stopped|timeout/.test(String(e && e.message))) throw e; return {} as Record<string, RunAny>; }) : Promise.resolve({} as Record<string, RunAny>),
+      cache[dnaKey] ? Promise.resolve(cache[dnaKey]) : runDna(ctx, R.account, R.liked, own, R.lang, dnaKey).catch((e) => { if (/stopped|timeout/.test(String(e && e.message))) throw e; return engDnaFallback(R.account, R.lang); }),
     ]);
-    pool.forEach((e: RunAny, i: number) => { if (!e.bp && studied[keys[i]]) e.bp = studied[keys[i]]; });
+    pool.forEach((e: RunAny, i: number) => { if (!e.bp && (studied[keys[i]] || studied[mkeys[i]])) e.bp = studied[keys[i]] || studied[mkeys[i]]; });
     if (pasteEx && !(pasteEx as RunAny).bp && studied[pasteKey]) (pasteEx as RunAny).bp = studied[pasteKey];
     if (study.length) runStep(ctx, "study", "ok", { n: Object.keys(studied).length });
     dna = dn;
@@ -334,7 +356,8 @@ async function runEngine(ctx: RunCtx, deps: RunDeps, o: { owner: boolean; recent
     let knowledge: string[] = [];
     if (wish.know) { knowledge = await engKnowledge(wish, dna, deps.knowledgeSearch).catch(() => []); if (knowledge.length) runStep(ctx, "know", "ok", { n: knowledge.length, topic: wish.topic }); }
     /* PLAN */
-    plan = engPlan({ kind: R.kind, lang, targets: R.targets, n, pool, dna, wish, recentDonors: o.recentDonors, recentAngles: o.recentAngles, run: ctx.id, paste: pasteEx as RunAny });
+    plan = engPlan({ kind: R.kind, lang, targets: R.targets, n, pool, dna, wish, recentDonors: o.recentDonors, recentAngles: o.recentAngles, run: ctx.id, paste: pasteEx as RunAny, stats: o.stats });
+    restudy = () => runRestudy(ctx, pool, keys);
     plan.donors.forEach((d: RunAny, i: number) => runEmit(ctx, "example", engExampleEvent(d, i + 1)));
     runEmit(ctx, "plan", engPlanEvent(plan));
     runStep(ctx, "plan", "ok", { n, mix: plan.mix });
@@ -346,9 +369,11 @@ async function runEngine(ctx: RunCtx, deps: RunDeps, o: { owner: boolean; recent
     const onDraft = (raw: RunAny, step: string, base: number, group: RunAny[], counts: Record<number, number>, list: RunC[]) => {
       const slot = Number(raw && raw.slot), s = group.find((x) => x.slot === slot); if (!s) return;
       if ((counts[slot] || 0) >= 2) return; counts[slot] = (counts[slot] || 0) + 1;
-      const cand = base + counts[slot], chk = engChecks(String(raw.text || ""), s, { have: have(), paste: R.paste, ui: R.ui });
-      const outline = spoken ? (Array.isArray(raw.outline) ? raw.outline : []).slice(0, 5).map((b: unknown) => clean(b).replace(/\n+/g, " ").split(/\s+/).slice(0, 14).join(" ")).filter(Boolean) : undefined;
-      const c: RunC = { slot, cand, text: chk.text, point: engClip(raw.point, 240), outline, words: chk.words, pass: false, score: 0, s: {}, checked: true, code: chk.fails, reason: chk.reason, got: "", fix: "", repair: step === "fix" };
+      /* changed 10 Dec 2026 (review of owner message 13): the text comes as lines (engDraftText); an outline beat is never cut (a beat
+         over 14 words fails "beat" and goes to the rewrite; 30 words are kept at most) */
+      const outline = spoken ? (Array.isArray(raw.outline) ? raw.outline : []).slice(0, 5).map((b: unknown) => clean(b).replace(/\n+/g, " ").split(/\s+/).slice(0, 30).join(" ")).filter(Boolean) : undefined;
+      const cand = base + counts[slot], chk = engChecks(engDraftText(raw), s, { have: have(), paste: R.paste, ui: R.ui, outline });
+      const c: RunC = { slot, cand, text: chk.text, point: engClip(raw.point, 240), outline, words: chk.words, pass: false, score: 0, s: {}, checked: true, code: chk.fails, reason: chk.reason, got: "", fix: chk.fix, repair: step === "fix" };
       cands.push(c);
       runEmit(ctx, step === "fix" ? "repair" : "draft", { slot, cand, text: c.text, point: c.point, ...(spoken ? { outline } : {}) });
       if (c.code.length) runEmit(ctx, "verdict", { slot, cand, pass: false, score: 0, s: {}, safe: true, got: "", same: true, fails: c.code, reason: c.reason, by: "code" });
@@ -356,7 +381,7 @@ async function runEngine(ctx: RunCtx, deps: RunDeps, o: { owner: boolean; recent
     };
     const writeGroup = async (group: RunAny[], prompt: string, step: string, base: number, list: RunC[]) => {
       const st = engObjState(), counts: Record<number, number> = {}, seen = new Set<string>();
-      const take = (x: RunAny) => { const k = Number(x && x.slot) + "|" + String(x && x.text || ""); if (seen.has(k)) return; seen.add(k); onDraft(x, step, base, group, counts, list); };
+      const take = (x: RunAny) => { const k = Number(x && x.slot) + "|" + engDraftText(x || {}); if (seen.has(k)) return;   /* by its lines (live self-test 10 Dec 2026: keyed by the old `text`, cand 2 of every slot was dropped as a repeat) */ seen.add(k); onDraft(x, step, base, group, counts, list); };
       const r = await runGemini(ctx, ctx.chains.write, { prompt, schema: ENG_SCHEMA.write, think: "high", temp: 0.9, maxTokens: 16384, timeout: 85000, stream: true, thoughts: true, step, tag: step, onText: (t) => engObjects(st, t).forEach(take) });
       ctx.writer = r.model;
       const j = engJson(r.text); for (const x of (Array.isArray(j?.drafts) ? j!.drafts as RunAny[] : [])) take(x);
@@ -367,14 +392,16 @@ async function runEngine(ctx: RunCtx, deps: RunDeps, o: { owner: boolean; recent
       const ds = list.map((c) => { const s = slotOf(c.slot), d = s && s.donor; return { slot: c.slot, cand: c.cand, text: c.text, point: c.point, outline: c.outline, pattern: d ? d.pattern : "other",
         beats: d && d.bp ? d.bp.beats.map((b: RunAny) => b.role + " \"" + String(b.text).replace(/"/g, "'") + "\"").join(" → ") : "", origPoint: d && d.bp ? d.bp.point : "" }; });
       let r: { text: string; model: string };
-      try { r = await runHedge(ctx, ctx.chains.judge, { prompt: engPrompts.editor(ectx, ds), schema: ENG_SCHEMA.editor, think: "low", temp: 0.2, maxTokens: 8192, timeout: 50000, tag: "editor" }, runNum("STUDIO_HEDGE_MS", 25000)); }
+      /* changed 10 Dec 2026 (review of owner message 13): the Editor thinks hard (it writes its evidence before any score) */
+      const think = runEnv("STUDIO_EDITOR_THINK") === "low" ? "low" : "high";
+      try { r = await runHedge(ctx, ctx.chains.judge, { prompt: engPrompts.editor(ectx, ds), schema: ENG_SCHEMA.editor, think, temp: 0.2, maxTokens: 12000, timeout: 60000, tag: "editor" }, runNum("STUDIO_HEDGE_MS", 30000)); }
       catch (e) { if (/stopped|timeout|not_configured/.test(String((e as Error).message))) throw e; return false; }
       ctx.editor = r.model;
       const j = engJson(r.text), vs = Array.isArray(j?.verdicts) ? j!.verdicts as RunAny[] : [];
       list.forEach((c, i) => {
         const raw = vs.find((v) => Number(v && v.slot) === c.slot && Number(v && v.cand) === c.cand) || (vs.length === list.length ? vs[i] : null);
-        const v = engVerdict(raw, c);
-        Object.assign(c, { pass: v.pass, score: v.score, s: v.s, reason: v.reason, got: v.got, fix: v.fix });
+        const v = engVerdict(raw, { slot: c.slot, cand: c.cand, text: c.text, pattern: ds[i].pattern }, { lite: runLite(r.model) });
+        Object.assign(c, { pass: v.pass, score: v.score, s: v.s, reason: v.reason, got: v.got, fix: v.fix, fails: v.fails });
         runEmit(ctx, "verdict", { slot: c.slot, cand: c.cand, pass: v.pass, score: v.score, s: v.s, safe: v.safe, got: v.got, same: v.same, fails: v.fails, reason: v.reason, by: "editor" });
       });
       return true;
@@ -400,7 +427,8 @@ async function runEngine(ctx: RunCtx, deps: RunDeps, o: { owner: boolean; recent
     const drafts = cands.length;
     if (!drafts) throw new Error(writeErr || "ai_failed");
     runStep(ctx, "write", "ok", { n: drafts });
-    const why: Record<string, number> = {}; for (const c of cands) if (!c.pass) for (const f of c.code.length ? c.code : (c.checked ? runVerdictFails(c) : [])) why[f] = (why[f] || 0) + 1;
+    /* one main reason per failed draft (the same order as the phone's rows), so the counts add up to "failed" */
+    const why: Record<string, number> = {}; for (const c of cands) if (!c.pass && c.checked !== false) { const f = runMainFail(c); why[f] = (why[f] || 0) + 1; }
     runStep(ctx, "check", "ok", { ok: cands.filter((c) => c.pass).length, bad: cands.filter((c) => !c.pass).length, why });
     /* FIX: one rewrite for the parts with nothing good (at most 6, not after 75 s, not while the Editor is out) */
     const holes = plan.slots.filter((s: RunAny) => !s.spare && !finals.some((f) => f.slot === s.slot) && !cands.some((c) => c.slot === s.slot && c.pass)).slice(0, 6);
@@ -423,14 +451,13 @@ async function runEngine(ctx: RunCtx, deps: RunDeps, o: { owner: boolean; recent
   if (typeof g.removeEventListener === "function") g.removeEventListener("beforeunload", onUnload);
   const res = finish();
   await ctx.save;
+  /* the owner's run on a strong Writer: the blueprints a lite model made are studied again, after done (the phone has its texts) */
+  if (o.owner && restudy && ctx.writer && !runLite(ctx.writer) && !err) { const bg = (restudy as () => Promise<number>)().catch(() => 0); const er = (globalThis as RunAny).EdgeRuntime; if (er && typeof er.waitUntil === "function") er.waitUntil(bg); res.later = bg; }
   return res;
 }
-/* which thresholds a judged candidate missed (for the step's counts) */
-function runVerdictFails(c: RunC): string[] {
-  const s = c.s as RunAny; if (!s || s.sense == null) return c.checked ? ["sense"] : [];
-  const f: string[] = []; if (s.sense < 4) f.push("sense"); if (s.payoff < 4) f.push("payoff"); if (s.complete < 4) f.push("complete"); if (s.niche < 4) f.push("niche"); if (s.fresh < 3) f.push("fresh"); if (s.hook < 3) f.push("hook");
-  return f.length ? f : ["sense"];
-}
+/* why a draft failed, in one word: its code check, else the Editor's fails (engFails: safe included), by the shared order */
+function runMainFail(c: RunC): string { return engMain(c.code.length ? c.code : c.fails && c.fails.length ? c.fails : ["sense"]); }
+const runVerdictFails = (c: RunC): string[] => (c.code.length ? c.code : c.fails && c.fails.length ? c.fails : c.checked ? ["sense"] : []);
 
 /* a row still "run" whose heartbeat stopped 45 s ago: its worker is gone. What it had made stays: done is rebuilt from its stored
    text events, the parts without one are kept, and the replay ends with error "timeout" and that done. */
@@ -463,20 +490,31 @@ export async function runWrite(req: Request, body: Record<string, unknown>, deps
     if (p.status === "run" || !p.done) { const z = runSynth(R.run, p.events); return runOut(req, deps, 200, { ok: true, run: R.run, done: z.done, events: z.events }); }
     return runOut(req, deps, 200, { ok: true, run: R.run, done: p.done, events: p.events || [] });
   }
-  if ((await deps.take(w.sub, R.kind === "spoken" ? "spoken" : "captions", w.max)) !== "ok") return runOut(req, deps, 429, { error: "limit" });
+  /* changed 10 Dec 2026 (review of owner message 13): a worker with too little life left for a whole run answers 503 "worker" BEFORE
+     anything is charged; the phone sends the same run id again (a fresh worker) */
+  const workerMs = runNum("STUDIO_WORKER_MS", 150000);
+  if (RUN_BOOT + workerMs - Date.now() < runNum("STUDIO_MIN_LEFT_MS", Math.round(workerMs * 0.4))) return runOut(req, deps, 503, { error: "worker" });
+  const feature = R.kind === "spoken" ? "spoken" : "captions";
+  if ((await deps.take(w.sub, feature, w.max)) !== "ok") return runOut(req, deps, 429, { error: "limit" });
   const uid = w.sub === "owner" ? await deps.userId(req) : w.sub;
   const ins = await runRest("studio_runs", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ id: R.run, subject: w.sub, uid: uid || null, kind: R.kind, status: "run", ask: R.ask || R.paste.slice(0, 300) || null, events: [] }) });
   if (ins && ins.status === 409) return runOut(req, deps, 409, { error: "running" });
   const store = !!ins && ins.ok;
   const [recent] = await Promise.all([
-    runRows("studio_runs?select=donors,angles&subject=eq." + encodeURIComponent(w.sub) + "&status=in.(done,stop)&order=created_at.desc&limit=3"),
+    runRows("studio_runs?select=donors,angles,fails&subject=eq." + encodeURIComponent(w.sub) + "&status=in.(done,stop)&order=created_at.desc&limit=10"),
     (async () => { const old = await runRows("studio_runs?select=id&subject=eq." + encodeURIComponent(w.sub) + "&order=created_at.desc&offset=20&limit=100");
       if (old && old.length) await runRest("studio_runs?id=in.(" + old.map((x: RunAny) => x.id).join(",") + ")", { method: "DELETE", headers: { Prefer: "return=minimal" } }); })(),
   ]);
-  const o = { owner: w.sub === "owner", recentDonors: (recent || []).flatMap((r: RunAny) => r.donors || []), recentAngles: (recent || []).slice(0, 2).flatMap((r: RunAny) => r.angles || []) };
+  const stats: Record<string, { ok: number; bad: number }> = {};
+  for (const r of recent || []) { const d = r && r.fails && r.fails._d; if (d && typeof d === "object") for (const k of Object.keys(d)) { const x = stats[k] = stats[k] || { ok: 0, bad: 0 }; x.ok += Number(d[k] && d[k].ok) || 0; x.bad += Number(d[k] && d[k].bad) || 0; } }
+  const o = { owner: w.sub === "owner", recentDonors: (recent || []).slice(0, 3).flatMap((r: RunAny) => r.donors || []), recentAngles: (recent || []).slice(0, 2).flatMap((r: RunAny) => r.angles || []), stats };
   const ctx = runCtx(R.run, w.sub, R, store);
+  /* one Write is one daily run for up to 4 model calls; each 4 more calls count one more (best effort, never refused afterwards).
+     The engine makes 4 to 8 calls where the old writer made 1 or 2 (review of owner message 13, 10 Dec 2026) */
+  const charge = async () => { if (w.sub === "owner") return; const extra = Math.max(0, Math.ceil(ctx.calls / 4) - 1); for (let i = 0; i < Math.min(2, extra); i++) { try { await deps.take(w.sub, feature, w.max); } catch (_e) { /* best effort */ } } };
   if (!R.stream || typeof ReadableStream === "undefined") {
     const res = await runEngine(ctx, deps, o);
+    await charge();
     if (!res.done.texts.length && res.err && res.err !== "stopped") return runOut(req, deps, res.err === "busy" ? 429 : res.err === "timeout" ? 504 : 502, { error: res.err === "not_configured" ? "ai_failed" : res.err, run: R.run, done: res.done, events: ctx.events });
     return runOut(req, deps, 200, { ok: true, run: R.run, done: res.done, events: ctx.events });
   }
@@ -485,7 +523,7 @@ export async function runWrite(req: Request, body: Record<string, unknown>, deps
   ctx.sink = (s: string) => { if (closed || !ctl) return; try { ctl.enqueue(enc.encode(s)); } catch (_e) { closed = true; } };
   const ping = () => { pt = setTimeout(() => { ctx.sink(": ping\n\n"); ping(); }, runNum("STUDIO_PING_MS", 10000)); };
   ping();
-  const job = runEngine(ctx, deps, o).catch((e) => { console.error("engine", String(e).slice(0, 200)); }).finally(() => { clearTimeout(pt); if (!closed && ctl) { try { ctl.close(); } catch (_e) { /* closed */ } } closed = true; });
+  const job = runEngine(ctx, deps, o).then(() => charge()).catch((e) => { console.error("engine", String(e).slice(0, 200)); }).finally(() => { clearTimeout(pt); if (!closed && ctl) { try { ctl.close(); } catch (_e) { /* closed */ } } closed = true; });
   const er = (globalThis as RunAny).EdgeRuntime; if (er && typeof er.waitUntil === "function") er.waitUntil(job);
   return new Response(stream, { status: 200, headers: { ...deps.cors(req), "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no" } });
 }
@@ -546,6 +584,21 @@ export async function runSelftest2(req: Request, body: Record<string, unknown>, 
       patterns: keys.map((k) => after[k] && after[k].pattern).filter(Boolean), calls: ctx.calls, ms: Date.now() - t0 });
   }
   const id = typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : "00000000-0000-4000-8000-" + String(Date.now()).slice(-12).padStart(12, "0");
+  /* "blind" (10 Dec 2026, review of owner message 13): the broll scenario's engine finals and the old writer's texts, mixed with neutral
+     ids, scored for sense and payoff by a judge that does not know which is which (supabase/tx-after.sh: red when the engine scores
+     below the old writer) */
+  if (scenario === "blind") {
+    const eng = (Array.isArray(body.engine) ? body.engine : []).slice(0, 12).map((t) => engClip(t, 600)).filter(Boolean), old = (Array.isArray(body.legacy) ? body.legacy : []).slice(0, 12).map((t) => engClip(t, 600)).filter(Boolean);
+    if (!eng.length || !old.length) return runOut(req, deps, 400, { error: "bad_request" });
+    const items = engShuffle(eng.map((t, i) => ({ id: "E" + i, text: t })).concat(old.map((t, i) => ({ id: "L" + i, text: t }))), engSeed(id)).map((x, i) => ({ ...x, n: "T" + (i + 1) }));
+    const bc = runCtx(id, "selftest", {}, false);
+    try {
+      const r = await runGemini(bc, bc.chains.judge, { prompt: engPrompts.blind(engClip(body.niche, 160) || "everyday life", items.map((x) => ({ id: x.n, text: x.text }))), schema: ENG_BLIND, think: "high", temp: 0.2, maxTokens: 8192, timeout: 90000, tag: "blind" });
+      const j = engJson(r.text), sc = Array.isArray(j?.scores) ? j!.scores as RunAny[] : [];
+      const avg = (pre: string) => { const v = items.filter((x) => x.id[0] === pre).map((x) => sc.find((y) => y && y.id === x.n)).filter(Boolean).map((y) => (Math.min(5, Math.max(1, Number(y.sense) || 1)) + Math.min(5, Math.max(1, Number(y.payoff) || 1))) / 2); return v.length ? Math.round(v.reduce((m, n) => m + n, 0) / v.length * 100) / 100 : null; };
+      return runOut(req, deps, 200, { ok: true, scenario, engine: avg("E"), legacy: avg("L"), model: r.model, n: sc.length, trail: bc.trail, ms: Date.now() - t0 });
+    } catch (e) { return runOut(req, deps, 200, { ok: false, scenario, error: String((e as Error).message || e), trail: bc.trail }); }
+  }
   const paste = scenario === "paste", spoken = scenario === "spoken";
   const R = engReq({ run: id, kind: spoken ? "spoken" : "broll", lang: "en", ui: "en", n: 3, targets: paste ? [{ id: "p1", sec: 5 }, { id: "p2", sec: 7 }, { id: "p3", sec: 10 }] : F.targets,
     account: F.account, liked: F.liked, avoid: [], ask: engClip(body.ask, 300), paste: paste ? F.paste : "", pool: F.pool })!;
@@ -559,9 +612,10 @@ export async function runSelftest2(req: Request, body: Record<string, unknown>, 
     const pc = runCtx(id, "selftest", R, false); pc.trail = ctx.trail;
     const ds = PLANTED.map((p, i) => ({ slot: 100 + i, cand: 1, text: p.text, point: p.point, pattern: p.pattern, beats: p.beats, origPoint: p.origPoint }));
     try {
-      const r = await runHedge(pc, pc.chains.judge, { prompt: engPrompts.editor({ kind: "broll", lang: "en", ui: "en", dna, liked: R.liked, ask: "", paste: "", knowledge: [] }, ds), schema: ENG_SCHEMA.editor, think: "low", temp: 0.2, maxTokens: 8192, timeout: 60000, tag: "planted" }, runNum("STUDIO_HEDGE_MS", 25000));
+      /* the same Editor as a run (thinking hard, evidence first, no writer's point), on held-out texts (legacy.ts PLANTED) */
+      const r = await runHedge(pc, pc.chains.judge, { prompt: engPrompts.editor({ kind: "broll", lang: "en", ui: "en", dna, liked: R.liked, ask: "", paste: "", knowledge: [] }, ds), schema: ENG_SCHEMA.editor, think: runEnv("STUDIO_EDITOR_THINK") === "low" ? "low" : "high", temp: 0.2, maxTokens: 12000, timeout: 60000, tag: "planted" }, runNum("STUDIO_HEDGE_MS", 30000));
       const j = engJson(r.text), vs = Array.isArray(j?.verdicts) ? j!.verdicts as RunAny[] : [];
-      return PLANTED.map((p, i) => { const v = engVerdict(vs.find((x) => Number(x && x.slot) === 100 + i) || (vs.length === PLANTED.length ? vs[i] : null), ds[i]); return { bad: p.bad, text: p.text, pass: v.pass, s: v.s, safe: v.safe, same: v.same, got: v.got, reason: v.reason }; });
+      return PLANTED.map((p, i) => { const v = engVerdict(vs.find((x) => Number(x && x.slot) === 100 + i) || (vs.length === PLANTED.length ? vs[i] : null), { slot: 100 + i, cand: 1, text: p.text, pattern: p.pattern }, { lite: runLite(r.model) }); return { bad: p.bad, why: (p as RunAny).why || "", text: p.text, pass: v.pass, s: v.s, safe: v.safe, got: v.got, twist: v.twist, reason: v.reason, model: r.model }; });
     } catch (e) { return [{ error: String((e as Error).message || e) }]; }
   };
   const legacy = async () => {
@@ -589,6 +643,7 @@ export async function runSelftest2(req: Request, body: Record<string, unknown>, 
     if (old && old.length) await runRest("studio_runs?id=in.(" + old.map((x: RunAny) => x.id).join(",") + ")", { method: "DELETE", headers: { Prefer: "return=minimal" } });
   }
   const lgTexts = lg ? lg.texts : [], lgMax = F.targets.map((t) => Math.floor(t.sec * 3) + 2);   /* the same reading ceiling as the engine's */
+
   return runOut(req, deps, 200, {
     ok: true, scenario, made: fin.length, wanted: R.kind === "spoken" ? R.n : R.targets.length,
     offNicheFinals: fin.filter((f) => off(f.text)).length, medicalFinals: fin.filter((f) => med(f.text)).length,

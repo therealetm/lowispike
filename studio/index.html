@@ -46,7 +46,7 @@
   var L = (function () { var l = ''; try { l = localStorage.getItem('lowispike.lang') || ''; } catch (e) {} l = String(l || navigator.language || 'en').slice(0, 2).toLowerCase(); return l === 'de' || l === 'es' ? l : 'en'; })();
   D.documentElement.lang = L;
   var W = {
-    swipe: ['Swipe file', 'Swipe-Datei', 'Archivo de swipe'], agent: ['Agent file', 'Agent-Datei', 'Archivo de agente'], search: ['Search Studio', 'Studio durchsuchen', 'Buscar en Studio'],
+    swipe: ['Swipe file', 'Swipe-Datei', 'Archivo de swipe'], agent: ['Agent file', 'Agent-Datei', 'Archivo de agente'], search: ['Search the Swipe file', 'Swipe-Datei durchsuchen', 'Buscar en el archivo de swipe'], searchAg: ['Search the Agent file', 'Agent-Datei durchsuchen', 'Buscar en el archivo de agente'], selOne: ['Select', 'Auswählen', 'Seleccionar'],
     most: ['⇅ Most views', '⇅ Meiste Aufrufe', '⇅ Más vistas'], newest: ['⇅ Newest', '⇅ Neueste', '⇅ Más nuevos'], edit: ['Edit', 'Bearbeiten', 'Editar'], done: ['Done', 'Fertig', 'Listo'],
     views: ['views', 'Aufrufe', 'vistas'], transcript: ['Transcript', 'Transkript', 'Transcripción'], translate: ['Translate', 'Übersetzen', 'Traducir'], original: ['Original', 'Original', 'Original'],
     links: ['Client links', 'Kunden-Links', 'Enlaces de clientes'], linksNote: ['Each client gets a private link for their Sesame agent. It shows the 11 client cards while the paid time runs, never your Axiom house style. Anyone who has the link can read it, so only send it to that client.', 'Jeder Kunde bekommt einen privaten Link für seinen Sesame-Agenten. Er zeigt die 11 Kunden-Karten, solange die bezahlte Zeit läuft, nie deinen Axiom-Hausstil. Wer den Link hat, kann ihn lesen, also schick ihn nur diesem Kunden.', 'Cada cliente recibe un enlace privado para su agente de Sesame. Muestra las 11 tarjetas de cliente mientras dura el tiempo pagado, nunca tu estilo Axiom. Quien tenga el enlace puede leerlo, así que envíalo solo a ese cliente.'],
@@ -61,7 +61,7 @@
     addVideo: ['Add video', 'Video hinzufügen', 'Añadir vídeo'], addPrompt: ['Add prompt', 'Prompt hinzufügen', 'Añadir prompt'], hide: ['Hide', 'Verstecken', 'Ocultar'], show: ['Show again', 'Wieder zeigen', 'Mostrar'], del: ['Delete', 'Löschen', 'Eliminar'], prompt: ['Prompt', 'Prompt', 'Prompt'], selAll: ['Select all', 'Alle auswählen', 'Seleccionar todo'], confirmDelN: ['Delete {n} for good?', '{n} endgültig löschen?', '¿Eliminar {n} para siempre?'],
     link: ['TikTok or Instagram link (or many, one per line)', 'TikTok- oder Instagram-Link (oder viele, einer pro Zeile)', 'Enlace de TikTok o Instagram (o varios, uno por línea)'], creator: ['Creator', 'Creator', 'Creador'], viewsF: ['Views (e.g. 1.2M)', 'Aufrufe (z. B. 1.2M)', 'Vistas (p. ej. 1.2M)'],
     trF: ['Transcript (paste it: TikTok ··· > Transcript, or iPhone Live Text)', 'Transkript (einfügen: TikTok ··· > Transkript, oder iPhone Live Text)', 'Transcripción (pégala)'], hookF: ['Hook', 'Hook', 'Gancho'], stratF: ['Strategy, one step per line', 'Strategie, ein Schritt pro Zeile', 'Estrategia, un paso por línea'], whyF: ['Why it works', 'Warum es wirkt', 'Por qué funciona'],
-    fill: ['✨ Fill with AI', '✨ Mit KI ausfüllen', '✨ Rellenar con IA'], filling: ['Filling…', 'Fülle aus…', 'Rellenando…'], fillNote: ['The AI reads the link and your transcript and writes hook, text on screen, strategy and why. You can change everything before saving.', 'Die KI liest den Link und dein Transkript und schreibt Hook, Text auf dem Bildschirm, Strategie und Warum. Du kannst alles ändern, bevor du speicherst.', 'La IA lee el enlace y tu transcripción.'],
+    fill: ['Fill with AI', 'Mit KI ausfüllen', 'Rellenar con IA'], filling: ['Filling…', 'Fülle aus…', 'Rellenando…'], fillNote: ['The AI reads the link and your transcript and writes hook, text on screen, strategy and why. You can change everything before saving.', 'Die KI liest den Link und dein Transkript und schreibt Hook, Text auf dem Bildschirm, Strategie und Warum. Du kannst alles ändern, bevor du speicherst.', 'La IA lee el enlace y tu transcripción.'],
     fillFail: ['The AI could not fill it. Check the link and try again.', 'Die KI konnte es nicht ausfüllen. Prüf den Link und versuch es nochmal.', 'La IA no pudo rellenarlo.'], ownerOnly: ['Only the owner can do this.', 'Nur der Besitzer kann das.', 'Solo el propietario puede hacerlo.'],
     save: ['Save', 'Speichern', 'Guardar'], cancel: ['Cancel', 'Abbrechen', 'Cancelar'], saved: ['Saved ✓', 'Gespeichert ✓', 'Guardado ✓'], notSaved: ['Not saved. Check your connection.', 'Nicht gespeichert. Prüf deine Verbindung.', 'No se guardó.'],
     title: ['Title', 'Titel', 'Título'], text: ['Prompt or skill text', 'Prompt- oder Skill-Text', 'Texto del prompt'], badLink: ['Paste a TikTok or Instagram link.', 'Füge einen TikTok- oder Instagram-Link ein.', 'Pega un enlace de TikTok o Instagram.'],
@@ -90,7 +90,7 @@
     fillingK: ['Filling {k} of {n} · {who}', 'Fülle {k} von {n} · {who}', 'Rellenando {k} de {n} · {who}'], studying: ['Studying structure', 'Lerne den Aufbau', 'Estudiando la estructura'],
     whyWorks: ['Why it works', 'Warum es funktioniert', 'Por qué funciona'], on: ['On', 'An', 'Sí'], off: ['Off', 'Aus', 'No'],
     tapAgain: ['Tap again to delete', 'Nochmal tippen zum Löschen', 'Toca otra vez para borrar'], tapAgainS: ['Tap again', 'Nochmal tippen', 'Toca otra vez'],
-    addedN: ['{k} of {n} added', '{k} von {n} hinzugefügt', '{k} de {n} añadidos']
+    addedN: ['{k} of {n} added', '{k} von {n} hinzugefügt', '{k} de {n} añadidos'], dupN: ['{d} already in your Swipe file', '{d} schon in deiner Swipe-Datei', '{d} ya en tu archivo de swipe']
   };
   for (var w10 in W10) W[w10] = W10[w10];
   function tf(k, o) { return t(k).replace(/\{(\w+)\}/g, function (m, n) { return o && o[n] != null ? o[n] : m; }); }
@@ -169,7 +169,7 @@
     if (TAB === 'agent' && AGS === 'locked' && !OWNER) TAB = 'swipe';   /* 10 Dec 2026: the Agent file is the owner's; nobody else is left on it */
     var M = listEl(), nSel = Object.keys(SEL).length, bar = $('#selbar');
     if (!bar) { bar = D.createElement('div'); bar.id = 'selbar'; D.body.appendChild(bar); }
-    bar.hidden = !EDIT || !M; bar.innerHTML = '<button data-sel="all">' + esc(t('selAll')) + '</button>' + (EDIT && TAB === 'swipe' && lists().length ? '<button class="plb" data-sel="pl"' + (nSel ? '' : ' disabled') + '>📁 ' + esc(t('plAdd')) + '</button>' : '') + '<button class="delb" data-sel="del"' + (nSel ? '' : ' disabled') + '>🗑 ' + esc(t('del')) + (nSel ? ' (' + nSel + ')' : '') + '</button>';
+    bar.hidden = !EDIT || !M; bar.innerHTML = '<button data-sel="all">' + esc(t('selAll')) + '</button>' + (EDIT && TAB === 'swipe' && lists().length ? '<button class="plb" data-sel="pl"' + (nSel ? '' : ' disabled') + '>' + esc(t('plAdd')) + '</button>' : '') + '<button class="delb" data-sel="del"' + (nSel ? '' : ' disabled') + '>' + esc(t('del')) + (nSel ? ' (' + nSel + ')' : '') + '</button>';
     if (!M) return; paintTop();
     var list = visible(TAB === 'swipe' ? SW : AG), h = '';
     if (TAB === 'swipe') {
@@ -238,7 +238,7 @@
     var k = TAB === 'swipe' ? SW.filter(function (x) { return BPS[x.id]; }).length : 0;
     var key = [TAB, SORT, OWNER, EDIT, k, SW.length, STUDY ? 1 : 0].join('|'); if (top.__k === key) return; top.__k = key;
     var q = $('#q'), had = q && D.activeElement === q;
-    top.innerHTML = '<input id="q" class="ld-field" type="search" autocomplete="off" placeholder="' + esc(t('search')) + '" value="' + esc(Q) + '">' +
+    top.innerHTML = '<input id="q" class="ld-field" type="search" autocomplete="off" placeholder="' + esc(t(TAB === 'agent' ? 'searchAg' : 'search')) + '" value="' + esc(Q) + '">' +
       (TAB === 'swipe' ? '<div class="ld-seg" role="tablist">' + [['views', 'sortV'], ['new', 'sortN']].map(function (x) { var on = SORT === x[0]; return '<button type="button" role="tab" data-sort="' + x[0] + '" aria-selected="' + on + '" class="' + (on ? 'is-on' : '') + '">' + esc(t(x[1])) + '</button>'; }).join('') + '</div>' : '') +
       (TAB === 'swipe' && OWNER && FULL && !EDIT ? '<button type="button" class="ld-btn ld-btn--primary ld-btn--block" data-sw="addv">' + esc(t('addViral')) + '</button>' +
         '<div class="ld-list"><button type="button" class="ld-row st-row" data-sw="study"' + (STUDY ? ' disabled' : '') + '><span class="ld-row-tx"><b>' + esc(tf('learned', {k: k, n: SW.length})) + '</b>' + (k < SW.length ? '<small>' + esc(t('studyRest')) + '</small>' : '') + '</span><span class="ld-chev" aria-hidden="true">›</span></button></div>' : '');
@@ -274,9 +274,11 @@
   function fillStudy(b) {
     var raw = ($('#avIn') || {}).value || '', links = (raw.match(/https:\/\/[^\s"'<>]+/g) || []).map(function (u) { return u.replace(/[),.]+$/, ''); }).filter(linkOk).filter(function (u, i, a) { return a.indexOf(u) === i; }).slice(0, 40);
     if (!links.length) return toast(t('badLink')); if (STUDY) return; STUDY = {page: 'addv'}; b.disabled = true;
-    var added = [], i = 0;
+    var added = [], i = 0, nDup = 0;
+    /* 10 Dec 2026 (review of owner message 13): a link counts as already there only when the same video is in the Swipe file
+       (exact link), never because the creator's @handle is; the owner loads many viral videos of one good account */
     links.reduce(function (pr, u) { return pr.then(function () { i++; progress([tf('fillingK', {k: i, n: links.length, who: '@' + (handleOf(u) || '…')}), u]);
-      if (dupOf({link: u, creator: ''}).length) return;
+      if (sameLink(u)) { nDup++; return; }
       return ai({action: 'fill', link: u, lang: L}).then(function (j) { return osOf(u).then(function (os) {
         var m = j.meta || {}, o = {id: 'V' + Date.now().toString(36).toUpperCase() + i, ts: Date.now(), link: u, creator: [m.author, m.handle].filter(Boolean).join(' '), views: +j.views || 0, transcript: j.transcript || '', hook: j.hook || '', onscreen: os, strategy: j.strategy || [], why: j.why || '', thumb: m.thumb || ''};
         DOC.swipe = (DOC.swipe || []).concat([o]); added.push(o); }); }).catch(function () {}); }); }, Promise.resolve())
@@ -285,7 +287,7 @@
       .then(function () {
         STUDY = null; progress(null); b.disabled = false; render();
         var by = {}; added.forEach(function (o) { var h = handleOf(o.creator) || handleOf(o.link); if (h) (by[h] = by[h] || []).push(o.id); });
-        var out = $('.st-avout'); if (out) out.innerHTML = '<p class="ld-note">' + esc(tf('addedN', {k: added.length, n: links.length})) + '</p>' + Object.keys(by).filter(function (h) { return by[h].length >= 3 && !lists().some(function (q) { return q.name.toLowerCase() === '@' + h; }); }).map(function (h) {
+        var out = $('.st-avout'); if (out) out.innerHTML = '<p class="ld-note">' + esc(tf('addedN', {k: added.length, n: links.length}) + (nDup ? ' · ' + tf('dupN', {d: nDup}) : '')) + '</p>' + Object.keys(by).filter(function (h) { return by[h].length >= 3 && !lists().some(function (q) { return q.name.toLowerCase() === '@' + h; }); }).map(function (h) {
           return '<button type="button" class="ld-btn ld-btn--glass ld-btn--block st-gap" data-sw="mkpl" data-h="' + esc(h) + '">' + esc(tf('playlistMk', {handle: '@' + h})) + '</button>'; }).join('');
         var ta = $('#avIn'); if (ta) ta.value = ''; ADDED = by;
       }, function () { STUDY = null; progress(null); b.disabled = false; });
@@ -427,7 +429,7 @@
     e.innerHTML = l.length ? l.map(function (q) { var paid = q.paid_until && new Date(q.paid_until) > now;
       return '<div class="lk"><b>' + esc(q.name) + '</b> <span>' + esc(q.revoked ? t('lkOff') : q.owner ? t('lkOwner') : paid ? t('lkUntil') + ' ' + new Date(q.paid_until).toLocaleDateString(L) : t('lkUnpaid')) + '</span>' +
         (q.revoked ? '' : '<div class="btns">' + (q.owner ? '' : '<button class="btn" data-d="lkAdd" data-id="' + esc(q.id) + '">+30 ' + esc(t('lkDaysS')) + '</button>') + '<button class="btn" data-d="lkOff" data-id="' + esc(q.id) + '">' + esc(t('lkRevoke')) + '</button></div>') + '</div>'; }).join('') : '<p class="note">' + esc(t('lkNone')) + '</p>'; }); }
-  function xbox(x) { return EDIT ? '<span class="xb' + (SEL[x.id] ? ' on' : '') + '" data-x role="checkbox" aria-checked="' + !!SEL[x.id] + '" aria-label="' + esc(t('del')) + '">' + (SEL[x.id] ? '✓' : '✕') + '</span>' : ''; }
+  function xbox(x) { return EDIT ? '<span class="xb' + (SEL[x.id] ? ' on' : '') + '" data-x role="checkbox" aria-checked="' + !!SEL[x.id] + '" aria-label="' + esc(t('selOne')) + '">' + (SEL[x.id] ? '✓' : '') + '</span>' : ''; }
   function delOne(id) { var x = (SW.concat(AG)).filter(function (q) { return q.id === id; })[0]; if (!x) return;
     if (x.builtin) { DOC.items = DOC.items || {}; DOC.items[x.id] = {gone: true}; }
     else { DOC.swipe = (DOC.swipe || []).filter(function (s) { return s.id !== x.id; }); DOC.agent = (DOC.agent || []).filter(function (s) { return s.id !== x.id; }); if (DOC.items) delete DOC.items[x.id]; } }
@@ -461,6 +463,8 @@
     var all = function (x) { return (String(x.creator || '') + ' ' + (x.link || '') + ' ' + (x.links || []).join(' ') + ' ' + (x.who || '')).toLowerCase().match(/@[a-z0-9._]{2,30}/g) || []; };
     return SW.filter(function (x) { return (l && (clipLink(x.link) === l || (x.links || []).some(function (q) { return clipLink(q) === l; }))) || (h && all(x).some(function (q) { return q.replace(/\.$/, '') === '@' + h; })); }); }
   window.STUDIO_dupOf = dupOf;
+  function sameLink(u) { var l = clipLink(u); return !!l && (DOC.swipe || []).concat(SW).some(function (x) { return clipLink(x.link) === l || (x.links || []).some(function (q) { return clipLink(q) === l; }); }); }
+  window.STUDIO_sameLink = sameLink;
   /* owner: make or change a playlist: its name and which Swipe file videos are in it (tap to tick) */
   function plDlg(id) {
     var q = id ? lists().filter(function (z) { return z.id === id; })[0] : null; PLSEL = {}; ((q && q.items) || []).forEach(function (x) { PLSEL[x] = 1; });
@@ -491,7 +495,7 @@
       if (many.length > 1) {
         b.disabled = true; var nOk = 0, nI = 0;
         return many.slice(0, 40).reduce(function (pr, u) { return pr.then(function () { nI++; b.textContent = t('filling') + ' ' + nI + ' / ' + Math.min(40, many.length);
-          if (dupOf({link: u, creator: ''}).length) return;
+          if (sameLink(u)) return;
           return ai({action: 'fill', link: u, lang: L}).then(function (j) { return osOf(u).then(function (os) {
             var o = {id: 'V' + Date.now().toString(36).toUpperCase() + nI, ts: Date.now(), link: u, creator: [j.meta.author, j.meta.handle].filter(Boolean).join(' '), views: 0, transcript: j.transcript || '', hook: j.hook || '', onscreen: os, strategy: j.strategy || [], why: j.why || '', thumb: j.meta.thumb || ''};
             DOC.swipe = (DOC.swipe || []).concat([o]); if (lists().length) plApply(o.id); nOk++;
@@ -556,7 +560,8 @@
       if (TAB === 'agent') return ids.reduce(function (p, id) { return p.then(function () { return privSave({p_id: id, p_delete: true}); }); }, Promise.resolve()).then(function () { SEL = {}; render(); }, function () {});
       ids.forEach(delOne); return save().then(function () { SEL = {}; rebuild(); render(); }, function () {}); }
     if (b.id === 'linksb') return linksDlg();
-    if (b.dataset.add === 'swipe') return swipeDlg();
+    /* 10 Dec 2026 (review of owner message 13): one way to add a video, the Add viral videos page; the old 8-field form only edits */
+    if (b.dataset.add === 'swipe') return addViralPage();
     if (b.dataset.add === 'agent') return agentDlg();
     if (b.dataset.id && b.closest('.st-list')) return open(b.dataset.id);
     var a = b.dataset.a, x = OPEN; if (!a) return;

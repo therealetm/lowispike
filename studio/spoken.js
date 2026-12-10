@@ -1455,6 +1455,8 @@
   W.StudioSpoken = {mount: mount, open: openNext, record: record,
     /* 10 Dec 2026: what home.js's Talking cards need: the camera on one text, its takes, the For You feed */
     rec: function (acc, i) { if (acc) A = acc; if (!A || !texts()[i]) return false; openRec(i); return true; }, takes: function (id) { return TAKES.filter(function (k) { return k.textId === id; }).length; },
-    recorded: function (acc) { var a = acc || A; return a ? (a.spoken || []).filter(function (x) { return takeOf(x.id); }).length : 0; }, load: function (acc) { if (acc && (!A || A.id !== acc.id || TAKES.acc !== acc.id)) { var h = D.createElement('div'); mount(h, acc); HOST = null; } },
+    recorded: function (acc) { var a = acc || A; return a ? (a.spoken || []).filter(function (x) { return takeOf(x.id); }).length : 0; },
+    /* 10 Dec 2026 (review): true once this account's takes are read from the phone (home.js drops no card before that) */
+    loaded: function (id) { return !!id && TAKES.acc === id; }, load: function (acc) { if (acc && (!A || A.id !== acc.id || TAKES.acc !== acc.id)) { var h = D.createElement('div'); mount(h, acc); HOST = null; } },
     feed: function (acc, i) { if (acc) A = acc; feedOpen(i || 0); }, _bake: bake, _sound: soundTrack, _islands: islands, _join: joinParts, _wav: wavB64, _ed: function () { return ED; }};
 })();

@@ -16,7 +16,9 @@ test('clean: no dashes, slashes, hashtags, labels, quotes or list marks; words w
 });
 
 test('problems: half thoughts, copies, repeats and wrong lengths are caught', () => {
-  assert.deepStrictEqual([...W.problems('i stopped eating bread and')], ['fragment']); assert.ok(W.problems('and then i').includes('fragment'));
+  assert.deepStrictEqual([...W.problems('i stopped eating bread and')], ['fragment']); assert.ok(W.problems('and then the').includes('fragment')); /* changed 10 Dec 2026 (review of owner message 13): "i" at the end is a whole thought ("and then it was me and i"), only articles, conjunctions and possessives dangle */
+  for (const ok of ['being cooked for by someone who loves carbs\nis like taking a test you didn\'t study for', 'claro que sí', 'komm einfach mit', 'what you came for']) assert.ok(!W.problems(ok).includes('fragment'), ok);
+  for (const bad of ['i stopped eating bread because', 'pero', 'und dann aber', 'this is my']) assert.ok(W.problems(bad).includes('fragment'), bad);
   assert.ok(W.problems('ok then').includes('short'));
   assert.ok(W.problems('the older i get the less i explain myself', { examples: ['the older i get\nthe less i explain myself'] }).includes('copy'));
   assert.ok(W.problems('walking after dinner changed my mornings', { have: ['Walking after dinner changed my mornings!'] }).includes('repeat'));

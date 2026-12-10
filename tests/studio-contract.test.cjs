@@ -63,7 +63,7 @@ test('stream: the real server\'s events land on the parts and fill the Live wind
   assert.ok(kids.some((k) => k.role === 'writer') && kids.some((k) => k.role === 'editor' && k.ok) && kids.some((k) => k.role === 'editor' && !k.ok), 'Writer lines and Editor ✓ / ✕ lines');
   assert.ok(kids.some((k) => k.role === 'example' && /@made/.test(k.text)), 'the viral videos it learns from');
   assert.ok(vm.steps.some((s) => s.thoughts.length), 'the Writer\'s thinking');
-  assert.match(C.doneRow(vm, 'en'), /^✓ 3 new texts · 1 rewritten · \d+ s$/);
+  assert.match(C.doneRow(vm, 'en'), /^✓ 3 new texts · 1 on the second try · \d+ s$/); // changed 10 Dec 2026 (review of owner message 13): kept / second try, no "0 rewritten"
   const kept = JSON.parse(h.store['lowi.studio.run.v1']); assert.strictEqual(kept.done, true); assert.strictEqual(kept.id, body.run);
 });
 
@@ -81,11 +81,13 @@ test('stream:false (a phone without getReader): the server\'s flat events {type,
 });
 
 test('the same run id again (a finished run): the server\'s 200 replay is not counted again and lands the same texts', async () => {
-  const w = W.world(W.MAIN); let first = null;
-  const h = LH.harness({ server: async (b) => { if (b.action === 'write' && !first) first = await w.call('member', Object.assign({}, b, { stream: false })); return w.raw('member', b); } });
+  const w = W.world(W.MAIN); let first = null, n1 = -1;
+  const h = LH.harness({ server: async (b) => { if (b.action === 'write' && !first) { first = await w.call('member', Object.assign({}, b, { stream: false })); n1 = w.st.takes.length; } return w.raw('member', b); } });
   h.LV.run(runOpts());
   assert.ok(await h.wait(() => h.ends.length, 20000));
-  assert.strictEqual(first.status, 200); assert.strictEqual(w.st.takes.length, 1, 'counted once');
+  /* changed 10 Dec 2026 (review of owner message 13): a Write counts one daily run per 4 model calls, so the first run may count 2;
+     the replay of the same run id counts nothing more */
+  assert.strictEqual(first.status, 200); assert.ok(n1 >= 1 && n1 <= 3, 'counted by its calls: ' + n1); assert.strictEqual(w.st.takes.length, n1, 'the replay is not counted again');
   assert.deepStrictEqual(h.got.map((x) => x.d.text).sort(), first.body.done.texts.map((x) => x.text).sort());
   assert.strictEqual(h.LV.state().vm.state, 'ok');
 });
@@ -137,7 +139,7 @@ test('a run whose worker died: the server rebuilds done from the stored texts (e
   assert.ok(await h.wait(() => h.ends.length, 20000));
   assert.strictEqual(h.got.length, 1, 'the text it had made lands');
   const vm = h.LV.state().vm; assert.strictEqual(vm.error, 'timeout'); assert.strictEqual(vm.state, 'warn', 'made something: a warning, not a failure');
-  assert.match(C.doneRow(vm, 'en'), /^! 1 new text · 0 rewritten/);
+  assert.match(C.doneRow(vm, 'en'), /^! 1 new text · /); // changed 10 Dec 2026 (review of owner message 13): no "0 rewritten"
 });
 
 test('spoken: the server\'s texts (no target, with an outline) land as cards, one by one', async () => {
@@ -192,7 +194,7 @@ test('the Live window as the real server orders it: a code check comes before th
   const v2 = C.liveReduce(C.blank(), ev('draft', { slot: 1, cand: 1, text: 'x', point: 'p' }), 'de'); assert.strictEqual(v2.steps[0].title, 'Schreibe Entwürfe');
   /* a Write of more than 12 parts is two runs: the summary of the last one warns when the first one kept a part */
   const ok = C.liveReduce(C.blank(), ev('done', { texts: [{ slot: 1, target: 'r:12', text: 'a' }], kept: [], ms: 2000 }), 'en');
-  assert.match(C.doneRow(ok, 'en', { n: 11, r: 1, ms: 9000, w: true }), /^! 12 new texts · 1 rewritten · 11 s$/);
+  assert.match(C.doneRow(ok, 'en', { n: 11, r: 1, ms: 9000, w: true }), /^! 12 new texts · 1 on the second try · 11 s$/); // changed 10 Dec 2026 (review of owner message 13)
   assert.match(C.doneRow(ok, 'en', { n: 12, r: 1, ms: 9000 }), /^✓ 13 new texts/);
 });
 

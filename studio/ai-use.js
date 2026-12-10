@@ -12,7 +12,7 @@
     pill: ['AI use', 'KI-Nutzung', 'Uso de IA'], title: ['AI use', 'KI-Nutzung', 'Uso de IA'], back: ['Back', 'Zurück', 'Atrás'],
     today: ['Today', 'Heute', 'Hoy'], of: ['{n} of {c} AI requests used', '{n} von {c} KI-Anfragen genutzt', '{n} de {c} solicitudes de IA usadas'],
     left: ['{n} left today', 'Heute noch {n}', 'Quedan {n} hoy'], people: ['{n} people used AI today', '{n} Personen haben heute KI genutzt', '{n} personas usaron IA hoy'],
-    what: ['What used it today', 'Was heute genutzt wurde', 'Qué se usó hoy'], days: ['Last 14 days', 'Letzte 14 Tage', 'Últimos 14 días'],
+    what: ['What used it today', 'Was heute genutzt wurde', 'Qué se usó hoy'], days: ['Last 14 days', 'Letzte 14 Tage', 'Últimos 14 días'], more: ['How the costs work', 'So entstehen die Kosten', 'Cómo funcionan los costes'],
     req: ['{n} requests', '{n} Anfragen', '{n} solicitudes'], req1: ['1 request', '1 Anfrage', '1 solicitud'], ppl: ['{n} people', '{n} Personen', '{n} personas'], ppl1: ['1 person', '1 Person', '1 persona'], people1: ['1 person used AI today', '1 Person hat heute KI genutzt', '1 persona usó IA hoy'], nothing: ['No AI used yet today.', 'Heute noch keine KI genutzt.', 'Hoy aún no se usó IA.'],
     /* 10 Dec 2026: "Cost: €0" was only true for the texts; AI pictures and videos cost money at Google (said in `media` below) */
     cost: ['Text AI costs €0: it is Google’s free Gemini tier, through the app’s own key. Google does not show how much of its free quota is left, so this page counts every AI request the app sends. The app stops itself at 400 a day, below Google’s free limit. Meal photo checks are not in that 400: each person gets 10 a day.',
@@ -42,8 +42,9 @@
     var feats = (d0.features || []).map(function (f) { return '<li><span>' + esc(fname(f.feature)) + '</span><b>' + esc(t('req', f.uses)) + '</b><small>' + esc(t('ppl', f.people)) + '</small></li>'; }).join('');
     frame('<div class="au-big"><small>' + esc(t('today')) + '</small><b>' + esc(t('of', used, cap)) + '</b><div class="au-bar" role="img" aria-label="' + pct + '%"><i style="width:' + pct + '%"></i></div><span>' + esc(t('left', Math.max(0, cap - used))) + ' · ' + esc(t('people', d0.people || 0)) + '</span></div>' +
       '<h3 class="au-h">' + esc(t('what')) + '</h3>' + (feats ? '<ul class="au-l">' + feats + '</ul>' : '<p class="note">' + esc(t('nothing')) + '</p>') +
-      '<h3 class="au-h">' + esc(t('days')) + '</h3><ul class="au-l">' + (o.days || []).map(function (d) { return '<li><span>' + esc(day(d.day)) + '</span><b>' + esc(t('req', d.total != null ? d.total : (d.ai || 0))) + '</b><small>' + esc(t('ppl', d.people || 0)) + '</small></li>'; }).join('') + '</ul>' +
-      '<p class="note au-cost">' + esc(t('cost')) + (W.StudioMember && StudioMember.server && StudioMember.server() ? ' ' + esc(t('steps')) : '') + '</p><p class="note au-cost">' + esc(t('media')) + '</p>');
+      ((o.days || []).length ? '<h3 class="au-h">' + esc(t('days')) + '</h3><ul class="au-l">' + o.days.map(function (d) { return '<li><span>' + esc(day(d.day)) + '</span><b>' + esc(t('req', d.total != null ? d.total : (d.ai || 0))) + '</b><small>' + esc(t('ppl', d.people || 0)) + '</small></li>'; }).join('') + '</ul>' : '') +
+      // 10 Dec 2026 (review of owner message 13): the cost explanation was a wall of text under the numbers; it now folds away.
+      '<details class="au-more"><summary>' + esc(t('more')) + '</summary><p class="note au-cost">' + esc(t('cost')) + (W.StudioMember && StudioMember.server && StudioMember.server() ? ' ' + esc(t('steps')) : '') + '</p><p class="note au-cost">' + esc(t('media')) + '</p></details>');
   }
   function open() {
     frame('<p class="note">…</p>'); page().classList.add('on'); D.body.style.overflow = 'hidden';

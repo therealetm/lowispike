@@ -33,7 +33,11 @@ test('viral videos go to the AI as examples: own viral first, then the pinned on
 });
 
 test('angles instead of pockets: the niche the server reads (dna.angles) is kept on the account and sent with the next run; no pocket picker', () => {
-  assert.match(HOME, /if \(Array\.isArray\(d\.angles\)\) a\.angles = d\.angles\.slice\(0, 20\);/);
+  /* changed 10 Dec 2026 (review of owner message 13): the DNA's angles are NOT written back into account.angles any more: they changed
+     the server's DNA key (engDnaKey hashes a.angles), so the DNA was made again on nearly every run and the niche drifted. Only what the
+     person typed is sent; the DNA is shown (dnaView) unless the server only guessed it (fallback). */
+  assert.doesNotMatch(HOME, /a\.angles = d\.angles/);
+  assert.match(HOME, /if \(fin && fin\.dna && a && !fin\.dna\.fallback\) \{ var d = fin\.dna; a\.dnaView = /);
   const p = C.payloadOf({kind: 'broll', account: {id: 'a1', about: 'Who I am.', angles: ['food', 'loneliness', 'being ambitious']}, targets: [{id: 'r:0', sec: 7}]});
   assert.deepStrictEqual(p.account.angles, ['food', 'loneliness', 'being ambitious']); assert.strictEqual(p.account.about, 'Who I am.');
   assert.doesNotMatch(ACC, /function pocketRow|function brief\(|function examplesOf/); assert.doesNotMatch(VM + SP, /pocketRow\(/);

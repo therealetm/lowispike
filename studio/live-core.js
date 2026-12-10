@@ -40,7 +40,14 @@
     limitT: ['More texts tomorrow', 'Morgen gibt es neue Texte', 'Mañana hay más textos'], limitS: ['Today\'s runs are used up', 'Die Läufe für heute sind aufgebraucht', 'Se acabaron los usos de hoy'],
     offT: ['You\'re offline', 'Du bist offline', 'Estás sin conexión'], offS: ['Nothing was changed', 'Nichts wurde geändert', 'No cambió nada'],
     en: ['English', 'Englisch', 'inglés'], de: ['German', 'Deutsch', 'alemán'], es: ['Spanish', 'Spanisch', 'español'],
-    sources: ['Sources', 'Quellen', 'Fuentes']
+    sources: ['Sources', 'Quellen', 'Fuentes'],
+    /* 10 Dec 2026 (review): the dock's override chips, the Ask state on the button, kept parts in the summary */
+    fTopic: ['Topic', 'Thema', 'Tema'], fViral: ['Viral text', 'Viraler Text', 'Texto viral'], fAsk: ['Question', 'Frage', 'Pregunta'], fWhat: ['What is this?', 'Was ist das?', '¿Qué es esto?'],
+    subAsk: ['Reading your Knowledge · {s}\u00a0s', 'Lese dein Wissen · {s}\u00a0s', 'Leyendo tu Conocimiento · {s}\u00a0s'], askQ: ['Your question', 'Deine Frage', 'Tu pregunta'],
+    keptRow: ['{k} kept their old text', '{k} behalten ihren alten Text', '{k} mantienen su texto anterior'], keptRow1: ['1 kept its old text', '1 behält seinen alten Text', '1 mantiene su texto anterior'],
+    rewRow: ['{r} on the second try', '{r} im zweiten Anlauf', '{r} al segundo intento'],
+    keptWhy: ['Nothing passed the Editor for this part, so it kept its text. Most common reason: {why}. Tap New text to try again.', 'Für diesen Teil kam nichts durch den Lektor, er behält seinen Text. Häufigster Grund: {why}. Tippe auf Neuer Text für einen neuen Versuch.', 'Nada pasó el editor para esta parte, así que mantiene su texto. Motivo más común: {why}. Toca Texto nuevo para intentarlo de nuevo.'],
+    keptTile: ['Nothing good enough yet', 'Noch nichts gut genug', 'Aún nada lo bastante bueno']
   };
   var STEPS = {
     start: ['Writing {n} texts for {handle}', 'Schreibe {n} Texte für {handle}', 'Escribiendo {n} textos para {handle}'],
@@ -69,7 +76,9 @@
     niche: ['Off your niche', 'Nicht deine Nische', 'Fuera de tu nicho'], voice: ['Not your voice', 'Nicht deine Stimme', 'No es tu voz'], fresh: ['Too close to the original', 'Zu nah am Original', 'Demasiado parecido al original'],
     safe: ['Health claim', 'Gesundheitsversprechen', 'Afirmación de salud'], hook: ['Weak hook', 'Schwacher Einstieg', 'Gancho débil'], fit: ['Too long for {s} s', 'Zu lang für {s} s', 'Demasiado largo para {s} s'],
     short: ['Too short to make its point', 'Zu kurz für seine Pointe', 'Demasiado corto para su remate'], marks: ['Odd marks', 'Komische Zeichen', 'Signos raros'],
-    repeat: ['You had this before', 'Hattest du schon', 'Ya lo tenías'], fragment: ['Stops mid-thought', 'Bricht mitten ab', 'Se corta a medias']
+    repeat: ['You had this before', 'Hattest du schon', 'Ya lo tenías'], fragment: ['Stops mid-thought', 'Bricht mitten ab', 'Se corta a medias'],
+    lines: ['One line: the punchline needs its own line', 'Eine Zeile: die Pointe braucht ihre eigene Zeile', 'Una línea: el remate necesita su propia línea'],
+    beat: ['A talking beat is too long', 'Ein Sprech-Abschnitt ist zu lang', 'Un tramo hablado es demasiado largo']
   };
   var PATTERNS = {
     confession: ['confession', 'Geständnis', 'confesión'], realization: ['realization', 'Erkenntnis', 'revelación'], reframe: ['reframe', 'Umdeutung', 'otra mirada'],
@@ -148,7 +157,7 @@
   function oneLine(s) { return String(s || '').split(/\n+/).map(function (x) { return x.trim(); }).filter(Boolean).join(' / '); }
   /* the reason a failed draft shows first: the most telling one (the Editor marks "sense" too whenever it got another point than the
      Writer meant, so "No punchline" would hide behind "Doesn't make sense") */
-  var PRI = ['safe', 'niche', 'payoff', 'complete', 'sense', 'fit', 'short', 'fragment', 'repeat', 'fresh', 'marks', 'hook', 'voice'];
+  var PRI = ['safe', 'niche', 'payoff', 'complete', 'sense', 'fit', 'beat', 'short', 'lines', 'fragment', 'repeat', 'fresh', 'marks', 'hook', 'voice'];   /* the server counts the same way (engine.ts ENG_PRI) */
   function mainFail(f) { for (var i = 0; i < PRI.length; i++) if (f.indexOf(PRI[i]) >= 0) return PRI[i]; return f[0]; }
   /* "Too short to make its point: Too short to make its point: 12 words" said the same thing twice: the label goes when the reason
      already starts with it, or its first words name the same fault ("Off niche: ..." after "Off your niche") */
@@ -199,7 +208,7 @@
         var vs = step(vm, home || (vm.fixing[key] ? 'fix' : 'check'));
         var sl = vm.plan && (vm.plan.slots || []).filter(function (x) { return x.slot === d.slot; })[0];
         var why = d.pass ? cut(d.reason || '', 140) : joinWhy(d.fails && d.fails.length ? reasonText(mainFail(d.fails), lang, {s: sl ? sl.sec : '?'}) : '', cut(d.reason || '', 140));
-        vs.kids.push({role: d.by === 'code' ? 'check' : 'editor', slot: d.slot, cand: d.cand, ok: !!d.pass, why: why, text: (d.pass ? '✓ ' : '✕ ') + key + ' · ' + why});
+        vs.kids.push({role: d.by === 'code' ? 'check' : 'editor', slot: d.slot, cand: d.cand, ok: !!d.pass, why: why, code: d.pass ? '' : (d.fails && d.fails.length ? mainFail(d.fails) : ''), text: (d.pass ? '✓ ' : '✕ ') + key + ' · ' + why});
         /* the Writer's line of that draft is struck through when it failed */
         vm.steps.forEach(function (s0) { s0.kids.forEach(function (k) { if (k.role === 'writer' && k.slot === d.slot && k.cand === d.cand) k.ok = !!d.pass; }); });
         break;
@@ -224,31 +233,60 @@
     vm.steps.forEach(function (s0) { if (!s0.title) s0.title = stepText(s0.id, s0.p || {}, lang, s0.say, s0.state).replace(/\s{2,}/g, ' ').trim(); });
     return vm;
   }
+  /* the most common reason a slot's drafts failed (for a part the run kept: the Part page says why), '' when none */
+  function slotFail(vm, slot) {
+    var n = {}, best = '', k = 0;
+    ((vm && vm.steps) || []).forEach(function (s0) { s0.kids.forEach(function (x) { if ((x.role === 'editor' || x.role === 'check') && x.slot === slot && !x.ok && x.code) { n[x.code] = (n[x.code] || 0) + 1; if (n[x.code] > k) { k = n[x.code]; best = x.code; } } }); });
+    return best;
+  }
   /* the folded summary row: "✓ 9 new texts · 1 rewritten · 41 s" */
   /* add = the earlier runs of the same Write ({n, r, ms}), so the last run's row sums the whole Write */
+  /* changed 10 Dec 2026 (review): "11 new texts · 2 rewritten" beside 2 empty tiles read as if those 2 were rewritten, and the bare "!"
+     said nothing. Now: "11 new texts · 2 kept their old text · 1 on the second try · 41 s" (the kept and second-try parts only when
+     there are any); add.kept = parts kept by the earlier runs of the same Write (add.k is the number of runs) */
   function doneRow(vm, lang, add) {
     add = add || {};
     var f = vm.final || {}, n = Object.keys(vm.tiles || {}).length + (add.n || 0), ms = (f.ms || vm.t || 0) + (add.ms || 0), s = ms > 0 ? Math.max(1, Math.round(ms / 1000)) : 0;
     if (vm.state === 'fail' && !n) return '✕ ' + errorText(vm.error, lang);
     if (vm.error === 'stopped') return '! ' + w('doneStop', lang, {n: n, s: s});
-    return (vm.state === 'ok' && !add.w ? '✓ ' : '! ') + w('doneRow', lang, {n: n, r: (f.rewritten || 0) + (add.r || 0), s: s});   /* add.w: an earlier run of the same Write kept a part */
+    var k = (f.kept || []).length + (add.kept || 0), r = (f.rewritten || 0) + (add.r || 0), L0 = LI(lang);
+    var head = n === 1 ? fill(WORDS.doneRow1[L0], {r: r, s: s}) : fill(WORDS.doneRow[L0], {n: n, r: r, s: s});
+    var bits = [head.split(' · ')[0]];
+    if (k) bits.push(k === 1 ? WORDS.keptRow1[L0] : fill(WORDS.keptRow[L0], {k: k}));
+    if (r) bits.push(fill(WORDS.rewRow[L0], {r: r}));
+    bits.push(s + '\u00a0s');
+    return (vm.state === 'ok' && !add.w && !k ? '✓ ' : '! ') + bits.join(' · ');   /* add.w: an earlier run of the same Write kept a part */
   }
   /* ---------- the one field ---------- */
+  /* changed 10 Dec 2026 (review of owner message 13): a copied viral text often starts with what / how / why / is, and a long topic
+     wish has no "?": the old order (question test first, 14 words = a paste) sent "how i lost 20 kilos\nwithout giving up bread" to
+     Knowledge and "texts about eating out with friends when ..." to Remix. Now, in this order:
+     - a wish marker (a write verb, "texts about", "like @x", any @handle) is a wish;
+     - two lines or more (5+ words) are a pasted text: questions to the Knowledge are one line;
+     - one line with "?" (or ¿), or a short line (at most 7 words) that starts with a question word, is a question;
+     - one line of 12+ words, or 8+ that reads like a post (I / you / my / nobody / POV ...), is a pasted text; anything else is a topic.
+     The dock's three chips (Topic · Viral text · Question) override the guess (ctx.force). */
   var WRITE_V = /^(write|make|give|schreib|schreibe|mach|mache|gib|escribe|haz|dame|crea)\b/i, WRITE_ANY = /\b(write|make|schreib\w*|mach\w*|escrib\w*|haz)\b/i;
+  var WISH = /^(texts?|ideas?|hooks?|captions?|something|some|more|about|topic|theme|texte?|ideen|etwas|mehr|über|ueber|thema|textos?|ideas|algo|más|mas|sobre|tema)(?![\p{L}\p{N}])/iu, HANDLE = /(^|\s)@[A-Za-z0-9._]{2,30}/;
   var QWORDS = /^(what|why|how|which|when|is|are|can|does|do|who|was|warum|wie|welche|welcher|welches|wann|ist|kann|gibt|wer|qu[eé]|por qu[eé]|c[oó]mo|cu[aá]l|cu[aá]ndo|es|puede|qui[eé]n|d[oó]nde)(?![\p{L}\p{N}])/iu;   /* not \b: "qué" ends in a letter \b does not know */
+  var POSTY = /(^|[^\p{L}])(i|i'm|im|i've|my|me|you|you're|your|we|our|us|she|he|they|nobody|everyone|everybody|pov|ich|mich|mir|mein\w*|du|dich|dir|dein\w*|wir|uns|niemand|alle|yo|mi|mis|tu|tus|te|nadie|todos|nosotros)(?![\p{L}])/iu;
   function wordsOf(s) { var m = String(s || '').trim().match(/\S+/g); return m ? m.length : 0; }
+  var INTENTS = ['write', 'remix', 'ask'];
   function intentOf(text, ctx) {
     var s = String(text || '').trim(); if (!s) return 'write';
-    var n = wordsOf(s), lines = s.split(/\n+/).filter(function (x) { return x.trim(); }).length;
-    var q = /\?\s*$/.test(s) || /^¿/.test(s) || QWORDS.test(s.replace(/^¿\s*/, ''));
-    if (q && !WRITE_ANY.test(s) && n <= 40) return 'ask';
-    if ((n >= 8 && lines >= 2) || (n >= 14 && s.indexOf('?') < 0 && !WRITE_V.test(s))) return 'remix';
+    if (ctx && INTENTS.indexOf(ctx.force) >= 0) return ctx.force;
+    var n = wordsOf(s), lines = s.split(/\n+/).filter(function (x) { return x.trim(); }).length, one = s.replace(/^¿\s*/, ''), mark = /\?\s*$/.test(s) || /^¿/.test(s);
+    if (WRITE_V.test(s) || HANDLE.test(s) || (WISH.test(one) && !(mark && lines < 2))) return 'write';   /* "about mornings?" is still a question */
+    if (lines >= 2 && n >= 5) return 'remix';
+    if (!WRITE_ANY.test(s) && n <= 40 && (mark || (n <= 7 && QWORDS.test(one)))) return 'ask';
+    if (!mark && (n >= 12 || (n >= 8 && (POSTY.test(s) || /^pov\b/i.test(s))))) return 'remix';
     return 'write';
   }
   function langName(code, lang) { return w(String(code || 'en').slice(0, 2), lang); }
   function goLabel(intent, ctx, lang) {
     ctx = ctx || {}; var n = ctx.n || 0;
     if (ctx.noRoll) return {title: w('goAdd', lang), sub: w('subAdd', lang), glyph: '＋'};
+    if (ctx.running && ctx.kind === 'ask') return {title: w('stop', lang), sub: w('subAsk', lang, {s: ctx.secs || 0}), glyph: '■'};   /* a question writes no texts: no "0 of 13 ready" (review, 10 Dec 2026) */
     if (ctx.running) return {title: w('stop', lang), sub: w('subRun', lang, {k: ctx.ready || 0, n: n, s: ctx.secs || 0}), glyph: '■'};
     if (intent === 'ask') return {title: w('goA', lang), sub: w('subA', lang), glyph: '?'};
     if (intent === 'remix') return {title: w('goR', lang, {n: n}), sub: w('subR', lang), glyph: '↻'};
@@ -323,7 +361,7 @@
     return ev;
   }
   var api = {WORDS: WORDS, STEPS: STEPS, REASONS: REASONS, PATTERNS: PATTERNS, BEATS: BEATS, ERRORS: ERRORS, w: w, fill: fill, sseFeed: sseFeed, liveReduce: liveReduce, blank: blank, stepText: stepText, reasonText: reasonText,
-    TYPES: TYPES, exOf: exOf, evOf: evOf, answerHTML: answerHTML, patternText: patternText, beatText: beatText, errorText: errorText, doneRow: doneRow, intentOf: intentOf, goLabel: goLabel, poolOf: poolOf, payloadOf: payloadOf, cutSig: cutSig, uuid: uuid, fmtViews: fmtViews, synthetic: synthetic, nk: nk, wordsOf: wordsOf, LI: LI};
+    TYPES: TYPES, INTENTS: INTENTS, mainFail: mainFail, slotFail: slotFail, exOf: exOf, evOf: evOf, answerHTML: answerHTML, patternText: patternText, beatText: beatText, errorText: errorText, doneRow: doneRow, intentOf: intentOf, goLabel: goLabel, poolOf: poolOf, payloadOf: payloadOf, cutSig: cutSig, uuid: uuid, fmtViews: fmtViews, synthetic: synthetic, nk: nk, wordsOf: wordsOf, LI: LI};
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (root) root.StudioLiveCore = api;
 })(typeof window === 'object' ? window : null);

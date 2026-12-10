@@ -559,3 +559,48 @@ html.st-cam #back.st-back,#back.st-back.is-cam{display:none}
 /* buttons with an icon on Studio pages; the Knowledge hero repeats the page title */
 [data-ld-door=studio] .ld-btn>svg{width:20px;height:20px;flex:none}
 #pg-know .kx-hero h2{display:none}
+
+/* 10 Dec 2026 (review of owner message 13) ------------------------------------------------------------------------------------------ */
+/* the dock's three chips: what the gold button does with the field (Topic · Viral text · Question); only while the field has text */
+.st-intent{display:flex;gap:6px;align-items:center}
+.st-intent[hidden]{display:none}
+.st-intent .ld-chip{min-height:34px;padding:0 12px;font-size:13px;flex:none}
+@media (max-width:340px),(max-height:600px){.st-intent .ld-chip{min-height:32px;padding:0 10px;font-size:12px}}
+/* the Live header keeps the step that matters: two lines on a small phone instead of "Lauf 1 von 2 · Schreibe …" */
+.st-lv-h{padding-top:6px;padding-bottom:6px}
+.st-lv-t{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25}
+/* Swipe file Edit: the bar with Select all / Add to playlist / Delete sits above the page it belongs to (pages are 41 and up) */
+#selbar{z-index:95;background:rgba(8,8,8,.96);gap:8px}
+#selbar button{display:inline-flex;align-items:center;justify-content:center;gap:6px;font:650 15px/1.1 system-ui;padding:0 10px}
+#selbar .plb{background:rgba(232,191,94,.18);color:#f3d99c}
+#selbar .delb{background:rgba(255,69,58,.16);color:#ff6961}
+#selbar .delb:not(:disabled){background:#ff453a;color:#fff}
+.st-swpg .st-list,.st-sw .st-list{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))}
+/* Edit mode: a round tick box (empty = not chosen), gold when chosen; a chosen tile gets a gold ring, not a red wash */
+.xb{background:rgba(0,0,0,.45);border:2px solid rgba(255,255,255,.85);color:transparent;font-size:16px}
+.xb.on{background:#e8bf5e;border-color:#e8bf5e;color:#1a1206}
+.tile.sel::before,.prompt.sel::before{background:rgba(232,191,94,.14);box-shadow:inset 0 0 0 3px #e8bf5e}
+.ed-h{box-sizing:border-box}
+.ed-h span{flex:none;padding-left:8px}
+/* the older forms (edit a video, a playlist, a prompt, client links): the same fields and labels as every other Studio page */
+.st-dlg input,.st-dlg textarea,.st-dlg select{box-sizing:border-box;max-width:100%}
+.st-dlg label{margin:16px 2px 6px;color:rgba(235,235,245,.6);font-size:12px;font-weight:650;letter-spacing:.06em;text-transform:uppercase}
+.st-dlg input,.st-dlg textarea{background:rgba(28,28,30,.92);border:1px solid rgba(255,255,255,.08);border-radius:14px}
+.st-dlg .btn{border-color:rgba(255,255,255,.14);background:rgba(255,255,255,.06)}
+.st-dlg .btn.pri{background:linear-gradient(180deg,#f3d99c,#c99a4b);color:#1a1206}
+#amFood input,#amFood textarea,#amMe input,#amMe textarea,[data-ld-door=studio] input.ld-field,[data-ld-door=studio] textarea.ld-field{box-sizing:border-box;max-width:100%}
+/* 10 Dec 2026 (review of owner message 13): Knowledge, AI use and Food video wear the same look as the rest of the Studio
+   (plain black page, white centred title, gold for the chosen chip, one quiet glass button), not a blue card from another app. */
+body .kx-hero{padding:2px 2px 0;border:0;border-radius:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
+body .kx-hero p{margin:0 0 6px}
+body .kx-chip[aria-selected=true]{background:var(--acc2);border-color:var(--acc2);color:#000}
+body .kx-add{background:rgba(255,255,255,.06);border-color:var(--line);color:var(--ink)}
+body .kx-add svg{color:var(--acc2)}
+#amFood .vtop .cnt,#aiuse .vtop .cnt{color:var(--ink);font-size:17px;font-weight:600}
+.au-more{margin:22px 0 8px;border-top:1px solid var(--line2);padding-top:12px}
+.au-more summary{min-height:44px;display:flex;align-items:center;color:var(--acc2);font-size:15px;font-weight:600;cursor:pointer;list-style:none}
+.au-more summary::-webkit-details-marker{display:none}
+.au-more .au-cost{margin:8px 0}
+/* 10 Dec 2026 (walk at 320x568): Food video and AI use drew their own ‹ under the Studio's round Back, two circles a few pixels apart;
+   the round Back closes them (pages.js FOREIGN), so their own button only keeps its place (the title stays centred), like #view's close */
+#amFood .vtop [data-am="fclose"],#aiuse .vtop [data-au="close"]{visibility:hidden}

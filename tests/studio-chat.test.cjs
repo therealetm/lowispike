@@ -114,10 +114,13 @@ test('the dock: one field and one gold button; the button is redrawn from the fi
   assert.strictEqual((HOME.match(/id="stAsk"/g) || []).length, 1); assert.strictEqual((HOME.match(/class="st-go"/g) || []).length, 1);
   assert.match(HOME, /var g = C\.goLabel\(intent, \{n: st\.running \? rn : n, noRoll: noRoll && !st\.running, running: st\.running/);
   assert.match(HOME, /b\.setAttribute\('aria-label', g\.title \+ '\. ' \+ g\.sub\);/, 'a screen reader hears what the button does');
-  assert.match(HOME, /maxlength="2000" enterkeyhint="go"/);
+  /* changed 10 Dec 2026 (review of owner message 13): on a phone (coarse pointer) the keyboard key is a plain new line, never Go */
+  assert.match(HOME, /maxlength="2000" enterkeyhint="' \+ \(COARSE \? 'enter' : 'go'\) \+ '"/);
 });
 test('typing: Enter sends, Shift+Enter is a new line; the field keeps its text after a run', () => {
-  assert.match(HOME, /if \(e\.key === 'Enter' && !e\.shiftKey && !e\.isComposing\) \{ e\.preventDefault\(\); go\(\); \}/);
+  /* changed 10 Dec 2026 (review of owner message 13): Enter only starts a Write, it never stops a running one (go() on a running Write is
+     Stop), and on a phone it is a new line: the gold button sends */
+  assert.match(HOME, /if \(e\.key === 'Enter' && !e\.shiftKey && !e\.isComposing && !COARSE\) \{ e\.preventDefault\(\); if \(!LV\.running\(\)\) go\(\); \}/);
   assert.doesNotMatch(HOME.slice(HOME.indexOf('  function go()'), HOME.indexOf('  function write(o)')), /\.value = ''/, 'not emptied by a run');
 });
 test('speaking: the microphone only when the phone can listen; the words land in the field and are only sent when you tap', () => {

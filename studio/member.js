@@ -80,7 +80,8 @@
     vTitle: ['Sign in or register to view more', 'Melde dich an oder registriere dich, um mehr zu sehen', 'Inicia sesión o regístrate para ver más'],
     vBody: ['Members see every video, the full strategy and the transcript.', 'Mitglieder sehen jedes Video, die ganze Strategie und das Transkript.', 'Los miembros ven cada vídeo, la estrategia completa y la transcripción.'],
     aTitle: ['Sign in or register to use the AI', 'Melde dich an oder registriere dich, um die KI zu nutzen', 'Inicia sesión o regístrate para usar la IA'],
-    aBody: ['New texts, Generate, AI pictures and read-aloud are for members.', 'Neue Texte, Generieren, KI-Bilder und Vorlesen sind für Mitglieder.', 'Textos nuevos, Generar, imágenes con IA y lectura en voz alta son para miembros.'],
+    /* changed 10 Dec 2026 (review): it named "New texts" and "Generate", buttons the one-screen Studio no longer has */
+    aBody: ['The gold Write button, AI pictures and read-aloud are for members.', 'Der goldene Schreiben-Knopf, KI-Bilder und Vorlesen sind für Mitglieder.', 'El botón dorado Escribir, las imágenes con IA y la lectura en voz alta son para miembros.'],
     notNow: ['Not now', 'Jetzt nicht', 'Ahora no']
   };
   function t(k, p, a2) { var a = TX[k]; return String(a[L === 'de' ? 1 : L === 'es' ? 2 : 0]).replace('{p}', p || '').replace('{a}', a2 || ''); }

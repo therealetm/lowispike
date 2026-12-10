@@ -68,21 +68,27 @@ test('write: the stream in order: start first, done last, every text after its p
   const vs = ofType(evs, 'verdict').map(e => e.data);
   assert.ok(vs.some(v => v.by === 'code' && v.fails.includes('fit')), 'the too-long repair failed in code'); assert.ok(vs.some(v => v.by === 'code' && v.fails.includes('fragment')));
   const cat = vs.find(v => v.slot === 1 && v.cand === 1); assert.strictEqual(cat.pass, false); assert.ok(cat.fails.includes('niche')); assert.strictEqual(cat.by, 'editor');
-  const pill = vs.find(v => v.slot === 2 && v.cand === 1); assert.deepStrictEqual(pill.fails, ['sense', 'payoff', 'complete']);
+  const pill = vs.find(v => v.slot === 2 && v.cand === 1); assert.deepStrictEqual(pill.fails, ['payoff', 'complete']);   // changed 10 Dec 2026: "same" is not a fail any more
   assert.ok(vs.find(v => v.slot === 3 && v.cand === 2).fails.includes('safe'));
   assert.deepStrictEqual(Object.keys(vs[0]).filter(k => !['seq', 't'].includes(k)), ['slot', 'cand', 'pass', 'score', 's', 'safe', 'got', 'same', 'fails', 'reason', 'by']);
   assert.deepStrictEqual(J(done.dna), { niche: 'losing weight with type 2 diabetes', proof: 'lost weight cooking at home', audience: 'adults who feel stuck', voice: 'blunt, lowercase', angles: ['eating out', 'family dinners', 'evening cravings', 'the supermarket'], thin: false });
   for (const k of ['run', 'texts', 'kept', 'dna', 'model', 'editor', 'calls', 'ms', 'drafts', 'passed', 'rewritten', 'dropped']) assert.ok(k in done, k);
   assert.strictEqual(done.rewritten, 1); assert.strictEqual(done.calls, 6, 'study + DNA + write + editor + fix + editor');
-  /* one run counted once, as "captions"; the run row holds everything */
-  assert.strictEqual(w.st.takes.length, 1); assert.deepStrictEqual([w.st.takes[0].p_subject, w.st.takes[0].p_feature, w.st.takes[0].p_user_max], [UIDS.member, 'captions', 20]);
+  /* one run counted as "captions", one daily run per 4 model calls (changed 10 Dec 2026, review of owner message 13: 6 calls count 2;
+     the first is taken before any call, the second after the run); the run row holds everything */
+  assert.strictEqual(w.st.takes.length, 2); for (const tk of w.st.takes) assert.deepStrictEqual([tk.p_subject, tk.p_feature, tk.p_user_max], [UIDS.member, 'captions', 20]);
   const row = w.st.runs.find(x => x.id === RUN(1)); assert.strictEqual(row.status, 'done'); assert.strictEqual(row.subject, UIDS.member); assert.strictEqual(row.uid, UIDS.member);
   assert.strictEqual(row.done.texts.length, 3); assert.ok(row.events.length > 20); assert.ok(row.events.every(e => typeof e.type === 'string' && e.seq > 0), 'stored events carry their type');
   assert.ok(row.donors.length === 3 && row.angles.length === 3); assert.ok(row.fails.niche >= 1);
+  /* changed 10 Dec 2026 (review of owner message 13): one main reason per failed draft (they add up to the failed drafts), and each
+     donor's passed / failed drafts under "_d" */
+  const nFail = Object.keys(row.fails).filter(k => k !== '_d').reduce((m, k) => m + row.fails[k], 0); assert.strictEqual(nFail, done.dropped);
+  assert.ok(row.fails._d && Object.values(row.fails._d).every(x => x.ok + x.bad >= 1));
   /* the Writer streamed with thought summaries, the Editor did not; the prompts never carry the texts to avoid */
   const wr = w.st.log.find(l => l.kind === 'write'), ed = w.st.log.find(l => l.kind === 'editor');
   assert.strictEqual(wr.streamed, true); assert.deepStrictEqual(J(wr.gc.thinkingConfig), { thinkingLevel: 'high', includeThoughts: true }); assert.strictEqual(wr.gc.temperature, 1);
-  assert.strictEqual(ed.streamed, false); assert.deepStrictEqual(J(ed.gc.thinkingConfig), { thinkingLevel: 'low' });
+  assert.strictEqual(ed.streamed, false); assert.deepStrictEqual(J(ed.gc.thinkingConfig), { thinkingLevel: 'high' });   // changed 10 Dec 2026: the Editor writes its evidence and thinks hard
+  assert.doesNotMatch(ed.prompt, /intended point/, 'the Editor never sees what the writer meant');
   for (const l of w.st.log) assert.doesNotMatch(l.prompt, /old one/, l.kind + ' prompt has no avoid text');
   /* blueprints and DNA are cached: a second run studies nothing */
   const before = w.st.log.length, r2 = await w.call('member', req(2));
@@ -257,7 +263,7 @@ test('selftest v2: only with the queue\'s tick; study, then the made-up creator:
   assert.strictEqual(r.status, 200, r.text); assert.strictEqual(w.st.log.filter(l => l.kind === 'study').length, 2, 'the run itself studied nothing: the fixture was cached');
   for (const k of ['made', 'wanted', 'offNicheFinals', 'medicalFinals', 'overMaxFinals', 'shortFinals', 'plantedBadCaught', 'plantedGoodPassed', 'calls', 'ms', 'writer', 'editor', 'finals', 'planted', 'legacy', 'stored', 'trail', 'steps']) assert.ok(k in r.body, k);
   assert.ok(r.body.steps.every(x => /^[a-zA-Z]+:(run|ok|warn|fail)@\d+\.\d$/.test(x)), 'steps with their second: ' + r.body.steps); assert.deepStrictEqual(r.body.trail, [], 'nothing went wrong');
-  assert.strictEqual(r.body.wanted, 9); assert.strictEqual(r.body.plantedBadCaught, 4, JSON.stringify(r.body.planted)); assert.strictEqual(r.body.plantedGoodPassed, 3);
+  assert.strictEqual(r.body.wanted, 9); assert.strictEqual(r.body.plantedBadCaught, 5, JSON.stringify(r.body.planted)); /* changed 10 Dec 2026: 5 held-out bad texts */ assert.strictEqual(r.body.plantedGoodPassed, 3);
   assert.strictEqual(r.body.offNicheFinals, 0); assert.strictEqual(r.body.medicalFinals, 0); assert.strictEqual(r.body.overMaxFinals, 0); assert.strictEqual(r.body.stored, true);
   assert.ok(r.body.made >= 6, 'made ' + r.body.made); assert.ok(r.body.finals.every(f => f.words <= f.max && f.text && f.reason !== undefined));
   assert.ok(r.body.legacy && Array.isArray(r.body.legacy.texts));

@@ -11,7 +11,9 @@
   'use strict';
   if (W.StudioPages && W.StudioPages.push) return;
   var OWN = [], SEQ = 0, pushed = 0, skip = 0;
-  var FOREIGN = '#view.on, #fb.on, #mlock:not([hidden]), .ml-admin, #aiuse.on, #amFood.on, #vwords.on, #kxpage:not([hidden]), #ccamPage, #spRec.on';
+  /* changed 10 Dec 2026 (review): spoken.js never puts "on" on the Talking camera; #spRec exists only while it is open, and so does its
+     For You feed (.sp-feed). Watched, the phone's Back closes them one step at a time instead of leaving the Studio. */
+  var FOREIGN = '#view.on, #fb.on, #mlock:not([hidden]), .ml-admin, #aiuse.on, #amFood.on, #vwords.on, #kxpage:not([hidden]), #ccamPage, #spRec, .sp-feed';
   var L = (function () { var l = ''; try { l = localStorage.getItem('lowispike.lang') || ''; } catch (e) { } l = String(l || navigator.language || 'en').slice(0, 2).toLowerCase(); return l === 'de' || l === 'es' ? l : 'en'; })();
   var BACK = {en: 'Back', de: 'Zurück', es: 'Atrás'}[L];
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); }
@@ -28,7 +30,7 @@
     var cur = Array.prototype.slice.call(D.querySelectorAll(FOREIGN));
     SEEN.forEach(function (el) { if (cur.indexOf(el) < 0 && !OWN.some(function (p) { return p.el === el; })) { delete el.__stAt; el.style.zIndex = ''; } });
     SEEN = cur;
-    open().forEach(function (el, i) { if (el.id === 'ccamPage' || el.id === 'spRec') return; el.style.zIndex = String(41 + i); });
+    open().forEach(function (el, i) { if (el.id === 'ccamPage' || el.id === 'spRec' || el.classList.contains('sp-feed')) return; el.style.zIndex = String(41 + i); });
   }
   function sync() {
     var n = count();
@@ -48,6 +50,8 @@
     if (el.id === 'aiuse' && W.StudioAiUse) { W.StudioAiUse.close(); return; }
     if (el.id === 'vwords' && W.StudioWords) { W.StudioWords.close(); return; }
     if (el.id === 'kxpage' && W.StudioKnowledge && W.StudioKnowledge.back) { W.StudioKnowledge.back(); return; }
+    if (el.id === 'spRec') { var rc = el.querySelector('[data-sp="rclose"]'); if (rc) rc.click(); else el.remove(); return; }
+    if (el.classList.contains('sp-feed')) { var fx = el.querySelector('.sf-x'); if (fx) fx.click(); else el.remove(); return; }
     var x = el.querySelector('[data-pg-close], .vtop [data-a="close"], .vtop .ib, .pg-back, [data-x]');
     if (x) { x.click(); if (!el.isConnected || !(el.classList.contains('on') || el.id === 'ccamPage') || el.hidden) return; }
     if (el.classList.contains('ml-admin')) { el.remove(); return; }

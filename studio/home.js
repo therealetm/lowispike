@@ -24,7 +24,7 @@
     followers: ['{n} followers', '{n} Follower', '{n} seguidores'], noHandle: ['Tap your picture to add your TikTok', 'Tippe auf dein Bild und füg dein TikTok hinzu', 'Toca tu foto para añadir tu TikTok'],
     emptyT: ['Add a video to write on', 'Füg ein Video hinzu, auf das geschrieben wird', 'Añade un vídeo para escribir encima'],
     emptyS: ['Upload a calm video, 10 to 60 seconds. It is cut into parts and each part gets a text.', 'Lade ein ruhiges Video hoch, 10 bis 60 Sekunden. Es wird in Teile geschnitten und jeder Teil bekommt einen Text.', 'Sube un vídeo tranquilo, de 10 a 60 segundos. Se corta en partes y cada parte recibe un texto.'],
-    field: ['Optional: a topic, or paste a viral text', 'Optional: ein Thema oder ein viraler Text', 'Opcional: un tema o pega un texto viral'], fieldS: ['A topic, or a viral text', 'Ein Thema oder ein viraler Text', 'Un tema o un texto viral'],
+    field: ['Optional: a topic, or paste a viral text', 'Optional: ein Thema oder ein viraler Text', 'Opcional: un tema o pega un texto viral'], fieldS: ['A topic, or a viral text', 'Thema oder viraler Text', 'Un tema o un texto viral'],
     mic: ['Speak', 'Sprechen', 'Hablar'], clear: ['Clear', 'Leeren', 'Borrar'],
     note: ['AI writes these from your Swipe file. Read them before you post.', 'Die KI schreibt sie aus deiner Swipe-Datei. Lies sie, bevor du postest.', 'La IA los escribe a partir de tu archivo de swipe. Léelos antes de publicar.'],
     saveAll: ['Save all {n} videos', 'Alle {n} Videos sichern', 'Guardar los {n} vídeos'], making: ['Making {k} of {n}…', 'Mache {k} von {n}…', 'Creando {k} de {n}…'], share: ['Save {n} to your phone', '{n} aufs Handy sichern', 'Guardar {n} en tu móvil'],
@@ -79,7 +79,8 @@
     picsT: ['AI pictures', 'KI-Bilder', 'Imágenes IA'], pMe: ['AI photo of me', 'KI-Foto von mir', 'Foto IA de mí'], pMeS: ['You in a new place, your face kept', 'Du an einem neuen Ort, dein Gesicht bleibt', 'Tú en otro lugar, tu cara se mantiene'],
     pFood: ['Food video (AI)', 'Essens-Video (KI)', 'Vídeo de comida (IA)'], pFoodS: ['Your meal photo becomes a video', 'Aus deinem Essensfoto wird ein Video', 'Tu foto de comida se vuelve vídeo'],
     pCred: ['AI credits', 'KI-Credits', 'Créditos IA'], pCredS: ['A picture costs 1 credit', 'Ein Bild kostet 1 Credit', 'Una imagen cuesta 1 crédito'],
-    writing: ['Writing a new text…', 'Schreibe einen neuen Text…', 'Escribiendo un texto nuevo…'], noAlt: ['No other text yet', 'Noch kein anderer Text', 'Aún no hay otro texto']
+    writing: ['Writing a new text…', 'Schreibe einen neuen Text…', 'Escribiendo un texto nuevo…'], noAlt: ['No other text yet', 'Noch kein anderer Text', 'Aún no hay otro texto'],
+    whyPass: ['Editor: passed', 'Lektor: bestanden', 'Editor: aprobado']
   };
   function t(k, o) { var a = T[k], s = a ? a[I] : k; if (o) s = s.replace(/\{(\w+)\}/g, function (m, n) { return o[n] != null ? o[n] : m; }); return s; }
   var SVG = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
@@ -125,7 +126,9 @@
     pls.forEach(function (q) { (q.items || []).forEach(function (id) { (by[id] = by[id] || []).push(q.name); }); });
     return sw.map(function (x) { return by[x.id] ? Object.assign({}, x, {pl: by[x.id]}) : x; });
   }
-  var ROOT = null, MAIN = null, DOCK = null, LIVEH = null, FLASH = {}, WAIT = null, QUEUE = null, RUNI = 0, ONE = null, PARTI = -1, MANUAL = false, PEND = 0;
+  var ROOT = null, MAIN = null, DOCK = null, LIVEH = null, FLASH = {}, WAIT = null, QUEUE = null, RUNI = 0, ONE = null, PARTI = -1, MANUAL = false, PEND = 0, FORCE = '', ACCID = '';
+  /* a phone's soft keyboard has no Shift: there Enter is a new line and only the gold button sends (review, 10 Dec 2026) */
+  var COARSE = !!(W.matchMedia && W.matchMedia('(pointer: coarse)').matches);
 
   /* ---------- the main screen ---------- */
   function heroHTML() {
@@ -157,7 +160,7 @@
   function tileHTML(c, i) {
     var v = VM(), txt = String(c.text || '').trim(), wait = WAIT && WAIT.rid === rid() && WAIT.idx[i], fl = FLASH[i] && Date.now() - FLASH[i] < 900;
     return '<div class="st-tile' + (wait ? ' is-wait' : '') + (fl ? ' is-new ld-in' : '') + '" data-i="' + i + '"><button type="button" class="st-tbtn" data-h="part" data-i="' + i + '" aria-label="' + esc(t('partA', {k: i + 1}) + ': ' + (txt || t('emptyTile'))) + '"><canvas width="228" height="406" aria-hidden="true"></canvas>' +
-      (txt ? '' : '<span class="st-empty-t">' + esc(t('emptyTile')) + '</span>') + '</button>' +
+      (txt ? '' : '<span class="st-empty-t">' + esc(c.why && c.why.kept ? C.w('keptTile', L) : t('emptyTile')) + '</span>') + '</button>' +
       (v && v.isSaved(i) ? '<span class="st-saved" title="' + esc(t('savedT')) + '">' + ic('down') + '</span>' : '') +
       (txt && W.StudioAcc ? W.StudioAcc.likeBtn('data-h', 'data-i="' + i + '"', txt) : '') + '</div>';
   }
@@ -214,7 +217,11 @@
   function fieldVal() { var f = fieldEl(); return f ? f.value.trim() : ''; }
   function dockHTML() {
     var mic = !!(W.SpeechRecognition || W.webkitSpeechRecognition);
-    return '<div class="st-fwrap' + (mic ? ' has-mic' : '') + '"><textarea id="stAsk" class="ld-field st-field" rows="1" maxlength="2000" enterkeyhint="go" placeholder="' + esc(t(W.innerWidth && W.innerWidth < 360 ? 'fieldS' : 'field')) + '" aria-label="' + esc(t('field')) + '"></textarea>' +
+    /* the three chips say what the gold button will do with the field and let you change it (review, 10 Dec 2026: a copied viral text
+       starting with "how" or "is" went to Knowledge, a long topic went to Remix, and nothing let you say otherwise) */
+    return '<div class="st-intent" role="radiogroup" aria-label="' + esc(C.w('fWhat', L)) + '" hidden>' + [['write', 'fTopic'], ['remix', 'fViral'], ['ask', 'fAsk']].map(function (x) {
+        return '<button type="button" class="ld-chip" role="radio" data-h="intent" data-v="' + x[0] + '" aria-checked="false">' + esc(C.w(x[1], L)) + '</button>'; }).join('') + '</div>' +
+      '<div class="st-fwrap' + (mic ? ' has-mic' : '') + '"><textarea id="stAsk" class="ld-field st-field" rows="1" maxlength="2000" enterkeyhint="' + (COARSE ? 'enter' : 'go') + '" placeholder="' + esc(t(W.innerWidth && W.innerWidth < 360 ? 'fieldS' : 'field')) + '" aria-label="' + esc(t('field')) + '"></textarea>' +
       '<button type="button" class="st-fx st-clear" data-h="clear" aria-label="' + esc(t('clear')) + '" hidden>' + (W.LowiDesign ? W.LowiDesign.icon('close') : '×') + '</button>' +
       (mic ? '<button type="button" class="st-fx st-mic" data-h="mic" aria-label="' + esc(t('mic')) + '">' + ic('mic') + '</button>' : '') + '</div>' +
       '<button type="button" class="st-go" data-h="go"><span class="st-go-tx"><b></b><small></small></span><span class="st-go-d" aria-hidden="true"></span></button>';
@@ -222,14 +229,15 @@
   function paintGo() {
     if (!DOCK) return;
     var st = LV ? LV.state() : {}, m = mode(), noRoll = m === 'broll' && !hasRoll(), a = A() || {};
-    var n = m === 'talk' ? talkN() : parts().length, txt = fieldVal(), intent = C.intentOf(txt);
+    var n = m === 'talk' ? talkN() : parts().length, txt = fieldVal(), intent = C.intentOf(txt, {force: FORCE});
     var rn = st.n || n, rd = st.ready || 0;
     if (st.running && QUEUE && QUEUE.length > 1) { rn = 0; rd = st.ready || 0; QUEUE.forEach(function (q, k) { rn += q.length; if (k < RUNI) rd += q.length; }); }
-    var g = C.goLabel(intent, {n: st.running ? rn : n, noRoll: noRoll && !st.running, running: st.running, ready: rd, secs: st.secs, kind: m === 'talk' ? 'spoken' : 'broll', textLang: a.lang || L}, L);
+    var g = C.goLabel(intent, {n: st.running ? rn : n, noRoll: noRoll && !st.running, running: st.running, ready: rd, secs: st.secs, kind: st.running && st.kind === 'ask' ? 'ask' : m === 'talk' ? 'spoken' : 'broll', textLang: a.lang || L}, L);
     var b = DOCK.querySelector('.st-go'); b.querySelector('b').textContent = g.title; b.querySelector('small').textContent = g.sub; b.querySelector('.st-go-d').textContent = g.glyph;
     b.setAttribute('aria-label', g.title + '. ' + g.sub); b.classList.toggle('is-stop', !!st.running);
     var fw = DOCK.querySelector('.st-fwrap'); fw.hidden = noRoll && !st.running;
     var cl = DOCK.querySelector('.st-clear'); if (cl) cl.hidden = !txt;
+    var ch = DOCK.querySelector('.st-intent'); if (ch) { ch.hidden = !txt || !!st.running || (noRoll && !st.running); ch.querySelectorAll('[data-v]').forEach(function (x) { var on = x.dataset.v === intent; x.classList.toggle('is-on', on); x.setAttribute('aria-checked', on); }); }
     DOCK.classList.toggle('is-tall', D.activeElement === fieldEl());
   }
   /* the typed text stays readable after the keyboard goes down too: one line cut in half read as a broken field (walk at 320x568, 10 Dec 2026) */
@@ -252,7 +260,7 @@
   function avoidFor(a, skip) { return othersOf(skip).concat(avoidOf(a)); }
   function go() {
     if (LV.running()) { LV.stop(); return; }
-    var m = mode(), txt = fieldVal(), intent = C.intentOf(txt);
+    var m = mode(), txt = fieldVal(), intent = C.intentOf(txt, {force: FORCE});
     if (m === 'broll' && !hasRoll()) return pickFiles();
     if (!gateOk()) return;
     if (intent === 'ask') { LV.ask(txt); afterStart(); return; }
@@ -271,7 +279,7 @@
   function nextRun() {
     var a = A(), b = QUEUE && QUEUE[RUNI]; if (!a || !b) { QUEUE = null; return; }
     WAIT = {rid: QUEUE.rid, idx: {}}; b.forEach(function (x) { WAIT.idx[x.i] = 1; });
-    var ok = LV.run({kind: 'broll', targets: b, ask: QUEUE.o.ask, paste: QUEUE.o.paste, account: a, pool: C.poolOf(a, swipePool(), 'broll'), avoid: avoidFor(a, WAIT.idx), lang: a.lang, rollId: QUEUE.rid, sig: VM().sig(QUEUE.rid), runOf: QUEUE.length > 1 ? {i: RUNI + 1, k: QUEUE.length, n: QUEUE.sum.n, r: QUEUE.sum.r, ms: QUEUE.sum.ms, w: !!QUEUE.sum.w} : null});
+    var ok = LV.run({kind: 'broll', targets: b, ask: QUEUE.o.ask, paste: QUEUE.o.paste, account: a, pool: C.poolOf(a, swipePool(), 'broll'), avoid: avoidFor(a, WAIT.idx), lang: a.lang, rollId: QUEUE.rid, sig: VM().sig(QUEUE.rid), runOf: QUEUE.length > 1 ? {i: RUNI + 1, k: QUEUE.length, n: QUEUE.sum.n, r: QUEUE.sum.r, ms: QUEUE.sum.ms, w: !!QUEUE.sum.w, kept: QUEUE.sum.kept || 0} : null});
     if (!ok) { WAIT = null; QUEUE = null; return; }
     afterStart();
   }
@@ -287,10 +295,19 @@
     })();
   }
   var TALKRUN = '';
-  function whyOf(d) {
-    var vm = LV.state().vm, ex = d.donor && vm && vm.ex ? vm.ex[d.donor.id] : null;
-    return {donor: d.donor || null, pattern: d.pattern || (ex && ex.pattern) || '', beats: (ex && ex.beats) || [], point: d.point || '', s: d.s || {}, checked: d.checked !== false};
+  /* a text's "why": its structure, the point the Editor read and its scores. Each alternative carries its own (alt[text]): an alternative
+     never shows the scores of the text it replaces (review, 10 Dec 2026) */
+  function why1(d, base) {
+    var vm = LV.state().vm, dn = d.donor && d.donor.id ? d.donor : base && base.donor || null, ex = dn && vm && vm.ex ? vm.ex[dn.id] : null;
+    return {donor: dn, pattern: d.pattern || (base && base.pattern) || (ex && ex.pattern) || '', beats: (ex && ex.beats) || (base && base.beats) || [], point: d.point || '', s: d.s || {}, checked: d.checked !== false};
   }
+  function whyOf(d) {
+    var y = why1(d), alt = {};
+    (d.alts || []).forEach(function (x) { if (x && typeof x === 'object' && x.text) alt[String(x.text).trim()] = why1(x, y); });
+    y.alt = alt; return y;
+  }
+  /* the why of alternative `txt` of a part whose why is `y` */
+  function altWhy(y, txt) { var a = y && y.alt && y.alt[String(txt || '').trim()]; if (!a) return null; var o = Object.assign({}, a), rest = {}; for (var k in y.alt) if (k !== String(txt).trim()) rest[k] = y.alt[k]; o.alt = rest; return o; }
   function altsOf(d) { return (d.alts || []).map(function (x) { return typeof x === 'string' ? x : x && x.text; }).filter(Boolean).slice(0, 6); }
   function mkTalk(d) { return {id: 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), text: String(d.text || '').trim(), at: Date.now(), outline: outlineOf(d), why: whyOf(d), alts: altsOf(d)}; }
   /* a text from the run lands on its part (the cut was checked by live.js) or on the Talking list */
@@ -300,7 +317,7 @@
       var m = String(d.target || '').match(/^(.*):(\d+)$/); if (!m) return; var i = +m[2];
       if (VM().setText(m[1], i, d.text, {why: whyOf(d), alts: altsOf(d)})) { FLASH[i] = Date.now(); if (WAIT && WAIT.idx) delete WAIT.idx[i];
         /* the open Part page shows the new words in its field too (else leaving the field would put the old words back) */
-        var pt = PARTI === i && m[1] === rid() ? D.getElementById('stPtx') : null; if (pt && D.activeElement !== pt) pt.value = d.text; }
+        var pt = PARTI === i && m[1] === rid() ? D.getElementById('stPtx') : null; if (pt && D.activeElement !== pt) pt.value = d.text; if (PARTI === i) partWhy(); }
       return;
     }
     var l = talkTexts();
@@ -310,24 +327,49 @@
       saveAcc(); var cb = ONE.done; ONE = null; if (cb) try { cb(); } catch (e) { } soon(); return;
     }
     if (TALKRUN !== run.id) {   /* the first text of a run replaces the cards that have no recording; recorded takes keep their own text */
-      TALKRUN = run.id; var keep = [];
-      l.forEach(function (x) { if (W.StudioSpoken && W.StudioSpoken.takes(x.id)) keep.push(x); else if (x.text) W.StudioAcc.seen(x.text); });
+      TALKRUN = run.id; var keep = [], sp0 = W.StudioSpoken, known = !(sp0 && sp0.loaded) || sp0.loaded(a.id);
+      /* this account's recordings not read from the phone yet (an account switch a moment ago): nothing is dropped this time (review, 10 Dec 2026) */
+      l.forEach(function (x) { if (!known || (sp0 && sp0.takes(x.id))) keep.push(x); else if (x.text) W.StudioAcc.seen(x.text); });
       l.length = 0; keep.forEach(function (x) { l.push(x); }); a.talkNew = 0;
     }
     var pos = a.talkNew || 0; l.splice(pos, 0, mkTalk(d)); a.talkNew = pos + 1; FLASH['t' + pos] = Date.now(); saveAcc();
   }
+  /* done.texts brought more alternatives for a text that already landed (a passing spare added at the pick) */
+  function landAlts(d, run) {
+    var a = A(); if (!a || (run.account && a.id !== run.account)) return;
+    if (run.kind === 'broll') {
+      var m = String(d.target || '').match(/^(.*):(\d+)$/), cs = m && VM() && VM().partsOf ? VM().partsOf(m[1]) : null, c = cs && cs[+m[2]];
+      if (!c || String(c.text || '').trim() !== String(d.text || '').trim() || !VM().setWhy) return;
+      VM().setWhy(m[1], +m[2], Object.assign({}, c.why || {}, {alt: whyOf(d).alt}), altsOf(d)); return;
+    }
+    talkTexts().forEach(function (x) { if (String(x.text || '').trim() === String(d.text || '').trim()) { x.alts = altsOf(d); x.why = Object.assign({}, x.why || {}, {alt: whyOf(d).alt}); } }); saveAcc();
+  }
   function runDone(fin, run) {
     var a = A();
-    if (fin && fin.dna && a) { var d = fin.dna; a.dnaView = {niche: d.niche || '', proof: d.proof || '', audience: d.audience || '', angles: (d.angles || []).slice(0, 8)}; if (Array.isArray(d.angles)) a.angles = d.angles.slice(0, 20); saveAcc(); }
+    /* changed 10 Dec 2026 (review): the DNA's angles are no longer written into account.angles (they changed the server's DNA key, so
+       the DNA was made again on nearly every run and the niche drifted), and a DNA the server only guessed (its call failed) is not shown */
+    if (fin && fin.dna && a && !fin.dna.fallback) { var d = fin.dna; a.dnaView = {niche: d.niche || '', proof: d.proof || '', audience: d.audience || '', angles: (d.angles || []).slice(0, 8)}; saveAcc(); }
+    var lvm0 = LV.state().vm;
+    if (fin && run.kind === 'broll' && Array.isArray(fin.kept) && VM() && VM().setWhy) fin.kept.forEach(function (k) {
+      var m = String(k).match(/^(.*):(\d+)$/), sl = lvm0 && lvm0.plan && (lvm0.plan.slots || []).filter(function (x) { return x.target === k; })[0]; if (!m) return;
+      VM().setWhy(m[1], +m[2], {kept: true, code: sl ? C.slotFail(lvm0, sl.slot) : ''});
+    });
     WAIT = null; if (a) delete a.talkNew;
     if (ONE && ONE.run === run.id) { var cb = ONE.done; ONE = null; if (cb) try { cb(); } catch (e) { } }
     var lvm = LV.state().vm || {};
     if (QUEUE && run.kind === 'broll' && RUNI + 1 < QUEUE.length && (run.state === 'ok' || run.state === 'warn') && !lvm.error) {
-      QUEUE.sum.n += Object.keys(lvm.tiles || {}).length; QUEUE.sum.r += (fin && fin.rewritten) || 0; QUEUE.sum.ms += (fin && fin.ms) || 0; QUEUE.sum.w = QUEUE.sum.w || run.state === 'warn';
+      QUEUE.sum.n += Object.keys(lvm.tiles || {}).length; QUEUE.sum.r += (fin && fin.rewritten) || 0; QUEUE.sum.ms += (fin && fin.ms) || 0; QUEUE.sum.w = QUEUE.sum.w || run.state === 'warn'; QUEUE.sum.kept = (QUEUE.sum.kept || 0) + ((fin && fin.kept) || []).length;
       RUNI++; setTimeout(nextRun, 400);
     }
-    else QUEUE = null;
+    else { QUEUE = null; if (run.kind === 'broll' && (run.state === 'ok' || run.state === 'warn')) setTimeout(showParts, 450); }
     soon(); partLine();
+  }
+  /* 10 Dec 2026 (review of owner message 13): at 320x568 the finished Write left every part below the dock; the first row of parts
+     scrolls up into view once, only when it is hidden and no page is open */
+  function showParts() {
+    var g = D.querySelector('.st-gh'), dk = D.querySelector('.st-dock'); if (!g || (W.StudioPages && StudioPages.count && StudioPages.count())) return;
+    var lim = (dk ? dk.getBoundingClientRect().top : W.innerHeight) - 110; if (g.getBoundingClientRect().top <= lim) return;
+    try { g.scrollIntoView({block: 'center', behavior: REDUCED ? 'auto' : 'smooth'}); } catch (e) { }
   }
   /* ↻ in the Spoken camera and its feed: the next text of the Talking list, no AI call; after the last one, a 1-text run */
   function talkNext(id, done) {
@@ -352,13 +394,7 @@
   /* ---------- the Part page ---------- */
   function partPage(i) {
     var cs = parts(), c = cs[i]; if (!c) return; PARTI = i; var r = rid(), v = VM(), sec = c.sec || Math.round(c.end - c.start);
-    var pf = v.pref(), ttl = v.title(), txt = String(c.text || ''), on = W.StudioAcc.isLiked(txt), y = c.why;
-    var why = '';
-    if (y) {
-      var sc = y.s || {}, beats = (y.beats || []).map(function (b) { return C.beatText(typeof b === 'string' ? b : b && b.role, L); }).join(' → ');
-      why = y.donor ? t('whyBody', {who: y.donor.who || '', views: C.fmtViews(y.donor.views || 0), pattern: C.patternText(y.pattern, L), beats: beats ? ' · ' + beats : '', p: y.point || ''}) : '';
-      why += (why ? ' ' : '') + (y.checked ? t('whyEd', {a: sc.sense || '–', b: sc.payoff || '–', c: sc.niche || '–'}) : C.w('notChecked', L));
-    }
+    var pf = v.pref(), ttl = v.title(), txt = String(c.text || ''), on = W.StudioAcc.isLiked(txt), why = whyText(c);
     var html = '<div class="st-pp"><div class="st-pnav"><button type="button" class="ld-icon-btn st-pflip" data-p="prev" aria-label="' + esc(t('prevP')) + '"' + (i ? '' : ' disabled') + '>' + (W.LowiDesign ? W.LowiDesign.icon('back') : '‹') + '</button>' +
       '<div class="st-prev"><canvas id="stPcv" width="472" height="840" aria-label="' + esc(t('partA', {k: i + 1})) + '"></canvas></div>' +
       '<button type="button" class="ld-icon-btn st-pflip" data-p="next" aria-label="' + esc(t('nextP')) + '"' + (i < cs.length - 1 ? '' : ' disabled') + '>' + (W.LowiDesign ? W.LowiDesign.icon('chev') : '›') + '</button></div>' +
@@ -367,7 +403,7 @@
       '<div class="st-pacts"><button type="button" class="st-pa' + (on ? ' is-on' : '') + '" data-p="like" aria-pressed="' + on + '"><i aria-hidden="true">' + (on ? '♥' : '♡') + '</i><small>' + esc(t('like')) + '</small></button>' +
       '<button type="button" class="st-pa" data-p="new"><i aria-hidden="true">↻</i><small>' + esc(t('newT')) + '</small></button>' +
       '<button type="button" class="st-pa" data-p="save"><i aria-hidden="true">' + ic('down') + '</i><small>' + esc(t('save')) + '</small></button></div>' +
-      (why ? '<button type="button" class="ld-row st-why" data-p="why" aria-expanded="false"><span class="ld-row-tx"><b>' + esc(t('why')) + '</b></span>' + chev() + '</button><p class="st-whyb" hidden>' + esc(why) + '</p>' : '') +
+      '<button type="button" class="ld-row st-why" data-p="why" aria-expanded="false"' + (why ? '' : ' hidden') + '><span class="ld-row-tx"><b>' + esc(t('why')) + '</b></span>' + chev() + '</button><p class="st-whyb" hidden>' + esc(why) + '</p>' +
       '<p class="ld-label">' + esc(t('look')) + '</p><div class="ld-seg" role="tablist">' + ['plain', 'box'].map(function (k) { var o = (pf.look || 'plain') === k; return '<button type="button" role="tab" data-p="' + k + '" aria-selected="' + o + '" class="' + (o ? 'is-on' : '') + '">' + esc(t(k)) + '</button>'; }).join('') + '</div>' +
       '<div class="ld-fine"><button type="button" class="ld-btn ld-btn--glass" data-p="smaller" aria-label="' + esc(t('smaller')) + '">A−</button><button type="button" class="ld-btn ld-btn--glass" data-p="bigger" aria-label="' + esc(t('bigger')) + '">A+</button></div>' +
       '<div class="ld-row st-toprow"><span class="ld-row-tx"><b>' + esc(t('topLine')) + '</b><small>' + esc(String(ttl.text || '').trim() || t('topNone')) + '</small></span><button type="button" class="ld-chip' + (ttl.on ? ' is-on' : '') + '" data-p="top" aria-pressed="' + !!ttl.on + '"' + (String(ttl.text || '').trim() ? '' : ' disabled') + '>' + esc(t(ttl.on ? 'on' : 'off')) + '</button></div>' +
@@ -376,16 +412,33 @@
     P.push('part', {title: t('partT', {k: i + 1, s: sec}), html: html, cls: 'st-partpg', onClose: function () { PARTI = -1; soon(); }, render: function (body) { wirePart(body, r, i); }});
     partLine();
   }
+  /* "Why this text" from the part's own why: built again whenever its text changes (review, 10 Dec 2026: it kept the old text's donor
+     and point after New text). A part the run kept says that nothing passed the Editor, and the most common reason. */
+  function whyText(c) {
+    var y = c && c.why; if (!y) return '';
+    if (y.kept) return C.w('keptWhy', L).replace('{why}', y.code ? C.reasonText(y.code, L, {s: c.sec || ''}) : '–');
+    var sc = y.s || {}, beats = (y.beats || []).map(function (b) { return C.beatText(typeof b === 'string' ? b : b && b.role, L); }).join(' → ');
+    var why = y.donor ? t('whyBody', {who: y.donor.who || '', views: C.fmtViews(y.donor.views || 0), pattern: C.patternText(y.pattern, L), beats: beats ? ' · ' + beats : '', p: y.point || ''}) : '';
+    return why + (why ? ' ' : '') + (!y.checked ? C.w('notChecked', L) : sc.sense ? t('whyEd', {a: sc.sense || '–', b: sc.payoff || '–', c: sc.niche || '–'}) : t('whyPass'));
+  }
+  function partWhy() {
+    var pg = D.getElementById('pg-part'); if (!pg || PARTI < 0) return;
+    var c = parts()[PARTI], w0 = whyText(c), row = pg.querySelector('.st-why'), box = pg.querySelector('.st-whyb'); if (!row || !box) return;
+    box.textContent = w0; row.hidden = !w0; if (!w0) { box.hidden = true; row.setAttribute('aria-expanded', 'false'); }
+  }
   function partDraw() { var cv = D.getElementById('stPcv'), v = VM(); if (cv && v && PARTI >= 0) v.drawPart(cv, PARTI); }
+  /* changed 10 Dec 2026 (walk at 320x568): the line shows only while THIS part is being written; a second run of a long Write (part 13)
+     said "Writing a new text…" on Part 1, which already had its text */
   function partLine() {
     var el = D.querySelector('#pg-part .st-pline'); if (!el) return;
-    var st = LV.state(), run = st.running && st.kind === 'broll' && st.n === 1, vm = st.vm, cur = vm && vm.steps.filter(function (s) { return s.state === 'run'; }).pop();
+    var st = LV.state(), run = st.running && st.kind === 'broll' && !!(WAIT && WAIT.rid === rid() && WAIT.idx[PARTI]), vm = st.vm, cur = vm && vm.steps.filter(function (s) { return s.state === 'run'; }).pop();
     el.hidden = !run; el.textContent = run ? (cur && cur.title || t('writing')) : '';
   }
   function wirePart(body, r, i) {
     var cv = body.querySelector('#stPcv'), tx = body.querySelector('#stPtx'), v = VM(), tm = 0;
     partDraw();
-    tx.addEventListener('input', function () { clearTimeout(tm); var val = tx.value; tm = setTimeout(function () { v.setText(r, i, val); partDraw(); }, 350); });
+    var own = function () { var c0 = parts()[i]; return c0 && c0.why && c0.why.kept ? {why: null} : undefined; };   /* your own words: "nothing passed" no longer applies */
+    tx.addEventListener('input', function () { clearTimeout(tm); var val = tx.value; tm = setTimeout(function () { v.setText(r, i, val, own()); partDraw(); partWhy(); }, 350); });
     tx.addEventListener('blur', function () { clearTimeout(tm); if (String((parts()[i] || {}).text || '') !== tx.value) v.setText(r, i, tx.value); });
     /* drag the text to move it (place, size and look count for every part) */
     var drag = null;
@@ -407,7 +460,7 @@
       if (k === 'new') {
         var sk = {}; sk[i] = 1; var others = othersOf(sk);
         var alts = (c.alts || []).filter(function (s) { return s && s !== c.text && others.indexOf(String(s).trim()) < 0; });
-        if (alts.length) { v.setText(r, i, alts[0], {alts: alts.slice(1)}); tx.value = alts[0]; partDraw(); return; }
+        if (alts.length) { v.setText(r, i, alts[0], {alts: alts.slice(1), why: altWhy(c.why, alts[0])}); tx.value = alts[0]; partDraw(); partWhy(); return; }
         if (LV.running() || !gateOk()) return; var a = A(); if (!a) return;
         if (LV.run({kind: 'broll', targets: [{id: r + ':' + i, sec: c.sec || 7, text: c.text || '', i: i}], account: a, pool: C.poolOf(a, swipePool(), 'broll'), avoid: others.concat(avoidOf(a)), lang: a.lang, rollId: r, sig: v.sig(r)})) { WAIT = {rid: r, idx: {}}; WAIT.idx[i] = 1; partLine(); }
         return;
@@ -473,7 +526,7 @@
     P.push('accounts', {title: t('accounts'), html: html, render: function (body) {
       body.addEventListener('click', function (e) {
         var b = e.target.closest('[data-ac]'); if (!b) return; var k = b.dataset.ac;
-        if (k === 'use') { W.StudioAcc.use(b.dataset.id); P.back(); return soon(); }
+        if (k === 'use') { W.StudioAcc.use(b.dataset.id); var a2 = A(); if (a2 && a2.id !== ACCID) { ACCID = a2.id; if (W.StudioSpoken && W.StudioSpoken.load) W.StudioSpoken.load(a2); } P.back(); return soon(); }
         if (k === 'add') { var ln = body.querySelector('#acLink').value.trim(), hm = ln.match(/@([A-Za-z0-9._]{2,30})/);
           if (!/^https:\/\/([a-z0-9-]+\.)*(tiktok\.com|instagram\.com)\//i.test(ln)) return S.toast(t('linkBad')); b.disabled = true;
           return W.StudioAcc.fetchProfile(ln).then(function (p) { return p; }, function () { return {}; }).then(function (p) {
@@ -559,7 +612,8 @@
     if (k === 'pfood') return W.StudioAiMedia && W.StudioAiMedia.openFood();
     if (k === 'pcred') return W.StudioAiMedia && W.StudioAiMedia.buy();
     if (k === 'go') return go();
-    if (k === 'clear') { var f = fieldEl(); f.value = ''; grow(); paintGo(); try { f.focus(); } catch (er) { } return; }
+    if (k === 'clear') { var f = fieldEl(); f.value = ''; FORCE = ''; grow(); paintGo(); try { f.focus(); } catch (er) { } return; }
+    if (k === 'intent') { FORCE = b.dataset.v; paintGo(); return; }
     if (k === 'mic') return micTap();
   }
   function saveAll() {
@@ -576,24 +630,27 @@
     DOCK.className = 'st-dock'; DOCK.innerHTML = dockHTML();
     LIVEH = D.createElement('div'); LIVEH.className = 'st-live'; LIVEH.hidden = true;
     LV.mount(LIVEH);
-    LV.hook({sig: function (r, kind) { return kind === 'broll' && VM() ? VM().sig(r) : ''; }, text: function (d, run) { landText(d, run); soon(); partDraw(); },
+    LV.hook({sig: function (r, kind) { return kind === 'broll' && VM() ? VM().sig(r) : ''; }, text: function (d, run) { landText(d, run); soon(); partDraw(); }, alts: function (d, run) { landAlts(d, run); soon(); },
       done: runDone, gate: function () { if (W.StudioMember) W.StudioMember.sheet('ai'); }, askWrite: function (q) { var f = fieldEl(); if (f) { f.value = q; grow(); } write({ask: q}); }});
     LV.on(function () { paintGo(); partLine(); });
     setInterval(function () { if (LV.running()) paintGo(); }, 1000);
     D.addEventListener('click', onTap);
     var f = fieldEl();
-    f.addEventListener('input', function () { grow(); paintGo(); });
+    f.addEventListener('input', function () { if (!f.value.trim()) FORCE = ''; grow(); paintGo(); });
     f.addEventListener('focus', function () { grow(); paintGo(); });
     f.addEventListener('blur', function () { setTimeout(function () { grow(); paintGo(); }, 120); });
-    f.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); go(); } });
+    /* changed 10 Dec 2026 (review): Enter (or the keyboard's Go) never stops a running Write, and on a phone Enter is a new line */
+    f.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !COARSE) { e.preventDefault(); if (!LV.running()) go(); } });
     W.addEventListener('wheel', function () { if (LV.running()) MANUAL = true; }, {passive: true});
     W.addEventListener('touchmove', function () { if (LV.running()) MANUAL = true; }, {passive: true});
     if (VM()) VM().on(function (k) { if (k === 'frame') { drawTiles(); partDraw(); return; } if (k === 'save' || k === 'make' || k === 'pc') { var sb = MAIN.querySelector('.st-saveall'); if (sb) sb.outerHTML = saveHTML(); else soon(); return; } if (k === 'text' && PARTI >= 0) { partDraw(); } soon(); });
-    if (W.StudioAcc) { W.StudioAcc.onChange(soon); W.StudioAcc.onLikes(soon); }
+    /* another account: its recordings are read from the phone at once (review, 10 Dec 2026: a Talking Write right after a switch saw
+       the old account's takes and dropped the new account's recorded cards) */
+    if (W.StudioAcc) { W.StudioAcc.onChange(function () { var a1 = A(); if (a1 && a1.id !== ACCID) { ACCID = a1.id; if (W.StudioSpoken && W.StudioSpoken.load) W.StudioSpoken.load(a1); } soon(); }); W.StudioAcc.onLikes(soon); }
     paint();
     if (VM()) VM().ready().then(function () { var v = VM(); if (!v.sel() && v.rolls().length) v.pick(v.rolls()[0].id); deep(); soon(); }); else deep();
     LV.init();
-    var a = A(); if (a && W.StudioSpoken && W.StudioSpoken.load) W.StudioSpoken.load(a);
+    var a = A(); if (a) ACCID = a.id; if (a && W.StudioSpoken && W.StudioSpoken.load) W.StudioSpoken.load(a);
   }
   /* #rec: Talking and the camera on the first text without a take · #broll / #clip: On-screen text · #spoken: Talking */
   function deep() {

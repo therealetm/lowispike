@@ -302,3 +302,21 @@ Slice 1 (Studio > Profile > Camera, her on your shoulder, record and save), slic
 - **Status:** blocked (tutorial updates are paused)
 - **Scope:** when tutorials resume, the `studio` step in `tutorial-steps.js` must say "type in the field, tap Write" instead of the chat, in EN/DE/ES, with new voice clips and a `VERSION` bump.
 - **Acceptance:** `tests/tutorial-steps.test.cjs` and `tests/onboarding-current.test.cjs` pass with the new text.
+
+## LS-STUDIO-REFUND-EMPTY — Give the credit back when a run makes nothing (10 Dec 2026)
+
+- **Status:** proposed (left from the review of owner message 13)
+- **Scope:** a member's `write` that ends with no text for a server reason (`timeout`, `ai_failed`, a dead worker) still keeps the credit it took (and the extra call-weighted ones). Give them back in `run.ts` when `done.texts` is empty and the user did not press Stop, through a `give back` call next to `take` (service role only, idempotent per run id).
+- **Acceptance:** a member's run that times out with no texts leaves their count for the day where it was; a Stop or a run with texts is still counted; `tests/studio-engine-review13.test.cjs` gets the case.
+
+## LS-STUDIO-WORKER-FRESH — Long runs that do not depend on a worker's age (10 Dec 2026)
+
+- **Status:** proposed
+- **Scope:** `write` now refuses to start (503 `worker`, nothing charged) when its worker has less than 40 % of its 150 s left, and the phone retries twice, but a retry can land on the same aged worker. Run the engine as a background task (or a queued job the phone follows through `run`) so a run never starts on an old worker.
+- **Acceptance:** in the live self-test no run is cut by the platform (no HTTP 546) and no member sees the `worker` error after its retries.
+
+## LS-STUDIO-BLUEPRINT-EVICT — The owner can study one Swipe-file video again (10 Dec 2026)
+
+- **Status:** proposed
+- **Scope:** shared blueprints are written only by the owner and the self-test now, and lite-model ones are re-studied after owner runs, but a wrong blueprint from a strong model stays for good. Add an owner-only `study` option `{again: [ids]}` that replaces those rows (merge-duplicates), and a "Study again" button on a Swipe-file video.
+- **Acceptance:** after "Study again" the next run's example event shows the new point; members cannot call it (403).

@@ -23,7 +23,8 @@ test('typing happens in a plain text field under the preview; the preview is the
     assert.match(home, /<textarea id="stPtx" class="ld-field st-ptext" name="st-onscreen-text" autocomplete="off" rows="3" maxlength="600"/, 'one plain field, the real words, cursor and selection are the phone\'s own');
     assert.match(home, /'<div class="st-prev"><canvas id="stPcv" width="472" height="840"/, 'a 9:16 preview above it');
     assert.match(home, /function partDraw\(\) \{ var cv = D\.getElementById\('stPcv'\), v = VM\(\); if \(cv && v && PARTI >= 0\) v\.drawPart\(cv, PARTI\); \}/, 'the preview uses the machine\'s own drawPart');
-    assert.match(home, /tx\.addEventListener\('input', function \(\) \{ clearTimeout\(tm\); var val = tx\.value; tm = setTimeout\(function \(\) \{ v\.setText\(r, i, val\); partDraw\(\); \}, 350\); \}\);/, 'typing saves after a short pause and never redraws the page (the keyboard stays)');
+    /* changed 10 Dec 2026 (review of owner message 13): own() clears a "nothing passed" why; partWhy() redraws only the why row */
+    assert.match(home, /tx\.addEventListener\('input', function \(\) \{ clearTimeout\(tm\); var val = tx\.value; tm = setTimeout\(function \(\) \{ v\.setText\(r, i, val, own\(\)\); partDraw\(\); partWhy\(\); \}, 350\); \}\);/, 'typing saves after a short pause and never redraws the page (the keyboard stays)');
     assert.match(home, /tx\.addEventListener\('blur', function \(\) \{ clearTimeout\(tm\);/, 'leaving the field keeps the last word');
     assert.match(css, /\.st-ptext\{box-sizing:border-box;width:100%;/, 'the field fits the screen at 320 px');
     assert.doesNotMatch(js, /ftx\.getContext|fs\.classList\.add\('on', 'typing'\)/, 'the old full-screen editor box is gone');
@@ -54,7 +55,7 @@ test('no For You feed: one grid of parts, a part opens its page with ♡ Like, �
     assert.match(home, /data-p="like" aria-pressed="' \+ on \+ '"><i aria-hidden="true">' \+ \(on \? '♥' : '♡'\) \+ '<\/i>/, 'an empty heart until it is liked');
     assert.match(home, /if \(k === 'like'\) \{ if \(!String\(c\.text \|\| ''\)\.trim\(\)\) return; var on = W\.StudioAcc\.like\(c\.text, 'clip'\);/, 'Like keeps the text in the account taste');
     /* changed 10 Dec 2026 (integration of studio-engine and studio-ui): a kept alternative that another part already shows is skipped */
-    assert.match(home, /var alts = \(c\.alts \|\| \[\]\)\.filter\(function \(s\) \{ return s && s !== c\.text && others\.indexOf\(String\(s\)\.trim\(\)\) < 0; \}\);\n\s+if \(alts\.length\) \{ v\.setText\(r, i, alts\[0\], \{alts: alts\.slice\(1\)\}\);/, '↻ shows a kept alternative first, no AI call');
+    assert.match(home, /var alts = \(c\.alts \|\| \[\]\)\.filter\(function \(s\) \{ return s && s !== c\.text && others\.indexOf\(String\(s\)\.trim\(\)\) < 0; \}\);\n\s+if \(alts\.length\) \{ v\.setText\(r, i, alts\[0\], \{alts: alts\.slice\(1\), why: altWhy\(c\.why, alts\[0\]\)\}\);/, '↻ shows a kept alternative first, no AI call, with its own why (changed 10 Dec 2026, review of owner message 13)');
     assert.match(home, /if \(k === 'save'\) \{ tx\.blur\(\); return v\.saveOne\(i\); \}/);
     assert.match(home, /if \(k === 'prev' \|\| k === 'next'\) \{ tx\.blur\(\); return partPage\(i \+ \(k === 'next' \? 1 : -1\)\); \}/, '‹ › step through the parts');
     for (const k of ['like', 'newT', 'save', 'textPh'])

@@ -16,7 +16,9 @@ test('up to nine videos, each with a tick and a ↻ like Clip', () => {
 });
 test('✨ New texts replaces only the ticked texts in their own place and fills empty places', () => {
   /* changed 10 Dec 2026 (owner message 13: one Studio screen ...): the first text of a run replaces every card without a recording */
-  assert.match(HM, /l\.forEach\(function \(x\) \{ if \(W\.StudioSpoken && W\.StudioSpoken\.takes\(x\.id\)\) keep\.push\(x\); else if \(x\.text\) W\.StudioAcc\.seen\(x\.text\); \}\);/);
+  /* changed 10 Dec 2026 (review of owner message 13): right after an account switch the new account's recordings may not be read yet
+     (known = StudioSpoken.loaded(id)); then nothing is dropped */
+  assert.match(HM, /l\.forEach\(function \(x\) \{ if \(!known \|\| \(sp0 && sp0\.takes\(x\.id\)\)\) keep\.push\(x\); else if \(x\.text\) W\.StudioAcc\.seen\(x\.text\); \}\);/);
   assert.match(HM, /var pos = a\.talkNew \|\| 0; l\.splice\(pos, 0, mkTalk\(d\)\); a\.talkNew = pos \+ 1;/, 'the new texts in the order they come, above the filmed ones');
   assert.doesNotMatch(SP, /texts\(\)\.unshift\(\{id: 's'/);
 });
@@ -50,6 +52,6 @@ test('Spoken looks like Clip: phone line over the shelf, two equal buttons, the 
   const paint = HM.slice(HM.indexOf('function paint() {'), HM.indexOf('function soon()'));
   assert.match(paint, /var y = W\.scrollY, m = mode\(\), h = heroHTML\(\) \+ segHTML\(\);/);
   assert.equal((paint.match(/<div class="st-live-slot"><\/div>/g) || []).length, 3, 'the Live window has its place in both modes (and on the empty B-roll screen)');
-  assert.match(HM, /kind: m === 'talk' \? 'spoken' : 'broll'/, 'one button label for both');
+  assert.match(HM, /kind: st\.running && st\.kind === 'ask' \? 'ask' : m === 'talk' \? 'spoken' : 'broll'/, 'one button label for both (a running question says Reading, changed 10 Dec 2026)');
   assert.doesNotMatch(SP, /<div class="vm-views" role="group">|class="sp-bar"|class="sp-views"|data-sp="write">|data-sp="viral">|data-sp="recsel"/);
 });

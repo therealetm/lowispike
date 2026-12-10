@@ -106,10 +106,16 @@ test('error and Stop lines: stopped is a warning, a failure is a failure, in pla
 });
 test('doneRow: the folded row sums the whole Write, says 1 text, and says Stopped', () => {
   const vm = reduceAll(ALL);
-  assert.strictEqual(C.doneRow(vm, 'en'), '✓ 3 new texts · 1 rewritten · 40\u00a0s');
-  assert.strictEqual(C.doneRow(vm, 'en', { n: 9, r: 2, ms: 30000 }), '✓ 12 new texts · 3 rewritten · 70\u00a0s', 'the earlier runs of the same Write');
+  /* changed 10 Dec 2026 (review of owner message 13): the row says which parts kept their old text and how many needed a second try
+     (only when there are any), instead of "0 rewritten" */
+  assert.strictEqual(C.doneRow(vm, 'en'), '✓ 3 new texts · 1 on the second try · 40\u00a0s');
+  assert.strictEqual(C.doneRow(vm, 'en', { n: 9, r: 2, ms: 30000 }), '✓ 12 new texts · 3 on the second try · 70\u00a0s', 'the earlier runs of the same Write');
   const one = C.liveReduce(C.blank(), { type: 'done', data: { texts: [{ slot: 1, target: 'x', text: 'a' }], ms: 4000, rewritten: 0 } }, 'en');
-  assert.strictEqual(C.doneRow(one, 'en'), '✓ 1 new text · 0 rewritten · 4\u00a0s');
+  assert.strictEqual(C.doneRow(one, 'en'), '✓ 1 new text · 4\u00a0s');
+  const kept = C.liveReduce(C.blank(), { type: 'done', data: { texts: [{ slot: 1, target: 'x', text: 'a' }], ms: 4000, rewritten: 0, kept: ['y:1', 'y:2'] } }, 'en');
+  assert.strictEqual(C.doneRow(kept, 'en'), '! 1 new text · 2 kept their old text · 4\u00a0s', 'a part with no new text is a warning, said in numbers');
+  assert.strictEqual(C.doneRow(kept, 'de'), '! 1 neuer Text · 2 behalten ihren alten Text · 4\u00a0s');
+  assert.strictEqual(C.doneRow(one, 'es', { n: 2, kept: 1, r: 1 }), '! 3 textos nuevos · 1 mantiene su texto anterior · 1 al segundo intento · 4\u00a0s', 'an earlier run of the same Write kept one');
   const st = C.liveReduce(C.liveReduce(C.blank(), { type: 'text', data: { slot: 1, target: 'x', text: 'a' } }, 'en'), { type: 'error', data: { error: 'stopped' } }, 'en');
   assert.match(C.doneRow(st, 'en'), /^! Stopped · 1 new text · \d+\u00a0s$/);
   assert.match(C.doneRow(C.liveReduce(C.blank(), { type: 'error', data: { error: 'timeout' } }, 'en'), 'en'), /^✕ /);

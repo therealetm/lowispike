@@ -68,7 +68,9 @@ test('the Studio: the phone\'s Back closes the copy fallback, the Swipe file lib
      on Back (fromHash runs once, at start) */
   const st = read('studio/index.html'), pg = read('studio/pages.js');
   assert.doesNotMatch(st, /addEventListener\('popstate', fromHash\)/, 'Back never opens a video page');
-  assert.match(pg, /var FOREIGN = '#view\.on, #fb\.on, #mlock:not\(\[hidden\]\), \.ml-admin, #aiuse\.on, #amFood\.on, #vwords\.on, #kxpage:not\(\[hidden\]\), #ccamPage, #spRec\.on';/);
+  /* changed 10 Dec 2026 (review of owner message 13): the Talking camera (#spRec, never "on") and its feed (.sp-feed) are watched too */
+  assert.match(pg, /var FOREIGN = '#view\.on, #fb\.on, #mlock:not\(\[hidden\]\), \.ml-admin, #aiuse\.on, #amFood\.on, #vwords\.on, #kxpage:not\(\[hidden\]\), #ccamPage, #spRec, \.sp-feed';/);
+  assert.match(pg, /if \(el\.id === 'spRec'\) \{ var rc = el\.querySelector\('\[data-sp="rclose"\]'\);/, 'Back on the camera closes the camera, not the Studio');
   assert.match(pg, /history\.pushState\(\{studioPg: pushed \+ 1\}, '', location\.href\)/, 'one history step per page, the URL unchanged');
   assert.match(pg, /if \(skip > 0\) \{ skip--; e\.stopImmediatePropagation\(\); return; \}/, 'a page closed by its own Back takes its step back quietly');
   assert.match(pg, /if \(pushed > 0\) \{ e\.stopImmediatePropagation\(\); pushed--; var l = open\(\), el = l\[l\.length - 1\]; if \(el\) shut\(el\);/, 'the newest page closes first');

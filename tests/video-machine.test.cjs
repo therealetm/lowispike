@@ -71,7 +71,8 @@ test('clips are made in the background so Save is one tap; drawn muted (iPhones 
 test('each clip: its own AI text, a text from the Swipe file library (with the creator\'s TikTok), translate EN/DE/ES and back; AI errors say why', () => {
   /* changed 10 Dec 2026 (owner message 13: one Studio screen ...): a part's ↻ New text shows a kept alternative first, then writes that one
      part; the per-part Library and Translate are gone (Texts in is on About you, "in German" goes in the wish) */
-  assert.match(home, /if \(alts\.length\) \{ v\.setText\(r, i, alts\[0\], \{alts: alts\.slice\(1\)\}\); tx\.value = alts\[0\]; partDraw\(\); return; \}/);
+  /* changed 10 Dec 2026 (review of owner message 13): the next version brings its own why (donor, Editor scores), never the old text's */
+  assert.match(home, /if \(alts\.length\) \{ v\.setText\(r, i, alts\[0\], \{alts: alts\.slice\(1\), why: altWhy\(c\.why, alts\[0\]\)\}\); tx\.value = alts\[0\]; partDraw\(\); partWhy\(\); return; \}/);
   assert.match(home, /if \(LV\.run\(\{kind: 'broll', targets: \[\{id: r \+ ':' \+ i, sec: c\.sec \|\| 7, text: c\.text \|\| '', i: i\}\]/);
   for (const k of ["k === 'aione'", "k === 'trc'", "k === 'trundo'", "k === 'lib'", "k === 'libuse'"]) assert.ok(!js.includes(k) && !home.includes(k), k + ' is gone');
   for (const k of ['busy', 'ai_failed', 'timeout', 'limit', 'offline', 'stopped']) assert.ok(LC.ERRORS[k].length === 3 && LC.ERRORS[k].every(Boolean), k + ' says why, in EN / DE / ES');
@@ -193,7 +194,13 @@ test('the B-rolls panel never redraws in a loop and never moves the page', () =>
   assert.match(home, /function soon\(\) \{ if \(!PEND\) PEND = \(W\.requestAnimationFrame \|\| setTimeout\)\(paint\); \}/);
   assert.match(home, /var y = W\.scrollY, m = mode\(\)/); assert.match(home, /W\.scrollTo\(0, y\); paintGo\(\);/);
   assert.match(home, /if \(k === 'frame'\) \{ drawTiles\(\); partDraw\(\); return; \}/);
-  assert.doesNotMatch(home, /scrollIntoView/);
+  /* changed 10 Dec 2026 (review of owner message 13: at 320x568 a finished Write left every part under the dock): the page moves once,
+     at the end of a Write the person started, only when the first row of parts is hidden; never in a redraw */
+  const sp = home.slice(home.indexOf('  function showParts() {'), home.indexOf('  /* ↻ in the Spoken camera'));
+  assert.doesNotMatch(home.replace(sp, ''), /scrollIntoView/);
+  assert.match(sp, /if \(g\.getBoundingClientRect\(\)\.top <= lim\) return;/);
+  assert.strictEqual((home.match(/setTimeout\(showParts, 450\)/g) || []).length, 1, 'called from runDone only');
+  assert.doesNotMatch(home.slice(home.indexOf('function paint() {'), home.indexOf('function soon()')), /showParts/);
   assert.match(js, /if \(FR\.id === key && ss\.clips\.every\(function \(_c, k\) \{ return FR\[k\]; \}\)\) return;/);
 });
 test('workflow: a new B-roll gets its texts by itself; text language on the panel; each part says Ready', () => {
@@ -203,7 +210,7 @@ test('workflow: a new B-roll gets its texts by itself; text language on the pane
   assert.match(home, /if \(k === 'roll'\) \{ if \(v && v\.pick\(b\.dataset\.id\)\) paint\(\); return; \}/);
   const af = js.slice(js.indexOf('function addFiles'), js.indexOf('function acc()')); assert.doesNotMatch(af, /S\.ai\(|LV\.|write\(/);
   tri(home, 'textsIn'); assert.match(home, /data-ab="lang" data-l="' \+ l \+ '"/);
-  tri(home, 'emptyTile'); assert.match(home, /\(txt \? '' : '<span class="st-empty-t">' \+ esc\(t\('emptyTile'\)\) \+ '<\/span>'\)/);
+  tri(home, 'emptyTile'); assert.match(home, /\(txt \? '' : '<span class="st-empty-t">' \+ esc\(c\.why && c\.why\.kept \? C\.w\('keptTile', L\) : t\('emptyTile'\)\) \+ '<\/span>'\)/); /* changed 10 Dec 2026 (review of owner message 13): a part the Editor passed nothing for says so */
 });
 test('used videos are folded under "✓ Used · n", grouped by day, and made again on their own without touching the new parts', () => {
   /* changed 25 Nov 2026 (Emmanuel: "it shouldn't just start generating ... pick one by one which one I want to save ... resize them all ... a check mark"): the Used folder and its day groups are gone ("I don't know if the today and yesterday thing is smart"); each B-roll cover says how many you saved and when */
@@ -356,7 +363,8 @@ test('the video draws what the editor shows: the part\'s font, colour, alignment
   assert.match(js, /if \(c\.look === 'box'\) \{\s*var px = fs \* 0\.35, fg = isLight\(col\) \? '#000' : '#fff', i = 0;/);
   assert.match(js, /while \(j < ls\.length && ls\[j\]\.p === ls\[i\]\.p\)/, 'a box per paragraph');
   /* changed 10 Dec 2026 (owner message 13: one Studio screen ...): while typing, the preview redraws from the field (350 ms after the last key) with the video's own drawing */
-  assert.match(home, /tm = setTimeout\(function \(\) \{ v\.setText\(r, i, val\); partDraw\(\); \}, 350\);/);
+  /* changed 10 Dec 2026 (review of owner message 13): your own words clear a "nothing passed" why and the why row is redrawn */
+  assert.match(home, /tm = setTimeout\(function \(\) \{ v\.setText\(r, i, val, own\(\)\); partDraw\(\); partWhy\(\); \}, 350\);/);
   assert.match(js, /renderWC[\s\S]*cover\(ctx, v, W0, H0\); drawText\(ctx, c, W0, H0\);/);
 });
 /* 25 Nov 2026 (Emmanuel: "this still feels wonky and wiggly ... when I open it, the whole thing just disappears. With Instagram, we get a full

@@ -70,8 +70,13 @@ export function overlap(a: string, b: string): number {
   const A = bag(a), B = bag(b); if (!A.size || !B.size) return 0;
   let n = 0; A.forEach((w) => { if (B.has(w)) n++; }); return n / Math.min(A.size, B.size);
 }
-// a text that stops in the middle of a thought ("... and", "... the", "... um zu")
-const DANGLING = /\b(and|or|but|so|because|the|a|an|to|of|with|for|my|your|that|which|if|when|i|we|ich|wir|und|oder|aber|weil|dass|der|die|das|ein|eine|mit|zu|für|wenn|y|o|pero|porque|que|el|la|los|las|un|una|con|para|de|si|cuando)$/i;
+// a text that stops in the middle of a thought ("... and", "... the", "... my")
+// changed 10 Dec 2026 (review of owner message 13): only articles, conjunctions and possessives count. A stranded preposition ends
+// many punchy lines ("a test you didn't study for", "what you came for", "komm einfach mit"), and the last word keeps its accents
+// ("claro que sí" is not "si").
+const DANGLING = new Set(["the", "a", "an", "and", "or", "but", "because", "my", "your", "und", "oder", "aber", "weil", "ein", "eine", "el", "la", "los", "las", "y", "o", "pero", "porque"]);
+const lastWord = (t: string) => (String(t || "").split("\n").pop() || "").toLowerCase().replace(/[^\p{L}\p{N}']+/gu, " ").trim().split(" ").pop() || "";
+export const dangling = (t: string) => DANGLING.has(lastWord(t));
 /* what is wrong with a cleaned text, [] when it is good */
 export function problems(t: string, o: { max?: number; min?: number; have?: string[]; examples?: string[]; paste?: string } = {}): string[] {
   const p: string[] = [], w = words(t);
@@ -80,7 +85,7 @@ export function problems(t: string, o: { max?: number; min?: number; have?: stri
   if (o.min && w < Math.max(3, Math.round(o.min * 0.6))) p.push("short");
   if (/[—–]|\s-\s|\s\/\s|#\w/.test(t)) p.push("marks");
   if (/https?:\/\/|www\./i.test(t)) p.push("link");
-  if (DANGLING.test(nk(t.split("\n").pop() || ""))) p.push("fragment");
+  if (dangling(t)) p.push("fragment");
   if (/\b(text|hook|example|beispiel|ejemplo)\s*\d+\b/i.test(t)) p.push("label");
   if ((o.have || []).some((h) => nk(h) === nk(t) || overlap(h, t) >= 0.8)) p.push("repeat");
   if ((o.examples || []).some((e) => overlap(e, t) >= 0.7)) p.push("copy");

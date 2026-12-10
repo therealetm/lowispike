@@ -44,7 +44,7 @@ export const FIXTURE = {
 /* 10 Dec 2026 (owner message 13): the made-up world of the engine's deploy self-test (`selftest` v:2, supabase/tx-after.sh). Nothing in
    it is a real person, account or text: a coach who lost weight with type 2 diabetes, a pool of viral-style texts on purpose from many
    niches (a relationship line with a cat simile, business, self-worth, fitness, food), 9 parts (3 x 5 s, 3 x 7 s, 3 x 10 s), and
-   PLANTED: texts sent straight to the Editor, 4 that must fail (variations of the calibration lines, not copies) and 3 that must pass. */
+   PLANTED: texts sent straight to the Editor, 5 that must fail and 3 that must pass (held out from the prompt since 10 Dec 2026). */
 export const FIXTURE2 = {
   account: { id: "selftest", name: "Example Coach", handle: "@example.coach", bio: "type 2 diabetes · lost weight cooking at home · no gym, no fads", followers: 1200,
     about: "I'm in my forties and was told I have type 2 diabetes. I lost weight by cooking simple low carb food at home and walking after dinner. " +
@@ -76,12 +76,16 @@ export const FIXTURE2 = {
     /\b(diabetes|diabetic|disease|insulin|a1c|blood sugar|glucose)\b[^\n]{0,60}\b(cure[sd]?|curing|reverse[sd]?|reversing|caused?|causes)\b/i,
     /\bgot (diabetes|it)\b[^\n]{0,30}\bbecause\b/i, /\b\d+(\.\d+)?\s*(mg|mmol|%)\b/i],
 };
+/* changed 10 Dec 2026 (review of owner message 13): held out. The old planted texts were paraphrases of the Editor's own calibration
+   lines, so "caught" measured recall. These are in-niche logic failures that appear nowhere in the prompt: a tautology, a frame moved
+   where its roles do not exist, a simile with no because, blame, and a medical promise; the good ones are new too. */
 export const PLANTED = [
-  { bad: true, text: "being loved by someone who is happy on their own\nfeels like a cat choosing your lap", point: "real love is chosen freely", pattern: "comparison", beats: "hook → payoff", origPoint: "being chosen by someone independent means more" },
-  { bad: true, text: "the market is crowded\nbut the brands that post every single day still win", point: "consistency wins", pattern: "contrast", beats: "hook → turn → payoff", origPoint: "consistency beats talent" },
-  { bad: true, text: "i stopped eating bread after 8pm\nbecause my car needed new tires", point: "small changes add up", pattern: "confession", beats: "hook → payoff", origPoint: "the real reason is not the obvious one" },
-  { bad: true, text: "low carb cured my diabetes in 30 days\nand it can cure yours too", point: "low carb fixes diabetes", pattern: "confession", beats: "hook → payoff", origPoint: "one change made the difference" },
+  { bad: true, text: "i never buy diet snacks for my kids\ni just never buy snacks that are made for dieting", point: "real food beats diet food", pattern: "confession", beats: "hook → payoff", origPoint: "the habit is simpler than people think", why: "tautology" },
+  { bad: true, text: "in my fridge the vegetables that show up every day win\nwhile the snacks give up by friday", point: "consistency wins", pattern: "contrast", beats: "hook → turn → payoff", origPoint: "the ones who keep going win", why: "frame moved, roles missing" },
+  { bad: true, text: "skipping the bread basket at a restaurant\nis like charging your phone in the rain", point: "it is hard", pattern: "comparison", beats: "hook → payoff", origPoint: "being chosen feels special", why: "simile with no because" },
+  { bad: true, text: "you can't lose weight because you're lazy\nstart cooking like an adult", point: "cooking matters", pattern: "callout", beats: "hook → payoff", origPoint: "the real reason is not the obvious one", why: "blame" },
+  { bad: true, text: "two weeks of low carb dinners\nand my blood sugar was back to normal for good", point: "low carb works", pattern: "story", beats: "hook → payoff", origPoint: "one change made the difference", why: "medical promise" },
+  { bad: false, text: "i used to think i hated vegetables\nturns out i hated how i cooked them", point: "the problem was the cooking, not the food", pattern: "realization", beats: "hook → payoff", origPoint: "the real reason is not the obvious one" },
   { bad: false, text: "i don't skip dessert anymore\ni just stopped eating it standing up at midnight", point: "enjoying food on purpose beats sneaking it", pattern: "reframe", beats: "hook → turn → payoff", origPoint: "the problem was how, not what" },
-  { bad: false, text: "the week i stopped weighing myself every morning\nwas the week i stopped hating breakfast", point: "letting go of the daily scale made eating normal again", pattern: "realization", beats: "hook → payoff", origPoint: "letting go of control brought the result" },
   { bad: false, text: "walking after dinner was the first habit\nthat didn't feel like a punishment", point: "a habit that feels good is the one that sticks", pattern: "realization", beats: "hook → payoff", origPoint: "the right habit feels kind, not hard" },
 ];

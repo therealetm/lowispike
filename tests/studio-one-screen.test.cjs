@@ -65,7 +65,8 @@ test('Save does not feed the AI\'s taste: likes only', () => {
 test('↻ on a part: the next version first, with no AI call; only then a one-part run', () => {
   const n = HOME.slice(HOME.indexOf("      if (k === 'new') {"), HOME.indexOf("      if (k === 'save')"));
   const a = n.indexOf('if (alts.length)'), r = n.indexOf('LV.run('); assert.ok(a > 0 && r > a);
-  assert.match(n, /if \(alts\.length\) \{ v\.setText\(r, i, alts\[0\], \{alts: alts\.slice\(1\)\}\); tx\.value = alts\[0\]; partDraw\(\); return; \}/);
+  /* changed 10 Dec 2026 (review of owner message 13): the next version brings its own why (donor, Editor scores), never the old text's */
+  assert.match(n, /if \(alts\.length\) \{ v\.setText\(r, i, alts\[0\], \{alts: alts\.slice\(1\), why: altWhy\(c\.why, alts\[0\]\)\}\); tx\.value = alts\[0\]; partDraw\(\); partWhy\(\); return; \}/);
   assert.match(n, /targets: \[\{id: r \+ ':' \+ i, sec: c\.sec \|\| 7, text: c\.text \|\| '', i: i\}\]/);
 });
 test('no two parts of one roll get the same words: a run avoids the texts now on the roll\'s other parts (integration, 10 Dec 2026)', () => {

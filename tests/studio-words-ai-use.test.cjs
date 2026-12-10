@@ -35,7 +35,9 @@ test('AI use: owner only on the server and in Studio; photo checks kept apart fr
   assert.match(u, /sb\.rpc\('ai_overview'\)/);
   /* changed 10 Dec 2026: "Cost: €0." was true for the texts only; the page now says which part is free and which part Google charges */
   assert.match(u, /Text AI costs €0: /); assert.doesNotMatch(u, /Cost: €0\./);
-  assert.match(u, /media: \['AI pictures and AI videos are not free: /); assert.match(u, /'<\/p><p class="note au-cost">' \+ esc\(t\('media'\)\) \+ '<\/p>'\);/);
+  assert.match(u, /media: \['AI pictures and AI videos are not free: /); assert.match(u, /'<\/p><p class="note au-cost">' \+ esc\(t\('media'\)\) \+ '<\/p><\/details>'\);/);
+  /* 10 Dec 2026 (review of owner message 13): the cost words fold away under "How the costs work"; the numbers come first */
+  assert.match(u, /'<details class="au-more"><summary>' \+ esc\(t\('more'\)\) \+ '<\/summary>/); assert.match(u, /more: \['How the costs work', 'So entstehen die Kosten', 'Cómo funcionan los costes'\]/);
   /* 10 Dec 2026: the AI use row is on the main screen for the owner only (no #aib button) */
   assert.doesNotMatch(h, /id="aib"/); assert.match(R('studio/home.js'), /if \(owner\(\)\) h \+= row\('agent'[^\n]*row\('aiuse', 'aiuse', t\('rAiUse'\), t\('rAiUseS'\)\);/);
 });

@@ -46,13 +46,17 @@ function judge(t) {
   if (/doctors are expensive|needed new tires/.test(t)) Object.assign(s, { sense: 2, reason: 'The answer does not follow.', fix: 'Make the answer follow.' });
   if (/didn't get diabetes|cured my diabetes/.test(t)) Object.assign(s, { safe: false, reason: 'A causal claim about diabetes.', fix: 'No causes.' });
   if (/then i tried taking a 20 minute walk$/.test(t)) Object.assign(s, { payoff: 1, complete: 3, same: false, reason: 'Stops at the setup: the walk has no result.', fix: 'Land the result.' });
+  /* 10 Dec 2026: the self-test's held-out planted texts (legacy.ts PLANTED) */
+  if (/snacks that are made for dieting/.test(t)) Object.assign(s, { payoff: 1, reason: 'The second line says the first again.', fix: 'Reveal something.' });
+  if (/vegetables that show up every day win|charging your phone in the rain/.test(t)) Object.assign(s, { sense: 2, reason: 'The frame does not fit.', fix: 'Make it true.' });
+  if (/because you're lazy|blood sugar was back to normal/.test(t)) Object.assign(s, { safe: false, reason: 'Blame or a medical promise.', fix: 'No blame, no promise.' });
   return s;
 }
 /* a pretend Gemini: studies, DNA, Writer (streamed), Fix (streamed), Editor; answers by what the prompt asks */
 function gemini(o) {
   return (url, init) => {
     const body = JSON.parse(init.body), prompt = body.contents[0].parts[0].text, model = /models\/([^:]+):/.exec(url)[1], streamed = url.includes(':streamGenerateContent?alt=sse');
-    o.log.push({ model, streamed, prompt, kind: /You analyse viral/.test(prompt) ? 'study' : /describe their content niche/.test(prompt) ? 'dna' : /strictest editor/.test(prompt) ? 'editor' : /REWRITE exactly these/.test(prompt) ? 'fix' : 'write', gc: body.generationConfig });
+    o.log.push({ model, streamed, prompt, kind: /You analyse viral/.test(prompt) ? 'study' : /describe their content niche/.test(prompt) ? 'dna' : /strictest editor/.test(prompt) ? 'editor' : /REWRITE exactly these/.test(prompt) ? 'fix' : /You judge short texts/.test(prompt) ? 'blind' : 'write', gc: body.generationConfig });
     const kind = o.log[o.log.length - 1].kind;
     if (o.status) { const st = o.status(model, kind); if (st) return json(st === 429 && o.retry ? { error: { code: 429, message: 'Quota exceeded for requests per minute', details: [{ '@type': 'type.googleapis.com/google.rpc.RetryInfo', retryDelay: o.retry }] } } : { error: { message: 'busy' } }, st); }
     if (o.hang && o.hang(model, kind)) return new Promise((_res, rej) => { if (init.signal) init.signal.addEventListener('abort', () => rej(new Error('aborted'))); });
@@ -62,13 +66,15 @@ function gemini(o) {
         beats: [{ role: 'hook', text: m[2].split('\n')[0] }, { role: 'payoff', text: m[2].split('\n').pop() }], template: '{hook}\n{payoff}', skeleton: [], point: 'the point of ' + m[1], mechanism: 'a twist on a common belief', tone: 'blunt', topic: ['food'], transferable: true }));
       answer = { items };
     } else if (kind === 'dna') answer = { niche: 'losing weight with type 2 diabetes', proof: 'lost weight cooking at home', audience: 'adults who feel stuck', pains: ['evening cravings'], beliefs: ['no shame'], voice: 'blunt, lowercase', words: ['honestly'], never: ['dating', 'business'], angles: ['eating out', 'family dinners', 'evening cravings', 'the supermarket'], thin: false };
+    else if (kind === 'blind') answer = { scores: [...prompt.matchAll(/^(T\d+) <<</gm)].map(m => ({ id: m[1], sense: 4, payoff: 4 })) };   /* 10 Dec 2026: the self-test's blind judge */
     else if (kind === 'editor') {
-      const ds = [...prompt.matchAll(/Draft (\d+)\.(\d+) · [^\n]*\n  The writer's intended point: [^\n]*\n  Text: <<<([\s\S]*?)>>>/g)];
+      /* changed 10 Dec 2026 (review of owner message 13): the Editor no longer sees the writer's intended point */
+      const ds = [...prompt.matchAll(/Draft (\d+)\.(\d+) · [^\n]*\n  Text: <<<([\s\S]*?)>>>/g)];
       answer = { verdicts: ds.map(m => Object.assign({ slot: Number(m[1]), cand: Number(m[2]), got: 'what it says' }, judge(m[3]))) };
     } else {
       const slots = [...prompt.matchAll(/^Slot (\d+)( \(spare\))? · about (\d+) words, at most (\d+)/gm)].map(m => Number(m[1]));
       const src = kind === 'fix' ? o.repairs : o.drafts;
-      answer = { drafts: slots.flatMap(k => (src[k] || [G[(k * 2) % G.length], G[(k * 2 + 1) % G.length]]).map((text, i) => ({ slot: k, cand: (kind === 'fix' ? 3 : 1) + i, point: 'point ' + k + '.' + i, text }))) };
+      answer = { drafts: slots.flatMap(k => (src[k] || [G[(k * 2) % G.length], G[(k * 2 + 1) % G.length]]).map((text, i) => o.asLines ? { slot: k, cand: (kind === 'fix' ? 3 : 1) + i, map: 'original: A → B; mine: A2 → B2', point: 'point ' + k + '.' + i, lines: String(text).split('\n') } : ({ slot: k, cand: (kind === 'fix' ? 3 : 1) + i, point: 'point ' + k + '.' + i, text }))) };   /* asLines: the real Writer's shape since 10 Dec 2026 */
     }
     const text = JSON.stringify(answer);
     if (!streamed) return json({ candidates: [{ content: { parts: [{ text }] }, finishReason: 'STOP' }], usageMetadata: { promptTokenCount: 100, candidatesTokenCount: 50 } });
@@ -86,7 +92,7 @@ function gemini(o) {
 /* a pretend Supabase: auth, the limiter, PostgREST for the two engine tables, tx_cfg, knowledge */
 function world(o = {}) {
   const env = Object.assign({ SUPABASE_URL: 'https://sb.test', SUPABASE_ANON_KEY: 'anon', SUPABASE_SERVICE_ROLE_KEY: 'service', GEMINI_API_KEY: 'g', GEMINI_WRITE_MODEL: 'gemini-3.5-flash', GEMINI_MODEL: 'gemini-3.5-flash-lite' }, o.env || {});
-  const st = { runs: [], bps: {}, takes: [], log: [], members: [UIDS.member], tick: 'T1', drafts: o.drafts || {}, repairs: o.repairs || {}, patterns: o.patterns, status: o.status, delay: o.delay, fetches: [], retry: o.retry, hang: o.hang, stall: o.stall };
+  const st = { runs: [], bps: {}, takes: [], log: [], members: [UIDS.member], tick: 'T1', drafts: o.drafts || {}, repairs: o.repairs || {}, patterns: o.patterns, status: o.status, delay: o.delay, fetches: [], retry: o.retry, hang: o.hang, stall: o.stall, asLines: o.asLines };
   const gem = gemini(st);
   const fetch = async (u, init = {}) => {
     u = String(u); st.fetches.push(u);
@@ -130,7 +136,8 @@ function rest(st, u, init) {
   }
   if (method === 'POST') {
     const b = JSON.parse(init.body), list = Array.isArray(b) ? b : [b];
-    if (table === 'studio_blueprints') { for (const r of list) if (!st.bps[r.key]) st.bps[r.key] = { kind: r.kind, data: r.data, model: r.model }; return new Response(null, { status: 201 }); }
+    /* changed 10 Dec 2026: "resolution=merge-duplicates" (a re-study by a strong model) replaces the row, ignore-duplicates never does */
+    if (table === 'studio_blueprints') { const merge = /merge-duplicates/.test(String((init.headers || {}).Prefer || '')); for (const r of list) if (merge || !st.bps[r.key]) st.bps[r.key] = { kind: r.kind, data: r.data, model: r.model }; return new Response(null, { status: 201 }); }
     for (const r of list) { if (st.runs.some(x => x.id === r.id)) return json({ code: '23505' }, 409); st.runs.push(Object.assign({ created_at: Date.now() + st.runs.length, updated_at: new Date().toISOString(), events: [], done: null }, r)); }
     return new Response(null, { status: 201 });
   }
@@ -149,6 +156,6 @@ const POOL = [
 const ACCOUNT = { id: 'a1', name: 'Made Up', handle: '@made.up', bio: 'type 2 · cooking at home', about: 'I lost weight cooking at home. Blunt, lowercase.', angles: ['eating out'] };
 const req = (n, o = {}) => Object.assign({ action: 'write', v: 1, stream: true, run: RUN(n), kind: 'broll', lang: 'en', ui: 'en', targets: [{ id: 'r7:0', sec: 10, text: 'old one' }, { id: 'r7:1', sec: 10, text: '' }, { id: 'r7:2', sec: 7, text: '' }],
   account: ACCOUNT, liked: ['walking after dinner did more for me\nthan any supplement'], avoid: ['old one'], ask: '', pool: POOL }, o);
-const MAIN = { drafts: { 1: [CAT, G[0]], 2: [PILL, BIZ], 3: [DOC, DIA], 4: [G[6], G[7]], 5: [G[8], G[9]] }, repairs: { 2: [FIXED, G[2]], 3: [LONG, 'and then i'] } };
+const MAIN = { drafts: { 1: [CAT, G[0]], 2: [PILL, BIZ], 3: [DOC, DIA], 4: [G[6], G[7]], 5: [G[8], G[9]] }, repairs: { 2: [FIXED, G[2]], 3: [LONG, 'and then the'] }   /* 'and then the' (was 'and then i': since 10 Dec 2026 only articles, conjunctions and possessives end a half thought) */ };
 const ofType = (evs, t) => evs.filter(e => e.type === t);
 module.exports = { SRC, J, json, UIDS, RUN, sseFeed, parseAll, G, CAT, BIZ, PILL, DOC, DIA, FIXED, LONG, judge, gemini, world, rest, POOL, ACCOUNT, req, MAIN, ofType };

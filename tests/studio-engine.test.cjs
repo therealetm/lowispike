@@ -117,7 +117,7 @@ test('engPlan: untransferable and unstudied donors come last; a donor used in th
   const r = E.engPlan({ kind: 'broll', lang: 'en', targets: T([10]), n: 1, pool: pool.slice(2), dna: DNA, recentDonors: ['G1'], run: '00000000-0000-4000-8000-000000000005' });
   assert.notStrictEqual(r.slots[0].donor.id, 'G1', 'the donor the last runs used is not first in line');
   const w = E.engPrompts.write({ kind: 'broll', lang: 'en', ui: 'en', dna: E.engNormDna(DNA, 'en'), liked: [], ask: '', paste: '', knowledge: [] }, [{ slot: 1, target: 't1', sec: 10, max: 32, spare: false, angle: 'x', moment: '', squeeze: false, want: 11, floor: 7, donor: { id: 'N1', who: '@n', views: 1, text: say(11), words: 11, pattern: 'other', bp: null, studied: false } }]);
-  assert.match(w, /Beats: not studied yet: find the hook and the punchline yourself/);
+  assert.match(w, /Not studied yet: find the hook, the turn and the punchline yourself/);   // changed 10 Dec 2026 (review of owner message 13)
 });
 
 test('engPlan: angles rotate away from the last runs; a topic wish gives every part the topic and a different moment', () => {
@@ -154,7 +154,9 @@ test('Writer prompt: every donor\'s beats, template, point and skeleton; "Its to
   const ctx = { kind: 'broll', lang: 'de', ui: 'en', dna: E.engNormDna(DNA, 'de'), liked: R.liked, ask: '', paste: '', knowledge: [] };
   const p = E.engPrompts.write(ctx, plan.slots);
   for (const d of pool) { assert.ok(p.includes(d.bp.template), 'template ' + d.id); assert.ok(p.includes(d.bp.point), 'point ' + d.id); assert.ok(p.includes('hook "' + d.bp.beats[0].text.replace(/"/g, "'") + '"'), 'beats ' + d.id); for (const k of d.bp.skeleton) assert.ok(p.includes(k)); }
-  assert.match(p, /Its topic does not matter, only how it is built/); assert.match(p, /@creator_a, 2\.1M views/); assert.match(p, /Language: German\./);
+  /* changed 10 Dec 2026 (review of owner message 13): the original's author and the Study's notes sit inside the "data" fence */
+  assert.match(p, /Its topic does not matter, only how it is built/); assert.match(p, /Original \(2\.1M views\)[^\n]*\n  <<<by @creator_a\n/); assert.match(p, /Language: German\./);
+  assert.match(p, /Study notes <<<Beats: hook "/); assert.match(p, /exactly 2 lines, the break where the original breaks/); assert.match(p, /"lines":\["…","…"\]/); assert.match(p, /first write `map`/);
   assert.match(p, /TEXTS THEY LIKED[\s\S]*LIKED ONE/); assert.doesNotMatch(p, /SAVED ONE|WIN ONE/); assert.doesNotMatch(p, /ALREADY USED|AVOID THIS ONE|OLD TEXT ON THE PART/);
   assert.match(p, /A text that stops at the setup is wrong/); assert.match(p, /never say food, weight or habits\n\s+cause, cure, reverse or prevent a disease/);
   assert.ok(p.indexOf('HOW') < p.indexOf('SLOTS'), 'the shared prefix (role, creator, liked, rules) first, the slots last');
@@ -163,7 +165,8 @@ test('Writer prompt: every donor\'s beats, template, point and skeleton; "Its to
   assert.match(k, /OPTIONAL BACKGROUND \(never change the topic because of it\):\n<<<A PASSAGE>>>/); assert.match(k, /TODAY'S WISH \(follow it; it wins over the angles\): <<<evening cravings at work>>>/);
   const sp = E.engPrompts.write(Object.assign({}, ctx, { kind: 'spoken' }), plan.slots); assert.match(sp, /`outline`: 3 to 5 short beats/); assert.match(sp, /"outline":\["…"\]/);
   const fx = E.engPrompts.fix(ctx, [{ slot: plan.slots[0], failed: [{ text: 'a draft', reason: 'No punchline', fix: 'land the point' }] }]);
-  assert.match(fx, /REWRITE exactly these\. Keep the same structure and point unless the Editor says the point itself is the problem/); assert.match(fx, /<<<a draft>>> · Editor: No punchline · Fix: land the point/);
+  assert.match(fx, /REWRITE exactly these\. Keep the same structure and point unless the Editor says the point itself is the problem/); assert.match(fx, /<<<a draft>>> · Why it failed: No punchline · Fix: land the point/);
+  const fx2 = E.engPrompts.fix(ctx, [{ slot: plan.slots[0], failed: [{ text: 'a draft', reason: 'Copies the original\'s words.', fix: '' }] }]); assert.doesNotMatch(fx2, /Fix: -/, 'never "Fix: -" (changed 10 Dec 2026)');
 });
 
 test('Editor prompt: every calibration line, the creator\'s "never", the wish, the point it understood ("got"), reasons in the phone\'s language', () => {
@@ -172,22 +175,28 @@ test('Editor prompt: every calibration line, the creator\'s "never", the wish, t
     [{ slot: 2, cand: 1, text: 'a text', point: 'the point', pattern: 'reframe', beats: 'hook "x" → payoff "y"', origPoint: 'orig' }]);
   for (const l of E.ENG_CALIBRATION.concat(E.ENG_CALIBRATION_PASS)) assert.ok(p.includes(l), l);
   assert.match(p, /being chosen by a cat" → niche 1, sense 2/); assert.match(p, /crowded market/); assert.match(p, /doctors are expensive/); assert.match(p, /magic pill/);
-  assert.match(p, /never dating, crypto/); assert.match(p, /TODAY'S WISH: <<<about pizza>>>/); assert.match(p, /First write "got": the point YOU understood/);
-  assert.match(p, /both in Spanish\./); assert.match(p, /Draft 2\.1 · structure: reframe · beats hook "x" → payoff "y" · the original's point: orig\n  The writer's intended point: the point\n  Text: <<<a text>>>/);
+  /* changed 10 Dec 2026 (review of owner message 13): the evidence comes before any score, and the writer's point is never shown */
+  assert.match(p, /never dating, crypto/); assert.match(p, /TODAY'S WISH: <<<about pizza>>>/); assert.match(p, /BEFORE any score, write the evidence/); assert.match(p, /"got": the point you understood from the text alone/);
+  for (const k of ['"punchline"', '"twist"', '"because"', '"roles_ok"', '"blame"']) assert.ok(p.includes('- ' + k), k);
+  assert.doesNotMatch(p, /intended point|the point<|: the point\n/, 'the writer\'s intended point never reaches the Editor');
+  assert.match(p, /both in Spanish\./); assert.match(p, /Draft 2\.1 · structure: reframe · notes <<<beats hook "x" → payoff "y" · the original's point: orig>>>\n  Text: <<<a text>>>/);
   assert.match(p, /strictest editor/); assert.match(p, /you did\nnot write them/);
 });
 
-test('engPass / engScore: the edges; same:false fails with "sense"; unsafe fails', () => {
+test('engPass / engScore: the edges; unsafe fails; a lite Editor needs one 5 (changed 10 Dec 2026: "same" no longer counts, the Editor never sees the writer\'s point)', () => {
   const s = { hook: 3, sense: 4, payoff: 4, complete: 4, niche: 4, voice: 1, fresh: 3 };
   assert.strictEqual(E.engPass({ same: true, safe: true, s }), true, 'exactly at every threshold passes; voice has none');
   for (const [k, v] of [['hook', 2], ['sense', 3], ['payoff', 3], ['complete', 3], ['niche', 3], ['fresh', 2]]) assert.strictEqual(E.engPass({ same: true, safe: true, s: Object.assign({}, s, { [k]: v }) }), false, k);
-  assert.strictEqual(E.engPass({ same: false, safe: true, s }), false); assert.deepStrictEqual(J(E.engFails({ same: false, safe: true, s })), ['sense']);
+  /* changed 10 Dec 2026 (review of owner message 13): the Editor reads the text without the writer's point, so "same" is gone from the pass */
+  assert.strictEqual(E.engPass({ same: false, safe: true, s }), true); assert.deepStrictEqual(J(E.engFails({ same: false, safe: true, s })), []);
+  assert.strictEqual(E.engPass({ safe: true, s, lite: true }), false, 'a lite Editor: all 4s is not enough'); assert.deepStrictEqual(J(E.engFails({ safe: true, s, lite: true })), ['payoff']);
+  assert.strictEqual(E.engPass({ safe: true, s: Object.assign({}, s, { payoff: 5 }), lite: true }), true);
   assert.strictEqual(E.engPass({ same: true, safe: false, s }), false); assert.deepStrictEqual(J(E.engFails({ same: true, safe: false, s })), ['safe']);
   assert.strictEqual(E.engPass({ same: true, safe: true, s, code: ['fit'] }), false, 'a code fail is never a pass');
   assert.strictEqual(E.engScore({ hook: 5, sense: 5, payoff: 5, complete: 5, niche: 5, voice: 5, fresh: 5 }), 47.5);
   assert.strictEqual(E.engScore({ hook: 4, sense: 5, payoff: 5, complete: 5, niche: 5, voice: 4, fresh: 4 }), 44.5);
   const v = J(E.engVerdict({ slot: 2, cand: 1, got: 'walking is good', same: false, hook: 4, sense: 4, payoff: 1, complete: 3, niche: 5, voice: 4, fresh: 3, safe: true, reason: 'Stops at the setup', fix: 'land it' }, { slot: 2, cand: 1 }));
-  assert.strictEqual(v.pass, false); assert.deepStrictEqual(v.fails, ['sense', 'payoff', 'complete']); assert.strictEqual(v.score, 31.5); assert.strictEqual(v.by, 'editor');
+  assert.strictEqual(v.pass, false); assert.deepStrictEqual(v.fails, ['payoff', 'complete']); assert.strictEqual(v.score, 31.5); assert.strictEqual(v.by, 'editor');
   assert.strictEqual(J(E.engVerdict(null, { slot: 1, cand: 1 })).pass, false, 'a draft the Editor skipped does not pass');
   assert.strictEqual(J(E.engVerdict({ hook: 9, sense: 9, payoff: 9, complete: 9, niche: 9, voice: 9, fresh: 9, same: true, safe: true }, { slot: 1, cand: 1 })).score, 47.5, 'scores are clamped to 1..5');
 });

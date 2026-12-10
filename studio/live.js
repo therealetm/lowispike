@@ -54,19 +54,23 @@
     if (ev.type === 'start') R.started = true;
     VM = C.liveReduce(VM, ev, lang());
     if (ev.type === 'text') land(d);
-    if (ev.type === 'done') { (d.texts || []).forEach(land); finish(); }
+    if (ev.type === 'done') { (d.texts || []).forEach(function (x) { land(x, true); }); finish(); }
     if (ev.type === 'error' && !(R.events.some(function (e) { return e.type === 'done'; }))) { R.errored = true; }
     store(); paint(); emit('event', ev);
   }
   /* a text lands only on the parts it was written for (§3.8: same B-roll, same seconds, same number of parts) */
-  function land(d) {
-    if (!d || !R || R.landed[d.slot + ':' + d.target]) return;
+  /* done.texts is authoritative: a text that landed earlier gets the alternatives the server added at the pick (a passing spare),
+     without touching its words (review, 10 Dec 2026: they were dropped, so the Part page's New text ran out and paid for a run) */
+  function land(d, fromDone) {
+    if (!d || !R) return;
+    var lk = d.slot + ':' + d.target;
+    if (R.landed[lk]) { if (fromDone && HOOK.alts && (d.alts || []).length > (R.landed[lk].alts || 0)) HOOK.alts(d, {id: R.id, kind: R.kind, rollId: R.rollId, account: R.account}); return; }
     var now = HOOK.sig ? HOOK.sig(R.rollId, R.kind) : R.sig;
     if (R.kind === 'broll' && now !== R.sig) {
       if (!R.cutWarn) { R.cutWarn = true; VM = C.liveReduce(VM, {type: 'step', data: {id: 'cut', state: 'warn', p: {}, say: C.w('cutChanged', lang())}}, lang()); }
       return;
     }
-    R.landed[d.slot + ':' + d.target] = 1;
+    R.landed[lk] = {alts: (d.alts || []).length};
     if (HOOK.text) HOOK.text(d, {id: R.id, kind: R.kind, rollId: R.rollId, account: R.account});
   }
   function finish() {
@@ -129,7 +133,11 @@
     var e = (j && j.error) || '';
     if (status === 400 && e === 'bad_action') return legacy();
     if (status === 409 || e === 'running') return recover(true);
-    if (status === 401 || status === 403) { if (e !== 'origin' && HOOK.gate) HOOK.gate(); R.ended = true; clearInterval(TICK); VM = null; paint(); emit('done', {id: R.id, state: 'gate'}); return; }
+    /* a refused gate ends the run the normal way too: home.js clears the shimmering parts, the queue and the camera's ↻ (review, 10 Dec 2026) */
+    if (status === 401 || status === 403) { if (e !== 'origin' && HOOK.gate) HOOK.gate(); var my = R; my.ended = true; clearInterval(TICK); TICK = 0; VM = null; paint();
+      var gr = {id: my.id, kind: my.kind, rollId: my.rollId, account: my.account, state: 'gate', runOf: my.runOf}; if (HOOK.done) HOOK.done(null, gr); emit('done', gr); return; }
+    /* the server's worker had too little time left for a whole run: nothing was charged, the same run id goes again (a fresh worker) */
+    if (status === 503 && e === 'worker' && (R.retries || 0) < 2) { var mine = R; mine.retries = (mine.retries || 0) + 1; return setTimeout(function () { if (mine === R && !mine.ended) send(0); }, 700 * mine.retries * mine.retries); }
     if (status === 429 && e === 'limit') { feed({type: 'error', data: {error: 'limit'}}); R.errored = true; finish(); emit('limit'); return; }
     /* JSON mode with nothing made (429 busy, 502 ai_failed, 504 timeout) still carries the run's events, ending in error and done */
     if (j && Array.isArray(j.events) && j.events.length && (e === 'busy' || e === 'ai_failed' || e === 'timeout')) return replay(j, R);
@@ -291,7 +299,9 @@
     var sum = C.doneRow(VM, L, last ? ro : null).replace(/^[✓!✕] /, ''), pre1 = last ? '' : pre0, st1 = last && ro.w && VM.state === 'ok' ? 'warn' : VM.state;
     var body = (PREV.length ? PREV.map(function (x) { return '<p class="ld-label st-lv-run">' + esc(x.title) + '</p>' + x.html; }).join('') + (R && R.runOf ? '<p class="ld-label st-lv-run">' + esc(C.w('runOf', L, {i: R.runOf.i, k: R.runOf.k})) + '</p>' : '') : '') +
       VM.steps.map(rowHTML).join('') + (VM.note ? '<p class="ld-fine st-lv-note">' + esc(VM.note) + '</p>' : '') + (VM.unchecked ? '<p class="ld-fine st-lv-note">' + esc(C.w('notChecked', L)) + '</p>' : '');
-    var head = '<div class="st-lv-h">' + ico(running ? 'run' : VM.state) + '<b class="st-lv-t" aria-hidden="' + (running ? 'false' : 'true') + '">' + esc(pre0 + (running ? current() : current() || C.w('live', L))) + '</b><span class="st-lv-n" aria-hidden="true">' + clock() + '</span></div>';
+    /* a question's header is the question, its row says what it does (it said "Reading your Knowledge" twice) */
+    var htxt = R && R.ask && ANS ? '“' + String(ANS.q || '').replace(/\s+/g, ' ').slice(0, 90) + '”' : pre0 + (running ? current() : current() || C.w('live', L));
+    var head = '<div class="st-lv-h">' + ico(running ? 'run' : VM.state) + '<b class="st-lv-t" aria-hidden="' + (running ? 'false' : 'true') + '">' + esc(htxt) + '</b><span class="st-lv-n" aria-hidden="true">' + clock() + '</span></div>';
     var h;
     if (folded) h = '<button type="button" class="ld-row st-lv-fold" data-live="fold" aria-expanded="false">' + ico(st1) + '<span class="ld-row-tx"><b>' + esc(pre1 + sum) + '</b></span>' + (W.LowiDesign ? W.LowiDesign.icon('chev', 'ld-chev') : '›') + '</button>';
     else if (!running && R && !R.ask) h = '<button type="button" class="ld-row st-lv-fold" data-live="fold" aria-expanded="true">' + ico(st1) + '<span class="ld-row-tx"><b>' + esc(pre1 + sum) + '</b></span>' + (W.LowiDesign ? W.LowiDesign.icon('chev', 'ld-chev st-chev-up') : '›') + '</button><div class="st-lv-b">' + body + '</div>';

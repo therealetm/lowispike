@@ -420,6 +420,8 @@
     c.text = text; if (x) { if ('why' in x) c.why = x.why || null; if ('alts' in x) c.alts = Array.isArray(x.alts) ? x.alts.slice(0, 6) : []; }
     clampClip(c); if (MADE[rid]) delete MADE[rid][i]; keep(); accSave(); refresh('text'); return true;
   }
+  /* a part's "why" alone (a part the run kept: nothing passed the Editor), its words, made video and ✓ untouched (review, 10 Dec 2026) */
+  function setWhy(rid, i, why, alts) { var cs = st.cuts[rid], c = cs && cs[i]; if (!c) return false; c.why = why || null; if (Array.isArray(alts)) c.alts = alts.slice(0, 6); keep(); accSave(); refresh('text'); return true; }
   /* Save all: make every part with a text that has no matching video yet, one after the other, then one share sheet with all of them */
   function saveState() {
     var ss = sess(); if (!ss) return {n: 0, ready: 0, idx: [], making: false, k: 0};
@@ -450,7 +452,7 @@
     parts: function () { var ss = sess(); return ss ? ss.clips : []; }, partsOf: function (rid) { return st.cuts[rid] || []; },
     secOf: function (rid) { return lenOf(rid || st.sel); }, cut: function (n) { var ss = sess(); if (!ss) return null; var nx = cutTo(ss.id, n); FR = []; refresh('cut'); return nx; },
     sig: function (rid) { var cs = st.cuts[rid || st.sel] || []; return (rid || st.sel) + '|' + (cs[0] ? cs[0].sec : 0) + '|' + cs.length; },
-    frames: frames, drawPart: drawPart, drawText: drawText, drawTitle: drawTitle, clampClip: clampClip, setText: setText,
+    frames: frames, drawPart: drawPart, drawText: drawText, drawTitle: drawTitle, clampClip: clampClip, setText: setText, setWhy: setWhy,
     pref: function () { return st.pref; }, title: function () { return st.title; }, keep: keep,
     /* the look counts for every part: size, Plain | Box, place, the line on top */
     look: function (fn) { allSet(fn); keep(); refresh('look'); },

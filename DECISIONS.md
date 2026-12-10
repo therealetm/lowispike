@@ -3121,3 +3121,35 @@ something, I'll like it. If I save it, I'll save it ... [the companion] should b
 - Learn from a TikTok account: paste the account's top video links into Add viral videos (studied once, real views, offered as a
   playlist @handle, then "like @handle" in the field); listing someone else's videos is not possible within TikTok's terms
   (tickets LS-STUDIO-TIKTOK-LOGIN, LS-STUDIO-SHORTS-SWIPE).
+
+## 10 Dec 2026: review fixes for the one-screen Studio
+
+A review of owner message 13's build ("as sleek as my workout lab ... smarter texts with a punchline ... something that checks for
+logic ... I should be able to see what it's doing") confirmed findings that changed these rules:
+
+- **The field says what it will do, and you can change it.** A pasted text of two or more lines is a remix even when it starts
+  with what/how/why/is; a question is a question only when it asks the Studio; a long wish stays a wish (its "like @handle" and
+  topic kept). Three small chips under the field (Topic / Viral text / Question) show the guess and override it.
+- **Lines and punchlines.** The Writer answers `lines` (a list), with exactly as many lines as the original, the break where the
+  original breaks; a one-line draft for a two-line original fails (`lines`). The Editor no longer sees the Writer's intended point:
+  it first writes what it got, the punchline, the twist and the because, then scores. Code caps the scores on that evidence (no
+  twist or a last line that repeats the first: payoff at most 2; a comparison with no because, or roles swapped: sense at most 2;
+  blame: unsafe). The Editor thinks hard (`thinkingLevel` high). The point shown on a part is the Editor's reading.
+- **One reason per dropped draft** (the same order on the phone and the server), so the window's counts add up; the run
+  remembers which donors failed and uses them less next time.
+- **Copy check without old texts in the way:** a member's own old texts are no longer sent to the writer's checks, a remix must add
+  at least two content words, and two finals may not land on the same punchline image.
+- **The shared study cache belongs to the owner.** A member's studies are kept under their own keys (all prompt-fed fields hashed),
+  so nobody can plant a blueprint for everyone. Blueprints a lite model made are studied again on the strong model after an owner
+  run, in the background.
+- **An empty account still gets texts in its niche:** without a bio or videos the Creator DNA falls back to the About text and
+  general (not food) angles, and the "Your style" line is not shown for it.
+- **Fair cost:** a member's run that needed more than 4 model calls takes up to 2 more of the day's 20; the owner is never counted.
+  A run that would start too late in a server worker's life answers 503 `worker` and the phone tries the same run again (twice).
+- **What you see:** after Write the parts scroll into view on a small phone; the done line counts new texts, kept parts, second
+  tries and seconds; a kept part says why on its Part page; the Knowledge, AI use and Food video pages lost their leftover emoji and
+  boxes (AI use folds its cost notes); the Swipe file's search says which file, its tick boxes have names, Add video opens the Add
+  viral videos page, and a link already in the Swipe file is skipped and counted.
+- **The deploy check is honest:** held-out planted texts (not paraphrases of the Editor's own examples), every scenario must make
+  every text it was asked for, and a blind judge compares the engine's finals with the old one-shot writer's on the same made-up
+  creator; red when the engine scores lower.

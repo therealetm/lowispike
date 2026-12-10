@@ -48,7 +48,9 @@ test('everything you have is checked: Talking texts and replaced ones go in avoi
 });
 
 test('nothing old is put back: the first text of a run replaces the cards with no recording, and the old words are remembered', () => {
-  assert.match(HOME, /l\.forEach\(function \(x\) \{ if \(W\.StudioSpoken && W\.StudioSpoken\.takes\(x\.id\)\) keep\.push\(x\); else if \(x\.text\) W\.StudioAcc\.seen\(x\.text\); \}\);/);
+  /* changed 10 Dec 2026 (review of owner message 13): right after an account switch the new account's recordings may not be read yet
+     (known = StudioSpoken.loaded(id)); then nothing is dropped */
+  assert.match(HOME, /l\.forEach\(function \(x\) \{ if \(!known \|\| \(sp0 && sp0\.takes\(x\.id\)\)\) keep\.push\(x\); else if \(x\.text\) W\.StudioAcc\.seen\(x\.text\); \}\);/);
   assert.match(HOME, /if \(j >= 0 && !\(W\.StudioSpoken && W\.StudioSpoken\.takes\(l\[j\]\.id\)\)\) \{ if \(l\[j\]\.text\) W\.StudioAcc\.seen\(l\[j\]\.text\); l\[j\] = nx; \}/, '↻ on one card remembers the old text too');
   assert.match(ACC, /a\.vmSeen = a\.vmSeen\.slice\(0, 200\);/, 'the memory is capped at 200');
   const many = Array.from({ length: 90 }, (_, i) => 'old text number ' + i);

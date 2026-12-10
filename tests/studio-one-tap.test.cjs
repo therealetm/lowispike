@@ -1,23 +1,24 @@
 // 28 Nov 2026 (Emmanuel: "the creator room ... a lot of things is not convenient enough ... It takes like 3 clicks or 4 clicks to get
 // somewhere, where it should just take 1 click ... something like TikTok or Instagram or Facebook or Apple would actually design").
+/* changed 10 Dec 2026 (owner message 13: one Studio screen ...): the same three promises on the one screen: no account wall, one tap from
+   an empty Studio to the phone's video picker (the dock button), and the one action always pinned at the bottom (the dock). */
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
 const R = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 test('no "add an account first" wall: a new creator gets My account at once', () => {
   const a = R('studio/accounts.js');
-  assert.match(a, /if \(!a\) \{ var nid = 'a' \+ Date\.now\(\)\.toString\(36\); A\.list\.push\(\{id: nid, name: t\('myAcc'\)/);
+  assert.match(a, /if \(!A\.list\.length\) \{ var nid = 'a' \+ Date\.now\(\)\.toString\(36\); A\.list\.push\(migrate\(\{id: nid, name: t\('myAcc'\)/);
+  assert.match(a, /myAcc: \['My account', 'Mein Account', 'Mi cuenta'\]/);
   assert.doesNotMatch(a, /if \(!a\) \{ main\.innerHTML = '<div class="ap-empty">/);
 });
-test('Make videos is one tap: the B-rolls tab and the phone video picker at once; Words from a link is one tap', () => {
-  const a = R('studio/accounts.js');
-  /* changed 30 Nov 2026: the Studio profile looks like Instagram / TikTok (highlights row, create sheet, icon tabs) */
-  /* changed 1 Dec 2026 (Emmanuel: "Clips opens the clips ... we already have add b-roll"): no phone picker on Clip */
-  /* changed 9 Dec 2026 (one profile, DECISIONS.md "9 Dec 2026: the Studio is one profile"): the one action of an empty profile is the upload button itself: a label on the phone's video picker, one tap */ assert.match(R('studio/video-machine.js'), /<label class="tt-go" for="vmFileP" role="button" tabindex="0">' \+ esc\(t\('upB'\)\)/);
-  /* 5 Dec 2026: Words from a video moved to Studio › Knowledge; an old 'words' tap opens the Knowledge tab */
-  assert.doesNotMatch(a, /\['words', '🔗', t\('linkH'\)\]/); assert.match(a, /\[data-tab="knowledge"\]/);
-  for (const k of ['makeV', 'linkW', 'myAcc']) assert.match(a, new RegExp(k + ": \\['[^']+', '[^']+', '[^']+'\\]"), k);
+test('Add a B-roll video is one tap: with no video the dock button opens the phone video picker at once', () => {
+  const h = R('studio/home.js'), c = R('studio/live-core.js');
+  assert.match(c, /if \(ctx\.noRoll\) return \{title: w\('goAdd', lang\), sub: w\('subAdd', lang\), glyph: '＋'\};/);
+  assert.match(h, /if \(m === 'broll' && !hasRoll\(\)\) return pickFiles\(\);/);
+  assert.match(h, /FILE\.type = 'file'; FILE\.accept = 'video\/\*'; FILE\.multiple = true;/); assert.match(h, /FILE\.click\(\);/);
+  assert.doesNotMatch(R('studio/video-machine.js'), /<label class="tt-go" for="vmFileP"/);
 });
-test('the video machine actions stay at the bottom of the screen; the page clips instead of hiding so sticky works', () => {
-  const h = R('studio/index.html');
-  assert.match(h, /\.vm-prof > \.vm-acts:not\(\.vm-st-acts\)\{position:sticky;bottom:0;/);
-  assert.match(h, /html,body\{overflow-x:clip!important\}/);
+test('the one action stays at the bottom of the screen: the dock is fixed above the safe area', () => {
+  const css = R('studio/st.css');
+  assert.match(css, /\.st-dock\{position:fixed;z-index:30;left:0;right:0;bottom:0;padding:12px 16px calc\(12px \+ env\(safe-area-inset-bottom,0px\)\)/);
+  assert.match(R('studio/home.js'), /<button type="button" class="st-go" data-h="go">/);
 });

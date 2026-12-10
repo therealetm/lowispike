@@ -1,0 +1,78 @@
+event: start
+data: {"seq":1,"t":0,"run":"00000000-0000-4000-8000-000000000001","kind":"broll","n":3,"lang":"en","writer":"gemini-3.5-flash","editor":"gemini-3.5-flash"}
+
+event: step
+data: {"seq":2,"t":110,"id":"read","state":"ok","p":{"n":14,"studied":12},"say":"Reading 14 viral videos"}
+
+event: step
+data: {"seq":3,"t":130,"id":"you","state":"ok","p":{"niche":"weight loss with type 2 diabetes","thin":false},"say":"Your niche: weight loss with type 2 diabetes"}
+
+event: example
+data: {"seq":4,"t":140,"i":1,"id":"V1","who":"@creator_a","views":2100000,"pattern":"reframe","beats":["hook","turn","payoff"],"point":"what looks like weakness is self-respect","studied":true}
+
+event: example
+data: {"seq":5,"t":141,"i":2,"id":"V2","who":"@creator_b","views":870000,"pattern":"confession","beats":["hook","setup","payoff"],"point":"the shortcut was the long way","studied":true}
+
+event: example
+data: {"seq":6,"t":142,"i":3,"id":"V3","who":"@creator_c","views":640000,"pattern":"question","beats":["hook","payoff"],"point":"the problem is not the one you think","studied":true}
+
+event: plan
+data: {"seq":7,"t":150,"slots":[{"slot":1,"target":"r7:0","sec":10,"max":32,"pattern":"reframe","donor":"V1","angle":"ordering at restaurants"},{"slot":2,"target":"r7:1","sec":10,"max":32,"pattern":"confession","donor":"V2","angle":"quick fixes"},{"slot":3,"target":"r7:2","sec":5,"max":17,"pattern":"question","donor":"V3","angle":"evening cravings"},{"slot":4,"target":null,"sec":10,"max":32,"pattern":"contrast","donor":"V4","angle":"family dinners"},{"slot":5,"target":null,"sec":10,"max":32,"pattern":"nobody","donor":"V5","angle":"grocery shopping"}],"spares":2}
+
+event: step
+data: {"seq":8,"t":151,"id":"plan","state":"ok","p":{"n":3,"mix":{"reframe":1,"confession":1,"question":1}},"say":"Plan: 3 texts"}
+
+event: step
+data: {"seq":9,"t":160,"id":"write","state":"run","p":{"n":10},"say":"Writing 10 drafts"}
+
+event: thought
+data: {"seq":10,"t":4100,"who":"writer","step":"write","text":"Slot 1: the last line has to flip the diet shame into self-respect."}
+
+event: draft
+data: {"seq":11,"t":9800,"slot":1,"cand":1,"text":"i'm not on a diet\ni just stopped eating like i hate myself","point":"eating well is self-respect, not punishment"}
+
+event: draft
+data: {"seq":12,"t":11200,"slot":2,"cand":1,"text":"i spent 10 years looking for a magic pill\nthen i tried taking a 20 minute walk","point":"simple habits beat shortcuts"}
+
+event: step
+data: {"seq":13,"t":19000,"id":"write","state":"ok","p":{"n":10},"say":"Wrote 10 drafts"}
+
+event: step
+data: {"seq":14,"t":19010,"id":"check","state":"run","p":{},"say":"Checking sense, punchline and niche"}
+
+event: verdict
+data: {"seq":15,"t":27000,"slot":1,"cand":1,"pass":true,"score":44.5,"s":{"hook":4,"sense":5,"payoff":5,"complete":5,"niche":5,"voice":4,"fresh":4},"safe":true,"got":"eating well is self-respect, not punishment","same":true,"fails":[],"reason":"Sharp: the last line lands the point.","by":"editor"}
+
+event: verdict
+data: {"seq":16,"t":27010,"slot":2,"cand":1,"pass":false,"score":31.5,"s":{"hook":4,"sense":4,"payoff":1,"complete":3,"niche":5,"voice":4,"fresh":3},"safe":true,"got":"walking is good","same":false,"fails":["payoff","complete"],"reason":"Stops at the setup: the walk has no result.","by":"editor"}
+
+event: text
+data: {"seq":17,"t":27020,"slot":1,"target":"r7:0","text":"i'm not on a diet\ni just stopped eating like i hate myself","point":"eating well is self-respect, not punishment","pattern":"reframe","donor":{"id":"V1","who":"@creator_a","views":2100000},"score":44.5,"s":{"hook":4,"sense":5,"payoff":5,"complete":5,"niche":5,"voice":4,"fresh":4},"checked":true,"alts":[{"text":"i don't skip dessert anymore\ni just stopped eating it standing up","point":"enjoying food on purpose beats sneaking it","score":41}]}
+
+event: step
+data: {"seq":18,"t":27030,"id":"check","state":"ok","p":{"ok":7,"bad":3,"why":{"payoff":2,"niche":1}},"say":"Checked: 7 passed, 3 failed"}
+
+event: step
+data: {"seq":19,"t":27040,"id":"fix","state":"run","p":{"n":1,"d":0},"say":"Rewriting 1"}
+
+event: repair
+data: {"seq":20,"t":36000,"slot":2,"cand":3,"text":"i spent 10 years looking for a magic pill\nturns out it was a 20 minute walk after dinner\nand nobody could sell it to me","point":"simple habits beat shortcuts"}
+
+event: verdict
+data: {"seq":21,"t":40100,"slot":2,"cand":3,"pass":true,"score":42.5,"s":{"hook":4,"sense":5,"payoff":4,"complete":5,"niche":5,"voice":4,"fresh":4},"safe":true,"got":"the simple habit was the answer all along","same":true,"fails":[],"reason":"Now it lands: the walk is the answer.","by":"editor"}
+
+event: step
+data: {"seq":22,"t":40110,"id":"fix","state":"ok","p":{"n":1,"d":0},"say":"Rewrote 1"}
+
+event: text
+data: {"seq":23,"t":40120,"slot":2,"target":"r7:1","text":"i spent 10 years looking for a magic pill\nturns out it was a 20 minute walk after dinner\nand nobody could sell it to me","point":"simple habits beat shortcuts","pattern":"confession","donor":{"id":"V2","who":"@creator_b","views":870000},"score":42.5,"s":{"hook":4,"sense":5,"payoff":4,"complete":5,"niche":5,"voice":4,"fresh":4},"checked":true,"alts":[]}
+
+event: text
+data: {"seq":24,"t":40130,"slot":3,"target":"r7:2","text":"what if you're not weak at night\nyou just skipped lunch","point":"evening cravings are often a skipped meal, not weakness","pattern":"question","donor":{"id":"V3","who":"@creator_c","views":640000},"score":40,"s":{"hook":4,"sense":5,"payoff":4,"complete":5,"niche":5,"voice":4,"fresh":4},"checked":true,"alts":[]}
+
+event: step
+data: {"seq":25,"t":40140,"id":"pick","state":"ok","p":{"n":3},"say":"Picked the best 3"}
+
+event: done
+data: {"seq":26,"t":40150,"run":"00000000-0000-4000-8000-000000000001","texts":[],"kept":[],"dna":{"niche":"weight loss with type 2 diabetes","proof":"","audience":"adults starting from zero","voice":"blunt, warm, lowercase","angles":["ordering at restaurants","evening cravings"],"thin":false},"model":"gemini-3.5-flash","editor":"gemini-3.5-flash","calls":5,"ms":40150,"drafts":10,"passed":8,"rewritten":1,"dropped":2}
+

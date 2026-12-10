@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#050912">
+<meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark">
 <meta name="robots" content="noindex">
 <title>Studio · LOWiSPIKE</title>
@@ -19,599 +19,23 @@
 <link rel="apple-touch-icon" href="../doors/studio/icon-180.png">
 <script src="../public-link.js?v=20261204-094419"></script>
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<style>
-/* LOWiSPIKE Studio (22 Nov 2026, Emmanuel: "they get the swipe file and they get the agent file ... I don't want people to have to
-   learn anything"). Two sections only: Swipe file (videos that work: cover, views, transcript, strategy) and Agent file (prompts and
-   skills to copy). Tap a video: Transcript, Translate, Copy for agent, the strategy, and Previous / Next. In the app's language.
-   Owner (public.is_app_owner()): paste a TikTok link, paste the transcript, ✨ Fill writes hook, strategy and why (supabase/functions/
-   studio-ai, the project's Gemini key). Built-in items come from cards.json; the owner's items and edits live in public.studio_config. */
-:root{--ink:#eef3fb;--muted:#a9b6cb;--dim:#7f8ca3;--acc:#7cc4ff;--acc2:#bfe6ff;--line:rgba(159,216,255,.24);--line2:rgba(255,255,255,.09);--ok:#8fe6c8;--panel:#0c1322}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0}
-html{overflow-x:hidden;background:#050912}
-body{min-height:100vh;min-height:100dvh;color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow-x:hidden;
-  background:radial-gradient(120% 50% at 50% -8%,#112a5c 0%,#0a1736 38%,#060a15 72%,#050912 100%) fixed,#050912}
-.wrap{width:min(720px,100%);margin:0 auto;padding:0 16px calc(28px + env(safe-area-inset-bottom))}
-.top{display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 0 0}
-.ib{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid var(--line2);text-decoration:none;font-size:22px;line-height:1;cursor:pointer;padding:0}
-.ib svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.search{flex:1;min-width:0;display:flex;align-items:center;gap:10px;height:46px;padding:0 14px;border-radius:999px;background:rgba(255,255,255,.09);border:1px solid var(--line2)}
-.search svg{flex:none;width:20px;height:20px;color:var(--muted)}
-.search input{flex:1;min-width:0;height:100%;border:0;background:transparent;color:var(--ink);font:inherit;font-size:16px;outline:0}
-.search input::placeholder{color:var(--dim)}
-.tabs{display:flex;gap:6px;margin:14px 0 10px;padding:4px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--line2)}
-.tabs button{flex:1;min-height:42px;border:0;border-radius:999px;background:transparent;color:var(--muted);font:inherit;font-size:15px;font-weight:700;cursor:pointer}
-.tabs button[aria-selected=true]{background:var(--ink);color:#050912}
-/* 10 Dec 2026 (Emmanuel: the Studio must make sense "for new people seeing it for the first time"): one line under the tabs says what the
-   open tab is for (Swipe file, Agent file; Profile and Knowledge say it themselves). The Agent file is the owner's tool (the server gives
-   it to nobody else), so everyone else does not get a tab that only says "private". */
-.tabsub{margin:-2px 4px 10px;color:var(--dim);font-size:13px;line-height:1.35}
-body:not(.is-owner) .tabs button[data-tab=agent]{display:none}
-.row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px}
-.pill{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line2);background:rgba(255,255,255,.06);color:var(--ink);font:inherit;font-size:14px;font-weight:650;cursor:pointer}
-.pill.acc{border-color:var(--line);color:var(--acc2)}
-.pill[aria-pressed=true]{background:var(--acc2);color:#050912}
-.pill[hidden]{display:none}
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;margin:0 -16px}
-.tile{position:relative;display:block;aspect-ratio:3/4;padding:0;border:0;background:#0c1426;color:#fff;font:inherit;text-align:left;cursor:pointer;overflow:hidden}
-.cv{position:absolute;inset:0;background-size:cover;background-position:center}
-.cv.nf{display:flex;align-items:center;justify-content:center;padding:14px 8px 34px}
-.cv.nf q{font-size:12.5px;font-weight:700;line-height:1.28;text-align:center;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:8;-webkit-box-orient:vertical;overflow:hidden;quotes:none}
-.tile::after{content:"";position:absolute;left:0;right:0;bottom:0;height:34%;background:linear-gradient(180deg,transparent,rgba(0,0,0,.6));pointer-events:none}
-.tile .vw{position:absolute;left:8px;bottom:7px;z-index:2;display:flex;align-items:center;gap:5px;font-size:16px;font-weight:700;text-shadow:0 1px 6px rgba(0,0,0,.6)}
-.tile .vw svg{width:20px;height:20px}
-/* 23 Nov 2026: playlists in the Swipe file (one swipeable row each; the name opens the full grid) */
-.pl{margin:0 -16px 14px}
-.pl-h{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;padding:0 16px;border:0;background:none;color:var(--ink);font:inherit;cursor:pointer;text-align:left}
-.pl-h b{font-size:18px}.pl-h span{color:var(--muted);font-weight:700}.pl-h:disabled{cursor:default;opacity:1}
-.pl-row{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 4px) / 3);gap:2px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
-.pl-row::-webkit-scrollbar{display:none}
-.pl-row .tile{scroll-snap-align:start}
-.pl-top{display:flex;align-items:center;gap:12px;margin:0 0 12px}.pl-top b{flex:1;font-size:20px}.pl-top span{color:var(--muted);font-weight:700}
-.pl-edit{display:block;margin:0 0 12px;border:1px solid var(--line2);border-radius:16px;background:rgba(255,255,255,.04)}
-.pl-edit summary{display:flex;align-items:center;justify-content:space-between;min-height:48px;padding:0 16px;cursor:pointer;list-style:none;font-size:16px}.pl-edit summary::-webkit-details-marker{display:none}
-.pl-edit summary::after{content:'›';margin-left:8px;color:var(--muted);transition:transform .2s}.pl-edit[open] summary::after{transform:rotate(90deg)}.pl-edit summary span{margin-left:auto;color:var(--muted)}
-.pl-list{display:flex;flex-direction:column;padding:0 8px 8px}.pl-li{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:46px;padding:0 10px;border:0;border-top:1px solid var(--line2);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
-.pl-li span{color:var(--muted);flex:none}.pl-li.add{color:var(--acc2);font-weight:700}
-.fab{position:fixed;right:18px;bottom:calc(22px + env(safe-area-inset-bottom));z-index:15;width:60px;height:60px;border-radius:50%;border:0;background:linear-gradient(180deg,#bfe6ff,#7cc4ff);color:#05070c;font-size:34px;line-height:1;font-weight:500;box-shadow:0 10px 30px rgba(0,0,0,.5);cursor:pointer}
-.f-pls{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 6px}.f-pls .pl-chip[aria-pressed=true]{background:var(--acc2);color:#05070c;border-color:var(--acc2)}
-.pl-chip{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line2);background:rgba(255,255,255,.07);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
-.pl-chip.add{border-style:dashed;color:var(--acc2)}
-.pl-pick{margin:6px -18px 0}.pl-pick .tile.picked::before{content:"";position:absolute;inset:0;z-index:2;box-shadow:inset 0 0 0 3px var(--acc2);background:rgba(124,196,255,.18)}
-.tile.ag .cv.nf q{font-size:15px;-webkit-line-clamp:7}
-.tile.ag .vw{font-size:13px;opacity:.9}
-.xb{position:absolute;top:6px;right:6px;z-index:3;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.55);border:2px solid #fff;color:#fff;font-size:17px;font-weight:800}
-.xb::after{content:"";position:absolute;inset:-8px}
-.xb.on{background:#ff3b30;border-color:#ff3b30}
-.prompt{position:relative}.prompt .xb{top:10px;right:10px}
-.tile.sel::before,.prompt.sel::before{content:"";position:absolute;inset:0;z-index:2;background:rgba(255,59,48,.35);box-shadow:inset 0 0 0 3px #ff3b30;border-radius:inherit}
-#selbar{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:rgba(10,16,32,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid rgba(255,255,255,.12)}
-#selbar[hidden]{display:none}
-#selbar button{flex:1;min-height:48px;border-radius:14px;border:0;background:rgba(255,255,255,.12);color:#fff;font:600 16px system-ui}
-#selbar .plb{background:#2f7cf6}#selbar .plb:disabled{opacity:.4}
-.ed-sec{margin:0 0 14px}.ed-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;width:100%;min-height:46px;padding:6px 16px;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
-.ed-h b{font-size:18px}.ed-h span{color:var(--muted)}.ed-h small{width:100%;color:var(--muted);font-size:13px}.ed-new b{color:var(--acc2)}
-#selbar .delb{background:#ff3b30}#selbar .delb:disabled{opacity:.4}
-.tile.hid{opacity:.35}
-.tile.add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:rgba(124,196,255,.08);border:1.5px dashed var(--line);color:var(--acc2);font-weight:700;font-size:14px}
-.tile.add span{font-size:30px;line-height:1}
-.list{display:grid;gap:10px}
-.prompt{display:block;width:100%;text-align:left;padding:14px 16px;border-radius:18px;border:1px solid var(--line2);background:rgba(255,255,255,.05);color:var(--ink);font:inherit;cursor:pointer}
-.prompt b{display:block;font-size:16px;line-height:1.3}
-.prompt small{display:-webkit-box;margin-top:4px;color:var(--muted);font-size:14px;line-height:1.35;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.prompt.hid{opacity:.4}
-.prompt.add{border-style:dashed;border-color:var(--line);color:var(--acc2);font-weight:700;text-align:center}
-.empty{padding:40px 12px;text-align:center;color:var(--muted)}
-/* the open item */
-.view{position:fixed;inset:0;z-index:20;display:none;flex-direction:column;background:#000}
-.view.on{display:flex}
-.vtop{flex:none;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 12px 8px}
-.vtop .cnt{flex:1;text-align:center;color:var(--muted);font-size:14px;font-weight:600}
-.vbody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 18px 16px}
-.vid{position:relative;display:block;width:min(44vw,210px,calc((100dvh - 430px) * .6));aspect-ratio:9/15;margin:0 auto 14px;border-radius:18px;overflow:hidden;background:#0c1426;color:#fff;text-decoration:none}
-.vid .play{position:absolute;top:50%;left:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.4);display:grid;place-items:center;font-size:19px;padding-left:4px}
-.who b{display:block;font-size:18px;line-height:1.25;overflow-wrap:anywhere}
-.who small{color:var(--muted);font-size:14px}
-.who .bio{margin:6px 0 0;color:var(--muted);font-size:14px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}
-.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
-.acts .btn{justify-content:center}
-.acts .btn.pri{grid-column:1/-1;order:-1;min-height:52px;font-size:16px}
-.btn{display:inline-flex;align-items:center;gap:7px;min-height:46px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.26);color:#fff;font:inherit;font-size:15px;font-weight:650;cursor:pointer;
-  background:linear-gradient(135deg,rgba(255,255,255,.16),rgba(255,255,255,.04));box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
-.btn svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.btn.pri{background:linear-gradient(180deg,var(--acc2),var(--acc));color:#050912;border:0;box-shadow:none}
-.btn.ok{background:linear-gradient(180deg,#c9f5e6,var(--ok));color:#050912;border:0}
-.btn[aria-pressed=true]{background:rgba(124,196,255,.22);border-color:rgba(159,216,255,.6)}
-.btn:disabled{opacity:.5}
-.box{margin:0 0 14px;padding:14px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid var(--line2);white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
-.box[hidden]{display:none}
-h3{margin:16px 0 8px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--acc2)}
-.steps{list-style:none;margin:0;padding:0;display:grid;gap:8px;counter-reset:s}
-.steps li{counter-increment:s;display:flex;gap:10px;align-items:flex-start;font-size:16px;line-height:1.4;overflow-wrap:anywhere}
-.steps li::before{content:counter(s);flex:none;width:24px;height:24px;border-radius:50%;background:var(--acc2);color:#050912;font-size:13px;font-weight:800;display:grid;place-items:center;margin-top:1px}
-.why{margin:10px 0 0;color:var(--muted);font-size:15px}
-.owner{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;padding-top:14px;border-top:1px dashed var(--line)}
-.vnav{flex:none;display:flex;gap:10px;padding:10px 14px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line2);background:var(--panel)}
-.vnav .btn{flex:1;justify-content:center}
-/* owner sheet */
-.dlg{position:fixed;inset:0;z-index:45;display:none;align-items:flex-end;background:rgba(0,0,0,.6)}
-.dlg.on{display:flex}
-.dlg .in{width:min(680px,100%);margin:0 auto;max-height:92dvh;overflow-y:auto;padding:18px 18px calc(18px + env(safe-area-inset-bottom));background:#0a1224;border-top:1px solid var(--line);border-radius:22px 22px 0 0}
-.dlg h2{margin:0 0 6px;font-size:20px}
-.dlg label{display:block;margin:12px 0 4px;color:var(--muted);font-size:13px}
-.dlg input,.dlg textarea{width:100%;border-radius:12px;border:1px solid var(--line2);background:rgba(255,255,255,.06);color:var(--ink);font:inherit;font-size:16px;padding:10px 12px}
-.dlg input{height:46px}
-.dlg textarea{min-height:110px}
-.dlg .note{margin:6px 0 0;color:var(--dim);font-size:13px}
-.dlg .btns{display:flex;gap:10px;margin-top:16px}
-.dlg .btns .btn{flex:1;justify-content:center}
-/* 23 Nov 2026 (Emmanuel: "when I add a new video ... I can still see the select all and delete ... I can't scroll down enough to click on
-   save ... you did the wardrobe thing again"): every form is a full page that scrolls, its Cancel / Save row stays pinned at the
-   bottom, and the Edit bar (Select all / Delete) is hidden while a form is open */
-.dlg{align-items:stretch;background:#0a1224;z-index:60}
-.dlg .in{width:min(680px,100%);height:100%;max-height:none;border:0;border-radius:0;padding:calc(14px + env(safe-area-inset-top)) 18px 0;overscroll-behavior:contain}
-.dlg .in>.btns:last-child,.dlg .in>.btns.pin{position:sticky;bottom:0;z-index:2;margin:16px -18px 0;padding:12px 18px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(10,18,36,.85),#0a1224 30%);border-top:1px solid var(--line2)}
-.dlg.on ~ #selbar,body:has(.dlg.on) #selbar{display:none!important}
-.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;max-width:calc(100% - 32px);padding:12px 16px;border-radius:14px;background:rgba(14,22,40,.97);border:1px solid var(--line);font-size:15px;display:none}
-.toast.on{display:block}
-.fb{position:fixed;inset:0;z-index:70;display:none;align-items:flex-end;background:rgba(0,0,0,.6)}
-.fb.on{display:flex}
-.fb .in{width:100%;max-height:80dvh;display:flex;flex-direction:column;gap:10px;padding:16px 16px calc(16px + env(safe-area-inset-bottom));background:#0a1224;border-top:1px solid var(--line);border-radius:20px 20px 0 0}
-.fb textarea{flex:1;min-height:200px;width:100%;border-radius:12px;border:1px solid var(--line2);background:#050912;color:var(--ink);font:inherit;font-size:16px;padding:10px}
-:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
-/* 24 Nov 2026: Video machine (video-machine.js) */
-.vm .vbody{padding-bottom:24px}.vm-card{margin:4px 0 14px;padding:12px 14px;border-radius:18px;border:1px solid var(--line2);background:rgba(255,255,255,.04)}
-.vm-ch{display:flex;align-items:center;justify-content:space-between;gap:8px}.vm-ch b{font-size:16px}.vm-h{margin:16px 0 8px}.vm-h small{color:var(--muted);font-size:12.5px}
-.vm-styletx{margin:8px 0 0;color:var(--ink);font-size:15px;line-height:1.45;white-space:pre-wrap}.vm-styletx.empty{color:var(--muted)}
-.vm-style{display:block;width:100%;min-height:150px;margin:10px 0;border-radius:14px;border:1px solid var(--line2);background:rgba(255,255,255,.05);color:var(--ink);font:inherit;font-size:16px;line-height:1.45;padding:12px;resize:vertical}
-.vm-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}.vm-row .btn{flex:1}.vm-wide{width:100%}.vm-l{color:var(--muted);font-size:14px}.vm-row input[type=range]{flex:1;min-width:100px}
-.ap-seg{display:flex;gap:4px;width:100%;margin:14px auto 4px;padding:4px;border-radius:14px;background:rgba(255,255,255,.07);border:1px solid var(--line2);max-width:340px}.ap-seg button{flex:1;min-height:40px;border:0;border-radius:11px;background:none;color:inherit;font:inherit;font-weight:800;white-space:nowrap;cursor:pointer;opacity:.7}.ap-seg button[aria-selected="true"]{background:rgba(255,255,255,.16);opacity:1}
-.vm-prof{padding:0 0 30px}
-.vm-now{margin:8px 12px 0;padding:10px 12px;border-radius:12px;background:rgba(120,190,255,.12);border:1px solid rgba(120,190,255,.35);font-size:13.5px;font-weight:700;text-align:center}
-.vm-cdq{position:absolute;left:6px;bottom:30px;padding:2px 7px;border-radius:8px;background:rgba(20,40,70,.85);color:#bfe6ff;font-size:11px;font-weight:800}
-.vm-adding{display:grid;place-items:center;align-content:center;gap:8px;border-style:dashed}.vm-adding b{font-size:12px;opacity:.8}
-.vm-spin{position:static!important;width:26px;height:26px;border-radius:50%;border:3px solid rgba(255,255,255,.2);border-top-color:var(--acc);animation:vmSpin .8s linear infinite}
-@keyframes vmSpin{to{transform:rotate(360deg)}}
-.vm-cdd{position:absolute;left:6px;top:30px;padding:1px 6px;border-radius:7px;background:rgba(0,0,0,.6);color:#fff;font-size:10.5px;font-weight:700}
-.vm-row2{padding:10px 14px 0}.vm-l2{font-size:13px;opacity:.75;font-weight:700}
-.vm-povn{margin:0 14px 6px!important;font-size:12.5px;line-height:1.35;color:var(--muted)}
-.vm-plc{display:flex;flex-wrap:nowrap!important;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:6px 14px 4px;scrollbar-width:none}.vm-plc::-webkit-scrollbar{display:none}.vm-plc .pill{flex:none;white-space:nowrap}.vm-plc small{opacity:.65;font-weight:600}
-.vm-all{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px 10px;margin:10px 0 4px;padding:10px 12px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid var(--line2)}
-.vm-all>.vm-l2{grid-column:1/-1;margin:0}.vm-asz{grid-row:2;grid-column:1;display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}.vm-asz .pill{min-width:44px;padding-left:0;padding-right:0;justify-content:center}
-.vm-all>.pill{grid-row:2;grid-column:2;justify-self:end}
-/* 30 Nov 2026, evening (Emmanuel: "organize that remote ... concise ... like Apple or TikTok"): size and look on one row, the five moves in one row under them (← ↑ ● ↓ →) */
-.vm-joy{grid-row:3;grid-column:1/-1;display:flex;gap:6px}
-.vm-joy button{flex:1;min-height:40px;border:1px solid var(--line2);border-radius:12px;background:rgba(255,255,255,.08);color:inherit;font:inherit;font-weight:800;cursor:pointer}
-.vm-joy button:nth-child(1){order:2}.vm-joy button:nth-child(2){order:1}.vm-joy button:nth-child(3){order:3;font-size:11px}.vm-joy button:nth-child(4){order:5}.vm-joy button:nth-child(5){order:4}
-.vm-first{margin:8px 16px!important;text-align:center;font-weight:700}
-.vm-g2{gap:6px;padding:0 8px;margin:8px 0 0!important}.vm-t2{display:flex;flex-direction:column;gap:4px}
-.vm-tc canvas{position:absolute;inset:0;width:100%;height:100%;display:block}.vm-t2.on .vm-tile{box-shadow:0 0 0 2.5px var(--acc)}.vm-t2.used:not(.on) .vm-tile{opacity:.72}
-.vm-save1{width:100%;min-height:44px;margin-top:4px;border-radius:10px;border:1px solid var(--line2);background:rgba(255,255,255,.06);color:inherit;font:inherit;font-weight:800;cursor:pointer;touch-action:manipulation}.vm-save1:disabled{opacity:.35;cursor:default}
-.vm-tb{display:flex;gap:4px}.vm-tb button{flex:1;min-height:40px;border-radius:10px;border:1px solid var(--line2);background:rgba(255,255,255,.06);color:inherit;font:inherit;font-weight:800;cursor:pointer}
-/* 1 Dec 2026, night: ♥ on a text (Clip and Spoken tiles, accounts.js like) and the Your texts list */
-.vm-tb .vm-lk{font-size:19px;font-weight:700;line-height:1}.vm-tb .vm-lk.on{color:#ff4d6d;border-color:rgba(255,77,109,.55);background:rgba(255,77,109,.12)}.vm-tb .vm-lk:disabled{opacity:.35;cursor:default}
-.vm-views .vm-lkp,.sp-views .vm-lkp{flex:0 0 auto;min-width:56px;color:#ff8fa3}
-.lk-tabs{margin:4px 0 10px}.lk-list{max-height:58vh;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:8px;margin-bottom:8px}
-.lk-row{border:1px solid var(--line2);border-radius:14px;padding:10px 12px;background:rgba(255,255,255,.04)}.lk-row p{margin:0 0 8px;font-size:15px;line-height:1.35;white-space:pre-wrap;overflow-wrap:anywhere}
-.lk-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.lk-meta small{color:var(--muted);margin-right:auto}.lk-meta .pill{min-height:36px;font-size:13px}
-.vm-sel span{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;border:2px solid rgba(255,255,255,.55);font-size:14px}.vm-sel[aria-pressed="true"] span{background:var(--acc);border-color:var(--acc);color:#03111f}
-.vm-nt{position:absolute;top:6px;right:6px;padding:3px 7px;border-radius:9px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;font-weight:800}
-.vm-lang{display:flex;align-items:center;gap:8px;padding:4px 14px 2px}.vm-lang span{font-size:13px;opacity:.75;margin-right:auto}.vm-lang .pill{min-width:46px}
-.vm-fn{margin:2px 16px 4px!important;font-size:12.5px;opacity:.7;text-align:center}
-.vm-uh{display:flex;align-items:center;justify-content:space-between;width:calc(100% - 24px);margin:18px 12px 6px;padding:14px 16px;border-radius:14px;border:1px solid var(--line2);background:rgba(255,255,255,.06);color:inherit;font:inherit;font-size:15px;font-weight:800;cursor:pointer}
-.vm-uh i{font-style:normal;opacity:.7}.vm-day{margin:12px 14px 6px;font-size:13px;opacity:.75}
-.vm-tile .vm-okp{width:auto;height:auto;padding:3px 8px;border-radius:9px;font-size:11.5px;font-weight:900;line-height:1.2}.vm-h{margin:16px 14px 6px;font-size:15px}.vm-prof .note{margin:6px 14px}
-.vm-used{position:absolute;top:6px;right:6px;padding:3px 7px;border-radius:9px;background:#2fd27a;color:#04210f;font-size:11.5px;font-weight:900}.vm-tile.used{opacity:.82}
-.vm-cdn{position:absolute;left:6px;top:6px;padding:2px 6px;border-radius:8px;background:#2fd27a;color:#04210f;font-size:11px;font-weight:900}
-.vm-ok{color:#2fd27a}.vm-store{margin:6px 16px 0;text-align:center;font-size:13px;opacity:.7}.vm-prof .vm-acts{display:flex;gap:8px;padding:6px 12px}.vm-prof > .vm-acts:not(.vm-st-acts){position:sticky;bottom:0;z-index:5;margin:0 -4px;padding:10px 12px calc(env(safe-area-inset-bottom,0px) + 10px);background:linear-gradient(rgba(5,9,18,0),rgba(5,9,18,.92) 30%)}/* 28 Nov 2026: New texts | Make | Save stay at the bottom of the screen while you scroll the parts (one tap, no hunting) */.vm-prof .vm-acts .btn{flex:1}.vm-prof .vm-grid{margin:6px 0 0}
-.vm-shelf{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:10px calc(50% - 60px);scrollbar-width:none;perspective:600px}.vm-shelf::-webkit-scrollbar{display:none}
-.vm-cd{--k:0;position:relative;flex:none;width:120px;aspect-ratio:9/16;border-radius:16px;overflow:hidden;scroll-snap-align:center;border:1px solid var(--line2);background:#111;padding:0;cursor:pointer;
-  transform:scale(calc(.82 + var(--k) * .18)) rotateY(calc((1 - var(--k)) * 8deg));opacity:calc(.55 + var(--k) * .45);transition:transform .12s,opacity .12s,box-shadow .2s}
-.vm-cd img{width:100%;height:100%;object-fit:cover}.vm-cd.on{box-shadow:0 0 0 3px var(--acc),0 0 24px rgba(124,196,255,.5)}
-.vm-cd i{position:absolute;left:8px;bottom:8px;font-style:normal;font-size:12px;font-weight:800;color:#fff;text-shadow:0 1px 4px #000}
-.vm-cd em{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.55);color:#fff;font-style:normal;font-size:12px}
-.vm-add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--acc2);border-style:dashed;background:rgba(124,196,255,.06)}.vm-add span{font-size:34px;line-height:1}.vm-add b{font-size:13px;text-align:center;padding:0 6px}
-.vm-chips{display:flex;gap:8px;flex-wrap:wrap}
-.vm-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin:0 -18px}
-.vm-tile{position:relative;aspect-ratio:9/16;overflow:hidden;border:0;padding:0;background:#111;color:#fff;cursor:pointer;container-type:inline-size}
-.vm-fr,.vm-fr canvas,.vm-fr img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover}
-.vm-tt{position:absolute;transform:translate(-50%,-50%);width:max-content;max-width:72%;text-align:center;font-weight:700;font-size:calc(var(--fs,24) * 100cqw / 390);line-height:1.25;text-shadow:0 1px 4px rgba(0,0,0,.8)}
-.vm-tile i{position:absolute;left:6px;bottom:6px;font-style:normal;font-size:12px;font-weight:800;text-shadow:0 1px 3px #000}.vm-tile em{position:absolute;right:6px;bottom:6px;font-style:normal;font-size:10.5px;font-weight:800;padding:2px 6px;border-radius:8px;background:rgba(0,0,0,.55)}
-.vm-ok{position:absolute;top:6px;right:6px;width:22px;height:22px;border-radius:50%;background:var(--ok);color:#03170c;display:grid;place-items:center;font-size:13px}
-.vm-eb{display:flex;flex-direction:column;align-items:center}
-/* 25 Nov 2026: typing the text: the video shrinks to fit above the keyboard with the text box right under it; notes and the bottom bar step aside */
-.vm.vm-typing .vm-stage{width:min(100%,calc((var(--vvh,420px) - 190px) * 9 / 16))!important}
-.vm.vm-typing .vm-safen,.vm.vm-typing .vnav,.vm.vm-typing .vm-row,.vm.vm-typing #vmOut{display:none!important}
-.vm.vm-typing .vm-tapn{display:none!important}
-/* 25 Nov 2026: typing right on the video (the text box sits where the text is, in its size and look) */
-.vm-inl{position:absolute;z-index:3;transform:translate(-50%,-50%);width:65.96%;margin:0;padding:0;border:0;outline:none;resize:none;overflow:hidden;background:transparent!important;text-align:center;color:transparent!important;-webkit-text-fill-color:transparent;caret-color:#fff;
-  font:700 calc(var(--fs,24) * 100cqw / 390)/1.25 system-ui,-apple-system,"SF Pro Display","Helvetica Neue",sans-serif;-webkit-text-stroke:calc(var(--fs,24) * 6cqw / 3900) rgba(0,0,0,.45);paint-order:stroke fill;text-shadow:0 0 calc(var(--fs,24) * 30cqw / 3900) rgba(0,0,0,.6)}
-.vm-inl.box{padding:0;-webkit-text-stroke:0;text-shadow:none}
-.vm-inl{-webkit-text-stroke:0!important;text-shadow:none!important}
-.vm-stage.inl video{filter:brightness(.6)}
-/* 29 Nov 2026: ▦ Profile | ▶ For You, and the title on screen */
-.vm-views{display:flex;gap:8px;margin:14px 12px 6px}.vm-views .pill{flex:1;justify-content:center;min-height:46px;font-size:16px}
-.vm-ttl{display:flex;flex-direction:column;gap:8px;margin:14px 14px 4px}
-.vm-ttlin{width:100%;box-sizing:border-box;min-height:48px;padding:10px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fff;font:600 16px system-ui,-apple-system,sans-serif}
-.vm-ttlin::placeholder{color:rgba(255,255,255,.45)}
-.vm-ttlb{display:flex;gap:8px;flex-wrap:wrap}
-/* the For You feed: full screen, one part per screen, swipe up for the next */
-html.vm-feed-on,html.vm-feed-on body{overflow:hidden!important}
-.vm-feed{position:fixed;inset:0;z-index:2147480500;background:#000;color:#fff}
-.vf-list{position:absolute;inset:0;overflow-y:scroll;scroll-snap-type:y mandatory;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
-.vf-list::-webkit-scrollbar{display:none}
-.vf-s{position:relative;height:100%;height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;display:grid;place-items:center;overflow:hidden}
-.vf-fr{position:relative;height:100%;max-width:100%;aspect-ratio:9/16;overflow:hidden;background:#111}
-@supports not (aspect-ratio:9/16){.vf-fr{width:100%}}
-.vf-fr canvas,.vf-fr video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.vf-fr .vf-txt{z-index:2;pointer-events:none}
-.vf-s:not(.on) .vf-v{display:none}
-.vf-side{position:absolute;right:max(8px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 120px);z-index:3;display:flex;flex-direction:column;gap:18px}
-.vm-feed .vf-b{appearance:none;border:0;background:none;color:#fff;display:flex;flex-direction:column;align-items:center;gap:3px;padding:0;margin:0;min-width:58px;cursor:pointer;font:600 12px system-ui,-apple-system,sans-serif;text-shadow:0 1px 3px rgba(0,0,0,.8)}
-.vm-feed .vf-b span{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:rgba(0,0,0,.35);font-size:26px;line-height:1;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-.vm-feed .vf-like.on span{color:#ff2d55;background:rgba(255,45,85,.18)}
-.vm-feed .vf-like.pop span{animation:vfPop .35s ease}
-.vm-feed .vf-b.spin span{animation:vfSpin 1s linear infinite}.vm-feed .vf-b.wait span{opacity:.55}
-.vm-feed .vf-b:disabled{opacity:.5}
-.vf-meta{position:absolute;left:max(14px,env(safe-area-inset-left,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 88px);z-index:3;font:600 15px system-ui,-apple-system,sans-serif;text-shadow:0 1px 3px rgba(0,0,0,.85)}
-.vf-meta i{font-style:normal;color:#7dffb3}
-.vm-feed .vf-x{position:absolute;left:max(12px,env(safe-area-inset-left,0px));top:calc(env(safe-area-inset-top,0px) + 10px);z-index:4;width:48px;height:48px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.45);color:#fff;font-size:28px;line-height:1;cursor:pointer}
-.vf-n{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 22px);z-index:3;text-align:center;font:700 15px system-ui,-apple-system,sans-serif;color:rgba(255,255,255,.8);pointer-events:none;text-shadow:0 1px 3px #000}
-.vm-feed .vf-go{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 22px);z-index:4;min-height:50px;max-width:calc(100% - 32px);padding:10px 20px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.55);color:#fff;font:700 16px system-ui,-apple-system,sans-serif;white-space:nowrap;cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-.vm-feed .vf-go.on{background:linear-gradient(180deg,#9fd8ff,#5ab4f5);color:#04203a;border-color:#cdeaff}
-.vf-snd{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 54px);z-index:3;margin:0;text-align:center;font:600 13px system-ui,-apple-system,sans-serif;color:rgba(255,255,255,.7);pointer-events:none;text-shadow:0 1px 3px #000}
-.vm-feed.snd .vf-snd{display:none}
-@keyframes vfPop{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}
-@keyframes vfSpin{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.vm-feed .vf-like.pop span,.vm-feed .vf-b.spin span{animation:none}.vf-list{scroll-behavior:auto}}
-/* 29 Nov 2026: while typing, the text box shows the real words (colour, shadow or box): the cursor and every tap land exactly on them */
-.vm-fs.typing .vm-inl{color:var(--tc,#fff)!important;-webkit-text-fill-color:var(--tc,#fff)!important;text-shadow:var(--tsh)!important;caret-color:var(--tc,#fff)}
-.vm-fs.typing .vm-inl.box{background:var(--tbg,#fff)!important;border-radius:.3em;padding:.08em .3em;box-sizing:border-box;-webkit-box-decoration-break:clone;box-decoration-break:clone}
-.vm-fs.typing .vm-inl::selection{background:rgba(90,200,250,.55);color:#fff;-webkit-text-fill-color:#fff}
-/* 25 Nov 2026: the full-screen text editor (fixed; follows the visible area; nothing shrinks, scrolls or zooms) */
-html.vm-fs-on,html.vm-fs-on body{overflow:hidden!important;overscroll-behavior:none}
-.vm-fs{position:fixed;left:0;top:0;width:100%;height:100lvh;z-index:2147480000;display:none;background:#000;touch-action:none}
-.vm-fs.on{display:block}
-.vm-fs .fs-frame{position:absolute;left:0;top:0;width:100%;aspect-ratio:9/16;container-type:inline-size;overflow:hidden}
-.vm-fs .fs-bg,.vm-fs .fs-tx{position:absolute;inset:0;width:100%;height:100%}.vm-fs .fs-bg{filter:brightness(.55)}
-.vm-fs .vm-done{position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);right:12px}
-.vm-fs .vm-vsz{position:absolute;left:0;top:calc(env(safe-area-inset-top,0px) + 70px);height:calc(var(--fsh,60vh) * .42)}
-.vm-fs .vm-tbar{position:absolute;top:calc(var(--fsh,100vh) - 64px)}
-/* 25 Nov 2026: Instagram-style toolbar above the keyboard and size slider on the left edge */
-.vm-tbar{position:fixed;left:8px;right:8px;top:calc(var(--kbtop,100vh) - 64px);z-index:30;display:flex;justify-content:space-around;align-items:center;height:56px;padding:0 6px;border-radius:16px;background:rgba(40,40,46,.92);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-.vm-tbar[hidden]{display:none}.vm-tbar button{flex:1;height:44px;margin:0 3px;border:0;border-radius:12px;background:transparent;color:#fff;font-size:21px;font-weight:700;cursor:pointer;display:grid;place-items:center}
-.vm-tbar .vm-dot{display:block;width:26px;height:26px;border-radius:50%;border:2.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.4)}
-.vm-boxi{display:grid;place-items:center;width:28px;height:28px;border:2px solid #fff;border-radius:6px;font-size:15px}.vm-boxi.on{background:#fff;color:#000}
-.vm-vsz{position:absolute;left:-2px;top:18%;height:46%;width:30px;z-index:4;touch-action:none;cursor:ns-resize}
-.vm-vsz[hidden]{display:none}.vm-vsz::before{content:"";position:absolute;left:11px;top:0;bottom:0;width:8px;border-radius:0 8px 8px 0;background:linear-gradient(rgba(255,255,255,.8),rgba(255,255,255,.25));clip-path:polygon(0 0,100% 0,40% 100%,0 100%)}
-.vm-vsz i{position:absolute;left:3px;top:calc((1 - var(--k,.3)) * 100% - 12px);width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.5)}
-.vm.vm-typing .vm-stage{width:min(100%,calc((var(--vvh,420px) - 150px) * 9 / 16))!important}
-.vm-done{position:absolute;top:10px;right:10px;z-index:4;min-height:38px;padding:6px 16px;border:0;border-radius:999px;background:#fff;color:#000;font:inherit;font-weight:800;cursor:pointer}
-.vm-text.ghost.empty{color:rgba(255,255,255,.9)!important;-webkit-text-stroke:0;text-shadow:0 1px 6px #000;font-size:16px!important;white-space:nowrap}
-.vm-tapn{margin:4px 0 0!important;text-align:center}
-.vm-stage{position:relative;flex:none;width:min(100%,calc((100dvh - 330px) * 9 / 16));aspect-ratio:9/16;border-radius:16px;overflow:hidden;background:#000;container-type:inline-size;touch-action:none}
-.vm-stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.vm-safe{position:absolute;left:8%;right:16%;top:14%;bottom:32%;border:1.5px dashed rgba(255,255,255,.55);border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none}.vm-stage.drag .vm-safe{opacity:1}
-.vm-gx,.vm-gy{position:absolute;pointer-events:none;opacity:0;background:#ffd84a;box-shadow:0 0 8px #ffd84a}.vm-gx{left:50%;top:0;bottom:0;width:1.5px}.vm-gy{top:50%;left:0;right:0;height:1.5px}.vm-stage.gx .vm-gx,.vm-stage.gy .vm-gy{opacity:1}
-.vm-text{position:absolute;transform:translate(-50%,-50%);width:max-content;max-width:72%;text-align:center;color:#fff;font:700 calc(var(--fs) * 100cqw / 390)/1.25 -apple-system,"SF Pro Display","Helvetica Neue",system-ui,sans-serif;
-  text-shadow:0 0 calc(var(--fs) * 30cqw / 3900) rgba(0,0,0,.6);-webkit-text-stroke:calc(var(--fs) * 6cqw / 3900) rgba(0,0,0,.45);paint-order:stroke fill;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none}
-.vm-pv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.vm-text.ghost,.vm-text.ghost.box{color:transparent;-webkit-text-stroke:0;text-shadow:none;background:none;white-space:nowrap;max-width:none;font-family:system-ui,-apple-system,"SF Pro Display","Helvetica Neue",sans-serif}
-.vm-text.box{color:#000;-webkit-text-stroke:0;text-shadow:none;background:#fff;padding:.1em .35em;border-radius:.25em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
-.vm-safen{margin:8px 0 4px;text-align:center}.vm-tx{display:block;width:100%;min-height:84px;margin:6px 0;border-radius:14px;border:1px solid var(--line2);background:rgba(255,255,255,.05);color:var(--ink);font:inherit;font-size:16px;padding:10px 12px;resize:vertical}
-#vmOut{width:100%;margin-top:6px}
-.vm-note{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:rgba(255,120,120,.1);border:1px solid rgba(255,120,120,.35);color:#ffd2d2;font-size:14px}
-.vm-ns{margin:10px 0 0;text-align:center}
-.vm-pc{position:absolute;top:6px;right:6px;padding:2px 7px;border-radius:9px;background:rgba(0,0,0,.6);color:#fff;font-size:12px}
-.vm-lib{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.6);display:flex;align-items:flex-end}
-.vm-libin{width:100%;max-height:86dvh;overflow-y:auto;padding:14px 16px calc(16px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;background:#0c1322;border-top:1px solid var(--line2)}
-.vm-li{margin:10px 0;padding:12px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid var(--line2)}.vm-li p{margin:0 0 6px;font-size:15px;line-height:1.4}.vm-li small{flex:1;color:var(--muted)}
-.vm-li .pill{text-decoration:none;display:inline-flex;align-items:center}
-/* 24 Nov 2026: draft page: the original and each translation as cards (accounts.js) */
-.idea-card{margin:0 0 12px;padding:12px 14px 14px;border-radius:18px;border:1px solid var(--line2);background:rgba(255,255,255,.04)}
-.idea-ch{display:flex;align-items:center;gap:8px;margin-bottom:8px}.idea-ch b{flex:1;font-size:15px;color:var(--acc2)}.idea-x{width:36px;height:36px;font-size:15px}
-.idea-orig .idea-tx{min-height:22dvh;border:0;padding:4px 0;background:none;font-size:18px}
-.idea-ct{display:block;width:100%;min-height:70px;border:0;padding:0;background:none;color:var(--ink);font:inherit;font-size:17px;line-height:1.45;resize:vertical}
-.idea-tr{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}.idea-tr span{width:100%;color:var(--muted);font-size:14px;font-weight:600}
-.idea-tra{display:flex;gap:8px;margin:0 0 12px}.idea-tra[hidden]{display:none}.idea-tra input{flex:1;min-width:0;min-height:46px;border-radius:14px;border:1px solid var(--line2);background:rgba(255,255,255,.06);color:var(--ink);font:inherit;font-size:16px;padding:0 14px}
-/* 23 Nov 2026: AI use page (ai-use.js), owner only */
-.au-big{margin:6px 0 10px;padding:16px;border-radius:18px;border:1px solid var(--line2);background:rgba(255,255,255,.05)}.au-big small{display:block;color:var(--muted);font-size:13px}.au-big b{display:block;font-size:21px;margin:2px 0 10px}
-.au-bar{height:10px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}.au-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#7cc4ff,#bfe6ff)}.au-big span{display:block;margin-top:8px;color:var(--muted);font-size:14px}
-.au-h{margin:18px 0 6px;font-size:16px}.au-l{list-style:none;margin:0;padding:0}.au-l li{display:grid;grid-template-columns:1fr auto;gap:0 10px;padding:10px 0;border-bottom:1px solid var(--line2)}.au-l li b{text-align:right}.au-l li small{grid-column:1/-1;color:var(--muted);font-size:13px}.au-cost{margin:18px 0 8px;line-height:1.45}
-/* 9 Dec 2026: ONE profile (accounts.js head, video-machine.js #oneAct / #oneStrip / grid, spoken.js recorded videos). Like a TikTok
-   profile: name and numbers left, picture right; ✨ New texts | AI chat | ＋ where Follow | Message sit; the bio; a fixed strip (text
-   size, move all texts, language); the grid. */
-.tt{padding:0 2px}
-.tt-top{display:flex;align-items:center;justify-content:space-between;margin:0 0 2px}
-.tt-sw{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 6px;border:0;background:none;color:var(--muted);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
-.tt-sw i{font-style:normal;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:rgba(255,255,255,.16);color:var(--ink);font-size:12px;font-weight:800;line-height:20px}
-.tt-head{display:flex;align-items:center;gap:14px;padding:0 6px}
-.tt-id{flex:1;min-width:0}.tt-id h2{margin:0;font-size:28px;line-height:1.12;font-weight:800;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.tt-id small{display:block;margin-top:2px;color:var(--muted);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tt-st{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:10px}.tt-st span,.tt-stb{display:flex;flex-direction:column;align-items:flex-start;min-height:44px;justify-content:center;padding:0;border:0;background:none;color:var(--muted);font:inherit;font-size:13px;cursor:pointer}.tt-st span{cursor:default}
-.tt-st b{color:var(--ink);font-size:18px;line-height:1.15}
-.tt-av{flex:none;padding:0;border:0;border-radius:50%;background:none;cursor:pointer}
-.tt-act{display:flex;gap:8px;padding:12px 6px 2px;min-height:62px}
-.tt-go{flex:1.25 1 0;min-width:0;min-height:48px;display:flex;align-items:center;justify-content:center;padding:0 10px;border:0;border-radius:12px;background:linear-gradient(180deg,var(--acc2),var(--acc));color:#050912;font:inherit;font-size:16px;font-weight:800;cursor:pointer;text-align:center}
-.tt-go:disabled{opacity:.6}
-.tt-b2{flex:1 1 0;min-width:0;min-height:48px;display:flex;align-items:center;justify-content:center;gap:7px;padding:0 8px;border:1px solid var(--line2);border-radius:12px;background:rgba(255,255,255,.1);color:var(--ink);font:inherit;font-size:15.5px;font-weight:700;cursor:pointer}
-.tt-b2 svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
-.tt-sq{flex:none;width:48px;min-height:48px;display:grid;place-items:center;border:1px solid var(--line2);border-radius:12px;background:rgba(255,255,255,.1);color:var(--ink);font-size:24px;line-height:1;cursor:pointer}
-.tt .ig-bio{margin:8px 6px 0}
-.tt-strip{margin:10px 0 2px;padding:6px;border-radius:16px;border:1px solid var(--line2);background:rgba(255,255,255,.05);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}.tt-strip[hidden]{display:none}
-.tt-r1{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.tt-sz,.tt-lg,.tt-mv{display:flex;align-items:center;gap:4px}.tt-mv{margin-top:6px}
-.tt-strip button{min-width:44px;min-height:44px;padding:0 6px;border:1px solid var(--line2);border-radius:11px;background:rgba(255,255,255,.07);color:var(--ink);font:inherit;font-size:15px;font-weight:800;cursor:pointer}
-.tt-sz b{min-width:30px;text-align:center;font-size:15px;font-variant-numeric:tabular-nums}
-.tt-lg button[aria-pressed=true]{background:var(--acc2);color:#050912;border-color:var(--acc2)}
-.tt-mv button{flex:1}
-.vm-prof.one{padding:0 0 4px}.sp-prof.one{padding:0 0 30px}
-.one-empty{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:26px 14px 10px}
-.one-ic{width:68px;height:68px;border-radius:50%;display:grid;place-items:center;background:rgba(124,196,255,.12);border:1px solid var(--line);color:var(--acc2)}.one-ic svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
-.one-empty h2{margin:4px 0 0;font-size:22px}.one-empty p{margin:0;max-width:340px;color:var(--muted);font-size:15px;line-height:1.4}.one-empty small{color:var(--dim);font-size:13px}
-.one-up{min-height:54px;padding:0 26px;font-size:17px;justify-content:center}
-.one-len{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:8px 6px 8px}.one-len span{flex:1 1 100%;color:var(--muted);font-size:13px;font-weight:700}.one-len .pill{flex:1;min-width:52px;min-height:44px;padding:0 6px}.one-len .pill.acc{background:var(--acc2);color:#050912;border-color:var(--acc2)}
-.one-empty .one-len{width:100%;max-width:340px;margin-top:14px}
-.one-all{padding:10px 12px 2px}.one-all .btn{width:100%;min-height:44px}
-.one-bar{display:flex;align-items:center;gap:10px;padding:8px 6px 0}.one-lp{flex:none;display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;font-weight:700}.one-lp select{min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line2);background:rgba(255,255,255,.08);color:var(--ink);font:inherit;font-size:16px;font-weight:800}
-#vmach .vnav .vm-wide{flex:2.4;white-space:nowrap}
-.one-rolls{flex:1;min-width:0;display:flex;gap:8px;overflow-x:auto;padding:2px 0;scrollbar-width:none}.one-rolls::-webkit-scrollbar{display:none}
-.one-roll{position:relative;flex:none;width:46px;height:66px;padding:0;border-radius:10px;overflow:hidden;border:2px solid transparent;background:#111;cursor:pointer;display:grid;place-items:center}
-.one-roll::after{content:"";position:absolute;inset:-4px}
-.one-roll img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.one-roll.on{border-color:var(--acc)}
-.one-roll i{position:absolute;left:0;right:0;bottom:0;padding:8px 0 2px;font-style:normal;font-size:10.5px;font-weight:800;color:#fff;text-align:center;background:linear-gradient(transparent,rgba(0,0,0,.75))}
-.one-roll b{position:absolute;top:2px;left:2px;font-size:9.5px;padding:1px 3px;border-radius:5px;background:rgba(20,40,70,.9);color:#bfe6ff}
-.one-grid{margin:8px -16px 0!important;gap:2px}.one-rec{margin-top:2px!important}
-.one-grid .vm-tile{aspect-ratio:9/16}
-.vm-part .vm-stage{width:min(100%,calc((100dvh - 400px) * 9 / 16))}
-#ptBox{width:100%}
-.pt-acts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 4px}
-.pt-b{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:74px;padding:8px 2px;border-radius:16px;border:1px solid var(--line2);background:rgba(255,255,255,.07);color:var(--ink);font:inherit;cursor:pointer}
-.pt-b span{display:grid;place-items:center;width:30px;height:30px}.pt-b svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.pt-b small{font-size:12.5px;font-weight:700;line-height:1.15;text-align:center}.pt-b:disabled{opacity:.38;cursor:default}.pt-b.ok{border-color:rgba(47,210,122,.6);color:#8ff0b8}
-.pt-no,.pt-rs{text-align:center;margin:8px 0 0!important}.pt-more{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 0}
-.pt-more .vm-lk{width:46px;height:46px;border-radius:50%;border:1px solid var(--line2);background:rgba(255,255,255,.06);color:inherit;font-size:19px;cursor:pointer}.pt-more .vm-lk.on{color:#ff4d6d;border-color:rgba(255,77,109,.55)}.pt-more .vm-lk:disabled{opacity:.3}
-.pt-del{color:#ff8a80;border-color:rgba(255,138,128,.4)}
-.one-chat{background:radial-gradient(120% 50% at 50% -8%,#112a5c 0%,#0a1736 38%,#060a15 72%,#050912 100%)}.one-chow{margin:4px 4px 0}.one-chat .sc-dock{position:static}.one-see{width:100%;justify-content:center;margin-top:8px}
-.one-set .vm-row2{padding:14px 0 0}.one-set .vm-plc{padding:6px 0 4px}.one-set .vm-ttl{margin:14px 0 4px}.one-set .vm-povn{margin:0 0 6px!important}
-.ig-row2 b small{display:block;margin-top:2px;color:var(--muted);font-size:13px;font-weight:500}
-/* 23 Nov 2026: Profile > Video link -> words (video-words.js) */
-.ap-vw{display:block;width:100%;max-width:360px;margin:10px auto 0}
-.vw-in{display:flex;gap:8px;margin:12px 0 6px}.vw-in input,.vw-any input{flex:1;min-width:0;min-height:46px;border-radius:14px;border:1px solid var(--line2);background:rgba(255,255,255,.06);color:var(--ink);font:inherit;font-size:16px;padding:0 14px}
-.vw-st{margin:8px 0;color:var(--ink);font-weight:600}.vw-warn{margin:10px 0}
-/* 4 Dec 2026: one box for every link + the owner's transcription queue */
-.vw-in2 textarea{flex:1;min-width:0;min-height:52px;max-height:160px;border-radius:14px;border:1px solid var(--line2);background:rgba(255,255,255,.06);color:var(--ink);font:inherit;font-size:16px;line-height:1.4;padding:12px 14px;resize:vertical}
-.vw-det{margin:2px 0 8px;color:var(--acc2);font-weight:650;font-size:14px}.vw-want{margin:6px 0 10px}.vw-want b{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
-.vw-go{display:block;width:100%;margin:8px 0 4px}
-.vw-spin{display:inline-block;width:14px;height:14px;margin:0 8px -2px 0;border-radius:50%;border:2px solid rgba(191,230,255,.25);border-top-color:var(--acc2);animation:vwspin .8s linear infinite}
-@keyframes vwspin{to{transform:rotate(360deg)}}
-.vw-jh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:22px 0 4px}.vw-jh .note{font-size:12px}
-.vw-job{margin:10px 0;padding:12px 14px;border-radius:16px;border:1px solid var(--line2);background:rgba(255,255,255,.04)}.vw-job.on{border-color:var(--line)}
-.vw-jt{display:flex;justify-content:space-between;gap:10px}.vw-jt b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.vw-jt .note{flex:none;font-size:12px}
-.vw-bar{position:relative;height:6px;margin:10px 0 6px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden}.vw-bar i{display:block;height:100%;border-radius:9px;background:var(--acc);transition:width .4s}
-.vw-bar.run:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(191,230,255,.35),transparent);animation:vwrun 1.4s linear infinite}
-@keyframes vwrun{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
-.vw-jl{margin:2px 0;font-size:13px}.vw-now{margin:6px 0;font-size:13px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vw-wait{margin:6px 0;font-size:13px;color:#ffd58a}
-.vw-jb{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.vw-jb .pill[disabled]{opacity:.75}
-.vw-why{margin-top:8px;font-size:13px}.vw-why summary{cursor:pointer;color:var(--muted)}.vw-why p{margin:6px 0}.vw-why a{color:var(--acc2);word-break:break-all}
-@media (prefers-reduced-motion:reduce){.vw-spin,.vw-bar.run:after{animation:none}}
-.vw-who{display:flex;align-items:center;gap:10px;margin:14px 0 4px}.vw-who img{width:44px;height:58px;object-fit:cover;border-radius:8px}
-.vw-b{margin:14px 0;padding:12px 14px;border-radius:16px;border:1px solid var(--line2);background:rgba(255,255,255,.04)}
-.vw-bh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}.vw-tx{margin:0;white-space:pre-wrap;font-size:16px;line-height:1.45;-webkit-user-select:text;user-select:text}
-.vw-tr{margin:18px 0 8px}.vw-chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.vw-any{display:flex;gap:8px}.vw-orig{margin-top:10px;width:100%}
-/* 22 Nov 2026: Studio > Profile (accounts.js), a profile page like TikTok's */
-.tabs button{padding:0 6px}
-.av{flex:none;display:inline-grid;place-items:center;border-radius:50%;background-size:cover;background-position:center;color:#fff;font-weight:800;box-shadow:0 0 0 2px rgba(255,255,255,.14)}
-.ap{display:flex;flex-direction:column;align-items:center;text-align:center;padding:4px 0 14px}
-.ap-sw{display:inline-flex;align-items:center;gap:7px;min-height:44px;margin-bottom:10px;padding:0 14px;border:0;border-radius:999px;background:transparent;color:var(--ink);font:inherit;font-size:19px;cursor:pointer}
-.ap-sw b{max-width:60vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ap-sw span{font-size:14px;color:var(--muted)}
-.ap-sw i{font-style:normal;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:rgba(255,255,255,.16);color:var(--ink);font-size:12px;font-weight:800;line-height:20px}
-.ap-h{margin-top:10px;font-size:16px;font-weight:700}
-.ap-st{display:flex;gap:30px;margin:14px 0 4px}
-.ap-st span{display:flex;flex-direction:column;align-items:center;color:var(--muted);font-size:13px}
-.ap-st b{color:var(--ink);font-size:18px}
-.ap-bt{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
-/* 28 Nov 2026: the two big jobs at the top of the profile (accounts.js .ap-go) */
-.ap-go{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;margin-top:14px}
-.ap-gob[data-acc="food"]{grid-column:1/-1;min-height:0}
-.ap-gob{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:112px;padding:14px;border-radius:20px;border:1px solid var(--line);background:linear-gradient(160deg,rgba(124,196,255,.22),rgba(124,196,255,.06));color:var(--ink);font:inherit;text-align:left;cursor:pointer}
-.ap-gob span{font-size:28px;line-height:1}.ap-gob b{font-size:16px;line-height:1.2}.ap-gob small{font-size:12.5px;line-height:1.3;color:var(--muted)}
-.ap-gob:first-child{background:linear-gradient(160deg,#bfe6ff,#7cc4ff);color:#06223a;border:0}.ap-gob:first-child small{color:#16405f}
-.ap-bt .btn{min-height:40px;font-size:14px}
-/* 10 Dec 2026: the chat is the interface (studio/chat.js). One dock above Clip and above Spoken: what it answered, the line you type or
-   dictate in, ready-made asks, and the remote for all texts under it. It stays on screen while you scroll, so the videos stay in view. */
-.sc-dock{position:sticky;top:calc(env(safe-area-inset-top,0px) + 6px);z-index:6;margin:10px 0 8px;padding:10px 10px 8px;border-radius:22px;border:1px solid var(--line);background:rgba(9,15,29,.95);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 12px 30px rgba(0,0,0,.4)}
-.sc-mark{display:block;height:0}
-.sc-hd{display:flex;align-items:center;gap:8px;padding:0 4px 0 6px}.sc-hd:empty{display:none}
-.sc-hd .sc-me{flex:1;min-width:0;margin:0;color:var(--muted);font-size:13px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sc-me b{margin-right:4px;font-weight:700}
-.sc-undo{position:relative;flex:none;margin-left:auto;min-height:32px;padding:0 12px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--acc2);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
-.sc-undo::after{content:"";position:absolute;inset:-7px -4px}
-.sc-say{padding:2px 6px 8px;max-height:5.9em;overflow-y:auto;-webkit-overflow-scrolling:touch}.sc-say p{margin:0;font-size:15px;line-height:1.4;overflow-wrap:anywhere}
-.sc-dock.mini .sc-tips{display:none}
-.sc-bot.on{color:var(--acc2);animation:scPulse 1.2s ease-in-out infinite}@keyframes scPulse{50%{opacity:.55}}
-.sc-ask{display:flex;flex-wrap:wrap;gap:8px;padding:0 2px 8px}.sc-ask[hidden]{display:none}.sc-ask .pill{min-height:44px}.sc-ask .pill.acc{background:var(--acc2);color:#050912;border-color:var(--acc2)}
-.sc-in{display:flex;align-items:flex-end;gap:8px;margin:0}
-.sc-in textarea{flex:1;min-width:0;min-height:46px;max-height:120px;resize:none;border-radius:23px;border:1px solid var(--line2);background:rgba(255,255,255,.08);color:var(--ink);font:inherit;font-size:16px;line-height:1.35;padding:11px 16px;display:block}
-.sc-in textarea::placeholder{color:var(--dim)}.sc-dock.wait .sc-in textarea{border-color:var(--acc)}
-.sc-go{flex:none;width:46px;height:46px;border-radius:50%;border:0;background:linear-gradient(180deg,var(--acc2),var(--acc));color:#050912;display:grid;place-items:center;cursor:pointer;padding:0}
-.sc-rt{flex:none;width:46px;height:46px;border-radius:50%;border:1px solid var(--line2);background:rgba(255,255,255,.06);color:var(--ink);font:inherit;font-weight:800;font-size:15px;cursor:pointer;padding:0}.sc-rt[hidden]{display:none}.sc-rt[aria-expanded=true]{border-color:var(--line);color:var(--acc2)}
-.sc-dock.busy .sc-go{opacity:.45}
-.sc-go .sc-i-mic{display:none}.sc-dock.mic .sc-go .sc-i-mic{display:block}.sc-dock.mic .sc-go .sc-i-go{display:none}
-.sc-dock.mic .sc-go{background:rgba(255,255,255,.08);color:var(--ink);border:1px solid var(--line2)}
-.sc-dock.hear .sc-in textarea{border-color:var(--acc2);animation:scPulse 1.2s ease-in-out infinite}
-.sc-tips{display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:8px 0 2px;scrollbar-width:none}.sc-tips::-webkit-scrollbar{display:none}.sc-tips .pill{flex:none;white-space:nowrap}.sc-tips .pill:disabled{opacity:.45}.sc-tips .pill.acc{background:var(--acc2);color:#050912;border-color:var(--acc2);font-weight:800}
-.sc-rem[hidden]{display:none}.sc-rem .vm-all{margin:8px 0 0;padding:0 2px;border:0;background:none;grid-template-columns:auto 1fr auto;gap:6px 8px}.sc-rem .vm-all>.vm-l2{grid-column:1;grid-row:1;align-self:center;font-size:13px;opacity:.75}
-.sc-rem .vm-asz{grid-row:1;grid-column:2;justify-self:end}.sc-rem .vm-all>.pill{grid-row:1;grid-column:3}.sc-rem .vm-joy{grid-row:2}
-.vm-no{position:absolute;right:8px;bottom:8px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;display:grid;place-items:center;background:rgba(255,255,255,.92);color:#050912;font-size:12px;font-weight:900;line-height:1}
-/* the two buttons (✨ New texts and what comes next) are laid out last, so they really stay at the bottom of the screen while you scroll
-   the videos; before, they scrolled away as soon as the videos came up (they sat above them) */
-.vm-prof,.sp-prof{display:flex;flex-direction:column}.vm-prof > *,.sp-prof > *{min-width:0;flex:none}
-.vm-prof > .vm-acts:not(.vm-st-acts),.sp-prof > .sp-acts{order:99}
-@media (prefers-reduced-motion:reduce){.sc-bot.on{animation:none}.sc-dock.hear .sc-in textarea{animation:none}}
-/* 28 Nov 2026: clip (not hidden) on the page, so it stays no scroll box and the sticky action bar can stick */
-html,body{overflow-x:clip!important}
-.ap-ln{width:46px;justify-content:center;padding:0;text-decoration:none}
-.ap-bio{max-width:520px;margin:12px 0 0;font-size:15px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}
-.ap-gh{align-self:stretch;display:flex;align-items:center;justify-content:space-between;margin-top:16px;color:var(--muted);font-weight:700;font-size:14px}
-.ap-empty{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:36px 12px}
-.ap-empty h2{margin:6px 0 0;font-size:21px}
-.ap-empty p{margin:0;max-width:420px;color:var(--muted);line-height:1.45}
-.ap-empty small{color:var(--muted)}
-.ac-list{display:grid;gap:4px;margin-top:8px}
-.ac-row{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:8px 10px;border:0;border-radius:14px;background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
-.ac-row.on{background:rgba(255,255,255,.07)}
-.ac-row span:not(.av){flex:1;min-width:0}
-.ac-row b{display:block;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ac-row small{color:var(--muted);font-size:13px}
-.ac-row em{font-style:normal;color:var(--acc2);font-size:20px;font-weight:800}
-.ac-plus{width:46px;height:46px;font-size:26px;background:rgba(255,255,255,.08);color:var(--acc2)}
-.ac-prev{display:flex;justify-content:center;margin:4px auto;padding:0;border:0;background:none;cursor:pointer;border-radius:50%}
-.ac-picb{display:block;margin:6px auto 0;min-height:36px;padding:0 14px;border:0;border-radius:999px;background:rgba(255,255,255,.08);color:var(--acc2);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
-.ac-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.ac-row.ord{cursor:default}
-.ac-mv{display:flex;gap:6px;flex:none!important}
-.ac-ar{width:44px;height:44px;border-radius:50%;border:1px solid var(--line2);background:rgba(255,255,255,.07);color:var(--ink);font:inherit;font-size:20px;font-weight:800;cursor:pointer}
-.ac-ar:disabled{opacity:.25}
-.ac-lrow{display:flex;gap:8px}.ac-lrow input{flex:1;min-width:0}.ac-lrow .btn{flex:none}
-.ac-del{flex:1;justify-content:center;color:#ff6b61;border-color:rgba(255,59,48,.5)}
-.note{color:var(--muted);font-size:13px}
-#accpick{z-index:30}
-#accpick .cnt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#accpick .grid{margin:10px -18px 0}
-.ap-ps{display:flex;margin-top:4px}.ap-ps input{flex:1}
-.xb.ok{background:var(--acc2);border-color:var(--acc2);color:#050912}
-.tile.picked::before{content:"";position:absolute;inset:0;z-index:2;box-shadow:inset 0 0 0 3px var(--acc2);background:rgba(124,196,255,.18)}
-#accpick .vnav .btn{flex:1;justify-content:center}
-/* 23 Nov 2026: Drafts (ideas) in Profile, like TikTok's Drafts tile; the idea page to type or speak */
-.tile.dr .cv.nf q{font-size:14px;-webkit-line-clamp:8}
-.tile.dtile .cv.nf{padding-top:36px}
-.tile.dtile .dlab{position:absolute;left:8px;top:8px;z-index:3;font-size:15px;font-weight:800;text-shadow:0 1px 6px rgba(0,0,0,.7)}
-.tile.dtile .cv.dempty{background:rgba(255,255,255,.06)}.tile.dtile .cv.dempty q{color:var(--muted);font-weight:600}
-.tile.dr .vw.dt{font-size:12.5px;opacity:.85}
-#accidea{z-index:31}#accidea .vnav .btn{flex:1;justify-content:center}
-.idea-tx{display:block;width:100%;min-height:32dvh;border-radius:18px;border:1px solid var(--line2);background:rgba(255,255,255,.05);color:var(--ink);font:inherit;font-size:19px;line-height:1.45;padding:16px;resize:none}
-.idea-mic{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:64px;margin-top:14px;border-radius:20px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.07);color:var(--ink);font:inherit;font-size:17px;cursor:pointer}
-.idea-dot{width:18px;height:18px;border-radius:50%;background:#ff3b30}
-.idea-mic.on{background:rgba(255,59,48,.16);border-color:#ff3b30}
-@media (prefers-reduced-motion:no-preference){.idea-mic.on .idea-dot{animation:ideaP 1s ease-in-out infinite}@keyframes ideaP{50%{opacity:.3}}}
-.idea-del{display:flex;width:100%;justify-content:center;margin-top:18px}
-@media (min-width:700px){.grid{margin:0}.tile{border-radius:6px}}
-@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-
-/* 30 Nov 2026: Studio > Profile like the Instagram / TikTok profile (accounts.js) */
-.on-prof .top .search,.on-prof .top #share,.on-prof .row{display:none!important}.on-prof .top{min-height:0}
-.ig{display:flex;flex-direction:column;padding:0 2px 0}
-.ig-bar{display:flex;align-items:center;gap:6px;margin:2px 0 8px}.ig-ib{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:var(--ink);font-size:24px;line-height:1;cursor:pointer}
-.ig-name{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border:0;background:none;color:var(--ink);font:inherit;font-size:21px;font-weight:800;cursor:pointer}.ig-name b{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ig-name span{font-size:13px;color:var(--muted)}.ig-name i{font-style:normal;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:rgba(255,255,255,.16);font-size:12px;line-height:20px}
-.ig-row{display:flex;align-items:center;gap:18px;padding:0 6px}.ig-av{position:relative;flex:none;padding:3px;border:0;border-radius:50%;background:conic-gradient(#7cc4ff,#bfe6ff,#c9a7ff,#7cc4ff);cursor:pointer}.ig-av .av{border:3px solid var(--bg,#05070c)}
-.ig-plus{position:absolute;right:0;bottom:0;width:26px;height:26px;border-radius:50%;background:#3d9bff;color:#fff;border:3px solid var(--bg,#05070c);font-size:15px;font-weight:800;line-height:20px;text-align:center}
-.ig-st{flex:1;display:flex;justify-content:space-around}.ig-st span{display:flex;flex-direction:column;align-items:center;color:var(--muted);font-size:13px}.ig-st b{color:var(--ink);font-size:18px}
-.ig-who{padding:10px 8px 0}.ig-who>b{display:block;font-size:15px}.ig-bio{margin:4px 0 0;font-size:14.5px;line-height:1.38;white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}.ig-bio.open{-webkit-line-clamp:unset;display:block}
-.ig-bt{display:flex;gap:6px;padding:12px 6px 4px}.ig-b{flex:1;min-height:38px;border:0;border-radius:10px;background:rgba(255,255,255,.12);color:var(--ink);font:600 14.5px/1 inherit;font-family:inherit;cursor:pointer}.ig-sq{flex:none;width:44px;display:grid;place-items:center}.ig-sq svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round}
-.ig-hl{display:flex;gap:14px;overflow-x:auto;padding:12px 8px 6px;scrollbar-width:none}.ig-hl::-webkit-scrollbar{display:none}
-.ig-h{flex:none;display:flex;flex-direction:column;align-items:center;gap:5px;width:64px;border:0;background:none;color:var(--ink);font:inherit;cursor:pointer}.ig-h span{width:60px;height:60px;border-radius:50%;display:grid;place-items:center;font-size:24px;background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.28)}.ig-h small{font-size:12px;max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-/* 1 Dec 2026: one menu row, the open tool is lit (the icon tabs below it were removed) */
-.ig-hl{border-bottom:1px solid rgba(255,255,255,.1);margin:0 -16px;padding:12px 24px 10px}.ig-h.on span{border:2px solid var(--acc);background:rgba(124,196,255,.16);box-shadow:0 0 0 3px rgba(124,196,255,.12)}.ig-h.on small{font-weight:700;color:var(--acc)}
-.ig-sheet{display:flex;flex-direction:column;gap:6px}.ig-row2{display:flex;align-items:center;gap:14px;min-height:58px;padding:8px 12px;border:0;border-radius:14px;background:rgba(255,255,255,.06);color:var(--ink);font:inherit;text-align:left;cursor:pointer}.ig-row2 span{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(124,196,255,.16);font-size:20px}.ig-row2 b{font-size:16px}.ig-row2 small{display:block;margin-top:2px;font-weight:400;font-size:13px;color:var(--muted)}
-.vm-set{margin:8px 0;border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:0 12px}.vm-set>summary{min-height:46px;display:flex;align-items:center;font-weight:700;cursor:pointer;list-style:none}.vm-set>summary::-webkit-details-marker{display:none}.vm-set[open]{padding-bottom:10px}
-.lkbar{margin:0 0 12px}.lklist{margin:10px 0}.lk{padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08)}.lk span{opacity:.7;font-size:13px}.lk .btns{margin-top:6px}.lknew{margin:8px 0 12px;padding:10px;border-radius:12px;background:rgba(255,215,120,.08)}.lknew textarea{width:100%;min-height:84px;font-size:12px;word-break:break-all}
-/* 3 Dec 2026: Studio is open to browse; the full strategy of a video is for members (member.js gate inside the video page) */
-.pv-start{margin:4px 0 0;font-size:16px;line-height:1.45;color:var(--ink);-webkit-mask-image:linear-gradient(#000 40%,transparent);mask-image:linear-gradient(#000 40%,transparent)}.pv-more{display:flex;width:100%;min-height:50px;margin:10px 0 0;justify-content:center;align-items:center;font-size:16px}
-.pv-hook{margin:6px 0 10px;font-size:17px;line-height:1.35;font-weight:650}
-.pv-fade{position:relative;margin:4px 0 0;height:84px;overflow:hidden;-webkit-mask-image:linear-gradient(#000,transparent);mask-image:linear-gradient(#000,transparent)}.pv-fade i{display:block;height:12px;margin:10px 0;border-radius:6px;background:rgba(255,255,255,.14);filter:blur(3px)}.pv-fade i:nth-child(2){width:86%}.pv-fade i:nth-child(3){width:64%}
-.pv-gate{position:sticky;bottom:0;z-index:2;margin:6px -4px 0;padding:22px 18px calc(18px + env(safe-area-inset-bottom));border-radius:24px;text-align:center;background:rgba(12,19,34,.96);border:1px solid var(--line);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 -10px 40px rgba(0,0,0,.45)}
-.pv-gate h2{margin:0 0 6px;font-size:21px;line-height:1.2;font-weight:760}.pv-gate .ml-go{display:flex;align-items:center;justify-content:center;text-decoration:none}.pv-gate .ml-go2{display:block;width:100%;margin-top:10px;min-height:44px;border-radius:999px;border:1px solid var(--line2);background:transparent;color:var(--ink);font:inherit;font-size:15px;font-weight:650;cursor:pointer}
-#mlock{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));background:radial-gradient(120% 80% at 50% 0%,#12233f 0%,#050912 62%);overflow:auto}
-#mlock[hidden]{display:none}
-.ml-card{width:100%;max-width:380px;padding:28px 22px 18px;border-radius:26px;text-align:center;background:rgba(255,255,255,.06);border:1px solid var(--line);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 20px 60px rgba(0,0,0,.45)}
-.ml-ic{width:64px;height:64px;margin:0 auto 14px;display:grid;place-items:center;border-radius:50%;background:rgba(124,196,255,.12);border:1px solid var(--line);color:var(--acc2)}.ml-ic svg{width:30px;height:30px}
-.ml-card h1{margin:0 0 8px;font-size:24px;line-height:1.2;font-weight:760}
-.ml-body{margin:0 0 10px;color:var(--muted);font-size:16px}
-.ml-price{margin:0 0 16px;font-weight:700;color:var(--acc2)}
-.ml-go{width:100%;min-height:52px;border:0;border-radius:999px;background:linear-gradient(180deg,#9fd6ff,#5fb2f5);color:#04121f;font:inherit;font-size:17px;font-weight:760;cursor:pointer}.ml-go:disabled{opacity:.6}
-.ml-note{margin:12px 0 0;color:var(--muted);font-size:14px}
-.ml-back{display:inline-block;margin-top:14px;padding:8px 12px;color:var(--dim);font-size:14px;text-decoration:none}
-.ml-admin{position:fixed;inset:0;z-index:2147483600;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.5)}
-.ml-sheet{width:100%;max-width:520px;max-height:86vh;max-height:86dvh;overflow:auto;padding:16px 16px calc(16px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0;background:rgba(12,19,34,.97);border:1px solid var(--line);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
-.ml-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.ml-hd b{font-size:19px}
-.ml-lab{display:block;color:var(--muted);font-size:14px}.ml-pr{display:flex;gap:8px;margin-top:6px}
-.ml-lock{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 14px;margin-bottom:8px;border-radius:16px;border:1px solid var(--line2);background:rgba(255,255,255,.05)}
-.ml-lock>span{display:flex;flex-direction:column;min-width:0}.ml-lock b{font-size:16px}.ml-lock small{margin-top:3px;color:var(--muted);font-size:14px;line-height:1.35}
-.ml-sw{position:relative;flex:0 0 56px;width:56px;height:34px;padding:0;border-radius:17px;border:1px solid var(--line2);background:rgba(255,255,255,.14);cursor:pointer;transition:background .2s ease}
-.ml-sw::after{content:"";position:absolute;inset:-6px}   /* a 44 px touch target round the 34 px switch */
-.ml-sw i{position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.4);transition:transform .2s ease}
-.ml-sw[aria-checked="true"]{background:var(--acc)}.ml-sw[aria-checked="true"] i{transform:translateX(22px)}.ml-sw:disabled{opacity:.6}
-.ml-sw:focus-visible{outline:2px solid var(--acc2);outline-offset:3px}
-.ml-ask{display:flex;flex-direction:column;gap:10px;padding:12px 14px;margin-bottom:8px;border-radius:16px;border:1px solid var(--acc2);background:rgba(124,196,255,.08)}.ml-ask[hidden]{display:none}.ml-ask>span{display:flex;gap:8px;flex-wrap:wrap}
-.ml-in{position:relative;flex:1;min-width:0;display:flex}.ml-in input{width:100%;padding-right:92px;-moz-appearance:textfield;appearance:textfield}
-.ml-in input::-webkit-outer-spin-button,.ml-in input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}.ml-in input::placeholder{color:var(--muted);opacity:.55}
-.ml-min{position:absolute;right:14px;top:50%;transform:translateY(-50%);color:var(--muted);opacity:.6;font-style:normal;font-size:15px;pointer-events:none;white-space:nowrap}
-@media (prefers-reduced-motion:reduce){.ml-sw,.ml-sw i{transition:none}}
-.ml-pr input,.ml-find{flex:1;min-width:0;min-height:44px;padding:0 14px;border-radius:14px;border:1px solid var(--line2);background:rgba(255,255,255,.06);color:var(--ink);font:inherit;font-size:16px}
-.ml-find{width:100%;margin:8px 0 10px}
-.ml-av{flex:0 0 40px;width:40px;height:40px;border-radius:50%;object-fit:cover;display:grid;place-items:center;font-style:normal;font-weight:700;background:rgba(124,196,255,.14);color:var(--acc2)}.ml-u{justify-content:flex-start}.ml-u>span{flex:1}
-.ml-msg{min-height:1em;margin:6px 0;color:var(--muted);font-size:14px}
-.ml-u{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line2)}.ml-u span{min-width:0;display:flex;flex-direction:column}.ml-u b,.ml-u small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ml-u small{color:var(--dim);font-size:13px}.ml-u .pill{flex:none;font-size:13px}
-/* 5 Dec 2026: Knowledge tab and the content chat (knowledge.js) */
-.kn-top{display:flex;flex-wrap:wrap;gap:10px;margin:4px 0 6px}.kn-top .btn{flex:1 1 220px;justify-content:center}.kn-top .btn.pri{min-height:52px;font-size:16px}
-.kn-note{margin:6px 2px 4px;color:var(--muted);font-size:13px;line-height:1.4}.kn-h{margin:18px 2px 6px;font-size:15px}
-.kn-it{display:flex;gap:12px;margin:8px 0;padding:12px;border-radius:16px;border:1px solid var(--line2);background:rgba(255,255,255,.04)}.kn-it.off{opacity:.55}
-.kn-ic{flex:none;width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:rgba(124,196,255,.12);font-size:20px}
-.kn-tx{flex:1;min-width:0}.kn-tx b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kn-tx small{display:block;margin-top:2px;color:var(--muted);font-size:13px}
-.kn-bt{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.kn-bt .pill{font-size:13px}.kn-bt .pill.kn-del{color:#ff8a80;border-color:rgba(255,138,128,.45)}
-body.kn-open #lowiHomeBack{display:none!important}
-.kn-chat{background:#000}
-.kn-hd{flex:none;display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) 12px 10px;border-bottom:1px solid var(--line2);background:rgba(8,10,18,.92);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
-.kn-ib{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;border:0;background:rgba(255,255,255,.08);color:var(--ink);cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}.kn-ib:disabled{opacity:.35}
-.kn-who{flex:1;min-width:0;display:flex;align-items:center;gap:10px}
-.kn-av{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,var(--acc2),var(--acc) 70%);color:#050912;font-size:16px;box-shadow:0 0 14px rgba(124,196,255,.35)}
-.kn-wt{min-width:0;display:flex;flex-direction:column;line-height:1.2}.kn-wt b{font-size:16px}.kn-wt small{color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kn-log{display:flex;flex-direction:column;gap:10px;padding:14px 14px 18px}
-.kn-b{max-width:86%;padding:10px 14px;border-radius:20px;font-size:15.5px;line-height:1.5;overflow-wrap:anywhere}
-.kn-b.me{align-self:flex-end;background:linear-gradient(180deg,var(--acc2),var(--acc));color:#050912;border-bottom-right-radius:6px;white-space:pre-wrap}
-.kn-b.misty{align-self:flex-start;background:#15171f;border-bottom-left-radius:6px}
-.kn-b.sys{align-self:center;max-width:92%;padding:6px 10px;color:var(--muted);font-size:13.5px;line-height:1.4;text-align:center;background:none}
-.kn-n{font-size:10.5px;font-weight:700;color:var(--acc2);opacity:.8;margin-left:1px;line-height:0}
-.kn-nc{margin:8px 0 0;color:var(--muted);font-size:12px}
-.kn-ft{display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px 10px;margin-top:8px}
-.kn-src{flex:1 1 auto;min-width:0}.kn-src summary{display:inline-flex;align-items:center;gap:4px;list-style:none;cursor:pointer;color:var(--muted);font-size:12.5px;font-weight:600;padding:3px 0}
-.kn-src summary::-webkit-details-marker{display:none}.kn-src summary::after{content:'›';font-size:15px;transition:transform .15s}.kn-src[open] summary::after{transform:rotate(90deg)}
-.kn-src ul{list-style:none;margin:6px 0 2px;padding:0}.kn-src li{display:flex;gap:8px;padding:5px 0;font-size:13px;line-height:1.35;border-top:1px solid rgba(255,255,255,.06)}
-.kn-ns{flex:none;min-width:22px;color:var(--acc2);font-size:11.5px;font-weight:700;padding-top:1px}.kn-sn{min-width:0}.kn-sn a{color:var(--ink);text-decoration:none}.kn-sn small{display:block;color:var(--muted);font-size:11.5px}
-.kn-cp{margin-left:auto;padding:3px 0;border:0;background:none;color:var(--muted);font:inherit;font-size:12.5px;cursor:pointer}
-.kn-in{flex:none;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:#000}.kn-chat.kb .kn-in{padding-bottom:8px}
-.kn-box{display:flex;align-items:flex-end;gap:6px;padding:4px 4px 4px 14px;border-radius:24px;border:1px solid var(--line2);background:#15171f}
-.kn-box textarea{flex:1;min-width:0;min-height:38px;max-height:140px;border:0;outline:0;background:none;color:var(--ink);font:inherit;font-size:16px;line-height:1.35;padding:9px 0;resize:none}
-.kn-go{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;border:0;background:linear-gradient(180deg,var(--acc2),var(--acc));color:#050912;cursor:pointer;padding:0}.kn-go:disabled{opacity:.4}
-/* 9 Dec 2026 (LS-NO-POPUPS-2, Emmanuel: "I actually don't want any pop-ups anymore ... No slide ups or pop-ups"): the Studio's last
-   bottom sheets are pages: the copy fallback (#fb), the Swipe file library (.vm-lib, video-machine.js) and the owner's members sheet
-   (.ml-admin, member.js). Full screen on the Studio's dark page, no dimmed backdrop, no rounded card, Back top left (.pg-back),
-   Escape steps back. One column of at most 560 px, like the Studio's other pages. */
-.fb,.vm-lib,.ml-admin{align-items:stretch!important;justify-content:center;background:#0a1224!important}
-.fb .in,.vm-libin,.ml-sheet{position:relative;width:100%!important;max-width:none!important;height:100%;max-height:none!important;box-sizing:border-box;margin:0;border:0!important;border-radius:0!important;box-shadow:none;background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;overflow-y:auto;overscroll-behavior:contain;padding:calc(env(safe-area-inset-top,0px) + 66px) max(16px,calc((100% - 560px) / 2)) calc(env(safe-area-inset-bottom,0px) + 22px)!important}
-.pg-back{position:fixed;z-index:3;left:calc(env(safe-area-inset-left,0px) + 14px);top:calc(env(safe-area-inset-top,0px) + 10px);width:46px;height:46px;display:grid;place-items:center;padding:0;border-radius:50%;border:1.5px solid rgba(255,255,255,.42);background:rgba(10,14,22,.55);color:#fff;font:400 30px/1 system-ui,-apple-system,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.pg-back:focus-visible{outline:2px solid var(--acc2,#8fe7ff);outline-offset:3px}
-.fb .in textarea{min-height:min(320px,50dvh)}
-.vm-libin .vm-ch .ib[data-vm="libx"],.ml-sheet .ml-hd [data-x]{display:none}
-</style>
+<!-- 10 Dec 2026 (owner message 13: one Studio screen): the Studio wears the Sleep page's and the Workout Lab's design (lowi-design.css,
+     the Studio's gold) on true black, unless the app is set to the night or light look. Its own rules: st.css. -->
+<script>(function(){try{var d=localStorage.getItem('lowi.theme.dark'),l=localStorage.getItem('lowi.theme');if(d!=='night'&&l!=='light'&&l!=='sunrise')document.documentElement.setAttribute('data-black','');}catch(e){document.documentElement.setAttribute('data-black','');}})();</script>
+<link rel="stylesheet" href="../lowi-design.css?v=20261209-223620">
+<link rel="stylesheet" href="st.css?v=1">
 </head>
 <body>
-<div class="wrap">
-  <div class="top">
-    <a class="ib" id="back" href="../" aria-label="Back">‹</a>
-    <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg><input id="q" type="search" autocomplete="off"></label>
-    <button class="ib" id="share" aria-label="Share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button>
-  </div>
-  <div class="tabs" role="tablist"><button role="tab" data-tab="swipe" aria-selected="true"></button><button role="tab" data-tab="agent" aria-selected="false"></button><button role="tab" data-tab="profile" aria-selected="false"></button><button role="tab" data-tab="knowledge" aria-selected="false"></button></div>
-  <p class="tabsub" id="tabsub" hidden></p>
-  <div class="row"><button class="pill" id="sortb"></button><button class="pill acc" id="editb" hidden></button><button class="pill" id="aib" hidden></button></div>
-  <main id="main"></main>
-</div>
-<section class="view" id="view" role="dialog" aria-modal="true"></section>
-<div class="dlg" id="dlg" role="dialog" aria-modal="true"></div>
+<main id="st" class="ld-shell" data-ld-door="studio">
+  <a class="st-back" id="back" href="../" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+  <div class="st-fadeband" aria-hidden="true"></div>
+  <header class="st-head"><h1 class="ld-head-title">Studio</h1></header>
+  <div class="st-main" id="stMain"></div>
+  <div class="st-dock" id="stDock"></div>
+</main>
+<section class="view" id="view" role="region" data-ld-door="studio"></section>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<div class="fb" id="fb" role="dialog" aria-modal="true"><div class="in"><button type="button" class="pg-back" id="fbb">‹</button><b id="fbh"></b><textarea id="fbt" readonly></textarea><button class="btn pri" id="fbx" style="justify-content:center"></button></div></div>
+<section class="fb st-page" id="fb" role="region" data-ld-door="studio"><header class="st-pg-h"><span class="st-pg-sp"></span><h1 class="ld-head-title st-pg-t" id="fbh"></h1><span class="st-pg-sp"></span></header><div class="st-pg-b"><textarea id="fbt" class="ld-field" readonly></textarea><button class="ld-btn ld-btn--primary ld-btn--block st-gap" id="fbx"></button></div></section>
 <script>
 (function () {
   'use strict';
@@ -656,7 +80,26 @@ body.kn-open #lowiHomeBack{display:none!important}
     confirmDel: ['Delete this for good?', 'Wirklich löschen?', '¿Eliminar definitivamente?']
   };
   var t = function (k) { var r = W[k]; return r ? r[L === 'de' ? 1 : L === 'es' ? 2 : 0] : k; };
-  var PLOPEN = false, TAB = (function () { try { var f = JSON.parse(localStorage.getItem('lowispike.bar.studio') || 'null'); return f && ['swipe', 'agent', 'profile', 'knowledge'].indexOf(f[0]) >= 0 ? f[0] : 'profile'; } catch (e) { return 'profile'; } })(), Q = ''   /* 25 Nov 2026: opens on the first tab of your order (bar-order.js); 9 Dec 2026 (one profile): with no order of your own it opens on Profile */, SORT = 'views', OWNER = false, EDIT = false, SEL = {}, PL = '', PLSEL = null, SB = null, DOC = {}, DATA = null, SW = [], AG = [], OPEN = null, TR = {}, PRIV = [], AGS = '', AGH = false   /* 3 Dec 2026: Agent file cards come from the server (agent_file_mine), not cards.json */;
+  /* 10 Dec 2026 (owner message 13): the Swipe file and video pages' new words */
+  var W10 = {
+    sortV: ['Most views', 'Meiste Aufrufe', 'Más vistas'], sortN: ['Newest', 'Neueste', 'Más nuevos'],
+    addViral: ['Add viral videos', 'Virale Videos hinzufügen', 'Añadir vídeos virales'], fillStudy: ['Fill and study', 'Ausfüllen und lernen', 'Rellenar y estudiar'],
+    pasteLinks: ['Paste up to 40 TikTok links', 'Bis zu 40 TikTok-Links einfügen', 'Pega hasta 40 enlaces de TikTok'],
+    learned: ['Structures learned: {k} of {n}', 'Strukturen gelernt: {k} von {n}', 'Estructuras aprendidas: {k} de {n}'], studyRest: ['Study the rest', 'Den Rest lernen', 'Estudiar el resto'],
+    structure: ['Structure', 'Aufbau', 'Estructura'], notStudied: ['Not studied yet', 'Noch nicht gelernt', 'Aún sin estudiar'],
+    learnFor: ['Learn from this for {account}', 'Für {account} davon lernen', 'Aprender de esto para {account}'],
+    playlistMk: ['Make a playlist {handle}', 'Playlist {handle} anlegen', 'Crear la lista {handle}'],
+    fillingK: ['Filling {k} of {n} · {who}', 'Fülle {k} von {n} · {who}', 'Rellenando {k} de {n} · {who}'], studying: ['Studying structure', 'Lerne den Aufbau', 'Estudiando la estructura'],
+    whyWorks: ['Why it works', 'Warum es funktioniert', 'Por qué funciona'], on: ['On', 'An', 'Sí'], off: ['Off', 'Aus', 'No'],
+    tapAgain: ['Tap again to delete', 'Nochmal tippen zum Löschen', 'Toca otra vez para borrar'], tapAgainS: ['Tap again', 'Nochmal tippen', 'Toca otra vez'],
+    addedN: ['{k} of {n} added', '{k} von {n} hinzugefügt', '{k} de {n} añadidos']
+  };
+  for (var w10 in W10) W[w10] = W10[w10];
+  function tf(k, o) { return t(k).replace(/\{(\w+)\}/g, function (m, n) { return o && o[n] != null ? o[n] : m; }); }
+  /* a second tap confirms (no pop-up asks) */
+  function sure(b, msg) { if (b && b.dataset.sure === '1') { b.dataset.sure = ''; return true; } if (b) { b.dataset.sure = '1'; b.textContent = msg || t('tapAgain'); setTimeout(function () { if (b.dataset.sure === '1') b.dataset.sure = ''; }, 6000); } return false; }
+  /* changed 10 Dec 2026 (owner message 13: one Studio screen): no tab bar. TAB says which page the lists below draw: the Swipe file or the Agent file */
+  var PLOPEN = false, TAB = 'swipe', Q = '', SORT = 'views', OWNER = false, EDIT = false, SEL = {}, PL = '', PLSEL = null, SB = null, DOC = {}, DATA = null, SW = [], AG = [], OPEN = null, TR = {}, PRIV = [], AGS = '', AGH = false   /* 3 Dec 2026: Agent file cards come from the server (agent_file_mine), not cards.json */;
 
   /* copy that reports success only when it worked */
   function copy(text) {
@@ -668,9 +111,7 @@ body.kn-open #lowiHomeBack{display:none!important}
      e.textContent = m; e.classList.add('on'); clearTimeout(toast.k); toast.k = setTimeout(function () { e.classList.remove('on'); }, 2200); }
   function fallback(text) { $('#fbh').textContent = t('copyFail'); var a = $('#fbt'); a.value = text; $('#fbx').textContent = t('done'); $('#fb').classList.add('on'); setTimeout(function () { a.focus(); a.select(); }, 50); }
   $('#fbx').onclick = function () { $('#fb').classList.remove('on'); };
-  /* 9 Dec 2026 (LS-NO-POPUPS-2): the copy fallback is a page; Back top left and Escape close it like Done */
-  $('#fbb').onclick = $('#fbx').onclick; $('#fbb').setAttribute('aria-label', t('back'));
-  D.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('#fb').classList.contains('on')) { e.preventDefault(); e.stopImmediatePropagation(); $('#fb').classList.remove('on'); } }, true);
+  /* 9 Dec 2026 (LS-NO-POPUPS-2): the copy fallback is a page; 10 Dec 2026: the round Back and Escape close it (studio/pages.js) */
 
   /* ---- items: built-in from cards.json, the owner's from studio_config ---- */
   function field(c, re) { for (var i = 0; i < c.fields.length; i++) if (re.test(c.fields[i].label)) return c.fields[i].text; return ''; }
@@ -723,25 +164,15 @@ body.kn-open #lowiHomeBack{display:none!important}
   var EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
   var IO = 'IntersectionObserver' in window ? new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { IO.unobserve(e.target); var x = SW.filter(function (s) { return s.id === e.target.dataset.id; })[0]; if (x) want(x); } }); }, {rootMargin: '300px'}) : null;
 
+  /* changed 10 Dec 2026 (owner message 13: one Studio screen): the Swipe file, a playlist and the Agent file are full pages
+     (studio/pages.js) with the round Back; render() draws the list of the page that is open. No tab bar, no pill row, no floating ＋. */
+  function listEl() { var P = window.StudioPages; if (!P || !P.get) return null; var pg = TAB === 'agent' ? P.get('agent') : PL ? P.get('pl') || P.get('swipe') : P.get('swipe'); return pg ? pg.querySelector('.st-list') : null; }
   function render() {
     if (TAB === 'agent' && AGS === 'locked' && !OWNER) TAB = 'swipe';   /* 10 Dec 2026: the Agent file is the owner's; nobody else is left on it */
-    var ts = $('#tabsub'); if (ts) { var tk = !EDIT && !Q && !PL && (TAB === 'swipe' || TAB === 'agent') ? TAB : ''; ts.hidden = !tk; ts.textContent = tk ? t(tk === 'swipe' ? 'subSwipe' : 'subAgent') : ''; }   /* 10 Dec 2026: what this tab is for */
-    /* 30 Nov 2026: on Profile the page looks like an Instagram / TikTok profile: no search bar, no pills, no floating ＋ (☰ holds AI use) */
-    D.body.classList.toggle('on-prof', TAB === 'profile'); var fb0 = $('#fab'); if (fb0 && TAB === 'profile') fb0.hidden = true;
-    if (TAB === 'profile') { D.querySelectorAll('.tabs button').forEach(function (b) { b.textContent = t(b.dataset.tab); b.setAttribute('aria-selected', b.dataset.tab === TAB ? 'true' : 'false'); });
-      $('#q').placeholder = t('search'); $('#sortb').hidden = true; $('#editb').hidden = true; var sb0 = $('#selbar'); if (sb0) sb0.hidden = true; D.body.style.paddingBottom = '';
-      return window.StudioAcc ? StudioAcc.render($('#main')) : null; }
-    /* 5 Dec 2026: Knowledge (knowledge.js): every transcript and PDF, and "Talk to Misty about content" */
-    if (TAB === 'knowledge') { D.querySelectorAll('.tabs button').forEach(function (b) { b.textContent = t(b.dataset.tab); b.setAttribute('aria-selected', b.dataset.tab === TAB ? 'true' : 'false'); });
-      $('#q').placeholder = t('search'); $('#sortb').hidden = true; $('#editb').hidden = true; var fb1 = $('#fab'); if (fb1) fb1.hidden = true; var sb1 = $('#selbar'); if (sb1) sb1.hidden = true; D.body.style.paddingBottom = '';
-      return window.StudioKnowledge ? StudioKnowledge.render($('#main')) : null; }
-    $('#editb').hidden = !OWNER;
-    D.querySelectorAll('.tabs button').forEach(function (b) { b.textContent = t(b.dataset.tab); b.setAttribute('aria-selected', b.dataset.tab === TAB ? 'true' : 'false'); });
-    $('#q').placeholder = t('search'); $('#sortb').hidden = TAB !== 'swipe'; $('#sortb').textContent = SORT === 'views' ? t('most') : t('newest');
-    var nSel = Object.keys(SEL).length, bar = $('#selbar');
+    var M = listEl(), nSel = Object.keys(SEL).length, bar = $('#selbar');
     if (!bar) { bar = D.createElement('div'); bar.id = 'selbar'; D.body.appendChild(bar); }
-    D.body.style.paddingBottom = EDIT ? '96px' : ''; bar.hidden = !EDIT; bar.innerHTML = '<button data-sel="all">' + esc(t('selAll')) + '</button>' + (EDIT && TAB === 'swipe' && lists().length ? '<button class="plb" data-sel="pl"' + (nSel ? '' : ' disabled') + '>📁 ' + esc(t('plAdd')) + '</button>' : '') + '<button class="delb" data-sel="del"' + (nSel ? '' : ' disabled') + '>🗑 ' + esc(t('del')) + (nSel ? ' (' + nSel + ')' : '') + '</button>';
-    $('#editb').textContent = EDIT ? t('done') : t('edit'); $('#editb').setAttribute('aria-pressed', EDIT ? 'true' : 'false');
+    bar.hidden = !EDIT || !M; bar.innerHTML = '<button data-sel="all">' + esc(t('selAll')) + '</button>' + (EDIT && TAB === 'swipe' && lists().length ? '<button class="plb" data-sel="pl"' + (nSel ? '' : ' disabled') + '>📁 ' + esc(t('plAdd')) + '</button>' : '') + '<button class="delb" data-sel="del"' + (nSel ? '' : ' disabled') + '>🗑 ' + esc(t('del')) + (nSel ? ' (' + nSel + ')' : '') + '</button>';
+    if (!M) return; paintTop();
     var list = visible(TAB === 'swipe' ? SW : AG), h = '';
     if (TAB === 'swipe') {
       /* 23 Nov 2026 (Emmanuel: "organize the videos ... almost like a playlist ... one row ... if I swipe right, I see all the videos in
@@ -752,13 +183,12 @@ body.kn-open #lowiHomeBack{display:none!important}
       if (PL && !pls.some(function (q) { return q.id === PL; })) PL = '';
       if (PL) {
         var pl = pls.filter(function (q) { return q.id === PL; })[0], pli = cur();
-        $('#main').innerHTML = '<div class="pl-top"><button class="ib" data-pl-back aria-label="' + esc(t('back')) + '">‹</button><b>' + esc(pl.name) + '</b><span>' + pli.length + '</span></div>' +
-          (pli.length ? '<div class="grid">' + pli.map(tileHTML).join('') + '</div>' : '<div class="empty">' + esc(t('plEmpty')) + '</div>');
+        M.innerHTML = (pli.length ? '<div class="grid">' + pli.map(tileHTML).join('') + '</div>' : '<div class="empty">' + esc(t('plEmpty')) + '</div>');
       } else if (pls.length && !EDIT && !Q) {
         var inAny = {}; pls.forEach(function (q) { (q.items || []).forEach(function (id) { inAny[id] = 1; }); });
         var ov = LVL() === 'over', top3 = function (xs) { return ov ? xs.filter(function (x) { return thumbOf(x); }).concat(xs.filter(function (x) { return !thumbOf(x); })).slice(0, 3) : xs; };   /* 3 Dec 2026: non-members see each playlist's top 3 */
         var sec = function (id, name, xs) { return xs.length ? '<section class="pl"><button class="pl-h" ' + (id || ov ? 'data-pl="' + esc(id || '-') + '"' : 'disabled') + '><b>' + esc(name) + '</b><span>' + xs.length + (id || ov ? ' ›' : '') + '</span></button><div class="pl-row">' + top3(xs).map(tileHTML).join('') + '</div></section>' : ''; };
-        $('#main').innerHTML = pls.map(function (q) { return sec(q.id, q.name, plItems(q)); }).join('') + sec('', t('plMore'), list.filter(function (x) { return !inAny[x.id]; }));
+        M.innerHTML = pls.map(function (q) { return sec(q.id, q.name, plItems(q)); }).join('') + sec('', t('plMore'), list.filter(function (x) { return !inAny[x.id]; }));
       } else {
       /* 23 Nov 2026 (Emmanuel: "in edit, I can see all the playlist names and they're just scattered around ... not organized or tucked
          in"): the playlists sit folded in one row; open it for a tidy list (name, count, ›) and "+ New playlist" at the end */
@@ -773,24 +203,102 @@ body.kn-open #lowiHomeBack{display:none!important}
         var loose = list.filter(function (x) { return !inA[x.id]; }).sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
         var blk = function (head, xs, add) { return '<section class="ed-sec">' + head + '<div class="grid">' + (add ? '<button class="tile add" data-add="swipe"><span>+</span>' + esc(t('addVideo')) + '</button>' : '') + xs.map(tileHTML).join('') + '</div></section>'; };
         h = h.slice(0, h.indexOf('<button class="tile add"'));
-        $('#main').innerHTML = h + blk('<div class="ed-h ed-new"><b>' + esc(t('plNone')) + '</b><span>' + loose.length + '</span><small>' + esc(t('plNoneSub')) + '</small></div>', loose, true) +
+        M.innerHTML = h + blk('<div class="ed-h ed-new"><b>' + esc(t('plNone')) + '</b><span>' + loose.length + '</span><small>' + esc(t('plNoneSub')) + '</small></div>', loose, true) +
           pls.map(function (q) { return blk('<button class="ed-h" data-pl-edit="' + esc(q.id) + '"><b>' + esc(q.name) + '</b><span>' + (q.items || []).length + ' ✎</span></button>', plItems(q), false); }).join('');
-        if (IO) D.querySelectorAll('.tile[data-id]').forEach(function (e) { IO.observe(e); });
+        if (IO) M.querySelectorAll('.tile[data-id]').forEach(function (e) { IO.observe(e); });
         return;
       }
-      $('#main').innerHTML = list.length || EDIT ? (EDIT ? h.replace('<button class="tile add"', '<div class="grid"><button class="tile add"') + '</div>' : '<div class="grid">' + h + '</div>') : '<div class="empty">' + esc(Q ? t('none') : t('empty')) + '</div>';
+      M.innerHTML = list.length || EDIT ? (EDIT ? h.replace('<button class="tile add"', '<div class="grid"><button class="tile add"') + '</div>' : '<div class="grid">' + h + '</div>') : '<div class="empty">' + esc(Q ? t('none') : t('empty')) + '</div>';
       }
-      if (IO) D.querySelectorAll('.tile[data-id]').forEach(function (e) { IO.observe(e); });
-      /* 23 Nov 2026 (Emmanuel: "make it easier for me to add a new video without having to click on edit and then add a video"): the owner
-         always has a + in the corner on Swipe file and Agent file (inside a playlist the new video goes into it) */
-      var fab = $('#fab'); if (!fab) { fab = D.createElement('button'); fab.id = 'fab'; fab.className = 'fab'; fab.textContent = '+'; D.body.appendChild(fab); }
-      fab.hidden = !OWNER || EDIT || (TAB !== 'swipe' && TAB !== 'agent'); fab.dataset.add = TAB === 'agent' ? 'agent' : 'swipe'; fab.setAttribute('aria-label', t(TAB === 'agent' ? 'addPrompt' : 'addVideo'));
+      if (IO) M.querySelectorAll('.tile[data-id]').forEach(function (e) { IO.observe(e); });
     } else {
       /* 22 Nov 2026 (Emmanuel: "organized just like the other page ... a text on screen ... to make it easier to understand what they're
          clicking on"): agent prompts are a 3-column grid of covers like the Swipe file; the prompt's title is the text on screen. */
       h = (EDIT ? '<button class="tile add" data-add="agent"><span>+</span>' + esc(t('addPrompt')) + '</button>' : '') + list.map(function (x) { return '<button class="tile ag' + (x.hide ? ' hid' : '') + (SEL[x.id] ? ' sel' : '') + '" data-id="' + esc(x.id) + '" aria-label="' + esc(x.title) + '"><div class="cv nf" style="background-image:linear-gradient(160deg,hsl(' + hue(x.id) + ' 46% 24%),hsl(' + ((hue(x.id) + 40) % 360) + ' 50% 12%))"><q>' + esc(x.title) + '</q></div>' + xbox(x) + '<span class="vw">' + ROBOT + esc(t('prompt')) + '</span></button>'; }).join('');
-      $('#main').innerHTML = (OWNER && !EDIT ? '<div class="btns lkbar"><button class="btn" id="linksb">' + esc(t('links')) + '</button></div>' : '') + (list.length || EDIT ? '<div class="grid">' + h + '</div>' : '<div class="empty">' + esc(Q ? t('none') : AGS === 'locked' ? t('agLocked') : AGS ? t('empty') : t('agLoading')) + '</div>');
+      M.innerHTML = (OWNER && !EDIT ? '<div class="ld-list"><button type="button" class="ld-row st-row" id="linksb"><span class="ld-row-tx"><b>' + esc(t('links')) + '</b></span>›</button></div>' : '') + (list.length || EDIT ? '<div class="grid">' + h + '</div>' : '<div class="empty">' + esc(Q ? t('none') : AGS === 'locked' ? t('agLocked') : AGS ? t('empty') : t('agLoading')) + '</div>');
     }
+  }
+
+  function edChip() { return OWNER ? '<button type="button" class="ld-chip' + (EDIT ? ' is-on' : '') + '" data-sw="edit" aria-pressed="' + EDIT + '">' + esc(EDIT ? t('done') : t('edit')) + '</button>' : ''; }
+  function swClosed() { EDIT = false; SEL = {}; PL = ''; Q = ''; var bar = $('#selbar'); if (bar) bar.hidden = true; }
+  function openSwipe() {
+    TAB = 'swipe'; PL = ''; if (!window.StudioPages) return;
+    StudioPages.push('swipe', {title: t('swipe'), end: edChip(), cls: 'st-swpg', html: '<div class="st-sw"><div class="st-sw-top"></div><div class="st-prog" hidden></div><div class="st-list"></div></div>', onClose: swClosed});
+    render(); loadBps();
+  }
+  function openPl(id) { var q = lists().filter(function (z) { return z.id === id; })[0]; if (!q && id !== '-') return; PL = id;
+    StudioPages.push('pl', {title: q ? q.name : t('plMore'), html: '<div class="st-sw"><div class="st-list"></div></div>', onClose: function () { PL = ''; render(); }}); render(); }
+  function openAgent() {
+    TAB = 'agent'; PL = ''; if (!window.StudioPages) return;
+    StudioPages.push('agent', {title: t('agent'), end: edChip(), html: '<div class="st-sw"><div class="st-sw-top"></div><div class="st-list"></div></div>', onClose: function () { swClosed(); TAB = 'swipe'; }});
+    render();
+  }
+  /* the search, Most views | Newest, and for the owner: Add viral videos and Structures learned · Study the rest */
+  function paintTop() {
+    var P = window.StudioPages, pg = P && P.get(TAB === 'agent' ? 'agent' : 'swipe'), top = pg && pg.querySelector('.st-sw-top'); if (!top) return;
+    var ch = pg.querySelector('.st-pg-h .st-pg-sp:last-child'); if (ch) ch.innerHTML = edChip();
+    var k = TAB === 'swipe' ? SW.filter(function (x) { return BPS[x.id]; }).length : 0;
+    var key = [TAB, SORT, OWNER, EDIT, k, SW.length, STUDY ? 1 : 0].join('|'); if (top.__k === key) return; top.__k = key;
+    var q = $('#q'), had = q && D.activeElement === q;
+    top.innerHTML = '<input id="q" class="ld-field" type="search" autocomplete="off" placeholder="' + esc(t('search')) + '" value="' + esc(Q) + '">' +
+      (TAB === 'swipe' ? '<div class="ld-seg" role="tablist">' + [['views', 'sortV'], ['new', 'sortN']].map(function (x) { var on = SORT === x[0]; return '<button type="button" role="tab" data-sort="' + x[0] + '" aria-selected="' + on + '" class="' + (on ? 'is-on' : '') + '">' + esc(t(x[1])) + '</button>'; }).join('') + '</div>' : '') +
+      (TAB === 'swipe' && OWNER && FULL && !EDIT ? '<button type="button" class="ld-btn ld-btn--primary ld-btn--block" data-sw="addv">' + esc(t('addViral')) + '</button>' +
+        '<div class="ld-list"><button type="button" class="ld-row st-row" data-sw="study"' + (STUDY ? ' disabled' : '') + '><span class="ld-row-tx"><b>' + esc(tf('learned', {k: k, n: SW.length})) + '</b>' + (k < SW.length ? '<small>' + esc(t('studyRest')) + '</small>' : '') + '</span><span class="ld-chev" aria-hidden="true">›</span></button></div>' : '');
+    if (had) { var q2 = $('#q'); try { q2.focus(); q2.setSelectionRange(q2.value.length, q2.value.length); } catch (e) {} }
+  }
+  /* structures the Writer already learned (cached on the server; members read them, only the owner's "Study the rest" makes new ones) */
+  function exOf(x) { var C = window.StudioLiveCore; return C ? C.exOf(x) : {id: x.id}; }
+  function keepBps() { try { localStorage.setItem('lowi.studio.bps.v1', JSON.stringify(BPS)); } catch (e) {} }
+  var BPT = 0;
+  function loadBps() {
+    if (!FULL || Date.now() - BPT < 60000 || !(OWNER || (window.StudioMember && StudioMember.ok && StudioMember.ok()))) return; BPT = Date.now();
+    var ids = SW.filter(function (x) { return !BPS[x.id]; }).slice(0, 40); if (!ids.length) return;
+    ai1({action: 'study', pool: ids.map(exOf)}).then(function (j) { var b = j && j.bps || {}; for (var id in b) BPS[id] = b[id]; keepBps(); render(); if (OPEN && BPS[OPEN.id]) open(OPEN.id, true); }, function () {});
+  }
+  var STUDY = null;
+  function progress(lines) { var P = window.StudioPages, pg = P && P.get(STUDY && STUDY.page || 'swipe'), el = pg && pg.querySelector('.st-prog'); if (!el) return; el.hidden = !lines;
+    el.className = 'st-prog ld-card ld-card--flat st-live'; el.innerHTML = lines ? '<div class="st-lv-h"><i class="st-lv-i is-run" aria-hidden="true"><span class="st-spin"></span></i><b class="st-lv-t">' + esc(lines[0]) + '</b></div>' + (lines[1] ? '<div class="st-lv-b"><p class="st-k">' + esc(lines[1]) + '</p></div>' : '') : ''; }
+  function studyRest() {
+    if (STUDY || !OWNER) return; var todo = SW.filter(function (x) { return !BPS[x.id]; }); if (!todo.length) return; STUDY = {page: 'swipe'}; paintTop();
+    var n = todo.length, done0 = 0;
+    (function next() {
+      var batch = todo.splice(0, 40); if (!batch.length) { STUDY = null; progress(null); render(); return; }
+      progress([t('studying'), tf('learned', {k: SW.length - n + done0, n: SW.length})]);
+      ai({action: 'study', pool: batch.map(exOf), compute: true}).then(function (j) { var b = j && j.bps || {}; for (var id in b) BPS[id] = b[id]; done0 += batch.length; keepBps(); next(); },
+        function () { STUDY = null; progress(null); toast(t('fillFail')); render(); });
+    })();
+  }
+  /* Add viral videos: one field, every TikTok / Instagram link in it (up to 40): fill, words, save, study */
+  function addViralPage() {
+    StudioPages.push('addv', {title: t('addViral'), html: '<label class="ld-label" for="avIn">' + esc(t('pasteLinks')) + '</label><textarea id="avIn" class="ld-field st-area" rows="6" autocapitalize="off" spellcheck="false" placeholder="https://www.tiktok.com/@…"></textarea>' +
+      '<button type="button" class="ld-btn ld-btn--primary ld-btn--block st-gap" data-sw="fill">' + esc(t('fillStudy')) + '</button><div class="st-prog" hidden></div><div class="st-avout"></div>'});
+  }
+  function fillStudy(b) {
+    var raw = ($('#avIn') || {}).value || '', links = (raw.match(/https:\/\/[^\s"'<>]+/g) || []).map(function (u) { return u.replace(/[),.]+$/, ''); }).filter(linkOk).filter(function (u, i, a) { return a.indexOf(u) === i; }).slice(0, 40);
+    if (!links.length) return toast(t('badLink')); if (STUDY) return; STUDY = {page: 'addv'}; b.disabled = true;
+    var added = [], i = 0;
+    links.reduce(function (pr, u) { return pr.then(function () { i++; progress([tf('fillingK', {k: i, n: links.length, who: '@' + (handleOf(u) || '…')}), u]);
+      if (dupOf({link: u, creator: ''}).length) return;
+      return ai({action: 'fill', link: u, lang: L}).then(function (j) { return osOf(u).then(function (os) {
+        var m = j.meta || {}, o = {id: 'V' + Date.now().toString(36).toUpperCase() + i, ts: Date.now(), link: u, creator: [m.author, m.handle].filter(Boolean).join(' '), views: +j.views || 0, transcript: j.transcript || '', hook: j.hook || '', onscreen: os, strategy: j.strategy || [], why: j.why || '', thumb: m.thumb || ''};
+        DOC.swipe = (DOC.swipe || []).concat([o]); added.push(o); }); }).catch(function () {}); }); }, Promise.resolve())
+      .then(function () { return added.length ? save() : null; })
+      .then(function () { rebuild(); if (!added.length) return; progress([t('studying')]); return ai({action: 'study', pool: added.map(exOf), compute: true}).then(function (j) { var bb = j && j.bps || {}; for (var id in bb) BPS[id] = bb[id]; keepBps(); }, function () {}); })
+      .then(function () {
+        STUDY = null; progress(null); b.disabled = false; render();
+        var by = {}; added.forEach(function (o) { var h = handleOf(o.creator) || handleOf(o.link); if (h) (by[h] = by[h] || []).push(o.id); });
+        var out = $('.st-avout'); if (out) out.innerHTML = '<p class="ld-note">' + esc(tf('addedN', {k: added.length, n: links.length})) + '</p>' + Object.keys(by).filter(function (h) { return by[h].length >= 3 && !lists().some(function (q) { return q.name.toLowerCase() === '@' + h; }); }).map(function (h) {
+          return '<button type="button" class="ld-btn ld-btn--glass ld-btn--block st-gap" data-sw="mkpl" data-h="' + esc(h) + '">' + esc(tf('playlistMk', {handle: '@' + h})) + '</button>'; }).join('');
+        var ta = $('#avIn'); if (ta) ta.value = ''; ADDED = by;
+      }, function () { STUDY = null; progress(null); b.disabled = false; });
+  }
+  var ADDED = {};
+  function swAct(k, b) {
+    if (k === 'edit') { EDIT = !EDIT; SEL = {}; return render(); }
+    if (k === 'addv') return addViralPage();
+    if (k === 'study') return studyRest();
+    if (k === 'fill') return fillStudy(b);
+    if (k === 'mkpl') { var h = b.dataset.h, ids = ADDED[h] || []; if (!ids.length) return; DOC.lists = lists().concat([{id: 'L' + Date.now().toString(36), name: '@' + h, items: ids}]); b.disabled = true; return save().then(function () { b.remove(); render(); }, function () { b.disabled = false; }); }
   }
 
   /* ---- the open item: Transcript, Translate, Copy for agent, strategy, Previous / Next ---- */
@@ -814,21 +322,32 @@ body.kn-open #lowiHomeBack{display:none!important}
       var v = fmtViews(x.views), strat = tr && tr.strategy ? tr.strategy : x.strategy || [], why = tr && tr.why != null ? tr.why : x.why;
       body = '<' + (x.link ? 'a href="' + esc(x.link) + '" target="_blank" rel="noopener noreferrer"' : 'div') + ' class="vid" aria-label="' + esc(t('original')) + '">' + cover(x) + (x.link && thumbOf(x) ? '<span class="play" aria-hidden="true">▶</span>' : '') + '</' + (x.link ? 'a' : 'div') + '>' +
         '<div class="who"><b>' + esc(x.creator) + '</b>' + (v ? '<small>' + esc(v) + ' ' + esc(t('views')) + '</small>' : x.followers ? '<small>' + esc(fmtViews(x.followers)) + ' ' + esc(t('followers')) + '</small>' : '') + (x.bio ? '<p class="bio">' + esc(x.bio) + '</p>' : '') + '</div>' +
-        '<div class="acts"><button class="btn" data-a="tr" aria-pressed="false">' + ICO.tr + esc(t('transcript')) + '</button><button class="btn" data-a="lang">' + ICO.lang + esc(t('translate')) + '</button><button class="btn pri" data-a="copy">' + ICO.cp + esc(t('copyAgent')) + '</button>' + (window.StudioAcc ? StudioAcc.addBtn(x) : '') + (OWNER && !EDIT ? '<button class="btn" data-a="edit">✎ ' + esc(t('edit')) + '</button>' : '') + '</div>'   /* 24 Nov 2026 (Emmanuel): Edit right on the video (playlists included), no need to turn on Edit first */ +
-        '<div class="box" id="trbox" hidden>' + esc((tr && tr.transcript) || x.transcript || t('noTranscript')) + '</div>' +
-        (strat.length ? '<h3>' + esc(t('strategy')) + '</h3><ol class="steps">' + strat.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol>' : '') + (why ? '<p class="why"><b>' + esc(t('why')) + ':</b> ' + esc(why) + '</p>' : '');
+        rowsHTML(x, tr, strat, why);
     } else {
       body = '<div class="who"><b>' + esc((tr && tr.title) || x.title) + '</b></div><div class="acts"><button class="btn pri" data-a="copy">' + ICO.cp + esc(t('copy')) + '</button><button class="btn" data-a="lang">' + ICO.lang + esc(t('translate')) + '</button></div><div class="box">' + esc((tr && tr.text) || x.text) + '</div>';
     }
-    if (EDIT) body += '<div class="owner"><button class="btn" data-a="edit">' + esc(t('edit')) + '</button><button class="btn" data-a="hide">' + esc(x.hide ? t('show') : t('hide')) + '</button>' + '<button class="btn" data-a="del">' + esc(t('del')) + '</button>' + '</div>';
+    if (OWNER && (FULL || TAB === 'agent')) body += '<div class="ld-fine owner"><button class="ld-btn ld-btn--glass" data-a="edit">' + esc(t('edit')) + '</button><button class="ld-btn ld-btn--glass" data-a="del">' + esc(t('del')) + '</button></div>';
     var V = $('#view');
-    V.innerHTML = '<div class="vtop"><button class="ib" data-a="close" aria-label="Back">‹</button><span class="cnt">' + (i + 1) + ' / ' + list.length + '</span><button class="ib" data-a="share" aria-label="Share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button></div>' +
-      '<div class="vbody">' + body + '</div><div class="vnav"><button class="btn" data-a="prev"' + (i ? '' : ' disabled') + '>' + esc(t('prev')) + '</button><button class="btn" data-a="next"' + (i < list.length - 1 ? '' : ' disabled') + '>' + esc(t('next')) + '</button></div>';
+    V.innerHTML = '<div class="vtop"><span class="st-pg-sp" aria-hidden="true"></span><span class="cnt">' + (i + 1) + ' / ' + list.length + '</span><button class="ib" data-a="share" aria-label="Share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button></div>' +
+      '<div class="vbody">' + body + '</div><div class="vnav"><button class="ld-btn ld-btn--glass" data-a="prev"' + (i ? '' : ' disabled') + '>' + esc(t('prev')) + '</button><button class="ld-btn ld-btn--glass" data-a="next"' + (i < list.length - 1 ? '' : ' disabled') + '>' + esc(t('next')) + '</button></div>';
     V.classList.add('on'); D.body.style.overflow = 'hidden'; V.querySelector('.vbody').scrollTop = 0;
-    if (!keep) { try { history.pushState({s: 1}, '', '#' + x.id); } catch (e) {} } else { try { history.replaceState({s: 1}, '', '#' + x.id); } catch (e) {} }
     if (TAB !== 'agent') want(x);
   }
-  function close(fromPop) { OPEN = null; $('#view').classList.remove('on'); D.body.style.overflow = ''; if (!fromPop && location.hash) { try { history.back(); } catch (e) {} } }
+  function close() { OPEN = null; $('#view').classList.remove('on'); D.body.style.overflow = ''; if (location.hash) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} } }
+  /* 10 Dec 2026: the video page's rows (Structure from the Writer's study, Transcript, Why it works, Copy for agent, Translate) and
+     "Learn from this for {account}" (the account's Inspo pin: the planner puts it first) */
+  var BPS = {}; try { BPS = JSON.parse(localStorage.getItem('lowi.studio.bps.v1') || '{}') || {}; } catch (e) {}
+  function vrow(a, title, sub, extra) { return '<button type="button" class="ld-row st-row" data-a="' + a + '"' + (extra || '') + '><span class="ld-row-tx"><b>' + esc(title) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span><span class="ld-chev" aria-hidden="true">›</span></button>'; }
+  function bpText(bp) { var C = window.StudioLiveCore; if (!bp || !C) return ''; return C.patternText(bp.pattern, L) + ((bp.beats || []).length ? ' · ' + bp.beats.map(function (b) { return C.beatText(b && b.role || b, L); }).join(' → ') : ''); }
+  function rowsHTML(x, tr, strat, why) {
+    var bp = BPS[x.id], acc = window.StudioAcc && StudioAcc.cur(), pin = !!(acc && (acc.inspo || []).indexOf(x.id) >= 0), who = acc ? acc.handle || acc.name || '' : '';
+    return '<div class="ld-list st-vrows">' + vrow('struct', t('structure'), bp ? bpText(bp) : t('notStudied'), ' aria-expanded="false"') +
+      '<div class="box st-vbox" id="stbox" hidden>' + (bp ? (bp.beats || []).map(function (b) { return '<p><b>' + esc(window.StudioLiveCore ? StudioLiveCore.beatText(b.role, L) : b.role) + '</b> ' + esc(b.text || '') + '</p>'; }).join('') + (bp.point ? '<p>' + esc(bp.point) + '</p>' : '') : esc(t('notStudied'))) + '</div>' +
+      vrow('tr', t('transcript'), '', ' aria-pressed="false"') + '<div class="box" id="trbox" hidden>' + esc((tr && tr.transcript) || x.transcript || t('noTranscript')) + '</div>' +
+      vrow('whyr', t('whyWorks'), '', ' aria-expanded="false"') + '<div class="box st-vbox" id="whybox" hidden>' + (strat.length ? '<ol class="steps">' + strat.map(function (q) { return '<li>' + esc(q) + '</li>'; }).join('') + '</ol>' : '') + (why ? '<p class="why">' + esc(why) + '</p>' : '') + '</div>' +
+      vrow('copy', t('copyAgent'), '') + vrow('lang', t('translate'), '') +
+      (acc ? '<div class="ld-row st-learn"><span class="ld-row-tx"><b>' + esc(tf('learnFor', {account: who})) + '</b></span><button type="button" class="ld-chip' + (pin ? ' is-on' : '') + '" data-a="learn" aria-pressed="' + pin + '">' + esc(t(pin ? 'on' : 'off')) + '</button></div>' : '') + '</div>';
+  }
   function step(d) { var list = cur(), i = -1; for (var k = 0; k < list.length; k++) if (OPEN && list[k].id === OPEN.id) i = k; var n = list[i + d]; if (n) open(n.id, true); }
   function agentText(x) {
     var tr = TR[x.id] || {};
@@ -895,7 +414,7 @@ body.kn-open #lowiHomeBack{display:none!important}
   function checkOwner() {
     var has = false; try { has = !!localStorage.getItem('lowi.auth'); } catch (e) {} if (!has) { AGS = 'locked'; ownerTab(false); return render(); }
     loadScript('../vendor/supabase-2.117.3.js').then(function () { SB = window.supabase.createClient(SBURL, PUBKEY, {auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'lowi.auth', storage: window.localStorage}}); window.__studioSB = SB; if (window.StudioAcc) StudioAcc.cloud(SB); return SB.rpc('is_app_owner'); })
-      .then(function (r) { OWNER = !!(r && r.data === true); ownerTab(OWNER); $('#editb').hidden = !OWNER; var ab = $('#aib'); if (ab && window.StudioAiUse) { ab.hidden = !OWNER; ab.textContent = StudioAiUse.label(); ab.onclick = StudioAiUse.open; }   /* 23 Nov 2026: ai-use.js */ if (OWNER) { render(); newShareKey(); }   /* 23 Nov 2026: shows the owner's + button */ return loadPriv(); }).catch(function () { AGS = 'locked'; render(); });
+      .then(function (r) { OWNER = !!(r && r.data === true); ownerTab(OWNER); if (window.StudioHome) StudioHome.repaint('owner');   /* 10 Dec 2026: Agent file, Members and AI use are rows on the main screen */ if (OWNER) { render(); newShareKey(); } return loadPriv(); }).catch(function () { AGS = 'locked'; render(); });
   }
   /* ---- 3 Dec 2026: the private Agent file and the clients' links (supabase/proposals/agent_client_links_20261203.sql) ---- */
   function loadPriv() { if (!SB) { AGS = 'locked'; return Promise.resolve(render()); }
@@ -915,8 +434,9 @@ body.kn-open #lowiHomeBack{display:none!important}
     if (x.builtin) { DOC.items = DOC.items || {}; DOC.items[x.id] = {gone: true}; }
     else { DOC.swipe = (DOC.swipe || []).filter(function (s) { return s.id !== x.id; }); DOC.agent = (DOC.agent || []).filter(function (s) { return s.id !== x.id; }); if (DOC.items) delete DOC.items[x.id]; } }
   function save() { if (!SB || !OWNER || !FULL) return Promise.reject(new Error('owner'));   /* never write the preview over the full Swipe file */ DOC.v = 2; return SB.rpc('studio_save', {doc: DOC}).then(function (r) { if (r && r.error) throw r.error; toast(t('saved')); }).catch(function (e) { toast(t('notSaved')); throw e; }); }
-  function dlg(html) { var d = $('#dlg'); d.innerHTML = '<div class="in">' + html + '</div>'; d.classList.add('on'); }
-  function dlgClose() { $('#dlg').classList.remove('on'); }
+  /* 10 Dec 2026: the forms (Edit video, Add prompt, Client links, playlists) are full pages with the round Back (studio/pages.js) */
+  function dlg(html) { if (window.StudioPages) return StudioPages.dlg(html); }
+  function dlgClose() { if (window.StudioPages) StudioPages.dlgClose(); }
   function swipeDlg(x) {
     x = x || {}; var s = (x.strategy || []).join('\n');
     dlg('<h2>' + esc(x.id ? t('edit') : t('addVideo')) + '</h2><label for="f_link">' + esc(t('link')) + '</label><textarea id="f_link" inputmode="url" autocapitalize="off" rows="2" style="min-height:54px">' + esc(x.link || '') + '</textarea>' +
@@ -963,7 +483,7 @@ body.kn-open #lowiHomeBack{display:none!important}
         $('#lkout').innerHTML = '<div class="lknew"><b>' + esc(nm2) + '</b><p class="note">' + esc(t('lkOnce')) + '</p><textarea id="f_lu" readonly>' + esc(lkUrl(r.data)) + '</textarea><div class="btns"><button class="btn pri" data-d="lkCopy">' + esc(t('copy')) + '</button></div></div>'; var n0 = $('#f_ln'); if (n0) n0.value = ''; return lkLoad(); })
         .catch(function () { toast(t('notSaved')); }).then(function () { b.disabled = false; }); }
     if (k === 'lkCopy') { var uu = v('f_lu'); return copy(uu).then(function (ok) { if (ok) toast(t('copied')); else fallback(uu); }); }
-    if (k === 'lkAdd' || k === 'lkOff') { if (k === 'lkOff' && !confirm(t('lkRevokeQ'))) return;
+    if (k === 'lkAdd' || k === 'lkOff') { if (k === 'lkOff' && !sure(b, t('lkRevokeQ'))) return;
       return SB.rpc('agent_link_update', k === 'lkOff' ? {p_id: b.dataset.id, p_revoke: true} : {p_id: b.dataset.id, p_add_days: 30}).then(function (r) { if (r.error) throw r.error; toast(t('saved')); return lkLoad(); }).catch(function () { toast(t('notSaved')); }); }
     if (k === 'fill') {
       /* 30 Nov 2026 (Emmanuel: "imagine posting in 20 links and it's able to fill it out and sort it all out and create a digital profile
@@ -995,7 +515,7 @@ body.kn-open #lowiHomeBack{display:none!important}
       var id = b.dataset.id, isB = id && !(DOC.swipe || []).some(function (s) { return s.id === id; });
       /* 23 Nov 2026 (Emmanuel: "make sure you're able to check ... if I'm not sending you the same profile again"): a new item whose
          link or @handle is already in the Swipe file asks first, naming what is there */
-      if (!id) { var same = dupOf(o); if (same.length && !confirm(t('dupQ').replace('{x}', same.slice(0, 3).map(function (q) { return q.creator; }).join(', ')))) return; }
+      if (!id) { var same = dupOf(o); if (same.length && !sure(b, t('dupQ').replace('{x}', same.slice(0, 3).map(function (q) { return q.creator; }).join(', ')))) return; }
       if (lists().length) plApply(id || (o.id = 'V' + Date.now().toString(36).toUpperCase()));
       if (isB) { var ov = over(id); for (var f in o) ov[f] = o[f]; } else if (id) { DOC.swipe = DOC.swipe.map(function (s) { if (s.id !== id) return s; for (var f2 in o) s[f2] = o[f2]; return s; }); } else { o.id = o.id || 'V' + Date.now().toString(36).toUpperCase(); o.ts = Date.now(); DOC.swipe = (DOC.swipe || []).concat([o]); }
       return save().then(function () { dlgClose(); rebuild(); render(); if (OPEN) open(id || o.id, true); }, function () {});
@@ -1007,7 +527,7 @@ body.kn-open #lowiHomeBack{display:none!important}
     if (k === 'plsave') { var nm = v('f_pl'); if (!nm) return toast(t('plName')); var ids = Object.keys(PLSEL), L0 = lists().slice(), qid = b.dataset.id;
       if (qid) L0 = L0.map(function (z) { return z.id === qid ? {id: z.id, name: nm, items: ids} : z; }); else L0.push({id: 'L' + Date.now().toString(36), name: nm, items: ids});
       DOC.lists = L0; return save().then(function () { dlgClose(); render(); }, function () {}); }
-    if (k === 'pldel') { if (!confirm(t('plDelQ'))) return; DOC.lists = lists().filter(function (z) { return z.id !== b.dataset.id; }); return save().then(function () { dlgClose(); render(); }, function () {}); }
+    if (k === 'pldel') { if (!sure(b, t('plDelQ'))) return; DOC.lists = lists().filter(function (z) { return z.id !== b.dataset.id; }); return save().then(function () { dlgClose(); render(); }, function () {}); }
     if (k === 'saveA') {
       var a = {title: v('f_ti'), text: v('f_tx')}; if (!a.title || !a.text) return; var aid = b.dataset.id || 'P' + Date.now().toString(36).toUpperCase();
       return privSave({p_id: aid, p_title: a.title, p_body: a.text}).then(function () { dlgClose(); if (OPEN) open(aid, true); }, function () {});
@@ -1024,11 +544,9 @@ body.kn-open #lowiHomeBack{display:none!important}
   D.addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     if (b.dataset.d) return onDlg(b);
-    if (b.dataset.tab) { TAB = b.dataset.tab; PL = ''; render(); return window.scrollTo(0, 0); }
-    if (b.id === 'sortb') { SORT = SORT === 'views' ? 'new' : 'views'; return render(); }
-    if (b.id === 'editb') { EDIT = !EDIT; SEL = {}; PL = ''; return render(); }
-    if (b.dataset.pl) { if (TAB === 'swipe' && LVL() === 'over') return window.StudioMember && StudioMember.sheet('view'); PL = b.dataset.pl; render(); return window.scrollTo(0, 0); }
-    if (b.hasAttribute('data-pl-back')) { PL = ''; return render(); }
+    if (b.dataset.sort) { SORT = b.dataset.sort; return render(); }
+    if (b.dataset.sw) return swAct(b.dataset.sw, b);
+    if (b.dataset.pl) { if (TAB === 'swipe' && LVL() === 'over') return window.StudioMember && StudioMember.sheet('view'); return openPl(b.dataset.pl); }
     if (b.hasAttribute('data-pl-edit')) { PLOPEN = true; return plDlg(b.dataset.plEdit); }
     /* 22 Nov 2026 (Emmanuel: "when I click on edit, an X toggle where I can easily just mass delete things"): in Edit every tile has an X;
        tapping it marks the tile, the bar at the bottom deletes all marked at once. Tapping the rest of the tile still opens it. */
@@ -1036,14 +554,13 @@ body.kn-open #lowiHomeBack{display:none!important}
     if (b.dataset.sel === 'all') { var all = cur(), on = all.every(function (x) { return SEL[x.id]; }); SEL = {}; if (!on) all.forEach(function (x) { SEL[x.id] = 1; }); return render(); }
     if (b.dataset.sel === 'pl') { var n0 = Object.keys(SEL).length; if (!n0) return;
       return dlg('<h2>' + esc(t('plAddH').replace('{n}', n0)) + '</h2><div class="pl-list">' + lists().map(function (q) { return '<button class="pl-li" data-d="pladd" data-id="' + esc(q.id) + '"><b>' + esc(q.name) + '</b><span>' + (q.items || []).length + '</span></button>'; }).join('') + '</div><div class="btns"><button class="btn" data-d="cancel">' + esc(t('cancel')) + '</button></div>'); }
-    if (b.dataset.sel === 'del') { var ids = Object.keys(SEL); if (!ids.length || !confirm(t('confirmDelN').replace('{n}', ids.length))) return;
+    if (b.dataset.sel === 'del') { var ids = Object.keys(SEL); if (!ids.length || !sure(b, t('confirmDelN').replace('{n}', ids.length))) return;
       if (TAB === 'agent') return ids.reduce(function (p, id) { return p.then(function () { return privSave({p_id: id, p_delete: true}); }); }, Promise.resolve()).then(function () { SEL = {}; render(); }, function () {});
       ids.forEach(delOne); return save().then(function () { SEL = {}; rebuild(); render(); }, function () {}); }
-    if (b.id === 'share') return share(shareUrl(''));
     if (b.id === 'linksb') return linksDlg();
     if (b.dataset.add === 'swipe') return swipeDlg();
     if (b.dataset.add === 'agent') return agentDlg();
-    if (b.dataset.id && !b.closest('.view')) return open(b.dataset.id);
+    if (b.dataset.id && b.closest('.st-list')) return open(b.dataset.id);
     var a = b.dataset.a, x = OPEN; if (!a) return;
     if (a === 'close') return close();
     if (a === 'prev') return step(-1);
@@ -1052,14 +569,15 @@ body.kn-open #lowiHomeBack{display:none!important}
     if (a === 'more') return window.StudioMember && StudioMember.sheet('view');
     if (!x) return;
     if (a === 'tr') { var bx = $('#trbox'); bx.hidden = !bx.hidden; b.setAttribute('aria-pressed', bx.hidden ? 'false' : 'true'); return; }
+    if (a === 'struct' || a === 'whyr') { var bx2 = $(a === 'struct' ? '#stbox' : '#whybox'); bx2.hidden = !bx2.hidden; b.setAttribute('aria-expanded', bx2.hidden ? 'false' : 'true'); return; }
+    if (a === 'learn') { var ac = window.StudioAcc && StudioAcc.cur(); if (!ac) return; ac.inspo = (ac.inspo || []).filter(function (id) { return id !== x.id; }); var pin = b.getAttribute('aria-pressed') !== 'true'; if (pin) ac.inspo.unshift(x.id); StudioAcc.save(); b.classList.toggle('is-on', pin); b.setAttribute('aria-pressed', pin); b.textContent = t(pin ? 'on' : 'off'); return; }
     if (a === 'lang') return translate(x, b);
-    if (a === 'toacc') return window.StudioAcc && StudioAcc.addTo(x, b);
     if (a === 'copy') { var txt = agentText(x); return copy(txt).then(function (ok) { if (!ok) return fallback(txt); var l = b.innerHTML; b.classList.add('ok'); b.textContent = t('copied'); setTimeout(function () { b.classList.remove('ok'); b.innerHTML = l; }, 1800); }); }
     if (a === 'edit') return TAB === 'swipe' ? swipeDlg(x) : agentDlg(x);
     if (a === 'hide' && x.priv) return privSave({p_id: x.id, p_hidden: !x.hide}).then(function () { open(x.id, true); }, function () {});
-    if (a === 'del' && x.priv) { if (!confirm(t('confirmDel'))) return; return privSave({p_id: x.id, p_delete: true}).then(function () { var nx = cur()[0]; if (nx) open(nx.id, true); else close(); }, function () {}); }
+    if (a === 'del' && x.priv) { if (!sure(b)) return; return privSave({p_id: x.id, p_delete: true}).then(function () { var nx = cur()[0]; if (nx) open(nx.id, true); else close(); }, function () {}); }
     if (a === 'hide') { var ov = over(x.id); ov.hide = !x.hide; return save().then(function () { rebuild(); render(); open(x.id, true); }, function () {}); }
-    if (a === 'del') { if (!confirm(t('confirmDel'))) return;
+    if (a === 'del') { if (!sure(b)) return;
       var list0 = cur(), at = -1; for (var q = 0; q < list0.length; q++) if (list0[q].id === x.id) at = q;
       delOne(x.id);
       return save().then(function () { rebuild(); render(); var l2 = cur(), nx = l2[Math.min(at, l2.length - 1)]; if (nx) open(nx.id, true); else close(); }, function () {}); }
@@ -1067,56 +585,41 @@ body.kn-open #lowiHomeBack{display:none!important}
   /* swipe left / right in an open item = Next / Previous */
   var sx = 0, sy = 0; $('#view').addEventListener('touchstart', function (e) { var p = e.touches[0]; sx = p.clientX; sy = p.clientY; }, {passive: true});
   $('#view').addEventListener('touchend', function (e) { var p = e.changedTouches[0], dx = p.clientX - sx, dy = p.clientY - sy; if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) step(dx < 0 ? 1 : -1); }, {passive: true});
-  $('#dlg').addEventListener('click', function (e) { if (e.target.id === 'dlg') dlgClose(); });
-  $('#q').addEventListener('input', function (e) { Q = e.target.value.trim().toLowerCase(); render(); });
+  D.addEventListener('input', function (e) { if (e.target && e.target.id === 'q') { Q = e.target.value.trim().toLowerCase(); render(); } });
   /* 4 Dec 2026: opened from its own home-screen icon (standalone, nobody sent us here), the Studio is the whole app: no way out to the world */
-  try { if ((navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)) && !D.referrer) $('#back').style.visibility = 'hidden'; } catch (x) {}
-  $('#back').addEventListener('click', function (e) { try { if (D.referrer && new URL(D.referrer).origin === location.origin && history.length > 1) { e.preventDefault(); history.back(); } } catch (x) {} });
-  D.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if ($('#dlg').classList.contains('on')) dlgClose(); else if (OPEN) close(); } else if (OPEN && e.key === 'ArrowRight') step(1); else if (OPEN && e.key === 'ArrowLeft') step(-1); });
+  try { if ((navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)) && !D.referrer) $('#back').classList.add('is-solo'); } catch (x) {}
+  $('#back').addEventListener('click', function (e) { if (window.StudioPages && StudioPages.count()) return; try { if (D.referrer && new URL(D.referrer).origin === location.origin && history.length > 1) { e.preventDefault(); history.back(); } } catch (x) {} });
+  D.addEventListener('keydown', function (e) { if (OPEN && e.key === 'ArrowRight') step(1); else if (OPEN && e.key === 'ArrowLeft') step(-1); });
   /* 22 Nov 2026: Studio > Profile (studio/accounts.js) uses these */
-  window.STUDIO = {lists: lists, t: t, L: L, esc: esc, $: $, cover: cover, fmtViews: fmtViews, hue: hue, EYE: EYE, toast: toast, dlg: dlg, dlgClose: dlgClose, ai: ai, tx: tx, render: render, sw: function () { return SW; }, tab: function () { return TAB; }, tok: tok, SBURL: SBURL, PUBKEY: PUBKEY, setTab: function (k) { TAB = k; render(); }, sb: function () { return SB; }, reloadAgents: function () { return loadPriv(); }};
-  function fromHash() { var id = decodeURIComponent((location.hash || '').slice(1)); if (!id) { if (OPEN) close(true); return; } var inS = SW.some(function (x) { return x.id === id; }), inA = AG.some(function (x) { return x.id === id; }); if (!inS && !inA) return; if (TAB !== 'profile' || !inS) TAB = inS ? 'swipe' : 'agent'; render(); open(id, true); }
-  /* 9 Dec 2026 (LS-NO-POPUPS-3): the phone's Back closes the Studio's pages (the copy fallback #fb, the Swipe file library #vmLib, the
-     members page .ml-admin) before it moves the Studio's own history (#view). Each page that opens adds one history step; the
-     phone's Back takes it and closes the page on top; closing a page with its own Back, Done or Escape takes its step back quietly. */
-  (function () {
-    var SEL = '#fb.on, #vmLib, .ml-admin, #ccamPage', pushed = 0, skip = 0;
-    function count() { return D.querySelectorAll(SEL).length; }
-    function check() {
-      var n = count();
-      while (pushed < n) { try { history.pushState({studioPg: pushed + 1}, '', location.href); } catch (e) { break; } pushed++; }
-      if (pushed > n) { var k = pushed - n; pushed = n; skip++; try { history.go(-k); } catch (e) { skip--; } }
-    }
-    function shut() { var l = D.querySelectorAll(SEL), el = l[l.length - 1]; if (!el) return; if (el.id === 'fb') el.classList.remove('on'); else if (el.id === 'ccamPage' && window.LowiCompanionCam) window.LowiCompanionCam.close(); else el.remove(); }
-    try { new MutationObserver(check).observe(D.body, {childList: true, subtree: true, attributes: true, attributeFilter: ['class']}); } catch (e) {}
-    window.addEventListener('popstate', function (e) {
-      if (skip > 0) { skip--; e.stopImmediatePropagation(); return; }
-      if (pushed > 0) { e.stopImmediatePropagation(); pushed--; shut(); }
-    });
-    window.StudioPages = {open: function () { return pushed; }};
-  })();
-  window.addEventListener('popstate', fromHash);
+  window.STUDIO = {lists: lists, t: t, L: L, esc: esc, $: $, cover: cover, fmtViews: fmtViews, hue: hue, EYE: EYE, toast: toast, dlg: dlg, dlgClose: dlgClose, ai: ai, tx: tx, render: render, sw: function () { return SW; }, tab: function () { return TAB; }, tok: tok, SBURL: SBURL, PUBKEY: PUBKEY, setTab: function (k) { TAB = k; render(); }, sb: function () { return SB; }, reloadAgents: function () { return loadPriv(); },
+    owner: function () { return OWNER; }, openSwipe: openSwipe, openAgent: openAgent, closeView: close, bps: function () { return BPS; }};
+  /* a shared video link (#id) opens the Swipe file and that video once, at start; Back then goes to the Swipe file, then the Studio */
+  function fromHash() { var id = decodeURIComponent((location.hash || '').slice(1)); if (!id || /^(rec|broll|clip|spoken|member-ok)$/.test(id)) return; var inS = SW.some(function (x) { return x.id === id; }), inA = AG.some(function (x) { return x.id === id; }); if (!inS && !inA) return; if (inS) openSwipe(); else openAgent(); open(id, true); }
   window.StudioMemberReady = function () { var was = FULL; return loadDoc().then(loadFull).then(function () { if (DATA && FULL !== was) { rebuild(); render(); if (OPEN) open(OPEN.id, true); } }); };   /* 3 Dec 2026: member.js, after a payment or a free pass */
   window.StudioFull = function () { return FULL; };
   window.StudioShared = function () { return SHARED; };
   Promise.all([fetch('cards.json', {cache: 'no-cache'}).then(function (r) { return r.json(); }), loadDoc()]).then(function (x) { DATA = x[0]; return loadFull(); }).then(function () { rebuild(); render(); fromHash(); checkOwner(); })
-    .catch(function () { $('#main').innerHTML = '<div class="empty">' + esc(t('none')) + '</div>'; });
+    .catch(function () { var M = listEl(); if (M) M.innerHTML = '<div class="empty">' + esc(t('none')) + '</div>'; });
 })();
 </script>
-<script src="member.js?v=4"></script>
-<script src="../bar-order.js?v=1"></script>
-<script src="accounts.js?v=17"></script>
-<script src="chat.js?v=3"></script>
+<!-- 10 Dec 2026 (owner message 13): pages.js (the page stack and the round Back) first; home.js draws the one screen last -->
+<script src="pages.js?v=1"></script>
+<script src="member.js?v=5"></script>
+<script src="accounts.js?v=18"></script>
 <script src="spoken-edit.js?v=2"></script>
-<script src="spoken.js?v=25"></script>
+<script src="spoken.js?v=26"></script>
 <script src="ai-media.js?v=2"></script>
 <script src="video-words.js?v=2"></script>
 <script src="ai-use.js?v=3"></script>
-<script src="knowledge.js?v=3"></script>
+<script src="knowledge.js?v=4"></script>
 <script src="../companion-cam-core.js?v=5"></script>
 <script src="../companion-name.js"></script>
 <script src="../companion-cam.js?v=5"></script>
-<script src="video-machine.js?v=28"></script>
+<script src="video-machine.js?v=29"></script>
+<script src="live-core.js?v=1"></script>
+<script src="live.js?v=1"></script>
+<script src="../lowi-design.js?v=20261209-223620"></script>
+<script src="home.js?v=1"></script>
 <script src="../home-back.js"></script>
 </body>
 </html>

@@ -3,7 +3,17 @@
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%;background:radial-gradient(120% 80% at 50% 0%,#9b1b2e 0%,#5a0f1c 55%,#2b0710 100%) fixed;color:var(--cream);font:600 18px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
 body.in{background:transparent}
-body.in html{background:transparent}
+/* 11 Dec 2026: inside the app's frame the page scrolls itself, with a plain background (a fixed one can paint black in a frame on iPhone) */
+html.in{background:#5a0f1c;height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch}
+html.in body{background:radial-gradient(120% 80% at 50% 0%,#9b1b2e 0%,#5a0f1c 55%,#2b0710 100%);min-height:100%}
+.sec{border-top:2px dashed rgba(255,207,74,.5);margin-top:10px;padding-top:6px}
+.pinrow,.pairrow{display:flex;align-items:center;gap:8px;margin:8px 0;background:rgba(255,255,255,.08);border-radius:16px;padding:8px}
+.pinrow .pn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.pinrow .pin{font-size:26px;letter-spacing:4px;color:var(--gold);font-variant-numeric:tabular-nums}
+.pinrow a.x{display:grid;place-items:center;text-decoration:none;width:48px;height:48px;border-radius:14px;background:rgba(255,255,255,.15)}
+.pinrow .x{width:48px;height:48px}
+.pairrow{flex-wrap:wrap}.pairrow>span:first-child{flex:1;min-width:120px}.pairrow select{flex:1;min-width:140px;padding:10px}.pairrow select.bad{outline:3px solid #ff6b6b}
+.pinin{font-size:40px!important;letter-spacing:14px;text-align:center;max-width:220px;margin:8px auto;display:block}
 main{max-width:640px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 14px calc(120px + env(safe-area-inset-bottom));position:relative;z-index:1}
 h1{font-size:26px;margin:6px 0 4px;text-align:center;letter-spacing:.3px}
 h1 small{display:block;font-size:14px;color:var(--gold);font-weight:700}

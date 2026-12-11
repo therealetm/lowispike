@@ -48,3 +48,8 @@ test('each scan logs under its own meal id, so a second meal is not refused as a
     assert.match(JS, /cur\.id = 'cam:' \+ Date\.now\(\)/);
     assert.match(JS, /const seed = \{ id: cur\.id,/);
 });
+test('works with Back everywhere: no second Back, two-finger home and Escape close it', () => {
+    assert.match(JS, /setAttribute\('data-rda', 'skip'\)/);
+    assert.match(JS, /isOpen: \(\) => !!\(el && el\.classList\.contains\('on'\)\)/);
+    assert.match(JS, /e\.key === 'Escape'/);
+});

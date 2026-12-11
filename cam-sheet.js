@@ -34,6 +34,7 @@
     function build() {
         if (el) return el;
         el = D.createElement('div'); el.id = 'cshWrap'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
+        el.setAttribute('data-rda', 'skip'); /* it has its own close (and the round stand-in button presses it): no extra Back from rdA */
         el.innerHTML = '<div class="csh-sheet"><div class="csh-grip" aria-hidden="true"></div><button type="button" class="csh-x" data-csh="x">' + X + '</button>' +
             '<div class="csh-cam"><div class="csh-view"><video playsinline webkit-playsinline muted autoplay disablepictureinpicture></video><div class="csh-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div><p class="csh-hint"></p></div>' +
             '<div class="csh-modes" role="tablist"><button type="button" role="tab" data-csh="m" data-i="0"></button><button type="button" role="tab" data-csh="m" data-i="1"></button><button type="button" role="tab" data-csh="m" data-i="2"></button></div>' +
@@ -90,7 +91,7 @@
         el.setAttribute('aria-label', L('Camera', 'Kamera', 'Cámara'));
         if (v) {
             try { const P = D.getElementById('rdPanel'); if (P && P.classList.contains('on')) { const c = P.querySelector('[data-rp="x"],.rd-px'); if (c) c.click(); } } catch (e) { }
-            back(); el.classList.add('on'); H.classList.add('rd-camon', 'csh-on'); camOn();
+            el.style.display = ''; back(); el.classList.add('on'); H.classList.add('rd-camon', 'csh-on'); camOn();
         } else { el.classList.remove('on', 'csh-done', 'csh-busy'); H.classList.remove('rd-camon', 'csh-on'); camOff(); cur = null; busy = false; }
     }
     function back() { cur = null; busy = false; if (!el) return; el.classList.remove('csh-done', 'csh-busy'); el.querySelector('.csh-res').innerHTML = ''; setMode(mode); if (el.classList.contains('on')) camOn(); }
@@ -195,8 +196,9 @@
             if (!W.LowiFoodAI || !W.LowiFoodAI.analyse) return; // the old path stays
             e.preventDefault(); e.stopImmediatePropagation(); show(true);
         }, true);
+        D.addEventListener('keydown', e => { if (e.key === 'Escape' && el && el.classList.contains('on')) show(false); });
         D.addEventListener('visibilitychange', () => { if (D.hidden) camOff(); else if (el && el.classList.contains('on') && !el.classList.contains('csh-done')) camOn(); });
     }
-    W.LowiCamSheet = { open: () => show(true), close: () => show(false), on: ON, _run: run };
+    W.LowiCamSheet = { open: () => show(true), close: () => show(false), isOpen: () => !!(el && el.classList.contains('on')), on: ON, _run: run };
     if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', init); else init();
 })();

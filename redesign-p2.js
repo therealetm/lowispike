@@ -348,6 +348,8 @@
         return ward;
     }
     function wardShow(v) {
+        /* 11 Dec: the in-place wardrobe (redesign-ward.js) takes over when it is on; this one stays as the fallback (?rdward=0) */
+        if (W.LowiWardV3 && W.LowiWardV3.on()) { if (v) show(false); return W.LowiWardV3.show(v); }
         /* 11 Dec (completion): the in-place widget wardrobe is redesign-p3.js; this older list stays as its fallback */
         if (W.LowiRd3 && W.LowiRd3.ward) { if (v) { show(false); H.classList.remove('rd-p1-plus'); } return W.LowiRd3.ward(v); }
         wardBuild(); if (v) { show(false); H.classList.remove('rd-p1-plus'); wardPaint(); ward.classList.add('on'); H.classList.add('rd-wardon'); } else { ward.classList.remove('on'); H.classList.remove('rd-wardon'); }
@@ -380,7 +382,7 @@
 
     /* everything that leaves Home closes the sheets */
     function sync() {
-        if (!onHome()) { if (open) show(false); if (cam && cam.classList.contains('on')) camShow(false); if (ward && ward.classList.contains('on')) wardShow(false); }
+        if (!onHome()) { if (open) show(false); if (cam && cam.classList.contains('on')) camShow(false); if ((ward && ward.classList.contains('on')) || (W.LowiWardV3 && W.LowiWardV3.isOpen())) wardShow(false); }
         greet();
     }
     function start() {

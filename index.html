@@ -574,6 +574,115 @@ html.lw-launch-out #lwLaunch .lwl-m{animation:none}
 <!-- 11 Dec 2026: redesign Phases 2-5 (flags lowi.redesign.p2..p5, ?rdp2=0 etc.): chat panel, camera sheet, widget wardrobe, For You out of Community (redesign-p2.js) -->
 <link rel="stylesheet" href="redesign-p2.css?v=20261211-133600">
 <script src="redesign-p2.js?v=20261211-133600"></script>
+<!-- 11 Dec 2026 rdA (Mockup 1): slim frosted Talk bar with small quiet icons (only voice softly lit), a light tab row, and Back everywhere (one shared helper + two-finger tap home) -->
+<style id="rdA-css">
+html.rd-p1 #rdDock{padding:0 14px calc(env(safe-area-inset-bottom,0px) + 6px)}
+html.rd-p1 .rd-bar{gap:2px;padding:3px 4px;border-radius:24px;background:rgba(14,28,48,.42);border:1px solid rgba(255,255,255,.12);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 6px 20px rgba(0,0,0,.22);-webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4)}
+html.rd-p1 .rd-i,html.rd-p1 .rd-i.rd-cam{width:38px;height:38px;border-radius:19px;background:transparent;box-shadow:none;color:rgba(255,255,255,.78)}
+html.rd-p1 .rd-i svg{width:19px;height:19px}
+html.rd-p1 .rd-i[data-rd="voice"]{color:#0e1c30;background:rgba(255,255,255,.9);box-shadow:0 0 14px rgba(143,231,255,.35)}
+html.rd-p1.rd-p1-plus .rd-i.rd-plus{background:rgba(255,255,255,.1)}
+html.rd-p1.rd-recing #rdDock [data-rd="mic"]{background:#ff5a6e;color:#fff}
+html.rd-p1 .rd-f input{height:38px;font-size:16px;padding:0 4px}
+html.rd-p1 .rd-f input::placeholder{color:rgba(255,255,255,.55)}
+html.rd-p1 .rd-tabs{gap:0;margin:6px auto 0;padding:0;max-width:260px;border-radius:0;background:transparent;border:0;-webkit-backdrop-filter:none;backdrop-filter:none}
+html.rd-p1 .rd-t{height:28px;border-radius:14px;font-size:11px;letter-spacing:.1em;color:rgba(255,255,255,.55);text-shadow:0 1px 6px rgba(0,0,0,.45)}
+html.rd-p1 .rd-t[aria-selected="true"]{background:rgba(255,255,255,.1);color:#fff;box-shadow:none;border-radius:14px}
+html.rd-p1.rd-home #tab-home{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 92px)}
+.rdA-back{position:fixed;left:calc(env(safe-area-inset-left,0px) + 10px);top:calc(env(safe-area-inset-top,0px) + 10px);z-index:2147483000;width:40px;height:40px;
+  border-radius:20px;border:1px solid rgba(255,255,255,.18);padding:0;display:grid;place-items:center;color:#fff;background:rgba(14,28,48,.55);
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer}
+.rdA-back svg{width:20px;height:20px}.rdA-back:active{transform:scale(.92)}
+</style>
+<script id="rdA-js">
+/* rdA Back everywhere (11 Dec 2026, Emmanuel: "a back button on every window"). ONE shared helper, not per screen: any full-screen
+   window or overlay that opens without a visible back/close control gets a small Back button (top left). Back closes it the way
+   the app already can: its own close control, else the module that owns it (any window.Lowi* with isOpen()+close()), else Escape,
+   else it is hidden. A quick two-finger tap closes open windows and goes back to Home. Only while the redesign is on (html.rd-p1). */
+(function () {
+  'use strict';
+  var W = window, D = document, H = D.documentElement;
+  if (!W.MutationObserver || W.LowiBackAll) return;
+  var CLOSE_RE = /^(back|close|done|zur\u00fcck|schlie\u00dfen|fertig|atr\u00e1s|volver|cerrar|listo|\u00d7|\u2715|\u2716|\u2190|\u2039|<|x)$/i;
+  var LBL = function () { var l = (H.lang || 'en').slice(0, 2); return l === 'de' ? 'Zur\u00fcck' : l === 'es' ? 'Atr\u00e1s' : 'Back'; };
+  var SKIP = '#app,#main,#rdDock,#rdGrab,#rdPanel,.rdA-back,#lwTour,.tut-ov,#lspStore,#lwLaunch,[id*="gate" i],[class*="gate" i],[data-rda="skip"]';
+  var btns = [];   /* {el, b} */
+  function on() { var c = H.classList; return c.contains('rd-p1') && !c.contains('gate-up') && !c.contains('gate-boot') && !c.contains('lsp-open'); }   /* not over the sign-in gate or the store page */
+  function shown(el) {
+    if (!el || !el.isConnected) return false;
+    var cs = W.getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < 0.05) return false;
+    var r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0;
+  }
+  function fullScreen(el) {
+    if (!(el instanceof HTMLElement) || el.matches(SKIP)) return false;
+    var cs = W.getComputedStyle(el); if (cs.position !== 'fixed' && cs.position !== 'absolute') return false;
+    if (!shown(el)) return false;
+    var r = el.getBoundingClientRect(), vw = W.innerWidth, vh = W.innerHeight;
+    return r.width >= vw * 0.92 && r.height >= vh * 0.8 && r.top <= vh * 0.12;
+  }
+  function txt(b) { return String(b.getAttribute('aria-label') || b.getAttribute('title') || b.textContent || '').trim(); }
+  function ownClose(el) {
+    var top = el.getBoundingClientRect().top + 140;
+    var c = el.querySelectorAll('button,[role="button"],a,[data-close],[data-x]');
+    for (var i = 0; i < c.length; i++) {
+      var b = c[i]; if (b.classList.contains('rdA-back')) continue;
+      var t = txt(b), cls = String(b.className || '');
+      var hit = CLOSE_RE.test(t) || /(^|[-_\s])(back|close|x)([-_\s]|$)/i.test(cls) || b.hasAttribute('data-close') || /^(x|close|back)$/i.test(b.getAttribute('data-x') || '');
+      if (hit && shown(b) && b.getBoundingClientRect().top < top) return b;
+    }
+    return null;
+  }
+  function owners() {
+    var out = []; for (var k in W) { if (k.indexOf('Lowi') !== 0) continue; try { var m = W[k]; if (m && typeof m.isOpen === 'function' && typeof m.close === 'function' && m.isOpen()) out.push(m); } catch (e) { } }
+    return out;
+  }
+  function closeEl(el) {
+    var c = ownClose(el); if (c) { c.click(); return; }
+    var before = owners();
+    if (before.length) { try { before[before.length - 1].close(); } catch (e) { } }
+    setTimeout(function () {
+      if (!fullScreen(el)) return;
+      try { D.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true })); } catch (e) { }
+      setTimeout(function () { if (fullScreen(el)) el.style.display = 'none'; scan(); }, 150);
+    }, 120);
+  }
+  function add(el) {
+    for (var i = 0; i < btns.length; i++) if (btns[i].el === el) return;
+    var b = D.createElement('button'); b.type = 'button'; b.className = 'rdA-back'; b.setAttribute('aria-label', LBL());
+    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
+    b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); closeEl(el); });
+    D.body.appendChild(b); btns.push({ el: el, b: b });
+  }
+  function scan() {
+    raf = 0;
+    for (var i = btns.length - 1; i >= 0; i--) if (!on() || !fullScreen(btns[i].el) || ownClose(btns[i].el)) { btns[i].b.remove(); btns.splice(i, 1); }
+    if (!on() || !D.body) return;
+    var kids = D.body.children, top = null;
+    for (var j = 0; j < kids.length; j++) if (fullScreen(kids[j])) top = kids[j];   /* the last one opened is on top */
+    if (top && !ownClose(top)) add(top);
+    for (var n = 0; n < btns.length; n++) btns[n].b.style.display = btns[n].el === top ? '' : 'none';
+  }
+  var raf = 0; function soon() { if (!raf) raf = W.requestAnimationFrame(scan); }
+  function start() {
+    new MutationObserver(soon).observe(D.body, { childList: true, attributes: true, attributeFilter: ['class', 'style', 'hidden'] });
+    setInterval(scan, 1200); scan();
+    /* two-finger tap: close what is open and go back to Home */
+    var t0 = 0, moved = false, sx = [];
+    D.addEventListener('touchstart', function (e) { if (e.touches.length === 2) { t0 = Date.now(); moved = false; sx = [e.touches[0].clientX, e.touches[0].clientY, e.touches[1].clientX, e.touches[1].clientY]; } else if (e.touches.length > 2) t0 = 0; }, { passive: true });
+    D.addEventListener('touchmove', function (e) { if (!t0 || e.touches.length < 2) return; var a = e.touches; if (Math.abs(a[0].clientX - sx[0]) + Math.abs(a[0].clientY - sx[1]) + Math.abs(a[1].clientX - sx[2]) + Math.abs(a[1].clientY - sx[3]) > 24) moved = true; }, { passive: true });
+    D.addEventListener('touchend', function (e) { if (!t0 || e.touches.length) return; var ok = !moved && Date.now() - t0 < 350; t0 = 0; if (ok && on()) home(); }, { passive: true });
+  }
+  function home() {
+    owners().forEach(function (m) { try { m.close(); } catch (e) { } });
+    for (var i = btns.length - 1; i >= 0; i--) closeEl(btns[i].el);
+    try { if (W.LowiRedesign2 && W.LowiRedesign2._t) { W.LowiRedesign2._t.camShow(false); W.LowiRedesign2._t.wardShow(false); } } catch (e) { }
+    try { if (W.LowiHost && W.LowiHost.go) W.LowiHost.go('home'); } catch (e) { }
+  }
+  W.LowiBackAll = { scan: scan, home: home, _fullScreen: fullScreen, _ownClose: ownClose };
+  if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', start); else start();
+})();
+</script>
 </head>
 <body>
 <div id="lwLaunch" aria-hidden="true"><i class="lwl-neb"></i><i class="lwl-s" style="--x:43.3vw;--y:77.8vh;--s:2px;--t:2.5s;--dl:0.58s"></i><i class="lwl-s" style="--x:87.1vw;--y:75.9vh;--s:1.5px;--t:2.4s;--dl:0.71s"></i><i class="lwl-s" style="--x:81.7vw;--y:88.2vh;--s:2px;--t:3.6s;--dl:1.00s"></i><i class="lwl-s" style="--x:58.0vw;--y:76.8vh;--s:2.5px;--t:2.5s;--dl:0.47s"></i><i class="lwl-s" style="--x:11.5vw;--y:16.1vh;--s:1.5px;--t:2.3s;--dl:0.84s"></i><i class="lwl-s" style="--x:89.5vw;--y:68.9vh;--s:2px;--t:3.1s;--dl:0.58s"></i><i class="lwl-s" style="--x:93.9vw;--y:79.1vh;--s:2.5px;--t:2.3s;--dl:1.02s"></i><i class="lwl-s" style="--x:83.6vw;--y:90.5vh;--s:2px;--t:3.1s;--dl:1.09s"></i><i class="lwl-s" style="--x:77.4vw;--y:49.2vh;--s:2px;--t:2.6s;--dl:0.21s"></i><i class="lwl-s" style="--x:79.6vw;--y:90.1vh;--s:2.5px;--t:3.0s;--dl:0.91s"></i><i class="lwl-s" style="--x:55.8vw;--y:5.5vh;--s:2px;--t:2.6s;--dl:0.64s"></i><i class="lwl-s" style="--x:37.8vw;--y:71.8vh;--s:2px;--t:2.8s;--dl:1.10s"></i><i class="lwl-s" style="--x:81.1vw;--y:77.8vh;--s:2.5px;--t:3.5s;--dl:0.91s"></i><i class="lwl-s" style="--x:89.0vw;--y:18.1vh;--s:2px;--t:3.0s;--dl:1.19s"></i><span class="lwl-m"><span class="lwl-cw"><i class="lwl-core"></i></span><i class="lwl-glass"></i><svg class="lwl-gl" width="48" height="48" viewBox="0 0 48 48" focusable="false"><defs><radialGradient id="lwlGlintG"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#d4f4ff"/><stop offset="1" stop-color="#8fe7ff" stop-opacity="0"/></radialGradient></defs><path fill="url(#lwlGlintG)" d="M24 0C25.6 15.4 32.6 22.4 48 24C32.6 25.6 25.6 32.6 24 48C22.4 32.6 15.4 25.6 0 24C15.4 22.4 22.4 15.4 24 0Z"/></svg></span><span class="lwl-arm" style="--a:-90deg"><span class="lwl-mv"><b class="lwl-b" data-k="settings" style="--a:-90deg;--i:0"><i><i class="lwl-lq"></i></i></b></span></span><span class="lwl-arm" style="--a:-45deg"><span class="lwl-mv"><b class="lwl-b" data-k="water" style="--a:-45deg;--i:1"><i><i class="lwl-lq"></i></i></b></span></span><span class="lwl-arm" style="--a:0deg"><span class="lwl-mv"><b class="lwl-b" data-k="move" style="--a:0deg;--i:2"><i><i class="lwl-lq"></i></i></b></span></span><span class="lwl-arm" style="--a:45deg"><span class="lwl-mv"><b class="lwl-b" data-k="scan" style="--a:45deg;--i:3"><i><i class="lwl-lq"></i></i></b></span></span><span class="lwl-arm" style="--a:90deg"><span class="lwl-mv"><b class="lwl-b" data-k="joy" style="--a:90deg;--i:4"><i><i class="lwl-lq"></i></i></b></span></span><span class="lwl-arm" style="--a:135deg"><span class="lwl-mv"><b class="lwl-b" data-k="sleep" style="--a:135deg;--i:5"><i><i class="lwl-lq"></i></i></b></span></span><span class="lwl-arm" style="--a:180deg"><span class="lwl-mv"><b class="lwl-b" data-k="gap" style="--a:180deg;--i:6"><i><i class="lwl-lq"></i></i></b></span></span><span class="lwl-arm" style="--a:225deg"><span class="lwl-mv"><b class="lwl-b" data-k="fuel" style="--a:225deg;--i:7"><i><i class="lwl-lq"></i></i></b></span></span></div><script>/* Oct 28 evening: Home's own bubbles. Each bubble shows what Home showed when you last left it (lowi.launch.look, written by

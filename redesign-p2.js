@@ -88,7 +88,7 @@
         const atEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
         list.innerHTML = (msgs.length ? '' : '<p class="rd-hi">' + esc(wnm(L('Hi! I’m Misty. Ask me about food, or send a voice note.', 'Hi! Ich bin Misty. Frag mich zum Essen oder schick eine Sprachnachricht.', '¡Hola! Soy Misty. Pregúntame sobre comida o manda una nota de voz.'))) + '</p>') +
             msgs.map((m, i) => {
-                if (m.r === 'u' && m.v) return '<div class="rd-m u v"><div class="rd-pill"><span class="rd-pm" aria-hidden="true">●</span><span class="rd-wave">' + wave(22, i + 3) + '</span><b>' + dur(m.v) + '</b></div><p>' + esc(m.t) + '</p></div>';
+                if (m.r === 'u' && m.v) return '<div class="rd-m u v"><div class="rd-pill" data-at="' + (m.at || 0) + '" role="button" tabindex="0"><span class="rd-pm" aria-hidden="true">●</span><span class="rd-wave">' + wave(22, i + 3) + '</span><b>' + dur(m.v) + '</b></div><p>' + esc(m.t) + '</p></div>';
                 if (m.r === 'u') return '<div class="rd-m u">' + esc(m.t) + '</div>';
                 return '<div class="rd-m a">' + esc(m.t) + (m.l && m.l.length ? '<div class="rd-srcs">' + m.l.map(srcCard).join('') + '</div>' : '') + '</div>';
             }).join('') + (busy ? '<div class="rd-m a rd-think" aria-label="' + esc(L('Thinking', 'Denkt nach', 'Pensando')) + '"><i class="rd-orb"></i></div>' : '');
@@ -250,6 +250,8 @@
         cam.querySelector('.rd-cv').dataset.m = MODES[mode];
     }
     function camShow(v) {
+        /* 11 Dec (completion): the live camera sheet with the result card is redesign-p3.js; this older sheet stays as its fallback */
+        if (W.LowiRd3 && W.LowiRd3.cam) { if (v) show(false); return W.LowiRd3.cam(v); }
         camBuild(); setMode(mode);
         cam.querySelector('[data-cs="x"]').setAttribute('aria-label', L('Close', 'Schließen', 'Cerrar'));
         cam.setAttribute('aria-label', L('Camera', 'Kamera', 'Cámara'));
@@ -346,6 +348,8 @@
         return ward;
     }
     function wardShow(v) {
+        /* 11 Dec (completion): the in-place widget wardrobe is redesign-p3.js; this older list stays as its fallback */
+        if (W.LowiRd3 && W.LowiRd3.ward) { if (v) { show(false); H.classList.remove('rd-p1-plus'); } return W.LowiRd3.ward(v); }
         wardBuild(); if (v) { show(false); H.classList.remove('rd-p1-plus'); wardPaint(); ward.classList.add('on'); H.classList.add('rd-wardon'); } else { ward.classList.remove('on'); H.classList.remove('rd-wardon'); }
     }
     function initWard() {
@@ -380,6 +384,9 @@
         greet();
     }
     function start() {
+        /* 11 Dec (Emmanuel: "so many speak bubbles"): ONE bubble source at Home. jelly-talk.js asks this for its idle line, so the rotating
+           food greeting replaces her own chatter instead of running beside it. */
+        if (FL.p2) W.LowiJellyIdle = () => (onHome() && !open && !H.classList.contains('rd-camon') && !H.classList.contains('rd-wardon')) ? wnm(tr(rot('g', GREET))) : '';
         if (FL.p2) { initChat(); initRide(); let ml = 0; const onMeal = () => { if (Date.now() - ml < 3000) return; ml = Date.now(); if (onHome()) cheer(CHEER); }; D.addEventListener('lowi:meal-logged', onMeal); W.addEventListener('lowi:meal-logged', onMeal); }
         if (FL.p3) initCam();
         if (FL.p4) initWard();
@@ -388,6 +395,6 @@
         new MutationObserver(sync).observe(H, { attributes: true, attributeFilter: ['class'] });
         sync();
     }
-    W.LowiRedesign2._t = { msgs: () => msgs, send, show, camShow, wardShow, widgets, setMode, pushUp };
+    W.LowiRedesign2._t = { msgs: () => msgs, send, show, isOpen: () => open, cheer: () => cheer(CHEER), camShow, wardShow, widgets, setMode, pushUp };
     if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', start); else start();
 })();

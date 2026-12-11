@@ -1532,5 +1532,10 @@
     function close() { if (!ov) return; chalOff(); stopHeat(); ov.remove(); ov = null; sheet = ''; ck = null; flow = null; D.documentElement.classList.remove('kg-on'); }
     try { D.addEventListener('visibilitychange', () => { if (D.hidden && ck && ck.on) { stopHeat(); if (ov) paint(); } }); } catch (e) { }
     function openChallenge() { open(); go('challenge'); return true; }
-    W.LowiKitchen = { perPick, setPer, open, close, openChallenge, isOpen: () => !!ov, state: () => JSON.parse(JSON.stringify(st)), rate, CAT, AISLES, ART, move, keyOf, ingKey, parseLocal, spending, productsFor, guess, _plateOf: plateOf, _art: art, _pack: pack, _cook: () => ck && JSON.parse(JSON.stringify(ck)), _reload: () => { st = load(); placeAll(); } };
+    W.LowiKitchen = { perPick, setPer, open, close, openChallenge, isOpen: () => !!ov, state: () => JSON.parse(JSON.stringify(st)), rate, CAT, AISLES, ART, move, keyOf, ingKey, parseLocal, spending, productsFor, guess, _plateOf: plateOf, _art: art, _pack: pack, _cook: () => ck && JSON.parse(JSON.stringify(ck)), _reload: () => { st = load(); placeAll(); },
+        /* 11 Dec redesign: the Shopping widget works the list in place (add, bought, remove) */
+        listAdd: name => { const n = String(name || '').trim().slice(0, 70); if (!n) return false; addTo('list', { k: '', name: n, n: 1 }); save(); return true; },
+        listBought: id => { const x = find('list', id); if (!x) return false; takeFrom('list', id, x.n); addTo('bag', x); save(); return true; },
+        listRemove: id => { takeFrom('list', id, 999); save(); return true; },
+        nameOf, emojiOf: k => (CAT[k] && CAT[k].e) || '' };
 })(typeof window !== 'undefined' ? window : null, typeof document !== 'undefined' ? document : null);

@@ -462,6 +462,13 @@
         if (S.down > 0 || !free(false)) { S.ready = false; return; }
         if (!S.ready) { S.ready = true; if (S.nextAt < now + R.QUIET[0] * 1000) quiet(now); return; } /* she is free again (the menu went, she ate, the ride is over) */
         if (now < S.nextAt) return;
+        /* 11 Dec redesign: when the new Home sets W.LowiJellyIdle, her own chatter is REPLACED by its rotating food greeting
+           (one bubble source at Home, never two voices). No teach hint, no thought run, a calm gap between lines. */
+        if (typeof W.LowiJellyIdle === 'function') {
+            let t = ''; try { t = String(W.LowiJellyIdle() || '').trim(); } catch (e) { t = ''; }
+            const d = readMs(t || 'x'); if (t) show({ text: t, syl: syl(t), ask: /\?\s*$/.test(t) }, d, true);
+            S.run = 0; S.nextAt = now + d + 22000 + Math.random() * 14000; return;
+        }
         const first = S.run <= 0; if (first) S.run = runLen(null, still());
         const l = speak(0, !first, true); if (!l) return;   /* what she says by herself is a thought: its small bubbles rise */ /* only the first line of a run carries "Tap to teach a word" */
         S.count++; S.run--;

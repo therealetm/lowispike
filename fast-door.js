@@ -257,7 +257,10 @@
     return true;
   }
   function close() { wantOpen = false; clearInterval(tick); tick = 0; if (el) { el.remove(); el = null; col = null; } return true; }
-  var api = { open: open, close: close, isOpen: function () { return !!el || (wantOpen && loading); }, paint: paint, _model: model, _choices: choices, _strings: ALL.en, _all: ALL, _lang: function () { return L; } };
+  var api = { open: open, close: close, isOpen: function () { return !!el || (wantOpen && loading); }, paint: paint, _model: model, _choices: choices, _strings: ALL.en, _all: ALL, _lang: function () { return L; },
+    /* 11 Dec redesign: the Fasting widget starts and stops in place (same paths as the page) */
+    start: function (t) { return startAt(t || Date.now()); }, end: function (t) { return endAt(t || Date.now()); },
+    setGoal: function (g) { var s = store(); s.target = +g || 16; try { W.localStorage.setItem(KEY, JSON.stringify(s)); } catch (x) { } return true; } };
   relang();
   if (typeof module === 'object' && module.exports) module.exports = api; else root.LowiFastDoor = api;
 })(typeof window !== 'undefined' ? window : globalThis);

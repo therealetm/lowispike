@@ -407,6 +407,8 @@
   if (D && D.addEventListener) D.addEventListener('lowi:sleep', function () { if (el && atHome && !run) showHome(true); });
   function open() { relang(); mount(); closeStale(); selDay = ''; if (run) paintNight(); else showHome(); return true; }
   function close() { if (run) return false; if (el) { el.remove(); el = null; col = null; } return true; }
-  var api = { open: open, close: close, isOpen: function () { return !!el; }, _gapsFrom: gapsFrom, _strings: T, _all: ALL, _week: week, _recorded: recorded, _lang: lang, _choices: CHOICES };
+  var api = { open: open, close: close, isOpen: function () { return !!el; }, _gapsFrom: gapsFrom, _strings: T, _all: ALL, _week: week, _recorded: recorded, _lang: lang, _choices: CHOICES,
+    /* 11 Dec redesign: the Sleep widget logs in place (same path as the page) */
+    entry: entry, setHours: function (h, day) { selDay = day || dayKey(); return setHours(h); }, dayKey: function (t) { return dayKey(t); } };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.LowiSleepDoor = api;
 })(typeof window !== 'undefined' ? window : globalThis);

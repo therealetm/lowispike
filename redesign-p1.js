@@ -65,7 +65,7 @@
         grab = D.createElement('div'); grab.id = 'rdGrab'; grab.setAttribute('aria-hidden', 'true'); D.body.appendChild(grab);
         dock = D.createElement('div'); dock.id = 'rdDock';
         dock.innerHTML = '<form class="rd-bar" autocomplete="off"><button type="button" class="rd-i rd-plus" data-rd="plus">' + IC.plus + '</button>' +
-            '<label class="rd-f"><input type="text" enterkeyhint="send" autocapitalize="sentences" maxlength="2000"></label>' +
+            '<label class="rd-f"><input type="text" data-mic="off" enterkeyhint="send" autocapitalize="sentences" maxlength="2000"></label>' +
             '<button type="button" class="rd-i rd-cam" data-rd="cam">' + IC.cam + '</button><button type="button" class="rd-i" data-rd="mic">' + IC.mic + '</button>' +
             '<button type="button" class="rd-i" data-rd="voice">' + IC.voice + '</button></form>' +
             '<div class="rd-tabs" role="tablist"><button type="button" role="tab" class="rd-t" data-rd="home"></button><button type="button" role="tab" class="rd-t" data-rd="foryou"></button></div>';

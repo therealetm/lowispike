@@ -572,7 +572,7 @@
         /* 10 Dec 2026: her aquarium Home (jelly-home.js), taught by the last card where that Home is live */
         G('home-water-tap', 'home', 'tap', ['jelly-home.js'], 'tap the water in her home: a crumb lands there and she swims to it; a tap on her pets her; a tap on the open sky sends her flying out'),
         G('home-water-hold', 'home', 'hold', ['jelly-home.js', 'stream-ride.js'], 'hold the water in her home: she is pulled there and the stream ride starts from where she is'),
-        G('rd-wardrobe', 'home', 'swipe', ['redesign-p2.js'], 'redesign Phase 4 (11 Dec 2026): swipe down from the grab handle at the top of Home: the widget wardrobe drops in (water, fasting, sleep, move, lists); a two-finger tap during the ride takes Misty home'),
+        G('rd-wardrobe', 'home', 'swipe', ['redesign-p2.js', 'redesign-ward.js'], 'redesign Phase 4 (11 Dec 2026): swipe down from the grab handle at the top of Home: the widget wardrobe drops in and works in place (feelings, water, fasting, sleep, move, shopping list, cookbook, videos); swipe up at its end closes it; a two-finger tap during the ride takes Misty home'),
         G('home-menu', 'home', 'double', ['jelly-home.js'], 'tap twice on her home (or with two fingers at once): the bubbles show or hide; they show for 10 s when Home opens'),
         G('theme-tap', 'home', 'tap', ['top-bar.js'], 'tap the moon/sun: day or night'),
         G('theme-triple', 'home', 'triple', ['top-bar.js', 'atmosphere.js'], 'tap the moon/sun three times: Day & night adjuster'),

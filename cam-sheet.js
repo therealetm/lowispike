@@ -1,0 +1,202 @@
+/* LOWiSPIKE redesign B: the camera sheet with its own result card (11 Dec 2026, Mockup 2, section 3).
+   The camera button in the Home bar (#rdDock [data-rd="cam"]) opens a sheet over the lower 60% with Misty's world above it:
+   grab handle, x top left, a live camera preview with teal scan corners, swipeable UPLOAD · PHOTO · BARCODE (PHOTO first), a round
+   white shutter. No tab bar while it is open. PHOTO and UPLOAD run the EXISTING food photo check (LowiFoodAI.analyse, the same
+   allowance and consent) and the EXISTING verdict (LowiMealResult.verdict + headline: spike estimate and the LOWiSPIKE policy, the
+   stricter wins). The sheet then shrinks to about 35% and shows a small result card: verdict pill, dish name, one line, "Log it"
+   (LowiVitalsBridge.logMeal, the same log, photo journal and XP as the photo sheet) and "Share" (LowiMealSnap.share, the existing
+   share-a-meal-to-Community sheet). Misty celebrates through lowi:scan-verdict. Nothing goes into the chat. No medical wording of
+   its own: every verdict line comes from the existing engines.
+   BARCODE hands over to the existing live barcode scanner (openScanner('live')), which has its own product card.
+   Scan always stays reachable: without a camera, the food check or this file, the old scanner opens as before.
+   FLAG lowi.redesign.camsheet (on); ?rdcam=0 turns it off on one phone, ?rdcam=1 back on. */
+(function () {
+    'use strict';
+    const W = window, D = document, H = D.documentElement;
+    if (!W || !D || W.LowiCamSheet) return;
+    const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } } };
+    const FK = 'lowi.redesign.camsheet';
+    try { const q = new URLSearchParams(location.search).get('rdcam'); if (q === '0' || q === '1') ls.set(FK, q); } catch (e) { }
+    const ON = ls.get(FK) !== '0';
+    const li = () => { const l = (H.lang || 'en').slice(0, 2); return l === 'de' ? 1 : l === 'es' ? 2 : 0; };
+    const lc = () => ['en', 'de', 'es'][li()];
+    const L = (en, de, es) => [en, de, es][li()];
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const X = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+    const MODES = ['lib', 'photo', 'live'];
+    let el = null, mode = 1, stream = null, busy = false, cur = null, seq = 0;
+
+    function oldScanner(m) {
+        try { if (typeof W.openScanner === 'function') { W.openScanner(m); return true; } } catch (e) { console.error(e); }
+        try { if (W.LowiDex && W.LowiDex.scan) { W.LowiDex.scan('cam'); return true; } } catch (e) { console.error(e); }
+        return false;
+    }
+    function build() {
+        if (el) return el;
+        el = D.createElement('div'); el.id = 'cshWrap'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
+        el.innerHTML = '<div class="csh-sheet"><div class="csh-grip" aria-hidden="true"></div><button type="button" class="csh-x" data-csh="x">' + X + '</button>' +
+            '<div class="csh-cam"><div class="csh-view"><video playsinline webkit-playsinline muted autoplay disablepictureinpicture></video><div class="csh-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div><p class="csh-hint"></p></div>' +
+            '<div class="csh-modes" role="tablist"><button type="button" role="tab" data-csh="m" data-i="0"></button><button type="button" role="tab" data-csh="m" data-i="1"></button><button type="button" role="tab" data-csh="m" data-i="2"></button></div>' +
+            '<button type="button" class="csh-shut" data-csh="go"><i></i></button>' +
+            '<input type="file" accept="image/*" class="csh-file" tabindex="-1" aria-hidden="true"></div>' +
+            '<div class="csh-res" aria-live="polite"></div></div>';
+        D.body.appendChild(el);
+        el.addEventListener('click', e => {
+            const b = e.target.closest('[data-csh]'); if (!b) { if (e.target === el) show(false); return; }
+            const k = b.dataset.csh;
+            if (k === 'x') show(false);
+            else if (k === 'm') setMode(+b.dataset.i);
+            else if (k === 'go') shoot();
+            else if (k === 'again') back();
+            else if (k === 'log') logIt(b);
+            else if (k === 'share') shareIt();
+            else if (k === 'old') { show(false); oldScanner(); }
+        });
+        el.querySelector('.csh-file').addEventListener('change', ev => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (f) fromFile(f); });
+        let sx = 0, sy = 0;
+        el.addEventListener('touchstart', e => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; }, { passive: true });
+        el.addEventListener('touchend', e => {
+            const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+            if (el.classList.contains('csh-done') || busy) { if (dy > 90 && Math.abs(dy) > Math.abs(dx) * 1.4) show(false); return; }
+            if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) setMode(mode + (dx < 0 ? 1 : -1));
+            else if (dy > 90 && Math.abs(dy) > Math.abs(dx) * 1.4) show(false);
+        }, { passive: true });
+        return el;
+    }
+    function setMode(i) {
+        mode = Math.max(0, Math.min(2, i)); if (!el) return;
+        const n = [L('UPLOAD', 'HOCHLADEN', 'SUBIR'), L('PHOTO', 'FOTO', 'FOTO'), L('BARCODE', 'BARCODE', 'CÓDIGO')];
+        el.querySelectorAll('[data-csh="m"]').forEach((b, j) => { b.textContent = n[j]; b.setAttribute('aria-selected', String(j === mode)); });
+        el.querySelector('.csh-modes').style.setProperty('--cs-m', mode);
+        el.querySelector('.csh-view').dataset.m = MODES[mode];
+        el.querySelector('[data-csh="go"]').setAttribute('aria-label', n[mode]);
+        hint(stream || mode === 0 ? [L('Pick a food photo from your gallery', 'Wähl ein Essensfoto aus deiner Galerie', 'Elige una foto de comida de tu galería'), L('Point at your food', 'Richte die Kamera auf dein Essen', 'Apunta a tu comida'), L('Tap to scan a barcode', 'Tippen, um einen Barcode zu scannen', 'Toca para escanear un código')][mode] : '');
+    }
+    function hint(t) { if (el) el.querySelector('.csh-hint').textContent = t || ''; }
+    async function camOn() {
+        if (stream || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { if (!stream) hint(L('No camera here. Use UPLOAD.', 'Keine Kamera. Nutz HOCHLADEN.', 'Sin cámara. Usa SUBIR.')); return; }
+        const my = ++seq;
+        try {
+            const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 1280 } }, audio: false });
+            if (my !== seq || !el || !el.classList.contains('on')) { s.getTracks().forEach(t => t.stop()); return; }
+            stream = s; const v = el.querySelector('video'); v.srcObject = s; try { await v.play(); } catch (e) { }
+            el.classList.add('csh-live'); setMode(mode);
+        } catch (e) { hint(L('Camera blocked. Allow it in Settings, or use UPLOAD.', 'Kamera blockiert. Erlaube sie in den Einstellungen oder nutz HOCHLADEN.', 'Cámara bloqueada. Permítela o usa SUBIR.')); }
+    }
+    function camOff() { seq++; if (stream) { stream.getTracks().forEach(t => { try { t.stop(); } catch (e) { } }); stream = null; } if (el) { el.classList.remove('csh-live'); try { el.querySelector('video').srcObject = null; } catch (e) { } } }
+    function show(v) {
+        build();
+        el.querySelector('[data-csh="x"]').setAttribute('aria-label', L('Close', 'Schließen', 'Cerrar'));
+        el.setAttribute('aria-label', L('Camera', 'Kamera', 'Cámara'));
+        if (v) {
+            try { const P = D.getElementById('rdPanel'); if (P && P.classList.contains('on')) { const c = P.querySelector('[data-rp="x"],.rd-px'); if (c) c.click(); } } catch (e) { }
+            back(); el.classList.add('on'); H.classList.add('rd-camon', 'csh-on'); camOn();
+        } else { el.classList.remove('on', 'csh-done', 'csh-busy'); H.classList.remove('rd-camon', 'csh-on'); camOff(); cur = null; busy = false; }
+    }
+    function back() { cur = null; busy = false; if (!el) return; el.classList.remove('csh-done', 'csh-busy'); el.querySelector('.csh-res').innerHTML = ''; setMode(mode); if (el.classList.contains('on')) camOn(); }
+    /* still inside the tap, so iOS opens the photo picker */
+    function shoot() {
+        if (busy) return;
+        const m = MODES[mode];
+        if (m === 'live') { show(false); oldScanner('live'); return; }
+        if (m === 'lib' || !stream) { el.querySelector('.csh-file').click(); return; }
+        const v = el.querySelector('video');
+        if (!v || v.readyState < 2 || !v.videoWidth) { hint(L('Camera is starting…', 'Kamera startet…', 'La cámara se inicia…')); return; }
+        const k = Math.min(1, 1600 / Math.max(v.videoWidth, v.videoHeight)), cv = D.createElement('canvas');
+        cv.width = Math.round(v.videoWidth * k); cv.height = Math.round(v.videoHeight * k);
+        try { cv.getContext('2d').drawImage(v, 0, 0, cv.width, cv.height); } catch (e) { return; }
+        const url = cv.toDataURL('image/jpeg', .85); cv.width = cv.height = 0;
+        el.classList.add('csh-flash'); setTimeout(() => el && el.classList.remove('csh-flash'), 220);
+        run(url, null);
+    }
+    function fromFile(f) { const r = new FileReader(); r.onload = () => run(String(r.result || ''), f); r.onerror = () => fail('fail'); r.readAsDataURL(f); }
+    function aiT(k) { try { const S = W.LowiFoodAI && W.LowiFoodAI.strings; const s = S && (S[lc()] || S.en); return s && s[k] ? s[k] : ''; } catch (e) { return ''; } }
+    function card(html, cls) { el.querySelector('.csh-res').innerHTML = html; el.classList.add('csh-done'); el.classList.toggle('csh-busy', cls === 'busy'); }
+    function fail(code) {
+        busy = false;
+        const msg = aiT(code === 'slow' || code === 'net' || code === 'busy' ? code : code) || aiT('fail') || L('I couldn’t check this photo. Try again.', 'Ich konnte das Foto nicht prüfen. Versuch es nochmal.', 'No pude revisar la foto. Inténtalo de nuevo.');
+        card('<div class="csh-card"><p class="csh-msg">' + esc(msg) + '</p><div class="csh-acts"><button type="button" class="csh-b pri" data-csh="again">' + esc(L('Try again', 'Nochmal', 'Otra vez')) + '</button><button type="button" class="csh-b" data-csh="old">' + esc(L('All scan options', 'Alle Scan-Optionen', 'Todas las opciones')) + '</button></div></div>');
+    }
+    async function run(url, file) {
+        const A = W.LowiFoodAI;
+        if (!A || !A.analyse || !/^data:image\//.test(url)) { show(false); oldScanner('photo'); return; }
+        busy = true; camOff();
+        card('<div class="csh-card csh-wait"><img class="csh-thumb" alt="" src="' + esc(url) + '"><p class="csh-msg" role="status"><i class="csh-spin" aria-hidden="true"></i>' + esc(aiT('look') || L('Looking at your food…', 'Ich schaue mir dein Essen an…', 'Mirando tu comida…')) + '</p></div>', 'busy');
+        try { W.dispatchEvent(new CustomEvent('lowi:cam-sheet', { detail: { state: 'busy' } })); } catch (e) { }
+        const l = lc();
+        let res = null;
+        try {
+            const MS = W.LowiMealSnap, q = MS && MS.left ? MS.left() : null;
+            if (q && q.left === 0) { fail('limit'); return; }
+            const u = A.prep ? await A.prep(url, file) : url;
+            try { res = await A.analyse(u, { lang: l, askConsent: true, reuse: true }); }
+            catch (e) { if (e && ['busy', 'net', 'slow'].includes(e.code)) { await new Promise(ok => setTimeout(ok, 800)); res = await A.analyse(u, { lang: l, askConsent: true, reuse: true }); } else throw e; }
+        } catch (e) { if (el && el.classList.contains('on')) fail(e && e.code); return; }
+        if (!el || !el.classList.contains('on')) return;
+        busy = false;
+        if (!res || !res.isFood || !res.dishes || !res.dishes.length) {
+            card('<div class="csh-card"><p class="csh-msg">' + esc(aiT('none') || L('I don’t see food in this photo.', 'Ich sehe kein Essen auf dem Foto.', 'No veo comida en esta foto.')) + '</p><div class="csh-acts"><button type="button" class="csh-b pri" data-csh="again">' + esc(L('Retake', 'Neues Foto', 'Repetir')) + '</button></div></div>');
+            return;
+        }
+        const MR = W.LowiMealResult, dishes = res.dishes.slice();
+        const name = (A.title ? A.title(dishes, l) : '') || String(dishes[0].name || '');
+        let v = null, h = null;
+        try { v = MR && MR.verdict ? MR.verdict(dishes, [], res.verdictBlock, l) : null; h = v && MR.headline ? MR.headline(v, l) : null; } catch (e) { console.warn(e); }
+        const cls = h && h.cls || 'mid';
+        cur = { url, file, res, dishes, name, v, lvl: cls === 'low' ? 'low' : cls === 'high' ? 'high' : 'medium' };
+        try { const MS = W.LowiMealSnap; if (MS && MS.remember) MS.remember(url, { dishes: res.dishes, name }); } catch (e) { }
+        const line = h && h.why ? h.why : (aiT(res.confidence === 'low' ? 'low' : 'est') || '');
+        card('<div class="csh-card csh-result"><img class="csh-thumb" alt="" src="' + esc(url) + '"><div class="csh-info">' +
+            (h ? '<span class="csh-pill v-' + esc(cls) + '">' + esc(h.ans) + '</span>' : '') +
+            '<b class="csh-name">' + esc(name) + '</b><p class="csh-line">' + esc(line) + '</p></div>' +
+            '<div class="csh-acts"><button type="button" class="csh-b pri" data-csh="log">' + esc(L('Log it', 'Eintragen', 'Anotar')) + '</button><button type="button" class="csh-b" data-csh="share">' + esc(L('Share', 'Teilen', 'Compartir')) + '</button><button type="button" class="csh-b csh-again" data-csh="again" aria-label="' + esc(L('Retake', 'Neues Foto', 'Repetir')) + '">↺</button></div></div>');
+        const rv = cls === 'low' ? 'ok' : cls === 'high' ? 'spike' : 'better';
+        try { W.dispatchEvent(new CustomEvent('lowi:scan-verdict', { detail: { verdict: rv, src: 'cam-sheet' } })); } catch (e) { }
+    }
+    function mealOf() { const MS = W.LowiMealSnap; return MS && MS.meal ? MS.meal({ dishes: cur.dishes, name: cur.name }) : null; }
+    async function logIt(b) {
+        const V = W.LowiVitalsBridge; if (!cur || !V || !V.logMeal || b.disabled) return;
+        b.disabled = true;
+        const J = W.LowiMealJournal, tot = cur.v && cur.v.total || (W.LowiFoodAI.totals ? W.LowiFoodAI.totals(cur.dishes) : {});
+        const macros = {}; ['kcal', 'protein', 'carbs', 'sugar', 'fiber', 'fat'].forEach(k => { macros[k] = tot && tot[k] != null && isFinite(+tot[k]) ? Math.round(+tot[k]) : null; });
+        if (!cur.id) cur.id = 'cam:' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); /* one id per scan: a second tap is refused as a dup, the next scan logs */
+        const seed = { id: cur.id, t: cur.name, macros, photo: '', via: 'photo' };
+        if (/^(low|medium|high)$/.test(cur.lvl)) seed.lvl = cur.lvl;
+        let pic = null;
+        if (J) {
+            try { const m = mealOf(); const ai = m && J.estimate ? J.estimate(Object.assign(m, { note: cur.res.note || '', low: cur.res.confidence === 'low' }), { lvl: seed.lvl, note: cur.res.note || '', low: cur.res.confidence === 'low' }) : null; if (ai) seed.ai = ai; } catch (e) { }
+            try { pic = J.prepare ? await Promise.race([J.prepare(cur.file || cur.url), new Promise(r => setTimeout(() => r(null), 4000))]) : null; } catch (e) { pic = null; }
+            if (pic && pic.thumb) seed.photo = pic.thumb;
+        }
+        let r = null; try { r = V.logMeal(seed); } catch (e) { console.error(e); }
+        if (!r) { b.disabled = false; toast(L('Couldn’t save. Try again.', 'Speichern ging nicht. Versuch es nochmal.', 'No se pudo guardar.')); return; }
+        if (r.dup) { toast(r.reason || L('Already logged.', 'Schon eingetragen.', 'Ya anotado.')); show(false); return; }
+        try { if (pic && r.log && J && J.keep) J.keep(r.log.id, pic); } catch (e) { }
+        toast(L('Logged', 'Eingetragen', 'Anotado') + (r.xp ? ' · +' + r.xp + ' XP' : ''));
+        show(false);
+    }
+    function shareIt() {
+        const MS = W.LowiMealSnap; if (!cur || !MS || !MS.share) return;
+        const url = cur.url, m = mealOf();
+        show(false);
+        let ok = false; try { ok = MS.share(url, m); } catch (e) { console.error(e); }
+        if (!ok) toast(L('Sharing isn’t available right now.', 'Teilen geht gerade nicht.', 'Compartir no está disponible.'));
+    }
+    function toast(t) {
+        try { if (W.LowiR3 && W.LowiR3.toast) { W.LowiR3.toast(t); return; } } catch (e) { }
+        const n = D.createElement('div'); n.className = 'csh-toast'; n.textContent = t; D.body.appendChild(n); setTimeout(() => n.remove(), 2400);
+    }
+    function init() {
+        if (!ON) return;
+        H.classList.add('csh-flag');
+        /* window capture runs before the old sheet's document capture listener (redesign-p2.js), so this sheet wins */
+        W.addEventListener('click', e => {
+            const b = e.target && e.target.closest && e.target.closest('#rdDock [data-rd="cam"]'); if (!b) return;
+            if (!W.LowiFoodAI || !W.LowiFoodAI.analyse) return; // the old path stays
+            e.preventDefault(); e.stopImmediatePropagation(); show(true);
+        }, true);
+        D.addEventListener('visibilitychange', () => { if (D.hidden) camOff(); else if (el && el.classList.contains('on') && !el.classList.contains('csh-done')) camOn(); });
+    }
+    W.LowiCamSheet = { open: () => show(true), close: () => show(false), on: ON, _run: run };
+    if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', init); else init();
+})();

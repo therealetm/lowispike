@@ -1,0 +1,110 @@
+/* LOWiSPIKE redesign Phases 2 to 5 (11 Dec 2026). Only under html.rd-p1 plus each phase's own class (rd-p2 .. rd-p5). See redesign-p2.js. */
+
+/* ---------- Phase 2: one glass panel for typing, voice and answers ---------- */
+#rdPanel{display:none;flex-direction:column;margin-bottom:8px;border-radius:26px;overflow:hidden;color:#fff;
+  background:rgba(14,28,48,.58);border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 14px 40px rgba(0,0,0,.4);
+  -webkit-backdrop-filter:blur(24px) saturate(1.3);backdrop-filter:blur(24px) saturate(1.3);
+  max-height:38vh;transition:max-height .45s cubic-bezier(.2,.8,.2,1);animation:rdIn .28s ease-out}
+html.rd-p2.rd-chat.rd-home #rdPanel{display:flex}
+html.rd-p2.rd-tall #rdPanel{max-height:65vh}
+html.rd-p2.rd-chat #rdDock .rd-tabs{display:none}
+@keyframes rdIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.rd-ph{display:flex;align-items:center;gap:8px;padding:8px 8px 4px}
+.rd-ph b{flex:1;text-align:center;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.8)}
+.rd-pb{flex:none;width:36px;height:36px;border-radius:18px;border:0;padding:0;display:grid;place-items:center;color:#fff;background:rgba(255,255,255,.08);cursor:pointer}
+.rd-pb svg{width:18px;height:18px}
+.rd-spk[aria-pressed="false"] .rd-w{opacity:.25}
+.rd-spk[aria-pressed="true"]{background:rgba(63,214,232,.28);color:#8fe7ff}
+.rd-pl{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:6px 12px 10px;display:flex;flex-direction:column;gap:8px}
+.rd-hi{margin:4px 0;color:rgba(255,255,255,.72);font-size:14px;line-height:1.4;text-align:center}
+.rd-m{max-width:86%;padding:9px 13px;border-radius:18px;font-size:15px;line-height:1.42;white-space:pre-wrap;word-wrap:break-word}
+.rd-m.a{align-self:flex-start;background:rgba(255,255,255,.1);border-bottom-left-radius:6px}
+.rd-m.u{align-self:flex-end;background:linear-gradient(160deg,rgba(63,214,232,.55),rgba(26,143,179,.6));border-bottom-right-radius:6px}
+.rd-m.u.v{background:transparent;padding:0;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.rd-m.u.v p{margin:0;font-size:13px;color:rgba(255,255,255,.72);text-align:right}
+.rd-pill{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:20px;background:linear-gradient(160deg,rgba(63,214,232,.55),rgba(26,143,179,.6))}
+.rd-pill b{font-size:12px;font-variant-numeric:tabular-nums}
+.rd-pm{font-size:10px;color:#ffd166}
+.rd-wave{display:flex;align-items:center;gap:2px;height:20px;width:96px}
+.rd-wave i{flex:1;background:currentColor;border-radius:2px;opacity:.85}
+.rd-rec{display:flex;align-items:center;gap:10px;padding:8px 12px 10px;color:#8fe7ff}
+.rd-rec .rd-wave{flex:1;width:auto;height:26px}
+.rd-live i{animation:rdLv .9s ease-in-out infinite alternate}
+.rd-live i:nth-child(3n){animation-delay:-.3s}.rd-live i:nth-child(3n+1){animation-delay:-.6s}
+@keyframes rdLv{from{transform:scaleY(.25)}to{transform:scaleY(1)}}
+.rd-rt{font-size:13px;font-variant-numeric:tabular-nums;color:#fff}
+.rd-stop{background:#ff5a6e}.rd-stop i{width:12px;height:12px;border-radius:3px;background:#fff}
+html.rd-recing #rdDock [data-rd="mic"]{background:#ff5a6e}
+.rd-think{padding:12px 16px}
+.rd-orb{display:block;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#bff4ff,#3fd6e8 55%,rgba(63,214,232,.1));
+  box-shadow:0 0 16px rgba(63,214,232,.6);animation:rdOrb 1.4s ease-in-out infinite}
+@keyframes rdOrb{0%,100%{transform:scale(.8);opacity:.7}50%{transform:scale(1.1);opacity:1}}
+.rd-srcs{display:flex;flex-direction:column;gap:6px;margin-top:8px;white-space:normal}
+.rd-src{display:flex;align-items:center;gap:8px;padding:6px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.18);color:#fff;font:inherit;font-size:12px;text-align:left;cursor:pointer}
+.rd-src img,.rd-src-i{flex:none;width:40px;height:40px;border-radius:8px;object-fit:cover;display:grid;place-items:center;background:rgba(255,255,255,.1);font-size:16px}
+@media (prefers-reduced-motion:reduce){#rdPanel,.rd-live i,.rd-orb{animation:none!important;transition:none!important}}
+
+/* ---------- Phase 3: the camera sheet (lower 60%, Misty stays visible above) ---------- */
+#rdCam{position:fixed;inset:0;z-index:60;display:none;background:rgba(0,0,0,.18)}
+#rdCam.on{display:block}
+html.rd-camon #rdDock,html.rd-camon #rdGrab,html.rd-camon #rdPull{display:none!important}
+.rd-cs{position:absolute;left:0;right:0;bottom:0;height:60vh;max-width:560px;margin:0 auto;border-radius:28px 28px 0 0;color:#fff;
+  background:rgba(10,18,30,.86);border:1px solid rgba(255,255,255,.12);border-bottom:0;-webkit-backdrop-filter:blur(26px);backdrop-filter:blur(26px);
+  display:flex;flex-direction:column;align-items:center;padding:10px 16px calc(env(safe-area-inset-bottom,0px) + 14px);animation:rdUp .3s cubic-bezier(.2,.8,.2,1)}
+@keyframes rdUp{from{transform:translateY(100%)}to{transform:none}}
+.rd-grip,.rd-wgrip{width:38px;height:5px;border-radius:3px;background:rgba(255,255,255,.38)}
+.rd-cx{position:absolute;right:12px;top:10px}
+.rd-cv{flex:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:0}
+.rd-cframe{position:relative;width:min(62vw,240px);aspect-ratio:1;border-radius:22px;background:rgba(255,255,255,.04)}
+.rd-cv[data-m="live"] .rd-cframe{aspect-ratio:1.8}
+.rd-cframe i{position:absolute;width:28px;height:28px;border:3px solid #3fd6e8}
+.rd-cframe i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0;border-radius:14px 0 0 0}
+.rd-cframe i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0;border-radius:0 14px 0 0}
+.rd-cframe i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0;border-radius:0 0 0 14px}
+.rd-cframe i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0;border-radius:0 0 14px 0}
+.rd-ch{margin:0;font-size:15px;color:rgba(255,255,255,.82);text-align:center}
+.rd-modes{display:flex;gap:4px;margin:6px 0 12px}
+.rd-modes button{border:0;background:transparent;color:rgba(255,255,255,.55);font:inherit;font-size:12px;font-weight:700;letter-spacing:.14em;padding:8px 10px;border-radius:14px;cursor:pointer}
+.rd-modes button[aria-selected="true"]{color:#ffd166;background:rgba(255,209,102,.12)}
+.rd-shut{width:74px;height:74px;border-radius:50%;border:4px solid #fff;background:transparent;padding:5px;cursor:pointer}
+.rd-shut i{display:block;width:100%;height:100%;border-radius:50%;background:#fff}
+.rd-shut:active i{transform:scale(.9)}
+.rd-cn{margin:10px 0 0;font-size:12px;color:rgba(255,255,255,.55)}
+
+/* ---------- Phase 4: the widget wardrobe ---------- */
+#rdPull{position:fixed;left:50%;top:0;width:160px;margin-left:-80px;height:calc(env(safe-area-inset-top,0px) + 30px);z-index:41;display:none;touch-action:none}
+html.rd-p4.rd-home #rdPull{display:block}
+html.rd-p4.rd-home.lr-on #rdPull{display:none}
+#rdWard{position:fixed;inset:0;z-index:58;display:none;color:#fff;background:rgba(6,12,22,.72);-webkit-backdrop-filter:blur(26px) saturate(1.2);backdrop-filter:blur(26px) saturate(1.2);
+  flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 8px) 0 calc(env(safe-area-inset-bottom,0px) + 8px)}
+#rdWard.on{display:flex;animation:rdDown .34s cubic-bezier(.2,.8,.2,1)}
+@keyframes rdDown{from{transform:translateY(-100%)}to{transform:none}}
+html.rd-wardon #rdDock,html.rd-wardon #rdGrab,html.rd-wardon #rdPull{display:none!important}
+.rd-wh{display:flex;justify-content:flex-end;padding:0 12px 6px}
+.rd-wb{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:0 14px 16px;width:100%;max-width:560px;margin:0 auto;box-sizing:border-box}
+.rd-wgrip{margin:8px auto 0}
+.rd-set{display:flex;gap:8px;overflow-x:auto;padding-bottom:12px}
+.rd-set button{flex:none;height:38px;padding:0 14px;border-radius:19px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.08);color:#fff;font:inherit;font-size:13px;cursor:pointer}
+.rd-wgs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.rd-wg{min-height:130px;border-radius:24px;padding:12px 14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.1);display:flex;flex-direction:column;gap:8px;min-width:0}
+.rd-wg.wide{grid-column:1/-1}
+.rd-wg header{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.rd-wg header b{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.75)}
+.rd-ex{width:30px;height:30px;border-radius:15px;border:0;background:rgba(255,255,255,.1);color:#fff;font-size:14px;cursor:pointer}
+.rd-big{margin:0;font-size:30px;font-weight:800;line-height:1}
+.rd-big small{font-size:12px;font-weight:600;color:rgba(255,255,255,.62)}
+.rd-mute{color:rgba(255,255,255,.55);font-size:13px;margin:0}
+.rd-row{display:flex;flex-wrap:wrap;gap:6px}
+.rd-row button,.rd-add{min-height:36px;padding:0 10px;border-radius:14px;border:0;background:rgba(63,214,232,.2);color:#bff4ff;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.rd-faces{display:flex;justify-content:space-between;gap:4px}
+.rd-faces button{flex:1;height:52px;border-radius:16px;border:0;background:rgba(255,255,255,.06);font-size:28px;cursor:pointer}
+.rd-ring{align-self:center;width:84px;height:84px;border-radius:50%;border:0;cursor:pointer;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:radial-gradient(closest-side,rgba(14,28,48,1) 78%,transparent 80% 100%),conic-gradient(#ffd166 calc(var(--p,0)*1%),rgba(255,255,255,.12) 0)}
+.rd-ring b{font-size:18px}.rd-ring small{font-size:11px;color:rgba(255,255,255,.65)}
+.rd-tile{flex:1;border:0;border-radius:16px;background:rgba(255,255,255,.06);color:#fff;font:inherit;font-size:15px;cursor:pointer;min-height:56px}
+.rd-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:14px}
+.rd-add{align-self:flex-start}
+.rd-old{display:block;margin:16px auto 0;border:0;background:transparent;color:rgba(255,255,255,.55);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer}
+
+/* ---------- Phase 5: For You leaves Community (it lives in the Library widget) ---------- */
+html.rd-p1.rd-p5 .rm-tabs .rm-tab[data-rm="fy"]{display:none!important}

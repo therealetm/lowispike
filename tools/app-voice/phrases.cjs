@@ -15,6 +15,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.resolve(__dirname, '..', '..');
 const V = require(path.join(ROOT, 'app-voice.js'));
+/* 'redesign-p2.js' (11 Dec 2026) speaks only Misty's live AI answers through LowiVoice (speaker button in the chat panel): no fixed lines to record. */
 const LANGS = ['en', 'de', 'es'];
 const NEWS_PARAS = 3; /* index.html g1js say() reads the same 3 */
 

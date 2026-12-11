@@ -3158,3 +3158,10 @@ logic ... I should be able to see what it's doing") confirmed findings that chan
 
 - **LS-STUDIO-EDITOR-ECHO:** when the Editor gives a draft the same reading (`got`) as another draft of the same batch with a different text, that draft was not really read: `studio-ai` (`run.ts` `judge`, `engine.ts` `engEchoes`) asks the Editor once more about it alone (at most 6 per batch). If the answer is the copied reading again, or no answer, the draft fails as "sense" ("The Editor gave it another draft's reading.") and the rewrite or a spare takes its place.
 - **Live window:** two Writer calls of one step (the groups written side by side, a retried stream) can summarise their thinking in the same words; `live-core.js` shows a thought line only once per step (compared without case and punctuation).
+
+## 11 Dec 2026 — Redesign Phase 1 behind flag `lowi.redesign.p1` (redesign-p1.js / redesign-p1.css)
+- Emmanuel's redesign handoff (tester: "too much, overwhelming"): two tabs (Misty, Community); Home shows only Misty, a grab handle and the Talk to Misty bar (+, camera → openScanner, mic and typing → LowiAsk chat, voice → Misty's talk at Home or the chat mic).
+- Hidden (not deleted) under html.rd-p1: Home top bar, the eight orbit bubbles (#whHud / .o8-cell), floating profile button on Home, Circle and the Profile word in Community (your avatar #pfBtn opens Profile there), Kitchen Market / receipt / spending / challenge buttons, #cwkPane.
+- "+" temporarily brings back the old Home controls until the Phase 3 wardrobe, so no feature becomes unreachable.
+- Secret Santa: santa/ untouched; Community shows a 🎄 button opening santa/?in=1 until 7 Jan 2027.
+- Off: ?redesign=0 (per phone, remembered) or DEFAULT_ON=false (everyone). TODO Phases 2–6; open points (monthly-only paywall, ebook generator, 3D/AR) undecided.

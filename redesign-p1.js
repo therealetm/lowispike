@@ -1,0 +1,143 @@
+/* LOWiSPIKE redesign Phase 1 (11 Dec 2026). Emmanuel's redesign handoff (tester: "too much, overwhelming, I don't want to hang out in
+   the app"): Misty first, chat second, everything else later in a wardrobe. Nothing opens a new page.
+   PHASE 1 ONLY: two tabs (Misty, Community), Home without buttons (grab handle on top, the "Talk to Misty" bar at the bottom with
+   +, camera, mic and voice), the orbit bubbles, top bar, Profile tab, Circle, Market, spending/receipts and the weekly challenge hidden.
+   Hidden, never deleted (redesign-p1.css, all under html.rd-p1).
+
+   FLAG lowi.redesign.p1: ON for the live app (DEFAULT_ON). Off on one phone: open lowispike.com/?redesign=0 (remembered; ?redesign=1
+   turns it back on), or localStorage 'lowi.redesign.p1' = '0'. Off for everyone: DEFAULT_ON = false and release.
+
+   Secret Santa stays: lowispike.com/santa/ is untouched, and Community has a small tree button that opens it in the same pane the
+   Circle Christmas tab used (circle-games.js .csp-santa-pane) until SANTA_UNTIL.
+
+   TODO later phases (not built): Phase 2 Misty's chat panel (one ongoing conversation, grows in place); Phase 3 camera sheet and the
+   widget wardrobe (replaces "+" showing the old controls); Phase 4 Community merge (Chat, For You, Feed, Circle into one); Phase 5/6
+   Studio. Open points NOT decided here: paywall (monthly only, never annual), the ebook generator, real 3D/AR. */
+(function () {
+    'use strict';
+    const W = window, D = document, H = D.documentElement;
+    if (!W || !D || W.LowiRedesign) return;
+    const KEY = 'lowi.redesign.p1', DEFAULT_ON = true, SANTA_UNTIL = Date.parse('2027-01-07T00:00:00+01:00');
+    const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } } };
+    try { const q = new URLSearchParams(location.search).get('redesign'); if (q === '0' || q === '1') ls.set(KEY, q); } catch (e) { }
+    const v = ls.get(KEY), on = v === '0' ? false : v === '1' ? true : DEFAULT_ON;
+    W.LowiRedesign = { flag: KEY, on, p1: on, set: x => { ls.set(KEY, x ? '1' : '0'); location.reload(); } };
+    if (!on) return;
+    H.classList.add('rd-p1');
+
+    const li = () => { const l = (H.lang || 'en').slice(0, 2); return l === 'de' ? 1 : l === 'es' ? 2 : 0; };
+    const L = (en, de, es) => [en, de, es][li()];
+    /* her own name (BH-045): the user may have named her */
+    const wnm = t => { try { const B = W.LowiBirthCompanion; return B && B.withName ? B.withName(t) : t; } catch (e) { return t; } };
+    const IC = {
+        plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+        cam: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+        mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+        voice: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>'
+    };
+    const host = () => W.LowiHost || null;
+    const curTab = () => { try { const h = host(); if (h && h.tab) return h.tab(); } catch (e) { } const a = D.querySelector('#main>.tab.active'); return a ? a.id.replace('tab-', '') : ''; };
+    const goTab = t => { try { const h = host(); if (h && h.go) { h.go(t); return; } } catch (e) { console.error(e); } };
+
+    /* the existing Misty chat (lowi-ask.js) is the one chat; the bar is its entry on Home */
+    function chat(text, mic) {
+        try {
+            if (!W.LowiAsk || !W.LowiAsk.open) return;
+            W.LowiAsk.open({});
+            const el = D.getElementById('lwAsk'), ta = el && el.querySelector('textarea');
+            if (ta && text) { ta.value = text; ta.dispatchEvent(new Event('input', { bubbles: true })); const s = el.querySelector('[data-ak="send"]'); if (s) s.click(); }
+            else if (mic) { const m = el && el.querySelector('[data-ak="mic"]'); if (m) m.click(); }   /* still inside the tap, so iOS opens the mic */
+        } catch (e) { console.error(e); }
+    }
+    function camera() {
+        try { if (typeof W.openScanner === 'function') { W.openScanner(); return; } } catch (e) { console.error(e); }
+        try { if (W.LowiDex && W.LowiDex.scan) W.LowiDex.scan('cam'); } catch (e) { console.error(e); }
+    }
+    /* voice: Misty's own talk at Home where she has her aquarium (jelly-talk.js), else the chat with the mic */
+    function voice() {
+        try { const J = W.LowiJellyHome && W.LowiJellyHome.state && W.LowiJellyHome.state(); if (W.LowiJellyTalk && W.LowiJellyTalk.open && J && J.on) { W.LowiJellyTalk.open(); return; } } catch (e) { console.error(e); }
+        chat('', true);
+    }
+
+    let dock = null, grab = null;
+    function build() {
+        if (dock || !D.body) return;
+        grab = D.createElement('div'); grab.id = 'rdGrab'; grab.setAttribute('aria-hidden', 'true'); D.body.appendChild(grab);
+        dock = D.createElement('div'); dock.id = 'rdDock';
+        dock.innerHTML = '<form class="rd-bar" autocomplete="off"><button type="button" class="rd-i rd-plus" data-rd="plus">' + IC.plus + '</button>' +
+            '<label class="rd-f"><input type="text" enterkeyhint="send" autocapitalize="sentences" maxlength="2000"></label>' +
+            '<button type="button" class="rd-i rd-cam" data-rd="cam">' + IC.cam + '</button><button type="button" class="rd-i" data-rd="mic">' + IC.mic + '</button>' +
+            '<button type="button" class="rd-i" data-rd="voice">' + IC.voice + '</button></form>' +
+            '<div class="rd-tabs" role="tablist"><button type="button" role="tab" class="rd-t" data-rd="home"></button><button type="button" role="tab" class="rd-t" data-rd="foryou"></button></div>';
+        D.body.appendChild(dock);
+        label();
+        dock.addEventListener('click', e => {
+            const b = e.target.closest('[data-rd]'); if (!b) return; const k = b.dataset.rd;
+            if (k === 'plus') H.classList.toggle('rd-p1-plus');
+            else if (k === 'cam') camera();
+            else if (k === 'mic') chat('', true);
+            else if (k === 'voice') voice();
+            else if (k === 'home' || k === 'foryou') { H.classList.remove('rd-p1-plus'); if (curTab() !== k) goTab(k); }
+        });
+        dock.querySelector('form').addEventListener('submit', e => { e.preventDefault(); const i = dock.querySelector('input'), t = i.value.trim(); i.value = ''; i.blur(); chat(t, false); });
+        dock.querySelector('input').addEventListener('focus', e => { if (!W.LowiAsk) e.target.blur(); });
+    }
+    function label() {
+        if (!dock) return;
+        const i = dock.querySelector('input'); i.placeholder = wnm(L('Talk to Misty', 'Mit Misty reden', 'Habla con Misty')); i.setAttribute('aria-label', i.placeholder);
+        const n = { plus: L('More', 'Mehr', 'Más'), cam: L('Camera', 'Kamera', 'Cámara'), mic: L('Microphone', 'Mikrofon', 'Micrófono'), voice: L('Voice', 'Stimme', 'Voz') };
+        for (const k in n) { const b = dock.querySelector('[data-rd="' + k + '"]'); if (b) b.setAttribute('aria-label', n[k]); }
+        dock.querySelector('[data-rd="home"]').textContent = wnm('Misty');
+        dock.querySelector('[data-rd="foryou"]').textContent = 'Community';
+    }
+
+    /* Community: your avatar opens Profile (the same page the Profile word opened, community-me.js); a small tree reaches Secret Santa */
+    D.addEventListener('click', e => {
+        const p = e.target.closest && e.target.closest('#pfBtn'); if (!p || curTab() !== 'foryou') return;
+        const m = D.querySelector('.rm-tabs .rm-menu-btn'); if (!m) return;
+        e.preventDefault(); e.stopImmediatePropagation(); m.click();
+    }, true);
+    let santaEl = null;
+    function santa(open) {
+        if (!open) { if (santaEl) { santaEl.remove(); santaEl = null; } return; }
+        if (santaEl) return;
+        santaEl = D.createElement('div'); santaEl.className = 'csp-santa-pane'; santaEl.id = 'rdSanta';
+        santaEl.setAttribute('role', 'dialog'); santaEl.setAttribute('aria-modal', 'true'); santaEl.setAttribute('aria-label', L('Christmas', 'Weihnachten', 'Navidad'));
+        const b = D.createElement('button'); b.type = 'button'; b.className = 'csp-santa-back'; b.setAttribute('aria-label', L('Back', 'Zurück', 'Atrás'));
+        b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
+        b.addEventListener('click', () => santa(false));
+        const f = D.createElement('iframe'); f.title = 'Secret Santa'; f.src = 'santa/?in=1&lang=' + ['en', 'de', 'es'][li()];
+        santaEl.appendChild(b); santaEl.appendChild(f); D.body.appendChild(santaEl);
+    }
+    function community() {
+        const row = D.querySelector('.rm-tabs'); if (!row) return;
+        if (Date.now() < SANTA_UNTIL && !row.querySelector('.rd-santa')) {
+            const t = D.createElement('button'); t.type = 'button'; t.className = 'rd-santa'; t.textContent = '\uD83C\uDF84';
+            t.setAttribute('aria-label', 'Secret Santa'); t.addEventListener('click', e => { e.stopPropagation(); santa(true); });
+            row.appendChild(t);
+        }
+        /* Circle is hidden: if Community opened on it, show Chat instead */
+        const room = row.querySelector('.rm-tab[data-rm="room"]');
+        if (room && room.getAttribute('aria-selected') === 'true') { const c = row.querySelector('.rm-tab[data-rm="chat"]'); if (c) c.click(); }
+    }
+
+    let last = '';
+    function sync() {
+        const t = curTab(), main = D.getElementById('main'), shown = !!main && !main.classList.contains('hidden');
+        H.classList.toggle('rd-home', shown && t === 'home');
+        H.classList.toggle('rd-com', shown && t === 'foryou');
+        if (t !== 'home') H.classList.remove('rd-p1-plus');
+        if (dock) for (const b of dock.querySelectorAll('.rd-t')) b.setAttribute('aria-selected', String(b.dataset.rd === t));
+        if (t === 'foryou') community();
+        if (t !== 'foryou' && santaEl) santa(false);
+        const l = H.lang; if (l !== last) { last = l; label(); }
+    }
+    function start() {
+        build(); sync();
+        const main = D.getElementById('main');
+        let raf = 0; const soon = () => { if (!raf) raf = W.requestAnimationFrame(() => { raf = 0; sync(); }); };
+        if (main && W.MutationObserver) { const mo = new MutationObserver(soon); mo.observe(main, { attributes: true, attributeFilter: ['class'] }); for (const t of main.querySelectorAll(':scope>.tab')) mo.observe(t, { attributes: true, attributeFilter: ['class'] }); }
+        W.setInterval(sync, 1500);
+    }
+    if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', start); else start();
+})();

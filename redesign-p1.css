@@ -1,0 +1,68 @@
+/* LOWiSPIKE redesign Phase 1 (11 Dec 2026, Emmanuel's redesign handoff: "too much, overwhelming"). Only while html.rd-p1 is set by
+   redesign-p1.js (flag lowi.redesign.p1). Hides, never deletes: drop the class and the old Home, orbit, tabs and Circle are back.
+   Current look only: navy glass, big radius, one accent. */
+
+/* Home top: no buttons, only a grab handle. The top bar, the eight orbit bubbles (home-orbit-v2.js, inside #whHud), the hero buttons
+   and the floating profile button step aside; "+" in the Talk to Misty bar (html.rd-p1-plus) brings them back until the wardrobe
+   (Phase 3) exists. Same hide rule as Misty's hologram mode (jelly-home.js). */
+html.rd-p1:not(.rd-p1-plus) #tab-home .sp-top,
+html.rd-p1:not(.rd-p1-plus) #tab-home .sp-heroes>*:not(.bw3-stage),
+html.rd-p1:not(.rd-p1-plus) #tab-home #whHud,
+html.rd-p1:not(.rd-p1-plus) #tab-home #whToday,
+html.rd-p1:not(.rd-p1-plus) #tab-home .o8-cell{opacity:0!important;pointer-events:none!important;visibility:hidden!important}
+html.rd-p1:not(.rd-p1-plus) #tab-home #whHud *,
+html.rd-p1:not(.rd-p1-plus) #tab-home .sp-heroes>*:not(.bw3-stage) *{pointer-events:none!important}
+html.rd-p1.rd-p1-plus.aq-on #tab-home .sp-top,
+html.rd-p1.rd-p1-plus.aq-on #tab-home #whHud,
+html.rd-p1.rd-p1-plus.aq-on #tab-home #whToday,
+html.rd-p1.rd-p1-plus.aq-on #tab-home .sp-heroes>*:not(.bw3-stage){opacity:1!important;pointer-events:auto!important}
+html.rd-p1.rd-p1-plus.aq-on #tab-home #whHud *{pointer-events:auto!important}
+
+/* the profile button floats only in Community (it is "your own avatar" there); on Home it is gone */
+html.rd-p1:not(.rd-com) #pfBtn{opacity:0!important;pointer-events:none!important}
+
+/* Community: Circle and the Profile word leave the row; your avatar (top right) opens Profile; a small tree reaches Secret Santa */
+html.rd-p1 .rm-tabs .rm-tab[data-rm="room"],
+html.rd-p1 .rm-tabs .rm-tab[data-rm="menu"]{display:none!important}
+html.rd-p1 .rm-tabs .rd-santa{flex:none;min-width:40px;height:36px;padding:0 10px;margin-left:4px;border-radius:18px;border:1px solid rgba(255,255,255,.16);
+  background:rgba(255,255,255,.08);color:#fff;font-size:18px;line-height:1;cursor:pointer;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+html:not(.rd-p1) .rd-santa{display:none!important}
+
+/* removed features (hidden, not deleted): Market with packaging photos, spending and receipts, weekly challenge */
+html.rd-p1 [data-kg="market"],
+html.rd-p1 [data-kg="receipt"],
+html.rd-p1 [data-kg="spend"],
+html.rd-p1 [data-kg="spadd"],
+html.rd-p1 [data-kg="challenge"],
+html.rd-p1 #cwkPane{display:none!important}
+
+/* grab handle under the status bar (Phase 2+ will pull things down from it; for now it only marks the top) */
+#rdGrab{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 6px);width:38px;height:5px;margin-left:-19px;border-radius:3px;
+  background:rgba(255,255,255,.38);z-index:40;pointer-events:none;display:none}
+
+/* bottom: the Talk to Misty bar and the two tabs */
+#rdDock{position:fixed;left:0;right:0;bottom:0;z-index:40;display:none;padding:0 12px calc(env(safe-area-inset-bottom,0px) + 8px);
+  pointer-events:none;font-family:inherit}
+#rdDock>*{pointer-events:auto;max-width:560px;margin-left:auto;margin-right:auto}
+html.rd-p1.rd-home #rdDock,html.rd-p1.rd-home #rdGrab{display:block}
+html.rd-p1.rd-home.lr-on #rdDock{display:none}
+.rd-bar{display:flex;align-items:center;gap:6px;padding:6px;border-radius:28px;background:rgba(14,28,48,.62);
+  border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 10px 30px rgba(0,0,0,.35);
+  -webkit-backdrop-filter:blur(22px) saturate(1.3);backdrop-filter:blur(22px) saturate(1.3)}
+.rd-i{flex:none;width:44px;height:44px;border-radius:22px;border:0;padding:0;display:grid;place-items:center;color:#fff;
+  background:rgba(255,255,255,.08);cursor:pointer}
+.rd-i svg{width:22px;height:22px}
+.rd-i:active{transform:scale(.92)}
+.rd-i.rd-cam{background:linear-gradient(160deg,#3fd6e8,#1a8fb3);box-shadow:0 0 14px rgba(63,214,232,.45)}
+html.rd-p1-plus .rd-i.rd-plus{background:rgba(63,214,232,.28)}
+html.rd-p1-plus .rd-i.rd-plus svg{transform:rotate(45deg)}
+.rd-f{flex:1;min-width:0;display:flex}
+.rd-f input{flex:1;min-width:0;height:44px;border:0;outline:0;background:transparent;color:#fff;font:inherit;font-size:16px;padding:0 6px}
+.rd-f input::placeholder{color:rgba(255,255,255,.62)}
+.rd-tabs{display:flex;gap:6px;margin-top:8px;padding:4px;border-radius:22px;background:rgba(14,28,48,.5);border:1px solid rgba(255,255,255,.1);
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.rd-t{flex:1;height:36px;border:0;border-radius:18px;background:transparent;color:rgba(255,255,255,.7);font:inherit;font-size:12px;
+  font-weight:700;letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
+.rd-t[aria-selected="true"]{background:rgba(63,214,232,.2);color:#8fe7ff}
+/* Home keeps its own content clear of the dock */
+html.rd-p1.rd-home #tab-home{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 120px)}

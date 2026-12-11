@@ -75,7 +75,8 @@ const KNOWN = {
   'tutorial-steps.js': 'GESTURES list: developer metadata, never shown',
   'world-home.js': 'withNm()',
   'herb-shop.js': 'nmL()',
-  'body-trips.js': 'nextTired wrapped with withName where it is drawn'
+  'body-trips.js': 'nextTired wrapped with withName where it is drawn',
+  'redesign-p1.js': 'bar placeholder and tab label via wnm() -> LowiBirthCompanion.withName'
 };
 function mistyStrings(src) {
   const s = src.replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, ' ')).replace(/(^|[^:'"\\])\/\/[^\n]*/g, (m, a) => a + ' '.repeat(m.length - a.length));

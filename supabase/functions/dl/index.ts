@@ -18,6 +18,9 @@ const YT_IOS = { clientName: "IOS", clientVersion: "20.10.4", deviceMake: "Apple
 const YT_IOS_UA = "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)";
 const YT_AND = { clientName: "ANDROID", clientVersion: "20.10.38", androidSdkVersion: 34, osName: "Android", osVersion: "14", hl: "en" };
 const YT_AND_UA = "com.google.android.youtube/20.10.38 (Linux; U; Android 14) gzip";
+// 12 Dec 2026: the client yt-dlp keeps as a fallback without a PO token (Quest headset app)
+const YT_VR = { clientName: "ANDROID_VR", clientVersion: "1.62.27", deviceMake: "Oculus", deviceModel: "Quest 3", androidSdkVersion: 32, osName: "Android", osVersion: "12L", hl: "en" };
+const YT_VR_UA = "com.google.android.apps.youtube.vr.oculus/1.62.27 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip";
 const PIECE = 8 * 1024 * 1024;
 
 function cors(req: Request): Record<string, string> {
@@ -66,14 +69,14 @@ async function sizeOf(url: string, headers: Record<string, string>): Promise<num
 // ---- YouTube ----
 async function youtube(id: string, q: string): Promise<Got> {
   let j: any = null, ua = YT_IOS_UA, why = "";
-  for (const [client, cua, num] of [[YT_IOS, YT_IOS_UA, "5"], [YT_AND, YT_AND_UA, "3"]] as const) {
+  for (const [client, cua, num] of [[YT_IOS, YT_IOS_UA, "5"], [YT_AND, YT_AND_UA, "3"], [YT_VR, YT_VR_UA, "28"]] as const) {
     const r = await fetch("https://www.youtube.com/youtubei/v1/player?prettyPrint=false", { method: "POST", headers: { "Content-Type": "application/json", "User-Agent": cua, "X-YouTube-Client-Name": num, "X-YouTube-Client-Version": client.clientVersion }, body: JSON.stringify({ context: { client }, videoId: id, contentCheckOk: true, racyCheckOk: true }) });
-    if (!r.ok) { why = "YouTube answered " + r.status; continue; }
+    if (!r.ok) { why = r.status === 403 || r.status === 429 ? "YouTube is blocking the app's server right now (" + r.status + "). Try again later." : "YouTube answered " + r.status; continue; }
     const x = await r.json(), st = x?.playabilityStatus?.status;
     if (st === "OK" && x?.streamingData?.adaptiveFormats?.length) { j = x; ua = cua; break; }
     why = clip(x?.playabilityStatus?.reason || st || "no video files", 200);
   }
-  if (!j) throw new Say("YouTube: " + why);
+  if (!j) throw new Say(/^YouTube/.test(why) ? why : "YouTube: " + why);
   const f: any[] = j.streamingData.adaptiveFormats.filter((x: any) => typeof x.url === "string");
   const vids = f.filter((x) => /^video\/mp4/.test(x.mimeType) && /avc1/.test(x.mimeType)).sort((a, b) => (b.height || 0) - (a.height || 0) || (b.bitrate || 0) - (a.bitrate || 0));
   const auds = f.filter((x) => /^audio\/mp4/.test(x.mimeType) && !x.isDrc && (!x.audioTrack || x.audioTrack.audioIsDefault !== false)).sort((a, b) => (a.itag === 140 ? -1 : 0) - (b.itag === 140 ? -1 : 0) || (b.bitrate || 0) - (a.bitrate || 0));

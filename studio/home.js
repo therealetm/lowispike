@@ -416,7 +416,7 @@
      and point after New text). A part the run kept says that nothing passed the Editor, and the most common reason. */
   function whyText(c) {
     var y = c && c.why; if (!y) return '';
-    if (y.kept) return C.w('keptWhy', L).replace('{why}', y.code ? C.reasonText(y.code, L, {s: c.sec || ''}) : '–');
+    if (y.kept) { var rs = String(y.code ? C.reasonText(y.code, L, {s: c.sec || ''}) || '' : '').replace(/[\s.]+$/, '').trim(); return rs ? C.w('keptWhy', L).replace('{why}', rs) : C.w('keptWhy0', L); }
     var sc = y.s || {}, beats = (y.beats || []).map(function (b) { return C.beatText(typeof b === 'string' ? b : b && b.role, L); }).join(' → ');
     var why = y.donor ? t('whyBody', {who: y.donor.who || '', views: C.fmtViews(y.donor.views || 0), pattern: C.patternText(y.pattern, L), beats: beats ? ' · ' + beats : '', p: y.point || ''}) : '';
     return why + (why ? ' ' : '') + (!y.checked ? C.w('notChecked', L) : sc.sense ? t('whyEd', {a: sc.sense || '–', b: sc.payoff || '–', c: sc.niche || '–'}) : t('whyPass'));
@@ -661,5 +661,7 @@
     if (h === 'rec' && W.StudioSpoken) { var l = talkTexts(), i = -1; l.forEach(function (x, k) { if (i < 0 && !W.StudioSpoken.takes(x.id)) i = k; }); if (i >= 0) setTimeout(function () { W.StudioSpoken.record(a, {text: l[i].text, notes: outlineOf(l[i]).join('\n')}); }, 300); }
   }
   W.StudioHome = {mount: mount, repaint: function () { soon(); }, talkNext: talkNext, part: partPage, write: write, t: t, _T: T};
-  var R0 = D.getElementById('st'); if (R0 && !R0.__home) { R0.__home = 1; mount(R0); }
+  /* 10 Dec 2026 (phase 6): with the camera screen on (studio/cam.js), this old screen is the owner's tools page (studio/owner.html,
+     ?owner) only; members never get it, and nothing here reads the phone's B-rolls or recordings at open */
+  var R0 = D.getElementById('st'); if (R0 && !R0.__home && !(W.StudioCam && W.StudioCam.on())) { R0.__home = 1; mount(R0); }
 })(window, document);

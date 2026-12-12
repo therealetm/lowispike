@@ -91,18 +91,27 @@
   W.StudioVMCore = core;
 
   /* ---------- the phone's own store for B-rolls ---------- */
-  function db() { return new Promise(function (res, rej) { var r = W.indexedDB.open('lowi-studio', 2); r.onupgradeneeded = function () { var d = r.result; if (!d.objectStoreNames.contains('broll')) d.createObjectStore('broll', {keyPath: 'id'}); if (!d.objectStoreNames.contains('made')) d.createObjectStore('made', {keyPath: 'id'}); }; r.onsuccess = function () { res(r.result); }; r.onerror = function () { rej(r.error); }; }); }
+  /* 10 Dec 2026 (phase 6, the Studio crash on iPhone): one connection for the whole visit, not a new one per read */
+  var dbP = null;
+  function db() { return dbP || (dbP = new Promise(function (res, rej) { var r = W.indexedDB.open('lowi-studio', 2); r.onupgradeneeded = function () { var d = r.result; if (!d.objectStoreNames.contains('broll')) d.createObjectStore('broll', {keyPath: 'id'}); if (!d.objectStoreNames.contains('made')) d.createObjectStore('made', {keyPath: 'id'}); }; r.onsuccess = function () { res(r.result); }; r.onerror = function () { dbP = null; rej(r.error); }; })); }
   function tx(mode, fn, store) { return db().then(function (d) { return new Promise(function (res, rej) { var x = d.transaction(store || 'broll', mode), st = x.objectStore(store || 'broll'), out = fn(st); x.oncomplete = function () { res(out && out.result !== undefined ? out.result : out); }; x.onerror = function () { rej(x.error); }; }); }); }
-  var bAll = function () { return tx('readonly', function (s) { return s.getAll(); }); };
-  var bPut = function (o) { return tx('readwrite', function (s) { s.put(o); }); };
+  /* 10 Dec 2026 (phase 6, owner: the Studio crashes when opening on iPhone): the shelf is read WITHOUT the videos. getAll() handed every
+     B-roll's whole video (and every made video) to the page at once; now a cursor keeps only name, length and cover, and a B-roll's video
+     is read from the phone when something really plays or makes it (need()). */
+  var bMeta = function () { return tx('readonly', function (s) { var out = [], rq = s.openCursor(); rq.onsuccess = function () { var cu = rq.result; if (!cu) return; var v = cu.value || {}, o = {}; for (var k in v) if (k !== 'blob') o[k] = v[k]; out.push(o); cu.continue(); }; return {result: out}; }); };
+  var bGet = function (id) { return tx('readonly', function (s) { return s.get(id); }).then(function (o) { return o && o.blob || null; }); };
+  /* a record read without its video is never written back without it (that would wipe the video) */
+  var bPut = function (o) { if (o && !o.blob) return Promise.resolve(); return tx('readwrite', function (s) { s.put(o); }); };
+  function need(r) { if (!r || r.blob || r.blob === false) return Promise.resolve(r); return r._need || (r._need = bGet(r.id).then(function (b) { r.blob = b || false; return r; }, function () { r._need = null; return r; })); }
   var bDel = function (id) { return tx('readwrite', function (s) { s.delete(id); }).then(function () { return mDelRoll(id); }); };
   /* 24 Nov 2026, night (Emmanuel: "why is it that a done video, I have to always click on make video? This is already done"): a finished
      video is kept on the phone (one per part, replaced when the part changes), so after closing the app it is still one tap to save */
-  var mAll = function () { return tx('readonly', function (s) { return s.getAll(); }, 'made'); };
+  /* 10 Dec 2026 (phase 6): the made videos of ONE B-roll (its ids are "<roll>:<i>"), read when that B-roll is shown, never all at once */
+  var mOf = function (rollId) { return tx('readonly', function (s) { return s.getAll(W.IDBKeyRange.bound(rollId + ':', rollId + ':\uffff')); }, 'made'); };
   var mPut = function (rollId, i, m) { return tx('readwrite', function (s) { s.put({id: rollId + ':' + i, roll: rollId, i: i, k: m.k, b: m.b, ts: Date.now()}); }, 'made').catch(function () { }); };
   var mDelRoll = function (rollId) { return tx('readwrite', function (s) { var rq = s.openCursor(); rq.onsuccess = function () { var cu = rq.result; if (!cu) return; if (cu.value.roll === rollId) cu.delete(); cu.continue(); }; }, 'made').catch(function () { }); };
-  var madeLoaded = false;
-  function loadMade() { if (madeLoaded) return Promise.resolve(); madeLoaded = true; return mAll().then(function (l) { (l || []).forEach(function (o) { var m = MADE[o.roll] = MADE[o.roll] || {}; if (!m[o.i]) m[o.i] = {b: o.b, k: o.k}; }); }, function () { }); }
+  var madeLoaded = {};
+  function loadMade(rollId) { if (!rollId || madeLoaded[rollId]) return Promise.resolve(); madeLoaded[rollId] = true; return mOf(rollId).then(function (l) { (l || []).forEach(function (o) { var m = MADE[o.roll] = MADE[o.roll] || {}; if (!m[o.i]) m[o.i] = {b: o.b, k: o.k}; }); }, function () { }); }
 
   /* ---------- state ---------- */
   var SKEY = 'lowi.vm.v1', st = {sel: '', pl: '', lang: S.L, sess: null, cuts: {}}, rolls = [], urls = {}, made = {}, LIS = [];
@@ -137,7 +146,7 @@
   function useRoll(id) {
     var r = roll(id); if (!r) return false;
     if (!st.cuts[id] || !st.cuts[id].length) st.cuts[id] = plan(r.dur, {lens: [LEN_DEF]}).map(dress);   /* 10 Dec 2026: a new B-roll is cut at 7 s */
-    st.sel = id; if (!st.sess || st.sess.id !== id || st.sess.clips !== st.cuts[id]) st.sess = {id: id, clips: st.cuts[id]}; made = MADE[id] = MADE[id] || {}; keep(); return true;
+    st.sel = id; if (!st.sess || st.sess.id !== id || st.sess.clips !== st.cuts[id]) st.sess = {id: id, clips: st.cuts[id]}; made = MADE[id] = MADE[id] || {}; keep(); if (LOADED) loadMade(id).then(function () { refresh('make'); }); return true;
   }
   /* 10 Dec 2026: cut one B-roll again, whole or into other seconds (asked for in the chat). Its parts start empty in your size and place;
      videos already made from the old parts are dropped from the phone's store (they no longer match), saved ones stay in your gallery
@@ -162,7 +171,7 @@
     old.forEach(function (x) { if (x) seen(x); });   /* 10 Dec 2026: no text is carried over; the old ones only help the next run avoid them */
     keep(); return nx;
   }
-  var url = function (r) { if (!r) return ''; if (!urls[r.id]) urls[r.id] = URL.createObjectURL(r.blob); return urls[r.id]; };
+  var url = function (r) { if (!r || !r.blob) return ''; if (!urls[r.id]) urls[r.id] = URL.createObjectURL(r.blob); return urls[r.id]; };
   var roll = function (id) { return rolls.filter(function (r) { return r.id === id; })[0] || null; };
 
   /* ---------- B-rolls ---------- */
@@ -255,7 +264,9 @@
   function busyOff() { try { localStorage.removeItem(BUSY); } catch (e) { } }
   var RV = null;
   function rv() { if (!RV) { RV = D.createElement('video'); RV.playsInline = true; RV.setAttribute('playsinline', ''); RV.preload = 'auto'; RV.muted = true; RV.setAttribute('muted', ''); } return RV; }
-  function unlock() { if (!TAPPED) { TAPPED = true; if (!CRASHED) setTimeout(queue, 400); } var v = rv(); if (v.__ok) return; try { if (!v.getAttribute('src') && st.sess && roll(st.sess.id)) v.src = url(roll(st.sess.id)); var pr = v.play(); if (pr && pr.then) pr.then(function () { v.__ok = 1; if (!qRun) v.pause(); if (qErr) { qErr = 0; refresh(); setTimeout(queue, 50); } }, function () { }); } catch (e) { } }
+  /* 10 Dec 2026 (phase 6): on the camera screen (studio/cam.js) no tap wakes the B-roll engine: nothing plays or makes a video before
+     the old screen is opened (owner tools) and the user asks for it */
+  function unlock() { if (W.StudioCam && W.StudioCam.on && W.StudioCam.on()) return; if (!TAPPED) { TAPPED = true; if (!CRASHED) setTimeout(queue, 400); } var v = rv(); if (v.__ok) return; try { if (!v.getAttribute('src') && st.sess && roll(st.sess.id) && url(roll(st.sess.id))) v.src = url(roll(st.sess.id)); var pr = v.play(); if (pr && pr.then) pr.then(function () { v.__ok = 1; if (!qRun) v.pause(); if (qErr) { qErr = 0; refresh(); setTimeout(queue, 50); } }, function () { }); } catch (e) { } }
   if (D.addEventListener) { D.addEventListener('touchend', unlock, true); D.addEventListener('click', unlock, true); }   /* the taps iPhones count as a real tap */
   /* 24 Nov 2026, night (Emmanuel: "the video ... stopping every like 2 seconds ... moving, stopping ... like a video with a bad
      connection"): recording the screen in real time (MediaRecorder) froze whenever the phone hiccuped. Where the phone can (WebCodecs:
@@ -271,6 +282,8 @@
     return render0(c, onP, rid).then(done, bad);
   }
   function render0(c, onP, rid) {
+    var r0 = roll(rid || (st.sess && st.sess.id));
+    if (r0 && !r0.blob) return need(r0).then(function (r1) { if (!r1 || !r1.blob) throw new Error('video'); return render0(c, onP, rid); });
     if (!wcOK()) return renderRec(c, onP, rid);
     return renderWC(c, onP, rid).catch(function (e) { if (e && (e.name === 'NotAllowedError' || e.message === 'video')) throw e; return mime() ? renderRec(c, onP, rid) : Promise.reject(e); });
   }
@@ -373,7 +386,7 @@
     qErr = 0; CRASHED = false; TAPPED = true; unlock(); setTimeout(queue, 60); S.toast(t('vfMaking')); refresh('make'); return Promise.resolve(false);
   }
   var LOADED = false;   /* the shelf was read from the phone at least once (so "no video yet" is known, not assumed) */
-  function loadRolls() { return loadMade().then(bAll).then(function (l) { LOADED = true; rolls = (l || []).sort(function (a, b) { return b.ts - a.ts; }); Object.keys(st.cuts).forEach(function (id) { if (!roll(id)) delete st.cuts[id]; }); if (!roll(st.sel) && rolls[0]) st.sel = rolls[0].id; if (st.sel) useRoll(st.sel); }); }
+  function loadRolls() { return bMeta().then(function (l) { LOADED = true; rolls = (l || []).sort(function (a, b) { return b.ts - a.ts; }); Object.keys(st.cuts).forEach(function (id) { if (!roll(id)) delete st.cuts[id]; }); if (!roll(st.sel) && rolls[0]) st.sel = rolls[0].id; if (st.sel) useRoll(st.sel); return loadMade(st.sel); }); }
   /* Studio > Profile > B-rolls: the shelf, the chosen B-roll's parts, Fill texts, Save all */
   /* keep a part's text inside the safe zone, measured the way the video draws it */
   var MC = null;
@@ -396,6 +409,7 @@
   /* each part's picture, read once from the B-roll (the first part's picture also replaces the B-roll's cover, often black on iPhones) */
   function frames() {
     var ss = sess(), r = ss && roll(ss.id); if (!r) return;
+    if (!r.blob) { if (r.blob !== false) need(r).then(function (r1) { if (r1 && r1.blob) frames(); }); return; }
     var key = ss.id + ':' + ss.clips.length + ':' + (ss.clips[0] ? ss.clips[0].sec : 0);
     if (FR.id === key && ss.clips.every(function (_c, k) { return FR[k]; })) return;
     if (FR.id !== key) { FR = []; FR.id = key; }

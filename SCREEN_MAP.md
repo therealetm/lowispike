@@ -30,6 +30,8 @@ Inner sections are Chat, For You, and Leaderboard. Their order may be customized
 
 Since 9 Dec 2026 the top row is Chat · For You · Circle · Feed · Profile (Profile opens the Settings page, `community-me.js`); + New post is the round + at the bottom right of For You only. Feed is a full-width page like an Instagram profile: bubble, name and counts, sign line, Edit profile / Share profile / Edit posts, Photos / Links / Saved, the grid, then "About you" (level, weight journey, birthday, sign, option buttons) under it.
 
+Since 12 Dec 2026 (redesign Phase 5, flag `lowi.redesign.p5`, `community-feed.js`): Community is the start tab and one full-screen feed `#cfFeed` over the chat pane: big title "Community", your avatar (opens the profile sheet `#cfProfile`) and a ⋯ menu (Secret Santa until 7 Jan 2027, Your profile, Community settings) top right; who posted today; posts newest first with photo/meal pill/pet label, reactions, comments and Save recipe. The dock's pill is public here ("Write to everyone"). The old top row, composer and For You are hidden, not deleted.
+
 - Chat: internally scrolling message list, replies, mentions, reactions, member profiles, and composer above the bottom navigation.
 - Einkaufen > Supermarkt: since 11 Nov 2026 a game market with four stations (Regale, Korb, Kühlschrank, Tisch; `market-game.js`); "Einfache Liste" shows the plain list.
 - For You: intentionally scrollable media/feed surface and unified New Post sheet. People only since 11 Nov 2026 (no bot posts); the bot's meal ideas open as one card from a notification (`nibblo-idea.js`).

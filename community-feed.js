@@ -263,12 +263,15 @@
         } else {
             drafts.pub = inp.value; inp.value = drafts.priv;
             /* the private placeholder, the same words redesign-p1.js writes */
-            let pp = phPriv; try { const B = W.LowiBirthCompanion, t = L('Talk to Misty', 'Mit Misty reden', 'Habla con Misty'); pp = B && B.withName ? B.withName(t) : t; } catch (e) { }
-            if (pp) { inp.placeholder = pp; inp.setAttribute('aria-label', pp); }
+            privPh(inp);
             const v = d.querySelector('[data-rd="voice"]'); if (v && v.__cfHTML) { v.innerHTML = v.__cfHTML; v.setAttribute('aria-label', L('Voice', 'Stimme', 'Voz')); }
             if (strip) { strip.innerHTML = ''; strip.__h = ''; }
             if (D.activeElement === inp) inp.blur();
         }
+    }
+    function privPh(inp) {
+        let pp = phPriv; try { const B = W.LowiBirthCompanion, t = L('Talk to Misty', 'Mit Misty reden', 'Habla con Misty'); pp = B && B.withName ? B.withName(t) : t; } catch (e) { }
+        if (pp && inp) { inp.placeholder = pp; inp.setAttribute('aria-label', pp); }
     }
     function fire(a, id) { const b = D.createElement('button'); b.type = 'button'; b.dataset.chat = a; if (id) b.dataset.id = id; b.style.display = 'none'; feed.appendChild(b); b.click(); b.remove(); }
     async function post() {
@@ -329,19 +332,12 @@
     }
     function go() { try { if (W.LowiHost && W.LowiHost.go) W.LowiHost.go('foryou'); } catch (e) { } setTimeout(() => { const c = D.querySelector('.rm-tabs .rm-tab[data-rm="chat"]'); if (c && c.getAttribute('aria-selected') !== 'true') c.click(); sync(); }, 300); }
 
-    /* dictation into the public pill where the browser has it; elsewhere the keyboard's own mic does it */
-    let rec = null;
+    /* dictation into the public pill: the app's ONE shared mic (mic-dictate.js LowiMic.dictate); without it the keyboard's own mic does it */
     function dictate() {
-        const inp = pill(); const SR = W.SpeechRecognition || W.webkitSpeechRecognition;
-        if (!SR) { if (inp) inp.focus(); return; }
-        if (rec) { try { rec.stop(); } catch (e) { } return; }
-        try {
-            rec = new SR(); rec.lang = ['en-US', 'de-DE', 'es-ES'][li()]; rec.interimResults = true; const base = inp.value ? inp.value.replace(/\s*$/, ' ') : '';
-            rec.onresult = e => { let s = ''; for (const r of e.results) s += r[0].transcript; inp.value = base + s; paintStrip(); };
-            rec.onend = () => { rec = null; dock() && dock().classList.remove('cfd-rec'); };
-            rec.onerror = () => { rec = null; dock() && dock().classList.remove('cfd-rec'); };
-            rec.start(); dock().classList.add('cfd-rec');
-        } catch (e) { rec = null; if (inp) inp.focus(); }
+        const inp = pill(); if (!inp) return;
+        const M = W.LowiMic;
+        try { if (M && M.dictate) { const r = M.dictate(inp, st => { const d = dock(); if (d) d.classList.toggle('cfd-rec', st === 'listen' && on); setTimeout(() => { if (on) paintStrip(); else privPh(pill()); }, 0); }); if (r) return; } } catch (e) { }
+        inp.focus();
     }
 
     /* ---------- profile (section 7) ---------- */
@@ -460,7 +456,7 @@
         if (w !== on) {
             on = w; H.classList.toggle('cfd-on', on); build();
             mode(on);
-            if (!on) { profile(false); menu(false); picker = ''; if (rec) try { rec.stop(); } catch (e) { } }
+            if (!on) { profile(false); menu(false); picker = ''; try { if (W.LowiMic && W.LowiMic.listeningIn && W.LowiMic.listeningIn(pill())) W.LowiMic.stop(); } catch (e) { } }
             else { sig = ''; }
         }
         if (on) {

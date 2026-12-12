@@ -66,3 +66,19 @@ html.rd-p1-plus .rd-i.rd-plus svg{transform:rotate(45deg)}
 .rd-t[aria-selected="true"]{background:rgba(63,214,232,.2);color:#8fe7ff}
 /* Home keeps its own content clear of the dock */
 html.rd-p1.rd-home #tab-home{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 120px)}
+
+/* ===== rd-community block (12 Dec 2026, owner: "the bottom bar must stay exactly the same and stay put on BOTH tabs", like the
+   ChatGPT / Claude iPhone apps). Owned by the Community phase (community-feed.js); kept apart so it rebases cleanly.
+   - The dock (input pill + tab row) shows on Community too: same element, same place, same size; only the content above changes.
+     In Community the pill is public (community-feed.js: "Write to everyone", a globe, Send).
+   - The tab row is icon-only with the soft pill highlight on the active tab (the words stay as the buttons' accessible names).
+   - While the pill has the keyboard, the tab row steps away so the pill rides on the keyboard; it comes back on blur. ===== */
+html.rd-p1.rd-com #rdDock{display:block}
+html.rd-p1 #rdDock .rd-t{font-size:0;color:transparent;display:grid;place-items:center;height:40px}
+html.rd-p1 #rdDock .rd-t::before{content:"";width:24px;height:24px;background:rgba(255,255,255,.62);-webkit-mask:var(--rd-ico) center/contain no-repeat;mask:var(--rd-ico) center/contain no-repeat}
+html.rd-p1 #rdDock .rd-t[aria-selected="true"]::before{background:#fff}
+html.rd-p1 #rdDock .rd-t[aria-selected="true"]{background:rgba(255,255,255,.14)}
+html.rd-p1 #rdDock .rd-t[data-rd="home"]{--rd-ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12.5a7.5 7.5 0 0 1 15 0z'/%3E%3Cpath d='M7 12.5c0 3-1.5 4-1.5 6.5M10.3 12.5c0 3 .9 4.5.4 7.5M13.7 12.5c0 3-.9 4.5-.4 7.5M17 12.5c0 3 1.5 4 1.5 6.5'/%3E%3Ccircle cx='9.6' cy='9.3' r='.6' fill='black'/%3E%3Ccircle cx='14.4' cy='9.3' r='.6' fill='black'/%3E%3C/svg%3E")}
+html.rd-p1 #rdDock .rd-t[data-rd="foryou"]{--rd-ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='8' r='3.2'/%3E%3Cpath d='M3 19.5c.6-3.3 3-5.2 6-5.2s5.4 1.9 6 5.2'/%3E%3Ccircle cx='16.8' cy='9' r='2.6'/%3E%3Cpath d='M16.5 14.3c2.4 0 4.1 1.6 4.6 4.4'/%3E%3C/svg%3E")}
+html.rd-p1 #rdDock:has(.rd-f input:focus) .rd-tabs{display:none}
+/* ===== end rd-community block ===== */

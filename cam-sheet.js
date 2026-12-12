@@ -179,6 +179,10 @@
     function shareIt() {
         const MS = W.LowiMealSnap; if (!cur || !MS || !MS.share) return;
         const url = cur.url, m = mealOf();
+        /* 12 Dec 2026 (redesign Phase 5, handoff section 3 "Share posts to Community"): with the Community feed on, the photo and its
+           verdict go to the feed's public pill (community-feed.js); you add words and send. Otherwise the old New post sheet. */
+        const CF = W.LowiCommunityFeed;
+        if (CF && CF.on && CF.shareMeal) { const c = cur; show(false); CF.shareMeal({ url: c.url, file: c.file, name: c.name, lvl: c.lvl }).then(ok => { if (!ok) toast(L('Sharing isn’t available right now.', 'Teilen geht gerade nicht.', 'Compartir no está disponible.')); }); return; }
         show(false);
         let ok = false; try { ok = MS.share(url, m); } catch (e) { console.error(e); }
         if (!ok) toast(L('Sharing isn’t available right now.', 'Teilen geht gerade nicht.', 'Compartir no está disponible.'));

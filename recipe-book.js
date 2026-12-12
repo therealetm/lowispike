@@ -72,5 +72,7 @@
   });
   document.addEventListener("input", e => { if (e.target.id === "myBookSearch") { query = e.target.value; paint(); } });
   addEventListener("storage", e => { if (e.key === key()) { refresh(); paint(); } });
-  window.LowiBook = {list, has, toggle, button, entry, open};
+  /* 12 Dec 2026 (redesign Phase 5, community-feed.js): "Save recipe" on a Community meal post keeps that meal (name + ingredients) here */
+  function add(r) { if (!r || !r.id || !r.n) return false; const old = list(); if (old.some(x => x.id === String(r.id))) { say(t("saved")); return true; } if (old.length >= 250) { say(t("full")); return false; } if (!write([normal(r)].concat(old))) return false; say(t("saved")); refresh(); if (ov && ov.isConnected) paint(); return true; }
+  window.LowiBook = {list, has, toggle, button, entry, open, add};
 })();

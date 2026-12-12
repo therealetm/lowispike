@@ -169,8 +169,11 @@ async function piece(link: string, q: string, k: string, from: number, to: numbe
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors(req) });
   if (req.method !== "POST") return out(req, 405, { error: "post_only" });
-  if (!(await allowed(req))) return out(req, 403, { error: "owner_only" });
-  let b: any = {}; try { b = await req.json(); } catch (_e) { return out(req, 400, { error: "bad_json" }); }
+  let b: any = {}; try { b = await req.clone().json(); } catch (_e) { b = {}; }
+  // 12 Dec 2026: the deploy's own check uses a one-off secret (DL_PROBE, set fresh by tx-deploy.sh) and may only "probe" (sizes, no files)
+  const PROBE = Deno.env.get("DL_PROBE") || "", isProbe = !!PROBE && PROBE.length >= 24 && req.headers.get("x-probe") === PROBE && b.action === "probe";
+  if (!isProbe && !(await allowed(req))) return out(req, 403, { error: "owner_only" });
+  if (!b || typeof b !== "object" || !b.action) return out(req, 400, { error: "bad_json" });
   const link = clip(b.u, 2000), q = b.q === "1080" || b.q === "audio" ? b.q : "720";
   try {
     if (b.action === "info") return out(req, 200, pub(await resolve(link, q, true)));

@@ -4,25 +4,26 @@
 #rdWard3.on{display:flex;animation:w3Down .34s cubic-bezier(.2,.8,.2,1)}
 @keyframes w3Down{from{transform:translateY(-100%);opacity:.4}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){#rdWard3.on{animation:none}}
-#rdWard3 .w3-top{position:relative;height:calc(env(safe-area-inset-top,0px) + 34px);flex:none}
-#rdWard3 .w3-grab{position:absolute;left:50%;bottom:8px;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:rgba(255,255,255,.35)}
-#rdWard3 .w3-close{position:absolute;right:12px;bottom:0;width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:22px;line-height:34px;cursor:pointer}
-#rdWard3 .w3-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:8px 14px 24px}
+/* 12 Dec 2026: the top row is its own row, so the round Back (or ×) never sits on the Settings card */
+#rdWard3 .w3-top{position:relative;height:calc(env(safe-area-inset-top,0px) + 60px);flex:none}
+#rdWard3 .w3-grab{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);width:40px;height:5px;margin-left:-20px;border-radius:3px;background:rgba(255,255,255,.35)}
+#rdWard3 .w3-close{position:absolute;left:10px;top:calc(env(safe-area-inset-top,0px) + 10px);width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:22px;line-height:40px;cursor:pointer}
+#rdWard3 .w3-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:4px 16px 28px;width:100%;max-width:600px;margin:0 auto;box-sizing:border-box}
 #rdWard3 .w3-grip{flex:none;height:calc(env(safe-area-inset-bottom,0px) + 22px);display:flex;justify-content:center;align-items:flex-start;cursor:pointer}
 #rdWard3 .w3-grip::before{content:"";width:120px;height:5px;margin-top:8px;border-radius:3px;background:rgba(255,255,255,.3)}
 #rdWard3 button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
 /* Settings on top */
-#rdWard3 .w3-set{margin:2px 0 12px}
+#rdWard3 .w3-set{margin:0 0 16px}
 #rdWard3 .w3-setmain{display:flex;align-items:center;gap:10px;width:100%;padding:13px 14px;border:1px solid rgba(255,255,255,.14);border-radius:18px;background:rgba(255,255,255,.09);text-align:left;font-size:16px;cursor:pointer}
 #rdWard3 .w3-setmain b{flex:1;font-weight:700}
 #rdWard3 .w3-setmain i{font-style:normal;opacity:.6;font-size:20px}
-#rdWard3 .w3-setrow{display:flex;gap:6px;margin-top:8px;overflow-x:auto;scrollbar-width:none}
+#rdWard3 .w3-setrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 #rdWard3 .w3-setrow::-webkit-scrollbar{display:none}
-#rdWard3 .w3-setrow .w3-b{flex:none;font-size:13px}
+#rdWard3 .w3-setrow .w3-b{flex:1 1 auto;font-size:13px;white-space:nowrap}
 /* widgets */
-#rdWard3 .w3-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#rdWard3 .w3{min-width:0;padding:12px;border-radius:22px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);box-shadow:0 8px 24px rgba(0,0,0,.18);transition:background .2s}
-#rdWard3 .w3.wide,#rdWard3 .w3.w3-open{grid-column:1/-1}
+#rdWard3 .w3-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#rdWard3 .w3{min-width:0;padding:14px;border-radius:22px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);box-shadow:0 8px 24px rgba(0,0,0,.18);transition:background .2s}
+#rdWard3 .w3.wide,#rdWard3 .w3.w3-open,#rdWard3 .w3.w3-solo,#rdWard3 .w3.w3-line{grid-column:1/-1}
 #rdWard3 .w3.w3-open{background:rgba(255,255,255,.12)}
 #rdWard3 .w3 header{display:flex;align-items:center;gap:7px;margin:-2px 0 8px;cursor:pointer;min-height:24px}
 #rdWard3 .w3 header b{flex:1;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -34,7 +35,7 @@
 #rdWard3 .w3-note{margin:8px 0 0;font-size:12.5px;color:#8ff0d6}
 #rdWard3 .w3-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
 #rdWard3 .w3-b{min-height:36px;padding:7px 12px;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.1);font-size:13.5px;font-weight:600;cursor:pointer}
-#rdWard3 .w3-b.pri{background:linear-gradient(135deg,#2bd4b0,#1d9bd1);border-color:transparent;color:#05202a}
+#rdWard3 .w3-b.pri{background:#fff;border-color:transparent;color:#0b1a2a;border-radius:999px}
 #rdWard3 .w3-b.on{background:rgba(43,212,176,.28);border-color:#2bd4b0}
 #rdWard3 .w3-b:disabled{opacity:.5}
 #rdWard3 .w3-chips .w3-b{flex:1 1 auto}
@@ -92,3 +93,22 @@
 #rdWard3 .w3-fr span{padding:3px 7px;border-radius:10px;background:rgba(255,255,255,.08);font-size:13px}
 #rdWard3 .w3-old{display:block;margin:16px auto 0;padding:8px 14px;border:0;background:transparent;color:rgba(255,255,255,.55);font-size:12.5px;text-decoration:underline;cursor:pointer}
 html.rd-wardon #rdPull{pointer-events:none}
+
+/* 12 Dec 2026 calmer widgets: one number + one action collapsed; the rest opens in place; Library and Creator are one line */
+#rdWard3 .w3 header{margin:-2px 0 6px}
+#rdWard3 .w3-line{padding:10px 14px}
+#rdWard3 .w3-line header{margin:0}
+#rdWard3 .w3-sum{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#rdWard3 .w3-sum .w3-big{margin:0;white-space:nowrap}
+#rdWard3 .w3-sum .w3-b{flex:none}
+#rdWard3 .w3-sum .w3-mute{margin:0}
+#rdWard3 .w3-more{margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.08)}
+#rdWard3 .w3-more>.w3-row:first-child{margin-top:0}
+#rdWard3 .w3-cats{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+#rdWard3 .w3-cats .w3-b{min-height:32px;padding:5px 11px;font-size:12.5px}
+#rdWard3 .w3-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;margin-top:8px}
+#rdWard3 .w3-tile{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 2px;border:1px solid rgba(255,255,255,.1);border-radius:14px;background:rgba(255,255,255,.06);cursor:pointer;min-width:0}
+#rdWard3 .w3-tile span{font-size:22px;line-height:1.1}
+#rdWard3 .w3-tile small{font-size:10.5px;opacity:.8;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#rdWard3 .w3-open .w3-sum [data-w3a="exp"]{display:none}
+@media (max-width:360px){#rdWard3 .w3-body{padding:4px 12px 24px}#rdWard3 .w3-grid{gap:10px}#rdWard3 .w3{padding:12px 11px}#rdWard3 .w3 header{gap:5px}#rdWard3 .w3 header b{font-size:13px}#rdWard3 .w3-i{font-size:14px}#rdWard3 .w3-chev{display:none}#rdWard3 .w3-line .w3-chev,#rdWard3 .w3-open .w3-chev{display:inline}}

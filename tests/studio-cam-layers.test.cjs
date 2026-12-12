@@ -98,3 +98,15 @@ test('the 3D button: choosing one pick layer switches the other off', async () =
   assert.strictEqual(await L.choose('holo'), 'holo'); assert.deepStrictEqual(st, {pet: false, holo: true});
   assert.strictEqual(await L.choose(''), ''); assert.deepStrictEqual(st, {pet: false, holo: false});
 });
+
+test('seek: nothing to wait for is null; a slow layer is waited for and a failing one never rejects', async () => {
+  L._reset();
+  L.add({id: 'still', on: () => true, draw() {}});
+  assert.strictEqual(L.seek(1, {still: {}}), null);
+  let got = 0;
+  L.add({id: 'vid', on: () => true, seek: (t) => new Promise(r => setTimeout(() => { got = t; r(); }, 5))});
+  L.add({id: 'bad', on: () => true, seek: () => Promise.reject(new Error('gone'))});
+  const warn = console.warn; console.warn = () => {};
+  try { const p = L.seek(2.5, {still: {}, vid: {}, bad: {}}); assert.ok(p && typeof p.then === 'function'); await p; assert.strictEqual(got, 2.5); } finally { console.warn = warn; }
+  assert.strictEqual(L.seek(1, {still: {}}), null);
+});

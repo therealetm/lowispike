@@ -14,12 +14,21 @@
      pick: {icon, name, sub},        optional: it is one of the things the camera's 3D button offers (name, sub: [en, de, es])
      on(),                           is it switched on (only layers that are on get live(), a track and a place in the video)
      set(bool),                      switch it; may return a Promise (models to load). The camera switches the other pick layers off.
-     mount(env),                     once, when the camera screen is built. env: {stage, video, overlay(), level(), hint(text), lang}
+     mount(env),                     once, when the camera screen is built (env: below)
      live(now, M, env),              every preview frame while the camera shows; env.rec = {t} while recording (t: seconds of the take)
      recStart(info), recStop(),      a take starts / ends; recStop returns the track (plain JSON) or null
      prepare(track, info),           before the videos are made; may return a Promise. info: {camW, camH, mir, dur}
+     seek(t, track),                 optional: something slow this frame needs (a video's next picture); return a Promise, or nothing.
+                                     The maker waits for it before draw(). Times only go forward within one video.
      draw(x, M, t, track),           one frame of a finished video: take time t (seconds). Same t, same picture (no clocks, no random).
      done()                          after the videos are made: free what prepare() took
+   env (mount, live): {stage, video, overlay(), level(), hint(text), lang, cam(), crops(), dual()}
+     stage     the 9:16 frame on the screen (an element; the camera picture covers it), video the camera's <video>
+     overlay() a 2D context over the stage, cleared before every live(): draw in target pixels through M (M.X, M.Y, M.S)
+     level()   the microphone's loudness right now, 0..1 (0 without a microphone)
+     cam()     {w, h, mir}: the camera picture in camera pixels and whether the preview is mirrored
+     crops()   {v, h}: the parts of the camera picture the 9:16 and the 16:9 video will show (camera pixels)
+     dual()    true when the creator wants both videos: keep what matters inside both crops
    }
    A layer that throws is skipped (and logged once); it never stops the camera or a save. */
 (function (root, factory) {
@@ -106,6 +115,13 @@
     if (!tracks) return;
     LIST.forEach(function (l) { if (tracks[l.id] == null || typeof l.draw !== 'function') return; x.save(); try { l.draw(x, M, t, tracks[l.id]); } catch (e) { warn(l, 'draw', e); } x.restore(); });
   }
+  /* what the layers must fetch before this frame can be drawn: a Promise, or null when nothing has to wait */
+  function seek(t, tracks) {
+    var ps = null;
+    LIST.forEach(function (l) { if (!tracks || tracks[l.id] == null || typeof l.seek !== 'function') return; var p; try { p = l.seek(t, tracks[l.id]); } catch (e) { warn(l, 'seek', e); return; }
+      if (p && typeof p.then === 'function') (ps = ps || []).push(p.then(function () { }, function (e) { warn(l, 'seek', e); })); });
+    return ps ? Promise.all(ps) : null;
+  }
   function done(tracks) { LIST.forEach(function (l) { if (tracks && tracks[l.id] != null) call(l, 'done'); }); }
   /* the 3D button's choices; choosing one switches the others off (the phone runs one of them at a time) */
   function picks() { return LIST.filter(function (l) { return !!l.pick; }); }
@@ -119,6 +135,6 @@
   function hasTrack(tracks) { for (var k in tracks || {}) if (tracks[k] != null) return true; return false; }
 
   return {add: add, get: get, list: function () { return LIST.slice(); }, mount: mount, live: live, recStart: recStart, recStop: recStop, prepare: prepare,
-    draw: draw, done: done, picks: picks, chosen: chosen, choose: choose, hasTrack: hasTrack,
+    draw: draw, seek: seek, done: done, picks: picks, chosen: chosen, choose: choose, hasTrack: hasTrack,
     box: box, crops: crops, cover: cover, map: map, timeline: timeline, at: at, _reset: function () { LIST = []; ENV = null; WARNED = {}; }};
 });

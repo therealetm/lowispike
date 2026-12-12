@@ -62,7 +62,15 @@
         edits = []; seen = new WeakSet();
     }
     let soon = 0;
-    function sweepSoon() { if (!on || soon) return; soon = requestAnimationFrame(() => { soon = 0; sweep(); }); }
+    /* 12 Dec 2026 (rd-launch): under the launch cover (html.lw-boot) the page adds a style sheet every few milliseconds and each sweep
+       restyled the whole page once more; there the sweeps are gathered every 250 ms, and everything left is swept the moment the cover
+       lifts (lowi:boot-ready, before that frame is painted). */
+    function sweepSoon() {
+        if (!on || soon) return;
+        if (H.classList.contains('lw-boot')) { soon = setTimeout(() => { soon = 0; sweep(); }, 250); return; }
+        soon = requestAnimationFrame(() => { soon = 0; sweep(); });
+    }
+    window.addEventListener('lowi:boot-ready', () => { if (on) sweep(); });
     try {
         new MutationObserver(muts => {
             for (const m of muts) for (const n of m.addedNodes) {

@@ -672,11 +672,31 @@
         const kick = () => load().then(w => { if (w && mode === 'home') attachHome(); if (w) warmLater(); });
         /* Oct 21 (open instantly): start building the world right away, while the launch screen is still up (it now waits for the
            world, at most 1.5 s), instead of waiting for an idle moment (up to 1.5 s) after the app had already shown a flat Home */
-        setTimeout(kick, 0);
+        /* 12 Dec 2026 (rd-launch, the app opens on Community): there the world, three.js and its textures do not load at start at all.
+           They load the first time the world is on screen (the companion tab, the Community warp, the full view), with her world's
+           still picture behind the stage until it fades in (index.html #lwShellCss), and the two code files are fetched quietly a few
+           seconds after the app is ready, so that first open is quick. Opening on the world (or a first start): at once, as before. */
+        const homeSeen = () => { const t = D.getElementById('tab-home'); return !t || t.classList.contains('active') || /(^|\s)gx-(hold|in)(\s|$)/.test(H.className) || mode === 'full'; };
+        const LL = W.LowiLaunch; let kicked = false;
+        const wake = () => { if (kicked) return; kicked = true; kick(); };
+        api.wake = wake;
+        const coverUp = () => !!(W.LowiBoot && W.LowiBoot.done && !W.LowiBoot.done());
+        if (!(LL && LL.known && LL.start === 'community') || homeSeen()) {
+            /* the companion's world as start screen, for someone who has been here before: its still picture is on screen (the launch
+               cover, then behind the stage), so the world is built right after the cover lifts instead of competing with it */
+            if (LL && LL.known && H.classList.contains('rd-p1') && coverUp()) W.addEventListener('lowi:boot-ready', () => setTimeout(wake, 0), { once: true });
+            else setTimeout(wake, 0);
+        }
+        else {
+            const tabEl = D.getElementById('tab-home');
+            if (tabEl && W.MutationObserver) { const mo = new MutationObserver(() => { if (kicked) { mo.disconnect(); return; } if (homeSeen()) { mo.disconnect(); wake(); } }); mo.observe(tabEl, { attributes: true, attributeFilter: ['class'] }); mo.observe(H, { attributes: true, attributeFilter: ['class'] }); }
+            const pre = () => { if (kicked || api.state === 'fallback') return; try { import('./' + THREE_FILE + q).catch(() => {}); import('./' + SCENE_FILE + q).catch(() => {}); } catch (e) { } };
+            const later = () => setTimeout(() => { if (W.requestIdleCallback) W.requestIdleCallback(pre, { timeout: 4000 }); else pre(); }, 4000);
+            if (W.LowiBoot && W.LowiBoot.done && W.LowiBoot.done()) later(); else W.addEventListener('lowi:boot-ready', later, { once: true });
+        }
         /* only while Home is the page you see (or the Community warp is showing it): behind Community this measured the whole page
            every 1.2 s for a world nobody could see, one of the regular hitches in the spirit world */
-        const homeSeen = () => { const t = D.getElementById('tab-home'); return !t || t.classList.contains('active') || /(^|\s)gx-(hold|in)(\s|$)/.test(H.className) || mode === 'full'; };
-        setInterval(() => { if (api.state !== 'fallback' && !D.hidden && homeSeen()) { mountHome(); syncGlow(); } }, 1200);
+        setInterval(() => { if (!kicked && api.state !== 'fallback' && !D.hidden && homeSeen() && !coverUp()) wake(); if (api.state !== 'fallback' && !D.hidden && homeSeen()) { mountHome(); syncGlow(); } }, 1200);
         const reflow = () => { lastLay = ''; if (mode === 'back' && back && world) world.resize(back.clientWidth || W.innerWidth, back.clientHeight || W.innerHeight); else if (mode === 'home') layoutHome(); else if (full && world) { const r = full.querySelector('.bw3-view').getBoundingClientRect(); world.resize(r.width, r.height); } };
         W.addEventListener('resize', reflow);
         /* 9 Dec 2026 ("when I tilt my phone ... it looks squeezed"): an iPhone turned on its side can send its resize before the

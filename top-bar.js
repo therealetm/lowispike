@@ -421,7 +421,10 @@
         D.addEventListener('keydown', e => { if (ov && e.key === 'Escape') { e.preventDefault(); closeWeather(); } });
         D.addEventListener('scroll', syncState, true);
         root.addEventListener('resize', () => { placeBtn(); syncState(); });
-        new MutationObserver(() => { paintBtn(); placeBtn(); syncState(); }).observe(H, { attributes: true, attributeFilter: ['data-theme', 'class', 'data-lay', 'lang'] });
+        /* 12 Dec 2026 (rd-launch): <html>'s class changes many times a frame while the app is built under the launch cover; each change
+           measured the bar again. Under the cover it waits; the moment the cover lifts it catches up (lowi:boot-ready). */
+        new MutationObserver(() => { if (H.classList.contains('lw-boot')) return; paintBtn(); placeBtn(); syncState(); }).observe(H, { attributes: true, attributeFilter: ['data-theme', 'class', 'data-lay', 'lang'] });
+        root.addEventListener('lowi:boot-ready', () => { mountBtn(); paintBtn(); placeBtn(); syncState(); });
         D.addEventListener('click', () => setTimeout(() => { mountBtn(); placeBtn(); syncState(); }, 80), true);
         setInterval(() => { mountBtn(); placeBtn(); paintBtn(); syncState(); }, 1500);
         ['lowi:lang'].forEach(n => { D.addEventListener(n, paintBtn); root.addEventListener(n, paintBtn); });

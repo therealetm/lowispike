@@ -240,6 +240,10 @@
     function update() {
         raf = 0;
         if (!D.body) return;
+        /* 12 Dec 2026 (rd-launch): while the launch cover is up nothing under it can be tapped, and the page is still being built, so
+           every DOM change measured the whole screen again (about a third of the main thread during launch). It measures once the cover
+           lifts (lowi:boot-ready). */
+        if (H.classList.contains('lw-boot')) return;
         const { top, hide } = pick();
         D.querySelectorAll('.' + SRC).forEach(el => { if (!hide.includes(el)) el.classList.remove(SRC); });
         hide.forEach(el => el.classList.add(SRC));
@@ -332,6 +336,7 @@
         ['transitionstart', 'transitionrun', 'animationstart'].forEach(ev => W.addEventListener(ev, e => { if (!btn || e.target === btn || btn.contains(e.target)) return; syncUpdate(); }, true));
         if (W.visualViewport) W.visualViewport.addEventListener('resize', schedule);
         setInterval(schedule, 700);
+        W.addEventListener('lowi:boot-ready', schedule);
         schedule();
         requestAnimationFrame(guard);
     }

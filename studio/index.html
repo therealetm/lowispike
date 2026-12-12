@@ -24,6 +24,7 @@
 <script>(function(){try{var d=localStorage.getItem('lowi.theme.dark'),l=localStorage.getItem('lowi.theme');if(d!=='night'&&l!=='light'&&l!=='sunrise')document.documentElement.setAttribute('data-black','');}catch(e){document.documentElement.setAttribute('data-black','');}})();</script>
 <link rel="stylesheet" href="../lowi-design.css?v=20261209-223620">
 <link rel="stylesheet" href="st.css?v=1">
+<link rel="stylesheet" href="cam.css?v=1">
 </head>
 <body>
 <main id="st" class="ld-shell" data-ld-door="studio">
@@ -610,7 +611,7 @@
 <script src="member.js?v=5"></script>
 <script src="accounts.js?v=18"></script>
 <script src="spoken-edit.js?v=2"></script>
-<script src="spoken.js?v=26"></script>
+<script src="spoken.js?v=27"></script>
 <script src="ai-media.js?v=3"></script>
 <script src="video-words.js?v=3"></script>
 <script src="ai-use.js?v=4"></script>
@@ -619,11 +620,13 @@
 <script src="../companion-cam-core.js?v=5"></script>
 <script src="../companion-name.js"></script>
 <script src="../companion-cam.js?v=5"></script>
-<script src="video-machine.js?v=30"></script>
-<script src="live-core.js?v=2"></script>
+<script src="video-machine.js?v=31"></script>
+<script src="live-core.js?v=3"></script>
 <script src="live.js?v=1"></script>
 <script src="../lowi-design.js?v=20261209-223620"></script>
-<script src="home.js?v=1"></script>
+<!-- 10 Dec 2026 (redesign phase 6): the camera-first Studio; it decides before home.js whether the old screen (owner page) draws -->
+<script src="cam.js?v=1"></script>
+<script src="home.js?v=2"></script>
 <script src="../home-back.js"></script>
 </body>
 </html>

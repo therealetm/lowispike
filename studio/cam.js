@@ -14,15 +14,30 @@
      B-roll, recording or made video is read from the phone at open (video-machine.js is dormant while this screen is on).
    The old Studio screen (home.js) and the owner's private tools (Swipe file, Agent file, accounts, Knowledge, About you) are the owner
    page: studio/owner.html (= studio/?owner), only for the owner. Flag: localStorage lowi.redesign.studioCam = "0" brings the old
-   screen back for everyone (hide, don't delete). */
+   screen back for everyone (hide, don't delete).
+
+   12 Dec 2026, after the owner's first real takes on his iPhone ("No voice in this take" although he spoke, "I couldn't hear the video
+   back", "the video quality is extremely bad", "the YouTube version is my face zoomed in and cut", "the editing should be smart"):
+   - the camera records its OWN picture, untouched: the sensor's whole 4:3 picture (held upright 1440 x 1920, or 1920 x 2560 where
+     the phone has it and stays smooth), the lens at its widest, a high bitrate, the raw microphone. Nothing is drawn into that file.
+   - TikTok 9:16 and YouTube 16:9 are both cut from that one take when it is saved (studio/cam-maker.js, every frame decoded and
+     encoded again at full size, the voice made loud and clear). The wide one is the picture's whole width: a band the creator moves
+     up and down, and sees live in a small 16:9 window (Dual) while filming. The hook, and whatever a layer adds (studio/cam-layers.js),
+     are drawn into each video at that video's own size.
+   - the microphone is opened the way the Talking camera learned it on real iPhones (studio/spoken.js: session 'auto', once more as
+     'play-and-record', opened fresh for a take when it is gone); bars show that it hears you; after the take the microphone is let
+     go so the take plays back with sound, loud.
+   - where somebody speaks is measured against the take's own quiet (studio/cam-core.js), and pauses, ums and repeats are three
+     switches; a word or a pause the creator taps always wins. */
 (function (W, D) {
   'use strict';
   var S = W.STUDIO; if (!S || W.StudioCam) return;
+  var LY = W.StudioCamLayers || null, CC = W.StudioCamCore || null;
   var FLAG = 'lowi.redesign.studioCam', SKEY = 'lowi.studio.cam.v1';
   function flagOn() { try { if (W.localStorage.getItem(FLAG) === '0') return false; } catch (e) { } return true; }
   /* the owner page and a shared Swipe-file link (?s=) keep the old screen */
   var OLD_ROUTE = /[?&](owner|s=)/.test(W.location.search || '');
-  var ON = flagOn() && !OLD_ROUTE;
+  var ON = flagOn() && !OLD_ROUTE && !!LY && !!CC;
   var API = W.StudioCam = {on: function () { return ON; }, flag: FLAG};
   if (OLD_ROUTE && /[?&]owner/.test(W.location.search) && flagOn()) ownerGuard();
   if (!ON) return;
@@ -46,18 +61,37 @@
     camErr: ['The camera did not start. Allow it in your browser, or pick from your phone.', 'Die Kamera startete nicht. Erlaube sie im Browser, oder nimm etwas vom Handy.', 'La cámara no arrancó. Permítela en el navegador o elige algo de tu móvil.'],
     gallery: ['Pick from your phone', 'Vom Handy wählen', 'Elegir del móvil'],
     shoot: ['Take the photo', 'Foto machen', 'Hacer la foto'], recA: ['Record', 'Aufnehmen', 'Grabar'], stopA: ['Stop', 'Stopp', 'Parar'], makeA: ['Make the video', 'Video machen', 'Hacer el vídeo'],
-    rec: ['REC', 'REC', 'REC'], dualPill: ['Dual 9:16 + 16:9', 'Dual 9:16 + 16:9', 'Dual 9:16 + 16:9'], ytFrame: ['YouTube 16:9 frame', 'YouTube-16:9-Rahmen', 'Marco YouTube 16:9'],
+    rec: ['REC', 'REC', 'REC'], dualPill: ['Dual 9:16 + 16:9', 'Dual 9:16 + 16:9', 'Dual 9:16 + 16:9'], ytFrame: ['YouTube 16:9', 'YouTube 16:9', 'YouTube 16:9'],
     stkPill: ['3D {name} is in your video', '3D {name} ist in deinem Video', '3D {name} está en tu vídeo'], stkHint: ['Drag · pinch · tap 3D to take {name} out', 'Ziehen · zwei Finger · 3D nimmt {name} raus', 'Arrastra · pellizca · 3D quita a {name}'],
     noDual: ['This phone makes the 9:16 video only.', 'Dieses Handy macht nur das 9:16-Video.', 'Este móvil solo hace el vídeo 9:16.'],
     noRec: ['This browser cannot record video here.', 'Dieser Browser kann hier kein Video aufnehmen.', 'Este navegador no puede grabar vídeo aquí.'],
     noMic: ['No microphone: this take has no sound.', 'Kein Mikrofon: diese Aufnahme hat keinen Ton.', 'Sin micrófono: esta toma no tiene sonido.'],
     secs: ['{s} s', '{s} s', '{s} s'], secsA: ['Seconds of the clip. Tap to change', 'Sekunden des Clips. Tippen zum Ändern', 'Segundos del clip. Toca para cambiar'], frameA: ['Drag the gold frame to choose the part', 'Zieh den goldenen Rahmen auf den Teil, den du willst', 'Arrastra el marco dorado a la parte que quieres'],
     auto: ['Auto-edited by AI', 'Automatisch geschnitten (KI)', 'Editado por la IA'], listen: ['Reading your words… {p}\u00a0%', 'Lese deine Worte… {p}\u00a0%', 'Leyendo tus palabras… {p}\u00a0%'],
-    cutHelp: ['Red = cut by AI. Tap a word to cut or keep it.', 'Rot = von der KI geschnitten. Tippe ein Wort, um es zu schneiden oder zu behalten.', 'Rojo = cortado por la IA. Toca una palabra para cortarla o mantenerla.'],
+    cutHelp: ['Red = cut out. Tap a word or a pause to cut it or keep it.', 'Rot = rausgeschnitten. Tippe ein Wort oder eine Pause: schneiden oder behalten.', 'Rojo = cortado. Toca una palabra o una pausa para cortarla o mantenerla.'],
     noWords: ['The words could not be read. Save keeps the whole take.', 'Die Worte ließen sich nicht lesen. Sichern behält die ganze Aufnahme.', 'No se pudieron leer las palabras. Guardar mantiene toda la toma.'],
-    noSound: ['No voice in this take. Save keeps all of it.', 'Keine Stimme in dieser Aufnahme. Sichern behält alles.', 'No hay voz en esta toma. Guardar la mantiene entera.'],
+    noSound: ['No voice found in this take. Save keeps all of it.', 'Keine Stimme in dieser Aufnahme gefunden. Sichern behält alles.', 'No se encontró voz en esta toma. Guardar la mantiene entera.'],
+    micSilent: ['The microphone was silent in this take. Save keeps the picture.', 'Das Mikrofon war in dieser Aufnahme stumm. Sichern behält das Bild.', 'El micrófono estuvo en silencio en esta toma. Guardar mantiene la imagen.'],
     tiktok: ['TikTok 9:16', 'TikTok 9:16', 'TikTok 9:16'], youtube: ['YouTube 16:9', 'YouTube 16:9', 'YouTube 16:9'],
-    manual: ['Edit manually', 'Selbst schneiden', 'Editar a mano'], keepAll: ['Keep every word', 'Alle Wörter behalten', 'Mantener todo'], autoAgain: ['Cut fillers and pauses', 'Füllwörter und Pausen schneiden', 'Cortar muletillas y pausas'],
+    manual: ['Edit manually', 'Selbst schneiden', 'Editar a mano'],
+    cutQ: ['Cut out:', 'Rausschneiden:', 'Quitar:'], kPauses: ['Pauses', 'Pausen', 'Pausas'], kFillers: ['Ums', 'Ähms', 'Muletillas'], kRepeats: ['Repeats', 'Doppeltes', 'Repetidos'],
+    kA: ['{k}: {n} found. Tap to cut them out or keep them', '{k}: {n} gefunden. Tippen: rausschneiden oder behalten', '{k}: {n} encontrados. Toca para cortarlos o mantenerlos'],
+    clean: ['Nothing to cut. A clean take ✓', 'Nichts zu schneiden. Saubere Aufnahme ✓', 'Nada que cortar. Toma limpia ✓'],
+    pauseA: ['A pause of {s} seconds. Tap to cut it or keep it', 'Eine Pause von {s} Sekunden. Tippen: schneiden oder behalten', 'Una pausa de {s} segundos. Toca para cortarla o mantenerla'],
+    sndOn: ['Sound is on. Tap to mute', 'Ton ist an. Tippen für stumm', 'El sonido está activado. Toca para silenciar'], sndOff: ['Sound is off. Tap to hear it', 'Ton ist aus. Tippen zum Hören', 'El sonido está apagado. Toca para oír'], tapSound: ['Tap for sound', 'Tippen für Ton', 'Toca para oír'],
+    raw: ['Save the original', 'Original sichern', 'Guardar el original'], rawA: ['Save the take as the camera filmed it: nothing cut, no text', 'Die Aufnahme sichern, wie die Kamera sie gefilmt hat: nichts geschnitten, ohne Text', 'Guardar la toma como la grabó la cámara: sin cortes ni texto'],
+    getting: ['Getting it ready… {p}\u00a0%', 'Wird vorbereitet… {p}\u00a0%', 'Preparando… {p}\u00a0%'], isReady: ['Ready ✓', 'Fertig ✓', 'Listo ✓'], studioS: ['studio sound', 'Studio-Ton', 'sonido de estudio'],
+    failRaw: ['The video could not be made. Try again, or save the original.', 'Das Video ließ sich nicht machen. Versuch es nochmal oder sichere das Original.', 'No se pudo hacer el vídeo. Inténtalo otra vez o guarda el original.'],
+    micOn: ['The microphone is on. The bars move when it hears you.', 'Das Mikrofon ist an. Die Balken bewegen sich, wenn es dich hört.', 'El micrófono está encendido. Las barras se mueven cuando te oye.'],
+    micA: ['Microphone', 'Mikrofon', 'Micrófono'], micOffA: ['No microphone. Tap to turn it on', 'Kein Mikrofon. Tippen zum Einschalten', 'Sin micrófono. Toca para encenderlo'],
+    micDenied: ['The phone blocks the microphone. Allow it for this app in the phone settings, then come back.', 'Das Handy sperrt das Mikrofon. Erlaube es für diese App in den Einstellungen und komm zurück.', 'El móvil bloquea el micrófono. Permítelo para esta app en los ajustes y vuelve.'],
+    micBusy: ['The microphone is busy (a call or a screen recording?). Tap it to try again.', 'Das Mikrofon ist belegt (ein Anruf oder eine Bildschirmaufnahme?). Tippe es an für einen neuen Versuch.', 'El micrófono está ocupado (¿una llamada o una grabación de pantalla?). Tócalo para reintentar.'],
+    micDead: ['The microphone hears nothing. Tap it to turn it on again.', 'Das Mikrofon hört nichts. Tippe es an, um es neu einzuschalten.', 'El micrófono no oye nada. Tócalo para encenderlo otra vez.'],
+    qA: ['Picture quality {q}: {w} × {h}. Tap to change', 'Bildqualität {q}: {w} × {h}. Tippen zum Ändern', 'Calidad de imagen {q}: {w} × {h}. Toca para cambiar'],
+    qNow: ['Filming in {q}: {w} × {h}', 'Du filmst in {q}: {w} × {h}', 'Grabas en {q}: {w} × {h}'], qOnly: ['This camera films in {q}: {w} × {h}', 'Diese Kamera filmt in {q}: {w} × {h}', 'Esta cámara graba en {q}: {w} × {h}'],
+    qBack: ['HD+ is too much for this phone right now. Back to HD.', 'HD+ ist gerade zu viel für dieses Handy. Zurück zu HD.', 'HD+ es demasiado para este móvil ahora. De vuelta a HD.'],
+    wideA: ['Your YouTube picture. Drag it up or down to choose the part', 'Dein YouTube-Bild. Zieh es hoch oder runter und wähl den Ausschnitt', 'Tu imagen de YouTube. Arrástrala arriba o abajo para elegir la parte'],
+    wideHint: ['The small picture is your YouTube video. Drag it up or down.', 'Das kleine Bild ist dein YouTube-Video. Zieh es hoch oder runter.', 'La imagen pequeña es tu vídeo de YouTube. Arrástrala arriba o abajo.'],
     post: ['Post', 'Posten', 'Publicar'], making: ['Making {p}\u00a0%', 'Mache {p}\u00a0%', 'Creando {p}\u00a0%'], ready: ['Save to phone', 'Aufs Handy', 'Al móvil'], postNow: ['Post now', 'Jetzt posten', 'Publicar ya'],
     madeFail: ['The video could not be made. Try again.', 'Das Video ließ sich nicht machen. Versuch es nochmal.', 'No se pudo hacer el vídeo. Inténtalo otra vez.'],
     retake: ['Retake', 'Nochmal', 'Repetir'], again: ['Tap again to throw it away', 'Nochmal tippen zum Verwerfen', 'Toca otra vez para descartarla'],
@@ -75,15 +109,21 @@
     flip: '<path d="M4 12a8 8 0 0 1 13.7-5.6L20 9M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-13.7 5.6L4 15M4 20v-5h5"/>',
     pics: '<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/>',
     heart: '<path d="M12 20s-7-4.4-7-9.5A4 4 0 0 1 12 8a4 4 0 0 1 7 2.5C19 15.6 12 20 12 20z"/>', save: '<path d="M7 4h10v16l-5-3.5L7 20z"/>',
-    cam: '<path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>', play: '<path d="M8 5l11 7-11 7z"/>', down: '<path d="M12 4v12M6.5 10.5L12 16l5.5-5.5M5 20h14"/>'
+    cam: '<path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>', play: '<path d="M8 5l11 7-11 7z"/>', down: '<path d="M12 4v12M6.5 10.5L12 16l5.5-5.5M5 20h14"/>',
+    mic: '<path d="M12 3.5a2.8 2.8 0 0 1 2.8 2.8v5.2a2.8 2.8 0 0 1-5.6 0V6.3A2.8 2.8 0 0 1 12 3.5z"/><path d="M6.5 11.5a5.5 5.5 0 0 0 11 0M12 17v3.5"/>',
+    micOff: '<path d="M12 3.5a2.8 2.8 0 0 1 2.8 2.8v5.2a2.8 2.8 0 0 1-5.6 0V6.3A2.8 2.8 0 0 1 12 3.5z"/><path d="M6.5 11.5a5.5 5.5 0 0 0 11 0M12 17v3.5M4.5 4.5l15 15"/>',
+    snd: '<path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M15.5 9.2a4 4 0 0 1 0 5.6M18 6.8a7.4 7.4 0 0 1 0 10.4"/>', sndOff: '<path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>'
   };
   function ic(n) { return '<svg ' + SVG + '>' + (IC[n] || '') + '</svg>'; }
 
   /* ---------- state (this phone only) ---------- */
   var LOOKS = ['classic', 'bold', 'neon', 'type'], COLS = ['#ffffff', '#111111', '#e8bf5e', '#8fe7ff', '#ff6fa8', '#8fa8ff'], MODES = ['photo', 'broll', 'talk'], SECS = [5, 7, 10, 15];
-  var ST = {mode: 'talk', text: '', look: 'classic', color: '#ffffff', dual: false, face: 'user', stk: {on: false, x: 0.74, y: 0.6, s: 1}};
-  try { var o0 = JSON.parse(W.localStorage.getItem(SKEY) || 'null'); if (o0 && typeof o0 === 'object') { ST = Object.assign(ST, o0); ST.stk = Object.assign({on: false, x: 0.74, y: 0.6, s: 1}, o0.stk || {}); } } catch (e) { }
+  /* hy: where the wide (YouTube) picture sits in the upright one, the middle of its band, 0..1 from the top (a little above the
+     middle: a face is there). cut: the three switches of the auto-edit. q: the picture size per camera ('auto', 'hd' or 'max'). */
+  var ST = {mode: 'talk', text: '', look: 'classic', color: '#ffffff', dual: false, face: 'user', stk: {on: false, x: 0.74, y: 0.6, s: 1}, hy: 0.4, cut: {pauses: true, fillers: true, repeats: true}, q: {user: 'auto', environment: 'auto'}, wideSeen: 0};
+  try { var o0 = JSON.parse(W.localStorage.getItem(SKEY) || 'null'); if (o0 && typeof o0 === 'object') { var d0 = ST; ST = Object.assign({}, d0, o0); ST.stk = Object.assign({}, d0.stk, o0.stk || {}); ST.cut = Object.assign({}, d0.cut, o0.cut || {}); ST.q = Object.assign({}, d0.q, o0.q || {}); } } catch (e) { }
   if (MODES.indexOf(ST.mode) < 0) ST.mode = 'talk'; if (LOOKS.indexOf(ST.look) < 0) ST.look = 'classic';
+  if (!(ST.hy >= 0 && ST.hy <= 1)) ST.hy = 0.4;
   function keep() { try { W.localStorage.setItem(SKEY, JSON.stringify(ST)); } catch (e) { } }
   function A() { return W.StudioAcc ? W.StudioAcc.cur() : null; }
   function accLang() { var a = A(); return a && ['en', 'de', 'es'].indexOf(a.lang) >= 0 ? a.lang : L; }
@@ -92,8 +132,9 @@
   if (!ST.text) { var a0 = A(), sp0 = a0 && Array.isArray(a0.spoken) && a0.spoken[0]; if (sp0 && sp0.text) ST.text = String(sp0.text); }
 
   /* ---------- the screen ---------- */
-  var EL = null, STAGE = null, CAMV = null, CLIPV = null, STILL = null, TXT = null, FILE = null, STK = null;
-  var RT = {stream: null, starting: false, camErr: '', rec: null, clip: null, still: '', take: null, edit: false, busy: false, review: null, stkImg: null, made: null};
+  var EL = null, STAGE = null, CAMV = null, CLIPV = null, STILL = null, TXT = null, FILE = null, STK = null, WIDE = null, WIDEC = null, OV = null, OVX = null;
+  var RT = {stream: null, starting: false, camErr: '', micErr: '', rec: null, clip: null, still: '', take: null, edit: false, busy: false, review: null, stkImg: null, made: null, mtr: null, lv: 0, raf: 0, pipT: 0, maxOK: false};
+  var CAM = {w: 0, h: 0};   /* the camera picture as it comes, upright */
   function html() {
     var name = herName() || '';
     return '<div class="cm-stage" id="cmStage">' +
@@ -101,16 +142,22 @@
       '<video class="cm-clip" id="cmClip" playsinline muted loop hidden aria-hidden="true"></video>' +
       '<img class="cm-still" id="cmStill" alt="" hidden>' +
       '<div class="cm-off" id="cmOff" hidden><button type="button" class="cm-on" data-cm="camon">' + ic('cam') + '<b>' + esc(t('camOff')) + '</b></button><small>' + esc(t('camOffS')) + '</small><p class="cm-err" id="cmErr" hidden></p></div>' +
+      '<canvas class="cm-ov" id="cmOv" hidden aria-hidden="true"></canvas>' +
       '<div class="cm-safe" id="cmSafe" hidden aria-hidden="true"><span>' + esc(t('ytFrame')) + '</span></div>' +
       '<div class="cm-stk" id="cmStk" hidden><img alt="" draggable="false"></div>' +
       '<div class="cm-text" id="cmText"><div class="cm-tx" id="cmTx" role="textbox" tabindex="0" aria-label="' + esc(t('textA')) + '"></div></div>' +
       '</div>' +
-      '<div class="cm-top"><button type="button" class="cm-ib" data-cm="close" aria-label="' + esc(t('close')) + '">' + ic('x') + '</button><span class="cm-pill" id="cmPill" hidden></span><button type="button" class="cm-done" data-cm="done" hidden>' + esc(t('done')) + '</button></div>' +
+      '<div class="cm-top"><button type="button" class="cm-ib" data-cm="close" aria-label="' + esc(t('close')) + '">' + ic('x') + '</button><span class="cm-pill" id="cmPill" hidden></span>' +
+      '<span class="cm-tr"><button type="button" class="cm-q" data-cm="q" id="cmQ" hidden></button>' +
+      '<button type="button" class="cm-mic" data-cm="mic" id="cmMic" hidden><span class="cm-mi"></span><span class="cm-lv" aria-hidden="true"><i></i><i></i><i></i></span></button>' +
+      '<button type="button" class="cm-snd" data-cm="snd" id="cmSnd" hidden></button>' +
+      '<button type="button" class="cm-done" data-cm="done" hidden>' + esc(t('done')) + '</button></span></div>' +
       '<div class="cm-tools" id="cmTools" hidden><div class="cm-looks" role="radiogroup" aria-label="' + esc(t('styleA')) + '">' + LOOKS.map(function (k) { return '<button type="button" class="cm-look cm-l-' + k + '" data-cm="look" data-v="' + k + '" role="radio">' + esc(t(k === 'type' ? 'type' : k)) + '</button>'; }).join('') + '</div>' +
       '<div class="cm-cols" role="radiogroup" aria-label="' + esc(t('colA')) + '">' + COLS.map(function (c) { return '<button type="button" class="cm-col" data-cm="col" data-v="' + c + '" role="radio" aria-label="' + c + '" style="--c:' + c + '"></button>'; }).join('') + '</div></div>' +
       '<div class="cm-rail" id="cmRail">' +
       rb('new', 'spark', 'newT', 'newTA') + rb('edit', 'aa', 'edit', 'editA') + rb('d3', 'cube', 'd3', 'd3A', {name: name || '3D'}) + rb('dual', 'dual', 'dual', 'dualA') + rb('flip', 'flip', 'flip', 'flipA') + '</div>' +
       '<div class="cm-pick" id="cmPick" hidden><div class="cm-strip" id="cmStrip" aria-label="' + esc(t('frameA')) + '"><div class="cm-frames" id="cmFrames"></div><div class="cm-frame" id="cmFrame" role="slider" tabindex="0" aria-label="' + esc(t('frameA')) + '"></div></div><button type="button" class="cm-secs" data-cm="secs" aria-label="' + esc(t('secsA')) + '"></button></div>' +
+      '<div class="cm-wide" id="cmWide" hidden role="slider" tabindex="0" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-label="' + esc(t('wideA')) + '"><canvas id="cmWideC" width="432" height="243"></canvas><span>YouTube</span></div>' +
       '<div class="cm-bottom" id="cmBottom"><div class="cm-modes" role="tablist" aria-label="' + esc(t('modes')) + '">' + MODES.map(function (m) { return '<button type="button" role="tab" class="cm-mode" data-cm="mode" data-v="' + m + '">' + esc(t(m)) + '</button>'; }).join('') + '</div>' +
       '<div class="cm-row"><button type="button" class="cm-side" data-cm="gallery" aria-label="' + esc(t('gallery')) + '">' + ic('pics') + '</button><button type="button" class="cm-shutter" data-cm="shutter" id="cmShut"><i></i><span class="cm-prog" id="cmProg" hidden></span></button><button type="button" class="cm-side cm-heart" data-cm="like" aria-label="' + esc(t('like')) + '">' + ic('heart') + '</button></div></div>' +
       '<div class="cm-kb" id="cmKb" hidden><button type="button" class="cm-chip is-gold" data-cm="new">' + ic('spark') + esc(t('newT')) + '</button><button type="button" class="cm-chip" data-cm="shorter">' + esc(t('shorter')) + '</button><button type="button" class="cm-chip" data-cm="lang" id="cmLang"></button><button type="button" class="cm-chip cm-ichip" data-cm="like" aria-label="' + esc(t('like')) + '">' + ic('heart') + '</button><button type="button" class="cm-chip cm-ichip" data-cm="savetext" aria-label="' + esc(t('save')) + '">' + ic('save') + '</button></div>' +
@@ -127,7 +174,7 @@
     D.documentElement.classList.add('st-camone');
     EL = D.createElement('main'); EL.id = 'cam'; EL.className = 'cm'; EL.setAttribute('data-ld-door', 'studio'); EL.innerHTML = html();
     D.body.appendChild(EL);
-    STAGE = $('cmStage'); CAMV = $('cmV'); CLIPV = $('cmClip'); STILL = $('cmStill'); TXT = $('cmTx'); FILE = $('cmFile'); STK = $('cmStk');
+    STAGE = $('cmStage'); CAMV = $('cmV'); CLIPV = $('cmClip'); STILL = $('cmStill'); TXT = $('cmTx'); FILE = $('cmFile'); STK = $('cmStk'); WIDE = $('cmWide'); WIDEC = $('cmWideC'); OV = $('cmOv');
     try { if ((W.navigator.standalone || (W.matchMedia && W.matchMedia('(display-mode: standalone)').matches)) && !D.referrer) EL.classList.add('is-solo'); } catch (e) { }
     EL.addEventListener('click', onTap);
     TXT.addEventListener('click', function () { if (!RT.edit && !RT.take && !RT.review) editOn(); });
@@ -135,7 +182,11 @@
     TXT.addEventListener('input', function () { if (RT.edit) { ST.text = plain(TXT); keep(); } });
     FILE.addEventListener('change', onFile);
     CLIPV.addEventListener('timeupdate', clipTime); CLIPV.addEventListener('ended', function () { if (RT.take) takeLoop(); });
-    wireSwipe(); wireSticker(); wirePick();
+    wireSwipe(); wireSticker(); wirePick(); wireWide();
+    CAMV.addEventListener('resize', camSize); CAMV.addEventListener('loadedmetadata', camSize);
+    CLIPV.addEventListener('loadedmetadata', function () { var tk = RT.take; if (tk && CLIPV.videoWidth) { tk.cam = {w: CLIPV.videoWidth, h: CLIPV.videoHeight}; geom(); } });
+    W.addEventListener('resize', geom);
+    if (LY) { try { LY.mount(ENV); } catch (e) { } }
     D.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !RT.edit) { if (backOne()) e.preventDefault(); } });
     W.addEventListener('popstate', function () { if (HIST > 0) { HIST--; backOne(true); } });
     D.addEventListener('visibilitychange', function () { if (D.hidden) { if (RT.rec) stopRec(); if (RT.stream) { stopCam(); RT.wasOn = true; } } else if (RT.wasOn) { RT.wasOn = false; startCam(); } });
@@ -168,7 +219,7 @@
     var liked = !!(ST.text && W.StudioAcc && W.StudioAcc.isLiked && W.StudioAcc.isLiked(ST.text));
     EL.querySelectorAll('[data-cm=like]').forEach(function (b) { b.classList.toggle('is-on', liked); b.setAttribute('aria-pressed', liked); b.disabled = !ST.text; });
     var d3 = EL.querySelector('.cm-rb-d3'); d3.classList.toggle('is-on', !!ST.stk.on); d3.setAttribute('aria-pressed', !!ST.stk.on);
-    var du = EL.querySelector('.cm-rb-dual'); du.classList.toggle('is-on', dualOn()); du.setAttribute('aria-pressed', dualOn()); du.disabled = m === 'photo';
+    var du = EL.querySelector('.cm-rb-dual'), duOn = dualOn() && m === 'talk'; du.classList.toggle('is-on', duOn); du.setAttribute('aria-pressed', duOn); du.disabled = m !== 'talk';
     var nw = EL.querySelector('.cm-rb-new'); nw.classList.toggle('is-busy', !!RT.writing); nw.setAttribute('aria-busy', !!RT.writing);
     $('cmLang').textContent = T.lang[(['en', 'de', 'es'].indexOf(accLang()) + 1) % 3];   /* the chip names the language it writes in next */
     /* the background: a picked photo or clip, the camera, or the way to turn it on */
@@ -178,7 +229,6 @@
     CAMV.hidden = !!(hasClip || hasStill || after || rev);
     $('cmOff').hidden = !!(RT.stream || RT.starting || hasClip || hasStill || after || rev);
     var er = $('cmErr'); er.hidden = !RT.camErr; er.textContent = RT.camErr ? t('camErr') : '';
-    $('cmSafe').hidden = !(dualOn() && m !== 'photo' && !rev);
     $('cmPick').hidden = !(hasClip && !after && !rev); EL.classList.toggle('is-pick', !$('cmPick').hidden);
     $('cmTools').hidden = !ed; $('cmKb').hidden = !ed; EL.querySelector('[data-cm=done]').hidden = !ed;
     $('cmAfter').hidden = !after; $('cmReview').hidden = !rev;
@@ -186,14 +236,26 @@
     var sh = $('cmShut'); sh.className = 'cm-shutter cm-s-' + (m === 'photo' ? 'photo' : hasClip ? 'make' : 'rec') + (live ? ' is-live' : '');
     sh.setAttribute('aria-label', t(m === 'photo' ? 'shoot' : hasClip ? 'makeA' : live ? 'stopA' : 'recA'));
     sh.disabled = !!RT.busy;
-    pill();
+    pill(); geom(); paintTop();
     if (hasClip) paintPick();
+    loopOn();
+  }
+  /* top right: the picture size, the microphone with its bars (TALK), and after a take the sound button */
+  function paintTop() {
+    if (!EL) return;
+    var cam = !!RT.stream && !RT.take && !RT.review && !RT.edit, q = $('cmQ'), mic = $('cmMic'), snd = $('cmSnd');
+    q.hidden = !(cam && CAM.w && !RT.rec);
+    if (!q.hidden) { var nm = CC.tierName(CAM.w, CAM.h); q.textContent = nm; q.setAttribute('aria-label', t('qA', {q: nm, w: CAM.w, h: CAM.h})); q.classList.toggle('is-max', CC.tierOf(CAM.w, CAM.h) === 'max'); }
+    mic.hidden = !(cam && ST.mode === 'talk');
+    if (!mic.hidden) { var at = micTrack(), bad = !at || at.muted || !!(RT.mtr && RT.mtr.dead); mic.classList.toggle('is-off', bad); mic.querySelector('.cm-mi').innerHTML = ic(bad ? 'micOff' : 'mic'); mic.setAttribute('aria-label', t(bad ? 'micOffA' : 'micA')); mic.setAttribute('aria-pressed', String(!bad)); }
+    snd.hidden = !RT.take || !!RT.edit;
+    if (!snd.hidden) { var tk = RT.take, on = tk.snd && !tk.blocked; snd.innerHTML = ic(on ? 'snd' : 'sndOff') + (tk.blocked ? '<b>' + esc(t('tapSound')) + '</b>' : ''); snd.classList.toggle('is-off', !on); snd.classList.toggle('is-ask', !!tk.blocked); snd.setAttribute('aria-label', t(on ? 'sndOn' : 'sndOff')); snd.setAttribute('aria-pressed', String(!!on)); }
   }
   function pill() {
     var p = $('cmPill'); if (!p) return; var s = '';
     if (RT.rec) s = '<b class="cm-dot"></b>' + esc(t('rec')) + ' <span id="cmClock">' + clock(Date.now() - RT.rec.t0) + '</span>' + (RT.rec.dual ? ' <span class="cm-pd">' + esc(t('dualPill')) + '</span>' : '');
     else if (RT.take || RT.review || RT.edit) s = '';
-    else if (dualOn() && ST.mode !== 'photo') s = esc(t('dualPill'));
+    else if (dualOn() && ST.mode === 'talk') s = esc(t('dualPill'));
     else if (ST.stk.on) s = '<span class="cm-p3">3D</span>' + esc(t('stkPill', {name: herName() || '3D'}).replace(/^3D\s*/, ''));
     p.innerHTML = s; p.hidden = !s; p.classList.toggle('is-rec', !!RT.rec);
   }
@@ -239,16 +301,20 @@
     if (k === 'like') { if (!ST.text || !W.StudioAcc) return; if (RT.edit) ST.text = plain(TXT) || ST.text; W.StudioAcc.like(ST.text, 'spoken'); paint(); return; }
     if (k === 'savetext') { if (!ST.text || !W.StudioAcc) return; ST.text = plain(TXT) || ST.text; keep(); W.StudioAcc.win(ST.text, 'spoken'); hint(t('savedT')); return; }
     if (k === 'd3') return stickerOn(!ST.stk.on);
-    if (k === 'dual') { if (!dualOK()) { hint(t('noDual')); return; } ST.dual = !ST.dual; keep(); return paint(); }
+    if (k === 'dual') { if (!dualOK()) { hint(t('noDual')); return; } ST.dual = !ST.dual; keep(); if (ST.dual && ST.wideSeen < 2) { ST.wideSeen++; keep(); hint(t('wideHint'), 4600); } return paint(); }
+    if (k === 'q') return qTap();
+    if (k === 'mic') return micTap();
+    if (k === 'snd') return sndTap();
+    if (k === 'kind') return kindTap(b.dataset.v);
+    if (k === 'pause') return pauseTap(+b.dataset.i);
+    if (k === 'traw') return rawOut();
     if (k === 'flip') { ST.face = ST.face === 'user' ? 'environment' : 'user'; keep(); CAMV.classList.toggle('mir', ST.face === 'user'); if (RT.stream && !RT.rec) startCam(); return; }
     if (k === 'gallery') { FILE.accept = ST.mode === 'photo' ? 'image/*' : 'video/*'; FILE.value = ''; FILE.click(); return; }
     if (k === 'shutter') return shutter();
     if (k === 'secs') { var c = RT.clip; if (!c) return; var opts = SECS.filter(function (s) { return s <= Math.max(5, c.dur); }); c.sec = opts[(opts.indexOf(c.sec) + 1) % opts.length] || 5; c.start = Math.max(0, Math.min(c.start, c.dur - c.sec)); paintPick(); return; }
     if (k === 'word') return toggleWord(+b.dataset.i);
-    if (k === 'fmt') { var tk = RT.take; if (!tk) return; if (b.dataset.v === 'h' && !dualOK()) { hint(t('noDual')); return; } tk.fmt[b.dataset.v] = !tk.fmt[b.dataset.v]; if (!tk.fmt.v && !tk.fmt.h) tk.fmt.v = true; tk.made = null; paintAfter(); return; }
-    if (k === 'manual') { if (!RT.take) return; RT.take.big = !RT.take.big; if (RT.take.big) pushStep(); paintAfter(); paint(); return; }
-    if (k === 'keepall') { if (!RT.take) return; RT.take.cuts = []; RT.take.made = null; paintAfter(); return; }
-    if (k === 'autocut') { var tk2 = RT.take; if (!tk2 || !tk2.an) return; tk2.cuts = W.StudioSpokenEdit.autoCuts(tk2.an); tk2.made = null; paintAfter(); return; }
+    if (k === 'fmt') { var tk = RT.take; if (!tk) return; if (b.dataset.v === 'h' && !dualOK()) { hint(t('noDual')); return; } tk.fmt[b.dataset.v] = !tk.fmt[b.dataset.v]; if (!tk.fmt.v && !tk.fmt.h) tk.fmt.v = true; changed(tk); paintAfter(); geom(); return; }
+    if (k === 'manual') { if (!RT.take) return; RT.take.big = !RT.take.big; if (RT.take.big) pushStep(); else dropStep(); paintAfter(); paint(); return; }
     if (k === 'tsave' || k === 'tpost') return takeOut(k === 'tpost', b);
     if (k === 'retake') { if (!sure(b)) return; if (RT.take) closeTake(); else closeReview(); return; }
     if (k === 'rsave' || k === 'rpost') return reviewOut(k === 'rpost', b);
@@ -329,37 +395,207 @@
     try { if (W.navigator.permissions && W.navigator.permissions.query) return W.navigator.permissions.query({name: 'camera'}).then(function (p) { return p && p.state === 'granted'; }, function () { return false; }); } catch (e) { }
     return Promise.resolve(false);
   }
+  /* The microphone, the way the Talking camera learned it on real iPhones (studio/spoken.js, 30 Nov and 1 Dec 2026): the app's sound
+     unlock leaves navigator.audioSession on 'ambient', and then an iPhone refuses every microphone request at once. So the type goes
+     to 'auto' right before each request; if the phone still answers InvalidStateError, once more as 'play-and-record'. It is asked
+     raw (echo cancelling, noise filters and auto volume are for calls and make a voice thin); the saved video makes it loud. */
   function micSess(ty) { try { var as = W.navigator.audioSession; if (as) as.type = ty || 'auto'; } catch (e) { } }
+  function gum(c) {
+    var md = W.navigator.mediaDevices; if (c && c.audio) micSess('auto');
+    return md.getUserMedia(c).catch(function (e) {
+      if (!c || !c.audio || !e || e.name !== 'InvalidStateError' || !W.navigator.audioSession) throw e;
+      micSess('play-and-record'); return md.getUserMedia(c);
+    });
+  }
+  var MIC = {echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: {ideal: 1}, sampleRate: {ideal: 48000}};
+  var IOS = /iPhone|iPad|iPod/.test(W.navigator.userAgent || '') || (W.navigator.platform === 'MacIntel' && W.navigator.maxTouchPoints > 1);
+  /* the picture size to try on this camera: 'max' where the user chose it, or by itself on iPhones (their encoder is built for it);
+     a size that was not smooth once is not tried again until the badge is tapped */
+  function wantTier() { var q = ST.q[ST.face] || 'auto'; return q === 'max' || (q === 'auto' && IOS) ? 'max' : 'hd'; }
   function startCam() {
     var md = W.navigator.mediaDevices; if (!md || !md.getUserMedia) { RT.camErr = 'none'; return paint(); }
-    stopCam(); RT.starting = true; RT.camErr = ''; paint();
-    var vid = {facingMode: ST.face, width: {ideal: 1920}, height: {ideal: 1080}, frameRate: {ideal: 30}};
-    var wantMic = ST.mode === 'talk';
-    if (wantMic) micSess('play-and-record');
-    var aud = wantMic ? {echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: {ideal: 1}} : false;
-    md.getUserMedia({video: vid, audio: aud}).catch(function () { return md.getUserMedia({video: {facingMode: ST.face}, audio: !!wantMic}); })
-      .catch(function () { return md.getUserMedia({video: {facingMode: ST.face}}); })
+    stopCam(); RT.starting = true; RT.camErr = ''; RT.micErr = ''; paint();
+    /* step by step (30 Nov 2026: asking for camera and microphone at once fails completely when only the microphone is blocked, or
+       when a phone dislikes the size wish): both with the wished size, both plain, the camera alone; the microphone is then asked
+       on its own. The camera's whole 4:3 picture, never a 9:16 slice of it (9 Dec 2026: that slice was the "zoomed in" picture). */
+    var vid = CC.ask(ST.face, 'hd'), plain = {facingMode: ST.face}, wantMic = ST.mode === 'talk', errA = '';
+    (wantMic ? gum({video: vid, audio: MIC}).catch(function (e) { errA = (e && e.name) || errA; return gum({video: plain, audio: true}); }).catch(function (e) { errA = (e && e.name) || errA; return gum({video: vid}); })
+      : gum({video: vid}))
+      .catch(function () { return gum({video: plain}); })
+      .catch(function () { return gum({video: true}); })
       .then(function (s) {
         RT.starting = false;
         if (!EL || D.hidden) { s.getTracks().forEach(function (k) { k.stop(); }); return; }
         RT.stream = s; CAMV.srcObject = s; var pr = CAMV.play(); if (pr && pr.catch) pr.catch(function () { });
-        if (wantMic && !s.getAudioTracks().length) addMic();
-        paint();
+        var vt = s.getVideoTracks()[0];
+        if (wantMic && !s.getAudioTracks().length) { RT.micErr = errA; addMic(); } else meterOn();
+        paint(); bigger(vt);
       }, function (e) { RT.starting = false; RT.camErr = (e && e.name) || 'err'; paint(); });
   }
-  function addMic() {
+  /* the lens at its widest, and the bigger picture where the camera has it and stays smooth (measured: 24 pictures a second or more) */
+  function zoomMin(caps) { var z = caps && caps.zoom; return z && isFinite(z.min) ? [{zoom: z.min}] : null; }
+  function bigger(vt) {
+    if (!vt) return; var caps = null, st = RT.stream; try { caps = vt.getCapabilities ? vt.getCapabilities() : null; } catch (e) { }
+    var z = zoomMin(caps), max = CC.canMax(caps); RT.maxOK = max;
+    var plainZoom = function () { if (z) try { var p0 = vt.applyConstraints({advanced: z}); if (p0 && p0.catch) p0.catch(function () { }); } catch (e) { } };
+    if (!max || wantTier() !== 'max' || !vt.applyConstraints) { plainZoom(); return paintTop(); }
+    var c = CC.ask(ST.face, 'max'); delete c.facingMode; if (z) c.advanced = z;
+    var back = function (tell) { if (RT.stream !== st) return; ST.q[ST.face] = 'hd'; keep(); var h = CC.ask(ST.face, 'hd'); delete h.facingMode; if (z) h.advanced = z; try { var p1 = vt.applyConstraints(h); if (p1 && p1.catch) p1.catch(function () { }); } catch (e) { } if (tell) hint(t('qBack'), 4200); paintTop(); };
+    var pr; try { pr = vt.applyConstraints(c); } catch (e) { return plainZoom(); }
+    pr.then(function () { return fps(1300); }).then(function (n) {
+      if (RT.stream !== st || D.hidden) return;
+      var ok = CC.tierOf(CAMV.videoWidth, CAMV.videoHeight) === 'max';
+      if (!ok) return;                          /* the camera stayed at its own size: nothing to undo */
+      if (n != null && !CC.smooth(n, 1000)) return back(true);
+      if (ST.q[ST.face] === 'auto') { ST.q[ST.face] = 'max'; keep(); }
+      paintTop();
+    }, function () { plainZoom(); });
+  }
+  /* pictures the camera shows in one second, counted after it settled (null: this browser cannot count them) */
+  function fps(ms) {
+    return new Promise(function (ok) {
+      if (!CAMV.requestVideoFrameCallback) return ok(null);
+      var n = 0, t0 = 0, done = false, cb = function (now) { if (done) return; if (!t0) { if (now >= start + (ms - 1000)) t0 = now; } else n++; if (t0 && now - t0 >= 1000) { done = true; return ok(n); } CAMV.requestVideoFrameCallback(cb); };
+      var start = W.performance.now(); CAMV.requestVideoFrameCallback(cb);
+      setTimeout(function () { if (!done) { done = true; ok(t0 ? n : 0); } }, ms + 1500);
+    });
+  }
+  function camSize() {
+    var w = CAMV.videoWidth, h = CAMV.videoHeight; if (!w || !h || (w === CAM.w && h === CAM.h)) return;
+    CAM.w = w; CAM.h = h; geom(); paintTop();
+  }
+  /* the badge: tap to change the picture size (when the camera has the bigger one), else it says what it films in */
+  function qTap() {
+    if (RT.rec || !RT.stream || !CAM.w) return;
+    var nm = CC.tierName(CAM.w, CAM.h);
+    if (!RT.maxOK) return hint(t('qOnly', {q: nm, w: CAM.w, h: CAM.h}), 3200);
+    ST.q[ST.face] = CC.tierOf(CAM.w, CAM.h) === 'max' ? 'hd' : 'max'; keep();
+    var vt = RT.stream.getVideoTracks()[0], st = RT.stream;
+    if (ST.q[ST.face] === 'max') bigger(vt);
+    else { var h = CC.ask(ST.face, 'hd'); delete h.facingMode; try { var p = vt.applyConstraints(h); if (p && p.catch) p.catch(function () { }); } catch (e) { } }
+    setTimeout(function () { if (RT.stream === st && CAM.w) hint(t('qNow', {q: CC.tierName(CAM.w, CAM.h), w: CAM.w, h: CAM.h}), 2600); }, 1900);
+  }
+  function micTrack() { return (RT.stream && RT.stream.getAudioTracks().filter(function (k) { return k.readyState === 'live'; })[0]) || null; }
+  function micDenied() { var e = RT.micErr || ''; return e === 'NotAllowedError' || e === 'SecurityError' || e === 'PermissionDeniedError'; }
+  /* the microphone on its own: at open when the pair was refused, fresh for a take when it is gone (after a call, the phone's own
+     camera, the app in the background), and from a tap on its button */
+  function addMic(tell) {
     var md = W.navigator.mediaDevices; if (!md || !RT.stream) return Promise.resolve(false);
-    micSess('play-and-record');
-    return md.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false}}).then(function (ms) { if (!RT.stream) { ms.getTracks().forEach(function (k) { k.stop(); }); return false; } ms.getAudioTracks().forEach(function (k) { RT.stream.addTrack(k); }); return true; }, function () { return false; });
+    var st = RT.stream;
+    return gum({audio: MIC}).catch(function () { return gum({audio: true}); }).then(function (ms) {
+      if (RT.stream !== st) { ms.getTracks().forEach(function (k) { k.stop(); }); return false; }
+      st.getAudioTracks().forEach(function (k) { try { k.stop(); } catch (e) { } try { st.removeTrack(k); } catch (e) { } });
+      ms.getAudioTracks().forEach(function (k) { st.addTrack(k); });
+      RT.micErr = ''; meterOn(); paintTop(); return true;
+    }, function (e) { RT.micErr = (e && e.name) || 'NotAllowedError'; paintTop(); if (tell) hint(t(micDenied() ? 'micDenied' : 'micBusy'), 5200); return false; });
   }
-  function stopCam() { if (RT.stream) { RT.stream.getTracks().forEach(function (k) { try { k.stop(); } catch (e) { } }); RT.stream = null; } if (CAMV) CAMV.srcObject = null; micSess('auto'); }
+  function micTap() {
+    if (RT.rec && micTrack()) return;
+    var at = micTrack(), Mt = RT.mtr;
+    if (Mt && Mt.ac && Mt.ac.state === 'suspended') try { Mt.ac.resume(); } catch (e) { }
+    if (at && !at.muted && !(Mt && Mt.dead)) return hint(t('micOn'), 3200);
+    addMic(true);
+  }
+  /* the bars: read from the very sound track that is recorded, so if they move, your voice is in the video */
+  function meterOn() {
+    var at = micTrack(), Mt = RT.mtr; if (!at) return meterOff(); if (Mt && Mt.at === at) return;
+    meterOff();
+    try {
+      var AC = W.AudioContext || W.webkitAudioContext; if (!AC) return;
+      var ac = new AC(); if (ac.resume) { var p = ac.resume(); if (p && p.catch) p.catch(function () { }); }
+      var src = ac.createMediaStreamSource(new MediaStream([at])), an = ac.createAnalyser(); an.fftSize = 1024; src.connect(an);
+      RT.mtr = {at: at, ac: ac, src: src, an: an, buf: new Float32Array(an.fftSize), top: 0, dead: false};
+      at.onmute = at.onunmute = function () { paintTop(); }; at.onended = function () { if (RT.mtr && RT.mtr.at === at) meterOff(); paintTop(); };
+    } catch (e) { RT.mtr = null; }
+  }
+  function meterOff() { var Mt = RT.mtr; RT.lv = 0; if (!Mt) return; RT.mtr = null; try { Mt.src.disconnect(); } catch (e) { } try { Mt.ac.close(); } catch (e) { } }
+  var BARS = null;
+  function meterTick() {
+    var Mt = RT.mtr; if (!Mt) { RT.lv = 0; return; }
+    var b = Mt.buf, s = 0, pk = 0; try { Mt.an.getFloatTimeDomainData(b); } catch (e) { return; }
+    for (var i = 0; i < b.length; i++) { var v = b[i]; s += v * v; if (v > pk) pk = v; else if (-v > pk) pk = -v; }
+    RT.lv = Math.min(1, Math.sqrt(s / b.length) * 9); if (pk > Mt.top) Mt.top = pk;
+    if (RT.rec && pk > RT.rec.pk) RT.rec.pk = pk;
+    BARS = BARS || EL.querySelectorAll('#cmMic .cm-lv i');
+    for (var j = 0; j < BARS.length; j++) BARS[j].style.transform = 'scaleY(' + Math.max(0.16, Math.min(1, RT.lv * (j === 1 ? 1.5 : 1.05))).toFixed(2) + ')';
+  }
+  function stopCam() { meterOff(); if (RT.stream) { RT.stream.getTracks().forEach(function (k) { try { k.stop(); } catch (e) { } }); RT.stream = null; } if (CAMV) CAMV.srcObject = null; CAM.w = CAM.h = 0; micSess('auto'); }
   function recMime() { var M = W.MediaRecorder; if (!M) return ''; return ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'].filter(function (m) { try { return M.isTypeSupported(m); } catch (e) { return false; } })[0] || ''; }
-  /* Dual needs a recorder and a canvas stream (iOS Safari 14.5+ has both) and a phone with some room; else 9:16 only */
-  function dualOK() {
-    var C = W.LowiCompanionCamCore, o = {recorder: !!W.MediaRecorder && !!recMime(), capture: !!(W.HTMLCanvasElement && W.HTMLCanvasElement.prototype.captureStream), cores: W.navigator.hardwareConcurrency || 0, memory: W.navigator.deviceMemory || 0};
-    return C && C.dualOK ? C.dualOK(o) : !!(o.recorder && o.capture);
-  }
+  /* Dual: TikTok 9:16 and YouTube 16:9 from one take. Both are cut from the take when it is saved (12 Dec 2026: no second recorder
+     while filming any more), so it needs a maker: the exact one (studio/cam-maker.js, WebCodecs) or a recorder with a canvas stream. */
+  function exactOK() { return !!(W.StudioCamMaker && W.StudioCamMaker.make && W.VideoDecoder && W.VideoEncoder && W.VideoFrame); }
+  function dualOK() { return exactOK() || (!!W.MediaRecorder && !!recMime() && !!(W.HTMLCanvasElement && W.HTMLCanvasElement.prototype.captureStream)); }
   function dualOn() { return !!ST.dual && dualOK(); }
+
+  /* ---------- what a layer gets from the camera (studio/cam-layers.js): the stage, the picture, a canvas over it, the loudness ---------- */
+  var ENV = {stage: null, video: null, lang: L, rec: null,
+    overlay: function () { if (!OV) return null; if (!OVX) OVX = OV.getContext('2d'); ovSize(); OV.hidden = false; return OVX; },
+    level: function () { return RT.lv || 0; }, hint: function (s, ms) { hint(String(s || ''), ms); },
+    cam: function () { return {w: CAM.w, h: CAM.h, mir: ST.face === 'user'}; },
+    crops: function () { return LY.crops(CAM.w || 1080, CAM.h || 1920, {hy: ST.hy}); },
+    dual: function () { return dualOn() && ST.mode === 'talk'; }};
+  function ovSize() { var dpr = Math.min(2, W.devicePixelRatio || 1), w = Math.round((STAGE.clientWidth || 1) * dpr), h = Math.round((STAGE.clientHeight || 1) * dpr); if (OV.width !== w || OV.height !== h) { OV.width = w; OV.height = h; } }
+  /* camera pixels -> the stage on the screen (the picture covers the 9:16 stage, a selfie is mirrored) */
+  function stageMap(sw, sh, mir) { var w = OV.width || 1, h = OV.height || 1; return LY.map(sw, sh, LY.cover(sw, sh, w, h), w, h, mir); }
+  function anyLayer() { var l = LY.list(); for (var i = 0; i < l.length; i++) { try { if (l[i].on && l[i].on()) return true; } catch (e) { } } return false; }
+
+  /* ---------- every frame while the camera or a take shows: the bars, the layers, the wide window ---------- */
+  function loopOn() { if (!RT.raf && EL) RT.raf = W.requestAnimationFrame(loop); }
+  function loop(now) {
+    RT.raf = 0; if (!EL) return;
+    var tk = RT.take, src = tk ? CLIPV : CAMV;
+    if (!tk && (!RT.stream || RT.review)) { if (OV && !OV.hidden) OV.hidden = true; return; }   /* paint() starts it again */
+    var sw = src.videoWidth, sh = src.videoHeight;
+    if (sw && sh) {
+      if (!tk) { if (sw !== CAM.w || sh !== CAM.h) camSize(); meterTick(); }
+      try { layers(now, tk, sw, sh); } catch (e) { }
+      var pc = tk ? $('cmWideT') : (WIDE.hidden ? null : WIDEC);
+      if (pc && now - RT.pipT > 30) { RT.pipT = now; try { drawWide(pc, src, sw, sh, tk ? tk.hy : ST.hy, tk ? tk.mir : ST.face === 'user', tk ? (tk.lay ? CLIPV.currentTime : -1) : -1, tk); } catch (e) { } }
+    }
+    RT.raf = W.requestAnimationFrame(loop);
+  }
+  function layers(now, tk, sw, sh) {
+    if (tk) {   /* the take plays: what the layers did, drawn again from their tracks (not while the videos are made: one reader at a time) */
+      if (!tk.lay || tk.job) { if (!OV.hidden) OV.hidden = true; return; }
+      var x = ENV.overlay(); x.clearRect(0, 0, OV.width, OV.height); LY.draw(x, stageMap(sw, sh, tk.mir), CLIPV.currentTime, tk.lay); return;
+    }
+    if (!anyLayer()) { if (!OV.hidden) OV.hidden = true; return; }
+    ENV.rec = RT.rec ? {t: (W.performance.now() - RT.rec.p0) / 1000} : null;
+    if (OVX && !OV.hidden) { ovSize(); OVX.clearRect(0, 0, OV.width, OV.height); }
+    LY.live(now, stageMap(sw, sh, ST.face === 'user'), ENV);
+  }
+  /* the small 16:9 window: the picture's whole width at the band, with the hook where the YouTube video has it */
+  function drawWide(cv, src, sw, sh, hy, mir, tt, tk) {
+    var x = cv.getContext('2d'), w = cv.width, h = cv.height, cr = LY.crops(sw, sh, {hy: hy}).h;
+    x.save(); if (mir) { x.translate(w, 0); x.scale(-1, 1); } x.drawImage(src, cr.x, cr.y, cr.w, cr.h, 0, 0, w, h); x.restore();
+    if (tt >= 0 && tk && tk.lay && !tk.job) LY.draw(x, LY.map(sw, sh, cr, w, h, mir), tt, tk.lay);
+    drawHook(x, w, h, {text: ST.text, look: ST.look, color: ST.color, cx: 0.5, cy: 0.16, fs: h * 0.062});
+  }
+  /* where the wide picture is: its band on the stage (dashed) and the window. While filming: Dual. After a take: YouTube chosen. */
+  function wideNow() {
+    var tk = RT.take; if (RT.edit || RT.review) return null;
+    if (tk) return tk.fmt.h && tk.cam && !tk.big ? {w: tk.cam.w, h: tk.cam.h, hy: tk.hy} : null;
+    return dualOn() && ST.mode === 'talk' && RT.stream && CAM.w ? {w: CAM.w, h: CAM.h, hy: ST.hy} : null;
+  }
+  function geom() {
+    if (!EL) return; var g = wideNow(), sf = $('cmSafe');
+    sf.hidden = !g; WIDE.hidden = !g || !!RT.take;   /* after a take the window sits in the sheet */
+    if (!g) return;
+    var cr = LY.crops(g.w, g.h, {hy: g.hy}).h, sv = LY.cover(g.w, g.h, STAGE.clientWidth || 9, STAGE.clientHeight || 16);
+    sf.style.top = ((cr.y - sv.y) / sv.h * 100).toFixed(2) + '%'; sf.style.height = (cr.h / sv.h * 100).toFixed(2) + '%';
+    var room = g.h - cr.h, val = room > 0 ? Math.round(cr.y / room * 100) : 50, sl = RT.take ? $('cmWideS') : WIDE;
+    if (sl) sl.setAttribute('aria-valuenow', String(val));
+  }
+  function setHy(v) { var tk = RT.take; ST.hy = v; keep(); if (tk) { if (Math.abs(tk.hy - v) > 1e-4) { tk.hy = v; changed(tk); } } geom(); }
+  /* drag the window up or down (the picture follows the finger), or the arrow keys */
+  function wireWide() {
+    var drag = null;
+    var win = function (e) { var el = e.target && e.target.closest ? e.target.closest('.cm-wide') : null; return el && EL.contains(el) ? el : null; };
+    EL.addEventListener('pointerdown', function (e) { var el = win(e), g = wideNow(); if (!el || !g) return; var cr = LY.crops(g.w, g.h, {hy: g.hy}).h; drag = {id: e.pointerId, y: e.clientY, hy: g.hy, k: cr.w / Math.max(1, el.getBoundingClientRect().width), camH: g.h, bandH: cr.h}; try { el.setPointerCapture(e.pointerId); } catch (x) { } e.preventDefault(); });
+    EL.addEventListener('pointermove', function (e) { if (!drag || e.pointerId !== drag.id) return; setHy(CC.pan(drag.hy, -(e.clientY - drag.y) * drag.k * 1.5, drag.camH, drag.bandH)); });
+    var end = function (e) { if (drag && e.pointerId === drag.id) drag = null; }; EL.addEventListener('pointerup', end); EL.addEventListener('pointercancel', end);
+    EL.addEventListener('keydown', function (e) { var el = win(e), g = wideNow(); if (!el || !g) return; var d = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0; if (!d) return; e.preventDefault(); setHy(CC.pan(g.hy, d * g.h * 0.04, g.h, LY.crops(g.w, g.h, {hy: g.hy}).h.h)); });
+  }
 
   /* ---------- the shutter ---------- */
   function shutter() {
@@ -367,24 +603,53 @@
     var m = ST.mode;
     if (m === 'photo') return photo();
     if (m === 'broll' && RT.clip) return makeClip();
-    if (RT.rec) return stopRec();
+    if (RT.rec) return stopRec(true);
     if (!RT.stream) return startCam(true);
     startRec();
   }
   function startRec() {
     var mt = recMime(); if (!mt) { hint(t('noRec')); return; }
-    var talk = ST.mode === 'talk', tracks = RT.stream.getVideoTracks().slice();
-    if (talk) tracks = tracks.concat(RT.stream.getAudioTracks());
-    if (talk && !RT.stream.getAudioTracks().length) hint(t('noMic'));
-    var rec; try { rec = new MediaRecorder(new MediaStream(tracks), {mimeType: mt, videoBitsPerSecond: 10e6, audioBitsPerSecond: 160000}); } catch (e) { try { rec = new MediaRecorder(new MediaStream(tracks)); } catch (x) { hint(t('noRec')); return; } }
-    var R = RT.rec = {r: rec, parts: [], t0: Date.now(), mt: String(rec.mimeType || mt).split(';')[0], talk: talk, dual: talk && dualOn(), mir: ST.face === 'user', max: talk ? 180 : 15};
-    rec.ondataavailable = function (e) { if (e.data && e.data.size) R.parts.push(e.data); };
-    rec.onstop = function () { var blob = new Blob(R.parts, {type: R.mt}), ms = Date.now() - R.t0; if (RT.rec === R) RT.rec = null; clearInterval(R.tick); paint(); if (!blob.size) return; if (R.talk) openTake({blob: blob, ms: ms, mir: R.mir, dual: R.dual}); else openBrollTake({blob: blob, ms: ms, mir: R.mir}); };
-    try { rec.start(1000); } catch (e) { RT.rec = null; hint(t('noRec')); return; }
-    R.tick = setInterval(function () { var c = $('cmClock'); if (c) c.textContent = clock(Date.now() - R.t0); if (Date.now() - R.t0 > R.max * 1000) stopRec(); }, 250);
-    paint();
+    if (RT.recWait) return;
+    var talk = ST.mode === 'talk';
+    var go = function () {
+      RT.recWait = false; if (!RT.stream || RT.rec || RT.take || RT.review) return;
+      var tracks = RT.stream.getVideoTracks().slice(), at = talk ? micTrack() : null; if (at) tracks.push(at);
+      if (talk && !at) hint(t(micDenied() ? 'micDenied' : 'noMic'), 4200);
+      /* the camera's own picture and the microphone, recorded as they are; nothing is drawn into this file */
+      var bits = CC.recBits(CAM.w, CAM.h), rec;
+      try { rec = new MediaRecorder(new MediaStream(tracks), {mimeType: mt, videoBitsPerSecond: bits, audioBitsPerSecond: 192000}); } catch (e) { try { rec = new MediaRecorder(new MediaStream(tracks)); } catch (x) { hint(t('noRec')); return; } }
+      var R = RT.rec = {r: rec, parts: [], t0: Date.now(), p0: W.performance.now(), mt: String(rec.mimeType || mt).split(';')[0], talk: talk, mic: !!at, dual: talk && dualOn(), mir: ST.face === 'user', max: talk ? 180 : 15, cam: {w: CAM.w, h: CAM.h}, hy: ST.hy, bits: bits, pk: 0, tracks: null};
+      rec.ondataavailable = function (e) { if (e.data && e.data.size) R.parts.push(e.data); };
+      rec.onstop = function () { var blob = new Blob(R.parts, {type: R.mt}), ms = Date.now() - R.t0; if (RT.rec === R) { RT.rec = null; ENV.rec = null; if (!R.tracks && LY) R.tracks = LY.recStop(); } clearInterval(R.tick); paint(); if (!blob.size) return; if (R.talk) openTake({blob: blob, ms: ms, mir: R.mir, dual: R.dual, cam: R.cam, hy: R.hy, tracks: R.tracks}); else openBrollTake({blob: blob, ms: ms, mir: R.mir}); };
+      try { rec.start(1000); } catch (e) { RT.rec = null; hint(t('noRec')); return; }
+      R.t0 = Date.now(); R.p0 = W.performance.now();
+      if (talk && LY) { try { LY.recStart({camW: CAM.w, camH: CAM.h, mir: R.mir}); } catch (e) { } }
+      R.tick = setInterval(function () {
+        var ms = Date.now() - R.t0, c = $('cmClock'); if (c) c.textContent = clock(ms);
+        /* a microphone that gives nothing at all in the first seconds: say so while the take can still be saved */
+        var Mt = RT.mtr; if (R.mic && !R.warned && ms > 2600 && Mt && Mt.ac && Mt.ac.state === 'running' && R.pk < 2e-5) { R.warned = true; Mt.dead = true; paintTop(); hint(t('micDead'), 5200); }
+        if (ms > R.max * 1000) stopRec();
+      }, 250);
+      paint();
+    };
+    /* the microphone the bars show is the one recorded; it is only opened again when it is gone */
+    if (talk && !micTrack()) { RT.recWait = true; addMic().then(go, go); } else go();
   }
-  function stopRec() { var R = RT.rec; if (!R) return; try { if (R.r.state !== 'inactive') R.r.stop(); } catch (e) { } }
+  /* byTap: the user's tap ends the take. That tap also lets the take play back with sound (phones only allow sound from a tap). */
+  function stopRec(byTap) {
+    var R = RT.rec; if (!R) return;
+    if (LY && !R.tracks) { try { R.tracks = LY.recStop(); } catch (e) { R.tracks = null; } } ENV.rec = null;
+    try { if (R.r.state !== 'inactive') R.r.stop(); } catch (e) { }
+    if (R.talk) letMicGo(byTap);
+  }
+  /* 12 Dec 2026 (owner: "when I finished I couldn't hear the video back"): while the microphone is open an iPhone plays quietly through
+     the ear speaker. After a take the microphone is let go and the sound session goes back to 'auto', so the take plays loud. */
+  function letMicGo(byTap) {
+    meterOff();
+    try { if (RT.stream) RT.stream.getAudioTracks().forEach(function (k) { try { k.stop(); } catch (e) { } try { RT.stream.removeTrack(k); } catch (e) { } }); } catch (e) { }
+    try { if (W.navigator.audioSession && W.navigator.audioSession.type !== 'auto') micSess('auto'); } catch (e) { }
+    if (byTap) { if (RT.clip) dropClip(true); try { CLIPV.muted = false; var p = CLIPV.play(); if (p && p.catch) p.catch(function () { }); } catch (e) { } }
+  }
 
   /* ---------- what is drawn into every photo and video: the hook in its look, and her sticker ---------- */
   var FONT = '-apple-system, "SF Pro Display", system-ui, "Helvetica Neue", sans-serif', MONO = '"Courier New", ui-monospace, Menlo, monospace';

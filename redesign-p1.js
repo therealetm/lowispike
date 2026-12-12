@@ -33,7 +33,9 @@
         plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
         cam: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
         mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
-        voice: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>'
+        voice: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>',
+        x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+        up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>'
     };
     const host = () => W.LowiHost || null;
     const curTab = () => { try { const h = host(); if (h && h.tab) return h.tab(); } catch (e) { } const a = D.querySelector('#main>.tab.active'); return a ? a.id.replace('tab-', '') : ''; };
@@ -60,14 +62,33 @@
     }
 
     let dock = null, grab = null;
+    const field = () => dock && dock.querySelector('.rd-f .rd-in');
+    /* the bar's mode: 'misty' (default, Misty's chat) or another mode set by its owner (e.g. Community's public chat:
+       LowiTalkBar.setMode('public', { placeholder: 'Write to everyone', send: text => ... })). The typing, growing and
+       recording behaviour stays the same in every mode (redesign-p2.js). */
+    const bar = { mode: 'misty', ph: '', send: null };
+    W.LowiTalkBar = {
+        el: () => dock, field,
+        mode: () => bar.mode,
+        setMode(m, o) {
+            o = o || {}; bar.mode = String(m || 'misty'); bar.ph = bar.mode === 'misty' ? '' : String(o.placeholder || ''); bar.send = bar.mode === 'misty' ? null : (typeof o.send === 'function' ? o.send : null);
+            if (dock) { dock.querySelector('.rd-bar').dataset.mode = bar.mode; label(); }
+        },
+        _send: () => bar.send
+    };
     function build() {
         if (dock || !D.body) return;
         grab = D.createElement('div'); grab.id = 'rdGrab'; grab.setAttribute('aria-hidden', 'true'); D.body.appendChild(grab);
         dock = D.createElement('div'); dock.id = 'rdDock';
-        dock.innerHTML = '<form class="rd-bar" autocomplete="off"><button type="button" class="rd-i rd-plus" data-rd="plus">' + IC.plus + '</button>' +
-            '<label class="rd-f"><input type="text" data-mic="off" enterkeyhint="send" autocapitalize="sentences" maxlength="2000"></label>' +
+        /* 12 Dec 2026 (lead audit, Mockups 2 and 3): the field is a textarea that grows line by line (typing state), and the bar carries
+           its own typing row (×, mic, send) and recording row (×, live waveform, red dot + timer, send); redesign-p2.js switches them
+           with html.rd-typing / html.rd-recing. data-mode="misty" is the bar's mode (LowiTalkBar.setMode, e.g. Community's public mode). */
+        dock.innerHTML = '<form class="rd-bar" autocomplete="off" data-mode="misty"><button type="button" class="rd-i rd-plus" data-rd="plus">' + IC.plus + '</button>' +
+            '<label class="rd-f"><textarea class="rd-in" rows="1" data-mic="off" enterkeyhint="send" autocapitalize="sentences" maxlength="2000"></textarea></label>' +
             '<button type="button" class="rd-i rd-cam" data-rd="cam">' + IC.cam + '</button><button type="button" class="rd-i" data-rd="mic">' + IC.mic + '</button>' +
-            '<button type="button" class="rd-i" data-rd="voice">' + IC.voice + '</button></form>' +
+            '<button type="button" class="rd-i" data-rd="voice">' + IC.voice + '</button>' +
+            '<div class="rd-tools"><button type="button" class="rd-i rd-x" data-rd="x">' + IC.x + '</button><i class="rd-sp"></i><button type="button" class="rd-i rd-tmic" data-rd="mic">' + IC.mic + '</button><button type="submit" class="rd-i rd-send" data-rd="send">' + IC.up + '</button></div>' +
+            '<div class="rd-recrow"><button type="button" class="rd-i rd-x" data-rd="rx">' + IC.x + '</button><span class="rd-wave rd-live" aria-hidden="true">' + Array.from({ length: 30 }, (_, i) => '<i style="height:' + (22 + (i * 37) % 70) + '%"></i>').join('') + '</span><b class="rd-rt"><i class="rd-dot"></i><span>0:00</span></b><button type="button" class="rd-i rd-send" data-rd="rsend">' + IC.up + '</button></div></form>' +
             '<div class="rd-tabs" role="tablist"><button type="button" role="tab" class="rd-t" data-rd="home"></button><button type="button" role="tab" class="rd-t" data-rd="foryou"></button></div>';
         D.body.appendChild(dock);
         label();
@@ -79,14 +100,14 @@
             else if (k === 'voice') voice();
             else if (k === 'home' || k === 'foryou') { H.classList.remove('rd-p1-plus'); if (curTab() !== k) goTab(k); }
         });
-        dock.querySelector('form').addEventListener('submit', e => { e.preventDefault(); const i = dock.querySelector('input'), t = i.value.trim(); i.value = ''; i.blur(); chat(t, false); });
-        dock.querySelector('input').addEventListener('focus', e => { if (!W.LowiAsk) e.target.blur(); });
+        dock.querySelector('form').addEventListener('submit', e => { e.preventDefault(); const i = field(), t = i.value.trim(); i.value = ''; i.blur(); if (bar.send && bar.mode !== 'misty') { try { bar.send(t); } catch (x) { console.error(x); } return; } chat(t, false); });
+        field().addEventListener('focus', e => { if (!W.LowiAsk && bar.mode === 'misty') e.target.blur(); });
     }
     function label() {
         if (!dock) return;
-        const i = dock.querySelector('input'); i.placeholder = wnm(L('Talk to Misty', 'Mit Misty reden', 'Habla con Misty')); i.setAttribute('aria-label', i.placeholder);
-        const n = { plus: L('More', 'Mehr', 'Más'), cam: L('Camera', 'Kamera', 'Cámara'), mic: L('Microphone', 'Mikrofon', 'Micrófono'), voice: L('Voice', 'Stimme', 'Voz') };
-        for (const k in n) { const b = dock.querySelector('[data-rd="' + k + '"]'); if (b) b.setAttribute('aria-label', n[k]); }
+        const i = field(); i.placeholder = bar.mode !== 'misty' && bar.ph ? bar.ph : wnm(L('Talk to Misty', 'Mit Misty reden', 'Habla con Misty')); i.setAttribute('aria-label', i.placeholder);
+        const n = { plus: L('More', 'Mehr', 'Más'), cam: L('Camera', 'Kamera', 'Cámara'), mic: L('Microphone', 'Mikrofon', 'Micrófono'), voice: L('Voice', 'Stimme', 'Voz'), x: L('Cancel', 'Abbrechen', 'Cancelar'), rx: L('Cancel', 'Abbrechen', 'Cancelar'), send: L('Send', 'Senden', 'Enviar'), rsend: L('Send', 'Senden', 'Enviar') };
+        for (const k in n) for (const b of dock.querySelectorAll('[data-rd="' + k + '"]')) b.setAttribute('aria-label', n[k]);
         dock.querySelector('[data-rd="home"]').textContent = wnm('Misty');
         dock.querySelector('[data-rd="foryou"]').textContent = 'Community';
     }
@@ -127,11 +148,20 @@
         H.classList.toggle('rd-home', shown && t === 'home');
         H.classList.toggle('rd-com', shown && t === 'foryou');
         if (t !== 'home') H.classList.remove('rd-p1-plus');
+        /* on her tab the shared pill is always the private companion chat (Community may set its public mode while it is shown) */
+        if (t === 'home' && bar.mode !== 'misty') W.LowiTalkBar.setMode('misty');
         if (dock) for (const b of dock.querySelectorAll('.rd-t')) b.setAttribute('aria-selected', String(b.dataset.rd === t));
         if (t === 'foryou') community();
         if (t !== 'foryou' && santaEl) santa(false);
         const l = H.lang; if (l !== last) { last = l; label(); }
     }
+    /* 12 Dec 2026 (Mockup 1: Misty free in her world): Home has no menu any more, so her menu pose (jelly-home.js "holo", docked in the
+       glass bubble for 10 s every time Home opens) only hid her. While the redesign's Home is clean she stays free; with the classic
+       buttons ("+", rd-p1-plus) or a tour on, the menu pose works as before. */
+    W.addEventListener('lowi:aq-holo', e => {
+        if (!(e.detail && e.detail.on)) return;
+        setTimeout(() => { if (!H.classList.contains('rd-p1') || H.classList.contains('rd-p1-plus') || (W.LowiTutorial && W.LowiTutorial.isOn && W.LowiTutorial.isOn())) return; try { W.LowiJellyHome && W.LowiJellyHome.holo && W.LowiJellyHome.holo(false); } catch (x) { } }, 0);
+    });
     function start() {
         build(); sync();
         const main = D.getElementById('main');

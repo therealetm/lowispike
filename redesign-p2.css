@@ -1,48 +1,90 @@
 /* LOWiSPIKE redesign Phases 2 to 5 (11 Dec 2026). Only under html.rd-p1 plus each phase's own class (rd-p2 .. rd-p5). See redesign-p2.js. */
 
 /* ---------- Phase 2: one glass panel for typing, voice and answers ---------- */
-#rdPanel{display:none;flex-direction:column;margin-bottom:8px;border-radius:26px;overflow:hidden;color:#fff;
-  background:rgba(14,28,48,.58);border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 14px 40px rgba(0,0,0,.4);
-  -webkit-backdrop-filter:blur(24px) saturate(1.3);backdrop-filter:blur(24px) saturate(1.3);
+/* 12 Dec 2026 (lead audit, Mockups 2-4): typing grows the bar itself (html.rd-typing), recording turns the bar into the voice row
+   (html.rd-recing), answers live in the panel above the bar (html.rd-chat). Same calm frosted glass as the bar. */
+#rdDock .rd-f .rd-in{flex:1;min-width:0;display:block;height:38px;min-height:38px;margin:0;padding:8px 4px;border:0;outline:0;resize:none;overflow:hidden;
+  background:transparent;color:#fff;font:inherit;font-size:16px;line-height:22px;white-space:nowrap;text-overflow:ellipsis;box-sizing:border-box;-webkit-appearance:none;appearance:none}
+#rdDock .rd-f .rd-in::placeholder{color:rgba(255,255,255,.55)}
+#rdDock .rd-tools,#rdDock .rd-recrow{display:none;flex:1 1 100%;align-items:center;gap:4px;min-width:0}
+#rdDock .rd-sp{flex:1}
+#rdDock .rd-i.rd-send{color:#0e1c30;background:#fff}
+#rdDock .rd-i.rd-send svg{width:18px;height:18px}
+/* typing (Mockup 2): one frosted panel, taller with each line; the tab row steps away and the bar rides on the keyboard */
+html.rd-p2.rd-typing #rdDock{transform:translateY(calc(-1 * var(--rd-kb,0px)));transition:transform .25s ease-out}
+html.rd-p2.rd-typing #rdDock .rd-tabs{display:none}
+html.rd-p2.rd-typing #rdDock .rd-bar{flex-wrap:wrap;align-items:flex-end;padding:8px 6px 4px 10px;border-radius:24px}
+html.rd-p2.rd-typing #rdDock .rd-bar>.rd-i{display:none}
+html.rd-p2.rd-typing #rdDock .rd-f{flex:1 1 100%}
+html.rd-p2.rd-typing #rdDock .rd-f .rd-in{white-space:pre-wrap;overflow-wrap:anywhere;padding:6px 4px 4px;max-height:45vh;transition:height .18s ease-out}
+html.rd-p2.rd-typing #rdDock .rd-tools{display:flex;margin-left:-4px}
+/* recording (Mockup 3): ×, live waveform, red dot + timer, send */
+html.rd-p2.rd-recing #rdDock .rd-bar>*:not(.rd-recrow){display:none!important}
+html.rd-p2.rd-recing #rdDock .rd-recrow{display:flex;gap:8px}
+#rdDock .rd-recrow .rd-wave{flex:1;width:auto;height:26px;color:#8fe7ff}
+#rdDock .rd-rt{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;color:#fff}
+#rdDock .rd-dot{display:block;width:8px;height:8px;border-radius:50%;background:#ff4d5e;animation:rdBlink 1.1s ease-in-out infinite}
+@keyframes rdBlink{50%{opacity:.25}}
+/* Misty listening: soft rings around her while the mic is on */
+#rdListen{position:fixed;left:50%;top:40%;width:0;height:0;z-index:39;pointer-events:none;display:none}
+#rdListen.on{display:block}
+#rdListen i{position:absolute;left:calc(var(--r,90px) / -2);top:calc(var(--r,90px) / -2);width:var(--r,90px);height:var(--r,90px);border-radius:50%;
+  border:2px solid rgba(143,231,255,.55);animation:rdRing 1.8s ease-out infinite;opacity:0}
+#rdListen i:nth-child(2){animation-delay:.6s}#rdListen i:nth-child(3){animation-delay:1.2s}
+@keyframes rdRing{0%{transform:scale(.9);opacity:.7}100%{transform:scale(1.7);opacity:0}}
+
+/* the answer panel (Mockup 4) */
+#rdPanel{display:none;flex-direction:column;margin-bottom:8px;border-radius:24px;overflow:hidden;color:#fff;
+  background:rgba(14,28,48,.5);border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 10px 30px rgba(0,0,0,.3);
+  -webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4);
   max-height:38vh;transition:max-height .45s cubic-bezier(.2,.8,.2,1);animation:rdIn .28s ease-out}
 html.rd-p2.rd-chat.rd-home #rdPanel{display:flex}
 html.rd-p2.rd-tall #rdPanel{max-height:65vh}
-html.rd-p2.rd-chat #rdDock .rd-tabs{display:none}
+html.rd-p2.rd-typing #rdPanel{max-height:30vh}
 @keyframes rdIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
-.rd-ph{display:flex;align-items:center;gap:8px;padding:8px 8px 4px}
-.rd-ph b{flex:1;text-align:center;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.8)}
-.rd-pb{flex:none;width:36px;height:36px;border-radius:18px;border:0;padding:0;display:grid;place-items:center;color:#fff;background:rgba(255,255,255,.08);cursor:pointer}
-.rd-pb svg{width:18px;height:18px}
+#rdPanel.rd-press{animation:rdPress .7s cubic-bezier(.3,1.4,.5,1)}
+@keyframes rdPress{0%{transform:none}35%{transform:translateY(12px) scaleY(.97)}100%{transform:none}}
+.rd-ph{position:relative;display:flex;align-items:center;justify-content:space-between;padding:6px 6px 0;min-height:36px}
+.rd-pgrip{position:absolute;left:50%;top:7px;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:rgba(255,255,255,.3)}
+.rd-pb{flex:none;width:32px;height:32px;border-radius:16px;border:0;padding:0;display:grid;place-items:center;color:#fff;background:rgba(255,255,255,.08);cursor:pointer}
+.rd-pb svg{width:17px;height:17px}
 .rd-spk[aria-pressed="false"] .rd-w{opacity:.25}
 .rd-spk[aria-pressed="true"]{background:rgba(63,214,232,.28);color:#8fe7ff}
-.rd-pl{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:6px 12px 10px;display:flex;flex-direction:column;gap:8px}
+.rd-pl{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:4px 12px 10px;display:flex;flex-direction:column;gap:8px}
 .rd-hi{margin:4px 0;color:rgba(255,255,255,.72);font-size:14px;line-height:1.4;text-align:center}
-.rd-m{max-width:86%;padding:9px 13px;border-radius:18px;font-size:15px;line-height:1.42;white-space:pre-wrap;word-wrap:break-word}
-.rd-m.a{align-self:flex-start;background:rgba(255,255,255,.1);border-bottom-left-radius:6px}
-.rd-m.u{align-self:flex-end;background:linear-gradient(160deg,rgba(63,214,232,.55),rgba(26,143,179,.6));border-bottom-right-radius:6px}
-.rd-m.u.v{background:transparent;padding:0;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
-.rd-m.u.v p{margin:0;font-size:13px;color:rgba(255,255,255,.72);text-align:right}
-.rd-pill{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:20px;background:linear-gradient(160deg,rgba(63,214,232,.55),rgba(26,143,179,.6))}
+.rd-more{align-self:center;min-height:30px;padding:0 12px;border-radius:15px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:rgba(255,255,255,.75);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+html:not(.rd-hist) #rdPanel .rd-o{display:none}
+.rd-m{max-width:88%;padding:9px 13px;border-radius:18px;font-size:15px;line-height:1.42;white-space:pre-wrap;word-wrap:break-word}
+.rd-m.a{align-self:flex-start;max-width:100%;padding:2px 2px 0;background:transparent}
+.rd-m.u{align-self:flex-end;background:rgba(255,255,255,.12);border-bottom-right-radius:6px}
+.rd-m.u.v{background:transparent;padding:0;display:flex;flex-direction:column;align-items:stretch;gap:4px;max-width:100%;width:100%}
+.rd-m.u.v p{margin:0;font-size:12.5px;font-style:italic;color:rgba(255,255,255,.62);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rd-pill{align-self:flex-end;display:flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border-radius:20px;background:rgba(255,255,255,.12);border:1px solid rgba(143,231,255,.25)}
 .rd-pill b{font-size:12px;font-variant-numeric:tabular-nums}
-.rd-pm{font-size:10px;color:#ffd166}
+.rd-pm{display:grid;place-items:center;width:26px;height:26px;border-radius:13px;background:#fff;color:#0e1c30}
+.rd-pm svg{width:14px;height:14px}
 .rd-wave{display:flex;align-items:center;gap:2px;height:20px;width:96px}
 .rd-wave i{flex:1;background:currentColor;border-radius:2px;opacity:.85}
-.rd-rec{display:flex;align-items:center;gap:10px;padding:8px 12px 10px;color:#8fe7ff}
-.rd-rec .rd-wave{flex:1;width:auto;height:26px}
+.rd-pill .rd-wave{color:#8fe7ff;width:110px}
 .rd-live i{animation:rdLv .9s ease-in-out infinite alternate}
-.rd-live i:nth-child(3n){animation-delay:-.3s}.rd-live i:nth-child(3n+1){animation-delay:-.6s}
-@keyframes rdLv{from{transform:scaleY(.25)}to{transform:scaleY(1)}}
-.rd-rt{font-size:13px;font-variant-numeric:tabular-nums;color:#fff}
-.rd-stop{background:#ff5a6e}.rd-stop i{width:12px;height:12px;border-radius:3px;background:#fff}
-html.rd-recing #rdDock [data-rd="mic"]{background:#ff5a6e}
-.rd-think{padding:12px 16px}
-.rd-orb{display:block;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#bff4ff,#3fd6e8 55%,rgba(63,214,232,.1));
-  box-shadow:0 0 16px rgba(63,214,232,.6);animation:rdOrb 1.4s ease-in-out infinite}
-@keyframes rdOrb{0%,100%{transform:scale(.8);opacity:.7}50%{transform:scale(1.1);opacity:1}}
-.rd-srcs{display:flex;flex-direction:column;gap:6px;margin-top:8px;white-space:normal}
-.rd-src{display:flex;align-items:center;gap:8px;padding:6px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.18);color:#fff;font:inherit;font-size:12px;text-align:left;cursor:pointer}
-.rd-src img,.rd-src-i{flex:none;width:40px;height:40px;border-radius:8px;object-fit:cover;display:grid;place-items:center;background:rgba(255,255,255,.1);font-size:16px}
-@media (prefers-reduced-motion:reduce){#rdPanel,.rd-live i,.rd-orb{animation:none!important;transition:none!important}}
+.rd-live i:nth-child(3n){animation-delay:-.3s}.rd-live i:nth-child(3n+1){animation-delay:-.6s}.rd-live i:nth-child(4n){animation-duration:.6s}
+@keyframes rdLv{from{transform:scaleY(.2)}to{transform:scaleY(1)}}
+.rd-think{align-self:flex-start;padding:4px 2px;font-size:14px;color:rgba(255,255,255,.7);animation:rdBreathe 1.8s ease-in-out infinite}
+@keyframes rdBreathe{0%,100%{opacity:.45}50%{opacity:1}}
+.rd-srcs{display:flex;flex-direction:column;gap:6px;margin-top:10px;white-space:normal}
+.rd-src{display:flex;align-items:center;gap:8px;padding:6px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.18);color:#fff;font:inherit;font-size:12px;text-align:left;cursor:pointer}
+.rd-src img,.rd-src-i{flex:none;width:40px;height:40px;border-radius:9px;object-fit:cover;display:grid;place-items:center;background:rgba(255,255,255,.1);font-size:16px}
+.rd-src.rd-src-big{flex-direction:column;align-items:stretch;padding:0;overflow:hidden}
+.rd-src.rd-src-big img{width:100%;height:auto;aspect-ratio:16/9;max-height:150px;border-radius:0}
+.rd-src.rd-src-big .rd-src-t{padding:6px 10px 8px}
+.rd-src-t{font-size:12.5px;line-height:1.3;color:rgba(255,255,255,.8)}
+.rd-acts{display:flex;align-items:center;gap:2px;margin:8px 0 0 -6px;white-space:normal}
+.rd-ac{width:34px;height:34px;border:0;border-radius:17px;padding:0;display:grid;place-items:center;background:transparent;color:rgba(255,255,255,.7);cursor:pointer}
+.rd-ac svg{width:17px;height:17px}
+.rd-ac.on{color:#8fe7ff;background:rgba(143,231,255,.14)}
+.rd-ac[data-rc="say"]{background:rgba(255,255,255,.08)}
+.rd-acts .rd-sp{flex:1}
+@media (prefers-reduced-motion:reduce){#rdPanel,#rdPanel.rd-press,.rd-live i,.rd-think,#rdDock .rd-dot,#rdListen i,html.rd-p2.rd-typing #rdDock,html.rd-p2.rd-typing #rdDock .rd-f .rd-in{animation:none!important;transition:none!important}#rdListen i:first-child{opacity:.5}}
 
 /* ---------- Phase 3: the camera sheet (lower 60%, Misty stays visible above) ---------- */
 #rdCam{position:fixed;inset:0;z-index:60;display:none;background:rgba(0,0,0,.18)}

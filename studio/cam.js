@@ -52,13 +52,13 @@
     noRec: ['This browser cannot record video here.', 'Dieser Browser kann hier kein Video aufnehmen.', 'Este navegador no puede grabar vídeo aquí.'],
     noMic: ['No microphone: this take has no sound.', 'Kein Mikrofon: diese Aufnahme hat keinen Ton.', 'Sin micrófono: esta toma no tiene sonido.'],
     secs: ['{s} s', '{s} s', '{s} s'], secsA: ['Seconds of the clip. Tap to change', 'Sekunden des Clips. Tippen zum Ändern', 'Segundos del clip. Toca para cambiar'], frameA: ['Drag the gold frame to choose the part', 'Zieh den goldenen Rahmen auf den Teil, den du willst', 'Arrastra el marco dorado a la parte que quieres'],
-    auto: ['Auto-edited by AI', 'Automatisch geschnitten (KI)', 'Editado por la IA'], listen: ['Reading your words… {p} %', 'Lese deine Worte… {p} %', 'Leyendo tus palabras… {p} %'],
+    auto: ['Auto-edited by AI', 'Automatisch geschnitten (KI)', 'Editado por la IA'], listen: ['Reading your words… {p}\u00a0%', 'Lese deine Worte… {p}\u00a0%', 'Leyendo tus palabras… {p}\u00a0%'],
     cutHelp: ['Red = cut by AI. Tap a word to cut or keep it.', 'Rot = von der KI geschnitten. Tippe ein Wort, um es zu schneiden oder zu behalten.', 'Rojo = cortado por la IA. Toca una palabra para cortarla o mantenerla.'],
     noWords: ['The words could not be read. Save keeps the whole take.', 'Die Worte ließen sich nicht lesen. Sichern behält die ganze Aufnahme.', 'No se pudieron leer las palabras. Guardar mantiene toda la toma.'],
     noSound: ['No voice in this take. Save keeps all of it.', 'Keine Stimme in dieser Aufnahme. Sichern behält alles.', 'No hay voz en esta toma. Guardar la mantiene entera.'],
     tiktok: ['TikTok 9:16', 'TikTok 9:16', 'TikTok 9:16'], youtube: ['YouTube 16:9', 'YouTube 16:9', 'YouTube 16:9'],
     manual: ['Edit manually', 'Selbst schneiden', 'Editar a mano'], keepAll: ['Keep every word', 'Alle Wörter behalten', 'Mantener todo'], autoAgain: ['Cut fillers and pauses', 'Füllwörter und Pausen schneiden', 'Cortar muletillas y pausas'],
-    post: ['Post', 'Posten', 'Publicar'], making: ['Making {p} %', 'Mache {p} %', 'Creando {p} %'], ready: ['Save to phone', 'Aufs Handy', 'Al móvil'], postNow: ['Post now', 'Jetzt posten', 'Publicar ya'],
+    post: ['Post', 'Posten', 'Publicar'], making: ['Making {p}\u00a0%', 'Mache {p}\u00a0%', 'Creando {p}\u00a0%'], ready: ['Save to phone', 'Aufs Handy', 'Al móvil'], postNow: ['Post now', 'Jetzt posten', 'Publicar ya'],
     madeFail: ['The video could not be made. Try again.', 'Das Video ließ sich nicht machen. Versuch es nochmal.', 'No se pudo hacer el vídeo. Inténtalo otra vez.'],
     retake: ['Retake', 'Nochmal', 'Repetir'], again: ['Tap again to throw it away', 'Nochmal tippen zum Verwerfen', 'Toca otra vez para descartarla'],
     play: ['Play or pause with sound', 'Mit Ton abspielen oder anhalten', 'Reproducir o pausar con sonido'],
@@ -179,7 +179,7 @@
     $('cmOff').hidden = !!(RT.stream || RT.starting || hasClip || hasStill || after || rev);
     var er = $('cmErr'); er.hidden = !RT.camErr; er.textContent = RT.camErr ? t('camErr') : '';
     $('cmSafe').hidden = !(dualOn() && m !== 'photo' && !rev);
-    $('cmPick').hidden = !(hasClip && !after && !rev);
+    $('cmPick').hidden = !(hasClip && !after && !rev); EL.classList.toggle('is-pick', !$('cmPick').hidden);
     $('cmTools').hidden = !ed; $('cmKb').hidden = !ed; EL.querySelector('[data-cm=done]').hidden = !ed;
     $('cmAfter').hidden = !after; $('cmReview').hidden = !rev;
     STK.hidden = !ST.stk.on;
@@ -640,7 +640,7 @@
     var lab = function (post) { return mk ? t('making', {p: Math.round(mk.p || 0)}) : ready ? t(post ? 'postNow' : 'ready') : t(post ? 'post' : 'save'); };
     el.innerHTML = '<div class="cm-agrab" aria-hidden="true"></div><header class="cm-ahead">' + head + dur + '</header>' + body +
       (tk.buf ? '<canvas class="cm-wave" id="cmWave" aria-label="' + esc(t('wave')) + '" role="img"></canvas>' : '') + fm + big +
-      '<div class="cm-acts"><button type="button" class="cm-btn" data-cm="manual" aria-pressed="' + !!tk.big + '">' + esc(t('manual')) + '</button><button type="button" class="cm-btn" data-cm="tsave"' + (mk ? ' disabled' : '') + '>' + esc(lab(false)) + '</button><button type="button" class="cm-btn is-gold" data-cm="tpost"' + (mk ? ' disabled' : '') + '>' + esc(lab(true)) + '</button></div>' +
+      '<div class="cm-acts"><button type="button" class="cm-btn" data-cm="manual" aria-pressed="' + !!tk.big + '">' + esc(t(tk.big ? 'done' : 'manual')) + '</button><button type="button" class="cm-btn" data-cm="tsave"' + (mk ? ' disabled' : '') + '>' + esc(lab(false)) + '</button><button type="button" class="cm-btn is-gold" data-cm="tpost"' + (mk ? ' disabled' : '') + '>' + esc(lab(true)) + '</button></div>' +
       '<button type="button" class="cm-link" data-cm="retake">' + esc(t('retake')) + '</button>';
     wave(tk);
   }

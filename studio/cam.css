@@ -3,6 +3,7 @@
    The picture is a 9:16 frame that covers the screen (what you see is what is saved); the text sizes in that frame's units (cqw). */
 html.st-camone,html.st-camone body{overflow:hidden;height:100%;overscroll-behavior:none}
 html.st-camone #st,html.st-camone #back{display:none!important}
+.cm [hidden]{display:none!important}
 .cm{position:fixed;inset:0;z-index:30;background:#000;color:#fff;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 .cm button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent;cursor:pointer}
 .cm button:focus-visible{outline:2px solid var(--st-gold,#e8bf5e);outline-offset:2px}
@@ -17,8 +18,9 @@ html.st-camone #st,html.st-camone #back{display:none!important}
 .cm-off small{font-size:14px;color:rgba(235,235,245,.66)}
 .cm-err{margin:0;font-size:14px;color:#ffb4a8}
 /* the hook */
-.cm-text{position:absolute;left:11%;right:11%;top:22%;transform:translateY(-50%);display:flex;justify-content:center;pointer-events:none;z-index:2}
-.cm-tx{pointer-events:auto;max-width:100%;text-align:center;font:700 5.38cqw/1.24 -apple-system,"SF Pro Display",system-ui,sans-serif;color:var(--c,#fff);white-space:pre-wrap;overflow-wrap:break-word;outline:none;cursor:text;min-height:1.24em;padding:.1em .2em;border-radius:.3em;-webkit-user-select:text;user-select:text;caret-color:var(--st-gold,#e8bf5e)}
+.cm-text{position:absolute;left:11%;right:11%;top:22%;transform:translateY(-50%);display:block;text-align:center;pointer-events:none;z-index:2}
+.cm.is-edit .cm-text{top:calc(env(safe-area-inset-top,0px) + 150px);transform:none}
+.cm-tx{display:inline-block;pointer-events:auto;max-width:100%;text-align:center;font:700 5.38cqw/1.24 -apple-system,"SF Pro Display",system-ui,sans-serif;color:var(--c,#fff);white-space:pre-wrap;overflow-wrap:break-word;outline:none;cursor:text;min-height:1.24em;padding:.1em .2em;border-radius:.3em;-webkit-user-select:text;user-select:text;caret-color:var(--st-gold,#e8bf5e)}
 .cm-tx.cm-l-classic{text-shadow:0 0 .35em rgba(0,0,0,.55),0 0 .07em rgba(0,0,0,.8),0 .04em .08em rgba(0,0,0,.6)}
 .cm-tx.cm-l-bold{color:var(--ink,#111);background:var(--c,#fff);-webkit-box-decoration-break:clone;box-decoration-break:clone;display:inline;padding:.06em .32em;line-height:1.5}
 .cm-tx.cm-l-neon{font-weight:800;color:#fff;text-shadow:0 0 .12em var(--c,#fff),0 0 .45em var(--c,#fff),0 0 .9em var(--c,#fff)}
@@ -38,7 +40,7 @@ html.st-camone #st,html.st-camone #back{display:none!important}
 .cm-stk{position:absolute;z-index:2;transform:translate(-50%,-50%);touch-action:none;cursor:grab;filter:drop-shadow(0 6px 14px rgba(0,0,0,.45))}
 .cm-stk img{display:block;width:100%;height:auto;pointer-events:none}
 /* the top bar */
-.cm-top{position:absolute;left:0;right:0;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 0;pointer-events:none}
+.cm-top{position:absolute;left:0;right:0;top:0;z-index:7;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 0;pointer-events:none}
 .cm-top>*{pointer-events:auto}
 .cm-ib{width:40px;height:40px;flex:none;display:grid;place-items:center;border-radius:50%;border:0;background:rgba(0,0,0,.42);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .cm-ib svg{width:20px;height:20px}
@@ -97,7 +99,7 @@ html.st-camone #st,html.st-camone #back{display:none!important}
 .cm.is-flash .cm-stage{animation:cm-flash .3s ease-out}
 @keyframes cm-flash{0%{filter:brightness(2.4)}}
 /* above the keyboard while editing */
-.cm-kb{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:6;display:flex;gap:8px;padding:0 12px;overflow-x:auto;scrollbar-width:none}
+.cm-kb{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:6;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:0 10px}
 .cm-chip{flex:none;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.24);background:rgba(28,28,30,.86);font-size:14px;font-weight:650;white-space:nowrap}
 .cm-chip svg{width:16px;height:16px}
 .cm-chip.is-gold,.cm-chip.is-on{background:var(--st-gold,#e8bf5e);color:#111!important;border-color:transparent}
@@ -140,3 +142,9 @@ html.st-camone #st,html.st-camone #back{display:none!important}
   .cm-after{max-height:62dvh}
 }
 @media (prefers-reduced-motion:reduce){.cm *,.cm *::after{animation:none!important;transition:none!important}}
+/* While the B-roll picker is up the strip stops left of the rail, so the rail never covers the seconds chip. */
+.cm.is-pick .cm-pick{right:calc(env(safe-area-inset-right,0px) + 80px)}
+@media (max-height:620px){.cm.is-pick .cm-pick{right:calc(env(safe-area-inset-right,0px) + 64px)}}
+/* After a take the three actions wrap their words on narrow phones instead of cutting them. */
+.cm-after .cm-btn{white-space:normal;line-height:1.1;text-align:center;padding:0 8px}
+@media (max-width:360px){.cm-after .cm-btn{font-size:14px}}

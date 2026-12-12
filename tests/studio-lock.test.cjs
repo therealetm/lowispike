@@ -232,7 +232,7 @@ test('it is written down: the decision, the contract, how server changes go live
   assert.match(R('SCREEN_MAP.md'), /Payment lock/);
   /* the server part needs the owner's go: the pages, the docs and the ticket say so until it is deployed */
   assert.match(R('TICKETS.md'), /## LS-STUDIO-LOCK-SERVER/); assert.match(R('SCREEN_MAP.md'), /not ready yet/);
-  const lists = [R('supabase/tx-sql.txt').trim().split('\n'), R('supabase/tx-functions.txt').trim().split('\n')];
+  const lists = [R('supabase/tx-sql.txt').trim().split('\n').filter(Boolean), R('supabase/tx-functions.txt').trim().split('\n')];
   /* changed 9 Dec 2026 (server-deploy): the lock is deployed (tx-deploy 2986c4ca, TICKETS.md LS-STUDIO-LOCK-SERVER done); the lists on main
      now name the next deploy, so only the lock's files are checked here */
   for (const f of ['supabase/tx/studio_lock_pre_20261208.sql', 'supabase/tx/studio_lock_20261208.sql', 'supabase/tx/studio_lock_check_20261208.sql']) assert.ok(R(f).length > 100, f);

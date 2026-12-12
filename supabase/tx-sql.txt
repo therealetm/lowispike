@@ -1,3 +1,0 @@
-supabase/tx/santa_pre_20261211.sql
-supabase/tx/santa_20261211.sql
-supabase/tx/santa_check_20261211.sql

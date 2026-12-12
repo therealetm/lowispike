@@ -19,4 +19,10 @@ for fn in $(cat supabase/tx-functions.txt 2>/dev/null); do
 done
 for fn in $(cat supabase/tx-delete.txt 2>/dev/null); do echo "== delete $fn"; curl -sS -w ' HTTP %{http_code}\n' -X DELETE "https://api.supabase.com/v1/projects/$REF/functions/$fn" -H "Authorization: Bearer $T"; done
 if [ -f supabase/tx-after.sh ]; then echo "== after"; bash supabase/tx-after.sh || rc=1; fi
+# 11 Dec 2026: after deploying dl, ask it whether this server can reach each site (links in supabase/tx-probe.txt; prints sizes and HTTP codes only).
+if [ -s supabase/tx-probe.txt ]; then
+  SRK=$(curl -sS "https://api.supabase.com/v1/projects/$REF/api-keys" -H "Authorization: Bearer $T" | python3 -c "import sys,json;print([k['api_key'] for k in json.load(sys.stdin) if k.get('name')=='service_role'][0])")
+  sleep 20
+  while read -r L; do [ -n "$L" ] || continue; echo "== probe $L"; curl -sS -m 90 -X POST "https://$REF.supabase.co/functions/v1/dl" -H "Authorization: Bearer $SRK" -H 'Content-Type: application/json' -d "{\"action\":\"probe\",\"u\":\"$L\"}"; echo; done < supabase/tx-probe.txt
+fi
 exit $rc

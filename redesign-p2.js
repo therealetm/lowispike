@@ -244,7 +244,10 @@
             am = { r: 'a', t: e && e.code === 'limit' ? wnm(L('Misty is resting for today. Back tomorrow!', 'Misty ruht sich für heute aus. Morgen wieder!', 'Misty descansa por hoy. ¡Mañana vuelve!')) : e && e.code === 'sign_in' ? wnm(L('Sign in to talk to Misty.', 'Melde dich an, um mit Misty zu reden.', 'Inicia sesión para hablar con Misty.')) : L('I could not answer just now. Check your connection and try again.', 'Ich konnte gerade nicht antworten. Prüf deine Verbindung und versuch es nochmal.', 'No pude responder ahora. Inténtalo de nuevo.'), err: 1, at: Date.now() };
         }
         clearInterval(thinkT); busy = false; msgs.push(am); keep(); paint(true);
+        /* read from the top: the question (or the voice pill) stays in view and the answer starts under it (Mockup 4) */
+        if (list) { const q = list.querySelector('[data-mi="' + lastUser() + '"]'); if (q && q.offsetTop != null) list.scrollTop = Math.max(0, q.offsetTop - 6); }
         if (!am.err) { pushUp(am.t); speak(am.t); }
+        setTimeout(() => { if (list) { const q = list.querySelector('[data-mi="' + lastUser() + '"]'); if (q) list.scrollTop = Math.max(0, q.offsetTop - 6); } }, 480);
     }
     /* without the AI module the old way stays: the full chat */
     function fallback(text) { try { if (W.LowiAsk && W.LowiAsk.open) W.LowiAsk.open({ ask: text }); } catch (e) { console.error(e); } }
@@ -338,7 +341,8 @@
 
     /* greetings at Home and playful lines after an action */
     let wasHome = false, greetAt = 0;
-    function greet() { const h = onHome(); if (h && !wasHome && Date.now() - greetAt > 90000) { greetAt = Date.now(); setTimeout(() => { if (onHome() && !open) say(wnm(tr(rot('g', GREET)))); }, 1600); } wasHome = h; }
+    /* 12 Dec 2026: right after Home opens she may still be arriving (menu pose, the world loading): try again a few times */
+    function greet() { const h = onHome(); if (h && !wasHome && Date.now() - greetAt > 90000) { greetAt = Date.now(); let n = 0; const go = () => { if (!onHome() || open || H.classList.contains('rd-typing') || rec) return; if (!say(wnm(tr(rot('g', GREET)))) && ++n < 8) setTimeout(go, 1500); }; setTimeout(go, 1600); } wasHome = h; }
     function cheer(list) { try { const j = J(); if (j && j.cheer) j.cheer(); } catch (e) { } setTimeout(() => say(tr(rot(list === SIP ? 's' : 'c', list))), 400); }
 
     /* two-finger tap during the ride: Misty goes back to her cave and the bars come back (the ride's own Back stays) */

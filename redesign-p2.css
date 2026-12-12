@@ -50,7 +50,7 @@ html.rd-p2.rd-typing #rdPanel{max-height:30vh}
 .rd-pb svg{width:17px;height:17px}
 .rd-spk[aria-pressed="false"] .rd-w{opacity:.25}
 .rd-spk[aria-pressed="true"]{background:rgba(63,214,232,.28);color:#8fe7ff}
-.rd-pl{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:4px 12px 10px;display:flex;flex-direction:column;gap:8px}
+.rd-pl{position:relative;flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:4px 12px 10px;display:flex;flex-direction:column;gap:8px}
 .rd-hi{margin:4px 0;color:rgba(255,255,255,.72);font-size:14px;line-height:1.4;text-align:center}
 .rd-more{align-self:center;min-height:30px;padding:0 12px;border-radius:15px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:rgba(255,255,255,.75);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
 html:not(.rd-hist) #rdPanel .rd-o{display:none}

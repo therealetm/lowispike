@@ -37,7 +37,8 @@ test('the chat panel stops at about 65% and the camera sheet covers the lower 60
 });
 test('the press-down timer is 3 s plus 1 s per 4 words and pauses while touching', () => {
     assert.match(JS, /3000 \+ Math\.ceil\(words \/ 4\) \* 1000/);
-    assert.match(JS, /if \(upHold\) return;/);
+    /* 12 Dec 2026: the timer also waits while the speaker reads the answer (upLeft === Infinity until the audio ends) */
+    assert.match(JS, /if \(upHold \|\| upLeft === Infinity\) return;/);
 });
 test('chat history is kept on the phone and capped', () => {
     assert.match(JS, /lowi\.rd\.chat\.v1/);

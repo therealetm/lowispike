@@ -26,7 +26,8 @@ test('the bar is slim and frosted, only voice is lit, tabs are a light row', () 
 });
 
 test('one microphone in the bar: the field opts out of speak-to-type', () => {
-  assert.match(p1, /class="rd-f"><input type="text" data-mic="off"/);
+  /* 12 Dec 2026: the field is a textarea now (it grows line by line, Mockup 2); still opted out of speak-to-type */
+  assert.match(p1, /class="rd-f"><textarea class="rd-in" rows="1" data-mic="off"/);
 });
 
 test('one bubble source at Home: the greeting replaces her own chatter', () => {

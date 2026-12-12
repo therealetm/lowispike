@@ -60,7 +60,7 @@ test('the Live window sits on the one screen and shows what was really used', ()
   assert.strictEqual(s.ready, 1); assert.strictEqual(s.tiles['r1:0'].why.pattern, 'confession', '"Why this text" knows the example it followed');
   assert.match(s.steps[0].kids[0].text, /^#2 @creator_b · 870K/);
   /* changed 10 Dec 2026 (a thought line shows once): live-core.js v=2 */
-  assert.match(HTML, /<script src="video-machine\.js\?v=30"><\/script>\s*<script src="live-core\.js\?v=2"><\/script>\s*<script src="live\.js\?v=1"><\/script>/);
+  /* updated 10 Dec 2026 (Studio phase 6, camera-first screen): video-machine v31, live-core v3 */ assert.match(HTML, /<script src="video-machine\.js\?v=31"><\/script>\s*<script src="live-core\.js\?v=3"><\/script>\s*<script src="live\.js\?v=1"><\/script>/);
 });
 
 test('examples: the B-roll pool puts videos with text on screen first, by real views, at most 60', () => {

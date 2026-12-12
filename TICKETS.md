@@ -347,3 +347,8 @@ Slice 1 (Studio > Profile > Camera, her on your shoulder, record and save), slic
   1. **Free hook library without AI per use:** extract each Swipe-file video's structure once (owner-paid study, or by hand), and let people fill a chosen structure with their own words (like the old Notion hook templates). Works offline and costs nothing per use; AI "make it sharper" stays a paid extra. A creator's 20-25 most viral videos could be studied in bulk, like the YouTube-to-PDF Knowledge flow.
   2. **Share from TikTok into the app:** Android can receive shares from an installed PWA (Web Share Target in `manifest.webmanifest`); an iPhone Home Screen app cannot, so offer an iOS Shortcut that opens `lowispike.com/?share=<link>`. The same path can save recipes.
   3. **On-device AI:** Chrome desktop and some Android phones have a built-in small model; on iPhone only native apps can use Apple's on-device model, not a web app. Too weak for punchlines; at most for offline drafts.
+
+## LS-STUDIO-CAM-3D — the companion in real 3D / AR on the Studio camera (10 Dec 2026)
+
+- **Status:** TODO (the handoff leaves 3D/AR open). Today the 3D button puts the user's companion on the picture as a 2D sticker (drag, pinch) and draws it into the picture and the videos (`studio/cam.js`).
+- **Scope when decided:** the companion's live 3D body (`companion-cam.js` already has one with the pose model) placed in the scene and recorded into the 9:16 and 16:9 videos; still only the user's own companion, never a second one; nothing heavy before the tap.

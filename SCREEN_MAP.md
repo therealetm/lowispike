@@ -34,7 +34,7 @@ Since 12 Dec 2026 (redesign Phase 5, flag `lowi.redesign.p5`, `community-feed.js
 
 - Chat: internally scrolling message list, replies, mentions, reactions, member profiles, and composer above the bottom navigation.
 - Einkaufen > Supermarkt: since 11 Nov 2026 a game market with four stations (Regale, Korb, Kühlschrank, Tisch; `market-game.js`); "Einfache Liste" shows the plain list.
-- For You: intentionally scrollable media/feed surface and unified New Post sheet. People only since 11 Nov 2026 (no bot posts); the bot's meal ideas open as one card from a notification (`nibblo-idea.js`).
+- For You: intentionally scrollable media/feed surface and unified New Post sheet. People only since 11 Nov 2026 (no bot posts); the bot's meal ideas open as one card from a notification (`nibblo-idea.js`). Since 13 Dec 2026 every post is the Chat's photo post on the norm (`fy-norm.css`): card 358 / radius 20 / 12 apart, picture 4:5, name and the creator credit with the round heart (opens the original) on its lower edge, the poster's words under it; + New post is the round 44 accent button in the strip above the navigation, and the New post page wears the same teal.
 - Leaderboard: compact current progress, period selector, podium, visible ranks, Full ranking sheet, and Unlocks sheet.
 
 Demo bots are local examples only. They must stay visibly non-deceptive and must never be uploaded as real community content.

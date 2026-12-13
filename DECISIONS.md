@@ -3290,3 +3290,10 @@ is asked once for its widest, largest frame (a square one where the phone has it
 and smooth, `wideBetter`, else the normal request comes back). Both videos are cut from that one full frame: 16:9 from its whole
 width, 9:16 from its whole height. The live 16:9 window is big, across the top (`.cm-wide-top`, `cam.js` `fitWide`). A browser cannot
 run two cameras or a second recorder at once on an iPhone, so one take stays the source of both.
+
+## 13 Dec 2026: the widget room is one page with the real rooms inside it
+
+Emmanuel: "I wanted it to be a one-pager, which means the user stays on that page to do everything on that page ... my actual fridge design should be there, but just in a widget bubble. My actual gym workout lab ... Even the sleep room, the water room ... You want to work out? You can work out straight on that page." Order of a day: sleep, then water, the workout, the fridge, the groceries.
+- The widget room (redesign-ward.js) moves the app's own screens into their widgets while it is open: Sleep (sleep-door.js), Water (water-door.js), Fasting (fast-door.js), the Workout Lab (the Move screen with the gym) and the Kitchen with the fridge (fridge-kitchen.js). The same elements, not copies; they go back when the room closes. A started workout plays inside the Workout Lab widget. The sleep screen of a running night still takes the whole screen.
+- Order: Sleep, Feelings, Water, Fasting, Workout Lab, Fridge, Shopping list, Cookbook, Library. Every widget takes the full row.
+- Same day: the Home bar is the Community composer's twin (camera, field, mic, send; no "+" and no voice button), tab switches have no fade, the Studio frame is made early and kept so the third tab never flashes white, the ride starts in the water, and three quick taps on her in the ride open the gesture controller with the ride held.

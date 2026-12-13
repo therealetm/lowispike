@@ -52,7 +52,11 @@
        Settings stays the top row. The grid never leaves a hole: a half-width card that would stand alone takes the full row (layout()). */
     /* 13 Dec 2026, second pass (Emmanuel: "I didn't want them to have to click to get to somewhere else"): Cookbook, Kitchen (the
        fridge) and Library stand open too and show their content right here; Creator left the room, the Studio is its own tab. */
-    const ORDER = ['feel', 'water', 'fast', 'move', 'sleep', 'shop', 'kitchen', 'book', 'lib'], LINES = [], WIDE = ['feel', 'move', 'sleep', 'shop', 'kitchen', 'book', 'lib'], OPEN = ['feel', 'water', 'fast', 'move', 'sleep', 'shop', 'kitchen', 'book', 'lib'];
+    /* 13 Dec 2026, third pass (Emmanuel: "a one-pager ... my actual fridge design should be there, but just in a widget bubble. My actual
+       gym workout lab ... Even the sleep room, the water room ... You want to work out? You can work out straight on that page ... organized
+       ... they wake up ... the sleeping thingy, then the water, then the workout, then the fridge, then the groceries"): the real rooms
+       stand inside their widgets in the order of a day (EMB below), and nothing opens another page. */
+    const ORDER = ['sleep', 'feel', 'water', 'fast', 'move', 'kitchen', 'shop', 'book', 'lib'], LINES = [], WIDE = ['sleep', 'feel', 'water', 'fast', 'move', 'kitchen', 'shop', 'book', 'lib'], OPEN = ORDER.slice();
     let solo = new Set();
     function layout() {
         const wide = k => exp === k || LINES.indexOf(k) >= 0 || WIDE.indexOf(k) >= 0; let open = null; const out = new Set();
@@ -141,6 +145,75 @@
         const more = (fr.length ? '<div class="w3-fr">' + fr.map(x => '<span title="' + esc(nm(x)) + '">' + emo(x) + ' ' + esc(nm(x)) + (x.n > 1 ? ' ×' + esc(x.n) : '') + '</span>').join('') + '</div>' : '<p class="w3-mute">' + esc(L('The fridge is empty', 'Der Kühlschrank ist leer', 'La nevera está vacía')) + '</p>');
         return pane('kitchen', '🧊', L('Your fridge', 'Dein Kühlschrank', 'Tu nevera'), fr.length ? '<span class="w3-cnt">' + fr.length + '</span>' : '', more + '<div class="w3-row w3-1">' + btn('cook', '🍳 ' + esc(L('Cook with it', 'Damit kochen', 'Cocinar con ello')), '', 'pri') + '</div>');
     }
+    /* ---------- the real rooms, inside their widgets ----------
+       Each room is the app's own screen (the same element, the same buttons, the same saving), moved into its widget while the room is
+       open and given back when it closes: Sleep (sleep-door.js), Water (water-door.js), Fasting (fast-door.js), the Workout Lab (the Move
+       screen with the gym, gym-room.js; a started workout plays right in the widget, #mv-player) and the Kitchen with the fridge
+       (fridge-kitchen.js). Nothing is copied, so no listener is lost and nothing is stored twice. The sleep screen of a running night
+       still takes the whole screen (a phone lying next to you all night), and comes back into its widget in the morning. */
+    const byId = id => () => D.getElementById(id);
+    const EMB = {
+        sleep: { root: byId('slpDoor'), open: () => call('LowiSleepDoor', 'open'), close: () => call('LowiSleepDoor', 'close'), t: ['Sleep', 'Schlaf', 'Sueño'], i: '🌙' },
+        water: { root: byId('watDoor'), open: () => call('LowiWaterDoor', 'open'), close: () => call('LowiWaterDoor', 'close'), t: ['Water', 'Wasser', 'Agua'], i: '💧' },
+        fast: { root: byId('fstDoor'), open: () => call('LowiFastDoor', 'open'), close: () => call('LowiFastDoor', 'close'), t: ['Fasting', 'Fasten', 'Ayuno'], i: '⏳' },
+        move: { root: byId('mv-screen'), open: moveOpen, close: moveClose, t: ['Workout Lab', 'Trainingsraum', 'Gimnasio'], i: '🏋️' },
+        kitchen: { root: byId('kgOv'), open: () => call('LowiKitchen', 'open'), close: () => call('LowiKitchen', 'close'), t: ['Your fridge', 'Dein Kühlschrank', 'Tu nevera'], i: '🧊' }
+    };
+    const embOn = k => flag && !!EMB[k] && !emb.off[k];
+    const emb = { asked: {}, had: {}, off: {}, mvHome: null, mvMade: false, pHome: null, iv: 0 };
+    function moveOpen() {
+        let s = D.getElementById('mv-screen');
+        if (!s) { s = D.createElement('div'); s.id = 'mv-screen'; emb.mvMade = true; (D.getElementById('app') || D.body).appendChild(s); }
+        s.classList.add('on');
+        try { if (W.MOVE && W.MOVE.refresh) W.MOVE.refresh(); } catch (e) { console.error(e); }
+        return true;
+    }
+    function moveClose() {
+        const s = D.getElementById('mv-screen'); if (!s) return true;
+        try { if (W.LowiGym && W.LowiGym.closeCard) W.LowiGym.closeCard(); } catch (e) { }
+        if (emb.mvHome && emb.mvHome.isConnected) emb.mvHome.appendChild(s); else (D.getElementById('app') || D.body).appendChild(s);
+        if (!s.classList.contains('tabmode')) s.classList.remove('on');
+        return true;
+    }
+    const embPane = k => { const e = EMB[k]; return '<section class="w3 w3-pane w3-emb w3-solo" data-w3="' + k + '"><header class="w3-ph"><span class="w3-i" aria-hidden="true">' + e.i + '</span><b>' + esc(e.t[li()]) + '</b></header>' + (k === 'move' ? '<div class="w3-slot w3-pslot" data-slot="player"></div>' : '') + '<div class="w3-slot" data-slot="' + k + '"></div></section>'; };
+    /* put each room into its widget (called after every paint and every 700 ms while the widget room is open: a room that draws itself
+       a moment later, a night that starts or ends, a workout that starts or ends) */
+    function dock() {
+        if (!isOpen()) return;
+        for (const k in EMB) {
+            if (!embOn(k)) continue;
+            const slot = body.querySelector('[data-slot="' + k + '"]'); if (!slot) continue;
+            let r = EMB[k].root();
+            /* asked once; a room closed by its own close button (the kitchen's ‹) opens again in its widget */
+            if (!r && (!emb.asked[k] || emb.had[k])) { emb.asked[k] = 1; emb.had[k] = 0; EMB[k].open(); r = EMB[k].root(); }
+            if (!r) continue;
+            if (k === 'sleep' && r.classList.contains('night')) { if (r.parentNode !== D.body) { r.removeAttribute('data-w3emb'); D.body.appendChild(r); } continue; }
+            if (k === 'move' && r.parentNode !== slot && !emb.mvHome && r.parentNode && !el.contains(r)) emb.mvHome = r.parentNode;
+            if (r.parentNode !== slot) { r.setAttribute('data-w3emb', k); slot.appendChild(r); }
+            emb.had[k] = 1;
+            if (k === 'move' && !r.classList.contains('on')) r.classList.add('on');
+        }
+        /* a started workout plays inside the Workout Lab widget */
+        const p = D.getElementById('mv-player'), ps = body.querySelector('[data-slot="player"]');
+        if (p && ps && embOn('move')) {
+            if (p.classList.contains('on')) { if (p.parentNode !== ps) { if (!emb.pHome && !el.contains(p)) emb.pHome = p.parentNode; p.setAttribute('data-w3emb', 'player'); ps.appendChild(p); try { const w = body.querySelector('[data-w3="move"]'); if (w && w.scrollIntoView) w.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) { } } }
+            else if (p.parentNode === ps) undockPlayer();
+        }
+    }
+    function undockPlayer() {
+        const p = D.getElementById('mv-player'); if (!p || !el || !el.contains(p)) return;
+        p.removeAttribute('data-w3emb'); (emb.pHome && emb.pHome.isConnected ? emb.pHome : (D.getElementById('app') || D.body)).appendChild(p);
+    }
+    /* the widget room closes: every room goes back where it lives (a workout that is still running goes on full screen) */
+    function undock() {
+        for (const k in EMB) {
+            const r = EMB[k].root();
+            if (r && el && el.contains(r)) { r.removeAttribute('data-w3emb'); if (k === 'move') moveClose(); else { EMB[k].close(); const r2 = EMB[k].root(); if (r2 && el.contains(r2)) D.body.appendChild(r2); } }
+        }
+        undockPlayer();
+        emb.asked = {}; emb.had = {};
+    }
+
     function settings() {
         return '<div class="w3-set">' +
             '<button type="button" class="w3-setmain" data-w3a="settings">⚙️ <b>' + esc(L('Settings', 'Einstellungen', 'Ajustes')) + '</b><i>›</i></button>' +
@@ -150,13 +223,19 @@
     const WG = { water: wWater, fast: wFast, sleep: wSleep, shop: wShop, book: wBook, feel: wFeel, move: wMove, kitchen: wKitchen, lib: wLib };
     function html() {
         solo = layout();
-        /* 13 Dec 2026: no "Classic buttons" link any more (the room is a tab; ?rdp1=0 still brings the classic Home back) */
-        return settings() + '<div class="w3-grid">' + ORDER.map(k => WG[k]()).join('') + '</div>';
+        return settings() + '<div class="w3-grid">' + ORDER.map(k => embOn(k) ? embPane(k) : WG[k]()).join('') + '</div>';
     }
     function paint() {
         if (!el || !el.classList.contains('on')) return;
         const ae = D.activeElement, typing = ae && el.contains(ae) && ae.tagName === 'INPUT' ? ae.value : null;
-        const y = body.scrollTop; body.innerHTML = html(); body.scrollTop = y;
+        const y = body.scrollTop;
+        /* the rooms stay where they are: only the small widgets and the settings row are drawn again */
+        if (body.querySelector('.w3-grid')) {
+            solo = layout();
+            const st = body.querySelector('.w3-set'); if (st) st.outerHTML = settings();
+            ORDER.forEach(k => { if (embOn(k)) return; const sec = body.querySelector('.w3-grid>[data-w3="' + k + '"]'); if (sec) sec.outerHTML = WG[k](); });
+        } else body.innerHTML = html();
+        body.scrollTop = y; dock();
         if (typing != null) { const i = body.querySelector('.w3-add input'); if (i) { i.value = typing; i.focus(); } }
         if (playing) { const v = body.querySelector('video[data-w3v]'); const u = tryv(() => W.FYV && W.FYV.urlFor ? W.FYV.urlFor(playing) : null, null); if (v && u && u.then) u.then(src => { if (src && v.isConnected) { v.src = src; v.play().catch(() => { }); } else if (!src) say('lib', L('This video is not on this phone.', 'Dieses Video ist nicht auf diesem Handy.', 'Este vídeo no está en este móvil.')); }); }
     }
@@ -178,7 +257,7 @@
             case 'sleepSave': { const e = sleepEntry() || {}; const h = sleepH != null ? sleepH : (e.hours != null ? e.hours : (e.approx || 7)); const r = call('LowiSleepDoor', 'setHours', h, dayKey()); sleepH = null; say('sleep', r === false ? L('Sleep could not be saved.', 'Schlaf konnte nicht gespeichert werden.', 'No se pudo guardar.') : L('Saved: ', 'Gespeichert: ', 'Guardado: ') + h + ' h'); return; }
             case 'mvFmt': moveFmt = v; paint(); return;
             case 'mvMin': moveMin = +v || 10; paint(); return;
-            case 'mvGo': setTimeout(() => show(false), 60); return;   /* the existing [data-mv="quick"] handler starts the workout player */
+            case 'mvGo': if (!embOn('move')) setTimeout(() => show(false), 60); return;   /* the existing [data-mv="quick"] handler starts the workout player (in the widget when the Workout Lab is there) */
             case 'bought': if (call('LowiKitchen', 'listBought', b.dataset.id) !== false) say('shop', L('In the bag.', 'In der Tasche.', 'En la bolsa.')); return;
             case 'shopDel': call('LowiKitchen', 'listRemove', b.dataset.id); paint(); return;
             case 'aisle': aisle = v; paint(); return;
@@ -186,7 +265,7 @@
             case 'rec': recipeOpen = recipeOpen === b.dataset.id ? '' : b.dataset.id; paint(); return;
             case 'vid': { const p = posts().find(x => x.id === b.dataset.id); if (!p) return; if (p.vid) { playing = p.id; exp = 'lib'; paint(); } else if (!call('LowiFyEmbed', 'openOut', p)) say('lib', L('This post has no video to play.', 'Dieser Beitrag hat kein Video.', 'Esta publicación no tiene vídeo.')); return; }
             case 'vidClose': playing = ''; paint(); return;
-            case 'cook': show(false); call('LowiKitchen', 'openChallenge'); return;
+            case 'cook': if (embOn('kitchen')) { call('LowiKitchen', 'openChallenge'); return; } show(false); call('LowiKitchen', 'openChallenge'); return;
             case 'studio': try { location.href = 'studio/' + (v ? '#' + v : ''); } catch (e) { } return;
             case 'settings': show(false); if (!call('LowiCommunityMe', 'open')) { const o = D.querySelector('.o8-cell.o8-settings'); if (o) o.click(); } return;
             case 'lang': try { const n = LANGS[(li() + 1) % 3]; if (W.LowiLang && W.LowiLang.set) W.LowiLang.set(n); } catch (e) { } setTimeout(paint, 300); return;
@@ -201,6 +280,8 @@
         el.innerHTML = '<div class="w3-top"><button type="button" class="w3-close" data-w3a="close" aria-label="' + esc(L('Close', 'Schließen', 'Cerrar')) + '">×</button></div><div class="w3-body"></div>';   /* 13 Dec 2026: no grab bars: a tab is not pulled */
         D.body.appendChild(el); body = el.querySelector('.w3-body');
         el.addEventListener('click', e => { const b = e.target.closest('[data-w3a]'); if (!b || !el.contains(b)) return; act(b.dataset.w3a, b); });
+        /* the Workout Lab in its widget: a machine's card opens under the machines, so it is brought into view */
+        el.addEventListener('click', e => { if (!e.target.closest('[data-gym="st"],[data-gym="min"],[data-gym="drawer"]')) return; setTimeout(() => { const c = el.querySelector('.gy-card'); if (c && c.scrollIntoView) c.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 60); });
         el.addEventListener('submit', e => { const f = e.target.closest('[data-w3f="shop"]'); if (!f) return; e.preventDefault(); const i = f.querySelector('input'); const v = (i.value || '').trim(); if (!v) return; i.value = ''; if (call('LowiKitchen', 'listAdd', v) !== false) say('shop', L('Added.', 'Hinzugefügt.', 'Añadido.')); });
         /* 13 Dec 2026: no swipe-up-to-close: the widget room is a tab, the tabs below change rooms */
         D.addEventListener('keydown', e => { if (e.key === 'Escape' && el.classList.contains('on')) show(false); });
@@ -209,9 +290,11 @@
     function show(v) {
         build();
         if (v) {
-            H.classList.remove('rd-p1-plus'); el.classList.add('on'); H.classList.add('rd-wardon'); paint();
+            H.classList.remove('rd-p1-plus'); el.classList.add('on'); H.classList.add('rd-wardon'); body.innerHTML = ''; paint();
+            clearInterval(emb.iv); emb.iv = setInterval(dock, 700);
             clearInterval(tick); tick = setInterval(() => { if (!D.hidden && !(D.activeElement && el.contains(D.activeElement) && D.activeElement.tagName === 'INPUT') && !playing) paint(); }, 30000);
         } else {
+            undock(); clearInterval(emb.iv); emb.iv = 0;
             el.classList.remove('on'); H.classList.remove('rd-wardon'); clearInterval(tick); tick = 0; playing = ''; exp = ''; recipeOpen = ''; sleepH = null;
         }
         return true;
@@ -219,5 +302,5 @@
     const isOpen = () => !!(el && el.classList.contains('on'));
     ['lowi:water', 'lowi:state', 'lowi:meal-logged', 'lowi:fast'].forEach(n => W.addEventListener(n, () => { if (isOpen()) setTimeout(paint, 50); }));
     ['lowi:sleep', 'lowi:fast'].forEach(n => D.addEventListener(n, () => { if (isOpen()) setTimeout(paint, 50); }));
-    W.LowiWardV3 = { on: () => flag, show, isOpen, close: () => show(false), paint, _html: html };
+    W.LowiWardV3 = { on: () => flag, show, isOpen, close: () => show(false), paint, dock, _html: html, _emb: EMB };
 })();

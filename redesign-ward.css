@@ -203,3 +203,28 @@ html:not([data-tb-keep]) #rdWard3 .w3-pane>.w3-row:last-of-type,html:not([data-t
 }
 /* 13 Dec 2026: on wide screens the Library takes the whole last row (no hole beside it) */
 @media (min-width:900px){html:not([data-tb-keep]) #rdWard3 .w3[data-w3="lib"]{grid-column:1/-1}}
+/* 13 Dec 2026, third pass (Emmanuel: the real rooms in their widgets, one page): the room inside a widget is the app's own screen, laid
+   into the card instead of over the whole screen. Its own top bar (title, Back) steps aside: the widget's title says what it is. */
+#rdWard3 .w3.w3-emb{padding:14px 10px 10px;overflow:hidden;-webkit-backdrop-filter:none;backdrop-filter:none}
+#rdWard3 .w3-emb>.w3-ph{padding:0 4px 8px}
+#rdWard3 .w3-slot{position:relative;min-width:0}
+#rdWard3 .w3-slot:empty{min-height:120px;border-radius:18px;background:rgba(255,255,255,.05)}
+#rdWard3 .w3-pslot:empty{display:none;min-height:0}
+#rdWard3 [data-w3emb]{position:relative!important;inset:auto!important;left:auto!important;top:auto!important;right:auto!important;bottom:auto!important;z-index:auto!important;
+  width:auto!important;height:auto!important;min-height:0!important;max-height:none!important;transform:none!important;opacity:1!important;pointer-events:auto!important;
+  transition:none!important;animation:none!important;background:transparent!important;background-image:none!important;padding:0!important;margin:0!important;overflow:visible!important}
+#rdWard3 .ld-shell[data-w3emb]{display:block!important}
+#rdWard3 .ld-shell[data-w3emb]>.ld-head{display:none}
+#rdWard3 .ld-shell[data-w3emb]>.ld-main{overflow:visible;padding:0;min-height:0}
+#rdWard3 .ld-shell[data-w3emb] .ld-col{max-width:none}
+/* the Workout Lab: the gym as it is on the Move screen, without its own Back */
+#rdWard3 #mv-screen[data-w3emb] .mv-head{display:none}
+#rdWard3 #mv-screen[data-w3emb] .gy-card{position:relative!important;inset:auto!important;z-index:auto!important;margin-top:12px;border-radius:20px;overflow:hidden}
+/* a started workout plays in the widget, at a phone screen's height */
+#rdWard3 #mv-player[data-w3emb]{display:flex!important;height:min(720px,calc(100dvh - 150px))!important;border-radius:20px;overflow-y:auto!important;margin-bottom:12px!important;
+  background:radial-gradient(120% 70% at 50% 30%,rgba(45,212,191,.12),transparent 65%),rgba(2,10,16,.55)!important;padding:10px 10px 14px!important}
+/* the kitchen with the fridge: its own picture, in a window as tall as the screen allows */
+#rdWard3 #kgOv[data-w3emb]{display:flex!important;height:min(760px,calc(100dvh - 150px))!important;overflow:hidden!important;border-radius:20px;
+  background:radial-gradient(90% 50% at 50% 0%,#2a2219 0%,#15120e 55%,#0a0908 100%)!important}
+#rdWard3 #mv-screen[data-w3emb] .gy-card .gy-x{position:absolute!important;left:10px!important;top:10px!important;right:auto!important;bottom:auto!important;z-index:2}
+#rdWard3 #mv-screen[data-w3emb] .gy-card .gy-cin{position:relative}

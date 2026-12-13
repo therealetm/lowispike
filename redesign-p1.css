@@ -122,6 +122,11 @@ html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) body #tab-foryou#tab-foryou#t
 html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat .cm-inrow>button:not(#cmSend){background:transparent!important;border-color:transparent!important;box-shadow:none!important}
 html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat #cmSend#cmSend{background:#fff!important;color:#04222a!important;border-color:transparent!important}
 html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat div.cs-empty:not(.cm-inrow){background:var(--rd-glass)!important;border-color:var(--rd-glass-line)!important;box-shadow:var(--rd-glow)!important;-webkit-backdrop-filter:blur(20px)!important;backdrop-filter:blur(20px)!important}
+/* 13 Dec 2026, his iPhone: the chat bar is the same bar as Misty's on Home (same height 46, same 14px sides, same place right above the tabs) */
+html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat .cm-compose{border:0!important;padding:6px 0 0!important;margin-left:-4px!important;margin-right:-4px!important;width:calc(100% + 8px)!important}
+html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat .cm-inrow{margin:0!important;padding:3px 4px!important;border-radius:24px!important;min-height:46px!important;box-sizing:border-box!important;align-items:center!important}
+html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat .cm-inrow textarea,html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat .cm-inrow input{height:38px!important;min-height:38px!important;padding-top:8px!important;padding-bottom:8px!important;line-height:22px!important}
+html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat .cm-inrow>button{width:38px!important;height:38px!important;min-width:38px!important;min-height:38px!important}
 html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat .rm-tabs{background:rgba(12,36,46,.46)!important;border-color:rgba(94,234,212,.22)!important;box-shadow:0 0 14px rgba(45,212,191,.12),inset 0 1px 0 rgba(255,255,255,.1)!important}
 /* the creator room inside the app (studio-frame.js): the Studio in a frame from under the status bar to just above the tab
    capsule; black behind, the tab row on top, selected on the third tab */
@@ -133,7 +138,7 @@ html.rd-p1.rd-studon #rdDock .rd-tabs{margin-top:0}
 html.rd-p1.rd-studon #lwBX,html.rd-p1.rd-studon .rdA-back{display:none!important}
 /* iPad and other wide screens (13 Dec 2026, Emmanuel films on his iPad: "on the iPad everything looks wrong"): the chat bar sits
    above the tab capsule on every layout (the phone rule only covered data-lay=phone), and Feed's profile is centred */
-html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat{padding-bottom:calc(var(--sab,0px) + 14px)!important}
+html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat{padding-bottom:calc(var(--sab,0px) + 12px)!important}
 @media (min-width:700px){
 html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat .rm-view{margin-left:auto!important;margin-right:auto!important}
 html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat #cmPaneFeed #fyFeed{max-width:560px!important;margin-left:auto!important;margin-right:auto!important}
@@ -142,7 +147,7 @@ html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) body #tab-foryou#tab-foryou#t
 /* iOS home-screen app with a layout viewport shorter than the screen (seen on iPhone and iPad: a black band at the bottom, about
    the status bar's height): redesign-p1.js gapFix() measures it into --rd-gap; the bar and the full-screen rooms reach into it and
    the page behind is the app's dark blue, not black */
+/* 13 Dec 2026, second look on his iPhone: the band is outside what the page may paint (the bar pushed into it was cut off), so
+   nothing moves into it any more; the measurement stays only as a class for later fixes */
 html.rd-gap{background:#07111d!important}
-html.rd-gap #rdDock{bottom:calc(-1 * var(--rd-gap,0px))!important}
-html.rd-gap #rdWard3,html.rd-gap #rdStudio{bottom:calc(-1 * var(--rd-gap,0px))!important}
 /* ===== end four tabs ===== */

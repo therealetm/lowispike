@@ -6,7 +6,7 @@ const R = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const css = R('redesign-p1.css'), ward = R('redesign-ward.css'), js = R('redesign-p1.js');
 const blk = css.slice(css.indexOf('===== four tabs'), css.indexOf('===== end four tabs'));
 test('the chat bar sits above the tab capsule on every layout, not only data-lay=phone', () => {
-  assert.match(blk, /#cmPaneChat#cmPaneChat#cmPaneChat\{padding-bottom:calc\(var\(--sab,0px\) \+ 14px\)!important\}/);
+  assert.match(blk, /#cmPaneChat#cmPaneChat#cmPaneChat\{padding-bottom:calc\(var\(--sab,0px\) \+ 12px\)!important\}/);
 });
 test('wide screens centre Feed and the For You column', () => {
   const m = blk.slice(blk.indexOf('@media (min-width:700px)'));
@@ -22,5 +22,13 @@ test('the home-screen app gap at the bottom is measured and filled, only when sm
   assert.match(js, /function gapFix\(\)/);
   assert.match(js, /gap > 2 && gap <= 60/);
   assert.match(js, /navigator\.standalone === true/);
-  assert.match(blk, /html\.rd-gap #rdDock\{bottom:calc\(-1 \* var\(--rd-gap,0px\)\)!important\}/);
+  assert.doesNotMatch(blk, /html\.rd-gap #rdDock\{bottom/, "the band cannot be painted: never push the bar into it (13 Dec 2026, his iPhone)");
+});
+
+test('the Community chat bar is the same bar as Misty\'s on Home: height 46, 14px sides, right above the tabs (13 Dec 2026, his iPhone)', () => {
+  const css = fs.readFileSync(path.join(__dirname, '..', 'redesign-p1.css'), 'utf8');
+  assert.match(css, /#cmPaneChat#cmPaneChat#cmPaneChat \.cm-inrow\{margin:0!important;padding:3px 4px!important;border-radius:24px!important;min-height:46px/);
+  assert.match(css, /#cmPaneChat#cmPaneChat#cmPaneChat \.cm-compose\{border:0!important;padding:6px 0 0!important;margin-left:-4px!important;margin-right:-4px!important/);
+  assert.match(css, /#cmPaneChat#cmPaneChat#cmPaneChat\{padding-bottom:calc\(var\(--sab,0px\) \+ 12px\)!important\}/);
+  assert.match(css, /\.cm-inrow input\{height:38px!important/);
 });

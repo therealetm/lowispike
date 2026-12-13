@@ -25,7 +25,7 @@ const TX={
  en:{imp:'Legal notice',priv:'Privacy policy',over:'FOOD & HABIT TRACKER',plantH:'Eat smarter. Become your healthiest self, as a game.',plantP:'Every healthy habit powers up your companion.',hab:['Shop & scan','Fuel (meals)','Water','Move','Intermittent fasting'],plantBtn:'Get started',have:'I already have an account',back:'Back',
   nameLabel:'Name',shuffle:'Shuffle',later:'You can change this later.',
   askOver:'YOUR NAME',ask:'Hi! I\u2019m your companion. What\u2019s your name?',youLabel:'Your first name',askBtn:'Continue',needName:'Type your first name first.',
-  rewOver:'YOUR FIRST XP',rew:'{name}, you earned your first spark! Create a free account to keep it.',chip:'+5 XP \u00b7 first spark',saveBtn:'Create free account',fine:'Free. Takes 20 seconds.',firstLeaf:'First spark',
+  rewOver:'YOUR FIRST XP',rew:'{name}, you earned your first spark! Create a free account to keep it.',chip:'+5 XP \u00b7 first spark',saveBtn:'Create free account',fine:'Free. Takes 20 seconds.',tryFine:'Free. No account needed to try.',firstLeaf:'First spark',
   ivOver:'STARTER PLAN',ivH:'{herb} is ready for your first adventure.',ivP:'Up to 4 quick questions so your first steps fit your day. Every one is optional. No health questions.',go:'Start',notNow:'Not now',skipQ:'Skip',
   think:'{herb} is picking your first steps\u2026',planH:'Your next steps',planP:'They sit on Today. Each one opens the part of the app that does it.',planBtn:'Done',
   rowT:'Next steps',rowAll:'All done for today',rowQ:'{herb} has a question',why:'Why this?',goBtn:'Go',change:'Change',remove:'Remove',addOne:'Add a step',doneLbl:'Done today',pickOne:'Pick a step',cancel:'Cancel',
@@ -34,7 +34,7 @@ const TX={
  de:{imp:'Impressum',priv:'Datenschutz',over:'ESSEN- & GEWOHNHEITS-TRACKER',plantH:'Iss kl\u00fcger. Werde dein ges\u00fcndestes Ich, als Spiel.',plantP:'Jede gesunde Gewohnheit l\u00e4dt deinen Begleiter auf.',hab:['Einkaufen & scannen','Essen','Wasser','Bewegung','Intervallfasten'],plantBtn:'Loslegen',have:'Ich habe schon ein Konto',back:'Zur\u00fcck',
   nameLabel:'Name',shuffle:'Mischen',later:'Du kannst das sp\u00e4ter \u00e4ndern.',
   askOver:'DEIN NAME',ask:'Hi! Ich bin dein Begleiter. Wie hei\u00dft du?',youLabel:'Dein Vorname',askBtn:'Weiter',needName:'Trag zuerst deinen Vornamen ein.',
-  rewOver:'DEINE ERSTEN XP',rew:'{name}, dein erster Funke! Mit einem kostenlosen Konto bleibt dein Fortschritt gespeichert.',chip:'+5 XP \u00b7 erster Funke',saveBtn:'Kostenloses Konto erstellen',fine:'Kostenlos. Dauert 20 Sekunden.',firstLeaf:'Erster Funke',
+  rewOver:'DEINE ERSTEN XP',rew:'{name}, dein erster Funke! Mit einem kostenlosen Konto bleibt dein Fortschritt gespeichert.',chip:'+5 XP \u00b7 erster Funke',saveBtn:'Kostenloses Konto erstellen',fine:'Kostenlos. Dauert 20 Sekunden.',tryFine:'Kostenlos. Ausprobieren ohne Konto.',firstLeaf:'Erster Funke',
   ivOver:'STARTPLAN',ivH:'{herb} ist bereit f\u00fcr euer erstes Abenteuer.',ivP:'Bis zu 4 kurze Fragen, damit deine ersten Schritte zu deinem Tag passen. Alle freiwillig. Keine Gesundheitsfragen.',go:'Starten',notNow:'Jetzt nicht',skipQ:'\u00dcberspringen',
   think:'{herb} sucht deine ersten Schritte aus\u2026',planH:'Deine n\u00e4chsten Schritte',planP:'Sie stehen auf Heute. Jeder \u00f6ffnet den Teil der App, der ihn erledigt.',planBtn:'Fertig',
   rowT:'N\u00e4chste Schritte',rowAll:'Heute alles geschafft',rowQ:'{herb} hat eine Frage',why:'Warum das?',goBtn:'Los',change:'\u00c4ndern',remove:'Entfernen',addOne:'Schritt hinzuf\u00fcgen',doneLbl:'Heute erledigt',pickOne:'Schritt ausw\u00e4hlen',cancel:'Abbrechen',
@@ -43,7 +43,7 @@ const TX={
  es:{imp:'Aviso legal',priv:'Privacidad',over:'APP DE COMIDA Y H\u00c1BITOS',plantH:'Come mejor. Convi\u00e9rtete en tu versi\u00f3n m\u00e1s sana, jugando.',plantP:'Cada h\u00e1bito sano le da energ\u00eda a tu compa\u00f1ero.',hab:['Comprar y escanear','Comida','Agua','Movimiento','Ayuno intermitente'],plantBtn:'Empezar',have:'Ya tengo una cuenta',back:'Atr\u00e1s',
   nameLabel:'Nombre',shuffle:'Otro',later:'Puedes cambiarlo despu\u00e9s.',
   askOver:'TU NOMBRE',ask:'\u00a1Hola! Soy tu compa\u00f1ero. \u00bfC\u00f3mo te llamas?',youLabel:'Tu nombre',askBtn:'Continuar',needName:'Primero escribe tu nombre.',
-  rewOver:'TUS PRIMEROS XP',rew:'\u00a1{name}, tu primera chispa! Crea una cuenta gratis para no perderla.',chip:'+5 XP \u00b7 primera chispa',saveBtn:'Crear cuenta gratis',fine:'Es gratis y solo te lleva 20 segundos.',firstLeaf:'Primera chispa',
+  rewOver:'TUS PRIMEROS XP',rew:'\u00a1{name}, tu primera chispa! Crea una cuenta gratis para no perderla.',chip:'+5 XP \u00b7 primera chispa',saveBtn:'Crear cuenta gratis',fine:'Es gratis y solo te lleva 20 segundos.',tryFine:'Gratis. Pruébala sin cuenta.',firstLeaf:'Primera chispa',
   ivOver:'PLAN INICIAL',ivH:'{herb} tiene todo listo para tu primera aventura.',ivP:'Hasta 4 preguntas r\u00e1pidas para que tus primeros pasos encajen en tu d\u00eda. Todas son opcionales y ninguna es sobre tu salud.',go:'Empezar',notNow:'Ahora no',skipQ:'Saltar',
   think:'{herb} est\u00e1 eligiendo tus primeros pasos\u2026',planH:'Tus pr\u00f3ximos pasos',planP:'Los tienes en Hoy. Al tocar uno, se abre la parte de la app donde se hace.',planBtn:'Listo',
   rowT:'Pr\u00f3ximos pasos',rowAll:'Todo hecho hoy',rowQ:'{herb} tiene una pregunta',why:'\u00bfPor qu\u00e9?',goBtn:'Ir',change:'Cambiar',remove:'Quitar',addOne:'A\u00f1adir paso',doneLbl:'Hecho hoy',pickOne:'Elige un paso',cancel:'Cancelar',
@@ -89,7 +89,11 @@ function want(back){const s=S();if(!s)return false;try{if(R().isAccount&&R().isA
    controls are taught in the app (misty-hints.js, misty-pad.js hints, the tutorial), not before the account. v:3 moves older saved progress. */
 /* Oct 26 2026 (MAYA-HANDOFF 0.38): the Quick tour pill (quick-tour.js opens the promo video set in its VIDEO config, muted, Skip any time) */
 function qtPill(){const Q=window.LowiQuickTour;return Q&&Q.label?'<button type="button" class="hs-qt" data-qt="open"><i aria-hidden="true">\u25B6</i>'+esc(Q.label(lang()))+'</button>':'';}
+/* 13 Dec 2026: someone who tapped Open on the store page (store-page.js) already saw what LOWiSPIKE is: the start opens on the name step.
+   The session mark is used once, so Back still shows the intro. */
+function fromStore(){try{if(sessionStorage.getItem('lowi.store.got')==='1'){sessionStorage.removeItem('lowi.store.got');return true;}}catch(e){}return false;}
 function html(){let st=hs();if(!st){st={v:3,step:0,seed:Math.floor(Math.random()*1e6),herb:'',user:''};hsSet(st);}
+ if(!(+st.step)&&fromStore()){st.step=1;hsSet(st);}
  if(st.v!==3){const o=+st.step||0;st.step=st.v===2?(o>=4?2:o>=1?1:0):(o>=3?2:o>=1?1:0);st.v=3;hsSet(st);}
  const step=Math.max(0,Math.min(1,+st.step||0)),herb=st.herb||MISTY,pick=window.LowiA2&&LowiA2.picker?LowiA2.picker():'';
  const top='<div class="hs-top">'+(step?'<button type="button" class="hs-back" data-hs="back" aria-label="'+esc(t('back'))+'">\u2039</button>':'<span></span>')+'<div class="hs-dots" aria-hidden="true">'+[0,1].map(i=>'<i'+(i<=step?' class="on"':'')+'></i>').join('')+'</div>'+(step?'<span></span>':pick)+'</div>';
@@ -98,7 +102,7 @@ function html(){let st=hs();if(!st){st={v:3,step:0,seed:Math.floor(Math.random()
   '<div class="hs-acts"><button type="button" class="r2-btn pri big" data-hs="plant">'+esc(t('plantBtn'))+'</button><button type="button" class="hs-link" data-r2a="signin">'+esc(t('have'))+'</button>'+'<p class="hs-legal"><a href="impressum.html" target="_blank" rel="noopener">'+esc(t('imp'))+'</a> \u00b7 <a href="privacy.html" target="_blank" rel="noopener">'+esc(t('priv'))+'</a></p>'+'</div>';
  else body='<div class="hs-scene">'+herbArt(2,'',1)+'<div class="hs-bubble" role="status">'+esc(t('ask',{herb}))+'</div></div><div class="hs-copy"><p class="hs-over">'+esc(t('askOver'))+'</p>'+
   '<label class="hs-lbl" for="hsYou">'+esc(t('youLabel'))+'</label><input id="hsYou" class="hs-in" maxlength="24" autocomplete="given-name" enterkeyhint="done" value="'+esc(st.user||'')+'"><p class="hs-err" id="hsErr" role="alert"></p><span class="hs-chip">'+ico('sparkle')+esc(t('chip'))+'</span></div>'+
-  '<div class="hs-acts"><button type="button" class="r2-btn pri big" data-hs="you">'+esc(t('saveBtn',{herb}))+'</button><p class="hs-fine">'+esc(t('fine'))+'</p><button type="button" class="hs-link" data-r2a="signin">'+esc(t('have'))+'</button></div>';
+  '<div class="hs-acts"><button type="button" class="r2-btn pri big" data-hs="you">'+esc(t('askBtn'))+'</button><p class="hs-fine">'+esc(t('tryFine'))+'</p><button type="button" class="hs-link" data-r2a="signin">'+esc(t('have'))+'</button></div>';
  return '<div class="r2-start hs" data-hs-step="'+step+'" data-noi18n>'+top+body+'</div>';}
 function gate(){return D.getElementById('r2gate');}
 function paint(focus){const g=gate();if(!g)return;g.innerHTML=html();fillArt(0);const f=g.firstElementChild;if(f&&!reduce())f.classList.add('r2-swap');
@@ -116,8 +120,11 @@ function onGateClick(e){const b=e.target.closest('[data-hs]');if(!b||!b.closest(
  if(a==='shuffle'){st.seed=(+st.seed||0)+1+Math.floor(Math.random()*40);const cur=(D.getElementById('hsHerb')||{}).value;st.herb=C.suggestName(core(),st.seed,cur);hsSet(st);const i=D.getElementById('hsHerb');if(i){i.value=st.herb;if(!reduce()){i.classList.remove('pop');void i.offsetWidth;i.classList.add('pop');}}return;}
  if(a==='you'){const v=C.cleanName((D.getElementById('hsYou')||{}).value,30);if(!v){const er=D.getElementById('hsErr');if(er)er.textContent=t('needName');const i=D.getElementById('hsYou');if(i)i.focus();return;}
   st.user=v;st.step=1;hsSet(st);const s=S();if(s){s.user=s.user||{};s.user.name=v;save();}firstReward();
-  /* Oct 28 2026 (batch 10): the separate "first XP" screen is merged into this one; the account form opens straight away */
-  try{if(R().showGate){R().showGate('signup');return;}}catch(e){}paint(false);return;}}
+  /* Oct 28 2026 (batch 10): the separate "first XP" screen is merged into this one; the account form opened straight away.
+     13 Dec 2026 (Emmanuel: "make getting into the app extremely easy", like the apps you can try first): no account here any more.
+     The name goes on into the app's setup (index.html R2.tryApp: birthday, the companion comes to life, done); the free account is
+     asked later, after the first real thing or on the next visit (account-ask.js), and whenever something needs one. */
+  try{if(R().tryApp){R().tryApp();return;}if(R().showGate){R().showGate('signup');return;}}catch(e){}paint(false);return;}}
 function onGateKey(e){if(e.key!=='Enter')return;const i=e.target;if(!i||!i.classList||!i.classList.contains('hs-in'))return;e.preventDefault();const b=D.querySelector('.r2-start.hs [data-hs="you"]');if(b)b.click();}
 
 /* ---------- 2. starter plan ---------- */

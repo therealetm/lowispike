@@ -2517,6 +2517,9 @@ html.gate-boot .r2-gate{opacity:1!important;transition:none!important}
 <script id="gatejs">
 /* ===== LOWiSPIKE: mandatory account (Oct 10, 2026) =====
    - No skip, no guest mode: the start screen only has Create account and Sign in (see r2 auth: needsGate).
+     Changed 13 Dec 2026 (Emmanuel: "make getting into the app extremely easy", try first like other apps): a new person goes into
+     the app without an account (herb-start.js name step -> R2.tryApp, localStorage lowi.gate "try"); account-ask.js asks for the
+     free account later. The sign-in screen stays for people who choose Sign in, and for a phone whose account went away.
    - Guests already using the app see "Save your progress"; signing up upgrades their guest account (same id), so their data stays.
    - LowiAccess: the hook for future paid locks. Nothing is locked today.
      Use: if (!LowiAccess.can("feature-name")) return LowiAccess.ask("feature-name");
@@ -2524,7 +2527,7 @@ html.gate-boot .r2-gate{opacity:1!important;transition:none!important}
 (function(){
 "use strict";
 /* before first paint: no account on this phone means the app stays hidden until the sign-in screen is up */
-try { const j = JSON.parse(localStorage.getItem("lowi.auth") || "null"), u = j && j.user; if (!(u && !u.is_anonymous && u.email)) document.documentElement.classList.add("gate-boot"); } catch(e){ document.documentElement.classList.add("gate-boot"); }
+try { const j = JSON.parse(localStorage.getItem("lowi.auth") || "null"), u = j && j.user, g = localStorage.getItem("lowi.gate"); if (!(u && !u.is_anonymous && u.email) && g !== "try" && g !== "skip") document.documentElement.classList.add("gate-boot"); } catch(e){ document.documentElement.classList.add("gate-boot"); }   /* 13 Dec 2026: "try" = this phone tries the app without an account */
 setTimeout(() => { if (!document.getElementById("r2gate")) document.documentElement.classList.remove("gate-boot"); }, 6000);
 const PAID = [];   // e.g. ["plate-scan", "recipe-gpt"] once the subscription exists
 function signedIn(){ try { return !!(window.LowiAuth && LowiAuth.signedIn && LowiAuth.signedIn()); } catch(e){ return false; } }
@@ -11438,7 +11441,7 @@ async function healName(q, owner){ try {
   if (n && uid === owner && !myName() && h.setName(n)) { lastProf = ""; pushProfile(); }
 } catch(e){} }
 let profT = 0, backT = 0, lastProf = "", lastBack = "";
-function pushProfile(){ clearTimeout(profT); profT = setTimeout(async () => { if (!live) return;
+function pushProfile(){ clearTimeout(profT); profT = setTimeout(async () => { if (!live || !email) return;   /* 13 Dec 2026: a guest trying the app (no email yet) gets no Community card until they make an account */
   let me = null; try { me = window.LowiFood && LowiFood.meP ? LowiFood.meP() : null; } catch(e){}
   let av = ""; try { av = S.user.avatarUrl || S.user.avatar || ""; } catch(e){} if (av.length > 120000) av = "";
   const row = {id:uid, name:myName(), sign:me ? me.s || "" : "", mbti:me ? me.t || "" : "", lv:me ? me.lv || 1 : 1, streak:me ? me.streak || 0 : 0, avatar:av};
@@ -11624,6 +11627,7 @@ const standalone = () => window.matchMedia && matchMedia("(display-mode: standal
    and it comes back the next time the app is opened in the browser. Never inside the Home Screen app. */
 const A2HS_X = "lowi.a2hs.x";
 function a2hsHint(){ if (standalone() || location.protocol === "file:") { const w = $("#lcA2hs"); if (w) w.remove(); return; }
+  if (!(window.LowiR2 && LowiR2.isAccount && LowiR2.isAccount())) return;   /* 13 Dec 2026 (Emmanuel: "chill with the Add to Home Screen"): only with an account, so the sign-in goes along */
   let x = ""; try { x = sessionStorage.getItem(A2HS_X) || ""; } catch(e){} if (x) return;
   if (!/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) && !(/Macintosh/.test(navigator.userAgent) && (navigator.maxTouchPoints || 0) > 1)) return; if ($("#lcA2hs")) return;
   const L = (typeof a2Lang === "function" ? a2Lang() : "en"), W = {en:["Add LOWiSPIKE to your Home Screen so it opens full screen like an app.", "How", "Close"], de:["Leg LOWiSPIKE auf deinen Home-Bildschirm, dann öffnet es sich im Vollbild wie eine App.", "So geht's", "Schließen"], es:["Añade LOWiSPIKE a tu pantalla de inicio: se abre a pantalla completa como una app.", "Cómo", "Cerrar"]}[L];
@@ -12556,7 +12560,7 @@ R2.boot = function(){
 (function(){
 "use strict";
 const R2 = window.LowiR2, $ = R2.$, $$ = R2.$$, esc = R2.esc;
-const GATE = "lowi.gate";            // "done" (has account) | "skip" (chose to try without) — per device
+const GATE = "lowi.gate";            // "done" (has account) | "try" (13 Dec 2026: trying it without an account) | "skip" (the same, before Oct 10) — per device
 const KEEP = k => k === "lowi.theme" || k === "lowi.atmos" || k === "lowi.atmos.css" || k === "lowi.a2hs" || k === "lowi.news.seen" || k === "lowi.news.build" || k === "lowi.news.tourseen" || k === "lowi.news.tourbuild" || k === "lowi.news.toured" || k === "lowi.g1" || k === "lowi.g1.bn" || k === "lowi.upd.later" || k === "lowi.upd.snooze" || k === "lowispike.lang" || k.indexOf("lowi.health.") === 0 || k === "lowi.t" || k.indexOf("lowi.theme.dark") === 0;
 
 function session(){ try { const j = JSON.parse(localStorage.getItem("lowi.auth") || "null"); return j && j.user ? j : null; } catch(e){ return null; } }
@@ -12567,7 +12571,9 @@ R2.email = () => { const x = R2.X(); const st = x && x.state(); if (st && st.ema
 
 window.LowiAuth = { allowAnon: () => !!session(), required: true, signedIn: () => isAccount() };
 
-function needsGate(){ return !isAccount(); }   /* gate-required: an account is required, there is no guest mode */
+function trying(){ try { const g = localStorage.getItem(GATE); return g === "try" || g === "skip"; } catch(e){ return false; } }
+R2.trying = trying;
+function needsGate(){ return !isAccount() && !trying(); }   /* gate-required: an account is required, there is no guest mode. 13 Dec 2026: except while trying the app (trying(), R2.tryApp) */
 R2.needsGate = needsGate;
 
 /* ---------- start screen ---------- */
@@ -12578,13 +12584,14 @@ function startHTML(){
   return '<div class="r2-start">' +
     '<div class="r2-orbs" aria-hidden="true"><i></i><i></i><i></i></div>' +
     '<div class="r2-st-top">' + (window.LowiA2 ? LowiA2.picker() : '') + '<div class="r2-logo">LOW<span>i</span>SPIKE</div>' +
-    (back ? '<h1>Save your progress</h1><p>LOWiSPIKE now works with a free account. Create one and everything you\'ve done so far moves into it.</p>'
+    (back ? '<h1>Save your progress</h1><p>Create a free account and everything you\'ve done so far moves into it.</p>'
           : '<h1>Eat what you love.<br>Skip the spike.</h1><p>Create your free account to start. The app remembers you, on any phone.</p>') +
     '</div><div class="r2-st-acts">' +
     '<button class="r2-btn pri big" data-r2a="signup">Create account</button>' +
     '<button class="r2-btn ghost big" data-r2a="signin">I already have an account</button>' +
     (window.LowiHandoff && LowiHandoff.startHTML ? LowiHandoff.startHTML() : '') +   /* hof-hook: carry the sign-in over from Safari */
     '<div class="r2-fine">' + (back ? "Your meals, streak and profile stay on this phone and move into your account." : "Free. Takes 20 seconds.") + '</div>' +
+    (localStorage.getItem(GATE) !== "done" ? '<button class="r2-link in" data-r2a="try">Not now</button>' : '') +   /* 13 Dec 2026: try first; not for a phone whose account went away */
     '</div></div>';
 }
 /* 10 Dec 2026 (Emmanuel: the Studio must make sense "for new people seeing it for the first time"): someone the Studio sent here to
@@ -12611,6 +12618,16 @@ function formHTML(mode){
     (up ? "" : '<div class="r2-fine"><button type="button" class="r2-link in" data-r2a="forgot">Forgot password?</button></div>') +   /* Nov 19 2026: secure reset link by email (pw-reset.js) */
     '</div>';
 }
+/* 13 Dec 2026 (try first): the start's name step (herb-start.js) and "Not now" go into the app without an account. This phone is
+   marked "try", so the sign-in screen stays away; setup asks the birthday and brings the companion to life; account-ask.js asks for the
+   free account later, never as a wall. The cloud's guest session (signInAnonymously) is already there: signing up later upgrades it
+   (same id, everything stays, see doSignup). A phone that had an account ("done") is not changed: it signs in again. */
+R2.tryApp = function(){
+  try { if (localStorage.getItem(GATE) !== "done") localStorage.setItem(GATE, "try"); } catch(e){}
+  if (needsGate()) { showGate("home"); return; }
+  hideGate(true);
+  const s = R2.S(); if (s && !s.setupDone) setTimeout(() => R2.onboard(), 260);
+};
 let gateEl = null;
 function showGate(view){
   if (!gateEl) {
@@ -12680,7 +12697,7 @@ async function doSignup(form){
     if (!x.state().live) await x.boot(); else { x.pushProfile(); x.backupNow(); }
     x.paint();
     hideGate(true);
-    if (s.setupDone && s.user.bday) { try { R2.close(); } catch(e){} R2.refreshMe(); R2.toast("Account created. Everything you had is saved."); }
+    if (s.setupDone && s.user.bday) { try { R2.close(); } catch(e){} R2.refreshMe(); R2.toast("Account created. Everything you had is saved."); try { window.LowiAccountAsk && LowiAccountAsk.afterSignup(); } catch(e){} }   /* 13 Dec 2026: then the Home Screen, once, calmly */
     else setTimeout(() => R2.onboard(), 260);
   } catch(e){ busy(form, false); showErr(form, errMsg(e)); }
 }
@@ -12911,7 +12928,7 @@ function finishOb(){
   el.innerHTML = '<div class="r2-obpane done"><div class="r2-burst" aria-hidden="true">' + Array.from({length: 14}, (_, i) => '<i style="--i:' + i + '"></i>').join("") + '</div>' +
     /* bug hunt Oct 23 2026: each phrase in its own text node, so German and Spanish get translated (it was one English line) */
     '<div class="r2-donecheck">' + R2.ico.check + '</div><div class="r2-obt"><span>You\'re all set</span>' + (s.user.name ? '<span data-noi18n>, ' + esc(s.user.name) + '</span>' : "") + '</div>' +
-    '<div class="r2-obs">' + (z ? '<span>' + z.g + " " + esc(z.n) + '</span> · ' : "") + '<span>Saved to your account.</span></div></div>';
+    '<div class="r2-obs">' + (z ? '<span>' + z.g + " " + esc(z.n) + '</span> · ' : "") + '<span>' + (isAccount() ? 'Saved to your account.' : 'Saved on this phone.') + '</span></div></div>';   /* 13 Dec 2026: a guest has no account yet */
   try { window.dispatchEvent(new CustomEvent("lowi:setup-done")); } catch(e){}   /* tutorial-auto.js: a NEW account gets the tour once */
   setTimeout(() => { const ov = el.closest(".r2-ov"); R2.close(ov); try { goTab("home"); } catch(e){} try { window.LowiHerbStart && LowiHerbStart.afterSetup(); } catch(e){} }, 1500);   /* hs-hook: starter plan */
 }
@@ -13101,6 +13118,8 @@ document.addEventListener("click", e => {
     if (v === "eye") { const i = a.parentNode.querySelector("input"); const show = i.type === "password"; i.type = show ? "text" : "password"; a.classList.toggle("on", show);
       a.setAttribute("aria-pressed", show ? "true" : "false"); const lab = show ? "Hide password" : "Show password"; a.setAttribute("aria-label", window.LowiLang && LowiLang.t ? LowiLang.t(lab) : lab); a.innerHTML = show ? (R2.ico.eyeOff || R2.ico.eye) : R2.ico.eye; return; }
     if (v === "skip") { showGate("signup"); return; }   /* no guest mode any more */
+    if (v === "try") { R2.tryApp(); return; }   /* 13 Dec 2026: Not now on the start screen */
+    if (v === "home" && trying() && !isAccount()) { hideGate(true); return; }   /* 13 Dec 2026: Back from the account form, opened from inside the app, goes back into it */
     if (R2.top() && (v === "signup" || v === "signin")) R2.closeAll();
     showGate(v); return; }
   const oa = e.target.closest("[data-r2own-add]"); if (oa) { const w = oa.closest(".r2-ownadd"); ownAdd(w && w.querySelector("[data-r2own-in]")); return; }
@@ -13164,7 +13183,7 @@ R2.authBoot = function(){
   const w = sessionStorage.getItem("r2.welcome");
   if (w) { sessionStorage.removeItem("r2.welcome"); const s = R2.S();
     setTimeout(() => { if (setupPending(s)) R2.onboard(); else R2.toast(w === "back" ? "Welcome back" + (s.user && s.user.name ? ", " + s.user.name : "") : "Signed in"); }, 600); }
-  else if (isAccount()) { const s = R2.S(); if (setupPending(s)) setTimeout(() => R2.onboard(), 900); }
+  else if (isAccount() || trying()) { const s = R2.S(); if (setupPending(s) || (trying() && !s.setupDone)) setTimeout(() => R2.onboard(), 900); }   /* 13 Dec 2026: also while trying */
   /* 25 Nov 2026: a finished account with no birthday must add one; asked a few seconds after start, so a backup that is still being
      restored from the account can bring the birthday back first */
   if (isAccount()) setTimeout(() => { try { const s2 = R2.S(); if (needBday(s2) && !setupPending(s2) && !document.getElementById("r2ob")) R2.askBday(); } catch(e){} }, 5000);
@@ -14262,6 +14281,8 @@ const ROWS = [
   ["Saved and synced", "Gesichert und synchronisiert", "Guardado y sincronizado"],
   ["Saved · syncs when you're online", "Gesichert · synchronisiert, wenn du online bist", "Guardado · se sincronizará cuando tengas conexión"],
   ["Saved to your account.", "In deinem Konto gesichert.", "Guardado en tu cuenta."],
+  ["Saved on this phone.", "Auf diesem Handy gespeichert.", "Guardado en este móvil."],
+  ["Create a free account and everything you've done so far moves into it.", "Erstelle ein kostenloses Konto, und alles, was du bisher gemacht hast, zieht mit um.", "Crea una cuenta gratis y todo lo que has hecho hasta ahora se pasa a ella."],
   ["You're all set", "Alles bereit", "Todo listo"],
   ["Not saved yet", "Noch nicht gesichert", "Aún sin guardar"],
   ["Not saved to an account yet", "Noch nicht in einem Konto gesichert", "Aún no guardado en una cuenta"],

@@ -15,20 +15,19 @@
   const standalone = () => { try { return !!(navigator.standalone || (W.matchMedia && matchMedia('(display-mode: standalone)').matches)); } catch (e) { return false; } };
   const ss = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) { } } };
   function uses() { try { const s = JSON.parse(localStorage.getItem('lowispike.v2') || 'null'); return !!(s && ((s.logs && s.logs.length) || s.setupDone || (s.user && s.user.name))) || !!localStorage.getItem('lowi.auth'); } catch (e) { return false; } }
-  /* 23 Nov 2026 (Emmanuel, opening lowispike.com from Instagram and TikTok: "I'm still seeing the old interface ... I want my app store
-     everywhere"): inside an app's browser (Instagram, TikTok, ...) the store page always shows, also for someone who used the app in that
-     browser before: nobody can install or stay signed in there, so Get leads them out to Safari / Chrome. */
+  /* 23 Nov 2026: inside an app's browser (Instagram, TikTok, ...) the store page always showed, also for someone who used the app there,
+     because Get led out to Safari. Changed 13 Dec 2026 (try first, see get() below): Open goes straight in everywhere, so an app's browser
+     follows the same rule as any browser: the page is for new visitors only. */
   function want() {
     if (standalone() || ss.get(SEEN) === '1') return false;
     if ((location.hash && location.hash.length > 1) || /[?&](ref|post|p|s|c|code|invite|app|chat|ai|door)=/.test(location.search)) return false;
-    if (/Instagram|FBAN|FBAV|FB_IAB|FBIOS|TikTok|musical_ly|Bytedance|BytedanceWebview|trill_|Snapchat|LinkedInApp|Pinterest|Line\//i.test(UA)) return true;
     return !uses();
   }
   let lang = 'en';
   try { lang = (localStorage.getItem('lowispike.lang') || navigator.language || 'en').slice(0, 2); } catch (e) { }
   if (['en', 'de', 'es'].indexOf(lang) < 0) lang = 'en';
   const TX = {
-    en: { sub: 'Eat smarter. Calm blood sugar.', get: 'Get', free: 'Free · works in your browser', price: 'PRICE', priceV: 'Free', priceS: 'No ads', langs: 'LANGUAGES', langsS: '+ Deutsch, Español', cat: 'CATEGORY', catV: 'Health', catS: '& Fitness', inst: 'INSTALL', instV: 'Web app', instS: 'No App Store needed',
+    en: { sub: 'Eat smarter. Calm blood sugar.', get: 'Open', free: 'Free · no download', a2: 'Or put it on your Home Screen', price: 'PRICE', priceV: 'Free', priceS: 'No ads', langs: 'LANGUAGES', langsS: '+ Deutsch, Español', cat: 'CATEGORY', catV: 'Health', catS: '& Fitness', inst: 'INSTALL', instV: 'Web app', instS: 'No App Store needed',
       s1: 'Snap a pic. See if it spikes.', s2: 'Your companion grows with you', sChat: 'Ask your companion for food ideas', sFy: 'TikTok, YouTube & Instagram in one feed', sCircle: 'Play billiards with the community', sStudio: 'Turn one clip into six posts', sMirror: 'Move along with a glowing guide',
       about: 'Take a photo of your meal and LOWiSPIKE tells you in a second if it will spike your blood sugar, with a simple swap when it does. Log water and movement, cook from insulin-friendly recipes and grow your little companion as you go. Ask your companion for food ideas and it shows you the TikToks, videos and meals the community shared. Play billiards in Circle, follow a Mirror workout with a glowing guide, and cut your own clips into short videos with text in the Studio. All for free.',
       med: 'Food guidance from estimates, not medical advice.', imp: 'Impressum', priv: 'Privacy', share: 'Share', shared: 'Link copied',
@@ -37,7 +36,7 @@
       privH: 'App Privacy', privS: 'From our privacy policy. In short:', p1h: 'No tracking', p1t: 'No ads, no tracking, no analytics tools. Your data is never sold.', p2h: 'Data linked to you', p2t: 'Kept in your account (servers in Frankfurt, EU), only to run the app:', p2a: ['Email', 'Profile', 'Meals you log', 'Your posts'], p3h: 'Only on your phone', p3t: 'Health details, cycle, weight and settings stay on your device.', privMore: 'Read the privacy policy',
       accH: 'Accessibility', acc: ['Dark interface', 'Reduced motion', 'Speak instead of typing', 'Three languages'],
       infoH: 'Information', iCat: 'Category', iCatV: 'Health & Fitness', iComp: 'Works on', iCompV: 'iPhone, Android, any browser', iLang: 'Languages', iLangV: 'English, Deutsch, Español', iAge: 'Age', iAgeV: '16+', iPrice: 'Price', iPriceV: 'Free', iHelp: 'Help', iWeb: 'Website' },
-    de: { sub: 'Klüger essen. Ruhiger Blutzucker.', get: 'Laden', free: 'Kostenlos · läuft im Browser', price: 'PREIS', priceV: 'Gratis', priceS: 'Keine Werbung', langs: 'SPRACHEN', langsS: '+ English, Español', cat: 'KATEGORIE', catV: 'Gesundheit', catS: '& Fitness', inst: 'INSTALLATION', instV: 'Web-App', instS: 'Ohne App Store',
+    de: { sub: 'Klüger essen. Ruhiger Blutzucker.', get: 'Öffnen', free: 'Kostenlos · ohne Download', a2: 'Oder auf den Home-Bildschirm legen', price: 'PREIS', priceV: 'Gratis', priceS: 'Keine Werbung', langs: 'SPRACHEN', langsS: '+ English, Español', cat: 'KATEGORIE', catV: 'Gesundheit', catS: '& Fitness', inst: 'INSTALLATION', instV: 'Web-App', instS: 'Ohne App Store',
       s1: 'Foto machen. Sehen, ob es spikt.', s2: 'Dein Begleiter wächst mit dir', sChat: 'Frag deinen Begleiter nach Essensideen', sFy: 'TikTok, YouTube & Instagram in einem Feed', sCircle: 'Spiel Billard mit der Community', sStudio: 'Aus einem Clip werden sechs Posts', sMirror: 'Beweg dich mit einer leuchtenden Figur',
       about: 'Fotografiere dein Essen und LOWiSPIKE sagt dir in einer Sekunde, ob es deinen Blutzucker in die Höhe treibt, und wenn ja, mit einem einfachen Tausch. Trag Wasser und Bewegung ein, koch insulinfreundliche Rezepte und lass deinen kleinen Begleiter dabei wachsen. Frag deinen Begleiter nach Essensideen, und er zeigt dir die TikToks, Videos und Mahlzeiten, die die Community geteilt hat. Spiel Billard im Circle, mach ein Spiegel-Workout mit einer leuchtenden Figur mit und schneide deine eigenen Clips im Studio zu kurzen Videos mit Text. Alles kostenlos.',
       med: 'Ernährungs-Tipps aus Schätzungen, keine medizinische Beratung.', imp: 'Impressum', priv: 'Datenschutz', share: 'Teilen', shared: 'Link kopiert',
@@ -46,7 +45,7 @@
       privH: 'Datenschutz der App', privS: 'Aus unserer Datenschutzerklärung, kurz:', p1h: 'Kein Tracking', p1t: 'Keine Werbung, kein Tracking, keine Analyse-Tools. Deine Daten werden nie verkauft.', p2h: 'Mit dir verknüpfte Daten', p2t: 'In deinem Konto (Server in Frankfurt, EU), nur um die App zu betreiben:', p2a: ['E-Mail', 'Profil', 'Eingetragene Mahlzeiten', 'Deine Posts'], p3h: 'Nur auf deinem Handy', p3t: 'Gesundheitsangaben, Zyklus, Gewicht und Einstellungen bleiben auf deinem Gerät.', privMore: 'Datenschutzerklärung lesen',
       accH: 'Barrierefreiheit', acc: ['Dunkles Design', 'Reduzierte Bewegung', 'Sprechen statt tippen', 'Drei Sprachen'],
       infoH: 'Informationen', iCat: 'Kategorie', iCatV: 'Gesundheit & Fitness', iComp: 'Läuft auf', iCompV: 'iPhone, Android, jedem Browser', iLang: 'Sprachen', iLangV: 'English, Deutsch, Español', iAge: 'Alter', iAgeV: 'ab 16', iPrice: 'Preis', iPriceV: 'Kostenlos', iHelp: 'Hilfe', iWeb: 'Webseite' },
-    es: { sub: 'Come mejor. Azúcar en calma.', get: 'Obtener', free: 'Gratis · funciona en tu navegador', price: 'PRECIO', priceV: 'Gratis', priceS: 'Sin anuncios', langs: 'IDIOMAS', langsS: '+ English, Deutsch', cat: 'CATEGORÍA', catV: 'Salud', catS: 'y forma física', inst: 'INSTALAR', instV: 'Web app', instS: 'Sin App Store',
+    es: { sub: 'Come mejor. Azúcar en calma.', get: 'Abrir', free: 'Gratis · sin descargar', a2: 'O ponla en tu pantalla de inicio', price: 'PRECIO', priceV: 'Gratis', priceS: 'Sin anuncios', langs: 'IDIOMAS', langsS: '+ English, Deutsch', cat: 'CATEGORÍA', catV: 'Salud', catS: 'y forma física', inst: 'INSTALAR', instV: 'Web app', instS: 'Sin App Store',
       s1: 'Haz una foto. Mira si sube.', s2: 'Tu compañero crece contigo', sChat: 'Pide ideas de comida a tu compañero', sFy: 'TikTok, YouTube e Instagram en un feed', sCircle: 'Juega al billar con la comunidad', sStudio: 'Un clip se convierte en seis posts', sMirror: 'Muévete con una guía luminosa',
       about: 'Haz una foto de tu comida y LOWiSPIKE te dice en un segundo si subirá tu azúcar, con un cambio sencillo cuando lo hace. Registra agua y movimiento, cocina recetas aptas para la insulina y haz crecer a tu pequeño compañero. Pide ideas de comida a tu compañero y te muestra los TikToks, vídeos y comidas que compartió la comunidad. Juega al billar en Circle, sigue un entrenamiento espejo con una guía luminosa y corta tus propios clips en vídeos cortos con texto en el Studio. Todo gratis.',
       med: 'Orientación alimentaria basada en estimaciones, no consejo médico.', imp: 'Aviso legal', priv: 'Privacidad', share: 'Compartir', shared: 'Enlace copiado',
@@ -101,7 +100,8 @@
     return '<div class="lsp-top"><div class="lsp-lang" role="group" aria-label="Language">' + ['en', 'de', 'es'].map(l => '<button type="button" data-lsp-l="' + l + '" aria-pressed="' + (l === lang) + '">' + l.toUpperCase() + '</button>').join('') + '</div>' +
       '<button type="button" class="lsp-share" data-lsp="share" aria-label="' + esc(t('share')) + '">' + SHARE + '</button></div>' +
       '<header class="lsp-head"><img class="lsp-icon" src="icon-512.png" alt="" width="118" height="118"><div class="lsp-ht"><h1>LOWiSPIKE</h1><p>' + esc(t('sub')) + '</p>' +
-      '<div class="lsp-getrow"><button type="button" class="lsp-get" data-lsp="get">' + esc(t('get')) + '</button><small>' + esc(t('free')) + '</small></div></div></header>' +
+      '<div class="lsp-getrow"><button type="button" class="lsp-get" data-lsp="get">' + esc(t('get')) + '</button><small>' + esc(t('free')) + '</small></div>' +
+        (canInstall() ? '<button type="button" class="lsp-a2" data-lsp="install">' + esc(t('a2')) + '</button>' : '') + '</div></header>' +
       '<div class="lsp-info">' + [[t('price'), t('priceV'), t('priceS')], [t('langs'), 'EN', t('langsS')], [t('cat'), t('catV'), t('catS')], [t('inst'), t('instV'), t('instS')]].map(c => '<div><small>' + esc(c[0]) + '</small><b>' + esc(c[1]) + '</b><span>' + esc(c[2]) + '</span></div>').join('') + '</div>' +
       '<div class="lsp-shots" tabindex="0" aria-label="Screenshots">' + shots.map(s => '<figure><figcaption>' + esc(s[1]) + '</figcaption><div class="lsp-phone"><img src="' + s[0] + '" alt="' + esc(s[1]) + '" loading="lazy" decoding="async"></div></figure>').join('') + '</div>' +
       '<div class="lsp-about' + (moreOpen ? ' open' : '') + '"><p>' + esc(t('about')) + '</p>' + (moreOpen ? '' : '<button type="button" data-lsp="more">' + esc(t('more')) + '</button>') + '</div>' +
@@ -177,11 +177,19 @@
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(ok, ok); else ok(); }
   /* the browser instead: the old guide (A1) is skipped for this visit and sign-up goes on in the browser */
   function goBrowser() {
-    try { sessionStorage.setItem('lowi.a1.skip', '1'); } catch (e) { }
+    try { sessionStorage.setItem('lowi.a1.skip', '1'); sessionStorage.setItem('lowi.store.got', '1'); } catch (e) { }   /* herb-start.js opens on the name step */
     close();
     setTimeout(() => { const c = D.querySelector('#r2gate [data-a1="continue"]'); if (c) c.click(); }, 60);
   }
-  function get() {
+  /* 13 Dec 2026 (Emmanuel, after a follower did everything "like in the video" and still could not add the app to the Home Screen:
+     "we have to make getting into the app extremely easy ... chill with the Add to Home Screen a little bit ... like the apps you can
+     try out"; and the Starter Story lesson he sent: no sign-up and no install before the wow): Open goes straight into the app, on
+     every phone and inside every app's browser. Nothing to install first, no account first (index.html R2.tryApp). The Home Screen
+     comes later, inside the app, once there is an account to carry over (account-ask.js). Whoever wants it first still can: the small
+     link under Open runs the old Get (install() below). */
+  function get() { goBrowser(); }
+  const canInstall = () => !inapp() && (ios() || android());
+  function install() {
     if (inapp()) { instOn('inapp'); if (ios()) setTimeout(openSafari, 50); return; }
     /* Android: the browser's own install window opens at once when it offers one; otherwise (or when they say no) the replay */
     if (android()) { if (bip) { const e = bip; bip = null; try { e.prompt(); Promise.resolve(e.userChoice).then(c => { if (c && c.outcome === 'accepted') instOn('done'); else replay('android'); }).catch(() => replay('android')); } catch (x) { replay('android'); } } else replay('android'); return; }
@@ -199,6 +207,7 @@
       const l = e.target.closest('[data-lsp-l]'); if (l) { lang = l.dataset.lspL; try { localStorage.setItem('lowispike.lang', lang); } catch (x) { } paint(); try { if (W.LowiLang && W.LowiLang.set) W.LowiLang.set(lang); } catch (x) { } return; }
       const b = e.target.closest('[data-lsp]'); if (!b) return;
       if (b.dataset.lsp === 'get') get();
+      else if (b.dataset.lsp === 'install') install();
       else if (b.dataset.lsp === 'cont') goBrowser();
       else if (b.dataset.lsp === 'safari') openSafari();
       else if (b.dataset.lsp === 'copy') copyLink(b);
@@ -214,6 +223,6 @@
     unlock(); try { new MutationObserver(unlock).observe(el, { attributes: true, attributeFilter: ['inert'] }); } catch (e) { }
     return el;
   }
-  W.LowiStorePage = { open, close, want, get, _TX: TX, _IX: IX };
+  W.LowiStorePage = { open, close, want, get, install, _TX: TX, _IX: IX };
   if (want()) { if (D.body) open(); else D.addEventListener('DOMContentLoaded', open); }
 })(typeof window !== 'undefined' ? window : null, typeof document !== 'undefined' ? document : null);

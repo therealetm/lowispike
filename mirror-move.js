@@ -419,7 +419,7 @@
         try { W.dispatchEvent(new CustomEvent('lowi:mirror-done', { detail: { routine, minutes: mins, camera: s.mode === 'camera', xp: res ? res.xp : 0 } })); } catch (e) {}
         const xpLine = res && res.xp ? ' ' + T('+' + res.xp + ' XP.', '+' + res.xp + ' XP.', '+' + res.xp + ' XP.') : '';
         showSheet('<header class="mm-ph"><b>' + esc(T('Done, nice moving', 'Geschafft, gut bewegt', 'Hecho, bien movido')) + '</b><button type="button" class="mm-ic" data-mm="close" aria-label="' + esc(T('Close', 'Schließen', 'Cerrar')) + '">' + ICON.x + '</button></header>' +
-            '<p class="mm-lead">' + esc(T('About ' + mins + ' minutes of moving. Your camera is off again.', 'Etwa ' + mins + ' Minuten Bewegung. Deine Kamera ist wieder aus.', 'Unos ' + mins + ' minutos de movimiento. Tu cámara está apagada.') + xpLine) + '</p>' +
+            '<p class="mm-lead">' + esc((+mins === 1 ? T('About 1 minute of moving. Your camera is off again.', 'Etwa 1 Minute Bewegung. Deine Kamera ist wieder aus.', 'Más o menos 1 minuto de movimiento. Tu cámara está apagada.') : T('About ' + mins + ' minutes of moving. Your camera is off again.', 'Etwa ' + mins + ' Minuten Bewegung. Deine Kamera ist wieder aus.', 'Unos ' + mins + ' minutos de movimiento. Tu cámara está apagada.')) + xpLine)   /* 14 Dec 2026: "1 minute", not "1 minutes" */ + '</p>' +
             '<div class="mm-acts"><button type="button" class="mm-btn mm-pri" data-mm="close">' + esc(T('Close', 'Schließen', 'Cerrar')) + '</button><button type="button" class="mm-btn mm-ghostbtn" data-mm="open">' + esc(T('Another one', 'Noch eine', 'Otra')) + '</button></div>');
     }
 

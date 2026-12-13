@@ -350,6 +350,11 @@ html:not([data-tb-keep]) #rdWard3 #mmOv[data-w3emb] .mm-pill{top:96px;left:12px!
 html:not(.mm-cam):not([data-tb-keep]) #rdWard3 #mmOv[data-w3emb] .mm-pill{display:flex!important;align-items:center;justify-content:center;height:56px;padding:6px 16px!important;font-size:16px!important;line-height:1.25!important;overflow:hidden}
 /* with the camera the line stays short too (two lines at most), so the outline's head stays clear in a short window */
 html.mm-cam:not([data-tb-keep]) #rdWard3 #mmOv[data-w3emb] .mm-pill{padding:6px 14px!important;font-size:15px!important;line-height:1.25!important;display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* 14 Dec 2026: "Camera on, stays on this device" stays on one line under the title (it wrapped onto the camera picture), and on the
+   smallest phones the camera's instruction fits its two lines whole (a third line showed half cut in the pill's padding) */
+html:not([data-tb-keep]) #rdWard3 #mmOv[data-w3emb] .mm-title{min-width:0}
+html:not([data-tb-keep]) #rdWard3 #mmOv[data-w3emb] .mm-title small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;font-size:12px!important;letter-spacing:0}
+@media (max-width:360px){html.mm-cam:not([data-tb-keep]) #rdWard3 #mmOv[data-w3emb] .mm-pill{font-size:13px!important;padding:6px 12px!important}}
 /* Mirror's own headers are not the widget's header (#rdWard3 .w3 header): their titles wrap and keep their size */
 html:not([data-tb-keep]) #rdWard3 #mmOv[data-w3emb] :is(.mm-top,.mm-ph){cursor:auto;min-height:0}
 html:not([data-tb-keep]) #rdWard3 #mmOv[data-w3emb] .mm-ph{margin:0 0 8px}

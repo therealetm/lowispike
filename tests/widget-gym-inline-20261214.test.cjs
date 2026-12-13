@@ -96,3 +96,13 @@ test('reduced motion: the stage adds no animation of its own', () => {
   assert(!/animation\s*:\s*(?!none)/.test(b), 'no new animation');
   assert(!/@keyframes/.test(b));
 });
+
+/* 14 Dec 2026, integration review: Mirror's "Camera on, stays on this device" wrapped onto the camera picture inside the widget, the
+   camera's instruction showed half a third line at 320 px, and the done panel said "About 1 minutes" */
+test('Mirror in the widget: one-line status under the title, a whole two-line instruction on small phones, "1 minute"', () => {
+  const css = CSSW;
+  assert.match(css, /#rdWard3 #mmOv\[data-w3emb\] \.mm-title small\{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;font-size:12px!important/);
+  assert.match(css, /@media \(max-width:360px\)\{html\.mm-cam:not\(\[data-tb-keep\]\) #rdWard3 #mmOv\[data-w3emb\] \.mm-pill\{font-size:13px!important/);
+  const js = MM;
+  assert.match(js, /\+mins === 1 \? T\('About 1 minute of moving\. Your camera is off again\.', 'Etwa 1 Minute Bewegung\.[^']*', 'Más o menos 1 minuto de movimiento\.[^']*'\)/);
+});

@@ -228,6 +228,7 @@ function paintFeed(pane){let box=pane.querySelector(':scope>.rm-view>.rm-feed');
  if(fresh||again||!box.querySelector('#fyProf')){try{if(W.TRIBE&&W.TRIBE.renderMine)W.TRIBE.renderMine(box,fresh?'mine':(box.dataset.k||'mine'),fresh);}catch(e){console.error(e);}}}
 /* Channel list (Eden's channels), only from data the app has: the galaxy chat's newest message and unread count, replies and
    mentions addressed to you (LowiCommunity.directed), the people here now, and the two pages. Empty means an honest line. */
+/* 13 Dec 2026 (Emmanuel: "We don't want any timestamp, so it looks more active"): a channel row no longer shows when its last line came */
 function ago(ts){const s=Math.max(0,(Date.now()-(+ts||0))/1000);if(!ts)return '';if(s<60)return tr('now');if(s<3600)return Math.floor(s/60)+tr('min');if(s<86400)return Math.floor(s/3600)+tr('hr');
  try{return new Date(+ts).toLocaleDateString(undefined,{weekday:'short'});}catch(e){return '';}}
 function chanRows(){const c=W.LowiCommunity,r=R(),rows=[];let last=null,un=0,dm={list:[]};
@@ -247,7 +248,7 @@ function paintChans(pane){let box=pane.querySelector(':scope>.rm-chans');if(view
     community channels (icon tile, name, last line, thin dividers), and one big button into the galaxy chat. Creation and
     Affiliates are their own sections in the pill control above, so they are not repeated here. */
  const r=R(),inRoom=!!(r&&C()&&r.status()==='in'),hc=inRoom?hereNow().count:0,pill=hc?'<i class="rm-l-dot" aria-hidden="true"></i>'+esc(tr('hereNow',{c:hc})):esc(tr('community'));
- const row=x=>'<li><button type="button" class="rm-ch" data-ch="'+x.k+'"'+(x.dis?' disabled':'')+'><span class="rm-ch-ic" data-ic="'+x.k+'" aria-hidden="true">'+x.ic+'</span><span class="rm-ch-txt"><span class="rm-ch-top"><b>'+esc(x.t)+'</b>'+(x.ts?'<time>'+esc(ago(x.ts))+'</time>':'')+'</span><span class="rm-ch-p">'+esc(String(x.p||'').replace(/\s+/g,' ').slice(0,140))+'</span></span>'+(x.n?'<span class="rm-ch-n" aria-label="'+esc(tr('unreadN',{c:x.n}))+'">'+(x.n>99?'99+':x.n)+'</span>':'<span class="rm-ch-go" aria-hidden="true"></span>')+'</button></li>';
+ const row=x=>'<li><button type="button" class="rm-ch" data-ch="'+x.k+'"'+(x.dis?' disabled':'')+'><span class="rm-ch-ic" data-ic="'+x.k+'" aria-hidden="true">'+x.ic+'</span><span class="rm-ch-txt"><span class="rm-ch-top"><b>'+esc(x.t)+'</b>'+'</span><span class="rm-ch-p">'+esc(String(x.p||'').replace(/\s+/g,' ').slice(0,140))+'</span></span>'+(x.n?'<span class="rm-ch-n" aria-label="'+esc(tr('unreadN',{c:x.n}))+'">'+(x.n>99?'99+':x.n)+'</span>':'<span class="rm-ch-go" aria-hidden="true"></span>')+'</button></li>';
  const h='<div class="rm-l-hero"><span class="rm-l-pill">'+pill+'</span><h2 class="rm-l-h">'+esc(tr('lHead'))+'</h2><p class="rm-l-sub">'+esc(tr('lSub'))+'</p></div>'
   +'<h3 class="rm-ch-h">'+esc(tr('channels'))+'</h3><ul class="rm-ch-list">'+chanRows().filter(x=>x.k==='galaxy'||x.k==='replies').map(row).join('')+'</ul>'
   +'<button type="button" class="rm-l-go" data-ch="galaxy">'+esc(tr('lGo'))+'</button>';

@@ -310,7 +310,7 @@
         if (!ov) return;
         const l = lang(), body = ov.querySelector('.tbw-body');
         if (!fc) {
-            body.innerHTML = '<p class="tbw-msg">' + esc(status === 'noloc' ? t('noLoc') : status === 'loading' ? t('loading') : t('offline')) + '</p>';
+            body.innerHTML = '<p class="tbw-msg">' + (status === 'loading' ? '<i class="lw-spin" aria-hidden="true"></i> ' : '') + esc(status === 'noloc' ? t('noLoc') : status === 'loading' ? t('loading') : t('offline')) + '</p>';
             return;
         }
         const n = fc.now, td = fc.today || {}, night = !n.isDay;
@@ -319,7 +319,7 @@
             '<div class="tbw-nowtx"><div class="tbw-temp">' + deg(n.temp) + '</div><div class="tbw-word">' + esc(word(n.code, l)) + '</div>' +
             '<div class="tbw-sub">' + (n.feels !== null ? esc(t('feels')) + ' ' + deg(n.feels) : '') +
             (td.max !== null && td.max !== undefined ? (n.feels !== null ? ' · ' : '') + esc(t('high')) + ' ' + deg(td.max) + ' · ' + esc(t('low')) + ' ' + deg(td.min) : '') + '</div></div></section>';
-        if (status === 'offline' || status === 'noloc' || status === 'loading') h += '<p class="tbw-msg">' + esc(status === 'noloc' ? t('noLoc') : status === 'loading' ? t('loading') : t('offline')) + '</p>';
+        if (status === 'offline' || status === 'noloc' || status === 'loading') h += '<p class="tbw-msg">' + (status === 'loading' ? '<i class="lw-spin" aria-hidden="true"></i> ' : '') + esc(status === 'noloc' ? t('noLoc') : status === 'loading' ? t('loading') : t('offline')) + '</p>';
         if (fc.hours && fc.hours.length) {
             h += '<h3 class="tbw-h">' + esc(t('hours')) + '</h3><div class="tbw-hours" role="list">' + fc.hours.map((x, i) =>
                 '<div class="tbw-hr" role="listitem"><span class="tbw-hh">' + (i === 0 ? esc(t('now')) : esc(x.hh)) + '</span>' + IC[icon(x.code, !x.isDay)] +

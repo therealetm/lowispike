@@ -9,6 +9,7 @@
 //   POST {action:"mealfix", dishes:[{name,grams,portion,kcal,protein,carbs,sugar,fiber,fat}], text, lang}  the photo check got the meal
 //        wrong: the person says (voice or typed) how they made it; returns corrected dishes {ok, dishes, note}
 //   POST {action:"transcribe", audio: base64, mime}  a review's voice note (max ~2 MB) -> {ok, text} word for word, its own language
+//        kind:"chat" (13 Dec 2026): a voice note to the companion from the Home bar (redesign-p2.js), same limit, no "review" hint
 //   POST {action:"linkcheck", title, caption, url}  is a For You link about insulin-friendly food / health? {ok, fits, why}
 //   POST {action:"fyfill", id}  a For You post: write down its video's words (TikTok, YouTube) and a short summary once, kept on the
 //        post (posts.meta.ai), so it is read by everyone and by the companion (25 Nov 2026). {ok, ai:{transcript, onscreen, sum}}
@@ -204,7 +205,7 @@ Deno.serve(async (req) => {
       const audio = typeof b.audio === "string" && /^[A-Za-z0-9+/=]+$/.test(b.audio) && b.audio.length < 2_800_000 ? b.audio : "";
       const mime = /^audio\/(webm|mp4|mpeg|ogg|wav|aac|x-m4a)(;.*)?$/.test(String(b.mime || "")) ? String(b.mime).split(";")[0] : "";
       if (!audio || !mime) return out(req, 400, { error: "bad_request" });
-      const r = await gemini({ contents: [{ role: "user", parts: [{ inlineData: { mimeType: mime, data: audio } }, { text: "Transcribe this voice note word for word in the language it is spoken in. It is a review of the app LOWiSPIKE (write it exactly like that), made by Eman. Only the words, no notes, no timestamps. If nothing is said, reply with an empty line." }] }], generationConfig: { temperature: 0, maxOutputTokens: 1500 } });
+      const r = await gemini({ contents: [{ role: "user", parts: [{ inlineData: { mimeType: mime, data: audio } }, { text: b.kind === "chat" ? "Transcribe this voice note word for word in the language it is spoken in. It is a message to the companion in the app LOWiSPIKE (write it exactly like that). Only the words, no notes, no timestamps. If nothing is said, reply with an empty line." : "Transcribe this voice note word for word in the language it is spoken in. It is a review of the app LOWiSPIKE (write it exactly like that), made by Eman. Only the words, no notes, no timestamps. If nothing is said, reply with an empty line." }] }], generationConfig: { temperature: 0, maxOutputTokens: 1500 } });
       return out(req, 200, { ok: true, text: clip(r, 2000) });
     }
     /* 28 Nov 2026 (Emmanuel: "I should be able to simply upload my Quittungen ... paste in the picture, or copy paste it in there ... batch

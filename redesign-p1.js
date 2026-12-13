@@ -7,8 +7,8 @@
    FLAG lowi.redesign.p1: ON for the live app (DEFAULT_ON). Off on one phone: open lowispike.com/?redesign=0 (remembered; ?redesign=1
    turns it back on), or localStorage 'lowi.redesign.p1' = '0'. Off for everyone: DEFAULT_ON = false and release.
 
-   Secret Santa stays: lowispike.com/santa/ is untouched, and Community has a small tree button that opens it in the same pane the
-   Circle Christmas tab used (circle-games.js .csp-santa-pane) until SANTA_UNTIL.
+   Secret Santa: lowispike.com/santa/ is untouched. 13 Dec 2026 (Emmanuel: "My family already has the link ... It doesn't have to be in
+   the app anymore"): Community's small tree button that opened it is gone; the page lives only at its own link.
 
    TODO later phases (not built): Phase 2 Misty's chat panel (one ongoing conversation, grows in place); Phase 3 camera sheet and the
    widget wardrobe (replaces "+" showing the old controls); Phase 4 Community merge (Chat, For You, Feed, Circle into one); Phase 5/6
@@ -17,7 +17,7 @@
     'use strict';
     const W = window, D = document, H = D.documentElement;
     if (!W || !D || W.LowiRedesign) return;
-    const KEY = 'lowi.redesign.p1', DEFAULT_ON = true, SANTA_UNTIL = Date.parse('2027-01-07T00:00:00+01:00');
+    const KEY = 'lowi.redesign.p1', DEFAULT_ON = true;
     const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } } };
     try { const q = new URLSearchParams(location.search).get('redesign'); if (q === '0' || q === '1') ls.set(KEY, q); } catch (e) { }
     const v = ls.get(KEY), on = v === '0' ? false : v === '1' ? true : DEFAULT_ON;
@@ -124,31 +124,14 @@
         for (const b of dock.querySelectorAll('.rd-t')) b.setAttribute('aria-label', b.textContent);
     }
 
-    /* Community: your avatar opens Profile (the same page the Profile word opened, community-me.js); a small tree reaches Secret Santa */
+    /* Community: your avatar opens Profile (the same page the Profile word opened, community-me.js) */
     D.addEventListener('click', e => {
         const p = e.target.closest && e.target.closest('#pfBtn'); if (!p || curTab() !== 'foryou') return;
         const m = D.querySelector('.rm-tabs .rm-menu-btn'); if (!m) return;
         e.preventDefault(); e.stopImmediatePropagation(); m.click();
     }, true);
-    let santaEl = null;
-    function santa(open) {
-        if (!open) { if (santaEl) { santaEl.remove(); santaEl = null; } return; }
-        if (santaEl) return;
-        santaEl = D.createElement('div'); santaEl.className = 'csp-santa-pane'; santaEl.id = 'rdSanta';
-        santaEl.setAttribute('role', 'dialog'); santaEl.setAttribute('aria-modal', 'true'); santaEl.setAttribute('aria-label', L('Christmas', 'Weihnachten', 'Navidad'));
-        const b = D.createElement('button'); b.type = 'button'; b.className = 'csp-santa-back'; b.setAttribute('aria-label', L('Back', 'Zurück', 'Atrás'));
-        b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
-        b.addEventListener('click', () => santa(false));
-        const f = D.createElement('iframe'); f.title = 'Secret Santa'; f.src = 'santa/?in=1&lang=' + ['en', 'de', 'es'][li()];
-        santaEl.appendChild(b); santaEl.appendChild(f); D.body.appendChild(santaEl);
-    }
     function community() {
         const row = D.querySelector('.rm-tabs'); if (!row) return;
-        if (Date.now() < SANTA_UNTIL && !row.querySelector('.rd-santa')) {
-            const t = D.createElement('button'); t.type = 'button'; t.className = 'rd-santa'; t.textContent = '\uD83C\uDF84';
-            t.setAttribute('aria-label', 'Secret Santa'); t.addEventListener('click', e => { e.stopPropagation(); santa(true); });
-            row.appendChild(t);
-        }
         /* Circle is hidden: if Community opened on it, show Chat instead */
         const room = row.querySelector('.rm-tab[data-rm="room"]');
         if (room && room.getAttribute('aria-selected') === 'true') { const c = row.querySelector('.rm-tab[data-rm="chat"]'); if (c) c.click(); }
@@ -165,7 +148,6 @@
         const sel = H.classList.contains('rd-studon') ? 'studio' : H.classList.contains('rd-wardon') ? 'widgets' : t;
         if (dock) for (const b of dock.querySelectorAll('.rd-t')) b.setAttribute('aria-selected', String(b.dataset.rd === sel));
         if (t === 'foryou') community();
-        if (t !== 'foryou' && santaEl) santa(false);
         const l = H.lang; if (l !== last) { last = l; label(); }
     }
     W.addEventListener('lowi:studio-frame', () => { try { sync(); } catch (e) { } });

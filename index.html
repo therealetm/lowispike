@@ -5451,7 +5451,7 @@ function postHTML(p){
   const h = H(), u = h.user(), d = describe(p.meta), liked = !!T.likes[p.id], n = (p.likes || 0) + (liked ? 1 : 0), pl = PLAT[p.plat] || PLAT.web;
   const name = p.me ? (u.name || "You") : p.who, rk = "Lv " + (p.me ? h.level() : (p.rank || 1) * 3);
   return '<article class="tr-post' + (p.mine ? " orig" : "") + '" data-id="' + p.id + '">' + (p.mine ? '<span class="tr-badge">' + IC.gem + 'Tribe Original</span>' : '') +
-    '<div class="tr-ph">' + (p.me ? h.avatar(36, u.name, u.avatar) : h.avatar(36, p.who)) + '<div style="flex:1;min-width:0"><div class="tr-nm">' + esc(name) + ' <span class="rk">' + rk + '</span>' + (p.me ? ' <span class="gold small">· you</span>' : '') + '</div><div class="small dim">' + ago(p.ts) + (p.me && p.vis !== "tribe" ? ' · <span class="tr-lockt">' + IC.lock + 'Only you</span>' : '') + '</div></div>' + (p.mine ? '' : '<button class="tr-more" data-tr="post-menu" data-id="' + p.id + '" aria-label="More">' + IC.more + '</button>') + '</div>' +
+    '<div class="tr-ph">' + (p.me ? h.avatar(36, u.name, u.avatar) : h.avatar(36, p.who)) + '<div style="flex:1;min-width:0"><div class="tr-nm">' + esc(name) + ' <span class="rk">' + rk + '</span>' + (p.me ? ' <span class="gold small">· you</span>' : '') + '</div><div class="small dim">' + /* 13 Dec 2026 (Emmanuel: "We don't want any timestamp"): no time on posts */ (p.me && p.vis !== "tribe" ? '<span class="tr-lockt">' + IC.lock + 'Only you</span>' : '') + '</div></div>' + (p.mine ? '' : '<button class="tr-more" data-tr="post-menu" data-id="' + p.id + '" aria-label="More">' + IC.more + '</button>') + '</div>' +
     (p.cap ? '<div class="tr-cap">' + esc(p.cap) + '</div>' : '') +
     (p.url ? '<button class="tr-link" data-tr="open" data-id="' + p.id + '">' + mediaHTML(p) + '<div class="tr-lk"><div class="tiny dim">' + esc(byline(p.meta, p.plat)) + '</div>' + (d.line ? '<div class="tr-ttl">' + esc(d.line) + '</div>' : '') + (d.tags.length ? '<div class="tr-tags">' + d.tags.map(t => '<span>' + esc(t) + '</span>').join("") + '</div>' : '') + '</div></button>' : '') +
     (p.photo ? '<div class="tr-photo"><img src="' + p.photo + '" alt=""></div>' : '') +
@@ -5530,7 +5530,7 @@ function slideHTML(p){
       /* 25 Nov 2026: ✨ Words, the AI writes down a TikTok / YouTube post's words once, for everyone and for the companion (fy-ai.js) */
       (window.LowiFyAI ? LowiFyAI.btn(p) : '') +
       '<button class="fy-act fy-more" data-tr="post-menu" data-id="' + p.id + '" aria-label="' + fyT("More") + '">' + IC.more + '</button></div>' +
-    '<div class="fy-meta">' + fyCarDots(p) + '<div class="fy-by" data-r5="profile" data-who="' + esc(p.me ? (u.name || "You") : p.who) + '"' + (p.me ? ' data-me="1"' : "") + ' role="button" tabindex="0">' + (p.me ? h.avatar(30, u.name, u.avatar) : h.avatar(30, p.who, p.avatar)) + '<b>' + esc(name) + '</b>' + (p.nb ? '<span class="fy-bot" title="Bot">Bot</span>' : '') + '<span>· ' + ago(p.ts) + '</span>' + (p.mine ? '<span class="fy-orig">' + IC.gem + '</span>' : "") + '</div>' +
+    '<div class="fy-meta">' + fyCarDots(p) + '<div class="fy-by" data-r5="profile" data-who="' + esc(p.me ? (u.name || "You") : p.who) + '"' + (p.me ? ' data-me="1"' : "") + ' role="button" tabindex="0">' + (p.me ? h.avatar(30, u.name, u.avatar) : h.avatar(30, p.who, p.avatar)) + '<b>' + esc(name) + '</b>' + (p.nb ? '<span class="fy-bot" title="Bot">Bot</span>' : '') /* 13 Dec 2026: no time on posts */ + (p.mine ? '<span class="fy-orig">' + IC.gem + '</span>' : "") + '</div>' +
       (cap && !textOnly ? '<div class="fy-cap">' + esc(cap) + '</div>' : "") +
       (p.meta && p.meta.meal && window.LowiMealSnap ? LowiMealSnap.cardHTML(p.meta.meal, {compact:true, noName:!!cap && cap === p.meta.meal.name}) : "") +
       (window.LowiMealDetail ? LowiMealDetail.fyChip(p) : "") + /* Oct 25: tap the spike label for the meal details (meal-detail.js, task 31c545da) */
@@ -5809,7 +5809,7 @@ function pvPage(p, k){
   const wh = PV.where && p.me ? PV.where(p) : "";
   const n = (p.likes || 0) + (T.likes && T.likes[p.id] ? 1 : 0);
   const gone = !p.chat && PV.kind === "saved" && !!(PV.inFeed && !PV.inFeed.has(p.id));
-  const by = (nm ? '<b>' + esc(nm) + '</b>' : '') + (p.ts ? '<span>' + esc(ago(p.ts)) + '</span>' : '');
+  const by = nm ? '<b>' + esc(nm) + '</b>' : '';   /* 13 Dec 2026 (Emmanuel: "We don't want any timestamp"): no time on posts */
   const tags = (wh ? '<span class="pv-tag">' + esc(wh) + '</span>' : '') + (gone ? '<span class="pv-tag">' + esc(fyT("Not in For You any more")) + '</span>' : '') +
     (n > 0 ? '<span class="pv-likes">' + PV_HEART + '<b>' + n + '</b></span>' : '');
   return '<section class="pv-pg" data-f="1" data-i="' + k + '" data-id="' + esc(p.id) + '" role="group" aria-roledescription="slide" aria-label="' + (k + 1) + ' / ' + PV.list.length + '">' +

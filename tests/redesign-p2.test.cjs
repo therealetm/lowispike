@@ -23,7 +23,12 @@ test('reuses the tested paths instead of new ones', () => {
     assert.match(JS, /W\.LowiMic\.dictate\(/, 'same mic as the bar');
     assert.match(JS, /W\.openScanner\(m\)/, 'same scan flows');
     for (const d of ['LowiWaterDoor', 'LowiFastDoor', 'LowiSleepDoor', 'LowiCycleDoor', 'LowiKitchen', 'LowiBook']) assert.ok(JS.includes(d), d);
-    assert.ok(!/getUserMedia|MediaRecorder|fetch\(/.test(JS), 'no own recorder or network calls');
+    assert.ok(!/fetch\(/.test(JS), 'no own network calls');
+    /* 13 Dec 2026 (Emmanuel: "we can't send voice note ... it just doesn't even work"): the one recorder is Misty's voice note
+       (vnStart ... vnSend); everywhere else the bar keeps the shared dictation */
+    const a = JS.indexOf('the bar: a real voice note to Misty'), b = JS.indexOf('function initChat(');
+    assert.ok(a > 0 && b > a, 'the voice note block sits before initChat');
+    assert.ok(!/getUserMedia|MediaRecorder/.test(JS.slice(0, a) + JS.slice(b)), 'no other recorder');
 });
 test('leaves paywall, pricing and Secret Santa alone; the undecided points stay TODO', () => {
     assert.ok(!/paywall\(|checkout|stripe|price/i.test(JS.replace(/\/\*[\s\S]*?\*\//g, '')), 'no paywall code');

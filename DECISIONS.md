@@ -3275,6 +3275,25 @@ supposed to look like the App Store ... after they registered ... what phone do 
 - Home Screen: asked after the account and its setup, as two questions (which phone, which browser), then the guide for exactly
   that phone and browser (`account-ask.js`, `install-guide.js` `ASK`).
 
+## 13 Dec 2026, later: Community hearts only, no times, voice notes again, no Secret Santa in the app
+
+Emmanuel: "we don't want people to feel like they're competing for numbers ... the only emoji that we need, just heart. The whole thing
+where you can pick an emoji can be gone. Simply you click on the heart, it is always there"; "you can see the profile pictures of the
+people that liked"; "I don't like that there's a black bar ... like the widget room design style, but for BeReal"; "the chat room voice
+note feature doesn't work"; "We don't want any timestamp, so it looks more active"; Secret Santa: "My family already has the link ... It
+doesn't have to be in the app anymore."
+- Community chat (`community-chat.js` heartHTML, `chat-meal-post.css`): a photo post is one rounded teal-glass card, the picture to its
+  edges. On it: one heart button (always there), the faces of the last three who left a heart, and one soft gradient heart floating up per
+  heart (at most 12; static with Reduce Motion). No counts, no emoji picker, the ··· menu offers the heart only (and takes yours back).
+  A heart is one per person (the existing reactions row, ❤️); more taps float more hearts on your phone only. Other old reactions stay
+  stored but are not drawn. The Phase 5 feed (opt-in) does the same.
+- Voice notes: a tap on the Community mic records a voice note again (tap the arrow to send, the bin to cancel); a hold records and
+  sends on release. Tap-to-dictate there is off (`MIC_DICTATE`), the keyboard's dictation key still types by voice. A playing note was
+  stopped by its hidden twin in the galaxy bubbles; fixed. The recording bar takes the whole composer row again.
+- No times on messages or posts anywhere people talk: Community chat (no clock, no day markers, `SHOW_TIMES`), the feed, the channel
+  list, For You and tribe posts. The data keeps its time for the order.
+- Secret Santa: no entry in the app (Community tree button, the feed's ⋯ menu, Circle's Christmas tab). `santa/` keeps its own link.
+
 ## 13 Dec 2026, later: the Studio in the tab wears the app look and opens on a tile menu
 
 Emmanuel: "look at how you designed studio, it looks bad, it's not our app design logic, and it's still really confusing to use."
@@ -3300,3 +3319,18 @@ Emmanuel: "I wanted it to be a one-pager, which means the user stays on that pag
 
 ## 13 Dec 2026, later: a new visitor is invited to play and may look at the rooms
 Emmanuel: "for the new people, when they go on my link, the game starts immediately. That's annoying for them ... they're met with the companion. That tells them, click the stream behind me to start the game ... they can take a peek at the community ... the moment they scroll up in the chat, then they get hit with the register ... the studio ... the moment they want to click on something, register ... same with the widget room." `play-first.js`: the ride no longer starts by itself; a small glass bubble at Home says "Tap the stream behind me to start the game" (EN/DE/ES; a tap on it starts the ride too). The four tabs switch freely; a tap inside Community, the Studio or the widget room, scrolling up in the chat or down the widget room, or anything else in the bar opens the store page with Register. Leaving or finishing the game still opens it.
+## 13 Dec 2026: camera sheet UPLOAD and BARCODE, loading signs, Misty's voice note
+
+Emmanuel (iPhone Home Screen app): "when you click on upload, nothing happens ... When you click on barcode, it looks like the same
+camera", "a lot of stuff that makes you wait within our app should always have a loading sign", "we can't send voice note [to the
+companion] ... it just doesn't even work".
+- Camera sheet (`cam-sheet.js`): a tap on UPLOAD opens the photo picker inside the tap; the view is the gallery look (no live camera).
+  A picked photo shows at once, large, with a spinner, then the result card. BARCODE shows a barcode scanner (wide window, darkened
+  around it, brackets, moving scan line, "Hold the barcode inside the frame") and a moment later the live reader takes over
+  (`LowiDex.scan('live')`; before, BARCODE landed on the six-tile chooser because `openScanner` is not a window function).
+- One loading sign for every wait: `.lw-spin` / `.lw-dots` in `apple-ui.css` (alive under Reduce Motion, slower). Misty's "thinking"
+  now has the three dots (this replaces "no spinner" from 12 Dec).
+- The Home bar mic in Misty's mode records a real voice note on iPhones/iPads and wherever in-page speech recognition is missing
+  (Home Screen apps never get it, WebKit bug 225298): live waveform from the real sound, timer, Send; the words are written down by
+  `lowi-ai` `transcribe` (`kind: "chat"`, the free Gemini key, the same daily limit as review notes), then she answers. Other
+  browsers and Community's public mode keep the device's own dictation.

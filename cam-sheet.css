@@ -15,7 +15,20 @@ html.csh-on #rdDock,html.csh-on #rdGrab,html.csh-on #rdPull,html.csh-on #rdCam,h
 .csh-view{position:relative;flex:1;min-height:0;width:100%;margin-top:12px;border-radius:22px;overflow:hidden;background:rgba(255,255,255,.04);display:flex;align-items:center;justify-content:center}
 .csh-view video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .25s}
 #cshWrap.csh-live .csh-view video{opacity:1}
-.csh-view[data-m="lib"] video{opacity:.25!important}
+/* 13 Dec 2026 (Emmanuel: "when you click on upload, nothing happens. You're still seeing the same thing"): UPLOAD is the gallery look,
+   no live camera behind it */
+.csh-view[data-m="lib"] video{opacity:0!important}
+.csh-up{display:none;position:relative;z-index:1;width:92px;height:92px;border-radius:26px;place-items:center;background:rgba(63,214,232,.12);border:1px solid rgba(63,214,232,.4);color:#3fd6e8}
+.csh-up svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.csh-view[data-m="lib"] .csh-up{display:grid}
+.csh-view[data-m="lib"] .csh-frame{display:none}
+/* 13 Dec 2026 (Emmanuel: "When you click on barcode, it looks like the same camera"): BARCODE is a barcode scanner: a wide rounded
+   window, the camera darkened around it, the corner brackets and a moving scan line (still under Reduce Motion) */
+.csh-laser{display:none}
+.csh-view[data-m="live"] .csh-frame{width:84%;aspect-ratio:auto;height:40%;max-height:160px;border-radius:18px;box-shadow:0 0 0 100vmax rgba(0,0,0,.55)}
+.csh-view[data-m="live"] .csh-frame i{border-color:#fff}
+.csh-view[data-m="live"] .csh-laser{display:block;position:absolute;left:6%;right:6%;top:12%;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,#ff4d5e 18%,#ff4d5e 82%,transparent);box-shadow:0 0 10px 2px rgba(255,77,94,.55);animation:cshLaser 1.6s ease-in-out infinite alternate}
+@keyframes cshLaser{to{top:86%}}
 .csh-frame{position:relative;width:min(56vw,220px);aspect-ratio:1;z-index:1}
 .csh-view[data-m="live"] .csh-frame{aspect-ratio:1.8}
 .csh-frame i{position:absolute;width:28px;height:28px;border:3px solid #3fd6e8}
@@ -52,4 +65,10 @@ html.csh-on #rdDock,html.csh-on #rdGrab,html.csh-on #rdPull,html.csh-on #rdCam,h
 .csh-spin{width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,.25);border-top-color:#3fd6e8;animation:cshSpin .8s linear infinite;flex:none}
 @keyframes cshSpin{to{transform:rotate(360deg)}}
 .csh-toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 90px);transform:translateX(-50%);z-index:70;background:rgba(10,18,30,.92);color:#fff;padding:10px 16px;border-radius:14px;font-size:14px}
-@media (prefers-reduced-motion:reduce){.csh-sheet{animation:none;transition:none}.csh-spin{animation-duration:2s}}
+/* the picked photo, large, with the spinner over it while it is read and checked */
+.csh-wait{flex-direction:column;align-items:stretch}
+.csh-big{position:relative;display:grid;place-items:center;width:100%;height:min(30vh,240px);border-radius:20px;overflow:hidden;background:rgba(255,255,255,.06)}
+.csh-big img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.72)}
+.csh-big .lw-spin{position:relative;width:44px;height:44px;border-width:4px;border-color:rgba(255,255,255,.35);border-top-color:#3fd6e8;background:rgba(6,14,24,.55);box-shadow:0 0 0 10px rgba(6,14,24,.55)}
+.csh-wait .csh-msg{justify-content:center}
+@media (prefers-reduced-motion:reduce){.csh-sheet{animation:none;transition:none}.csh-spin{animation-duration:2s}.csh-view[data-m="live"] .csh-laser{animation:none;top:50%}}

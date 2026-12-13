@@ -181,3 +181,16 @@ html[data-lay=phone].apple-ui #tab-scan:has(.b3-compact){padding-bottom:calc(var
    so the table's "Energy blast at {name}" line was drawn as white text behind the top of the pool table (Emmanuel's screenshot).
    Hidden from sight, still read by VoiceOver. */
 .sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;clip-path:inset(50%)!important;white-space:nowrap!important;border:0!important}
+
+/* 13 Dec 2026 (Emmanuel: "a lot of stuff that makes you wait within our app should always have a loading sign, so people don't just
+   stare"): the one small loading sign for every wait. <i class="lw-spin" aria-hidden="true"></i> next to the waiting words;
+   .lw-dots is the three-dot form for a line of text. Reduce Motion: it turns slowly (still visibly alive). */
+.lw-spin{display:inline-block;flex:none;width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,.22);border-top-color:#3fd6e8;vertical-align:-3px;box-sizing:border-box;animation:lwSpin .8s linear infinite}
+.lw-dots{display:inline-flex;gap:4px;align-items:center;vertical-align:middle}
+.lw-dots i{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.35;animation:lwDot 1.2s ease-in-out infinite}
+.lw-dots i:nth-child(2){animation-delay:.2s}.lw-dots i:nth-child(3){animation-delay:.4s}
+@keyframes lwSpin{to{transform:rotate(360deg)}}
+@keyframes lwDot{0%,80%,100%{opacity:.25;transform:none}40%{opacity:1;transform:translateY(-2px)}}
+/* the rule above stops every animation under Reduce Motion (.apple-ui *); a waiting sign stays alive, calmly (like the system's own) */
+@media (prefers-reduced-motion:reduce){:root .lw-spin{animation:lwSpin 2.4s linear infinite!important}:root .lw-dots i{animation:lwDotCalm 1.6s ease-in-out infinite!important}}
+@keyframes lwDotCalm{0%,100%{opacity:.3}50%{opacity:1}}

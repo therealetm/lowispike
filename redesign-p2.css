@@ -70,6 +70,10 @@ html:not(.rd-hist) #rdPanel .rd-o{display:none}
 .rd-live i:nth-child(3n){animation-delay:-.3s}.rd-live i:nth-child(3n+1){animation-delay:-.6s}.rd-live i:nth-child(4n){animation-duration:.6s}
 @keyframes rdLv{from{transform:scaleY(.2)}to{transform:scaleY(1)}}
 .rd-think{align-self:flex-start;padding:4px 2px;font-size:14px;color:rgba(255,255,255,.7);animation:rdBreathe 1.8s ease-in-out infinite}
+/* 13 Dec 2026: a voice note waiting for its words (redesign-p2.js vnSend); the live waveform follows the real sound (no CSS wiggle) */
+.rd-m.u.v p.rd-txing{display:flex;align-items:center;justify-content:flex-end;gap:8px;color:rgba(255,255,255,.75)}
+.rd-txing .lw-spin{width:14px;height:14px}
+#rdDock .rd-recrow .rd-wave.rd-real i{animation:none;transition:height .07s linear}
 @keyframes rdBreathe{0%,100%{opacity:.45}50%{opacity:1}}
 .rd-srcs{display:flex;flex-direction:column;gap:6px;margin-top:10px;white-space:normal}
 .rd-src{display:flex;align-items:center;gap:8px;padding:6px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.18);color:#fff;font:inherit;font-size:12px;text-align:left;cursor:pointer}

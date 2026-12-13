@@ -304,6 +304,7 @@
         if (K.h.textContent !== h) K.h.textContent = h;
         if (K.s.textContent !== s) K.s.textContent = s;
         if (K.need.textContent !== n) K.need.textContent = n;
+        K.need.classList.toggle('hf-wait', S.phase === 'asking' || S.phase === 'loading');   /* 13 Dec 2026: the loading sign while it waits */
         /* the timer: the seconds still to hold, counting down while it sees you (10 Dec 2026, "like Apple") */
         if (!r.done && !r.fail && S.phase === 'on' && !tm) tm = t.left(Math.max(1, Math.ceil((r.left != null ? r.left : 0) - 1e-6)));
         if (K.time.textContent !== tm) K.time.textContent = tm;
@@ -413,6 +414,10 @@
             '#hfScan.done .hfs-ok{opacity:1;transform:translate(-50%,-50%) scale(1)}#hfScan.done .hfs-ok path{stroke-dashoffset:0}#hfScan.done canvas{opacity:.25}' +
             '#hfScan .hfs-txt{position:absolute;left:0;right:0;top:calc(40% + min(36vw,150px,23vh) + 18px);padding:0 24px;text-align:center;transition:top .4s}' +
             '#hfScan h2{margin:0 0 6px;font-size:26px;line-height:1.15;font-weight:750;color:#fff}#hfScan p{margin:0}#hfScan .hfs-s{color:#bcd8e8}#hfScan .hfs-need{min-height:1.4em;margin-top:8px;color:#ffd9a0;font-weight:600}' +
+            /* 13 Dec 2026 (Emmanuel: "it says this might take a few minutes, and there's never a loading mechanism, like a loading sign"):
+               while the camera starts and the model loads, a turning ring sits before the words (the app's .lw-spin look) */
+            '#hfScan .hfs-need.hf-wait::before,#hfPage .hf-state.hf-wait::before{content:"";display:inline-block;width:20px;height:20px;margin-right:10px;box-sizing:border-box;border-radius:50%;border:2.5px solid rgba(255,255,255,.22);border-top-color:#8ff4ff;vertical-align:-4px;animation:hfSpin .8s linear infinite}' +
+            '@keyframes hfSpin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){:root #hfScan .hfs-need.hf-wait::before,:root #hfPage .hf-state.hf-wait::before{animation:hfSpin 2.4s linear infinite!important}}' +
             '#hfScan .hfs-retry{margin-top:14px;min-height:50px;padding:0 28px;border-radius:99px;border:0;cursor:pointer;font:inherit;font-weight:700;font-size:17px;color:#03202a;background:linear-gradient(180deg,#a6f6ff,#3cc9e0)}#hfScan .hfs-retry[hidden]{display:none}' +
             '#hfScan .hfs-dot{display:none;position:absolute;left:0;top:0;width:60px;height:60px;margin:-30px 0 0 -30px;transition:transform .55s cubic-bezier(.3,.9,.3,1)}' +
             '#hfScan .hfs-dot i{position:absolute;inset:17px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#9ff6ff 40%,#2bb8d8 75%);box-shadow:0 0 18px #5fe6ff,0 0 40px rgba(95,230,255,.5);animation:hfPulse 1.1s ease-in-out infinite}' +
@@ -454,7 +459,7 @@
         }
     }
     function paint() {
-        dotPaint();
+        dotPaint(); if (S.scan) scanText();   /* the lock-in screen follows the phase too (asking -> loading) */
         const P = S.page; if (!P || !S.open) return;
         const t = tx(), md = pref.mode;
         P.root.setAttribute('aria-label', t.title); P.h.textContent = t.title; P.sub.textContent = t.sub; P.q1.textContent = t.q1; P.q2.textContent = t.q2;
@@ -478,6 +483,7 @@
         else if (S.phase === 'loading') s = t.loading;
         else if (S.phase === 'on') s = !S.out.seen ? t.lost[handy(md) ? 'hand' : 'head'] : !S.out.ready ? t.scan[md].s : t.see(t.fast[md]);
         if (P.state.textContent !== s) P.state.textContent = s;
+        P.state.classList.toggle('hf-wait', S.phase === 'asking' || S.phase === 'loading');
         P.state.classList.toggle('err', err);
     }
     function tryPaint() {

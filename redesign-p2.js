@@ -79,7 +79,7 @@
          speaker, after the audio ends) she presses it back down. While she thinks: her own "?" and a calm line, no spinner. Swipe up
          on the panel (or tap "Earlier") = older messages, one continuous conversation. */
     const CK = 'lowi.rd.chat.v1', SPK = 'lowi.rd.spk', MAXM = 80;
-    let msgs = []; try { const o = JSON.parse(ls.get(CK) || 'null'); if (o && Array.isArray(o.m)) msgs = o.m.filter(m => m && (m.r === 'u' || m.r === 'a') && typeof m.t === 'string').slice(-MAXM); } catch (e) { }
+    let msgs = []; try { const o = JSON.parse(ls.get(CK) || 'null'); if (o && Array.isArray(o.m)) msgs = o.m.filter(m => m && (m.r === 'u' || m.r === 'a') && typeof m.t === 'string' && !m.tx).slice(-MAXM); } catch (e) { }
     const keep = () => { let m = msgs.slice(-MAXM); for (let i = 0; i < 4; i++) { try { localStorage.setItem(CK, JSON.stringify({ m })); return; } catch (e) { m = m.slice(Math.ceil(m.length / 2)); } } };
     let panel = null, list = null, busy = false, open = false, upTimer = 0, upLeft = 0, upHold = false, holdT = 0, rec = null, hist = false, thinkT = 0;
     const spkOn = () => ls.get(SPK) === '1';
@@ -120,10 +120,10 @@
             (older && !hist ? '<button type="button" class="rd-more" data-rc="hist">' + esc(L('Earlier', 'Früher', 'Antes')) + ' · ' + older + '</button>' : '') +
             msgs.map((m, i) => {
                 const old = i < older ? ' rd-o' : '';
-                if (m.r === 'u' && m.v) return '<div class="rd-m u v' + old + '" data-mi="' + i + '"><div class="rd-pill"><span class="rd-pm" aria-hidden="true">' + AI.mic + '</span><span class="rd-wave">' + wave(22, i + 3) + '</span><b>' + dur(m.v) + '</b></div><p>' + esc(m.t) + '</p></div>';
+                if (m.r === 'u' && m.v) return '<div class="rd-m u v' + old + '" data-mi="' + i + '"><div class="rd-pill"><span class="rd-pm" aria-hidden="true">' + AI.mic + '</span><span class="rd-wave">' + wave(22, i + 3) + '</span><b>' + dur(m.v) + '</b></div>' + (m.tx ? '<p class="rd-txing" role="status"><i class="lw-spin" aria-hidden="true"></i>' + esc(L('Writing down your words…', 'Ich schreibe deine Worte auf…', 'Escribo tus palabras…')) + '</p>' : '<p>' + esc(m.t) + '</p>') + '</div>';
                 if (m.r === 'u') return '<div class="rd-m u' + old + '" data-mi="' + i + '">' + esc(m.t) + '</div>';
                 return '<div class="rd-m a' + old + '" data-mi="' + i + '">' + esc(m.t) + (m.l && m.l.length ? '<div class="rd-srcs">' + m.l.map(srcCard).join('') + '</div>' : '') + (i === lastA && !busy ? acts(i) : '') + '</div>';
-            }).join('') + (busy ? '<div class="rd-think" role="status"><span>' + esc(wnm(L('Misty is thinking', 'Misty denkt nach', 'Misty está pensando'))) + '</span></div>' : '');
+            }).join('') + (busy ? '<div class="rd-think" role="status"><span>' + esc(wnm(L('Misty is thinking', 'Misty denkt nach', 'Misty está pensando'))) + '</span> <i class="lw-dots" aria-hidden="true"><i></i><i></i><i></i></i></div>' : '');
         if (stick || atEnd) list.scrollTop = list.scrollHeight;
         follow();
     }
@@ -228,7 +228,7 @@
         try { W.LowiVoice.speak(text, { onend: () => { if (upLeft === Infinity) upLeft = 1500; } }); } catch (e) { }
     }
     async function send(text, v) {
-        text = String(text || '').trim(); if (!text || busy) return;
+        text = String(text || '').trim(); if (!text || busy || txing) return;
         if (!W.LowiAsk || !W.LowiAsk.call) { fallback(text); return; }
         msgs.push(v ? { r: 'u', t: text.slice(0, 2000), v: Math.round(v), at: Date.now() } : { r: 'u', t: text.slice(0, 2000), at: Date.now() });
         if (hist) { hist = false; H.classList.remove('rd-hist'); }
@@ -236,7 +236,8 @@
     }
     async function ask() {
         busy = true; paint(true); mark('?');
-        /* her thinking: a "?" over her now and then, no spinner */
+        /* her thinking: a "?" over her now and then; 13 Dec 2026 (Emmanuel: "stuff that makes you wait ... should always have a loading
+           sign"): three soft dots after "Misty is thinking" (.lw-dots, apple-ui.css) */
         clearInterval(thinkT); thinkT = setInterval(() => { if (busy) mark('?'); }, 2600);
         let am;
         try {
@@ -295,6 +296,7 @@
     let recAt = 0, recIv = 0, recDrop = false, recMode = 'misty', recBase = '';
     const barMode = () => { try { const TB = W.LowiTalkBar; return (TB && TB.mode && TB.mode()) || 'misty'; } catch (e) { return 'misty'; } };
     function micStart() {
+        if (vnWanted()) return vnStart();
         const f = fld(); if (!f || !W.LowiMic || !W.LowiMic.dictate) return false;
         const t0 = f.value; typing(false); f.value = ''; recDrop = false; recMode = barMode(); recBase = t0;
         recUi(true);
@@ -306,7 +308,7 @@
         if (r === 'keyboard' || !r) { recUi(false); f.value = t0; try { f.focus(); } catch (e) { } }
         return true;
     }
-    function micStop(drop) { recDrop = !!drop; try { if (W.LowiMic && W.LowiMic.stop) W.LowiMic.stop(); } catch (e) { } const was = rec; recUi(false); if (was) setTimeout(finish, 250); }
+    function micStop(drop) { if (VR.on) { vnStop(!!drop); return; } recDrop = !!drop; try { if (W.LowiMic && W.LowiMic.stop) W.LowiMic.stop(); } catch (e) { } const was = rec; recUi(false); if (was) setTimeout(finish, 250); }
     function recUi(on) {
         const d = dock(), t = d && d.querySelector('.rd-recrow .rd-rt span');
         if (on && !rec) { rec = true; recAt = Date.now(); H.classList.add('rd-recing'); if (t) t.textContent = '0:00'; clearInterval(recIv); recIv = setInterval(() => { if (t) t.textContent = (x => Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0'))(Math.floor((Date.now() - recAt) / 1000)); }, 500); rings(true); follow(); }
@@ -324,6 +326,102 @@
         if (f) f.value = '';
         if (t && !recDrop) send(t, secs);
         recDrop = false;
+    }
+    /* ---------- the bar: a real voice note to Misty ----------
+       13 Dec 2026 (Emmanuel: "to the companion, we can't send voice note. It's there, but it just doesn't even work"): on iPhones the
+       bar's mic used the in-page speech recognition, which a Home Screen app does not get (WebKit bug 225298: the first tap fails
+       with 'service-not-allowed' and every later tap only opened the keyboard), so nothing seemed to happen. In Misty's chat the mic
+       now records a voice note (iPhone, iPad, and any browser without in-page recognition): the microphone is asked for inside the
+       tap (LowiMicSession first, mic-session.js), the recording row shows at once with a live waveform from the real sound and the
+       timer, Send (or the mic again) stops it, the voice pill shows in her chat with a loading sign while the words are written down
+       (LowiAsk.call 'transcribe', supabase/functions/lowi-ai, the path the review voice notes use), then she answers the words.
+       × throws it away. Community's public mode keeps dictation into the field (the words stay a draft there). */
+    const VR = { on: false, rec: null, stream: null, chunks: [], ac: null, raf: 0, mime: '', sess: false, gen: 0, max: 0 };
+    let txing = false;
+    const VN_MAX = 120;   /* seconds: a longer note is sent on its own at two minutes */
+    function vnMime() { const M = W.MediaRecorder; if (!M || typeof M.isTypeSupported !== 'function') return ''; for (const m of ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/aac', 'audio/ogg;codecs=opus']) { try { if (M.isTypeSupported(m)) return m; } catch (e) { } } return ''; }
+    function vnWanted() {
+        if (barMode() !== 'misty') return false;
+        const md = navigator.mediaDevices; if (!md || !md.getUserMedia || !W.MediaRecorder || !W.LowiAsk || !W.LowiAsk.call) return false;
+        let st = {}; try { st = (W.LowiMic && W.LowiMic.state && W.LowiMic.state()) || {}; } catch (e) { }
+        return !!st.appleTouch || !W.LowiMic || !W.LowiMic.engine || W.LowiMic.engine() !== 'native';
+    }
+    function vnSay(t) { msgs.push({ r: 'a', t, at: Date.now(), err: true }); keep(); show(true); paint(true); }
+    function vnStart() {
+        if (VR.on || txing || busy) return true;
+        const f = fld(); recMode = 'misty'; recDrop = false; recBase = f ? f.value : ''; typing(false); if (f) { f.value = ''; try { f.blur(); } catch (e) { } }
+        /* all of this runs inside the tap: iPhones only open the mic (and let sound be measured) from a tap */
+        try { if (W.LowiMicSession && W.LowiMicSession.begin) { W.LowiMicSession.begin(); VR.sess = true; } } catch (e) { }
+        try { const AC = W.AudioContext || W.webkitAudioContext; VR.ac = AC ? new AC() : null; if (VR.ac && VR.ac.resume) VR.ac.resume().catch(() => { }); } catch (e) { VR.ac = null; }
+        VR.on = true; VR.chunks = []; const g = ++VR.gen;
+        recUi(true);
+        let p; try { p = navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); } catch (e) { p = Promise.reject(e); }
+        p.then(s => {
+            if (g !== VR.gen || !VR.on) { s.getTracks().forEach(t => t.stop()); return; }
+            VR.stream = s; VR.mime = vnMime();
+            let mr = null; try { mr = VR.mime ? new W.MediaRecorder(s, { mimeType: VR.mime, audioBitsPerSecond: 48000 }) : new W.MediaRecorder(s); } catch (e) { try { mr = new W.MediaRecorder(s); } catch (x) { mr = null; } }
+            if (!mr) throw new Error('recorder');
+            VR.rec = mr; mr.ondataavailable = e => { if (e.data && e.data.size) VR.chunks.push(e.data); };
+            mr.start(250); waveOn(s);
+            clearTimeout(VR.max); VR.max = setTimeout(() => { if (VR.on && g === VR.gen) vnStop(false); }, VN_MAX * 1000);
+        }).catch(e => {
+            if (g !== VR.gen) return; VR.on = false; recUi(false); waveOff(); vnEnd(); if (f) f.value = recBase;
+            vnSay(e && (e.name === 'NotAllowedError' || e.name === 'SecurityError') ? L('The microphone is off for this app. Allow it in Settings, then try again.', 'Das Mikrofon ist für die App aus. Erlaub es in den Einstellungen und versuch es nochmal.', 'El micrófono está apagado para la app. Permítelo en Ajustes y vuelve a intentarlo.') : L('I couldn’t start the microphone. Try again, or type to me.', 'Ich konnte das Mikrofon nicht starten. Versuch es nochmal oder schreib mir.', 'No pude iniciar el micrófono. Inténtalo de nuevo o escríbeme.'));
+        });
+        return true;
+    }
+    function vnStop(drop) {
+        if (!VR.on) return;
+        VR.on = false; clearTimeout(VR.max); const secs = (Date.now() - recAt) / 1000, mr = VR.rec;
+        recUi(false); waveOff();
+        const f = fld(); if (f && drop) f.value = recBase;
+        const done = () => { const mime = String((mr && mr.mimeType) || VR.mime || 'audio/mp4'), blob = VR.chunks.length ? new Blob(VR.chunks, { type: mime }) : null; VR.chunks = []; vnEnd(); if (drop || !blob || secs < 0.7) return; vnSend(blob, mime, secs); };
+        if (mr && mr.state !== 'inactive') { mr.onstop = done; try { mr.stop(); } catch (e) { done(); } } else done();
+    }
+    function vnEnd() {
+        try { if (VR.stream) VR.stream.getTracks().forEach(t => t.stop()); } catch (e) { } VR.stream = null; VR.rec = null;
+        try { if (VR.ac && VR.ac.close) VR.ac.close(); } catch (e) { } VR.ac = null;
+        if (VR.sess) { VR.sess = false; try { W.LowiMicSession.end(); } catch (e) { } }
+    }
+    /* the row's waveform follows the real sound: newest level on the right, the older ones slide left */
+    function waveOn(s) {
+        const d = dock(), wv = d && d.querySelector('.rd-recrow .rd-wave'); if (!wv || !VR.ac) return;
+        let an = null; try { an = VR.ac.createAnalyser(); an.fftSize = 512; VR.ac.createMediaStreamSource(s).connect(an); } catch (e) { return; }
+        const bars = [...wv.querySelectorAll('i')], lv = bars.map(() => 0.08), buf = new Uint8Array(an.fftSize); let last = 0;
+        wv.classList.add('rd-real');
+        const step = now => {
+            VR.raf = requestAnimationFrame(step); if (now - last < 70) return; last = now;
+            an.getByteTimeDomainData(buf); let sum = 0; for (let i = 0; i < buf.length; i++) { const v = (buf[i] - 128) / 128; sum += v * v; }
+            lv.shift(); lv.push(Math.min(1, Math.sqrt(sum / buf.length) * 5));
+            for (let i = 0; i < bars.length; i++) bars[i].style.height = Math.round(10 + lv[i] * 90) + '%';
+        };
+        VR.raf = requestAnimationFrame(step);
+    }
+    function waveOff() {
+        cancelAnimationFrame(VR.raf); VR.raf = 0;
+        const d = dock(), wv = d && d.querySelector('.rd-recrow .rd-wave'); if (!wv) return;
+        wv.classList.remove('rd-real'); wv.querySelectorAll('i').forEach((b, i) => { b.style.height = (22 + (i * 37) % 70) + '%'; });
+    }
+    function blobB64(b) { return new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result || '').split(',')[1] || ''); r.onerror = () => no(r.error); r.readAsDataURL(b); }); }
+    async function vnSend(blob, mime, secs) {
+        if (busy || txing) return;
+        const m = { r: 'u', t: '', v: Math.max(1, Math.round(secs)), at: Date.now(), tx: true };
+        msgs.push(m); txing = true; if (hist) { hist = false; H.classList.remove('rd-hist'); }
+        show(true); release(true); paint(true); mark('?');
+        let text = '', err = null;
+        try { const j = await W.LowiAsk.call({ action: 'transcribe', kind: 'chat', lang: ['en', 'de', 'es'][li()], mime: mime.split(';')[0], audio: await blobB64(blob) }); text = String(j && j.text || '').trim(); }
+        catch (e) { err = e; }
+        txing = false;
+        if (!text) {
+            const i = msgs.indexOf(m); if (i >= 0) msgs.splice(i, 1);
+            vnSay(err && err.code === 'limit' ? L('That’s enough voice notes for today. Type to me, I’m listening!', 'Genug Sprachnachrichten für heute. Schreib mir, ich lese mit!', 'Basta de notas de voz por hoy. ¡Escríbeme, te leo!')
+                : err && err.code === 'sign_in' ? wnm(L('Sign in to talk to Misty.', 'Melde dich an, um mit Misty zu reden.', 'Inicia sesión para hablar con Misty.'))
+                : err ? L('I couldn’t hear that just now. Check your connection and try again.', 'Ich konnte das gerade nicht hören. Prüf deine Verbindung und versuch es nochmal.', 'No pude oírlo ahora. Revisa tu conexión e inténtalo de nuevo.')
+                : L('I didn’t catch any words. Try again a bit closer.', 'Ich habe keine Worte gehört. Versuch es nochmal etwas näher.', 'No oí palabras. Inténtalo otra vez un poco más cerca.'));
+            return;
+        }
+        m.t = text.slice(0, 2000); delete m.tx; keep();
+        return ask();
     }
     function initChat() {
         /* the bar's own form and buttons are taken over before redesign-p1.js sees them (document capture runs first) */

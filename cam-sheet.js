@@ -8,6 +8,12 @@
    share-a-meal-to-Community sheet). Misty celebrates through lowi:scan-verdict. Nothing goes into the chat. No medical wording of
    its own: every verdict line comes from the existing engines.
    BARCODE hands over to the existing live barcode scanner (openScanner('live')), which has its own product card.
+   13 Dec 2026 (Emmanuel: "when you click on upload, nothing happens. You're still seeing the same thing ... When you click on barcode,
+   it looks like the same camera. There's no barcode animation"): a tap on UPLOAD opens the photo picker at once (inside the tap, so
+   iPhones open it) and the view turns into the gallery look (no live camera behind it); a picked photo shows at once, large, with a
+   spinner while it is read and checked, then the result card. A cancelled picker leaves the sheet as it was. BARCODE shows a barcode
+   scanner: a wide rounded window, darkened around it, corner brackets, a moving scan line (still under Reduce Motion) and "Hold the
+   barcode inside the frame"; a moment later the live reader (the same look, full screen) takes over and reads it.
    Scan always stays reachable: without a camera, the food check or this file, the old scanner opens as before.
    FLAG lowi.redesign.camsheet (on); ?rdcam=0 turns it off on one phone, ?rdcam=1 back on. */
 (function () {
@@ -24,11 +30,13 @@
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const X = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
     const MODES = ['lib', 'photo', 'live'];
-    let el = null, mode = 1, stream = null, busy = false, cur = null, seq = 0;
+    let el = null, mode = 1, stream = null, busy = false, cur = null, seq = 0, bcT = 0;
 
     function oldScanner(m) {
         try { if (typeof W.openScanner === 'function') { W.openScanner(m); return true; } } catch (e) { console.error(e); }
-        try { if (W.LowiDex && W.LowiDex.scan) { W.LowiDex.scan('cam'); return true; } } catch (e) { console.error(e); }
+        /* 13 Dec 2026: openScanner is not a window function in the app (it lives inside index.html's scanner block), so BARCODE used to
+           land on the six-tile chooser; LowiDex.scan is that same openScanner and takes the mode ('live' = the barcode reader) */
+        try { if (W.LowiDex && W.LowiDex.scan) { W.LowiDex.scan(m || 'cam'); return true; } } catch (e) { console.error(e); }
         return false;
     }
     function build() {
@@ -36,7 +44,8 @@
         el = D.createElement('div'); el.id = 'cshWrap'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
         el.setAttribute('data-rda', 'skip'); /* it has its own close (and the round stand-in button presses it): no extra Back from rdA */
         el.innerHTML = '<div class="csh-sheet"><div class="csh-grip" aria-hidden="true"></div><button type="button" class="csh-x" data-csh="x">' + X + '</button>' +
-            '<div class="csh-cam"><div class="csh-view"><video playsinline webkit-playsinline muted autoplay disablepictureinpicture></video><div class="csh-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div><p class="csh-hint"></p></div>' +
+            '<div class="csh-cam"><div class="csh-view"><video playsinline webkit-playsinline muted autoplay disablepictureinpicture></video><div class="csh-frame" aria-hidden="true"><i></i><i></i><i></i><i></i><b class="csh-laser"></b></div>' +
+            '<div class="csh-up" aria-hidden="true"><svg viewBox="0 0 24 24" width="44" height="44"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg></div><p class="csh-hint"></p></div>' +
             '<div class="csh-modes" role="tablist"><button type="button" role="tab" data-csh="m" data-i="0"></button><button type="button" role="tab" data-csh="m" data-i="1"></button><button type="button" role="tab" data-csh="m" data-i="2"></button></div>' +
             '<button type="button" class="csh-shut" data-csh="go"><i></i></button>' +
             '<input type="file" accept="image/*" class="csh-file" tabindex="-1" aria-hidden="true"></div>' +
@@ -46,7 +55,7 @@
             const b = e.target.closest('[data-csh]'); if (!b) { if (e.target === el) show(false); return; }
             const k = b.dataset.csh;
             if (k === 'x') show(false);
-            else if (k === 'm') setMode(+b.dataset.i);
+            else if (k === 'm') { setMode(+b.dataset.i); if (mode === 0) pick(); }   /* UPLOAD: the picker opens inside the tap */
             else if (k === 'go') shoot();
             else if (k === 'again') back();
             else if (k === 'log') logIt(b);
@@ -71,8 +80,14 @@
         el.querySelector('.csh-modes').style.setProperty('--cs-m', mode);
         el.querySelector('.csh-view').dataset.m = MODES[mode];
         el.querySelector('[data-csh="go"]').setAttribute('aria-label', n[mode]);
-        hint(stream || mode === 0 ? [L('Pick a food photo from your gallery', 'Wähl ein Essensfoto aus deiner Galerie', 'Elige una foto de comida de tu galería'), L('Point at your food', 'Richte die Kamera auf dein Essen', 'Apunta a tu comida'), L('Tap to scan a barcode', 'Tippen, um einen Barcode zu scannen', 'Toca para escanear un código')][mode] : '');
+        hint(stream || mode !== 1 ? [L('Pick a food photo from your gallery', 'Wähl ein Essensfoto aus deiner Galerie', 'Elige una foto de comida de tu galería'), L('Point at your food', 'Richte die Kamera auf dein Essen', 'Apunta a tu comida'), L('Hold the barcode inside the frame', 'Halte den Barcode in den Rahmen', 'Mantén el código dentro del marco')][mode] : '');
+        /* BARCODE: the barcode look for a moment, then the live reader (same frame and scan line, full screen) reads it */
+        clearTimeout(bcT);
+        if (MODES[mode] === 'live' && el.classList.contains('on') && !busy && !el.classList.contains('csh-done')) bcT = setTimeout(() => { if (el && el.classList.contains('on') && MODES[mode] === 'live' && !busy) { toLive(); } }, +W.LOWI_CSH_BC_MS || 1400);   /* the knob is for the simulator check only */
     }
+    /* the sheet opens on PHOTO again next time (the live reader has its own X back to Home) */
+    function toLive() { show(false); mode = 1; oldScanner('live'); }
+    function pick() { if (busy || !el) return; const f = el.querySelector('.csh-file'); try { f.value = ''; } catch (e) { } f.click(); }
     function hint(t) { if (el) el.querySelector('.csh-hint').textContent = t || ''; }
     async function camOn() {
         if (stream || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { if (!stream) hint(L('No camera here. Use UPLOAD.', 'Keine Kamera. Nutz HOCHLADEN.', 'Sin cámara. Usa SUBIR.')); return; }
@@ -84,7 +99,7 @@
             el.classList.add('csh-live'); setMode(mode);
         } catch (e) { hint(L('Camera blocked. Allow it in Settings, or use UPLOAD.', 'Kamera blockiert. Erlaube sie in den Einstellungen oder nutz HOCHLADEN.', 'Cámara bloqueada. Permítela o usa SUBIR.')); }
     }
-    function camOff() { seq++; if (stream) { stream.getTracks().forEach(t => { try { t.stop(); } catch (e) { } }); stream = null; } if (el) { el.classList.remove('csh-live'); try { el.querySelector('video').srcObject = null; } catch (e) { } } }
+    function camOff() { clearTimeout(bcT); seq++; if (stream) { stream.getTracks().forEach(t => { try { t.stop(); } catch (e) { } }); stream = null; } if (el) { el.classList.remove('csh-live'); try { el.querySelector('video').srcObject = null; } catch (e) { } } }
     function show(v) {
         build();
         el.querySelector('[data-csh="x"]').setAttribute('aria-label', L('Close', 'Schließen', 'Cerrar'));
@@ -99,8 +114,8 @@
     function shoot() {
         if (busy) return;
         const m = MODES[mode];
-        if (m === 'live') { show(false); oldScanner('live'); return; }
-        if (m === 'lib' || !stream) { el.querySelector('.csh-file').click(); return; }
+        if (m === 'live') { toLive(); return; }
+        if (m === 'lib' || !stream) { pick(); return; }
         const v = el.querySelector('video');
         if (!v || v.readyState < 2 || !v.videoWidth) { hint(L('Camera is starting…', 'Kamera startet…', 'La cámara se inicia…')); return; }
         const k = Math.min(1, 1600 / Math.max(v.videoWidth, v.videoHeight)), cv = D.createElement('canvas');
@@ -110,7 +125,18 @@
         el.classList.add('csh-flash'); setTimeout(() => el && el.classList.remove('csh-flash'), 220);
         run(url, null);
     }
-    function fromFile(f) { const r = new FileReader(); r.onload = () => run(String(r.result || ''), f); r.onerror = () => fail('fail'); r.readAsDataURL(f); }
+    /* the picked photo shows at once (an object URL, no waiting for the file to be read), with the spinner */
+    function fromFile(f) {
+        let pv = ''; try { pv = URL.createObjectURL(f); } catch (e) { }
+        busy = true; camOff(); waitCard(pv, L('Opening your photo…', 'Ich öffne dein Foto…', 'Abriendo tu foto…'));
+        const r = new FileReader();
+        r.onload = () => { busy = false; run(String(r.result || ''), f); if (pv) setTimeout(() => { try { URL.revokeObjectURL(pv); } catch (e) { } }, 3000); };
+        r.onerror = () => { fail('fail'); };
+        r.readAsDataURL(f);
+    }
+    function waitCard(url, msg) {
+        card('<div class="csh-card csh-wait"><span class="csh-big">' + (url ? '<img alt="" src="' + esc(url) + '">' : '') + '<i class="lw-spin" aria-hidden="true"></i></span><p class="csh-msg" role="status">' + esc(msg) + '</p></div>', 'busy');
+    }
     /* 12 Dec 2026 (Community Phase 5 walk: "Misty is looking…" for a companion with another name): the photo check's own lines go
        through the name helper (companion-birth.js withName, BH-045), never the default name */
     function aiT(k) { try { const S = W.LowiFoodAI && W.LowiFoodAI.strings; const s = S && (S[lc()] || S.en); const B = W.LowiBirthCompanion; return s && s[k] ? (B && B.withName ? B.withName(s[k]) : s[k]) : ''; } catch (e) { return ''; } }
@@ -124,7 +150,7 @@
         const A = W.LowiFoodAI;
         if (!A || !A.analyse || !/^data:image\//.test(url)) { show(false); oldScanner('photo'); return; }
         busy = true; camOff();
-        card('<div class="csh-card csh-wait"><img class="csh-thumb" alt="" src="' + esc(url) + '"><p class="csh-msg" role="status"><i class="csh-spin" aria-hidden="true"></i>' + esc(aiT('look') || L('Looking at your food…', 'Ich schaue mir dein Essen an…', 'Mirando tu comida…')) + '</p></div>', 'busy');
+        waitCard(url, aiT('look') || L('Looking at your food…', 'Ich schaue mir dein Essen an…', 'Mirando tu comida…'));
         try { W.dispatchEvent(new CustomEvent('lowi:cam-sheet', { detail: { state: 'busy' } })); } catch (e) { }
         const l = lc();
         let res = null;

@@ -10,8 +10,11 @@ test('the info line: sign, type, birthday countdown within 30 days else the date
   assert.doesNotMatch(fn, /age|getFullYear/);
   assert.strictEqual((c.match(/\+postWho\(mine\?scope:m\.uid\)/g) || []).length, 2, 'both renderers');
 });
-test('a react button under photo posts and a long press on the photo opens the reactions', () => {
-  assert.match(c, /button\('more','<span aria-hidden="true">☺<\/span>\+'/);
+/* changed 13 Dec 2026 (Emmanuel: "Simply you click on the heart, it is always there"): the ☺+ button is gone; every photo post carries
+   one heart on the picture (heartHTML), and holding the photo still opens the menu */
+test('a heart on every photo post and a long press on the photo opens the menu', () => {
+  assert.doesNotMatch(c, /button\('more','<span aria-hidden="true">☺<\/span>\+'/);
+  assert.match(c, /reacts=heartHTML\(m,hearts,!voiceOf\(m\)&&!albumOf\(m\)&&!!photoOf\(m\)\)/);
   assert.match(c, /lp=\{x:e\.clientX,y:e\.clientY,t:setTimeout\(\(\)=>\{lp=null;lpSwallow=Date\.now\(\);try\{openMenu\(id\);\}/);
   assert.match(R('chat-meal-post.css'), /\.cs-photo img\{-webkit-touch-callout:none/);
 });

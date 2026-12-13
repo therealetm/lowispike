@@ -785,7 +785,7 @@
     }
     function listHTML(state, err) {
         let inner = '';
-        if (state === 'loading') inner = '<p class="stp-msg">' + esc(T('Loading the shop’s products…', 'Lade die Produkte des Ladens…', 'Cargando los productos de la tienda…')) + '</p>';
+        if (state === 'loading') inner = '<p class="stp-msg"><i class="lw-spin" aria-hidden="true"></i> ' + esc(T('Loading the shop’s products…', 'Lade die Produkte des Ladens…', 'Cargando los productos de la tienda…')) + '</p>';
         else if (state === 'error') inner = '<p class="stp-msg">' + esc(T('Couldn’t load the products. Check your connection and try again.', 'Die Produkte ließen sich nicht laden. Prüf die Verbindung und versuch es nochmal.', 'No se pudieron cargar los productos. Revisa la conexión e inténtalo de nuevo.')) + '</p><button type="button" class="stp-go" data-stp="retry">' + esc(T('Try again', 'Nochmal', 'Reintentar')) + '</button>';
         else if (gameOn() && data) {
             /* Nov 11 2026 (Emmanuel: "almost like a game where I can pretend to go grocery shopping"): Supermarket opens as the game

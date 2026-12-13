@@ -2,13 +2,13 @@
    "too much, overwhelming"; the old version "felt more intimate, Reddit vibe: public, but it feels private").
 
    What it does, only under html.rd-p1.rd-p2.rd-p5 (redesign-p1.js / redesign-p2.js, flag lowi.redesign.p5; ?rdp5=0 turns it off):
-   - Community shows a big "Community" title, your own avatar (opens your Profile) and a ⋯ menu (Secret Santa until 7 Jan 2027,
-     Community settings) top right, then ONE feed: meals with their verdict pill, photos (pets, life), albums, voice notes and plain
+   - Community shows a big "Community" title, your own avatar (opens your Profile) and a ⋯ menu (your profile,
+     Community settings; 13 Dec 2026: Secret Santa left the app, its page keeps its own link) top right, then ONE feed: meals with their verdict pill, photos (pets, life), albums, voice notes and plain
      updates, newest first. Each post has reactions (the chat's five) and comments (replies, shown under the post, two at first).
    - The old Chat list and the Feed page (My posts) merge into this: the data is the same Community room (messages + reactions
      tables, community-chat-cloud.js), so nothing new is stored and nothing on the server changes. The old row (Chat · Feed · For You
      · Circle · Profile) steps aside while the feed shows; For You stays in the Library widget (redesign-p2.js), Circle stays hidden
-     (redesign-p1.css), the Secret Santa page stays reachable from ⋯ until 7 Jan 2027.
+     (redesign-p1.css).
    - The input pill at the bottom (#rdDock, the same one Home uses, redesign-p1.js LowiTalkBar) stays where it is, with the same
      typing and recording states (redesign-p2.js); in Community it runs in its 'public' mode: "Write to everyone", a globe in the
      field and a line "Everyone in Community sees this" while you write, so it is never mistaken for the private chat with the
@@ -71,7 +71,6 @@
     const L = (en, de, es) => [en, de, es][li()];
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const K = () => W.LowiChatCore, C = () => W.LowiCommunity, HO = () => W.LowiCommunityHost;
-    const SANTA_UNTIL = Date.parse('2027-01-07T00:00:00+01:00');
     const IC = {
         more: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>',
         globe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.7 3.8 5.7 3.8 9s-1.2 6.3-3.8 9c-2.6-2.7-3.8-5.7-3.8-9S9.4 5.7 12 3z"/></svg>',
@@ -110,7 +109,7 @@
         addPhoto: ['Add a photo', 'Foto hinzufügen', 'Añadir foto'], removePhoto: ['Remove photo', 'Foto entfernen', 'Quitar foto'],
         voice: ['Voice note', 'Sprachnachricht', 'Nota de voz'], you: ['You', 'Du', 'Tú'],
         me: ['Your profile', 'Dein Profil', 'Tu perfil'], moreM: ['More', 'Mehr', 'Más'],
-        santa: ['Secret Santa', 'Wichteln', 'Amigo invisible'], settings: ['Community settings', 'Community-Einstellungen', 'Ajustes de la comunidad'],
+        settings: ['Community settings', 'Community-Einstellungen', 'Ajustes de la comunidad'],
         posts: ['posts', 'Beiträge', 'publicaciones'], streak: ['day streak', 'Tage Serie', 'días de racha'], journey: ['days on your journey', 'Tage dabei', 'días en tu camino'],
         level: ['Level {n}', 'Level {n}', 'Nivel {n}'], edit: ['Edit', 'Bearbeiten', 'Editar'], share: ['Share', 'Teilen', 'Compartir'],
         yours: ['Make it yours', 'Mach es zu deinem', 'Hazlo tuyo'],
@@ -158,15 +157,27 @@
         return text(t);
     }
     function wave(seed) { let s = 0, h = ''; for (const c of String(seed)) s = (s * 31 + c.charCodeAt(0)) % 233280; for (let i = 0; i < 24; i++) { s = (s * 9301 + 49297) % 233280; h += '<i style="height:' + (25 + Math.round(s / 233280 * 75)) + '%"></i>'; } return h; }
+    /* 13 Dec 2026 (Emmanuel: "we don't want people to feel like they're competing for numbers ... the only emoji that we need, just heart"):
+       one heart button (the chat's own heart path, community-chat.js heartTap: one heart per person), the faces of the last three who
+       left one, and on a picture one soft heart floating up per heart. No numbers, no emoji picker. */
+    const HEART = '❤️';
+    const HEART_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20.3s-7.6-4.6-9.2-9.4C1.7 7.4 3.9 4.2 7.3 4.2c2 0 3.6 1.1 4.7 2.8 1.1-1.7 2.7-2.8 4.7-2.8 3.4 0 5.6 3.2 4.5 6.7-1.6 4.8-9.2 9.4-9.2 9.4z"/></svg>';
+    function heartsOf(id) { const seen = new Set(); return rxs().filter(x => x && x.message_id === id && x.emoji === HEART && x.user_id && !seen.has(x.user_id) && seen.add(x.user_id) && !blocked(x.user_id)); }
+    function floatHTML(id) { const n = Math.min(12, heartsOf(id).length); let h = ''; for (let i = 0; i < n; i++) h += '<i style="--k:' + i + ';--x:' + ((i * 37) % 5) + ';--d:' + (3.2 + ((i * 53) % 17) / 10).toFixed(1) + 's;--w:' + (-(i * 1.3) % 4.4).toFixed(1) + 's"></i>'; return n ? '<span class="cfd-hfloat" aria-hidden="true">' + h + '</span>' : ''; }
     function rxBar(m, nComments) {
-        const k = K(), keys = k && k.SHOW ? k.SHOW.map(x => x[0]) : [], show = k && k.SHOW ? k.SHOW : [], mid = me();
-        const rows = rxOf(m.id, rxs(), mid, keys), lab = key => { const s = show.find(x => x[0] === key); return s ? (s[2][li()] || s[2][0]) : ''; }, g = key => k && k.glyph ? k.glyph(key) : key;
-        let h = rows.map(r => '<button type="button" class="cfd-chip' + (r.mine ? ' on' : '') + '" data-chat="react" data-id="' + esc(m.id) + '" data-emoji="' + esc(r.key) + '" aria-pressed="' + r.mine + '" aria-label="' + esc(lab(r.key)) + ' · ' + r.n + '"><span aria-hidden="true">' + g(r.key) + '</span>' + r.n + '</button>').join('');
-        h += '<button type="button" class="cfd-chip cfd-add" data-cfd="pick" data-id="' + esc(m.id) + '" aria-expanded="' + (picker === m.id) + '" aria-label="' + esc(tr('react')) + '">' + IC.smile + '<span aria-hidden="true">+</span></button>';
+        const mid = me(), rows = heartsOf(m.id), mine = rows.some(r => r.user_id === mid), last = rows.slice(-3).reverse();
+        const names = last.map(r => r.user_id === mid ? tr('you') : String(r.who || '').trim() || 'Member');
+        let h = '<button type="button" class="cfd-heart' + (mine ? ' on' : '') + '" data-cfd="heart" data-id="' + esc(m.id) + '" aria-pressed="' + mine + '" aria-label="' + esc(L('Like', 'Gefällt mir', 'Me gusta')) + '">' + HEART_SVG + '</button>';
+        if (last.length) h += '<span class="cfd-likers" role="img" aria-label="' + esc(L('Liked by ', 'Gefällt ', 'Le gusta a ') + names.join(', ')) + '">' + last.map((r, i) => '<span class="cfd-liker" style="--i:' + i + '">' + face(r.user_id === mid ? mid : r.user_id, 'k' + m.id + i) + '</span>').join('') + '</span>';
         h += '<button type="button" class="cfd-chip cfd-com" data-cfd="reply" data-id="' + esc(m.id) + '" data-name="' + esc(m.uid === mid ? tr('you') : m.by) + '" aria-label="' + esc(tr('comment')) + '">' + IC.chat + (nComments ? '<span>' + nComments + '</span>' : '') + '</button>';
-        let pk = '';
-        if (picker === m.id) pk = '<div class="cfd-pick" role="group" aria-label="' + esc(tr('react')) + '">' + show.map(s => { const mine = rxs().some(x => x.message_id === m.id && x.user_id === mid && x.emoji === s[0]); return '<button type="button" class="cfd-emo' + (mine ? ' on' : '') + '" data-chat="react" data-id="' + esc(m.id) + '" data-emoji="' + esc(s[0]) + '" aria-pressed="' + mine + '" aria-label="' + esc(s[2][li()] || s[2][0]) + '">' + s[1] + '</button>'; }).join('') + '</div>';
-        return '<div class="cfd-bar">' + h + '</div>' + pk;
+        return '<div class="cfd-bar">' + h + '</div>';
+    }
+    function heart(b) {
+        b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
+        let rm = false; try { rm = W.matchMedia && W.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { }
+        const post = b.closest('.cfd-post'), body = post && post.querySelector('.cfd-body');
+        if (!rm && body) { const x = D.createElement('i'); x.className = 'cfd-hburst'; x.setAttribute('aria-hidden', 'true'); x.style.setProperty('--x', (Math.random() * 36 - 18).toFixed(0) + 'px'); body.appendChild(x); const gone = () => x.remove(); x.addEventListener('animationend', gone); setTimeout(gone, 1800); }
+        const id = b.dataset.id; if (id && !heartsOf(id).some(r => r.user_id === me())) fire('heart', id);
     }
     function who(m, cls, key) {
         const mid = me(), mine = m.uid === mid;
@@ -177,9 +188,9 @@
         const k = K(), u = c.uid, t = String(c.t || ''), media = k && ((k.meal && k.meal(t, u)) || (k.photo && k.photo(t, u)) || (k.album && k.album(t, u)) || (k.voice && k.voice(t, u)));
         const nm = '<b>' + esc(mine ? tr('you') : c.by) + '</b>';
         return '<li class="cfd-c" id="cfd-' + esc(c.id) + '">' + who(c, 'cfd-cav', 'c' + c.id) + '<div class="cfd-cb">' + (media ? '<p>' + nm + '</p>' + bodyHTML(c) : '<p>' + nm + ' ' + esc(t) + '</p>') +
-            '<div class="cfd-cm"><span>' + esc(ago(c.ts, Date.now(), li())) + '</span><button type="button" data-cfd="reply" data-id="' + esc(c.id) + '" data-name="' + esc(mine ? tr('you') : c.by) + '">' + esc(tr('reply')) + '</button>' +
-            (rxOf(c.id, rxs(), me(), (K() && K().SHOW || []).map(x => x[0])).map(r => '<button type="button" class="cfd-mini' + (r.mine ? ' on' : '') + '" data-chat="react" data-id="' + esc(c.id) + '" data-emoji="' + esc(r.key) + '" aria-pressed="' + r.mine + '">' + (K().glyph(r.key)) + ' ' + r.n + '</button>').join('')) +
-            '<button type="button" class="cfd-mini" data-chat="react" data-id="' + esc(c.id) + '" data-emoji="❤️" aria-label="' + esc(L('Like', 'Gefällt mir', 'Me gusta')) + '">♡</button></div></div></li>';
+            '<div class="cfd-cm"><button type="button" data-cfd="reply" data-id="' + esc(c.id) + '" data-name="' + esc(mine ? tr('you') : c.by) + '">' + esc(tr('reply')) + '</button>' +
+            /* 13 Dec 2026: a comment gets the heart only, never a count (no time either: Emmanuel, "We don't want any timestamp") */
+            (() => { const on = heartsOf(c.id).some(r => r.user_id === me()); return '<button type="button" class="cfd-mini' + (on ? ' on' : '') + '" data-chat="react" data-id="' + esc(c.id) + '" data-emoji="' + HEART + '" aria-pressed="' + on + '" aria-label="' + esc(L('Like', 'Gefällt mir', 'Me gusta')) + '">' + (on ? '♥' : '♡') + '</button>'; })() + '</div></div></li>';
     }
     /* "Save recipe" on a meal post that has one: an app recipe of the same name, or the poster's own ingredients (meal details) */
     function recipeOf(m) {
@@ -210,10 +221,10 @@
     function postHTML(th) {
         const m = th.post, mid = me(), mine = m.uid === mid, cs = th.comments, n = cs.length, open = expanded.has(m.id), shown = open ? cs : cs.slice(-2);
         return '<article class="cfd-post" id="cfd-' + esc(m.id) + '" data-id="' + esc(m.id) + '">' +
-            '<header class="cfd-ph">' + who(m, 'cfd-av', 'p' + m.id) + '<div class="cfd-who"><b>' + esc(mine ? tr('you') : m.by) + '</b><small>' + esc(ago(m.ts, Date.now(), li())) + '</small></div>' +
+            '<header class="cfd-ph">' + who(m, 'cfd-av', 'p' + m.id) + '<div class="cfd-who"><b>' + esc(mine ? tr('you') : m.by) + '</b></div>' +
             (isPet(m.t) ? '<span class="cfd-kind">' + esc(tr('pet')) + '</span>' : '') +
             '<button type="button" class="cfd-more" data-chat="more" data-id="' + esc(m.id) + '" aria-label="' + esc(tr('moreM')) + '">' + IC.more + '</button></header>' +
-            '<div class="cfd-body">' + bodyHTML(m) + recipeBtn(m) + '</div>' + rxBar(m, n) +
+            '<div class="cfd-body">' + bodyHTML(m) + recipeBtn(m) + (/class="cfd-img"/.test(bodyHTML(m)) ? floatHTML(m.id) : '') + '</div>' + rxBar(m, n) +
             (n ? '<ul class="cfd-cs">' + (n > 2 ? '<li><button type="button" class="cfd-all" data-cfd="all" data-id="' + esc(m.id) + '">' + esc(open ? tr('less') : tr('all', { n })) + '</button></li>' : '') + shown.map(commentHTML).join('') + '</ul>' : '') +
             '</article>';
     }
@@ -409,12 +420,10 @@
         if (pop) { pop.remove(); pop = null; }
         if (!open) return;
         pop = D.createElement('div'); pop.className = 'cfd-pop'; pop.setAttribute('role', 'menu');
-        pop.innerHTML = (Date.now() < SANTA_UNTIL ? '<button type="button" role="menuitem" data-cfd="santa"><span aria-hidden="true">🎄</span>' + esc(tr('santa')) + '</button>' : '') +
-            '<button type="button" role="menuitem" data-cfd="me"><span aria-hidden="true">☺</span>' + esc(tr('me')) + '</button>' +
+        pop.innerHTML = '<button type="button" role="menuitem" data-cfd="me"><span aria-hidden="true">☺</span>' + esc(tr('me')) + '</button>' +
             '<button type="button" role="menuitem" data-cfd="settings"><span aria-hidden="true">⚙︎</span>' + esc(tr('settings')) + '</button>';
         feed.appendChild(pop); const f = pop.querySelector('button'); f && f.focus({ preventScroll: true });
     }
-    function santa() { const b = D.querySelector('.rm-tabs .rd-santa'); if (b) { b.click(); return; } try { location.href = 'santa/'; } catch (e) { } }
 
     /* ---------- voice playback ---------- */
     function play(b) {
@@ -440,7 +449,8 @@
             if (pop && !(e.target.closest && e.target.closest('.cfd-pop,[data-cfd="menu"]'))) menu(false);
             if (!b) { if (picker && !(e.target.closest && e.target.closest('.cfd-pick,[data-chat="react"]'))) { picker = ''; paint(true); } else if (picker && e.target.closest && e.target.closest('[data-chat="react"]')) { picker = ''; setTimeout(() => paint(true), 50); } return; }
             const k = b.dataset.cfd;
-            if (k === 'pick') { picker = picker === b.dataset.id ? '' : b.dataset.id; paint(true); }
+            if (k === 'heart') heart(b);
+            else if (k === 'pick') { picker = picker === b.dataset.id ? '' : b.dataset.id; paint(true); }
             else if (k === 'reply') { reply = { id: b.dataset.id, name: b.dataset.name || '' }; paintStrip(); const i = pill(); if (i) i.focus(); }
             else if (k === 'unreply') { reply = null; paintStrip(); }
             else if (k === 'unatt') { att = null; paintStrip(); }
@@ -451,7 +461,6 @@
             else if (k === 'play') play(b);
             else if (k === 'me') { menu(false); profile(true); }
             else if (k === 'menu') menu(!pop);
-            else if (k === 'santa') { menu(false); santa(); }
             else if (k === 'settings') { menu(false); profile(false); try { if (W.LowiCommunityMe && W.LowiCommunityMe.open) W.LowiCommunityMe.open(); } catch (x) { console.error(x); } }
             else if (k === 'pclose') profile(false);
             else if (k === 'edit') { profile(false); setTimeout(() => { try { if (W.LowiR3 && W.LowiR3.editHere) W.LowiR3.editHere(); } catch (x) { console.error(x); } }, 200); }

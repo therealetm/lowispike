@@ -132,5 +132,6 @@ test('profile sheet: level ring, stats, Edit / Share, Make it yours with the exi
   assert.match(src, /LowiR3[\s\S]{0,40}editHere/);
   assert.match(src, /data-r3="share"/);
   assert.match(src, /lowi:aura/, 'the sheet repaints when the colour changes');
-  assert.match(src, /SANTA_UNTIL = Date\.parse\('2027-01-07/, 'the Secret Santa stays reachable from the ⋯ menu until 7 Jan 2027');
+  /* changed 13 Dec 2026 (Emmanuel: "My family already has the link ... It doesn't have to be in the app anymore"): Secret Santa left the ⋯ menu */
+  assert.doesNotMatch(src, /SANTA_UNTIL|data-cfd="santa"|santa\//, 'no Secret Santa entry in the ⋯ menu');
 });

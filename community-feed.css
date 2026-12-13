@@ -201,3 +201,27 @@ html.rd-p1.rd-com #lpPraise{display:none!important}
 /* the tab switch is one view transition (community-feed.js tabSwitch): the feed's own fade-in waits, the content cross-fades */
 html.cfd-vt #cfFeed{animation:none}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.22s}
+
+/* 13 Dec 2026 (Emmanuel: "the only emoji that we need, just heart" / "no black bars ... like the widget room design style"): one heart,
+   the faces of who left one, soft hearts floating up the picture, no numbers; the post is a widget-room glass card (True Black: neutral) */
+html:not([data-tb-keep]) .cfd-post{background:linear-gradient(160deg,rgba(28,96,104,.42),rgba(10,40,52,.5));border:1px solid rgba(94,234,212,.38);border-radius:26px;box-shadow:0 0 22px rgba(45,212,191,.22),0 10px 30px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.16)}
+.cfd-body{position:relative}
+.cfd-heart{display:inline-grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border-radius:50%;cursor:pointer;color:#fff;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.26);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+html:not([data-tb-keep]) .cfd-heart{background:rgba(10,52,58,.5);border-color:rgba(94,234,212,.42);box-shadow:0 0 16px rgba(45,212,191,.22)}
+.cfd-heart svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.cfd-heart.on svg{fill:#ff3b6b;stroke:#ff6b8f}
+.cfd-heart.pop{animation:cfdHeartPop .42s cubic-bezier(.3,1.6,.5,1)}
+@keyframes cfdHeartPop{35%{transform:scale(1.22)}}
+.cfd-likers{display:inline-flex;align-items:center;flex:none}
+.cfd-liker{display:grid;place-items:center;width:28px;height:28px;margin-left:-9px;border-radius:50%;overflow:hidden;border:2px solid rgba(160,245,230,.9);background:rgba(10,30,40,.75);position:relative;z-index:calc(3 - var(--i,0))}
+.cfd-liker:first-child{margin-left:0}
+.cfd-liker>*{width:100%;height:100%}
+.cfd-hfloat{position:absolute;right:12px;bottom:12px;width:64px;height:220px;pointer-events:none;z-index:2}
+.cfd-hfloat i,.cfd-hburst{position:absolute;bottom:0;width:22px;height:22px;opacity:0;pointer-events:none;background:linear-gradient(135deg,#ffb347 0%,#ff3b6b 48%,#a43bff 100%);filter:drop-shadow(0 2px 6px rgba(255,59,107,.35));
+  --cfd-heart:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 20.3s-7.6-4.6-9.2-9.4C1.7 7.4 3.9 4.2 7.3 4.2c2 0 3.6 1.1 4.7 2.8 1.1-1.7 2.7-2.8 4.7-2.8 3.4 0 5.6 3.2 4.5 6.7-1.6 4.8-9.2 9.4-9.2 9.4z'/%3E%3C/svg%3E");
+  -webkit-mask:var(--cfd-heart) center/contain no-repeat;mask:var(--cfd-heart) center/contain no-repeat}
+.cfd-hfloat i{left:calc(var(--x,0) * 9px + 6px);animation:cfdHeartUp var(--d,3.6s) linear var(--w,0s) infinite}
+@keyframes cfdHeartUp{0%{transform:translate(0,0) scale(.55);opacity:0}12%{opacity:.85}45%{transform:translate(7px,-45%) scale(.95)}75%{transform:translate(-5px,-160%) scale(1.05);opacity:.55}100%{transform:translate(3px,-480%) scale(1.15);opacity:0}}
+.cfd-hburst{right:22px;z-index:3;width:30px;height:30px;animation:cfdHeartBurst 1.3s cubic-bezier(.2,.7,.3,1) forwards}
+@keyframes cfdHeartBurst{0%{transform:translate(0,0) scale(.4);opacity:0}15%{transform:translate(0,-14px) scale(1.15);opacity:1}100%{transform:translate(var(--x,0),-190px) scale(.9);opacity:0}}
+@media (prefers-reduced-motion:reduce){.cfd-hfloat i{animation:none;opacity:.8;transform:translateY(calc(var(--k,0) * -26px)) scale(.8)}.cfd-hfloat i:nth-child(n+7){display:none}.cfd-heart.pop,.cfd-hburst{animation:none}}

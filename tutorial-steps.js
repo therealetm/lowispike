@@ -600,7 +600,7 @@
         G('cm-zoom', 'community', 'pinch', ['community-chat.js'], 'pinch or double-tap the galaxy: zoom'),
         G('cm-hold', 'community', 'hold', ['community-chat.js'], 'hold a companion or a name: their person card'),
         G('cm-room', 'community', 'tap', ['community-rooms-ui.js'], 'tap the room chip: rooms'),
-        G('cm-mic', 'community', 'hold', ['community-chat.js'], 'hold the mic: record, let go to send, slide left to cancel'),
+        G('cm-mic', 'community', 'hold', ['community-chat.js'], 'tap the mic: record a voice note, tap the arrow to send (13 Dec 2026); hold it: record, let go to send, slide left to cancel'),
         G('cm-photo', 'community', 'tap', ['community-chat.js'], 'tap the camera: send a photo'),
         G('cm-energy', 'community', 'drag', ['community-energy.js', 'room-table.js'], 'drag the small joystick and let go: send energy; on the Billardtisch (Oct 28) pull back on the table and let go: energy blast'),
         G('aff-card', 'community', 'tap', ['community-rooms-ui.js'], 'Affiliates: tap a card for its script, copy it'),

@@ -38,7 +38,9 @@
     { id: 'tree', ic: '\uD83C\uDF33', t: () => L('Family tree', 'Familienbaum', 'Árbol familiar'), view2: 'tree' },
     /* 7 Dec 2026 (Emmanuel: "Secret Santa, LOWiSPIKE Edition ... in Circle as a Christmas event"): the family Secret Santa (santa/),
        shown in a frame under the bar; the same page opens alone from the WhatsApp link with no sign-in */
-    { id: 'santa', ic: '\uD83C\uDF84', t: () => L('Christmas', 'Weihnachten', 'Navidad'), santa: true }
+    /* 13 Dec 2026 (Emmanuel: "My family already has the link ... It doesn't have to be in the app anymore"): off the bar; the santa/ page
+       keeps its own link and nothing in the app opens it */
+    { id: 'santa', ic: '\uD83C\uDF84', t: () => L('Christmas', 'Weihnachten', 'Navidad'), santa: true, off: true }
   ];
   /* the weekly rotation: the newest entry whose start week has come runs; add a plan here and it takes over on its week by itself */
   const CHALLENGES = [{ from: '2026-W45', id: 'fakeaway' }];
@@ -179,6 +181,7 @@
   D.addEventListener('keydown', e => { if (e.key !== 'Escape' || !santaEl || e.defaultPrevented) return; const m = e.target && e.target.closest ? e.target.closest('[aria-modal="true"]') : null; if (m && m !== santaEl) return; e.preventDefault(); santaBack(); });
   function select(id) {
     const g = GAMES.find(x => x.id === id); if (!g) return;
+    if (g.santa && g.off) { if (cur === 'santa') { cur = 'billard'; sync(); } return; }
     if (g.santa) { if (cur !== 'santa') santaFrom = cur; try { if (rankOn() || treeOn()) W.LowiRoomsUI.setTab(false); if (tab() === 'shelf') go('foryou'); } catch (e) { } cur = 'santa'; sync(); const b = D.getElementById('cspBar'); if (b) { b.dataset.k = ''; ensureBar(); } return; }
     if (g.rank) { try { if (tab() === 'shelf') go('foryou'); W.LowiRoomsUI && W.LowiRoomsUI.showView('rank'); } catch (e) { console.error(e); } cur = 'rank'; sync(); return; }
     if (g.view2) { try { if (tab() === 'shelf') go('foryou'); W.LowiRoomsUI && W.LowiRoomsUI.showView(g.view2); } catch (e) { console.error(e); } cur = id; sync(); return; }

@@ -52,10 +52,14 @@ test('the 16:9 video is the full width of a square frame and of a 3:4 frame; the
   assert.strictEqual(top.y, 0); assert.strictEqual(bot.y + bot.h, 2160);
 });
 
-test('the saved YouTube file uses the full-width crop (outsOf: crop = crops().h, 1920 x 1080 from a wide enough frame)', () => {
-  assert.match(JS, /function outsOf\(tk, cam\) \{\s*var cr = LY\.crops\(cam\.w, cam\.h, \{hy: tk\.hy\}\)/);
-  assert.match(JS, /id: 'youtube', w: full \? 1920 : 1280, h: full \? 1080 : 720, crop: cr\.h/);
-  assert.ok(LY.crops(2160, 2160, {hy: 0.4}).h.w >= 1920, 'a square 2160 frame gives the 1920 x 1080 video by shrinking, never enlarging');
+test('the saved YouTube file holds the whole picture: 1920 x 1080, nothing cut, made the exact way (changed 13 Dec 2026)', () => {
+  /* Emmanuel, 13 Dec 2026: "when I finish the video, it zooms in ... the wider the better, especially for YouTube": no crop any more,
+     the camera's whole picture in the 16:9 frame with the space around it blurred */
+  assert.match(JS, /if \(tk\.fmt\.h\) o\.push\(\{id: 'youtube', w: 1920, h: 1080, bitrate: 12e6\}\)/);
+  assert.match(JS, /if \(tk\.fmt\.v\) o\.push\(\{id: 'tiktok', w: 1080, h: 1920, bitrate: 12e6\}\)/);
+  assert.doesNotMatch(JS, /crop: cr\.h/);
+  assert.match(JS, /SP\._bake\(\{blob: tk\.blob, url: tk\.url, mir: tk\.mir, ms: tk\.ms, text: text, dead: isDead, fit: true, size: \{w: o\.w, h: o\.h\}, bits: o\.bitrate/);
+  assert.ok(LY.crops(2160, 2160, {hy: 0.4}).h.w >= 1920, 'the crop helper still answers (layers use it)');
 });
 
 test('cam.js tries the wide frame while Dual is on, gives it back silently, and never changes size while filming', () => {
@@ -70,8 +74,10 @@ test('cam.js tries the wide frame while Dual is on, gives it back silently, and 
 });
 
 test('the hint names the big window in all three languages; the stage hook hides behind it (the window shows the hook)', () => {
-  assert.match(JS, /wideHint: \['The picture at the top is your YouTube video\. Drag it up or down\.', 'Das Bild oben ist dein YouTube-Video\. Zieh es hoch oder runter\.', 'La imagen de arriba es tu vídeo de YouTube\. Arrástrala arriba o abajo\.'\]/);
+  /* changed 13 Dec 2026: nothing to drag any more, the window holds the whole picture */
+  assert.match(JS, /wideHint: \['The picture at the top is your YouTube video: your whole picture, nothing cut\.', 'Das Bild oben ist dein YouTube-Video: dein ganzes Bild, nichts abgeschnitten\.', 'La imagen de arriba es tu vídeo de YouTube: toda tu imagen, sin cortes\.'\]/);
   assert.doesNotMatch(JS, /The small picture is your YouTube video/);
+  assert.doesNotMatch(JS, /Drag it up or down\./);
   assert.match(JS, /EL\.classList\.toggle\('is-dualwin', !WIDE\.hidden\)/);
   assert.match(CSS, /\.cm\.is-dualwin \.cm-text\{visibility:hidden\}/);
 });
@@ -87,7 +93,8 @@ test('the live 16:9 window is big at the top (full width minus 16 px), with a th
   assert.match(r[1], /border:1\.5px solid rgba\(255,255,255/);
   assert.match(JS, /function fitWide\(\)[\s\S]{0,400}rr\.top - 10 - top/, 'never down onto the rail');
   assert.match(CSS, /\.cm\.is-edit \.cm-wide\{display:none\}/);
-  assert.match(CSS, /\.cm-wide\.cm-wide-s\{position:relative/, 'after a take the small window stays in the sheet');
+  assert.doesNotMatch(CSS, /\.cm-wide\.cm-wide-s\{/, 'changed 13 Dec 2026: no small window in the sheet (nothing to move)');
+  assert.match(JS, /<div class="cm-wide cm-wide-top" id="cmWide" hidden role="img"/, 'a picture, not a slider');
   assert.match(CSS, /prefers-reduced-motion:reduce/);
-  assert.match(HTML, /cam\.css\?v=3/); assert.match(HTML, /cam\.js\?v=5/); assert.match(HTML, /cam-core\.js\?v=2/);
+  assert.match(HTML, /cam\.css\?v=4/); assert.match(HTML, /cam\.js\?v=6/); assert.match(HTML, /cam-core\.js\?v=2/);
 });

@@ -254,6 +254,7 @@ Community → Chat retains the existing pager and opens a compact luminous share
 - PHOTO and B-ROLL end on a review: the picture or the clip, **Retake**, **Save**, **Post**.
 - The owner's page: `studio/owner.html` (= `studio/?owner`) shows the old one-screen Studio below with the owner's private tools (Swipe file, Agent file, accounts, Knowledge with Words from a video and the link saver, About you, Members). Anyone who is not the owner is sent back to the camera. A shared Swipe-file link (`?s=`) also opens the old screen.
 - Off switch: `localStorage['lowi.redesign.studioCam'] = '0'` brings the old screen back for everyone on that phone.
+- **Since 13 Dec 2026** (DECISIONS.md "the Studio camera films the whole picture and just records"; this replaces the 3D, Auto-edited and drag-the-band lines above): the 9:16 frame is whole on the screen (black above and below on a tall phone), the camera's whole picture inside it. No **3D** in the rail (New text, Edit, Dual, Flip). Double tap on the picture flips front / back. On the back camera a round **0.5×** / **1×** chip above the shutter. While filming with Dual the big 16:9 window at the top shows the YouTube video with the whole picture (nothing to drag). After a TALK take the sheet shows **Your video** and the length, the TikTok 9:16 / YouTube 16:9 chips, "Getting it ready… {p} %" then "Ready ✓", **Save**, **Post**, and **Retake** / **Save the original**. The picked PHOTO picture stays after closing (and is behind the text in B-ROLL and TALK while the camera is off).
 
 ## Studio: one screen (10 Dec 2026)
 

@@ -7,9 +7,10 @@ html.st-camone #st,html.st-camone #back{display:none!important}
 .cm{position:fixed;inset:0;z-index:30;background:#000;color:#fff;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 .cm button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent;cursor:pointer}
 .cm button:focus-visible{outline:2px solid var(--st-gold,#e8bf5e);outline-offset:2px}
-/* the 9:16 frame, centred, covering the screen */
-.cm-stage{position:absolute;left:50%;top:50%;width:max(100vw,100dvh * 9 / 16);height:max(100dvh,100vw * 16 / 9);transform:translate(-50%,-50%);container-type:inline-size;background:radial-gradient(120% 80% at 50% 30%,#1d1a12,#000 70%)}
-.cm-v,.cm-clip,.cm-still{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+/* the 9:16 frame, centred, whole on the screen (13 Dec 2026, Emmanuel: "no zooming in": it used to cover the screen and cut the sides
+   off; now what you see is the whole frame that is saved, the camera's whole picture inside it) */
+.cm-stage{position:absolute;left:50%;top:50%;width:min(100vw,100dvh * 9 / 16);height:min(100dvh,100vw * 16 / 9);transform:translate(-50%,-50%);container-type:inline-size;background:radial-gradient(120% 80% at 50% 30%,#1d1a12,#000 70%)}
+.cm-v,.cm-clip,.cm-still{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
 .cm-v.mir,.cm-clip.mir{transform:scaleX(-1)}
 .cm-off{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);width:min(300px,78vw);display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
 .cm-on{display:flex;flex-direction:column;align-items:center;gap:10px;padding:22px 20px;border-radius:26px;border:1px solid rgba(232,191,94,.45);background:rgba(28,28,30,.72);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);width:100%}
@@ -35,28 +36,22 @@ html.st-camone #st,html.st-camone #back{display:none!important}
 @keyframes cm-in{from{opacity:0;transform:translateY(6px)}}
 /* what a layer draws over the camera picture (studio/cam-layers.js) */
 .cm-ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
-/* 12 Dec 2026: the YouTube 16:9 picture is the camera picture's whole width: a band of the upright picture (dashed; cam.js sets
-   where it is), shown for real in the small window, which is dragged up or down */
-.cm-safe{position:absolute;left:0;right:0;top:20%;height:42%;border-top:2px dashed var(--st-gold,#e8bf5e);border-bottom:2px dashed var(--st-gold,#e8bf5e);background:rgba(232,191,94,.05);pointer-events:none;z-index:1}
-.cm-wide{position:absolute;left:calc(env(safe-area-inset-left,0px) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + 176px);z-index:4;width:136px;border-radius:12px;overflow:hidden;border:2px solid var(--st-gold,#e8bf5e);background:#000;box-shadow:0 6px 18px rgba(0,0,0,.5);touch-action:none;cursor:ns-resize}
+/* the YouTube 16:9 window while filming Dual: the camera's whole picture as the YouTube video will hold it */
+.cm-wide{position:absolute;left:calc(env(safe-area-inset-left,0px) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + 176px);z-index:4;width:136px;border-radius:12px;overflow:hidden;border:2px solid var(--st-gold,#e8bf5e);background:#000;box-shadow:0 6px 18px rgba(0,0,0,.5);pointer-events:none}
 .cm-wide canvas{display:block;width:100%;aspect-ratio:16/9}
 .cm-wide span{position:absolute;left:5px;bottom:5px;font-size:10px;font-weight:700;color:#111;background:var(--st-gold,#e8bf5e);border-radius:999px;padding:2px 6px;pointer-events:none}
-.cm-wide::after{content:"\2195";position:absolute;right:5px;top:2px;font-size:13px;font-weight:700;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none}
-.cm-wide.cm-wide-s{position:relative;left:auto;bottom:auto;flex:none;width:142px;margin-left:auto;box-shadow:none}
 /* 13 Dec 2026 (owner, comparing with the iPhone's Dual app): while filming, the 16:9 window is big, across the screen's width (16 px
    each side) at the top below the top buttons, a thin white frame, the YouTube label small. cam.js fitWide() keeps it above the
-   right-side buttons (max-width) and its canvas sharp. The 9:16 picture stays full-screen behind; the dashed band stays on it. */
+   right-side buttons (max-width) and its canvas sharp. The 9:16 picture stays behind. */
 .cm-wide.cm-wide-top{left:calc(env(safe-area-inset-left,0px) + 16px);right:calc(env(safe-area-inset-right,0px) + 16px);top:calc(env(safe-area-inset-top,0px) + 60px);bottom:auto;width:auto;margin:0 auto;border-radius:14px;border:1.5px solid rgba(255,255,255,.92);box-shadow:0 8px 24px rgba(0,0,0,.45)}
 .cm-wide.cm-wide-top span{left:8px;bottom:8px;font-size:9px;font-weight:650;color:#fff;background:rgba(0,0,0,.5);padding:2px 6px;letter-spacing:.02em}
-.cm-wide.cm-wide-top::after{right:8px;top:4px}
-.cm.is-dualwin .cm-text{visibility:hidden}
 .cm-fchips{display:flex;flex-wrap:wrap;gap:8px}
-.cm-fmt.has-wide{flex-wrap:nowrap;justify-content:space-between}
-.cm-fmt.has-wide .cm-fchips{flex-direction:column;align-items:flex-start}
+.cm.is-dualwin .cm-text{visibility:hidden}
 .cm.is-edit .cm-wide{display:none}
-/* her sticker */
-.cm-stk{position:absolute;z-index:2;transform:translate(-50%,-50%);touch-action:none;cursor:grab;filter:drop-shadow(0 6px 14px rgba(0,0,0,.45))}
-.cm-stk img{display:block;width:100%;height:auto;pointer-events:none}
+/* 13 Dec 2026: the lens chip above the shutter (back camera): 0.5× the widest lens, 1× the normal one */
+.cm-zoom{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 150px);transform:translateX(-50%);z-index:5;min-width:44px;height:44px;padding:0 10px;border-radius:999px;border:0;background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);font-size:14px;font-weight:800;font-variant-numeric:tabular-nums}
+.cm-zoom.is-on{color:var(--st-gold,#e8bf5e)!important}
+.cm-zoom:disabled{opacity:.5}
 /* the top bar */
 .cm-top{position:absolute;left:0;right:0;top:0;z-index:7;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 0;pointer-events:none}
 .cm-top>*{pointer-events:auto}
@@ -135,46 +130,20 @@ html.st-camone #st,html.st-camone #back{display:none!important}
 .cm-chip.is-gold,.cm-chip.is-on{background:var(--st-gold,#e8bf5e);color:#111!important;border-color:transparent}
 .cm-ichip{width:36px;padding:0;justify-content:center}
 .cm-ichip.is-on{color:#ff6b81!important;background:rgba(28,28,30,.86)}.cm-ichip.is-on svg{fill:currentColor}
-.cm.is-edit .cm-rail,.cm.is-edit .cm-bottom,.cm.is-edit .cm-pick,.cm.is-edit .cm-stk{display:none}
+.cm.is-edit .cm-rail,.cm.is-edit .cm-bottom,.cm.is-edit .cm-pick,.cm.is-edit .cm-zoom{display:none}
 .cm.is-rec .cm-rail,.cm.is-rec .cm-modes,.cm.is-rec .cm-side{visibility:hidden}
-/* after recording: the auto-edit sheet */
-.cm.is-after .cm-rail,.cm.is-after .cm-bottom,.cm.is-after .cm-pick,.cm.is-review .cm-rail,.cm.is-review .cm-bottom,.cm.is-review .cm-pick,.cm.is-review .cm-text,.cm.is-review .cm-stk,.cm.is-review .cm-safe{display:none}
+/* after recording: the take's sheet (how long, TikTok / YouTube, Save, Post) */
+.cm.is-after .cm-rail,.cm.is-after .cm-bottom,.cm.is-after .cm-pick,.cm.is-review .cm-rail,.cm.is-review .cm-bottom,.cm.is-review .cm-pick,.cm.is-review .cm-text{display:none}
 .cm-after{position:absolute;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);z-index:6;max-height:56dvh;display:flex;flex-direction:column;overflow:hidden;padding:8px 16px 12px;border-radius:26px;background:rgba(18,18,20,.9);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.12);box-sizing:border-box}
-.cm.is-big .cm-after{top:calc(env(safe-area-inset-top,0px) + 60px);max-height:none}
 .cm-agrab{width:36px;height:4px;border-radius:2px;background:rgba(255,255,255,.3);margin:0 auto 8px}
 .cm-ahead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
 .cm-ah{font-size:15px;color:var(--st-gold,#e8bf5e)}
 .cm-adur{font-size:13px;font-weight:650;color:rgba(235,235,245,.7);font-variant-numeric:tabular-nums}
-.cm-ast{margin:6px 0;font-size:15px;color:rgba(235,235,245,.8)}
-/* the sheet never scrolls as a whole: the words do, so Save and Post are always in view */
-.cm-after>*{flex:none}
-.cm-after>.cm-words{flex:1 1 auto;min-height:54px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-.cm-words{margin:4px 0 6px;font-size:16px;line-height:1.7;-webkit-user-select:none;user-select:none}
-/* "Cut out:" pauses, ums and repeats are three switches; the dot is the colour the transcript marks them with */
-.cm-kinds{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 8px}
-.cm-kq{font-size:13px;font-weight:650;color:rgba(235,235,245,.7);margin-right:2px}
-.cm-kind{height:32px;padding:0 11px;font-size:13px;gap:5px}
-.cm-kind b{font-weight:800}
-.cm-kind::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:#ffb84d}
-.cm-k-repeats::before{background:#8fa8ff}
-.cm-k-pauses::before{width:7px;height:9px;border-radius:0;background:none;border-left:2.5px solid currentColor;border-right:2.5px solid currentColor;box-sizing:border-box}
-.cm-clean{margin:0 0 8px;font-size:13px;color:rgba(235,235,245,.7)}
-.cm-pz{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 7px;margin:0 1px;border-radius:999px;border:1px dashed rgba(255,255,255,.4);background:none;font-size:12px;font-weight:650;color:rgba(235,235,245,.82)!important;vertical-align:middle;font-variant-numeric:tabular-nums}
-.cm-pz::before{content:"";flex:none;width:7px;height:9px;border-left:2.5px solid currentColor;border-right:2.5px solid currentColor;box-sizing:border-box}
-.cm-pz.is-cut{color:#ff6b6b!important;border-color:rgba(255,107,107,.65);background:rgba(255,80,80,.12);text-decoration:line-through}
-.cm-w.is-fillers{text-decoration:underline dotted #ffb84d;text-decoration-thickness:2px;text-underline-offset:4px}
-.cm-w.is-repeats{text-decoration:underline dotted #8fa8ff;text-decoration-thickness:2px;text-underline-offset:4px}
 .cm-ajob{margin:0 0 8px;font-size:13px;font-weight:650;color:var(--st-gold,#e8bf5e);font-variant-numeric:tabular-nums}
 .cm-bar{display:block;height:4px;margin-top:5px;border-radius:2px;background:rgba(255,255,255,.14);overflow:hidden}
 .cm-bar b{display:block;height:100%;width:0;border-radius:2px;background:var(--st-gold,#e8bf5e);transition:width .2s linear}
 .cm-links{display:flex;justify-content:center;gap:18px;margin-top:8px}
 .cm-links .cm-link{margin:0}
-.cm.is-big .cm-words{font-size:19px}
-.cm-w{border:0;background:none;padding:2px 1px;border-radius:5px;color:#fff!important;font-size:inherit}
-.cm-w.is-cut{color:#ff6b6b!important;text-decoration:line-through;text-decoration-thickness:2px;background:rgba(255,80,80,.12)}
-.cm-shim i{display:inline-block;height:12px;border-radius:6px;background:rgba(255,255,255,.12);margin:4px 6px 4px 0;width:28%;animation:cm-pulse 1.2s infinite}
-.cm-ahelp{margin:0 0 8px;font-size:12px;color:rgba(235,235,245,.6)}
-.cm-wave{display:block;width:100%;height:38px;margin:4px 0 10px}
 .cm-fmt{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
 .cm-acts{display:flex;gap:8px}
 .cm-btn{flex:1;min-width:0;height:46px;display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.1);font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 10px}
@@ -192,11 +161,9 @@ html.st-camone #st,html.st-camone #back{display:none!important}
   .cm-shutter{width:66px;height:66px}.cm-side{width:42px;height:42px}.cm-row{gap:34px}.cm-bottom{gap:8px}
   .cm-pick{bottom:calc(env(safe-area-inset-bottom,0px) + 140px)}
   .cm-after{max-height:72dvh}
-  .cm-wave,.cm-ahelp{display:none}
+  .cm-zoom{bottom:calc(env(safe-area-inset-bottom,0px) + 124px);height:40px;min-width:40px}
   .cm-wide{bottom:calc(env(safe-area-inset-bottom,0px) + 140px);width:112px}
   .cm-wide.cm-wide-top{top:calc(env(safe-area-inset-top,0px) + 56px);bottom:auto;width:auto}
-  .cm-wide.cm-wide-s{width:118px}
-  .cm-kinds{gap:5px;margin-bottom:6px}.cm-kind{height:28px;padding:0 9px;font-size:12px}
   .cm-fmt{margin-bottom:8px}.cm-fmt .cm-chip{height:32px;font-size:13px}
   .cm-links{margin-top:6px}
 }

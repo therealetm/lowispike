@@ -352,3 +352,24 @@ Slice 1 (Studio > Profile > Camera, her on your shoulder, record and save), slic
 
 - **Status:** TODO (the handoff leaves 3D/AR open). Today the 3D button puts the user's companion on the picture as a 2D sticker (drag, pinch) and draws it into the picture and the videos (`studio/cam.js`).
 - **Scope when decided:** the companion's live 3D body (`companion-cam.js` already has one with the pose model) placed in the scene and recorded into the 9:16 and 16:9 videos; still only the user's own companion, never a second one; nothing heavy before the tap.
+
+## LS-CAM-MAKER — the camera's own video maker (12 Dec 2026)
+
+- **Status:** in work on branch `cam-maker` (`studio/cam-maker.js`, not merged). Until then the videos are made as DECISIONS.md "12 Dec 2026: the Studio camera films its own picture" says.
+- **Scope:** `StudioCamMaker.make()` decodes every frame of the take and encodes the 9:16 and 16:9 videos at full size as MP4, makes the voice loud and clear, and lets the take's recorder use a higher bitrate. Add its script tag after `cam-layers.js`, before `cam.js`; keep the old makers as the fallback when a phone cannot decode or encode.
+- **Done when:** a 3 minute take saves on a real iPhone without running out of memory, both videos play in the Photos app and upload to TikTok and YouTube, and the sound is as loud as a normal phone video.
+
+## LS-CAM-LAYERS — the living companion and the holograms in the camera (12 Dec 2026)
+
+- **Status:** in work on branches `cam-pet` and `cam-holo` (built on `studio/cam-layers.js`, not merged).
+- **Scope (owner):** the user's own companion in the picture, doing something about every two seconds; holograms that appear with a finger snap; the companion OR the holograms, one at a time (the 3D button becomes a chooser). Never a second companion. Both are drawn into each video at that video's own size.
+
+## LS-CAM-BACKGROUNDS — each camera mode keeps its own background (12 Dec 2026)
+
+- **Status:** TODO (owner, 12 Dec 2026).
+- **Scope:** PHOTO, B-ROLL and TALK each keep their own picked background; several can be picked and wait in a small tray in a corner; the pick is still there after the camera is closed and opened again. Also: opening the microphone for TALK must not drop a picked B-roll.
+
+## LS-CAM-IPHONE — the camera checked on the owner's iPhone (12 Dec 2026)
+
+- **Status:** open. Everything in the 12 Dec camera release was checked in Chromium only.
+- **Check on the phone:** a TALK take has a voice and plays back with sound; the picture is sharp (badge HD or HD+); Dual's window shows the wide picture and the saved YouTube video matches it; a 3 minute take saves; Save to phone and Post open the share sheet.

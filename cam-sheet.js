@@ -58,15 +58,27 @@
             else if (k === 'm') { setMode(+b.dataset.i); if (mode === 0) pick(); }   /* UPLOAD: the picker opens inside the tap */
             else if (k === 'go') shoot();
             else if (k === 'again') back();
+            else if (k === 'edit') editName();
+            else if (k === 'fix') { const i = el.querySelector('.csh-in'); fixName(i ? i.value : ''); }
+            else if (k === 'nofix') noEdit();
+            else if (k === 'redo') redo();
             else if (k === 'log') logIt(b);
             else if (k === 'share') shareIt();
             else if (k === 'old') { show(false); oldScanner(); }
         });
         el.querySelector('.csh-file').addEventListener('change', ev => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (f) fromFile(f); });
+        /* the name field: Enter updates, Escape only leaves the field (not the sheet), the typed words survive a repaint */
+        el.addEventListener('input', e => { if (cur && e.target && e.target.classList && e.target.classList.contains('csh-in')) cur.draft = e.target.value; });
+        el.addEventListener('keydown', e => {
+            if (!e.target || !e.target.classList || !e.target.classList.contains('csh-in')) return;
+            if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); fixName(e.target.value); }
+            else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); noEdit(); }
+        });
         let sx = 0, sy = 0;
         el.addEventListener('touchstart', e => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; }, { passive: true });
         el.addEventListener('touchend', e => {
             const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+            if (cur && cur.edit) return;   /* typing the name: a swipe never closes the sheet */
             if (el.classList.contains('csh-done') || busy) { if (dy > 90 && Math.abs(dy) > Math.abs(dx) * 1.4) show(false); return; }
             if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) setMode(mode + (dx < 0 ? 1 : -1));
             else if (dy > 90 && Math.abs(dy) > Math.abs(dx) * 1.4) show(false);
@@ -107,7 +119,7 @@
         if (v) {
             try { const P = D.getElementById('rdPanel'); if (P && P.classList.contains('on')) { const c = P.querySelector('[data-rp="x"],.rd-px'); if (c) c.click(); } } catch (e) { }
             el.style.display = ''; back(); el.classList.add('on'); H.classList.add('rd-camon', 'csh-on'); camOn();
-        } else { el.classList.remove('on', 'csh-done', 'csh-busy'); H.classList.remove('rd-camon', 'csh-on'); camOff(); cur = null; busy = false; }
+        } else { el.classList.remove('on', 'csh-done', 'csh-busy'); H.classList.remove('rd-camon', 'csh-on'); camOff(); cur = null; busy = false; kb(); }
     }
     function back() { cur = null; busy = false; if (!el) return; el.classList.remove('csh-done', 'csh-busy'); el.querySelector('.csh-res').innerHTML = ''; setMode(mode); if (el.classList.contains('on')) camOn(); }
     /* still inside the tap, so iOS opens the photo picker */
@@ -153,11 +165,11 @@
         waitCard(url, aiT('look') || L('Looking at your food…', 'Ich schaue mir dein Essen an…', 'Mirando tu comida…'));
         try { W.dispatchEvent(new CustomEvent('lowi:cam-sheet', { detail: { state: 'busy' } })); } catch (e) { }
         const l = lc();
-        let res = null;
+        let res = null, u = url;
         try {
             const MS = W.LowiMealSnap, q = MS && MS.left ? MS.left() : null;
             if (q && q.left === 0) { fail('limit'); return; }
-            const u = A.prep ? await A.prep(url, file) : url;
+            u = A.prep ? await A.prep(url, file) : url;
             try { res = await A.analyse(u, { lang: l, askConsent: true, reuse: true }); }
             catch (e) { if (e && ['busy', 'net', 'slow'].includes(e.code)) { await new Promise(ok => setTimeout(ok, 800)); res = await A.analyse(u, { lang: l, askConsent: true, reuse: true }); } else throw e; }
         } catch (e) { if (el && el.classList.contains('on')) fail(e && e.code); return; }
@@ -167,20 +179,110 @@
             card('<div class="csh-card"><p class="csh-msg">' + esc(aiT('none') || L('I don’t see food in this photo.', 'Ich sehe kein Essen auf dem Foto.', 'No veo comida en esta foto.')) + '</p><div class="csh-acts"><button type="button" class="csh-b pri" data-csh="again">' + esc(L('Retake', 'Neues Foto', 'Repetir')) + '</button></div></div>');
             return;
         }
-        const MR = W.LowiMealResult, dishes = res.dishes.slice();
-        const name = (A.title ? A.title(dishes, l) : '') || String(dishes[0].name || '');
+        cur = { url, file, ai: u, res, plate: res.dishes.slice(), fix: '', edit: false, draft: '', busy: '', msg: '', bad: false };
+        apply(cur, res, (A.title ? A.title(res.dishes, l) : '') || String(res.dishes[0].name || ''), l);
+        paint(); verdictOut();
+    }
+    /* the card's verdict from its foods: spike estimate and the LOWiSPIKE policy, the stricter wins (meal-result.js). A photo read's
+       own verdict block can only make it stricter; a corrected meal has none, so the app's own rules alone decide. */
+    function score(c, l) {
+        const MR = W.LowiMealResult, dishes = c.dishes;
         let v = null, h = null;
-        try { v = MR && MR.verdict ? MR.verdict(dishes, [], res.verdictBlock, l) : null; h = v && MR.headline ? MR.headline(v, l) : null; } catch (e) { console.warn(e); }
+        try { v = MR && MR.verdict ? MR.verdict(dishes, [], c.res.verdictBlock, l) : null; h = v && MR.headline ? MR.headline(v, l) : null; } catch (e) { console.warn(e); }
         const cls = h && h.cls || 'mid';
-        cur = { url, file, res, dishes, name, v, lvl: cls === 'low' ? 'low' : cls === 'high' ? 'high' : 'medium' };
-        try { const MS = W.LowiMealSnap; if (MS && MS.remember) MS.remember(url, { dishes: res.dishes, name }); } catch (e) { }
-        const line = h && h.why ? h.why : (aiT(res.confidence === 'low' ? 'low' : 'est') || '');
-        card('<div class="csh-card csh-result"><img class="csh-thumb" alt="" src="' + esc(url) + '"><div class="csh-info">' +
-            (h ? '<span class="csh-pill v-' + esc(cls) + '">' + esc(h.ans) + '</span>' : '') +
-            '<b class="csh-name">' + esc(name) + '</b><p class="csh-line">' + esc(line) + '</p></div>' +
-            '<div class="csh-acts"><button type="button" class="csh-b pri" data-csh="log">' + esc(L('Log it', 'Eintragen', 'Anotar')) + '</button><button type="button" class="csh-b" data-csh="share">' + esc(L('Share', 'Teilen', 'Compartir')) + '</button><button type="button" class="csh-b csh-again" data-csh="again" aria-label="' + esc(L('Retake', 'Neues Foto', 'Repetir')) + '">↺</button></div></div>');
-        const rv = cls === 'low' ? 'ok' : cls === 'high' ? 'spike' : 'better';
-        try { W.dispatchEvent(new CustomEvent('lowi:scan-verdict', { detail: { verdict: rv, src: 'cam-sheet' } })); } catch (e) { }
+        Object.assign(c, { v, h, cls, lvl: cls === 'low' ? 'low' : cls === 'high' ? 'high' : 'medium', line: h && h.why ? h.why : (aiT(c.res.confidence === 'low' ? 'low' : 'est') || '') });
+    }
+    /* a read (the photo's, or the corrected words') becomes the card: same card, same photo, same meal id (one log, one XP) */
+    function apply(c, res, name, l) {
+        c.res = res; c.dishes = res.dishes.slice(); c.name = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 100);
+        score(c, l);
+        try { const MS = W.LowiMealSnap; if (MS && MS.remember) MS.remember(c.url, { dishes: c.dishes, name: c.name }); } catch (e) { }   /* Share uses this read */
+    }
+    function verdictOut() { const c = cur; if (!c) return; const rv = c.cls === 'low' ? 'ok' : c.cls === 'high' ? 'spike' : 'better'; try { W.dispatchEvent(new CustomEvent('lowi:scan-verdict', { detail: { verdict: rv, src: 'cam-sheet' } })); } catch (e) { } }
+    const PEN = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    /* 14 Dec 2026 (Emmanuel: "sometimes it's wrong. But now I have no option to edit it ... to the point where it will reanalyze it
+       accordingly or rescore it. Because even the rescoring process never really works, not in the chat nor in the main camera"):
+       the dish name on the card is a button with a pencil. Tap it and it turns into a text field in the same place ("What is it
+       really?", Update / Cancel). Update scores the meal again from those words (LowiFoodAI.rescore: lowi-ai mealfix with the photo's
+       foods and portions, else the food-photo name read; never a photo check): the badge, the carbs line and the name change, the
+       photo and the meal id stay, so Log it logs the corrected meal once. ↻ checks again what the card shows: the corrected words, or
+       the same photo read fresh (never the read remembered from before). It used to be Retake, and the same photo picked again came
+       back unchanged from that memory. The chat bar's camera opens this same sheet. */
+    function paint() {
+        const c = cur; if (!c || !el) return;
+        const busyNow = !!c.busy, dis = busyNow ? ' disabled' : '';
+        const pill = busyNow ? '<span class="csh-pill csh-pill-wait" role="status"><i class="lw-spin" aria-hidden="true"></i> ' + esc(c.busy === 'redo' && !c.fix ? L('Looking again…', 'Ich schaue nochmal…', 'Miro otra vez…') : L('Checking…', 'Ich prüfe…', 'Reviso…')) + '</span>'
+            : c.h ? '<span class="csh-pill v-' + esc(c.cls) + '">' + esc(c.h.ans) + '</span>' : '';
+        const name = c.edit
+            ? '<span class="csh-edit"><label class="csh-q" for="cshIn">' + esc(L('What is it really?', 'Was ist es wirklich?', '¿Qué es en realidad?')) + '</label><span class="csh-inrow"><input id="cshIn" class="csh-in" type="text" maxlength="100" enterkeyhint="done" autocomplete="off" autocapitalize="sentences" spellcheck="false" value="' + esc(c.draft) + '"></span></span>'   /* the app's dictation mic sits inside its right edge (mic-dictate.js) */
+            : busyNow && c.busy === 'fix' ? '<b class="csh-nm csh-nm0">' + esc(c.draft || c.name) + '</b>'
+            : '<button type="button" class="csh-name" data-csh="edit" aria-label="' + esc(L('Change the name', 'Namen ändern', 'Cambiar el nombre') + ': ' + c.name) + '"' + dis + '><b class="csh-nm">' + esc(c.name) + '</b><span class="csh-pen" aria-hidden="true">' + PEN + '</span></button>';
+        const line = c.edit || busyNow ? '' : '<p class="csh-line">' + esc(c.line) + '</p>';
+        const note = c.msg ? '<p class="csh-note' + (c.bad ? ' bad' : '') + '" role="status">' + esc(c.msg) + '</p>' : '';
+        const acts = c.edit
+            ? '<button type="button" class="csh-b pri" data-csh="fix">' + esc(L('Update', 'Übernehmen', 'Actualizar')) + '</button><button type="button" class="csh-b" data-csh="nofix">' + esc(L('Cancel', 'Abbrechen', 'Cancelar')) + '</button>'
+            : '<button type="button" class="csh-b pri" data-csh="log"' + dis + '>' + esc(L('Log it', 'Eintragen', 'Anotar')) + '</button><button type="button" class="csh-b" data-csh="share"' + dis + '>' + esc(L('Share', 'Teilen', 'Compartir')) + '</button><button type="button" class="csh-b csh-again" data-csh="redo" aria-label="' + esc(L('Check again', 'Nochmal prüfen', 'Revisar otra vez')) + '"' + dis + '>↺</button>';
+        card('<div class="csh-card csh-result' + (c.edit ? ' csh-editing' : '') + '"><img class="csh-thumb" alt="" src="' + esc(c.url) + '"><div class="csh-info">' + pill + name + line + note + '</div><div class="csh-acts">' + acts + '</div></div>');
+        /* first open: the whole name selected, so typing or the mic replaces it; after a failed try the caret waits at the end */
+        if (c.edit) { const i = el.querySelector('.csh-in'); if (i) { try { i.focus(); const n = i.value.length; i.setSelectionRange(c.pick ? 0 : n, n); } catch (e) { } } c.pick = false; }
+        kb();
+    }
+    function editName() { const c = cur; if (!c || c.busy) return; c.edit = true; c.pick = true; c.draft = c.fix || c.name; c.msg = ''; c.bad = false; paint(); }   /* focus inside the tap: the iPhone keyboard opens */
+    function noEdit() { const c = cur; if (!c) return; c.edit = false; c.msg = ''; c.bad = false; paint(); }
+    function whyNot(code, photo) {
+        if (code === 'limit') return photo ? (aiT('limit') || L('No photo checks left today.', 'Heute keine Foto-Checks mehr.', 'Hoy no quedan revisiones.')) : L('That was a lot of checks today. Try again tomorrow.', 'Heute waren es viele Prüfungen. Morgen wieder.', 'Muchas revisiones hoy. Vuelve mañana.');
+        if (code === 'sign_in') return L('Sign in to check it again.', 'Melde dich an, um es nochmal zu prüfen.', 'Inicia sesión para revisarlo otra vez.');
+        if (code === 'consent') return aiT('consent') || L('The AI check is off.', 'Die KI-Prüfung ist aus.', 'La revisión con IA está apagada.');
+        if (code === 'net' || code === 'slow') return L('No connection right now. Try again in a moment.', 'Gerade keine Verbindung. Versuch es gleich nochmal.', 'Sin conexión ahora. Inténtalo en un momento.');
+        return L('That didn’t work. Try again.', 'Hat nicht geklappt. Versuch es nochmal.', 'No funcionó. Inténtalo de nuevo.');
+    }
+    const isOn = () => !!(el && el.classList.contains('on'));
+    async function fixName(text) {
+        const c = cur; if (!c || c.busy) return;
+        text = String(text == null ? '' : text).replace(/\s+/g, ' ').trim().slice(0, 100);
+        if (text.length < 2) { const i = el && el.querySelector('.csh-in'); if (i) try { i.focus(); } catch (e) { } return; }
+        if (c.edit && text === c.name && !c.fix) { noEdit(); return; }   /* nothing changed */
+        const A = W.LowiFoodAI;
+        if (!A || !A.rescore) { c.msg = whyNot('failed'); c.bad = true; paint(); return; }
+        c.edit = false; c.draft = text; c.busy = 'fix'; c.msg = ''; paint();
+        const l = lc(); let res = null, err = null;
+        try { res = await A.rescore(text, c.plate, { lang: l }); } catch (e) { err = e; }
+        if (cur !== c || !isOn()) return;
+        c.busy = '';
+        if (err || !res || !res.isFood || !res.dishes || !res.dishes.length) {
+            c.edit = true; c.bad = true;
+            c.msg = !err && res && !res.isFood ? L('That doesn’t sound like food. Try other words.', 'Das klingt nicht nach Essen. Versuch andere Worte.', 'Eso no suena a comida. Prueba otras palabras.') : whyNot(err && err.code);
+            paint(); return;
+        }
+        c.fix = text; apply(c, res, text, l);
+        c.msg = L('Updated from your words.', 'Nach deinen Worten neu berechnet.', 'Actualizado con tus palabras.'); c.bad = false;
+        paint(); verdictOut();
+    }
+    async function redo() {
+        const c = cur; if (!c || c.busy || c.edit) return;
+        if (c.fix) return fixName(c.fix);   /* the corrected words, scored again (no photo check) */
+        const A = W.LowiFoodAI; if (!A || !A.analyse) return;
+        const MS = W.LowiMealSnap, q = MS && MS.left ? MS.left() : null;
+        if (q && q.left === 0) { c.msg = whyNot('limit', true); c.bad = true; paint(); return; }
+        c.busy = 'redo'; c.msg = ''; paint();
+        const l = lc(), go = () => A.analyse(c.ai || c.url, { lang: l, askConsent: true });   /* no reuse: a fresh read, not the remembered one */
+        let res = null, err = null;
+        try { try { res = await go(); } catch (e) { if (e && ['busy', 'net', 'slow'].includes(e.code)) { await new Promise(ok => setTimeout(ok, 800)); res = await go(); } else throw e; } }
+        catch (e) { err = e; }
+        if (cur !== c || !isOn()) return;
+        c.busy = '';
+        if (err || !res) { c.msg = whyNot(err && err.code, true); c.bad = true; paint(); return; }
+        if (!res.isFood || !res.dishes || !res.dishes.length) { c.msg = aiT('none') || L('I don’t see food in this photo.', 'Ich sehe kein Essen auf dem Foto.', 'No veo comida en esta foto.'); c.bad = true; paint(); return; }   /* the card stays */
+        c.plate = res.dishes.slice(); apply(c, res, (A.title ? A.title(res.dishes, l) : '') || String(res.dishes[0].name || ''), l);
+        c.msg = L('Checked again.', 'Nochmal geprüft.', 'Revisado otra vez.'); c.bad = false;
+        paint(); verdictOut();
+    }
+    /* the card rides on the iPhone keyboard while the name is being typed (iOS keeps fixed things under it) */
+    function kb() {
+        if (!el) return;
+        const vv = W.visualViewport; let k = 0;
+        if (vv && cur && cur.edit && isOn()) k = Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop));
+        el.style.setProperty('--csh-kb', k + 'px');
     }
     function mealOf() { const MS = W.LowiMealSnap; return MS && MS.meal ? MS.meal({ dishes: cur.dishes, name: cur.name }) : null; }
     async function logIt(b) {
@@ -230,7 +332,8 @@
         }, true);
         D.addEventListener('keydown', e => { if (e.key === 'Escape' && el && el.classList.contains('on')) show(false); });
         D.addEventListener('visibilitychange', () => { if (D.hidden) camOff(); else if (el && el.classList.contains('on') && !el.classList.contains('csh-done')) camOn(); });
+        if (W.visualViewport) { W.visualViewport.addEventListener('resize', kb); W.visualViewport.addEventListener('scroll', kb); }
     }
-    W.LowiCamSheet = { open: () => show(true), close: () => show(false), isOpen: () => !!(el && el.classList.contains('on')), on: ON, _run: run };
+    W.LowiCamSheet = { open: () => show(true), close: () => show(false), isOpen: () => !!(el && el.classList.contains('on')), on: ON, _run: run, _cur: () => cur };
     if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', init); else init();
 })();

@@ -48,8 +48,6 @@ html.rd-p2.rd-typing #rdPanel{max-height:30vh}
 .rd-pgrip{position:absolute;left:50%;top:7px;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:rgba(255,255,255,.3)}
 .rd-pb{flex:none;width:32px;height:32px;border-radius:16px;border:0;padding:0;display:grid;place-items:center;color:#fff;background:rgba(255,255,255,.08);cursor:pointer}
 .rd-pb svg{width:17px;height:17px}
-.rd-spk[aria-pressed="false"] .rd-w{opacity:.25}
-.rd-spk[aria-pressed="true"]{background:rgba(63,214,232,.28);color:#8fe7ff}
 .rd-pl{position:relative;flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:4px 12px 10px;display:flex;flex-direction:column;gap:8px}
 .rd-hi{margin:4px 0;color:rgba(255,255,255,.72);font-size:14px;line-height:1.4;text-align:center}
 .rd-more{align-self:center;min-height:30px;padding:0 12px;border-radius:15px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:rgba(255,255,255,.75);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
@@ -86,7 +84,11 @@ html:not(.rd-hist) #rdPanel .rd-o{display:none}
 .rd-ac{width:34px;height:34px;border:0;border-radius:17px;padding:0;display:grid;place-items:center;background:transparent;color:rgba(255,255,255,.7);cursor:pointer}
 .rd-ac svg{width:17px;height:17px}
 .rd-ac.on{color:#8fe7ff;background:rgba(143,231,255,.14)}
-.rd-ac[data-rc="say"]{background:rgba(255,255,255,.08)}
+/* 14 Dec 2026: the one speaker (reads this answer; while it reads it is the stop button), a full 44 px target */
+.rd-ac[data-rc="say"]{width:44px;height:44px;border-radius:22px;background:rgba(255,255,255,.08)}
+.rd-ac[data-rc="say"] svg{width:20px;height:20px}
+.rd-ac[data-rc="say"].on{background:rgba(63,214,232,.28);color:#8fe7ff}
+.rd-ac[data-rc="say"]:not(.on) .rd-w{opacity:.85}
 .rd-acts .rd-sp{flex:1}
 @media (prefers-reduced-motion:reduce){#rdPanel,#rdPanel.rd-press,.rd-live i,.rd-think,#rdDock .rd-dot,#rdListen i,html.rd-p2.rd-typing #rdDock,html.rd-p2.rd-typing #rdDock .rd-f .rd-in{animation:none!important;transition:none!important}#rdListen i:first-child{opacity:.5}}
 

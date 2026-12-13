@@ -9,8 +9,8 @@
      up to about 65% of the height, then it scrolls (swipe up for older messages). One continuous conversation, no chat list, kept on
      this phone (lowi.rd.chat.v1). Same AI and limits as the Misty chat (LowiAsk.call, supabase/functions/lowi-ai). A sent dictation
      shows as a voice pill (waveform, duration) with the transcript under it. A long answer pushes Misty up with "!", then she presses
-     the panel back down after 3 s plus 1 s per 4 words (paused while you touch or scroll it); with the speaker on (app-voice.js) she
-     waits for the end of the audio. While she thinks: her own "?" mark and a breathing glass orb, no spinner. Answers that used For
+     the panel back down after 3 s plus 1 s per 4 words (paused while you touch or scroll it); while an answer is read aloud (its speaker,
+     14 Dec 2026) she waits for the end of the voice. While she thinks: her own "?" mark and a breathing glass orb, no spinner. Answers that used For
      You or the community get a source card (thumbnail, "From the For You page · name"). Short rotating food greetings at Home and
      playful lines after an action (jelly-talk.js tell). Gestures: two-finger tap during the ride takes Misty home (stream-ride.js exit).
      The full chat (lowi-ask.js) is untouched and still opens from Deep analyze links and Misty's other entrances.
@@ -75,14 +75,14 @@
          (rings around her).
        Answer (html.rd-chat, Mockup 4): the panel above the bar shows the last exchange: the voice pill + transcript (or the typed
          question), the answer, a source card when lowi-ai used For You or the community, and actions (good, not good, again, copy,
-         speaker). A long answer pushes Misty up ("!"); after 3 s + 1 s per 4 words (paused while touching or scrolling; with the
-         speaker, after the audio ends) she presses it back down. While she thinks: her own "?" and a calm line, no spinner. Swipe up
+         speaker). A long answer pushes Misty up ("!"); after 3 s + 1 s per 4 words (paused while touching or scrolling; while it is
+         read aloud, after the voice ends) she presses it back down. While she thinks: her own "?" and a calm line, no spinner. Swipe up
          on the panel (or tap "Earlier") = older messages, one continuous conversation. */
-    const CK = 'lowi.rd.chat.v1', SPK = 'lowi.rd.spk', MAXM = 80;
+    const CK = 'lowi.rd.chat.v1', MAXM = 80;
     let msgs = []; try { const o = JSON.parse(ls.get(CK) || 'null'); if (o && Array.isArray(o.m)) msgs = o.m.filter(m => m && (m.r === 'u' || m.r === 'a') && typeof m.t === 'string' && !m.tx).slice(-MAXM); } catch (e) { }
     const keep = () => { let m = msgs.slice(-MAXM); for (let i = 0; i < 4; i++) { try { localStorage.setItem(CK, JSON.stringify({ m })); return; } catch (e) { m = m.slice(Math.ceil(m.length / 2)); } } };
     let panel = null, list = null, busy = false, open = false, upTimer = 0, upLeft = 0, upHold = false, holdT = 0, rec = null, hist = false, thinkT = 0;
-    const spkOn = () => ls.get(SPK) === '1';
+    let sayI = -1, sayH = null;   /* the answer being read aloud (its index) and its voice handle */
     function name() { try { const n = W.LowiDefaultName ? W.LowiDefaultName() : ''; const B = W.LowiBirthCompanion, c = B && B.has && B.has() ? B.get() : null; return String((c && c.name) || n || 'Misty').slice(0, 24); } catch (e) { return 'Misty'; } }
     function sign() { try { const B = W.LowiBirthCompanion, c = B && B.has && B.has() ? B.get() : null; return String((c && (c.sign || c.zodiac)) || '').slice(0, 20); } catch (e) { return ''; } }
     function wave(n, seed) { let s = seed || 7, h = ''; for (let i = 0; i < n; i++) { s = (s * 9301 + 49297) % 233280; h += '<i style="height:' + (25 + Math.round(s / 233280 * 75)) + '%"></i>'; } return h; }
@@ -109,7 +109,7 @@
         const m = msgs[i], b = (k, ic, lab, on) => '<button type="button" class="rd-ac' + (on ? ' on' : '') + '" data-rc="' + k + '" data-i="' + i + '" aria-label="' + esc(lab) + '"' + (on != null ? ' aria-pressed="' + !!on + '"' : '') + '>' + ic + '</button>';
         return '<div class="rd-acts">' + b('good', AI.good, L('Good answer', 'Gute Antwort', 'Buena respuesta'), m.f === 1) + b('bad', AI.bad, L('Not helpful', 'Nicht hilfreich', 'No ayuda'), m.f === -1) +
             (m.err ? '' : b('again', AI.again, L('Answer again', 'Nochmal antworten', 'Responder otra vez')) + b('copy', AI.copy, L('Copy', 'Kopieren', 'Copiar'))) +
-            '<i class="rd-sp"></i>' + b('say', IC.spk, L('Read aloud', 'Vorlesen', 'Leer en voz alta')) + '</div>';
+            '<i class="rd-sp"></i>' + b('say', IC.spk, sayI === i ? L('Stop reading', 'Vorlesen stoppen', 'Parar la lectura') : L('Read aloud', 'Vorlesen', 'Leer en voz alta'), sayI === i) + '</div>';
     }
     function paint(stick) {
         if (!list) return;
@@ -130,19 +130,18 @@
     function build() {
         const d = dock(); if (panel || !d) return !!panel;
         panel = D.createElement('section'); panel.id = 'rdPanel'; panel.setAttribute('aria-label', wnm('Misty'));
-        panel.innerHTML = '<div class="rd-ph"><button type="button" class="rd-pb" data-rc="down" data-no-bx>' + IC.down + '</button><span class="rd-pgrip" aria-hidden="true"></span><button type="button" class="rd-pb rd-spk" data-rc="spk">' + IC.spk + '</button></div><div class="rd-pl" aria-live="polite"></div>';
+        panel.innerHTML = '<div class="rd-ph"><button type="button" class="rd-pb" data-rc="down" data-no-bx>' + IC.down + '</button><span class="rd-pgrip" aria-hidden="true"></span></div><div class="rd-pl" aria-live="polite"></div>';
         d.insertBefore(panel, d.firstChild);
         list = panel.querySelector('.rd-pl');
         relabel();
         panel.addEventListener('click', e => {
             const b = e.target.closest('[data-rc]'); if (!b) return; const k = b.dataset.rc, i = +b.dataset.i, m = msgs[i];
             if (k === 'down') show(false);
-            else if (k === 'spk') { ls.set(SPK, spkOn() ? '0' : '1'); relabel(); if (!spkOn()) try { W.LowiVoice && W.LowiVoice.cancel(); } catch (x) { } else try { W.LowiVoice && W.LowiVoice.unlock && W.LowiVoice.unlock(); } catch (x) { } }
             else if (k === 'hist') setHist(true);
             else if ((k === 'good' || k === 'bad') && m) { const f = k === 'good' ? 1 : -1; m.f = m.f === f ? 0 : f; keep(); paint(); if (m.f === 1) mark('♥'); }
             else if (k === 'again' && m && !busy) { const u = lastUser(); if (u >= 0 && i > u) { msgs.splice(i, 1); keep(); ask(); } }
             else if (k === 'copy' && m) { try { navigator.clipboard.writeText(m.t).then(() => { b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 1200); }, () => { }); } catch (x) { } }
-            else if (k === 'say' && m) speak(m.t, true);
+            else if (k === 'say' && m) readAloud(i);   /* synchronously, inside the tap (iPhone) */
             else if (k === 'src') { const u = b.dataset.u; if (u) { try { W.open(u, '_blank', 'noopener'); } catch (x) { } } else { show(false); if (b.dataset.k !== 'chat') libOpen = Date.now(); goTab('foryou'); if (b.dataset.k !== 'chat') setTimeout(() => { const t = D.querySelector('.rm-tabs .rm-tab[data-rm="fy"]'); if (t) t.click(); }, 350); } }
         });
         /* touching or scrolling the answer pauses the press-down timer */
@@ -159,7 +158,6 @@
     function relabel() {
         if (!panel) return;
         panel.querySelector('[data-rc="down"]').setAttribute('aria-label', L('Close', 'Schließen', 'Cerrar'));
-        const s = panel.querySelector('[data-rc="spk"]'); s.setAttribute('aria-label', L('Read answers aloud', 'Antworten vorlesen', 'Leer respuestas')); s.setAttribute('aria-pressed', String(spkOn()));
     }
     function setHist(v) {
         hist = !!v; H.classList.toggle('rd-hist', hist); H.classList.toggle('rd-tall', hist || H.classList.contains('rd-up'));
@@ -168,7 +166,7 @@
     }
     function show(v) {
         if (!build()) return; open = !!v; H.classList.toggle('rd-chat', open);
-        if (open) paint(true); else { release(true); hist = false; H.classList.remove('rd-tall', 'rd-hist'); follow(); }
+        if (open) paint(true); else { hush(); release(true); hist = false; H.classList.remove('rd-tall', 'rd-hist'); follow(); }
     }
 
     /* ---------- Misty reacts physically: she leans on the panel, listens, gets pushed up and presses it back ---------- */
@@ -219,13 +217,40 @@
         const words = String(text).split(/\s+/).filter(Boolean).length; if (words < PUSH_WORDS) return;
         H.classList.add('rd-up', 'rd-tall'); mark('!'); follow();
         clearInterval(upTimer); upLeft = readMs(words);
-        if (spkOn() && W.LowiVoice && W.LowiVoice.speaking && W.LowiVoice.speaking()) upLeft = Infinity;
+        if (sayH) upLeft = Infinity;
         upTimer = setInterval(() => { if (upHold || upLeft === Infinity) return; upLeft -= 250; if (upLeft <= 0) release(); }, 250);
     }
-    function speak(text, force) {
-        if ((!spkOn() && !force) || !W.LowiVoice || !W.LowiVoice.speak) return;
-        if (upTimer) upLeft = Infinity;
-        try { W.LowiVoice.speak(text, { onend: () => { if (upLeft === Infinity) upLeft = 1500; } }); } catch (e) { }
+    /* 14 Dec 2026 (Emmanuel, iPhone: "Why are the two ... speakers? Doesn't make sense, and none of them work"): ONE speaker, under each
+       answer. It reads that answer aloud and is the stop button while it reads (aria-pressed, "Stop reading"). The voice starts right
+       inside the tap (LowiVoice.sayNow, the device voice, synchronous): the old path (LowiVoice.speak) first waited for the recorded-
+       clip list and a clip download that an AI answer never has, and iPhone Safari does not let speech start outside a tap, so it
+       stayed silent. The panel's top speaker is gone: it read each NEW answer aloud, and an answer arrives seconds after any tap, so on
+       an iPhone it could never speak. While it reads, Misty keeps the long answer up (upLeft) until the voice ends. */
+    function sayState() {
+        if (!list) return;
+        list.querySelectorAll('[data-rc="say"]').forEach(b => { const on = +b.dataset.i === sayI; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', on ? L('Stop reading', 'Vorlesen stoppen', 'Parar la lectura') : L('Read aloud', 'Vorlesen', 'Leer en voz alta')); });
+    }
+    function hush() {
+        const h = sayH; sayH = null; sayI = -1;
+        if (h) try { if (W.LowiVoice && W.LowiVoice.cancel) W.LowiVoice.cancel(); else if (W.speechSynthesis) W.speechSynthesis.cancel(); } catch (e) { }
+        sayState();
+    }
+    /* without app-voice.js: the device voice straight away, still inside the tap */
+    function sayRaw(text, end) {
+        const S = W.speechSynthesis; if (!S || !W.SpeechSynthesisUtterance) return null;
+        try { if (S.speaking || S.pending) S.cancel(); } catch (e) { }
+        const u = new W.SpeechSynthesisUtterance(text); u.lang = ['en-US', 'de-DE', 'es-ES'][li()]; u.onend = u.onerror = end; S.speak(u); return u;
+    }
+    function readAloud(i) {
+        const m = msgs[i]; if (!m) return;
+        if (sayI === i) { hush(); return; }   /* the same speaker again: stop */
+        hush();
+        let h = null;
+        const end = () => { if (h && sayH === h) { sayH = null; sayI = -1; sayState(); } if (upLeft === Infinity) upLeft = 1500; };
+        const V = W.LowiVoice;
+        try { h = V && V.sayNow ? V.sayNow(m.t, { onend: end }) : sayRaw(m.t, end); } catch (e) { h = null; }
+        if (!h) return;   /* this device has no voice */
+        sayH = h; sayI = i; if (upTimer) upLeft = Infinity; sayState();
     }
     async function send(text, v) {
         text = String(text || '').trim(); if (!text || busy || txing) return;
@@ -235,7 +260,7 @@
         keep(); show(true); release(true); return ask();
     }
     async function ask() {
-        busy = true; paint(true); mark('?');
+        hush(); busy = true; paint(true); mark('?');
         /* her thinking: a "?" over her now and then; 13 Dec 2026 (Emmanuel: "stuff that makes you wait ... should always have a loading
            sign"): three soft dots after "Misty is thinking" (.lw-dots, apple-ui.css) */
         clearInterval(thinkT); thinkT = setInterval(() => { if (busy) mark('?'); }, 2600);
@@ -249,7 +274,7 @@
         clearInterval(thinkT); busy = false; msgs.push(am); keep(); paint(true);
         /* read from the top: the question (or the voice pill) stays in view and the answer starts under it (Mockup 4) */
         if (list) { const q = list.querySelector('[data-mi="' + lastUser() + '"]'); if (q && q.offsetTop != null) list.scrollTop = Math.max(0, q.offsetTop - 6); }
-        if (!am.err) { pushUp(am.t); speak(am.t); }
+        if (!am.err) pushUp(am.t);
         setTimeout(() => { if (list) { const q = list.querySelector('[data-mi="' + lastUser() + '"]'); if (q) list.scrollTop = Math.max(0, q.offsetTop - 6); } }, 480);
     }
     /* without the AI module the old way stays: the full chat */

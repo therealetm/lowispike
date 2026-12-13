@@ -25,7 +25,7 @@ test('room top bar: back and members on one row (22 Oct: no centre pill), no pin
    the footer keeps the actions button, the time is gone */
 test('bubble: sender name on top, reply quote, a footer with the actions button and no time',()=>{
  const f=fixture(),out=f.win.LowiCommunity.messageHTML({id:'m',uid:'b',by:'Same name',t:'Hello https://example.com',ts:Date.now(),rx:{}},[]);
- assert.match(out,/<div class="cm-bub"[^>]*>[\s\S]*cs-name[\s\S]*Hello[\s\S]*<div class="cm-foot">[\s\S]*data-chat="more"[\s\S]*<\/button><\/div>/);
+ assert.match(out,/<div class="cm-bub[^"]*"[^>]*>[\s\S]*cs-name[\s\S]*Hello[\s\S]*<div class="cm-foot">[\s\S]*data-chat="more"[\s\S]*<\/button><\/div>/);
  assert.doesNotMatch(out,/<time/,'no time anywhere on the message');
  assert.doesNotMatch(out,/class="cs-by"[^]*?<time[^]*?<\/div>[^]*?cm-foot/,'the time is no longer in the name row');
 });

@@ -38,13 +38,13 @@ test('one heart per person, other old reactions are not drawn; faces of the last
   const rows = H.heartRows([rx('Bea', 'b'), rx('Bea', 'b'), rx('Cy', 'c', '👏'), rx('Dee', 'd'), rx('Me', 'me'), rx('Eli', 'e')]);
   assert.deepEqual(Array.from(rows, r => r.user_id), ['b', 'd', 'me', 'e']);
   const h = H.heartHTML({ id: 'p1' }, rows, true);
-  assert.equal((h.match(/<i style=/g) || []).length, 4, 'four soft hearts float up the picture');
+  assert.equal((h.match(/<i style=/g) || []).length, 3, 'at most three soft hearts float up the picture (13 Dec 2026: 12 crashed iPhone Safari)');
   assert.equal((h.match(/class="cm-liker"/g) || []).length, 3, 'three faces');
   assert.match(h, /aria-label="Liked by Eli, You, Dee"/, 'named for VoiceOver, newest first');
   assert.match(h, /aria-pressed="true" aria-label="Liked · tap for more hearts"/, 'your own heart shows');
   assert.doesNotMatch(h.replace(/<[^>]*>/g, ''), /\d/, 'no number in the visible text');
   const many = []; for (let i = 0; i < 20; i++) many.push(rx('P' + i, 'u' + i));
-  assert.equal((H.heartHTML({ id: 'p1' }, H.heartRows(many), true).match(/<i style=/g) || []).length, 12, 'at most twelve float at once');
+  assert.equal((H.heartHTML({ id: 'p1' }, H.heartRows(many), true).match(/<i style=/g) || []).length, 3, 'at most three float at once (13 Dec 2026, iPhone crash)');
 });
 
 test('tapping the heart leaves one heart (the existing reactions path) and only floats more hearts after that', async () => {

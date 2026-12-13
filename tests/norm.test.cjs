@@ -25,10 +25,10 @@ test('input bar 48 / 24 and navigation 56 / 28, full width with 16 at the sides,
 });
 test('photo post and text post are one card; the text post has picture, name, chip in the sign colour, sign line and heart', () => {
   assert.match(css, /#cmList \.cm-bub\.cm-pbub\{border-radius:var\(--nm-card-r\)!important;width:100%!important/);
-  assert.match(css, /\.cm-msg:not\(:has\(\.cm-pbub\)\)\{[^}]*padding:var\(--nm-m\)!important;\s*border-radius:var\(--nm-card-r\)!important/);
-  assert.match(css, /\.cm-msg:not\(:has\(\.cm-pbub\)\)>\.cp-av\{[^}]*width:32px!important;height:32px!important/);
+  assert.match(css, /\.cm-msg\.cm-tpost\{[^}]*padding:var\(--nm-m\)!important;\s*border-radius:var\(--nm-card-r\)!important/);
+  assert.match(css, /\.cm-msg\.cm-tpost>\.cp-av\{[^}]*width:32px!important;height:32px!important/);
   assert.match(css, /\.cm-t\{[^}]*min-height:var\(--nm-chip-h\)!important;[^}]*border-radius:var\(--nm-chip-r\)!important;[\s\S]{0,260}color-mix\(in srgb,var\(--sp-sign,var\(--nm-accent\)\) 24%,var\(--nm-primary\)\)/);
-  assert.match(chat, /const meta=mealPost\?'':'<div class="cm-meta">'\+postWho\(mine\?scope:m\.uid\)\+'<\/div>';/);
+  assert.match(chat, /const who2=mealPost\?'':postWho\(mine\?scope:m\.uid\),meta=mealPost\?'':'<div class="cm-meta">'\+who2\+'<\/div>'/);
   assert.match(chat, /const who=button\('profile',mate\(m\.uid,'m'\+sid\(m\.id\)\)/, 'every post has its picture');
 });
 test('widget room and Studio: cards radius 20, chips 32 / 16, actions 44 / 22; both run under the frosted navigation', () => {

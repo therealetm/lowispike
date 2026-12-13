@@ -701,9 +701,9 @@ function renderLocal(m,prev,next){const mine=m.uid===scope,start=!prev||prev.uid
  /* 22 Nov 2026 (Emmanuel: like a TikTok photo post): name, then the spike pill where TikTok writes "Photo" */
  const head='<div class="cs-by">'+(mealPost?'<b class="cs-name cs-postname">'+esc(mine?(String(own().n||'').trim()||m.by):m.by)+'</b>'+(!mealPh.meal?'':m.id?'<button type="button" class="cs-postpill" data-chat="meal-detail" data-id="'+esc(m.id)+'" aria-haspopup="dialog">'+spikePill(mealPh.meal.lvl)+'</button>':spikePill(mealPh.meal.lvl))+postWho(mine?scope:m.uid):start&&!mine?'<b class="cs-name">'+esc(m.by)+'</b>'+botDash(m.uid,m.by):'<span class="cp-sr">'+esc(mine?tr('you'):botName(m.by,m.uid))+' '+tr('says')+'</span>')+'</div>';
  const foot=SHOW_TIMES?'<div class="cm-foot"><time datetime="'+new Date(m.ts).toISOString()+'">'+esc(time(m.ts))+'</time></div>':'';
- return '<article class="cm-msg cp-msg cp-local'+(mine?' mine':'')+(start?' cp-start':'')+(end?' cp-end':'')+'" id="cm-'+esc(m.id)+'" data-who="'+esc(m.by)+'" style="--chat-color:'+(mine?'#9cdac7':hueColor(m.uid,false))+'">'+who+'<div class="cm-bub">'+head+msgBody(m)+foot+'</div></article>';}
+ return '<article class="cm-msg cp-msg cp-local cm-tpost'+(mine?' mine':'')+(start?' cp-start':'')+(end?' cp-end':'')+'" id="cm-'+esc(m.id)+'" data-who="'+esc(m.by)+'" style="--chat-color:'+(mine?'#9cdac7':hueColor(m.uid,false))+'">'+who+'<div class="cm-bub">'+head+msgBody(m)+foot+'</div></article>';}
 /* hearts (13 Dec 2026, see renderMessage): one row per person (a reaction is one per person and emoji on the server) */
-const HEART='❤️',HEART_FLOAT=12;
+const HEART='❤️',HEART_FLOAT=3;   /* 13 Dec 2026: 3, not 12 (iPhone crashed with dozens of animated layers per room) */
 function heartRows(rx){const seen=new Set(),out=[];for(const x of rx||[])if(x&&x.emoji===HEART&&x.user_id&&!seen.has(x.user_id)){seen.add(x.user_id);out.push(x);}return out;}
 const HEART_SVG='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20.3s-7.6-4.6-9.2-9.4C1.7 7.4 3.9 4.2 7.3 4.2c2 0 3.6 1.1 4.7 2.8 1.1-1.7 2.7-2.8 4.7-2.8 3.4 0 5.6 3.2 4.5 6.7-1.6 4.8-9.2 9.4-9.2 9.4z"/></svg>';
 function heartHTML(m,rows,photo){
@@ -747,11 +747,12 @@ function renderMessage(m,all,prev,next){
  /* 22 Nov 2026 (Emmanuel: like a TikTok photo post): name, then the spike pill where TikTok writes "Photo" */
  const head='<div class="cs-by">'+(mealPost?'<b class="cs-name cs-postname">'+esc(mine?(String(own().n||'').trim()||m.by):m.by)+'</b>'+(!mealPh.meal?'':m.id?'<button type="button" class="cs-postpill" data-chat="meal-detail" data-id="'+esc(m.id)+'" aria-haspopup="dialog">'+spikePill(mealPh.meal.lvl)+'</button>':spikePill(mealPh.meal.lvl))+postWho(mine?scope:m.uid):'<b class="cs-name" data-chat="profile" data-uid="'+esc(m.uid)+'" data-name="'+esc(m.by)+'">'+esc(mine?(String(own().n||'').trim()||m.by):m.by)+'</b>'+(mine?'':botDash(m.uid,m.by)))+'</div>';
  /* the same line a photo post carries: sign, type, birthday (profile-share.js; empty when the person shares none) */
- const meta=mealPost?'':'<div class="cm-meta">'+postWho(mine?scope:m.uid)+'</div>';
+ const who2=mealPost?'':postWho(mine?scope:m.uid),meta=mealPost?'':'<div class="cm-meta">'+who2+'</div>',pb=photoBub(m);
+ /* 13 Dec 2026 (crash fix): plain classes instead of :has() per row, so iPhone Safari does not re-match 60 rows on every change */
  /* time sits bottom-right inside the bubble, Telegram-style; the ··· actions button rides next to it */
  const foot='<div class="cm-foot">'+(pending?'':button('more','<span aria-hidden="true">···</span>','data-id="'+esc(m.id)+'" aria-label="'+tr('more')+'" aria-haspopup="menu" aria-expanded="false"','cp-more'))+(SHOW_TIMES?'<time datetime="'+new Date(m.ts).toISOString()+'">'+esc(time(m.ts))+'</time>':'')+'</div>';
- return '<article class="cm-msg cp-msg'+(mine?' mine':'')+(start?' cp-start':'')+(end?' cp-end':'')+'" id="cm-'+esc(m.id)+'" data-who="'+esc(m.by)+'" data-chat-id="'+esc(m.id)+'" style="--chat-color:'+esc(color)+'">'+who+
- '<div class="cm-bub'+photoBub(m)+'" data-chat-bub="'+esc(m.id)+'">'+head+quote+msgBody(m)+meta+foot+
+ return '<article class="cm-msg cp-msg'+(pb?'':' cm-tpost')+(mine?' mine':'')+(start?' cp-start':'')+(end?' cp-end':'')+'" id="cm-'+esc(m.id)+'" data-who="'+esc(m.by)+'" data-chat-id="'+esc(m.id)+'" style="--chat-color:'+esc(color)+'">'+who+
+ '<div class="cm-bub'+pb+(!mealPost&&!who2?' cm-nometa':'')+'" data-chat-bub="'+esc(m.id)+'">'+head+quote+msgBody(m)+meta+foot+
  (pending?'<div class="cs-delivery" role="status">'+tr(m.status==='sending'?'sending':'unconfirmed')+(m.status==='sending'?'':button('retry-send',tr('checkRetry'),'data-id="'+esc(m.id)+'"','')+button('discard',tr('discard'),'data-id="'+esc(m.id)+'"',''))+'</div>':'<div class="cm-rx" data-rx="'+esc(m.id)+'"></div>')+'</div></article>';
 }
 /* Oct 19, crash round 2: update a long list (the chat, the galaxy) piece by piece. parts are HTML strings (one or two elements

@@ -112,3 +112,72 @@ html.rd-wardon #rdPull{pointer-events:none}
 #rdWard3 .w3-tile small{font-size:10.5px;opacity:.8;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #rdWard3 .w3-open .w3-sum [data-w3a="exp"]{display:none}
 @media (max-width:360px){#rdWard3 .w3-body{padding:4px 12px 24px}#rdWard3 .w3-grid{gap:10px}#rdWard3 .w3{padding:12px 11px}#rdWard3 .w3 header{gap:5px}#rdWard3 .w3 header b{font-size:13px}#rdWard3 .w3-i{font-size:14px}#rdWard3 .w3-chev{display:none}#rdWard3 .w3-line .w3-chev,#rdWard3 .w3-open .w3-chev{display:inline}}
+
+/* ===== 13 Dec 2026 mockup 1 look (Emmanuel: "the widget room still looks bad ... nothing like the images"): Misty's world shows
+   through as the wallpaper, every widget is frosted teal glass with a glowing edge, white line text, big light numbers. ===== */
+html:not([data-tb-keep]) #rdWard3{background:linear-gradient(180deg,rgba(3,14,26,.42),rgba(4,26,34,.5));-webkit-backdrop-filter:blur(22px) saturate(1.35);backdrop-filter:blur(22px) saturate(1.35)}
+html:not([data-tb-keep]) #rdWard3 .w3{background:linear-gradient(160deg,rgba(28,96,104,.42),rgba(10,40,52,.5));border:1px solid var(--rd-glass-line,rgba(94,234,212,.38));border-radius:26px;box-shadow:0 0 22px rgba(45,212,191,.22),0 10px 30px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.16)}
+html:not([data-tb-keep]) #rdWard3 .w3.w3-open{background:linear-gradient(160deg,rgba(34,110,118,.48),rgba(12,46,58,.56))}
+html:not([data-tb-keep]) #rdWard3 .w3-set .w3-setmain{background:rgba(20,70,80,.4);border-color:var(--rd-glass-line,rgba(94,234,212,.38));box-shadow:0 0 16px rgba(45,212,191,.18),inset 0 1px 0 rgba(255,255,255,.14);border-radius:22px}
+html:not([data-tb-keep]) #rdWard3 .w3-setrow .w3-b{background:rgba(20,70,80,.32);border-color:rgba(94,234,212,.26)}
+html:not([data-tb-keep]) #rdWard3 .w3-b{border-color:rgba(94,234,212,.3);background:rgba(255,255,255,.08);border-radius:999px}
+html:not([data-tb-keep]) #rdWard3 .w3-b.pri{background:linear-gradient(180deg,#5eead4,#22b8a6);color:#04222a;box-shadow:0 0 14px rgba(94,234,212,.45)}
+html:not([data-tb-keep]) #rdWard3 .w3-b.on{background:rgba(94,234,212,.24);border-color:#5eead4;color:#e9fffb}
+html:not([data-tb-keep]) #rdWard3 .w3-b.w3-mini{min-height:30px;width:30px;padding:0;font-size:15px;margin-left:auto;opacity:.85}
+html:not([data-tb-keep]) #rdWard3 .w3-b.w3-stop{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.4);width:100%}
+html:not([data-tb-keep]) #rdWard3 .w3-pane .w3-ph{display:flex;align-items:center;gap:8px;margin:-2px 0 10px;min-height:26px}
+html:not([data-tb-keep]) #rdWard3 .w3-pane .w3-ph b{flex:1;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html:not([data-tb-keep]) #rdWard3 .w3-big{font-weight:700;letter-spacing:-.02em;text-shadow:0 0 18px rgba(94,234,212,.35)}
+html:not([data-tb-keep]) #rdWard3 .w3-row.w3-3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+html:not([data-tb-keep]) #rdWard3 .w3-row.w3-1{display:block}html:not([data-tb-keep]) #rdWard3 .w3-row.w3-1 .w3-b{width:100%}
+html:not([data-tb-keep]) #rdWard3 .w3-row.w3-goals{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+html:not([data-tb-keep]) #rdWard3 .w3-row.w3-goals .w3-b{padding:4px 0;min-height:30px;font-size:12.5px}
+html:not([data-tb-keep]) #rdWard3 .w3-3 .w3-b{padding:7px 0}
+/* feelings: five faces and Misty */
+html:not([data-tb-keep]) #rdWard3 .w3-feelrow{display:flex;align-items:center;gap:8px}
+html:not([data-tb-keep]) #rdWard3 .w3-feelrow .w3-moods{flex:1;grid-template-columns:repeat(5,1fr);gap:6px}
+html:not([data-tb-keep]) #rdWard3 .w3-mood{background:rgba(255,255,255,.07);border:1px solid rgba(94,234,212,.18);border-radius:16px;padding:7px 0 5px}
+html:not([data-tb-keep]) #rdWard3 .w3-mood span{font-size:27px}
+html:not([data-tb-keep]) #rdWard3 .w3-mood.on{background:rgba(94,234,212,.26);border-color:#5eead4;box-shadow:0 0 12px rgba(94,234,212,.4)}
+html:not([data-tb-keep]) #rdWard3 .w3-misty{flex:none;width:56px;height:56px;display:block;filter:drop-shadow(0 0 10px rgba(94,234,212,.55))}
+html:not([data-tb-keep]) #rdWard3 .w3-misty svg,html:not([data-tb-keep]) #rdWard3 svg.w3-misty{width:56px;height:56px}
+html:not([data-tb-keep]) #rdWard3 .w3-mblob{border-radius:50% 50% 44% 44%;background:radial-gradient(circle at 40% 35%,rgba(255,255,255,.9),rgba(94,234,212,.55) 45%,rgba(34,120,140,.3) 75%)}
+/* water: a glass that fills up */
+html:not([data-tb-keep]) #rdWard3 .w3-wtop{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+html:not([data-tb-keep]) #rdWard3 .w3-wtop .w3-big{margin:0;font-size:32px}
+html:not([data-tb-keep]) #rdWard3 .w3-wtop .w3-big small{font-size:16px;opacity:.7}
+html:not([data-tb-keep]) #rdWard3 .w3-glass{--w:0%;position:relative;flex:none;width:38px;height:50px;border:2px solid rgba(255,255,255,.75);border-top-width:1px;border-radius:4px 4px 12px 12px;overflow:hidden;clip-path:polygon(0 0,100% 0,88% 100%,12% 100%);background:rgba(255,255,255,.06)}
+html:not([data-tb-keep]) #rdWard3 .w3-glass i{position:absolute;left:0;right:0;bottom:0;height:var(--w);background:linear-gradient(180deg,#7dd3fc,#38bdf8);box-shadow:0 0 12px rgba(56,189,248,.6);transition:height .4s}
+/* fasting ring */
+html:not([data-tb-keep]) #rdWard3 .w3-pane .w3-ring{width:104px;height:104px;margin:0 auto 10px;background:radial-gradient(closest-side,rgba(8,34,44,.9) 80%,transparent 82% 100%),conic-gradient(#5eead4 calc(var(--p)*1%),rgba(255,255,255,.14) 0);box-shadow:0 0 18px rgba(94,234,212,.3)}
+html:not([data-tb-keep]) #rdWard3 .w3-pane .w3-ring b{font-size:17px;white-space:nowrap}
+/* move: Misty, timer, progress, play */
+html:not([data-tb-keep]) #rdWard3 .w3-mvtop{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+html:not([data-tb-keep]) #rdWard3 .w3-mvt{flex:1;min-width:0}
+html:not([data-tb-keep]) #rdWard3 .w3-mvt .w3-big{margin:0 0 6px;font-size:34px;font-variant-numeric:tabular-nums}
+html:not([data-tb-keep]) #rdWard3 .w3-prog{height:6px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden}
+html:not([data-tb-keep]) #rdWard3 .w3-prog i{display:block;width:0;height:100%;background:#5eead4}
+html:not([data-tb-keep]) #rdWard3 .w3-play{flex:none;width:54px;height:54px;border-radius:50%;border:0;background:linear-gradient(180deg,#5eead4,#22b8a6);color:#04222a;font-size:20px;cursor:pointer;box-shadow:0 0 16px rgba(94,234,212,.5)}
+html:not([data-tb-keep]) #rdWard3 .w3-streak{font-size:14px;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(255,140,60,.18);border:1px solid rgba(255,160,90,.4)}
+html:not([data-tb-keep]) #rdWard3 .w3-chips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+html:not([data-tb-keep]) #rdWard3 .w3-chips .w3-b{padding:7px 2px;font-size:12.5px;white-space:nowrap}
+/* sleep */
+html:not([data-tb-keep]) #rdWard3 .w3-sltop .w3-big{margin:0 0 4px;font-size:30px}
+html:not([data-tb-keep]) #rdWard3 .w3-sltop .w3-big small{font-size:14px;font-weight:500;opacity:.75}
+html:not([data-tb-keep]) #rdWard3 .w3-pane .w3-bars{height:70px;gap:8px;margin:8px 0 10px}
+html:not([data-tb-keep]) #rdWard3 .w3-pane .w3-bars span{flex:1;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-end;height:100%;gap:4px}
+html:not([data-tb-keep]) #rdWard3 .w3-pane .w3-bars i{flex:none;display:block;height:var(--h);min-height:3px;border-radius:5px;background:linear-gradient(180deg,#a5b4fc,#5eead4);box-shadow:0 0 8px rgba(165,180,252,.35)}
+html:not([data-tb-keep]) #rdWard3 .w3-pane .w3-bars small{font-size:10.5px;text-align:center;opacity:.7}
+html:not([data-tb-keep]) #rdWard3 .w3-hours{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+html:not([data-tb-keep]) #rdWard3 .w3-hours .w3-b{padding:7px 0}
+/* shopping */
+html:not([data-tb-keep]) #rdWard3 .w3-cnt{font-size:12px;font-weight:700;min-width:22px;height:22px;line-height:22px;text-align:center;border-radius:11px;background:rgba(94,234,212,.24)}
+html:not([data-tb-keep]) #rdWard3 .w3-pane .w3-list li{border-bottom-color:rgba(94,234,212,.12);font-size:15px}
+html:not([data-tb-keep]) #rdWard3 .w3-em{flex:none !important;font-size:18px}
+html:not([data-tb-keep]) #rdWard3 .w3-chk{border-color:rgba(94,234,212,.6);border-radius:50%}
+html:not([data-tb-keep]) #rdWard3 .w3-additem{display:block;width:100%;margin-top:8px;padding:10px;border:1px dashed rgba(94,234,212,.4);border-radius:14px;background:transparent;color:#bff7ee;font-size:14px;font-weight:600;text-align:left;cursor:pointer}
+@media (max-width:360px){html:not([data-tb-keep]) #rdWard3 .w3-mood span{font-size:22px}html:not([data-tb-keep]) #rdWard3 .w3-misty,html:not([data-tb-keep]) #rdWard3 .w3-misty svg{width:44px;height:44px}html:not([data-tb-keep]) #rdWard3 .w3-chips{grid-template-columns:repeat(2,1fr)}html:not([data-tb-keep]) #rdWard3 .w3-pane .w3-ring{width:92px;height:92px}html:not([data-tb-keep]) #rdWard3 .w3-pane .w3-ring b{font-size:15px}}
+/* ===== end mockup 1 look ===== */
+/* 13 Dec 2026: the widget room is a tab; the tab row is the way out, so the top row only keeps the grab line */
+html.rd-p1 #rdWard3 .w3-close{display:none}
+html.rd-p1 #rdWard3 .w3-top{height:calc(env(safe-area-inset-top,0px) + 24px)}

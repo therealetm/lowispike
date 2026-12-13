@@ -87,19 +87,40 @@ html.rd-p1.rd-p2.rd-typing:not(.rd-recing) #rdDock:not(:has(.rd-f .rd-in:focus))
 /* ===== four tabs (13 Dec 2026, Emmanuel: "I don't know why we're limiting ourselves to 2 things", like ChatGPT's bar): Misty,
    Community (the chat room), the creator room, the widget room. The row stays on every one of them; only Misty's tab and the
    one-feed Community carry the input pill. Glass tokens for the glowing teal look of his mockups. ===== */
-:root{--rd-glass:rgba(10,52,58,.55);--rd-glass-line:rgba(94,234,212,.38);--rd-glow:0 0 18px rgba(45,212,191,.28),inset 0 1px 0 rgba(255,255,255,.14)}
-html.rd-p1 #rdDock .rd-bar{background:var(--rd-glass);border-color:var(--rd-glass-line);box-shadow:var(--rd-glow)}
-html.rd-p1 #rdDock .rd-tabs{background:transparent;border-color:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;gap:2px}
-html.rd-p1 #rdDock .rd-t[data-rd="studio"]{--rd-ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='7' y='3' width='14' height='14' rx='3'/%3E%3Cpath d='M17 17v1a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-8a3 3 0 0 1 3-3h1'/%3E%3Ccircle cx='12' cy='8' r='1.5'/%3E%3Cpath d='m21 13-3-3-6 7'/%3E%3C/svg%3E")}
-html.rd-p1 #rdDock .rd-t[data-rd="widgets"]{--rd-ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Ccircle cx='7' cy='7' r='3.2'/%3E%3Ccircle cx='17' cy='7' r='3.2'/%3E%3Ccircle cx='7' cy='17' r='3.2'/%3E%3Ccircle cx='17' cy='17' r='3.2'/%3E%3C/svg%3E")}
+:root:not([data-tb-keep]){--rd-glass:rgba(10,52,58,.55);--rd-glass-line:rgba(94,234,212,.38);--rd-glow:0 0 18px rgba(45,212,191,.28),inset 0 1px 0 rgba(255,255,255,.14)}
+html.rd-p1:not([data-tb-keep]) #rdDock .rd-bar{background:var(--rd-glass);border-color:var(--rd-glass-line);box-shadow:var(--rd-glow)}
+html.rd-p1:not([data-tb-keep]) #rdDock .rd-tabs{background:transparent;border-color:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;gap:2px}
+html.rd-p1:not([data-tb-keep]) #rdDock .rd-t[data-rd="studio"]{--rd-ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='7' y='3' width='14' height='14' rx='3'/%3E%3Cpath d='M17 17v1a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-8a3 3 0 0 1 3-3h1'/%3E%3Ccircle cx='12' cy='8' r='1.5'/%3E%3Cpath d='m21 13-3-3-6 7'/%3E%3C/svg%3E")}
+html.rd-p1:not([data-tb-keep]) #rdDock .rd-t[data-rd="widgets"]{--rd-ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Ccircle cx='7' cy='7' r='3.2'/%3E%3Ccircle cx='17' cy='7' r='3.2'/%3E%3Ccircle cx='7' cy='17' r='3.2'/%3E%3Ccircle cx='17' cy='17' r='3.2'/%3E%3C/svg%3E")}
 /* Community's chat room keeps its own composer; the tab row sits under it */
-html.rd-p1.rd-com #rdDock{display:block}
-html.rd-p1.rd-com:not(.cfd-on) #rdDock .rd-bar{display:none!important}
-html.rd-p1.rd-com:not(.cfd-on) #rdDock .rd-tabs{margin-top:0;background:rgba(6,14,28,.72);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
-html.rd-p1.rd-com:not(.cfd-on){--sab:calc(env(safe-area-inset-bottom,0px) + 56px)}
+html.rd-p1:not([data-tb-keep]).rd-com #rdDock{display:block}
+html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) #rdDock .rd-bar{display:none!important}
+html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) #rdDock .rd-tabs{margin-top:0}
+html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on){--sab:calc(env(safe-area-inset-bottom,0px) + 56px)}
 /* the widget room: the row stays, selected on the fourth tab */
-html.rd-p1.rd-wardon #rdDock{display:block!important;z-index:60}
-html.rd-p1.rd-wardon #rdDock .rd-bar{display:none!important}
-html.rd-p1.rd-wardon #rdDock .rd-tabs{margin-top:0;background:rgba(6,14,28,.72);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
-html.rd-p1.rd-wardon #rdWard3{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 60px)}
+html.rd-p1:not([data-tb-keep]).rd-wardon #rdDock{display:block!important;z-index:60}
+html.rd-p1:not([data-tb-keep]).rd-wardon #rdDock .rd-bar{display:none!important}
+html.rd-p1:not([data-tb-keep]).rd-wardon #rdDock .rd-tabs{margin-top:0}
+html.rd-p1:not([data-tb-keep]).rd-wardon #rdWard3{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 60px)}
+/* 13 Dec 2026 (Emmanuel: "this isn't as slick as ChatGPT"): no black strip anywhere. The tab row is one floating frosted capsule
+   with a soft teal edge, the same on every tab; the selected tab is a lighter capsule inside it, its icon white. Behind it on the
+   rooms without the input pill, only a soft fade, so the screen runs to the bottom edge. */
+html.rd-p1:not([data-tb-keep]) #rdDock .rd-tabs{max-width:330px;padding:5px;gap:4px;border-radius:30px;background:rgba(12,36,46,.46);border:1px solid rgba(94,234,212,.22);
+  -webkit-backdrop-filter:blur(24px) saturate(1.5);backdrop-filter:blur(24px) saturate(1.5);box-shadow:0 10px 30px rgba(0,0,0,.32),0 0 16px rgba(45,212,191,.14),inset 0 1px 0 rgba(255,255,255,.12)}
+html.rd-p1:not([data-tb-keep]) #rdDock .rd-t{height:44px;border-radius:24px;transition:background .2s}
+html.rd-p1:not([data-tb-keep]) #rdDock .rd-t[aria-selected="true"]{background:rgba(255,255,255,.17);box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
+html.rd-p1:not([data-tb-keep]) #rdDock .rd-t:active{background:rgba(255,255,255,.1)}
+html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) #rdDock,html.rd-p1:not([data-tb-keep]).rd-wardon #rdDock{background:linear-gradient(180deg,transparent,rgba(2,10,18,.38));padding-top:14px}
+@media (prefers-reduced-motion:reduce){html.rd-p1:not([data-tb-keep]) #rdDock .rd-t{transition:none}}
+/* the Community chat room in the same look: no frame around the room, the composer is one glass pill like Misty's, the empty
+   state and the Chat / For You / Feed switch are teal glass too. The chat room's older looks (room-frost.css, community-tg.css)
+   use long id chains with !important, so these do too. */
+html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat #cpRoom#cpRoom#cpRoom{border-color:transparent!important;box-shadow:none!important;outline:0!important;background:transparent!important}
+html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat .cm-compose{border-color:transparent!important;box-shadow:none!important;background:transparent!important}
+html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat .cm-inrow{gap:2px!important;padding:4px!important;border-radius:30px!important;background:var(--rd-glass)!important;border:1px solid var(--rd-glass-line)!important;box-shadow:var(--rd-glow)!important;-webkit-backdrop-filter:blur(22px) saturate(1.4)!important;backdrop-filter:blur(22px) saturate(1.4)!important}
+html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat #cmInput#cmInput{background:transparent!important;border:0!important;box-shadow:none!important}
+html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat .cm-inrow>button:not(#cmSend){background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat #cmSend#cmSend{background:#fff!important;color:#04222a!important;border-color:transparent!important}
+html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat div.cs-empty:not(.cm-inrow){background:var(--rd-glass)!important;border-color:var(--rd-glass-line)!important;box-shadow:var(--rd-glow)!important;-webkit-backdrop-filter:blur(20px)!important;backdrop-filter:blur(20px)!important}
+html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat .rm-tabs{background:rgba(12,36,46,.46)!important;border-color:rgba(94,234,212,.22)!important;box-shadow:0 0 14px rgba(45,212,191,.12),inset 0 1px 0 rgba(255,255,255,.1)!important}
 /* ===== end four tabs ===== */

@@ -46,14 +46,14 @@
     let moveFmt = 'desk', moveMin = 10;
 
     /* ---------- widgets ---------- */
-    /* 12 Dec 2026 (lead, after member feedback "too much, overwhelming"): calmer. Collapsed, every widget shows ONE number and ONE
-       action; the rest opens in place (tap its title). Order: Water, Fasting, Sleep, Shopping list, Cookbook, Feelings, Move, Kitchen,
-       then Library and Creator as one line each. Settings stays the top row. No points or energy on widgets. The grid never leaves a
-       hole: a half-width card that would stand alone takes the full row (layout()). */
-    const ORDER = ['water', 'fast', 'sleep', 'shop', 'book', 'feel', 'move', 'kitchen', 'lib', 'creator'], LINES = ['lib', 'creator'];
+    /* 13 Dec 2026 (Emmanuel, mockup 1, "build exactly"): the six everyday widgets stand open, like iOS widgets on teal glass:
+       Feelings (five faces and Misty, full width), Water and Fasting side by side, Move (full width), Sleep, Shopping list. The rest
+       (Cookbook, Kitchen, Library, Creator) follow below, closed, one number and one action, open in place (tap the title).
+       Settings stays the top row. The grid never leaves a hole: a half-width card that would stand alone takes the full row (layout()). */
+    const ORDER = ['feel', 'water', 'fast', 'move', 'sleep', 'shop', 'book', 'kitchen', 'lib', 'creator'], LINES = ['lib', 'creator'], WIDE = ['feel', 'move', 'sleep', 'shop'], OPEN = ['feel', 'water', 'fast', 'move', 'sleep', 'shop'];
     let solo = new Set();
     function layout() {
-        const wide = k => exp === k || LINES.indexOf(k) >= 0; let open = null; const out = new Set();
+        const wide = k => exp === k || LINES.indexOf(k) >= 0 || WIDE.indexOf(k) >= 0; let open = null; const out = new Set();
         ORDER.forEach(k => { if (wide(k)) { if (open) out.add(open); open = null; } else if (open) open = null; else open = k; });
         if (open) out.add(open);
         return out;
@@ -63,52 +63,65 @@
         return '<section class="w3' + (line ? ' w3-line' : '') + (isExp ? ' w3-open' : '') + (solo.has(k) ? ' w3-solo' : '') + '" data-w3="' + k + '"><header data-w3a="exp" data-k="' + k + '" role="button" aria-expanded="' + isExp + '"><span class="w3-i" aria-hidden="true">' + icon + '</span><b>' + esc(ttl) + '</b><i class="w3-chev" aria-hidden="true">' + (isExp ? '⌃' : '⌄') + '</i></header>' +
             (line ? '' : '<div class="w3-sum"><p class="w3-big">' + num + '</p>' + act + '</div>') + (isExp ? '<div class="w3-more">' + more + '</div>' : '') + (note.k === k && note.t ? '<p class="w3-note" role="status">' + esc(note.t) + '</p>' : '') + '</section>';
     };
+    /* an open widget of mockup 1: title row (icon, name, a small extra on the right), then its content */
+    const pane = (k, icon, ttl, right, inner) => '<section class="w3 w3-pane' + (WIDE.indexOf(k) >= 0 || solo.has(k) ? ' w3-solo' : '') + '" data-w3="' + k + '"><header class="w3-ph"><span class="w3-i" aria-hidden="true">' + icon + '</span><b>' + esc(ttl) + '</b>' + (right || '') + '</header>' + inner + (note.k === k && note.t ? '<p class="w3-note" role="status">' + esc(note.t) + '</p>' : '') + '</section>';
     const btn = (a, label, extra, cls) => '<button type="button" class="w3-b' + (cls ? ' ' + cls : '') + '" data-w3a="' + a + '"' + (extra || '') + '>' + label + '</button>';
     const openBtn = (k, label) => btn('exp', esc(label), ' data-k="' + k + '"', 'pri');
+    const misty = cls => tryv(() => W.LowiPortrait && W.LowiPortrait.own ? W.LowiPortrait.own('w3' + (cls || ''), { size: 56, cls: 'w3-misty' }) : '', '') || '<span class="w3-misty w3-mblob" aria-hidden="true"></span>';
+    const streak = () => tryv(() => { const s = (typeof S !== 'undefined' && S && S.streak) || null; if (!s || !s.last) return 0; const y = dayKey(Date.now() - 864e5); return s.last === dayKey() || s.last === y ? (+s.count || 0) : 0; }, 0);
 
+    const FACES = [['great', '😄', ['Great', 'Super', 'Genial']], ['ok', '🙂', ['Good', 'Gut', 'Bien']], ['tired', '😴', ['Tired', 'Müde', 'Cansado']], ['craving', '🤤', ['Craving', 'Heißhunger', 'Antojo']], ['low', '😔', ['Low', 'Down', 'Bajón']]];
     function wFeel() {
-        const m = moodToday(), cur = m && MOODS.find(x => x[0] === m.mood);
-        const row = '<div class="w3-moods">' + MOODS.map(x => '<button type="button" class="w3-mood' + (m && m.mood === x[0] ? ' on' : '') + '" data-w3a="mood" data-v="' + x[0] + '"' + (m ? ' disabled' : '') + '><span>' + x[1] + '</span><small>' + esc(x[2][li()]) + '</small></button>').join('') + '</div>';
-        return card('feel', '💛', L('Feelings', 'Gefühle', 'Ánimo'), cur ? cur[1] : '–', m ? '<span class="w3-mute">' + esc(L('Checked in', 'Eingecheckt', 'Registrado')) + '</span>' : openBtn('feel', L('Check in', 'Einchecken', 'Registrar')), row);
+        const m = moodToday();
+        const row = '<div class="w3-feelrow"><div class="w3-moods">' + FACES.map(x => '<button type="button" class="w3-mood' + (m && m.mood === x[0] ? ' on' : '') + '" data-w3a="mood" data-v="' + x[0] + '"' + (m ? ' disabled' : '') + ' aria-label="' + esc(x[2][li()]) + '"><span aria-hidden="true">' + x[1] + '</span><small>' + esc(x[2][li()]) + '</small></button>').join('') + '</div>' + misty('f') + '</div>';
+        return pane('feel', '💛', m ? L('Thanks for checking in', 'Danke fürs Einchecken', 'Gracias por registrarte') : L('How do you feel?', 'Wie fühlst du dich?', '¿Cómo te sientes?'), '', row);
     }
     function wWater() {
-        const c = cups(), dots = Array.from({ length: 6 }, (_, i) => '<i class="' + (i < Math.floor(c) ? 'on' : (i < c ? 'half' : '')) + '"></i>').join('');
-        return card('water', '💧', L('Water', 'Wasser', 'Agua'), esc(String(c)) + '<small> / 6</small>', btn('water', '+ ' + esc(L('Glass', 'Glas', 'Vaso')), ' data-v="cup"', 'pri'),
-            '<div class="w3-dots">' + dots + '</div><div class="w3-row">' + btn('water', esc(L('10 sips', '10 Schlucke', '10 sorbos')), ' data-v="sips"') + btn('water', esc(L('Bottle', 'Flasche', 'Botella')), ' data-v="bottle"') + btn('undo', '↶ ' + esc(L('Undo', 'Rückgängig', 'Deshacer'))) + '</div>');
+        const c = cups(), pct = Math.max(0, Math.min(100, Math.round(c / 6 * 100)));
+        const glass = '<div class="w3-glass" style="--w:' + pct + '%" aria-hidden="true"><i></i></div>';
+        return pane('water', '💧', L('Water', 'Wasser', 'Agua'), btn('undo', '↶', ' aria-label="' + esc(L('Undo', 'Rückgängig', 'Deshacer')) + '"', 'w3-mini'),
+            '<div class="w3-wtop">' + glass + '<p class="w3-big">' + esc(String(c)) + '<small>/6</small></p></div>' +
+            '<div class="w3-row w3-3">' + btn('water', '+½', ' data-v="sips" aria-label="' + esc(L('Half a glass', 'Ein halbes Glas', 'Medio vaso')) + '"') + btn('water', '+1', ' data-v="cup" aria-label="' + esc(L('One glass', 'Ein Glas', 'Un vaso')) + '"', 'pri') + btn('water', '🍶', ' data-v="bottle" aria-label="' + esc(L('Bottle', 'Flasche', 'Botella')) + '"') + '</div>');
     }
     function wFast() {
         const m = fast(), run = !!(m && m.running), goal = (m && m.goal) || +fastStore().target || 16, pct = run ? Math.max(0, Math.min(100, Math.round(m.pct || 0))) : 0;
-        const ring = '<div class="w3-ring" style="--p:' + pct + '"><b>' + pct + '%</b><small>' + goal + ' h ' + esc(L('goal', 'Ziel', 'meta')) + '</small></div>';
-        return card('fast', '⏳', L('Fasting', 'Fasten', 'Ayuno'), (run ? hm(m.elapsed) : '0:00') + '<small> h</small>', run ? btn('fastEnd', esc(L('End', 'Beenden', 'Terminar'))) : btn('fastStart', esc(L('Start', 'Starten', 'Empezar')), '', 'pri'),
-            ring + '<div class="w3-row">' + [12, 14, 16].map(g => btn('goal', g + ':' + (24 - g), ' data-v="' + g + '"', goal === g ? 'on' : '')).join('') + '</div>');
+        const mins = run ? Math.floor(m.elapsed / 60000) : 0, t = Math.floor(mins / 60) + 'h ' + pad(mins % 60) + 'm';
+        const ring = '<div class="w3-ring" style="--p:' + pct + '"><b>' + t + '</b><small>' + goal + ' h ' + esc(L('goal', 'Ziel', 'meta')) + '</small></div>';
+        return pane('fast', '⏳', L('Fasting', 'Fasten', 'Ayuno'), '', ring +
+            (run ? '<div class="w3-row w3-1">' + btn('fastEnd', esc(L('Stop fast', 'Fasten beenden', 'Terminar ayuno')), '', 'w3-stop') + '</div>'
+                : '<div class="w3-row w3-goals">' + [12, 14, 16].map(g => btn('goal', g + 'h', ' data-v="' + g + '"', goal === g ? 'on' : '')).join('') + '</div><div class="w3-row w3-1">' + btn('fastStart', esc(L('Start fast', 'Fasten starten', 'Empezar ayuno')), '', 'pri') + '</div>'));
     }
     function wSleep() {
-        const e = sleepEntry() || {}, cur = sleepH != null ? sleepH : (e.hours != null ? e.hours : (e.approx || 7));
-        let wk = ''; const w = exp === 'sleep' ? sleepWeek() : null;
-        if (w && w.days) wk = '<div class="w3-bars">' + w.days.map(d => '<i style="--h:' + Math.min(100, Math.round((d.approx || 0) / 10 * 100)) + '%" title="' + esc(d.k + ' ' + (d.text || '')) + '"></i>').join('') + '</div><p class="w3-mute">' + esc(L('Last 7 nights', 'Letzte 7 Nächte', 'Últimas 7 noches')) + (w.avg != null ? ' · Ø ' + w.avg + ' h' : '') + '</p>';
-        return card('sleep', '🌙', L('Sleep', 'Schlaf', 'Sueño'), esc(e.text || '–'), openBtn('sleep', L('Log', 'Eintragen', 'Anotar')),
-            '<div class="w3-row w3-step">' + btn('sleepH', '−', ' data-v="-0.5" aria-label="' + esc(L('half an hour less', 'halbe Stunde weniger', 'media hora menos')) + '"') + '<b>' + cur + ' h</b>' + btn('sleepH', '+', ' data-v="0.5" aria-label="' + esc(L('half an hour more', 'halbe Stunde mehr', 'media hora más')) + '"') + btn('sleepSave', esc(L('Save', 'Speichern', 'Guardar')), '', 'pri') + '</div>' + wk);
+        const e = sleepEntry() || {}, w = sleepWeek(), have = (e.hours > 0 ? e.hours : (e.approx > 0 ? e.approx : null));
+        const DL = [['S', 'M', 'T', 'W', 'T', 'F', 'S'], ['S', 'M', 'D', 'M', 'D', 'F', 'S'], ['D', 'L', 'M', 'X', 'J', 'V', 'S']][li()];
+        const bars = w && w.days ? '<div class="w3-bars">' + w.days.map(d => { const dt = new Date(String(d.k) + 'T12:00:00'); return '<span><i style="--h:' + Math.min(100, Math.round((d.approx || 0) / 10 * 100)) + '%" title="' + esc(d.k + ' ' + (d.text || '')) + '"></i><small>' + (isNaN(dt) ? '' : DL[dt.getDay()]) + '</small></span>'; }).join('') + '</div>' : '';
+        const tiles = '<div class="w3-row w3-hours">' + [5, 6, 7, 8, 9].map(h => btn('sleepSet', h + 'h', ' data-v="' + h + '" aria-label="' + esc(h + ' ' + L('hours', 'Stunden', 'horas')) + '"', have === h ? 'on' : '')).join('') + '</div>';
+        return pane('sleep', '🌙', L('Sleep', 'Schlaf', 'Sueño'), '', '<div class="w3-sltop"><p class="w3-big">' + (have ? esc(have) + '<small> h ' + esc(L('last night', 'letzte Nacht', 'anoche')) + '</small>' : '–<small> ' + esc(L('how long did you sleep?', 'wie lange hast du geschlafen?', '¿cuánto dormiste?')) + '</small>') + '</p></div>' + bars + tiles);
     }
     function wMove() {
         const fm = '<div class="w3-row w3-chips">' + MOVE.map(x => btn('mvFmt', x[1] + ' ' + esc(x[2][li()]), ' data-v="' + x[0] + '"', moveFmt === x[0] ? 'on' : '')).join('') + '</div>';
-        const mins = '<div class="w3-row">' + [5, 10, 20].map(m => btn('mvMin', m + ' min', ' data-v="' + m + '"', moveMin === m ? 'on' : '')).join('') + '</div>';
-        return card('move', '🏃', L('Move', 'Bewegung', 'Moverse'), moveMin + '<small> min</small>', '<button type="button" class="w3-b pri w3-go" data-mv="quick" data-fmt="' + moveFmt + '" data-min="' + moveMin + '" data-w3a="mvGo">▶ ' + esc(L('Start', 'Los', 'Empezar')) + '</button>', fm + mins);
+        const mins = '<div class="w3-row w3-3">' + [5, 10, 20].map(m => btn('mvMin', m + ' min', ' data-v="' + m + '"', moveMin === m ? 'on' : '')).join('') + '</div>';
+        const st = streak();
+        return pane('move', '🏃', L('Move', 'Bewegung', 'Moverse'), st ? '<span class="w3-streak" aria-label="' + esc(st + ' ' + L('days in a row', 'Tage am Stück', 'días seguidos')) + '">🔥' + st + '</span>' : '',
+            '<div class="w3-mvtop">' + misty('m') + '<div class="w3-mvt"><p class="w3-big">' + pad(moveMin) + ':00</p><div class="w3-prog" aria-hidden="true"><i></i></div></div>' +
+            '<button type="button" class="w3-play" data-mv="quick" data-fmt="' + moveFmt + '" data-min="' + moveMin + '" data-w3a="mvGo" aria-label="' + esc(L('Start', 'Los', 'Empezar')) + '">▶</button></div>' + fm + mins);
     }
-    /* shopping: a simple checklist; open, it adds by category with small icon tiles (no product photos, no prices) */
+    /* shopping: a simple checklist with each item's picture; "+ Add item" opens the field and small category tiles (no product photos, no prices) */
     const AISLE_N = { aProduce: ['Veg', 'Gemüse', 'Verdura'], aProtein: ['Protein', 'Eiweiß', 'Proteína'], aDairy: ['Dairy', 'Milch', 'Lácteos'], aFruit: ['Fruit', 'Obst', 'Fruta'], aPantry: ['Pantry', 'Vorrat', 'Despensa'], aDrinks: ['Drinks', 'Getränke', 'Bebidas'] };
     let aisle = 'aProduce';
     function wShop() {
         const k = kit(), list = k && Array.isArray(k.list) ? k.list : [];
-        const items = list.length ? list.map(x => '<li><button type="button" class="w3-chk" data-w3a="bought" data-id="' + esc(x.id) + '" aria-label="' + esc(L('Bought: ', 'Gekauft: ', 'Comprado: ') + nm(x)) + '"></button><span>' + esc(nm(x)) + (x.n > 1 ? ' ×' + esc(x.n) : '') + '</span><button type="button" class="w3-x" data-w3a="shopDel" data-id="' + esc(x.id) + '" aria-label="' + esc(L('Remove', 'Entfernen', 'Quitar')) + '">×</button></li>').join('') : '<li class="w3-mute">' + esc(L('Nothing on the list yet', 'Noch nichts auf der Liste', 'Aún nada en la lista')) + '</li>';
+        const items = list.length ? list.map(x => '<li><button type="button" class="w3-chk" data-w3a="bought" data-id="' + esc(x.id) + '" aria-label="' + esc(L('Bought: ', 'Gekauft: ', 'Comprado: ') + nm(x)) + '"></button><span class="w3-em" aria-hidden="true">' + emo(x) + '</span><span>' + esc(nm(x)) + (x.n > 1 ? ' ×' + esc(x.n) : '') + '</span><button type="button" class="w3-x" data-w3a="shopDel" data-id="' + esc(x.id) + '" aria-label="' + esc(L('Remove', 'Entfernen', 'Quitar')) + '">×</button></li>').join('') : '<li class="w3-mute">' + esc(L('Nothing on the list yet', 'Noch nichts auf der Liste', 'Aún nada en la lista')) + '</li>';
         let cats = '';
         const A = tryv(() => W.LowiKitchen && W.LowiKitchen.AISLES, null), C = tryv(() => W.LowiKitchen && W.LowiKitchen.CAT, null);
-        if (A && C) {
+        if (A && C && exp === 'shop') {
             const row = A.filter(a => AISLE_N[a[0]]), cur = row.find(a => a[0] === aisle) || row[0];
             cats = '<div class="w3-cats" role="tablist">' + row.map(a => btn('aisle', esc(AISLE_N[a[0]][li()]), ' data-v="' + a[0] + '" role="tab" aria-selected="' + (a === cur) + '"', a === cur ? 'on' : '')).join('') + '</div>' +
                 '<div class="w3-tiles">' + (cur ? cur[1] : []).filter(id => C[id]).map(id => '<button type="button" class="w3-tile" data-w3a="shopCat" data-v="' + esc(id) + '"><span aria-hidden="true">' + C[id].e + '</span><small>' + esc(C[id].n[li()]) + '</small></button>').join('') + '</div>';
         }
-        return card('shop', '🛒', L('Shopping list', 'Einkaufsliste', 'Lista de compra'), list.length + '<small> ' + esc(L('to buy', 'zu kaufen', 'por comprar')) + '</small>', openBtn('shop', '+ ' + L('Add', 'Hinzufügen', 'Añadir')),
-            '<ul class="w3-list">' + items + '</ul><form class="w3-add" data-w3f="shop"><input type="text" maxlength="70" enterkeyhint="done" placeholder="' + esc(L('Add an item', 'Etwas hinzufügen', 'Añadir')) + '" aria-label="' + esc(L('Add an item', 'Etwas hinzufügen', 'Añadir')) + '"><button type="submit" class="w3-b pri" aria-label="' + esc(L('Add', 'Hinzufügen', 'Añadir')) + '">+</button></form>' + cats);
+        const add = exp === 'shop' ? '<form class="w3-add" data-w3f="shop"><input type="text" maxlength="70" enterkeyhint="done" placeholder="' + esc(L('Add an item', 'Etwas hinzufügen', 'Añadir')) + '" aria-label="' + esc(L('Add an item', 'Etwas hinzufügen', 'Añadir')) + '"><button type="submit" class="w3-b pri" aria-label="' + esc(L('Add', 'Hinzufügen', 'Añadir')) + '">+</button></form>' + cats
+            : '<button type="button" class="w3-additem" data-w3a="exp" data-k="shop">+ ' + esc(L('Add item', 'Etwas hinzufügen', 'Añadir')) + '</button>';
+        return pane('shop', '🛒', L('Shopping list', 'Einkaufsliste', 'Lista de compra'), list.length ? '<span class="w3-cnt">' + list.length + '</span>' : '', '<ul class="w3-list">' + items + '</ul>' + add);
     }
     function wBook() {
         const b = book();
@@ -162,6 +175,7 @@
             case 'fastEnd': { const r = call('LowiFastDoor', 'end'); say('fast', r === false ? L('Could not end the fast.', 'Fasten konnte nicht enden.', 'No se pudo terminar.') : L('Fast ended. Saved.', 'Fasten beendet. Gespeichert.', 'Ayuno terminado.')); return; }
             case 'goal': call('LowiFastDoor', 'setGoal', +v); try { if (W.LowiFast && W.LowiFast.refresh) W.LowiFast.refresh(); } catch (e) { } paint(); return;
             case 'sleepH': { const e = sleepEntry() || {}; const cur = sleepH != null ? sleepH : (e.hours != null ? e.hours : (e.approx || 7)); sleepH = Math.max(0.5, Math.min(16, cur + (+v))); paint(); return; }
+            case 'sleepSet': { const h = +v; const r = call('LowiSleepDoor', 'setHours', h, dayKey()); say('sleep', r === false ? L('Sleep could not be saved.', 'Schlaf konnte nicht gespeichert werden.', 'No se pudo guardar.') : L('Saved: ', 'Gespeichert: ', 'Guardado: ') + h + ' h'); return; }
             case 'sleepSave': { const e = sleepEntry() || {}; const h = sleepH != null ? sleepH : (e.hours != null ? e.hours : (e.approx || 7)); const r = call('LowiSleepDoor', 'setHours', h, dayKey()); sleepH = null; say('sleep', r === false ? L('Sleep could not be saved.', 'Schlaf konnte nicht gespeichert werden.', 'No se pudo guardar.') : L('Saved: ', 'Gespeichert: ', 'Guardado: ') + h + ' h'); return; }
             case 'mvFmt': moveFmt = v; paint(); return;
             case 'mvMin': moveMin = +v || 10; paint(); return;
@@ -184,7 +198,7 @@
     }
     function build() {
         if (el) return el;
-        el = D.createElement('div'); el.id = 'rdWard3'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', L('Widgets', 'Widgets', 'Widgets'));
+        el = D.createElement('div'); el.id = 'rdWard3'; el.setAttribute('data-rda', 'skip');   /* 13 Dec 2026: a tab, so no extra round Back (index.html LowiBackAll) */ el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', L('Widgets', 'Widgets', 'Widgets'));
         el.innerHTML = '<div class="w3-top"><button type="button" class="w3-close" data-w3a="close" aria-label="' + esc(L('Close', 'Schließen', 'Cerrar')) + '">×</button><span class="w3-grab" aria-hidden="true"></span></div><div class="w3-body"></div><div class="w3-grip" data-w3a="close" aria-hidden="true"></div>';
         D.body.appendChild(el); body = el.querySelector('.w3-body');
         el.addEventListener('click', e => { const b = e.target.closest('[data-w3a]'); if (!b || !el.contains(b)) return; act(b.dataset.w3a, b); });

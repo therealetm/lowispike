@@ -250,6 +250,9 @@
         const b = ensureBtn();
         target = top;
         const viaStack = !top && stackSize() > 0;
+        /* 13 Dec 2026 (four tabs, Emmanuel: "look at how the chat room looks", like ChatGPT): the Community chat room is a tab now, the
+           tab row is the way out, so its room Back, the Community X and the widget room's X get no round button (it stays hidden; a sheet opened on top still gets one) */
+        if (top && !viaStack && H.classList.contains('rd-p1') && ((H.classList.contains('rd-com') && (top.id === 'cgClose' || top.id === 'secX')) || (H.classList.contains('rd-wardon') && top.classList && top.classList.contains('w3-close')))) { b.classList.remove('on'); H.classList.remove('lw-bx-on'); return; }
         /* 9 Dec 2026: while the keyboard is up the round Back steps away, so the screen's own Back shows again (the barcode field's Back) */
         if (typing()) hide.forEach(el => el.classList.remove(SRC));
         if ((!top && !viaStack) || typing()) { b.classList.remove('on'); H.classList.toggle('lw-bx-on', !!top || viaStack); return; }

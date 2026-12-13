@@ -233,6 +233,7 @@
     if (!EL) return;
     var m = ST.mode, live = !!RT.rec, after = !!RT.take, rev = !!RT.review, ed = RT.edit;
     EL.dataset.mode = m; EL.classList.toggle('is-rec', live); EL.classList.toggle('is-edit', ed); EL.classList.toggle('is-after', after); EL.classList.toggle('is-review', rev);
+    EL.classList.toggle('is-notext', !!(after && RT.take.page === 'tt' && !RT.take.txt));   /* Text off hides the hook only on that take's TikTok page */
     paintText();
     EL.querySelectorAll('[data-cm=mode]').forEach(function (b) { var on = b.dataset.v === m; b.classList.toggle('is-on', on); b.setAttribute('aria-selected', on); });
     EL.querySelectorAll('[data-cm=look]').forEach(function (b) { var on = b.dataset.v === ST.look; b.classList.toggle('is-on', on); b.setAttribute('aria-checked', on); });

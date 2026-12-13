@@ -86,6 +86,7 @@ test('Text on / off only on the TikTok page; the YouTube page is raw and its pic
   assert.match(CAM, /var tool = tk\.page === 'tt' \? '<button type="button" class="cm-chip cm-ttx/);
   assert.match(CAM, /EL\.classList\.toggle\('is-notext', tk\.page === 'tt' && !tk\.txt\);/);
   assert.match(CSS, /\.cm\.is-notext \.cm-text\{visibility:hidden\}/);
+  assert.match(CAM, /EL\.classList\.toggle\('is-notext', !!\(after && RT\.take\.page === 'tt' && !RT\.take\.txt\)\);/, 'back at the camera the hook shows again (found in the walk)');
   assert.match(CAM, /function keyOf\(tk, id\) \{ return id === 'youtube' \? 'yt\|' \+ Number\(tk\.hy\)\.toFixed\(4\) : 'tt\|' \+ \(tk\.txt \?/, 'a change makes only the video it touches again');
   assert.match(CAM, /if \(d\.ax === 'y'\) reframe\(d, dy\);/);
   assert.match(CAM, /function reframed\(d\) \{[^\n]*ST\.hy = tk\.hy; keep\(\); changed\(tk, 'youtube'\);/);

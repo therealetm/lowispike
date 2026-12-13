@@ -86,7 +86,10 @@
         return isHinge() ? G.makeFlow(mode, lang(), dlv()) : new C.Flow({ routine, mode, lang: lang() });
     }
     function build() {
-        if (ov) return ov;
+        /* 14 Dec 2026 (Emmanuel: "the mirroring doesn't work ... It breaks"): in the widget room the overlay was put inside the machine
+           card that was tapped and thrown away with it, and every later Start showed this lost node, so nothing came. A lost overlay is
+           put back (the widget room then docks it in the Workout Lab widget). */
+        if (ov) { if (!ov.isConnected) D.body.appendChild(ov); return ov; }
         ov = D.createElement('div'); ov.id = 'mmOv'; ov.className = 'mm-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
         ov.setAttribute('aria-label', T('Mirror mode', 'Spiegel-Modus', 'Modo espejo'));
         ov.innerHTML = '<div class="mm-stage" hidden><video class="mm-video" playsinline muted autoplay></video><canvas class="mm-cv" aria-hidden="true"></canvas>' +
@@ -144,14 +147,17 @@
     }
 
     /* ---------- open / close ---------- */
-    function open() { build(); H.classList.add('mm-open'); ov.hidden = false; stage.hidden = true; chooser(); D.addEventListener('keydown', onKey); }
+    /* 14 Dec 2026: in the widget room Mirror mode plays inside the Workout Lab widget: docked at once (redesign-ward.js dock) */
+    const wardDock = () => { try { if (W.LowiWardV3 && W.LowiWardV3.dock) W.LowiWardV3.dock(); } catch (e) {} };
+    function open() { build(); H.classList.add('mm-open'); ov.hidden = false; stage.hidden = true; chooser(); D.addEventListener('keydown', onKey); wardDock(); }
     function close() {
         stopAll();
         if (ov) { ov.hidden = true; sheet().innerHTML = ''; }
         H.classList.remove('mm-open', 'mm-cam');
         D.removeEventListener('keydown', onKey);
         hushVoice();
-        const s = D.querySelector('#mv-screen .mm-hero-go, .mm-strip'); if (s && s.offsetParent) try { s.focus({ preventScroll: true }); } catch (e) {}
+        wardDock();
+        const s = D.querySelector('#mv-screen .mm-hero-go, .mm-strip, #mv-screen .gy-st.gy-mirror'); if (s && s.offsetParent) try { s.focus({ preventScroll: true }); } catch (e) {}
     }
     function onKey(e) {
         if (e.key === 'Escape') return close();
@@ -306,6 +312,9 @@
         if (!flow || flow.mode === 'camera' || !ov) return;
         const top = ov.querySelector('.mm-top'), card = ov.querySelector('.mm-card'), cr = ov.getBoundingClientRect();
         let yTop = top ? top.getBoundingClientRect().bottom - cr.top : 70; ov.querySelectorAll('.mh-rep').forEach(e => { const r = e.getBoundingClientRect(); if (r.height) yTop = Math.max(yTop, r.bottom - cr.top); });
+        /* 14 Dec 2026: in the widget room's window (redesign-ward.js) the cue line keeps its own room above the figure (a fixed height
+           there, redesign-ward.css), so it never sits on the figure in a short window */
+        if (ov.hasAttribute('data-w3emb')) { const pl = ov.querySelector('.mm-pill'), r = pl && pl.getBoundingClientRect(); if (r && r.height) yTop = Math.max(yTop, r.bottom - cr.top); }
         const y0 = yTop + 10, y1 = (card && card.offsetParent ? card.getBoundingClientRect().top - cr.top : view.H) - 12;
         const boxH = Math.max(120, y1 - y0), sc = Math.min(1, boxH / view.H, (view.W - 24) / view.W);
         const ox = (view.W - view.W * sc) / 2, oy = y0 + (boxH - view.H * sc) / 2;

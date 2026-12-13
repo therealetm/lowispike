@@ -8,7 +8,7 @@
    LowiSleepDoor.entry/setHours/_week, the [data-mv="quick"] workout start, LowiKitchen.listAdd/listBought/listRemove,
    LowiBook.list, FYV.urlFor / LowiFyEmbed.openOut. Nothing new is stored.
    Switch: lowi.redesign.ward (default on), ?rdward=0 turns it off and the Phase 2 wardrobe (redesign-p2.js) comes back.
-   API: window.LowiWardV3 = { on, show(v), isOpen, paint } */
+   API: window.LowiWardV3 = { on, show(v), isOpen, paint, dock, hosts() (14 Dec 2026: the Workout Lab widget hosts its pages now) } */
 (function () {
     'use strict';
     const W = typeof window !== 'undefined' ? window : null, D = typeof document !== 'undefined' ? document : null;
@@ -184,7 +184,11 @@
        gives you, today's number). A tap opens that room right there: it fills the widget room from the top, the other cards step away,
        and ‹ brings them back. Only the open room is built, so the page is short and light. */
     let focus = '';
-    const PLAYER_IN = false;
+    /* 14 Dec 2026 (Emmanuel: "the mirroring workouts don't work. It breaks ... most of the stuff in the workout lab takes you to a
+       different window, which I specifically said I don't want. Everything happens in the same window, which is the widget"): every page
+       of the Workout Lab plays inside its widget again, in the stage at the top of the widget (data-slot="player", see STAGE below). This
+       replaces the fourth pass's "a workout and Mirror mode play full screen". One line (false) brings full screen back. */
+    const PLAYER_IN = true;
     /* 13 Dec 2026, fifth pass (Emmanuel: "even just one click is too much ... I wanted everything to be on widget in the same interface,
        and all they have to do is scroll down, almost like a checklist"): the cards are parked (TILES false, one line brings them back);
        every room stands open in its widget, one under the other, in the order of a day. What stays from the fourth pass: no shopping
@@ -202,6 +206,57 @@
     const embPane = k => { const e = EMB[k]; return '<section class="w3 w3-pane w3-emb w3-solo' + (TILES ? ' w3-focus' : '') + '" data-w3="' + k + '"><header class="w3-ph">' + (TILES ? '<button type="button" class="w3-back" data-w3a="unfocus" aria-label="' + esc(L('Back to all widgets', 'Zurück zu allen Widgets', 'Volver a todos los widgets')) + '">‹</button>' : '') + '<span class="w3-i" aria-hidden="true">' + e.i + '</span><b>' + esc(e.t[li()]) + '</b></header>' + (k === 'move' ? '<div class="w3-slot w3-pslot" data-slot="player"></div>' : '') + '<div class="w3-slot" data-slot="' + k + '"></div></section>'; };
     /* put each room into its widget (called after every paint and every 700 ms while the widget room is open: a room that draws itself
        a moment later, a night that starts or ends, a workout that starts or ends) */
+    /* 14 Dec 2026: the Workout Lab's stage. Each page the lab opens (the workout player with its done screen, Mirror mode with its
+       chooser, set-up, camera, run and done sheet, the coach's pages, the finish celebration laid over the page it ends) is moved into
+       the stage at the top of the Workout Lab widget, the same element, so its listeners, camera and timers stay. The machines step aside
+       while a page is there (redesign-ward.css); the page's own X, Back or Done is the one step back to them, and the widget room is
+       scrolled back to where it was. A page never goes into a machine card (POP_NEVER): that was the Mirror break (adopt() put Mirror mode
+       inside the card that was tapped, the card closes itself on Start, and Mirror mode was thrown away with it until the app reloaded). */
+    const STAGE = [
+        ['player', () => { const p = D.getElementById('mv-player'); return p && p.classList.contains('on') ? p : null; }, () => D.getElementById('mv-player')],
+        ['mirror', () => { const m = D.getElementById('mmOv'); return m && H.classList.contains('mm-open') && !m.hidden ? m : null; }, () => D.getElementById('mmOv')],
+        ['coach', () => D.querySelector('.co-ov'), () => D.querySelector('.co-ov')],
+        ['finish', () => D.querySelector('.mf-celebrate:not(.mf-out)'), () => null]   /* the celebration fades out and removes itself where it is */
+    ];
+    const STAGE_SEL = '#mv-player,#mmOv,.co-ov,.mf-celebrate';
+    const hosts = () => PLAYER_IN && isOpen() && embOn('move') && !!(body && body.querySelector('[data-slot="player"]'));
+    function unstage(k, n) {
+        n.removeAttribute('data-w3emb');
+        if (k === 'player') (emb.pHome && emb.pHome.isConnected ? emb.pHome : (D.getElementById('app') || D.body)).appendChild(n);
+        else D.body.appendChild(n);
+    }
+    function pageKey(n) {
+        const tx = q => { const e = n.querySelector(q); return e ? (e.textContent || '').trim().slice(0, 40) : ''; };
+        if (n.id === 'mv-player') return n.querySelector('.mv-done') ? 'done' : 'play';
+        if (n.id === 'mmOv') { const st = n.querySelector('.mm-stage'); return (st && !st.hidden ? 'run' : 'sheet') + ':' + tx('.mm-sheet h2, .mm-sheet h3, .mm-sheet b'); }
+        if (n.classList.contains('co-ov')) return 'coach:' + tx('h2');
+        return 'finish';
+    }
+    function stage() {
+        const ps = body && body.querySelector('[data-slot="player"]'); if (!ps) return;
+        const was = ps.children.length > 0;
+        for (const [k, live, any] of STAGE) {
+            const n = live();
+            if (n && hosts()) {
+                if (n.parentNode !== ps) { if (k === 'player' && !emb.pHome && !el.contains(n)) emb.pHome = n.parentNode; n.setAttribute('data-w3emb', k); ps.appendChild(n); }
+            } else { const m = any(); if (m && el.contains(m)) unstage(k, m); }
+        }
+        const now = ps.children.length > 0, key = now ? Array.prototype.map.call(ps.children, pageKey).join('/') : '';
+        if (now && !was) { const st = body.querySelector('.gy-st.on'); emb.stageY = body.scrollTop; emb.stageK = st ? st.getAttribute('data-k') : ''; }
+        /* a page that opens, or the next page of it (Mirror's set-up, its camera, its done sheet; the coach's next step; the done screen),
+           starts at the top of the window */
+        /* (on a short screen, below 700 px, the window itself goes to the top and the widget's title scrolls away: more room for the figure) */
+        if (now && key !== emb.pageKey) { const sec = (W.innerHeight || 800) < 700 ? ps : ps.closest('.w3'); try { if (sec && sec.scrollIntoView) sec.scrollIntoView({ block: 'start', behavior: 'auto' }); } catch (e) { } }
+        emb.pageKey = key;
+        if (!now && was) {
+            stage.off = Date.now();   /* the Back that closed the page (the player's own history step) is that one step, not the room */
+            /* back to the machine that was tapped (the lab has drawn itself again by now), else to where the page was */
+            const st = emb.stageK && body.querySelector('.gy-st[data-k="' + emb.stageK + '"]');
+            if (st && st.scrollIntoView) { try { st.scrollIntoView({ block: 'center', behavior: 'auto' }); } catch (e) { } }
+            else if (emb.stageY != null) body.scrollTop = emb.stageY;
+            emb.stageY = null; emb.stageK = '';
+        }
+    }
     /* while a workout or Mirror mode plays full screen, the widget room steps aside (it stays open underneath) */
     function cover() {
         const p = D.getElementById('mv-player'), m = D.getElementById('mmOv');
@@ -210,8 +265,7 @@
         H.classList.toggle('w3-cover', on);
     }
     function dock() {
-        cover();
-        if (!isOpen()) return;
+        if (!isOpen()) { cover(); return; }
         for (const k in EMB) {
             if (!embOn(k) || (TILES && k !== focus)) continue;
             const slot = body.querySelector('[data-slot="' + k + '"]'); if (!slot) continue;
@@ -225,27 +279,12 @@
             emb.had[k] = 1;
             if (k === 'move' && !r.classList.contains('on')) r.classList.add('on');
         }
-        /* a started workout plays inside the Workout Lab widget */
-        const p = D.getElementById('mv-player'), ps = body.querySelector('[data-slot="player"]');
-        /* 13 Dec 2026, fourth pass (Emmanuel: "it doesn't even open correctly to the point where I can see the stick man doing the workout
-           with me"): a started workout and Mirror mode play full screen as they were designed (the whole figure, the X to stop), over the
-           widget room; when they end, the Workout Lab is still open in its widget underneath. */
-        if (p && p.parentNode === ps) undockPlayer();
-        if (PLAYER_IN && p && ps && embOn('move')) {
-            if (p.classList.contains('on')) { if (p.parentNode !== ps) { if (!emb.pHome && !el.contains(p)) emb.pHome = p.parentNode; p.setAttribute('data-w3emb', 'player'); ps.appendChild(p); try { if (p.scrollIntoView) p.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) { } } }
-            else if (p.parentNode === ps) undockPlayer();
-        }
-        /* 13 Dec 2026, later (Emmanuel: "Mirror mode page ... the mirror workout player page 'Desk chair reset Without camera' ...
-           every interface that we created ... should now be within a widget, within the widget room"): Mirror mode (mirror-move.js
-           #mmOv, its chooser, camera and the run without camera) plays inside the Workout Lab widget too */
+        /* 13 Dec 2026, fourth pass: a started workout and Mirror mode played full screen over the widget room (PLAYER_IN false).
+           14 Dec 2026: they play in the Workout Lab widget again, with the coach and the finish celebration (stage() above). */
+        stage();
         /* a page placed under its widget that has hidden itself goes back where it lives (no empty window left behind) */
-        for (const n of pop.els) { if (!n.isConnected || !el.contains(n) || n.id === 'mmOv') continue; let cs = null; try { cs = getComputedStyle(n); } catch (e) { } if (n.hidden || (cs && (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < .05))) { n.removeAttribute('data-w3emb'); D.body.appendChild(n); } }
-        const m = D.getElementById('mmOv');
-        if (m && m.parentNode === ps && !PLAYER_IN) undockMirror();
-        if (PLAYER_IN && m && ps && embOn('move')) {
-            if (H.classList.contains('mm-open') && !m.hidden) { if (m.parentNode !== ps) { m.setAttribute('data-w3emb', 'mirror'); ps.appendChild(m); try { if (m.scrollIntoView) m.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { } } }
-            else if (m.parentNode === ps) undockMirror();
-        }
+        for (const n of pop.els) { if (!n.isConnected || !el.contains(n) || (n.matches && n.matches(STAGE_SEL))) continue; let cs = null; try { cs = getComputedStyle(n); } catch (e) { } if (n.hidden || (cs && (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < .05))) { n.removeAttribute('data-w3emb'); D.body.appendChild(n); } }
+        cover();
     }
     function undockMirror() { const m = D.getElementById('mmOv'); if (!m || !el || !el.contains(m)) return; m.removeAttribute('data-w3emb'); D.body.appendChild(m); }
     function undockPlayer() {
@@ -259,7 +298,9 @@
             if (r && el && el.contains(r)) { r.removeAttribute('data-w3emb'); if (k === 'move') moveClose(); else { EMB[k].close(); const r2 = EMB[k].root(); if (r2 && el.contains(r2)) D.body.appendChild(r2); } }
         }
         undockPlayer(); undockMirror(); unpop();
-        emb.asked = {}; emb.had = {};
+        /* 14 Dec 2026: a coach page or a celebration still on the stage goes on full screen, as it was made */
+        for (const n of [D.querySelector('.co-ov'), D.querySelector('.mf-celebrate')]) if (n && el && el.contains(n)) { n.removeAttribute('data-w3emb'); D.body.appendChild(n); }
+        emb.asked = {}; emb.had = {}; emb.stageY = null; emb.stageK = ''; emb.pageKey = '';
     }
 
     function settings() {
@@ -337,7 +378,9 @@
         setFocus.last = k || setFocus.last;
     }
     const pop = { tap: { t: 0, host: null }, els: [] };
-    const POP_NEVER = '#rdWard3,#rdDock,#rdStudio,.lsp,#r2gate,#pfHint,.lw-bx,#ltTour,.lt-tour,#mv-player,[role="alert"],[role="status"]';
+    /* 14 Dec 2026: the Workout Lab's own pages (STAGE_SEL) go on its stage, never into a popwrap (a popwrap can sit inside a machine card,
+       which removes itself on Start: that threw Mirror mode away) */
+    const POP_NEVER = '#rdWard3,#rdDock,#rdStudio,.lsp,#r2gate,#pfHint,.lw-bx,#ltTour,.lt-tour,#mv-player,#mmOv,.co-ov,.mf-celebrate,[role="alert"],[role="status"]';
     function adopt(n, host) {
         if (!n || n.nodeType !== 1 || n.parentNode !== D.body || (n.matches && n.matches(POP_NEVER))) return;
         let cs, r; try { cs = getComputedStyle(n); r = n.getBoundingClientRect(); } catch (e) { return; }
@@ -365,10 +408,30 @@
            is placed inside the widget room, right under the widget it came from, instead of covering everything */
         el.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-cyc-front]')) setTimeout(dock, 0); });
         el.addEventListener('click', e => { const h = e.target.closest && e.target.closest('.w3-grid>*'); if (h && !h.classList.contains('w3-popwrap')) pop.tap = { t: Date.now(), host: h, at: e.target }; }, true);
-        try { new MutationObserver(rs => { if (!isOpen() || Date.now() - pop.tap.t > 1500 || !pop.tap.host || !pop.tap.host.isConnected) return; for (const r of rs) for (const n of r.addedNodes) adopt(n, pop.tap.host); }).observe(D.body, { childList: true }); } catch (e) { }
+        try {
+            new MutationObserver(rs => {
+                if (!isOpen()) return;
+                /* 14 Dec 2026: a Workout Lab page that was just made (Mirror mode, a coach page, the celebration) goes on the stage at once */
+                if (rs.some(r => Array.prototype.some.call(r.addedNodes, n => n.nodeType === 1 && n.matches && n.matches(STAGE_SEL)))) dock();
+                if (Date.now() - pop.tap.t > 1500 || !pop.tap.host || !pop.tap.host.isConnected) return;
+                for (const r of rs) for (const n of r.addedNodes) adopt(n, pop.tap.host);
+            }).observe(D.body, { childList: true });
+        } catch (e) { }
         /* 13 Dec 2026: no swipe-up-to-close: the widget room is a tab, the tabs below change rooms */
-        D.addEventListener('keydown', e => { if (e.key === 'Escape' && el.classList.contains('on')) { if (H.classList.contains('w3-cover') || Date.now() - (cover.off || 0) < 1500) return; /* the Back that ended a workout is that one step */ if (focus) setFocus(''); else show(false); } });
-        D.addEventListener('click', e => { if (!isOpen() || !e.target.closest || !e.target.closest('[data-mv],[data-mm],[data-mmx]')) return; [0, 60, 300].forEach(ms => setTimeout(cover, ms)); }, true);
+        /* 14 Dec 2026: Escape (and the phone's Back, which sends it) is one step: while a page of the Workout Lab is on its stage or a
+           machine card is open, that page's own Escape closes it and the widget room stays. Read before them (capture). */
+        D.addEventListener('keydown', e => {
+            if (e.key !== 'Escape' || !el.classList.contains('on')) return;
+            const ps = body.querySelector('[data-slot="player"]');
+            if ((ps && ps.children.length) || el.querySelector('.gy-card') || D.querySelector('.mf-celebrate')) return;
+            if (H.classList.contains('w3-cover') || Date.now() - (cover.off || 0) < 1500 || Date.now() - (stage.off || 0) < 1500) return; /* the Back that ended a workout is that one step */
+            if (focus) setFocus(''); else show(false);
+        }, true);
+        const soon = () => [0, 60, 300].forEach(ms => setTimeout(dock, ms));
+        D.addEventListener('click', e => { if (!isOpen() || !e.target.closest || !e.target.closest('[data-mv],[data-mm],[data-mmx],[data-coach]')) return; soon(); }, true);
+        /* 14 Dec 2026: a page closed by Escape or the phone's Back leaves the stage at once too */
+        D.addEventListener('keydown', e => { if (e.key === 'Escape' && isOpen()) soon(); });
+        W.addEventListener('popstate', () => { if (isOpen()) soon(); });
         return el;
     }
     function show(v) {
@@ -388,5 +451,5 @@
     const isOpen = () => !!(el && el.classList.contains('on'));
     ['lowi:water', 'lowi:state', 'lowi:meal-logged', 'lowi:fast'].forEach(n => W.addEventListener(n, () => { if (isOpen()) setTimeout(paint, 50); }));
     ['lowi:sleep', 'lowi:fast'].forEach(n => D.addEventListener(n, () => { if (isOpen()) setTimeout(paint, 50); }));
-    W.LowiWardV3 = { on: () => flag, show, isOpen, close: () => show(false), paint, dock, focus: k => { if (isOpen()) setFocus(k || ''); }, focused: () => focus, _html: html, _emb: EMB };
+    W.LowiWardV3 = { on: () => flag, show, isOpen, close: () => show(false), paint, dock, hosts, focus: k => { if (isOpen()) setFocus(k || ''); }, focused: () => focus, _html: html, _emb: EMB };
 })();

@@ -15,7 +15,8 @@ t('13 Dec 2026, third pass: each real room is moved into its widget and given ba
   assert(/clearInterval\(emb\.iv\); emb\.iv = setInterval\(dock, 700\);/.test(JS));
   assert(/undock\(\); clearInterval\(emb\.iv\); emb\.iv = 0;/.test(JS), 'given back on close');
   assert(/if \(k === 'sleep' && r\.classList\.contains\('night'\)\)/.test(JS), 'a running night stays full screen');
-  assert(/if \(p\.classList\.contains\('on'\)\) \{ if \(p\.parentNode !== ps\)/.test(JS), 'a started workout plays in the widget');
+  /* 14 Dec 2026: the player docks through the Workout Lab's stage (STAGE), the same element moved in */
+  assert(/\['player', \(\) => \{ const p = D\.getElementById\('mv-player'\); return p && p\.classList\.contains\('on'\) \? p : null; \}/.test(JS), 'a started workout plays in the widget');
   assert(/ORDER\.forEach\(k => \{ if \(embOn\(k\)\) return;/.test(JS), 'a repaint never redraws a room');
   const CSSW = require('fs').readFileSync(require('path').join(__dirname, '..', 'redesign-ward.css'), 'utf8');
   assert(/#rdWard3 \[data-w3emb\]\{position:relative!important/.test(CSSW));
@@ -41,8 +42,10 @@ t('13 Dec 2026, second pass: nothing to pull, no way back to the classic buttons
 t('Mirror mode, a page opened from a widget and the Period page stay inside the widget room', () => {
   const CSSW = fs.readFileSync(path.join(__dirname, '..', 'redesign-ward.css'), 'utf8');
   const GY = fs.readFileSync(path.join(__dirname, '..', 'gym-room.js'), 'utf8');
-  assert.match(JS, /const m = D\.getElementById\('mmOv'\);/, 'Mirror mode docks into the Workout Lab widget');
-  assert.match(JS, /m\.setAttribute\('data-w3emb', 'mirror'\); ps\.appendChild\(m\)/);
+  /* 14 Dec 2026: Mirror mode docks through the Workout Lab's stage (STAGE in redesign-ward.js) with the player, the coach and the
+     celebration; tests/widget-gym-inline-20261214.test.cjs pins the details */
+  assert.match(JS, /\['mirror', \(\) => \{ const m = D\.getElementById\('mmOv'\);/, 'Mirror mode docks into the Workout Lab widget');
+  assert.match(JS, /n\.setAttribute\('data-w3emb', k\); ps\.appendChild\(n\);/);
   assert.match(CSSW, /#rdWard3 #mmOv\[data-w3emb\]\{position:relative!important/);
   assert.match(JS, /function adopt\(n, host\)/, 'a full-screen page opened by a tap in a widget is placed under that widget');
   assert.match(JS, /if \(cs\.position !== 'fixed' \|\| cs\.display === 'none' \|\| r\.width < innerWidth \* \.8 \|\| r\.height < innerHeight \* \.6\) return;/);
@@ -73,10 +76,12 @@ t('fifth pass: every room open on one page, no cards, no ‹ (the card code is p
     assert.match(src, /\(!histOn \? '' : /);
   }
 });
-t('fourth pass: a workout and Mirror mode play full screen over the widget room; ending it is one step back', () => {
-  assert.match(JS, /const PLAYER_IN = false;/);
+/* 14 Dec 2026 (Emmanuel: "Everything happens in the same window, which is the widget"): the fourth pass's full screen is parked behind
+   PLAYER_IN (true now: they play inside the Workout Lab widget); w3-cover stays for a workout started outside the widget room */
+t('fourth pass, changed 14 Dec 2026: a workout and Mirror mode play inside the widget (full screen parked); ending it is one step back', () => {
+  assert.match(JS, /const PLAYER_IN = true;/);
   assert.match(JS, /H\.classList\.toggle\('w3-cover', on\);/);
-  assert.match(JS, /if \(H\.classList\.contains\('w3-cover'\) \|\| Date\.now\(\) - \(cover\.off \|\| 0\) < 1500\) return;/);
+  assert.match(JS, /if \(H\.classList\.contains\('w3-cover'\) \|\| Date\.now\(\) - \(cover\.off \|\| 0\) < 1500 \|\| Date\.now\(\) - \(stage\.off \|\| 0\) < 1500\) return;/);
   const CSSW = fs.readFileSync(path.join(__dirname, '..', 'redesign-ward.css'), 'utf8');
   assert.match(CSSW, /html\.w3-cover #rdWard3\{visibility:hidden!important/);
   assert.match(CSSW, /html\.w3-cover #rdDock\{visibility:hidden!important/, 'the tabs never cover the pause button');

@@ -42,8 +42,11 @@ test('the launch decides the start screen before anything draws: the world by de
     let p = run({});
     assert.deepStrictEqual([p.W.LowiLaunch.tab, p.W.LowiLaunch.start, p.W.LowiLaunch.known], ['home', 'misty', false], 'a first start: the world, nothing known');
     assert.strictEqual(p.head.children.filter(c => c.rel === 'modulepreload').length, 2, 'unknown: the world files are preloaded as before');
+    /* 13 Dec 2026 (owner: Community flashed on opening): where it landed last no longer decides; the app opens on Misty's tab */
     p = run({ 'lowi.launch.shell': SHELL({ tab: 'foryou' }) });
-    assert.deepStrictEqual([p.W.LowiLaunch.tab, p.W.LowiLaunch.known], ['foryou', true]);
+    assert.deepStrictEqual([p.W.LowiLaunch.tab, p.W.LowiLaunch.known], ['home', true]);
+    p = run({ 'lowi.launch.shell': SHELL({ tab: 'home' }), 'lowi.redesign.start': 'community' });
+    assert.strictEqual(p.W.LowiLaunch.tab, 'foryou', 'Community chosen as the start');
     assert.strictEqual(p.head.children.length, 0, 'Community start: no three.js, no scene, no poster preload');
     p = run({ 'lowi.launch.shell': SHELL({ tab: 'home' }) });
     assert.strictEqual(p.W.LowiLaunch.tab, 'home', 'the app landed on the world last time and the setting did not change: the world');
@@ -69,11 +72,12 @@ test('the cover draws the start screen: the world with a copy of the Talk bar, o
     assert.ok(w && /lws lws-misty/.test(w.className), 'the world');
     assert.ok(w.innerHTML.includes('lws-grab') && w.innerHTML.includes('<div class="lws-dock"><form class="rd-bar">'), 'grab handle and the real bar\'s markup');
     assert.ok(p.classes.has('lw-shell') && p.classes.has('lw-poster'));
-    p = run({ 'lowi.launch.shell': SHELL({ tab: 'foryou', dock: '' }), 'lowispike.lang': 'es' });
-    w = p.L.children[0];
-    assert.ok(/lws-com/.test(w.className) && w.innerHTML.includes('<span class="lws-title">Comunidad</span>'), 'Community, in the person\'s language');
-    assert.strictEqual((w.innerHTML.match(/class="lws-card"/g) || []).length, 3, 'three cards still loading');
-    assert.ok(w.innerHTML.includes('lws-pill') && w.innerHTML.includes('lws-tabs'), 'the bar and the tab row as shapes');
+    /* 13 Dec 2026: never a Community skeleton on the cover, even with Community as the start */
+    p = run({ 'lowi.launch.shell': SHELL({ tab: 'foryou', dock: '' }), 'lowispike.lang': 'es', 'lowi.redesign.start': 'community' });
+    assert.strictEqual(p.L.children.length, 0, 'Community start: the plain cover');
+    p = run({ 'lowi.launch.shell': SHELL({ tab: 'home' }), 'lowi.launch.poster': JSON.stringify({ v: 1, w: 390, h: 844, u: 'data:image/jpeg;base64,AAAA' }) });
+    assert.ok(p.L.children[0].innerHTML.includes('<span class="lws-tabs lws-cap"><i class="on"></i><i></i><i></i><i></i></span>'), 'the tab row as the glass capsule, Misty selected');
+    assert.ok(!p.L.children[0].innerHTML.includes('class="rd-tabs"'), 'never the copied word tabs');
     p = run({ 'lowi.launch.shell': SHELL({ tab: 'home', dock: '<form onclick="x()"><button>+</button></form>' }), 'lowi.launch.poster': JSON.stringify({ v: 1, w: 390, h: 844, u: 'data:image/jpeg;base64,AAAA' }) });
     assert.ok(!p.L.children[0].innerHTML.includes('onclick') && p.L.children[0].innerHTML.includes('lws-pill'), 'markup with a handler is never copied');
     p = run({});

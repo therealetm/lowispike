@@ -326,6 +326,11 @@ html.lw-shell #lwLaunch .lwl-s{display:none}
 #lwLaunch .lws-dock .lws-pill{position:static;display:block;height:46px;border-radius:24px;background:rgba(14,28,48,.42);border:1px solid rgba(255,255,255,.12)}
 #lwLaunch .lws-dock .lws-tabs{position:static;display:flex;justify-content:center;gap:34px;height:28px;margin-top:6px;align-items:center}
 #lwLaunch .lws-dock .lws-tabs i{position:static;display:block;width:44px;height:8px;border-radius:4px;background:rgba(255,255,255,.22)}
+/* 13 Dec 2026: the same floating glass capsule as the real tab row (redesign-p1.css four tabs) */
+#lwLaunch .lws-dock .lws-cap{max-width:330px;height:54px;margin:8px auto 0;padding:5px;gap:4px;box-sizing:border-box;border-radius:30px;background:rgba(12,36,46,.46);border:1px solid rgba(94,234,212,.22);-webkit-backdrop-filter:blur(24px) saturate(1.5);backdrop-filter:blur(24px) saturate(1.5)}
+#lwLaunch .lws-dock .lws-cap i{flex:1;width:auto;height:44px;border-radius:24px;background:transparent}
+#lwLaunch .lws-dock .lws-cap i.on{background:rgba(255,255,255,.17)}
+#lwLaunch .lws-dock input{background:transparent!important;border:0!important;box-shadow:none!important;color:#fff;font:inherit;font-size:16px}
 @media (prefers-reduced-motion:reduce){#lwLaunch .lws{animation:none;opacity:1}#lwLaunch .lws-card span{display:none}}
 /* the companion tab opened later (Community start): her world's still picture waits behind the 3D world until it fades in */
 html.lw-poster.rd-p1 #tab-home .bw3-stage{background:#0b1020 var(--lw-poster,url(launch/home-poster.webp)) center/cover no-repeat}
@@ -618,7 +623,8 @@ html.lw-poster.rd-p1 #tab-home .bw3-stage{background:#0b1020 var(--lw-poster,url
   var st = null, S = null, H = document.documentElement;
   try { st = localStorage.getItem("lowi.redesign.start"); S = JSON.parse(localStorage.getItem("lowi.launch.shell") || "null"); } catch(e){}
   if (!S || S.v !== 1 || (S.tab !== "home" && S.tab !== "foryou")) S = null;
-  var tab = S && (S.st || "") === (st || "") ? S.tab : st === "misty" ? "home" : st === "community" ? "foryou" : S ? S.tab : "home";
+  /* 13 Dec 2026 (owner: the app flashed Community on opening): the app opens on Misty's tab, the first tab, unless Community was chosen as the start */
+  var tab = st === "community" ? "foryou" : "home";
   var known = !!S && !/(^|\s)(lowi-door|lw-quick)(\s|$)/.test(H.className);
   window.LowiLaunch = { tab: tab, start: tab === "home" ? "misty" : "community", known: known, shell: S };
   if (known && tab !== "home") return;
@@ -830,7 +836,7 @@ document.getElementById("lwLaunch").offsetWidth</script>
   function safe(x){ return typeof x === "string" && x.length < 20000 && !/<(script|iframe|object|embed|foreignObject|style|link|img)|\son[a-z]+\s*=|javascript:|url\(/i.test(x); }
   if (!L || !A || !A.known || !/(^|\s)lw-boot(\s|$)/.test(H.className)) return;
   var S = A.shell || {}, home = A.tab === "home", w = D.createElement("div"), h = "";
-  if (home && !pu) return;
+  if (!home || !pu) return;   /* 13 Dec 2026: only the person's own world; never a Community skeleton */
   w.className = "lws " + (home ? "lws-misty" : "lws-com");
   if (home) h += '<i class="lws-grab"></i>';
   else {
@@ -843,6 +849,8 @@ document.getElementById("lwLaunch").offsetWidth</script>
     }
   }
   var dock = S.tab === A.tab && safe(S.dock) ? S.dock : "";
+  /* 13 Dec 2026: the tab row as the glass capsule with Misty's tab selected (the saved copy has no icons outside #rdDock) */
+  if (dock) dock = dock.replace(/<div class="rd-tabs"[\s\S]*$/, "") + '<span class="lws-tabs lws-cap"><i class="on"></i><i></i><i></i><i></i></span>';
   h += '<div class="lws-dock">' + (dock || '<b class="lws-pill"></b><span class="lws-tabs"><i></i><i></i></span>') + '</div>';
   w.innerHTML = h;
   L.appendChild(w);
@@ -11840,13 +11848,16 @@ async function checkUpdate(force){ if (!validBuild(BUILD) || location.protocol =
        new for you!" card on the orb, no "Update loaded". It loads by itself: the next time the app opens (the page is fetched
        network-first), or quietly right here when the app comes back after at least 10 minutes away (updAway / quietLoad). */
     clearUpd(); quietLoad(v.build); } catch(e){} finally { checking = false; } }
-const QUIET_AWAY = 10 * 60 * 1000;
+/* 13 Dec 2026 (owner: "I opened my app and nothing has been changed"): a waiting build loads as soon as the app is opened again
+   (back after 20 s away), not only after 10 minutes. Still never under the fingers (quietBusy). */
+const QUIET_AWAY = 20 * 1000;
 let hiddenAt = 0, backAt = 0, awayMs = 0;
 function updAway(ms){ awayMs = ms; backAt = Date.now(); }
 function quietBusy(){ /* never under the user's fingers: a focused field, a written draft, setup or a tutorial on screen */
   try { const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName || "") ) return true; if (a && a.isContentEditable) return true;
     const f = document.querySelectorAll("textarea, input[type=text], input[type=search], input:not([type])"); for (let k = 0; k < f.length; k++) if (String(f[k].value || "").trim()) return true;
     if (window.LowiTutorial && LowiTutorial.isOn && LowiTutorial.isOn()) return true;
+    if (/(^|\s)(rd-studon|lr-on|rd-recing|rd-chat)(\s|$)/.test(document.documentElement.className)) return true; /* filming, the ride, a voice note, a chat with her */
     if (document.querySelector && document.querySelector(".lt-tour, #ltTour, .ob-wrap.on, video[autoplay]")) return true; } catch(e){ return true; }
   return false; }
 function quietLoad(b){ if (!validBuild(b) || updating || navigator.onLine === false) return;

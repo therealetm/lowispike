@@ -321,6 +321,8 @@ html.lw-shell #lwLaunch .lwl-s{display:none}
 /* the copy of the real bar keeps its own layout: the cover's absolute positioning for its pieces does not apply inside it */
 #lwLaunch .lws-dock :is(i,b,span,svg){position:static;display:revert;box-sizing:content-box}
 #lwLaunch .lws-dock .rd-i svg{display:block}
+/* 13 Dec 2026 (owner's screenshot: two x, a second mic, 0:00 and arrows in the bar): the copy carries the bar's typing and recording rows; only the idle row shows on the cover */
+#lwLaunch .lws-dock :is(.rd-tools,.rd-recrow,.rd-hint){display:none!important}
 #lwLaunch .lws-dock .lws-pill{position:static;display:block;height:46px;border-radius:24px;background:rgba(14,28,48,.42);border:1px solid rgba(255,255,255,.12)}
 #lwLaunch .lws-dock .lws-tabs{position:static;display:flex;justify-content:center;gap:34px;height:28px;margin-top:6px;align-items:center}
 #lwLaunch .lws-dock .lws-tabs i{position:static;display:block;width:44px;height:8px;border-radius:4px;background:rgba(255,255,255,.22)}
@@ -820,11 +822,13 @@ document.getElementById("lwLaunch").offsetWidth</script>
     } catch(e){}
     return "";
   }
-  var pu = poster(); if (pu) H.style.setProperty("--lw-poster", 'url("' + pu + '")');
-  H.classList.add("lw-poster");
+  /* 13 Dec 2026 (owner: "opening the app now shows the companion in its earlier stage"): the stock picture shows an egg, not their
+     companion, so the world cover is drawn only from the person's own picture; without one the plain cover stays */
+  var pu = poster(); if (pu) { H.style.setProperty("--lw-poster", 'url("' + pu + '")'); H.classList.add("lw-poster"); }
   function safe(x){ return typeof x === "string" && x.length < 20000 && !/<(script|iframe|object|embed|foreignObject|style|link|img)|\son[a-z]+\s*=|javascript:|url\(/i.test(x); }
   if (!L || !A || !A.known || !/(^|\s)lw-boot(\s|$)/.test(H.className)) return;
   var S = A.shell || {}, home = A.tab === "home", w = D.createElement("div"), h = "";
+  if (home && !pu) return;
   w.className = "lws " + (home ? "lws-misty" : "lws-com");
   if (home) h += '<i class="lws-grab"></i>';
   else {

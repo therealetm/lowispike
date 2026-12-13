@@ -60,7 +60,11 @@ test('the launch decides the start screen before anything draws: the world by de
 test('the cover draws the start screen: the world with a copy of the Talk bar, or Community\'s feed shell', () => {
     assert.ok(html.indexOf('<script id="lwShellJs">') > html.indexOf('<div id="lwLaunch"') && html.indexOf('<script id="lwShellJs">') < html.indexOf('store-page.js'), 'right after the cover, before the app');
     const run = (init, cls) => { const p = page(store(init), 'rd-p1 lw-boot ' + (cls || '')); vm.runInContext(pre, p.W); vm.runInContext(shellJs, p.W); return p; };
+    /* 13 Dec 2026: the world cover needs the person's own picture (the stock one shows an egg, not their companion) */
     let p = run({ 'lowi.launch.shell': SHELL({ tab: 'home' }) });
+    assert.strictEqual(p.L.children.length, 0, 'no own picture yet: the plain cover');
+    assert.ok(!p.classes.has('lw-poster'));
+    p = run({ 'lowi.launch.shell': SHELL({ tab: 'home' }), 'lowi.launch.poster': JSON.stringify({ v: 1, w: 390, h: 844, u: 'data:image/jpeg;base64,AAAA' }) });
     let w = p.L.children[0];
     assert.ok(w && /lws lws-misty/.test(w.className), 'the world');
     assert.ok(w.innerHTML.includes('lws-grab') && w.innerHTML.includes('<div class="lws-dock"><form class="rd-bar">'), 'grab handle and the real bar\'s markup');
@@ -70,10 +74,11 @@ test('the cover draws the start screen: the world with a copy of the Talk bar, o
     assert.ok(/lws-com/.test(w.className) && w.innerHTML.includes('<span class="lws-title">Comunidad</span>'), 'Community, in the person\'s language');
     assert.strictEqual((w.innerHTML.match(/class="lws-card"/g) || []).length, 3, 'three cards still loading');
     assert.ok(w.innerHTML.includes('lws-pill') && w.innerHTML.includes('lws-tabs'), 'the bar and the tab row as shapes');
-    p = run({ 'lowi.launch.shell': SHELL({ tab: 'home', dock: '<form onclick="x()"><button>+</button></form>' }) });
+    p = run({ 'lowi.launch.shell': SHELL({ tab: 'home', dock: '<form onclick="x()"><button>+</button></form>' }), 'lowi.launch.poster': JSON.stringify({ v: 1, w: 390, h: 844, u: 'data:image/jpeg;base64,AAAA' }) });
     assert.ok(!p.L.children[0].innerHTML.includes('onclick') && p.L.children[0].innerHTML.includes('lws-pill'), 'markup with a handler is never copied');
     p = run({});
     assert.strictEqual(p.L.children.length, 0, 'a first start keeps the plain cover');
+    assert.match(shellCss, /#lwLaunch \.lws-dock :is\(\.rd-tools,\.rd-recrow,\.rd-hint\)\{display:none!important\}/, 'only the idle row of the copied bar shows');
     p = run({ 'lowi.launch.shell': SHELL({ tab: 'home' }), 'lowi.launch.poster': JSON.stringify({ v: 1, w: 390, h: 844, u: 'data:image/jpeg;base64,AAAA' }) });
     assert.strictEqual(p.H.style['--lw-poster'], 'url("data:image/jpeg;base64,AAAA")', 'the person\'s own world picture');
     p = run({ 'lowi.launch.shell': SHELL({ tab: 'home' }), 'lowi.launch.poster': JSON.stringify({ v: 1, w: 320, h: 568, u: 'data:image/jpeg;base64,AAAA' }) });

@@ -91,3 +91,16 @@ test('signing up later keeps everything: the guest session is upgraded, same id 
   assert.match(html, /if \(cur && cur\.user && cur\.user\.is_anonymous\) \{\n\s+\/\/ upgrade this phone's guest account: same id, so everything already here stays\n\s+const r = await sb\.auth\.updateUser\(\{ email: em, password: pw, data: \{ name \} \}\);/);
   assert.match(html, /localStorage\.setItem\(GATE, "done"\);\n    const s = R2\.S\(\); s\.user = s\.user \|\| \{\}; s\.user\.name = name; R2\.save\(\);/);
 });
+
+/* 13 Dec 2026 (Emmanuel: "they can play 2 rounds, and then it takes them to the registration") */
+test('every second finished ride round asks for the free account, even after an ask earlier that day', () => {
+  const { A } = load();
+  const c = { trying: true, account: false, setupDone: true, today: '2026-12-13', why: 'rounds' };
+  const st = { day: '2026-12-13', n: 1 };
+  assert.equal(A._wantAsk(st, Object.assign({}, c, { rounds: 1 })), false, 'round 1: keep playing');
+  assert.equal(A._wantAsk(st, Object.assign({}, c, { rounds: 2 })), true, 'round 2: ask');
+  assert.equal(A._wantAsk(st, Object.assign({}, c, { rounds: 3 })), false);
+  assert.equal(A._wantAsk(st, Object.assign({}, c, { rounds: 4 })), true);
+  assert.equal(A._wantAsk(st, Object.assign({}, c, { rounds: 2, account: true })), false, 'never with an account');
+  assert.match(js, /addEventListener\('lowi:ride-finish', e => \{ if \(e && e\.detail && e\.detail\.quit\) return;/, 'a quit round does not count');
+});

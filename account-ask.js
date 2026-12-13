@@ -35,6 +35,9 @@
   function wantAsk(st, ctx) {
     const c = ctx || {}, s = st || {};
     if (!c.trying || c.account || !c.setupDone) return false;
+    /* 13 Dec 2026 (Emmanuel: "they can play 2 rounds, and then it takes them to the registration"): every second finished ride
+       round asks, whatever else was asked today; Later still lets them keep playing */
+    if (c.why === 'rounds') return (c.rounds || 0) >= 2 && (c.rounds || 0) % 2 === 0;
     if (s.day === c.today) return false;                       /* at most once a day; Later = not again today */
     if ((s.n || 0) >= 3 && s.day && days(s.day, c.today) < 3) return false;   /* after three Laters: every third day at most */
     if (c.why === 'back') return !!s.since && s.since < c.today;
@@ -100,7 +103,8 @@
   }
   /* ---------- the account ---------- */
   function ask(why) {
-    if (!wantAsk(read(), { trying: trying(), account: account(), setupDone: setupDone(), today: dayKey(), why })) return false;
+    const cur = read();
+    if (!wantAsk(cur, { trying: trying(), account: account(), setupDone: setupDone(), today: dayKey(), why, rounds: cur.r || 0 })) return false;
     const s = read(); s.day = dayKey(); s.n = (s.n || 0) + 1; write(s);
     const o = open(art() + '<h2 id="aaH">' + esc(t('h')) + '</h2><p>' + esc(t('p', { c: companion() })) + '</p>' +
       '<button type="button" class="r2-btn pri big" data-aa="go">' + esc(t('go')) + '</button>' +
@@ -139,6 +143,9 @@
   function first() { if (wantAsk(read(), { trying: trying(), account: account(), setupDone: setupDone(), today: dayKey(), why: 'first' })) whenQuiet(() => ask('first'), 3500); }
   ['lowi:meal-logged', 'lowi:care', 'lowi:scan-verdict', 'lowi:water', 'lowi:mirror-done', 'lowi:fast-start'].forEach(n => W.addEventListener(n, first));
   D.addEventListener('lowi:meal-logged', first);
+  function rounds(n) { if (wantAsk(read(), { trying: trying(), account: account(), setupDone: setupDone(), today: dayKey(), why: 'rounds', rounds: n })) whenQuiet(() => ask('rounds'), 1200); }
+  /* a finished ride round (not quit) counts; the second one asks for the free account */
+  W.addEventListener('lowi:ride-finish', e => { if (e && e.detail && e.detail.quit) return; const s = read(); s.r = (s.r || 0) + 1; write(s); rounds(s.r); });
   function boot() {
     if (!trying() || account()) return;
     const s = read(); if (!s.since && setupDone()) { s.since = dayKey(); write(s); }

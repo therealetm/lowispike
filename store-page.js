@@ -100,8 +100,9 @@
     return '<div class="lsp-top"><div class="lsp-lang" role="group" aria-label="Language">' + ['en', 'de', 'es'].map(l => '<button type="button" data-lsp-l="' + l + '" aria-pressed="' + (l === lang) + '">' + l.toUpperCase() + '</button>').join('') + '</div>' +
       '<button type="button" class="lsp-share" data-lsp="share" aria-label="' + esc(t('share')) + '">' + SHARE + '</button></div>' +
       '<header class="lsp-head"><img class="lsp-icon" src="icon-512.png" alt="" width="118" height="118"><div class="lsp-ht"><h1>LOWiSPIKE</h1><p>' + esc(t('sub')) + '</p>' +
-      '<div class="lsp-getrow"><button type="button" class="lsp-get" data-lsp="get">' + esc(t('get')) + '</button><small>' + esc(t('free')) + '</small></div>' +
-        (canInstall() ? '<button type="button" class="lsp-a2" data-lsp="install">' + esc(t('a2')) + '</button>' : '') + '</div></header>' +
+      /* 13 Dec 2026, later (Emmanuel: "the whole point of the App Store is that it's supposed to look like the App Store"): only the
+         button, like the store. No extra sentence, no Home Screen link: the Home Screen is asked after the account (account-ask.js) */
+      '<div class="lsp-getrow"><button type="button" class="lsp-get" data-lsp="get">' + esc(getLabel()) + '</button></div></div></header>' +
       '<div class="lsp-info">' + [[t('price'), t('priceV'), t('priceS')], [t('langs'), 'EN', t('langsS')], [t('cat'), t('catV'), t('catS')], [t('inst'), t('instV'), t('instS')]].map(c => '<div><small>' + esc(c[0]) + '</small><b>' + esc(c[1]) + '</b><span>' + esc(c[2]) + '</span></div>').join('') + '</div>' +
       '<div class="lsp-shots" tabindex="0" aria-label="Screenshots">' + shots.map(s => '<figure><figcaption>' + esc(s[1]) + '</figcaption><div class="lsp-phone"><img src="' + s[0] + '" alt="' + esc(s[1]) + '" loading="lazy" decoding="async"></div></figure>').join('') + '</div>' +
       '<div class="lsp-about' + (moreOpen ? ' open' : '') + '"><p>' + esc(t('about')) + '</p>' + (moreOpen ? '' : '<button type="button" data-lsp="more">' + esc(t('more')) + '</button>') + '</div>' +
@@ -118,7 +119,7 @@
         '<div><dt>' + esc(t('iHelp')) + '</dt><dd><a href="mailto:therealetm@gmail.com">therealetm@gmail.com</a></dd></div><div><dt>' + esc(t('iWeb')) + '</dt><dd><a href="https://lowispike.com">lowispike.com</a></dd></div></dl></section>' +
       '<footer class="lsp-foot"><p>' + esc(t('med')) + '</p><a href="' + IMPRINT + '" target="_blank" rel="noopener">' + esc(t('imp')) + '</a> · <a href="privacy.html" target="_blank" rel="noopener">' + esc(t('priv')) + '</a> · © LOWiSPIKE</footer>';
   }
-  function paint() { if (el) el.querySelector('.lsp-in').innerHTML = html(); }
+  function paint() { if (el) { el.querySelector('.lsp-in').innerHTML = html(); const m = el.querySelector('.lsp-mini .lsp-get'); if (m) m.textContent = getLabel(); } }
   /* ---------- Get (23 Nov 2026, Emmanuel: "when they click on Get ... the closest thing that gets them to the add to home screen ...
      automatically opens that thing ... in the background they still see a motion graphic replaying what they need to do ... once they've
      done that, they can go through the registration"; the old step-by-step guide (A1) "overwhelms people").
@@ -189,7 +190,15 @@
      every phone and inside every app's browser. Nothing to install first, no account first (index.html R2.tryApp). The Home Screen
      comes later, inside the app, once there is an account to carry over (account-ask.js). Whoever wants it first still can: the small
      link under Open runs the old Get (install() below). */
-  function get() { goBrowser(); }
+  /* 13 Dec 2026, later (play first, play-first.js): a new visitor plays the game before this page. Then the page is the way in, and
+     its button says Register (the app is already open) and opens the account form. */
+  let REG = false;
+  const REGT = { en: 'Register', de: 'Registrieren', es: 'Registrarse' };
+  function getLabel() { return REG ? (REGT[lang] || REGT.en) : t('get'); }
+  function get() {
+    if (REG) { close(); try { const R = W.LowiR2; if (R && R.showGate) R.showGate('signup'); } catch (e) { } return; }
+    goBrowser();
+  }
   const canInstall = () => !inapp() && (ios() || android());
   function install() {
     if (inapp()) { instOn('inapp'); if (ios()) setTimeout(openSafari, 50); return; }
@@ -199,10 +208,11 @@
     goBrowser();   /* a computer: the app works right here */
   }
   function close() { ss.set(SEEN, '1'); if (!el) return; const e = el; el = null; e.classList.add('out'); D.documentElement.classList.remove('lsp-open'); setTimeout(() => e.remove(), 260); }
-  function open() {
+  function open(o) {
+    if (o && o.register) REG = true;
     if (el) return el;
     el = D.createElement('div'); el.id = 'lspStore'; el.className = 'lsp'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'LOWiSPIKE'); el.setAttribute('data-noi18n', '');
-    el.innerHTML = '<div class="lsp-mini" aria-hidden="true"><img src="icon-512.png" alt=""><button type="button" class="lsp-get" data-lsp="get" tabindex="-1">' + esc(t('get')) + '</button></div><div class="lsp-in">' + html() + '</div>';
+    el.innerHTML = '<div class="lsp-mini" aria-hidden="true"><img src="icon-512.png" alt=""><button type="button" class="lsp-get" data-lsp="get" tabindex="-1">' + esc(getLabel()) + '</button></div><div class="lsp-in">' + html() + '</div>';
     /* like the store: once the header scrolls away, a slim bar with the icon and Get stays at the top */
     el.addEventListener('scroll', () => { const h = el.querySelector('.lsp-head'); const on = !!h && h.getBoundingClientRect().bottom < 40; el.classList.toggle('mini', on); el.querySelector('.lsp-mini').setAttribute('aria-hidden', String(!on)); }, { passive: true });
     el.addEventListener('click', e => {
@@ -225,6 +235,15 @@
     unlock(); try { new MutationObserver(unlock).observe(el, { attributes: true, attributeFilter: ['inert'] }); } catch (e) { }
     return el;
   }
-  W.LowiStorePage = { open, close, want, get, install, _TX: TX, _IX: IX };
-  if (want()) { if (D.body) open(); else D.addEventListener('DOMContentLoaded', open); }
+  const deep = () => (location.hash && location.hash.length > 1) || /[?&](ref|post|p|s|c|code|invite|app|chat|ai|door)=/.test(location.search);
+  W.LowiStorePage = { open, close, want, get, install, deep, isOpen: () => !!el, _TX: TX, _IX: IX };
+  /* 13 Dec 2026, later (Emmanuel: "I want them to be able to open the link of my app and immediately be able to play the game"): a new
+     visitor is not met by this page any more. The phone is marked play-first and trying (no sign-in wall, no setup yet), and
+     play-first.js starts the game. This page comes when they leave the game or finish it, with Register. Where the phone cannot
+     keep that mark, the page opens as before. */
+  if (want()) {
+    let pf = false;
+    try { localStorage.setItem('lowi.playfirst', '1'); if (localStorage.getItem('lowi.gate') !== 'done') localStorage.setItem('lowi.gate', 'try'); pf = localStorage.getItem('lowi.playfirst') === '1'; } catch (e) { pf = false; }
+    if (!pf) { if (D.body) open(); else D.addEventListener('DOMContentLoaded', () => open()); }
+  }
 })(typeof window !== 'undefined' ? window : null, typeof document !== 'undefined' ? document : null);

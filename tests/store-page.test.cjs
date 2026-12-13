@@ -47,11 +47,13 @@ test('inside Instagram / TikTok the store page shows to new visitors like anywhe
 /* 13 Dec 2026 (Emmanuel, after a follower could not add the app to the Home Screen: "make getting into the app extremely easy ... chill with
    the Add to Home Screen"): Open goes straight in on every phone; installing first is a small link that runs the old Get */
 test('Open goes straight into the app on every phone and in every app browser; nothing to install first (13 Dec 2026)', () => {
-  assert.match(js, /function get\(\) \{ goBrowser\(\); \}/);
+  assert.match(js, /function get\(\) \{\n    if \(REG\) \{ close\(\); try \{ const R = W\.LowiR2; if \(R && R\.showGate\) R\.showGate\('signup'\); \} catch \(e\) \{ \} return; \}\n    goBrowser\(\);\n  \}/);
   assert.match(js, /else if \(b\.dataset\.lsp === 'install'\) install\(\);/);
   assert.match(js, /function install\(\) \{\n    if \(inapp\(\)\) \{ instOn\('inapp'\);/, 'the old Get lives on behind the small link');
   assert.match(js, /const canInstall = \(\) => !inapp\(\) && \(ios\(\) \|\| android\(\)\);/, 'the link only where a Home Screen app is possible');
-  assert.match(js, /\(canInstall\(\) \? '<button type="button" class="lsp-a2" data-lsp="install">'/);
+  /* changed 13 Dec 2026, later (owner: the page must look like the App Store, nothing added): no Home Screen link under the button */
+  assert.doesNotMatch(js, /class="lsp-a2" data-lsp="install">/);
+  assert.doesNotMatch(js, /esc\(t\('free'\)\)|esc\(t\('a2'\)\)/, 'no extra sentence beside or under the button');
   assert.match(js, /sessionStorage\.setItem\('lowi\.store\.got', '1'\)/, 'the app start skips its intro after Open');
   assert.match(css, /\.lsp-a2\{[^}]*min-height:44px/, 'the small link is still thumb-sized');
 });
@@ -60,4 +62,11 @@ test('the button says what happens: Open / Öffnen / Abrir, and nothing to downl
   assert.match(js, /get: 'Öffnen', free: 'Kostenlos · ohne Download', a2: 'Oder auf den Home-Bildschirm legen'/);
   assert.match(js, /get: 'Abrir', free: 'Gratis · sin descargar', a2: 'O ponla en tu pantalla de inicio'/);
   assert.doesNotMatch(js, /get: 'Laden'/, '"Laden" sounded like a download');
+});
+
+test('13 Dec 2026, later: a new visitor is not met by the page; it comes after the game, and its button says Register', () => {
+  assert.match(js, /const REGT = \{ en: 'Register', de: 'Registrieren', es: 'Registrarse' \};/);
+  assert.match(js, /function open\(o\) \{\n    if \(o && o\.register\) REG = true;/);
+  assert.match(js, /localStorage\.setItem\('lowi\.playfirst', '1'\); if \(localStorage\.getItem\('lowi\.gate'\) !== 'done'\) localStorage\.setItem\('lowi\.gate', 'try'\);/);
+  assert.match(js, /if \(!pf\) \{ if \(D\.body\) open\(\); else D\.addEventListener\('DOMContentLoaded', \(\) => open\(\)\); \}/, 'where the mark cannot be kept, the page opens as before');
 });

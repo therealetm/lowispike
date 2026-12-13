@@ -3259,3 +3259,18 @@ them to have to click to get to somewhere else", "the menu bar is too low", "why
 - Widget room: no grab bars, no swipe-to-close, no "Classic buttons" link (`?rdp1=0` still exists). Fridge, Cookbook and Library
   stand open and show their content; the Creator widget left (the Studio is a tab).
 - The tab capsule floats `--rd-lift` higher (8px; 26px in an iPad Home Screen app). The chat bar and the widget room follow it.
+
+## 13 Dec 2026, later: a new visitor plays the game first; the store page says Register; Home Screen after the account
+
+Emmanuel: "I want them to be able to open the link of my app and immediately be able to play the game. If they try to go into any
+other room, that's where we hit them with the App Store ... it says Register ... The whole point of the App Store is that it's
+supposed to look like the App Store ... after they registered ... what phone do you have? what browser do you use?"
+
+- `play-first.js`: a new visitor in a browser (marked by `store-page.js`: `lowi.playfirst` "1", `lowi.gate` "try") lands in the app
+  and the ride starts by itself. No store page first, no setup, no sign-in wall. Leaving or finishing the ride, or a tap on the bar
+  or the tabs, opens the store page with Register; the mark becomes "played" and later visits open on that page. No game on the
+  phone (reduced motion, no 3D): the store page after a short wait. Supersedes "Open goes straight into setup" of earlier today.
+- Store page: only the button (no "Free · no download", no Home Screen link). Register opens the account form; its Back returns to
+  the page. Setup runs after the account, as before.
+- Home Screen: asked after the account and its setup, as two questions (which phone, which browser), then the guide for exactly
+  that phone and browser (`account-ask.js`, `install-guide.js` `ASK`).

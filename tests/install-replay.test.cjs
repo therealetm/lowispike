@@ -6,7 +6,8 @@ const R = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const js = R('install-replay.js'), css = R('install-replay.css'), store = R('store-page.js');
 function load() { const ctx = { navigator: { language: 'en-US', userAgent: '' }, matchMedia: () => ({ matches: false }) }; ctx.window = ctx; ctx.document = {}; vm.createContext(ctx); vm.runInContext(js, ctx); return ctx.LowiInstallReplay; }
 const J = x => JSON.parse(JSON.stringify(x));   /* arrays made in the sandbox compare by value */
-const getFn = /function get\(\) \{[\s\S]*?\n  \}/.exec(store)[0];   /* the Get button only; the page's own Share-the-app button may use navigator.share */
+const getFn = /function install\(\) \{[\s\S]*?\n  \}/.exec(store)[0];   /* 13 Dec 2026: the old Get is install() */
+const getFnOld = /function get\(\) \{[\s\S]*?\n  \}/.exec(store)[0];   /* the Get button only; the page's own Share-the-app button may use navigator.share */
 const UA = {
   ios26: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1',
   ios18: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1',

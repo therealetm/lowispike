@@ -20,12 +20,15 @@
   const TX = {
     en: { h: 'Save your progress', p: 'A free account keeps {c} and everything you log safe, on any phone. It takes 20 seconds.', go: 'Create free account', have: 'I already have an account', later: 'Later',
       ih: 'Put it on your Home Screen?', ip: 'Then LOWiSPIKE opens like an app, full screen, and you stay signed in.', show: 'Show me how', not: 'Not now',
+      qp: 'What phone do you have?', qpS: 'Then you see how to put LOWiSPIKE on your Home Screen, step by step.', qb: 'Which browser are you using right now?', qbS: 'The steps are different in each one.', pIos: 'iPhone', pIpad: 'iPad', pAnd: 'Android', bSafari: 'Safari', bChrome: 'Chrome', bSamsung: 'Samsung Internet', bFirefox: 'Firefox', bEdge: 'Edge', bIn: 'Inside TikTok or Instagram',
       sh: 'Open it in Safari', sp: 'Your account is saved. In Safari you can put LOWiSPIKE on your Home Screen and stay signed in.', bh: 'Open it in your browser', bp: 'Your account is saved. In your phone’s browser you can put LOWiSPIKE on your Home Screen and stay signed in.', safari: 'Open in Safari', copy: 'Copy link', copied: 'Link copied. Paste it in Safari.', copiedB: 'Link copied. Paste it in your browser.' },
     de: { h: 'Fortschritt sichern', p: 'Mit einem kostenlosen Konto bleiben {c} und alles, was du einträgst, sicher, auf jedem Handy. Dauert 20 Sekunden.', go: 'Kostenloses Konto erstellen', have: 'Ich habe schon ein Konto', later: 'Später',
       ih: 'Auf den Home-Bildschirm legen?', ip: 'Dann öffnet sich LOWiSPIKE wie eine App, im Vollbild, und du bleibst angemeldet.', show: 'Zeig mir wie', not: 'Jetzt nicht',
+      qp: 'Welches Handy hast du?', qpS: 'Dann siehst du Schritt für Schritt, wie LOWiSPIKE auf deinen Home-Bildschirm kommt.', qb: 'Welchen Browser nutzt du gerade?', qbS: 'Die Schritte sind in jedem anders.', pIos: 'iPhone', pIpad: 'iPad', pAnd: 'Android', bSafari: 'Safari', bChrome: 'Chrome', bSamsung: 'Samsung Internet', bFirefox: 'Firefox', bEdge: 'Edge', bIn: 'In TikTok oder Instagram',
       sh: 'In Safari öffnen', sp: 'Dein Konto ist gesichert. In Safari kannst du LOWiSPIKE auf den Home-Bildschirm legen und bleibst angemeldet.', bh: 'Im Browser öffnen', bp: 'Dein Konto ist gesichert. Im Browser deines Handys kannst du LOWiSPIKE auf den Home-Bildschirm legen und bleibst angemeldet.', safari: 'In Safari öffnen', copy: 'Link kopieren', copied: 'Link kopiert. Füg ihn in Safari ein.', copiedB: 'Link kopiert. Füg ihn in deinem Browser ein.' },
     es: { h: 'Guarda tu progreso', p: 'Con una cuenta gratis, {c} y todo lo que registras quedan a salvo, en cualquier móvil. Son 20 segundos.', go: 'Crear cuenta gratis', have: 'Ya tengo una cuenta', later: 'Más tarde',
       ih: '¿La pones en tu pantalla de inicio?', ip: 'Así LOWiSPIKE se abre como una app, a pantalla completa, y sigues con tu sesión.', show: 'Muéstrame cómo', not: 'Ahora no',
+      qp: '¿Qué móvil tienes?', qpS: 'Así ves paso a paso cómo poner LOWiSPIKE en tu pantalla de inicio.', qb: '¿Qué navegador usas ahora mismo?', qbS: 'Los pasos cambian en cada uno.', pIos: 'iPhone', pIpad: 'iPad', pAnd: 'Android', bSafari: 'Safari', bChrome: 'Chrome', bSamsung: 'Samsung Internet', bFirefox: 'Firefox', bEdge: 'Edge', bIn: 'Dentro de TikTok o Instagram',
       sh: 'Ábrela en Safari', sp: 'Tu cuenta está guardada. En Safari puedes poner LOWiSPIKE en tu pantalla de inicio y seguir con tu sesión.', bh: 'Ábrela en tu navegador', bp: 'Tu cuenta está guardada. En el navegador de tu móvil puedes poner LOWiSPIKE en tu pantalla de inicio y seguir con tu sesión.', safari: 'Abrir en Safari', copy: 'Copiar enlace', copied: 'Enlace copiado. Pégalo en Safari.', copiedB: 'Enlace copiado. Pégalo en tu navegador.' }
   };
   /* ---------- pure parts (tests/account-ask.test.cjs) ---------- */
@@ -116,26 +119,30 @@
     return true;
   }
   /* ---------- the Home Screen, right after the account exists ---------- */
+  /* 13 Dec 2026, later (Emmanuel: "after they registered ... that's when you hit them with: what phone do you have? what browser do
+     you use? and then, based on that, the tutorial on how to add it to the Home Screen"): two questions, then the guide for exactly
+     that phone and browser (install-guide.js, through daily-ritual.js openA2). Not now on either question ends it for this visit. */
+  const BROWSERS = { ios: [['safari', 'bSafari'], ['crios', 'bChrome'], ['inapp', 'bIn']], android: [['chrome', 'bChrome'], ['samsung', 'bSamsung'], ['firefox', 'bFirefox'], ['edge', 'bEdge'], ['inapp', 'bIn']] };
+  const ipad = () => /iPad/.test(navigator.userAgent || '') || (/Macintosh/.test(navigator.userAgent || '') && (navigator.maxTouchPoints || 0) > 1);
+  function notNow() { close(); try { sessionStorage.setItem('lowi.a2hs.x', '1'); } catch (x) { } }   /* and the Today note stays away for this visit */
+  function askBrowser(dev) {
+    const o = open('<h2 id="aaH">' + esc(t('qb')) + '</h2><p>' + esc(t('qbS')) + '</p>' +
+      BROWSERS[dev].map(b => '<button type="button" class="r2-btn ghost big" data-aa="br" data-v="' + b[0] + '">' + esc(t(b[1])) + '</button>').join('') +
+      '<button type="button" class="r2-link in" data-aa="not">' + esc(t('not')) + '</button>', 'browser');
+    o.addEventListener('click', e => { const b = e.target.closest('[data-aa]'); if (!b) return; const a = b.getAttribute('data-aa');
+      if (a === 'not') return notNow();
+      if (a === 'br') { const v = b.getAttribute('data-v'); close(); try { if (W.LowiRitual && LowiRitual.openA2) LowiRitual.openA2({ dev, browser: v }); } catch (x) { } } });
+    return true;
+  }
   function homeScreen() {
     if (standalone() || !(ios() || android()) || !account()) return false;
-    const url = location.origin + location.pathname;
-    if (inapp()) {
-      const o = open('<h2 id="aaH">' + esc(t(ios() ? 'sh' : 'bh')) + '</h2><p>' + esc(t(ios() ? 'sp' : 'bp')) + '</p>' +
-        (ios() ? '<button type="button" class="r2-btn pri big" data-aa="safari">' + esc(t('safari')) + '</button>' : '') +
-        '<button type="button" class="r2-btn ' + (ios() ? 'ghost' : 'pri') + ' big" data-aa="copy">' + esc(t('copy')) + '</button>' +
-        '<button type="button" class="r2-link in" data-aa="not">' + esc(t('not')) + '</button>', 'inapp');
-      o.addEventListener('click', e => { const b = e.target.closest('[data-aa]'); if (!b) return; const a = b.getAttribute('data-aa');
-        if (a === 'not') close();
-        else if (a === 'safari') location.href = 'x-safari-' + url;
-        else if (a === 'copy') { const done = () => { b.textContent = t(ios() ? 'copied' : 'copiedB'); }; try { navigator.clipboard.writeText(url).then(done, done); } catch (x) { done(); } } });
-      return true;
-    }
-    const o = open(art() + '<h2 id="aaH">' + esc(t('ih')) + '</h2><p>' + esc(t('ip')) + '</p>' +
-      '<button type="button" class="r2-btn pri big" data-aa="show">' + esc(t('show')) + '</button>' +
-      '<button type="button" class="r2-btn ghost big" data-aa="not">' + esc(t('not')) + '</button>', 'home');
+    const o = open(art() + '<h2 id="aaH">' + esc(t('qp')) + '</h2><p>' + esc(t('qpS')) + '</p>' +
+      '<button type="button" class="r2-btn ghost big" data-aa="dev" data-v="ios">' + esc(t(ipad() ? 'pIpad' : 'pIos')) + '</button>' +
+      '<button type="button" class="r2-btn ghost big" data-aa="dev" data-v="android">' + esc(t('pAnd')) + '</button>' +
+      '<button type="button" class="r2-link in" data-aa="not">' + esc(t('not')) + '</button>', 'phone');
     o.addEventListener('click', e => { const b = e.target.closest('[data-aa]'); if (!b) return; const a = b.getAttribute('data-aa');
-      if (a === 'not') { close(); try { sessionStorage.setItem('lowi.a2hs.x', '1'); } catch (x) { } return; }   /* and the Today note stays away for this visit */
-      if (a === 'show') { close(); try { if (W.LowiRitual && LowiRitual.openA2) LowiRitual.openA2(); } catch (x) { } } });
+      if (a === 'not') return notNow();
+      if (a === 'dev') askBrowser(b.getAttribute('data-v')); });
     return true;
   }
   function afterSignup() { whenQuiet(homeScreen, 2800); }
@@ -153,5 +160,5 @@
   }
   if (D.readyState === 'complete') setTimeout(boot, 4000); else W.addEventListener('load', () => setTimeout(boot, 4000));
   W.addEventListener('lowi:setup-done', () => { const s = read(); if (!s.since) { s.since = dayKey(); write(s); } });
-  W.LowiAccountAsk = { ask, afterSignup, homeScreen, close, busy, _wantAsk: wantAsk, _TX: TX, _dayKey: dayKey };
+  W.LowiAccountAsk = { ask, afterSignup, homeScreen, askBrowser, close, busy, _wantAsk: wantAsk, _TX: TX, _dayKey: dayKey };
 })(typeof window !== 'undefined' ? window : null, typeof document !== 'undefined' ? document : null);

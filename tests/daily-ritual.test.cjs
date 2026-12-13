@@ -100,7 +100,7 @@ test('Add to Home walkthrough: three steps per platform, sign-in step for signed
   assert.ok(src.includes('data-hof="go" data-dr="a2done"'), 'last step hands over to the existing sign-in copy');
   assert.ok(src.includes("sessionStorage.setItem(Core.A2HS_X, '1')"), 'Maybe later hides it for the visit');
   assert.equal(R.A2HS_X, 'lowi.a2hs.x');
-  assert.match(src, /function a2Open\(\) \{\s*if \(standalone\(\)\) return false;/, 'never in the Home Screen app');
+  assert.match(src, /function a2Open\((?:named)?\) \{\s*if \(standalone\(\)\) return false;/, 'never in the Home Screen app');
   for (const s of ['data-dr="a2next"', 'data-dr="a2back"', 'dr-note']) assert.ok(src.includes(s), s);
 });
 

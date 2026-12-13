@@ -11,6 +11,7 @@ file and the onboarding copy in the same commit.**
 
 | # | Screen | Code | Explains | Based on |
 |---|--------|------|----------|----------|
+| -1 | The game, first (13 Dec 2026, later) | `play-first.js` | A new visitor in a browser lands in the app and the ride starts by itself: no page before it, no setup, no account. Leaving the ride, finishing it, or a tap on the bar or the tabs opens the store page (row 0) with **Register**; a later visit opens on that page. After Register and setup: the Home Screen question (row 11). | `stream-ride.js`, `store-page.js` |
 | 0 | Store page (new visitors in any browser, first) | `store-page.js` | App Store look. **Open** (Öffnen / Abrir) goes straight into the app, "Free · no download" (13 Dec 2026: nothing to install first, no account first). A small link "Or put it on your Home Screen" plays the install animation (`install-replay.js`) for whoever wants it first; not shown in an app's browser (TikTok, Instagram), where it cannot work | `store-page.js` |
 | 1 | What it is + why | `herb-start.js` step 0 | headline "Eat smarter. Become your healthiest self, as a game." (Oct 25, Eman: weight loss is a side effect, not the headline), the five habits (Shop & scan, Fuel, Water, Move, Intermittent fasting; Gap until 9 Dec 2026) power the companion. Button "Get started". Skipped after Open on the store page, which already said what the app is (13 Dec 2026) | `shop-scan.js`, `shop-scan-core.js`, Home bubbles |
 | 2 | Your first name | `herb-start.js` step 1 | the companion asks your name; first spark (+5 XP). Button "Continue", under it "Free. No account needed to try." (13 Dec 2026: it goes into setup, not to the account form) | `LowiHerbIdentityCore.cleanName`, `firstReward()` |
@@ -112,3 +113,6 @@ Home in the game (10 Dec 2026): nothing new to learn and no new words. The same 
 Play without hands (9 Dec 2026): not in the tour and not in the hello card (an accessibility setting, `GESTURE_EXEMPT` in `tutorial-steps.js`). Two quick taps on the companion with the menu gone open its page; the page explains itself in EN, DE and ES, and Start shows its own lock-in screen with what to do (second round, 9 Dec 2026).
 
 Race a friend (9 Dec 2026): not in the tour (`news.json` for its release: `"tutorial": {"none": "a button on the ride's own score card that explains itself on its page"}`). Play with sits on the score card beside Again; its page says what it does in EN, DE and ES.
+
+
+13 Dec 2026, later: the store page (row 0) shows only its button, like the App Store (no "Free · no download", no Home Screen link); after the game the button says Register and opens the account form. Row 11 now asks two things first: "What phone do you have?" and "Which browser are you using right now?", then opens the guide for exactly that phone and browser.

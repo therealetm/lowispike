@@ -64,8 +64,11 @@ test('it waits for a quiet screen: never over setup, the sign-in screen, the sto
 test('the Home Screen comes right after the account exists, never before, and carries the sign-in (13 Dec 2026)', () => {
   assert.match(html, /R2\.toast\("Account created\. Everything you had is saved\."\); try \{ window\.LowiAccountAsk && LowiAccountAsk\.afterSignup\(\); \} catch\(e\)\{\}/);
   assert.match(js, /if \(standalone\(\) \|\| !\(ios\(\) \|\| android\(\)\) \|\| !account\(\)\) return false;/);
-  assert.match(js, /LowiRitual\.openA2\(\)/, 'the guide that copies the sign-in over (LowiHandoff)');
-  assert.match(js, /location\.href = 'x-safari-' \+ url/, 'in an app\'s browser: Safari first');
+  /* changed 13 Dec 2026, later (owner: "what phone do you have? what browser do you use? and then the tutorial"): two questions, then the guide for that phone and browser */
+  assert.match(js, /LowiRitual\.openA2\(\{ dev, browser: v \}\)/, 'the guide that copies the sign-in over (LowiHandoff), for the phone and browser they named');
+  assert.match(js, /qp: 'What phone do you have\?'/); assert.match(js, /qb: 'Which browser are you using right now\?'/);
+  assert.match(js, /qp: 'Welches Handy hast du\?'/); assert.match(js, /qp: '¿Qué móvil tienes\?'/);
+  assert.match(js, /ios: \[\['safari', 'bSafari'\], \['crios', 'bChrome'\], \['inapp', 'bIn'\]\]/, 'in an app\'s browser is one of the answers');
   assert.match(html, /function a2hsHint\(\)\{[^\n]*\n  if \(!\(window\.LowiR2 && window\.LowiR2\.isAccount && window\.LowiR2\.isAccount\(\)\)\) return;/, 'the Today note waits for an account');
 });
 test('loaded by the app and kept for offline use', () => {
@@ -80,7 +83,7 @@ test('try first: the name step goes into the app; the sign-in screen is not for 
   assert.match(html, /g !== "try" && g !== "skip"\) document\.documentElement\.classList\.add\("gate-boot"\)/, 'before first paint too');
   assert.match(html, /R2\.tryApp = function\(\)\{\n  try \{ if \(localStorage\.getItem\(GATE\) !== "done"\) localStorage\.setItem\(GATE, "try"\); \} catch\(e\)\{\}/, 'a phone that had an account signs in again');
   assert.match(html, /if \(v === "home" && trying\(\) && !isAccount\(\)\) \{ hideGate\(true\); return; \}/, 'Back from the account form goes back into the app');
-  assert.match(html, /else if \(trying\(\)\) \{ const s = R2\.S\(\); if \(setupPending\(s\)\) setTimeout\(\(\) => R2\.onboard\(\), 900\); \}/, 'an unfinished setup comes back');
+  assert.match(html, /else if \(trying\(\) && !playFirst\(\)\) \{ const s = R2\.S\(\); if \(setupPending\(s\)\) setTimeout\(\(\) => R2\.onboard\(\), 900\); \}/, 'an unfinished setup comes back (not while a new visitor plays first, 13 Dec 2026)');
 });
 test('a guest stays private: no Community card until they have an account; setup does not claim an account', () => {
   assert.match(html, /function pushProfile\(\)\{ clearTimeout\(profT\); profT = setTimeout\(async \(\) => \{ if \(!live \|\| !email\) return;/);

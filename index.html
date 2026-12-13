@@ -911,7 +911,8 @@ document.getElementById("lwLaunch").offsetWidth</script>
 })();</script>
 <link rel="stylesheet" href="store-page.css?v=20261213-123215"><script src="store-page.js?v=20261213-123215"></script><!-- Nov 23 2026: app-store-style first page for new visitors in a browser -->
 <link rel="stylesheet" href="install-replay.css?v=20261213-123215"><script src="install-replay.js?v=20261213-123215"></script><!-- Nov 23 2026: Get on a phone plays Safari's own Add to Home Screen steps as a replay -->
-<script src="account-ask.js?v=20261213-123215"></script><!-- Dec 13 2026: try first; the free account and the Home Screen are asked after the wow -->
+<script src="account-ask.js?v=20261213-123215"></script>
+<script src="play-first.js?v=20261213-123215"></script><!-- Dec 13 2026: a new visitor plays the game first; the store page with Register comes after --><!-- Dec 13 2026: try first; the free account and the Home Screen are asked after the wow -->
 
 <script src="power-saver.js?v=20261213-123215"></script>
 <script id="igFresh">/* install-guide.js: was storage empty before anything ran? (a first start from the iPhone Home Screen = just added) */try{if(window.__lowiFresh==null)window.__lowiFresh=localStorage.length===0}catch(e){}</script>
@@ -12737,6 +12738,9 @@ window.LowiAuth = { allowAnon: () => !!session(), required: true, signedIn: () =
 
 function trying(){ try { const g = localStorage.getItem(GATE); return g === "try" || g === "skip"; } catch(e){ return false; } }
 R2.trying = trying;
+/* 13 Dec 2026, later (play first, play-first.js): a new visitor plays the game before anything else; setup waits for the account */
+function playFirst(){ try { const f = localStorage.getItem("lowi.playfirst"); return (f === "1" || f === "played") && !isAccount(); } catch(e){ return false; } }
+R2.playFirst = playFirst;
 function needsGate(){ return !isAccount() && !trying(); }   /* gate-required: an account is required, there is no guest mode. 13 Dec 2026: except while trying the app (trying(), R2.tryApp) */
 R2.needsGate = needsGate;
 
@@ -12815,7 +12819,7 @@ function lockApp(on){ Array.prototype.forEach.call(document.body.children, el =>
   if (on && !lockApp.mo) { lockApp.mo = new MutationObserver(() => { if (gateEl) lockApp(true); }); lockApp.mo.observe(document.body, {childList:true}); } }
 function hideGate(force){ if (!gateEl) return; if (!force && needsGate()) return; const g = gateEl; gateEl = null; /* BH-060 */ try { const F = window.LowiFreshScrim; if (F && F.closed) F.closed(g); } catch(e){} lockApp(false); g.classList.remove("on"); g.classList.add("off"); setTimeout(() => g.remove(), 450); }
 R2.gateUp = () => !!gateEl;
-R2.showGate = showGate;
+R2.showGate = showGate; R2.hideGate = hideGate;
 
 function errMsg(e){
   const m = String(e && (e.message || e.error_description || e) || "");
@@ -13348,7 +13352,7 @@ R2.authBoot = function(){
   if (w) { sessionStorage.removeItem("r2.welcome"); const s = R2.S();
     setTimeout(() => { if (setupPending(s)) R2.onboard(); else R2.toast(w === "back" ? "Welcome back" + (s.user && s.user.name ? ", " + s.user.name : "") : "Signed in"); }, 600); }
   else if (isAccount()) { const s = R2.S(); if (setupPending(s)) setTimeout(() => R2.onboard(), 900); }
-  else if (trying()) { const s = R2.S(); if (setupPending(s)) setTimeout(() => R2.onboard(), 900); }   /* 13 Dec 2026: a guest's unfinished setup comes back too */
+  else if (trying() && !playFirst()) { const s = R2.S(); if (setupPending(s)) setTimeout(() => R2.onboard(), 900); }   /* 13 Dec 2026: a guest's unfinished setup comes back too */
   /* 25 Nov 2026: a finished account with no birthday must add one; asked a few seconds after start, so a backup that is still being
      restored from the account can bring the birthday back first */
   if (isAccount()) setTimeout(() => { try { const s2 = R2.S(); if (needBday(s2) && !setupPending(s2) && !document.getElementById("r2ob")) R2.askBday(); } catch(e){} }, 5000);

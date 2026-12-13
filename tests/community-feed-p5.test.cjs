@@ -72,7 +72,7 @@ test('wiring: loaded after community-me, behind p1 + p5, public pill, start tab,
   assert.match(src, /contains\('rd-p1'\)[^\n]*contains\('rd-p5'\)/, 'the whole feed sits behind the Phase 1 and Phase 5 flags');
   assert.match(src, /data-rda="skip"|'data-rda', 'skip'/, 'the feed is not mistaken for an overlay that needs a Back button');
   assert.match(src, /const START_KEY = 'lowi\.redesign\.start'/);
-  assert.match(src, /=== 'misty' \? 'misty' : 'community'/, 'Community is the default start tab; "misty" opts out');
+  assert.match(src, /=== 'community' \? 'community' : 'misty'/, '13 Dec 2026: Misty is the default start tab; "community" opts in');
   assert.match(src, /drafts\.pub|drafts\.priv/, 'private text never turns into a public post when switching tabs');
   const cam = R('cam-sheet.js');
   assert.match(cam, /LowiCommunityFeed[\s\S]{0,120}CF\.shareMeal\(\{ url: c\.url, file: c\.file, name: c\.name, lvl: c\.lvl \}\)/, 'Share in the camera sheet posts into the feed');

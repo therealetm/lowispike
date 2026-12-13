@@ -512,7 +512,8 @@
        people feed; the companion is the second tab. ONE setting: localStorage lowi.redesign.start = "community" (default) | "misty".
        Tab order in the bar follows it (CSS html.rd-start-com in community-feed.css). A deep link or a tap before the switch wins. ===== */
     const START_KEY = 'lowi.redesign.start';
-    function startTab() { try { return localStorage.getItem(START_KEY) === 'misty' ? 'misty' : 'community'; } catch (e) { return 'community'; } }
+    /* 13 Dec 2026 (lead): Misty stays the start tab by default (his videos open on her Home and he had not decided); "community" opts in */
+    function startTab() { try { return localStorage.getItem(START_KEY) === 'community' ? 'community' : 'misty'; } catch (e) { return 'misty'; } }
     H.classList.toggle('rd-start-com', startTab() === 'community');
     let started = false, acted = false;
     D.addEventListener('pointerdown', () => { acted = true; }, { capture: true, once: true });

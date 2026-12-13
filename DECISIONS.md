@@ -3350,6 +3350,7 @@ After the norm release, opening Community crashed iPhone Safari ("A problem repe
 
 ## 13 Dec 2026: no profile pictures in the chat, just names (Emmanuel)
 "Remove profile pictures ... just their names. And when you tap on the name, the profile opens." No avatar beside a message and no faces of who left a heart (VoiceOver still hears who). Every post reads the same way: name, the details under it (sign, type, birthday), then the message or picture, the heart at the lower right. The name is a real button to the profile. The profile page itself is to become a Linktree-like template later (owner will brief).
+
 ## 13 Dec 2026: Ranking is a Community top tab again (Emmanuel)
 "The scoreboard is missing ... add it back into that menu bar in the community." The row reads Chat, For You, Ranking, Feed. Ranking opens the companion leaderboard (ranking.js) on the norm glass, without the old Circle sub-row. A ride to the finish pays XP, so the game lifts the level on the All time board as care does.
 

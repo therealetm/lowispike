@@ -40,7 +40,7 @@ test('13 Dec 2026, second pass: the tab opens the Studio screen, the camera is i
   assert.match(F, /H\.classList\.toggle\('rd-studcam'/);
   assert.match(CSS, /html\.rd-p1\.rd-studon\.rd-studcam #rdDock\{display:none!important\}/);
   assert.match(CSS, /html\.rd-p1\.rd-studcam #rdStudio iframe\{height:100%\}/);
-  assert.match(SH, /hub=1\/\.test\(location\.search\)\) \$\('#back'\)\.style\.display = 'none'/);
+  assert.match(fs.readFileSync(path.join(__dirname, '..', 'studio', 'hub.css'), 'utf8'), /html\.st-hub:not\(\.st-paged\) #back\.st-back\{display:none\}/, 'no Back on the Studio menu; a page opened from a tile has one');
   assert.match(P1, /\[data-rd="studio"\]'\)\.textContent = L\('Studio', 'Studio', 'Estudio'\)/);
 });
 test('13 Dec 2026, second pass: the tab capsule floats higher, more on an iPad Home Screen app', () => {
@@ -48,5 +48,18 @@ test('13 Dec 2026, second pass: the tab capsule floats higher, more on an iPad H
   assert.match(CSS, /@media \(display-mode:standalone\) and \(min-width:700px\)\{:root\{--rd-lift:26px\}\}/);
   assert.match(CSS, /html\.rd-p1 body #rdDock\{padding-bottom:calc\(env\(safe-area-inset-bottom,0px\) \+ 6px \+ var\(--rd-lift,0px\)\)\}/);
   assert.match(CSS, /--sab:calc\(env\(safe-area-inset-bottom,0px\) \+ 56px \+ var\(--rd-lift,0px\)\)/);
+});
+test('13 Dec 2026, later: in the tab the Studio wears the app look and opens on a tile menu', () => {
+  const HOME = fs.readFileSync(path.join(__dirname, '..', 'studio', 'home.js'), 'utf8'), HUB = fs.readFileSync(path.join(__dirname, '..', 'studio', 'hub.css'), 'utf8');
+  assert.match(SH, /if\(\/\[\?&\]hub=1\/\.test\(location\.search\)\)document\.documentElement\.classList\.add\('st-hub'\)/);
+  assert.match(SH, /<link rel="stylesheet" href="hub\.css\?v=\d+">/);
+  assert.match(HOME, /if \(hub\(\) && HV === 'menu'\) \{ if \(DOCK\) DOCK\.style\.display = 'none'; MAIN\.innerHTML = heroHTML\(\) \+ menuHTML\(\); return; \}/);
+  assert.match(HOME, /tile\('camgo', 'rec', t\('camGo'\), t\('mCamS'\), true\)/, 'the camera is the wide first tile');
+  for (const k of ['mWork', 'mTalk', 'swipe', 'know', 'texts', 'pics', 'about']) assert.ok(HOME.includes("tile('" + k + "'"), k);
+  assert.match(HOME, /if \(k === 'mMenu'\) \{ HV = 'menu';/, 'one Back from the work screen to the menu');
+  assert.match(HOME, /mText: \['Text on a video', 'Text auf ein Video', 'Texto sobre un vídeo'\]/);
+  assert.match(HUB, /--ld-accent:#5eead4/); assert.match(HUB, /html\.st-hub,html\.st-hub body\{background:transparent!important\}/);
+  assert.match(HUB, /@media \(prefers-reduced-motion:reduce\)\{\.st-mt\{transition:none\}\}/);
+  assert.match(CSS, /\.rd-studon:not\(\.rd-studcam\) #rdStudio iframe\{background:transparent\}/);
 });
 test('loads in node without a DOM', () => { require('../studio-frame.js'); });

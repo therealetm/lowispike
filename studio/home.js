@@ -14,7 +14,9 @@
   var L = S.L, I = {en: 0, de: 1, es: 2}[L] || 0, esc = S.esc;
   var T = {
     title: ['Studio', 'Studio', 'Studio'],
-    camGo: ['Open the camera', 'Kamera öffnen', 'Abrir la cámara'],
+    camGo: ['Open the camera', 'Kamera öffnen', 'Abrir la cámara'], mCamS: ['Film a photo, a B-roll or yourself talking', 'Film ein Foto, ein B-Roll oder dich beim Sprechen', 'Graba una foto, un B-roll o a ti hablando'],
+    mText: ['Text on a video', 'Text auf ein Video', 'Texto sobre un vídeo'], mTextS: ['Upload a clip. The AI writes a text on every part.', 'Lade einen Clip hoch. Die KI schreibt auf jeden Teil einen Text.', 'Sube un clip. La IA escribe un texto en cada parte.'],
+    mTalk: ['Talking', 'Sprechen', 'Hablando'], mTalkS: ['The AI writes what you say to the camera', 'Die KI schreibt, was du in die Kamera sagst', 'La IA escribe lo que dices a la cámara'],
     segA: ['On-screen text', 'Text im Bild', 'Texto en pantalla'], segB: ['Talking', 'Sprechen', 'Hablando'], segAria: ['What you make', 'Was du machst', 'Qué haces'],
     whichV: ['WHICH VIDEO?', 'WELCHES VIDEO?', '¿QUÉ VÍDEO?'], addAria: ['Add a B-roll video', 'B-Roll-Video hinzufügen', 'Añadir un vídeo B-roll'],
     lenQ: ['HOW LONG IS EACH PART?', 'WIE LANG IST JEDER TEIL?', '¿CUÁNTO DURA CADA PARTE?'], secU: ['seconds', 'Sekunden', 'segundos'], lenNow: ['now {s} s', 'jetzt {s} s', 'ahora {s} s'],
@@ -135,9 +137,23 @@
   /* 13 Dec 2026 (Emmanuel: "make that the studio ... the content camera can just be in the studio somewhere"): inside the app the
      third tab opens this screen (studio/?hub=1); the camera is its first, big button and opens full screen (studio/ without hub) */
   function hub() { return /[?&]hub=1/.test(W.location.search || ''); }
+  /* 13 Dec 2026, later (Emmanuel: the Studio "looks bad ... really confusing to use"): in the tab the Studio opens on a menu of big
+     tiles, one per thing you can do (studio/hub.css). Camera is the wide first tile; "Text on a video" and "Talking" open the work
+     screen below in that mode, with one Back to the menu; the other tiles open the pages the rows opened. */
+  var HV = 'menu';
+  function tile(k, icon, title, sub, wide) { return '<button type="button" class="st-mt' + (wide ? ' is-wide st-camgo' : '') + '" data-h="' + k + '">' + ic(icon) + '<span><b>' + esc(title) + '</b>' + (wide ? '' : '</span>') + '<small>' + esc(sub) + '</small>' + (wide ? '</span>' : '') + '</button>'; }
+  function menuHTML() {
+    var a = A() || {}, h = '<div class="st-menu">' + tile('camgo', 'rec', t('camGo'), t('mCamS'), true) +
+      tile('mWork', 'film', t('mText'), t('mTextS')) + tile('mTalk', 'mic', t('mTalk'), t('mTalkS')) +
+      tile('swipe', 'swipe', t('rSwipe'), t('rSwipeS')) + tile('know', 'know', t('rKnow'), t('rKnowS')) +
+      tile('texts', 'texts', t('rTexts'), t('rTextsS', {l: liked(a), s: (a.wins || []).length})) + tile('pics', 'pics', t('rPics'), t('rPicsS')) +
+      tile('about', 'about', t('rAbout'), t('rAboutS'));
+    if (owner()) h += tile('agent', 'agent', t('rAgent'), t('rAgentS')) + tile('members', 'members', t('rMembers'), t(W.StudioMember && W.StudioMember.isOpen && W.StudioMember.isOpen() ? 'rMembersO' : 'rMembersL')) + tile('aiuse', 'aiuse', t('rAiUse'), t('rAiUseS'));
+    return h + '</div>';
+  }
   function camHTML() {
     if (!hub()) return '';
-    return '<button type="button" class="ld-btn ld-btn--primary ld-btn--lg ld-btn--block st-camgo" data-h="camgo">' + ic('rec') + '<span>' + esc(t('camGo')) + '</span></button>';
+    return '<button type="button" class="st-mback" data-h="mMenu">' + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>' + esc(t('title')) + '</button>';
   }
   function heroHTML() {
     var a = A() || {}, v = VM(), n = mode() === 'talk' ? talkTexts().length : parts().length, h = a.handle || '', f = +a.followers || 0;
@@ -194,6 +210,8 @@
   }
   function paint() {
     PEND = 0; if (!MAIN) return;
+    if (hub() && HV === 'menu') { if (DOCK) DOCK.style.display = 'none'; MAIN.innerHTML = heroHTML() + menuHTML(); return; }
+    if (DOCK) DOCK.style.display = '';
     var y = W.scrollY, m = mode(), h = camHTML() + heroHTML() + segHTML();
     if (m === 'broll') {
       if (!hasRoll()) h += (VM() && VM().rolls().length ? stripHTML() : '') + '<div class="ld-card ld-card--flat st-empty"><span class="st-empty-ic" aria-hidden="true">' + ic('rec') + '</span><b>' + esc(t('emptyT')) + '</b><p>' + esc(t('emptyS')) + '</p></div><div class="st-live-slot"></div>';
@@ -209,7 +227,7 @@
         '<div class="st-live-slot"></div><p class="ld-label">' + esc(t('readTalk')) + '</p>' +
         (tx.length ? '<div class="st-cards">' + tx.slice(0, 9).map(cardHTML).join('') + '</div>' : '<div class="ld-card ld-card--flat st-empty st-empty-talk"><p>' + esc(t('talkEmpty')) + '</p></div>');
     }
-    h += rowsHTML() + '<p class="ld-note st-note">' + esc(t('note')) + '</p>';
+    h += (hub() ? '' : rowsHTML()) + '<p class="ld-note st-note">' + esc(t('note')) + '</p>';   /* in the tab the rows are the menu's tiles */
     MAIN.innerHTML = h;
     var slot = MAIN.querySelector('.st-live-slot'); if (slot && LIVEH) slot.replaceWith(LIVEH);
     /* the last log belongs to its mode: a B-roll run's log is not shown in Talking and the other way round */
@@ -608,6 +626,8 @@
     if (k === 'rec') { var tx = talkTexts()[+b.dataset.i]; if (!tx || !W.StudioSpoken) return; var ol = outlineOf(tx); return W.StudioSpoken.record(a, {text: tx.text, notes: ol.join('\n')}); }
     if (k === 'tfeed') return W.StudioSpoken && W.StudioSpoken.feed(a, +b.dataset.i);
     if (k === 'camgo') { try { W.location.href = W.location.pathname; } catch (er) { } return; }
+    if (k === 'mMenu') { HV = 'menu'; W.scrollTo(0, 0); return paint(); }
+    if (k === 'mWork' || k === 'mTalk') { HV = 'work'; var wm = k === 'mTalk' ? 'talk' : 'broll'; if (a && a.mode !== wm) W.StudioAcc.update(a.id, {mode: wm}); W.scrollTo(0, 0); return paint(); }
     if (k === 'recs') return recsPage();
     if (k === 'film') { try { W.LowiCompanionCam.open(); } catch (er) { } return; }
     if (k === 'swipe') return S.openSwipe && S.openSwipe();

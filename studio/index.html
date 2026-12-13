@@ -25,6 +25,9 @@
 <link rel="stylesheet" href="../lowi-design.css?v=20261209-223620">
 <link rel="stylesheet" href="st.css?v=1">
 <link rel="stylesheet" href="cam.css?v=2">
+<!-- 13 Dec 2026: inside the app's third tab (studio/?hub=1) the Studio wears the app's teal glass over Misty's world and opens on a tile menu -->
+<script>(function(){try{if(/[?&]hub=1/.test(location.search))document.documentElement.classList.add('st-hub');}catch(e){}})();</script>
+<link rel="stylesheet" href="hub.css?v=1">
 </head>
 <body>
 <main id="st" class="ld-shell" data-ld-door="studio">
@@ -591,8 +594,8 @@
   $('#view').addEventListener('touchend', function (e) { var p = e.changedTouches[0], dx = p.clientX - sx, dy = p.clientY - sy; if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) step(dx < 0 ? 1 : -1); }, {passive: true});
   D.addEventListener('input', function (e) { if (e.target && e.target.id === 'q') { Q = e.target.value.trim().toLowerCase(); render(); } });
   /* 4 Dec 2026: opened from its own home-screen icon (standalone, nobody sent us here), the Studio is the whole app: no way out to the world */
-  /* 13 Dec 2026: the Studio screen of the app's third tab has no Back: the tab bar under it is the way out */
-  try { if (window.parent !== window && /[?&]hub=1/.test(location.search)) $('#back').style.display = 'none'; } catch (x) {}
+  /* 13 Dec 2026: the Studio screen of the app's third tab has no Back of its own: the tab bar under it is the way out; a page opened from a tile has one */
+  /* (hub.css: html.st-hub hides #back until a page is open, html.st-paged) */
   try { if ((navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)) && !D.referrer) $('#back').classList.add('is-solo'); } catch (x) {}
   $('#back').addEventListener('click', function (e) { if (window.StudioPages && StudioPages.count()) return; if (window.parent !== window) { e.preventDefault(); try { window.parent.postMessage({ lowiStudio: 'close' }, location.origin); } catch (x) {} return; } try { if (D.referrer && new URL(D.referrer).origin === location.origin && history.length > 1) { e.preventDefault(); history.back(); } } catch (x) {} });
   D.addEventListener('keydown', function (e) { if (OPEN && e.key === 'ArrowRight') step(1); else if (OPEN && e.key === 'ArrowLeft') step(-1); });
@@ -630,7 +633,7 @@
 <script src="cam-layers.js?v=1"></script>
 <script src="cam-core.js?v=1"></script>
 <script src="cam.js?v=4"></script>
-<script src="home.js?v=3"></script>
+<script src="home.js?v=4"></script>
 <script src="../home-back.js"></script>
 </body>
 </html>

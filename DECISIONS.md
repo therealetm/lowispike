@@ -3274,3 +3274,11 @@ supposed to look like the App Store ... after they registered ... what phone do 
   the page. Setup runs after the account, as before.
 - Home Screen: asked after the account and its setup, as two questions (which phone, which browser), then the guide for exactly
   that phone and browser (`account-ask.js`, `install-guide.js` `ASK`).
+
+## 13 Dec 2026, later: the Studio in the tab wears the app look and opens on a tile menu
+
+Emmanuel: "look at how you designed studio, it looks bad, it's not our app design logic, and it's still really confusing to use."
+In the tab (`studio/?hub=1`, `html.st-hub`, `studio/hub.css`) the Studio is teal glass over Misty's world, mint instead of gold, and
+opens on a menu of big tiles (`studio/home.js` `menuHTML`): Open the camera (wide), Text on a video, Talking, Swipe file, Knowledge,
+Your texts, AI pictures, About you (owner: Agent file, Members, AI use). The two work tiles open the old work screen in that mode
+with one Back to the menu; the others open the same pages the rows opened. Outside the tab (the owner page, shared links) nothing changed.

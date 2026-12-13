@@ -244,3 +244,39 @@ html:not([data-tb-keep]) #rdWard3 .w3-pane>.w3-row:last-of-type,html:not([data-t
 #rdWard3 [data-w3emb="pop"]{position:relative!important;inset:auto!important;left:auto!important;top:auto!important;right:auto!important;bottom:auto!important;z-index:auto!important;width:100%!important;max-width:none!important;height:min(680px,calc(100dvh - 150px))!important;max-height:none!important;
   border-radius:20px;overflow:auto!important;margin:0 0 12px!important;transform:translateZ(0);animation:none!important;border:1px solid rgba(94,234,212,.32);box-sizing:border-box}
 #rdWard3 #mmOv[data-w3emb]{transform:translateZ(0)}
+
+/* 13 Dec 2026, fourth pass: one small card per room (symbol, name, what it gives you, today's number); a tap opens the room in place */
+html:not([data-tb-keep]) #rdWard3 .w3.w3-tile{padding:0!important}
+html:not([data-tb-keep]) #rdWard3 .w3-tbtn{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;min-height:72px;padding:12px 16px;border-radius:20px;cursor:pointer;color:#fff;-webkit-tap-highlight-color:transparent}
+html:not([data-tb-keep]) #rdWard3 .w3-tbtn:focus-visible{outline:2px solid #6FE2D2;outline-offset:2px}
+html:not([data-tb-keep]) #rdWard3 .w3-tbtn:active{transform:scale(.98)}
+html:not([data-tb-keep]) #rdWard3 .w3-tbtn .w3-i{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:22px;background:rgba(111,226,210,.14);font-size:22px}
+html:not([data-tb-keep]) #rdWard3 .w3-tbtn .w3-tt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+html:not([data-tb-keep]) #rdWard3 .w3-tbtn .w3-tt b{font-size:17px;font-weight:700;line-height:1.2}
+html:not([data-tb-keep]) #rdWard3 .w3-tbtn .w3-tt small{font-size:13px;color:rgba(255,255,255,.72);line-height:1.25}
+html:not([data-tb-keep]) #rdWard3 .w3-tbtn .w3-tv{flex:none;min-width:44px;height:44px;padding:0 12px;box-sizing:border-box;display:grid;place-items:center;border-radius:22px;background:#1A3D4A;border:1px solid rgba(111,226,210,.3);font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
+/* the open room: its own back arrow at the top left, the room under it */
+html:not([data-tb-keep]) #rdWard3 .w3-focused{display:block!important}
+html:not([data-tb-keep]) #rdWard3 .w3-focus .w3-ph{position:sticky;top:0;z-index:5}
+html:not([data-tb-keep]) #rdWard3 .w3-back{all:unset;box-sizing:border-box;display:grid;place-items:center;flex:none;width:44px;height:44px;margin:-8px 0 -8px -8px;border-radius:22px;font-size:28px;line-height:1;cursor:pointer;color:#fff;background:rgba(26,61,74,.9);border:1px solid rgba(111,226,210,.3)}
+html:not([data-tb-keep]) #rdWard3 .w3-back:focus-visible{outline:2px solid #6FE2D2;outline-offset:2px}
+html:not([data-tb-keep]) #rdWard3 .w3-grid>.w3.w3-tile{grid-column:1/-1}
+@media (min-width:700px){html:not([data-tb-keep]) #rdWard3 .w3-grid>.w3.w3-tile{grid-column:span 1}}
+@media (min-width:900px){html:not([data-tb-keep]) #rdWard3 .w3-grid>.w3.w3-tile{grid-column:span 2}}
+/* the Workout Lab in its widget: no second menu row (My gear, Audiobook, Steps, History) under the machines (Emmanuel: "a menu bar in a
+   widget ... doesn't even make sense") */
+html:not([data-tb-keep]) #rdWard3 [data-w3emb="move"] .gy-shelf,html:not([data-tb-keep]) #rdWard3 [data-w3emb="move"] .gy-drawers{display:none!important}
+/* the workout player in the Workout Lab widget: the whole figure in view (head to feet), the safety tip under it, not on it; while a
+   workout plays, the machines under it step away so the player is all there is (Emmanuel: "I can see the stick man doing the workout
+   with me") */
+html:not([data-tb-keep]) #rdWard3 #mv-player[data-w3emb="player"] .mv-stage{position:relative!important;display:flex!important;align-items:center;justify-content:center;height:300px!important;min-height:300px;overflow:visible!important;margin:8px 0!important;padding:0!important;background:none!important;border:0!important}
+html:not([data-tb-keep]) #rdWard3 #mv-player[data-w3emb="player"] #mv-fig{display:block;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;overflow:visible!important}
+html:not([data-tb-keep]) #rdWard3 #mv-player[data-w3emb="player"] .mv-count{position:absolute!important;left:50%;top:50%;transform:translate(-50%,-50%);font-size:96px!important;pointer-events:none}
+html:not([data-tb-keep]) #rdWard3 #mv-player[data-w3emb="player"] .mv-safe{position:static!important;margin:0 0 8px!important;order:9}
+html:not([data-tb-keep]) #rdWard3 #mv-player[data-w3emb="player"] .mv-stage>.mv-safe{position:absolute!important;left:0;right:0;top:calc(100% + 6px)!important;bottom:auto!important;margin:0!important;transform:none!important}
+html:not([data-tb-keep]) #rdWard3 #mv-player[data-w3emb="player"] .mv-stage:has(>.mv-safe:not(.gone)){margin-bottom:76px!important}
+html:not([data-tb-keep]) #rdWard3 .w3-pslot:not(:empty)~.w3-slot[data-slot="move"]{display:none!important}
+html.w3-cover #rdWard3{visibility:hidden!important;pointer-events:none!important}
+html.w3-cover #rdDock{visibility:hidden!important;pointer-events:none!important}
+/* the fridge in its widget: the widget's own ‹ is the way out, no second one inside (its deeper ‹ steps stay) */
+html:not([data-tb-keep]) #rdWard3 #kgOv[data-w3emb] .kg-x[data-kg="close"]{display:none!important}

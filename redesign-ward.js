@@ -56,7 +56,8 @@
        gym workout lab ... Even the sleep room, the water room ... You want to work out? You can work out straight on that page ... organized
        ... they wake up ... the sleeping thingy, then the water, then the workout, then the fridge, then the groceries"): the real rooms
        stand inside their widgets in the order of a day (EMB below), and nothing opens another page. */
-    const ORDER = ['sleep', 'feel', 'water', 'fast', 'move', 'kitchen', 'shop', 'book', 'lib'], LINES = [], WIDE = ['sleep', 'feel', 'water', 'fast', 'move', 'kitchen', 'shop', 'book', 'lib'], OPEN = ORDER.slice();
+    /* 13 Dec 2026, fourth pass (Emmanuel: "shopping list ... remove that, library ... remove that, cookbook ... remove that"): six widgets */
+    const ORDER = ['sleep', 'feel', 'water', 'fast', 'move', 'kitchen'], LINES = [], WIDE = ORDER.slice(), OPEN = ORDER.slice();
     let solo = new Set();
     function layout() {
         const wide = k => exp === k || LINES.indexOf(k) >= 0 || WIDE.indexOf(k) >= 0; let open = null; const out = new Set();
@@ -178,13 +179,36 @@
         if (!s.classList.contains('tabmode')) s.classList.remove('on');
         return true;
     }
-    const embPane = k => { const e = EMB[k]; return '<section class="w3 w3-pane w3-emb w3-solo" data-w3="' + k + '"><header class="w3-ph"><span class="w3-i" aria-hidden="true">' + e.i + '</span><b>' + esc(e.t[li()]) + '</b></header>' + (k === 'move' ? '<div class="w3-slot w3-pslot" data-slot="player"></div>' : '') + '<div class="w3-slot" data-slot="' + k + '"></div></section>'; };
+    /* 13 Dec 2026, fourth pass (Emmanuel: "either the widget becomes bigger and the other stuff collapse away ... it needs to be intuitive
+       and take you right to the right place ... a grandma and an 8-year-old"): every room is one small card (its symbol, name, what it
+       gives you, today's number). A tap opens that room right there: it fills the widget room from the top, the other cards step away,
+       and ‹ brings them back. Only the open room is built, so the page is short and light. */
+    let focus = '';
+    const PLAYER_IN = false;
+    const SUB = { sleep: ['How long you slept', 'Wie lange du geschlafen hast', 'Cuánto dormiste'], water: ['Glasses today', 'Gläser heute', 'Vasos hoy'],
+        fast: ['Time without food', 'Zeit ohne Essen', 'Tiempo sin comer'], move: ['Short workouts to follow', 'Kurze Übungen zum Mitmachen', 'Ejercicios cortos para seguir'], kitchen: ['What is in your fridge', 'Was in deinem Kühlschrank ist', 'Lo que hay en tu nevera'] };
+    const VAL = {
+        sleep: () => { const e = sleepEntry() || {}, h = e.hours > 0 ? e.hours : (e.approx > 0 ? e.approx : 0); return h ? h + ' h' : '–'; },
+        water: () => cups() + '/6',
+        fast: () => { const m = fast(); if (!m || !m.running) return '–'; const mins = Math.floor(m.elapsed / 60000); return Math.floor(mins / 60) + ':' + pad(mins % 60); },
+        move: () => '▶', kitchen: () => '›'
+    };
+    const tile = k => { const e = EMB[k]; return '<section class="w3 w3-tile" data-w3="' + k + '"><button type="button" class="w3-tbtn" data-w3a="focus" data-k="' + k + '"><span class="w3-i" aria-hidden="true">' + e.i + '</span><span class="w3-tt"><b>' + esc(e.t[li()]) + '</b><small>' + esc(SUB[k][li()]) + '</small></span><span class="w3-tv">' + esc(tryv(VAL[k], '›')) + '</span></button></section>'; };
+    const embPane = k => { const e = EMB[k]; return '<section class="w3 w3-pane w3-emb w3-solo w3-focus" data-w3="' + k + '"><header class="w3-ph"><button type="button" class="w3-back" data-w3a="unfocus" aria-label="' + esc(L('Back to all widgets', 'Zurück zu allen Widgets', 'Volver a todos los widgets')) + '">‹</button><span class="w3-i" aria-hidden="true">' + e.i + '</span><b>' + esc(e.t[li()]) + '</b></header>' + (k === 'move' ? '<div class="w3-slot w3-pslot" data-slot="player"></div>' : '') + '<div class="w3-slot" data-slot="' + k + '"></div></section>'; };
     /* put each room into its widget (called after every paint and every 700 ms while the widget room is open: a room that draws itself
        a moment later, a night that starts or ends, a workout that starts or ends) */
+    /* while a workout or Mirror mode plays full screen, the widget room steps aside (it stays open underneath) */
+    function cover() {
+        const p = D.getElementById('mv-player'), m = D.getElementById('mmOv');
+        const on = isOpen() && !!((p && p.classList.contains('on') && !el.contains(p)) || (m && H.classList.contains('mm-open') && !m.hidden && !el.contains(m)));
+        if (!on && H.classList.contains('w3-cover')) cover.off = Date.now();
+        H.classList.toggle('w3-cover', on);
+    }
     function dock() {
+        cover();
         if (!isOpen()) return;
         for (const k in EMB) {
-            if (!embOn(k)) continue;
+            if (!embOn(k) || k !== focus) continue;
             const slot = body.querySelector('[data-slot="' + k + '"]'); if (!slot) continue;
             let r = EMB[k].root();
             /* asked once; a room closed by its own close button (the kitchen's ‹) opens again in its widget */
@@ -198,7 +222,11 @@
         }
         /* a started workout plays inside the Workout Lab widget */
         const p = D.getElementById('mv-player'), ps = body.querySelector('[data-slot="player"]');
-        if (p && ps && embOn('move')) {
+        /* 13 Dec 2026, fourth pass (Emmanuel: "it doesn't even open correctly to the point where I can see the stick man doing the workout
+           with me"): a started workout and Mirror mode play full screen as they were designed (the whole figure, the X to stop), over the
+           widget room; when they end, the Workout Lab is still open in its widget underneath. */
+        if (p && p.parentNode === ps) undockPlayer();
+        if (PLAYER_IN && p && ps && embOn('move')) {
             if (p.classList.contains('on')) { if (p.parentNode !== ps) { if (!emb.pHome && !el.contains(p)) emb.pHome = p.parentNode; p.setAttribute('data-w3emb', 'player'); ps.appendChild(p); try { if (p.scrollIntoView) p.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) { } } }
             else if (p.parentNode === ps) undockPlayer();
         }
@@ -208,7 +236,8 @@
         /* a page placed under its widget that has hidden itself goes back where it lives (no empty window left behind) */
         for (const n of pop.els) { if (!n.isConnected || !el.contains(n) || n.id === 'mmOv') continue; let cs = null; try { cs = getComputedStyle(n); } catch (e) { } if (n.hidden || (cs && (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < .05))) { n.removeAttribute('data-w3emb'); D.body.appendChild(n); } }
         const m = D.getElementById('mmOv');
-        if (m && ps && embOn('move')) {
+        if (m && m.parentNode === ps && !PLAYER_IN) undockMirror();
+        if (PLAYER_IN && m && ps && embOn('move')) {
             if (H.classList.contains('mm-open') && !m.hidden) { if (m.parentNode !== ps) { m.setAttribute('data-w3emb', 'mirror'); ps.appendChild(m); try { if (m.scrollIntoView) m.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { } } }
             else if (m.parentNode === ps) undockMirror();
         }
@@ -237,18 +266,21 @@
     const WG = { water: wWater, fast: wFast, sleep: wSleep, shop: wShop, book: wBook, feel: wFeel, move: wMove, kitchen: wKitchen, lib: wLib };
     function html() {
         solo = layout();
-        return settings() + '<div class="w3-grid">' + ORDER.map(k => embOn(k) ? embPane(k) : WG[k]()).join('') + '</div>';
+        if (focus && embOn(focus)) return '<div class="w3-grid w3-focused">' + embPane(focus) + '</div>';
+        return settings() + '<div class="w3-grid">' + ORDER.map(k => embOn(k) ? tile(k) : WG[k]()).join('') + '</div>';
     }
     function paint() {
         if (!el || !el.classList.contains('on')) return;
         const ae = D.activeElement, typing = ae && el.contains(ae) && ae.tagName === 'INPUT' ? ae.value : null;
         const y = body.scrollTop;
         /* the rooms stay where they are: only the small widgets and the settings row are drawn again */
-        if (body.querySelector('.w3-grid')) {
+        if (body.querySelector('.w3-grid') && body.dataset.f === focus) {
             solo = layout();
+            if (focus) { body.scrollTop = y; dock(); return; }
+            ORDER.forEach(k => { if (!embOn(k)) return; const sec = body.querySelector('.w3-grid>[data-w3="' + k + '"]'); if (sec) sec.outerHTML = tile(k); });
             const st = body.querySelector('.w3-set'); if (st) st.outerHTML = settings();
             ORDER.forEach(k => { if (embOn(k)) return; const sec = body.querySelector('.w3-grid>[data-w3="' + k + '"]'); if (sec) sec.outerHTML = WG[k](); });
-        } else body.innerHTML = html();
+        } else { body.innerHTML = html(); body.dataset.f = focus; }
         body.scrollTop = y; dock();
         if (typing != null) { const i = body.querySelector('.w3-add input'); if (i) { i.value = typing; i.focus(); } }
         if (playing) { const v = body.querySelector('video[data-w3v]'); const u = tryv(() => W.FYV && W.FYV.urlFor ? W.FYV.urlFor(playing) : null, null); if (v && u && u.then) u.then(src => { if (src && v.isConnected) { v.src = src; v.play().catch(() => { }); } else if (!src) say('lib', L('This video is not on this phone.', 'Dieses Video ist nicht auf diesem Handy.', 'Este vídeo no está en este móvil.')); }); }
@@ -260,6 +292,7 @@
         const v = b.dataset.v;
         switch (a) {
             case 'exp': { const k = b.dataset.k; exp = exp === k ? '' : k; if (k !== 'sleep') sleepH = null; if (k !== 'lib' && exp !== 'lib') playing = ''; paint(); const s = body.querySelector('[data-w3="' + k + '"]'); if (s && exp === k && s.scrollIntoView) s.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
+            case 'focus': case 'unfocus': setFocus(a === 'focus' ? b.dataset.k : ''); return;
             case 'mood': { if (typeof doCheckin === 'function') { try { doCheckin(v); } catch (e) { console.error(e); } } setTimeout(() => say('feel', L('Thanks for checking in.', 'Danke fürs Einchecken.', 'Gracias por registrarte.')), 150); return; }
             case 'water': if (call('LowiSpirit', 'water', v) !== false) say('water', L('Logged. Gulp gulp!', 'Eingetragen. Gluck gluck!', '¡Anotado! Glu glu.')); else say('water', L('Water could not be logged.', 'Wasser konnte nicht eingetragen werden.', 'No se pudo anotar.')); return;
             case 'undo': call('LowiHomeBloomsV2', 'undoWater'); setTimeout(() => say('water', L('Undone.', 'Rückgängig gemacht.', 'Deshecho.')), 200); return;
@@ -287,6 +320,15 @@
             case 'old': show(false); H.classList.add('rd-p1-plus'); return;
             case 'close': show(false); return;
         }
+    }
+    /* open one room in place (or go back to all the cards): the room that was open goes back where it lives first, then the page starts
+       at its top, so nothing has to be looked for further up or down */
+    function setFocus(k) {
+        if (k && !embOn(k)) k = '';
+        if (k === focus) return;
+        undock(); focus = k; body.innerHTML = ''; body.scrollTop = 0; paint(); body.scrollTop = 0;
+        try { const f = body.querySelector(focus ? '.w3-back' : '[data-w3a="focus"][data-k="' + (setFocus.last || '') + '"]'); if (f) f.focus({ preventScroll: true }); } catch (e) { }
+        setFocus.last = k || setFocus.last;
     }
     const pop = { tap: { t: 0, host: null }, els: [] };
     const POP_NEVER = '#rdWard3,#rdDock,#rdStudio,.lsp,#r2gate,#pfHint,.lw-bx,#ltTour,.lt-tour,#mv-player,[role="alert"],[role="status"]';
@@ -319,23 +361,25 @@
         el.addEventListener('click', e => { const h = e.target.closest && e.target.closest('.w3-grid>*'); if (h && !h.classList.contains('w3-popwrap')) pop.tap = { t: Date.now(), host: h, at: e.target }; }, true);
         try { new MutationObserver(rs => { if (!isOpen() || Date.now() - pop.tap.t > 1500 || !pop.tap.host || !pop.tap.host.isConnected) return; for (const r of rs) for (const n of r.addedNodes) adopt(n, pop.tap.host); }).observe(D.body, { childList: true }); } catch (e) { }
         /* 13 Dec 2026: no swipe-up-to-close: the widget room is a tab, the tabs below change rooms */
-        D.addEventListener('keydown', e => { if (e.key === 'Escape' && el.classList.contains('on')) show(false); });
+        D.addEventListener('keydown', e => { if (e.key === 'Escape' && el.classList.contains('on')) { if (H.classList.contains('w3-cover') || Date.now() - (cover.off || 0) < 1500) return; /* the Back that ended a workout is that one step */ if (focus) setFocus(''); else show(false); } });
+        D.addEventListener('click', e => { if (!isOpen() || !e.target.closest || !e.target.closest('[data-mv],[data-mm],[data-mmx]')) return; [0, 60, 300].forEach(ms => setTimeout(cover, ms)); }, true);
         return el;
     }
     function show(v) {
         build();
         if (v) {
+            if (isOpen()) undock();   /* already open (a workout ended, a tab tapped again): the open room stays open, one step back is one step */
             H.classList.remove('rd-p1-plus'); el.classList.add('on'); H.classList.add('rd-wardon'); body.innerHTML = ''; paint();
             clearInterval(emb.iv); emb.iv = setInterval(dock, 700);
             clearInterval(tick); tick = setInterval(() => { if (!D.hidden && !(D.activeElement && el.contains(D.activeElement) && D.activeElement.tagName === 'INPUT') && !playing) paint(); }, 30000);
         } else {
-            undock(); clearInterval(emb.iv); emb.iv = 0;
-            el.classList.remove('on'); H.classList.remove('rd-wardon'); clearInterval(tick); tick = 0; playing = ''; exp = ''; recipeOpen = ''; sleepH = null;
+            undock(); clearInterval(emb.iv); emb.iv = 0; H.classList.remove('w3-cover');
+            el.classList.remove('on'); H.classList.remove('rd-wardon'); clearInterval(tick); tick = 0; playing = ''; exp = ''; focus = ''; recipeOpen = ''; sleepH = null;
         }
         return true;
     }
     const isOpen = () => !!(el && el.classList.contains('on'));
     ['lowi:water', 'lowi:state', 'lowi:meal-logged', 'lowi:fast'].forEach(n => W.addEventListener(n, () => { if (isOpen()) setTimeout(paint, 50); }));
     ['lowi:sleep', 'lowi:fast'].forEach(n => D.addEventListener(n, () => { if (isOpen()) setTimeout(paint, 50); }));
-    W.LowiWardV3 = { on: () => flag, show, isOpen, close: () => show(false), paint, dock, _html: html, _emb: EMB };
+    W.LowiWardV3 = { on: () => flag, show, isOpen, close: () => show(false), paint, dock, focus: k => { if (isOpen()) setFocus(k || ''); }, focused: () => focus, _html: html, _emb: EMB };
 })();

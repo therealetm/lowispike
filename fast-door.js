@@ -50,6 +50,7 @@
     try { var l = String((W.LowiLang && W.LowiLang.get && W.LowiLang.get()) || W.localStorage.getItem('lowispike.lang') || (D && D.documentElement.lang) || 'en').slice(0, 2).toLowerCase(); return ALL[l] ? l : 'en'; } catch (e) { return 'en'; }
   }
   var L = 'en', T = ALL.en, LOC = 'en-GB';
+  var HIST = { en: 'History', de: 'Verlauf', es: 'Historial' };
   function relang() { L = lang(); T = ALL[L]; LOC = L === 'de' ? 'de-DE' : L === 'es' ? 'es-ES' : 'en-GB'; api._strings = T; }
   function f(k, o) { var s = T[k] == null ? ALL.en[k] : T[k]; if (o) Object.keys(o).forEach(function (x) { s = s.split('{' + x + '}').join(o[x]); }); return s; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -96,7 +97,7 @@
   }
 
   /* ---------- page ---------- */
-  var el = null, col = null, wantOpen = false, loading = false, tick = 0, msg = '', editOn = false, pend = 0;
+  var el = null, col = null, wantOpen = false, loading = false, tick = 0, msg = '', editOn = false, pend = 0, histOn = false;   /* 13 Dec 2026 (Emmanuel: "recent fasts ... should be like a click thingy to open"): the history waits behind one row */
   var CSS = '#fstDoor .fd-hero{display:flex;align-items:center;gap:var(--ld-s5)}' +
     '#fstDoor .fd-ring{flex:none;position:relative;width:84px;height:84px;border-radius:50%;display:grid;place-items:center;' +
       'background:conic-gradient(var(--ld-accent) calc(var(--fd-p,0) * 1%),rgba(255,255,255,.10) 0)}' +
@@ -177,7 +178,8 @@
         var on = m.goal === g;
         return '<button type="button" class="ld-choice' + (on ? ' is-on' : '') + '" data-fd="goal" data-g="' + g + '" aria-pressed="' + on + '"><b>' + g + ':' + (24 - g) + '</b><small>' + esc(f('goalS', { h: g })) + '</small></button>';
       }).join('') + '</div>' +
-      '<p class="ld-label">' + esc(f('week')) + '</p>' +
+      '<div class="ld-list"><button type="button" class="ld-row fd-histbtn" data-fd="hist" aria-expanded="' + histOn + '"><span class="ld-row-ico">' + ico('undo') + '</span><span class="ld-row-tx"><b>' + esc(HIST[L] || HIST.en) + '</b><small>' + esc(f('recent')) + ' · ' + esc(f('week')) + '</small></span>' + ico('chev', 'ld-chev') + '</button></div>' +
+      (!histOn ? '' : '<p class="ld-label">' + esc(f('week')) + '</p>' +
       '<div class="ld-bars">' + m.days.map(function (x, i) {
         var d = new Date(x.t);
         return '<div class="ld-bar' + (i === 6 ? ' is-today' : '') + '" aria-label="' + esc(f('pickDay', { d: d.toLocaleDateString(LOC, { weekday: 'long' }), v: x.h ? num(x.h) + ' ' + f('hrs') : f('nothing') })) + '"><span>' + esc(x.h ? num(x.h) : '–') + '</span>' +
@@ -189,7 +191,7 @@
       (m.recent.length ? '<div class="ld-list" style="margin-top:0">' + m.recent.map(function (r) {
         return '<div class="ld-row" role="group"><span class="ld-row-ico' + (r.ok ? ' fd-ok' : '') + '">' + ico(r.ok ? 'check' : 'gap') + '</span><span class="ld-row-tx"><b>' + esc(at(+r.s, m.now) + ' – ' + at(+r.e, m.now)) + '</b>' +
           '<small>' + esc(dur(+r.e - +r.s) + (r.ok ? ' · ' + f('reached') : '') + (r.xp ? ' · ' + f('pts', { x: r.xp }) : '')) + '</small></span></div>';
-      }).join('') + '</div>' : '<div class="ld-card ld-card--flat ld-empty"><b>' + esc(f('none')) + '</b>' + esc(f('noneS')) + '</div>') +
+      }).join('') + '</div>' : '<div class="ld-card ld-card--flat ld-empty"><b>' + esc(f('none')) + '</b>' + esc(f('noneS')) + '</div>')) +
       '<div class="ld-list"><button type="button" class="ld-row" data-fd="body"><span class="ld-row-ico">' + ico('water') + '</span><span class="ld-row-tx"><b>' + esc(f('body')) + '</b><small>' + esc(f('bodyS')) + '</small></span>' + ico('chev', 'ld-chev') + '</button></div>' +
       '<p class="ld-note">' + esc(f('note')) + '</p>';
     col.innerHTML = html;
@@ -235,6 +237,7 @@
     else if (k === 'startpend') startAt(pend || now);
     else if (k === 'endpend') endAt(pend || now);
     else if (k === 'edit') { editOn = !editOn; say(''); }
+    else if (k === 'hist') { histOn = !histOn; say(''); }
     else if (k === 'move') moveStart(+b.getAttribute('data-d') || 0);
     else if (k === 'goal') { var s = store(); s.target = +b.getAttribute('data-g') || 16; try { W.localStorage.setItem(KEY, JSON.stringify(s)); } catch (x) { } say(''); refresh(); }
     else if (k === 'body') {

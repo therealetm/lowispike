@@ -6,7 +6,7 @@ const t = (n, f) => { try { f(); console.log('ok - ' + n); } catch (e) { console
 t('loaded once, after Phase 2', () => { const a = HTML.indexOf('redesign-p2.js'), b = HTML.indexOf('<script src="redesign-ward.js'); assert(a > 0 && b > a); assert.strictEqual(HTML.split('<script src="redesign-ward.js').length, 2); assert.strictEqual(HTML.split('href="redesign-ward.css').length, 2); });
 t('Phase 2 hands the wardrobe over, keeps its own as fallback', () => { assert(/LowiWardV3 && W\.LowiWardV3\.on\(\)\) \{ if \(v\) show\(false\); return W\.LowiWardV3\.show\(v\)/.test(P2)); assert(!P2.includes('W.LowiWardV3.isOpen())) wardShow(false)') /* 13 Dec 2026: the widget room is the fourth tab and opens from every tab, so leaving Home no longer closes it */); assert(/lowi\.redesign\.ward/.test(JS) && /rdward/.test(JS)); });
 /* 12 Dec 2026 (lead, "too much, overwhelming"): the widgets come from one ORDER list (Water first, Library and Creator last) */
-t('settings sit on top, then every widget of Mockup 2', () => { const h = JS.slice(JS.indexOf('function html()')); assert(h.indexOf('settings()') < h.indexOf('ORDER.map')); ['wFeel', 'wWater', 'wFast', 'wSleep', 'wMove', 'wShop', 'wBook', 'wKitchen', 'wLib'].forEach(w => assert(JS.includes(': ' + w + ',') || JS.includes(': ' + w + ' }'), w)); /* 13 Dec 2026 (Emmanuel, mockup 1 "build exactly"): Feelings first, Water and Fasting side by side, Move, Sleep, Shopping list, then the rest */ /* second pass the same day: the fridge, the cookbook and the library stand open, Creator left (the Studio is a tab) */ /* third pass: the order of a day, sleep first */ assert(/const ORDER = \['sleep', 'feel', 'water', 'fast', 'move', 'kitchen', 'shop', 'book', 'lib'\]/.test(JS)); });
+t('settings sit on top, then every widget of Mockup 2', () => { const h = JS.slice(JS.indexOf('function html()')); assert(h.indexOf('settings()') < h.indexOf('ORDER.map')); ['wFeel', 'wWater', 'wFast', 'wSleep', 'wMove', 'wShop', 'wBook', 'wKitchen', 'wLib'].forEach(w => assert(JS.includes(': ' + w + ',') || JS.includes(': ' + w + ' }'), w)); /* 13 Dec 2026 (Emmanuel, mockup 1 "build exactly"): Feelings first, Water and Fasting side by side, Move, Sleep, Shopping list, then the rest */ /* second pass the same day: the fridge, the cookbook and the library stand open, Creator left (the Studio is a tab) */ /* third pass: the order of a day, sleep first */ /* fourth pass (Emmanuel: shopping list, library and cookbook removed) */ assert(/const ORDER = \['sleep', 'feel', 'water', 'fast', 'move', 'kitchen'\]/.test(JS)); });
 t('actions reuse the tested paths in place', () => { ['doCheckin(v)', "call('LowiSpirit', 'water', v)", "call('LowiHomeBloomsV2', 'undoWater')", "call('LowiFastDoor', 'start')", "call('LowiFastDoor', 'end')", "call('LowiFastDoor', 'setGoal'", "call('LowiSleepDoor', 'setHours'", 'data-mv="quick"', "call('LowiKitchen', 'listAdd'", "call('LowiKitchen', 'listBought'", "call('LowiKitchen', 'listRemove'", 'W.FYV.urlFor', "call('LowiFyEmbed', 'openOut', p)"].forEach(s => assert(JS.includes(s), s)); });
 t('Move offers the chair and the bed routines', () => { assert(/\['desk',/.test(JS) && /\['bed',/.test(JS)); });
 t('no old pages from the widgets: the rooms open only inside their widgets (EMB), never over the room', () => { ["'LowiBook', 'open'", "goTab('foryou')"].forEach(s => assert(!JS.includes(s), s)); ["call('LowiWaterDoor', 'open')", "call('LowiFastDoor', 'open')", "call('LowiSleepDoor', 'open')", "call('LowiKitchen', 'open')"].forEach(s => { assert.strictEqual(JS.split(s).length, 2, s); const i = JS.indexOf(s); assert(i > JS.indexOf('const EMB = {') && i < JS.indexOf('const embOn'), s + ' only in EMB'); }); });
@@ -51,4 +51,31 @@ t('Mirror mode, a page opened from a widget and the Period page stay inside the 
   assert.match(CSSW, /#rdWard3 \[data-w3emb="pop"\]\{position:relative!important/);
   assert.match(JS, /W\.LowiCycleDoor\.isOpen\(\) \? c : D\.getElementById\('fstDoor'\)/, 'Period and fasting swap inside one widget');
   assert.match(GY, /if \(row && row !== scr\) \{ row\.insertAdjacentHTML\('afterend', h\); return; \}/, 'a machine card opens right under its row');
+});
+
+/* 13 Dec 2026, fourth pass (Emmanuel: "either the widget becomes bigger and the other stuff collapse away ... it needs to be intuitive and
+   take you right to the right place"; "I can see the stick man doing the workout with me"; "recent fasts ... a click thingy to open") */
+t('fourth pass: small cards; a tap opens one room in place, the others step away, ‹ brings them back', () => {
+  assert.match(JS, /const tile = k => \{[^\n]*data-w3a="focus" data-k="' \+ k \+ '"/);
+  assert.match(JS, /if \(focus && embOn\(focus\)\) return '<div class="w3-grid w3-focused">' \+ embPane\(focus\) \+ '<\/div>';/);
+  assert.match(JS, /data-w3a="unfocus" aria-label="' \+ esc\(L\('Back to all widgets'/);
+  assert.match(JS, /if \(!embOn\(k\) \|\| k !== focus\) continue;/, 'only the open room is built');
+  assert.match(JS, /undock\(\); focus = k; body\.innerHTML = ''; body\.scrollTop = 0;/, 'the open room starts at the top');
+  const order = JS.match(/const ORDER = \[([^\]]*)\]/)[1];
+  ['shop', 'book', 'lib'].forEach(k => assert(!order.includes("'" + k + "'"), k + ' is gone'));
+});
+t('fourth pass: a workout and Mirror mode play full screen over the widget room; ending it is one step back', () => {
+  assert.match(JS, /const PLAYER_IN = false;/);
+  assert.match(JS, /H\.classList\.toggle\('w3-cover', on\);/);
+  assert.match(JS, /if \(H\.classList\.contains\('w3-cover'\) \|\| Date\.now\(\) - \(cover\.off \|\| 0\) < 1500\) return;/);
+  const CSSW = fs.readFileSync(path.join(__dirname, '..', 'redesign-ward.css'), 'utf8');
+  assert.match(CSSW, /html\.w3-cover #rdWard3\{visibility:hidden!important/);
+  assert.match(CSSW, /html\.w3-cover #rdDock\{visibility:hidden!important/, 'the tabs never cover the pause button');
+  assert.match(CSSW, /\[data-w3emb="move"\] \.gy-shelf/, 'no second menu row in the Workout Lab widget');
+});
+t('fourth pass: the fasting history waits behind one row', () => {
+  const FD = fs.readFileSync(path.join(__dirname, '..', 'fast-door.js'), 'utf8');
+  assert.match(FD, /data-fd="hist" aria-expanded="' \+ histOn \+ '"/);
+  assert.match(FD, /\(!histOn \? '' : '<p class="ld-label">' \+ esc\(f\('week'\)\)/);
+  assert.match(FD, /var HIST = \{ en: 'History', de: 'Verlauf', es: 'Historial' \};/);
 });

@@ -22,12 +22,32 @@ test('who plays first: a marked new visitor without an account, in a browser, no
   assert.equal(w({ flag: 'done', account: false, standalone: false, deep: false }), false);
   assert.equal(w({ flag: '0', account: false, standalone: false, deep: false }), false, 'the off switch');
 });
-test('the game starts by itself; leaving it, finishing it or another room opens the store page with Register', () => {
-  assert.match(js, /ok = !!\(R && R\.canRide && R\.canRide\(\) && R\.tap\(\)\)/);
+/* 13 Dec 2026, later (Emmanuel: "the game starts immediately. That's annoying ... they're met with the companion. That tells them,
+   click the stream behind me to start the game ... they can take a peek at the community ... the moment they scroll up in the chat,
+   then they get hit with the register ... studio ... the moment they want to click on something ... same with the widget room") */
+test('the game waits for their tap: Misty invites them to tap the stream, in three languages', () => {
+  assert.doesNotMatch(js, /poll = setInterval\(tryStart/, 'the game never starts by itself');
+  assert.match(js, /poll = setInterval\(tick, 420\)/);
+  const tx = load()._tx;
+  assert.equal(tx.en, 'Tap the stream behind me to start the game');
+  assert.ok(tx.de && tx.es);
+  assert.match(js, /showHint\(onHome\(\) && !D\.querySelector\('\.lsp'\)\)/, 'only at Home and never over the store page');
+  assert.match(js, /function start\(\) \{ try \{ const R = W\.LowiStreamRide; if \(R && R\.canRide && R\.canRide\(\) && R\.tap\(\)\)/, 'a tap on the invite starts the ride too');
+  assert.match(js, /if \(\+\+tries > 60 && !started\) store\(\);/, 'no game on this phone: the store page instead');
+  assert.match(js, /prefers-reduced-motion:reduce\)\{\.pf-hint/);
+});
+test('the rooms are there to look at: the tabs work, a tap inside or scrolling for more opens Register', () => {
+  assert.match(js, /if \(t\.closest\('#rdDock'\)\) \{ if \(!t\.closest\('\.rd-t'\)\) block\(e\); return; \}/, 'the four tabs switch; the bar asks');
+  assert.match(js, /t\.closest\('\.lr-again'\) \|\| t\.closest\('#tab-foryou'\) \|\| t\.closest\('#rdWard3'\)/);
+  assert.match(js, /if \(t\.id === 'cmList'\) \{ if \(y < was - 24\) store\(\); return; \}/, 'scrolling up in the chat');
+  assert.match(js, /if \(t\.closest && t\.closest\('#rdWard3'\) && y > 40\) store\(\);/, 'scrolling down the widget room');
+  assert.match(js, /if \(Date\.now\(\) - touchT > 1200\) return;/, 'only a scroll by their finger or the wheel');
+  assert.match(js, /d\.addEventListener\('click', e => \{ if \(active\(\) && !shown\) block\(e\); \}, true\);/, 'a tap inside the Studio frame');
+  assert.match(js, /W\.LowiStudioFrame\.close\(\)/); assert.match(js, /W\.LowiWardV3\.close\(\)/);
+});
+test('leaving or finishing the game opens the store page with Register', () => {
   assert.match(js, /if \(started && !shown && !rideOn\(\)\) store\(\);/);
   assert.match(js, /W\.LowiStorePage\.open\(\{ register: true \}\)/);
-  assert.match(js, /if \(t\.closest\('#rdDock'\) \|\| t\.closest\('\.lr-again'\)\) \{ e\.preventDefault\(\); e\.stopPropagation\(\); store\(\); return; \}/);
-  assert.match(js, /if \(tries > 60\) store\(\);/, 'no game on this phone: the store page instead');
   assert.match(js, /set\('played'\)/);
 });
 test('no setup and no sign-in wall before the game; Back on the account form returns to the store page', () => {

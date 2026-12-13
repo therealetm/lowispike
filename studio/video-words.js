@@ -56,6 +56,12 @@
      the stuff and talk to Misty about content."): the same tool also lives inside Studio › Knowledge (mount); there it has no top bar or
      Back, and each finished transcript gets Knowledge's Ask and Hide buttons (EXTRA), so a channel shows once. */
   var HOST = null, EXTRA = null;
+  /* 13 Dec 2026 (Emmanuel: the Studio's Download tab, one card per job: "the whole downloading transcript, downloading the whole YouTube
+     ... and then below that somewhere downloading videos"): mount(host, extra, o) takes o.link (the link pasted on the tab), o.auto
+     (start at once when it is one or more videos), o.save (false: no "Save the video" box under the field) and o.only = 'save' (just
+     the field and that box: the "Download any video" card). Knowledge's Add page mounts it as before (no o). */
+  var OPT = {};
+  function saveBox() { return OPT.save === false ? '' : W.StudioSave ? W.StudioSave.html() : ''; }   /* the save box under the link box, unless the page says no (13 Dec 2026: the Download tab's transcript page) */
   function hostOn(el) { if (el.__vw) return; el.__vw = 1; el.addEventListener('input', function (e) { if (e.target && e.target.id === 'vwLink') { var dt = D.getElementById('vwDet'); if (dt) dt.innerHTML = detHtml(e.target.value); } }); el.addEventListener('click', onClick); D.addEventListener('visibilitychange', function () { if (OPEN && HOST && !D.hidden) load(); }); }
   function page() {
     if (HOST) return HOST;
@@ -78,8 +84,9 @@
         (SHOW !== R ? '<button type="button" class="btn vw-orig" data-vw="orig">' + esc(t('orig')) + '</button>' : '') + '</div>';
     }
     var saveB = SHOW && W.StudioAcc && StudioAcc.addDraft ? '<button class="btn pri" data-vw="save">' + esc(t('save')) + '</button>' : '';
-    if (HOST) { el.innerHTML = '<p class="note">' + esc(t('sub2')) + '</p><div class="vw-in vw-in2"><textarea id="vwLink" rows="2" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + esc(t('ph2')) + '">' + esc(link) + '</textarea></div>' +
-      '<div id="vwDet">' + detHtml(link) + '</div>' + (W.StudioSave ? W.StudioSave.html() : '') + (status ? '<p class="vw-st" role="status">' + (busy ? '<span class="vw-spin" aria-hidden="true"></span>' : '') + esc(status) + '</p>' : '') + res + (saveB ? '<div class="btns">' + saveB + '</div>' : '') + '<div id="vwJobs">' + jobsHtml() + '</div>'; return; }
+    if (HOST && OPT.only === 'save') { el.innerHTML = '<div class="vw-in vw-in2"><textarea id="vwLink" rows="2" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + esc(t('ph2')) + '" aria-label="' + esc(t('ph2')) + '">' + esc(link) + '</textarea></div>' + saveBox(); return; }
+    if (HOST) { el.innerHTML = '<p class="note">' + esc(OPT.note || t('sub2')) + '</p><div class="vw-in vw-in2"><textarea id="vwLink" rows="2" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + esc(t('ph2')) + '" aria-label="' + esc(t('ph2')) + '">' + esc(link) + '</textarea></div>' +
+      '<div id="vwDet">' + detHtml(link) + '</div>' + saveBox() + (status ? '<p class="vw-st" role="status">' + (busy ? '<span class="vw-spin" aria-hidden="true"></span>' : '') + esc(status) + '</p>' : '') + res + (saveB ? '<div class="btns">' + saveB + '</div>' : '') + '<div id="vwJobs">' + jobsHtml() + '</div>'; return; }
     el.innerHTML = '<div class="vtop"><button class="ib" data-vw="close" aria-label="' + esc(t('back')) + '">‹</button><span class="cnt">' + esc(t('title')) + '</span><span style="width:46px"></span></div>' +
       '<div class="vbody"><p class="note">' + esc(t('sub2')) + '</p><div class="vw-in vw-in2"><textarea id="vwLink" rows="2" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + esc(t('ph2')) + '">' + esc(link) + '</textarea></div>' +
       '<div id="vwDet">' + detHtml(link) + '</div>' + (W.StudioSave ? W.StudioSave.html() : '') + (status ? '<p class="vw-st" role="status">' + (busy ? '<span class="vw-spin" aria-hidden="true"></span>' : '') + esc(status) + '</p>' : '') + res + '<div id="vwJobs">' + jobsHtml() + '</div></div>' +
@@ -262,12 +269,21 @@
       StudioAcc.addDraft(txt); S.toast(t('saved')); }
   }
   function open() { R = null; SHOW = null; busy = false; OPEN = true; paint(''); load(); clearInterval(TICK); TICK = setInterval(tick, 1000); page().classList.add('on'); D.body.style.overflow = 'hidden'; setTimeout(function () { var i = D.getElementById('vwLink'); try { if (i) i.focus(); } catch (e) { } }, 60); }
-  function mount(host, extra) {
-    if (!host) return; var same = HOST === host; HOST = host; EXTRA = extra || null; hostOn(host);
+  function mount(host, extra, o) {
+    if (!host) return; var same = HOST === host; HOST = host; EXTRA = extra || null; OPT = o || {}; hostOn(host);
+    if (OPT.link != null) { R = null; SHOW = null; }
     if (!same || !host.firstChild) { R = R || null; busy = false; paint(''); } else paintJobs();
-    OPEN = true; load(); clearInterval(TICK); TICK = setInterval(tick, 1000);
+    if (OPT.link) { var tl = D.getElementById('vwLink'); if (tl) tl.value = OPT.link; var dt0 = D.getElementById('vwDet'); if (dt0) dt0.innerHTML = detHtml(OPT.link); }
+    OPEN = OPT.only !== 'save'; if (OPEN) { load(); clearInterval(TICK); TICK = setInterval(tick, 1000); }
+    /* the card's job starts by itself when the link is one or more videos (a channel first asks Long videos or Shorts and how many) */
+    if (OPT.auto && OPT.link) {
+      var d = detect(OPT.link);
+      if (OPT.only === 'save') { if (d.videos.length) setTimeout(function () { var g = host.querySelector('[data-vs="go"]'); if (g) g.click(); }, 0); }
+      else if (d.videos.length && !d.lists.length && !busy && !STARTING) go();
+    }
+    if (!OPT.link) setTimeout(function () { var i = D.getElementById('vwLink'); try { if (i && HOST === host) i.focus(); } catch (e) { } }, 80);
   }
-  function unmount() { if (!HOST) return; HOST = null; EXTRA = null; OPEN = false; clearTimeout(POLL); clearInterval(TICK); }
+  function unmount() { if (!HOST) return; HOST = null; EXTRA = null; OPT = {}; OPEN = false; clearTimeout(POLL); clearInterval(TICK); }
   function close() { if (HOST) return; OPEN = false; clearTimeout(POLL); clearInterval(TICK); var el = D.getElementById('vwords'); if (el) el.classList.remove('on'); D.body.style.overflow = ''; }
-  W.StudioWords = {open: open, close: close, mount: mount, unmount: unmount, repaint: paintJobs, host: function () { return HOST; }, jobIds: function () { return (JOBS || []).map(function (j) { return String(j.id); }); }, label: function () { return t('btn'); }, _T: T};
+  W.StudioWords = {open: open, close: close, mount: mount, detect: detect, unmount: unmount, repaint: paintJobs, host: function () { return HOST; }, jobIds: function () { return (JOBS || []).map(function (j) { return String(j.id); }); }, label: function () { return t('btn'); }, _T: T};
 })(window, document);

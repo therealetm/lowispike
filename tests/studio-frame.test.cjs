@@ -55,7 +55,9 @@ test('13 Dec 2026, later: in the tab the Studio wears the app look and opens on 
   assert.match(SH, /<link rel="stylesheet" href="hub\.css\?v=\d+">/);
   /* changed 13 Dec 2026, third pass (Emmanuel: "Studio should look like the widget room"): the compact account row replaces the big
      hero and the widgets replace the tiles (pinned in the next test) */
-  assert.match(HOME, /if \(hub\(\) && HV === 'menu'\) \{ if \(DOCK\) DOCK\.style\.display = 'none'; MAIN\.innerHTML = topHTML\(\) \+ menuHTML\(\); return; \}/);
+  /* changed 13 Dec 2026, fourth pass (Emmanuel: "a top bar menu bar ... just like in the community ... the swipe file"): the menu is
+     the top bar and its tabs (hubPaint), pinned in tests/studio-hub-tabs-20261213.test.cjs */
+  assert.match(HOME, /if \(hub\(\) && HV === 'menu'\) \{ var y0 = W\.scrollY; hubPaint\(\);/);
   assert.match(HOME, /if \(k === 'mMenu'\) \{ HV = 'menu';/, 'one Back from the work screen to the menu');
   assert.match(HOME, /mText: \['Text on a video', 'Text auf ein Video', 'Texto sobre un vídeo'\]/);
   assert.match(HUB, /--ld-accent:#5eead4/); assert.match(HUB, /html\.st-hub,html\.st-hub body\{background:transparent!important\}/);
@@ -64,18 +66,26 @@ test('13 Dec 2026, later: in the tab the Studio wears the app look and opens on 
 test('13 Dec 2026, third pass: the Studio menu looks like the widget room (no big title, account row, glass widgets)', () => {
   const HOME = fs.readFileSync(path.join(__dirname, '..', 'studio', 'home.js'), 'utf8'), HUB = fs.readFileSync(path.join(__dirname, '..', 'studio', 'hub.css'), 'utf8');
   assert.match(HUB, /html\.st-hub \.st-head\{display:none\}/, 'no big "Studio" heading: the tab bar says where you are');
-  assert.match(HUB, /\.st-w\{[^}]*border-radius:26px;border:1px solid rgba\(94,234,212,\.38\);background:linear-gradient\(160deg,rgba\(28,96,104,\.42\),rgba\(10,40,52,\.5\)\)/, 'the widget room glass');
-  assert.match(HUB, /\.st-setmain\{[^}]*background:rgba\(20,70,80,\.4\)/, 'the account row is the Settings row');
-  assert.match(HUB, /html\.st-hub #st\.ld-shell:has\(\.st-hubw\)\{padding-bottom:calc\(40px/, 'clear of the tab bar');
-  assert.match(HUB, /@media \(prefers-reduced-motion:reduce\)\{\.st-wb,\.st-chip\{transition:none\}/);
-  assert.match(HOME, /wid\('camgo', 'rec', t\('wCam'\)[^\n]*st-wb pri st-wgo st-camgo" data-h="camgo"/, 'the camera widget with its big start button');
-  for (const k of ['mWork', 'mTalk', 'swipe', 'know', 'texts', 'pics']) assert.ok(HOME.includes("wid('" + k + "'"), k);
-  for (const k of ['about', 'accounts']) assert.ok(new RegExp('function topHTML[\\s\\S]*data-h="' + k + '"').test(HOME) || HOME.includes("chip('" + k + "'"), k);
-  for (const k of ['agent', 'members', 'aiuse']) assert.ok(HOME.includes("chip('" + k + "'"), 'owner chip ' + k);
-  assert.match(HOME, /if \(k === 'mUp'\) \{ HV = 'work';[^\n]*return pickFiles\(\); \}/, 'Upload in the widget opens the work screen and the file picker');
+  /* changed 13 Dec 2026, fourth pass (Emmanuel: "a top bar menu bar ... just like in the community ... the camera button ...
+     downloading ... big symbols so people understand"; the norm: glass #0B2A3A at 60 %, card radius 20, no :has() and no blur on
+     repeated items after the iPhone Safari crash): the widgets became the top bar's tabs. The widget glass, the account row
+     (.st-setmain) and the :has(.st-hubw) padding are gone; the room under the last card is --nav-b (tests/norm.test.cjs). */
+  assert.match(HUB, /html\.st-hub\{--nm-glass:rgba\(11,42,58,\.6\)/, 'the norm glass');
+  assert.match(HUB, /\.st-dc\{padding:16px;border-radius:20px;background:var\(--nm-glass\)/, 'the Download cards are the norm cards');
+  assert.doesNotMatch(HUB, /:has\(\.st-hubw\)/);
+  assert.match(HUB, /@media \(prefers-reduced-motion:reduce\)\{html\.st-hub \.st-wb,html\.st-hub \.st-chip,\.st-dc\{transition:none\}/);
+  /* the camera is a tab of the top bar now (the same direct way in as the old camera widget) */
+  assert.match(HOME, /class="st-tab" role="tab" aria-selected="false" data-h="camgo"/, 'the Camera tab');
+  /* the old widgets' doors: Text on a video, Talking and Your texts are rows on the You tab, the Swipe file is the first tab, the
+     owner's Knowledge sits in Download; AI pictures is gone (needs Google billing, off since 30 Nov 2026) */
+  for (const k of ['mWork', 'mTalk', 'texts', 'know']) assert.ok(HOME.includes("row('" + k + "'"), k);
+  assert.ok(!HOME.includes("wid('pics'"), 'no AI pictures door');
+  for (const k of ['about', 'accounts']) assert.ok(new RegExp('function youHTML[\\s\\S]*data-h="' + k + '"').test(HOME) || HOME.includes("row('" + k + "'"), k);
+  for (const k of ['agent', 'members', 'aiuse']) assert.ok(HOME.includes("row('" + k + "'"), 'owner row ' + k);
+  assert.match(HOME, /if \(k === 'mUp'\) \{ HV = 'work';[^\n]*return pickFiles\(\); \}/, 'Upload opens the work screen and the file picker');
   assert.match(HOME, /wUpload: \['Upload a video', 'Video hochladen', 'Subir un vídeo'\]/);
   assert.match(HOME, /wCam: \['Camera', 'Kamera', 'Cámara'\]/);
-  assert.match(SH, /StudioHome\.repaint\('swipe'\)/, 'the Swipe file widget shows its count once the cards are read');
+  assert.match(SH, /StudioHome\.repaint\('swipe'\)/, 'the Swipe file is told when the cards are read');
 });
 test('13 Dec 2026, no white flash: the frame is made early and hidden, kept between tabs, shown only once painted', () => {
   assert.match(F, /wrap\.className = 'rdsf-pre'/);

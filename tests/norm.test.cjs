@@ -38,7 +38,9 @@ test('widget room and Studio: cards radius 20, chips 32 / 16, actions 44 / 22; b
   assert.match(css, /\.rd-wardon #rdWard3\{padding-bottom:0!important\}/);
   assert.match(css, /#rdStudio\.rdsf-full iframe\{height:100%!important\}/);
   assert.match(sf, /wrap\.classList\.toggle\('rdsf-full', menu\);/);
-  assert.match(hub, /html\.st-hub \.st-w\{padding:12px;border-radius:20px;/);
+  /* changed 13 Dec 2026, fourth pass (Emmanuel: the Studio's top bar like the Community; the widgets are gone): the cards are the
+     Download tab's cards, radius 20, padding 16 */
+  assert.match(hub, /\.st-dc\{padding:16px;border-radius:20px;/);
   assert.match(hub, /html\.st-hub \.st-chip\{box-sizing:border-box;min-height:32px;height:32px;padding:0 12px;border-radius:16px;/);
   assert.match(hub, /html\.st-hub \.st-wb\{box-sizing:border-box;min-height:44px;border-radius:22px;/);
   assert.match(hub, /padding-bottom:calc\(var\(--nav-b,72px\) \+ 16px\)!important/);

@@ -23,11 +23,11 @@
      the Studio's gold) on true black, unless the app is set to the night or light look. Its own rules: st.css. -->
 <script>(function(){try{var d=localStorage.getItem('lowi.theme.dark'),l=localStorage.getItem('lowi.theme');if(d!=='night'&&l!=='light'&&l!=='sunrise')document.documentElement.setAttribute('data-black','');}catch(e){document.documentElement.setAttribute('data-black','');}})();</script>
 <link rel="stylesheet" href="../lowi-design.css?v=20261209-223620">
-<link rel="stylesheet" href="st.css?v=1">
+<link rel="stylesheet" href="st.css?v=2">
 <link rel="stylesheet" href="cam.css?v=4">
-<!-- 13 Dec 2026: inside the app's third tab (studio/?hub=1) the Studio wears the app's teal glass over Misty's world and opens on a tile menu -->
+<!-- 13 Dec 2026: inside the app's third tab (studio/?hub=1) the Studio wears the app's teal glass over Misty's world and opens on a top bar (Swipe file, Camera, Download, You; fourth pass) -->
 <script>(function(){try{if(/[?&]hub=1/.test(location.search))document.documentElement.classList.add('st-hub');}catch(e){}})();</script>
-<link rel="stylesheet" href="hub.css?v=3">
+<link rel="stylesheet" href="hub.css?v=4">
 </head>
 <body>
 <main id="st" class="ld-shell" data-ld-door="studio">
@@ -169,13 +169,18 @@
 
   /* changed 10 Dec 2026 (owner message 13: one Studio screen): the Swipe file, a playlist and the Agent file are full pages
      (studio/pages.js) with the round Back; render() draws the list of the page that is open. No tab bar, no pill row, no floating ＋. */
-  function listEl() { var P = window.StudioPages; if (!P || !P.get) return null; var pg = TAB === 'agent' ? P.get('agent') : PL ? P.get('pl') || P.get('swipe') : P.get('swipe'); return pg ? pg.querySelector('.st-list') : null; }
+  /* 13 Dec 2026, fourth pass (Emmanuel: "the most valuable thing ... is the swipe file. And you've hidden it again"): in the app's third
+     tab the Swipe file is the first tab of the Studio's top bar (studio/home.js swipeHost) and draws there, open at once, unless its
+     own page (a shared link) or a playlist page lies on top */
+  function hubEl() { var H = window.StudioHome, el = H && H.swipeHost && H.swipeHost(); return el && TAB === 'swipe' ? el : null; }
+  function listEl() { var P = window.StudioPages; if (!P || !P.get) return null; var pg = TAB === 'agent' ? P.get('agent') : PL ? P.get('pl') || P.get('swipe') : P.get('swipe'); if (!pg && hubEl()) return hubEl().querySelector('.st-list'); return pg ? pg.querySelector('.st-list') : null; }
   function render() {
     if (TAB === 'agent' && AGS === 'locked' && !OWNER) TAB = 'swipe';   /* 10 Dec 2026: the Agent file is the owner's; nobody else is left on it */
     var M = listEl(), nSel = Object.keys(SEL).length, bar = $('#selbar');
     if (!bar) { bar = D.createElement('div'); bar.id = 'selbar'; D.body.appendChild(bar); }
     bar.hidden = !EDIT || !M; bar.innerHTML = '<button data-sel="all">' + esc(t('selAll')) + '</button>' + (EDIT && TAB === 'swipe' && lists().length ? '<button class="plb" data-sel="pl"' + (nSel ? '' : ' disabled') + '>' + esc(t('plAdd')) + '</button>' : '') + '<button class="delb" data-sel="del"' + (nSel ? '' : ' disabled') + '>' + esc(t('del')) + (nSel ? ' (' + nSel + ')' : '') + '</button>';
     if (!M) return; paintTop();
+    if (TAB === 'swipe' && !DATA) { M.innerHTML = '<div class="empty">' + esc(t('agLoading')) + '</div>'; return; }   /* 13 Dec 2026: not "Nothing here yet" while the cards load */
     var list = visible(TAB === 'swipe' ? SW : AG), h = '';
     if (TAB === 'swipe') {
       /* 23 Nov 2026 (Emmanuel: "organize the videos ... almost like a playlist ... one row ... if I swipe right, I see all the videos in
@@ -223,7 +228,7 @@
   }
 
   function edChip() { return OWNER ? '<button type="button" class="ld-chip' + (EDIT ? ' is-on' : '') + '" data-sw="edit" aria-pressed="' + EDIT + '">' + esc(EDIT ? t('done') : t('edit')) + '</button>' : ''; }
-  function swClosed() { EDIT = false; SEL = {}; PL = ''; Q = ''; var bar = $('#selbar'); if (bar) bar.hidden = true; }
+  function swClosed() { EDIT = false; SEL = {}; PL = ''; Q = ''; var bar = $('#selbar'); if (bar) bar.hidden = true; var hq = hubEl() && hubEl().querySelector('.st-q'); if (hq) hq.value = ''; }
   function openSwipe() {
     TAB = 'swipe'; PL = ''; if (!window.StudioPages) return;
     StudioPages.push('swipe', {title: t('swipe'), end: edChip(), cls: 'st-swpg', html: '<div class="st-sw"><div class="st-sw-top"></div><div class="st-prog" hidden></div><div class="st-list"></div></div>', onClose: swClosed});
@@ -238,16 +243,32 @@
   }
   /* the search, Most views | Newest, and for the owner: Add viral videos and Structures learned · Study the rest */
   function paintTop() {
-    var P = window.StudioPages, pg = P && P.get(TAB === 'agent' ? 'agent' : 'swipe'), top = pg && pg.querySelector('.st-sw-top'); if (!top) return;
+    var P = window.StudioPages, pg = P && P.get(TAB === 'agent' ? 'agent' : 'swipe'), top = pg && pg.querySelector('.st-sw-top');
+    if (!top && !pg && hubEl()) return paintHubTop(hubEl().querySelector('.st-sw-top'));
+    if (!top) return;
     var ch = pg.querySelector('.st-pg-h .st-pg-sp:last-child'); if (ch) ch.innerHTML = edChip();
     var k = TAB === 'swipe' ? SW.filter(function (x) { return BPS[x.id]; }).length : 0;
     var key = [TAB, SORT, OWNER, EDIT, k, SW.length, STUDY ? 1 : 0].join('|'); if (top.__k === key) return; top.__k = key;
-    var q = $('#q'), had = q && D.activeElement === q;
-    top.innerHTML = '<input id="q" class="ld-field" type="search" autocomplete="off" placeholder="' + esc(t(TAB === 'agent' ? 'searchAg' : 'search')) + '" value="' + esc(Q) + '">' +
+    var q = top.querySelector('.st-q'), had = q && D.activeElement === q;
+    top.innerHTML = '<input id="q" class="ld-field st-q" type="search" autocomplete="off" placeholder="' + esc(t(TAB === 'agent' ? 'searchAg' : 'search')) + '" value="' + esc(Q) + '">' +
       (TAB === 'swipe' ? '<div class="ld-seg" role="tablist">' + [['views', 'sortV'], ['new', 'sortN']].map(function (x) { var on = SORT === x[0]; return '<button type="button" role="tab" data-sort="' + x[0] + '" aria-selected="' + on + '" class="' + (on ? 'is-on' : '') + '">' + esc(t(x[1])) + '</button>'; }).join('') + '</div>' : '') +
       (TAB === 'swipe' && OWNER && FULL && !EDIT ? '<button type="button" class="ld-btn ld-btn--primary ld-btn--block" data-sw="addv">' + esc(t('addViral')) + '</button>' +
         '<div class="ld-list"><button type="button" class="ld-row st-row" data-sw="study"' + (STUDY ? ' disabled' : '') + '><span class="ld-row-tx"><b>' + esc(tf('learned', {k: k, n: SW.length})) + '</b>' + (k < SW.length ? '<small>' + esc(t('studyRest')) + '</small>' : '') + '</span><span class="ld-chev" aria-hidden="true">›</span></button></div>' : '');
-    if (had) { var q2 = $('#q'); try { q2.focus(); q2.setSelectionRange(q2.value.length, q2.value.length); } catch (e) {} }
+    if (had) { var q2 = top.querySelector('.st-q'); try { q2.focus(); q2.setSelectionRange(q2.value.length, q2.value.length); } catch (e) {} }
+  }
+  /* 13 Dec 2026, fourth pass: the Swipe file tab keeps the thumbnails near the top: one row with the search and the sort, and for the
+     owner one row of small chips (Add viral videos, Edit, Study the rest) */
+  function paintHubTop(top) {
+    if (!top) return;
+    var k = SW.filter(function (x) { return BPS[x.id]; }).length, left = SW.length - k;
+    var key = ['hub', SORT, OWNER, EDIT, FULL, left, STUDY ? 1 : 0].join('|'); if (top.__k === key) return; top.__k = key;
+    var q = top.querySelector('.st-q'), had = q && D.activeElement === q;
+    var chip = function (attr, label, cls) { return '<button type="button" class="st-chip' + (cls ? ' ' + cls : '') + '" ' + attr + '>' + esc(label) + '</button>'; };
+    top.innerHTML = '<div class="st-swr"><input id="qh" class="ld-field st-q" type="search" autocomplete="off" enterkeyhint="search" placeholder="' + esc(t('search')) + '" aria-label="' + esc(t('search')) + '" value="' + esc(Q) + '">' +
+      chip('data-sort="' + (SORT === 'views' ? 'new' : 'views') + '" aria-label="' + esc(t(SORT === 'views' ? 'sortV' : 'sortN')) + '"', t(SORT === 'views' ? 'most' : 'newest'), 'st-sort') + '</div>' +
+      (OWNER && FULL ? '<div class="st-swc">' + (EDIT ? '' : chip('data-sw="addv"', '＋ ' + t('addViral'), 'pri')) + chip('data-sw="edit" aria-pressed="' + EDIT + '"', EDIT ? t('done') : t('edit'), EDIT ? 'is-on' : '') +
+        (!EDIT && left > 0 ? chip('data-sw="study"' + (STUDY ? ' disabled' : ''), t('studyRest') + ' · ' + left) : '') + '</div>' : '');
+    if (had) { var q2 = top.querySelector('.st-q'); try { q2.focus(); q2.setSelectionRange(q2.value.length, q2.value.length); } catch (e) {} }
   }
   /* structures the Writer already learned (cached on the server; members read them, only the owner's "Study the rest" makes new ones) */
   function exOf(x) { var C = window.StudioLiveCore; return C ? C.exOf(x) : {id: x.id}; }
@@ -259,7 +280,7 @@
     ai1({action: 'study', pool: ids.map(exOf)}).then(function (j) { var b = j && j.bps || {}; for (var id in b) BPS[id] = b[id]; keepBps(); render(); if (OPEN && BPS[OPEN.id]) open(OPEN.id, true); }, function () {});
   }
   var STUDY = null;
-  function progress(lines) { var P = window.StudioPages, pg = P && P.get(STUDY && STUDY.page || 'swipe'), el = pg && pg.querySelector('.st-prog'); if (!el) return; el.hidden = !lines;
+  function progress(lines) { var P = window.StudioPages, pg = P && P.get(STUDY && STUDY.page || 'swipe'), el = pg ? pg.querySelector('.st-prog') : (!STUDY || STUDY.page === 'swipe') && hubEl() ? hubEl().querySelector('.st-prog') : null; if (!el) return; el.hidden = !lines;
     el.className = 'st-prog ld-card ld-card--flat st-live'; el.innerHTML = lines ? '<div class="st-lv-h"><i class="st-lv-i is-run" aria-hidden="true"><span class="st-spin"></span></i><b class="st-lv-t">' + esc(lines[0]) + '</b></div>' + (lines[1] ? '<div class="st-lv-b"><p class="st-k">' + esc(lines[1]) + '</p></div>' : '') : ''; }
   function studyRest() {
     if (STUDY || !OWNER) return; var todo = SW.filter(function (x) { return !BPS[x.id]; }); if (!todo.length) return; STUDY = {page: 'swipe'}; paintTop();
@@ -308,7 +329,9 @@
 
   /* ---- the open item: Transcript, Translate, Copy for agent, strategy, Previous / Next ---- */
   var ICO = {tr: '<svg viewBox="0 0 24 24"><path d="M5 6h14M5 10h14M5 14h9M5 18h6"/></svg>', lang: '<svg viewBox="0 0 24 24"><path d="M4 5h9M8.5 3v2M6 5c0 4 3 7 6 8M11 5c-1 4-4 7-7 8M13 21l4-9 4 9M14.5 18h5"/></svg>', cp: '<svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>'};
-  function tileHTML(x) { var v = fmtViews(x.views); return '<button class="tile' + (x.hide ? ' hid' : '') + (SEL[x.id] ? ' sel' : '') + '" data-id="' + esc(x.id) + '" aria-label="' + esc(x.creator) + '">' + cover(x) + xbox(x) + (v ? '<span class="vw">' + EYE + esc(v) + '</span>' : x.followers ? '<span class="vw">' + PERSON + esc(fmtViews(x.followers)) + '</span>' : '') + '</button>'; }
+  /* 13 Dec 2026, fourth pass (owner: "you see all the thumbnails ... instantly get value"): each tile also says whose video it is, short */
+  function shortName(x) { var c = String(x.creator || x.title || ''), m = c.match(/@[A-Za-z0-9._]{2,30}/); return m ? m[0].replace(/\.$/, '') : c.split(/\s+/).slice(0, 2).join(' ').slice(0, 24); }
+  function tileHTML(x) { var v = fmtViews(x.views), nm = shortName(x); return '<button class="tile' + (x.hide ? ' hid' : '') + (SEL[x.id] ? ' sel' : '') + '" data-id="' + esc(x.id) + '" aria-label="' + esc(x.creator + (v ? ', ' + v + ' ' + t('views') : '')) + '">' + cover(x) + xbox(x) + (nm ? '<span class="tt">' + esc(nm) + '</span>' : '') + (v ? '<span class="vw">' + EYE + esc(v) + '</span>' : x.followers ? '<span class="vw">' + PERSON + esc(fmtViews(x.followers)) + '</span>' : '') + '</button>'; }
   function lists() { return Array.isArray(DOC.lists) ? DOC.lists : []; }
   function plItems(q) { var ids = {}; (q.items || []).forEach(function (id) { ids[id] = 1; }); return visible(SW.filter(function (x) { return ids[x.id]; })); }
   function cur() { if (TAB === 'profile') return window.StudioAcc ? StudioAcc.items(SW) : []; if (TAB === 'swipe' && PL) { var q = lists().filter(function (z) { return z.id === PL; })[0]; return q ? plItems(q) : []; } return visible(TAB === 'swipe' ? SW : AG); }
@@ -593,7 +616,7 @@
   /* swipe left / right in an open item = Next / Previous */
   var sx = 0, sy = 0; $('#view').addEventListener('touchstart', function (e) { var p = e.touches[0]; sx = p.clientX; sy = p.clientY; }, {passive: true});
   $('#view').addEventListener('touchend', function (e) { var p = e.changedTouches[0], dx = p.clientX - sx, dy = p.clientY - sy; if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) step(dx < 0 ? 1 : -1); }, {passive: true});
-  D.addEventListener('input', function (e) { if (e.target && e.target.id === 'q') { Q = e.target.value.trim().toLowerCase(); render(); } });
+  D.addEventListener('input', function (e) { if (e.target && (e.target.id === 'q' || (e.target.classList && e.target.classList.contains('st-q')))) { Q = e.target.value.trim().toLowerCase(); render(); } });
   /* 4 Dec 2026: opened from its own home-screen icon (standalone, nobody sent us here), the Studio is the whole app: no way out to the world */
   /* 13 Dec 2026: the Studio screen of the app's third tab has no Back of its own: the tab bar under it is the way out; a page opened from a tile has one */
   /* (hub.css: html.st-hub hides #back until a page is open, html.st-paged) */
@@ -619,7 +642,7 @@
 <script src="spoken-edit.js?v=2"></script>
 <script src="spoken.js?v=28"></script>
 <script src="ai-media.js?v=3"></script>
-<script src="video-words.js?v=3"></script>
+<script src="video-words.js?v=4"></script>
 <script src="ai-use.js?v=4"></script>
 <script src="video-save.js?v=1"></script>
 <script src="knowledge.js?v=4"></script>
@@ -634,7 +657,7 @@
 <script src="cam-layers.js?v=1"></script>
 <script src="cam-core.js?v=2"></script>
 <script src="cam.js?v=6"></script>
-<script src="home.js?v=4"></script>
+<script src="home.js?v=5"></script>
 <script src="../home-back.js"></script>
 </body>
 </html>

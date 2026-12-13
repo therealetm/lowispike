@@ -85,7 +85,31 @@
     pFood: ['Food video (AI)', 'Essens-Video (KI)', 'Vídeo de comida (IA)'], pFoodS: ['Your meal photo becomes a video', 'Aus deinem Essensfoto wird ein Video', 'Tu foto de comida se vuelve vídeo'],
     pCred: ['AI credits', 'KI-Credits', 'Créditos IA'], pCredS: ['A picture costs 1 credit', 'Ein Bild kostet 1 Credit', 'Una imagen cuesta 1 crédito'],
     writing: ['Writing a new text…', 'Schreibe einen neuen Text…', 'Escribiendo un texto nuevo…'], noAlt: ['No other text yet', 'Noch kein anderer Text', 'Aún no hay otro texto'],
-    whyPass: ['Editor: passed', 'Lektor: bestanden', 'Editor: aprobado']
+    whyPass: ['Editor: passed', 'Lektor: bestanden', 'Editor: aprobado'],
+    /* 13 Dec 2026, fourth pass (Emmanuel: a top bar like Community's: Swipe file, Camera, Download; big symbols so people understand) */
+    tSwipe: ['Swipe file', 'Swipe-Datei', 'Archivo de swipe'], tCam: ['Camera', 'Kamera', 'Cámara'], tDl: ['Download', 'Download', 'Descargar'],
+    tYou: ['You and your work', 'Du und deine Arbeit', 'Tú y tu trabajo'], tBar: ['Studio', 'Studio', 'Studio'],
+    yWork: ['YOUR WORK', 'DEINE ARBEIT', 'TU TRABAJO'], yOwner: ['ONLY YOU (OWNER)', 'NUR DU (BESITZER)', 'SOLO TÚ (DUEÑO)'],
+    dlL: ['Paste a link: YouTube, TikTok or Instagram', 'Link einfügen: YouTube, TikTok oder Instagram', 'Pega un enlace: YouTube, TikTok o Instagram'],
+    dlL2: ['Paste a TikTok or Instagram link', 'TikTok- oder Instagram-Link einfügen', 'Pega un enlace de TikTok o Instagram'],
+    dlPh: ['Paste the link here', 'Link hier einfügen', 'Pega el enlace aquí'], dlPaste: ['Paste', 'Einfügen', 'Pegar'], dlClear: ['Clear the link', 'Link löschen', 'Borrar el enlace'],
+    dChan: ['A YouTube channel or playlist', 'Ein YouTube-Kanal oder eine Playlist', 'Un canal o lista de YouTube'], dOne: ['A {p} video', 'Ein {p}-Video', 'Un vídeo de {p}'],
+    dMany: ['{n} videos', '{n} Videos', '{n} vídeos'], dBad: ['That is not a YouTube, TikTok or Instagram link.', 'Das ist kein YouTube-, TikTok- oder Instagram-Link.', 'Eso no es un enlace de YouTube, TikTok o Instagram.'],
+    dYt: ['YouTube works only for the owner here. Paste a TikTok or Instagram link.', 'YouTube geht hier nur für den Besitzer. Füg einen TikTok- oder Instagram-Link ein.', 'Aquí YouTube solo funciona para el dueño. Pega un enlace de TikTok o Instagram.'],
+    dProf: ['A profile: paste a video link instead.', 'Ein Profil: füg lieber einen Videolink ein.', 'Un perfil: pega mejor el enlace de un vídeo.'],
+    chT: ['A whole YouTube channel', 'Ein ganzer YouTube-Kanal', 'Un canal de YouTube entero'],
+    chS: ['Get the words of every video. Then ask it anything.', 'Hol dir die Worte aus jedem Video. Dann frag ihn alles.', 'Saca las palabras de cada vídeo. Luego pregúntale lo que quieras.'],
+    chGo: ['Download the channel', 'Kanal herunterladen', 'Descargar el canal'], chTalk: ['Ask your channels', 'Frag deine Kanäle', 'Pregunta a tus canales'],
+    txT: ['Transcript of any video', 'Transkript von jedem Video', 'Transcripción de cualquier vídeo'],
+    txS: ['YouTube, TikTok or Instagram: everything that is said, as text.', 'YouTube, TikTok oder Instagram: alles, was gesagt wird, als Text.', 'YouTube, TikTok o Instagram: todo lo que se dice, en texto.'],
+    txS2: ['TikTok or Instagram: everything that is said, as text.', 'TikTok oder Instagram: alles, was gesagt wird, als Text.', 'TikTok o Instagram: todo lo que se dice, en texto.'],
+    txGo: ['Get the words', 'Text holen', 'Sacar el texto'],
+    vT: ['Download any video', 'Jedes Video herunterladen', 'Descargar cualquier vídeo'],
+    vS: ['YouTube, TikTok or Instagram: saved to your phone.', 'YouTube, TikTok oder Instagram: auf dein Handy gespeichert.', 'YouTube, TikTok o Instagram: guardado en tu móvil.'],
+    vGo: ['Save the video', 'Video speichern', 'Guardar el vídeo'],
+    kRow: ['Your transcripts and PDFs', 'Deine Transkripte und PDFs', 'Tus transcripciones y PDFs'], kRowS: ['What the AI reads when you ask', 'Was die KI liest, wenn du fragst', 'Lo que lee la IA cuando preguntas'],
+    askS: ['Ask anything. The answer comes only from your downloaded channels and PDFs. The small numbers show where each point is from.', 'Frag alles. Die Antwort kommt nur aus deinen geladenen Kanälen und PDFs. Die kleinen Zahlen zeigen, woher jeder Punkt kommt.', 'Pregunta lo que quieras. La respuesta sale solo de tus canales y PDFs descargados. Los números pequeños muestran de dónde viene cada punto.'],
+    askPh: ['For example: How do they start their videos?', 'Zum Beispiel: Wie fangen sie ihre Videos an?', 'Por ejemplo: ¿Cómo empiezan sus vídeos?'], askGo: ['Ask', 'Fragen', 'Preguntar']
   };
   function t(k, o) { var a = T[k], s = a ? a[I] : k; if (o) s = s.replace(/\{(\w+)\}/g, function (m, n) { return o[n] != null ? o[n] : m; }); return s; }
   var SVG = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
@@ -106,7 +130,12 @@
     down: '<path d="M12 4v12M6.5 10.5L12 16l5.5-5.5M5 20h14"/>',
     copy: '<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
     credits: '<circle cx="12" cy="12" r="8.5"/><path d="M14.5 9.2A3 3 0 0 0 12 8c-1.7 0-3 1-3 2.2s1.3 1.8 3 1.8 3 .6 3 1.8-1.3 2.2-3 2.2a3 3 0 0 1-2.5-1.2M12 6.5V8M12 16v1.5"/>',
-    food: '<path d="M7 3v8M5 3v4a2 2 0 0 0 4 0V3M7 11v10M16.5 3c-1.9 0-3 2.2-3 5.5 0 2 1 3 3 3V21"/>'
+    food: '<path d="M7 3v8M5 3v4a2 2 0 0 0 4 0V3M7 11v10M16.5 3c-1.9 0-3 2.2-3 5.5 0 2 1 3 3 3V21"/>',
+    /* the Download tab's big symbols: a channel (stacked videos), a transcript (a page of words), a video coming down onto the phone */
+    chan: '<rect x="3" y="7" width="18" height="13" rx="3"/><path d="M10.5 11v5l4.2-2.5z"/><path d="M6 4h12"/>',
+    words: '<path d="M6 3h8.5L19 7.5V21H6z"/><path d="M14 3v5h5M9 12h7M9 15.5h7M9 19h4"/>',
+    phone: '<rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M12 7v7.5M9 11.5l3 3 3-3M10.5 18.5h3"/>',
+    ask: '<path d="M4 6a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-5l-5 4v-4a3 3 0 0 1-3-3z"/><path d="M9.5 8.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.7-.9 1.2M12 14h.01"/>'
   };
   function ic(n, cls) { return IC[n] ? '<svg ' + SVG + (cls ? ' class="' + cls + '"' : '') + '>' + IC[n] + '</svg>' : (W.LowiDesign ? W.LowiDesign.icon(n, cls) : ''); }
   function chev() { return W.LowiDesign ? W.LowiDesign.icon('chev', 'ld-chev') : '<span class="ld-chev" aria-hidden="true">›</span>'; }
@@ -143,42 +172,123 @@
      tiles, one per thing you can do (studio/hub.css). Camera is the wide first tile; "Text on a video" and "Talking" open the work
      screen below in that mode, with one Back to the menu; the other tiles open the pages the rows opened. */
   var HV = 'menu';
-  /* 13 Dec 2026, third pass (Emmanuel: "make Studio look like the design of the widget room ... so inconvenient that it says Studio
-     so big"): the menu wears the widget room's look (redesign-ward.css #rdWard3 .w3). No big title (the tab bar says where you are);
-     the account is one compact row with small chips under it, like the widget room's Settings row; every feature is a full-width teal
-     glass widget: its header (icon, title, a count, ›) opens its page, a short line says what it does, and its main buttons sit inside
-     (studio/hub.css .st-w). The data-h actions are the ones the tiles had. */
+  /* changed 13 Dec 2026, fourth pass (Emmanuel: "the most valuable thing about our creator space is the swipe file. And you've hidden
+     it again ... There should be a menu, like a top bar menu bar ... just like in the community ... So in Creator, what do we have? We
+     have the swipe file ... Or you can also click on the camera button. Then we should have the whole downloading transcript ... and
+     then below that somewhere downloading videos ... we use big symbols so people understand ... there are multiple doors that get you
+     to the same destination ... remove those"). The widget menu of the third pass is gone. In the tab the Studio is a top bar like
+     Community's (studio/hub.css .st-tabs): Swipe file (open at once: every thumbnail and playlist; studio/index.html draws them into
+     SWH), Camera (the one door to the camera: it opens it straight away), Download (a whole YouTube channel and asking it, the
+     transcript of any video, saving any video to the phone), and the round picture at its end: You (the account, About you, your
+     work, the owner's tools). AI pictures are not offered here any more: they need Google billing, which is off (DECISIONS 30 Nov). */
+  var HT = 'swipe', HUBEL = null, SWH = null, DLH = null, TALKW = null;
+  try { var ht0 = W.sessionStorage.getItem('lowi.studio.hubtab'); if (ht0 === 'dl' || ht0 === 'you') HT = ht0; } catch (e) { }
   function wb(k, label, pri, cls) { return '<button type="button" class="st-wb' + (pri ? ' pri' : '') + (cls ? ' ' + cls : '') + '" data-h="' + k + '">' + esc(label) + '</button>'; }
-  function wid(k, icon, title, cnt, cntA, body, cls) {
-    return '<section class="st-w' + (cls ? ' ' + cls : '') + '" aria-label="' + esc(title) + '"><button type="button" class="st-wh" data-h="' + k + '">' + ic(icon) + '<b>' + esc(title) + '</b>' +
-      (cnt ? '<span class="st-cnt" aria-label="' + esc(cntA) + '">' + esc(String(cnt)) + '</span>' : '') + '<i aria-hidden="true">›</i></button>' + body + '</section>';
+  function tabB(k, label) { var on = HT === k; return '<button type="button" class="st-tab' + (on ? ' is-on' : '') + '" role="tab" aria-selected="' + on + '" data-h="tab" data-t="' + k + '">' + esc(label) + '</button>'; }
+  function railHTML() {
+    var a = A() || {}, on = HT === 'you';
+    return '<div class="st-tabs" role="presentation">' + tabB('swipe', t('tSwipe')) +
+      '<button type="button" class="st-tab" role="tab" aria-selected="false" data-h="camgo">' + esc(t('tCam')) + '</button>' + tabB('dl', t('tDl')) + '</div>' +
+      '<button type="button" class="st-pf' + (on ? ' is-on' : '') + '" role="tab" aria-selected="' + on + '" data-h="tab" data-t="you" aria-label="' + esc(t('tYou')) + '">' + (W.StudioAcc ? W.StudioAcc.avatar(a, 40) : ic('about')) + '</button>';
   }
-  function wl(s) { return '<p class="st-wl">' + esc(s) + '</p>'; }
-  function chip(k, icon, label, extra) { return '<button type="button" class="st-chip" data-h="' + k + '"' + (extra || '') + '>' + ic(icon) + '<span>' + esc(label) + '</span></button>'; }
-  function topHTML() {
+  /* the Swipe file tab: one element for the whole visit, so the search keeps its text and focus when the screen repaints */
+  function swipeHost() {
+    if (SWH) return SWH;
+    SWH = D.createElement('div'); SWH.className = 'st-sw st-hubsw'; SWH.id = 'stHubSw';
+    SWH.innerHTML = '<div class="st-sw-top"></div><div class="st-prog" hidden></div><div class="st-list"></div>';
+    return SWH;
+  }
+  /* ---- the Download tab: one field for the link, then one card per thing you can do, each with a big symbol ---- */
+  function dlHost() {
+    if (DLH) return DLH;
+    DLH = D.createElement('div'); DLH.className = 'st-dl';
+    var paste = !!(navigator.clipboard && navigator.clipboard.readText);
+    DLH.innerHTML = '<label class="st-dl-l" for="stDlIn"></label><div class="st-dl-f' + (paste ? '' : ' no-p') + '"><input id="stDlIn" class="st-dl-in" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="' + esc(t('dlPh')) + '">' +
+      '<button type="button" class="st-dl-x" data-h="dlClear" aria-label="' + esc(t('dlClear')) + '" hidden>×</button>' + (paste ? '<button type="button" class="st-dl-p" data-h="dlPaste">' + esc(t('dlPaste')) + '</button>' : '') + '</div>' +
+      '<p class="st-dl-det" role="status"></p><div class="st-dl-c"></div>';
+    var f = DLH.querySelector('#stDlIn');
+    f.addEventListener('input', dlPaint);
+    f.addEventListener('keydown', function (e) { if (e.key !== 'Enter' || e.isComposing) return; e.preventDefault(); var d = dlDet(dlLink()), own = owner(); if (d.lists.length && own) dlPage('ch'); else if (d.videos.some(function (q) { return own || q.pf !== 'YouTube'; })) dlPage('tx'); });
+    return DLH;
+  }
+  function dlLink() { var f = DLH && DLH.querySelector('#stDlIn'); return f ? f.value.trim() : ''; }
+  function dlDet(v) { var SWd = W.StudioWords; return SWd && SWd.detect ? SWd.detect(v) : {videos: [], lists: [], profiles: []}; }
+  function dcard(k, icon, title, sub, btns, off) {
+    return '<section class="st-dc' + (off ? ' is-off' : '') + '" data-dc="' + k + '" aria-label="' + esc(title) + '"><div class="st-dc-h"><span class="st-dc-i" aria-hidden="true">' + ic(icon) + '</span>' +
+      '<span class="st-dc-tx"><b>' + esc(title) + '</b><small>' + esc(sub) + '</small></span></div><div class="st-dc-b">' + btns + '</div></section>';
+  }
+  function dlPaint() {
+    if (!DLH) return;
+    var own = owner(), v = dlLink(), d = dlDet(v), any = !!v;
+    /* YouTube (one video or a whole channel) runs on the owner's queue only (supabase/functions/tx); everyone else gets the words
+       of TikTok and Instagram videos (studio-ai "words") */
+    var yt = !own && (d.lists.length > 0 || d.videos.some(function (q) { return q.pf === 'YouTube'; }));
+    if (!own) d = {videos: d.videos.filter(function (q) { return q.pf !== 'YouTube'; }), lists: [], profiles: d.profiles};
+    var ch = d.lists.length > 0, vid = d.videos.length > 0;
+    DLH.querySelector('.st-dl-l').textContent = t(own ? 'dlL' : 'dlL2');
+    var x = DLH.querySelector('.st-dl-x'); if (x) x.hidden = !any;
+    var pf = d.videos.length ? d.videos[0].pf : '', det = !any ? '' : ch ? t('dChan') : d.videos.length > 1 ? t('dMany', {n: d.videos.length}) : vid ? t('dOne', {p: pf}) : yt ? t('dYt') : d.profiles.length ? t('dProf') : t('dBad');
+    var dl = DLH.querySelector('.st-dl-det'); dl.textContent = det ? ((ch || vid) ? '✓ ' : '') + det : ''; dl.classList.toggle('is-bad', any && !ch && !vid);
+    var h = (own ? dcard('ch', 'chan', t('chT'), t('chS'), wb('dlCh', t('chGo'), true) + wb('dlTalk', t('chTalk')), any && !ch) : '') +
+      dcard('tx', 'words', t('txT'), t(own ? 'txS' : 'txS2'), wb('dlTx', t('txGo'), true), any && !vid) +
+      (own ? dcard('vid', 'phone', t('vT'), t('vS'), wb('dlVid', t('vGo'), true), any && !vid) : '') +
+      (own ? '<div class="ld-list st-dl-k">' + row('know', 'know', t('kRow'), t('kRowS')) + '</div>' : '');
+    var c = DLH.querySelector('.st-dl-c'); if (c.__k !== h) { c.__k = h; c.innerHTML = h; }
+  }
+  function dlPaste() {
+    var f = DLH && DLH.querySelector('#stDlIn'); if (!f) return;
+    try { navigator.clipboard.readText().then(function (s) { s = String(s || '').trim(); if (s) { f.value = s; dlPaint(); } else f.focus(); }, function () { f.focus(); }); } catch (e) { f.focus(); }
+  }
+  /* each card opens its own page with the link already in (studio/video-words.js does the work, as on the owner's Knowledge page):
+     the transcript and the video start by themselves; a channel first asks Long videos or Shorts and how many */
+  function dlPage(kind) {
+    var SWd = W.StudioWords; if (!SWd || !SWd.mount) return;
+    var link = dlLink(), host = null, title = t(kind === 'ch' ? 'chT' : kind === 'tx' ? 'txT' : 'vT');
+    P.push('dl' + kind, {title: title, cls: 'st-dlpg', onClose: function () { if (host && SWd.host() === host) SWd.unmount(); }, render: function (body) {
+      host = D.createElement('div'); host.className = 'st-dlw'; body.appendChild(host);
+      SWd.mount(host, null, {link: link, save: kind === 'vid', only: kind === 'vid' ? 'save' : '', auto: kind !== 'ch', note: owner() ? '' : t('txS2')});
+    }});
+  }
+  /* "Ask your channels": the question goes to the owner's Knowledge (knowledge {action:"ask"}) and the answer, with its numbered
+     sources, shows in the live window (studio/live.js), moved onto this page */
+  function talkPage() {
+    P.push('talk', {title: t('chTalk'), cls: 'st-dlpg st-talkpg', html: '<p class="st-dl-note">' + esc(t('askS')) + '</p>' +
+      '<textarea id="stTalkIn" class="ld-field st-talk-in" rows="2" maxlength="500" placeholder="' + esc(t('askPh')) + '" aria-label="' + esc(t('chTalk')) + '"></textarea>' +
+      '<button type="button" class="st-wb pri st-wgo" data-h="talkGo">' + ic('ask') + '<span>' + esc(t('askGo')) + '</span></button><div class="st-talk-a"></div>',
+      onClose: function () { TALKW = null; }, render: function (body) { TALKW = body.querySelector('.st-talk-a'); if (LV.state().kind === 'ask' && LIVEH) TALKW.appendChild(LIVEH); setTimeout(function () { try { body.querySelector('#stTalkIn').focus(); } catch (e) { } }, 60); }});
+  }
+  function talkGo() {
+    var f = D.getElementById('stTalkIn'), q = f ? f.value.trim() : ''; if (!q) { if (f) f.focus(); return; }
+    if (LV.running() || !gateOk()) return;
+    LV.ask(q); if (TALKW && LIVEH) TALKW.appendChild(LIVEH);
+  }
+  /* the You tab: who you are, your work (one row each), and the owner's own tools */
+  function youHTML() {
     var a = A() || {}, h = a.handle || '', f = +a.followers || 0, l2 = h ? h + (f ? ' · ' + t('followers', {n: S.fmtViews(f)}) : '') : t('noHandle');
-    var c = chip('about', 'about', t('rAbout'));
-    if (owner()) { var open = !!(W.StudioMember && W.StudioMember.isOpen && W.StudioMember.isOpen()), lk = t(open ? 'rMembersO' : 'rMembersL');
-      c += chip('agent', 'agent', t('rAgent')) + chip('members', 'members', t('rMembers'), ' aria-label="' + esc(t('rMembers') + ': ' + lk) + '" title="' + esc(lk) + '"').replace('</span></button>', '</span><i class="st-dot' + (open ? ' is-open' : '') + '" aria-hidden="true"></i></button>') + chip('aiuse', 'aiuse', t('rAiUse')); }
-    return '<div class="st-set"><div class="st-setmain">' +
-      '<button type="button" class="st-av" data-h="about" aria-label="' + esc(t('aboutT')) + '">' + (W.StudioAcc ? W.StudioAcc.avatar(a, 40) : '') + '</button>' +
-      '<button type="button" class="st-name" data-h="accounts" aria-label="' + esc(t('accounts') + ': ' + (a.name || h)) + '"><span class="st-nm"><b>' + esc(a.name || h || '') + '</b><small class="st-l2">' + esc(l2) + '</small></span><i aria-hidden="true">▾</i></button>' +
-      '</div><div class="st-setrow">' + c + '</div></div>';
+    var v = VM(), nr = v ? v.rolls().length : 0, nt = talkTexts().length, open = !!(W.StudioMember && W.StudioMember.isOpen && W.StudioMember.isOpen());
+    var o = '<div class="ld-list st-you">' +
+      '<button type="button" class="ld-row st-row st-acc" data-h="accounts" aria-label="' + esc(t('accounts') + ': ' + (a.name || h)) + '"><span class="st-acc-av">' + (W.StudioAcc ? W.StudioAcc.avatar(a, 40) : '') + '</span>' +
+      '<span class="ld-row-tx"><b>' + esc(a.name || h || t('accounts')) + '</b><small>' + esc(l2) + '</small></span>' + chev() + '</button>' +
+      row('about', 'about', t('rAbout'), t('rAboutS')) + '</div>' +
+      '<p class="ld-label">' + esc(t('yWork')) + '</p><div class="ld-list">' +
+      row('mWork', 'film', t('mText'), nr ? t('wVideos', {n: nr}) : t('mTextS')) + row('mTalk', 'mic', t('mTalk'), nt ? t('wTexts', {n: nt}) : t('mTalkS')) +
+      row('texts', 'texts', t('rTexts'), t('rTextsS', {l: liked(a), s: (a.wins || []).length})) + '</div>';
+    if (owner()) o += '<p class="ld-label">' + esc(t('yOwner')) + '</p><div class="ld-list">' + row('agent', 'agent', t('rAgent'), t('rAgentS')) +
+      row('members', 'members', t('rMembers'), t(open ? 'rMembersO' : 'rMembersL')) + row('aiuse', 'aiuse', t('rAiUse'), t('rAiUseS')) + '</div>';
+    return o;
   }
-  function menuHTML() {
-    var a = A() || {}, v = VM(), nr = v ? v.rolls().length : 0, nt = talkTexts().length, sw = S.sw ? S.sw() : [], nl = liked(a), ns = (a.wins || []).length;
-    var top = sw.filter(function (x) { return x.hook || x.creator || x.title; }).sort(function (x, y) { return (+y.views || 0) - (+x.views || 0); }).slice(0, 2), last = nl ? a.liked[0].t : (ns ? a.wins[0].t : '');
-    var h = '<div class="st-hubw">' +
-      wid('camgo', 'rec', t('wCam'), 0, '', wl(t('mCamS')) + '<button type="button" class="st-wb pri st-wgo st-camgo" data-h="camgo">' + ic('rec') + '<span>' + esc(t('camGo')) + '</span></button>', 'is-cam') +
-      wid('mWork', 'film', t('mText'), nr, t('wVideos', {n: nr}), wl(t('mTextS')) + '<div class="st-wr">' + (nr ? wb('mWork', t('wOpen')) + wb('mUp', t('wUpload')) : wb('mUp', t('wUpload'))) + '</div>') +
-      wid('mTalk', 'mic', t('mTalk'), nt, t('wTexts', {n: nt}), wl(t('mTalkS')) + '<div class="st-wr">' + wb('mTalk', t(nt ? 'wOpen' : 'wStart')) + '</div>') +
-      wid('swipe', 'swipe', t('rSwipe'), sw.length, t('wVideos', {n: sw.length}), (top.length ? '<ul class="st-wlist">' + top.map(function (x) {
-        return '<li><span>' + esc(x.hook || x.creator || x.title || '') + '</span>' + (+x.views ? '<small>' + esc(t('wViews', {n: S.fmtViews(+x.views)})) + '</small>' : '') + '</li>'; }).join('') + '</ul>' : wl(t('rSwipeS'))) +
-        '<div class="st-wr">' + wb('swipe', t('wOpen')) + '</div>') +
-      wid('texts', 'texts', t('rTexts'), 0, '', wl(t('rTextsS', {l: nl, s: ns})) + (last ? '<p class="st-wq">' + esc(last) + '</p>' : '') + '<div class="st-wr">' + wb('texts', t('wOpen')) + '</div>') +
-      wid('know', 'know', t('rKnow'), 0, '', wl(t('rKnowS')) + '<div class="st-wr">' + wb('know', t('wOpen')) + '</div>') +
-      wid('pics', 'pics', t('rPics'), 0, '', wl(t('rPicsS')) + '<div class="st-wr">' + wb('pme', t('pMe')) + wb('pfood', t('pFood')) + '</div>');
-    return h + '</div>';
+  function hubPaint() {
+    if (DOCK) DOCK.style.display = 'none';
+    D.documentElement.classList.add('st-menu');
+    if (!HUBEL) { HUBEL = D.createElement('div'); HUBEL.className = 'st-hubw'; HUBEL.innerHTML = '<div class="st-top" role="tablist" aria-label="' + esc(t('tBar')) + '"></div><div class="st-pane" role="tabpanel"></div>'; }
+    if (HUBEL.parentNode !== MAIN || MAIN.childNodes.length !== 1) { MAIN.innerHTML = ''; MAIN.appendChild(HUBEL); }
+    var top = HUBEL.querySelector('.st-top'), pane = HUBEL.querySelector('.st-pane'), rh = railHTML();
+    if (top.__k !== rh) { top.__k = rh; top.innerHTML = rh; }
+    HUBEL.setAttribute('data-tab', HT);
+    pane.setAttribute('aria-label', HT === 'you' ? t('tYou') : HT === 'dl' ? t('tDl') : t('tSwipe'));
+    var el = HT === 'swipe' ? swipeHost() : HT === 'dl' ? dlHost() : null;
+    if (el) { if (pane.firstChild !== el || pane.childNodes.length !== 1) { pane.innerHTML = ''; pane.__k = ''; pane.appendChild(el); if (HT === 'swipe' && S.render) S.render(); } if (HT === 'dl') dlPaint(); return; }
+    var yh = youHTML(); if (pane.__k !== yh) { pane.__k = yh; pane.innerHTML = yh; }
   }
   function camHTML() {
     if (!hub()) return '';
@@ -232,14 +342,16 @@
   function rowsHTML() {
     var a = A() || {}, h = '', sp = W.StudioSpoken, n = sp && sp.recorded ? sp.recorded(a) : 0, nm = herName();
     if (mode() === 'talk') h += row('recs', 'rec', t('rRec', {n: n}), t('rRecS')) + row('film', 'film', t('rFilm', {name: nm}), t('rFilmS', {name: nm}));
+    /* changed 13 Dec 2026, fourth pass (Emmanuel: "all that stuff that don't work ... remove it"): no AI pictures row (Google billing is off) */
     h += row('about', 'about', t('rAbout'), t('rAboutS')) + row('swipe', 'swipe', t('rSwipe'), t('rSwipeS')) + row('know', 'know', t('rKnow'), t('rKnowS')) +
-      row('texts', 'texts', t('rTexts'), t('rTextsS', {l: liked(a), s: (a.wins || []).length})) + row('pics', 'pics', t('rPics'), t('rPicsS'));
+      row('texts', 'texts', t('rTexts'), t('rTextsS', {l: liked(a), s: (a.wins || []).length}));
     if (owner()) h += row('agent', 'agent', t('rAgent'), t('rAgentS')) + row('members', 'members', t('rMembers'), t(W.StudioMember && W.StudioMember.isOpen && W.StudioMember.isOpen() ? 'rMembersO' : 'rMembersL')) + row('aiuse', 'aiuse', t('rAiUse'), t('rAiUseS'));
     return '<div class="ld-list st-rows">' + h + '</div>';
   }
   function paint() {
     PEND = 0; if (!MAIN) return;
-    if (hub() && HV === 'menu') { if (DOCK) DOCK.style.display = 'none'; MAIN.innerHTML = topHTML() + menuHTML(); return; }
+    if (hub() && HV === 'menu') { var y0 = W.scrollY; hubPaint(); if (W.scrollY !== y0) W.scrollTo(0, y0); return; }   /* changed 13 Dec 2026, fourth pass: the top bar and its tabs */
+    D.documentElement.classList.remove('st-menu');
     if (DOCK) DOCK.style.display = '';
     var y = W.scrollY, m = mode(), h = camHTML() + heroHTML() + segHTML();
     if (m === 'broll') {
@@ -639,7 +751,7 @@
   /* ---------- taps ---------- */
   function onTap(e) {
     var b = e.target.closest('[data-h]'); if (!b || !ROOT) return;
-    var inMain = ROOT.contains(b), inPics = b.closest('#pg-pics'); if (!inMain && !inPics) return;
+    var inMain = ROOT.contains(b), inPics = b.closest('#pg-pics, #pg-talk'); if (!inMain && !inPics) return;
     var k = b.dataset.h, v = VM(), a = A();
     if (k === 'about') return aboutPage();
     if (k === 'accounts') return accountsPage();
@@ -655,6 +767,17 @@
     if (k === 'rec') { var tx = talkTexts()[+b.dataset.i]; if (!tx || !W.StudioSpoken) return; var ol = outlineOf(tx); return W.StudioSpoken.record(a, {text: tx.text, notes: ol.join('\n')}); }
     if (k === 'tfeed') return W.StudioSpoken && W.StudioSpoken.feed(a, +b.dataset.i);
     if (k === 'camgo') { try { W.location.href = W.location.pathname; } catch (er) { } return; }
+    /* 13 Dec 2026, fourth pass: the top bar's tabs and the Download tab */
+    if (k === 'tab') { var nt = b.dataset.t; W.scrollTo(0, 0); if (nt === HT) return; HT = nt; try { W.sessionStorage.setItem('lowi.studio.hubtab', HT); } catch (er) { } return paint(); }
+    if (k === 'dlPaste') return dlPaste();
+    if (k === 'dlClear') { var dx = D.getElementById('stDlIn'); if (dx) { dx.value = ''; dlPaint(); try { dx.focus(); } catch (er) { } } return; }
+    if (k === 'dlCh' || k === 'dlTx' || k === 'dlVid') {
+      /* a link that this card cannot use (a dimmed card): back to the field, whose line under it says why */
+      if (b.closest('.st-dc.is-off')) { var df = D.getElementById('stDlIn'); if (df) try { df.focus(); } catch (er) { } return; }
+      return dlPage(k === 'dlCh' ? 'ch' : k === 'dlTx' ? 'tx' : 'vid');
+    }
+    if (k === 'dlTalk') return talkPage();
+    if (k === 'talkGo') return talkGo();
     if (k === 'mUp') { HV = 'work'; if (a && a.mode !== 'broll') W.StudioAcc.update(a.id, {mode: 'broll'}); W.scrollTo(0, 0); paint(); return pickFiles(); }   /* the widget's Upload: the work screen, then the file picker */
     if (k === 'mMenu') { HV = 'menu'; W.scrollTo(0, 0); return paint(); }
     if (k === 'mWork' || k === 'mTalk') { HV = 'work'; var wm = k === 'mTalk' ? 'talk' : 'broll'; if (a && a.mode !== wm) W.StudioAcc.update(a.id, {mode: wm}); W.scrollTo(0, 0); return paint(); }
@@ -719,7 +842,10 @@
     paint();
     if (h === 'rec' && W.StudioSpoken) { var l = talkTexts(), i = -1; l.forEach(function (x, k) { if (i < 0 && !W.StudioSpoken.takes(x.id)) i = k; }); if (i >= 0) setTimeout(function () { W.StudioSpoken.record(a, {text: l[i].text, notes: outlineOf(l[i]).join('\n')}); }, 300); }
   }
-  W.StudioHome = {mount: mount, repaint: function (why) { if (why === 'swipe' && !(hub() && HV === 'menu')) return; soon(); }, talkNext: talkNext, part: partPage, write: write, t: t, _T: T};
+  /* changed 13 Dec 2026, fourth pass: the Swipe file draws itself into the tab (swipeHost, studio/index.html listEl), so a new list
+     repaints nothing here */
+  W.StudioHome = {mount: mount, repaint: function (why) { if (why === 'swipe') return; soon(); }, talkNext: talkNext, part: partPage, write: write, t: t, _T: T,
+    swipeHost: function () { return SWH && SWH.isConnected ? SWH : null; }, tab: function () { return hub() && HV === 'menu' ? HT : ''; }};
   /* 10 Dec 2026 (phase 6): with the camera screen on (studio/cam.js), this old screen is the owner's tools page (studio/owner.html,
      ?owner) only; members never get it, and nothing here reads the phone's B-rolls or recordings at open */
   var R0 = D.getElementById('st'); if (R0 && !R0.__home && !(W.StudioCam && W.StudioCam.on())) { R0.__home = 1; mount(R0); }

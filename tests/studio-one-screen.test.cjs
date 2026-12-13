@@ -29,7 +29,10 @@ test('the parts of the screen: the seg, the seconds 5 / 7 / 10 / 15, the parts, 
   assert.match(HOME, /<div class="ld-choices st-secs">' \+ \[5, 7, 10, 15\]\.map/);
   assert.match(PAINT, /'<div class="st-grid">' \+ cs\.map\(tileHTML\)\.join\(''\) \+ '<\/div>' \+ saveHTML\(\)/);
   assert.match(HOME, /return '<div class="ld-list st-rows">' \+ h \+ '<\/div>';/);
-  for (const k of ['about', 'swipe', 'know', 'texts', 'pics']) assert.match(HOME, new RegExp("row\\('" + k + "', '" + k + "'"), k + ' row');
+  /* changed 13 Dec 2026, fourth pass (Emmanuel: "remove stuff that doesn't work ... like the AI video"): no AI pictures row (AI
+     pictures need Google billing, off since 30 Nov 2026); its page (picsPage) stays for when billing is on */
+  for (const k of ['about', 'swipe', 'know', 'texts']) assert.match(HOME, new RegExp("row\\('" + k + "', '" + k + "'"), k + ' row');
+  assert.doesNotMatch(HOME, /row\('pics', 'pics'/, 'no AI pictures row');
   assert.match(HOME, /if \(owner\(\)\) h \+= row\('agent'/, 'the owner\'s rows only for the owner');
 });
 test('gone, not hidden: the tabs, the pill row, the ☰ menu, the strip, the old views, the AI chat, Texts and style, 📚', () => {

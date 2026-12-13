@@ -266,6 +266,10 @@
         v = !!v; if (v === H.classList.contains('rd-typing')) { grow(); return; }
         if (v && rec) return;
         H.classList.toggle('rd-typing', v); grow(); kb(); follow();
+        /* 12 Dec 2026 (Community Phase 5, walk at 320x568 with reduced motion): there every element carries a .01ms transition
+           (apple-ui.css), so right after the class change the field still has the idle bar's width and measures one letter per line
+           (the bar 310 px tall, on Home too). Measure again once the layout settled. */
+        if (v) setTimeout(grow, 80);
     }
     /* the bar rides on the keyboard (iOS keeps fixed things under it) */
     function kb() {
@@ -279,16 +283,18 @@
         if (composing) { sendAfterIme = true; return; }   /* the last word is still in the keyboard's composer: send once it lands */
         const t = f.value.trim(); f.value = ''; f.blur(); typing(false);
         const TB = W.LowiTalkBar, other = TB && TB.mode && TB.mode() !== 'misty' && TB._send && TB._send();
-        if (other) { if (t) { try { other(t); } catch (e) { console.error(e); } } return; }
+        /* 12 Dec 2026 (Community Phase 5): another mode gets every send, also an empty one; its owner decides (Community posts a waiting photo) */
+        if (other) { try { other(t); } catch (e) { console.error(e); } return; }
         if (t) send(t); else if (msgs.length) show(true);
     }
     function cancelField() { const f = fld(); if (f) { f.value = ''; f.blur(); } typing(false); }
 
     /* ---------- the bar: recording state (dictation into the bar's own field, mic-dictate.js, the one tested mic path) ---------- */
-    let recAt = 0, recIv = 0, recDrop = false;
+    let recAt = 0, recIv = 0, recDrop = false, recMode = 'misty', recBase = '';
+    const barMode = () => { try { const TB = W.LowiTalkBar; return (TB && TB.mode && TB.mode()) || 'misty'; } catch (e) { return 'misty'; } };
     function micStart() {
         const f = fld(); if (!f || !W.LowiMic || !W.LowiMic.dictate) return false;
-        const t0 = f.value; typing(false); f.value = ''; recDrop = false;
+        const t0 = f.value; typing(false); f.value = ''; recDrop = false; recMode = barMode(); recBase = t0;
         recUi(true);
         /* mic-dictate.js reports 'listen' and 'idle'; on phones without in-page recognition it opens the keyboard (its dictation key) */
         const r = W.LowiMic.dictate(f, st => {
@@ -306,6 +312,13 @@
     }
     function finish() {
         const f = fld(); const t = f ? f.value.trim() : ''; const secs = (Date.now() - recAt) / 1000;
+        /* 12 Dec 2026 (Community Phase 5, lead): dictation belongs to the bar's mode it started in. In another mode than Misty's (Community's
+           public pill, LowiTalkBar.setMode) the words never go to her chat: they stay in the field as a draft after what was typed before,
+           and only an explicit send posts them. If the bar changed mode meanwhile (another tab), the words are dropped there. */
+        if (recMode !== 'misty' || barMode() !== recMode) {
+            if (f && barMode() === recMode) { f.value = recDrop ? recBase : [recBase.trim(), t].filter(Boolean).join(' '); if (f.value) typing(true); }
+            recDrop = false; recBase = ''; return;
+        }
         if (f) f.value = '';
         if (t && !recDrop) send(t, secs);
         recDrop = false;

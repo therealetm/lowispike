@@ -111,7 +111,9 @@
         run(url, null);
     }
     function fromFile(f) { const r = new FileReader(); r.onload = () => run(String(r.result || ''), f); r.onerror = () => fail('fail'); r.readAsDataURL(f); }
-    function aiT(k) { try { const S = W.LowiFoodAI && W.LowiFoodAI.strings; const s = S && (S[lc()] || S.en); return s && s[k] ? s[k] : ''; } catch (e) { return ''; } }
+    /* 12 Dec 2026 (Community Phase 5 walk: "Misty is looking…" for a companion with another name): the photo check's own lines go
+       through the name helper (companion-birth.js withName, BH-045), never the default name */
+    function aiT(k) { try { const S = W.LowiFoodAI && W.LowiFoodAI.strings; const s = S && (S[lc()] || S.en); const B = W.LowiBirthCompanion; return s && s[k] ? (B && B.withName ? B.withName(s[k]) : s[k]) : ''; } catch (e) { return ''; } }
     function card(html, cls) { el.querySelector('.csh-res').innerHTML = html; el.classList.add('csh-done'); el.classList.toggle('csh-busy', cls === 'busy'); }
     function fail(code) {
         busy = false;

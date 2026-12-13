@@ -1,7 +1,7 @@
 /* LOWiSPIKE redesign Phase 5: Community is ONE feed of people (12 Dec 2026, Emmanuel's redesign handoff, sections 6 and 7; tester:
    "too much, overwhelming"; the old version "felt more intimate, Reddit vibe: public, but it feels private").
 
-   What it does, only under html.rd-p1.rd-p5 (redesign-p1.js / redesign-p2.js, flag lowi.redesign.p5; ?rdp5=0 turns it off):
+   What it does, only under html.rd-p1.rd-p2.rd-p5 (redesign-p1.js / redesign-p2.js, flag lowi.redesign.p5; ?rdp5=0 turns it off):
    - Community shows a big "Community" title, your own avatar (opens your Profile) and a ⋯ menu (Secret Santa until 7 Jan 2027,
      Community settings) top right, then ONE feed: meals with their verdict pill, photos (pets, life), albums, voice notes and plain
      updates, newest first. Each post has reactions (the chat's five) and comments (replies, shown under the post, two at first).
@@ -9,14 +9,17 @@
      tables, community-chat-cloud.js), so nothing new is stored and nothing on the server changes. The old row (Chat · Feed · For You
      · Circle · Profile) steps aside while the feed shows; For You stays in the Library widget (redesign-p2.js), Circle stays hidden
      (redesign-p1.css), the Secret Santa page stays reachable from ⋯ until 7 Jan 2027.
-   - The input pill at the bottom (#rdDock, the same one Home uses) stays where it is; in Community it is PUBLIC: "Write to
-     everyone", a globe in the field and a line "Everyone in Community sees this" while you type, so it is never mistaken for the
-     private chat with the companion. Send posts through the chat's own outbox (same draft, ack and retry), + adds a photo
-     (LowiCommunity.sharePics), the camera opens the camera sheet; its Share lands here as a meal post (LowiCommunity.shareMeal).
+   - The input pill at the bottom (#rdDock, the same one Home uses, redesign-p1.js LowiTalkBar) stays where it is, with the same
+     typing and recording states (redesign-p2.js); in Community it runs in its 'public' mode: "Write to everyone", a globe in the
+     field and a line "Everyone in Community sees this" while you write, so it is never mistaken for the private chat with the
+     companion. Drafts stay on their side (a private line never becomes a public post). Send posts through the chat's own outbox
+     (same draft, ack and retry), + adds a photo (LowiCommunity.sharePics), the camera opens the camera sheet; its Share lands here
+     as a meal post (LowiCommunity.shareMeal). Dictation lands in the field as a draft, never posted by itself.
+   - Home <-> Community cross-fades the content above the dock (one view transition); the dock itself does not move.
    - Profile (section 7) is a sheet: companion avatar in a level ring, your name, posts / streak / journey, your photo grid,
      Edit / Share (the existing ones), and "Make it yours": the glow colours (world-home.js auras) right here.
    Reactions, profile cards, photo view, meal details and the ⋯ message menu are the chat's own (data-chat buttons, community-chat.js).
-   Pure helpers are exported for tests/community-feed.test.cjs. */
+   Pure helpers are exported for tests/community-feed-p5.test.cjs. */
 (function (root) {
     'use strict';
     /* ---------- pure helpers ---------- */
@@ -62,7 +65,8 @@
     if (typeof module === 'object' && module.exports) { module.exports = api; return; }
 
     const W = root, D = W.document, H = D.documentElement;
-    if (W.LowiCommunityFeed || !H.classList.contains('rd-p1') || !H.classList.contains('rd-p5')) { W.LowiCommunityFeed = W.LowiCommunityFeed || Object.assign({ on: false }, api); return; }
+    /* it needs the shared bar's states (redesign-p2.js, html.rd-p2): typing, recording and the send arrow */
+    if (W.LowiCommunityFeed || !H.classList.contains('rd-p1') || !H.classList.contains('rd-p2') || !H.classList.contains('rd-p5')) { W.LowiCommunityFeed = W.LowiCommunityFeed || Object.assign({ on: false }, api); return; }
     const li = () => { const l = (H.lang || 'en').slice(0, 2); return l === 'de' ? 1 : l === 'es' ? 2 : 0; };
     const L = (en, de, es) => [en, de, es][li()];
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -76,8 +80,7 @@
         x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
         play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>',
         pause: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>',
-        book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg>',
-        send: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>'
+        book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg>'
     };
     const T = {
         title: ['Community', 'Community', 'Comunidad'],
@@ -122,7 +125,7 @@
     /* ---------- state ---------- */
     let feed = null, list = null, strip = null, file = null, sheet = null, pop = null, on = false;
     let sig = '', expanded = new Set(), picker = '', reply = null, att = null, posting = null, note = '', noteT = 0;
-    let drafts = { pub: '', priv: '' }, phPriv = '', audio = null;
+    let drafts = { pub: '', priv: '' }, audio = null;
     const me = () => { try { return (HO() && HO().state().uid) || ''; } catch (e) { return ''; } };
     const msgs = () => { try { return (HO() && HO().messages()) || []; } catch (e) { return []; } };
     const rxs = () => { try { return (HO() && HO().reactions()) || []; } catch (e) { return []; } };
@@ -235,9 +238,19 @@
     }
     let loaded = false;
 
-    /* ---------- the public pill ---------- */
+    /* ---------- the public pill ----------
+       The dock's pill is ONE shared bar (redesign-p1.js LowiTalkBar). Here it runs in its 'public' mode: the placeholder says who reads
+       it, its send (Enter, the arrow in the typing row, the arrow in the idle bar) posts into this feed. Growing, typing and recording
+       are the bar's own (redesign-p2.js html.rd-typing / html.rd-recing), the same as on Home. */
     const dock = () => D.getElementById('rdDock');
-    const pill = () => { const d = dock(); return d && d.querySelector('.rd-bar input'); };
+    const TB = () => W.LowiTalkBar || null;
+    const pill = () => { const t = TB(); const f = t && t.field ? t.field() : null; return f || D.querySelector('#rdDock .rd-f .rd-in'); };
+    const pubPh = () => reply ? tr('replyTo', { n: reply.name }) : tr('write');
+    const isPubPh = s => { s = String(s || ''); return T.write.includes(s) || T.replyTo.some(x => { const [p, q] = x.split('{n}'); return s.startsWith(p) && s.endsWith(q); }); };
+    function setPublic() {
+        const t = TB(); if (!t || !t.setMode) return;
+        t.setMode('public', { placeholder: pubPh(), send: text => { post(text); } });
+    }
     function paintStrip() {
         const d = dock(); if (!d || !on) return;
         if (!strip || !strip.isConnected) { strip = D.createElement('div'); strip.id = 'cfStrip'; strip.setAttribute('aria-live', 'polite'); d.insertBefore(strip, d.querySelector('.rd-bar')); }
@@ -248,41 +261,51 @@
         if (posting || note) h += '<p class="cfd-note">' + esc(posting ? tr('posting') : note) + '</p>';
         else if (focus || typed || att || reply) h += '<p class="cfd-pub">' + IC.globe + '<span>' + esc(tr('pub')) + '</span></p>';
         if (strip.__h !== h) { strip.__h = h; strip.innerHTML = h; }
-        const ph = reply ? tr('replyTo', { n: reply.name }) : tr('write');
-        if (inp && inp.placeholder !== ph) { inp.placeholder = ph; inp.setAttribute('aria-label', ph); }
+        const t = TB();
+        if (t && (t.mode() !== 'public' || (inp && inp.placeholder !== pubPh()))) setPublic();
+        /* the idle bar's fourth button is the Send arrow here (community-feed.css draws it); the bar's labels are its own (p1 label()) */
+        const v = d.querySelector('.rd-bar>[data-rd="voice"]'), pl = L('Post', 'Posten', 'Publicar'); if (v && v.getAttribute('aria-label') !== pl) v.setAttribute('aria-label', pl);
+        scrim();
+    }
+    /* the feed darkens under the whole dock (chips, the growing field, the keyboard), so nothing reads through the words above the field */
+    let scrT = 0;
+    function scrim() {
+        const m = () => { const d = dock(); if (!feed || !on || !d) return; const r = d.getBoundingClientRect(); if (!r.height) return; const h = Math.max(120, Math.round(W.innerHeight - r.top + 36)); if (feed.__scr !== h) { feed.__scr = h; feed.style.setProperty('--cfd-scrim', h + 'px'); } };
+        W.requestAnimationFrame(m); clearTimeout(scrT); scrT = setTimeout(m, 320);
     }
     function setNote(s) { note = s; clearTimeout(noteT); if (s) noteT = setTimeout(() => { note = ''; paintStrip(); }, 6000); paintStrip(); }
+    /* the bar's own typing state (redesign-p2.js html.rd-typing: focus or text) looks at the field on its focus events: after a draft
+       swap it looks again, so a draft shows in the grown bar (× / mic / send) and an empty field goes back to the idle bar, as on Home */
+    function relook(inp) { try { if (inp && D.activeElement !== inp) inp.dispatchEvent(new FocusEvent(inp.value.trim() ? 'focusin' : 'focusout', { bubbles: true })); } catch (e) { } }
     /* switching Home <-> Community swaps the pill's draft: a private line typed to the companion never turns into a public post */
     function mode(pub) {
-        const inp = pill(), d = dock(); if (!inp || !d) return;
+        const inp = pill(), d = dock(), t = TB(); if (!inp || !d) return;
+        try { if (W.LowiMic && W.LowiMic.listeningIn && W.LowiMic.listeningIn(inp)) W.LowiMic.stop(); } catch (e) { }   /* dictation stays on its own side */
         if (pub) {
-            if (!d.querySelector('.cfd-globe')) { const g = D.createElement('span'); g.className = 'cfd-globe'; g.setAttribute('aria-hidden', 'true'); g.innerHTML = IC.globe; const f = d.querySelector('.rd-f'); if (f) f.insertBefore(g, f.firstChild); }
-            phPriv = inp.placeholder; drafts.priv = inp.value; inp.value = drafts.pub;
-            const v = d.querySelector('[data-rd="voice"]'); if (v) { v.__cfHTML = v.innerHTML; v.innerHTML = IC.send; v.setAttribute('aria-label', L('Post', 'Posten', 'Publicar')); }
-            paintStrip();
+            drafts.priv = inp.value; inp.value = drafts.pub;
+            setPublic(); paintStrip();
         } else {
             drafts.pub = inp.value; inp.value = drafts.priv;
-            /* the private placeholder, the same words redesign-p1.js writes */
-            privPh(inp);
-            const v = d.querySelector('[data-rd="voice"]'); if (v && v.__cfHTML) { v.innerHTML = v.__cfHTML; v.setAttribute('aria-label', L('Voice', 'Stimme', 'Voz')); }
+            if (t && t.setMode && t.mode() !== 'misty') t.setMode('misty');
             if (strip) { strip.innerHTML = ''; strip.__h = ''; }
             if (D.activeElement === inp) inp.blur();
         }
-    }
-    function privPh(inp) {
-        let pp = phPriv; try { const B = W.LowiBirthCompanion, t = L('Talk to Misty', 'Mit Misty reden', 'Habla con Misty'); pp = B && B.withName ? B.withName(t) : t; } catch (e) { }
-        if (pp && inp) { inp.placeholder = pp; inp.setAttribute('aria-label', pp); }
+        relook(inp);
     }
     function fire(a, id) { const b = D.createElement('button'); b.type = 'button'; b.dataset.chat = a; if (id) b.dataset.id = id; b.style.display = 'none'; feed.appendChild(b); b.click(); b.remove(); }
-    async function post() {
-        const inp = pill(); if (!inp || posting) return;
-        const t = inp.value.trim().slice(0, 600), c = C();
-        if (!t && !att) { inp.focus(); return; }
-        if (!me()) { setNote(tr('signIn')); return; }
-        if (navigator.onLine === false) { setNote(tr('failed')); return; }
-        if (!myName()) { setNote(tr('needName')); return; }
+    /* the idle bar's arrow: what is in the field (or a waiting photo) goes out */
+    function sendField() { const inp = pill(); if (!inp) return; const t = inp.value; if (!t.trim() && !att) { try { inp.focus(); } catch (e) { } return; } inp.value = ''; relook(inp); post(t); }
+    async function post(text) {
+        const inp = pill(); if (!inp) return;
+        const t = String(text || '').trim().slice(0, 600), c = C();
+        if (posting) { if (t && !inp.value) inp.value = t; return; }
+        if (!t && !att) return;
+        const back = s => { if (s && !inp.value.trim()) { inp.value = s; relook(inp); } };
+        if (!me()) { back(t); setNote(tr('signIn')); return; }
+        if (navigator.onLine === false) { back(t); setNote(tr('failed')); return; }
+        if (!myName()) { back(t); setNote(tr('needName')); return; }
         const was = { t, reply, att };
-        posting = { t, at: Date.now() }; note = ''; inp.value = ''; drafts.pub = ''; inp.blur(); paintStrip();
+        posting = { t, at: Date.now() }; note = ''; drafts.pub = ''; paintStrip();
         try {
             if (att) {
                 const a = att; att = null;
@@ -303,7 +326,8 @@
             paintStrip(); paint(true);
             if (!rid) list.scrollTop = 0;
         } catch (e) {
-            posting = null; reply = was.reply; att = was.att || att; if (!inp.value) { inp.value = was.t; drafts.pub = was.t; }
+            posting = null; reply = was.reply; att = was.att || att;
+            if (on) back(was.t); else if (!drafts.pub) drafts.pub = was.t;
             setNote(e && e.message === 'name' ? tr('needName') : tr('failed'));
         }
     }
@@ -332,12 +356,20 @@
     }
     function go() { try { if (W.LowiHost && W.LowiHost.go) W.LowiHost.go('foryou'); } catch (e) { } setTimeout(() => { const c = D.querySelector('.rm-tabs .rm-tab[data-rm="chat"]'); if (c && c.getAttribute('aria-selected') !== 'true') c.click(); sync(); }, 300); }
 
-    /* dictation into the public pill: the app's ONE shared mic (mic-dictate.js LowiMic.dictate); without it the keyboard's own mic does it */
-    function dictate() {
-        const inp = pill(); if (!inp) return;
-        const M = W.LowiMic;
-        try { if (M && M.dictate) { const r = M.dictate(inp, st => { const d = dock(); if (d) d.classList.toggle('cfd-rec', st === 'listen' && on); setTimeout(() => { if (on) paintStrip(); else privPh(pill()); }, 0); }); if (r) return; } } catch (e) { }
-        inp.focus();
+    /* ---------- the tab switch: the content above cross-fades, the dock stays where it is ----------
+       One view transition around the tab change (Chrome 111+, Safari 18+). The dock is part of both pictures at the same place, so it
+       does not move; only what is above it fades. Without view transitions, or with reduced motion, the switch is instant. */
+    function tabSwitch(k) {
+        const h = W.LowiHost; if (!h || !h.go) return false;
+        let rm = false; try { rm = W.matchMedia && W.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { }
+        if (!D.startViewTransition || rm || D.hidden) return false;
+        H.classList.remove('rd-p1-plus'); H.classList.add('cfd-vt');
+        try {
+            const vt = D.startViewTransition(() => { h.go(k); });
+            const done = () => H.classList.remove('cfd-vt');
+            if (vt && vt.finished) vt.finished.then(done, done); else setTimeout(done, 400);
+            return true;
+        } catch (e) { H.classList.remove('cfd-vt'); return false; }
     }
 
     /* ---------- profile (section 7) ---------- */
@@ -424,23 +456,30 @@
             else if (k === 'glows') { profile(false); try { if (W.LowiWorldHome && W.LowiWorldHome.openMisty) W.LowiWorldHome.openMisty('aura'); } catch (x) { console.error(x); } }
         });
         W.addEventListener('lowi:aura', () => { if (sheet) setTimeout(() => { if (sheet) sheet.innerHTML = profileHTML(); }, 60); });
-        /* the pill in public mode: these run before redesign-p2.js / redesign-p1.js (window capture), only while Community shows */
-        W.addEventListener('submit', e => { if (!on) return; const f = e.target; if (!f || !f.closest || !f.closest('#rdDock')) return; e.preventDefault(); e.stopImmediatePropagation(); post(); }, true);
+        /* the idle bar in public mode (window capture, before redesign-p1.js): + adds a photo, the fourth button posts. Everything else is
+           the bar's own: the camera opens the camera sheet, the mic dictates into the field (redesign-p2.js), Enter and the typing row's
+           arrow send through LowiTalkBar (setPublic) */
         W.addEventListener('click', e => {
-            if (!on) return; const b = e.target.closest && e.target.closest('#rdDock [data-rd], #cfStrip [data-cfd]'); if (!b) return;
-            const k = b.dataset.rd; if (!k || k === 'home' || k === 'foryou' || k === 'cam') return;   /* tabs: their own; camera: the camera sheet */
+            if (!on) return; const b = e.target.closest && e.target.closest('#rdDock .rd-bar>[data-rd="plus"], #rdDock .rd-bar>[data-rd="voice"]'); if (!b) return;
             e.preventDefault(); e.stopImmediatePropagation();
-            if (k === 'plus') { file.click(); }
-            else if (k === 'voice') post();
-            else if (k === 'mic') dictate();
+            if (b.dataset.rd === 'plus') file.click(); else sendField();
         }, true);
-        /* while the pill has the keyboard the tab row is away (redesign-p1.css rd-community block); a tap on a pill button must not blur
-           the field first, or the row comes back mid-tap, the bar jumps and the tap lands on the wrong thing */
-        const keep = e => { const t = e.target; if (!t || !t.closest || !t.closest('#rdDock button')) return; const i = pill(); if (i && D.activeElement === i) e.preventDefault(); };
+        /* the tab row: Home <-> Community cross-fades (tabSwitch), the dock stays put */
+        W.addEventListener('click', e => {
+            const t = e.target.closest && e.target.closest('#rdDock .rd-tabs .rd-t[data-rd]'); if (!t) return;
+            let cur = ''; try { cur = W.LowiHost && W.LowiHost.tab ? W.LowiHost.tab() : ''; } catch (x) { }
+            const k = t.dataset.rd; if (!k || !cur || k === cur) return;
+            if (tabSwitch(k)) { e.preventDefault(); e.stopImmediatePropagation(); }
+        }, true);
+        /* a tap on a chip above the field (pet, ×) must not take the keyboard away first, or the bar drops mid-tap */
+        const keep = e => { const t = e.target; if (!t || !t.closest || !t.closest('#cfStrip button')) return; const i = pill(); if (i && D.activeElement === i) e.preventDefault(); };
         W.addEventListener('pointerdown', keep, true); W.addEventListener('mousedown', keep, true);
-        W.addEventListener('focusin', e => { if (on && e.target && e.target.matches && e.target.matches('#rdDock .rd-f input')) { e.stopImmediatePropagation(); H.classList.add('cfd-typing'); paintStrip(); } }, true);
-        W.addEventListener('focusout', e => { if (e.target && e.target.matches && e.target.matches('#rdDock .rd-f input')) { H.classList.remove('cfd-typing'); setTimeout(paintStrip, 0); } }, true);
-        W.addEventListener('input', e => { if (on && e.target && e.target.matches && e.target.matches('#rdDock .rd-f input')) paintStrip(); }, true);
+        const isPill = t => !!(t && t.matches && t.matches('#rdDock .rd-f .rd-in'));
+        W.addEventListener('focusin', e => { if (on && isPill(e.target)) paintStrip(); }, true);
+        W.addEventListener('focusout', e => { if (on && isPill(e.target)) setTimeout(paintStrip, 0); }, true);
+        W.addEventListener('input', e => { if (on && isPill(e.target)) paintStrip(); }, true);
+        const rs = () => { if (on) scrim(); };
+        W.addEventListener('resize', rs); if (W.visualViewport) { W.visualViewport.addEventListener('resize', rs); W.visualViewport.addEventListener('scroll', rs); }
         D.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (sheet) { e.preventDefault(); e.stopPropagation(); profile(false); } else if (pop) { e.preventDefault(); e.stopPropagation(); menu(false); } }, true);
     }
     /* shown while Community's own chat room is the open section (not For You from the Library widget, not an old view) */
@@ -456,8 +495,12 @@
         if (w !== on) {
             on = w; H.classList.toggle('cfd-on', on); build();
             mode(on);
-            if (!on) { profile(false); menu(false); picker = ''; try { if (W.LowiMic && W.LowiMic.listeningIn && W.LowiMic.listeningIn(pill())) W.LowiMic.stop(); } catch (e) { } }
+            if (!on) { profile(false); menu(false); picker = ''; }
             else { sig = ''; }
+        }
+        if (!on) {
+            /* a public placeholder left on the private pill (a dictation that ended after the switch puts back what it saw) */
+            const t = TB(), f = pill(); if (t && f && t.mode() === 'misty' && isPubPh(f.placeholder) && t.setMode) t.setMode('misty');
         }
         if (on) {
             if (!loaded) { loaded = visibleMsgs().length > 0 || (Date.now() - onSince > 6000); }

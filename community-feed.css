@@ -30,7 +30,7 @@ html.cfd-on #cfFeed{display:flex;flex-direction:column;position:fixed;inset:0;z-
 
 /* the feed */
 .cfd-list{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:6px 12px calc(env(safe-area-inset-bottom,0px) + 150px);display:flex;flex-direction:column;gap:12px}
-html.cfd-typing .cfd-list{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 190px)}
+html.cfd-on.rd-typing .cfd-list{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 190px)}
 .cfd-post{flex:none;border-radius:24px;padding:12px 12px 10px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.09);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
 .cfd-ph{display:flex;align-items:center;gap:10px}
 .cfd-av,.cfd-cav{flex:none;border:0;background:rgba(255,255,255,.06);border-radius:50%;padding:0;display:grid;place-items:center;overflow:hidden;cursor:pointer;line-height:0}
@@ -110,14 +110,20 @@ html.cfd-typing .cfd-list{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 
 .cfd-pop button span{width:22px;text-align:center;font-size:17px}
 .cfd-pop button:active,.cfd-pop button:focus-visible{background:rgba(255,255,255,.1)}
 
-/* the public pill (the same #rdDock as Home): globe in the field, "Everyone in Community sees this" above it while you type,
-   the round voice button becomes Send */
+/* the public pill: the SAME bar as Home (redesign-p1.js LowiTalkBar, data-mode="public" while Community shows), same place, size and
+   look; only its words and target change. A globe sits in the field, "Everyone in Community sees this" shows above it while you
+   write, and the idle bar's fourth button (her voice on Home) is the Send arrow, drawn here so the bar's own buttons stay as they are.
+   Typing and recording are the bar's own states (redesign-p2.js html.rd-typing / html.rd-recing). */
 #cfStrip{display:none}
 html.cfd-on #cfStrip{display:flex;flex-direction:column;gap:6px;margin-bottom:6px}
-html:not(.cfd-on) #rdDock .cfd-globe{display:none}
-html.cfd-on #rdDock .cfd-globe{flex:none;display:grid;place-items:center;width:22px;margin-left:4px;color:#8fe7ff}
-html.cfd-on #rdDock .cfd-globe svg{width:18px;height:18px}
-html.cfd-on #rdDock .rd-bar{border-color:rgba(143,231,255,.32)}
+html.cfd-on #cfStrip:empty{display:none}
+html.cfd-on #rdDock .rd-bar[data-mode="public"] .rd-f::before{content:"";flex:none;align-self:center;width:18px;height:18px;margin:0 2px 0 6px;background:#8fe7ff;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M3 12h18M12 3c2.6 2.7 3.8 5.7 3.8 9s-1.2 6.3-3.8 9c-2.6-2.7-3.8-5.7-3.8-9S9.4 5.7 12 3z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M3 12h18M12 3c2.6 2.7 3.8 5.7 3.8 9s-1.2 6.3-3.8 9c-2.6-2.7-3.8-5.7-3.8-9S9.4 5.7 12 3z'/%3E%3C/svg%3E") center/contain no-repeat}
+html.cfd-on.rd-typing #rdDock .rd-bar[data-mode="public"] .rd-f::before{align-self:flex-start;margin-top:8px}
+html.cfd-on #rdDock .rd-bar[data-mode="public"]>[data-rd="voice"]{background:#fff;color:#0e1c30}
+html.cfd-on #rdDock .rd-bar[data-mode="public"]>[data-rd="voice"] svg{display:none}
+html.cfd-on #rdDock .rd-bar[data-mode="public"]>[data-rd="voice"]::before{content:"";width:18px;height:18px;background:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 19V5M6 11l6-6 6 6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 19V5M6 11l6-6 6 6'/%3E%3C/svg%3E") center/contain no-repeat}
 .cfd-pub,.cfd-note{margin:0 auto;display:flex;align-items:center;gap:6px;padding:5px 12px;border-radius:14px;font-size:13px;font-weight:600;color:#d8f6ff;background:rgba(14,28,48,.72);
   border:1px solid rgba(143,231,255,.28);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
 .cfd-pub svg{width:14px;height:14px}
@@ -129,7 +135,6 @@ html.cfd-on #rdDock .rd-bar{border-color:rgba(143,231,255,.32)}
 .cfd-rep span{flex:1;min-width:0;font-size:14px;padding-left:6px;color:#d8f6ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cfd-xb{flex:none;width:36px;height:36px;border-radius:18px;border:0;background:rgba(255,255,255,.1);color:#fff;display:grid;place-items:center;padding:0;cursor:pointer}
 .cfd-xb svg{width:16px;height:16px}
-html.cfd-on #rdDock.cfd-rec [data-rd="mic"]{background:#ff4d5e}
 
 /* profile sheet (section 7) */
 #cfProfile{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,0);transition:background .25s ease;display:flex;align-items:flex-end}
@@ -171,9 +176,10 @@ html.cfd-on #rdDock.cfd-rec [data-rd="mic"]{background:#ff4d5e}
 
 /* start tab: Community first in the bar when the app opens on the feed (lowi.redesign.start, community-feed.js) */
 html.rd-start-com #rdDock .rd-t[data-rd="foryou"]{order:-1}
-/* the feed fades out under the dock so the pill and the tab row read clearly */
-html.cfd-on #cfFeed::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(env(safe-area-inset-bottom,0px) + 150px);pointer-events:none;
-  background:linear-gradient(180deg,rgba(4,10,24,0),rgba(4,10,24,.88) 55%,#040a18)}
+/* the feed fades out just above the dock and is solid behind it (its height follows the dock's top, community-feed.js scrim()), so
+   no post reads through the chips, the pill or the tab row */
+html.cfd-on #cfFeed::after{content:"";position:fixed;left:0;right:0;bottom:0;height:var(--cfd-scrim,calc(env(safe-area-inset-bottom,0px) + 150px));pointer-events:none;
+  background:linear-gradient(180deg,rgba(4,10,24,0),rgba(4,10,24,.88) 26px,#040a18 38px)}
 /* who posted today */
 .cfd-here{flex:none;display:flex;align-items:center;gap:10px;padding:2px 4px 4px}
 .cfd-faces{display:flex;flex:none}
@@ -187,5 +193,11 @@ html.cfd-on #cfFeed::after{content:"";position:fixed;left:0;right:0;bottom:0;hei
 .cfd-save.on{color:#8fe7ff;border-color:rgba(143,231,255,.4)}
 .cfd-petc{flex:none;height:34px;padding:0 12px;border-radius:17px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font:inherit;font-size:13px;font-weight:650;cursor:pointer}
 .cfd-petc.on{background:rgba(255,196,120,.2);border-color:rgba(255,196,120,.55)}
-/* very small phones (320 wide): the public pill keeps its words readable; dictation stays on Home's pill */
-@media (max-width:359px){html.cfd-on #rdDock .rd-bar [data-rd="mic"]{display:none}}
+/* very small phones (320 wide): the public pill keeps its words readable; the mic is still in the typing row (redesign-p2.js) */
+@media (max-width:359px){html.cfd-on #rdDock .rd-bar[data-mode="public"]>[data-rd="mic"]{display:none}
+  html.cfd-on #rdDock .rd-bar[data-mode="public"] .rd-f::before{width:16px;height:16px;margin:0 0 0 2px}}
+/* her speech lines belong to her tab: on Community she is not on screen, so none floats over the feed (praise.js drops new ones) */
+html.rd-p1.rd-com #lpPraise{display:none!important}
+/* the tab switch is one view transition (community-feed.js tabSwitch): the feed's own fade-in waits, the content cross-fades */
+html.cfd-vt #cfFeed{animation:none}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.22s}

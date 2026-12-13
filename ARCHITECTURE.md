@@ -124,7 +124,7 @@ Most legacy modules are IIFEs or ordered script blocks inside `index.html`. Sear
 |---|---|
 | `TRIBE`, `FYV`, `LowiFig` | Community/For You data, media feed, posting, and figure/media presentation. |
 | Core chat and `cm*` functions | Chat messages, replies, mentions, reactions, and local fallback state. |
-| `LowiCommunityFeed` (`community-feed.js/.css`, 12 Dec 2026) | Redesign Phase 5: renders the Community chat's messages as one feed with inline reactions/comments, drives the dock pill in public mode (posts through the chat's own outbox and `LowiCommunity.sharePics/shareMeal`), the profile sheet and the start tab. Pure helpers (`threads`, `rootOf`, `rxOf`, `ago`, `verdict`, `isPet`, `todayPeople`, `journeyDays`) are node-testable. |
+| `LowiCommunityFeed` (`community-feed.js/.css`, 12 Dec 2026) | Redesign Phase 5: renders the Community chat's messages as one feed with inline reactions/comments, sets the shared Talk bar's public mode (`LowiTalkBar.setMode('public', { placeholder, send })`; typing/recording stay redesign-p2.js's) and posts through the chat's own outbox and `LowiCommunity.sharePics/shareMeal`, cross-fades Home <-> Community (view transition), the profile sheet and the start tab. Pure helpers (`threads`, `rootOf`, `rxOf`, `ago`, `verdict`, `isPet`, `todayPeople`, `journeyDays`) are node-testable. |
 | Cloud community module | Maps Supabase posts, likes, messages, reactions, and profiles into local presentation. |
 | `LowiR3F` | Community tabs and unified “New post” flow. |
 | `LowiG2D` | Compact care board with the full ranking sheet and a Misty's growth tile. For You remains a scroll feed. |

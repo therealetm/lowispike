@@ -125,6 +125,9 @@
     function fresh() { const now = Date.now(); queue = queue.filter(q => now - q.at < QUEUE_TTL); }
     function show(text, tag) {
         text = String(text == null ? '' : text).trim(); if (!text) return;
+        /* 12 Dec 2026 (redesign, lead): her lines belong to her tab. On the Community tab (html.rd-com, redesign-p1.js) she is not on
+           screen, so a line from a scan or a reward there is dropped, not queued (it would pop up on Home later, out of context). */
+        try { if (D && D.documentElement && D.documentElement.classList.contains('rd-com')) return; } catch (e) { }
         fresh();
         if (isOn() && el.dataset.text === text) return; /* the same line is already up */
         queue = queue.filter(q => q.text !== text);

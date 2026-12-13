@@ -47,7 +47,8 @@ test('no tutorial card or gesture mentions the World map, in EN, DE or ES', () =
 test('inside a cell world the bottom-centre X shows and flies back to Misty', () => {
     const wh = read('world-home.js');
     assert.match(wh, /const away = H\.classList\.contains\('wh-away'\);/);
-    assert.match(wh, /const on = !!\(r \|\| st\.today \|\| w \|\| hs \|\| away\);/);
+    /* 13 Dec 2026 (New post: one Back): a sheet page that has its own Back (.pg-back) hides the bottom X; the cell-world X stays */
+    assert.match(wh, /const on = !!\(r \|\| st\.today \|\| w \|\| \(hs && !own\) \|\| away\);/);
     assert.match(wh, /if \(H\.classList\.contains\('wh-away'\)\) \{ try \{ W\.LowiWorldRegions\.travel\('hub'\);/);
 });
 

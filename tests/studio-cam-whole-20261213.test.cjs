@@ -58,8 +58,10 @@ test('the back camera starts on its widest lens where the phone has one; the 0.5
 });
 
 test('the picked picture stays: kept on the phone, shown again at the next open, the Spoken thumbnail when none was picked here', () => {
-  assert.match(CAM, /keptPut\('still', f\)/);
-  assert.match(CAM, /keptGet\('still'\)\.then\(function \(b\) \{ return b && b\.size \? b : spokenThumb\(\); \}\)/);
+  /* 13 Dec 2026, trays: the picked pictures are kept as a tray (tray.photo, the one in use sel.photo); the one picture kept by the
+     first pass ('still') or else the Spoken thumbnail becomes the first picture of an empty tray */
+  assert.match(CAM, /keptPut\('tray\.' \+ m, list\)/);
+  assert.match(CAM, /var first = TRAY\.photo\.length \? null : \(r\[4\] && r\[4\]\.size \? Promise\.resolve\(r\[4\]\) : spokenThumb\(\)\);/);
   assert.match(CAM, /W\.indexedDB\.open\('lowi-studio-cam', 1\)/);
   assert.match(CAM, /var sel = a\.spThumbSel \|\| 'main', key = sel === 'main' \? a\.id : a\.id \+ ':' \+ sel;/, 'the same key spoken.js uses');
   assert.match(CAM, /var bgStill = !!\(RT\.still && !RT\.stillOff && !hasClip && !after && !rev && !RT\.stream && !RT\.starting\);/, 'behind the text in every mode while the camera is off');

@@ -96,5 +96,5 @@ test('the live 16:9 window is big at the top (full width minus 16 px), with a th
   assert.doesNotMatch(CSS, /\.cm-wide\.cm-wide-s\{/, 'changed 13 Dec 2026: no small window in the sheet (nothing to move)');
   assert.match(JS, /<div class="cm-wide cm-wide-top" id="cmWide" hidden role="img"/, 'a picture, not a slider');
   assert.match(CSS, /prefers-reduced-motion:reduce/);
-  assert.match(HTML, /cam\.css\?v=4/); assert.match(HTML, /cam\.js\?v=6/); assert.match(HTML, /cam-core\.js\?v=2/);
+  assert.match(HTML, /cam\.css\?v=\d+/); assert.match(HTML, /cam\.js\?v=\d+/); /* 13 Dec 2026: the exact numbers live in the newest camera test */ assert.match(HTML, /cam-core\.js\?v=2/);
 });

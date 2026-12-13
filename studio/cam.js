@@ -61,7 +61,8 @@
     colA: ['Text colour', 'Textfarbe', 'Color del texto'], styleA: ['Text style', 'Schriftstil', 'Estilo del texto'],
     camOff: ['Turn on the camera', 'Kamera einschalten', 'Encender la cámara'], camOffS: ['Or pick a photo or video from your phone', 'Oder nimm ein Foto oder Video vom Handy', 'O elige una foto o vídeo de tu móvil'],
     camErr: ['The camera did not start. Allow it in your browser, or pick from your phone.', 'Die Kamera startete nicht. Erlaube sie im Browser, oder nimm etwas vom Handy.', 'La cámara no arrancó. Permítela en el navegador o elige algo de tu móvil.'],
-    gallery: ['Pick from your phone', 'Vom Handy wählen', 'Elegir del móvil'],
+    gallery: ['Pick from your phone', 'Vom Handy wählen', 'Elegir del móvil'], trayP: ['Your pictures', 'Deine Bilder', 'Tus fotos'], trayB: ['Your B-rolls', 'Deine B-Rolls', 'Tus B-rolls'],
+    trayN: ['Number {n}', 'Nummer {n}', 'Número {n}'], trayX: ['Take this one out', 'Dieses rausnehmen', 'Quitar este'], trayAdd: ['Add more', 'Mehr hinzufügen', 'Añadir más'],
     shoot: ['Take the photo', 'Foto machen', 'Hacer la foto'], recA: ['Record', 'Aufnehmen', 'Grabar'], stopA: ['Stop', 'Stopp', 'Parar'], makeA: ['Make the video', 'Video machen', 'Hacer el vídeo'],
     rec: ['REC', 'REC', 'REC'], dualPill: ['Dual 9:16 + 16:9', 'Dual 9:16 + 16:9', 'Dual 9:16 + 16:9'], ytFrame: ['YouTube', 'YouTube', 'YouTube'],
     stkPill: ['3D {name} is in your video', '3D {name} ist in deinem Video', '3D {name} está en tu vídeo'], stkHint: ['Drag · pinch · tap 3D to take {name} out', 'Ziehen · zwei Finger · 3D nimmt {name} raus', 'Arrastra · pellizca · 3D quita a {name}'],
@@ -165,6 +166,7 @@
       '<div class="cm-rail" id="cmRail">' +
       rb('new', 'spark', 'newT', 'newTA') + rb('edit', 'aa', 'edit', 'editA') + rb('dual', 'dual', 'dual', 'dualA') + rb('flip', 'flip', 'flip', 'flipA') + '</div>' +
       '<button type="button" class="cm-zoom" data-cm="zoom" id="cmZoom" hidden></button>' +
+      '<div class="cm-tray" id="cmTray" hidden role="group"></div>' +
       '<div class="cm-pick" id="cmPick" hidden><div class="cm-strip" id="cmStrip" aria-label="' + esc(t('frameA')) + '"><div class="cm-frames" id="cmFrames"></div><div class="cm-frame" id="cmFrame" role="slider" tabindex="0" aria-label="' + esc(t('frameA')) + '"></div></div><button type="button" class="cm-secs" data-cm="secs" aria-label="' + esc(t('secsA')) + '"></button></div>' +
       '<div class="cm-wide cm-wide-top" id="cmWide" hidden role="img" aria-label="' + esc(t('wideYT')) + '"><canvas id="cmWideC" width="432" height="243"></canvas><span>' + esc(t('ytFrame')) + '</span></div>' +
       '<div class="cm-bottom" id="cmBottom"><div class="cm-modes" role="tablist" aria-label="' + esc(t('modes')) + '">' + MODES.map(function (m) { return '<button type="button" role="tab" class="cm-mode" data-cm="mode" data-v="' + m + '">' + esc(t(m)) + '</button>'; }).join('') + '</div>' +
@@ -205,7 +207,7 @@
     if (W.StudioLive) W.StudioLive.hook({text: onText, done: onDone, gate: function () { if (W.StudioMember) W.StudioMember.sheet('ai'); }, sig: function () { return ''; }});
     paint();
     /* the picture picked for PHOTO stays until another one is picked (13 Dec 2026: "every time I open the camera, the thumbnail is gone") */
-    keptGet('still').then(function (b) { return b && b.size ? b : spokenThumb(); }).then(function (b) { if (b && b.size && !RT.still && EL) { RT.still = URL.createObjectURL(b); paint(); } });
+    trayLoad();
     /* the camera at open only when the phone already said yes (no prompt, no heavy start); else the user taps "Turn on the camera" */
     allowed().then(function (yes) { if (yes) startCam(); else paint(); });
   }
@@ -243,6 +245,7 @@
     $('cmOff').hidden = !!(RT.stream || RT.starting || hasClip || hasStill || after || rev);
     var er = $('cmErr'); er.hidden = !RT.camErr; er.textContent = RT.camErr ? t('camErr') : '';
     $('cmPick').hidden = !(hasClip && !after && !rev); EL.classList.toggle('is-pick', !$('cmPick').hidden);
+    paintTray(m, !!(after || rev || ed || live));
     $('cmTools').hidden = !ed; $('cmKb').hidden = !ed; EL.querySelector('[data-cm=done]').hidden = !ed;
     $('cmAfter').hidden = !after; $('cmReview').hidden = !rev;
     var sh = $('cmShut'); sh.className = 'cm-shutter cm-s-' + (m === 'photo' ? 'photo' : hasClip ? 'make' : 'rec') + (live ? ' is-live' : '');
@@ -325,7 +328,9 @@
     if (k === 'traw') return rawOut();
     if (k === 'flip') return flip();
     if (k === 'zoom') { if (RT.rec) return; ST.wide = !ST.wide; keep(); if (RT.stream) startCam(); return; }
-    if (k === 'gallery') { FILE.accept = ST.mode === 'photo' ? 'image/*' : 'video/*'; FILE.value = ''; FILE.click(); return; }
+    if (k === 'gallery') { FILE.accept = ST.mode === 'photo' ? 'image/*' : 'video/*'; FILE.multiple = ST.mode !== 'talk'; FILE.value = ''; FILE.click(); return; }
+    if (k === 'tray') return trayUse(ST.mode, b.dataset.i);
+    if (k === 'trayx') return trayDrop(ST.mode, b.dataset.i);
     if (k === 'shutter') return shutter();
     if (k === 'secs') { var c = RT.clip; if (!c) return; var opts = SECS.filter(function (s) { return s <= Math.max(5, c.dur); }); c.sec = opts[(opts.indexOf(c.sec) + 1) % opts.length] || 5; c.start = Math.max(0, Math.min(c.start, c.dur - c.sec)); paintPick(); return; }
     if (k === 'fmt') { var tk = RT.take; if (!tk) return; if (b.dataset.v === 'h' && !dualOK()) { hint(t('noDual')); return; } tk.fmt[b.dataset.v] = !tk.fmt[b.dataset.v]; if (!tk.fmt.v && !tk.fmt.h) tk.fmt.v = true; changed(tk); paintAfter(); geom(); return; }
@@ -339,6 +344,7 @@
     if (MODES.indexOf(m) < 0 || m === ST.mode || RT.rec || RT.take || RT.review || RT.busy) return;
     ST.mode = m; keep();
     if (m === 'talk' && RT.stream && !RT.stream.getAudioTracks().length) addMic();
+    if (m === 'broll' && !RT.clip && RT.clipSel) { var x = TRAY.broll.filter(function (y) { return y.id === RT.clipSel; })[0]; if (x) useClip(x); }
     paint();
   }
   /* swipe sideways on the picture = the next mode, like the iPhone camera */
@@ -816,11 +822,93 @@
 
   /* ---------- the gallery ---------- */
   function onFile() {
-    var f = FILE.files && FILE.files[0]; if (!f) return;
-    if (ST.mode === 'photo' && /^image\//.test(f.type)) { if (RT.still) try { URL.revokeObjectURL(RT.still); } catch (e) { } RT.still = URL.createObjectURL(f); RT.stillOff = false; keptPut('still', f); return paint(); }
+    var fs = Array.prototype.slice.call(FILE.files || []); if (!fs.length) return;
+    /* 13 Dec 2026 ("pick several B-rolls as before ... all the thumbnails are basically just the pictures that I can picture post"):
+       PHOTO and B-ROLL take several at once; they wait in the tray, the first one is used */
+    if (ST.mode === 'photo') { fs = fs.filter(function (f) { return /^image\//.test(f.type); }); if (fs.length) trayAdd('photo', fs); return; }
+    var f = fs[0];
     if (!/^video\//.test(f.type) && !/\.(mov|mp4|webm|m4v)$/i.test(f.name || '')) return;
     if (ST.mode === 'talk') { var u = URL.createObjectURL(f), v = D.createElement('video'); v.preload = 'metadata'; v.muted = true; v.src = u; v.onloadedmetadata = function () { openTake({blob: f, ms: (v.duration || 0) * 1000, mir: false, dual: dualOn(), url: u, picked: true, cam: v.videoWidth ? {w: v.videoWidth, h: v.videoHeight} : null}); }; v.onerror = function () { hint(t('madeFail')); }; return; }
-    pickClip(f);
+    fs = fs.filter(function (x) { return /^video\//.test(x.type) || /\.(mov|mp4|webm|m4v)$/i.test(x.name || ''); });
+    trayAdd('broll', fs);
+  }
+
+  /* ---------- the trays: the pictures (PHOTO) and the clips (B-ROLL) picked from the phone, kept on it (IndexedDB lowi-studio-cam,
+     keys tray.photo / tray.broll and the one in use sel.photo / sel.broll) until taken out; a small picture each, the one in use
+     framed in gold ---------- */
+  var TRAY = {photo: [], broll: []}, TRAY_MAX = {photo: 12, broll: 8}, KEEP_MAX = 500e6;
+  function trayKeep(m) {
+    var list = TRAY[m].filter(function (x) { return x.blob && x.blob.size <= KEEP_MAX; }).map(function (x) { return {id: x.id, blob: x.blob, thumb: x.thumb || ''}; });
+    keptPut('tray.' + m, list);
+  }
+  function trayLoad() {
+    Promise.all([keptGet('tray.photo'), keptGet('tray.broll'), keptGet('sel.photo'), keptGet('sel.broll'), keptGet('still')]).then(function (r) {
+      if (!EL) return;
+      ['photo', 'broll'].forEach(function (m, k) { var l = r[k]; if (Array.isArray(l)) TRAY[m] = l.filter(function (x) { return x && x.id && x.blob && x.blob.size; }).slice(0, TRAY_MAX[m]); });
+      /* the one picture kept before the trays (13 Dec 2026, first pass), else the Spoken thumbnail */
+      var first = TRAY.photo.length ? null : (r[4] && r[4].size ? Promise.resolve(r[4]) : spokenThumb());
+      return Promise.resolve(first).then(function (b) {
+        if (b && b.size && !TRAY.photo.length) return trayAdd('photo', [b], true);
+        var sp = TRAY.photo.filter(function (x) { return x.id === r[2]; })[0] || TRAY.photo[0];
+        if (sp && !RT.still) { RT.still = urlOf(sp); RT.stillId = sp.id; }
+        var sb = TRAY.broll.filter(function (x) { return x.id === r[3]; })[0]; RT.clipSel = sb ? sb.id : '';
+        if (sb && !RT.clip && ST.mode === 'broll') useClip(sb);
+        paint();
+      });
+    });
+  }
+  function urlOf(x) { if (!x.url) x.url = URL.createObjectURL(x.blob); return x.url; }
+  /* a small picture for the tray, made once (a phone photo is far too big to show twelve times) */
+  function thumbOf(m, blob) {
+    return new Promise(function (ok) {
+      var u = URL.createObjectURL(blob), done = function (src) { try { URL.revokeObjectURL(u); } catch (e) { } ok(src || ''); };
+      var draw = function (src, w, h) { try { var cv = D.createElement('canvas'); cv.width = 96; cv.height = 170; cover(cv.getContext('2d'), src, 96, 170, false, w, h); return cv.toDataURL('image/jpeg', 0.7); } catch (e) { return ''; } };
+      if (m === 'photo') { var im = new Image(); im.onload = function () { done(draw(im, im.naturalWidth, im.naturalHeight)); }; im.onerror = function () { done(''); }; im.src = u; return; }
+      var v = D.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = u;
+      v.onloadedmetadata = function () { v.currentTime = Math.min(0.5, (v.duration || 1) / 2); };
+      v.onseeked = function () { var s0 = draw(v, v.videoWidth, v.videoHeight); try { v.removeAttribute('src'); v.load(); } catch (e) { } done(s0); };
+      v.onerror = function () { done(''); }; setTimeout(function () { done(''); }, 8000);
+    });
+  }
+  function trayAdd(m, files, quiet) {
+    var items = files.map(function (f) { return {id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), blob: f, thumb: ''}; });
+    TRAY[m] = items.concat(TRAY[m]);
+    while (TRAY[m].length > TRAY_MAX[m]) { var o = TRAY[m].pop(); if (o.url) try { URL.revokeObjectURL(o.url); } catch (e) { } }
+    trayUse(m, items[0].id, quiet);
+    return Promise.all(items.map(function (x) { return thumbOf(m, x.blob).then(function (u) { x.thumb = u; }); })).then(function () { trayKeep(m); paint(); });
+  }
+  function trayUse(m, id, quiet) {
+    var x = TRAY[m].filter(function (y) { return y.id === id; })[0]; if (!x || RT.rec || RT.take || RT.review || RT.busy) return;
+    /* the one in use, tapped again: back to the camera (it stays in the tray) */
+    if (!quiet && m === 'photo' && RT.stillId === id && !RT.stillOff) { RT.stillOff = true; if (!RT.stream) startCam(true); return paint(); }
+    if (!quiet && m === 'broll' && RT.clip && RT.clipId === id) { dropClip(true); RT.clipId = ''; RT.clipSel = ''; keptPut('sel.broll', ''); if (!RT.stream) startCam(true); return paint(); }
+    keptPut('sel.' + m, id);
+    if (m === 'photo') { RT.still = urlOf(x); RT.stillId = id; RT.stillOff = false; }
+    else { useClip(x); RT.clipSel = id; }
+    paint();
+  }
+  function useClip(x) { pickClip(x.blob); RT.clipId = x.id; }
+  function trayDrop(m, id) {
+    var i = -1; TRAY[m].forEach(function (y, k) { if (y.id === id) i = k; }); if (i < 0) return;
+    var x = TRAY[m].splice(i, 1)[0];
+    if (m === 'photo' && RT.stillId === id) { RT.still = ''; RT.stillId = ''; var nx = TRAY.photo[Math.min(i, TRAY.photo.length - 1)]; if (nx) { RT.still = urlOf(nx); RT.stillId = nx.id; keptPut('sel.photo', nx.id); } }
+    if (m === 'broll' && RT.clipId === id) { dropClip(true); RT.clipId = ''; }
+    if (m === 'broll' && RT.clipSel === id) { RT.clipSel = ''; keptPut('sel.broll', ''); }
+    if (x.url) setTimeout(function () { try { URL.revokeObjectURL(x.url); } catch (e) { } }, 1000);
+    trayKeep(m); paint();
+  }
+  function paintTray(m, off) {
+    var el = $('cmTray'); if (!el) return;
+    var l = m === 'photo' || m === 'broll' ? TRAY[m] : [], on = m === 'photo' ? (RT.stillOff ? '' : RT.stillId) : RT.clip ? RT.clipId : '';
+    el.hidden = off || !l.length; if (el.hidden) { if (el.dataset.k) { el.innerHTML = ''; el.dataset.k = ''; } return; }
+    var key = m + '|' + on + '|' + l.map(function (x) { return x.id + (x.thumb ? '1' : '0'); }).join(',');
+    if (el.dataset.k === key) return; el.dataset.k = key;
+    el.setAttribute('aria-label', t(m === 'photo' ? 'trayP' : 'trayB'));
+    el.innerHTML = '<button type="button" class="cm-ti cm-tadd" data-cm="gallery" aria-label="' + esc(t('trayAdd')) + '">+</button>' + l.map(function (x, k) {
+      var sel = x.id === on;
+      return '<span class="cm-tw' + (sel ? ' is-on' : '') + '"><button type="button" class="cm-ti' + (sel ? ' is-on' : '') + '" data-cm="tray" data-i="' + x.id + '" aria-pressed="' + sel + '" aria-label="' + esc(t('trayN', {n: k + 1})) + '"' + (x.thumb ? ' style="background-image:url(' + x.thumb + ')"' : '') + '></button>' +
+        (sel ? '<button type="button" class="cm-tdel" data-cm="trayx" data-i="' + x.id + '" aria-label="' + esc(t('trayX')) + '">×</button>' : '') + '</span>';
+    }).join('');
   }
 
   /* ---------- B-ROLL: a silent clip with the gold frame for the seconds (the one-clip picker of video-machine.js, on the camera) ---------- */
@@ -834,7 +922,7 @@
   }
   function loopClip() { var c = RT.clip; if (!c || RT.take) return; try { CLIPV.currentTime = c.start; var p = CLIPV.play(); if (p && p.catch) p.catch(function () { }); } catch (e) { } }
   function clipTime() { var c = RT.clip; if (RT.take) return takeLoop(); if (!c || ST.mode !== 'broll') return; if (CLIPV.currentTime >= c.start + c.sec - 0.05 || CLIPV.currentTime < c.start - 0.3) CLIPV.currentTime = c.start; }
-  function dropClip(quiet) { var c = RT.clip; if (!c) return; RT.clip = null; try { CLIPV.pause(); CLIPV.removeAttribute('src'); CLIPV.load(); } catch (e) { } try { URL.revokeObjectURL(c.url); } catch (e) { } if (!quiet) paint(); }
+  function dropClip(quiet) { var c = RT.clip; if (!c) return; RT.clip = null; RT.clipId = ''; try { CLIPV.pause(); CLIPV.removeAttribute('src'); CLIPV.load(); } catch (e) { } try { URL.revokeObjectURL(c.url); } catch (e) { } if (!quiet) paint(); }
   /* eight small pictures of the clip, read once after the user picked it (one hidden reader, then freed) */
   function stripFrames(c) {
     var v = D.createElement('video'), n = 8, i = 0; v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = c.url;

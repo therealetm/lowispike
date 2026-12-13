@@ -4,7 +4,7 @@
      a gold frame for the seconds, or filmed) · TALK (the front camera with the text; the user reads the hook, then freestyles).
    - right rail: New text (one hook from the existing studio-ai write run, studio/live.js; New text replaces it, ♥ and Save keep it) ·
      Edit · 3D (the user's own companion as a 2D sticker: drag and pinch; real 3D/AR is a TODO) · Dual (one take makes TikTok 9:16
-     and YouTube 16:9; a small live 16:9 window shows the wide picture while filming) · Flip.
+     and YouTube 16:9; a big live 16:9 window at the top shows the wide picture while filming, 13 Dec 2026) · Flip.
    - text editing like Instagram: tap the text and type in place; Classic / Bold / Neon / Typewriter and colours on top; New text,
      Shorter and the language above the keyboard.
    - after a TALK take: it plays with its sound, the words come from studio-ai "transcribe", studio/spoken-edit.js finds fillers,
@@ -94,7 +94,7 @@
     qNow: ['Filming in {q}: {w} × {h}', 'Du filmst in {q}: {w} × {h}', 'Grabas en {q}: {w} × {h}'], qOnly: ['This camera films in {q}: {w} × {h}', 'Diese Kamera filmt in {q}: {w} × {h}', 'Esta cámara graba en {q}: {w} × {h}'],
     qBack: ['HD+ is too much for this phone right now. Back to HD.', 'HD+ ist gerade zu viel für dieses Handy. Zurück zu HD.', 'HD+ es demasiado para este móvil ahora. De vuelta a HD.'],
     wideA: ['Your YouTube picture. Drag it up or down to choose the part', 'Dein YouTube-Bild. Zieh es hoch oder runter und wähl den Ausschnitt', 'Tu imagen de YouTube. Arrástrala arriba o abajo para elegir la parte'],
-    wideHint: ['The small picture is your YouTube video. Drag it up or down.', 'Das kleine Bild ist dein YouTube-Video. Zieh es hoch oder runter.', 'La imagen pequeña es tu vídeo de YouTube. Arrástrala arriba o abajo.'],
+    wideHint: ['The picture at the top is your YouTube video. Drag it up or down.', 'Das Bild oben ist dein YouTube-Video. Zieh es hoch oder runter.', 'La imagen de arriba es tu vídeo de YouTube. Arrástrala arriba o abajo.'],
     post: ['Post', 'Posten', 'Publicar'], making: ['Making your video… {p}\u00a0%', 'Dein Video entsteht… {p}\u00a0%', 'Creando tu vídeo… {p}\u00a0%'], ready: ['Save to phone', 'Aufs Handy', 'Al móvil'], postNow: ['Post now', 'Jetzt posten', 'Publicar ya'],
     madeFail: ['The video could not be made. Try again.', 'Das Video ließ sich nicht machen. Versuch es nochmal.', 'No se pudo hacer el vídeo. Inténtalo otra vez.'],
     retake: ['Retake', 'Nochmal', 'Repetir'], again: ['Tap again to throw it away', 'Nochmal tippen zum Verwerfen', 'Toca otra vez para descartarla'],
@@ -136,7 +136,7 @@
 
   /* ---------- the screen ---------- */
   var EL = null, STAGE = null, CAMV = null, CLIPV = null, STILL = null, TXT = null, FILE = null, STK = null, WIDE = null, WIDEC = null, OV = null, OVX = null;
-  var RT = {stream: null, starting: false, camErr: '', micErr: '', rec: null, clip: null, still: '', take: null, edit: false, busy: false, review: null, stkImg: null, made: null, mtr: null, lv: 0, raf: 0, pipT: 0, maxOK: false};
+  var RT = {stream: null, starting: false, camErr: '', micErr: '', rec: null, clip: null, still: '', take: null, edit: false, busy: false, review: null, stkImg: null, made: null, mtr: null, lv: 0, raf: 0, pipT: 0, maxOK: false, sq: false, sqTry: false, sqBad: {}, camReady: false};
   var CAM = {w: 0, h: 0};   /* the camera picture as it comes, upright */
   function html() {
     var name = herName() || '';
@@ -160,7 +160,7 @@
       '<div class="cm-rail" id="cmRail">' +
       rb('new', 'spark', 'newT', 'newTA') + rb('edit', 'aa', 'edit', 'editA') + rb('d3', 'cube', 'd3', 'd3A', {name: name || '3D'}) + rb('dual', 'dual', 'dual', 'dualA') + rb('flip', 'flip', 'flip', 'flipA') + '</div>' +
       '<div class="cm-pick" id="cmPick" hidden><div class="cm-strip" id="cmStrip" aria-label="' + esc(t('frameA')) + '"><div class="cm-frames" id="cmFrames"></div><div class="cm-frame" id="cmFrame" role="slider" tabindex="0" aria-label="' + esc(t('frameA')) + '"></div></div><button type="button" class="cm-secs" data-cm="secs" aria-label="' + esc(t('secsA')) + '"></button></div>' +
-      '<div class="cm-wide" id="cmWide" hidden role="slider" tabindex="0" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-label="' + esc(t('wideA')) + '"><canvas id="cmWideC" width="432" height="243"></canvas><span>' + esc(t('ytFrame')) + '</span></div>' +
+      '<div class="cm-wide cm-wide-top" id="cmWide" hidden role="slider" tabindex="0" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-label="' + esc(t('wideA')) + '"><canvas id="cmWideC" width="432" height="243"></canvas><span>' + esc(t('ytFrame')) + '</span></div>' +
       '<div class="cm-bottom" id="cmBottom"><div class="cm-modes" role="tablist" aria-label="' + esc(t('modes')) + '">' + MODES.map(function (m) { return '<button type="button" role="tab" class="cm-mode" data-cm="mode" data-v="' + m + '">' + esc(t(m)) + '</button>'; }).join('') + '</div>' +
       '<div class="cm-row"><button type="button" class="cm-side" data-cm="gallery" aria-label="' + esc(t('gallery')) + '">' + ic('pics') + '</button><button type="button" class="cm-shutter" data-cm="shutter" id="cmShut"><i></i><span class="cm-prog" id="cmProg" hidden></span></button><button type="button" class="cm-side cm-heart" data-cm="like" aria-label="' + esc(t('like')) + '">' + ic('heart') + '</button></div></div>' +
       '<div class="cm-kb" id="cmKb" hidden><button type="button" class="cm-chip is-gold" data-cm="new">' + ic('spark') + esc(t('newT')) + '</button><button type="button" class="cm-chip" data-cm="shorter">' + esc(t('shorter')) + '</button><button type="button" class="cm-chip" data-cm="lang" id="cmLang"></button><button type="button" class="cm-chip cm-ichip" data-cm="like" aria-label="' + esc(t('like')) + '">' + ic('heart') + '</button><button type="button" class="cm-chip cm-ichip" data-cm="savetext" aria-label="' + esc(t('save')) + '">' + ic('save') + '</button></div>' +
@@ -241,7 +241,7 @@
     var sh = $('cmShut'); sh.className = 'cm-shutter cm-s-' + (m === 'photo' ? 'photo' : hasClip ? 'make' : 'rec') + (live ? ' is-live' : '');
     sh.setAttribute('aria-label', t(m === 'photo' ? 'shoot' : hasClip ? 'makeA' : live ? 'stopA' : 'recA'));
     sh.disabled = !!RT.busy;
-    pill(); geom(); paintTop();
+    pill(); geom(); paintTop(); fitDual();
     if (hasClip) paintPick();
     loopOn();
   }
@@ -425,7 +425,7 @@
   function wantTier() { var q = ST.q[ST.face] || 'auto'; return q === 'max' || (q === 'auto' && IOS) ? 'max' : 'hd'; }
   function startCam() {
     var md = W.navigator.mediaDevices; if (!md || !md.getUserMedia) { RT.camErr = 'none'; return paint(); }
-    stopCam(); RT.starting = true; RT.camErr = ''; RT.micErr = ''; paint();
+    stopCam(); RT.camReady = false; RT.sq = false; RT.starting = true; RT.camErr = ''; RT.micErr = ''; paint();
     /* step by step (30 Nov 2026: asking for camera and microphone at once fails completely when only the microphone is blocked, or
        when a phone dislikes the size wish): both with the wished size, both plain, the camera alone; the microphone is then asked
        on its own. The camera's whole 4:3 picture, never a 9:16 slice of it (9 Dec 2026: that slice was the "zoomed in" picture). */
@@ -440,20 +440,20 @@
         RT.stream = s; CAMV.srcObject = s; var pr = CAMV.play(); if (pr && pr.catch) pr.catch(function () { });
         var vt = s.getVideoTracks()[0];
         if (wantMic && !s.getAudioTracks().length) { RT.micErr = errA; addMic(); } else meterOn();
-        paint(); bigger(vt);
+        paint(); Promise.resolve(bigger(vt)).then(function () { if (RT.stream !== s) return; RT.camReady = true; fitDual(); }, function () { });
       }, function (e) { RT.starting = false; RT.camErr = (e && e.name) || 'err'; paint(); });
   }
   /* the lens at its widest, and the bigger picture where the camera has it and stays smooth (measured: 24 pictures a second or more) */
   function zoomMin(caps) { var z = caps && caps.zoom; return z && isFinite(z.min) ? [{zoom: z.min}] : null; }
   function bigger(vt) {
-    if (!vt) return; var caps = null, st = RT.stream; try { caps = vt.getCapabilities ? vt.getCapabilities() : null; } catch (e) { }
+    if (!vt) return null; var caps = null, st = RT.stream; try { caps = vt.getCapabilities ? vt.getCapabilities() : null; } catch (e) { }
     var z = zoomMin(caps), max = CC.canMax(caps); RT.maxOK = max;
     var plainZoom = function () { if (z) try { var p0 = vt.applyConstraints({advanced: z}); if (p0 && p0.catch) p0.catch(function () { }); } catch (e) { } };
-    if (!max || wantTier() !== 'max' || !vt.applyConstraints) { plainZoom(); return paintTop(); }
+    if (!max || wantTier() !== 'max' || !vt.applyConstraints) { plainZoom(); paintTop(); return null; }
     var c = CC.ask(ST.face, 'max'); delete c.facingMode; if (z) c.advanced = z;
     var back = function (tell) { if (RT.stream !== st) return; ST.q[ST.face] = 'hd'; keep(); var h = CC.ask(ST.face, 'hd'); delete h.facingMode; if (z) h.advanced = z; try { var p1 = vt.applyConstraints(h); if (p1 && p1.catch) p1.catch(function () { }); } catch (e) { } if (tell) hint(t('qBack'), 4200); paintTop(); };
-    var pr; try { pr = vt.applyConstraints(c); } catch (e) { return plainZoom(); }
-    pr.then(function () { return fps(1300); }).then(function (n) {
+    var pr; try { pr = vt.applyConstraints(c); } catch (e) { plainZoom(); return null; }
+    return pr.then(function () { return fps(1300); }).then(function (n) {
       if (RT.stream !== st || D.hidden) return;
       var ok = CC.tierOf(CAMV.videoWidth, CAMV.videoHeight) === 'max';
       if (!ok) return;                          /* the camera stayed at its own size: nothing to undo */
@@ -471,6 +471,35 @@
       setTimeout(function () { if (!done) { done = true; ok(t0 ? n : 0); } }, ms + 1500);
     });
   }
+  /* Dual: the widest, largest frame (a square one where the camera has it, cam-core askWide), tried once per camera while Dual is on
+     and nothing is filmed; kept only when it is wider and still smooth, else the normal request comes back without a word. When Dual
+     goes off, the normal request comes back too (the normal quality path never runs on the Dual frame). */
+  function normalAsk(caps) { var c = CC.ask(ST.face, RT.maxOK && wantTier() === 'max' ? 'max' : 'hd'), z = zoomMin(caps); delete c.facingMode; if (z) c.advanced = z; return c; }
+  function capsOf(vt) { try { return vt.getCapabilities ? vt.getCapabilities() : null; } catch (e) { return null; } }
+  function applyQuiet(vt, c) { try { var p = vt.applyConstraints(c); if (p && p.catch) p.catch(function () { }); } catch (e) { } }
+  /* the frame's size: what the track says (at once after a change; a phone may say it the landscape way, wideBetter does not mind),
+     else what the picture shows */
+  function dims(vt) { var g = null; try { g = vt.getSettings ? vt.getSettings() : null; } catch (e) { } return g && g.width > 0 && g.height > 0 ? {w: g.width, h: g.height} : {w: CAMV.videoWidth, h: CAMV.videoHeight}; }
+  function wantWide() { return dualOn() && ST.mode === 'talk'; }
+  function fitDual() {
+    var st = RT.stream, vt = st && st.getVideoTracks()[0];
+    if (!vt || !vt.applyConstraints || !RT.camReady || RT.sqTry || RT.rec || RT.starting) return;
+    if (!wantWide()) { if (RT.sq) { RT.sq = false; applyQuiet(vt, normalAsk(capsOf(vt))); } return; }
+    if (RT.sq || RT.sqBad[ST.face] || RT.take || !CAMV.videoWidth) return;
+    var face = ST.face, caps = capsOf(vt), before = dims(vt), c = CC.askWide(face, caps), z = zoomMin(caps), pr;
+    delete c.facingMode; if (z) c.advanced = z;
+    var give = function () { RT.sqTry = false; RT.sqBad[face] = 1; };
+    RT.sqTry = true;
+    try { pr = vt.applyConstraints(c); } catch (e) { give(); return; }
+    Promise.resolve(pr).then(function () { return fps(1300); }).then(function (n) {
+      RT.sqTry = false; if (RT.stream !== st) return;
+      var now = dims(vt);
+      if (CC.wideBetter(before, now) && (n == null || CC.smooth(n, 1000))) { RT.sq = true; camSize(); return fitDual(); }
+      RT.sqBad[face] = 1;
+      if (!RT.rec) applyQuiet(vt, normalAsk(caps));   /* never change the picture size while a take is filmed */
+      else RT.sq = true;                              /* given back when Dual goes off */
+    }, function () { give(); });                     /* OverconstrainedError and friends: the camera kept its picture */
+  }
   function camSize() {
     var w = CAMV.videoWidth, h = CAMV.videoHeight; if (!w || !h || (w === CAM.w && h === CAM.h)) return;
     CAM.w = w; CAM.h = h; geom(); paintTop();
@@ -480,7 +509,7 @@
     if (RT.rec || !RT.stream || !CAM.w) return;
     var nm = CC.tierName(CAM.w, CAM.h);
     if (!RT.maxOK) return hint(t('qOnly', {q: nm, w: CAM.w, h: CAM.h}), 3200);
-    ST.q[ST.face] = CC.tierOf(CAM.w, CAM.h) === 'max' ? 'hd' : 'max'; keep();
+    ST.q[ST.face] = CC.tierOf(CAM.w, CAM.h) === 'max' ? 'hd' : 'max'; keep(); if (RT.sq) { RT.sq = false; RT.sqBad[ST.face] = 1; }
     var vt = RT.stream.getVideoTracks()[0], st = RT.stream;
     if (ST.q[ST.face] === 'max') bigger(vt);
     else { var h = CC.ask(ST.face, 'hd'); delete h.facingMode; try { var p = vt.applyConstraints(h); if (p && p.catch) p.catch(function () { }); } catch (e) { } }
@@ -594,11 +623,22 @@
   function geom() {
     if (!EL) return; var g = wideNow(), sf = $('cmSafe');
     sf.hidden = !g; WIDE.hidden = !g || !!RT.take;   /* after a take the window sits in the sheet */
+    EL.classList.toggle('is-dualwin', !WIDE.hidden);   /* the big window shows the hook itself: the one on the stage would peek out */
     if (!g) return;
     var cr = LY.crops(g.w, g.h, {hy: g.hy}).h, sv = LY.cover(g.w, g.h, STAGE.clientWidth || 9, STAGE.clientHeight || 16);
     sf.style.top = ((cr.y - sv.y) / sv.h * 100).toFixed(2) + '%'; sf.style.height = (cr.h / sv.h * 100).toFixed(2) + '%';
     var room = g.h - cr.h, val = room > 0 ? Math.round(cr.y / room * 100) : 50, sl = RT.take ? $('cmWideS') : WIDE;
     if (sl) sl.setAttribute('aria-valuenow', String(val));
+    if (!RT.take) fitWide();
+  }
+  /* the big 16:9 window at the top, like the iPhone's Dual: the screen's width minus 16 px each side, never down onto the right-side
+     buttons (it gets narrower on a short screen), and its canvas as sharp as the screen (at most 1280 x 720) */
+  function fitWide() {
+    var rail = $('cmRail'), full = Math.max(120, (W.innerWidth || 390) - 32), top = WIDE.offsetTop || 0, w = full;
+    if (rail && top) { var rr = rail.getBoundingClientRect(); if (rr.height) w = Math.min(full, Math.max(160, (rr.top - 10 - top) * 16 / 9)); }
+    w = Math.round(w); if (WIDE.style.maxWidth !== w + 'px') WIDE.style.maxWidth = w + 'px';
+    var dpr = Math.min(3, W.devicePixelRatio || 1), cw = Math.min(1280, Math.max(432, Math.round(w * dpr / 2) * 2)), ch = Math.round(cw * 9 / 16);
+    if (WIDEC.width !== cw) { WIDEC.width = cw; WIDEC.height = ch; }
   }
   function setHy(v) { var tk = RT.take; ST.hy = v; keep(); if (tk) { if (Math.abs(tk.hy - v) > 1e-4) { tk.hy = v; changed(tk); } } geom(); }
   /* drag the window up or down (the picture follows the finger), or the arrow keys */
@@ -1178,7 +1218,7 @@
   API.mount = mount;
   API.state = function () {
     var tk = RT.take, at = micTrack();
-    return {mode: ST.mode, text: ST.text, look: ST.look, color: ST.color, dual: dualOn(), stk: Object.assign({}, ST.stk), cam: !!RT.stream, camW: CAM.w, camH: CAM.h, q: CAM.w ? CC.tierOf(CAM.w, CAM.h) : '', mic: !!at, level: RT.lv, hy: ST.hy, cut: Object.assign({}, ST.cut),
+    return {mode: ST.mode, text: ST.text, look: ST.look, color: ST.color, dual: dualOn(), stk: Object.assign({}, ST.stk), cam: !!RT.stream, camW: CAM.w, camH: CAM.h, wideFrame: !!RT.sq, q: CAM.w ? CC.tierOf(CAM.w, CAM.h) : '', mic: !!at, level: RT.lv, hy: ST.hy, cut: Object.assign({}, ST.cut),
       rec: RT.rec ? {bits: RT.rec.bits, mic: RT.rec.mic, dual: RT.rec.dual} : null,
       take: tk ? {st: tk.st, words: tk.words.length, cuts: tk.cuts.length, kept: kept(tk), dur: tk.dur, fmt: Object.assign({}, tk.fmt), hy: tk.hy, cam: tk.cam, file: tk.fw ? {w: tk.fw, h: tk.fh, k: tk.k} : null, sound: tk.sp ? tk.sp.kind : '', snd: tk.snd && !tk.blocked, muted: CLIPV.muted, made: tk.made ? tk.made.map(function (m) { return {id: m.id, size: m.file.size, type: m.file.type}; }) : null, job: tk.job ? {pre: tk.job.pre, p: tk.job.p} : null, note: tk.note} : null,
       review: RT.review ? RT.review.kind : '', edit: RT.edit};

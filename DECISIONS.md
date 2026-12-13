@@ -3282,3 +3282,11 @@ In the tab (`studio/?hub=1`, `html.st-hub`, `studio/hub.css`) the Studio is teal
 opens on a menu of big tiles (`studio/home.js` `menuHTML`): Open the camera (wide), Text on a video, Talking, Swipe file, Knowledge,
 Your texts, AI pictures, About you (owner: Agent file, Members, AI use). The two work tiles open the old work screen in that mode
 with one Back to the menu; the others open the same pages the rows opened. Outside the tab (the owner page, shared links) nothing changed.
+
+## 13 Dec 2026, later: Dual like the iPhone's Dual app
+
+Emmanuel: "all you're doing is you're cropping the TikTok video ... the dual app is able to record both". While Dual is on, the camera
+is asked once for its widest, largest frame (a square one where the phone has it, `cam-core.js` `askWide`; kept only when it is wider
+and smooth, `wideBetter`, else the normal request comes back). Both videos are cut from that one full frame: 16:9 from its whole
+width, 9:16 from its whole height. The live 16:9 window is big, across the top (`.cm-wide-top`, `cam.js` `fitWide`). A browser cannot
+run two cameras or a second recorder at once on an iPhone, so one take stays the source of both.

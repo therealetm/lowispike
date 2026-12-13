@@ -43,6 +43,13 @@ html.st-camone #st,html.st-camone #back{display:none!important}
 .cm-wide span{position:absolute;left:5px;bottom:5px;font-size:10px;font-weight:700;color:#111;background:var(--st-gold,#e8bf5e);border-radius:999px;padding:2px 6px;pointer-events:none}
 .cm-wide::after{content:"\2195";position:absolute;right:5px;top:2px;font-size:13px;font-weight:700;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none}
 .cm-wide.cm-wide-s{position:relative;left:auto;bottom:auto;flex:none;width:142px;margin-left:auto;box-shadow:none}
+/* 13 Dec 2026 (owner, comparing with the iPhone's Dual app): while filming, the 16:9 window is big, across the screen's width (16 px
+   each side) at the top below the top buttons, a thin white frame, the YouTube label small. cam.js fitWide() keeps it above the
+   right-side buttons (max-width) and its canvas sharp. The 9:16 picture stays full-screen behind; the dashed band stays on it. */
+.cm-wide.cm-wide-top{left:calc(env(safe-area-inset-left,0px) + 16px);right:calc(env(safe-area-inset-right,0px) + 16px);top:calc(env(safe-area-inset-top,0px) + 60px);bottom:auto;width:auto;margin:0 auto;border-radius:14px;border:1.5px solid rgba(255,255,255,.92);box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.cm-wide.cm-wide-top span{left:8px;bottom:8px;font-size:9px;font-weight:650;color:#fff;background:rgba(0,0,0,.5);padding:2px 6px;letter-spacing:.02em}
+.cm-wide.cm-wide-top::after{right:8px;top:4px}
+.cm.is-dualwin .cm-text{visibility:hidden}
 .cm-fchips{display:flex;flex-wrap:wrap;gap:8px}
 .cm-fmt.has-wide{flex-wrap:nowrap;justify-content:space-between}
 .cm-fmt.has-wide .cm-fchips{flex-direction:column;align-items:flex-start}
@@ -187,6 +194,7 @@ html.st-camone #st,html.st-camone #back{display:none!important}
   .cm-after{max-height:72dvh}
   .cm-wave,.cm-ahelp{display:none}
   .cm-wide{bottom:calc(env(safe-area-inset-bottom,0px) + 140px);width:112px}
+  .cm-wide.cm-wide-top{top:calc(env(safe-area-inset-top,0px) + 56px);bottom:auto;width:auto}
   .cm-wide.cm-wide-s{width:118px}
   .cm-kinds{gap:5px;margin-bottom:6px}.cm-kind{height:28px;padding:0 9px;font-size:12px}
   .cm-fmt{margin-bottom:8px}.cm-fmt .cm-chip{height:32px;font-size:13px}

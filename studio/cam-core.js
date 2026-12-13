@@ -26,6 +26,28 @@
     var w = caps && caps.width && caps.width.max, h = caps && caps.height && caps.height.max; if (!(w > 0) || !(h > 0)) return false;
     return Math.max(w, h) >= TIERS.max.w && Math.min(w, h) >= TIERS.max.h;
   }
+  /* Dual (13 Dec 2026, owner: "the YouTube video is just a zoomed crop of the TikTok one"; the iPhone's own Dual shows a much wider
+     16:9 picture). While Dual is on, the camera is asked for its widest, largest frame first: a square one (new iPhones have a square
+     front sensor and give it while the phone is held upright), as big as the camera says it can (at most WIDE_MAX). It is kept only
+     when it is wider than what the camera gave before (wideBetter); else the normal request comes back. resizeMode 'none': a browser
+     must not cut a square out of a 4:3 picture to please the wish (that would be narrower, not wider). */
+  var WIDE_MAX = 2160;
+  function askWide(face, caps) {
+    var w = caps && caps.width && caps.width.max, h = caps && caps.height && caps.height.max, s = WIDE_MAX;
+    if (w > 0 && h > 0) s = Math.min(WIDE_MAX, Math.max(w, h));
+    s = Math.max(2, Math.floor(s / 2) * 2);
+    return {facingMode: face || 'user', width: {ideal: s}, height: {ideal: s}, aspectRatio: {ideal: 1}, resizeMode: {ideal: 'none'}, frameRate: {ideal: 30, max: 30}};
+  }
+  /* closer to square than 3:4 (the short side over the long one) */
+  function squareish(w, h) { var a = Math.max(w || 0, h || 0), b = Math.min(w || 0, h || 0); return a > 0 && b / a > 0.8; }
+  /* is the new frame worth keeping for Dual: closer to square than 3:4, and its short side (the upright width, the YouTube video's
+     width) larger than before, so the 16:9 picture is both wider and sharper; the 9:16 one keeps at least its height (or full HD) */
+  function wideBetter(before, now) {
+    if (!now || !squareish(now.w, now.h)) return false;
+    var b0 = Math.min(before && before.w || 0, before && before.h || 0), a0 = Math.max(before && before.w || 0, before && before.h || 0);
+    var b1 = Math.min(now.w, now.h), a1 = Math.max(now.w, now.h);
+    return b1 > b0 && a1 >= Math.min(a0, 1920);
+  }
   /* what a picture size is called on the badge */
   function tierOf(w, h) { var a = Math.max(w || 0, h || 0), b = Math.min(w || 0, h || 0); return a >= 2400 && b >= 1800 ? 'max' : b >= 1080 ? 'hd' : 'sd'; }
   function tierName(w, h) { var k = tierOf(w, h); return k === 'sd' ? 'SD' : TIERS[k].name; }
@@ -140,6 +162,6 @@
   /* hy: the middle of the 16:9 band, 0..1 of the picture's height. Moved by dy camera pixels, never past the picture's edge. */
   function pan(hy, dy, camH, bandH) { var lo = bandH / 2 / camH, hi = 1 - lo; if (!(camH > 0) || hi < lo) return 0.5; return clamp((hy == null ? 0.5 : hy) + dy / camH, lo, hi); }
 
-  return {TIERS: TIERS, ask: ask, canMax: canMax, tierOf: tierOf, tierName: tierName, recBits: recBits, smooth: smooth,
+  return {TIERS: TIERS, ask: ask, canMax: canMax, WIDE_MAX: WIDE_MAX, askWide: askWide, squareish: squareish, wideBetter: wideBetter, tierOf: tierOf, tierName: tierName, recBits: recBits, smooth: smooth,
     STEP: STEP, rms: rms, speech: speech, wav: wav, merge: merge, subtract: subtract, cuts: cuts, toggle: toggle, isCut: isCut, ranges: ranges, counts: counts, marks: marks, pan: pan};
 });

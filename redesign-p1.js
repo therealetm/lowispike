@@ -166,6 +166,19 @@
         const l = H.lang; if (l !== last) { last = l; label(); }
     }
     W.addEventListener('lowi:studio-frame', () => { try { sync(); } catch (e) { } });
+    /* 13 Dec 2026 (owner's iPhone and iPad screenshots: a black band at the bottom of every screen): in the home-screen app the page can
+       end above the bottom of the screen by about the status bar's height. Measure that gap (only in the home-screen app, only a small
+       one: a split-view window is left alone) so the bar and the rooms reach the real bottom (redesign-p1.css html.rd-gap). */
+    function gapFix() {
+        try {
+            if (!(W.navigator.standalone === true || (W.matchMedia && W.matchMedia('(display-mode: standalone)').matches))) return;
+            const sw = W.screen.width, sh = W.screen.height, land = W.innerWidth > W.innerHeight;
+            const full = land ? Math.min(sw, sh) : Math.max(sw, sh), gap = Math.round(full - W.innerHeight);
+            const on = gap > 2 && gap <= 60 && Math.abs((land ? Math.max(sw, sh) : Math.min(sw, sh)) - W.innerWidth) < 3;
+            H.classList.toggle('rd-gap', on); H.style.setProperty('--rd-gap', on ? gap + 'px' : '0px');
+        } catch (e) { }
+    }
+    gapFix(); W.addEventListener('resize', () => setTimeout(gapFix, 120)); W.addEventListener('orientationchange', () => setTimeout(gapFix, 300));
     /* 12 Dec 2026 (Mockup 1: Misty free in her world): Home has no menu any more, so her menu pose (jelly-home.js "holo", docked in the
        glass bubble for 10 s every time Home opens) only hid her. While the redesign's Home is clean she stays free; with the classic
        buttons ("+", rd-p1-plus) or a tour on, the menu pose works as before. */

@@ -131,4 +131,18 @@ html.rd-p1.rd-studon #rdDock{display:block!important;z-index:60}
 html.rd-p1.rd-studon #rdDock .rd-bar,html.rd-p1.rd-studon #rdGrab{display:none!important}
 html.rd-p1.rd-studon #rdDock .rd-tabs{margin-top:0}
 html.rd-p1.rd-studon #lwBX,html.rd-p1.rd-studon .rdA-back{display:none!important}
+/* iPad and other wide screens (13 Dec 2026, Emmanuel films on his iPad: "on the iPad everything looks wrong"): the chat bar sits
+   above the tab capsule on every layout (the phone rule only covered data-lay=phone), and Feed's profile is centred */
+html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat{padding-bottom:calc(var(--sab,0px) + 14px)!important}
+@media (min-width:700px){
+html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat .rm-view{margin-left:auto!important;margin-right:auto!important}
+html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat #cmPaneFeed #fyFeed{max-width:560px!important;margin-left:auto!important;margin-right:auto!important}
+html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat .cm-compose{max-width:760px!important;margin-left:auto!important;margin-right:auto!important;width:100%!important}
+}
+/* iOS home-screen app with a layout viewport shorter than the screen (seen on iPhone and iPad: a black band at the bottom, about
+   the status bar's height): redesign-p1.js gapFix() measures it into --rd-gap; the bar and the full-screen rooms reach into it and
+   the page behind is the app's dark blue, not black */
+html.rd-gap{background:#07111d!important}
+html.rd-gap #rdDock{bottom:calc(-1 * var(--rd-gap,0px))!important}
+html.rd-gap #rdWard3,html.rd-gap #rdStudio{bottom:calc(-1 * var(--rd-gap,0px))!important}
 /* ===== end four tabs ===== */

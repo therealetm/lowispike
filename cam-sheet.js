@@ -199,6 +199,8 @@
         try { const MS = W.LowiMealSnap; if (MS && MS.remember) MS.remember(c.url, { dishes: c.dishes, name: c.name }); } catch (e) { }   /* Share uses this read */
     }
     function verdictOut() { const c = cur; if (!c) return; const rv = c.cls === 'low' ? 'ok' : c.cls === 'high' ? 'spike' : 'better'; try { W.dispatchEvent(new CustomEvent('lowi:scan-verdict', { detail: { verdict: rv, src: 'cam-sheet' } })); } catch (e) { } }
+    /* 14 Dec 2026: ↺ checks again, so a new photo got its own button (a camera) next to it; Retake was the ↺ before */
+    const CAMI = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13.2" r="3.4" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
     const PEN = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     /* 14 Dec 2026 (Emmanuel: "sometimes it's wrong. But now I have no option to edit it ... to the point where it will reanalyze it
        accordingly or rescore it. Because even the rescoring process never really works, not in the chat nor in the main camera"):
@@ -221,7 +223,7 @@
         const note = c.msg ? '<p class="csh-note' + (c.bad ? ' bad' : '') + '" role="status">' + esc(c.msg) + '</p>' : '';
         const acts = c.edit
             ? '<button type="button" class="csh-b pri" data-csh="fix">' + esc(L('Update', 'Übernehmen', 'Actualizar')) + '</button><button type="button" class="csh-b" data-csh="nofix">' + esc(L('Cancel', 'Abbrechen', 'Cancelar')) + '</button>'
-            : '<button type="button" class="csh-b pri" data-csh="log"' + dis + '>' + esc(L('Log it', 'Eintragen', 'Anotar')) + '</button><button type="button" class="csh-b" data-csh="share"' + dis + '>' + esc(L('Share', 'Teilen', 'Compartir')) + '</button><button type="button" class="csh-b csh-again" data-csh="redo" aria-label="' + esc(L('Check again', 'Nochmal prüfen', 'Revisar otra vez')) + '"' + dis + '>↺</button>';
+            : '<button type="button" class="csh-b pri" data-csh="log"' + dis + '>' + esc(L('Log it', 'Eintragen', 'Anotar')) + '</button><button type="button" class="csh-b" data-csh="share"' + dis + '>' + esc(L('Share', 'Teilen', 'Compartir')) + '</button><button type="button" class="csh-b csh-again" data-csh="redo" aria-label="' + esc(L('Check again', 'Nochmal prüfen', 'Revisar otra vez')) + '"' + dis + '>↺</button><button type="button" class="csh-b csh-again" data-csh="again" aria-label="' + esc(L('Retake', 'Neues Foto', 'Repetir')) + '"' + dis + '>' + CAMI + '</button>';
         card('<div class="csh-card csh-result' + (c.edit ? ' csh-editing' : '') + '"><img class="csh-thumb" alt="" src="' + esc(c.url) + '"><div class="csh-info">' + pill + name + line + note + '</div><div class="csh-acts">' + acts + '</div></div>');
         /* first open: the whole name selected, so typing or the mic replaces it; after a failed try the caret waits at the end */
         if (c.edit) { const i = el.querySelector('.csh-in'); if (i) { try { i.focus(); const n = i.value.length; i.setSelectionRange(c.pick ? 0 : n, n); } catch (e) { } } c.pick = false; }

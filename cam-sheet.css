@@ -77,6 +77,7 @@ html.csh-on #rdDock,html.csh-on #rdGrab,html.csh-on #rdPull,html.csh-on #rdCam,h
 .csh-b.pri{background:#3fd6e8;border-color:#3fd6e8;color:#06212a}
 .csh-b:disabled{opacity:.55}
 .csh-b.csh-again{flex:0 0 46px;font-size:18px}
+.csh-b.csh-again svg{display:block;margin:auto}
 .csh-spin{width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,.25);border-top-color:#3fd6e8;animation:cshSpin .8s linear infinite;flex:none}
 @keyframes cshSpin{to{transform:rotate(360deg)}}
 .csh-toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 90px);transform:translateX(-50%);z-index:70;background:rgba(10,18,30,.92);color:#fff;padding:10px 16px;border-radius:14px;font-size:14px}

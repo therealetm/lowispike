@@ -107,6 +107,8 @@ test('camera sheet: the dish name is a button with a pencil; it turns into a fie
     assert.match(res.innerHTML, /<button type="button" class="csh-name" data-csh="edit" aria-label="Change the name: Edamame spaghetti and Ground beef and vegetable stew"><b class="csh-nm">Edamame spaghetti and Ground beef and vegetable stew<\/b><span class="csh-pen"/);
     assert.match(res.innerHTML, /class="csh-pill v-high">Not insulin-friendly</, 'the photo read: 74 g net carbs');
     assert.match(res.innerHTML, /data-csh="redo" aria-label="Check again"/, '↻ is Check again, not Retake');
+    /* 14 Dec 2026: a new photo stays one tap away, on its own camera button next to ↻ */
+    assert.match(res.innerHTML, /data-csh="redo" aria-label="Check again">↺<\/button><button type="button" class="csh-b csh-again" data-csh="again" aria-label="Retake"><svg/, 'Retake is its own camera button');
     assert.strictEqual(ai._st.analyse.length, 1); assert.strictEqual(ai._st.analyse[0].reuse, true, 'the first read may reuse this session\'s read of the same photo');
     const sheet = P.W.LowiCamSheet._cur && P.W.LowiCamSheet._cur();
     assert.ok(sheet && sheet.name.startsWith('Edamame'));

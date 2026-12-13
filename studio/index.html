@@ -27,7 +27,7 @@
 <link rel="stylesheet" href="cam.css?v=3">
 <!-- 13 Dec 2026: inside the app's third tab (studio/?hub=1) the Studio wears the app's teal glass over Misty's world and opens on a tile menu -->
 <script>(function(){try{if(/[?&]hub=1/.test(location.search))document.documentElement.classList.add('st-hub');}catch(e){}})();</script>
-<link rel="stylesheet" href="hub.css?v=1">
+<link rel="stylesheet" href="hub.css?v=2">
 </head>
 <body>
 <main id="st" class="ld-shell" data-ld-door="studio">
@@ -139,6 +139,7 @@
     SW = cards.filter(function (c) { return c.area === 'swipe'; }).map(builtinSw).concat(DOC.swipe || []).map(merged).filter(keep);
     /* 3 Dec 2026 (Emmanuel: clients' Sesame agents get the Agent file only while they pay): the cards live in public.agent_file_cards,
        which nobody can read directly. The owner gets them from agent_file_mine(); clients read them through their private link. */
+    if (window.StudioHome) StudioHome.repaint('swipe');   /* 13 Dec 2026: the Studio menu's Swipe file widget shows the count and the top videos */
     AG = PRIV.slice();
   }
   function hay(x) { return [x.creator, x.hook, x.transcript, x.title, x.text, (x.strategy || []).join(' ')].join(' ').toLowerCase(); }

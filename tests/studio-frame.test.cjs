@@ -49,18 +49,33 @@ test('13 Dec 2026, second pass: the tab capsule floats higher, more on an iPad H
   assert.match(CSS, /html\.rd-p1 body #rdDock\{padding-bottom:calc\(env\(safe-area-inset-bottom,0px\) \+ 6px \+ var\(--rd-lift,0px\)\)\}/);
   assert.match(CSS, /--sab:calc\(env\(safe-area-inset-bottom,0px\) \+ 56px \+ var\(--rd-lift,0px\)\)/);
 });
-test('13 Dec 2026, later: in the tab the Studio wears the app look and opens on a tile menu', () => {
+test('13 Dec 2026, later: in the tab the Studio wears the app look and opens on its menu', () => {
   const HOME = fs.readFileSync(path.join(__dirname, '..', 'studio', 'home.js'), 'utf8'), HUB = fs.readFileSync(path.join(__dirname, '..', 'studio', 'hub.css'), 'utf8');
   assert.match(SH, /if\(\/\[\?&\]hub=1\/\.test\(location\.search\)\)document\.documentElement\.classList\.add\('st-hub'\)/);
   assert.match(SH, /<link rel="stylesheet" href="hub\.css\?v=\d+">/);
-  assert.match(HOME, /if \(hub\(\) && HV === 'menu'\) \{ if \(DOCK\) DOCK\.style\.display = 'none'; MAIN\.innerHTML = heroHTML\(\) \+ menuHTML\(\); return; \}/);
-  assert.match(HOME, /tile\('camgo', 'rec', t\('camGo'\), t\('mCamS'\), true\)/, 'the camera is the wide first tile');
-  for (const k of ['mWork', 'mTalk', 'swipe', 'know', 'texts', 'pics', 'about']) assert.ok(HOME.includes("tile('" + k + "'"), k);
+  /* changed 13 Dec 2026, third pass (Emmanuel: "Studio should look like the widget room"): the compact account row replaces the big
+     hero and the widgets replace the tiles (pinned in the next test) */
+  assert.match(HOME, /if \(hub\(\) && HV === 'menu'\) \{ if \(DOCK\) DOCK\.style\.display = 'none'; MAIN\.innerHTML = topHTML\(\) \+ menuHTML\(\); return; \}/);
   assert.match(HOME, /if \(k === 'mMenu'\) \{ HV = 'menu';/, 'one Back from the work screen to the menu');
   assert.match(HOME, /mText: \['Text on a video', 'Text auf ein Video', 'Texto sobre un vídeo'\]/);
   assert.match(HUB, /--ld-accent:#5eead4/); assert.match(HUB, /html\.st-hub,html\.st-hub body\{background:transparent!important\}/);
-  assert.match(HUB, /@media \(prefers-reduced-motion:reduce\)\{\.st-mt\{transition:none\}\}/);
   assert.match(CSS, /\.rd-studon:not\(\.rd-studcam\) #rdStudio iframe\{background:transparent\}/);
+});
+test('13 Dec 2026, third pass: the Studio menu looks like the widget room (no big title, account row, glass widgets)', () => {
+  const HOME = fs.readFileSync(path.join(__dirname, '..', 'studio', 'home.js'), 'utf8'), HUB = fs.readFileSync(path.join(__dirname, '..', 'studio', 'hub.css'), 'utf8');
+  assert.match(HUB, /html\.st-hub \.st-head\{display:none\}/, 'no big "Studio" heading: the tab bar says where you are');
+  assert.match(HUB, /\.st-w\{[^}]*border-radius:26px;border:1px solid rgba\(94,234,212,\.38\);background:linear-gradient\(160deg,rgba\(28,96,104,\.42\),rgba\(10,40,52,\.5\)\)/, 'the widget room glass');
+  assert.match(HUB, /\.st-setmain\{[^}]*background:rgba\(20,70,80,\.4\)/, 'the account row is the Settings row');
+  assert.match(HUB, /html\.st-hub #st\.ld-shell:has\(\.st-hubw\)\{padding-bottom:calc\(40px/, 'clear of the tab bar');
+  assert.match(HUB, /@media \(prefers-reduced-motion:reduce\)\{\.st-wb,\.st-chip\{transition:none\}/);
+  assert.match(HOME, /wid\('camgo', 'rec', t\('wCam'\)[^\n]*st-wb pri st-wgo st-camgo" data-h="camgo"/, 'the camera widget with its big start button');
+  for (const k of ['mWork', 'mTalk', 'swipe', 'know', 'texts', 'pics']) assert.ok(HOME.includes("wid('" + k + "'"), k);
+  for (const k of ['about', 'accounts']) assert.ok(new RegExp('function topHTML[\\s\\S]*data-h="' + k + '"').test(HOME) || HOME.includes("chip('" + k + "'"), k);
+  for (const k of ['agent', 'members', 'aiuse']) assert.ok(HOME.includes("chip('" + k + "'"), 'owner chip ' + k);
+  assert.match(HOME, /if \(k === 'mUp'\) \{ HV = 'work';[^\n]*return pickFiles\(\); \}/, 'Upload in the widget opens the work screen and the file picker');
+  assert.match(HOME, /wUpload: \['Upload a video', 'Video hochladen', 'Subir un vídeo'\]/);
+  assert.match(HOME, /wCam: \['Camera', 'Kamera', 'Cámara'\]/);
+  assert.match(SH, /StudioHome\.repaint\('swipe'\)/, 'the Swipe file widget shows its count once the cards are read');
 });
 test('13 Dec 2026, no white flash: the frame is made early and hidden, kept between tabs, shown only once painted', () => {
   assert.match(F, /wrap\.className = 'rdsf-pre'/);

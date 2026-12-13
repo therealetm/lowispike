@@ -14,7 +14,9 @@
   var L = S.L, I = {en: 0, de: 1, es: 2}[L] || 0, esc = S.esc;
   var T = {
     title: ['Studio', 'Studio', 'Studio'],
-    camGo: ['Open the camera', 'Kamera öffnen', 'Abrir la cámara'], mCamS: ['Film a photo, a B-roll or yourself talking', 'Film ein Foto, ein B-Roll oder dich beim Sprechen', 'Graba una foto, un B-roll o a ti hablando'],
+    camGo: ['Open the camera', 'Kamera öffnen', 'Abrir la cámara'],
+    wCam: ['Camera', 'Kamera', 'Cámara'], wOpen: ['Open', 'Öffnen', 'Abrir'], wStart: ['Start', 'Starten', 'Empezar'], wUpload: ['Upload a video', 'Video hochladen', 'Subir un vídeo'],
+    wVideos: ['{n} videos', '{n} Videos', '{n} vídeos'], wTexts: ['{n} texts', '{n} Texte', '{n} textos'], wViews: ['{n} views', '{n} Aufrufe', '{n} vistas'], mCamS: ['Film a photo, a B-roll or yourself talking', 'Film ein Foto, ein B-Roll oder dich beim Sprechen', 'Graba una foto, un B-roll o a ti hablando'],
     mText: ['Text on a video', 'Text auf ein Video', 'Texto sobre un vídeo'], mTextS: ['Upload a clip. The AI writes a text on every part.', 'Lade einen Clip hoch. Die KI schreibt auf jeden Teil einen Text.', 'Sube un clip. La IA escribe un texto en cada parte.'],
     mTalk: ['Talking', 'Sprechen', 'Hablando'], mTalkS: ['The AI writes what you say to the camera', 'Die KI schreibt, was du in die Kamera sagst', 'La IA escribe lo que dices a la cámara'],
     segA: ['On-screen text', 'Text im Bild', 'Texto en pantalla'], segB: ['Talking', 'Sprechen', 'Hablando'], segAria: ['What you make', 'Was du machst', 'Qué haces'],
@@ -141,14 +143,41 @@
      tiles, one per thing you can do (studio/hub.css). Camera is the wide first tile; "Text on a video" and "Talking" open the work
      screen below in that mode, with one Back to the menu; the other tiles open the pages the rows opened. */
   var HV = 'menu';
-  function tile(k, icon, title, sub, wide) { return '<button type="button" class="st-mt' + (wide ? ' is-wide st-camgo' : '') + '" data-h="' + k + '">' + ic(icon) + '<span><b>' + esc(title) + '</b>' + (wide ? '' : '</span>') + '<small>' + esc(sub) + '</small>' + (wide ? '</span>' : '') + '</button>'; }
+  /* 13 Dec 2026, third pass (Emmanuel: "make Studio look like the design of the widget room ... so inconvenient that it says Studio
+     so big"): the menu wears the widget room's look (redesign-ward.css #rdWard3 .w3). No big title (the tab bar says where you are);
+     the account is one compact row with small chips under it, like the widget room's Settings row; every feature is a full-width teal
+     glass widget: its header (icon, title, a count, ›) opens its page, a short line says what it does, and its main buttons sit inside
+     (studio/hub.css .st-w). The data-h actions are the ones the tiles had. */
+  function wb(k, label, pri, cls) { return '<button type="button" class="st-wb' + (pri ? ' pri' : '') + (cls ? ' ' + cls : '') + '" data-h="' + k + '">' + esc(label) + '</button>'; }
+  function wid(k, icon, title, cnt, cntA, body, cls) {
+    return '<section class="st-w' + (cls ? ' ' + cls : '') + '" aria-label="' + esc(title) + '"><button type="button" class="st-wh" data-h="' + k + '">' + ic(icon) + '<b>' + esc(title) + '</b>' +
+      (cnt ? '<span class="st-cnt" aria-label="' + esc(cntA) + '">' + esc(String(cnt)) + '</span>' : '') + '<i aria-hidden="true">›</i></button>' + body + '</section>';
+  }
+  function wl(s) { return '<p class="st-wl">' + esc(s) + '</p>'; }
+  function chip(k, icon, label, extra) { return '<button type="button" class="st-chip" data-h="' + k + '"' + (extra || '') + '>' + ic(icon) + '<span>' + esc(label) + '</span></button>'; }
+  function topHTML() {
+    var a = A() || {}, h = a.handle || '', f = +a.followers || 0, l2 = h ? h + (f ? ' · ' + t('followers', {n: S.fmtViews(f)}) : '') : t('noHandle');
+    var c = chip('about', 'about', t('rAbout'));
+    if (owner()) { var open = !!(W.StudioMember && W.StudioMember.isOpen && W.StudioMember.isOpen()), lk = t(open ? 'rMembersO' : 'rMembersL');
+      c += chip('agent', 'agent', t('rAgent')) + chip('members', 'members', t('rMembers'), ' aria-label="' + esc(t('rMembers') + ': ' + lk) + '" title="' + esc(lk) + '"').replace('</span></button>', '</span><i class="st-dot' + (open ? ' is-open' : '') + '" aria-hidden="true"></i></button>') + chip('aiuse', 'aiuse', t('rAiUse')); }
+    return '<div class="st-set"><div class="st-setmain">' +
+      '<button type="button" class="st-av" data-h="about" aria-label="' + esc(t('aboutT')) + '">' + (W.StudioAcc ? W.StudioAcc.avatar(a, 40) : '') + '</button>' +
+      '<button type="button" class="st-name" data-h="accounts" aria-label="' + esc(t('accounts') + ': ' + (a.name || h)) + '"><span class="st-nm"><b>' + esc(a.name || h || '') + '</b><small class="st-l2">' + esc(l2) + '</small></span><i aria-hidden="true">▾</i></button>' +
+      '</div><div class="st-setrow">' + c + '</div></div>';
+  }
   function menuHTML() {
-    var a = A() || {}, h = '<div class="st-menu">' + tile('camgo', 'rec', t('camGo'), t('mCamS'), true) +
-      tile('mWork', 'film', t('mText'), t('mTextS')) + tile('mTalk', 'mic', t('mTalk'), t('mTalkS')) +
-      tile('swipe', 'swipe', t('rSwipe'), t('rSwipeS')) + tile('know', 'know', t('rKnow'), t('rKnowS')) +
-      tile('texts', 'texts', t('rTexts'), t('rTextsS', {l: liked(a), s: (a.wins || []).length})) + tile('pics', 'pics', t('rPics'), t('rPicsS')) +
-      tile('about', 'about', t('rAbout'), t('rAboutS'));
-    if (owner()) h += tile('agent', 'agent', t('rAgent'), t('rAgentS')) + tile('members', 'members', t('rMembers'), t(W.StudioMember && W.StudioMember.isOpen && W.StudioMember.isOpen() ? 'rMembersO' : 'rMembersL')) + tile('aiuse', 'aiuse', t('rAiUse'), t('rAiUseS'));
+    var a = A() || {}, v = VM(), nr = v ? v.rolls().length : 0, nt = talkTexts().length, sw = S.sw ? S.sw() : [], nl = liked(a), ns = (a.wins || []).length;
+    var top = sw.filter(function (x) { return x.hook || x.creator || x.title; }).sort(function (x, y) { return (+y.views || 0) - (+x.views || 0); }).slice(0, 2), last = nl ? a.liked[0].t : (ns ? a.wins[0].t : '');
+    var h = '<div class="st-hubw">' +
+      wid('camgo', 'rec', t('wCam'), 0, '', wl(t('mCamS')) + '<button type="button" class="st-wb pri st-wgo st-camgo" data-h="camgo">' + ic('rec') + '<span>' + esc(t('camGo')) + '</span></button>', 'is-cam') +
+      wid('mWork', 'film', t('mText'), nr, t('wVideos', {n: nr}), wl(t('mTextS')) + '<div class="st-wr">' + (nr ? wb('mWork', t('wOpen')) + wb('mUp', t('wUpload')) : wb('mUp', t('wUpload'))) + '</div>') +
+      wid('mTalk', 'mic', t('mTalk'), nt, t('wTexts', {n: nt}), wl(t('mTalkS')) + '<div class="st-wr">' + wb('mTalk', t(nt ? 'wOpen' : 'wStart')) + '</div>') +
+      wid('swipe', 'swipe', t('rSwipe'), sw.length, t('wVideos', {n: sw.length}), (top.length ? '<ul class="st-wlist">' + top.map(function (x) {
+        return '<li><span>' + esc(x.hook || x.creator || x.title || '') + '</span>' + (+x.views ? '<small>' + esc(t('wViews', {n: S.fmtViews(+x.views)})) + '</small>' : '') + '</li>'; }).join('') + '</ul>' : wl(t('rSwipeS'))) +
+        '<div class="st-wr">' + wb('swipe', t('wOpen')) + '</div>') +
+      wid('texts', 'texts', t('rTexts'), 0, '', wl(t('rTextsS', {l: nl, s: ns})) + (last ? '<p class="st-wq">' + esc(last) + '</p>' : '') + '<div class="st-wr">' + wb('texts', t('wOpen')) + '</div>') +
+      wid('know', 'know', t('rKnow'), 0, '', wl(t('rKnowS')) + '<div class="st-wr">' + wb('know', t('wOpen')) + '</div>') +
+      wid('pics', 'pics', t('rPics'), 0, '', wl(t('rPicsS')) + '<div class="st-wr">' + wb('pme', t('pMe')) + wb('pfood', t('pFood')) + '</div>');
     return h + '</div>';
   }
   function camHTML() {
@@ -210,7 +239,7 @@
   }
   function paint() {
     PEND = 0; if (!MAIN) return;
-    if (hub() && HV === 'menu') { if (DOCK) DOCK.style.display = 'none'; MAIN.innerHTML = heroHTML() + menuHTML(); return; }
+    if (hub() && HV === 'menu') { if (DOCK) DOCK.style.display = 'none'; MAIN.innerHTML = topHTML() + menuHTML(); return; }
     if (DOCK) DOCK.style.display = '';
     var y = W.scrollY, m = mode(), h = camHTML() + heroHTML() + segHTML();
     if (m === 'broll') {
@@ -626,6 +655,7 @@
     if (k === 'rec') { var tx = talkTexts()[+b.dataset.i]; if (!tx || !W.StudioSpoken) return; var ol = outlineOf(tx); return W.StudioSpoken.record(a, {text: tx.text, notes: ol.join('\n')}); }
     if (k === 'tfeed') return W.StudioSpoken && W.StudioSpoken.feed(a, +b.dataset.i);
     if (k === 'camgo') { try { W.location.href = W.location.pathname; } catch (er) { } return; }
+    if (k === 'mUp') { HV = 'work'; if (a && a.mode !== 'broll') W.StudioAcc.update(a.id, {mode: 'broll'}); W.scrollTo(0, 0); paint(); return pickFiles(); }   /* the widget's Upload: the work screen, then the file picker */
     if (k === 'mMenu') { HV = 'menu'; W.scrollTo(0, 0); return paint(); }
     if (k === 'mWork' || k === 'mTalk') { HV = 'work'; var wm = k === 'mTalk' ? 'talk' : 'broll'; if (a && a.mode !== wm) W.StudioAcc.update(a.id, {mode: wm}); W.scrollTo(0, 0); return paint(); }
     if (k === 'recs') return recsPage();
@@ -689,7 +719,7 @@
     paint();
     if (h === 'rec' && W.StudioSpoken) { var l = talkTexts(), i = -1; l.forEach(function (x, k) { if (i < 0 && !W.StudioSpoken.takes(x.id)) i = k; }); if (i >= 0) setTimeout(function () { W.StudioSpoken.record(a, {text: l[i].text, notes: outlineOf(l[i]).join('\n')}); }, 300); }
   }
-  W.StudioHome = {mount: mount, repaint: function () { soon(); }, talkNext: talkNext, part: partPage, write: write, t: t, _T: T};
+  W.StudioHome = {mount: mount, repaint: function (why) { if (why === 'swipe' && !(hub() && HV === 'menu')) return; soon(); }, talkNext: talkNext, part: partPage, write: write, t: t, _T: T};
   /* 10 Dec 2026 (phase 6): with the camera screen on (studio/cam.js), this old screen is the owner's tools page (studio/owner.html,
      ?owner) only; members never get it, and nothing here reads the phone's B-rolls or recordings at open */
   var R0 = D.getElementById('st'); if (R0 && !R0.__home && !(W.StudioCam && W.StudioCam.on())) { R0.__home = 1; mount(R0); }

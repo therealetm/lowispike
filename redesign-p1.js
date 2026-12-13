@@ -85,10 +85,13 @@
         /* 12 Dec 2026 (lead audit, Mockups 2 and 3): the field is a textarea that grows line by line (typing state), and the bar carries
            its own typing row (×, mic, send) and recording row (×, live waveform, red dot + timer, send); redesign-p2.js switches them
            with html.rd-typing / html.rd-recing. data-mode="misty" is the bar's mode (LowiTalkBar.setMode, e.g. Community's public mode). */
-        dock.innerHTML = '<form class="rd-bar" autocomplete="off" data-mode="misty"><button type="button" class="rd-i rd-plus" data-rd="plus">' + IC.plus + '</button>' +
+        /* 13 Dec 2026 (Emmanuel: "the same buttons in the chat should look like in the home ... so it doesn't look like two different chats"):
+           the bar is the Community composer's twin: camera, field, mic, send. No "+" (it opened the widget room, which has its own tab) and
+           no separate voice button. */
+        dock.innerHTML = '<form class="rd-bar" autocomplete="off" data-mode="misty"><button type="button" class="rd-i rd-cam" data-rd="cam">' + IC.cam + '</button>' +
             '<label class="rd-f"><textarea class="rd-in" rows="1" data-mic="off" enterkeyhint="send" autocapitalize="sentences" maxlength="2000"></textarea></label>' +
-            '<button type="button" class="rd-i rd-cam" data-rd="cam">' + IC.cam + '</button><button type="button" class="rd-i" data-rd="mic">' + IC.mic + '</button>' +
-            '<button type="button" class="rd-i" data-rd="voice">' + IC.voice + '</button>' +
+            '<button type="button" class="rd-i" data-rd="mic">' + IC.mic + '</button>' +
+            '<button type="submit" class="rd-i rd-send rd-send0" data-rd="send">' + IC.up + '</button>' +
             '<div class="rd-tools"><button type="button" class="rd-i rd-x" data-rd="x">' + IC.x + '</button><i class="rd-sp"></i><button type="button" class="rd-i rd-tmic" data-rd="mic">' + IC.mic + '</button><button type="submit" class="rd-i rd-send" data-rd="send">' + IC.up + '</button></div>' +
             '<div class="rd-recrow"><button type="button" class="rd-i rd-x" data-rd="rx">' + IC.x + '</button><span class="rd-wave rd-live" aria-hidden="true">' + Array.from({ length: 30 }, (_, i) => '<i style="height:' + (22 + (i * 37) % 70) + '%"></i>').join('') + '</span><b class="rd-rt"><i class="rd-dot"></i><span>0:00</span></b><button type="button" class="rd-i rd-send" data-rd="rsend">' + IC.up + '</button></div></form>' +
             '<div class="rd-tabs" role="tablist"><button type="button" role="tab" class="rd-t" data-rd="home"></button><button type="button" role="tab" class="rd-t" data-rd="foryou"></button><button type="button" role="tab" class="rd-t" data-rd="studio"></button><button type="button" role="tab" class="rd-t" data-rd="widgets"></button></div>';
@@ -106,7 +109,7 @@
             /* 13 Dec 2026 ("the menu bar disappears when you go into the camera room"): the Studio opens inside the app, under the bar */
             else if (k === 'studio') { if (W.LowiStudioFrame && W.LowiStudioFrame.open()) { H.classList.remove('rd-p1-plus'); ward(false); sync(); return; } try { sessionStorage.setItem('lowi.quick', String(Date.now())); } catch (e) { } location.href = 'studio/'; }
         });
-        dock.querySelector('form').addEventListener('submit', e => { e.preventDefault(); const i = field(), t = i.value.trim(); i.value = ''; i.blur(); if (bar.send && bar.mode !== 'misty') { try { bar.send(t); } catch (x) { console.error(x); } return; } chat(t, false); });
+        dock.querySelector('form').addEventListener('submit', e => { e.preventDefault(); const i = field(), t = i.value.trim(); if (!t) { try { i.focus(); } catch (x) { } return; } i.value = ''; i.blur(); if (bar.send && bar.mode !== 'misty') { try { bar.send(t); } catch (x) { console.error(x); } return; } chat(t, false); });
         field().addEventListener('focus', e => { if (!W.LowiAsk && bar.mode === 'misty') e.target.blur(); });
     }
     function label() {

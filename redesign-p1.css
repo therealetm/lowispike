@@ -164,3 +164,5 @@ html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) body #tab-foryou#tab-foryou#t
    nothing moves into it any more; the measurement stays only as a class for later fixes */
 html.rd-gap{background:#07111d!important}
 /* ===== end four tabs ===== */
+/* 13 Dec 2026 (Emmanuel: Home's bar and the Community composer must look like one bar): the words start where Community's do */
+html.rd-p1:not(.rd-typing) #rdDock .rd-bar>.rd-f .rd-in{padding-left:16px}

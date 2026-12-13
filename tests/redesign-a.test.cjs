@@ -18,10 +18,10 @@ test('rdA block loads after redesign-p2 and only styles the redesign (html.rd-p1
     .forEach(l => assert.match(l, /html\.rd-p1/, 'scoped: ' + l.slice(0, 60)));
 });
 
-test('the bar is slim and frosted, only voice is lit, tabs are a light row', () => {
+test('the bar is slim and frosted, only send is lit, tabs are a light row', () => {
   assert.match(html, /\.rd-bar\{[^}]*backdrop-filter:blur/);
   assert.match(html, /\.rd-i,html\.rd-p1 \.rd-i\.rd-cam\{[^}]*background:transparent/);
-  assert.match(html, /\.rd-i\[data-rd="voice"\]\{[^}]*background:rgba\(255,255,255/);
+  assert.match(html, /\.rd-i\[data-rd="send"\]\{[^}]*background:#fff/);
   assert.match(html, /\.rd-tabs\{[^}]*background:transparent/);
 });
 

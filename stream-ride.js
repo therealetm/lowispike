@@ -1340,6 +1340,7 @@ function placeStart(x, y, hpx) {
 function kick() { if (!raf && on && !D.hidden) { last = performance.now(); raf = requestAnimationFrame(loop); } }
 function loop(now) {
   raf = 0; if (!on || D.hidden || !G) return;
+  if (HOLD) { last = now; raf = requestAnimationFrame(loop); return; }   /* the gesture controller is open over the ride */
   if (!hooks.alive()) { hooks.lost(); return; }
   const dt = Math.max(0, Math.min(.05, (now - last) / 1000)); last = now;
   if (G.mode === 'home') { G.t += dt; homeCam(G.t, CAM.position, CAM.quaternion); jelHome(G.t, dt); world3(dt, 0); }
@@ -1354,7 +1355,8 @@ function launch(spots) {
   END.classList.remove('on'); RUN.classList.remove('lr-fin'); HINT.style.opacity = 0; setScore(); PROG.style.width = '0%'; COMBO.classList.remove('on');
   /* the camera is where it was the frame before (Home's own, wherever you were looking); she takes the stream where she is */
   G.hp = CAM.position.clone(); G.hq = CAM.quaternion.clone(); G.fov0 = G.fov = CAM.fov;
-  G.j0 = jel.position.clone(); G.h0 = jel.scale.y;
+  G.j0 = jel.position.clone(); G.h0 = jel.scale.y; G.splash = false;
+  G.w0 = G.j0.clone(); G.w0.y = Math.min(G.j0.y, G.h0 * .3);   /* the water right under her (the surface is y 0), half in it */
   G.s = clamp(-G.j0.z, 7, C.sp - 6);
   CAM.updateMatrixWorld(); const d = project(JHOME).d;
   (spots || []).forEach(p => pop(screenAt(p.x, p.y, d, PV), 6, CY));
@@ -1391,7 +1393,13 @@ function step(dt) {
        is the ride's camera. */
     G.lt += dt; const u = clamp(G.lt / LT(), 0, 1), e = ease5(u);
     G.v = V0 * ease(Math.min(1, u * 1.15)); G.s += G.v * dt;
-    jellyAt(G.s, JP); jel.position.lerpVectors(G.j0, JP, ease(clamp(u / .42, 0, 1)));   /* from where Home showed her onto the string */
+    /* 13 Dec 2026 (Emmanuel: "it flies off ... and then it gets into the stream ... It should be obviously from the water into the
+       stream"): she first dips down into the water right under where Home showed her (a splash), and the water carries her onto the
+       string; she never flies through the air to it */
+    jellyAt(G.s, JP);
+    const dv = ease(clamp(u / .24, 0, 1)), ont = ease(clamp((u - .2) / .36, 0, 1));
+    jel.position.lerpVectors(G.j0, G.w0, dv).lerp(JP, ont);
+    if (!G.splash && u >= .24) { G.splash = true; pop(G.w0, 16, CY); SND('jump'); }
     const wake = u < .18 ? Math.sin(u / .18 * Math.PI) * .08 : 0, h = lerp(G.h0, 2.3 * JK, ease(clamp(u / .5, 0, 1)));
     jel.scale.set(h * JAS * (1 + wake), h * (1 - wake), 1); jel.material.rotation = 0; jel.material.opacity = 1;
     const k = ease(clamp(G.lt / .5, 0, 1)), go = ease5(clamp((G.lt - .12) / (LT() * .86), 0, 1));
@@ -2086,8 +2094,24 @@ function up(e) {
   const p = ptr.get(e.pointerId); if (!p) return;
   ptr.delete(e.pointerId); clearTimeout(p.tm); drag.on = ptr.size > 0; if (ptr.size < 2) pinch = null;
   if (p.hold) hold.n = Math.max(0, hold.n - 1);
-  else if (!p.lock && e.type === 'pointerup' && performance.now() - p.t0 < 350) tapAt(e.clientX, e.clientY);
+  else if (!p.lock && e.type === 'pointerup' && performance.now() - p.t0 < 350) { if (!tri(e.clientX, e.clientY)) tapAt(e.clientX, e.clientY); }
 }
+/* 13 Dec 2026 (Emmanuel: "when I was playing the game and I 3 times tapped on my companion, it did not open the gesture thingy"):
+   three quick taps on her in the ride open the hands-free controller (ride-hands-free.js) over the ride; the ride holds still
+   (HOLD) until it closes, then goes on where it was */
+const taps3 = []; let HOLD = false;
+function tri(x, y) {
+  /* the first tap lands on her; each tap makes her hop, so the next two count near the first, wherever she is by then */
+  const n = performance.now();
+  if (taps3.length && (n - taps3[0].t > 1000 || Math.hypot(x - taps3[0].x, y - taps3[0].y) > 170)) taps3.length = 0;
+  if (!G || G.leaving || (!taps3.length && !onJelly(x, y))) { taps3.length = 0; return false; }
+  taps3.push({ t: n, x, y });
+  if (taps3.length < 3) return false;
+  taps3.length = 0;
+  try { if (W.LowiHandsFree && W.LowiHandsFree.open && W.LowiHandsFree.open({ ride: true })) { HOLD = true; return true; } } catch (er) { console.error(er); }
+  return false;
+}
+W.addEventListener('lowi:hf-closed', () => { if (!HOLD) return; HOLD = false; last = performance.now(); kick(); });
 function keyDown(e) {
   const k = e.key;
   if (k === 'Escape') { e.preventDefault(); e.stopPropagation(); hooks.exit(); return; }
@@ -2179,7 +2203,7 @@ return {
   wheel, view: on => (on ? enterView() : (leaveView(), true)),
   povKeep: (x, y, z) => { const v = V3(x, y, z), o = povKeep(v); return { x: v.x, y: v.y, z: v.z, hit: !!o }; },
   screenOf: v => { CAM.updateMatrixWorld(); const q = project(V3(v.x, v.y, v.z)); return { x: +q.x.toFixed(1), y: +q.y.toFixed(1), d: +q.d.toFixed(1), px: q.px }; },
-  look: () => G ? { mode: G.mode, s: +G.s.toFixed(1), v: +G.v.toFixed(1), score: G.score, got: G.got, total: G.total, k: G.k, th: +G.th.toFixed(2), portal: G.portal, fin: C.finish, set: SET.name,
+  look: () => G ? { mode: G.mode, hold: HOLD, jx: (() => { CAM.updateMatrixWorld(); const q = project(jel.position); return [Math.round(q.x), Math.round(q.y)]; })(), s: +G.s.toFixed(1), v: +G.v.toFixed(1), score: G.score, got: G.got, total: G.total, k: G.k, th: +G.th.toFixed(2), portal: G.portal, fin: C.finish, set: SET.name,
     time: +G.time.toFixed(1), hits: G.hits, lost: G.lost, auto: !!G.auto, autoplay: AUTO ? AUTO.n : 0, sign: !!(AUTO && !AUTO.gone), card: END.classList.contains('on'), res: G.res ? { score: G.res.score, md: G.res.md, st: G.res.st, best: G.res.board.isBest, rank: G.res.board.rank, xp: G.res.pay ? G.res.pay.xp : null } : null,
     fly: G.mode === 'fly' ? [+G.fp.x.toFixed(1), +G.fp.y.toFixed(1), +G.fp.z.toFixed(1)] : null, inW: G.mode === 'fly' && G.inW ? G.inW.i : -1,
     view: G.vw ? G.vw.ph : null,

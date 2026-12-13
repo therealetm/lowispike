@@ -166,3 +166,10 @@ html.rd-gap{background:#07111d!important}
 /* ===== end four tabs ===== */
 /* 13 Dec 2026 (Emmanuel: Home's bar and the Community composer must look like one bar): the words start where Community's do */
 html.rd-p1:not(.rd-typing) #rdDock .rd-bar>.rd-f .rd-in{padding-left:16px}
+/* 13 Dec 2026 (Emmanuel: "No transitions ... when you click through the menu bar, it should all feel seamless", like ChatGPT or
+   Claude): a tab switch is instant. No fade between the app's tabs, no fade-in of the Community chat room, and the Studio frame shows
+   only once its page has painted (studio-frame.js), so there is never a white flash. */
+html.rd-p1 #main>.tab{transition:none!important}
+html.rd-p1.cfd-on #cfFeed{animation:none!important}
+#rdStudio.rdsf-pre{visibility:hidden!important;pointer-events:none!important}
+#rdStudio iframe.rdsf-wait{visibility:hidden}

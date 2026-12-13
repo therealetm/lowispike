@@ -18,7 +18,7 @@ test('the camera may run in the frame, and stops when it closes', () => {
   assert.match(F, /allow', 'camera; microphone/);
   assert.match(F, /f\.src = 'about:blank'/);
   assert.match(F, /e\.origin !== location\.origin/);
-  assert.match(F, /if \(!\/\\\/studio\\\/\/\.test\(p\)\) return close\(\)/);
+  assert.match(F, /if \(!\/\\\/studio\\\/\/\.test\(p\)\) return destroy\(\)/);
 });
 test('the bar stays over the frame; no extra round Back', () => {
   assert.match(CSS, /html\.rd-p1\.rd-studon #rdDock\{display:block!important;z-index:60\}/);
@@ -31,7 +31,7 @@ test('inside the app the Studio asks the app to close instead of leaving', () =>
 });
 test('13 Dec 2026, second pass: the tab opens the Studio screen, the camera is its first button and fills the screen', () => {
   const HOME = fs.readFileSync(path.join(__dirname, '..', 'studio', 'home.js'), 'utf8'), P1 = fs.readFileSync(path.join(__dirname, '..', 'redesign-p1.js'), 'utf8');
-  assert.match(F, /fr\.src = 'studio\/\?hub=1'/);
+  assert.match(F, /HUB = 'studio\/\?hub=1'/); assert.match(F, /fr\.src = HUB/);
   assert.match(CAM, /OLD_ROUTE = \/\[\?&\]\(owner\|s=\|hub=1\)\//, 'the camera does not take over the Studio screen');
   assert.match(HOME, /h = camHTML\(\) \+ heroHTML\(\) \+ segHTML\(\);/);
   assert.match(HOME, /camGo: \['Open the camera', 'Kamera öffnen', 'Abrir la cámara'\]/);
@@ -61,5 +61,21 @@ test('13 Dec 2026, later: in the tab the Studio wears the app look and opens on 
   assert.match(HUB, /--ld-accent:#5eead4/); assert.match(HUB, /html\.st-hub,html\.st-hub body\{background:transparent!important\}/);
   assert.match(HUB, /@media \(prefers-reduced-motion:reduce\)\{\.st-mt\{transition:none\}\}/);
   assert.match(CSS, /\.rd-studon:not\(\.rd-studcam\) #rdStudio iframe\{background:transparent\}/);
+});
+test('13 Dec 2026, no white flash: the frame is made early and hidden, kept between tabs, shown only once painted', () => {
+  assert.match(F, /wrap\.className = 'rdsf-pre'/);
+  assert.match(F, /fr\.className = 'rdsf-wait'/);
+  assert.match(F, /f\.classList\.remove\('rdsf-wait'\)/);
+  assert.match(F, /function close\(\) \{[\s\S]{0,120}wrap\.classList\.add\('rdsf-pre'\)/, 'another tab hides the frame, it is not thrown away');
+  assert.match(F, /setTimeout\(warm, 4000\)/);
+  assert.match(F, /H\.classList\.contains\('lr-on'\)/, 'not made during the game');
+  assert.match(CSS, /#rdStudio\.rdsf-pre\{visibility:hidden!important;pointer-events:none!important\}/);
+  assert.match(CSS, /#rdStudio iframe\.rdsf-wait\{visibility:hidden\}/);
+});
+test('13 Dec 2026, no transitions between the tabs (like ChatGPT)', () => {
+  assert.match(CSS, /html\.rd-p1 #main>\.tab\{transition:none!important\}/);
+  assert.match(CSS, /html\.rd-p1\.cfd-on #cfFeed\{animation:none!important\}/);
+  const CF = fs.readFileSync(path.join(__dirname, '..', 'community-feed.js'), 'utf8');
+  assert.match(CF, /const NO_FADE = true;/); assert.match(CF, /if \(NO_FADE \|\| !D\.startViewTransition/);
 });
 test('loads in node without a DOM', () => { require('../studio-frame.js'); });

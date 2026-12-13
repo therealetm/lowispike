@@ -537,9 +537,9 @@
         if (S.gz.hidden === show) S.gz.hidden = !show;
         if (show) S.gz.style.transform = 'translate(' + (Math.max(0, Math.min(1, o.sx)) * W.innerWidth).toFixed(0) + 'px,' + (Math.max(0, Math.min(1, o.sy)) * W.innerHeight).toFixed(0) + 'px)';
     }
-    function open() {
+    function open(o) {
         if (S.open) return true;
-        if (riding()) return false;
+        if (riding() && !(o && o.ride)) return false;   /* in the ride only from its own three taps on her (stream-ride.js), which hold the ride */
         try { if (W.LowiTutorial && W.LowiTutorial.isOn && W.LowiTutorial.isOn()) return false; } catch (e) { }
         letGo();
         if (!S.page) build();
@@ -567,6 +567,7 @@
         S.open = false; S.closedAt = performance.now(); S.goT = 0;
         if (S.page) { S.page.root.remove(); S.page = null; }   /* gone from the page: nothing left open for Back to find */
         dotPaint();
+        try { W.dispatchEvent(new CustomEvent('lowi:hf-closed')); } catch (e) { }   /* a ride held for it goes on */
     }
     D.addEventListener('visibilitychange', () => { if (D.hidden) pause(); else resume(); });
     /* back at Home or in the ride: the camera comes back by itself */

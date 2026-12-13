@@ -261,7 +261,9 @@ test('10 Dec: in the launch only the camera moves: from Home\'s own view of that
     assert.ok(body(sr, 'launch').includes('G.hp = CAM.position.clone(); G.hq = CAM.quaternion.clone(); G.fov0 = G.fov = CAM.fov;'), 'it starts from the camera of the frame before: Home\'s own, wherever you were looking');
     assert.ok(seg.includes('DUM.position.copy(G.hp); DUM.up.set(0, 1, 0); DUM.lookAt(tmp); QQ.copy(G.hq).slerp(DUM.quaternion, k);'), 'first it turns after her');
     assert.ok(seg.includes('CAM.position.lerpVectors(G.hp, CP, go); CAM.quaternion.copy(QQ).slerp(CQ, go);'), 'then leaves Home\'s eye and flies to its place behind her: one move');
-    assert.ok(seg.includes('jel.position.lerpVectors(G.j0, JP, ease(clamp(u / .42, 0, 1)));'), 'she slips onto the stream from where Home showed her');
+    assert.ok(seg.includes('jel.position.lerpVectors(G.j0, G.w0, dv).lerp(JP, ont);'), 'she dips into the water under where Home showed her, then the water carries her onto the stream (13 Dec 2026)');
+    assert.ok(body(sr, 'launch').includes('G.w0.y = Math.min(G.j0.y, G.h0 * .3);'), 'the water right under her');
+    assert.ok(seg.includes('if (!G.splash && u >= .24) { G.splash = true; pop(G.w0, 16, CY);'), 'a splash where she goes in');
     assert.ok(seg.includes("if (go >= 1) {") && seg.includes("G.mode = 'ride'; G.t = 0; G.clock = true;"), 'when the camera is behind her it is the ride\'s camera, and the clock begins');
     assert.ok(!seg.includes('BL.comp.uniforms.fl.value = .65') && !seg.includes('portal()') && !/FLASH/.test(seg), 'no flash of light, nothing put away');
     assert.ok(!/homeG\.visible = false/.test(body(sr, 'portal')), 'his home stays where it is, behind her, the whole ride');

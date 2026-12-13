@@ -359,10 +359,12 @@
     /* ---------- the tab switch: the content above cross-fades, the dock stays where it is ----------
        One view transition around the tab change (Chrome 111+, Safari 18+). The dock is part of both pictures at the same place, so it
        does not move; only what is above it fades. Without view transitions, or with reduced motion, the switch is instant. */
+    const NO_FADE = true;
     function tabSwitch(k) {
         const h = W.LowiHost; if (!h || !h.go) return false;
         let rm = false; try { rm = W.matchMedia && W.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { }
-        if (!D.startViewTransition || rm || D.hidden) return false;
+        /* 13 Dec 2026 (Emmanuel: "No transitions. It should be smooth, just like ChatGPT or Claude"): the switch is instant everywhere */
+        if (NO_FADE || !D.startViewTransition || rm || D.hidden) return false;
         H.classList.remove('rd-p1-plus'); H.classList.add('cfd-vt');
         try {
             const vt = D.startViewTransition(() => { h.go(k); });

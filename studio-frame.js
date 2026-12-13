@@ -22,33 +22,66 @@
         const gap = r && r.height ? Math.max(0, Math.round(innerHeight - r.top + 8)) : 72;
         wrap.style.setProperty('--rdsf-b', gap + 'px');
     }
+    const HUB = 'studio/?hub=1';
+    /* 13 Dec 2026 (Emmanuel: "when you go from the chat to Studio ... it goes white for a second"): the frame is made once, early and
+       hidden (rdsf-pre), and kept when another tab is chosen, so the third tab shows a page that has already painted. The page itself
+       stays invisible until it has loaded (rdsf-wait), so a frame that is still loading shows the app's veil, never white. */
+    function make() {
+        if (wrap) return;
+        wrap = D.createElement('div'); wrap.id = 'rdStudio'; wrap.className = 'rdsf-pre'; wrap.setAttribute('data-rda', 'skip'); wrap.setAttribute('data-no-bx', '');
+        fr = D.createElement('iframe'); fr.className = 'rdsf-wait';
+        fr.src = HUB; fr.title = 'Studio';   /* the Studio screen first; its camera button opens the camera full screen */
+        fr.setAttribute('allow', 'camera; microphone; fullscreen; autoplay; clipboard-write');
+        const f = fr;
+        f.addEventListener('load', () => {
+            /* the Studio left studio/ inside the frame (an old link back to the app): close the frame instead */
+            try { const p = f.contentWindow.location.pathname || ''; if (!/\/studio\//.test(p)) return destroy(); } catch (e) { }
+            f.classList.remove('rdsf-wait');
+            cam();
+        });
+        wrap.appendChild(fr); D.body.appendChild(wrap);
+    }
+    /* the camera fills the screen (no tab bar under its record button); the Studio screen keeps the tabs */
+    function cam() {
+        let on = false;
+        try { const q = fr && fr.contentWindow.location.search || ''; on = isOpen() && !/[?&]hub=1/.test(q) && !/[?&](owner|s=)/.test(q); } catch (e) { }
+        H.classList.toggle('rd-studcam', on);
+    }
     function open() {
         if (!flag) return false;
         if (isOpen()) return true;
         try { sessionStorage.setItem('lowi.quick', String(Date.now())); } catch (e) { }
-        wrap = D.createElement('div'); wrap.id = 'rdStudio'; wrap.setAttribute('data-rda', 'skip'); wrap.setAttribute('data-no-bx', '');
-        fr = D.createElement('iframe');
-        fr.src = 'studio/?hub=1'; fr.title = 'Studio';   /* the Studio screen first; its camera button opens the camera full screen */
-        fr.setAttribute('allow', 'camera; microphone; fullscreen; autoplay; clipboard-write');
-        fr.addEventListener('load', () => {
-            /* the Studio left studio/ inside the frame (an old link back to the app): close the frame instead */
-            try { const p = fr.contentWindow.location.pathname || ''; if (!/\/studio\//.test(p)) return close(); } catch (e) { }
-            /* the camera fills the screen (no tab bar under its record button); the Studio screen keeps the tabs */
-            try { H.classList.toggle('rd-studcam', !/[?&]hub=1/.test(fr.contentWindow.location.search || '') && !/[?&](owner|s=)/.test(fr.contentWindow.location.search || '')); } catch (e) { }
-        });
-        wrap.appendChild(fr); D.body.appendChild(wrap);
-        H.classList.add('rd-studon'); fit();
+        make();
+        wrap.classList.remove('rdsf-pre');
+        H.classList.add('rd-studon'); fit(); cam();
         return true;
     }
     function close() {
-        if (!wrap) { H.classList.remove('rd-studon'); return true; }
-        const w = wrap; wrap = null; fr = null;
         H.classList.remove('rd-studon', 'rd-studcam');
+        if (!wrap) return true;
+        wrap.classList.add('rdsf-pre');
+        /* the camera (or any page opened from a tile) stops at once: the frame goes back to the Studio screen */
+        try { const q = fr.contentWindow.location.search || ''; if (!/^\?hub=1$/.test(q)) { fr.classList.add('rdsf-wait'); fr.src = HUB; } } catch (e) { try { fr.src = HUB; } catch (x) { } }
+        try { W.dispatchEvent(new CustomEvent('lowi:studio-frame', { detail: { open: false } })); } catch (e) { }
+        return true;
+    }
+    function destroy() {
+        H.classList.remove('rd-studon', 'rd-studcam');
+        if (!wrap) return true;
+        const w = wrap; wrap = null; fr = null;
         try { const f = w.querySelector('iframe'); if (f) f.src = 'about:blank'; } catch (e) { }   /* stops the camera at once */
         w.remove();
         try { W.dispatchEvent(new CustomEvent('lowi:studio-frame', { detail: { open: false } })); } catch (e) { }
         return true;
     }
+    /* made in the background once the app is calm (not during the game, not for a first-time visitor still on the gate) */
+    function warm() {
+        if (!flag || wrap || !H.classList.contains('rd-p1') || H.classList.contains('lr-on') || D.hidden) return;
+        if (!D.getElementById('main') || D.getElementById('main').classList.contains('hidden')) return;
+        try { make(); } catch (e) { }
+    }
+    if (D.readyState === 'complete') setTimeout(warm, 4000); else W.addEventListener('load', () => setTimeout(warm, 4000));
+    W.addEventListener('lowi:setup-done', () => setTimeout(warm, 4000));
     W.addEventListener('message', e => {
         if (e.origin !== location.origin || !e.data || e.data.lowiStudio !== 'close') return;
         if (fr && e.source !== fr.contentWindow) return;
@@ -56,5 +89,5 @@
     });
     W.addEventListener('resize', fit);
     D.addEventListener('keydown', e => { if (e.key === 'Escape' && isOpen()) close(); });
-    W.LowiStudioFrame = { on: () => flag, open, close, isOpen, _fit: fit };
+    W.LowiStudioFrame = { on: () => flag, open, close, destroy, isOpen, warm, _fit: fit };
 })();

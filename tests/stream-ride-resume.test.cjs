@@ -27,7 +27,7 @@ function world() {
     step() { box.steps++; }
   };
   vm.createContext(box);
-  vm.runInContext('var raf = 0, last = 0, on = true, G = { mode: "ride", t: 0 };' + loopParts() + '; this.kick = kick;', box);
+  vm.runInContext('var raf = 0, last = 0, on = true, HOLD = false, G = { mode: "ride", t: 0 };' + loopParts() + '; this.kick = kick;', box);
   return box;
 }
 const run = box => { const f = box.frames.shift(); f(1016); };

@@ -35,11 +35,12 @@ function page(ls, cls) {
 }
 const SHELL = (o) => JSON.stringify(Object.assign({ v: 1, t: 1, tab: 'home', st: '', w: 390, h: 844, dock: '<form class="rd-bar"><button class="rd-i">+</button></form>' }, o));
 
-test('the launch decides the start screen before anything draws: Community by default, the world on "misty", where it landed last wins', () => {
+/* 13 Dec 2026: Misty's world is the default start (community-feed.js startTab), so a first start opens on the world */
+test('the launch decides the start screen before anything draws: the world by default, Community on "community", where it landed last wins', () => {
     assert.ok(pre && html.indexOf('<script id="lwPre">') > html.indexOf('<script id="lwBootJs">') && html.indexOf('<script id="lwPre">') < html.indexOf('<body>'), 'in <head>, after the boot gate');
     const run = (init, cls) => { const p = page(store(init), cls); vm.runInContext(pre, p.W); return p; };
     let p = run({});
-    assert.deepStrictEqual([p.W.LowiLaunch.tab, p.W.LowiLaunch.start, p.W.LowiLaunch.known], ['foryou', 'community', false], 'a first start: Community, nothing known');
+    assert.deepStrictEqual([p.W.LowiLaunch.tab, p.W.LowiLaunch.start, p.W.LowiLaunch.known], ['home', 'misty', false], 'a first start: the world, nothing known');
     assert.strictEqual(p.head.children.filter(c => c.rel === 'modulepreload').length, 2, 'unknown: the world files are preloaded as before');
     p = run({ 'lowi.launch.shell': SHELL({ tab: 'foryou' }) });
     assert.deepStrictEqual([p.W.LowiLaunch.tab, p.W.LowiLaunch.known], ['foryou', true]);

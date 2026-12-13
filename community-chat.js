@@ -694,7 +694,7 @@ function roomHead(q,ms,state,el){const rp=roomPeople(ms),meta=q('#crMeta'),link=
  if(link){const k={live:'linkLive',connecting:'linkSync',loading:'linkSync',offline:'linkOff',error:'linkErr',auth:'linkAuth'}[state]||'linkLive',h='<i aria-hidden="true"></i>'+esc(tr(k));if(link.dataset)link.dataset.state=state;if(link.innerHTML!==h)link.innerHTML=h;}
  if(crew){const h=rp.crew.length?'<span class="cr-crewl">'+esc(tr('roomCrew'))+'</span><div class="cr-crews">'+rp.crew.map(p=>button('profile',mate(p.uid,'cr'+sid(p.uid)),'data-uid="'+esc(p.uid)+'" data-name="'+esc(p.n)+'" aria-label="'+esc(botName(p.n,p.uid))+' · '+tr('profile')+'" style="--chat-color:'+hueColor(p.uid,false)+'"','cr-mate')).join('')+'</div>':'<span class="cr-crewl">'+esc(tr('roomCrew'))+'</span><p class="cr-crewnone">'+esc(tr('roomNoCrew'))+'</p>';if(crew.__html!==h){crew.innerHTML=h;crew.__html=h;}}}
 function renderLocal(m,prev,next){const mine=m.uid===scope,start=!prev||prev.uid!==m.uid||m.ts-prev.ts>300000,end=!next||next.uid!==m.uid||next.ts-m.ts>300000;
- const who=end?'<span class="cs-avatar cp-av" aria-hidden="true">'+mate(mine?(scope||'me'):m.uid,'l'+sid(m.id))+'</span>':'<span class="cp-av cp-gap" aria-hidden="true"></span>';
+ const who='';   /* 13 Dec 2026 (Emmanuel: "remove profile pictures ... just their names"): no picture in the chat */
  /* 21 Nov 2026 (Emmanuel: the chat should look so good people screenshot it): a meal photo is drawn as a photo post
     (chat-meal-post.css), so it always carries its poster's name, also on your own */
  const mealPh=!voiceOf(m)&&!albumOf(m)?photoOf(m):null,mealPost=!!(mealPh&&(mealPh.meal||mealPh.src));   /* 23 Nov 2026: a plain photo is drawn as the same photo post */
@@ -709,7 +709,8 @@ const HEART_SVG='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><
 function heartHTML(m,rows,photo){
  /* 13 Dec 2026, norm (Emmanuel's drawing: "Herz-Icon zum Liken rechts unten" on the text post as on the photo post): the heart is always there */
  const mine=rows.some(x=>x.user_id===scope),last=rows.slice(-3).reverse(),names=last.map(x=>x.user_id===scope?tr('you'):String(x.who||'').trim()||'Member');
- const faces=last.length?'<span class="cm-likers" role="img" aria-label="'+esc(fill('likedBy',names.join(', ')))+'">'+last.map((x,i)=>'<span class="cm-liker" style="--i:'+i+'">'+mate(x.user_id===scope?(scope||'me'):x.user_id,'k'+sid(m.id)+i)+'</span>').join('')+'</span>':'';
+ /* 13 Dec 2026 (Emmanuel: no profile pictures in the chat): who left a heart is said, not shown as faces */
+ const faces=last.length?'<span class="cp-sr">'+esc(fill('likedBy',names.join(', ')))+'</span>':'';
  /* the soft hearts floating up the picture: one per heart (at most HEART_FLOAT), each on its own lane and pace; no number anywhere */
  const fl=photo&&rows.length?'<span class="cm-hfloat" aria-hidden="true">'+rows.slice(0,HEART_FLOAT).map((x,i)=>'<i style="--k:'+i+';--x:'+((i*37)%5)+';--d:'+(3.2+((i*53)%17)/10).toFixed(1)+'s;--w:'+(-(i*1.3)%4.4).toFixed(1)+'s"></i>').join('')+'</span>':'';
  return fl+faces+button('heart',HEART_SVG,'data-id="'+esc(m.id)+'" data-emoji="'+HEART+'" aria-pressed="'+mine+'" aria-label="'+esc(tr(mine?'liked':'like'))+'"','cm-heart'+(mine?' on':'')+(photo?' cm-heart-photo':''));}
@@ -740,19 +741,21 @@ function renderMessage(m,all,prev,next){
  const hearts=heartRows(rx),reacts=heartHTML(m,hearts,!voiceOf(m)&&!albumOf(m)&&!!photoOf(m));rxHTML.set(m.id,reacts);   /* 24 Nov 2026 a react button under every photo post; since 13 Dec 2026 the heart sits on the picture */
  /* 13 Dec 2026, norm (Emmanuel's technical drawing: "Bild- und Text-Post bekommen dieselbe Grundkomponente"): every post is one card
     with its own picture and name, so the picture is no longer only on the last message of a run */
- const who=button('profile',mate(m.uid,'m'+sid(m.id)),'data-uid="'+esc(m.uid)+'" data-name="'+esc(m.by)+'" aria-label="'+esc(mine?tr('you'):botName(m.by,m.uid))+' · '+tr('profile')+'"','cs-avatar cp-av');
+ /* 13 Dec 2026 (Emmanuel: "remove profile pictures ... just the names; when you tap on the name, the profile opens"): no picture,
+    the name is the button to the profile */
+ const who='',prof='data-uid="'+esc(m.uid)+'" data-name="'+esc(m.by)+'" aria-label="'+esc(mine?tr('you'):botName(m.by,m.uid))+' · '+tr('profile')+'"';
  /* 21 Nov 2026 (Emmanuel: the chat should look so good people screenshot it): a meal photo is drawn as a photo post
     (chat-meal-post.css), so it always carries its poster's name, also on your own */
  const mealPh=!voiceOf(m)&&!albumOf(m)?photoOf(m):null,mealPost=!!(mealPh&&(mealPh.meal||mealPh.src));   /* 23 Nov 2026: a plain photo is drawn as the same photo post */
  /* 22 Nov 2026 (Emmanuel: like a TikTok photo post): name, then the spike pill where TikTok writes "Photo" */
- const head='<div class="cs-by">'+(mealPost?'<b class="cs-name cs-postname">'+esc(mine?(String(own().n||'').trim()||m.by):m.by)+'</b>'+(!mealPh.meal?'':m.id?'<button type="button" class="cs-postpill" data-chat="meal-detail" data-id="'+esc(m.id)+'" aria-haspopup="dialog">'+spikePill(mealPh.meal.lvl)+'</button>':spikePill(mealPh.meal.lvl))+postWho(mine?scope:m.uid):'<b class="cs-name" data-chat="profile" data-uid="'+esc(m.uid)+'" data-name="'+esc(m.by)+'">'+esc(mine?(String(own().n||'').trim()||m.by):m.by)+'</b>'+(mine?'':botDash(m.uid,m.by)))+'</div>';
+ const head='<div class="cs-by">'+(mealPost?button('profile',esc(mine?(String(own().n||'').trim()||m.by):m.by),prof,'cs-name cs-postname')+(!mealPh.meal?'':m.id?'<button type="button" class="cs-postpill" data-chat="meal-detail" data-id="'+esc(m.id)+'" aria-haspopup="dialog">'+spikePill(mealPh.meal.lvl)+'</button>':spikePill(mealPh.meal.lvl))+postWho(mine?scope:m.uid):button('profile',esc(mine?(String(own().n||'').trim()||m.by):m.by),prof,'cs-name')+(mine?'':botDash(m.uid,m.by)))+'</div>';
  /* the same line a photo post carries: sign, type, birthday (profile-share.js; empty when the person shares none) */
  const who2=mealPost?'':postWho(mine?scope:m.uid),meta=mealPost?'':'<div class="cm-meta">'+who2+'</div>',pb=photoBub(m);
  /* 13 Dec 2026 (crash fix): plain classes instead of :has() per row, so iPhone Safari does not re-match 60 rows on every change */
  /* time sits bottom-right inside the bubble, Telegram-style; the ··· actions button rides next to it */
  const foot='<div class="cm-foot">'+(pending?'':button('more','<span aria-hidden="true">···</span>','data-id="'+esc(m.id)+'" aria-label="'+tr('more')+'" aria-haspopup="menu" aria-expanded="false"','cp-more'))+(SHOW_TIMES?'<time datetime="'+new Date(m.ts).toISOString()+'">'+esc(time(m.ts))+'</time>':'')+'</div>';
  return '<article class="cm-msg cp-msg'+(pb?'':' cm-tpost')+(mine?' mine':'')+(start?' cp-start':'')+(end?' cp-end':'')+'" id="cm-'+esc(m.id)+'" data-who="'+esc(m.by)+'" data-chat-id="'+esc(m.id)+'" style="--chat-color:'+esc(color)+'">'+who+
- '<div class="cm-bub'+pb+(!mealPost&&!who2?' cm-nometa':'')+'" data-chat-bub="'+esc(m.id)+'">'+head+quote+msgBody(m)+meta+foot+
+ '<div class="cm-bub'+pb+(!mealPost&&!who2?' cm-nometa':'')+'" data-chat-bub="'+esc(m.id)+'">'+head+meta+quote+msgBody(m)+foot+
  (pending?'<div class="cs-delivery" role="status">'+tr(m.status==='sending'?'sending':'unconfirmed')+(m.status==='sending'?'':button('retry-send',tr('checkRetry'),'data-id="'+esc(m.id)+'"','')+button('discard',tr('discard'),'data-id="'+esc(m.id)+'"',''))+'</div>':'<div class="cm-rx" data-rx="'+esc(m.id)+'"></div>')+'</div></article>';
 }
 /* Oct 19, crash round 2: update a long list (the chat, the galaxy) piece by piece. parts are HTML strings (one or two elements

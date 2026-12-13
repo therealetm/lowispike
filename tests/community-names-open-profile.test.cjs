@@ -16,7 +16,9 @@ test('Community exposes openProfile(uid) and it returns the card so the caller c
 
 test('the name above a chat message opens the profile, like the avatar', () => {
   const c = R('community-chat.js');
-  assert.match(c, /<b class="cs-name" data-chat="profile" data-uid="'\+esc\(m\.uid\)\+'" data-name="'\+esc\(m\.by\)\+'">/);
+  /* 13 Dec 2026: the name is a real button now (no avatar any more) */
+  assert.match(c, /prof='data-uid="'\+esc\(m\.uid\)\+'" data-name="'\+esc\(m\.by\)\+'" aria-label=/);
+  assert.match(c, /button\('profile',esc\(mine\?\(String\(own\(\)\.n\|\|''\)\.trim\(\)\|\|m\.by\):m\.by\),prof,'cs-name'\)/);
   assert.match(c, /a==='profile'\)openProfile\(b\.dataset\.uid,b\.dataset\.name\)/, 'the existing profile action handles it');
   assert.match(R('community-chat.css'), /\.cs-name\[data-chat=profile\]\{cursor:pointer\}/);
 });

@@ -39,8 +39,8 @@ test('one heart per person, other old reactions are not drawn; faces of the last
   assert.deepEqual(Array.from(rows, r => r.user_id), ['b', 'd', 'me', 'e']);
   const h = H.heartHTML({ id: 'p1' }, rows, true);
   assert.equal((h.match(/<i style=/g) || []).length, 3, 'at most three soft hearts float up the picture (13 Dec 2026: 12 crashed iPhone Safari)');
-  assert.equal((h.match(/class="cm-liker"/g) || []).length, 3, 'three faces');
-  assert.match(h, /aria-label="Liked by Eli, You, Dee"/, 'named for VoiceOver, newest first');
+  assert.equal((h.match(/class="cm-liker"/g) || []).length, 0, 'no faces (13 Dec 2026: no profile pictures in the chat)');
+  assert.match(h, /<span class="cp-sr">Liked by Eli, You, Dee<\/span>/, 'named for VoiceOver, newest first');
   assert.match(h, /aria-pressed="true" aria-label="Liked · tap for more hearts"/, 'your own heart shows');
   assert.doesNotMatch(h.replace(/<[^>]*>/g, ''), /\d/, 'no number in the visible text');
   const many = []; for (let i = 0; i < 20; i++) many.push(rx('P' + i, 'u' + i));

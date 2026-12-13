@@ -101,3 +101,11 @@ html.rd-p1:not([data-tb-keep]) #rdStudio.rdsf-full iframe{height:100%!important}
 html.rd-p1:not([data-tb-keep]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-msg.cm-tpost .cm-bub>.cm-meta:empty{display:none!important}
 html.rd-p1:not([data-tb-keep]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-msg.cm-tpost .cm-bub.cm-nometa{padding-right:76px!important}
 html.rd-p1:not([data-tb-keep]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-msg.cm-tpost .cm-bub.cm-nometa>.cm-rx{position:absolute!important;right:var(--nm-s)!important;bottom:var(--nm-s)!important;margin:0!important}
+
+/* 13 Dec 2026 (Emmanuel: "remove profile pictures ... just the names, under their names always their details"):
+   no picture in the chat; the name is the button to the profile; a text post reads name, details, message, heart at the lower right */
+html.rd-p1:not([data-tb-keep]) #cmPaneChat .cp-msg>.cp-av,html.rd-p1:not([data-tb-keep]) #cmPaneChat .cm-likers{display:none!important}
+html.rd-p1:not([data-tb-keep]) #cmPaneChat .cs-by button.cs-name{appearance:none;-webkit-appearance:none;background:none!important;border:0!important;box-shadow:none!important;margin:0!important;padding:4px 0!important;min-height:0;cursor:pointer;text-align:left;color:inherit;font:inherit}
+html.rd-p1:not([data-tb-keep]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-msg.cm-tpost .cm-bub{padding-right:40px!important}
+html.rd-p1:not([data-tb-keep]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-msg.cm-tpost .cm-bub>.cm-meta{grid-column:1/-1!important;margin:-4px 0 0!important}
+html.rd-p1:not([data-tb-keep]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-msg.cm-tpost .cm-bub>.cm-rx{position:absolute!important;right:var(--nm-s)!important;bottom:var(--nm-s)!important;margin:0!important}

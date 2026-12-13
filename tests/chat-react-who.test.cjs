@@ -27,7 +27,8 @@ test('the chat\'s own chips: a long press or a tap opens the card', () => {
     /* changed 13 Dec 2026 (Emmanuel: hearts only, "you can see the profile pictures of the people that liked"): the chat draws no counted
        chips any more; who left a heart shows as faces next to the heart (community-chat.js heartHTML). The card stays for any chip. */
     assert.doesNotMatch(chat, /'<span class="cm-emo" aria-hidden="true">'\+g\+'<\/span> '\+rows\.length/, 'no counted chips');
-    assert.match(chat, /class="cm-likers" role="img" aria-label="'\+esc\(fill\('likedBy',names\.join\(', '\)\)\)/, 'the faces of who liked, named for VoiceOver');
+    /* changed again 13 Dec 2026 (Emmanuel: "remove profile pictures ... just the names"): who liked is said for VoiceOver, no faces */
+    assert.match(chat, /'<span class="cp-sr">'\+esc\(fill\('likedBy',names\.join\(', '\)\)\)/, 'who liked, named for VoiceOver');
     assert.match(js, /const D = W\.document, SEL = '\.cm-rx \[data-chat="react"\]';/);
     assert.equal(R.HOLD_MS, 450); assert.equal(R.SLOP, 10);
     assert.match(js, /swallow = \{ chip: c, until: Date\.now\(\) \+ 900 \}; open\(c\);/);

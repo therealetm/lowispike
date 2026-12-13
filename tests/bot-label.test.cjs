@@ -13,9 +13,9 @@ const msg=(id,uid,by,extra)=>Object.assign({id,uid,by,t:'Lunch: lentils and gree
 test('a server-flagged bot reads "Name - bot" in the room; a real person with the same kind of name does not',()=>{
  const f=fixture();f.scope('me1');f.win.LowiBotAccounts=botAccounts(['crowd-7']);
  const bot=f.win.LowiCommunity.messageHTML(msg('m1','crowd-7','Lena'),[]);
- assert.match(bot,/<b class="cs-name"[^>]*>Lena<\/b><span class="cs-botd" data-bot="1"> - bot<\/span>/);
+ assert.match(bot,/<button type="button" class="cs-name"[^>]*>Lena<\/button><span class="cs-botd" data-bot="1"> - bot<\/span>/);
  const human=f.win.LowiCommunity.messageHTML(msg('m2','real-1','Lena'),[]);
- assert.match(human,/<b class="cs-name"[^>]*>Lena<\/b>/);assert.doesNotMatch(human,/cs-botd|- bot/,'same name, real account: no mark');
+ assert.match(human,/<button type="button" class="cs-name"[^>]*>Lena<\/button>/);assert.doesNotMatch(human,/cs-botd|- bot/,'same name, real account: no mark');
 });
 test('never inferred from the name: "Botty", "Bot" or "Mia Test 8263" without the server flag stay unmarked',()=>{
  const f=fixture();f.scope('me1');f.win.LowiBotAccounts=botAccounts([]);
@@ -42,7 +42,7 @@ test('no duplicate suffix: a name that already ends in "- bot" is not marked twi
 test('names are escaped: a bot name with markup cannot inject HTML next to the mark',()=>{
  const f=fixture();f.scope('me1');f.win.LowiBotAccounts=botAccounts(['crowd-9']);
  const h=f.win.LowiCommunity.messageHTML(msg('m7','crowd-9','<img src=x onerror=alert(1)>'),[]);
- assert.doesNotMatch(h,/<img src=x/);assert.match(h,/&lt;img src=x onerror=alert\(1\)&gt;<\/b><span class="cs-botd"/);
+ assert.doesNotMatch(h,/<img src=x/);assert.match(h,/&lt;img src=x onerror=alert\(1\)&gt;<\/button><span class="cs-botd"/);
 });
 test('reply quotes and the avatar label carry the mark too',()=>{
  const f=fixture();f.scope('me1');f.win.LowiBotAccounts=botAccounts(['crowd-7']);

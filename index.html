@@ -751,6 +751,7 @@ html.rd-p1.rd-home #tab-home{padding-bottom:calc(env(safe-area-inset-bottom,0px)
 document.getElementById("lwLaunch").offsetWidth</script>
 <link rel="stylesheet" href="store-page.css?v=20261213-033339"><script src="store-page.js?v=20261213-033339"></script><!-- Nov 23 2026: app-store-style first page for new visitors in a browser -->
 <link rel="stylesheet" href="install-replay.css?v=20261213-033339"><script src="install-replay.js?v=20261213-033339"></script><!-- Nov 23 2026: Get on a phone plays Safari's own Add to Home Screen steps as a replay -->
+<script src="account-ask.js?v=20261213-033339"></script><!-- Dec 13 2026: try first; the free account and the Home Screen are asked after the wow -->
 
 <script src="power-saver.js?v=20261213-033339"></script>
 <script id="igFresh">/* install-guide.js: was storage empty before anything ran? (a first start from the iPhone Home Screen = just added) */try{if(window.__lowiFresh==null)window.__lowiFresh=localStorage.length===0}catch(e){}</script>
@@ -11627,7 +11628,7 @@ const standalone = () => window.matchMedia && matchMedia("(display-mode: standal
    and it comes back the next time the app is opened in the browser. Never inside the Home Screen app. */
 const A2HS_X = "lowi.a2hs.x";
 function a2hsHint(){ if (standalone() || location.protocol === "file:") { const w = $("#lcA2hs"); if (w) w.remove(); return; }
-  if (!(window.LowiR2 && LowiR2.isAccount && LowiR2.isAccount())) return;   /* 13 Dec 2026 (Emmanuel: "chill with the Add to Home Screen"): only with an account, so the sign-in goes along */
+  if (!(window.LowiR2 && window.LowiR2.isAccount && window.LowiR2.isAccount())) return;   /* 13 Dec 2026 (Emmanuel: "chill with the Add to Home Screen"): only with an account, so the sign-in goes along */
   let x = ""; try { x = sessionStorage.getItem(A2HS_X) || ""; } catch(e){} if (x) return;
   if (!/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) && !(/Macintosh/.test(navigator.userAgent) && (navigator.maxTouchPoints || 0) > 1)) return; if ($("#lcA2hs")) return;
   const L = (typeof a2Lang === "function" ? a2Lang() : "en"), W = {en:["Add LOWiSPIKE to your Home Screen so it opens full screen like an app.", "How", "Close"], de:["Leg LOWiSPIKE auf deinen Home-Bildschirm, dann öffnet es sich im Vollbild wie eine App.", "So geht's", "Schließen"], es:["Añade LOWiSPIKE a tu pantalla de inicio: se abre a pantalla completa como una app.", "Cómo", "Cerrar"]}[L];
@@ -12928,7 +12929,7 @@ function finishOb(){
   el.innerHTML = '<div class="r2-obpane done"><div class="r2-burst" aria-hidden="true">' + Array.from({length: 14}, (_, i) => '<i style="--i:' + i + '"></i>').join("") + '</div>' +
     /* bug hunt Oct 23 2026: each phrase in its own text node, so German and Spanish get translated (it was one English line) */
     '<div class="r2-donecheck">' + R2.ico.check + '</div><div class="r2-obt"><span>You\'re all set</span>' + (s.user.name ? '<span data-noi18n>, ' + esc(s.user.name) + '</span>' : "") + '</div>' +
-    '<div class="r2-obs">' + (z ? '<span>' + z.g + " " + esc(z.n) + '</span> · ' : "") + '<span>' + (isAccount() ? 'Saved to your account.' : 'Saved on this phone.') + '</span></div></div>';   /* 13 Dec 2026: a guest has no account yet */
+    '<div class="r2-obs">' + (z ? '<span>' + z.g + " " + esc(z.n) + '</span> · ' : "") + (isAccount() ? '<span>Saved to your account.</span>' : '<span>Saved on this phone.</span>') + '</div></div>';   /* 13 Dec 2026: a guest has no account yet */
   try { window.dispatchEvent(new CustomEvent("lowi:setup-done")); } catch(e){}   /* tutorial-auto.js: a NEW account gets the tour once */
   setTimeout(() => { const ov = el.closest(".r2-ov"); R2.close(ov); try { goTab("home"); } catch(e){} try { window.LowiHerbStart && LowiHerbStart.afterSetup(); } catch(e){} }, 1500);   /* hs-hook: starter plan */
 }
@@ -13183,7 +13184,8 @@ R2.authBoot = function(){
   const w = sessionStorage.getItem("r2.welcome");
   if (w) { sessionStorage.removeItem("r2.welcome"); const s = R2.S();
     setTimeout(() => { if (setupPending(s)) R2.onboard(); else R2.toast(w === "back" ? "Welcome back" + (s.user && s.user.name ? ", " + s.user.name : "") : "Signed in"); }, 600); }
-  else if (isAccount() || trying()) { const s = R2.S(); if (setupPending(s) || (trying() && !s.setupDone)) setTimeout(() => R2.onboard(), 900); }   /* 13 Dec 2026: also while trying */
+  else if (isAccount()) { const s = R2.S(); if (setupPending(s)) setTimeout(() => R2.onboard(), 900); }
+  else if (trying()) { const s = R2.S(); if (setupPending(s)) setTimeout(() => R2.onboard(), 900); }   /* 13 Dec 2026: a guest's unfinished setup comes back too */
   /* 25 Nov 2026: a finished account with no birthday must add one; asked a few seconds after start, so a backup that is still being
      restored from the account can bring the birthday back first */
   if (isAccount()) setTimeout(() => { try { const s2 = R2.S(); if (needBday(s2) && !setupPending(s2) && !document.getElementById("r2ob")) R2.askBday(); } catch(e){} }, 5000);

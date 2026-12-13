@@ -11,18 +11,20 @@ file and the onboarding copy in the same commit.**
 
 | # | Screen | Code | Explains | Based on |
 |---|--------|------|----------|----------|
-| 0 | Add to Home Screen guide (phone browsers only, first) | `index.html` `LowiA1` (start mode) | one plain line first: "Free app: eat smarter and become your healthiest self, as a game." (Oct 25, was "lose weight") then how to add it | `index.html` |
-| 1 | What it is + why + proof | `herb-start.js` step 0 | headline "Eat smarter. Become your healthiest self, as a game." (Oct 25, Eman: weight loss is a side effect, not the headline), the five habits (Shop & scan, Fuel, Water, Move, Intermittent fasting; Gap until 9 Dec 2026) power the companion, founder proof "Made by Eman, who lost 45 kg in 7 months." Button "Get started" | `shop-scan.js`, `shop-scan-core.js`, Home bubbles, founder bio in `index.html` |
-| 2 | Your first name | `herb-start.js` step 1 | it learns your name. Button "Continue" | `LowiHerbIdentityCore.cleanName` |
-| 3 | First XP + free account | `herb-start.js` step 2 | first spark (+5 XP), "Create free account" | `firstReward()` |
-| 4 | Account form | `index.html` gate (`R2`) | email + password; the name field is only shown when the start didn't get a name ("Two fields. That's it.") | `index.html` (LOWI_CLOUD) |
+| 0 | Store page (new visitors in any browser, first) | `store-page.js` | App Store look. **Open** (Öffnen / Abrir) goes straight into the app, "Free · no download" (13 Dec 2026: nothing to install first, no account first). A small link "Or put it on your Home Screen" plays the install animation (`install-replay.js`) for whoever wants it first; not shown in an app's browser (TikTok, Instagram), where it cannot work | `store-page.js` |
+| 1 | What it is + why | `herb-start.js` step 0 | headline "Eat smarter. Become your healthiest self, as a game." (Oct 25, Eman: weight loss is a side effect, not the headline), the five habits (Shop & scan, Fuel, Water, Move, Intermittent fasting; Gap until 9 Dec 2026) power the companion. Button "Get started". Skipped after Open on the store page, which already said what the app is (13 Dec 2026) | `shop-scan.js`, `shop-scan-core.js`, Home bubbles |
+| 2 | Your first name | `herb-start.js` step 1 | the companion asks your name; first spark (+5 XP). Button "Continue", under it "Free. No account needed to try." (13 Dec 2026: it goes into setup, not to the account form) | `LowiHerbIdentityCore.cleanName`, `firstReward()` |
+| 3 | (no account form here since 13 Dec 2026) | `index.html` `R2.tryApp` | the phone is marked trying (`lowi.gate` "try"); the sign-in screen stays away. "I already have an account" on screens 1 and 2 still opens Sign in | `index.html` (LOWI_CLOUD) |
+| 4 | (Setup runs as a guest) | `index.html` `R2.onboard` | setup is the same for a guest; its last screen says "Saved on this phone." instead of "Saved to your account." | `index.html` |
 | 5 | Setup 1: birthday | `index.html` `paintOb` step 0 | birthday gives the companion its face and name | `companion-birth.js` |
 | 6 | Setup 2: photo | `paintOb` step 1 | optional avatar | |
 | 7 | Setup 3: goals | `paintOb` step 2 | what you want most | `S.profile.goals` |
 | 8 | Setup 4: grocery shopping | `paintOb` step 3, `shop-plan.js` | the person picks a bubble: Once / Twice / 3 times / More per week, or It varies (Oct 25, Eman). Optional weekdays pick the bubble for them (Tue + Sat = Twice) and a summary line says it back; shop optional; Later skips; what the shopping glow does | `shop-plan-core.js`, `grocery-hunt-core.js` (reads the rhythm) |
 | 9 | Starter plan (optional) | `herb-start.js` `ivOpen` | up to 4 optional questions, first steps on Today | `starter-core.js` |
+| 10 | Free account, asked later | `account-ask.js` | after the first real thing (a meal, water, a move, a scan, a fast) or when they come back on a later day: "Save your progress · A free account keeps {companion} and everything you log safe, on any phone." Create free account / Later / I already have an account. At most once a day, every third day after three Laters; never over setup, the tour or another sheet. Signing up upgrades the guest (same id, everything stays) | `account-ask.js`, `index.html` `doSignup` |
+| 11 | Home Screen, after the account | `account-ask.js` `afterSignup` | in a phone's browser: "Put it on your Home Screen? Then LOWiSPIKE opens like an app, full screen, and you stay signed in." Show me how opens the guide that copies the sign-in over (`daily-ritual.js`, `install-guide.js`). In an app's browser: open it in Safari / the browser first. The Today note "Add LOWiSPIKE to your Home Screen" also waits for an account | `account-ask.js`, `daily-ritual.js` |
 
-Existing users never see this flow again (`S.setupDone`). Their shopping rhythm is set or changed in
+A guest's profile stays private (no Community card, no ranking) until they make the account (13 Dec 2026). Existing users never see this flow again (`S.setupDone`). Their shopping rhythm is set or changed in
 Profile > About you > Grocery shopping (`shop-plan.js` card), never forced.
 
 ## Facts the copy must keep true

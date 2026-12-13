@@ -18,6 +18,7 @@ The suite uses Node's built-in test runner and VM/static checks. There is no ins
 
 | File | Coverage |
 |---|---|
+| `tests/account-ask.test.cjs` | Try first (13 Dec 2026): who gets the sign-in screen (`lowi.gate` "try"), the name step goes into setup, when the account is asked (first real thing, a later day, once a day, every third day after three Laters, never over another screen), the Home Screen only after the account, a guest's profile stays private, signing up upgrades the guest. Walked in Chromium as a new iPhone visitor (German, reduced motion, fake backend): store page, Open, name, birthday, companion, About you, Home, the ask after a logged meal, sign-up from it, the Home Screen offer. |
 | `tests/discovery.test.cjs` | Label completeness, zero values, EU/US fiber basis, tiers, evidence separation, identity, reward caps, price freshness, drafts, Scan integration, and syntax. |
 | `tests/herb-body.test.cjs` | Stage thresholds, multi-stage evolution, no regression/XP loss, private health persistence, body observation validity, native care rewards, and duplicate replay. |
 | `tests/herb-living.test.cjs` | Twelve zodiac profiles, time/mood, six tap reactions plus dizziness, five care effects, wilting/recovery, needs, session-unique voice, cosmetics, reminder quiet hours, and script parsing. |

@@ -83,7 +83,9 @@ Home Move step range (2026-10-23, `move-estimate-core.js`, replay tests in `test
 | `lowispike.lang` | i18n | `en`, `de`, or `es`. |
 | `lowi_sfx` | Audio | `{on, vol}` shared by reward and swipe sound systems. |
 | `lowi.g1`, `lowi.g1.go`, `lowi.g1.bn`, `lowi.g1.auto` | Legacy guide/news | Guide progress, destination, seen release news, and automatic behavior. Do not use it for routine companion speech. |
-| `lowi.gate`, `lowi.a1.skip`, `lowi.a2hs` | Onboarding/install | Account gate, skipped intro, and dismissed install prompt. |
+| `lowi.gate`, `lowi.a1.skip`, `lowi.a2hs` | Onboarding/install | Account gate, skipped intro, and dismissed install prompt. `lowi.gate`: "done" (an account), "try" (13 Dec 2026: trying the app without an account; the sign-in screen stays away), "skip" (the same, from before 10 Oct 2026). |
+| `lowi.acask.v1` | `account-ask.js` (13 Dec 2026) | This phone only: `{ since, day, n }` = the first day it was seen trying the app, the last day the account was asked, how often. |
+| `lowi.store.got` (sessionStorage) | `store-page.js` → `herb-start.js` (13 Dec 2026) | Open was tapped on the store page: the start opens once on the name step. |
 | `lowi.f2.v1` | Meal continuation | Seen/completed post-fast meal continuation state. |
 | `lowi.guides.v1` | Cell guides (`region-pals.js`) | `{v:1, met:{<world id>: firstMeetingMs}, lastBack:<index>, told:{<world id>: [lesson numbers]}, ok:{<world id>: [lesson numbers]}, since:{<world id>: visits}}`: which cell guides you have met on this device (each says hello only the first time), the last welcome-back line (never said twice in a row), which lessons each guide told you, which ones you answered Yes to in its "Remember?" check (never asked again), and later visits since its last question. Device only, not backed up. |
 | `lowi-misty-held-bag` | Weak Misty pulled back in at a world's rings (`misty-hunt.js` `heldSay`) | `{left:[<line index>...], last:<index>}`: the shuffle bag of her held-back lines (every line once before any comes back, never the same twice in a row). Device only, not backed up. |

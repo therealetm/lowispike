@@ -35,8 +35,29 @@ test('Get on an iPhone plays the replay; the card with an arrow is the fallback;
   assert.match(css, /\.ix-top\{position:absolute;left:0;right:0;top:0;height:38vh/, 'the loop sits above where the share menu opens');
   for (const l of ['en', 'de', 'es']) assert.ok(js.includes(l + ": { top: '"), l);
 });
-test('inside Instagram / TikTok the store page always shows, also for someone who used the app there; the old A1 guide is off (23 Nov 2026)', () => {
-  assert.match(js, /if \(\/Instagram\|FBAN[^\n]*\.test\(UA\)\) return true;\n\s+return !uses\(\);/);
+/* changed 13 Dec 2026 (try first): Open goes straight into the app everywhere, so an app's browser no longer forces the page on someone
+   who already uses the app there; it follows the same rule as any browser (new visitors only). The old A1 guide stays off. */
+test('inside Instagram / TikTok the store page shows to new visitors like anywhere else; the old A1 guide is off (23 Nov 2026, changed 13 Dec 2026)', () => {
+  const want = /function want\(\) \{[\s\S]*?\n  \}/.exec(js)[0];
+  assert.doesNotMatch(want, /Instagram|TikTok/, 'no special case for in-app browsers any more');
+  assert.match(want, /return !uses\(\);/);
   assert.match(js, /if \(standalone\(\) \|\| ss\.get\(SEEN\) === '1'\) return false;/);
   assert.match(R('index.html'), /const A1_OFF = true;/);
+});
+/* 13 Dec 2026 (Emmanuel, after a follower could not add the app to the Home Screen: "make getting into the app extremely easy ... chill with
+   the Add to Home Screen"): Open goes straight in on every phone; installing first is a small link that runs the old Get */
+test('Open goes straight into the app on every phone and in every app browser; nothing to install first (13 Dec 2026)', () => {
+  assert.match(js, /function get\(\) \{ goBrowser\(\); \}/);
+  assert.match(js, /else if \(b\.dataset\.lsp === 'install'\) install\(\);/);
+  assert.match(js, /function install\(\) \{\n    if \(inapp\(\)\) \{ instOn\('inapp'\);/, 'the old Get lives on behind the small link');
+  assert.match(js, /const canInstall = \(\) => !inapp\(\) && \(ios\(\) \|\| android\(\)\);/, 'the link only where a Home Screen app is possible');
+  assert.match(js, /\(canInstall\(\) \? '<button type="button" class="lsp-a2" data-lsp="install">'/);
+  assert.match(js, /sessionStorage\.setItem\('lowi\.store\.got', '1'\)/, 'the app start skips its intro after Open');
+  assert.match(css, /\.lsp-a2\{[^}]*min-height:44px/, 'the small link is still thumb-sized');
+});
+test('the button says what happens: Open / Öffnen / Abrir, and nothing to download (13 Dec 2026)', () => {
+  assert.match(js, /get: 'Open', free: 'Free · no download', a2: 'Or put it on your Home Screen'/);
+  assert.match(js, /get: 'Öffnen', free: 'Kostenlos · ohne Download', a2: 'Oder auf den Home-Bildschirm legen'/);
+  assert.match(js, /get: 'Abrir', free: 'Gratis · sin descargar', a2: 'O ponla en tu pantalla de inicio'/);
+  assert.doesNotMatch(js, /get: 'Laden'/, '"Laden" sounded like a download');
 });

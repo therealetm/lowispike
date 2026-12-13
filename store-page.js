@@ -180,6 +180,8 @@
     try { sessionStorage.setItem('lowi.a1.skip', '1'); sessionStorage.setItem('lowi.store.got', '1'); } catch (e) { }   /* herb-start.js opens on the name step */
     close();
     setTimeout(() => { const c = D.querySelector('#r2gate [data-a1="continue"]'); if (c) c.click(); }, 60);
+    /* 13 Dec 2026: the start was drawn behind this page while it was open; draw it again so it opens on the name step */
+    try { if (D.querySelector('#r2gate .r2-start.hs[data-hs-step="0"]') && W.LowiHerbStart && W.LowiHerbStart.paint) W.LowiHerbStart.paint(); } catch (e) { }
   }
   /* 13 Dec 2026 (Emmanuel, after a follower did everything "like in the video" and still could not add the app to the Home Screen:
      "we have to make getting into the app extremely easy ... chill with the Add to Home Screen a little bit ... like the apps you can

@@ -84,7 +84,7 @@ The complete inline-module, screen, persistence, backend, asset, and test invent
 
 "When you update something, you update everything." A redesign of one screen is not done until every screen the user reaches from it, and every screen that leads to it, has the same look and the same rules: the list or page it opens, the cards and sheets on it, the player or game it starts, the done screen, the empty state, the X and Back paths, and Android. Before calling a UI change finished, walk the whole journey in the browser (open, every tap, back out) and screenshot each step; anything left in the old style is unfinished work, not a follow-up. Never stack old content below a new design: replace it, move it into the new design's own controls, or remove it. Nothing may cover the main subject (a figure, the food, the dish): text and chips sit beside it, not on it, and the subject is fully in view (head to feet). Short text; the picture and the voice carry the meaning.
 
-Design and motion guidance lives in `.agents/skills/vendor/` (frontend-design-direction, design-system, motion-foundations, motion-patterns from affaan-m/ECC; bang-motion and vox-explainer for videos; MIT licences alongside). Read `frontend-design-direction` before any new screen.
+Design and motion guidance lives in `.agents/skills/vendor/` (frontend-design-direction, design-system, motion-foundations, motion-patterns from affaan-m/ECC; bang-motion and vox-explainer for videos; MIT licences alongside). Read `frontend-design-direction` before any new screen. `design-taste` (h3nryprod01/design-taste, MIT and Apache-2.0: taste-skill, impeccable and Emil Kowalski merged) holds the anti-slop catalogue and pre-flight checklist; run its Operate pre-flight on app screens.
 
 ## Safe change workflow
 

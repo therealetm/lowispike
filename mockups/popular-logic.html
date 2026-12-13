@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LOWiSPIKE in the popular companion-app logic (mockup)</title>
+<style>
+/* Throwaway mockup. Not loaded by the app. */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ink:#27304a; --mute:#7c86a2; --paper:#fffaf2; --card:#ffffff; --line:#eee5d6;
+  --sea1:#7fe0ee; --sea2:#2fb4d0; --sea3:#1787ad; --sand:#f7dcab; --sand2:#eec68a;
+  --sun:#ffc83d; --sun2:#e3a114; --mint:#43cf8e; --mint2:#2ea870; --coral:#ff7a6b;
+  --round:ui-rounded,"SF Pro Rounded","Nunito","Varela Round",-apple-system,system-ui,sans-serif;
+}
+body{background:#e9eef5;color:var(--ink);font-family:var(--round);padding:28px 0 60px}
+.intro{max-width:1320px;margin:0 auto;padding:0 24px}
+.intro h1{font-size:26px;font-weight:800;letter-spacing:-.01em}
+.intro p{color:#55607a;font-size:15px;margin-top:6px;line-height:1.45;max-width:900px}
+.rules{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin:16px 0 4px}
+.rules div{background:#fff;border-radius:18px;padding:12px 14px;font-size:14px;line-height:1.35;box-shadow:0 3px 0 #dfe4ec}
+.rules b{display:block;font-size:15px;margin-bottom:2px}
+.strip{display:flex;gap:26px;overflow-x:auto;padding:22px 24px 14px;max-width:1800px;margin:0 auto}
+.phone{flex:0 0 390px}
+.cap{font-size:13px;font-weight:700;color:#55607a;text-align:center;margin-top:12px}
+.screen{width:390px;height:844px;border-radius:46px;overflow:hidden;position:relative;box-shadow:0 0 0 10px #1b1f2b,0 30px 60px rgba(30,40,70,.25);background:var(--paper)}
+.status{position:absolute;top:0;left:0;right:0;height:50px;display:flex;justify-content:space-between;align-items:center;padding:0 30px;font-weight:700;font-size:16px;z-index:5}
+svg{display:block}
+
+/* scene (top half = the companion's world) */
+.scene{position:absolute;left:0;right:0;top:0;overflow:hidden}
+.sea{background:linear-gradient(180deg,var(--sea1) 0%,var(--sea2) 62%,var(--sea3) 100%)}
+.rays{position:absolute;inset:0;background:repeating-linear-gradient(100deg,rgba(255,255,255,.0) 0 40px,rgba(255,255,255,.18) 40px 70px,rgba(255,255,255,0) 70px 120px);mask:linear-gradient(#000,transparent 75%);-webkit-mask:linear-gradient(#000,transparent 75%)}
+.floor{position:absolute;left:-20px;right:-20px;bottom:-40px;height:120px;background:var(--sand);border-radius:50% 50% 0 0/60px 60px 0 0;box-shadow:inset 0 10px 0 var(--sand2)}
+.weed{position:absolute;bottom:40px;width:14px;border-radius:10px;background:var(--mint);transform-origin:bottom}
+.bub{position:absolute;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(255,255,255,.15)}
+.misty{position:absolute;left:50%;transform:translateX(-50%);animation:bob 3.2s ease-in-out infinite}
+@keyframes bob{50%{transform:translate(-50%,-10px)}}
+@media (prefers-reduced-motion:reduce){.misty{animation:none}}
+
+/* chunky UI */
+.hud{position:absolute;top:56px;left:16px;right:16px;display:flex;justify-content:space-between;z-index:4}
+.pill{height:44px;padding:0 14px;border-radius:22px;background:rgba(255,255,255,.92);display:flex;align-items:center;gap:6px;font-weight:800;font-size:17px;box-shadow:0 3px 0 rgba(0,0,0,.08)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--paper);border-radius:34px 34px 0 0;padding:20px 18px 0}
+.h{font-size:22px;font-weight:800;letter-spacing:-.01em}
+.sub{color:var(--mute);font-size:15px;font-weight:600;margin-top:2px}
+.prog{height:26px;border-radius:13px;background:#efe6d6;position:relative;overflow:hidden;margin-top:10px}
+.prog i{position:absolute;left:3px;top:3px;bottom:3px;border-radius:10px;background:var(--sun)}
+.prog span{position:absolute;inset:0;display:grid;place-items:center;font-weight:800;font-size:14px;color:#7a5a12}
+.card{background:var(--card);border-radius:26px;box-shadow:0 4px 0 var(--line);display:flex;align-items:center;gap:14px;padding:12px 12px 12px 14px;margin-top:12px}
+.ico{width:52px;height:52px;border-radius:18px;background:#f4efe6;display:grid;place-items:center;font-size:28px;flex:none}
+.card .t{flex:1;font-size:18px;font-weight:800}
+.card .t small{display:block;font-size:13px;color:var(--mute);font-weight:600}
+.pts{font-weight:800;color:var(--sun2);font-size:16px;white-space:nowrap}
+.tick{width:52px;height:46px;border-radius:16px;background:#f3f1ec;box-shadow:0 4px 0 #ddd6c8;display:grid;place-items:center;color:var(--mint2);font-size:24px;font-weight:900}
+.tick.done{background:var(--mint);color:#fff;box-shadow:0 4px 0 var(--mint2)}
+.btn{height:60px;border-radius:30px;background:var(--sun);box-shadow:0 5px 0 var(--sun2);display:flex;align-items:center;justify-content:center;gap:8px;font-weight:800;font-size:19px;color:#4a3405;width:100%}
+.tabs{position:absolute;left:0;right:0;bottom:0;height:96px;background:#fff;border-radius:28px 28px 0 0;box-shadow:0 -2px 0 var(--line);display:grid;grid-template-columns:repeat(5,1fr);align-items:start;padding:10px 6px 0;z-index:6}
+.tab{display:grid;justify-items:center;gap:2px;font-size:12px;font-weight:800;color:var(--mute)}
+.tab i{font-style:normal;font-size:28px;height:38px;display:grid;place-items:center}
+.tab.on{color:var(--sea3)}
+.tab.on i{background:rgba(127,224,238,.25);border-radius:14px;width:58px}
+.tab.mid i{width:72px;height:72px;margin-top:-30px;border-radius:50%;background:var(--sea2);box-shadow:0 5px 0 var(--sea3),0 0 0 6px #fff;font-size:32px}
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>LOWiSPIKE using the logic of the popular apps</h1>
+  <p>What your screenshots (Finch, Brainrot, Plant Nanny, Pikmin Bloom, the 3D forest companion, the food-monster paywall, Monument Valley) have in common. These mockups are original LOWiSPIKE screens built on those rules. They don't copy those apps' art or characters.</p>
+  <div class="rules">
+    <div><b>1. The creature is the hero</b>Top half of the screen is its world. Big, centred, alive.</div>
+    <div><b>2. Bright daylight world</b>Light, saturated, warm. Dark only for night (Sleep), like a level.</div>
+    <div><b>3. One big number</b>33%, 0/15, 240 ml. Everything else is smaller.</div>
+    <div><b>4. Chunky, soft, pressable</b>Thick rounded font, fat white cards, buttons with a "lip" you press.</div>
+    <div><b>5. Tab bar with words</b>Illustrated icons + labels. One big centre action.</div>
+    <div><b>6. Very little text</b>One line per card. The picture says the rest.</div>
+    <div><b>7. One colour job each</b>Yellow = reward/action, green = done, sea = navigation.</div>
+  </div>
+</div>
+
+<div class="strip">
+
+<!-- HOME -->
+<div class="phone"><div class="screen">
+  <div class="status"><span>17:16</span><span>62</span></div>
+  <div class="scene sea" style="height:380px">
+    <div class="rays"></div>
+    <div class="bub" style="left:40px;top:150px;width:18px;height:18px"></div>
+    <div class="bub" style="left:320px;top:200px;width:12px;height:12px"></div>
+    <div class="bub" style="left:300px;top:120px;width:22px;height:22px"></div>
+    <div class="weed" style="left:30px;height:110px;transform:rotate(-6deg)"></div>
+    <div class="weed" style="left:52px;height:70px;transform:rotate(8deg);background:var(--mint2)"></div>
+    <div class="weed" style="right:40px;height:90px;transform:rotate(5deg)"></div>
+    <div class="floor"></div>
+    <div class="misty" style="top:110px">{{MISTY:200}}</div>
+  </div>
+  <div class="hud"><div class="pill">🔥 3</div><div class="pill">☀️ 44 · Lv 8</div></div>
+  <div class="sheet" style="top:350px">
+    <div class="h">Misty · today</div>
+    <div class="prog"><i style="width:40%"></i><span>2 of 5 done</span></div>
+    <div class="card"><div class="ico">💧</div><div class="t">Drink a glass<small>3 of 6</small></div><div class="pts">+5 ☀️</div><div class="tick">✓</div></div>
+    <div class="card"><div class="ico">🥗</div><div class="t">Log a meal</div><div class="pts">+5 ☀️</div><div class="tick done">✓</div></div>
+    <div class="card"><div class="ico">🚶</div><div class="t">10-min walk</div><div class="pts">+5 ☀️</div><div class="tick">✓</div></div>
+  </div>
+  {{TABS:0}}
+</div><div class="cap">Home: Misty's lagoon + today's 5 goals</div></div>
+
+<!-- WATER -->
+<div class="phone"><div class="screen">
+  <div class="status"><span>17:17</span><span>60</span></div>
+  <div class="scene sea" style="height:844px">
+    <div class="rays"></div>
+    <div class="floor" style="height:200px;bottom:-60px"></div>
+    <div class="bub" style="left:60px;top:300px;width:16px;height:16px"></div>
+    <div class="bub" style="left:310px;top:380px;width:24px;height:24px"></div>
+  </div>
+  <div class="hud" style="top:58px"><div class="pill" style="width:100%;height:68px;border-radius:34px;justify-content:flex-start;gap:12px;padding:0 10px">
+    <div style="width:50px;height:50px;border-radius:50%;background:#e3f6fa;display:grid;place-items:center">{{MISTY:44}}</div>
+    <div style="flex:1"><div style="font-size:15px">Water today</div><div class="prog" style="margin-top:4px;height:18px"><i style="width:50%;background:var(--sea2)"></i></div></div>
+    <div style="font-size:15px;color:var(--sea3);padding-right:8px">0.8 l</div>
+  </div></div>
+  <div style="position:absolute;top:190px;left:0;right:0;text-align:center;color:#fff;text-shadow:0 3px 0 rgba(0,60,90,.25)">
+    <div style="font-size:84px;font-weight:900;line-height:1">3<span style="font-size:40px;opacity:.85">/6</span></div>
+    <div style="font-size:20px;font-weight:800;margin-top:4px">glasses</div>
+  </div>
+  <div class="misty" style="top:360px">
+    <div style="position:relative;width:240px;height:240px;border-radius:50%;background:rgba(255,255,255,.25);border:4px solid rgba(255,255,255,.85);overflow:hidden;display:grid;place-items:center">
+      <div style="position:absolute;left:0;right:0;bottom:0;height:50%;background:rgba(80,200,240,.55)"></div>
+      <div style="position:relative">{{MISTY:170}}</div>
+    </div>
+  </div>
+  <div style="position:absolute;bottom:40px;left:0;right:0;display:grid;justify-items:center;gap:10px">
+    <div style="width:110px;height:110px;border-radius:50%;background:linear-gradient(#4fd4f2,#1da4d6);box-shadow:0 7px 0 #137fae,0 0 0 8px rgba(255,255,255,.5);display:grid;place-items:center;font-size:48px">💧</div>
+    <div style="color:#7a5a12;font-weight:800;font-size:16px">Hold to pour a glass</div>
+  </div>
+</div><div class="cap">Water: one big number, one big button</div></div>
+
+<!-- KITCHEN -->
+<div class="phone"><div class="screen" style="background:#fff3e2">
+  <div class="status"><span>17:16</span><span>61</span></div>
+  <div class="scene" style="height:470px;background:linear-gradient(#ffe6c2,#ffd7a1)">
+    <div style="position:absolute;left:0;right:0;top:330px;bottom:0;background:#c98f55;box-shadow:inset 0 8px 0 #b37a43"></div>
+    <!-- fridge -->
+    <div style="position:absolute;left:28px;top:110px;width:200px;height:300px;border-radius:26px;background:#fff;box-shadow:0 6px 0 #e6d6bd;padding:16px 14px">
+      <div style="height:100%;border-radius:16px;background:#eaf7fb;display:grid;grid-template-rows:repeat(3,1fr);padding:6px 8px">
+        <div style="border-bottom:4px solid #cfe9f1;display:flex;justify-content:space-around;align-items:flex-end;font-size:30px">🥚🫑🥑</div>
+        <div style="border-bottom:4px solid #cfe9f1;display:flex;justify-content:space-around;align-items:flex-end;font-size:30px">🥦🧀🥒</div>
+        <div style="display:flex;justify-content:space-around;align-items:flex-end;font-size:30px">🍅🍓🥛</div>
+      </div>
+    </div>
+    <!-- shelf -->
+    <div style="position:absolute;right:24px;top:140px;width:120px;display:grid;gap:44px">
+      <div style="border-bottom:10px solid #a86d38;border-radius:4px;display:flex;justify-content:space-around;font-size:30px">🫙🥜</div>
+      <div style="border-bottom:10px solid #a86d38;border-radius:4px;display:flex;justify-content:space-around;font-size:30px">🧅🥫</div>
+    </div>
+    <div class="misty" style="top:290px;left:300px">{{MISTY:110}}</div>
+  </div>
+  <div class="hud"><div class="pill">🧺 My kitchen</div><div class="pill">€422 /mo</div></div>
+  <div class="sheet" style="top:440px;background:#fffaf2">
+    <div style="text-align:center"><div class="sub">In your kitchen now</div><div style="font-size:48px;font-weight:900;line-height:1.1">€34.58</div></div>
+    <div style="margin-top:14px"><div class="btn">🍳 Cook something</div></div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px">
+      <div class="card" style="flex-direction:column;gap:4px;margin:0;padding:12px 6px"><div class="ico">🛒</div><b>Shop</b></div>
+      <div class="card" style="flex-direction:column;gap:4px;margin:0;padding:12px 6px"><div class="ico">🧾</div><b>Receipt</b></div>
+      <div class="card" style="flex-direction:column;gap:4px;margin:0;padding:12px 6px"><div class="ico">🏆</div><b>Challenge</b></div>
+    </div>
+  </div>
+  {{TABS:1}}
+</div><div class="cap">Kitchen: a real cosy kitchen, Misty visiting</div></div>
+
+<!-- SLEEP (night = a world, not a theme) -->
+<div class="phone"><div class="screen" style="background:linear-gradient(#2a3a8f 0%,#5a4aa8 55%,#c47aa6 100%)">
+  <div class="status" style="color:#fff"><span>22:40</span><span>58</span></div>
+  <div style="position:absolute;left:250px;top:110px;width:70px;height:70px;border-radius:50%;background:#fff3cf;box-shadow:0 0 40px #fff3cf"></div>
+  <div style="position:absolute;inset:0;background:radial-gradient(2px 2px at 40px 120px,#fff,transparent),radial-gradient(2px 2px at 120px 200px,#fff,transparent),radial-gradient(2px 2px at 330px 260px,#fff,transparent),radial-gradient(1.5px 1.5px at 200px 90px,#fff,transparent),radial-gradient(1.5px 1.5px at 80px 330px,#fff,transparent)"></div>
+  <div style="position:absolute;left:-30px;right:-30px;top:470px;height:420px;background:#3b2f7a;border-radius:50% 50% 0 0/80px 80px 0 0"></div>
+  <div class="misty" style="top:320px;filter:saturate(.8) brightness(.95)">{{MISTY:200}}</div>
+  <div style="position:absolute;top:250px;left:0;right:0;text-align:center;color:#fff;font-size:24px;font-weight:800">Zzz…</div>
+  <div style="position:absolute;left:18px;right:18px;bottom:130px">
+    <div class="btn" style="background:#fff3cf;box-shadow:0 5px 0 #d9c58f">🌙 Start sleep mode</div>
+    <div style="text-align:center;color:#e8e2ff;font-weight:700;font-size:14px;margin-top:12px">Phone charging next to you</div>
+  </div>
+  {{TABS:3}}
+</div><div class="cap">Sleep: night is a world (Monument-Valley-style sky)</div></div>
+
+</div>
+
+<script>
+function misty(size){
+  return `<svg width="${size}" height="${size}" viewBox="0 0 120 120">
+  <g stroke="#3a3f66" stroke-width="3" stroke-linecap="round" fill="none">
+    <path d="M38 72 Q28 92 20 104" stroke="#b9a3ff" stroke-width="5"/>
+    <path d="M48 78 Q44 98 40 112" stroke="#8fd6ff" stroke-width="5"/>
+    <path d="M60 80 Q60 100 60 116" stroke="#b9a3ff" stroke-width="5"/>
+    <path d="M72 78 Q76 98 80 112" stroke="#8fd6ff" stroke-width="5"/>
+    <path d="M82 72 Q92 92 100 104" stroke="#b9a3ff" stroke-width="5"/>
+  </g>
+  <circle cx="60" cy="50" r="36" fill="#dff4ff" stroke="#3a3f66" stroke-width="3.5"/>
+  <circle cx="60" cy="50" r="36" fill="url(#none)"/>
+  <ellipse cx="46" cy="34" rx="10" ry="6" fill="#fff" opacity=".9"/>
+  <circle cx="78" cy="34" r="8" fill="#a45cf0" stroke="#3a3f66" stroke-width="2.5"/>
+  <ellipse cx="60" cy="10" rx="17" ry="4" fill="none" stroke="#ffcf4a" stroke-width="3"/>
+  <circle cx="49" cy="54" r="4.2" fill="#2b2f4a"/><circle cx="71" cy="54" r="4.2" fill="#2b2f4a"/>
+  <circle cx="50.5" cy="52.5" r="1.4" fill="#fff"/><circle cx="72.5" cy="52.5" r="1.4" fill="#fff"/>
+  <ellipse cx="42" cy="62" rx="5" ry="3" fill="#ffb3c1" opacity=".8"/><ellipse cx="78" cy="62" rx="5" ry="3" fill="#ffb3c1" opacity=".8"/>
+  <path d="M54 63 Q60 69 66 63" stroke="#2b2f4a" stroke-width="3" fill="none" stroke-linecap="round"/>
+</svg>`;
+}
+function tabs(on){
+  const t=[['🫧','Home'],['🍳','Fuel'],['📷','Scan'],['🌙','Sleep'],['👥','Circle']];
+  return `<div class="tabs" ${on===3?'style="background:#2c2566;box-shadow:none"':''}>${t.map(([i,l],k)=>
+    `<div class="tab ${k===2?'mid':''} ${k===on?'on':''}" ${on===3&&k!==on?'style="color:#a9a2d8"':''}><i>${i}</i>${l}</div>`).join('')}</div>`;
+}
+document.body.innerHTML=document.body.innerHTML
+  .replace(/{{MISTY:(\d+)}}/g,(_,s)=>misty(+s))
+  .replace(/{{TABS:(\d)}}/g,(_,n)=>tabs(+n));
+</script>
+</body>
+</html>

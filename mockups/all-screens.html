@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LOWiSPIKE: all your screens, updated as one family of apps (mockup)</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* Throwaway mockup. Not loaded by the app. Every existing screen, same content, one family skeleton.
+   The repo is public: other people's names and photos are stand-ins; the Studio bio email is left out. */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--font:ui-rounded,"SF Pro Rounded",Nunito,-apple-system,"Segoe UI",sans-serif}
+body{background:#04050b;color:#fff;font-family:var(--font);padding:28px 0 60px}
+.intro{max-width:1400px;margin:0 auto;padding:0 24px}
+.intro h1{font-size:26px;font-weight:900}
+.intro p{color:#9aa6c2;font-size:15.5px;margin-top:6px;line-height:1.45;max-width:1100px;font-weight:600}
+.group{max-width:100%;padding:26px 24px 0}
+.group h2{font-size:19px;font-weight:900;margin-bottom:4px}
+.group p{color:#8a96b4;font-size:14px;font-weight:700}
+.strip{display:flex;gap:26px;overflow-x:auto;padding:16px 0 8px;align-items:flex-start}
+.phone{flex:0 0 390px}
+.cap{font-size:13px;color:#8a96b4;text-align:center;margin-top:12px;font-weight:800}
+.screen{width:390px;min-height:844px;border-radius:46px;overflow:hidden;position:relative;box-shadow:0 0 0 10px #141826,0 30px 60px rgba(0,0,0,.6);background:var(--bg);padding-bottom:110px}
+.status{position:absolute;top:0;left:0;right:0;height:54px;display:flex;justify-content:space-between;align-items:center;padding:0 30px;font-weight:800;font-size:16px;z-index:9}
+svg{display:block}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ===== family skeleton ===== */
+.hero{position:relative;height:var(--hh,400px);overflow:hidden}
+.hero .world{position:absolute;inset:0}
+.hero:after{content:"";position:absolute;left:0;right:0;bottom:0;height:110px;background:linear-gradient(180deg,transparent,var(--bg));pointer-events:none}
+.hero .m{position:absolute;left:50%;transform:translateX(-50%);z-index:2}
+.top{position:absolute;top:56px;left:16px;right:16px;height:56px;display:flex;align-items:center;justify-content:space-between;z-index:5}
+.home,.rb{width:52px;height:52px;border-radius:50%;position:relative;overflow:hidden;flex:none}
+.home{border:1.5px solid rgba(255,255,255,.55);background:radial-gradient(circle at 50% 60%,var(--hue),color-mix(in srgb,var(--hue) 30%,#000) 70%);box-shadow:0 4px 14px rgba(0,0,0,.35),inset 0 -6px 12px rgba(0,0,0,.3)}
+.home:before{content:"";position:absolute;left:9px;top:6px;width:20px;height:10px;border-radius:50%;background:rgba(255,255,255,.65);transform:rotate(-25deg)}
+.home i{position:absolute;inset:14px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff,rgba(255,255,255,.2) 60%,transparent 70%)}
+.rb{display:grid;place-items:center;background:rgba(0,0,0,.22);border:1.5px solid rgba(255,255,255,.25);font-weight:900;font-size:17px;gap:2px}
+.rb.w{width:auto;padding:0 14px;border-radius:26px;display:flex}
+.word{font-size:29px;font-weight:900;letter-spacing:-.02em;text-shadow:0 2px 0 rgba(0,0,0,.25);text-align:center;white-space:nowrap}
+.word small{display:block;font-size:11px;font-weight:800;letter-spacing:.14em;opacity:.75;text-shadow:none;margin-top:-2px}
+.num{position:absolute;left:0;right:0;text-align:center;z-index:3}
+.num b{font-size:76px;font-weight:900;letter-spacing:-.04em;line-height:1;text-shadow:0 4px 0 rgba(0,0,0,.3)}
+.num span{font-size:26px;font-weight:900;opacity:.85}
+.num div{font-size:15px;font-weight:800;opacity:.85;margin-top:2px}
+.body{padding:0 16px;position:relative;z-index:4}
+.plain{padding-top:124px}
+.bar{height:16px;border-radius:999px;background:rgba(255,255,255,.2);overflow:hidden;border:2px solid rgba(255,255,255,.25)}
+.bar i{display:block;height:100%;border-radius:999px;background:#fff}
+.tiles{display:flex;gap:10px;margin-top:12px}
+.tile{flex:1;border-radius:24px;padding:12px 6px 10px;text-align:center;background:rgba(0,0,0,.2);border:1.5px solid rgba(255,255,255,.14)}
+.tile .e{font-size:26px;line-height:1}
+.tile b{display:block;font-size:20px;font-weight:900;margin-top:6px}
+.tile small{font-size:12.5px;font-weight:700;opacity:.75;display:block}
+.h2{font-size:20px;font-weight:900;margin:18px 4px 8px}
+.box{border-radius:24px;background:rgba(0,0,0,.2);border:1.5px solid rgba(255,255,255,.14);padding:14px}
+.list{border-radius:24px;background:rgba(0,0,0,.2);border:1.5px solid rgba(255,255,255,.14);padding:2px 14px}
+.it{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1.5px solid rgba(255,255,255,.08)}
+.it:last-child{border:0}
+.it .e{width:40px;height:40px;border-radius:14px;display:grid;place-items:center;font-size:21px;background:rgba(255,255,255,.14);flex:none}
+.it .t{flex:1;min-width:0}.it b{display:block;font-size:16px;font-weight:800}.it small{font-size:13px;font-weight:700;opacity:.72}
+.it .v{font-weight:900;font-size:16px;white-space:nowrap}
+.ck{width:40px;height:36px;border-radius:12px;background:#fff;color:var(--deep);display:grid;place-items:center;font-weight:900;box-shadow:0 3px 0 rgba(0,0,0,.25);flex:none}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{flex:1;min-height:44px;padding:0 12px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:6px;font-weight:800;font-size:15px;background:rgba(0,0,0,.2);border:1.5px solid rgba(255,255,255,.16);white-space:nowrap}
+.chip small{opacity:.7;font-weight:700}
+.chip.on{background:#fff;color:var(--deep);border-color:#fff}
+.seg{display:flex;padding:4px;border-radius:999px;background:rgba(0,0,0,.25);border:1.5px solid rgba(255,255,255,.14)}
+.seg span{flex:1;height:38px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:5px;font-weight:800;font-size:14.5px;opacity:.75;white-space:nowrap;padding:0 6px}
+.seg span.on{background:#fff;color:var(--deep);opacity:1}
+.big{height:58px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:900;font-size:18px;color:var(--deep);
+  background:radial-gradient(circle at 30% 0%,#fff,color-mix(in srgb,var(--hue) 80%,#fff) 70%);box-shadow:0 5px 0 color-mix(in srgb,var(--hue) 45%,#000),0 10px 24px color-mix(in srgb,var(--hue) 40%,transparent)}
+.big.ghost{background:rgba(0,0,0,.2);color:#fff;box-shadow:none;border:1.5px solid rgba(255,255,255,.2)}
+.sub{font-size:14px;font-weight:700;opacity:.78;line-height:1.4}
+.tog{width:54px;height:32px;border-radius:999px;position:relative;flex:none;background:rgba(255,255,255,.22)}
+.tog:after{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff}
+.tog.on{background:#fff}.tog.on:after{left:25px;background:var(--deep)}
+.av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:900;flex:none;border:2px solid rgba(255,255,255,.5)}
+/* tab bar: 4 tabs + one big action (same in every app) */
+.tabs{position:absolute;left:0;right:0;bottom:0;height:98px;z-index:6;display:flex;align-items:flex-start;justify-content:space-around;padding:12px 4px 0;
+  background:color-mix(in srgb,var(--bg) 65%,#000);border-top:1.5px solid rgba(255,255,255,.1)}
+.tab{width:70px;display:grid;justify-items:center;gap:3px;font-size:12px;font-weight:800;opacity:.6;text-align:center;line-height:1.1}
+.tab.on{opacity:1}
+.tab .ti{width:44px;height:32px;border-radius:12px;display:grid;place-items:center}
+.tab.on .ti{background:rgba(255,255,255,.18)}
+.fab{width:76px;height:76px;margin-top:-34px;border-radius:50%;display:grid;place-items:center;position:relative;flex:none;
+  background:radial-gradient(circle at 35% 28%,#fff,var(--hue) 45%,color-mix(in srgb,var(--hue) 55%,#000));border:3px solid rgba(255,255,255,.7);
+  box-shadow:0 8px 24px color-mix(in srgb,var(--hue) 55%,transparent),inset 0 -6px 12px rgba(0,0,0,.25);color:var(--deep)}
+.fab svg.i{width:32px;height:32px;stroke-width:2.6}
+.fab:before{content:"";position:absolute;left:14px;top:9px;width:22px;height:11px;border-radius:50%;background:rgba(255,255,255,.7);transform:rotate(-25deg)}
+.fab em{position:absolute;bottom:-18px;font-style:normal;font-size:12px;font-weight:900;color:#fff;white-space:nowrap}
+
+.bob{animation:bob 3.4s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-8px)}}
+.flow{animation:flow 7s linear infinite}@keyframes flow{to{transform:translateX(60px) rotate(30deg)}}
+.beat{animation:beat 1.2s ease-in-out infinite;transform-origin:center}@keyframes beat{0%,100%{transform:scale(1);opacity:.5}15%{transform:scale(1.06);opacity:.9}}
+.rise{animation:rise 5s linear infinite}@keyframes rise{from{transform:translateY(40px);opacity:0}30%{opacity:1}to{transform:translateY(-120px);opacity:0}}
+.pulse{animation:pulse 2.4s ease-in-out infinite}@keyframes pulse{50%{opacity:.4}}
+@media (prefers-reduced-motion:reduce){.bob,.flow,.beat,.rise,.pulse{animation:none}}
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>All 16 of your screens, updated: same content, one family of apps</h1>
+  <p>Every screen you sent, in order, with everything that is on it today. Nothing removed. What changed: each one now has the same top bar (place bubble · app name · one button right), the same tiles, lists, chips and tabs, the same rounded font, and its own tab bar with the big action in the middle. Your existing top tabs (Chat · For You · Circle · Feed, Market · Receipt · Cook · Challenge, Profile · Swipe file · Agent file · Knowledge) moved down into those tab bars. Phones are shown at full length so you see every part of each page.</p>
+</div>
+<div id="all"></div>
+<script>
+const I = d => `<svg class="i" viewBox="0 0 24 24">${d}</svg>`;
+const ic = {
+  chev: I('<path d="M15 5l-7 7 7 7"/>'),
+  glass: I('<path d="M6 3h12l-1.5 18h-9z M7 9h10"/>'),
+  undo: I('<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>'),
+  cart: I('<path d="M3 4h2l2.5 11h11L21 7H6.5"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>'),
+  receipt: I('<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/>'),
+  pan: I('<circle cx="10" cy="10" r="7"/><circle cx="10" cy="10" r="2.5"/><path d="M15 15l6 6"/>'),
+  trophy: I('<path d="M8 4h8v6a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8"/>'),
+  play: '<svg width="18" height="18" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>'
+};
+let uid=0;
+function misty(size, mood='happy', tilt=0){
+  const id = 'm' + (uid++);
+  const eyes = mood === 'sleep'
+    ? '<path d="M46 60 q5 4 10 0M64 60 q5 4 10 0" stroke="#1a1f3a" stroke-width="2.6" fill="none" stroke-linecap="round"/>'
+    : '<circle cx="51" cy="59" r="3.6" fill="#1a1f3a"/><circle cx="69" cy="59" r="3.6" fill="#1a1f3a"/><circle cx="52.2" cy="57.8" r="1.2" fill="#fff"/><circle cx="70.2" cy="57.8" r="1.2" fill="#fff"/>';
+  const mouth = mood === 'sleep' ? '<ellipse cx="60" cy="68" rx="2.4" ry="1.6" fill="#1a1f3a"/>' : '<path d="M55 66 Q60 70 65 66" stroke="#1a1f3a" stroke-width="2.4" fill="none" stroke-linecap="round"/>';
+  return `<svg width="${size}" height="${size*1.25}" viewBox="0 0 120 150" style="transform:rotate(${tilt}deg);overflow:visible">
+  <defs>
+    <radialGradient id="${id}b" cx="40%" cy="30%" r="75%"><stop offset="0" stop-color="#ffffff" stop-opacity=".75"/><stop offset=".45" stop-color="#9ff0ff" stop-opacity=".35"/><stop offset="1" stop-color="#b48cff" stop-opacity=".55"/></radialGradient>
+    <linearGradient id="${id}t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9ff0ff" stop-opacity=".9"/><stop offset="1" stop-color="#ff8fd8" stop-opacity="0"/></linearGradient>
+    <filter id="${id}g"><feGaussianBlur stdDeviation="6"/></filter>
+  </defs>
+  <ellipse cx="60" cy="58" rx="46" ry="40" fill="#7fe6ff" opacity=".35" filter="url(#${id}g)"/>
+  <g stroke="url(#${id}t)" stroke-width="4" fill="none" stroke-linecap="round">
+    <path d="M30 80 C22 100 34 118 24 142"/><path d="M42 86 C38 106 50 120 42 148"/><path d="M54 88 C52 110 62 124 56 150"/>
+    <path d="M66 88 C70 110 60 124 66 150"/><path d="M78 86 C84 106 72 120 80 148"/><path d="M90 80 C98 100 86 118 96 142"/>
+  </g>
+  <g stroke="#ffd6f3" stroke-opacity=".6" stroke-width="1.6" fill="none"><path d="M48 88 C46 104 54 112 50 126"/><path d="M72 88 C74 104 66 112 70 126"/></g>
+  <path d="M14 70 C14 30 36 14 60 14 C84 14 106 30 106 70 C106 84 92 88 82 84 C74 90 66 86 60 88 C54 86 46 90 38 84 C28 88 14 84 14 70Z" fill="url(#${id}b)" stroke="#e9fbff" stroke-opacity=".8" stroke-width="2"/>
+  <circle cx="80" cy="38" r="11" fill="#a35cf2" opacity=".9"/><circle cx="80" cy="38" r="5" fill="#d9b8ff"/>
+  <ellipse cx="36" cy="44" rx="7" ry="3.4" fill="#ffb27a" opacity=".85" transform="rotate(-25 36 44)"/>
+  <ellipse cx="40" cy="74" rx="5" ry="2.6" fill="#ffb27a" opacity=".7" transform="rotate(20 40 74)"/>
+  <circle cx="90" cy="64" r="2.4" fill="#7dffb8"/><circle cx="30" cy="60" r="2" fill="#7dffb8"/><circle cx="62" cy="30" r="1.8" fill="#fff"/>
+  <ellipse cx="42" cy="30" rx="11" ry="5.5" fill="#fff" opacity=".7" transform="rotate(-20 42 30)"/>
+  <ellipse cx="60" cy="6" rx="18" ry="3.6" fill="none" stroke="#ffe39a" stroke-width="2.4" opacity=".9"/>
+  ${eyes}${mouth}
+  <ellipse cx="45" cy="65" rx="4.5" ry="2.6" fill="#ff9fc4" opacity=".7"/><ellipse cx="75" cy="65" rx="4.5" ry="2.6" fill="#ff9fc4" opacity=".7"/>
+</svg>`;
+}
+
+function rbc(x,y,s,rot,blur=0,op=1){return `<div class="flow" style="position:absolute;left:${x}px;top:${y}px;width:${s}px;height:${s*.62}px;filter:blur(${blur}px);opacity:${op};transform:rotate(${rot}deg)"><div style="width:100%;height:100%;border-radius:50%;background:radial-gradient(ellipse at 50% 45%,#7a1028 0 22%,#d83a5a 40%,#ff7a8c 62%,#a81a38 82%);box-shadow:inset 0 -4px 8px rgba(60,0,20,.5)"></div></div>`}
+const tag=(organ,tissue,h)=>`<div class="tag" style="--hue:${h}"><i></i><div><small>${organ}</small><br><b>${tissue}</b></div></div>`;
+const back=`<div class="back">${ic.chev}</div>`;
+
+/* ---------- places (painted stand-ins for the 3D scene) ---------- */
+function heartW(){
+  let beams='';for(let k=0;k<9;k++){const x=-20+k*52,w=26+(k%3)*10,h=260+(k%4)*50;
+    beams+=`<path d="M${x} -20 C${x+30} ${h*.4} ${x-20} ${h*.7} ${x+10} ${h}" stroke="#f14770" stroke-opacity="${.12+(k%3)*.06}" stroke-width="${w}" fill="none" stroke-linecap="round"/>`;}
+  return `<div class="world" style="background:radial-gradient(70% 40% at 50% 25%,#5a1430,#240a18 55%,#1a0612)">
+    <svg width="390" height="844" style="position:absolute;inset:0">${beams}<circle class="beat" cx="195" cy="215" r="120" fill="none" stroke="#f14770" stroke-opacity=".5" stroke-width="2"/></svg>
+    ${rbc(20,150,58,-15,2,.75)}${rbc(296,140,50,25,3,.6)}${rbc(300,240,60,-30,0,.9)}${rbc(30,250,44,30,1,.8)}
+    </div>`;
+}
+function gutW(){
+  let villi='';for(let k=0;k<13;k++){const x=-10+k*32+(k%2)*8,h=90+((k*37)%60),w=24+(k%3)*6,top=210-h;
+    villi+=`<path d="M${x} 260 L${x} ${top+w/2} a${w/2} ${w/2} 0 0 1 ${w} 0 L${x+w} 260Z" fill="url(#vg)" opacity="${.5+(k%3)*.15}"/><circle cx="${x+w/2}" cy="${top+w/2}" r="${w/2.6}" fill="#2ef8b6" opacity=".55" class="pulse" style="animation-delay:${k*.2}s"/>`;}
+  return `<div class="world" style="background:radial-gradient(80% 30% at 50% 10%,#0e3b2e,#07201a 55%,#041611)">
+    <svg width="390" height="844" style="position:absolute;inset:0"><defs><linearGradient id="vg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5affd0"/><stop offset="1" stop-color="#05332a"/></linearGradient></defs>${villi}</svg>
+    </div>`;
+}
+function muscleW(){
+  let fib='';for(let k=0;k<6;k++){const y=70+k*44;fib+=`<rect x="-40" y="${y}" width="470" height="36" rx="18" fill="url(#mf)" opacity="${.25+(k%3)*.12}" transform="rotate(-8 195 ${y})"/>`;}
+  let mito='';[[50,150],[300,130],[320,260],[70,270]].forEach(([x,y],k)=>{mito+=`<g class="pulse" style="animation-delay:${k*.4}s" transform="translate(${x} ${y}) rotate(${-8+k*12})"><ellipse rx="24" ry="11" fill="#2a4a0a" stroke="#9feb25" stroke-width="2"/><path d="M-16 0 q4 -8 8 0 t8 0 t8 0 t8 0" stroke="#d6ff7a" stroke-width="1.6" fill="none"/></g>`;});
+  return `<div class="world" style="background:radial-gradient(80% 35% at 50% 20%,#22380c,#101c08 55%,#0b1405)">
+    <svg width="390" height="844" style="position:absolute;inset:0"><defs><linearGradient id="mf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b8ff4a"/><stop offset="1" stop-color="#3d6612"/></linearGradient></defs>${fib}${mito}</svg>
+    </div>`;
+}
+/* LIVER #e78631: "Rows of busy cells that store sugar for later." Real liver lobules are hexagons: the gap clock echoes them. */
+function liverW(){
+  let hex='';const hp=(cx,cy,r)=>[0,1,2,3,4,5].map(i=>{const a=Math.PI/3*i+Math.PI/6;return `${cx+r*Math.cos(a)},${cy+r*Math.sin(a)}`}).join(' ');
+  for(let r=0;r<5;r++)for(let c=0;c<6;c++){const cx=c*78+(r%2)*39-10,cy=60+r*66;
+    hex+=`<polygon points="${hp(cx,cy,44)}" fill="#3a1c08" fill-opacity=".55" stroke="#e78631" stroke-opacity=".45" stroke-width="2"/>`;
+    for(let s=0;s<6;s++){const a=Math.PI/3*s;hex+=`<line x1="${cx}" y1="${cy}" x2="${cx+36*Math.cos(a)}" y2="${cy+36*Math.sin(a)}" stroke="#e78631" stroke-opacity=".18" stroke-width="5"/>`;}
+    hex+=`<circle cx="${cx}" cy="${cy}" r="6" fill="#ffb066" class="pulse" style="animation-delay:${(r+c)*.3}s"/>`;}
+  let gr='';for(let k=0;k<26;k++)gr+=`<circle cx="${(k*67)%390}" cy="${40+(k*41)%260}" r="${1.5+k%3}" fill="#ffd9a8" opacity=".6"/>`;
+  return `<div class="world" style="background:radial-gradient(80% 35% at 50% 20%,#4a2208,#22120a 55%,#180c05)">
+    <svg width="390" height="844" style="position:absolute;inset:0">${hex}${gr}</svg>
+    </div>`;
+}
+/* PANCREAS #f8ea40: "A little island of cells. This is where insulin is made." */
+function pancW(){
+  let cells='';for(let k=0;k<46;k++){const a=k*2.39996,rr=10+Math.sqrt(k)*17,x=195+rr*Math.cos(a),y=205+rr*Math.sin(a)*.8;
+    cells+=`<circle cx="${x}" cy="${y}" r="${13-(k%4)}" fill="${k%5?'#5a5012':'#8a7a10'}" stroke="#f8ea40" stroke-opacity=".5" stroke-width="1.5"/><circle cx="${x-3}" cy="${y-3}" r="3" fill="#fff6a8" opacity=".5"/>`;}
+  let ac='';for(let k=0;k<14;k++){const x=(k*71)%390,y=40+(k*53)%250;ac+=`<circle cx="${x}" cy="${y}" r="20" fill="#2a250a" stroke="#f8ea40" stroke-opacity=".2"/>`;}
+  let sp='';for(let k=0;k<12;k++)sp+=`<div class="rise" style="position:absolute;left:${110+k*16}px;top:${200+(k*29)%80}px;width:5px;height:5px;border-radius:50%;background:#fff6a8;box-shadow:0 0 8px #f8ea40;animation-delay:${k*.4}s"></div>`;
+  return `<div class="world" style="background:radial-gradient(70% 35% at 50% 24%,#3a3410,#1c1a0c 55%,#14120a)">
+    <svg width="390" height="844" style="position:absolute;inset:0">${ac}<circle cx="195" cy="205" r="130" fill="#f8ea40" opacity=".07"/>${cells}</svg>${sp}
+    </div>`;
+}
+/* BRAIN #1cf7f9: "A forest of neurons. Sparks run along every branch." */
+function brainW(){
+  let n='';const br=(x,y,a,l,d)=>{if(d>4)return;const x2=x+l*Math.cos(a),y2=y+l*Math.sin(a);
+    n+=`<line x1="${x}" y1="${y}" x2="${x2}" y2="${y2}" stroke="#1cf7f9" stroke-opacity="${.5-d*.08}" stroke-width="${3.4-d*.6}" stroke-linecap="round"/>`;
+    br(x2,y2,a-.5,l*.72,d+1);br(x2,y2,a+.45,l*.7,d+1);};
+  [[70,170],[320,120],[230,260],[30,300]].forEach(([x,y],k)=>{for(let j=0;j<5;j++)br(x,y,j*1.26+k,44,0);n+=`<circle cx="${x}" cy="${y}" r="11" fill="#0d4a52" stroke="#1cf7f9" stroke-width="2"/><circle class="pulse" cx="${x}" cy="${y}" r="20" fill="#1cf7f9" opacity=".18"/>`;});
+  let sp='';for(let k=0;k<16;k++)sp+=`<div class="pulse" style="position:absolute;left:${(k*61)%380}px;top:${60+(k*37)%250}px;width:4px;height:4px;border-radius:50%;background:#bfffff;box-shadow:0 0 10px #1cf7f9;animation-delay:${k*.3}s"></div>`;
+  return `<div class="world" style="background:radial-gradient(70% 35% at 50% 24%,#0d2c40,#07182a 55%,#050f1a)">
+    <svg width="390" height="844" style="position:absolute;inset:0">${n}</svg>${sp}
+    </div>`;
+}
+/* SPIRIT WORLD: galaxy of everyone's bubbles joined by light threads */
+function spiritW(){
+  const pts=[[40,130],[110,90],[200,120],[290,80],[350,150],[80,220],[170,200],[260,230],[330,250],[30,300],[140,290],[220,320],[310,330]];
+  const cols=['#2ef8b6','#9feb25','#a8e0ff','#f8ea40','#f14770','#b48cff','#1cf7f9','#e78631'];
+  let th='';pts.forEach((p,i)=>{const q=pts[(i*5+3)%pts.length];th+=`<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="#c9b8ff" stroke-opacity=".22" stroke-width="1.2"/>`;});
+  let b='';pts.forEach((p,i)=>{b+=`<circle cx="${p[0]}" cy="${p[1]}" r="${7+i%3*3}" fill="${cols[i%8]}" opacity=".85"/><circle cx="${p[0]-2}" cy="${p[1]-2}" r="2.5" fill="#fff" opacity=".8"/><circle cx="${p[0]}" cy="${p[1]}" r="${16+i%3*3}" fill="${cols[i%8]}" opacity=".12"/>`;});
+  let st='';for(let k=0;k<70;k++)st+=`<circle cx="${(k*53)%390}" cy="${(k*97)%360}" r="${k%7?0.8:1.6}" fill="#fff" opacity="${.3+k%4*.15}"/>`;
+  return `<div class="world" style="background:radial-gradient(80% 40% at 50% 20%,#261a52,#0f0b26 55%,#07061a)"><svg width="390" height="844" style="position:absolute;inset:0">${st}${th}${b}</svg></div>`;
+}
+
+
+Object.assign(ic,{
+  home:I('<path d="M4 11l8-7 8 7v9H4z"/>'), chart:I('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
+  gear:I('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>'),
+  plus:I('<path d="M12 5v14M5 12h14"/>'), moon:I('<path d="M20 14A8 8 0 1 1 10 4a6.5 6.5 0 0 0 10 10z"/>'),
+  scan:I('<path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3"/><path d="M8 9v6M11 9v6M14 9v6M17 9v6"/>'),
+  fork:I('<path d="M7 3v8a2 2 0 0 0 4 0V3M9 11v10M17 3c-2 2-2 6 0 8v10"/>'), users:I('<circle cx="9" cy="8" r="3.5"/><path d="M2 20c.8-3.5 3.5-5 7-5s6.2 1.5 7 5"/><circle cx="17" cy="7" r="2.5"/><path d="M18 13c2 .5 3.5 2 4 4"/>'),
+  clock:I('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'), user:I('<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>'),
+  list:I('<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>'),
+  chat:I('<path d="M4 5h16v11H9l-5 4z"/>'), star:I('<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>'),
+  ball:I('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/>'), tree:I('<path d="M12 21v-8M12 13l-5-5M12 13l5-5M12 9V3"/>'),
+  feed:I('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 10h16"/>'), cam:I('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'),
+  img:I('<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>'),
+  code:I('<rect x="3" y="6" width="18" height="12" rx="3"/><path d="M7 10v4M10 10v4M13 10v4M16 10v4"/>'),
+  pen:I('<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>'), spark:I('<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>'),
+  doc:I('<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>'), book:I('<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/>'),
+  mic:I('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'), up:I('<path d="M12 19V5M6 11l6-6 6 6"/>'),
+  run:I('<circle cx="14" cy="4" r="2"/><path d="M6 21l4-6 3 2 2-5 4 2M8 11l3-3 4 1"/>'), drop:I('<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/>'),
+  film:I('<rect x="3" y="5" width="18" height="15" rx="2"/><path d="M3 9h18M8 5l-2 4M13 5l-2 4M18 5l-2 4"/><path d="M10 12.5v4.5l4-2.2z"/>'),
+  play:'<svg class="i" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor" stroke="none"/></svg>'
+});
+
+/* skeleton */
+function screen(o){
+  const hero = o.world ? `<div class="hero" style="--hh:${o.hh||400}px">${o.world}${o.mist===false?'':`<div class="m bob" style="top:${o.my||140}px">${misty(o.ms||104,o.mood||'happy')}</div>`}${o.n?`<div class="num" style="top:${o.ny||(o.hh||400)-112}px"><b>${o.n}</b><span>${o.u||''}</span><div>${o.nl||''}</div></div>`:''}${o.heroExtra||''}</div>` : '';
+  const right = o.right==null ? '' : o.right;
+  return `<div class="screen" style="--bg:${o.bg};--hue:${o.hue};--deep:${o.deep};${o.world?'':`background:${o.page||o.bg}`}">
+    <div class="status"><span>${o.t||'17:17'}</span><span>60</span></div>
+    ${o.world?'':''}
+    ${hero}
+    <div class="top"><div class="home"><i></i></div><div class="word">${o.name}<small>LOWiSPIKE</small></div>${right||'<div style="width:52px"></div>'}</div>
+    <div class="body ${o.world?'':'plain'}">${o.body}</div>
+    ${o.tabs?`<div class="tabs">${o.tabs.map((t,i)=>t.fab?`<div class="fab">${t[0]}<em>${t[1]}</em></div>`:`<div class="tab ${t.on?'on':''}"><div class="ti">${t[0]}</div>${t[1]}</div>`).join('')}</div>`:''}
+  </div>`;
+}
+const T=(i,l,on)=>Object.assign([i,l],{on}); const F=(i,l)=>Object.assign([i,l],{fab:1});
+const tiles=a=>`<div class="tiles">${a.map(([e,b,s])=>`<div class="tile"><div class="e">${e}</div><b>${b}</b><small>${s}</small></div>`).join('')}</div>`;
+const list=a=>`<div class="list">${a.map(([e,b,s,v])=>`<div class="it"><div class="e">${e}</div><div class="t"><b>${b}</b>${s?`<small>${s}</small>`:''}</div>${v||''}</div>`).join('')}</div>`;
+const rb=(x,w)=>`<div class="rb ${w?'w':''}">${x}</div>`;
+
+/* ---------- COLOURS per family member ---------- */
+const C={
+ water:{bg:'#8f1d3f',hue:'#ff7da0',deep:'#6b0f2c'}, gap:{bg:'#8a4310',hue:'#ffa654',deep:'#5c2a06'}, scan:{bg:'#6e6208',hue:'#ffe94a',deep:'#3d3504'},
+ sleep:{bg:'#0b4d5e',hue:'#5ff8fa',deep:'#053039'}, move:{bg:'#3f6a0b',hue:'#c4ff6a',deep:'#243e05'}, kitchen:{bg:'#0b5c46',hue:'#5affd0',deep:'#04382a'},
+ spirit:{bg:'#3b2a86',hue:'#c9a8ff',deep:'#24165e'}, studio:{bg:'#5a1f78',hue:'#f0a8ff',deep:'#3a0f52'}
+};
+const spiritTabs=on=>[T(ic.chat,'Chat',on=='chat'),T(ic.star,'For You',on=='foryou'),F(ic.plus,'Post'),T(ic.users,'Circle',on=='circle'),T(ic.feed,'Feed',on=='feed')];
+const kitchenTabs=[T(ic.home,'Kitchen',1),T(ic.fork,'Market'),F(ic.fork,'Cook'),T(ic.doc,'Receipt'),T(ic.star,'Challenge')];
+const studioTabs=on=>[T(ic.user,'Profile',on=='p'),T(ic.film,'Swipe file',on=='s'),F(ic.plus,'Add'),T(ic.doc,'Agent file',on=='a'),T(ic.book,'Knowledge',on=='k')];
+
+/* 1 HOME (Companion): the bubble ring, each bubble now wears its app's colour */
+function homeS(){
+  const B=[['chat',ic.chat,'',C.spirit.hue,195,252],['water',ic.drop,'3/6',C.water.hue,292,300],['run',ic.run,'',C.move.hue,334,400],['cam',ic.cam,'',C.scan.hue,292,500],
+           ['film',ic.film,'',C.studio.hue,195,548],['moon',ic.moon,'',C.sleep.hue,98,500],['clock',ic.clock,'17:48',C.gap.hue,56,400],['cart','🛒','',C.kitchen.hue,98,300]];
+  const bub=([k,i,t,h,x,y])=>`<div style="position:absolute;left:${x-48}px;top:${y-48}px;width:96px;height:96px;border-radius:50%;display:grid;place-items:center;text-align:center;
+     background:radial-gradient(circle at 50% 70%,color-mix(in srgb,${h} 70%,transparent),color-mix(in srgb,${h} 25%,#0b0d22) 75%);border:2px solid color-mix(in srgb,${h} 60%,#fff);
+     box-shadow:0 0 24px color-mix(in srgb,${h} 45%,transparent),inset 0 -8px 14px rgba(0,0,0,.3)">
+     <div style="position:absolute;left:18px;top:12px;width:26px;height:12px;border-radius:50%;background:rgba(255,255,255,.55);transform:rotate(-25deg)"></div>
+     <div style="color:#fff">${i.startsWith('<')?i.replace('class="i"','class="i" style="width:30px;height:30px"'):`<span style="font-size:28px">${i}</span>`}${t?`<div style="font-weight:900;font-size:20px;margin-top:2px">${t}</div>`:''}</div></div>`;
+  return `<div class="screen" style="--bg:#07061a;--hue:#c9a8ff;--deep:#24165e;padding-bottom:0;height:844px">
+    <div class="status"><span>17:15</span><span>64</span></div>${spiritW()}
+    <div style="position:absolute;left:195px;top:400px;transform:translate(-50%,-50%);width:180px;height:180px;border-radius:50%;display:grid;place-items:center;
+      background:radial-gradient(circle at 50% 55%,rgba(201,168,255,.35),rgba(20,16,50,.7) 72%);border:2px solid rgba(255,255,255,.45);box-shadow:0 0 40px rgba(201,168,255,.4)">
+      <div class="bob" style="margin-top:-10px">${misty(92)}</div><div style="position:absolute;bottom:18px;font-weight:900;font-size:14px">♓ Misty · 56%</div></div>
+    ${B.map(bub).join('')}
+    <div style="position:absolute;left:0;right:0;top:640px;text-align:center"><div style="display:inline-block;width:130px;height:130px;border-radius:50%;background:radial-gradient(circle,#7af7c0,#2ccf8f 55%,rgba(46,248,182,.15) 72%);box-shadow:0 0 50px #2ef8b6"></div>
+      <div style="font-weight:900;margin-top:8px;opacity:.85">Fly out to the spirit world</div></div>
+  </div>`;
+}
+
+/* 2-8 SPIRIT WORLD family (BeHealthy · My Store · FHP) */
+function chatS(){ return screen({...C.spirit,name:'BeHealthy',t:'17:16',right:rb(ic.user),
+  body:`<div class="box" style="padding:0;overflow:hidden">
+     <div style="height:330px;position:relative;background:radial-gradient(circle at 50% 55%,#f5f0e6,#cfc8bc);display:grid;place-items:center">
+       <div style="font-size:120px;line-height:1">🥝</div><div style="position:absolute;left:62px;top:180px;font-size:64px">🍈</div><div style="position:absolute;right:60px;top:90px;font-size:64px">🍈</div>
+       <div style="position:absolute;top:22px;left:0;right:0;text-align:center;font-size:26px;font-weight:900;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.6)">Nachtisch in der Badewanne 😋</div></div>
+     <div style="padding:12px 14px"><div style="display:flex;align-items:center;gap:8px"><b style="font-size:19px">Mia*</b><span class="chip" style="flex:none;min-height:30px;font-size:13px">🟢 Insulin-friendly</span></div>
+       <div class="sub" style="margin-top:4px">♊ Gemini · ENTP · 🎂 16 June</div>
+       <div class="chips" style="margin-top:10px"><span class="chip" style="flex:none;min-height:34px">🔥 1</span><span class="chip" style="flex:none;min-height:34px">☺︎ +</span></div></div></div>
+   <div style="display:flex;justify-content:flex-end;margin-top:12px"><div style="max-width:300px;border-radius:22px 22px 6px 22px;padding:10px 14px;background:#fff;color:${C.spirit.deep}">
+     <div style="border-left:3px solid ${C.spirit.bg};padding-left:8px;font-size:13px;font-weight:800;opacity:.8">Mia* · 🍽️ Kiwi und Maracuja · Nachtisch in…</div>
+     <div style="font-weight:800;margin-top:6px">Now that's living life to the fullest 👏🏿😆</div><div style="text-align:right;font-size:12px;font-weight:800;opacity:.6">07:51 AM</div></div></div>
+   <div style="display:flex;gap:8px;margin-top:14px;align-items:center"><div class="rb">${ic.cam}</div><div class="chip" style="justify-content:flex-start;opacity:.85">Message</div><div class="rb">${ic.mic}</div><div class="rb" style="background:#fff;color:${C.spirit.deep}">${ic.up}</div></div>`,
+  tabs:spiritTabs('chat')});}
+function forYouS(){ return screen({...C.spirit,name:'For You',t:'17:16',right:rb(ic.user),
+  body:`<div style="display:flex;align-items:center;gap:10px;margin:4px 2px 10px"><div class="av" style="background:#7b5cd6">E</div><b style="font-size:17px">eman</b><span class="sub">· 3 days</span></div>
+   <div class="box" style="padding:0;overflow:hidden"><div style="height:470px;background:linear-gradient(160deg,#f6d36a,#d89a2a 60%,#6b4a1e);display:grid;place-items:center;position:relative">
+     <div style="font-size:130px">🥪</div><div style="position:absolute;width:74px;height:74px;border-radius:50%;background:rgba(0,0,0,.45);display:grid;place-items:center">${ic.play}</div>
+     <div style="position:absolute;bottom:22px;left:0;right:0;text-align:center;font-weight:900;font-size:30px;text-shadow:0 2px 8px rgba(0,0,0,.6)">GRILLED CHEESE<div style="font-size:16px">KETO + LOW CARB</div></div></div>
+     <div style="padding:12px 14px;display:flex;align-items:flex-start;gap:10px"><span style="color:${C.spirit.hue}">${ic.spark}</span><div class="t" style="flex:1;font-weight:700">Brot ohne Mehl und daraus das beste Grilled Cheese 🧀</div><b>···</b></div></div>`,
+  tabs:spiritTabs('foryou')});}
+function circleHead(on){return `<div class="seg"><span class="${on=='b'?'on':''}">✦ Billiards</span><span class="${on=='r'?'on':''}">🏅 Ranking</span><span class="${on=='f'?'on':''}">🌱 Family tree</span></div>`;}
+function billiardsS(){
+  const names=['Tinaz','You','Ben','Joseph','Mira','Bo','Mini','Bao','Vic','Sani','May','Fru','Bern','Inge','Chris','Eleo','Q','Emmy','Nat','Lies','Jas','Ant'];
+  const cols=['#a8b8ff','#ffb27a','#7dffb8','#ff8fc4','#c9a8ff','#5ff8fa','#c4ff6a'];
+  let balls='';names.forEach((n,i)=>{const P=[[30,30],[110,60],[200,40],[270,90],[40,130],[150,140],[240,170],[60,230],[290,220],[120,300],[200,260],[30,320],[260,300],[90,380],[180,360],[280,380],[20,410],[140,420],[230,420],[60,170],[175,200],[300,150]][i],x=P[0],y=P[1];balls+=`<div style="position:absolute;left:${x}px;top:${y}px;text-align:center;width:56px"><div style="width:42px;height:42px;margin:0 auto;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,${cols[i%7]} 45%,color-mix(in srgb,${cols[i%7]} 60%,#000));box-shadow:0 3px 6px rgba(0,0,0,.4)"></div><div style="font-size:11px;font-weight:800">${n}</div></div>`;});
+  return screen({...C.spirit,name:'My Store',t:'17:16',right:rb(ic.user),
+  body:`${circleHead('b')}
+   <div style="margin-top:12px;height:500px;border-radius:28px;position:relative;background:radial-gradient(circle at 50% 50%,#3d5bd8,#1e2f86);border:10px solid #2a1d5a;box-shadow:inset 0 0 30px rgba(0,0,0,.5)">
+     ${[[0,0],[50,0],[100,0],[0,100],[50,100],[100,100]].map(([x,y])=>`<div style="position:absolute;left:calc(${x}% - ${x/100*28}px);top:calc(${y}% - ${y/100*28}px);width:28px;height:28px;border-radius:50%;background:#0a0a18"></div>`).join('')}
+     <div style="position:absolute;left:130px;top:205px;width:100px;height:100px;border-radius:50%;border:2px solid #ffd36b"></div>${balls}</div>
+   <div style="display:flex;gap:10px;margin-top:12px;align-items:stretch"><div class="box" style="width:96px;display:grid;place-items:center"><div class="ck" style="width:56px;height:56px;border-radius:50%">◎</div></div>
+     <div class="list" style="flex:1">${[['Middle','Ant* · 76 h 30 min · +80 XP'],['You today','0/8 h · +0 XP'],['Players','23 in the room']].map(([a,b])=>`<div class="it" style="padding:7px 0"><div class="t"><small style="text-transform:uppercase;letter-spacing:.08em">${a}</small><b style="font-size:15px">${b}</b></div></div>`).join('')}</div></div>`,
+  tabs:spiritTabs('circle')});}
+function rankingS(){
+  const pod=(n,lv,w,p,r,h,c)=>`<div style="flex:1;text-align:center"><div style="width:${r==1?84:64}px;height:${r==1?84:64}px;margin:0 auto;border-radius:50%;border:3px solid ${c};display:grid;place-items:center;background:rgba(0,0,0,.25)">${misty(r==1?50:38)}</div>
+    <b style="display:block;margin-top:4px">${n}</b><span class="sub" style="font-size:12px">Lv ${lv} · ${w}</span><div style="font-weight:900;font-size:19px">${p} ☀︎</div>
+    <div style="height:${h}px;margin-top:6px;border-radius:16px 16px 0 0;background:rgba(0,0,0,.25);border:1.5px solid rgba(255,255,255,.15);border-bottom:0;padding-top:6px;font-weight:900">${r}</div></div>`;
+  return screen({...C.spirit,name:'My Store',t:'17:16',right:rb(ic.user),
+  body:`${circleHead('r')}
+   <div class="chips" style="margin-top:12px"><span class="chip on">Week</span><span class="chip">Month</span><span class="chip">All time</span><span class="rb" style="width:44px;height:44px">${ic.users}</span></div>
+   <div class="chips" style="margin-top:8px"><span class="chip" style="font-size:13px">☀︎ sunbeams</span><span class="chip" style="font-size:13px">⏳ 2 days left</span><span class="chip" style="font-size:13px">ⓘ How it works</span></div>
+   <div class="list" style="margin-top:12px;border-color:${C.spirit.hue}"><div class="it"><b style="font-size:22px;width:36px">#1</b><div class="e" style="background:none">${misty(30)}</div><div class="t"><b>Misty</b><small>Lv 8 · eman</small></div><div class="v">44 ☀︎ ›</div></div></div>
+   <div style="display:flex;align-items:flex-end;margin-top:14px;gap:6px">${pod('Kreb Krotos',7,'A.*',21,2,40,'#c8d2e8')}${pod('Misty',8,'eman',44,1,62,'#ffd36b')}${pod('Myophrie',4,'E.*',14,3,26,'#d99a6c')}</div>
+   <div class="list">${[[4,'Tilly',3,'M.*',10],[5,'Librlix',5,'C.*',7],[6,'Pico',1,'I.*',1],[7,'Fern',1,'—',1]].map(([r,n,l,w,p])=>`<div class="it"><b style="width:22px;opacity:.7">${r}</b><div class="e" style="background:none">${misty(28)}</div><div class="t"><b>${n}</b><small>Lv ${l} · ${w}</small></div><div class="v">${p} ☀︎</div></div>`).join('')}</div>`,
+  tabs:spiritTabs('circle')});}
+function treeS(){
+  let br='';const g=(x,y,a,l,d)=>{if(d>6)return;const x2=x+l*Math.cos(a),y2=y+l*Math.sin(a);br+=`<line x1="${x}" y1="${y}" x2="${x2}" y2="${y2}" stroke="#f2c14e" stroke-width="${7-d}" stroke-linecap="round"/>`;g(x2,y2,a-.42,l*.74,d+1);g(x2,y2,a+.38,l*.74,d+1);};
+  g(170,330,-Math.PI/2,80,0);let roots='';for(let k=0;k<7;k++)roots+=`<path d="M170 330 Q${110+k*20} 380 ${40+k*50} 420" stroke="#f2c14e" stroke-width="2.5" fill="none"/>`;
+  const node=(x,y,l,r)=>`<div style="position:absolute;left:${x-28}px;top:${y-28}px;text-align:center;width:56px"><div class="av" style="width:52px;height:52px;margin:0 auto;background:#4b5bd6;border-color:#f2c14e">${l}</div><div style="font-size:11px;font-weight:900">${r}</div></div>`;
+  return screen({...C.spirit,name:'My Store',t:'17:16',right:rb(ic.user),
+  body:`${circleHead('f')}
+   <div class="seg" style="margin-top:8px"><span class="on">Family tree ⇄</span><span>My last words</span><span>For me</span></div>
+   <div class="box" style="margin-top:12px;height:440px;position:relative;overflow:hidden;padding:0;background:radial-gradient(circle at 50% 35%,#3f4fc4,#1c1a5c)">
+     <svg width="358" height="440" style="position:absolute;left:0;top:0"><circle cx="170" cy="170" r="150" fill="none" stroke="#f2c14e" stroke-opacity=".4"/>${br}${roots}</svg>
+     ${node(80,90,'E','Sister')}${node(170,70,'M','Sister')}${node(262,90,'C','Sister · 2007')}${node(215,170,'B','Dad')}${node(170,330,'You','You')}</div>
+   <div class="big" style="margin-top:14px">${ic.plus} Add a person</div>`,
+  tabs:spiritTabs('circle')});}
+function feedS(){
+  const dots=Array.from({length:26},(_,i)=>`<span style="width:16px;height:16px;border-radius:50%;${i<8?'background:#f2c14e':'border:2px solid #f2c14e'}"></span>`).join('');
+  return screen({...C.spirit,name:'FHP',t:'17:16',right:rb(ic.gear),
+  body:`<div style="text-align:center"><div class="av" style="width:150px;height:150px;margin:0 auto;font-size:54px;background:linear-gradient(135deg,#7b5cd6,#3b2a86)">E</div>
+     <div style="font-size:26px;font-weight:900;margin-top:8px">eman</div><div class="sub">♓ Pisces · INTJ · 100 kg</div><div class="sub">INTJ · Architect</div></div>
+   <div class="chips" style="margin-top:14px"><span class="chip">Edit profile</span><span class="chip">Share profile</span></div>
+   <div class="box" style="margin-top:14px"><div style="display:flex;align-items:center;gap:10px"><span class="chip on" style="flex:none;min-height:32px">Lv 8</span><b style="font-size:20px;flex:1">Titan</b><b style="opacity:.75">8,521 XP</b></div>
+     <div class="bar" style="margin:12px 0 8px"><i style="width:34%"></i></div><div style="display:flex;justify-content:space-between" class="sub"><span>1,979 XP to Level 9</span><span>🔥 0-day streak</span></div>
+     <div style="display:flex;flex-wrap:wrap;gap:6px;margin:12px 0">${dots}</div>
+     <div style="display:flex;justify-content:space-between;font-weight:900;color:${C.spirit.hue}"><span>Next: Level 9 · Monarch</span><span>›</span></div>
+     <div style="font-weight:800;margin-top:10px">See Ranking ›</div></div>
+   <div class="h2">Your progress</div>
+   <div class="box" style="display:flex;justify-content:space-between;align-items:center"><div><small class="sub" style="letter-spacing:.08em">START</small><b style="display:block;font-size:18px">1 Jan 2026 · 155.0 kg</b></div><div><small class="sub" style="letter-spacing:.08em">GOAL</small><b style="display:block;font-size:18px">87.0 kg</b></div><u style="font-weight:800">Edit</u></div>`,
+  tabs:spiritTabs('feed')});}
+function settingsS(){
+  const row=(e,b,s,v)=>[e,b,s,v||'<b style="opacity:.6">›</b>'];
+  return screen({...C.spirit,name:'Settings',t:'17:16',right:rb('✕'),
+  body:`<div class="list"><div class="it"><div class="av" style="background:#7b5cd6">E</div><div class="t"><b style="font-size:19px">eman</b><small>8,521 XP · Name, photo, weight, health, account</small></div><b style="opacity:.6">›</b></div></div>
+   <div class="h2" style="font-size:13px;letter-spacing:.1em;opacity:.8">YOU</div>${list([row('♡','Support LOWiSPIKE','Pay what you want · no credits or features')])}
+   <div class="h2" style="font-size:13px;letter-spacing:.1em;opacity:.8">CIRCLE</div>${list([row('🛡️','Privacy & quiet hours'),row('👥','People'),row('🔗','Invite friends')])}
+   <div class="h2" style="font-size:13px;letter-spacing:.1em;opacity:.8">APP</div>${list([row('⛅','Look, time of day & weather','Day'),row('👁️','Calm mode','Less motion, saves battery','<b style="opacity:.7">Off</b>'),row('☀︎','Aura','On · Ember','<div class="tog on"></div>'),
+     row('🌐','Language','','<div class="chips" style="flex-wrap:nowrap"><span class="chip on" style="min-height:34px;padding:0 10px">EN</span><span class="chip" style="min-height:34px;padding:0 10px">DE</span><span class="chip" style="min-height:34px;padding:0 10px">ES</span></div>'),row('🔔','Notifications')])}`,
+  tabs:spiritTabs('feed')});}
+
+/* 9 KITCHEN HUB (Gut) */
+function kitchenS(){
+  const fr=['🥚','🥩','🫑','🥑','🥦','🍯','🌿','🥒','🥬','🥦','🍄','🥛','🍅','🍓','🥒','🧈'];const pa=['🍶','🥛','🌰','🥜','🧅','🥫','🧃','🐟'];
+  const shelves=(it,c,bg,line)=>`<div style="display:grid;grid-template-columns:repeat(${c},1fr);row-gap:8px">${it.map(e=>`<div style="text-align:center;font-size:27px;padding:6px 0 8px;border-bottom:3px solid ${line};position:relative">${e}<i style="position:absolute;left:4px;bottom:8px;width:10px;height:10px;border-radius:50%;background:#43e08d;border:2px solid #fff"></i></div>`).join('')}</div>`;
+  return screen({...C.kitchen,name:'Kitchen Hub',t:'17:16',right:rb('📝'),world:gutW(),hh:330,my:110,ms:80,n:'€34',u:'.58',nl:'in your kitchen now · €422.89 /mo',
+  body:`<div style="display:flex;gap:10px">
+     <div style="flex:2;border-radius:24px;padding:10px;background:#fbf6ea;border:6px solid #1d2a26">${shelves(fr,4,'#fbf6ea','#e8e1cf')}<div style="text-align:center;color:#6b6455;font-weight:900;letter-spacing:.1em;font-size:12px;margin-top:8px">FRIDGE · €22.99</div></div>
+     <div style="flex:1;border-radius:24px;padding:10px;background:linear-gradient(90deg,#5a3a1e,#7a4f2a);border:6px solid #3d2612">${shelves(pa,2,'','#3d2612')}<div style="text-align:center;color:#f2d3a8;font-weight:900;letter-spacing:.1em;font-size:12px;margin-top:8px">PANTRY · €11.59</div></div></div>
+   <div class="sub" style="text-align:center;margin:12px 0">↑ Drag your shopping into the fridge or the pantry</div>
+   <div style="display:flex;gap:8px">${['🫙','🥛','',''].map((e,i)=>`<div class="box" style="flex:1;height:58px;padding:0;display:grid;place-items:center;font-size:24px;${i==3?'font-size:13px;font-weight:900;letter-spacing:.1em':''}">${i==3?'🗑️ BIN':e}</div>`).join('')}</div>`,
+  tabs:kitchenTabs});}
+
+/* 10 WATER (Heart) */
+function waterS(){ return screen({...C.water,name:'Water',right:rb('🔥 4',1),world:heartW(),n:'3',u:'/6',nl:'of 6 glasses today · ≈ 0.8 l · 3 to go',
+  body:`<div class="bar"><i style="width:50%"></i></div>
+   <div class="h2">Log a drink</div>${tiles([['💧','10 sips','about ½ glass'],['🥛','A glass','250 ml'],['🍶','A bottle','0.75 l']])}
+   <div style="margin-top:10px">${list([['🍶','Bottle size','Tap to change','<b>0.75 l ›</b>'],['↩︎','Undo last','Takes back your last entry']])}</div>
+   <div class="h2">Last 7 days</div><div class="box"><div style="display:flex;align-items:flex-end;height:96px;gap:6px">${[3,1,0,0,0,2,3].map((v,i)=>`<div style="flex:1;text-align:center;font-size:12px;font-weight:800;opacity:${i==6?1:.75}"><div>${v}</div><div style="margin:2px auto 4px;width:30px;height:${4+v*20}px;border-radius:9px;background:${i==6?'#fff':'rgba(255,255,255,.32)'}"></div>${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][i]}</div>`).join('')}</div></div>
+   ${tiles([['📊','1¼','a day on average'],['🎯','0/7','days at 6 glasses']])}
+   <div class="sub" style="text-align:center;margin-top:12px">Rough is fine: a glass is about 250 ml, 10 sips about half a glass.</div>`,
+  tabs:[T(ic.home,'Today',1),T(ic.chart,'7 days'),F(ic.plus,'A glass'),T('🍶','Bottle'),T('↩︎','Undo')]});}
+
+/* 11 MEAL GAP (Liver) */
+function gapS(){
+  const cx=150,cy=150,R=132,P=i=>{const a=-Math.PI/2+i*Math.PI/3;return [cx+R*Math.cos(a),cy+R*Math.sin(a)]};
+  let p='';for(let i=0;i<=5;i++){const [x,y]=P(i);p+=(i?'L':'M')+x+' '+y;}
+  const hex=`<svg width="300" height="300" style="position:absolute;left:45px;top:126px;z-index:3"><path d="${p}Z" fill="none" stroke="rgba(0,0,0,.3)" stroke-width="9" stroke-linejoin="round"/><path d="${p}" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round"/>
+    ${['0h','3h','8h','12h','14h','16h'].map((t,i)=>{const [x,y]=P(i);return `<circle cx="${x}" cy="${y}" r="20" fill="${C.gap.deep}" stroke="#fff" stroke-width="3"/><text x="${x}" y="${y+5}" text-anchor="middle" font-size="13" font-weight="900" fill="#fff" font-family="Nunito,sans-serif">${t}</text>`}).join('')}</svg>`;
+  return screen({...C.gap,name:'Meal gap',right:rb('🔥 2',1),world:liverW(),hh:470,mist:false,
+  heroExtra:`${hex}<div style="position:absolute;left:0;right:0;top:200px;text-align:center;z-index:4"><div class="bob" style="display:inline-block">${misty(44)}</div><div style="font-size:34px;font-weight:900;letter-spacing:-.03em;text-shadow:0 3px 0 rgba(0,0,0,.3)">17 h 50 min</div><div style="font-weight:800;opacity:.85">since your last meal</div></div>`,
+  body:`${list([['🍽️','11:27 PM yesterday','LAST MEAL','<span class="chip" style="flex:none;min-height:38px">Fix time</span>']])}
+   <div class="sub" style="margin:10px 4px;color:#ffe0bf">So far +57 XP. You get them when you tap "First meal".</div>
+   <div class="h2">When was your first meal?</div>
+   <div class="chips"><span class="chip on">Just now</span><span class="chip">15 min ago</span><span class="chip">30 min ago</span></div>
+   <div class="chips" style="margin-top:8px"><span class="chip">1 h ago</span><span class="chip">2 h ago</span></div>
+   <div style="margin-top:10px">${list([['🕐','Other time','','<b style="font-size:22px">17:17 ✎</b>']])}</div>
+   <div class="big ghost" style="margin-top:12px;letter-spacing:.06em">YOU GET +77 XP</div>`,
+  tabs:[T(ic.clock,'Now',1),T(ic.chart,'History'),F(ic.fork,'First meal'),T(ic.book,'Phases'),T('✎','Fix time')]});}
+
+/* 12 WORKOUT LAB (Muscles) */
+function moveS(){ return screen({...C.move,name:'Workout Lab',right:rb('🔥 3',1),world:muscleW(),n:'0',u:'/24 min',nl:'today',
+  body:`<div class="bar"><i style="width:4%"></i></div>
+   <div style="display:flex;justify-content:space-between;margin-top:12px">${['S','M','T','W','T','F','S'].map((d,i)=>`<div style="width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:900;${[0,3,4].includes(i)?`background:#fff;color:${C.move.deep}`:'background:rgba(0,0,0,.22)'};${i==6?'border:3px solid #fff':''}">${d}</div>`).join('')}</div>
+   <div class="h2">👣 Steps today</div><div class="sub" style="margin:-4px 4px 8px">Check your step counter, then tap one.</div>
+   ${tiles([['🌗','Casual','under 5k'],['🌓','Steady','5k–10k'],['🌕','Epic','10k+']])}
+   <div class="big" style="margin-top:14px">☀︎ Start my day · Daily · 24 min</div>
+   <div class="h2" style="text-align:center">Or one part</div>
+   <div class="chips">${[['Bed',5],['Mobility',3],['Chair',3]].map(([t,m])=>`<span class="chip">${t} <small>${m} min</small></span>`).join('')}</div>
+   <div class="chips" style="margin-top:8px">${[['Wall',5],['Walk',9]].map(([t,m])=>`<span class="chip">${t} <small>${m} min</small></span>`).join('')}</div>
+   <div class="h2" style="text-align:center">Tap a machine to start</div>
+   <div class="box" style="width:170px;height:200px;margin:0 auto;display:grid;place-items:center;font-size:96px">🧍</div>`,
+  tabs:[T(ic.home,'Today',1),T(ic.user,'My body'),F(ic.play,'Start'),T(ic.spark,'Coach'),T(ic.chart,'Steps')]});}
+
+/* 13 SLEEP (Brain) */
+function sleepS(){ return screen({...C.sleep,name:'Sleep',right:rb('🔥 0',1),world:brainW(),mood:'sleep',hh:360,
+  body:`<div style="text-align:center;margin-top:-30px"><div class="sub" style="font-size:16px">Keep LOWiSPIKE open all night,<br>phone charging next to you.</div></div>
+   <div class="big" style="margin-top:16px">${ic.moon} Start sleep mode</div>
+   <div style="margin-top:12px">${list([['🎙️','Record sounds (tonight)','Short clips of loud moments. They stay on this phone only.','<div class="tog"></div>']])}</div>
+   <div class="h2">Last nights</div>
+   <div class="box" style="text-align:center;padding:26px 16px"><div style="font-size:40px">🌙</div><b style="font-size:19px;display:block;margin-top:6px">No nights yet.</b><div class="sub" style="margin-top:6px">Start sleep mode tonight. Your night shows up here in the morning.</div></div>`,
+  tabs:[T(ic.moon,'Tonight',1),T(ic.chart,'Nights'),F(ic.moon,'Sleep'),T('🎙️','Sounds'),T(ic.book,'Review')]});}
+
+/* 14 SPIKE CAM (Pancreas) */
+function scanS(){
+  const t=(i,n)=>`<div class="tile" style="padding:16px 4px"><div style="width:54px;height:54px;margin:0 auto;border-radius:50%;display:grid;place-items:center;background:#fff;color:${C.scan.deep}">${i}</div><b style="font-size:16px">${n}</b></div>`;
+  return screen({...C.scan,name:'Spike Cam',right:rb('🔥 6',1),world:pancW(),hh:400,
+  body:`<div style="text-align:center;margin-top:-50px;position:relative;z-index:5"><div style="font-size:28px;font-weight:900;line-height:1.1">What do you want to check?</div><div class="sub" style="font-size:16px;margin-top:4px">Spike or not, in seconds</div></div>
+   <div class="big" style="margin-top:16px">${ic.scan} Live scan</div>
+   <div class="tiles">${t(ic.cam,'Food photo')}${t(ic.img,'Gallery')}</div>
+   <div class="tiles">${t(ic.code,'Barcode')}${t(ic.pen,'Food name')}${t(ic.spark,'Deep analyze')}</div>`,
+  tabs:[T(ic.cam,'Photo',1),T(ic.img,'Gallery'),F(ic.scan,'Live scan'),T(ic.code,'Barcode'),T(ic.spark,'Deep')]});}
+
+/* 15-16 CREATOR STUDIO (spirit world) */
+function studioProfileS(){
+  const hl=[['✎','Drafts'],['🎬','Clip'],['🎙️','Spoken'],['⭐','Inspo'],['🍳','Food']];
+  return screen({...C.studio,name:'Creator Studio',right:rb(ic.list),
+  body:`<div style="display:flex;align-items:center;justify-content:center;gap:8px;font-weight:900;font-size:20px">authority sponsor acc ▾ <span class="chip" style="flex:none;min-height:28px;padding:0 10px">7</span></div>
+   <div style="display:flex;align-items:center;gap:14px;margin-top:14px"><div class="av" style="width:96px;height:96px;font-size:36px;background:linear-gradient(135deg,#c06be0,#5a1f78)">E</div>
+     ${[['2','Inspo'],['1.1M','Followers'],['18.9M','Likes']].map(([a,b])=>`<div style="flex:1;text-align:center"><b style="font-size:22px">${a}</b><div class="sub">${b}</div></div>`).join('')}</div>
+   <div style="margin-top:12px"><b>@emanuristic</b><div class="sub">He who once wandered through the snowstorm has returned bearing wisdom of Jabari</div><div class="sub">📧 email in bio</div></div>
+   <div class="chips" style="margin-top:12px"><span class="chip">Edit profile</span><span class="chip">Share profile</span><span class="rb" style="width:44px;height:44px">${ic.users}</span></div>
+   <div style="display:flex;gap:10px;margin-top:14px">${hl.map(([e,n],i)=>`<div style="text-align:center;flex:1"><div style="width:62px;height:62px;margin:0 auto;border-radius:50%;display:grid;place-items:center;font-size:24px;background:rgba(0,0,0,.25);border:2px solid ${i==3?'#fff':'rgba(255,255,255,.25)'}">${e}</div><div style="font-size:12.5px;font-weight:800;margin-top:4px;${i==3?'':'opacity:.75'}">${n}</div></div>`).join('')}</div>
+   <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:14px;border-radius:18px;overflow:hidden">
+     <div style="height:150px;background:rgba(0,0,0,.25);padding:10px"><b>Drafts: 0</b><div class="sub" style="margin-top:30px">Your ideas go here</div></div>
+     <div style="height:150px;background:linear-gradient(160deg,#c9a07a,#6a4a36);position:relative;display:grid;place-items:center;font-size:44px">🎥<b style="position:absolute;bottom:8px;left:8px;font-size:15px">👁 250K</b></div>
+     <div style="height:150px;background:linear-gradient(160deg,#d8b8a8,#7a5a50);position:relative;display:grid;place-items:center;font-size:44px">🎥<b style="position:absolute;bottom:8px;left:8px;font-size:15px">👁 550.9K</b></div></div>`,
+  tabs:studioTabs('p')});}
+function studioKnowS(){ return screen({...C.studio,name:'Creator Studio',right:rb('⇪'),
+  body:`<div class="chip" style="justify-content:flex-start;gap:10px;opacity:.85">🔍 Search Studio</div>
+   <div class="chips" style="margin-top:10px"><span class="chip">AI use</span><span class="chip">Members</span></div>
+   <div class="big" style="margin-top:12px">💬 Talk to Misty about content</div>
+   <div class="big ghost" style="margin-top:10px">${ic.plus} Add PDF</div>
+   <div class="sub" style="margin:10px 4px">Misty answers from everything here. Paste video or channel links below: they turn into words here and Misty can use them.</div>
+   <div class="h2">Words from a video</div><div class="sub" style="margin:-4px 4px 8px">Paste one link, many links, or a YouTube channel or playlist. TikTok, YouTube and Instagram are found by themselves.</div>
+   <div class="box" style="height:80px;opacity:.85;font-weight:700">Paste link(s) here</div>
+   <div class="h2">Your transcripts</div>
+   ${['How I Make AI Apps Look 10x Better w…','One Of The Best Design Skill Just …'].map(t=>`<div class="box" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;gap:8px"><b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t}</b><small class="sub">Finished</small></div>
+     <div class="bar" style="margin:10px 0 6px;height:12px"><i style="width:100%"></i></div><div class="sub">1 of 1 done</div>
+     <div class="chips" style="margin-top:10px"><span class="chip">Copy text</span><span class="chip">PDF</span><span class="chip">Remove</span></div><div class="chips" style="margin-top:8px"><span class="chip">Ask</span><span class="chip">Hide</span></div></div>`).join('')}`,
+  tabs:studioTabs('k')});}
+
+const groups=[
+ ['Home · Companion','The hub stays. Each bubble now wears the colour of the app it opens.',[['1 Home',homeS()]]],
+ ['BeHealthy · My Store · FHP (spirit world, violet)','Your top bar Chat · For You · Circle · Feed is now the tab bar, with Post as the big button. Billiards · Ranking · Family tree stay as tabs inside Circle.',
+   [['2 Chat',chatS()],['3 For You',forYouS()],['4 Billiards',billiardsS()],['5 Ranking',rankingS()],['6 Family tree',treeS()],['7 Feed (FHP)',feedS()],['8 Settings',settingsS()]]],
+ ['Kitchen Hub (Gut, teal)','Fridge and pantry kept. Market · Receipt · Cook · Challenge are the tab bar, Cook in the middle. Shopping list top right.',[['9 My kitchen',kitchenS()]]],
+ ['Water (Heart, pink)','',[['10 Water',waterS()]]],
+ ['Gap (Liver, orange)','The hexagon clock is the hero, inside the liver (liver cells really sit in hexagons).',[['11 Meal gap',gapS()]]],
+ ['Workout Lab (Muscles, lime)','No more gold serif. Same parts, Start in the middle.',[['12 Workout Lab',moveS()]]],
+ ['Sleep (Brain, cyan)','',[['13 Sleep',sleepS()]]],
+ ['Spike Cam (Pancreas, yellow)','All six choices kept, Live scan is the big button.',[['14 What do you want to check?',scanS()]]],
+ ['Creator Studio (magenta)','Profile · Swipe file · Agent file · Knowledge are the tab bar. The second "Home" pill is gone: the bubble top left takes you home.',[['15 Profile',studioProfileS()],['16 Knowledge',studioKnowS()]]]
+];
+document.getElementById('all').innerHTML=groups.map(([h,p,s])=>`<div class="group"><h2>${h}</h2>${p?`<p>${p}</p>`:''}<div class="strip">${s.map(([c,x])=>`<div class="phone">${x}<div class="cap">${c}</div></div>`).join('')}</div></div>`).join('')
+ +`<div class="intro" style="margin-top:20px"><p style="font-size:13px">* Other people's names and photos are stand-ins because the repo is public. Food photos and videos are drawn as emoji here; the real app keeps the real pictures.</p></div>`;
+</script>
+</body>
+</html>

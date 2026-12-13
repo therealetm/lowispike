@@ -366,7 +366,7 @@ Slice 1 (Studio > Profile > Camera, her on your shoulder, record and save), slic
 
 ## LS-CAM-BACKGROUNDS — each camera mode keeps its own background (12 Dec 2026)
 
-- **Status:** TODO (owner, 12 Dec 2026).
+- **Status:** mostly done 13 Dec 2026 (DECISIONS.md "the camera's trays"): PHOTO and B-ROLL take several, kept in a tray on the phone, the chosen one stays after reopening. Left: TALK has no tray (it is one take each time); the photo tray's chosen picture shows behind the text in TALK while the camera is off.
 - **Scope:** PHOTO, B-ROLL and TALK each keep their own picked background; several can be picked and wait in a small tray in a corner; the pick is still there after the camera is closed and opened again. Also: opening the microphone for TALK must not drop a picked B-roll.
 
 ## LS-CAM-IPHONE — the camera checked on the owner's iPhone (12 Dec 2026)
@@ -378,3 +378,9 @@ Slice 1 (Studio > Profile > Camera, her on your shoulder, record and save), slic
 
 His seven mockups are the visual target: frosted teal glass with a glowing edge (`--rd-glass`, `--rd-glass-line`, `--rd-glow` in `redesign-p1.css`, on the Talk bar so far). Still in the flat dark look: the widget room (`redesign-ward.css`: bigger tiles, Feelings faces on top, Move with the companion and a timer, Sleep bars, Shopping checklist), the camera sheet and result card (`cam-sheet.css`), the answer / voice panel (`redesign-p2.css`). Also open: his own tab 3 idea (Discover / Yours inside the creator room) and a tab row inside `studio/` to come back.
 - 13 Dec 2026 progress: tab capsule, Community chat room and widget room done (teal kept under Dark via `data-tb-keep`). Left: tab row inside the camera room (studio/), the camera sheet and result card (mockups 2-3), the answer and voice panels (5-7).
+
+## LS-CAM-LONG — a very long take is made in the phone's memory (13 Dec 2026)
+
+- **Status:** open (found while building the exact TikTok / YouTube maker, not reported by a user).
+- **What:** `studio/spoken.js` `bakeDec` reads the whole take into memory (`demux`: `blob.arrayBuffer()`) and builds each video in memory (mp4-muxer `ArrayBufferTarget`, `fastStart: 'in-memory'`). A take of a few minutes is fine; a take of ten minutes or more (several hundred MB) may run an iPhone out of memory, and the page reloads with the take lost.
+- **Fix idea:** read the take in pieces (`blob.slice` into mp4box `appendBuffer`) and write each video in pieces (`StreamTarget`, chunks into a Blob), or above a size make only one video at a lower bitrate and offer Save the original first. Check on the owner's iPhone with a 10-minute take.

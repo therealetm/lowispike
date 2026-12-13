@@ -185,6 +185,11 @@
        and ‹ brings them back. Only the open room is built, so the page is short and light. */
     let focus = '';
     const PLAYER_IN = false;
+    /* 13 Dec 2026, fifth pass (Emmanuel: "even just one click is too much ... I wanted everything to be on widget in the same interface,
+       and all they have to do is scroll down, almost like a checklist"): the cards are parked (TILES false, one line brings them back);
+       every room stands open in its widget, one under the other, in the order of a day. What stays from the fourth pass: no shopping
+       list, cookbook or library, a workout and Mirror play full screen, the long histories sit behind one "History" row. */
+    const TILES = false;
     const SUB = { sleep: ['How long you slept', 'Wie lange du geschlafen hast', 'Cuánto dormiste'], water: ['Glasses today', 'Gläser heute', 'Vasos hoy'],
         fast: ['Time without food', 'Zeit ohne Essen', 'Tiempo sin comer'], move: ['Short workouts to follow', 'Kurze Übungen zum Mitmachen', 'Ejercicios cortos para seguir'], kitchen: ['What is in your fridge', 'Was in deinem Kühlschrank ist', 'Lo que hay en tu nevera'] };
     const VAL = {
@@ -194,7 +199,7 @@
         move: () => '▶', kitchen: () => '›'
     };
     const tile = k => { const e = EMB[k]; return '<section class="w3 w3-tile" data-w3="' + k + '"><button type="button" class="w3-tbtn" data-w3a="focus" data-k="' + k + '"><span class="w3-i" aria-hidden="true">' + e.i + '</span><span class="w3-tt"><b>' + esc(e.t[li()]) + '</b><small>' + esc(SUB[k][li()]) + '</small></span><span class="w3-tv">' + esc(tryv(VAL[k], '›')) + '</span></button></section>'; };
-    const embPane = k => { const e = EMB[k]; return '<section class="w3 w3-pane w3-emb w3-solo w3-focus" data-w3="' + k + '"><header class="w3-ph"><button type="button" class="w3-back" data-w3a="unfocus" aria-label="' + esc(L('Back to all widgets', 'Zurück zu allen Widgets', 'Volver a todos los widgets')) + '">‹</button><span class="w3-i" aria-hidden="true">' + e.i + '</span><b>' + esc(e.t[li()]) + '</b></header>' + (k === 'move' ? '<div class="w3-slot w3-pslot" data-slot="player"></div>' : '') + '<div class="w3-slot" data-slot="' + k + '"></div></section>'; };
+    const embPane = k => { const e = EMB[k]; return '<section class="w3 w3-pane w3-emb w3-solo' + (TILES ? ' w3-focus' : '') + '" data-w3="' + k + '"><header class="w3-ph">' + (TILES ? '<button type="button" class="w3-back" data-w3a="unfocus" aria-label="' + esc(L('Back to all widgets', 'Zurück zu allen Widgets', 'Volver a todos los widgets')) + '">‹</button>' : '') + '<span class="w3-i" aria-hidden="true">' + e.i + '</span><b>' + esc(e.t[li()]) + '</b></header>' + (k === 'move' ? '<div class="w3-slot w3-pslot" data-slot="player"></div>' : '') + '<div class="w3-slot" data-slot="' + k + '"></div></section>'; };
     /* put each room into its widget (called after every paint and every 700 ms while the widget room is open: a room that draws itself
        a moment later, a night that starts or ends, a workout that starts or ends) */
     /* while a workout or Mirror mode plays full screen, the widget room steps aside (it stays open underneath) */
@@ -208,7 +213,7 @@
         cover();
         if (!isOpen()) return;
         for (const k in EMB) {
-            if (!embOn(k) || k !== focus) continue;
+            if (!embOn(k) || (TILES && k !== focus)) continue;
             const slot = body.querySelector('[data-slot="' + k + '"]'); if (!slot) continue;
             let r = EMB[k].root();
             /* asked once; a room closed by its own close button (the kitchen's ‹) opens again in its widget */
@@ -266,8 +271,8 @@
     const WG = { water: wWater, fast: wFast, sleep: wSleep, shop: wShop, book: wBook, feel: wFeel, move: wMove, kitchen: wKitchen, lib: wLib };
     function html() {
         solo = layout();
-        if (focus && embOn(focus)) return '<div class="w3-grid w3-focused">' + embPane(focus) + '</div>';
-        return settings() + '<div class="w3-grid">' + ORDER.map(k => embOn(k) ? tile(k) : WG[k]()).join('') + '</div>';
+        if (TILES && focus && embOn(focus)) return '<div class="w3-grid w3-focused">' + embPane(focus) + '</div>';
+        return settings() + '<div class="w3-grid">' + ORDER.map(k => embOn(k) ? (TILES ? tile(k) : embPane(k)) : WG[k]()).join('') + '</div>';
     }
     function paint() {
         if (!el || !el.classList.contains('on')) return;
@@ -277,7 +282,7 @@
         if (body.querySelector('.w3-grid') && body.dataset.f === focus) {
             solo = layout();
             if (focus) { body.scrollTop = y; dock(); return; }
-            ORDER.forEach(k => { if (!embOn(k)) return; const sec = body.querySelector('.w3-grid>[data-w3="' + k + '"]'); if (sec) sec.outerHTML = tile(k); });
+            if (TILES) ORDER.forEach(k => { if (!embOn(k)) return; const sec = body.querySelector('.w3-grid>[data-w3="' + k + '"]'); if (sec) sec.outerHTML = tile(k); });
             const st = body.querySelector('.w3-set'); if (st) st.outerHTML = settings();
             ORDER.forEach(k => { if (embOn(k)) return; const sec = body.querySelector('.w3-grid>[data-w3="' + k + '"]'); if (sec) sec.outerHTML = WG[k](); });
         } else { body.innerHTML = html(); body.dataset.f = focus; }
@@ -325,6 +330,7 @@
        at its top, so nothing has to be looked for further up or down */
     function setFocus(k) {
         if (k && !embOn(k)) k = '';
+        if (!TILES) { const s = k && body.querySelector('.w3-grid>[data-w3="' + k + '"]'); if (s && s.scrollIntoView) s.scrollIntoView({ block: 'start' }); return; }
         if (k === focus) return;
         undock(); focus = k; body.innerHTML = ''; body.scrollTop = 0; paint(); body.scrollTop = 0;
         try { const f = body.querySelector(focus ? '.w3-back' : '[data-w3a="focus"][data-k="' + (setFocus.last || '') + '"]'); if (f) f.focus({ preventScroll: true }); } catch (e) { }
@@ -368,6 +374,7 @@
     function show(v) {
         build();
         if (v) {
+            if (isOpen() && !TILES) { paint(); return true; }   /* already open (a workout ended, a tab tapped again): the page stays where you were */
             if (isOpen()) undock();   /* already open (a workout ended, a tab tapped again): the open room stays open, one step back is one step */
             H.classList.remove('rd-p1-plus'); el.classList.add('on'); H.classList.add('rd-wardon'); body.innerHTML = ''; paint();
             clearInterval(emb.iv); emb.iv = setInterval(dock, 700);

@@ -55,14 +55,23 @@ t('Mirror mode, a page opened from a widget and the Period page stay inside the 
 
 /* 13 Dec 2026, fourth pass (Emmanuel: "either the widget becomes bigger and the other stuff collapse away ... it needs to be intuitive and
    take you right to the right place"; "I can see the stick man doing the workout with me"; "recent fasts ... a click thingy to open") */
-t('fourth pass: small cards; a tap opens one room in place, the others step away, ‹ brings them back', () => {
-  assert.match(JS, /const tile = k => \{[^\n]*data-w3a="focus" data-k="' \+ k \+ '"/);
-  assert.match(JS, /if \(focus && embOn\(focus\)\) return '<div class="w3-grid w3-focused">' \+ embPane\(focus\) \+ '<\/div>';/);
-  assert.match(JS, /data-w3a="unfocus" aria-label="' \+ esc\(L\('Back to all widgets'/);
-  assert.match(JS, /if \(!embOn\(k\) \|\| k !== focus\) continue;/, 'only the open room is built');
-  assert.match(JS, /undock\(\); focus = k; body\.innerHTML = ''; body\.scrollTop = 0;/, 'the open room starts at the top');
+/* 13 Dec 2026, fifth pass (Emmanuel: "even just one click is too much ... everything ... in the same interface, and all they have to
+   do is scroll down, almost like a checklist"): the cards are parked behind one switch; every room stands open in its widget */
+t('fifth pass: every room open on one page, no cards, no ‹ (the card code is parked behind TILES)', () => {
+  assert.match(JS, /const TILES = false;/);
+  assert.match(JS, /return settings\(\) \+ '<div class="w3-grid">' \+ ORDER\.map\(k => embOn\(k\) \? \(TILES \? tile\(k\) : embPane\(k\)\) : WG\[k\]\(\)\)/);
+  assert.match(JS, /if \(!embOn\(k\) \|\| \(TILES && k !== focus\)\) continue;/, 'every room is docked');
+  assert.match(JS, /\(TILES \? '<button type="button" class="w3-back" data-w3a="unfocus"/, 'no back arrow on a room');
+  assert.match(JS, /if \(TILES\) ORDER\.forEach\(k => \{ if \(!embOn\(k\)\) return;[^\n]*sec\.outerHTML = tile\(k\)/, 'a repaint never rebuilds a docked room');
+  assert.match(JS, /if \(isOpen\(\) && !TILES\) \{ paint\(\); return true; \}/, 'a workout that ends leaves the page where you were');
   const order = JS.match(/const ORDER = \[([^\]]*)\]/)[1];
   ['shop', 'book', 'lib'].forEach(k => assert(!order.includes("'" + k + "'"), k + ' is gone'));
+  for (const [f, attr] of [['water-door.js', 'data-wd="hist"'], ['sleep-door.js', 'data-sd="hist"']]) {
+    const src = fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+    assert(src.includes(attr + ' aria-expanded="\' + histOn + \'"'), f + ': the history waits behind one row');
+    assert.match(src, /HIST = \{ en: 'History', de: 'Verlauf', es: 'Historial' \}/);
+    assert.match(src, /\(!histOn \? '' : /);
+  }
 });
 t('fourth pass: a workout and Mirror mode play full screen over the widget room; ending it is one step back', () => {
   assert.match(JS, /const PLAYER_IN = false;/);

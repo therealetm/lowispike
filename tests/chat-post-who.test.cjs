@@ -8,7 +8,7 @@ test('the info line: sign, type, birthday countdown within 30 days else the date
   assert.match(c, /nx\.days<=30\?P\.countdown\(nx\.days,l\):P\.dayMonth\(pub\.md,l\)/);
   const fn = c.slice(c.indexOf('function postWho('), c.indexOf('function time(ts){'));
   assert.doesNotMatch(fn, /age|getFullYear/);
-  assert.strictEqual((c.match(/\+postWho\(mine\?scope:m\.uid\)/g) || []).length, 2, 'both renderers');
+  assert.strictEqual((c.match(/\+postWho\(mine\?scope:m\.uid\)/g) || []).length, 3, 'both renderers, and the text post');   /* changed 13 Dec 2026, norm (Emmanuel's technical drawing: photo and text post are one base component): a text post carries the same line */
 });
 /* changed 13 Dec 2026 (Emmanuel: "Simply you click on the heart, it is always there"): the ☺+ button is gone; every photo post carries
    one heart on the picture (heartHTML), and holding the photo still opens the menu */

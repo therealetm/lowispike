@@ -29,7 +29,8 @@ test('a photo post always has the heart; no count, no picker, no floating hearts
   const H = hearts('me'), h = H.heartHTML({ id: 'p1' }, [], true);
   assert.match(h, /data-chat="heart" data-id="p1" data-emoji="❤️" aria-pressed="false" aria-label="Like"/);
   assert.doesNotMatch(h, /cm-hfloat|cm-likers|cm-addrx|data-chat="more"/);
-  assert.equal(H.heartHTML({ id: 't1' }, [], false), '', 'a text message nobody liked shows nothing');
+  /* changed 13 Dec 2026, norm (Emmanuel's technical drawing: photo and text post are one base component): the heart is always there on a text post too */
+  { const h0 = H.heartHTML({ id: 't1' }, [], false); assert.match(h0, /class="cm-heart"/, 'a text message nobody liked still has its heart'); assert.doesNotMatch(h0, /cm-likers|cm-hfloat/, 'and no faces, no floating hearts'); }
 });
 
 test('one heart per person, other old reactions are not drawn; faces of the last three, floating hearts one per heart, never a number', () => {

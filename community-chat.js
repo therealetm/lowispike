@@ -707,7 +707,7 @@ const HEART='❤️',HEART_FLOAT=12;
 function heartRows(rx){const seen=new Set(),out=[];for(const x of rx||[])if(x&&x.emoji===HEART&&x.user_id&&!seen.has(x.user_id)){seen.add(x.user_id);out.push(x);}return out;}
 const HEART_SVG='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20.3s-7.6-4.6-9.2-9.4C1.7 7.4 3.9 4.2 7.3 4.2c2 0 3.6 1.1 4.7 2.8 1.1-1.7 2.7-2.8 4.7-2.8 3.4 0 5.6 3.2 4.5 6.7-1.6 4.8-9.2 9.4-9.2 9.4z"/></svg>';
 function heartHTML(m,rows,photo){
- if(!photo&&!rows.length)return '';
+ /* 13 Dec 2026, norm (Emmanuel's drawing: "Herz-Icon zum Liken rechts unten" on the text post as on the photo post): the heart is always there */
  const mine=rows.some(x=>x.user_id===scope),last=rows.slice(-3).reverse(),names=last.map(x=>x.user_id===scope?tr('you'):String(x.who||'').trim()||'Member');
  const faces=last.length?'<span class="cm-likers" role="img" aria-label="'+esc(fill('likedBy',names.join(', ')))+'">'+last.map((x,i)=>'<span class="cm-liker" style="--i:'+i+'">'+mate(x.user_id===scope?(scope||'me'):x.user_id,'k'+sid(m.id)+i)+'</span>').join('')+'</span>':'';
  /* the soft hearts floating up the picture: one per heart (at most HEART_FLOAT), each on its own lane and pace; no number anywhere */
@@ -738,16 +738,20 @@ function renderMessage(m,all,prev,next){
     soft heart floating up the picture, and the first three people who left one show as small faces. Other messages show the faces and
     a heart once someone left one. Older reactions of other kinds stay in the table, they are just not drawn. */
  const hearts=heartRows(rx),reacts=heartHTML(m,hearts,!voiceOf(m)&&!albumOf(m)&&!!photoOf(m));rxHTML.set(m.id,reacts);   /* 24 Nov 2026 a react button under every photo post; since 13 Dec 2026 the heart sits on the picture */
- const who=end?button('profile',mate(m.uid,'m'+sid(m.id)),'data-uid="'+esc(m.uid)+'" data-name="'+esc(m.by)+'" aria-label="'+esc(mine?tr('you'):botName(m.by,m.uid))+' · '+tr('profile')+'"','cs-avatar cp-av'):'<span class="cp-av cp-gap" aria-hidden="true"></span>';
+ /* 13 Dec 2026, norm (Emmanuel's technical drawing: "Bild- und Text-Post bekommen dieselbe Grundkomponente"): every post is one card
+    with its own picture and name, so the picture is no longer only on the last message of a run */
+ const who=button('profile',mate(m.uid,'m'+sid(m.id)),'data-uid="'+esc(m.uid)+'" data-name="'+esc(m.by)+'" aria-label="'+esc(mine?tr('you'):botName(m.by,m.uid))+' · '+tr('profile')+'"','cs-avatar cp-av');
  /* 21 Nov 2026 (Emmanuel: the chat should look so good people screenshot it): a meal photo is drawn as a photo post
     (chat-meal-post.css), so it always carries its poster's name, also on your own */
  const mealPh=!voiceOf(m)&&!albumOf(m)?photoOf(m):null,mealPost=!!(mealPh&&(mealPh.meal||mealPh.src));   /* 23 Nov 2026: a plain photo is drawn as the same photo post */
  /* 22 Nov 2026 (Emmanuel: like a TikTok photo post): name, then the spike pill where TikTok writes "Photo" */
- const head='<div class="cs-by">'+(mealPost?'<b class="cs-name cs-postname">'+esc(mine?(String(own().n||'').trim()||m.by):m.by)+'</b>'+(!mealPh.meal?'':m.id?'<button type="button" class="cs-postpill" data-chat="meal-detail" data-id="'+esc(m.id)+'" aria-haspopup="dialog">'+spikePill(mealPh.meal.lvl)+'</button>':spikePill(mealPh.meal.lvl))+postWho(mine?scope:m.uid):start&&!mine?'<b class="cs-name" data-chat="profile" data-uid="'+esc(m.uid)+'" data-name="'+esc(m.by)+'">'+esc(m.by)+'</b>'+botDash(m.uid,m.by):'<span class="cp-sr">'+esc(mine?tr('you'):botName(m.by,m.uid))+' '+tr('says')+'</span>')+'</div>';
+ const head='<div class="cs-by">'+(mealPost?'<b class="cs-name cs-postname">'+esc(mine?(String(own().n||'').trim()||m.by):m.by)+'</b>'+(!mealPh.meal?'':m.id?'<button type="button" class="cs-postpill" data-chat="meal-detail" data-id="'+esc(m.id)+'" aria-haspopup="dialog">'+spikePill(mealPh.meal.lvl)+'</button>':spikePill(mealPh.meal.lvl))+postWho(mine?scope:m.uid):'<b class="cs-name" data-chat="profile" data-uid="'+esc(m.uid)+'" data-name="'+esc(m.by)+'">'+esc(mine?(String(own().n||'').trim()||m.by):m.by)+'</b>'+(mine?'':botDash(m.uid,m.by)))+'</div>';
+ /* the same line a photo post carries: sign, type, birthday (profile-share.js; empty when the person shares none) */
+ const meta=mealPost?'':'<div class="cm-meta">'+postWho(mine?scope:m.uid)+'</div>';
  /* time sits bottom-right inside the bubble, Telegram-style; the ··· actions button rides next to it */
  const foot='<div class="cm-foot">'+(pending?'':button('more','<span aria-hidden="true">···</span>','data-id="'+esc(m.id)+'" aria-label="'+tr('more')+'" aria-haspopup="menu" aria-expanded="false"','cp-more'))+(SHOW_TIMES?'<time datetime="'+new Date(m.ts).toISOString()+'">'+esc(time(m.ts))+'</time>':'')+'</div>';
  return '<article class="cm-msg cp-msg'+(mine?' mine':'')+(start?' cp-start':'')+(end?' cp-end':'')+'" id="cm-'+esc(m.id)+'" data-who="'+esc(m.by)+'" data-chat-id="'+esc(m.id)+'" style="--chat-color:'+esc(color)+'">'+who+
- '<div class="cm-bub'+photoBub(m)+'" data-chat-bub="'+esc(m.id)+'">'+head+quote+msgBody(m)+foot+
+ '<div class="cm-bub'+photoBub(m)+'" data-chat-bub="'+esc(m.id)+'">'+head+quote+msgBody(m)+meta+foot+
  (pending?'<div class="cs-delivery" role="status">'+tr(m.status==='sending'?'sending':'unconfirmed')+(m.status==='sending'?'':button('retry-send',tr('checkRetry'),'data-id="'+esc(m.id)+'"','')+button('discard',tr('discard'),'data-id="'+esc(m.id)+'"',''))+'</div>':'<div class="cm-rx" data-rx="'+esc(m.id)+'"></div>')+'</div></article>';
 }
 /* Oct 19, crash round 2: update a long list (the chat, the galaxy) piece by piece. parts are HTML strings (one or two elements

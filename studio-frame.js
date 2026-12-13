@@ -21,6 +21,26 @@
         const t = D.querySelector('#rdDock .rd-tabs'), r = t && t.getBoundingClientRect();
         const gap = r && r.height ? Math.max(0, Math.round(innerHeight - r.top + 8)) : 72;
         wrap.style.setProperty('--rdsf-b', gap + 'px');
+        under(gap);
+    }
+    /* 13 Dec 2026, norm (Emmanuel's drawing: the bottom navigation "muss auf Bibliothek und Settings denselben Frosted-Glass-Effekt
+       erhalten. Der tatsächliche Hintergrund bleibt sichtbar ... Sie darf nicht wie eine deckende Fläche aussehen"): while the Studio
+       menu is what you see, the frame runs to the bottom edge and the menu scrolls under the frosted navigation (the menu keeps that
+       much room below its last widget, studio/hub.css --nav-b). A page opened from the menu keeps the frame above the navigation,
+       so none of its own bottom buttons end up under it. */
+    let fullT = 0;
+    function under(gap) {
+        if (!wrap || !fr) return;
+        let menu = false;
+        try {
+            const d = fr.contentDocument, w = fr.contentWindow;
+            if (d && isOpen() && d.documentElement.classList.contains('st-hub') && d.querySelector('.st-hubw')) {
+                const e = d.elementFromPoint(w.innerWidth / 2, Math.min(w.innerHeight - 4, innerHeight * .45));
+                menu = !!(e && e.closest && (e.closest('.st-hubw,.st-set') || (e.closest('#st') && !e.closest('.ld-page,.st-page,#view'))));
+                d.documentElement.style.setProperty('--nav-b', (gap || 72) + 'px');
+            }
+        } catch (e) { menu = false; }
+        wrap.classList.toggle('rdsf-full', menu);
     }
     const HUB = 'studio/?hub=1';
     /* 13 Dec 2026 (Emmanuel: "when you go from the chat to Studio ... it goes white for a second"): the frame is made once, early and
@@ -54,10 +74,11 @@
         make();
         wrap.classList.remove('rdsf-pre');
         H.classList.add('rd-studon'); fit(); cam();
+        clearInterval(fullT); fullT = setInterval(() => { if (isOpen()) fit(); }, 400);
         return true;
     }
     function close() {
-        H.classList.remove('rd-studon', 'rd-studcam');
+        H.classList.remove('rd-studon', 'rd-studcam'); clearInterval(fullT); fullT = 0;
         if (!wrap) return true;
         wrap.classList.add('rdsf-pre');
         /* the camera (or any page opened from a tile) stops at once: the frame goes back to the Studio screen */

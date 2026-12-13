@@ -1,0 +1,103 @@
+/* LOWiSPIKE norm (13 Dec 2026). Emmanuel, technical product designer, sent a technical drawing of the four rooms (Home, Chat room,
+   Library/Studio, Settings/widget room) with fixed measures: "alles ist Geometrie und alles muss perfekt genormt sein".
+   This file is the one place those measures live. It loads last and brings every room to them; the Studio page (its own document)
+   carries the same numbers in studio/hub.css. Reference viewport 390 x 844.
+     side padding 16 | gaps 8 / 12 / 16 | card radius 20 | input bar 48 high, radius 24 | bottom navigation 56 high, radius 28
+     top tab button 40 high, radius 20 | chip 32 high, radius 16 | action button 44 high, radius 22 | full-width parts 358 wide at 390
+     primary #0B2A3A (60 % tint) | active #1A3D4A | accent #6FE2D2 | text #FFFFFF | frosted glass: blur 24 px, saturation 120 %
+   Every selector carries :not([data-tb-keep]) so the Dark look's colour rewriter (true-black.js) leaves these petrol tones alone,
+   as the redesign sheets do. tests/norm.test.cjs pins the numbers. */
+html:not([data-tb-keep]){--nm-pad:16px;--nm-s:8px;--nm-m:12px;--nm-l:16px;--nm-card-r:20px;--nm-input-h:48px;--nm-input-r:24px;--nm-nav-h:56px;--nm-nav-r:28px;
+  --nm-tab-h:40px;--nm-tab-r:20px;--nm-chip-h:32px;--nm-chip-r:16px;--nm-act-h:44px;--nm-act-r:22px;
+  --nm-primary:#0B2A3A;--nm-active:#1A3D4A;--nm-accent:#6FE2D2;--nm-text:#FFFFFF;
+  --nm-glass:rgba(11,42,58,.6);--nm-line:rgba(111,226,210,.3);--nm-blur:blur(24px) saturate(1.2);
+  --nm-glow:0 8px 24px rgba(0,0,0,.28),0 0 14px rgba(111,226,210,.12),inset 0 1px 0 rgba(255,255,255,.1)}
+
+/* ---------- the bottom: input bar 48 / 24, navigation 56 / 28, both 358 wide, 8 apart ---------- */
+html.rd-p1:not([data-tb-keep]) body #rdDock{padding-left:var(--nm-pad)!important;padding-right:var(--nm-pad)!important;padding-bottom:calc(env(safe-area-inset-bottom,0px) + var(--nm-s) + var(--rd-lift,0px))!important}
+html.rd-p1:not([data-tb-keep]) #rdDock .rd-bar{box-sizing:border-box;width:100%;max-width:none;height:var(--nm-input-h);min-height:var(--nm-input-h);padding:4px!important;gap:4px;border-radius:var(--nm-input-r)!important;
+  background:var(--nm-glass)!important;border:1px solid var(--nm-line)!important;-webkit-backdrop-filter:var(--nm-blur)!important;backdrop-filter:var(--nm-blur)!important;box-shadow:var(--nm-glow)!important}
+html.rd-p1:not([data-tb-keep]) #rdDock .rd-bar .rd-i{width:40px;height:40px;min-width:40px;border-radius:20px}
+html.rd-p1:not([data-tb-keep]) #rdDock .rd-tabs{box-sizing:border-box;width:100%;max-width:none!important;height:var(--nm-nav-h);margin:var(--nm-s) 0 0!important;padding:6px!important;gap:4px!important;border-radius:var(--nm-nav-r)!important;
+  background:var(--nm-glass)!important;border:1px solid var(--nm-line)!important;-webkit-backdrop-filter:var(--nm-blur)!important;backdrop-filter:var(--nm-blur)!important;box-shadow:var(--nm-glow)!important}
+html.rd-p1:not([data-tb-keep]) #rdDock .rd-t{height:var(--nm-act-h)!important;border-radius:var(--nm-act-r)!important}
+html.rd-p1:not([data-tb-keep]) #rdDock .rd-t[aria-selected="true"]{background:var(--nm-active)!important;box-shadow:inset 0 0 0 1px rgba(111,226,210,.28),inset 0 1px 0 rgba(255,255,255,.12)!important}
+/* rooms without the input bar: the navigation alone, nothing opaque behind it (the room shows through the frosted glass) */
+html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) #rdDock .rd-tabs,html.rd-p1:not([data-tb-keep]).rd-wardon #rdDock .rd-tabs,html.rd-p1:not([data-tb-keep]).rd-studon #rdDock .rd-tabs{margin-top:0!important}
+html.rd-p1:not([data-tb-keep]).rd-wardon #rdDock,html.rd-p1:not([data-tb-keep]).rd-studon #rdDock,html.rd-p1:not([data-tb-keep]).rd-com #rdDock{background:none!important;padding-top:0!important}
+html.rd-p1:not([data-tb-keep]).rd-wardon #rdDock::before,html.rd-p1:not([data-tb-keep]).rd-studon #rdDock::before,html.rd-p1:not([data-tb-keep]).rd-wardon #rdDock::after,html.rd-p1:not([data-tb-keep]).rd-studon #rdDock::after{display:none!important}
+@media (min-width:700px){html.rd-p1:not([data-tb-keep]) #rdDock .rd-bar,html.rd-p1:not([data-tb-keep]) #rdDock .rd-tabs{max-width:560px!important;margin-left:auto!important;margin-right:auto!important}}
+
+/* ---------- Community: top tabs (button 40 / 20 in a 48 / 24 rail, 358 wide) ---------- */
+html.rd-p1:not([data-tb-keep]) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat .rm-tabs{box-sizing:border-box;height:48px;padding:4px!important;gap:4px!important;border-radius:24px!important;background:var(--nm-glass)!important;border:1px solid var(--nm-line)!important;
+  -webkit-backdrop-filter:var(--nm-blur)!important;backdrop-filter:var(--nm-blur)!important;box-shadow:var(--nm-glow)!important}
+html.rd-p1:not([data-tb-keep]) #cmPaneChat[data-spirit-chat] .rm-tabs .rm-tab{min-height:var(--nm-tab-h)!important;height:var(--nm-tab-h);border-radius:var(--nm-tab-r)!important}
+html.rd-p1:not([data-tb-keep]) #cmPaneChat[data-spirit-chat] .rm-tabs::before{top:4px!important;bottom:4px!important;border-radius:var(--nm-tab-r)!important;background:var(--nm-active)!important;box-shadow:inset 0 0 0 1px var(--nm-accent)!important}
+
+/* ---------- Community posts: one base component (card 358 wide, radius 20, 12 apart) ----------
+   Photo post: the picture fills the card, name / sign line / likers / heart lie on its lower edge.
+   Text post: the same card; where the picture would be there is the message chip (radius 16, at least 32 high) in the colour of the
+   writer's star sign, picture (32) on the left, name above, sign · type · birthday below, heart at the lower right. */
+html.rd-p1:not([data-tb-keep]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList{padding-left:0!important;padding-right:0!important}
+html.rd-p1:not([data-tb-keep]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-msg{box-sizing:border-box;width:100%!important;max-width:none!important;margin:0 0 var(--nm-m)!important}
+html.rd-p1:not([data-tb-keep]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-bub.cm-pbub{border-radius:var(--nm-card-r)!important;width:100%!important;max-width:none!important;margin:0!important}
+html.rd-p1:not([data-tb-keep]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-bub.cm-pbub .cs-photo,html.rd-p1:not([data-tb-keep]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-bub.cm-pbub .cs-photo img{border-radius:var(--nm-card-r)!important}
+/* text post */
+html.rd-p1:not([data-tb-keep]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-msg:not(:has(.cm-pbub)){position:relative;display:flex!important;flex-direction:row!important;align-items:flex-start!important;justify-content:flex-start!important;gap:var(--nm-m)!important;padding:var(--nm-m)!important;
+  border-radius:var(--nm-card-r)!important;background:var(--nm-glass)!important;border:1px solid var(--nm-line)!important;-webkit-backdrop-filter:var(--nm-blur);backdrop-filter:var(--nm-blur);box-shadow:var(--nm-glow)!important}
+html.rd-p1:not([data-tb-keep]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-msg:not(:has(.cm-pbub))>.cp-av{flex:none!important;order:0!important;width:32px!important;height:32px!important;min-width:32px!important;margin:0!important;align-self:flex-start!important;border-radius:50%!important;
+  box-shadow:0 0 0 1.5px color-mix(in srgb,var(--sp-sign,var(--nm-accent)) 70%,transparent),0 0 10px color-mix(in srgb,var(--sp-sign,var(--nm-accent)) 35%,transparent)!important}
+html.rd-p1:not([data-tb-keep]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-msg:not(:has(.cm-pbub))>.cm-bub{flex:1 1 auto!important;min-width:0!important;max-width:none!important;width:auto!important;margin:0!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;justify-items:start!important;align-items:center!important;gap:var(--nm-s)!important;position:static!important}
+html.rd-p1:not([data-tb-keep]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-msg:not(:has(.cm-pbub)) .cm-bub::before,html.rd-p1:not([data-tb-keep]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-msg:not(:has(.cm-pbub)) .cm-bub::after{display:none!important}
+html.rd-p1:not([data-tb-keep]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-msg:not(:has(.cm-pbub)) .cs-by{margin:0!important;padding:0!important;line-height:16px!important}
+html.rd-p1:not([data-tb-keep]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-msg:not(:has(.cm-pbub)) .cs-name{color:var(--nm-text)!important;font:700 15px/16px -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif!important}
+html.rd-p1:not([data-tb-keep]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-msg:not(:has(.cm-pbub)) .cm-t{box-sizing:border-box;display:inline-block!important;min-height:var(--nm-chip-h)!important;margin:0!important;padding:6px 12px!important;border-radius:var(--nm-chip-r)!important;color:var(--nm-text)!important;
+  font:500 15px/20px -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif!important;overflow-wrap:anywhere;
+  background:color-mix(in srgb,var(--sp-sign,var(--nm-accent)) 24%,var(--nm-primary))!important;border:1px solid color-mix(in srgb,var(--sp-sign,var(--nm-accent)) 60%,transparent)!important;box-shadow:0 0 12px color-mix(in srgb,var(--sp-sign,var(--nm-accent)) 28%,transparent)!important}
+html.rd-p1:not([data-tb-keep]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-meta{display:block;min-height:0;color:rgba(255,255,255,.78);font:500 12px/16px -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
+html.rd-p1:not([data-tb-keep]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-meta .cs-whox{display:inline!important;margin:0!important;color:inherit!important;font:inherit!important;text-shadow:none!important}
+/* the ··· button stays for the keyboard and VoiceOver; a tap on the post opens the same menu */
+html.rd-p1:not([data-tb-keep]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-msg:not(:has(.cm-pbub)) .cm-foot{position:absolute!important;right:var(--nm-m);top:var(--nm-s);margin:0!important;padding:0!important;opacity:0;pointer-events:none}
+html.rd-p1:not([data-tb-keep]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-msg:not(:has(.cm-pbub)) .cm-foot:focus-within{opacity:1;pointer-events:auto}
+html.rd-p1:not([data-tb-keep]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-msg:not(:has(.cm-pbub)) .cm-bub>*{grid-column:1/-1}
+html.rd-p1:not([data-tb-keep]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-msg:not(:has(.cm-pbub)) .cm-bub>.cm-meta{grid-column:1!important;display:block!important;min-height:16px}
+html.rd-p1:not([data-tb-keep]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-msg:not(:has(.cm-pbub)) .cm-bub>.cm-rx{grid-column:2!important;justify-self:end!important;position:static!important;margin:-4px -4px -4px 0!important;padding:0!important;display:flex!important;align-items:center!important;gap:4px!important;background:none!important;border:0!important;min-height:0!important}
+html.rd-p1:not([data-tb-keep]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-msg:not(:has(.cm-pbub)) .cm-rx .cm-heart{width:32px!important;height:32px!important;margin:0!important;background:none!important;border:0!important;box-shadow:none!important}
+html.rd-p1:not([data-tb-keep]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-msg:not(:has(.cm-pbub)) .cm-rx .cm-heart svg{width:22px!important;height:22px!important}
+
+/* the room itself: 16 at the sides, so the tab rail, every post and the composer are 358 wide at 390 */
+html.rd-p1:not([data-tb-keep]) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat[data-spirit-chat]{padding-left:var(--nm-pad)!important;padding-right:var(--nm-pad)!important}
+html.rd-p1:not([data-tb-keep]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat>.rm-bar{padding:0!important;margin:0 0 var(--nm-m)!important}
+html.rd-p1:not([data-tb-keep]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cpRoom,html.rd-p1:not([data-tb-keep]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cgThread{margin-left:0!important;margin-right:0!important;padding-left:0!important;padding-right:0!important;width:100%!important;max-width:none!important;border-left:0!important;border-right:0!important}
+/* the composer is the same input bar as on Home: 48 high, radius 24, 8 above the navigation */
+html.rd-p1:not([data-tb-keep]):not(#x) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat .cm-compose{margin-left:0!important;margin-right:0!important;padding:var(--nm-s) 0 0!important;width:100%!important;max-width:none!important;box-sizing:border-box!important}
+html.rd-p1:not([data-tb-keep]):not(#x) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat .cm-compose .cm-inrow{box-sizing:border-box!important;margin:0!important;min-height:var(--nm-input-h)!important;padding:3px!important;border-radius:var(--nm-input-r)!important;background:var(--nm-glass)!important;border:1px solid var(--nm-line)!important;
+  -webkit-backdrop-filter:var(--nm-blur)!important;backdrop-filter:var(--nm-blur)!important;box-shadow:var(--nm-glow)!important}
+html.rd-p1:not([data-tb-keep]):not(#x) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat .cm-compose .cm-inrow>button{width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;border-radius:20px!important}
+html.rd-p1:not([data-tb-keep]):not(#x) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat .cm-compose .cm-inrow textarea,html.rd-p1:not([data-tb-keep]):not(#x) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat .cm-compose .cm-inrow input{height:40px!important;min-height:40px!important}
+
+/* ---------- the widget room (Settings in the drawing): cards 358 / radius 20 / 12 apart, chips 32 / 16, actions 44 / 22 ---------- */
+html.rd-p1:not([data-tb-keep]).rd-wardon #rdWard3{padding-bottom:0!important}
+html:not([data-tb-keep]) #rdWard3 .w3-body{padding:var(--nm-pad) var(--nm-pad) calc(env(safe-area-inset-bottom,0px) + var(--nm-nav-h) + var(--nm-s) + var(--nm-l) + var(--rd-lift,0px))!important;scroll-padding-bottom:calc(env(safe-area-inset-bottom,0px) + var(--nm-nav-h) + var(--nm-l))}
+html:not([data-tb-keep]) #rdWard3 .w3-top{display:none!important}
+html:not([data-tb-keep]) #rdWard3 .w3-grid{gap:var(--nm-m)!important}
+html:not([data-tb-keep]) #rdWard3 .w3-set{margin:0 0 var(--nm-m)!important}
+html:not([data-tb-keep]) #rdWard3 .w3{border-radius:var(--nm-card-r)!important;padding:var(--nm-m)!important;background:var(--nm-glass)!important;border:1px solid var(--nm-line)!important;box-shadow:var(--nm-glow)!important}
+html:not([data-tb-keep]) #rdWard3 .w3-setmain{box-sizing:border-box;height:var(--nm-input-h);padding:0 var(--nm-l)!important;border-radius:var(--nm-card-r)!important;background:var(--nm-glass)!important;border:1px solid var(--nm-line)!important;box-shadow:var(--nm-glow)!important;color:var(--nm-text)}
+html:not([data-tb-keep]) #rdWard3 .w3-setrow{gap:var(--nm-s)!important;margin-top:var(--nm-s)!important}
+html:not([data-tb-keep]) #rdWard3 .w3-b{box-sizing:border-box;min-height:var(--nm-chip-h)!important;height:var(--nm-chip-h);padding:0 var(--nm-m)!important;border-radius:var(--nm-chip-r)!important;background:rgba(26,61,74,.7)!important;border:1px solid var(--nm-line)!important;color:var(--nm-text)}
+html:not([data-tb-keep]) #rdWard3 .w3-play,html:not([data-tb-keep]) #rdWard3 .w3-additem{min-height:var(--nm-act-h)!important;border-radius:var(--nm-act-r)!important}
+/* the rooms inside the widgets (lowi-design.css): the same card and tile radii */
+html:not([data-tb-keep]) #rdWard3 [data-w3emb] .ld-card{border-radius:var(--nm-card-r)!important}
+html:not([data-tb-keep]) #rdWard3 [data-w3emb] .ld-tile,html:not([data-tb-keep]) #rdWard3 [data-w3emb] .ld-row{border-radius:var(--nm-chip-r)!important}
+html:not([data-tb-keep]) #rdWard3 [data-w3emb] .ld-btn{min-height:var(--nm-act-h)!important;border-radius:var(--nm-act-r)!important}
+html:not([data-tb-keep]) #rdWard3 [data-w3emb="pop"],html:not([data-tb-keep]) #rdWard3 #mmOv[data-w3emb],html:not([data-tb-keep]) #rdWard3 #mv-player[data-w3emb],html:not([data-tb-keep]) #rdWard3 #kgOv[data-w3emb]{border-radius:var(--nm-card-r)!important}
+html:not([data-tb-keep]) #rdWard3 [data-w3emb]{--ld-r-lg:20px;--ld-r-md:16px;--ld-r-sm:16px}
+
+/* ---------- the Studio (Library in the drawing): its menu runs under the frosted navigation (studio-frame.js under()) ---------- */
+html.rd-p1:not([data-tb-keep]) #rdStudio.rdsf-full iframe{height:100%!important}
+/* a writer who shares no sign, type or birthday: no empty line; the heart sits at the card's lower right beside the chip */
+html.rd-p1:not([data-tb-keep]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-msg:not(:has(.cm-pbub)) .cm-bub>.cm-meta:empty{display:none!important}
+html.rd-p1:not([data-tb-keep]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-msg:not(:has(.cm-pbub)) .cm-bub:has(>.cm-meta:empty){padding-right:76px!important}
+html.rd-p1:not([data-tb-keep]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-msg:not(:has(.cm-pbub)) .cm-bub:has(>.cm-meta:empty)>.cm-rx{position:absolute!important;right:var(--nm-s)!important;bottom:var(--nm-s)!important;margin:0!important}

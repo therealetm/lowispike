@@ -81,7 +81,7 @@ test('13 Dec 2026, no white flash: the frame is made early and hidden, kept betw
   assert.match(F, /wrap\.className = 'rdsf-pre'/);
   assert.match(F, /fr\.className = 'rdsf-wait'/);
   assert.match(F, /f\.classList\.remove\('rdsf-wait'\)/);
-  assert.match(F, /function close\(\) \{[\s\S]{0,120}wrap\.classList\.add\('rdsf-pre'\)/, 'another tab hides the frame, it is not thrown away');
+  assert.match(F, /function close\(\) \{[\s\S]{0,200}wrap\.classList\.add\('rdsf-pre'\)/, 'another tab hides the frame, it is not thrown away');
   assert.match(F, /setTimeout\(warm, 4000\)/);
   assert.match(F, /H\.classList\.contains\('lr-on'\)/, 'not made during the game');
   assert.match(CSS, /#rdStudio\.rdsf-pre\{visibility:hidden!important;pointer-events:none!important\}/);

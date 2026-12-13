@@ -69,3 +69,25 @@ html.st-hub .st-go-d{background:#04222a;color:#5eead4}
 html.st-hub #stDock{background:linear-gradient(180deg,rgba(3,14,26,0),rgba(3,14,26,.82) 40%)}
 /* no Back on the Studio menu (the tab bar is the way out); a page opened from a tile has one */
 html.st-hub:not(.st-paged) #back.st-back{display:none}
+
+/* ---------- norm (13 Dec 2026, Emmanuel's technical drawing; the same numbers as norm.css in the app) ----------
+   side padding 16 | gaps 8 / 12 / 16 | card radius 20 | chip 32 high, radius 16 | action button 44 high, radius 22 | 358 wide at 390
+   primary #0B2A3A at 60 % | active #1A3D4A | accent #6FE2D2 | text #FFFFFF. The menu scrolls under the app's frosted navigation:
+   --nav-b (set by studio-frame.js) is the room it keeps below the last widget. */
+html.st-hub{--nm-glass:rgba(11,42,58,.6);--nm-line:rgba(111,226,210,.3);--nm-glow:0 8px 24px rgba(0,0,0,.28),0 0 14px rgba(111,226,210,.12),inset 0 1px 0 rgba(255,255,255,.1)}
+html.st-hub .st-main:has(.st-hubw){padding:16px 16px 0!important}
+html.st-hub #st.ld-shell:has(.st-hubw){padding-bottom:calc(var(--nav-b,72px) + 16px)!important}
+html.st-hub .st-set{margin:0 0 12px}
+html.st-hub .st-setmain{box-sizing:border-box;min-height:56px;padding:3px 16px 3px 6px;gap:12px;border-radius:20px;background:var(--nm-glass);border:1px solid var(--nm-line);box-shadow:var(--nm-glow)}
+html.st-hub .st-set .st-av{border-color:#6FE2D2}
+html.st-hub .st-setrow{gap:8px;margin-top:8px}
+html.st-hub .st-chip{box-sizing:border-box;min-height:32px;height:32px;padding:0 12px;border-radius:16px;background:rgba(26,61,74,.7);border:1px solid var(--nm-line);font-size:13px}
+html.st-hub .st-hubw{gap:12px;margin:0}
+html.st-hub .st-w{padding:12px;border-radius:20px;background:var(--nm-glass);border:1px solid var(--nm-line);box-shadow:var(--nm-glow)}
+html.st-hub .st-wh{min-height:32px;margin:0 0 8px;gap:8px}
+html.st-hub .st-wl{margin:0 0 12px}
+html.st-hub .st-wq{margin:0 0 12px;border-radius:16px}
+html.st-hub .st-wb{box-sizing:border-box;min-height:44px;border-radius:22px;background:rgba(26,61,74,.7);border:1px solid var(--nm-line)}
+html.st-hub .st-wb.st-wgo{min-height:44px;height:44px;border-radius:22px;background:#6FE2D2;border-color:#6FE2D2;color:#0B2A3A;font-size:16px}
+html.st-hub .st-cnt{height:24px;line-height:24px;min-width:24px;border-radius:12px;background:#1A3D4A;border:1px solid var(--nm-line);box-sizing:border-box}
+@media (min-width:700px){html.st-hub .st-main:has(.st-hubw){padding:16px 28px 0!important}}

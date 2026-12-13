@@ -113,3 +113,32 @@ html.rd-p1:not([data-tb-keep]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat
    again; the old Circle sub-row (Billiards / Ranking / Family tree) stays away and the board sits on the same glass as every card */
 html.rd-p1:not([data-tb-keep]).csp-circle body #cmPaneChat#cmPaneChat[data-rm-view="rank"]>#cspBar{display:none!important}
 html.rd-p1:not([data-tb-keep]) #cmPaneChat .rm-view>.rm-rank{background:var(--nm-glass)!important;border:1px solid var(--nm-line)!important;border-radius:var(--nm-card-r)!important}
+
+/* ---------- Settings (community-me.js #cmePage) on the drawing, like the widget room (13 Dec 2026, Emmanuel: "the settings still looks
+   old. It doesn't look like in the design, like the widgets"): the same deep teal, glass cards 358 / radius 20, rows 56 high with 16 at
+   the sides, section names in the accent, switches and the language chips in the accent too ---------- */
+html.rd-p1:not([data-tb-keep]) body #cmePage#cmePage{background:linear-gradient(180deg,#071722 0%,#0B2A3A 55%,#08202c 100%)!important;color:var(--nm-text)}
+html.rd-p1:not([data-tb-keep]) body #cmePage#cmePage .cme-pg-main{padding:var(--nm-s) var(--nm-pad) 32px!important}
+html.rd-p1:not([data-tb-keep]) body #cmePage#cmePage .ld-back{width:44px;height:44px;border-radius:22px!important;background:rgba(26,61,74,.9)!important;border:1px solid var(--nm-line)!important;color:#fff}
+html.rd-p1:not([data-tb-keep]) body #cmePage#cmePage .cme-head.cme-me{min-height:72px;padding:var(--nm-m) var(--nm-l)!important;border-radius:var(--nm-card-r)!important;background:var(--nm-glass)!important;border:1px solid var(--nm-line)!important;box-shadow:none!important}
+html.rd-p1:not([data-tb-keep]) body #cmePage#cmePage .cme-av,html.rd-p1:not([data-tb-keep]) body #cmePage#cmePage .cme-av .lb3{background:var(--nm-active)!important}
+html.rd-p1:not([data-tb-keep]) body #cmePage#cmePage .cme-sec{margin-top:var(--nm-l)!important}
+html.rd-p1:not([data-tb-keep]) body #cmePage#cmePage .cme-sec>h3{margin:0 var(--nm-l) var(--nm-s)!important;padding:0!important;color:var(--nm-accent)!important;font:600 13px/16px -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif!important;letter-spacing:.06em;text-transform:uppercase}
+html.rd-p1:not([data-tb-keep]) body #cmePage#cmePage .cme-list{border-radius:var(--nm-card-r)!important;background:var(--nm-glass)!important;border:1px solid var(--nm-line)!important;box-shadow:none!important;overflow:hidden}
+html.rd-p1:not([data-tb-keep]) body #cmePage#cmePage .cme-row{min-height:56px!important;padding:var(--nm-s) var(--nm-l)!important;box-sizing:border-box;color:var(--nm-text)!important}
+html.rd-p1:not([data-tb-keep]) body #cmePage#cmePage .cme-row+.cme-row{border-top:1px solid rgba(111,226,210,.14)!important}
+html.rd-p1:not([data-tb-keep]) body #cmePage#cmePage .cme-row:active{background:var(--nm-active)!important}
+html.rd-p1:not([data-tb-keep]) body #cmePage#cmePage .cme-sub,html.rd-p1:not([data-tb-keep]) body #cmePage#cmePage .cme-st{color:rgba(255,255,255,.66)!important}
+html.rd-p1:not([data-tb-keep]) body #cmePage#cmePage .cme-row svg{color:var(--nm-accent)}
+html.rd-p1:not([data-tb-keep]) body #cmePage#cmePage .cme-swrow .cme-sw{background:rgba(120,140,150,.42)!important}
+html.rd-p1:not([data-tb-keep]) body #cmePage#cmePage .cme-swrow[aria-checked="true"] .cme-sw{background:var(--nm-accent)!important}
+html.rd-p1:not([data-tb-keep]) body #cmePage#cmePage .cme-langs button{height:var(--nm-chip-h)!important;min-width:44px;padding:0 var(--nm-m)!important;border-radius:var(--nm-chip-r)!important;background:transparent!important;border:1px solid var(--nm-line)!important;color:var(--nm-text)!important}
+html.rd-p1:not([data-tb-keep]) body #cmePage#cmePage .cme-langs button.on{background:var(--nm-active)!important;border-color:var(--nm-accent)!important;color:var(--nm-accent)!important}
+html.rd-p1:not([data-tb-keep]) body #cmePage#cmePage .cme-danger{color:#ff8a8a!important}
+/* the pages Settings opens (Privacy, People, Invite, Look, Notifications, About ...) wear the same teal: its buttons are the norm action
+   button (44 high, radius 22, accent), its boxes the glass card */
+html:root:root:root:root.rd-p1:not([data-tb-keep]) body .r2-ov.r2-page.cme-sub.cme-sub{--ld-bg:#0B2A3A;background:linear-gradient(180deg,#071722 0%,#0B2A3A 55%,#08202c 100%)!important;color:var(--nm-text)}
+html.rd-p1:not([data-tb-keep]) body .r2-page.cme-sub.cme-sub .r2-pgback,html.rd-p1:not([data-tb-keep]) body .r2-page.cme-sub.cme-sub .r2-x{border-radius:22px!important;background:rgba(26,61,74,.9)!important;border:1px solid var(--nm-line)!important;color:#fff!important}
+html.rd-p1:not([data-tb-keep]) body .r2-page.cme-sub.cme-sub .cs-submit{min-height:var(--nm-act-h)!important;border-radius:var(--nm-act-r)!important;background:var(--nm-active)!important;border:1px solid var(--nm-accent)!important;color:var(--nm-accent)!important;font-weight:700!important;box-shadow:none!important}
+html.rd-p1:not([data-tb-keep]) body .r2-page.cme-sub.cme-sub input[type=checkbox],html.rd-p1:not([data-tb-keep]) body .r2-page.cme-sub.cme-sub input[type=radio]{accent-color:var(--nm-accent)}
+html.rd-p1:not([data-tb-keep]) body .r2-page.cme-sub.cme-sub :is(.card,.cs-card,.cme-list,.r2-card){border-radius:var(--nm-card-r)!important;background:var(--nm-glass)!important;border:1px solid var(--nm-line)!important;box-shadow:none!important}

@@ -21,7 +21,7 @@ test('each Spoken preview offers a clearly named, localized Save image action', 
   /* changed 9 Dec 2026 (her in the Spoken camera: her face in the rail, companion-cam.js): v=24 */
   /* changed 9 Dec 2026 (one text writer): v=25 */
   /* changed 10 Dec 2026 (owner message 13: one Studio screen ...): v=26 */
-  /* updated 13 Dec 2026 (camera: whole picture, R.fit): spoken v28 */ assert.match(studioHtml, /<script src="spoken\.js\?v=28"><\/script>/);
+  /* updated 14 Dec 2026 (camera: the raw YouTube band, R.crop): spoken v29 */ assert.match(studioHtml, /<script src="spoken\.js\?v=29"><\/script>/);
 });
 
 test('image export matches the preview at portrait resolution and keeps its overlay', () => {

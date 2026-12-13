@@ -91,7 +91,9 @@ test('New text uses the existing studio-ai write run, Dual says so when the phon
   /* changed 13 Dec 2026 (Emmanuel: "take out the AI edit ... it messes up the lip sync ... Let's just dual record"): a take is not
      sent to be read any more; both videos are made by spoken.js's exact maker with the camera's own hook drawn on top */
   assert.doesNotMatch(CAM, /action: 'transcribe'/);
-  assert.match(CAM, /SP\._bake\(\{blob: tk\.blob[^)]*pos: \{x: 0\.5, y: TY, s: SIZE, draw: function \(x, s, w, h\) \{ hook\(x, w, h\); \}\}\}/);
+  /* changed 14 Dec 2026: the hook only where that video has text (TikTok with Text on; never YouTube) */
+  assert.match(CAM, /SP\._bake\(\{blob: tk\.blob[^)]*pos: \{x: 0\.5, y: TY, s: SIZE, draw: function \(x, s, w, h\) \{ draw\(x, w, h\); \}\}\}/);
+  assert.match(CAM, /draw = o\.text \? hook : function \(\) \{ \}/);
 });
 
 test('nothing heavy at open: the camera only starts by itself when already allowed; no sticker art at all (changed 13 Dec 2026)', () => {
@@ -155,7 +157,9 @@ test('the camera films its own whole picture: the sensor\'s 4:3 asked, nothing d
 });
 
 test('a long take stays a file the phone can hold: the high bitrate only with the maker that reads a take piece by piece', () => {
-  assert.match(CAM, /var bits = exactOK\(\) \? CC\.recBits\(CAM\.w, CAM\.h\) : Math\.min\(CC\.recBits\(CAM\.w, CAM\.h\), 10e6\)/);
+  /* changed 14 Dec 2026 ("the highest quality"): 14 Mbit/s where the videos are made frame by frame (WebCodecs), else 10 */
+  assert.match(CAM, /var bits = exactOK\(\) \? CC\.recBits\(CAM\.w, CAM\.h\) : Math\.min\(CC\.recBits\(CAM\.w, CAM\.h\), preOK\(\) \? 14e6 : 10e6\)/);
+  assert.match(CAM, /var cap = function \(b\) \{ return Math\.round\(Math\.min\(b, Math\.max\(6e6, 1\.6e9 \/ dur\)\)\); \};/, 'a long take: fewer bits in the made video, so it fits in memory');
   /* changed 13 Dec 2026: the take's sound is not read whole any more (nothing is transcribed), so no size limit for that */
   assert.doesNotMatch(CAM, /function soundOf\(/);
   assert.ok(CORE.recBits(1440, 1920) === 16e6 && CORE.recBits(1920, 2560) <= 20e6);
@@ -176,44 +180,46 @@ test('the microphone the way real iPhones need it, and the take plays back with 
   assert.match(CAM, /R\.pk < 2e-5\) \{ R\.warned = true; Mt\.dead = true; paintTop\(\); hint\(t\('micDead'\), 5200\); \}/, 'a microphone that gives nothing is said while filming');
 });
 
-test('Dual holds the whole picture in both videos, from the one take, and is on unless switched off (changed 13 Dec 2026)', () => {
-  /* Emmanuel, 13 Dec 2026: "no zooming in ... the wider the better, especially for YouTube ... Let's just dual record" */
+test('Dual makes both videos from the one take: TikTok with the whole upright picture, YouTube the raw band (changed 14 Dec 2026)', () => {
+  /* 13 Dec 2026: both held the whole picture with a blurred fill. Emmanuel, 14 Dec 2026: "the YouTube that it records needs to be as if
+     I literally tilted my phone, and not just some TikTok crop ... raw ... you added blur bars" */
   assert.match(CAM, /if \(!ST\.dual13\) \{ ST\.dual = true; ST\.dual13 = 1; \}/, 'Dual on for everyone once');
   assert.match(CAM, /function dualOK\(\) \{ return exactOK\(\) \|\| preOK\(\) \|\|/);
-  assert.match(CAM, /if \(tk\.fmt\.h\) o\.push\(\{id: 'youtube', w: 1920, h: 1080, bitrate: 12e6\}\)/);
-  assert.match(CAM, /if \(tk\.fmt\.v\) o\.push\(\{id: 'tiktok', w: 1080, h: 1920, bitrate: 12e6\}\)/);
-  assert.match(CAM, /fit: true, size: \{w: o\.w, h: o\.h\}/, 'the whole picture, at each video\'s own size');
+  assert.match(CAM, /crop: c, text: false\}/, 'YouTube: the band, no text');
+  assert.match(CAM, /fit: true, crop: up, text: !!tk\.txt\}/, 'TikTok: fitted, the hook when Text is on');
+  assert.match(CAM, /size: \{w: o\.w, h: o\.h\}/, 'each video at its own size');
   assert.match(CAM, /id="cmWide" hidden role="img"/, 'the live 16:9 window while filming shows the YouTube video');
-  assert.doesNotMatch(CAM, /id="cmWideS"/, 'nothing to move after the take');
+  assert.doesNotMatch(CAM, /id="cmWideS"/);
   assert.doesNotMatch(CAM, /setHy\(/);
   assert.match(CSS, /\.cm-wide\{/);
   assert.strictEqual((CAM.match(/new MediaRecorder\(/g) || []).length, 3, 'one recorder for the take (and its plain fallback), one for the canvas maker: no second recorder while filming');
 });
 
-test('a file with more pixels than the camera showed still fills the frame right (changed 13 Dec 2026: fitted, never cut)', () => {
+test('a file with more pixels than the camera showed still comes out right: every crop is in the file\'s own pixels (changed 14 Dec 2026)', () => {
   assert.match(CAM, /if \(!c \|\| !c\.w \|\| !c\.h \|\| Math\.abs\(c\.w \/ c\.h - w \/ h\) > 0\.02\) \{ tk\.cam = \{w: w, h: h\}; tk\.k = 1; \} else tk\.k = w \/ c\.w;/);
-  /* the picture is fitted by its own size, so the file's pixels never need a crop rectangle */
-  assert.match(CAM, /if \(o\.fit\) fitBlur\(x, v, o\.w, o\.h, o\.mir\);/);
-  assert.match(SPK, /coverF\(cx, fr, OWx, OHx, rot, R\.mir, !!R\.fit\)/);
-  assert.match(CAM, /sized\(tk\)\.then\(function \(\) \{ if \(job\.dead\) throw new Error\('cancel'\); return next\(\); \}\)/, 'no video is made before the file\'s size is known');
+  assert.match(CAM, /var c0 = camOf\(tk\), fw = tk\.fw \|\| c0\.w, fh = tk\.fh \|\| c0\.h/, 'outFor measures in the file');
+  assert.match(CAM, /if \(o\.fit\) fitBlur\(x, v, o\.w, o\.h, o\.mir, 0, 0, cr \?/);
+  assert.match(SPK, /coverF\(cx, fr, OWx, OHx, rot, R\.mir, !!R\.fit, R\.crop\)/);
+  assert.match(CAM, /sized\(tk\)\.then\(function \(\) \{ if \(job\.dead\) throw new Error\('cancel'\); return one\(\); \}\)/, 'no video is made before the file\'s size is known');
   assert.doesNotMatch(CAM, /crop: inFile\(o\.crop\)/);
 });
 
-test('after a take: only what is needed, the whole take kept, the original can always be saved (changed 13 Dec 2026)', () => {
+test('after a take: only what is needed, the whole take kept, the original can always be saved (changed 14 Dec 2026: two pages)', () => {
   /* Emmanuel, 13 Dec 2026: "take out the AI edit and the silence deletion ... it messes up the audio, the lip sync" */
   for (const s of ["end('silent')", "kindTap", "toggleWord", "pauseTap", "function listen(", "function wave("]) assert.ok(!CAM.includes(s), 'gone: ' + s);
   assert.match(CAM, /durOf\(url, tk\.dur\)\.then\(function \(d\) \{ if \(RT\.take !== tk\) return; tk\.dur = d; paintAfter\(\); schedPre\(tk\); \}\)/, 'the videos start being made at once');
-  assert.match(CAM, /var one = function \(o, onP\) \{\s*var rs = \[\{s: 0, e: tk\.dur\}\];/, 'the whole take, nothing cut');
+  assert.match(CAM, /var o = outFor\(tk, id\), rs = \[\{s: 0, e: tk\.dur\}\]/, 'the whole take, nothing cut');
   assert.match(CAM, /data-cm="traw"/);
   assert.match(CAM, /hint\(t\('failRaw'\), 5200\)/);
   assert.match(CAM, /function rawOut\(\) \{\s*var tk = RT\.take; if \(!tk\) return; var ty = tk\.blob\.type/, 'the original is the take itself, untouched');
-  for (const c of ['.cm-bar', '.cm-snd', '.cm-lv', '.cm-fchips', '.cm-zoom']) assert.ok(CSS.includes(c), c);
+  for (const c of ['.cm-bar', '.cm-snd', '.cm-lv', '.cm-pages', '.cm-zoom']) assert.ok(CSS.includes(c), c);
   for (const c of ['.cm-kind', '.cm-pz', '.cm-w.is-fillers', '.cm-wave']) assert.ok(!CSS.includes(c), 'gone: ' + c);
 });
 
 test('one progress line while a video is made, and Save keeps its name', () => {
   assert.match(CAM, /id="cmJob" role="status"/);
-  assert.match(CAM, /s\.textContent = t\(j\.pre && !tk\.want \? 'getting' : 'making', \{p: Math\.round\(j\.p\)\}\); b\.style\.width = Math\.round\(j\.p\) \+ '%';/);
-  assert.match(CAM, /var lab = function \(post\) \{ return ready && tk\.want \? t\(post \? 'postNow' : 'ready'\) : t\(post \? 'post' : 'save'\); \};/);
-  assert.match(CAM, /if \(tk\.made && tk\.made\.length\) return share\(/, 'made already: the share sheet opens with the tap');
+  /* changed 14 Dec 2026: per video (the page that shows) */
+  assert.match(CAM, /s\.textContent = t\(j\.pre && tk\.want !== j\.id \? 'getting' : 'making', \{p: Math\.round\(j\.p\)\}\); b\.style\.width = Math\.round\(j\.p\) \+ '%';/);
+  assert.match(CAM, /var lab = function \(post\) \{ return ready && tk\.want === id \? t\(post \? 'postNow' : 'ready'\) : t\(post \? 'post' : 'save'\); \};/);
+  assert.match(CAM, /var tk = RT\.take; if \(!tk\) return; var id = idOf\(tk\.page\), o = readyOut\(tk, id\);\n    if \(o\) \{/, 'made already: the share sheet opens with the tap');
 });

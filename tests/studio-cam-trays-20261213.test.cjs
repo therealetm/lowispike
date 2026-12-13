@@ -43,6 +43,6 @@ test('the tray has real touch targets, sits clear of the right rail and hides wh
 });
 
 test('the camera files are asked for again after the change', () => {
-  assert.match(HTML, /cam\.js\?v=7/);
-  assert.match(HTML, /cam\.css\?v=5/);
+  assert.match(HTML, /cam\.js\?v=\d+/);   /* 14 Dec 2026: the exact numbers live in the newest camera test */
+  assert.match(HTML, /cam\.css\?v=\d+/);
 });

@@ -12,6 +12,9 @@ html.st-camone #st,html.st-camone #back{display:none!important}
 .cm-stage{position:absolute;left:50%;top:50%;width:min(100vw,100dvh * 9 / 16);height:min(100dvh,100vw * 16 / 9);transform:translate(-50%,-50%);container-type:inline-size;background:radial-gradient(120% 80% at 50% 30%,#1d1a12,#000 70%)}
 .cm-v,.cm-clip,.cm-still{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
 .cm-v.mir,.cm-clip.mir{transform:scaleX(-1)}
+/* 14 Dec 2026: a square or wide picture (Dual's widest frame) shows its upright 3:4 middle, the part the TikTok video holds */
+.cm.is-widecam .cm-v,.cm.is-after.is-widetake .cm-clip{top:50%;bottom:auto;height:auto;aspect-ratio:3/4;transform:translateY(-50%);object-fit:cover}
+.cm.is-widecam .cm-v.mir,.cm.is-after.is-widetake .cm-clip.mir{transform:translateY(-50%) scaleX(-1)}
 .cm-off{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);width:min(300px,78vw);display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
 .cm-on{display:flex;flex-direction:column;align-items:center;gap:10px;padding:22px 20px;border-radius:26px;border:1px solid rgba(232,191,94,.45);background:rgba(28,28,30,.72);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);width:100%}
 .cm-on svg{width:34px;height:34px;color:var(--st-gold,#e8bf5e)}
@@ -36,17 +39,23 @@ html.st-camone #st,html.st-camone #back{display:none!important}
 @keyframes cm-in{from{opacity:0;transform:translateY(6px)}}
 /* what a layer draws over the camera picture (studio/cam-layers.js) */
 .cm-ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
-/* the YouTube 16:9 window while filming Dual: the camera's whole picture as the YouTube video will hold it */
-.cm-wide{position:absolute;left:calc(env(safe-area-inset-left,0px) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + 176px);z-index:4;width:136px;border-radius:12px;overflow:hidden;border:2px solid var(--st-gold,#e8bf5e);background:#000;box-shadow:0 6px 18px rgba(0,0,0,.5);pointer-events:none}
+/* the YouTube 16:9 window while filming Dual: the YouTube video as it will be, the picture's whole width, raw (14 Dec 2026) */
+.cm-wide{position:absolute;left:calc(env(safe-area-inset-left,0px) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + 176px);z-index:3;width:136px;border-radius:12px;overflow:hidden;border:2px solid var(--st-gold,#e8bf5e);background:#000;box-shadow:0 6px 18px rgba(0,0,0,.5);pointer-events:auto;touch-action:none;cursor:grab}
 .cm-wide canvas{display:block;width:100%;aspect-ratio:16/9}
 .cm-wide span{position:absolute;left:5px;bottom:5px;font-size:10px;font-weight:700;color:#111;background:var(--st-gold,#e8bf5e);border-radius:999px;padding:2px 6px;pointer-events:none}
-/* 13 Dec 2026 (owner, comparing with the iPhone's Dual app): while filming, the 16:9 window is big, across the screen's width (16 px
-   each side) at the top below the top buttons, a thin white frame, the YouTube label small. cam.js fitWide() keeps it above the
-   right-side buttons (max-width) and its canvas sharp. The 9:16 picture stays behind. */
-.cm-wide.cm-wide-top{left:calc(env(safe-area-inset-left,0px) + 16px);right:calc(env(safe-area-inset-right,0px) + 16px);top:calc(env(safe-area-inset-top,0px) + 60px);bottom:auto;width:auto;margin:0 auto;border-radius:14px;border:1.5px solid rgba(255,255,255,.92);box-shadow:0 8px 24px rgba(0,0,0,.45)}
-.cm-wide.cm-wide-top span{left:8px;bottom:8px;font-size:9px;font-weight:650;color:#fff;background:rgba(0,0,0,.5);padding:2px 6px;letter-spacing:.02em}
+/* 14 Dec 2026 (Emmanuel: "I need to be able to move it wherever I want to move it"): while filming, a window the creator drags
+   anywhere and sizes with two fingers or two taps (cam.js wireWide; width and place inline, kept in ST.pip). Its first place is
+   low on the left, clear of the hook and the right-side buttons; it shows no text, so the hook on the picture stays. The buttons
+   stay above it (z-index 3), wherever it is put. */
+.cm-wide.cm-wide-pip{left:calc(env(safe-area-inset-left,0px) + 16px);bottom:calc(env(safe-area-inset-bottom,0px) + 176px);border-radius:14px;border:1.5px solid rgba(255,255,255,.92);box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.cm-wide.cm-wide-pip.is-moved{bottom:auto}
+.cm-wide.cm-wide-pip:active{cursor:grabbing}
+.cm-wide.cm-wide-pip span{left:8px;bottom:8px;font-size:9px;font-weight:650;color:#fff;background:rgba(0,0,0,.5);padding:2px 6px;letter-spacing:.02em}
+/* after a take, the YouTube page: the YouTube video big across the screen; drag it up or down to choose the part */
+.cm-wide.is-page{left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 64px);bottom:auto;width:100%;border:0;border-radius:0;box-shadow:none;cursor:ns-resize}
+.cm-wide.is-page span{display:none}
+.cm.is-ytpage .cm-clip,.cm.is-ytpage .cm-text,.cm.is-ytpage .cm-ov,.cm.is-notext .cm-text{visibility:hidden}
 .cm-fchips{display:flex;flex-wrap:wrap;gap:8px}
-.cm.is-dualwin .cm-text{visibility:hidden}
 .cm.is-edit .cm-wide{display:none}
 /* 13 Dec 2026: the lens chip above the shutter (back camera): 0.5× the widest lens, 1× the normal one */
 .cm-zoom{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 150px);transform:translateX(-50%);z-index:5;min-width:44px;height:44px;padding:0 10px;border-radius:999px;border:0;background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);font-size:14px;font-weight:800;font-variant-numeric:tabular-nums}
@@ -148,6 +157,12 @@ html.st-camone #st,html.st-camone #back{display:none!important}
 .cm-after{position:absolute;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);z-index:6;max-height:56dvh;display:flex;flex-direction:column;overflow:hidden;padding:8px 16px 12px;border-radius:26px;background:rgba(18,18,20,.9);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.12);box-sizing:border-box}
 .cm-agrab{width:36px;height:4px;border-radius:2px;background:rgba(255,255,255,.3);margin:0 auto 8px}
 .cm-ahead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+/* the two videos of a take as two pages (14 Dec 2026), the text switch under them */
+.cm-pages{display:flex;gap:2px;padding:3px;border-radius:999px;background:rgba(255,255,255,.1);min-width:0}
+.cm-pg{height:36px;padding:0 14px;border-radius:999px;border:0;background:none;font-size:14px;font-weight:700;color:rgba(235,235,245,.72)!important;white-space:nowrap}
+.cm-pg.is-on{background:var(--st-gold,#e8bf5e);color:#111!important}
+.cm-arow{display:flex;align-items:center;gap:8px;min-height:36px;margin-bottom:8px}
+.cm-ytn{font-size:13px;line-height:1.3;color:rgba(235,235,245,.72)}
 .cm-ah{font-size:15px;color:var(--st-gold,#e8bf5e)}
 .cm-adur{font-size:13px;font-weight:650;color:rgba(235,235,245,.7);font-variant-numeric:tabular-nums}
 .cm-ajob{margin:0 0 8px;font-size:13px;font-weight:650;color:var(--st-gold,#e8bf5e);font-variant-numeric:tabular-nums}
@@ -186,3 +201,4 @@ html.st-camone #st,html.st-camone #back{display:none!important}
 /* After a take the three actions wrap their words on narrow phones instead of cutting them. */
 .cm-after .cm-btn{white-space:normal;line-height:1.1;text-align:center;padding:0 8px}
 @media (max-width:360px){.cm-after .cm-btn{font-size:14px}}
+@media (max-width:360px){.cm-pg{padding:0 10px;font-size:13px}}

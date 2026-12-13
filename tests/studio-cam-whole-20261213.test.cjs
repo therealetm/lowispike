@@ -17,7 +17,8 @@ test('the screen shows the whole 9:16 frame and the camera\'s whole picture insi
 
 test('photos and videos hold the whole picture with a blurred fill; spoken.js does the same with R.fit', () => {
   assert.match(CAM, /fitBlur\(x, src, pw, ph, mir\); drawOver916\(ST\.text\)\(x, ST\.text, pw, ph\);/, 'the photo');
-  assert.match(CAM, /function fitBlur\(x, src, w, h, mirror, sw0, sh0\) \{[\s\S]{0,200}s = Math\.min\(w \/ vw, h \/ vh\)/, 'fit: the smaller scale');
+  /* changed 14 Dec 2026: fitBlur takes the part of the picture to fit (cr: the upright 3:4 middle of a square take) */
+  assert.match(CAM, /function fitBlur\(x, src, w, h, mirror, sw0, sh0, cr\) \{[\s\S]{0,260}s = Math\.min\(w \/ cr\.w, h \/ cr\.h\)/, 'fit: the smaller scale');
   assert.match(SP, /function fitDraw\(x, src, sw, sh, w, h, rot, mirror\)/);
   assert.match(SP, /var fs = Math\.min\(w \/ vw, h \/ vh\)/);
   assert.match(SP, /function outW\(R\) \{ return \(R && R\.size && R\.size\.w\) \|\| OW; \}/);
@@ -34,8 +35,10 @@ test('the voice stays on the lips: one timestamp offset for picture and sound in
 
 test('the videos are made by themselves as soon as the take is in, and never by a screen recording when the phone can do better', () => {
   assert.match(CAM, /function preOK\(\) \{ var SP = W\.StudioSpoken; return !!\(SP && SP\._bake && W\.VideoDecoder && W\.VideoEncoder && W\.VideoFrame && W\.EncodedVideoChunk\); \}/);
-  assert.match(CAM, /if \(!preOK\(\) \|\| tk\.preBad\) return;/);
-  assert.match(CAM, /var live = preOK\(\) \? 0 : outs\.length;/, 'no extra players unlocked when the exact way is there');
+  /* changed 14 Dec 2026: each video on its own (TikTok, YouTube), the page that shows first; one that failed is not tried again by itself */
+  assert.match(CAM, /if \(!preOK\(\)\) return;\n    PRE_T = setTimeout\(function \(\) \{ if \(RT\.take !== tk \|\| tk\.job \|\| D\.hidden\) return; var id = nextOut\(tk\); if \(id\) makeOut\(tk, id, true\); \}, 900\);/);
+  assert.match(CAM, /tk\.bad\[id\] !== keyOf\(tk, id\)/);
+  assert.match(CAM, /if \(!preOK\(\)\) \{ job\.vs\.push\(prime\(tk\.url, false\)\);/, 'no extra player unlocked when the exact way is there');
   assert.match(CAM, /if \(job\.dead \|\| m === 'cancel' \|\| m === 'tap'\) throw e; return slow\(\);/, 'the slow way only after the exact way failed');
 });
 

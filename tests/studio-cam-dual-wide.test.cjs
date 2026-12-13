@@ -52,14 +52,13 @@ test('the 16:9 video is the full width of a square frame and of a 3:4 frame; the
   assert.strictEqual(top.y, 0); assert.strictEqual(bot.y + bot.h, 2160);
 });
 
-test('the saved YouTube file holds the whole picture: 1920 x 1080, nothing cut, made the exact way (changed 13 Dec 2026)', () => {
-  /* Emmanuel, 13 Dec 2026: "when I finish the video, it zooms in ... the wider the better, especially for YouTube": no crop any more,
-     the camera's whole picture in the 16:9 frame with the space around it blurred */
-  assert.match(JS, /if \(tk\.fmt\.h\) o\.push\(\{id: 'youtube', w: 1920, h: 1080, bitrate: 12e6\}\)/);
-  assert.match(JS, /if \(tk\.fmt\.v\) o\.push\(\{id: 'tiktok', w: 1080, h: 1920, bitrate: 12e6\}\)/);
-  assert.doesNotMatch(JS, /crop: cr\.h/);
-  assert.match(JS, /SP\._bake\(\{blob: tk\.blob, url: tk\.url, mir: tk\.mir, ms: tk\.ms, text: text, dead: isDead, fit: true, size: \{w: o\.w, h: o\.h\}, bits: o\.bitrate/);
-  assert.ok(LY.crops(2160, 2160, {hy: 0.4}).h.w >= 1920, 'the crop helper still answers (layers use it)');
+test('the saved YouTube file is the band, raw: 1920 x 1080 or bigger, no text, nothing blurred (changed 14 Dec 2026)', () => {
+  /* 13 Dec 2026 it held the whole picture with a blurred fill. Emmanuel, 14 Dec 2026: "the YouTube that it records needs to be as if I
+     literally tilted my phone ... YouTube can actually be raw ... you added blur bars": the band of the picture's whole width, raw */
+  assert.match(JS, /if \(id === 'youtube'\) \{ var c = bandOf\(fw, fh, tk\.hy\), big = c\.w >= 2400; return \{id: id, w: big \? 2560 : 1920, h: big \? 1440 : 1080, bitrate: cap\(big \? 24e6 : 16e6\), crop: c, text: false\}; \}/);
+  assert.match(JS, /return \{id: 'tiktok', w: hi \? 1440 : 1080, h: hi \? 2560 : 1920, bitrate: cap\(hi \? 20e6 : 14e6\), fit: true, crop: up, text: !!tk\.txt\};/);
+  assert.match(JS, /SP\._bake\(\{blob: tk\.blob, url: tk\.url, mir: tk\.mir, ms: tk\.ms, text: o\.text \? text : '', dead: isDead, fit: !!o\.fit, crop: o\.crop \|\| null, size: \{w: o\.w, h: o\.h\}, bits: o\.bitrate/);
+  assert.ok(LY.crops(2160, 2160, {hy: 0.4}).h.w >= 1920, 'the crop helper answers');
 });
 
 test('cam.js tries the wide frame while Dual is on, gives it back silently, and never changes size while filming', () => {
@@ -73,28 +72,31 @@ test('cam.js tries the wide frame while Dual is on, gives it back silently, and 
   assert.match(JS, /function dims\(vt\)[^\n]*getSettings/, 'the size the track reports at once, not a picture that has not caught up');
 });
 
-test('the hint names the big window in all three languages; the stage hook hides behind it (the window shows the hook)', () => {
-  /* changed 13 Dec 2026: nothing to drag any more, the window holds the whole picture */
-  assert.match(JS, /wideHint: \['The picture at the top is your YouTube video: your whole picture, nothing cut\.', 'Das Bild oben ist dein YouTube-Video: dein ganzes Bild, nichts abgeschnitten\.', 'La imagen de arriba es tu vídeo de YouTube: toda tu imagen, sin cortes\.'\]/);
-  assert.doesNotMatch(JS, /The small picture is your YouTube video/);
-  assert.doesNotMatch(JS, /Drag it up or down\./);
-  assert.match(JS, /EL\.classList\.toggle\('is-dualwin', !WIDE\.hidden\)/);
-  assert.match(CSS, /\.cm\.is-dualwin \.cm-text\{visibility:hidden\}/);
+test('the hint names the movable window in all three languages; the window shows no text, so the hook stays on the picture (changed 14 Dec 2026)', () => {
+  /* 13 Dec 2026 the window held the hook and the stage hid its own. Emmanuel, 14 Dec 2026: "why is the text on screen ... inside of the
+     YouTube? For YouTube, we don't do text on screen" */
+  assert.match(JS, /wideHint: \['The small window is your YouTube video: wide, without text\. Drag it wherever you like\.', 'Das kleine Fenster ist dein YouTube-Video: breit, ohne Text\. Zieh es, wohin du willst\.', 'La ventana pequeña es tu vídeo de YouTube: ancho, sin texto\. Arrástrala donde quieras\.'\]/);
+  assert.doesNotMatch(JS, /is-dualwin/);
+  assert.doesNotMatch(CSS, /is-dualwin/);
+  const dw = JS.match(/function drawWide\(cv, src\) \{[\s\S]*?\n  \}/)[0];
+  assert.doesNotMatch(dw, /drawHook|fitBlur/, 'raw: no hook, no blur');
+  assert.match(dw, /x\.drawImage\(src, c\.x, c\.y, c\.w, c\.h, 0, 0, w, h\)/);
 });
 
-test('the live 16:9 window is big at the top (full width minus 16 px), with a thin white frame, above the right-side buttons', () => {
-  assert.match(JS, /class="cm-wide cm-wide-top" id="cmWide"/);
-  const r = CSS.match(/\.cm-wide\.cm-wide-top\{([^}]*)\}/);
-  assert.ok(r, 'the top window rule');
+test('the live 16:9 window can be moved anywhere and sized; its first place is low on the left (changed 14 Dec 2026)', () => {
+  /* 13 Dec 2026 it was big at the top, a picture nobody could touch (a tap fell through to the camera and flipped it). Emmanuel,
+     14 Dec 2026: "I need to be able to move it wherever I want to move it" */
+  assert.match(JS, /<div class="cm-wide cm-wide-pip" id="cmWide" hidden role="img"/);
+  const r = CSS.match(/\.cm-wide\.cm-wide-pip\{([^}]*)\}/);
+  assert.ok(r, 'the window rule');
   assert.match(r[1], /left:calc\(env\(safe-area-inset-left,0px\) \+ 16px\)/);
-  assert.match(r[1], /right:calc\(env\(safe-area-inset-right,0px\) \+ 16px\)/);
-  assert.match(r[1], /top:calc\(env\(safe-area-inset-top,0px\) \+ 60px\)/);
-  assert.match(r[1], /bottom:auto/);
+  assert.match(r[1], /bottom:calc\(env\(safe-area-inset-bottom,0px\) \+ 176px\)/);
   assert.match(r[1], /border:1\.5px solid rgba\(255,255,255/);
-  assert.match(JS, /function fitWide\(\)[\s\S]{0,400}rr\.top - 10 - top/, 'never down onto the rail');
+  assert.match(CSS, /\.cm-wide\{[^}]*pointer-events:auto;touch-action:none/);
+  assert.match(JS, /function wireWide\(\)/);
+  assert.match(JS, /WIDE\.addEventListener\('pointerdown'/);
+  assert.match(JS, /ST\.pip = \{x: /);
   assert.match(CSS, /\.cm\.is-edit \.cm-wide\{display:none\}/);
-  assert.doesNotMatch(CSS, /\.cm-wide\.cm-wide-s\{/, 'changed 13 Dec 2026: no small window in the sheet (nothing to move)');
-  assert.match(JS, /<div class="cm-wide cm-wide-top" id="cmWide" hidden role="img"/, 'a picture, not a slider');
   assert.match(CSS, /prefers-reduced-motion:reduce/);
   assert.match(HTML, /cam\.css\?v=\d+/); assert.match(HTML, /cam\.js\?v=\d+/); /* 13 Dec 2026: the exact numbers live in the newest camera test */ assert.match(HTML, /cam-core\.js\?v=2/);
 });

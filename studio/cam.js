@@ -71,7 +71,7 @@
     noMic: ['No microphone: this take has no sound.', 'Kein Mikrofon: diese Aufnahme hat keinen Ton.', 'Sin micrófono: esta toma no tiene sonido.'],
     secs: ['{s} s', '{s} s', '{s} s'], secsA: ['Seconds of the clip. Tap to change', 'Sekunden des Clips. Tippen zum Ändern', 'Segundos del clip. Toca para cambiar'], frameA: ['Drag the gold frame to choose the part', 'Zieh den goldenen Rahmen auf den Teil, den du willst', 'Arrastra el marco dorado a la parte que quieres'],
     auto: ['Your video', 'Dein Video', 'Tu vídeo'], zoomA: ['Widest lens. Tap for the normal lens', 'Weitester Winkel. Tippen für das normale Objektiv', 'Lo más ancho. Toca para la lente normal'], zoomN: ['Normal lens. Tap for the widest', 'Normales Objektiv. Tippen für den weitesten Winkel', 'Lente normal. Toca para lo más ancho'],
-    wideYT: ['YouTube 16:9: your whole picture', 'YouTube 16:9: dein ganzes Bild', 'YouTube 16:9: toda tu imagen'], listen: ['Reading your words… {p}\u00a0%', 'Lese deine Worte… {p}\u00a0%', 'Leyendo tus palabras… {p}\u00a0%'],
+    wideYT: ['YouTube 16:9: as if you turned the phone', 'YouTube 16:9: als hättest du das Handy gedreht', 'YouTube 16:9: como si giraras el móvil'], listen: ['Reading your words… {p}\u00a0%', 'Lese deine Worte… {p}\u00a0%', 'Leyendo tus palabras… {p}\u00a0%'],
     cutHelp: ['Red = cut out. Tap a word or a pause to cut it or keep it.', 'Rot = rausgeschnitten. Tippe ein Wort oder eine Pause: schneiden oder behalten.', 'Rojo = cortado. Toca una palabra o una pausa para cortarla o mantenerla.'],
     noWords: ['The words could not be read this time.', 'Die Worte ließen sich diesmal nicht lesen.', 'Esta vez no se pudieron leer las palabras.'],
     noRead: ['The sound of this take could not be read here. Save keeps all of it.', 'Der Ton dieser Aufnahme ließ sich hier nicht lesen. Sichern behält alles.', 'El sonido de esta toma no se pudo leer aquí. Guardar la mantiene entera.'],
@@ -95,8 +95,12 @@
     qA: ['Picture quality {q}: {w} × {h}. Tap to change', 'Bildqualität {q}: {w} × {h}. Tippen zum Ändern', 'Calidad de imagen {q}: {w} × {h}. Toca para cambiar'],
     qNow: ['Filming in {q}: {w} × {h}', 'Du filmst in {q}: {w} × {h}', 'Grabas en {q}: {w} × {h}'], qOnly: ['This camera films in {q}: {w} × {h}', 'Diese Kamera filmt in {q}: {w} × {h}', 'Esta cámara graba en {q}: {w} × {h}'],
     qBack: ['HD+ is too much for this phone right now. Back to HD.', 'HD+ ist gerade zu viel für dieses Handy. Zurück zu HD.', 'HD+ es demasiado para este móvil ahora. De vuelta a HD.'],
-    wideA: ['Your YouTube picture. Drag it up or down to choose the part', 'Dein YouTube-Bild. Zieh es hoch oder runter und wähl den Ausschnitt', 'Tu imagen de YouTube. Arrástrala arriba o abajo para elegir la parte'],
-    wideHint: ['The picture at the top is your YouTube video: your whole picture, nothing cut.', 'Das Bild oben ist dein YouTube-Video: dein ganzes Bild, nichts abgeschnitten.', 'La imagen de arriba es tu vídeo de YouTube: toda tu imagen, sin cortes.'],
+    pipA: ['Your YouTube video, wide and without text. Drag it anywhere, pinch or tap twice to change its size', 'Dein YouTube-Video, breit und ohne Text. Zieh es, wohin du willst; zwei Finger oder zweimal tippen ändert die Größe', 'Tu vídeo de YouTube, ancho y sin texto. Arrástralo donde quieras; pellizca o toca dos veces para cambiar su tamaño'],
+    wideHint: ['The small window is your YouTube video: wide, without text. Drag it wherever you like.', 'Das kleine Fenster ist dein YouTube-Video: breit, ohne Text. Zieh es, wohin du willst.', 'La ventana pequeña es tu vídeo de YouTube: ancho, sin texto. Arrástrala donde quieras.'],
+    ytDrag: ['Drag the picture up or down: that part goes on YouTube', 'Zieh das Bild hoch oder runter: dieser Teil kommt auf YouTube', 'Arrastra la imagen arriba o abajo: esa parte va a YouTube'],
+    pageA: ['Which video', 'Welches Video', 'Qué vídeo'], pagesHint: ['Swipe for your YouTube video', 'Wisch für dein YouTube-Video', 'Desliza para tu vídeo de YouTube'],
+    ttOn: ['Text on', 'Text an', 'Texto sí'], ttOff: ['Text off', 'Text aus', 'Texto no'], ttA: ['The hook on the TikTok video. Tap to switch it on or off', 'Der Hook im TikTok-Video. Tippen zum An- oder Ausschalten', 'El gancho en el vídeo de TikTok. Toca para ponerlo o quitarlo'],
+    ytCopied: ['Your hook is copied: paste it as the YouTube title', 'Dein Hook ist kopiert: füg ihn als YouTube-Titel ein', 'Tu gancho está copiado: pégalo como título de YouTube'],
     post: ['Post', 'Posten', 'Publicar'], making: ['Making your video… {p}\u00a0%', 'Dein Video entsteht… {p}\u00a0%', 'Creando tu vídeo… {p}\u00a0%'], ready: ['Save to phone', 'Aufs Handy', 'Al móvil'], postNow: ['Post now', 'Jetzt posten', 'Publicar ya'],
     madeFail: ['The video could not be made. Try again.', 'Das Video ließ sich nicht machen. Versuch es nochmal.', 'No se pudo hacer el vídeo. Inténtalo otra vez.'],
     retake: ['Retake', 'Nochmal', 'Repetir'], again: ['Tap again to throw it away', 'Nochmal tippen zum Verwerfen', 'Toca otra vez para descartarla'],
@@ -125,10 +129,14 @@
   var LOOKS = ['classic', 'bold', 'neon', 'type'], COLS = ['#ffffff', '#111111', '#e8bf5e', '#8fe7ff', '#ff6fa8', '#8fa8ff'], MODES = ['photo', 'broll', 'talk'], SECS = [5, 7, 10, 15];
   /* hy: where the wide (YouTube) picture sits in the upright one, the middle of its band, 0..1 from the top (a little above the
      middle: a face is there). cut: the three switches of the auto-edit. q: the picture size per camera ('auto', 'hd' or 'max'). */
-  var ST = {mode: 'talk', text: '', look: 'classic', color: '#ffffff', dual: false, face: 'user', stk: {on: false, x: 0.74, y: 0.6, s: 1}, hy: 0.4, cut: {pauses: true, fillers: true, repeats: true}, q: {user: 'auto', environment: 'auto'}, wideSeen: 0};
+  var ST = {mode: 'talk', text: '', look: 'classic', color: '#ffffff', dual: false, face: 'user', stk: {on: false, x: 0.74, y: 0.6, s: 1}, hy: 0.4, cut: {pauses: true, fillers: true, repeats: true}, q: {user: 'auto', environment: 'auto'}, wideSeen: 0,
+    /* 14 Dec 2026: ttx = the hook on the TikTok video (Text on / off); pip = where the creator put the YouTube window and how big
+       ({x, y} 0..1 of the free space, s = its width as a part of the screen's), null = its first place */
+    ttx: true, pip: null, pgSeen: 0};
   try { var o0 = JSON.parse(W.localStorage.getItem(SKEY) || 'null'); if (o0 && typeof o0 === 'object') { var d0 = ST; ST = Object.assign({}, d0, o0); ST.stk = Object.assign({}, d0.stk, o0.stk || {}); ST.cut = Object.assign({}, d0.cut, o0.cut || {}); ST.q = Object.assign({}, d0.q, o0.q || {}); } } catch (e) { }
   if (MODES.indexOf(ST.mode) < 0) ST.mode = 'talk'; if (LOOKS.indexOf(ST.look) < 0) ST.look = 'classic';
   if (!(ST.hy >= 0 && ST.hy <= 1)) ST.hy = 0.4;
+  if (ST.pip && !(ST.pip.x >= 0 && ST.pip.x <= 1 && ST.pip.y >= 0 && ST.pip.y <= 1 && ST.pip.s > 0)) ST.pip = null;
   /* 13 Dec 2026 (Emmanuel: "The 3D companion isn't alive ... let's even take that out ... I want people to actually use it now"): no 3D
      button and no sticker; the code below stays for later */
   ST.stk.on = false; if (ST.wide !== false) ST.wide = true;
@@ -168,7 +176,7 @@
       '<button type="button" class="cm-zoom" data-cm="zoom" id="cmZoom" hidden></button>' +
       '<div class="cm-tray" id="cmTray" hidden role="group"></div>' +
       '<div class="cm-pick" id="cmPick" hidden><div class="cm-strip" id="cmStrip" aria-label="' + esc(t('frameA')) + '"><div class="cm-frames" id="cmFrames"></div><div class="cm-frame" id="cmFrame" role="slider" tabindex="0" aria-label="' + esc(t('frameA')) + '"></div></div><button type="button" class="cm-secs" data-cm="secs" aria-label="' + esc(t('secsA')) + '"></button></div>' +
-      '<div class="cm-wide cm-wide-top" id="cmWide" hidden role="img" aria-label="' + esc(t('wideYT')) + '"><canvas id="cmWideC" width="432" height="243"></canvas><span>' + esc(t('ytFrame')) + '</span></div>' +
+      '<div class="cm-wide cm-wide-pip" id="cmWide" hidden role="img" aria-label="' + esc(t('pipA')) + '"><canvas id="cmWideC" width="432" height="243"></canvas><span>' + esc(t('ytFrame')) + '</span></div>' +
       '<div class="cm-bottom" id="cmBottom"><div class="cm-modes" role="tablist" aria-label="' + esc(t('modes')) + '">' + MODES.map(function (m) { return '<button type="button" role="tab" class="cm-mode" data-cm="mode" data-v="' + m + '">' + esc(t(m)) + '</button>'; }).join('') + '</div>' +
       '<div class="cm-row"><button type="button" class="cm-side" data-cm="gallery" aria-label="' + esc(t('gallery')) + '">' + ic('pics') + '</button><button type="button" class="cm-shutter" data-cm="shutter" id="cmShut"><i></i><span class="cm-prog" id="cmProg" hidden></span></button><button type="button" class="cm-side cm-heart" data-cm="like" aria-label="' + esc(t('like')) + '">' + ic('heart') + '</button></div></div>' +
       '<div class="cm-kb" id="cmKb" hidden><button type="button" class="cm-chip is-gold" data-cm="new">' + ic('spark') + esc(t('newT')) + '</button><button type="button" class="cm-chip" data-cm="shorter">' + esc(t('shorter')) + '</button><button type="button" class="cm-chip" data-cm="lang" id="cmLang"></button><button type="button" class="cm-chip cm-ichip" data-cm="like" aria-label="' + esc(t('like')) + '">' + ic('heart') + '</button><button type="button" class="cm-chip cm-ichip" data-cm="savetext" aria-label="' + esc(t('save')) + '">' + ic('save') + '</button></div>' +
@@ -189,12 +197,12 @@
     try { if ((W.navigator.standalone || (W.matchMedia && W.matchMedia('(display-mode: standalone)').matches)) && !D.referrer) EL.classList.add('is-solo'); } catch (e) { }
     EL.addEventListener('click', onTap);
     TXT.addEventListener('click', function () { if (!RT.edit && !RT.take && !RT.review) editOn(); });
-    STAGE.addEventListener('click', function () { if (RT.take && !RT.edit) playPause(); });
+    STAGE.addEventListener('click', function () { if (RT.take && !RT.edit && Date.now() - (RT.swiped || 0) > 450) playPause(); });
     TXT.addEventListener('keydown', function (e) { if (!RT.edit && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); editOn(); } else if (RT.edit && e.key === 'Escape') { e.preventDefault(); editOff(); } });
     TXT.addEventListener('input', function () { if (RT.edit) { ST.text = plain(TXT); keep(); } });
     FILE.addEventListener('change', onFile);
     CLIPV.addEventListener('timeupdate', clipTime); CLIPV.addEventListener('ended', function () { if (RT.take) takeLoop(); });
-    wireSwipe(); wirePick(); wireFlip();
+    wireSwipe(); wirePick(); wireFlip(); wireWide();
     CAMV.addEventListener('resize', camSize); CAMV.addEventListener('loadedmetadata', camSize);
     CLIPV.addEventListener('loadedmetadata', function () { var tk = RT.take; if (tk) fitCam(tk, CLIPV.videoWidth, CLIPV.videoHeight); });
     W.addEventListener('resize', geom);
@@ -204,7 +212,7 @@
     W.addEventListener('popstate', function () { if (HIST > 0) { HIST--; backOne(true); } });
     D.addEventListener('visibilitychange', function () { if (D.hidden) { if (RT.rec) stopRec(); if (RT.stream) { stopCam(); RT.wasOn = true; } } else { if (RT.wasOn) { RT.wasOn = false; startCam(); } if (RT.take && !RT.take.job && CLIPV.paused) playTake(); } });
     if (W.visualViewport) { var vv = W.visualViewport, kb = function () { var k = $('cmKb'); if (!k) return; var off = Math.max(0, W.innerHeight - (vv.height + vv.offsetTop)); k.style.bottom = 'calc(' + Math.round(off) + 'px + ' + (off > 40 ? '8px' : 'env(safe-area-inset-bottom,0px) + 14px') + ')'; }; vv.addEventListener('resize', kb); vv.addEventListener('scroll', kb); }
-    if (W.StudioLive) W.StudioLive.hook({text: onText, done: onDone, gate: function () { if (W.StudioMember) W.StudioMember.sheet('ai'); }, sig: function () { return ''; }});
+    if (W.StudioLive) W.StudioLive.hook({text: onText, alts: onAlts, done: onDone, gate: function () { if (RT.bg && !RT.writing) return; if (W.StudioMember) W.StudioMember.sheet('ai'); }, sig: function () { return ''; }});
     paint();
     /* the picture picked for PHOTO stays until another one is picked (13 Dec 2026: "every time I open the camera, the thumbnail is gone") */
     trayLoad();
@@ -333,7 +341,8 @@
     if (k === 'trayx') return trayDrop(ST.mode, b.dataset.i);
     if (k === 'shutter') return shutter();
     if (k === 'secs') { var c = RT.clip; if (!c) return; var opts = SECS.filter(function (s) { return s <= Math.max(5, c.dur); }); c.sec = opts[(opts.indexOf(c.sec) + 1) % opts.length] || 5; c.start = Math.max(0, Math.min(c.start, c.dur - c.sec)); paintPick(); return; }
-    if (k === 'fmt') { var tk = RT.take; if (!tk) return; if (b.dataset.v === 'h' && !dualOK()) { hint(t('noDual')); return; } tk.fmt[b.dataset.v] = !tk.fmt[b.dataset.v]; if (!tk.fmt.v && !tk.fmt.h) tk.fmt.v = true; changed(tk); paintAfter(); geom(); return; }
+    if (k === 'page') return setPage(b.dataset.v);
+    if (k === 'ttx') { var tk = RT.take; if (!tk) return; tk.txt = !tk.txt; ST.ttx = tk.txt; keep(); changed(tk, 'tiktok'); paintAfter(); paint(); return; }
     if (k === 'tsave' || k === 'tpost') return takeOut(k === 'tpost', b);
     if (k === 'retake') { if (!sure(b)) return; if (RT.take) closeTake(); else closeReview(); return; }
     if (k === 'rsave' || k === 'rpost') return reviewOut(k === 'rpost', b);
@@ -352,8 +361,11 @@
     var sx = 0, sy = 0, st = 0;
     STAGE.addEventListener('touchstart', function (e) { if (e.touches.length !== 1) { sx = -1; return; } sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now(); }, {passive: true});
     STAGE.addEventListener('touchend', function (e) {
-      if (sx < 0 || RT.edit || RT.take || RT.review || RT.rec) return; var p = e.changedTouches[0], dx = p.clientX - sx, dy = p.clientY - sy;
-      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.6 && Date.now() - st < 700) { var i = MODES.indexOf(ST.mode) + (dx < 0 ? 1 : -1); if (i >= 0 && i < MODES.length) setMode(MODES[i]); }
+      if (sx < 0 || RT.edit || RT.review || RT.rec) return; var p = e.changedTouches[0], dx = p.clientX - sx, dy = p.clientY - sy;
+      if (!(Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.6 && Date.now() - st < 700)) return;
+      /* after a take: a swipe either way shows the other video (TikTok / YouTube, 14 Dec 2026) */
+      if (RT.take) { RT.swiped = Date.now(); return setPage(RT.take.page === 'yt' ? 'tt' : 'yt'); }
+      var i = MODES.indexOf(ST.mode) + (dx < 0 ? 1 : -1); if (i >= 0 && i < MODES.length) setMode(MODES[i]);
     }, {passive: true});
   }
 
@@ -427,29 +439,70 @@
     return sw.map(function (x) { return by[x.id] ? Object.assign({}, x, {pl: by[x.id]}) : x; });
   }
   function gateOk() { if (W.StudioMember && W.StudioMember.ok && W.StudioMember.ok() === false) { W.StudioMember.sheet('ai'); return false; } return true; }
-  function newText(o) {
-    o = o || {}; var LV = W.StudioLive, C = W.StudioLiveCore; if (!LV || !C || RT.writing) return;
-    if (RT.edit) { var v = plain(TXT); if (v) ST.text = v; }
-    if (!gateOk()) return;
-    var a = A() || {}, cur = ST.text, avoid = (a.vmSeen || []).slice(0, 40); if (cur) avoid.unshift(cur);
-    var run = {kind: 'spoken', n: 1, account: a, pool: C.poolOf(a, swipePool(), 'spoken'), avoid: avoid, lang: o.lang || accLang()};
-    if (o.shorter && cur) run.ask = t('shorterAsk') + cur;
-    if (!LV.run(run)) return;
-    RT.writing = {from: cur, got: false};
-    if (RT.edit) { RT.edit = false; TXT.removeAttribute('contenteditable'); try { TXT.blur(); } catch (e) { } dropStep(); }
-    paint();
+  /* 14 Dec 2026 (Emmanuel: "regenerating new ones taking extremely long. I don't know if it's still making like 6 in the back end ...
+     You need to check that"): checked: one New text was a whole studio-ai write run (study the examples, the voice, write, judge,
+     maybe fix and judge again: 30 to 90 seconds) for ONE hook, and the server wrote three (one and two spares) of which two were thrown
+     away. Now one run asks for six; the first shows at once, the others wait on this phone (localStorage lowi.studio.cam.q.v1, per
+     account and language, three days at most), so the next New texts are instant. When one or none is left, the next six are written
+     quietly in the background (no waiting text, no member sheet). Shorter always asks for its own. */
+  var QKEY = 'lowi.studio.cam.q.v1', QDAYS = 3 * 864e5, QMAX = 12;
+  function qId(lang) { var a = A() || {}; return (a.id || 'me') + '|' + (lang || accLang()); }
+  function qAll() { try { var o = JSON.parse(W.localStorage.getItem(QKEY) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
+  function qGet(lang) {
+    var o = qAll()[qId(lang)], a = A() || {}, seen = {}; if (!o || !Array.isArray(o.x) || Date.now() - (o.t || 0) > QDAYS) return [];
+    (a.vmSeen || []).forEach(function (x) { seen[String(x).trim()] = 1; }); if (ST.text) seen[ST.text.trim()] = 1;
+    return o.x.filter(function (x) { return typeof x === 'string' && x.trim() && !seen[x.trim()]; });
   }
-  function onText(d, run) {
-    if (!RT.writing || run.kind !== 'spoken' || RT.writing.got) return;
-    var s = String(d && d.text || '').trim(); if (!s) return;
-    var old = ST.text; RT.writing.got = true;
+  function qSet(lang, list) { var all = qAll(), k = qId(lang); if (list.length) all[k] = {t: Date.now(), x: list.slice(0, QMAX)}; else delete all[k]; try { W.localStorage.setItem(QKEY, JSON.stringify(all)); } catch (e) { } }
+  function qPush(lang, texts) { var l = qGet(lang), have = {}; l.forEach(function (x) { have[x.trim()] = 1; }); texts.forEach(function (x) { x = String(x || '').trim(); if (x && !have[x] && x !== String(ST.text || '').trim()) { have[x] = 1; l.push(x); } }); qSet(lang, l); }
+  function qPop(lang) { var l = qGet(lang), x = l.shift() || ''; qSet(lang, l); return x; }
+  function altsOf(d) { return (d && d.alts || []).map(function (x) { return typeof x === 'string' ? x : x && x.text; }).filter(Boolean); }
+  /* the run that fills the queue (fg: the creator waits for its first text) */
+  function writeRun(lang, o) {
+    var LV = W.StudioLive, C = W.StudioLiveCore; if (!LV || !C) return false;
+    var a = A() || {}, avoid = (a.vmSeen || []).slice(0, 40); if (ST.text) avoid.unshift(ST.text);
+    if (!o.ask) avoid = qGet(lang).concat(avoid).slice(0, 52);
+    var run = {kind: 'spoken', n: o.ask ? 1 : 6, account: a, pool: C.poolOf(a, swipePool(), 'spoken'), avoid: avoid, lang: lang};
+    if (o.ask) run.ask = o.ask;
+    if (!LV.run(run)) return false;
+    RT.qrun = {lang: lang, shorter: !!o.ask}; RT.bg = !!o.bg;
+    return true;
+  }
+  function useText(s) {
+    var old = ST.text;
     /* New text replaces it; a liked or saved text stays in Your texts, every other one only teaches the next run to avoid it */
     if (old && W.StudioAcc && W.StudioAcc.seen && !(W.StudioAcc.isLiked && W.StudioAcc.isLiked(old))) W.StudioAcc.seen(old);
     ST.text = s; keep(); RT.writing = null; paint();
     if (!REDUCED) { TXT.classList.remove('is-new'); void TXT.offsetWidth; TXT.classList.add('is-new'); }
   }
+  function refill(lang) { if (qGet(lang).length > 1 || RT.qrun) return; if (W.StudioMember && W.StudioMember.ok && W.StudioMember.ok() === false) return; writeRun(lang, {bg: true}); }
+  function newText(o) {
+    o = o || {}; var LV = W.StudioLive, C = W.StudioLiveCore; if (!LV || !C || RT.writing) return;
+    if (RT.edit) { var v = plain(TXT); if (v) ST.text = v; }
+    var lang = o.lang || accLang(), cur = ST.text, leave = function () { if (RT.edit) { RT.edit = false; TXT.removeAttribute('contenteditable'); try { TXT.blur(); } catch (e) { } dropStep(); } };
+    if (!o.shorter) { var nx = qPop(lang); if (nx) { leave(); useText(nx); refill(lang); return; } }
+    if (!gateOk()) return;
+    var ask = o.shorter && cur ? t('shorterAsk') + cur : '';
+    if (RT.qrun && !ask && RT.qrun.lang === lang) { RT.bg = false; RT.writing = {from: cur, got: false}; leave(); paint(); return; }   /* six are on their way: the first is this one */
+    if (RT.qrun) { try { LV.stop(); } catch (e) { } RT.qrun = null; }
+    if (!writeRun(lang, {ask: ask})) return;
+    RT.writing = {from: cur, got: false};
+    leave(); paint();
+  }
+  function onText(d, run) {
+    if (run.kind !== 'spoken') return;
+    var s = String(d && d.text || '').trim(), q = RT.qrun || {lang: accLang()}, alts = altsOf(d);
+    if (RT.writing && !RT.writing.got && s) { RT.writing.got = true; if (!q.shorter) qPush(q.lang, alts); return useText(s); }
+    if (!q.shorter) qPush(q.lang, [s].concat(alts));
+  }
+  function onAlts(d, run) { var q = RT.qrun; if (run.kind === 'spoken' && q && !q.shorter) qPush(q.lang, altsOf(d)); }
   function onDone(fin, run) {
+    var q = RT.qrun; RT.qrun = null; RT.bg = false;
+    if (q && !q.shorter && fin && Array.isArray(fin.texts)) qPush(q.lang, fin.texts.map(function (x) { return x && x.text; }));
     if (!RT.writing) return;
+    /* the creator waited: a text that came only in the end, else the queue, else say so */
+    var nx = q && !q.shorter ? qPop(q.lang) : '';
+    if (nx) return useText(nx);
     var got = RT.writing.got; RT.writing = null; paint();
     if (!got && run && run.state !== 'gate') hint(t('noText'));
   }
@@ -574,7 +627,7 @@
   }
   function camSize() {
     var w = CAMV.videoWidth, h = CAMV.videoHeight; if (!w || !h || (w === CAM.w && h === CAM.h)) return;
-    CAM.w = w; CAM.h = h; geom(); paintTop();
+    CAM.w = w; CAM.h = h; EL.classList.toggle('is-widecam', w / h > 0.76); geom(); paintTop();
   }
   /* the badge: tap to change the picture size (when the camera has the bigger one), else it says what it films in */
   function qTap() {
@@ -663,7 +716,7 @@
       if (!tk) { if (sw !== CAM.w || sh !== CAM.h) camSize(); meterTick(); }
       else { fitCam(tk, sw, sh); sw = tk.cam.w; sh = tk.cam.h; }
       try { layers(now, tk, sw, sh); } catch (e) { }
-      var pc = !tk && !WIDE.hidden ? WIDEC : null;
+      var pc = !WIDE.hidden ? WIDEC : null;
       if (pc && now - RT.pipT > 30) { RT.pipT = now; try { drawWide(pc, src); } catch (e) { } }
     }
     RT.raf = W.requestAnimationFrame(loop);
@@ -678,33 +731,101 @@
     if (OVX && !OV.hidden) { ovSize(); OVX.clearRect(0, 0, OV.width, OV.height); }
     LY.live(now, stageMap(sw, sh, ST.face === 'user'), ENV);
   }
-  /* the 16:9 window: the YouTube video as it will be, the camera's whole picture (nothing cut), the hook at the top */
+  /* 14 Dec 2026 (Emmanuel: "the YouTube that it records needs to be as if I literally tilted my phone ... For YouTube, we don't do
+     text on screen ... YouTube can actually be raw ... and you added blur bars"): the 16:9 window is the YouTube video as it will be:
+     the picture's whole width (held upright, the widest the camera sees across; the ultra wide lens or a square frame make it as wide
+     as a turned phone), a band of it at the height the creator chose, raw: no hook, nothing blurred, nothing added. */
+  function bandOf(w, h, hy) { return LY.crops(w, h, {hy: hy}).h; }
   function drawWide(cv, src) {
-    var x = cv.getContext('2d'), w = cv.width, h = cv.height;
-    fitBlur(x, src, w, h, src === CAMV ? ST.face === 'user' : !!(RT.take && RT.take.mir));
-    drawHook(x, w, h, {text: ST.text, look: ST.look, color: ST.color, cx: 0.5, cy: 0.16, fs: h * 0.062});
+    var x = cv.getContext('2d'), w = cv.width, h = cv.height, tk = RT.take, sw = src.videoWidth, sh = src.videoHeight; if (!sw || !sh) return;
+    var c = bandOf(sw, sh, tk ? tk.hy : ST.hy), mir = src === CAMV ? ST.face === 'user' : !!(tk && tk.mir);
+    x.save(); x.fillStyle = '#000'; x.fillRect(0, 0, w, h); if (mir) { x.translate(w, 0); x.scale(-1, 1); }
+    x.imageSmoothingEnabled = true; try { x.imageSmoothingQuality = 'high'; } catch (e) { }
+    x.drawImage(src, c.x, c.y, c.w, c.h, 0, 0, w, h); x.restore();
   }
-  /* where the wide picture is: its band on the stage (dashed) and the window. While filming: Dual. After a take: YouTube chosen. */
+  /* the window: while filming with Dual a small window the creator drags anywhere (it never covers the hook unless they put it there);
+     after a take, on the YouTube page, the YouTube video big across the screen */
   function wideNow() {
     var tk = RT.take; if (RT.edit || RT.review) return null;
-    if (tk) return null;
+    if (tk) return tk.page === 'yt' ? {w: tk.fw || 0, h: tk.fh || 0, hy: tk.hy, page: true} : null;
     return dualOn() && ST.mode === 'talk' && RT.stream && CAM.w ? {w: CAM.w, h: CAM.h, hy: ST.hy} : null;
   }
   function geom() {
-    if (!EL) return; var g = wideNow();
-    WIDE.hidden = !g || !!RT.take; EL.classList.toggle('is-dualwin', !WIDE.hidden);   /* the window shows the hook: the stage's own hides */
-    if (!g) return;
-    if (!RT.take) fitWide();
+    if (!EL) return; var g = wideNow(), pg = !!(g && g.page);
+    WIDE.hidden = !g; WIDE.classList.toggle('is-page', pg); EL.classList.toggle('is-ytpage', pg);
+    var al = t(pg ? 'ytDrag' : 'pipA'); if (WIDE.getAttribute('aria-label') !== al) WIDE.setAttribute('aria-label', al);
+    if (g) fitWide(pg);
   }
-  /* the big 16:9 window at the top, like the iPhone's Dual: the screen's width minus 16 px each side, never down onto the right-side
-     buttons (it gets narrower on a short screen), and its canvas as sharp as the screen (at most 1280 x 720) */
-  function fitWide() {
-    var rail = $('cmRail'), full = Math.max(120, (W.innerWidth || 390) - 32), top = WIDE.offsetTop || 0, w = full;
-    if (rail && top) { var rr = rail.getBoundingClientRect(); if (rr.height) w = Math.min(full, Math.max(160, (rr.top - 10 - top) * 16 / 9)); }
-    w = Math.round(w); if (WIDE.style.maxWidth !== w + 'px') WIDE.style.maxWidth = w + 'px';
-    var dpr = Math.min(3, W.devicePixelRatio || 1), cw = Math.min(1280, Math.max(432, Math.round(w * dpr / 2) * 2)), ch = Math.round(cw * 9 / 16);
+  var PIP_W = 0.58;
+  function pipBox(vw, vh, w) { w = Math.max(140, Math.min(vw - 12, w)); return {w: w, h: w * 9 / 16}; }
+  function fitWide(pg) {
+    var vw = W.innerWidth || 390, vh = W.innerHeight || 844, w;
+    if (pg) {   /* the YouTube page: across the screen, in the middle of the space between the top buttons and the sheet */
+      w = vw; WIDE.style.left = WIDE.style.width = ''; WIDE.classList.remove('is-moved');
+      var af = $('cmAfter'), bot = af && !af.hidden ? af.getBoundingClientRect().top : vh, top0 = 60, hh = w * 9 / 16;
+      WIDE.style.top = bot > top0 + hh ? Math.round(Math.max(top0, (top0 + bot) / 2 - hh / 2)) + 'px' : '';
+    }
+    else {
+      var p = ST.pip, b = pipBox(vw, vh, p ? p.s * vw : Math.min(300, PIP_W * vw)); w = b.w;
+      WIDE.style.width = Math.round(w) + 'px';
+      if (p) { WIDE.style.left = Math.round(p.x * Math.max(0, vw - b.w)) + 'px'; WIDE.style.top = Math.round(p.y * Math.max(0, vh - b.h)) + 'px'; WIDE.classList.add('is-moved'); }
+      else { WIDE.style.left = WIDE.style.top = ''; WIDE.classList.remove('is-moved'); }
+    }
+    var dpr = Math.min(3, W.devicePixelRatio || 1), cw = Math.min(1280, Math.max(320, Math.round(w * dpr / 2) * 2)), ch = Math.round(cw * 9 / 16);
     if (WIDEC.width !== cw) { WIDEC.width = cw; WIDEC.height = ch; }
   }
+  /* one finger moves the window (live) or the YouTube picture up and down (after a take); two fingers or two taps change its size; a
+     swipe sideways on the YouTube page goes back to TikTok; a tap there plays or pauses */
+  function wireWide() {
+    var P = {}, d = null, lastTap = 0;
+    var vwh = function () { return {w: W.innerWidth || 390, h: W.innerHeight || 844}; };
+    var place = function (l, tp, w) {
+      var v = vwh(), b = pipBox(v.w, v.h, w); l = Math.max(6, Math.min(v.w - b.w - 6, l)); tp = Math.max(6, Math.min(v.h - b.h - 6, tp));
+      ST.pip = {x: v.w > b.w ? l / (v.w - b.w) : 0, y: v.h > b.h ? tp / (v.h - b.h) : 0, s: b.w / v.w}; fitWide(false);
+    };
+    WIDE.addEventListener('pointerdown', function (e) {
+      if (WIDE.hidden) return; e.preventDefault(); e.stopPropagation();
+      try { WIDE.setPointerCapture(e.pointerId); } catch (x) { }
+      P[e.pointerId] = {x: e.clientX, y: e.clientY};
+      var ids = Object.keys(P), r = WIDE.getBoundingClientRect();
+      if (ids.length === 1) d = {k: 'one', x0: e.clientX, y0: e.clientY, l: r.left, t: r.top, w: r.width, h: r.height, ax: '', hy: RT.take ? RT.take.hy : ST.hy};
+      else if (ids.length === 2 && !RT.take) { var a = P[ids[0]], b = P[ids[1]]; d = {k: 'two', d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, w: r.width, cx: r.left + r.width / 2, cy: r.top + r.height / 2}; }
+    });
+    WIDE.addEventListener('pointermove', function (e) {
+      if (!P[e.pointerId] || !d) return; P[e.pointerId] = {x: e.clientX, y: e.clientY};
+      if (d.k === 'two') { var ids = Object.keys(P); if (ids.length < 2) return; var a = P[ids[0]], b = P[ids[1]], w = d.w * (Math.hypot(a.x - b.x, a.y - b.y) || 1) / d.d0; return place(d.cx - w / 2, d.cy - w * 9 / 32, w); }
+      var dx = e.clientX - d.x0, dy = e.clientY - d.y0;
+      if (!d.ax) { if (Math.abs(dx) + Math.abs(dy) < 8) return; d.ax = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'; }
+      if (!RT.take) return place(d.l + dx, d.t + dy, d.w);
+      if (d.ax === 'y') reframe(d, dy);
+    });
+    var up = function (e) {
+      if (!P[e.pointerId]) return; var p = P[e.pointerId]; delete P[e.pointerId];
+      if (Object.keys(P).length) return;   /* a finger is still on the window */
+      var x = d; d = null; if (!x) return;
+      if (x.k === 'two') return keep();
+      var dx = p.x - x.x0, dy = p.y - x.y0, tk = RT.take;
+      if (tk) {
+        if (x.ax === 'x' && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) { tk.hy = x.hy; return setPage('tt'); }
+        if (x.ax === 'y') return reframed(x);
+        if (!x.ax) playPause();
+        return;
+      }
+      if (x.ax) return keep();
+      var now = Date.now();   /* two taps: small <-> big */
+      if (now - lastTap < 340) { lastTap = 0; var v = vwh(), big = x.w < v.w * 0.75, w = big ? v.w * 0.94 : Math.min(300, PIP_W * v.w); place(x.l + x.w / 2 - w / 2, x.t + x.h / 2 - w * 9 / 32, w); keep(); }
+      else lastTap = now;
+    };
+    WIDE.addEventListener('pointerup', up); WIDE.addEventListener('pointercancel', up);
+  }
+  /* the YouTube page: the picture follows the finger up and down (the band moves the other way), and the YouTube video is made again */
+  function reframe(d, dy) {
+    var tk = RT.take; if (!tk || !tk.fh) return;
+    var c = bandOf(tk.fw, tk.fh, d.hy); if (c.h >= tk.fh - 2) return;   /* the whole picture is already the band */
+    var lo = c.h / 2 / tk.fh, hi = 1 - lo;
+    tk.hy = Math.max(lo, Math.min(hi, Math.max(lo, Math.min(hi, d.hy)) - dy * c.h / Math.max(1, d.h) / tk.fh));
+  }
+  function reframed(d) { var tk = RT.take; if (!tk) return; if (Math.abs(tk.hy - d.hy) < 1e-4) return; ST.hy = tk.hy; keep(); changed(tk, 'youtube'); paintAfter(); }
   /* ---------- the shutter ---------- */
   function shutter() {
     if (RT.busy || RT.edit) return;
@@ -725,8 +846,10 @@
       if (talk && !at) hint(t(micDenied() ? 'micDenied' : 'noMic'), 4200);
       /* the camera's own picture and the microphone, recorded as they are; nothing is drawn into this file */
       /* the high bitrate makes a long take a very large file: it needs the maker that reads a take piece by piece
-         (studio/cam-maker.js); the older maker holds the whole file in memory, so without it the bitrate stays at 10 Mbit/s */
-      var bits = exactOK() ? CC.recBits(CAM.w, CAM.h) : Math.min(CC.recBits(CAM.w, CAM.h), 10e6), rec;
+         (studio/cam-maker.js); the older maker holds the whole file in memory, so without it the bitrate stays at 10 Mbit/s.
+         14 Dec 2026 ("the highest quality"): where the phone makes the videos frame by frame (WebCodecs, spoken.js), 14 Mbit/s:
+         sharper, and a three-minute take still fits in the phone's memory */
+      var bits = exactOK() ? CC.recBits(CAM.w, CAM.h) : Math.min(CC.recBits(CAM.w, CAM.h), preOK() ? 14e6 : 10e6), rec;
       try { rec = new MediaRecorder(new MediaStream(tracks), {mimeType: mt, videoBitsPerSecond: bits, audioBitsPerSecond: 192000}); } catch (e) { try { rec = new MediaRecorder(new MediaStream(tracks)); } catch (x) { hint(t('noRec')); return; } }
       var R = RT.rec = {r: rec, parts: [], t0: Date.now(), p0: W.performance.now(), mt: String(rec.mimeType || mt).split(';')[0], talk: talk, mic: !!at, dual: talk && dualOn(), mir: ST.face === 'user', max: talk ? 180 : 15, cam: {w: CAM.w, h: CAM.h}, hy: ST.hy, bits: bits, pk: 0, tracks: null};
       rec.ondataavailable = function (e) { if (e.data && e.data.size) R.parts.push(e.data); };
@@ -791,18 +914,22 @@
      every photo and video holds the camera's WHOLE picture; the space around it is the same picture blurred and dimmed (drawn tiny,
      then large: cheap and the same in every browser) */
   var BLURC = null;
-  function fitBlur(x, src, w, h, mirror, sw0, sh0) {
-    var vw = sw0 || src.videoWidth || src.naturalWidth || w, vh = sh0 || src.videoHeight || src.naturalHeight || h, s = Math.min(w / vw, h / vh);
+  /* cr (14 Dec 2026): only that part of the picture (its own pixels), e.g. the upright 3:4 middle of a square take */
+  function fitBlur(x, src, w, h, mirror, sw0, sh0, cr) {
+    var vw = sw0 || src.videoWidth || src.naturalWidth || w, vh = sh0 || src.videoHeight || src.naturalHeight || h;
+    if (!cr) cr = {x: 0, y: 0, w: vw, h: vh};
+    var s = Math.min(w / cr.w, h / cr.h), dw = cr.w * s, dh = cr.h * s;
     x.fillStyle = '#000'; x.fillRect(0, 0, w, h);
-    if (Math.abs(vw * s - w) > 2 || Math.abs(vh * s - h) > 2) {
+    if (Math.abs(dw - w) > 2 || Math.abs(dh - h) > 2) {
       try {
         if (!BLURC) BLURC = D.createElement('canvas');
         var bw = 36, bh = Math.max(8, Math.round(bw * h / w)); if (BLURC.width !== bw || BLURC.height !== bh) { BLURC.width = bw; BLURC.height = bh; }
-        cover(BLURC.getContext('2d'), src, bw, bh, mirror, vw, vh);
+        var bx = BLURC.getContext('2d'), cs = Math.max(bw / cr.w, bh / cr.h), qw = bw / cs, qh = bh / cs;
+        bx.save(); if (mirror) { bx.translate(bw, 0); bx.scale(-1, 1); } bx.drawImage(src, cr.x + (cr.w - qw) / 2, cr.y + (cr.h - qh) / 2, qw, qh, 0, 0, bw, bh); bx.restore();
         x.save(); x.imageSmoothingEnabled = true; try { x.imageSmoothingQuality = 'high'; } catch (e) { } x.drawImage(BLURC, 0, 0, w, h); x.fillStyle = 'rgba(0,0,0,.38)'; x.fillRect(0, 0, w, h); x.restore();
       } catch (e) { }
     }
-    x.save(); if (mirror) { x.translate(w, 0); x.scale(-1, 1); } x.drawImage(src, (w - vw * s) / 2, (h - vh * s) / 2, vw * s, vh * s); x.restore();
+    x.save(); if (mirror) { x.translate(w, 0); x.scale(-1, 1); } x.drawImage(src, cr.x, cr.y, cr.w, cr.h, (w - dw) / 2, (h - dh) / 2, dw, dh); x.restore();
   }
   function cover(x, src, w, h, mirror, sw0, sh0) { var vw = sw0 || src.videoWidth || src.naturalWidth || w, vh = sh0 || src.videoHeight || src.naturalHeight || h, s = Math.max(w / vw, h / vh); x.save(); if (mirror) { x.translate(w, 0); x.scale(-1, 1); } x.drawImage(src, (w - vw * s) / 2, (h - vh * s) / 2, vw * s, vh * s); x.restore(); }
 
@@ -985,7 +1112,7 @@
       rec.ondataavailable = function (e) { if (e.data && e.data.size) parts.push(e.data); };
       rec.onstop = function () { W.cancelAnimationFrame(raf); try { if (ac && !o.ac) ac.close(); } catch (e) { } try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) { } res(new Blob(parts, {type: mt.split(';')[0]})); };
       var cr = o.crop, f = o.k || 1, frame = function () { if (v.readyState < 2) return; x.fillStyle = '#000'; x.fillRect(0, 0, o.w, o.h);
-        if (o.fit) fitBlur(x, v, o.w, o.h, o.mir);
+        if (o.fit) fitBlur(x, v, o.w, o.h, o.mir, 0, 0, cr ? {x: cr.x * f, y: cr.y * f, w: cr.w * f, h: cr.h * f} : null);
         else if (cr) { x.save(); if (o.mir) { x.translate(o.w, 0); x.scale(-1, 1); } x.drawImage(v, cr.x * f, cr.y * f, cr.w * f, cr.h * f, 0, 0, o.w, o.h); x.restore(); } else cover(x, v, o.w, o.h, o.mir);
         if (o.draw) o.draw(x, o.w, o.h, v.currentTime); };
       var tick = function () { if (o.dead && o.dead()) { try { rec.onstop = null; if (rec.state !== 'inactive') rec.stop(); } catch (e) { } try { v.pause(); } catch (e) { } return rej(new Error('cancel')); } frame(); var r = o.ranges[k]; if (r && o.onP) o.onP(Math.min(99, (doneS + Math.max(0, v.currentTime - r.s)) / all * 100));
@@ -1033,6 +1160,7 @@
     if (!w || !h || (tk.fw === w && tk.fh === h)) return;
     tk.fw = w; tk.fh = h; var c = tk.cam;
     if (!c || !c.w || !c.h || Math.abs(c.w / c.h - w / h) > 0.02) { tk.cam = {w: w, h: h}; tk.k = 1; } else tk.k = w / c.w;
+    if (EL) EL.classList.toggle('is-widetake', w / h > 0.76);
     geom();
   }
   /* the take's picture size is needed before a video is made: wait for the file's first data (never long, never for ever) */
@@ -1045,7 +1173,7 @@
     var url = o.url || URL.createObjectURL(o.blob);
     var tk = RT.take = {blob: o.blob, url: url, ms: o.ms, mir: !!o.mir, dur: o.ms / 1000, cam: o.cam && o.cam.w ? o.cam : null, hy: o.hy != null ? o.hy : ST.hy,
       tracks: o.tracks && LY.hasTrack(o.tracks) ? o.tracks : null, lay: null, words: [], an: null, mk: null, man: {cut: [], keep: []}, cuts: [], sp: null, st: 'ok', p: 0,
-      fmt: {v: true, h: !!o.dual && dualOK()}, made: null, note: '', job: null, want: false, big: false, picked: !!o.picked, snd: true, blocked: false};
+      dual: !!o.dual && dualOK(), page: 'tt', txt: ST.ttx !== false, outs: {}, bad: {}, note: '', job: null, want: '', big: false, picked: !!o.picked, snd: true, blocked: false};
     CLIPV.src = url; CLIPV.loop = false; CLIPV.classList.toggle('mir', tk.mir); CLIPV.muted = false;
     playTake();
     pushStep(); paintAfter(); paint();
@@ -1053,6 +1181,7 @@
     /* 13 Dec 2026 (Emmanuel: "let's take out the AI edit ... it messes up the audio, the lip sync ... Let's just dual record"): the take is
        kept whole, nothing is cut or read; its videos start being made at once, so Save is quick */
     durOf(url, tk.dur).then(function (d) { if (RT.take !== tk) return; tk.dur = d; paintAfter(); schedPre(tk); });
+    if (tk.dual && ST.pgSeen < 2) { ST.pgSeen++; keep(); setTimeout(function () { if (RT.take === tk && tk.page === 'tt') hint(t('pagesHint'), 3600); }, 900); }
   }
   /* the take plays with its sound. A phone that refuses sound here (no tap led to it) plays it silent, and the sound button asks. */
   function playTake() {
@@ -1087,34 +1216,50 @@
   /* the stretches a take keeps: all of it (13 Dec 2026: no cuts any more) */
   function ranges(tk) { return CC.ranges(tk.cuts, tk.dur); }
   function kept(tk) { return ranges(tk).reduce(function (a, r) { return a + r.e - r.s; }, 0); }
-  /* something the finished videos depend on changed (the formats): what was made is not current any more */
-  function changed(tk) { stopJob(tk); tk.made = null; tk.note = ''; tk.want = false; if (RT.take === tk) schedPre(tk); }
+  /* something a finished video depends on changed (the text switch, the YouTube band): that one is made again */
+  function changed(tk, id) {
+    if (tk.job && (!id || tk.job.id === id)) stopJob(tk);
+    if (id) delete tk.outs[id]; else tk.outs = {};
+    if (!id || tk.want === id) tk.want = '';
+    tk.note = ''; if (RT.take === tk) schedPre(tk);
+  }
   function stopJob(tk) {
     var j = tk.job; if (!j) return; j.dead = true; tk.job = null;
     try { if (j.ac) j.ac.close(); } catch (e) { }
     if (tk.held) { tk.held = false; if (RT.take === tk) playTake(); }
   }
 
-  /* 13 Dec 2026 (Emmanuel: "take out the AI edit ... make the UI as efficient as possible"): after a take only what is needed: how long
-     it is, the two videos (TikTok, YouTube), Save, Post, and the two small ways out (another take, the original file) */
+  /* 14 Dec 2026 (Emmanuel: "swipe to the right and then you see your YouTube video ... If we have to save each video separately, then we
+     will do that ... The text on screen is only on the TikTok format ... text on or text off"): after a take two pages, TikTok and
+     YouTube (tap the tab or swipe); each has its own Save and Post. TikTok has Text on / off; YouTube is raw, and dragging its picture
+     up or down chooses the part. Retake and Save the original stay below. */
+  function idOf(pg) { return pg === 'yt' ? 'youtube' : 'tiktok'; }
+  function setPage(pg) {
+    var tk = RT.take; if (!tk || (pg !== 'tt' && pg !== 'yt') || tk.page === pg) return;
+    if (pg === 'yt' && !dualOK()) { hint(t('noDual')); return; }
+    tk.page = pg; paintAfter(); paint();
+    if (!tk.job) schedPre(tk);
+  }
   function paintAfter() {
     var tk = RT.take, el = $('cmAfter'); if (!tk || !el) return;
-    var head = '<b class="cm-ah">' + esc(t('auto')) + '</b><span class="cm-adur">' + clock(tk.dur * 1000) + '</span>';
-    var fm = '<div class="cm-fmt"><div class="cm-fchips">' + [['v', 'tiktok'], ['h', 'youtube']].map(function (x) { var on = !!tk.fmt[x[0]]; return '<button type="button" class="cm-chip' + (on ? ' is-on' : '') + '" data-cm="fmt" data-v="' + x[0] + '" aria-pressed="' + on + '">' + esc(t(x[1])) + (on ? ' ✓' : '') + '</button>'; }).join('') + '</div></div>';
-    var j = tk.job, making = !!j && (!j.pre || tk.want), ready = !!(tk.made && tk.made.length);
-    var lab = function (post) { return ready && tk.want ? t(post ? 'postNow' : 'ready') : t(post ? 'post' : 'save'); };
-    var jobS = j ? t(making ? 'making' : 'getting', {p: Math.round(j.p || 0)}) : ready ? t('isReady') : '';
-    el.innerHTML = '<div class="cm-agrab" aria-hidden="true"></div><header class="cm-ahead">' + head + '</header>' + fm +
-      '<p class="cm-ajob" id="cmJob" role="status"' + (jobS ? '' : ' hidden') + '><span>' + esc(jobS) + '</span>' + (j ? '<i class="cm-bar"><b style="width:' + Math.round(j.p || 0) + '%"></b></i>' : '') + '</p>' +
+    var id = idOf(tk.page), j = tk.job, mine = !!j && j.id === id, making = mine && (!j.pre || tk.want === id), ready = !!readyOut(tk, id);
+    var pgs = dualOK() ? '<div class="cm-pages" role="tablist" aria-label="' + esc(t('pageA')) + '">' + [['tt', 'tiktok'], ['yt', 'youtube']].map(function (x) { var on = tk.page === x[0]; return '<button type="button" role="tab" class="cm-pg' + (on ? ' is-on' : '') + '" data-cm="page" data-v="' + x[0] + '" aria-selected="' + on + '">' + esc(t(x[1])) + '</button>'; }).join('') + '</div>' : '<b class="cm-ah">' + esc(t('auto')) + '</b>';
+    var tool = tk.page === 'tt' ? '<button type="button" class="cm-chip cm-ttx' + (tk.txt ? ' is-on' : '') + '" data-cm="ttx" aria-pressed="' + tk.txt + '" aria-label="' + esc(t('ttA')) + '">' + esc(t(tk.txt ? 'ttOn' : 'ttOff')) + '</button>' : '<small class="cm-ytn">' + esc(t('ytDrag')) + '</small>';
+    var lab = function (post) { return ready && tk.want === id ? t(post ? 'postNow' : 'ready') : t(post ? 'post' : 'save'); };
+    var jobS = mine ? t(making ? 'making' : 'getting', {p: Math.round(j.p || 0)}) : ready ? t('isReady') : '';
+    el.innerHTML = '<div class="cm-agrab" aria-hidden="true"></div><header class="cm-ahead">' + pgs + '<span class="cm-adur">' + clock(tk.dur * 1000) + '</span></header>' +
+      '<div class="cm-arow">' + tool + '</div>' +
+      '<p class="cm-ajob" id="cmJob" role="status"' + (jobS ? '' : ' hidden') + '><span>' + esc(jobS) + '</span>' + (mine ? '<i class="cm-bar"><b style="width:' + Math.round(j.p || 0) + '%"></b></i>' : '') + '</p>' +
       '<div class="cm-acts cm-acts2"><button type="button" class="cm-btn" data-cm="tsave"' + (making ? ' disabled' : '') + '>' + ic('down') + esc(lab(false)) + '</button><button type="button" class="cm-btn is-gold" data-cm="tpost"' + (making ? ' disabled' : '') + '>' + esc(lab(true)) + '</button></div>' +
       '<div class="cm-links"><button type="button" class="cm-link" data-cm="retake">' + esc(t('retake')) + '</button>' + (tk.picked ? '' : '<button type="button" class="cm-link" data-cm="traw" aria-label="' + esc(t('rawA')) + '">' + esc(t('raw')) + '</button>') + '</div>';
+    EL.classList.toggle('is-notext', tk.page === 'tt' && !tk.txt);
     geom();
   }
   /* the numbers of a running job, without building the sheet again (a finger may be on it) */
   function paintJob(tk) {
-    var el = $('cmAfter'), j = tk.job; if (!el || !j || RT.take !== tk) return;
+    var el = $('cmAfter'), j = tk.job; if (!el || !j || RT.take !== tk || j.id !== idOf(tk.page)) return;
     var s = el.querySelector('#cmJob span'), b = el.querySelector('#cmJob b'); if (!s || !b) return paintAfter();
-    s.textContent = t(j.pre && !tk.want ? 'getting' : 'making', {p: Math.round(j.p)}); b.style.width = Math.round(j.p) + '%';
+    s.textContent = t(j.pre && tk.want !== j.id ? 'getting' : 'making', {p: Math.round(j.p)}); b.style.width = Math.round(j.p) + '%';
   }
   /* the preview plays only what stays */
   function takeLoop() {
@@ -1123,80 +1268,90 @@
     CLIPV.currentTime = rs[0].s; if (CLIPV.paused && !tk.job) playTake();
   }
 
-  /* ---------- the finished videos: TikTok 9:16 and YouTube 16:9, both cut from the one take ---------- */
-  /* the wide one is 1920 x 1080 when the camera's picture is wide enough for it (1440 or more), else 1280 x 720 */
-  /* 13 Dec 2026: both hold the camera's whole picture (nothing cut, no zooming in), the space around it blurred */
-  function outsOf(tk) {
-    var o = [];
-    if (tk.fmt.v) o.push({id: 'tiktok', w: 1080, h: 1920, bitrate: 12e6});
-    if (tk.fmt.h) o.push({id: 'youtube', w: 1920, h: 1080, bitrate: 12e6});
-    return o;
+  /* ---------- the finished videos: TikTok 9:16 and YouTube 16:9, both cut from the one take, each made on its own ---------- */
+  /* 14 Dec 2026 ("the video quality needs to be the highest quality"): as big as the take allows, never blown up beyond it:
+     TikTok 1440 x 2560 when the take is 1440 wide or more (the iPhone's bigger picture), else 1080 x 1920; it holds the take's whole
+     upright picture (13 Dec 2026: no zooming in; a square or wide take gives its upright 3:4 middle, as the normal camera sees it).
+     YouTube 1920 x 1080 (2560 x 1440 from a band 2400 wide or more): the band, raw. A long take gets fewer bits, so the phone can hold it. */
+  function outFor(tk, id) {
+    var c0 = camOf(tk), fw = tk.fw || c0.w, fh = tk.fh || c0.h, dur = Math.max(1, tk.dur || 30);
+    var cap = function (b) { return Math.round(Math.min(b, Math.max(6e6, 1.6e9 / dur))); };
+    if (id === 'youtube') { var c = bandOf(fw, fh, tk.hy), big = c.w >= 2400; return {id: id, w: big ? 2560 : 1920, h: big ? 1440 : 1080, bitrate: cap(big ? 24e6 : 16e6), crop: c, text: false}; }
+    var up = fw / fh > 0.76 ? LY.box(fw, fh, 3 / 4) : null, pw = up ? up.w : fw, ph = up ? up.h : fh, hi = pw >= 1440 && ph >= 1920;
+    return {id: 'tiktok', w: hi ? 1440 : 1080, h: hi ? 2560 : 1920, bitrate: cap(hi ? 20e6 : 14e6), fit: true, crop: up, text: !!tk.txt};
   }
+  function keyOf(tk, id) { return id === 'youtube' ? 'yt|' + Number(tk.hy).toFixed(4) : 'tt|' + (tk.txt ? [ST.text, ST.look, ST.color].join('|') : '-'); }
+  function readyOut(tk, id) { var o = tk.outs[id]; return o && o.key === keyOf(tk, id) ? o : null; }
   function fileOf(id, blob) { var ty = blob.type || 'video/mp4'; return new File([blob], 'lowispike-' + id + '-' + Date.now().toString(36) + '.' + (/mp4/.test(ty) ? 'mp4' : 'webm'), {type: ty}); }
-  /* Save / Post. Made already: the phone's share sheet opens at once (a phone opens it only right after a tap). Else the videos are
-     made now, and the next tap shares them. */
+  /* Save / Post of the page that shows. Made already: the phone's share sheet opens at once (a phone opens it only right after a tap).
+     Else it is made now (first), and the next tap shares it. Posting the YouTube video copies the hook for its title. */
   function takeOut(post) {
-    var tk = RT.take; if (!tk) return;
-    if (tk.made && tk.made.length) return share(tk.made.map(function (m) { return m.file; }), post).then(function (ok) { if (ok) { hint(t('shared')); if (ST.text && W.StudioAcc) W.StudioAcc.win(ST.text, 'spoken'); } });
-    tk.want = true;
-    if (tk.job) return paintAfter();
-    clearTimeout(PRE_T); makeTake(tk, false);
+    var tk = RT.take; if (!tk) return; var id = idOf(tk.page), o = readyOut(tk, id);
+    if (o) {
+      var cp = post && id === 'youtube' && copyHook();
+      return share([o.file], post).then(function (ok) { if (ok) { hint(t(cp ? 'ytCopied' : 'shared'), cp ? 4200 : 2600); if (ST.text && W.StudioAcc) W.StudioAcc.win(ST.text, 'spoken'); } });
+    }
+    tk.want = id;
+    if (tk.job) { if (tk.job.id === id || !tk.job.pre) return paintAfter(); stopJob(tk); }
+    clearTimeout(PRE_T); makeOut(tk, id, false);
   }
+  function copyHook() { var s = String(ST.text || '').trim(), c = W.navigator.clipboard; if (!s || !c || !c.writeText) return false; try { var p = c.writeText(s); if (p && p.catch) p.catch(function () { }); return true; } catch (e) { return false; } }
   function rawOut() {
     var tk = RT.take; if (!tk) return; var ty = tk.blob.type || 'video/mp4';
     share([new File([tk.blob], 'lowispike-original-' + Date.now().toString(36) + '.' + (/webm/.test(ty) ? 'webm' : /quicktime/.test(ty) ? 'mov' : 'mp4'), {type: ty})], false).then(function (ok) { if (ok) hint(t('shared')); });
   }
-  /* with the exact maker and nothing in the take but the camera picture, the videos are made while the creator still reads the
-     words, so Save opens the share sheet with one tap */
+  /* with the exact maker the videos are made while the creator watches the take: the page that shows first, then the other one (the
+     YouTube one only when the take was filmed with Dual or its page was opened), so Save opens the share sheet with one tap */
   var PRE_T = 0;
+  function nextOut(tk) {
+    var order = tk.page === 'yt' ? ['youtube', 'tiktok'] : ['tiktok', 'youtube'];
+    return order.filter(function (id) { return (id === 'tiktok' || tk.dual || tk.page === 'yt') && !readyOut(tk, id) && tk.bad[id] !== keyOf(tk, id); })[0] || '';
+  }
   function schedPre(tk) {
     clearTimeout(PRE_T);
-    if (!preOK() || tk.preBad) return;
-    PRE_T = setTimeout(function () { if (RT.take === tk && !tk.made && !tk.job && !D.hidden) makeTake(tk, true); }, 1200);
+    if (!preOK()) return;
+    PRE_T = setTimeout(function () { if (RT.take !== tk || tk.job || D.hidden) return; var id = nextOut(tk); if (id) makeOut(tk, id, true); }, 900);
   }
   /* spoken.js makes a video frame by frame from the file itself (WebCodecs), which needs no tap and no playing */
   function preOK() { var SP = W.StudioSpoken; return !!(SP && SP._bake && W.VideoDecoder && W.VideoEncoder && W.VideoFrame && W.EncodedVideoChunk); }
   /* pre: started by itself (no tap led here, so nothing that needs the take's sound to play can run).
-     13 Dec 2026 (Emmanuel: "the video stutters ... the voice is not in sync ... Let's just dual record"): both videos are made the
-     exact way (studio/spoken.js bake: every picture of the take decoded and drawn once, at its own time, its sound copied as it is),
-     the whole take, the camera's whole picture in each (nothing cut, no zooming in), the hook on top. Only where a phone cannot do
-     that, the take plays into a canvas that a recorder films (renderTo). */
-  function makeTake(tk, pre) {
+     13 Dec 2026 (Emmanuel: "the video stutters ... the voice is not in sync ... Let's just dual record"): made the exact way
+     (studio/spoken.js bake: every picture of the take decoded and drawn once, at its own time, its sound copied as it is), the whole
+     take. Only where a phone cannot do that, the take plays into a canvas that a recorder films (renderTo). */
+  function makeOut(tk, id, pre) {
     if (tk.job) return;
-    var SP = W.StudioSpoken, text = ST.text, look = ST.look, color = ST.color, outs = outsOf(tk);
-    var job = tk.job = {dead: false, pre: !!pre, p: 0, ac: null, vs: []}, files = [];
+    var SP = W.StudioSpoken, text = ST.text, look = ST.look, color = ST.color;
+    var job = tk.job = {id: id, dead: false, pre: !!pre, p: 0, ac: null, vs: []};
     var isDead = function () { return job.dead; };
     var prog = function (p) { if (job.dead) return; job.p = Math.max(0, Math.min(99, p || 0)); paintJob(tk); };
-    var hook = function (x, w, h) { drawHook(x, w, h, w > h ? {text: text, look: look, color: color, cx: 0.5, cy: 0.16, fs: h * 0.062} : {text: text, look: look, color: color, cx: 0.5, cy: TY, fs: SIZE * w / 390}); };
+    var hook = function (x, w, h) { drawHook(x, w, h, {text: text, look: look, color: color, cx: 0.5, cy: TY, fs: SIZE * w / 390}); };
     if (!pre) {
-      /* inside the tap: where the exact way is missing, the video elements and the sound context the slower way needs (an iPhone lets
+      /* inside the tap: where the exact way is missing, the video element and the sound context the slower way needs (an iPhone lets
          sound play only from a tap) */
-      var live = preOK() ? 0 : outs.length;
-      for (var i = 0; i < live; i++) job.vs.push(prime(tk.url, false));
-      try { var AC = W.AudioContext || W.webkitAudioContext; if (AC && live) { job.ac = new AC(); if (job.ac.resume) { var pr = job.ac.resume(); if (pr && pr.catch) pr.catch(function () { }); } } } catch (e) { job.ac = null; }
-      tk.held = !CLIPV.paused; try { CLIPV.pause(); } catch (e) { }   /* the phone works on the videos, not on playing the take */
+      if (!preOK()) { job.vs.push(prime(tk.url, false)); try { var AC = W.AudioContext || W.webkitAudioContext; if (AC) { job.ac = new AC(); if (job.ac.resume) { var pr = job.ac.resume(); if (pr && pr.catch) pr.catch(function () { }); } } } catch (e) { job.ac = null; } }
+      tk.held = !CLIPV.paused; try { CLIPV.pause(); } catch (e) { }   /* the phone works on the video, not on playing the take */
     }
-    var one = function (o, onP) {
-      var rs = [{s: 0, e: tk.dur}];
-      var slow = function () { if (pre) return Promise.reject(new Error('tap')); return renderTo({url: tk.url, mir: tk.mir, ranges: rs, w: o.w, h: o.h, fit: true, sound: true, ac: job.ac, v: job.vs.shift(), bits: o.bitrate, dead: isDead, draw: function (x, w, h) { hook(x, w, h); }, onP: onP}); };
+    var key = '';
+    var one = function () {
+      var o = outFor(tk, id), rs = [{s: 0, e: tk.dur}], draw = o.text ? hook : function () { };
+      key = keyOf(tk, id);
+      var slow = function () { if (pre) return Promise.reject(new Error('tap')); return renderTo({url: tk.url, mir: tk.mir, ranges: rs, w: o.w, h: o.h, fit: !!o.fit, crop: o.crop, k: 1, sound: true, ac: job.ac, v: job.vs.shift(), bits: o.bitrate, dead: isDead, draw: function (x, w, h) { draw(x, w, h); }, onP: prog}); };
       if (!(SP && SP._bake)) return slow();
-      return SP._bake({blob: tk.blob, url: tk.url, mir: tk.mir, ms: tk.ms, text: text, dead: isDead, fit: true, size: {w: o.w, h: o.h}, bits: o.bitrate, pos: {x: 0.5, y: TY, s: SIZE, draw: function (x, s, w, h) { hook(x, w, h); }}}, rs, onP, pre)
+      return SP._bake({blob: tk.blob, url: tk.url, mir: tk.mir, ms: tk.ms, text: o.text ? text : '', dead: isDead, fit: !!o.fit, crop: o.crop || null, size: {w: o.w, h: o.h}, bits: o.bitrate, pos: {x: 0.5, y: TY, s: SIZE, draw: function (x, s, w, h) { draw(x, w, h); }}}, rs, prog, pre)
         .catch(function (e) { var m = String(e && e.message || ''); if (job.dead || m === 'cancel' || m === 'tap') throw e; return slow(); });
     };
-    var n = outs.length, k = 0;
-    var next = function () { if (k >= n) return null; var o = outs[k], base = k / n * 100; k++; return one(o, function (p) { prog(base + (p || 0) / n); }).then(function (blob) { if (job.dead) throw new Error('cancel'); if (blob) files.push({id: o.id, file: fileOf(o.id, blob)}); return next(); }); };
-    var fin = function (ok) {
+    var fin = function (blob) {
       job.vs.forEach(function (v) { try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) { } });
       if (tk.job !== job) return;   /* cancelled: something changed meanwhile */
       tk.job = null; try { if (job.ac) job.ac.close(); } catch (e) { }
       if (RT.take !== tk) return;
-      if (ok && files.length) tk.made = files;
-      else { tk.made = files.length && !pre ? files : null; tk.preBad = true; if (!pre || tk.want) hint(t('failRaw'), 5200); tk.want = false; }
+      if (blob && blob.size) tk.outs[id] = {file: fileOf(id, blob), key: key};
+      else { tk.bad[id] = key || keyOf(tk, id); if (!pre || tk.want === id) hint(t('failRaw'), 5200); if (tk.want === id) tk.want = ''; }
       if (tk.held) { tk.held = false; playTake(); }
-      paintAfter();
+      paintAfter(); schedPre(tk);
     };
     paintAfter();
-    sized(tk).then(function () { if (job.dead) throw new Error('cancel'); return next(); }).then(function () { fin(true); }, function () { fin(false); });
+    sized(tk).then(function () { if (job.dead) throw new Error('cancel'); return one(); }).then(function (b) { if (job.dead) throw new Error('cancel'); fin(b); }, function () { fin(null); });
   }
 
   /* ---------- the owner page (?owner): only the owner stays; anyone else goes to the camera ---------- */
@@ -1213,11 +1368,13 @@
     var tk = RT.take, at = micTrack();
     return {mode: ST.mode, text: ST.text, look: ST.look, color: ST.color, dual: dualOn(), stk: Object.assign({}, ST.stk), cam: !!RT.stream, camW: CAM.w, camH: CAM.h, wideFrame: !!RT.sq, q: CAM.w ? CC.tierOf(CAM.w, CAM.h) : '', mic: !!at, level: RT.lv, hy: ST.hy, cut: Object.assign({}, ST.cut),
       rec: RT.rec ? {bits: RT.rec.bits, mic: RT.rec.mic, dual: RT.rec.dual} : null,
-      take: tk ? {st: tk.st, words: tk.words.length, cuts: tk.cuts.length, kept: kept(tk), dur: tk.dur, fmt: Object.assign({}, tk.fmt), hy: tk.hy, cam: tk.cam, file: tk.fw ? {w: tk.fw, h: tk.fh, k: tk.k} : null, sound: tk.sp ? tk.sp.kind : '', snd: tk.snd && !tk.blocked, muted: CLIPV.muted, made: tk.made ? tk.made.map(function (m) { return {id: m.id, size: m.file.size, type: m.file.type}; }) : null, job: tk.job ? {pre: tk.job.pre, p: tk.job.p} : null, note: tk.note} : null,
+      take: tk ? {st: tk.st, words: tk.words.length, cuts: tk.cuts.length, kept: kept(tk), dur: tk.dur, page: tk.page, txt: tk.txt, dual: tk.dual, hy: tk.hy, cam: tk.cam, file: tk.fw ? {w: tk.fw, h: tk.fh, k: tk.k} : null, sound: tk.sp ? tk.sp.kind : '', snd: tk.snd && !tk.blocked, muted: CLIPV.muted, outs: ['tiktok', 'youtube'].map(function (id) { var o = readyOut(tk, id); return o ? {id: id, size: o.file.size, type: o.file.type, name: o.file.name} : null; }).filter(Boolean), want: tk.want, job: tk.job ? {id: tk.job.id, pre: tk.job.pre, p: tk.job.p} : null, note: tk.note} : null,
       review: RT.review ? RT.review.kind : '', edit: RT.edit};
   };
   API.setText = function (s) { ST.text = String(s || ''); keep(); paint(); };
   API._draw = {hook: drawHook, over916: drawOver916, ranges: ranges};
-  API._made = function () { return RT.take && RT.take.made ? RT.take.made.map(function (m) { return m.file; }) : []; };
+  API._made = function () { var tk = RT.take; if (!tk) return []; return ['tiktok', 'youtube'].map(function (id) { var o = readyOut(tk, id); return o && o.file; }).filter(Boolean); };
+  API._out = function (id) { var tk = RT.take; return tk ? outFor(tk, id) : null; };
+  API._page = function (pg) { setPage(pg); };
   if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', mount); else setTimeout(mount, 0);
 })(window, document);

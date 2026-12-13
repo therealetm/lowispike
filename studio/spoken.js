@@ -717,10 +717,12 @@
   /* AAC needs its 2-byte AudioSpecificConfig in the MP4; some encoders (Safari) leave it out of the first chunk's metadata */
   function asc(sr, ch) { var F = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000], fi = Math.max(0, F.indexOf(sr)); return new Uint8Array([(2 << 3) | (fi >> 1), ((fi & 1) << 7) | (ch << 3)]); }
   function bakeWC(R, rs, aud, txt, onP) {
-    var OW = outW(R), OH = outH(R), vcfg = {codec: 'avc1.640028', width: OW, height: OH, bitrate: R.bits || 12e6, framerate: FPS, avc: {format: 'avc'}};
+    var OW = outW(R), OH = outH(R), vcfg = {codec: avcFor(OW, OH), width: OW, height: OH, bitrate: R.bits || 12e6, framerate: FPS, avc: {format: 'avc'}};
     var OP = !!W.__spOpusTest, acfg = aud ? {codec: OP ? 'opus' : 'mp4a.40.2', sampleRate: aud.sampleRate, numberOfChannels: aud.numberOfChannels, bitrate: 192000} : null;
     return loadMux().then(function () { return W.VideoEncoder.isConfigSupported(vcfg); }).then(function (sup) {
-      if (!sup || !sup.supported) { vcfg.codec = 'avc1.42002a'; return W.VideoEncoder.isConfigSupported(vcfg); } return sup; }).then(function (sup) {
+      if (!sup || !sup.supported) { vcfg.codec = OW * OH > 2.1e6 ? 'avc1.4d0033' : 'avc1.42002a'; return W.VideoEncoder.isConfigSupported(vcfg); } return sup; }).then(function (sup) {
+      /* 14 Dec 2026: a phone that cannot make the big frame makes full HD */
+      if (sup && sup.supported || OW * OH <= 2.1e6) return sup; var wide = OW > OH; OW = vcfg.width = wide ? 1920 : 1080; OH = vcfg.height = wide ? 1080 : 1920; vcfg.codec = 'avc1.640028'; vcfg.bitrate = Math.min(vcfg.bitrate, 16e6); return W.VideoEncoder.isConfigSupported(vcfg); }).then(function (sup) {
       if (!sup || !sup.supported) throw new Error('nocodec');
       if (!acfg) return null;
       if (!W.AudioEncoder || !W.AudioData) throw new Error('noaenc');
@@ -852,10 +854,42 @@
     }
     put(fs);
   }
-  function frameTo(x, v, w, h, R) { if (R && R.fit) fitDraw(x, v, v.videoWidth || w, v.videoHeight || h, w, h, 0, !!R.mir); else cover(x, v, w, h, R && R.mir); }
+  /* 14 Dec 2026 (Emmanuel: "the YouTube that it records needs to be as if I literally tilted my phone ... raw ... no blur bars"):
+     R.crop {x, y, w, h} = the part of the picture this video shows (the file's own pixels), drawn to fill the frame, nothing added */
+  function cropDraw(x, src, cr, w, h, mirror, rot) {
+    rot = ((rot || 0) % 360 + 360) % 360;
+    x.save(); x.fillStyle = '#000'; x.fillRect(0, 0, w, h); if (mirror) { x.translate(w, 0); x.scale(-1, 1); }
+    x.imageSmoothingEnabled = true; try { x.imageSmoothingQuality = 'high'; } catch (e) { }
+    if (!rot) x.drawImage(src, cr.x, cr.y, cr.w, cr.h, 0, 0, w, h);
+    else {   /* a file that is turned when shown: the crop is in the turned picture's pixels */
+      var fw = src.displayWidth || src.codedWidth || src.videoWidth || src.width, fh = src.displayHeight || src.codedHeight || src.videoHeight || src.height, side = rot % 180 !== 0;
+      x.scale(w / cr.w, h / cr.h); x.translate((side ? fh : fw) / 2 - cr.x, (side ? fw : fh) / 2 - cr.y); x.rotate(rot * Math.PI / 180); x.drawImage(src, -fw / 2, -fh / 2, fw, fh);
+    }
+    x.restore();
+  }
+  /* R.crop with R.fit: that part of the picture, whole, in the frame, the space around it the same part blurred (TikTok from a square
+     or wide frame: its upright 3:4 middle, as the phone's normal camera would see it) */
+  function fitCrop(x, src, cr, w, h, mirror) {
+    var s = Math.min(w / cr.w, h / cr.h), dw = cr.w * s, dh = cr.h * s;
+    x.fillStyle = '#000'; x.fillRect(0, 0, w, h);
+    if (Math.abs(dw - w) > 2 || Math.abs(dh - h) > 2) {
+      try {
+        if (!BLUR) BLUR = D.createElement('canvas');
+        var bw = 36, bh = Math.max(8, Math.round(bw * h / w)); if (BLUR.width !== bw || BLUR.height !== bh) { BLUR.width = bw; BLUR.height = bh; }
+        var bx = BLUR.getContext('2d'), cs = Math.max(bw / cr.w, bh / cr.h), sw = bw / cs, sh = bh / cs; bx.save(); if (mirror) { bx.translate(bw, 0); bx.scale(-1, 1); } bx.drawImage(src, cr.x + (cr.w - sw) / 2, cr.y + (cr.h - sh) / 2, sw, sh, 0, 0, bw, bh); bx.restore();
+        x.save(); x.imageSmoothingEnabled = true; try { x.imageSmoothingQuality = 'high'; } catch (e) { } x.drawImage(BLUR, 0, 0, w, h); x.fillStyle = 'rgba(0,0,0,.38)'; x.fillRect(0, 0, w, h); x.restore();
+      } catch (e) { }
+    }
+    x.save(); if (mirror) { x.translate(w, 0); x.scale(-1, 1); } x.imageSmoothingEnabled = true; try { x.imageSmoothingQuality = 'high'; } catch (e) { } x.drawImage(src, cr.x, cr.y, cr.w, cr.h, (w - dw) / 2, (h - dh) / 2, dw, dh); x.restore();
+  }
+  function frameTo(x, v, w, h, R) { if (R && R.crop && R.fit) fitCrop(x, v, R.crop, w, h, !!R.mir); else if (R && R.crop) cropDraw(x, v, R.crop, w, h, !!R.mir); else if (R && R.fit) fitDraw(x, v, v.videoWidth || w, v.videoHeight || h, w, h, 0, !!R.mir); else cover(x, v, w, h, R && R.mir); }
+  /* the H.264 level a frame size needs (4.0 up to 1920 x 1080, 5.0 up to 2560 x 1440, 5.1 up to 4K) */
+  function avcFor(w, h) { var mb = Math.ceil(w / 16) * Math.ceil(h / 16); return mb <= 8192 ? 'avc1.640028' : mb <= 22080 ? 'avc1.640032' : 'avc1.640033'; }
   function outW(R) { return (R && R.size && R.size.w) || OW; }
   function outH(R) { return (R && R.size && R.size.h) || OH; }
-  function coverF(x, fr, w, h, rot, mirror, fit) {
+  function coverF(x, fr, w, h, rot, mirror, fit, crop) {
+    if (crop && fit && !(rot % 360)) return fitCrop(x, fr, crop, w, h, mirror);
+    if (crop && !fit) return cropDraw(x, fr, crop, w, h, mirror, rot);
     if (fit) return fitDraw(x, fr, fr.displayWidth || fr.codedWidth, fr.displayHeight || fr.codedHeight, w, h, rot, mirror);
     var fw = fr.displayWidth || fr.codedWidth, fh = fr.displayHeight || fr.codedHeight, side = rot % 180 !== 0, vw = side ? fh : fw, vh = side ? fw : fh, s = Math.max(w / vw, h / vh);
     x.save(); x.fillStyle = '#000'; x.fillRect(0, 0, w, h); x.translate(w / 2, h / 2); if (mirror) x.scale(-1, 1); if (rot) x.rotate(rot * Math.PI / 180);
@@ -867,10 +901,12 @@
       /* 13 Dec 2026: a VP9 track that names level 0 (Chrome's recorder) is refused by the decoder: any real level reads it */
       var vcodec = String(vt.codec || '').replace(/^(vp09\.\d\d)\.00\./, '$1.61.');
       var dcfg = {codec: vcodec, codedWidth: vt.video.width, codedHeight: vt.video.height, description: vDesc(f, vt)};
-      var OWx = outW(R), OHx = outH(R), ecfg = {codec: 'avc1.640028', width: OWx, height: OHx, bitrate: R.bits || 10e6, framerate: 30, avc: {format: 'avc'}};
+      var OWx = outW(R), OHx = outH(R), ecfg = {codec: avcFor(OWx, OHx), width: OWx, height: OHx, bitrate: R.bits || 10e6, framerate: 30, avc: {format: 'avc'}};
       var acodec = at ? (/^mp4a/.test(at.codec) ? 'aac' : /^opus/i.test(at.codec) ? 'opus' : '') : '';
       return W.VideoDecoder.isConfigSupported(dcfg).then(function (s) { if (!s || !s.supported) throw new Error('nodec'); return W.VideoEncoder.isConfigSupported(ecfg); })
-        .then(function (s) { if (s && s.supported) return s; ecfg.codec = 'avc1.42002a'; return W.VideoEncoder.isConfigSupported(ecfg); })
+        .then(function (s) { if (s && s.supported) return s; ecfg.codec = OWx * OHx > 2.1e6 ? 'avc1.4d0033' : 'avc1.42002a'; return W.VideoEncoder.isConfigSupported(ecfg); })
+        /* 14 Dec 2026: a phone that cannot make the big frame makes full HD (1080 x 1920 / 1920 x 1080) before anything smaller */
+        .then(function (s) { if (s && s.supported) return s; if (OWx * OHx <= 2.1e6) return s; var wide = OWx > OHx; OWx = ecfg.width = wide ? 1920 : 1080; OHx = ecfg.height = wide ? 1080 : 1920; ecfg.codec = 'avc1.640028'; ecfg.bitrate = Math.min(ecfg.bitrate, 16e6); return W.VideoEncoder.isConfigSupported(ecfg); })
         .then(function (s) { if (s && s.supported) return s; var wide = OWx > OHx; OWx = ecfg.width = wide ? 1280 : 720; OHx = ecfg.height = wide ? 720 : 1280; ecfg.bitrate = 6e6; return W.VideoEncoder.isConfigSupported(ecfg); })
         .then(function (s) { if (!s || !s.supported) throw new Error('nocodec');
           if (at && !acodec) throw new Error('acodec');   /* a sound we cannot copy: the other way keeps it */
@@ -894,7 +930,7 @@
             var dec = new W.VideoDecoder({output: function (fr) {
               try { var t = fr.timestamp / 1e6;
                 if (cur && t >= cur.s - 1e-3 && t < cur.e) { var ot = Math.round((off + t - cur.s) * 1e6); if (ot <= lastOut) ot = lastOut + 1; lastOut = ot;
-                  coverF(cx, fr, OWx, OHx, rot, R.mir, !!R.fit); drawText(cx, txt, OWx, OHx, R.pos);
+                  coverF(cx, fr, OWx, OHx, rot, R.mir, !!R.fit, R.crop); drawText(cx, txt, OWx, OHx, R.pos);
                   var nf = new W.VideoFrame(cv, {timestamp: ot, duration: fr.duration || Math.round(1e6 / 30)}); enc.encode(nf, {keyFrame: ot >= kf}); if (ot >= kf) kf = ot + 2e6; nf.close();
                   done += 1; if (onP) onP(Math.min(99, Math.round((off + t - cur.s) / Math.max(0.1, total) * 100))); }
               } finally { fr.close(); } }, error: fail});

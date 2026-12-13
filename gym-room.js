@@ -114,14 +114,22 @@
     }
     function openDrawer(k) {
         closeCard(); const src = D.querySelector('#mv-screen .gy-dr[data-dr="' + k + '"]'); if (!src) return; drawer = k;
-        const scr = D.getElementById('mv-screen');
-        (scr || D.body).insertAdjacentHTML('beforeend', '<div class="gy-card gy-drawer" role="dialog" aria-modal="true" aria-label="' + esc(t(k)) + '"><div class="gy-cin"><button type="button" class="gy-x" data-gym="x" aria-label="' + esc(t('back')) + '">‹</button><div class="gy-cart sm">' + SH[k]() + '</div><h3>' + esc(t(k)) + '</h3><p>' + esc(t(k + 'S')) + '</p><div class="gy-dbody"></div></div></div>');
+        put('<div class="gy-card gy-drawer" role="dialog" aria-modal="true" aria-label="' + esc(t(k)) + '"><div class="gy-cin"><button type="button" class="gy-x" data-gym="x" aria-label="' + esc(t('back')) + '">‹</button><div class="gy-cart sm">' + SH[k]() + '</div><h3>' + esc(t(k)) + '</h3><p>' + esc(t(k + 'S')) + '</p><div class="gy-dbody"></div></div></div>');
         const body = D.querySelector('.gy-drawer .gy-dbody'); while (src.firstChild) body.appendChild(src.firstChild); body.dataset.k = k;
     }
     /* after the Move screen draws again (a step count, a gear tick), the open card shows the new content */
     function after(s) { if (drawer && !D.querySelector('.gy-drawer')) { const k = drawer; drawer = ''; openDrawer(k); } }
     function host() { return D.querySelector('#mv-screen .gy'); }
-    function openCard(k) { closeCard(); pick = k; const g = host(); if (!g) return; g.querySelectorAll('.gy-st').forEach(b => b.classList.toggle('on', b.dataset.k === k)); const scr = D.getElementById('mv-screen'); (scr || D.body).insertAdjacentHTML('beforeend', cardHTML(k)); sfx('tap'); }
+    /* 13 Dec 2026, later (Emmanuel: taps in the widget room "scroll up or down"): inside the widget room a machine's card or a
+       drawer opens right under the row that was tapped, not at the end of the Move screen far below it */
+    let lastBtn = null;
+    function put(h) {
+        const scr = D.getElementById('mv-screen'), ward = D.getElementById('rdWard3');
+        const row = lastBtn && lastBtn.isConnected && ward && ward.contains(lastBtn) && lastBtn.parentElement;
+        if (row && row !== scr) { row.insertAdjacentHTML('afterend', h); return; }
+        (scr || D.body).insertAdjacentHTML('beforeend', h);
+    }
+    function openCard(k) { closeCard(); pick = k; const g = host(); if (!g) return; g.querySelectorAll('.gy-st').forEach(b => b.classList.toggle('on', b.dataset.k === k)); put(cardHTML(k)); sfx('tap'); }
     function closeCard() { const c = D.querySelector('.gy-card'); if (c) { const body = c.querySelector('.gy-dbody'), dst = body && D.querySelector('#mv-screen .gy-dr[data-dr="' + body.dataset.k + '"]'); if (body && dst) while (body.firstChild) dst.appendChild(body.firstChild); c.remove(); drawer = ''; } pick = ''; D.querySelectorAll('.gy-st.on').forEach(b => b.classList.remove('on')); }
     function sfx(n) { try { if (W.LowiSFX && W.LowiSFX.play) W.LowiSFX.play(n); } catch (e) { } }
     D.addEventListener('click', e => {
@@ -129,11 +137,11 @@
         /* 9 Dec 2026 (LS-NO-POPUPS-3): the card is a full page now (sheet-page.css): no backdrop to tap; Back, Escape and the phone's Back close it */
         if (card && e.target.closest('[data-mv="quick"],[data-mm]')) { setTimeout(closeCard, 0); return; }
         const b = e.target.closest && e.target.closest('[data-gym]'); if (!b) return;
-        const a = b.dataset.gym;
+        const a = b.dataset.gym; if (a === 'st' || a === 'drawer') lastBtn = b;
         if (a === 'st') { openCard(b.dataset.k); return; }
         if (a === 'drawer') { openDrawer(b.dataset.k); sfx('tap'); return; }
         if (a === 'x') { closeCard(); return; }
-        if (a === 'min') { mins = +b.dataset.n || 10; const k = pick; closeCard(); pick = k; const scr = D.getElementById('mv-screen'); (scr || D.body).insertAdjacentHTML('beforeend', cardHTML(k)); D.querySelectorAll('.gy-st').forEach(x => x.classList.toggle('on', x.dataset.k === k)); sfx('tap'); return; }
+        if (a === 'min') { mins = +b.dataset.n || 10; const k = pick; closeCard(); pick = k; put(cardHTML(k)); D.querySelectorAll('.gy-st').forEach(x => x.classList.toggle('on', x.dataset.k === k)); sfx('tap'); return; }
     });
     D.addEventListener('keydown', e => { if (e.key === 'Escape' && D.querySelector('.gy-card')) closeCard(); });
     W.LowiGym = { html, shelf, after, ART, openCard, openDrawer, closeCard, _S: S };

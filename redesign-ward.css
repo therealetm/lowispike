@@ -228,3 +228,19 @@ html:not([data-tb-keep]) #rdWard3 .w3-pane>.w3-row:last-of-type,html:not([data-t
   background:radial-gradient(90% 50% at 50% 0%,#2a2219 0%,#15120e 55%,#0a0908 100%)!important}
 #rdWard3 #mv-screen[data-w3emb] .gy-card .gy-x{position:absolute!important;left:10px!important;top:10px!important;right:auto!important;bottom:auto!important;z-index:2}
 #rdWard3 #mv-screen[data-w3emb] .gy-card .gy-cin{position:relative}
+/* 13 Dec 2026, later: Mirror mode (mirror-move.js #mmOv) inside the Workout Lab widget: a framed window, not a page over the app */
+#rdWard3 #mmOv[data-w3emb]{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;width:100%!important;height:min(680px,calc(100dvh - 150px))!important;max-height:none!important;border-radius:20px;overflow:hidden;margin-bottom:12px;isolation:isolate}
+#rdWard3 #mmOv[data-w3emb] .mm-sheet{padding:14px}
+#rdWard3 #mmOv[data-w3emb] .mm-top{padding-top:10px}
+#rdWard3 #mmOv[data-w3emb] .mm-pill{top:64px}
+#rdWard3 #mmOv[data-w3emb] .mm-card{bottom:12px;width:calc(100% - 20px)}
+#rdWard3 #mmOv[data-w3emb] .mh-rep{top:110px}
+#rdWard3 #mmOv[data-w3emb] .mh-misty{top:114px}
+#rdWard3 #mmOv[data-w3emb] .mm-panel{width:100%!important;max-width:100%!important;box-sizing:border-box;max-height:100%;overflow-y:auto}
+/* 13 Dec 2026, later: a page opened from a widget (the coach, a recipe, a sheet) sits under that widget, in a framed window.
+   translateZ makes the window the frame for the page's own fixed parts (its header, its buttons) */
+#rdWard3 .w3-popwrap{grid-column:1/-1;width:100%;flex:0 0 100%}
+#rdWard3 .w3-popwrap:empty{display:none}
+#rdWard3 [data-w3emb="pop"]{position:relative!important;inset:auto!important;left:auto!important;top:auto!important;right:auto!important;bottom:auto!important;z-index:auto!important;width:100%!important;max-width:none!important;height:min(680px,calc(100dvh - 150px))!important;max-height:none!important;
+  border-radius:20px;overflow:auto!important;margin:0 0 12px!important;transform:translateZ(0);animation:none!important;border:1px solid rgba(94,234,212,.32);box-sizing:border-box}
+#rdWard3 #mmOv[data-w3emb]{transform:translateZ(0)}

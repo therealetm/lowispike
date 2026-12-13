@@ -155,7 +155,10 @@
     const EMB = {
         sleep: { root: byId('slpDoor'), open: () => call('LowiSleepDoor', 'open'), close: () => call('LowiSleepDoor', 'close'), t: ['Sleep', 'Schlaf', 'Sueño'], i: '🌙' },
         water: { root: byId('watDoor'), open: () => call('LowiWaterDoor', 'open'), close: () => call('LowiWaterDoor', 'close'), t: ['Water', 'Wasser', 'Agua'], i: '💧' },
-        fast: { root: byId('fstDoor'), open: () => call('LowiFastDoor', 'open'), close: () => call('LowiFastDoor', 'close'), t: ['Fasting', 'Fasten', 'Ayuno'], i: '⏳' },
+        /* 13 Dec 2026, later: its Period | Intermittent fasting switch (cycle-door.js flip) swaps the page inside this same widget */
+        fast: { root: () => { const c = D.getElementById('cycDoor'); return c && W.LowiCycleDoor && W.LowiCycleDoor.isOpen && W.LowiCycleDoor.isOpen() ? c : D.getElementById('fstDoor'); },
+            open: () => { if (W.LowiCycleDoor && W.LowiCycleDoor.canUse && W.LowiCycleDoor.canUse() && W.LowiCycleDoor.front && W.LowiCycleDoor.front() === 'cycle') call('LowiCycleDoor', 'open'); else call('LowiFastDoor', 'open'); },
+            close: () => { call('LowiCycleDoor', 'close'); call('LowiFastDoor', 'close'); }, t: ['Fasting', 'Fasten', 'Ayuno'], i: '⏳' },
         move: { root: byId('mv-screen'), open: moveOpen, close: moveClose, t: ['Workout Lab', 'Trainingsraum', 'Gimnasio'], i: '🏋️' },
         kitchen: { root: byId('kgOv'), open: () => call('LowiKitchen', 'open'), close: () => call('LowiKitchen', 'close'), t: ['Your fridge', 'Dein Kühlschrank', 'Tu nevera'], i: '🧊' }
     };
@@ -199,7 +202,18 @@
             if (p.classList.contains('on')) { if (p.parentNode !== ps) { if (!emb.pHome && !el.contains(p)) emb.pHome = p.parentNode; p.setAttribute('data-w3emb', 'player'); ps.appendChild(p); try { if (p.scrollIntoView) p.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) { } } }
             else if (p.parentNode === ps) undockPlayer();
         }
+        /* 13 Dec 2026, later (Emmanuel: "Mirror mode page ... the mirror workout player page 'Desk chair reset Without camera' ...
+           every interface that we created ... should now be within a widget, within the widget room"): Mirror mode (mirror-move.js
+           #mmOv, its chooser, camera and the run without camera) plays inside the Workout Lab widget too */
+        /* a page placed under its widget that has hidden itself goes back where it lives (no empty window left behind) */
+        for (const n of pop.els) { if (!n.isConnected || !el.contains(n) || n.id === 'mmOv') continue; let cs = null; try { cs = getComputedStyle(n); } catch (e) { } if (n.hidden || (cs && (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < .05))) { n.removeAttribute('data-w3emb'); D.body.appendChild(n); } }
+        const m = D.getElementById('mmOv');
+        if (m && ps && embOn('move')) {
+            if (H.classList.contains('mm-open') && !m.hidden) { if (m.parentNode !== ps) { m.setAttribute('data-w3emb', 'mirror'); ps.appendChild(m); try { if (m.scrollIntoView) m.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { } } }
+            else if (m.parentNode === ps) undockMirror();
+        }
     }
+    function undockMirror() { const m = D.getElementById('mmOv'); if (!m || !el || !el.contains(m)) return; m.removeAttribute('data-w3emb'); D.body.appendChild(m); }
     function undockPlayer() {
         const p = D.getElementById('mv-player'); if (!p || !el || !el.contains(p)) return;
         p.removeAttribute('data-w3emb'); (emb.pHome && emb.pHome.isConnected ? emb.pHome : (D.getElementById('app') || D.body)).appendChild(p);
@@ -210,7 +224,7 @@
             const r = EMB[k].root();
             if (r && el && el.contains(r)) { r.removeAttribute('data-w3emb'); if (k === 'move') moveClose(); else { EMB[k].close(); const r2 = EMB[k].root(); if (r2 && el.contains(r2)) D.body.appendChild(r2); } }
         }
-        undockPlayer();
+        undockPlayer(); undockMirror(); unpop();
         emb.asked = {}; emb.had = {};
     }
 
@@ -274,6 +288,21 @@
             case 'close': show(false); return;
         }
     }
+    const pop = { tap: { t: 0, host: null }, els: [] };
+    const POP_NEVER = '#rdWard3,#rdDock,#rdStudio,.lsp,#r2gate,#pfHint,.lw-bx,#ltTour,.lt-tour,#mv-player,[role="alert"],[role="status"]';
+    function adopt(n, host) {
+        if (!n || n.nodeType !== 1 || n.parentNode !== D.body || (n.matches && n.matches(POP_NEVER))) return;
+        let cs, r; try { cs = getComputedStyle(n); r = n.getBoundingClientRect(); } catch (e) { return; }
+        if (cs.position !== 'fixed' || cs.display === 'none' || r.width < innerWidth * .8 || r.height < innerHeight * .6) return;
+        /* right under the tapped row (the nearest block about as wide as the widget), not at the end of a long room */
+        let a = pop.tap.at && pop.tap.at.isConnected && host.contains(pop.tap.at) ? pop.tap.at : host; const hw = host.getBoundingClientRect().width;
+        while (a !== host && a.parentElement && a.getBoundingClientRect().width < hw * .8) a = a.parentElement;
+        let w = a.nextElementSibling;
+        if (!w || !w.classList.contains('w3-popwrap')) { w = D.createElement('div'); w.className = 'w3-popwrap'; a.after(w); }
+        n.setAttribute('data-w3emb', 'pop'); w.appendChild(n); if (pop.els.indexOf(n) < 0) pop.els.push(n);
+        try { n.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { }
+    }
+    function unpop() { for (const n of pop.els) if (n.isConnected && el && el.contains(n)) { n.removeAttribute('data-w3emb'); D.body.appendChild(n); } pop.els = []; }
     function build() {
         if (el) return el;
         el = D.createElement('div'); el.id = 'rdWard3'; el.setAttribute('data-rda', 'skip');   /* 13 Dec 2026: a tab, so no extra round Back (index.html LowiBackAll) */ el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', L('Widgets', 'Widgets', 'Widgets'));
@@ -281,8 +310,14 @@
         D.body.appendChild(el); body = el.querySelector('.w3-body');
         el.addEventListener('click', e => { const b = e.target.closest('[data-w3a]'); if (!b || !el.contains(b)) return; act(b.dataset.w3a, b); });
         /* the Workout Lab in its widget: a machine's card opens under the machines, so it is brought into view */
-        el.addEventListener('click', e => { if (!e.target.closest('[data-gym="st"],[data-gym="min"],[data-gym="drawer"]')) return; setTimeout(() => { const c = el.querySelector('.gy-card'); if (c && c.scrollIntoView) c.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 60); });
+        el.addEventListener('click', e => { if (!e.target.closest('[data-gym="st"],[data-gym="min"],[data-gym="drawer"]')) return; setTimeout(() => { const c = el.querySelector('.gy-card'); if (c && c.scrollIntoView) c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 60); });
         el.addEventListener('submit', e => { const f = e.target.closest('[data-w3f="shop"]'); if (!f) return; e.preventDefault(); const i = f.querySelector('input'); const v = (i.value || '').trim(); if (!v) return; i.value = ''; if (call('LowiKitchen', 'listAdd', v) !== false) say('shop', L('Added.', 'Hinzugefügt.', 'Añadido.')); });
+        /* 13 Dec 2026, later (Emmanuel: "every interface that we created, all the bits and pieces should now be within a widget,
+           within the widget room"): a page that opens over the app right after a tap in a widget (the coach, a recipe, a sheet ...)
+           is placed inside the widget room, right under the widget it came from, instead of covering everything */
+        el.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-cyc-front]')) setTimeout(dock, 0); });
+        el.addEventListener('click', e => { const h = e.target.closest && e.target.closest('.w3-grid>*'); if (h && !h.classList.contains('w3-popwrap')) pop.tap = { t: Date.now(), host: h, at: e.target }; }, true);
+        try { new MutationObserver(rs => { if (!isOpen() || Date.now() - pop.tap.t > 1500 || !pop.tap.host || !pop.tap.host.isConnected) return; for (const r of rs) for (const n of r.addedNodes) adopt(n, pop.tap.host); }).observe(D.body, { childList: true }); } catch (e) { }
         /* 13 Dec 2026: no swipe-up-to-close: the widget room is a tab, the tabs below change rooms */
         D.addEventListener('keydown', e => { if (e.key === 'Escape' && el.classList.contains('on')) show(false); });
         return el;

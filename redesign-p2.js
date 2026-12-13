@@ -33,7 +33,9 @@
     ['p2', 'p3', 'p4', 'p5'].forEach(p => {
         const k = 'lowi.redesign.' + p;
         try { const q = new URLSearchParams(location.search).get('rd' + p); if (q === '0' || q === '1') ls.set(k, q); } catch (e) { }
-        FL[p] = ls.get(k) !== '0';
+        /* 13 Dec 2026 (Emmanuel on the one-feed Community: "I actually like the [chat room] design ... Your version doesn't look
+           better"): Phase 5 is opt-in (?rdp5=1); the chat room is Community again */
+        FL[p] = p === 'p5' ? ls.get(k) === '1' : ls.get(k) !== '0';
         if (FL[p]) H.classList.add('rd-' + p);
     });
     W.LowiRedesign2 = { flags: FL };
@@ -535,7 +537,7 @@
 
     /* everything that leaves Home closes the sheets */
     function sync() {
-        if (!onHome()) { if (open) show(false); if (cam && cam.classList.contains('on')) camShow(false); if ((ward && ward.classList.contains('on')) || (W.LowiWardV3 && W.LowiWardV3.isOpen())) wardShow(false); }
+        if (!onHome()) { if (open) show(false); if (cam && cam.classList.contains('on')) camShow(false); /* 13 Dec 2026: the widget room is the bar's fourth tab and opens from every tab, so leaving Home no longer closes it */ }
         greet();
     }
     function start() {

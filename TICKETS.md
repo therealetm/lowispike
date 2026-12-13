@@ -373,3 +373,7 @@ Slice 1 (Studio > Profile > Camera, her on your shoulder, record and save), slic
 
 - **Status:** open. Everything in the 12 Dec camera release was checked in Chromium only.
 - **Check on the phone:** a TALK take has a voice and plays back with sound; the picture is sharp (badge HD or HD+); Dual's window shows the wide picture and the saved YouTube video matches it; a 3 minute take saves; Save to phone and Post open the share sheet.
+
+## LS-RD-GLASS — the mockups' glowing teal glass on every redesign surface (owner, 13 Dec 2026)
+
+His seven mockups are the visual target: frosted teal glass with a glowing edge (`--rd-glass`, `--rd-glass-line`, `--rd-glow` in `redesign-p1.css`, on the Talk bar so far). Still in the flat dark look: the widget room (`redesign-ward.css`: bigger tiles, Feelings faces on top, Move with the companion and a timer, Sleep bars, Shopping checklist), the camera sheet and result card (`cam-sheet.css`), the answer / voice panel (`redesign-p2.css`). Also open: his own tab 3 idea (Discover / Yours inside the creator room) and a tab row inside `studio/` to come back.

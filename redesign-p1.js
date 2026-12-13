@@ -62,6 +62,7 @@
     }
 
     let dock = null, grab = null;
+    function ward(v) { try { const R = W.LowiRedesign2 && W.LowiRedesign2._t; if (R && R.wardShow) { if (v || H.classList.contains('rd-wardon')) R.wardShow(!!v); return true; } } catch (e) { console.error(e); } return false; }
     const field = () => dock && dock.querySelector('.rd-f .rd-in');
     /* the bar's mode: 'misty' (default, Misty's chat) or another mode set by its owner (e.g. Community's public chat:
        LowiTalkBar.setMode('public', { placeholder: 'Write to everyone', send: text => ... })). The typing, growing and
@@ -89,7 +90,7 @@
             '<button type="button" class="rd-i" data-rd="voice">' + IC.voice + '</button>' +
             '<div class="rd-tools"><button type="button" class="rd-i rd-x" data-rd="x">' + IC.x + '</button><i class="rd-sp"></i><button type="button" class="rd-i rd-tmic" data-rd="mic">' + IC.mic + '</button><button type="submit" class="rd-i rd-send" data-rd="send">' + IC.up + '</button></div>' +
             '<div class="rd-recrow"><button type="button" class="rd-i rd-x" data-rd="rx">' + IC.x + '</button><span class="rd-wave rd-live" aria-hidden="true">' + Array.from({ length: 30 }, (_, i) => '<i style="height:' + (22 + (i * 37) % 70) + '%"></i>').join('') + '</span><b class="rd-rt"><i class="rd-dot"></i><span>0:00</span></b><button type="button" class="rd-i rd-send" data-rd="rsend">' + IC.up + '</button></div></form>' +
-            '<div class="rd-tabs" role="tablist"><button type="button" role="tab" class="rd-t" data-rd="home"></button><button type="button" role="tab" class="rd-t" data-rd="foryou"></button></div>';
+            '<div class="rd-tabs" role="tablist"><button type="button" role="tab" class="rd-t" data-rd="home"></button><button type="button" role="tab" class="rd-t" data-rd="foryou"></button><button type="button" role="tab" class="rd-t" data-rd="studio"></button><button type="button" role="tab" class="rd-t" data-rd="widgets"></button></div>';
         D.body.appendChild(dock);
         label();
         dock.addEventListener('click', e => {
@@ -98,7 +99,10 @@
             else if (k === 'cam') camera();
             else if (k === 'mic') chat('', true);
             else if (k === 'voice') voice();
-            else if (k === 'home' || k === 'foryou') { H.classList.remove('rd-p1-plus'); if (curTab() !== k) goTab(k); }
+            else if (k === 'home' || k === 'foryou') { H.classList.remove('rd-p1-plus'); ward(false); if (curTab() !== k) goTab(k); sync(); }
+            /* 13 Dec 2026 (Emmanuel: four things in the bar, like ChatGPT): 3 = the creator room, 4 = the widget room */
+            else if (k === 'widgets') { ward(!H.classList.contains('rd-wardon')); sync(); }
+            else if (k === 'studio') { try { sessionStorage.setItem('lowi.quick', String(Date.now())); } catch (e) { } location.href = 'studio/'; }
         });
         dock.querySelector('form').addEventListener('submit', e => { e.preventDefault(); const i = field(), t = i.value.trim(); i.value = ''; i.blur(); if (bar.send && bar.mode !== 'misty') { try { bar.send(t); } catch (x) { console.error(x); } return; } chat(t, false); });
         field().addEventListener('focus', e => { if (!W.LowiAsk && bar.mode === 'misty') e.target.blur(); });
@@ -110,6 +114,9 @@
         for (const k in n) for (const b of dock.querySelectorAll('[data-rd="' + k + '"]')) b.setAttribute('aria-label', n[k]);
         dock.querySelector('[data-rd="home"]').textContent = wnm('Misty');
         dock.querySelector('[data-rd="foryou"]').textContent = 'Community';
+        dock.querySelector('[data-rd="studio"]').textContent = L('Creator room', 'Creator-Raum', 'Sala de creación');
+        dock.querySelector('[data-rd="widgets"]').textContent = 'Widgets';
+        for (const b of dock.querySelectorAll('.rd-t')) b.setAttribute('aria-label', b.textContent);
     }
 
     /* Community: your avatar opens Profile (the same page the Profile word opened, community-me.js); a small tree reaches Secret Santa */
@@ -150,7 +157,8 @@
         if (t !== 'home') H.classList.remove('rd-p1-plus');
         /* on her tab the shared pill is always the private companion chat (Community may set its public mode while it is shown) */
         if (t === 'home' && bar.mode !== 'misty') W.LowiTalkBar.setMode('misty');
-        if (dock) for (const b of dock.querySelectorAll('.rd-t')) b.setAttribute('aria-selected', String(b.dataset.rd === t));
+        const sel = H.classList.contains('rd-wardon') ? 'widgets' : t;
+        if (dock) for (const b of dock.querySelectorAll('.rd-t')) b.setAttribute('aria-selected', String(b.dataset.rd === sel));
         if (t === 'foryou') community();
         if (t !== 'foryou' && santaEl) santa(false);
         const l = H.lang; if (l !== last) { last = l; label(); }

@@ -1,0 +1,24 @@
+'use strict';
+/* 13 Dec 2026 (Emmanuel: four things in the bar, like ChatGPT; the chat room is Community again) */
+const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
+const R = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+const js = R('redesign-p1.js'), css = R('redesign-p1.css'), p2 = R('redesign-p2.js');
+test('the bar has four tabs in order: Misty, Community, creator room, widget room', () => {
+  const m = js.match(/<div class="rd-tabs" role="tablist">(.*?)<\/div>/)[1];
+  assert.deepStrictEqual([...m.matchAll(/data-rd="(\w+)"/g)].map(x => x[1]), ['home', 'foryou', 'studio', 'widgets']);
+  assert.match(js, /k === 'widgets'\) \{ ward\(!H\.classList\.contains\('rd-wardon'\)\); sync\(\); \}/);
+  assert.match(js, /k === 'studio'\)[^\n]*location\.href = 'studio\/'/);
+  assert.match(js, /const sel = H\.classList\.contains\('rd-wardon'\) \? 'widgets' : t;/, 'the fourth tab is selected while the widget room is open');
+  assert.match(js, /b\.setAttribute\('aria-label', b\.textContent\)/, 'icon tabs keep a spoken name');
+});
+test('the row stays on Community and in the widget room; the pill only where it belongs', () => {
+  assert.match(css, /html\.rd-p1\.rd-com #rdDock\{display:block\}/);
+  assert.match(css, /html\.rd-p1\.rd-com:not\(\.cfd-on\) #rdDock \.rd-bar\{display:none!important\}/);
+  assert.match(css, /html\.rd-p1\.rd-wardon #rdDock\{display:block!important;z-index:60\}/);
+  assert.match(css, /html\.rd-p1\.rd-wardon #rdDock \.rd-bar\{display:none!important\}/);
+  assert.match(css, /--rd-glass:[^;]+;--rd-glass-line:[^;]+;--rd-glow:/, 'glass tokens, not hard-coded values');
+});
+test('the chat room is the default Community; the one feed is opt-in; the widget room survives a tab change', () => {
+  assert.match(p2, /FL\[p\] = p === 'p5' \? ls\.get\(k\) === '1' : ls\.get\(k\) !== '0';/);
+  assert.ok(!/if \(!onHome\(\)\) \{[^\n]*wardShow\(false\)/.test(p2));
+});

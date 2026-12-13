@@ -137,7 +137,7 @@ function ensure(){const pane=D.getElementById('cmPaneChat');if(!pane||!pane.hasA
     profile in the menu bar. Chat, For You, Circle, Feed, Profile, and then center it"): five words in one centred row. The round +
     and the round profile button are gone; + New post lives in For You only (community-rooms.css .rm-fy .r3f-fab), and the Profile
     word (still .rm-menu-btn / data-rm=menu) opens the same page the profile button did (community-me.js). */
- bar.innerHTML='<div class="rm-top"><div class="rm-tabs" role="tablist">'+tabOrder().filter(k=>k==='chat'||k==='fy').concat(['room']).map(k=>'<button type="button" role="tab" class="rm-tab" data-rm="'+k+'"></button>').join('')+'<button type="button" role="tab" class="rm-tab" data-rm="feed"></button><button type="button" role="tab" class="rm-tab rm-menu-btn" data-rm="menu"></button></div></div><div class="rm-crumb" hidden><button type="button" class="rm-back" data-rm="back"></button><span class="rm-crumb-t"></span></div><div class="rm-banner" role="status" aria-live="polite"></div>';
+ bar.innerHTML='<div class="rm-top"><div class="rm-tabs" role="tablist">'+tabOrder().filter(k=>k==='chat'||k==='fy').concat(['room']).map(k=>'<button type="button" role="tab" class="rm-tab" data-rm="'+k+'"></button>').join('')+'<button type="button" role="tab" class="rm-tab" data-rm="feed"></button><button type="button" role="tab" class="rm-tab" data-rm="rank"></button><button type="button" role="tab" class="rm-tab rm-menu-btn" data-rm="menu"></button></div></div><div class="rm-crumb" hidden><button type="button" class="rm-back" data-rm="back"></button><span class="rm-crumb-t"></span></div><div class="rm-banner" role="status" aria-live="polite"></div>';
  pane.insertBefore(bar,pane.firstChild);banner=bar.querySelector('.rm-banner');
  for(const ms of [60,250,600,1100])setTimeout(()=>fit(bar),ms);setTimeout(maybeWelcome,1200);
  bar.addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;const a=b.dataset.rm;
@@ -162,7 +162,7 @@ function paint(){placeNote();const b=ensure();if(!b)return;const r=R(),chat=open
  if(chat&&view)view='';/* the message room was opened by other code: Chat wins */
  if(chat)dropFrames('');
  D.documentElement.classList.toggle('rm-room-open',!!(chat&&pageActive()));/* item 33: the Home X steps aside in a chat room (see community-rooms.css) */
- const pane=b.parentNode,sel=view==='chans'?'chat':(view==='rank'||view==='tree'?'room':tabOfView(view))||(chat?'chat':'room');/* 1 Dec 2026: Ranking lives in Circle, so Circle lights up */
+ const pane=b.parentNode,sel=view==='chans'?'chat':(view==='rank'?'rank':view==='tree'?'room':tabOfView(view))||(chat?'chat':'room');/* 13 Dec 2026 (Emmanuel: "the scoreboard is missing ... add it back into that menu bar in the community"): Ranking is its own tab again *//* 1 Dec 2026: Ranking lives in Circle, so Circle lights up */
  const tabs=b.querySelectorAll('.rm-tab');tabs.forEach(t=>{const w=tr(t.dataset.rm==='menu'?'pfTab':t.dataset.rm);if(t.textContent!==w)t.textContent=w;});b.querySelector('.rm-tabs').setAttribute('aria-label',tr('tabs'));
  tabs.forEach(t=>{const on=t.dataset.rm===sel;t.setAttribute('aria-selected',on?'true':'false');t.tabIndex=on?0:-1;});
  /* Phase E: one glowing pill slides under the open section (CSS .rm-tabs::before reads --rm-i) */

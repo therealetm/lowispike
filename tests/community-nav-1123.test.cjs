@@ -21,7 +21,7 @@ test('one menu row: For You, Chat, Circle and Feed, with + Post top right (1 Dec
   assert.doesNotMatch(ui, /class="rm-pf rm-post"/);
   assert.ok(ui.indexOf('data-rm="feed"') < ui.indexOf('class="rm-tab rm-menu-btn" data-rm="menu"'), 'Profile comes after Feed');
   assert.match(R('community-rooms.css'), /\.rm-fy #cmPaneFeed #cmFeed>\.r3f-fab\{display:inline-flex!important/);
-  assert.match(ui, /view==='rank'\|\|view==='tree'\?'room'/, 'Ranking and Family tree light up Circle');
+  assert.match(ui, /view==='rank'\?'rank':view==='tree'\?'room'/, 'Family tree lights up Circle; Ranking is its own tab again (13 Dec 2026)');
   assert.doesNotMatch(R('index.html'), /id="fyFeed">' \+ fyToolsHTML\(\)/, 'no circle row inside the feed');
   const o = R('community-tab-order.js'); assert.match(o, /extra = dom\.filter\(id => !IDS\.includes\(id\)\)/, 'Feed stays last');
 });

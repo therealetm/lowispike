@@ -109,3 +109,7 @@ html.rd-p1:not([data-tb-keep]) #cmPaneChat .cs-by button.cs-name{appearance:none
 html.rd-p1:not([data-tb-keep]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-msg.cm-tpost .cm-bub{padding-right:40px!important}
 html.rd-p1:not([data-tb-keep]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-msg.cm-tpost .cm-bub>.cm-meta{grid-column:1/-1!important;margin:-4px 0 0!important}
 html.rd-p1:not([data-tb-keep]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-msg.cm-tpost .cm-bub>.cm-rx{position:absolute!important;right:var(--nm-s)!important;bottom:var(--nm-s)!important;margin:0!important}
+/* 13 Dec 2026 (Emmanuel: "the scoreboard is missing ... add it back into that menu bar in the community"): Ranking is a top tab
+   again; the old Circle sub-row (Billiards / Ranking / Family tree) stays away and the board sits on the same glass as every card */
+html.rd-p1:not([data-tb-keep]).csp-circle body #cmPaneChat#cmPaneChat[data-rm-view="rank"]>#cspBar{display:none!important}
+html.rd-p1:not([data-tb-keep]) #cmPaneChat .rm-view>.rm-rank{background:var(--nm-glass)!important;border:1px solid var(--nm-line)!important;border-radius:var(--nm-card-r)!important}

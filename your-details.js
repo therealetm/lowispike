@@ -87,8 +87,17 @@
                 { id: 'order', label: tr('order'), val: tr('orderSub'), sub: true }]]
         ].filter(g => g[0] !== 'life' || W.LowiLifeTree);   /* no Tree of Life module, no empty section */
     }
+    /* 13 Dec 2026 (Emmanuel: "when I set my profile from male to female, I should be able to see the period thingy ... I don't see it
+       anywhere"): Gender is chosen right here, under its row (it used to jump into the Community profile, where the choice sat far down);
+       Woman, Non-binary or Prefer not to say shows Period in the Fasting widget at once. The Blood pressure log switches here too. */
+    let gOpen = false;
+    function genderPick() {
+        let g = ''; try { g = ((W.LowiR2 && LowiR2.S && LowiR2.S()) || {}).user.gender || ''; } catch (e) { }
+        return '<div class="yd-gpick" role="group" aria-label="' + esc(tr('gender')) + '">' + ['f', 'm', 'n', 'x'].map(k => '<button type="button" class="yd-gchip' + (g === k ? ' on' : '') + '" data-yd-g="' + k + '" aria-pressed="' + (g === k) + '">' + esc(tr(k)) + '</button>').join('') + '</div>';
+    }
     function rowHTML(r) {
         if (r.hide) return '';
+        if (r.id === 'gender') return rowHTML(Object.assign({}, r, { id: 'genderPick' })).replace('data-yd-go="genderPick"', 'data-yd-go="gender" aria-expanded="' + gOpen + '"') + (gOpen ? genderPick() : '');
         const empty = !r.val;
         const pic = r.photo ? '<img class="yd-pic" src="' + esc(r.photo) + '" alt="">' : '';
         /* descriptive rows put their line under the label, so long German / Spanish labels never get cut on a 320 px phone */
@@ -118,13 +127,22 @@
         ov = D.createElement('div'); ov.id = 'ydOv'; ov.className = 'yd-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-labelledby', 'ydTitle'); ov.setAttribute('data-noi18n', ''); ov.setAttribute('lang', lang());
         ov.innerHTML = '<header class="yd-head"><button type="button" class="yd-back" data-yd-x data-sfx="close">' + IC.back + '<span></span></button><h2 class="yd-ht" id="ydTitle"></h2></header><div class="yd-body"></div>';
         D.body.appendChild(ov); H.classList.add('yd-on'); render();
-        ov.addEventListener('click', e => { const t = e.target; if (t.closest('[data-yd-x]')) { e.preventDefault(); closeUser(); return; } const g = t.closest('[data-yd-go]'); if (g) { e.preventDefault(); go(g.getAttribute('data-yd-go')); } });
+        ov.addEventListener('click', e => { const t = e.target; if (t.closest('[data-yd-x]')) { e.preventDefault(); closeUser(); return; } const g = t.closest('[data-yd-go]'); if (g) { e.preventDefault(); go(g.getAttribute('data-yd-go')); return; } const gc = t.closest('[data-yd-g]'); if (gc) { e.preventDefault(); setGender(gc.getAttribute('data-yd-g')); } });
         clearInterval(timer); timer = setInterval(render, 900);
         try { ov.querySelector('.yd-back').focus({ preventScroll: true }); } catch (e) { }
         return true;
     }
+    /* the profile's own handler (index.html H.gender: saves, takes PCOS away for men, repaints) does the writing */
+    function setGender(k) {
+        if (!/^[fmnx]$/.test(k)) return;
+        const b = D.createElement('button'); b.type = 'button'; b.setAttribute('data-r3a', 'gender'); b.setAttribute('data-v', k); b.style.display = 'none'; D.body.appendChild(b); b.click(); b.remove();
+        try { const S2 = W.LowiR2 && LowiR2.S && LowiR2.S(); if (S2 && S2.user && S2.user.gender !== k) { S2.user.gender = k; if (W.LowiR2.save) LowiR2.save(); } } catch (e) { }
+        try { if (W.LowiCycleDoor && LowiCycleDoor.paint) LowiCycleDoor.paint(); } catch (e) { }
+        try { W.dispatchEvent(new CustomEvent('lowi:state')); } catch (e) { }
+        gOpen = false; sig = ''; render();
+    }
     function close() {
-        if (!ov) return; const el = ov; ov = null; clearInterval(timer); H.classList.remove('yd-on');
+        if (!ov) return; gOpen = false; const el = ov; ov = null; clearInterval(timer); H.classList.remove('yd-on');
         el.classList.add('yd-out'); setTimeout(() => el.remove(), 170);
         try { if (back && back.isConnected) back.focus({ preventScroll: true }); } catch (e) { }
     }
@@ -147,7 +165,9 @@
             case 'goals': editAt('.r2-goals'); return;
             case 'conds': editAt('.r2-econd'); return;
             case 'mbti': fake('data-r5', 'mbti-pick'); return; /* not data-r5=mbti: without data-v that one clears the type */
-            case 'gender': case 'bp': case 'order': panel('about'); return;
+            case 'gender': gOpen = !gOpen; sig = ''; render(); return;
+            case 'bp': fake('data-r3a', 'bpon'); sig = ''; setTimeout(render, 60); return;
+            case 'order': panel('about'); return;
             case 'private': panel('health'); return;
             case 'email': case 'password': panel('acct'); return;
             case 'lifeTree': if (W.LowiLifeTree) LowiLifeTree.open({ tab: 'tree' }); return;

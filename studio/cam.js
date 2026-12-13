@@ -285,6 +285,8 @@
   }
   function leave() {
     stopCam();
+    /* 13 Dec 2026: inside the app (studio-frame.js) the app closes the frame; never walk the app's history from here */
+    if (W.parent !== W) { try { W.parent.postMessage({ lowiStudio: 'close' }, W.location.origin); return; } catch (e) { } }
     try { if (D.referrer && new URL(D.referrer).origin === W.location.origin && W.history.length > 1) { W.history.go(-(HIST + 1)); return; } } catch (e) { }
     W.location.href = '../';
   }

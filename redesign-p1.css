@@ -123,4 +123,12 @@ html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) body #tab-foryou#tab-foryou#t
 html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat #cmSend#cmSend{background:#fff!important;color:#04222a!important;border-color:transparent!important}
 html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat div.cs-empty:not(.cm-inrow){background:var(--rd-glass)!important;border-color:var(--rd-glass-line)!important;box-shadow:var(--rd-glow)!important;-webkit-backdrop-filter:blur(20px)!important;backdrop-filter:blur(20px)!important}
 html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat .rm-tabs{background:rgba(12,36,46,.46)!important;border-color:rgba(94,234,212,.22)!important;box-shadow:0 0 14px rgba(45,212,191,.12),inset 0 1px 0 rgba(255,255,255,.1)!important}
+/* the creator room inside the app (studio-frame.js): the Studio in a frame from under the status bar to just above the tab
+   capsule; black behind, the tab row on top, selected on the third tab */
+#rdStudio{position:fixed;inset:0;z-index:57;background:#000;padding-top:env(safe-area-inset-top,0px);box-sizing:border-box}
+#rdStudio iframe{display:block;width:100%;height:calc(100% - var(--rdsf-b,72px));border:0;background:#000}
+html.rd-p1.rd-studon #rdDock{display:block!important;z-index:60}
+html.rd-p1.rd-studon #rdDock .rd-bar,html.rd-p1.rd-studon #rdGrab{display:none!important}
+html.rd-p1.rd-studon #rdDock .rd-tabs{margin-top:0}
+html.rd-p1.rd-studon #lwBX,html.rd-p1.rd-studon .rdA-back{display:none!important}
 /* ===== end four tabs ===== */

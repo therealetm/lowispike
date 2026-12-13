@@ -592,7 +592,7 @@
   D.addEventListener('input', function (e) { if (e.target && e.target.id === 'q') { Q = e.target.value.trim().toLowerCase(); render(); } });
   /* 4 Dec 2026: opened from its own home-screen icon (standalone, nobody sent us here), the Studio is the whole app: no way out to the world */
   try { if ((navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)) && !D.referrer) $('#back').classList.add('is-solo'); } catch (x) {}
-  $('#back').addEventListener('click', function (e) { if (window.StudioPages && StudioPages.count()) return; try { if (D.referrer && new URL(D.referrer).origin === location.origin && history.length > 1) { e.preventDefault(); history.back(); } } catch (x) {} });
+  $('#back').addEventListener('click', function (e) { if (window.StudioPages && StudioPages.count()) return; if (window.parent !== window) { e.preventDefault(); try { window.parent.postMessage({ lowiStudio: 'close' }, location.origin); } catch (x) {} return; } try { if (D.referrer && new URL(D.referrer).origin === location.origin && history.length > 1) { e.preventDefault(); history.back(); } } catch (x) {} });
   D.addEventListener('keydown', function (e) { if (OPEN && e.key === 'ArrowRight') step(1); else if (OPEN && e.key === 'ArrowLeft') step(-1); });
   /* 22 Nov 2026: Studio > Profile (studio/accounts.js) uses these */
   window.STUDIO = {lists: lists, t: t, L: L, esc: esc, $: $, cover: cover, fmtViews: fmtViews, hue: hue, EYE: EYE, toast: toast, dlg: dlg, dlgClose: dlgClose, ai: ai, tx: tx, render: render, sw: function () { return SW; }, tab: function () { return TAB; }, tok: tok, SBURL: SBURL, PUBKEY: PUBKEY, setTab: function (k) { TAB = k; render(); }, sb: function () { return SB; }, reloadAgents: function () { return loadPriv(); },
@@ -627,7 +627,7 @@
 <!-- 10 Dec 2026 (redesign phase 6): the camera-first Studio; it decides before home.js whether the old screen (owner page) draws -->
 <script src="cam-layers.js?v=1"></script>
 <script src="cam-core.js?v=1"></script>
-<script src="cam.js?v=2"></script>
+<script src="cam.js?v=3"></script>
 <script src="home.js?v=2"></script>
 <script src="../home-back.js"></script>
 </body>

@@ -62,6 +62,7 @@
     }
 
     let dock = null, grab = null;
+    function stud(v) { try { const F = W.LowiStudioFrame; if (F && !v && F.isOpen()) F.close(); } catch (e) { console.error(e); } }
     function ward(v) { try { const R = W.LowiRedesign2 && W.LowiRedesign2._t; if (R && R.wardShow) { if (v || H.classList.contains('rd-wardon')) R.wardShow(!!v); return true; } } catch (e) { console.error(e); } return false; }
     const field = () => dock && dock.querySelector('.rd-f .rd-in');
     /* the bar's mode: 'misty' (default, Misty's chat) or another mode set by its owner (e.g. Community's public chat:
@@ -99,10 +100,11 @@
             else if (k === 'cam') camera();
             else if (k === 'mic') chat('', true);
             else if (k === 'voice') voice();
-            else if (k === 'home' || k === 'foryou') { H.classList.remove('rd-p1-plus'); ward(false); if (curTab() !== k) goTab(k); sync(); }
+            else if (k === 'home' || k === 'foryou') { H.classList.remove('rd-p1-plus'); stud(false); ward(false); if (curTab() !== k) goTab(k); sync(); }
             /* 13 Dec 2026 (Emmanuel: four things in the bar, like ChatGPT): 3 = the creator room, 4 = the widget room */
-            else if (k === 'widgets') { ward(!H.classList.contains('rd-wardon')); sync(); }
-            else if (k === 'studio') { try { sessionStorage.setItem('lowi.quick', String(Date.now())); } catch (e) { } location.href = 'studio/'; }
+            else if (k === 'widgets') { stud(false); ward(!H.classList.contains('rd-wardon')); sync(); }
+            /* 13 Dec 2026 ("the menu bar disappears when you go into the camera room"): the Studio opens inside the app, under the bar */
+            else if (k === 'studio') { if (W.LowiStudioFrame && W.LowiStudioFrame.open()) { H.classList.remove('rd-p1-plus'); ward(false); sync(); return; } try { sessionStorage.setItem('lowi.quick', String(Date.now())); } catch (e) { } location.href = 'studio/'; }
         });
         dock.querySelector('form').addEventListener('submit', e => { e.preventDefault(); const i = field(), t = i.value.trim(); i.value = ''; i.blur(); if (bar.send && bar.mode !== 'misty') { try { bar.send(t); } catch (x) { console.error(x); } return; } chat(t, false); });
         field().addEventListener('focus', e => { if (!W.LowiAsk && bar.mode === 'misty') e.target.blur(); });
@@ -157,12 +159,13 @@
         if (t !== 'home') H.classList.remove('rd-p1-plus');
         /* on her tab the shared pill is always the private companion chat (Community may set its public mode while it is shown) */
         if (t === 'home' && bar.mode !== 'misty') W.LowiTalkBar.setMode('misty');
-        const sel = H.classList.contains('rd-wardon') ? 'widgets' : t;
+        const sel = H.classList.contains('rd-studon') ? 'studio' : H.classList.contains('rd-wardon') ? 'widgets' : t;
         if (dock) for (const b of dock.querySelectorAll('.rd-t')) b.setAttribute('aria-selected', String(b.dataset.rd === sel));
         if (t === 'foryou') community();
         if (t !== 'foryou' && santaEl) santa(false);
         const l = H.lang; if (l !== last) { last = l; label(); }
     }
+    W.addEventListener('lowi:studio-frame', () => { try { sync(); } catch (e) { } });
     /* 12 Dec 2026 (Mockup 1: Misty free in her world): Home has no menu any more, so her menu pose (jelly-home.js "holo", docked in the
        glass bubble for 10 s every time Home opens) only hid her. While the redesign's Home is clean she stays free; with the classic
        buttons ("+", rd-p1-plus) or a tour on, the menu pose works as before. */

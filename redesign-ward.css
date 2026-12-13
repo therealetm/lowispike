@@ -221,7 +221,7 @@ html:not([data-tb-keep]) #rdWard3 .w3-pane>.w3-row:last-of-type,html:not([data-t
 #rdWard3 #mv-screen[data-w3emb] .mv-head{display:none}
 #rdWard3 #mv-screen[data-w3emb] .gy-card{position:relative!important;inset:auto!important;z-index:auto!important;margin-top:12px;border-radius:20px;overflow:hidden}
 /* a started workout plays in the widget, at a phone screen's height */
-#rdWard3 #mv-player[data-w3emb]{display:flex!important;height:min(720px,calc(100dvh - 150px))!important;border-radius:20px;overflow-y:auto!important;margin-bottom:12px!important;
+#rdWard3 #mv-player[data-w3emb]{display:flex!important;height:auto!important;min-height:min(620px,calc(100dvh - 150px))!important;border-radius:20px;overflow:visible!important;margin-bottom:12px!important;
   background:radial-gradient(120% 70% at 50% 30%,rgba(45,212,191,.12),transparent 65%),rgba(2,10,16,.55)!important;padding:10px 10px 14px!important}
 /* the kitchen with the fridge: its own picture, in a window as tall as the screen allows */
 #rdWard3 #kgOv[data-w3emb]{display:flex!important;height:min(760px,calc(100dvh - 150px))!important;overflow:hidden!important;border-radius:20px;

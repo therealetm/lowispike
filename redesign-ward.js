@@ -196,7 +196,7 @@
         /* a started workout plays inside the Workout Lab widget */
         const p = D.getElementById('mv-player'), ps = body.querySelector('[data-slot="player"]');
         if (p && ps && embOn('move')) {
-            if (p.classList.contains('on')) { if (p.parentNode !== ps) { if (!emb.pHome && !el.contains(p)) emb.pHome = p.parentNode; p.setAttribute('data-w3emb', 'player'); ps.appendChild(p); try { const w = body.querySelector('[data-w3="move"]'); if (w && w.scrollIntoView) w.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) { } } }
+            if (p.classList.contains('on')) { if (p.parentNode !== ps) { if (!emb.pHome && !el.contains(p)) emb.pHome = p.parentNode; p.setAttribute('data-w3emb', 'player'); ps.appendChild(p); try { if (p.scrollIntoView) p.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) { } } }
             else if (p.parentNode === ps) undockPlayer();
         }
     }

@@ -560,7 +560,8 @@ function setProps(list) {
     if (!it || !it.cv || !isFinite(it.x) || !isFinite(it.z) || !(it.h > 0)) return;
     let t = made.get(it.cv); if (!t) { t = new T3.CanvasTexture(it.cv); t.colorSpace = T3.SRGBColorSpace; made.set(it.cv, t); propT.push(t); }
     const sp = new T3.Sprite(new T3.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false }));
-    sp.center.set(0.5, it.base > 0 ? it.base : 0.1); sp.scale.set(it.h * (it.w || 1), it.h, 1); sp.position.set(+it.x, 0, +it.z); sp.renderOrder = 2; sp.frustumCulled = false;
+    /* 13 Dec 2026: y = how high its foot is (stone-letters.js stands a stone on the rock the picture shows in front of its ground point) */
+    sp.center.set(0.5, it.base > 0 ? it.base : 0.1); sp.scale.set(it.h * (it.w || 1), it.h, 1); sp.position.set(+it.x, isFinite(it.y) ? +it.y : 0, +it.z); sp.renderOrder = 2; sp.frustumCulled = false;
     propG.add(sp);
   });
   return propG.children.length;
@@ -2194,6 +2195,10 @@ return {
   raceCourse: n => { n = +n || 7; if (on) return seed0 === n; seed0 = n; used = true; renew(); return true; },
   closeX: () => { if (G && G.mode === 'ride' && G.score && !G.leaving && !G.auto) { finish(true); return true; } return false; },   /* the X with light caught shows the end card first (never the autoplay's) */
   compile: () => { try { R3.compile(SC, CAM); R3.compile(SCJ, CAM); } catch (e) { } },
+  /* 13 Dec 2026 (Emmanuel: "going back to the home ... has this weird restart game transition ... It was chilling the whole time as you
+     were gone"): made again after Home was away (freed a minute later, freeLater), the world is there at once as Home left it: the
+     stream does not grow out through the arch again, the glow is at Home's own */
+  grownNow: () => { if (on || homeK >= 1) return; grown(9); BL.k = .4; BL.vg = .25; },
   state: () => G, course: () => C, items: () => IT, strings: () => STR, jump: jump, target: () => G && G.mode === 'ride' ? jumpTarget() : -1,
   worlds: () => WLD.map(w => ({ i: w.i, x: +w.c.x.toFixed(1), y: +w.c.y.toFixed(1), z: +w.c.z.toFixed(1), r: +w.r.toFixed(1) })),
   pull: i => { const w = WLD.find(v => v.i === i); if (!w || !G || (G.mode !== 'ride' && G.mode !== 'fly') || G.leaving) return false; pullIn(w); return true; },
@@ -2352,12 +2357,16 @@ function lostIt() {
   u.root.hidden = true; u.root.setAttribute('aria-hidden', 'true'); u.root.classList.remove('lr-out'); H.classList.remove('lr-on');
   try { R.dispose(); } catch (e) { } R = null; leaving = false;
 }
-/* a minute after the ride nothing of it is kept (pictures, models, glow buffers): Home has the memory again */
+/* a while after Home last drew with it nothing of it is kept (pictures, models, glow buffers): Home has the memory again.
+   13 Dec 2026 (Emmanuel: "going back to the home ... has this weird restart game transition ... It was chilling the whole time as you
+   were gone"): kept for KEEP_MS (it was 45 s), so a visit to Community, the Studio or the widgets comes back to the same world, its
+   stream through the arch still there, never made and grown again */
+const KEEP_MS = 600000;
 function freeLater(ms) {
   clearTimeout(freeT);
   freeT = setTimeout(() => { freeT = 0;
     if (!R || R.on() || leaving) return;
-    if (performance.now() - paintT < 45000) { freeLater(20000); return; }   /* Home is drawing with it, or was a moment ago: kept */
+    if (performance.now() - paintT < KEEP_MS) { freeLater(60000); return; }   /* Home is drawing with it, or was not long ago: kept */
     try { R.dispose(); } catch (e) { } R = null; IMG = {}; imgsP = null; SND('dispose'); }, ms || 60000);
 }
 D.addEventListener('pointerdown', e => { const t = e.target; if (t && t.closest && t.closest('#spBubble') && canRide()) prepare(); }, { capture: true, passive: true });
@@ -2365,7 +2374,7 @@ D.addEventListener('pointerdown', e => { const t = e.target; if (t && t.closest 
 /* ---------- Home in the game: the page's world asks this on every frame it draws (body-world-3d-scene.js setPainter) ----------
    true = the ride's world drew his home as this frame's background. It does while Home shows his home whole (home-stream.js
    inHome), the 3D world is live and the ride is made (made in a quiet moment after Home first shows, kept while Home is up). */
-let making = false, paintT = 0;
+let making = false, paintT = 0, homeShown = false;   /* homeShown: this world has drawn Home once already (its first growing is over) */
 function homeOk() {
   if (leaving || busy || RM() || !H.classList.contains('wh-on')) return false;
   const a = w3(), hs = W.LowiHomeStream; if (!a || a.state !== 'ready' || a.lost || !a.renderer || !a.THREE || (a.lent && a.lent()) || !hs || !hs.inHome || !hs.inHome()) return false;
@@ -2377,7 +2386,7 @@ function homeMake() {
   const go = () => prepare().then(ok => {
     making = false; if (!ok || R || !homeOk()) return;
     const S = homePano(), a = w3(); if (!S) return;
-    try { const u = ui(); words(); R = make(a.THREE, a.renderer, u, hooks, S); if (jelCv) R.setJelly(jelCv); R.compile(); paintT = performance.now(); freeLater(); } catch (e) { try { console.warn('stream ride', e); } catch (x) { } R = null; }
+    try { const u = ui(); words(); R = make(a.THREE, a.renderer, u, hooks, S); if (jelCv) R.setJelly(jelCv); R.compile(); if (homeShown) R.grownNow(); paintT = performance.now(); freeLater(); } catch (e) { try { console.warn('stream ride', e); } catch (x) { } R = null; }
   }, () => { making = false; });
   if (W.requestIdleCallback) W.requestIdleCallback(go, { timeout: 1200 }); else setTimeout(go, 300);
 }
@@ -2389,7 +2398,7 @@ function homePaint(dt) {
     if (!R) homeMake();
     else if (S && !R.on()) { try { ok = R.paint(dt, hs.view()) || false; } catch (e) { ok = false; } }
   }
-  if (ok) paintT = performance.now(); else if (R && !R.on() && !freeT && !leaving && !busy) freeLater();   /* Home is away: about a minute later the ride's world is freed */
+  if (ok) { paintT = performance.now(); homeShown = true; } else if (R && !R.on() && !freeT && !leaving && !busy) freeLater();   /* Home is away: about a minute later the ride's world is freed */
   try { if (hs && hs.painted) hs.painted(ok || null); } catch (e) { }
   return !!ok;
 }
@@ -2406,7 +2415,10 @@ D.addEventListener('visibilitychange', () => { if (!D.hidden && R && R.on()) { R
 W.addEventListener('lowi:lang', () => { if (UI) words(); });
 
 W.LowiStreamRide = {
-  tap: at => tap(at), fly: (at, dir) => tap(at, dir), exit, canRide: () => canRide(),
+  /* 13 Dec 2026 (Emmanuel: "When I tap the world, the companion flies not through the stream, it flies off"): every start from Home is
+     the launch into the stream (she dips into the water, the stream carries her); fly(at, dir) is kept for old callers and launches too.
+     Flying free (flyOut) is only reached inside the ride itself. */
+  tap: at => tap(at), fly: at => tap(at), exit, canRide: () => canRide(),
   /* through her eyes (10 Dec 2026): the camera becomes her eyes at Home and you swim her through his home; false = not now */
   pov: at => { POVN = true; try { return tap(at); } finally { POVN = false; } },
   povKeep: (x, y, z) => (R && R.povKeep ? R.povKeep(x, y, z) : null),

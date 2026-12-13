@@ -32,6 +32,10 @@
        left (of half the screen's width), GAP: seconds between two notes of hers, FALL: how fast it sinks in, AFTER: seconds after
        your last tap until she answers your playing (from YOURS taps on) */
     const SH = { R: 0.085, Y: -0.5, Z: 0.16, X: 0.56, HIT_PX: 34, GAP: 0.42, FALL: 0.75, GLOW: 1.7, AFTER: 1.3, YOURS: 3 };
+    /* 13 Dec 2026 (Emmanuel: "Und warum ist er eine Muschel? ... Mach die Muschel weg. Die macht auch gar keinen Sinn."): the shell is
+       never shown at Home. Its code and what is kept about it (lowi.things.v1 got/met.shell) stay, harmless: it is not one of her
+       things in the water, it never comes, no scene of hers uses it, "sing" is her own voice. true brings it all back. */
+    const SHELL_AT_HOME = false;
     /* small tunes on the five-note ladder (jelly-voice.js step): she plays one from start to end, your taps walk through one too */
     const TUNES = [[0, 2, 4, 2, 0], [0, 1, 2, 4, 2], [4, 2, 1, 0], [0, 2, 4, 5, 4, 2], [2, 2, 4, 2, 0], [0, 4, 2, 5, 4], [5, 4, 2, 1, 2, 0]];
     /* the note after `i` notes of tune `t` (both wrap) */
@@ -164,7 +168,7 @@
         const b = basis(v), dot = w => q[0] * w[0] + q[1] * w[1] + q[2] * w[2], z = dot(b.F); if (!(z > 0.05)) return null;
         return [dot(b.R) / z / v.tanX * (asp || 0.46), dot(b.U) / z / v.tanY, (z / 6 - 1) / 0.35];
     }
-    const core = { KEY, IDS, P, T, SH, TUNES, LINES, KINDS, parse, stepPearl, toHome, fromHome, head, reach, tip, bump, flick, nextScene, calm, gap, lineFor, noteOf, shellSpot, touch, due };
+    const core = { KEY, IDS, P, T, SH, TUNES, LINES, KINDS, parse, stepPearl, toHome, fromHome, head, reach, tip, bump, flick, nextScene, calm, gap, lineFor, noteOf, shellSpot, touch, due, SHELL_AT_HOME };
     if (typeof module === 'object' && module.exports) { module.exports = core; return; }
 
     /* ---------- in her aquarium ---------- */
@@ -408,7 +412,7 @@
         dance: () => [B.mark('♪'), B.line()].concat(ring(), [B.mark('♥'), B.wait(0.6)]),
         /* "sing", "music", "play your shell": with her shell she plays the rest of its tune and sings along; without it she sings alone */
         sing: () => {
-            if (!(shell.here && S.st.met.shell > 0)) return [B.mark('♪'), B.sing(5), B.wait(0.9), B.line(), B.wait(1.5), B.mark('♪'), B.sing(4), B.wait(1)];
+            if (!(SHELL_AT_HOME && shell.here && S.st.met.shell > 0)) return [B.mark('♪'), B.sing(5), B.wait(0.9), B.line(), B.wait(1.5), B.mark('♪'), B.sing(4), B.wait(1)];
             const n = TUNES[shell.tune % TUNES.length].length - shell.at, b = [B.mark('♪'), B.near(0.09, 0.75, 8), B.line(), B.wait(0.3)]; for (let i = 0; i < n; i++) b.push(B.ringIt(0.6, 4), B.wait(0.12));
             b.push(B.sing(4), B.wait(0.9), B.mark('♪'), B.wait(0.8)); b.o = shell; return b;
         },
@@ -425,8 +429,10 @@
         ride: () => [B.line(), B.wait(1.2), B.ride()],
         bye: () => [B.cheer(), B.wait(0.3), B.line(), B.wait(1.3)]
     };
+    /* what her scenes may know of: without the shell at Home (SHELL_AT_HOME) it is as if it never came */
+    function seen() { return SHELL_AT_HOME ? S.st : Object.assign({}, S.st, { got: Object.assign({}, S.st.got, { shell: '' }), met: Object.assign({}, S.st.met, { shell: 0 }) }); }
     function start(name) {
-        if (!S.env) return false; const act = name.indexOf('act:') === 0 ? ACT[name.slice(4)] : null, make = act || SCENES[name]; if (!make) return false;
+        if (!S.env || (!SHELL_AT_HOME && name.indexOf('shell') === 0)) return false; const act = name.indexOf('act:') === 0 ? ACT[name.slice(4)] : null, make = act || SCENES[name]; if (!make) return false;
         if (name === 'garden:visit') { let o = null; try { o = W.LowiJellyGarden.visit(); } catch (e) { } if (!o) return false; S.gardenO = o; }
         const beats = make(); S.scene = { name, o: beats.o || (name.indexOf('shell') === 0 ? shell : pearl), beats, i: -1, cur: null }; return true;
     }
@@ -467,8 +473,8 @@
         if (!S.scene) {
             if (S.actIn > 0) { S.actIn -= dt; if (S.actIn <= 0) { S.actIn = 0; start('act:' + S.actName); } }
             else if (S.fetchIn > 0) { S.fetchIn -= dt; if (S.fetchIn <= 0) { S.fetchIn = 0; start('fetch'); } }
-            else if (S.freeT >= S.nextIn) { if (!start(nextScene(S.st, S.last, null, S.coming, gardenN()))) { S.freeT = 0; S.nextIn = gap(S.alone); } }
-            else if ((S.dueT -= dt) <= 0) { S.dueT = W.LowiSun ? 20 : 1; const was = S.coming; S.coming = due(S.st, today(), healthy()) === 'shell' ? 'shell' : ''; if (S.coming && !was) S.nextIn = Math.min(S.nextIn, S.freeT + 4); }   /* a new thing does not wait for her next break: it comes a few seconds later */   /* now and then: may a new thing come today? */
+            else if (S.freeT >= S.nextIn) { if (!start(nextScene(seen(), S.last, null, S.coming, gardenN()))) { S.freeT = 0; S.nextIn = gap(S.alone); } }
+            else if ((S.dueT -= dt) <= 0) { S.dueT = W.LowiSun ? 20 : 1; const was = S.coming; S.coming = SHELL_AT_HOME && due(S.st, today(), healthy()) === 'shell' ? 'shell' : ''; if (S.coming && !was) S.nextIn = Math.min(S.nextIn, S.freeT + 4); }   /* a new thing does not wait for her next break: it comes a few seconds later */   /* now and then: may a new thing come today? */
             if (!S.scene) return;
         }
         if (e.night) { try { J().awake(3); } catch (x) { } }   /* woken at night for it, she stays up until her scene is over */
@@ -506,14 +512,14 @@
         const q = e.toPx(pearl.p, e.vw); tap(q[0], q[1], e.vw, e.fromPx); return true;
     }
     D.addEventListener('keydown', ev => { if (ev.metaKey || ev.ctrlKey || ev.altKey || !(ev.key === 'p' || ev.key === 'P')) return; const t = ev.target; if (t && /INPUT|TEXTAREA|SELECT/.test(t.tagName)) return; keyFlick(); });
-    let tries = 0; (function boot() { const j = J(); if (j && j.props && j.play) { j.props.add(pearl); j.props.add(shell); return; } if (++tries < 240) setTimeout(boot, 500); })();
+    let tries = 0; (function boot() { const j = J(); if (j && j.props && j.play) { j.props.add(pearl); if (SHELL_AT_HOME) j.props.add(shell); return; } if (++tries < 240) setTimeout(boot, 500); })();
     W.LowiJellyThings = Object.assign({
         state: () => ({ act: S.actIn > 0 ? S.actName : '', acted: S.acts, here: pearl.here, p: pearl.p.slice(), v: pearl.v.slice(), held: pearl.held, shown: pearl.mat ? +pearl.mat.opacity.toFixed(2) : 0, bumps: pearl.bumps, scene: S.scene ? S.scene.name : '', beat: S.scene ? S.scene.i : -1, last: S.last,
             next: Math.max(0, +(S.nextIn - S.freeT).toFixed(1)), fetchIn: +S.fetchIn.toFixed(2), met: S.st.met.pearl | 0, fetched: S.st.n.pearl | 0, got: S.st.got.pearl || '',
             shell: { here: shell.here, p: shell.p.slice(), fall: shell.fall, notes: shell.notes, bumps: shell.bumps, met: S.st.met.shell | 0, got: S.st.got.shell || '', shown: shell.mat ? +shell.mat.opacity.toFixed(2) : 0, yours: S.yours }, coming: S.coming }),
         flick: keyFlick,
         /* the tests and the Studio: let the shell come now, whatever the day */
-        bring: id => { if (id !== 'shell' || shell.here) return false; S.coming = 'shell'; S.freeT = S.nextIn; return true; },
+        bring: id => { if (!SHELL_AT_HOME || id !== 'shell' || shell.here) return false; S.coming = 'shell'; S.freeT = S.nextIn; return true; },
         /* play one of her scenes now (the Studio and the tests): 'discover', 'nudge', 'chase', 'carry' */
         scene: name => { if (S.scene) stop(false); return start(name); },
         act, acts: () => Object.keys(ACT), garden,

@@ -286,10 +286,51 @@
        you pick (placeMode: glowing rings at the roots, no floor tap). Kept stones keep their place (the server's x, z). */
     const K = () => W.LowiStoneCarve || null;
     const MAIL_H = 1.9, LETTER_H = 0.6;
-    function spotOf(l, k) {
+    function spotOf(l, k) { const p = groundOf(l, k); return p ? fixed(p) : null; }
+    function groundOf(l, k) {
         const k3 = K(); if (!k3) return null;
         if (l.x != null && l.z != null) return k3.unpack(l.x, l.z);
         return k3.mailSpot(l.id === 'mail' ? 0 : k + 1);
+    }
+    /* 13 Dec 2026 (Emmanuel: "the stone where the letter is ... it moves. It's not fixed to the other stone."): a stone's place (x, z) is on
+       the ground of his water, but there his picture often shows a rock in front of it, nearer (the script stone's rock is about 8 m
+       away, its ground point 12 m). Drawn at the ground point it slid over that rock whenever the eye moved (Home's breath and tilt,
+       the ride, her eyes). Now it stands where the picture is (near, below): the same picture from Home's eye, the same size
+       there, and fixed to the rock as the eye moves. p.k: that share (1 = nothing in front), p.y: its foot over the water. */
+    const NEAR = {}; let DEP = null;
+    function fixed(p) {
+        const key = p.x + ',' + p.z; let k = NEAR[key];
+        if (k == null) { try { k = near(p.x, p.z); } catch (e) { k = null; } if (k != null) NEAR[key] = k; }
+        const kk = k == null ? 1 : k, eye = EYE();
+        return { x: p.x * kk, z: p.z * kk, y: eye * (1 - kk), k: kk };
+    }
+    const EYE = () => { try { const h = HS(); return (h && h.PANO && +h.PANO.eye) || 1.6; } catch (e) { return 1.6; } };
+    /* how far his picture is in a direction from the eye (metres): the same reading of the same depth pictures (home-stream.js pano(),
+       frontAux / roundAux) as the ride's world makes its home from (stream-ride.js panoDepth), read once when they are whole */
+    function depth(lon, lat, dy) {
+        if (!DEP) {
+            const pa = HS() && HS().pano ? HS().pano() : null, fa = pa && pa.tex.frontAux && pa.tex.frontAux.image, ra = pa && pa.tex.roundAux && pa.tex.roundAux.image;
+            if (!fa || !ra || !fa.naturalWidth || !ra.naturalWidth) return null;
+            const read = (im, w, h) => { const c = D.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, w, h); const d = x.getImageData(0, 0, w, h).data; c.width = c.height = 1; return { d, w, h }; };
+            DEP = { FA: read(fa, 480, 354), RA: read(ra, 512, 256), B: pa.band, E: pa.eye };
+        }
+        const cl = (v, a, b) => v < a ? a : v > b ? b : v, B = DEP.B, TAU = Math.PI * 2;
+        const at = (m, u, v, wrap) => {
+            const X = Math.floor(u * m.w), Y = Math.floor((1 - v) * m.h); let b = 255;
+            for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const xx = wrap ? (X + i + m.w) % m.w : cl(X + i, 0, m.w - 1), yy = cl(Y + j, 0, m.h - 1); b = Math.min(b, m.d[(yy * m.w + xx) * 4 + 2]); }
+            const o = (cl(Y, 0, m.h - 1) * m.w + (wrap ? (X + m.w) % m.w : cl(X, 0, m.w - 1))) * 4;
+            return { b, wat: m.d[o] > 127 };
+        };
+        const inB = lon > B[0] + .02 && lon < B[1] - .02 && lat > B[2] + .02 && lat < B[3] - .02;
+        const r = inB ? at(DEP.FA, (lon - B[0]) / (B[1] - B[0]), (lat - B[2]) / (B[3] - B[2]), false) : at(DEP.RA, lon / TAU + .5, lat / Math.PI + .5, true);
+        if (r.wat && dy < -.01) return Math.min(300, DEP.E / -dy);
+        return r.b >= 255 ? 400 : cl(.5 * Math.exp(r.b / 255 * 5.7262), .5, 300);
+    }
+    /* the share of the way from the eye to the ground point (x, z) where his picture already shows something: 1 = nothing in front */
+    function near(x, z) {
+        const ry = -EYE(), r = Math.hypot(x, ry, z); if (!(r > 1e-3)) return 1;
+        const dx = x / r, dy = ry / r, dz = z / r, t = depth(Math.atan2(dx, -dz), Math.asin(Math.max(-1, Math.min(1, dy))), dy);
+        return t == null ? null : Math.max(0.2, Math.min(1, t / r));
     }
     /* the picture of a stone (drawn once per stone and look; the same canvas serves her cave and the ride) */
     const CV = {};
@@ -330,7 +371,7 @@
             live[l.id] = 1; let o = S.sp[l.id];
             if (o && stoneCanvas(l) && o.key !== CV[l.id].key) { dropSp(o); delete S.sp[l.id]; o = null; }   /* a letter you kept glows less */
             if (!o) { o = S.sp[l.id] = sprite(l); if (l.id === 'mail') o.fall = 0; }
-            const p = spotOf(l, l.x == null && l.id !== 'mail' ? free++ : 0), q = p && g.project(p.x, 0, p.z, v), size = l.id === 'mail' ? MAIL_H : LETTER_H;
+            const p = spotOf(l, l.x == null && l.id !== 'mail' ? free++ : 0), q = p && g.project(p.x, p.y, p.z, v), size = (l.id === 'mail' ? MAIL_H : LETTER_H) * (p ? p.k : 1);
             if (o.fall > 0) { o.fall = Math.max(0, o.fall - dt / 1.4); if (o.fall === 0) { S.seen['f:' + l.id] = 1; LS.set('lowi.stones.seen', JSON.stringify(S.seen)); try { W.LowiJellyVoice && W.LowiJellyVoice.play('drop', {}); } catch (z) { } } }
             const side = q ? size / (q.f * v.tanY) : 0, inside = !!q && Math.abs(q.nx) < 1 + side * o.asp && q.ny < 1.05 && q.ny + side > -1.05;
             o.mat.opacity += ((inside ? dim : 0) - o.mat.opacity) * Math.min(1, dt * 6);
@@ -381,7 +422,7 @@
     }
     /* the ride (stream-ride.js homeProps): the same stones in the same places */
     function ridePics() {
-        let free = 0; return stonesNow().map(l => { const p = spotOf(l, l.x == null && l.id !== 'mail' ? free++ : 0), cv = stoneCanvas(l); if (!p || !cv) return null; const mail = l.id === 'mail'; return { x: p.x, z: p.z, h: mail ? MAIL_H : LETTER_H, w: cv.width / cv.height, base: mail ? 0.08 : 0.2, cv }; }).filter(Boolean);
+        let free = 0; return stonesNow().map(l => { const p = spotOf(l, l.x == null && l.id !== 'mail' ? free++ : 0), cv = stoneCanvas(l); if (!p || !cv) return null; const mail = l.id === 'mail'; return { x: p.x, y: p.y, z: p.z, h: (mail ? MAIL_H : LETTER_H) * p.k, w: cv.width / cv.height, base: mail ? 0.08 : 0.2, cv }; }).filter(Boolean);
     }
     const prop = {
         tick(dt, e) {

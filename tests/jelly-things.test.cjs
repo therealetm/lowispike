@@ -126,7 +126,9 @@ function aquarium(o) {
             nap: s => { st.napped = s; st.awake = false; return true; }, ride: () => { st.rode = (st.rode | 0) + 1; return true; } } };
     const ctx = vm.createContext({ window: win, document: doc, localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } }, setTimeout: (f, ms) => { timers.push(f); }, console });
     vm.runInContext('Math.random = __r;', Object.assign(ctx, { __r: rng(o.seed || 7) }));
-    vm.runInContext(read('jelly-things.js'), ctx);
+    /* 13 Dec 2026 (Emmanuel: "Mach die Muschel weg"): the shell is off at Home (SHELL_AT_HOME); the shell tests below switch it back on
+       (shellOn) so its code stays tested for the day it comes back; the tests after them check the real file never shows it */
+    const src = read('jelly-things.js'); vm.runInContext(o.shellOn ? src.replace('const SHELL_AT_HOME = false;', 'const SHELL_AT_HOME = true;') : src, ctx);
     const vw = { asp: o.asp || 0.46, r: { left: 0, top: 0, width: 390, height: 844 } };
     const toPx = (p, v) => [v.r.left + (p[0] / v.asp + 1) / 2 * v.r.width, v.r.top + (1 - p[1]) / 2 * v.r.height];
     const fromPx = (x, y, v) => [((x - v.r.left) / v.r.width * 2 - 1) * v.asp, 1 - (y - v.r.top) / v.r.height * 2, 0];
@@ -351,7 +353,7 @@ test('shell: her lines about it in EN, DE and ES; small she says it in her own l
     assert.ok(G.LINES.de.sings.includes('Sie singt!') && G.LINES.es.sings.includes('¡Canta!'));
 });
 /* the pearl is known since yesterday; today something healthy was done */
-const withPearl = o => aquarium(Object.assign({ store: { 'lowi.things.v1': JSON.stringify({ v: 1, got: { pearl: '2020-01-01' }, met: { pearl: 1 } }) } }, o));
+const withPearl = o => aquarium(Object.assign({ shellOn: true, store: { 'lowi.things.v1': JSON.stringify({ v: 1, got: { pearl: '2020-01-01' }, met: { pearl: 1 } }) } }, o));
 test('shell: on a healthy day it sinks into her water, she finds it, rings it and is startled that it sings', () => {
     const a = withPearl({ seed: 5, form: 4, lang: 'en' }); a.win.LowiSun = { live: () => ({ raw: 3 }) };
     a.step(1); assert.strictEqual(a.api.state().shell.here, false); assert.strictEqual(a.scene.children.length, 1, 'nothing of it exists before it has come');
@@ -371,7 +373,7 @@ test('shell: without something healthy today it does not come; the pearl goes on
     a.step(400); assert.strictEqual(a.api.state().shell.here, false); assert.strictEqual(a.kept().got.shell, undefined); assert.ok(['nudge', 'chase', 'carry'].includes(a.api.state().last), a.api.state().last);
     const b = withPearl({ seed: 5 }); b.step(400); assert.strictEqual(b.api.state().shell.here, false, 'and not when the day\'s sun cannot be read');
 });
-const withBoth = o => aquarium(Object.assign({ store: { 'lowi.things.v1': JSON.stringify({ v: 1, got: { pearl: '2020-01-01', shell: '2020-01-02' }, met: { pearl: 1, shell: 1 } }) } }, o));
+const withBoth = o => aquarium(Object.assign({ shellOn: true, store: { 'lowi.things.v1': JSON.stringify({ v: 1, got: { pearl: '2020-01-01', shell: '2020-01-02' }, met: { pearl: 1, shell: 1 } }) } }, o));
 test('shell: your finger rings it at once, note after note; play three and she comes, dances and sings back', () => {
     const a = withBoth({ seed: 9 }); a.step(1); const sh = a.shell(), q = a.toPx(a.api.state().shell.p, a.vw);
     assert.ok(a.api.state().shell.here && a.api.state().shell.shown > 0.9, 'it is there from the start');
@@ -399,12 +401,30 @@ test('shell: "sing" or "play your shell": with her shell she plays its tune and 
     const a = withBoth({ seed: 6, form: 4 }); a.step(1); assert.strictEqual(a.api.act('sing', { line: 'La la laaa!' }), true); a.step(25);
     assert.strictEqual(a.api.state().last, 'act:sing'); assert.ok(a.api.state().shell.notes >= 4, 'the whole tune: ' + a.api.state().shell.notes); assert.ok(a.sounds.includes('talk'), 'and her own voice');
     assert.ok(a.told.some(x => x.text === 'La la laaa!')); assert.ok(a.marks.filter(m => m.ch === '♪').length >= 2);
-    const b = aquarium({ seed: 6, store: { 'lowi.things.v1': JSON.stringify({ v: 1, got: { pearl: '2020-01-01' }, met: { pearl: 1 } }) } }); b.step(1); b.api.act('sing', { line: 'La!' }); b.step(12);
+    const b = aquarium({ seed: 6, shellOn: true, store: { 'lowi.things.v1': JSON.stringify({ v: 1, got: { pearl: '2020-01-01' }, met: { pearl: 1 } }) } }); b.step(1); b.api.act('sing', { line: 'La!' }); b.step(12);
     assert.strictEqual(b.api.state().last, 'act:sing'); assert.strictEqual(b.api.state().shell.notes, 0); assert.ok(b.sounds.includes('talk'));
 });
 test('shell: with the menu up it fades and cannot be rung; nothing is sent and the day\'s sun is only read', () => {
     const a = withBoth({ seed: 2 }); a.step(1); a.st.holo = true; a.step(1.5); const sh = a.shell(), q = a.toPx(a.api.state().shell.p, a.vw);
     assert.ok(a.api.state().shell.shown < 0.05); assert.strictEqual(sh.hit(q[0], q[1], a.vw, a.toPx, () => 1), false);
     const src = read('jelly-things.js'); assert.ok(!/fetch\(|XMLHttpRequest|sendBeacon|supabase|addXP|LowiXP/.test(src)); assert.match(src, /W\.LowiSun\.live\(\)/);
-    assert.match(src, /j\.props\.add\(pearl\); j\.props\.add\(shell\)/);
+    assert.match(src, /j\.props\.add\(pearl\); if \(SHELL_AT_HOME\) j\.props\.add\(shell\)/);
+});
+/* 13 Dec 2026 (Emmanuel: "Und warum ist er eine Muschel? ... Mach die Muschel weg. Die macht auch gar keinen Sinn."): the shell is
+   never shown at Home. What is kept about it stays harmless: someone who already had it simply does not see it any more. */
+test('13 Dec: the shell is off at Home: never one of her things, it never comes, no scene of hers uses it', () => {
+    assert.strictEqual(G.SHELL_AT_HOME, false);
+    const a = aquarium({ seed: 5, form: 4, store: { 'lowi.things.v1': JSON.stringify({ v: 1, got: { pearl: '2020-01-01' }, met: { pearl: 1 } }) } }); a.win.LowiSun = { live: () => ({ raw: 3 }) };
+    a.step(1); assert.strictEqual(a.shell(), undefined, 'only the pearl is in her water');
+    a.step(300); const s = a.api.state(); assert.strictEqual(s.shell.here, false); assert.strictEqual(s.coming, ''); assert.strictEqual(a.kept().got.shell, undefined, 'it does not come on a healthy day');
+    assert.ok(!a.scene.children.some(x => x.name === 'aq-shell'), 'nothing of it is drawn'); assert.ok(!/shell/.test(s.last), s.last);
+    assert.strictEqual(a.api.bring('shell'), false, 'not even on request');
+});
+test('13 Dec: someone who already had the shell does not see it; her scenes and "sing" go on without it', () => {
+    const a = aquarium({ seed: 4, form: 4, store: { 'lowi.things.v1': JSON.stringify({ v: 1, got: { pearl: '2020-01-01', shell: '2020-01-02' }, met: { pearl: 1, shell: 1 } }) } });
+    a.step(1); assert.strictEqual(a.shell(), undefined); assert.strictEqual(a.api.scene('shell:tune'), false); assert.strictEqual(a.api.scene('shell:duet'), false);
+    const seen = new Set(); for (let i = 0; i < 6; i++) { a.step(120); seen.add(a.api.state().last); } assert.ok(![...seen].some(x => /shell/.test(x)), [...seen].join(' '));
+    assert.strictEqual(a.api.act('sing', { line: 'La!' }), true); a.step(15); assert.strictEqual(a.api.state().last, 'act:sing'); assert.strictEqual(a.api.state().shell.notes, 0, 'she sings with her own voice');
+    assert.deepStrictEqual(a.kept().got.shell, '2020-01-02', 'what was kept stays as it was');
+    const b = aquarium({ seed: 4, store: { 'lowi.things.v1': JSON.stringify({ v: 1, got: { pearl: '2020-01-01', shell: '2020-01-02' }, met: { pearl: 1 } }) } }); b.step(30); assert.notStrictEqual(b.api.state().scene, 'shell:find', 'an unfinished find is not finished either');
 });

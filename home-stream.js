@@ -84,7 +84,7 @@
     /* where you look: the swipe's yaw (all the way round) and pitch, a fling carrying on; the tilt adds to it. center() brings it back
        ahead for the ride, which starts from there. VW: what the screen shows this frame. */
     const L = { yaw: 0, pitch: 0, vy: 0, vp: 0, down: false, t: 0 }, VW = { yaw: 0, pitch: -5 * DEG, tanX: 0.32, tanY: 0.7, f: 600, rest: -5 * DEG };
-    let holdTo = 0, seen = false, lastF = 0;
+    let holdTo = 0, seen = false, lastF = 0, looked = false;
     const EO = { x: 0, y: 0, z: 0 };
     const held = () => performance.now() < holdTo || H.classList.contains('lr-on') || H.classList.contains('lr-wait');
     /* 10 Dec 2026: the ride flies home with the camera (stream-ride.js exit): this is the view Home will show on its first frame
@@ -549,7 +549,9 @@
         const r = api.rig, rest0 = r.homeRest || (r.homeDist || 3.2) * 1.4, ready = whole() && ripOk, hv = homeView(r);
         const want = ready && hv ? 1 - sm(rest0 * 1.1, rest0 * 1.8, r.dist) : 0;
         /* ready as the world opens: no fade-in. Later (a slow first download) it fades in over half a second. */
-        if (ready && snapBy && performance.now() < snapBy) k = want; else k += (want - k) * Math.min(1, d * 5);
+        /* 13 Dec 2026 (Emmanuel: "You go to the home screen, it should look like an aquarium, like nothing changed"): back on Home from
+           another tab (it was hidden, its pictures long loaded) it is there at once too, never faded in again */
+        if (ready && ((snapBy && performance.now() < snapBy) || (looked && k < 0.002 && want > 0.5))) k = want; else k += (want - k) * Math.min(1, d * 5);
         if (ready) snapBy = 0;
         if (Math.abs(want - k) < 0.002) k = want;
         mesh.visible = k > 0.002;
@@ -562,7 +564,9 @@
         const nowMs = performance.now();
         if (nowMs - lastF > 1000) seen = false;
         lastF = nowMs;
-        if (!seen) { seen = true; L.yaw = L.pitch = L.vy = L.vp = 0; L.down = false; VW.yaw = 0; VW.pitch = VW.rest; TL.snap = true; tiltQuiet(); }
+        /* 13 Dec 2026 (Emmanuel: "It was chilling the whole time as you were gone"): only the first time it looks ahead; back on Home from
+           another tab or app it looks where it looked (the ride looks ahead itself on its way home: ahead()) */
+        if (!seen) { seen = true; if (!looked) { L.yaw = L.pitch = L.vy = L.vp = 0; L.down = false; VW.yaw = 0; VW.pitch = VW.rest; } looked = true; TL.snap = true; tiltQuiet(); }
         if (calm < 2) T = (T + d) % LOOP;
         /* pinch in comes a little closer; pinch out pulls it back as it fades */
         const z = r.dist < rest0 ? Math.min(1.4, Math.pow(rest0 / r.dist, 0.6)) : Math.max(0.94, Math.pow(rest0 / r.dist, 0.3));

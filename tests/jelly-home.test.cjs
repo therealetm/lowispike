@@ -103,8 +103,10 @@ test('9 Dec: on his home a pinch zooms the home itself and two taps are the menu
     assert.match(bw, /if \(!\(hz && hz\.zoom && hz\.zoom\(wf\)\)\) world\.zoom\(wf,/, 'wheel');
     assert.match(bw, /onDouble: \(x, y\) => \{[^\n]*hs\.wants\(\)\) return;[^\n]*toggleZoom\(\)/, 'double tap');
     /* the galaxy tap and the stream: she is pulled far, then the ride begins from where she is, at her size */
-    assert.match(jh, /flew = !!\(W\.LowiStreamRide && LowiStreamRide\.fly && LowiStreamRide\.fly\(rideFrom\(vw\), dir\)\)/, '10 Dec: a touch on the open sky and she flies out of his home there, free');
-    assert.match(jh, /if \(!flew\) S\.pull = \{ p: \[p\[0\], p\[1\], K\.FAR_Z\], t: 0, far: true \}/, 'the far pull only where the game\'s world is not made yet');
+    /* 13 Dec 2026 (Emmanuel: "When I tap the world, the companion flies not through the stream, it flies off"): a touch on the open sky
+       starts the game the way every start from Home does, the launch into the stream; she no longer flies out free from Home */
+    assert.match(jh, /took = !!\(W\.LowiStreamRide && LowiStreamRide\.tap\(rideFrom\(vw\)\)\); \} catch \(x\) \{ \}\n\s+if \(!took\) S\.pull = \{ p: \[p\[0\], p\[1\], K\.FAR_Z\], t: 0, far: true \}/, 'the open sky launches her into the stream; the far pull only where the game cannot run');
+    assert.ok(!/LowiStreamRide\.fly\(/.test(jh), 'Home never asks for free flight');
     assert.match(jh, /dirPoint\(K\.ARCH\[0\], K\.ARCH\[1\], hv, vw\.asp\)/);
     assert.match(jh, /LowiStreamRide\.tap\(rideFrom\(vw\)\)/);
     assert.match(ride, /h: okAt && at\.h > 8 \? at\.h :/);

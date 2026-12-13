@@ -477,9 +477,12 @@
                 /* where you touched in his home: on the open galaxy she flies out there and the ride begins; anywhere else a crumb lands there, near or far */
                 const p = fromPx(e.clientX, e.clientY, vw), hv = homeView(), hs = W.LowiHomeStream;
                 const dir = hv ? tapDir(p[0] / vw.asp, p[1], hv) : null; let sky = false; try { sky = !!(dir && hs.open && hs.open(dir.lon, dir.lat)); } catch (x) { }
-                if (sky) { /* the open sky: she flies out of the home there, free, and the camera follows her out (the game's own world); where that is not made yet, the far pull */
-                    let flew = false; try { flew = !!(W.LowiStreamRide && LowiStreamRide.fly && LowiStreamRide.fly(rideFrom(vw), dir)); } catch (x) { }
-                    if (!flew) S.pull = { p: [p[0], p[1], K.FAR_Z], t: 0, far: true }; snd('pull'); }
+                if (sky) { /* the open sky: the game begins, the way it always begins from Home (stream-ride.js launch): she dips into the water
+                       where she is and the stream carries her. 13 Dec 2026 (Emmanuel: "When I tap the world, the companion flies not through the
+                       stream, it flies off. Don't you play it yourself?"): she no longer flies out free from Home; flying free stays inside the ride.
+                       Where the game's world cannot run, the far pull as before. */
+                    let took = false; try { took = !!(W.LowiStreamRide && LowiStreamRide.tap(rideFrom(vw))); } catch (x) { }
+                    if (!took) S.pull = { p: [p[0], p[1], K.FAR_Z], t: 0, far: true }; snd('pull'); }
                 else { p[2] = dir ? tapDepth(dir.lat) : 0; addFood(p, 0.012 * farScale(p[2])); snd('drop'); }
             }
         }, K.DBL_MS + 20);

@@ -207,10 +207,16 @@ test('a swipe looks all the way round, and up and down to a soft stop, with a fl
     ph.cls.add('wh-away'); ph.tick(60);
     assert.strictEqual(H.wants(), false, 'away in a place: the world takes the swipe');
     ph.cls.delete('wh-away'); ph.tick(1);
-    assert.deepStrictEqual([ph.look().look, ph.look().lookUp], [0, 0], 'back on Home: ahead again');
+    /* 13 Dec 2026 (Emmanuel: "You go to the home screen, it should look like an aquarium, like nothing changed. It was chilling the whole
+       time as you were gone."): back on Home it looks where it looked; only the very first look is ahead, and the ride looks ahead
+       itself on its way home (stream-ride.js homeEye: ahead()) */
+    const was = ph.look().look; assert.ok(Math.abs(was) > 0.01, 'it had been turned');
+    ph.cls.add('wh-away'); ph.tick(60); ph.cls.delete('wh-away'); ph.tick(1);
+    assert.strictEqual(ph.look().look, was, 'back on Home: as it was');
     ph.tick(2); for (let i = 0; i < 5; i++) { H.drag(-40, 0); ph.tick(1); } H.release(0, 0);
-    ph.wait(5000); ph.tick(1);
-    assert.strictEqual(ph.look().look, 0, 'back from the ride (no frames for a while): ahead again');
+    const was2 = ph.look().look; ph.wait(5000); ph.tick(1);
+    assert.ok(Math.abs(ph.look().look - was2) < 0.05 && Math.abs(was2) > 0.01, 'back after no frames for a while (another tab or app): as it was (' + ph.look().look + ')');
+    H.ahead(); ph.tick(1); assert.deepStrictEqual([ph.look().look, ph.look().lookUp], [0, 0], 'the ride on its way home: ahead again');
     assert.ok(bw.includes("if (hsDrag === null) { const h = HS(); hsDrag = !!(h && h.wants()); }") && bw.includes('if (hsDrag) { const h = HS(); if (h) h.drag(dx, dy); } else world.drag(dx, dy);'), 'body-world-3d.js hands a Home swipe over, decided once per swipe');
     assert.ok(bw.includes('if (hsDrag) { const h = HS(), fling = e.timeStamp - lastT < 90; try { if (h) h.release(fling ? vx : 0, fling ? vy : 0); } catch (err) { } }'), 'every swipe ends with a release, flung round and up or down (only if the finger was still moving)');
     assert.ok(hs.includes("touchPic = !!(c && e.touches && e.touches.length === 1 && e.target === c && wants());") && hs.includes("D.addEventListener('touchend', () => { if (touchPic) { touchPic = false; tiltAsk(); } }"), 'an iPhone asks for motion on a touch of the picture itself, never on a bubble');

@@ -157,7 +157,8 @@ test('flying free back in through his arch is the way Home; on the way in his st
     assert.ok(f.includes('tmp.set(0, 5, -PIC.za).sub(G.fp); const hd = tmp.length(), homeward = hd < 260 && tmp.dot(tmpN) > hd * .72;') && f.includes('if (n.d < 24 && G.t - G.flyT > .8 && !homeward) { toStream(n);'));
     assert.ok(o.includes("G.mode = 'fly';") && o.includes('G.out = false;') && o.includes('G.flyT = G.t + 2.4; G.fly0 = G.t;'), 'out of the home, free: his stream beside her does not take her until she is well out');
     assert.ok(f.indexOf('if (!G.portal && CAM.position.z < -PIC.za - 2) portal();') > 0 && body(sr, 'pullTick').includes('if (!G.portal && CAM.position.z < -PIC.za - 2) portal();'));
-    assert.ok(sr.includes("tap: at => tap(at), fly: (at, dir) => tap(at, dir), exit,"));
+    /* 13 Dec 2026 (Emmanuel: "it flies off"): from Home every start is the launch into the stream, fly() included */
+    assert.ok(sr.includes("tap: at => tap(at), fly: at => tap(at), exit,"));
 });
 
 test('she is one body: the ride takes Home\'s own and gives it back; a long press works with the menu up; the menu waits while she is out', () => {
@@ -173,9 +174,13 @@ test('she is one body: the ride takes Home\'s own and gives it back; a long pres
 
 test('the game\'s world is kept while Home draws with it and freed when Home has been away; a used course is made again unseen', () => {
     const f = body(sr, 'freeLater');
-    assert.ok(f.includes('if (!R || R.on() || leaving) return;') && f.includes('if (performance.now() - paintT < 45000) { freeLater(20000); return; }') && f.includes('}, ms || 60000);'));
-    assert.ok(body(sr, 'homeMake').includes('R.compile(); paintT = performance.now(); freeLater();'), 'made for Home without a ride: it still has an end');
-    assert.ok(body(sr, 'homePaint').includes('if (ok) paintT = performance.now(); else if (R && !R.on() && !freeT && !leaving && !busy) freeLater();'));
+    assert.ok(f.includes('if (!R || R.on() || leaving) return;') && f.includes('if (performance.now() - paintT < KEEP_MS) { freeLater(60000); return; }') && sr.includes('const KEEP_MS = 600000;') && f.includes('}, ms || 60000);'));
+    assert.ok(body(sr, 'homeMake').includes('R.compile(); if (homeShown) R.grownNow(); paintT = performance.now(); freeLater();'), 'made for Home without a ride: it still has an end');
+    assert.ok(body(sr, 'homePaint').includes('if (ok) { paintT = performance.now(); homeShown = true; } else if (R && !R.on() && !freeT && !leaving && !busy) freeLater();'));
+    /* 13 Dec 2026 (Emmanuel: "going back to the home ... has this weird restart game transition"): made again after Home was away, it is
+       there at once, as Home left it: its stream does not grow out through the arch a second time */
+    /* 13 Dec 2026: kept ten minutes after Home last drew with it (it was 45 s), so a visit to another tab comes back to the same world */
+    assert.ok(sr.includes('grownNow: () => { if (on || homeK >= 1) return; grown(9); BL.k = .4; BL.vg = .25; },'), 'no second growing');
     assert.ok(body(sr, 'homePaint').includes('try { if (hs && hs.painted) hs.painted(ok || null); } catch (e) { }'), 'the frame the game cannot draw, Home draws its own');
     const ok = body(sr, 'homeOk');
     assert.ok(ok.includes("if (leaving || busy || RM() || !H.classList.contains('wh-on')) return false;") && ok.includes('(S.level && S.level() >= 2)'), 'not with reduced motion or in Calm mode: Home\'s own still picture');

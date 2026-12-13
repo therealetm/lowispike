@@ -1307,6 +1307,16 @@
         W.addEventListener('lowi:misty-open', () => { if (homeActive() && !aquarium()) openMisty('aura'); });
         W.addEventListener('lowi:misty-pet', () => { if (homeActive() && !aquarium()) pet(); });
         wireMistyHold();
+        /* 13 Dec 2026 (Emmanuel: "going back to the home has a transition ... It restarts the game ... You go to the home screen, it
+           should look like an aquarium, like nothing changed. It was chilling the whole time as you were gone."): Home from the tab bar
+           (redesign-p1.js #rdDock) is instant, the way the X and Back are (LowiSections.instant): no galaxy warp in (galaxy-zoom.js), no
+           slide (liquid-glass.js), no camera dive from the spirit world (body-world-3d.js syncBack settles it at once). This click runs
+           first (capture), before the bar's own handler switches the tab. */
+        D.addEventListener('click', e => {
+            const b = e.target && e.target.closest && e.target.closest('#rdDock .rd-t[data-rd="home"]'); if (!b) return;
+            try { if (W.LowiSections) W.LowiSections.instant = true; } catch (x) { }
+            setTimeout(() => { if (homeActive() && st.pull) settle(); }, 0);
+        }, true);
         W.addEventListener('resize', layout);
         const mo = new MutationObserver(() => { clearTimeout(st.mt); st.mt = setTimeout(tick, 60); });
         mo.observe(D.body, { childList: true });

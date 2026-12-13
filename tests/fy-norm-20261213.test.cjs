@@ -119,3 +119,10 @@ test('the New post page the + opens wears the same norm (teal page, input bar 48
   assert.match(body(NP + ' #trPost'), /min-height:var\(--nm-act-h,44px\)!important;[^}]*border-radius:var\(--nm-act-r,22px\)!important/);
   assert.match(body(NP + ' .toggle.on'), /background:var\(--nm-accent,#6FE2D2\)!important/);
 });
+
+test('New post keeps one Back: the round X of world-home.js stays away from a page that has its own (13 Dec 2026)', () => {
+  /* found on the For You walk: after a link was typed, the bottom-sheet X (#whX, z 300) sat over the page's own "Back" */
+  const WH = require('fs').readFileSync(require('path').join(__dirname, '..', 'world-home.js'), 'utf8');
+  assert.match(WH, /const own = !!\(hs && hs\.querySelector\('\.pg-back'\)\);/);
+  assert.match(WH, /const on = !!\(r \|\| st\.today \|\| w \|\| \(hs && !own\) \|\| away\);/);
+});

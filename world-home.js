@@ -358,7 +358,9 @@
         const x = ensureX(), r = topR2(), w = topWorld(), hs = topHost();
         const away = H.classList.contains('wh-away');
         /* Oct 22 2026: the World map stick is gone, so inside a cell world (html.wh-away) the same X shows; closeTop flies back to Misty */
-        const on = !!(r || st.today || w || hs || away);
+        /* 13 Dec 2026: a sheet that is a page with its own Back (New post: .pg-back) needs no second round button; this one sat over its Back */
+        const own = !!(hs && hs.querySelector('.pg-back'));
+        const on = !!(r || st.today || w || (hs && !own) || away);
         H.classList.toggle('wh-x-away', away && !(r || st.today || w || hs));
         H.classList.toggle('wh-host-on', !!hs);
         H.classList.toggle('wh-x-on', on);

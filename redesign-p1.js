@@ -116,7 +116,7 @@
         for (const k in n) for (const b of dock.querySelectorAll('[data-rd="' + k + '"]')) b.setAttribute('aria-label', n[k]);
         dock.querySelector('[data-rd="home"]').textContent = wnm('Misty');
         dock.querySelector('[data-rd="foryou"]').textContent = 'Community';
-        dock.querySelector('[data-rd="studio"]').textContent = L('Creator room', 'Creator-Raum', 'Sala de creación');
+        dock.querySelector('[data-rd="studio"]').textContent = L('Studio', 'Studio', 'Estudio');
         dock.querySelector('[data-rd="widgets"]').textContent = 'Widgets';
         for (const b of dock.querySelectorAll('.rd-t')) b.setAttribute('aria-label', b.textContent);
     }

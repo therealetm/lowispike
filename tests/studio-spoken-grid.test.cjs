@@ -50,7 +50,7 @@ test('Spoken looks like Clip: phone line over the shelf, two equal buttons, the 
   /* changed 10 Dec 2026 (owner message 13: one Studio screen ...): it is the same screen: the same hero, the same segmented control,
      the same Live window slot and the same dock with the one gold button; only the middle differs (parts or cards) */
   const paint = HM.slice(HM.indexOf('function paint() {'), HM.indexOf('function soon()'));
-  assert.match(paint, /var y = W\.scrollY, m = mode\(\), h = heroHTML\(\) \+ segHTML\(\);/);
+  assert.match(paint, /var y = W\.scrollY, m = mode\(\), h = (?:camHTML\(\) \+ )?heroHTML\(\) \+ segHTML\(\);/);   /* 13 Dec 2026: the camera button stands first inside the app */
   assert.equal((paint.match(/<div class="st-live-slot"><\/div>/g) || []).length, 3, 'the Live window has its place in both modes (and on the empty B-roll screen)');
   assert.match(HM, /kind: st\.running && st\.kind === 'ask' \? 'ask' : m === 'talk' \? 'spoken' : 'broll'/, 'one button label for both (a running question says Reading, changed 10 Dec 2026)');
   assert.doesNotMatch(SP, /<div class="vm-views" role="group">|class="sp-bar"|class="sp-views"|data-sp="write">|data-sp="viral">|data-sp="recsel"/);

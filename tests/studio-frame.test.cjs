@@ -18,7 +18,7 @@ test('the camera may run in the frame, and stops when it closes', () => {
   assert.match(F, /allow', 'camera; microphone/);
   assert.match(F, /f\.src = 'about:blank'/);
   assert.match(F, /e\.origin !== location\.origin/);
-  assert.match(F, /if \(!\/\\\/studio\\\/\/\.test\(p\)\) close\(\)/);
+  assert.match(F, /if \(!\/\\\/studio\\\/\/\.test\(p\)\) return close\(\)/);
 });
 test('the bar stays over the frame; no extra round Back', () => {
   assert.match(CSS, /html\.rd-p1\.rd-studon #rdDock\{display:block!important;z-index:60\}/);
@@ -26,7 +26,27 @@ test('the bar stays over the frame; no extra round Back', () => {
   assert.match(F, /data-rda', 'skip'/);
 });
 test('inside the app the Studio asks the app to close instead of leaving', () => {
-  assert.match(CAM, /if \(W\.parent !== W\) \{ try \{ W\.parent\.postMessage\(\{ lowiStudio: 'close' \}, W\.location\.origin\); return; \}/);
+  assert.match(CAM, /if \(W\.parent !== W\) \{[\s\S]{0,420}W\.parent\.postMessage\(\{ lowiStudio: 'close' \}, W\.location\.origin\); return; \}/);
   assert.match(SH, /if \(window\.parent !== window\) \{ e\.preventDefault\(\); try \{ window\.parent\.postMessage\(\{ lowiStudio: 'close' \}/);
+});
+test('13 Dec 2026, second pass: the tab opens the Studio screen, the camera is its first button and fills the screen', () => {
+  const HOME = fs.readFileSync(path.join(__dirname, '..', 'studio', 'home.js'), 'utf8'), P1 = fs.readFileSync(path.join(__dirname, '..', 'redesign-p1.js'), 'utf8');
+  assert.match(F, /fr\.src = 'studio\/\?hub=1'/);
+  assert.match(CAM, /OLD_ROUTE = \/\[\?&\]\(owner\|s=\|hub=1\)\//, 'the camera does not take over the Studio screen');
+  assert.match(HOME, /h = camHTML\(\) \+ heroHTML\(\) \+ segHTML\(\);/);
+  assert.match(HOME, /camGo: \['Open the camera', 'Kamera öffnen', 'Abrir la cámara'\]/);
+  assert.match(HOME, /if \(k === 'camgo'\) \{ try \{ W\.location\.href = W\.location\.pathname; \}/);
+  assert.match(CAM, /hub=1\/\.test\(new URL\(D\.referrer\)\.search\) && W\.history\.length > 1\) \{ W\.history\.back\(\); return; \}/, 'the camera X goes one step back, to the Studio screen');
+  assert.match(F, /H\.classList\.toggle\('rd-studcam'/);
+  assert.match(CSS, /html\.rd-p1\.rd-studon\.rd-studcam #rdDock\{display:none!important\}/);
+  assert.match(CSS, /html\.rd-p1\.rd-studcam #rdStudio iframe\{height:100%\}/);
+  assert.match(SH, /hub=1\/\.test\(location\.search\)\) \$\('#back'\)\.style\.display = 'none'/);
+  assert.match(P1, /\[data-rd="studio"\]'\)\.textContent = L\('Studio', 'Studio', 'Estudio'\)/);
+});
+test('13 Dec 2026, second pass: the tab capsule floats higher, more on an iPad Home Screen app', () => {
+  assert.match(CSS, /:root\{--rd-lift:8px\}/);
+  assert.match(CSS, /@media \(display-mode:standalone\) and \(min-width:700px\)\{:root\{--rd-lift:26px\}\}/);
+  assert.match(CSS, /html\.rd-p1 body #rdDock\{padding-bottom:calc\(env\(safe-area-inset-bottom,0px\) \+ 6px \+ var\(--rd-lift,0px\)\)\}/);
+  assert.match(CSS, /--sab:calc\(env\(safe-area-inset-bottom,0px\) \+ 56px \+ var\(--rd-lift,0px\)\)/);
 });
 test('loads in node without a DOM', () => { require('../studio-frame.js'); });

@@ -96,12 +96,12 @@ html.rd-p1:not([data-tb-keep]) #rdDock .rd-t[data-rd="widgets"]{--rd-ico:url("da
 html.rd-p1:not([data-tb-keep]).rd-com #rdDock{display:block}
 html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) #rdDock .rd-bar{display:none!important}
 html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) #rdDock .rd-tabs{margin-top:0}
-html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on){--sab:calc(env(safe-area-inset-bottom,0px) + 56px)}
+html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on){--sab:calc(env(safe-area-inset-bottom,0px) + 56px + var(--rd-lift,0px))}
 /* the widget room: the row stays, selected on the fourth tab */
 html.rd-p1:not([data-tb-keep]).rd-wardon #rdDock{display:block!important;z-index:60}
 html.rd-p1:not([data-tb-keep]).rd-wardon #rdDock .rd-bar{display:none!important}
 html.rd-p1:not([data-tb-keep]).rd-wardon #rdDock .rd-tabs{margin-top:0}
-html.rd-p1:not([data-tb-keep]).rd-wardon #rdWard3{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 60px)}
+html.rd-p1:not([data-tb-keep]).rd-wardon #rdWard3{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 60px + var(--rd-lift,0px))}
 /* 13 Dec 2026 (Emmanuel: "this isn't as slick as ChatGPT"): no black strip anywhere. The tab row is one floating frosted capsule
    with a soft teal edge, the same on every tab; the selected tab is a lighter capsule inside it, its icon white. Behind it on the
    rooms without the input pill, only a soft fade, so the screen runs to the bottom edge. */
@@ -132,6 +132,15 @@ html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) body #tab-foryou#tab-foryou#t
    capsule; black behind, the tab row on top, selected on the third tab */
 #rdStudio{position:fixed;inset:0;z-index:57;background:#000;padding-top:env(safe-area-inset-top,0px);box-sizing:border-box}
 #rdStudio iframe{display:block;width:100%;height:calc(100% - var(--rdsf-b,72px));border:0;background:#000}
+/* 13 Dec 2026: the camera (opened from the Studio screen) fills the screen: no tab bar right under its record button */
+html.rd-p1.rd-studcam #rdStudio{z-index:62}
+html.rd-p1.rd-studcam #rdStudio iframe{height:100%}
+html.rd-p1.rd-studon.rd-studcam #rdDock{display:none!important}
+/* 13 Dec 2026, his iPhone and iPad again ("the menu bar is too low ... it looks like it's cut"): the tab capsule floats higher
+   above the bottom edge, more on an iPad Home Screen app, whose bottom edge is where the system's black band is */
+:root{--rd-lift:8px}
+@media (display-mode:standalone) and (min-width:700px){:root{--rd-lift:26px}}
+html.rd-p1 body #rdDock{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 6px + var(--rd-lift,0px))}
 html.rd-p1.rd-studon #rdDock{display:block!important;z-index:60}
 html.rd-p1.rd-studon #rdDock .rd-bar,html.rd-p1.rd-studon #rdGrab{display:none!important}
 html.rd-p1.rd-studon #rdDock .rd-tabs{margin-top:0}

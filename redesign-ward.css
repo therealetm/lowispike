@@ -201,3 +201,5 @@ html:not([data-tb-keep]) #rdWard3 .w3-pane>.w3-row:last-of-type,html:not([data-t
   html:not([data-tb-keep]) #rdWard3 .w3[data-w3="feel"] .w3-mood{flex-direction:row;justify-content:center;gap:8px;padding:9px 0}
   html:not([data-tb-keep]) #rdWard3 .w3[data-w3="feel"] .w3-mood small{font-size:13px}
 }
+/* 13 Dec 2026: on wide screens the Library takes the whole last row (no hole beside it) */
+@media (min-width:900px){html:not([data-tb-keep]) #rdWard3 .w3[data-w3="lib"]{grid-column:1/-1}}

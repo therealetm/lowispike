@@ -28,11 +28,13 @@
         try { sessionStorage.setItem('lowi.quick', String(Date.now())); } catch (e) { }
         wrap = D.createElement('div'); wrap.id = 'rdStudio'; wrap.setAttribute('data-rda', 'skip'); wrap.setAttribute('data-no-bx', '');
         fr = D.createElement('iframe');
-        fr.src = 'studio/'; fr.title = 'Studio';
+        fr.src = 'studio/?hub=1'; fr.title = 'Studio';   /* the Studio screen first; its camera button opens the camera full screen */
         fr.setAttribute('allow', 'camera; microphone; fullscreen; autoplay; clipboard-write');
         fr.addEventListener('load', () => {
             /* the Studio left studio/ inside the frame (an old link back to the app): close the frame instead */
-            try { const p = fr.contentWindow.location.pathname || ''; if (!/\/studio\//.test(p)) close(); } catch (e) { }
+            try { const p = fr.contentWindow.location.pathname || ''; if (!/\/studio\//.test(p)) return close(); } catch (e) { }
+            /* the camera fills the screen (no tab bar under its record button); the Studio screen keeps the tabs */
+            try { H.classList.toggle('rd-studcam', !/[?&]hub=1/.test(fr.contentWindow.location.search || '') && !/[?&](owner|s=)/.test(fr.contentWindow.location.search || '')); } catch (e) { }
         });
         wrap.appendChild(fr); D.body.appendChild(wrap);
         H.classList.add('rd-studon'); fit();
@@ -41,7 +43,7 @@
     function close() {
         if (!wrap) { H.classList.remove('rd-studon'); return true; }
         const w = wrap; wrap = null; fr = null;
-        H.classList.remove('rd-studon');
+        H.classList.remove('rd-studon', 'rd-studcam');
         try { const f = w.querySelector('iframe'); if (f) f.src = 'about:blank'; } catch (e) { }   /* stops the camera at once */
         w.remove();
         try { W.dispatchEvent(new CustomEvent('lowi:studio-frame', { detail: { open: false } })); } catch (e) { }

@@ -38,7 +38,7 @@
   var FLAG = 'lowi.redesign.studioCam', SKEY = 'lowi.studio.cam.v1';
   function flagOn() { try { if (W.localStorage.getItem(FLAG) === '0') return false; } catch (e) { } return true; }
   /* the owner page and a shared Swipe-file link (?s=) keep the old screen */
-  var OLD_ROUTE = /[?&](owner|s=)/.test(W.location.search || '');
+  var OLD_ROUTE = /[?&](owner|s=|hub=1)/.test(W.location.search || '');   /* hub=1: the Studio screen of the app's third tab (13 Dec 2026) */
   var ON = flagOn() && !OLD_ROUTE && !!LY && !!CC;
   var API = W.StudioCam = {on: function () { return ON; }, flag: FLAG};
   if (OLD_ROUTE && /[?&]owner/.test(W.location.search) && flagOn()) ownerGuard();
@@ -286,7 +286,11 @@
   function leave() {
     stopCam();
     /* 13 Dec 2026: inside the app (studio-frame.js) the app closes the frame; never walk the app's history from here */
-    if (W.parent !== W) { try { W.parent.postMessage({ lowiStudio: 'close' }, W.location.origin); return; } catch (e) { } }
+    if (W.parent !== W) {
+      /* 13 Dec 2026: opened from the Studio screen of the third tab (studio/?hub=1): one step back is that screen */
+      try { if (/[?&]hub=1/.test(new URL(D.referrer).search) && W.history.length > 1) { W.history.back(); return; } } catch (e) { }
+      try { W.parent.postMessage({ lowiStudio: 'close' }, W.location.origin); return; } catch (e) { }
+    }
     try { if (D.referrer && new URL(D.referrer).origin === W.location.origin && W.history.length > 1) { W.history.go(-(HIST + 1)); return; } } catch (e) { }
     W.location.href = '../';
   }

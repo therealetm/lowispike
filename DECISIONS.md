@@ -3247,3 +3247,15 @@ Emmanuel (screenshot of the opening): for a split second the app showed a grey C
 ## 13 Dec 2026: the iPad looks right (Emmanuel films every video on his iPad)
 
 "On the iPad everything looks wrong ... most people will also use this on the iPad." Fixed at iPad sizes (1000x689 landscape, 820x1180 portrait): the Community chat bar sits above the tab capsule on every layout (the old rule only covered `data-lay=phone`); Feed's profile and the For You column are centred (For You at most 560 px wide, like Instagram on iPad); the widget room is a four-column board from 900 px (Feelings across, Water, Fasting and Move side by side, Sleep and Shopping, the rest), 720 px wide in portrait; the home-screen app's black band at the bottom (the page ends short of the screen by about the status bar) is measured by `redesign-p1.js` `gapFix()` and the bar and the rooms reach into it, with the app's dark blue behind. The gap fix is not yet seen on a real device.
+
+## 13 Dec 2026: the third tab is the Studio, the widget room shows its content, the tab capsule floats higher
+
+Emmanuel, on his iPhone and iPad: "make that the studio ... the content camera can just be in the studio somewhere", "I didn't want
+them to have to click to get to somewhere else", "the menu bar is too low", "why is there this thing that feels like you can pull it".
+
+- Third tab = Studio (`studio/?hub=1` in the frame, `studio-frame.js`): the Studio screen with Swipe file, Knowledge, texts and
+  the rest; its first button opens the camera. The camera fills the screen (`html.rd-studcam`, no tab bar under the record button)
+  and its X goes one step back to the Studio screen.
+- Widget room: no grab bars, no swipe-to-close, no "Classic buttons" link (`?rdp1=0` still exists). Fridge, Cookbook and Library
+  stand open and show their content; the Creator widget left (the Studio is a tab).
+- The tab capsule floats `--rd-lift` higher (8px; 26px in an iPad Home Screen app). The chat bar and the widget room follow it.

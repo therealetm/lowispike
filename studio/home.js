@@ -14,6 +14,7 @@
   var L = S.L, I = {en: 0, de: 1, es: 2}[L] || 0, esc = S.esc;
   var T = {
     title: ['Studio', 'Studio', 'Studio'],
+    camGo: ['Open the camera', 'Kamera öffnen', 'Abrir la cámara'],
     segA: ['On-screen text', 'Text im Bild', 'Texto en pantalla'], segB: ['Talking', 'Sprechen', 'Hablando'], segAria: ['What you make', 'Was du machst', 'Qué haces'],
     whichV: ['WHICH VIDEO?', 'WELCHES VIDEO?', '¿QUÉ VÍDEO?'], addAria: ['Add a B-roll video', 'B-Roll-Video hinzufügen', 'Añadir un vídeo B-roll'],
     lenQ: ['HOW LONG IS EACH PART?', 'WIE LANG IST JEDER TEIL?', '¿CUÁNTO DURA CADA PARTE?'], secU: ['seconds', 'Sekunden', 'segundos'], lenNow: ['now {s} s', 'jetzt {s} s', 'ahora {s} s'],
@@ -131,6 +132,13 @@
   var COARSE = !!(W.matchMedia && W.matchMedia('(pointer: coarse)').matches);
 
   /* ---------- the main screen ---------- */
+  /* 13 Dec 2026 (Emmanuel: "make that the studio ... the content camera can just be in the studio somewhere"): inside the app the
+     third tab opens this screen (studio/?hub=1); the camera is its first, big button and opens full screen (studio/ without hub) */
+  function hub() { return /[?&]hub=1/.test(W.location.search || ''); }
+  function camHTML() {
+    if (!hub()) return '';
+    return '<button type="button" class="ld-btn ld-btn--primary ld-btn--lg ld-btn--block st-camgo" data-h="camgo">' + ic('rec') + '<span>' + esc(t('camGo')) + '</span></button>';
+  }
   function heroHTML() {
     var a = A() || {}, v = VM(), n = mode() === 'talk' ? talkTexts().length : parts().length, h = a.handle || '', f = +a.followers || 0;
     var l2 = h ? h + (f ? ' · ' + t('followers', {n: S.fmtViews(f)}) : '') : t('noHandle');
@@ -186,7 +194,7 @@
   }
   function paint() {
     PEND = 0; if (!MAIN) return;
-    var y = W.scrollY, m = mode(), h = heroHTML() + segHTML();
+    var y = W.scrollY, m = mode(), h = camHTML() + heroHTML() + segHTML();
     if (m === 'broll') {
       if (!hasRoll()) h += (VM() && VM().rolls().length ? stripHTML() : '') + '<div class="ld-card ld-card--flat st-empty"><span class="st-empty-ic" aria-hidden="true">' + ic('rec') + '</span><b>' + esc(t('emptyT')) + '</b><p>' + esc(t('emptyS')) + '</p></div><div class="st-live-slot"></div>';
       else {
@@ -599,6 +607,7 @@
     if (k === 'saveall') return saveAll();
     if (k === 'rec') { var tx = talkTexts()[+b.dataset.i]; if (!tx || !W.StudioSpoken) return; var ol = outlineOf(tx); return W.StudioSpoken.record(a, {text: tx.text, notes: ol.join('\n')}); }
     if (k === 'tfeed') return W.StudioSpoken && W.StudioSpoken.feed(a, +b.dataset.i);
+    if (k === 'camgo') { try { W.location.href = W.location.pathname; } catch (er) { } return; }
     if (k === 'recs') return recsPage();
     if (k === 'film') { try { W.LowiCompanionCam.open(); } catch (er) { } return; }
     if (k === 'swipe') return S.openSwipe && S.openSwipe();

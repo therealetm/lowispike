@@ -50,7 +50,9 @@
        Feelings (five faces and Misty, full width), Water and Fasting side by side, Move (full width), Sleep, Shopping list. The rest
        (Cookbook, Kitchen, Library, Creator) follow below, closed, one number and one action, open in place (tap the title).
        Settings stays the top row. The grid never leaves a hole: a half-width card that would stand alone takes the full row (layout()). */
-    const ORDER = ['feel', 'water', 'fast', 'move', 'sleep', 'shop', 'book', 'kitchen', 'lib', 'creator'], LINES = ['lib', 'creator'], WIDE = ['feel', 'move', 'sleep', 'shop'], OPEN = ['feel', 'water', 'fast', 'move', 'sleep', 'shop'];
+    /* 13 Dec 2026, second pass (Emmanuel: "I didn't want them to have to click to get to somewhere else"): Cookbook, Kitchen (the
+       fridge) and Library stand open too and show their content right here; Creator left the room, the Studio is its own tab. */
+    const ORDER = ['feel', 'water', 'fast', 'move', 'sleep', 'shop', 'kitchen', 'book', 'lib'], LINES = [], WIDE = ['feel', 'move', 'sleep', 'shop', 'kitchen', 'book', 'lib'], OPEN = ['feel', 'water', 'fast', 'move', 'sleep', 'shop', 'kitchen', 'book', 'lib'];
     let solo = new Set();
     function layout() {
         const wide = k => exp === k || LINES.indexOf(k) >= 0 || WIDE.indexOf(k) >= 0; let open = null; const out = new Set();
@@ -126,21 +128,18 @@
     function wBook() {
         const b = book();
         const more = b.length ? '<ul class="w3-recs">' + b.slice(0, 30).map(r => '<li><button type="button" data-w3a="rec" data-id="' + esc(r.id) + '">' + esc(r.n) + '</button>' + (recipeOpen === r.id ? '<div class="w3-rec"><b>' + esc(L('Ingredients', 'Zutaten', 'Ingredientes')) + '</b><ul>' + r.ing.map(x => '<li>' + esc(typeof x === 'string' ? x : (x && (x.t || x.n || x.name)) || '') + '</li>').join('') + '</ul><b>' + esc(L('Steps', 'Schritte', 'Pasos')) + '</b><ol>' + r.steps.map(x => '<li>' + esc(typeof x === 'string' ? x : (x && (x.t || x.n)) || '') + '</li>').join('') + '</ol></div>' : '') + '</li>').join('') + '</ul>' : '<p class="w3-mute">' + esc(L('Save recipes with the bookmark on a recipe.', 'Speichere Rezepte mit dem Lesezeichen.', 'Guarda recetas con el marcador.')) + '</p>';
-        return card('book', '📖', L('Cookbook', 'Kochbuch', 'Recetario'), b.length + '<small> ' + esc(L('saved', 'gespeichert', 'guardadas')) + '</small>', openBtn('book', L('Open', 'Öffnen', 'Abrir')), more);
+        return pane('book', '📖', L('Cookbook', 'Kochbuch', 'Recetario'), b.length ? '<span class="w3-cnt">' + b.length + '</span>' : '', more);
     }
     function wLib() {
         const ps = posts();
         const row = ps.length ? '<div class="w3-lib">' + ps.map(p => '<button type="button" class="w3-vid' + (playing === p.id ? ' on' : '') + '" data-w3a="vid" data-id="' + esc(p.id) + '">' + (p.poster ? '<img src="' + esc(p.poster) + '" alt="" loading="lazy">' : '<span>▶</span>') + '<small>' + esc(String(p.text || p.cap || p.title || '').slice(0, 28)) + '</small></button>').join('') + '</div>' : '<p class="w3-mute">' + esc(L('No videos yet', 'Noch keine Videos', 'Aún no hay vídeos')) + '</p>';
         const player = playing ? '<div class="w3-player"><video controls playsinline webkit-playsinline preload="metadata" data-w3v="' + esc(playing) + '"></video>' + btn('vidClose', '×', ' aria-label="' + esc(L('Close video', 'Video schließen', 'Cerrar vídeo')) + '"', 'w3-vx') + '</div>' : '';
-        return card('lib', '▶️', L('Library', 'Mediathek', 'Biblioteca'), '', '', player + row);
+        return pane('lib', '▶️', L('Library', 'Mediathek', 'Biblioteca'), ps.length ? '<span class="w3-cnt">' + ps.length + '</span>' : '', player + row);
     }
     function wKitchen() {
         const k = kit(), fr = k && Array.isArray(k.fridge) ? k.fridge : [];
         const more = (fr.length ? '<div class="w3-fr">' + fr.map(x => '<span title="' + esc(nm(x)) + '">' + emo(x) + ' ' + esc(nm(x)) + (x.n > 1 ? ' ×' + esc(x.n) : '') + '</span>').join('') + '</div>' : '<p class="w3-mute">' + esc(L('The fridge is empty', 'Der Kühlschrank ist leer', 'La nevera está vacía')) + '</p>');
-        return card('kitchen', '🧊', L('Kitchen', 'Küche', 'Cocina'), fr.length + '<small> ' + esc(L('in the fridge', 'im Kühlschrank', 'en la nevera')) + '</small>', btn('cook', '🍳 ' + esc(L('Cook', 'Kochen', 'Cocinar')), '', 'pri'), more);
-    }
-    function wCreator() {
-        return card('creator', '🎬', L('Creator', 'Creator', 'Creador'), '', '', '<div class="w3-row w3-chips">' + [['photo', 'PHOTO'], ['broll', 'B-ROLL'], ['talk', 'TALK']].map(x => btn('studio', x[1], ' data-v="' + x[0] + '"')).join('') + '</div><p class="w3-mute">' + esc(L('Opens Studio', 'Öffnet Studio', 'Abre Studio')) + '</p>');
+        return pane('kitchen', '🧊', L('Your fridge', 'Dein Kühlschrank', 'Tu nevera'), fr.length ? '<span class="w3-cnt">' + fr.length + '</span>' : '', more + '<div class="w3-row w3-1">' + btn('cook', '🍳 ' + esc(L('Cook with it', 'Damit kochen', 'Cocinar con ello')), '', 'pri') + '</div>');
     }
     function settings() {
         return '<div class="w3-set">' +
@@ -148,11 +147,11 @@
             '<div class="w3-setrow">' + btn('lang', '🌐 ' + LANGS[li()].toUpperCase()) + btn('settings', '🔔 ' + esc(L('Notifications', 'Mitteilungen', 'Avisos'))) + btn('settings', '👤 ' + esc(L('Account', 'Konto', 'Cuenta'))) +
             (W.LowiTutorial && W.LowiTutorial.start ? btn('tut', '🎓 ' + esc(L('Tutorial', 'Tutorial', 'Tutorial'))) : '') + '</div></div>';
     }
-    const WG = { water: wWater, fast: wFast, sleep: wSleep, shop: wShop, book: wBook, feel: wFeel, move: wMove, kitchen: wKitchen, lib: wLib, creator: wCreator };
+    const WG = { water: wWater, fast: wFast, sleep: wSleep, shop: wShop, book: wBook, feel: wFeel, move: wMove, kitchen: wKitchen, lib: wLib };
     function html() {
         solo = layout();
-        return settings() + '<div class="w3-grid">' + ORDER.map(k => WG[k]()).join('') + '</div>' +
-            '<button type="button" class="w3-old" data-w3a="old">' + esc(L('Classic buttons', 'Klassische Knöpfe', 'Botones clásicos')) + '</button>';
+        /* 13 Dec 2026: no "Classic buttons" link any more (the room is a tab; ?rdp1=0 still brings the classic Home back) */
+        return settings() + '<div class="w3-grid">' + ORDER.map(k => WG[k]()).join('') + '</div>';
     }
     function paint() {
         if (!el || !el.classList.contains('on')) return;
@@ -199,14 +198,11 @@
     function build() {
         if (el) return el;
         el = D.createElement('div'); el.id = 'rdWard3'; el.setAttribute('data-rda', 'skip');   /* 13 Dec 2026: a tab, so no extra round Back (index.html LowiBackAll) */ el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', L('Widgets', 'Widgets', 'Widgets'));
-        el.innerHTML = '<div class="w3-top"><button type="button" class="w3-close" data-w3a="close" aria-label="' + esc(L('Close', 'Schließen', 'Cerrar')) + '">×</button><span class="w3-grab" aria-hidden="true"></span></div><div class="w3-body"></div><div class="w3-grip" data-w3a="close" aria-hidden="true"></div>';
+        el.innerHTML = '<div class="w3-top"><button type="button" class="w3-close" data-w3a="close" aria-label="' + esc(L('Close', 'Schließen', 'Cerrar')) + '">×</button></div><div class="w3-body"></div>';   /* 13 Dec 2026: no grab bars: a tab is not pulled */
         D.body.appendChild(el); body = el.querySelector('.w3-body');
         el.addEventListener('click', e => { const b = e.target.closest('[data-w3a]'); if (!b || !el.contains(b)) return; act(b.dataset.w3a, b); });
         el.addEventListener('submit', e => { const f = e.target.closest('[data-w3f="shop"]'); if (!f) return; e.preventDefault(); const i = f.querySelector('input'); const v = (i.value || '').trim(); if (!v) return; i.value = ''; if (call('LowiKitchen', 'listAdd', v) !== false) say('shop', L('Added.', 'Hinzugefügt.', 'Añadido.')); });
-        /* swipe up at the bottom of the list (or on the bottom grip) closes it, like pulling a blind back up */
-        let sy = 0, st = 0;
-        el.addEventListener('touchstart', e => { sy = e.touches[0].clientY; st = body.scrollTop; }, { passive: true });
-        el.addEventListener('touchend', e => { const dy = e.changedTouches[0].clientY - sy; if (dy < -80 && body.scrollTop + body.clientHeight >= body.scrollHeight - 4 && st === body.scrollTop) show(false); }, { passive: true });
+        /* 13 Dec 2026: no swipe-up-to-close: the widget room is a tab, the tabs below change rooms */
         D.addEventListener('keydown', e => { if (e.key === 'Escape' && el.classList.contains('on')) show(false); });
         return el;
     }

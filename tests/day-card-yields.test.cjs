@@ -16,7 +16,7 @@ function harness(present, opts) {
         D: { visibilityState: 'visible', documentElement: { classList: { contains: c => !!(opts.html || []).includes(c) } } },
         $: s => (present.has(s) ? {} : null),
         dayKey: () => '2026-10-19', shouldShowDaily: () => true, seenDay: () => '', S: () => ({}),
-        busy: () => !!opts.busy, dayClose: k => { log.closed.push(k); present.delete('#drDay'); }, dayCard: () => { log.opened++; present.add('#drDay'); return true; },
+        busy: () => !!opts.busy, dayFor: () => opts.dayFor !== false, dayClose: k => { log.closed.push(k); present.delete('#drDay'); }, dayCard: () => { log.opened++; present.add('#drDay'); return true; },
         quiet: 0
     });
     vm.runInContext('var quiet = 0;\n' + m[0], ctx);

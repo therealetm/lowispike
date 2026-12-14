@@ -327,7 +327,7 @@ function watchPage(){const p=D.getElementById('tab-foryou');if(!p||typeof Mutati
 setInterval(watchPage,1500);if(D.readyState!=='loading')watchPage();else D.addEventListener('DOMContentLoaded',watchPage);
 W.addEventListener('resize',()=>{if(bar&&bar.isConnected)fit(bar);});
 /* 22 Nov 2026: the top-left back can appear after the bar is drawn; measure again now and then (cheap: two rects) */
-setInterval(()=>{if(bar&&bar.isConnected&&bar.offsetWidth)fit(bar);},800);
+setInterval(()=>{if(bar&&bar.isConnected&&bar.offsetWidth){fit(bar);if(!ob&&!obSeen)maybeWelcome();}},800);
 /* the profile picture and the switch appear, move and hide on their own (top-bar.js): re-fit the moment they do */
 let fitRaf=0;const refit=()=>{if(fitRaf||!bar||!bar.isConnected)return;fitRaf=(W.requestAnimationFrame||setTimeout)(()=>{fitRaf=0;fit(bar);});};
 const fmo=typeof MutationObserver==='function'?new MutationObserver(refit):null;
@@ -374,7 +374,7 @@ function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
 function chip(group,val,label){const on=group==='work'?(obA.work||[]).includes(val):obA[group]===val;return '<button type="button" class="rm-chipq" data-q="'+group+'" data-v="'+val+'" aria-pressed="'+(on?'true':'false')+'">'+esc(label)+'</button>';}
 function obBody(){const p=Object.assign({},lsGet(OPK)||{});
  /* Slim batch 7 (C-08): welcome and the community rules are one card, "I agree" under the rules; 4 steps instead of 5. */
- if(obI===0)return '<div class="rm-ob-hero" aria-hidden="true"><span class="rm-logo"><i></i></span></div><h2 class="rm-ob-h">'+esc(tr('obW1'))+'</h2><p class="rm-ob-p">'+esc(tr('obW2'))+'</p><h3 class="rm-ob-h3">'+esc(tr('obKnow'))+'</h3><ul class="rm-ob-know">'+['obK1','obK2'].map(k=>'<li>'+esc(tr(k))+'</li>').join('')+'</ul>'
+ if(obI===0)return '<div class="rm-ob-hero" aria-hidden="true"><span class="rm-logo"><i></i></span></div><h2 class="rm-ob-h">'+esc(tr('obW1'))+'</h2><p class="rm-ob-p">'+esc(tr('obW2'))+'</p><h3 class="rm-ob-h3">'+esc(tr('obKnow'))+'</h3><ul class="rm-ob-know">'+['obK2'].map(k=>'<li>'+esc(tr(k))+'</li>').join('')+'</ul>'
   +'<h3 class="rm-ob-h3 rm-ob-rules-h">'+esc(tr('obR'))+'</h3><ol class="rm-ob-rules">'+['obR1','obR2','obR3','obR4','obR5'].map(k=>'<li>'+esc(tr(k))+'</li>').join('')+'</ol>';
  if(obI===1)return '<h2 class="rm-ob-h">'+esc(tr('obQ'))+'</h2><p class="rm-ob-p">'+esc(tr('obQs'))+'</p><h3 class="rm-ob-h3">'+esc(tr('obQ1'))+'</h3><div class="rm-chips">'+['f','a','b','c','d'].map(x=>chip('work',x,tr('obQ1'+x))).join('')+'</div>';
  if(obI===2){const f=(k,l,ph,big)=>'<label class="rm-fld"><span>'+esc(l)+'</span>'+(big?'<textarea data-p="'+k+'" rows="3" maxlength="280">'+esc(p[k]||'')+'</textarea>':'<input data-p="'+k+'" maxlength="80" value="'+esc(p[k]||'')+'" placeholder="'+esc(ph||'')+'" autocomplete="off" autocapitalize="off">')+'</label>';
@@ -409,7 +409,15 @@ function openWelcome(){if(ob)return;obI=0;obA=Object.assign({},((lsGet(OBK)||{})
   else if(k==='walk'){obClose(true);try{W.LowiTutorial&&W.LowiTutorial.start({at:'community',from:'community-welcome'});}catch(x){}}});
  ob.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();obClose(false);}});
  obPaint();}
-function maybeWelcome(){if(ob||lsGet(OBK)||(navigator&&navigator.webdriver))return;const b=bar;if(!b||!b.isConnected||!b.getBoundingClientRect().width)return;
+/* 14 Dec 2026 (Emmanuel: "when they want to spy on the community, this whole thing appears, which that should appear only after
+   they've registered"): someone looking around without an account (lowi.gate "try") never gets the welcome and rules on their own.
+   It opens the first time Community is on screen after the account exists (checked with the bar's fit tick), and the menu's
+   Welcome & rules still opens it for anyone. The Circle line is gone from it: Circle has been hidden since the redesign (rd-p1). */
+let obSeen=false;
+/* not over the sign-up form, the Home Screen sheet right after it, or any other open dialog: it waits for the next tick */
+function otherUp(){if(D.documentElement.classList.contains('gate-up'))return true;try{for(const n of D.querySelectorAll('[aria-modal="true"]'))if(n.getClientRects().length&&getComputedStyle(n).visibility!=='hidden')return true;}catch(e){}return false;}
+function hasAccount(){try{return !!(W.LowiAuth&&W.LowiAuth.signedIn&&W.LowiAuth.signedIn());}catch(e){return false;}}
+function maybeWelcome(){if(ob||obSeen||(navigator&&navigator.webdriver))return;if(lsGet(OBK)){obSeen=true;return;}if(!hasAccount()||otherUp())return;const b=bar;if(!b||!b.isConnected||!b.getBoundingClientRect().width)return;
  if(W.LowiTutorial&&W.LowiTutorial.isOn&&W.LowiTutorial.isOn())return;openWelcome();}
 W.LowiCommunityWelcome={open:openWelcome,close:()=>obClose(false),seen:()=>!!lsGet(OBK)};
 /* Invite links (menu > Copy invite link): …/lowispike/#community opens Community; #community/ranking and #community/foryou open that tab; old #community/affiliates|create links just open Community. */

@@ -289,6 +289,16 @@
         return true;
     }
     function dayClose(keepSeen) { const o = $('#drDay'); if (o) o.remove(); dayOpen = false; if (!keepSeen) setSeen(''); }
+    /* 14 Dec 2026 (Emmanuel, screenshots from the Instagram browser: "When someone new clicks on the link, first of all, there's this
+       notification that doesn't make sense"): the Day card ("Day 1, Mighty Monday, one goal for today") is for people with an account
+       who come back on another day. Someone trying the app without an account never gets it, and nobody gets it on their first day
+       (that day is marked seen, so it is not worked out again every tick). */
+    function hasAccount() { try { return !!(W.LowiAuth && W.LowiAuth.signedIn && W.LowiAuth.signedIn()); } catch (e) { return false; } }
+    function dayFor(k) {
+        if (!hasAccount()) return false;
+        if (dayCount(k) <= 1) { setSeen(k); return false; }
+        return true;
+    }
     /* queue: show only when nothing else is up, two quiet checks in a row; give way if the orb bubble arrives */
     let quiet = 0;
     function tick() {
@@ -300,6 +310,7 @@
         if (!shouldShowDaily(seenDay(), k) || !S()) { quiet = 0; return; }
         /* Oct 17: not while Misty flies (autopilot or steering); it waits, unseen, until she is home */
         if (!$('#spHome') || busy() || D.documentElement.classList.contains('mf-on')) { quiet = 0; return; }
+        if (!dayFor(k)) { quiet = 0; return; }
         quiet++;
         if (quiet >= 2) { quiet = 0; dayCard(); }
     }

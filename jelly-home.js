@@ -122,6 +122,7 @@
     };
     const homeShown = () => { const t = D.getElementById('tab-home'); return !!(t && t.classList.contains('active') && S.api && S.api.ready && !(S.api.isOpen && S.api.isOpen())); };
     const tourStep = () => { try { return (W.LowiTutorial && LowiTutorial.step && LowiTutorial.step()) || ''; } catch (e) { return ''; } };
+    const menuHome = () => !H.classList.contains('rd-p1') || H.classList.contains('rd-p1-plus') || tourOn();   /* Home shows its menu (the classic buttons, or a tour) */
     const tourOn = () => { try { return !!(W.LowiTutorial && LowiTutorial.isOn && LowiTutorial.isOn()); } catch (e) { return false; } };
     const lookC = { t: 0, v: '' };
     function who() {
@@ -162,16 +163,33 @@
     function showHint(on) { if (!S.hint) return; if (on) S.hint.textContent = tx('hint'); S.hint.classList.toggle('on', !!on); }
     function setHolo(on, why) {
         on = !!on; if (on && H.classList.contains('lr-on')) return; /* she is out on the stream: Home's menu waits until she is back */
+        /* 15 Dec 2026 (owner: "when I open the app, I can still see a glitch for like a split second"): her menu pose (docked big in her old
+           glass bubble) came up every time Home opened, the app came back or the ride ended, and redesign-p1.js took it away again a
+           moment later: for a few frames the bubble flashed. Where Home has no menu (the redesign's clean Home) she never takes it. */
+        if (on && why === 'open' && !menuHome()) return;
         if (S.holo === on) return; S.holo = on; S.holoT = performance.now();
         H.classList.toggle('aq-holo', on);
         if (on) { showHint(false); if (why === 'tap') LS.set(LEARN_KEY, String(Math.min(K.LEARN, (+LS.get(LEARN_KEY) || 0) + 1))); }
         S.left = 0;
         try { W.dispatchEvent(new CustomEvent('lowi:aq-holo', { detail: { on } })); } catch (e) { }
     }
+    /* 15 Dec 2026 (the same glitch): the app opens on a still picture of her world taken with her in it (index.html #lwShellJs,
+       lowi.launch.poster), and with it where she was then (lowi.launch.her). The first time Home shows, she starts at that spot, so the
+       live world takes over from the picture without her jumping. Only when that picture is the one on screen (html.lw-poster). */
+    function fromPoster() {
+        if (S.posed) return; S.posed = true;
+        try {
+            if (!H.classList.contains('lw-poster')) return;
+            const o = JSON.parse(LS.get('lowi.launch.her') || 'null'), ok = a => Array.isArray(a) && a.length === 3 && a.every(n => typeof n === 'number' && isFinite(n));
+            if (!o || o.v !== 1 || Math.abs(o.w - W.innerWidth) > 2 || Math.abs(o.h - W.innerHeight) > 2 || !ok(o.p) || !ok(o.hd)) return;
+            S.p = o.p.slice(); S.target = o.p.slice(); S.h = o.hd.slice(); if (typeof o.f === 'number' && isFinite(o.f)) S.face = o.f;
+            S.mode = 'rest'; S.left = 2; S.snap = true;
+        } catch (e) { }
+    }
     function setOn(on) {
         if (S.on === on) return; S.on = on; H.classList.toggle('aq-on', on);
         if (!on) { S.hv = null; S.over = 0; S.pull = null; H.classList.remove('aq-holo'); S.holo = false; if (S.jelly) S.jelly.group.visible = false; showHint(false); }
-        else { layer(); S.hintT = performance.now() + 2500; setHolo(true, 'open'); } /* 9 Dec: every time Home opens the menu is there for 10 s, then fades to her aquarium */
+        else { layer(); fromPoster(); S.hintT = performance.now() + 2500; setHolo(true, 'open'); } /* 9 Dec: every time Home opens the menu is there for 10 s, then fades to her aquarium */
     }
 
     /* ---------- placing her: a point of her water (screen half-heights, y up, z into the picture) to the world ---------- */
@@ -507,7 +525,7 @@
         return true;
     }
     let tries = 0; (function retry() { if (boot() || ++tries > 120) return; setTimeout(retry, 500); })();
-    W.LowiJellyHome = Object.assign({ homeSpot, arrive, rideFrom: () => { try { return S.on && S.jelly && S.jelly.group.visible ? rideFrom() : null; } catch (e) { return null; } }, state: () => ({ body: S.jelly ? { s: S.jelly.group.scale.x, h: S.jelly.height, p: S.jelly.group.position.toArray(), q: S.jelly.group.quaternion.toArray() } : null, on: S.on, holo: S.holo, mode: S.mode, p: S.p.slice(), h: S.h.slice(), food: S.food.length, play: !!S.play, props: S.props.length, nap: S.nap > 0, form: S.jelly ? S.jelly.form : -1, g: S.lastG || null, key: S.key, out: !!S.out.pos }), holo: setHolo, cheer: () => { S.greet = 1.1; S.woke = 25; },
+    W.LowiJellyHome = Object.assign({ homeSpot, arrive, rideFrom: () => { try { return S.on && S.jelly && S.jelly.group.visible ? rideFrom() : null; } catch (e) { return null; } }, state: () => ({ body: S.jelly ? { s: S.jelly.group.scale.x, h: S.jelly.height, p: S.jelly.group.position.toArray(), q: S.jelly.group.quaternion.toArray() } : null, on: S.on, holo: S.holo, mode: S.mode, p: S.p.slice(), h: S.h.slice(), food: S.food.length, play: !!S.play, props: S.props.length, nap: S.nap > 0, form: S.jelly ? S.jelly.form : -1, g: S.lastG || null, key: S.key, out: !!S.out.pos }), holo: setHolo, pose: () => (S.on && !S.holo && S.jelly && S.jelly.group.visible ? { p: S.p.slice(), hd: S.h.slice(), f: S.face } : null), cheer: () => { S.greet = 1.1; S.woke = 25; },
         /* her things (jelly-things.js): props.add({ p, tick(dt, env), off(), hit(x, y, vw, toPx, farScale), tap(x, y, vw, fromPx) }) puts one in her water;
            play({ to, want, near }) lets a scene lead her there (play(null) lets her go); mark('!') shows a mark over her; awake(s) wakes her (at night, or from a nap) and keeps her up s seconds */
         props: { add: o => { if (o && typeof o.tick === 'function' && S.props.indexOf(o) < 0) S.props.push(o); return o; }, count: () => S.props.length },

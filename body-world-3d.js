@@ -562,7 +562,20 @@
         if (!world || !stage) return;
         if (!lent) stage.insertBefore(canvas, stage.firstChild);
         lastLay = ''; layoutHome(); world.start();
-        stage.classList.add('bw3-live');
+        /* 15 Dec 2026 (owner: a glitch for a split second when the app opens; "remove all transitions and animations from when you open
+           the app"): the canvas shows from its first drawn frame, at once (no 0.6 s fade, body-world-3d.css); until then the still
+           picture of the world waits under it (index.html #lwShellCss), so neither a black frame nor two of her are ever seen */
+        if (stage.classList.contains('bw3-live')) return;
+        const st = stage, t0 = Date.now(); let off = null, done = false;
+        const show = () => { if (done) return; done = true; try { if (off) off(); } catch (e) { } if (st.isConnected) st.classList.add('bw3-live'); };
+        /* and only once it looks like the still picture: she is in it (jelly-home.js draws her in the same frame), his picture is whole and
+           the galaxy is in its openings (home-stream.js; it does not fade while unseen). With the person's own picture under it that can
+           wait up to 4 s (it is the same world); without one (a first start) the world shows after at most 1.5 s, galaxy or not. */
+        const herIn = () => { try { const J = W.LowiJellyHome, s = J && J.state ? J.state() : null; return !!(s && s.on && s.body); } catch (e) { return false; } };
+        const homeIn = () => { try { const h = W.LowiHomeStream, l = h && h.look ? h.look() : null; return !l || (l.on && l.k >= 0.999 && l.sky >= 0.99); } catch (e) { return true; } };
+        const pic = H.classList.contains('lw-poster');
+        try { off = world.onDrawn ? world.onDrawn(() => { const late = Date.now() - t0; if ((herIn() && homeIn()) || late > (pic ? 4000 : 1500)) show(); }) : null; } catch (e) { off = null; }
+        if (!off) show(); else setTimeout(show, pic ? 5000 : 2500);
     }
 
     /* ---------- full-screen world ---------- */

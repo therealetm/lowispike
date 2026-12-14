@@ -298,41 +298,23 @@ html.lw-launch-out #lwLaunch .lwl-m{animation:none}
 @media (prefers-reduced-motion:reduce){html.lw-launch-out #lwLaunch{animation:none;opacity:0}}
 </style>
 <style id="lwShellCss" data-tb-keep>
-/* 12 Dec 2026 (rd-launch): the launch cover draws the screen the app opens on, in plain HTML/CSS, from the first frame: Community's feed
-   (title, cards still loading, the bar and the tab row) or the companion's world (a still picture of it, the Talk bar and the tabs).
-   The real screen loads underneath and the cover dissolves into it (0.34 s, lwlOut). Built by #lwShellJs only for someone who has
-   reached the app before (lowi.launch.shell); a first start, a door app and a quick page switch keep the plain cover. */
+/* 12 Dec 2026 (rd-launch): the launch cover draws the screen the app opens on from the first frame: since 13 Dec only the companion's
+   world (a still picture of it), since 15 Dec without a copy of the bar (see below). The real screen loads underneath and replaces the
+   cover in one frame. Built by #lwShellJs only for someone who has reached the app before (lowi.launch.shell) and has their own picture;
+   a first start, a door app and a quick page switch keep the plain cover. */
 html.lw-shell #lwLaunch .lwl-s{display:none}
-#lwLaunch .lws{position:absolute;top:0;right:0;bottom:0;left:0;display:block;opacity:0;animation:lwsIn .2s ease-out both;
+#lwLaunch .lws{position:absolute;top:0;right:0;bottom:0;left:0;display:block;opacity:1;
   font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif;color:#fff}
-@keyframes lwsIn{from{opacity:0}to{opacity:1}}
 #lwLaunch .lws-misty{background:#0b1020 var(--lw-poster,url(launch/home-poster.webp)) center/cover no-repeat}
-#lwLaunch .lws-com{background:linear-gradient(180deg,#17243d 0,#0f182b 42%,#0a1120 100%) #0e1628}
 #lwLaunch .lws-grab{left:50%;top:calc(env(safe-area-inset-top,0px) + 6px);width:38px;height:5px;margin-left:-19px;border-radius:3px;background:rgba(255,255,255,.38)}
-#lwLaunch .lws-title{left:20px;top:calc(env(safe-area-inset-top,0px) + 16px);font-size:28px;line-height:34px;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
-#lwLaunch .lws-card{left:16px;right:16px;height:var(--h,150px);top:var(--y);border-radius:22px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.08);overflow:hidden}
-#lwLaunch .lws-card b{left:16px;top:16px;width:40px;height:40px;border-radius:20px;background:rgba(255,255,255,.1)}
-#lwLaunch .lws-card i{left:68px;height:11px;border-radius:6px;background:rgba(255,255,255,.1);top:var(--t);width:var(--w)}
-#lwLaunch .lws-card span{left:0;top:0;bottom:0;width:60%;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.06),rgba(255,255,255,0));
-  transform:translateX(-100%);animation:lwsShine 1.4s ease-in-out .3s infinite;will-change:transform}
-@keyframes lwsShine{to{transform:translateX(260%)}}
-#lwLaunch .lws-dock{position:absolute;top:auto;right:0;bottom:0;left:0;padding:0 14px calc(env(safe-area-inset-bottom,0px) + 6px)}
-#lwLaunch .lws-dock>*{max-width:560px;margin-left:auto;margin-right:auto}
-/* the copy of the real bar keeps its own layout: the cover's absolute positioning for its pieces does not apply inside it */
-#lwLaunch .lws-dock :is(i,b,span,svg){position:static;display:revert;box-sizing:content-box}
-#lwLaunch .lws-dock .rd-i svg{display:block}
-/* 13 Dec 2026 (owner's screenshot: two x, a second mic, 0:00 and arrows in the bar): the copy carries the bar's typing and recording rows; only the idle row shows on the cover */
-#lwLaunch .lws-dock :is(.rd-tools,.rd-recrow,.rd-hint){display:none!important}
-#lwLaunch .lws-dock .lws-pill{position:static;display:block;height:46px;border-radius:24px;background:rgba(14,28,48,.42);border:1px solid rgba(255,255,255,.12)}
-#lwLaunch .lws-dock .lws-tabs{position:static;display:flex;justify-content:center;gap:34px;height:28px;margin-top:6px;align-items:center}
-#lwLaunch .lws-dock .lws-tabs i{position:static;display:block;width:44px;height:8px;border-radius:4px;background:rgba(255,255,255,.22)}
-/* 13 Dec 2026: the same floating glass capsule as the real tab row (redesign-p1.css four tabs) */
-#lwLaunch .lws-dock .lws-cap{max-width:330px;height:54px;margin:8px auto 0;padding:5px;gap:4px;box-sizing:border-box;border-radius:30px;background:rgba(12,36,46,.46);border:1px solid rgba(94,234,212,.22);-webkit-backdrop-filter:blur(24px) saturate(1.5);backdrop-filter:blur(24px) saturate(1.5)}
-#lwLaunch .lws-dock .lws-cap i{flex:1;width:auto;height:44px;border-radius:24px;background:transparent}
-#lwLaunch .lws-dock .lws-cap i.on{background:rgba(255,255,255,.17)}
-#lwLaunch .lws-dock input{background:transparent!important;border:0!important;box-shadow:none!important;color:#fff;font:inherit;font-size:16px}
-@media (prefers-reduced-motion:reduce){#lwLaunch .lws{animation:none;opacity:1}#lwLaunch .lws-card span{display:none}}
-/* the companion tab opened later (Community start): her world's still picture waits behind the 3D world until it fades in */
+/* 15 Dec 2026 (owner: "when I open the app, I can still see a glitch for like a split second ... remove all transitions and animations
+   from when you open the app"): opening is a cut, never a fade. The cover's picture is there from its first frame (no lwsIn), the
+   cover goes in one frame when the app is ready (no lwlOut dissolve, as with reduced motion), the world's canvas shows from its first
+   drawn frame (body-world-3d.js attachHome, no 0.6 s fade) and she starts where the picture showed her (jelly-home.js fromPoster).
+   The cover draws no copy of the bar any more: the copy never matched the real one (a text box with a resize corner, tabs without
+   icons), so at the hand-over the text jumped and the icons popped in. The real bar comes with the app, in the same cut. */
+html.lw-launch-out #lwLaunch{animation:none!important;opacity:0!important}
+/* the companion tab opened later (Community start): her world's still picture waits behind the 3D world until it shows */
 html.lw-poster.rd-p1 #tab-home .bw3-stage{background:#0b1020 var(--lw-poster,url(launch/home-poster.webp)) center/cover no-repeat}
 </style>
 <script id="lwBootJs">
@@ -819,13 +801,11 @@ html.rd-p1.rd-home #tab-home{padding-bottom:calc(env(safe-area-inset-bottom,0px)
 })();
 document.getElementById("lwLaunch").offsetWidth</script>
 <script id="lwShellJs">/* 12 Dec 2026 (rd-launch, owner: "it feels slow and weird"): the cover shows the screen the app opens on from the first frame
-   (#lwShellCss): Community's feed shell, or the companion's world as a still picture with the Talk bar and the tabs. The bar is a copy
-   of the real one (its markup, kept with lowi.launch.shell the last time the app was on screen), so it looks the same and follows every
-   change to it; the still picture is the person's own world (lowi.launch.poster, taken from the 3D world on Home) when one was taken
-   on a screen of this size, else launch/home-poster.webp. Then the real screen loads underneath and the cover dissolves into it. */
+   (#lwShellCss): the companion's world as a still picture, the person's own (lowi.launch.poster, taken from the 3D world on Home) when
+   one was taken on a screen of this size. (Until 13 Dec also Community's feed shell, until 15 Dec a copy of the Talk bar.) Then the real
+   screen loads underneath and replaces the cover in one frame. */
 (function(){
   var D = document, H = D.documentElement, L = D.getElementById("lwLaunch"), A = window.LowiLaunch;
-  function lang(){ var l = "en"; try { l = (localStorage.getItem("lowispike.lang") || H.lang || "en").slice(0, 2); } catch(e){} return l === "de" || l === "es" ? l : "en"; }
   function poster(){
     try { var P = JSON.parse(localStorage.getItem("lowi.launch.poster") || "null");
       if (P && /^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+\/=]+$/.test(P.u || "") && Math.abs(P.w - innerWidth) < 2 && Math.abs(P.h - innerHeight) < 2) return P.u;
@@ -835,52 +815,29 @@ document.getElementById("lwLaunch").offsetWidth</script>
   /* 13 Dec 2026 (owner: "opening the app now shows the companion in its earlier stage"): the stock picture shows an egg, not their
      companion, so the world cover is drawn only from the person's own picture; without one the plain cover stays */
   var pu = poster(); if (pu) { H.style.setProperty("--lw-poster", 'url("' + pu + '")'); H.classList.add("lw-poster"); }
-  function safe(x){ return typeof x === "string" && x.length < 20000 && !/<(script|iframe|object|embed|foreignObject|style|link|img)|\son[a-z]+\s*=|javascript:|url\(/i.test(x); }
   if (!L || !A || !A.known || !/(^|\s)lw-boot(\s|$)/.test(H.className)) return;
-  var S = A.shell || {}, home = A.tab === "home", w = D.createElement("div"), h = "";
-  if (!home || !pu) return;   /* 13 Dec 2026: only the person's own world; never a Community skeleton */
-  w.className = "lws " + (home ? "lws-misty" : "lws-com");
-  if (home) h += '<i class="lws-grab"></i>';
-  else {
-    var t = { en: "Community", de: "Community", es: "Comunidad" }[lang()];
-    h += '<span class="lws-title">' + t + '</span>';
-    var y = "calc(env(safe-area-inset-top,0px) + 72px)", c = [[150, 24, 64], [190, 38, 46], [150, 30, 58]];
-    for (var i = 0; i !== c.length; i++) {
-      h += '<b class="lws-card" style="--y:' + y + ';--h:' + c[i][0] + 'px"><b></b><i style="--t:22px;--w:' + c[i][1] + '%"></i><i style="--t:42px;--w:' + c[i][2] + '%"></i><span></span></b>';
-      y = "calc(" + y + " + " + (c[i][0] + 14) + "px)";
-    }
-  }
-  var dock = S.tab === A.tab && safe(S.dock) ? S.dock : "";
-  /* 13 Dec 2026: the tab row as the glass capsule with Misty's tab selected (the saved copy has no icons outside #rdDock) */
-  if (dock) dock = dock.replace(/<div class="rd-tabs"[\s\S]*$/, "") + '<span class="lws-tabs lws-cap"><i class="on"></i><i></i><i></i><i></i></span>';
-  h += '<div class="lws-dock">' + (dock || '<b class="lws-pill"></b><span class="lws-tabs"><i></i><i></i></span>') + '</div>';
-  w.innerHTML = h;
+  if (A.tab !== "home" || !pu) return;   /* 13 Dec 2026: only the person's own world; never a Community skeleton */
+  /* 15 Dec 2026: the picture of her world and the grab handle Home has, nothing else: no copy of the bar (see #lwShellCss), the real bar
+     comes with the app in the same cut */
+  var w = D.createElement("div"); w.className = "lws lws-misty"; w.innerHTML = '<i class="lws-grab"></i>';
   L.appendChild(w);
   H.classList.add("lw-shell");
   try { window.__LOWI_SHELL_T = Math.round(performance.now()); } catch(e){}
 })();
-/* what the cover copies next time: the screen the app is on (Home or Community), the Talk bar's markup, and a still picture of the
-   world taken from the 3D canvas right after it drew (jpeg, at the screen's CSS size, about 40 KB). Only while the app's main screen
+/* what the cover copies next time: the screen the app is on (Home or Community), and a still picture of the world taken from the 3D
+   canvas right after it drew (jpeg, at the screen's CSS size, about 40 KB) with where she is in it. Only while the app's main screen
    is up with nothing over it: shortly after it appears, every 45 s while in front, and when you leave the app. */
 (function(){
   var D = document, H = D.documentElement, lastPoster = 0;
-  function visible(el){ if (!el) return false; var r = el.getBoundingClientRect(); if (r.width < 40 || r.height < 20) return false; var cs = getComputedStyle(el); return cs.display !== "none" && cs.visibility !== "hidden" && +cs.opacity > .5; }
   function tabNow(){ var m = D.getElementById("main"), a = D.querySelector("#main>.tab.active"); if (!m || m.classList.contains("hidden") || !a) return ""; return a.id === "tab-home" || a.id === "tab-foryou" ? a.id.slice(4) : ""; }
   function save(){
     try {
       if (!window.LowiBoot || !LowiBoot.done() || D.getElementById("lwLaunch")) return;
       var tab = tabNow(); if (!tab) return;
       if (/(^|\s)(gate-up|gate-boot|lsp-open|lowi-door)(\s|$)/.test(H.className)) return;
-      var dk = D.getElementById("rdDock"), dock = "";
-      if (dk && visible(dk)) {
-        var cl = dk.cloneNode(true); cl.removeAttribute("id"); cl.removeAttribute("style");
-        var ins = cl.querySelectorAll("input,textarea"); for (var i = 0; i !== ins.length; i++) { ins[i].removeAttribute("value"); ins[i].setAttribute("tabindex", "-1"); }
-        var all = cl.querySelectorAll("[id]"); for (var j = 0; j !== all.length; j++) all[j].removeAttribute("id");
-        dock = cl.innerHTML.replace(/\s+/g, " ");
-        if (dock.length > 20000 || /<(script|iframe|object|embed|foreignObject|style|link|img)|\son[a-z]+\s*=|javascript:|url\(/i.test(dock)) dock = "";
-      }
       var st = null; try { st = localStorage.getItem("lowi.redesign.start"); } catch(e){}
-      localStorage.setItem("lowi.launch.shell", JSON.stringify({ v: 1, t: Date.now(), tab: tab, st: st || "", w: innerWidth, h: innerHeight, dock: dock }));
+      /* 15 Dec 2026: no copy of the bar any more (the cover draws only the picture) */
+      localStorage.setItem("lowi.launch.shell", JSON.stringify({ v: 1, t: Date.now(), tab: tab, st: st || "", w: innerWidth, h: innerHeight }));
       if (tab === "home") shoot();
     } catch(e){}
   }
@@ -897,7 +854,12 @@ document.getElementById("lwLaunch").offsetWidth</script>
         var k = Math.min(1.5, window.devicePixelRatio || 1), o = D.createElement("canvas"); o.width = Math.round(W * k); o.height = Math.round(Hh * k);
         var g = o.getContext("2d"); g.fillStyle = "#0b1020"; g.fillRect(0, 0, o.width, o.height); g.drawImage(cv, r.left * k, r.top * k, r.width * k, r.height * k);
         var u = o.toDataURL("image/jpeg", .55);
-        if (u.length > 9000 && u.length < 400000) localStorage.setItem("lowi.launch.poster", JSON.stringify({ v: 1, t: Date.now(), w: W, h: Hh, u: u }));
+        if (u.length > 9000 && u.length < 400000) {
+          var J = window.LowiJellyHome, her = J && J.pose ? J.pose() : null, t = Date.now();
+          localStorage.setItem("lowi.launch.poster", JSON.stringify({ v: 1, t: t, w: W, h: Hh, u: u }));
+          /* 15 Dec 2026: where she is in this picture, so the next opening starts her there (jelly-home.js fromPoster) */
+          if (her) localStorage.setItem("lowi.launch.her", JSON.stringify({ v: 1, t: t, w: W, h: Hh, p: her.p, hd: her.hd, f: her.f })); else localStorage.removeItem("lowi.launch.her");
+        }
       } catch(e){}
     });
     setTimeout(function(){ try { off(); } catch(e){} }, 3000);

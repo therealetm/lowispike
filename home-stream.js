@@ -523,6 +523,7 @@
         if (!skyRT && !skyMake()) { skyWant = false; return; }
         skyAcc += d;
         const turned = Math.abs(wrapA(VW.yaw - SK.yaw)) + Math.abs(VW.pitch - SK.pitch) + Math.abs(VW.tanY - SK.tanY) * 2;
+        if (skyLive && skyK < 1 && unseen()) skyK = 1;   /* not seen yet: no fade (below) */
         if (skyLive && skyAcc < 0.045 && turned < 0.035) { U.uSk.value = skyK = Math.min(1, skyK + d * 1.2); return; }
         skyAcc = 0;
         const p = skyPose(); if (!p) return;
@@ -540,6 +541,11 @@
         }
         if (skyLive) U.uSk.value = skyK = Math.min(1, skyK + d * 1.2);
     }
+    /* 15 Dec 2026 (owner: a glitch for a split second when the app opens): until the world's canvas shows (body-world-3d.js attachHome
+       waits for this picture, the galaxy in its openings and her), nobody sees it, so nothing fades in: the picture and the galaxy are
+       simply there in its first frame. Before, the canvas came up while they still faded in (dark openings, the bloodstream's ring
+       showing through), right over the still picture of the same world with its galaxy. */
+    const unseen = () => { const st = D.querySelector ? D.querySelector('.bw3-stage') : null; return !!st && !st.classList.contains('bw3-live'); };
     let axx = null;
     const AXX = () => axx || (axx = new T3.Vector3(1, 0, 0));
 
@@ -551,7 +557,7 @@
         /* ready as the world opens: no fade-in. Later (a slow first download) it fades in over half a second. */
         /* 13 Dec 2026 (Emmanuel: "You go to the home screen, it should look like an aquarium, like nothing changed"): back on Home from
            another tab (it was hidden, its pictures long loaded) it is there at once too, never faded in again */
-        if (ready && ((snapBy && performance.now() < snapBy) || (looked && k < 0.002 && want > 0.5))) k = want; else k += (want - k) * Math.min(1, d * 5);
+        if (ready && ((snapBy && performance.now() < snapBy) || (k !== want && unseen()) || (looked && k < 0.002 && want > 0.5))) k = want; else k += (want - k) * Math.min(1, d * 5);
         if (ready) snapBy = 0;
         if (Math.abs(want - k) < 0.002) k = want;
         mesh.visible = k > 0.002;

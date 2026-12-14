@@ -277,13 +277,30 @@
       row('members', 'members', t('rMembers'), t(open ? 'rMembersO' : 'rMembersL')) + row('aiuse', 'aiuse', t('rAiUse'), t('rAiUseS')) + '</div>';
     return o;
   }
+  /* 14 Dec 2026: the three tab names fit their capsule in every language. Like an iPhone segmented control the text gets a little
+     smaller (half a pixel at a time, down to 11 px) instead of being cut: in Spanish at 375 px it read "Archivo de s… / Cám… / Descar…".
+     All three keep one size. Returns false while the bar is not laid out yet (hidden), so the next paint or a resize tries again. */
+  function fitTabs(top) {
+    var bs = top ? top.querySelectorAll('.st-tab') : [], i, fs, over;
+    for (i = 0; i < bs.length; i++) bs[i].style.fontSize = '';
+    if (!bs.length || !bs[0].clientWidth) return false;
+    fs = parseFloat(W.getComputedStyle(bs[0]).fontSize) || 14;
+    for (;;) {
+      over = false;
+      for (i = 0; i < bs.length; i++) if (bs[i].scrollWidth > bs[i].clientWidth + 0.5) { over = true; break; }
+      if (!over || fs <= 11) return true;
+      fs -= 0.5; for (i = 0; i < bs.length; i++) bs[i].style.fontSize = fs + 'px';
+    }
+  }
+  if (W.addEventListener) W.addEventListener('resize', function () { var tp = HUBEL && HUBEL.querySelector('.st-top'); if (tp && tp.isConnected && fitTabs(tp)) tp.__fw = W.innerWidth; });
   function hubPaint() {
     if (DOCK) DOCK.style.display = 'none';
     D.documentElement.classList.add('st-menu');
     if (!HUBEL) { HUBEL = D.createElement('div'); HUBEL.className = 'st-hubw'; HUBEL.innerHTML = '<div class="st-top" role="tablist" aria-label="' + esc(t('tBar')) + '"></div><div class="st-pane" role="tabpanel"></div>'; }
     if (HUBEL.parentNode !== MAIN || MAIN.childNodes.length !== 1) { MAIN.innerHTML = ''; MAIN.appendChild(HUBEL); }
     var top = HUBEL.querySelector('.st-top'), pane = HUBEL.querySelector('.st-pane'), rh = railHTML();
-    if (top.__k !== rh) { top.__k = rh; top.innerHTML = rh; }
+    if (top.__k !== rh) { top.__k = rh; top.innerHTML = rh; top.__fw = 0; }
+    if (top.__fw !== W.innerWidth && fitTabs(top)) top.__fw = W.innerWidth;
     HUBEL.setAttribute('data-tab', HT);
     pane.setAttribute('aria-label', HT === 'you' ? t('tYou') : HT === 'dl' ? t('tDl') : t('tSwipe'));
     var el = HT === 'swipe' ? swipeHost() : HT === 'dl' ? dlHost() : null;

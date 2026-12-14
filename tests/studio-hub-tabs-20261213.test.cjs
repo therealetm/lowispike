@@ -94,6 +94,7 @@ test('the bottom is never under the floating navigation, and only one blur layer
 test('the changed files load fresh (?v= bumped)', () => {
   assert.match(SH, /<link rel="stylesheet" href="hub\.css\?v=4">/);
   assert.match(SH, /<link rel="stylesheet" href="st\.css\?v=2">/);
-  assert.match(SH, /<script src="home\.js\?v=5"><\/script>/);
+  /* 14 Dec 2026: home.js changed again (the tab names fit in every language), so any version from 5 up */
+  assert.match(SH, /<script src="home\.js\?v=([5-9]|\d{2,})"><\/script>/);
   assert.match(SH, /<script src="video-words\.js\?v=4"><\/script>/);
 });

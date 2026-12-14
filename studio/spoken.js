@@ -649,26 +649,27 @@
     (R.segs.length === 1 ? Promise.resolve(R.segs[0].blob) : joinParts(R.segs.map(function (g) { return g.blob; }))).then(function (b) { R.blob = b; review(); }, function () {
       S.toast(t('joinFail')); R.blob = R.segs[0].blob; review(); });
   }
+  /* 14 Dec 2026 (LS-CAM-LONG): the parts are read one after the other, a piece at a time, and the joined file is written in pieces */
   function joinParts(blobs) {
-    return loadMux().then(function () { return Promise.all(blobs.map(demux)); }).then(function (ds) {
-      var d0 = ds[0], vt = d0.vt, at = d0.at, M = W.Mp4Muxer, tgt = new M.ArrayBufferTarget();
+    var ds = [];
+    return loadMux().then(function () { return blobs.reduce(function (p, b) { return p.then(function () { return demux(b).then(function (d) { ds.push(d); }); }); }, Promise.resolve()); }).then(function () {
+      var d0 = ds[0], vt = d0.vt, at = d0.at, M = W.Mp4Muxer, out = sink('video/mp4');
       var vc = /^avc/.test(vt.codec) ? 'avc' : /^(hvc|hev)/.test(vt.codec) ? 'hevc' : /^vp09/.test(vt.codec) ? 'vp9' : /^av01/.test(vt.codec) ? 'av1' : '';
       var ac = at ? (/^mp4a/.test(at.codec) ? 'aac' : /^opus/i.test(at.codec) ? 'opus' : '') : '';
       if (!vc) throw new Error('vcodec');
-      var mo = {target: tgt, video: {codec: vc, width: vt.video.width, height: vt.video.height, rotation: rotOf(vt)}, fastStart: 'in-memory', firstTimestampBehavior: 'offset'};
+      var mo = {target: out.target, video: {codec: vc, width: vt.video.width, height: vt.video.height, rotation: rotOf(vt)}, fastStart: false, firstTimestampBehavior: 'offset'};
       if (ac) mo.audio = {codec: ac, numberOfChannels: at.audio.channel_count, sampleRate: at.audio.sample_rate};
       var mux = new M.Muxer(mo), off = 0, firstV = true, firstA = true;
-      ds.forEach(function (d) {
+      return ds.reduce(function (p, d) { return p.then(function () {
         var v = d.vt, ts = v.timescale, end = 0, v0 = d.vs.length ? d.vs[0].dts : 0;
-        d.vs.forEach(function (sm) { var dt = (sm.dts - v0) / ts, ct = (sm.cts - v0) / ts;
+        return eachS(d.blob, d.vs, function (sm) { var dt = (sm.dts - v0) / ts, ct = (sm.cts - v0) / ts;
           mux.addVideoChunkRaw(new Uint8Array(sm.data), sm.is_sync ? 'key' : 'delta', Math.round((off + dt) * 1e6), Math.round(sm.duration / ts * 1e6), firstV ? {decoderConfig: {codec: v.codec, codedWidth: v.video.width, codedHeight: v.video.height, description: vDesc(d.f, v), colorSpace: {primaries: 'bt709', transfer: 'bt709', matrix: 'bt709', fullRange: false}}} : undefined, Math.round((ct - dt) * 1e6));
-          firstV = false; end = Math.max(end, ct + sm.duration / ts); });
-        if (ac && d.at) { var a = d.at, ats = a.timescale, a0 = d.as.length ? d.as[0].cts : 0;
-          d.as.forEach(function (sm) { var t0 = (sm.cts - a0) / ats; mux.addAudioChunkRaw(new Uint8Array(sm.data), 'key', Math.round((off + t0) * 1e6), Math.round(sm.duration / ats * 1e6), firstA ? {decoderConfig: {codec: ac === 'aac' ? 'mp4a.40.2' : 'opus', sampleRate: a.audio.sample_rate, numberOfChannels: a.audio.channel_count, description: aDesc(d.f, a)}} : undefined); firstA = false;
-            end = Math.max(end, t0 + sm.duration / ats); }); }
-        off += end;
-      });
-      mux.finalize(); return new Blob([tgt.buffer], {type: 'video/mp4'});
+          firstV = false; end = Math.max(end, ct + sm.duration / ts); }).then(function () {
+          if (!(ac && d.at)) return; var a = d.at, ats = a.timescale, a0 = d.as.length ? d.as[0].cts : 0;
+          return eachS(d.blob, d.as, function (sm) { var t0 = (sm.cts - a0) / ats; mux.addAudioChunkRaw(new Uint8Array(sm.data), 'key', Math.round((off + t0) * 1e6), Math.round(sm.duration / ats * 1e6), firstA ? {decoderConfig: {codec: ac === 'aac' ? 'mp4a.40.2' : 'opus', sampleRate: a.audio.sample_rate, numberOfChannels: a.audio.channel_count, description: aDesc(d.f, a)}} : undefined); firstA = false;
+            end = Math.max(end, t0 + sm.duration / ats); });
+        }).then(function () { off += end; });
+      }); }, Promise.resolve()).then(function () { mux.finalize(); return out.blob(); });
     });
   }
   function closeRec() {
@@ -728,21 +729,24 @@
       if (!W.AudioEncoder || !W.AudioData) throw new Error('noaenc');
       return W.AudioEncoder.isConfigSupported(acfg).then(function (s) { if (!s || !s.supported) throw new Error('noaenc'); });
     }).then(function () { return new Promise(function (res, rej) {
-      var M = W.Mp4Muxer, tgt = new M.ArrayBufferTarget(), mo = {target: tgt, video: {codec: 'avc', width: OW, height: OH, frameRate: FPS}, fastStart: 'in-memory', firstTimestampBehavior: 'offset'};
+      /* 14 Dec 2026 (LS-CAM-LONG): written in pieces (sink), not in memory */
+      var M = W.Mp4Muxer, out = sink('video/mp4'), mo = {target: out.target, video: {codec: 'avc', width: OW, height: OH, frameRate: FPS}, fastStart: false, firstTimestampBehavior: 'offset'};
       if (acfg) mo.audio = {codec: OP ? 'opus' : 'aac', numberOfChannels: acfg.numberOfChannels, sampleRate: acfg.sampleRate};
       var mux = new M.Muxer(mo), dead = false, v = D.createElement('video'), cb = 0, wd = 0;
-      var fail = function (e) { if (dead) return; dead = true; clearInterval(wd); try { v.pause(); v.removeAttribute('src'); v.load(); } catch (x) { } try { venc.close(); } catch (x) { } rej(e); };
+      var halt = false, fail = function (e) { if (dead) return; dead = halt = true; clearInterval(wd); try { v.pause(); v.removeAttribute('src'); v.load(); } catch (x) { } try { venc.close(); } catch (x) { } rej(e); };
       var venc = new W.VideoEncoder({output: function (c, m) { mux.addVideoChunk(c, m); }, error: fail}); venc.configure(vcfg);
       var aP = Promise.resolve();
       if (acfg) {
         var aenc = new W.AudioEncoder({output: function (c, m) {
           if (!OP && m && (!m.decoderConfig || !m.decoderConfig.description)) m = {decoderConfig: {codec: 'mp4a.40.2', sampleRate: acfg.sampleRate, numberOfChannels: acfg.numberOfChannels, description: asc(acfg.sampleRate, acfg.numberOfChannels)}};
           mux.addAudioChunk(c, m); }, error: fail}); aenc.configure(acfg);
-        var N = 4096, chn = aud.numberOfChannels, sr = aud.sampleRate;
-        for (var o = 0; o < aud.length; o += N) { var n = Math.min(N, aud.length - o), data = new Float32Array(n * chn);
-          for (var c = 0; c < chn; c++) data.set(aud.getChannelData(c).subarray(o, o + n), c * n);
-          var ad = new W.AudioData({format: 'f32-planar', sampleRate: sr, numberOfFrames: n, numberOfChannels: chn, timestamp: Math.round(o * 1e6 / sr), data: data}); aenc.encode(ad); ad.close(); }
-        aP = aenc.flush().then(function () { aenc.close(); });
+        /* 14 Dec 2026 (LS-CAM-LONG): fed in steps, at most 32 blocks waiting in the encoder (all at once held a second copy of the sound) */
+        var N = 4096, chn = aud.numberOfChannels, sr = aud.sampleRate, o = 0;
+        aP = new Promise(function (ok, no) { var pump = function () { if (halt) return ok();
+          try { while (o < aud.length) { if (aenc.encodeQueueSize > 32) return setTimeout(pump, 5); var n = Math.min(N, aud.length - o), data = new Float32Array(n * chn);
+            for (var c = 0; c < chn; c++) data.set(aud.getChannelData(c).subarray(o, o + n), c * n);
+            var ad = new W.AudioData({format: 'f32-planar', sampleRate: sr, numberOfFrames: n, numberOfChannels: chn, timestamp: Math.round(o * 1e6 / sr), data: data}); aenc.encode(ad); ad.close(); o += N; } } catch (e) { return no(e); }
+          aenc.flush().then(function () { aenc.close(); }).then(ok, no); }; pump(); }); aP.catch(function () { });
       }
       v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto';
       var cv = D.createElement('canvas'); cv.width = OW; cv.height = OH; var x = cv.getContext('2d');
@@ -752,7 +756,7 @@
         if (onP) onP(Math.min(99, Math.round(k / TOT * 100)));
       };
       var done = function () { if (dead) return; dead = true; clearInterval(wd); try { v.pause(); if (cb && v.cancelVideoFrameCallback) v.cancelVideoFrameCallback(cb); } catch (e) { }
-        venc.flush().then(function () { venc.close(); return aP; }).then(function () { mux.finalize(); res(new Blob([tgt.buffer], {type: 'video/mp4'})); }, function (e) { rej(e); }); };
+        venc.flush().then(function () { venc.close(); return aP; }).then(function () { mux.finalize(); res(out.blob()); }, function (e) { rej(e); }); };
       var tick = function (_n, md) {
         if (dead) return; if (R.dead && R.dead()) return fail(new Error('cancel'));
         /* never while the camera records: the phone's power goes to the recording; it goes on right after */
@@ -817,17 +821,76 @@
   function loadBox() { if (W.MP4Box) return Promise.resolve(); return boxP || (boxP = new Promise(function (res, rej) { var sc = D.createElement('script'); sc.src = '../vendor/mp4box-0.5.3.min.js'; sc.onload = res; sc.onerror = function () { boxP = null; rej(new Error('box')); }; D.head.appendChild(sc); })); }
   function decOK() { return !!(W.VideoDecoder && W.VideoEncoder && W.VideoFrame && W.EncodedVideoChunk); }
   function isBox(b) { return b.slice(0, 12).arrayBuffer().then(function (ab) { var s = String.fromCharCode.apply(null, new Uint8Array(ab).subarray(4, 8)); return s === 'ftyp' || s === 'moov' || s === 'wide' || s === 'mdat' || s === 'free'; }).catch(function () { return false; }); }
-  /* the file's tracks and every sample (pictures and sound), read in one go */
+  /* the file's tracks and where every sample (pictures and sound) is: its place in the file, size and time, never its bytes.
+     14 Dec 2026 (LS-CAM-LONG: a take of ten minutes or more is several hundred MB; read in one go, an iPhone ran out of memory and the
+     page reloaded with the take lost): the file is read in pieces of 4 MB (blob.slice); mp4box keeps no sample bytes (discardMdatData:
+     it lets go of each piece once parsed) and extracts none; a file whose index is at its end (an iPhone video) is not read through,
+     mp4box jumps there. The bytes are read later, a few MB at a time, while the video is made (rdr / eachS). */
+  var PIECE = 4 << 20, WIN = 4 << 20, GAP = 64 << 10;
   function demux(blob) {
-    return Promise.all([loadBox(), blob.arrayBuffer()]).then(function (x) { return new Promise(function (res, rej) {
-      var ab = x[1], f = W.MP4Box.createFile(), out = {vs: [], as: [], vt: null, at: null, f: f}, ready = false;
-      f.onError = function (e) { rej(new Error('demux')); };
-      f.onReady = function (info) { ready = true; out.info = info; out.vt = info.videoTracks[0] || null; out.at = info.audioTracks[0] || null;
-        if (out.vt) f.setExtractionOptions(out.vt.id, 'v', {nbSamples: 1e9}); if (out.at) f.setExtractionOptions(out.at.id, 'a', {nbSamples: 1e9}); f.start(); };
-      f.onSamples = function (id, user, samples) { Array.prototype.push.apply(user === 'v' ? out.vs : out.as, samples); };
-      try { ab.fileStart = 0; f.appendBuffer(ab); f.flush(); } catch (e) { return rej(new Error('demux')); }
-      setTimeout(function () { if (!ready || !out.vt) return rej(new Error('demux')); res(out); }, 0);
+    return loadBox().then(function () { return new Promise(function (res, rej) {
+      var f = W.MP4Box.createFile(), out = {vs: [], as: [], vt: null, at: null, f: f, blob: blob}, ready = false, gone = false, size = blob.size, at = 0;
+      var no = function () { if (gone) return; gone = true; rej(new Error('demux')); };
+      f.discardMdatData = true;
+      f.onError = no;
+      f.onReady = function (info) { ready = true; out.info = info; out.vt = info.videoTracks[0] || null; out.at = info.audioTracks[0] || null; };
+      /* only samples whose bytes are in the file (a recording cut short ends inside its last piece) */
+      var list = function (tr) { var tk = tr && f.getTrackById(tr.id); return tk ? tk.samples.filter(function (sm) { return sm.offset + sm.size <= size; }) : []; };
+      var fin = function () { if (gone) return; try { f.flush(); } catch (e) { } if (!ready || !out.vt) return no(); gone = true; out.vs = list(out.vt); out.as = list(out.at); res(out); };
+      var next = function () {
+        if (gone) return; if (at >= size) return fin();
+        var end = Math.min(size, at + PIECE), p0 = at;
+        blob.slice(p0, end).arrayBuffer().then(function (ab) {
+          if (gone) return; var nx;
+          try { ab.fileStart = p0; nx = f.appendBuffer(ab); } catch (e) { return no(); }
+          /* a file with its whole index up front and no fragments: every sample is known now */
+          if (f.moov && !f.moov.mvex && ready) return fin();
+          at = typeof nx === 'number' && nx > end ? nx : end; next();
+        }, no);
+      };
+      next();
     }); });
+  }
+  /* the bytes of the samples, read from the file one piece (at most WIN, a few MB) at a time: the piece that starts at a sample holds
+     as many of the next ones as fit and lie close together (GAP: the picture's samples skip the sound's between them, the sound's
+     stop at the pictures); only the newest piece is kept */
+  function rdr(blob) {
+    var ab = null, a = 0, b = 0;
+    return {
+      has: function (sm) { return !!ab && sm.offset >= a && sm.offset + sm.size <= b; },
+      view: function (sm) { return new Uint8Array(ab, sm.offset - a, sm.size); },
+      load: function (l, j) {
+        var lo = l[j].offset, hi = lo + l[j].size;
+        for (var k = j + 1; k < l.length; k++) { var o = l[k]; if (o.offset < lo || o.offset + o.size > lo + WIN || o.offset - hi > GAP) break; hi = Math.max(hi, o.offset + o.size); }
+        ab = null; return blob.slice(lo, hi).arrayBuffer().then(function (x) { if (x.byteLength < hi - lo) throw new Error('short'); ab = x; a = lo; b = hi; });
+      }
+    };
+  }
+  /* fn(sm, i) for every sample of l in order, sm.data holding its bytes only while fn runs */
+  function eachS(blob, l, fn) {
+    var rd = rdr(blob), i = 0;
+    return new Promise(function (ok, no) {
+      var go = function () {
+        try { while (i < l.length) { var sm = l[i]; if (!rd.has(sm)) return rd.load(l, i).then(go, no); sm.data = rd.view(sm); try { fn(sm, i); } finally { sm.data = null; } i++; } } catch (e) { return no(e); }
+        ok();
+      };
+      go();
+    });
+  }
+  /* 14 Dec 2026 (LS-CAM-LONG): the finished video is written in pieces (mp4-muxer StreamTarget, fastStart false: the index at the
+     end, as a phone's own camera writes it). Every 4 MB go into a Blob, so the page never holds the whole video; the muxer's one write
+     back (the size of the picture data, near the start, at the very end) is put into the pieces by Blob slices. */
+  function sink(type) {
+    var parts = [], pend = [], pn = 0, len = 0;
+    var seal = function () { if (pend.length) { parts.push(new Blob(pend)); pend = []; pn = 0; } };
+    var put = function (data, pos) {
+      var n = data.byteLength, end = pos + n;
+      if (pos === len) { pend.push(data); pn += n; len = end; if (pn >= WIN) seal(); return; }
+      seal(); var all = new Blob(parts);
+      parts = pos > len ? [all, new Blob([new Uint8Array(pos - len)]), new Blob([data])] : [all.slice(0, pos), new Blob([data])].concat(end < len ? [all.slice(end)] : []);
+      len = Math.max(len, end);
+    };
+    return {target: new W.Mp4Muxer.StreamTarget({onData: put}), blob: function () { seal(); var b = new Blob(parts, {type: type}); parts = []; return b; }};
   }
   function boxBytes(box) { var s = new W.DataStream(undefined, 0, W.DataStream.BIG_ENDIAN); box.write(s); return new Uint8Array(s.buffer, 8); }
   /* 13 Dec 2026: only H.264 / HEVC need their box as the decoder's description; a VP9 one (what Chrome records into an mp4) is refused with it */
@@ -912,7 +975,8 @@
           if (at && !acodec) throw new Error('acodec');   /* a sound we cannot copy: the other way keeps it */
           return new Promise(function (res, rej) {
             /* 13 Dec 2026: one offset for both tracks (each its own moved the voice off the lips when the picture started a little later) */
-            var M = W.Mp4Muxer, tgt = new M.ArrayBufferTarget(), mo = {target: tgt, video: {codec: 'avc', width: OWx, height: OHx}, fastStart: 'in-memory', firstTimestampBehavior: 'cross-track-offset'};
+            /* 14 Dec 2026 (LS-CAM-LONG): written in pieces (sink), not in memory */
+            var M = W.Mp4Muxer, out = sink('video/mp4'), mo = {target: out.target, video: {codec: 'avc', width: OWx, height: OHx}, fastStart: false, firstTimestampBehavior: 'cross-track-offset'};
             if (acodec) mo.audio = {codec: acodec, numberOfChannels: at.audio.channel_count, sampleRate: at.audio.sample_rate};
             var vs0 = D0.vs, mux = new M.Muxer(mo), dead = false, rot = rotOf(vt), cv = D.createElement('canvas'); cv.width = OWx; cv.height = OHx; var cx = cv.getContext('2d');
             var fail = function (e) { if (dead) return; dead = true; try { dec.close(); } catch (q) { } try { enc.close(); } catch (q) { } rej(e); };
@@ -922,11 +986,14 @@
             var dur = sDur || (vt.duration / tsV) || (D0.info.duration / D0.info.timescale) || 0;
             var R2 = rs.map(function (r) { return {s: r.s, e: Math.min(r.e, dur || r.e)}; }).filter(function (r) { return r.e - r.s > 0.04; });
             var total = R2.reduce(function (a, r) { return a + r.e - r.s; }, 0), off = 0, cur = null, done = 0, lastOut = -1, kf = 0;
-            /* the sound: every sample inside the kept stretches, copied as it is */
+            /* the sound: every sample inside the kept stretches, copied as it is, all of it before the first picture (as before 14 Dec
+               2026: the same file layout and times); its bytes are read from the take a piece at a time (eachS) */
+            var aq = [], aT = [], aP = Promise.resolve();
             if (acodec) { var ats = at.timescale, first = true, ad = aDesc(f, at), aOff = 0;
-              R2.forEach(function (r) { D0.as.forEach(function (sm) { var t0 = sm.cts / ats; if (t0 < r.s - 1e-3 || t0 >= r.e) return;
+              R2.forEach(function (r) { D0.as.forEach(function (sm) { var t0 = sm.cts / ats; if (t0 < r.s - 1e-3 || t0 >= r.e) return; aq.push(sm); aT.push(aOff + t0 - r.s); }); aOff += r.e - r.s; });
+              aP = eachS(R.blob, aq, function (sm, i) { if (dead || (R.dead && R.dead())) throw new Error('cancel');
                 var meta = first ? {decoderConfig: {codec: acodec === 'aac' ? 'mp4a.40.2' : 'opus', sampleRate: at.audio.sample_rate, numberOfChannels: at.audio.channel_count, description: ad || (acodec === 'aac' ? asc(at.audio.sample_rate, at.audio.channel_count) : undefined)}} : undefined;
-                mux.addAudioChunkRaw(new Uint8Array(sm.data), 'key', Math.round((aOff + t0 - r.s) * 1e6), Math.round(sm.duration / ats * 1e6), meta); first = false; }); aOff += r.e - r.s; }); }
+                mux.addAudioChunkRaw(new Uint8Array(sm.data), 'key', Math.round(aT[i] * 1e6), Math.round(sm.duration / ats * 1e6), meta); first = false; }); }
             var dec = new W.VideoDecoder({output: function (fr) {
               try { var t = fr.timestamp / 1e6;
                 if (cur && t >= cur.s - 1e-3 && t < cur.e) { var ot = Math.round((off + t - cur.s) * 1e6); if (ot <= lastOut) ot = lastOut + 1; lastOut = ot;
@@ -935,21 +1002,23 @@
                   done += 1; if (onP) onP(Math.min(99, Math.round((off + t - cur.s) / Math.max(0.1, total) * 100))); }
               } finally { fr.close(); } }, error: fail});
             dec.configure(dcfg);
-            var vs = D0.vs, wait = function () { return new Promise(function (ok) { var w = function () { if (dead) return ok(); if (recording() || dec.decodeQueueSize > 8 || enc.encodeQueueSize > 8) return setTimeout(w, recording() ? 400 : 8); ok(); }; w(); }); };
+            /* at most 8 pictures wait in the decoder and 8 in the encoder; the pictures' bytes come from the take a piece at a time (vr) */
+            var vs = D0.vs, vr = rdr(R.blob), wait = function () { return new Promise(function (ok) { var w = function () { if (dead) return ok(); if (recording() || dec.decodeQueueSize > 8 || enc.encodeQueueSize > 8) return setTimeout(w, recording() ? 400 : 8); ok(); }; w(); }); };
             /* each kept stretch: from the key picture before it to its end, in the order the cut asks for */
             var run = function (ri) {
               if (dead) return; if (R.dead && R.dead()) return fail(new Error('cancel'));
-              if (ri >= R2.length) return enc.flush().then(function () { enc.close(); dec.close(); mux.finalize(); dead = true; res(new Blob([tgt.buffer], {type: 'video/mp4'})); }, fail);
+              if (ri >= R2.length) return enc.flush().then(function () { enc.close(); dec.close(); mux.finalize(); dead = true; res(out.blob()); }, fail);
               cur = R2[ri]; var k0 = 0; for (var i = 0; i < vs.length; i++) { if (vs[i].cts / tsV > cur.s + 1e-3) break; if (vs[i].is_sync) k0 = i; }
               var j = k0, step = function () {
                 if (dead) return; if (R.dead && R.dead()) return fail(new Error('cancel'));
                 if (j >= vs.length || vs[j].dts / tsV > cur.e + 0.5) return dec.flush().then(function () { off += cur.e - cur.s; run(ri + 1); }, fail);
-                var sm = vs[j++]; dec.decode(new W.EncodedVideoChunk({type: sm.is_sync ? 'key' : 'delta', timestamp: Math.round(sm.cts / tsV * 1e6), duration: Math.round(sm.duration / tsV * 1e6), data: sm.data}));
+                var sm = vs[j]; if (!vr.has(sm)) return vr.load(vs, j).then(step, fail);
+                j++; dec.decode(new W.EncodedVideoChunk({type: sm.is_sync ? 'key' : 'delta', timestamp: Math.round(sm.cts / tsV * 1e6), duration: Math.round(sm.duration / tsV * 1e6), data: vr.view(sm)}));
                 wait().then(step);
               };
               step();
             };
-            run(0);
+            aP.then(function () { run(0); }, fail);
           });
         });
     });
@@ -969,7 +1038,12 @@
       return bakeDec(R, rs.map(function (r) { return {s: Math.max(0, r.s), e: r.e}; }), txt, onP).catch(function (e) { if (e && e.message === 'cancel') throw e; W.__spWhy = String(e && e.message || e); return old(); });
     });
   }
+  /* 14 Dec 2026 (LS-CAM-LONG): this way reads the whole take into memory to hear its sound (audioOf: the file, then all of its sound
+     as numbers, twice). A take bigger than the camera's own longest (3 minutes, about 320 MB) never goes this way: 'big' sends it to
+     the caller's own way (cam.js plays it into a recorder after a tap) or, in Talking, to Save the original. */
+  var BIG = 3.6e8;
   function bakeOld(R, rs, onP, bg, txt) {
+    if (R.blob && R.blob.size > BIG) return Promise.reject(new Error('big'));
     return audioOf(R).then(function (buf) {
       var hasA = !!buf && peakOf(buf) > 1e-3, dur = buf ? buf.duration : R.ms / 1000;
       rs = rs.map(function (r) { return {s: Math.max(0, r.s), e: Math.min(r.e, dur)}; }).filter(function (r) { return r.e - r.s > 0.05; });

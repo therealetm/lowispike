@@ -120,5 +120,6 @@ test('New text: six per run, the first at once, the rest wait on the phone; the 
 test('the camera files are asked for again after the change', () => {
   assert.match(HTML, /cam\.js\?v=8/);
   assert.match(HTML, /cam\.css\?v=6/);
-  assert.match(HTML, /spoken\.js\?v=29/);
+  /* changed 14 Dec 2026, later (LS-CAM-LONG: spoken.js reads the take and writes the videos in pieces): v30 */
+  assert.match(HTML, /spoken\.js\?v=30/);
 });

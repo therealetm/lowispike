@@ -118,7 +118,7 @@
         const n = { plus: L('More', 'Mehr', 'Más'), cam: L('Camera', 'Kamera', 'Cámara'), mic: L('Microphone', 'Mikrofon', 'Micrófono'), voice: L('Voice', 'Stimme', 'Voz'), x: L('Cancel', 'Abbrechen', 'Cancelar'), rx: L('Cancel', 'Abbrechen', 'Cancelar'), send: L('Send', 'Senden', 'Enviar'), rsend: L('Send', 'Senden', 'Enviar') };
         for (const k in n) for (const b of dock.querySelectorAll('[data-rd="' + k + '"]')) b.setAttribute('aria-label', n[k]);
         dock.querySelector('[data-rd="home"]').textContent = wnm('Misty');
-        dock.querySelector('[data-rd="foryou"]').textContent = 'Community';
+        dock.querySelector('[data-rd="foryou"]').textContent = L('Community', 'Community', 'Comunidad');   /* 14 Dec 2026: in Spanish the screen said Comunidad but VoiceOver said Community (the label was copied before the dictionary swapped the text) */
         dock.querySelector('[data-rd="studio"]').textContent = L('Studio', 'Studio', 'Estudio');
         dock.querySelector('[data-rd="widgets"]').textContent = 'Widgets';
         for (const b of dock.querySelectorAll('.rd-t')) b.setAttribute('aria-label', b.textContent);

@@ -185,7 +185,9 @@
       '<p class="cm-toast" id="cmHint" role="status" aria-live="polite" hidden></p>' +
       '<input type="file" id="cmFile" hidden>';
   }
-  function rb(k, icon, lbl, aria, o) { return '<button type="button" class="cm-rb cm-rb-' + k + '" data-cm="' + k + '" aria-label="' + esc(t(aria, o)) + '"><span class="cm-rbi">' + ic(icon) + '</span><small>' + esc(t(lbl, o)) + '</small></button>'; }
+  /* 14 Dec 2026 (axe check, label-content-name-mismatch): the spoken name starts with the word on the button ("Flip: Switch camera"),
+     so Voice Control's "Tap Flip" works and VoiceOver says the same word the eye sees */
+  function rb(k, icon, lbl, aria, o) { var v = t(lbl, o), a = t(aria, o), al = a.toLowerCase().indexOf(v.toLowerCase()) === 0 ? a : v + ': ' + a; return '<button type="button" class="cm-rb cm-rb-' + k + '" data-cm="' + k + '" aria-label="' + esc(al) + '"><span class="cm-rbi">' + ic(icon) + '</span><small>' + esc(v) + '</small></button>'; }
   function $(id) { return D.getElementById(id); }
 
   function mount() {

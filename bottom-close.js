@@ -41,11 +41,18 @@
         return 'close';
     }
     function isCandidate(el) {
-        if (!el || el === btn || el.closest(NEVER)) return false;
+        if (!el || el === btn) return false;
+        /* 14 Dec 2026 (found profiling the app's opening): the cheap label checks come first. This runs for every button in the page
+           on each DOM change (up to 4 times a frame), and the backdrop check measures the element (getBoundingClientRect, a forced
+           layout) and NEVER is a long selector; asked first for every button they cost about a second of the opening. Same answer:
+           a candidate must pass the label check, sit outside NEVER and not be a backdrop. */
+        if (!closeLike(el) || el.closest(NEVER)) return false;
         /* 29 Nov 2026 (Emmanuel: "if I click anywhere else on the screen that isn't the bubble, that should also close the bubbles"):
            a backdrop labelled "Close" (the bubble bloom's scrim) is the tap-anywhere-to-close surface, not a close button. Taking it
            over switched it off (.lw-bx-src = pointer-events none), so only a second tap on the same bubble closed a bloom. */
-        if (BACKDROP(el)) return false;
+        return !BACKDROP(el);
+    }
+    function closeLike(el) {
         if (el.matches(KNOWN)) {
             if (el.matches('#secX,[data-close],[data-bx]')) return true;
             const l = labelOf(el);

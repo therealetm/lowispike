@@ -3413,3 +3413,7 @@ Walked in Chromium with every backend faked at 390 x 844 and 320 x 568 (reduced 
 ## 14 Dec 2026: the Studio's tab names fit in every language
 
 Found in a smoke walk of the live build (not reported by a user): in Spanish the Studio's top bar read "Archivo de s… / Cám… / Descar…" at 390, 375 and 320 px. The three names now shrink together, half a pixel at a time down to 11 px, until they fit (`studio/home.js` `fitTabs`, like an iPhone segmented control), on every repaint of the bar, when the width changes and on resize. English and German were already whole and keep their size (14 px, 12 px under 360 px). The names themselves (the owner's feature names) are unchanged.
+
+## 14 Dec 2026: the round close button's scan asks the cheap question first
+
+Found profiling the app's opening (not reported by a user). `bottom-close.js` looks for the screen's own X or Back on every DOM change, up to 4 times a frame, by asking `isCandidate` of every button in the page (183 at Home). It measured each one first (the backdrop check, `getBoundingClientRect`, a forced layout) and looked it up against the long NEVER selector before the cheap label check. Now the label check (`closeLike`) comes first and only the few close-like buttons are looked up and measured. Same answer (the rules are unchanged word for word); in the first ~10 s of the opening at 390x844: 6252 -> 327 measurements, the same 5 candidates.

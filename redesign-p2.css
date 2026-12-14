@@ -156,3 +156,24 @@ html.rd-wardon #rdDock,html.rd-wardon #rdGrab,html.rd-wardon #rdPull{display:non
 
 /* ---------- Phase 5: For You leaves Community (it lives in the Library widget) ---------- */
 html.rd-p1.rd-p5 .rm-tabs .rm-tab[data-rm="fy"]{display:none!important}
+
+/* ===== 14 Dec 2026 LS-RD-GLASS (the owner's mockups 4-7: "frosted teal glass with a soft glowing teal edge"): the answer panel above
+   the Talk bar in the bar's own glass (redesign-p1.css --rd-glass, --rd-glass-line, --rd-glow) with the widget room's colours inside
+   (#1A3D4A buttons, rim rgba(111,226,210,.3), #6FE2D2 accent): the question bubble and the voice pill, the source card, the actions row
+   and its one speaker (pressed = lit teal), the "thinking" line. Look only: no size, layout, text or behaviour changes (edges are
+   box-shadows, never new borders); no animation is added and no glow moves. Every rule carries html:not([data-tb-keep]) so Dark
+   (true-black-core.js skipSelector) leaves the teal alone. A source card's picture is never covered. ===== */
+html:not([data-tb-keep]) #rdPanel{--au-focus:#6FE2D2}
+html:not([data-tb-keep]) #rdPanel{background:linear-gradient(160deg,rgba(28,96,104,.5),rgba(10,40,52,.62));border-color:var(--rd-glass-line,rgba(94,234,212,.38));box-shadow:var(--rd-glow,0 0 18px rgba(45,212,191,.28),inset 0 1px 0 rgba(255,255,255,.14)),0 10px 30px rgba(0,0,0,.3)}
+html:not([data-tb-keep]) #rdPanel .rd-pb{background:#1A3D4A;box-shadow:inset 0 0 0 1px rgba(111,226,210,.3)}
+html:not([data-tb-keep]) #rdPanel .rd-m.u:not(.v){background:rgba(94,234,212,.18);box-shadow:inset 0 0 0 1px rgba(111,226,210,.28)}
+html:not([data-tb-keep]) #rdPanel .rd-pill{background:rgba(94,234,212,.18);border-color:rgba(111,226,210,.4)}
+html:not([data-tb-keep]) #rdPanel .rd-pill .rd-wave{color:#9ff5e8}
+html:not([data-tb-keep]) #rdPanel .rd-more{background:#1A3D4A;border-color:rgba(111,226,210,.3)}
+html:not([data-tb-keep]) #rdPanel .rd-think{color:#9ff5e8}
+html:not([data-tb-keep]) #rdPanel .rd-src{background:linear-gradient(160deg,rgba(23,80,90,.6),rgba(11,42,54,.7));border-color:rgba(111,226,210,.3);box-shadow:0 0 12px rgba(45,212,191,.16)}
+html:not([data-tb-keep]) #rdPanel .rd-src-i{background:rgba(94,234,212,.16)}
+html:not([data-tb-keep]) #rdPanel .rd-ac.on{color:#9ff5e8;background:rgba(94,234,212,.2)}
+html:not([data-tb-keep]) #rdPanel .rd-ac[data-rc="say"]{background:#1A3D4A;box-shadow:inset 0 0 0 1px rgba(111,226,210,.3)}
+html:not([data-tb-keep]) #rdPanel .rd-ac[data-rc="say"].on{background:linear-gradient(180deg,#5eead4,#22b8a6);color:#04222a;box-shadow:0 0 14px rgba(94,234,212,.45)}
+/* ===== end LS-RD-GLASS ===== */

@@ -34,7 +34,10 @@ test('the game waits for their tap: Misty invites them to tap the stream, in thr
   assert.match(js, /showHint\(onHome\(\) && !D\.querySelector\('\.lsp'\)\)/, 'only at Home and never over the store page');
   assert.match(js, /function start\(\) \{ try \{ const R = W\.LowiStreamRide; if \(R && R\.canRide && R\.canRide\(\) && R\.tap\(\)\)/, 'a tap on the invite starts the ride too');
   assert.match(js, /if \(\+\+tries > 60 && !started\) store\(\);/, 'no game on this phone: the store page instead');
-  assert.match(js, /prefers-reduced-motion:reduce\)\{\.pf-hint/);
+  /* 15 Dec 2026 (Emmanuel: "it's the companion bubble talking. There's no point on having extra bubbles"): the invite is her own
+     speech bubble now (jelly-talk.js pin), so there is no .pf-hint bubble (and no motion of its own to switch off) */
+  assert.doesNotMatch(js, /pfHint|pf-hint/);
+  assert.match(js, /J\.pin\(TX\[lang\(\)\], start\)/);
 });
 test('the rooms are there to look at: the tabs work, a tap inside or scrolling for more opens Register', () => {
   assert.match(js, /if \(t\.closest\('#rdDock'\)\) \{ if \(!t\.closest\('\.rd-t'\)\) block\(e\); return; \}/, 'the four tabs switch; the bar asks');

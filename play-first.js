@@ -43,20 +43,12 @@
     }
     function rideOn() { return H.classList.contains('lr-on') || H.classList.contains('lr-wait'); }
     const onHome = () => H.classList.contains('rd-home') && !H.classList.contains('rd-studon') && !H.classList.contains('rd-wardon');
+    /* 15 Dec 2026 (Emmanuel: "the bubble that tells them to click on the stream behind them should be the bubble coming from the
+       companion ... There's no point on having extra bubbles"): no bubble of our own any more. She says it herself, in her own
+       speech bubble (jelly-talk.js pin), again and again until the ride starts; a tap on her bubble starts it. */
     function showHint(on) {
-        if (!on) { if (hint) hint.classList.remove('pf-in'); return; }
-        if (!hint) {
-            hint = D.createElement('button'); hint.type = 'button'; hint.id = 'pfHint'; hint.className = 'pf-hint';
-            hint.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); start(); });
-            const st = D.createElement('style'); st.id = 'pfHintCss';
-            st.textContent = '.pf-hint{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 78px);z-index:60;transform:translate(-50%,-6px);max-width:min(300px,calc(100vw - 48px));padding:11px 16px;border-radius:20px;border:1px solid rgba(94,234,212,.38);background:linear-gradient(160deg,rgba(28,96,104,.62),rgba(10,40,52,.7));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#f2fbff;font:600 15px/1.3 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;text-align:center;box-shadow:0 0 22px rgba(94,234,212,.22);opacity:0;pointer-events:none;transition:opacity .4s ease,transform .4s ease}'
-                + '.pf-hint::after{content:"";position:absolute;left:50%;bottom:-7px;width:12px;height:12px;margin-left:-6px;transform:rotate(45deg);background:rgba(14,52,64,.9);border-right:1px solid rgba(94,234,212,.38);border-bottom:1px solid rgba(94,234,212,.38)}'
-                + '.pf-hint.pf-in{opacity:1;pointer-events:auto;transform:translate(-50%,0);animation:pfBob 3.2s ease-in-out infinite}'
-                + '@keyframes pfBob{50%{transform:translate(-50%,4px)}}@media (prefers-reduced-motion:reduce){.pf-hint,.pf-hint.pf-in{animation:none;transition:none}}';
-            D.head.appendChild(st); D.body.appendChild(hint);
-        }
-        hint.textContent = TX[lang()];
-        hint.classList.add('pf-in');
+        const J = W.LowiJellyTalk; if (!J || !J.pin) return;
+        try { if (on) { J.pin(TX[lang()], start); hint = true; } else if (hint) { J.pin(''); hint = null; } } catch (e) { }
     }
     function start() { try { const R = W.LowiStreamRide; if (R && R.canRide && R.canRide() && R.tap()) { started = true; showHint(false); } } catch (e) { } }
     function tick() {
@@ -86,7 +78,7 @@
     D.addEventListener('click', e => {
         if (!active() || shown) return;
         const t = e.target && e.target.closest ? e.target : null; if (!t) return;
-        if (t.closest('#pfHint')) return;
+        if (t.closest('#jtBubble')) return;   /* her bubble with the invite */
         if (t.closest('#rdDock')) { if (!t.closest('.rd-t')) block(e); return; }
         if (t.closest('.lr-again') || t.closest('#tab-foryou') || t.closest('#rdWard3')) { block(e); return; }
     }, true);

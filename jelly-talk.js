@@ -214,7 +214,7 @@
     const tx = k => (TX[k] || {})[lang()] || TX[k].en;
     const HINT_KEY = 'lowi.jelly.taught', SAID_KEY = 'lowi.jelly.said';   /* taught: the old "Teach a word" count (kept, no longer shown); said: your first three lines to her (the "Tap to talk" line) */
     const myName = () => { try { const n = W.LowiBirthCompanion && W.LowiBirthCompanion.displayName && W.LowiBirthCompanion.displayName(); return clean(n || ''); } catch (e) { return ''; } };
-    const S = { el: null, form: null, until: 0, nextAt: 0, count: 0, last: '', recent: [], raf: 0, ready: false, run: 0, touchAt: 0, down: 0, you: null, youT: 0, heard: null, opened: 0, vv: null, scrim: null, think: false, lift: 0, liftRaf: 0 };
+    const S = { el: null, form: null, until: 0, nextAt: 0, pin: null, pinAt: 0, tap: null, count: 0, last: '', recent: [], raf: 0, ready: false, run: 0, touchAt: 0, down: 0, you: null, youT: 0, heard: null, opened: 0, vv: null, scrim: null, think: false, lift: 0, liftRaf: 0 };
     const still = () => { try { return W.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
     const J = () => W.LowiJellyHome;
     const voice = (l, form) => { try { W.LowiJellyVoice && LowiJellyVoice.play('talk', { n: l.syl, ask: l.ask, form }); } catch (e) { } };
@@ -307,7 +307,7 @@
         const host = D.body; if (!host) return null; css(); /* on the body: Home's own layout code re-wraps and hides what is put inside #tab-home */
         const b = D.createElement('button'); b.type = 'button'; b.id = 'jtBubble'; b.hidden = true;
         b.addEventListener('pointerdown', () => { if (S.until) S.until = Math.max(S.until, performance.now() + 4000); }); /* a finger on it: it stays for the tap */
-        b.addEventListener('click', e => { e.stopPropagation(); openForm(); });
+        b.addEventListener('click', e => { e.stopPropagation(); if (S.tap) { const f = S.tap; S.tap = null; hide(true); try { f(); } catch (x) { } return; } openForm(); });
         host.appendChild(b); S.el = b; return b;
     }
     /* her bubble goes. A finger that was already on its way to it must not land on the water behind it (a crumb, or the open sky and a
@@ -335,6 +335,7 @@
     function show(l, ms, plain, think) {
         const b = bubble(), j = J(); if (!b || !l || !l.text) return false;
         b.textContent = l.text; b.classList.toggle('jt-think', !!think); S.think = !!think; b.setAttribute('aria-label', tx('says') + ': ' + l.text + '. ' + tx('tap'));
+        S.tap = null;   /* only a pinned line (pin below) does something else when tapped */
         const hint = !plain && (+LS.get(SAID_KEY) || 0) < K.HINT;
         if (hint) { const s = D.createElement('small'); s.textContent = tx('tap'); b.appendChild(s); }
         b.hidden = false; b.classList.remove('jt-late'); S.until = performance.now() + (ms || K.SHOW_MS) + (hint ? 900 : 0); S.last = l.text;
@@ -452,6 +453,27 @@
         const d = ms || readMs(t); if (!show({ text: t, syl: syl(t), ask: /\?\s*$/.test(t) }, d, true)) return false;
         S.run = 0; S.nextAt = performance.now() + d + span(R.QUIET) * 1000; return true;
     }
+    /* 15 Dec 2026 (Emmanuel: "when a new person is entering the world, the bubble that tells them to click on the stream behind them
+       should be the bubble coming from the companion. You made it an extra bubble, but it's the companion bubble talking. There's no
+       point on having extra bubbles"): a pinned line. While one is pinned (play-first.js: "Tap the stream behind me to start the game")
+       she says only that, in her own bubble and voice, about six seconds at a time with a short breath between; a tap on her bubble
+       does what the line says (tap) instead of opening the field. pin('') ends it (the ride started, she left Home). */
+    const PIN_ON = 6500, PIN_GAP = 2200;
+    function pin(text, tap) {
+        const t = String(text == null ? '' : text).trim();
+        if (!t) { if (S.pin) { S.pin = null; if (S.tap) { S.tap = null; hide(true); } } return false; }
+        const same = S.pin && S.pin.text === t; S.pin = { text: t, tap: typeof tap === 'function' ? tap : null }; if (!same) S.pinAt = 0;
+        return true;
+    }
+    function pinTick(now) {
+        if (!S.pin || S.form || now < (S.pinAt || 0)) return false;
+        /* the invite matters more than her nap: at night she stays awake while it is pinned (she never talks asleep) */
+        try { const j = J(); if (j && j.awake && j.state && j.state().mode === 'sleep') j.awake(40); } catch (e) { }
+        if (!free(true)) return false;
+        const t = S.pin.text; if (!show({ text: t, syl: syl(t), ask: false }, PIN_ON, true)) return false;
+        S.tap = S.pin.tap; try { S.el.setAttribute('aria-label', tx('says') + ': ' + t); } catch (e) { }
+        S.pinAt = now + PIN_ON + PIN_GAP; S.run = 0; S.nextAt = S.pinAt + span(R.QUIET) * 1000; return true;
+    }
     /* it is still again from now: she starts after a few seconds, with a new run, lively */
     function quiet(now) { S.touchAt = now; S.run = 0; S.nextAt = now + span(R.QUIET) * 1000; }
     function tick() {
@@ -459,6 +481,7 @@
         if (S.youT && S.you && !S.you.hidden) { const j = J(), st = j && j.state && j.state(); if (!st || !st.on || st.holo || D.querySelector('.r2-ov, #sheetwrap.on')) hideYou(); } /* left Home or the menu came: your line goes */
         if (S.form) { const j = J(), st = j && j.state && j.state(); if (!st || !st.on || H.classList.contains('lr-on')) closeForm(); return; } /* left Home: the field goes */
         if (S.until) { if (now > S.until) hide(); else return; } /* her beat does not wait for a slow frame to take the bubble away */
+        if (S.pin) { pinTick(now); return; }   /* a pinned line: nothing else, no chatter */
         if (S.down > 0 || !free(false)) { S.ready = false; return; }
         if (!S.ready) { S.ready = true; if (S.nextAt < now + R.QUIET[0] * 1000) quiet(now); return; } /* she is free again (the menu went, she ate, the ride is over) */
         if (now < S.nextAt) return;
@@ -487,5 +510,5 @@
     W.addEventListener('lowi:aq-holo', e => { if (e.detail && e.detail.on) { hide(true); closeForm(); hideYou(); } });
     /* a computer: T opens the field while she is free at Home (the bubble is the way in on a phone) */
     D.addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey || !(e.key === 't' || e.key === 'T') || S.form) return; const t = e.target; if (t && (/INPUT|TEXTAREA|SELECT/.test(t.tagName) || t.isContentEditable)) return; if (!free(true)) return; e.preventDefault(); openForm(); });
-    W.LowiJellyTalk = Object.assign({ say: () => !!speak(), tell, teach, sayTo, muse: () => !!speak(0, true, true), words: () => parse(LS.get(KEY)), open: openForm, state: () => ({ showing: !!S.until, form: !!S.form, count: S.count, last: S.last, run: S.run, next: Math.max(0, Math.round(S.nextAt - performance.now())), alone: Math.round((performance.now() - S.touchAt) / 1000), you: !!(S.you && !S.you.hidden && S.you.classList.contains('on')), heard: S.heard, think: !!(S.until && S.think), lift: Math.round(S.lift) }) }, core);
+    W.LowiJellyTalk = Object.assign({ say: () => !!speak(), tell, teach, pin, sayTo, muse: () => !!speak(0, true, true), words: () => parse(LS.get(KEY)), open: openForm, state: () => ({ showing: !!S.until, form: !!S.form, count: S.count, last: S.last, run: S.run, next: Math.max(0, Math.round(S.nextAt - performance.now())), alone: Math.round((performance.now() - S.touchAt) / 1000), you: !!(S.you && !S.you.hidden && S.you.classList.contains('on')), heard: S.heard, think: !!(S.until && S.think), lift: Math.round(S.lift) }) }, core);
 })();

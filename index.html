@@ -5768,18 +5768,18 @@ function listSheet(kind, host, fresh){ const h = H(); load(); kind = kind === "s
      the Photos / Links / Saved tabs and the grid; the level, weight journey, birthday, sign and the option buttons follow under the grid. */
   const fp = host && window.LowiR3 && LowiR3.feedParts ? LowiR3.feedParts() : null;
   if (fp) { const nums = '<div class="fy-pnums"><span><b>' + ownAll.length + '</b>' + esc(fyT("posts")) + '</span><span><b>' + linkAll.length + '</b>' + esc(fyT("links")) + '</span><span><b>' + savedAll.length + '</b>' + esc(fyT("saved")) + '</span></div>';
-    const html = '<div id="fyProf" class="fy-ig">' + fp.open + '<div class="fy-ighead">' + fp.pic + '<div class="fy-igmeta"><b class="fy-ign">' + fp.name + '</b>' + nums + '</div></div>' +
+    const html = '<div id="fyProf" class="fy-ig" data-i18n>' + fp.open + '<div class="fy-ighead">' + fp.pic + '<div class="fy-igmeta"><b class="fy-ign">' + fp.name + '</b>' + nums + '</div></div>' +
       (fp.info ? '<div class="fy-iginfo">' + fp.info + '</div>' : '') +
       '<div class="fy-igacts">' + fp.acts + (list.length || profEdit ? '<button type="button" class="r2-btn ghost fy-pedit' + (profEdit ? ' on' : '') + '" data-tr="prof-edit" data-k="' + kind + '">' + esc(fyT(profEdit ? "Done" : "Edit posts")) + '</button>' : '') + '</div></div>' +
-      tabs + banner + (list.length ? '<div class="fy-pgrid">' + list.map(tile).join("") + '</div>' : '<div class="fy-pempty">' + esc(empty) + '</div>') +
+      tabs + banner + (list.length ? '<div class="fy-pgrid" data-noi18n>' + list.map(tile).join("") + '</div>' : '<div class="fy-pempty">' + esc(empty) + '</div>') +
       '<div class="fy-igmore">' + fp.open + '<h3 class="fy-igh">' + esc(fyT("About you")) + '</h3>' + fp.more + '</div></div></div>';
     PV.kind = kind; PV.list = list; PV.where = kind !== "saved" ? where : null; PV.inFeed = inFeed;
     const y = host.scrollTop; host.innerHTML = html; host.dataset.k = kind; if (!fresh) host.scrollTop = y;
     const wj = host.querySelector("[data-r3wj]"); if (wj) { try { if (!(window.LowiWeightJourney && LowiWeightJourney.peek && LowiWeightJourney.peek(wj))) wj.remove(); } catch(e){ wj.remove(); } }
     return; }
   const top = host && window.LowiR3 && LowiR3.feedTop ? LowiR3.feedTop() : "";
-  const html = '<div id="fyProf">' + (top ? '<div class="fy-ptop">' + top + '</div>' : '') + '<div class="fy-phead' + (top ? ' slim' : '') + '">' + (top ? '' : h.avatar(76, u.name, u.avatar)) + '<div class="fy-pmeta">' + (top ? '' : '<b>' + esc(nm) + '</b>') + '<div class="fy-pnums"><span><b>' + ownAll.length + '</b>' + esc(fyT("posts")) + '</span><span><b>' + linkAll.length + '</b>' + esc(fyT("links")) + '</span><span><b>' + savedAll.length + '</b>' + esc(fyT("saved")) + '</span></div>' + (list.length || profEdit ? '<button type="button" class="fy-pedit' + (profEdit ? ' on' : '') + '" data-tr="prof-edit" data-k="' + kind + '">' + esc(fyT(profEdit ? "Done" : "Edit")) + '</button>' : '') + '</div></div>' +
-    tabs + banner + (list.length ? '<div class="fy-pgrid">' + list.map(tile).join("") + '</div>' : '<div class="fy-pempty">' + esc(empty) + '</div>') + '</div>';
+  const html = '<div id="fyProf" data-i18n>' + (top ? '<div class="fy-ptop">' + top + '</div>' : '') + '<div class="fy-phead' + (top ? ' slim' : '') + '">' + (top ? '' : h.avatar(76, u.name, u.avatar)) + '<div class="fy-pmeta">' + (top ? '' : '<b>' + esc(nm) + '</b>') + '<div class="fy-pnums"><span><b>' + ownAll.length + '</b>' + esc(fyT("posts")) + '</span><span><b>' + linkAll.length + '</b>' + esc(fyT("links")) + '</span><span><b>' + savedAll.length + '</b>' + esc(fyT("saved")) + '</span></div>' + (list.length || profEdit ? '<button type="button" class="fy-pedit' + (profEdit ? ' on' : '') + '" data-tr="prof-edit" data-k="' + kind + '">' + esc(fyT(profEdit ? "Done" : "Edit")) + '</button>' : '') + '</div></div>' +
+    tabs + banner + (list.length ? '<div class="fy-pgrid" data-noi18n>' + list.map(tile).join("") + '</div>' : '<div class="fy-pempty">' + esc(empty) + '</div>') + '</div>';
   PV.kind = kind; PV.list = list; PV.where = kind !== "saved" ? where : null; PV.inFeed = inFeed;
   if (host) { host.innerHTML = html; host.dataset.k = kind; const wj = host.querySelector("[data-r3wj]"); if (wj) { try { if (!(window.LowiWeightJourney && LowiWeightJourney.peek && LowiWeightJourney.peek(wj))) wj.remove(); } catch(e){ wj.remove(); } } return; }
   const cur = profOnScreen(); if (cur) { const f = cur.closest(".rm-feed"); if (f) return listSheet(kind, f, fresh); /* 4 Dec 2026: in Feed, always with the card on top */ cur.outerHTML = html; return; }
@@ -10012,7 +10012,9 @@ function trText(en){
 }
 function doNode(n){
   if (n.nodeType === 3) {
-    const el = n.parentElement; if (!el || el.closest("script,style,textarea,[data-noi18n]")) return;
+    /* 14 Dec 2026: the nearest marker wins, so a block marked data-i18n inside a data-noi18n panel (your profile inside the Community Feed
+       panel) is translated again, and the people's own words inside it stay as written (data-noi18n on the name, bio and post grid) */
+    const el = n.parentElement, mk = el && el.closest("script,style,textarea,[data-noi18n],[data-i18n]"); if (!el || (mk && !mk.hasAttribute("data-i18n"))) return;
     if (n.__lsOut !== undefined && n.nodeValue === n.__lsOut) return;       // already ours
     const en = n.nodeValue; const out = LANG === "en" ? null : trText(en);
     if (out !== null && out !== en) { n.__lsEn = en; n.__lsOut = out; n.nodeValue = out; }
@@ -14607,6 +14609,9 @@ const ROWS = [
   both(new RegExp("^(" + SG + ") · (.+)$"), (c, m, s, rest) => pick(SIGN, s, c) + " · " + rest),
   both(/^(Fire|Earth|Air|Water) sign · (.+?) · colou?r: (.+)$/i, (c, m, e, d, col) => pick(EL, e[0].toUpperCase() + e.slice(1).toLowerCase(), c) + " · " + mon(d, c) + " · " + (c === 1 ? "Farbe: " : "color: ") + pick(COL, col.toLowerCase(), c)),
   both(/^(Fire|Earth|Air|Water) sign$/, (c, m, e) => pick(EL, e, c)),
+  /* 14 Dec 2026: the sign card on your Feed page ("Earth sign · Dec 22 – Jan 19", "1 member · Capricorn") said this in English */
+  both(/^(Fire|Earth|Air|Water) sign · (.+)$/, (c, m, e, d) => pick(EL, e, c) + " · " + mon(d, c)),
+  both(new RegExp("^(\\d+) members? · (" + SG + ")$"), (c, m, n, s) => n + (c === 1 ? (n === "1" ? " Mitglied · " : " Mitglieder · ") : (n === "1" ? " miembro · " : " miembros · ")) + pick(SIGN, s, c)),
   both(new RegExp("^([IE][NS][TF][JP]) · (" + MB + ")$"), (c, m, t, n) => t + " · " + pick(MBTI, n, c)),
   both(new RegExp("^(" + MB + ")$"), (c, m, n) => pick(MBTI, n, c))
 ].concat(Object.keys(ABOUT_EN).map(k => [ABOUT_EN[k], ABOUT[k][0], ABOUT[k][1]]));
@@ -15778,7 +15783,7 @@ function decorate(root){
     const mp = c.closest(".r3-mp"), mine = !mp || !!(mp.querySelector('[data-r3="edit"]')) || !!c.closest(".fy-igmore"); /* 9 Dec 2026: the Feed page's level card sits under the grid, apart from Edit profile */
     if (!mine && !c.getAttribute("data-r3m-xp")) { const nm = mp && mp.querySelector("h2") ? mp.querySelector("h2").childNodes[0].textContent.trim() : "Member"; let xp = 0;
       try { const x = c.querySelector(".r3-xp"); xp = parseInt((x ? x.textContent : "0").replace(/\D/g, ""), 10) || 0; } catch(e){} c.setAttribute("data-r3m-xp", String(xp)); c.setAttribute("data-r3m-who", nm); }
-    tapable(c, "Open Misty's growth");
+    tapable(c, pk(["Open Misty's growth", "Mistys Wachstum öffnen", "Abrir el crecimiento de Misty"]));
     if (!c.querySelector(".r3m-hint")) { const lk = c.querySelector(".r3-link"); const h = document.createElement("div"); h.innerHTML = mine ? hintHTML() : '<div class="r3m-hint"><span>See all levels</span><span aria-hidden="true">\u203a</span></div>'; lk ? c.insertBefore(h.firstChild, lk) : c.appendChild(h.firstChild); } });
 }
 function hintKey(){ return String(lvOf(xpNow()).L) + "|" + lang(); }
@@ -18765,10 +18770,10 @@ function mpParts(p, o){
   o = o || {}; const bits = detailsBits(p, {signName:true}), a = ABOUT[p.s], d = daysToBday(p.bday), same = p.s ? sameSign(p.s).length : 0;
   return {
     open: '<div class="r3-mp" style="--b1:' + pal(p.s)[0] + ';--b2:' + pal(p.s)[1] + ';--b1r:' + rgb(pal(p.s)[0]) + '">',
-    name: esc(p.n) + (p.supporter ? '<span class="r3-sup">Supporter</span>' : ""),
+    name: '<span data-noi18n>' + esc(p.n) + '</span>' + (p.supporter ? '<span class="r3-sup">Supporter</span>' : ""),
     info: (bits.length ? '<div class="r3-det">' + bits.map(b => '<span>' + esc(b) + '</span>').join("<i>·</i>") + '</div>' : "") +
       (p.t && MBTI[p.t.slice(0, 4).toUpperCase()] ? '<div class="r3-mbti">' + esc(p.t) + ' · ' + MBTI[p.t.slice(0, 4).toUpperCase()] + '</div>' : "") +
-      (p.bio ? '<p class="r3-bio">' + esc(p.bio) + '</p>' : ""),
+      (p.bio ? '<p class="r3-bio" data-noi18n>' + esc(p.bio) + '</p>' : ""),
     acts: (p.me ? '<button class="r2-btn ghost" data-r3="edit">Edit profile</button>' : '<button class="r2-btn pri" data-r3="dm" data-who="' + esc(p.n) + '">Message in chat</button>') +
         '<button class="r2-btn ghost" data-r3="share"' + (p.uid ? ' data-uid="' + esc(p.uid) + '"' : "") + ' data-who="' + esc(p.n) + '">Share profile</button>',
     rest: levelBlock(p) + (o.feed ? '<div class="r3-wj" data-r3wj></div>' : "") +
@@ -18801,9 +18806,10 @@ function openMember(p){ if (!p) return;
 /* 4 Dec 2026 (Emmanuel: "Nuke it!" the old Profile page): its useful options live on your Feed card now, in one row of buttons.
    Each opens the same screen as before (Your details: your-details.js; My swaps, Your glow, Look & sound, Health, Account: their
    own screen through LowiG2E.direct; Settings: the one settings page). Nothing stores data here. */
-const FOPTS = [["details","Your details","Deine Daten"],["swaps","My swaps","Meine Swaps"],["glow","Your glow","Dein Glow"],["look","Look & sound","Look & Ton"],["health","Health","Gesundheit"],["acct","Account","Konto"],["settings","Settings","Einstellungen"]];
-function foptsHTML(){ let de = false; try { de = !!(window.LowiLang && LowiLang.get && LowiLang.get() === "de"); } catch(e){}
-  return '<div class="r3-fopts" data-noi18n>' + FOPTS.map(o => '<button type="button" class="r2-btn ghost" ' + (o[0] === "details" ? 'data-yd="open"' : 'data-fopt="' + o[0] + '"') + '>' + esc(de ? o[2] : o[1]) + '</button>').join("") + '</div>'; }
+const FOPTS = [["details","Your details","Deine Daten","Tus datos"],["swaps","My swaps","Meine Swaps","Mis cambios"],["glow","Your glow","Dein Glow","Tu glow"],["look","Look & sound","Look & Ton","Aspecto"],["health","Health","Gesundheit","Salud"],["acct","Account","Konto","Cuenta"],["settings","Settings","Einstellungen","Ajustes"]];
+/* 14 Dec 2026: Spanish too (these buttons said English in Spanish) */
+function foptsHTML(){ let l = "en"; try { l = (window.LowiLang && LowiLang.get && LowiLang.get()) || "en"; } catch(e){} const c = l === "de" ? 2 : l === "es" ? 3 : 1;
+  return '<div class="r3-fopts" data-noi18n>' + FOPTS.map(o => '<button type="button" class="r2-btn ghost" ' + (o[0] === "details" ? 'data-yd="open"' : 'data-fopt="' + o[0] + '"') + '>' + esc(o[c]) + '</button>').join("") + '</div>'; }
 document.addEventListener("click", e => { const b = e.target && e.target.closest && e.target.closest("[data-fopt]"); if (!b) return; e.preventDefault();
   const k = b.dataset.fopt;
   try { if (k === "settings") { if (window.LowiCommunityMe && LowiCommunityMe.open) LowiCommunityMe.open(); return; }

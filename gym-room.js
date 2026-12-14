@@ -58,7 +58,7 @@
     let pick = '', mins = 10, ctxCache = null;
     function station(k, label, opt) {
         opt = opt || {};
-        return '<button type="button" class="gy-st gy-' + k + (pick === k ? ' on' : '') + '" data-gym="st" data-k="' + k + '" aria-label="' + esc(opt.name || label) + '">' +
+        return '<button type="button" class="gy-st gy-' + k + (pick === k ? ' on' : '') + '" data-gym="st" data-k="' + k + '" aria-label="' + esc(tr(opt.name || label)) + '">' +   /* 14 Dec 2026: the format names (ctx.name) are English; the dictionary has them in German and Spanish */
             '<span class="gy-art">' + ART[k]() + '</span><span class="gy-plate"><b>' + esc(label) + '</b>' + (opt.badge ? '<em>' + esc(opt.badge) + '</em>' : '') + '</span>' + (opt.cam ? '<i class="gy-cam" aria-hidden="true">●</i>' : '') + '</button>';
     }
     /* ctx (from index.html renderScreen): {name(k), mins, moved, goal, streak, days:[{l,on,now}], meal, hinge, has(k)} */

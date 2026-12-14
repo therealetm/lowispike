@@ -304,7 +304,7 @@
       '<p class="ld-label" id="slAsk">' + esc(T.ask) + '</p>' +
       '<div class="sl-grid ld-tiles" role="group" aria-labelledby="slAsk">' + CHOICES.map(function (h) {
         var on = e.hours === h;
-        return '<button type="button" class="ld-choice' + (on ? ' is-on' : '') + '" data-sd="hours" data-h="' + h + '" aria-pressed="' + on + '" aria-label="' + h + ' ' + esc(T.hrs) + '"><b>' + h + '</b><small>' + esc(T.hrs) + '</small></button>';
+        return '<button type="button" class="ld-choice' + (on ? ' is-on' : '') + '" data-sd="hours" data-h="' + h + '" aria-pressed="' + on + '" aria-label="' + h + ' ' + esc(T.hrs) + '"><b>' + h + '</b> <small>' + esc(T.hrs) + '</small></button>';   /* 14 Dec 2026: the space keeps the read-out name ("4 hours") the same as the label (axe label-content-name-mismatch) */
       }).join('') + '</div>' +
       '<div class="sl-fine ld-fine"><button type="button" class="ld-btn ld-btn--glass" data-sd="step" data-d="-' + STEP + '"' + (cur - STEP < 0.5 ? ' disabled' : '') + ' aria-label="' + esc(T.less) + '">\u2212 ' + esc(T.half) + '</button>' +
       '<button type="button" class="ld-btn ld-btn--glass" data-sd="step" data-d="' + STEP + '"' + (cur + STEP > 16 ? ' disabled' : '') + ' aria-label="' + esc(T.more) + '">+ ' + esc(T.half) + '</button></div>' +

@@ -42,7 +42,9 @@
         if (!name) { try { name = (W.LowiDefaultName && W.LowiDefaultName()) || ''; } catch (e) { } }
         if (!name) name = get('lowispike.mine.misty') === '1' ? 'Misty' : 'Lumi';   /* "Misty" only on the owner's own phone */
         let things = []; try { const t0 = JSON.parse(get('lowi.things.v1') || 'null'); things = ['pearl', 'shell'].filter(k => t0 && t0.met && t0.met[k]); } catch (e) { }
-        return { sign: C.signKey(sign), form, care, name, modality, rhythm, things };
+        /* 14 Dec 2026: her own look (the same body as on Home and in every picture of her) */
+        let look = ''; try { const P = W.LowiPortrait, Cp = W.LowiCompanion; look = P && P.lookOf && Cp && Cp.genome ? P.lookOf(Cp.genome()) : ''; } catch (e) { }
+        return { sign: C.signKey(sign), form, care, name, modality, rhythm, things, look };
     }
 
     /* ---------- loading: three.js, her body, the pose model (each once) ---------- */
@@ -113,7 +115,7 @@
                 const tex = new TH.VideoTexture(video); tex.colorSpace = TH.SRGBColorSpace; tex.minFilter = TH.LinearFilter; tex.magFilter = TH.LinearFilter; tex.generateMipmaps = false;
                 const plane = new TH.Mesh(new TH.PlaneGeometry(1, 1), new TH.MeshBasicMaterial({ map: tex, depthTest: false, depthWrite: false, toneMapped: false }));
                 plane.renderOrder = -10; plane.position.z = -1500; scene.add(plane);
-                const body = J.make(TH, { form: who.form, sign: who.sign, renderOrder: 10 }); scene.add(body.group);
+                const body = J.make(TH, { form: who.form, sign: who.sign, look: who.look, renderOrder: 10 }); scene.add(body.group);
                 const tx0 = new TH.CanvasTexture(itemCanvas('pearl')); tx0.colorSpace = TH.SRGBColorSpace;
                 const itemM = new TH.SpriteMaterial({ map: tx0, transparent: true, depthTest: false, depthWrite: false, toneMapped: false }), item = new TH.Sprite(itemM); item.renderOrder = 40; item.visible = false; scene.add(item);
                 /* a soft shadow where she sits: she rests on you, she does not hang in front of the picture */

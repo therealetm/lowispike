@@ -83,9 +83,10 @@ test('forms(): six forms at levels 1, 5, 10, 15, 20, 25 with names and lines in 
     const f = P.forms(7, 650, xpAt, 'de');
     assert.strictEqual(f.length, 6);
     assert.deepStrictEqual(f.map(x => x.lv), [1, 5, 10, 15, 20, 25]);
-    assert.deepStrictEqual(f.map(x => x.name), ['Puffcell', 'Jellybud', 'Bloomedusa', 'Floramedusa', 'Celestial Bloom', 'Radiant Celestial Bloom']);
+    /* 14 Dec 2026 (Emmanuel: the Puffcell egg is gone, she starts as the Jellybud, a new last form Aurora Medusa) */
+    assert.deepStrictEqual(f.map(x => x.name), ['Jellybud', 'Bloomedusa', 'Floramedusa', 'Celestial Bloom', 'Radiant Celestial Bloom', 'Aurora Medusa']);
     assert.deepStrictEqual(f.map(x => x.reached), [true, true, false, false, false, false]);
-    assert.strictEqual(f.findIndex(x => x.current), 1, 'level 7 is a Jellybud');
+    assert.strictEqual(f.findIndex(x => x.current), 1, 'level 7 is a Bloomedusa');
     assert.strictEqual(f[2].left, 350, 'XP left to level 10');
     for (const x of f) assert.ok(x.trait && !/Tide|Drifter/.test(x.trait), x.name);
     for (const l of ['en', 'de', 'es']) assert.strictEqual(new Set(P.forms(1, 0, xpAt, l).map(x => x.trait)).size, 6, l);

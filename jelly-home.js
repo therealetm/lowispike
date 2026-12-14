@@ -123,17 +123,22 @@
     const homeShown = () => { const t = D.getElementById('tab-home'); return !!(t && t.classList.contains('active') && S.api && S.api.ready && !(S.api.isOpen && S.api.isOpen())); };
     const tourStep = () => { try { return (W.LowiTutorial && LowiTutorial.step && LowiTutorial.step()) || ''; } catch (e) { return ''; } };
     const tourOn = () => { try { return !!(W.LowiTutorial && LowiTutorial.isOn && LowiTutorial.isOn()); } catch (e) { return false; } };
+    const lookC = { t: 0, v: '' };
     function who() {
         let lv = 1, sign = '';
         try { const T = W.LowiHerbTamagotchi, x = T && T.current && T.current(), Kc = W.LowiWorldHomeCore; if (x && x.m && Kc && Kc.stage) lv = Kc.stage(x.m.xp, true).index + 1; } catch (e) { }
         try { const B = W.LowiBirthCompanion, c = B && B.get && B.get(); sign = c && c.sign || ''; } catch (e) { }
-        return { form: W.LowiCellJelly.formFor(lv), sign };
+        /* 14 Dec 2026: her own look (cell-jelly-3d.js lookKey of the genome this phone shares), the same in every form; read at most
+           every 2 s (the ride asks every frame) */
+        const now = Date.now();
+        if (!lookC.t || now - lookC.t > 2000) { lookC.t = now; try { const C = W.LowiCompanion, J = W.LowiCellJelly; lookC.v = C && C.genome && J.lookKey ? J.lookKey(C.genome()) : ''; } catch (e) { lookC.v = ''; } }
+        return { form: W.LowiCellJelly.formFor(lv), sign, look: lookC.v };
     }
     function ensureJelly() {
-        const w = who(), key = w.form + ':' + w.sign;
+        const w = who(), key = w.form + ':' + w.sign + ':' + w.look;
         if (S.jelly && S.key === key) return;
         if (S.jelly) S.jelly.dispose();
-        S.jelly = W.LowiCellJelly.make(S.THREE, { form: w.form, sign: w.sign, renderOrder: 70 }); S.key = key;
+        S.jelly = W.LowiCellJelly.make(S.THREE, { form: w.form, sign: w.sign, look: w.look, renderOrder: 70 }); S.key = key;
         S.jelly.group.userData.lwKeep = true; S.jelly.group.userData.calmKeep = true; S.jelly.group.visible = false;
         S.api.scene.add(S.jelly.group);
     }
@@ -346,7 +351,7 @@
         if (!W.LowiCellJelly || !scene || !cam || !sp || !sp.material || !T) return false;
         if (!S.THREE) S.THREE = T;
         const now = performance.now(), dt = clamp((now - (RD.t || now)) / 1000, 0, 0.1), fresh = now - RD.t > 400; RD.t = now;
-        const w = who(), key = w.form + ':' + w.sign;
+        const w = who(), key = w.form + ':' + w.sign + ':' + w.look;
         /* 10 Dec: one body. Home's own (S.jelly) goes into the ride's scene as it is, heading and stroke and all, and comes back to
            Home's scene after (frame()); only where Home never made one (no aquarium yet) the ride makes its own */
         const own = S.jelly && S.api && S.key === key ? S.jelly : null;
@@ -355,7 +360,7 @@
             if (RD.jelly !== own || own.group.parent !== scene) { RD.jelly = own; RD.made = false; RD.key = key; RD.scene = scene; RD.pos = null; RD.h = seenH(S.h); RD.swim = S.swim; scene.add(own.group); }
         } else if (!RD.jelly || RD.key !== key || RD.scene !== scene || !RD.made) {
             if (RD.jelly && RD.made && RD.scene === scene) RD.jelly.dispose(); /* another scene: the ride was thrown away and took the old body with it */
-            RD.jelly = W.LowiCellJelly.make(T, { form: w.form, sign: w.sign, renderOrder: 70 }); RD.made = true; RD.key = key; RD.scene = scene; RD.pos = null; RD.h = [0, 1, 0];
+            RD.jelly = W.LowiCellJelly.make(T, { form: w.form, sign: w.sign, look: w.look, renderOrder: 70 }); RD.made = true; RD.key = key; RD.scene = scene; RD.pos = null; RD.h = [0, 1, 0];
             scene.add(RD.jelly.group);
         }
         if (sp.material.colorWrite !== false) { sp.material.colorWrite = false; RD.hid = sp; }

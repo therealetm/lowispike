@@ -25,9 +25,10 @@ test('level names (world-home-core) use the same thresholds, so level and form n
   });
   assert.strictEqual(WH.stage(87500).next, null);
   /* 9 Dec 2026 (one vocabulary): the names are her six forms now (were Pulsar cell, Nova, Majesty) */
-  assert.strictEqual(WH.stage(14000).next.n[0], 'Bloomedusa');
-  assert.strictEqual(WH.stage(3000).next.n[0], 'Jellybud');
-  assert.strictEqual(WH.stage(14000).cur.n[0], 'Bloomedusa');
+  /* 14 Dec 2026 (Emmanuel: the Puffcell egg is gone, she starts as the Jellybud, a new last form Aurora Medusa): every form one level band earlier */
+  assert.strictEqual(WH.stage(14000).next.n[0], 'Floramedusa');
+  assert.strictEqual(WH.stage(3000).next.n[0], 'Bloomedusa');
+  assert.strictEqual(WH.stage(14000).cur.n[0], 'Floramedusa');
 });
 
 test('evolution never needs a food or the Collection: thresholds are XP numbers only', () => {
@@ -85,9 +86,10 @@ test('the evolution path lists all ten forms with names in every language', () =
     /* 9 Dec 2026 (one vocabulary): the old ten names ("Fire Majesty") became the six forms, two shared stages per form */
     assert.ok(new Set(p.map(x => x.name)).size === 6, lang + ': six form names');
   }
-  assert.strictEqual(C.formName(9, 'fire', 'en'), 'Radiant Celestial Bloom');
-  assert.strictEqual(C.formName(4, 'water', 'de'), 'Bloomedusa');
-  assert.strictEqual(C.formName(0), 'Puffcell');
+  /* 14 Dec 2026 (Emmanuel: the Puffcell egg is gone, she starts as the Jellybud, a new last form Aurora Medusa) */
+  assert.strictEqual(C.formName(9, 'fire', 'en'), 'Aurora Medusa');
+  assert.strictEqual(C.formName(4, 'water', 'de'), 'Floramedusa');
+  assert.strictEqual(C.formName(0), 'Jellybud');
 });
 
 test('frames grow with the forms so nothing is cut off', () => {

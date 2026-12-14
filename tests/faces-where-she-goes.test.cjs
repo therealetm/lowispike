@@ -78,7 +78,7 @@ test('from behind you see no face: each part of it fades as it turns away (the r
     const T = await three();
     /* the body itself is only made in a page: here the file runs with a stand-in window */
     const page = { window: {} }; vm.createContext(page); vm.runInContext(cj, page);
-    const j = page.window.LowiCellJelly.make(T, { form: 1, sign: 'pisces' }), eye = new T.Vector3(0, 0, 10);
+    const j = page.window.LowiCellJelly.make(T, { form: 0, sign: 'pisces' }), eye = new T.Vector3(0, 0, 10);   /* 14 Dec 2026: the Jellybud is form 0 now (the egg is gone) */
     let face = null; j.group.traverse(o => { if (!face && o.isGroup && o !== j.group && o.children.length === 7) face = o; });
     assert.ok(face, 'the Jellybud has a face: two eyes, two lights in them, two cheeks, a smile');
     const mats = new Set(face.children.map(c => c.material)); assert.strictEqual(mats.size, 7, 'each part fades by itself');

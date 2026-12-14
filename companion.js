@@ -270,7 +270,7 @@
     /* Oct 21 2026: only reached forms are drawn; a locked form shows a mystery orb and ??? (no art, no silhouette) so evolving is a reveal */
     function formArt(m, hp, g, i) {
         /* 9 Dec 2026: the six forms are the new body (companion-portrait.js), in her own sign's colours */
-        try { const P = W.LowiPortrait; if (P && P.svg && P.FORM_LV && i >= 0 && i < P.FORM_LV.length) { let sg = ''; try { const B = W.LowiBirthCompanion, c = B && B.get && B.get(); sg = (c && c.sign) || ''; } catch (e) { } return P.svg(null, 'cfp' + i, { level: P.FORM_LV[i], sign: sg }); } } catch (e) { }
+        try { const P = W.LowiPortrait; if (P && P.svg && P.FORM_LV && i >= 0 && i < P.FORM_LV.length) { let sg = ''; try { const B = W.LowiBirthCompanion, c = B && B.get && B.get(); sg = (c && c.sign) || ''; } catch (e) { } /* 14 Dec 2026: each of her forms with her own look (P.own: her sign and look code, this form's level) */ if (P.own) return P.own('cfp' + i, { level: P.FORM_LV[i], sign: sg }); return P.svg(null, 'cfp' + i, { level: P.FORM_LV[i], sign: sg }); } } catch (e) { }
         const T = HT();
         try { return T.plantHTML(Object.assign({}, m, { index: i, dim: false, mood: 'happy' }), 'node', hp, { cfStage: i, hidden: true }); } catch (e) { }
         return C.miniSVG(Object.assign({}, g, { st: i }), 'p' + i);
@@ -295,7 +295,7 @@
         const signTxt = sign ? (() => { try { return W.LowiHerbIdentity.signLabel(sign.name); } catch (e) { return sign.name; } })() : '';
         const fam = { fire: L('Fire family', 'Feuerfamilie', 'Familia de fuego'), water: L('Water family', 'Wasserfamilie', 'Familia de agua'), air: L('Air family', 'Luftfamilie', 'Familia de aire'), earth: L('Earth family', 'Erdfamilie', 'Familia de tierra'), spirit: L('Glow family', 'Leuchtfamilie', 'Familia de luz') }[g.el] || '';
         /* 9 Dec 2026 (Emmanuel: her look still said "Tide Drifter", "Form 4 of 10"): her six forms from his Cell Jellyfish Leveling
-           Path (Puffcell to Radiant Celestial Bloom, levels 1, 5, 10, 15, 20, 25: companion-portrait.js forms), each drawn as the new
+           Path (Jellybud to Aurora Medusa since 14 Dec 2026, levels 1, 5, 10, 15, 20, 25: companion-portrait.js forms), each drawn as the new
            body. The old ten-form path (companion-core path) stays only where the portraits are missing. */
         const PT = W.LowiPortrait, K = W.LowiWorldHomeCore, xp = Math.max(0, Math.round(+m.xp || 0));
         const lvNow = (() => { try { return K.stage(xp, true).index + 1; } catch (e) { return C.clampStage(m.index) + 1; } })();

@@ -8,6 +8,9 @@
      (cell-medusa.js art, turned to the sign's colour).
    - Other people: their shared look code (profiles.look, companion-core decode) carries their palette; its first colour names their
      star sign, the level on the board names the form. Someone who shares no look still gets a companion (calm default colours).
+   14 Dec 2026: every companion her own (cell-jelly-3d.js look): the key of a picture is form:sign:look, where look is the visual-only
+   look code (lookKey of the genome this phone shares as profiles.look, or of the shared look someone else published). The same person
+   gets the same body on every phone and in every form; someone who shares no look gets the classic one.
    Pure helpers are tested in tests/companion-portrait.test.cjs. */
 (function (root) {
     'use strict';
@@ -27,7 +30,14 @@
     function formForStage(st) { const s = Math.max(0, Math.min(9, +st | 0)); return s === 9 ? 5 : Math.min(4, Math.floor(s / 2)); }
     /* the level wins (it is what the board shows next to the picture); else the shared stage; else the first form */
     function formOf(g, level) { const L = +level | 0; if (L > 0) return formFor(L); if (g && g.st != null && isFinite(+g.st)) return formForStage(g.st); return 0; }
-    function keyOf(form, sign) { return Math.max(0, Math.min(5, form | 0)) + ':' + (HUE[sign] != null ? sign : 'pisces'); }
+    const LOOK_KEY = /^[0-9a-z]{1,4}\.[se]\.[vf]\.[nbs]\.[mwc]\.[0-4]$/;
+    function keyOf(form, sign, look) { const l = String(look || ''); return Math.max(0, Math.min(5, form | 0)) + ':' + (HUE[sign] != null ? sign : 'pisces') + (LOOK_KEY.test(l) ? ':' + l : ''); }
+    /* the look part of a genome or shared look (the same as cell-jelly-3d.js lookKey, kept here so the pure core needs no 3D file) */
+    function lookOf(g) {
+        if (!g || typeof g !== 'object' || g.sd == null) return '';
+        const el = ['fire', 'water', 'air', 'earth', 'spirit'].indexOf(g.el);
+        return (Math.abs(+g.sd | 0) % 65536).toString(36) + '.' + (g.sh === 'edge' ? 'e' : 's') + '.' + (g.sy === 'free' ? 'f' : 'v') + '.' + ({ band: 'b', star: 's' }[g.pt] || 'n') + '.' + ({ wide: 'w', close: 'c' }[g.au] || 'm') + '.' + (el < 0 ? 4 : el);
+    }
     function hueFor(sign) { const h = HUE[String(sign || '').toLowerCase()]; return typeof h === 'number' ? h : 0; }
     /* the most recent n keys stay (oldest go first) */
     function keep(order, k, n) { const o = (order || []).filter(x => x !== k); o.push(k); return o.slice(Math.max(0, o.length - n)); }
@@ -49,23 +59,24 @@
         return out;
     }
     /* 9 Dec 2026: her six forms (his "Cell Jellyfish Leveling Path"), the levels they come at, and one plain line on each (EN/DE/ES).
-       The names are his painting's names in every language. */
+       The names are his painting's names in every language. 14 Dec 2026: the Puffcell egg is gone, she starts as the Jellybud, every
+       form moved down one and Aurora Medusa is the new last form (cell-jelly-3d.js). */
     const FORM_LV = [1, 5, 10, 15, 20, 25];
-    const FORM_NAME = ['Puffcell', 'Jellybud', 'Bloomedusa', 'Floramedusa', 'Celestial Bloom', 'Radiant Celestial Bloom'];
+    const FORM_NAME = ['Jellybud', 'Bloomedusa', 'Floramedusa', 'Celestial Bloom', 'Radiant Celestial Bloom', 'Aurora Medusa'];
     const FORM_SAY = [
-        ['A glass bud with a light asleep inside', 'Eine Glasknospe mit einem schlafenden Licht darin', 'Un brote de cristal con una luz dormida dentro'],
         ['A soft dome with a face and a frill', 'Eine weiche Kuppel mit Gesicht und R\u00fcschen', 'Una c\u00fapula suave con cara y volantes'],
         ['A petal bell with ribbon arms and long tentacles', 'Eine Bl\u00fctenglocke mit B\u00e4nderarmen und langen Tentakeln', 'Una campana de p\u00e9talos con brazos de cinta y tent\u00e1culos largos'],
         ['An open lotus around a ball of cells', 'Ein offener Lotus um eine Kugel aus Zellen', 'Un loto abierto alrededor de una bola de c\u00e9lulas'],
         ['A cell planet on a lotus, with long star trails', 'Ein Zellplanet auf einem Lotus, mit langen Sternschweifen', 'Un planeta de c\u00e9lulas sobre un loto, con largas estelas de estrellas'],
-        ['All of it, with a crown of light', 'Alles davon, mit einer Krone aus Licht', 'Todo eso, con una corona de luz']
+        ['All of it, with a crown of light', 'Alles davon, mit einer Krone aus Licht', 'Todo eso, con una corona de luz'],
+        ['Veils of northern light and a double crown', 'Schleier aus Nordlicht und eine doppelte Krone', 'Velos de aurora boreal y una doble corona']
     ];
     /* the six forms for the Look page: xpAt(level) = the XP a level starts at (world-home-core STAGES) */
     function forms(level, xp, xpAt, lang) {
         const li = ({ de: 1, es: 2 })[String(lang || 'en').slice(0, 2)] || 0, L = Math.max(1, +level | 0), cur = formFor(L), x = Math.max(0, +xp || 0);
         return FORM_LV.map((lv, i) => { const at = Math.max(0, +(xpAt ? xpAt(lv) : 0) || 0); return { i, lv, xp: at, name: FORM_NAME[i], trait: FORM_SAY[i][li], reached: L >= lv, current: i === cur, left: Math.max(0, Math.ceil(at - x)) }; });
     }
-    const core = { HUE, BY_A, PW, PH, signOf, formFor, formForStage, formOf, keyOf, hueFor, keep, frame, unpremultiply, FORM_LV, FORM_NAME, FORM_SAY, forms };
+    const core = { HUE, BY_A, PW, PH, signOf, formFor, formForStage, formOf, keyOf, lookOf, hueFor, keep, frame, unpremultiply, FORM_LV, FORM_NAME, FORM_SAY, forms };
     if (typeof module === 'object' && module.exports) { module.exports = core; return; }
 
     const W = window, D = document;
@@ -105,7 +116,7 @@
     /* a stand-alone picture. g = a look (decoded) or null; o = { level, sign, cls, size } */
     function svg(g, id, o) {
         o = o || {};
-        const form = formOf(g, o.level), sign = o.sign || signOf(g) || '', k = keyOf(form, sign);
+        const form = formOf(g, o.level), sign = o.sign || signOf(g) || '', k = keyOf(form, sign, o.look != null ? o.look : lookOf(g));
         const sz = +o.size > 0 ? ' width="' + (+o.size) + '" height="' + (+o.size) + '"' : '';
         return '<svg class="cf-mini lp-port lp-f' + (form + 1) + (o.cls ? ' ' + o.cls : '') + '" data-lp-k="' + k + '" viewBox="0 0 ' + PW + ' ' + PH + '"' + sz + ' aria-hidden="true" focusable="false" style="">' + inner(k, form, sign, id) + '</svg>';
     }
@@ -114,17 +125,18 @@
         let lv = 1, sign = '';
         try { const T = W.LowiHerbTamagotchi, x = T && T.current && T.current(), K = W.LowiWorldHomeCore; if (x && x.m && K && K.stage) lv = K.stage(x.m.xp, true).index + 1; } catch (e) { }
         try { const B = W.LowiBirthCompanion, c = B && B.get && B.get(); sign = (c && c.sign) || ''; } catch (e) { }
-        return { level: lv, sign };
+        let look = ''; try { const C = W.LowiCompanion, g = C && C.genome && C.genome(); look = lookOf(g); } catch (e) { }
+        return { level: lv, sign, look };
     }
-    function own(id, o) { const m = mine(); return svg(null, id || 'own', Object.assign({ level: m.level, sign: m.sign }, o || {})); }
+    function own(id, o) { const m = mine(); return svg(null, id || 'own', Object.assign({ level: m.level, sign: m.sign, look: m.look }, o || {})); }
 
     /* ---------- drawing the 3D body once, with the world's renderer, between two of its frames ---------- */
     let off = null, tick = 0;
     function draw(k) {
         const A = W.LowiWorld3D, J = W.LowiCellJelly, T = A && A.THREE, R = A && A.renderer;
         if (!T || !R || !J || !J.make) return false;
-        const parts = k.split(':'), form = +parts[0], sign = parts[1];
-        const jelly = J.make(T, { form, sign, renderOrder: 1 });
+        const parts = k.split(':'), form = +parts[0], sign = parts[1], look = parts[2] || '';
+        const jelly = J.make(T, { form, sign, look, renderOrder: 1 });
         const scene = new T.Scene(); scene.add(jelly.group);
         jelly.update(0.016, { t: 1.3, pulse: 0.35, speed: 0, vel: [0, 0, 0], sleep: 0 });
         jelly.group.updateMatrixWorld(true);

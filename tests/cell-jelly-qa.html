@@ -5,6 +5,8 @@ import * as THREE from '../vendor/three-0.160.1.module.min.js';
 const q=new URLSearchParams(location.search),sign=q.get('sign')||'pisces',spd=+(q.get('speed')||0),yaw=+(q.get('yaw')||0),sleep=+(q.get('sleep')||0);
 const r=new THREE.WebGLRenderer({antialias:true,alpha:true});r.setSize(innerWidth,innerHeight);r.setPixelRatio(1);document.body.appendChild(r.domElement);
 const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,innerWidth/innerHeight,.1,100);cam.position.set(0,-0.1,+(q.get('z')||6.2));
-const js=[];for(let f=0;f<6;f++){const j=LowiCellJelly.make(THREE,{form:f,sign});j.group.position.set((f-2.5)*1.55,f>=2?0.6:0,0);j.group.rotation.y=yaw;if(spd)j.group.rotation.z=-1.1;sc.add(j.group);js.push(j)}
+/* 14 Dec 2026: ?look=<look code> draws all six forms of one person; ?people=1&form=N draws form N for six different people */
+const look=q.get('look')||'',people=!!q.get('people'),FN=+(q.get('form')||0),LOOKS=['9ix.e.f.s.w.0','1a.s.v.b.c.1','k3.s.f.n.m.2','zz.e.v.b.w.3','4f.s.v.s.c.1','r2.e.f.n.m.0'],SG=['aries','pisces','leo','scorpio','gemini','capricorn'];
+const js=[];for(let f=0;f<6;f++){const ff=people?FN:f,j=LowiCellJelly.make(THREE,{form:ff,sign:people?SG[f]:sign,look:people?LOOKS[f]:look});j.group.position.set((f-2.5)*1.55,ff>=2?0.6:0,0);j.group.rotation.y=yaw;if(spd)j.group.rotation.z=-1.1;sc.add(j.group);js.push(j)}
 const T0=+(q.get('t')||2.3);let t=T0;function fr(){t+=1/60;js.forEach(j=>j.update(1/60,{t,pulse:spd?0.6:0.5+0.5*Math.sin(t*2),speed:spd,vel:[0,0,0],sleep}));r.render(sc,cam);requestAnimationFrame(fr)}fr();window.ready=1;
 </script>

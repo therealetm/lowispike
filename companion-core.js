@@ -41,7 +41,8 @@
     /* 9 Dec 2026 (coordinator: one vocabulary): a shared stage (0-9) is named after the new body's six forms, the same names as the
        Look page and the level table (companion-portrait.js FORM_NAME, cell-medusa.js formForStage). The old ten words with an element
        ("Tide Drifter", "Glow Spark") are no longer shown; STAGE and ADJ stay for traitName and old tests. */
-    const FORM6 = ['Puffcell', 'Jellybud', 'Bloomedusa', 'Floramedusa', 'Celestial Bloom', 'Radiant Celestial Bloom'];
+    /* 14 Dec 2026: no Puffcell egg any more; she starts as the Jellybud and Aurora Medusa is the last form (cell-jelly-3d.js) */
+    const FORM6 = ['Jellybud', 'Bloomedusa', 'Floramedusa', 'Celestial Bloom', 'Radiant Celestial Bloom', 'Aurora Medusa'];
     function formName(stage) {
         const s = clampStage(stage);
         return FORM6[s === 9 ? 5 : Math.min(4, Math.floor(s / 2))];

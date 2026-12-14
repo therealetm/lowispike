@@ -19,8 +19,9 @@ test('every star sign has its own hue, Pisces as painted, unknown = as painted',
 });
 test('the art box stays inside the viewBox and is inlined', () => {
     for (let f = 0; f < 6; f++) { const b = M.box([18, 30, 224, 251], f); assert.ok(b.x >= 18 && b.y >= 30 && b.x + b.w <= 242.01 && b.y + b.h <= 281.01, 'form ' + f); }
-    assert.deepStrictEqual(M.ART_KEYS, ['f1', 'f2', 'f3', 'f4', 'f5']);
-    assert.ok((src.match(/data:image\/webp;base64,/g) || []).length === 5);
+    /* 14 Dec 2026: his Puffcell painting (f1) is gone with the egg form */
+    assert.deepStrictEqual(M.ART_KEYS, ['f2', 'f3', 'f4', 'f5']);
+    assert.ok((src.match(/data:image\/webp;base64,/g) || []).length === 4);
 });
 test('it loads before the level-up code (in list order), cached offline, and the level-up card waits for it', () => {
     const ui = fs.readFileSync(path.join(__dirname, '..', 'apple-ui.js'), 'utf8'), sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');

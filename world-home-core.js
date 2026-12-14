@@ -74,34 +74,35 @@
        speed per level), powers (e.g. the spike magnet, full at 25) and the Home bubble's look per evolution stage. */
     const STAGES = [
         /* 9 Dec 2026 (coordinator: one vocabulary): every level is named after the form she has at it, the six forms of the new body
-           (companion-portrait.js FORM_NAME: Puffcell 1-4, Jellybud 5-9, Bloomedusa 10-14, Floramedusa 15-19, Celestial Bloom 20-24,
-           Radiant Celestial Bloom 25); "Level N" stays the number. The old names (Spark, Bright cell, Star cell ... Cosmos) are gone, and the
+           (companion-portrait.js FORM_NAME, since 14 Dec 2026: Jellybud 1-4, Bloomedusa 5-9, Floramedusa 10-14, Celestial Bloom 15-19,
+           Radiant Celestial Bloom 20-24, Aurora Medusa 25; Emmanuel "nuked" the Puffcell egg, so she starts as the jellyfish with a face,
+           every form moved down one and a new last form came on top; XP and levels are unchanged); "Level N" stays the number. The old names (Spark, Bright cell, Star cell ... Cosmos) are gone, and the
            lines that described the old body (blades, horns, wings) say what the new one does. */
-        { xp: 0, n: ['Puffcell', 'Puffcell', 'Puffcell'], d: ['A glass bud with a light asleep inside.', 'Eine Glasknospe mit einem schlafenden Licht darin.', 'Un brote de cristal con una luz dormida dentro.'] },
-        { xp: 100, n: ['Puffcell', 'Puffcell', 'Puffcell'], d: ['Your membrane gets its first shimmer.', 'Deine Membran bekommt ihren ersten Schimmer.', 'Tu membrana recibe su primer brillo.'] },
-        { xp: 300, n: ['Puffcell', 'Puffcell', 'Puffcell'], d: ['Stronger light, calmer flow.', 'Stärkeres Licht, ruhigerer Fluss.', 'Más luz, flujo más tranquilo.'] },
-        { xp: 700, n: ['Puffcell', 'Puffcell', 'Puffcell'], d: ['Your glow reaches further.', 'Dein Leuchten reicht weiter.', 'Tu brillo llega más lejos.'] },
-        { xp: 1500, evo: 1, n: ['Jellybud', 'Jellybud', 'Jellybud'], d: ['A soft dome with a face and a frill.', 'Eine weiche Kuppel mit Gesicht und Rüschen.', 'Una cúpula suave con cara y volantes.'] },
-        { xp: 3000, n: ['Jellybud', 'Jellybud', 'Jellybud'], d: ['Your glow grows brighter.', 'Dein Leuchten wird heller.', 'Tu brillo se vuelve más intenso.'] },
-        { xp: 5000, n: ['Jellybud', 'Jellybud', 'Jellybud'], d: ['Your frill swings wider when you swim.', 'Deine Rüschen schwingen weiter, wenn du schwimmst.', 'Tus volantes se abren más al nadar.'] },
-        { xp: 7500, n: ['Jellybud', 'Jellybud', 'Jellybud'], d: ['Your colours get deeper.', 'Deine Farben werden tiefer.', 'Tus colores se vuelven más intensos.'] },
-        { xp: 10500, n: ['Jellybud', 'Jellybud', 'Jellybud'], d: ['Your dome starts to open like a flower.', 'Deine Kuppel öffnet sich langsam wie eine Blüte.', 'Tu cúpula empieza a abrirse como una flor.'] },
-        { xp: 14000, evo: 2, n: ['Bloomedusa', 'Bloomedusa', 'Bloomedusa'], d: ['A petal bell with ribbon arms and long tentacles.', 'Eine Blütenglocke mit Bänderarmen und langen Tentakeln.', 'Una campana de pétalos con brazos de cinta y tentáculos largos.'] },
-        { xp: 17500, n: ['Bloomedusa', 'Bloomedusa', 'Bloomedusa'], d: ['Your light beats in a steady pulse.', 'Dein Licht schlägt in einem ruhigen Puls.', 'Tu luz late con un pulso firme.'] },
-        { xp: 21200, n: ['Bloomedusa', 'Bloomedusa', 'Bloomedusa'], d: ['Your glow splits into every colour.', 'Dein Leuchten bricht sich in alle Farben.', 'Tu brillo se abre en todos los colores.'] },
-        { xp: 25100, n: ['Bloomedusa', 'Bloomedusa', 'Bloomedusa'], d: ['Your membrane turns clear and hard as crystal.', 'Deine Membran wird klar und fest wie Kristall.', 'Tu membrana se vuelve clara y dura como el cristal.'] },
-        { xp: 29200, n: ['Bloomedusa', 'Bloomedusa', 'Bloomedusa'], d: ['Sparks crackle along your edges.', 'Funken knistern an deinen Rändern.', 'Chispas crepitan por tus bordes.'] },
-        { xp: 33500, evo: 3, n: ['Floramedusa', 'Floramedusa', 'Floramedusa'], d: ['An open lotus around a ball of cells.', 'Ein offener Lotus um eine Kugel aus Zellen.', 'Un loto abierto alrededor de una bola de células.'] },
-        { xp: 38000, n: ['Floramedusa', 'Floramedusa', 'Floramedusa'], d: ['Small lights start to circle you.', 'Kleine Lichter beginnen, dich zu umkreisen.', 'Pequeñas luces empiezan a girar a tu alrededor.'] },
-        { xp: 42700, n: ['Floramedusa', 'Floramedusa', 'Floramedusa'], d: ['A beam of light runs right through you.', 'Ein Lichtstrahl geht mitten durch dich.', 'Un rayo de luz te atraviesa.'] },
-        { xp: 47600, n: ['Floramedusa', 'Floramedusa', 'Floramedusa'], d: ['You shine from the highest point of the sky.', 'Du strahlst vom höchsten Punkt des Himmels.', 'Brillas desde lo más alto del cielo.'] },
-        { xp: 52700, n: ['Floramedusa', 'Floramedusa', 'Floramedusa'], d: ['Flames of light rise around you.', 'Flammen aus Licht steigen um dich auf.', 'Llamas de luz se alzan a tu alrededor.'] },
-        { xp: 58000, evo: 4, n: ['Celestial Bloom', 'Celestial Bloom', 'Celestial Bloom'], d: ['A cell planet on a lotus, with long star trails.', 'Ein Zellplanet auf einem Lotus, mit langen Sternschweifen.', 'Un planeta de células sobre un loto, con largas estelas de estrellas.'] },
-        { xp: 63500, n: ['Celestial Bloom', 'Celestial Bloom', 'Celestial Bloom'], d: ['The sky itself seems to follow you.', 'Der Himmel selbst scheint dir zu folgen.', 'El cielo mismo parece seguirte.'] },
-        { xp: 69200, n: ['Celestial Bloom', 'Celestial Bloom', 'Celestial Bloom'], d: ['Your light no longer fades.', 'Dein Licht verblasst nicht mehr.', 'Tu luz ya no se apaga.'] },
-        { xp: 75100, n: ['Celestial Bloom', 'Celestial Bloom', 'Celestial Bloom'], d: ['Stars gather in your wake.', 'Sterne sammeln sich hinter dir.', 'Las estrellas se reúnen a tu paso.'] },
-        { xp: 81200, n: ['Celestial Bloom', 'Celestial Bloom', 'Celestial Bloom'], d: ['New light is born wherever you swim.', 'Wo du schwimmst, entsteht neues Licht.', 'Donde nadas nace luz nueva.'] },
-        { xp: 87500, evo: 5, n: ['Radiant Celestial Bloom', 'Radiant Celestial Bloom', 'Radiant Celestial Bloom'], d: ['All of it, with a crown of light. Her last form.', 'Alles davon, mit einer Krone aus Licht. Ihre letzte Form.', 'Todo eso, con una corona de luz. Su última forma.'] }
+        { xp: 0, n: ['Jellybud', 'Jellybud', 'Jellybud'], d: ['A soft dome with a face and a frill.', 'Eine weiche Kuppel mit Gesicht und Rüschen.', 'Una cúpula suave con cara y volantes.'] },
+        { xp: 100, n: ['Jellybud', 'Jellybud', 'Jellybud'], d: ['Your membrane gets its first shimmer.', 'Deine Membran bekommt ihren ersten Schimmer.', 'Tu membrana recibe su primer brillo.'] },
+        { xp: 300, n: ['Jellybud', 'Jellybud', 'Jellybud'], d: ['Stronger light, calmer flow.', 'Stärkeres Licht, ruhigerer Fluss.', 'Más luz, flujo más tranquilo.'] },
+        { xp: 700, n: ['Jellybud', 'Jellybud', 'Jellybud'], d: ['Your frill swings wider when you swim.', 'Deine Rüschen schwingen weiter, wenn du schwimmst.', 'Tus volantes se abren más al nadar.'] },
+        { xp: 1500, evo: 1, n: ['Bloomedusa', 'Bloomedusa', 'Bloomedusa'], d: ['A petal bell with ribbon arms and long tentacles.', 'Eine Blütenglocke mit Bänderarmen und langen Tentakeln.', 'Una campana de pétalos con brazos de cinta y tentáculos largos.'] },
+        { xp: 3000, n: ['Bloomedusa', 'Bloomedusa', 'Bloomedusa'], d: ['Your glow grows brighter.', 'Dein Leuchten wird heller.', 'Tu brillo se vuelve más intenso.'] },
+        { xp: 5000, n: ['Bloomedusa', 'Bloomedusa', 'Bloomedusa'], d: ['Your colours get deeper.', 'Deine Farben werden tiefer.', 'Tus colores se vuelven más intensos.'] },
+        { xp: 7500, n: ['Bloomedusa', 'Bloomedusa', 'Bloomedusa'], d: ['Your light beats in a steady pulse.', 'Dein Licht schlägt in einem ruhigen Puls.', 'Tu luz late con un pulso firme.'] },
+        { xp: 10500, n: ['Bloomedusa', 'Bloomedusa', 'Bloomedusa'], d: ['Your bell starts to open like a flower.', 'Deine Glocke öffnet sich langsam wie eine Blüte.', 'Tu campana empieza a abrirse como una flor.'] },
+        { xp: 14000, evo: 2, n: ['Floramedusa', 'Floramedusa', 'Floramedusa'], d: ['An open lotus around a ball of cells.', 'Ein offener Lotus um eine Kugel aus Zellen.', 'Un loto abierto alrededor de una bola de células.'] },
+        { xp: 17500, n: ['Floramedusa', 'Floramedusa', 'Floramedusa'], d: ['Your glow splits into every colour.', 'Dein Leuchten bricht sich in alle Farben.', 'Tu brillo se abre en todos los colores.'] },
+        { xp: 21200, n: ['Floramedusa', 'Floramedusa', 'Floramedusa'], d: ['Your membrane turns clear and hard as crystal.', 'Deine Membran wird klar und fest wie Kristall.', 'Tu membrana se vuelve clara y dura como el cristal.'] },
+        { xp: 25100, n: ['Floramedusa', 'Floramedusa', 'Floramedusa'], d: ['Sparks crackle along your edges.', 'Funken knistern an deinen Rändern.', 'Chispas crepitan por tus bordes.'] },
+        { xp: 29200, n: ['Floramedusa', 'Floramedusa', 'Floramedusa'], d: ['Small lights start to circle you.', 'Kleine Lichter beginnen, dich zu umkreisen.', 'Pequeñas luces empiezan a girar a tu alrededor.'] },
+        { xp: 33500, evo: 3, n: ['Celestial Bloom', 'Celestial Bloom', 'Celestial Bloom'], d: ['A cell planet on a lotus, with long star trails.', 'Ein Zellplanet auf einem Lotus, mit langen Sternschweifen.', 'Un planeta de células sobre un loto, con largas estelas de estrellas.'] },
+        { xp: 38000, n: ['Celestial Bloom', 'Celestial Bloom', 'Celestial Bloom'], d: ['A beam of light runs right through you.', 'Ein Lichtstrahl geht mitten durch dich.', 'Un rayo de luz te atraviesa.'] },
+        { xp: 42700, n: ['Celestial Bloom', 'Celestial Bloom', 'Celestial Bloom'], d: ['You shine from the highest point of the sky.', 'Du strahlst vom höchsten Punkt des Himmels.', 'Brillas desde lo más alto del cielo.'] },
+        { xp: 47600, n: ['Celestial Bloom', 'Celestial Bloom', 'Celestial Bloom'], d: ['Flames of light rise around you.', 'Flammen aus Licht steigen um dich auf.', 'Llamas de luz se alzan a tu alrededor.'] },
+        { xp: 52700, n: ['Celestial Bloom', 'Celestial Bloom', 'Celestial Bloom'], d: ['The sky itself seems to follow you.', 'Der Himmel selbst scheint dir zu folgen.', 'El cielo mismo parece seguirte.'] },
+        { xp: 58000, evo: 4, n: ['Radiant Celestial Bloom', 'Radiant Celestial Bloom', 'Radiant Celestial Bloom'], d: ['All of it, with a crown of light.', 'Alles davon, mit einer Krone aus Licht.', 'Todo eso, con una corona de luz.'] },
+        { xp: 63500, n: ['Radiant Celestial Bloom', 'Radiant Celestial Bloom', 'Radiant Celestial Bloom'], d: ['Your light no longer fades.', 'Dein Licht verblasst nicht mehr.', 'Tu luz ya no se apaga.'] },
+        { xp: 69200, n: ['Radiant Celestial Bloom', 'Radiant Celestial Bloom', 'Radiant Celestial Bloom'], d: ['Stars gather in your wake.', 'Sterne sammeln sich hinter dir.', 'Las estrellas se reúnen a tu paso.'] },
+        { xp: 75100, n: ['Radiant Celestial Bloom', 'Radiant Celestial Bloom', 'Radiant Celestial Bloom'], d: ['New light is born wherever you swim.', 'Wo du schwimmst, entsteht neues Licht.', 'Donde nadas nace luz nueva.'] },
+        { xp: 81200, n: ['Radiant Celestial Bloom', 'Radiant Celestial Bloom', 'Radiant Celestial Bloom'], d: ['Northern light starts to shimmer around you.', 'Nordlicht beginnt, um dich zu schimmern.', 'La aurora boreal empieza a brillar a tu alrededor.'] },
+        { xp: 87500, evo: 5, n: ['Aurora Medusa', 'Aurora Medusa', 'Aurora Medusa'], d: ['Veils of northern light and a double crown. Her last form.', 'Schleier aus Nordlicht und eine doppelte Krone. Ihre letzte Form.', 'Velos de aurora boreal y una doble corona. Su última forma.'] }
     ];
     STAGES.forEach(s => { s.evo = s.evo || 0; });
     const MAX_LEVEL = STAGES.length;

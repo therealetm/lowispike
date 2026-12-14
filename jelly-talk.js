@@ -5,7 +5,7 @@
 
    At Home in her aquarium (jelly-home.js, menu hidden) she says a short line in a speech bubble now and then, with her small voice
    (jelly-voice.js):
-   - small (Puffcell, levels 1-4) she speaks alien ("Mi lu? Bo!") and tries the words you taught her, broken ("wa... wa-ter?");
+   - small (levels 1-4, her first form: the Jellybud since 14 Dec 2026) she speaks alien ("Mi lu? Bo!") and tries the words you taught her, broken ("wa... wa-ter?");
    - as she grows (her forms: levels 5, 10, 15) she says them clean, then in short sentences of your language (EN/DE/ES).
    - tap the bubble: one field opens, "Say something" (10 Dec 2026, Emmanuel: "conversation with her makes her do things in the
      world"; until then the field was "Teach a word"). The field is at the top of the screen and so is your line (the keyboard
@@ -66,7 +66,7 @@
         return out;
     }
     function parse(raw) { try { return learn(JSON.parse(raw || '[]'), '', 0); } catch (e) { return []; } }
-    /* how well she speaks: her form (0 Puffcell .. 5) -> 0 alien, 1 single words, 2 short sentences, 3 sentences */
+    /* how well she speaks: her form (0 = levels 1-4 .. 5) -> 0 alien, 1 single words, 2 short sentences, 3 sentences */
     function skill(form) { return Math.max(0, Math.min(3, form | 0)); }
     /* a word she is still learning: "wa... wa-ter?" */
     function broken(word) {

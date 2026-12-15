@@ -40,7 +40,7 @@
            heading's on-screen part) and rises upright at rise*(still-r) rad/s while r < still */
         TILT: { max: Math.PI / 6, follow: 12, rise: 2.5, still: 0.6 },
         /* 15 Dec 2026 (swim): swimming, at least this share of her reach stays on the screen to a side (from Floramedusa on her head is about
-           0.7 of her width, so it stays whole; the Jellybud and the Bloomedusa are mostly bell). Round 2 (the owner: "at the big levels she
+           0.7 of her width, so it stays whole; the Jellybud and the Bloomedusa are mostly bell). Round 2 (the simulated owner's review: "at the big levels she
            just hangs there while her pearl rolls away"): down, at most `bar` of her height passes behind the Home bar and her head stays
            whole above it (it was 45% of her lower reach: the Aurora Medusa parked half behind the bar). bar 0.1 of her body as modelled:
            drawn, her tentacles sway and stretch about a third further, so what passes behind the bar stays under 15 % of her outline.
@@ -56,7 +56,15 @@
            only swimming mostly into the picture she turns her back. RING: her level ring (her-level.js SPOT, px under the top safe
            area) and the room kept round it, so her head never swims under it. WIG / MOOD: a tap on her: a wiggle this long (s), happy this long. */
         HEAD: [[0.08, 0.53], [0.47, 0.62], [0.57, 0.69], [0.6, 0.76], [0.47, 0.84], [0.39, 0.92]], LEAN_MIN: 0.3, FACE: { side: 0.6 },
-        RING: { left: 66, top: 34, size: 48, pad: 10 }, WIG: 0.7, MOOD: 1.2 };
+        RING: { left: 66, top: 34, size: 48, pad: 10 }, WIG: 0.7, MOOD: 1.2,
+        /* round 2, second pass (the simulated owner's review: "I tap her ... and she turns her back on me"): PET: after a touch on her she
+           looks at you this long (s) and turns to you at `turn` rad/s (half a turn in a quarter second); TWIRL: a cheer is one quick full
+           turn this long that ends facing you (it was a spin that stopped wherever it ran out, often on her back); FADE: her face fades
+           out between these angles from you (cos 42 and 68 degrees), so no frame shows her eyes squashed to slashes on the edge of her
+           head; HEART: a heart over her is h px tall, gap px above the top of her head or crown, and rises `rise` px as it fades;
+           UPRIGHT: pulled into the stream and riding, her heading stays within this angle of the screen's up (she rolled upside down); 24 so
+           that what you see, with the camera's perspective, stays within 30 */
+        PET: { s: 1.9, turn: 12 }, TWIRL: 0.8, FADE: [Math.cos(68 * Math.PI / 180), Math.cos(42 * Math.PI / 180)], HEART: { h: 28, gap: 19, rise: 40, s: 1.05 }, UPRIGHT: 24 * Math.PI / 180 };
     /* two fingers, both down and up again quickly, neither moved far: the hologram tap (a pinch or a two-finger swipe is not) */
     function twoTap(g) { return !!g && g.max === 2 && g.ms <= K.TAP_MS && g.move <= K.TAP_MOVE; }
     function isNight(h) { h = +h; return h >= K.NIGHT[0] || h < K.NIGHT[1]; }
@@ -128,7 +136,7 @@
     }
     /* round 2: her head [its middle along her axis from her middle, its radius] in her own units: her drawn body's, else her form's */
     function headOf(form, head) { return head && head[1] > 0 && isFinite(head[0]) ? head : K.HEAD[clamp(form | 0, 0, 5)]; }
-    /* round 2 (the owner: "she just hangs there while her pearl rolls away"): where a thing she plays with may go so that her head can
+    /* round 2 (the simulated owner's review: "she just hangs there while her pearl rolls away"): where a thing she plays with may go so that her head can
        reach it: her swim room (sw), moved up by where her head sits on her (hd, s as in swim()), and most of a head round it. The pearl
        never goes where her head cannot follow (jelly-things.js stepPearl takes this as its walls). */
     function pearlRange(sw, hd, s, asp) {
@@ -204,7 +212,50 @@
         const ph = Math.min(Math.atan2(Math.abs(hd[2]), r), T.max), c = Math.cos(ph);
         return { up: u, a: [u[0] * c, u[1] * c, (hd[2] < 0 ? -1 : 1) * Math.sin(ph)] };
     }
-    const core = { K, twoTap, dblTap, isNight, decide, steer, reach, fit, inBounds, turnPoint, inView, tapDir, dirPoint, tapDepth, farScale, wrapA, tilt, swim, headOf, pearlRange, clearRing, faceCap, headAt };
+    /* round 2, second pass: how much of her face is drawn when it is turned c (cosine of the angle between her front and the way to you)
+       from you: all of it up to 42 degrees, none from 68 on, smooth between (her eyes no longer slide to the edge of her head as slashes) */
+    function edgeFade(c) { const a = K.FADE[0], b = K.FADE[1], t = clamp((c - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
+    /* her awake blink (cell-jelly-3d.js squashes her whole face to 0.15 of its height for about 0.38 s every 7 s) is not drawn at Home,
+       in flight or on the ride: a squashed face read as two black slashes, facing you and most of all turned (the simulated owner's
+       review). Asleep (0.25) her eyes stay closed. A real blink, closed eyes and not a squashed face, is the artist's: LS-HER-BLINK. */
+    function blinkOff(sy) { return Math.abs(sy - 0.15) < 0.001; }
+    /* round 2, second pass (her ride started upside down: "crown under her chin, smile upside down"): her heading h ([x, y, z], x right,
+       y up on the screen) with its on-screen part at most max from the screen's up. Pointing down she is turned back towards upright
+       (straight down: upright; she sinks into the water, she does not dive head first), its depth part is kept. Pure, smooth. */
+    function upright(h, max) {
+        const sx = h[0], sy = h[1], r = Math.hypot(sx, sy); if (!(r > 1e-6)) return [h[0], h[1], h[2]];
+        const a = Math.atan2(sx, sy), m = max == null ? K.UPRIGHT : max; if (Math.abs(a) <= m) return [h[0], h[1], h[2]];
+        const b = Math.abs(a) <= Math.PI / 2 ? Math.sign(a) * m : Math.sign(a) * m * (Math.PI - Math.abs(a)) / (Math.PI / 2);
+        const o = [r * Math.sin(b), r * Math.cos(b), h[2]], l = Math.hypot(o[0], o[1], o[2]) || 1; return [o[0] / l, o[1] / l, o[2] / l];
+    }
+    /* round 2, second pass (the heart after a touch was never seen, and it sat on her forehead): where a mark over her goes on the screen
+       (px, its middle). o: { box: her drawn outline { l, r, t, ax } (ax: the top of her middle axis across), head: { x, y, r }, talking:
+       a line of hers is showing (or starts now), bx: where its bubble sits across (null: over her), w: the screen's width, top: the
+       lowest point the top safe area leaves, ring: her level ring's box (or null), h: the mark's height, carried: the top (px) of the
+       pearl she carries on her head, or null }. Above the top of her head or crown (or of the pearl on it), `gap` px clear; beside her head (the side away from her bubble, or with more room) while she talks, where there is no room
+       above, or where it would sit on her level ring. Never on her face: her head's circle is kept clear. */
+    function markSpot(o) {
+        const H = o.h || K.HEART.h, G = K.HEART.gap, hd = o.head, b = o.box, w = o.w || 390, top = o.top || 0, m = H / 2 + 4;
+        const onRing = (x, y) => !!o.ring && x + H / 2 > o.ring.l && x - H / 2 < o.ring.r && y + H / 2 > o.ring.t && y - H / 2 < o.ring.b;
+        const bt = b ? (o.carried != null && isFinite(o.carried) ? Math.min(b.t, o.carried) : b.t) : 0;
+        if (b && !o.talking) { const x = clamp(isFinite(b.ax) ? b.ax : (b.l + b.r) / 2, m, w - m), y = bt - G - H / 2; if (y - H / 2 >= top + 4 && !onRing(x, y)) return { x, y, beside: false }; }
+        if (!hd) return b ? { x: clamp((b.l + b.r) / 2, m, w - m), y: Math.max(top + m, bt - G - H / 2), beside: false } : null;
+        const off = hd.r + 16 + H / 2, room = s => s > 0 ? w - m - (hd.x + off) : (hd.x - off) - m;
+        let s = o.bx != null && isFinite(o.bx) && Math.abs(o.bx - hd.x) > 6 ? (o.bx > hd.x ? -1 : 1) : (w - hd.x >= hd.x ? 1 : -1);
+        if (room(s) < 0 && room(-s) > room(s)) s = -s;
+        let y = Math.max(top + m, hd.y - hd.r * 0.45); const x = clamp(hd.x + s * off, m, w - m);
+        if (onRing(x, y)) y = o.ring.b + m;
+        return { x, y, beside: true };
+    }
+    /* how a mark looks u (0..1) into its life: a heart pops up (scale), stays, then rises K.HEART.rise px and fades in its last 40 %;
+       the other marks drift up 40 px and fade as before. -> { o: opacity, y: px up, s: scale } */
+    function markLook(u, heart) {
+        u = clamp(u, 0, 1);
+        if (heart) { const o = u < 0.12 ? u / 0.12 : u < 0.6 ? 1 : 1 - (u - 0.6) / 0.4, s = u < 0.12 ? 0.5 + 0.64 * u / 0.12 : u < 0.24 ? 1.14 - 0.14 * (u - 0.12) / 0.12 : 1, r = u < 0.12 ? 0 : (u - 0.12) / 0.88;
+            return { o: clamp(o, 0, 1), y: K.HEART.rise * (1 - (1 - r) * (1 - r)), s }; }
+        const o = u < 0.15 ? u / 0.15 : u < 0.7 ? 1 : 1 - (u - 0.7) / 0.3; return { o: clamp(o, 0, 1), y: -6 + 40 * u, s: 1 };
+    }
+    const core = { K, twoTap, dblTap, isNight, decide, steer, reach, fit, inBounds, turnPoint, inView, tapDir, dirPoint, tapDepth, farScale, wrapA, tilt, swim, headOf, pearlRange, clearRing, faceCap, headAt, edgeFade, blinkOff, upright, markSpot, markLook };
     if (typeof module === 'object' && module.exports) { module.exports = core; return; }
 
     const W = window, D = document, H = D.documentElement;
@@ -231,10 +282,14 @@
             '#aqStill{position:fixed;left:50%;z-index:1;display:none;transform:translateX(-50%);pointer-events:none;object-fit:contain;-webkit-user-select:none;user-select:none}' +
             'html.bw3-off.aq-still:not(.aq-on) #aqStill{display:block!important}' +
             'html.bw3-off.aq-still:not(.aq-on) #tab-home .sp-heroes>#spBubble#spBubble>*{opacity:0!important}' +
-            '#aqLayer{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden;transition:opacity .3s ease}html.lr-on #aqLayer{opacity:0}' +
+            /* round 2, second pass: her layer (crumbs, the marks over her) is on the page itself, shown only while her aquarium is: inside
+               #tab-home, Home's own layout (index.html g2h) wrapped it into its Extras group and hid it, so no heart was ever seen */
+            '#aqLayer{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden;transition:opacity .3s ease}html.lr-on #aqLayer{opacity:0}html:not(.aq-on) #aqLayer{display:none}' +
+            '.aq-say.aq-heart{width:' + K.HEART.h + 'px;height:' + Math.round(K.HEART.h * 0.92) + 'px;font-size:0;line-height:0;text-shadow:none}' +
+            '.aq-heart svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 4px var(--aq-glow,#fff)) drop-shadow(0 0 10px var(--aq-glow,#fff)) drop-shadow(0 1px 1px rgba(0,0,0,.35))}' +
             '.aq-food{position:absolute;width:9px;height:9px;margin:-4.5px;border-radius:50%;background:radial-gradient(#fff,#bff6ee 45%,rgba(140,240,230,0) 72%);box-shadow:0 0 12px 3px rgba(150,240,230,.7)}' +
-            '.aq-say{position:absolute;transform:translate(-50%,-50%);font:700 22px/1 -apple-system,system-ui,sans-serif;color:#fff;text-shadow:0 0 12px rgba(190,170,255,.95),0 1px 2px rgba(0,0,0,.5);animation:aqSay 1.9s ease-out forwards}' +
-            '@keyframes aqSay{0%{opacity:0;margin-top:6px}15%{opacity:1}70%{opacity:1}100%{opacity:0;margin-top:-34px}}' +
+            /* round 2, second pass: a mark rises and fades with her own clock (markTick), so it moves with her and her frames */
+            '.aq-say{position:absolute;transform:translate(-50%,-50%);opacity:0;font:700 22px/1 -apple-system,system-ui,sans-serif;color:#fff;text-shadow:0 0 12px rgba(190,170,255,.95),0 1px 2px rgba(0,0,0,.5);will-change:transform,opacity}' +
             '.aq-hint{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 34px);transform:translateX(-50%);padding:9px 16px;border-radius:999px;font:600 13px/1.2 -apple-system,system-ui,sans-serif;color:#f2f5ff;' +
             'background:rgba(120,150,200,.22);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);border:1px solid rgba(255,255,255,.28);white-space:nowrap;opacity:0;transition:opacity .6s ease}' +
             '.aq-hint.on{opacity:.92}' +
@@ -247,6 +302,7 @@
         p: [0, 0, 0], h: [0, 1, 0], up: [0, 1], swim: { v: 0, ph: 0 }, mode: 'rest', left: 2, target: [0, 0.1, 0], woke: 0, greet: 0, noticed: false,
         food: [], nextFood: 18, hv: null, over: 0, layer: null, hint: null, hintT: 0, scale: 1, lastKeyT: 0, t: 0, spin: 0, face: 0,
         head: null, axis: [0, 1], wig: 0, mood: null, ask: false,   /* round 2: her head as drawn, her axis on the screen, a wiggle and a mood after a touch, the ask screen open */
+        petT: 0, twirl: 0, faceK: 1, drawn: null, marks: [],   /* round 2, second pass: s she looks at you after a touch, s left of a twirl, how much of her face the edge fade leaves, her heading as drawn */
         props: [], play: null, nap: 0,   /* her things in the water, the scene that leads her to them (jelly-things.js), and the seconds left of a nap she was sent to */
         out: { pos: null, vel: [0, 0, 0], h: [0, 1, 0], hid: [] }
     };
@@ -285,10 +341,10 @@
     }
     function layer() {
         if (S.layer && S.layer.isConnected) return S.layer;
-        const host = D.getElementById('tab-home'); if (!host) return null;
+        const host = D.getElementById('tab-home'); if (!host || !D.body) return null;
         S.layer = D.createElement('div'); S.layer.id = 'aqLayer'; S.layer.setAttribute('aria-hidden', 'true');
         S.hint = D.createElement('div'); S.hint.className = 'aq-hint'; S.layer.appendChild(S.hint);
-        host.appendChild(S.layer);
+        D.body.appendChild(S.layer);   /* round 2, second pass: on the page, not in #tab-home (its layout hid it) */
         if (!D.getElementById('aqMenuBtn')) { const b = D.createElement('button'); b.id = 'aqMenuBtn'; b.type = 'button'; b.textContent = tx('menu'); b.addEventListener('click', () => setHolo(!S.holo, 'key')); host.appendChild(b); }
         return S.layer;
     }
@@ -298,7 +354,41 @@
     const fromPx = (x, y, v) => [((x - v.r.left) / v.r.width * 2 - 1) * v.asp, 1 - (y - v.r.top) / v.r.height * 2, 0];
     const snd = (k, o) => { try { W.LowiJellyVoice && LowiJellyVoice.play(k, Object.assign({ form: S.jelly ? S.jelly.form : 0 }, o || {})); } catch (e) { } };
     const SAY_SND = { '?': 'notice', '!': 'notice', '!?': 'notice', '\u2665': 'pet', 'z': 'sleep' };
-    function say(ch) { if (SAY_SND[ch]) snd(SAY_SND[ch]); const L = layer(); if (!L) return; const v = view(), q = toPx(S.p, v), e = D.createElement('span'); e.className = 'aq-say'; e.textContent = ch; e.style.left = q[0] + 'px'; e.style.top = (q[1] - v.r.height * 0.13) + 'px'; L.appendChild(e); setTimeout(() => e.remove(), 2000); }
+    /* round 2, second pass: a mark over her ('?', '!', 'z', a note, a heart) goes above the top of her head or crown as drawn this frame,
+       or beside her head while she talks (markSpot). It is placed a moment later in the same turn (a microtask), so a line she starts in
+       the same touch (jelly-talk.js pet) is known. The heart: white, its glow her sign's colour, 28 px, rising 40 px as it fades. */
+    const HEART_SVG = '<svg viewBox="0 0 28 26" aria-hidden="true"><path d="M14 25.2C6.4 19.6 1 14.7 1 8.5 1 4.4 4.1 1.3 8 1.3c2.5 0 4.6 1.3 6 3.3 1.4-2 3.5-3.3 6-3.3 3.9 0 7 3.1 7 7.2 0 6.2-5.4 11.1-13 16.7z" fill="#fff"/></svg>';
+    let glowC = { key: null, v: '#fff' };
+    function glowOf() { const k = S.key; if (glowC.key === k) return glowC.v; glowC.key = k; let v = '#fff';
+        try { const sg = who().sign, P = W.LowiCellJelly.palette(sg), c = P && (P.glow || P.a); if (c) v = 'rgb(' + c.map(n => Math.round(clamp(n, 0, 1) * 255)).join(',') + ')'; } catch (e) { } glowC.v = v; return v; }
+    /* her outline on the screen (px) as drawn this frame, without the little things circling her and without her flat glows: { l, r, t, ax } */
+    let OV = null;
+    function outlinePx(v) {
+        const T = S.THREE, cam = S.api && S.api.camera, g = S.jelly && S.jelly.group; if (!T || !cam || !g) return null;
+        if (!OV) OV = { a: new T.Vector3() };
+        let l = 1e9, r = -1e9, t = 1e9, tx = 0, tn = 0; const pts = [];
+        try { g.updateMatrixWorld(true); cam.updateMatrixWorld();
+            g.traverse(m => { const f = (+m.renderOrder || 0) % 1; if (f > 0.945 && f < 0.999) return; const pa = m.isMesh && m.visible && m.geometry && m.geometry.type !== 'PlaneGeometry' && m.geometry.attributes && m.geometry.attributes.position; if (!pa) return;
+                for (let i = 0, st = Math.max(1, Math.ceil(pa.count / 1200)); i < pa.count; i += st) { const q = OV.a.fromBufferAttribute(pa, i).applyMatrix4(m.matrixWorld).project(cam); if (!(q.z < 1)) continue;
+                    const x = v.r.left + (q.x + 1) / 2 * v.r.width, y = v.r.top + (1 - q.y) / 2 * v.r.height; pts.push(x, y); if (x < l) l = x; if (x > r) r = x; if (y < t) t = y; } }); } catch (e) { return null; }
+        if (!pts.length) return null;
+        for (let i = 0; i < pts.length; i += 2) if (pts[i + 1] < t + 8) { tx += pts[i]; tn++; }
+        return { l, r, t, ax: tn ? tx / tn : (l + r) / 2 };
+    }
+    function talkState() { try { const T = W.LowiJellyTalk, s = T && T.state && T.state(); return s || null; } catch (e) { return null; } }
+    function markAt(ch, v) {
+        const hd = headPx(v), ts = talkState(), b = D.getElementById('jtBubble'); let bx = null;
+        if (ts && ts.showing && b && !b.hidden) { const r = b.getBoundingClientRect(); if (r.width && b.classList.contains('on')) bx = r.left + r.width / 2; }
+        let carried = null; try { const t = W.LowiJellyThings && W.LowiJellyThings.state && W.LowiJellyThings.state(), q = t && t.held && t.px; if (q && isFinite(q.y) && isFinite(q.r)) carried = q.y - q.r * 1.25; } catch (e) { }   /* the pearl on her head: above it */
+        return markSpot({ box: outlinePx(v), head: hd, talking: !!(ts && ts.showing), bx, w: W.innerWidth || v.r.width, top: safeTop() + 4, ring: ringBox(), h: ch === '♥' ? K.HEART.h : 24, carried });
+    }
+    function say(ch) { if (SAY_SND[ch]) snd(SAY_SND[ch]); const L = layer(); if (!L) return; const e = D.createElement('span'), heart = ch === '♥';
+        e.className = 'aq-say' + (heart ? ' aq-heart' : ''); e.setAttribute('data-ch', ch); if (heart) { e.innerHTML = HEART_SVG; e.style.setProperty('--aq-glow', glowOf()); } else e.textContent = ch;
+        e.style.visibility = 'hidden'; L.appendChild(e); const mk = { el: e, t0: S.t, heart }; S.marks.push(mk); setTimeout(() => { e.remove(); const i = S.marks.indexOf(mk); if (i >= 0) S.marks.splice(i, 1); }, 15000);   /* only a safety net: her clock ends it (markTick) */
+        const put = () => { try { const v = view(), q = markAt(ch, v) || { x: toPx(S.p, v)[0], y: toPx(S.p, v)[1] - v.r.height * 0.2 }; e.style.left = Math.round(q.x) + 'px'; e.style.top = Math.round(q.y) + 'px'; e.setAttribute('data-beside', q.beside ? '1' : '0'); } catch (x) { } e.style.visibility = ''; markTick(); };
+        if (typeof queueMicrotask === 'function') queueMicrotask(put); else Promise.resolve().then(put); }
+    function markTick() { for (let i = S.marks.length - 1; i >= 0; i--) { const m = S.marks[i], u = (S.t - m.t0) / (m.heart ? K.HEART.s : 1.9); if (u >= 1) { m.el.remove(); S.marks.splice(i, 1); continue; } const L = markLook(u, m.heart);
+        m.el.style.opacity = L.o.toFixed(3); m.el.style.transform = 'translate(-50%,calc(-50% - ' + L.y.toFixed(1) + 'px)) scale(' + L.s.toFixed(3) + ')'; } }
     function addFood(p, sink) { if (S.food.length >= K.FOOD_MAX) { const o = S.food.shift(); o.el.remove(); } const L = layer(); if (!L) return; const el = D.createElement('i'); el.className = 'aq-food'; L.appendChild(el); S.food.push({ p: [p[0], p[1], p[2] || 0], el, sink: sink || 0.012 }); }
     function showHint(on) { if (!S.hint) return; if (on) S.hint.textContent = tx('hint'); S.hint.classList.toggle('on', !!on); }
     function setHolo(on, why) {
@@ -346,6 +436,20 @@
         if (roll) { v.cq.setFromAxisAngle(v.a.set(0, 1, 0), roll); v.q.multiply(v.cq); }
         group.quaternion.copy(baseQ).multiply(v.q);
     }
+    /* round 2, second pass (her eyes went to thin black slashes on the edge of her head as she turned): her face, as a whole, fades out
+       between 42 and 68 degrees from you (edgeFade) and back in as she turns to you. cell-jelly-3d.js update() sets each part's own
+       fade every frame; this scales it once more, after her turn for this frame is set. -> how much is left (0..1) */
+    const FF = new WeakMap(); let FV = null;
+    function faceParts(j) { let f = FF.get(j); if (f) return f; const parts = []; try { j.group.traverse(m => { if (m.isMesh && m.material && m.userData && m.userData.n && m.userData.op != null && Math.abs(((+m.renderOrder || 0) % 1) - 0.9) < 0.004) parts.push(m); }); } catch (e) { } f = { parts, g: parts.length ? parts[0].parent : null }; FF.set(j, f); return f; }
+    function fadeFace(j, eye) {
+        const T = S.THREE; if (!j || !eye || !T) return 1; const f = faceParts(j); if (!f.g) return 1;
+        if (!FV) FV = { p: new T.Vector3(), n: new T.Vector3(), q: new T.Quaternion() };
+        try { f.g.getWorldPosition(FV.p); f.g.getWorldQuaternion(FV.q); FV.n.set(0, 0, 1).applyQuaternion(FV.q); FV.p.subVectors(eye, FV.p).normalize(); } catch (e) { return 1; }
+        const c = FV.n.dot(FV.p), k = edgeFade(c);
+        if (k < 0.999) for (const m of f.parts) { m.material.opacity *= k; if (k < 0.01) m.visible = false; }
+        if (blinkOff(f.g.scale.y)) f.g.scale.y = 1;   /* no squashed face: see blinkOff */
+        return k;
+    }
     function place(dt) {
         const T = S.THREE, cam = S.api.camera, v = vecs(), g = S.jelly.group, vw = view();
         cam.updateMatrixWorld(); cam.getWorldQuaternion(v.cq); const baseQ = v.cq.clone();
@@ -357,7 +461,7 @@
         const tl = tilt(seenH(S.h), S.up, dt); S.up = tl.up;   /* 15 Dec 2026: never end-on to you (tilt) */
         /* round 2: a touch on her: she wiggles (rocks side to side in the picture) and bounces a little, for K.WIG s */
         if (S.wig > 0) { const k = S.wig / K.WIG, w = Math.sin((K.WIG - S.wig) * 22) * 0.3 * k, c = Math.cos(w), sn = Math.sin(w), a = tl.a; tl.a = [a[0] * c - a[1] * sn, a[0] * sn + a[1] * c, a[2]]; g.scale.multiplyScalar(1 + 0.07 * Math.abs(Math.sin((K.WIG - S.wig) * 11)) * k); }
-        S.axis = [tl.a[0], tl.a[1]];
+        S.axis = [tl.a[0], tl.a[1]]; S.drawn = tl.a;
         orient(g, tl.a, baseQ, S.spin + S.face);   /* 10 Dec: swimming into the picture her bell leans away from you (it leant towards you), and her front turns where she goes */
     }
 
@@ -412,8 +516,14 @@
         return [0, clamp(y, f.y0, Math.max(f.y0, f.y1)), 0];
     }
     function mood(k, s) { S.mood = { k, t: s }; }
-    /* a touch on her: a wiggle, a heart (say), happy for a moment and maybe a short line (jelly-talk.js pet, with its own wait). No XP. */
-    function pet() { S.wig = K.WIG; mood('happy', K.MOOD); try { W.LowiJellyTalk && W.LowiJellyTalk.pet && W.LowiJellyTalk.pet(); } catch (e) { } }
+    /* a touch on her (round 2, second pass: "I tap her ... and she turns her back on me ... it takes almost half a second before she even
+       wiggles"): the moment the finger lands on her she wiggles and turns her face to you (touchHer: half a turn in a quarter second, no
+       spin), and looks at you for K.PET.s; a tap then brings the heart (say) and maybe a short line (pet: jelly-talk.js, with its own
+       wait). A wiggle already running is not started again (no jolt). No XP. */
+    function touchHer() { if (!(S.wig > 0.05)) S.wig = K.WIG; S.face = wrapA(S.face + S.spin); S.spin = 0; S.twirl = 0; S.petT = K.PET.s; mood('happy', K.MOOD); }
+    function pet() { if (!(S.wig > 0.05)) S.wig = K.WIG; S.twirl = 0; S.petT = Math.max(S.petT || 0, K.PET.s - 0.4); mood('happy', K.MOOD); try { W.LowiJellyTalk && W.LowiJellyTalk.pet && W.LowiJellyTalk.pet(); } catch (e) { } }
+    /* a cheer, a crumb eaten, back from a pull: one quick full turn that ends facing you (K.TWIRL), not while she looks at you after a touch */
+    function twirl() { if (!(S.petT > 0)) S.twirl = K.TWIRL; }
     /* what her things (jelly-things.js) know of her: where she is, and since round 2 her head (head: its middle in her water, hr: its
        radius, hy: how far above her middle it sits upright), the room she swims in and the range a thing may roll in for her head to reach it */
     function herEnv(v, sp) { const f = S.jelly.form, rf = room(v), hd = headOf(f, S.head), s = rf.s * farScale(S.p[2]);
@@ -423,7 +533,8 @@
         const vw = view(), now = performance.now(); S.t += dt;
         const night = isNight(new Date().getHours()); S.woke = Math.max(0, S.woke - dt); S.greet = Math.max(0, S.greet - dt); S.nap = Math.max(0, S.nap - dt);
         S.wig = Math.max(0, S.wig - dt); if (S.mood && (S.mood.t -= dt) <= 0) S.mood = null; S.ask = askOpen();
-        S.left -= dt;
+        S.left -= dt; S.petT = Math.max(0, (S.petT || 0) - dt);
+        if (S.petT > 0 && S.mode === 'wander' && !S.pull) { S.mode = 'rest'; S.target = S.p.slice(); S.left = Math.max(S.left, S.petT + 0.6); }   /* a touch on her: she stops to look at you */
         const wantsDock = S.holo, hasFood = S.food.length > 0;
         /* the view turned or zoomed: she, where she is heading and every crumb stay where they are in the world */
         const hv = homeView();
@@ -455,7 +566,7 @@
         if (S.mode === 'play') { if (S.play) { const f = swimRoom(vw); S.target = [clamp(S.play.p[0], -f.x, f.x), clamp(S.play.p[1], f.y0, f.y1), S.play.p[2]]; S.target = ringFree(S.target, vw); } else S.left = 0; }   /* a scene leads her as far as her swim room (her head whole), never under her level ring */
         if (S.mode === 'ask') S.target = askSpot(vw);   /* round 2: the ask screen is open: she rests under its example */
         if (S.mode === 'eat') { let best = null, bd = 1e9; S.food.forEach(f => { const dd = Math.hypot(f.p[0] - S.p[0], f.p[1] - S.p[1]); if (dd < bd) { bd = dd; best = f; } }); if (best) { S.target = [best.p[0], best.p[1], best.p[2]];
-            if (bd < Math.max(0.1, K.TALL[S.jelly.form] * 0.35) && Math.abs(best.p[2] - S.p[2]) < 0.6) { best.el.remove(); S.food.splice(S.food.indexOf(best), 1); S.spin += 0.001; S.greet = 0.9; if (!S.food.length) say('♥'); else snd('eat'); try { navigator.vibrate && navigator.vibrate(6); } catch (e) { } } } }
+            if (bd < Math.max(0.1, K.TALL[S.jelly.form] * 0.35) && Math.abs(best.p[2] - S.p[2]) < 0.6) { best.el.remove(); S.food.splice(S.food.indexOf(best), 1); twirl(); S.greet = 0.9; if (!S.food.length) say('♥'); else snd('eat'); try { navigator.vibrate && navigator.vibrate(6); } catch (e) { } } } }
         const deep = S.mode === 'eat' || S.mode === 'pull' || S.mode === 'play', dz = S.target[2] - S.p[2];
         /* to a far crumb or a far pull her depth eases by itself; her heading stays mostly across the picture */
         const to = [S.target[0] - S.p[0], S.target[1] - S.p[1], deep ? dz * 0.1 : dz], dist = Math.hypot(to[0], to[1], to[2]);
@@ -478,7 +589,11 @@
            moving thing (her pearl) it changed on every other frame and her bell fluttered */
         let still = want === 0 || dist < 0.05; S.holdT = Math.max(0, (S.holdT || 0) - dt);
         if (still !== S.still) { if (S.holdT > 0 && S.still != null) still = S.still; else { S.still = still; S.holdT = K.HOLD; } }
-        const desired = still ? [0, 1, 0] : [to[0] / dist, to[1] / dist, to[2] / dist];
+        /* round 2, second pass: never 0 / 0 (a touch stops her where she is: her target is her own spot, and the hold above can keep her "moving" a moment) */
+        const desired = still || !(dist > 1e-6) ? [0, 1, 0] : [to[0] / dist, to[1] / dist, to[2] / dist];
+        /* round 2, second pass: pulled into the stream (a long press, "let's go", the ride's start) her crown stays up: she sinks into the
+           water upright, she does not dive head first and roll over (upright) */
+        if (S.mode === 'pull' && !still) { const u = upright(desired); desired[0] = u[0]; desired[1] = u[1]; desired[2] = u[2]; }
         /* round 2: sinking across to a thing or a crumb, she leans into where the water carries her (upright she seemed to hang and slide) */
         if (down && want === 0 && (S.mode === 'play' || S.mode === 'eat') && Math.abs(to[0]) > 0.04) { const a = K.LEAN_MIN * Math.min(1, Math.abs(to[0]) / 0.15); desired[0] = Math.sign(to[0]) * Math.sin(a); desired[1] = Math.cos(a); desired[2] = 0; }
         if (S.mode === 'rest' && !still) { desired[0] *= 0.3; desired[1] = 1; desired[2] *= 0.3; const l = Math.hypot(desired[0], desired[1], desired[2]); desired[0] /= l; desired[1] /= l; desired[2] /= l; }
@@ -509,7 +624,7 @@
                 let took = false; try { took = !!(W.LowiStreamRide && LowiStreamRide.tap(rideFrom(vw))); } catch (e) { }
                 const arch = !took && !S.pull.far && hv ? dirPoint(K.ARCH[0], K.ARCH[1], hv, vw.asp) : null;
                 if (arch) S.pull = { p: arch, t: 0, far: true };
-                else { S.pull = null; S.mode = 'rest'; S.left = 1.5; if (!took) { S.greet = 1; say('♥'); } }
+                else { S.pull = null; S.mode = 'rest'; S.left = 1.5; if (!took) { S.greet = 1; twirl(); say('♥'); } }
             }
         }
         /* all of her stays in view at rest, her head while she swims (15 Dec 2026): when she drifts past her room she eases back into it (not when you looked away from her:
@@ -523,15 +638,20 @@
         if (!S.holo && !lost && !S.pull && S.mode !== 'dock') { const z = ringBox(), d = z ? clearRing(headPx(vw), z) : [0, 0]; if (d[0] || d[1]) { const k = 1 - Math.exp(-dt * 12), u = 2 / vw.r.height; S.p[0] += d[0] * u * k; S.p[1] -= d[1] * u * k; } }
         if (lost) { const k = Math.min(1, dt * 0.55); S.p[0] += to[0] * k; S.p[1] += to[1] * k; S.over *= Math.exp(-dt * 2); } /* from far round she comes quicker */
         S.p = S.holo ? inBounds(S.p, vw.asp) : [clamp(S.p[0], -(vw.asp + 14), vw.asp + 14), clamp(S.p[1], -7, 7), clamp(S.p[2], K.BOUNDS.z0, K.FAR_Z)];
-        S.spin *= Math.exp(-dt * 2); if (S.greet > 0) S.spin += dt * 5 * S.greet;
+        /* round 2, second pass: a number gone wrong never loses her: she stays where she was this frame, upright */
+        if (!S.p.every(n => isFinite(n))) S.p = p0.every(n => isFinite(n)) ? p0.slice() : [0, 0, 0];
+        if (!S.h.every(n => isFinite(n))) { S.h = [0, 1, 0]; S.want3 = null; }
+        /* round 2, second pass: her twirl is one full turn, eased, and ends where it began (facing you): it was a spin pushed by her greet
+           that stopped wherever it ran out, often with her back to you */
+        if (S.twirl > 0) { S.twirl = Math.max(0, S.twirl - dt); const u = 1 - S.twirl / K.TWIRL; S.spin = S.twirl > 0 ? 2 * Math.PI * u * u * (3 - 2 * u) : 0; } else S.spin = 0;
         /* her front (10 Dec, Emmanuel: "Why is she still facing the camera?"): flying off into the picture she turns her back to you;
            coming closer, resting, in the menu or asleep she looks at you. Swimming across, her bell leads and her face stays yours. */
         { const dd = Math.max(dt, 1e-3), own = [(S.p[0] - p0[0]) / dd, (S.p[1] - p0[1]) / dd, -(S.p[2] - p0[2]) * 0.75 / dd];
           const going = !S.holo && S.mode !== 'dock' && S.mode !== 'sleep' && !(S.greet > 0) && Math.hypot(own[0], own[1], own[2]) > K.BODY * 0.35;
-          const fy = going ? W.LowiCellJelly.faceYaw(seenH(S.h), own) : 0; S.face = W.LowiCellJelly.turnTo(S.face, S.mode === 'ask' ? 0 : faceCap(fy, own), dt * K.FACE_TURN); }   /* round 2: across, her face stays mostly yours (faceCap) */
+          const fy = going ? W.LowiCellJelly.faceYaw(seenH(S.h), own) : 0; S.face = W.LowiCellJelly.turnTo(S.face, S.mode === 'ask' || S.petT > 0 || (S.play && S.play.face) ? 0 : faceCap(fy, own), dt * (S.petT > 0 ? K.PET.turn : K.FACE_TURN)); }   /* round 2, second pass: after a touch, and while she shows you a thing (play face), her face is yours */   /* round 2: across, her face stays mostly yours (faceCap) */
         const turn = [(before[0] - S.h[0]) / Math.max(dt, 1e-3), 0, (before[2] - S.h[2]) / Math.max(dt, 1e-3)];
         S.jelly.update(dt, { pulse, speed: clamp(S.swim.v / 1.5, 0, 1), vel: [clamp(turn[0] * 0.25, -0.6, 0.6), 0, clamp(turn[2] * 0.25, -0.6, 0.6)], sleep, mood: S.mood ? S.mood.k : undefined, eye: S.api.camera.getWorldPosition(vecs().e) });   /* round 2: mood 'happy' after a touch, 'surprised' at a crumb (a body without moods ignores it) */
-        place(dt);
+        place(dt); S.faceK = fadeFace(S.jelly, S.api.camera.getWorldPosition(vecs().e));
         /* crumbs of light: yours where you tapped, and now and then a few that drift down by themselves */
         S.nextFood -= dt; if (S.play) S.playT = S.t;
         /* round 2: not in the middle of a scene with her things (she left her pearl for them) nor in the first K.CALM_FOOD s after one
@@ -546,12 +666,13 @@
                 for (const o of S.props) { try { o.tick(dt, env); } catch (e) { } } }
         }
         if (S.mode === 'sleep' && dist < 0.2 && Math.floor(S.t / 4.5) !== Math.floor((S.t - dt) / 4.5)) say('z');
+        if (S.marks.length) markTick();
         if (S.holo && !tourOn() && now - S.holoT > K.HOLO_MS) { setHolo(false, 'idle'); S.hintT = now + 600; }
         /* the tour needs the bubbles for its cards; its last card ('home', tutorial-steps.js) is about her home itself, so there the menu steps aside */
         if (tourOn()) { const home = tourStep() === 'home'; if (!home && !S.holo) setHolo(true, 'tour'); else if (home && S.holo) setHolo(false, 'tour-home'); }
         /* on that card she swims to the upper half of her water, so the card below never covers her (smallest iPhone, long German text) */
         { const home = tourOn() && tourStep() === 'home'; if (home && !S.play) { S.play = { p: [0, 0.36, 0], want: 0.6, near: 0.08 }; S.tourPlay = true; } else if (!home && S.tourPlay) { S.tourPlay = false; S.play = null; } }
-        if (S.hintT && now > S.hintT) { S.hintT = 0; if (!S.holo && (+LS.get(LEARN_KEY) || 0) < K.LEARN) { showHint(true); setTimeout(() => showHint(false), 6500); } }
+        if (S.hintT && now > S.hintT) { S.hintT = 0; if (!S.holo && menuHome() && (+LS.get(LEARN_KEY) || 0) < K.LEARN) {   /* round 2, second pass: only where Home has a menu (its layer shows now) */ showHint(true); setTimeout(() => showHint(false), 6500); } }
     }
 
     /* ---------- out in the world: the same body takes the sprite's place ---------- */
@@ -576,6 +697,7 @@
         g.position.copy(v.a); g.scale.setScalar(size * 0.75 / Math.sqrt(S.jelly.height)); S.scale = g.scale.x;
         const baseQ = v.cq.clone(); orient(g, O.h, baseQ, 0);
         S.jelly.update(dt, { pulse, speed: sK, vel: [clamp((before[0] - O.h[0]) / Math.max(dt, 1e-3) * 0.25, -0.7, 0.7), 0, clamp((before[2] - O.h[2]) / Math.max(dt, 1e-3) * 0.25, -0.7, 0.7)], sleep: 0, eye: cam.getWorldPosition(v.e) });
+        fadeFace(S.jelly, v.e);
         return true;
     }
     /* ---------- in the stream ride: the same body again (9 Dec, Emmanuel: "the game has a different companion than in the world. That makes no
@@ -599,7 +721,9 @@
             scene.add(RD.jelly.group);
         }
         if (sp.material.colorWrite !== false) { sp.material.colorWrite = false; RD.hid = sp; }
-        const v = vecs(), g = RD.jelly.group, shown = sp.visible !== false && sp.material.opacity > 0.03;
+        /* round 2, second pass: the very first frame of a ride, before the ride has faded its stand-in in, she is drawn where it is
+           (she vanished for one frame as the ride took her from Home) */
+        const v = vecs(), g = RD.jelly.group, shown = sp.visible !== false && (sp.material.opacity > 0.03 || (own && fresh));
         g.visible = shown; if (!shown) { RD.pos = null; return true; }
         sp.getWorldPosition(v.a); const size = Math.max(1e-4, sp.scale.y);
         if (!RD.pos || fresh) { RD.pos = v.a.clone(); RD.vel = [0, 0, 0]; if (RD.made) RD.h = [0, 1, 0]; }
@@ -611,7 +735,8 @@
            Some "up" stays in it, so she is still read as herself from behind and never shrinks to a disc. */
         let want = [0, 1, 0];
         if (speed > 0.35) { v.c.set(RD.vel[0], RD.vel[1], RD.vel[2]).normalize().applyQuaternion(v.q.copy(v.cq).invert()); const up = 0.9, l = Math.hypot(v.c.x * 1.6, v.c.y + up, v.c.z * 0.75) || 1; want = [v.c.x * 1.6 / l, (v.c.y + up) / l, v.c.z * 0.75 / l]; }
-        const before = RD.h; RD.h = steer(RD.h, want, dt * 5);
+        want = upright(want);   /* round 2, second pass: her crown stays within 30 degrees of the screen's up (she dipped into the water head first and rolled upside down) */
+        const before = RD.h; RD.h = steer(RD.h, want, dt * 5); RD.cam = cam;
         /* 10 Dec (Emmanuel: "Why is she still facing the camera? The eyes ... It looks like it's floating through the streams with its
            back"): her front looks where she is going. Flying away from you, you see her back; in a turn her cheek; coming towards you,
            or slow and still, she looks at you. */
@@ -622,6 +747,7 @@
         g.position.copy(v.a); g.scale.setScalar(size * 0.75 / Math.sqrt(RD.jelly.height));
         orient(g, RD.h, v.cq.clone(), S.face);
         RD.jelly.update(dt, { pulse, speed: sK, vel: [clamp((before[0] - RD.h[0]) / dd * 0.25, -0.7, 0.7), 0, clamp((before[2] - RD.h[2]) / dd * 0.25, -0.7, 0.7)], sleep: 0, eye: cam.getWorldPosition(v.e) });
+        fadeFace(RD.jelly, v.e);
         return true;
     }
     W.LowiRideBody = rideBody;
@@ -633,6 +759,17 @@
     }
     /* round 2 (read only, for the tests): how much of her face you see now, 0..1 (her face parts as cell-jelly-3d.js fades them round the back) */
     function faceSeen() { if (!S.jelly) return 0; let n = 0, a = 0; try { S.jelly.group.traverse(m => { if (m.isMesh && m.material && Math.abs(((+m.renderOrder || 0) % 1) - 0.9) < 0.004) { n++; a += m.visible ? clamp(m.material.opacity / (m.userData.op || 1), 0, 1) : 0; } }); } catch (e) { } return n ? +(a / n).toFixed(2) : 0; }
+    /* round 2, second pass (read only, for the tests): her crown's lean from the screen's up as you see it (degrees, through the camera
+       that draws her: Home's, or the ride's), and how far her axis tips into the picture */
+    function leanNow() {
+        const T = S.THREE; if (!T || !S.jelly) return null;
+        const inRide = !!(RD.jelly && RD.cam && RD.jelly.group.parent && S.api && RD.jelly.group.parent !== S.api.scene && RD.jelly.group.visible), g = inRide ? RD.jelly.group : S.jelly.group, cam = inRide ? RD.cam : S.api && S.api.camera;
+        if (!cam || !g.visible) return null;
+        try { g.updateMatrixWorld(true); cam.updateMatrixWorld(); const o = new T.Vector3().setFromMatrixPosition(g.matrixWorld), q = new T.Quaternion(); g.getWorldQuaternion(q);
+            const ax = new T.Vector3(0, 1, 0).applyQuaternion(q), u = ax.clone().multiplyScalar(Math.max(1e-3, g.scale.y) * 0.5).add(o), a = o.clone().project(cam), b = u.project(cam);
+            const fw = new T.Vector3(0, 0, -1).applyQuaternion(cam.getWorldQuaternion(new T.Quaternion()));
+            return { at: inRide ? 'ride' : 'home', deg: Math.round(Math.atan2((b.x - a.x) * (cam.aspect || 1), b.y - a.y) * 180 / Math.PI), tip: Math.round(Math.asin(clamp(ax.dot(fw), -1, 1)) * 180 / Math.PI), face: +S.faceK.toFixed(2) }; } catch (e) { return null; }
+    }
     function wake(s) { S.woke = Math.max(S.woke, +s || 25); S.nap = 0; if (S.mode === 'sleep') S.left = 0; }   /* she gets up at once, not at the end of her nap */
     function propsOff() { if (S.play) S.play = null; for (const o of S.props) { try { o.off && o.off(); } catch (e) { } } }
     function frame(dt) {
@@ -698,7 +835,9 @@
     }, true);
     const noHold = () => { clearTimeout(holdT); holdT = 0; };
     D.addEventListener('pointerdown', e => { S.holoT = performance.now(); if (S.on && S.nap > 0 && water(e.target)) wake(25); /* a touch on the water ends a nap she was sent to */ if (S.on) { try { W.LowiJellyVoice && LowiJellyVoice.prime(); } catch (x) { } } /* inside the touch: iOS lets her voice start */ dn = S.on && e.isPrimary && water(e.target) ? { x: e.clientX, y: e.clientY, t: e.timeStamp } : null;
-        noHold(); if (dn && S.jelly) { const d = dn; holdT = setTimeout(() => { holdT = 0; if (dn !== d || !S.on || (g2 && g2.max > 1)) return; if (S.holo) setHolo(false, 'hold'); /* 10 Dec: a long press on the water works with the menu up too: the menu steps aside */ dn = null; lastTap = null; clearTimeout(crumbT); S.woke = 25; S.pull = { p: fromPx(d.x, d.y, view()), t: 0 }; snd('pull'); try { navigator.vibrate && navigator.vibrate(12); } catch (x) { } }, K.HOLD_MS); }
+        /* round 2, second pass: a finger landing on her: she wiggles and turns to you at once (a tap, a double tap or a long press decides the rest) */
+        if (dn && S.jelly && !S.holo && !(g2 && g2.max > 1)) { try { const vw = view(); if (herAt(dn.x, dn.y) && !S.props.some(o => { try { return o.hit && o.hit(dn.x, dn.y, vw, toPx, farScale); } catch (z) { return false; } })) touchHer(); } catch (x) { } }
+        noHold(); if (dn && S.jelly) { const d = dn; holdT = setTimeout(() => { holdT = 0; if (dn !== d || !S.on || (g2 && g2.max > 1)) return; if (S.holo) setHolo(false, 'hold'); /* 10 Dec: a long press on the water works with the menu up too: the menu steps aside */ S.petT = 0; dn = null; lastTap = null; clearTimeout(crumbT); S.woke = 25; S.pull = { p: fromPx(d.x, d.y, view()), t: 0 }; snd('pull'); try { navigator.vibrate && navigator.vibrate(12); } catch (x) { } }, K.HOLD_MS); }
     }, { passive: true, capture: true });
     D.addEventListener('pointermove', e => { if (holdT && dn && Math.hypot(e.clientX - dn.x, e.clientY - dn.y) > 10) noHold(); }, { passive: true, capture: true });
     D.addEventListener('pointercancel', () => { noHold(); dn = null; }, { passive: true, capture: true });
@@ -764,13 +903,13 @@
         return true;
     }
     let tries = 0; (function retry() { if (boot() || ++tries > 120) return; setTimeout(retry, 500); })();
-    W.LowiJellyHome = Object.assign({ homeSpot, arrive, rideFrom: () => { try { return S.on && S.jelly && S.jelly.group.visible ? rideFrom() : null; } catch (e) { return null; } }, state: () => ({ body: S.jelly ? { s: S.jelly.group.scale.x, h: S.jelly.height, p: S.jelly.group.position.toArray(), q: S.jelly.group.quaternion.toArray() } : null, on: S.on, holo: S.holo, mode: S.mode, p: S.p.slice(), h: S.h.slice(), food: S.food.length, play: !!S.play, props: S.props.length, nap: S.nap > 0, form: S.jelly ? S.jelly.form : -1, g: S.lastG || null, key: S.key, out: !!S.out.pos, t: +S.t.toFixed(2), faceSeen: faceSeen(), mood: S.mood ? S.mood.k : '', wig: S.wig > 0, ask: S.mode === 'ask', axis: S.axis.slice() }), holo: setHolo, pose: () => (S.on && !S.holo && S.jelly && S.jelly.group.visible ? { p: S.p.slice(), hd: S.h.slice(), f: S.face } : null), cheer: () => { S.greet = 1.1; S.woke = 25; },
+    W.LowiJellyHome = Object.assign({ homeSpot, arrive, rideFrom: () => { try { return S.on && S.jelly && S.jelly.group.visible ? rideFrom() : null; } catch (e) { return null; } }, state: () => ({ body: S.jelly ? { s: S.jelly.group.scale.x, h: S.jelly.height, p: S.jelly.group.position.toArray(), q: S.jelly.group.quaternion.toArray() } : null, on: S.on, holo: S.holo, mode: S.mode, p: S.p.slice(), h: S.h.slice(), food: S.food.length, play: !!S.play, props: S.props.length, nap: S.nap > 0, form: S.jelly ? S.jelly.form : -1, g: S.lastG || null, key: S.key, out: !!S.out.pos, t: +S.t.toFixed(2), faceSeen: faceSeen(), mood: S.mood ? S.mood.k : '', wig: S.wig > 0, ask: S.mode === 'ask', axis: S.axis.slice(), petT: +S.petT.toFixed(2), twirl: S.twirl > 0, lean: leanNow() }), holo: setHolo, pose: () => (S.on && !S.holo && S.jelly && S.jelly.group.visible ? { p: S.p.slice(), hd: S.h.slice(), f: S.face } : null), cheer: () => { S.greet = 1.1; S.woke = 25; twirl(); },
         /* her things (jelly-things.js): props.add({ p, tick(dt, env), off(), hit(x, y, vw, toPx, farScale), tap(x, y, vw, fromPx) }) puts one in her water;
            play({ to, want, near }) lets a scene lead her there (play(null) lets her go); mark('!') shows a mark over her; awake(s) wakes her (at night, or from a nap) and keeps her up s seconds */
         props: { add: o => { if (o && typeof o.tick === 'function' && S.props.indexOf(o) < 0) S.props.push(o); return o; }, count: () => S.props.length },
         /* round 2: play({ to, head: true }) leads her HEAD there (her middle goes under it) */
         play: o => { let hy = 0; try { if (o && o.to && o.head && S.jelly && S.api) hy = headOf(S.jelly.form, S.head)[0] * room(view()).s * farScale(+o.to[2] || 0); } catch (e) { hy = 0; }
-            S.play = o && o.to ? { p: [+o.to[0] || 0, (+o.to[1] || 0) - hy, +o.to[2] || 0], want: clamp(o.want == null ? 0.6 : +o.want, 0, 1), near: o.near > 0 ? +o.near : 0.08 } : null; },
+            S.play = o && o.to ? { p: [+o.to[0] || 0, (+o.to[1] || 0) - hy, +o.to[2] || 0], want: clamp(o.want == null ? 0.6 : +o.want, 0, 1), near: o.near > 0 ? +o.near : 0.08, face: !!o.face } : null; },   /* round 2, second pass: face: she keeps her face to you (showing you her pearl) */
         mark: ch => { if (S.on && !S.holo && ['!', '?', '!?', '\u2665', '\u266a'].indexOf(ch) >= 0) { say(ch); if (ch === '?' || ch === '!?') mood('surprised', 1); else if (ch === '\u2665') mood('happy', K.MOOD); } }, awake: s => { wake(s); },
         /* what you tell her (jelly-talk.js): nap(s) sends her to sleep for s seconds (a touch on the water wakes her); ride() is the long press on the water: the stream takes her and the ride begins */
         nap: s => { if (!S.on || S.holo || S.pull) return false; S.nap = clamp(+s || 20, 3, 120); S.woke = 0; return true; },

@@ -212,7 +212,10 @@
         const L = PET[o.lang] || PET.en, fresh = L.filter(t => (o.recent || []).indexOf(t) < 0), from = fresh.length ? fresh : L;
         return from[Math.min(from.length - 1, Math.floor(rnd() * from.length))];
     }
-    const core = { PET, PET_GAP, petLine, KEY, MAX, LEN, SAY_LEN, K, R, liftFor, SYL, SAY, TX, ACTS, ACT_IDS, ANSWER, EXAMPLES, alien, clean, learn, parse, skill, broken, line, echo, readMs, calm, runLen, pause, tidy, norm, newWord, understand, answer, example };
+    /* round 2, second pass (her bubble sat on the pearl she was showing you): the top of her as you see it, px, with the pearl on her head
+       while she carries it (pearl: LowiJellyThings.state(), its px { x, y, r } and held) */
+    function topOf(p, pearl) { const t = p.y - p.h / 2, q = pearl && pearl.held && pearl.px; return q && isFinite(q.y) && isFinite(q.r) ? Math.min(t, q.y - q.r * 1.25) : t; }
+    const core = { PET, PET_GAP, petLine, topOf, KEY, MAX, LEN, SAY_LEN, K, R, liftFor, SYL, SAY, TX, ACTS, ACT_IDS, ANSWER, EXAMPLES, alien, clean, learn, parse, skill, broken, line, echo, readMs, calm, runLen, pause, tidy, norm, newWord, understand, answer, example };
     if (typeof module === 'object' && module.exports) { module.exports = core; return; }
 
     /* ---------- the bubble and the one field ---------- */
@@ -349,7 +352,8 @@
         S.raf = 0; if (!S.el || !S.until) return;
         const j = J(), p = j && j.px && j.px();
         if (!p || !free(true)) { hide(true); return; } if (performance.now() > S.until) { hide(); return; }
-        const w = S.el.offsetWidth / 2 + 8, hgt = S.el.offsetHeight, up = p.y - p.h / 2 - K.GAP, below = up - hgt < roof(); /* no room above her: the bubble goes under her, never on her */
+        let pl = null; try { pl = W.LowiJellyThings && W.LowiJellyThings.state ? W.LowiJellyThings.state() : null; } catch (e) { }
+        const w = S.el.offsetWidth / 2 + 8, hgt = S.el.offsetHeight, up = topOf(p, pl) - K.GAP, below = up - hgt < roof(); /* no room above her (and her pearl): the bubble goes under her, never on her */
         S.el.classList.toggle('jt-below', below);
         const x = Math.max(w, Math.min(innerWidth - w, p.x)), lean = Math.max(0, w - 30);
         let bx = x, T0 = below ? Math.min(innerHeight - 12, p.y + p.h / 2 + K.GAP + hgt) : up;
@@ -416,7 +420,7 @@
         H.classList.remove('jt-asking');   /* the Home bar's field is back (every close path ends here: Back, Escape, the phone's Back, send, film, a touch beside it, leaving Home) */
         reflow();
     }
-    /* round 2 (the owner's screenshot: a dark strip under Home after typing): when the keyboard goes, the page goes back to the top and the
+    /* round 2 (the simulated owner's screenshot: a dark strip under Home after typing): when the keyboard goes, the page goes back to the top and the
        world is told the screen is whole again (body-world-3d.js sizes itself on resize), now and once the keyboard has slid away */
     function reflow() {
         try { if ((W.scrollY || 0) !== 0 || (D.scrollingElement && D.scrollingElement.scrollTop)) W.scrollTo(0, 0); } catch (e) { }

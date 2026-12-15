@@ -47,7 +47,7 @@
         const hw = Math.max(36, q.h * (ratio > 0 ? ratio : 0.6)), hh = q.h * 0.58 + 12;
         return { left: q.x - hw, right: q.x + hw, top: q.y - hh, bottom: q.y + hh };
     }
-    /* round 2, 15 Dec 2026 (the owner: the ring kept fading away): her HEAD as Home draws it (LowiJellyHome.px().head: { x, y, r } px) is
+    /* round 2, 15 Dec 2026 (the simulated owner's review: the ring kept fading away): her HEAD as Home draws it (LowiJellyHome.px().head: { x, y, r } px) is
        what may not cover the ring; Home keeps it out of this corner (jelly-home.js clearRing), so the ring stays put. herRect stays for
        where Home does not say where her head is */
     function headRect(h) { return h && h.r > 0 && isFinite(h.x) && isFinite(h.y) ? { left: h.x - h.r, right: h.x + h.r, top: h.y - h.r, bottom: h.y + h.r } : null; }

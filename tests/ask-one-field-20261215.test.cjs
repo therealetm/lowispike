@@ -280,7 +280,10 @@ test('while she carries her pearl it rides on her crown: whole above her outline
     /* round 2: only as far as she can swim (her swim room, jelly-home.js herEnv) */
     assert.match(things, /carry: \(to, want, max\) => \(\{ step\(c, dt\) \{ max -= dt; const h = c\.e\.her, o = c\.o, rm = h\.room; let at = o\.held \? \[to\[0\] - \(o\.p\[0\] - h\.p\[0\]\), to\[1\] - \(o\.p\[1\] - h\.p\[1\]\), to\[2\]\] : to;/);
     assert.ok(things.includes('if (rm) at = [clamp(at[0], -rm.x, rm.x), clamp(at[1], rm.y0, rm.y1), at[2]];'));
-    /* seen: lit and a little bigger on her crown, a quiet glass bubble again in the water */
-    assert.match(things, /const map = o\.held \? \(o\.lit \|\| \(o\.lit = litTex\(\)\)\) : o\.tex;/);
-    assert.match(things, /\* \(o\.held \? P\.HELD : 1\)/);
+    /* seen: lit and a little bigger on her crown, a quiet glass bubble again in the water. Round 2, second pass (changed on purpose):
+       let go it keeps its light while it floats (o.float), and its size eases between the two (it jumped) */
+    assert.ok(things.includes('lit = o.held || o.float > 0'));
+    assert.match(things, /const map = lit \? \(o\.lit \|\| \(o\.lit = litTex\(\)\)\) : o\.tex;/);
+    assert.ok(things.includes('o.sz = (o.sz || 1) + ((o.held ? P.HELD : 1) - (o.sz || 1)) * Math.min(1, dt * 5);'));
+    assert.match(things, /\* o\.sz;/);
 });

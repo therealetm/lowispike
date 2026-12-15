@@ -55,6 +55,7 @@ STATIC.push("quick-tour.js", "quick-tour.css"); /* Oct 26 Quick tour video sheet
 STATIC.push("evo-card.js", "evo-card.css"); /* Nov 5 collectible evolution cards (opened from the Evolution path): own line */
 STATIC.push("her-level.js"); /* 15 Dec 2026 her level on Home, one tap to her page and card: own line */
 STATIC.push("cell-medusa.js", "cell-jelly-3d.js", "jelly-home.js", "room-frost.css", "jelly-voice.js", "jelly-talk.js", "jelly-things.js", "jelly-film.js", "jelly-garden.js", "companion-portrait.js"); /* Dec 8 his Cell Jellyfish forms (the companion art): own line */
+STATIC.push("festive-core.js"); /* 15 Dec 2026: birthdays and Christmas week */
 STATIC.push("stone-letters-core.js", "stone-carve.js", "stone-letters.js", "fonts/caveat-600.woff2"); /* Dec 9 letters on stone (the public page mail/ is not precached: it is for visitors) */
 STATIC.push("ride-hands-free-core.js", "ride-hands-free.js", "ride-race-core.js", "ride-race.js"); /* Dec 9 play without hands (the model files in vendor/mediapipe-0.10.14 stay out: the browser cache keeps them) */
 STATIC.push("misty-sheet-core.js", "misty-sheet.js", "misty-history.js"); /* Nov 5 Misty sheet Today/History tabs: own line */

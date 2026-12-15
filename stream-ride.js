@@ -1440,7 +1440,8 @@ function step(dt) {
     BL.k = lerp(.4, BLOOM, e) * hg; BL.vg = lerp(.25, .55, e) * hg;
     if (go >= 1) {
       G.mode = 'ride'; G.t = 0; G.clock = true; G.jp0 = null; G.camP.copy(CAM.position);
-      hint(TX.steer, 2.6);
+      /* 15 Dec 2026: steered by the camera (Head, Hand, Treadmill...: ride-hands-free.js) nobody swipes, so no swipe hint; its own pill says how */
+      if (!ext.on) hint(TX.steer, 2.6);
     }
     world3(dt, 0); return;
   }

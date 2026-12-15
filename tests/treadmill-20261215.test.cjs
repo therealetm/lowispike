@@ -294,3 +294,8 @@ test('no XP, nothing new kept, nothing sent: the camera rules are the same', () 
     const sh = cut(sr, 'paceBy') + cut(sr, 'shieldBy') + cut(sr, 'shieldTick');
     assert.ok(!/award|ledger|\.xp\b|localStorage/i.test(sh), 'the ride pays nothing for it');
 });
+
+test('steered by the camera (Treadmill, Head, Hand...) the ride does not tell you to swipe; with touch it still does', () => {
+    assert.match(sr, /if \(!ext\.on\) hint\(TX\.steer, 2\.6\);/);
+    assert.doesNotMatch(sr.replace(/if \(!ext\.on\) hint\(TX\.steer, 2\.6\);/, ''), /hint\(TX\.steer\b/);
+});

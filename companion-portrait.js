@@ -69,12 +69,13 @@
        form moved down one and Aurora Medusa is the new last form (cell-jelly-3d.js). */
     const FORM_LV = [1, 5, 10, 15, 20, 25];
     const FORM_NAME = ['Jellybud', 'Bloomedusa', 'Floramedusa', 'Celestial Bloom', 'Radiant Celestial Bloom', 'Aurora Medusa'];
+    /* round 2, 15 Dec 2026: the same words as her card's line for each form (evo-card.js DESC, the one source; tests check they match) */
     const FORM_SAY = [
-        ['A soft dome with a face and a frill', 'Eine weiche Kuppel mit Gesicht und R\u00fcschen', 'Una c\u00fapula suave con cara y volantes'],
-        ['A petal bell with ribbon arms and long tentacles', 'Eine Bl\u00fctenglocke mit B\u00e4nderarmen und langen Tentakeln', 'Una campana de p\u00e9talos con brazos de cinta y tent\u00e1culos largos'],
-        ['An open lotus around her big round head', 'Ein offener Lotus um ihren gro\u00dfen runden Kopf', 'Un loto abierto alrededor de su gran cabeza redonda'],
-        ['A shining planet head on a double lotus, with star trails', 'Ein leuchtender Planetenkopf auf einem Doppellotus, mit Sternschweifen', 'Una cabeza de planeta brillante sobre un loto doble, con estelas de estrellas'],
-        ['All of it, with a crown of light', 'Alles davon, mit einer Krone aus Licht', 'Todo eso, con una corona de luz'],
+        ['A soft dome with a face and frills', 'Eine weiche Kuppel mit Gesicht und R\u00fcschen', 'Una c\u00fapula suave con cara y volantes'],
+        ['A petal bell and long glowing arms', 'Eine Bl\u00fctenglocke und lange leuchtende Arme', 'Una campana de p\u00e9talos y largos brazos luminosos'],
+        ['The bell opens into a flower', 'Die Glocke \u00f6ffnet sich zur Bl\u00fcte', 'La campana se abre en flor'],
+        ['A flower planet trailing starlight', 'Ein Bl\u00fctenplanet mit Sternenlicht', 'Un planeta flor con estela de estrellas'],
+        ['A crown of light', 'Eine Krone aus Licht', 'Una corona de luz'],
         ['Veils of northern light and a double crown', 'Schleier aus Nordlicht und eine doppelte Krone', 'Velos de aurora boreal y una doble corona']
     ];
     /* the six forms for the Look page: xpAt(level) = the XP a level starts at (world-home-core STAGES) */
@@ -82,7 +83,25 @@
         const li = ({ de: 1, es: 2 })[String(lang || 'en').slice(0, 2)] || 0, L = Math.max(1, +level | 0), cur = formFor(L), x = Math.max(0, +xp || 0);
         return FORM_LV.map((lv, i) => { const at = Math.max(0, +(xpAt ? xpAt(lv) : 0) || 0); return { i, lv, xp: at, name: FORM_NAME[i], trait: FORM_SAY[i][li], reached: L >= lv, current: i === cur, left: Math.max(0, Math.ceil(at - x)) }; });
     }
-    const core = { HUE, BY_A, PW, PH, signOf, formFor, formForStage, formOf, keyOf, lookOf, hueFor, keep, frame, unpremultiply, FORM_LV, FORM_NAME, FORM_SAY, forms };
+    /* round 2, 15 Dec 2026 (reduced motion showed a small painting, "not her"): where the world has no renderer of its own (reduced
+       motion, Save-Data, Calm; never with no WebGL at all), her pictures are drawn with a renderer made for them alone and let go at once.
+       o = { world() -> the world's renderer or null, make() -> a renderer, keys (the waiting list, taken from the front), draw(k, r) -> true
+       when drawn, fail(k) }. Never while the world has its own; it stops as soon as the world has one; the renderer is always let go
+       (dispose and forceContextLoss), also when a drawing throws. -> how many were drawn */
+    function soloDraw(o) {
+        if (!o || !o.keys || !o.keys.length || (o.world && o.world())) return 0;
+        let r = null; try { r = o.make(); } catch (e) { r = null; } if (!r) return 0;
+        let n = 0;
+        try {
+            while (o.keys.length && !(o.world && o.world())) {
+                const k = o.keys.shift(); let ok = false;
+                try { ok = !!o.draw(k, r); } catch (e) { ok = false; }
+                if (ok) n++; else if (o.fail) o.fail(k);
+            }
+        } finally { try { r.dispose(); } catch (e) { } try { r.forceContextLoss(); } catch (e) { } }
+        return n;
+    }
+    const core = { HUE, BY_A, PW, PH, signOf, formFor, formForStage, formOf, keyOf, lookOf, hueFor, keep, frame, unpremultiply, FORM_LV, FORM_NAME, FORM_SAY, forms, soloDraw };
     if (typeof module === 'object' && module.exports) { module.exports = core; return; }
 
     const W = window, D = document;
@@ -98,9 +117,10 @@
         }
     }
     function fresh() { const s = signature(); if (s && store.sig !== s) { store = { v: 1, sig: s, k: {}, o: [] }; save(); } }
-    const mem = {}, failed = new Set(), want = [];
-    /* the 3D picture for a key, when it has been drawn (this session or before) */
+    const mem = {}, big = {}, failed = new Set(), want = [];
+    /* the 3D picture for a key, when it has been drawn (this session or before); big: twice as sharp where it was drawn this session (Home's still) */
     function snap(k) { fresh(); return mem[k] || store.k[k] || ''; }
+    function snapBig(k) { return big[k] || snap(k); }
     function ask(k) { if (!failed.has(k) && want.indexOf(k) < 0) want.push(k); boot(); soon(); }
     /* the world draws no frames while another screen covers it (Community, her page): the pictures are drawn between timers then */
     let drainT = 0, waits = 0;
@@ -132,7 +152,7 @@
     function mine() {
         let lv = 1, sign = '';
         try { const T = W.LowiHerbTamagotchi, x = T && T.current && T.current(), K = W.LowiWorldHomeCore; if (x && x.m && K && K.stage) lv = K.stage(x.m.xp, true).index + 1; } catch (e) { }
-        try { const B = W.LowiBirthCompanion, c = B && B.get && B.get(); sign = (c && c.sign) || ''; } catch (e) { }
+        try { const B = W.LowiBirthCompanion, c = B && B.get && B.get(); sign = (c && !c.misty && c.sign) || ''; } catch (e) { }   /* round 2: the stand-in without a birthday has no sign (a calm pearl) */
         let look = ''; try { const C = W.LowiCompanion, g = C && C.genome && C.genome(); look = lookOf(g); } catch (e) { }
         return { level: lv, sign, look };
     }
@@ -140,8 +160,8 @@
 
     /* ---------- drawing the 3D body once, with the world's renderer, between two of its frames ---------- */
     let off = null, tick = 0;
-    function draw(k) {
-        const A = W.LowiWorld3D, J = W.LowiCellJelly, T = A && A.THREE, R = A && A.renderer;
+    function draw(k, own, T3) {   /* own, T3: the renderer made for the pictures alone and its three (soloDraw), else the world's */
+        const A = W.LowiWorld3D, J = W.LowiCellJelly, T = T3 || (A && A.THREE), R = own || (A && A.renderer);
         if (!T || !R || !J || !J.make) return false;
         const parts = k.split(':'), form = +parts[0], sign = parts[1], look = parts[2] || '';
         const jelly = J.make(T, { form, sign, look, renderOrder: 1 });
@@ -167,22 +187,40 @@
         /* half size for the cache: sharp enough for a 3x phone at list size, small enough to keep */
         const sm = D.createElement('canvas'); sm.width = PW; sm.height = PH; sm.getContext('2d').drawImage(cv, 0, 0, PW, PH);
         let url = sm.toDataURL('image/webp', 0.86); if (!/^data:image\/webp/.test(url)) url = sm.toDataURL('image/png');
-        mem[k] = url;
-        if (url.length < 120000) { store.k[k] = url; store.o = keep(store.o, k, MAX); Object.keys(store.k).forEach(x => { if (store.o.indexOf(x) < 0) delete store.k[x]; }); save(); }
+        mem[k] = url; let keepUrl = url;
+        try { let b2 = cv.toDataURL('image/webp', 0.9); if (!/^data:image\/webp/.test(b2)) b2 = cv.toDataURL('image/png'); big[k] = b2; if (b2.length < 120000) keepUrl = b2; } catch (e) { }
+        if (keepUrl.length < 120000) { store.k[k] = keepUrl; store.o = keep(store.o, k, MAX); Object.keys(store.k).forEach(x => { if (store.o.indexOf(x) < 0) delete store.k[x]; }); save(); }
         /* every picture of this key already on screen turns into the 3D one in place */
         D.querySelectorAll('image[data-lp="' + k + '"]').forEach(im => {
             im.setAttribute('href', url); im.removeAttribute('filter'); im.removeAttribute('data-lp-painted');
             if (im.closest('svg.lp-port')) { im.setAttribute('x', 0); im.setAttribute('y', 0); im.setAttribute('width', PW); im.setAttribute('height', PH); }
+            const sv = im.closest('svg'); if (sv) sv.querySelectorAll('.cm-face').forEach(x => x.remove());   /* round 2: the painting's own face goes with it (the 3D body has hers) */
         });
         try { W.dispatchEvent(new CustomEvent('lowi:portrait', { detail: { key: k } })); } catch (e) { }
         return true;
     }
     function pump() {
         if (!want.length || D.hidden) return;
-        const A = W.LowiWorld3D; if (!A || !A.THREE || !A.renderer || A.lost || (A.lent && A.lent())) { if (!drainT && want.length && ++waits < 40) drainT = setTimeout(drain, 1500); return; }   /* no 3D at all: the painting stays, the timer stops */
+        const A = W.LowiWorld3D; if (!A || !A.THREE || !A.renderer || A.lost || (A.lent && A.lent())) { solo(); if (!drainT && want.length && ++waits < 40) drainT = setTimeout(drain, 1500); return; }   /* no 3D at all: the painting stays, the timer stops */
         if (++tick % 3) return;   /* one picture every third frame, never two in one */
         const k = want.shift();
         try { if (!draw(k)) failed.add(k); } catch (e) { failed.add(k); }
+    }
+    /* round 2: no world renderer at all (reduced motion, Save-Data, Calm): her pictures with a renderer of their own, once (soloDraw) */
+    let soloOn = false;
+    function three() {
+        const A = W.LowiWorld3D; if (A && A.THREE) return Promise.resolve(A.THREE);
+        let q = ''; try { const s = D.querySelector('script[src*="body-world-3d.js"]'), m = s && /[?&]v=([^&]+)/.exec(s.getAttribute('src') || ''); q = m ? '?v=' + m[1] : ''; } catch (e) { }
+        return import('./' + ((A && A.THREE_FILE) || 'vendor/three-0.160.1.module.min.js') + q);
+    }
+    function solo() {
+        const A = W.LowiWorld3D;
+        if (soloOn || !want.length || D.hidden || !W.LowiCellJelly || !A || A.state !== 'fallback' || A.renderer || A.why === 'no-webgl') return;
+        soloOn = true;
+        three().then(T => {
+            soloDraw({ world: () => (W.LowiWorld3D && W.LowiWorld3D.renderer) || null, keys: want, fail: k => failed.add(k), draw: (k, r) => draw(k, r, T),
+                make: () => { const cv = D.createElement('canvas'); cv.width = PW * 2; cv.height = PH * 2; return new T.WebGLRenderer({ canvas: cv, alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'low-power' }); } });
+        }).catch(() => { }).then(() => { soloOn = false; });
     }
     function boot() {
         if (off) return true;
@@ -202,7 +240,7 @@
                 try {
                     o = o || {}; const size = +o.size || 0;
                     if (!c) return own('bc', { size, cls: o.cls || '' });
-                    return svg(null, 'bc', { sign: c.sign || '', level: 1, size, cls: o.cls || '' });
+                    return svg(null, 'bc', { sign: c.misty ? '' : (c.sign || ''), level: 1, size, cls: o.cls || '' });
                 } catch (e) { return old.apply(this, arguments); }
             };
             f.lp = true; f.old = old; B.svg = f;
@@ -212,5 +250,5 @@
     let ht = 0; (function again() { if (hook() || ++ht > 60) return; setTimeout(again, 500); })();
     W.addEventListener('lowi:boot-ready', () => setTimeout(hook, 30));
 
-    W.LowiPortrait = Object.assign({ svg, own, mine, snap, inner, ask, hook, pending: () => want.slice(), draw }, core);
+    W.LowiPortrait = Object.assign({ svg, own, mine, snap, snapBig, inner, ask, hook, pending: () => want.slice(), draw }, core);
 })(typeof window !== 'undefined' ? window : globalThis);

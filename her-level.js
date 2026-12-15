@@ -47,10 +47,14 @@
         const hw = Math.max(36, q.h * (ratio > 0 ? ratio : 0.6)), hh = q.h * 0.58 + 12;
         return { left: q.x - hw, right: q.x + hw, top: q.y - hh, bottom: q.y + hh };
     }
+    /* round 2, 15 Dec 2026 (the owner: the ring kept fading away): her HEAD as Home draws it (LowiJellyHome.px().head: { x, y, r } px) is
+       what may not cover the ring; Home keeps it out of this corner (jelly-home.js clearRing), so the ring stays put. herRect stays for
+       where Home does not say where her head is */
+    function headRect(h) { return h && h.r > 0 && isFinite(h.x) && isFinite(h.y) ? { left: h.x - h.r, right: h.x + h.r, top: h.y - h.r, bottom: h.y + h.r } : null; }
     function aside(ring, rects) { return (rects || []).some(r => overlaps(ring, r, 2)); }   /* touching is fine, covering is not */
     /* stroke-dashoffset for a ring this far along (0 = full ring drawn) */
     function dashOf(pct) { return +(CIRC * (1 - Math.max(0, Math.min(1, +pct || 0)))).toFixed(2); }
-    const api = { lvOf, label, colourOf, dashOf, overlaps, herRect, aside, SPOT, R, CIRC, GOLD, NEUTRAL, LABEL };
+    const api = { lvOf, label, colourOf, dashOf, overlaps, herRect, headRect, aside, SPOT, R, CIRC, GOLD, NEUTRAL, LABEL };
     if (typeof module === 'object' && module.exports) module.exports = api;
     if (typeof window === 'undefined' || typeof document === 'undefined') return;
 
@@ -66,7 +70,7 @@
         try { if (W.LowiDefaultName) return W.LowiDefaultName(); } catch (e) { }
         return 'Misty';
     }
-    function herSign() { try { const B = W.LowiBirthCompanion, c = B && B.get && B.get(); return (c && c.sign) || ''; } catch (e) { return ''; } }
+    function herSign() { try { const B = W.LowiBirthCompanion, c = B && B.get && B.get(); return (c && !c.misty && c.sign) || ''; } catch (e) { return ''; } }   /* round 2: no birthday yet (the stand-in): no sign, the neutral ring */
     function herXp() {
         try { const T = W.LowiHerbTamagotchi, c = T && T.current && T.current(); if (c && c.m && c.m.xp != null) return +c.m.xp || 0; } catch (e) { }
         return null;
@@ -130,7 +134,8 @@
         let hide = false;
         try {
             const ring = b.getBoundingClientRect(), rs = [], J = W.LowiJellyHome, q = J && J.px ? J.px() : null;
-            if (q) { let ratio = 0.6; try { const K = J.K, st = J.state ? J.state() : null, f = st && st.form >= 0 ? st.form : -1; if (K && K.WIDE && K.TALL && f >= 0) ratio = K.WIDE[f] / K.TALL[f]; } catch (e) { } rs.push(herRect(q, ratio)); }
+            if (q && q.head) rs.push(headRect(q.head));
+            else if (q) { let ratio = 0.6; try { const K = J.K, st = J.state ? J.state() : null, f = st && st.form >= 0 ? st.form : -1; if (K && K.WIDE && K.TALL && f >= 0) ratio = K.WIDE[f] / K.TALL[f]; } catch (e) { } rs.push(herRect(q, ratio)); }
             const bub = D.getElementById('jtBubble'); if (bub && bub.classList.contains('on')) rs.push(bub.getBoundingClientRect());
             hide = aside(ring, rs.filter(Boolean));
         } catch (e) { hide = false; }

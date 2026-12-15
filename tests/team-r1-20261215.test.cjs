@@ -60,19 +60,25 @@ test('swim(): every form can swim across and down again (Radiant and Aurora were
         const body = { ext: J.K.EXT[f], height: H[f] }, full = J.fit(f, w / h, top, bar, body), sw = J.swim(f, w / h, bar, full, body);
         assert.ok(sw.x >= full.x && sw.y0 <= full.y0 && sw.y1 === full.y1, w + ' form ' + f + ': contains her resting room');
         assert.ok(sw.x >= 0.15, w + ' form ' + f + ': across ' + sw.x.toFixed(2));
-        assert.ok(sw.y1 - sw.y0 >= 0.4, w + ' form ' + f + ': up and down ' + (sw.y1 - sw.y0).toFixed(2));
-        /* her pearl rests at -0.46 (jelly-things.js REST_Y): she reaches it (jelly-things grab: within half her height and the pearl) */
-        assert.ok(sw.y0 - -0.46 < J.K.TALL[f] * 0.5 + 0.05 + 0.04, w + ' form ' + f + ': reaches her pearl');
+        /* round 2: down she stops where her head is still whole above the Home bar and under 15 % of her drawn outline is behind it:
+           a little less room for the two biggest forms (their bodies are most of the screen's height) */
+        assert.ok(sw.y1 - sw.y0 >= 0.31, w + ' form ' + f + ': up and down ' + (sw.y1 - sw.y0).toFixed(2));
+        /* her pearl rolls only where her head reaches it (pearlRange: tests/her-moves-r2-20261215.test.cjs) */
+        const pr = J.pearlRange(sw, J.K.HEAD[f], full.s, w / h), hy = J.K.HEAD[f][0] * full.s;
+        assert.ok(pr.y0 >= sw.y0 + hy - J.K.HEAD[f][1] * full.s, w + ' form ' + f + ': reaches her pearl');
     }
 });
 
-test('swim(): her head stays whole on the screen: at most a quarter of her reach to a side (a tenth for the bell forms) and under half of her lower reach pass the edge', () => {
-    assert.deepStrictEqual(J.K.SWIM, { side: [0.9, 0.9, 0.75, 0.75, 0.75, 0.75], down: 0.55 });
+test('swim(): her head stays whole on the screen: across at most (1 - side) of her reach passes an edge, down at most 15% of her height passes behind the Home bar', () => {
+    assert.deepStrictEqual(J.K.SWIM, { side: [0.9, 0.9, 0.75, 0.75, 0.75, 0.75], bar: 0.1 });
     for (const [w, h, top, bar] of SCREENS) for (let f = 0; f < 6; f++) {
         const body = { ext: J.K.EXT[f], height: H[f] }, full = J.fit(f, w / h, top, bar, body), sw = J.swim(f, w / h, bar, full, body), s = full.s;
-        const side = (J.K.EXT[f][0] + J.K.SWAY) * s, down = (J.K.EXT[f][2] + J.K.SWAY) * s;
+        const side = (J.K.EXT[f][0] + J.K.SWAY) * s, up = J.K.EXT[f][1] * s, down = (J.K.EXT[f][2] + J.K.SWAY) * s, hd = J.K.HEAD[f];
         if (sw.x > full.x) assert.ok(w / h - J.K.EDGE - sw.x >= side * J.K.SWIM.side[f] - 1e-9);
-        if (sw.y0 < full.y0) assert.ok(sw.y0 - (bar + J.K.EDGE) >= down * J.K.SWIM.down - 1e-9);
+        if (sw.y0 < full.y0) {
+            assert.ok((bar + J.K.EDGE) - (sw.y0 - down) <= J.K.SWIM.bar * (up + down) + 1e-9, w + ' form ' + f + ': at most 10% of her modelled body behind the bar (under 15% of her drawn outline)');
+            assert.ok(sw.y0 + (hd[0] - hd[1]) * s >= bar + J.K.EDGE - 1e-9, w + ' form ' + f + ': her head whole above the bar');
+        }
     }
 });
 

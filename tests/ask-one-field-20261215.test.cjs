@@ -277,7 +277,9 @@ test('while she carries her pearl it rides on her crown: whole above her outline
     assert.match(things, /const q = crown\(box, rr\), w = e\.fromPx\(q\.x, q\.y, e\.vw\); S\.box = box; return \[w\[0\], w\[1\], z\];/);
     assert.doesNotMatch(things, /o\.p = tip\(e\.her\)/, 'no longer on the tip of her bell, inside her outline');
     /* she carries it so the PEARL arrives where it should go (it rides on her crown, she swims to just under that spot) */
-    assert.match(things, /carry: \(to, want, max\) => \(\{ step\(c, dt\) \{ max -= dt; const h = c\.e\.her, o = c\.o, at = o\.held \? \[to\[0\] - \(o\.p\[0\] - h\.p\[0\]\), to\[1\] - \(o\.p\[1\] - h\.p\[1\]\), to\[2\]\] : to;/);
+    /* round 2: only as far as she can swim (her swim room, jelly-home.js herEnv) */
+    assert.match(things, /carry: \(to, want, max\) => \(\{ step\(c, dt\) \{ max -= dt; const h = c\.e\.her, o = c\.o, rm = h\.room; let at = o\.held \? \[to\[0\] - \(o\.p\[0\] - h\.p\[0\]\), to\[1\] - \(o\.p\[1\] - h\.p\[1\]\), to\[2\]\] : to;/);
+    assert.ok(things.includes('if (rm) at = [clamp(at[0], -rm.x, rm.x), clamp(at[1], rm.y0, rm.y1), at[2]];'));
     /* seen: lit and a little bigger on her crown, a quiet glass bubble again in the water */
     assert.match(things, /const map = o\.held \? \(o\.lit \|\| \(o\.lit = litTex\(\)\)\) : o\.tex;/);
     assert.match(things, /\* \(o\.held \? P\.HELD : 1\)/);

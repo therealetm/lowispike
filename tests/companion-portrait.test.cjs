@@ -49,7 +49,11 @@ test('wired in: loaded after the jelly and ride files, precached; every old draw
     const src = read('companion-portrait.js');
     assert.match(src, /C\.miniSVG = f/); assert.match(src, /B\.svg = f/);
     assert.match(src, /A\.onFrame\(pump\)/, 'drawn with the world\'s own renderer, no second WebGL context');
-    assert.ok(!/new T\.WebGLRenderer|getContext\('webgl/.test(src));
+    /* round 2, 15 Dec 2026: a second WebGL context exists only where the world has no renderer at all (reduced motion, Save-Data, Calm),
+       for a moment, and is let go at once (soloDraw, tests/her-moves-r2-20261215.test.cjs); with the world up there is still none */
+    assert.strictEqual((src.match(/new T\.WebGLRenderer/g) || []).length, 1);
+    assert.ok(src.includes("if (soloOn || !want.length || D.hidden || !W.LowiCellJelly || !A || A.state !== 'fallback' || A.renderer || A.why === 'no-webgl') return;"));
+    assert.ok(!/getContext\('webgl/.test(src));
     assert.match(read('companion.js'), /W\.LowiPortrait; if \(P && P\.svg\)/);
     assert.match(read('ranking.js'), /P\.svg\(null, key, \{ level: lv \}\)/, 'someone who shares no look still gets a companion');
     assert.match(read('misty-hub.js'), /P\.own\('mhrk' \+ slot/);

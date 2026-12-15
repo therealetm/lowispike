@@ -106,7 +106,8 @@ test('at Home: flying off into the picture she turns her back, coming closer or 
     assert.ok(live.includes('const p0 = S.p.slice();'), 'her own way this frame (not the view turning)');
     assert.ok(live.includes('own = [(S.p[0] - p0[0]) / dd, (S.p[1] - p0[1]) / dd, -(S.p[2] - p0[2]) * 0.75 / dd];'), 'as you see it: into the picture is away from you');
     assert.ok(live.includes("const going = !S.holo && S.mode !== 'dock' && S.mode !== 'sleep' && !(S.greet > 0) && Math.hypot(own[0], own[1], own[2]) > K.BODY * 0.35;"), 'in the menu, asleep, greeting or still she looks at you');
-    assert.ok(live.includes('const fy = going ? W.LowiCellJelly.faceYaw(seenH(S.h), own) : 0; S.face = W.LowiCellJelly.turnTo(S.face, fy == null ? 0 : fy, dt * K.FACE_TURN);'));
+    /* round 2, 15 Dec 2026: across, her face turns at most K.FACE.side towards where she goes (faceCap); on the ask screen she looks at you */
+    assert.ok(live.includes("const fy = going ? W.LowiCellJelly.faceYaw(seenH(S.h), own) : 0; S.face = W.LowiCellJelly.turnTo(S.face, S.mode === 'ask' ? 0 : faceCap(fy, own), dt * K.FACE_TURN);"));
     assert.ok(jh.includes('const seenH = h => [h[0], h[1], -h[2]];') && jh.includes('const tl = tilt(seenH(S.h), S.up, dt); S.up = tl.up;') && jh.includes('orient(g, tl.a, baseQ, S.spin + S.face);'), 'one turn for her pet-spin and her look; her bell leans into the picture when she swims into it');
     /* 15 Dec 2026: the lean into the picture keeps its side and is capped at 30 degrees (tilt, tests/team-r1-20261215.test.cjs) */
     const J = require('../jelly-home.js'), into = J.tilt([0, 0.2, -0.98], [0, 1], 0).a, out = J.tilt([0, 0.2, 0.98], [0, 1], 0).a;

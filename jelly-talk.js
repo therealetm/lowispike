@@ -203,7 +203,16 @@
         says: { en: 'Your companion says', de: 'Dein Begleiter sagt', es: 'Tu compañero dice' },
         you: { en: 'You said', de: 'Du hast gesagt', es: 'Dijiste' }
     };
-    const core = { KEY, MAX, LEN, SAY_LEN, K, R, liftFor, SYL, SAY, TX, ACTS, ACT_IDS, ANSWER, EXAMPLES, alien, clean, learn, parse, skill, broken, line, echo, readMs, calm, runLen, pause, tidy, norm, newWord, understand, answer, example };
+    /* round 2, 15 Dec 2026: a touch on her (jelly-home.js pet) gets a short line back now and then, at most one every PET_GAP ms (never on
+       navigation; no XP). Small (skill under 2) she answers in her own sounds. o: { skill, lang, recent, rnd } */
+    const PET = { en: ['Hehe!', 'That tickles!', 'Hi, you!', 'Again!'], de: ['Hihi!', 'Das kitzelt!', 'Hallo, du!', 'Nochmal!'], es: ['\u00a1Jiji!', '\u00a1Cosquillas!', '\u00a1Hola, t\u00fa!', '\u00a1Otra vez!'] }, PET_GAP = 30000;
+    function petLine(o) {
+        o = o || {}; const rnd = o.rnd || Math.random;
+        if (skill(o.skill) < 2) return cap(alien(rnd, 2)) + '!';
+        const L = PET[o.lang] || PET.en, fresh = L.filter(t => (o.recent || []).indexOf(t) < 0), from = fresh.length ? fresh : L;
+        return from[Math.min(from.length - 1, Math.floor(rnd() * from.length))];
+    }
+    const core = { PET, PET_GAP, petLine, KEY, MAX, LEN, SAY_LEN, K, R, liftFor, SYL, SAY, TX, ACTS, ACT_IDS, ANSWER, EXAMPLES, alien, clean, learn, parse, skill, broken, line, echo, readMs, calm, runLen, pause, tidy, norm, newWord, understand, answer, example };
     if (typeof module === 'object' && module.exports) { module.exports = core; return; }
 
     /* ---------- the bubble and the one field ---------- */
@@ -343,8 +352,12 @@
         const w = S.el.offsetWidth / 2 + 8, hgt = S.el.offsetHeight, up = p.y - p.h / 2 - K.GAP, below = up - hgt < roof(); /* no room above her: the bubble goes under her, never on her */
         S.el.classList.toggle('jt-below', below);
         const x = Math.max(w, Math.min(innerWidth - w, p.x)), lean = Math.max(0, w - 30);
-        S.el.style.left = x + 'px'; S.el.style.top = (below ? Math.min(innerHeight - 12, p.y + p.h / 2 + K.GAP + hgt) : up) + 'px';
-        if (S.el.style.setProperty) S.el.style.setProperty('--jt-dx', Math.round(Math.max(-lean, Math.min(lean, p.x - x))) + 'px'); /* at the screen's edge the small bubbles still lead to her */
+        let bx = x, T0 = below ? Math.min(innerHeight - 12, p.y + p.h / 2 + K.GAP + hgt) : up;
+        /* round 2: never over her level ring (her-level.js, top left): the bubble moves right of it, and on a narrow screen where it
+           cannot get past it there, just under it */
+        const rg = D.getElementById('herLevel'); if (rg && !rg.hidden) { const r = rg.getBoundingClientRect(); if (r.width && bx - w < r.right + 8 && T0 - hgt < r.bottom + 8 && T0 > r.top - 8) { bx = Math.min(innerWidth - w, r.right + 8 + w); if (bx - w + 8 < r.right + 4) T0 = Math.max(T0, r.bottom + 6 + hgt); } }
+        S.el.style.left = bx + 'px'; S.el.style.top = T0 + 'px';
+        if (S.el.style.setProperty) S.el.style.setProperty('--jt-dx', Math.round(Math.max(-lean, Math.min(lean, p.x - bx))) + 'px'); /* at the screen's edge the small bubbles still lead to her */
         S.raf = requestAnimationFrame(follow);
     }
     /* think: a thought (what she says by herself), not an answer: the same bubble, its small bubbles rising */
@@ -401,6 +414,13 @@
         if (S.vv) { try { W.visualViewport.removeEventListener('resize', S.vv); W.visualViewport.removeEventListener('scroll', S.vv); } catch (e) { } S.vv = null; }
         if (S.lift > 0 && !S.liftRaf) S.liftRaf = requestAnimationFrame(liftStep);
         H.classList.remove('jt-asking');   /* the Home bar's field is back (every close path ends here: Back, Escape, the phone's Back, send, film, a touch beside it, leaving Home) */
+        reflow();
+    }
+    /* round 2 (the owner's screenshot: a dark strip under Home after typing): when the keyboard goes, the page goes back to the top and the
+       world is told the screen is whole again (body-world-3d.js sizes itself on resize), now and once the keyboard has slid away */
+    function reflow() {
+        try { if ((W.scrollY || 0) !== 0 || (D.scrollingElement && D.scrollingElement.scrollTop)) W.scrollTo(0, 0); } catch (e) { }
+        for (const ms of [60, 380]) setTimeout(() => { try { W.dispatchEvent(new Event('resize')); } catch (e) { } }, ms);
     }
     /* 15 Dec 2026 (the owner's screenshots of the ask screen: "g Misty etwas" behind a round Back, and two fields at once, this one and the
        Home bar's "Mit Misty reden"; then, on the first fix: "no X buttons, one back arrow top left on every screen, so it's universal ...
@@ -432,6 +452,7 @@
         const film = W.LowiJellyFilm; let canFilm = false; try { canFilm = !!(film && film.can()); } catch (e) { }
         if (canFilm) { const fb = D.createElement('button'); fb.type = 'button'; fb.className = 'jt-cell jt-film'; fb.innerHTML = ICON.film; fb.setAttribute('aria-label', film.label()); fb.addEventListener('click', () => { closeForm(); film.start(); }); f.querySelector('.jt-row').appendChild(fb); }
         f.addEventListener('submit', e => { e.preventDefault(); sayTo(inp.value); });
+        inp.addEventListener('blur', () => setTimeout(() => { if (S.form) reflow(); }, 120));   /* round 2: the keyboard went, the field stays open */
         f.addEventListener('keydown', e => { if (e.key === 'Escape') closeForm(); e.stopPropagation(); });
         for (const t of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click']) f.addEventListener(t, e => e.stopPropagation());
         /* a clear sheet under the field: the touch beside it that closes it lands here, not on the water (no crumb, no flight to the sky) */
@@ -550,5 +571,13 @@
     W.addEventListener('keydown', keyEsc, true);
     /* a computer: T opens the field while she is free at Home (the bubble is the way in on a phone) */
     D.addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey || !(e.key === 't' || e.key === 'T') || S.form) return; const t = e.target; if (t && (/INPUT|TEXTAREA|SELECT/.test(t.tagName) || t.isContentEditable)) return; if (!free(true)) return; e.preventDefault(); openForm(); });
-    W.LowiJellyTalk = Object.assign({ say: () => !!speak(), tell, teach, pin, sayTo, muse: () => !!speak(0, true, true), words: () => parse(LS.get(KEY)), open: openForm, state: () => ({ showing: !!S.until, form: !!S.form, count: S.count, last: S.last, run: S.run, next: Math.max(0, Math.round(S.nextAt - performance.now())), alone: Math.round((performance.now() - S.touchAt) / 1000), you: !!(S.you && !S.you.hidden && S.you.classList.contains('on')), heard: S.heard, think: !!(S.until && S.think), lift: Math.round(S.lift) }) }, core);
+    /* round 2: a touch on her (jelly-home.js): a short line back, now and then */
+    let petAt = -1e9;
+    function pet() {
+        const now = performance.now(); if (now - petAt < PET_GAP || S.until || S.pin || S.form) return false;
+        const j = J(); let form = 0; try { form = j.state().form; } catch (e) { }
+        const text = petLine({ skill: skill(form), lang: lang(), recent: S.recent }); if (!tell(text)) return false;
+        petAt = now; return true;
+    }
+    W.LowiJellyTalk = Object.assign({ say: () => !!speak(), tell, teach, pin, pet, sayTo, muse: () => !!speak(0, true, true), words: () => parse(LS.get(KEY)), open: openForm, state: () => ({ showing: !!S.until, form: !!S.form, count: S.count, last: S.last, run: S.run, next: Math.max(0, Math.round(S.nextAt - performance.now())), alone: Math.round((performance.now() - S.touchAt) / 1000), you: !!(S.you && !S.you.hidden && S.you.classList.contains('on')), heard: S.heard, think: !!(S.until && S.think), lift: Math.round(S.lift) }) }, core);
 })();

@@ -47,7 +47,9 @@ test('her sizes stay what Home is built on, and her head and eyes grow at every 
         assert.ok(C.HEAD_W[f] > C.HEAD_W[f - 1], 'form ' + f + ': her head wider than the form before');
         assert.ok(C.EYE[f] > C.EYE[f - 1], 'form ' + f + ': her eyes bigger than the form before');
     }
-    for (let f = 2; f < 6; f++) assert.ok(C.MAIN_W[f] >= C.HEAD_W[f] * 1.12, 'form ' + f + ': her lotus opens out past her bell');
+    /* second look: Radiant's lotus is compact (1.07 x her bell, its sunburst and crown make her bigger) so that Aurora is 1.25 x as wide
+       on Home (was 1.12 x at every form) */
+    for (let f = 2; f < 6; f++) assert.ok(C.MAIN_W[f] >= C.HEAD_W[f] * (f === 4 ? 1.06 : 1.12), 'form ' + f + ': her lotus opens out past her bell');
 });
 
 test('her colours: each of the twelve signs and the pearl stay far apart at every form, each near her sign\'s own colour', () => {
@@ -133,10 +135,13 @@ test('in three.js: she is built as planned, within the budget, as wide as she sa
             assert.strictEqual(j.height, C.HEIGHT[f]);
             w.push(reach); j.dispose();
         }
-        /* wider every form, but for Radiant: Celestial Bloom's planet ring pokes out past her as a thin line, Radiant is taller with a
-           sunburst and her crown (her drawn area grows 15% a form: TESTING.md), so that Aurora Medusa's wings can be 1.4 x as wide */
-        for (let f = 2; f < 6; f++) assert.ok(w[f] > w[f - 1] * (f === 4 ? 0.93 : 1), (look || 'classic') + ' form ' + f + ' wider than the form before: ' + (w[f] / w[f - 1]).toFixed(3));
-        assert.ok(w[5] >= w[4] * 1.38, (look || 'classic') + ': Aurora Medusa ' + (w[5] / w[4]).toFixed(2) + ' x as wide as Radiant');
+        /* wider every form, but for Radiant: Celestial Bloom's lotus cup and planet ring reach out past her, Radiant is a compact, taller
+           sunburst with her crown (her drawn area still grows 15% a form: TESTING.md), so that Aurora Medusa's wings can be 1.35 x as wide.
+           Second look (15 Dec 2026), the owner on Home: "L25 drawn width >= 1.25x L20"; Radiant went compact for that (was >= 0.93 x
+           Celestial Bloom's width, now >= 0.8 x, and Aurora >= 1.38 x Radiant's; Aurora's veils and arms are shorter now, so Home no longer
+           shrinks her) */
+        for (let f = 2; f < 6; f++) assert.ok(w[f] > w[f - 1] * (f === 4 ? 0.8 : 1), (look || 'classic') + ' form ' + f + ' wider than the form before: ' + (w[f] / w[f - 1]).toFixed(3));
+        assert.ok(w[5] >= w[4] * 1.3, (look || 'classic') + ': Aurora Medusa ' + (w[5] / w[4]).toFixed(2) + ' x as wide as Radiant');
     }
 });
 
@@ -183,4 +188,151 @@ test('her moods: update(dt, { mood }) changes her same seven face parts; no mood
     }
     const src = fs.readFileSync(path.join(ROOT, 'cell-jelly-3d.js'), 'utf8');
     assert.ok(src.includes('md = moodOf(o.mood)'), 'update reads o.mood');
+});
+
+/* ---------- second look, same day: the owner's team checked her on the real Home screen (390x844 and 320x568) ----------
+   The owner: "Sign colour has to hold on the real Home screen, not only in figure()/the QA page ... The white glow/shine is bleaching her
+   toward yellow and cyan ... Leo stays amber gold (body hue 30-40 deg). Gemini stays lemon (55-62 deg) with sky blue clearly on frill tips
+   and arms. Aquarius becomes a deeper, darker electric blue (hue >= 205). Pisces stays seafoam (hue <= 178) with its lavender visible."
+   Her bell on Home is her main colour P.a almost exactly now (measured: TESTING.md, the Home pixels of all twelve at L10, L15 and L25,
+   two moments of her glow each), so these tests hold P.a to the owner's numbers for every person's own shade (nudge). */
+const JH = require('../jelly-home.js');
+const VIEWS = { '390x844': { asp: 390 / 844, H: 844, top: 1 - 6 / 422, bar: 1 - 712 / 422 }, '320x568': { asp: 320 / 568, H: 568, top: 1 - 6 / 284, bar: 1 - 436 / 284 } };
+const hsl = c => { const mx = Math.max(...c), mn = Math.min(...c); return { h: hueOf(c), s: mx - mn, l: (mx + mn) / 2 }; };
+function onHome(T, J, f, look, sign, view) {   /* her parts in screen px on Home at rest (jelly-home.js fit(), the camera's scale at her middle) */
+    const j = J.make(T, { form: f, sign: sign == null ? 'leo' : sign, look }); j.update(0.016, { t: 1 }); j.group.updateMatrixWorld(true);
+    const v = VIEWS[view || '390x844'], fit = JH.fit(f, v.asp, v.top, v.bar, j), k = fit.s * v.H / 2;
+    const orbit = j.group.children.filter(c => c.isGroup && !(c.userData && c.userData.crown)).pop(), all = new T.Box3(), by = {};
+    j.group.traverse(o => { let inOrbit = false; for (let p = o; p; p = p.parent) if (p === orbit) inOrbit = true;
+        if (o.isMesh && !inOrbit && o.geometry.type !== 'PlaneGeometry') all.union(boxOf(o));
+        for (const key of ['head', 'wings', 'lotus', 'heart', 'tips', 'planet', 'main']) if (o.userData && o.userData[key]) by[key] = o; });
+    const crowns = []; j.group.traverse(o => { if (o.isMesh) { let c = false; for (let p = o; p; p = p.parent) if (p.userData && p.userData.crown) c = true; if (c) crowns.push(boxOf(o)); } });
+    const rings = []; j.group.traverse(o => { if (o.userData && o.userData.ring) rings.push(o); });
+    const face = faceOf(j), sph = face.children.filter(c => c.geometry.type === 'SphereGeometry'), big = Math.max(...sph.map(c => c.geometry.parameters.radius));
+    const eyes = sph.filter(c => c.geometry.parameters.radius === big).map(boxOf), hb = boxOf(by.head || by.main || j.group.children.find(c => c.isMesh && c.geometry.type !== 'PlaneGeometry'));
+    return { j, k, s: fit.s, by, all, crowns, rings, hb, head: (hb.max.x - hb.min.x) * k, width: (all.max.x - all.min.x) * k, eyeTop: Math.max(...eyes.map(b => b.max.y)), eyeY: eyes[0].getCenter(new T.Vector3()).y, mouth: Math.min(...face.children.map(c => boxOf(c).min.y)) };
+}
+
+test('second look: her sign colour holds on Home: every two signs CIE dE >= 25 (Leo/Gemini >= 40, Pisces/Aquarius >= 30), Leo amber, Gemini lemon, Aquarius electric blue, Pisces seafoam', () => {
+    for (const n of [-60, -3, -1, 0, 2, 3, 60]) {
+        let worst = 99, pair = '';
+        for (let i = 0; i < 12; i++) for (let k = i + 1; k < 12; k++) { const d = dE(C.palette(SIGNS[i], n).a, C.palette(SIGNS[k], n).a); if (d < worst) { worst = d; pair = SIGNS[i] + '/' + SIGNS[k]; } }
+        assert.ok(worst >= 28, 'nudge ' + n + ': the closest two (' + pair + ') dE ' + worst.toFixed(1));
+        assert.ok(dE(C.palette('leo', n).a, C.palette('gemini', n).a) >= 40, 'nudge ' + n + ': Leo / Gemini');
+        assert.ok(dE(C.palette('pisces', n).a, C.palette('aquarius', n).a) >= 30, 'nudge ' + n + ': Pisces / Aquarius');
+        const h = s => hueOf(C.palette(s, n).a);
+        assert.ok(h('leo') >= 30 && h('leo') <= 38, 'nudge ' + n + ': Leo amber gold ' + h('leo').toFixed(1));
+        assert.ok(h('gemini') >= 54 && h('gemini') <= 60, 'nudge ' + n + ': Gemini lemon ' + h('gemini').toFixed(1));
+        assert.ok(h('aquarius') >= 205 && h('aquarius') <= 207, 'nudge ' + n + ': Aquarius electric blue ' + h('aquarius').toFixed(1));
+        assert.ok(h('pisces') <= 177 && h('pisces') >= 170, 'nudge ' + n + ': Pisces seafoam ' + h('pisces').toFixed(1));
+    }
+    assert.ok(lum(C.palette('aquarius').a) < lum(C.palette('pisces').a) * 0.5, 'Aquarius deeper and darker than Pisces');
+    assert.ok(hueGap(hueOf(C.palette('pisces').b), 258) <= 6 && hsl(C.palette('pisces').b).s > 0.3, 'Pisces keeps her lavender');
+    assert.ok(hueGap(hueOf(C.palette('gemini').b), 197) <= 6, 'Gemini keeps her sky blue');
+});
+
+test('second look: nothing bleaches her bell: nearly solid glass of her colour, no white glow on it, her halo soft', async () => {
+    const T = await three(), J = body();
+    for (const s of ['leo', 'gemini', 'aquarius', 'pisces']) for (let f = 2; f < 6; f++) {
+        const j = J.make(T, { form: f, sign: s }); j.update(0.016, { t: 1 });
+        const u = headOf(j).material.uniforms, P = J.palette(s), tag = s + ' form ' + f;
+        assert.ok(u.uAlpha.value >= 0.74 && u.uGlow.value === 0, tag + ': her bell nearly solid, no glow of its own over it');
+        assert.ok(dE(u.uA.value.toArray(), P.a) < 0.5 && lum(u.uC.value.toArray()) <= lum(P.c) && u.uSheen.value <= 0.6, tag + ': her colour, a soft sheen, nothing whiter');
+        j.group.traverse(o => { const v = o.isMesh && o.material.uniforms; if (v && v.uCol && v.uSize && !v.uRays) assert.ok(v.uOp.value <= 0.5, tag + ': her soft lights stay soft'); });
+        j.dispose();
+    }
+    assert.ok(C.BELL_A.slice(2).every(a => a >= 0.74), 'BELL_A: nearly solid from Floramedusa on');
+});
+
+test('second look: Aurora Medusa a clear whoa over Radiant on Home: 1.25 x as wide, her head 1.08 x, wings in her deeper shade above her crown', async () => {
+    const T = await three(), J = body();
+    for (const sign of ['leo', 'taurus']) for (const look of LOOKS) for (const view of ['390x844', '320x568']) {
+        const a = onHome(T, J, 4, look, sign, view), b = onHome(T, J, 5, look, sign, view), tag = sign + ' ' + (look || 'classic') + ' ' + view;
+        assert.ok(b.width >= a.width * 1.25, tag + ': drawn ' + (b.width / a.width).toFixed(3) + ' x Radiant');
+        assert.ok(b.head >= a.head * 1.08, tag + ': head ' + (b.head / a.head).toFixed(3) + ' x Radiant');
+        const w = b.by.wings, wb = boxOf(w), u = w.material.uniforms, P = J.palette(sign), half = (b.hb.max.x - b.hb.min.x) / 2;
+        assert.ok(u.uAlpha.value >= 0.45 && u.uVeins.value >= 5 && u.uEdge.value >= 0.9, tag + ': wings clearly there, veined, edged');
+        assert.ok(lum(u.uA.value.toArray()) < lum(P.a) && dE(u.uA.value.toArray(), P.a) > 15, tag + ': wings her deeper shade, not her bell\'s colour');
+        assert.ok(wb.max.y > Math.max(...b.crowns.map(c => c.max.y)) - 0.02, tag + ': wings rise to above her crown');
+        /* the owner asked for 0.35 x her bell's width past each side; with her head 1.08 x Radiant's and all of her in view at 390 px that
+           does not fit (TESTING.md): they reach 0.17 x past each side */
+        assert.ok((wb.max.x - half) / (2 * half) >= 0.16 && (-wb.min.x - half) / (2 * half) >= 0.16, tag + ': wings reach past each side of her bell');
+        a.j.dispose(); b.j.dispose();
+    }
+});
+
+test('second look: her heart is a soft cluster of round cells in her accent, low in her collar, never under her smile', async () => {
+    const T = await three(), J = body();
+    for (const s of ['leo', 'gemini', 'scorpio', '']) for (const look of ['', '9ix.e.f.s.w.0']) for (let f = 2; f < 6; f++) {
+        const q = onHome(T, J, f, look, s), h = q.by.heart, hb = boxOf(h), u = h.material.uniforms, P = J.palette(s, J.look(look).hue), tag = (s || 'none') + ' ' + (look || 'classic') + ' form ' + f;
+        assert.ok(C.plan(f, look).cells >= 5 && C.plan(f, look).cells <= 9, tag + ': 5 to 9 cells');
+        assert.ok(h.material.fragmentShader.includes('mix(uB,uA') && !/facet|crystal|vec3\(0\.0\)/i.test(h.material.fragmentShader), tag + ': soft round cells, her accent to a light middle');
+        assert.ok(lum(u.uA.value.toArray()) >= lum(P.b) && dE(u.uB.value.toArray(), P.b) < 0.5, tag + ': her accent, a light middle, nothing dark');
+        assert.ok(hb.max.x - hb.min.x <= 0.25 * (q.hb.max.x - q.hb.min.x) + 1e-6, tag + ': at most a quarter of her bell wide');
+        assert.ok(hb.max.y < q.mouth && hb.getCenter(new T.Vector3()).y < 0, tag + ': low in her collar, under her rim, under her smile');
+        q.j.dispose();
+    }
+});
+
+test('second look: her planet is bubble cells lighter than her bell, light seams, a bright core in her light, above her eyes', async () => {
+    const T = await three(), J = body();
+    for (const s of ['leo', 'gemini', 'aquarius']) for (let f = 3; f < 6; f++) {
+        const q = onHome(T, J, f, '', s), p = q.by.planet, u = p.material.uniforms, P = J.palette(s), tag = s + ' form ' + f;
+        assert.ok(lum(u.uA.value.toArray()) > lum(P.a) && lum(u.uR.value.toArray()) > lum(u.uA.value.toArray()), tag + ': lighter than her bell, light seams');
+        assert.ok(dE(u.uC.value.toArray(), J.shine(s)) < 0.5, tag + ': a core of her own light');
+        assert.ok(boxOf(p).min.y > q.eyeTop, tag + ': above her eyes');
+        q.j.dispose();
+    }
+    const lh = hueOf(J.palette('leo').a), pl = J.palette('leo');
+    assert.ok(hueGap(hueOf(pl.a.map((x, i) => x * 0.75 + 0.25)), lh) <= 6, 'a Leo planet is gold, not crimson');
+});
+
+test('second look: Floramedusa is a jellyfish sitting in a flower: broad pointed petals stand up beside her bell to her eyes, left and right of her face', async () => {
+    const T = await three(), J = body();
+    for (const s of ['leo', 'gemini', 'pisces']) for (const look of ['', '9ix.e.f.s.w.0', 'k2.s.f.n.m.2']) {
+        const q = onHome(T, J, 2, look, s), L = q.by.lotus, lb = boxOf(L), u = L.material.uniforms, P = J.palette(s, J.look(look).hue), half = (q.hb.max.x - q.hb.min.x) / 2, tag = s + ' ' + (look || 'classic');
+        const n = C.plan(2, look).inner; assert.ok(n >= 5 && n <= 6, tag + ': 5 or 6 inner petals');
+        assert.ok(lb.max.y >= q.eyeY - 0.06 && lb.min.x < -1.1 * half && lb.max.x > 1.1 * half, tag + ': up to her eyes, out past both sides of her bell');
+        /* drawn before her bell, and where it is behind her face it stays behind her bell's front (her bell covers it there) */
+        assert.ok(L.renderOrder < q.by.head.renderOrder, tag + ': drawn under her bell');
+        const hp = q.by.head.geometry.attributes.position, front = [], v = new T.Vector3(), hr = half;
+        for (let i = 0; i < hp.count; i++) { v.fromBufferAttribute(hp, i).applyMatrix4(q.by.head.matrixWorld); if (v.z > 0) front.push([v.x, v.y, v.z]); }
+        const p = L.geometry.attributes.position;
+        for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(L.matrixWorld); if (!(v.y > q.mouth && v.y < q.eyeTop && Math.abs(v.x) < 0.62 * hr && v.z > 0)) continue;
+            let skin = -1; for (const f of front) if (Math.abs(f[0] - v.x) < 0.1 * hr && Math.abs(f[1] - v.y) < 0.1 * hr) skin = Math.max(skin, f[2]);
+            assert.ok(skin < 0 || v.z < skin, tag + ': never over her face'); }
+        assert.ok(hsl(u.uA.value.toArray()).l > hsl(P.a).l && dE(u.uB.value.toArray(), P.b) < 0.5 && u.uMix.value.x <= 0.45 && u.uVeins.value === 1 && lum(u.uC.value.toArray()) > lum(P.a), tag + ': lighter than her bell, her accent on the tip, a bright middle vein');
+        q.j.dispose();
+    }
+    assert.ok(C.INNER[2][2] >= 0.95 && C.INNER[2][0] <= 0.6, 'the cup stands outside her bell, nearly upright');
+});
+
+test('second look: her ring circles high: at least 10 px clear of her eyes on Home, her head bigger at every form for every look', async () => {
+    const T = await three(), J = body();
+    for (const look of LOOKS) for (const view of ['390x844', '320x568']) {
+        let prev = 0;
+        for (let f = 0; f < 6; f++) {
+            const q = onHome(T, J, f, look, 'leo', view), tag = (look || 'classic') + ' ' + view + ' form ' + f;
+            assert.ok(q.head > prev, tag + ': head ' + q.head.toFixed(1) + ' px > ' + prev.toFixed(1)); prev = q.head;
+            if (f >= 3 && view === '390x844') { const front = boxOf(q.rings[1]); assert.ok((front.min.y - q.eyeTop) * q.k >= 10, tag + ': ring ' + ((front.min.y - q.eyeTop) * q.k).toFixed(0) + ' px above her eyes'); }
+            q.j.dispose();
+        }
+    }
+});
+
+test('second look: her star trails are clearly there: bright, long, a soft star at each tip, in her two colours; accent clearly on frill and arms', async () => {
+    const T = await three(), J = body();
+    for (const s of ['leo', 'gemini']) for (let f = 3; f < 6; f++) {
+        const q = onHome(T, J, f, '', s), tips = q.by.tips, n = C.plan(f, '').trails, tag = s + ' form ' + f;
+        assert.ok(tips && tips.geometry.attributes.position.count === 4 * n, tag + ': a star at each of her ' + n + ' trails');
+        assert.ok(tips.material.blending === T.AdditiveBlending && tips.material.uniforms.uOp.value >= 0.9, tag + ': the stars glow');
+        let trail = null; q.j.group.traverse(o => { if (o.isMesh && o.material.uniforms && o.material.uniforms.uSway === tips.material.uniforms.uSway && o !== tips) trail = o; });
+        const tb = boxOf(trail), body = q.hb.max.y - q.hb.min.y;
+        assert.ok(trail.material.uniforms.uAlpha.value >= 0.9 && (tb.max.y - tb.min.y) >= 0.6 * body, tag + ': bright, at least 0.6 x her body long');
+        assert.ok(dE(trail.material.uniforms.uA.value.toArray(), J.shine(s)) < 0.5 && dE(trail.material.uniforms.uB.value.toArray(), J.palette(s).b) < 0.5, tag + ': her light and her accent');
+        let tipped = 0; q.j.group.traverse(o => { const u = o.isMesh && o.material.uniforms; if (u && u.uTip && o.material.blending !== T.AdditiveBlending && u.uTip.value <= 0.3 && dE(u.uB.value.toArray(), J.palette(s).b) < 0.5) tipped++; });
+        assert.ok(tipped >= 2, tag + ': her frill and her arms turn to her accent from a third of their length');
+        q.j.dispose();
+    }
+    assert.ok(C.TRAIL[3] >= 0.85 && C.TRAIL[5] >= 0.8, 'TRAIL: long');
 });

@@ -48,6 +48,16 @@
    on a gold Leo) and a white-hot core. Aurora Medusa: two pairs of big veined wing petals, aurora veils down both sides, a double
    crown. plan(form, look) is what each form is made of (more parts every form); her drawn area grows at least 15% a form and no two
    forms share a shadow (tests/cell-jelly-qa.html?sil=1, numbers in TESTING.md). tests/her-forms-r2-20261215.test.cjs.
+   Second look, same day (the owner's team measured her on the real Home screen: "Sign colour has to hold on the real Home screen, not
+   only in figure()/the QA page ... The white glow/shine is bleaching her toward yellow and cyan"; Level 25 "has to be a clear whoa over
+   Level 20"): her bell is nearly solid glass of her own colour (BELL_A) with a soft sheen, so on Home it reads as her main colour; a
+   person's own shade moves her hue at most 3 degrees (NUDGE, was 8) and keeps Leo, Gemini, Aquarius and Pisces inside the owner's bands
+   (BAND); ten signs got new shades (TONE). Floramedusa sits in a lotus cup (5 or 6 broad pointed petals standing up beside and behind her
+   bell to her eyes, lighter than her bell, accent tips, a bright middle vein: INNER); her heart is a soft cluster of round cells in her
+   accent, low in her collar; the planet is bubble cells lighter than her bell with light seams; the ring circles high above her eyes;
+   the star trails are bright with a soft star at each tip; Radiant is a compact, taller sunburst; Aurora's wings are her deeper shade,
+   veined and edged, rising above her crown, her veils and arms shorter so Home draws her bigger (1.25 x Radiant's width, 1.08 x its
+   head, at 390x844 and 320x568).
    make() also says how far she reaches (ext: to a side, also when she turns, up, down, her things included) so Home keeps all of her
    on the screen.
    No textures, no lights needed (own shaders), no loop of its own. Pure helpers are tested in tests/cell-jelly-3d.test.cjs. */
@@ -71,14 +81,20 @@
        Team round 2 (15 Dec 2026): with her lotus, planet and wings she shows more of both colours, so six signs moved a little to stay
        apart at every form (CIE dE >= 25 between any two signs and the pearl, gemini and leo >= 35) and within 12 degrees of their sign's
        colour: gemini a clearer lemon, cancer a deeper periwinkle, virgo a fuller mint, capricorn a darker jade, aquarius a stronger
-       cyan, scorpio a little nearer its violet (tests/her-forms-r2-20261215.test.cjs). */
+       cyan, scorpio a little nearer its violet (tests/her-forms-r2-20261215.test.cjs). Second look: measured on Home, Leo amber (33),
+       Gemini lemon (56), Aquarius a deeper electric blue (206), Pisces a deeper seafoam (176), Virgo a paler mint (135), Taurus emerald,
+       Cancer a paler periwinkle, Capricorn a darker jade, Scorpio and Sagittarius a little further apart (the Home numbers: TESTING.md). */
     const TONE = {
-        aries: [[8, 0.94, 0.62], [30, 1, 0.62]], taurus: [[140, 0.66, 0.46], [44, 0.86, 0.6]], gemini: [[53, 1, 0.62], [197, 1, 0.66]],
-        cancer: [[222, 0.79, 0.77], [266, 0.86, 0.81]], leo: [[38, 1, 0.54], [20, 1, 0.56]], virgo: [[149, 0.66, 0.69], [49, 0.66, 0.69]],
-        libra: [[338, 0.95, 0.74], [256, 0.9, 0.78]], scorpio: [[288, 0.86, 0.6], [342, 1, 0.62]], sagittarius: [[254, 0.9, 0.7], [22, 1, 0.64]],
-        capricorn: [[172, 0.53, 0.36], [30, 0.62, 0.5]], aquarius: [[193, 1, 0.53], [232, 0.98, 0.75]], pisces: [[176, 0.72, 0.6], [258, 0.95, 0.8]]
+        aries: [[8, 0.94, 0.62], [30, 1, 0.62]], taurus: [[138, 0.7, 0.42], [44, 0.86, 0.6]], gemini: [[56, 1, 0.62], [197, 1, 0.66]],
+        cancer: [[224, 0.85, 0.84], [266, 0.86, 0.81]], leo: [[33, 1, 0.5], [18, 1, 0.55]], virgo: [[135, 0.5, 0.78], [46, 0.75, 0.64]],
+        libra: [[338, 0.95, 0.74], [256, 0.9, 0.78]], scorpio: [[289, 0.9, 0.55], [342, 1, 0.62]], sagittarius: [[250, 0.9, 0.7], [22, 1, 0.64]],
+        capricorn: [[165, 0.55, 0.29], [30, 0.62, 0.5]], aquarius: [[206, 1, 0.46], [234, 1, 0.66]], pisces: [[176, 0.85, 0.48], [258, 0.95, 0.8]]
     };
-    const NONE = [[40, 0.07, 0.86], [215, 0.12, 0.9]], NUDGE = 8;
+    const NONE = [[40, 0.07, 0.86], [215, 0.12, 0.9]], NUDGE = 3;
+    /* team round 2, second look (15 Dec 2026), the owner on Home: "Leo stays amber gold (body hue 30-40 deg). Gemini stays lemon (55-62 deg)
+       ... Aquarius becomes a deeper, darker electric blue (hue >= 205). Pisces stays seafoam (hue <= 178)". Her own shade (the nudge)
+       moves these four only inside their band, so every person's Leo, Gemini, Aquarius and Pisces stays inside the owner's numbers */
+    const BAND = { leo: [31, 35], gemini: [55, 58], aquarius: [205.5, 206.5], pisces: [174, 176] };
     /* his painted forms are teal and lavender (Pisces's colours): HUE is the turn from the painting's teal (180) to the sign's named
        colour (cell-medusa.js and companion-portrait.js use the same numbers for the painted stand-in; Pisces 0) */
     const hexHue = x => { const r = parseInt(x.slice(1, 3), 16), g = parseInt(x.slice(3, 5), 16), b = parseInt(x.slice(5, 7), 16), mx = Math.max(r, g, b), d = mx - Math.min(r, g, b); if (!d) return 0; const h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return (h * 60 + 360) % 360; };
@@ -87,7 +103,8 @@
     /* her colours: a = her main glass, b = her accent (tentacle tips, frill, the heart glowing in her, veins), c = a deeper, richer main,
        glow = a light tint of her main, deep = a dark main. nudge = her own shade (look().hue), never more than NUDGE degrees. */
     function palette(sign, nudge) {
-        const k = String(sign || '').toLowerCase(), T = TONE[k] || NONE, d = TONE[k] ? clamp(+nudge || 0, -NUDGE, NUDGE) : 0, m = T[0], x = T[1], h = m[0] + d;
+        const k = String(sign || '').toLowerCase(), T = TONE[k] || NONE, m = T[0], x = T[1], n = TONE[k] ? clamp(+nudge || 0, -NUDGE, NUDGE) : 0,
+            h = BAND[k] ? clamp(m[0] + n, BAND[k][0], BAND[k][1]) : m[0] + n, d = h - m[0];
         return {
             a: hsl2rgb(h, m[1], m[2]),
             b: hsl2rgb(x[0] + d, x[1], x[2]),
@@ -179,18 +196,27 @@
        the planet inside the bell, the long glowing trails"): from Floramedusa on her head is a glass BELL again (BELL_R = how much wider
        than tall it is, at least 1.15), never a ball. */
     const FORMS = ['Jellybud', 'Bloomedusa', 'Floramedusa', 'Celestial Bloom', 'Radiant Celestial Bloom', 'Aurora Medusa'];
-    const HEAD_W = [1.05, 1.24, 1.42, 1.54, 1.68, 2.08], MAIN_W = [1.05, 1.24, 2.02, 2.08, 2.12, 2.36], EYE = [1.02, 1.2, 1.6, 1.73, 1.88, 2.32];
+    const HEAD_W = [1.05, 1.24, 1.42, 1.54, 1.68, 2.08], MAIN_W = [1.05, 1.24, 2.02, 2.08, 1.8, 2.36], EYE = [1.02, 1.2, 1.6, 1.73, 1.88, 2.32];
     const HEIGHT = [1.18, 2, 2.52, 2.73, 3.22, 3.62], LIFT = [-0.09, 0.18, 0.62, 0.66, 0.52, 0.5];
-    const SPAN = [0.89, 0.96, 1.05, 1.08, 1.1, 1.5], EYE_Y = [0.2, 0.32, 0.42, 0.36, 0.38, 0.4], BELL_R = [0, 0, 1.3, 1.28, 1.42, 1.52];
+    const SPAN = [0.89, 0.96, 1.05, 1.08, 1.1, 1.5], EYE_Y = [0.2, 0.32, 0.42, 0.36, 0.38, 0.4], BELL_R = [0, 0, 1.3, 1.28, 1.42, 1.6];
     /* where her little things circle (before the lift) and how far out, per form: above her eyes and round her head, so in front of
        her they pass over her brow, never over her eyes (from Floramedusa on: the share of her bell's height); BIT = how big they are */
-    const ORBIT_Y = [0.42, 0.55, 0.9, 0.95, 0.95, 0.95], ORBIT_K = [1.3, 1.4, 0, 0, 0, 0], BIT = [1, 1.08, 1.16, 1.24, 1.32, 1.4];
+    const ORBIT_Y = [0.42, 0.55, 0.8, 0.84, 0.88, 0.88], ORBIT_K = [1.3, 1.4, 0, 0, 0, 0], BIT = [1, 1.08, 1.16, 1.24, 1.32, 1.4];
+    /* team round 2, second look (15 Dec 2026): how solid her glass bell is (her colour holds on Home, over the stream and in her own light),
+       how long her star trails hang at rest (they stream out far further when she swims) and how wide her planet's ring is (in her bell's
+       half widths); WING = Aurora's wings: their angles from straight up (lower pair, upper pair, degrees), lengths and half widths (in her
+       bell's half widths) and how high on her bell they open (a share of its height) */
+    const BELL_A = [0, 0, 0.8, 0.74, 0.76, 0.78], TRAIL = [0, 0, 0, 1.0, 0.95, 0.85], RING_R = [0, 0, 0, 1.16, 1.0, 1.12];
+    const WING = { ang: [62, 22], len: [1.22, 1.1], wid: [0.5, 0.42], y: 0.58 };
+    /* the inner ring of her lotus, per form: how far it opens (radians from upright, at its middle) and how far its tips curl out */
+    const INNER = [0, 0, [0.56, 0.55, 0.96], [0.5, 0.5, 0.86], [0.3, 0.42, 0.66], [0.44, 0.42, 0.84]];
+    const mixc = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
     /* her colour as light (her halo, the rays, the veils, the sparkles from the crown on): her main colour, lighter and still clearly hers,
        so the top forms of different signs never all glow the same white-gold (second round, 15 Dec 2026) */
     function shine(sign, nudge) {
         const k = String(sign || '').toLowerCase(), T = TONE[k]; if (!T) return hsl2rgb(40, 0.1, 0.9);
-        const m = T[0], h = m[0] + clamp(+nudge || 0, -NUDGE, NUDGE);
-        return hsl2rgb(h, Math.max(0.62, Math.min(1, m[1])), 0.68);
+        const m = T[0], n = m[0] + clamp(+nudge || 0, -NUDGE, NUDGE), h = BAND[k] ? clamp(n, BAND[k][0], BAND[k][1]) : n;   /* in the owner's bands too */
+        return hsl2rgb(h, Math.max(0.48, Math.min(1, m[1])), 0.68);
     }
     /* the crown's metal (the same for everyone: a rank): gold, a dark bronze rim where it sits on her (so it reads on a gold Leo too) and
        a white-hot core (team round 2) */
@@ -206,7 +232,7 @@
         const f = clamp(form | 0, 0, 5), K = look(key), pl = K.petal, N = n => Math.max(3, Math.round(n * K.arms));
         const p = {
             lobes: f === 1 ? 6 + pl : K.lobes, frill: N(9), arms: f ? clamp(Math.round(5 * K.arms), 4, 6) : 0, tentacles: [0, N(16), N(18), N(20), N(22), N(24)][f],
-            inner: f >= 2 ? (f >= 3 ? 6 : 5) + pl : 0, outer: f >= 2 ? (f >= 3 ? 8 : 7) + pl : 0, under: f >= 3 ? 8 + pl : 0, rays: f >= 4 ? 16 + 2 * pl : 0, wings: f === 5 ? 4 : 0,
+            inner: f >= 2 ? (f >= 3 ? 6 : 5) + Math.max(0, pl) : 0, outer: f >= 2 ? (f >= 3 ? 8 : 7) + pl : 0, under: f >= 3 ? 8 + pl : 0, rays: f >= 4 ? 16 + 2 * pl : 0, wings: f === 5 ? 4 : 0,
             trails: [0, 0, 0, 7, 8, 10][f], veils: f === 5 ? 8 : 0, cells: f >= 2 ? 7 : 0, planet: f >= 3 ? 1 : 0, ring: f >= 3 ? 1 : 0, crowns: f === 5 ? 2 : f === 4 ? 1 : 0,
             lights: [1, 2, 3, 4, 6, 7][f], sparks: [0, 14, 26, 36, 50, 66][f]
         };
@@ -236,7 +262,7 @@
        eyes in a soft squint), 'surprised' (a round open mouth, wider eyes) or 'sleepy' (eyes closed in soft arcs). Anything else: ''. */
     const MOODS = ['', 'happy', 'surprised', 'sleepy'];
     const moodOf = m => MOODS.indexOf(m) > 0 ? m : '';
-    const core = { HUE, SIGN_COL, TONE, NONE, NUDGE, PAINT_HUE, palette, shine, figure, PAINT, formFor, swimStep, hsl2rgb, faceBasis, faceYaw, turnTo, seen, FORMS, HEIGHT, LIFT, MAIN_W, HEAD_W, EYE, SPAN, EYE_Y, ORBIT_Y, ORBIT_K, BIT, BELL_R, CROWN, plan, MOODS, moodOf, lookKey, parseLook, look };
+    const core = { HUE, SIGN_COL, TONE, NONE, NUDGE, BAND, PAINT_HUE, palette, shine, figure, PAINT, formFor, swimStep, hsl2rgb, faceBasis, faceYaw, turnTo, seen, FORMS, HEIGHT, LIFT, MAIN_W, HEAD_W, EYE, SPAN, EYE_Y, ORBIT_Y, ORBIT_K, BIT, BELL_R, BELL_A, TRAIL, RING_R, WING, INNER, CROWN, plan, MOODS, moodOf, lookKey, parseLook, look };
     if (typeof module === 'object' && module.exports) { module.exports = core; return; }
     const W = window;
     if (W.LowiCellJelly) return;
@@ -250,39 +276,58 @@
     /* 15 Dec 2026: her rim lights in her own light colour (uR), not white, so her glass stays her colour. Second round: uMix = where
        along a petal her main colour turns to her accent (only the tips: the outer quarter), uEdge = her accent on a petal's side edges,
        uFlat = as solid at the root of a petal as at its tip (a lotus that reads at once, not pale slivers) */
-    const MEM_F = 'precision highp float;uniform vec3 uA,uB,uC,uR;uniform vec2 uMix;uniform float uAlpha,uVeins,uGlow,uDim,uRk,uEdge,uFlat;varying vec3 vN,vV;varying vec2 vUv;' +
-        'void main(){float f=pow(1.0-abs(dot(normalize(vN),normalize(vV))),1.7);vec3 col=mix(uA,uB,smoothstep(uMix.x,uMix.y,vUv.y));' +
+    const MEM_F = 'precision highp float;uniform vec3 uA,uB,uC,uR;uniform vec2 uMix;uniform float uAlpha,uVeins,uGlow,uDim,uRk,uEdge,uFlat,uSheen;varying vec3 vN,vV;varying vec2 vUv;' +
+        'void main(){vec3 n=normalize(vN);float f=pow(1.0-abs(dot(n,normalize(vV))),1.7);vec3 col=mix(uA,uB,smoothstep(uMix.x,uMix.y,vUv.y));' +
         'col=mix(col,uB,uEdge*smoothstep(0.7,1.0,abs(vUv.x*2.0-1.0))*smoothstep(0.2,0.7,vUv.y));' +
         'float v=pow(abs(sin(vUv.x*3.14159*uVeins)),16.0)*smoothstep(0.12,0.9,vUv.y);col+=uC*v*0.55;col=mix(col,uR,f*uRk);col+=uGlow*uC*(1.0-vUv.y);' +
-        'float a=uAlpha*mix(0.5+0.5*vUv.y,1.0,uFlat)+f*0.65+v*0.3;gl_FragColor=vec4(col*uDim,clamp(a,0.0,1.0));}';
+        'float sh=uSheen*pow(max(dot(n,normalize(vec3(-0.45,0.62,0.64))),0.0),26.0);col+=vec3(sh);' +
+        'float a=uAlpha*mix(0.5+0.5*vUv.y,1.0,uFlat)+f*0.65+v*0.3+sh*0.4;gl_FragColor=vec4(col*uDim,clamp(a,0.0,1.0));}';
     /* team round 2: uStr = how far her strands stretch out behind her when she swims fast (her star trails much further than her arms);
-       vU = across a strand (-1 .. 1), for the round sparkles of light in her trails */
-    const TEN_V = 'attribute float aT;attribute float aPh;attribute float aU;uniform float uPulse,uSpeed,uT,uSway,uTrail,uStr;uniform vec3 uVel;varying float vT;varying float vPh;varying float vU;' +
-        'void main(){vec3 p=position;float s=aT,amp=mix(1.0,0.3,uSpeed)*uSway;' +
-        'p.x+=sin(uT*1.7+aPh-s*5.0)*0.13*s*amp+sin(uT*0.6+aPh*2.3)*0.07*s*s*amp;p.z+=cos(uT*1.3+aPh*1.7-s*4.0)*0.13*s*amp+cos(uT*0.5+aPh*1.3)*0.07*s*s*amp;' +
-        'p.xz-=uVel.xz*s*s*uTrail;p.xz*=1.0-(0.3*uSpeed+0.12*uPulse)*s;p.y-=(uStr*uSpeed-0.06*uPulse)*s;' +
-        'vT=s;vPh=aPh;vU=aU;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);}';
+       vU = across a strand (-1 .. 1), for the round sparkles of light in her trails. SWAY moves a point of a strand (s = how far down it,
+       0 at its root, 1 at its tip; ph = its own phase): her star trails' tip stars use the same, so they stay on the tips */
+    const SWAY = 'uniform float uPulse,uSpeed,uT,uSway,uTrail,uStr;uniform vec3 uVel;' +
+        'vec3 sway(vec3 p,float s,float ph){float amp=mix(1.0,0.3,uSpeed)*uSway;' +
+        'p.x+=sin(uT*1.7+ph-s*5.0)*0.13*s*amp+sin(uT*0.6+ph*2.3)*0.07*s*s*amp;p.z+=cos(uT*1.3+ph*1.7-s*4.0)*0.13*s*amp+cos(uT*0.5+ph*1.3)*0.07*s*s*amp;' +
+        'p.xz-=uVel.xz*s*s*uTrail;p.xz*=1.0-(0.3*uSpeed+0.12*uPulse)*s;p.y-=(uStr*uSpeed-0.06*uPulse)*s;return p;}';
+    const TEN_V = 'attribute float aT;attribute float aPh;attribute float aU;varying float vT;varying float vPh;varying float vU;' + SWAY +
+        'void main(){vec3 p=sway(position,aT,aPh);vT=aT;vPh=aPh;vU=aU;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);}';
     /* second round, 15 Dec 2026: her strands are her main colour, her accent only at the very tips (uTip), and their shimmer is her own
        light, not white (they melted into the white water of the stream) */
     const TEN_F = 'precision highp float;uniform vec3 uA,uB;uniform float uAlpha,uDim,uT,uTip;varying float vT;varying float vPh;' +
         'void main(){vec3 col=mix(uA,uB,smoothstep(uTip,1.0,vT));float d=pow(abs(sin(vT*11.0+vPh*3.0-uT*0.8)),18.0);col+=d*0.3*mix(vec3(1.0),uA,0.65);' +
         'float a=uAlpha*pow(1.0-vT,0.7)*0.8+d*0.25*(1.0-vT);gl_FragColor=vec4(col*uDim,clamp(a,0.0,1.0));}';
-    /* team round 2: her star trails, ribbons of her own light: brightest along the middle, her light turning to her accent towards the end,
-       and round soft sparkles running down them (never squares) */
+    /* team round 2: her star trails, ribbons of her own light: a bright core along the middle, her light turning to her accent towards the
+       end, round soft sparkles running down them (never squares). Second look (the owner's team: "the star trails when she swims, I can
+       barely see them"): twice as wide, a white-hot core line, and they stay bright to their tips */
     const TRAIL_F = 'precision highp float;uniform vec3 uA,uB;uniform float uAlpha,uDim,uT;varying float vT;varying float vPh;varying float vU;' +
-        'void main(){float core=pow(1.0-abs(vU),1.6);vec3 col=mix(uA,uB,smoothstep(0.25,1.0,vT));' +
-        'float c=fract(vT*9.0-uT*0.55+vPh)-0.5,sp=1.0-smoothstep(0.08,0.4,length(vec2(c*2.2,vU)));' +
-        'float a=uAlpha*core*pow(1.0-vT,0.55)+sp*0.85*(1.0-0.6*vT);gl_FragColor=vec4((col+sp*0.55*mix(vec3(1.0),uA,0.45))*uDim,clamp(a,0.0,1.0));}';
-    /* team round 2: the cell planet in her glass bell (his painting): a ball of clustered cells, each her main colour or her accent, lit
-       from above, their walls glowing in her own light, a soft rim; worked out on the ball itself (no picture) */
+        'void main(){float core=pow(1.0-abs(vU),1.3),hot=pow(1.0-abs(vU),6.0);vec3 col=mix(uA,uB,smoothstep(0.2,0.95,vT))+hot*0.45;' +
+        'float c=fract(vT*8.0-uT*0.55+vPh)-0.5,sp=1.0-smoothstep(0.08,0.42,length(vec2(c*2.0,vU)));' +
+        'float a=uAlpha*core*pow(1.0-vT,0.3)+sp*0.9*(1.0-0.4*vT);gl_FragColor=vec4((col+sp*0.5*mix(vec3(1.0),uA,0.4))*uDim,clamp(a,0.0,1.0));}';
+    /* her star trails' tip stars: a small soft star of light at the end of each trail (team round 2, second look), always facing you, moved
+       with its trail's tip (SWAY at s = 1): white-hot at the middle, her light, her accent at the edge; round with four soft points */
+    const TIP_V = 'attribute float aPh;attribute vec2 aC;uniform float uSize;varying vec2 vC;' + SWAY +
+        'void main(){vec3 p=sway(position,1.0,aPh);vec4 mv=modelViewMatrix*vec4(p,1.0);mv.xy+=aC*uSize*length(modelMatrix[0].xyz);vC=aC;gl_Position=projectionMatrix*mv;}';
+    const TIP_F = 'precision highp float;uniform vec3 uA,uB;uniform float uOp,uDim,uT;varying vec2 vC;' +
+        'void main(){float r=length(vC);if(r>1.0)discard;float an=atan(vC.y,vC.x),k=1.0-r;' +
+        'float st=pow(k,2.6)+0.7*pow(k,1.3)*pow(abs(cos(an*2.0+uT*0.4)),14.0);vec3 col=mix(uB,uA,smoothstep(0.1,0.7,k))+pow(max(0.0,1.0-r*2.2),2.0);' +
+        'gl_FragColor=vec4(col*uDim,clamp(st*uOp,0.0,1.0));}';
+    /* team round 2: the cell planet in her glass bell (his painting): a ball of round bubble cells, lighter than her bell, each her light
+       or her accent, light seams between them (never dark ones), a bright core of her light where it faces you and a soft rim; worked out
+       on the ball itself (no picture). Second look (the owner's team: "the ball inside her head looks like a basketball"): no dark seams,
+       nothing darker than her bell */
     const PLANET_V = 'varying vec3 vN,vV,vO;void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);vO=normalize(position);gl_Position=projectionMatrix*mv;}';
     const PLANET_F = 'precision highp float;uniform vec3 uA,uB,uC,uR;uniform float uOp,uDim,uT;varying vec3 vN,vV,vO;' +
         'vec3 h3(vec3 p){p=vec3(dot(p,vec3(127.1,311.7,74.7)),dot(p,vec3(269.5,183.3,246.1)),dot(p,vec3(113.5,271.9,124.6)));return fract(sin(p)*43758.5453);}' +
-        'void main(){vec3 n=normalize(vN),V=normalize(vV),q=vO*2.6+vec3(0.0,uT*0.05,0.0),i=floor(q),f=fract(q);float d1=8.0,d2=8.0;vec3 id=vec3(0.0);' +
+        'void main(){vec3 n=normalize(vN),V=normalize(vV),q=vO*2.4+vec3(0.0,uT*0.05,0.0),i=floor(q),f=fract(q);float d1=8.0,d2=8.0;vec3 id=vec3(0.0);' +
         'for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++){vec3 g=vec3(float(x),float(y),float(z)),r=g+h3(i+g)-f;float d=dot(r,r);if(d<d1){d2=d1;d1=d;id=i+g;}else if(d<d2)d2=d;}' +
-        'float e=sqrt(d2)-sqrt(d1),k=h3(id+3.1).x;vec3 col=mix(uA,uB,step(0.6,k));col=mix(col,uC,0.35*step(k,0.18));' +
-        'float L=0.5+0.6*max(dot(n,normalize(vec3(-0.3,0.9,0.4))),0.0);col*=L;col*=0.82+0.3*(1.0-sqrt(d1));' +
-        'col+=uR*(1.0-smoothstep(0.0,0.1,e))*0.6;col+=uR*pow(1.0-abs(dot(n,V)),2.2)*0.55;gl_FragColor=vec4(col*uDim,uOp);}';
+        'float e=sqrt(d2)-sqrt(d1),k=h3(id+3.1).x,c=max(dot(n,V),0.0);vec3 col=mix(uA,uB,step(0.6,k));' +
+        'float bub=1.0-smoothstep(0.0,0.75,sqrt(d1));col*=0.72+0.5*bub;col+=uR*pow(bub,3.0)*0.35;col=mix(col,uR,(1.0-smoothstep(0.0,0.09,e))*0.85);' +
+        'col=mix(col,uR,pow(c,6.0)*0.3);col+=uC*pow(1.0-c,2.0)*0.45;gl_FragColor=vec4(col*uDim,uOp);}';
+    /* team round 2, second look: her glowing cell heart (his painting): soft round cells, her light in the middle of each, her accent
+       round its edge; nothing dark (the owner's team: "a dark red crystal right under her smile that looks like a second mouth") */
+    const CELL_F = 'precision highp float;uniform vec3 uA,uB;uniform float uOp,uDim;varying vec3 vN,vV;varying vec2 vP;' +
+        'void main(){vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;float c=max(dot(n,normalize(vV)),0.0);vec3 col=mix(uB,uA,pow(c,1.6))+pow(c,8.0)*0.25;' +
+        'gl_FragColor=vec4(col*uDim,uOp*(0.6+0.4*c));}';
     /* 15 Dec 2026: a soft light that always faces you (her halo, the light rays behind her crown, the glow round each of her things):
        one square, its round fall-off (or its rays) drawn by the shader, sized with her */
     const BB_V = 'uniform float uSize;varying vec2 vUv;void main(){vUv=uv*2.0-1.0;vec4 mv=modelViewMatrix*vec4(0.0,0.0,0.0,1.0);' +
@@ -319,7 +364,7 @@
             const m = new THREE.ShaderMaterial({ vertexShader: MEM_V, fragmentShader: MEM_F, transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide,
                 blending: o.add ? THREE.AdditiveBlending : THREE.NormalBlending,
                 uniforms: Object.assign({ uA: { value: V3(o.a || P.a) }, uB: { value: V3(o.b || P.b) }, uC: { value: V3(o.c || P.c) }, uR: { value: V3(o.rim || [1, 1, 1]) }, uRk: { value: o.rk == null ? 0.55 : o.rk }, uAlpha: { value: o.alpha == null ? 0.5 : o.alpha }, uVeins: { value: o.veins || 0 }, uGlow: { value: o.glow || 0 },
-                    uMix: { value: new THREE.Vector2(o.mix ? o.mix[0] : 0.05, o.mix ? o.mix[1] : 0.95) }, uEdge: { value: o.edge || 0 }, uFlat: { value: o.flat || 0 } }, U) });
+                    uMix: { value: new THREE.Vector2(o.mix ? o.mix[0] : 0.05, o.mix ? o.mix[1] : 0.95) }, uEdge: { value: o.edge || 0 }, uFlat: { value: o.flat || 0 }, uSheen: { value: o.sheen || 0 } }, U) });
             mats.push(m); return m;
         }
         /* her strands; o.frag = TRAIL_F for her star trails, o.str = how far they stream out when she swims fast */
@@ -372,9 +417,11 @@
                     const b0 = o.b0 != null ? o.b0 : 0.35, ang = op * (b0 + (1 - b0) * v) + (o.curl || 0) * v * v, r0 = (o.r0 || 0.04);
                     /* the midrib in the petal's own plane: out (z) and up (y) */
                     let mz = r0, my = 0; { const st = 12; for (let s = 0; s < st * v; s++) { const vv = s / st, a2 = op * (b0 + (1 - b0) * vv) + (o.curl || 0) * vv * vv; mz += Math.sin(a2) * ln / st; my += Math.cos(a2) * ln / st; } }
+                    const tw = o.twist ? o.twist[k] : 0, tc = Math.cos(tw), ts = Math.sin(tw);
                     for (let a = 0; a <= A; a++) {
-                        const u = a / A * 2 - 1, x = u * w, cup = -(o.cup == null ? 0.35 : o.cup) * w * u * u;
-                        const z = mz + cup * Math.cos(ang), y = my - cup * Math.sin(ang) + (o.y || 0);
+                        const u = a / A * 2 - 1, x0 = u * w, cup = -(o.cup == null ? 0.35 : o.cup) * w * u * u, dz = cup * Math.cos(ang);
+                        /* o.twist: the petal turned about its own midrib (a petal at her side turned to face you) */
+                        const x = x0 * tc - dz * ts, z = mz + x0 * ts + dz * tc, y = my - cup * Math.sin(ang) + (o.y || 0);
                         pos.push(x * cy + z * sy, y, -x * sy + z * cy); uv.push(a / A, v); rim.push(o.still ? 0 : v);
                     }
                 }
@@ -393,7 +440,7 @@
            o.vary = [shortest, longest] share of len (default 0.45 .. 1.2); o.ribbon: a wide wavy ribbon arm (it waves sideways along its
            length and narrows to its tip) */
         function strands(n, ringR, y0, len, w, o) {
-            o = o || {}; const Sg = 18, pos = [], aT = [], aPh = [], aU = [], idx = []; let base = 0, seed = o.seed || 7;
+            o = o || {}; const Sg = 18, pos = [], aT = [], aPh = [], aU = [], idx = [], tips = []; let base = 0, seed = o.seed || 7;
             const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }, vr = o.vary || [0.45, 1.2];
             for (let k = 0; k < n; k++) {
                 /* o.side: only to her left and right, never in front of her face */
@@ -407,12 +454,13 @@
                         const wav = o.ribbon ? Math.sin(t * 5.5 + ph) * 0.07 * Math.min(1, t * 3) * len : 0;
                         const cx = x0 * (1 + spread) - Math.sin(th) * wav, cz = z0 * (1 + spread) + Math.cos(th) * wav, y = yk - t * L;
                         pos.push(cx - dx * ww, y, cz - dz * ww, cx + dx * ww, y, cz + dz * ww); aT.push(t, t); aPh.push(ph, ph); aU.push(-1, 1);
+                        if (c === 0 && s === Sg) tips.push([cx, y, cz, ph]);
                     }
                     for (let s = 0; s < Sg; s++) { const p = base + s * 2; idx.push(p, p + 2, p + 1, p + 1, p + 2, p + 3); }
                     base += (Sg + 1) * 2;
                 }
             }
-            const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aT', new THREE.Float32BufferAttribute(aT, 1)); g.setAttribute('aPh', new THREE.Float32BufferAttribute(aPh, 1)); g.setAttribute('aU', new THREE.Float32BufferAttribute(aU, 1)); g.setIndex(idx); return g;
+            const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aT', new THREE.Float32BufferAttribute(aT, 1)); g.setAttribute('aPh', new THREE.Float32BufferAttribute(aPh, 1)); g.setAttribute('aU', new THREE.Float32BufferAttribute(aU, 1)); g.setIndex(idx); g.userData.tips = tips; return g;
         }
         /* 15 Dec 2026: points of light standing on a ring (her crown): n points, h tall, w wide at the foot, leaning out by lean */
         function spikes(n, r, h, w, lean) {
@@ -425,16 +473,33 @@
             }
             const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); return g;
         }
-        /* team round 2: a cluster of little round cells in one piece (her glowing cell heart): n cells round (0, 0, 0) within r */
+        /* team round 2: a cluster of little round cells in one piece (her glowing cell heart): n smooth cells round (0, 0, 0) within r (a
+           bigger one in the middle); second look: smooth round cells, no facets */
         function cluster(n, r, seed) {
-            let s = seed || 3; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }, pos = [], nor = [];
+            let s = seed || 3; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }, pos = [], nor = [], idx = [];
             for (let k = 0; k < n; k++) {
-                const g = new THREE.IcosahedronGeometry(r * (k ? 0.32 + rnd() * 0.16 : 0.5), 0), p = g.attributes.position, q = g.attributes.normal;
-                const th = k / n * 6.283 + rnd(), d = k ? r * (0.45 + rnd() * 0.25) : 0, cx = Math.cos(th) * d, cy = (rnd() - 0.5) * r * 0.5, cz = Math.sin(th) * d;
-                for (let i = 0; i < p.count; i++) { pos.push(p.getX(i) + cx, p.getY(i) * 0.85 + cy, p.getZ(i) + cz); nor.push(q.getX(i), q.getY(i), q.getZ(i)); }
+                const g = new THREE.SphereGeometry(r * (k ? 0.36 + rnd() * 0.12 : 0.52), 10, 7), p = g.attributes.position, q = g.attributes.normal, base = pos.length / 3;
+                const th = (k - 1) / Math.max(1, n - 1) * 6.283 + rnd() * 0.5, d = k ? r * (0.5 + rnd() * 0.12) : 0, cx = Math.cos(th) * d, cy = Math.sin(th) * d * 0.62, cz = (rnd() - 0.3) * r * 0.3;
+                for (let i = 0; i < p.count; i++) { pos.push(p.getX(i) + cx, p.getY(i) + cy, p.getZ(i) * 0.8 + cz); nor.push(q.getX(i), q.getY(i), q.getZ(i)); }
+                const ix = g.index; for (let i = 0; i < ix.count; i++) idx.push(ix.getX(i) + base);
                 g.dispose();
             }
-            const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); return g;
+            const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx); return g;
+        }
+        function cellMat(a, b, op) {
+            const m = new THREE.ShaderMaterial({ vertexShader: GEM_V, fragmentShader: CELL_F, transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide,
+                uniforms: { uA: { value: V3(a) }, uB: { value: V3(b) }, uOp: { value: op }, uDim: U.uDim } });
+            mats.push(m); return m;
+        }
+        /* the tip stars of her star trails (geo = the trails, with userData.tips = [x, y, z, phase] of each tip, tm = their material): one
+           quad each, moved by the same sway as its trail (TIP_V) */
+        function tipStars(geo, tm, size, a, b, op) {
+            const pos = [], ph = [], cr = [], idx = [];
+            geo.userData.tips.forEach((t, k) => { const q = k * 4; [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(c => { pos.push(t[0], t[1], t[2]); ph.push(t[3]); cr.push(c[0], c[1]); }); idx.push(q, q + 1, q + 2, q, q + 2, q + 3); });
+            const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aPh', new THREE.Float32BufferAttribute(ph, 1)); g.setAttribute('aC', new THREE.Float32BufferAttribute(cr, 2)); g.setIndex(idx);
+            const m = new THREE.ShaderMaterial({ vertexShader: TIP_V, fragmentShader: TIP_F, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending,
+                uniforms: Object.assign({ uA: { value: V3(a) }, uB: { value: V3(b) }, uOp: { value: op }, uSize: { value: size }, uSway: tm.uniforms.uSway, uTrail: tm.uniforms.uTrail, uStr: tm.uniforms.uStr }, U) });
+            mats.push(m); const t = add(g, m); t.userData.tips = true; return t;
         }
         const dome = (r, h, lip) => t => { const a = t * Math.PI * 0.5 * (1 + (lip || 0)); return [Math.sin(a) * r, Math.cos(a) * h]; };
         /* the front of an egg-shaped head (centre y0, radii rx, ry, rz): how far forward its skin is at (x, y) */
@@ -529,67 +594,96 @@
                                         vibe, just with her face on it." From Floramedusa on she is a cell jellyfish again: a glass BELL
                                         (wider than tall, a scalloped rim, flatter underneath, her face on its front) nested in an open
                                         lotus, wide wavy ribbon arms and fine tentacles flowing below.
-                                          Floramedusa: the lotus (inner petals cup her sides, outer ones open out and down), a glowing
-                                        cell heart under her bell. Celestial Bloom: a clearer bell with a cell planet in its upper back and
-                                        its orbit ring, a double lotus, star trails. Radiant: a sunburst of ray petals behind her and a
-                                        crown of light. Aurora Medusa: two pairs of veined wings, aurora veils, a double crown. */
-            const cel = form >= 3, rim = form >= 4 ? SH : P.glow, ph = Math.PI / 180;
+                                          Floramedusa: the lotus (broad inner petals stand up beside and behind her bell to her eye line,
+                                        cupped outward; the outer ring opens out and down), a glowing cell heart low in the lotus. Celestial
+                                        Bloom: a clearer bell with a cell planet in its upper back and its ring above her eyes, a double
+                                        lotus, star trails with a star at each tip. Radiant: a sunburst of ray petals behind her and a crown
+                                        of light. Aurora Medusa: two pairs of veined wings in her deeper shade, aurora veils, a double crown.
+                                          Second look, same day (the owner's team on Home: "My Leo on Home is lemon yellow, like a Gemini ...
+                                        Pisces and Aquarius on Home are both the same cyan ... a dark red crystal right under her smile that
+                                        looks like a second mouth ... The ball inside her head looks like a basketball ... Level 10 is
+                                        supposed to be the flower ... The ring runs right along her eyes ... the star trails when she swims,
+                                        I can barely see them ... Level 25 ... basically the same size as level 20. The wings are see-through
+                                        and melt into her body"): her bell is her own colour, nearly solid glass (the stream and the white
+                                        light behind her no longer wash it out), her lights never bleach it; the heart and the planet are
+                                        soft glowing cells; the ring sits high round her planet; the trails are bright ribbons with a star
+                                        at each tip; Aurora's wings are solid, her deeper shade, veined and edged in her accent. */
+            const cel = form >= 3, ph = Math.PI / 180, LIT = mixc(SH, [1, 1, 1], 0.45);
             hw = HEAD_W[form] / 2 * pw; HH = 2 * hw / BELL_R[form] * (1 + (tl - 1) * 0.4);
             /* her halo: her own light behind her, stronger every form; from the crown on, rays of it */
-            light(0.45 * HH, [0, 0, 3.2, 3.7, 4.3, 5][form], SH, [0, 0, 0.15, 0.19, 0.23, 0.27][form]);
-            if (form >= 4) rays = light(0.55 * HH, form === 5 ? 5.2 : 4.4, SH, form === 5 ? 0.46 : 0.38, 14);
-            if (form === 5) {        /* Aurora Medusa: two pairs of big veined wing petals rising behind her, her light with accent edges */
-                const wg = add(fan([-68 * ph, 68 * ph, -38 * ph, 38 * ph], [1.14 * hw, 1.14 * hw, 0.94 * hw, 0.94 * hw], 0.46 * hw, { r0: 0.4 * hw, curl: 0.35, cup: 0.3, A: 8 }),
-                    mem({ alpha: 0.55, flat: 0.45, veins: 6, a: SH, b: P.b, c: P.b, mix: [0.5, 1], edge: 0.85, rim: P.b, rk: 0.85, glow: 0.1 }));
-                wg.position.set(0, 0.55 * HH, -0.22 * hw);
-            }
+            light(0.45 * HH, [0, 0, 3.2, 3.7, 4.3, 5][form], SH, [0, 0, 0.13, 0.16, 0.2, 0.24][form]);
+            if (form >= 4) rays = light(0.55 * HH, form === 5 ? 5.4 : 4.4, SH, form === 5 ? 0.48 : 0.38, 14);
             if (form >= 4) {         /* Radiant on: a sunburst of long narrow ray petals behind her lotus, every other one shorter: a spiky
                                         outline round her */
-                const n = PL.rays, ang = [], lens = [], c = 0.5 * HH, ax = (form === 5 ? 1.12 : 1.02) * pw, ay = HH + (form === 5 ? 0.42 : 0.6) * hw - c, r0 = 0.6 * hw;
-                for (let k = 0; k < n; k++) { const a = (-118 + 236 * k / (n - 1)) * ph, d = 1 / Math.hypot(Math.sin(a) / ax, Math.cos(a) / ay); ang.push(a); lens.push(Math.max(0.12, (d - r0) * (k % 2 ? 0.66 : 1))); }
-                add(fan(ang, lens, 0.11 * hw, { r0, curl: 0.1, cup: 0.2, A: 4 }), mem({ alpha: 0.5, flat: 0.6, veins: 1, a: SH, b: P.b, c: P.b, mix: [0.45, 1], edge: 0.5, rim: SH, rk: 0.7, add: true })).position.set(0, c, -0.42 * hw);
+                const n = PL.rays, ang = [], lens = [], c = 0.5 * HH, ax = (form === 5 ? 1.02 : 0.86) * pw, ay = HH + (form === 5 ? 0.42 : 0.86) * hw - c, r0 = 0.6 * hw;
+                for (let k = 0; k < n; k++) { const a = (-118 + 236 * k / (n - 1)) * ph, d = 1 / Math.hypot(Math.sin(a) / ax, Math.cos(a) / ay); ang.push(a); lens.push(Math.max(0.12, (d - r0) * (k % 2 ? (form === 4 ? 0.95 : 0.66) : 1))); }
+                add(fan(ang, lens, (form === 4 ? 0.25 : 0.11) * hw, { r0, curl: 0.1, cup: 0.2, A: 4 }), mem({ alpha: 0.5, flat: 0.6, veins: 1, a: SH, b: P.b, c: P.b, mix: [0.45, 1], edge: 0.5, rim: SH, rk: 0.7, add: true })).position.set(0, c, -0.42 * hw);
             }
-            if (form === 5)          /* Aurora Medusa: veils of her light sweeping down both sides of her, her light turning to her accent */
-                veils = add(strands(PL.veils, 0.875 * hw, 0.3 * HH, 1.32 * HH * K.reach, 0.2 * hw, { frill: true, seed: SD(31), spread: 0.05, fan: 0.2, side: true, jag: 0.2 * hw, vary: [0.85, 1.05] }), ten({ alpha: 0.42, sway: 1.2, trail: 1.5, add: true, a: SH, b: P.b, tip: 0.45 }));
-            if (cel)                 /* Celestial Bloom on: long ribbons of starlight streaming behind her, with round sparkles running down them */
-                add(strands(PL.trails, 0.5 * hw, -0.05 * HH, 1.24 * HH * K.reach, 0.05 * hw, { seed: SD(41), spread: 0.3, fan: form === 4 ? 1.2 : 1.6, vary: [0.82, 1] }), ten({ frag: TRAIL_F, add: true, alpha: 0.7, sway: 1.3, trail: 2.4, str: 0.75, a: SH, b: P.b }));
+            if (form === 5) {        /* Aurora Medusa: two pairs of big veined wing petals rising behind her, past her crown and out past her
+                                        sides, in her deeper shade (a Leo amber, not her gold), her accent on their edges and in their veins */
+                const wa = WING.ang.map(a => a * ph), wl = WING.len.map(l => l * hw), ww = WING.wid.map(w => w * hw);
+                const wg = add(fan([-wa[0], wa[0], -wa[1], wa[1]], [wl[0], wl[0], wl[1], wl[1]], ww[0], { wids: [ww[0], ww[0], ww[1], ww[1]], r0: 0.3 * hw, curl: 0.3, cup: 0.25, A: 8, round: true }),
+                    mem({ alpha: 0.7, flat: 0.8, veins: 7, a: mixc(P.c, P.b, 0.3), b: P.b, c: mixc(P.b, [1, 1, 1], 0.5), mix: [0.4, 1], edge: 1, rim: mixc(P.b, [1, 1, 1], 0.45), rk: 1, glow: 0.1 }));
+                wg.position.set(0, WING.y * HH, -0.3 * hw); wg.userData.wings = true;
+            }
+            if (form === 5)          /* Aurora Medusa: veils of her light sweeping down both sides of her, her light turning to her accent
+                                        (second look: short, so her extra size goes out and up into her wings, not down) */
+                veils = add(strands(PL.veils, 0.9 * hw, 0.3 * HH, 0.82 * HH * K.reach, 0.22 * hw, { frill: true, seed: SD(31), spread: 0.04, fan: 0.12, side: true, jag: 0.2 * hw, vary: [0.85, 1.05] }), ten({ alpha: 0.5, sway: 1.2, trail: 1.5, add: true, a: SH, b: P.b, tip: 0.45 }));
+            if (cel) {               /* Celestial Bloom on: long ribbons of starlight streaming behind her (bright, with a white-hot core and
+                                        round sparkles running down them), a soft star at each tip; when she swims they stream out far
+                                        behind her */
+                const tg = strands(PL.trails, 0.5 * hw, -0.05 * HH, TRAIL[form] * HH * K.reach, 0.1 * hw, { seed: SD(41), spread: 0.3, fan: [0, 0, 0, 1.5, 0.62, 1.15][form], vary: [0.85, 1] }),
+                    tm = ten({ frag: TRAIL_F, add: true, alpha: 0.95, sway: 1.3, trail: 3.2, str: 1.5, a: SH, b: P.b });
+                add(tg, tm); tipStars(tg, tm, 0.15 * hw, LIT, P.b, 0.95);
+            }
             /* her fine tentacles and her wide wavy ribbon arms (at least 1.2 times as long as her bell is tall), from under her bell */
-            add(strands(PL.tentacles, 0.5 * hw, -0.02 * HH, 1.12 * HH * K.reach, 0.022, { seed: SD(21), spread: 0.2, fan: form === 2 ? 0.1 : 0.32, jag: 0.06 * hw, vary: [0.55, 1.05] }), ten({ alpha: 0.82, a: P.a, b: P.b, tip: 0.68 }));
-            add(strands(PL.arms, 0.3 * hw, -0.04 * HH, HH * (1.21 + 0.2 * (K.reach - 0.85)), 0.2 * hw, { ribbon: true, vary: [1, 1.03], seed: SD(8), spread: 0.25, fan: form === 2 ? 0.08 : 0.22 }), ten({ alpha: 0.7, sway: 0.8, a: P.a, b: P.b, tip: 0.5 }));
-            /* her lotus: pointed, see-through petals in her main colour, her accent on their tips and in their glowing veins */
-            const petal = (al, o) => mem(Object.assign({ alpha: al, flat: 0.6, veins: 3, a: P.a, b: P.b, c: P.b, mix: [0.72, 1], edge: 0.55, rim, rk: 0.5, glow: 0.12 }, o || {}));
-            /* the inner ring cups her sides: beside and behind her, never in front of her face (yaws from 75 to 285 degrees) */
-            const ni = PL.inner, yi = [], li = [];
-            for (let k = 0; k < ni; k++) { yi.push((105 + 150 * k / (ni - 1)) * ph); li.push((cel ? 0.76 : 0.72) * HH * (k % 2 ? 0.86 : 1)); }
-            add(petals(ni, li[0], 0.72 * hw, 0.8, { yaws: yi, lens: li, b0: 0.2, curl: 0.05, cup: 0.5, r0: 0.85 * hw, y: -0.08 * HH }), petal(0.55, { a: P.glow, mix: [0.5, 1], veins: 5, edge: 0.7, glow: 0.3, rim: P.glow, rk: 0.6 }));
-            /* the planet (Celestial Bloom on): the back half of its ring, then the planet in the upper back of her bell */
-            const pr = 0.21 * HH, py = 0.77 * HH, pz = -0.18 * hw, ringR = (form === 3 ? 1.45 : 1.2) * hw, tiltX = 0.32, ry = (form === 3 ? 0.7 : 0.77) * HH, roll = 0.2;
+            add(strands(PL.tentacles, 0.5 * hw, -0.02 * HH, (form === 5 ? 0.98 : 1.12) * HH * K.reach, 0.022, { seed: SD(21), spread: 0.2, fan: form === 2 ? 0.1 : 0.32, jag: 0.06 * hw, vary: [0.55, 1.05] }), ten({ alpha: 0.82, a: P.a, b: P.b, tip: 0.68 }));
+            add(strands(PL.arms, 0.3 * hw, -0.04 * HH, HH * ((form === 5 ? 1.08 : 1.21) + (form === 5 ? 0.08 : 0.2) * (K.reach - 0.85)), 0.2 * hw, { ribbon: true, vary: [1, 1.03], seed: SD(8), spread: 0.25, fan: form === 2 ? 0.08 : 0.22 }), ten({ alpha: 0.72, sway: 0.8, a: P.a, b: P.b, tip: 0.3 }));
+            /* her lotus: pointed, see-through petals in her main colour, her accent on their tips, a bright vein down the middle of each */
+            const petal = (al, o) => mem(Object.assign({ alpha: al, flat: 0.6, veins: 3, a: P.a, b: P.b, c: LIT, mix: [0.62, 1], edge: 0.55, rim: P.glow, rk: 0.5, glow: 0.06 }, o || {}));
+            /* the inner ring (second look, his painting f3: "the bell opens into a flower"): 5 or 6 broad pointed petals stand up beside and
+               behind her bell to about her eye line, cupped outward (their tips curl out), so a flower opens round her left and right of her
+               face (never over it: from 66 to 294 degrees round her, and drawn under her bell); the ones behind her rise higher, to her
+               shoulders */
+            const ni = PL.inner, yi = [], li = [], wi = [], ey0 = EYE_Y[form] * HH, IO = INNER[form];
+            const twi = [];
+            for (let k = 0; k < ni; k++) { const yw = 58 + 244 * k / (ni - 1), back = clamp(1 - Math.abs(180 - yw) / 90, 0, 1);
+                yi.push(yw * ph); twi.push(0.95 * Math.sin(yw * ph)); li.push((ey0 + 0.16 * HH) / Math.cos(IO[0] * 0.8) * (1 + 0.45 * back)); wi.push((0.56 + 0.06 * back) * hw); }
+            add(petals(ni, li[0], wi[0], IO[0], { yaws: yi, lens: li, wids: wi, twist: twi, b0: 0.5, curl: IO[1], cup: 0.5, r0: IO[2] * hw, y: -0.12 * HH }),
+                petal(0.8, { a: mixc(P.a, P.glow, 0.6), flat: 0.8, veins: 1, edge: 0.75, mix: [0.42, 0.92], glow: 0.12, rk: 0.6 })).userData.lotus = true;   /* lighter than her bell, her accent on the tip, a bright middle vein */
+            /* the planet (Celestial Bloom on): the back half of its ring, then the planet in the upper back of her bell. Second look: the ring
+               sits high round her planet, its lowest point well above her eyes, and no wider than her lotus */
+            const pr = 0.19 * HH, py = 0.79 * HH, pz = -0.16 * hw, ringR = RING_R[form] * hw, tiltX = 0.3, ry = 0.86 * HH, roll = 0.08;
             const ringGeo = back => { const g = new THREE.TorusGeometry(ringR, 0.04 * hw, 6, 36, Math.PI); if (back) g.rotateZ(Math.PI); g.rotateX(Math.PI / 2 - tiltX); g.rotateZ(roll); g.translate(0, ry, 0); return g; };   /* round her bell's axis: turning, it reaches no further out than it is wide */
             const ringMat = cel ? gemMat(P.glow, SH, { op: 0.92 }) : null;   /* her own light: the accent stays on her tips */
             if (cel) {
                 add(ringGeo(true), ringMat).userData.ring = true;
                 const pm = new THREE.ShaderMaterial({ vertexShader: PLANET_V, fragmentShader: PLANET_F, transparent: true, depthWrite: false, depthTest: false,
-                    uniforms: { uA: { value: V3(P.a) }, uB: { value: V3(P.b) }, uC: { value: V3(P.c) }, uR: { value: V3(SH) }, uOp: { value: 0.96 }, uDim: U.uDim, uT: U.uT } });
-                mats.push(pm); planet = new THREE.Mesh(new THREE.SphereGeometry(pr, 24, 16), pm); geos.push(planet.geometry); planet.position.set(0, py, pz); planet.userData.planet = true;
+                    uniforms: { uA: { value: V3(mixc(P.a, [1, 1, 1], 0.25)) }, uB: { value: V3(mixc(P.b, [1, 1, 1], 0.12)) }, uC: { value: V3(SH) }, uR: { value: V3(mixc(SH, [1, 1, 1], 0.7)) }, uOp: { value: 0.97 }, uDim: U.uDim, uT: U.uT } });
+                mats.push(pm); planet = new THREE.Mesh(new THREE.SphereGeometry(pr, 22, 14), pm); geos.push(planet.geometry); planet.position.set(0, py, pz); planet.userData.planet = true;
             }
-            /* her bell: under it the subumbrella (flatter underneath, her canals as veins), then the glass dome with her scalloped rim */
+            /* her bell: under it the subumbrella (flatter underneath, her canals as veins), then the glass dome with her scalloped rim. Second
+               look: nearly solid glass of her own colour (the lights and the water behind her no longer wash her out), a deeper shade of it
+               towards her rim, her rim lit in her own light, a soft glassy sheen */
             const p1 = 0.82, p2 = 0.92, prof = t => { const a = t * Math.PI / 2 * 1.02, c = Math.cos(a); return [hw * Math.pow(Math.abs(Math.sin(a)), p1), HH * Math.sign(c) * Math.pow(Math.abs(c), p2)]; };
             const bg = bell(prof, { lobes: PL.lobes, lobeDepth: 0.065 * (K.edge ? 1.6 : 1), lobePow: 6, droop: 0.03, rimPow: 1.8, R: 18, S: 44 }), kb = fitK(bg, 2 * hw);
             const sub = bell(t => [hw * 0.94 * Math.sin(t * Math.PI / 2), 0.14 * HH * Math.cos(t * Math.PI / 2) - 0.03 * HH], { lobes: PL.lobes, lobeDepth: 0.05, lobePow: 6, R: 6, S: 44 });
-            add(sub, mem({ alpha: 0.3, veins: PL.lobes, a: P.c, b: P.a, c: P.glow, glow: 0.25, rim: P.glow, rk: 0.4 })).scale.set(kb, 1, kb);
-            head = add(bg, mem({ alpha: cel ? 0.36 : 0.6, flat: 0.5, veins: PL.lobes, a: P.a, b: P.glow, c: P.c, mix: [0.55, 1], glow: 0.14, rim: cel ? SH : P.glow, rk: cel ? 0.85 : 0.6 }));
+            add(sub, mem({ alpha: 0.34, veins: PL.lobes, a: P.c, b: P.a, c: P.glow, glow: 0.2, rim: P.glow, rk: 0.4 })).scale.set(kb, 1, kb);
+            head = add(bg, mem({ alpha: BELL_A[form], flat: 0.85, veins: PL.lobes, a: P.a, b: P.c, c: mixc([0, 0, 0], P.glow, 0.28), mix: [0.62, 1.05], glow: 0, rim: P.glow, rk: 0.42, sheen: 0.55 }));
             head.scale.set(kb, 1, kb); head.userData.head = true;
-            /* the planet glows inside her clear glass: drawn just after the glass so its cells stay bright (high in her bell, above her eyes) */
+            /* the planet glows inside her glass: drawn just after the glass so its cells stay bright (high in her bell, above her eyes) */
             if (planet) { planet.frustumCulled = false; planet.renderOrder = R0 + (order.n++) * 0.005; group.add(planet); }
             /* the double lotus (Celestial Bloom on): a second ring of longer petals hanging between the outer ones */
-            if (PL.under) { const ug = petals(PL.under, 1.15 * hw, 0.5 * hw, 2.3, { b0: 0.66, curl: 0.3, cup: 0.45, r0: 0.42 * hw, y: -0.1 * HH }), ku = fitK(ug, MAIN_W[form] * pw * 0.92); add(ug, petal(0.5, { a: P.glow, mix: [0.5, 1], veins: 5, glow: 0.2 })).scale.set(ku, 1, ku); }
-            /* the outer ring opens out and down (her main body, exactly MAIN_W wide) */
-            const og = petals(PL.outer, 0.9 * hw, 0.58 * hw, 2.25, { offset: 0.5, b0: 0.6, curl: 0.3, cup: 0.42, r0: 0.55 * hw, y: -0.09 * HH }), ko = fitK(og);
-            main = add(og, petal(0.5, { flat: 0.5, veins: 5, edge: 0.7, mix: [0.55, 1], glow: 0.25, rim: P.glow, rk: 0.6 })); main.scale.set(ko, 1, ko);
-            /* her short frill round her rim (the Jellybud's) and her glowing cell heart under her bell */
-            add(strands(PL.frill, 0.86 * hw, -0.02 * HH, 0.2 * HH * K.reach, 0.09 * hw, { frill: true, spread: 0.4, seed: SD(5), vary: [0.7, 1.1] }), ten({ alpha: 0.5, sway: 0.7, trail: 0.6, a: P.a, b: P.b, tip: 0.5 }));
-            add(cluster(PL.cells, 0.3 * hw, SD(13)), gemMat(P.b, SH, { op: 0.9 })).position.set(0, -0.07 * HH, 0.12 * hw);
-            glowIn(0, -0.1 * HH, 0.2 * hw, 0.54 * hw, P.b, cel ? 0.45 : 0.55);
+            if (PL.under) { const ug = petals(PL.under, 1.15 * hw, 0.5 * hw, 2.3, { b0: 0.66, curl: 0.3, cup: 0.45, r0: 0.42 * hw, y: -0.1 * HH }), ku = fitK(ug, MAIN_W[form] * pw * 0.92); add(ug, petal(0.5, { veins: 5, glow: 0.12 })).scale.set(ku, 1, ku); }
+            /* the outer ring opens out and down (her main body, exactly MAIN_W wide); second look: none straight in front of her, where two
+               crossing petals drew an X under her smile, so the band under her smile is her own colour and her heart */
+            const og = petals(PL.outer, 0.9 * hw, 0.58 * hw, 2.25, { yaws: Array.from({ length: PL.outer }, (_, k) => (34 + 292 * k / (PL.outer - 1)) * ph), b0: 0.6, curl: 0.3, cup: 0.42, r0: 0.55 * hw, y: -0.12 * HH }), ko = fitK(og);
+            main = add(og, petal(0.56, { flat: 0.6, veins: 5, edge: 0.7, mix: [0.58, 1], glow: 0.12, rim: P.glow, rk: 0.6 })); main.scale.set(ko, 1, ko);
+            /* her short frill round her rim (the Jellybud's) and, low in the heart of her lotus under her bell, her glowing cell heart: a few
+               soft round cells, her light inside, her accent round them (second look: never under her smile) */
+            add(strands(PL.frill, 0.86 * hw, -0.02 * HH, 0.2 * HH * K.reach, 0.09 * hw, { frill: true, spread: form === 4 ? 0.22 : 0.4, seed: SD(5), vary: [0.7, 1.1] }), ten({ alpha: 0.6, sway: 0.7, trail: 0.6, a: P.a, b: P.b, tip: 0.28 }));
+            glowIn(0, -0.17 * HH, 0.26 * hw, 0.62 * hw, P.b, cel ? 0.45 : 0.5);
+            const heart = add(cluster(PL.cells, 0.22 * hw, SD(13)), cellMat(mixc(P.b, [1, 1, 1], 0.25), P.b, 0.95)); heart.position.set(0, -0.17 * HH, 0.24 * hw); heart.userData.heart = true;
             if (cel) add(ringGeo(false), ringMat).userData.ring = true;   /* the front half of the ring, over her glass, high above her eyes */
             const ey = EYE_Y[form] * HH, s = 2 * hw / 1.05 * 0.95;
             const surf = (x, y) => { const c = Math.pow(clamp(y / HH, 0, 1), 1 / p2), r = hw * kb * Math.pow(Math.sqrt(Math.max(0, 1 - c * c)), p1); return Math.sqrt(Math.max(0.0004, r * r - x * x)); };
@@ -624,7 +718,10 @@
            her bell, so they never pass over her eyes and stay on the screen */
         const HR = form >= 2 ? hw : 0;
         const orbit = new THREE.Group(); orbit.position.y = form >= 2 ? ORBIT_Y[form] * HH : ORBIT_Y[form] * tl; group.add(orbit);
-        const ob = K.orb, ok = form >= 2 ? HR * (1.12 + (ob.r - 0.46)) / ob.r : ORBIT_K[form], orbs = [], bz = 0.068 * ob.size * BIT[form];
+        const ob = K.orb, ok = ORBIT_K[form], orbs = [], bz = 0.068 * ob.size * BIT[form];
+        /* second look (team round 2): from Floramedusa on the widest of anyone's things just stays inside her lotus (Radiant stays compact,
+           so that Aurora Medusa's wings can be far wider), the others a share of that by her own orbit */
+        const orbCap = form >= 2 ? 0.5 * MAIN_W[form] * pw - bz * 1.6 : 0;
         let os = SD(23); const ornd = () => { os = (os * 16807) % 2147483647; return os / 2147483647; };
         let gem = null, gemGeo = null;
         if (ob.kind === 'star') {
@@ -636,7 +733,7 @@
         const halo = bbMat(ob.kind === 'ring' ? P.b : P.a, 0.6, bz * 4.6);
         for (let i = 0; i < ob.n; i++) {
             const pivot = new THREE.Group(); orbit.add(pivot);
-            const free = !ob.even, tilt = free ? ob.tilt + (ornd() - 0.5) * 1.1 : ob.tilt, rr = Math.min(ob.r * ok * (free ? (form >= 2 ? 0.92 + ornd() * 0.3 : 0.75 + ornd() * 0.5) : 1), form >= 2 ? 1.3 * HR : 9);   /* round her bell, never further out than her lotus */
+            const free = !ob.even, tilt = free ? ob.tilt + (ornd() - 0.5) * 1.1 : ob.tilt, rr = form >= 2 ? orbCap * (0.66 + ob.r) / 1.44 * (free ? (0.92 + ornd() * 0.3) / 1.22 : 1) : ob.r * ok * (free ? 0.75 + ornd() * 0.5 : 1);   /* round her bell, never further out than her lotus: her own orbit (close, middle, wide) a share of that */
             /* an even ring sits a little above her brow, never below it; a free swarm only ever tips up in front (never down over her face) */
             pivot.rotation.z = Math.min(free ? 0.5 : 0.4, Math.abs(tilt)); pivot.rotation.x = free ? -ornd() * 0.35 : 0;
             const m = add(gemGeo, gem, pivot); m.position.set(rr, 0, 0); m.renderOrder = R0 + 0.96;

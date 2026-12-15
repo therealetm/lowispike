@@ -53,5 +53,5 @@ if(signs){
 }
 const v=new THREE.Vector3();function place(){labels.forEach(l=>{l.obj.getWorldPosition(v);v.y+=l.dy;v.project(cam);l.d.style.left=((v.x+1)/2*innerWidth)+'px';l.d.style.top=((1-v.y)/2*innerHeight+4)+'px';});}
 let t=T0;const eye=q.get('eye')?cam.position:null;
-function fr(){t+=1/60;if(!sil)js.forEach(j=>j.update(1/60,{t,pulse:spd?0.6:(q.get('still')?0:0.5+0.5*Math.sin(t*2)),speed:spd,vel:[0,0,0],sleep,eye,mood}));r.render(sc,cam);place();requestAnimationFrame(fr)}fr();window.ready=1;
+function fr(){t+=1/60;if(!sil)js.forEach(j=>j.update(1/60,{t,pulse:spd?0.6:(q.get('still')?0:0.5+0.5*Math.sin(t*2)),speed:spd,vel:[0,0,0],sleep,eye,mood}));r.render(sc,cam);place();requestAnimationFrame(fr)}fr();window.__js=js;window.ready=1;
 </script>

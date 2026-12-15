@@ -78,12 +78,20 @@ test('no known sign: a calm pearl, never pink, never one of the twelve', () => {
     assert.strictEqual(P.keyOf(4, 'nope', 'ab.s.v.n.m.0'), '4:none:ab.s.v.n.m.0');
 });
 
-test('a person\'s own nudge keeps her sign: never more than 8 degrees', () => {
+/* team round 2, second look (15 Dec 2026): 8 degrees was too much. The owner's own Leo carried a +8 nudge and read lemon on Home ("My Leo
+   on Home is lemon yellow, like a Gemini"), so the nudge is 3 degrees now, and Leo, Gemini, Aquarius and Pisces move only inside the bands
+   the owner named (tests/her-forms-r2-20261215.test.cjs has the Home numbers) */
+test('a person\'s own nudge keeps her sign: never more than 3 degrees, and never out of the owner\'s bands', () => {
     for (const s of SIGNS) {
         const h0 = hsl(C.palette(s).a).h;
-        for (let n = -60; n <= 60; n += 5) assert.ok(hueGap(hsl(C.palette(s, n).a).h, h0) <= 8.5, s + ' nudge ' + n);
+        for (let n = -60; n <= 60; n += 5) {
+            const h = hsl(C.palette(s, n).a).h;
+            assert.ok(hueGap(h, h0) <= 3.5, s + ' nudge ' + n);
+            if (C.BAND[s]) assert.ok(h >= C.BAND[s][0] - 0.6 && h <= C.BAND[s][1] + 0.6, s + ' nudge ' + n + ' stays in the owner\'s band: ' + h.toFixed(1));
+        }
     }
-    assert.strictEqual(C.NUDGE, 8);
+    assert.strictEqual(C.NUDGE, 3);
+    assert.deepStrictEqual(Object.keys(C.BAND).sort(), ['aquarius', 'gemini', 'leo', 'pisces']);
 });
 
 test('HUE keeps its name with its new meaning: the turn from the painting\'s teal to the sign; the same numbers everywhere', () => {
@@ -98,13 +106,17 @@ test('HUE keeps its name with its new meaning: the turn from the painting\'s tea
 
 /* team round 2 (15 Dec 2026): six signs got clearer colours so the twelve and the pearl are told apart at every form (CIE dE >= 25)
    and each stays within 12 degrees of her star sign's own colour (tests/her-forms-r2-20261215.test.cjs). cell-medusa.js belongs to no
-   builder this round, so its TINT rows for these six are written here (and in the report) for the lead to copy at the merge; until
-   then the painting keeps its old shade of the same colour (main hue within 6 degrees). Every other sign is exact, and these six are
-   exact as soon as cell-medusa.js takes the rows. */
+   builder this round, so its TINT rows are written here (and in the report) for the lead to copy at the merge. Second look, same day:
+   the owner measured her on Home ("Leo stays amber gold ... Aquarius becomes a deeper, darker electric blue ... Pisces stays seafoam")
+   and asked "whoever merges this: copy those six colour rows into the painted version too, otherwise Reduce Motion shows the old
+   shades"; ten signs moved, so ten rows (aries and libra unchanged). Until the merge the painting keeps the same colour family of her
+   sign (main hue within 16 degrees, was 6 when the moves were smaller; accent within 12). Every other sign is exact, and these are exact
+   as soon as cell-medusa.js takes the rows. */
 const TINT_R2 = {
-    gemini: ['#716614', '#ffe83d', '#f8efaa', '#52ceff'], cancer: ['#1e3467', '#96b2f3', '#e1e8f9', '#c9a5f8'], virgo: ['#246141', '#7ce4ae', '#d3f3e2', '#e4d17c'],
-    capricorn: ['#2a5b54', '#2b8c7f', '#5cc1b4', '#cf7f30'], aquarius: ['#145d71', '#0fcbff', '#80dbf5', '#8191fe'],
-    scorpio: ['#5a1a6a', '#ce41f1', '#e2a7f1', '#ff3d77']
+    taurus: ['#226335', '#20b64d', '#64d887', '#f1c241'], gemini: ['#716b14', '#fff23d', '#f8f3aa', '#52ceff'], cancer: ['#1b306a', '#b4c6f9', '#e0e7fa', '#c9a5f8'],
+    leo: ['#714714', '#ff8c00', '#f4b971', '#ff5e1a'], virgo: ['#2b5a37', '#abe3b9', '#e6f5e9', '#e8c85e'], scorpio: ['#5d196c', '#ce25f4', '#de8ef0', '#ff3d77'],
+    sagittarius: ['#26196c', '#856ef7', '#d8d2f9', '#ff8b47'], capricorn: ['#295c4f', '#21735e', '#43b79a', '#cf7f30'], aquarius: ['#144871', '#0085eb', '#5fb2f2', '#5263ff'],
+    pisces: ['#1b6a64', '#12e2d5', '#72e8e0', '#b99cfc']
 };
 test('the painting that stands in takes the same colours (cell-medusa.js TINT = the palette)', () => {
     const hex = c => '#' + c.map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
@@ -112,7 +124,7 @@ test('the painting that stands in takes the same colours (cell-medusa.js TINT = 
         const p = C.palette(s), t = M.tintOf(s), want = [p.deep, p.a, p.glow, p.b].map(hex);
         if (!TINT_R2[s]) { assert.deepStrictEqual(t, want, s || 'none'); continue; }
         assert.deepStrictEqual(TINT_R2[s], want, s + ': the row for cell-medusa.js is the palette');
-        if (JSON.stringify(t) !== JSON.stringify(want)) assert.ok(hueGap(hsl(rgbOf(t[1])).h, hsl(rgbOf(want[1])).h) <= 6 && hueGap(hsl(rgbOf(t[3])).h, hsl(rgbOf(want[3])).h) <= 12, s + ': until the merge the painting keeps her colour');
+        if (JSON.stringify(t) !== JSON.stringify(want)) assert.ok(hueGap(hsl(rgbOf(t[1])).h, hsl(rgbOf(want[1])).h) <= 16 && hueGap(hsl(rgbOf(t[3])).h, hsl(rgbOf(want[3])).h) <= 12, s + ': until the merge the painting keeps her colour');
     }
     assert.deepStrictEqual(M.tintOf('nope'), M.TINT.none);
     const f = M.tintFilter('x1', 'leo');
@@ -157,8 +169,11 @@ test('every evolution is bigger on Home: her head and eyes grow at every form (1
             /* team round 2: her lotus opens out past her bell (it was 1.4 x a round head: now the bell is the big part and the lotus a
                skirt round it); from Celestial Bloom on she grows in parts, light and wings more than in lotus (her area grows 15% a form,
                measured in the browser, TESTING.md) */
-            if (f >= 2) assert.ok(z[f].main >= z[f].head * 1.12, tag + 'form ' + f + ': the lotus ' + (z[f].main / z[f].head).toFixed(2) + ' x her bell');
-            if (f >= 3 && f < 5) assert.ok(z[f].main >= z[f - 1].main * 0.98, tag + 'form ' + f + ' her lotus never narrower: ' + (z[f].main / z[f - 1].main).toFixed(3));
+            if (f >= 2) assert.ok(z[f].main >= z[f].head * (f === 4 ? 1.06 : 1.12), tag + 'form ' + f + ': the lotus ' + (z[f].main / z[f].head).toFixed(2) + ' x her bell');   /* Radiant compact: second look */
+            /* second look (15 Dec 2026, the owner on Home: "L25 drawn width >= 1.25x L20"): Radiant is a compact sunburst, its lotus may
+               be a little narrower than Celestial Bloom's (was >= 0.98 x at Radiant too) so that Aurora's wings make the jump */
+            if (f === 3) assert.ok(z[f].main >= z[f - 1].main * 0.98, tag + 'form ' + f + ' her lotus never narrower: ' + (z[f].main / z[f - 1].main).toFixed(3));
+            if (f === 4) assert.ok(z[f].main >= z[f - 1].main * 0.84, tag + 'form ' + f + ' Radiant compact, not small: ' + (z[f].main / z[f - 1].main).toFixed(3));
             if (f === 5) assert.ok(z[f].all >= z[f - 1].all * 1.15, tag + 'Aurora Medusa far wider than Radiant (her wings): ' + (z[f].all / z[f - 1].all).toFixed(3));
         }
         assert.ok(z[2].eye >= 22, tag + 'Floramedusa eyes ' + z[2].eye.toFixed(1) + ' px tall');
@@ -327,10 +342,14 @@ test('her colour stays hers at every evolution: the lotus, head and tentacles in
                edges and glowing veins */
             assert.ok(dist(arr(mu.uA.value), P.a) < 1e-4 && mu.uMix.value.x >= 0.5 && mu.uEdge.value <= 0.75, s + ' form ' + f + ': petals her main colour, the accent only on the outer half');
             assert.ok(mu.uAlpha.value >= 0.45 && mu.uVeins.value >= 3, s + ' form ' + f + ': the lotus is see-through but clearly there, with veins');
-            assert.ok(dist(arr(hu.uA.value), P.a) < 1e-4 && dist(arr(hu.uC.value), P.c) < 1e-4, s + ' form ' + f + ': her head her main colour, never whiter');
+            /* second look: the light her bell's veins add (uC) is now a faint touch of her own light (it was her deeper shade, which
+               bleached a Leo's bell toward lemon on Home): never more light in any channel than her deeper shade added */
+            assert.ok(dist(arr(hu.uA.value), P.a) < 1e-4 && Math.max(...arr(hu.uC.value)) <= Math.max(...P.c) + 1e-4, s + ' form ' + f + ': her head her main colour, never whiter');
             j.group.traverse(o => {
                 const u = o.isMesh && o.material.uniforms; if (!u) return;
-                if (u.uTip && o.material.blending !== T.AdditiveBlending) assert.ok(dist(arr(u.uA.value), P.a) < 1e-4 && u.uTip.value >= 0.5, s + ' form ' + f + ': tentacles her main colour, the accent at the tips');
+                /* second look: "Gemini stays lemon ... with sky blue clearly on frill tips and arms": her short frill and her ribbon arms
+                   turn to her accent from about a third of their length (was from half), her fine tentacles still only at the tips */
+                if (u.uTip && o.material.blending !== T.AdditiveBlending) assert.ok(dist(arr(u.uA.value), P.a) < 1e-4 && u.uTip.value >= 0.25, s + ' form ' + f + ': tentacles her main colour, the accent at the tips');
                 if (u.uTip && o.material.blending === T.AdditiveBlending) assert.ok(dist(arr(u.uA.value), S) < 1e-4, s + ' form ' + f + ': veils her own light');
                 if (u.uRays && u.uRays.value > 0) assert.ok(dist(arr(u.uCol.value), S) < 1e-4, s + ' form ' + f + ': rays her own light');
             });

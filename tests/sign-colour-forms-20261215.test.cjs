@@ -122,9 +122,9 @@ test('the painting that stands in takes the same colours (cell-medusa.js TINT = 
     const hex = c => '#' + c.map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
     for (const s of SIGNS.concat([''])) {
         const p = C.palette(s), t = M.tintOf(s), want = [p.deep, p.a, p.glow, p.b].map(hex);
-        if (!TINT_R2[s]) { assert.deepStrictEqual(t, want, s || 'none'); continue; }
-        assert.deepStrictEqual(TINT_R2[s], want, s + ': the row for cell-medusa.js is the palette');
-        if (JSON.stringify(t) !== JSON.stringify(want)) assert.ok(hueGap(hsl(rgbOf(t[1])).h, hsl(rgbOf(want[1])).h) <= 16 && hueGap(hsl(rgbOf(t[3])).h, hsl(rgbOf(want[3])).h) <= 12, s + ': until the merge the painting keeps her colour');
+        if (TINT_R2[s]) assert.deepStrictEqual(TINT_R2[s], want, s + ': the row for cell-medusa.js is the palette');
+        /* merged (15 Dec 2026, round 2): the painting takes exactly her palette again, every sign */
+        assert.deepStrictEqual(t, want, (s || 'none') + ': the painting is her palette');
     }
     assert.deepStrictEqual(M.tintOf('nope'), M.TINT.none);
     const f = M.tintFilter('x1', 'leo');

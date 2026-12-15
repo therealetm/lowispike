@@ -30,10 +30,10 @@
     const HUE = { aries: -171, taurus: -35, gemini: -133, cancer: 37, leo: -141, virgo: -34, libra: 156, scorpio: 98, sagittarius: 76, capricorn: -17, aquarius: 15, pisces: 0 };
     /* 15 Dec 2026: her sign's colours for the painting: [deep, main, glow, accent] (cell-jelly-3d.js palette deep, a, glow, b); none = no sign */
     const TINT = {
-        aries: ['#6e2217', '#f95b43', '#f6b6ac', '#ff9e3d'], taurus: ['#246138', '#28c35b', '#78d998', '#f1c241'], gemini: ['#716314', '#ffe23d', '#f8ecaa', '#52ceff'],
-        cancer: ['#1e3a66', '#9bbdf3', '#e1eaf9', '#d8c1f6'], leo: ['#714f14', '#ffa914', '#f5cc84', '#ff691f'], virgo: ['#2b5a42', '#b3e6cc', '#e6f5ed', '#eedeb5'],
-        libra: ['#6e1637', '#fc7eac', '#fcdfe9', '#af94f9'], scorpio: ['#5d1a6a', '#d341f1', '#e5a7f1', '#ff3d77'], sagittarius: ['#2c196c', '#8e6ef7', '#dbd2f9', '#ff8b47'],
-        capricorn: ['#295c55', '#30a696', '#71cbbf', '#d08539'], aquarius: ['#145571', '#1fbcff', '#8ed7f6', '#7a8cff'], pisces: ['#21645f', '#50e2d9', '#adebe7', '#b99cfc'],
+        aries: ['#6e2217', '#f95b43', '#f6b6ac', '#ff9e3d'], taurus: ['#226335', '#20b64d', '#64d887', '#f1c241'], gemini: ['#716b14', '#fff23d', '#f8f3aa', '#52ceff'],
+        cancer: ['#1b306a', '#b4c6f9', '#e0e7fa', '#c9a5f8'], leo: ['#714714', '#ff8c00', '#f4b971', '#ff5e1a'], virgo: ['#2b5a37', '#abe3b9', '#e6f5e9', '#e8c85e'],
+        libra: ['#6e1637', '#fc7eac', '#fcdfe9', '#af94f9'], scorpio: ['#5d196c', '#ce25f4', '#de8ef0', '#ff3d77'], sagittarius: ['#26196c', '#856ef7', '#d8d2f9', '#ff8b47'],
+        capricorn: ['#295c4f', '#21735e', '#43b79a', '#cf7f30'], aquarius: ['#144871', '#0085eb', '#5fb2f2', '#5263ff'], pisces: ['#1b6a64', '#12e2d5', '#72e8e0', '#b99cfc'],
         none: ['#46433f', '#dedcd9', '#eeeeec', '#e2e5e9']
     };
     function tintOf(sign) { return TINT[String(sign || '').toLowerCase()] || TINT.none; }

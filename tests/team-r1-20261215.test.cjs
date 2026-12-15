@@ -90,3 +90,11 @@ test('Home uses her swim room swimming and playing, her full room resting and as
     assert.match(src, /if \(down && S\.mode !== 'pull' && \(room\(vw\)\.lean < 1\.2 \|\| \(S\.mode !== 'eat' && S\.mode !== 'play'\)\)\) want = 0;/);
     assert.match(src, /down \? \(S\.mode === 'play' \|\| S\.mode === 'eat' \? 0\.26 : 0\.16\) : 0\.035;/);
 });
+
+/* round 2 put together (15 Dec 2026): her heart and hint layer moved onto the page (full screen, fixed). The "Back everywhere" helper
+   in index.html gives every full-screen window without a close its own Back, so Home showed a Back arrow beside her level ring. */
+test('her heart layer is not a window: the Back helper skips it, so Home has no Back arrow', () => {
+    assert.match(src, /S\.layer\.id = 'aqLayer'; S\.layer\.setAttribute\('aria-hidden', 'true'\); S\.layer\.setAttribute\('data-rda', 'skip'\);/);
+    const idx = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+    assert.match(idx, /var SKIP = '[^']*\[data-rda="skip"\]'/, 'the helper still knows the skip mark');
+});

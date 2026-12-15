@@ -342,7 +342,7 @@
     function layer() {
         if (S.layer && S.layer.isConnected) return S.layer;
         const host = D.getElementById('tab-home'); if (!host || !D.body) return null;
-        S.layer = D.createElement('div'); S.layer.id = 'aqLayer'; S.layer.setAttribute('aria-hidden', 'true');
+        S.layer = D.createElement('div'); S.layer.id = 'aqLayer'; S.layer.setAttribute('aria-hidden', 'true'); S.layer.setAttribute('data-rda', 'skip');   /* full screen on the page but not a window: no Back for it (index.html rdA, 15 Dec 2026) */
         S.hint = D.createElement('div'); S.hint.className = 'aq-hint'; S.layer.appendChild(S.hint);
         D.body.appendChild(S.layer);   /* round 2, second pass: on the page, not in #tab-home (its layout hid it) */
         if (!D.getElementById('aqMenuBtn')) { const b = D.createElement('button'); b.id = 'aqMenuBtn'; b.type = 'button'; b.textContent = tx('menu'); b.addEventListener('click', () => setHolo(!S.holo, 'key')); host.appendChild(b); }

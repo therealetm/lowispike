@@ -258,7 +258,9 @@ svg.cf-form { overflow: visible; }
 .cf-evo-pic { display: flex; align-items: flex-end; justify-content: center; width: 100%; height: calc(var(--hmax) * var(--k, 1)); max-height: 100%; }
 .cf-evo-cv { display: block; height: 100%; width: auto; max-width: none; }
 .cf-evo-f.on .cf-evo-cv { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--cs-a, #e9edf5) 55%, transparent)); }
-.cf-evo-cv.cf-evo-sil { opacity: .92; filter: drop-shadow(0 0 4px var(--cs-a, #e9edf5)); }
+/* 15 Dec 2026, fourth round: a locked form is a crisp secret (companion.js secret()): dark inside, a sharp 2 px outline in her
+   colour (four hard shadows) and a soft glow, never a soft blob with a face showing through */
+.cf-evo-cv.cf-evo-sil { opacity: 1; filter: drop-shadow(2px 0 0 var(--cs-a, #e9edf5)) drop-shadow(-2px 0 0 var(--cs-a, #e9edf5)) drop-shadow(0 2px 0 var(--cs-a, #e9edf5)) drop-shadow(0 -2px 0 var(--cs-a, #e9edf5)) drop-shadow(0 0 5px color-mix(in srgb, var(--cs-a, #e9edf5) 70%, transparent)); }
 .cf-evo-f.cur .cf-evo-pic::before { content: ''; position: absolute; left: 50%; bottom: 10%; width: 150%; aspect-ratio: 1; transform: translateX(-50%); border-radius: 50%; z-index: -1;
     background: radial-gradient(circle, color-mix(in srgb, var(--cs-a, #e9edf5) 42%, transparent), transparent 68%); animation: cfEvoGlow 3.2s ease-in-out infinite; }
 .cf-evo-f.cur .cf-cardbtn { z-index: 0; }
@@ -266,7 +268,7 @@ svg.cf-form { overflow: visible; }
 .cf-evo .cf-sm { display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 100%; }
 .cf-evo .cf-sm svg { display: block; width: auto; height: 100%; max-width: 100%; }
 .cf-evo .cf-sm .lh-reflection, .cf-evo .cf-sm .lh-care-fx { display: none; }
-.cf-misty .cf-sm.cf-sil svg { filter: url(#cfLit); opacity: .9; }
+.cf-misty .cf-sm.cf-sil svg { filter: url(#cfLit); opacity: 1; }
 .cf-evo-ar { flex: 0 0 12px; align-self: flex-end; margin: 0 0 calc(22px + var(--hmax) * .12); font-style: normal; font-size: 15px; line-height: 1; text-align: center; color: color-mix(in srgb, var(--cs-a, #e9edf5) 75%, #fff); opacity: .8; }
 .cf-evo-lv, .cf-evo-now { display: block; min-height: 17px; font-size: 11px; line-height: 1.1; font-weight: 700; text-align: center; white-space: normal; }
 .cf-evo-lv { width: max-content; max-width: 46px; color: #c3cfe8; }

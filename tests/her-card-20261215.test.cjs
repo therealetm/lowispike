@@ -145,18 +145,21 @@ test('Misty\'s card names the door "Her card" in three languages', () => {
 
 /* third round, 15 Dec 2026 (E-man: "she's tiny in that dark box"): one full-bleed art window on every card, her body 68% of it at
    form 1 rising to 94% at form 6 (tests/her-card-r2-20261215.test.cjs has the rest of the third round) */
-test('round 2 (third round sizes): one size ladder, she grows on every card (form 1 at least 65% of the art, form 6 at least 90%)', () => {
+/* fourth round, 15 Dec 2026: this test pinned "form 1 at least 65% of the art, form 6 at least 90%" (her whole body box). The owner
+   dropped that rule ("You measured her whole body box, but nobody looks at tentacle tips ... you look at her head and her face"): the
+   cards are now sized by her HEAD (evo-card.js ladder, measured on her real 3D body in her-card-r2-20261215.test.cjs). What stays
+   pinned here: the picture without 3D still grows every form, the art window is big, she is drawn whole, the sealed backs grow. */
+test('round 2 (fourth round sizes): sized by her head; the picture without 3D grows every card; the art window is big; full art', () => {
     for (let k = 1; k < 6; k++) assert.ok(E.FIG[k] > E.FIG[k - 1], 'taller at form ' + (k + 1));
+    for (let k = 1; k < 6; k++) assert.ok(E.HEADK[k] >= E.HEADK[k - 1] * 1.08, 'the head target grows at least 8% at form ' + (k + 1));
+    assert.ok(E.HEADK[5] / E.HEADK[0] >= 1.5, 'form 6 head at least 1.5x form 1');
     const art = k => E.layoutOf(k).art;
-    assert.ok(E.FIG[0] / art(0).h >= 0.65, 'form 1 is at least 65% of its art window');
-    assert.ok(E.FIG[5] / art(5).h >= 0.9, 'form 6 fills at least 90% of its art');
-    assert.ok(E.FIG[5] * E.SC >= 900, 'form 6: figure at least 900 px tall in the saved picture');
     assert.ok(art(0).h * E.SC >= 900, 'every card: an art window of 900 of 1512 px or more');
     for (let k = 0; k < 6; k++) assert.ok(E.layoutOf(k).full, 'full art: her world fills the whole card');
     for (let k = 0; k < 6; k++) {
         const box = { min: [-0.5, -1], max: [0.5, 1] }, f = E.frameFor(box, art(k), E.FIG[k]);
         const px = (box.max[1] - box.min[1]) / (f.t - f.b) * art(k).h;
-        assert.ok(Math.abs(px - E.FIG[k]) < 1, 'she is drawn FIG[' + k + '] units tall');
+        assert.ok(Math.abs(px - E.FIG[k]) < 1, 'without 3D her picture is drawn FIG[' + k + '] units tall');
     }
     for (let k = 1; k < 6; k++) assert.ok(E.backFig(k) > E.backFig(k - 1), 'the sealed silhouettes grow too');
 });
@@ -257,9 +260,12 @@ test('round 2: the Home ring sits in a clear spot and steps aside when she or he
     assert.ok(read('her-level.js').includes("top:calc(env(safe-area-inset-top,0px) + ' + SPOT.top + 'px)"), 'under the safe area, beside the top-left orb');
 });
 
-test('round 2: reduced motion shows her new form big and the old one as a small "Before" chip under her', () => {
+/* fourth round, 15 Dec 2026: this pinned Now filling the stage with a "Before" chip in its lower left corner; the owner saw that chip
+   sitting on her tentacles ("the 'Antes' box sitting on her tentacles"), so Before and Now now stand in one row (pinned in
+   her-card-r2-20261215.test.cjs); what stays: Reduce Motion stands still */
+test('round 2: reduced motion shows her old form small and her new form big, side by side, never one over the other', () => {
     const css = read('herb-tamagotchi.css');
-    assert.ok(/#lhEvolution \.lh-evo-now\{position:absolute;inset:0;z-index:1;/.test(css), 'Now fills the stage');
-    assert.ok(/#lhEvolution \.lh-evo-was\{position:absolute;left:0;bottom:0;z-index:0;/.test(css), 'Before sits under her, never over her');
+    assert.ok(/#lhEvolution \.lh-evo-pair\{position:relative;display:flex;align-items:flex-end;/.test(css), 'one row, bottoms on one line');
+    assert.ok(/#lhEvolution \.lh-evo-was,#lhEvolution \.lh-evo-now\{position:static;/.test(css), 'Before is never laid over her');
     assert.ok(/@media \(prefers-reduced-motion:reduce\)\{#lhEvolution \.lh-evo-stage/.test(css));
 });

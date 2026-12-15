@@ -77,16 +77,22 @@ test('locked forms are her lit silhouette and their level: never their name or t
     const js = read('companion.js'), css = read('companion.css');
     assert.ok(/\(s\.reached \? '<span class="cf-sm">' \+ formArt\(/.test(js), 'reached forms show her picture');
     assert.ok(js.includes(`'<span class="cf-sm cf-sil" aria-hidden="true">' + formArt(m, hp, g, s.i) + '</span>'`), 'locked forms show her silhouette');
-    /* 15 Dec 2026, second round (the owner: a locked form teases, lit in her colour, not a black blob): the outline is filled about
-       60% with her sign's main colour and glows (filter #cfLit, flood colour = her main colour) */
+    /* 15 Dec 2026, second round (the owner: a locked form teases, lit in her colour, not a black blob): filter #cfLit in her colour.
+       Fourth round (the owner: "The locked forms look like dust balls with a ghost face in them"): this pinned a 60% colour fill
+       (feFuncA slope .6); now the filter makes a crisp secret: every pixel in or out, a dark fill (black plus 15% of her colour),
+       a sharp outline in her colour (dilate) and a soft glow; nothing of her face shows */
     assert.ok(/\.cf-sm\.cf-sil svg \{[^}]*filter: url\(#cfLit\)/.test(css), 'silhouette: lit in her colour');
-    assert.ok(/<filter id="cfLit"[^']*'\s*\+\s*'<feFlood flood-color="' \+ esc\(sa\) \+ '"/.test(js) && /<feFuncA type="linear" slope="\.6"\/>/.test(js), 'flood in her main colour, 60% fill plus a glow');
+    const lit = js.slice(js.indexOf('function litSvg(sa)'), js.indexOf('function lineHTML('));
+    assert.ok(lit.includes('<feFuncA type="discrete" tableValues="0 1 1 1 1 1"/>') && lit.includes('operator="dilate"'), 'crisp: in or out, then a sharp outline round it');
+    assert.ok(lit.includes('<feFlood flood-color="#000"') && lit.includes('flood-opacity=".15"') && /<feFlood flood-color="' \+ esc\(sa\) \+ '" result="c"\/>/.test(lit), 'dark inside, the outline in her main colour');
+    assert.ok(!/slope="\.6"/.test(js), 'no soft 60% fill any more');
     const line = js.slice(js.indexOf('function lineHTML('), js.indexOf('function sheetHTML('));
     const sealed = line.slice(line.indexOf(": L('Open sealed card"), line.indexOf('const items'));
     assert.ok(/Open sealed card: Form/.test(sealed) && /Versiegelte Karte öffnen: Form/.test(sealed) && /Abrir carta sellada: forma/.test(sealed), 'screen readers hear it is sealed');
     assert.ok(!/s\.name|s\.trait/.test(sealed), 'a sealed form never says its name');
     assert.ok(!/s\.trait/.test(line), 'the row never shows what a form grows (her card does, once reached)');
-    assert.ok(/cf-evo-sil/.test(js) && /globalCompositeOperation = 'source-in'/.test(js), 'the 3D silhouette is filled with her colour');
+    /* fourth round: the 3D silhouette is the same crisp secret (companion.js secret(): dark inside, the outline drawn by CSS) */
+    assert.ok(/cf-evo-sil/.test(js) && /function secret\(cv, lit\)/.test(js) && /globalCompositeOperation = 'source-atop'; x\.globalAlpha = 0\.15; x\.fillStyle = lit;/.test(js), 'the 3D silhouette is dark, tinted with her colour');
     assert.ok(!/\.cf-locked \.cf-sm/.test(css), 'no faded half-visible form');
 });
 

@@ -349,7 +349,7 @@
             '<b class="cf-fname">' + esc(six ? L('Level ' + lvNow + ' · ' + now.name, 'Level ' + lvNow + ' · ' + now.name, 'Nivel ' + lvNow + ' · ' + now.name) : now.name) + '</b>' + signLine +
             '<i class="cf-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '" aria-label="' + esc(top ? lvTxt : L('XP to level ' + (lvNow + 1), 'XP bis Level ' + (lvNow + 1), 'XP hasta el nivel ' + (lvNow + 1))) + '"><i style="width:' + pct + '%"></i></i>' +
             '<small class="cf-next cf-lvnext"><b>' + esc(nb(lvTxt)) + '</b></small><small class="cf-next cf-formnext">' + esc(nb(six ? nextTxt : nf(xp) + ' XP · ' + nextTxt)) + '</small></div>' +
-            '<p class="cf-tiny cf-grow">' + esc(L('She grows with what you log: meals, water, Moves, scans. A new form every five levels, and she never goes back.', 'Sie wächst mit dem, was du einträgst: Essen, Wasser, Moves, Scans. Alle fünf Level eine neue Form, und sie geht nie zurück.', 'Crece con lo que registras: comidas, agua, Moves, escaneos. Una forma nueva cada cinco niveles, y nunca retrocede.')) + '</p></section>';
+            '<p class="cf-tiny cf-grow">' + esc(L('She grows with what you log: meals, water, Moves, scans. A new form every five levels, and she keeps every form.', 'Sie wächst mit dem, was du einträgst: Essen, Wasser, Moves, Scans. Alle fünf Level eine neue Form, und sie behält jede Form.', 'Crece con lo que registras: comidas, agua, Moves, escaneos. Una forma nueva cada cinco niveles, y conserva cada forma.')) + '</p></section>';
     }
     /* the shared header, for her hub (misty-hub.js): o = { where: 'hub', nameHTML } */
     function header(o) {
@@ -357,6 +357,17 @@
     }
     /* her six forms in one row: small to big, at their true relative heights, bottoms on one line, a small arrow between. Reached: her
        picture (3D, drawn after paint by fillLine); now: "Now"; sealed: that form's own outline glowing in her colour, "Level 15" under */
+    function litSvg(sa) {
+        /* 15 Dec 2026, fourth round (the owner: "The locked forms look like dust balls with a ghost face in them"): without 3D a locked
+           form is the same crisp secret as with 3D: her shape, every pixel in or out, filled dark (about 85% black, tinted with her colour),
+           a sharp outline in her colour round it and a soft glow; nothing of her face shows (one filter for the page) */
+        return '<svg class="cf-defs" width="0" height="0" aria-hidden="true" focusable="false"><filter id="cfLit" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">' +
+            '<feComponentTransfer in="SourceAlpha" result="a"><feFuncA type="discrete" tableValues="0 1 1 1 1 1"/></feComponentTransfer>' +
+            '<feMorphology in="a" operator="dilate" radius="2.4" result="d"/>' +
+            '<feFlood flood-color="' + esc(sa) + '" result="c"/><feComposite in="c" in2="d" operator="in" result="o"/><feGaussianBlur in="o" stdDeviation="3" result="g"/>' +
+            '<feFlood flood-color="#000" result="k"/><feFlood flood-color="' + esc(sa) + '" flood-opacity=".15" result="t"/><feMerge result="kt"><feMergeNode in="k"/><feMergeNode in="t"/></feMerge>' +
+            '<feComposite in="kt" in2="a" operator="in" result="f"/><feMerge><feMergeNode in="g"/><feMergeNode in="o"/><feMergeNode in="f"/></feMerge></filter></svg>';
+    }
     function lineHTML(pd) {
         const { m, hp, g, six, steps } = pd, R = RATIO(), n = steps.length;
         const cardLbl = (s, i) => s.reached ? L('Open card: Form ' + (i + 1) + ', ' + s.name, 'Karte öffnen: Form ' + (i + 1) + ', ' + s.name, 'Abrir carta: forma ' + (i + 1) + ', ' + s.name)
@@ -395,11 +406,7 @@
         V.cards = cardsOf(pd);
         const sel = V.pend || (t ? t.split('') : ['', '', '', '']);
         const typeBtns = AX.map((a, i) => '<div class="cf-ax" role="group">' + [0, 1].map(j => '<button type="button" data-cf="ax" data-i="' + i + '" data-v="' + a[j] + '" aria-pressed="' + (sel[i] === a[j]) + '">' + esc(pick3(a[2 + j])) + '</button>').join('') + '</div>').join('');
-        /* 15 Dec 2026, second round (the owner: "the locked ones are black blobs, give me a reason to keep going"): a locked form is
-           her real outline in that form, lit in her sign's colour, about 60% filled with a soft glow (one filter for the page) */
-        const litDefs = '<svg class="cf-defs" width="0" height="0" aria-hidden="true" focusable="false"><filter id="cfLit" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">' +
-            '<feFlood flood-color="' + esc(sa) + '" result="c"/><feComposite in="c" in2="SourceAlpha" operator="in" result="s"/><feGaussianBlur in="s" stdDeviation="3" result="g"/>' +
-            '<feComponentTransfer in="s" result="f"><feFuncA type="linear" slope=".6"/></feComponentTransfer><feMerge><feMergeNode in="g"/><feMergeNode in="f"/></feMerge></filter></svg>';
+        const litDefs = litSvg(sa);
         return '<div class="cf-panel cf-misty" role="dialog" aria-modal="true" aria-labelledby="cfTitle" style="--cs-a:' + esc(sa) + ';--cs-b:' + esc(sb) + '"><header class="cf-head"><h2 id="cfTitle">' + esc(nm) + '</h2>' + xBtn + '</header><div class="cf-scroll">' +
             headHTML(pd, { where: 'page' }) + litDefs +
             '<h3 class="cf-path-h"><span>' + esc(six ? L('Her forms', 'Ihre Formen', 'Sus formas') : L('Evolution path', 'Entwicklungsweg', 'Camino de evolución')) + '</span><small>' + esc(L(found + ' of ' + steps.length + ' discovered', found + ' von ' + steps.length + ' entdeckt', found + ' de ' + steps.length + ' descubiertas')) + '</small></h3>' +
@@ -435,25 +442,23 @@
             const c = D.createElement('canvas'); c.width = x1 - x0 + 3; c.height = y1 - y0 + 3; c.getContext('2d').drawImage(cv, x0 - 1, y0 - 1, c.width, c.height, 0, 0, c.width, c.height); return c;
         } catch (e) { return null; }
     }
-    function formPic(f, sign, look) {
-        const key = f + '|' + sign + '|' + look; if (PICS.has(key)) return PICS.get(key);
+    function formPic(f, sign, look, sil) {
+        const key = f + '|' + sign + '|' + look + (sil ? '|sil' : ''); if (PICS.has(key)) return PICS.get(key);
         const E = W.LowiEvoCard; if (!E || !E.shot) return null;
-        let r = null; try { r = E.shot(f, { sign, look, w: 260, h: 320, pad: 0.02 }); } catch (e) { r = null; }
+        let r = null; try { r = E.shot(f, { sign, look, w: 260, h: 320, pad: 0.02, sil: !!sil }); } catch (e) { r = null; }
         const c = r && r.canvas ? crop(r.canvas) : null; if (!c) return null;   /* never kept when 3D is not there yet: it may come later */
         PICS.set(key, c); if (PICS.size > 24) PICS.delete(PICS.keys().next().value);
         return c;
     }
-    /* a locked form: her filled silhouette reads as a soft blob at row size, so it becomes a bright outline round a dim inside
-       (her crown, halo, petals and arms still show); the outline is the silhouette minus itself shrunk by a few pixels */
-    function rim(cv) {
+    /* a locked form (fourth round, E-man: "On the page row the locked forms are fuzzy brown or grey balls with a ghost face showing
+       through"): a crisp secret. Her picture without her soft lights (shot o.sil), every pixel of her either in or out, filled with a
+       dark shade of her colour (about 85% black); the sharp 2 px outline in her colour is drawn round it by CSS (.cf-evo-sil). No face. */
+    function secret(cv, lit) {
         try {
-            const w = cv.width, h = cv.height, k = Math.max(2, Math.round(h / 50)), mk = () => { const c = D.createElement('canvas'); c.width = w; c.height = h; return c; };
-            const er = mk(), ex = er.getContext('2d'); ex.drawImage(cv, 0, 0); ex.globalCompositeOperation = 'destination-in';
-            [[k, 0], [-k, 0], [0, k], [0, -k]].forEach(o => ex.drawImage(cv, o[0], o[1]));
-            const ed = mk(), dx = ed.getContext('2d'); dx.drawImage(cv, 0, 0); dx.globalCompositeOperation = 'destination-out'; dx.drawImage(er, 0, 0);
-            const full = mk(); full.getContext('2d').drawImage(cv, 0, 0);
-            const x = cv.getContext('2d'); x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, w, h);
-            x.globalAlpha = 0.3; x.drawImage(full, 0, 0); x.globalAlpha = 1; x.drawImage(ed, 0, 0);
+            const w = cv.width, h = cv.height, x = cv.getContext('2d'), im = x.getImageData(0, 0, w, h), d = im.data;
+            for (let i = 0; i < d.length; i += 4) { const on = d[i + 3] > 40; d[i] = d[i + 1] = d[i + 2] = 0; d[i + 3] = on ? 255 : 0; }
+            x.putImageData(im, 0, 0);
+            x.globalCompositeOperation = 'source-atop'; x.globalAlpha = 0.15; x.fillStyle = lit; x.fillRect(0, 0, w, h); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
         } catch (e) { }
     }
     function fillLine(root, c) {
@@ -461,10 +466,10 @@
         const row = root && root.querySelector('.cf-evo'); if (!row || !c) return false;
         const sg = signOf(c.sign), lit = (sg && sg.main) || '#e9edf5', asp = [];
         row.querySelectorAll('[data-cf-evo]').forEach(sp => {
-            const f = +sp.getAttribute('data-cf-evo') | 0, on = sp.getAttribute('data-cf-on') === '1', src = c.six ? formPic(f, c.sign, c.look) : null;
+            const f = +sp.getAttribute('data-cf-evo') | 0, on = sp.getAttribute('data-cf-on') === '1', src = c.six ? formPic(f, c.sign, c.look, !on) : null;
             if (!src) { asp.push(0.8); return; }
             const cv = D.createElement('canvas'); cv.width = src.width; cv.height = src.height; const x = cv.getContext('2d'); x.drawImage(src, 0, 0);
-            if (!on) { x.globalCompositeOperation = 'source-in'; x.fillStyle = lit; x.fillRect(0, 0, cv.width, cv.height); rim(cv); }
+            if (!on) secret(cv, lit);
             cv.className = 'cf-evo-cv' + (on ? '' : ' cf-evo-sil'); cv.setAttribute('aria-hidden', 'true');
             sp.textContent = ''; sp.appendChild(cv); sp.classList.add('cf-evo-3d'); asp.push(src.width / Math.max(1, src.height));
         });

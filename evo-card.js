@@ -38,6 +38,26 @@
     function hex(c, d) { c = String(c || '').trim(); if (!HEX.test(c)) return d; return c.length === 4 ? '#' + c[1] + c[1] + c[2] + c[2] + c[3] + c[3] : c.toLowerCase(); }
     function rgba(h, a) { h = hex(h, '#ffffff'); return 'rgba(' + parseInt(h.slice(1, 3), 16) + ',' + parseInt(h.slice(3, 5), 16) + ',' + parseInt(h.slice(5, 7), 16) + ',' + a + ')'; }
     function mix(h1, h2, k) { h1 = hex(h1, '#ffffff'); h2 = hex(h2, '#000000'); const c = i => Math.round(parseInt(h1.slice(i, i + 2), 16) * (1 - k) + parseInt(h2.slice(i, i + 2), 16) * k); return '#' + [c(1), c(3), c(5)].map(v => (v < 16 ? '0' : '') + v.toString(16)).join(''); }
+    /* a colour's hue (0..360, -1 for a grey) and a colour from hue, saturation and lightness */
+    function hueOf(h) {
+        h = hex(h, '#ffffff'); const r = parseInt(h.slice(1, 3), 16) / 255, g = parseInt(h.slice(3, 5), 16) / 255, b = parseInt(h.slice(5, 7), 16) / 255;
+        const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; if (d < 0.02) return -1;
+        const hu = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return (hu * 60 + 360) % 360;
+    }
+    function hsl(hu, s, l) {
+        const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs((hu / 60) % 2 - 1)), m = l - c / 2;
+        const [R, G, B] = hu < 60 ? [c, x, 0] : hu < 120 ? [x, c, 0] : hu < 180 ? [0, c, x] : hu < 240 ? [0, x, c] : hu < 300 ? [x, 0, c] : [c, 0, x];
+        return '#' + [R, G, B].map(v => { const n = Math.round((v + m) * 255); return (n < 16 ? '0' : '') + n.toString(16); }).join('');
+    }
+    /* a richer, more saturated shade of a colour (same hue), for the deep water of her card: her colour at a strength over black */
+    function richOf(h) { const hu = hueOf(h); return hu < 0 ? hex(h, '#ffffff') : hsl(hu, 0.78, 0.5); }
+    /* the aurora's second colour: her accent where it is clearly another colour, else her colour turned well round the wheel (a gold Leo
+       gets a violet-blue ribbon beside her gold one, not two golds that read as one haze); a pearl card (no sign) stays pearl and silver */
+    function secondOf(a, b) {
+        const ha = hueOf(a), hb = hueOf(b); if (ha < 0) return mix(hex(b, '#a9b3c7'), '#ffffff', 0.1);
+        const d = hb < 0 ? 0 : Math.min(Math.abs(ha - hb), 360 - Math.abs(ha - hb));
+        return d >= 45 ? mix(hex(b, '#ffffff'), '#ffffff', 0.1) : hsl((ha + 150) % 360, 0.72, 0.64);
+    }
     /* her star sign: companion-birth-core.js SIGNS [element, modality, glyph, main, accent, colour names] (the one source of truth) */
     function birth() {
         try { if (root && root.LowiBirthCompanionCore) return root.LowiBirthCompanionCore; } catch (e) { }
@@ -100,16 +120,35 @@
        15 Dec 2026, third round (E-man: "she's tiny in that dark box and it still feels like a settings widget. Make it a card I'd
        actually show people at the gym, her big in her own world"): her water, light and stars fill the whole card behind her; the
        name and her level sit on a glass band at the top, her words and numbers on a glass panel at the bottom, she swims between them
-       (ART), never under a panel. FIGK = her height (crown to tentacle tips) as a share of ART on each form: 68% on the Jellybud card
-       rising to 93% on Aurora Medusa, so every card is a little fuller than the one before. The foil (sign, holo, gold) still rises. */
+       (ART), never under a panel. The foil (sign, holo, gold) still rises.
+       Fourth round, same day (E-man: "Card 1, the little Jellybud, has the BIGGEST face of all six ... You measured her whole body
+       box, but nobody looks at tentacle tips, you know, you look at her head and her face"): every card is sized by her HEAD, the
+       dome, bell or ball that carries her face (never her petals, arms or crown). HEADK = her head's width as a share of the card's
+       width on each form; on every flip her head and the span of her eyes are at least GROW (9%) bigger than on the card before, so
+       form 6 is at least 1.5x form 1. Where a big form has to be drawn smaller to stay whole (crown to tentacle tips), every card before
+       it shrinks with it (ladder), so the growth always holds. Form 1 is smaller than before: the room round her is her world. */
     const CW = 900, CH = 1260, SC = 1.2;
     const BAND = 164, PANEL = 968;
     const ART = { x: 24, y: BAND, w: CW - 48, h: PANEL - BAND };
-    const FIGK = [0.68, 0.73, 0.785, 0.84, 0.89, 0.94];
-    const FIG = FIGK.map(k => Math.round(ART.h * k));
+    const HEADK = [0.28, 0.31, 0.34, 0.37, 0.41, 0.45], GROW = 1.09;
+    /* without 3D (the companion picture stands in): its height as a share of the art window, a little bigger every form */
+    const FALLK = [0.44, 0.54, 0.63, 0.72, 0.82, 0.92];
+    const FIG = FALLK.map(k => Math.round(ART.h * k));
     const LAY0 = { art: ART, full: true, band: BAND, panel: PANEL, desc: PANEL + 46, details: PANEL + 84, stats: PANEL + 108, statsH: 68, foot: CH - 54 };
     const LAY = { sign: LAY0, holo: LAY0, gold: LAY0 };
-    function layoutOf(i) { const tier = foilOf(i); return Object.assign({ tier, i: ix6(i), fig: FIG[ix6(i)] }, LAY[tier]); }
+    function layoutOf(i) { const tier = foilOf(i); return Object.assign({ tier, i: ix6(i), fig: FIG[ix6(i)], headK: HEADK[ix6(i)], world: layersOf(i) }, LAY[tier]); }
+    /* her world levels up with her (fourth round, E-man: "all six cards have the same background, so nothing tells me card 6 is the
+       legendary one except the gold frame"): form 1 calm water and a few bubbles; form 2 adds light from above; form 3 petals of her
+       colour drifting round her; form 4 a trail of starlight sweeping behind her; form 5 a sunburst behind her head; form 6 aurora
+       ribbons across the top in her two colours. Each form keeps what the one before had. */
+    const LAYERS = ['water', 'rays', 'petals', 'trail', 'sunburst', 'aurora'];
+    function layersOf(i) { return LAYERS.slice(0, ix6(i) + 1); }
+    /* how many bubbles and sparkles float in her water on each form (a few on the Jellybud card, more every form) */
+    const BUBBLES = [5, 8, 10, 12, 14, 16], SPARKS = [6, 10, 14, 18, 22, 28];
+    /* a sealed form (fourth round, E-man: "The locked forms look like dust balls with a ghost face in them"): a crisp secret. Her pixels
+       in or out (alpha over cut), about 85% black tinted with her colour, a sharp outline in her colour: 6 px on the sealed card, 2 px in
+       the row on her page (companion.css .cf-evo-sil) */
+    const SIL = { cut: 40, dark: 0.85, card: 6, row: 2 };
     /* the sealed back: that form's own silhouette in the middle, also a little bigger each form */
     const BACK = { x: 110, y: 246, w: 680, h: 650 };
     function backFig(i) { return Math.round(BACK.h * (0.6 + 0.06 * ix6(i))); }
@@ -122,6 +161,62 @@
         if (bh * s > art.h * 0.97) s = art.h * 0.97 / bh;
         const fw = art.w / s, fh = art.h / s, cx = (box.max[0] + box.min[0]) / 2, cy = (box.max[1] + box.min[1]) / 2;
         return { l: cx - fw / 2, r: cx + fw / 2, t: cy + fh / 2, b: cy - fh / 2, s };
+    }
+    /* the biggest scale (card units per world unit) at which all of her (crown to tentacle tips, her things) fits the window */
+    const wOf = b => Math.max(1e-3, b.max[0] - b.min[0]), hOf = b => Math.max(1e-3, b.max[1] - b.min[1]);
+    function capOf(m, art) { return m && m.box ? Math.min(art.w * 0.96 / wOf(m.box), art.h * 0.97 / hOf(m.box)) : Infinity; }
+    /* her six cards' scales from her measured parts (ms[i] = { box, hw, es } in world units: her body box, her head's width, the span
+       of her eyes, partsOf()). Forward: the head target of each form, and at least GROW times the head and the eye span of the card
+       before; backward: where a form had to be drawn smaller to stay whole, the cards before it shrink so every flip still grows.
+       A form not measured (null) is skipped. Pure. -> [s0..s5] */
+    function ladder(ms, art, cw) {
+        art = art || ART; cw = cw || CW; const n = ms.length, s = new Array(n).fill(0);
+        let ph = 0, pe = 0;
+        for (let i = 0; i < n; i++) {
+            const m = ms[i]; if (!m || !(m.hw > 0)) continue;
+            let v = HEADK[Math.min(5, i)] * cw / m.hw;
+            if (ph) v = Math.max(v, GROW * ph / m.hw);
+            if (pe && m.es > 0) v = Math.max(v, GROW * pe / m.es);
+            s[i] = Math.min(v, capOf(m, art)); ph = m.hw * s[i]; pe = m.es > 0 ? m.es * s[i] : 0;
+        }
+        for (let i = n - 2; i >= 0; i--) {
+            const m = ms[i], q = ms[i + 1]; if (!m || !q || !(s[i] > 0) || !(s[i + 1] > 0)) continue;
+            s[i] = Math.min(s[i], q.hw * s[i + 1] / (GROW * m.hw), m.es > 0 && q.es > 0 ? q.es * s[i + 1] / (GROW * m.es) : Infinity);
+        }
+        return s;
+    }
+    /* the frame that draws her body box at scale s in the art window: centred left to right, her middle a little above the window's
+       middle (yk), always whole. Pure. */
+    function frameAt(box, art, s, yk) {
+        s = Math.max(1e-3, Math.min(+s || 1, capOf({ box }, art)));
+        const fw = art.w / s, fh = art.h / s, cx = (box.max[0] + box.min[0]) / 2, cy = (box.max[1] + box.min[1]) / 2;
+        let t = cy + fh * (yk == null ? 0.48 : yk);
+        t = Math.max(box.max[1], Math.min(t, box.min[1] + fh));
+        return { l: cx - fw / 2, r: cx + fw / 2, t, b: t - fh, s };
+    }
+    /* where a part of her (world box) lands on the card (card units), for a frame drawn into art window A */
+    function onCard(b, fr, A) { return b ? { x: A.x + (b.min[0] - fr.l) * fr.s, y: A.y + (fr.t - b.max[1]) * fr.s, w: (b.max[0] - b.min[0]) * fr.s, h: (b.max[1] - b.min[1]) * fr.s } : null; }
+    /* her parts, measured on her 3D body (world units; T = three.js): her body box (her meshes, never the soft lights round her or the
+       drifting starlight), her head (the part marked head, else her main body: the Jellybud's dome, the Bloomedusa's bell) and her two
+       eyes (dark spheres, outer edge to outer edge). The same function measures her in the tests. */
+    const EYE_INK = 0x1b1840;
+    function partsOf(T, group) {
+        group.updateMatrixWorld(true);
+        const b = new T.Box3(), bx = new T.Box3(), eb = new T.Box3(); let head = null, main = null;
+        group.traverse(o => {
+            if (!o.isMesh || !o.visible || !o.geometry || o.geometry.type === 'PlaneGeometry') return;
+            if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+            bx.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); b.union(bx);
+            const u = o.userData || {}; if (u.head && !head) head = o; else if (u.main && !main) main = o;
+            if (o.geometry.type === 'SphereGeometry' && o.material && o.material.color && o.material.color.getHex && o.material.color.getHex() === EYE_INK) eb.union(bx);
+        });
+        if (b.isEmpty()) b.setFromObject(group);
+        const two = q => ({ min: [q.min.x, q.min.y], max: [q.max.x, q.max.y] });
+        const h = head || main; let hb = null;
+        if (h) { if (!h.geometry.boundingBox) h.geometry.computeBoundingBox(); hb = two(new T.Box3().copy(h.geometry.boundingBox).applyMatrix4(h.matrixWorld)); }
+        const box = two(b), eyes = eb.isEmpty() ? null : two(eb);
+        const hw = hb ? wOf(hb) : wOf(box) * 0.6;
+        return { box, head: hb, eyes, hw, es: eyes ? wOf(eyes) : hw * 0.44 };
     }
     function slug(s) { return String(s || '').normalize ? String(s).normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) : 'misty'; }
     function fileName(f, owner) { return 'lowispike-' + (slug(owner) || 'misty') + '-form-' + ((f && f.n) || ((f && f.i | 0) + 1)) + (f && f.reached ? '-' + (slug(f.name) || 'card') : '') + '.png'; }
@@ -202,25 +297,24 @@
         try { if (typeof require === 'function') return require('./cell-jelly-3d.js'); } catch (e) { }
         return null;
     }
+    /* fourth round (E-man: "'4 stars' on the card reads like a rating ... A card that says 'long glowing arms' and then 'few short
+       arms' right under it is just lazy"): her things say where they are ("4 stars around her"), and her arms are not in the line at
+       all: the line is the same on all six cards while her arms grow in number and length with every form, so any arm word would
+       argue with one of her pictures or with the form's own words above it */
     const THINGS = { pearl: ['pearls', 'Perlen', 'perlas'], star: ['stars', 'Sterne', 'estrellas'], crystal: ['crystals', 'Kristalle', 'cristales'], ring: ['rings', 'Ringe', 'anillos'] };
+    const AROUND = [' around her', ' um sie', ' a su alrededor'];
     const third = (v, lo, hi) => (v < lo ? 0 : v > hi ? 2 : 1);
     function details(lookKey, sign, lang) {
         const i = li(lang), J = jellyCore(), s = signInfo(sign, lang), out = [];
         let k = null; try { k = J && J.look ? J.look(lookKey || '') : null; } catch (e) { k = null; }
         if (s && s.element) out.push(s.element);
         if (!k) return out.join(' · ');
-        const o = k.orb || {}; if (o.n > 0) out.push(o.n + ' ' + (THINGS[o.kind] || THINGS.pearl)[i]);
+        const o = k.orb || {}; if (o.n > 0) out.push(o.n + ' ' + (THINGS[o.kind] || THINGS.pearl)[i] + AROUND[i]);
         const ey = third(+k.eye || 1, 0.967, 1.053), sp = third(+k.gap || 1, 0.967, 1.033);
         out.push([
             ['small', 'round', 'big'][ey] + (sp === 1 ? '' : ' ' + ['close-set', '', 'wide-set'][sp]) + ' eyes',
             ['kleine', 'runde', 'große'][ey] + ' Augen' + (sp === 1 ? '' : ', ' + ['eng beieinander', '', 'weit auseinander'][sp]),
             'ojos ' + ['pequeños', 'redondos', 'grandes'][ey] + (sp === 1 ? '' : ' y ' + ['juntos', '', 'separados'][sp])
-        ][i]);
-        const am = third(+k.arms || 1, 0.95, 1.1), rc = third(+k.reach || 1, 0.967, 1.083);
-        out.push([
-            [['few', '', 'many'][am], ['short', 'flowing', 'long'][rc], 'arms'].filter(Boolean).join(' '),
-            [['wenige', '', 'viele'][am], ['kurze', 'wehende', 'lange'][rc], 'Arme'].filter(Boolean).join(' '),
-            [['pocos', '', 'muchos'][am], 'brazos', ['cortos', 'ondulantes', 'largos'][rc]].filter(Boolean).join(' ')
         ][i]);
         return out.join(' · ');
     }
@@ -230,7 +324,7 @@
         if (!Array.isArray(c) || c.length < 3) { const s = signInfo(sign); return s ? mix(s.main, '#ffffff', 0.45) : '#f0ece4'; }
         return '#' + c.slice(0, 3).map(v => { const n = Math.max(0, Math.min(255, Math.round(+v * 255))); return (n < 16 ? '0' : '') + n.toString(16); }).join('');
     }
-    const core = { thingTint, details, shineOf, foilOf, frameOf, toneOf, DEEP, signInfo, constellation, describe, DESC, FIG, FIGK, ART, LAY, layoutOf, BACK, backFig, frameFor, fileName, cardText, slug, fitBox, unionBox, homeScale, growTall, unpremultiply, mix, rgba, NEUTRAL, ELEMENT, CW, CH, SC };
+    const core = { richOf, secondOf, hueOf, SIL, thingTint, details, shineOf, foilOf, frameOf, toneOf, DEEP, signInfo, constellation, describe, DESC, FIG, FALLK, HEADK, GROW, ART, LAY, layoutOf, layersOf, LAYERS, BUBBLES, SPARKS, BACK, backFig, frameFor, frameAt, ladder, capOf, partsOf, onCard, EYE_INK, fileName, cardText, slug, fitBox, unionBox, homeScale, growTall, unpremultiply, mix, rgba, NEUTRAL, ELEMENT, CW, CH, SC };
     if (typeof module !== 'undefined' && module.exports) module.exports = core;
     const W = typeof window !== 'undefined' ? window : null;
     if (!W || !W.document) return;
@@ -245,13 +339,7 @@
     function tallOf(form) { try { const K = W.LowiJellyHome && W.LowiJellyHome.K, t = K && K.TALL && +K.TALL[form]; return t > 0 ? t : 0; } catch (e) { return 0; } }
     /* her body's box: her meshes only (body, arms, face, crown, her things), never the soft lights round her (flat squares) or the
        drifting starlight (points), which made the later forms a thin stick in a big empty frame */
-    function bodyBox(T, group) {
-        const b = new T.Box3(), bx = new T.Box3();
-        group.updateMatrixWorld(true);
-        group.traverse(o => { if (!o.isMesh || !o.visible || !o.geometry || o.geometry.type === 'PlaneGeometry') return; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); b.union(bx.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld)); });
-        if (b.isEmpty()) b.setFromObject(group);
-        return { min: [b.min.x, b.min.y], max: [b.max.x, b.max.y] };
-    }
+    function bodyBox(T, group) { return partsOf(T, group).box; }
     /* only this picture's own copy of her is changed (it is thrown away after the render); Home keeps her as drawn */
     function litThings(T, group, sign) {
         const k = thingTint(sign); if (!k) return;
@@ -262,12 +350,31 @@
             if (gl.material && gl.material.uniforms) { set(gl.material.uniforms, 'uCol', k.glow); if (gl.material.uniforms.uOp) gl.material.uniforms.uOp.value = Math.max(+gl.material.uniforms.uOp.value || 0, 0.8); }
         });
     }
+    const POSE = { t: 1.3, pulse: 0.35, speed: 0, vel: [0, 0, 0], sleep: 0 };
     function body(g, form, o) {
         const jelly = g.J.make(g.T, { form: ix6(form), sign: o.sign || '', look: o.look || '', renderOrder: 1 });
-        jelly.update(0.016, { t: 1.3, pulse: 0.35, speed: 0, vel: [0, 0, 0], sleep: 0 });
+        jelly.update(0.016, POSE);
         if (o.home) jelly.group.scale.setScalar(homeScale(o.tall > 0 ? o.tall : (tallOf(form) || 0.5), jelly.height));
         litThings(g.T, jelly.group, o.sign);
-        return { jelly, box: bodyBox(g.T, jelly.group) };
+        /* fourth round: a sealed form is a crisp shape, so the soft lights round her (flat squares) and her drifting starlight (points)
+           are left out of its picture: they made the locked forms "dust balls" */
+        if (o.sil) jelly.group.traverse(m => { if ((m.isMesh && m.geometry && m.geometry.type === 'PlaneGeometry') || m.isPoints) m.visible = false; });
+        const parts = partsOf(g.T, jelly.group);
+        return { jelly, box: parts.box, parts };
+    }
+    /* her six forms measured once per look (her head, her eyes, all of her), for the head ladder of her cards */
+    const MEAS = new Map();
+    function measures(sign, look) {
+        const g = gl(); if (!g) return null;
+        const key = (sign || '') + '|' + (look || ''); if (MEAS.has(key)) return MEAS.get(key);
+        const ms = [];
+        for (let f = 0; f < 6; f++) {
+            let j = null;
+            try { j = g.J.make(g.T, { form: f, sign: sign || '', look: look || '', renderOrder: 1 }); j.update(0.016, POSE); ms.push(partsOf(g.T, j.group)); }
+            catch (e) { ms.push(null); } finally { if (j) { try { j.dispose(); } catch (e) { } } }
+        }
+        if (ms.some(Boolean)) { MEAS.set(key, ms); if (MEAS.size > 8) MEAS.delete(MEAS.keys().next().value); }
+        return ms;
     }
     function inked(px) { for (let i = 3; i < px.length; i += 16) if (px[i] > 8) return true; return false; }
     function snapScene(g, obj, f, w, h) {
@@ -294,14 +401,18 @@
         cv.getContext('2d').putImageData(new ImageData(un(px, w, h), w, h), 0, 0);
         return cv;
     }
-    /* one form as a picture. o: { sign, look, art: { w, h } (card units), fig (her height in card units) } draws her on the size
-       ladder at 1.2 px per unit; without art: o.w x o.h pixels, framed to fit (o.pad). -> { canvas, frame } or null */
+    /* one form as a picture. o: { sign, look, art: { w, h } (card units), scale (card units per world unit, her head ladder) or fig
+       (her height in card units) } draws her at 1.2 px per unit; without art: o.w x o.h pixels, framed to fit (o.pad); o.sil leaves
+       her soft lights out (a crisp shape for a sealed form). -> { canvas, frame, box, parts } or null */
     function shot(form, o) {
         o = o || {}; const g = gl(); if (!g) return null;
-        const ladder = !!(o.art && o.fig), w = ladder ? Math.round(o.art.w * SC) : Math.max(16, Math.round(+o.w || 400)), h = ladder ? Math.round(o.art.h * SC) : Math.max(16, Math.round(+o.h || 500));
+        const ladder = !!(o.art && (o.fig || o.scale > 0)), w = ladder ? Math.round(o.art.w * SC) : Math.max(16, Math.round(+o.w || 400)), h = ladder ? Math.round(o.art.h * SC) : Math.max(16, Math.round(+o.h || 500));
         let b = null;
-        try { b = body(g, form, o); const f = o.frame || (ladder ? frameFor(b.box, o.art, o.fig) : fitBox(b.box, w / h, o.pad)); const canvas = snapScene(g, b.jelly.group, f, w, h); return canvas ? { canvas, frame: f, box: b.box } : null; }
-        catch (e) { return null; } finally { if (b) { try { b.jelly.dispose(); } catch (e) { } } }
+        try {
+            b = body(g, form, o);
+            const f = o.frame || (o.art && o.scale > 0 ? frameAt(b.box, o.art, o.scale) : ladder ? frameFor(b.box, o.art, o.fig) : fitBox(b.box, w / h, o.pad));
+            const canvas = snapScene(g, b.jelly.group, f, w, h); return canvas ? { canvas, frame: f, box: b.box, parts: b.parts } : null;
+        } catch (e) { return null; } finally { if (b) { try { b.jelly.dispose(); } catch (e) { } } }
     }
     /* the evolution moment: the old and the new form in ONE frame (each at its size on Home), so the new one is clearly bigger.
        A new form is always drawn at least o.grow (1.45) times as tall as the one before, even where two forms sit at about the same
@@ -361,10 +472,23 @@
         finally { host.remove(); }
     }
     function loadImg(src) { return new Promise(res => { const im = new Image(); im.decoding = 'async'; im.onload = () => res(im); im.onerror = () => res(null); im.src = src; }); }
+    /* her 3D still from the companion picture (companion-portrait.js): drawn already, or asked for and waited for a few seconds (it is
+       drawn between the world's frames, or with a renderer of its own where the world has none, e.g. Reduce Motion) */
+    function portrait(k, ms) {
+        const P = W.LowiPortrait; if (!P || !P.snap) return Promise.resolve('');
+        const now = () => { try { return (P.snapBig && P.snapBig(k)) || P.snap(k) || ''; } catch (e) { return ''; } };
+        const s0 = now(); if (s0 || !P.ask) return Promise.resolve(s0);
+        return new Promise(res => {
+            let done = false; const end = () => { if (done) return; done = true; W.removeEventListener('lowi:portrait', on); clearTimeout(t); res(now()); };
+            const on = e => { if (e && e.detail && e.detail.key === k) end(); }, t = setTimeout(end, ms || 4500);
+            W.addEventListener('lowi:portrait', on);
+            try { P.ask(k); } catch (e) { end(); }
+        });
+    }
     async function artLater(f, d) {
         try {
             const P = W.LowiPortrait;
-            if (P && P.snap && P.keyOf) { const s = P.snap(P.keyOf(f.i, d.sign || '', d.look || '')); if (s) { const im = await loadImg(s); if (im) return im; } }
+            if (P && P.snap && P.keyOf) { const s = await portrait(P.keyOf(f.i, d.sign || '', d.look || '')); if (s) { const im = await loadImg(s); if (im) return im; } }
         } catch (e) { }
         if (!f.reached) return null;   /* a sealed form shows no painted art: its outline comes from 3D or its picture, else "?" */
         let html = ''; try { html = d.art ? d.art(f.i) : ''; } catch (e) { html = ''; }
@@ -476,54 +600,137 @@
     /* fixed little random numbers: the same card always looks the same */
     function rng(seed) { let s = (seed | 0) % 2147483647 || 7; if (s < 0) s += 2147483646; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
     function hashOf(t) { let h = 7; String(t || '').split('').forEach(c => { h = (h * 31 + c.charCodeAt(0)) % 2147483647; }); return h; }
-    /* light falling into her water from above, in her shine colour */
-    function rays(x, sh, seed) {
-        const r = rng(seed + 3), ox = CW * (0.36 + r() * 0.28), oy = -320, L = 1700;
+    /* light falling into her water from above, in her shine colour (k: how strong, a little more every form) */
+    function rays(x, sh, seed, k) {
+        const r = rng(seed + 3), ox = CW * (0.36 + r() * 0.28), oy = -320, L = 1700; k = k || 1;
         x.save(); x.globalCompositeOperation = 'screen';
-        for (let k = 0; k < 7; k++) {
-            const a = Math.PI / 2 + (k - 3) * 0.16 + (r() - 0.5) * 0.08, wdt = 0.03 + r() * 0.05;
+        for (let n = 0; n < 7; n++) {
+            const a = Math.PI / 2 + (n - 3) * 0.16 + (r() - 0.5) * 0.08, wdt = 0.03 + r() * 0.05;
             const g = x.createLinearGradient(0, 0, 0, CH * 0.82); g.addColorStop(0, sh); g.addColorStop(0.55, rgba(sh, 0.4)); g.addColorStop(1, clear(sh));
             x.fillStyle = g; x.beginPath(); x.moveTo(ox, oy);
             x.lineTo(ox + Math.cos(a - wdt) * L, oy + Math.sin(a - wdt) * L); x.lineTo(ox + Math.cos(a + wdt) * L, oy + Math.sin(a + wdt) * L); x.closePath();
-            ga(x, 0.1 + r() * 0.1, () => x.fill());
+            ga(x, (0.1 + r() * 0.1) * k, () => x.fill());
         }
         x.restore();
     }
-    /* her world, full bleed behind her (third round): deep water of her main colour, her accent glowing up from the floor, light from
-       above in her shine colour, a glow of her colour behind her. Her constellation, bubbles in her accent and sparkles go on their
-       own layer, cut out round her, so nothing is ever drawn on her. fig = where she is ({ x, y, w, h }, card units) or null. */
+    /* form 3 on: petals of her colour drifting round her (a pointed leaf, her main colour to an accent tip) */
+    function petal(x, px, py, len, rot, fr, a) {
+        x.save(); x.translate(px, py); x.rotate(rot);
+        const g = x.createLinearGradient(0, -len / 2, 0, len / 2); g.addColorStop(0, mix(fr.b, '#ffffff', 0.25)); g.addColorStop(0.5, fr.a); g.addColorStop(1, mix(fr.a, '#ffffff', 0.35));
+        x.fillStyle = g; x.shadowColor = fr.a; x.shadowBlur = len * 0.35; x.globalAlpha = a;
+        x.beginPath(); x.moveTo(0, -len / 2); x.quadraticCurveTo(len * 0.36, 0, 0, len / 2); x.quadraticCurveTo(-len * 0.36, 0, 0, -len / 2); x.fill();
+        x.shadowBlur = 0; x.globalAlpha = a * 0.6; x.strokeStyle = 'rgba(255,255,255,.7)'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(0, -len * 0.4); x.lineTo(0, len * 0.4); x.stroke();
+        x.restore();
+    }
+    /* form 4 on: a trail of starlight sweeping behind her, from low on one side up past her to the top of the other */
+    function trail(x, fr, sh, seed, f) {
+        const r = rng(seed * 5 + 17), A = ART, left = r() < 0.5, sx = left ? A.x + 20 : A.x + A.w - 20, ex = left ? A.x + A.w - 30 : A.x + 30;
+        const p0 = [sx, A.y + A.h * 0.94], p3 = [ex, A.y + 30], mid = f ? f.y + f.h * 0.5 : A.y + A.h * 0.5;
+        const p1 = [left ? A.x + A.w * 0.2 : A.x + A.w * 0.8, mid + 60], p2 = [left ? A.x + A.w * 0.75 : A.x + A.w * 0.25, mid - 140];
+        const at = t => { const u = 1 - t; return [u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0], u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1]]; };
+        const path = () => { x.beginPath(); x.moveTo(p0[0], p0[1]); x.bezierCurveTo(p1[0], p1[1], p2[0], p2[1], p3[0], p3[1]); };
+        x.save(); x.lineCap = 'round'; x.globalCompositeOperation = 'screen';
+        const lg = x.createLinearGradient(p0[0], p0[1], p3[0], p3[1]); lg.addColorStop(0, rgba(sh, 0.4)); lg.addColorStop(0.5, rgba(sh, 0.7)); lg.addColorStop(1, sh);
+        x.strokeStyle = lg; x.shadowColor = sh; x.shadowBlur = 40;
+        path(); x.lineWidth = 60; ga(x, 0.2, () => x.stroke());
+        path(); x.lineWidth = 18; ga(x, 0.42, () => x.stroke());
+        const cg = x.createLinearGradient(p0[0], p0[1], p3[0], p3[1]); cg.addColorStop(0, 'rgba(255,255,255,.4)'); cg.addColorStop(0.4, 'rgba(255,255,255,.7)'); cg.addColorStop(1, 'rgba(255,255,255,.95)');
+        x.strokeStyle = cg; x.shadowBlur = 12; path(); x.lineWidth = 4; x.stroke();
+        x.shadowBlur = 10;
+        for (let k = 0; k < 64; k++) {
+            const t = Math.pow(r(), 0.7), p = at(t), off = (r() - 0.5) * (18 + 46 * (1 - t)), rad = 1.6 + t * (3 + r() * 3);
+            const al = 0.5 + 0.5 * t;
+            if (k % 7 === 0) ga(x, al, () => star(x, p[0] + off * 0.6, p[1] + off, rad * 3.2, '#ffffff'));
+            else { x.fillStyle = k % 3 ? '#ffffff' : sh; x.beginPath(); x.arc(p[0] + off * 0.6, p[1] + off, rad, 0, 6.2832); ga(x, al, () => x.fill()); }
+        }
+        x.restore();
+    }
+    /* form 5 on: a sunburst behind her head (narrow rays of her light, long and short in turn) */
+    function burst(x, sh, hd) {
+        const cx = hd.x + hd.w / 2, cy = hd.y + hd.h / 2, R0 = hd.w * 0.42, R1 = hd.w * 1.35, n = 28;
+        x.save(); x.globalCompositeOperation = 'screen';
+        const g = x.createRadialGradient(cx, cy, R0, cx, cy, R1); g.addColorStop(0, '#ffffff'); g.addColorStop(0.25, sh); g.addColorStop(1, clear(sh));
+        x.fillStyle = g;
+        for (let k = 0; k < n; k++) {
+            const a = k / n * Math.PI * 2, L = k % 2 ? R1 * 0.72 : R1, w = k % 2 ? 0.045 : 0.07;
+            x.beginPath(); x.moveTo(cx + Math.cos(a - w) * R0, cy + Math.sin(a - w) * R0); x.lineTo(cx + Math.cos(a) * L, cy + Math.sin(a) * L); x.lineTo(cx + Math.cos(a + w) * R0, cy + Math.sin(a + w) * R0); x.closePath();
+            ga(x, k % 2 ? 0.55 : 0.8, () => x.fill());
+        }
+        x.restore();
+    }
+    /* form 6: aurora ribbons across the top third, her main colour and her second colour */
+    function aurora(x, fr, seed) {
+        const r = rng(seed * 3 + 29), top = BAND - 70, X0 = 24, WW = CW - 48;
+        x.save(); x.globalCompositeOperation = 'screen'; x.lineCap = 'round';
+        const c2 = fr.neutral ? mix(fr.b, '#ffffff', 0.1) : secondOf(fr.a, fr.b);
+        [[mix(fr.a, '#ffffff', 0.15), 0], [c2, 1], [mix(fr.a, '#ffffff', 0.3), 2]].forEach(([c, n]) => {
+            const base = top + 40 + n * 70 + r() * 30, amp = 34 + r() * 26, f1 = 0.006 + r() * 0.004, f2 = 0.017 + r() * 0.008, p1 = r() * 6.3, p2 = r() * 6.3, len = 130 + r() * 70, a = n === 2 ? 0.4 : 0.66;
+            for (let px = X0; px <= X0 + WW; px += 4) {
+                const y0 = base + amp * Math.sin(px * f1 + p1) + amp * 0.35 * Math.sin(px * f2 + p2), l = len * (0.65 + 0.35 * Math.sin(px * f2 * 0.7 + p1));
+                const g = x.createLinearGradient(0, y0, 0, y0 + l); g.addColorStop(0, clear(c)); g.addColorStop(0.08, '#ffffff'); g.addColorStop(0.16, c); g.addColorStop(0.45, rgba(c, 0.55)); g.addColorStop(1, clear(c));
+                x.strokeStyle = g; x.lineWidth = 5; x.beginPath(); x.moveTo(px, y0); x.lineTo(px, y0 + l); ga(x, a, () => x.stroke());
+            }
+        });
+        x.restore();
+    }
+    /* her world, full bleed behind her. Fourth round (E-man: "make the background darker and richer so she pops ... she is gold on muddy
+       olive, green on green, teal on teal"): black with her colour over it, a mid tone right behind her, a deep dark shade at the bottom
+       of the art window, her accent only as a soft glow from the floor; then what her form has reached (layersOf). Her constellation,
+       bubbles, petals, the starlight trail, the sunburst rays and the aurora go on one layer cut out round her, so nothing is ever drawn
+       on her. o = { form, back, fig: where she is, head: where her head is (card units), art + rect: her picture for the cut-out } */
     function world(x, fr, sign, o) {
         o = o || {}; const X0 = 24, Y0 = 24, WW = CW - 48, HH = CH - 48, sh = fr.neutral ? '#f0ece4' : shineOf(sign), seed = (o.seed | 0) + 1;
+        const lay = o.back ? ['water'] : layersOf(o.form), has = k => lay.indexOf(k) >= 0, F = o.back ? 1 : ix6(o.form);
+        const f = o.fig || { x: ART.x + ART.w * 0.3, y: ART.y + ART.h * 0.25, w: ART.w * 0.4, h: ART.h * 0.5 };
+        const hd = o.head || { x: f.x + f.w * 0.2, y: f.y, w: f.w * 0.6, h: f.w * 0.6 };
+        const cx = f.x + f.w / 2, cy = Math.max(hd.y + hd.h / 2, Math.min(f.y + f.h * 0.42, hd.y + hd.h));
         x.save(); rr(x, X0, Y0, WW, HH, 36); x.clip();
         x.fillStyle = '#000'; x.fillRect(X0, Y0, WW, HH);
-        const g = x.createLinearGradient(0, Y0, 0, Y0 + HH); g.addColorStop(0, fr.a); g.addColorStop(0.55, rgba(fr.a, 0.6)); g.addColorStop(1, rgba(fr.a, 0.34));
-        x.fillStyle = g; ga(x, 0.5, () => x.fillRect(X0, Y0, WW, HH));
-        const fl = x.createRadialGradient(CW / 2, CH + 120, 40, CW / 2, CH + 120, 820); fl.addColorStop(0, fr.b); fl.addColorStop(1, clear(fr.b));
-        x.fillStyle = fl; ga(x, 0.5, () => x.fillRect(X0, Y0, WW, HH));
-        const hz = x.createRadialGradient(CW * 0.5, Y0 - 160, 20, CW * 0.5, Y0 - 160, 760); hz.addColorStop(0, sh); hz.addColorStop(1, clear(sh));
-        x.fillStyle = hz; ga(x, 0.5, () => x.fillRect(X0, Y0, WW, HH));
-        rays(x, sh, seed);
-        const f = o.fig || { x: ART.x + ART.w * 0.2, y: ART.y + ART.h * 0.1, w: ART.w * 0.6, h: ART.h * 0.8 };
-        const cx = f.x + f.w / 2, cy = f.y + f.h * 0.42, R = Math.max(f.w, f.h) * 0.66;
-        const gg = x.createRadialGradient(cx, cy, 10, cx, cy, R); gg.addColorStop(0, fr.a); gg.addColorStop(0.5, rgba(fr.a, 0.32)); gg.addColorStop(1, clear(fr.a));
-        x.fillStyle = gg; ga(x, 0.6, () => x.fillRect(X0, Y0, WW, HH));
-        /* her stars, bubbles and sparkles: one layer, cut out round her */
+        /* every tint is her bright colour at a strength (globalAlpha), its gradients only solid or clear: the Dark look (true-black.js)
+           turns faint blue-green paint grey, never a bright colour */
+        const rc = fr.neutral ? fr.a : richOf(fr.a), wash = (paint, a) => ga(x, a, () => { x.fillStyle = paint; x.fillRect(X0, Y0, WW, HH); });
+        const yb = o.back ? Y0 + HH : ART.y + ART.h, kc = Math.max(0.08, Math.min(0.9, (cy - Y0) / (yb - Y0)));
+        wash(rc, 0.07);   /* the deep shade of her colour everywhere (the bottom of the art window and the panel under it) */
+        const g = x.createLinearGradient(0, Y0, 0, yb); g.addColorStop(0, rgba(rc, 0.4)); g.addColorStop(kc, rc); g.addColorStop(1, clear(rc));
+        wash(g, 0.17);    /* rising to a mid tone behind her */
+        const R = Math.max(f.w, f.h) * 0.62 + 120, gg = x.createRadialGradient(cx, cy, 10, cx, cy, R);
+        gg.addColorStop(0, fr.a); gg.addColorStop(0.55, rgba(fr.a, 0.4)); gg.addColorStop(1, clear(fr.a));
+        wash(gg, 0.26);
+        const fl = x.createRadialGradient(CW / 2, CH + 160, 40, CW / 2, CH + 160, 760); fl.addColorStop(0, fr.b); fl.addColorStop(1, clear(fr.b));
+        wash(fl, 0.16);
+        const hz = x.createRadialGradient(CW * 0.5, Y0 - 200, 20, CW * 0.5, Y0 - 200, 640); hz.addColorStop(0, sh); hz.addColorStop(1, clear(sh));
+        wash(hz, 0.22);
+        if (has('rays')) rays(x, sh, seed, 0.8 + 0.12 * F);
+        if (has('sunburst')) {   /* the core of her sunburst glows through her glass a little: her head is lit from behind */
+            const bx = hd.x + hd.w / 2, by = hd.y + hd.h / 2, bg = x.createRadialGradient(bx, by, hd.w * 0.2, bx, by, hd.w * 1.15);
+            bg.addColorStop(0, sh); bg.addColorStop(0.5, rgba(sh, 0.4)); bg.addColorStop(1, clear(sh));
+            wash(bg, 0.75);
+        }
+        /* her world's things: one layer, cut out round her */
         const L = D.createElement('canvas'); L.width = Math.round(WW * SC); L.height = Math.round(HH * SC);
         const y = L.getContext('2d');
         if (y) {
             y.setTransform(SC, 0, 0, SC, -X0 * SC, -Y0 * SC);
+            if (has('aurora')) aurora(y, fr, seed);
             const pts = constellation(sign), box = o.sky || { x: ART.x + 40, y: ART.y + 20, w: ART.w - 80, h: ART.h - 40 };
-            if (pts.length) sky(y, fr, pts, box, o.back ? 0.5 : 1);
-            const r = rng(seed * 7 + 11), bc = mix(fr.b, '#ffffff', 0.35);
-            for (let k = 0; k < 18; k++) {
-                const side = k % 2 ? 1 : -1, br = 5 + Math.pow(r(), 2) * 22, bx = CW / 2 + side * (150 + r() * 270), by = (o.back ? 60 : BAND) + br + 8 + r() * ((o.back ? CH - 120 : PANEL - BAND) - 2 * br - 16);
-                y.lineWidth = Math.max(1.5, br / 7); y.strokeStyle = rgba(bc, 0.5 + r() * 0.3); y.fillStyle = rgba(fr.b, 0.1);
-                y.beginPath(); y.arc(bx, by, br, 0, 6.2832); y.fill(); y.stroke();
+            if (pts.length) sky(y, fr, pts, box, o.back ? 0.5 : 0.55 + 0.09 * F);
+            if (has('trail')) trail(y, fr, sh, seed, f);
+            if (has('sunburst')) burst(y, sh, hd);
+            const r = rng(seed * 7 + 11), bc = mix(fr.b, '#ffffff', 0.35), y0 = o.back ? 60 : BAND, y1 = o.back ? CH - 60 : PANEL;
+            if (has('petals')) for (let k = 0; k < 9 + F; k++) {
+                const side = k % 2 ? 1 : -1, px = CW / 2 + side * (f.w * 0.42 + 40 + r() * Math.max(60, CW / 2 - f.w * 0.42 - 90)), py = y0 + 40 + r() * (y1 - y0 - 80);
+                petal(y, Math.max(X0 + 30, Math.min(X0 + WW - 30, px)), py, 26 + r() * 26, r() * 6.28, fr, 0.55 + r() * 0.3);
+            }
+            const nb = o.back ? 10 : BUBBLES[F];
+            for (let k = 0; k < nb; k++) {
+                const side = k % 2 ? 1 : -1, br = 5 + Math.pow(r(), 2) * 22, bx = CW / 2 + side * (150 + r() * 270), by = y0 + br + 8 + r() * (y1 - y0 - 2 * br - 16);
+                y.lineWidth = Math.max(1.5, br / 7); y.strokeStyle = rgba(bc, 0.5 + r() * 0.3); y.fillStyle = fr.b;
+                y.beginPath(); y.arc(bx, by, br, 0, 6.2832); ga(y, 0.1, () => y.fill()); y.stroke();
                 y.fillStyle = 'rgba(255,255,255,.75)'; y.beginPath(); y.arc(bx - br * 0.35, by - br * 0.35, Math.max(1.2, br * 0.18), 0, 6.2832); y.fill();
             }
-            const n = fr.tier === 'sign' ? 14 : 24;
-            for (let k = 0; k < n; k++) { const px = X0 + 20 + r() * (WW - 40), py = (o.back ? Y0 + 20 : BAND + 10) + r() * ((o.back ? HH - 40 : PANEL - BAND - 20)); y.fillStyle = rgba(k % 2 ? mix(fr.a, '#ffffff', 0.45) : '#ffffff', 0.35 + r() * 0.4); y.beginPath(); y.arc(px, py, 1.6 + r() * 2.6, 0, 6.2832); y.fill(); }
-            if (fr.tier !== 'sign') for (let k = 0; k < (fr.tier === 'gold' ? 12 : 7); k++) star(y, X0 + 30 + r() * (WW - 60), BAND + 20 + r() * (PANEL - BAND - 40), 8 + r() * 9, rgba(fr.tier === 'gold' ? mix(fr.a, '#fff2c0', 0.55) : mix(fr.a, '#ffffff', 0.6), 0.85));
+            const n = o.back ? 14 : SPARKS[F];
+            for (let k = 0; k < n; k++) { const px = X0 + 20 + r() * (WW - 40), py = (o.back ? Y0 + 20 : BAND + 10) + r() * ((o.back ? HH - 40 : PANEL - BAND - 20)); y.fillStyle = k % 2 ? mix(fr.a, '#ffffff', 0.45) : '#ffffff'; y.beginPath(); y.arc(px, py, 1.6 + r() * 2.6, 0, 6.2832); ga(y, 0.35 + r() * 0.4, () => y.fill()); }
+            if (!o.back && fr.tier !== 'sign') for (let k = 0; k < (fr.tier === 'gold' ? 12 : 7); k++) star(y, X0 + 30 + r() * (WW - 60), BAND + 20 + r() * (PANEL - BAND - 40), 8 + r() * 9, rgba(fr.tier === 'gold' ? mix(fr.a, '#fff2c0', 0.55) : mix(fr.a, '#ffffff', 0.6), 0.85));
             const cut = o.art && o.rect ? cutOf(o.art) : null;
             if (cut) { y.globalCompositeOperation = 'destination-out'; y.drawImage(cut, o.rect.x, o.rect.y, o.rect.w, o.rect.h); y.globalCompositeOperation = 'source-over'; }
             x.drawImage(L, X0, Y0, WW, HH);
@@ -595,10 +802,16 @@
         if (art.__fig) return art.__fig;
         return figRect(art, A, fig);
     }
+    /* where her head is on the card: measured on the 3D picture, else (the stand-in picture) the upper middle of her */
+    function headRect(art, A, fig) {
+        if (art && art.__head) return art.__head;
+        const r = herRect(art, A, fig); if (!r) return null;
+        const w = Math.min(r.w * 0.62, r.h * 0.5); return { x: r.x + (r.w - w) / 2, y: r.y + r.h * 0.04, w, h: w };
+    }
     function drawFront(x, t, fr, art, lay, sign) {
         frameCard(x, fr, false);
         const A = lay.art, fig = herRect(art, A, lay.fig);
-        world(x, fr, sign, { art, rect: art ? figRect(art, A, lay.fig) : null, fig, seed: lay.i * 13 + hashOf(sign) });
+        world(x, fr, sign, { art, rect: art ? figRect(art, A, lay.fig) : null, fig, head: headRect(art, A, lay.fig), form: lay.i, seed: lay.i * 13 + hashOf(sign) });
         figure(x, art, A, lay.fig);
         glass(x, fr, 24, lay.band - 24, false);
         glass(x, fr, lay.panel, CH - 24 - lay.panel, true);
@@ -616,16 +829,37 @@
         statTiles(x, t, fr, sy, lay.statsH);
         footer(x, t, fr, true);
     }
-    /* a sealed form: a card back in her world, her constellation as its pattern and that form's own outline glowing in the middle */
+    /* a sealed form: a card back in her world, her constellation as its pattern and that form's own silhouette in the middle.
+       Fourth round (E-man: "The locked forms look like dust balls with a ghost face in them ... soft cyan blobs"): a crisp secret: a
+       solid dark fill (about 85% black, tinted with her colour), a sharp outline in her colour 6 px wide, a soft glow round it, no face
+       inside. Her picture is drawn without her soft lights (shot o.sil), so the crown's points and the petals are clear shapes. */
+    function maskOf(src, w, h) {
+        const c = D.createElement('canvas'); c.width = w; c.height = h; const y = c.getContext('2d'); if (!y) return null;
+        y.drawImage(src, 0, 0, w, h);
+        const im = y.getImageData(0, 0, w, h), d = im.data; for (let i = 0; i < d.length; i += 4) { const on = d[i + 3] > SIL.cut; d[i] = d[i + 1] = d[i + 2] = 255; d[i + 3] = on ? 255 : 0; }
+        y.putImageData(im, 0, 0); return c;
+    }
+    /* the shape filled dark with a sharp outline of `px` pixels in her colour: -> canvas (px bigger on every side) */
+    function secret(src, w, h, px, fr) {
+        const m = maskOf(src, w, h); if (!m) return null;
+        const o = D.createElement('canvas'); o.width = w + 2 * px; o.height = h + 2 * px; const z = o.getContext('2d');
+        for (let k = 0; k < 24; k++) { const q = k * Math.PI / 12; z.drawImage(m, px + Math.cos(q) * px, px + Math.sin(q) * px); }
+        z.drawImage(m, px, px); z.globalCompositeOperation = 'source-in'; z.fillStyle = mix(fr.a, '#ffffff', 0.18); z.fillRect(0, 0, o.width, o.height);
+        const dk = D.createElement('canvas'); dk.width = w; dk.height = h; const k2 = dk.getContext('2d'); k2.drawImage(m, 0, 0); k2.globalCompositeOperation = 'source-in';
+        k2.fillStyle = '#000'; k2.fillRect(0, 0, w, h); k2.globalCompositeOperation = 'source-atop'; k2.fillStyle = fr.a; ga(k2, 1 - SIL.dark, () => k2.fillRect(0, 0, w, h));
+        z.globalCompositeOperation = 'source-over'; z.drawImage(dk, px, px);
+        return o;
+    }
     function silhouette(x, src, fr, box, fig) {
         if (!src) return false;
         const aw = src.width || src.naturalWidth, ah = src.height || src.naturalHeight; if (!aw || !ah) return false;
-        const c = D.createElement('canvas'); c.width = aw; c.height = ah; const y = c.getContext('2d'); if (!y) return false;
-        y.drawImage(src, 0, 0); y.globalCompositeOperation = 'source-in'; y.fillStyle = mix(fr.a, '#ffffff', 0.2); y.fillRect(0, 0, aw, ah);
         let dx = box.x, dy = box.y, dw = box.w, dh = box.h;
         if (!src.__ladder) { const s = Math.min((fig * 1.12) / ah, (box.w * 0.94) / aw, box.h / ah); dw = aw * s; dh = ah * s; dx = box.x + (box.w - dw) / 2; dy = box.y + (box.h - dh) / 2; }
-        x.save(); x.shadowColor = fr.a; x.shadowBlur = 46; x.globalAlpha = 0.62; x.drawImage(c, dx, dy, dw, dh);
-        x.shadowBlur = 14; x.globalAlpha = 0.35; x.drawImage(c, dx, dy, dw, dh); x.restore();
+        const pw = Math.max(8, Math.round(dw * SC)), ph = Math.max(8, Math.round(dh * SC)), px = Math.round(SIL.card * SC / 1.2);
+        const o = secret(src, pw, ph, px, fr); if (!o) return false;
+        const k = dw / pw;   /* card units per pixel of the shape */
+        x.save(); x.shadowColor = fr.a; x.shadowBlur = 34; x.globalAlpha = 0.9; x.drawImage(o, dx - px * k, dy - px * k, o.width * k, o.height * k);
+        x.shadowBlur = 0; x.globalAlpha = 1; x.drawImage(o, dx - px * k, dy - px * k, o.width * k, o.height * k); x.restore();
         return true;
     }
     function drawBack(x, t, fr, art, i, sign) {
@@ -666,17 +900,23 @@
         d = d || {}; const k = keyOf(f, d); if (CACHE.has(k)) return CACHE.get(k);
         const t = cardText(f, d), fr = frameOf(f.i, d.sign), lay = layoutOf(f.i);
         let art = null;
-        const s = f.reached ? shot(f.i, { sign: d.sign, look: d.look, art: lay.art, fig: lay.fig }) : shot(f.i, { sign: d.sign, look: d.look, art: BACK, fig: backFig(f.i) });
+        /* fourth round: her six cards on one HEAD ladder (her head and eyes bigger on every flip), from her six forms measured once */
+        const ms = f.reached ? measures(d.sign, d.look) : null, sc = ms ? ladder(ms, lay.art) : null;
+        const s = f.reached ? (sc && sc[f.i] > 0 ? shot(f.i, { sign: d.sign, look: d.look, art: lay.art, scale: sc[f.i] }) : null) : shot(f.i, { sign: d.sign, look: d.look, art: BACK, fig: backFig(f.i), sil: true });
         if (s && s.canvas) {
             art = s.canvas; art.__ladder = true;
-            /* where her body is on the card (card units): her glow is centred on it, and her share of the window can be measured */
-            const fb = s.frame, bx = s.box, A = f.reached ? lay.art : BACK;
-            if (fb && bx && fb.s > 0) art.__fig = { x: A.x + (bx.min[0] - fb.l) * fb.s, y: A.y + (fb.t - bx.max[1]) * fb.s, w: (bx.max[0] - bx.min[0]) * fb.s, h: (bx.max[1] - bx.min[1]) * fb.s, share: (bx.max[1] - bx.min[1]) * fb.s / A.h };
+            /* where her body, her head and her eyes are on the card (card units): her glow and her sunburst are centred on them, the shine
+               keeps off her face, and the growth from card to card can be measured */
+            const fb = s.frame, bx = s.box, A = f.reached ? lay.art : BACK, P = s.parts || {};
+            if (fb && bx && fb.s > 0) {
+                art.__fig = Object.assign(onCard(bx, fb, A), { share: (bx.max[1] - bx.min[1]) * fb.s / A.h });
+                art.__head = onCard(P.head, fb, A); art.__eyes = onCard(P.eyes, fb, A);
+            }
         }
         const cv = paint(t, fr, art, null, f.i, d.sign);
-        const r = { cv, t, ok: !!art || !f.reached, blob: null, url: '', three: !!art, fig: art && art.__fig ? art.__fig : null };
+        const r = { cv, t, ok: !!art || !f.reached, blob: null, url: '', three: !!art, fig: art && art.__fig ? art.__fig : null, head: art && art.__head ? art.__head : null, eyes: art && art.__eyes ? art.__eyes : null };
         r.ready = (async () => {
-            if (cv && !art) { const im = await artLater(f, d); if (im) { paint(t, fr, im, cv, f.i, d.sign); r.ok = true; } }
+            if (cv && !art) { const im = await artLater(f, d); if (im) { paint(t, fr, im, cv, f.i, d.sign); r.ok = true; r.head = headRect(im, lay.art, lay.fig); } }
             const blob = cv ? await toBlob(cv) : null;
             if (blob) { r.blob = blob; try { r.url = URL.createObjectURL(blob); } catch (e) { r.url = ''; } }
             return r;
@@ -691,7 +931,7 @@
         const x = c.getContext('2d'); if (x) { x.imageSmoothingQuality = 'high'; x.drawImage(cv, 0, 0, c.width, c.height); } return c;
     }
     /* the card picture for one form, drawn now: { canvas (a copy), alt, ready } */
-    function cardFor(f, d, w) { try { const r = make(f, d); return r && r.cv ? { canvas: copy(r.cv, w), alt: r.t.alt, ready: r.ready, three: r.three, fig: r.fig, again: () => copy(r.cv, w) } : null; } catch (e) { return null; } }
+    function cardFor(f, d, w) { try { const r = make(f, d); return r && r.cv ? { canvas: copy(r.cv, w), alt: r.t.alt, ready: r.ready, three: r.three, fig: r.fig, head: r.head, eyes: r.eyes, again: () => copy(r.cv, w) } : null; } catch (e) { return null; } }
     /* kept for old callers: the finished picture as a blob */
     async function render(f, d) { const r = make(f, d || {}); await r.ready; return r.blob ? { blob: r.blob, url: r.url, t: r.t, ok: r.ok } : null; }
 
@@ -714,20 +954,33 @@
             '<div class="evc-navrow"><button type="button" class="evc-nav evc-prev" data-evc="prev" aria-label="' + esc(L('Previous form', 'Vorherige Form', 'Forma anterior')) + '">‹</button>' +
             '<p class="evc-pos" aria-live="polite"></p>' +
             '<button type="button" class="evc-nav evc-next" data-evc="next" aria-label="' + esc(L('Next form', 'Nächste Form', 'Forma siguiente')) + '">›</button></div>' +
-            '<div class="evc-actions"><button type="button" class="evc-save" data-evc="save">' + esc(L('Save picture', 'Bild speichern', 'Guardar imagen')) + '</button></div>' +
-            '<p class="evc-msg" role="status"></p>';
+            '<div class="evc-actions"><button type="button" class="evc-save" data-evc="save">' + esc(L('Save picture', 'Bild speichern', 'Guardar imagen')) + '</button></div>';
         return ov;
     }
-    function msg(t) { const m = S.ov && S.ov.querySelector('.evc-msg'); if (m) m.textContent = t || ''; }
+    /* fourth round (E-man: "On desktop the 'Card saved as …' toast sits over the Save button for several seconds"): no toast. Saving
+       turns the button itself into "Saved ✓" for 2 s; a hint (hold the card to save it) takes the place of "Form 2 of 6" under the card
+       for a few seconds, so nothing ever covers the card or the button */
+    const SAVE_T = ['Save picture', 'Bild speichern', 'Guardar imagen'], SAVED_T = ['Saved ✓', 'Gespeichert ✓', 'Guardada ✓'];
+    let msgT = 0, savedT = 0;
+    function posText() { const d = S.d, f = d && d.forms[S.i]; if (!f) return ''; return L('Form ' + (S.i + 1) + ' of ' + d.forms.length, 'Form ' + (S.i + 1) + ' von ' + d.forms.length, 'Forma ' + (S.i + 1) + ' de ' + d.forms.length) + (f.reached ? '' : ' · ' + L('locked', 'gesperrt', 'bloqueada')); }
+    function msg(t) {
+        const m = S.ov && S.ov.querySelector('.evc-pos'); if (!m) return;
+        clearTimeout(msgT); m.classList.toggle('evc-hint', !!t); m.textContent = t || posText();
+        if (t) msgT = setTimeout(() => { if (S.ov && m.isConnected) { m.classList.remove('evc-hint'); m.textContent = posText(); } }, 5000);
+    }
+    function saved() {
+        const b = S.ov && S.ov.querySelector('.evc-save'); if (!b) return;
+        clearTimeout(savedT); b.textContent = L(SAVED_T[0], SAVED_T[1], SAVED_T[2]); b.classList.add('evc-saved');
+        savedT = setTimeout(() => { if (!b.isConnected) return; b.textContent = L(SAVE_T[0], SAVE_T[1], SAVE_T[2]); b.classList.remove('evc-saved'); }, 2000);
+    }
     function show(i, dir) {
         const d = S.d; if (!S.ov || !d) return;
         i = Math.max(0, Math.min(d.forms.length - 1, i | 0)); S.i = i;
         const f = d.forms[i], ov = S.ov, card = ov.querySelector('.evc-card'), img = ov.querySelector('.evc-img'), hold = ov.querySelector('.evc-cvh'), tok = ++S.tok;
         ov.querySelector('.evc-prev').disabled = i <= 0;
         ov.querySelector('.evc-next').disabled = i >= d.forms.length - 1;
-        ov.querySelector('.evc-pos').textContent = L('Form ' + (i + 1) + ' of ' + d.forms.length, 'Form ' + (i + 1) + ' von ' + d.forms.length, 'Forma ' + (i + 1) + ' de ' + d.forms.length) + (f.reached ? '' : ' · ' + L('locked', 'gesperrt', 'bloqueada'));
         const save = ov.querySelector('.evc-save');
-        save.hidden = !f.reached; msg('');
+        save.hidden = !f.reached; msg(''); clearTimeout(savedT); save.textContent = L(SAVE_T[0], SAVE_T[1], SAVE_T[2]); save.classList.remove('evc-saved');
         /* third round (E-man: "Save goes straight to my photos"): Save is ready only once the picture is, so the share sheet opens
            inside the tap itself (iOS refuses it after a wait) */
         save.disabled = true; save.setAttribute('aria-busy', 'true');
@@ -742,14 +995,21 @@
         /* the card is on screen at once, already with her picture; the PNG of the same canvas replaces it when it is ready */
         img.hidden = true; img.removeAttribute('src'); hold.textContent = ''; const c = copy(r.cv); if (c) { c.className = 'evc-cv'; hold.appendChild(c); } hold.hidden = false;
         card.setAttribute('aria-label', r.t.alt); card.setAttribute('role', 'img');
+        face(card, r);
         if (r.blob) { save.disabled = false; save.removeAttribute('aria-busy'); }
         r.ready.then(() => {
             if (tok !== S.tok || !S.ov) return;
-            save.disabled = !r.blob; save.removeAttribute('aria-busy');
+            save.disabled = !r.blob; save.removeAttribute('aria-busy'); face(card, r);
             if (r.url) { img.onload = () => { if (tok !== S.tok) return; img.hidden = false; hold.hidden = true; hold.textContent = ''; }; img.src = r.url; img.alt = r.t.alt; }
             /* the neighbours next, so a swipe shows them at once */
             setTimeout(() => { if (tok !== S.tok || !S.ov) return; [i + 1, i - 1].forEach(k => { if (k >= 0 && k < d.forms.length) { try { const n = make(d.forms[k], d); if (S.cards.indexOf(n) < 0) S.cards.push(n); } catch (e) { } } }); }, 80);
         });
+    }
+    /* the shine keeps off her face: where her head is on this card, as shares of the card (CSS mask, evo-card.css) */
+    function face(card, r) {
+        const h = r && r.head; if (!h) { ['--evc-fx', '--evc-fy', '--evc-fw', '--evc-fh'].forEach(k => card.style.removeProperty(k)); return; }
+        card.style.setProperty('--evc-fx', ((h.x + h.w / 2) / CW * 100).toFixed(1) + '%'); card.style.setProperty('--evc-fy', ((h.y + h.h / 2) / CH * 100).toFixed(1) + '%');
+        card.style.setProperty('--evc-fw', (h.w * 0.62 / CW * 100 + 3).toFixed(1) + '%'); card.style.setProperty('--evc-fh', (h.h * 0.62 / CH * 100 + 2.2).toFixed(1) + '%');
     }
     /* Save: the share sheet (Save Image puts it in Photos) opened straight from the tap, the picture already made (no wait before
        navigator.share, which iOS refuses after an await); else the picture to hold (touch), else a download of the same PNG */
@@ -764,14 +1024,14 @@
             const touch = (W.matchMedia && W.matchMedia('(pointer: coarse)').matches) || /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '');
             if (touch) { msg(L('Press and hold the card, then tap Save to Photos.', 'Halte die Karte gedrückt und tippe auf „In Fotos sichern“.', 'Mantén pulsada la carta y toca Guardar en Fotos.')); return; }
             const a = D.createElement('a'); a.href = r.url; a.download = name; D.body.appendChild(a); a.click(); a.remove();
-            msg(L('Card saved as ' + name, 'Karte gespeichert als ' + name, 'Carta guardada como ' + name));
+            saved();
         };
         let can = false; try { can = !!(file && navigator.canShare && navigator.share && navigator.canShare({ files: [file] })); } catch (e) { can = false; }
         if (can) {
             S.busy = true;
             let p = null; try { p = navigator.share({ files: [file], title: r.t.title }); } catch (e) { p = null; }
             if (!p || !p.then) { S.busy = false; hold(); return; }
-            p.then(() => { S.busy = false; msg(''); }, e => { S.busy = false; if (e && e.name === 'AbortError') return; hold(); });
+            p.then(() => { S.busy = false; saved(); }, e => { S.busy = false; if (e && e.name === 'AbortError') return; hold(); });
             return;
         }
         hold();
@@ -849,5 +1109,7 @@
         return true;
     }
     W.addEventListener('keydown', onKey, true);
-    W.LowiEvoCard = Object.assign({ open, close, render, cardFor, shot, pair, isOpen: () => !!S.ov, current: () => S.i }, core);
+    /* what the card on screen measures (card units, 900 wide): where her body, head and eyes are; for checks and the QA walks */
+    function shown() { const d = S.d, f = d && d.forms[S.i]; if (!S.ov || !f) return null; let r = null; try { r = make(f, d); } catch (e) { r = null; } return r ? { i: S.i, form: f.i, reached: !!f.reached, three: r.three, fig: r.fig, head: r.head, eyes: r.eyes, file: f.reached ? fileName(f, d.owner) : '' } : null; }
+    W.LowiEvoCard = Object.assign({ open, close, render, cardFor, shot, pair, measures, isOpen: () => !!S.ov, current: () => S.i, shown }, core);
 })(typeof window !== 'undefined' ? window : globalThis);

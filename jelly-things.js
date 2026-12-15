@@ -168,7 +168,12 @@
         const b = basis(v), dot = w => q[0] * w[0] + q[1] * w[1] + q[2] * w[2], z = dot(b.F); if (!(z > 0.05)) return null;
         return [dot(b.R) / z / v.tanX * (asp || 0.46), dot(b.U) / z / v.tanY, (z / 6 - 1) / 0.35];
     }
-    const core = { KEY, IDS, P, T, SH, TUNES, LINES, KINDS, parse, stepPearl, toHome, fromHome, head, reach, tip, bump, flick, nextScene, calm, gap, lineFor, noteOf, shellSpot, touch, due, SHELL_AT_HOME };
+    /* 15 Dec 2026 (the owner's screenshots: a big glass bubble sat on her tentacles; AGENTS.md "nothing may cover the main subject"): her
+       things are drawn BEHIND her, always. Her body draws at 70 (jelly-home.js); her pearl and her shell draw at BEHIND, so wherever
+       one floats (in front of her in the water, on the tip of her bell while she carries it) it passes behind her, seen softly through
+       her glass, and never covers her. Until today a thing nearer to you than her drew at 71, over her. */
+    const BEHIND = 69;
+    const core = { KEY, IDS, P, T, SH, BEHIND, TUNES, LINES, KINDS, parse, stepPearl, toHome, fromHome, head, reach, tip, bump, flick, nextScene, calm, gap, lineFor, noteOf, shellSpot, touch, due, SHELL_AT_HOME };
     if (typeof module === 'object' && module.exports) { module.exports = core; return; }
 
     /* ---------- in her aquarium ---------- */
@@ -213,7 +218,7 @@
     function make() {
         const a = W.LowiWorld3D, T3 = a && a.THREE; if (!T3 || !a.scene) return false;
         pearl.mat = new T3.SpriteMaterial({ map: pearlTex(T3), transparent: true, depthWrite: false, depthTest: false, fog: false, opacity: 0 });
-        pearl.sp = new T3.Sprite(pearl.mat); pearl.sp.name = 'aq-pearl'; pearl.sp.userData.lwKeep = true; pearl.sp.userData.calmKeep = true; pearl.sp.renderOrder = 71; pearl.sp.frustumCulled = false; pearl.sp.visible = false;
+        pearl.sp = new T3.Sprite(pearl.mat); pearl.sp.name = 'aq-pearl'; pearl.sp.userData.lwKeep = true; pearl.sp.userData.calmKeep = true; pearl.sp.renderOrder = BEHIND; pearl.sp.frustumCulled = false; pearl.sp.visible = false;
         a.scene.add(pearl.sp); return true;
     }
     function off() { if (pearl.sp && pearl.sp.visible) pearl.sp.visible = false; if (pearl.mat) pearl.mat.opacity = 0; if (S.scene) stop(false); S.freeT = 0; }
@@ -236,7 +241,7 @@
         const show = o.mat.opacity > 0.02; if (o.sp.visible !== show) o.sp.visible = show; if (!show) return;
         const bob = o.held ? 0 : Math.sin(S.now * 1.3) * 0.006, s = e.spot([o.p[0], o.p[1] + bob, o.p[2]], o.sp.position);
         const k = 2 * P.R * P.GLOW * P.SEEN * s.hh * e.farScale(o.p[2]) * (1 + 0.22 * o.pop);
-        o.sp.scale.set(k, k, 1); o.sp.renderOrder = o.p[2] > e.her.p[2] + 0.03 ? 69 : 71;   /* behind her or in front of her (her body draws at 70) */
+        o.sp.scale.set(k, k, 1); o.sp.renderOrder = BEHIND;   /* always behind her (her body draws at 70): it never covers her */
     }
 
     /* ---------- the music shell ---------- */
@@ -269,7 +274,7 @@
     function makeShell() {
         const a = W.LowiWorld3D, T3 = a && a.THREE; if (!T3 || !a.scene) return false;
         shell.mat = new T3.SpriteMaterial({ map: shellTex(T3), transparent: true, depthWrite: false, depthTest: false, fog: false, opacity: 0 });
-        shell.sp = new T3.Sprite(shell.mat); shell.sp.name = 'aq-shell'; shell.sp.userData.lwKeep = true; shell.sp.userData.calmKeep = true; shell.sp.renderOrder = 69; shell.sp.frustumCulled = false; shell.sp.visible = false;
+        shell.sp = new T3.Sprite(shell.mat); shell.sp.name = 'aq-shell'; shell.sp.userData.lwKeep = true; shell.sp.userData.calmKeep = true; shell.sp.renderOrder = BEHIND; shell.sp.frustumCulled = false; shell.sp.visible = false;
         a.scene.add(shell.sp); return true;
     }
     function offShell() { if (shell.sp && shell.sp.visible) shell.sp.visible = false; if (shell.mat) shell.mat.opacity = 0; shell.listen = false; }
@@ -287,7 +292,7 @@
         const want = o.here && !e.holo ? 1 : 0; o.mat.opacity += (want - o.mat.opacity) * Math.min(1, dt * 7); o.pop = Math.max(0, o.pop - dt * 3);
         const show = o.mat.opacity > 0.02; if (o.sp.visible !== show) o.sp.visible = show; if (!show) return;
         const s = e.spot(o.p, o.sp.position), k = 2 * SH.R * SH.GLOW * s.hh * e.farScale(o.p[2]) * (1 + 0.2 * o.pop);
-        o.sp.scale.set(k, k, 1); o.sp.renderOrder = o.p[2] > e.her.p[2] + 0.03 ? 69 : 71;
+        o.sp.scale.set(k, k, 1); o.sp.renderOrder = BEHIND;
         /* you played it (YOURS taps or more) and stopped: she heard that */
         if (S.yoursIn > 0) { S.yoursIn -= dt; if (S.yoursIn <= 0) { const n = S.yours; S.yours = 0; S.yoursIn = 0; if (n >= SH.YOURS) S.heardIn = 25; } }
         /* ... as soon as she is free (she finishes her plankton first), within 25 seconds */
@@ -514,7 +519,7 @@
     D.addEventListener('keydown', ev => { if (ev.metaKey || ev.ctrlKey || ev.altKey || !(ev.key === 'p' || ev.key === 'P')) return; const t = ev.target; if (t && /INPUT|TEXTAREA|SELECT/.test(t.tagName)) return; keyFlick(); });
     let tries = 0; (function boot() { const j = J(); if (j && j.props && j.play) { j.props.add(pearl); if (SHELL_AT_HOME) j.props.add(shell); return; } if (++tries < 240) setTimeout(boot, 500); })();
     W.LowiJellyThings = Object.assign({
-        state: () => ({ act: S.actIn > 0 ? S.actName : '', acted: S.acts, here: pearl.here, p: pearl.p.slice(), v: pearl.v.slice(), held: pearl.held, shown: pearl.mat ? +pearl.mat.opacity.toFixed(2) : 0, bumps: pearl.bumps, scene: S.scene ? S.scene.name : '', beat: S.scene ? S.scene.i : -1, last: S.last,
+        state: () => ({ act: S.actIn > 0 ? S.actName : '', acted: S.acts, here: pearl.here, p: pearl.p.slice(), ro: pearl.sp ? pearl.sp.renderOrder : BEHIND, px: (() => { try { const e = S.env; if (!e || !e.toPx) return null; const q = e.toPx(pearl.p, e.vw); return { x: Math.round(q[0]), y: Math.round(q[1]), r: Math.round(P.R * P.SEEN * e.vw.r.height / 2 * e.farScale(pearl.p[2])) };   /* r: its rim (its glow reaches GLOW times further) */ } catch (x) { return null; } })(), v: pearl.v.slice(), held: pearl.held, shown: pearl.mat ? +pearl.mat.opacity.toFixed(2) : 0, bumps: pearl.bumps, scene: S.scene ? S.scene.name : '', beat: S.scene ? S.scene.i : -1, last: S.last,
             next: Math.max(0, +(S.nextIn - S.freeT).toFixed(1)), fetchIn: +S.fetchIn.toFixed(2), met: S.st.met.pearl | 0, fetched: S.st.n.pearl | 0, got: S.st.got.pearl || '',
             shell: { here: shell.here, p: shell.p.slice(), fall: shell.fall, notes: shell.notes, bumps: shell.bumps, met: S.st.met.shell | 0, got: S.st.got.shell || '', shown: shell.mat ? +shell.mat.opacity.toFixed(2) : 0, yours: S.yours }, coming: S.coming }),
         flick: keyFlick,

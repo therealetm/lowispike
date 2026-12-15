@@ -298,6 +298,11 @@
             '#jtYou.on{opacity:1;transform:none;animation:jtYouIn .36s cubic-bezier(.3,1.2,.5,1) both}' +
             /* while a film runs its stop pill sits at the top: the field and your line go under it */
             'html.jf-on #jtForm,html.jf-on #jtYou{--jt-top:64px}' +
+            /* 15 Dec 2026 (one field while asking, see openForm): the Home bar's field row goes while this field is up (display:none also
+               takes it out of the focus order, so the phone shows no field arrows); its tab row stays. And should a round Back ever show
+               over this screen (bottom-close.js #lwBX, top left), the title starts right of it, never under it */
+            'html.jt-asking #rdDock .rd-bar{display:none!important}' +
+            'html.lw-bx-on #jtForm label{margin-left:max(16px,calc(env(safe-area-inset-left,0px) + 68px - 50vw + min(47vw,200px)))}' +
             '@media (prefers-reduced-motion:reduce){#jtBubble,#jtBubble.jt-below{transform:' + AT + ';transition:opacity .2s ease}#jtBubble.on,#jtBubble.on::before,#jtBubble.on::after,#jtBubble.jt-think.on,#jtBubble.jt-think.on::before,#jtBubble.jt-think.on::after{animation:none!important}' +
             '#jtForm{animation:none}#jtForm .jt-cell,#jtForm .jt-cap{transition:none}#jtYou{transition:opacity .2s ease;transform:none}#jtYou.on{animation:none}}';
         D.head.appendChild(s);
@@ -354,6 +359,9 @@
         /* 9 Dec 2026: never over another screen (her line showed over Community > Ranking) or a full page (her garden) */
         const th = D.getElementById('tab-home'); if (th && !th.classList.contains('active')) return false;
         if (D.querySelector('.ld-shell')) return false;
+        /* 15 Dec 2026: never over her page (companion.js .cf-ov), her card (evo-card.js .evc-ov) or the evolution moment (#lhEvolution):
+           they sit over Home, which stays the active tab under them */
+        if (D.querySelector('.cf-ov, .evc-ov, #lhEvolution')) return false;
         return true;
     }
     /* the phone's keyboard comes from below. The field is at the top, so it is never behind it; the page may still have been
@@ -381,16 +389,26 @@
         if (S.form) { S.form.remove(); S.form = null; }
         if (S.vv) { try { W.visualViewport.removeEventListener('resize', S.vv); W.visualViewport.removeEventListener('scroll', S.vv); } catch (e) { } S.vv = null; }
         if (S.lift > 0 && !S.liftRaf) S.liftRaf = requestAnimationFrame(liftStep);
+        H.classList.remove('jt-asking');   /* the Home bar's field is back (every close path ends here: X, Escape, the phone's Back, send, film, a touch beside it, leaving Home) */
     }
+    /* 15 Dec 2026 (the owner's screenshots of the ask screen: "g Misty etwas" behind a round Back, and two fields at once, this one and the
+       Home bar's "Mit Misty reden"): ONE field while it is open, and its X is its only way out:
+       - html.jt-asking hides the Home bar's field row (css() above), so there is one field and the phone shows no field arrows;
+       - the clear sheet under it is not a window of its own: data-rda="skip" keeps the shared "Back everywhere" helper (index.html rdA)
+         from giving it a round Back that covered the start of the title;
+       - its X is not taken over by the round top-left Back (data-no-bx, bottom-close.js): taken over it stayed visible (.jt-cell is
+         opacity:1!important) but could not be tapped;
+       - the phone's Back closes it as one step (back-swipe.js sends Escape; data-back-layer tells it that something closed, so it does
+         not go on and leave the app). */
     function openForm() {
         if (S.form) return; const host = D.body; if (!host) return; css(); hide(true); hideYou();
-        const f = D.createElement('form'); f.id = 'jtForm'; f.setAttribute('autocomplete', 'off');
+        const f = D.createElement('form'); f.id = 'jtForm'; f.setAttribute('autocomplete', 'off'); f.setAttribute('data-back-layer', '');
         f.innerHTML = '<div class="jt-head"><label for="jtWord"></label><button type="button" class="jt-cell jt-x">' + ICON.x + '</button></div>' +
             '<div class="jt-row"><div class="jt-cap"><input id="jtWord" type="text" maxlength="' + SAY_LEN + '" enterkeyhint="send" autocapitalize="sentences" autocomplete="off"><button type="submit" class="jt-cell jt-ok">' + ICON.send + '</button></div></div>' +
             '<div class="jt-exrow"><span></span><button type="button" class="jt-ex"></button></div>';
         const nm = myName(); f.querySelector('label').textContent = nm ? tx('ask').replace('{name}', nm) : tx('askPlain');
         f.querySelector('.jt-ok').setAttribute('aria-label', tx('ok'));   /* a symbol on the cell, its name spoken */
-        const x = f.querySelector('.jt-x'); x.setAttribute('aria-label', tx('x')); x.addEventListener('click', closeForm);
+        const x = f.querySelector('.jt-x'); x.setAttribute('aria-label', tx('x')); x.setAttribute('data-no-bx', ''); x.addEventListener('click', closeForm);
         const inp = f.querySelector('input'); inp.placeholder = tx('ph');
         /* one thing she understands, a new one each time: a tap on it says it, so nobody has to guess what to type */
         const exText = example(lang(), S.opened++), ex = f.querySelector('.jt-ex'); f.querySelector('.jt-exrow span').textContent = tx('ex'); ex.textContent = exText; ex.setAttribute('aria-label', tx('ok') + ': ' + exText); ex.addEventListener('click', () => sayTo(exText));
@@ -401,8 +419,8 @@
         f.addEventListener('keydown', e => { if (e.key === 'Escape') closeForm(); e.stopPropagation(); });
         for (const t of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click']) f.addEventListener(t, e => e.stopPropagation());
         /* a clear sheet under the field: the touch beside it that closes it lands here, not on the water (no crumb, no flight to the sky) */
-        const sc = D.createElement('div'); sc.id = 'jtScrim'; sc.setAttribute('aria-hidden', 'true'); host.appendChild(sc); S.scrim = sc;
-        host.appendChild(f); S.form = f;
+        const sc = D.createElement('div'); sc.setAttribute('data-rda', 'skip'); sc.id = 'jtScrim'; sc.setAttribute('aria-hidden', 'true'); host.appendChild(sc); S.scrim = sc;
+        host.appendChild(f); S.form = f; H.classList.add('jt-asking');
         const vv = W.visualViewport; if (vv && vv.addEventListener) { S.vv = vvTop; vv.addEventListener('resize', S.vv); vv.addEventListener('scroll', S.vv); }
         vvTop(); if (!S.liftRaf) S.liftRaf = requestAnimationFrame(liftStep);
         try { inp.focus({ preventScroll: true }); } catch (e) { }
@@ -479,7 +497,8 @@
     function tick() {
         const now = performance.now();
         if (S.youT && S.you && !S.you.hidden) { const j = J(), st = j && j.state && j.state(); if (!st || !st.on || st.holo || D.querySelector('.r2-ov, #sheetwrap.on')) hideYou(); } /* left Home or the menu came: your line goes */
-        if (S.form) { const j = J(), st = j && j.state && j.state(); if (!st || !st.on || H.classList.contains('lr-on')) closeForm(); return; } /* left Home: the field goes */
+        if (S.form) { const j = J(), st = j && j.state && j.state(), th = D.getElementById('tab-home'); if (!st || !st.on || H.classList.contains('lr-on') || S.form.isConnected === false || (th && !th.classList.contains('active'))) closeForm(); return; } /* left Home (a tab of the bar, or it was taken away): the field goes */
+        if (H.classList.contains('jt-asking')) H.classList.remove('jt-asking');   /* never a Home bar left hidden */
         if (S.until) { if (now > S.until) hide(); else return; } /* her beat does not wait for a slow frame to take the bubble away */
         if (S.pin) { pinTick(now); return; }   /* a pinned line: nothing else, no chatter */
         if (S.down > 0 || !free(false)) { S.ready = false; return; }

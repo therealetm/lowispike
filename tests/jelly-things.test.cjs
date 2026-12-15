@@ -428,3 +428,17 @@ test('13 Dec: someone who already had the shell does not see it; her scenes and 
     assert.deepStrictEqual(a.kept().got.shell, '2020-01-02', 'what was kept stays as it was');
     const b = aquarium({ seed: 4, store: { 'lowi.things.v1': JSON.stringify({ v: 1, got: { pearl: '2020-01-01', shell: '2020-01-02' }, met: { pearl: 1 } }) } }); b.step(30); assert.notStrictEqual(b.api.state().scene, 'shell:find', 'an unfinished find is not finished either');
 });
+/* 15 Dec 2026 (the owner's screenshots: a big glass bubble sat on her tentacles; tests/ask-one-field-20261215.test.cjs): her pearl
+   draws behind her body wherever it floats. Until then it drew at 71, over her, whenever it was nearer to you than her. */
+test('her pearl never covers her: behind her body (70) in front of her, behind her, and on the tip of her bell while she carries it', () => {
+    const a = aquarium({ seed: 5, store: { 'lowi.things.v1': JSON.stringify({ v: 1, got: { pearl: '2026-12-09' }, met: { pearl: 1 }, n: {} }) } });
+    a.step(1); const sp = a.scene.children.find(c => c.name === 'aq-pearl'); assert.ok(sp && sp.visible, 'the pearl is drawn');
+    for (const z of [0.6, -0.25, 0.12]) {
+        a.her.p[2] = z; a.step(2); const s = a.api.state();
+        assert.strictEqual(sp.renderOrder, G.BEHIND, 'her at depth ' + z + ', the pearl at ' + s.p[2].toFixed(2)); assert.ok(sp.renderOrder < 70);
+        assert.strictEqual(s.ro, G.BEHIND); assert.ok(s.px && s.px.r > 0 && isFinite(s.px.x) && isFinite(s.px.y), 'where it is on screen (walks)');
+    }
+    assert.ok(a.api.scene('carry')); let held = false;
+    for (let i = 0; i < 300 && !held; i++) { a.step(0.1); held = a.api.state().held; assert.strictEqual(sp.renderOrder, G.BEHIND); }
+    assert.ok(held, 'she carries it'); for (let i = 0; i < 20; i++) { a.step(0.1); assert.strictEqual(sp.renderOrder, G.BEHIND, 'on her bell it is still behind her'); }
+});

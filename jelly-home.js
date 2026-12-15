@@ -17,7 +17,8 @@
      Screen readers keep every bubble (they are only faded, never removed). The tutorial keeps it shown while it runs.
    - out in the world (misty-flight's sprite, world-home's cell sprite) the same body takes the sprite's place: it turns to where she
      flies and stretches with her speed.
-   Without the 3D world (reduced motion, no WebGL, Save-Data, Calm) nothing here runs: Home keeps her painted portrait and its bubbles.
+   Without the 3D world (reduced motion, no WebGL, Save-Data, Calm) nothing here runs but one CSS rule: Home shows her painted portrait
+   (in her sign colour, with her face) and none of its words (15 Dec 2026, second round: the clean Home had hidden it).
    Pure helpers at the top are tested in tests/jelly-home.test.cjs. */
 (function () {
     'use strict';
@@ -27,10 +28,14 @@
         BOUNDS: { x: 0.24, y0: -0.56, y1: 0.58, z0: -0.5, z1: 0.8 },
         /* 15 Dec 2026 (the owner: "my evolution looks smaller and also weaker and also more non-impressive than ... the one before"): how
            tall she is drawn, in half screen heights, per form: her body's own height (cell-jelly-3d.js HEIGHT) x 0.29, so every form is
-           drawn at the same scale and each one's body is at least 15% wider than the one before (the Aurora Medusa about twice the
-           Jellybud, about half the screen tall). WIDE: how far her body and her things reach to each side; LEAN: how far (radians)
-           she leans sideways swimming, less the bigger she is, so her crown and her arms stay in the picture. */
-        TALL: [0.342, 0.58, 0.667, 0.827, 0.943, 1.073], WIDE: [0.29, 0.32, 0.3, 0.31, 0.35, 0.4], LEAN: [1.6, 1.05, 0.95, 0.85, 0.72, 0.6] };
+           drawn at the same scale and her head (the part with her face) is bigger at every form (second round: at 390x844 at least
+           150 / 165 / 180 / 195 px wide for forms 2 to 5). EXT: how far she reaches from her middle ([to a side, up, down], her own
+           units, and round her upper and her lower part) when Home does not have her drawn body yet; LEAN: how far (radians) she may lean sideways swimming at most (fit()
+           leans her less where the screen is too narrow for her); TIP: how far she may tip into the picture or out of it (the camera
+           draws her near side bigger, and the big forms are big next to it); SWAY: how far her tentacle tips swing past her drawn body;
+           TAN: Home's camera (tan of half its view) until it is known; EDGE: a little room from the edges (half screen heights). */
+        TALL: [0.342, 0.58, 0.731, 0.792, 0.934, 1.05], EXT: [[0.89, 0.64, 0.6, 0.89, 0.7], [0.96, 1.06, 1.02, 0.96, 0.9], [1, 1.34, 1.26, 1, 1], [1.09, 1.44, 1.37, 1.09, 1.09], [1.2, 1.61, 1.61, 1.2, 1.2], [1.31, 1.79, 1.81, 1.31, 1.31]],
+        LEAN: [1.6, 1.05, 0.6, 0.45, 0.35, 0.28], TIP: [1.2, 0.8, 0.45, 0.36, 0.28, 0.2], SWAY: 0.08, TAN: 0.52, EDGE: 0.012 };
     /* two fingers, both down and up again quickly, neither moved far: the hologram tap (a pinch or a two-finger swipe is not) */
     function twoTap(g) { return !!g && g.max === 2 && g.ms <= K.TAP_MS && g.move <= K.TAP_MOVE; }
     function isNight(h) { h = +h; return h >= K.NIGHT[0] || h < K.NIGHT[1]; }
@@ -56,12 +61,34 @@
         const s0 = Math.sin((1 - t) * ang), s1 = Math.sin(t * ang), o = [a[0] * s0 + b[0] * s1, a[1] * s0 + b[1] * s1, a[2] * s0 + b[2] * s1], l = Math.hypot(o[0], o[1], o[2]) || 1;
         return [o[0] / l, o[1] / l, o[2] / l];
     }
-    /* where her middle may be so that all of her is in view: x within +-x, y from y0 to y1 (half screen heights); top = the lowest
-       point the top safe area leaves, bar = the top of the Home bar (both in the same units) */
-    function fit(form, asp, top, bar) {
-        const f = clamp(form | 0, 0, 5), t = K.TALL[f], h = t * 0.56 + 0.03;
-        let y0 = bar + h, y1 = top - h; if (y0 > y1) y0 = y1 = (y0 + y1) / 2;
-        return { x: Math.max(0, asp - K.WIDE[f]), y0, y1 };
+    /* how far all of her reaches from her middle when she tips by up to th radians, any way (her own units): [to a side, up, down] */
+    function reach(ext, th) {
+        const ex = ext[0], up = ext[1], dn = ext[2], Y = Math.max(up, dn); let w = ex, u = up, d = dn;
+        for (let i = 1; i <= 8; i++) { const a = th * i / 8, c = Math.cos(a), sn = Math.sin(a); w = Math.max(w, ex * c + Y * sn); u = Math.max(u, up * c + ex * sn); d = Math.max(d, dn * c + ex * sn); }
+        return [w, u, d];
+    }
+    /* where her middle may be so that all of her is in view, head to tentacle tips, crown and her things included (second round,
+       15 Dec 2026: "fully in view in 20 of 20"): x within +-x, y from y0 to y1 (half screen heights); top = the lowest point the top
+       safe area leaves, bar = the top of the Home bar (both in the same units). body = her drawn body ({ ext, height } from
+       cell-jelly-3d.js make(), tan = Home's camera), else her form's usual reach. s = how big she is drawn (half screen heights per
+       unit of her body: her form's TALL, smaller only where the screen has no room for her); lean = how far she may lean to a side on
+       this screen, tip = how far into the picture or out of it. Her near side is drawn bigger by the camera: counted. */
+    function fit(form, asp, top, bar, body) {
+        const f = clamp(form | 0, 0, 5), ext = body && body.ext ? body.ext : K.EXT[f], hgt = body && body.height ? body.height : K.TALL[f] / 0.29;
+        const T = body && body.tan > 0 ? body.tan : K.TAN, tip = K.TIP[f], M = K.EDGE, SW = K.SWAY, Y = Math.max(ext[1], ext[2]);
+        /* on the screen, drawn s big, leaning th to a side and tipping up to tip: how far she reaches [to a side, up, down] and how much
+           bigger the camera draws her nearest parts there [to a side, up, down] (her middle's place on the screen grows with them) */
+        const RT = ext[3] || ext[0], RB = ext[4] || ext[0];
+        const on = (s, th) => { const k = s * T, A = th + tip, sn = Math.sin(A), r = reach(ext, A), m = n => 1 / Math.max(0.5, 1 - k * n);
+            return { w: reach(ext, th)[0] * s + SW * s, u: r[1] * s, d: (r[2] + SW) * s, mw: m(Y * sn) / Math.sqrt(Math.max(0.25, 1 - k * k * ext[0] * ext[0])), mu: m(RT + r[1] * sn), md: m(RB + r[2] * sn) }; };
+        /* her middle's room: x within +-x, y from y0 to y1, so that (middle + her reach) x the camera's growth stays inside */
+        const box = (s, th) => { const o = on(s, th); return { x: (asp - M) / o.mw - o.w, y0: (bar + M) / o.md + o.d, y1: (top - M) / o.mu - o.u }; };
+        const fits = (s, th) => { const b = box(s, th); return b.x >= 0 && b.y1 >= b.y0; };
+        let s = K.TALL[f] / hgt; for (let i = 0; i < 80 && !fits(s, 0); i++) s *= 0.98;
+        const keep = Math.max(0, box(s, 0).x) * 0.5;   /* leaning never takes more than half of the room she has to swim to the sides */
+        let lean = K.LEAN[f]; while (lean > 0.01 && box(s, lean).x < keep) lean *= 0.85; if (lean <= 0.01) lean = 0;
+        const o = box(s, lean); let y0 = o.y0, y1 = o.y1; if (y0 > y1) y0 = y1 = (y0 + y1) / 2;
+        return { x: Math.max(0, o.x), y0, y1, s, lean, tip };
     }
     function inBounds(p, asp) { const B = K.BOUNDS, mx = Math.max(0.05, asp - B.x); return [clamp(p[0], -mx, mx), clamp(p[1], B.y0, B.y1), clamp(p[2], B.z0, B.z1)]; }
     /* ---------- she lives in the world, not on the glass (9 Dec, Emmanuel: "It's connected to the screen, not the world ... if I look
@@ -97,7 +124,7 @@
     function tapDepth(lat) { if (!(lat < -2)) return K.FAR_Z; const dist = K.EYE / Math.tan(-lat * Math.PI / 180); return clamp((dist / K.NEAR_M - 1) / 0.35, K.BOUNDS.z0, K.FAR_Z); }
     /* far away she is small */
     function farScale(z) { return 1 / (1 + 0.3 * Math.max(0, z - K.BOUNDS.z1)); }
-    const core = { K, twoTap, dblTap, isNight, decide, steer, fit, inBounds, turnPoint, inView, tapDir, dirPoint, tapDepth, farScale, wrapA };
+    const core = { K, twoTap, dblTap, isNight, decide, steer, reach, fit, inBounds, turnPoint, inView, tapDir, dirPoint, tapDepth, farScale, wrapA };
     if (typeof module === 'object' && module.exports) { module.exports = core; return; }
 
     const W = window, D = document, H = D.documentElement;
@@ -115,6 +142,10 @@
             'html.aq-on:not(.aq-holo) #tab-home .sp-top,html.aq-on:not(.aq-holo) #tab-home .sp-heroes>*:not(.bw3-stage),html.aq-on:not(.aq-holo) #tab-home #whHud,html.aq-on:not(.aq-holo) #tab-home #whToday{opacity:0!important;pointer-events:none!important}' +
             'html.aq-on:not(.aq-holo) #tab-home #whHud *,html.aq-on:not(.aq-holo) #tab-home .sp-heroes>*:not(.bw3-stage) *{pointer-events:none!important}' +
             'html.aq-on #spBubble .sp-creature,html.aq-on #spBubble svg.tmg-plant{opacity:0!important}' +
+            /* second round, 15 Dec 2026: without the 3D world (reduced motion, no WebGL, Save-Data) her painted portrait is her on Home, in
+               her sign colour: the clean Home (redesign-p1.css) must not hide it (it left an empty river); its name pill (words) stays away */
+            'html.bw3-off:not(.aq-on) #tab-home .sp-heroes>#spBubble#spBubble{opacity:1!important;visibility:visible!important}' +
+            'html.bw3-off:not(.aq-on) #tab-home #spBubble .sp-bubble-name{display:none!important}' +
             '#aqLayer{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden;transition:opacity .3s ease}html.lr-on #aqLayer{opacity:0}' +
             '.aq-food{position:absolute;width:9px;height:9px;margin:-4.5px;border-radius:50%;background:radial-gradient(#fff,#bff6ee 45%,rgba(140,240,230,0) 72%);box-shadow:0 0 12px 3px rgba(150,240,230,.7)}' +
             '.aq-say{position:absolute;transform:translate(-50%,-50%);font:700 22px/1 -apple-system,system-ui,sans-serif;color:#fff;text-shadow:0 0 12px rgba(190,170,255,.95),0 1px 2px rgba(0,0,0,.5);animation:aqSay 1.9s ease-out forwards}' +
@@ -225,7 +256,7 @@
         const d = 6 * (1 + 0.35 * clamp(S.p[2], K.BOUNDS.z0, K.BOUNDS.z1)), m = cam.projectionMatrix.elements, hh = d / m[5];
         /* through the camera's own projection: Home's view is not centred on the screen */
         v.a.set(d * (S.p[0] / vw.asp + m[8]) / m[0], d * (S.p[1] + m[9]) / m[5], -d).applyMatrix4(cam.matrixWorld); g.position.copy(v.a);
-        const tall = S.holo ? Math.min(K.TALL[S.jelly.form], 250 / Math.max(1, vw.r.height)) : K.TALL[S.jelly.form];
+        const tall = S.holo ? Math.min(K.TALL[S.jelly.form], 250 / Math.max(1, vw.r.height)) : room(vw).s * S.jelly.height;   /* 15 Dec 2026: as big as her form, smaller only where the screen has no room for all of her */
         const want = tall * hh / S.jelly.height * (S.holo ? 1 : farScale(S.p[2])); S.scale += (want - S.scale) * (S.snap ? 1 : Math.min(1, dt * 4)); S.snap = false; g.scale.setScalar(S.scale);
         orient(g, seenH(S.h), baseQ, S.spin + S.face);   /* 10 Dec: swimming into the picture her bell leans away from you (it leant towards you), and her front turns where she goes */
     }
@@ -238,18 +269,18 @@
     }
     /* where the ride takes her over: her place on the screen, and the height its sprite needs so that her body is drawn exactly as
        tall as Home draws it this frame (the ride draws her body 0.75 x sqrt(her height) of its sprite) */
-    function rideFrom(vw) { const q = toPx(S.p, vw || view()), g = S.jelly.group, m = S.api.camera.projectionMatrix.elements; let px = K.TALL[S.jelly.form] * (vw || view()).r.height / 2 * farScale(S.p[2]);
+    function rideFrom(vw) { const q = toPx(S.p, vw || view()), g = S.jelly.group, m = S.api.camera.projectionMatrix.elements; let px = room(vw || view()).s * S.jelly.height * (vw || view()).r.height / 2 * farScale(S.p[2]);
         try { const v = vecs(); g.getWorldPosition(v.a).applyMatrix4(S.api.camera.matrixWorldInverse); px = g.scale.x * S.jelly.height * m[5] / Math.max(1e-3, -v.a.z) * (vw || view()).r.height / 2; } catch (e) { }
         return { x: q[0], y: q[1], h: px / (0.75 * Math.sqrt(S.jelly.height)) }; }
     /* back from the ride (stream-ride.js, the camera flying home): where Home will show her when it takes over, for the ride to
        bring her to (homeSpot), and the frame it takes over (arrive): she is there, at rest, at her size */
-    function homeSpot() { if (!S.jelly || !S.api) return null; const vw = view(), p = [0, 0.06, 0], q = toPx(p, vw); S.arr = p; return { x: q[0], y: q[1], h: K.TALL[S.jelly.form] * vw.r.height / 2 / (0.75 * Math.sqrt(S.jelly.height)) }; }
+    function homeSpot() { if (!S.jelly || !S.api) return null; const vw = view(), p = [0, 0.06, 0], q = toPx(p, vw); S.arr = p; return { x: q[0], y: q[1], h: room(vw).s * S.jelly.height * vw.r.height / 2 / (0.75 * Math.sqrt(S.jelly.height)) }; }
     function arrive() { if (!S.arr) return; S.p = S.arr.slice(); S.target = S.arr.slice(); S.arr = null; S.mode = 'rest'; S.left = 2.5; S.pull = null; S.over = 0; S.hv = null; S.snap = true; S.swim.v = 0;
         /* the world draws the moment it has its canvas back, before its next frame: she is in it already, where she will be */
         try { if (S.jelly && S.api && S.api.scene) { if (S.jelly.group.parent !== S.api.scene) { S.api.scene.add(S.jelly.group); S.h = seenH(RD.h); } S.jelly.group.visible = true; place(0); S.snap = true; } } catch (e) { } }
     /* ---------- her life at Home ---------- */
     /* her room on the screen this moment: under the top safe area, over the Home bar, for her form (15 Dec 2026) */
-    let roomAt = 0, roomST = -1, roomTB = [0.9, -0.62];
+    let roomAt = 0, roomST = -1, roomTB = [0.9, -0.62], roomKey = '', roomJ = null, roomFit = null;
     function room(v) {
         const now = performance.now();
         if (now - roomAt > 1000) { roomAt = now; try {
@@ -259,7 +290,10 @@
             const topPx = Math.max(v.r.top, st + 6), barPx = br && br.height && br.top > v.r.top + v.r.height * 0.5 ? br.top - 4 : v.r.top + v.r.height * 0.81;
             roomTB = [1 - (topPx - v.r.top) / H2, 1 - (barPx - v.r.top) / H2];
         } catch (e) { } }
-        return fit(S.jelly ? S.jelly.form : 0, v.asp, roomTB[0], roomTB[1]);
+        let tan = 0; try { tan = 1 / S.api.camera.projectionMatrix.elements[5]; } catch (e) { }
+        const key = (S.jelly ? S.jelly.form + S.jelly.look : '') + '|' + v.asp.toFixed(4) + '|' + roomTB.map(x => x.toFixed(4)).join() + '|' + (tan || 0).toFixed(3);
+        if (key !== roomKey || roomJ !== S.jelly) { roomKey = key; roomJ = S.jelly; roomFit = fit(S.jelly ? S.jelly.form : 0, v.asp, roomTB[0], roomTB[1], S.jelly ? { ext: S.jelly.ext, height: S.jelly.height, tan } : null); }
+        return roomFit;
     }
     function pickTarget(v) { const B = K.BOUNDS, f = room(v); return [(Math.random() * 2 - 1) * f.x, f.y0 + Math.random() * (f.y1 - f.y0) * 0.92, B.z0 + Math.random() * (B.z1 - B.z0)]; }
     function live(dt) {
@@ -316,14 +350,17 @@
         const desired = still ? [0, 1, 0] : [to[0] / dist, to[1] / dist, to[2] / dist];
         if (S.mode === 'rest' && !still) { desired[0] *= 0.3; desired[1] = 1; desired[2] *= 0.3; const l = Math.hypot(desired[0], desired[1], desired[2]); desired[0] /= l; desired[1] /= l; desired[2] /= l; }
         /* 15 Dec 2026: the bigger she is, the less she leans to a side (her crown and arms stay in the picture); the water carries her the rest of the way */
-        let side = false;
-        if (!still && S.mode !== 'pull' && !S.holo) { const lean = K.LEAN[S.jelly.form] || 1.6, xy = Math.hypot(desired[0], desired[1]);
-            if (xy > 1e-4 && Math.atan2(Math.abs(desired[0]), desired[1]) > lean) { side = true; desired[0] = Math.sign(desired[0]) * xy * Math.sin(lean); desired[1] = xy * Math.cos(lean); } }
+        let side = false, tipped = false;
+        if (!still && S.mode !== 'pull' && !S.holo) { const rf = room(vw), lean = rf.lean, xy = Math.hypot(desired[0], desired[1]);
+            if (xy > 1e-4 && Math.atan2(Math.abs(desired[0]), desired[1]) > lean) { side = true; desired[0] = Math.sign(desired[0]) * xy * Math.sin(lean); desired[1] = xy * Math.cos(lean); }
+            /* second round: into the picture or out of it she tips only so far too (the camera draws her near side bigger) */
+            const yz = Math.hypot(desired[1], desired[2]);
+            if (yz > 1e-4 && Math.atan2(Math.abs(desired[2]), desired[1]) > rf.tip) { tipped = true; desired[2] = Math.sign(desired[2]) * yz * Math.sin(rf.tip); desired[1] = yz * Math.cos(rf.tip); } }
         const before = S.h;
         S.h = steer(S.h, desired, dt * (S.mode === 'pull' ? 5 : S.mode === 'eat' || S.mode === 'play' || S.greet > 0 ? 2.6 : 1.5));
         const pulse = W.LowiCellJelly.swimStep(S.swim, dt, want);
         const sp = S.swim.v * K.BODY * 1.5, sink = (S.mode === 'sleep' && dist < 0.2) || (S.mode === 'dock' && !down) || (S.mode === 'play' && want > 0.2) ? 0 : down ? 0.16 : 0.035;
-        S.p[0] += (S.h[0] * sp + (down ? clamp(to[0], -0.12, 0.12) : side ? clamp(to[0], -0.12, 0.12) * 0.8 : 0)) * dt; S.p[1] += (S.h[1] * sp - sink) * dt; S.p[2] += (S.h[2] * sp + (down ? clamp(to[2], -0.12, 0.12) : 0)) * dt;
+        S.p[0] += (S.h[0] * sp + (down ? clamp(to[0], -0.12, 0.12) : side ? clamp(to[0], -0.12, 0.12) * 0.8 : 0)) * dt; S.p[1] += (S.h[1] * sp - sink) * dt; S.p[2] += (S.h[2] * sp + (down ? clamp(to[2], -0.12, 0.12) : tipped ? clamp(to[2], -0.12, 0.12) * 0.8 : 0)) * dt;
         if (S.mode === 'dock' || (S.mode === 'sleep' && dist < 0.12)) { const k = Math.min(1, dt * (S.mode === 'dock' ? 3.2 : 2.5)); S.p[0] += to[0] * k; S.p[1] += to[1] * k; S.p[2] += to[2] * k; }
         if (S.mode === 'pull') { /* a long press pulls her there, faster the longer it lasts; there the stream takes her and the ride begins, from where she is */
             const k = Math.min(1, dt * (S.pull.far ? 0.7 + S.pull.t * 1.1 : 0.9 + S.pull.t * 2.4)); S.p[0] += to[0] * k; S.p[1] += to[1] * k; S.p[2] += to[2] * k;
@@ -573,6 +610,6 @@
         nap: s => { if (!S.on || S.holo || S.pull) return false; S.nap = clamp(+s || 20, 3, 120); S.woke = 0; return true; },
         ride: () => { if (!S.on || S.holo || S.pull || !S.jelly) return false; wake(25); S.pull = { p: [0, -0.3, 0], t: 0 }; snd('pull'); return true; },
         /* where she is on screen (jelly-talk.js puts her speech bubble above her): { x, y, h } in px, or null */
-        px: () => { if (!S.on || !S.jelly || !S.api) return null; const vw = view(), q = toPx(S.p, vw); return { x: q[0], y: q[1], h: K.TALL[S.jelly.form] * vw.r.height / 2 * farScale(S.p[2]) }; },
+        px: () => { if (!S.on || !S.jelly || !S.api) return null; const vw = view(), q = toPx(S.p, vw); return { x: q[0], y: q[1], h: room(vw).s * S.jelly.height * vw.r.height / 2 * farScale(S.p[2]) }; },
         feed: p => addFood(p || [0.2, 0.3, 0], 0.012) }, core);
 })();

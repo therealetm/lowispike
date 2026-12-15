@@ -45,6 +45,24 @@
         return '<filter id="' + id + '" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0"/>' +
             '<feComponentTransfer><feFuncR type="table" tableValues="' + fn(0) + '"/><feFuncG type="table" tableValues="' + fn(1) + '"/><feFuncB type="table" tableValues="' + fn(2) + '"/></feComponentTransfer></filter>';
     }
+    /* second round, 15 Dec 2026 (the owner's team: the painted stand-ins, e.g. in Ranking with reduced motion, had no face): her face on
+       the painted forms too (the Jellybud's painting has its own). FACE_AT: where her head is in each painting, [x, y of its middle,
+       its width], as parts of the painting's width and height */
+    const FACE_AT = { f3: [0.6, 0.25, 0.3], f4: [0.49, 0.37, 0.26], f5: [0.645, 0.17, 0.34] };
+    /* her face on a painting placed in box b ({ x, y, w, h }) for form f: two big eyes with a glint, pink cheeks and a small smile, on a
+       soft patch of her main colour so nothing of the painting sits on her face; '' for the Jellybud. id: unique in the picture */
+    function face(b, f, sign, id) {
+        const at = FACE_AT[FORMS[Math.max(0, Math.min(5, f | 0))][0]]; if (!at || !b) return '';
+        const H = b.w * at[2], x = b.x + b.w * at[0], y = b.y + b.h * at[1], n = v => (+v).toFixed(2), c = tintOf(sign)[1], ink = '#1b1840';
+        let s = '<g class="cm-face"><radialGradient id="' + id + 'f"><stop stop-color="' + c + '" stop-opacity=".9"/><stop offset=".55" stop-color="' + c + '" stop-opacity=".7"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></radialGradient>' +
+            '<ellipse cx="' + n(x) + '" cy="' + n(y + 0.03 * H) + '" rx="' + n(0.52 * H) + '" ry="' + n(0.38 * H) + '" fill="url(#' + id + 'f)"/>';
+        [-1, 1].forEach(k => {
+            s += '<ellipse cx="' + n(x + k * 0.29 * H) + '" cy="' + n(y + 0.09 * H) + '" rx="' + n(0.06 * H) + '" ry="' + n(0.04 * H) + '" fill="#ff8fb6" opacity=".55"/>' +
+                '<ellipse cx="' + n(x + k * 0.17 * H) + '" cy="' + n(y) + '" rx="' + n(0.065 * H) + '" ry="' + n(0.078 * H) + '" fill="' + ink + '"/>' +
+                '<circle cx="' + n(x + k * 0.17 * H + 0.022 * H) + '" cy="' + n(y - 0.03 * H) + '" r="' + n(0.024 * H) + '" fill="#fff"/>';
+        });
+        return s + '<path d="M' + n(x - 0.05 * H) + ' ' + n(y + 0.07 * H) + 'Q' + n(x) + ' ' + n(y + 0.13 * H) + ' ' + n(x + 0.05 * H) + ' ' + n(y + 0.07 * H) + '" fill="none" stroke="' + ink + '" stroke-width="' + n(Math.max(0.6, 0.02 * H)) + '" stroke-linecap="round"/></g>';
+    }
     /* the form for a level (1-25): one new body per evolution, the Radiant crown at 25 */
     function formFor(level) { const L = Math.max(1, Math.min(25, +level | 0 || 1)); return L >= 25 ? 5 : Math.floor(L / 5); }
     /* the ten-form sheet (0-9) */
@@ -68,13 +86,14 @@
             '<ellipse class="cm-glow" cx="' + n(cx) + '" cy="' + n(cy) + '" rx="' + n(b.w * 0.62) + '" ry="' + n(b.w * 0.62) + '" fill="url(#' + id + 'g)"/>';
         if (r) s += '<ellipse class="cm-halo" cx="' + n(cx) + '" cy="' + n(b.y + b.h * 0.02) + '" rx="' + n(b.w * 0.24) + '" ry="' + n(b.w * 0.06) + '" fill="none" stroke="#ffe2a6" stroke-width="' + n(Math.max(1.2, b.w * 0.012)) + '" opacity=".9"/>';
         if (au) s += '<ellipse class="cm-halo" cx="' + n(cx) + '" cy="' + n(b.y - b.h * 0.01) + '" rx="' + n(b.w * 0.34) + '" ry="' + n(b.w * 0.09) + '" fill="none" stroke="' + tc[3] + '" stroke-width="' + n(Math.max(1, b.w * 0.009)) + '" opacity=".75" transform="rotate(-8 ' + n(cx) + ' ' + n(b.y) + ')"/>';
-        s += '<g class="cm-b"' + (dim ? ' opacity=".72"' : '') + '><image' + (pk ? ' data-lp="' + pk + '"' : '') + ' href="' + a[2] + '" x="' + n(b.x) + '" y="' + n(b.y) + '" width="' + n(b.w) + '" height="' + n(b.h) + '"' + (shot ? '' : ' filter="url(#' + id + 'h)"') + ' preserveAspectRatio="xMidYMid meet"/></g>';
-        if (r || f >= 2) { for (let i = 0; i < (au ? 20 : r ? 14 : 6); i++) { const t = i * 2.39996, q = 0.35 + (i * 0.37 % 1) * 0.6; s += '<circle class="cm-sp" cx="' + n(cx + Math.cos(t) * b.w * 0.55 * q) + '" cy="' + n(b.y + b.h * 0.45 + Math.sin(t) * b.h * 0.45 * q) + '" r="' + n(0.8 + (i % 3) * 0.5) + '" fill="' + (r ? '#ffe9b8' : i % 3 ? tc[2] : tc[3]) + '" opacity=".85"/>'; } }
+        s += '<g class="cm-b"' + (dim ? ' opacity=".72"' : '') + '><image' + (pk ? ' data-lp="' + pk + '"' : '') + ' href="' + a[2] + '" x="' + n(b.x) + '" y="' + n(b.y) + '" width="' + n(b.w) + '" height="' + n(b.h) + '"' + (shot ? '' : ' filter="url(#' + id + 'h)"') + ' preserveAspectRatio="xMidYMid meet"/>' + (shot ? '' : face(b, f, sign, id)) + '</g>';
+        const fat = !shot && FACE_AT[FORMS[f][0]], fa = fat ? [b.x + b.w * fat[0], b.y + b.h * fat[1], b.w * fat[2] * 0.6] : null;   /* no sparkle on her face */
+        if (r || f >= 2) { for (let i = 0; i < (au ? 20 : r ? 14 : 6); i++) { const t = i * 2.39996, q = 0.35 + (i * 0.37 % 1) * 0.6, sx = cx + Math.cos(t) * b.w * 0.55 * q, sy = b.y + b.h * 0.45 + Math.sin(t) * b.h * 0.45 * q; if (fa && Math.hypot(sx - fa[0], sy - fa[1]) < fa[2]) continue; s += '<circle class="cm-sp" cx="' + n(cx + Math.cos(t) * b.w * 0.55 * q) + '" cy="' + n(b.y + b.h * 0.45 + Math.sin(t) * b.h * 0.45 * q) + '" r="' + n(0.8 + (i % 3) * 0.5) + '" fill="' + (r ? '#ffe9b8' : i % 3 ? tc[2] : tc[3]) + '" opacity=".85"/>'; } }
         return s + '</svg>';
     }
     /* 9 Dec 2026: companion-portrait.js paints other people's companions from the same art (art(f) = [w, h, url] of form f) */
     function art(f) { const k = FORMS[Math.max(0, Math.min(5, f | 0))][0]; return ART[k] ? ART[k].slice() : null; }
-    const core = { formFor, formForStage, hueFor, tintOf, tintFilter, box, art, FORMS, HUE, TINT, ART_KEYS: Object.keys(ART) };
+    const core = { formFor, formForStage, hueFor, tintOf, tintFilter, box, art, face, FACE_AT, FORMS, HUE, TINT, ART_KEYS: Object.keys(ART) };
     if (typeof module === 'object' && module.exports) { module.exports = core; return; }
     const W = window, D = document;
     if (W.LowiCellMedusa) return;

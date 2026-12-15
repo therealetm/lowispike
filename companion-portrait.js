@@ -72,8 +72,8 @@
     const FORM_SAY = [
         ['A soft dome with a face and a frill', 'Eine weiche Kuppel mit Gesicht und R\u00fcschen', 'Una c\u00fapula suave con cara y volantes'],
         ['A petal bell with ribbon arms and long tentacles', 'Eine Bl\u00fctenglocke mit B\u00e4nderarmen und langen Tentakeln', 'Una campana de p\u00e9talos con brazos de cinta y tent\u00e1culos largos'],
-        ['An open lotus around a ball of cells', 'Ein offener Lotus um eine Kugel aus Zellen', 'Un loto abierto alrededor de una bola de c\u00e9lulas'],
-        ['A cell planet on a lotus, with long star trails', 'Ein Zellplanet auf einem Lotus, mit langen Sternschweifen', 'Un planeta de c\u00e9lulas sobre un loto, con largas estelas de estrellas'],
+        ['An open lotus around her big round head', 'Ein offener Lotus um ihren gro\u00dfen runden Kopf', 'Un loto abierto alrededor de su gran cabeza redonda'],
+        ['A shining planet head on a double lotus, with star trails', 'Ein leuchtender Planetenkopf auf einem Doppellotus, mit Sternschweifen', 'Una cabeza de planeta brillante sobre un loto doble, con estelas de estrellas'],
         ['All of it, with a crown of light', 'Alles davon, mit einer Krone aus Licht', 'Todo eso, con una corona de luz'],
         ['Veils of northern light and a double crown', 'Schleier aus Nordlicht und eine doppelte Krone', 'Velos de aurora boreal y una doble corona']
     ];
@@ -118,7 +118,8 @@
         const fid = 'lp' + String(id || ++uid).replace(/[^A-Za-z0-9_-]/g, '') + 'h', sc = Math.min(PW * 0.9 / a[0], PH * 0.9 / a[1]), w = a[0] * sc, h = a[1] * sc;
         const flt = CM.tintFilter ? CM.tintFilter(fid, sign) : '<filter id="' + fid + '" x="-5%" y="-5%" width="110%" height="110%"><feColorMatrix type="hueRotate" values="' + hueFor(sign) + '"/></filter>';
         return '<defs>' + flt + '</defs>' +
-            '<image data-lp="' + k + '" data-lp-painted="1" href="' + a[2] + '" x="' + n1((PW - w) / 2) + '" y="' + n1((PH - h) / 2) + '" width="' + n1(w) + '" height="' + n1(h) + '" filter="url(#' + fid + ')" preserveAspectRatio="xMidYMid meet"/>';
+            '<image data-lp="' + k + '" data-lp-painted="1" href="' + a[2] + '" x="' + n1((PW - w) / 2) + '" y="' + n1((PH - h) / 2) + '" width="' + n1(w) + '" height="' + n1(h) + '" filter="url(#' + fid + ')" preserveAspectRatio="xMidYMid meet"/>' +
+            (CM.face ? CM.face({ x: (PW - w) / 2, y: (PH - h) / 2, w, h }, form, sign, fid) : '');   /* second round, 15 Dec 2026: her face on the painting too */
     }
     /* a stand-alone picture. g = a look (decoded) or null; o = { level, sign, cls, size } */
     function svg(g, id, o) {

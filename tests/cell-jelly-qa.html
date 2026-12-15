@@ -14,8 +14,8 @@ const look=q.get('look')||'',people=!!q.get('people'),signs=!!q.get('signs'),FN=
 const C=window.LowiCellJelly,B=window.LowiBirthCompanionCore,js=[],labels=[],tan=Math.tan(20*Math.PI/180);
 function label(txt,sub,obj,dy){const d=document.createElement('div');d.className='lb';d.innerHTML=txt+(sub?'<small>'+sub+'</small>':'');document.body.appendChild(d);labels.push({d,obj,dy});}
 if(signs){
- const list=B.SIGN_KEYS.concat(['']),cols=+(q.get('cols')||7),rows=Math.ceil(list.length/cols),cw=C.SPAN[FN]*2.3,ch=C.HEIGHT[FN]*1.25;
- list.forEach((s,i)=>{const j=C.make(THREE,{form:FN,sign:s,look});const cx=(i%cols-(cols-1)/2)*cw,cy=((rows-1)/2-Math.floor(i/cols))*ch;j.group.position.set(cx,cy+ch*0.06,0);j.group.rotation.y=yaw;sc.add(j.group);js.push(j);
+ const list=B.SIGN_KEYS.concat(['']),cols=+(q.get('cols')||7),rows=Math.ceil(list.length/cols),cw=C.SPAN[FN]*2.3,ch=C.HEIGHT[FN]*1.4;
+ list.forEach((s,i)=>{const j=C.make(THREE,{form:FN,sign:s,look});const cx=(i%cols-(cols-1)/2)*cw,cy=((rows-1)/2-Math.floor(i/cols))*ch;j.group.position.set(cx,cy-ch*0.04,0);j.group.rotation.y=yaw;sc.add(j.group);js.push(j);
   label(s?s[0].toUpperCase()+s.slice(1):'No sign',s?B.colourName(s,'en')+' · '+B.SIGNS[s][3]+' / '+B.SIGNS[s][4]:'calm pearl',j.group,-C.HEIGHT[FN]*0.5);});
  cam.position.set(0,0,Math.max(cols*cw/(2*tan*innerWidth/innerHeight),rows*ch/(2*tan))*1.02);
 }else{

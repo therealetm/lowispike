@@ -3,7 +3,8 @@
    the one before that. So fix it."):
    - her colours come from her star sign (companion-birth-core SIGNS: main and second colour), on every form, the same way;
    - no known sign is a calm pearl, never pink, never another sign;
-   - every form has her face; every evolution is drawn at least 15% wider than the one before and the Aurora Medusa still fits;
+   - every form has her face; every evolution is drawn bigger than the one before (second round: her head and eyes at every form) and
+     all of her stays on the screen;
    - the painted stand-in (cell-medusa.js) and the pictures in lists (companion-portrait.js) use the same colours. */
 const test = require('node:test');
 const assert = require('node:assert');
@@ -110,27 +111,81 @@ test('the painting that stands in takes the same colours (cell-medusa.js TINT = 
     assert.ok(lp.includes('CM.tintFilter ? CM.tintFilter(fid, sign)'), 'lists paint the stand-in in her colours too');
 });
 
-test('every evolution is drawn at least 15% wider on Home, the Aurora Medusa about twice the Jellybud, all of her in view', () => {
-    const K = JH.K, px = f => C.MAIN_W[f] * K.TALL[f] / C.HEIGHT[f] * 844 / 2;   /* her main body's width at 390x844 */
-    for (let f = 1; f < 6; f++) assert.ok(px(f) / px(f - 1) >= 1.15, 'form ' + f + ': ' + (px(f) / px(f - 1)).toFixed(3));
-    assert.ok(px(0) >= 110 && px(0) <= 135, 'Jellybud about as wide as before: ' + px(0).toFixed(0));
-    assert.ok(px(5) / px(0) >= 1.9, 'Aurora about twice: ' + (px(5) / px(0)).toFixed(2));
-    for (let f = 0; f < 6; f++) assert.ok(Math.abs(K.TALL[f] / C.HEIGHT[f] - 0.29) < 0.002, 'one scale for every form');
-    assert.ok(K.TALL[5] <= 1.2, 'the top form at most about 60% of the screen tall');
-    /* her room: under the top safe area and over the Home bar, at 390x844 and 320x568, with room to swim */
-    for (const [asp, top, bar] of [[390 / 844, 0.89, -0.70], [320 / 568, 0.93, -0.62]]) for (let f = 0; f < 6; f++) {
-        const r = JH.fit(f, asp, top, bar), h = K.TALL[f] / 2;
-        assert.ok(r.y1 >= r.y0 && r.y1 + h <= top && r.y0 - h >= bar, 'form ' + f + ' fits between the safe area and the bar');
-        assert.ok(r.x >= 0 && r.x + C.MAIN_W[f] * K.TALL[f] / C.HEIGHT[f] / 2 <= asp, 'form ' + f + ' body in from the sides');
+/* second round (15 Dec 2026, the owner's team: "My head shrinks at Floramedusa ... nobody looks at petal tips. People look at her face"):
+   the rule "her main body 15% wider every form" is replaced by: her head (the part with her face) is bigger at every form, at 390x844
+   at least 150 / 165 / 180 / 195 px wide for forms 2 to 5, her eyes at least 22 px at form 2 and bigger every form; her main body (the
+   lotus from Floramedusa on) still grows every form and is at least 1.4 times her head. Measured on the real bodies, drawn the size
+   Home draws them (jelly-home.js fit()). */
+const VIEWS = { '390x844': { asp: 390 / 844, H: 844, top: 1 - 6 / 422, bar: 1 - 712 / 422 }, '320x568': { asp: 320 / 568, H: 568, top: 1 - 6 / 284, bar: 1 - 436 / 284 } };
+const boxOf = o => { o.geometry.computeBoundingBox(); return o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld); };
+function partsOf(j) {
+    const orbit = j.group.children.filter(c => c.isGroup).pop(); let head = null, main = null, face = null;
+    j.group.traverse(o => { if (o.userData && o.userData.head) head = o; if (o.userData && o.userData.main) main = o; if (!face && o.isGroup && o !== j.group && o !== orbit && o.children.length === 7 && o.children.every(c => c.isMesh)) face = o; });
+    const sph = face.children.filter(c => c.geometry.type === 'SphereGeometry'), big = Math.max(...sph.map(c => c.geometry.parameters.radius));
+    const eyes = sph.filter(c => c.geometry.parameters.radius === big).map(boxOf), fb = face.children.map(boxOf);
+    return { orbit, head, main, face, eyes, eyeTop: Math.max(...eyes.map(b => b.max.y)), mouth: Math.min(...fb.map(b => b.min.y)) };
+}
+function sizes(T, J, f, look, sign, view) {
+    const j = J.make(T, { form: f, sign: sign || 'leo', look }); j.update(0.016, { t: 1 }); j.group.updateMatrixWorld(true);
+    const v = VIEWS[view || '390x844'], fit = JH.fit(f, v.asp, v.top, v.bar, j), k = fit.s * v.H / 2, q = partsOf(j);
+    const w = o => { const b = boxOf(o); return b.max.x - b.min.x; };
+    const main = w(q.main), head = q.head ? w(q.head) : main, eye = Math.min(...q.eyes.map(b => b.max.y - b.min.y));
+    j.dispose(); return { head: head * k, main: main * k, eye: eye * k, s: fit.s };
+}
+
+test('every evolution is bigger on Home: her head and eyes grow at every form (150/165/180/195 px at 390x844), her lotus with them', async () => {
+    const T = await three(), J = body(), MIN = [0, 0, 150, 165, 180, 195];
+    for (const look of LOOKS.concat(['12kg.s.v.n.m.0'])) {
+        const z = [0, 1, 2, 3, 4, 5].map(f => sizes(T, J, f, look)), tag = (look || 'classic') + ' ';
+        for (let f = 0; f < 6; f++) {
+            assert.ok(z[f].head >= MIN[f], tag + 'form ' + f + ' head ' + z[f].head.toFixed(0) + ' px');
+            if (f) assert.ok(z[f].head >= z[f - 1].head * (look ? 1.04 : 1.08), tag + 'form ' + f + ' head grows: ' + (z[f].head / z[f - 1].head).toFixed(3));
+            if (f) assert.ok(z[f].eye > z[f - 1].eye, tag + 'form ' + f + ' eyes grow');
+            if (f >= 2) assert.ok(z[f].main >= z[f].head * 1.4, tag + 'form ' + f + ': the lotus ' + (z[f].main / z[f].head).toFixed(2) + ' x her head');
+            if (f >= 3) assert.ok(z[f].main >= z[f - 1].main * (look ? 1.03 : 1.06), tag + 'form ' + f + ' main body grows: ' + (z[f].main / z[f - 1].main).toFixed(3));
+        }
+        assert.ok(z[2].eye >= 22, tag + 'Floramedusa eyes ' + z[2].eye.toFixed(1) + ' px tall');
+        assert.ok(z[2].main >= z[1].main * 1.5, tag + 'Floramedusa opens far wider than the Bloomedusa bell');
+        assert.ok(z[5].main >= z[0].main * 2.2 && z[5].head >= z[0].head * 1.6, tag + 'Aurora Medusa far bigger than the Jellybud');
     }
-    assert.ok(K.LEAN.every((v, i) => i === 0 || v < K.LEAN[i - 1]), 'the bigger she is, the less she leans');
+    for (let f = 0; f < 6; f++) assert.ok(Math.abs(JH.K.TALL[f] / C.HEIGHT[f] - 0.29) < 0.002, 'one scale for every form');
+    const small = [2, 3, 4, 5].map(f => sizes(T, J, f, '12kg.s.v.n.m.0', 'leo', '320x568'));
+    small.forEach((z, i) => { if (i) assert.ok(z.head > small[i - 1].head, '320x568: her head grows too'); assert.ok(z.eye >= 14, '320x568 eyes ' + z.eye.toFixed(1)); });
+});
+
+test('all of her stays on the screen at 390x844 and 320x568, head to tentacle tips, crown and her things, however she turns, seen through the camera', async () => {
+    const T = await three(), J = body(), V3 = new T.Vector3(), q = new T.Quaternion(), e = new T.Euler();
+    for (const look of ['', '9ix.e.f.s.w.0', 'zz.e.v.b.w.3', '12kg.s.v.n.m.0']) for (let f = 0; f < 6; f++) {
+        const j = J.make(T, { form: f, sign: 'pisces', look }); j.update(0.016, { t: 1 }); j.group.updateMatrixWorld(true);
+        const pts = []; j.group.traverse(o => { if (!o.isMesh || o.geometry.type === 'PlaneGeometry') return; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i += 2) { V3.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); pts.push(V3.x, V3.y, V3.z); } });
+        for (const [name, v] of Object.entries(VIEWS)) {
+            const r = JH.fit(f, v.asp, v.top, v.bar, j);
+            assert.ok(r.y1 >= r.y0 && r.x >= 0, name + ' form ' + f + ' has a place');
+            /* every lean fit() allows, tipped into the picture or out of it as far as it allows, turned any way; seen through Home's
+               camera (her near side drawn bigger: k = how much per unit of her towards you) */
+            let x0 = 0, x1 = 0, y0 = 0, y1 = 0; const k = r.s * JH.K.TAN;
+            for (const side of [-r.lean, 0, r.lean]) for (const zt of [-r.tip, -r.tip / 2, 0, r.tip / 2, r.tip]) for (let sp = 0; sp < 6.28; sp += 0.5) {
+                q.setFromEuler(e.set(zt, sp, -side, 'ZXY'));
+                for (let i = 0; i < pts.length; i += 3) { V3.set(pts[i], pts[i + 1], pts[i + 2]).applyQuaternion(q); const m = 1 / (1 - k * V3.z), x = V3.x * m, y = V3.y * m; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+            }
+            assert.ok(r.tip > 0 && r.tip <= 1.2 && r.lean <= JH.K.LEAN[f], name + ' form ' + f + ': she leans and tips only so far');
+            const tag = (look || 'classic') + ' ' + name + ' form ' + f;
+            assert.ok(r.x + Math.max(-x0, x1) * r.s <= v.asp, tag + ': in from the sides');
+            assert.ok(r.y1 + y1 * r.s <= v.top, tag + ': under the top');
+            assert.ok(r.y0 + y0 * r.s >= v.bar, tag + ': over the Home bar');
+        }
+        j.dispose();
+    }
     const jh = fs.readFileSync(path.join(ROOT, 'jelly-home.js'), 'utf8');
     assert.ok(jh.includes('function pickTarget(v) { const B = K.BOUNDS, f = room(v);'), 'she picks places where all of her is in view');
     assert.ok(jh.includes("if (!S.holo && !lost && !(S.over) && Math.abs(S.p[0]) <= vw.asp + 0.25 && (S.mode === 'rest' || S.mode === 'wander' || S.mode === 'sleep' || S.mode === 'eat' || S.mode === 'play')) { const f = room(vw)"), 'and eases back when she drifts out');
     assert.ok(jh.includes('S.target = [clamp(S.play.p[0], -f.x, f.x), clamp(S.play.p[1], f.y0, f.y1), S.play.p[2]];'), 'a scene with her things leads her only as far as all of her stays in view');
+    assert.ok(jh.includes('const rf = room(vw), lean = rf.lean, xy') && jh.includes('> rf.tip) { tipped = true;') && jh.includes(': room(vw).s * S.jelly.height;'), 'she leans, tips and is drawn as fit() says');
+    assert.ok(jh.includes('roomFit = fit(S.jelly ? S.jelly.form : 0, v.asp, roomTB[0], roomTB[1], S.jelly ? { ext: S.jelly.ext, height: S.jelly.height, tan } : null)'), 'with her real drawn body and Home\'s camera');
+    assert.ok(JH.K.LEAN.every((v, i) => i === 0 || v < JH.K.LEAN[i - 1]), 'the bigger she is, the less she leans');
 });
 
-test('the real bodies (three.js): her main body has her main colour on every form, and grows by 15% for every person', async () => {
+test('the real bodies (three.js): her main body has her main colour on every form', async () => {
     const T = await three(), J = body();
     for (const s of SIGNS.concat([''])) for (let f = 0; f < 6; f++) {
         const j = J.make(T, { form: f, sign: s }); let main = null; j.group.traverse(o => { if (o.userData && o.userData.main) main = o; });
@@ -138,15 +193,6 @@ test('the real bodies (three.js): her main body has her main colour on every for
         const u = main.material.uniforms, a = J.palette(s).a;
         assert.ok(u && u.uA && dist(u.uA.value.toArray ? u.uA.value.toArray() : [u.uA.value.x, u.uA.value.y, u.uA.value.z], a) < 1e-4, (s || 'none') + ' form ' + f + ': the main channel is her main colour');
         j.dispose();
-    }
-    const width = (f, look) => {
-        const j = J.make(T, { form: f, sign: 'pisces', look }); j.update(0.016, { t: 1 }); j.group.updateMatrixWorld(true);
-        let w = 0; j.group.traverse(o => { if (o.userData && o.userData.main) { o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld); w = b.max.x - b.min.x; } });
-        j.dispose(); return w;
-    };
-    for (const look of LOOKS) {
-        let last = 0;
-        for (let f = 0; f < 6; f++) { const w = width(f, look) * JH.K.TALL[f] / J.HEIGHT[f]; if (f) assert.ok(w / last >= 1.15, (look || 'classic') + ' form ' + f + ': ' + (w / last).toFixed(3)); last = w; }
     }
 });
 
@@ -198,5 +244,126 @@ test('her things are bigger and glow in her colours; each person keeps their kin
             orbit.children.forEach(p => { assert.strictEqual(p.children.length, 1); const t = p.children[0]; assert.ok(t.children.some(g => g.geometry && g.geometry.type === 'PlaneGeometry'), 'a soft glow round each'); });
             j.dispose();
         }
+    }
+});
+
+/* second round: "White and coloured discs sit inside her head, some right between her eyes ... The face zone must be clean." */
+test('from Floramedusa on her face is clean: nothing drawn over her head but her face, one soft glow under her smile, no spots', async () => {
+    const T = await three(), J = body();
+    for (const sign of ['leo', 'pisces', 'scorpio', '']) for (const look of ['', '9ix.e.f.s.w.0', 'k2.s.f.n.m.2']) for (let f = 2; f < 6; f++) {
+        const j = J.make(T, { form: f, sign, look }); j.update(0.016, { t: 1 }); j.group.updateMatrixWorld(true);
+        const q = partsOf(j), hb = boxOf(q.head), hr = (hb.max.x - hb.min.x) / 2, hy = (hb.max.y + hb.min.y) / 2, tag = (sign || 'none') + ' ' + (look || 'classic') + ' form ' + f;
+        const zone = { y0: q.mouth - 0.1 * hr, y1: q.eyeTop + 0.1 * hr, x: 0.8 * hr }, faceRO = q.face.children[0].renderOrder;
+        let glows = 0, spheres = 0;
+        j.group.traverse(o => {
+            if (o.isMesh && o.geometry.type === 'SphereGeometry' && o !== q.head && o.parent !== q.face) { let p = o, inOrbit = false; while (p) { if (p === q.orbit) inOrbit = true; p = p.parent; } if (!inOrbit) spheres++; }
+            if (!o.isMesh || o === q.head || o.parent === q.face || !(o.renderOrder > q.head.renderOrder && o.renderOrder < faceRO)) return;
+            if (o.geometry.type === 'PlaneGeometry') {   /* a soft light that faces you: its size is in the shader */
+                const u = o.material.uniforms, c = new T.Vector3().setFromMatrixPosition(o.matrixWorld), r = u.uSize.value / 2;
+                if (Math.abs(c.x) - r < zone.x && c.y + r > zone.y0 && c.y - r < zone.y1) assert.fail(tag + ': a light reaches her face ' + JSON.stringify({ y: c.y, r, zone, hy, hr }));
+                if (Math.abs(c.x) < hr && c.y < hy) { glows++; assert.ok(c.y <= hy - hr / 3, tag + ': the glow sits in the lower third of her head'); }
+                return;
+            }
+            const b = boxOf(o); if (b.min.y > zone.y1 || b.max.y < zone.y0 || b.min.x > zone.x || b.max.x < -zone.x) return;
+            assert.fail(tag + ': ' + o.geometry.type + ' drawn over her face');
+        });
+        assert.ok(glows <= 1, tag + ': at most one soft glow in her head');
+        assert.strictEqual(spheres, 0, tag + ': no balls, cells or discs inside her head');
+        const pts = []; j.group.traverse(o => { if (o.isPoints) { const p = o.geometry.attributes.position, v = new T.Vector3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); pts.push([v.x, v.y, v.z]); } } });
+        assert.ok(pts.every(p => !(p[2] > 0 && Math.abs(p[0]) < zone.x && p[1] > zone.y0 && p[1] < zone.y1)), tag + ': no sparkle on her face');
+        j.dispose();
+    }
+});
+
+/* second round: "At Floramedusa her colour switches ... the whole figure's average hue at forms 2-5 stays within 20 degrees of form 1's" */
+test('her colour stays hers at every evolution: the lotus, head and tentacles in her main colour, her accent only on tips, edges and veins', async () => {
+    const T = await three(), J = body(), arr = v => v.toArray ? v.toArray() : [v.x, v.y, v.z];
+    const avg = j => {   /* her whole figure's colour: each part's colour by how much of her it covers (lights by how bright they are) */
+        const out = [0, 0, 0]; let wsum = 0;
+        j.group.traverse(o => {
+            if (!o.isMesh || !o.material.uniforms) return; const u = o.material.uniforms, b = boxOf(o); let area = Math.max(0.01, (b.max.x - b.min.x) * (b.max.y - b.min.y)), col = null;
+            if (u.uCol) { col = arr(u.uCol.value); area = u.uSize.value * u.uSize.value * 0.25 * u.uOp.value; }
+            else if (u.uA && u.uB && u.uMix) { const k = Math.max(0, 1 - u.uMix.value.x) * 0.5 + (u.uEdge ? u.uEdge.value * 0.08 : 0); col = arr(u.uA.value).map((x, i) => x * (1 - k) + arr(u.uB.value)[i] * k); }
+            else if (u.uA && u.uB && u.uTip) { const k = (1 - u.uTip.value) * 0.5; col = arr(u.uA.value).map((x, i) => x * (1 - k) + arr(u.uB.value)[i] * k); }
+            else if (u.uA) col = arr(u.uA.value);
+            if (!col) return; for (let i = 0; i < 3; i++) out[i] += col[i] * area; wsum += area;
+        });
+        return out.map(x => x / wsum);
+    };
+    for (const s of SIGNS) {
+        const P = J.palette(s), S = J.shine(s), base = hsl(avg((() => { const j = J.make(T, { form: 1, sign: s }); j.update(0.016, { t: 1 }); j.group.updateMatrixWorld(true); return j; })()));
+        assert.ok(hueGap(hsl(J.figure(s, 1)).h, hsl(P.a).h) <= 20, s + ': form 1 is her main colour');
+        for (let f = 2; f < 6; f++) {
+            assert.ok(hueGap(hsl(J.figure(s, f)).h, hsl(J.figure(s, 1)).h) <= 20, s + ' form ' + f + ' (figure)');
+            const j = J.make(T, { form: f, sign: s }); j.update(0.016, { t: 1 }); j.group.updateMatrixWorld(true);
+            const q = partsOf(j), a = avg(j);
+            assert.ok(hueGap(hsl(a).h, base.h) <= 20, s + ' form ' + f + ': her whole figure ' + hsl(a).h.toFixed(0) + ' vs form 1 ' + base.h.toFixed(0));
+            const mu = q.main.material.uniforms, hu = q.head.material.uniforms;
+            assert.ok(dist(arr(mu.uA.value), P.a) < 1e-4 && mu.uMix.value.x >= 0.75 && mu.uEdge.value <= 0.65, s + ' form ' + f + ': petals her main colour, the accent only on the outer quarter');
+            assert.ok(mu.uAlpha.value >= 0.75 && mu.uFlat.value >= 0.8, s + ' form ' + f + ': the lotus is solid');
+            assert.ok(dist(arr(hu.uA.value), P.a) < 1e-4 && dist(arr(hu.uC.value), P.c) < 1e-4, s + ' form ' + f + ': her head her main colour, never whiter');
+            j.group.traverse(o => {
+                const u = o.isMesh && o.material.uniforms; if (!u) return;
+                if (u.uTip && o.material.blending !== T.AdditiveBlending) assert.ok(dist(arr(u.uA.value), P.a) < 1e-4 && u.uTip.value >= 0.5, s + ' form ' + f + ': tentacles her main colour, the accent at the tips');
+                if (u.uTip && o.material.blending === T.AdditiveBlending) assert.ok(dist(arr(u.uA.value), S) < 1e-4, s + ' form ' + f + ': veils her own light');
+                if (u.uRays && u.uRays.value > 0) assert.ok(dist(arr(u.uCol.value), S) < 1e-4, s + ' form ' + f + ': rays her own light');
+            });
+            j.dispose();
+        }
+    }
+    for (let i = 0; i < 12; i++) for (let k = i + 1; k < 12; k++) assert.ok(dist(J.shine(SIGNS[i]), J.shine(SIGNS[k])) > 0.05, 'top forms differ: ' + SIGNS[i] + ' / ' + SIGNS[k]);
+});
+
+/* second round: "A dark ring sits between petals and tentacles ... tentacles must fan out from under the petals" */
+test('no dark belt under the lotus; her tentacles fan out from under it, wider towards the tips, all lengths', async () => {
+    const T = await three(), J = body();
+    for (let f = 2; f < 6; f++) {
+        const j = J.make(T, { form: f, sign: 'aries' }); j.update(0.016, { t: 1 }); j.group.updateMatrixWorld(true);
+        const q = partsOf(j), mb = boxOf(q.main), span = mb.max.x - mb.min.x;
+        j.group.traverse(o => { if (o.isMesh && o.geometry.type === 'TorusGeometry' && o.parent !== q.face) assert.ok(boxOf(o).min.y > q.eyeTop, 'form ' + f + ': the only rings are crowns, high on her head'); });
+        const strands = []; j.group.traverse(o => { if (o.isMesh && o.geometry.attributes.aT && o.material.blending !== T.AdditiveBlending) strands.push(o); });
+        assert.ok(strands.length >= 2, 'form ' + f + ': tentacles and ribbon arms');
+        const p = strands[0].geometry.attributes.position, t = strands[0].geometry.attributes.aT, v = new T.Vector3(); let top = 0, tip = 0, lo = 9, hi = -9;
+        for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(strands[0].matrixWorld); const a = t.getX(i); if (a < 0.05) top = Math.max(top, Math.abs(v.x)); if (a > 0.95) { tip = Math.max(tip, Math.abs(v.x)); lo = Math.min(lo, v.y); hi = Math.max(hi, v.y); } }
+        assert.ok(top * 2 <= span * 0.7 && top * 2 >= span * 0.4, 'form ' + f + ': they start under the lotus, about 60% as wide: ' + (top * 2 / span).toFixed(2));
+        assert.ok(tip > top * 1.15, 'form ' + f + ': wider towards the tips');
+        assert.ok(hi - lo > 0.15, 'form ' + f + ': not one length (a box of strings)');
+        j.dispose();
+    }
+});
+
+/* second round: "With Reduce Motion on, Home shows an empty river ... Painted stand-ins are faceless" */
+test('reduced motion: Home shows her painted portrait (no empty river), with her face; the painted stand-ins have her face too', () => {
+    const jh = fs.readFileSync(path.join(ROOT, 'jelly-home.js'), 'utf8'), rd = fs.readFileSync(path.join(ROOT, 'redesign-p1.css'), 'utf8');
+    const rule = 'html.bw3-off:not(.aq-on) #tab-home .sp-heroes>#spBubble#spBubble{opacity:1!important;visibility:visible!important}';
+    assert.ok(jh.includes(rule), 'without the 3D world her portrait shows on Home');
+    assert.ok(jh.includes('html.bw3-off:not(.aq-on) #tab-home #spBubble .sp-bubble-name{display:none!important}'), 'no words in her bubble');
+    assert.ok(rd.includes('html.rd-p1:not(.rd-p1-plus) #tab-home .sp-heroes>*:not(.bw3-stage),'), 'the clean Home rule it out-weighs');
+    const spec = sel => [(sel.match(/#[\w-]+/g) || []).length, (sel.match(/\.[\w-]+/g) || []).length];
+    const mine = spec('html.bw3-off:not(.aq-on) #tab-home .sp-heroes>#spBubble#spBubble'), theirs = spec('html.rd-p1:not(.rd-p1-plus) #tab-home .sp-heroes>*:not(.bw3-stage)');
+    assert.ok(mine[0] > theirs[0], 'more ids: it wins over the clean Home hide rule');
+    for (let f = 0; f < 6; f++) {
+        const b = { x: 10, y: 20, w: 120, h: 150 }, s = M.face(b, f, 'leo', 'id' + f);
+        if (f === 0) { assert.strictEqual(s, '', 'the Jellybud is painted with her face'); continue; }
+        assert.strictEqual((s.match(/fill="#1b1840"/g) || []).length, 2, 'form ' + f + ': two eyes');
+        assert.strictEqual((s.match(/fill="#fff"/g) || []).length, 2, 'form ' + f + ': a light in each');
+        assert.strictEqual((s.match(/#ff8fb6/g) || []).length, 2, 'form ' + f + ': two cheeks');
+        assert.ok(/<path d="M[^"]+Q/.test(s) && s.includes('stroke="#1b1840"'), 'form ' + f + ': a smile');
+        assert.ok(s.includes('stop-color="' + M.tintOf('leo')[1] + '"'), 'form ' + f + ': on a soft patch of her main colour');
+        const at = M.FACE_AT[M.FORMS[f][0]]; assert.ok(at && at[0] > 0.3 && at[0] < 0.75 && at[1] > 0.1 && at[1] < 0.45, 'form ' + f + ': on her head in the painting');
+    }
+    const cm = fs.readFileSync(path.join(ROOT, 'cell-medusa.js'), 'utf8'), lp = fs.readFileSync(path.join(ROOT, 'companion-portrait.js'), 'utf8');
+    assert.ok(cm.includes("(shot ? '' : face(b, f, sign, id))"), 'her own painted portrait has her face (the 3D picture has its own)');
+    assert.ok(cm.includes('if (fa && Math.hypot(sx - fa[0], sy - fa[1]) < fa[2]) continue;'), 'no sparkle on her painted face');
+    assert.ok(lp.includes('CM.face ? CM.face({ x: (PW - w) / 2, y: (PH - h) / 2, w, h }, form, sign, fid)'), 'lists paint her face too');
+});
+
+test('the level card says what she looks like now (no "ball of cells"), in English, German and Spanish', () => {
+    const WHC = require('../world-home-core.js');
+    const evo = n => WHC.STAGES.find(s => s.evo === n);
+    for (const [n, want] of [[2, /head/], [3, /planet head/]]) {
+        const d = evo(n).d; assert.strictEqual(d.length, 3);
+        assert.ok(want.test(d[0]) && !/cell/i.test(d[0]) && !/Zell/.test(d[1]) && !/célula/.test(d[2]), 'form ' + n + ': ' + d[0]);
+        assert.ok(P.FORM_SAY[n].every(x => x && !/cell|Zell|célula/i.test(x)), 'the Look page line for form ' + n);
     }
 });

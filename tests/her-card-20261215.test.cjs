@@ -138,3 +138,128 @@ test('Misty\'s card names the door "Her card" in three languages', () => {
     const js = read('misty-hub.js');
     assert.ok(js.includes("T('Her card', 'Ihre Karte', 'Su carta')"));
 });
+
+/* ---------- round 2, 15 Dec 2026 (E-man: "That's not a Pokémon card, that's a dark-mode settings widget with a border. The
+   evolution is a small popup box ... Make the cards show her growing, make them look like HER colour, make the evolution a real
+   full-screen moment") ---------- */
+
+test('round 2: one size ladder, she grows on every card (form 1 about 55% of the art, form 6 at least 90%, forms 5-6 full-art)', () => {
+    for (let k = 1; k < 6; k++) assert.ok(E.FIG[k] > E.FIG[k - 1], 'taller at form ' + (k + 1));
+    const art = k => E.layoutOf(k).art;
+    assert.ok(Math.abs(E.FIG[0] / art(0).h - 0.55) < 0.02, 'form 1 is about 55% of its art window');
+    assert.ok(E.FIG[5] / art(5).h >= 0.9, 'form 6 fills at least 90% of its art');
+    assert.ok(E.FIG[4] * E.SC >= 900 && E.FIG[5] * E.SC >= 900, 'forms 5 and 6: figure at least 900 px tall in the saved picture');
+    assert.ok(art(2).h * E.SC >= 700 && art(3).h * E.SC >= 700, 'forms 3 and 4: a taller art window (700 of 1512 px or more)');
+    assert.equal(E.layoutOf(2).lines, 1, 'forms 3-4: "New at this form" on one line');
+    assert.ok(E.layoutOf(4).full && E.layoutOf(5).full, 'forms 5-6: full-art');
+    assert.ok(E.layoutOf(5).cap >= art(5).y + art(5).h, 'the one caption line sits under her, never on her');
+    for (let k = 0; k < 6; k++) {
+        const box = { min: [-0.5, -1], max: [0.5, 1] }, f = E.frameFor(box, art(k), E.FIG[k]);
+        const px = (box.max[1] - box.min[1]) / (f.t - f.b) * art(k).h;
+        assert.ok(Math.abs(px - E.FIG[k]) < 1, 'she is drawn FIG[' + k + '] units tall');
+    }
+    for (let k = 1; k < 6; k++) assert.ok(E.backFig(k) > E.backFig(k - 1), 'the sealed silhouettes grow too');
+});
+
+test('round 2: every card in HER sign colour; gold tiers keep the inner border, pips and No. in her colour', () => {
+    for (const sign of Object.keys(B.SIGNS)) for (let k = 0; k < 6; k++) {
+        const f = E.frameOf(k, sign);
+        assert.equal(f.sc, E.mix(B.SIGNS[sign][3], '#ffffff', 0.12), sign + ' ' + k + ': her colour for border, pips and number');
+    }
+    assert.notEqual(E.frameOf(5, 'pisces').sc, E.frameOf(5, 'leo').sc, 'two gold cards, two colours');
+    assert.equal(E.frameOf(5, '').sc, E.mix(E.NEUTRAL.a, '#ffffff', 0.12), 'unknown sign: pearl');
+    const t = E.toneOf(E.frameOf(0, 'pisces'));
+    assert.notEqual(t.top, '#111111'); assert.ok(/^#/.test(t.top) && t.top !== t.bot, 'deep shades of her colour, never black');
+    const js = read('evo-card.js');
+    assert.ok(/function ga\(x, a, paint\) \{ const g0 = x\.globalAlpha;/.test(js), 'tints as bright colour at a strength (the Dark look turns dark blue-green canvas colours grey)');
+    assert.ok(js.includes("globalCompositeOperation = 'destination-out'"), 'the constellation and sparkles are cut out round her, never over her');
+});
+
+test('round 2: her little things glow in her sign colour on the card and in the evolution, Home keeps them as drawn', () => {
+    for (const sign of Object.keys(B.SIGNS)) {
+        const k = E.thingTint(sign);
+        assert.equal(k.glow, B.SIGNS[sign][3].toLowerCase()); assert.equal(k.b, B.SIGNS[sign][4].toLowerCase());
+        assert.equal(k.a, E.mix(B.SIGNS[sign][3], '#ffffff', 0.3));
+    }
+    assert.equal(E.thingTint(''), null, 'unknown sign: silver pearls as drawn');
+    const js = read('evo-card.js'), body = js.slice(js.indexOf('function body('), js.indexOf('function inked('));
+    assert.ok(body.includes('litThings(g.T, jelly.group, o.sign);'), 'every card and evolution picture tints its own copy of her');
+});
+
+test('round 2: one description per form, the same words on her card, her page and the evolution (EN/DE/ES)', () => {
+    const ht = read('herb-tamagotchi.js');
+    for (let k = 0; k < 6; k++) {
+        const m = ht.match(new RegExp('cmPow' + k + ":\\['([^']+)','([^']+)','([^']+)'\\]"));
+        assert.ok(m, 'cmPow' + k);
+        for (let l = 0; l < 3; l++) {
+            const rest = m[l + 1].replace(/^[^:]+:\s*/, '');
+            assert.equal(E.describe(k, ['en', 'de', 'es'][l]), rest.charAt(0).toUpperCase() + rest.slice(1), 'form ' + (k + 1) + ' ' + l);
+        }
+    }
+    assert.equal(E.describe(1, 'fr'), E.DESC[1][0], 'unknown language: English');
+    const cj = read('companion.js');
+    assert.ok(cj.includes('trait: E.describe(s.i, lang())'), 'her page lists the same description');
+    assert.ok(ht.includes('function evoSay(') && /evoSay\(f\)\{[^}]*describe/.test(ht), 'the evolution says the same line');
+});
+
+test('round 2: the evolution is a full-screen moment with no spoiler, no clutter and a working Back', () => {
+    const js = read('herb-tamagotchi.js'), css = read('herb-tamagotchi.css');
+    assert.ok(js.includes("evoIng:['{n} is evolving…','{n} entwickelt sich…','¡{n} está evolucionando…']"), 'only her name while she charges');
+    assert.ok(js.includes("evoBecame:['{n} became','{n} wurde zu','{n} se convirtió en']"));
+    const evo = js.slice(js.indexOf('function evolve('), js.indexOf('function finishEvolution('));
+    assert.ok(!evo.includes('lh-evo-unlock') && !evo.includes("tr('unlocked')"), 'no "Just unlocked" herb cosmetics');
+    assert.ok(evo.includes('evoFull(') && evo.includes('data-no-bx'), 'a full-screen overlay of its own, no app Back button on top');
+    assert.ok(/class="lh-evo-text"'\+\(rm\?'':' aria-hidden="true"'\)/.test(evo), 'name, level and line stay hidden (and unheard) until the flash');
+    assert.ok(/function evoOn\(ev,nm,st\)\{[^}]*lh-evo-on/.test(js), 'the reveal adds lh-evo-on after the flash');
+    assert.ok(/html\.herb-evolving #lwBX\{display:none!important\}/.test(css), 'the dead Back is gone while she evolves');
+    assert.ok(/#lhEvolution\.lh-evo-form\{[^}]*display:block;padding:0;z-index:2147483600/.test(css), 'full screen, above the app');
+    assert.ok(/#lhEvolution\.lh-evo-form:not\(\.lh-evo-still\):not\(\.lh-evo-on\) \.lh-evo-text/.test(css), 'the name appears only after the flash');
+    assert.ok(css.includes('.lh-evo-cut') && js.includes('function evoMask('), 'rays and glow are masked round her outline');
+    assert.ok(!/class="lh-evo-power">'\+esc\(st\.n/.test(evo), 'the line never repeats her name');
+});
+
+test('round 2: the card viewer: the card about 92% wide, arrows and position under it, Save under that', () => {
+    const css = read('evo-card.css'), js = read('evo-card.js');
+    assert.ok(/\.evc-card \{[^}]*width: min\(92vw,/.test(css), 'about 92% of the screen width');
+    assert.ok(/class="evc-navrow"/.test(js) && js.indexOf('evc-navrow') > js.indexOf('evc-stage'), 'arrows below the card');
+    assert.ok(!/@media \(max-width: 374px\)[^}]*\.evc-nav/.test(css), 'no arrows on top of the card at any width');
+    assert.ok(/\.evc-pos \{[^}]*overflow-wrap: anywhere/.test(css) && !/\.evc-pos \{[^}]*text-overflow: ellipsis/.test(css), '"Form 4 von 6 · gesperrt" wraps, never cut');
+});
+
+test('round 2: past cards show "Levels" and "Days together", sealed cards the level and XP to go', () => {
+    const past = E.cardText(form(1), { owner: 'Nami', sign: 'leo', lang: 'en', total: 6, level: 12, xp: 9000, days: 41 });
+    assert.ok(!JSON.stringify(past.stats).includes('From'), 'no "FROM / 0 XP"');
+    const sealed = E.cardText(form(3, { reached: false, left: 12400 }), { owner: 'Nami', sign: 'leo', lang: 'de', total: 6 });
+    assert.equal(sealed.line1, 'Freigeschaltet ab Level 15');
+    assert.ok(/12\.400/.test(sealed.line2), 'XP to go');
+});
+
+test('round 2: her page says when the next form comes, with a bold XP line and a lit silhouette for each sealed form', () => {
+    const js = read('companion.js'), css = read('companion.css');
+    assert.ok(js.includes("L('Next form at level ' + nx.lv, 'Neue Form bei Level ' + nx.lv, 'Nueva forma en el nivel ' + nx.lv)"));
+    assert.ok(/<filter id="cfLit"/.test(js) && js.includes('flood-color'), 'silhouettes lit in her sign colour');
+    assert.ok(/\.cf-misty \.cf-hero2 \.cf-bar \{[^}]*height: 10px/.test(css), 'a 10px XP bar');
+    assert.ok(!js.includes('<i>?</i>'), 'no question mark over the silhouette');
+});
+
+test('round 2: the Home ring sits in a clear spot and steps aside when she or her speech bubble is under it', () => {
+    assert.deepEqual([HL.SPOT.left, HL.SPOT.top, HL.SPOT.size], [66, 34, 48]);
+    const R4 = (l, t, r, b) => ({ left: l, top: t, right: r, bottom: b });
+    assert.equal(HL.overlaps(R4(0, 0, 10, 10), R4(13, 0, 20, 10), 0), false);
+    assert.equal(HL.overlaps(R4(0, 0, 10, 10), R4(11, 0, 20, 10), 2), true, 'a small margin counts');
+    const ring = R4(66, 34, 114, 82);
+    assert.equal(HL.aside(ring, [R4(200, 200, 300, 400)]), false, 'she is far away: the ring shows');
+    assert.equal(HL.aside(ring, [R4(90, 60, 250, 300)]), true, 'she swims under it: it steps aside');
+    assert.equal(HL.aside(ring, [null, R4(50, 85, 270, 138)]), false, 'the bubble just below: still shows');
+    const r = HL.herRect({ x: 160, y: 250, h: 165 }, 0.8);
+    assert.ok(r.left < 160 && r.right > 160 && r.top < 250 && r.bottom > 250, 'her box is round her middle');
+    assert.equal(HL.herRect({ x: 1, y: 1, h: 0 }, 1), null, 'no size, no box');
+    assert.ok(read('her-level.js').includes("top:calc(env(safe-area-inset-top,0px) + ' + SPOT.top + 'px)"), 'under the safe area, beside the top-left orb');
+});
+
+test('round 2: reduced motion shows her new form big and the old one as a small "Before" chip under her', () => {
+    const css = read('herb-tamagotchi.css');
+    assert.ok(/#lhEvolution \.lh-evo-now\{position:absolute;inset:0;z-index:1;/.test(css), 'Now fills the stage');
+    assert.ok(/#lhEvolution \.lh-evo-was\{position:absolute;left:0;bottom:0;z-index:0;/.test(css), 'Before sits under her, never over her');
+    assert.ok(/@media \(prefers-reduced-motion:reduce\)\{#lhEvolution \.lh-evo-stage/.test(css));
+});

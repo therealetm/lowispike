@@ -6,7 +6,10 @@
    - Shown only on Home while her world is up and nothing else is on top (ride, ask screen, sheets, cards, the evolution moment,
      the tutorial, widgets, Studio, Community, the keyboard).
    - Opening it earns no XP and changes nothing: it only reads her XP (LowiHerbTamagotchi.current) and her level
-     (LowiWorldHomeCore.stage, the one level source). */
+     (LowiWorldHomeCore.stage, the one level source).
+   Second round, 15 Dec 2026 (the owner: "the little 5 sits half over that glass ball in the corner, it looks like a glitch"): it
+   sits in a clear spot right of the world's glass orb (left 66 px, 34 px under the safe area), clear of the pull handle at the top
+   middle, and it steps aside (fades, not tappable) while she or her speech bubble swims under it (aside, pure). */
 (function (root) {
     'use strict';
     const GOLD = '#f8dc7c', NEUTRAL = '#e9edf5';
@@ -35,9 +38,19 @@
         try { const S = B && B.SIGNS && B.SIGNS[sign]; if (S && S[3]) return S[3]; } catch (e) { }
         return NEUTRAL;
     }
+    /* where the ring sits (px from the top safe area / left edge), and whether a rect (her body, her speech bubble) covers it */
+    const SPOT = { left: 66, top: 34, size: 48 };
+    function overlaps(a, b, pad) { pad = pad || 0; return !!(a && b) && a.left < b.right + pad && a.right > b.left - pad && a.top < b.bottom + pad && a.bottom > b.top - pad; }
+    /* her body on screen from LowiJellyHome.px() ({ x, y, h }: her middle and height in px) and her form's width (K.WIDE / K.TALL) */
+    function herRect(q, ratio) {
+        if (!q || !(q.h > 0)) return null;
+        const hw = Math.max(36, q.h * (ratio > 0 ? ratio : 0.6)), hh = q.h * 0.58 + 12;
+        return { left: q.x - hw, right: q.x + hw, top: q.y - hh, bottom: q.y + hh };
+    }
+    function aside(ring, rects) { return (rects || []).some(r => overlaps(ring, r, 2)); }   /* touching is fine, covering is not */
     /* stroke-dashoffset for a ring this far along (0 = full ring drawn) */
     function dashOf(pct) { return +(CIRC * (1 - Math.max(0, Math.min(1, +pct || 0)))).toFixed(2); }
-    const api = { lvOf, label, colourOf, dashOf, R, CIRC, GOLD, NEUTRAL, LABEL };
+    const api = { lvOf, label, colourOf, dashOf, overlaps, herRect, aside, SPOT, R, CIRC, GOLD, NEUTRAL, LABEL };
     if (typeof module === 'object' && module.exports) module.exports = api;
     if (typeof window === 'undefined' || typeof document === 'undefined') return;
 
@@ -58,11 +71,12 @@
         try { const T = W.LowiHerbTamagotchi, c = T && T.current && T.current(); if (c && c.m && c.m.xp != null) return +c.m.xp || 0; } catch (e) { }
         return null;
     }
-    const CSS = '#herLevel{position:fixed;z-index:40;top:calc(env(safe-area-inset-top,0px) + 12px);left:calc(env(safe-area-inset-left,0px) + 14px);width:48px;height:48px;margin:0;padding:0;border-radius:50%;' +
+    const CSS = '#herLevel{position:fixed;z-index:39;top:calc(env(safe-area-inset-top,0px) + ' + SPOT.top + 'px);left:calc(env(safe-area-inset-left,0px) + ' + SPOT.left + 'px);width:48px;height:48px;margin:0;padding:0;border-radius:50%;' +
         'border:1px solid var(--rd-glass-line,rgba(94,234,212,.38));background:var(--rd-glass,rgba(10,52,58,.55));box-shadow:var(--rd-glow,0 0 18px rgba(45,212,191,.28),inset 0 1px 0 rgba(255,255,255,.14)),0 6px 18px rgba(0,0,0,.3);' +
         '-webkit-backdrop-filter:blur(22px) saturate(1.3);backdrop-filter:blur(22px) saturate(1.3);color:#fff;display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent;' +
         'touch-action:manipulation;transition:transform .16s ease,opacity .2s ease}' +
         '#herLevel[hidden]{display:none}' +
+        '#herLevel.hl-aside{opacity:0;pointer-events:none}' +
         '#herLevel:active{transform:scale(.92)}' +
         '#herLevel:focus-visible{outline:3px solid #fff;outline-offset:3px}' +
         '#herLevel svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);pointer-events:none}' +
@@ -99,6 +113,7 @@
         const xp = herXp(), show = xp != null && want();
         if (b.hidden === show) b.hidden = !show;
         if (!show) return;
+        step();
         const K = W.LowiWorldHomeCore, s = lvOf(xp, K), col = colourOf(herSign(), s.level, W.LowiBirthCompanionCore, s.max), nm = herName(), lg = lang();
         const key = [s.level, s.pct.toFixed(3), col, nm, lg].join('|');
         if (key === last) return;
@@ -108,6 +123,18 @@
         b.querySelector('b').textContent = String(s.level);
         const f = b.querySelector('.hl-fill'); if (f) f.setAttribute('stroke-dashoffset', String(dashOf(s.pct)));
         b.setAttribute('aria-label', label(nm, s.level, lg));
+    }
+    /* she (or her speech bubble) swims under the ring: it steps aside until she has passed */
+    function step() {
+        const b = el; if (!b || b.hidden) return;
+        let hide = false;
+        try {
+            const ring = b.getBoundingClientRect(), rs = [], J = W.LowiJellyHome, q = J && J.px ? J.px() : null;
+            if (q) { let ratio = 0.6; try { const K = J.K, st = J.state ? J.state() : null, f = st && st.form >= 0 ? st.form : -1; if (K && K.WIDE && K.TALL && f >= 0) ratio = K.WIDE[f] / K.TALL[f]; } catch (e) { } rs.push(herRect(q, ratio)); }
+            const bub = D.getElementById('jtBubble'); if (bub && bub.classList.contains('on')) rs.push(bub.getBoundingClientRect());
+            hide = aside(ring, rs.filter(Boolean));
+        } catch (e) { hide = false; }
+        if (b.classList.contains('hl-aside') !== hide) b.classList.toggle('hl-aside', hide);
     }
     function tap(e) {
         if (e) e.preventDefault();
@@ -125,6 +152,7 @@
         D.addEventListener('visibilitychange', soon);
         /* sheets that only flip a class on themselves (.r2-ov.off) and a late start of her world: a light check now and then */
         setInterval(() => { if (!D.hidden) paint(); }, 1500);
+        setInterval(() => { if (!D.hidden && el && !el.hidden) step(); }, 300);
     }
     W.LowiHerLevel = Object.assign({ paint, el: () => el }, api);
     if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', start, { once: true }); else start();

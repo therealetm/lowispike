@@ -118,3 +118,5 @@ Race a friend (9 Dec 2026): not in the tour (`news.json` for its release: `"tuto
 13 Dec 2026, later: the store page (row 0) shows only its button, like the App Store (no "Free · no download", no Home Screen link); after the game the button says Register and opens the account form. Row 11 now asks two things first: "What phone do you have?" and "Which browser are you using right now?", then opens the guide for exactly that phone and browser.
 
 Her card (15 Dec 2026): a small round number top left on Home is her level; one tap opens her page with her card. Not in the tour and no new tour step (tutorial updates are paused; the button has a spoken label in EN, DE and ES, and her page and card explain themselves). Evolving into a new form now ends on "See her card" or "Continue".
+
+Her card, round 2 (15 Dec 2026): the level ring stays top left on Home, a little lower and further in than before (clear of the glass orb), and fades away while she swims under it or speaks there. Evolving into a new form is now a full-screen moment that ends on "See her card" or "Continue". No tour step changes.

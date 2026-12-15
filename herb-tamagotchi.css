@@ -134,39 +134,71 @@ html.herb-room #g1Z,html.herb-evolving #g1Z{display:none!important}
 @keyframes lh-evo-shake{0%,100%{translate:0 0}20%{translate:calc(-2px * var(--t,1)) 0}40%{translate:calc(2px * var(--t,1)) 0}60%{translate:calc(-1px * var(--t,1)) 0}80%{translate:calc(1px * var(--t,1)) 0}}
 @media(prefers-reduced-motion:reduce){#lhEvolution .lh-evo-before,#lhEvolution .lh-evo-flash,#lhEvolution .lh-evo-rays{display:none!important}#lhEvolution .lh-evo-after{opacity:1!important;animation:none!important}}
 #tmgHomeCard button:focus-visible,#tmgScreen :focus-visible,#lhEvolution :focus-visible{outline:3px solid var(--tmg-a,#b6ebd2);outline-offset:4px}
-/* 15 Dec 2026 (the owner: "I evolved, but my evolution looks smaller and also weaker and also more non-impressive than the one before"):
-   a new FORM (levels 5, 10, 15, 20, 25) is its own moment in her sign's colours (--ev-a main, --ev-b accent). The old and the new
-   form are two pictures from ONE camera frame (herb-tamagotchi.js evoPics), so the new one is clearly bigger. It ends on "See her card"
-   and "Continue" and never closes by itself. */
-#lhEvolution.lh-evo-form{background:radial-gradient(120% 80% at 50% 40%,color-mix(in srgb,var(--ev-a,#7fe3ff) 28%,rgba(3,11,31,.4)),rgba(3,11,31,.82))}
+/* 15 Dec 2026 (the owner: "I evolved, but my evolution looks smaller and also weaker and also more non-impressive than the one before").
+   Second round (the owner: "The evolution is a small popup box ... make the evolution a real full-screen moment"): a new FORM (levels 5,
+   10, 15, 20, 25) fills the screen. No card and no box: a dark veil in her sign's colour (--ev-a main, --ev-b accent), one row for the
+   words above her, the stage (all the height that is left), her name and form under it, then the two buttons. While she charges only
+   "{name} is evolving…" shows; the form's name, Level, what she looks like and the buttons fade in after the flash (.lh-evo-on).
+   Rays and glow stay inside the stage, behind her, cut out round her outline (herb-tamagotchi.js evoMask): never over her, never over a
+   word. The app's round Back button (bottom-close.js #lwBX) did nothing here, so it is not shown while she evolves. */
+html.herb-evolving #lwBX{display:none!important}
+#lhEvolution.lh-evo-form{display:block;padding:0;z-index:2147483600;background:radial-gradient(130% 75% at 50% 44%,color-mix(in srgb,var(--ev-a,#e9edf5) 34%,#02040a) 0%,color-mix(in srgb,var(--ev-a,#e9edf5) 12%,#02040a) 48%,#02040a 100%);-webkit-backdrop-filter:none;backdrop-filter:none;outline:none}
 #lhEvolution.lh-evo-form .lh-evo-veil{cursor:default}
-#lhEvolution.lh-evo-form .lh-evolution-content{width:min(380px,calc(100vw - 24px));padding:18px 16px 14px;border-color:color-mix(in srgb,var(--ev-a,#7fe3ff) 72%,transparent);background:linear-gradient(165deg,color-mix(in srgb,var(--ev-a,#7fe3ff) 24%,rgba(20,44,96,.34)),rgba(10,26,64,.5) 55%,color-mix(in srgb,var(--ev-b,#b8a6ff) 20%,rgba(8,20,50,.56)));box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 0 0 1px color-mix(in srgb,var(--ev-a,#7fe3ff) 20%,transparent),0 20px 60px -14px color-mix(in srgb,var(--ev-a,#7fe3ff) 70%,transparent)}
-#lhEvolution.lh-evo-form .lh-overline{font-size:14px;letter-spacing:.06em;color:#fff;text-shadow:0 0 14px var(--ev-a,#7fe3ff)}
-#lhEvolution.lh-evo-form .lh-evolution-herb{height:min(260px,38dvh);margin:10px auto 2px}
-#lhEvolution.lh-evo-form .lh-evo-after{animation-name:lh-evo-grow}
-#lhEvolution.lh-evo-form .lh-evo-cv{display:block;height:100%;width:auto;max-width:100%;aspect-ratio:1/1;object-fit:contain}
-#lhEvolution.lh-evo-form .lh-evo-after .lh-evo-cv{filter:drop-shadow(0 0 14px color-mix(in srgb,var(--ev-a,#7fe3ff) 80%,transparent))}
-#lhEvolution.lh-evo-form .lh-evo-sz{display:flex;align-items:center;justify-content:center;height:calc(100% * var(--s,1))}
-#lhEvolution.lh-evo-form .lh-evo-sz svg,#lhEvolution.lh-evo-form .lh-evo-before .lh-evo-sz svg,#lhEvolution.lh-evo-form .lh-evo-after .lh-evo-sz svg{height:100%;width:auto;max-width:100%}
-#lhEvolution.lh-evo-form .lh-evo-glow{width:220px;height:220px;margin:-110px 0 0 -110px;background:radial-gradient(circle,color-mix(in srgb,var(--ev-a,#7fe3ff) 40%,transparent),color-mix(in srgb,var(--ev-b,#b8a6ff) 16%,transparent) 48%,transparent 72%)}
-#lhEvolution.lh-evo-form .lh-evolution-herb{-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 78%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 78%,transparent 100%)}
-#lhEvolution.lh-evo-form .lh-evo-ray{height:calc(58px + 7px * min(var(--t,1),6));transform:rotate(var(--a)) translateY(44px);background:linear-gradient(180deg,rgba(255,255,255,.95),var(--ev-a,#7fe3ff) 30%,color-mix(in srgb,var(--ev-b,#b8a6ff) 50%,transparent) 70%,transparent)}
-#lhEvolution.lh-evo-form .lh-evo-flash{background:radial-gradient(circle,rgba(255,255,255,.98),color-mix(in srgb,var(--ev-a,#7fe3ff) 75%,transparent) 34%,transparent 70%)}
-#lhEvolution.lh-evo-form h2{font-size:34px;letter-spacing:-.025em;margin:2px 0 6px;text-shadow:0 0 22px color-mix(in srgb,var(--ev-a,#7fe3ff) 60%,transparent)}
-#lhEvolution.lh-evo-form .lh-evo-lv{font-size:15px;font-weight:750;color:#05070d;background:var(--ev-a,#7fe3ff);border-color:transparent;font-variant-numeric:tabular-nums}
-#lhEvolution.lh-evo-form .lh-evo-power{display:block;margin:0 auto 12px}
-#lhEvolution .lh-evo-acts{display:grid;gap:8px;margin-top:4px}
+#lhEvolution .lh-evo-full{position:absolute;inset:0;z-index:2;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;justify-items:center;align-items:center;row-gap:8px;box-sizing:border-box;padding:max(16px,calc(env(safe-area-inset-top,0px) + 10px)) 18px max(16px,calc(env(safe-area-inset-bottom,0px) + 12px));text-align:center}
+#lhEvolution .lh-evo-say{display:grid;margin:0;min-height:28px;font-size:20px;font-weight:750;letter-spacing:.01em;text-transform:none;color:#fff;text-shadow:0 0 18px var(--ev-a,#e9edf5),0 1px 3px rgba(0,0,0,.5)}
+#lhEvolution .lh-evo-say>span{grid-area:1/1;transition:opacity .4s ease}
+#lhEvolution .lh-evo-say>span[hidden]{display:none}
+#lhEvolution.lh-evo-form:not(.lh-evo-still) .lh-evo-became{opacity:0}
+#lhEvolution.lh-evo-form.lh-evo-on .lh-evo-ing{opacity:0}
+#lhEvolution.lh-evo-form.lh-evo-on .lh-evo-became{opacity:1}
+#lhEvolution .lh-evo-stage{position:relative;width:100%;height:100%;min-height:0;overflow:hidden;animation:lh-evo-shake .5s ease-out var(--c,1s) 1}
+#lhEvolution.lh-evo-form .lh-evo-cv{display:block;width:100%;height:100%;object-fit:contain}
+#lhEvolution.lh-evo-form .lh-evo-before .lh-evo-cv{filter:drop-shadow(0 0 10px color-mix(in srgb,var(--ev-a,#e9edf5) 55%,transparent))}
+#lhEvolution.lh-evo-form .lh-evo-after{z-index:2;animation-name:lh-evo-grow;animation-duration:1.1s}
+#lhEvolution.lh-evo-form .lh-evo-before{z-index:2}
+#lhEvolution.lh-evo-form .lh-evo-sz{display:flex;align-items:center;justify-content:center;height:calc(94% * var(--s,1))}
+#lhEvolution.lh-evo-form .lh-evo-sz svg,#lhEvolution.lh-evo-form .lh-evo-before svg,#lhEvolution.lh-evo-form .lh-evo-after svg{height:100%;width:auto;max-width:100%}
+/* the charge glow: soft, behind the old form, gone at the flash */
+#lhEvolution.lh-evo-form .lh-evo-glow{z-index:0;width:calc(var(--sm,300px) * .62);height:calc(var(--sm,300px) * .62);margin:calc(var(--sm,300px) * -.31) 0 0 calc(var(--sm,300px) * -.31);background:radial-gradient(circle,color-mix(in srgb,var(--ev-a,#e9edf5) 46%,transparent),transparent 70%);transform:none;animation:lh-evo-pulse .9s ease-in-out infinite,lh-evo-off .35s ease-out var(--c,1s) forwards}
+/* the burst: halo and rays behind her new form, masked out round her outline and faded towards the stage's edge */
+#lhEvolution .lh-evo-burst{position:absolute;inset:0;z-index:1;pointer-events:none;-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 62%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 62%,transparent 100%)}
+#lhEvolution .lh-evo-burst.lh-evo-cut{-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-composite:source-in;mask-composite:intersect}
+#lhEvolution .lh-evo-halo{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse 46% 48% at 50% 50%,color-mix(in srgb,var(--ev-a,#e9edf5) 70%,transparent),color-mix(in srgb,var(--ev-b,#a9b3c7) 26%,transparent) 55%,transparent 80%);animation:lh-evo-rays-in .6s ease-out var(--c,1s) forwards}
+#lhEvolution.lh-evo-form .lh-evo-rays{z-index:1}
+#lhEvolution.lh-evo-form .lh-evo-ray{width:5px;left:-2.5px;height:calc(var(--sw,300px) * .55 + var(--sh,400px) * .2);transform:rotate(var(--a)) translateY(calc(var(--sm,300px) * .16));background:linear-gradient(180deg,rgba(255,255,255,.95),var(--ev-a,#e9edf5) 26%,color-mix(in srgb,var(--ev-b,#a9b3c7) 50%,transparent) 66%,transparent)}
+#lhEvolution.lh-evo-form .lh-evo-flash{z-index:3;width:calc(var(--sm,300px) * 1.3);height:calc(var(--sm,300px) * 1.3);margin:calc(var(--sm,300px) * -.65) 0 0 calc(var(--sm,300px) * -.65);background:radial-gradient(circle,rgba(255,255,255,.98),color-mix(in srgb,var(--ev-a,#e9edf5) 75%,transparent) 34%,transparent 70%)}
+/* her name and what she is now, then the buttons: only after the flash */
+#lhEvolution .lh-evo-text{display:flex;flex-direction:column;align-items:center;max-width:min(520px,100%)}
+#lhEvolution.lh-evo-form .lh-evo-text,#lhEvolution.lh-evo-form .lh-evo-acts{transition:opacity .5s ease,transform .5s cubic-bezier(.2,.9,.25,1.1),visibility 0s linear .5s}
+#lhEvolution.lh-evo-form:not(.lh-evo-still):not(.lh-evo-on) .lh-evo-text,#lhEvolution.lh-evo-form:not(.lh-evo-still):not(.lh-evo-on) .lh-evo-acts{opacity:0;transform:translateY(14px);visibility:hidden}
+#lhEvolution.lh-evo-form.lh-evo-on .lh-evo-text,#lhEvolution.lh-evo-form.lh-evo-on .lh-evo-acts{opacity:1;transform:none;visibility:visible;transition:opacity .5s ease,transform .5s cubic-bezier(.2,.9,.25,1.1),visibility 0s}
+#lhEvolution.lh-evo-form.lh-evo-on .lh-evo-acts{transition-delay:.25s}
+#lhEvolution.lh-evo-form h2{font-size:44px;line-height:1.04;letter-spacing:-.03em;margin:0 0 8px;color:#fff;text-shadow:0 0 26px color-mix(in srgb,var(--ev-a,#e9edf5) 70%,transparent),0 2px 4px rgba(0,0,0,.45)}
+#lhEvolution.lh-evo-form .lh-evo-lv{margin:0 0 8px;padding:4px 14px;font-size:15px;font-weight:750;color:#05070d;background:var(--ev-a,#e9edf5);border-color:transparent;font-variant-numeric:tabular-nums}
+#lhEvolution.lh-evo-form .lh-evo-power{display:block;margin:0;padding:0;border:0;background:none;color:rgba(240,246,255,.94);font-size:16px;font-weight:600;line-height:1.35}
+#lhEvolution .lh-evo-acts{display:grid;gap:8px;width:min(380px,100%);margin-top:4px}
 #lhEvolution .lh-evo-acts .lh-primary{margin-top:0}
+#lhEvolution.lh-evo-form .lh-primary{background:#fff;border-color:#fff;box-shadow:0 0 26px -6px var(--ev-a,#e9edf5)}
 #lhEvolution .lh-evo-cont{display:block;width:100%;min-height:44px;border-radius:14px;border:1px solid rgba(255,255,255,.32);background:rgba(255,255,255,.08);color:#fff;font:inherit;font-size:16px;font-weight:650;cursor:pointer}
-#lhEvolution .lh-evo-pair{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:6px;margin:10px 0 8px}
-#lhEvolution .lh-evo-pair>i{align-self:center;font-style:normal;font-size:26px;color:var(--ev-a,#7fe3ff)}
-#lhEvolution .lh-evo-was,#lhEvolution .lh-evo-now{display:flex;flex-direction:column-reverse;align-items:center;gap:4px;min-width:0}
-#lhEvolution .lh-evo-was small,#lhEvolution .lh-evo-now small{font-size:13px;font-weight:650;color:rgba(230,240,255,.9)}
-#lhEvolution .lh-evo-pair .lh-evo-cv,#lhEvolution .lh-evo-pair svg{display:block;width:100%;height:auto;max-height:180px;aspect-ratio:1/1;object-fit:contain}
-#lhEvolution .lh-evo-pair .lh-evo-sz{height:auto;width:calc(100% * var(--s,1));display:block}
-#lhEvolution .lh-evo-now .lh-evo-cv{filter:drop-shadow(0 0 10px color-mix(in srgb,var(--ev-a,#7fe3ff) 70%,transparent))}
-@keyframes lh-evo-grow{0%{opacity:0;transform:scale(.62)}55%{opacity:1;transform:scale(1.06)}100%{opacity:1;transform:none}}
-@media (max-height:640px){#lhEvolution.lh-evo-form .lh-evolution-herb{height:190px}#lhEvolution.lh-evo-form h2{font-size:28px}#lhEvolution .lh-evo-pair .lh-evo-cv,#lhEvolution .lh-evo-pair svg{max-height:130px}}
+/* Reduce Motion: the same facts standing still. Now: her new form big in the middle of the stage (no scaling, no rays, no flash);
+   Before: her old form small in a labelled glass chip in the lower left corner, under her (never over her), 15 Dec 2026: the
+   side-by-side pair left both tiny */
+#lhEvolution .lh-evo-pair{position:relative;display:block;margin:0}
+#lhEvolution .lh-evo-pair>i{position:absolute;left:calc(min(26%,100px) + 4px);bottom:30px;z-index:0;font-style:normal;font-size:24px;line-height:1;color:var(--ev-a,#e9edf5)}
+#lhEvolution .lh-evo-now{position:absolute;inset:0;z-index:1;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0}
+#lhEvolution .lh-evo-now small{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#lhEvolution .lh-evo-now .lh-evo-sz{display:flex;align-items:center;justify-content:center;width:100%;height:100%}
+#lhEvolution .lh-evo-now .lh-evo-sz svg,#lhEvolution .lh-evo-now .lh-evo-cv{display:block;height:100%;width:auto;max-width:100%;object-fit:contain}
+#lhEvolution .lh-evo-was{position:absolute;left:0;bottom:0;z-index:0;width:min(26%,100px);display:flex;flex-direction:column-reverse;align-items:center;gap:2px;padding:6px 4px 5px;border-radius:16px;background:rgba(0,0,0,.34);border:1px solid color-mix(in srgb,var(--ev-a,#e9edf5) 45%,transparent)}
+#lhEvolution .lh-evo-was small{font-size:13px;font-weight:700;color:rgba(230,240,255,.92)}
+#lhEvolution .lh-evo-was .lh-evo-sz{display:block;width:100%;height:auto}
+#lhEvolution .lh-evo-was .lh-evo-sz svg,#lhEvolution .lh-evo-was .lh-evo-cv{display:block;width:100%;height:auto}
+#lhEvolution .lh-evo-now .lh-evo-cv,#lhEvolution .lh-evo-now svg{filter:drop-shadow(0 0 14px color-mix(in srgb,var(--ev-a,#e9edf5) 70%,transparent))}
+@keyframes lh-evo-grow{0%{opacity:0;transform:scale(.62)}55%{opacity:1;transform:scale(1.05)}100%{opacity:1;transform:none}}
+@keyframes lh-evo-pulse{0%,100%{transform:scale(.9)}50%{transform:scale(1.1)}}
+@keyframes lh-evo-off{to{opacity:0}}
+@media (max-height:700px){#lhEvolution .lh-evo-full{row-gap:6px}#lhEvolution.lh-evo-form h2{font-size:34px;margin-bottom:6px}#lhEvolution .lh-evo-say{font-size:17px;min-height:24px}#lhEvolution.lh-evo-form .lh-evo-power{font-size:15px}#lhEvolution .lh-evo-acts{gap:6px}#lhEvolution .lh-evo-acts .lh-primary{min-height:44px}#lhEvolution .lh-evo-cont{min-height:42px}}
+@media (prefers-reduced-motion:reduce){#lhEvolution .lh-evo-stage,#lhEvolution .lh-evo-glow,#lhEvolution .lh-evo-halo{animation:none!important}#lhEvolution.lh-evo-form .lh-evo-text,#lhEvolution.lh-evo-form .lh-evo-acts,#lhEvolution .lh-evo-say>span{transition:none!important}}
 .tab:not(.active) .lh-creature,.tab:not(.active) .lh-eyes,.tab:not(.active) .lh-particle{animation-play-state:paused}
 @keyframes lh-breathe{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-3px) scale(1.018)}}
 @keyframes lh-blink{0%,42%,46%,91%,95%,100%{transform:scaleY(1)}44%,93%{transform:scaleY(.06)}}

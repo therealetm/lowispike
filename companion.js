@@ -302,7 +302,9 @@
         const st = (() => { try { return K.stage(xp, true); } catch (e) { return null; } })();
         const lvNow = st ? st.index + 1 : C.clampStage(m.index) + 1;
         const six = !!(PT && PT.forms && K && K.STAGES);
-        const steps = six ? PT.forms(lvNow, xp, lv => (K.STAGES[lv - 1] || {}).xp || 0, lang()) : C.path(stages() || FALLBACK, m.xp, m.index, g.el, lang());
+        const steps0 = six ? PT.forms(lvNow, xp, lv => (K.STAGES[lv - 1] || {}).xp || 0, lang()) : C.path(stages() || FALLBACK, m.xp, m.index, g.el, lang());
+        /* 15 Dec 2026 (the owner: one text per form, the same on her card, this list and the evolution moment): evo-card.js DESC */
+        const E = W.LowiEvoCard, steps = six && E && E.describe ? steps0.map(s => Object.assign({}, s, { trait: E.describe(s.i, lang()) })) : steps0;
         const ci = six ? Math.max(0, steps.findIndex(x => x.current)) : C.clampStage(m.index);
         const sign = ownSignKey(); let look = ''; try { look = PT && PT.lookOf ? PT.lookOf(g) : ''; } catch (e) { look = ''; }
         return { m, g, nm, hp, pal, xp, st, lvNow, six, steps, ci, sign, look, days: daysTogether(), max: K && K.MAX_LEVEL ? K.MAX_LEVEL : 25 };
@@ -329,8 +331,11 @@
         const PT = W.LowiPortrait;
         const now = steps[ci] || steps[0], nx = steps[ci + 1] || null;
         const nf = n => { try { return Number(n).toLocaleString({ de: 'de-DE', es: 'es-ES' }[lang()] || 'en-US'); } catch (e) { return String(n); } };
+        /* 15 Dec 2026, second round (the owner: "it says '8,880 XP to Floramedusa' while the list right under it says ???"): the next
+           form is a surprise, so this line only says WHEN it comes; the one bold number is the XP to the next level */
         const nextTxt = !nx ? L('The last form. Keep glowing together.', 'Die letzte Form. Ihr leuchtet weiter zusammen.', 'Su última forma. Sigue brillando contigo.')
-            : nx.left > 0 ? (six ? L(nf(nx.left) + ' XP to ' + nx.name + ' at level ' + nx.lv, 'Noch ' + nf(nx.left) + ' XP bis ' + nx.name + ' bei Level ' + nx.lv, 'Faltan ' + nf(nx.left) + ' XP para ' + nx.name + ' en el nivel ' + nx.lv) : L(nx.left + ' XP to ' + nx.name, 'Noch ' + nx.left + ' XP bis ' + nx.name, 'Faltan ' + nx.left + ' XP para ' + nx.name))
+            : six && nx.lv ? L('Next form at level ' + nx.lv, 'Neue Form bei Level ' + nx.lv, 'Nueva forma en el nivel ' + nx.lv)
+            : nx.left > 0 ? L(nx.left + ' XP to ' + nx.name, 'Noch ' + nx.left + ' XP bis ' + nx.name, 'Faltan ' + nx.left + ' XP para ' + nx.name)
                 : L('Ready to grow into ' + nx.name, 'Bereit für ' + nx.name, 'Lista para ' + nx.name);
         /* 15 Dec 2026: the bar is her way to the next LEVEL (the next form has its own line under it) */
         const top = lvNow >= pd.max, lvLeft = st && st.next ? Math.max(0, st.left) : 0;
@@ -351,7 +356,7 @@
             const tag = s.current ? L('Now', 'Jetzt', 'Ahora') : s.reached ? L('Reached', 'Erreicht', 'Alcanzada') : (six && s.lv ? L('Level ', 'Level ', 'Nivel ') + s.lv : nf(s.xp) + ' XP');
             const at = six && s.lv ? L(' · level ', ' · Level ', ' · nivel ') + s.lv : '';
             return '<li class="cf-step' + (s.reached ? ' on' : ' cf-locked') + (s.current ? ' cur' : '') + (i === ci + 1 ? ' cf-nextup' : '') + '"' + (s.current ? ' aria-current="step"' : '') + '>' +
-                (s.reached ? '<span class="cf-sm">' + formArt(m, hp, g, s.i) + '</span><b>' + esc(s.name) + '</b>' : '<span class="cf-sm cf-sil" aria-hidden="true">' + formArt(m, hp, g, s.i) + '<i>?</i></span><b aria-hidden="true">???</b>') +
+                (s.reached ? '<span class="cf-sm">' + formArt(m, hp, g, s.i) + '</span><b>' + esc(s.name) + '</b>' : '<span class="cf-sm cf-sil" aria-hidden="true">' + formArt(m, hp, g, s.i) + '</span><b aria-hidden="true">???</b>') +
                 '<small class="cf-k" aria-hidden="true">' + esc(L('Form ', 'Form ', 'Forma ') + (i + 1) + (s.reached ? at : '')) + '</small><small class="cf-meta" aria-hidden="true">' + esc(meta) + '</small><em aria-hidden="true">' + esc(tag) + '</em><span class="cf-sr">' +
                 esc(L('Form ', 'Form ', 'Forma ') + (i + 1) + ': ' + (s.reached ? s.name + (s.current ? ', ' + L('now', 'jetzt', 'ahora') : '') : L('not discovered yet', 'noch nicht entdeckt', 'aún sin descubrir') + ', ' + (six && s.lv ? L('at level ', 'ab Level ', 'en el nivel ') + s.lv : L('from ', 'ab ', 'desde ') + nf(s.xp) + ' XP'))) + '</span><button type="button" class="cf-cardbtn" data-cf="card" data-i="' + i + '" aria-label="' + esc(cardLbl(s, i)) + '"></button></li>';
         }).join('');
@@ -363,12 +368,17 @@
         const hero = cardHero
             ? '<button type="button" class="cf-cardhero" data-cf="card" data-i="' + ci + '" aria-label="' + esc(L('Open her card: ' + now.name + ', level ' + lvNow, 'Ihre Karte öffnen: ' + now.name + ', Level ' + lvNow, 'Abrir su carta: ' + now.name + ', nivel ' + lvNow)) + '"><span class="cf-cardslot" data-cf-slot="' + ci + '"><span class="cf-cardph" aria-hidden="true">' + heroPic + '</span></span></button>'
             : '<div class="cf-bub" style="--tmg-a:' + esc(pal.a || '#92ddd7') + ';--tmg-b:' + esc(pal.b || '#b8b0ff') + '"><span class="cf-bub-water" aria-hidden="true"></span><span class="cf-bub-herb"><span class="cf-bub-c" style="--sp-dry:' + esc(dry) + '">' + heroPic + '</span></span></div>';
+        /* 15 Dec 2026, second round (the owner: "the locked ones are black blobs, give me a reason to keep going"): a locked form is
+           her real outline in that form, lit in her sign's colour, about 60% filled with a soft glow (one filter for the page) */
+        const litDefs = '<svg class="cf-defs" width="0" height="0" aria-hidden="true" focusable="false"><filter id="cfLit" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">' +
+            '<feFlood flood-color="' + esc(sa) + '" result="c"/><feComposite in="c" in2="SourceAlpha" operator="in" result="s"/><feGaussianBlur in="s" stdDeviation="3" result="g"/>' +
+            '<feComponentTransfer in="s" result="f"><feFuncA type="linear" slope=".6"/></feComponentTransfer><feMerge><feMergeNode in="g"/><feMergeNode in="f"/></feMerge></filter></svg>';
         const signLine = sg ? '<small class="cf-sub cf-signline"><span class="cf-glyph" aria-hidden="true">' + esc(sg.glyph) + '︎</span> ' + esc(sg.label + (sg.colour ? ' · ' + sg.colour : '')) + '</small>' : '';
         return '<div class="cf-panel cf-misty" role="dialog" aria-modal="true" aria-labelledby="cfTitle" style="--cs-a:' + esc(sa) + ';--cs-b:' + esc(sb) + '"><header class="cf-head"><h2 id="cfTitle">' + esc(nm) + '</h2>' + xBtn + '</header><div class="cf-scroll">' +
             '<div class="cf-hero cf-hero2">' + hero +
             '<b class="cf-fname">' + esc(six ? L('Level ' + lvNow + ' · ' + now.name, 'Level ' + lvNow + ' · ' + now.name, 'Nivel ' + lvNow + ' · ' + now.name) : now.name) + '</b>' + signLine +
             '<i class="cf-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '" aria-label="' + esc(top ? lvTxt : L('XP to level ' + (lvNow + 1), 'XP bis Level ' + (lvNow + 1), 'XP hasta el nivel ' + (lvNow + 1))) + '"><i style="width:' + pct + '%"></i></i>' +
-            '<small class="cf-next cf-lvnext"><b>' + esc(lvTxt) + '</b></small><small class="cf-next">' + esc(nf(xp) + ' XP · ' + nextTxt) + '</small></div>' +
+            '<small class="cf-next cf-lvnext"><b>' + esc(lvTxt) + '</b></small><small class="cf-next cf-formnext">' + esc(six ? nextTxt : nf(xp) + ' XP · ' + nextTxt) + '</small></div>' + litDefs +
             '<h3 class="cf-path-h"><span>' + esc(six ? L('Her forms', 'Ihre Formen', 'Sus formas') : L('Evolution path', 'Entwicklungsweg', 'Camino de evolución')) + '</span><small>' + esc(L(found + ' of ' + steps.length + ' discovered', found + ' von ' + steps.length + ' entdeckt', found + ' de ' + steps.length + ' descubiertas')) + '</small></h3><p class="cf-cardhint">' + esc(L('Tap a form to see its card and save it as a picture.', 'Tippe auf eine Form, um ihre Karte zu sehen und als Bild zu speichern.', 'Toca una forma para ver su carta y guardarla como imagen.')) + '</p><ol class="cf-path">' + forms + '</ol>' +
             (evo.E.length ? '<p class="cf-tiny cf-evo-more">' + esc(L('More evolutions at level ' + evo.E.join(', ') + '.', 'Weitere Entwicklungen bei Level ' + evo.E.join(', ') + '.', 'Más evoluciones en el nivel ' + evo.E.join(', ') + '.')) + '</p>' : '') +
             '<p class="cf-tiny">' + esc(L('She grows with what you log: meals, water, Moves, scans. A new form every five levels, and she never goes back.', 'Sie wächst mit dem, was du einträgst: Essen, Wasser, Moves, Scans. Alle fünf Level eine neue Form, und sie geht nie zurück.', 'Crece con lo que registras: comidas, agua, Moves, escaneos. Una forma nueva cada cinco niveles, y nunca retrocede.')) + '</p>' +

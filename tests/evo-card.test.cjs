@@ -54,7 +54,8 @@ test('a reached card shows the form, her name, sign, the level it came at, what 
     assert.deepStrictEqual(t.stats, [['Level', '7'], ['XP', '5,120'], ['Days together', '41']]);
     assert.match(t.alt, /Moss Nova, form 2 of 6/);
     const past = E.cardText(Object.assign({}, r, { current: false }), d);
-    assert.deepStrictEqual(past.stats.slice(0, 2), [['Levels', '5–9'], ['From', '4,500 XP']], 'an earlier form shows its own levels');
+    /* 15 Dec 2026 (the owner dropped the 'FROM / 0 XP' tile): an earlier form shows its levels and the days together, plain words */
+    assert.deepStrictEqual(past.stats, [['Levels', '5–9'], ['Days together', '41']], 'an earlier form shows its own levels');
     assert.strictEqual(past.now, '');
     const de = E.cardText(r, Object.assign({}, d, { lang: 'de' }));
     assert.strictEqual(de.reached, 'Erreicht ab Level 5'); assert.deepStrictEqual(de.stats[2], ['Tage zusammen', '41']);

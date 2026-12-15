@@ -70,13 +70,16 @@ test('every form draws clean SVG for every family and seed (no NaN, balanced gro
 });
 
 /* 15 Dec 2026 (the owner: "I can't even check ... how it's growing"): the 21 Oct 2026 "no silhouette" rule is replaced. A locked
-   form shows her silhouette in that form (black, with a faint glow in her sign's colour), ??? for its name and the level it comes
+   form shows her silhouette in that form (lit in her sign's colour since the second round), ??? for its name and the level it comes
    at; its name and what it grows stay a surprise until she reaches it. */
 test('locked forms are her silhouette and ???: never their name or trait until reached', () => {
     const js = read('companion.js'), css = read('companion.css');
     assert.ok(/\(s\.reached \? '<span class="cf-sm">' \+ formArt\(/.test(js), 'reached forms show her picture');
-    assert.ok(/'<span class="cf-sm cf-sil" aria-hidden="true">' \+ formArt\(m, hp, g, s\.i\) \+ '<i>\?<\/i><\/span><b aria-hidden="true">\?\?\?<\/b>'/.test(js), 'locked forms show her silhouette and ???');
-    assert.ok(/\.cf-sm\.cf-sil svg \{[^}]*filter: brightness\(0\)[^}]*drop-shadow\([^)]*var\(--cs-a/.test(css), 'silhouette: black with a glow in her colour');
+    assert.ok(/'<span class="cf-sm cf-sil" aria-hidden="true">' \+ formArt\(m, hp, g, s\.i\) \+ '<\/span><b aria-hidden="true">\?\?\?<\/b>'/.test(js), 'locked forms show her silhouette and ???');
+    /* 15 Dec 2026, second round (the owner: a locked form teases, lit in her colour, not a black blob): the outline is filled about
+       60% with her sign's main colour and glows (filter #cfLit, flood colour = her main colour) */
+    assert.ok(/\.cf-sm\.cf-sil svg \{[^}]*filter: url\(#cfLit\)/.test(css), 'silhouette: lit in her colour');
+    assert.ok(/<filter id="cfLit"[^']*'\s*\+\s*'<feFlood flood-color="' \+ esc\(sa\) \+ '"/.test(js) && /<feFuncA type="linear" slope="\.6"\/>/.test(js), 'flood in her main colour, 60% fill plus a glow');
     assert.ok(/not discovered yet/.test(js) && /noch nicht entdeckt/.test(js) && /aún sin descubrir/.test(js), 'screen readers hear it is locked, not its name');
     assert.ok(/s\.reached \? s\.trait :/.test(js), 'a locked row never shows what the form grows');
     assert.ok(!/\.cf-locked \.cf-sm/.test(css), 'no faded half-visible form');

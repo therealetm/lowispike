@@ -1,21 +1,26 @@
 /* evo-card.css (Nov 5 2026): the collectible card viewer opened from the Evolution path (evo-card.js).
    Sits above the Misty sheet (.cf-ov is 2147483400). Neutral black backdrop, no blue tint, in every theme. */
-.evc-ov { position: fixed; inset: 0; z-index: 2147483450; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
-    padding: calc(env(safe-area-inset-top, 0px) + 56px) 12px calc(env(safe-area-inset-bottom, 0px) + 20px); box-sizing: border-box;
+.evc-ov { position: fixed; inset: 0; z-index: 2147483450; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+    padding: calc(env(safe-area-inset-top, 0px) + 58px) 0 calc(env(safe-area-inset-bottom, 0px) + 6px); box-sizing: border-box;
     background: rgba(0, 0, 0, .9); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #fff;
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif; animation: evcFade .2s ease-out; overscroll-behavior: contain; touch-action: pan-y; }
+/* her colour behind the card, very soft (the backdrop itself stays the neutral black) */
+.evc-ov::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(60% 45% at 50% 45%, color-mix(in srgb, var(--evc-a, #9aa4b8) 22%, transparent), transparent 72%); }
+.evc-ov > * { position: relative; }
 .evc-x { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 10px); right: 12px; width: 44px; height: 44px; border-radius: 22px; border: 0;
     background: rgba(255, 255, 255, .14); color: #fff; font-size: 28px; line-height: 44px; padding: 0; cursor: pointer; }
+.evc-ov > .evc-x { position: absolute; }
 /* 15 Dec 2026: Back names where it goes (her page, titled with her name), top left like every page */
 .evc-x.evc-back { left: 12px; right: auto; width: auto; max-width: calc(100vw - 24px); min-width: 44px; padding: 0 16px 0 12px; display: inline-flex; align-items: center; gap: 6px; font-size: 26px; font-weight: 600;
     border: 1px solid rgba(255, 255, 255, .22); background: rgba(255, 255, 255, .1); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-sizing: border-box; }
 .evc-x.evc-back span { font-size: 16px; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.evc-stage { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; max-width: 520px; min-height: 0; perspective: 1100px; }
-/* the card keeps the 5:7 picture ratio and always fits the screen: width from the viewport, or from the height left over */
-.evc-card { position: relative; margin: 0; flex: 0 0 auto; width: min(calc(100vw - 112px), calc((100vh - 222px) * .714), 380px); aspect-ratio: 5 / 7;
+.evc-stage { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 0; perspective: 1100px; }
+/* 15 Dec 2026, second round (the owner: "the card is tiny and the arrows sit on it"): the card is about 92% of the screen wide
+   (358 px at 390, 294 px at 320), or what the height leaves once Back, the arrows row and Save have their room. 5:7 like the picture. */
+.evc-card { position: relative; margin: 0; flex: 0 0 auto; width: min(92vw, calc((100vh - 160px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) * 5 / 7), 480px); aspect-ratio: 5 / 7;
     border-radius: 6% / 4.3%; overflow: hidden; background: #0b0b0b; box-shadow: 0 18px 50px rgba(0, 0, 0, .7), 0 0 0 1px rgba(255, 255, 255, .08);
     transform: rotateX(var(--evc-rx, 0deg)) rotateY(var(--evc-ry, 0deg)); transition: transform .18s ease-out; will-change: transform; }
-@supports (height: 100dvh) { .evc-card { width: min(calc(100vw - 112px), calc((100dvh - 222px) * .714), 380px); } }
+@supports (height: 100dvh) { .evc-card { width: min(92vw, calc((100dvh - 160px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) * 5 / 7), 480px); } }
 .evc-img { display: block; width: 100%; height: 100%; object-fit: contain; -webkit-touch-callout: default; -webkit-user-select: none; user-select: none; }
 .evc-img[hidden], .evc-cvh[hidden] { display: none; }
 /* 15 Dec 2026: the card is drawn before the viewer shows it; its canvas stands until the PNG of the same canvas is ready */
@@ -30,31 +35,30 @@
 .evc-card.evc-foil-gold .evc-shine { opacity: .75; background: linear-gradient(115deg, transparent 26%, rgba(255, 236, 170, .22) calc(var(--evc-sx, 30%) - 6%), rgba(255, 255, 255, .1) calc(var(--evc-sx, 30%) + 4%), rgba(255, 200, 90, .14) calc(var(--evc-sx, 30%) + 12%), transparent 74%); }
 .evc-card.evc-in-r { animation: evcInR .26s ease-out; }
 .evc-card.evc-in-l { animation: evcInL .26s ease-out; }
-.evc-nav { flex: 0 0 44px; width: 44px; height: 44px; border-radius: 22px; border: 0; padding: 0; cursor: pointer; background: rgba(255, 255, 255, .12); color: #fff; font-size: 30px; line-height: 42px; }
+/* the arrows sit UNDER the card on either side of "Form 2 of 6", Save under that: nothing on the card */
+.evc-navrow { display: flex; align-items: center; justify-content: center; gap: 14px; width: min(92vw, 480px); min-height: 44px; }
+.evc-nav { flex: 0 0 44px; width: 44px; height: 44px; border-radius: 22px; border: 0; padding: 0; cursor: pointer; background: rgba(255, 255, 255, .14); color: #fff; font-size: 30px; line-height: 42px; }
 .evc-nav[disabled] { opacity: .25; cursor: default; }
-.evc-pos { margin: 2px 0 0; font-size: 15px; font-weight: 600; color: rgba(255, 255, 255, .78); text-align: center; }
+.evc-pos { margin: 0; flex: 0 1 auto; min-width: 120px; font-size: 16px; line-height: 1.2; font-weight: 700; color: rgba(255, 255, 255, .9); text-align: center; overflow-wrap: anywhere; }   /* 'Form 4 von 6 · gesperrt' wraps on a small phone, never cut */
+@media (max-width: 360px) { .evc-pos { font-size: 15px; } }
 .evc-actions { display: flex; gap: 10px; justify-content: center; min-height: 50px; }
+.evc-ov.evc-sealed .evc-actions { display: none; }
 .evc-save { min-width: 200px; min-height: 50px; padding: 0 26px; border: 0; border-radius: 25px; background: #fff; color: #000; font-size: 17px; font-weight: 700; cursor: pointer; }
 .evc-save[hidden] { display: none; }
-.evc-msg { margin: 0; min-height: 20px; max-width: 340px; font-size: 14px; line-height: 1.35; color: rgba(255, 255, 255, .82); text-align: center; }
+/* a short note after Save (hold the card to save it): over the buttons row, never over the card */
+.evc-ov > .evc-msg { position: absolute; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom, 0px) + 6px); margin: 0 auto; max-width: 360px; padding: 10px 14px; border-radius: 16px; box-sizing: border-box;
+    background: rgba(20, 22, 30, .94); box-shadow: 0 0 0 1px rgba(255, 255, 255, .16); font-size: 14px; line-height: 1.35; color: #fff; text-align: center; overflow-wrap: anywhere; z-index: 2; }
+.evc-ov > .evc-msg:empty { display: none; }
 .evc-x:focus-visible, .evc-nav:focus-visible, .evc-save:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 /* the tap target on each Evolution path row (companion.js): covers the row, invisible, keyboard-reachable */
 .cf-step { position: relative; }
 .cf-step .cf-cardbtn { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; border-radius: inherit; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .cf-step .cf-cardbtn:active { background: rgba(255, 255, 255, .06); }
 .cf-step .cf-cardbtn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-/* the app's one bottom-centre close button (bottom-close.js) stands in for the X: leave its strip free and give the card the top */
-/* 15 Dec 2026: that button now sits top left ("‹ Nami", bottom-close.css .lw-bx): the card starts below it, never under it */
-html.lw-bx-on .evc-ov { padding-top: calc(env(safe-area-inset-top, 0px) + 64px); padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); }
-@media (max-height: 640px) { .evc-ov { gap: 8px; } html.lw-bx-on .evc-ov { padding-top: calc(env(safe-area-inset-top, 0px) + 62px); padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); } .evc-save { min-height: 46px; } .evc-msg:empty { display: none; } }
-/* small phones (iPhone SE): the arrows sit on the card's frame so the card gets the width */
-@media (max-width: 374px) {
-    .evc-stage { position: relative; }
-    .evc-card { width: min(calc(100vw - 40px), calc((100vh - 222px) * .714), 380px); }
-    @supports (height: 100dvh) { .evc-card { width: min(calc(100vw - 40px), calc((100dvh - 222px) * .714), 380px); } }
-    .evc-nav { position: absolute; top: 50%; z-index: 2; margin-top: -22px; background: rgba(0, 0, 0, .62); box-shadow: 0 0 0 1px rgba(255, 255, 255, .22); }
-    .evc-prev { left: 2px; } .evc-next { right: 2px; }
-}
+/* the app's one close button (bottom-close.js, top left "‹ Nami", .lw-bx) may stand in for Back: the card starts below it either way */
+html.lw-bx-on .evc-ov { padding-top: calc(env(safe-area-inset-top, 0px) + 58px); padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 6px); }
+/* short phones (iPhone SE): tighter gaps so the card keeps about 92% of the width */
+@media (max-height: 700px) { .evc-ov { gap: 4px; } .evc-save { min-height: 44px; } .evc-actions { min-height: 44px; } }
 .cf-misty .cf-cardhint { margin: -6px 2px 12px; font-size: 13px; line-height: 1.35; color: rgba(255, 255, 255, .72); }
 @keyframes evcFade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes evcInR { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }

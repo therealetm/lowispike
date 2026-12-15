@@ -231,7 +231,7 @@ html body .cf-misty .cf-step.cur .cf-sm { filter: none !important; border-color:
 .cf-cardslot > canvas.cf-cardcv { display: block; width: 100%; height: 100%; }
 /* until the card is drawn: the same picture of her in a frame of her colours (never an empty box) */
 .cf-cardph { position: absolute; inset: 0; display: grid; place-items: center; border-radius: inherit; box-sizing: border-box; padding: 18% 8%;
-    border: 7px solid transparent; background: linear-gradient(#060912, #060912) padding-box, linear-gradient(135deg, var(--cs-a, #e9edf5), var(--cs-b, #a9b3c7), var(--cs-a, #e9edf5)) border-box; }
+    border: 7px solid transparent; background: linear-gradient(color-mix(in srgb, var(--cs-a, #e9edf5) 30%, #04060c), color-mix(in srgb, var(--cs-a, #e9edf5) 16%, #04060c)) padding-box, linear-gradient(135deg, var(--cs-a, #e9edf5), var(--cs-b, #a9b3c7), var(--cs-a, #e9edf5)) border-box; }
 .cf-cardph svg { width: 100%; height: 100%; display: block; }
 .cf-cardslot.on .cf-cardph { display: none; }
 .cf-misty .cf-hero2 .cf-fname { font-size: 21px; letter-spacing: -.01em; }
@@ -239,14 +239,20 @@ html body .cf-misty .cf-step.cur .cf-sm { filter: none !important; border-color:
 .cf-misty .cf-glyph { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font-size: 14px; line-height: 1; color: #fff;
     background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--cs-a, #e9edf5) 55%, #fff), var(--cs-a, #e9edf5) 55%, var(--cs-b, #a9b3c7)); box-shadow: 0 0 10px -2px var(--cs-a, #e9edf5); text-shadow: 0 1px 2px rgba(0, 0, 0, .45); }
 .cf-misty .cf-hero2 .cf-bar > i { background: linear-gradient(90deg, var(--cs-a, #e9edf5), var(--cs-b, #a9b3c7)); box-shadow: 0 0 12px color-mix(in srgb, var(--cs-a, #e9edf5) 70%, transparent); }
-.cf-misty .cf-hero2 .cf-bar { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cs-a, #e9edf5) 35%, transparent); }
+/* 15 Dec 2026, second round: the bar is 10 px, in her sign's colours with a soft glow of them */
+.cf-misty .cf-hero2 .cf-bar { height: 10px; border-radius: 5px; background: color-mix(in srgb, var(--cs-a, #e9edf5) 16%, rgba(255, 255, 255, .06)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cs-a, #e9edf5) 35%, transparent), 0 0 16px -6px var(--cs-a, #e9edf5); }
+.cf-misty .cf-hero2 .cf-bar > i { min-width: 10px; box-shadow: 0 0 14px color-mix(in srgb, var(--cs-a, #e9edf5) 75%, transparent), 0 0 4px color-mix(in srgb, var(--cs-b, #a9b3c7) 60%, transparent); }
+.cf-misty .cf-formnext { margin-top: 2px; color: #dfe8fb; }
 .cf-misty .cf-lvnext { margin-bottom: 2px; }
 .cf-misty .cf-lvnext b { color: #fff; font-size: 15px; }
 /* her forms: her colour on the rows she has reached, her silhouette on the ones to come */
 .cf-misty .cf-step.on .cf-sm { border-color: color-mix(in srgb, var(--cs-a, #7fe3ff) 70%, transparent); box-shadow: 0 0 14px -4px var(--cs-a, #7fe3ff), inset 0 0 12px color-mix(in srgb, var(--cs-a, #7fe3ff) 25%, transparent); }
 .cf-misty .cf-sm.cf-sil { position: relative; border-style: dashed; border-color: color-mix(in srgb, var(--cs-a, #e9edf5) 55%, transparent); background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--cs-a, #e9edf5) 22%, transparent), rgba(10, 24, 60, .55) 72%); box-shadow: none; }
-.cf-misty .cf-sm.cf-sil svg { filter: brightness(0) drop-shadow(0 0 1.5px var(--cs-a, #e9edf5)) drop-shadow(0 0 6px color-mix(in srgb, var(--cs-a, #e9edf5) 70%, transparent)); opacity: 1; }
-.cf-misty .cf-sm.cf-sil > i { position: absolute; right: 4px; bottom: 2px; font-style: normal; font-size: 14px; font-weight: 800; color: #fff; text-shadow: 0 0 6px var(--cs-a, #e9edf5); }
+/* 15 Dec 2026, second round (the owner: a locked form teases): her real outline in that form fills the circle, lit in her colour,
+   about 60% filled with a glow (companion.js filter #cfLit); never a black blob, never a "?" */
+.cf-defs { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
+.cf-misty .cf-sm.cf-sil svg { width: 132%; height: 132%; filter: url(#cfLit); opacity: 1; }
+.cf-misty .cf-step > .cf-sm.cf-sil { border-color: color-mix(in srgb, var(--cs-a, #e9edf5) 60%, transparent); box-shadow: 0 0 14px -5px var(--cs-a, #e9edf5); }
 html body .cf-misty .cf-step.cur { border-color: color-mix(in srgb, var(--cs-a, #6ee1ff) 90%, transparent) !important; box-shadow: 0 0 0 1px color-mix(in srgb, var(--cs-a, #6ee1ff) 20%, transparent), 0 0 26px -2px color-mix(in srgb, var(--cs-a, #50c8ff) 55%, transparent), inset 0 0 22px -6px color-mix(in srgb, var(--cs-a, #6ee1ff) 50%, transparent); }
 .cf-misty .cf-step.cur > em { color: #05070d; background: var(--cs-a, #7fe3ff); border-color: var(--cs-a, #7fe3ff); box-shadow: 0 0 12px color-mix(in srgb, var(--cs-a, #7fe3ff) 60%, transparent); }
 @media (max-height: 640px) { .cf-cardhero { width: min(56vw, 205px); margin-bottom: 10px; } }

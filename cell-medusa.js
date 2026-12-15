@@ -7,6 +7,11 @@
    painting is gone, the new last form is his Celestial Bloom painting with both crowns until its 3D picture is drawn)
    (the five existing evolutions at levels 5, 10, 15, 20, 25: no XP, level or threshold changes; a form never goes back because the
    level never does). The colours come from the star sign (one hue turn per sign, Pisces keeps his lavender and teal).
+   15 Dec 2026 (the owner: "why is it pink? ... Why is it not aligned with my star sign color? Like, it's just lazy work."): the painting
+   now takes her star sign's own colours, the same ones as her 3D body (cell-jelly-3d.js palette, companion-birth-core SIGNS): it is
+   turned to grey and painted again from her deep colour through her main colour to her glow (TINT, kept equal to the palette by
+   tests/sign-colour-forms-20261215.test.cjs); her glow and sparkles take her glow and accent. No sign: a calm pearl, never pink.
+   HUE keeps its name with a new meaning: the turn from the painting's own teal (180 degrees) to her sign's main colour.
    How: the last wrapper around LowiHerbTamagotchi.plantHTML (after cell-world.js and companion.js). It keeps the outer <svg> tag
    (classes, viewBox, aria-label, data-stage: everything other code reads) and swaps what is inside for his art. Wardrobe crops
    (opts.crop) stay as they were. opts.cfStage (the ten-form sheet, 0-9) shows two forms per step. Pure helpers are tested in
@@ -21,8 +26,25 @@
     };
     const FORMS = [['f2', 'Jellybud'], ['f3', 'Bloomedusa'], ['f4', 'Floramedusa'], ['f5', 'Celestial Bloom'], ['f5', 'Radiant Celestial Bloom'], ['f5', 'Aurora Medusa']];
     const SCALE = [0.84, 0.94, 0.98, 1, 1, 1];
-    /* hue turn per star sign against his lavender / teal painting (Pisces = as painted) */
-    const HUE = { aries: -110, taurus: -150, gemini: -200, cancer: -55, leo: -215, virgo: -165, libra: 60, scorpio: 80, sagittarius: 20, capricorn: -95, aquarius: -70, pisces: 0 };
+    /* hue turn per star sign from the painting's teal (180 degrees) to the sign's main colour (cell-jelly-3d.js HUE; Pisces = as painted) */
+    const HUE = { aries: -171, taurus: -35, gemini: -133, cancer: 37, leo: -141, virgo: -34, libra: 156, scorpio: 98, sagittarius: 76, capricorn: -17, aquarius: 15, pisces: 0 };
+    /* 15 Dec 2026: her sign's colours for the painting: [deep, main, glow, accent] (cell-jelly-3d.js palette deep, a, glow, b); none = no sign */
+    const TINT = {
+        aries: ['#6e2217', '#f95b43', '#f6b6ac', '#ff9e3d'], taurus: ['#246138', '#28c35b', '#78d998', '#f1c241'], gemini: ['#716314', '#ffe23d', '#f8ecaa', '#52ceff'],
+        cancer: ['#1e3a66', '#9bbdf3', '#e1eaf9', '#d8c1f6'], leo: ['#714f14', '#ffa914', '#f5cc84', '#ff691f'], virgo: ['#2b5a42', '#b3e6cc', '#e6f5ed', '#eedeb5'],
+        libra: ['#6e1637', '#fc7eac', '#fcdfe9', '#af94f9'], scorpio: ['#5d1a6a', '#d341f1', '#e5a7f1', '#ff3d77'], sagittarius: ['#2c196c', '#8e6ef7', '#dbd2f9', '#ff8b47'],
+        capricorn: ['#295c55', '#30a696', '#71cbbf', '#d08539'], aquarius: ['#145571', '#1fbcff', '#8ed7f6', '#7a8cff'], pisces: ['#21645f', '#50e2d9', '#adebe7', '#b99cfc'],
+        none: ['#46433f', '#dedcd9', '#eeeeec', '#e2e5e9']
+    };
+    function tintOf(sign) { return TINT[String(sign || '').toLowerCase()] || TINT.none; }
+    /* the painting in her colours: grey first, then dark to light through deep, main and glow (an SVG filter, no pictures made) */
+    function tintFilter(id, sign) {
+        const t = tintOf(sign), c = t.map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255)), mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+        const stops = [c[0].map(v => v * 0.45), c[0], mix(c[0], c[1], 0.55), c[1], mix(c[1], c[2], 0.6), c[2]];
+        const fn = i => stops.map(s => s[i].toFixed(3)).join(' ');
+        return '<filter id="' + id + '" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0"/>' +
+            '<feComponentTransfer><feFuncR type="table" tableValues="' + fn(0) + '"/><feFuncG type="table" tableValues="' + fn(1) + '"/><feFuncB type="table" tableValues="' + fn(2) + '"/></feComponentTransfer></filter>';
+    }
     /* the form for a level (1-25): one new body per evolution, the Radiant crown at 25 */
     function formFor(level) { const L = Math.max(1, Math.min(25, +level | 0 || 1)); return L >= 25 ? 5 : Math.floor(L / 5); }
     /* the ten-form sheet (0-9) */
@@ -40,18 +62,19 @@
         let shot = ''; try { shot = P ? P.snap(pk) : ''; if (P && !shot) P.ask(pk); } catch (e) { shot = ''; }
         const a = shot ? [P.PW, P.PH, shot] : ART[FORMS[f][0]], b = box(vb, f, a), r = f >= 4, au = f === 5, cx = b.x + b.w / 2, cy = b.y + b.h * (f >= 1 ? 0.3 : 0.5);
         const n = (v) => (+v).toFixed(1);
-        let s = open + '<defs><filter id="' + id + 'h" x="-5%" y="-5%" width="110%" height="110%"><feColorMatrix type="hueRotate" values="' + hue + '"/></filter>' +
-            '<radialGradient id="' + id + 'g"><stop stop-color="' + (r ? '#ffe7b0' : '#cdb8ff') + '" stop-opacity="' + (r ? '.5' : '.28') + '"/><stop offset="1" stop-color="#cdb8ff" stop-opacity="0"/></radialGradient></defs>' +
+        const tc = tintOf(sign);
+        let s = open + '<defs>' + tintFilter(id + 'h', sign) +
+            '<radialGradient id="' + id + 'g"><stop stop-color="' + (r ? '#ffe7b0' : tc[2]) + '" stop-opacity="' + (r ? '.5' : '.32') + '"/><stop offset="1" stop-color="' + tc[2] + '" stop-opacity="0"/></radialGradient></defs>' +
             '<ellipse class="cm-glow" cx="' + n(cx) + '" cy="' + n(cy) + '" rx="' + n(b.w * 0.62) + '" ry="' + n(b.w * 0.62) + '" fill="url(#' + id + 'g)"/>';
         if (r) s += '<ellipse class="cm-halo" cx="' + n(cx) + '" cy="' + n(b.y + b.h * 0.02) + '" rx="' + n(b.w * 0.24) + '" ry="' + n(b.w * 0.06) + '" fill="none" stroke="#ffe2a6" stroke-width="' + n(Math.max(1.2, b.w * 0.012)) + '" opacity=".9"/>';
-        if (au) s += '<ellipse class="cm-halo" cx="' + n(cx) + '" cy="' + n(b.y - b.h * 0.01) + '" rx="' + n(b.w * 0.34) + '" ry="' + n(b.w * 0.09) + '" fill="none" stroke="#bff3ff" stroke-width="' + n(Math.max(1, b.w * 0.009)) + '" opacity=".75" transform="rotate(-8 ' + n(cx) + ' ' + n(b.y) + ')"/>';
+        if (au) s += '<ellipse class="cm-halo" cx="' + n(cx) + '" cy="' + n(b.y - b.h * 0.01) + '" rx="' + n(b.w * 0.34) + '" ry="' + n(b.w * 0.09) + '" fill="none" stroke="' + tc[3] + '" stroke-width="' + n(Math.max(1, b.w * 0.009)) + '" opacity=".75" transform="rotate(-8 ' + n(cx) + ' ' + n(b.y) + ')"/>';
         s += '<g class="cm-b"' + (dim ? ' opacity=".72"' : '') + '><image' + (pk ? ' data-lp="' + pk + '"' : '') + ' href="' + a[2] + '" x="' + n(b.x) + '" y="' + n(b.y) + '" width="' + n(b.w) + '" height="' + n(b.h) + '"' + (shot ? '' : ' filter="url(#' + id + 'h)"') + ' preserveAspectRatio="xMidYMid meet"/></g>';
-        if (r || f >= 2) { for (let i = 0; i < (au ? 20 : r ? 14 : 6); i++) { const t = i * 2.39996, q = 0.35 + (i * 0.37 % 1) * 0.6; s += '<circle class="cm-sp" cx="' + n(cx + Math.cos(t) * b.w * 0.55 * q) + '" cy="' + n(b.y + b.h * 0.45 + Math.sin(t) * b.h * 0.45 * q) + '" r="' + n(0.8 + (i % 3) * 0.5) + '" fill="' + (r ? '#ffe9b8' : '#e6dcff') + '" opacity=".85"/>'; } }
+        if (r || f >= 2) { for (let i = 0; i < (au ? 20 : r ? 14 : 6); i++) { const t = i * 2.39996, q = 0.35 + (i * 0.37 % 1) * 0.6; s += '<circle class="cm-sp" cx="' + n(cx + Math.cos(t) * b.w * 0.55 * q) + '" cy="' + n(b.y + b.h * 0.45 + Math.sin(t) * b.h * 0.45 * q) + '" r="' + n(0.8 + (i % 3) * 0.5) + '" fill="' + (r ? '#ffe9b8' : i % 3 ? tc[2] : tc[3]) + '" opacity=".85"/>'; } }
         return s + '</svg>';
     }
     /* 9 Dec 2026: companion-portrait.js paints other people's companions from the same art (art(f) = [w, h, url] of form f) */
     function art(f) { const k = FORMS[Math.max(0, Math.min(5, f | 0))][0]; return ART[k] ? ART[k].slice() : null; }
-    const core = { formFor, formForStage, hueFor, box, art, FORMS, HUE, ART_KEYS: Object.keys(ART) };
+    const core = { formFor, formForStage, hueFor, tintOf, tintFilter, box, art, FORMS, HUE, TINT, ART_KEYS: Object.keys(ART) };
     if (typeof module === 'object' && module.exports) { module.exports = core; return; }
     const W = window, D = document;
     if (W.LowiCellMedusa) return;

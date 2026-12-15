@@ -1,12 +1,30 @@
-<!doctype html><meta charset="utf-8"><title>cell jelly 3D QA</title><style>body{margin:0;background:radial-gradient(#1b2a55,#060914)}canvas{display:block}</style>
+<!doctype html><meta charset="utf-8"><title>cell jelly 3D QA</title><style>body{margin:0;background:radial-gradient(#1b2a55,#060914);overflow:hidden}canvas{display:block}.lb{position:fixed;transform:translateX(-50%);font:600 13px/1.25 -apple-system,system-ui,sans-serif;color:#eef;text-align:center;text-shadow:0 1px 3px #000;white-space:nowrap}.lb small{display:block;font-weight:500;opacity:.75}</style>
+<script src="../companion-birth-core.js"></script>
 <script src="../cell-jelly-3d.js"></script>
 <script type="module">
 import * as THREE from '../vendor/three-0.160.1.module.min.js';
 const q=new URLSearchParams(location.search),sign=q.get('sign')||'pisces',spd=+(q.get('speed')||0),yaw=+(q.get('yaw')||0),sleep=+(q.get('sleep')||0);
 const r=new THREE.WebGLRenderer({antialias:true,alpha:true});r.setSize(innerWidth,innerHeight);r.setPixelRatio(1);document.body.appendChild(r.domElement);
 const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,innerWidth/innerHeight,.1,100);cam.position.set(0,-0.1,+(q.get('z')||6.2));
-/* 14 Dec 2026: ?look=<look code> draws all six forms of one person; ?people=1&form=N draws form N for six different people */
-const look=q.get('look')||'',people=!!q.get('people'),FN=+(q.get('form')||0),LOOKS=['9ix.e.f.s.w.0','1a.s.v.b.c.1','k3.s.f.n.m.2','zz.e.v.b.w.3','4f.s.v.s.c.1','r2.e.f.n.m.0'],SG=['aries','pisces','leo','scorpio','gemini','capricorn'];
-const js=[];for(let f=0;f<6;f++){const ff=people?FN:f,j=LowiCellJelly.make(THREE,{form:ff,sign:people?SG[f]:sign,look:people?LOOKS[f]:look});j.group.position.set((f-2.5)*1.55,ff>=2?0.6:0,0);j.group.rotation.y=yaw;if(spd)j.group.rotation.z=-1.1;sc.add(j.group);js.push(j)}
-const T0=+(q.get('t')||2.3);let t=T0;function fr(){t+=1/60;js.forEach(j=>j.update(1/60,{t,pulse:spd?0.6:0.5+0.5*Math.sin(t*2),speed:spd,vel:[0,0,0],sleep}));r.render(sc,cam);requestAnimationFrame(fr)}fr();window.ready=1;
+/* 14 Dec 2026: ?look=<look code> draws all six forms of one person; ?people=1&form=N draws form N for six different people.
+   15 Dec 2026: ?signs=1&form=N draws form N for all twelve signs and no sign, each labelled with its sign and colour name (cols=N per row);
+   the six forms (and the six people) stand side by side by their real widths; fit=1 frames them all; still=1 holds her beat;
+   eye=1 fades her face for where the camera is */
+const look=q.get('look')||'',people=!!q.get('people'),signs=!!q.get('signs'),FN=+(q.get('form')||0),LOOKS=['9ix.e.f.s.w.0','1a.s.v.b.c.1','k3.s.f.n.m.2','zz.e.v.b.w.3','4f.s.v.s.c.1','r2.e.f.n.m.0'],SG=['aries','pisces','leo','scorpio','gemini','capricorn'];
+const C=window.LowiCellJelly,B=window.LowiBirthCompanionCore,js=[],labels=[],tan=Math.tan(20*Math.PI/180);
+function label(txt,sub,obj,dy){const d=document.createElement('div');d.className='lb';d.innerHTML=txt+(sub?'<small>'+sub+'</small>':'');document.body.appendChild(d);labels.push({d,obj,dy});}
+if(signs){
+ const list=B.SIGN_KEYS.concat(['']),cols=+(q.get('cols')||7),rows=Math.ceil(list.length/cols),cw=C.SPAN[FN]*2.3,ch=C.HEIGHT[FN]*1.25;
+ list.forEach((s,i)=>{const j=C.make(THREE,{form:FN,sign:s,look});const cx=(i%cols-(cols-1)/2)*cw,cy=((rows-1)/2-Math.floor(i/cols))*ch;j.group.position.set(cx,cy+ch*0.06,0);j.group.rotation.y=yaw;sc.add(j.group);js.push(j);
+  label(s?s[0].toUpperCase()+s.slice(1):'No sign',s?B.colourName(s,'en')+' · '+B.SIGNS[s][3]+' / '+B.SIGNS[s][4]:'calm pearl',j.group,-C.HEIGHT[FN]*0.5);});
+ cam.position.set(0,0,Math.max(cols*cw/(2*tan*innerWidth/innerHeight),rows*ch/(2*tan))*1.02);
+}else{
+ let x=0;const xs=[];for(let f=0;f<6;f++){const ff=people?FN:f,w=C.SPAN[ff]*2.15;xs.push(x+w/2);x+=w;}
+ for(let f=0;f<6;f++){const ff=people?FN:f,j=C.make(THREE,{form:ff,sign:people?SG[f]:sign,look:people?LOOKS[f]:look});j.group.position.set(xs[f]-x/2,0,0);j.group.rotation.y=yaw;if(spd)j.group.rotation.z=-1.1;sc.add(j.group);js.push(j);
+  label(people?SG[f]+' '+LOOKS[f]:C.FORMS[ff],'',j.group,-C.HEIGHT[ff]*0.5);}
+ if(q.get('fit')){const H=Math.max(...js.map(j=>j.height))*1.12;cam.position.set(0,0,Math.max(x*1.02/(2*tan*innerWidth/innerHeight),H/(2*tan)));}
+}
+const v=new THREE.Vector3();function place(){labels.forEach(l=>{l.obj.getWorldPosition(v);v.y+=l.dy;v.project(cam);l.d.style.left=((v.x+1)/2*innerWidth)+'px';l.d.style.top=((1-v.y)/2*innerHeight+4)+'px';});}
+const T0=+(q.get('t')||2.3);let t=T0;const eye=q.get('eye')?cam.position:null;
+function fr(){t+=1/60;js.forEach(j=>j.update(1/60,{t,pulse:spd?0.6:(q.get('still')?0:0.5+0.5*Math.sin(t*2)),speed:spd,vel:[0,0,0],sleep,eye}));r.render(sc,cam);place();requestAnimationFrame(fr)}fr();window.ready=1;
 </script>

@@ -26,7 +26,9 @@ test('form: the level on the board wins, else the shared stage, else the first f
     assert.strictEqual(P.formOf({ st: 9 }), 5);
     assert.strictEqual(P.formOf(null), 0);
     assert.strictEqual(P.keyOf(1, 'leo'), '1:leo');
-    assert.strictEqual(P.keyOf(9, 'nope'), '5:pisces', 'clamped, unknown sign gets the calm default');
+    /* 15 Dec 2026: an unknown sign is its own calm pearl (none), never drawn as a Pisces (that was the pink everyone saw) */
+    assert.strictEqual(P.keyOf(9, 'nope'), '5:none', 'clamped, unknown sign gets the calm default');
+    assert.ok(!P.keyOf(0, '', '').includes('pisces') && !P.keyOf(3, undefined).includes('pisces'));
 });
 
 test('cache order keeps the newest few; the frame fits a body into 4:5; pixels come out straight and upright', () => {

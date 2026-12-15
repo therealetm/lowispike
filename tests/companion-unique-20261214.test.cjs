@@ -55,7 +55,7 @@ test('a picture key carries the look (so two people never share a picture); a br
     assert.strictEqual(P.keyOf(0, 'leo', 'ab.s.v.n.m.0'), '0:leo:ab.s.v.n.m.0');
     assert.strictEqual(P.keyOf(0, 'leo', ''), '0:leo');
     assert.strictEqual(P.keyOf(0, 'leo', 'x"]<b>'), '0:leo');
-    assert.strictEqual(P.keyOf(7, 'nosign', 'ab.s.v.n.m.0'), '5:pisces:ab.s.v.n.m.0');
+    assert.strictEqual(P.keyOf(7, 'nosign', 'ab.s.v.n.m.0'), '5:none:ab.s.v.n.m.0');   /* 15 Dec 2026: no sign = none (calm pearl), not Pisces */
 });
 
 test('look(): no look = the classic body; every look is the same on every call; numbers stay in their ranges', () => {

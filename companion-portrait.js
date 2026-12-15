@@ -11,10 +11,15 @@
    14 Dec 2026: every companion her own (cell-jelly-3d.js look): the key of a picture is form:sign:look, where look is the visual-only
    look code (lookKey of the genome this phone shares as profiles.look, or of the shared look someone else published). The same person
    gets the same body on every phone and in every form; someone who shares no look gets the classic one.
+   15 Dec 2026 (the owner: "why is it pink? And then someone else also has their version that's also pink"): someone without a known
+   star sign is no longer drawn as a Pisces (that was the pink): their key says none and their body is a calm pearl
+   (cell-jelly-3d.js palette). The painting that stands in before the 3D picture takes the sign's own colours (cell-medusa.js
+   tintFilter), and the 3D picture is framed on her body, not on the soft lights round her.
    Pure helpers are tested in tests/companion-portrait.test.cjs. */
 (function (root) {
     'use strict';
-    const HUE = { aries: -110, taurus: -150, gemini: -200, cancer: -55, leo: -215, virgo: -165, libra: 60, scorpio: 80, sagittarius: 20, capricorn: -95, aquarius: -70, pisces: 0 };
+    /* the turn from the painting's teal to each sign's main colour (cell-jelly-3d.js HUE, the same numbers) */
+    const HUE = { aries: -171, taurus: -35, gemini: -133, cancer: 37, leo: -141, virgo: -34, libra: 156, scorpio: 98, sagittarius: 76, capricorn: -17, aquarius: 15, pisces: 0 };
     /* the first palette colour of a look names the sign: herb-tamagotchi-core LOOKS (what the look code carries) and companion-birth-core SIGNS */
     const BY_A = {
         '#ffba70': 'aries', '#b8e78a': 'taurus', '#b7ecff': 'gemini', '#a8e8eb': 'cancer', '#ffde83': 'leo', '#9fe1b6': 'virgo', '#ffd1e5': 'libra', '#b1a7ff': 'scorpio', '#c4abff': 'sagittarius', '#94d7bf': 'capricorn', '#90e8ff': 'aquarius', '#80e5d8': 'pisces',
@@ -31,7 +36,8 @@
     /* the level wins (it is what the board shows next to the picture); else the shared stage; else the first form */
     function formOf(g, level) { const L = +level | 0; if (L > 0) return formFor(L); if (g && g.st != null && isFinite(+g.st)) return formForStage(g.st); return 0; }
     const LOOK_KEY = /^[0-9a-z]{1,4}\.[se]\.[vf]\.[nbs]\.[mwc]\.[0-4]$/;
-    function keyOf(form, sign, look) { const l = String(look || ''); return Math.max(0, Math.min(5, form | 0)) + ':' + (HUE[sign] != null ? sign : 'pisces') + (LOOK_KEY.test(l) ? ':' + l : ''); }
+    /* no known sign: none (a calm pearl body), never another sign's colours */
+    function keyOf(form, sign, look) { const l = String(look || ''); return Math.max(0, Math.min(5, form | 0)) + ':' + (HUE[sign] != null ? sign : 'none') + (LOOK_KEY.test(l) ? ':' + l : ''); }
     /* the look part of a genome or shared look (the same as cell-jelly-3d.js lookKey, kept here so the pure core needs no 3D file) */
     function lookOf(g) {
         if (!g || typeof g !== 'object' || g.sd == null) return '';
@@ -110,7 +116,8 @@
         const CM = W.LowiCellMedusa, a = CM && CM.art ? CM.art(form) : null;
         if (!a) return '<ellipse cx="100" cy="110" rx="56" ry="54" fill="#cdb8ff" fill-opacity=".35" stroke="#fff" stroke-opacity=".5"/>';
         const fid = 'lp' + String(id || ++uid).replace(/[^A-Za-z0-9_-]/g, '') + 'h', sc = Math.min(PW * 0.9 / a[0], PH * 0.9 / a[1]), w = a[0] * sc, h = a[1] * sc;
-        return '<defs><filter id="' + fid + '" x="-5%" y="-5%" width="110%" height="110%"><feColorMatrix type="hueRotate" values="' + hueFor(sign) + '"/></filter></defs>' +
+        const flt = CM.tintFilter ? CM.tintFilter(fid, sign) : '<filter id="' + fid + '" x="-5%" y="-5%" width="110%" height="110%"><feColorMatrix type="hueRotate" values="' + hueFor(sign) + '"/></filter>';
+        return '<defs>' + flt + '</defs>' +
             '<image data-lp="' + k + '" data-lp-painted="1" href="' + a[2] + '" x="' + n1((PW - w) / 2) + '" y="' + n1((PH - h) / 2) + '" width="' + n1(w) + '" height="' + n1(h) + '" filter="url(#' + fid + ')" preserveAspectRatio="xMidYMid meet"/>';
     }
     /* a stand-alone picture. g = a look (decoded) or null; o = { level, sign, cls, size } */
@@ -140,7 +147,10 @@
         const scene = new T.Scene(); scene.add(jelly.group);
         jelly.update(0.016, { t: 1.3, pulse: 0.35, speed: 0, vel: [0, 0, 0], sleep: 0 });
         jelly.group.updateMatrixWorld(true);
-        const b = new T.Box3().setFromObject(jelly.group);
+        /* framed on her body and her things, not on the soft lights round them (flat squares) or the drifting starlight */
+        const b = new T.Box3(), bx = new T.Box3();
+        jelly.group.traverse(o => { if (!o.isMesh || !o.visible || !o.geometry || o.geometry.type === 'PlaneGeometry') return; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); b.union(bx.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld)); });
+        if (b.isEmpty()) b.setFromObject(jelly.group);
         const f = frame({ min: [b.min.x, b.min.y], max: [b.max.x, b.max.y] }, 0.1);
         const cam = new T.OrthographicCamera(f.l, f.r, f.t, f.b, 0.01, 100); cam.position.set(0, 0, 20); cam.lookAt(0, 0, 0);
         const rt = new T.WebGLRenderTarget(PW * 2, PH * 2, { depthBuffer: false });

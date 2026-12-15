@@ -35,7 +35,11 @@ test('six forms follow the level, colours follow the star sign', () => {
     assert.deepStrictEqual([1, 4, 5, 10, 15, 20, 24, 25].map(C.formFor), [0, 0, 1, 2, 3, 4, 4, 5]);
     assert.strictEqual(C.FORMS.length, 6);
     const a = C.palette('pisces').a, b = C.palette('leo').a; assert.ok(Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) > 0.2);
-    assert.deepStrictEqual(C.palette('').a, a, 'no sign = as painted');
+    /* 15 Dec 2026 (the owner: "why is it pink? ... Why is it not aligned with my star sign color?"): no sign is no longer the painted
+       Pisces colours but a calm pearl of its own, pale and grey-white, never pink */
+    const n = C.palette('').a, mx = Math.max(...n), mn = Math.min(...n);
+    assert.notDeepStrictEqual(n, a, 'no sign = a calm pearl, not Pisces'); assert.ok(mx - mn < 0.08 && mn > 0.75, 'pale and nearly grey: ' + n);
+    assert.deepStrictEqual(C.palette('nope'), C.palette(''), 'an unknown sign is the same pearl');
 });
 test('wiring: loaded after the companion files, cached offline, no XP, one companion, reduced motion untouched', () => {
     const ui = read('apple-ui.js'), sw = read('sw.js'), src = read('jelly-home.js');

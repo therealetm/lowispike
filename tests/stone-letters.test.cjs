@@ -1,4 +1,4 @@
-/* 9 Dec 2026, letters on stone (stone-letters-core.js, stone-letters.js, mail/, supabase/tx/stone_letters_20261209.sql,
+/* 9 Dec 2026, letters on stone (since 15 Dec 2026 carved into his trees; stone-letters-core.js, stone-letters.js, mail/, supabase/tx/stone_letters_20261209.sql,
    supabase/functions/stone-letter). The travel-time maths, the checks on the words, and that the app, the public page and the server
    say the same thing. */
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('fs'), path = require('path');
@@ -108,12 +108,19 @@ test('the app: loaded after the core, precached, on Community cards and on her p
   assert.doesNotMatch(APP, /awardWith|lowi:care-sent|xp\s*\+=/);   /* letters pay no XP */
   assert.match(R('jelly-garden.js'), /spend: n =>/);
 });
-test('the stone: the same uneven shape for the same letter, lines that fit', () => {
+test('the bark: the same uneven shape for the same letter, lines that fit (15 Dec 2026: letters are carved into his trees, no stones)', () => {
   assert.deepEqual(C.outline('abc'), C.outline('abc')); assert.notDeepEqual(C.outline('abc'), C.outline('abd'));
   for (const p of C.outline('x')) { assert.ok(p[0] >= 0 && p[0] <= 1 && p[1] >= 0 && p[1] <= 1); }
   assert.match(C.pathOf(C.outline('x'), 236, 200), /^M[\d. ]+(Q[\d. ]+)+Z$/);
   const ls = C.lines('Good morning Misty! I watched you grow all week. Do you like the new shell?', 17, 4);
   assert.equal(ls.length, 4); assert.ok(ls.every(l => l.length <= 17)); assert.ok(ls[3].endsWith('…'));
   assert.ok(C.handSize(10) > C.handSize(400));
-  assert.doesNotMatch(C.stoneSVG('a', '"><script>', 'x'), /script/);
+  assert.doesNotMatch(C.barkSVG('a', '"><script>', 'x', '"><b'), /script|<b/);
+  assert.equal(C.barkSVG('abc', '#112233', '#445566'), C.barkSVG('abc', '#112233', '#445566')); assert.notEqual(C.barkSVG('abc'), C.barkSVG('abd'));
+  assert.equal(C.stoneSVG, undefined, 'no stone picture any more');
+  /* no word of a stone or a cave left on any screen, in any language (the server and the file names keep theirs) */
+  const words = /\b(stones?|Steine?n?|Brief-Stein|piedras?|caves?|Höhle|cueva)\b/i, said = src => [...src.matchAll(/(\w+): '((?:[^'\\]|\\.)*)'/g)].filter(m => words.test(m[2])).map(m => m[1] + ': ' + m[2]);
+  const tx = f => { const s = R(f); return s.slice(s.indexOf('const TX = {'), s.indexOf('const t = (k, o)') > 0 ? s.indexOf('const t = (k, o)') : s.indexOf('const L = l =>')); };
+  assert.deepEqual(said(tx('stone-letters.js')), []); assert.deepEqual(said(tx('mail/mail.js')), []); assert.deepEqual(said(tx('stone-letters-core.js')), []);
+  assert.doesNotMatch(MAILH.replace(/<!--[\s\S]*?-->/g, '').replace(/<script[^>]*><\/script>/g, ''), words);
 });

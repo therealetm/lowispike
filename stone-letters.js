@@ -1,17 +1,19 @@
-/* LOWiSPIKE letters on stone (9 Dec 2026, Emmanuel: "you can send them a letter ... instead of it being instant, the letter actually has
-   to take time to arrive ... a handwritten letter on stone ... they can place that stone somewhere in their cave ... an interface like Ask
-   FM, but for the companion, which anyone can put into their link, into the bio"). DECISIONS.md "letters on stone".
+/* LOWiSPIKE letters (9 Dec 2026, Emmanuel: "you can send them a letter ... instead of it being instant, the letter actually has to take
+   time to arrive ... a handwritten letter on stone ... an interface like Ask FM, but for the companion, which anyone can put into their link, into
+   the bio"). DECISIONS.md "letters on stone" and, since 15 Dec 2026, "letters carved into his trees" (the stones are gone: "the trees are
+   like paper for that world"). Files and the server keep the stone names (stone-letters*, stone_letters); nobody sees them.
 
-   - Write: a member's Community card has "Letter stone". A full page: your words become handwriting on a stone (the Caveat font, bundled
-     in fonts/), your companion carries it. How long it takes comes from YOUR companion's level, worked out by the server (1 hour for the
-     strongest, then 8 hours, a day, 3 days, a week). Faster: 5 of this week's sunbeams (one speed faster) or 3 credits (1 hour); credits
-     are the ones the Studio sells (credits-buy), nothing new is sold here.
-   - Arrive: a letter that has arrived lies as a new stone in your cave (her aquarium at Home), glowing. A tap on it opens it: Keep it in
-     my cave (then a tap on the ground puts it there, and it stays), Not now (hidden), Block the writer, Report. Kept stones stay where you
-     put them and open again with a tap. Without the 3D world (reduced motion, no WebGL, Calm) the same letters are on the Letters page.
+   - Write: a member's Community card has "Letter". A full page: your words become handwriting carved into bark (the Caveat font,
+     bundled in fonts/), your companion carries it. How long it takes comes from YOUR companion's level, worked out by the server (1 hour
+     for the strongest, then 8 hours, a day, 3 days, a week). Faster: 5 of this week's sunbeams (one speed faster) or 3 credits (1 hour);
+     credits are the ones the Studio sells (credits-buy), nothing new is sold here.
+   - Arrive: a letter that has arrived is carved into a tree in her home (the right leg of the arch, under his alien script), glowing in
+     her colour, and writes itself the first time you see it. A tap on it opens it: Keep it on a tree (then a tap on the ring of light on
+     a tree's bark carves it there, and it stays), Not now (hidden), Block the writer, Report. Kept letters stay on their tree and open
+     again with a tap. Without the 3D world (reduced motion, no WebGL, Calm) the same letters are on the Letters page.
    - The Letters page (a full page, Back top left): your letter link (lowispike.com/mail/#<handle>, for your bio: anyone can write there,
-     with or without an account, mail/), whether strangers may write, new stones, the stones in your cave, your letters on the way.
-     It opens from the small mail stone in her cave, from #letters, and from Community cards.
+     with or without an account, mail/), whether strangers may write, new letters, the letters on your trees, your letters on the way.
+     It opens from the carved script on the tree, from #letters, from her page and from Community cards.
    Everything is checked again on the server (supabase/tx/stone_letters_20261209.sql). Nothing here pays XP. */
 (function () {
     'use strict';
@@ -20,24 +22,24 @@
     const SBURL = 'https://vnfwmifmsfecascwaody.supabase.co', PUBKEY = 'sb_publishable_iVA3wCYxzfWu2q8SSgieWw_adXbx4Qd';   /* the app's public client key, never a secret */
     const lang = () => { let l = 'en'; try { l = (W.LowiLang && W.LowiLang.get && W.LowiLang.get()) || localStorage.getItem('lowispike.lang') || H.lang || 'en'; } catch (e) { } l = String(l).slice(0, 2); return l === 'de' || l === 'es' ? l : 'en'; };
     const TX = {
-        en: { title: 'Letters', hero: 'Letters on stone', heroS: 'People write to {c}. Each letter travels as a stone and stays in your cave.', link: 'Your letter link', linkS: 'Put it in your bio. Anyone can write to {c} there, even without an account.', copy: 'Copy link', copied: 'Link copied.', share: 'Share', open: 'Anyone with the link can write', openS: 'You decide which stones stay in your cave.',
-            fresh: 'New stones', freshS: 'Tap one to read it.', cave: 'In your cave', way: 'On the way', none: 'No letters yet. Share your link, or write to someone from their Community card.', noneWay: 'You have no letters on the way.', to: 'To {n}', from: 'From {n}', anon: 'From someone without a name', viaWeb: 'from your letter link', arrives: 'Arrives {t}', faster: 'Faster', fasterSun: 'One speed faster · 5 sunbeams', fasterCr: 'In 1 hour · 3 credits', credits: 'You have {n} credits.', buy: 'Buy credits', packs: 'Credits for faster stones and AI pictures', pack: '{c} credits · {p}', payOff: 'Buying is not open yet.',
-            signin: 'Sign in to send and get letters.', off: 'Letters open soon. Try again later.', mailStone: 'The script stone: open your letters',
-            keep: 'Keep it in my cave', keepS: 'Then pick the tree it should lie under.', move: 'Move it', notNow: 'Not now', hide: 'Take it out of my cave', block: 'Block {n}', blockAnon: 'Block this writer', report: 'Report', reported: 'Thank you. The stone is gone and the writer is blocked.', blocked: 'Blocked. Their stones are gone.', hidden: 'Hidden.', kept: 'It is in your cave now.',
-            place: 'Pick a tree: tap a glowing ring at its root. Swipe to look around.', placeSky: 'Tap one of the glowing rings at a tree.', done: 'Done', cancel: 'Cancel', back: 'Back',
-            write: 'A letter to {n}', writeS: 'Your words become a handwritten stone. {c} carries it to {n}: it arrives in {s}.', ph: 'Write to {n}…', send: 'Send the stone', sending: 'Sending…', sent: 'Your stone is on its way to {n}.', sentAt: 'It arrives {t}.', count: '{n} of {m}', btn: 'Letter stone', btnA: 'Write a letter stone to {n}', newStone: 'A letter stone arrived in your cave.', stoneA: 'Letter stone from {n}. Tap to read.', treeA: 'Tree {n}: put the stone here', me: 'you' },
-        de: { title: 'Briefe', hero: 'Briefe auf Stein', heroS: 'Menschen schreiben {c}. Jeder Brief reist als Stein und bleibt in deiner Höhle.', link: 'Dein Brief-Link', linkS: 'Pack ihn in deine Bio. Dort kann jede Person {c} schreiben, auch ohne Konto.', copy: 'Link kopieren', copied: 'Link kopiert.', share: 'Teilen', open: 'Alle mit dem Link dürfen schreiben', openS: 'Du entscheidest, welche Steine in deiner Höhle bleiben.',
-            fresh: 'Neue Steine', freshS: 'Tippe einen an, um ihn zu lesen.', cave: 'In deiner Höhle', way: 'Unterwegs', none: 'Noch keine Briefe. Teile deinen Link oder schreib jemandem über seine Community-Karte.', noneWay: 'Du hast keine Briefe unterwegs.', to: 'An {n}', from: 'Von {n}', anon: 'Von jemandem ohne Namen', viaWeb: 'über deinen Brief-Link', arrives: 'Kommt {t} an', faster: 'Schneller', fasterSun: 'Eine Stufe schneller · 5 Sonnenstrahlen', fasterCr: 'In 1 Stunde · 3 Credits', credits: 'Du hast {n} Credits.', buy: 'Credits kaufen', packs: 'Credits für schnellere Steine und KI-Bilder', pack: '{c} Credits · {p}', payOff: 'Kaufen ist noch nicht offen.',
-            signin: 'Melde dich an, um Briefe zu senden und zu bekommen.', off: 'Briefe öffnen bald. Versuch es später.', mailStone: 'Der Schriftstein: deine Briefe öffnen',
-            keep: 'In meiner Höhle behalten', keepS: 'Dann such dir den Baum aus, unter dem er liegen soll.', move: 'Umlegen', notNow: 'Jetzt nicht', hide: 'Aus meiner Höhle nehmen', block: '{n} blockieren', blockAnon: 'Diese Person blockieren', report: 'Melden', reported: 'Danke. Der Stein ist weg und die Person ist blockiert.', blocked: 'Blockiert. Ihre Steine sind weg.', hidden: 'Versteckt.', kept: 'Er liegt jetzt in deiner Höhle.',
-            place: 'Such dir einen Baum aus: tippe auf einen leuchtenden Ring an seiner Wurzel. Wisch, um dich umzusehen.', placeSky: 'Tippe auf einen der leuchtenden Ringe an einem Baum.', done: 'Fertig', cancel: 'Abbrechen', back: 'Zurück',
-            write: 'Ein Brief an {n}', writeS: 'Deine Worte werden ein handgeschriebener Stein. {c} bringt ihn zu {n}: er kommt in {s} an.', ph: 'Schreib {n}…', send: 'Stein senden', sending: 'Wird gesendet…', sent: 'Dein Stein ist unterwegs zu {n}.', sentAt: 'Er kommt {t} an.', count: '{n} von {m}', btn: 'Brief-Stein', btnA: '{n} einen Brief-Stein schreiben', newStone: 'Ein Brief-Stein ist in deiner Höhle angekommen.', stoneA: 'Brief-Stein von {n}. Tippen zum Lesen.', treeA: 'Baum {n}: den Stein hierhin legen', me: 'dir' },
-        es: { title: 'Cartas', hero: 'Cartas en piedra', heroS: 'La gente le escribe a {c}. Cada carta viaja como una piedra y se queda en tu cueva.', link: 'Tu enlace de cartas', linkS: 'Ponlo en tu bio. Allí cualquiera puede escribirle a {c}, incluso sin cuenta.', copy: 'Copiar enlace', copied: 'Enlace copiado.', share: 'Compartir', open: 'Cualquiera con el enlace puede escribir', openS: 'Tú decides qué piedras se quedan en tu cueva.',
-            fresh: 'Piedras nuevas', freshS: 'Toca una para leerla.', cave: 'En tu cueva', way: 'En camino', none: 'Aún no hay cartas. Comparte tu enlace o escríbele a alguien desde su tarjeta de la comunidad.', noneWay: 'No tienes cartas en camino.', to: 'Para {n}', from: 'De {n}', anon: 'De alguien sin nombre', viaWeb: 'por tu enlace de cartas', arrives: 'Llega {t}', faster: 'Más rápido', fasterSun: 'Un nivel más rápido · 5 rayos de sol', fasterCr: 'En 1 hora · 3 créditos', credits: 'Tienes {n} créditos.', buy: 'Comprar créditos', packs: 'Créditos para piedras más rápidas e imágenes con IA', pack: '{c} créditos · {p}', payOff: 'La compra aún no está abierta.',
-            signin: 'Inicia sesión para enviar y recibir cartas.', off: 'Las cartas abren pronto. Inténtalo más tarde.', mailStone: 'La piedra escrita: abrir tus cartas',
-            keep: 'Guardarla en mi cueva', keepS: 'Luego elige el árbol bajo el que debe quedarse.', move: 'Moverla', notNow: 'Ahora no', hide: 'Sacarla de mi cueva', block: 'Bloquear a {n}', blockAnon: 'Bloquear a esta persona', report: 'Denunciar', reported: 'Gracias. La piedra ya no está y la persona está bloqueada.', blocked: 'Bloqueado. Sus piedras ya no están.', hidden: 'Oculta.', kept: 'Ya está en tu cueva.',
-            place: 'Elige un árbol: toca un anillo de luz en su raíz. Desliza para mirar alrededor.', placeSky: 'Toca uno de los anillos de luz junto a un árbol.', done: 'Listo', cancel: 'Cancelar', back: 'Atrás',
-            write: 'Una carta para {n}', writeS: 'Tus palabras se vuelven una piedra escrita a mano. {c} la lleva a {n}: llega en {s}.', ph: 'Escríbele a {n}…', send: 'Enviar la piedra', sending: 'Enviando…', sent: 'Tu piedra va de camino a {n}.', sentAt: 'Llega {t}.', count: '{n} de {m}', btn: 'Carta en piedra', btnA: 'Escribirle una carta en piedra a {n}', newStone: 'Una carta en piedra llegó a tu cueva.', stoneA: 'Carta en piedra de {n}. Toca para leer.', treeA: 'Árbol {n}: poner la piedra aquí', me: 'ti' }
+        en: { title: 'Letters', hero: 'Letters carved in trees', heroS: 'People write to {c}. Each letter is carved into a tree in your world and stays there.', link: 'Your letter link', linkS: 'Put it in your bio. Anyone can write to {c} there, even without an account.', copy: 'Copy link', copied: 'Link copied.', share: 'Share', open: 'Anyone with the link can write', openS: 'You decide which letters stay on your trees.',
+            fresh: 'New letters', freshS: 'Tap one to read it.', cave: 'On your trees', way: 'On the way', none: 'No letters yet. Share your link, or write to someone from their Community card.', noneWay: 'You have no letters on the way.', to: 'To {n}', from: 'From {n}', anon: 'From someone without a name', viaWeb: 'from your letter link', arrives: 'Arrives {t}', faster: 'Faster', fasterSun: 'One speed faster · 5 sunbeams', fasterCr: 'In 1 hour · 3 credits', credits: 'You have {n} credits.', buy: 'Buy credits', packs: 'Credits for faster letters and AI pictures', pack: '{c} credits · {p}', payOff: 'Buying is not open yet.',
+            signin: 'Sign in to send and get letters.', off: 'Letters open soon. Try again later.', mailStone: 'The carved script on the tree: open your letters',
+            keep: 'Keep it on a tree', keepS: 'Then pick the tree it is carved into.', move: 'Move it', notNow: 'Not now', hide: 'Take it off my tree', block: 'Block {n}', blockAnon: 'Block this writer', report: 'Report', reported: 'Thank you. The letter is gone and the writer is blocked.', blocked: 'Blocked. Their letters are gone.', hidden: 'Hidden.', kept: 'It is carved into your tree now.',
+            place: 'Pick a tree: tap a ring of light on its bark. Swipe to look around.', placeSky: 'Tap one of the rings of light on a tree.', done: 'Done', cancel: 'Cancel', back: 'Back',
+            write: 'A letter to {n}', writeS: 'Your words are carved by hand. {c} carries them to {n}: they arrive in {s}.', ph: 'Write to {n}…', send: 'Send the letter', sending: 'Sending…', sent: 'Your letter is on its way to {n}.', sentAt: 'It arrives {t}.', count: '{n} of {m}', btn: 'Letter', btnA: 'Write a letter to {n}', newStone: 'A letter arrived. It is carved into your tree.', stoneA: 'Letter from {n}, carved into a tree. Tap to read.', treeA: 'Tree {n}: carve the letter here', me: 'you' },
+        de: { title: 'Briefe', hero: 'In Bäume geschnitzte Briefe', heroS: 'Menschen schreiben {c}. Jeder Brief wird in einen Baum deiner Welt geschnitzt und bleibt dort.', link: 'Dein Brief-Link', linkS: 'Pack ihn in deine Bio. Dort kann jede Person {c} schreiben, auch ohne Konto.', copy: 'Link kopieren', copied: 'Link kopiert.', share: 'Teilen', open: 'Alle mit dem Link dürfen schreiben', openS: 'Du entscheidest, welche Briefe auf deinen Bäumen bleiben.',
+            fresh: 'Neue Briefe', freshS: 'Tippe einen an, um ihn zu lesen.', cave: 'Auf deinen Bäumen', way: 'Unterwegs', none: 'Noch keine Briefe. Teile deinen Link oder schreib jemandem über seine Community-Karte.', noneWay: 'Du hast keine Briefe unterwegs.', to: 'An {n}', from: 'Von {n}', anon: 'Von jemandem ohne Namen', viaWeb: 'über deinen Brief-Link', arrives: 'Kommt {t} an', faster: 'Schneller', fasterSun: 'Eine Stufe schneller · 5 Sonnenstrahlen', fasterCr: 'In 1 Stunde · 3 Credits', credits: 'Du hast {n} Credits.', buy: 'Credits kaufen', packs: 'Credits für schnellere Briefe und KI-Bilder', pack: '{c} Credits · {p}', payOff: 'Kaufen ist noch nicht offen.',
+            signin: 'Melde dich an, um Briefe zu senden und zu bekommen.', off: 'Briefe öffnen bald. Versuch es später.', mailStone: 'Die geschnitzte Schrift am Baum: deine Briefe öffnen',
+            keep: 'Auf einem Baum behalten', keepS: 'Dann such dir den Baum aus, in den er geschnitzt wird.', move: 'Umlegen', notNow: 'Jetzt nicht', hide: 'Von meinem Baum nehmen', block: '{n} blockieren', blockAnon: 'Diese Person blockieren', report: 'Melden', reported: 'Danke. Der Brief ist weg und die Person ist blockiert.', blocked: 'Blockiert. Ihre Briefe sind weg.', hidden: 'Versteckt.', kept: 'Er ist jetzt in deinen Baum geschnitzt.',
+            place: 'Such dir einen Baum aus: tippe auf einen Lichtring an seiner Rinde. Wisch, um dich umzusehen.', placeSky: 'Tippe auf einen der Lichtringe an einem Baum.', done: 'Fertig', cancel: 'Abbrechen', back: 'Zurück',
+            write: 'Ein Brief an {n}', writeS: 'Deine Worte werden von Hand geschnitzt. {c} bringt sie zu {n}: sie kommen in {s} an.', ph: 'Schreib {n}…', send: 'Brief senden', sending: 'Wird gesendet…', sent: 'Dein Brief ist unterwegs zu {n}.', sentAt: 'Er kommt {t} an.', count: '{n} von {m}', btn: 'Brief', btnA: '{n} einen Brief schreiben', newStone: 'Ein Brief ist angekommen. Er ist in deinen Baum geschnitzt.', stoneA: 'Brief von {n}, in einen Baum geschnitzt. Tippen zum Lesen.', treeA: 'Baum {n}: den Brief hier einschnitzen', me: 'dir' },
+        es: { title: 'Cartas', hero: 'Cartas talladas en árboles', heroS: 'La gente le escribe a {c}. Cada carta se talla en un árbol de tu mundo y se queda allí.', link: 'Tu enlace de cartas', linkS: 'Ponlo en tu bio. Allí cualquiera puede escribirle a {c}, incluso sin cuenta.', copy: 'Copiar enlace', copied: 'Enlace copiado.', share: 'Compartir', open: 'Cualquiera con el enlace puede escribir', openS: 'Tú decides qué cartas se quedan en tus árboles.',
+            fresh: 'Cartas nuevas', freshS: 'Toca una para leerla.', cave: 'En tus árboles', way: 'En camino', none: 'Aún no hay cartas. Comparte tu enlace o escríbele a alguien desde su tarjeta de la comunidad.', noneWay: 'No tienes cartas en camino.', to: 'Para {n}', from: 'De {n}', anon: 'De alguien sin nombre', viaWeb: 'por tu enlace de cartas', arrives: 'Llega {t}', faster: 'Más rápido', fasterSun: 'Un nivel más rápido · 5 rayos de sol', fasterCr: 'En 1 hora · 3 créditos', credits: 'Tienes {n} créditos.', buy: 'Comprar créditos', packs: 'Créditos para cartas más rápidas e imágenes con IA', pack: '{c} créditos · {p}', payOff: 'La compra aún no está abierta.',
+            signin: 'Inicia sesión para enviar y recibir cartas.', off: 'Las cartas abren pronto. Inténtalo más tarde.', mailStone: 'La escritura tallada en el árbol: abrir tus cartas',
+            keep: 'Guardarla en un árbol', keepS: 'Luego elige el árbol en el que se talla.', move: 'Moverla', notNow: 'Ahora no', hide: 'Quitarla de mi árbol', block: 'Bloquear a {n}', blockAnon: 'Bloquear a esta persona', report: 'Denunciar', reported: 'Gracias. La carta ya no está y la persona está bloqueada.', blocked: 'Bloqueado. Sus cartas ya no están.', hidden: 'Oculta.', kept: 'Ya está tallada en tu árbol.',
+            place: 'Elige un árbol: toca un anillo de luz en su corteza. Desliza para mirar alrededor.', placeSky: 'Toca uno de los anillos de luz en un árbol.', done: 'Listo', cancel: 'Cancelar', back: 'Atrás',
+            write: 'Una carta para {n}', writeS: 'Tus palabras se tallan a mano. {c} las lleva a {n}: llegan en {s}.', ph: 'Escríbele a {n}…', send: 'Enviar la carta', sending: 'Enviando…', sent: 'Tu carta va de camino a {n}.', sentAt: 'Llega {t}.', count: '{n} de {m}', btn: 'Carta', btnA: 'Escribirle una carta a {n}', newStone: 'Llegó una carta. Está tallada en tu árbol.', stoneA: 'Carta de {n}, tallada en un árbol. Toca para leer.', treeA: 'Árbol {n}: tallar la carta aquí', me: 'ti' }
     };
     const t = (k, o) => C.fill(TX[lang()][k] != null ? TX[lang()][k] : TX.en[k], o);
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -111,15 +113,15 @@
     const letter = id => S.inbox.find(l => l.id === id);
     const fromName = l => l.from_name ? t('from', { n: l.from_name }) : t('anon');
 
-    /* ---------- a stone in words (the pages) ---------- */
+    /* ---------- a letter in words (the pages) ---------- */
     function css() {
         if (D.getElementById('slCss')) return; const st = D.createElement('style'); st.id = 'slCss';
         st.textContent =
             '@font-face{font-family:"LowiHand";src:url("fonts/caveat-600.woff2") format("woff2");font-weight:400 700;font-display:swap}' +
-            '.sl-stone{position:relative;width:100%;margin:var(--ld-s2,8px) auto var(--ld-s4,16px);aspect-ratio:1.18/1;max-width:440px;display:flex;align-items:center;justify-content:center}' +
-            '.sl-stone svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}' +
-            '.sl-hand{position:relative;z-index:1;width:76%;max-height:76%;overflow:hidden;font-family:"LowiHand","Caveat","Segoe Print","Bradley Hand",cursive;font-weight:600;line-height:1.12;color:rgba(240,244,255,.93);text-align:center;white-space:pre-wrap;overflow-wrap:anywhere;' +
-            'text-shadow:0 1px 0 rgba(0,0,0,.55),0 -1px 0 rgba(255,255,255,.14);transform:rotate(-2deg)}' +
+            '.sl-bark{position:relative;width:100%;margin:var(--ld-s2,8px) auto var(--ld-s4,16px);aspect-ratio:1.18/1;max-width:440px;display:flex;align-items:center;justify-content:center}' +
+            '.sl-bark svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}' +
+            '.sl-hand{position:relative;z-index:1;width:76%;max-height:76%;overflow:hidden;font-family:"LowiHand","Caveat","Segoe Print","Bradley Hand",cursive;font-weight:600;line-height:1.12;color:rgba(216,245,255,.95);text-align:center;white-space:pre-wrap;overflow-wrap:anywhere;' +
+            'text-shadow:0 0 8px rgba(120,220,255,.55),0 1px 0 rgba(0,0,0,.7);transform:rotate(-2deg)}' +
             '.sl-hand.ph{color:rgba(240,244,255,.4)}.sl-sig{display:block;margin-top:.35em;padding-right:.4em;font-size:.8em;text-align:right;opacity:.85}' +
             '.sl-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 12px;border-radius:var(--ld-r-lg,18px);background:var(--ld-glass-flat,rgba(255,255,255,.06));border:1px solid var(--ld-rim,rgba(255,255,255,.14));color:var(--ld-ink,#fff);font:inherit;cursor:pointer;margin-bottom:8px;min-height:64px}' +
             '.sl-row:active{background:var(--ld-glass-press,rgba(255,255,255,.12))}.sl-row svg.sl-mini{flex:none;width:58px;height:46px}.sl-row .sl-tx{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}' +
@@ -133,17 +135,18 @@
             '.sl-sw[aria-checked="true"] i{background:#4cd9a0}.sl-sw[aria-checked="true"] i::after{transform:translateX(20px)}.sl-sw span{flex:1 1 auto;display:flex;flex-direction:column}.sl-sw small{color:var(--ld-ink-2,#c9d0e6);font-size:13px}' +
             '.sl-acts{display:flex;flex-direction:column;gap:8px}.sl-quiet{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:6px}.sl-quiet button{background:none;border:0;color:var(--ld-ink-2,#c9d0e6);font:inherit;font-size:14px;text-decoration:underline;min-height:44px;padding:0 10px;cursor:pointer}' +
             '#slBar{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);transform:translateX(-50%);z-index:60;width:min(430px,calc(100vw - 20px));box-sizing:border-box;padding:12px;border-radius:24px;color:#f2f5ff;font:600 15px/1.3 -apple-system,system-ui,sans-serif;background:rgba(20,32,70,.55);-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);border:1px solid rgba(255,255,255,.26);box-shadow:0 10px 34px rgba(0,6,30,.45)}' +
-            '.sl-tree{position:fixed;transform:translate(-50%,-50%) scaleY(.45);border:0;padding:0;background:none;border-radius:50%;cursor:pointer;-webkit-tap-highlight-color:transparent}.sl-tree i{position:absolute;inset:0;border-radius:50%;border:3px solid rgba(160,240,255,.95);box-shadow:0 0 22px rgba(140,230,255,.85),inset 0 0 14px rgba(140,230,255,.6);animation:slTree 1.8s ease-in-out infinite}@keyframes slTree{50%{transform:scale(1.15);opacity:.65}}@media (prefers-reduced-motion: reduce){.sl-tree i{animation:none}}' +
+            '.sl-tree{position:fixed;transform:translate(-50%,-50%);border:0;padding:0;background:none;border-radius:50%;cursor:pointer;-webkit-tap-highlight-color:transparent}.sl-tree i{position:absolute;inset:0;border-radius:50%;border:3px solid rgba(160,240,255,.95);box-shadow:0 0 22px rgba(140,230,255,.85),inset 0 0 14px rgba(140,230,255,.6);animation:slTree 1.8s ease-in-out infinite}@keyframes slTree{50%{transform:scale(1.15);opacity:.65}}@media (prefers-reduced-motion: reduce){.sl-tree i{animation:none}}' +
             '#slBar[hidden]{display:none}#slBar p{margin:0 4px 10px;text-align:center}#slBar button{width:100%;font:inherit;color:#06122e;border:0;border-radius:16px;min-height:48px;background:linear-gradient(135deg,#8fe7ff,#5aa1fb);font-weight:700;cursor:pointer}' +
             '@media (prefers-reduced-motion: reduce){.sl-sw i,.sl-sw i::after{transition:none}}';
         D.head.appendChild(st);
     }
-    /* an uneven stone, its glow in her colours (the same shape everywhere for the same letter) */
-    const stoneSVG = (id, cls) => { const c = comp(); return C.stoneSVG(id, c.a, c.b, cls); };
+    /* 15 Dec 2026: a piece of his trees' bark, its rim in her colours (the same edge everywhere for the same letter): a letter is carved
+       into a tree now, so the page shows it on bark, not on a stone */
+    const barkSVG = (id, cls) => { const c = comp(); return C.barkSVG(id, c.a, c.b, cls); };
     const handSize = C.handSize;
-    function stoneHTML(id, body, sig, ph) {
+    function barkHTML(id, body, sig, ph) {
         const n = String(body || '').length;
-        return '<div class="sl-stone">' + stoneSVG(id) + '<div class="sl-hand' + (ph ? ' ph' : '') + '" style="font-size:' + handSize(n) + 'px">' + esc(body) + (sig ? '<span class="sl-sig">' + esc(sig) + '</span>' : '') + '</div></div>';
+        return '<div class="sl-bark">' + barkSVG(id) + '<div class="sl-hand' + (ph ? ' ph' : '') + '" style="font-size:' + handSize(n) + 'px">' + esc(body) + (sig ? '<span class="sl-sig">' + esc(sig) + '</span>' : '') + '</div></div>';
     }
 
     /* ---------- pages: one stack, Back walks back one page ---------- */
@@ -176,7 +179,7 @@
         pg.sh.col.innerHTML = pg.kind === 'read' ? readHTML(pg.arg) : pg.kind === 'write' ? writeHTML(pg.arg) : pg.kind === 'buy' ? buyHTML() : listHTML();
         pg.sh.main.scrollTop = y;
     }
-    const row = (l, isNew) => '<button type="button" class="sl-row' + (isNew ? ' is-new' : '') + '" data-sl="read" data-id="' + esc(l.id) + '"><svg class="sl-mini" viewBox="-8 -8 252 216" aria-hidden="true">' + stoneSVG(l.id).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '') + '</svg><span class="sl-tx"><b>' + esc(fromName(l)) + '</b><small>' + esc(String(l.body).split('\n')[0]) + '</small></span></button>';
+    const row = (l, isNew) => '<button type="button" class="sl-row' + (isNew ? ' is-new' : '') + '" data-sl="read" data-id="' + esc(l.id) + '"><svg class="sl-mini" viewBox="-8 -8 252 216" aria-hidden="true">' + barkSVG(l.id).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '') + '</svg><span class="sl-tx"><b>' + esc(fromName(l)) + '</b><small>' + esc(String(l.body).split('\n')[0]) + '</small></span></button>';
     function listHTML() {
         const c = comp(), now = Date.now();
         if (!me()) return '<section class="ld-hero"><h2 class="ld-title">' + esc(t('hero')) + '</h2><p class="ld-sub">' + esc(t('heroS', { c: c.name })) + '</p></section><p class="ld-empty"><b>' + esc(t('signin')) + '</b></p>';
@@ -201,7 +204,7 @@
     function readHTML(id) {
         const l = letter(id); if (!l) return '<p class="ld-empty"><b>' + esc(C.errText('who', lang())) + '</b></p>';
         const who = l.from_name || '', when = new Date(l.arrive_at).toLocaleDateString(lang(), { day: 'numeric', month: 'long' });
-        return stoneHTML(l.id, l.body, who ? '– ' + who : '') +
+        return barkHTML(l.id, l.body, who ? '– ' + who : '') +
             '<p class="ld-sub" style="text-align:center">' + esc(fromName(l)) + (l.via === 'web' ? ' · ' + esc(t('viaWeb')) : '') + ' · ' + esc(when) + '</p>' +
             '<p class="sl-msg" role="status" aria-live="polite">' + esc(S.msg) + '</p><div class="sl-acts">' +
             (l.state === 'new' ? '<button type="button" class="ld-btn ld-btn--primary ld-btn--block ld-btn--lg" data-sl="keep" data-id="' + esc(l.id) + '">' + esc(t('keep')) + '</button><p class="ld-sub" style="text-align:center;margin:0">' + esc(S.world ? t('keepS') : '') + '</p><button type="button" class="ld-btn ld-btn--glass ld-btn--block" data-sl="hide" data-id="' + esc(l.id) + '">' + esc(t('notNow')) + '</button>'
@@ -214,12 +217,12 @@
     }
     function writeHTML(a) {
         const c = comp(), n = a.name || '…';
-        if (a.done) return stoneHTML(a.done.id || 'x', a.body, myName() ? '– ' + myName() : '') + '<section class="ld-hero"><h2 class="ld-title">' + esc(t('sent', { n })) + '</h2><p class="ld-sub">' + esc(t('sentAt', { t: C.eta(a.done.arrive_at, Date.now(), lang()) })) + '</p></section>' +
+        if (a.done) return barkHTML(a.done.id || 'x', a.body, myName() ? '– ' + myName() : '') + '<section class="ld-hero"><h2 class="ld-title">' + esc(t('sent', { n })) + '</h2><p class="ld-sub">' + esc(t('sentAt', { t: C.eta(a.done.arrive_at, Date.now(), lang()) })) + '</p></section>' +
             '<p class="sl-msg" role="status" aria-live="polite">' + esc(S.msg) + '</p>' + fasterHTML(S.sent.find(x => x.id === a.done.id)) +
             '<button type="button" class="ld-btn ld-btn--primary ld-btn--block ld-btn--lg" data-sl="close">' + esc(t('done')) + '</button>';
         const body = a.body || '';
         return '<section class="ld-hero"><h2 class="ld-title">' + esc(t('write', { n })) + '</h2><p class="ld-sub">' + esc(t('writeS', { c: c.name, n, s: C.speedText(myTier(), lang()) })) + '</p></section>' +
-            '<div class="sl-prev">' + stoneHTML('w:' + (a.uid || ''), body || t('ph', { n }), body && myName() ? '– ' + myName() : '', !body) + '</div>' +
+            '<div class="sl-prev">' + barkHTML('w:' + (a.uid || ''), body || t('ph', { n }), body && myName() ? '– ' + myName() : '', !body) + '</div>' +
             '<label class="ld-label" for="slTa">' + esc(t('ph', { n })) + '</label><textarea id="slTa" class="sl-ta" data-mic maxlength="' + C.MAX + '" rows="5">' + esc(body) + '</textarea><span class="sl-count">' + esc(t('count', { n: body.length, m: C.MAX })) + '</span>' +
             '<p class="sl-msg" role="status" aria-live="polite">' + esc(S.msg) + '</p><button type="button" class="ld-btn ld-btn--primary ld-btn--block ld-btn--lg" data-sl="send"' + (S.busy ? ' disabled' : '') + '>' + esc(S.busy ? t('sending') : t('send')) + '</button>';
     }
@@ -231,7 +234,7 @@
     function input(ev) {
         if (ev.target.id !== 'slTa' || !S.page || S.page.kind !== 'write') return;
         const a = S.page.arg, v = ev.target.value.slice(0, C.MAX); a.body = v;
-        const pv = S.page.sh.col.querySelector('.sl-prev'), n = a.name || '…'; if (pv) pv.innerHTML = stoneHTML('w:' + (a.uid || ''), v || t('ph', { n }), v && myName() ? '– ' + myName() : '', !v);
+        const pv = S.page.sh.col.querySelector('.sl-prev'), n = a.name || '…'; if (pv) pv.innerHTML = barkHTML('w:' + (a.uid || ''), v || t('ph', { n }), v && myName() ? '– ' + myName() : '', !v);
         const ct = S.page.sh.col.querySelector('.sl-count'); if (ct) ct.textContent = t('count', { n: v.length, m: C.MAX });
         if (S.msg) say('');
     }
@@ -276,37 +279,23 @@
     }
     function write(uid, name) { if (!uid) return; if (!me()) { toast(t('signin')); return; } show('write', { uid, name: String(name || '').trim().slice(0, 40), body: '' }); }
 
-    /* ---------- in her cave: the stones lie on the ground ---------- */
-    const J = () => W.LowiJellyHome, G = () => W.LowiJellyGarden, HS = () => W.LowiHomeStream;
+    /* ---------- in his home: the letters are carved into his trees (15 Dec 2026) ----------
+       Emmanuel: "the letter stone ... It's not fixed to the world, so it's very irritating ... when you move the screen, it moves around.
+       So I would say have it engraved on one of those trees ... So the trees are like paper for that world ... just remove the stone ...
+       Because the trees is fixed and doesn't move". No stone stands over his home any more: the carvings are cut into the bark of his
+       picture itself (the texture home-stream.js draws, the ride draws the same one), so they sit exactly as still as the trunk, from
+       every eye, at Home and in the ride. Where: stone-carve.js PAGES; how: its carve(). On the right leg of the arch (in view at Home):
+       his alien script (a tap opens Letters) and under it each new letter, glowing in her colour, writing itself the first time you see
+       it. Keep it: you pick the tree it is carved into (a ring of light on each bark in view), and there it stays. A kept letter's tree is
+       kept on the server as before (x, z: one of the tree spots, stone-carve.js pack). */
+    const J = () => W.LowiJellyHome, G = () => W.LowiJellyGarden, HS = () => W.LowiHomeStream, K = () => W.LowiStoneCarve || null;
     const view = () => { try { const h = HS(), v = h && h.view && (!h.wants || h.wants()) ? h.view() : null; return v && isFinite(v.yaw) && v.tanY > 0 ? v : null; } catch (e) { return null; } };
-    /* 9 Dec 2026 (Emmanuel: "a mail stone ... doesn't look like it belongs to the world ... a scripture looking like stone ... next to
-       the trees"): the Letters stone is a standing stone carved with an alien script on the left bank by the near trunks, beside her (stone-carve.js
-       MAIL), modelled and lit like his home; a tap on it opens the Letters page. A letter stone is a lying pebble of one of his
-       world's materials with its words carved in; a new one lies by the script stone until you keep it, then it lies under the tree
-       you pick (placeMode: glowing rings at the roots, no floor tap). Kept stones keep their place (the server's x, z). */
-    const K = () => W.LowiStoneCarve || null;
-    const MAIL_H = 1.9, LETTER_H = 0.6;
-    function spotOf(l, k) { const p = groundOf(l, k); return p ? fixed(p) : null; }
-    function groundOf(l, k) {
-        const k3 = K(); if (!k3) return null;
-        if (l.x != null && l.z != null) return k3.unpack(l.x, l.z);
-        return k3.mailSpot(l.id === 'mail' ? 0 : k + 1);
-    }
-    /* 13 Dec 2026 (Emmanuel: "the stone where the letter is ... it moves. It's not fixed to the other stone."): a stone's place (x, z) is on
-       the ground of his water, but there his picture often shows a rock in front of it, nearer (the script stone's rock is about 8 m
-       away, its ground point 12 m). Drawn at the ground point it slid over that rock whenever the eye moved (Home's breath and tilt,
-       the ride, her eyes). Now it stands where the picture is (near, below): the same picture from Home's eye, the same size
-       there, and fixed to the rock as the eye moves. p.k: that share (1 = nothing in front), p.y: its foot over the water. */
-    const NEAR = {}; let DEP = null;
-    function fixed(p) {
-        const key = p.x + ',' + p.z; let k = NEAR[key];
-        if (k == null) { try { k = near(p.x, p.z); } catch (e) { k = null; } if (k != null) NEAR[key] = k; }
-        const kk = k == null ? 1 : k, eye = EYE();
-        return { x: p.x * kk, z: p.z * kk, y: eye * (1 - kk), k: kk };
-    }
+    const DEG = Math.PI / 180, CARVE_S = 1.6, VEIN = [0.62, 0.9, 1];
     const EYE = () => { try { const h = HS(); return (h && h.PANO && +h.PANO.eye) || 1.6; } catch (e) { return 1.6; } };
+    const still = () => { try { return W.matchMedia && W.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
     /* how far his picture is in a direction from the eye (metres): the same reading of the same depth pictures (home-stream.js pano(),
        frontAux / roundAux) as the ride's world makes its home from (stream-ride.js panoDepth), read once when they are whole */
+    let DEP = null;
     function depth(lon, lat, dy) {
         if (!DEP) {
             const pa = HS() && HS().pano ? HS().pano() : null, fa = pa && pa.tex.frontAux && pa.tex.frontAux.image, ra = pa && pa.tex.roundAux && pa.tex.roundAux.image;
@@ -326,78 +315,95 @@
         if (r.wat && dy < -.01) return Math.min(300, DEP.E / -dy);
         return r.b >= 255 ? 400 : cl(.5 * Math.exp(r.b / 255 * 5.7262), .5, 300);
     }
-    /* the share of the way from the eye to the ground point (x, z) where his picture already shows something: 1 = nothing in front */
-    function near(x, z) {
-        const ry = -EYE(), r = Math.hypot(x, ry, z); if (!(r > 1e-3)) return 1;
-        const dx = x / r, dy = ry / r, dz = z / r, t = depth(Math.atan2(dx, -dz), Math.asin(Math.max(-1, Math.min(1, dy))), dy);
-        return t == null ? null : Math.max(0.2, Math.min(1, t / r));
+    /* a direction in his picture (degrees) on the screen: the point his picture shows there, projected as her garden projects its
+       plants (with the eye's sway), so a tap lands where the carving is */
+    function onScreen(lonD, latD, v) {
+        const g = G(); if (!g || !g.project) return null;
+        const lo = lonD * DEG, la = latD * DEG, dx = Math.cos(la) * Math.sin(lo), dy = Math.sin(la), dz = -Math.cos(la) * Math.cos(lo);
+        const d = depth(lo, la, dy); if (d == null) return null;
+        const q = g.project(dx * d, EYE() + dy * d, dz * d, v); if (q) q.d = d; return q;
     }
-    /* the picture of a stone (drawn once per stone and look; the same canvas serves her cave and the ride) */
-    const CV = {};
-    function stoneCanvas(l) {
-        const k3 = K(); if (!k3) return null;
-        const mail = l.id === 'mail', glow = mail ? 0.85 : l.state === 'new' ? 1 : 0.55, key = l.id + ':' + (mail ? me() : l.body) + ':' + glow;
-        if (CV[l.id] && CV[l.id].key === key) return CV[l.id].cv;
-        const w = mail ? 150 : 200, h = mail ? 220 : 130, cv = D.createElement('canvas'); cv.width = w; cv.height = h;
-        const m = D.createElement('canvas'); m.width = w; m.height = h; const x = m.getContext('2d');
-        if (mail) k3.drawScript(x, k3.seedOf(me() || 'lowi'), w * 0.31, h * 0.2, w * 0.38, h * 0.6, 2, 5, 2.4);
-        else { const ls = C.lines(l.body, 17, 3); const fs = ls.length > 2 ? 15 : 17; x.font = '600 ' + fs + 'px LowiHand, Caveat, cursive'; x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; ls.forEach((s2, i) => x.fillText(s2, w / 2, h * 0.47 + (i - (ls.length - 1) / 2) * fs * 1.05)); }
-        const cut = k3.maskOf(x.getImageData(0, 0, w, h)), b = D.createElement('canvas'); b.width = w; b.height = h; const y = b.getContext('2d');
-        try { y.filter = 'blur(3px)'; } catch (e) { } y.drawImage(m, 0, 0); const soft = k3.maskOf(y.getImageData(0, 0, w, h));
-        const px = k3.carve({ w, h, shape: mail ? 'tall' : 'flat', seed: k3.seedOf(l.id), mat: mail ? 'basalt' : k3.matOf(l.id), cut, soft, glow });
-        cv.getContext('2d').putImageData(new ImageData(px, w, h), 0, 0);
-        CV[l.id] = { key, cv }; return cv;
+    const hex3 = h => { const m = /^#?([0-9a-f]{6})$/i.exec(String(h || '')); if (!m) return null; const n = parseInt(m[1], 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
+    const when = l => Date.parse(l.arrive_at) || 0;
+    /* what is cut into each bark: the script and the new letters on the door, each kept letter on its tree's bark; newest first */
+    function carvings() {
+        const k3 = K(), out = {}; if (!k3) return out;
+        for (const p of k3.PAGES) out[p.id] = [];
+        if (!me() || S.off) return out;
+        out.door.push({ kind: 'script', id: 'mail', seed: k3.seedOf(me()), glow: 0.75, her: 0 });
+        const newest = (a, b) => when(b) - when(a);
+        S.inbox.filter(l => l.state === 'new').sort(newest).forEach(l => out.door.push({ kind: 'letter', id: l.id, body: l.body, glow: 1, her: 1 }));
+        S.inbox.filter(l => l.state === 'kept').sort(newest).forEach(l => { const pg = l.x == null || l.z == null ? 'door' : k3.pageAt(l.x, l.z); (out[pg] || out.door).push({ kind: 'letter', id: l.id, body: l.body, glow: 0.5, her: 0 }); });
+        return out;
     }
-    function sprite(l) {
-        const a = W.LowiWorld3D, T3 = a.THREE, mat = new T3.SpriteMaterial({ transparent: true, depthWrite: false, depthTest: false, fog: false, opacity: 0 }), sp = new T3.Sprite(mat);
-        sp.name = 'aq-stone'; sp.userData.lwKeep = true; sp.userData.calmKeep = true; sp.renderOrder = 69; sp.frustumCulled = false; sp.visible = false; sp.center.set(0.5, l.id === 'mail' ? 0.08 : 0.2); a.scene.add(sp);
-        const cv = stoneCanvas(l), tx = new T3.CanvasTexture(cv); if (T3.SRGBColorSpace && 'colorSpace' in tx) tx.colorSpace = T3.SRGBColorSpace; mat.map = tx;
-        return { sp, mat, tx, asp: cv.width / cv.height, fall: S.seen['f:' + l.id] ? 0 : 1, key: CV[l.id].key };
+    /* how much of a letter is carved yet: all of it once you have seen it carved; the first time, it writes itself (CARVE_S) */
+    const BK = { key: {}, base: {}, fit: {}, gl: null, ver: -1, r3: null, anim: {}, font: 0, her: null, herAt: 0, rang: -1 };
+    const seenKey = (pid, it) => 'c:' + it.id + '@' + pid;
+    function reveal(pid, it) {
+        if (it.kind !== 'letter' || still()) return 1;
+        const k = seenKey(pid, it); if (S.seen[k]) return 1;
+        const t0 = BK.anim[k]; return t0 == null ? 0 : Math.min(1, (S.now - t0) / CARVE_S);
     }
-    function dropSp(o) { try { o.sp.parent && o.sp.parent.remove(o.sp); o.mat.dispose(); o.tx.dispose(); } catch (e) { } }
-    function put(o, nx, ny, sw, sh) {
-        const cam = W.LowiWorld3D.camera, m = cam.projectionMatrix.elements, d = 6;
-        o.sp.position.set(d * (nx + m[8]) / m[0], d * (ny + m[9]) / m[5], -d).applyMatrix4(cam.matrixWorld);
-        const hh = d / m[5]; o.sp.scale.set(sw * hh, sh * hh, 1);
+    /* cut every bark whose carvings changed into his picture on the GPU (a small sub-upload into the same texture, nothing else drawn);
+       again, all of them, whenever that texture is made again (a lost and restored WebGL context, a new renderer) */
+    function cutIn() {
+        const a = W.LowiWorld3D, hs = HS(), pa = hs && hs.pano ? hs.pano() : null, tex = pa && pa.tex && pa.tex.front, k3 = K();
+        if (!a || !a.renderer || !a.THREE || a.lost || !tex || !k3) return;
+        const img = tex.image; if (!img || !img.naturalWidth || img.naturalWidth !== k3.SIZE[0] || img.naturalHeight !== k3.SIZE[1]) return;
+        let pr = null; try { pr = a.renderer.properties.get(tex); } catch (e) { } if (!pr || !pr.__webglTexture) return;   /* not on the GPU yet */
+        if (pr.__webglTexture !== BK.gl || tex.version !== BK.ver || a.renderer !== BK.r3) { BK.gl = pr.__webglTexture; BK.ver = tex.version; BK.r3 = a.renderer; BK.key = {}; }
+        if (!BK.her || S.now - BK.herAt > 3) { BK.her = hex3(comp().b) || VEIN; BK.herAt = S.now; }   /* her colour, looked up now and then, not every frame */
+        const all = carvings(), her = BK.her;
+        for (const p of k3.PAGES) {
+            const items = all[p.id] || [], fit = k3.layout(p, items.map(i => i.kind)).length, shown = items.slice(0, fit);
+            const key = shown.map(i => i.id + ':' + i.glow + ':' + Math.floor(reveal(p.id, i) * 16)).join('|') + (shown.length ? '#' + BK.font + her.join(',') : '');
+            BK.fit[p.id] = shown;
+            if ((BK.key[p.id] || '') === key) continue;
+            try {
+                const base = BK.base[p.id] || (BK.base[p.id] = k3.readBase(D, p, img));
+                const r = k3.drawPage(D, p, shown, { base, lines: C.lines, reveal: it => reveal(p.id, it), her, vein: VEIN }), b = k3.pageBox(p);
+                a.renderer.copyTextureToTexture(new a.THREE.Vector2(b.x0, img.naturalHeight - b.y0 - b.ph), { image: r.cv }, tex);
+                BK.key[p.id] = key;
+            } catch (e) { BK.key[p.id] = key; }   /* never again every frame */
+        }
     }
-    function hideAll() { for (const id of Object.keys(S.sp)) { const o = S.sp[id]; o.sp.visible = false; o.mat.opacity = 0; } S.boxes = []; S.trees = []; }
-    function stonesNow() { if (!me() || S.off || !K()) return []; return S.inbox.filter(l => l.state === 'new' || l.state === 'kept').concat([{ id: 'mail', body: '' }]); }
+    /* a letter not seen carved yet starts carving itself once its bark is in view; when it is done, a soft sound (one, however many) */
+    function carveOn(pid, it, inView) {
+        if (it.kind !== 'letter') return; const k = seenKey(pid, it); if (S.seen[k]) return;
+        if (still()) { S.seen[k] = 1; LS.set('lowi.stones.seen', JSON.stringify(S.seen)); return; }
+        if (BK.anim[k] == null) { if (inView) BK.anim[k] = S.now; return; }
+        if (S.now - BK.anim[k] >= CARVE_S) { S.seen[k] = 1; delete BK.anim[k]; LS.set('lowi.stones.seen', JSON.stringify(S.seen)); if (BK.rang !== S.now) { BK.rang = S.now; try { W.LowiJellyVoice && W.LowiJellyVoice.play('drop', {}); } catch (e) { } } }
+    }
+    function hideAll() { S.boxes = []; S.trees = []; }
+    /* where the carvings are on the screen (a tap on one opens it), and while you pick a tree, a ring of light on each bark in view */
     function draw(dt, e) {
-        const a = W.LowiWorld3D, g = G(); if (!a || !a.THREE || !a.scene || !a.camera || !g || !g.project) { hideAll(); return; }
-        const v = view(); if (!v) { hideAll(); return; }
-        const r = e.vw.r, dim = e.holo ? 0.22 : 1, live = {}, all = stonesNow();
-        S.boxes.length = 0; let free = 0;
-        all.forEach((l, i) => {
-            live[l.id] = 1; let o = S.sp[l.id];
-            if (o && stoneCanvas(l) && o.key !== CV[l.id].key) { dropSp(o); delete S.sp[l.id]; o = null; }   /* a letter you kept glows less */
-            if (!o) { o = S.sp[l.id] = sprite(l); if (l.id === 'mail') o.fall = 0; }
-            const p = spotOf(l, l.x == null && l.id !== 'mail' ? free++ : 0), q = p && g.project(p.x, p.y, p.z, v), size = (l.id === 'mail' ? MAIL_H : LETTER_H) * (p ? p.k : 1);
-            if (o.fall > 0) { o.fall = Math.max(0, o.fall - dt / 1.4); if (o.fall === 0) { S.seen['f:' + l.id] = 1; LS.set('lowi.stones.seen', JSON.stringify(S.seen)); try { W.LowiJellyVoice && W.LowiJellyVoice.play('drop', {}); } catch (z) { } } }
-            const side = q ? size / (q.f * v.tanY) : 0, inside = !!q && Math.abs(q.nx) < 1 + side * o.asp && q.ny < 1.05 && q.ny + side > -1.05;
-            o.mat.opacity += ((inside ? dim : 0) - o.mat.opacity) * Math.min(1, dt * 6);
-            const vis = inside && o.mat.opacity > 0.02; if (o.sp.visible !== vis) o.sp.visible = vis; if (!vis) return;
-            const lift = o.fall * o.fall * 1.6 * Math.max(1, side * 3), pulse = l.state === 'new' ? 1 + 0.04 * Math.sin(S.now * 3 + i) : 1;
-            put(o, q.nx, q.ny + lift, side * o.asp * pulse, side * pulse);
-            o.mat.rotation = 0;
-            const px = side * r.height / 2, foot = l.id === 'mail' ? 0.08 : 0.2;
-            S.boxes.push({ id: l.id, x: r.left + (q.nx + 1) / 2 * r.width, y: r.top + (1 - q.ny - lift) / 2 * r.height + px * foot, w: Math.max(44, px * o.asp * 0.8), h: Math.max(44, px * 0.95), f: q.f });
-        });
-        for (const id of Object.keys(S.sp)) if (!live[id]) { dropSp(S.sp[id]); delete S.sp[id]; }
-        /* picking a tree: a ring of light at each root in view */
-        S.trees = [];
-        if (S.place && K()) for (const tr of K().TREES) { const q = g.project(tr.x, 0, tr.z, v); if (!q || Math.abs(q.nx) > 1.02 || Math.abs(q.ny) > 1.02) continue; S.trees.push({ id: tr.id, x: r.left + (q.nx + 1) / 2 * r.width, y: r.top + (1 - q.ny) / 2 * r.height, w: Math.max(52, 1.6 / (q.f * v.tanY) * r.height / 2), f: q.f }); }
+        cutIn();
+        const k3 = K(), v = view(); if (!k3 || !v || !e.vw || !e.vw.r) { hideAll(); labels(); return; }
+        const r = e.vw.r, px = (q, sp) => ({ x: r.left + (q.nx + 1) / 2 * r.width, y: r.top + (1 - q.ny) / 2 * r.height, w: sp.w * DEG * q.d / q.f / v.tanX * r.width / 2, h: sp.h * DEG * q.d / q.f / v.tanY * r.height / 2 });
+        const inside = (b, m) => b.x > r.left - m && b.x < r.left + r.width + m && b.y > r.top - m && b.y < r.top + r.height + m;
+        S.boxes = []; S.trees = [];
+        for (const p of k3.PAGES) {
+            const shown = BK.fit[p.id] || [], L = k3.layout(p, shown.map(i => i.kind));
+            L.forEach((rc, i) => {
+                const it = shown[i], sp = k3.spotOf(p, rc), q = onScreen(sp.lon, sp.lat, v); const b = q ? px(q, sp) : null, vis = !!b && inside(b, 0);
+                carveOn(p.id, it, vis); if (!vis || e.holo) return;
+                S.boxes.push({ id: it.id, x: b.x, y: b.y, w: Math.max(44, b.w * 1.15), h: Math.max(44, b.h * 1.1), f: q.f });
+            });
+            if (S.place && !e.holo) { const sp = { lon: p.lon, lat: p.lat, w: p.w, h: p.h }, q = onScreen(p.lon, p.lat, v), b = q ? px(q, sp) : null; if (b && inside(b, -10)) S.trees.push({ id: p.id, x: b.x, y: b.y, w: Math.max(48, b.w * 1.2), h: Math.max(64, b.h), lean: p.lean, f: q.f }); }
+        }
         labels();
     }
-    /* each stone in view is a real button for screen readers and keyboards (the world itself is a picture); so is each tree's ring
+    /* each carving in view is a real button for screen readers and keyboards (the world itself is a picture); so is each tree's ring
        while you pick one (those are seen and tapped) */
     function labels() {
         let host = D.getElementById('slMarks'); if (!host) { css(); host = D.createElement('div'); host.id = 'slMarks'; host.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;z-index:61'; D.body.appendChild(host); }
-        const html = S.boxes.map(b => { const l = b.id === 'mail' ? null : letter(b.id); return '<button type="button" data-slm="' + esc(b.id) + '" aria-label="' + esc(l ? t('stoneA', { n: l.from_name || '…' }) : t('mailStone')) + '" style="position:fixed;left:' + Math.round(b.x - b.w / 2) + 'px;top:' + Math.round(b.y - b.h) + 'px;width:' + Math.round(b.w) + 'px;height:' + Math.round(b.h) + 'px;opacity:0;pointer-events:none;border:0;padding:0;background:none"></button>'; }).join('') +
-            S.trees.map((b, i) => '<button type="button" class="sl-tree" data-slt="' + esc(b.id) + '" aria-label="' + esc(t('treeA', { n: i + 1 })) + '" style="left:' + Math.round(b.x) + 'px;top:' + Math.round(b.y) + 'px;width:' + Math.round(b.w) + 'px;height:' + Math.round(b.w) + 'px"><i></i></button>').join('');
+        const html = S.boxes.map(b => { const l = b.id === 'mail' ? null : letter(b.id); return '<button type="button" data-slm="' + esc(b.id) + '" aria-label="' + esc(l ? t('stoneA', { n: l.from_name || '…' }) : t('mailStone')) + '" style="position:fixed;left:' + Math.round(b.x - b.w / 2) + 'px;top:' + Math.round(b.y - b.h / 2) + 'px;width:' + Math.round(b.w) + 'px;height:' + Math.round(b.h) + 'px;opacity:0;pointer-events:none;border:0;padding:0;background:none"></button>'; }).join('') +
+            S.trees.map((b, i) => '<button type="button" class="sl-tree" data-slt="' + esc(b.id) + '" aria-label="' + esc(t('treeA', { n: i + 1 })) + '" style="left:' + Math.round(b.x) + 'px;top:' + Math.round(b.y) + 'px;width:' + Math.round(b.w) + 'px;height:' + Math.round(b.h) + 'px;transform:translate(-50%,-50%) rotate(' + b.lean + 'deg)"><i></i></button>').join('');
         const key = S.boxes.map(b => b.id + ':' + Math.round(b.x / 8) + ':' + Math.round(b.y / 8)).join('|') + '#' + S.trees.map(b => b.id + ':' + Math.round(b.x / 4) + ':' + Math.round(b.y / 4)).join('|'); if (host._k !== key) { host._k = key; host.innerHTML = html; }
     }
-    function stoneUnder(x, y) { let best = null; for (const b of S.boxes) if (Math.abs(x - b.x) <= b.w / 2 && y <= b.y + 10 && y >= b.y - b.h) { if (!best || b.f < best.f) best = b; } return best; }
-    function treeUnder(x, y) { let best = null, bd = 1e9; for (const b of S.trees) { const d = Math.hypot(x - b.x, (y - b.y) * 1.6); if (d < Math.max(40, b.w * 0.7) && d < bd) { bd = d; best = b; } } return best; }
+    /* the carving under a finger: the nearest middle wins where two boxes meet */
+    function carvingUnder(x, y) { let best = null, bd = 1e9; for (const b of S.boxes) { if (Math.abs(x - b.x) > b.w / 2 || Math.abs(y - b.y) > b.h / 2) continue; const d = Math.hypot((x - b.x) / b.w, (y - b.y) / b.h); if (d < bd) { bd = d; best = b; } } return best; }
+    function treeUnder(x, y) { let best = null, bd = 1e9; for (const b of S.trees) { const d = Math.hypot((x - b.x) / Math.max(40, b.w * 0.7), (y - b.y) / Math.max(56, b.h * 0.6)); if (d < 1 && d < bd) { bd = d; best = b; } } return best; }
     function placeMode(id) {
         const j = J(); try { j && j.holo && j.holo(false); } catch (e) { }
         S.place = id; let bar = D.getElementById('slBar');
@@ -405,24 +411,20 @@
         bar.innerHTML = '<p aria-live="polite">' + esc(t('place')) + '</p><button type="button" data-slb="x">' + esc(t('cancel')) + '</button>'; bar.hidden = false; H.classList.add('sl-place');
     }
     function placeOff() { S.place = ''; S.trees = []; const bar = D.getElementById('slBar'); if (bar) bar.hidden = true; H.classList.remove('sl-place'); labels(); }
-    /* the stone goes under the tree you picked, beside the stones already there */
-    async function placeAt(treeId) {
-        const id = S.place, l = letter(id), k3 = K(); if (!l || !k3) { placeOff(); return; }
-        const n = S.inbox.filter(q => q.id !== id && q.state === 'kept' && q.x != null && (k3.treeOf(k3.unpack(q.x, q.z).x, k3.unpack(q.x, q.z).z) || {}).id === treeId).length;
-        const p0 = k3.spotAt(treeId, n); placeOff(); if (!p0) return;
-        const p = k3.pack(p0); l.x = p.x; l.z = p.z; l.state = 'kept'; if (S.sp[id]) S.sp[id].fall = 0.6;
-        const r = await rpc('stone_letter_keep', { p_id: id, p_x: p.x, p_z: p.z }).catch(() => null);
-        try { W.LowiJellyVoice && W.LowiJellyVoice.play('drop', {}); } catch (e) { } if (r !== true) toast(C.errText('fail', lang()));
+    /* the letter is carved into the tree you picked (its bark, under the letters already there); the server keeps that tree */
+    async function placeAt(which) {
+        const id = S.place, l = letter(id), k3 = K(), p = k3 && (k3.page(which) || k3.pageOfTree(which)); if (!l || !p) { placeOff(); return; }
+        const n = S.inbox.filter(q => q.id !== id && q.state === 'kept' && q.x != null && k3.pageAt(q.x, q.z) === p.id).length;
+        const p0 = k3.spotAt(p.tree, n); placeOff(); if (!p0) return;
+        const pk = k3.pack(p0); l.x = pk.x; l.z = pk.z; l.state = 'kept';
+        const r = await rpc('stone_letter_keep', { p_id: id, p_x: pk.x, p_z: pk.z }).catch(() => null);
+        if (r !== true) toast(C.errText('fail', lang()));
     }
     async function tap(x, y) {
         if (S.place) { const b = treeUnder(x, y); if (b) return placeAt(b.id); const bar = D.getElementById('slBar'); if (bar) bar.querySelector('p').textContent = t('placeSky'); return; }
-        const b = stoneUnder(x, y); if (!b) return;
+        const b = carvingUnder(x, y); if (!b) return;
         if (b.id === 'mail') return open();
         show('read', b.id);
-    }
-    /* the ride (stream-ride.js homeProps): the same stones in the same places */
-    function ridePics() {
-        let free = 0; return stonesNow().map(l => { const p = spotOf(l, l.x == null && l.id !== 'mail' ? free++ : 0), cv = stoneCanvas(l); if (!p || !cv) return null; const mail = l.id === 'mail'; return { x: p.x, y: p.y, z: p.z, h: (mail ? MAIL_H : LETTER_H) * p.k, w: cv.width / cv.height, base: mail ? 0.08 : 0.2, cv }; }).filter(Boolean);
     }
     const prop = {
         tick(dt, e) {
@@ -431,7 +433,7 @@
             draw(dt, e);
         },
         off() { hideAll(); labels(); if (S.place) placeOff(); },
-        hit(x, y) { return !!S.place || !!stoneUnder(x, y); },
+        hit(x, y) { return !!S.place || !!carvingUnder(x, y); },
         tap
     };
     D.addEventListener('click', ev => { const tb = ev.target && ev.target.closest ? ev.target.closest('#slMarks [data-slt]') : null; if (tb && S.place) { ev.preventDefault(); placeAt(tb.getAttribute('data-slt')); return; } const b = ev.target && ev.target.closest ? ev.target.closest('#slMarks [data-slm]') : null; if (!b) return; const id = b.getAttribute('data-slm'); if (id === 'mail') open(); else show('read', id); });
@@ -446,14 +448,15 @@
         else if (/^#mail\//.test(h)) { const hd = C.handleIn(h); if (hd) location.replace('mail/#' + hd); }
     }
     W.addEventListener('hashchange', route); route();
-    /* the handwriting font first, then the stones in her cave are drawn again with it */
-    try { css(); D.fonts && D.fonts.load('600 28px LowiHand').then(() => { for (const id of Object.keys(S.sp)) { const f = S.sp[id].fall; dropSp(S.sp[id]); delete S.sp[id]; void f; } }, () => { }); } catch (e) { }
+    /* the handwriting font first, then the carvings on his trees are cut again with it */
+    try { css(); D.fonts && D.fonts.load('600 28px LowiHand').then(() => { BK.font++; }, () => { }); } catch (e) { }
     let tries = 0; (function boot() { const j = J(); if (j && j.props) { j.props.add(prop); return; } if (++tries < 240) setTimeout(boot, 500); })();
     setTimeout(load, 2500); setInterval(() => { if (!D.hidden) load(); }, 90e3); D.addEventListener('visibilitychange', () => { if (!D.hidden) load(); });
 
     /* her page (misty-hub.js) has a Letters row: it opens this page once LowiLetters.open exists */
     W.LowiLetters = { open: () => open() };
-    W.LowiStoneLetters = { open, write, ridePics, placeAt: id => placeAt(id), trees: () => S.trees.map(b => ({ id: b.id, x: Math.round(b.x), y: Math.round(b.y) })), read: id => show('read', id), close: closeAll, load, label: n => ({ text: t('btn'), aria: t('btnA', { n }) }),
+    W.LowiStoneLetters = { open, write, placeAt: id => placeAt(id), trees: () => S.trees.map(b => ({ id: b.id, x: Math.round(b.x), y: Math.round(b.y) })),
+        bark: () => { const o = {}; for (const k of Object.keys(BK.fit)) o[k] = { items: BK.fit[k].map(i => i.id), cut: BK.key[k] || '' }; return o; }, read: id => show('read', id), close: closeAll, load, label: n => ({ text: t('btn'), aria: t('btnA', { n }) }),
         state: () => ({ inbox: S.inbox.map(l => Object.assign({}, l)), sent: S.sent.slice(), box: S.box, off: S.off, page: S.page ? S.page.kind : '', stack: S.stack.length, place: S.place, boxes: S.boxes.map(b => ({ id: b.id, x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.w), h: Math.round(b.h) })), world: S.world }),
         _set: o => { Object.assign(S, o || {}); paint(); } };
 })();

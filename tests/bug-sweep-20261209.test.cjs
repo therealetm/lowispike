@@ -35,7 +35,7 @@ test('the letter page never says "3 Std.." (a German time ends in a dot, so it i
             assert.ok(!C.fill(all[i], { n: 'Coral Leaf', t: eta }).includes('..'), L + ' ' + label + ': ' + all[i]);
         }
     });
-    assert.ok(mail.includes("sentAt: 'Er kommt {t} in {n}s Höhle an."), 'the German line');
+    assert.ok(mail.includes("sentAt: 'Er kommt {t} bei {n}s Bäumen an."), 'the German line (15 Dec 2026: carved into a tree, no cave)');
 });
 
 test('the "Continue tutorial" pill never shows over the ride', () => {

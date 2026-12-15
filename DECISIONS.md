@@ -3477,3 +3477,14 @@ Emmanuel: "when I open the app, I can still see a glitch for like a split second
 - Her menu pose never comes up by itself where Home has no menu (`jelly-home.js` setHolo 'open'); a tap, a key or the tour still bring it.
 - The picture is saved with where she is in it (`lowi.launch.her`); the first time Home shows she starts there (`jelly-home.js` fromPoster), so she does not jump when the live world takes over.
 Checked in Chromium (desktop, iPhone 13 size): no white frames, no glass bubble, no double text. Not yet seen on a real iPhone.
+
+## 15 Dec 2026: letters are carved into his trees, the stones are gone
+
+Emmanuel: "the letter stone ... It's not fixed to the world, so it's very irritating ... when you move the screen, it moves around. So I would say have it engraved on one of those trees ... So the trees are like paper for that world ... just remove the stone ... Because the trees is fixed and doesn't move."
+
+- **No stones.** The script stone and the letter pebbles (pictures drawn over his home, which slid whenever the eye moved) are gone, at Home and in the ride.
+- **Carved into the bark of his picture.** `stone-carve.js` `PAGES` are patches of trunk bark in `home-front.webp`; each letter is cut into the original bark pixels (groove shade, a lit edge, a glow) and uploaded into the very texture Home and the ride draw (`stone-letters.js` `cutIn`). So a carving is exactly as fixed as the trunk, from every eye. When that texture is made again (a new upload, a restored WebGL context) every carving is cut again.
+- **Where.** The right leg of the arch (in view at Home on a phone) carries his alien script (a tap opens Letters) and under it the new letters, glowing in her colour; a new letter writes itself into the bark the first time you see it (a soft sound when done; at once with reduced motion). Keep it on a tree: a ring of light on each bark in view, a tap carves it there. A bark holds what fits (the door: the script and two letters); the Letters page always has all of them.
+- **Nothing changes on the server.** A kept letter's tree is still stored as a tree spot in `x, z` (`pack`); `pageAt` finds its bark, an old ground place goes to the bark in its direction.
+- **Words.** No stone or cave on any screen (EN/DE/ES): "Letters carved in trees", "Keep it on a tree", "Letter" on Community cards (an envelope icon), the public letter page and its link preview too. Pages show the letter on a piece of his bark (dark, scaled, a vein of light down each side). File, function and table names keep "stone".
+- Tests: `tests/letters-on-trees-20261215.test.cjs` (the real module with a fake GPU and server), `tests/stone-carve.test.cjs`, `tests/stone-letters.test.cjs` (no stone words left), `tests/home-as-it-was.test.cjs`.

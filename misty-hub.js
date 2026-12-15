@@ -222,7 +222,7 @@
         /* 9 Dec 2026 (Emmanuel: "why is Aura Shop and Garden so far away?"): the two shops sit together */
         h += row('door', ICO2.aura, T('Aura shop', 'Aura-Shop', 'Tienda de auras'), T('A glow around her, paid with XP', 'Ein Leuchten um sie, bezahlt mit XP', 'Un brillo a su alrededor, pagado con XP'), '', ' data-door="aura" aria-expanded="' + (sec === 'aura') + '" aria-controls="mhSec"');
         const Lt = W.LowiLetters, live = !!(Lt && typeof Lt.open === 'function');
-        h += row('letters', ICO2.letter, T('Letters', 'Briefe', 'Cartas'), live ? T('Letters on stone from friends. Keep them in her home.', 'Briefe auf Stein von Freunden. Bewahr sie bei ihr auf.', 'Cartas en piedra de amigos. Guárdalas en su casa.') : T('Soon: friends send her letters on stone. They take a while to arrive.', 'Bald: Freunde schicken ihr Briefe auf Stein. Sie brauchen eine Weile.', 'Pronto: tus amigos le mandan cartas en piedra. Tardan un poco en llegar.'), live ? '' : T('Soon', 'Bald', 'Pronto'), live ? '' : ' aria-disabled="true"');
+        h += row('letters', ICO2.letter, T('Letters', 'Briefe', 'Cartas'), live ? T('Letters from friends, carved into her trees.', 'Briefe von Freunden, in ihre Bäume geschnitzt.', 'Cartas de amigos, talladas en sus árboles.') : T('Soon: friends send her letters. They take a while to arrive.', 'Bald: Freunde schicken ihr Briefe. Sie brauchen eine Weile.', 'Pronto: tus amigos le mandan cartas. Tardan un poco en llegar.'), live ? '' : T('Soon', 'Bald', 'Pronto'), live ? '' : ' aria-disabled="true"');
         return '<p class="ld-label mh2-lab">' + esc(T('Her things', 'Ihre Sachen', 'Sus cosas')) + '</p><div class="ld-list mh2-list">' + h + '</div>' + (sec === 'aura' ? secHtml() : '');
     }
     function lookHtml() {

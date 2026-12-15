@@ -199,7 +199,7 @@
         ask: { en: 'Say something to {name}', de: 'Sag {name} etwas', es: 'Dile algo a {name}' },
         askPlain: { en: 'Say something', de: 'Sag etwas', es: 'Di algo' },
         ex: { en: 'For example:', de: 'Zum Beispiel:', es: 'Por ejemplo:' }, ph: { en: 'Type here', de: 'Hier schreiben', es: 'Escribe aquí' },
-        ok: { en: 'Say', de: 'Sagen', es: 'Decir' }, x: { en: 'Close', de: 'Schließen', es: 'Cerrar' },
+        ok: { en: 'Say', de: 'Sagen', es: 'Decir' }, back: { en: 'Back', de: 'Zurück', es: 'Atrás' },
         says: { en: 'Your companion says', de: 'Dein Begleiter sagt', es: 'Tu compañero dice' },
         you: { en: 'You said', de: 'Du hast gesagt', es: 'Dijiste' }
     };
@@ -237,7 +237,8 @@
     const ICON = {
         send: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 19V6M6.5 11.5L12 6l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
         film: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="2.5" y="6.5" width="13" height="11" rx="3.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 10.5l6-3v9l-6-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
-        x: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>'
+        /* the app's one round Back (bottom-close.js #lwBX): the same arrow */
+        back: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
     };
     function css() {
         if (D.getElementById('jtCss')) return;
@@ -276,8 +277,17 @@
             /* the field: at the top, a jelly capsule and small cells */
             '#jtForm{position:fixed;z-index:41;left:50%;top:' + top + ');transform:translateX(-50%);width:min(94vw,400px);box-sizing:border-box;margin:0;padding:0;border:0;background:none;color:#fff;animation:jtDrop .3s cubic-bezier(.3,1.2,.5,1) both}' +
             '#jtForm::before{content:"";position:absolute;z-index:-1;left:50%;top:-120px;width:100vw;height:calc(100% + 170px);transform:translateX(-50%);background:linear-gradient(180deg,rgba(4,14,34,.66),rgba(4,14,34,.44) 62%,rgba(4,14,34,0));pointer-events:none}' +
-            '#jtForm .jt-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;margin:0 0 4px}' +
-            '#jtForm label{display:block;min-width:0;margin:0 0 0 16px;font:700 15px/1.2 ' + FONT + ';color:#fff;text-shadow:0 1px 6px rgba(0,16,44,.85)}' +
+            /* 15 Dec 2026 (the owner: "no X buttons, one back arrow top left on every screen"): the head is the screen's round Back, top
+               left in the corner like on every other screen (bottom-close.js #lwBX: its spot, size, rim and dark glass), then the title
+               12px right of it, whole: it wraps and is never cut, faded or ellipsized. The Back's margin takes it from the field's left
+               edge (50vw - min(47vw,200px)) to the screen's corner (the safe area + 15px), wherever the field sits */
+            '#jtForm .jt-head{display:flex;align-items:center;gap:12px;min-height:50px;margin:0 0 4px}' +
+            '#jtForm .jt-back{position:relative;flex:0 0 auto;align-self:flex-start;box-sizing:border-box;width:44px;height:44px;min-height:0;margin:3px 0 3px calc(env(safe-area-inset-left,0px) + 15px - 50vw + min(47vw,200px));padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;' +
+            'color:#fff;background:rgba(10,14,22,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1.5px solid rgba(255,255,255,.42);box-shadow:none;opacity:1;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform .12s ease,background-color .12s ease}' +
+            '#jtForm .jt-back svg{width:24px;height:24px;filter:drop-shadow(0 0 1.5px rgba(0,0,0,.6)) drop-shadow(0 1px 3px rgba(0,0,0,.45))}' +
+            '#jtForm .jt-back::after{content:"";position:absolute;inset:-6px;border-radius:50%}' +
+            '#jtForm .jt-back:active{transform:scale(.9);background:rgba(255,255,255,.14)}#jtForm .jt-back:focus-visible{outline:2px solid #7fd4ff;outline-offset:3px}' +
+            '#jtForm label{display:block;flex:1 1 auto;min-width:0;max-height:none;margin:0;padding:0 8px 0 0;overflow:visible;white-space:normal;text-overflow:clip;overflow-wrap:break-word;-webkit-line-clamp:none;font:700 15px/1.2 ' + FONT + ';color:#fff;text-shadow:0 1px 6px rgba(0,16,44,.85)}' +
             '#jtForm .jt-row{display:flex;align-items:center;gap:8px}' +
             '#jtForm .jt-cap{position:relative;flex:1;min-width:0;display:flex;align-items:center;box-sizing:border-box;height:56px;padding:0 5px 0 4px;border:1px solid rgba(214,244,255,.62);border-radius:28px 30px 28px 29px/29px 28px 30px 28px;background:' + MEM + ',rgba(16,42,84,.6);' + WET + 'box-shadow:' + GLOW + ';transition:border-color .2s ease,box-shadow .2s ease}' +
             '#jtForm .jt-cap:focus-within{border-color:rgba(200,250,255,.95);box-shadow:' + GLOW + ',0 0 0 3px rgba(143,231,255,.34)}' +
@@ -288,7 +298,7 @@
             '#jtForm .jt-cell:active{transform:scale(.9)}#jtForm .jt-cell:focus-visible{outline:2px solid #8fe7ff;outline-offset:2px}' +
             /* send: the cell with the light on */
             '#jtForm .jt-ok{background:radial-gradient(42% 34% at 30% 22%,rgba(255,255,255,.95),rgba(255,255,255,0) 72%),radial-gradient(circle at 50% 62%,#c9f6ff,#7fd4ff 62%,#9aa8ff);border-color:rgba(255,255,255,.9);color:#06243a;box-shadow:inset 0 0 10px rgba(255,255,255,.7),0 0 18px -2px rgba(130,225,255,.85)}' +
-            '#jtForm .jt-film{width:52px;height:52px}#jtForm .jt-x{width:44px;height:44px}' +
+            '#jtForm .jt-film{width:52px;height:52px}' +
             '#jtForm .jt-exrow{display:flex;align-items:center;gap:8px;margin:8px 0 0 16px;font:500 13px/1.2 ' + FONT + ';color:rgba(240,246,255,.92);text-shadow:0 1px 6px rgba(0,16,44,.85)}' +
             '#jtForm .jt-ex{min-height:40px;max-width:100%;margin:0;padding:0 16px;border-radius:20px 22px 20px 21px/21px 20px 22px 20px;border:1px solid rgba(214,244,255,.5);background:' + MEM + ',rgba(22,54,104,.5);' + WET + 'box-shadow:inset 0 0 10px rgba(150,232,255,.4);color:#fff;font:600 15px/1.15 ' + FONT + ';text-align:left;text-shadow:0 1px 4px rgba(0,22,56,.7);cursor:pointer}' +
             /* your line: a pearl capsule at the top, where you typed it */
@@ -299,12 +309,13 @@
             /* while a film runs its stop pill sits at the top: the field and your line go under it */
             'html.jf-on #jtForm,html.jf-on #jtYou{--jt-top:64px}' +
             /* 15 Dec 2026 (one field while asking, see openForm): the Home bar's field row goes while this field is up (display:none also
-               takes it out of the focus order, so the phone shows no field arrows); its tab row stays. And should a round Back ever show
-               over this screen (bottom-close.js #lwBX, top left), the title starts right of it, never under it */
+               takes it out of the focus order, so the phone shows no field arrows); its tab row stays. Its own round Back is the one Back
+               on this screen: the app's round Back (#lwBX, which also steps away while you type) and the small rdA Back stay out of sight
+               and out of reach, so a tap on that corner is always this screen's Back and nothing else */
             'html.jt-asking #rdDock .rd-bar{display:none!important}' +
-            'html.lw-bx-on #jtForm label{margin-left:max(16px,calc(env(safe-area-inset-left,0px) + 68px - 50vw + min(47vw,200px)))}' +
+            'html.jt-asking #lwBX,html.jt-asking .rdA-back{display:none!important}' +
             '@media (prefers-reduced-motion:reduce){#jtBubble,#jtBubble.jt-below{transform:' + AT + ';transition:opacity .2s ease}#jtBubble.on,#jtBubble.on::before,#jtBubble.on::after,#jtBubble.jt-think.on,#jtBubble.jt-think.on::before,#jtBubble.jt-think.on::after{animation:none!important}' +
-            '#jtForm{animation:none}#jtForm .jt-cell,#jtForm .jt-cap{transition:none}#jtYou{transition:opacity .2s ease;transform:none}#jtYou.on{animation:none}}';
+            '#jtForm{animation:none}#jtForm .jt-cell,#jtForm .jt-cap,#jtForm .jt-back{transition:none}#jtYou{transition:opacity .2s ease;transform:none}#jtYou.on{animation:none}}';
         D.head.appendChild(s);
     }
     function bubble() {
@@ -389,26 +400,31 @@
         if (S.form) { S.form.remove(); S.form = null; }
         if (S.vv) { try { W.visualViewport.removeEventListener('resize', S.vv); W.visualViewport.removeEventListener('scroll', S.vv); } catch (e) { } S.vv = null; }
         if (S.lift > 0 && !S.liftRaf) S.liftRaf = requestAnimationFrame(liftStep);
-        H.classList.remove('jt-asking');   /* the Home bar's field is back (every close path ends here: X, Escape, the phone's Back, send, film, a touch beside it, leaving Home) */
+        H.classList.remove('jt-asking');   /* the Home bar's field is back (every close path ends here: Back, Escape, the phone's Back, send, film, a touch beside it, leaving Home) */
     }
     /* 15 Dec 2026 (the owner's screenshots of the ask screen: "g Misty etwas" behind a round Back, and two fields at once, this one and the
-       Home bar's "Mit Misty reden"): ONE field while it is open, and its X is its only way out:
+       Home bar's "Mit Misty reden"; then, on the first fix: "no X buttons, one back arrow top left on every screen, so it's universal ...
+       Put the real back arrow top left, put the title next to it, and remove the X"): ONE field while it is open, and ONE Back:
        - html.jt-asking hides the Home bar's field row (css() above), so there is one field and the phone shows no field arrows;
+       - its head is the app's round Back, top left, and the title right of it, whole. No X. The Back is this screen's own (data-no-bx:
+         bottom-close.js never takes it over), so it works with the keyboard up too, when the app's round Back steps away; while the
+         field is open that round Back (#lwBX) and the small rdA Back are hidden, so the corner holds one Back;
+       - one tap is one step: the Back only closes the field (it does not ask the shared back list, back-stack.js, so an entry left
+         in it is not popped as well), and you are on plain Home with the Home bar's field again;
        - the clear sheet under it is not a window of its own: data-rda="skip" keeps the shared "Back everywhere" helper (index.html rdA)
-         from giving it a round Back that covered the start of the title;
-       - its X is not taken over by the round top-left Back (data-no-bx, bottom-close.js): taken over it stayed visible (.jt-cell is
-         opacity:1!important) but could not be tapped;
-       - the phone's Back closes it as one step (back-swipe.js sends Escape; data-back-layer tells it that something closed, so it does
-         not go on and leave the app). */
+         from giving it a Back of its own;
+       - Escape and the phone's Back (back-swipe.js sends Escape) close it as one step too, wherever the focus is (keyEsc below), and
+         nothing else hears that Escape; data-back-layer tells back-swipe.js that something closed, so it does not go on and leave
+         the app. */
     function openForm() {
         if (S.form) return; const host = D.body; if (!host) return; css(); hide(true); hideYou();
         const f = D.createElement('form'); f.id = 'jtForm'; f.setAttribute('autocomplete', 'off'); f.setAttribute('data-back-layer', '');
-        f.innerHTML = '<div class="jt-head"><label for="jtWord"></label><button type="button" class="jt-cell jt-x">' + ICON.x + '</button></div>' +
+        f.innerHTML = '<div class="jt-head"><button type="button" class="jt-back" data-no-bx>' + ICON.back + '</button><label for="jtWord"></label></div>' +
             '<div class="jt-row"><div class="jt-cap"><input id="jtWord" type="text" maxlength="' + SAY_LEN + '" enterkeyhint="send" autocapitalize="sentences" autocomplete="off"><button type="submit" class="jt-cell jt-ok">' + ICON.send + '</button></div></div>' +
             '<div class="jt-exrow"><span></span><button type="button" class="jt-ex"></button></div>';
         const nm = myName(); f.querySelector('label').textContent = nm ? tx('ask').replace('{name}', nm) : tx('askPlain');
         f.querySelector('.jt-ok').setAttribute('aria-label', tx('ok'));   /* a symbol on the cell, its name spoken */
-        const x = f.querySelector('.jt-x'); x.setAttribute('aria-label', tx('x')); x.setAttribute('data-no-bx', ''); x.addEventListener('click', closeForm);
+        const bk = f.querySelector('.jt-back'); bk.setAttribute('aria-label', tx('back')); bk.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); closeForm(); });
         const inp = f.querySelector('input'); inp.placeholder = tx('ph');
         /* one thing she understands, a new one each time: a tap on it says it, so nobody has to guess what to type */
         const exText = example(lang(), S.opened++), ex = f.querySelector('.jt-ex'); f.querySelector('.jt-exrow span').textContent = tx('ex'); ex.textContent = exText; ex.setAttribute('aria-label', tx('ok') + ': ' + exText); ex.addEventListener('click', () => sayTo(exText));
@@ -527,6 +543,11 @@
     for (const up of ['pointerup', 'pointercancel']) D.addEventListener(up, () => { if (S.down > 0) { S.down--; quiet(performance.now()); } }, true);
     D.addEventListener('visibilitychange', () => { S.down = 0; if (!D.hidden) quiet(performance.now()); }); /* back on the screen: lively again */
     W.addEventListener('lowi:aq-holo', e => { if (e.detail && e.detail.on) { hide(true); closeForm(); hideYou(); } });
+    /* 15 Dec 2026: Escape (a keyboard, or the phone's Back through back-swipe.js) while the field is open closes the field, one step,
+       wherever the focus is (the keyboard may be down), and nothing else hears it: not the shared back list (back-stack.js), not a
+       screen under it. First of all listeners (the window, capture) */
+    function keyEsc(e) { if (!S.form || !e || (e.key !== 'Escape' && e.key !== 'Esc')) return; closeForm(); e.stopPropagation(); }
+    W.addEventListener('keydown', keyEsc, true);
     /* a computer: T opens the field while she is free at Home (the bubble is the way in on a phone) */
     D.addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey || !(e.key === 't' || e.key === 'T') || S.form) return; const t = e.target; if (t && (/INPUT|TEXTAREA|SELECT/.test(t.tagName) || t.isContentEditable)) return; if (!free(true)) return; e.preventDefault(); openForm(); });
     W.LowiJellyTalk = Object.assign({ say: () => !!speak(), tell, teach, pin, sayTo, muse: () => !!speak(0, true, true), words: () => parse(LS.get(KEY)), open: openForm, state: () => ({ showing: !!S.until, form: !!S.form, count: S.count, last: S.last, run: S.run, next: Math.max(0, Math.round(S.nextAt - performance.now())), alone: Math.round((performance.now() - S.touchAt) / 1000), you: !!(S.you && !S.you.hidden && S.you.classList.contains('on')), heard: S.heard, think: !!(S.until && S.think), lift: Math.round(S.lift) }) }, core);

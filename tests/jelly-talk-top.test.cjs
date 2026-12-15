@@ -38,13 +38,17 @@ test('what she says by herself is a thought: the same bubble, its small bubbles 
     assert.match(src, /const l = speak\(0, !first, true\)/, 'her chatter is a thought');
     assert.match(src, /function show\(l, ms, plain, think\)[\s\S]{0,200}classList\.toggle\('jt-think', !!think\)/);
 });
-test('send, film and close are small cells with symbols; their names are spoken in EN, DE and ES', () => {
-    assert.match(src, /class="jt-cell jt-ok">' \+ ICON\.send/); assert.match(src, /class="jt-cell jt-x">' \+ ICON\.x/);
+/* 15 Dec 2026 (the owner: "no X buttons, one back arrow top left on every screen"): the field's X became the app's round Back, top left
+   (tests/ask-one-field-20261215.test.cjs); this test pinned the X cell and now pins the Back in its place */
+test('send, film and Back are small cells with symbols; their names are spoken in EN, DE and ES', () => {
+    assert.match(src, /class="jt-cell jt-ok">' \+ ICON\.send/); assert.match(src, /class="jt-back" data-no-bx>' \+ ICON\.back/);
+    assert.doesNotMatch(src, /jt-x/, 'no X any more');
     assert.match(src, /className = 'jt-cell jt-film'; fb\.innerHTML = ICON\.film; fb\.setAttribute\('aria-label', film\.label\(\)\)/);
     assert.doesNotMatch(src, /\.jt-ok'\)\.textContent/, 'no word on the send cell');
-    for (const k of ['ok', 'x', 'ph', 'ask', 'askPlain']) for (const l of ['en', 'de', 'es']) assert.ok(T.TX[k][l], k + '.' + l);
-    assert.match(src, /setAttribute\('aria-label', tx\('ok'\)\)/); assert.match(src, /x\.setAttribute\('aria-label', tx\('x'\)\)/);
+    for (const k of ['ok', 'back', 'ph', 'ask', 'askPlain']) for (const l of ['en', 'de', 'es']) assert.ok(T.TX[k][l], k + '.' + l);
+    assert.match(src, /setAttribute\('aria-label', tx\('ok'\)\)/); assert.match(src, /bk\.setAttribute\('aria-label', tx\('back'\)\)/);
     assert.match(src, /\.jt-cell\{[^}]*width:46px;height:46px/, 'touch targets of at least 44 px');
+    assert.match(src, /\.jt-back\{[^}]*width:44px;height:44px/, 'the Back too');
 });
 test('reduced motion: nothing wobbles, grows, rises or drops', () => {
     const m = src.slice(src.indexOf('@media (prefers-reduced-motion:reduce){#jtBubble'));

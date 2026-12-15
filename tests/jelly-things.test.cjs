@@ -114,7 +114,7 @@ function aquarium(o) {
     const ctx2d = new Proxy({}, { get: (t, k) => k === 'createRadialGradient' ? () => ({ addColorStop() { } }) : (typeof k === 'string' && /^(fillStyle|strokeStyle|lineWidth|globalCompositeOperation)$/.test(k) ? undefined : () => { }), set: () => true });
     const doc = { hidden: false, documentElement: { lang: o.lang || 'en', classList: { contains: c => (st.cls || '').split(' ').indexOf(c) >= 0 } }, createElement: () => ({ getContext: () => ctx2d, width: 0, height: 0 }), querySelector: () => null,
         addEventListener: (t, f) => { (lis[t] = lis[t] || []).push(f); } };
-    const T3 = { SRGBColorSpace: 'srgb', CanvasTexture: function () { this.colorSpace = ''; }, SpriteMaterial: function (m) { Object.assign(this, m); },
+    const T3 = { SRGBColorSpace: 'srgb', CanvasTexture: function (img) { this.image = img; this.colorSpace = ''; }, SpriteMaterial: function (m) { Object.assign(this, m); },
         Sprite: function (m) { this.material = m; this.userData = {}; this.visible = false; this.renderOrder = 0; this.scale = { k: 0, set(a) { this.k = a; } }; this.position = { x: 0, y: 0, z: 0 }; } };
     const scene = { children: [], add(x) { this.children.push(x); } };
     const win = { document: doc, LowiWorld3D: { THREE: T3, scene }, LowiLang: { get: () => o.lang || 'en' },
@@ -429,8 +429,10 @@ test('13 Dec: someone who already had the shell does not see it; her scenes and 
     const b = aquarium({ seed: 4, store: { 'lowi.things.v1': JSON.stringify({ v: 1, got: { pearl: '2020-01-01', shell: '2020-01-02' }, met: { pearl: 1 } }) } }); b.step(30); assert.notStrictEqual(b.api.state().scene, 'shell:find', 'an unfinished find is not finished either');
 });
 /* 15 Dec 2026 (the owner's screenshots: a big glass bubble sat on her tentacles; tests/ask-one-field-20261215.test.cjs): her pearl
-   draws behind her body wherever it floats. Until then it drew at 71, over her, whenever it was nearer to you than her. */
-test('her pearl never covers her: behind her body (70) in front of her, behind her, and on the tip of her bell while she carries it', () => {
+   draws behind her body wherever it floats. Until then it drew at 71, over her, whenever it was nearer to you than her. And while she
+   carries it (the owner the same day: "She's carrying air ... She should hold it on top of her head where I can see it, just not over
+   her face") it rides on her crown, above her outline, lit and a little bigger. */
+test('her pearl never covers her: behind her body (70) in front of her and behind her; on her crown, seen whole, while she carries it', () => {
     const a = aquarium({ seed: 5, store: { 'lowi.things.v1': JSON.stringify({ v: 1, got: { pearl: '2026-12-09' }, met: { pearl: 1 }, n: {} }) } });
     a.step(1); const sp = a.scene.children.find(c => c.name === 'aq-pearl'); assert.ok(sp && sp.visible, 'the pearl is drawn');
     for (const z of [0.6, -0.25, 0.12]) {
@@ -438,7 +440,17 @@ test('her pearl never covers her: behind her body (70) in front of her, behind h
         assert.strictEqual(sp.renderOrder, G.BEHIND, 'her at depth ' + z + ', the pearl at ' + s.p[2].toFixed(2)); assert.ok(sp.renderOrder < 70);
         assert.strictEqual(s.ro, G.BEHIND); assert.ok(s.px && s.px.r > 0 && isFinite(s.px.x) && isFinite(s.px.y), 'where it is on screen (walks)');
     }
+    const quiet = sp.material.map; assert.ok(quiet, 'its quiet glass in the water');
     assert.ok(a.api.scene('carry')); let held = false;
     for (let i = 0; i < 300 && !held; i++) { a.step(0.1); held = a.api.state().held; assert.strictEqual(sp.renderOrder, G.BEHIND); }
-    assert.ok(held, 'she carries it'); for (let i = 0; i < 20; i++) { a.step(0.1); assert.strictEqual(sp.renderOrder, G.BEHIND, 'on her bell it is still behind her'); }
+    assert.ok(held, 'she carries it');
+    for (let i = 0; i < 20; i++) {
+        a.step(0.1); const st = a.api.state(); if (!st.held) break; assert.strictEqual(sp.renderOrder, G.BEHIND, 'drawn under her body all the same');
+        if (i < 4) continue;   /* it settles onto her crown in a moment */
+        const c = a.toPx(a.her.p, a.vw), box = G.outlineOf(c, a.her.tall * a.vw.r.height / 2), q = a.toPx(st.p, a.vw), r = G.P.R * G.P.SEEN * G.P.HELD * a.vw.r.height / 2;
+        assert.ok(box.t - q[1] >= r - 0.5, 'on her crown: its middle a radius or more above her top (' + (box.t - q[1]).toFixed(1) + ' >= ' + r.toFixed(1) + ')');
+        assert.ok(Math.abs(q[0] - c[0]) < 2, 'over her middle'); assert.strictEqual(st.px.r, Math.round(r), 'as big as drawn on her');
+        assert.ok(st.her && st.her.t === Math.round(box.t), 'her outline, for walks'); assert.notStrictEqual(sp.material.map, quiet, 'lit while she has it');
+    }
+    a.step(6); assert.strictEqual(a.api.state().held, false, 'let go'); assert.strictEqual(sp.material.map, quiet, 'back in the water a quiet glass bubble again');
 });

@@ -99,7 +99,8 @@ test('in three.js: the same look gives the same circling things in all six forms
         const orbit = j.group.children.find(c => c.isGroup && c.children.length === d.orb.n && c.children.every(p => p.isGroup && p.children.length === 1));
         assert.ok(orbit, 'form ' + f + ': her ' + d.orb.n + ' things');
         orbit.children.forEach(p => assert.strictEqual(p.children[0].geometry.type, kinds[d.orb.kind]));
-        let torus = 0; j.group.traverse(o => { if (o.isMesh && o.geometry.type === 'TorusGeometry' && o.parent === j.group) torus++; });
+        /* team round 2: each crown is its own group (dark bronze rim, gold band, white-hot core, points); the planet's ring is no crown */
+        let torus = 0; j.group.children.forEach(o => { if (o.userData && o.userData.crown) torus++; });
         assert.strictEqual(torus, f === 5 ? 2 : f === 4 ? 1 : 0, 'crowns in form ' + f);
         let face = null; j.group.traverse(o => { if (!face && o.isGroup && o !== j.group && o !== orbit && o.children.length === 7 && o.children.every(c => c.isMesh)) face = o; });
         if (f === 0) assert.ok(face, 'the Jellybud has her face');

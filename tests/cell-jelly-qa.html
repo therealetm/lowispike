@@ -1,30 +1,57 @@
-<!doctype html><meta charset="utf-8"><title>cell jelly 3D QA</title><style>body{margin:0;background:radial-gradient(#1b2a55,#060914);overflow:hidden}canvas{display:block}.lb{position:fixed;transform:translateX(-50%);font:600 13px/1.25 -apple-system,system-ui,sans-serif;color:#eef;text-align:center;text-shadow:0 1px 3px #000;white-space:nowrap}.lb small{display:block;font-weight:500;opacity:.75}</style>
+<!doctype html><meta charset="utf-8"><title>cell jelly 3D QA</title><style>body{margin:0;background:radial-gradient(#1b2a55,#060914);overflow:hidden}body.sil{background:#f4f1ea}canvas{display:block}.lb{position:fixed;transform:translateX(-50%);font:600 13px/1.25 -apple-system,system-ui,sans-serif;color:#eef;text-align:center;text-shadow:0 1px 3px #000;white-space:nowrap}.sil .lb{color:#222;text-shadow:none}.lb small{display:block;font-weight:500;opacity:.75}</style>
 <script src="../companion-birth-core.js"></script>
 <script src="../cell-jelly-3d.js"></script>
 <script type="module">
 import * as THREE from '../vendor/three-0.160.1.module.min.js';
-const q=new URLSearchParams(location.search),sign=q.get('sign')||'pisces',spd=+(q.get('speed')||0),yaw=+(q.get('yaw')||0),sleep=+(q.get('sleep')||0);
+const q=new URLSearchParams(location.search),sign=q.get('sign')||'pisces',spd=+(q.get('speed')||0),yaw=+(q.get('yaw')||0),sleep=+(q.get('sleep')||0),mood=q.get('mood')||'';
 const r=new THREE.WebGLRenderer({antialias:true,alpha:true});r.setSize(innerWidth,innerHeight);r.setPixelRatio(1);document.body.appendChild(r.domElement);
 const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,innerWidth/innerHeight,.1,100);cam.position.set(0,-0.1,+(q.get('z')||6.2));
 /* 14 Dec 2026: ?look=<look code> draws all six forms of one person; ?people=1&form=N draws form N for six different people.
    15 Dec 2026: ?signs=1&form=N draws form N for all twelve signs and no sign, each labelled with its sign and colour name (cols=N per row);
    the six forms (and the six people) stand side by side by their real widths; fit=1 frames them all; still=1 holds her beat;
-   eye=1 fades her face for where the camera is */
-const look=q.get('look')||'',people=!!q.get('people'),signs=!!q.get('signs'),FN=+(q.get('form')||0),LOOKS=['9ix.e.f.s.w.0','1a.s.v.b.c.1','k3.s.f.n.m.2','zz.e.v.b.w.3','4f.s.v.s.c.1','r2.e.f.n.m.0'],SG=['aries','pisces','leo','scorpio','gemini','capricorn'];
+   eye=1 fades her face for where the camera is.
+   Team round 2 (15 Dec 2026): ?people=1&sign=leo draws the six people all in that sign (no sign= keeps one sign each);
+   ?mood=happy|surprised|sleepy shows her face in that mood; ?sil=1 draws the six forms as black shadows at the same height
+   (her soft lights and sparkles left out) and puts the numbers in window.silStats: area of each shadow at one shared scale
+   (units^2), area at the same height, and how much each pair of shadows overlaps (IoU, at the same height) */
+const look=q.get('look')||'',people=!!q.get('people'),signs=!!q.get('signs'),sil=!!q.get('sil'),FN=+(q.get('form')||0),LOOKS=['9ix.e.f.s.w.0','1a.s.v.b.c.1','k3.s.f.n.m.2','zz.e.v.b.w.3','4f.s.v.s.c.1','r2.e.f.n.m.0'],SG=['aries','pisces','leo','scorpio','gemini','capricorn'];
 const C=window.LowiCellJelly,B=window.LowiBirthCompanionCore,js=[],labels=[],tan=Math.tan(20*Math.PI/180);
+const signOf=f=>people?(q.has('sign')?q.get('sign'):SG[f]):sign;
 function label(txt,sub,obj,dy){const d=document.createElement('div');d.className='lb';d.innerHTML=txt+(sub?'<small>'+sub+'</small>':'');document.body.appendChild(d);labels.push({d,obj,dy});}
+const black=new THREE.MeshBasicMaterial({color:0x111111,side:THREE.DoubleSide,depthTest:false,depthWrite:false});
+const T0=+(q.get('t')||2.3);
+/* her shadow: every solid part black, the soft lights (flat quads) and the sparkles gone */
+function shadow(j){j.update(0,{t:T0,pulse:0,speed:0,vel:[0,0,0]});j.group.traverse(o=>{if(o.isPoints||(o.isMesh&&o.geometry.type==='PlaneGeometry'))o.visible=false;else if(o.isMesh)o.material=black;});}
 if(signs){
  const list=B.SIGN_KEYS.concat(['']),cols=+(q.get('cols')||7),rows=Math.ceil(list.length/cols),cw=C.SPAN[FN]*2.3,ch=C.HEIGHT[FN]*1.4;
  list.forEach((s,i)=>{const j=C.make(THREE,{form:FN,sign:s,look});const cx=(i%cols-(cols-1)/2)*cw,cy=((rows-1)/2-Math.floor(i/cols))*ch;j.group.position.set(cx,cy-ch*0.04,0);j.group.rotation.y=yaw;sc.add(j.group);js.push(j);
   label(s?s[0].toUpperCase()+s.slice(1):'No sign',s?B.colourName(s,'en')+' · '+B.SIGNS[s][3]+' / '+B.SIGNS[s][4]:'calm pearl',j.group,-C.HEIGHT[FN]*0.5);});
  cam.position.set(0,0,Math.max(cols*cw/(2*tan*innerWidth/innerHeight),rows*ch/(2*tan))*1.02);
+}else if(sil){
+ document.body.className='sil';
+ /* the numbers: each form alone in an orthographic view, her drawn middle at the centre */
+ const W=512,H=256,rt=new THREE.WebGLRenderTarget(W,H),buf=new Uint8Array(W*H*4),oc=new THREE.OrthographicCamera(-1,1,1,-1,-50,50),one=new THREE.Scene();
+ function mask(j,same){const e=j.ext,hh=same?(e[1]+e[2])/2*1.03:2.05,cy=same?(e[1]-e[2])/2:0;oc.left=-2*hh;oc.right=2*hh;oc.top=cy+hh;oc.bottom=cy-hh;oc.updateProjectionMatrix();
+  r.setRenderTarget(rt);r.setClearColor(0x000000,0);r.clear();r.render(one,oc);r.readRenderTargetPixels(rt,0,0,W,H,buf);r.setRenderTarget(null);
+  const m=new Uint8Array(W*H);let n=0;for(let i=0;i<W*H;i++)if(buf[i*4+3]>127){m[i]=1;n++;}return{m,n,u:(4*hh*hh*4)/(W*H)};}
+ const ms=[],area=[],areaSame=[],parts=[];
+ for(let f=0;f<6;f++){const ff=people?FN:f,j=C.make(THREE,{form:ff,sign:signOf(f),look:people?LOOKS[f]:look});shadow(j);one.add(j.group);
+  const a=mask(j,false),b=mask(j,true);one.remove(j.group);area.push(+(a.n*a.u).toFixed(3));areaSame.push(b.n);ms.push(b.m);let p=0;j.group.traverse(o=>{if(o.isMesh&&o.visible)p++;});parts.push(p);j.dispose();}
+ const iou=ms.map(a=>ms.map(b=>{let i=0,u=0;for(let k=0;k<a.length;k++){i+=a[k]&b[k];u+=a[k]|b[k];}return+(i/u).toFixed(3);}));
+ window.silStats={area,areaSame,iou,parts,grow:area.slice(1).map((a,i)=>+(a/area[i]).toFixed(3))};
+ /* the picture: the six shadows side by side, all the same height */
+ const Hs=2.6;let x=0;const xs=[],ks=[];
+ for(let f=0;f<6;f++){const ff=people?FN:f,j=C.make(THREE,{form:ff,sign:signOf(f),look:people?LOOKS[f]:look});shadow(j);const k=Hs/(j.ext[1]+j.ext[2]),w=Math.max(j.ext[0],0.5)*k*2.1;xs.push(x+w/2);x+=w;ks.push(k);js.push(j);}
+ js.forEach((j,f)=>{j.group.scale.setScalar(ks[f]);j.group.position.set(xs[f]-x/2,-(j.ext[1]-j.ext[2])/2*ks[f],0);sc.add(j.group);
+  label(people?signOf(f)+' '+LOOKS[f]:C.FORMS[people?FN:f],'area '+area[f]+(f?' (x'+window.silStats.grow[f-1]+')':'')+(f?' · IoU '+iou[f][f-1]:''),j.group,-Hs*0.56);});
+ cam.position.set(0,0,Math.max(x*1.02/(2*tan*innerWidth/innerHeight),Hs*1.2/(2*tan)));
 }else{
  let x=0;const xs=[];for(let f=0;f<6;f++){const ff=people?FN:f,w=C.SPAN[ff]*2.15;xs.push(x+w/2);x+=w;}
- for(let f=0;f<6;f++){const ff=people?FN:f,j=C.make(THREE,{form:ff,sign:people?SG[f]:sign,look:people?LOOKS[f]:look});j.group.position.set(xs[f]-x/2,0,0);j.group.rotation.y=yaw;if(spd)j.group.rotation.z=-1.1;sc.add(j.group);js.push(j);
-  label(people?SG[f]+' '+LOOKS[f]:C.FORMS[ff],'',j.group,-C.HEIGHT[ff]*0.5);}
+ for(let f=0;f<6;f++){const ff=people?FN:f,j=C.make(THREE,{form:ff,sign:signOf(f),look:people?LOOKS[f]:look});j.group.position.set(xs[f]-x/2,0,0);j.group.rotation.y=yaw;if(spd)j.group.rotation.z=-1.1;sc.add(j.group);js.push(j);
+  label(people?(signOf(f)||'no sign')+' '+LOOKS[f]:C.FORMS[ff],'',j.group,-C.HEIGHT[ff]*0.5);}
  if(q.get('fit')){const H=Math.max(...js.map(j=>j.height))*1.12;cam.position.set(0,0,Math.max(x*1.02/(2*tan*innerWidth/innerHeight),H/(2*tan)));}
 }
 const v=new THREE.Vector3();function place(){labels.forEach(l=>{l.obj.getWorldPosition(v);v.y+=l.dy;v.project(cam);l.d.style.left=((v.x+1)/2*innerWidth)+'px';l.d.style.top=((1-v.y)/2*innerHeight+4)+'px';});}
-const T0=+(q.get('t')||2.3);let t=T0;const eye=q.get('eye')?cam.position:null;
-function fr(){t+=1/60;js.forEach(j=>j.update(1/60,{t,pulse:spd?0.6:(q.get('still')?0:0.5+0.5*Math.sin(t*2)),speed:spd,vel:[0,0,0],sleep,eye}));r.render(sc,cam);place();requestAnimationFrame(fr)}fr();window.ready=1;
+let t=T0;const eye=q.get('eye')?cam.position:null;
+function fr(){t+=1/60;if(!sil)js.forEach(j=>j.update(1/60,{t,pulse:spd?0.6:(q.get('still')?0:0.5+0.5*Math.sin(t*2)),speed:spd,vel:[0,0,0],sleep,eye,mood}));r.render(sc,cam);place();requestAnimationFrame(fr)}fr();window.ready=1;
 </script>

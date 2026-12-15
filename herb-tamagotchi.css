@@ -134,6 +134,39 @@ html.herb-room #g1Z,html.herb-evolving #g1Z{display:none!important}
 @keyframes lh-evo-shake{0%,100%{translate:0 0}20%{translate:calc(-2px * var(--t,1)) 0}40%{translate:calc(2px * var(--t,1)) 0}60%{translate:calc(-1px * var(--t,1)) 0}80%{translate:calc(1px * var(--t,1)) 0}}
 @media(prefers-reduced-motion:reduce){#lhEvolution .lh-evo-before,#lhEvolution .lh-evo-flash,#lhEvolution .lh-evo-rays{display:none!important}#lhEvolution .lh-evo-after{opacity:1!important;animation:none!important}}
 #tmgHomeCard button:focus-visible,#tmgScreen :focus-visible,#lhEvolution :focus-visible{outline:3px solid var(--tmg-a,#b6ebd2);outline-offset:4px}
+/* 15 Dec 2026 (the owner: "I evolved, but my evolution looks smaller and also weaker and also more non-impressive than the one before"):
+   a new FORM (levels 5, 10, 15, 20, 25) is its own moment in her sign's colours (--ev-a main, --ev-b accent). The old and the new
+   form are two pictures from ONE camera frame (herb-tamagotchi.js evoPics), so the new one is clearly bigger. It ends on "See her card"
+   and "Continue" and never closes by itself. */
+#lhEvolution.lh-evo-form{background:radial-gradient(120% 80% at 50% 40%,color-mix(in srgb,var(--ev-a,#7fe3ff) 28%,rgba(3,11,31,.4)),rgba(3,11,31,.82))}
+#lhEvolution.lh-evo-form .lh-evo-veil{cursor:default}
+#lhEvolution.lh-evo-form .lh-evolution-content{width:min(380px,calc(100vw - 24px));padding:18px 16px 14px;border-color:color-mix(in srgb,var(--ev-a,#7fe3ff) 72%,transparent);background:linear-gradient(165deg,color-mix(in srgb,var(--ev-a,#7fe3ff) 24%,rgba(20,44,96,.34)),rgba(10,26,64,.5) 55%,color-mix(in srgb,var(--ev-b,#b8a6ff) 20%,rgba(8,20,50,.56)));box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 0 0 1px color-mix(in srgb,var(--ev-a,#7fe3ff) 20%,transparent),0 20px 60px -14px color-mix(in srgb,var(--ev-a,#7fe3ff) 70%,transparent)}
+#lhEvolution.lh-evo-form .lh-overline{font-size:14px;letter-spacing:.06em;color:#fff;text-shadow:0 0 14px var(--ev-a,#7fe3ff)}
+#lhEvolution.lh-evo-form .lh-evolution-herb{height:min(260px,38dvh);margin:10px auto 2px}
+#lhEvolution.lh-evo-form .lh-evo-after{animation-name:lh-evo-grow}
+#lhEvolution.lh-evo-form .lh-evo-cv{display:block;height:100%;width:auto;max-width:100%;aspect-ratio:1/1;object-fit:contain}
+#lhEvolution.lh-evo-form .lh-evo-after .lh-evo-cv{filter:drop-shadow(0 0 14px color-mix(in srgb,var(--ev-a,#7fe3ff) 80%,transparent))}
+#lhEvolution.lh-evo-form .lh-evo-sz{display:flex;align-items:center;justify-content:center;height:calc(100% * var(--s,1))}
+#lhEvolution.lh-evo-form .lh-evo-sz svg,#lhEvolution.lh-evo-form .lh-evo-before .lh-evo-sz svg,#lhEvolution.lh-evo-form .lh-evo-after .lh-evo-sz svg{height:100%;width:auto;max-width:100%}
+#lhEvolution.lh-evo-form .lh-evo-glow{width:220px;height:220px;margin:-110px 0 0 -110px;background:radial-gradient(circle,color-mix(in srgb,var(--ev-a,#7fe3ff) 40%,transparent),color-mix(in srgb,var(--ev-b,#b8a6ff) 16%,transparent) 48%,transparent 72%)}
+#lhEvolution.lh-evo-form .lh-evolution-herb{-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 78%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 78%,transparent 100%)}
+#lhEvolution.lh-evo-form .lh-evo-ray{height:calc(58px + 7px * min(var(--t,1),6));transform:rotate(var(--a)) translateY(44px);background:linear-gradient(180deg,rgba(255,255,255,.95),var(--ev-a,#7fe3ff) 30%,color-mix(in srgb,var(--ev-b,#b8a6ff) 50%,transparent) 70%,transparent)}
+#lhEvolution.lh-evo-form .lh-evo-flash{background:radial-gradient(circle,rgba(255,255,255,.98),color-mix(in srgb,var(--ev-a,#7fe3ff) 75%,transparent) 34%,transparent 70%)}
+#lhEvolution.lh-evo-form h2{font-size:34px;letter-spacing:-.025em;margin:2px 0 6px;text-shadow:0 0 22px color-mix(in srgb,var(--ev-a,#7fe3ff) 60%,transparent)}
+#lhEvolution.lh-evo-form .lh-evo-lv{font-size:15px;font-weight:750;color:#05070d;background:var(--ev-a,#7fe3ff);border-color:transparent;font-variant-numeric:tabular-nums}
+#lhEvolution.lh-evo-form .lh-evo-power{display:block;margin:0 auto 12px}
+#lhEvolution .lh-evo-acts{display:grid;gap:8px;margin-top:4px}
+#lhEvolution .lh-evo-acts .lh-primary{margin-top:0}
+#lhEvolution .lh-evo-cont{display:block;width:100%;min-height:44px;border-radius:14px;border:1px solid rgba(255,255,255,.32);background:rgba(255,255,255,.08);color:#fff;font:inherit;font-size:16px;font-weight:650;cursor:pointer}
+#lhEvolution .lh-evo-pair{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:6px;margin:10px 0 8px}
+#lhEvolution .lh-evo-pair>i{align-self:center;font-style:normal;font-size:26px;color:var(--ev-a,#7fe3ff)}
+#lhEvolution .lh-evo-was,#lhEvolution .lh-evo-now{display:flex;flex-direction:column-reverse;align-items:center;gap:4px;min-width:0}
+#lhEvolution .lh-evo-was small,#lhEvolution .lh-evo-now small{font-size:13px;font-weight:650;color:rgba(230,240,255,.9)}
+#lhEvolution .lh-evo-pair .lh-evo-cv,#lhEvolution .lh-evo-pair svg{display:block;width:100%;height:auto;max-height:180px;aspect-ratio:1/1;object-fit:contain}
+#lhEvolution .lh-evo-pair .lh-evo-sz{height:auto;width:calc(100% * var(--s,1));display:block}
+#lhEvolution .lh-evo-now .lh-evo-cv{filter:drop-shadow(0 0 10px color-mix(in srgb,var(--ev-a,#7fe3ff) 70%,transparent))}
+@keyframes lh-evo-grow{0%{opacity:0;transform:scale(.62)}55%{opacity:1;transform:scale(1.06)}100%{opacity:1;transform:none}}
+@media (max-height:640px){#lhEvolution.lh-evo-form .lh-evolution-herb{height:190px}#lhEvolution.lh-evo-form h2{font-size:28px}#lhEvolution .lh-evo-pair .lh-evo-cv,#lhEvolution .lh-evo-pair svg{max-height:130px}}
 .tab:not(.active) .lh-creature,.tab:not(.active) .lh-eyes,.tab:not(.active) .lh-particle{animation-play-state:paused}
 @keyframes lh-breathe{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-3px) scale(1.018)}}
 @keyframes lh-blink{0%,42%,46%,91%,95%,100%{transform:scaleY(1)}44%,93%{transform:scaleY(.06)}}

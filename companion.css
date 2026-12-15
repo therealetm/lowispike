@@ -215,3 +215,39 @@ html body .cf-misty .cf-step.cur .cf-sm { filter: none !important; border-color:
 .cf-ov.cf-dragging { background: rgba(3, 8, 24, calc(.72 * var(--cf-pull, 1))); }
 .cf-ov.cf-dragging .cf-panel { will-change: transform; }
 .cf-x.cf-x-back { width: auto; padding: 0 14px; border-radius: 22px; font-size: 16px; font-weight: 600; white-space: nowrap; }
+
+/* ---------- 15 Dec 2026 her page (the owner: "I can't even check where the information about my companion is ... it looked like a
+   Pokemon card, which you could even save"): it leads with her current card (evo-card.js draws it into .cf-cardslot), then
+   "Level N · form", her sign and colour, the bar to the next level and her six forms. Colours are her sign's (--cs-a main,
+   --cs-b accent from companion-birth-core SIGNS; neutral pearl when no sign is known). A locked form is her silhouette in that
+   form, so you can see what is coming but not what it looks like. ---------- */
+.cf-misty .cf-hero2 { gap: 0; padding-top: 2px; }
+.cf-cardhero { display: block; position: relative; margin: 4px auto 14px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; border-radius: 6% / 4.3%;
+    width: min(64vw, 250px); aspect-ratio: 5 / 7; -webkit-tap-highlight-color: transparent; transition: transform .18s ease;
+    box-shadow: 0 16px 40px -10px rgba(0, 0, 0, .7), 0 0 34px -8px var(--cs-a, #e9edf5); }
+.cf-cardhero:active { transform: scale(.97); }
+.cf-cardhero:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+.cf-cardslot { position: absolute; inset: 0; display: block; overflow: hidden; border-radius: inherit; }
+.cf-cardslot > canvas.cf-cardcv { display: block; width: 100%; height: 100%; }
+/* until the card is drawn: the same picture of her in a frame of her colours (never an empty box) */
+.cf-cardph { position: absolute; inset: 0; display: grid; place-items: center; border-radius: inherit; box-sizing: border-box; padding: 18% 8%;
+    border: 7px solid transparent; background: linear-gradient(#060912, #060912) padding-box, linear-gradient(135deg, var(--cs-a, #e9edf5), var(--cs-b, #a9b3c7), var(--cs-a, #e9edf5)) border-box; }
+.cf-cardph svg { width: 100%; height: 100%; display: block; }
+.cf-cardslot.on .cf-cardph { display: none; }
+.cf-misty .cf-hero2 .cf-fname { font-size: 21px; letter-spacing: -.01em; }
+.cf-misty .cf-signline { display: flex; align-items: center; justify-content: center; gap: 6px; color: #dfe8fb; font-size: 14px; font-weight: 600; margin-top: 4px; }
+.cf-misty .cf-glyph { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font-size: 14px; line-height: 1; color: #fff;
+    background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--cs-a, #e9edf5) 55%, #fff), var(--cs-a, #e9edf5) 55%, var(--cs-b, #a9b3c7)); box-shadow: 0 0 10px -2px var(--cs-a, #e9edf5); text-shadow: 0 1px 2px rgba(0, 0, 0, .45); }
+.cf-misty .cf-hero2 .cf-bar > i { background: linear-gradient(90deg, var(--cs-a, #e9edf5), var(--cs-b, #a9b3c7)); box-shadow: 0 0 12px color-mix(in srgb, var(--cs-a, #e9edf5) 70%, transparent); }
+.cf-misty .cf-hero2 .cf-bar { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cs-a, #e9edf5) 35%, transparent); }
+.cf-misty .cf-lvnext { margin-bottom: 2px; }
+.cf-misty .cf-lvnext b { color: #fff; font-size: 15px; }
+/* her forms: her colour on the rows she has reached, her silhouette on the ones to come */
+.cf-misty .cf-step.on .cf-sm { border-color: color-mix(in srgb, var(--cs-a, #7fe3ff) 70%, transparent); box-shadow: 0 0 14px -4px var(--cs-a, #7fe3ff), inset 0 0 12px color-mix(in srgb, var(--cs-a, #7fe3ff) 25%, transparent); }
+.cf-misty .cf-sm.cf-sil { position: relative; border-style: dashed; border-color: color-mix(in srgb, var(--cs-a, #e9edf5) 55%, transparent); background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--cs-a, #e9edf5) 22%, transparent), rgba(10, 24, 60, .55) 72%); box-shadow: none; }
+.cf-misty .cf-sm.cf-sil svg { filter: brightness(0) drop-shadow(0 0 1.5px var(--cs-a, #e9edf5)) drop-shadow(0 0 6px color-mix(in srgb, var(--cs-a, #e9edf5) 70%, transparent)); opacity: 1; }
+.cf-misty .cf-sm.cf-sil > i { position: absolute; right: 4px; bottom: 2px; font-style: normal; font-size: 14px; font-weight: 800; color: #fff; text-shadow: 0 0 6px var(--cs-a, #e9edf5); }
+html body .cf-misty .cf-step.cur { border-color: color-mix(in srgb, var(--cs-a, #6ee1ff) 90%, transparent) !important; box-shadow: 0 0 0 1px color-mix(in srgb, var(--cs-a, #6ee1ff) 20%, transparent), 0 0 26px -2px color-mix(in srgb, var(--cs-a, #50c8ff) 55%, transparent), inset 0 0 22px -6px color-mix(in srgb, var(--cs-a, #6ee1ff) 50%, transparent); }
+.cf-misty .cf-step.cur > em { color: #05070d; background: var(--cs-a, #7fe3ff); border-color: var(--cs-a, #7fe3ff); box-shadow: 0 0 12px color-mix(in srgb, var(--cs-a, #7fe3ff) 60%, transparent); }
+@media (max-height: 640px) { .cf-cardhero { width: min(56vw, 205px); margin-bottom: 10px; } }
+@media (prefers-reduced-motion: reduce) { .cf-cardhero { transition: none; } .cf-cardhero:active { transform: none; } .cf-misty .cf-step.cur .cf-sm { animation: none; } }

@@ -105,7 +105,7 @@ t('tapping Misty opens her evolution view with the same Misty as on Home (Oct 15
   assert.ok(/T\.plantHTML\([^;]*'hero', hp\)/.test(src), 'hero uses the same plantHTML hero render as Home');
   assert.ok(/'node', hp, \{ cfStage: i/.test(src), 'each of the six forms uses the same render code');
   assert.ok(/class="cf-bub"/.test(src) && /\.cf-bub\s*\{[^}]*border-radius: 50%/.test(css), 'same round glass bubble');
-  assert.ok(/cf-locked/.test(src) && /\.cf-mystery \{/.test(css) && !/\.cf-locked \.cf-sm/.test(css), 'locked forms as mystery orbs, no silhouettes (Oct 21 2026)');
+  assert.ok(/cf-locked/.test(src) && /cf-sm cf-sil/.test(src) && /\.cf-sm\.cf-sil svg \{[^}]*brightness\(0\)/.test(css) && !/\.cf-locked \.cf-sm/.test(css), 'locked forms as her silhouette and ??? (15 Dec 2026, replaces the Oct 21 orb)');
   assert.ok(/role="progressbar"/.test(src) && /XP bis/.test(src), 'XP to the next evolution');
   assert.ok(/data-cf="share"/.test(src) && /never your birthday/.test(src), 'sharing note: only the look');
   assert.ok(!/data-cf="wardrobe"|Kleiderschrank öffnen/.test(src.slice(src.indexOf('function sheetHTML'), src.indexOf('function paint('))), 'no dress-up in the view');

@@ -227,7 +227,7 @@
     }
     function lookHtml() {
         const n = name(), rows = [];
-        if (W.LowiCompanion && W.LowiCompanion.open) rows.push(row('door', ICO2.forms, T('Her look', 'Ihr Aussehen', 'Su aspecto'), T('Her forms and how she grows into the next one', 'Ihre Formen und wie sie in die nächste wächst', 'Sus formas y cómo crece a la siguiente'), '', ' data-door="look"'));
+        if (W.LowiCompanion && W.LowiCompanion.open) rows.push(row('door', ICO2.forms, T('Her card', 'Ihre Karte', 'Su carta'), T('Her level, her six forms and her card to save', 'Ihr Level, ihre sechs Formen und ihre Karte zum Speichern', 'Su nivel, sus seis formas y su carta para guardar'), '', ' data-door="look"')); /* 15 Dec 2026: her page leads with her card */
         rows.push(row('door', ICO2.grow, T('Levels', 'Level', 'Niveles'), T('What every level gives her', 'Was ihr jedes Level bringt', 'Lo que le da cada nivel'), '', ' data-door="grow" aria-expanded="' + (sec === 'grow') + '" aria-controls="mhSec"'));
         rows.push(row('rename', ICO2.pen, T('Rename ' + n, n + ' umbenennen', 'Cambiar el nombre de ' + n), '', ''));
         return '<p class="ld-label mh2-lab">' + esc(T('Her look', 'Ihr Aussehen', 'Su aspecto')) + '</p><div class="ld-list mh2-list">' + rows.join('') + '</div>' + (sec === 'grow' ? secHtml() : '');

@@ -69,12 +69,17 @@ test('every form draws clean SVG for every family and seed (no NaN, balanced gro
     }
 });
 
-test('locked forms are never drawn: mystery orb and ??? until reached', () => {
+/* 15 Dec 2026 (the owner: "I can't even check ... how it's growing"): the 21 Oct 2026 "no silhouette" rule is replaced. A locked
+   form shows her silhouette in that form (black, with a faint glow in her sign's colour), ??? for its name and the level it comes
+   at; its name and what it grows stay a surprise until she reaches it. */
+test('locked forms are her silhouette and ???: never their name or trait until reached', () => {
     const js = read('companion.js'), css = read('companion.css');
-    assert.ok(/\(s\.reached \? '<span class="cf-sm">' \+ formArt\(/.test(js), 'art only for reached forms');
-    assert.ok(/'<span class="cf-mystery" aria-hidden="true">\?<\/span><b aria-hidden="true">\?\?\?<\/b>'/.test(js), 'locked forms show the mystery orb');
+    assert.ok(/\(s\.reached \? '<span class="cf-sm">' \+ formArt\(/.test(js), 'reached forms show her picture');
+    assert.ok(/'<span class="cf-sm cf-sil" aria-hidden="true">' \+ formArt\(m, hp, g, s\.i\) \+ '<i>\?<\/i><\/span><b aria-hidden="true">\?\?\?<\/b>'/.test(js), 'locked forms show her silhouette and ???');
+    assert.ok(/\.cf-sm\.cf-sil svg \{[^}]*filter: brightness\(0\)[^}]*drop-shadow\([^)]*var\(--cs-a/.test(css), 'silhouette: black with a glow in her colour');
     assert.ok(/not discovered yet/.test(js) && /noch nicht entdeckt/.test(js) && /aún sin descubrir/.test(js), 'screen readers hear it is locked, not its name');
-    assert.ok(/\.cf-mystery \{/.test(css) && !/\.cf-locked \.cf-sm/.test(css), 'no faded silhouette style left');
+    assert.ok(/s\.reached \? s\.trait :/.test(js), 'a locked row never shows what the form grows');
+    assert.ok(!/\.cf-locked \.cf-sm/.test(css), 'no faded half-visible form');
 });
 
 test('path rows fit a 320pt iPhone SE: a fixed node column and a shrinking text column, nothing spills', () => {
@@ -83,7 +88,7 @@ test('path rows fit a 320pt iPhone SE: a fixed node column and a shrinking text 
        tools/companion/evo-inspect.cjs measures the same in a browser. */
     const css = read('companion.css');
     const rule = sel => { const m = css.match(new RegExp(sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*\\{([^}]*)\\}')); return m ? m[1] : ''; };
-    const step = rule('.cf-misty .cf-step'), sm = rule('.cf-misty .cf-sm'), orb = rule('.cf-misty .cf-mystery');
+    const step = rule('.cf-misty .cf-step'), sm = rule('.cf-misty .cf-sm'), orb = rule('.cf-misty .cf-mystery') /* the old orb rule is kept for the fallback path */;
     assert.match(step, /grid-template-columns:\s*60px minmax\(0,\s*1fr\) auto/);
     assert.match(sm, /width:\s*60px/); assert.match(sm, /aspect-ratio:\s*1/);
     assert.match(orb, /width:\s*60px/); assert.match(orb, /aspect-ratio:\s*1/);

@@ -1,0 +1,140 @@
+'use strict';
+/* 15 Dec 2026 (the owner: "why is it not aligned with my star sign color? ... I can't even check where the information about my
+   companion is ... it looked like a Pokemon card, which you could even save ... my evolution looks smaller and also weaker").
+   Her card is back: a level ring on Home (her-level.js), her page led by her current card (companion.js), a trading card in her
+   sign's colours with a foil that rises with the form (evo-card.js), and a form change that ends on her new card (herb-tamagotchi.js). */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const root = path.join(__dirname, '..');
+const read = f => fs.readFileSync(path.join(root, f), 'utf8');
+const E = require('../evo-card.js');
+const HL = require('../her-level.js');
+const B = require('../companion-birth-core.js');
+const K = require('../world-home-core.js');
+
+const form = (k, extra) => Object.assign({ i: k, n: k + 1, lv: [1, 5, 10, 15, 20, 25][k], to: [4, 9, 14, 19, 24, 25][k], name: ['Jellybud', 'Bloomedusa', 'Floramedusa', 'Celestial Bloom', 'Radiant Celestial Bloom', 'Aurora Medusa'][k], trait: 'A new glow', xp: K.STAGES[[1, 5, 10, 15, 20, 25][k] - 1].xp, left: 0, reached: true, current: false }, extra || {});
+
+test('the card names her sign and element in three languages, never the old herb phases', () => {
+    for (const lang of ['en', 'de', 'es']) for (const sign of Object.keys(B.SIGNS)) for (let k = 0; k < 6; k++) {
+        const t = E.cardText(form(k), { owner: 'Nami', sign, lang, total: 6, level: 7, xp: 5120, days: 3 });
+        const all = JSON.stringify(t);
+        assert.ok(!/Swimmer|Schwimmer|Nadador/i.test(all), 'no swimmer phase on ' + sign + ' ' + lang + ' ' + k);
+        assert.equal(t.sign.line, B.signLabel(sign, lang) + ' · ' + E.ELEMENT[B.SIGNS[sign][0]][['en', 'de', 'es'].indexOf(lang)], sign + ' ' + lang);
+        assert.ok(t.sign.colour && t.sign.glyph === B.SIGNS[sign][2], 'gem: glyph and colour name');
+    }
+    assert.equal(E.cardText(form(1), { sign: 'pisces', lang: 'en', total: 6 }).sign.line, 'Pisces · Water');
+    assert.equal(E.cardText(form(1), { sign: 'leo', lang: 'de', total: 6 }).sign.line, 'Löwe · Feuer');
+    assert.equal(E.cardText(form(1), { sign: 'capricorn', lang: 'es', total: 6 }).sign.line, 'Capricornio · Tierra');
+});
+
+test('frame colours come from SIGNS for her sign, and a neutral pearl when no sign is known', () => {
+    for (const sign of Object.keys(B.SIGNS)) {
+        const f = E.frameOf(0, sign);
+        assert.equal(f.a, B.SIGNS[sign][3].toLowerCase(), sign + ' main');
+        assert.equal(f.b, B.SIGNS[sign][4].toLowerCase(), sign + ' accent');
+        assert.equal(f.neutral, false);
+    }
+    for (const none of ['', undefined, 'dragon']) { const f = E.frameOf(0, none); assert.ok(f.neutral && f.a === E.NEUTRAL.a && f.b === E.NEUTRAL.b, String(none)); }
+    assert.notEqual(E.frameOf(0, 'pisces').a, E.frameOf(0, 'leo').a, 'two signs, two colours: never everyone pink');
+});
+
+test('the foil rises with the form: sign foil, then silver holo, then gold at forms 5 and 6', () => {
+    const rank = { sign: 0, holo: 1, gold: 2 };
+    const tiers = [0, 1, 2, 3, 4, 5].map(E.foilOf);
+    assert.deepEqual(tiers, ['sign', 'sign', 'holo', 'holo', 'gold', 'gold']);
+    for (let k = 1; k < 6; k++) assert.ok(rank[tiers[k]] >= rank[tiers[k - 1]], 'never drops at form ' + (k + 1));
+    assert.equal(E.frameOf(4, 'aries').tier, 'gold'); assert.equal(E.frameOf(5, '').tier, 'gold');
+    assert.equal(E.frameOf(2, 'aries').tier, 'holo');
+});
+
+test('the saved picture is named after her and the form', () => {
+    assert.equal(E.fileName(form(1), 'Nami'), 'lowispike-nami-form-2-bloomedusa.png');
+    assert.equal(E.fileName(form(5), 'Zoë Star'), 'lowispike-zoe-star-form-6-aurora-medusa.png');
+    assert.equal(E.fileName(form(2, { reached: false }), ''), 'lowispike-misty-form-3.png', 'a sealed form never names itself');
+});
+
+test('the Home ring: level number, progress to the next level (full at 25) and a spoken label in three languages', () => {
+    assert.equal(HL.label('Nami', 5, 'en'), 'Nami, level 5. Open her card');
+    assert.equal(HL.label('Nami', 5, 'de'), 'Nami, Level 5. Ihre Karte öffnen');
+    assert.equal(HL.label('Nami', 5, 'es'), 'Nami, nivel 5. Abrir su carta');
+    assert.equal(HL.label('', 2, 'fr'), 'Misty, level 2. Open her card', 'unknown language: English; no name: Misty');
+    const a = HL.lvOf(0, K); assert.deepEqual([a.level, a.pct, a.top], [1, 0, false]);
+    const b = HL.lvOf(1600, K); assert.equal(b.level, 5); assert.ok(Math.abs(b.pct - 100 / 1500) < 1e-9, 'a fifteenth of the way from 1,500 to 3,000');
+    const c = HL.lvOf(87500, K); assert.deepEqual([c.level, c.pct, c.top], [25, 1, true]);
+    assert.deepEqual([HL.lvOf(1e9, K).level, HL.lvOf(1e9, K).pct], [25, 1]);
+    assert.equal(HL.dashOf(1), 0, 'full ring at the top level'); assert.equal(HL.dashOf(0), +HL.CIRC.toFixed(2));
+    assert.equal(HL.lvOf(-5, K).level, 1); assert.equal(HL.lvOf(NaN, K).level, 1);
+});
+
+test('the ring is in her sign colour, gold at the top level, neutral without a sign', () => {
+    assert.equal(HL.colourOf('pisces', 7, B, 25), B.SIGNS.pisces[3]);
+    assert.equal(HL.colourOf('leo', 15, B, 25), B.SIGNS.leo[3]);
+    assert.equal(HL.colourOf('leo', 25, B, 25), HL.GOLD);
+    assert.equal(HL.colourOf('', 3, B, 25), HL.NEUTRAL);
+});
+
+test('the ring shows only on Home with her world up and nothing on top; it opens her page and earns nothing', () => {
+    const js = read('her-level.js');
+    for (const c of ['lr-on', 'lr-wait', 'rd-wardon', 'rd-typing', 'rd-com', 'rd-studon', 'rd-camon', 'rd-chat', 'evc-open', 'herb-evolving']) assert.ok(js.includes("'" + c + "'"), 'hidden while ' + c);
+    for (const s of ['.r2-ov:not(.off)', '.cf-ov', '.evc-ov', '#lhEvolution', '#jtForm', '#ltTour:not(.lt-held)']) assert.ok(js.includes(s), 'hidden under ' + s);
+    assert.ok(js.includes("c.contains('rd-home')") && js.includes("c.contains('aq-on') || c.contains('wh-home')"), 'Home with her world, live or still');
+    assert.ok(/LowiCompanion; if \(C && C\.open\) \{ C\.open\(\); \}/.test(js), 'one tap opens her page');
+    const code = js.replace(/\/\*[\s\S]*?\*\//g, '');
+    assert.ok(!/award\(|setItem|\.xp\s*[+-]?=|lowi:reward'\s*,\s*\{|dispatchEvent/.test(code), 'no XP, no writes, no events of its own');
+    assert.ok(/stage\(xp, true\)/.test(js), 'the one level source, floored like everywhere else');
+    assert.ok(/#herLevel b\{[^}]*font-variant-numeric:tabular-nums/.test(js), 'tabular level number');
+    assert.ok(/prefers-reduced-motion:reduce/.test(js));
+    assert.ok(/width:48px;height:48px/.test(js), '48pt touch target');
+    assert.ok(!/>[A-Za-z]{2,}</.test(js.slice(js.indexOf('el.innerHTML'), js.indexOf('el.addEventListener'))), 'no words on the bubble, only the number');
+});
+
+test('her-level.js loads last on Home and is cached for offline', () => {
+    const ui = read('apple-ui.js'), sw = read('sw.js');
+    assert.ok(ui.includes("'world-home-core.js','world-home.js','her-level.js'];"), 'appended at the end of the loader list');
+    assert.ok(ui.includes("'companion.js','cell-jelly-3d.js','jelly-home.js'"), 'the order before it is unchanged');
+    assert.ok(/^STATIC\.push\("her-level\.js"\);/m.test(sw), 'own cache line');
+});
+
+test('her page leads with her card, her level, her sign and the XP to the next level', () => {
+    const js = read('companion.js');
+    assert.ok(js.includes('class="cf-cardhero" data-cf="card"'), 'the hero is her current card and opens it');
+    assert.ok(js.includes("' XP to level ' + (lvNow + 1)") && js.includes("' XP bis Level ' + (lvNow + 1)") && js.includes("' XP para el nivel ' + (lvNow + 1)"), 'X XP to level N+1 in EN/DE/ES');
+    assert.ok(js.includes("L('Level ' + lvNow + ' · ' + now.name"), 'Level N · form name');
+    assert.ok(js.includes('cf-signline') && js.includes('sg.glyph'), 'sign glyph and colour name');
+    assert.ok(js.includes("L('Top level reached', 'Höchstes Level erreicht', 'Nivel máximo alcanzado')"));
+    assert.ok(/backTo: c\.nm/.test(js), 'Back from a card is labelled with her name (her page), not "Look"');
+    assert.ok(/card, isOpen/.test(js), 'LowiCompanion.card for the evolution moment');
+    const css = read('companion.css');
+    assert.ok(/\.cf-cardhero \{[^}]*aspect-ratio: 5 \/ 7/.test(css), 'the hero keeps the card shape');
+});
+
+test('evolving into a new form ends on her new card; plain level-ups stay as they were', () => {
+    const js = read('herb-tamagotchi.js'), css = read('herb-tamagotchi.css');
+    assert.ok(js.includes("evoCard:['See her card','Ihre Karte ansehen','Ver su carta']") && js.includes("evoCont:['Continue','Weiter','Seguir']"));
+    assert.ok(js.includes("evoFormed:['{n} evolved!','{n} hat sich entwickelt!','¡{n} ha evolucionado!']"));
+    const evo = js.slice(js.indexOf('function evolve('), js.indexOf('function finishEvolution('));
+    assert.ok(evo.includes('data-lhe="card"') && evo.includes('finishEvolution();try{const K=window.LowiCompanion;if(K&&K.card)K.card(fb);'), 'See her card: seen first, then her new card');
+    assert.ok(evo.includes('if(!fm)setTimeout(finishEvolution,rm?9000:7000+700*t);'), 'a form change never closes by itself');
+    assert.ok(evo.includes("evoName(name(p,m))"), 'her own name, not the old herb name');
+    assert.ok(js.includes('function evoPics(') && js.includes('E.pair(fa,fb,'), 'old and new form from one camera frame');
+    assert.ok(/#lhEvolution\.lh-evo-form \.lh-evo-ray\{[^}]*var\(--ev-a/.test(css), 'rays in her sign colour');
+    assert.ok(/#lhEvolution \.lh-evo-pair\{/.test(css) && evo.includes('lh-evo-pair'), 'reduced motion: the same facts standing still');
+    const tail = css.slice(css.indexOf('#tmgHomeCard button:focus-visible'));
+    assert.ok(tail.includes('#lhEvolution.lh-evo-form'), 'new rules sit after the escalation block');
+});
+
+test('the evolution pair: the new form is always clearly taller than the old', () => {
+    for (const [a, b] of [[0.34, 0.36], [0.62, 0.6], [0.6, 0.84], [0, 0]]) {
+        const [ta, tb] = E.growTall(a, b, 1.35);
+        assert.ok(tb >= ta * 1.35 - 1e-9, a + ' -> ' + b);
+        assert.ok(ta > 0);
+    }
+    assert.deepEqual(E.growTall(0.5, 0.9, 1.35), [0.5, 0.9], 'a form already much bigger stays as on Home');
+});
+
+test('Misty\'s card names the door "Her card" in three languages', () => {
+    const js = read('misty-hub.js');
+    assert.ok(js.includes("T('Her card', 'Ihre Karte', 'Su carta')"));
+});

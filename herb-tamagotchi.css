@@ -156,6 +156,16 @@ html.herb-evolving #lwBX{display:none!important}
 #lhEvolution.lh-evo-form .lh-evo-before .lh-evo-cv{filter:drop-shadow(0 0 10px color-mix(in srgb,var(--ev-a,#e9edf5) 55%,transparent))}
 #lhEvolution.lh-evo-form .lh-evo-after{z-index:2;animation-name:lh-evo-grow;animation-duration:1.1s}
 #lhEvolution.lh-evo-form .lh-evo-before{z-index:2}
+/* 15 Dec 2026, third round: the ghost of her new form (herb-tamagotchi.js evoGhost) fades in behind the old form 1.5 s before the flash and
+   stays until it, so old and new stand together in one frame; the old form stays whole until just before the flash */
+#lhEvolution .lh-evo-ghost{position:absolute;inset:0;z-index:1;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;animation:lh-evo-ghost-in .5s ease-out calc(var(--c,2s) - 1.5s) forwards,lh-evo-ghost-out .3s ease-out var(--c,2s) forwards}
+#lhEvolution .lh-evo-ghost .lh-evo-cv{display:block;width:100%;height:100%;object-fit:contain;filter:blur(1.5px) drop-shadow(0 0 16px var(--ev-a,#e9edf5))}
+#lhEvolution .lh-evo-ghost-svg svg{height:94%;width:auto;max-width:100%;filter:brightness(0) invert(1) drop-shadow(0 0 14px var(--ev-a,#e9edf5))}
+#lhEvolution.lh-evo-form .lh-evo-before{animation-name:lh-evo-charge2}
+@keyframes lh-evo-ghost-in{0%{opacity:0;transform:scale(.96)}100%{opacity:.5;transform:none}}
+@keyframes lh-evo-ghost-out{0%{opacity:.5}100%{opacity:0;transform:scale(1.04)}}
+@keyframes lh-evo-charge2{0%{transform:none;opacity:1}30%{transform:translateX(calc(-1px * var(--t,1))) scale(1.01)}60%{transform:translateX(calc(1.6px * var(--t,1))) scale(1.03)}92%{transform:translateX(calc(-2px * var(--t,1))) scale(1.05);opacity:1}100%{transform:scale(1.08);opacity:0}}
+@media (prefers-reduced-motion:reduce){#lhEvolution .lh-evo-ghost{display:none!important}}
 #lhEvolution.lh-evo-form .lh-evo-sz{display:flex;align-items:center;justify-content:center;height:calc(94% * var(--s,1))}
 #lhEvolution.lh-evo-form .lh-evo-sz svg,#lhEvolution.lh-evo-form .lh-evo-before svg,#lhEvolution.lh-evo-form .lh-evo-after svg{height:100%;width:auto;max-width:100%}
 /* the charge glow: soft, behind the old form, gone at the flash */
@@ -166,7 +176,10 @@ html.herb-evolving #lwBX{display:none!important}
 #lhEvolution .lh-evo-halo{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse 46% 48% at 50% 50%,color-mix(in srgb,var(--ev-a,#e9edf5) 70%,transparent),color-mix(in srgb,var(--ev-b,#a9b3c7) 26%,transparent) 55%,transparent 80%);animation:lh-evo-rays-in .6s ease-out var(--c,1s) forwards}
 #lhEvolution.lh-evo-form .lh-evo-rays{z-index:1}
 #lhEvolution.lh-evo-form .lh-evo-ray{width:5px;left:-2.5px;height:calc(var(--sw,300px) * .55 + var(--sh,400px) * .2);transform:rotate(var(--a)) translateY(calc(var(--sm,300px) * .16));background:linear-gradient(180deg,rgba(255,255,255,.95),var(--ev-a,#e9edf5) 26%,color-mix(in srgb,var(--ev-b,#a9b3c7) 50%,transparent) 66%,transparent)}
-#lhEvolution.lh-evo-form .lh-evo-flash{z-index:3;width:calc(var(--sm,300px) * 1.3);height:calc(var(--sm,300px) * 1.3);margin:calc(var(--sm,300px) * -.65) 0 0 calc(var(--sm,300px) * -.65);background:radial-gradient(circle,rgba(255,255,255,.98),color-mix(in srgb,var(--ev-a,#e9edf5) 75%,transparent) 34%,transparent 70%)}
+/* 15 Dec 2026, third round: the flash fills the stage and fades out before its edges (the stage clips, so a bigger circle showed as a
+   hard bright rectangle for a moment) */
+#lhEvolution.lh-evo-form .lh-evo-flash{z-index:3;inset:0;left:0;top:0;width:auto;height:auto;margin:0;border-radius:0;background:radial-gradient(ellipse 50% 50% at 50% 50%,rgba(255,255,255,.98),color-mix(in srgb,var(--ev-a,#e9edf5) 72%,transparent) 36%,transparent 100%);animation-name:lh-evo-flash2}
+@keyframes lh-evo-flash2{0%{opacity:0;transform:scale(.35)}25%{opacity:1}100%{opacity:0;transform:none}}
 /* her name and what she is now, then the buttons: only after the flash */
 #lhEvolution .lh-evo-text{display:flex;flex-direction:column;align-items:center;max-width:min(520px,100%)}
 #lhEvolution.lh-evo-form .lh-evo-text,#lhEvolution.lh-evo-form .lh-evo-acts{transition:opacity .5s ease,transform .5s cubic-bezier(.2,.9,.25,1.1),visibility 0s linear .5s}

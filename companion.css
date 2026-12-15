@@ -74,7 +74,7 @@ html[data-cf-react="brace"] .cf-rx-brace path:first-child { animation: cfDrip 1.
 .cf-ax button { min-height: 44px; border-radius: 12px; border: 1px solid rgba(127, 140, 190, .35); background: transparent; color: inherit; font: inherit; font-size: 14px; cursor: pointer; padding: 6px 8px; }
 .cf-ax button[aria-pressed="true"] { background: rgba(255, 214, 120, .22); border-color: #ffd36e; font-weight: 600; }
 .cf-link { margin-top: 8px; border: 0; background: none; color: inherit; text-decoration: underline; font: inherit; font-size: 13px; cursor: pointer; min-height: 44px; padding: 0; }
-/* .cf-path / .cf-step / .cf-mystery: the Evolution path timeline, styled in the "sleek path" block at the end */
+/* her forms: one row, small to big (.cf-evo, 15 Dec 2026 third round, at the end) */
 .cf-note { font-size: 13.5px; line-height: 1.4; margin: 12px 0 0; padding: 10px 12px; border-radius: 14px; background: rgba(157, 230, 184, .12); }
 .cf-calmnote { background: rgba(159, 247, 255, .12); }
 .cf-tiny { font-size: 12px; opacity: .72; line-height: 1.35; margin: 8px 0 0; }
@@ -154,35 +154,7 @@ svg.cf-form { overflow: visible; }
 
 .cf-misty .cf-path-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 24px 2px 12px; font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; opacity: 1; color: #8fdcff; }
 .cf-misty .cf-path-h small { font-size: 12.5px; font-weight: 600; letter-spacing: .02em; text-transform: none; color: #b9c7e6; }
-.cf-misty .cf-path { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-.cf-misty .cf-step { position: relative; display: grid; grid-template-columns: 60px minmax(0, 1fr) auto; grid-template-areas: "node k tag" "node name tag" "node meta tag"; column-gap: 14px; row-gap: 1px; align-items: center;
-    min-height: 80px; padding: 10px 14px 10px 10px; box-sizing: border-box; border-radius: 20px; text-align: left;
-    background: linear-gradient(135deg, rgba(40, 96, 190, .2), rgba(12, 28, 70, .5)); border: 1px solid rgba(120, 214, 255, .2); box-shadow: inset 0 1px 0 rgba(170, 235, 255, .08); }
-.cf-misty .cf-step::after { content: ''; position: absolute; left: 39px; bottom: -13px; width: 2px; height: 14px; border-radius: 1px; background: rgba(120, 214, 255, .22); } /* rail to the next form */
-.cf-misty .cf-step:last-child::after { display: none; }
-.cf-misty .cf-step.on:not(.cur)::after { background: linear-gradient(#5fe1ff, #4d8dff); box-shadow: 0 0 8px rgba(95, 225, 255, .7); }
-.cf-misty .cf-step > .cf-sm, .cf-misty .cf-step > .cf-mystery { grid-area: node; }
-.cf-misty .cf-step > .cf-k { grid-area: k; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #8fdcff; line-height: 1.2; }
-.cf-misty .cf-step > b { grid-area: name; font-size: 16.5px; font-weight: 700; line-height: 1.25; color: #f4f8ff; overflow-wrap: anywhere; }
-.cf-misty .cf-step > .cf-meta { grid-area: meta; font-size: 13px; line-height: 1.3; color: #b9c7e6; overflow-wrap: anywhere; }
-.cf-misty .cf-step > em { grid-area: tag; justify-self: end; font-style: normal; font-size: 12px; font-weight: 700; letter-spacing: .03em; white-space: nowrap; padding: 5px 10px; border-radius: 999px; color: #bfe9ff; border: 1px solid rgba(120, 214, 255, .4); background: rgba(60, 140, 255, .14); }
-.cf-misty .cf-sm { width: 60px; height: 60px; max-width: none; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; overflow: hidden; box-sizing: border-box;
-    background: radial-gradient(circle at 50% 38%, rgba(110, 220, 255, .22), rgba(14, 34, 82, .6) 70%); border: 1px solid rgba(120, 214, 255, .45); box-shadow: 0 0 14px -4px rgba(95, 225, 255, .55), inset 0 0 12px rgba(110, 220, 255, .18); }
-.cf-misty .cf-sm svg { width: 112%; height: 112%; display: block; }
 .cf-misty .cf-sm .lh-reflection, .cf-misty .cf-sm .lh-care-fx { display: none; }
-.cf-misty .cf-mystery { width: 60px; height: 60px; aspect-ratio: 1; margin: 0; box-sizing: border-box; display: grid; place-items: center; border-radius: 50%; font-size: 24px; font-weight: 700; color: #cfe9ff;
-    border: 1.5px dashed rgba(127, 214, 255, .55); background: radial-gradient(circle at 50% 40%, rgba(100, 190, 255, .18), rgba(10, 24, 60, .5)); }
-html[data-ui=light] .cf-misty .cf-mystery { color: #cfe9ff; border-color: rgba(127, 214, 255, .55); }
-.cf-misty .cf-step.cf-locked { background: rgba(10, 24, 60, .42); border-style: dashed; border-color: rgba(120, 214, 255, .2); }
-.cf-misty .cf-step.cf-locked > b { color: #aab8da; letter-spacing: .2em; }
-.cf-misty .cf-step.cf-locked > .cf-meta, .cf-misty .cf-step.cf-locked > .cf-k { color: #aab8da; }
-.cf-misty .cf-step.cf-locked > em { color: #c9d4ef; border-color: rgba(180, 200, 240, .3); background: rgba(120, 140, 200, .1); }
-.cf-misty .cf-step.cf-nextup > .cf-meta { color: #8fdcff; }
-html body .cf-misty .cf-step.cur { min-height: 92px; border: 1.5px solid rgba(110, 225, 255, .9) !important; background: linear-gradient(135deg, rgba(60, 150, 255, .3), rgba(14, 40, 100, .6)) !important;
-    box-shadow: 0 0 0 1px rgba(110, 225, 255, .18), 0 0 26px -2px rgba(80, 200, 255, .5), inset 0 0 22px -6px rgba(110, 225, 255, .5); }
-html body .cf-misty .cf-step.cur .cf-sm { filter: none !important; border-color: rgba(140, 235, 255, .95); box-shadow: 0 0 18px rgba(95, 225, 255, .75), inset 0 0 14px rgba(110, 220, 255, .3); animation: cfGlow 3.2s ease-in-out infinite; }
-.cf-misty .cf-step.cur > em { color: #04122b; background: #7fe3ff; border-color: #7fe3ff; box-shadow: 0 0 12px rgba(127, 227, 255, .6); }
-@keyframes cfGlow { 0%, 100% { box-shadow: 0 0 12px rgba(95, 225, 255, .55), inset 0 0 12px rgba(110, 220, 255, .25); } 50% { box-shadow: 0 0 22px rgba(95, 225, 255, .9), inset 0 0 16px rgba(110, 220, 255, .38); } }
 
 .cf-misty .cf-tiny { opacity: 1; color: #aebcdc; font-size: 12.5px; line-height: 1.45; margin-top: 12px; }
 .cf-misty .cf-pick, .cf-misty .cf-row { background: linear-gradient(135deg, rgba(40, 96, 190, .16), rgba(12, 28, 70, .45)); border: 1px solid rgba(120, 214, 255, .22); border-radius: 18px; }
@@ -195,18 +167,10 @@ html body .cf-misty .cf-step.cur .cf-sm { filter: none !important; border-color:
 .cf-misty .cf-pick-t { opacity: 1; color: #8fdcff; }
 .cf-misty .cf-ax button { border-color: rgba(120, 214, 255, .35); color: #e6eeff; background: rgba(20, 50, 110, .25); }
 .cf-misty .cf-link { color: #8fdcff; }
-@media (max-width: 340px) {
-    .cf-misty .cf-step { grid-template-columns: 52px minmax(0, 1fr) auto; column-gap: 11px; padding: 9px 11px 9px 9px; }
-    .cf-misty .cf-sm, .cf-misty .cf-mystery { width: 52px; height: 52px; }
-    .cf-misty .cf-step::after { left: 34px; }
-    .cf-misty .cf-step > b { font-size: 15.5px; }
-}
 @media (min-width: 700px) {
     .cf-ov .cf-panel.cf-misty { border-bottom: 1px solid rgba(120, 214, 255, .5); }
     .cf-ov .cf-panel.cf-misty::before { display: none; }
-    .cf-misty .cf-step { min-height: 86px; }
 }
-@media (prefers-reduced-motion: reduce) { html body .cf-misty .cf-step.cur .cf-sm { animation: none !important; } }
 
 /* Oct 28 2026 (Emmanuel: Aussehen only closed with the X): the top bar is a drag handle (pull down = close, see companion.js
    gStart); the list keeps its own scrolling. While dragging, the dimmed backdrop fades with the pull. */
@@ -245,15 +209,69 @@ html body .cf-misty .cf-step.cur .cf-sm { filter: none !important; border-color:
 .cf-misty .cf-formnext { margin-top: 2px; color: #dfe8fb; }
 .cf-misty .cf-lvnext { margin-bottom: 2px; }
 .cf-misty .cf-lvnext b { color: #fff; font-size: 15px; }
-/* her forms: her colour on the rows she has reached, her silhouette on the ones to come */
-.cf-misty .cf-step.on .cf-sm { border-color: color-mix(in srgb, var(--cs-a, #7fe3ff) 70%, transparent); box-shadow: 0 0 14px -4px var(--cs-a, #7fe3ff), inset 0 0 12px color-mix(in srgb, var(--cs-a, #7fe3ff) 25%, transparent); }
-.cf-misty .cf-sm.cf-sil { position: relative; border-style: dashed; border-color: color-mix(in srgb, var(--cs-a, #e9edf5) 55%, transparent); background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--cs-a, #e9edf5) 22%, transparent), rgba(10, 24, 60, .55) 72%); box-shadow: none; }
+
 /* 15 Dec 2026, second round (the owner: a locked form teases): her real outline in that form fills the circle, lit in her colour,
    about 60% filled with a glow (companion.js filter #cfLit); never a black blob, never a "?" */
 .cf-defs { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
-.cf-misty .cf-sm.cf-sil svg { width: 132%; height: 132%; filter: url(#cfLit); opacity: 1; }
-.cf-misty .cf-step > .cf-sm.cf-sil { border-color: color-mix(in srgb, var(--cs-a, #e9edf5) 60%, transparent); box-shadow: 0 0 14px -5px var(--cs-a, #e9edf5); }
-html body .cf-misty .cf-step.cur { border-color: color-mix(in srgb, var(--cs-a, #6ee1ff) 90%, transparent) !important; box-shadow: 0 0 0 1px color-mix(in srgb, var(--cs-a, #6ee1ff) 20%, transparent), 0 0 26px -2px color-mix(in srgb, var(--cs-a, #50c8ff) 55%, transparent), inset 0 0 22px -6px color-mix(in srgb, var(--cs-a, #6ee1ff) 50%, transparent); }
-.cf-misty .cf-step.cur > em { color: #05070d; background: var(--cs-a, #7fe3ff); border-color: var(--cs-a, #7fe3ff); box-shadow: 0 0 12px color-mix(in srgb, var(--cs-a, #7fe3ff) 60%, transparent); }
 @media (max-height: 640px) { .cf-cardhero { width: min(56vw, 205px); margin-bottom: 10px; } }
-@media (prefers-reduced-motion: reduce) { .cf-cardhero { transition: none; } .cf-cardhero:active { transform: none; } .cf-misty .cf-step.cur .cf-sm { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .cf-cardhero { transition: none; } .cf-cardhero:active { transform: none; } }
+
+/* ---------- 15 Dec 2026, third round (E-man: "On her page I want to see how she grows in one line, small to huge, not the same
+   little ball five times"). ONE header for her page and her hub (companion.js headHTML, misty-hub.js through LowiCompanion.header):
+   her current card on the left (a tap opens it), on the right 'Level N · form', her sign (or "No sign yet" and one tap to add the
+   birthday), the bar to the next level in her sign's colours, the bold XP to the next level, when the next form comes; under it what
+   makes her grow. Then her six forms in ONE row at their true sizes (cell-jelly-3d.js HEIGHT), bottoms on one line, a small arrow
+   between: reached = her 3D picture, now = "Now", sealed = that form's own outline glowing in her colour with "Level 15" under it.
+   companion.js sizeLine sets --hmax so all six fit the width (320 px included); --k = that form's height / the last form's. ---------- */
+.cf-hero.cf-hd { display: grid; grid-template-columns: minmax(124px, 43%) minmax(0, 1fr); grid-template-areas: "card tx" "grow grow"; column-gap: 14px; row-gap: 0; align-items: center; text-align: left; margin: 2px 0 4px; padding: 0; }
+.cf-hd .cf-cardhero { grid-area: card; width: 100%; margin: 0; }
+.cf-hd-tx { grid-area: tx; min-width: 0; display: flex; flex-direction: column; align-items: stretch; gap: 0; }
+.cf-hd .cf-fname { display: block; font-size: 18px; line-height: 1.22; font-weight: 750; letter-spacing: -.01em; color: #f4f8ff; overflow-wrap: anywhere; }
+.cf-hd .cf-signline { display: flex; align-items: center; justify-content: flex-start; gap: 6px; margin-top: 6px; color: #dfe8fb; font-size: 13.5px; font-weight: 600; line-height: 1.25; opacity: 1; overflow-wrap: anywhere; }
+.cf-hd .cf-glyph { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 50%; font-size: 14px; line-height: 1; color: #fff;
+    background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--cs-a, #e9edf5) 55%, #fff), var(--cs-a, #e9edf5) 55%, var(--cs-b, #a9b3c7)); box-shadow: 0 0 10px -2px var(--cs-a, #e9edf5); text-shadow: 0 1px 2px rgba(0, 0, 0, .45); }
+.cf-hd .cf-bar { display: block; width: 100%; max-width: none; height: 10px; margin: 10px 0 6px; border-radius: 5px; overflow: hidden; background: color-mix(in srgb, var(--cs-a, #e9edf5) 16%, rgba(255, 255, 255, .06)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cs-a, #e9edf5) 35%, transparent); }
+.cf-hd .cf-bar > i { display: block; height: 100%; min-width: 10px; border-radius: inherit; background: linear-gradient(90deg, var(--cs-a, #e9edf5), var(--cs-b, #a9b3c7)); box-shadow: 0 0 14px color-mix(in srgb, var(--cs-a, #e9edf5) 75%, transparent); }
+.cf-hd .cf-next { display: block; opacity: 1; font-size: 13px; line-height: 1.3; color: #dfe8fb; overflow-wrap: anywhere; }
+.cf-hd .cf-lvnext { margin-bottom: 3px; }
+.cf-hd .cf-lvnext b { color: #fff; font-size: 15px; font-weight: 750; }
+.cf-hd .cf-grow { grid-area: grow; margin: 12px 2px 0; font-size: 12.5px; line-height: 1.45; color: #c3cfe8; opacity: 1; }
+/* no birthday yet: her calm pearl look, and the one tap that adds the birthday */
+.cf-nosign { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 6px 0 0; padding: 6px 10px; min-height: 44px; box-sizing: border-box; border-radius: 14px; text-align: left; cursor: pointer;
+    border: 1px solid rgba(233, 237, 245, .4); background: rgba(233, 237, 245, .08); color: #e6ecf8; font: inherit; font-size: 13px; line-height: 1.25; -webkit-tap-highlight-color: transparent; }
+.cf-nosign b { color: #fff; font-weight: 750; text-decoration: underline; text-underline-offset: 2px; }
+.cf-nosign .cf-glyph { width: 22px; height: 22px; font-size: 12px; }
+.cf-nosign:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+/* her hub (misty-hub.js): the same header; her name sits above "Level N · form" (.mh-name keeps the rename) */
+.cf-hd-hub { margin: 0 0 14px; }
+.cf-hd-hub .mh-name h2 { margin: 0 0 2px; font-size: 26px; line-height: 1.1; overflow-wrap: anywhere; }
+
+/* her six forms in one row */
+.cf-evo { --hmax: 90px; display: flex; align-items: flex-end; justify-content: center; margin: 2px 0 6px; padding: 14px 0 2px; }
+.cf-evo-f { position: relative; flex: 0 0 auto; width: var(--w, 40px); display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.cf-evo .cf-cardbtn { position: relative; display: flex; align-items: flex-end; justify-content: center; width: 100%; height: calc(var(--hmax) * var(--k, 1)); min-height: 30px; margin: 0; padding: 0; border: 0; border-radius: 10px;
+    background: none; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.cf-evo .cf-cardbtn::after { content: ''; position: absolute; left: -6px; right: -6px; top: -8px; bottom: -4px; border-radius: 12px; }   /* a bigger tap target round the small forms */
+.cf-evo .cf-cardbtn:active { transform: scale(.94); }
+.cf-evo .cf-cardbtn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+/* the button keeps a 30px tap target; her picture keeps her true share of the tallest (form 1 is not lifted to 30px on a small phone) */
+.cf-evo-pic { display: flex; align-items: flex-end; justify-content: center; width: 100%; height: calc(var(--hmax) * var(--k, 1)); max-height: 100%; }
+.cf-evo-cv { display: block; height: 100%; width: auto; max-width: none; }
+.cf-evo-f.on .cf-evo-cv { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--cs-a, #e9edf5) 55%, transparent)); }
+.cf-evo-cv.cf-evo-sil { opacity: .92; filter: drop-shadow(0 0 4px var(--cs-a, #e9edf5)); }
+.cf-evo-f.cur .cf-evo-pic::before { content: ''; position: absolute; left: 50%; bottom: 10%; width: 150%; aspect-ratio: 1; transform: translateX(-50%); border-radius: 50%; z-index: -1;
+    background: radial-gradient(circle, color-mix(in srgb, var(--cs-a, #e9edf5) 42%, transparent), transparent 68%); animation: cfEvoGlow 3.2s ease-in-out infinite; }
+.cf-evo-f.cur .cf-cardbtn { z-index: 0; }
+/* without 3D: the companion pictures, sized the same way; a sealed one lit in her colour (#cfLit) */
+.cf-evo .cf-sm { display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 100%; }
+.cf-evo .cf-sm svg { display: block; width: auto; height: 100%; max-width: 100%; }
+.cf-evo .cf-sm .lh-reflection, .cf-evo .cf-sm .lh-care-fx { display: none; }
+.cf-misty .cf-sm.cf-sil svg { filter: url(#cfLit); opacity: .9; }
+.cf-evo-ar { flex: 0 0 12px; align-self: flex-end; margin: 0 0 calc(22px + var(--hmax) * .12); font-style: normal; font-size: 15px; line-height: 1; text-align: center; color: color-mix(in srgb, var(--cs-a, #e9edf5) 75%, #fff); opacity: .8; }
+.cf-evo-lv, .cf-evo-now { display: block; min-height: 17px; font-size: 11px; line-height: 1.1; font-weight: 700; text-align: center; white-space: normal; }
+.cf-evo-lv { width: max-content; max-width: 46px; color: #c3cfe8; }
+.cf-evo-f.on .cf-evo-lv { color: #e6ecf8; }
+.cf-evo-now { padding: 2px 6px; border-radius: 999px; font-style: normal; color: #05070d; background: var(--cs-a, #e9edf5); box-shadow: 0 0 10px -2px var(--cs-a, #e9edf5); }
+@keyframes cfEvoGlow { 0%, 100% { opacity: .75; transform: translateX(-50%) scale(.94); } 50% { opacity: 1; transform: translateX(-50%) scale(1.06); } }
+@media (max-width: 340px) { .cf-hd .cf-fname { font-size: 16.5px; } .cf-hd .cf-lvnext b { font-size: 14px; } .cf-hd .cf-next { font-size: 12.5px; } .cf-hero.cf-hd { column-gap: 11px; } }
+@media (prefers-reduced-motion: reduce) { .cf-evo-f.cur .cf-evo-pic::before { animation: none; } .cf-evo .cf-cardbtn:active { transform: none; } }

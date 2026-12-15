@@ -329,3 +329,10 @@ html[data-theme="light"] .mh-tab.on { background: rgba(255,255,255,.22); }
 .mh2 .mh-sec { margin-top: 4px; }
 .mh2 .mh-pri { margin: 0; }
 @media (max-height: 700px) { .mh2-art { width: 120px; height: 134px; } .mh2-hero .mh-name h2 { font-size: 26px; } }
+/* 15 Dec 2026, third round: her hub opens with the same header as her page (companion.js LowiCompanion.header, styled in
+   companion.css .cf-hd): her card left (a tap opens it), her name, level, the bar in her sign's colour on the right */
+.mh2-hero.mh2-hd { display: block; text-align: left; padding-top: 4px; }
+.mh2-hd .cf-hd-hub { margin: 0 0 4px; }
+.mh2-hd .mh-name h2 { margin: 0 0 4px; font-size: 26px; line-height: 1.1; color: #fff; }
+.mh2-hd .mh-rnf { margin-top: 4px; }
+@media (max-height: 700px) { .mh2-hd .mh-name h2 { font-size: 23px; } }

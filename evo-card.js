@@ -32,7 +32,7 @@
    tests/her-card-20261215.test.cjs. */
 (function (root) {
     'use strict';
-    const li = lang => ({ de: 1, es: 2 }[String(lang || 'en').slice(0, 2)] || 0);
+    const li = lang => (typeof lang === 'number' ? ([0, 1, 2][lang] || 0) : ({ de: 1, es: 2 }[String(lang || 'en').slice(0, 2)] || 0));   /* 0/1/2 too (herb-tamagotchi.js counts languages so) */
     function nf(n, lang) { try { return Number(n).toLocaleString({ de: 'de-DE', es: 'es-ES' }[String(lang || 'en').slice(0, 2)] || 'en-US'); } catch (e) { return String(n); } }
     const HEX = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
     function hex(c, d) { c = String(c || '').trim(); if (!HEX.test(c)) return d; return c.length === 4 ? '#' + c[1] + c[1] + c[2] + c[2] + c[3] + c[3] : c.toLowerCase(); }
@@ -96,21 +96,23 @@
         const a = fr.a, D0 = '#04060c';
         return { top: mix(a, D0, 0.6), bot: mix(a, D0, 0.84), panel: mix(a, D0, 0.74), edge: rgba(a, 0.5), art: mix(a, D0, 0.8), artLo: mix(fr.b, D0, 0.86), glow: rgba(a, 0.55) };
     }
-    /* ---------- one size ladder for all six cards (units of the 900 x 1260 card; the saved picture is 1.2x) ----------
-       FIG = how tall her body is drawn on each form's card, head to tentacle tips: about 55% of the window on the Jellybud card,
-       taller every form, over 900 px of the picture on the gold full-art cards. Forms 3-4 get a taller window (at least 700 px),
-       forms 5-6 are full-art: from under the name to above the numbers. */
+    /* ---------- one card layout, her world full bleed (units of the 900 x 1260 card; the saved picture is 1.2x) ----------
+       15 Dec 2026, third round (E-man: "she's tiny in that dark box and it still feels like a settings widget. Make it a card I'd
+       actually show people at the gym, her big in her own world"): her water, light and stars fill the whole card behind her; the
+       name and her level sit on a glass band at the top, her words and numbers on a glass panel at the bottom, she swims between them
+       (ART), never under a panel. FIGK = her height (crown to tentacle tips) as a share of ART on each form: 68% on the Jellybud card
+       rising to 93% on Aurora Medusa, so every card is a little fuller than the one before. The foil (sign, holo, gold) still rises. */
     const CW = 900, CH = 1260, SC = 1.2;
-    const FIG = [306, 383, 467, 558, 770, 830];
-    const LAY = {
-        sign: { art: { x: 54, y: 192, w: 792, h: 556 }, type: 764, typeH: 54, grow: 832, growH: 146, lines: 2, stats: 994, statsH: 92 },
-        holo: { art: { x: 54, y: 192, w: 792, h: 620 }, type: 826, typeH: 50, grow: 888, growH: 90, lines: 1, stats: 992, statsH: 88 },
-        gold: { art: { x: 42, y: 176, w: 816, h: 858 }, full: true, cap: 1080, stats: 1098, statsH: 62 }
-    };
+    const BAND = 164, PANEL = 968;
+    const ART = { x: 24, y: BAND, w: CW - 48, h: PANEL - BAND };
+    const FIGK = [0.68, 0.73, 0.785, 0.84, 0.89, 0.94];
+    const FIG = FIGK.map(k => Math.round(ART.h * k));
+    const LAY0 = { art: ART, full: true, band: BAND, panel: PANEL, desc: PANEL + 46, details: PANEL + 84, stats: PANEL + 108, statsH: 68, foot: CH - 54 };
+    const LAY = { sign: LAY0, holo: LAY0, gold: LAY0 };
     function layoutOf(i) { const tier = foilOf(i); return Object.assign({ tier, i: ix6(i), fig: FIG[ix6(i)] }, LAY[tier]); }
-    /* the sealed back: that form's silhouette in the middle, also a little bigger each form */
-    const BACK = { x: 150, y: 286, w: 600, h: 556 };
-    function backFig(i) { return Math.round(300 + 250 * (FIG[ix6(i)] - FIG[0]) / (FIG[5] - FIG[0])); }
+    /* the sealed back: that form's own silhouette in the middle, also a little bigger each form */
+    const BACK = { x: 110, y: 246, w: 680, h: 650 };
+    function backFig(i) { return Math.round(BACK.h * (0.6 + 0.06 * ix6(i))); }
     /* an orthographic frame that draws her body box (world units) `fig` units tall in an art window (w x h units), centred; never wider
        than the window (then she is drawn a little smaller, still whole). s = card units per world unit. Pure. */
     function frameFor(box, art, fig) {
@@ -131,11 +133,13 @@
         const no = pad2(n) + '/' + pad2(tot), sg = signInfo(d.sign, lang);
         const owner = String(d.owner || (typeof window !== 'undefined' && window.LowiDefaultName ? window.LowiDefaultName() : 'Misty')).slice(0, 24);
         const sign = sg ? { glyph: sg.glyph, colour: sg.colour, line: sg.line } : { glyph: '✦', colour: '', line: '' };
+        /* her type, top right under her level: her sign's glyph and its element ("♌ Fire"); no birthday yet: "No sign yet" */
+        const type = { glyph: sign.glyph, text: sg ? sg.element : L('No sign yet', 'Noch kein Sternzeichen', 'Aún sin signo') };
         const at = f.lv ? L('level ' + f.lv, 'Level ' + f.lv, 'nivel ' + f.lv) : nf(f.xp, lang) + ' XP';
         if (!f.reached) {
             const left = Math.max(0, Math.ceil(+f.left || 0)), kicker = L('Form ', 'Form ', 'Forma ') + n + ' · ' + L('Sealed', 'Versiegelt', 'Sellada');
             return {
-                locked: true, no, title: '???', owner, sign, kicker, sub: kicker,
+                locked: true, no, title: '???', owner, sign, type, kicker, sub: kicker,
                 line1: f.lv ? L('Unlocks at level ' + f.lv, 'Freigeschaltet ab Level ' + f.lv, 'Se desbloquea en el nivel ' + f.lv) : L('Unlocks at ' + nf(f.xp, lang) + ' XP', 'Freigeschaltet ab ' + nf(f.xp, lang) + ' XP', 'Se desbloquea con ' + nf(f.xp, lang) + ' XP'),
                 line2: left > 0 ? L(nf(left, lang) + ' XP to go', 'Noch ' + nf(left, lang) + ' XP', 'Faltan ' + nf(left, lang) + ' XP') : L('Ready to evolve', 'Bereit zur Entwicklung', 'Lista para evolucionar'),
                 alt: L('Sealed card, form ' + n + ' of ' + tot + '. Unlocks at ' + at + '.', 'Versiegelte Karte, Form ' + n + ' von ' + tot + '. Freigeschaltet ab ' + at + '.', 'Carta sellada, forma ' + n + ' de ' + tot + '. Se desbloquea en el ' + at + '.')
@@ -150,8 +154,11 @@
         const grew = String(f.trait || '').replace(/^(\S+)\s+\1(?=\s|$)/i, '$1');   /* the Glow family's first trait reads "Glow glow core" */
         const tail = owner + (sign.line ? ', ' + sign.line : '') + (sign.colour ? ', ' + sign.colour : '');
         return {
-            locked: false, no, title: String(f.name || ''), owner, sign, sub: owner + (sign.line ? ' · ' + sign.line : ''),
+            locked: false, no, title: String(f.name || ''), owner, sign, type, sub: owner + (sign.line ? ' · ' + sign.line : ''),
             tier: foilOf(f.i), power: n, tot, stats,
+            /* the big number top right, like a trading card's HP: her level on the card of her form now, the level a past form came at */
+            lvK: L('LV', 'LV', 'Nv.'), lv: String(f.current ? lvNow : (f.lv || lvNow)),
+            desc: describe(f.i, lang), details: details(d.look, d.sign, lang),
             reached: f.lv ? L('Reached at level ' + f.lv, 'Erreicht ab Level ' + f.lv, 'Alcanzada en el nivel ' + f.lv) : L('Reached at ' + nf(f.xp, lang) + ' XP', 'Erreicht ab ' + nf(f.xp, lang) + ' XP', 'Alcanzada con ' + nf(f.xp, lang) + ' XP'),
             grewK: L('New at this form', 'Neu in dieser Form', 'Nuevo en esta forma'), grew,
             powerK: L('Power', 'Kraft', 'Poder'), now: f.current ? L('Now', 'Jetzt', 'Ahora') : '',
@@ -187,7 +194,43 @@
        they glow beside her instead of reading as pale grey discs on the dark card (E-man, 15 Dec 2026). Unknown sign: left as drawn
        (silver/pearl). -> { a, b, glow } hex or null */
     function thingTint(sign) { const s = signInfo(sign); if (!s) return null; return { a: mix(s.main, '#ffffff', 0.3), b: s.accent, glow: s.main }; }
-    const core = { thingTint, foilOf, frameOf, toneOf, DEEP, signInfo, constellation, describe, DESC, FIG, LAY, layoutOf, BACK, backFig, frameFor, fileName, cardText, slug, fitBox, unionBox, homeScale, growTall, unpremultiply, mix, rgba, NEUTRAL, ELEMENT, CW, CH, SC };
+    /* her own details (15 Dec 2026, third round: "her own stuff on it"), one line on every card of hers: her element, the things
+       circling her, her eyes and her arms, read from her look (cell-jelly-3d.js look(): the same numbers that draw her). The same on
+       all six cards of one person, different for another; EN/DE/ES. No sign: no element. Pure. */
+    function jellyCore() {
+        try { if (root && root.LowiCellJelly && root.LowiCellJelly.look) return root.LowiCellJelly; } catch (e) { }
+        try { if (typeof require === 'function') return require('./cell-jelly-3d.js'); } catch (e) { }
+        return null;
+    }
+    const THINGS = { pearl: ['pearls', 'Perlen', 'perlas'], star: ['stars', 'Sterne', 'estrellas'], crystal: ['crystals', 'Kristalle', 'cristales'], ring: ['rings', 'Ringe', 'anillos'] };
+    const third = (v, lo, hi) => (v < lo ? 0 : v > hi ? 2 : 1);
+    function details(lookKey, sign, lang) {
+        const i = li(lang), J = jellyCore(), s = signInfo(sign, lang), out = [];
+        let k = null; try { k = J && J.look ? J.look(lookKey || '') : null; } catch (e) { k = null; }
+        if (s && s.element) out.push(s.element);
+        if (!k) return out.join(' · ');
+        const o = k.orb || {}; if (o.n > 0) out.push(o.n + ' ' + (THINGS[o.kind] || THINGS.pearl)[i]);
+        const ey = third(+k.eye || 1, 0.967, 1.053), sp = third(+k.gap || 1, 0.967, 1.033);
+        out.push([
+            ['small', 'round', 'big'][ey] + (sp === 1 ? '' : ' ' + ['close-set', '', 'wide-set'][sp]) + ' eyes',
+            ['kleine', 'runde', 'große'][ey] + ' Augen' + (sp === 1 ? '' : ', ' + ['eng beieinander', '', 'weit auseinander'][sp]),
+            'ojos ' + ['pequeños', 'redondos', 'grandes'][ey] + (sp === 1 ? '' : ' y ' + ['juntos', '', 'separados'][sp])
+        ][i]);
+        const am = third(+k.arms || 1, 0.95, 1.1), rc = third(+k.reach || 1, 0.967, 1.083);
+        out.push([
+            [['few', '', 'many'][am], ['short', 'flowing', 'long'][rc], 'arms'].filter(Boolean).join(' '),
+            [['wenige', '', 'viele'][am], ['kurze', 'wehende', 'lange'][rc], 'Arme'].filter(Boolean).join(' '),
+            [['pocos', '', 'muchos'][am], 'brazos', ['cortos', 'ondulantes', 'largos'][rc]].filter(Boolean).join(' ')
+        ][i]);
+        return out.join(' · ');
+    }
+    /* her colour as light (the rays from above in her world): cell-jelly-3d.js shine(), the same light her crown and veils glow in */
+    function shineOf(sign) {
+        const J = jellyCore(); let c = null; try { c = J && J.shine ? J.shine(sign) : null; } catch (e) { c = null; }
+        if (!Array.isArray(c) || c.length < 3) { const s = signInfo(sign); return s ? mix(s.main, '#ffffff', 0.45) : '#f0ece4'; }
+        return '#' + c.slice(0, 3).map(v => { const n = Math.max(0, Math.min(255, Math.round(+v * 255))); return (n < 16 ? '0' : '') + n.toString(16); }).join('');
+    }
+    const core = { thingTint, details, shineOf, foilOf, frameOf, toneOf, DEEP, signInfo, constellation, describe, DESC, FIG, FIGK, ART, LAY, layoutOf, BACK, backFig, frameFor, fileName, cardText, slug, fitBox, unionBox, homeScale, growTall, unpremultiply, mix, rgba, NEUTRAL, ELEMENT, CW, CH, SC };
     if (typeof module !== 'undefined' && module.exports) module.exports = core;
     const W = typeof window !== 'undefined' ? window : null;
     if (!W || !W.document) return;
@@ -257,14 +300,15 @@
         o = o || {}; const g = gl(); if (!g) return null;
         const ladder = !!(o.art && o.fig), w = ladder ? Math.round(o.art.w * SC) : Math.max(16, Math.round(+o.w || 400)), h = ladder ? Math.round(o.art.h * SC) : Math.max(16, Math.round(+o.h || 500));
         let b = null;
-        try { b = body(g, form, o); const f = o.frame || (ladder ? frameFor(b.box, o.art, o.fig) : fitBox(b.box, w / h, o.pad)); const canvas = snapScene(g, b.jelly.group, f, w, h); return canvas ? { canvas, frame: f } : null; }
+        try { b = body(g, form, o); const f = o.frame || (ladder ? frameFor(b.box, o.art, o.fig) : fitBox(b.box, w / h, o.pad)); const canvas = snapScene(g, b.jelly.group, f, w, h); return canvas ? { canvas, frame: f, box: b.box } : null; }
         catch (e) { return null; } finally { if (b) { try { b.jelly.dispose(); } catch (e) { } } }
     }
     /* the evolution moment: the old and the new form in ONE frame (each at its size on Home), so the new one is clearly bigger.
-       A new form is always drawn at least o.grow (1.35) times as tall as the one before, even where two forms sit at about the same
-       size on Home (growTall). */
+       A new form is always drawn at least o.grow (1.45) times as tall as the one before, even where two forms sit at about the same
+       size on Home (growTall). 15 Dec 2026, third round: 1.45 (was 1.35), so the jump you SEE stays at least 1.3x while the old form
+       swells a little as she charges and her faint tentacle tips are not counted. */
     function pair(from, to, o) {
-        o = Object.assign({ home: true, grow: 1.35 }, o || {}); const g = gl(); if (!g) return null;
+        o = Object.assign({ home: true, grow: 1.45 }, o || {}); const g = gl(); if (!g) return null;
         const w = Math.max(16, Math.round(+o.w || 400)), h = Math.max(16, Math.round(+o.h || 500));
         const tl = growTall(tallOf(from), tallOf(to), to > from ? o.grow : 1);
         let a = null, b = null;
@@ -387,6 +431,7 @@
             x.shadowColor = fr.a; x.shadowBlur = s / 30; x.fillStyle = rgba('#ffffff', 0.78 * alpha); x.beginPath(); x.arc(p[0], p[1], Math.max(3.5, s / 95), 0, 6.3); x.fill(); });
         x.restore();
     }
+    /* the outer frame: the foil (sign, holo, gold), holo stars on the gold band, black under her world */
     function frameCard(x, fr, back) {
         const f2 = back ? Object.assign({}, fr, { tier: 'sign', c: [mix(fr.a, '#ffffff', 0.1), mix(fr.b, '#000000', 0.25), mix(fr.a, '#000000', 0.35), mix(fr.b, '#ffffff', 0.1)] }) : fr;
         foil(x, f2, 0, 0, CW, CH, 54);
@@ -394,17 +439,7 @@
             x.save(); x.beginPath(); x.rect(0, 0, CW, 24); x.rect(0, CH - 24, CW, 24); x.rect(0, 0, 24, CH); x.rect(CW - 24, 0, 24, CH); x.clip();
             stars(x, fr, 40, { x: 0, y: 0, w: CW, h: CH }, 11); x.restore();
         }
-        /* the body: deep shades of her own colour from top to bottom, a glow of her colour in the middle (never black) */
         rr(x, 24, 24, CW - 48, CH - 48, 36); x.fillStyle = '#000'; x.fill();
-        const g = x.createLinearGradient(0, 24, 0, CH - 24); g.addColorStop(0, fr.a); g.addColorStop(0.55, rgba(fr.a, DEEP.mid / DEEP.top)); g.addColorStop(1, rgba(fr.a, DEEP.bot / DEEP.top));
-        x.fillStyle = g; ga(x, DEEP.top, () => x.fill());
-        x.save(); rr(x, 24, 24, CW - 48, CH - 48, 36); x.clip();
-        const w1 = x.createRadialGradient(CW / 2, CH * 0.42, 20, CW / 2, CH * 0.42, 700); w1.addColorStop(0, fr.a); w1.addColorStop(1, clear(fr.a));
-        x.fillStyle = w1; ga(x, 0.22, () => x.fillRect(0, 0, CW, CH));
-        const w2 = x.createRadialGradient(CW / 2, CH, 20, CW / 2, CH, 640); w2.addColorStop(0, fr.b); w2.addColorStop(1, clear(fr.b));
-        x.fillStyle = w2; ga(x, 0.18, () => x.fillRect(0, 0, CW, CH)); x.restore();
-        /* the inner border in her colour on every tier (gold too) */
-        x.lineWidth = 3; x.strokeStyle = rgba(fr.sc, 0.7); rr(x, 34, 34, CW - 68, CH - 68, 30); x.stroke();
     }
     function gem(x, cx, cy, r, fr, glyph) {
         const ring = x.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
@@ -418,7 +453,6 @@
         x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = 8; x.fillStyle = '#ffffff'; x.fillText(String(glyph || '✦') + '︎', cx, cy + r * 0.04); x.restore();
     }
     function panel(x, fr, X, Y, w, h, r) { rr(x, X, Y, w, h, r); x.fillStyle = 'rgba(0,0,0,.5)'; x.fill(); x.fillStyle = fr.a; ga(x, DEEP.panel, () => x.fill()); x.lineWidth = 2; x.strokeStyle = rgba(fr.a, 0.42); x.stroke(); }
-    /* the window's water: a deep shade of her colour, her glow behind her and her constellation, faint */
     /* where her picture sits in its window: the 3D picture is already framed on the ladder (the whole window); a stand-in picture is
        drawn at the ladder height, centred */
     function figRect(art, A, fig) {
@@ -427,8 +461,8 @@
         const s = Math.min((fig * 1.12) / ah, (A.w * 0.94) / aw, (A.h * 0.98) / ah), dw = aw * s, dh = ah * s;
         return { x: A.x + (A.w - dw) / 2, y: A.y + (A.h - dh) / 2, w: dw, h: dh };
     }
-    /* her outline, solid and a little wider than her (her body is see-through glass): the stars of the water are cut out of it, so
-       her constellation is always behind her and never shows through her. null where the picture cannot be read */
+    /* her outline, solid and a little wider than her (her body is see-through glass): the stars and bubbles of her world are cut out of
+       it, so they are always behind her and never show through her. null where the picture cannot be read */
     function cutOf(art) {
         try {
             const aw = art.naturalWidth || art.width, ah = art.naturalHeight || art.height, w = Math.max(8, Math.round(aw / 2)), h = Math.max(8, Math.round(ah / 2));
@@ -439,122 +473,150 @@
             z.drawImage(c, 0, 0); return o;
         } catch (e) { return null; }
     }
-    /* the window's water: a deep shade of her colour and her glow behind her; her constellation and a few sparkles on their own layer,
-       cut out round her. deco = where the sparkles go (on the full-art cards: her window, never the name or the numbers) */
-    function water(x, fr, box, sign, full, art, rect, deco) {
-        x.fillStyle = '#000'; x.fillRect(box.x, box.y, box.w, box.h);
-        const bg = x.createLinearGradient(0, box.y, 0, box.y + box.h); bg.addColorStop(0, fr.a); bg.addColorStop(1, rgba(fr.b, DEEP.artLo / DEEP.art));
-        x.fillStyle = bg; ga(x, DEEP.art, () => x.fillRect(box.x, box.y, box.w, box.h));
-        const cx = box.x + box.w / 2, cy = box.y + box.h * 0.46, R = Math.max(box.w, box.h) * 0.62;
-        const gl2 = x.createRadialGradient(cx, cy, 10, cx, cy, R); gl2.addColorStop(0, fr.a); gl2.addColorStop(0.45, rgba(fr.a, 0.36)); gl2.addColorStop(1, clear(fr.a));
-        x.fillStyle = gl2; ga(x, 0.55, () => x.fillRect(box.x, box.y, box.w, box.h));
-        const dz = deco || box, L = D.createElement('canvas'); L.width = Math.max(1, Math.round(dz.w * SC)); L.height = Math.max(1, Math.round(dz.h * SC));
-        const y = L.getContext('2d'); if (!y) return;
-        y.setTransform(SC, 0, 0, SC, -dz.x * SC, -dz.y * SC);
-        const pts = constellation(sign);
-        if (pts.length) sky(y, fr, pts, { x: dz.x + dz.w * 0.06, y: dz.y + dz.h * 0.06, w: dz.w * 0.88, h: dz.h * 0.88 }, full ? 1 : 0.9);
-        /* a few fixed sparkles in the water: more on the holo forms, holo stars on gold */
-        const P = [[.08, .12], [.9, .1], [.06, .7], [.94, .62], [.16, .92], [.84, .9], [.5, .05], [.97, .36], [.03, .4], [.3, .06], [.7, .95]];
-        P.slice(0, fr.tier === 'sign' ? 6 : 11).forEach((p, k) => { y.fillStyle = rgba(k % 2 ? mix(fr.a, '#ffffff', 0.4) : '#ffffff', 0.4 + (k % 3) * 0.12); y.beginPath(); y.arc(dz.x + p[0] * dz.w, dz.y + p[1] * dz.h, 2.5 + (k % 3), 0, 6.3); y.fill(); });
-        if (fr.tier === 'gold') P.forEach((p, k) => { if (k % 2) star(y, dz.x + p[0] * dz.w, dz.y + (1 - p[1]) * dz.h, 9 + (k % 3) * 3, rgba(mix(fr.a, '#fff2c0', 0.5), 0.9)); });
-        const cut = art && rect ? cutOf(art) : null;
-        if (cut) { y.setTransform(SC, 0, 0, SC, -dz.x * SC, -dz.y * SC); y.globalCompositeOperation = 'destination-out'; y.drawImage(cut, rect.x, rect.y, rect.w, rect.h); y.globalCompositeOperation = 'source-over'; }
-        x.drawImage(L, dz.x, dz.y, dz.w, dz.h);
+    /* fixed little random numbers: the same card always looks the same */
+    function rng(seed) { let s = (seed | 0) % 2147483647 || 7; if (s < 0) s += 2147483646; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
+    function hashOf(t) { let h = 7; String(t || '').split('').forEach(c => { h = (h * 31 + c.charCodeAt(0)) % 2147483647; }); return h; }
+    /* light falling into her water from above, in her shine colour */
+    function rays(x, sh, seed) {
+        const r = rng(seed + 3), ox = CW * (0.36 + r() * 0.28), oy = -320, L = 1700;
+        x.save(); x.globalCompositeOperation = 'screen';
+        for (let k = 0; k < 7; k++) {
+            const a = Math.PI / 2 + (k - 3) * 0.16 + (r() - 0.5) * 0.08, wdt = 0.03 + r() * 0.05;
+            const g = x.createLinearGradient(0, 0, 0, CH * 0.82); g.addColorStop(0, sh); g.addColorStop(0.55, rgba(sh, 0.4)); g.addColorStop(1, clear(sh));
+            x.fillStyle = g; x.beginPath(); x.moveTo(ox, oy);
+            x.lineTo(ox + Math.cos(a - wdt) * L, oy + Math.sin(a - wdt) * L); x.lineTo(ox + Math.cos(a + wdt) * L, oy + Math.sin(a + wdt) * L); x.closePath();
+            ga(x, 0.1 + r() * 0.1, () => x.fill());
+        }
+        x.restore();
+    }
+    /* her world, full bleed behind her (third round): deep water of her main colour, her accent glowing up from the floor, light from
+       above in her shine colour, a glow of her colour behind her. Her constellation, bubbles in her accent and sparkles go on their
+       own layer, cut out round her, so nothing is ever drawn on her. fig = where she is ({ x, y, w, h }, card units) or null. */
+    function world(x, fr, sign, o) {
+        o = o || {}; const X0 = 24, Y0 = 24, WW = CW - 48, HH = CH - 48, sh = fr.neutral ? '#f0ece4' : shineOf(sign), seed = (o.seed | 0) + 1;
+        x.save(); rr(x, X0, Y0, WW, HH, 36); x.clip();
+        x.fillStyle = '#000'; x.fillRect(X0, Y0, WW, HH);
+        const g = x.createLinearGradient(0, Y0, 0, Y0 + HH); g.addColorStop(0, fr.a); g.addColorStop(0.55, rgba(fr.a, 0.6)); g.addColorStop(1, rgba(fr.a, 0.34));
+        x.fillStyle = g; ga(x, 0.5, () => x.fillRect(X0, Y0, WW, HH));
+        const fl = x.createRadialGradient(CW / 2, CH + 120, 40, CW / 2, CH + 120, 820); fl.addColorStop(0, fr.b); fl.addColorStop(1, clear(fr.b));
+        x.fillStyle = fl; ga(x, 0.5, () => x.fillRect(X0, Y0, WW, HH));
+        const hz = x.createRadialGradient(CW * 0.5, Y0 - 160, 20, CW * 0.5, Y0 - 160, 760); hz.addColorStop(0, sh); hz.addColorStop(1, clear(sh));
+        x.fillStyle = hz; ga(x, 0.5, () => x.fillRect(X0, Y0, WW, HH));
+        rays(x, sh, seed);
+        const f = o.fig || { x: ART.x + ART.w * 0.2, y: ART.y + ART.h * 0.1, w: ART.w * 0.6, h: ART.h * 0.8 };
+        const cx = f.x + f.w / 2, cy = f.y + f.h * 0.42, R = Math.max(f.w, f.h) * 0.66;
+        const gg = x.createRadialGradient(cx, cy, 10, cx, cy, R); gg.addColorStop(0, fr.a); gg.addColorStop(0.5, rgba(fr.a, 0.32)); gg.addColorStop(1, clear(fr.a));
+        x.fillStyle = gg; ga(x, 0.6, () => x.fillRect(X0, Y0, WW, HH));
+        /* her stars, bubbles and sparkles: one layer, cut out round her */
+        const L = D.createElement('canvas'); L.width = Math.round(WW * SC); L.height = Math.round(HH * SC);
+        const y = L.getContext('2d');
+        if (y) {
+            y.setTransform(SC, 0, 0, SC, -X0 * SC, -Y0 * SC);
+            const pts = constellation(sign), box = o.sky || { x: ART.x + 40, y: ART.y + 20, w: ART.w - 80, h: ART.h - 40 };
+            if (pts.length) sky(y, fr, pts, box, o.back ? 0.5 : 1);
+            const r = rng(seed * 7 + 11), bc = mix(fr.b, '#ffffff', 0.35);
+            for (let k = 0; k < 18; k++) {
+                const side = k % 2 ? 1 : -1, br = 5 + Math.pow(r(), 2) * 22, bx = CW / 2 + side * (150 + r() * 270), by = (o.back ? 60 : BAND) + br + 8 + r() * ((o.back ? CH - 120 : PANEL - BAND) - 2 * br - 16);
+                y.lineWidth = Math.max(1.5, br / 7); y.strokeStyle = rgba(bc, 0.5 + r() * 0.3); y.fillStyle = rgba(fr.b, 0.1);
+                y.beginPath(); y.arc(bx, by, br, 0, 6.2832); y.fill(); y.stroke();
+                y.fillStyle = 'rgba(255,255,255,.75)'; y.beginPath(); y.arc(bx - br * 0.35, by - br * 0.35, Math.max(1.2, br * 0.18), 0, 6.2832); y.fill();
+            }
+            const n = fr.tier === 'sign' ? 14 : 24;
+            for (let k = 0; k < n; k++) { const px = X0 + 20 + r() * (WW - 40), py = (o.back ? Y0 + 20 : BAND + 10) + r() * ((o.back ? HH - 40 : PANEL - BAND - 20)); y.fillStyle = rgba(k % 2 ? mix(fr.a, '#ffffff', 0.45) : '#ffffff', 0.35 + r() * 0.4); y.beginPath(); y.arc(px, py, 1.6 + r() * 2.6, 0, 6.2832); y.fill(); }
+            if (fr.tier !== 'sign') for (let k = 0; k < (fr.tier === 'gold' ? 12 : 7); k++) star(y, X0 + 30 + r() * (WW - 60), BAND + 20 + r() * (PANEL - BAND - 40), 8 + r() * 9, rgba(fr.tier === 'gold' ? mix(fr.a, '#fff2c0', 0.55) : mix(fr.a, '#ffffff', 0.6), 0.85));
+            const cut = o.art && o.rect ? cutOf(o.art) : null;
+            if (cut) { y.globalCompositeOperation = 'destination-out'; y.drawImage(cut, o.rect.x, o.rect.y, o.rect.w, o.rect.h); y.globalCompositeOperation = 'source-over'; }
+            x.drawImage(L, X0, Y0, WW, HH);
+        }
+        x.restore();
+    }
+    /* glass over her world: a band at the top for her name and level, a panel at the bottom for her words and numbers */
+    function glass(x, fr, Y, H, down) {
+        x.save(); rr(x, 24, 24, CW - 48, CH - 48, 36); x.clip();
+        const g = x.createLinearGradient(0, Y, 0, Y + H); g.addColorStop(0, down ? 'rgba(0,0,0,.30)' : 'rgba(0,0,0,.62)'); g.addColorStop(1, down ? 'rgba(0,0,0,.66)' : 'rgba(0,0,0,.34)');
+        x.fillStyle = g; x.fillRect(24, Y, CW - 48, H); x.fillStyle = fr.a; ga(x, 0.08, () => x.fillRect(24, Y, CW - 48, H));
+        x.restore();
+        x.lineWidth = 2.5; x.strokeStyle = rgba(fr.tier === 'sign' ? fr.sc : fr.ink, 0.75); x.beginPath(); x.moveTo(40, down ? Y : Y + H); x.lineTo(CW - 40, down ? Y : Y + H); x.stroke();
     }
     function figure(x, art, A, fig) {
         if (!art) return;
         const r = figRect(art, A, fig); x.drawImage(art, r.x, r.y, r.w, r.h);
     }
-    function header(x, t, fr, full) {
+    /* the top band: the form's name and her name on the left; her level big on the right (like a trading card's HP, small "LV"),
+       under it her type: her sign's glyph in a gem and her element ("♌ Fire") */
+    function header(x, t, fr) {
         x.textBaseline = 'alphabetic';
-        const gx = CW - 104, gy = full ? 88 : 96, gr = full ? 40 : 46; gem(x, gx, gy, gr, fr, t.sign.glyph);
-        if (t.sign.colour) { x.textAlign = 'center'; fit(x, t.sign.colour, 210, full ? 20 : 22, '700'); x.fillStyle = fr.sc; const cw0 = x.measureText(t.sign.colour).width; x.fillText(t.sign.colour, Math.min(gx, CW - 58 - cw0 / 2), gy + (full ? 68 : 78)); }   /* under the gem, never past the frame (Meeresschaum) */
+        const R = CW - 56;
+        x.font = '800 84px ' + FONT; const nw = x.measureText(t.lv).width; x.textAlign = 'right'; x.fillStyle = '#ffffff';
+        x.save(); x.shadowColor = fr.a; x.shadowBlur = 18; x.fillText(t.lv, R, 102); x.restore();
+        x.font = '800 26px ' + FONT; x.fillStyle = fr.sc; spaced(x, 2); x.fillText(t.lvK, R - nw - 10, 100); const kw = x.measureText(t.lvK).width + 4; spaced(x, 0);
+        fit(x, t.type.text, 330, 26, '700'); const tw = x.measureText(t.type.text).width; x.fillStyle = 'rgba(255,255,255,.92)'; x.fillText(t.type.text, R, 148);
+        const gx = R - tw - 32; gem(x, gx, 139, 21, fr, t.type.glyph);
         x.textAlign = 'left';
-        const tw = CW - 62 - 190, ty = full ? 116 : 110, oy = full ? 158 : 154;
-        if (full) { x.font = '800 18px ' + FONT; x.fillStyle = rgba(fr.sc, 0.95); spaced(x, 5); x.fillText('LOWiSPIKE', 64, 62); spaced(x, 0); }
-        x.fillStyle = '#ffffff'; fit(x, t.title, tw, full ? 58 : 60, '800'); x.fillText(wrap(x, t.title, tw, 1)[0], 62, ty);
-        x.font = '600 28px ' + FONT; x.fillStyle = 'rgba(255,255,255,.84)';
-        const ow = wrap(x, t.owner, tw - (t.now ? 130 : 0), 1)[0]; x.fillText(ow, 62, oy);
+        const tmax = R - nw - kw - 44 - 56; fit(x, t.title, tmax, 54, '800'); x.fillStyle = '#ffffff'; x.fillText(wrap(x, t.title, tmax, 1)[0], 56, 94);
+        x.font = '600 27px ' + FONT; x.fillStyle = 'rgba(255,255,255,.86)';
+        const omax = gx - 21 - 28 - 56 - (t.now ? 120 : 0), ow = wrap(x, t.owner, Math.max(120, omax), 1)[0]; x.fillText(ow, 56, 148);
         if (t.now) {   /* "Now" beside her name, never over her */
-            const w0 = x.measureText(ow).width; x.font = '800 20px ' + FONT; const cw = x.measureText(t.now).width + 30, cx0 = 62 + w0 + 16;
-            x.fillStyle = fr.sc; rr(x, cx0, oy - 26, cw, 34, 17); x.fill();
-            x.fillStyle = '#05070d'; x.textAlign = 'center'; x.fillText(t.now, cx0 + cw / 2, oy - 2); x.textAlign = 'left';
+            const w0 = x.measureText(ow).width; x.font = '800 19px ' + FONT; const cw = x.measureText(t.now).width + 28, cx0 = 56 + w0 + 14;
+            x.fillStyle = fr.sc; rr(x, cx0, 148 - 25, cw, 32, 16); x.fill();
+            x.fillStyle = '#05070d'; x.textAlign = 'center'; x.fillText(t.now, cx0 + cw / 2, 148 - 2); x.textAlign = 'left';
         }
     }
     function statTiles(x, t, fr, y, h) {
-        const n = t.stats.length, gap = 14, cw = (CW - 108 - gap * (n - 1)) / n, big = h >= 80;
+        const n = t.stats.length, gap = 12, cw = (CW - 112 - gap * (n - 1)) / n;
         t.stats.forEach((s, k) => {
-            const cx = 54 + k * (cw + gap);
-            panel(x, fr, cx, y, cw, h, 20);
-            x.textAlign = 'center'; fit(x, s[1], cw - 24, big ? 38 : 30, '800'); x.fillStyle = '#ffffff'; x.fillText(s[1], cx + cw / 2, y + (big ? 48 : 36));
-            fit(x, s[0].toUpperCase(), cw - 20, big ? 17 : 15, '700'); x.fillStyle = rgba(fr.sc, 0.95); spaced(x, 1.5); x.fillText(s[0].toUpperCase(), cx + cw / 2, y + (big ? 77 : 55)); spaced(x, 0);
+            const cx = 56 + k * (cw + gap);
+            panel(x, fr, cx, y, cw, h, 18);
+            x.textAlign = 'center'; fit(x, s[1], cw - 24, 32, '800'); x.fillStyle = '#ffffff'; x.fillText(s[1], cx + cw / 2, y + 36);
+            fit(x, s[0].toUpperCase(), cw - 20, 15, '700'); x.fillStyle = rgba(fr.sc, 0.95); spaced(x, 1.5); x.fillText(s[0].toUpperCase(), cx + cw / 2, y + 57); spaced(x, 0);
         });
     }
-    /* power: one pip per form, filled up to this one, in her colour on every tier */
-    function powerRow(x, t, fr, y, maxX) {
-        x.textAlign = 'left'; x.font = '800 21px ' + FONT; x.fillStyle = 'rgba(255,255,255,.8)'; spaced(x, 3);
-        x.fillText(t.powerK.toUpperCase(), 62, y + 8); const pw = x.measureText(t.powerK.toUpperCase()).width; spaced(x, 0);
-        const pips = t.tot || 10, px0 = Math.max(232, 62 + pw + 44), gp = Math.min(76, ((maxX || CW - 90) - px0) / Math.max(1, pips - 1));   /* one pip per form */
+    function number(x, t, fr, y) { x.textBaseline = 'alphabetic'; x.font = '800 25px ' + FONT; x.fillStyle = fr.sc; x.textAlign = 'right'; x.fillText('No. ' + t.no, CW - 56, y); }
+    /* the last line: LOWiSPIKE, her power (one pip per form, filled up to this one, in her colour on every tier) and No. 03/06 */
+    function footer(x, t, fr, pipsToo) {
+        const y = CH - 52;
+        x.textBaseline = 'alphabetic';
+        x.font = '800 22px ' + FONT; x.fillStyle = 'rgba(255,255,255,.86)'; x.textAlign = 'left';
+        spaced(x, 4); x.fillText('LOWiSPIKE', 56, y); spaced(x, 0);
+        number(x, t, fr, y);
+        if (!pipsToo) return;
+        const pips = t.tot || 10, gp = 30;
+        x.font = '800 17px ' + FONT; spaced(x, 2); const lw = x.measureText(t.powerK.toUpperCase()).width; const total = lw + 18 + gp * (pips - 1) + 24, x0 = CW / 2 - total / 2 + 6;
+        x.textAlign = 'left'; x.fillStyle = 'rgba(255,255,255,.8)'; x.fillText(t.powerK.toUpperCase(), x0, y); spaced(x, 0);
+        const px0 = x0 + lw + 30;
         for (let k = 0; k < pips; k++) {
-            x.beginPath(); x.arc(px0 + k * gp, y, 15, 0, 6.3);
-            if (k < t.power) { x.save(); x.shadowColor = fr.a; x.shadowBlur = 12; x.fillStyle = fr.sc; x.fill(); x.restore(); } else { x.lineWidth = 3; x.strokeStyle = rgba(fr.sc, 0.4); x.stroke(); }
+            x.beginPath(); x.arc(px0 + k * gp, y - 7, 11, 0, 6.3);
+            if (k < t.power) { x.save(); x.shadowColor = fr.a; x.shadowBlur = 10; x.fillStyle = fr.sc; x.fill(); x.restore(); } else { x.lineWidth = 2.5; x.strokeStyle = rgba(fr.sc, 0.45); x.stroke(); }
         }
     }
-    function number(x, t, fr, y) { x.textBaseline = 'alphabetic'; x.font = '800 26px ' + FONT; x.fillStyle = fr.sc; x.textAlign = 'right'; x.fillText('No. ' + t.no, CW - 62, y); }
-    function footer(x, t, fr) {
-        x.textBaseline = 'alphabetic';
-        x.font = '800 26px ' + FONT; x.fillStyle = 'rgba(255,255,255,.86)'; x.textAlign = 'left';
-        spaced(x, 4); x.fillText('LOWiSPIKE', 62, CH - 56); spaced(x, 0);
-        number(x, t, fr, CH - 56);
+    /* where she is drawn on her card (card units), for her glow and the cut-out of her world */
+    function herRect(art, A, fig) {
+        if (!art) return null;
+        if (art.__fig) return art.__fig;
+        return figRect(art, A, fig);
     }
     function drawFront(x, t, fr, art, lay, sign) {
         frameCard(x, fr, false);
-        const A = lay.art;
-        if (lay.full) {
-            /* full-art (forms 5-6): her water fills the whole card body; the name and the numbers sit on glass bands, she sits between them */
-            x.save(); rr(x, 24, 24, CW - 48, CH - 48, 36); x.clip();
-            water(x, fr, { x: 24, y: 24, w: CW - 48, h: CH - 48 }, sign, true, art, art ? figRect(art, A, lay.fig) : null, A);
-            const top = x.createLinearGradient(0, 24, 0, A.y + 8); top.addColorStop(0, 'rgba(0,0,0,.62)'); top.addColorStop(1, 'rgba(0,0,0,.38)');
-            x.fillStyle = top; x.fillRect(24, 24, CW - 48, A.y - 24); x.fillStyle = fr.a; ga(x, 0.1, () => x.fillRect(24, 24, CW - 48, A.y - 24));
-            const bot = x.createLinearGradient(0, A.y + A.h, 0, CH); bot.addColorStop(0, 'rgba(0,0,0,.38)'); bot.addColorStop(1, 'rgba(0,0,0,.66)');
-            x.fillStyle = bot; x.fillRect(24, A.y + A.h, CW - 48, CH - A.y - A.h); x.fillStyle = fr.a; ga(x, 0.1, () => x.fillRect(24, A.y + A.h, CW - 48, CH - A.y - A.h));
-            x.restore();
-            x.lineWidth = 2.5; x.strokeStyle = rgba(fr.ink, 0.75); x.beginPath(); x.moveTo(44, A.y); x.lineTo(CW - 44, A.y); x.moveTo(44, A.y + A.h); x.lineTo(CW - 44, A.y + A.h); x.stroke();
-            figure(x, art, A, lay.fig);
-            header(x, t, fr, true);
-            /* what she looks like now, one line under her */
-            x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillStyle = '#ffffff'; fit(x, t.grew, CW - 140, 32, '700'); x.fillText(wrap(x, t.grew, CW - 140, 1)[0], CW / 2, lay.cap);
-            statTiles(x, t, fr, lay.stats, lay.statsH);
-            powerRow(x, t, fr, 1196, CW - 250);
-            number(x, t, fr, 1206);
-            return;
-        }
-        header(x, t, fr, false);
-        x.save(); rr(x, A.x, A.y, A.w, A.h, 30); x.clip();
-        water(x, fr, A, sign, false, art, art ? figRect(art, A, lay.fig) : null);
+        const A = lay.art, fig = herRect(art, A, lay.fig);
+        world(x, fr, sign, { art, rect: art ? figRect(art, A, lay.fig) : null, fig, seed: lay.i * 13 + hashOf(sign) });
         figure(x, art, A, lay.fig);
-        x.restore();
-        x.lineWidth = 4; x.strokeStyle = rgba(fr.tier === 'sign' ? fr.sc : fr.ink, 0.85); rr(x, A.x, A.y, A.w, A.h, 30); x.stroke();
-        x.lineWidth = 1.5; x.strokeStyle = 'rgba(255,255,255,.22)'; rr(x, A.x + 6, A.y + 6, A.w - 12, A.h - 12, 25); x.stroke();
-        /* type line: her sign and element, and when this form came */
-        const ty = lay.type, th = lay.typeH; panel(x, fr, 54, ty, CW - 108, th, th / 2);
-        const room = CW - 108 - 56;
-        let ls = 25, rs = 23;
-        for (let k = 0; k < 6; k++) { x.font = '700 ' + ls + 'px ' + FONT; const a = t.sign.line ? x.measureText(t.sign.line).width : 0; x.font = '600 ' + rs + 'px ' + FONT; const b = x.measureText(t.reached).width; if (a + b + 30 <= room) break; ls -= 1; rs -= 1; }
-        const tb = ty + th / 2 + 9;
-        if (t.sign.line) { x.font = '700 ' + ls + 'px ' + FONT; x.fillStyle = '#ffffff'; x.textAlign = 'left'; x.fillText(t.sign.line, 82, tb); }
-        x.font = '600 ' + rs + 'px ' + FONT; x.fillStyle = 'rgba(255,255,255,.82)'; x.textAlign = t.sign.line ? 'right' : 'left'; x.fillText(t.reached, t.sign.line ? CW - 82 : 82, tb);
-        /* what is new at this form (one line from form 3 on, so her window can grow) */
-        const by = lay.grow, bh = lay.growH; panel(x, fr, 54, by, CW - 108, bh, 24);
-        x.textAlign = 'left'; x.font = '800 21px ' + FONT; x.fillStyle = fr.sc; spaced(x, 3); x.fillText(t.grewK.toUpperCase(), 82, by + (lay.lines > 1 ? 38 : 32)); spaced(x, 0);
-        x.fillStyle = '#ffffff';
-        if (lay.lines > 1) { x.font = '700 34px ' + FONT; wrap(x, t.grew, CW - 164, 2).forEach((l, k) => x.fillText(l, 82, by + 84 + k * 42)); }
-        else { fit(x, t.grew, CW - 164, 32, '700'); x.fillText(wrap(x, t.grew, CW - 164, 1)[0], 82, by + 72); }
-        statTiles(x, t, fr, lay.stats, lay.statsH);
-        powerRow(x, t, fr, 1132);
-        footer(x, t, fr);
+        glass(x, fr, 24, lay.band - 24, false);
+        glass(x, fr, lay.panel, CH - 24 - lay.panel, true);
+        header(x, t, fr);
+        /* under her: what she looks like in this form (DESC, the same words as her page and the evolution) and her own details */
+        x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.fillStyle = '#ffffff';
+        const max = CW - 112; fit(x, t.desc || t.grew, max, 32, '800'); x.fillText(wrap(x, t.desc || t.grew, max, 1)[0], 56, lay.desc);
+        let sy = lay.stats;
+        if (t.details) {
+            x.fillStyle = mix(fr.sc, '#ffffff', 0.35);
+            const s0 = fit(x, t.details, max, 25, '600');
+            if (s0 >= 21) x.fillText(t.details, 56, lay.details);
+            else { x.font = '600 22px ' + FONT; wrap(x, t.details, max, 2).forEach((l, k) => x.fillText(l, 56, lay.details - 4 + k * 28)); sy += 20; }
+        }
+        statTiles(x, t, fr, sy, lay.statsH);
+        footer(x, t, fr, true);
     }
-    /* a sealed form: a card back in her colours, her constellation as its pattern and that form's outline glowing in the middle */
+    /* a sealed form: a card back in her world, her constellation as its pattern and that form's own outline glowing in the middle */
     function silhouette(x, src, fr, box, fig) {
         if (!src) return false;
         const aw = src.width || src.naturalWidth, ah = src.height || src.naturalHeight; if (!aw || !ah) return false;
@@ -568,26 +630,25 @@
     }
     function drawBack(x, t, fr, art, i, sign) {
         frameCard(x, fr, true);
-        const pts = constellation(sign);
+        world(x, fr, sign, { back: true, seed: 101 + i * 7 + hashOf(sign), fig: { x: BACK.x + 60, y: BACK.y, w: BACK.w - 120, h: BACK.h }, sky: { x: 60, y: 60, w: CW - 120, h: CH - 120 } });
         x.save(); rr(x, 34, 34, CW - 68, CH - 68, 30); x.clip();
         x.strokeStyle = fr.a; x.lineWidth = 2;
-        ga(x, 0.1, () => { for (let r = 80; r < 900; r += 56) { x.beginPath(); x.arc(CW / 2, 566, r, 0, 6.3); x.stroke(); } });
-        /* her constellation as the card back's pattern */
-        if (pts.length) for (let row = 0; row < 4; row++) for (let col = 0; col < 3; col++) sky(x, fr, pts, { x: 40 + col * 280 + (row % 2) * 60, y: 40 + row * 300, w: 220, h: 220 }, 0.45);
+        ga(x, 0.12, () => { for (let r = 80; r < 900; r += 56) { x.beginPath(); x.arc(CW / 2, BACK.y + BACK.h / 2, r, 0, 6.3); x.stroke(); } });
         x.restore();
-        const g = x.createRadialGradient(CW / 2, 566, 10, CW / 2, 566, 300); g.addColorStop(0, fr.a); g.addColorStop(0.7, rgba(fr.b, 0.36)); g.addColorStop(1, clear(fr.b));
-        x.fillStyle = g; x.beginPath(); x.arc(CW / 2, 566, 300, 0, 6.3); ga(x, 0.42, () => x.fill());
+        glass(x, fr, 24, BACK.y - 30 - 24, false);
+        glass(x, fr, BACK.y + BACK.h + 14, CH - 24 - (BACK.y + BACK.h + 14), true);
         if (!silhouette(x, art, fr, BACK, backFig(i))) {
-            x.fillStyle = 'rgba(255,255,255,.94)'; x.font = '800 200px ' + FONT; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('?', CW / 2, 578);
+            x.fillStyle = 'rgba(255,255,255,.94)'; x.font = '800 200px ' + FONT; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('?', CW / 2, BACK.y + BACK.h / 2);
         }
         x.textBaseline = 'alphabetic'; x.textAlign = 'center';
-        x.font = '800 22px ' + FONT; x.fillStyle = fr.sc; spaced(x, 3); x.fillText(t.kicker.toUpperCase(), CW / 2, 112); spaced(x, 0);
-        x.font = '800 64px ' + FONT; x.fillStyle = '#ffffff'; x.fillText(t.title, CW / 2, 190);
-        fit(x, t.owner, CW - 200, 30, '600'); x.fillStyle = 'rgba(255,255,255,.8)'; x.fillText(t.owner, CW / 2, 236);
-        fit(x, t.line1, CW - 160, 42, '800'); x.fillStyle = '#ffffff'; x.fillText(t.line1, CW / 2, 912);
-        fit(x, t.line2, CW - 160, 32, '600'); x.fillStyle = 'rgba(255,255,255,.82)'; x.fillText(t.line2, CW / 2, 964);
-        gem(x, CW / 2, 1066, 40, Object.assign({}, fr, { c: [fr.a, fr.b, fr.a, fr.b] }), t.sign.glyph);
-        footer(x, t, fr);
+        x.font = '800 22px ' + FONT; x.fillStyle = fr.sc; spaced(x, 3); x.fillText(t.kicker.toUpperCase(), CW / 2, 84); spaced(x, 0);
+        x.font = '800 60px ' + FONT; x.fillStyle = '#ffffff'; x.fillText(t.title, CW / 2, 152);
+        fit(x, t.owner, CW - 200, 28, '600'); x.fillStyle = 'rgba(255,255,255,.8)'; x.fillText(t.owner, CW / 2, 196);
+        const ly = BACK.y + BACK.h + 72;
+        fit(x, t.line1, CW - 160, 40, '800'); x.fillStyle = '#ffffff'; x.fillText(t.line1, CW / 2, ly);
+        fit(x, t.line2, CW - 160, 30, '600'); x.fillStyle = 'rgba(255,255,255,.84)'; x.fillText(t.line2, CW / 2, ly + 48);
+        gem(x, CW / 2, ly + 122, 36, Object.assign({}, fr, { c: [fr.a, fr.b, fr.a, fr.b] }), t.sign.glyph);
+        footer(x, t, fr, false);
     }
     function paint(t, fr, art, cv, i, sign) {
         cv = cv || D.createElement('canvas'); cv.width = Math.round(CW * SC); cv.height = Math.round(CH * SC);
@@ -606,9 +667,14 @@
         const t = cardText(f, d), fr = frameOf(f.i, d.sign), lay = layoutOf(f.i);
         let art = null;
         const s = f.reached ? shot(f.i, { sign: d.sign, look: d.look, art: lay.art, fig: lay.fig }) : shot(f.i, { sign: d.sign, look: d.look, art: BACK, fig: backFig(f.i) });
-        if (s && s.canvas) { art = s.canvas; art.__ladder = true; }
+        if (s && s.canvas) {
+            art = s.canvas; art.__ladder = true;
+            /* where her body is on the card (card units): her glow is centred on it, and her share of the window can be measured */
+            const fb = s.frame, bx = s.box, A = f.reached ? lay.art : BACK;
+            if (fb && bx && fb.s > 0) art.__fig = { x: A.x + (bx.min[0] - fb.l) * fb.s, y: A.y + (fb.t - bx.max[1]) * fb.s, w: (bx.max[0] - bx.min[0]) * fb.s, h: (bx.max[1] - bx.min[1]) * fb.s, share: (bx.max[1] - bx.min[1]) * fb.s / A.h };
+        }
         const cv = paint(t, fr, art, null, f.i, d.sign);
-        const r = { cv, t, ok: !!art || !f.reached, blob: null, url: '', three: !!art };
+        const r = { cv, t, ok: !!art || !f.reached, blob: null, url: '', three: !!art, fig: art && art.__fig ? art.__fig : null };
         r.ready = (async () => {
             if (cv && !art) { const im = await artLater(f, d); if (im) { paint(t, fr, im, cv, f.i, d.sign); r.ok = true; } }
             const blob = cv ? await toBlob(cv) : null;
@@ -625,14 +691,14 @@
         const x = c.getContext('2d'); if (x) { x.imageSmoothingQuality = 'high'; x.drawImage(cv, 0, 0, c.width, c.height); } return c;
     }
     /* the card picture for one form, drawn now: { canvas (a copy), alt, ready } */
-    function cardFor(f, d, w) { try { const r = make(f, d); return r && r.cv ? { canvas: copy(r.cv, w), alt: r.t.alt, ready: r.ready, three: r.three, again: () => copy(r.cv, w) } : null; } catch (e) { return null; } }
+    function cardFor(f, d, w) { try { const r = make(f, d); return r && r.cv ? { canvas: copy(r.cv, w), alt: r.t.alt, ready: r.ready, three: r.three, fig: r.fig, again: () => copy(r.cv, w) } : null; } catch (e) { return null; } }
     /* kept for old callers: the finished picture as a blob */
     async function render(f, d) { const r = make(f, d || {}); await r.ready; return r.blob ? { blob: r.blob, url: r.url, t: r.t, ok: r.ok } : null; }
 
     /* ---------- the viewer ----------
        15 Dec 2026 (the owner: "the card is only 278 px wide ... the arrows cover the frame"): the card is about 92% of the screen wide,
        the arrows sit UNDER it on either side of "Form 2 of 6", Save under that; nothing overlaps the card. */
-    const S = { ov: null, d: null, i: 0, busy: false, back: null, tok: 0, cards: [] };
+    const S = { ov: null, d: null, i: 0, busy: false, back: null, tok: 0, cards: [], tilt: null };
     const L = (en, de, es) => [en, de, es][li(S.d && S.d.lang)];
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     function shell() {
@@ -662,6 +728,9 @@
         ov.querySelector('.evc-pos').textContent = L('Form ' + (i + 1) + ' of ' + d.forms.length, 'Form ' + (i + 1) + ' von ' + d.forms.length, 'Forma ' + (i + 1) + ' de ' + d.forms.length) + (f.reached ? '' : ' · ' + L('locked', 'gesperrt', 'bloqueada'));
         const save = ov.querySelector('.evc-save');
         save.hidden = !f.reached; msg('');
+        /* third round (E-man: "Save goes straight to my photos"): Save is ready only once the picture is, so the share sheet opens
+           inside the tap itself (iOS refuses it after a wait) */
+        save.disabled = true; save.setAttribute('aria-busy', 'true');
         ov.classList.toggle('evc-sealed', !f.reached);
         card.classList.toggle('evc-locked', !f.reached);
         card.classList.remove('evc-foil-sign', 'evc-foil-holo', 'evc-foil-gold'); if (f.reached) card.classList.add('evc-foil-' + foilOf(f.i));
@@ -673,39 +742,46 @@
         /* the card is on screen at once, already with her picture; the PNG of the same canvas replaces it when it is ready */
         img.hidden = true; img.removeAttribute('src'); hold.textContent = ''; const c = copy(r.cv); if (c) { c.className = 'evc-cv'; hold.appendChild(c); } hold.hidden = false;
         card.setAttribute('aria-label', r.t.alt); card.setAttribute('role', 'img');
+        if (r.blob) { save.disabled = false; save.removeAttribute('aria-busy'); }
         r.ready.then(() => {
             if (tok !== S.tok || !S.ov) return;
+            save.disabled = !r.blob; save.removeAttribute('aria-busy');
             if (r.url) { img.onload = () => { if (tok !== S.tok) return; img.hidden = false; hold.hidden = true; hold.textContent = ''; }; img.src = r.url; img.alt = r.t.alt; }
             /* the neighbours next, so a swipe shows them at once */
             setTimeout(() => { if (tok !== S.tok || !S.ov) return; [i + 1, i - 1].forEach(k => { if (k >= 0 && k < d.forms.length) { try { const n = make(d.forms[k], d); if (S.cards.indexOf(n) < 0) S.cards.push(n); } catch (e) { } } }); }, 80);
         });
     }
-    async function saveCard() {
+    /* Save: the share sheet (Save Image puts it in Photos) opened straight from the tap, the picture already made (no wait before
+       navigator.share, which iOS refuses after an await); else the picture to hold (touch), else a download of the same PNG */
+    function saveCard() {
         const d = S.d, f = d && d.forms[S.i];
         if (!f || !f.reached || S.busy) return;
         let r = null; try { r = make(f, d); } catch (e) { r = null; }
         if (!r) return;
-        S.busy = true;
-        try {
-            await r.ready;
-            if (!r.blob) { msg(L('This card could not be drawn here.', 'Diese Karte ließ sich hier nicht zeichnen.', 'No se pudo dibujar esta carta aquí.')); return; }
-            const name = fileName(f, d.owner), file = (() => { try { return new File([r.blob], name, { type: 'image/png' }); } catch (e) { return null; } })();
-            /* same order as the Misty photo (spirit.js): the share sheet (Save Image / Photos), else the picture to hold, else a download */
-            if (file && navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
-                try { await navigator.share({ files: [file], title: r.t.title }); msg(''); return; }
-                catch (e) { if (e && e.name === 'AbortError') return; }
-            }
+        if (!r.blob) { msg(L('One moment, the picture is almost ready.', 'Einen Moment, das Bild ist gleich fertig.', 'Un momento, la imagen casi está lista.')); return; }
+        const name = fileName(f, d.owner), file = (() => { try { return new File([r.blob], name, { type: 'image/png' }); } catch (e) { return null; } })();
+        const hold = () => {
             const touch = (W.matchMedia && W.matchMedia('(pointer: coarse)').matches) || /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '');
             if (touch) { msg(L('Press and hold the card, then tap Save to Photos.', 'Halte die Karte gedrückt und tippe auf „In Fotos sichern“.', 'Mantén pulsada la carta y toca Guardar en Fotos.')); return; }
             const a = D.createElement('a'); a.href = r.url; a.download = name; D.body.appendChild(a); a.click(); a.remove();
             msg(L('Card saved as ' + name, 'Karte gespeichert als ' + name, 'Carta guardada como ' + name));
-        } finally { S.busy = false; }
+        };
+        let can = false; try { can = !!(file && navigator.canShare && navigator.share && navigator.canShare({ files: [file] })); } catch (e) { can = false; }
+        if (can) {
+            S.busy = true;
+            let p = null; try { p = navigator.share({ files: [file], title: r.t.title }); } catch (e) { p = null; }
+            if (!p || !p.then) { S.busy = false; hold(); return; }
+            p.then(() => { S.busy = false; msg(''); }, e => { S.busy = false; if (e && e.name === 'AbortError') return; hold(); });
+            return;
+        }
+        hold();
     }
     function close() {
         if (!S.ov) return;
         const back = S.back, d = S.d; S.ov.remove(); S.ov = null; S.tok++;
         S.cards.forEach(r => { try { if (r.url) URL.revokeObjectURL(r.url); } catch (e) { } }); S.cards = []; CACHE.clear();
         D.documentElement.classList.remove('evc-open');
+        if (S.tilt) { try { W.removeEventListener('deviceorientation', S.tilt); } catch (e) { } S.tilt = null; }
         try { if (d && typeof d.onClose === 'function') d.onClose(); } catch (e) { }
         if (back && back.isConnected) { try { back.focus({ preventScroll: true }); } catch (e) { } }
     }
@@ -736,21 +812,37 @@
             else if (a === 'next') { e.stopPropagation(); show(S.i + 1, 1); }
             else if (a === 'save') { e.stopPropagation(); saveCard(); }
         });
-        /* swipe left / right between forms; a press-and-hold still reaches the picture for Save to Photos */
-        let sx = 0, sy = 0, on = false;
+        /* a quick flick left / right goes to the next form; a slower drag moves the light over the card (the shine), like turning a
+           real card in your hand; a press-and-hold still reaches the picture for Save to Photos */
+        let sx = 0, sy = 0, st = 0, on = false;
         const card = ov.querySelector('.evc-card');
-        card.addEventListener('touchstart', e => { const t = e.touches[0]; if (!t || e.touches.length > 1) return; sx = t.clientX; sy = t.clientY; on = true; }, { passive: true });
+        card.addEventListener('touchstart', e => { const t = e.touches[0]; if (!t || e.touches.length > 1) return; sx = t.clientX; sy = t.clientY; st = Date.now(); on = true; }, { passive: true });
         card.addEventListener('touchend', e => {
             if (!on) return; on = false; const t = e.changedTouches[0]; if (!t) return;
             const dx = t.clientX - sx, dy = t.clientY - sy;
-            if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) show(S.i + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1);
+            if (Date.now() - st < 380 && Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) show(S.i + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1);
         }, { passive: true });
-        /* a gentle tilt that follows the finger, like turning a real card in the light (off with Reduce Motion) */
+        /* the shine (a layer of the viewer only, never in the saved picture): follows the finger or the mouse, and the phone's tilt where
+           the phone already sends it (no motion permission is ever asked). Reduce Motion: the shine stays still, the card does not turn. */
         const still = W.matchMedia && W.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        let held = false, last = 0;
+        const light = (px, py, turn) => {
+            px = Math.max(0, Math.min(1, px)); py = Math.max(0, Math.min(1, py));
+            card.style.setProperty('--evc-sx', (px * 100).toFixed(1) + '%'); card.style.setProperty('--evc-sy', (py * 100).toFixed(1) + '%');
+            if (turn && !still) { card.style.setProperty('--evc-rx', (-(py - 0.5) * 10).toFixed(2) + 'deg'); card.style.setProperty('--evc-ry', ((px - 0.5) * 12).toFixed(2) + 'deg'); }
+        };
+        const at = e => { const r = card.getBoundingClientRect(); return r.width ? [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height] : null; };
         if (!still) {
-            const tilt = (cx, cy) => { const r = card.getBoundingClientRect(); if (!r.width) return; const px = (cx - r.left) / r.width - .5, py = (cy - r.top) / r.height - .5; card.style.setProperty('--evc-rx', (-py * 10).toFixed(2) + 'deg'); card.style.setProperty('--evc-ry', (px * 12).toFixed(2) + 'deg'); card.style.setProperty('--evc-sx', ((px + .5) * 100).toFixed(1) + '%'); };
-            card.addEventListener('pointermove', e => tilt(e.clientX, e.clientY));
-            card.addEventListener('pointerleave', () => { card.style.removeProperty('--evc-rx'); card.style.removeProperty('--evc-ry'); card.style.removeProperty('--evc-sx'); });
+            card.addEventListener('pointerdown', e => { const p = at(e); if (!p) return; held = true; light(p[0], p[1], true); });
+            card.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' && !held) return; const p = at(e); if (p) { last = Date.now(); light(p[0], p[1], true); } });
+            const letGo = () => { held = false; card.style.removeProperty('--evc-rx'); card.style.removeProperty('--evc-ry'); };
+            card.addEventListener('pointerup', letGo); card.addEventListener('pointercancel', letGo); card.addEventListener('pointerleave', letGo);
+            S.tilt = e => {
+                if (held || Date.now() - last < 600 || e.gamma == null || e.beta == null) return;
+                const g = Math.max(-30, Math.min(30, +e.gamma || 0)), b = Math.max(-30, Math.min(30, (+e.beta || 0) - 45));
+                light(0.5 + g / 60, 0.5 + b / 60, true);
+            };
+            W.addEventListener('deviceorientation', S.tilt);
         }
         show(d.start | 0, 0);
         setTimeout(() => { try { if (S.ov !== ov) return; (ov.querySelector('.evc-save:not([hidden])') || ov.querySelector('.evc-next:not([disabled])') || ov.querySelector('.evc-prev:not([disabled])') || ov.querySelector('.evc-x')).focus({ preventScroll: true }); } catch (e) { } }, 120);

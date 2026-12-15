@@ -26,13 +26,27 @@
 /* 15 Dec 2026: the card is drawn before the viewer shows it; its canvas stands until the PNG of the same canvas is ready */
 .evc-cvh { position: absolute; inset: 0; display: block; }
 .evc-cvh > canvas, .evc-cv { display: block; width: 100%; height: 100%; }
-/* a soft light sweep that follows the tilt: shiny for revealed forms, none on the sealed back */
-.evc-shine { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen; opacity: .55;
-    background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, .16) calc(var(--evc-sx, 30%) - 6%), rgba(255, 255, 255, .03) calc(var(--evc-sx, 30%) + 8%), transparent 70%); }
+/* the shine (15 Dec 2026, third round, E-man: "a shine when I move it"): a band of light and a soft spot that follow your finger, the
+   mouse or the phone's tilt (--evc-sx / --evc-sy, set by evo-card.js). A layer of the viewer only: the saved picture never has it.
+   Shiny on revealed forms, none on the sealed back; with Reduce Motion it stands still where it is. */
+.evc-shine { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen; opacity: .6; transition: opacity .2s;
+    background:
+        radial-gradient(circle at var(--evc-sx, 30%) var(--evc-sy, 22%), rgba(255, 255, 255, .26), rgba(255, 255, 255, .06) 22%, transparent 42%),
+        linear-gradient(115deg, transparent calc(var(--evc-sx, 30%) - 30%), rgba(255, 255, 255, .18) calc(var(--evc-sx, 30%) - 4%), rgba(255, 255, 255, .05) calc(var(--evc-sx, 30%) + 8%), transparent calc(var(--evc-sx, 30%) + 30%)); }
 .evc-card.evc-locked .evc-shine { display: none; }
-/* the foil catches the light as you tilt: her colours on forms 1-2, a rainbow sheen on the holo forms, gold glints on 5-6 */
-.evc-card.evc-foil-holo .evc-shine { opacity: .7; background: linear-gradient(115deg, transparent 22%, rgba(255, 120, 160, .14) calc(var(--evc-sx, 30%) - 14%), rgba(255, 230, 120, .16) calc(var(--evc-sx, 30%) - 6%), rgba(120, 255, 200, .14) var(--evc-sx, 30%), rgba(120, 200, 255, .16) calc(var(--evc-sx, 30%) + 8%), rgba(190, 140, 255, .12) calc(var(--evc-sx, 30%) + 16%), transparent 78%); }
-.evc-card.evc-foil-gold .evc-shine { opacity: .75; background: linear-gradient(115deg, transparent 26%, rgba(255, 236, 170, .22) calc(var(--evc-sx, 30%) - 6%), rgba(255, 255, 255, .1) calc(var(--evc-sx, 30%) + 4%), rgba(255, 200, 90, .14) calc(var(--evc-sx, 30%) + 12%), transparent 74%); }
+/* the foil catches the light: her colours on forms 1-2, a rainbow sheen on the holo forms, gold glints on 5-6 */
+.evc-card.evc-foil-sign .evc-shine { background:
+        radial-gradient(circle at var(--evc-sx, 30%) var(--evc-sy, 22%), rgba(255, 255, 255, .26), color-mix(in srgb, var(--evc-a, #fff) 18%, transparent) 24%, transparent 44%),
+        linear-gradient(115deg, transparent calc(var(--evc-sx, 30%) - 30%), color-mix(in srgb, var(--evc-a, #fff) 26%, transparent) calc(var(--evc-sx, 30%) - 4%), rgba(255, 255, 255, .06) calc(var(--evc-sx, 30%) + 8%), transparent calc(var(--evc-sx, 30%) + 30%)); }
+.evc-card.evc-foil-holo .evc-shine { opacity: .75; background:
+        radial-gradient(circle at var(--evc-sx, 30%) var(--evc-sy, 22%), rgba(255, 255, 255, .24), transparent 36%),
+        linear-gradient(115deg, transparent calc(var(--evc-sx, 30%) - 36%), rgba(255, 120, 160, .16) calc(var(--evc-sx, 30%) - 16%), rgba(255, 230, 120, .18) calc(var(--evc-sx, 30%) - 6%), rgba(120, 255, 200, .16) var(--evc-sx, 30%), rgba(120, 200, 255, .18) calc(var(--evc-sx, 30%) + 8%), rgba(190, 140, 255, .14) calc(var(--evc-sx, 30%) + 18%), transparent calc(var(--evc-sx, 30%) + 36%)); }
+.evc-card.evc-foil-gold .evc-shine { opacity: .8; background:
+        radial-gradient(circle at var(--evc-sx, 30%) var(--evc-sy, 22%), rgba(255, 246, 210, .3), rgba(255, 214, 120, .08) 24%, transparent 44%),
+        linear-gradient(115deg, transparent calc(var(--evc-sx, 30%) - 30%), rgba(255, 236, 170, .24) calc(var(--evc-sx, 30%) - 6%), rgba(255, 255, 255, .12) calc(var(--evc-sx, 30%) + 4%), rgba(255, 200, 90, .16) calc(var(--evc-sx, 30%) + 12%), transparent calc(var(--evc-sx, 30%) + 30%)); }
+/* drag the light over the card: the page does not scroll under the finger */
+.evc-card { touch-action: none; }
+.evc-save[disabled] { opacity: .55; cursor: progress; }
 .evc-card.evc-in-r { animation: evcInR .26s ease-out; }
 .evc-card.evc-in-l { animation: evcInL .26s ease-out; }
 /* the arrows sit UNDER the card on either side of "Form 2 of 6", Save under that: nothing on the card */
@@ -50,21 +64,17 @@
     background: rgba(20, 22, 30, .94); box-shadow: 0 0 0 1px rgba(255, 255, 255, .16); font-size: 14px; line-height: 1.35; color: #fff; text-align: center; overflow-wrap: anywhere; z-index: 2; }
 .evc-ov > .evc-msg:empty { display: none; }
 .evc-x:focus-visible, .evc-nav:focus-visible, .evc-save:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
-/* the tap target on each Evolution path row (companion.js): covers the row, invisible, keyboard-reachable */
-.cf-step { position: relative; }
-.cf-step .cf-cardbtn { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; border-radius: inherit; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.cf-step .cf-cardbtn:active { background: rgba(255, 255, 255, .06); }
-.cf-step .cf-cardbtn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+/* the tap target on each form of her row lives in companion.css (.cf-evo .cf-cardbtn) */
 /* the app's one close button (bottom-close.js, top left "‹ Nami", .lw-bx) may stand in for Back: the card starts below it either way */
 html.lw-bx-on .evc-ov { padding-top: calc(env(safe-area-inset-top, 0px) + 58px); padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 6px); }
 /* short phones (iPhone SE): tighter gaps so the card keeps about 92% of the width */
 @media (max-height: 700px) { .evc-ov { gap: 4px; } .evc-save { min-height: 44px; } .evc-actions { min-height: 44px; } }
-.cf-misty .cf-cardhint { margin: -6px 2px 12px; font-size: 13px; line-height: 1.35; color: rgba(255, 255, 255, .72); }
+.cf-misty .cf-cardhint { margin: 2px 2px 12px; font-size: 13px; line-height: 1.35; color: rgba(255, 255, 255, .72); text-align: center; }
 @keyframes evcFade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes evcInR { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
 @keyframes evcInL { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
     .evc-ov, .evc-card.evc-in-r, .evc-card.evc-in-l { animation: none; }
     .evc-card { transition: none; transform: none; }
-    .evc-shine { display: none; }
+    .evc-shine { transition: none; }   /* the shine stays, standing still */
 }

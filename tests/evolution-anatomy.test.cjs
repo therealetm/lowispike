@@ -70,55 +70,57 @@ test('every form draws clean SVG for every family and seed (no NaN, balanced gro
 });
 
 /* 15 Dec 2026 (the owner: "I can't even check ... how it's growing"): the 21 Oct 2026 "no silhouette" rule is replaced. A locked
-   form shows her silhouette in that form (lit in her sign's colour since the second round), ??? for its name and the level it comes
-   at; its name and what it grows stay a surprise until she reaches it. */
-test('locked forms are her silhouette and ???: never their name or trait until reached', () => {
+   form shows her silhouette in that form (lit in her sign's colour since the second round) and the level it comes at; its name and
+   what it grows stay a surprise until she reaches it. Third round (E-man: "how she grows in one line, small to huge"): the vertical
+   path became ONE row of her six forms at their true sizes (companion.js lineHTML), so the old ??? title under each row is gone. */
+test('locked forms are her lit silhouette and their level: never their name or trait until reached', () => {
     const js = read('companion.js'), css = read('companion.css');
     assert.ok(/\(s\.reached \? '<span class="cf-sm">' \+ formArt\(/.test(js), 'reached forms show her picture');
-    assert.ok(/'<span class="cf-sm cf-sil" aria-hidden="true">' \+ formArt\(m, hp, g, s\.i\) \+ '<\/span><b aria-hidden="true">\?\?\?<\/b>'/.test(js), 'locked forms show her silhouette and ???');
+    assert.ok(js.includes(`'<span class="cf-sm cf-sil" aria-hidden="true">' + formArt(m, hp, g, s.i) + '</span>'`), 'locked forms show her silhouette');
     /* 15 Dec 2026, second round (the owner: a locked form teases, lit in her colour, not a black blob): the outline is filled about
        60% with her sign's main colour and glows (filter #cfLit, flood colour = her main colour) */
     assert.ok(/\.cf-sm\.cf-sil svg \{[^}]*filter: url\(#cfLit\)/.test(css), 'silhouette: lit in her colour');
     assert.ok(/<filter id="cfLit"[^']*'\s*\+\s*'<feFlood flood-color="' \+ esc\(sa\) \+ '"/.test(js) && /<feFuncA type="linear" slope="\.6"\/>/.test(js), 'flood in her main colour, 60% fill plus a glow');
-    assert.ok(/not discovered yet/.test(js) && /noch nicht entdeckt/.test(js) && /aún sin descubrir/.test(js), 'screen readers hear it is locked, not its name');
-    assert.ok(/s\.reached \? s\.trait :/.test(js), 'a locked row never shows what the form grows');
+    const line = js.slice(js.indexOf('function lineHTML('), js.indexOf('function sheetHTML('));
+    const sealed = line.slice(line.indexOf(": L('Open sealed card"), line.indexOf('const items'));
+    assert.ok(/Open sealed card: Form/.test(sealed) && /Versiegelte Karte öffnen: Form/.test(sealed) && /Abrir carta sellada: forma/.test(sealed), 'screen readers hear it is sealed');
+    assert.ok(!/s\.name|s\.trait/.test(sealed), 'a sealed form never says its name');
+    assert.ok(!/s\.trait/.test(line), 'the row never shows what a form grows (her card does, once reached)');
+    assert.ok(/cf-evo-sil/.test(js) && /globalCompositeOperation = 'source-in'/.test(js), 'the 3D silhouette is filled with her colour');
     assert.ok(!/\.cf-locked \.cf-sm/.test(css), 'no faded half-visible form');
 });
 
-test('path rows fit a 320pt iPhone SE: a fixed node column and a shrinking text column, nothing spills', () => {
-    /* Oct 21 2026: the 5-column tile grid (thumbnail spilled 6px at 320pt) became a vertical timeline. Each row is a grid of a
-       fixed node, a minmax(0, 1fr) text column that wraps, and the status pill; at <=340px the node shrinks to 52px.
-       tools/companion/evo-inspect.cjs measures the same in a browser. */
-    const css = read('companion.css');
-    const rule = sel => { const m = css.match(new RegExp(sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*\\{([^}]*)\\}')); return m ? m[1] : ''; };
-    const step = rule('.cf-misty .cf-step'), sm = rule('.cf-misty .cf-sm'), orb = rule('.cf-misty .cf-mystery') /* the old orb rule is kept for the fallback path */;
-    assert.match(step, /grid-template-columns:\s*60px minmax\(0,\s*1fr\) auto/);
-    assert.match(sm, /width:\s*60px/); assert.match(sm, /aspect-ratio:\s*1/);
-    assert.match(orb, /width:\s*60px/); assert.match(orb, /aspect-ratio:\s*1/);
-    assert.match(rule('.cf-misty .cf-step > b'), /overflow-wrap:\s*anywhere/);
-    const narrow = css.slice(css.indexOf('@media (max-width: 340px)'));
-    assert.match(narrow, /grid-template-columns:\s*52px minmax\(0,\s*1fr\) auto/);
-});
-test('sleek Evolution path: roomy glass timeline, readable labels, cyan edges, no white borders (Oct 21 2026)', () => {
+test('her forms row fits a 320pt iPhone SE: heights follow the body ladder, widths fit, bottoms on one line', () => {
+    /* third round: the measured fit lives in the browser walk (320x568 and 390x844); here the rules that make it */
     const css = read('companion.css'), js = read('companion.js');
+    const rule = sel => { const m = css.match(new RegExp(sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*\\{([^}]*)\\}')); return m ? m[1] : ''; };
+    assert.match(rule('.cf-evo'), /display:\s*flex/); assert.match(rule('.cf-evo'), /align-items:\s*flex-end/);
+    assert.match(rule('.cf-evo .cf-cardbtn'), /height:\s*calc\(var\(--hmax\) \* var\(--k, 1\)\)/, 'each form at its share of the tallest');
+    assert.match(rule('.cf-evo-f'), /width:\s*var\(--w/);
+    assert.ok(js.includes('function sizeLine(') && js.includes("'--hmax'"), 'the row height is chosen so all six fit the width');
+    assert.ok(/HEIGHT/.test(js.slice(js.indexOf('const RATIO'), js.indexOf('const cardsOf'))), 'the ratio comes from cell-jelly-3d HEIGHT');
+    assert.ok(!/repeat\(5,/.test(css), 'never the old tile grid');
+});
+test('sleek her page: brand glass, readable labels, cyan edges, no white borders (Oct 21 2026, kept in the third round)', () => {
+    const css = read('companion.css'), js = read('companion.js'), B = require('../companion-birth-core.js');
     const sleek = css.slice(css.indexOf('/* ---------- sleek path'));
     assert.ok(sleek.length > 1000, 'sleek block present');
-    assert.match(sleek, /\.cf-misty \.cf-path \{[^}]*flex-direction:\s*column/, 'one row per form, not a 5-column grid');
     assert.doesNotMatch(css, /repeat\(5,/, 'old tile grid gone');
-    assert.doesNotMatch(sleek, /border[^;{}]*(#fff\b|#ffffff|rgba\(255,\s*255,\s*255)/i, 'no white borders');
+    assert.doesNotMatch(sleek.slice(0, sleek.indexOf('/* ---------- 15 Dec 2026 her page')), /border[^;{}]*(#fff\b|#ffffff|rgba\(255,\s*255,\s*255)/i, 'no white borders');
     assert.match(sleek, /backdrop-filter:\s*blur/, 'translucent glass');
     assert.doesNotMatch(css, /html\[data-ui=light\] \.cf-panel \{/, 'always the dark brand glass');
-    for (const k of ['.cf-misty .cf-step > b', '.cf-misty .cf-step > .cf-meta', '.cf-misty .cf-step > .cf-k', '.cf-misty .cf-tiny', '.cf-misty .cf-sub'])
+    for (const k of ['.cf-misty .cf-tiny', '.cf-misty .cf-sub'])
         assert.doesNotMatch((sleek.match(new RegExp(k.replace(/[.*+?^${}()|[\]\\>]/g, '\\$&') + '\\s*\\{([^}]*)\\}')) || ['', ''])[1], /opacity:\s*\.[0-6]/, k + ' is not faded');
-    /* WCAG AA: every text colour in the path against the darkest glass */
+    /* WCAG AA: every text colour on the darkest glass */
     const lum = h => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4)); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
     const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
-    for (const fg of ['#f4f8ff', '#8fdcff', '#b9c7e6', '#aab8da', '#aebcdc', '#c9d4ef']) assert.ok(ratio(fg, '#1a3570') >= 4.5, fg + ' AA on the lightest row glass');
-    assert.ok(ratio('#04122b', '#7fe3ff') >= 4.5, 'Now pill AA');
-    assert.match(js, /'<small class="cf-k" aria-hidden="true">'/, 'each row names its form number');
-    assert.match(js, /s\.reached \? s\.trait :/, 'reached rows say what the form grew; locked rows never reveal it');
-    assert.match(js, /class="cf-path-h"/, 'path heading counts the forms discovered');
-    assert.match(css.slice(css.lastIndexOf('@media (prefers-reduced-motion: reduce)')), /\.cf-step\.cur \.cf-sm \{ animation: none/, 'reduced motion stills the current glow');
+    for (const fg of ['#f4f8ff', '#8fdcff', '#b9c7e6', '#aab8da', '#aebcdc', '#c3cfe8', '#dfe8fb']) assert.ok(ratio(fg, '#1a3570') >= 4.5, fg + ' AA on the lightest glass');
+    /* the "Now" pill: near-black on her sign's main colour, AA for every sign and the pearl */
+    assert.match(css, /\.cf-evo-now \{[^}]*color: #05070d;[^}]*background: var\(--cs-a/);
+    for (const sg of Object.keys(B.SIGNS)) assert.ok(ratio('#05070d', B.SIGNS[sg][3]) >= 4.5, 'Now pill AA on ' + sg);
+    assert.ok(ratio('#05070d', '#e9edf5') >= 4.5, 'Now pill AA on the pearl');
+    assert.match(js, /class="cf-path-h"/, 'the heading counts the forms discovered');
+    assert.match(css.slice(css.lastIndexOf('@media (prefers-reduced-motion: reduce)')), /\.cf-evo-f\.cur \.cf-evo-pic::before \{ animation: none/, 'reduced motion stills the current glow');
 });
 test('the evolution moment and the path name the new anatomy in three languages', () => {
     const h = read('herb-tamagotchi.js');

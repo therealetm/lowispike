@@ -143,16 +143,16 @@ test('Misty\'s card names the door "Her card" in three languages', () => {
    evolution is a small popup box ... Make the cards show her growing, make them look like HER colour, make the evolution a real
    full-screen moment") ---------- */
 
-test('round 2: one size ladder, she grows on every card (form 1 about 55% of the art, form 6 at least 90%, forms 5-6 full-art)', () => {
+/* third round, 15 Dec 2026 (E-man: "she's tiny in that dark box"): one full-bleed art window on every card, her body 68% of it at
+   form 1 rising to 94% at form 6 (tests/her-card-r2-20261215.test.cjs has the rest of the third round) */
+test('round 2 (third round sizes): one size ladder, she grows on every card (form 1 at least 65% of the art, form 6 at least 90%)', () => {
     for (let k = 1; k < 6; k++) assert.ok(E.FIG[k] > E.FIG[k - 1], 'taller at form ' + (k + 1));
     const art = k => E.layoutOf(k).art;
-    assert.ok(Math.abs(E.FIG[0] / art(0).h - 0.55) < 0.02, 'form 1 is about 55% of its art window');
+    assert.ok(E.FIG[0] / art(0).h >= 0.65, 'form 1 is at least 65% of its art window');
     assert.ok(E.FIG[5] / art(5).h >= 0.9, 'form 6 fills at least 90% of its art');
-    assert.ok(E.FIG[4] * E.SC >= 900 && E.FIG[5] * E.SC >= 900, 'forms 5 and 6: figure at least 900 px tall in the saved picture');
-    assert.ok(art(2).h * E.SC >= 700 && art(3).h * E.SC >= 700, 'forms 3 and 4: a taller art window (700 of 1512 px or more)');
-    assert.equal(E.layoutOf(2).lines, 1, 'forms 3-4: "New at this form" on one line');
-    assert.ok(E.layoutOf(4).full && E.layoutOf(5).full, 'forms 5-6: full-art');
-    assert.ok(E.layoutOf(5).cap >= art(5).y + art(5).h, 'the one caption line sits under her, never on her');
+    assert.ok(E.FIG[5] * E.SC >= 900, 'form 6: figure at least 900 px tall in the saved picture');
+    assert.ok(art(0).h * E.SC >= 900, 'every card: an art window of 900 of 1512 px or more');
+    for (let k = 0; k < 6; k++) assert.ok(E.layoutOf(k).full, 'full art: her world fills the whole card');
     for (let k = 0; k < 6; k++) {
         const box = { min: [-0.5, -1], max: [0.5, 1] }, f = E.frameFor(box, art(k), E.FIG[k]);
         const px = (box.max[1] - box.min[1]) / (f.t - f.b) * art(k).h;
@@ -204,7 +204,7 @@ test('round 2: one description per form, the same words on her card, her page an
 
 test('round 2: the evolution is a full-screen moment with no spoiler, no clutter and a working Back', () => {
     const js = read('herb-tamagotchi.js'), css = read('herb-tamagotchi.css');
-    assert.ok(js.includes("evoIng:['{n} is evolving…','{n} entwickelt sich…','¡{n} está evolucionando…']"), 'only her name while she charges');
+    assert.ok(js.includes("evoIng:['{n} is evolving…','{n} entwickelt sich…','¡{n} está evolucionando!']"), 'only her name while she charges (third round: Spanish closes with ¡…!)');
     assert.ok(js.includes("evoBecame:['{n} became','{n} wurde zu','{n} se convirtió en']"));
     const evo = js.slice(js.indexOf('function evolve('), js.indexOf('function finishEvolution('));
     assert.ok(!evo.includes('lh-evo-unlock') && !evo.includes("tr('unlocked')"), 'no "Just unlocked" herb cosmetics');
@@ -236,7 +236,7 @@ test('round 2: past cards show "Levels" and "Days together", sealed cards the le
 
 test('round 2: her page says when the next form comes, with a bold XP line and a lit silhouette for each sealed form', () => {
     const js = read('companion.js'), css = read('companion.css');
-    assert.ok(js.includes("L('Next form at level ' + nx.lv, 'Neue Form bei Level ' + nx.lv, 'Nueva forma en el nivel ' + nx.lv)"));
+    assert.ok(js.includes("L('New form at level ' + nx.lv, 'Neue Form bei Level ' + nx.lv, 'Nueva forma en el nivel ' + nx.lv)"));
     assert.ok(/<filter id="cfLit"/.test(js) && js.includes('flood-color'), 'silhouettes lit in her sign colour');
     assert.ok(/\.cf-misty \.cf-hero2 \.cf-bar \{[^}]*height: 10px/.test(css), 'a 10px XP bar');
     assert.ok(!js.includes('<i>?</i>'), 'no question mark over the silhouette');

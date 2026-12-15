@@ -216,8 +216,13 @@ test('nothing of her world is drawn over her: her pearl and her shell always dra
     assert.strictEqual(her, 70); assert.ok(G.BEHIND < her, 'behind her body');
     assert.doesNotMatch(things, /renderOrder = 71|\? 69 : 71/, 'never drawn in front of her any more');
     assert.strictEqual((things.match(/\.renderOrder = BEHIND/g) || []).length, 4, 'pearl and shell, when made and every frame');
-    /* her parts: 70 + up to 0.96 (cell-jelly-3d.js), so 69 is below every part of her */
-    assert.match(read('cell-jelly-3d.js'), /m\.renderOrder = \(opts\.renderOrder \|\| 70\) \+ \(order\.n\+\+\) \* 0\.01/);
+    /* her parts (cell-jelly-3d.js): from her renderOrder 70 minus at most 0.3 (her soft lights, the little things passing behind her)
+       up to + 0.96, so 69 is below every part of her */
+    const cj = read('cell-jelly-3d.js');
+    assert.match(cj, /const R0 = opts\.renderOrder \|\| 70;/);
+    assert.match(cj, /m\.renderOrder = R0 \+ \(order\.n\+\+\) \* 0\.005;/);
+    const below = (cj.match(/R0 - (\d*\.?\d+)/g) || []).map(x => +x.slice(5));
+    assert.ok(below.length >= 3 && 70 - Math.max(...below) > G.BEHIND, 'lowest part of her: ' + (70 - Math.max(...below)) + ', pearl ' + G.BEHIND);
 });
 
 /* the owner on the first fix: "when she carries her pearl home, you just don't see the pearl ... She's carrying air ... She should hold it
@@ -258,10 +263,15 @@ test('while she carries her pearl it rides on her crown: whole above her outline
     for (const ro of [70.96, 70.95]) assert.equal(G.circling({ renderOrder: ro }), true, ro + ': circling her, left out');
     for (const ro of [70, 70.01, 70.02, 70.3, 70.9, 71]) assert.equal(G.circling({ renderOrder: ro }), false, ro + ': her body or face, kept');
     const cj = read('cell-jelly-3d.js');
-    assert.match(cj, /m\.position\.set\(rr, 0, 0\); m\.renderOrder = \(opts\.renderOrder \|\| 70\) \+ 0\.96;/, 'her circling things at + 0.96');
-    assert.match(cj, /sparks\.renderOrder = \(opts\.renderOrder \|\| 70\) \+ 0\.95;/, 'her sparkles at + 0.95');
-    assert.match(cj, /c\.renderOrder = \(opts\.renderOrder \|\| 70\) \+ 0\.9;/, 'her face at + 0.9');
-    assert.match(cj, /m\.renderOrder = \(opts\.renderOrder \|\| 70\) \+ \(order\.n\+\+\) \* 0\.01;/, 'her body parts at + 0.01 steps');
+    assert.match(cj, /m\.position\.set\(rr, 0, 0\); m\.renderOrder = R0 \+ 0\.96;/, 'her circling things at + 0.96');
+    /* passing behind her they draw at - 0.02 (glow - 0.025): still left out */
+    assert.match(cj, /o2\.m\.renderOrder = front \? R0 \+ 0\.96 : R0 - 0\.02; o2\.m\.userData\.glow\.renderOrder = front \? R0 \+ 0\.955 : R0 - 0\.025;/);
+    for (const ro of [69.98, 69.975, 70.955]) assert.equal(G.circling({ renderOrder: ro }), true, ro + ': circling her behind or its glow, left out');
+    /* her sparkles are points, not a mesh: the outline only reads meshes */
+    assert.match(cj, /sparks = new THREE\.Points\(g, m\); sparks\.frustumCulled = false; sparks\.renderOrder = R0 \+ 0\.85;/, 'her sparkles are points');
+    assert.ok(64 * 0.005 < 0.9, 'her body parts (at most 64, 0.005 apart) never reach the circling band');
+    assert.match(cj, /c\.renderOrder = R0 \+ 0\.9;/, 'her face at + 0.9');
+    assert.match(cj, /m\.renderOrder = R0 \+ \(order\.n\+\+\) \* 0\.005;/, 'her body parts at + 0.005 steps');
     assert.match(things, /v\.project\(cam\)/); assert.match(things, /c\.name === 'cell-jelly' && c\.visible/);
     assert.match(things, /if \(o\.held\) \{ const to = onCrown\(e\)/);
     assert.match(things, /const q = crown\(box, rr\), w = e\.fromPx\(q\.x, q\.y, e\.vw\); S\.box = box; return \[w\[0\], w\[1\], z\];/);

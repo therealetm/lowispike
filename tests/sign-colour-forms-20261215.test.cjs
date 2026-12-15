@@ -177,11 +177,13 @@ test('all of her stays on the screen at 390x844 and 320x568, head to tentacle ti
         j.dispose();
     }
     const jh = fs.readFileSync(path.join(ROOT, 'jelly-home.js'), 'utf8');
-    assert.ok(jh.includes('function pickTarget(v) { const B = K.BOUNDS, f = room(v);'), 'she picks places where all of her is in view');
-    assert.ok(jh.includes("if (!S.holo && !lost && !(S.over) && Math.abs(S.p[0]) <= vw.asp + 0.25 && (S.mode === 'rest' || S.mode === 'wander' || S.mode === 'sleep' || S.mode === 'eat' || S.mode === 'play')) { const f = room(vw)"), 'and eases back when she drifts out');
-    assert.ok(jh.includes('S.target = [clamp(S.play.p[0], -f.x, f.x), clamp(S.play.p[1], f.y0, f.y1), S.play.p[2]];'), 'a scene with her things leads her only as far as all of her stays in view');
+    /* integration of round 1 (15 Dec 2026, DECISIONS.md): resting all of her is in view (room = fit()); swimming and playing her head
+       is (swimRoom = swim(), tests/team-r1-20261215.test.cjs), else the big forms could not move at all */
+    assert.ok(jh.includes('function pickTarget(v) { const B = K.BOUNDS, f = swimRoom(v);'), 'she picks places where her head is in view');
+    assert.ok(jh.includes("if (!S.holo && !lost && !(S.over) && Math.abs(S.p[0]) <= vw.asp + 0.25 && (S.mode === 'rest' || S.mode === 'wander' || S.mode === 'sleep' || S.mode === 'eat' || S.mode === 'play')) { const still = S.mode === 'rest' || S.mode === 'sleep', f = still ? room(vw) : swimRoom(vw)"), 'and eases back when she drifts out: all of her at rest');
+    assert.ok(jh.includes("if (S.mode === 'play') { if (S.play) { const f = swimRoom(vw); S.target = [clamp(S.play.p[0], -f.x, f.x), clamp(S.play.p[1], f.y0, f.y1), S.play.p[2]];"), 'a scene with her things leads her only as far as her head stays in view');
     assert.ok(jh.includes('const rf = room(vw), lean = rf.lean, xy') && jh.includes('> rf.tip) { tipped = true;') && jh.includes(': room(vw).s * S.jelly.height;'), 'she leans, tips and is drawn as fit() says');
-    assert.ok(jh.includes('roomFit = fit(S.jelly ? S.jelly.form : 0, v.asp, roomTB[0], roomTB[1], S.jelly ? { ext: S.jelly.ext, height: S.jelly.height, tan } : null)'), 'with her real drawn body and Home\'s camera');
+    assert.ok(jh.includes('const body = S.jelly ? { ext: S.jelly.ext, height: S.jelly.height, tan } : null; roomFit = fit(S.jelly ? S.jelly.form : 0, v.asp, roomTB[0], roomTB[1], body); roomFit.swim = swim(S.jelly ? S.jelly.form : 0, v.asp, roomTB[1], roomFit, body);'), 'with her real drawn body and Home\'s camera');
     assert.ok(JH.K.LEAN.every((v, i) => i === 0 || v < JH.K.LEAN[i - 1]), 'the bigger she is, the less she leans');
 });
 

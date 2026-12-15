@@ -28,12 +28,25 @@
    first half second (as the first version did).
    create() turns measures into steering: a dead zone, sensitivity 1 to 5, smoothing the same in time whatever the frame rate, the
    fast / slow move held for a moment (a blink is not a squint) and let go well below (no flicker), and no face / hand for 0.4 s lets
-   go of everything. Tested in tests/ride-hands-free.test.cjs and tests/ride-hands-free-calib.test.cjs with made-up landmarks. */
+   go of everything. Tested in tests/ride-hands-free.test.cjs and tests/ride-hands-free-calib.test.cjs with made-up landmarks.
+
+   A fifth way, treadmill (15 Dec 2026). Emmanuel: "I want to sell it to gyms ... the speed of the companion is in sync with you,
+   you're walking and you're running. So the faster you run, the faster the companion ... like 10 times faster ... when you're
+   holding weights on the treadmill, that becomes a shield in front of you ... these red things ... don't hurt you".
+   - The pace: the legs are not in the picture, but every step bobs the head up and down. tread() keeps the last 2.6 s of the
+     eyes' height (in face sizes, so near or far does not matter); stepRate() finds the step rate in it (the strongest repeat
+     between 1.2 and 3.6 steps a second) and how big the bounce is now; paceOf() makes that a pace from 0 (standing, or only the
+     camera's own jitter) to 1 (a fast run): walking about 0.35 to 0.55. Eased, so it never jitters, and it falls back within
+     about a second and a half when you stop. Steering: the head's tilt, as Head does (P.treadmill a little calmer, as running
+     rocks the head); no fast or slow move (the pace is the speed).
+   - The weights: a dumbbell is not something these models know, so what is read is two fists (fingertips curled back towards
+     the palm: fist()) held up side by side at chest height, below the eyes and well above the hips: holdingWeights(). guard()
+     raises the shield after half a second of it and drops it after 0.4 s without. Tested in tests/treadmill-20261215.test.cjs. */
 (function (root) {
     'use strict';
     const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
-    const MODES = ['head', 'eyes', 'hand', 'finger'];
-    const FACE = { head: 1, eyes: 1 };
+    const MODES = ['head', 'eyes', 'hand', 'finger', 'treadmill'];
+    const FACE = { head: 1, eyes: 1, treadmill: 1 };   /* treadmill: the face model for the pace and the tilt; the hand model, slower, for the shield */
     /* sensitivity 1..5 -> how much smaller the move may be */
     const GAIN = [0.6, 0.8, 1, 1.35, 1.8];
     const sens = n => clamp(Math.round(+n || 3), 1, 5);
@@ -47,7 +60,8 @@
         eyes: { dead: 0.09, full: 0.42, tau: 0.22, dwell: 0.38, gOn: 0.6, gOff: 0.3 },
         gaze: { dead: 0.06, full: 0.3, tau: 0.2 },
         hand: { dead: 0.025, full: 0.16, tau: 0.1, dwell: 0.22, gOn: 0.6, gOff: 0.3 },
-        finger: { dead: 0.02, full: 0.13, tau: 0.09, dwell: 0.22, gOn: 0.6, gOff: 0.3 }
+        finger: { dead: 0.02, full: 0.13, tau: 0.09, dwell: 0.22, gOn: 0.6, gOff: 0.3 },
+        treadmill: { dead: 0.06, full: 0.24, tau: 0.2, dwell: 0.22, gOn: 0.6, gOff: 0.3 }   /* a running head rocks a little at every step: a wider dead zone, more smoothing */
     };
     const CAL_S = 0.5, LOST_S = 0.4, LOST_HAND_S = 0.7, DRIFT_S = 9;   /* the hand model misses more pictures of a hand near the lens than the face model misses a face */
 
@@ -62,16 +76,17 @@
         const r = lm[F.RO], l = lm[F.LO], dx = (l.x - r.x) * asp, dy = l.y - r.y, size = Math.hypot(dx, dy);
         if (size < 1e-4) return null;
         const mx = (r.x + l.x) / 2, my = (r.y + l.y) / 2, ex = dx / size, ey = dy / size, ux = -dy / size, uy = dx / size;
-        return { size, dx, dy, across: p => ((p.x - mx) * asp) * ex + (p.y - my) * ey, along: p => ((p.x - mx) * asp) * ux + (p.y - my) * uy };
+        return { size, dx, dy, my, across: p => ((p.x - mx) * asp) * ex + (p.y - my) * ey, along: p => ((p.x - mx) * asp) * ux + (p.y - my) * uy };
     }
     /* the head: a = its tilt to the side (radians; the player's right ear towards the right shoulder is +); size = how big the face
-       is (bigger = leaning in); bow = how far the nose sank towards the chin; yaw / pitch: where the nose points (for the gaze map) */
+       is (bigger = leaning in); bow = how far the nose sank towards the chin; yaw / pitch: where the nose points (for the gaze map);
+       y = how high the eyes are in the picture (0 top .. 1 bottom: the treadmill's head bounce) */
     function head(lm, asp) {
         asp = asp > 0 ? asp : 1;
         if (!lm || !ok(lm[F.RO]) || !ok(lm[F.LO]) || !ok(lm[F.NOSE]) || !ok(lm[F.CHIN])) return null;
         const f = frame(lm, asp); if (!f) return null;
         const chin = f.along(lm[F.CHIN]), nose = f.along(lm[F.NOSE]);
-        return { a: -Math.atan2(f.dy, f.dx), size: f.size, bow: chin > 1e-4 ? nose / chin : 0, yaw: -f.across(lm[F.NOSE]) / f.size, pitch: nose / f.size };
+        return { a: -Math.atan2(f.dy, f.dx), size: f.size, bow: chin > 1e-4 ? nose / chin : 0, yaw: -f.across(lm[F.NOSE]) / f.size, pitch: nose / f.size, y: f.my };
     }
     /* fast (+) / slow (-) with the head: leaning in or back (the face 10 % bigger or smaller is a full move); bowing also goes fast */
     function headG(m, rest) { const s = (m.size / rest.size - 1) / 0.1, b = (m.bow - rest.bow) / 0.09; return b > s && b > 0 ? b : s; }
@@ -174,8 +189,8 @@
         const hx = (best.wp.x + best.ip.x) / 2;
         return { a: -(hx * asp) / sw, size: Math.max(1e-4, dist(best.wp, best.ip, asp)) / sw, side: best.side };
     }
-    const GO = { head: headG, eyes: eyesG, hand: handG, finger: fingerG };
-    const KEYS = { head: ['a', 'size', 'bow'], eyes: ['a', 'narrow'], hand: ['a', 'size'], finger: ['a', 'size', 'up'] };
+    const GO = { head: headG, eyes: eyesG, hand: handG, finger: fingerG, treadmill: () => 0 };   /* treadmill: the pace is the speed, no fast or slow move */
+    const KEYS = { head: ['a', 'size', 'bow'], eyes: ['a', 'narrow'], hand: ['a', 'size'], finger: ['a', 'size', 'up'], treadmill: ['a', 'size', 'y'] };
 
     /* ---------- the gaze map: from the eyes' features to the spot on the screen ---------- */
     function solve(A, b) {
@@ -231,14 +246,15 @@
         /* 10 Dec 2026 (Emmanuel: "there should be a timer so you know how long ... just like Apple"): the app asks for longer holds
            (o.hold, o.handHold in seconds), long enough to watch the ring fill and the seconds count down */
         const HOLD = o.hold > 0 ? o.hold : CAL.hold, HAND = o.handHold > 0 ? o.handHold : CAL.handHold;
-        const S = { t: 0, miss: 0, i: 0, it: 0, sum: null, n: 0, samples: [], done: false, fail: '', rest: null, gaze: null, track: null, need: 'see', seen: false };
+        const S = { t: 0, miss: 0, i: 0, it: 0, sum: null, n: 0, samples: [], done: false, fail: '', rest: null, gaze: null, track: null, need: 'see', seen: false, clk: 0, ys: [] };
+        const still = mode === 'head' || mode === 'treadmill';   /* held still (the treadmill: or already walking) while it learns */
         const keys = KEYS[mode];
         function add(m) { if (!S.sum) { S.sum = {}; keys.forEach(k => { S.sum[k] = 0; }); } keys.forEach(k => { S.sum[k] += m[k]; }); S.n++; }
         /* a picture or two without the hand (the model misses some, a hand very near the lens) costs nothing; longer, it sinks back */
-        function miss(dt) { S.miss += dt; if (S.miss <= CAL.grace) return; S.t = Math.max(0, S.t - dt * CAL.decay); if (S.t === 0) { S.sum = null; S.n = 0; } }
+        function miss(dt) { S.miss += dt; if (S.miss <= CAL.grace) return; S.t = Math.max(0, S.t - dt * CAL.decay); if (S.t === 0) { S.sum = null; S.n = 0; S.ys = []; } }
         function mean() { const r = {}; keys.forEach(k => { r[k] = S.sum[k] / S.n; }); return r; }
         function res() {
-            const tot = mode === 'eyes' ? dots.length * (CAL.settle + CAL.collect) : mode === 'head' ? HOLD : HAND;
+            const tot = mode === 'eyes' ? dots.length * (CAL.settle + CAL.collect) : still ? HOLD : HAND;
             const el = mode === 'eyes' ? S.i * (CAL.settle + CAL.collect) + S.it : S.t;
             /* left: the seconds still to go (the timer on the lock-in), counted only while you are seen */
             return { phase: S.done ? 'done' : S.fail ? 'fail' : 'scan', p: S.done ? 1 : clamp(el / tot, 0, 0.999), left: S.done ? 0 : Math.max(0, tot - el), tot, need: S.done ? '' : S.need, seen: S.seen,
@@ -260,11 +276,13 @@
             }
             const okM = !!m && keys.every(k => isFinite(m[k]));
             S.seen = okM;
-            if (mode === 'head') {
+            if (still) {
                 S.need = okM ? '' : 'see';
+                S.clk += dt;
                 if (!okM) { miss(dt); return res(); }
                 S.miss = 0; add(m); S.t += dt;
-                if (S.t >= HOLD - 1e-6 && S.n >= 4) { S.rest = mean(); S.done = true; }
+                if (mode === 'treadmill') S.ys.push({ t: S.clk, y: m.y / m.size });   /* the head's height, to learn this camera's jitter */
+                if (S.t >= HOLD - 1e-6 && S.n >= 4) { S.rest = mean(); if (mode === 'treadmill') S.rest.noise = noiseOf(S.ys); S.done = true; }
                 return res();
             }
             /* the eyes: each dot, a moment to get there (settle), then a moment of looking at it (collect); it waits while no face is seen */
@@ -339,6 +357,152 @@
         }
         return { step, reset, lock, out, set: v => { v = v || {}; if (v.sens != null) S.sens = sens(v.sens); if (v.mode && MODES.indexOf(v.mode) >= 0 && v.mode !== S.mode) { S.mode = v.mode; reset(); } }, state: () => ({ mode: S.mode, sens: S.sens, rest: S.rest ? Object.assign({}, S.rest) : null, lost: S.lost, locked: S.locked, gaze: !!S.gaze }) };
     }
+    /* ---------- the treadmill (15 Dec 2026): the pace from the head's bounce, the weights as a shield ---------- */
+    /* lo / hi: the step rates it looks for (steps a second); full: the rate that is a full run; win: how much of the past it reads (s);
+       recent: the bounce is measured over the last part only (s), so a stop shows soon; fs: it reads the heights evenly at this rate;
+       conf: how clearly the bounce must repeat (0..1); ampMin, noiseK, noiseMin, noiseMax: the smallest bounce that counts (head height
+       from top to bottom, in face sizes: the outer corners of the eyes, about 9 cm), at least noiseK times this camera's own jitter
+       (learnt in the lock-in, never more than noiseMax, so a lock-in done walking still works); big: a big running bounce; rise /
+       fall: how fast the pace follows (s); lost: no face this long and the pace goes back to 0 (s) */
+    const TREAD = { lo: 1.2, hi: 3.6, full: 3.2, win: 2.6, recent: 0.7, fs: 30, conf: 0.4, ampMin: 0.05, noiseK: 4, noiseMin: 0.004, noiseMax: 0.02, big: 0.9, rise: 0.5, fall: 0.25, lost: 1 };
+    /* heights read evenly (fs a second) from the last `win` seconds of samples [{ t, y }], a little smoothed: x as they are, y with
+       the straight-line drift taken out; null when there is too little */
+    function evenly(samples, o) {
+        const n0 = samples ? samples.length : 0; if (n0 < 6) return null;
+        const t1 = samples[n0 - 1].t, t0 = Math.max(samples[0].t, t1 - o.win);
+        if (!(t1 - t0 >= 1)) return null;
+        const n = Math.floor((t1 - t0) * o.fs) + 1, x = new Array(n);
+        let j = 0;
+        for (let i = 0; i < n; i++) {
+            const t = t1 - (n - 1 - i) / o.fs;
+            while (j < n0 - 2 && samples[j + 1].t < t) j++;
+            const a = samples[j], b = samples[j + 1], d = b.t - a.t;
+            x[i] = d > 1e-6 ? a.y + (b.y - a.y) * clamp((t - a.t) / d, 0, 1) : b.y;
+        }
+        let st = 0, sx = 0, stt = 0, stx = 0; for (let i = 0; i < n; i++) { st += i; sx += x[i]; stt += i * i; stx += i * x[i]; }
+        const den = n * stt - st * st, k = den ? (n * stx - st * sx) / den : 0, c = (sx - k * st) / n;
+        const sm = a => a.map((v, i) => (a[Math.max(0, i - 1)] + v + a[Math.min(n - 1, i + 1)]) / 3);
+        return { x: sm(x), y: sm(x.map((v, i) => v - (c + k * i))) };
+    }
+    /* the step rate in a head's heights. samples: [{ t (s), y (face sizes) }], oldest first. Returns hz (steps a second, 0 when there
+       is no steady bounce in 1.2..3.6), amp (the bounce now: top to bottom over the last moments, face sizes) and conf (0..1, how
+       clearly it repeats: the correlation of the heights with themselves one step later) */
+    function stepRate(samples, o) {
+        o = Object.assign({}, TREAD, o || {});
+        const e = evenly(samples, o), none = { hz: 0, amp: 0, conf: 0 };
+        if (!e) return none;
+        const x = e.y, n = x.length, L0 = Math.max(2, Math.floor(o.fs / o.hi)), L1 = Math.min(n - 8, Math.ceil(o.fs / o.lo));
+        if (L1 <= L0 + 1) return none;
+        /* the correlation one lag later, for every lag a step could take */
+        const r = [];
+        for (let L = L0 - 1; L <= L1 + 1; L++) {
+            const m = n - L; if (m < 8) { r[L] = -1; continue; }
+            let a = 0, b = 0; for (let i = 0; i < m; i++) { a += x[i]; b += x[i + L]; } a /= m; b /= m;
+            let ab = 0, aa = 0, bb = 0; for (let i = 0; i < m; i++) { const p = x[i] - a, q = x[i + L] - b; ab += p * q; aa += p * p; bb += q * q; }
+            r[L] = aa > 1e-12 && bb > 1e-12 ? ab / Math.sqrt(aa * bb) : 0;
+        }
+        /* the step is the shortest lag that repeats about as well as the best one (a stride, two steps, often repeats a bit better) */
+        let best = -1; for (let L = L0; L <= L1; L++) if (r[L] > best) best = r[L];
+        let lag = 0; for (let L = L0; L <= L1; L++) if (r[L] >= r[L - 1] && r[L] >= r[L + 1] && r[L] >= best * 0.7 && r[L] > 0) { lag = L; break; }
+        if (!lag) return none;
+        const p = r[lag - 1], q = r[lag], s = r[lag + 1], d = p - 2 * q + s, at = lag + (Math.abs(d) > 1e-9 ? clamp(0.5 * (p - s) / d, -0.5, 0.5) : 0);
+        const hz = o.fs / at;
+        /* the bounce now: top to bottom over the last moments (at least one whole step), as the heights are (a stop shows at once) */
+        const k = Math.min(n, Math.max(4, Math.round(Math.max(o.recent, 1.05 / hz) * o.fs))), z = e.x;
+        let lo = Infinity, hi = -Infinity; for (let i = n - k; i < n; i++) { if (z[i] < lo) lo = z[i]; if (z[i] > hi) hi = z[i]; }
+        return { hz: hz >= o.lo && hz <= o.hi ? hz : 0, amp: hi - lo, conf: clamp(q, 0, 1) };
+    }
+    /* this camera's jitter on a head (the lock-in): the spread of its heights (face sizes), kept between noiseMin and noiseMax */
+    function noiseOf(samples, o) {
+        o = Object.assign({}, TREAD, o || {}, { win: 99 });
+        const e = evenly(samples, o); if (!e) return o.noiseMax;
+        let v = 0; e.y.forEach(d => { v += d * d; });
+        return clamp(Math.sqrt(v / e.y.length), o.noiseMin, o.noiseMax);
+    }
+    /* from a step rate to a pace: 0 standing (or a bounce no bigger than the jitter), walking about 0.35 to 0.55, a fast run 1. The
+       step rate counts most (faster steps: faster), the size of the bounce the rest (running bounces more) */
+    function paceOf(r, noise, o) {
+        o = Object.assign({}, TREAD, o || {});
+        if (!r || !(r.hz >= o.lo && r.hz <= o.hi) || !(r.conf >= o.conf)) return 0;
+        const thr = Math.max(o.ampMin, o.noiseK * clamp(isFinite(noise) ? +noise : o.noiseMax, o.noiseMin, o.noiseMax));
+        if (!(r.amp > thr)) return 0;
+        const c = clamp((r.hz - o.lo) / (o.full - o.lo), 0, 1), b = clamp((r.amp - thr) / Math.max(1e-3, o.big - thr), 0, 1);
+        return clamp(0.25 + 0.5 * c + 0.25 * b, 0, 1);
+    }
+    /* the pace over time. feed(m, t): what read.head gave for one camera picture (its y and size; null: no face) and the picture's
+       time in seconds; step(dt) each frame -> { pace (0..1, eased), raw, hz, amp, conf, seen }; lock(rest): the lock-in's rest
+       (its noise, its size) */
+    function tread(o) {
+        o = Object.assign({}, TREAD, o || {});
+        const S = { buf: [], size: 0, noise: o.noiseMax, pace: 0, raw: 0, hz: 0, amp: 0, conf: 0, age: 1e9, seen: false, last: -1e9 };
+        function out() { return { pace: S.pace, raw: S.raw, hz: S.hz, amp: S.amp, conf: S.conf, seen: S.seen, noise: S.noise }; }
+        function reset() { S.buf = []; S.size = 0; S.pace = 0; S.raw = 0; S.hz = 0; S.amp = 0; S.conf = 0; S.age = 1e9; S.seen = false; S.last = -1e9; }
+        function lock(rest) { if (!rest) return; if (isFinite(rest.noise)) S.noise = clamp(+rest.noise, o.noiseMin, o.noiseMax); if (rest.size > 1e-4) S.size = +rest.size; }
+        function feed(m, t) {
+            t = +t; if (!isFinite(t) || t <= S.last) return out();
+            if (!m || !isFinite(m.y) || !(m.size > 1e-4)) return out();   /* no face in this picture: the pace holds a moment (step) */
+            if (t - S.last > 0.5) S.buf = [];   /* a gap: it starts again */
+            const dt = Math.min(1, t - S.last); S.last = t;
+            S.size = S.size > 1e-4 ? S.size + (m.size - S.size) * (1 - Math.exp(-dt / 2)) : m.size;   /* near or far, slowly */
+            S.buf.push({ t, y: m.y / S.size });
+            while (S.buf.length && S.buf[0].t < t - o.win - 0.25) S.buf.shift();
+            const r = stepRate(S.buf, o); S.hz = r.hz; S.amp = r.amp; S.conf = r.conf;
+            S.raw = paceOf(r, S.noise, o); S.age = 0; S.seen = true;
+            return out();
+        }
+        function step(dt) {
+            dt = clamp(+dt || 0, 0, 0.25);
+            S.age += dt; if (S.age > o.lost) { S.raw = 0; S.seen = false; S.hz = 0; }
+            S.pace += (S.raw - S.pace) * (1 - Math.exp(-dt / (S.raw > S.pace ? o.rise : o.fall)));
+            if (S.raw === 0 && S.pace < 0.005) S.pace = 0;
+            return out();
+        }
+        return { feed, step, lock, reset, out };
+    }
+    /* one hand from the hand model (21 points, x and y 0..1 across the picture, z its depth on x's scale) is a fist: at least three of
+       its four fingers have the tip closer to the wrist than the finger's middle joint (curled back to the palm, round a handle).
+       The thumb does not count: round a handle it lies anywhere. */
+    function fist(lm, asp) {
+        asp = asp > 0 ? asp : 1;
+        if (!lm || lm.length < 21) return false;
+        for (let i = 0; i < 21; i++) if (!ok(lm[i])) return false;
+        const w = lm[0], d3 = (a, b) => Math.hypot((a.x - b.x) * asp, a.y - b.y, isFinite(a.z) && isFinite(b.z) ? (a.z - b.z) * asp : 0);
+        let n = 0; [[8, 6], [12, 10], [16, 14], [20, 18]].forEach(([t, j]) => { if (d3(w, lm[t]) < d3(w, lm[j]) * 0.98) n++; });
+        return n >= 3;
+    }
+    /* weights held up in front: two fists side by side at chest height. list: the hand model's landmarks (one 21-point list per
+       hand); o.face: { y, size } from read.head (where the eyes are and how big the face is), o.asp. With a face: each fist between
+       0.6 and 5.5 face sizes below the eyes (chest height; hands hanging at the hips are about 8 below); without one: the middle band
+       of the picture. The two about as big as each other (the same distance from the camera), at about the same height, and apart
+       (never one hand counted twice). A dumbbell itself is not seen: two fists held like this are what is read. */
+    const WEIGHTS = { lo: 0.6, hi: 5.5, yLo: 0.3, yHi: 0.85, size: 1.8, dy: 1.6, apart: 0.6, far: 9 };
+    function holdingWeights(list, o) {
+        o = o || {}; const asp = o.asp > 0 ? o.asp : 1, f = o.face && isFinite(o.face.y) && o.face.size > 1e-4 ? o.face : null;
+        const hs = [];
+        (list || []).forEach(lm => { if (!fist(lm, asp)) return; const h = hand1(lm, '', 1, asp); if (!h) return;
+            const below = f ? (h.cy - f.y) / f.size : null;
+            if (f ? below >= WEIGHTS.lo && below <= WEIGHTS.hi : h.cy >= WEIGHTS.yLo && h.cy <= WEIGHTS.yHi) hs.push(h); });
+        for (let i = 0; i < hs.length; i++) for (let j = i + 1; j < hs.length; j++) {
+            const a = hs[i], b = hs[j], p = (a.palm + b.palm) / 2, k = a.palm / b.palm, dx = Math.abs(a.cx - b.cx) * asp;
+            if (k <= WEIGHTS.size && k >= 1 / WEIGHTS.size && Math.abs(a.cy - b.cy) <= WEIGHTS.dy * p && dx >= WEIGHTS.apart * p && dx <= WEIGHTS.far * p) return true;
+        }
+        return false;
+    }
+    /* the shield: up after `on` seconds of weights held up (a picture or two without them, under `grace`, changes nothing), down
+       after `off` seconds without. step(v, dt): v = holdingWeights now (null: not known) -> { up, p (0..1 of the way up) } */
+    function guard(o) {
+        o = Object.assign({ on: 0.5, off: 0.4, grace: 0.15 }, o || {});
+        const S = { up: false, t: 0, miss: 0 };
+        const out = () => ({ up: S.up, p: S.up ? 1 : clamp(S.t / o.on, 0, 1) });
+        function step(v, dt) {
+            dt = clamp(+dt || 0, 0, 0.25);
+            if (v) { S.miss = 0; if (!S.up) { S.t += dt; if (S.t >= o.on - 1e-9) { S.up = true; S.t = 0; } } }
+            else { S.miss += dt; if (S.up) { if (S.miss >= o.off - 1e-9) { S.up = false; S.miss = 0; S.t = 0; } } else if (S.miss > o.grace) S.t = 0; }
+            return out();
+        }
+        return { step, out, reset: () => { S.up = false; S.t = 0; S.miss = 0; } };
+    }
+
     /* what is remembered on the phone: the way and the sensitivity, nothing else (never that the camera was on, never a picture,
        never the lock-in: it is done again each time the camera starts, as the light and the way you lie change) */
     function prefs(v) { v = v && typeof v === 'object' ? v : {}; return { mode: MODES.indexOf(v.mode) >= 0 ? v.mode : 'head', sens: sens(v.sens) }; }
@@ -352,7 +516,8 @@
        for beach, so Spanish only takes jugar / juega / juguemos). */
     const PLAY = { en: /(^|[^a-z\u00e0-\u00ff])(play|let's play)($|[^a-z\u00e0-\u00ff])/i, de: /(^|[^a-z\u00e0-\u00ff])(spielen|spiel|los)($|[^a-z\u00e0-\u00ff])/i, es: /(^|[^a-z\u00e0-\u00ff])(jugar|juega|juguemos)($|[^a-z\u00e0-\u00ff])/i };
     function heard(text, lang) { const t = String(text || '').toLowerCase().trim(); if (!t) return false; const l = PLAY[lang] ? lang : 'en'; return PLAY[l].test(t) || (l !== 'es' && PLAY.en.test(t)) || (l === 'es' && /(^|\s)play($|\s)/.test(t)); }
-    const api = { heard, MODES, GAIN, P, CAL_S, LOST_S, LOST_HAND_S, F, DOTS, CAL, read: { head, eyes, hands, hand: handPose }, hand1, pickHand, handM, fitGaze, gazeAt, calib, shape, create, prefs, blendMap, gain, sens, kindOf };
+    const api = { heard, MODES, GAIN, P, CAL_S, LOST_S, LOST_HAND_S, F, DOTS, CAL, read: { head, eyes, hands, hand: handPose }, hand1, pickHand, handM, fitGaze, gazeAt, calib, shape, create, prefs, blendMap, gain, sens, kindOf,
+        TREAD, WEIGHTS, stepRate, paceOf, noiseOf, tread, fist, holdingWeights, guard };
     if (typeof module === 'object' && module.exports) module.exports = api;
     if (root) root.LowiHandsFreeCore = api;
 })(typeof window !== 'undefined' ? window : null);

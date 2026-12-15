@@ -18,7 +18,10 @@
    the first three rides a day, one eventId each: DECISIONS.md 7 Dec 2026); no light or other currency is paid.
    No ride where the 3D world is off (reduced motion, no WebGL, Save-Data: Home is the still picture) or in Calm mode.
    Art: Home's panorama, drawn from Home's own textures (home-stream.js pano()), its ripple (home-stream/) and stream-ride/ (the
-   ride's own). three.js r160. */
+   ride's own). three.js r160.
+   Treadmill (15 Dec 2026, ride-hands-free.js): pace(v) sets her speed from the pace you walk or run at (walking she rides as fast
+   as the fastest swipe, running she flies) and her swim beat with it; shield(on), weights held up in front, puts a glowing shield
+   in front of her: red cells bounce off it with a spark, nothing lost (paceBy, shieldBy, shieldTick, hit). */
 (function () {
 'use strict';
 const W = window, D = document, H = D.documentElement;
@@ -56,6 +59,8 @@ function texts() {
     speed: T('Swipe up to go faster, down to go slower', 'Nach oben wischen: schneller, nach unten: langsamer', 'Desliza hacia arriba para ir más rápido y hacia abajo para frenar'),
     cell: T('Tap to jump over the red cells', 'Tippen, um über die roten Zellen zu springen', 'Toca para saltar las células rojas'),
     boost: T('Hold me to fly fast', 'Halt mich gedrückt, dann fliege ich schnell', 'Mantén el dedo sobre mí para volar rápido'),
+    /* 15 Dec 2026, Treadmill: the weights held up in front are her shield */
+    shield: T('Shield up: the red cells bounce off', 'Schild an: die roten Zellen prallen ab', 'Escudo activo: las células rojas rebotan'),
     jump: T('Tap to jump to the other stream', 'Tippen, um auf den anderen Strom zu springen', 'Toca para saltar a la otra corriente'),
     planet: T('Tap a planet to fly there', 'Tippe auf einen Planeten, dann fliegst du hin', 'Toca un planeta para volar hasta él'),
     fly: T('Drag to fly. Tap a stream to ride again', 'Zum Fliegen ziehen. Tippe auf einen Strom, dann fährst du weiter', 'Arrastra para volar. Toca una corriente para seguir el viaje'),
@@ -386,6 +391,21 @@ const BFS = 'uniform float time; uniform vec3 fogC; varying vec3 vO; varying flo
 
 /* ---------- the scene ---------- */
 const BLOOM = .62;
+let shS = null;   /* the weights' shield (15 Dec 2026) */
+const SHV = new T3.Vector3();
+function paintShield(c, w) {
+  const m = w / 2, R = w * .45;
+  const g = c.createRadialGradient(m, m, R * .3, m, m, R); g.addColorStop(0, 'rgba(140,240,255,0)'); g.addColorStop(.72, 'rgba(140,240,255,.12)'); g.addColorStop(1, 'rgba(170,248,255,.42)');
+  c.fillStyle = g; c.beginPath(); c.arc(m, m, R, 0, TAU); c.fill();
+  /* a honeycomb of light inside, like armour glass */
+  c.save(); c.beginPath(); c.arc(m, m, R * .97, 0, TAU); c.clip(); c.strokeStyle = 'rgba(205,250,255,.26)'; c.lineWidth = 2;
+  const r = w * .07, hh = r * Math.sqrt(3);
+  for (let i = 0, x = 0; x < w + r; i++, x = i * r * 1.5) for (let y = (i % 2) * hh / 2 - hh; y < w + hh; y += hh) {
+    c.beginPath(); for (let k = 0; k <= 6; k++) { const a = k * TAU / 6, px = x + Math.cos(a) * r, py = y + Math.sin(a) * r; if (k) c.lineTo(px, py); else c.moveTo(px, py); } c.stroke();
+  }
+  c.restore();
+  c.strokeStyle = '#effdff'; c.lineWidth = w * .025; c.shadowColor = '#7ef6ff'; c.shadowBlur = w * .07; c.beginPath(); c.arc(m, m, R * .97, 0, TAU); c.stroke();
+}
 let SC, SCJ, CAM, DUM, inner = null, vdots = null, vyou = null, world = null, tubeG = null, homeG = null, jel, pops, popData, fws = null, fwData = [], fogC, glowT, ringT, bt = [], jglow, aimS, warp, SKY = null, MAP = null, VEIL = [];
 const mats = {}, U = { time: { value: 0 }, grow: { value: 0 }, gs: { value: 0 }, gEnd: { value: 0 }, flt: { value: new T3.Vector2(16, 50) }, px: { value: 100 }, fogC: { value: new T3.Color() }, fogN: { value: 34 }, fogF: { value: 230 }, uTw: { value: new T3.Vector4(1, 1, 1, 0) }, uTs: { value: new T3.Vector4(1, 1, 1, 0) }, uTv: { value: new T3.Vector4(1, 1, 1, 0) }, uTk: { value: 0 } };
 function makeScene() {
@@ -440,6 +460,10 @@ function makeScene() {
   /* where a jump will land: a ring on the other string */
   aimS = new T3.Sprite(new T3.SpriteMaterial({ map: ringT, color: 0xaef8ff, transparent: true, depthWrite: false, depthTest: false, blending: T3.AdditiveBlending, fog: false }));
   aimS.visible = false; aimS.renderOrder = 22; SC.add(aimS);
+  /* 15 Dec 2026, Treadmill: the shield the weights make, a round of glowing glass in front of her (shieldTick); drawn before her, so she
+     is in front of it as the camera follows her */
+  shS = new T3.Sprite(new T3.SpriteMaterial({ map: canvasTex(256, 256, paintShield), transparent: true, opacity: 0, depthWrite: false, depthTest: false, blending: T3.AdditiveBlending, fog: false }));
+  shS.visible = false; shS.renderOrder = 23; SC.add(shS);
   /* inside a world: its glass all round her, faint ahead and bright towards the edges, in the world's own colours (the galaxy draws
      a world's glass only from outside) */
   inner = new T3.Mesh(new T3.SphereGeometry(1, 48, 32), new T3.ShaderMaterial({ uniforms: { cA: { value: new T3.Color() }, cB: { value: new T3.Color() }, o: { value: 0 }, time: U.time },
@@ -1302,7 +1326,8 @@ function setHome() {
   G = { mode: 'home', t: 0, s: S0, th: 0, k: 0, air: null, v: 0, ip: 0, cg: 0, score: 0, got: 0, total: IT.filter(it => (it.t === 'm' || it.t === 'g') && !it.k).length, hits: 0, jumps: 0, combo: 0, mult: 1, pad: 0, hitT: 0, tilt: 0,
     cruise: V0, energy: 25, boostOn: false, fov: homeFov(), camP: new T3.Vector3(), pet: 0, portal: false, hints: {}, hl: [], hintT: 0, hintOff: 0,
     pl: null, fp: new T3.Vector3(), yaw: 0, pitch: 0, flyT: 0, pt: 0, inW: null, vw: null,
-    time: 0, clock: false, tq: 0, lost: 0, age: 0, auto: false, idleT: 0, res: null, endC: null, ap: null, rsp: 0 };
+    time: 0, clock: false, tq: 0, lost: 0, age: 0, auto: false, idleT: 0, res: null, endC: null, ap: null, rsp: 0,
+    ph: 0, tread: null, beat: 1, shield: false, shK: 0, shF: 0, shielded: 0 };   /* 15 Dec 2026, Treadmill: her beat, the speed your pace asks, the shield */
   if (el.time) el.time.textContent = fmtT(0);
   fwClear(); FOGW = 0;
   homeG.visible = true; hmotes.visible = true; hmotes.material.uniforms.mk.value = 1; tubeG.visible = true; aimS.visible = false; warp.visible = false; inner.visible = false; vdots.visible = vyou.visible = false; RUN.classList.remove('lr-view'); viewAsk = 0;
@@ -1314,6 +1339,7 @@ function setHome() {
   SC.fog.color.copy(fogC[0]); BL.k = .4; BL.vg = .25; BL.comp.uniforms.fl.value = 0; CAM.fov = homeFov(); CAM.updateProjectionMatrix();
   homeCam(0, CAM.position, CAM.quaternion); jelHome(0, 0);
   energyHud(false);
+  if (shS) shS.visible = false; jel.userData.beat = 1;
 }
 function jelHome(t, dt) {
   const bob = RM() ? 0 : Math.sin(t * 1.25) * .1, p = G.pet > 0 ? Math.sin((1 - G.pet) * 14) * G.pet * .12 : 0;
@@ -1384,6 +1410,8 @@ function step(dt) {
   respawnTick(dt);
   if (G.auto) autoTick(dt);
   extTick(dt);
+  if (G.mode !== 'ride' && G.mode !== 'end' && shS.visible) { shS.visible = false; G.shK = 0; }   /* the shield is the ride's (never in a world, the galaxy or her eyes) */
+  jel.userData.beat = G.beat;   /* her body's swim stroke (jelly-home.js rideBody) */
   if (AUTO && END.classList.contains('on')) { AUTO.idle += dt; if (AUTO.idle > 9) showEnd(false); }
   if (AUTO && !AUTO.gone && (AUTO.sign += dt) > SIGN_S) signGone(true);   /* the sign has said it: from here the picture is only the ride */
   const flu = BL.comp.uniforms.fl; if (flu.value > 0) flu.value = Math.max(0, flu.value - dt * 2.6);
@@ -1431,8 +1459,9 @@ function step(dt) {
     const boost = (hold.n > 0 || key.b) && G.energy > .5;
     if (boost) G.energy = Math.max(0, G.energy - dt * 20);
     G.boostOn = boost; G.pad = Math.max(0, G.pad - dt); G.hitT = Math.max(0, G.hitT - dt);
-    /* your speed: the speed you swiped to, more downhill, and on top the boost, stronger the more energy you caught */
-    const tgt = G.cruise - fr.d.y * 8 + (boost ? 16 + G.energy * .5 : 0) + (G.pad > 0 ? 20 : 0);
+    /* your speed: the speed you swiped to (on the treadmill: the speed your pace asks, extTick), more downhill, and on top the boost,
+       stronger the more energy you caught */
+    const tgt = (G.tread != null ? G.tread : G.cruise) - fr.d.y * 8 + (boost ? 16 + G.energy * .5 : 0) + (G.pad > 0 ? 20 : 0);
     G.v += (tgt - G.v) * Math.min(1, dt * (G.v < tgt ? (boost ? 3 : 1.5) : 2));
     const s0 = G.s; G.s += G.v * dt;
     airTick(dt);
@@ -1440,7 +1469,8 @@ function step(dt) {
     touch(s0, G.s); growCells();
     PROG.style.width = (clamp((G.s - S0) / (C.finish - S0), 0, 1) * 100).toFixed(1) + '%';
     energyHud(boost);
-    if (!G.hints.speed && G.t > 6) { G.hints.speed = 1; hint(TX.speed, 3, 'speed'); }
+    if (!G.hints.speed && G.t > 6 && G.tread == null) { G.hints.speed = 1; hint(TX.speed, 3, 'speed'); }   /* on the treadmill your pace is the speed: no swipes to tell */
+    if (!G.hints.shield && G.shield) { G.hints.shield = 1; hint(TX.shield, 2.6, 'shield'); }
     if (!G.hints.cell && C.cell1 > G.s && C.cell1 - G.s < 80) { G.hints.cell = 1; hint(TX.cell, 2.6, 'cell'); }
     if (!G.hints.boost && G.energy >= 50) { G.hints.boost = 1; hint(TX.boost, 2.6, 'boost'); }
     if (!G.hints.galaxy && G.hints.planet && G.t > 40) { G.hints.galaxy = 1; hint(COARSE() ? TX.galaxy : TX.galaxyW, 3.2, 'galaxy'); }
@@ -1451,7 +1481,9 @@ function step(dt) {
   } else G.s += G.v * dt;
   jellyAt(G.s, JP); jel.position.copy(JP);
   G.tilt = lerp(G.tilt, clamp((drag.on ? drag.last : 0) + key.dx, -1, 1) * -.32, Math.min(1, dt * 8)); drag.last *= .9;
-  const pulse = 1 + Math.sin(G.t * 7) * .04, stretch = G.boostOn ? 1.1 : 1; jel.scale.set(2.3 * JK * JAS * pulse / stretch, 2.3 * JK / pulse * stretch, 1); jel.material.rotation = G.tilt;
+  /* her beat: faster the faster you go on the treadmill (G.beat, extTick), and her body's swim stroke with it (jelly-home.js rideBody reads userData.beat) */
+  G.ph = (G.ph + dt * 7 * G.beat) % (TAU * 100);
+  const pulse = 1 + Math.sin(G.ph) * .04 * Math.sqrt(G.beat), stretch = G.boostOn ? 1.1 : 1; jel.scale.set(2.3 * JK * JAS * pulse / stretch, 2.3 * JK / pulse * stretch, 1); jel.material.rotation = G.tilt;
   jel.material.opacity = G.hitT > 0 ? .55 + .45 * Math.cos(G.hitT * 40) : 1;
   /* the camera rides behind, rolling with you round the string; at the end it settles into a slow turn round her (endCam) */
   const fast = clamp((G.v - V0) / 50, 0, 1), ck = camK(), fin = G.mode === 'end';
@@ -1462,9 +1494,22 @@ function step(dt) {
   CAM.quaternion.slerp(CQ, 1 - Math.exp(-dt * (fin ? 2.4 : G.air && !G.air.hop ? 9 : 14)));
   const fov = RM() ? 70 : clamp(58 + G.v * .45, 66, 92); G.fov = lerp(G.fov, fov, Math.min(1, dt * 3)); CAM.fov = G.fov; CAM.updateProjectionMatrix();
   BL.k = lerp(BL.k, fin ? BLOOM * .9 : BLOOM + fast * .1, Math.min(1, dt * 2)); BL.vg = .55;
+  shieldTick(dt);
   aimTick(); warpTick(dt, RM() ? 0 : clamp((G.v - 42) / 30, 0, 1));
   if (!G.portal && CAM.position.z < -PIC.za - 2) portal();
   world3(dt, zoneAt(G.s));
+}
+/* 15 Dec 2026, Treadmill: the shield, while the weights are held up: a little ahead of her, so she is in front of it from the camera
+   behind her, a ring of light round her. It rises and falls in a moment and flashes when a red cell bounces off it; it breathes
+   gently (still under Reduce Motion) */
+function shieldTick(dt) {
+  const want = G.shield && G.mode === 'ride' ? 1 : 0;
+  G.shK += (want - G.shK) * Math.min(1, dt * (want ? 7 : 5)); G.shF = Math.max(0, G.shF - dt * 2.5);
+  const show = G.shK > .02; if (shS.visible !== show) shS.visible = show; if (!show) return;
+  SHV.set(0, 0, -1).applyQuaternion(CAM.quaternion);
+  shS.position.copy(jel.position).addScaledVector(SHV, 2.4);
+  const k = 2.3 * JK * (1.3 + G.shF * .2) * (RM() ? 1 : 1 + Math.sin(G.t * 4) * .025) * (.85 + .15 * G.shK);
+  shS.scale.set(k, k, 1); shS.material.opacity = Math.min(1, G.shK * (.8 + G.shF * .6));
 }
 /* the ring that shows where a jump would land */
 function aimTick() {
@@ -1515,6 +1560,9 @@ function hit(it) {
   it.got = true; it.gt = G.age;
   cellM.setMatrixAt(it.ci, M4.makeScale(0, 0, 0)); cellM.instanceMatrix.needsUpdate = true;
   const ga = cellGlow.geometry.attributes.position; tmp.fromBufferAttribute(ga, it.ci); ga.setXYZ(it.ci, 0, -9999, 0); ga.needsUpdate = true;
+  /* 15 Dec 2026, Treadmill (Emmanuel: "these red things ... don't hurt you as long as you've got the weights in front of you"): with the
+     shield up it bounces off with a spark and a flash of the shield: no bump, no light lost, her speed and her run of catches kept */
+  if (G.shield) { G.shielded++; G.shF = 1; SND('hit', true); pop(tmp, 30, CY, tmpN.copy(F.d).multiplyScalar(G.v * .4)); shake = Math.max(shake, .12); return; }
   if (G.boostOn || G.pad > 0) { G.score += 1; setScore(); SND('hit', true); pop(tmp, 34, RE, tmpN.copy(F.d).multiplyScalar(G.v * .7)); shake = Math.max(shake, .3); return; }   /* flying fast you smash straight through */
   G.hits++; G.combo = 0; G.v *= .5; G.hitT = .9; shake = RM() ? .15 : .7; SND('hit', false);
   /* like a bump in Mario, some of the light she carries spills out (7 Dec 2026, Emmanuel: "when you hit one of those red stuff, that
@@ -2037,12 +2085,30 @@ const drag = { on: false, dx: 0, dy: 0, last: 0 }, key = { dx: 0, dy: 0, b: fals
    go: fly fast (it speeds up, and uses the energy she caught, like holding her). She jumps the red cells by herself, as nobody
    taps. On the score card the go move, held, is Again. Not told anything for 0.6 s (the camera lost you, or was turned off) it
    lets go. The autoplay is never steered. Touch works as always beside it (the arrow keys rest while it steers). */
-const ext = { on: false, x: 0, go: false, slow: false, t: 0, hold: 0 };   /* slow (9 Dec 2026, second round: "Backwards is slowing down, forward is speeding"): she eases down to her slowest */
+const ext = { on: false, x: 0, go: false, slow: false, t: 0, hold: 0, pace: null, pt: 0, shield: false, st: 0 };   /* slow (9 Dec 2026, second round: "Backwards is slowing down, forward is speeding"): she eases down to her slowest */
+/* 15 Dec 2026, Treadmill (ride-hands-free.js; Emmanuel: "the faster you run, the faster the companion. Obviously, like 10 times faster
+   ... walking is already almost like flying"): pace(v), 0 standing .. 1 a fast run (read from the bounce of your head), sets the
+   speed she rides at, far beyond her own: standing she barely drifts, walking she rides as fast as the fastest swipe (about 45 to
+   60), running she flies (up to 95, the speed of flying fast on her energy). shield(on): the weights held up in front; red cells
+   bounce off it (hit) and she does not jump them. Both let go when not told for 0.6 s; never in the autoplay. */
+const PACE = { v0: 6, v1: 95, k: .9 };
+function paceBy(v) {
+  const p = v == null ? NaN : typeof v === 'object' ? +v.v : +v;
+  if (!isFinite(p)) { ext.pace = null; return; }
+  ext.pace = clamp(p, 0, 1); ext.pt = performance.now();
+}
+function shieldBy(on) { ext.shield = !!on; ext.st = performance.now(); }
 function steerBy(v) {
   if (!v) { if (ext.on) { ext.on = false; ext.hold = 0; key.dx = key.dy = 0; key.b = false; } return; }
   ext.on = true; ext.t = performance.now(); ext.x = clamp(+v.x || 0, -1, 1); ext.go = !!v.go; ext.slow = !ext.go && !!v.slow;
 }
 function extTick(dt) {
+  const now = performance.now(), own = !G.auto && !G.leaving;
+  if (ext.pace != null && now - ext.pt > 600) ext.pace = null;
+  if (ext.shield && now - ext.st > 600) ext.shield = false;
+  G.tread = ext.pace != null && own ? PACE.v0 + (PACE.v1 - PACE.v0) * Math.pow(ext.pace, PACE.k) : null;
+  G.beat = G.tread != null ? 1 + 1.5 * ext.pace : 1;
+  G.shield = !!ext.shield && own;
   if (!ext.on) return;
   if (performance.now() - ext.t > 600) { steerBy(null); return; }
   if (G.mode === 'end') {
@@ -2054,7 +2120,7 @@ function extTick(dt) {
   if (G.auto || G.leaving) return;
   key.dx = ext.x; key.b = ext.go;
   key.dy = G.mode === 'ride' ? (ext.go ? 1 : ext.slow ? -1 : G.cruise > V0 ? -.5 : G.cruise < V0 - .5 ? .5 : 0) : 0;   /* the go move speeds her up, the slow move slows her; let go, she eases back to her own pace */
-  if (G.mode === 'ride' && !G.air && dangerNear()) jump();
+  if (G.mode === 'ride' && !G.air && !G.shield && dangerNear()) jump();   /* with the shield up she rides straight into them: they bounce off */
 }
 function onJelly(x, y) {
   if (!G || (G.mode !== 'ride' && G.mode !== 'fly')) return false;
@@ -2163,7 +2229,7 @@ function start(from) {
 function stop(keep) {
   autoOff();
   on = false; if (raf) cancelAnimationFrame(raf); raf = 0; ptr.clear(); hold.n = 0; drag.on = false; key.dx = key.dy = 0; key.b = false;
-  END.classList.remove('on'); RUN.classList.remove('lr-fin'); HINT.style.opacity = 0; aimS.visible = false; if (WAY) WAY.hidden = true; RUN.classList.remove('lr-pov'); if (picM) picM.material.uniforms.keepK.value = 0; jel.visible = true; joy.id = null; key.up = key.down = false; RUN.classList.remove('lr-view'); pinch = null; viewAsk = 0;
+  END.classList.remove('on'); RUN.classList.remove('lr-fin'); HINT.style.opacity = 0; aimS.visible = false; if (shS) shS.visible = false; if (WAY) WAY.hidden = true; RUN.classList.remove('lr-pov'); if (picM) picM.material.uniforms.keepK.value = 0; jel.visible = true; joy.id = null; key.up = key.down = false; RUN.classList.remove('lr-view'); pinch = null; viewAsk = 0;
   try { R3.setRenderTarget(null); R3.autoClear = true; if (cc0) R3.setClearColor(cc0, ca0); } catch (e) { }
   if (BL && !keep) { BL.main.setSize(2, 2); BL.a.setSize(2, 2); BL.b.setSize(2, 2); SKY.rt.setSize(2, 2); if (BL.out) BL.out.setSize(2, 2); }   /* the big glow and galaxy buffers are not kept while Home is back (keep: Home is this world's picture and draws with them in this very frame) */
   pkey = '';   /* Home's painter sizes them for Home's own canvas again */
@@ -2190,7 +2256,7 @@ setHome();
 try { TEX.forEach(t => R3.initTexture(t)); } catch (e) { }   /* every picture on the graphics card now: no stall when the next part of the world comes into view */
 return {
   R3, set: SET.name, src: SET.tex.front, props: setProps, on: () => on, paint: paintHome, goHome, time: () => picM.material.uniforms.uT.value, renew: () => { if (!on) renew(); }, fresh: () => { if (!on) fresh(); }, used: () => used, lendTo: l => { SIZE = l.size; }, setJelly, start, stop, dispose, again, keyDown, keyUp, down, move, up, size, resume: kick,
-  steer: steerBy, steered: () => ext.on,
+  steer: steerBy, steered: () => ext.on, pace: paceBy, shield: shieldBy,
   /* a race (ride-race.js): both phones make this stream from the same number, the same way (renew), so its light and cells are the same */
   raceCourse: n => { n = +n || 7; if (on) return seed0 === n; seed0 = n; used = true; renew(); return true; },
   closeX: () => { if (G && G.mode === 'ride' && G.score && !G.leaving && !G.auto) { finish(true); return true; } return false; },   /* the X with light caught shows the end card first (never the autoplay's) */
@@ -2209,7 +2275,7 @@ return {
   povKeep: (x, y, z) => { const v = V3(x, y, z), o = povKeep(v); return { x: v.x, y: v.y, z: v.z, hit: !!o }; },
   screenOf: v => { CAM.updateMatrixWorld(); const q = project(V3(v.x, v.y, v.z)); return { x: +q.x.toFixed(1), y: +q.y.toFixed(1), d: +q.d.toFixed(1), px: q.px }; },
   look: () => G ? { mode: G.mode, hold: HOLD, jx: (() => { CAM.updateMatrixWorld(); const q = project(jel.position); return [Math.round(q.x), Math.round(q.y)]; })(), s: +G.s.toFixed(1), v: +G.v.toFixed(1), score: G.score, got: G.got, total: G.total, k: G.k, th: +G.th.toFixed(2), portal: G.portal, fin: C.finish, set: SET.name,
-    time: +G.time.toFixed(1), hits: G.hits, lost: G.lost, auto: !!G.auto, autoplay: AUTO ? AUTO.n : 0, sign: !!(AUTO && !AUTO.gone), card: END.classList.contains('on'), res: G.res ? { score: G.res.score, md: G.res.md, st: G.res.st, best: G.res.board.isBest, rank: G.res.board.rank, xp: G.res.pay ? G.res.pay.xp : null } : null,
+    time: +G.time.toFixed(1), hits: G.hits, lost: G.lost, auto: !!G.auto, tread: G.tread != null ? +G.tread.toFixed(1) : null, beat: +G.beat.toFixed(2), shield: !!G.shield, shieldShown: !!(shS && shS.visible), shielded: G.shielded, autoplay: AUTO ? AUTO.n : 0, sign: !!(AUTO && !AUTO.gone), card: END.classList.contains('on'), res: G.res ? { score: G.res.score, md: G.res.md, st: G.res.st, best: G.res.board.isBest, rank: G.res.board.rank, xp: G.res.pay ? G.res.pay.xp : null } : null,
     fly: G.mode === 'fly' ? [+G.fp.x.toFixed(1), +G.fp.y.toFixed(1), +G.fp.z.toFixed(1)] : null, inW: G.mode === 'fly' && G.inW ? G.inW.i : -1,
     view: G.vw ? G.vw.ph : null,
     pov: G.mode === 'pov' && G.pv ? { p: [+G.pv.p.x.toFixed(2), +G.pv.p.y.toFixed(2), +G.pv.p.z.toFixed(2)], yaw: +G.pv.yaw.toFixed(2), joy: joy.id != null } : null,
@@ -2428,6 +2494,8 @@ W.LowiStreamRide = {
   worlds: () => (R ? R.worlds() : []), pull: i => !!(R && R.pull(i)), tapAt: (x, y) => { if (R) R.tapAt(x, y); }, screenOf: v => (R ? R.screenOf(v) : null), pointOf: (k, s) => (R ? R.pointOf(k, s) : null),
   view: on => !!(R && R.view(on)),
   steer: v => { if (R && R.on()) R.steer(v); },   /* play without hands (ride-hands-free.js): { x, go } every frame, null lets go */
+  /* 15 Dec 2026, Treadmill (ride-hands-free.js): every frame the pace (0..1, or { v }; null lets go) and whether the weights' shield is up */
+  pace: v => { if (R && R.on()) R.pace(v); }, shield: on => { if (R && R.on()) R.shield(on); },
   /* race(code, seed): the next ride is this race's, on the stream made from seed. From the score card it is Again; from Home it starts
      the ride. false = it cannot start now. raceOn(): the race the running ride belongs to */
   race: (code, n) => {

@@ -400,7 +400,8 @@
            or slow and still, she looks at you. */
         const fy = speed > 0.35 ? W.LowiCellJelly.faceYaw(RD.h, [v.c.x, v.c.y, v.c.z]) : 0;
         S.face = W.LowiCellJelly.turnTo(S.face, fy == null ? S.face : fy, dt * K.FACE_TURN);
-        const sK = clamp(speed / 6, 0, 1), pulse = W.LowiCellJelly.swimStep(RD.swim, dt, clamp(0.3 + sK, 0, 1));
+        /* 15 Dec 2026, Treadmill: the ride says how much faster her stroke goes with your pace (stream-ride.js, userData.beat, 1 = as always) */
+        const sK = clamp(speed / 6, 0, 1), pulse = W.LowiCellJelly.swimStep(RD.swim, dt * clamp(+(sp.userData && sp.userData.beat) || 1, 1, 3), clamp(0.3 + sK, 0, 1));
         g.position.copy(v.a); g.scale.setScalar(size * 0.75 / Math.sqrt(RD.jelly.height));
         orient(g, RD.h, v.cq.clone(), S.face);
         RD.jelly.update(dt, { pulse, speed: sK, vel: [clamp((before[0] - RD.h[0]) / dd * 0.25, -0.7, 0.7), 0, clamp((before[2] - RD.h[2]) / dd * 0.25, -0.7, 0.7)], sleep: 0, eye: cam.getWorldPosition(v.e) });

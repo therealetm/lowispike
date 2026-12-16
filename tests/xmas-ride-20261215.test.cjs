@@ -144,7 +144,7 @@ test('the birthday: no speed limit on the stream, in numbers, and a ceiling for 
 test('the gift bubble at Home is a symbol and a number; the file is loaded and cached', () => {
     assert.match(cave, /S\.bub\.innerHTML = ICO \+ '<b><\/b>';/);
     assert.match(cave, /b\.textContent = String\(n\)/);
-    assert.match(read('index.html'), /<script src="cave-gifts\.js\?v=([\w-]+)"><\/script>\n<script src="festive-core\.js\?v=\1"><\/script>/);
+    assert.match(read('index.html'), /<script src="cave-gifts\.js\?v=([\w-]+)"><\/script>\n(?:<script src="birthday\.js\?v=\1"><\/script>\n)?<script src="festive-core\.js\?v=\1"><\/script>/   /* merged: the birthday script sits between them */);
     assert.match(read('sw.js'), /STATIC\.push\("cave-gifts\.js"\)/);
     assert.match(read('stream-ride.css'), /#lwRide \.lr-gift\[hidden\] \{ display: none; \}/);
 });

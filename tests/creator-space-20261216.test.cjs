@@ -142,8 +142,10 @@ test('the camera leaves a small note of what was saved or posted, once per take;
   assert.equal((CAM.match(/madeKeep\(/g) || []).length, 3, 'only after a successful save or post');
   /* space.js never creates a database and writes one key only: which tray item the camera should use */
   assert.match(fnBody(SPACE, 'openOld'), /r\.onupgradeneeded = function \(\) \{ try \{ r\.transaction\.abort\(\); \}/);
-  assert.doesNotMatch(SPACE, /createObjectStore|\.delete\(|deleteDatabase/);
-  assert.equal((SPACE.match(/'readwrite'/g) || []).length, 1); assert.match(fnBody(SPACE, 'useTray'), /put\(id, 'sel\.' \+ m\)/);
+  /* changed 16 Dec 2026, later (space-delete, Emmanuel: "add a X toggle ... it needs to be actually deleted"): the X of a tile now
+     writes too (tests/space-delete-20261216.test.cjs); it still never creates or drops a database, and opening a tile writes one key */
+  assert.doesNotMatch(SPACE, /createObjectStore|deleteDatabase/);
+  assert.equal((fnBody(SPACE, 'useTray').match(/'readwrite'/g) || []).length, 1); assert.match(fnBody(SPACE, 'useTray'), /put\(id, 'sel\.' \+ m\)/);
   assert.match(fnBody(SPACE, 'load'), /\(DATA\.acc === id && !again\)\) return Promise\.resolve\(DATA\);/, 'read once per visit, not on every repaint');
 });
 

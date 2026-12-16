@@ -82,7 +82,7 @@ test('the source: read in pieces, no whole-take read, written in pieces, queues 
   assert.match(wc, /fastStart: false, firstTimestampBehavior: 'offset'/);
   assert.match(wc, /if \(aenc\.encodeQueueSize > 32\) return setTimeout\(pump, 5\);/, 'the fallback feeds its sound in steps');
   assert.match(SP, /var BIG = 3\.6e8;\n  function bakeOld\(R, rs, onP, bg, txt\) \{\n    if \(R\.blob && R\.blob\.size > BIG\) return Promise\.reject\(new Error\('big'\)\);/, 'the way that reads the whole take never runs on a very big one');
-  assert.match(HTML, /spoken\.js\?v=30/, 'the changed file is asked for again');
+  assert.match(HTML, /spoken\.js\?v=3[1-9]/, 'the changed file is asked for again');   /* 16 Dec 2026 (space-delete): v31 */
 });
 
 test('the writer: pieces in order, the muxer\'s write back near the start patched in, a gap filled', async () => {

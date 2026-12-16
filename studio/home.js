@@ -595,7 +595,9 @@
       '<textarea id="stPtx" class="ld-field st-ptext" name="st-onscreen-text" autocomplete="off" rows="3" maxlength="600" placeholder="' + esc(t('textPh')) + '" aria-label="' + esc(t('textPh')) + '">' + esc(txt) + '</textarea>' +
       '<div class="st-pacts"><button type="button" class="st-pa' + (on ? ' is-on' : '') + '" data-p="like" aria-pressed="' + on + '"><i aria-hidden="true">' + (on ? '♥' : '♡') + '</i><small>' + esc(t('like')) + '</small></button>' +
       '<button type="button" class="st-pa" data-p="new"><i aria-hidden="true">↻</i><small>' + esc(t('newT')) + '</small></button>' +
-      '<button type="button" class="st-pa" data-p="save"><i aria-hidden="true">' + ic('down') + '</i><small>' + esc(t('save')) + '</small></button></div>' +
+      '<button type="button" class="st-pa" data-p="save"><i aria-hidden="true">' + ic('down') + '</i><small>' + esc(t('save')) + '</small></button>' +
+      /* 16 Dec 2026 (creator-style): this part's text written like a creator of the Swipe file (hidden while the server does not know it) */
+      '<button type="button" class="st-pa" data-p="style"' + (W.StudioStyle && W.StudioStyle.ok() ? '' : ' hidden') + '><i aria-hidden="true">✎</i><small>' + esc(W.StudioStyle ? W.StudioStyle.t('rowL') : '') + '</small></button></div>' +
       '<button type="button" class="ld-row st-why" data-p="why" aria-expanded="false"' + (why ? '' : ' hidden') + '><span class="ld-row-tx"><b>' + esc(t('why')) + '</b></span>' + chev() + '</button><p class="st-whyb" hidden>' + esc(why) + '</p>' +
       '<p class="ld-label">' + esc(t('look')) + '</p><div class="ld-seg" role="tablist">' + ['plain', 'box'].map(function (k) { var o = (pf.look || 'plain') === k; return '<button type="button" role="tab" data-p="' + k + '" aria-selected="' + o + '" class="' + (o ? 'is-on' : '') + '">' + esc(t(k)) + '</button>'; }).join('') + '</div>' +
       '<div class="ld-fine"><button type="button" class="ld-btn ld-btn--glass" data-p="smaller" aria-label="' + esc(t('smaller')) + '">A−</button><button type="button" class="ld-btn ld-btn--glass" data-p="bigger" aria-label="' + esc(t('bigger')) + '">A+</button></div>' +
@@ -659,6 +661,7 @@
         return;
       }
       if (k === 'save') { tx.blur(); return v.saveOne(i); }
+      if (k === 'style') { tx.blur(); return W.StudioStyle && W.StudioStyle.open({text: tx.value, from: 'part', use: function (s) { v.setText(r, i, s, own()); tx.value = s; partDraw(); partWhy(); }}); }
       if (k === 'why') { var wb = body.querySelector('.st-whyb'), o = wb.hidden; wb.hidden = !o; b.setAttribute('aria-expanded', o); return; }
       if (k === 'plain' || k === 'box') { v.pref().look = k; v.look(function (q) { q.look = k; }); body.querySelectorAll('[data-p="plain"],[data-p="box"]').forEach(function (x) { var o2 = x.dataset.p === k; x.classList.toggle('is-on', o2); x.setAttribute('aria-selected', o2); }); return partDraw(); }
       if (k === 'smaller' || k === 'bigger') { var s = Math.max(14, Math.min(40, (c.size || 24) + (k === 'bigger' ? 2 : -2))); v.pref().size = s; v.look(function (q) { q.size = s; }); return partDraw(); }
@@ -865,6 +868,7 @@
        the old account's takes and dropped the new account's recorded cards) */
     if (W.StudioAcc) { W.StudioAcc.onChange(function () { var a1 = A(); if (a1 && a1.id !== ACCID) { ACCID = a1.id; if (W.StudioSpoken && W.StudioSpoken.load) W.StudioSpoken.load(a1); } soon(); }); W.StudioAcc.onLikes(soon); }
     if (W.StudioSpace) W.StudioSpace.on(soon);
+    if (W.StudioStyle) W.StudioStyle.on(function () { soon(); var wl = D.querySelector('#pg-part [data-p="style"]'); if (wl) wl.hidden = !W.StudioStyle.ok(); });   /* 16 Dec 2026 (creator-style): the server answered, or another creator was chosen */
     paint();
     if (VM()) VM().ready().then(function () { var v = VM(); if (!v.sel() && v.rolls().length) v.pick(v.rolls()[0].id); deep(); soon(); }); else deep();
     LV.init();

@@ -128,7 +128,7 @@ test('In my words: shown when the server answers remix; hidden, silently, on bad
   off.W.StudioShare.cardHTML(card); await flush();
   assert.doesNotMatch(off.W.StudioShare.cardHTML(card), /data-ss="mine"/);
   assert.deepStrictEqual(off.toasts, [], 'says nothing');
-  assert.ok(off.store['lowi.studio.remix.no'], 'not asked again for a while');
+  assert.ok(off.store['lowi.studio.remix.no2'], 'not asked again for a while');
 });
 
 test('In my words: first time asks for 2 or 3 own captions (kept on this phone), then sends up to 5 samples with the shown text', async () => {

@@ -181,7 +181,7 @@
       '<div class="cm-wide cm-wide-pip" id="cmWide" hidden role="img" aria-label="' + esc(t('pipA')) + '"><canvas id="cmWideC" width="432" height="243"></canvas><span>' + esc(t('ytFrame')) + '</span></div>' +
       '<div class="cm-bottom" id="cmBottom"><div class="cm-modes" role="tablist" aria-label="' + esc(t('modes')) + '">' + MODES.map(function (m) { return '<button type="button" role="tab" class="cm-mode" data-cm="mode" data-v="' + m + '">' + esc(t(m)) + '</button>'; }).join('') + '</div>' +
       '<div class="cm-row"><button type="button" class="cm-side" data-cm="gallery" aria-label="' + esc(t('gallery')) + '">' + ic('pics') + '</button><button type="button" class="cm-shutter" data-cm="shutter" id="cmShut"><i></i><span class="cm-prog" id="cmProg" hidden></span></button><button type="button" class="cm-side cm-heart" data-cm="like" aria-label="' + esc(t('like')) + '">' + ic('heart') + '</button></div></div>' +
-      '<div class="cm-kb" id="cmKb" hidden><button type="button" class="cm-chip is-gold" data-cm="new">' + ic('spark') + esc(t('newT')) + '</button><button type="button" class="cm-chip" data-cm="shorter">' + esc(t('shorter')) + '</button><button type="button" class="cm-chip" data-cm="lang" id="cmLang"></button><button type="button" class="cm-chip cm-ichip" data-cm="like" aria-label="' + esc(t('like')) + '">' + ic('heart') + '</button><button type="button" class="cm-chip cm-ichip" data-cm="savetext" aria-label="' + esc(t('save')) + '">' + ic('save') + '</button></div>' +
+      '<div class="cm-kb" id="cmKb" hidden><button type="button" class="cm-chip is-gold" data-cm="new">' + ic('spark') + esc(t('newT')) + '</button><button type="button" class="cm-chip" data-cm="shorter">' + esc(t('shorter')) + '</button><button type="button" class="cm-chip" data-cm="lang" id="cmLang"></button><button type="button" class="cm-chip" data-cm="style" id="cmStyle" hidden></button><button type="button" class="cm-chip cm-ichip" data-cm="like" aria-label="' + esc(t('like')) + '">' + ic('heart') + '</button><button type="button" class="cm-chip cm-ichip" data-cm="savetext" aria-label="' + esc(t('save')) + '">' + ic('save') + '</button></div>' +
       '<section class="cm-after" id="cmAfter" hidden aria-label="' + esc(t('auto')) + '"></section>' +
       '<div class="cm-review" id="cmReview" hidden></div>' +
       '<p class="cm-toast" id="cmHint" role="status" aria-live="polite" hidden></p>' +
@@ -214,6 +214,7 @@
     try { LY.mount(ENV); } catch (e) { }
     D.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !RT.edit) { if (backOne()) e.preventDefault(); } });
     W.addEventListener('popstate', function () { if (HIST > 0) { HIST--; backOne(true); } });
+    if (W.StudioStyle) W.StudioStyle.on(paint);   /* 16 Dec 2026 (creator-style): the chip shows once the server answered, and names the chosen creator */
     D.addEventListener('visibilitychange', function () { if (D.hidden) { if (RT.rec) stopRec(); if (RT.stream) { stopCam(); RT.wasOn = true; } } else { if (RT.wasOn) { RT.wasOn = false; startCam(); } if (RT.take && !RT.take.job && CLIPV.paused) playTake(); } });
     if (W.visualViewport) { var vv = W.visualViewport, kb = function () { var k = $('cmKb'); if (!k) return; var off = Math.max(0, W.innerHeight - (vv.height + vv.offsetTop)); k.style.bottom = 'calc(' + Math.round(off) + 'px + ' + (off > 40 ? '8px' : 'env(safe-area-inset-bottom,0px) + 14px') + ')'; }; vv.addEventListener('resize', kb); vv.addEventListener('scroll', kb); }
     if (W.StudioLive) W.StudioLive.hook({text: onText, alts: onAlts, done: onDone, gate: function () { if (RT.bg && !RT.writing) return; if (W.StudioMember) W.StudioMember.sheet('ai'); }, sig: function () { return ''; }});
@@ -247,6 +248,7 @@
     var du = EL.querySelector('.cm-rb-dual'), duOn = dualOn() && m === 'talk'; du.classList.toggle('is-on', duOn); du.setAttribute('aria-pressed', duOn); du.disabled = m !== 'talk';
     var nw = EL.querySelector('.cm-rb-new'); nw.classList.toggle('is-busy', !!RT.writing); nw.setAttribute('aria-busy', !!RT.writing);
     $('cmLang').textContent = T.lang[(['en', 'de', 'es'].indexOf(accLang()) + 1) % 3];   /* the chip names the language it writes in next */
+    var sy = $('cmStyle'), SY = W.StudioStyle; if (sy) { sy.hidden = !(SY && SY.ok()); sy.textContent = SY ? SY.label() : ''; }   /* 16 Dec 2026 (creator-style): "Like @creator" */
     /* the background: a picked photo or clip, the camera, or the way to turn it on */
     var hasClip = m === 'broll' && RT.clip, hasStill = m === 'photo' && RT.still && !RT.stillOff;
     /* 13 Dec 2026 ("if I set the thumbnail once, it should be set for everything, spoken, B-roll ... so I can read the text better"):
@@ -330,6 +332,7 @@
     if (k === 'shorter') return newText({shorter: true});
     if (k === 'lang') { var ls = ['en', 'de', 'es'], nx = ls[(ls.indexOf(accLang()) + 1) % 3], a = A(); if (a && W.StudioAcc) { W.StudioAcc.update(a.id, {lang: nx}); } paint(); return newText({lang: nx}); }
     if (k === 'edit') return editOn();
+    if (k === 'style') return styleOpen();
     if (k === 'look') { ST.look = b.dataset.v; keep(); paint(); return; }
     if (k === 'col') { ST.color = b.dataset.v; keep(); paint(); return; }
     if (k === 'like') { if (!ST.text || !W.StudioAcc) return; if (RT.edit) ST.text = plain(TXT) || ST.text; W.StudioAcc.like(ST.text, 'spoken'); paint(); return; }
@@ -479,6 +482,14 @@
     if (old && W.StudioAcc && W.StudioAcc.seen && !(W.StudioAcc.isLiked && W.StudioAcc.isLiked(old))) W.StudioAcc.seen(old);
     ST.text = s; keep(); RT.writing = null; paint();
     if (!REDUCED) { TXT.classList.remove('is-new'); void TXT.offsetWidth; TXT.classList.add('is-new'); }
+  }
+  /* 16 Dec 2026 (Emmanuel: "I paste in my text, doesn't matter what it is, it will convert it into something he would write"): the
+     chip above the keyboard opens "Write like" (studio/creator-style.js) with the text that is on the video now. Use puts the chosen
+     version on the video; the camera stays in its text mode, so Done or one more edit follows as always. */
+  function styleOpen() {
+    var SY = W.StudioStyle; if (!SY || RT.writing) return;
+    var v = RT.edit ? plain(TXT) : ST.text;
+    SY.open({text: v, from: 'cam', use: function (s) { if (RT.edit) TXT.textContent = s; useText(s); }});
   }
   function refill(lang) { if (qGet(lang).length > 1 || RT.qrun) return; if (W.StudioMember && W.StudioMember.ok && W.StudioMember.ok() === false) return; writeRun(lang, {bg: true}); }
   function newText(o) {
@@ -978,7 +989,8 @@
       if (!EL) return;
       ['photo', 'broll'].forEach(function (m, k) { var l = r[k]; if (Array.isArray(l)) TRAY[m] = l.filter(function (x) { return x && x.id && x.blob && x.blob.size; }).slice(0, TRAY_MAX[m]); });
       /* the one picture kept before the trays (13 Dec 2026, first pass), else the Spoken thumbnail */
-      var first = TRAY.photo.length ? null : (r[4] && r[4].size ? Promise.resolve(r[4]) : spokenThumb());
+      /* 16 Dec 2026 (space-delete): a tray that was emptied on purpose (its key is there, with nothing in it) stays empty */
+      var first = TRAY.photo.length || Array.isArray(r[0]) ? null : (r[4] && r[4].size ? Promise.resolve(r[4]) : spokenThumb());
       return Promise.resolve(first).then(function (b) {
         if (b && b.size && !TRAY.photo.length) return trayAdd('photo', [b], true);
         var sp = TRAY.photo.filter(function (x) { return x.id === r[2]; })[0] || TRAY.photo[0];

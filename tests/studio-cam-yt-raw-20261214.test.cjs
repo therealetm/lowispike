@@ -122,5 +122,5 @@ test('the camera files are asked for again after the change', () => {
   assert.match(HTML, /cam\.js\?v=([89]|\d{2,})"/);
   assert.match(HTML, /cam\.css\?v=6/);
   /* changed 14 Dec 2026, later (LS-CAM-LONG: spoken.js reads the take and writes the videos in pieces): v30 */
-  assert.match(HTML, /spoken\.js\?v=30/);
+  assert.match(HTML, /spoken\.js\?v=3[1-9]/);   /* 16 Dec 2026 (space-delete: a deleted recording is dropped here too): v31 */
 });

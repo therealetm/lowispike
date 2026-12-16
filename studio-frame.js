@@ -46,6 +46,13 @@
     /* 13 Dec 2026 (Emmanuel: "when you go from the chat to Studio ... it goes white for a second"): the frame is made once, early and
        hidden (rdsf-pre), and kept when another tab is chosen, so the third tab shows a page that has already painted. The page itself
        stays invisible until it has loaded (rdsf-wait), so a frame that is still loading shows the app's veil, never white. */
+    let tries = 0, again = 0;
+    function studioIn(f) { try { const w = f.contentWindow; return !!w.STUDIO; } catch (e) { return true; } }
+    function retry() {
+        clearTimeout(again);
+        const ms = Math.min(30000, 2000 * Math.pow(2, Math.min(tries, 4))); tries++;
+        again = setTimeout(() => { if (fr) { try { fr.src = HUB; } catch (e) { } } }, ms);
+    }
     function make() {
         if (wrap) return;
         wrap = D.createElement('div'); wrap.id = 'rdStudio'; wrap.className = 'rdsf-pre'; wrap.setAttribute('data-rda', 'skip'); wrap.setAttribute('data-no-bx', '');
@@ -56,6 +63,11 @@
         f.addEventListener('load', () => {
             /* the Studio left studio/ inside the frame (an old link back to the app): close the frame instead */
             try { const p = f.contentWindow.location.pathname || ''; if (!/\/studio\//.test(p)) return destroy(); } catch (e) { }
+            /* 16 Dec 2026 (the owner, a screenshot of GitHub's "unicorn" error page inside the Studio tab: "Wtf?"): the host had a short
+               outage while the frame loaded, and the kept frame then showed that error page for good. A page without the Studio in it
+               is never shown: the veil stays and the frame asks again (2, 4, 8 ... up to 30 s); the next open of the tab also asks again. */
+            if (!studioIn(f)) { f.classList.add('rdsf-wait'); retry(); return; }
+            tries = 0;
             f.classList.remove('rdsf-wait');
             cam();
         });
@@ -72,6 +84,7 @@
         if (isOpen()) return true;
         try { sessionStorage.setItem('lowi.quick', String(Date.now())); } catch (e) { }
         make();
+        if (tries && fr) { tries = 0; clearTimeout(again); try { fr.src = HUB; } catch (e) { } }   /* a frame left on an error page asks again at once */
         wrap.classList.remove('rdsf-pre');
         H.classList.add('rd-studon'); fit(); cam();
         clearInterval(fullT); fullT = setInterval(() => { if (isOpen()) fit(); }, 400);

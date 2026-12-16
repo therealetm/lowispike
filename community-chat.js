@@ -51,6 +51,7 @@ const COPY={
  gone:['Message unavailable','Nachricht nicht verfügbar','Mensaje no disponible'],
  react:['React with kindness','Freundlich reagieren','Reaccionar con amabilidad'],
  reactShort:['React','Reagieren','Reaccionar'],
+ like:['Like','Gefällt mir','Me gusta'],liked:['Liked · tap for more hearts','Gefällt dir · tippen für mehr Herzen','Te gusta · toca para más corazones'],likedBy:['Liked by {n}','Gefällt {n}','Le gusta a {n}'],
  delete:['Delete','Löschen','Eliminar'],
  deleting:['Deleting…','Wird gelöscht…','Eliminando…'],
  confirmDelete:['Delete your message?','Deine Nachricht löschen?','¿Eliminar tu mensaje?'],
@@ -185,6 +186,7 @@ function lang(){try{return ['en','de','es'].indexOf((W.LowiLang&&W.LowiLang.get(
 const tr=k=>(COPY[k]||[k])[Math.max(0,lang())]||COPY[k][0];
 const button=(action,label,attrs='',cls='cs-action')=>'<button type="button" class="'+cls+'" data-sfx="none" data-chat="'+action+'" '+attrs+'>'+label+'</button>';
 let cacheJSON='',restHeight=0,restWidth=0,roomKbH=0;
+let bdayAt=0,bdayRows=[];   /* 15 Dec 2026: today's birthdays (bdayList) */
 let rxHTML=new Map(),menuFor='',menuEl=null,looks=new Map(),openId='',speak='',speakTimer=0,lastNewest='',mateTries=0;
 let scope=null,store=null,prefs={},identities=new Map(),cache=[],extrasAttempt='',extrasFlight=null,pick='',notice='',raf=0,lastCount=0,newCount=0,armed='',armTimer=0;
 const transport=W.LowiCommunityCloud.create(H,()=>refresh());
@@ -199,7 +201,7 @@ function isQuiet(){return K.quiet(prefs);}
 function unread(){return isQuiet()?0:messages().filter(m=>m.uid!==scope&&!m.status&&m.ts>(prefs.readAt||0)).length;}
 function active(){return H.active();}
 function ensureScope(){const id=H.state().uid||'';if(id===scope&&(store||!id))return;
- scope=id;sel='';threadOpen=false;dmLive=new Set();transport.reset();identities=new Map();looks=new Map();openId='';speak='';lastNewest='';cache=[];cacheJSON='';extrasAttempt='';extrasFlight=null;notice='';pick='';lastCount=0;newCount=0;
+ scope=id;bdayAt=0;bdayRows=[];sel='';threadOpen=false;dmLive=new Set();transport.reset();identities=new Map();looks=new Map();openId='';speak='';lastNewest='';cache=[];cacheJSON='';extrasAttempt='';extrasFlight=null;notice='';pick='';lastCount=0;newCount=0;
  prefs=scope?K.read(deviceStorage,prefsKey(),{}):{};prefs.blocks=prefs.blocks||{};
  store=scope?K.session({scope,storage:deviceStorage,id:()=> 'm'+crypto.randomUUID(),send:transport.send,changed:()=>{if(typingNow){typed();return;}refresh();}}):null;
  if(scope){const c=K.read(deviceStorage,cacheKey(),{});cache=Array.isArray(c.messages)?c.messages.map(K.message).filter(m=>m&&!m.demo&&!m.bot):[];transport.reload();}
@@ -647,11 +649,26 @@ function msgBody(m){const vo=voiceOf(m);if(vo)return voiceHtml(vo,m.by,'cs-voice
 /* 24 Nov 2026 (Emmanuel: "the things that made our chat more unique ... the person's birthday countdown ... their star sign ... their
    personality type ... I don't think we should have their age"): a photo post carries one small line under the name, from what the
    person shared on their profile: sign (glyph + name), type, and the birthday as a countdown (within 30 days) or the date. Never a year. */
+/* 15 Dec 2026 (the owner: "update how the experience of the app is when it's someone's birthday. It should look more impressive,
+   especially in the chat"): who has their birthday today (chat-birthday.js rules; the day comes from festive-core.js). Others only
+   from the shared day and month of the people list, the own one from the own profile; never blocked, hidden, removed, bot or test
+   accounts. Kept for a moment so one paint asks once. */
+function festNow(){try{const F=W.LowiFestive;return F&&F.today?F.today().getTime():Date.now();}catch(e){return Date.now();}}
+function bdayList(){const B=W.LowiChatBirthday,P=W.LowiProfileShare;if(!B||!P||!scope)return [];const t=Date.now();if(t-bdayAt<1500)return bdayRows;bdayAt=t;
+ try{bdayRows=B.todays({people:(H.people&&H.people())||[],own:own()||{},scope,ps:P,skip:u=>blocked(u)||hiddenAcct(u)||removedBy({uid:u})||isBotId(u)});}catch(e){bdayRows=[];}return bdayRows;}
+function bdayMark(uid){const B=W.LowiChatBirthday;try{return B&&uid&&bdayList().some(b=>b.uid===uid)?B.markHTML(Math.max(0,lang())):'';}catch(e){return '';}}
+/* her companion as the chat draws it (mate: the shared look, or your own). Someone who shares no look is drawn from what their
+   card shows anyway: the star sign of the shared birthday and their level (companion-portrait.js), not as a plain spirit */
+function bdayFace(uid,key){if(uid===scope||genomeFor(uid))return mate(uid,key);
+ try{const P=W.LowiPortrait,b=bdayList().find(x=>x.uid===uid),row=((H.people&&H.people())||[]).find(p=>p&&p.uid===uid)||{};
+  if(P&&P.svg&&b){const s=P.svg(null,key,{sign:String(b.sign||'').toLowerCase(),level:+row.lv||1});if(s)return stableIds('<span class="cp-form">'+s+'</span>',uid);}}catch(e){}
+ return mate(uid,key);}
+function bdaySync(el,shown){const B=W.LowiChatBirthday;if(!B||!el)return;try{B.sync({root:el,list:bdayList(),messages:shown,isPhoto:m=>!voiceOf(m)&&!!(albumOf(m)||photoOf(m)),face:(u,k)=>bdayFace(u,k+sid(u)),lang:Math.max(0,lang()),ps:W.LowiProfileShare,open:!!scope&&(threadOpen||!W.LowiRooms)});}catch(e){}}
 function postWho(uid){try{const P=W.LowiProfileShare;if(!P)return '';
  /* 24 Nov 2026 (Emmanuel: everyone's line showed but his own): your own posts read your own profile (own(): full birthday, type), as your profile card does */
  let pub;if(uid===scope){const me=own()||{},md=P.monthDay(me.bday);pub={md,s:md?P.signOf(md):'',t:K.type?K.type(me.t):(me.t||'')};}
  else{const row=((H.people&&H.people())||[]).find(p=>p&&p.uid===uid);if(!row)return '';pub=P.readPublic({bday:row.bday,mbti:row.t||row.mbti});}
- if(!pub.md)return '';const l=['en','de','es'][Math.max(0,lang())],nx=P.next(pub.md);
+ if(!pub.md)return '';const l=['en','de','es'][Math.max(0,lang())],nx=P.next(pub.md,festNow());
  const bits=[pub.s?P.glyph(pub.s)+' '+P.signName(pub.s,l):'',pub.t||'',nx?'🎂 '+(nx.days<=30?P.countdown(nx.days,l):P.dayMonth(pub.md,l)):''].filter(Boolean);
  return bits.length?'<span class="cs-whox">'+esc(bits.join(' · '))+'</span>':'';}catch(e){return '';}}
 function time(ts){try{return new Date(ts).toLocaleTimeString(['en','de','es'][Math.max(0,lang())],{hour:'2-digit',minute:'2-digit'});}catch(e){return '';}}
@@ -668,7 +685,10 @@ function botLines(){const out=[];let bs={};try{bs=botStore();}catch(e){}const me
 function dayKey(ts){const d=new Date(+ts||0);return d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate();}
 function dayName(ts){const d=new Date(+ts||0),n=new Date(),y=new Date(n.getFullYear(),n.getMonth(),n.getDate()-1);if(dayKey(d)===dayKey(n))return tr('today');if(dayKey(d)===dayKey(y))return tr('yesterday');
  try{return d.toLocaleDateString(['en','de','es'][Math.max(0,lang())],Object.assign({weekday:'short',day:'numeric',month:'short'},d.getFullYear()!==n.getFullYear()?{year:'numeric'}:{}));}catch(e){return d.toDateString();}}
-function dayLine(m,prev){if(!(+m.ts)||(prev&&dayKey(prev.ts)===dayKey(m.ts)))return '';return '<div class="cr-day" role="separator"><span>'+esc(dayName(m.ts))+'</span></div>';}
+/* 13 Dec 2026 (Emmanuel: "We don't want any timestamp, so it looks more active ... no timestamp to when the person sent a message or an
+   image"): no day markers and no times on messages; m.ts stays in the data for the order */
+const SHOW_TIMES=false;
+function dayLine(m,prev){if(!SHOW_TIMES)return '';if(!(+m.ts)||(prev&&dayKey(prev.ts)===dayKey(m.ts)))return '';return '<div class="cr-day" role="separator"><span>'+esc(dayName(m.ts))+'</span></div>';}
 function roomPeople(ms){const real=ms.filter(x=>x&&x.uid&&!x.demo&&!x.bot&&!x.local&&!x.status&&!blocked(x.uid)),since=Date.now()-864e5,voices=new Set(),crew=[],seen=new Set();
  for(const x of real)if(+x.ts>=since)voices.add(x.uid);
  for(let i=real.length-1;i>=0&&crew.length<8;i--){const x=real[i];if(x.uid===scope||seen.has(x.uid))continue;seen.add(x.uid);crew.push({uid:x.uid,n:x.by||''});}
@@ -690,14 +710,35 @@ function roomHead(q,ms,state,el){const rp=roomPeople(ms),meta=q('#crMeta'),link=
  if(link){const k={live:'linkLive',connecting:'linkSync',loading:'linkSync',offline:'linkOff',error:'linkErr',auth:'linkAuth'}[state]||'linkLive',h='<i aria-hidden="true"></i>'+esc(tr(k));if(link.dataset)link.dataset.state=state;if(link.innerHTML!==h)link.innerHTML=h;}
  if(crew){const h=rp.crew.length?'<span class="cr-crewl">'+esc(tr('roomCrew'))+'</span><div class="cr-crews">'+rp.crew.map(p=>button('profile',mate(p.uid,'cr'+sid(p.uid)),'data-uid="'+esc(p.uid)+'" data-name="'+esc(p.n)+'" aria-label="'+esc(botName(p.n,p.uid))+' · '+tr('profile')+'" style="--chat-color:'+hueColor(p.uid,false)+'"','cr-mate')).join('')+'</div>':'<span class="cr-crewl">'+esc(tr('roomCrew'))+'</span><p class="cr-crewnone">'+esc(tr('roomNoCrew'))+'</p>';if(crew.__html!==h){crew.innerHTML=h;crew.__html=h;}}}
 function renderLocal(m,prev,next){const mine=m.uid===scope,start=!prev||prev.uid!==m.uid||m.ts-prev.ts>300000,end=!next||next.uid!==m.uid||next.ts-m.ts>300000;
- const who=end?'<span class="cs-avatar cp-av" aria-hidden="true">'+mate(mine?(scope||'me'):m.uid,'l'+sid(m.id))+'</span>':'<span class="cp-av cp-gap" aria-hidden="true"></span>';
+ const who='';   /* 13 Dec 2026 (Emmanuel: "remove profile pictures ... just their names"): no picture in the chat */
  /* 21 Nov 2026 (Emmanuel: the chat should look so good people screenshot it): a meal photo is drawn as a photo post
     (chat-meal-post.css), so it always carries its poster's name, also on your own */
  const mealPh=!voiceOf(m)&&!albumOf(m)?photoOf(m):null,mealPost=!!(mealPh&&(mealPh.meal||mealPh.src));   /* 23 Nov 2026: a plain photo is drawn as the same photo post */
  /* 22 Nov 2026 (Emmanuel: like a TikTok photo post): name, then the spike pill where TikTok writes "Photo" */
  const head='<div class="cs-by">'+(mealPost?'<b class="cs-name cs-postname">'+esc(mine?(String(own().n||'').trim()||m.by):m.by)+'</b>'+(!mealPh.meal?'':m.id?'<button type="button" class="cs-postpill" data-chat="meal-detail" data-id="'+esc(m.id)+'" aria-haspopup="dialog">'+spikePill(mealPh.meal.lvl)+'</button>':spikePill(mealPh.meal.lvl))+postWho(mine?scope:m.uid):start&&!mine?'<b class="cs-name">'+esc(m.by)+'</b>'+botDash(m.uid,m.by):'<span class="cp-sr">'+esc(mine?tr('you'):botName(m.by,m.uid))+' '+tr('says')+'</span>')+'</div>';
- const foot='<div class="cm-foot"><time datetime="'+new Date(m.ts).toISOString()+'">'+esc(time(m.ts))+'</time></div>';
- return '<article class="cm-msg cp-msg cp-local'+(mine?' mine':'')+(start?' cp-start':'')+(end?' cp-end':'')+'" id="cm-'+esc(m.id)+'" data-who="'+esc(m.by)+'" style="--chat-color:'+(mine?'#9cdac7':hueColor(m.uid,false))+'">'+who+'<div class="cm-bub">'+head+msgBody(m)+foot+'</div></article>';}
+ const foot=SHOW_TIMES?'<div class="cm-foot"><time datetime="'+new Date(m.ts).toISOString()+'">'+esc(time(m.ts))+'</time></div>':'';
+ return '<article class="cm-msg cp-msg cp-local cm-tpost'+(mine?' mine':'')+(start?' cp-start':'')+(end?' cp-end':'')+'" id="cm-'+esc(m.id)+'" data-who="'+esc(m.by)+'" style="--chat-color:'+(mine?'#9cdac7':hueColor(m.uid,false))+'">'+who+'<div class="cm-bub">'+head+msgBody(m)+foot+'</div></article>';}
+/* hearts (13 Dec 2026, see renderMessage): one row per person (a reaction is one per person and emoji on the server) */
+const HEART='❤️',HEART_FLOAT=3;   /* 13 Dec 2026: 3, not 12 (iPhone crashed with dozens of animated layers per room) */
+function heartRows(rx){const seen=new Set(),out=[];for(const x of rx||[])if(x&&x.emoji===HEART&&x.user_id&&!seen.has(x.user_id)){seen.add(x.user_id);out.push(x);}return out;}
+const HEART_SVG='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20.3s-7.6-4.6-9.2-9.4C1.7 7.4 3.9 4.2 7.3 4.2c2 0 3.6 1.1 4.7 2.8 1.1-1.7 2.7-2.8 4.7-2.8 3.4 0 5.6 3.2 4.5 6.7-1.6 4.8-9.2 9.4-9.2 9.4z"/></svg>';
+function heartHTML(m,rows,photo){
+ /* 13 Dec 2026, norm (Emmanuel's drawing: "Herz-Icon zum Liken rechts unten" on the text post as on the photo post): the heart is always there */
+ const mine=rows.some(x=>x.user_id===scope),last=rows.slice(-3).reverse(),names=last.map(x=>x.user_id===scope?tr('you'):String(x.who||'').trim()||'Member');
+ /* 13 Dec 2026 (Emmanuel: no profile pictures in the chat): who left a heart is said, not shown as faces */
+ const faces=last.length?'<span class="cp-sr">'+esc(fill('likedBy',names.join(', ')))+'</span>':'';
+ /* the soft hearts floating up the picture: one per heart (at most HEART_FLOAT), each on its own lane and pace; no number anywhere */
+ const fl=photo&&rows.length?'<span class="cm-hfloat" aria-hidden="true">'+rows.slice(0,HEART_FLOAT).map((x,i)=>'<i style="--k:'+i+';--x:'+((i*37)%5)+';--d:'+(3.2+((i*53)%17)/10).toFixed(1)+'s;--w:'+(-(i*1.3)%4.4).toFixed(1)+'s"></i>').join('')+'</span>':'';
+ return fl+faces+button('heart',HEART_SVG,'data-id="'+esc(m.id)+'" data-emoji="'+HEART+'" aria-pressed="'+mine+'" aria-label="'+esc(tr(mine?'liked':'like'))+'"','cm-heart'+(mine?' on':'')+(photo?' cm-heart-photo':''));}
+/* a tap on the heart: the first one leaves your heart (the same reactions path as before, one per person), every tap sends a
+   heart floating up from the button on this phone only. Your heart is taken back from the ··· menu. */
+function heartBurst(b){try{const bub=b.closest('.cm-bub');if(!bub)return;b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');
+ if(W.matchMedia&&W.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const r=b.getBoundingClientRect(),o=bub.getBoundingClientRect(),h=D.createElement('i');h.className='cm-hburst';h.setAttribute('aria-hidden','true');
+ h.style.left=Math.round(r.left-o.left+r.width/2)+'px';h.style.top=Math.round(r.top-o.top)+'px';h.style.setProperty('--x',(Math.random()*36-18).toFixed(0)+'px');bub.appendChild(h);
+ const gone=()=>{if(h.parentNode)h.parentNode.removeChild(h);};h.addEventListener('animationend',gone);setTimeout(gone,1800);}catch(e){}}
+async function heartTap(b,id){heartBurst(b);if(!scope||!id)return;if(H.reactions().some(x=>x.message_id===id&&x.user_id===scope&&x.emoji===HEART))return;
+ try{await transport.react(id,HEART,own().n);}catch(x){notice=tr('reactFailed');}refresh();}
 function renderMessage(m,all,prev,next){
  if(m.local)return renderLocal(m,prev,next);
  if(m.demo||m.bot||blocked(m.uid))return '';
@@ -709,17 +750,28 @@ function renderMessage(m,all,prev,next){
  /* 28 Oct 2026 (flicker fix): nothing in the row's HTML may depend on a tap. The reaction chips go into rxHTML and are poured
     into the row's empty .cm-rx box after the list is patched (fillRx), and the actions live in the floating menu (openMenu),
     so tapping a bubble, reacting or opening the menu never re-parses the row: same photo, same companion, same scroll. */
- const reacts=K.SHOW.map(([em,g,lab])=>{const rows=rx.filter(x=>x.emoji===em);return rows.length?button('react','<span class="cm-emo" aria-hidden="true">'+g+'</span> '+rows.length,'aria-label="'+esc(lab[Math.max(0,lang())]||lab[0])+' · '+rows.length+'" data-id="'+esc(m.id)+'" data-emoji="'+esc(em)+'" aria-pressed="'+rows.some(x=>x.user_id===scope)+'"'+(transport.reactionBusy(m.id,em)?' disabled':''),'cm-chip'+(rows.some(x=>x.user_id===scope)?' on':'')):'';}).join('')+(!voiceOf(m)&&!albumOf(m)&&photoOf(m)?button('more','<span aria-hidden="true">☺</span>+','aria-label="'+esc(tr('react'))+'" data-id="'+esc(m.id)+'"','cm-chip cm-addrx'):'');rxHTML.set(m.id,reacts);   /* 24 Nov 2026: a react button under every photo post, outside the picture */
- const who=end?button('profile',mate(m.uid,'m'+sid(m.id)),'data-uid="'+esc(m.uid)+'" data-name="'+esc(m.by)+'" aria-label="'+esc(mine?tr('you'):botName(m.by,m.uid))+' · '+tr('profile')+'"','cs-avatar cp-av'):'<span class="cp-av cp-gap" aria-hidden="true"></span>';
+ /* 13 Dec 2026 (Emmanuel: "we don't want people to feel like they're competing for numbers ... the only emoji that we need, just heart"):
+    hearts only, no numbers, no emoji picker. A photo post always carries one heart button on the picture; every heart left on it is a
+    soft heart floating up the picture, and the first three people who left one show as small faces. Other messages show the faces and
+    a heart once someone left one. Older reactions of other kinds stay in the table, they are just not drawn. */
+ const hearts=heartRows(rx),reacts=heartHTML(m,hearts,!voiceOf(m)&&!albumOf(m)&&!!photoOf(m));rxHTML.set(m.id,reacts);   /* 24 Nov 2026 a react button under every photo post; since 13 Dec 2026 the heart sits on the picture */
+ /* 13 Dec 2026, norm (Emmanuel's technical drawing: "Bild- und Text-Post bekommen dieselbe Grundkomponente"): every post is one card
+    with its own picture and name, so the picture is no longer only on the last message of a run */
+ /* 13 Dec 2026 (Emmanuel: "remove profile pictures ... just the names; when you tap on the name, the profile opens"): no picture,
+    the name is the button to the profile */
+ const who='',prof='data-uid="'+esc(m.uid)+'" data-name="'+esc(m.by)+'" aria-label="'+esc(mine?tr('you'):botName(m.by,m.uid))+' · '+tr('profile')+'"';
  /* 21 Nov 2026 (Emmanuel: the chat should look so good people screenshot it): a meal photo is drawn as a photo post
     (chat-meal-post.css), so it always carries its poster's name, also on your own */
  const mealPh=!voiceOf(m)&&!albumOf(m)?photoOf(m):null,mealPost=!!(mealPh&&(mealPh.meal||mealPh.src));   /* 23 Nov 2026: a plain photo is drawn as the same photo post */
  /* 22 Nov 2026 (Emmanuel: like a TikTok photo post): name, then the spike pill where TikTok writes "Photo" */
- const head='<div class="cs-by">'+(mealPost?'<b class="cs-name cs-postname">'+esc(mine?(String(own().n||'').trim()||m.by):m.by)+'</b>'+(!mealPh.meal?'':m.id?'<button type="button" class="cs-postpill" data-chat="meal-detail" data-id="'+esc(m.id)+'" aria-haspopup="dialog">'+spikePill(mealPh.meal.lvl)+'</button>':spikePill(mealPh.meal.lvl))+postWho(mine?scope:m.uid):start&&!mine?'<b class="cs-name" data-chat="profile" data-uid="'+esc(m.uid)+'" data-name="'+esc(m.by)+'">'+esc(m.by)+'</b>'+botDash(m.uid,m.by):'<span class="cp-sr">'+esc(mine?tr('you'):botName(m.by,m.uid))+' '+tr('says')+'</span>')+'</div>';
+ const head='<div class="cs-by">'+(mealPost?button('profile',esc(mine?(String(own().n||'').trim()||m.by):m.by),prof,'cs-name cs-postname')+bdayMark(m.uid)+(!mealPh.meal?'':m.id?'<button type="button" class="cs-postpill" data-chat="meal-detail" data-id="'+esc(m.id)+'" aria-haspopup="dialog">'+spikePill(mealPh.meal.lvl)+'</button>':spikePill(mealPh.meal.lvl))+postWho(mine?scope:m.uid):button('profile',esc(mine?(String(own().n||'').trim()||m.by):m.by),prof,'cs-name')+bdayMark(m.uid)+(mine?'':botDash(m.uid,m.by)))+'</div>';
+ /* the same line a photo post carries: sign, type, birthday (profile-share.js; empty when the person shares none) */
+ const who2=mealPost?'':postWho(mine?scope:m.uid),meta=mealPost?'':'<div class="cm-meta">'+who2+'</div>',pb=photoBub(m);
+ /* 13 Dec 2026 (crash fix): plain classes instead of :has() per row, so iPhone Safari does not re-match 60 rows on every change */
  /* time sits bottom-right inside the bubble, Telegram-style; the ··· actions button rides next to it */
- const foot='<div class="cm-foot">'+(pending?'':button('more','<span aria-hidden="true">···</span>','data-id="'+esc(m.id)+'" aria-label="'+tr('more')+'" aria-haspopup="menu" aria-expanded="false"','cp-more'))+'<time datetime="'+new Date(m.ts).toISOString()+'">'+esc(time(m.ts))+'</time></div>';
- return '<article class="cm-msg cp-msg'+(mine?' mine':'')+(start?' cp-start':'')+(end?' cp-end':'')+'" id="cm-'+esc(m.id)+'" data-who="'+esc(m.by)+'" data-chat-id="'+esc(m.id)+'" style="--chat-color:'+esc(color)+'">'+who+
- '<div class="cm-bub'+photoBub(m)+'" data-chat-bub="'+esc(m.id)+'">'+head+quote+msgBody(m)+foot+
+ const foot='<div class="cm-foot">'+(pending?'':button('more','<span aria-hidden="true">···</span>','data-id="'+esc(m.id)+'" aria-label="'+tr('more')+'" aria-haspopup="menu" aria-expanded="false"','cp-more'))+(SHOW_TIMES?'<time datetime="'+new Date(m.ts).toISOString()+'">'+esc(time(m.ts))+'</time>':'')+'</div>';
+ return '<article class="cm-msg cp-msg'+(pb?'':' cm-tpost')+(mine?' mine':'')+(start?' cp-start':'')+(end?' cp-end':'')+'" id="cm-'+esc(m.id)+'" data-who="'+esc(m.by)+'" data-chat-id="'+esc(m.id)+'" style="--chat-color:'+esc(color)+'">'+who+
+ '<div class="cm-bub'+pb+(!mealPost&&!who2?' cm-nometa':'')+'" data-chat-bub="'+esc(m.id)+'">'+head+meta+quote+msgBody(m)+foot+
  (pending?'<div class="cs-delivery" role="status">'+tr(m.status==='sending'?'sending':'unconfirmed')+(m.status==='sending'?'':button('retry-send',tr('checkRetry'),'data-id="'+esc(m.id)+'"','')+button('discard',tr('discard'),'data-id="'+esc(m.id)+'"',''))+'</div>':'<div class="cm-rx" data-rx="'+esc(m.id)+'"></div>')+'</div></article>';
 }
 /* Oct 19, crash round 2: update a long list (the chat, the galaxy) piece by piece. parts are HTML strings (one or two elements
@@ -785,7 +837,7 @@ function paint(el){
  let from=Math.max(0,shown.length-roomRows);if(roomFocus){const fi=shown.findIndex(x=>x.id===roomFocus);if(fi>=0&&fi<from)from=fi;}
  const rows=shown.slice(from).map((m,j)=>{const i=from+j;return dayLine(m,shown[i-1])+renderMessage(m,ms,shown[i-1],shown[i+1]);});if(from>0)rows.unshift('<div class="cm-more">'+button('earlier',tr('earlier'),'','cs-action cm-morebtn')+'</div>');const html=shown.length?rows.join(''):'<div class="cs-empty"><span class="cs-lantern" aria-hidden="true">✧</span><b>'+tr('emptyTitle')+'</b><p>'+empty+'</p>'+(st.phase==='ready'?button('hello',tr('hi')):'')+'</div>';
  if(!threadOpen&&W.LowiRooms){if(list.__html!==''){list.textContent='';list.__html='';if(stickCtl){stickCtl.pin();stickCtl.rendered();}}}else if(list.__html!==html){patchKids(list,shown.length?rows:[html]);list.__html=html;if(stickCtl){if(ownNew)stickCtl.pin();stickCtl.rendered();}else if(near||ownNew)list.scrollTop=list.scrollHeight;else if(list.scrollTop!==y)list.scrollTop=y;if(fk&&!list.contains(D.activeElement)){const b=[...list.querySelectorAll('[data-chat]')].find(b=>b.dataset.chat===fk.a&&b.dataset.id===fk.id&&b.dataset.uid===fk.uid&&b.dataset.emoji===fk.em);if(b)b.focus({preventScroll:true});}}
- if(threadOpen||!W.LowiRooms)fillRx(list);if(menuFor)placeMenu();
+ if(threadOpen||!W.LowiRooms)fillRx(list);if(menuFor)placeMenu();bdaySync(el,shown);
  if(ownNew)newCount=0;if(ms.length>lastCount&&!pinned&&!ownNew){newCount+=ms.length-lastCount;if(!isQuiet())q('#csAnnounce').textContent=tr('newMessages');}lastCount=ms.length;
  q('#csJump').innerHTML=newCount&&!pinned&&!ownNew?button('latest','<span aria-hidden="true">↓</span> '+tr('newMessages'),'','cs-jump'):'';
  const parent=ms.find(x=>x.id===ds.draft.reply);q('#csReply').innerHTML=ds.draft.reply?'<div class="cm-replybar"><span>'+tr('replying')+' <b>'+esc(parent?parent.by:tr('gone'))+'</b></span>'+button('noreply','×','aria-label="'+tr('cancel')+'"','')+'</div>':'';
@@ -820,7 +872,7 @@ let pendingPhoto=null,photoBusy=false;
    bot was picked or you were signed out, so a tap did nothing at all. It now always answers: it opens the picker, or says why it can't. */
 function photoBar(toBot){const el=D.getElementById('csPhoto'),btn=D.getElementById('cmPhoto');if(btn){btn.setAttribute('aria-label',tr('photoBtn'));btn.title=tr('photoBtn');btn.disabled=photoBusy||voiceBusy||!!rec;btn.setAttribute('aria-disabled',String(!scope));}
  micSwap();
- const mic=D.getElementById('cmMic');if(mic){const ml=micCanDictate()?tr('micBtn'):tr('voiceBtn');mic.setAttribute('aria-label',ml);mic.title=ml;mic.disabled=photoBusy||voiceBusy||!!pendingPhoto;mic.setAttribute('aria-disabled',String(!scope));}
+ const mic=D.getElementById('cmMic');if(mic){const ml=micDictates()?tr('micBtn'):tr('voiceBtn');mic.setAttribute('aria-label',ml);mic.title=ml;mic.disabled=photoBusy||voiceBusy||!!pendingPhoto;mic.setAttribute('aria-disabled',String(!scope));}
  if(!el)return;
  if(!pendingPhoto){if(el.innerHTML)el.innerHTML='';return;}
  const pin=pendingPhoto,ai=pin.ai||{},key=pin.id+':'+(ai.st||'')+':'+(pin.wait?1:0)+':'+(pin.fx?pin.fx.st:'')+':'+(pin.fv||0);
@@ -1038,8 +1090,12 @@ function voicePlay(btn){const src=btn&&btn.getAttribute('data-src')||'';if(!K.vo
    bubble is gone or hidden for three time updates in a row (about 3/4 s: the room closed, the tab changed) pauses too. Scrolling the
    bubble out of view does not count: it is still there. Its place is kept, so a tap on it plays on. */
 let vGone=0;function voiceStop(){vGone=0;if(vAudio&&!vAudio.paused){try{vAudio.pause();}catch(e){}}}
-function voiceGone(){if(!vAudio||vAudio.paused||!vSrc){vGone=0;return;}let b=null;for(const x of D.querySelectorAll('#cmPaneChat [data-chat="voice"]'))if(x.getAttribute('data-src')===vSrc){b=x;break;}
- const r=b&&b.isConnected&&b.getBoundingClientRect();if(r&&r.width&&r.height){vGone=0;return;}if(++vGone>=3)voiceStop();}
+/* 13 Dec 2026 (Emmanuel: "the chat room voice note feature doesn't work"): the same note also has a play button in the hidden galaxy
+   bubbles, earlier in the page; only that first one was looked at, so a note started in the Chat room was taken for gone and stopped
+   after a moment. Any shown button for the note counts now. */
+function voiceGone(){if(!vAudio||vAudio.paused||!vSrc){vGone=0;return;}
+ for(const x of D.querySelectorAll('#cmPaneChat [data-chat="voice"]')){if(x.getAttribute('data-src')!==vSrc||!x.isConnected)continue;const r=x.getBoundingClientRect();if(r.width&&r.height){vGone=0;return;}}
+ if(++vGone>=3)voiceStop();}
 function voiceSync(){voiceGone();const btns=D.querySelectorAll('#cmPaneChat [data-chat="voice"]');if(!btns.length)return;const a=vAudio,d=a&&isFinite(a.duration)&&a.duration>0?a.duration:0;
  for(const b of btns){const on=!!vSrc&&b.getAttribute('data-src')===vSrc,playing=on&&a&&!a.paused,dur=+b.getAttribute('data-dur')||d||0,len=d||dur;
   b.classList.toggle('playing',!!playing);b.setAttribute('aria-pressed',String(!!playing));b.style.setProperty('--vp',on&&len?Math.min(1,a.currentTime/len).toFixed(3):'0');
@@ -1066,21 +1122,28 @@ D.addEventListener('pointerdown',keepTyping,true);D.addEventListener('mousedown'
    own speech recognition through LowiMic.dictate, started inside the tap); hold = voice message (release to send, slide left to
    cancel). Without speech recognition in the browser a tap records a voice message like before (tap the arrow to send). */
 let micHoldT=0,micRetryUp=false,micUpAt=0;const MIC_HOLD=320;
+/* 13 Dec 2026 (Emmanuel: "the chat room voice note feature doesn't work ... we used to be able to send voice note"): a tap on the mic
+   started the phone's dictation (Oct 28), so a voice note only came from holding it, and on iPhone the hold often ended as dictation or
+   nothing. The mic is the voice note key again: a tap records (tap the arrow to send, the bin to cancel), a hold records and sends when
+   you let go (slide left to cancel). The recording starts inside the touch itself, which iPhones need for the microphone. Typing by
+   voice stays on the keyboard's own dictation key. MIC_DICTATE = true brings back tap-to-dictate. */
+const MIC_DICTATE=false;
+function micDictates(){return MIC_DICTATE&&micCanDictate();}
 function micCanDictate(){const L=W.LowiMic;try{return !!(L&&L.dictate&&L.engine&&L.engine()!=='none');}catch(e){return false;}}
 /* Oct 28: a refused dictation shows the same "Mikrofon ist aus" card in the composer as a refused voice message (not a toast over the field); its retry dictates again */
 let micRetryDictate=false;
 function micDictateUI(st){if(st==='denied'){micCard('denied');micRetryDictate=true;return true;}if(st==='listen'&&micErr){micCard('');}const m=D.getElementById('cmMic');if(!m)return;const on=st==='listen';m.classList.toggle('cs-dictating',on);m.setAttribute('aria-pressed',String(on));}
 function micTap(){if(rec){recStop(true);return;}micCard('');
- if(micCanDictate()){const inp=D.getElementById('cmInput');if(inp){notice='';W.LowiMic.dictate(inp,micDictateUI);return;}}
+ if(micDictates()){const inp=D.getElementById('cmInput');if(inp){notice='';W.LowiMic.dictate(inp,micDictateUI);return;}}
  recStart('tap',0,true);}
 D.addEventListener('pointerdown',e=>{const m=e.target&&e.target.closest&&e.target.closest('#cmMic');if(!m||m.disabled)return;if(e.pointerType==='mouse'&&e.button!==0)return;
  e.preventDefault();micDownAt=Date.now();micRetryUp=false;if(rec)return;micPress={id:e.pointerId,x:e.clientX,t:Date.now()};try{m.setPointerCapture(e.pointerId);}catch(x){}
- clearTimeout(micHoldT);if(!micCanDictate()){recStart('hold',e.clientX);return;}
+ clearTimeout(micHoldT);if(!micDictates()){recStart('hold',e.clientX,true);return;}
  micHoldT=setTimeout(()=>{if(micPress&&!rec)recStart('hold',micPress.x);},MIC_HOLD);},true);
 D.addEventListener('pointermove',e=>{if(!micPress||e.pointerId!==micPress.id||!rec||rec.mode!=='hold')return;const dx=e.clientX-micPress.x,bar=D.querySelector('#csRec .cs-rec');if(bar){bar.classList.toggle('cancelling',dx<-40);bar.style.setProperty('--dx',Math.min(0,Math.max(-120,dx))+'px');}
  if(dx<-110){micPress=null;recStop(false);}},true);
 function micUp(e,cancelled){if(!micPress||e.pointerId!==micPress.id)return;const held=Date.now()-micPress.t;micPress=null;clearTimeout(micHoldT);micUpAt=Date.now();
- if(!rec){if(micRetryUp&&!cancelled){micRetryUp=false;recStart('tap',0,true);return;}micRetryUp=false;if(!cancelled&&held<MIC_HOLD&&micCanDictate())micTap();return;}const bar=D.querySelector('#csRec .cs-rec');if(bar){bar.classList.remove('cancelling');bar.style.removeProperty('--dx');}
+ if(!rec){if(micRetryUp&&!cancelled){micRetryUp=false;recStart('tap',0,true);return;}micRetryUp=false;if(!cancelled&&held<MIC_HOLD&&micDictates())micTap();return;}const bar=D.querySelector('#csRec .cs-rec');if(bar){bar.classList.remove('cancelling');bar.style.removeProperty('--dx');}
  if(cancelled||held<MIC_HOLD||rec.starting){rec.mode='tap';recUI();}else recStop(true);}
 D.addEventListener('pointerup',e=>micUp(e,false),true);D.addEventListener('pointercancel',e=>micUp(e,true),true);
 
@@ -1136,7 +1199,7 @@ function openPerson(id,name){if(!id)return;const bt=botOf(id),mine=id===scope;co
  if(bt){try{const C=W.LowiCompanionCore;form=C&&C.formName?C.formName(bt.stage,bt.el,['en','de','es'][Math.max(0,lang())]):'';}catch(e){}rows+=pcRow(tr('companion'),bt.mate);}/* 24 Oct (Eman: "What does Tide Radiant even mean?"): the companion's name only, no evolution form word next to it */
  rows+=pcRow(tr('pcSign'),sign?(bt?sign:signTxt(sign)):tr('pcNotYet'),!sign);
  if(bt)rows+=pcRow(tr('born'),[pcDate(bt.bday),fill('ageN',bt.age)].filter(Boolean).join(' · '));
- else if(md&&PS){const nx=PS.next(md);rows+=pcRow(tr('pcBday'),PS.dayMonth(md,L)+' · '+PS.countdown(nx.days,L));}
+ else if(md&&PS){const nx=PS.next(md,festNow());rows+=pcRow(tr('pcBday'),PS.dayMonth(md,L)+' · '+PS.countdown(nx.days,L));}
  else rows+=pcRow(tr('pcBday'),tr('pcNotYet'),true)+(mine&&H.setBday?'<div class="cp-share">'+button('bday-add',esc(tr('psAddBday')),'','cp-act cp-act-pri cp-share-btn')+'</div>':'');
  if(!bt&&!mine)rows+=pcRow(tr('pcType'),type||tr('psNoType'),!type);
  /* own card without a type: the free test in the user's language, and the picker to save the result. Never on someone else's card. */
@@ -1151,8 +1214,9 @@ function openPerson(id,name){if(!id)return;const bt=botOf(id),mine=id===scope;co
   (!bt&&W.LowiWorldNotes?button('world-note','<i aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" focusable="false"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.8 10.5c3 1.6 13.4 1.6 16.4 0M12 3.5c-2.4 2.6-2.4 14.4 0 17" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></i><span>'+tr('pcWorld')+'</span>','data-uid="'+esc(id)+'" data-name="'+esc(n)+'" aria-label="'+esc(fill('pcWorldA',n))+'"','cp-act cp-act-pri'):
 button('select-close','<i aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" focusable="false"><path d="M5 6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5v6a2.5 2.5 0 0 1-2.5 2.5H11l-4 4v-4h0A2 2 0 0 1 5 13z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></i><span>'+tr('pcChat')+'</span>','data-uid="'+esc(id)+'" aria-label="'+esc(fill('talkBtn',n))+'"','cp-act cp-act-pri'))+
   button('energy','<i aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" focusable="false"><path d="M13 3 6 13.5h5L10 21l7-10.5h-5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></i><span>'+tr('pcEnergy')+'</span>','data-uid="'+esc(id)+'" data-name="'+esc(n)+'"'+(care?'':' disabled aria-disabled="true" title="'+esc(tr('pcEnergyNo'))+'"'),'cp-act')+
-  /* 9 Dec 2026 letters on stone (stone-letters.js): a slow letter that becomes a stone in their cave */
-  (!bt&&W.LowiStoneLetters?button('stone-letter','<i aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" focusable="false"><path d="M5 15.5c-1.2-3.6.6-8.2 4.6-9.6 3.9-1.4 8.6.2 9.6 4.2.9 3.6-1 7.3-5 8.1-4 .8-8-.2-9.2-2.7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 11.5c1.2-.8 2.6.6 3.8-.2M9.4 14.2c1.4-.6 3 .5 4.6-.3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></i><span>'+esc(W.LowiStoneLetters.label(n).text)+'</span>','data-uid="'+esc(id)+'" data-name="'+esc(n)+'" aria-label="'+esc(W.LowiStoneLetters.label(n).aria)+'"','cp-act'):'');
+  /* 9 Dec 2026 letters (stone-letters.js): a slow letter; since 15 Dec 2026 it is carved into a tree in their world (no stones), so its
+     icon is a letter, not a stone */
+  (!bt&&W.LowiStoneLetters?button('stone-letter','<i aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" focusable="false"><rect x="3.5" y="6" width="17" height="12.5" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M4.5 7.5l7.5 6 7.5-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i><span>'+esc(W.LowiStoneLetters.label(n).text)+'</span>','data-uid="'+esc(id)+'" data-name="'+esc(n)+'" aria-label="'+esc(W.LowiStoneLetters.label(n).aria)+'"','cp-act'):'');
  const foot=bt?(bt.line&&bt.line[Math.max(0,lang())]?'<p class="cg-pline">“'+esc(bt.line[Math.max(0,lang())])+'”</p>':'')+'<p class="cp-note">'+tr('botNote')+'</p>':(!mine&&!md?'<p class="cp-note">'+tr('pcSoon')+'</p>':'')+(!mine?'<div class="cp-blk">'+button('block',tr('block'),'data-uid="'+esc(id)+'" data-name="'+esc(n)+'"')+'<p class="cp-blk-note">'+tr('blockNote')+'</p><p class="cs-result" id="csBlockResult" role="status"></p></div>':'')+'<p class="cp-note">'+tr('pcSharedNote')+(mine?'':' '+tr('pcLiveNote'))+'</p>';/* Nov 5 2026 (owner's screenshot of Antje's card): Block sat under the long "Everyone sees..." note, below the sheet's edge, cut mid-line. It now comes right after the details, its line under it like an iOS footer; the general note closes the card. */
  return sheet('<div class="cp-card" data-person="'+esc(id)+'"><div class="cp-hero"><div class="cp-photo'+(!bt&&p.avatar?' has-pic':'')+'">'+art+'</div><h2>'+esc(n)+(bt?' <span class="cg-bottag">'+tr('botTag')+'</span>':botDash(id,n))+'</h2><p class="cp-live cp-'+cls+'"><i aria-hidden="true"></i><span>'+esc(st)+'</span></p></div><div class="cp-acts">'+acts+'</div><div class="cp-rows">'+rows+'</div>'+foot+'</div>');}
 /* 24 Oct 2026 08:30 (Emmanuel: birthday and star sign always on the Community card, no consent ask, no hide toggle). Only an account
@@ -1255,12 +1319,12 @@ const cxIc=k=>'<svg class="cx-ic" viewBox="0 0 24 24" aria-hidden="true" fill="n
 function fillRx(list){
  const fa=D.activeElement,fr=fa&&fa.closest&&fa.closest('.cm-rx')&&{id:fa.dataset.id,em:fa.dataset.emoji};
  for(const box of list.querySelectorAll('.cm-rx[data-rx]')){const h=rxHTML.get(box.getAttribute('data-rx'))||'';if((box.__h||'')!==h){box.innerHTML=h;}box.__h=h;}
- if(fr&&!list.contains(D.activeElement)){const b=[...list.querySelectorAll('.cm-rx [data-chat="react"]')].find(x=>x.dataset.id===fr.id&&x.dataset.emoji===fr.em);if(b)b.focus({preventScroll:true});}
+ if(fr&&!list.contains(D.activeElement)){const b=[...list.querySelectorAll('.cm-rx [data-chat="react"],.cm-rx [data-chat="heart"]')].find(x=>x.dataset.id===fr.id&&x.dataset.emoji===fr.em);if(b)b.focus({preventScroll:true});}
 }
 function menuHTML(m){
  const mine=m.uid===scope,id=esc(m.id),L=Math.max(0,lang()),admin=isAdmin();
  const own=new Set(H.reactions().filter(x=>x.message_id===m.id&&x.user_id===scope).map(x=>x.emoji));
- const bar='<div class="cx-bar" role="group" aria-label="'+esc(tr('react'))+'">'+K.SHOW.map(([k,g,lab])=>button('react','<span class="cm-emo" aria-hidden="true">'+g+'</span>','data-id="'+id+'" data-emoji="'+esc(k)+'" aria-pressed="'+own.has(k)+'" aria-label="'+esc(lab[L]||lab[0])+'"','cx-emo'+(own.has(k)?' on':''))).join('')+'</div>';
+ const bar='<div class="cx-bar" role="group" aria-label="'+esc(tr('react'))+'">'+K.SHOW.filter(x=>x[0]===HEART).map(([k,g,lab])=>button('react','<span class="cm-emo" aria-hidden="true">'+g+'</span>','data-id="'+id+'" data-emoji="'+esc(k)+'" aria-pressed="'+own.has(k)+'" aria-label="'+esc(lab[L]||lab[0])+'"','cx-emo'+(own.has(k)?' on':''))).join('')+'</div>';
  const item=(a,label,ic,cls)=>button(a,'<span class="cx-tx">'+esc(label)+'</span>'+cxIc(ic),'data-id="'+id+'" role="menuitem"','cx-item'+(cls?' '+cls:''));
  const pinNow=admin?roomPinned():null;
  return bar+'<div class="cx-list" role="menu" aria-label="'+esc(tr('more'))+'">'+item('reply',tr('reply'),'reply')+(W.LowiAsk&&!voiceOf(m)&&String(plain(m)||'').trim()?item('translate',tr('translate'),'reply'):'')+(admin?(pinNow&&pinNow.id===m.id?item('unpin',tr('unpinMsg'),'pin'):item('pin-msg',tr('pinMsg'),'pin')):'')+(mine?item('delete',tr(armed===m.id?'confirmDelete':'delete'),'delete','cx-danger'+(armed===m.id?' armed':'')):item('report',tr('report'),'report','cx-danger'))+'</div>';
@@ -1325,12 +1389,12 @@ function closeMenu(){
 D.addEventListener('keydown',e=>{if(e.key==='Escape'&&menuFor&&menuEl&&menuEl.classList.contains('on')){e.preventDefault();e.stopPropagation();closeMenu();}},true);
 W.addEventListener('resize',()=>{if(menuFor)placeMenu();});D.addEventListener('visibilitychange',()=>{if(D.hidden)closeMenu();});D.addEventListener('scroll',()=>{if(menuFor)placeMenu();},true);
 D.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-chat]');if(!b){const bub=e.target.closest&&e.target.closest('#cmPaneChat [data-chat-bub]');if(bub&&!(W.getSelection&&String(W.getSelection()).trim())){const mid=bub.getAttribute('data-chat-bub'),m=messages().find(x=>x.id===mid);if(m&&!m.status){if(menuFor===mid)closeMenu();else openMenu(mid,false);}}return;}e.preventDefault();e.stopPropagation();const a=b.dataset.chat,id=b.dataset.id;if(menuFor&&a!=='delete'&&b.closest('.cx-menu'))closeMenu();
- if(a==='stone-letter'){try{if(W.LowiStoneLetters)W.LowiStoneLetters.write(b.dataset.uid,b.dataset.name||'');}catch(e){}return;}if(a==='world-note'){try{if(W.LowiWorldNotes)W.LowiWorldNotes.compose(b.dataset.uid,b.dataset.name||'');}catch(e){}return;}if(a==='send'){if(sendKeep||D.activeElement===D.getElementById('cmInput'))focusInput();sendKeep=false;send();}else if(a==='reload'){transport.reload();loadExtras(true);}else if(a==='settings')settings();else if(a==='bday-add'){try{if(W.LowiR2&&W.LowiR2.close)W.LowiR2.close();}catch(x){}setTimeout(askBday,260);}else if(a==='type-pick'){try{if(W.LowiR2&&W.LowiR2.close)W.LowiR2.close();}catch(x){}setTimeout(()=>{const t=D.createElement('button');t.setAttribute('data-r5','mbti-pick');t.style.display='none';D.body.appendChild(t);t.click();t.remove();},260);}else if(a==='profile')openProfile(b.dataset.uid,b.dataset.name);else if(a==='person'){connect(b.dataset.uid,b.dataset.name);}else if(a==='voice'){voicePlay(b);}else if(a==='mic'){/* keyboard / switch control only: a pointer tap or hold was already handled on pointerup */if(Date.now()-micDownAt>700&&Date.now()-micUpAt>700)micTap();}else if(a==='rec-send'){recStop(true);}else if(a==='rec-cancel'){recStop(false);}else if(a==='mic-retry'){micCard('');const inp=D.getElementById('cmInput');if(micRetryDictate&&inp&&W.LowiMic&&W.LowiMic.dictate&&micCanDictate()){micRetryDictate=false;W.LowiMic.dictate(inp,micDictateUI);}else{micRetryDictate=false;recStart('tap',0,true);}}else if(a==='mic-close'){micCard('');}else if(a==='photo-pick'){pickPhoto();}else if(a==='photo-clear'){clearPhoto();notice='';refresh();focusInput();}else if(a==='energy'){const u=b.dataset.uid,nm=b.dataset.name;if(!u||botOf(u)||!(W.LowiMicroBook&&W.LowiMicroBook.openCare))return;try{if(W.LowiR2&&W.LowiR2.close)W.LowiR2.close();}catch(x){}setTimeout(()=>{try{W.LowiMicroBook.openCare({uid:u,n:nm},{top:true});}catch(x){}},260);}else if(a==='select'){sel=sel===b.dataset.uid?'':b.dataset.uid;refresh();}else if(a==='to-all'){sel='';refresh();}else if(a==='select-close'){const u=b.dataset.uid||'',nm=b.dataset.name||'';try{if(W.LowiR2&&W.LowiR2.close)W.LowiR2.close();}catch(x){}setTimeout(()=>connect(u,nm),260);}else if(a==='thread'){thread(true,id);refresh();}else if(a==='photo'&&b.dataset.md&&mealDetail(b.dataset.md)){/* a meal photo opens its details (Oct 25) */}else if(a==='photo'){photoView(b.dataset.src,b.dataset.name);}else if(a==='meal-detail'){if(!mealDetail(b.dataset.id))photoView(b.dataset.src||'',b.dataset.name||'');}else if(a==='history'){thread(!threadOpen);refresh();}else if(a==='members'){crewOpen=!crewOpen;refresh();}else if(a==='pin-go'){goPinned(id);}else if(a==='pin-msg'){openId='';pick='';pinMessage(id);}else if(a==='unpin'){openId='';pick='';unpinRoom();}else if(a==='close-thread'){crewOpen=false;/* the room's back button goes back to the channel list, like Telegram *//* item 36: no channel list any more: the tab you came from, else Community closes (section-nav.js back) */const U=W.LowiRoomsUI,S=W.LowiSections;if(U&&U.back&&S&&S.back&&D.documentElement.classList.contains('rm-room-open'))S.back();else thread(false);refresh();const h=D.querySelector('#cgTo .cg-hist');if(h&&h.focus)h.focus({preventScroll:true});}else if(a==='open-galaxy')openGalaxy(b.dataset.uid);else if(a==='hello'){draft(tr('hiText'),null);refresh();focusInput();}else if(a==='more'||a==='pick'){if(menuFor===id)closeMenu();else openMenu(id,e.detail===0);}else if(a==='reply'){openId='';pick='';draft(draftState().draft.text,id);refresh();focusInput();}
+ if(a==='stone-letter'){try{if(W.LowiStoneLetters)W.LowiStoneLetters.write(b.dataset.uid,b.dataset.name||'');}catch(e){}return;}if(a==='world-note'){try{if(W.LowiWorldNotes)W.LowiWorldNotes.compose(b.dataset.uid,b.dataset.name||'');}catch(e){}return;}if(a==='send'){if(sendKeep||D.activeElement===D.getElementById('cmInput'))focusInput();sendKeep=false;send();}else if(a==='reload'){transport.reload();loadExtras(true);}else if(a==='settings')settings();else if(a==='bday-add'){try{if(W.LowiR2&&W.LowiR2.close)W.LowiR2.close();}catch(x){}setTimeout(askBday,260);}else if(a==='type-pick'){try{if(W.LowiR2&&W.LowiR2.close)W.LowiR2.close();}catch(x){}setTimeout(()=>{const t=D.createElement('button');t.setAttribute('data-r5','mbti-pick');t.style.display='none';D.body.appendChild(t);t.click();t.remove();},260);}else if(a==='profile')openProfile(b.dataset.uid,b.dataset.name);else if(a==='person'){connect(b.dataset.uid,b.dataset.name);}else if(a==='voice'){voicePlay(b);}else if(a==='mic'){/* keyboard / switch control only: a pointer tap or hold was already handled on pointerup */if(Date.now()-micDownAt>700&&Date.now()-micUpAt>700)micTap();}else if(a==='rec-send'){recStop(true);}else if(a==='rec-cancel'){recStop(false);}else if(a==='mic-retry'){micCard('');const inp=D.getElementById('cmInput');if(micRetryDictate&&inp&&W.LowiMic&&W.LowiMic.dictate&&micDictates()){micRetryDictate=false;W.LowiMic.dictate(inp,micDictateUI);}else{micRetryDictate=false;recStart('tap',0,true);}}else if(a==='mic-close'){micCard('');}else if(a==='photo-pick'){pickPhoto();}else if(a==='photo-clear'){clearPhoto();notice='';refresh();focusInput();}else if(a==='energy'){const u=b.dataset.uid,nm=b.dataset.name;if(!u||botOf(u)||!(W.LowiMicroBook&&W.LowiMicroBook.openCare))return;try{if(W.LowiR2&&W.LowiR2.close)W.LowiR2.close();}catch(x){}setTimeout(()=>{try{W.LowiMicroBook.openCare({uid:u,n:nm},{top:true});}catch(x){}},260);}else if(a==='select'){sel=sel===b.dataset.uid?'':b.dataset.uid;refresh();}else if(a==='to-all'){sel='';refresh();}else if(a==='select-close'){const u=b.dataset.uid||'',nm=b.dataset.name||'';try{if(W.LowiR2&&W.LowiR2.close)W.LowiR2.close();}catch(x){}setTimeout(()=>connect(u,nm),260);}else if(a==='thread'){thread(true,id);refresh();}else if(a==='photo'&&b.dataset.md&&mealDetail(b.dataset.md)){/* a meal photo opens its details (Oct 25) */}else if(a==='photo'){photoView(b.dataset.src,b.dataset.name);}else if(a==='meal-detail'){if(!mealDetail(b.dataset.id))photoView(b.dataset.src||'',b.dataset.name||'');}else if(a==='history'){thread(!threadOpen);refresh();}else if(a==='members'){crewOpen=!crewOpen;refresh();}else if(a==='pin-go'){goPinned(id);}else if(a==='pin-msg'){openId='';pick='';pinMessage(id);}else if(a==='unpin'){openId='';pick='';unpinRoom();}else if(a==='close-thread'){crewOpen=false;/* the room's back button goes back to the channel list, like Telegram *//* item 36: no channel list any more: the tab you came from, else Community closes (section-nav.js back) */const U=W.LowiRoomsUI,S=W.LowiSections;if(U&&U.back&&S&&S.back&&D.documentElement.classList.contains('rm-room-open'))S.back();else thread(false);refresh();const h=D.querySelector('#cgTo .cg-hist');if(h&&h.focus)h.focus({preventScroll:true});}else if(a==='open-galaxy')openGalaxy(b.dataset.uid);else if(a==='hello'){draft(tr('hiText'),null);refresh();focusInput();}else if(a==='more'||a==='pick'){if(menuFor===id)closeMenu();else openMenu(id,e.detail===0);}else if(a==='reply'){openId='';pick='';draft(draftState().draft.text,id);refresh();focusInput();}
  /* 22 Nov 2026: translate a message into the app's language (lowi-ai, the app's free AI, 20 a day per person); shown under the bubble */
  else if(a==='translate'){openId='';pick='';closeMenu();const m=messages().find(x=>x.id===id),row=D.getElementById('cm-'+id),bub=row&&row.querySelector('.cm-bub');if(!m||!bub||!W.LowiAsk)return;
   let out=bub.querySelector('.cm-trans');if(!out){out=D.createElement('div');out.className='cm-trans';out.style.cssText='margin:6px 2px 2px;padding:6px 10px;border-left:2px solid rgba(159,216,255,.6);font-size:14px;opacity:.92;white-space:pre-wrap';bub.appendChild(out);}
   out.textContent=tr('translating');const txt=String(ph0(m)||'');
-  W.LowiAsk.call({action:'translate',text:txt,to:['en','de','es'][Math.max(0,lang())]}).then(j=>{out.textContent=j.text||'';},e=>{out.textContent=tr(e&&e.code==='limit'?'trLimit':'trFail');});}else if(a==='noreply'){draft(draftState().draft.text,null);refresh();focusInput();}else if(a==='mention'){draft((D.getElementById('cmInput').value||'').replace(/@[\p{L}\p{N}_-]*$/u,'@'+b.dataset.name+' '),draftState().draft.reply);refresh();focusInput();}else if(a==='earlier'){if(stickCtl)stickCtl.release();const l=D.getElementById('cmList'),fromBottom=l?l.scrollHeight-l.scrollTop:0;roomRows+=ROOM_ROWS;paint(D.getElementById('cmPaneChat'));if(l)l.scrollTop=l.scrollHeight-fromBottom;}else if(a==='latest'){const l=D.getElementById('cmList');l.scrollTop=l.scrollHeight;if(stickCtl)stickCtl.pin();newCount=0;refresh();}else if(a==='retry-send')send(id);else if(a==='discard'){store.discard(id);refresh();}else if(a==='react'){pick='';openId='';try{await transport.react(id,b.dataset.emoji,own().n);}catch(x){notice=tr('reactFailed');}refresh();}else if(a==='report')openReport(id);else if(a==='block')blockPerson(b.dataset.uid,b.dataset.name,true);else if(a==='unblock')blockPerson(b.dataset.uid,'',false);else if(a==='delete'){
+  W.LowiAsk.call({action:'translate',text:txt,to:['en','de','es'][Math.max(0,lang())]}).then(j=>{out.textContent=j.text||'';},e=>{out.textContent=tr(e&&e.code==='limit'?'trLimit':'trFail');});}else if(a==='noreply'){draft(draftState().draft.text,null);refresh();focusInput();}else if(a==='mention'){draft((D.getElementById('cmInput').value||'').replace(/@[\p{L}\p{N}_-]*$/u,'@'+b.dataset.name+' '),draftState().draft.reply);refresh();focusInput();}else if(a==='earlier'){if(stickCtl)stickCtl.release();const l=D.getElementById('cmList'),fromBottom=l?l.scrollHeight-l.scrollTop:0;roomRows+=ROOM_ROWS;paint(D.getElementById('cmPaneChat'));if(l)l.scrollTop=l.scrollHeight-fromBottom;}else if(a==='latest'){const l=D.getElementById('cmList');l.scrollTop=l.scrollHeight;if(stickCtl)stickCtl.pin();newCount=0;refresh();}else if(a==='retry-send')send(id);else if(a==='discard'){store.discard(id);refresh();}else if(a==='heart'){heartTap(b,id);}else if(a==='react'){pick='';openId='';try{await transport.react(id,b.dataset.emoji,own().n);}catch(x){notice=tr('reactFailed');}refresh();}else if(a==='report')openReport(id);else if(a==='block')blockPerson(b.dataset.uid,b.dataset.name,true);else if(a==='unblock')blockPerson(b.dataset.uid,'',false);else if(a==='delete'){
   if(armed!==id){armed=id;clearTimeout(armTimer);armTimer=setTimeout(()=>{armed='';renderMenu();},3500);renderMenu();return;}closeMenu();try{await transport.remove(id);}catch(x){notice=tr('deleteFailed');}refresh();}
 });
 D.addEventListener('focusin',fit);D.addEventListener('focusout',()=>requestAnimationFrame(fit));W.addEventListener('resize',()=>{fit();clearTimeout(W.__cpResize);W.__cpResize=setTimeout(()=>{if(active()){refresh();if(sk)sk.resize();}},120);});if(W.visualViewport){W.visualViewport.addEventListener('resize',fit);W.visualViewport.addEventListener('scroll',fit);}roomVV();

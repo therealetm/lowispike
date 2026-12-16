@@ -23,7 +23,12 @@
     const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
     const KEY = 'lowi.things.v1', IDS = ['pearl', 'shell'];
     /* the pearl in her water's own measure (half screen heights and seconds; y up, z into the picture) */
-    const P = { R: 0.05, REST_Y: -0.46, FLOOR: -0.68, TOP: 0.62, PAD: 0.1, Z: [-0.25, 0.7], Z_HOME: 0.12, DRAG: 1.15, SINK: 0.14, LIFT: 1.6, BOUNCE: 0.45, BUMP_GAP: 0.5, FLICK: 0.95, HIT_PX: 30, OUT_S: 4, GLOW: 2.3, SEEN: 0.82, FADE: 0.86 };
+    /* CROWN: while she carries it, its middle this many of its radii above the top of her outline (crown() below; a little more than
+       one, as her bell stretches a little while she swims); HELD: it is this much bigger then, and lit (litTex), so you see she has it */
+    const P = { R: 0.05, REST_Y: -0.46, FLOOR: -0.68, TOP: 0.62, PAD: 0.1, Z: [-0.25, 0.7], Z_HOME: 0.12, DRAG: 1.15, SINK: 0.14, LIFT: 1.6, BOUNCE: 0.45, BUMP_GAP: 0.5, FLICK: 0.95, HIT_PX: 30, OUT_S: 4, HOME_IN: 0.08, GLOW: 2.3, SEEN: 0.82, FADE: 0.86, CROWN: 1.3, HELD: 1.2,
+        /* round 2, second pass: SHOW: she holds it on her head at least this long (s of her clock); LOOP: the small loop she swims with it
+           ([across, up and down], half screen heights); FLOAT: let go, it floats this long before it sinks; BACK: how far she backs off */
+        SHOW: 4.4, LOOP: [0.08, 0.05], FLOAT: 3.2, BACK: 0.22 };
     /* her scenes: the first one FIRST s after she is free, then one every GAP s; the breaks grow by one length every CALM_S seconds
        nobody touches the screen, up to CALM_MAX; FETCH s after your flick she goes for it; a touch holds her next scene back TOUCH s */
     const T = { FIRST: [3.5, 6], GAP: [36, 68], CALM_S: 150, CALM_MAX: 3, FETCH: 0.45, TOUCH: 2.5 };
@@ -32,6 +37,10 @@
        left (of half the screen's width), GAP: seconds between two notes of hers, FALL: how fast it sinks in, AFTER: seconds after
        your last tap until she answers your playing (from YOURS taps on) */
     const SH = { R: 0.085, Y: -0.5, Z: 0.16, X: 0.56, HIT_PX: 34, GAP: 0.42, FALL: 0.75, GLOW: 1.7, AFTER: 1.3, YOURS: 3 };
+    /* 13 Dec 2026 (Emmanuel: "Und warum ist er eine Muschel? ... Mach die Muschel weg. Die macht auch gar keinen Sinn."): the shell is
+       never shown at Home. Its code and what is kept about it (lowi.things.v1 got/met.shell) stay, harmless: it is not one of her
+       things in the water, it never comes, no scene of hers uses it, "sing" is her own voice. true brings it all back. */
+    const SHELL_AT_HOME = false;
     /* small tunes on the five-note ladder (jelly-voice.js step): she plays one from start to end, your taps walk through one too */
     const TUNES = [[0, 2, 4, 2, 0], [0, 1, 2, 4, 2], [4, 2, 1, 0], [0, 2, 4, 5, 4, 2], [2, 2, 4, 2, 0], [0, 4, 2, 5, 4], [5, 4, 2, 1, 2, 0]];
     /* the note after `i` notes of tune `t` (both wrap) */
@@ -70,43 +79,84 @@
        back softly while it is in view. Out of view (you looked away) it waits OUT_S seconds and then drifts back in from that side. */
     function stepPearl(o, dt, e) {
         dt = clamp(+dt || 0, 0, 0.05); if (o.held) { o.v[0] = o.v[1] = o.v[2] = 0; o.out = 0; return o; }
+        /* round 2, 15 Dec 2026 (the simulated owner's review: "she just hangs there while her pearl rolls away"): e.range (jelly-home.js pearlRange) is where
+           her head can reach; the pearl's walls, floor and resting height stay inside it, so it never goes where she cannot follow */
+        const W0 = wallsOf(e && e.range, e && e.asp), REST = W0.rest, FLOOR = W0.floor, TOP = W0.top;
         const x0 = o.p[0], y0 = o.p[1], k = Math.exp(-dt * P.DRAG); o.v[0] *= k; o.v[1] *= k; o.v[2] *= k;
-        o.v[1] += (o.p[1] > P.REST_Y ? -P.SINK : (P.REST_Y - o.p[1]) * P.LIFT) * dt;
+        o.v[1] += (o.p[1] > REST ? (o.float > 0 ? 0 : -P.SINK) : (REST - o.p[1]) * P.LIFT) * dt; if (o.float > 0) o.float = Math.max(0, o.float - dt);   /* round 2, second pass: let go from her head it floats a moment (letGo float) */
+        /* round 2, second pass: let go from her head at the top of her room it is above where she reaches (TOP); once it has floated, the
+           water brings it back down within her reach as fast as it lifts it from below (sinking on its own she waited seconds under it) */
+        if (!(o.float > 0) && o.p[1] > TOP) o.v[1] -= (o.p[1] - TOP) * P.LIFT * dt;
         o.p[0] += o.v[0] * dt; o.p[1] += o.v[1] * dt; o.p[2] += o.v[2] * dt;
         o.p[2] += (P.Z_HOME - o.p[2]) * Math.min(1, dt * 0.3);
         o.p[2] = clamp(o.p[2], P.Z[0], P.Z[1]);
-        const mx = Math.max(0.08, (e && e.asp || 0.46) - P.PAD);
+        const mx = W0.mx;
         /* 10 Dec 2026 (Emmanuel: "That bubble is stuck on the screen ... when I change the direction ... it's not stuck in the world"):
            anchored (e.anchored: it keeps its place in the world while you look round), out of view it simply stays where it is, and
            the edges of the picture only send it back when its own push takes it there, never when the view turns past it */
         if (e && e.anchored) {
             if (e.inView === false) { o.out = (o.out || 0) + dt; return o; }
-            o.out = 0; const mx = Math.max(0.08, (e.asp || 0.46) - P.PAD);
-            if (Math.abs(x0) <= mx && Math.abs(o.p[0]) > mx) { o.p[0] = Math.sign(o.p[0]) * mx; o.v[0] = -Math.sign(o.p[0]) * Math.abs(o.v[0]) * P.BOUNCE; }
-            if (y0 <= P.TOP && o.p[1] > P.TOP) { o.p[1] = P.TOP; o.v[1] = -Math.abs(o.v[1]) * P.BOUNCE; } else if (y0 >= P.FLOOR && o.p[1] < P.FLOOR) { o.p[1] = P.FLOOR; o.v[1] = Math.abs(o.v[1]) * P.BOUNCE; }
+            o.out = 0;
+            /* round 2: its own push never takes it further past a wall, also when it already lay a hair beyond one (a wall it
+               touched, carried there by the view): before, only a step across a wall bounced, and from just past it a flick rolled it
+               off the screen where she could not follow */
+            if (Math.abs(o.p[0]) > mx && Math.abs(o.p[0]) > Math.abs(x0)) { const sx = Math.sign(o.p[0]); o.p[0] = sx * Math.max(mx, Math.abs(x0)); o.v[0] = -sx * Math.abs(o.v[0]) * P.BOUNCE; }
+            if (o.p[1] > TOP && o.p[1] > y0) { o.p[1] = Math.max(TOP, y0); o.v[1] = -Math.abs(o.v[1]) * P.BOUNCE; } else if (o.p[1] < FLOOR && o.p[1] < y0) { o.p[1] = Math.min(FLOOR, y0); o.v[1] = Math.abs(o.v[1]) * P.BOUNCE; }
             return o;
         }
         if (e && e.inView === false) {
             o.out = (o.out || 0) + dt;
-            if (o.out > P.OUT_S) { const to = (o.p[0] < 0 ? -1 : 1) * (mx - 0.06); o.p[0] += (to - o.p[0]) * Math.min(1, dt * 0.9); o.p[1] += (clamp(o.p[1], P.REST_Y, P.TOP) - o.p[1]) * Math.min(1, dt * 0.9); }
+            if (o.out > P.OUT_S) { const to = (o.p[0] < 0 ? -1 : 1) * (mx - 0.06); o.p[0] += (to - o.p[0]) * Math.min(1, dt * 0.9); o.p[1] += (clamp(o.p[1], REST, TOP) - o.p[1]) * Math.min(1, dt * 0.9); }
             return o;
         }
         o.out = 0;
         if (o.p[0] > mx) { o.p[0] = mx; o.v[0] = -Math.abs(o.v[0]) * P.BOUNCE; } else if (o.p[0] < -mx) { o.p[0] = -mx; o.v[0] = Math.abs(o.v[0]) * P.BOUNCE; }
-        if (o.p[1] > P.TOP) { o.p[1] = P.TOP; o.v[1] = -Math.abs(o.v[1]) * P.BOUNCE; } else if (o.p[1] < P.FLOOR) { o.p[1] = P.FLOOR; o.v[1] = Math.abs(o.v[1]) * P.BOUNCE; }
+        if (o.p[1] > TOP) { o.p[1] = TOP; o.v[1] = -Math.abs(o.v[1]) * P.BOUNCE; } else if (o.p[1] < FLOOR) { o.p[1] = FLOOR; o.v[1] = Math.abs(o.v[1]) * P.BOUNCE; }
         return o;
     }
+    /* the pearl's walls: the picture's edges, inside the range her head reaches (r: { x, y0, y1 }, or none: the picture's) */
+    function wallsOf(r, asp) {
+        const mx0 = Math.max(0.08, (+asp || 0.46) - P.PAD), ok = r && isFinite(r.x) && isFinite(r.y0) && isFinite(r.y1) && r.y1 > r.y0;
+        const mx = ok ? Math.max(0.06, Math.min(mx0, r.x)) : mx0, floor = ok ? clamp(r.y0, P.FLOOR, P.TOP - 0.1) : P.FLOOR, top = ok ? clamp(r.y1, floor + 0.1, P.TOP) : P.TOP;
+        return { mx, floor, top, rest: clamp(P.REST_Y, floor + 0.02, top) };
+    }
+    /* round 2: a free pearl at rest never hangs on her outline: pts = her body's points on the screen (px), q = the pearl's middle (px),
+       rr = its rim (px). -> { gap: px from its rim to her nearest point (negative: over her), dir: [x, y] the way out (unit, screen px) } */
+    function gapTo(pts, q, rr) {
+        let best = 1e9, bx = 0, by = 0;
+        for (const p of pts || []) { const d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d < best) { best = d; bx = p[0]; by = p[1]; } }
+        if (best >= 1e9) return { gap: 1e9, dir: [0, 0] };
+        const dx = q[0] - bx, dy = q[1] - by, l = Math.hypot(dx, dy);
+        return { gap: best - rr, dir: l > 1e-6 ? [dx / l, dy / l] : [1, 0] };
+    }
     /* her body against a thing: her bell's middle (a quarter of her height ahead of her centre) and how far it reaches */
-    function head(her) { const k = her.tall * 0.25; return [her.p[0] + her.h[0] * k, her.p[1] + her.h[1] * k]; }
-    function reach(her) { return her.tall * 0.2 + P.R; }
-    /* where it sits while she carries it: on the tip of her bell */
+    /* round 2: Home tells where her head is as drawn (her.head, her.hr: jelly-home.js herEnv); the old guess stays where it does not */
+    function head(her) { if (her.head && isFinite(her.head[0])) return her.head; const k = her.tall * 0.25; return [her.p[0] + her.h[0] * k, her.p[1] + her.h[1] * k]; }
+    function reach(her) { return her.hr > 0 ? her.hr + P.R : her.tall * 0.2 + P.R; }
+    /* where it sat while she carried it until 15 Dec 2026: on the tip of her bell (now crown() below, on screen; tip is kept for her
+       fallback where nothing better is known) */
     function tip(her) { const k = her.tall * 0.5 + P.R * 0.5; return [her.p[0] + her.h[0] * k, her.p[1] + her.h[1] * k, her.p[2] - 0.02]; }
+    /* 15 Dec 2026 (the owner, on the first fix that drew it behind her: "when she carries her pearl home, you just don't see the pearl
+       ... She's carrying air. She should hold it on top of her head where I can see it, just not over her face"): while she carries it,
+       the pearl rides ON her crown, on the screen: its middle CROWN pearl radii above the top edge of her outline as drawn this frame
+       (box: { t, l, r, ax }, ax = where her crown is across), so all of it shows above her, never over her eyes, blush or smile, at every
+       turn of her heading, and for every form however tall or crowned. r: the pearl's rim radius on screen. -> { x, y } on screen */
+    function crown(box, r) {
+        const l = Math.min(box.l, box.r), rt = Math.max(box.l, box.r), x = isFinite(box.ax) ? clamp(box.ax, l, rt) : (l + rt) / 2;
+        return { x, y: box.t - (r > 0 ? r : 0) * P.CROWN };
+    }
+    /* a part of her that circles round her and is not her body: cell-jelly-3d.js draws her little things on their orbit at her
+       renderOrder + 0.96 and her sparkles at + 0.95 (her face at + 0.9, her body parts at + 0.00 .. + 0.3) */
+    function circling(m) { const f = (+(m && m.renderOrder) || 0) % 1; return f > 0.945 && f < 0.999; }
+    /* her outline where nothing better is known (no camera: the tests, a phone without the world): her middle and height on screen
+       (Home's own measure, jelly-home.js px()), a little wider and taller than her body so the pearl stays above it */
+    function outlineOf(c, h) { return { l: c[0] - h * 0.62, r: c[0] + h * 0.62, t: c[1] - h * 0.62, b: c[1] + h * 0.5, ax: c[0] }; }
     /* she swims into it: it is pushed along her way and away from her, harder the faster she is. now: seconds; false while she
        carries it, right after the last nudge, or when she is not touching it */
     function bump(o, her, now) {
         if (o.held || now - (o.bumpAt == null ? -9 : o.bumpAt) < P.BUMP_GAP) return false;
         const hd = head(her), dx = o.p[0] - hd[0], dy = o.p[1] - hd[1], d = Math.hypot(dx, dy);
-        if (d > reach(her) || Math.abs(o.p[2] - her.p[2]) > 0.5) return false;
+        if (d > (her.hr > 0 ? her.hr * 0.85 : reach(her)) || Math.abs(o.p[2] - her.p[2]) > 0.5) return false;   /* round 2: her head as drawn: she nudges it with her head itself */
         const push = 0.22 + clamp(+her.speed || 0, 0, 1.2) * 0.9, nx = d > 1e-3 ? dx / d : 0, ny = d > 1e-3 ? dy / d : 1;
         o.v[0] += (her.h[0] * 0.55 + nx * 0.45) * push; o.v[1] += (her.h[1] * 0.55 + ny * 0.45) * push + 0.06; o.v[2] += her.h[2] * 0.12;
         o.bumpAt = now; return true;
@@ -164,7 +214,13 @@
         const b = basis(v), dot = w => q[0] * w[0] + q[1] * w[1] + q[2] * w[2], z = dot(b.F); if (!(z > 0.05)) return null;
         return [dot(b.R) / z / v.tanX * (asp || 0.46), dot(b.U) / z / v.tanY, (z / 6 - 1) / 0.35];
     }
-    const core = { KEY, IDS, P, T, SH, TUNES, LINES, KINDS, parse, stepPearl, toHome, fromHome, head, reach, tip, bump, flick, nextScene, calm, gap, lineFor, noteOf, shellSpot, touch, due };
+    /* 15 Dec 2026 (the owner's screenshots: a big glass bubble sat on her tentacles; AGENTS.md "nothing may cover the main subject"): her
+       things are drawn BEHIND her, always. Her body draws at 70 (jelly-home.js); her pearl and her shell draw at BEHIND, so wherever
+       one floats free (in front of her in the water too) it passes behind her, seen softly through her glass, and never covers her.
+       Until then a thing nearer to you than her drew at 71, over her. While she carries the pearl it rides on her crown (crown()),
+       outside her outline, so it is seen whole and still covers nothing of her. */
+    const BEHIND = 69;
+    const core = { wallsOf, gapTo, KEY, IDS, P, T, SH, BEHIND, TUNES, LINES, KINDS, parse, stepPearl, toHome, fromHome, head, reach, tip, crown, outlineOf, circling, bump, flick, nextScene, calm, gap, lineFor, noteOf, shellSpot, touch, due, SHELL_AT_HOME, pearlGone, homeIn };
     if (typeof module === 'object' && module.exports) { module.exports = core; return; }
 
     /* ---------- in her aquarium ---------- */
@@ -176,7 +232,7 @@
     const tourOn = () => { try { return !!(W.LowiTutorial && W.LowiTutorial.isOn && W.LowiTutorial.isOn()); } catch (e) { return false; } };
     const busy = () => H.classList.contains('lr-on') || H.classList.contains('lr-wait') || !!D.querySelector('.r2-ov, #sheetwrap.on, #lwRide:not([hidden]), #jtForm, #jgPage');
     const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
-    const S = { st: parse(LS.get(KEY)), scene: null, last: '', freeT: 0, nextIn: span(T.FIRST), alone: 0, now: 0, fetchIn: 0, fetchTo: null, env: null, recent: [], actIn: 0, actName: '', line: '', acts: 0, dueT: 0, coming: '', yours: 0, yoursIn: 0, heardIn: 0 };
+    const S = { st: parse(LS.get(KEY)), scene: null, last: '', freeT: 0, nextIn: span(T.FIRST), alone: 0, now: 0, fetchIn: 0, fetchTo: null, env: null, recent: [], actIn: 0, actName: '', line: '', acts: 0, dueT: 0, coming: '', yours: 0, yoursIn: 0, heardIn: 0, heldT: 0, box: null };
     const save = () => LS.set(KEY, JSON.stringify(S.st));
     /* something healthy was done today: the day's sun (sun-meter.js: meals, water, moves, scans) has at least one point */
     const healthy = () => { try { const v = W.LowiSun && W.LowiSun.live && W.LowiSun.live(); return !!(v && v.raw > 0); } catch (e) { return false; } };
@@ -187,7 +243,7 @@
        the others in her water (clear in the middle, its rim and a soft light catching it), a little smaller and fainter than before */
     function pearlTex(T3) {
         const N = 256, c = D.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'), m = N / 2, r = m / P.GLOW;
-        let pal = null; try { const B = W.LowiBirthCompanion, b = B && B.get && B.get(); pal = W.LowiCellJelly.palette(b && b.sign || ''); } catch (e) { }
+        let pal = null; try { const B = W.LowiBirthCompanion, b = B && B.get && B.get(); pal = W.LowiCellJelly.palette(b && !b.misty && b.sign || ''); } catch (e) { }   /* round 2: no birthday, no sign: a calm pearl */
         const A = pal && pal.a || [0.74, 0.62, 1], Bc = pal && pal.b || [0.5, 0.92, 0.86], Cc = pal && pal.c || [1, 0.62, 0.9], WH = [1, 1, 1];
         const mix = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t];
         const rgb = (v, a) => 'rgba(' + v.map(n => Math.round(clamp(n, 0, 1) * 255)).join(',') + ',' + a + ')';
@@ -204,12 +260,23 @@
         x.beginPath(); x.arc(m - r * 0.08, m - r * 0.62, r * 0.05, 0, 6.2832); x.fillStyle = 'rgba(255,255,255,.8)'; x.fill();
         const t = new T3.CanvasTexture(c); if (T3.SRGBColorSpace && 'colorSpace' in t) t.colorSpace = T3.SRGBColorSpace; return t;
     }
-    const pearl = { id: 'pearl', p: [(Math.random() * 2 - 1) * 0.18, P.REST_Y, P.Z_HOME], v: [0, 0, 0], held: false, here: S.st.met.pearl > 0, out: 0, bumps: 0, pop: 0, bumpAt: -9, noBump: false, sp: null, mat: null,
+    const pearl = { id: 'pearl', p: [(Math.random() * 2 - 1) * 0.18, P.REST_Y, P.Z_HOME], v: [0, 0, 0], held: false, here: S.st.met.pearl > 0, out: 0, bumps: 0, pop: 0, bumpAt: -9, noBump: false, sp: null, mat: null, tex: null, lit: null,
         tick, off, hit, tap };
+    /* lit (15 Dec 2026): the same pearl while she carries it, its glass and light about twice as strong (the quiet picture laid twice)
+       and a clearer rim, so it reads on her crown over a bright stream */
+    function litTex() {
+        const a = W.LowiWorld3D, T3 = a && a.THREE, src = pearl.tex && pearl.tex.image; if (!T3 || !src || !(src.width > 0)) return null;
+        try {
+            const N = src.width, c = D.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'), m = N / 2, r = m / P.GLOW;
+            x.drawImage(src, 0, 0); x.drawImage(src, 0, 0);
+            x.beginPath(); x.arc(m, m, r - 1.5, 0, 6.2832); x.lineWidth = 3; x.strokeStyle = 'rgba(255,255,255,.55)'; x.stroke();
+            const t = new T3.CanvasTexture(c); if (T3.SRGBColorSpace && 'colorSpace' in t) t.colorSpace = T3.SRGBColorSpace; return t;
+        } catch (e) { return null; }
+    }
     function make() {
         const a = W.LowiWorld3D, T3 = a && a.THREE; if (!T3 || !a.scene) return false;
-        pearl.mat = new T3.SpriteMaterial({ map: pearlTex(T3), transparent: true, depthWrite: false, depthTest: false, fog: false, opacity: 0 });
-        pearl.sp = new T3.Sprite(pearl.mat); pearl.sp.name = 'aq-pearl'; pearl.sp.userData.lwKeep = true; pearl.sp.userData.calmKeep = true; pearl.sp.renderOrder = 71; pearl.sp.frustumCulled = false; pearl.sp.visible = false;
+        pearl.tex = pearlTex(T3); pearl.lit = null; pearl.mat = new T3.SpriteMaterial({ map: pearl.tex, transparent: true, depthWrite: false, depthTest: false, fog: false, opacity: 0 });
+        pearl.sp = new T3.Sprite(pearl.mat); pearl.sp.name = 'aq-pearl'; pearl.sp.userData.lwKeep = true; pearl.sp.userData.calmKeep = true; pearl.sp.renderOrder = BEHIND; pearl.sp.frustumCulled = false; pearl.sp.visible = false;
         a.scene.add(pearl.sp); return true;
     }
     function off() { if (pearl.sp && pearl.sp.visible) pearl.sp.visible = false; if (pearl.mat) pearl.mat.opacity = 0; if (S.scene) stop(false); S.freeT = 0; }
@@ -228,11 +295,15 @@
         try { J().awake(25); } catch (e) { }
     }
     function draw(dt, e) {
-        const o = pearl, want = o.here && !e.holo ? P.FADE : 0; o.mat.opacity += (want - o.mat.opacity) * Math.min(1, dt * 7); o.pop = Math.max(0, o.pop - dt * 4);
+        /* round 2, second pass: let go, it keeps its light while it floats (o.float s), so you see where her pearl went; then it is a quiet glass bubble again */
+        const o = pearl, lit = o.held || o.float > 0, want = o.here && !e.holo ? (lit ? 1 : P.FADE) : 0;   /* round 2: on her crown fully there */ o.mat.opacity += (want - o.mat.opacity) * Math.min(1, dt * 7); o.pop = Math.max(0, o.pop - dt * 4);
         const show = o.mat.opacity > 0.02; if (o.sp.visible !== show) o.sp.visible = show; if (!show) return;
         const bob = o.held ? 0 : Math.sin(S.now * 1.3) * 0.006, s = e.spot([o.p[0], o.p[1] + bob, o.p[2]], o.sp.position);
-        const k = 2 * P.R * P.GLOW * P.SEEN * s.hh * e.farScale(o.p[2]) * (1 + 0.22 * o.pop);
-        o.sp.scale.set(k, k, 1); o.sp.renderOrder = o.p[2] > e.her.p[2] + 0.03 ? 69 : 71;   /* behind her or in front of her (her body draws at 70) */
+        o.sz = (o.sz || 1) + ((o.held ? P.HELD : 1) - (o.sz || 1)) * Math.min(1, dt * 5);   /* it grows onto her crown and shrinks back smoothly (it jumped) */
+        const k = 2 * P.R * P.GLOW * P.SEEN * s.hh * e.farScale(o.p[2]) * (1 + 0.22 * o.pop) * o.sz;
+        o.sp.scale.set(k, k, 1); o.sp.renderOrder = BEHIND;   /* always behind her (her body draws at 70): it never covers her */
+        /* on her crown it is lit, so you see she has it; back in the water it is a quiet glass bubble among the others again */
+        const map = lit ? (o.lit || (o.lit = litTex())) : o.tex; if (map && o.mat.map !== map) { o.mat.map = map; o.mat.needsUpdate = true; }
     }
 
     /* ---------- the music shell ---------- */
@@ -265,7 +336,7 @@
     function makeShell() {
         const a = W.LowiWorld3D, T3 = a && a.THREE; if (!T3 || !a.scene) return false;
         shell.mat = new T3.SpriteMaterial({ map: shellTex(T3), transparent: true, depthWrite: false, depthTest: false, fog: false, opacity: 0 });
-        shell.sp = new T3.Sprite(shell.mat); shell.sp.name = 'aq-shell'; shell.sp.userData.lwKeep = true; shell.sp.userData.calmKeep = true; shell.sp.renderOrder = 69; shell.sp.frustumCulled = false; shell.sp.visible = false;
+        shell.sp = new T3.Sprite(shell.mat); shell.sp.name = 'aq-shell'; shell.sp.userData.lwKeep = true; shell.sp.userData.calmKeep = true; shell.sp.renderOrder = BEHIND; shell.sp.frustumCulled = false; shell.sp.visible = false;
         a.scene.add(shell.sp); return true;
     }
     function offShell() { if (shell.sp && shell.sp.visible) shell.sp.visible = false; if (shell.mat) shell.mat.opacity = 0; shell.listen = false; }
@@ -283,7 +354,7 @@
         const want = o.here && !e.holo ? 1 : 0; o.mat.opacity += (want - o.mat.opacity) * Math.min(1, dt * 7); o.pop = Math.max(0, o.pop - dt * 3);
         const show = o.mat.opacity > 0.02; if (o.sp.visible !== show) o.sp.visible = show; if (!show) return;
         const s = e.spot(o.p, o.sp.position), k = 2 * SH.R * SH.GLOW * s.hh * e.farScale(o.p[2]) * (1 + 0.2 * o.pop);
-        o.sp.scale.set(k, k, 1); o.sp.renderOrder = o.p[2] > e.her.p[2] + 0.03 ? 69 : 71;
+        o.sp.scale.set(k, k, 1); o.sp.renderOrder = BEHIND;
         /* you played it (YOURS taps or more) and stopped: she heard that */
         if (S.yoursIn > 0) { S.yoursIn -= dt; if (S.yoursIn <= 0) { const n = S.yours; S.yours = 0; S.yoursIn = 0; if (n >= SH.YOURS) S.heardIn = 25; } }
         /* ... as soon as she is free (she finishes her plankton first), within 25 seconds */
@@ -323,14 +394,15 @@
         drop: () => ({ step: c => { const o = c.o; if (!o.here) { const side = c.e.her.p[0] > 0 ? -1 : 1; o.p = [side * Math.min(0.2, c.e.vw.asp * 0.45), 0.9, P.Z_HOME]; o.w = null; o.v = [0, -0.95, 0]; o.held = false; o.here = true; if (!S.st.got.pearl) { S.st.got.pearl = today(); save(); } snd('drop'); } return true; } }),
         /* she swims up to it and stops beside it, `room` away from touching it */
         near: (room, want, max) => ({ step: (c, dt) => {
-            max -= dt; const o = c.o, h = c.e.her, g = h.tall * 0.25 + reach(h) + room, dx = h.p[0] - o.p[0], dy = h.p[1] - o.p[1], d = Math.hypot(dx, dy) || 1e-3;
-            c.home.play({ to: [o.p[0] + dx / d * g, o.p[1] + dy / d * g, o.p[2]], want, near: 0.04 });
+            /* round 2: where Home tells her head, her HEAD stops `room` from touching it (her middle went there: a big form stopped far off) */
+            max -= dt; const o = c.o, h = c.e.her, hh = !!h.head, at = hh ? head(h) : h.p, g = (hh ? 0 : h.tall * 0.25) + reach(h) + room, dx = at[0] - o.p[0], dy = at[1] - o.p[1], d = Math.hypot(dx, dy) || 1e-3;
+            c.home.play({ to: [o.p[0] + dx / d * g, o.p[1] + dy / d * g, o.p[2]], want, near: 0.04, head: hh });
             return max <= 0 || (d < g + 0.07 && Math.abs(h.p[2] - o.p[2]) < 0.4);
         } }),
         /* she swims through it: it is nudged along her way */
         bump: (want, max) => ({ in(c) { this.n = c.o.bumps; c.o.listen = true; }, step(c, dt) {
-            max -= dt; const o = c.o, h = c.e.her, dx = o.p[0] - h.p[0], dy = o.p[1] - h.p[1], d = Math.hypot(dx, dy) || 1e-3;
-            c.home.play({ to: [o.p[0] + dx / d * 0.12, o.p[1] + dy / d * 0.12, o.p[2]], want, near: 0.02 });
+            max -= dt; const o = c.o, h = c.e.her, hh = !!h.head, at = hh ? head(h) : h.p, dx = o.p[0] - at[0], dy = o.p[1] - at[1], d = Math.hypot(dx, dy) || 1e-3;
+            c.home.play({ to: [o.p[0] + dx / d * 0.12, o.p[1] + dy / d * 0.12, o.p[2]], want, near: 0.02, head: hh });
             if (max <= 0 || o.bumps > this.n) { o.listen = false; return true; } return false;
         } }),
         /* she rings the shell: she swims at it until her bell touches it and stays there, so the shell is still in view beside her */
@@ -339,16 +411,34 @@
             if (o.bumps > this.n || max <= 0) { o.listen = false; c.home.play({ to: [h.p[0], h.p[1], h.p[2]], want: 0, near: 9 }); return true; }
             c.home.play({ to: [o.p[0], o.p[1], o.p[2]], want, near: 0.02 }); return false;
         } }),
-        /* she takes it on the tip of her bell */
+        /* she takes it with the tip of her bell (and it settles onto her crown, tick) */
         grab: max => ({ in(c) { c.o.noBump = true; }, step(c, dt) {
-            max -= dt; const o = c.o, h = c.e.her, d = Math.hypot(o.p[0] - h.p[0], o.p[1] - h.p[1]);
-            c.home.play({ to: [o.p[0], o.p[1], o.p[2]], want: 0.92, near: 0.02 });
-            if (d < h.tall * 0.5 + P.R + 0.04 && Math.abs(h.p[2] - o.p[2]) < 0.4) { o.held = true; o.noBump = false; o.pop = 1; snd('bump'); return true; }
+            max -= dt; const o = c.o, h = c.e.her, hh = !!h.head, at = hh ? head(h) : h.p, d = Math.hypot(o.p[0] - at[0], o.p[1] - at[1]);
+            c.home.play({ to: [o.p[0], o.p[1], o.p[2]], want: 0.92, near: 0.02, head: hh });   /* round 2: her head goes to it, and takes it when it touches */
+            if ((hh ? d < h.hr * 0.8 : d < h.tall * 0.5 + P.R + 0.04) && Math.abs(h.p[2] - o.p[2]) < 0.4) { o.held = true; o.noBump = false; o.pop = 1; snd('bump'); return true; }
             if (max <= 0) { o.noBump = false; return true; }
             return false;
         } }),
-        carry: (to, want, max) => ({ step(c, dt) { max -= dt; const h = c.e.her; c.home.play({ to, want, near: 0.05 }); return max <= 0 || !c.o.held || (Math.hypot(h.p[0] - to[0], h.p[1] - to[1]) < 0.09 && Math.abs(h.p[2] - to[2]) < 0.15); } }),
-        letGo: up => ({ step(c) { const o = c.o, h = c.e.her; if (o.held) { o.held = false; o.v = [h.h[0] * 0.12, 0.08 + (up || 0), 0]; o.bumpAt = S.now + 0.9; o.pop = 1; if (up) snd('flick'); } return true; } }),
+        /* she carries it to `to`: the PEARL goes there (15 Dec 2026: it rides on her crown, so she swims to just under that spot) */
+        carry: (to, want, max) => ({ step(c, dt) { max -= dt; const h = c.e.her, o = c.o, rm = h.room; let at = o.held ? [to[0] - (o.p[0] - h.p[0]), to[1] - (o.p[1] - h.p[1]), to[2]] : to;
+            if (rm) at = [clamp(at[0], -rm.x, rm.x), clamp(at[1], rm.y0, rm.y1), at[2]];   /* round 2: only as far as she can swim */
+            c.home.play({ to: at, want, near: 0.05, face: o.held }); return max <= 0 || !o.held || (Math.hypot(h.p[0] - at[0], h.p[1] - at[1]) < 0.09 && Math.abs(h.p[2] - to[2]) < 0.15); } }),
+        letGo: (up, float) => ({ step(c) { const o = c.o, h = c.e.her; if (o.held) { o.held = false; o.v = [h.h[0] * 0.12, 0.08 + (up || 0), 0]; o.bumpAt = S.now + 0.9; o.pop = 1; o.float = float > 0 ? +float : 0; if (up) snd('flick'); } return true; } }),
+        /* round 2, second pass (the simulated owner's review: "She holds the pearl for like one second, drops it, and at the big level it
+           sinks behind her and it's just gone. Let her show it off"): with it on her head she swims a small loop where she is, her face
+           to you, until she has held it `min` s of her clock */
+        show: (min, want) => ({ in(c) { const h = c.e.her, rm = h.room, rx = rm ? clamp(rm.x, 0.02, P.LOOP[0]) : P.LOOP[0], ry = P.LOOP[1];
+                const cx = rm ? clamp(h.p[0], -Math.max(0, rm.x - rx), Math.max(0, rm.x - rx)) : h.p[0], cy = rm ? clamp(h.p[1], Math.min(rm.y1, rm.y0 + ry), Math.max(rm.y0, rm.y1 - ry)) : h.p[1];
+                const a0 = Math.atan2(h.p[1] - cy, h.p[0] - cx); this.pts = []; for (let i = 1; i <= 8; i++) { const a = a0 + i / 8 * 6.2832; this.pts.push([cx + Math.cos(a) * rx, cy + Math.sin(a) * ry, h.p[2]]); }
+                if (rm) this.pts = this.pts.map(q => [clamp(q[0], -rm.x, rm.x), clamp(q[1], rm.y0, rm.y1), q[2]]); this.i = 0; this.t = 0; },
+            step(c, dt) { const h = c.e.her, o = c.o, q = this.pts[this.i % this.pts.length]; this.t += dt;
+                c.home.play({ to: q, want, near: 0.03, face: true });
+                if (Math.hypot(h.p[0] - q[0], h.p[1] - q[1]) < 0.035 || this.t > 1.3) { this.i++; this.t = 0; }
+                return !o.held || S.heldT >= min || this.i > 24; } }),
+        /* ... and when she lets it go (it floats a moment, letGo float), she backs off a little, below it and away, so you still see it */
+        back: max => ({ in(c) { const h = c.e.her, o = c.o, rm = h.room, at = head(h); let dx = at[0] - o.p[0], dy = at[1] - o.p[1] - 0.12; const d = Math.hypot(dx, dy) || 1;
+                let to = [h.p[0] + dx / d * P.BACK, h.p[1] + dy / d * P.BACK, h.p[2]]; if (rm) to = [clamp(to[0], -rm.x, rm.x), clamp(to[1], rm.y0, rm.y1), to[2]]; this.to = to; },
+            step(c, dt) { max -= dt; const h = c.e.her; c.home.play({ to: this.to, want: 0.45, near: 0.03, face: true }); return max <= 0 || Math.hypot(h.p[0] - this.to[0], h.p[1] - this.to[1]) < 0.04; } }),
         /* she swims to a place in her water (a point, or a function of the moment) and stops there */
         go: (to, want, max) => ({ in(c) { this.to = typeof to === 'function' ? to(c) : to; }, step(c, dt) { max -= dt; const h = c.e.her, p = this.to; c.home.play({ to: p, want, near: 0.05 }); return max <= 0 || (Math.hypot(h.p[0] - p[0], h.p[1] - p[1]) < 0.08 && Math.abs(h.p[2] - p[2]) < 0.08); } }),
         /* her answer to what you said (jelly-talk.js gave it with the act) */
@@ -366,7 +456,9 @@
             B.near(0.07, 0.85, 7), B.bump(0.9, 5), B.wait(0.6), B.cheer(), B.mark('♥')],
         nudge: () => [B.near(0.08, 0.55, 8), B.wait(0.5), B.bump(0.5, 5), B.wait(1.1), B.say('nudge'), B.wait(1.6)],
         chase: () => [B.near(0.06, 0.8, 8), B.bump(1, 4), B.say('chase'), B.near(0.05, 0.95, 6), B.bump(1, 4), B.near(0.05, 0.95, 6), B.bump(0.9, 4), B.wait(0.4), B.cheer(), B.mark('♥')],
-        carry: () => { const mx = Math.max(0.08, S.env.vw.asp - 0.22), to = [(Math.random() * 2 - 1) * mx, -0.25 + Math.random() * 0.5, 0.05 + Math.random() * 0.3]; return [B.grab(9), B.carry(to, 0.6, 9), B.wait(0.4), B.letGo(0), B.wait(0.5), B.say('carry'), B.wait(1.6)]; },
+        /* round 2, second pass: she takes it, carries it a little way, says so and shows it to you on her head (at least SHOW s held),
+           then lets it float off her head and backs off below it, so it stays in view */
+        carry: () => { const mx = Math.max(0.08, S.env.vw.asp - 0.22), to = [(Math.random() * 2 - 1) * mx, -0.25 + Math.random() * 0.5, 0.05 + Math.random() * 0.3]; return [B.grab(9), B.carry(to, 0.6, 9), B.say('carry'), B.show(P.SHOW, 0.5), B.letGo(0, P.FLOAT), B.back(1.6), B.wait(1.4)]; },
         'shell:find': () => [B.dropShell(), B.until(c => !c.o.fall, 6), B.mark('!'), B.wait(0.7), B.near(0.1, 0.75, 8), B.wait(0.5), B.say('shellFind'), B.wait(1.9), B.ringIt(0.6, 6), B.mark('!?'), B.met(), B.wait(0.9), B.say('sings'), B.wait(2.1),
             B.ringIt(0.7, 4), B.wait(0.25), B.ringIt(0.7, 4), B.wait(0.25), B.ringIt(0.7, 4), B.wait(0.5), B.cheer(), B.mark('♥')],
         'shell:tune': () => { const n = TUNES[shell.tune % TUNES.length].length - shell.at, b = [B.near(0.09, 0.6, 8), B.wait(0.4)]; for (let i = 0; i < n; i++) b.push(B.ringIt(0.6, 4), B.wait(0.12)); return b.concat([B.note('♪'), B.wait(0.5), B.say('tune'), B.wait(1.7)]); },
@@ -408,7 +500,7 @@
         dance: () => [B.mark('♪'), B.line()].concat(ring(), [B.mark('♥'), B.wait(0.6)]),
         /* "sing", "music", "play your shell": with her shell she plays the rest of its tune and sings along; without it she sings alone */
         sing: () => {
-            if (!(shell.here && S.st.met.shell > 0)) return [B.mark('♪'), B.sing(5), B.wait(0.9), B.line(), B.wait(1.5), B.mark('♪'), B.sing(4), B.wait(1)];
+            if (!(SHELL_AT_HOME && shell.here && S.st.met.shell > 0)) return [B.mark('♪'), B.sing(5), B.wait(0.9), B.line(), B.wait(1.5), B.mark('♪'), B.sing(4), B.wait(1)];
             const n = TUNES[shell.tune % TUNES.length].length - shell.at, b = [B.mark('♪'), B.near(0.09, 0.75, 8), B.line(), B.wait(0.3)]; for (let i = 0; i < n; i++) b.push(B.ringIt(0.6, 4), B.wait(0.12));
             b.push(B.sing(4), B.wait(0.9), B.mark('♪'), B.wait(0.8)); b.o = shell; return b;
         },
@@ -425,8 +517,10 @@
         ride: () => [B.line(), B.wait(1.2), B.ride()],
         bye: () => [B.cheer(), B.wait(0.3), B.line(), B.wait(1.3)]
     };
+    /* what her scenes may know of: without the shell at Home (SHELL_AT_HOME) it is as if it never came */
+    function seen() { return SHELL_AT_HOME ? S.st : Object.assign({}, S.st, { got: Object.assign({}, S.st.got, { shell: '' }), met: Object.assign({}, S.st.met, { shell: 0 }) }); }
     function start(name) {
-        if (!S.env) return false; const act = name.indexOf('act:') === 0 ? ACT[name.slice(4)] : null, make = act || SCENES[name]; if (!make) return false;
+        if (!S.env || (!SHELL_AT_HOME && name.indexOf('shell') === 0)) return false; const act = name.indexOf('act:') === 0 ? ACT[name.slice(4)] : null, make = act || SCENES[name]; if (!make) return false;
         if (name === 'garden:visit') { let o = null; try { o = W.LowiJellyGarden.visit(); } catch (e) { } if (!o) return false; S.gardenO = o; }
         const beats = make(); S.scene = { name, o: beats.o || (name.indexOf('shell') === 0 ? shell : pearl), beats, i: -1, cur: null }; return true;
     }
@@ -441,7 +535,7 @@
     function stop(done) {
         const sc = S.scene; if (!sc) return; S.scene = null;
         try { J().play(null); } catch (e) { }
-        shell.listen = false; pearl.listen = false; pearl.noBump = false; if (pearl.held) { pearl.held = false; pearl.v = [0, 0.05, 0]; }
+        shell.listen = false; pearl.listen = false; pearl.noBump = false; if (pearl.held) { pearl.held = false; pearl.v = [0, 0.05, 0]; pearl.float = P.FLOAT * 0.6; }   /* round 2, second pass: off her head it floats a moment first */
         S.freeT = 0; S.nextIn = gap(S.alone); if (done) S.last = sc.name;
     }
     function run(dt, e) {
@@ -460,15 +554,28 @@
         const e = S.env; if (!e || !free(e) || S.scene || S.actIn > 0 || S.fetchIn > 0 || !SCENES['garden:' + name] || !o || !o.p) return false;
         S.gardenO = o; S.alone = 0; return start('garden:' + name);
     }
+    /* her pearl is in her water but out of sight (you looked away from it) for more than a blink, or further to a side than her head
+       can reach (mx: the pearl's wall there, wallsOf) */
+    function pearlGone(o, mx) { return !!(o && o.here && !o.held && ((o.out || 0) > 0.25 || (mx > 0 && Math.abs(o.p[0]) > mx + 0.02))); }
+    /* 16 Dec 2026: the view turned and left her pearl in the picture but further to a side than her head can reach (its walls only stop
+       its own push, 10 Dec). Lying there, the water brings it back within her reach, slowly (P.HOME_IN half screen heights a second).
+       Out of sight it stays where it is, as before. -> its new x */
+    function homeIn(x, mx, dt) { const a = Math.abs(x); return a > mx ? Math.sign(x) * Math.max(mx, a - P.HOME_IN * dt) : x; }
     function free(e) { const m = e.her.mode; return !e.holo && e.awake && !e.food && !e.pulled && (m === 'rest' || m === 'wander' || m === 'play') && !tourOn() && !busy(); }
     function direct(dt, e) {
         if (!free(e)) { if (S.scene) stop(false); S.freeT = 0; if (e.holo || !e.awake) { S.fetchIn = 0; S.actIn = 0; } return; }
         S.alone += dt; S.freeT += dt;
+        /* 16 Dec 2026 (the owner: "it's trying to fly to the corner, then it's like glitching and gets stuck"): you looked round and her
+           pearl stayed behind in the world, out of sight (stepPearl counts it: out). She does not start a scene of her own with a pearl
+           she cannot see, and one that runs ends: she went to the edge of her room nearest to it and hung there. What you tell her
+           to do (act:) still runs. */
+        const gone = pearlGone(pearl, wallsOf(e.her && e.her.range, e.vw && e.vw.asp).mx);
+        if (S.scene && gone && S.scene.o === pearl && S.scene.name.indexOf('act:') !== 0) stop(false);
         if (!S.scene) {
             if (S.actIn > 0) { S.actIn -= dt; if (S.actIn <= 0) { S.actIn = 0; start('act:' + S.actName); } }
-            else if (S.fetchIn > 0) { S.fetchIn -= dt; if (S.fetchIn <= 0) { S.fetchIn = 0; start('fetch'); } }
-            else if (S.freeT >= S.nextIn) { if (!start(nextScene(S.st, S.last, null, S.coming, gardenN()))) { S.freeT = 0; S.nextIn = gap(S.alone); } }
-            else if ((S.dueT -= dt) <= 0) { S.dueT = W.LowiSun ? 20 : 1; const was = S.coming; S.coming = due(S.st, today(), healthy()) === 'shell' ? 'shell' : ''; if (S.coming && !was) S.nextIn = Math.min(S.nextIn, S.freeT + 4); }   /* a new thing does not wait for her next break: it comes a few seconds later */   /* now and then: may a new thing come today? */
+            else if (S.fetchIn > 0) { if (gone) S.fetchIn = 0; else { S.fetchIn -= dt; if (S.fetchIn <= 0) { S.fetchIn = 0; start('fetch'); } } }
+            else if (S.freeT >= S.nextIn) { if (!start(nextScene(seen(), S.last, null, S.coming, gardenN())) || (gone && S.scene && S.scene.o === pearl && !(S.scene = null))) { S.freeT = 0; S.nextIn = gap(S.alone); } }
+            else if ((S.dueT -= dt) <= 0) { S.dueT = W.LowiSun ? 20 : 1; const was = S.coming; S.coming = SHELL_AT_HOME && due(S.st, today(), healthy()) === 'shell' ? 'shell' : ''; if (S.coming && !was) S.nextIn = Math.min(S.nextIn, S.freeT + 4); }   /* a new thing does not wait for her next break: it comes a few seconds later */   /* now and then: may a new thing come today? */
             if (!S.scene) return;
         }
         if (e.night) { try { J().awake(3); } catch (x) { } }   /* woken at night for it, she stays up until her scene is over */
@@ -476,18 +583,71 @@
     }
     /* how Home looks right now (home-stream.js), or null where there is no panorama (then her water is the screen, as before) */
     function look() { try { const h = W.LowiHomeStream, v = h && h.view && h.view(); return v && isFinite(v.yaw) && isFinite(v.pitch) && v.tanX > 0 && v.tanY > 0 ? v : null; } catch (x) { return null; } }
+    /* her outline on the screen as drawn this frame: the points of the parts of her body (each turned and placed as she is) seen through
+       Home's camera, so a taller form, a crown or a tilt is in it. ax: her crown across (the top of her middle axis). null without the
+       world's camera (then outlineOf) */
+    let herG = null, M3 = null;
+    function outline(e, pts) {   /* round 2: pts, when given, gets her points on the screen too (clearOf) */
+        const a = W.LowiWorld3D, T3 = a && a.THREE, cam = a && a.camera, r = e && e.vw && e.vw.r; if (!T3 || !a.scene || !cam || !r || !(r.width > 0)) return null;
+        if (!herG || herG.parent !== a.scene || !herG.visible) { herG = null; for (const c of a.scene.children) if (c && c.name === 'cell-jelly' && c.visible) { herG = c; break; } }
+        const g = herG; if (!g) return null;
+        if (!M3) M3 = { v: new T3.Vector3(), w: new T3.Vector3(), inv: new T3.Matrix4() };
+        try { g.updateMatrixWorld(true); cam.updateMatrixWorld(); M3.inv.copy(g.matrixWorld).invert(); } catch (x) { return null; }
+        const px = v => [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height];
+        let l = 1e9, rt = -1e9, t = 1e9, b = -1e9, n = 0, top = -1e9;
+        /* every point of every part of her body (about 2600 for the Jellybud; a big part is sampled), as it is placed and turned this
+           frame: bell, tentacles, face, crown and halo, not the little things circling her (cell-jelly-3d.js draws those at her
+           renderOrder + 0.96, her sparkles at + 0.95): they swing round her and would lift the pearl off her head */
+        g.traverse(m => {
+            if (circling(m)) return;
+            const pa = m.isMesh && m.visible && m.geometry && m.geometry.attributes && m.geometry.attributes.position; if (!pa || !(pa.count > 0)) return;
+            for (let i = 0, step = Math.max(1, Math.ceil(pa.count / 2500)); i < pa.count; i += step) {
+                const v = M3.v.fromBufferAttribute(pa, i).applyMatrix4(m.matrixWorld);
+                const up = M3.w.copy(v).applyMatrix4(M3.inv).y; if (up > top) top = up;   /* how high on her own axis */
+                v.project(cam); if (!(v.z < 1)) continue; const q = px(v); n++; if (pts) pts.push(q);
+                if (q[0] < l) l = q[0]; if (q[0] > rt) rt = q[0]; if (q[1] < t) t = q[1]; if (q[1] > b) b = q[1];
+            }
+        });
+        if (!n) return null;
+        /* across: the top of her own middle axis, so on a tilt it rides on her crown, not on a corner of her outline */
+        let ax = (l + rt) / 2; try { const v = M3.v.set(0, top, 0).applyMatrix4(g.matrixWorld).project(cam); if (v.z < 1) ax = px(v)[0]; } catch (x) { }
+        return { l, r: rt, t, b, ax };
+    }
+    /* where the pearl goes while she carries it: on her crown (crown()), as a spot of her water at her depth (so it is as near as she is) */
+    function onCrown(e) {
+        const her = e.her, z = her.p[2] - 0.02, fs = e.farScale(z), rr = P.R * P.SEEN * P.HELD * e.vw.r.height / 2 * fs;   /* its rim on screen, as big as it is drawn on her */
+        let box = null; try { box = outline(e); } catch (x) { box = null; }
+        if (!box) { const c = e.toPx(her.p, e.vw); box = outlineOf(c, her.tall * e.vw.r.height / 2 * e.farScale(her.p[2])); }
+        const q = crown(box, rr), w = e.fromPx(q.x, q.y, e.vw); S.box = box; return [w[0], w[1], z];
+    }
+    /* round 2 (the simulated owner's review: the pearl hung on her): resting free, the pearl keeps at least GAP_PX from her drawn outline. Four times a second
+       her nearest point is measured (outline(e, q)); closer than that, the water rolls it gently away from her */
+    const GAP_PX = 8;
+    function clearOf(dt, e) {
+        const o = pearl; S.gapT = (S.gapT || 0) - dt; if (Math.hypot(o.v[0], o.v[1]) > 0.12) return;
+        if (S.gapT <= 0) { S.gapT = 0.25; S.gap = null; try { const q = e.toPx(o.p, e.vw), rr = P.R * P.SEEN * e.vw.r.height / 2 * e.farScale(o.p[2]), pts = []; if (outline(e, pts) && pts.length) S.gap = gapTo(pts, q, rr); } catch (x) { S.gap = null; } }
+        const g = S.gap; if (!g || g.gap >= GAP_PX) return;
+        /* the water holds it at its resting height (stepPearl): under her the way out is to the side, away from her middle; round 2, second
+           pass: so is it at the top of her reach (TOP), where she swam up over it after showing it to you and it pushed into the wall */
+        let dx = g.dir[0], dy = g.dir[1]; const W1 = wallsOf(e.her && e.her.range, e.vw && e.vw.asp);
+        if ((dy > 0 && o.p[1] <= W1.rest + 0.03) || (dy < 0 && o.p[1] >= W1.top - 0.03)) { dy = 0; dx = Math.abs(dx) > 0.2 ? Math.sign(dx) : (o.p[0] >= ((e.her && e.her.p && e.her.p[0]) || 0) ? 1 : -1); }
+        const k = Math.min(1, (GAP_PX - g.gap) / 30) * 0.5 * dt; o.v[0] += dx * k; o.v[1] -= dy * k;
+    }
     function tick(dt, e) {
         if (!pearl.sp && !make()) return;
         S.now += dt; S.env = e; const o = pearl;
         if (o.here) {
-            if (o.held) { o.p = tip(e.her); o.v = [0, 0, 0]; o.out = 0; }
+            if (o.held) { const to = onCrown(e), k = S.heldT < 0.35 ? Math.min(1, dt * 14) : 1; S.heldT += dt; for (let i = 0; i < 3; i++) o.p[i] += (to[i] - o.p[i]) * k; o.v = [0, 0, 0]; o.out = 0; }   /* taken, it settles onto her crown in a moment, then rides there */
             else {
                 /* anchored in the world (10 Dec 2026): where the camera sees its world place now is where it is in her water */
                 const hv = look(); if (o.w && hv) { const q = fromHome(o.w, hv, e.vw.asp); if (q) o.p = q; }
-                for (let left = Math.min(dt, 0.1); left > 1e-4; left -= 0.034) stepPearl(o, Math.min(0.034, left), { asp: e.vw.asp, anchored: !!hv, inView: Math.abs(o.p[0]) <= e.vw.asp + 0.25 && Math.abs(o.p[1]) <= 1.25 });   /* small steps: a slow phone keeps the same water */
+                for (let left = Math.min(dt, 0.1); left > 1e-4; left -= 0.034) stepPearl(o, Math.min(0.034, left), { asp: e.vw.asp, anchored: !!hv, inView: Math.abs(o.p[0]) <= e.vw.asp + 0.25 && Math.abs(o.p[1]) <= 1.25, range: e.her.range });   /* small steps: a slow phone keeps the same water */
+                if (hv && !(o.out > 0) && Math.hypot(o.v[0], o.v[1]) < 0.12) o.p[0] = homeIn(o.p[0], wallsOf(e.her.range, e.vw.asp).mx, Math.min(dt, 0.1));   /* 16 Dec 2026: lying out of her reach, it drifts back within it */
                 if (!o.noBump && bump(o, e.her, S.now)) { o.bumps++; o.pop = 1; snd('bump'); }
+                if (!S.scene) clearOf(dt, e);
             }
         }
+        if (!o.held) S.heldT = 0;
         draw(dt, e); direct(dt, e);
         { const hv = look(); o.w = o.here && hv ? toHome(o.p, hv, e.vw.asp) : null; }   /* its place in his home, for the next frame */
     }
@@ -506,18 +666,18 @@
         const q = e.toPx(pearl.p, e.vw); tap(q[0], q[1], e.vw, e.fromPx); return true;
     }
     D.addEventListener('keydown', ev => { if (ev.metaKey || ev.ctrlKey || ev.altKey || !(ev.key === 'p' || ev.key === 'P')) return; const t = ev.target; if (t && /INPUT|TEXTAREA|SELECT/.test(t.tagName)) return; keyFlick(); });
-    let tries = 0; (function boot() { const j = J(); if (j && j.props && j.play) { j.props.add(pearl); j.props.add(shell); return; } if (++tries < 240) setTimeout(boot, 500); })();
-    W.LowiJellyThings = Object.assign({
-        state: () => ({ act: S.actIn > 0 ? S.actName : '', acted: S.acts, here: pearl.here, p: pearl.p.slice(), v: pearl.v.slice(), held: pearl.held, shown: pearl.mat ? +pearl.mat.opacity.toFixed(2) : 0, bumps: pearl.bumps, scene: S.scene ? S.scene.name : '', beat: S.scene ? S.scene.i : -1, last: S.last,
+    let tries = 0; (function boot() { const j = J(); if (j && j.props && j.play) { j.props.add(pearl); if (SHELL_AT_HOME) j.props.add(shell); return; } if (++tries < 240) setTimeout(boot, 500); })();
+    W.LowiJellyThings = Object.assign({}, core, {   /* round 2: core first, so flick() is the key's flick (core's pure flick hid it and threw) */
+        state: () => ({ act: S.actIn > 0 ? S.actName : '', acted: S.acts, here: pearl.here, p: pearl.p.slice(), ro: pearl.sp ? pearl.sp.renderOrder : BEHIND, her: pearl.held && S.box ? { l: Math.round(S.box.l), r: Math.round(S.box.r), t: Math.round(S.box.t), b: Math.round(S.box.b), ax: Math.round(S.box.ax) } : null, px: (() => { try { const e = S.env; if (!e || !e.toPx) return null; const q = e.toPx(pearl.p, e.vw); return { x: Math.round(q[0]), y: Math.round(q[1]), r: Math.round(P.R * P.SEEN * (pearl.held ? P.HELD : 1) * e.vw.r.height / 2 * e.farScale(pearl.p[2])) };   /* r: its rim (its glow reaches GLOW times further) */ } catch (x) { return null; } })(), v: pearl.v.slice(), held: pearl.held, shown: pearl.mat ? +pearl.mat.opacity.toFixed(2) : 0, bumps: pearl.bumps, scene: S.scene ? S.scene.name : '', beat: S.scene ? S.scene.i : -1, last: S.last,
             next: Math.max(0, +(S.nextIn - S.freeT).toFixed(1)), fetchIn: +S.fetchIn.toFixed(2), met: S.st.met.pearl | 0, fetched: S.st.n.pearl | 0, got: S.st.got.pearl || '',
-            shell: { here: shell.here, p: shell.p.slice(), fall: shell.fall, notes: shell.notes, bumps: shell.bumps, met: S.st.met.shell | 0, got: S.st.got.shell || '', shown: shell.mat ? +shell.mat.opacity.toFixed(2) : 0, yours: S.yours }, coming: S.coming }),
+            shell: { here: shell.here, p: shell.p.slice(), fall: shell.fall, notes: shell.notes, bumps: shell.bumps, met: S.st.met.shell | 0, got: S.st.got.shell || '', shown: shell.mat ? +shell.mat.opacity.toFixed(2) : 0, yours: S.yours }, coming: S.coming, gap: S.gap && S.gap.gap < 1e8 ? Math.round(S.gap.gap) : null }),
         flick: keyFlick,
         /* the tests and the Studio: let the shell come now, whatever the day */
-        bring: id => { if (id !== 'shell' || shell.here) return false; S.coming = 'shell'; S.freeT = S.nextIn; return true; },
+        bring: id => { if (!SHELL_AT_HOME || id !== 'shell' || shell.here) return false; S.coming = 'shell'; S.freeT = S.nextIn; return true; },
         /* play one of her scenes now (the Studio and the tests): 'discover', 'nudge', 'chase', 'carry' */
         scene: name => { if (S.scene) stop(false); return start(name); },
         act, acts: () => Object.keys(ACT), garden,
         /* jelly-garden.js: a colour drop to stir in now (her page and the garden page have just stepped aside). false = not free yet */
         mix: () => { const e = S.env; if (!e || !free(e)) return false; if (S.scene) stop(false); S.alone = 0; return start('garden:mix'); }
-    }, core);
+    });
 })();

@@ -24,7 +24,11 @@ test('the names for one reaction: you first, each person once, only that message
 /* changed 23 Nov 2026 (Emmanuel: "click on the emoji that was left and see who left it"): a plain tap opens the card as well; the
    card's button adds or takes back your own reaction (see the last test in this file) */
 test('the chat\'s own chips: a long press or a tap opens the card', () => {
-    assert.match(chat, /button\('react','<span class="cm-emo" aria-hidden="true">'\+g\+'<\/span> '\+rows\.length,'aria-label="[^]*?data-id="'\+esc\(m\.id\)\+'" data-emoji="'\+esc\(em\)\+'"/, 'the chips carry the message and the emoji');
+    /* changed 13 Dec 2026 (Emmanuel: hearts only, "you can see the profile pictures of the people that liked"): the chat draws no counted
+       chips any more; who left a heart shows as faces next to the heart (community-chat.js heartHTML). The card stays for any chip. */
+    assert.doesNotMatch(chat, /'<span class="cm-emo" aria-hidden="true">'\+g\+'<\/span> '\+rows\.length/, 'no counted chips');
+    /* changed again 13 Dec 2026 (Emmanuel: "remove profile pictures ... just the names"): who liked is said for VoiceOver, no faces */
+    assert.match(chat, /'<span class="cp-sr">'\+esc\(fill\('likedBy',names\.join\(', '\)\)\)/, 'who liked, named for VoiceOver');
     assert.match(js, /const D = W\.document, SEL = '\.cm-rx \[data-chat="react"\]';/);
     assert.equal(R.HOLD_MS, 450); assert.equal(R.SLOP, 10);
     assert.match(js, /swallow = \{ chip: c, until: Date\.now\(\) \+ 900 \}; open\(c\);/);

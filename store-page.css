@@ -19,6 +19,9 @@ html.lsp-open,html.lsp-open body{overflow:hidden}
 .lsp-get{min-width:84px;min-height:36px;padding:0 22px;border:0;border-radius:999px;background:#0a84ff;color:#fff;font:700 17px/1 inherit;font-family:inherit;cursor:pointer}
 .lsp-get:active{opacity:.75}
 .lsp-getrow small{color:#98989d;font-size:11.5px;line-height:1.25}
+/* 13 Dec 2026: Open goes straight in; whoever wants the Home Screen first has this small link (a real button, thumb-sized) */
+.lsp-a2{display:block;margin:6px 0 0 -2px;min-height:44px;padding:0 2px;border:0;background:none;color:#0a84ff;font:500 14px/1.25 inherit;font-family:inherit;text-align:left;cursor:pointer}
+.lsp-a2:active{opacity:.6}
 .lsp-info{display:flex;overflow-x:auto;scrollbar-width:none;padding:14px 8px;border-bottom:1px solid #2c2c2e}
 .lsp-info::-webkit-scrollbar{display:none}
 .lsp-info>div{flex:1 0 118px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:0 10px;text-align:center;border-right:1px solid #2c2c2e}

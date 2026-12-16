@@ -12,37 +12,55 @@ const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
 const reached = { i: 6, name: 'Moss Nova', trait: 'Ten arms, a coral crown of five', xp: 4500, left: 0, reached: true, current: true };
 const locked = { i: 7, name: 'Moss Titan', trait: 'Giant bell', xp: 7500, left: 1843, reached: false, current: false, next: true };
 
-test('phases follow EVOLUTION.md: 1-2 cell, 3-5 swimmer, 6-7 reef spirit, 8-10 celestial', () => {
-    const k = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => E.phaseOf(i).k);
-    assert.deepStrictEqual(k, ['cell', 'cell', 'swim', 'swim', 'swim', 'reef', 'reef', 'star', 'star', 'star']);
-    assert.deepStrictEqual([0, 2, 5, 9].map(i => E.phaseOf(i).stars), [1, 2, 3, 4]);
-    assert.strictEqual(E.phaseOf(-3).k, 'cell'); assert.strictEqual(E.phaseOf(42).k, 'star');
+/* 15 Dec 2026 (the owner: "why is it not aligned with my star sign color? ... it looked like a Pokemon card"): the old
+   herb phases (cell / swimmer / reef spirit / celestial) and the family palette are gone. A card names her sign and its element,
+   its frame is in her sign's colours, and the foil rises with the form: sign foil, then silver holo, then gold. */
+test('the card names her sign and element, never the old herb phases', () => {
+    assert.strictEqual(typeof E.phaseOf, 'undefined', 'no phases any more');
+    const t = E.cardText(reached, { owner: 'Tide', sign: 'pisces', lang: 'en', total: 6 });
+    assert.strictEqual(t.sign.line, 'Pisces · Water');
+    assert.ok(!/Swimmer|Schwimmer|Nadador|Reef spirit|Celestial/i.test(JSON.stringify(t)), 'no herb phase words');
+    assert.strictEqual(E.cardText(reached, { sign: 'leo', lang: 'de', total: 6 }).sign.line, 'Löwe · Feuer');
+    assert.strictEqual(E.cardText(reached, { sign: 'taurus', lang: 'es', total: 6 }).sign.line, 'Tauro · Tierra');
+    assert.strictEqual(E.cardText(reached, { lang: 'en', total: 6 }).sign.line, '', 'no sign known: no sign line');
 });
 
-test('frames: family palette for early forms, silver for reef spirits, gold for celestials; bad colours fall back', () => {
-    assert.strictEqual(E.frameOf(1, { a: '#abc', b: '#123456' }).c[0], '#aabbcc');
-    assert.strictEqual(E.frameOf(5, {}).ink, '#e6e6ea');
-    assert.strictEqual(E.frameOf(9, {}).ink, '#f7d774');
-    const f = E.frameOf(0, { a: 'url(javascript:x)', b: 'red' });
-    assert.ok(/^#[0-9a-f]{6}$/.test(f.a) && /^#[0-9a-f]{6}$/.test(f.b), 'only hex colours reach the canvas');
+test('frames: her sign colours for forms 1-2, silver holo for 3-4, gold for 5-6; no sign = neutral pearl', () => {
+    const B = require('../companion-birth-core.js');
+    const f = E.frameOf(0, 'pisces');
+    assert.strictEqual(f.tier, 'sign');
+    assert.strictEqual(f.a, B.SIGNS.pisces[3]); assert.strictEqual(f.b, B.SIGNS.pisces[4]);
+    assert.deepStrictEqual([0, 1, 2, 3, 4, 5].map(E.foilOf), ['sign', 'sign', 'holo', 'holo', 'gold', 'gold']);
+    assert.strictEqual(E.frameOf(3, 'leo').tier, 'holo');
+    assert.strictEqual(E.frameOf(5, 'leo').tier, 'gold');
+    assert.strictEqual(E.frameOf(5, 'leo').a, B.SIGNS.leo[3], 'the gem keeps her sign colour on a gold card');
+    const n = E.frameOf(1, '');
+    assert.ok(n.neutral && n.a === E.NEUTRAL.a && n.b === E.NEUTRAL.b, 'no sign: neutral');
+    assert.ok(E.frameOf(1, 'url(javascript:x)').neutral, 'unknown sign keys never reach the canvas');
 });
 
-test('a reached card shows the name, owner, family, phase, what it grew, reached-at XP and power', () => {
-    const t = E.cardText(reached, { owner: 'Tide', fam: 'Earth family', lang: 'en' });
+test('a reached card shows the form, her name, sign, the level it came at, what it grew, honest stats and power', () => {
+    const r = Object.assign({}, reached, { i: 1, n: 2, lv: 5, to: 9 });
+    const d = { owner: 'Tide', sign: 'pisces', lang: 'en', total: 6, level: 7, xp: 5120, days: 41 };
+    const t = E.cardText(r, d);
     assert.strictEqual(t.locked, false);
     assert.strictEqual(t.title, 'Moss Nova');
-    assert.strictEqual(t.sub, 'Tide · Earth family');
-    assert.strictEqual(t.phase, 'Reef spirit');
-    assert.strictEqual(t.stars, 3);
-    assert.strictEqual(t.power, 7);
-    assert.strictEqual(t.no, '07/10');
-    assert.strictEqual(t.reached, 'Reached at 4,500 XP');
+    assert.strictEqual(t.owner, 'Tide');
+    assert.strictEqual(t.no, '02/06');
+    assert.strictEqual(t.reached, 'Reached at level 5');
     assert.strictEqual(t.grew, reached.trait);
     assert.strictEqual(t.now, 'Now');
-    assert.match(t.alt, /Moss Nova, Form 7 of 10/);
-    const de = E.cardText(reached, { owner: 'Tide', lang: 'de' });
-    assert.strictEqual(de.reached, 'Erreicht ab 4.500 XP'); assert.strictEqual(de.phase, 'Riffgeist');
-    assert.strictEqual(E.cardText(reached, { lang: 'es' }).grewK, 'Nuevo en esta forma');
+    assert.strictEqual(t.power, 2); assert.strictEqual(t.tot, 6);
+    assert.deepStrictEqual(t.stats, [['Level', '7'], ['XP', '5,120'], ['Days together', '41']]);
+    assert.match(t.alt, /Moss Nova, form 2 of 6/);
+    const past = E.cardText(Object.assign({}, r, { current: false }), d);
+    /* 15 Dec 2026 (the owner dropped the 'FROM / 0 XP' tile): an earlier form shows its levels and the days together, plain words */
+    assert.deepStrictEqual(past.stats, [['Levels', '5–9'], ['Days together', '41']], 'an earlier form shows its own levels');
+    assert.strictEqual(past.now, '');
+    const de = E.cardText(r, Object.assign({}, d, { lang: 'de' }));
+    assert.strictEqual(de.reached, 'Erreicht ab Level 5'); assert.deepStrictEqual(de.stats[2], ['Tage zusammen', '41']);
+    assert.strictEqual(E.cardText(r, Object.assign({}, d, { days: 0 })).stats.length, 2, 'no days known: no made-up number');
+    assert.strictEqual(E.cardText(r, { lang: 'es' }).grewK, 'Nuevo en esta forma');
 });
 
 test('a doubled first word in a trait is said once (Glow glow core)', () => {
@@ -50,14 +68,16 @@ test('a doubled first word in a trait is said once (Glow glow core)', () => {
     assert.strictEqual(E.cardText(reached, { lang: 'en' }).grew, reached.trait);
 });
 
-test('a locked card is a sealed back: no name, no trait, only when it unlocks', () => {
-    const t = E.cardText(locked, { owner: 'Tide', lang: 'en' });
+test('a locked card is a sealed back: no name, no trait, only the level it unlocks at and the XP to go', () => {
+    const l = Object.assign({}, locked, { i: 2, n: 3, lv: 10 });
+    const t = E.cardText(l, { owner: 'Tide', sign: 'leo', lang: 'en', total: 6 });
     assert.strictEqual(t.locked, true);
     assert.strictEqual(t.title, '???');
     assert.ok(!JSON.stringify(t).includes('Titan') && !JSON.stringify(t).includes('bell'), 'the locked form stays a surprise');
-    assert.strictEqual(t.line1, 'Unlocks at 7,500 XP');
+    assert.strictEqual(t.line1, 'Unlocks at level 10');
     assert.strictEqual(t.line2, '1,843 XP to go');
-    assert.strictEqual(E.cardText(Object.assign({}, locked, { next: false }), { lang: 'en' }).line2, 'Keep going to reveal it');
+    assert.strictEqual(E.cardText(Object.assign({}, l, { left: 0 }), { lang: 'en' }).line2, 'Ready to evolve');
+    assert.strictEqual(E.cardText(l, { lang: 'es', total: 6 }).line1, 'Se desbloquea en el nivel 10');
 });
 
 test('saved picture names are safe and say whose form it is', () => {

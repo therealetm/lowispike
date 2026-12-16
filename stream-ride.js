@@ -18,7 +18,14 @@
    the first three rides a day, one eventId each: DECISIONS.md 7 Dec 2026); no light or other currency is paid.
    No ride where the 3D world is off (reduced motion, no WebGL, Save-Data: Home is the still picture) or in Calm mode.
    Art: Home's panorama, drawn from Home's own textures (home-stream.js pano()), its ripple (home-stream/) and stream-ride/ (the
-   ride's own). three.js r160. */
+   ride's own). three.js r160.
+   Treadmill (15 Dec 2026, ride-hands-free.js): pace(v) sets her speed from the pace you walk or run at (walking she rides as fast
+   as the fastest swipe, running she flies) and her swim beat with it; shield(on), weights held up in front, puts a glowing shield
+   in front of her: red cells bounce off it with a spark, nothing lost (paceBy, shieldBy, shieldTick, hit).
+   Christmas week and the birthday (15 Dec 2026, festive-core.js; the section "Christmas week in the ride" below): from 24 to 31
+   December it snows on the ride (and gently at Home, which is this world's picture), the streams are frosted, and now and then a
+   white bubble floats beside the stream: a tap pulls her in, inside is a snowy jelly mountain with gifts to fly into; they go into
+   the bag of cave-gifts.js (no XP, no light, no score). On the rider's own birthday her speed has no limit (BDAY below). */
 (function () {
 'use strict';
 const W = window, D = document, H = D.documentElement;
@@ -56,6 +63,8 @@ function texts() {
     speed: T('Swipe up to go faster, down to go slower', 'Nach oben wischen: schneller, nach unten: langsamer', 'Desliza hacia arriba para ir más rápido y hacia abajo para frenar'),
     cell: T('Tap to jump over the red cells', 'Tippen, um über die roten Zellen zu springen', 'Toca para saltar las células rojas'),
     boost: T('Hold me to fly fast', 'Halt mich gedrückt, dann fliege ich schnell', 'Mantén el dedo sobre mí para volar rápido'),
+    /* 15 Dec 2026, Treadmill: the weights held up in front are her shield */
+    shield: T('Shield up: the red cells bounce off', 'Schild an: die roten Zellen prallen ab', 'Escudo activo: las células rojas rebotan'),
     jump: T('Tap to jump to the other stream', 'Tippen, um auf den anderen Strom zu springen', 'Toca para saltar a la otra corriente'),
     planet: T('Tap a planet to fly there', 'Tippe auf einen Planeten, dann fliegst du hin', 'Toca un planeta para volar hasta él'),
     fly: T('Drag to fly. Tap a stream to ride again', 'Zum Fliegen ziehen. Tippe auf einen Strom, dann fährst du weiter', 'Arrastra para volar. Toca una corriente para seguir el viaje'),
@@ -84,6 +93,13 @@ function texts() {
     levelUp: n => T('Level ' + n + ' reached!', 'Level ' + n + ' geschafft!', '¡Nivel ' + n + ' alcanzado!'),
     auto: T('Autoplay · tap to see your score', 'Autoplay · tippen für dein Ergebnis', 'Juego automático · toca para ver tu resultado'),
     lostA: n => T(n + ' light lost', n + ' Licht verloren', n + ' de luz perdida'),
+    /* 15 Dec 2026, Christmas week: the white bubble, the gifts on its mountain, and the birthday's speed without a limit */
+    xbub: T('Tap the white bubble: gifts are inside', 'Tippe auf die weiße Blase: drinnen sind Geschenke', 'Toca la burbuja blanca: dentro hay regalos'),
+    xin: T('Fly into the gifts to open them', 'Flieg in die Geschenke, dann gehen sie auf', 'Vuela hacia los regalos para abrirlos'),
+    xall: T('All yours! Tap a stream to ride on', 'Alle deine! Tippe auf einen Strom, dann fährst du weiter', '¡Todos tuyos! Toca una corriente para seguir el viaje'),
+    xgifts: n => T(n === 1 ? '1 gift for your cave' : n + ' gifts for your cave', n === 1 ? '1 Geschenk für deine Höhle' : n + ' Geschenke für deine Höhle', n === 1 ? '1 regalo para tu cueva' : n + ' regalos para tu cueva'),
+    xend: n => T((n === 1 ? '1 gift' : n + ' gifts') + ' for your cave. Put them up at Home: tap the gift bubble.', (n === 1 ? '1 Geschenk' : n + ' Geschenke') + ' für deine Höhle. Stell sie zu Hause auf: tippe auf die Geschenk-Blase.', (n === 1 ? '1 regalo' : n + ' regalos') + ' para tu cueva. Colócalos en casa: toca la burbuja del regalo.'),
+    bday: T('Your birthday: no speed limit today', 'Dein Geburtstag: heute ohne Tempolimit', 'Tu cumpleaños: hoy sin límite de velocidad'),
     withF: T('Play with', 'Spielen mit', 'Jugar con'),
     withA: T('Play with a friend: race this stream together', 'Mit einem Freund spielen: fahrt diesen Strom um die Wette', 'Jugar con un amigo: una carrera por esta corriente')
   };
@@ -102,6 +118,7 @@ const ICON = {
       (i === 3 ? '<path d="M24 34l4-5h8l4 5-8 11z" fill="#fff" fill-opacity=".9"/><path d="M24 34h16M28 29l4 16 4-16" fill="none" stroke="' + c[2] + '" stroke-width="1.2"/>' : '<path d="M32 27l3.2 6.6 7.2.9-5.3 5 1.3 7.1L32 43.1l-6.4 3.5 1.3-7.1-5.3-5 7.2-.9z" fill="#fff" fill-opacity=".88"/>') + '</svg>'; },
   bolt: '<svg class="lr-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2.5L5.5 13.5h5.5l-1 8 8-11.5h-5.5z"/></svg>',
   way: '<svg class="lr-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>',
+  gift: '<svg class="lr-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="1.6"/><rect x="3" y="7" width="18" height="3.4" rx="1"/><path d="M12 7v13M12 7c-1.2-3.4-5.6-3.6-5.2-1.2.3 1.6 3 1.4 5.2 1.2zm0 0c1.2-3.4 5.6-3.6 5.2-1.2-.3 1.6-3 1.4-5.2 1.2z"/></svg>',
   snd: '<svg class="lr-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="lr-w" d="M15.5 9a4 4 0 0 1 0 6M18.2 6.4a7.6 7.6 0 0 1 0 11.2"/><path class="lr-m" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>'
 };
 
@@ -151,7 +168,7 @@ function ui() {
   r.setAttribute('role', 'dialog'); r.setAttribute('aria-modal', 'true');
   r.innerHTML = '<div class="lr-gl"></div><div class="lr-hurt"></div>' +
     '<div class="lr-hud"><button type="button" class="lr-x">' + ICON.x + '</button><div class="lr-prog" aria-hidden="true"><i></i></div><div class="lr-chip lr-score"></div><button type="button" class="lr-snd" data-no-bx aria-pressed="true">' + ICON.snd + '</button><div class="lr-loss" aria-hidden="true"></div></div>' +
-    '<div class="lr-chip lr-energy" aria-hidden="true">' + ICON.bolt + '<i><b></b></i></div><div class="lr-chip lr-time" aria-hidden="true">' + ICON.clock + '<span>0:00.0</span></div><div class="lr-chip lr-combo" aria-hidden="true"></div>' +
+    '<div class="lr-chip lr-energy" aria-hidden="true">' + ICON.bolt + '<i><b></b></i><span class="lr-inf" hidden>\u221e</span></div><div class="lr-chip lr-time" aria-hidden="true">' + ICON.clock + '<span>0:00.0</span></div><div class="lr-chip lr-gift" role="status" hidden>' + ICON.gift + '<span>0</span></div><div class="lr-chip lr-combo" aria-hidden="true"></div>' +
     '<div class="lr-hint" role="status" aria-live="polite"></div>' +
     '<div class="lr-joy" aria-hidden="true"><i></i></div>' +
     '<button type="button" class="lr-way" data-no-bx hidden>' + ICON.way + '</button>' +
@@ -159,7 +176,7 @@ function ui() {
     '<div class="lr-sub lr-cap"></div><div class="lr-big"></div><p class="lr-sub lr-endt"></p>' +
     '<div class="lr-stats"></div><div class="lr-xp" hidden><div class="lr-xpl"><b></b><span></span></div><div class="lr-xpbar"><i></i></div></div>' +
     '<div class="lr-board"><div class="lr-sub lr-bt"></div><ol></ol></div>' +
-    '<p class="lr-sub lr-race" role="status" hidden></p>' +
+    '<p class="lr-sub lr-race" role="status" hidden></p><p class="lr-sub lr-xg" hidden></p>' +
     '<div class="lr-row"><button type="button" class="lr-pill lr-back" data-no-bx></button><button type="button" class="lr-pill lr-with" data-no-bx hidden></button><button type="button" class="lr-pill go lr-again" data-no-bx></button></div></div>' +
     '<div class="lr-auto" hidden><span class="lr-dot"></span><span class="lr-autot"></span></div>' +
     '<div class="lr-flash"></div>';
@@ -168,9 +185,9 @@ function ui() {
   UI = { root: r, gl: q('.lr-gl'), hurt: q('.lr-hurt'), x: q('.lr-x'), prog: q('.lr-prog i'), score: q('.lr-score'), energy: q('.lr-energy'), combo: q('.lr-combo'),
     hint: q('.lr-hint'), way: q('.lr-way'), end: q('.lr-end'), stars: q('.lr-stars'), cap: q('.lr-cap'), endN: q('.lr-big'), endT: q('.lr-endt'), back: q('.lr-back'), again: q('.lr-again'), flash: q('.lr-flash'), snd: q('.lr-snd'),
     time: q('.lr-time span'), medal: q('.lr-medal'), mname: q('.lr-mname'), isNew: q('.lr-new'), stats: q('.lr-stats'), xp: q('.lr-xp'), xpL: q('.lr-xpl b'), xpT: q('.lr-xpl span'), xpBar: q('.lr-xpbar i'),
-    board: q('.lr-board ol'), boardT: q('.lr-bt'), race: q('.lr-race'), withF: q('.lr-with'), auto: q('.lr-auto'), autoT: q('.lr-autot'), loss: q('.lr-loss'), joy: q('.lr-joy'), joyK: q('.lr-joy i') };
+    board: q('.lr-board ol'), boardT: q('.lr-bt'), race: q('.lr-race'), withF: q('.lr-with'), auto: q('.lr-auto'), autoT: q('.lr-autot'), loss: q('.lr-loss'), joy: q('.lr-joy'), joyK: q('.lr-joy i'), gift: q('.lr-gift'), giftN: q('.lr-gift span'), inf: q('.lr-inf'), xg: q('.lr-xg') };
   /* the X is the app's one close button (bottom-close.js stands in for it and presses it); the end card keeps its own two pills */
-  UI.x.addEventListener('click', e => { e.stopPropagation(); if (R && R.on()) { if (!R.closeX()) exit(); } });
+  UI.x.addEventListener('click', e => { e.stopPropagation(); if (R && R.on()) { if (!R.stepBack() && !R.closeX()) exit(); } });   /* 15 Dec 2026: inside the white bubble the X (and Back) is one step: out to the stream */
   UI.back.addEventListener('click', e => { e.stopPropagation(); exit(); });
   UI.again.addEventListener('click', e => { e.stopPropagation(); if (R && R.on()) R.again(); });
   /* 9 Dec 2026 (Emmanuel: "at the finish line when the scoreboard opens ... I can tap on play with"): race a friend (ride-race.js, a full page) */
@@ -229,6 +246,22 @@ function homeView() { const r = SET.rest(vw, vh); HQ0.setFromAxisAngle(X1, r.pit
 
 /* ---------- the course: the string of water, sampled every DS metres ---------- */
 const DS = 1.5, RS = 1.7, RJ = RS + 1.25, S0 = 12, V0 = 26, VMIN = 14, VMAX = 46;   /* step, string radius, where the jelly rides, Home spot, speeds */
+/* 15 Dec 2026 (the owner: "on their birthday, speed is unlimited ... for 24 hours ... when you're on the stream"): on the rider's own
+   birthday (LowiFestive.isBirthday, the local day) nothing holds her speed back. vmax: how fast a swipe (or the keys, or the go
+   move) takes her, instead of VMAX; tread: the fastest run on the treadmill, instead of PACE.v1; fly: flying fast in a world,
+   instead of 95; and flying fast costs no energy, so it never runs out. top: the one ceiling left, for the picture's sake (the
+   camera, the cells ahead and the string's frames are worked out per frame: at 240 she moves 12 m in the longest frame) */
+const BDAY = { vmax: 160, tread: 160, fly: 160, top: 240 };
+let BD = false;   /* today is the rider's birthday (asked at each start) */
+const vMax = () => BD && !(G && G.auto) ? BDAY.vmax : VMAX;
+/* the rider's own birthday, as the profile has it (lowispike.v2 user.bday; her companion's own day as a fallback), on LowiFestive's day */
+function ownBirthday() {
+  try {
+    const F = W.LowiFestive; if (!F || !F.isBirthday) return false;
+    const rd = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }, u = rd('lowispike.v2'), c = rd('lowispike.companion.v1');
+    return !!F.isBirthday((u && u.user && u.user.bday) || (c && c.bday) || '');
+  } catch (e) { return false; }
+}
 /* on his stream the water lies flat and wide (half width w, half height h, lifted a hair over the painted water); it rounds out past the window */
 const FLAT = { w: 2.1, h: .12, lift: .12, s0: 16 };
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, flatAt = s => 1 - sstep(FLAT.s0, C.sp + 10, s);
@@ -311,13 +344,16 @@ const ZONES = [
   { fog: 0x040a16, tint: [.45, .9, 1], mote: [[.75, .9, 1], [1, .9, .7]] }
 ];
 const zoneAt = s => s < C.zs[0] ? 0 : s < C.zs[1] ? 1 : s < C.zs[2] ? 2 : 3;
-function tintAt(s) {
+function tintAt0(s) {
   for (let k = 0; k < 3; k++) {
     const d = s - C.zs[k];
     if (Math.abs(d) < 24) { const t = ease((d + 24) / 48), A = ZONES[k].tint, B = ZONES[k + 1].tint; return [lerp(A[0], B[0], t), lerp(A[1], B[1], t), lerp(A[2], B[2], t)]; }
   }
   return ZONES[zoneAt(s)].tint;
 }
+
+/* Christmas week: the streams are pale and icy */
+const tintAt = s => { const t = tintAt0(s); return XM.on ? [lerp(t[0], .86, .6), lerp(t[1], .94, .6), lerp(t[2], 1, .6)] : t; };
 
 /* ---------- shaders ---------- */
 /* the strings are his liquid (cut from his pictures): it flows along, light threads and gold veins in see-through water, a soft
@@ -330,7 +366,7 @@ const SV = 'attribute vec3 tint; attribute float sd; uniform float fogN, fogF, t
   ' vF = abs(dot(n, normalize(-mv.xyz))); vFog = smoothstep(fogN, fogF, -mv.z); gl_Position = projectionMatrix * mv; }';
 const SHOW = 'float in1 = step(gs, vS) * step(vS, grow), in2 = step(gEnd, vS); if (in1 + in2 < .5) discard;' +
   ' float sh = max(in1 * smoothstep(gs, gs + 2.5, vS) * smoothstep(grow, grow - 4., vS), in2 * smoothstep(gEnd, gEnd + 8., vS)); sh *= smoothstep(' + (S0 + 5).toFixed(1) + ', ' + (S0 + 24).toFixed(1) + ', vS); if (sh < .004) discard;';   /* over his painted stream it is clear: the string rises out of that water */
-const SF = 'uniform sampler2D liq; uniform float time, grow, gs, gEnd; uniform vec3 fogC; uniform vec4 uTw; varying vec2 vUv; varying vec3 vT; varying float vS, vF, vFog, vZ;' +
+const SF = 'uniform sampler2D liq; uniform float time, grow, gs, gEnd; uniform vec3 fogC; uniform vec4 uTw; uniform float uSnow; varying vec2 vUv; varying vec3 vT; varying float vS, vF, vFog, vZ;' +
   'float h21(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 15731.7); }' +
   'void main(){ ' + SHOW + ' float rim = pow(1. - vF, 5.);' +
   ' vec2 q = vec2(vUv.x * .17 - time * .3, vUv.y * .25); q.y += sin(q.x * 12.57 + time * 1.3) * .012 + sin(q.x * 31.4 - time * 2.2 + q.y * 6.283) * .005;' +
@@ -341,6 +377,9 @@ const SF = 'uniform sampler2D liq; uniform float time, grow, gs, gEnd; uniform v
   ' vec3 c = Lq * mix(vec3(1.), vT * 1.25, .25) * (1.25 + pl * .45) + vec3(.004, .02, .04) + vT * rim * .6 + mix(vec3(.7, 1., 1.), vec3(1., .8, .45), step(.93, r)) * fl * 1.3;' +
   ' c = mix(c, uTw.rgb * (dot(c, vec3(.3, .55, .15)) * 2.3 + .004), uTw.a * .9);' +   /* 9 Dec 2026: his water's colour drop (jelly-garden.js) is in the ride's water too */
   ' float a = clamp(.16 + smoothstep(.015, .25, l) * .8 + rim * .4 + fl, 0., 1.) * sh;' +
+  /* 15 Dec 2026, Christmas week: snow lies on the streams out in the open (never on his own water at Home: vZ): frosted white, with a grain of ice crystals */
+  ' if (uSnow > .001) { float sn = uSnow * (1. - vZ), dr = .5 + .5 * sin(vUv.x * 2.1 + sin(vUv.y * 6.283) * 1.3) * sin(vUv.y * 12.566 + vUv.x * .7);' +
+  ' c = mix(c, vec3(.62, .8, 1.) * (.2 + l * 1.5 + dr * .16 + rim * .3) + vec3(1.) * fl * .5, sn * .7); a = mix(a, max(a, (.5 + dr * .2) * sh), sn); }' +
   ' a *= 1. - vZ * smoothstep(.26, .6, abs(sin(vUv.y * 1.5708)));' +
   ' gl_FragColor = linearToOutputTexel(vec4(mix(c, fogC, vFog * .6), a * (1. - vFog * .85))); }';   /* far off, the water melts into the sky (no dark cables) */
 const HF = 'uniform float grow, gs, gEnd; varying vec3 vT; varying float vS, vF, vFog, vZ; void main(){ ' + SHOW +
@@ -386,15 +425,30 @@ const BFS = 'uniform float time; uniform vec3 fogC; varying vec3 vO; varying flo
 
 /* ---------- the scene ---------- */
 const BLOOM = .62;
+let shS = null;   /* the weights' shield (15 Dec 2026) */
+const SHV = new T3.Vector3();
+function paintShield(c, w) {
+  const m = w / 2, R = w * .45;
+  const g = c.createRadialGradient(m, m, R * .3, m, m, R); g.addColorStop(0, 'rgba(140,240,255,0)'); g.addColorStop(.72, 'rgba(140,240,255,.12)'); g.addColorStop(1, 'rgba(170,248,255,.42)');
+  c.fillStyle = g; c.beginPath(); c.arc(m, m, R, 0, TAU); c.fill();
+  /* a honeycomb of light inside, like armour glass */
+  c.save(); c.beginPath(); c.arc(m, m, R * .97, 0, TAU); c.clip(); c.strokeStyle = 'rgba(205,250,255,.26)'; c.lineWidth = 2;
+  const r = w * .07, hh = r * Math.sqrt(3);
+  for (let i = 0, x = 0; x < w + r; i++, x = i * r * 1.5) for (let y = (i % 2) * hh / 2 - hh; y < w + hh; y += hh) {
+    c.beginPath(); for (let k = 0; k <= 6; k++) { const a = k * TAU / 6, px = x + Math.cos(a) * r, py = y + Math.sin(a) * r; if (k) c.lineTo(px, py); else c.moveTo(px, py); } c.stroke();
+  }
+  c.restore();
+  c.strokeStyle = '#effdff'; c.lineWidth = w * .025; c.shadowColor = '#7ef6ff'; c.shadowBlur = w * .07; c.beginPath(); c.arc(m, m, R * .97, 0, TAU); c.stroke();
+}
 let SC, SCJ, CAM, DUM, inner = null, vdots = null, vyou = null, world = null, tubeG = null, homeG = null, jel, pops, popData, fws = null, fwData = [], fogC, glowT, ringT, bt = [], jglow, aimS, warp, SKY = null, MAP = null, VEIL = [];
-const mats = {}, U = { time: { value: 0 }, grow: { value: 0 }, gs: { value: 0 }, gEnd: { value: 0 }, flt: { value: new T3.Vector2(16, 50) }, px: { value: 100 }, fogC: { value: new T3.Color() }, fogN: { value: 34 }, fogF: { value: 230 }, uTw: { value: new T3.Vector4(1, 1, 1, 0) }, uTs: { value: new T3.Vector4(1, 1, 1, 0) }, uTv: { value: new T3.Vector4(1, 1, 1, 0) }, uTk: { value: 0 } };
+const mats = {}, U = { time: { value: 0 }, grow: { value: 0 }, gs: { value: 0 }, gEnd: { value: 0 }, flt: { value: new T3.Vector2(16, 50) }, px: { value: 100 }, fogC: { value: new T3.Color() }, fogN: { value: 34 }, fogF: { value: 230 }, uTw: { value: new T3.Vector4(1, 1, 1, 0) }, uTs: { value: new T3.Vector4(1, 1, 1, 0) }, uTv: { value: new T3.Vector4(1, 1, 1, 0) }, uTk: { value: 0 }, uSnow: { value: 0 } };
 function makeScene() {
   SC = new T3.Scene(); SC.fog = new T3.Fog(ZONES[0].fog, 34, 230); SCJ = new T3.Scene();
   fogC = ZONES.map(z => new T3.Color(z.fog));
   CAM = new T3.PerspectiveCamera(70, 1, .1, 3000); DUM = new T3.PerspectiveCamera();
   const fogU = { fogC: U.fogC, fogN: U.fogN, fogF: U.fogF };
   const liq = tex('liq'); liq.wrapS = liq.wrapT = T3.RepeatWrapping; liq.anisotropy = Math.min(4, R3.capabilities.getMaxAnisotropy());
-  const sU = { time: U.time, grow: U.grow, gs: U.gs, gEnd: U.gEnd, flt: U.flt, uTw: U.uTw };
+  const sU = { time: U.time, grow: U.grow, gs: U.gs, gEnd: U.gEnd, flt: U.flt, uTw: U.uTw, uSnow: U.uSnow };
   mats.spine = new T3.ShaderMaterial({ uniforms: Object.assign({ liq: { value: liq } }, sU, fogU), vertexShader: SV, fragmentShader: SF, transparent: true });
   mats.halo = new T3.ShaderMaterial({ uniforms: Object.assign({ fogN: U.fogN, fogF: U.fogF }, sU), vertexShader: SV, fragmentShader: HF, transparent: true, depthWrite: false, blending: T3.AdditiveBlending });
   mats.bad = new T3.ShaderMaterial({ uniforms: Object.assign({ time: U.time }, fogU), vertexShader: BVS, fragmentShader: BFS });
@@ -440,6 +494,10 @@ function makeScene() {
   /* where a jump will land: a ring on the other string */
   aimS = new T3.Sprite(new T3.SpriteMaterial({ map: ringT, color: 0xaef8ff, transparent: true, depthWrite: false, depthTest: false, blending: T3.AdditiveBlending, fog: false }));
   aimS.visible = false; aimS.renderOrder = 22; SC.add(aimS);
+  /* 15 Dec 2026, Treadmill: the shield the weights make, a round of glowing glass in front of her (shieldTick); drawn before her, so she
+     is in front of it as the camera follows her */
+  shS = new T3.Sprite(new T3.SpriteMaterial({ map: canvasTex(256, 256, paintShield), transparent: true, opacity: 0, depthWrite: false, depthTest: false, blending: T3.AdditiveBlending, fog: false }));
+  shS.visible = false; shS.renderOrder = 23; SC.add(shS);
   /* inside a world: its glass all round her, faint ahead and bright towards the edges, in the world's own colours (the galaxy draws
      a world's glass only from outside) */
   inner = new T3.Mesh(new T3.SphereGeometry(1, 48, 32), new T3.ShaderMaterial({ uniforms: { cA: { value: new T3.Color() }, cB: { value: new T3.Color() }, o: { value: 0 }, time: U.time },
@@ -461,6 +519,7 @@ function makeScene() {
   warp = new T3.LineSegments(wg, new T3.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, blending: T3.AdditiveBlending, depthWrite: false, depthTest: false, fog: false }));
   warp.userData.d = Array.from({ length: wn }, () => ({ a: rnd() * TAU, r: 2.2 + rnd() * 6, z: -rnd() * 64, l: 3 + rnd() * 6 }));
   warp.frustumCulled = false; warp.visible = false; warp.renderOrder = 26; SC.add(warp);
+  makeSnow();
   makeHome();
   makeBloom();
 }
@@ -560,7 +619,8 @@ function setProps(list) {
     if (!it || !it.cv || !isFinite(it.x) || !isFinite(it.z) || !(it.h > 0)) return;
     let t = made.get(it.cv); if (!t) { t = new T3.CanvasTexture(it.cv); t.colorSpace = T3.SRGBColorSpace; made.set(it.cv, t); propT.push(t); }
     const sp = new T3.Sprite(new T3.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false }));
-    sp.center.set(0.5, it.base > 0 ? it.base : 0.1); sp.scale.set(it.h * (it.w || 1), it.h, 1); sp.position.set(+it.x, 0, +it.z); sp.renderOrder = 2; sp.frustumCulled = false;
+    /* 13 Dec 2026: y = how high its foot is (stone-letters.js stands a stone on the rock the picture shows in front of its ground point) */
+    sp.center.set(0.5, it.base > 0 ? it.base : 0.1); sp.scale.set(it.h * (it.w || 1), it.h, 1); sp.position.set(+it.x, isFinite(it.y) ? +it.y : 0, +it.z); sp.renderOrder = 2; sp.frustumCulled = false;
     propG.add(sp);
   });
   return propG.children.length;
@@ -632,6 +692,139 @@ function worldsInRide() {
   if (!MAP || !A || typeof A.skyWorlds !== 'function') return;
   const qi = MAP.q.clone().invert();
   A.skyWorlds().forEach((w, i) => { if (i) WLD.push({ i, c: V3(w.x, w.y, w.z).sub(MAP.o).applyQuaternion(qi).divideScalar(MAP.s).add(HC), r: w.r / MAP.s, col: new T3.Color(w.col || '#7fe6ff'), col2: new T3.Color(w.col2 || w.col || '#a8dcff') }); });
+}
+/* ---------- Christmas week in the ride (15 Dec 2026, the owner: "The game is gonna be on the snow. It's gonna be snowing, and
+   sometimes when you're driving around the galaxy, just playing the game, you can enter like a bubble that is just white, and when
+   you're in there, it's like a mountain, almost like entering a planet ... a jelly mountain, planet, full of gifts, that you can
+   collect, which you can use to decorate your cave").
+   - Snow: one cloud of flakes that stays round the camera (wrapped in its shader: no work per frame, one draw call), the streams
+     frosted (uSnow in their shader), the haze a little paler. At Home too, gently, as Home is this world's picture (paintHome).
+   - The white bubble: one more world beside the stream (in WLD, so a tap pulls her in and she flies free inside, like every
+     planet). Whether a ride has one: cave-gifts.js bubbleFor (the first ride of a day always, then about every other ride).
+     Inside: a jelly mountain under snow on a snowfield, little snow trees, and wrapped gifts. Flying into a gift opens it and the
+     thing inside is in your bag at once (cave-gifts.js open: kept even if the ride is left). No XP, no light, no score.
+   - Out: a tap on a stream, the arrow, flying out, or the X / Back / Escape: one step, back onto the nearest stream (stepBack).
+   Nothing of this is made outside Christmas week (xmasDay asks LowiFestive each time a stream is made). ---------- */
+const XM = { on: false, fl: null, w: null, g: null, gifts: [], s: 0, tex: null, R: 60 };
+const ICE = new T3.Color(0x7f9cc4);
+function xmasDay() {
+  let x = false; try { x = !!(W.LowiFestive && W.LowiFestive.isChristmasWeek()); } catch (e) { x = false; }
+  XM.on = x; U.uSnow.value = x ? 1 : 0; if (XM.fl) XM.fl.visible = x;
+  fogC = ZONES.map(z => { const c = new T3.Color(z.fog); return x ? c.lerp(ICE, .22) : c; });
+}
+function makeSnow() {
+  const n = 360, g = new T3.BufferGeometry(), p = new Float32Array(n * 3), sd = new Float32Array(n);
+  for (let i = 0; i < n; i++) { p[i * 3] = Math.random(); p[i * 3 + 1] = Math.random(); p[i * 3 + 2] = Math.random(); sd[i] = Math.random(); }
+  g.setAttribute('position', new T3.BufferAttribute(p, 3)); g.setAttribute('sd', new T3.BufferAttribute(sd, 1));
+  XM.fl = new T3.Points(g, new T3.ShaderMaterial({ uniforms: { time: U.time, px: U.px, box: { value: 30 }, k: { value: 1 }, fall: { value: 1 } },
+    vertexShader: 'attribute float sd; uniform float time, px, box, fall; varying float vA;' +
+      'void main(){ vec3 p = position * box; p.y -= time * (1.1 + sd * 1.5) * fall; p.x += sin(time * .5 + sd * 40.) * .7; p.z += cos(time * .4 + sd * 31.) * .7;' +
+      ' p = mod(p - cameraPosition + box * .5, box) - box * .5 + cameraPosition; vec4 mv = viewMatrix * vec4(p, 1.); float d = -mv.z;' +
+      ' gl_PointSize = clamp(px * (.6 + 1.1 * sd) / max(d, .5), 2., 11.);' +
+      ' vA = smoothstep(box * .5, box * .32, length(p - cameraPosition)) * smoothstep(.6, 2.5, d) * (.5 + .5 * sd); gl_Position = projectionMatrix * mv; }',
+    fragmentShader: 'uniform float k; varying float vA; void main(){ float a = smoothstep(.5, .12, length(gl_PointCoord - .5)) * vA * k; gl_FragColor = linearToOutputTexel(vec4(vec3(.9, .96, 1.) * a, 1.)); }',
+    transparent: true, depthWrite: false, blending: T3.AdditiveBlending }));
+  XM.fl.frustumCulled = false; XM.fl.renderOrder = 28; XM.fl.visible = false; SC.add(XM.fl);
+}
+/* the mountain: how wide it is at height y (in the bubble's own measure, its middle at 0) */
+const XMT = { y0: -.42, y1: .5, rb: .6 };
+function mountR(y) { const t = clamp((y - XMT.y0 * XM.R) / ((XMT.y1 - XMT.y0) * XM.R), 0, 1); return XMT.rb * XM.R * Math.pow(1 - t, 1.15) * (1 + .1 * Math.sin(t * 9)); }
+const JVS = 'varying vec3 vN, vP, vV; void main(){ vec4 lp = vec4(position, 1.); vec3 ln = normal;\n#ifdef USE_INSTANCING\n lp = instanceMatrix * lp; ln = mat3(instanceMatrix) * ln;\n#endif\n' +
+  ' vP = position; vec4 w = modelMatrix * lp; vN = normalize(mat3(modelMatrix) * ln); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }';
+/* jelly under snow: see-through teal low down, white where the snow lies (higher up, and on whatever faces up), a soft rim of light */
+const JFS = 'uniform float h0, h1, line; uniform vec3 cA, cB; varying vec3 vN, vP, vV; void main(){ float t = clamp((vP.y - h0) / (h1 - h0), 0., 1.);' +
+  ' float n = sin(vP.x * .35 + vP.z * .27) * .5 + sin(vP.z * .5 - vP.x * .21 + 2.) * .5;' +
+  ' float snow = smoothstep(line - .08, line + .08, t + n * .09 + max(vN.y, 0.) * .22);' +
+  ' float l = clamp(.5 + .5 * dot(vN, normalize(vec3(.45, .75, .35))), 0., 1.), rim = pow(1. - abs(dot(vN, vV)), 2.5);' +
+  ' float veins = .5 + .5 * sin(vP.y * .55 + n * 2.6) * sin(atan(vP.z, vP.x) * 9. + vP.y * .2);' +   /* the jelly: soft bands of light under its skin */
+  ' float sp = step(.985, fract(sin(dot(floor(vP.xz * 1.7) + floor(vP.y * 1.7), vec2(12.9898, 78.233))) * 43758.5453));' +   /* the snow: a glitter of crystals */
+  ' vec3 c = mix(mix(cA, cB, t) * (.5 + .45 * l + veins * .3), mix(vec3(.2, .3, .5), vec3(.56, .64, .76), l) + sp * .3, snow) + vec3(.3, .55, .7) * rim * .35;' +
+  ' gl_FragColor = linearToOutputTexel(vec4(c, mix(.84, 1., snow))); }';
+function jellyMat(h0, h1, line, a, b) { return new T3.ShaderMaterial({ uniforms: { h0: { value: h0 }, h1: { value: h1 }, line: { value: line }, cA: { value: new T3.Color(a) }, cB: { value: new T3.Color(b) } }, vertexShader: JVS, fragmentShader: JFS, transparent: true }); }
+function xmasBubble() {
+  const CG = W.LowiCaveGifts; if (!XM.on || !CG || !CG.bubbleFor) return;
+  let b = null; try { b = CG.bubbleFor(seed0); } catch (e) { b = null; } if (!b) return;
+  const R = XM.R, c = V3(); let ok = false, sB = 0;
+  /* beside the stream, clear of every string: a few places are tried, the first one free is it (none free: no bubble this ride) */
+  for (let k = 0; k < 10 && !ok; k++) {
+    sB = lerp(C.sp + 260, C.finish - 260, clamp(b.f + k * .043, .08, .92)); const f = frameAt(sB, F4); nAt(f, b.a + k * 1.9, tmpN); c.copy(f.p).addScaledVector(tmpN, R + 24);
+    ok = c.distanceTo(HC) > PIC.za + R + 80 && !WLD.some(w => w.c.distanceTo(c) < w.r + R + 20);
+    for (let j = 0; ok && j < STRP.length; j++) { const P = STRP[j].p; for (let i = 0; i < P.length; i += 3) { const dx = P[i] - c.x, dy = P[i + 1] - c.y, dz = P[i + 2] - c.z; if (dx * dx + dy * dy + dz * dz < (R + 9) * (R + 9)) { ok = false; break; } } }
+  }
+  if (!ok) return;
+  const g = XM.g = new T3.Group(); g.position.copy(c); world.add(g);
+  /* its glass from outside: white, brighter towards the edge, the mountain a shadow inside */
+  const shell = new T3.Mesh(new T3.SphereGeometry(R, 40, 28), new T3.ShaderMaterial({
+    vertexShader: 'varying vec3 vN, vV, vP; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); vP = position; gl_Position = projectionMatrix * mv; }',
+    fragmentShader: 'uniform float time; varying vec3 vN, vV, vP; void main(){ float rim = pow(1. - abs(dot(vN, vV)), 1.5), sw = .5 + .5 * sin(vP.x * .09 + time * .3) * sin(vP.y * .11 - time * .2);' +
+      ' gl_FragColor = linearToOutputTexel(vec4(vec3(.62, .7, .8) * (.45 + .4 * rim + .1 * sw), .3 + .55 * rim)); }',
+    uniforms: { time: U.time }, transparent: true, depthWrite: false }));
+  shell.renderOrder = 9; g.add(shell);
+  const y0 = XMT.y0 * R, y1 = XMT.y1 * R, pts = [];
+  for (let i = 0; i <= 26; i++) { const y = lerp(y0, y1, i / 26); pts.push(new T3.Vector2(Math.max(.01, mountR(y)), y)); }
+  const mg = new T3.LatheGeometry(pts, 44), pa = mg.attributes.position;
+  for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i), a = Math.atan2(z, x), t = (y - y0) / (y1 - y0), k = 1 + .09 * Math.sin(a * 3 + t * 5) + .05 * Math.sin(a * 7 - t * 4); pa.setXYZ(i, x * k, y, z * k); }
+  mg.computeVertexNormals();
+  const mount = new T3.Mesh(mg, jellyMat(y0, y1, .6, 0x0f5f8a, 0x6fd8ee)); mount.renderOrder = 5; g.add(mount);
+  const field = new T3.Mesh(new T3.CircleGeometry(R * .9, 40), new T3.ShaderMaterial({
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: 'varying vec2 vUv; void main(){ float d = length(vUv - .5) * 2.; gl_FragColor = linearToOutputTexel(vec4(vec3(.44, .52, .64) * (.86 + .14 * sin(vUv.x * 40.) * sin(vUv.y * 34.)), smoothstep(1., .72, d) * .96)); }',
+    transparent: true, depthWrite: false, side: T3.DoubleSide }));
+  field.rotation.x = -Math.PI / 2; field.position.y = y0 + .2; field.renderOrder = 4; g.add(field);
+  /* little snow trees on the snowfield, one shape drawn many times */
+  const tn = 11, th = R * .2, trees = new T3.InstancedMesh(new T3.ConeGeometry(th * .34, th, 9), jellyMat(-th / 2, th / 2, .62, 0x0b6a4c, 0x56d9a4), tn);
+  for (let i = 0; i < tn; i++) { const a = i * 2.39996 + .4, rr = R * (.62 + (i % 3) * .08), sc = .7 + (i % 4) * .18; M4.compose(PV.set(Math.cos(a) * rr, y0 + th * sc / 2, Math.sin(a) * rr), QR.identity(), SV3.set(sc, sc, sc)); trees.setMatrixAt(i, M4); }
+  trees.renderOrder = 5; trees.frustumCulled = false; g.add(trees);
+  /* the gifts: six round the slopes, one on the summit, two on the snowfield */
+  if (!XM.tex) XM.tex = [0, 1, 2].map(v => { const t = new T3.CanvasTexture(CG.canvasFor('gift', v)); t.colorSpace = T3.SRGBColorSpace; TEX.push(t); return t; });
+  const n = Math.max(1, (CG.X && CG.X.PLANET) || 9);
+  for (let i = 0; i < n; i++) {
+    const a = i * 2.39996, p = V3();
+    if (i === n - 3) p.set(0, y1 + 4.5, 0);
+    else if (i >= n - 2) p.set(Math.cos(a) * R * .52, y0 + 4, Math.sin(a) * R * .52);
+    else { const y = lerp(y0, y1, .14 + i * .125), rr = mountR(y) + 5; p.set(Math.cos(a) * rr, y + 2, Math.sin(a) * rr); }
+    const sp = new T3.Sprite(new T3.SpriteMaterial({ map: XM.tex[i % 3], transparent: true, depthWrite: false, fog: false }));
+    sp.center.set(.5, .3); sp.scale.set(8.5, 8.5, 1); sp.position.copy(p); sp.renderOrder = 8; g.add(sp);
+    XM.gifts.push({ i, sp, y: p.y, p: p.clone().add(c), got: false });
+  }
+  XM.s = sB; XM.w = { i: 99, xmas: true, c: c.clone(), r: R, col: new T3.Color(0x8fa3bd), col2: new T3.Color(0x6f8fb8) }; WLD.push(XM.w);
+  veilList();   /* its gifts come up with the rest of the world */
+}
+/* the white bubble is on the screen, big enough to aim a finger at: the moment to say it can be tapped */
+function bubbleInView() {
+  CAM.updateMatrixWorld(); const w = XM.w, q = project(w.c);
+  return q.d > w.r * 1.2 && q.x > 24 && q.x < vw - 24 && q.y > 96 && q.y < vh - 150 && w.r * q.px > 34;
+}
+/* inside the white bubble (flyTick): the mountain is solid enough to fly round, and a gift she flies into opens */
+function xmasTick(dt) {
+  const w = XM.w, c = w.c, lx = G.fp.x - c.x, ly = G.fp.y - c.y, lz = G.fp.z - c.z, rr = Math.hypot(lx, lz), rm = mountR(ly) + 2.2, y0 = XMT.y0 * XM.R;
+  if (ly > y0 && ly < XMT.y1 * XM.R + 2 && rr < rm) { const k = rr > .01 ? rm / rr : 0; G.fp.x = c.x + (k ? lx * k : rm); G.fp.z = c.z + lz * k; }
+  else if (ly <= y0 + 2.4 && ly > y0 - 6 && rr < XM.R * .86) G.fp.y = c.y + y0 + 2.4;   /* she skims over the snowfield */
+  for (const gf of XM.gifts) {
+    if (gf.got) continue;
+    gf.sp.position.y = gf.y + Math.sin(G.t * 2 + gf.i) * .5;
+    if (G.auto || G.fp.distanceToSquared(gf.p) > 49) continue;
+    let kind = ''; try { kind = W.LowiCaveGifts.open(seed0, gf.i) || ''; } catch (e) { kind = ''; }
+    if (!kind) continue;
+    gf.got = true; gf.sp.visible = false; G.xg = (G.xg | 0) + 1; pop(gf.p, 44, GO); shake = Math.max(shake, .16); SND('catch', 'g', 12); giftHud();
+    if (!XM.gifts.some(x => !x.got)) { hintsDrop(); hint(TX.xall, 3.4); }
+  }
+}
+function giftHud() {
+  if (!el.gift) return;
+  const inB = !!(G && XM.w && !G.leaving && ((G.mode === 'fly' && G.inW === XM.w) || (G.mode === 'pull' && G.pl && G.pl.w === XM.w && G.pl.in)));
+  if (el.gift.hidden === inB) el.gift.hidden = !inB;
+  if (!inB) return;
+  const got = XM.gifts.filter(x => x.got).length, txt = got + '/' + XM.gifts.length;
+  if (el.giftN.textContent !== txt) { el.giftN.textContent = txt; el.gift.setAttribute('aria-label', TX.xgifts(got)); }
+}
+/* one step back out of the white bubble: onto the nearest stream (the X, Back, Escape) */
+function stepBack() {
+  if (!G || G.leaving || !XM.w) return false;
+  const fly = G.mode === 'fly' && G.inW === XM.w, pull = G.mode === 'pull' && G.pl && G.pl.w === XM.w;
+  if (!fly && !pull) return false;
+  const n = nearStream(fly ? G.fp : jel.position, NS); if (!n) return false;
+  toStream(n); giftHud(); return true;
 }
 /* every string's middle every 3 m, worked out once per course, for a tap on a stream and for the nearest stream in flight; only past
    his window (a stream to land on is out in the cosmos, never on his painted water) and before the finish */
@@ -725,6 +918,8 @@ function tapAt(x, y) {
   if (G.mode === 'fly') { const w = worldAt(x, y); if (w) { pullIn(w); return; } const t = streamAt(x, y); if (t) toStream(t); return; }
   if (G.mode !== 'ride') return;
   if (!G.portal || G.s < C.sp + 30 || G.air || dangerNear()) { jump(); return; }   /* still in his picture, mid-jump, or a cell ahead */
+  /* Christmas week: a finger on the white bubble means the bubble, also where a far part of the streams crosses it on the screen (her own stream just ahead, and one beside her to jump to, still win) */
+  if (XM.w && worldAt(x, y) === XM.w) { const near = streamAt(x, y); if (!(near && Math.abs(near.s - G.s) < 120)) { pullIn(XM.w); return; } }
   const t = streamAt(x, y);
   if (t) {
     if (t.k === G.k && t.s > G.s - 20 && t.s < G.s + 120) { jump(); return; }   /* her own stream just ahead */
@@ -746,7 +941,9 @@ function startPull(o) {
 }
 function pullIn(w) {
   tmp.subVectors(jel.position, w.c); if (tmp.lengthSq() < 1e-6) tmp.set(0, 0, 1); tmp.normalize();
-  startPull({ w, end: w.c.clone().addScaledVector(tmp, w.r * .45), d1: tmp.clone().negate(), u1: UPV.clone() });
+  const o = { w, end: w.c.clone().addScaledVector(tmp, w.r * .45), d1: tmp.clone().negate(), u1: UPV.clone() };
+  if (w.xmas) o.end.copy(w.c).addScaledVector(tmp, w.r * .78);   /* the white bubble: she arrives at its edge, the mountain before her */
+  startPull(o);
   G.hints.planet = 1; SND('pull');
 }
 function toStream(t) {
@@ -781,12 +978,13 @@ function arrive() {
   const p = G.pl; G.pl = null; G.jp0 = null;
   if (p.w) {   /* inside a world: she flies free from here */
     G.mode = 'fly'; G.fp.copy(p.end); G.yaw = Math.atan2(p.d1.x, -p.d1.z); G.pitch = Math.asin(clamp(p.d1.y, -1, 1)) * .5; G.v = Math.min(G.v, 40); G.flyT = G.t;
-    if (!G.hints.fly) { G.hints.fly = 1; hint(TX.fly, 3.6, 'fly'); }
+    if (p.w.xmas) { G.inW = p.w; giftHud(); if (XM.gifts.some(x => !x.got)) hint(TX.xin, 3.4, 'xin'); }
+    else if (!G.hints.fly) { G.hints.fly = 1; hint(TX.fly, 3.6, 'fly'); }
     return;
   }
   /* on a stream again: she rides on from there */
-  G.mode = 'ride'; G.inW = null; G.k = p.k; G.s = p.s; G.th = wrapA(p.th); G.air = null; G.ip = 0; G.cg = 0; G.v = clamp(Math.min(G.v, G.cruise + 10), VMIN, VMAX);
-  hintsDrop(); shake = Math.max(shake, .2); SND('land'); jellyAt(G.s, JP); pop(JP, 20, CY);
+  G.mode = 'ride'; G.inW = null; G.k = p.k; G.s = p.s; G.th = wrapA(p.th); G.air = null; G.ip = 0; G.cg = 0; G.v = clamp(Math.min(G.v, G.cruise + 10), VMIN, vMax());
+  giftHud(); hintsDrop(); shake = Math.max(shake, .2); SND('land'); jellyAt(G.s, JP); pop(JP, 20, CY);
 }
 /* free flight: drag to steer (up and down too), hold her to fly fast; the camera follows behind */
 function flyTick(dt) {
@@ -804,8 +1002,11 @@ function flyTick(dt) {
     tmp.set(n.x, n.y, n.z).sub(G.fp).normalize(); const k = Math.min(1, dt * .5);
     G.yaw = wrapA(G.yaw + wrapA(Math.atan2(tmp.x, -tmp.z) - G.yaw) * k); G.pitch += (Math.asin(clamp(tmp.y, -1, 1)) - G.pitch) * k;
   }
-  const tgt = boost ? 95 : 30; G.v += (tgt - G.v) * Math.min(1, dt * (G.v < tgt ? 2.2 : 1.2));
-  flyDir(tmpN); G.fp.addScaledVector(tmpN, G.v * dt); G.camP.addScaledVector(tmpN, G.v * dt); jel.position.copy(G.fp);
+  const tgt = boost ? 95 : 30; const tgB = boost && BD && !G.auto ? BDAY.fly : tgt;   /* her own birthday: no limit in flight either */
+  G.v += (tgB - G.v) * Math.min(1, dt * (G.v < tgB ? 2.2 : 1.2));
+  flyDir(tmpN); G.fp.addScaledVector(tmpN, G.v * dt); G.camP.addScaledVector(tmpN, G.v * dt);
+  const xin = !!(XM.w && G.inW === XM.w); if (xin) { xmasTick(dt); G.flyT = G.t; } if (xin !== !!G.xin) { G.xin = xin; giftHud(); }   /* 15 Dec 2026: the white bubble's mountain and its gifts; inside it no stream takes her by itself (flyT): she is there for the gifts */
+  jel.position.copy(G.fp);
   G.tilt = lerp(G.tilt, clamp((drag.on ? drag.last : 0) + key.dx, -1, 1) * -.32, Math.min(1, dt * 8)); drag.last *= .9;
   const pulse = 1 + Math.sin(G.t * 7) * .04, stretch = boost ? 1.1 : 1; jel.scale.set(2.3 * JK * JAS * pulse / stretch, 2.3 * JK / pulse * stretch, 1); jel.material.rotation = G.tilt; jel.material.opacity = 1;
   CP.copy(G.fp).addScaledVector(tmpN, -8.5).addScaledVector(UPV, 2.6);
@@ -990,12 +1191,14 @@ const around = (s, dist, ang, out) => { const f = frameAt(s, F2); return (out ||
 const pick = a => a[Math.floor(rnd() * a.length)];
 
 function clearWorld() {
+  XM.w = null; XM.g = null; XM.gifts = [];
   const shared = Object.keys(mats).map(k => mats[k]);
   [world, tubeG].forEach(g => { if (!g) return; g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && shared.indexOf(o.material) < 0) o.material.dispose(); }); SC.remove(g); });
   world = tubeG = null;
 }
 function buildWorld() {
   clearWorld(); world = new T3.Group(); tubeG = new T3.Group(); SC.add(world); SC.add(tubeG);
+  xmasDay();
   /* the main string and its soft glow: shown from the moment it rises out of his water */
   const B = newB(), H = newB(), sOf = i => i * DS;
   U.flt.value.set(FLAT.s0, C.sp + 10);
@@ -1011,7 +1214,7 @@ function buildWorld() {
     tubeInto(SB, pts, rs, us, i => rr[i], i => tintAt(ss[i]).map(c => c * .9), i => ss[i], 16);
   }
   if (SB.I.length) meshB(SB, mats.spine);
-  filaments(); decor(); content(); gates(); veilList(); skyMap(); stringPts(); worldsInRide(); viewDots();
+  filaments(); decor(); content(); gates(); veilList(); skyMap(); stringPts(); worldsInRide(); xmasBubble(); viewDots();
 }
 /* other strands of the network, winding past in the distance, kept clear of the ride */
 function filaments() {
@@ -1301,7 +1504,8 @@ function setHome() {
   G = { mode: 'home', t: 0, s: S0, th: 0, k: 0, air: null, v: 0, ip: 0, cg: 0, score: 0, got: 0, total: IT.filter(it => (it.t === 'm' || it.t === 'g') && !it.k).length, hits: 0, jumps: 0, combo: 0, mult: 1, pad: 0, hitT: 0, tilt: 0,
     cruise: V0, energy: 25, boostOn: false, fov: homeFov(), camP: new T3.Vector3(), pet: 0, portal: false, hints: {}, hl: [], hintT: 0, hintOff: 0,
     pl: null, fp: new T3.Vector3(), yaw: 0, pitch: 0, flyT: 0, pt: 0, inW: null, vw: null,
-    time: 0, clock: false, tq: 0, lost: 0, age: 0, auto: false, idleT: 0, res: null, endC: null, ap: null, rsp: 0 };
+    time: 0, clock: false, tq: 0, lost: 0, age: 0, auto: false, idleT: 0, res: null, endC: null, ap: null, rsp: 0,
+    ph: 0, tread: null, beat: 1, shield: false, shK: 0, shF: 0, shielded: 0 };   /* 15 Dec 2026, Treadmill: her beat, the speed your pace asks, the shield */
   if (el.time) el.time.textContent = fmtT(0);
   fwClear(); FOGW = 0;
   homeG.visible = true; hmotes.visible = true; hmotes.material.uniforms.mk.value = 1; tubeG.visible = true; aimS.visible = false; warp.visible = false; inner.visible = false; vdots.visible = vyou.visible = false; RUN.classList.remove('lr-view'); viewAsk = 0;
@@ -1312,7 +1516,8 @@ function setHome() {
   jglow.position.set(JBASE.x, .04, JBASE.z);
   SC.fog.color.copy(fogC[0]); BL.k = .4; BL.vg = .25; BL.comp.uniforms.fl.value = 0; CAM.fov = homeFov(); CAM.updateProjectionMatrix();
   homeCam(0, CAM.position, CAM.quaternion); jelHome(0, 0);
-  energyHud(false);
+  energyHud(false); giftHud();
+  if (shS) shS.visible = false; jel.userData.beat = 1;
 }
 function jelHome(t, dt) {
   const bob = RM() ? 0 : Math.sin(t * 1.25) * .1, p = G.pet > 0 ? Math.sin((1 - G.pet) * 14) * G.pet * .12 : 0;
@@ -1340,6 +1545,7 @@ function placeStart(x, y, hpx) {
 function kick() { if (!raf && on && !D.hidden) { last = performance.now(); raf = requestAnimationFrame(loop); } }
 function loop(now) {
   raf = 0; if (!on || D.hidden || !G) return;
+  if (HOLD) { last = now; raf = requestAnimationFrame(loop); return; }   /* the gesture controller is open over the ride */
   if (!hooks.alive()) { hooks.lost(); return; }
   const dt = Math.max(0, Math.min(.05, (now - last) / 1000)); last = now;
   if (G.mode === 'home') { G.t += dt; homeCam(G.t, CAM.position, CAM.quaternion); jelHome(G.t, dt); world3(dt, 0); }
@@ -1354,7 +1560,8 @@ function launch(spots) {
   END.classList.remove('on'); RUN.classList.remove('lr-fin'); HINT.style.opacity = 0; setScore(); PROG.style.width = '0%'; COMBO.classList.remove('on');
   /* the camera is where it was the frame before (Home's own, wherever you were looking); she takes the stream where she is */
   G.hp = CAM.position.clone(); G.hq = CAM.quaternion.clone(); G.fov0 = G.fov = CAM.fov;
-  G.j0 = jel.position.clone(); G.h0 = jel.scale.y;
+  G.j0 = jel.position.clone(); G.h0 = jel.scale.y; G.splash = false;
+  G.w0 = G.j0.clone(); G.w0.y = Math.min(G.j0.y, G.h0 * .3);   /* the water right under her (the surface is y 0), half in it */
   G.s = clamp(-G.j0.z, 7, C.sp - 6);
   CAM.updateMatrixWorld(); const d = project(JHOME).d;
   (spots || []).forEach(p => pop(screenAt(p.x, p.y, d, PV), 6, CY));
@@ -1381,6 +1588,8 @@ function step(dt) {
   respawnTick(dt);
   if (G.auto) autoTick(dt);
   extTick(dt);
+  if (G.mode !== 'ride' && G.mode !== 'end' && shS.visible) { shS.visible = false; G.shK = 0; }   /* the shield is the ride's (never in a world, the galaxy or her eyes) */
+  jel.userData.beat = G.beat;   /* her body's swim stroke (jelly-home.js rideBody) */
   if (AUTO && END.classList.contains('on')) { AUTO.idle += dt; if (AUTO.idle > 9) showEnd(false); }
   if (AUTO && !AUTO.gone && (AUTO.sign += dt) > SIGN_S) signGone(true);   /* the sign has said it: from here the picture is only the ride */
   const flu = BL.comp.uniforms.fl; if (flu.value > 0) flu.value = Math.max(0, flu.value - dt * 2.6);
@@ -1391,7 +1600,13 @@ function step(dt) {
        is the ride's camera. */
     G.lt += dt; const u = clamp(G.lt / LT(), 0, 1), e = ease5(u);
     G.v = V0 * ease(Math.min(1, u * 1.15)); G.s += G.v * dt;
-    jellyAt(G.s, JP); jel.position.lerpVectors(G.j0, JP, ease(clamp(u / .42, 0, 1)));   /* from where Home showed her onto the string */
+    /* 13 Dec 2026 (Emmanuel: "it flies off ... and then it gets into the stream ... It should be obviously from the water into the
+       stream"): she first dips down into the water right under where Home showed her (a splash), and the water carries her onto the
+       string; she never flies through the air to it */
+    jellyAt(G.s, JP);
+    const dv = ease(clamp(u / .24, 0, 1)), ont = ease(clamp((u - .2) / .36, 0, 1));
+    jel.position.lerpVectors(G.j0, G.w0, dv).lerp(JP, ont);
+    if (!G.splash && u >= .24) { G.splash = true; pop(G.w0, 16, CY); SND('jump'); }
     const wake = u < .18 ? Math.sin(u / .18 * Math.PI) * .08 : 0, h = lerp(G.h0, 2.3 * JK, ease(clamp(u / .5, 0, 1)));
     jel.scale.set(h * JAS * (1 + wake), h * (1 - wake), 1); jel.material.rotation = 0; jel.material.opacity = 1;
     const k = ease(clamp(G.lt / .5, 0, 1)), go = ease5(clamp((G.lt - .12) / (LT() * .86), 0, 1));
@@ -1403,7 +1618,8 @@ function step(dt) {
     BL.k = lerp(.4, BLOOM, e) * hg; BL.vg = lerp(.25, .55, e) * hg;
     if (go >= 1) {
       G.mode = 'ride'; G.t = 0; G.clock = true; G.jp0 = null; G.camP.copy(CAM.position);
-      hint(TX.steer, 2.6);
+      /* 15 Dec 2026: steered by the camera (Head, Hand, Treadmill...: ride-hands-free.js) nobody swipes, so no swipe hint; its own pill says how */
+      if (!ext.on) hint(TX.steer, 2.6);
     }
     world3(dt, 0); return;
   }
@@ -1418,20 +1634,28 @@ function step(dt) {
     const free = sstep(C.sp - 4, C.sp + 22, G.s);   /* on his flat stream you ride straight; past the window, all the way round */
     if (!G.air || G.air.hop) G.th = wrapA(G.th * (1 - (1 - free) * Math.min(1, dt * 6)) + (drag.dx * 5.6 + key.dx * dt * 3.4) * free);
     drag.dx = 0;
-    G.cruise = clamp(G.cruise + key.dy * dt * 24, VMIN, VMAX);
+    const bfree = BD && !G.auto;   /* her own birthday: no limit (BDAY) */
+    G.cruise = clamp(G.cruise + key.dy * dt * (bfree ? 48 : 24), VMIN, bfree ? BDAY.vmax : VMAX);
     const boost = (hold.n > 0 || key.b) && G.energy > .5;
-    if (boost) G.energy = Math.max(0, G.energy - dt * 20);
+    if (boost && !bfree) G.energy = Math.max(0, G.energy - dt * 20);
     G.boostOn = boost; G.pad = Math.max(0, G.pad - dt); G.hitT = Math.max(0, G.hitT - dt);
-    /* your speed: the speed you swiped to, more downhill, and on top the boost, stronger the more energy you caught */
-    const tgt = G.cruise - fr.d.y * 8 + (boost ? 16 + G.energy * .5 : 0) + (G.pad > 0 ? 20 : 0);
-    G.v += (tgt - G.v) * Math.min(1, dt * (G.v < tgt ? (boost ? 3 : 1.5) : 2));
+    /* your speed: the speed you swiped to (on the treadmill: the speed your pace asks, extTick), more downhill, and on top the boost,
+       stronger the more energy you caught */
+    const tgt = (G.tread != null ? G.tread : G.cruise) - fr.d.y * 8 + (boost ? 16 + G.energy * .5 : 0) + (G.pad > 0 ? 20 : 0);
+    /* her birthday: a full pace on the treadmill reaches BDAY.tread instead of PACE.v1, and nothing goes past BDAY.top (the picture keeps up) */
+    const tgB = bfree ? Math.min(tgt + (G.tread != null ? (G.tread - PACE.v0) * (BDAY.tread - PACE.v1) / (PACE.v1 - PACE.v0) : 0), BDAY.top) : tgt;
+    G.v += (tgB - G.v) * Math.min(1, dt * (G.v < tgB ? (boost ? 3 : 1.5) : 2)); if (!isFinite(G.v)) G.v = V0;
     const s0 = G.s; G.s += G.v * dt;
     airTick(dt);
     if (!G.air && G.k > 0 && G.s > STR[G.k].s1 - 36) startJump(0);     /* a string flowing back in: the jelly hops home */
     touch(s0, G.s); growCells();
     PROG.style.width = (clamp((G.s - S0) / (C.finish - S0), 0, 1) * 100).toFixed(1) + '%';
     energyHud(boost);
-    if (!G.hints.speed && G.t > 6) { G.hints.speed = 1; hint(TX.speed, 3, 'speed'); }
+    if (!G.hints.speed && G.t > 6 && G.tread == null) { G.hints.speed = 1; hint(TX.speed, 3, 'speed'); }   /* on the treadmill your pace is the speed: no swipes to tell */
+    if (!G.hints.shield && G.shield) { G.hints.shield = 1; hint(TX.shield, 2.6, 'shield'); }
+    if (bfree && !G.hints.bday && G.t > 3.4) { G.hints.bday = 1; hint(TX.bday, 3, 'bday'); }
+    /* Christmas week: the white bubble is coming up beside the stream: say that it can be tapped (and it was seen: cave-gifts.js reached) */
+    if (XM.w && !G.hints.xbub && G.portal && !G.auto && G.s > XM.s - 520 && G.s < XM.s + 30 && G.t > (G.xt || 0)) { G.xt = G.t + .4; if (bubbleInView()) { G.hints.xbub = 1; hintsDrop(); hint(TX.xbub, 3.6, 'xbub'); try { W.LowiCaveGifts.reached(); } catch (e) { } } }
     if (!G.hints.cell && C.cell1 > G.s && C.cell1 - G.s < 80) { G.hints.cell = 1; hint(TX.cell, 2.6, 'cell'); }
     if (!G.hints.boost && G.energy >= 50) { G.hints.boost = 1; hint(TX.boost, 2.6, 'boost'); }
     if (!G.hints.galaxy && G.hints.planet && G.t > 40) { G.hints.galaxy = 1; hint(COARSE() ? TX.galaxy : TX.galaxyW, 3.2, 'galaxy'); }
@@ -1442,7 +1666,9 @@ function step(dt) {
   } else G.s += G.v * dt;
   jellyAt(G.s, JP); jel.position.copy(JP);
   G.tilt = lerp(G.tilt, clamp((drag.on ? drag.last : 0) + key.dx, -1, 1) * -.32, Math.min(1, dt * 8)); drag.last *= .9;
-  const pulse = 1 + Math.sin(G.t * 7) * .04, stretch = G.boostOn ? 1.1 : 1; jel.scale.set(2.3 * JK * JAS * pulse / stretch, 2.3 * JK / pulse * stretch, 1); jel.material.rotation = G.tilt;
+  /* her beat: faster the faster you go on the treadmill (G.beat, extTick), and her body's swim stroke with it (jelly-home.js rideBody reads userData.beat) */
+  G.ph = (G.ph + dt * 7 * G.beat) % (TAU * 100);
+  const pulse = 1 + Math.sin(G.ph) * .04 * Math.sqrt(G.beat), stretch = G.boostOn ? 1.1 : 1; jel.scale.set(2.3 * JK * JAS * pulse / stretch, 2.3 * JK / pulse * stretch, 1); jel.material.rotation = G.tilt;
   jel.material.opacity = G.hitT > 0 ? .55 + .45 * Math.cos(G.hitT * 40) : 1;
   /* the camera rides behind, rolling with you round the string; at the end it settles into a slow turn round her (endCam) */
   const fast = clamp((G.v - V0) / 50, 0, 1), ck = camK(), fin = G.mode === 'end';
@@ -1453,9 +1679,22 @@ function step(dt) {
   CAM.quaternion.slerp(CQ, 1 - Math.exp(-dt * (fin ? 2.4 : G.air && !G.air.hop ? 9 : 14)));
   const fov = RM() ? 70 : clamp(58 + G.v * .45, 66, 92); G.fov = lerp(G.fov, fov, Math.min(1, dt * 3)); CAM.fov = G.fov; CAM.updateProjectionMatrix();
   BL.k = lerp(BL.k, fin ? BLOOM * .9 : BLOOM + fast * .1, Math.min(1, dt * 2)); BL.vg = .55;
+  shieldTick(dt);
   aimTick(); warpTick(dt, RM() ? 0 : clamp((G.v - 42) / 30, 0, 1));
   if (!G.portal && CAM.position.z < -PIC.za - 2) portal();
   world3(dt, zoneAt(G.s));
+}
+/* 15 Dec 2026, Treadmill: the shield, while the weights are held up: a little ahead of her, so she is in front of it from the camera
+   behind her, a ring of light round her. It rises and falls in a moment and flashes when a red cell bounces off it; it breathes
+   gently (still under Reduce Motion) */
+function shieldTick(dt) {
+  const want = G.shield && G.mode === 'ride' ? 1 : 0;
+  G.shK += (want - G.shK) * Math.min(1, dt * (want ? 7 : 5)); G.shF = Math.max(0, G.shF - dt * 2.5);
+  const show = G.shK > .02; if (shS.visible !== show) shS.visible = show; if (!show) return;
+  SHV.set(0, 0, -1).applyQuaternion(CAM.quaternion);
+  shS.position.copy(jel.position).addScaledVector(SHV, 2.4);
+  const k = 2.3 * JK * (1.3 + G.shF * .2) * (RM() ? 1 : 1 + Math.sin(G.t * 4) * .025) * (.85 + .15 * G.shK);
+  shS.scale.set(k, k, 1); shS.material.opacity = Math.min(1, G.shK * (.8 + G.shF * .6));
 }
 /* the ring that shows where a jump would land */
 function aimTick() {
@@ -1506,6 +1745,9 @@ function hit(it) {
   it.got = true; it.gt = G.age;
   cellM.setMatrixAt(it.ci, M4.makeScale(0, 0, 0)); cellM.instanceMatrix.needsUpdate = true;
   const ga = cellGlow.geometry.attributes.position; tmp.fromBufferAttribute(ga, it.ci); ga.setXYZ(it.ci, 0, -9999, 0); ga.needsUpdate = true;
+  /* 15 Dec 2026, Treadmill (Emmanuel: "these red things ... don't hurt you as long as you've got the weights in front of you"): with the
+     shield up it bounces off with a spark and a flash of the shield: no bump, no light lost, her speed and her run of catches kept */
+  if (G.shield) { G.shielded++; G.shF = 1; SND('hit', true); pop(tmp, 30, CY, tmpN.copy(F.d).multiplyScalar(G.v * .4)); shake = Math.max(shake, .12); return; }
   if (G.boostOn || G.pad > 0) { G.score += 1; setScore(); SND('hit', true); pop(tmp, 34, RE, tmpN.copy(F.d).multiplyScalar(G.v * .7)); shake = Math.max(shake, .3); return; }   /* flying fast you smash straight through */
   G.hits++; G.combo = 0; G.v *= .5; G.hitT = .9; shake = RM() ? .15 : .7; SND('hit', false);
   /* like a bump in Mario, some of the light she carries spills out (7 Dec 2026, Emmanuel: "when you hit one of those red stuff, that
@@ -1560,6 +1802,7 @@ function world3(dt, z, bg) {
   SC.fog.color.lerp(fogC[z], f); U.fogC.value.copy(SC.fog.color); U.fogN.value = SC.fog.near; U.fogF.value = SC.fog.far;
   if (!bg) { SND('zone', z); if (G) SND('tick', G.v, G.boostOn); }
   homeTints(bg); if (propG) propG.visible = !bg;
+  if (XM.fl && XM.fl.visible) { XM.fl.geometry.setDrawRange(0, bg ? 150 : 360); const fu = XM.fl.material.uniforms; fu.k.value = bg ? .85 : 1; fu.box.value = bg ? 13 : 30; fu.fall.value = bg ? .4 : 1; }   /* Christmas week: it snows; at Home (bg) gently */
   U.time.value += dt; picM.material.uniforms.uT.value = HT.t0 + U.time.value - HT.u0; SKY.f = Math.min(1, SKY.f + dt * 1.2);
   { const dh = CAM.position.distanceTo(HC), sk = 1 - sstep(PIC.za - 8, PIC.za + 9, dh); picM.material.uniforms.uDrop.value = DROPS * (1 - sstep(1.5, 7, dh));   /* his drops are worked out round Home's eye: they thin out as the camera leaves it */
     picS.visible = sk > .01; picS.material.uniforms.fade.value = sk * picM.material.uniforms.fade.value; picM.material.uniforms.outK.value = sstep(PIC.za - 6, PIC.za + 12, dh);
@@ -1860,6 +2103,7 @@ function endCard(res) {
   el.endN.innerHTML = ICON.light + '<span>0</span>'; el.endN.setAttribute('aria-label', TX.caught + ' ' + res.score);
   el.endT.textContent = res.st >= 3 ? TX.great : res.st === 2 ? TX.good : TX.more;
   el.isNew.hidden = !res.board.isBest; el.isNew.textContent = TX.best;
+  if (el.xg) { const n = G.xg | 0; el.xg.hidden = !n; el.xg.textContent = n ? TX.xend(n) : ''; }   /* Christmas week: the gifts this ride brought */
   el.stats.innerHTML = stat(ICON.clock, fmtT(res.time), TX.time + ' ' + fmtT(res.time)) + stat(ICON.light, Math.min(res.got, res.total) + '/' + res.total, TX.caught + ' ' + Math.min(res.got, res.total) + '/' + res.total) +
     stat(ICON.bump, res.hits, TX.hits(res.hits) + (res.lost ? ', ' + TX.lostA(res.lost) : ''), res.lost ? '<i>−' + res.lost + '</i>' : '');
   const p = res.pay; el.xp.hidden = !p; el.xp.classList.remove('up');
@@ -2028,12 +2272,30 @@ const drag = { on: false, dx: 0, dy: 0, last: 0 }, key = { dx: 0, dy: 0, b: fals
    go: fly fast (it speeds up, and uses the energy she caught, like holding her). She jumps the red cells by herself, as nobody
    taps. On the score card the go move, held, is Again. Not told anything for 0.6 s (the camera lost you, or was turned off) it
    lets go. The autoplay is never steered. Touch works as always beside it (the arrow keys rest while it steers). */
-const ext = { on: false, x: 0, go: false, slow: false, t: 0, hold: 0 };   /* slow (9 Dec 2026, second round: "Backwards is slowing down, forward is speeding"): she eases down to her slowest */
+const ext = { on: false, x: 0, go: false, slow: false, t: 0, hold: 0, pace: null, pt: 0, shield: false, st: 0 };   /* slow (9 Dec 2026, second round: "Backwards is slowing down, forward is speeding"): she eases down to her slowest */
+/* 15 Dec 2026, Treadmill (ride-hands-free.js; Emmanuel: "the faster you run, the faster the companion. Obviously, like 10 times faster
+   ... walking is already almost like flying"): pace(v), 0 standing .. 1 a fast run (read from the bounce of your head), sets the
+   speed she rides at, far beyond her own: standing she barely drifts, walking she rides as fast as the fastest swipe (about 45 to
+   60), running she flies (up to 95, the speed of flying fast on her energy). shield(on): the weights held up in front; red cells
+   bounce off it (hit) and she does not jump them. Both let go when not told for 0.6 s; never in the autoplay. */
+const PACE = { v0: 6, v1: 95, k: .9 };
+function paceBy(v) {
+  const p = v == null ? NaN : typeof v === 'object' ? +v.v : +v;
+  if (!isFinite(p)) { ext.pace = null; return; }
+  ext.pace = clamp(p, 0, 1); ext.pt = performance.now();
+}
+function shieldBy(on) { ext.shield = !!on; ext.st = performance.now(); }
 function steerBy(v) {
   if (!v) { if (ext.on) { ext.on = false; ext.hold = 0; key.dx = key.dy = 0; key.b = false; } return; }
   ext.on = true; ext.t = performance.now(); ext.x = clamp(+v.x || 0, -1, 1); ext.go = !!v.go; ext.slow = !ext.go && !!v.slow;
 }
 function extTick(dt) {
+  const now = performance.now(), own = !G.auto && !G.leaving;
+  if (ext.pace != null && now - ext.pt > 600) ext.pace = null;
+  if (ext.shield && now - ext.st > 600) ext.shield = false;
+  G.tread = ext.pace != null && own ? PACE.v0 + (PACE.v1 - PACE.v0) * Math.pow(ext.pace, PACE.k) : null;
+  G.beat = G.tread != null ? 1 + 1.5 * ext.pace : 1;
+  G.shield = !!ext.shield && own;
   if (!ext.on) return;
   if (performance.now() - ext.t > 600) { steerBy(null); return; }
   if (G.mode === 'end') {
@@ -2045,7 +2307,7 @@ function extTick(dt) {
   if (G.auto || G.leaving) return;
   key.dx = ext.x; key.b = ext.go;
   key.dy = G.mode === 'ride' ? (ext.go ? 1 : ext.slow ? -1 : G.cruise > V0 ? -.5 : G.cruise < V0 - .5 ? .5 : 0) : 0;   /* the go move speeds her up, the slow move slows her; let go, she eases back to her own pace */
-  if (G.mode === 'ride' && !G.air && dangerNear()) jump();
+  if (G.mode === 'ride' && !G.air && !G.shield && dangerNear()) jump();   /* with the shield up she rides straight into them: they bounce off */
 }
 function onJelly(x, y) {
   if (!G || (G.mode !== 'ride' && G.mode !== 'fly')) return false;
@@ -2079,17 +2341,34 @@ function move(e) {
   if (G.mode === 'fly' || G.mode === 'view') { drag.dx += dx / Math.min(vw, 520); drag.dy += dy / Math.min(vh, 760); drag.last = clamp(dx / 6, -1, 1); return; }   /* in flight a drag steers every way; in the galaxy view it turns it */
   if (G.mode !== 'ride') return;
   if (p.lock === 'steer' || p.hold) { drag.dx += dx / Math.min(vw, 520); drag.last = clamp(dx / 6, -1, 1); }
-  else G.cruise = clamp(G.cruise - dy / vh * 64, VMIN, VMAX);
+  else G.cruise = clamp(G.cruise - dy / vh * (BD ? 128 : 64), VMIN, vMax());
 }
 function up(e) {
   if (joy.id != null && e.pointerId === joy.id) { joy.id = null; joy.x = joy.y = 0; joyPaint(); return; }
   const p = ptr.get(e.pointerId); if (!p) return;
   ptr.delete(e.pointerId); clearTimeout(p.tm); drag.on = ptr.size > 0; if (ptr.size < 2) pinch = null;
   if (p.hold) hold.n = Math.max(0, hold.n - 1);
-  else if (!p.lock && e.type === 'pointerup' && performance.now() - p.t0 < 350) tapAt(e.clientX, e.clientY);
+  else if (!p.lock && e.type === 'pointerup' && performance.now() - p.t0 < 350) { if (!tri(e.clientX, e.clientY)) tapAt(e.clientX, e.clientY); }
 }
+/* 13 Dec 2026 (Emmanuel: "when I was playing the game and I 3 times tapped on my companion, it did not open the gesture thingy"):
+   three quick taps on her in the ride open the hands-free controller (ride-hands-free.js) over the ride; the ride holds still
+   (HOLD) until it closes, then goes on where it was */
+const taps3 = []; let HOLD = false;
+function tri(x, y) {
+  /* the first tap lands on her; each tap makes her hop, so the next two count near the first, wherever she is by then */
+  const n = performance.now();
+  if (taps3.length && (n - taps3[0].t > 1000 || Math.hypot(x - taps3[0].x, y - taps3[0].y) > 170)) taps3.length = 0;
+  if (!G || G.leaving || (!taps3.length && !onJelly(x, y))) { taps3.length = 0; return false; }
+  taps3.push({ t: n, x, y });
+  if (taps3.length < 3) return false;
+  taps3.length = 0;
+  try { if (W.LowiHandsFree && W.LowiHandsFree.open && W.LowiHandsFree.open({ ride: true })) { HOLD = true; return true; } } catch (er) { console.error(er); }
+  return false;
+}
+W.addEventListener('lowi:hf-closed', () => { if (!HOLD) return; HOLD = false; last = performance.now(); kick(); });
 function keyDown(e) {
   const k = e.key;
+  if (k === 'Escape' && stepBack()) { e.preventDefault(); e.stopPropagation(); return; }   /* inside the white bubble Back is one step: out to the stream */
   if (k === 'Escape') { e.preventDefault(); e.stopPropagation(); hooks.exit(); return; }
   if (G) G.idleT = 0;
   if (AUTO) { AUTO.idle = 0; if (!END.classList.contains('on')) { e.preventDefault(); showEnd(true); } return; }
@@ -2127,6 +2406,7 @@ function start(from) {
   if (used) renew();   /* the last ride's light and cells are back (made again in a quiet moment after it; here only if that never came) */
   used = true;
   PRK = PR0 = cont ? Math.max(1, R3.getPixelRatio()) : 0;
+  BD = ownBirthday(); if (el.inf) { el.inf.hidden = !BD; EN.classList.toggle('inf', BD); EN.setAttribute('aria-label', BD ? TX.bday : ''); if (BD) EN.removeAttribute('aria-hidden'); else EN.setAttribute('aria-hidden', 'true'); }
   size(); setHome();
   if (c0) { CAM.position.copy(c0.p); CAM.quaternion.copy(c0.q); CAM.fov = c0.f; CAM.updateProjectionMatrix(); }
   jglow.material.opacity = 0;   /* nothing lights up that Home was not showing */
@@ -2138,7 +2418,7 @@ function start(from) {
 function stop(keep) {
   autoOff();
   on = false; if (raf) cancelAnimationFrame(raf); raf = 0; ptr.clear(); hold.n = 0; drag.on = false; key.dx = key.dy = 0; key.b = false;
-  END.classList.remove('on'); RUN.classList.remove('lr-fin'); HINT.style.opacity = 0; aimS.visible = false; if (WAY) WAY.hidden = true; RUN.classList.remove('lr-pov'); if (picM) picM.material.uniforms.keepK.value = 0; jel.visible = true; joy.id = null; key.up = key.down = false; RUN.classList.remove('lr-view'); pinch = null; viewAsk = 0;
+  END.classList.remove('on'); RUN.classList.remove('lr-fin'); HINT.style.opacity = 0; aimS.visible = false; if (shS) shS.visible = false; if (WAY) WAY.hidden = true; RUN.classList.remove('lr-pov'); if (picM) picM.material.uniforms.keepK.value = 0; jel.visible = true; joy.id = null; key.up = key.down = false; RUN.classList.remove('lr-view'); pinch = null; viewAsk = 0;
   try { R3.setRenderTarget(null); R3.autoClear = true; if (cc0) R3.setClearColor(cc0, ca0); } catch (e) { }
   if (BL && !keep) { BL.main.setSize(2, 2); BL.a.setSize(2, 2); BL.b.setSize(2, 2); SKY.rt.setSize(2, 2); if (BL.out) BL.out.setSize(2, 2); }   /* the big glow and galaxy buffers are not kept while Home is back (keep: Home is this world's picture and draws with them in this very frame) */
   pkey = '';   /* Home's painter sizes them for Home's own canvas again */
@@ -2165,11 +2445,16 @@ setHome();
 try { TEX.forEach(t => R3.initTexture(t)); } catch (e) { }   /* every picture on the graphics card now: no stall when the next part of the world comes into view */
 return {
   R3, set: SET.name, src: SET.tex.front, props: setProps, on: () => on, paint: paintHome, goHome, time: () => picM.material.uniforms.uT.value, renew: () => { if (!on) renew(); }, fresh: () => { if (!on) fresh(); }, used: () => used, lendTo: l => { SIZE = l.size; }, setJelly, start, stop, dispose, again, keyDown, keyUp, down, move, up, size, resume: kick,
-  steer: steerBy, steered: () => ext.on,
+  steer: steerBy, steered: () => ext.on, pace: paceBy, shield: shieldBy,
   /* a race (ride-race.js): both phones make this stream from the same number, the same way (renew), so its light and cells are the same */
   raceCourse: n => { n = +n || 7; if (on) return seed0 === n; seed0 = n; used = true; renew(); return true; },
+  stepBack,
   closeX: () => { if (G && G.mode === 'ride' && G.score && !G.leaving && !G.auto) { finish(true); return true; } return false; },   /* the X with light caught shows the end card first (never the autoplay's) */
   compile: () => { try { R3.compile(SC, CAM); R3.compile(SCJ, CAM); } catch (e) { } },
+  /* 13 Dec 2026 (Emmanuel: "going back to the home ... has this weird restart game transition ... It was chilling the whole time as you
+     were gone"): made again after Home was away (freed a minute later, freeLater), the world is there at once as Home left it: the
+     stream does not grow out through the arch again, the glow is at Home's own */
+  grownNow: () => { if (on || homeK >= 1) return; grown(9); BL.k = .4; BL.vg = .25; },
   state: () => G, course: () => C, items: () => IT, strings: () => STR, jump: jump, target: () => G && G.mode === 'ride' ? jumpTarget() : -1,
   worlds: () => WLD.map(w => ({ i: w.i, x: +w.c.x.toFixed(1), y: +w.c.y.toFixed(1), z: +w.c.z.toFixed(1), r: +w.r.toFixed(1) })),
   pull: i => { const w = WLD.find(v => v.i === i); if (!w || !G || (G.mode !== 'ride' && G.mode !== 'fly') || G.leaving) return false; pullIn(w); return true; },
@@ -2179,8 +2464,10 @@ return {
   wheel, view: on => (on ? enterView() : (leaveView(), true)),
   povKeep: (x, y, z) => { const v = V3(x, y, z), o = povKeep(v); return { x: v.x, y: v.y, z: v.z, hit: !!o }; },
   screenOf: v => { CAM.updateMatrixWorld(); const q = project(V3(v.x, v.y, v.z)); return { x: +q.x.toFixed(1), y: +q.y.toFixed(1), d: +q.d.toFixed(1), px: q.px }; },
-  look: () => G ? { mode: G.mode, s: +G.s.toFixed(1), v: +G.v.toFixed(1), score: G.score, got: G.got, total: G.total, k: G.k, th: +G.th.toFixed(2), portal: G.portal, fin: C.finish, set: SET.name,
-    time: +G.time.toFixed(1), hits: G.hits, lost: G.lost, auto: !!G.auto, autoplay: AUTO ? AUTO.n : 0, sign: !!(AUTO && !AUTO.gone), card: END.classList.contains('on'), res: G.res ? { score: G.res.score, md: G.res.md, st: G.res.st, best: G.res.board.isBest, rank: G.res.board.rank, xp: G.res.pay ? G.res.pay.xp : null } : null,
+  look: () => G ? { mode: G.mode, hold: HOLD, jx: (() => { CAM.updateMatrixWorld(); const q = project(jel.position); return [Math.round(q.x), Math.round(q.y)]; })(), s: +G.s.toFixed(1), v: +G.v.toFixed(1), score: G.score, got: G.got, total: G.total, k: G.k, th: +G.th.toFixed(2), portal: G.portal, fin: C.finish, set: SET.name,
+    time: +G.time.toFixed(1), hits: G.hits, lost: G.lost, auto: !!G.auto, tread: G.tread != null ? +G.tread.toFixed(1) : null, beat: +G.beat.toFixed(2), shield: !!G.shield, shieldShown: !!(shS && shS.visible), shielded: G.shielded, autoplay: AUTO ? AUTO.n : 0, sign: !!(AUTO && !AUTO.gone), card: END.classList.contains('on'), res: G.res ? { score: G.res.score, md: G.res.md, st: G.res.st, best: G.res.board.isBest, rank: G.res.board.rank, xp: G.res.pay ? G.res.pay.xp : null } : null,
+    xmas: XM.on ? { bubble: XM.w ? { s: +XM.s.toFixed(1), x: +XM.w.c.x.toFixed(1), y: +XM.w.c.y.toFixed(1), z: +XM.w.c.z.toFixed(1), r: XM.w.r } : null, gifts: XM.gifts.map(g => ({ i: g.i, got: g.got, x: +g.p.x.toFixed(1), y: +g.p.y.toFixed(1), z: +g.p.z.toFixed(1) })), got: G.xg | 0, flakes: !!(XM.fl && XM.fl.visible) } : null,
+    bday: BD, vmax: vMax(), cruise: +G.cruise.toFixed(1), energy: +G.energy.toFixed(1),
     fly: G.mode === 'fly' ? [+G.fp.x.toFixed(1), +G.fp.y.toFixed(1), +G.fp.z.toFixed(1)] : null, inW: G.mode === 'fly' && G.inW ? G.inW.i : -1,
     view: G.vw ? G.vw.ph : null,
     pov: G.mode === 'pov' && G.pv ? { p: [+G.pv.p.x.toFixed(2), +G.pv.p.y.toFixed(2), +G.pv.p.z.toFixed(2)], yaw: +G.pv.yaw.toFixed(2), joy: joy.id != null } : null,
@@ -2230,7 +2517,7 @@ function spots() {
 /* what you put in his home (your plants, your letter stones): the same pictures in the same places in the ride's home (setProps) */
 function homeProps() {
   let out = [];
-  for (const m of [W.LowiJellyGarden, W.LowiStoneLetters]) { try { if (m && m.ridePics) out = out.concat(m.ridePics() || []); } catch (e) { } }
+  for (const m of [W.LowiJellyGarden, W.LowiStoneLetters, W.LowiCaveGifts]) { try { if (m && m.ridePics) out = out.concat(m.ridePics() || []); } catch (e) { } }
   return out;
 }
 /* a tap on the companion (world-home.js asks first): true = the ride takes it, so she is not petted */
@@ -2328,12 +2615,16 @@ function lostIt() {
   u.root.hidden = true; u.root.setAttribute('aria-hidden', 'true'); u.root.classList.remove('lr-out'); H.classList.remove('lr-on');
   try { R.dispose(); } catch (e) { } R = null; leaving = false;
 }
-/* a minute after the ride nothing of it is kept (pictures, models, glow buffers): Home has the memory again */
+/* a while after Home last drew with it nothing of it is kept (pictures, models, glow buffers): Home has the memory again.
+   13 Dec 2026 (Emmanuel: "going back to the home ... has this weird restart game transition ... It was chilling the whole time as you
+   were gone"): kept for KEEP_MS (it was 45 s), so a visit to Community, the Studio or the widgets comes back to the same world, its
+   stream through the arch still there, never made and grown again */
+const KEEP_MS = 600000;
 function freeLater(ms) {
   clearTimeout(freeT);
   freeT = setTimeout(() => { freeT = 0;
     if (!R || R.on() || leaving) return;
-    if (performance.now() - paintT < 45000) { freeLater(20000); return; }   /* Home is drawing with it, or was a moment ago: kept */
+    if (performance.now() - paintT < KEEP_MS) { freeLater(60000); return; }   /* Home is drawing with it, or was not long ago: kept */
     try { R.dispose(); } catch (e) { } R = null; IMG = {}; imgsP = null; SND('dispose'); }, ms || 60000);
 }
 D.addEventListener('pointerdown', e => { const t = e.target; if (t && t.closest && t.closest('#spBubble') && canRide()) prepare(); }, { capture: true, passive: true });
@@ -2341,7 +2632,7 @@ D.addEventListener('pointerdown', e => { const t = e.target; if (t && t.closest 
 /* ---------- Home in the game: the page's world asks this on every frame it draws (body-world-3d-scene.js setPainter) ----------
    true = the ride's world drew his home as this frame's background. It does while Home shows his home whole (home-stream.js
    inHome), the 3D world is live and the ride is made (made in a quiet moment after Home first shows, kept while Home is up). */
-let making = false, paintT = 0;
+let making = false, paintT = 0, homeShown = false;   /* homeShown: this world has drawn Home once already (its first growing is over) */
 function homeOk() {
   if (leaving || busy || RM() || !H.classList.contains('wh-on')) return false;
   const a = w3(), hs = W.LowiHomeStream; if (!a || a.state !== 'ready' || a.lost || !a.renderer || !a.THREE || (a.lent && a.lent()) || !hs || !hs.inHome || !hs.inHome()) return false;
@@ -2353,7 +2644,7 @@ function homeMake() {
   const go = () => prepare().then(ok => {
     making = false; if (!ok || R || !homeOk()) return;
     const S = homePano(), a = w3(); if (!S) return;
-    try { const u = ui(); words(); R = make(a.THREE, a.renderer, u, hooks, S); if (jelCv) R.setJelly(jelCv); R.compile(); paintT = performance.now(); freeLater(); } catch (e) { try { console.warn('stream ride', e); } catch (x) { } R = null; }
+    try { const u = ui(); words(); R = make(a.THREE, a.renderer, u, hooks, S); if (jelCv) R.setJelly(jelCv); R.compile(); if (homeShown) R.grownNow(); paintT = performance.now(); freeLater(); } catch (e) { try { console.warn('stream ride', e); } catch (x) { } R = null; }
   }, () => { making = false; });
   if (W.requestIdleCallback) W.requestIdleCallback(go, { timeout: 1200 }); else setTimeout(go, 300);
 }
@@ -2365,7 +2656,7 @@ function homePaint(dt) {
     if (!R) homeMake();
     else if (S && !R.on()) { try { ok = R.paint(dt, hs.view()) || false; } catch (e) { ok = false; } }
   }
-  if (ok) paintT = performance.now(); else if (R && !R.on() && !freeT && !leaving && !busy) freeLater();   /* Home is away: about a minute later the ride's world is freed */
+  if (ok) { paintT = performance.now(); homeShown = true; } else if (R && !R.on() && !freeT && !leaving && !busy) freeLater();   /* Home is away: about a minute later the ride's world is freed */
   try { if (hs && hs.painted) hs.painted(ok || null); } catch (e) { }
   return !!ok;
 }
@@ -2382,7 +2673,10 @@ D.addEventListener('visibilitychange', () => { if (!D.hidden && R && R.on()) { R
 W.addEventListener('lowi:lang', () => { if (UI) words(); });
 
 W.LowiStreamRide = {
-  tap: at => tap(at), fly: (at, dir) => tap(at, dir), exit, canRide: () => canRide(),
+  /* 13 Dec 2026 (Emmanuel: "When I tap the world, the companion flies not through the stream, it flies off"): every start from Home is
+     the launch into the stream (she dips into the water, the stream carries her); fly(at, dir) is kept for old callers and launches too.
+     Flying free (flyOut) is only reached inside the ride itself. */
+  tap: at => tap(at), fly: at => tap(at), exit, canRide: () => canRide(),
   /* through her eyes (10 Dec 2026): the camera becomes her eyes at Home and you swim her through his home; false = not now */
   pov: at => { POVN = true; try { return tap(at); } finally { POVN = false; } },
   povKeep: (x, y, z) => (R && R.povKeep ? R.povKeep(x, y, z) : null),
@@ -2392,6 +2686,8 @@ W.LowiStreamRide = {
   worlds: () => (R ? R.worlds() : []), pull: i => !!(R && R.pull(i)), tapAt: (x, y) => { if (R) R.tapAt(x, y); }, screenOf: v => (R ? R.screenOf(v) : null), pointOf: (k, s) => (R ? R.pointOf(k, s) : null),
   view: on => !!(R && R.view(on)),
   steer: v => { if (R && R.on()) R.steer(v); },   /* play without hands (ride-hands-free.js): { x, go } every frame, null lets go */
+  /* 15 Dec 2026, Treadmill (ride-hands-free.js): every frame the pace (0..1, or { v }; null lets go) and whether the weights' shield is up */
+  pace: v => { if (R && R.on()) R.pace(v); }, shield: on => { if (R && R.on()) R.shield(on); },
   /* race(code, seed): the next ride is this race's, on the stream made from seed. From the score card it is Again; from Home it starts
      the ride. false = it cannot start now. raceOn(): the race the running ride belongs to */
   race: (code, n) => {

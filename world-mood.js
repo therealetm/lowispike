@@ -16,9 +16,11 @@
     const lang = () => { try { return (W.LowiLang.get() || H.lang || 'de').slice(0, 2); } catch (e) { return (H.lang || 'de').slice(0, 2); } };
     const state = () => { try { return (W.LowiVitalsBridge && W.LowiVitalsBridge.state()) || null; } catch (e) { return null; } };
     const AC = W.LowiWorldAudioCore, beat = AC && AC.UNEASY ? AC.UNEASY.pulse.every : 1.3;
+    /* 16 Dec 2026: screen time (screen-time.js) adds a little haze or, after a phone-free night, a little light */
+    const screen = () => { try { return (W.LowiScreenTime && W.LowiScreenTime.world && W.LowiScreenTime.world()) || null; } catch (e) { return null; } };
     let cur = { level: 0, tier: 'clear', why: [] }, lastSig = null;
     function apply() {
-        const lk = C.look(cur.level);
+        const lk = C.look(cur.level, cur.lift);
         /* write only on change: a same-value write on <html> still wakes every observer watching its style */
         const setV = (k, v) => { if (H.style.getPropertyValue(k) !== v) H.style.setProperty(k, v); };
         if (H.dataset.wm !== cur.tier) H.dataset.wm = cur.tier;
@@ -42,10 +44,10 @@
         }
     }
     function check(force) {
-        const wh = W.LowiWorldHealth, s = state(), now = Date.now(), g = C.sig(s, now, wh);
+        const wh = W.LowiWorldHealth, s = state(), now = Date.now(), scr = screen(), g = C.sig(s, now, wh) + (scr ? '|' + scr.haze + ':' + scr.lift : '');
         if (!force && g === lastSig) { apply(); return; }
         lastSig = g;
-        const m = C.read(s, now, wh), changed = m.level !== cur.level || m.why.join() !== cur.why.join();
+        const m = C.read(s, now, wh, { screen: scr }), changed = m.level !== cur.level || m.why.join() !== cur.why.join() || (m.lift || 0) !== (cur.lift || 0);
         cur = m; apply();
         if (changed) { try { W.dispatchEvent(new CustomEvent('lowi:world-mood', { detail: { level: m.level, tier: m.tier, why: m.why.slice() } })); } catch (e) { } }
     }
@@ -53,7 +55,7 @@
     ['focus', 'storage', 'lowi:lang'].forEach(n => W.addEventListener(n, () => check(n === 'lowi:lang')));
     /* Oct 16 fast weather: react the moment something is logged (events, no extra loop); the 2 s poll stays as the safety net */
     let soon = 0;
-    ['lowi:meal-logged', 'lowi:reward', 'lowi:care'].forEach(n => W.addEventListener(n, () => { if (!soon) soon = setTimeout(() => { soon = 0; check(); }, 60); }));
+    ['lowi:meal-logged', 'lowi:reward', 'lowi:care', 'lowi:screentime'].forEach(n => W.addEventListener(n, () => { if (!soon) soon = setTimeout(() => { soon = 0; check(); }, 60); }));
     D.addEventListener('visibilitychange', () => { if (!D.hidden) check(); });
     setInterval(() => { if (!D.hidden) check(); }, 2000);
     check(true);

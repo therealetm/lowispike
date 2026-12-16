@@ -437,8 +437,11 @@
         el.classList.add('mp'); el.classList.remove('mp-out');
         el.classList.toggle('mp-rm', reduced());
         S = null; build(D.getElementById('mv-fig'));
-        H.classList.add('mp-on');
-        worldEnter();
+        /* 14 Dec 2026 (Emmanuel: "Everything happens in the same window, which is the widget"): opened from the widget room, the player
+           plays inside the Workout Lab widget (redesign-ward.js): docked at once, no flight of the world behind it, the app is not hidden */
+        let inline = false;
+        try { inline = !!(W.LowiWardV3 && W.LowiWardV3.hosts && W.LowiWardV3.hosts()); if (inline) W.LowiWardV3.dock(); } catch (e) { inline = false; }
+        if (!inline) { H.classList.add('mp-on'); worldEnter(); }
         /* next frame: start the warp-in */
         el.classList.remove('mp-in'); void el.offsetWidth;
         requestAnimationFrame(() => el.classList.add('mp-in'));

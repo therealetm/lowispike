@@ -24,10 +24,12 @@ test('the toast text has a German and a Spanish translation', () => {
     assert.ok(all >= 2, 'used and listed in the phrase table');
 });
 
-test('companion gate: the name screen carries the first-XP chip and the account button, then the account form opens', () => {
+/* 13 Dec 2026 (try first, Emmanuel): the name screen's button is Continue and goes straight into setup (R2.tryApp); the account
+   is asked later (account-ask.js). The account form stays the fallback when tryApp is missing. */
+test('companion gate: the name screen carries the first-XP chip and a Continue button, then setup starts without an account', () => {
     assert.match(hs, /hs-err" id="hsErr" role="alert"><\/p><span class="hs-chip">/, 'chip on the name screen');
-    assert.match(hs, /data-hs="you">'\+esc\(t\('saveBtn',\{herb\}\)\)/, 'account button on the name screen');
-    assert.match(hs, /firstReward\(\);\s*\/\*[^*]*\*\/\s*try\{if\(R\(\)\.showGate\)\{R\(\)\.showGate\('signup'\);return;\}\}/, 'name saved, first XP, account form');
+    assert.match(hs, /data-hs="you">'\+esc\(t\('askBtn'/, 'Continue button on the name screen');
+    assert.match(hs, /firstReward\(\);[\s\S]{0,900}try\{if\(R\(\)\.tryApp\)\{R\(\)\.tryApp\(\);return;\}if\(R\(\)\.showGate\)\{R\(\)\.showGate\('signup'\);return;\}\}/, 'name saved, first XP, straight into setup');
     assert.doesNotMatch(hs, /hs-scene rew/, 'no separate reward screen');
 });
 

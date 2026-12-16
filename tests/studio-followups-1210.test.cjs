@@ -21,7 +21,7 @@ test('live window: the same thought from two Writer calls of one step shows once
 
 test('the phones load the changed helpers: ai-media.js, ai-use.js and live-core.js have new tags', () => {
   const h = R('studio/index.html');
-  assert.match(h, /<script src="ai-media\.js\?v=3"><\/script>/); assert.match(h, /<script src="ai-use\.js\?v=4"><\/script>/); assert.match(h, /<script src="live-core\.js\?v=2"><\/script>/);
+  assert.match(h, /<script src="ai-media\.js\?v=3"><\/script>/); assert.match(h, /<script src="ai-use\.js\?v=4"><\/script>/); /* updated 10 Dec 2026 (Studio phase 6, camera-first screen): live-core v3 */ assert.match(h, /<script src="live-core\.js\?v=3"><\/script>/);
 });
 
 test('engEchoes: a reading repeated for another text is an echo; the same text twice is not; the second answer that echoes again fails as "sense"', () => {

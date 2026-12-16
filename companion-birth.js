@@ -37,7 +37,29 @@ const t=(k,o)=>String((TX[lang()]||TX.en)[k]||TX.en[k]||k).replace(/\{(\w+)\}/g,
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const RM=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){return false;}};
 
-function stored(){try{const v=JSON.parse(localStorage.getItem(KEY)||'null');return v&&C.validDate(v.bday)?v:null;}catch(e){return null;}}
+function raw(){try{const v=JSON.parse(localStorage.getItem(KEY)||'null');return v&&typeof v==='object'?v:null;}catch(e){return null;}}
+/* 15 Dec 2026 (Emmanuel: "everybody has already written their birthday in their profile, so why do they have to do it again?"):
+   no birth record but the profile has a birthday: she takes it by herself (adopt), here, the one place every reader goes through
+   (Home's 3D body, her page, her card, the level ring, the chat mate, the painted stand-in all call get()). A valid record is never
+   touched. Not during the first setup (its reveal saves her itself). */
+let adopting=false,profC={t:0,v:null};
+function profile(){try{const R=window.LowiR2,s=R&&R.S&&R.S();if(s&&typeof s==='object')return s;}catch(e){}
+ const now=Date.now();if(profC.t&&now-profC.t<2000)return profC.v;profC.t=now;   /* before the app's state is up: the saved state, read at most every 2 s */
+ try{const v=JSON.parse(localStorage.getItem('lowispike.v2')||'null');profC.v=v&&typeof v==='object'?v:null;}catch(e){profC.v=null;}return profC.v;}
+function profileBday(){const s=profile(),b=s&&s.user&&s.user.bday;return C.validDate(b);}
+function adopt(old){if(adopting)return null;adopting=true;try{
+  const s=profile();if(!s||!s.user||!C.validDate(s.user.bday))return null;
+  if((!s.setupDone&&s.setupMid)||D.getElementById('r2ob'))return null;
+  let salt='';try{salt=C.validSalt(localStorage.getItem(SALT_KEY));}catch(e){}
+  if(!salt)try{const a=JSON.parse(localStorage.getItem('lowi.auth')||'null');salt=C.uidSalt(a&&a.user&&!a.user.is_anonymous&&a.user.id);}catch(e){}
+  if(!salt)salt=C.newSalt();
+  let name='';try{name=displayName();}catch(e){}   /* the name she has been shown with stays hers */
+  const rec=C.adoptRecord({bday:s.user.bday,btime:s.user.btime,old,name,salt,now:Date.now()});if(!rec)return null;
+  try{localStorage.setItem(KEY,JSON.stringify(rec));}catch(e){return null;}
+  if(rec.salt)try{if(!C.validSalt(localStorage.getItem(SALT_KEY)))localStorage.setItem(SALT_KEY,rec.salt);}catch(e){}
+  cache=null;setTimeout(()=>{try{window.dispatchEvent(new CustomEvent('lowi:companion',{detail:Object.assign({},getCompanion(),{adopted:true})}));}catch(e){}try{mountProfile();}catch(e){}},0);
+  return rec;}catch(e){return null;}finally{adopting=false;}}
+function stored(){const v=raw();if(v&&C.validDate(v.bday))return v;return adopt(v);}
 /* the account's salt: the one in the saved companion, else the account key, else a new one (saved at once, so a reload in the
    middle of the reveal shows the same companion again). Only ever used for a NEW companion. */
 function accountSalt(){const s=stored(),own=s&&C.validSalt(s.salt);if(own)return own;
@@ -111,7 +133,7 @@ function reveal(host,o,onDone){o=o||{};if(!host)return;if(!C.validDate(o.bday)){
  return c;}
 
 /* ---------- creator overlay (Profile, existing users) ---------- */
-function userBday(){try{const s=window.R2&&R2.S&&R2.S();const b=s&&s.user&&s.user.bday;if(C.validDate(b))return b;}catch(e){}const p=stored();return p?p.bday:'';}
+function userBday(){const b=profileBday();if(b)return b;const p=stored();return p?p.bday:'';}   /* 15 Dec 2026: the app's state is window.LowiR2 (window.R2 never existed, so the profile's birthday was never filled in here) */
 function closeOv(){const ov=D.getElementById('lcOv');if(ov){ov.classList.remove('on');setTimeout(()=>ov.remove(),240);}}
 function openCreator(){closeOv();const p=stored(),bday=userBday();
  const ov=D.createElement('div');ov.id='lcOv';ov.className='lc-ov';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('data-noi18n','');
@@ -124,7 +146,7 @@ function openCreator(){closeOv();const p=stored(),bday=userBday();
  ov.addEventListener('click',e=>{if(e.target===ov||e.target.closest('[data-lcx]')){closeOv();return;}
   if(e.target.closest('[data-lcgo]')){const b=C.validDate(ov.querySelector('#lcB').value),tm=C.validTime(ov.querySelector('#lcT').value);
    if(!b){ov.querySelector('.lc-err').hidden=false;return;}
-   try{const s=window.R2&&R2.S&&R2.S();if(s&&s.user&&!s.user.bday){s.user.bday=b;R2.save&&R2.save();}}catch(_){}
+   try{const R=window.LowiR2,s=R&&R.S&&R.S();if(s&&s.user&&!s.user.bday){s.user.bday=b;R.save&&R.save();}}catch(_){}
    reveal(ov.querySelector('.lc-body'),{bday:b,btime:tm},()=>closeOv());}});}
 
 /* ---------- Profile card ---------- */
@@ -144,8 +166,13 @@ try{new MutationObserver(ms=>{for(const m of ms){const tg=m.target;if(!tg||!tg.c
 window.addEventListener('lowi:lang',soon);
 if(D.readyState!=='loading')soon();else D.addEventListener('DOMContentLoaded',soon);
 
+/* 15 Dec 2026: she takes the profile's birthday as soon as there is one (app open, the birthday sheet, Edit profile, a restore from
+   the account): a light look every 2 s only while she has no record; it stops for good once she has one. */
+(function watch(){if(typeof setInterval!=='function')return;let n=0;const iv=setInterval(()=>{try{if(stored()||++n>1800){clearInterval(iv);}}catch(e){}},2000);
+ const once=()=>{try{stored();}catch(e){}};if(D.readyState!=='loading')setTimeout(once,0);else D.addEventListener('DOMContentLoaded',once);
+ window.addEventListener('lowi:state',once);window.addEventListener('storage',e=>{if(!e||e.key===KEY||e.key==='lowispike.v2'){cache=null;profC.t=0;once();}});})();
 window.LowiBirthCompanion={KEY,SALT_KEY,get:getCompanion,getCompanion,has,save,personality,svg,mysterySVG:C.mysterySVG,reveal,openCreator,core:C,rename,displayName,withName,
- clear(){try{localStorage.removeItem(KEY);}catch(e){}cache=null;soon();}};
+ clear(){try{localStorage.removeItem(KEY);}catch(e){}cache=null;soon();},profileBday};
 /* the one-call way for any feature: window.getCompanion() (LowiCompanion is the older Misty forms/evolution module in companion.js) */
 window.getCompanion=getCompanion;
 })();

@@ -207,10 +207,16 @@ test('a swipe looks all the way round, and up and down to a soft stop, with a fl
     ph.cls.add('wh-away'); ph.tick(60);
     assert.strictEqual(H.wants(), false, 'away in a place: the world takes the swipe');
     ph.cls.delete('wh-away'); ph.tick(1);
-    assert.deepStrictEqual([ph.look().look, ph.look().lookUp], [0, 0], 'back on Home: ahead again');
+    /* 13 Dec 2026 (Emmanuel: "You go to the home screen, it should look like an aquarium, like nothing changed. It was chilling the whole
+       time as you were gone."): back on Home it looks where it looked; only the very first look is ahead, and the ride looks ahead
+       itself on its way home (stream-ride.js homeEye: ahead()) */
+    const was = ph.look().look; assert.ok(Math.abs(was) > 0.01, 'it had been turned');
+    ph.cls.add('wh-away'); ph.tick(60); ph.cls.delete('wh-away'); ph.tick(1);
+    assert.strictEqual(ph.look().look, was, 'back on Home: as it was');
     ph.tick(2); for (let i = 0; i < 5; i++) { H.drag(-40, 0); ph.tick(1); } H.release(0, 0);
-    ph.wait(5000); ph.tick(1);
-    assert.strictEqual(ph.look().look, 0, 'back from the ride (no frames for a while): ahead again');
+    const was2 = ph.look().look; ph.wait(5000); ph.tick(1);
+    assert.ok(Math.abs(ph.look().look - was2) < 0.05 && Math.abs(was2) > 0.01, 'back after no frames for a while (another tab or app): as it was (' + ph.look().look + ')');
+    H.ahead(); ph.tick(1); assert.deepStrictEqual([ph.look().look, ph.look().lookUp], [0, 0], 'the ride on its way home: ahead again');
     assert.ok(bw.includes("if (hsDrag === null) { const h = HS(); hsDrag = !!(h && h.wants()); }") && bw.includes('if (hsDrag) { const h = HS(); if (h) h.drag(dx, dy); } else world.drag(dx, dy);'), 'body-world-3d.js hands a Home swipe over, decided once per swipe');
     assert.ok(bw.includes('if (hsDrag) { const h = HS(), fling = e.timeStamp - lastT < 90; try { if (h) h.release(fling ? vx : 0, fling ? vy : 0); } catch (err) { } }'), 'every swipe ends with a release, flung round and up or down (only if the finger was still moving)');
     assert.ok(hs.includes("touchPic = !!(c && e.touches && e.touches.length === 1 && e.target === c && wants());") && hs.includes("D.addEventListener('touchend', () => { if (touchPic) { touchPic = false; tiltAsk(); } }"), 'an iPhone asks for motion on a touch of the picture itself, never on a bubble');
@@ -261,7 +267,9 @@ test('10 Dec: in the launch only the camera moves: from Home\'s own view of that
     assert.ok(body(sr, 'launch').includes('G.hp = CAM.position.clone(); G.hq = CAM.quaternion.clone(); G.fov0 = G.fov = CAM.fov;'), 'it starts from the camera of the frame before: Home\'s own, wherever you were looking');
     assert.ok(seg.includes('DUM.position.copy(G.hp); DUM.up.set(0, 1, 0); DUM.lookAt(tmp); QQ.copy(G.hq).slerp(DUM.quaternion, k);'), 'first it turns after her');
     assert.ok(seg.includes('CAM.position.lerpVectors(G.hp, CP, go); CAM.quaternion.copy(QQ).slerp(CQ, go);'), 'then leaves Home\'s eye and flies to its place behind her: one move');
-    assert.ok(seg.includes('jel.position.lerpVectors(G.j0, JP, ease(clamp(u / .42, 0, 1)));'), 'she slips onto the stream from where Home showed her');
+    assert.ok(seg.includes('jel.position.lerpVectors(G.j0, G.w0, dv).lerp(JP, ont);'), 'she dips into the water under where Home showed her, then the water carries her onto the stream (13 Dec 2026)');
+    assert.ok(body(sr, 'launch').includes('G.w0.y = Math.min(G.j0.y, G.h0 * .3);'), 'the water right under her');
+    assert.ok(seg.includes('if (!G.splash && u >= .24) { G.splash = true; pop(G.w0, 16, CY);'), 'a splash where she goes in');
     assert.ok(seg.includes("if (go >= 1) {") && seg.includes("G.mode = 'ride'; G.t = 0; G.clock = true;"), 'when the camera is behind her it is the ride\'s camera, and the clock begins');
     assert.ok(!seg.includes('BL.comp.uniforms.fl.value = .65') && !seg.includes('portal()') && !/FLASH/.test(seg), 'no flash of light, nothing put away');
     assert.ok(!/homeG\.visible = false/.test(body(sr, 'portal')), 'his home stays where it is, behind her, the whole ride');

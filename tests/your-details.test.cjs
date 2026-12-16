@@ -74,9 +74,10 @@ test('every piece of personal data has one row, grouped Body / About you / Goals
     assert.match(val('bday'), /1994 · \d+ years/);
     const expect = { weight: ['wj', { add: true }], journey: ['wj', null], height: ['bs'], bmi: ['bs'], photo: ['fake', { type: 'button', 'data-r2p': 'photo' }],
         name: ['fake', { type: 'button', 'data-r2p': 'edit' }], bday: ['fake', { type: 'button', 'data-r2p': 'edit' }], goals: ['fake', { type: 'button', 'data-r2p': 'edit' }],
-        conds: ['fake', { type: 'button', 'data-r2p': 'edit' }], mbti: ['fake', { type: 'button', 'data-r5': 'mbti-pick' }], gender: ['g2e', 'about'], bp: ['g2e', 'about'],
+        conds: ['fake', { type: 'button', 'data-r2p': 'edit' }], mbti: ['fake', { type: 'button', 'data-r5': 'mbti-pick' }], bp: ['fake', { type: 'button', 'data-r3a': 'bpon' }],
         order: ['g2e', 'about'], private: ['g2e', 'health'], email: ['g2e', 'acct'], password: ['g2e', 'acct'] };
-    for (const id of ids) { calls.length = 0; Y.go(id); assert.ok(calls.length, id + ' does something');
+    /* 13 Dec 2026: Gender opens its four choices under its own row (tests/gender-in-details-20261213.test.cjs), nothing else is called */
+    for (const id of ids) { if (id === 'gender') continue; calls.length = 0; Y.go(id); assert.ok(calls.length, id + ' does something');
         const c = calls.find(x => x[0] === expect[id][0]); assert.ok(c, id + ' -> ' + JSON.stringify(calls)); if (expect[id][0] === 'fake') { assert.strictEqual(c[1]['data-r2p'], expect[id][1]['data-r2p']); assert.strictEqual(c[1]['data-r5'], expect[id][1]['data-r5']); } else assert.deepStrictEqual(J(c), expect[id], id); }
     /* the owners exist where the rows send you */
     assert.match(HTML, /if \(v === "edit"\) \{ R2\.sheet\(editHTML\(\)\)/);

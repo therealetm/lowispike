@@ -26,7 +26,9 @@ test('form: the level on the board wins, else the shared stage, else the first f
     assert.strictEqual(P.formOf({ st: 9 }), 5);
     assert.strictEqual(P.formOf(null), 0);
     assert.strictEqual(P.keyOf(1, 'leo'), '1:leo');
-    assert.strictEqual(P.keyOf(9, 'nope'), '5:pisces', 'clamped, unknown sign gets the calm default');
+    /* 15 Dec 2026: an unknown sign is its own calm pearl (none), never drawn as a Pisces (that was the pink everyone saw) */
+    assert.strictEqual(P.keyOf(9, 'nope'), '5:none', 'clamped, unknown sign gets the calm default');
+    assert.ok(!P.keyOf(0, '', '').includes('pisces') && !P.keyOf(3, undefined).includes('pisces'));
 });
 
 test('cache order keeps the newest few; the frame fits a body into 4:5; pixels come out straight and upright', () => {
@@ -47,7 +49,11 @@ test('wired in: loaded after the jelly and ride files, precached; every old draw
     const src = read('companion-portrait.js');
     assert.match(src, /C\.miniSVG = f/); assert.match(src, /B\.svg = f/);
     assert.match(src, /A\.onFrame\(pump\)/, 'drawn with the world\'s own renderer, no second WebGL context');
-    assert.ok(!/new T\.WebGLRenderer|getContext\('webgl/.test(src));
+    /* round 2, 15 Dec 2026: a second WebGL context exists only where the world has no renderer at all (reduced motion, Save-Data, Calm),
+       for a moment, and is let go at once (soloDraw, tests/her-moves-r2-20261215.test.cjs); with the world up there is still none */
+    assert.strictEqual((src.match(/new T\.WebGLRenderer/g) || []).length, 1);
+    assert.ok(src.includes("if (soloOn || !want.length || D.hidden || !W.LowiCellJelly || !A || A.state !== 'fallback' || A.renderer || A.why === 'no-webgl') return;"));
+    assert.ok(!/getContext\('webgl/.test(src));
     assert.match(read('companion.js'), /W\.LowiPortrait; if \(P && P\.svg\)/);
     assert.match(read('ranking.js'), /P\.svg\(null, key, \{ level: lv \}\)/, 'someone who shares no look still gets a companion');
     assert.match(read('misty-hub.js'), /P\.own\('mhrk' \+ slot/);
@@ -83,9 +89,10 @@ test('forms(): six forms at levels 1, 5, 10, 15, 20, 25 with names and lines in 
     const f = P.forms(7, 650, xpAt, 'de');
     assert.strictEqual(f.length, 6);
     assert.deepStrictEqual(f.map(x => x.lv), [1, 5, 10, 15, 20, 25]);
-    assert.deepStrictEqual(f.map(x => x.name), ['Puffcell', 'Jellybud', 'Bloomedusa', 'Floramedusa', 'Celestial Bloom', 'Radiant Celestial Bloom']);
+    /* 14 Dec 2026 (Emmanuel: the Puffcell egg is gone, she starts as the Jellybud, a new last form Aurora Medusa) */
+    assert.deepStrictEqual(f.map(x => x.name), ['Jellybud', 'Bloomedusa', 'Floramedusa', 'Celestial Bloom', 'Radiant Celestial Bloom', 'Aurora Medusa']);
     assert.deepStrictEqual(f.map(x => x.reached), [true, true, false, false, false, false]);
-    assert.strictEqual(f.findIndex(x => x.current), 1, 'level 7 is a Jellybud');
+    assert.strictEqual(f.findIndex(x => x.current), 1, 'level 7 is a Bloomedusa');
     assert.strictEqual(f[2].left, 350, 'XP left to level 10');
     for (const x of f) assert.ok(x.trait && !/Tide|Drifter/.test(x.trait), x.name);
     for (const l of ['en', 'de', 'es']) assert.strictEqual(new Set(P.forms(1, 0, xpAt, l).map(x => x.trait)).size, 6, l);

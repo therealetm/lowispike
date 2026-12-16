@@ -21,7 +21,7 @@
     const KNOWN = '.r2-pback,#secX,.sec-x,.gv-x,.stp-close,.kg-back,.kg-qx,.sh-back,.hs-back,.hs-x,.ss2-back,.ss2-page-x,.r5-sback,.f2-back,.f2-x,.gb-x,.bs-close,.ap-close,.sz-close,.tmg-close,.cf-back,.cf-x,.cf-aura-close,.rm-back,.rm-x,.r2-back,.r2-x,.cr-back,.cr-x,.a1-back,.a1-x,.mv-back,.nm-back,.yd-back,.g1-back,.wb-back,.bw3-x,.ck-out-x,.ltp-x,.hq-x,.e1-x,.ec-x,.fai-x,.pd-x,.mp-x,.ig-x,.cs-x,.dr-x,.r3a-x,[data-close],[data-bx]';
     /* Nov 9 2026: the start gate (#r2gate) keeps its own back buttons; the round button never shows over it, so taking them hid the
        only way back from Create account to the name screen */
-    const NEVER = '#r2gate *,.lc-banner *,.cs-mic-card .cs-photo-x,#n1B *,.stp-snack-x,.mr-add-x,.cg-photo-x,.rk-lad-x,.lw-bx,[data-no-bx],#ltTour *,.lt-tour *';
+    const NEVER = '#r2gate *,.lc-banner *,.cs-mic-card .cs-photo-x,#n1B *,.stp-snack-x,.mr-add-x,.cg-photo-x,.rk-lad-x,.lw-bx,[data-no-bx],#ltTour *,.lt-tour *,#rdWard3 [data-w3emb] *';   /* 13 Dec 2026: a room inside a widget keeps its own buttons */
     const SRC = 'lw-bx-src';
     const BACKDROP = el => { if (/(^|\s|-)(scrim|backdrop)(\s|$)/.test(String(el.className && el.className.baseVal != null ? el.className.baseVal : el.className || ''))) return true; const r = el.getBoundingClientRect(); return r.width * r.height > innerWidth * innerHeight * 0.5; };
     const obs = [];
@@ -41,11 +41,18 @@
         return 'close';
     }
     function isCandidate(el) {
-        if (!el || el === btn || el.closest(NEVER)) return false;
+        if (!el || el === btn) return false;
+        /* 14 Dec 2026 (found profiling the app's opening): the cheap label checks come first. This runs for every button in the page
+           on each DOM change (up to 4 times a frame), and the backdrop check measures the element (getBoundingClientRect, a forced
+           layout) and NEVER is a long selector; asked first for every button they cost about a second of the opening. Same answer:
+           a candidate must pass the label check, sit outside NEVER and not be a backdrop. */
+        if (!closeLike(el) || el.closest(NEVER)) return false;
         /* 29 Nov 2026 (Emmanuel: "if I click anywhere else on the screen that isn't the bubble, that should also close the bubbles"):
            a backdrop labelled "Close" (the bubble bloom's scrim) is the tap-anywhere-to-close surface, not a close button. Taking it
            over switched it off (.lw-bx-src = pointer-events none), so only a second tap on the same bubble closed a bloom. */
-        if (BACKDROP(el)) return false;
+        return !BACKDROP(el);
+    }
+    function closeLike(el) {
         if (el.matches(KNOWN)) {
             if (el.matches('#secX,[data-close],[data-bx]')) return true;
             const l = labelOf(el);
@@ -240,12 +247,19 @@
     function update() {
         raf = 0;
         if (!D.body) return;
+        /* 12 Dec 2026 (rd-launch): while the launch cover is up nothing under it can be tapped, and the page is still being built, so
+           every DOM change measured the whole screen again (about a third of the main thread during launch). It measures once the cover
+           lifts (lowi:boot-ready). */
+        if (H.classList.contains('lw-boot')) return;
         const { top, hide } = pick();
         D.querySelectorAll('.' + SRC).forEach(el => { if (!hide.includes(el)) el.classList.remove(SRC); });
         hide.forEach(el => el.classList.add(SRC));
         const b = ensureBtn();
         target = top;
         const viaStack = !top && stackSize() > 0;
+        /* 13 Dec 2026 (four tabs, Emmanuel: "look at how the chat room looks", like ChatGPT): the Community chat room is a tab now, the
+           tab row is the way out, so its room Back, the Community X and the widget room's X get no round button (it stays hidden; a sheet opened on top still gets one) */
+        if (top && !viaStack && H.classList.contains('rd-p1') && ((H.classList.contains('rd-com') && (top.id === 'cgClose' || top.id === 'secX')) || (H.classList.contains('rd-wardon') && top.classList && top.classList.contains('w3-close')))) { b.classList.remove('on'); H.classList.remove('lw-bx-on'); return; }
         /* 9 Dec 2026: while the keyboard is up the round Back steps away, so the screen's own Back shows again (the barcode field's Back) */
         if (typing()) hide.forEach(el => el.classList.remove(SRC));
         if ((!top && !viaStack) || typing()) { b.classList.remove('on'); H.classList.toggle('lw-bx-on', !!top || viaStack); return; }
@@ -332,6 +346,7 @@
         ['transitionstart', 'transitionrun', 'animationstart'].forEach(ev => W.addEventListener(ev, e => { if (!btn || e.target === btn || btn.contains(e.target)) return; syncUpdate(); }, true));
         if (W.visualViewport) W.visualViewport.addEventListener('resize', schedule);
         setInterval(schedule, 700);
+        W.addEventListener('lowi:boot-ready', schedule);
         schedule();
         requestAnimationFrame(guard);
     }

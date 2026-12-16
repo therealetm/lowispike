@@ -604,3 +604,10 @@ body .kx-add svg{color:var(--acc2)}
 /* 10 Dec 2026 (walk at 320x568): Food video and AI use drew their own ‹ under the Studio's round Back, two circles a few pixels apart;
    the round Back closes them (pages.js FOREIGN), so their own button only keeps its place (the title stays centred), like #view's close */
 #amFood .vtop [data-am="fclose"],#aiuse .vtop [data-au="close"]{visibility:hidden}
+/* 13 Dec 2026, fourth pass (owner: "you see all the thumbnails ... instantly get value"): every Swipe file tile says whose video it is,
+   in one short line above its views, on the tile's dark lower edge (studio/index.html shortName) */
+.tile::after{height:48%}
+.tile .tt{position:absolute;left:8px;right:8px;bottom:31px;z-index:2;font-size:12px;font-weight:650;line-height:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 4px rgba(0,0,0,.8)}
+.tile .tt:last-child{bottom:8px}
+.cv.nf{padding-bottom:48px}
+@media (max-width:360px){.tile .tt{left:6px;right:6px;bottom:25px;font-size:11px;line-height:14px}.tile .tt:last-child{bottom:6px}.cv.nf{padding-bottom:40px}}

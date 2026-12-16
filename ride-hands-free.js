@@ -25,7 +25,20 @@
      fast move held on the score card rides again). At Home she swims to the side you steer (Eyes: to where you look), and the fast
      move held for a second starts the ride (LowiJellyHome.ride, the same as the long press). No XP for any of it.
    - The camera is let go whenever the app is in the background or you are neither at Home nor in the ride, and comes back by itself
-     (the lock-in of this session is kept, so it does not ask again). Probe: LowiHandsFree.look(). */
+     (the lock-in of this session is kept, so it does not ask again). Probe: LowiHandsFree.look().
+   - 15 Dec 2026, a fifth way, Treadmill (Emmanuel: "I want to sell it to gyms ... the speed of the companion is in sync with you,
+     you're walking and you're running ... like 10 times faster ... when you're holding weights on the treadmill, that becomes a
+     shield in front of you ... these red things ... don't hurt you"). The phone (or the gym's screen) stands in front of you on the
+     treadmill. The legs are not in the picture, so the pace is read from your head: every step bobs it up and down, and the face
+     model (the one Head uses) gives its height several times a second; ride-hands-free-core.js tread() finds the step rate and the
+     bounce in it and makes a pace 0..1 (standing 0, walking about 0.4, a fast run 1). Lean your head left or right to dodge, as with
+     Head. In the ride the pace sets her speed (LowiStreamRide.pace: walking she rides as fast as the fastest swipe, running she
+     flies) and her swim beat; at Home, where "play" cannot be heard, walking for two seconds starts the ride. The weights: a
+     dumbbell is not something these models know, so the hand model (loaded after the lock-in, read only a few times a second beside
+     the face, and if it does not load the treadmill works without it) looks for two fists held up side by side at chest height
+     (holdingWeights); held half a second, a shield is up (guard; LowiStreamRide.shield): red cells bounce off it with a spark, she
+     loses nothing; let go 0.4 s and it is down. The pill shows a shield while it is up. Lock-in: "Start walking", the head seen for
+     2.5 s (its height and this camera's jitter, calib). No XP for any of it; the camera rules are the same. */
 (function () {
     'use strict';
     const W = window, D = document, H = D.documentElement;
@@ -41,14 +54,18 @@
         q1: T('What do you steer with?', 'Womit lenkst du?', '¿Con qué la guías?'),
         q2: T('How small a move is enough?', 'Wie klein darf die Bewegung sein?', '¿Qué tan pequeño puede ser el movimiento?'),
         big: T('Big moves', 'Große Bewegung', 'Movimiento grande'), small: T('Small moves', 'Kleine Bewegung', 'Movimiento pequeño'),
-        mode: { head: T('Head', 'Kopf', 'Cabeza'), eyes: T('Eyes', 'Augen', 'Ojos'), hand: T('Hand', 'Hand', 'Mano'), finger: T('Finger', 'Finger', 'Dedo') },
+        mode: { head: T('Head', 'Kopf', 'Cabeza'), eyes: T('Eyes', 'Augen', 'Ojos'), hand: T('Hand', 'Hand', 'Mano'), finger: T('Finger', 'Finger', 'Dedo'), treadmill: T('Treadmill', 'Laufband', 'Cinta de correr') },
+        /* 15 Dec 2026: what the treadmill gives, beside its name on the page and in the switcher */
+        ben: T('Walk or run: she goes ten times as fast. Hold your weights up: a shield.', 'Geh oder lauf: sie ist zehnmal so schnell. Halt deine Hanteln hoch: ein Schild.', 'Camina o corre: ella va diez veces más rápido. Levanta tus pesas: un escudo.'),
+        shieldOn: T('Shield up', 'Schild an', 'Escudo activo'),
         how: {
             head: T('Tilt your head left or right. Lean in: faster. Lean back: slower.', 'Neig den Kopf nach links oder rechts. Näher ran: schneller. Zurück: langsamer.', 'Inclina la cabeza a la izquierda o a la derecha. Acércate: más rápido. Atrás: más lento.'),
             eyes: T('She goes where you look on the screen. Squint: faster. Eyes wide: slower. First you follow five dots, so it learns your eyes.', 'Sie schwimmt dahin, wo du auf den Bildschirm schaust. Augen schmal: schneller. Weit auf: langsamer. Zuerst folgst du fünf Punkten, damit es deine Augen lernt.', 'Va adonde miras en la pantalla. Entrecierra los ojos: más rápido. Muy abiertos: más lento. Primero sigues cinco puntos para que aprenda tus ojos.'),
             hand: T('First a high five. Then move your hand left or right, the fingers don\'t matter. Closer: faster. Back: slower.', 'Zuerst High Five. Dann die Hand nach links oder rechts, die Finger sind egal. Näher: schneller. Zurück: langsamer.', 'Primero choca esos cinco. Luego mueve la mano a la izquierda o a la derecha, los dedos dan igual. Más cerca: más rápido. Atrás: más lento.'),
-            finger: T('Point one finger. Move it left or right. Forward: faster. Back: slower.', 'Zeig mit einem Finger. Nach links oder rechts. Nach vorn: schneller. Zurück: langsamer.', 'Señala con un dedo. A la izquierda o a la derecha. Adelante: más rápido. Atrás: más lento.')
+            finger: T('Point one finger. Move it left or right. Forward: faster. Back: slower.', 'Zeig mit einem Finger. Nach links oder rechts. Nach vorn: schneller. Zurück: langsamer.', 'Señala con un dedo. A la izquierda o a la derecha. Adelante: más rápido. Atrás: más lento.'),
+            treadmill: T('Put the phone where it sees your face. Tilt your head to steer. Weights up in front of your chest: a shield.', 'Stell das Handy so, dass es dein Gesicht sieht. Neig den Kopf zum Lenken. Hanteln vor der Brust hoch: ein Schild.', 'Pon el móvil donde vea tu cara. Inclina la cabeza para guiar. Pesas arriba delante del pecho: un escudo.')
         },
-        fast: { head: T('lean in', 'beug dich vor', 'acércate'), eyes: T('squint', 'mach die Augen schmal', 'entrecierra los ojos'), hand: T('push your hand closer', 'schieb die Hand näher', 'acerca la mano'), finger: T('point forward', 'zeig nach vorn', 'señala hacia delante') },
+        fast: { head: T('lean in', 'beug dich vor', 'acércate'), eyes: T('squint', 'mach die Augen schmal', 'entrecierra los ojos'), hand: T('push your hand closer', 'schieb die Hand näher', 'acerca la mano'), finger: T('point forward', 'zeig nach vorn', 'señala hacia delante'), treadmill: T('walk', 'geh', 'camina') },
         start: T('Start', 'Start', 'Empezar'), off: T('Turn camera off', 'Kamera ausschalten', 'Apagar la cámara'), again: T('Lock in again', 'Neu einlesen', 'Volver a fijar'), back: T('Back', 'Zurück', 'Volver'),
         priv: T('Uses the front camera on this phone only. Nothing is sent, nothing is saved.', 'Nutzt nur die Frontkamera auf diesem Handy. Nichts wird gesendet, nichts gespeichert.', 'Usa solo la cámara frontal de este móvil. No se envía ni se guarda nada.'),
         tips: T('She jumps the red cells by herself. On the score card, hold the fast move to ride again.', 'Über die roten Zellen springt sie von selbst. Auf der Ergebniskarte: die Schnell-Bewegung halten, dann fährt sie nochmal.', 'Ella salta sola las células rojas. En la tarjeta de resultado, mantén el gesto rápido para otro viaje.'),
@@ -64,13 +81,15 @@
         swA: T('Change how you steer', 'Ändern, womit du lenkst', 'Cambiar con qué guías'),
         mic: T('Listening for “play”', 'Hört auf „spielen“', 'Escucha «jugar»'),
         micP: T('While the camera is on, your browser\'s speech recognition listens for “play”; your browser may use its own online service for that. LOWiSPIKE keeps nothing.', 'Solange die Kamera an ist, hört die Spracherkennung deines Browsers auf „spielen“; dein Browser nutzt dafür eventuell seinen eigenen Online-Dienst. LOWiSPIKE speichert nichts.', 'Mientras la cámara está encendida, el reconocimiento de voz de tu navegador escucha «jugar»; tu navegador puede usar su propio servicio en línea para ello. LOWiSPIKE no guarda nada.'),
-        lost: { head: T('I can\'t see your face. Hold the phone in front of you.', 'Ich sehe dein Gesicht nicht. Halt das Handy vor dich.', 'No veo tu cara. Pon el móvil delante de ti.'), hand: T('I can\'t see your hand. Hold it up in front of the camera.', 'Ich sehe deine Hand nicht. Halt sie vor die Kamera.', 'No veo tu mano. Ponla delante de la cámara.') },
+        lost: { head: T('I can\'t see your face. Hold the phone in front of you.', 'Ich sehe dein Gesicht nicht. Halt das Handy vor dich.', 'No veo tu cara. Pon el móvil delante de ti.'), hand: T('I can\'t see your hand. Hold it up in front of the camera.', 'Ich sehe deine Hand nicht. Halt sie vor die Kamera.', 'No veo tu mano. Ponla delante de la cámara.'),
+            tread: T('I can\'t see your face. Put the phone where it sees you.', 'Ich sehe dein Gesicht nicht. Stell das Handy so, dass es dich sieht.', 'No veo tu cara. Pon el móvil donde te vea.') },
         /* the lock-in: per way, what to do (t), the line under it (s); need: what is missing right now */
         scan: {
             head: { t: T('Look at the screen', 'Schau auf den Bildschirm', 'Mira la pantalla'), s: T('Hold still. Scanning your face…', 'Halt still. Dein Gesicht wird eingelesen…', 'Quédate quieto. Escaneando tu cara…') },
             eyes: { t: T('Follow the dot with your eyes', 'Folge dem Punkt mit den Augen', 'Sigue el punto con los ojos'), s: T('Keep your head still.', 'Den Kopf still halten.', 'No muevas la cabeza.') },
             hand: { t: T('High five!', 'High Five!', '¡Choca esos cinco!'), s: T('Show your open hand to the camera.', 'Zeig der Kamera deine offene Hand.', 'Muestra tu mano abierta a la cámara.') },
-            finger: { t: T('Point one finger', 'Zeig einen Finger', 'Señala con un dedo'), s: T('Hold up your index finger.', 'Halt den Zeigefinger hoch.', 'Levanta el dedo índice.') }
+            finger: { t: T('Point one finger', 'Zeig einen Finger', 'Señala con un dedo'), s: T('Hold up your index finger.', 'Halt den Zeigefinger hoch.', 'Levanta el dedo índice.') },
+            treadmill: { t: T('Start walking', 'Geh los', 'Empieza a caminar'), s: T('Look at the screen. It learns how your head moves.', 'Schau auf den Bildschirm. Es lernt, wie dein Kopf sich bewegt.', 'Mira la pantalla. Aprende cómo se mueve tu cabeza.') }
         },
         need: {
             open: T('Open all five fingers.', 'Alle fünf Finger auf.', 'Abre los cinco dedos.'),
@@ -81,7 +100,8 @@
             head: T('Tilt to steer. Lean in: faster. Lean back: slower.', 'Neigen zum Lenken. Vor: schneller. Zurück: langsamer.', 'Inclina para guiar. Adelante: más rápido. Atrás: más lento.'),
             eyes: T('Look where she should go. Squint: faster. Eyes wide: slower.', 'Schau, wohin sie soll. Augen schmal: schneller. Weit auf: langsamer.', 'Mira adonde debe ir. Ojos entrecerrados: más rápido. Muy abiertos: más lento.'),
             hand: T('Move your hand left or right. Closer: faster. Back: slower.', 'Hand nach links oder rechts. Näher: schneller. Zurück: langsamer.', 'Mano a la izquierda o a la derecha. Más cerca: más rápido. Atrás: más lento.'),
-            finger: T('Finger left or right. Forward: faster. Back: slower.', 'Finger nach links oder rechts. Vor: schneller. Zurück: langsamer.', 'Dedo a la izquierda o a la derecha. Adelante: más rápido. Atrás: más lento.')
+            finger: T('Finger left or right. Forward: faster. Back: slower.', 'Finger nach links oder rechts. Vor: schneller. Zurück: langsamer.', 'Dedo a la izquierda o a la derecha. Adelante: más rápido. Atrás: más lento.'),
+            treadmill: T('Walk or run: she speeds up with you. Tilt your head to steer. Weights up: a shield.', 'Geh oder lauf: sie wird mit dir schneller. Kopf neigen zum Lenken. Hanteln hoch: ein Schild.', 'Camina o corre: acelera contigo. Inclina la cabeza para guiar. Pesas arriba: un escudo.')
         },
         retryT: T('Let\'s try that again', 'Nochmal, bitte', 'Probemos otra vez'),
         retryS: T('Follow each dot with your eyes, not your head.', 'Folge jedem Punkt mit den Augen, nicht mit dem Kopf.', 'Sigue cada punto con los ojos, no con la cabeza.'),
@@ -105,6 +125,8 @@
         eyes: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="2.6"/></svg>',
         hand: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12V5.500a1.5 1.5 0 013 0V11m0-6.500a1.5 1.5 0 013 0V11m0-5a1.5 1.5 0 013 0v8c0 4-2.5 7-6.5 7-3 0-4.5-1.5-6-4l-2-3.500a1.4 1.4 0 012.4-1.400L8 14"/></svg>',
         finger: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13V4.5a1.5 1.5 0 013 0V12l4 .8c1.200.3 2 1.300 1.900 2.500L18.500 19c-.3 1.300-1.400 2-2.700 2H12c-1 0-1.900-.5-2.400-1.300L6.300 15a1.400 1.400 0 012.200-1.700z"/></svg>',
+        treadmill: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="15" cy="4.5" r="2"/><path d="M8.5 9.5l5-1.500 2.500 2.500M13.500 8l-2 5 3 2.500-1 3.500M11.500 13l-2 3.500H6.500M3 21.500h18"/></svg>',
+        shield: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 2.800v5.400c0 4.400-3 7.900-7 9.300-4-1.400-7-4.900-7-9.300V5.800z"/></svg>',
         mic: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21"/></svg>',
         cam: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.2"/></svg>'
     };
@@ -119,6 +141,8 @@
     const S = { open: false, phase: 'off', err: '', steer: C.create(pref), out: { x: 0, go: false, slow: false, seen: false, ready: false, g: 0 }, m: null, raw: null, pts: null, fake: false,
         stream: null, video: null, mp: null, files: null, models: {}, gen: 0, raf: 0, last: 0, detT: 0, vt: -1, cost: 30, away: 0, goT: 0, cool: 0, mine: false, closedAt: 0, page: null, dot: null,
         cal: null, cr: null, scan: null, doneT: 0, keep: null, track: null, gz: null, sw: null,
+        /* 15 Dec 2026, Treadmill: the pace (pc), the shield (gd), what the hand model last saw (hold, at holdT) and its own timing */
+        pc: C.tread(), gd: C.guard(), hold: null, holdT: -1e9, hdT: 0, hvt: -1, hcost: 30, hLoad: false, hErr: false,
         v: { rec: null, want: false, on: false, ok: null, last: 0, tries: 0, heard: '' } };
 
     /* ---------- the camera and the model: only on this phone ---------- */
@@ -137,6 +161,10 @@
     }
     const mode = () => S.steer.state().mode;
     const handy = m => m === 'hand' || m === 'finger';
+    const tread = m => m === 'treadmill';
+    const lostK = m => handy(m) ? 'hand' : tread(m) ? 'tread' : 'head';   /* which "I can't see you" to say */
+    /* the way's name, and for the treadmill what it gives (15 Dec 2026), on the page and in the switcher */
+    const wayHtml = (m, t) => ICON[m] + (tread(m) ? '<span class="hf-mt"><b>' + (t ? t.mode[m] : '') + '</b><small>' + (t ? t.ben : '') + '</small></span>' : '<b>' + (t ? t.mode[m] : '') + '</b>');
     async function model(kind) {
         if (S.models[kind]) return S.models[kind];
         const base = new URL(MP_BASE, D.baseURI).href;
@@ -152,7 +180,9 @@
     function measure(now) {
         const v = S.video, md = mode(), m = S.models[C.kindOf(md)];
         if (!v || !m || v.readyState < 2 || !v.videoWidth) return;
-        if (v.currentTime === S.vt || now - S.detT < Math.max(50, Math.min(170, S.cost * 2.5))) return;   /* never more than the phone can do beside the ride */
+        if (tread(md)) weights(now);
+        /* never more than the phone can do beside the ride; the treadmill needs the head often enough to see a running step (15 Dec 2026) */
+        if (v.currentTime === S.vt || now - S.detT < (tread(md) ? Math.max(40, Math.min(90, S.cost * 2)) : Math.max(50, Math.min(170, S.cost * 2.5)))) return;
         S.vt = v.currentTime; S.detT = now;
         const asp = v.videoWidth / v.videoHeight, t0 = performance.now();
         try {
@@ -164,11 +194,30 @@
                 S.pts = S.scan && h && r.landmarks ? r.landmarks[(r.landmarks || []).findIndex(l => l && l[0] && Math.abs(((l[0].x + l[5].x + l[9].x + l[13].x + l[17].x) / 5) - h.cx) < 1e-6)] || null : null;
             } else {
                 const lm = r && r.faceLandmarks && r.faceLandmarks[0];
-                S.m = !lm ? null : md === 'head' ? C.read.head(lm, asp) : C.read.eyes(lm, r.faceBlendshapes && r.faceBlendshapes[0] ? C.blendMap(r.faceBlendshapes[0].categories) : null, asp);
+                S.m = !lm ? null : md !== 'eyes' ? C.read.head(lm, asp) : C.read.eyes(lm, r.faceBlendshapes && r.faceBlendshapes[0] ? C.blendMap(r.faceBlendshapes[0].categories) : null, asp);
+                if (tread(md) && !S.cal) S.pc.feed(S.m, now / 1000);   /* the head's height: the pace */
                 S.raw = S.m; S.pts = S.scan && lm ? lm : null;
             }
         } catch (e) { S.m = null; S.raw = null; S.pts = null; }
         S.cost += (performance.now() - t0 - S.cost) * 0.2;
+    }
+    /* 15 Dec 2026, Treadmill: the weights. The hand model is loaded after the lock-in and read a few times a second beside the face
+       (the face matters more); if it cannot load, the treadmill works on without the shield */
+    function weights(now) {
+        const v = S.video, h = S.models.hand;
+        if (S.cal || S.fake) return;
+        if (!h) { if (!S.hLoad && !S.hErr && S.phase === 'on') { S.hLoad = true; const gen = S.gen; model('hand').then(() => { S.hLoad = false; }, () => { S.hLoad = false; if (gen === S.gen) S.hErr = true; }); } return; }
+        if (v.currentTime === S.hvt || now - S.hdT < Math.max(180, Math.min(400, S.hcost * 6))) return;
+        S.hvt = v.currentTime; S.hdT = now; const t0 = performance.now();
+        try { const r = h.detectForVideo(v, now); S.hold = C.holdingWeights(r && r.landmarks, { asp: v.videoWidth / v.videoHeight, face: S.m && isFinite(S.m.y) ? { y: S.m.y, size: S.m.size } : null }); S.holdT = now; }
+        catch (e) { S.hold = null; }
+        S.hcost += (performance.now() - t0 - S.hcost) * 0.2;
+    }
+    /* every frame: the pace eased, the shield up or down; walking is the treadmill's "go" (at Home, where "play" cannot be heard,
+       walking two seconds starts the ride) */
+    function treadStep(dt, now) {
+        const p = S.pc.step(dt), g = S.gd.step(now - S.holdT < 700 ? S.hold : null, dt);
+        S.out.pace = p.pace; S.out.hz = p.hz; S.out.shield = g.up; S.out.go = p.pace >= 0.3; S.out.slow = false;
     }
     function errOf(e) { const n = (e && e.name) || ''; return n === 'Unsupported' ? 'unsupported' : n === 'NotAllowedError' || n === 'SecurityError' ? 'denied' : n === 'NotFoundError' || n === 'OverconstrainedError' ? 'nocam' : n === 'NotReadableError' || n === 'AbortError' ? 'busy' : 'fail'; }
     async function start(quiet) {
@@ -183,12 +232,13 @@
         if (gen !== S.gen) return;
         S.phase = 'on'; S.steer.reset(); S.m = null; S.raw = null; S.away = 0; S.goT = 0; S.last = 0;
         /* this session's lock-in is kept (back from another screen, or the background): no new scan; otherwise the scan */
-        if (S.keep && S.keep.mode === mode()) { S.steer.lock(S.keep.rest, S.keep.gaze); S.track = S.keep.track || null; }
+        S.pc.reset(); S.gd.reset(); S.hold = null; S.hErr = false;
+        if (S.keep && S.keep.mode === mode()) { S.steer.lock(S.keep.rest, S.keep.gaze); S.pc.lock(S.keep.rest); S.track = S.keep.track || null; }
         else if (!quiet && !(S.scan && S.scan.md === mode())) scanOpen();
         else if (!quiet) { S.cal = C.calib(mode(), CALO); S.cr = S.cal.out(); S.doneT = 0; }
         paint(); kick();
     }
-    function letGo() { try { const r = SR(); if (r && r.steer) r.steer(null); } catch (e) { } if (S.mine) { S.mine = false; try { JH().play(null); } catch (e) { } } }
+    function letGo() { try { const r = SR(); if (r && r.steer) r.steer(null); if (r && r.pace) r.pace(null); if (r && r.shield) r.shield(false); } catch (e) { } if (S.mine) { S.mine = false; try { JH().play(null); } catch (e) { } } }
     function off(say) {
         S.gen++; const was = S.phase !== 'off'; camOff(); voiceOff(); swClose(); letGo(); scanClose(); S.phase = 'off'; S.m = null; S.raw = null; S.keep = null; S.track = null; S.steer.reset(); S.out = S.steer.out(); paint(); gazePaint();
         if (say && was) toast(tx().offToast);
@@ -239,6 +289,7 @@
         if (S.cal) { scanStep(dt, now); dotPaint(); kick(); return; }
         if (!S.v.want && !S.open) voiceOn();
         S.out = S.steer.step(S.m, dt);
+        if (tread(mode())) treadStep(dt, now);
         const here = S.open || riding() || atHome();
         if (here || !S.away) S.away = here ? 0 : now;
         if (S.away && now - S.away > 3000) { pause(); return; }   /* another screen: the camera is let go until you are back */
@@ -248,6 +299,8 @@
     }
     function drive(dt, now) {
         const o = S.out, r = SR();
+        /* the treadmill in the ride: the tilt steers, your pace is her speed, the weights her shield (never the fast move: the pace is the speed) */
+        if (riding() && tread(mode())) { S.goT = 0; S.mine = false; try { if (r && r.steer) { r.steer(o.seen ? { x: o.x, go: false, slow: false } : null); if (r.pace) r.pace(o.pace != null ? { v: o.pace } : null); if (r.shield) r.shield(!!o.shield); } } catch (e) { } return; }
         if (riding()) { S.goT = 0; if (S.mine) { S.mine = false; } try { if (r && r.steer) r.steer(o.seen ? { x: o.x, go: o.go, slow: o.slow } : null); } catch (e) { } return; }
         const j = JH(); let st = null; try { st = j && j.state ? j.state() : null; } catch (e) { st = null; }
         if (!st || !st.on || st.holo || !o.seen) { S.goT = 0; if (S.mine) { S.mine = false; try { j.play(null); } catch (e) { } } return; }
@@ -299,11 +352,12 @@
         else if (r.fail) { h = t.retryT; s = t.retryS; }
         else if (S.phase === 'asking') n = t.asking;
         else if (S.phase === 'loading') n = t.loading;
-        else if (r.need === 'see') { n = t.lost[handy(md) ? 'hand' : 'head']; tm = t.wait; }
+        else if (r.need === 'see') { n = t.lost[lostK(md)]; tm = t.wait; }
         else if (r.need === 'open' || r.need === 'point') n = t.need[r.need];
         if (K.h.textContent !== h) K.h.textContent = h;
         if (K.s.textContent !== s) K.s.textContent = s;
         if (K.need.textContent !== n) K.need.textContent = n;
+        K.need.classList.toggle('hf-wait', S.phase === 'asking' || S.phase === 'loading');   /* 13 Dec 2026: the loading sign while it waits */
         /* the timer: the seconds still to hold, counting down while it sees you (10 Dec 2026, "like Apple") */
         if (!r.done && !r.fail && S.phase === 'on' && !tm) tm = t.left(Math.max(1, Math.ceil((r.left != null ? r.left : 0) - 1e-6)));
         if (K.time.textContent !== tm) K.time.textContent = tm;
@@ -329,7 +383,7 @@
         drawPts();
         scanText();
         if (r.done) {
-            if (!S.doneT) { S.doneT = now; S.steer.lock(r.rest, r.gaze); S.keep = { mode: K.md, rest: r.rest, gaze: r.gaze, track: r.track || S.track }; if (r.track) S.track = r.track; try { if (navigator.vibrate) navigator.vibrate(30); } catch (e) { } }
+            if (!S.doneT) { S.doneT = now; S.steer.lock(r.rest, r.gaze); S.pc.lock(r.rest); S.keep = { mode: K.md, rest: r.rest, gaze: r.gaze, track: r.track || S.track }; if (r.track) S.track = r.track; try { if (navigator.vibrate) navigator.vibrate(30); } catch (e) { } }
             else if (now - S.doneT > 1800) { scanClose(); S.closedAt = now; close(); }   /* it closes by itself: you are back where you were */
         }
     }
@@ -364,6 +418,8 @@
             '#hfPage .hf-mode svg{width:30px;height:30px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}' +
             '#hfPage .hf-mode b{font-size:17px}' +
             '#hfPage .hf-mode[aria-checked="true"]{background:rgba(120,230,255,.16);box-shadow:inset 0 0 0 2px #7ef6ff,0 0 22px rgba(90,220,255,.25);color:#fff}' +
+            /* 15 Dec 2026: the treadmill, a whole row with what it gives under its name (on the page and in the switcher) */
+            '#hfPage .hf-mode[data-mode="treadmill"]{grid-column:1/-1;text-align:left}.hf-mt{display:flex;flex-direction:column;gap:2px;min-width:0}.hf-mt small{font-size:13px;line-height:1.25;font-weight:500;color:#b9d3e4}' +
             '#hfPage .hf-how{font-size:15px;line-height:1.35;color:#d6ecf7;min-height:2.7em}' +
             '#hfPage .hf-sens{display:grid;grid-template-columns:1fr;gap:2px}#hfPage .hf-sens input{width:100%;height:40px;margin:0;accent-color:#7ef6ff}' +
             '#hfPage .hf-ends{display:flex;justify-content:space-between;font-size:14px;color:#b9d3e4}' +
@@ -393,6 +449,8 @@
             '#hfSw .hfw-m{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:64px;padding:6px 2px;border:0;border-radius:16px;cursor:pointer;color:#e8f6ff;font:inherit;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(200,240,255,.16)}' +
             '#hfSw .hfw-m svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}#hfSw .hfw-m b{font-size:13px}' +
             '#hfSw .hfw-m[aria-pressed="true"]{background:rgba(120,230,255,.16);box-shadow:inset 0 0 0 2px #7ef6ff;color:#fff}' +
+            '#hfSw .hfw-m[data-mode="treadmill"]{grid-column:1/-1;flex-direction:row;justify-content:flex-start;gap:10px;min-height:56px;padding:8px 12px;text-align:left}#hfSw .hfw-m[data-mode="treadmill"] small{font-size:12px}' +
+            '#hfDot .hf-sh{display:flex;color:#9ff6ff;filter:drop-shadow(0 0 6px #5fe6ff)}#hfDot .hf-sh[hidden]{display:none}#hfDot .hf-sh svg{width:18px;height:18px}' +
             '#hfSw .hfw-more{display:block;width:100%;min-height:44px;margin-top:8px;border:0;border-radius:14px;cursor:pointer;color:#cfe8f5;font:inherit;background:rgba(255,255,255,.05)}' +
             '#hfSw button:focus-visible{outline:2px solid #9ff6ff;outline-offset:2px}' +
             '#hfScan .hfs-time{margin:0 0 4px;min-height:1.2em;font:750 34px/1.1 -apple-system,system-ui,sans-serif;color:#8ff4ff;font-variant-numeric:tabular-nums;letter-spacing:.02em}#hfScan .hfs-time.w{font-size:17px;color:#ffd9a0}#hfScan.done .hfs-time{visibility:hidden}' +
@@ -413,6 +471,10 @@
             '#hfScan.done .hfs-ok{opacity:1;transform:translate(-50%,-50%) scale(1)}#hfScan.done .hfs-ok path{stroke-dashoffset:0}#hfScan.done canvas{opacity:.25}' +
             '#hfScan .hfs-txt{position:absolute;left:0;right:0;top:calc(40% + min(36vw,150px,23vh) + 18px);padding:0 24px;text-align:center;transition:top .4s}' +
             '#hfScan h2{margin:0 0 6px;font-size:26px;line-height:1.15;font-weight:750;color:#fff}#hfScan p{margin:0}#hfScan .hfs-s{color:#bcd8e8}#hfScan .hfs-need{min-height:1.4em;margin-top:8px;color:#ffd9a0;font-weight:600}' +
+            /* 13 Dec 2026 (Emmanuel: "it says this might take a few minutes, and there's never a loading mechanism, like a loading sign"):
+               while the camera starts and the model loads, a turning ring sits before the words (the app's .lw-spin look) */
+            '#hfScan .hfs-need.hf-wait::before,#hfPage .hf-state.hf-wait::before{content:"";display:inline-block;width:20px;height:20px;margin-right:10px;box-sizing:border-box;border-radius:50%;border:2.5px solid rgba(255,255,255,.22);border-top-color:#8ff4ff;vertical-align:-4px;animation:hfSpin .8s linear infinite}' +
+            '@keyframes hfSpin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){:root #hfScan .hfs-need.hf-wait::before,:root #hfPage .hf-state.hf-wait::before{animation:hfSpin 2.4s linear infinite!important}}' +
             '#hfScan .hfs-retry{margin-top:14px;min-height:50px;padding:0 28px;border-radius:99px;border:0;cursor:pointer;font:inherit;font-weight:700;font-size:17px;color:#03202a;background:linear-gradient(180deg,#a6f6ff,#3cc9e0)}#hfScan .hfs-retry[hidden]{display:none}' +
             '#hfScan .hfs-dot{display:none;position:absolute;left:0;top:0;width:60px;height:60px;margin:-30px 0 0 -30px;transition:transform .55s cubic-bezier(.3,.9,.3,1)}' +
             '#hfScan .hfs-dot i{position:absolute;inset:17px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#9ff6ff 40%,#2bb8d8 75%);box-shadow:0 0 18px #5fe6ff,0 0 40px rgba(95,230,255,.5);animation:hfPulse 1.1s ease-in-out infinite}' +
@@ -422,7 +484,10 @@
             '#hfScan.m-eyes .hfs-stage{top:50%}#hfScan.m-eyes .hfs-dot{display:block;z-index:2}#hfScan.m-eyes:not(.done):not(.mid) .hfs-stage{opacity:0;transform:translate(-50%,-50%) scale(.8)}#hfScan.m-eyes.mid .hfs-glyph{display:none}#hfScan.m-eyes.done .hfs-dot,#hfScan.m-eyes.fail .hfs-dot{display:none}' +
             '#hfScan.m-eyes:not(.done):not(.fail) .hfs-txt{top:calc(50% - 3.2em)}#hfScan.m-eyes.mid:not(.done):not(.fail) .hfs-txt{top:calc(50% + min(36vw,150px,23vh) + 18px)}#hfScan.m-eyes.done .hfs-txt{top:calc(50% + min(36vw,150px,23vh) + 18px)}' +
             '#hfScan.m-eyes.fail .hfs-txt{top:40%}' +
-            '@media (max-height:700px){#hfPage .hf-in{padding-top:calc(env(safe-area-inset-top,0px) + 56px);gap:7px}#hfPage h2{font-size:20px}#hfPage .hf-sub,#hfPage .hf-priv,#hfPage .hf-how{font-size:14px;line-height:1.3}#hfPage .hf-q{margin-top:2px}#hfPage .hf-mode{min-height:48px;padding:6px 12px}#hfPage .hf-sens input{height:34px}#hfPage .hf-go{min-height:48px}#hfScan h2{font-size:22px}}' +
+            '@media (max-height:700px){#hfPage .hf-in{padding-top:calc(env(safe-area-inset-top,0px) + 56px);gap:7px}#hfPage h2{font-size:20px}#hfPage .hf-sub,#hfPage .hf-priv,#hfPage .hf-how{font-size:14px;line-height:1.3}#hfPage .hf-q{margin-top:2px}#hfPage .hf-mode{min-height:48px;padding:6px 12px}#hfPage .hf-sens input{height:34px}#hfPage .hf-go{min-height:48px}#hfScan h2{font-size:22px}#hfPage .hf-mt small{display:none}}' +
+            /* 15 Dec 2026: with the fifth way (Treadmill) Start still fits a small phone without scrolling: on a short screen its row is
+               just its name like the other four (what it does is the line under the ways), and on the smallest the gaps close up a little */
+            '@media (max-height:600px){#hfPage .hf-in{gap:5px}#hfPage .hf-modes{gap:6px}#hfPage .hf-mode{min-height:44px}}' +
             '@media (max-height:500px){#hfScan .hfs-stage{left:32%;top:50%;width:min(38vw,72vh)}#hfScan .hfs-txt{left:52%;right:0;top:50%!important;transform:translateY(-50%);text-align:left}#hfScan.m-eyes:not(.done):not(.fail) .hfs-txt{left:0;text-align:center;top:50%!important}#hfDot{top:calc(env(safe-area-inset-top,0px) + 8px)}html.lr-on #hfDot{top:calc(env(safe-area-inset-top,0px) + 62px)}}';
         (D.head || H).appendChild(s);
     }
@@ -430,7 +495,7 @@
         css();
         const p = D.createElement('div'); p.id = 'hfPage'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-modal', 'true');
         p.innerHTML = '<div class="hf-in"><button type="button" class="hf-back" data-bx>‹</button><h2></h2><p class="hf-sub"></p>' +
-            '<p class="hf-q hf-q1" id="hfQ1"></p><div class="hf-modes" role="radiogroup" aria-labelledby="hfQ1">' + C.MODES.map(m => '<button type="button" class="hf-mode" role="radio" data-mode="' + m + '">' + ICON[m] + '<b></b></button>').join('') + '</div><p class="hf-how" aria-live="polite"></p>' +
+            '<p class="hf-q hf-q1" id="hfQ1"></p><div class="hf-modes" role="radiogroup" aria-labelledby="hfQ1">' + C.MODES.map(m => '<button type="button" class="hf-mode" role="radio" data-mode="' + m + '">' + wayHtml(m) + '</button>').join('') + '</div><p class="hf-how" aria-live="polite"></p>' +
             '<p class="hf-q hf-q2" id="hfQ2"></p><div class="hf-sens"><input type="range" min="1" max="5" step="1" aria-labelledby="hfQ2"><div class="hf-ends" aria-hidden="true"><span class="hf-e1"></span><span class="hf-e2"></span></div></div>' +
             '<div class="hf-try" hidden><div class="hf-tl"><span></span><i class="hf-lamp"></i></div><div class="hf-bar" aria-hidden="true"><i class="hf-knob"></i></div></div>' +
             '<p class="hf-state" role="status" aria-live="polite"></p><button type="button" class="hf-go"></button><button type="button" class="hf-go off hf-re" hidden></button><p class="hf-priv"></p><p class="hf-more"></p></div>';
@@ -446,7 +511,7 @@
     }
     async function setMode(m) {
         if (C.MODES.indexOf(m) < 0 || m === pref.mode) return;
-        pref.mode = m; LS.set(pref); S.m = null; S.raw = null; S.keep = null; S.track = null; S.steer.set({ mode: m }); paint();
+        pref.mode = m; LS.set(pref); S.m = null; S.raw = null; S.keep = null; S.track = null; S.steer.set({ mode: m }); S.pc.reset(); S.gd.reset(); S.hold = null; letGo(); paint();
         if (S.phase === 'on' && !S.fake && !S.models[C.kindOf(m)]) {   /* the other model: a moment */
             const gen = S.gen; S.phase = 'loading'; paint();
             try { await model(C.kindOf(m)); } catch (e) { if (gen === S.gen) { camOff(); S.phase = 'off'; S.err = 'load'; paint(); } return; }
@@ -454,12 +519,12 @@
         }
     }
     function paint() {
-        dotPaint();
+        dotPaint(); if (S.scan) scanText();   /* the lock-in screen follows the phase too (asking -> loading) */
         const P = S.page; if (!P || !S.open) return;
         const t = tx(), md = pref.mode;
         P.root.setAttribute('aria-label', t.title); P.h.textContent = t.title; P.sub.textContent = t.sub; P.q1.textContent = t.q1; P.q2.textContent = t.q2;
         P.back.setAttribute('aria-label', t.back);
-        P.modes.forEach(b => { const m = b.dataset.mode; b.setAttribute('aria-checked', m === md ? 'true' : 'false'); b.querySelector('b').textContent = t.mode[m]; });
+        P.modes.forEach(b => { const m = b.dataset.mode; b.setAttribute('aria-checked', m === md ? 'true' : 'false'); b.querySelector('b').textContent = t.mode[m]; const sm = b.querySelector('small'); if (sm) sm.textContent = t.ben; });
         P.how.textContent = t.how[md];
         P.range.value = pref.sens; P.range.setAttribute('aria-valuetext', pref.sens + ' / 5'); P.e1.textContent = t.big; P.e2.textContent = t.small;
         const live = S.phase === 'on';
@@ -476,8 +541,9 @@
         else if (S.phase === 'off' && S.err) { s = t.err[S.err] || t.err.fail; err = true; }
         else if (S.phase === 'asking') s = t.asking;
         else if (S.phase === 'loading') s = t.loading;
-        else if (S.phase === 'on') s = !S.out.seen ? t.lost[handy(md) ? 'hand' : 'head'] : !S.out.ready ? t.scan[md].s : t.see(t.fast[md]);
+        else if (S.phase === 'on') s = !S.out.seen ? t.lost[lostK(md)] : !S.out.ready ? t.scan[md].s : t.see(t.fast[md]);
         if (P.state.textContent !== s) P.state.textContent = s;
+        P.state.classList.toggle('hf-wait', S.phase === 'asking' || S.phase === 'loading');
         P.state.classList.toggle('err', err);
     }
     function tryPaint() {
@@ -493,7 +559,7 @@
         if (!S.dot) {
             if (!show) return; css();
             const b = D.createElement('div'); b.id = 'hfDot'; b.setAttribute('role', 'group'); b.setAttribute('data-no-bx', '');
-            b.innerHTML = '<button type="button" class="hf-swb" aria-haspopup="true" aria-expanded="false"><i></i><span class="hf-ic"></span><span class="hf-way"></span><span class="hf-mic" hidden>' + ICON.mic + '</span></button><button type="button" class="hf-stop"></button>';
+            b.innerHTML = '<button type="button" class="hf-swb" aria-haspopup="true" aria-expanded="false"><i></i><span class="hf-ic"></span><span class="hf-way"></span><span class="hf-sh" hidden>' + ICON.shield + '</span><span class="hf-mic" hidden>' + ICON.mic + '</span></button><button type="button" class="hf-stop"></button>';
             b.querySelector('.hf-stop').addEventListener('click', e => { e.stopPropagation(); off(true); });
             b.querySelector('.hf-swb').addEventListener('click', e => { e.stopPropagation(); if (S.sw) swClose(); else swOpen(); });
             b.addEventListener('pointerdown', e => e.stopPropagation());   /* never a jump, a crumb or a steer */
@@ -504,7 +570,9 @@
         const no = !S.out.seen; if (S.dot.classList.contains('no') !== no) S.dot.classList.toggle('no', no);
         const t = tx(), md = mode(), sw = S.dot.querySelector('.hf-swb'), ic = S.dot.querySelector('.hf-ic'), way = S.dot.querySelector('.hf-way'), st = S.dot.querySelector('.hf-stop'), mic = S.dot.querySelector('.hf-mic');
         if (S.dot.getAttribute('aria-label') !== t.dot) S.dot.setAttribute('aria-label', t.dot);
-        const sl = t.swA + ': ' + t.mode[md] + (S.v.on ? '. ' + t.mic : ''); if (sw.getAttribute('aria-label') !== sl) sw.setAttribute('aria-label', sl);
+        const shUp = tread(md) && !!S.out.shield, sh = S.dot.querySelector('.hf-sh');
+        if (sh.hidden === shUp) sh.hidden = !shUp;   /* 15 Dec 2026: the weights' shield is up */
+        const sl = t.swA + ': ' + t.mode[md] + (shUp ? '. ' + t.shieldOn : '') + (S.v.on ? '. ' + t.mic : ''); if (sw.getAttribute('aria-label') !== sl) sw.setAttribute('aria-label', sl);
         if (ic.dataset.m !== md) { ic.dataset.m = md; ic.innerHTML = ICON[md]; }
         if (way.textContent !== t.mode[md]) way.textContent = t.mode[md];
         if (mic.hidden === !!S.v.on) mic.hidden = !S.v.on;
@@ -513,7 +581,7 @@
     function swOpen() {
         if (S.sw || !S.dot) return; css();
         const t = tx(), md = mode(), p = D.createElement('div'); p.id = 'hfSw'; p.setAttribute('role', 'group'); p.setAttribute('aria-label', t.swA);
-        p.innerHTML = '<p class="hfw-q">' + t.sw + '</p><div class="hfw-row">' + C.MODES.map(m => '<button type="button" class="hfw-m" data-mode="' + m + '" aria-pressed="' + (m === md) + '">' + ICON[m] + '<b>' + t.mode[m] + '</b></button>').join('') + '</div><button type="button" class="hfw-more">' + t.more + '</button>';
+        p.innerHTML = '<p class="hfw-q">' + t.sw + '</p><div class="hfw-row">' + C.MODES.map(m => '<button type="button" class="hfw-m" data-mode="' + m + '" aria-pressed="' + (m === md) + '">' + wayHtml(m, t) + '</button>').join('') + '</div><button type="button" class="hfw-more">' + t.more + '</button>';
         p.addEventListener('pointerdown', e => e.stopPropagation());
         p.addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('button'); if (!b) return; if (b.classList.contains('hfw-more')) { swClose(); open(); return; } pickWay(b.dataset.mode); });
         p.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); swClose(); } });
@@ -537,9 +605,9 @@
         if (S.gz.hidden === show) S.gz.hidden = !show;
         if (show) S.gz.style.transform = 'translate(' + (Math.max(0, Math.min(1, o.sx)) * W.innerWidth).toFixed(0) + 'px,' + (Math.max(0, Math.min(1, o.sy)) * W.innerHeight).toFixed(0) + 'px)';
     }
-    function open() {
+    function open(o) {
         if (S.open) return true;
-        if (riding()) return false;
+        if (riding() && !(o && o.ride)) return false;   /* in the ride only from its own three taps on her (stream-ride.js), which hold the ride */
         try { if (W.LowiTutorial && W.LowiTutorial.isOn && W.LowiTutorial.isOn()) return false; } catch (e) { }
         letGo();
         if (!S.page) build();
@@ -567,6 +635,7 @@
         S.open = false; S.closedAt = performance.now(); S.goT = 0;
         if (S.page) { S.page.root.remove(); S.page = null; }   /* gone from the page: nothing left open for Back to find */
         dotPaint();
+        try { W.dispatchEvent(new CustomEvent('lowi:hf-closed')); } catch (e) { }   /* a ride held for it goes on */
     }
     D.addEventListener('visibilitychange', () => { if (D.hidden) pause(); else resume(); });
     /* back at Home or in the ride: the camera comes back by itself */
@@ -576,8 +645,12 @@
 
     W.LowiHandsFree = { open, quick, close, start: () => start(false), off: () => off(false), setMode, isOn: () => S.phase === 'on',
         look: () => ({ open: S.open, phase: S.phase, err: S.err, mode: pref.mode, sens: pref.sens, out: Object.assign({}, S.out), cam: !!S.stream, cost: Math.round(S.cost), models: Object.keys(S.models), dot: !!(S.dot && !S.dot.hidden), sw: !!S.sw, voice: { ok: S.v.ok, on: S.v.on, can: !!SRec(), heard: S.v.heard }, mine: S.mine,
-            scan: S.cal ? Object.assign({}, S.cr, { rest: undefined, gaze: undefined, track: undefined, gazeOk: !!(S.cr && S.cr.gaze) }) : null, locked: !!S.keep }),
+            scan: S.cal ? Object.assign({}, S.cr, { rest: undefined, gaze: undefined, track: undefined, gazeOk: !!(S.cr && S.cr.gaze) }) : null, locked: !!S.keep,
+            tread: tread(pref.mode) ? Object.assign(S.pc.out(), { shield: !!S.out.shield, hold: S.hold, hand: !!S.models.hand, handErr: S.hErr }) : null }),
         /* tests and probes: what a camera picture would have given (read.<mode>'s result, or for Hand / Finger the hand from
            read.hands), with no camera at all; _pts: points to draw in the lock-in ring */
-        _fake: on => { S.fake = !!on; }, _feed: m => { S.raw = m; S.m = m && handy(mode()) && isFinite(m.cx) ? C.handM(m, mode()) : m; }, _pts: p => { S.pts = p; }, _said: () => said() };
+        _fake: on => { S.fake = !!on; }, _feed: m => { S.raw = m; S.m = m && handy(mode()) && isFinite(m.cx) ? C.handM(m, mode()) : m; }, _pts: p => { S.pts = p; }, _said: () => said(),
+        /* 15 Dec 2026, Treadmill: one camera picture's head (read.head's result, its time in seconds) for the pace, and one picture's
+           hands (the hand model's landmark lists) for the shield, with no camera */
+        _bob: (m, t) => { S.m = m; S.raw = m; if (!S.cal) S.pc.feed(m, t); }, _hands: list => { S.hold = C.holdingWeights(list, { asp: 4 / 3, face: S.m && isFinite(S.m.y) ? { y: S.m.y, size: S.m.size } : null }); S.holdT = performance.now(); } };
 })();

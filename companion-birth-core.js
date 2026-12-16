@@ -263,7 +263,18 @@ function mysterySVG(o){o=o||{};return '<svg class="lc-svg lc-mystery'+(o.cls?' '
  '<g class="lc-seedling"><circle cx="60" cy="62" r="26" fill="url(#lcmS)"/><path d="M60 46l2.6 13.4L76 62l-13.4 2.6L60 78l-2.6-13.4L44 62l13.4-2.6z" fill="#fff" opacity=".9"/></g>'+
  [[38,40],[84,44],[80,84],[40,82],[60,30]].map((q,i)=>'<circle class="lc-tw" style="animation-delay:-'+(i*.6)+'s" cx="'+q[0]+'" cy="'+q[1]+'" r="1.1" fill="#fff"/>').join('')+'</svg>';}
 
-const api={SIGNS,SIGN_KEYS,LANGS,NAMES,FRIENDLY,MORE_NAMES,namePool,validSalt,newSalt,META,TAILS,ENDS,MISTY,fnv,rng,validDate,validTime,signOf,rhythmOf,seedOf,generate,nameFor,cleanName,renameCheck,personality,signLabel,myth,colourName,svg,parts,mysterySVG,shift};
+/* 15 Dec 2026 (Emmanuel: "everybody has already written their birthday in their profile, so why do they have to do it again? ...
+   you should align the colors with their birthday already"): the profile has a birthday and she has no birth record (an older
+   account, a new phone, a record written before the birthday): she takes the profile's birthday by herself. Pure rules:
+   uidSalt(uid): the account's own salt from its id, the same on every phone, so the look she gets this way is the same everywhere.
+   adoptRecord({bday, btime, old, name, salt, now}): the record to save, or null when there is nothing to do (no valid profile
+   birthday, or a valid record is already there: that one is never touched, so nobody's companion is reshuffled). */
+function uidSalt(uid){uid=String(uid==null?'':uid).trim().toLowerCase();if(uid.length<8)return '';return validSalt('p'+fnv(uid).toString(36)+fnv('lowispike|'+uid+'|salt').toString(36));}
+function adoptRecord(o){o=o||{};const bday=validDate(o.bday);if(!bday)return null;const old=o.old&&typeof o.old==='object'?o.old:null;if(old&&validDate(old.bday))return null;
+ const salt=validSalt(old&&old.salt)||validSalt(o.salt),g=generate({bday,btime:validTime(o.btime),n:0,salt});if(!g)return null;
+ const name=cleanName(old&&typeof old.name==='string'?old.name:'')||cleanName(o.name)||g.autoName||g.name;
+ const rec={v:1,bday,btime:validTime(o.btime),n:0,name,created:(old&&+old.created>0?+old.created:0)||+o.now||Date.now(),from:'profile'};if(salt)rec.salt=salt;return rec;}
+const api={uidSalt,adoptRecord,SIGNS,SIGN_KEYS,LANGS,NAMES,FRIENDLY,MORE_NAMES,namePool,validSalt,newSalt,META,TAILS,ENDS,MISTY,fnv,rng,validDate,validTime,signOf,rhythmOf,seedOf,generate,nameFor,cleanName,renameCheck,personality,signLabel,myth,colourName,svg,parts,mysterySVG,shift};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 if(root)root.LowiBirthCompanionCore=api;
 })(typeof window!=='undefined'?window:(typeof self!=='undefined'?self:null));

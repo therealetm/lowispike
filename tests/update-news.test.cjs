@@ -115,7 +115,7 @@ const hint = cut('const A2HS_X = "lowi.a2hs.x";', 'setInterval(() => { if ($("#l
 function hintWorld(o) {
   const nodes = new Map(), session = new Map(Object.entries(o.session || {}));
   const el = () => { const e = { id: '', className: '', style: {}, attrs: {}, classList: { toggle(){} }, setAttribute(k, v){ this.attrs[k] = v; }, remove(){ nodes.delete(this.id); }, offsetHeight: 60 }; return e; };
-  const ctx = vm.createContext({ navigator: { userAgent: o.ua, maxTouchPoints: 5 }, location: { protocol: 'https:' }, innerHeight: 844,
+  const ctx = vm.createContext({ window: { LowiR2: { isAccount: () => !o.guest } }, navigator: { userAgent: o.ua, maxTouchPoints: 5 }, location: { protocol: 'https:' }, innerHeight: 844,
     sessionStorage: { getItem: k => session.has(k) ? session.get(k) : null, setItem: (k, v) => session.set(k, v) },
     document: { createElement: el, body: { appendChild: n => nodes.set(n.id, n) }, documentElement: { classList: { contains: () => false } } },
     $: s => s === '#lcA2hs' ? nodes.get('lcA2hs') || null : null, standalone: () => !!o.standalone, a2Lang: () => 'de', getComputedStyle: () => ({}) });
@@ -130,6 +130,12 @@ test('in the phone browser (not from the Home Screen) the Add to Home note shows
   assert(d, 'note missing');
   assert(d.innerHTML.includes('Home-Bildschirm'));
   assert(d.innerHTML.includes('data-cl="a2hs"'));
+});
+
+/* 13 Dec 2026 (try first): a guest gets no Add to Home note; it comes after the account, so the sign-in goes along to the Home Screen app */
+test('a guest without an account gets no Add to Home note', () => {
+  const w = hintWorld({ ua: IPHONE, guest: true }); w.run();
+  assert(!w.nodes.has('lcA2hs'));
 });
 
 test('opened from the Home Screen there is no Add to Home note', () => {

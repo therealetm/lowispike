@@ -201,10 +201,16 @@ test("this build's versioned files come straight from the cache; other builds an
     assert.deepStrictEqual(h.puts, [u], 'first use fills the cache');
     h = swHarness({ 'https://x.test/lowispike/spirit.js': { body: 'plain' } }, false);
     assert.strictEqual((await h.go(u)).body, 'plain', 'offline miss falls back to the plain cached copy');
+    /* 12 Dec 2026 (rd-launch, stale pin updated): a file under any ?v= stamp never changes under that exact address (the head's
+       true-black.css / galaxy-still.js carry their own older stamp and went to the network on every launch), so it is cache-first too,
+       kept under its full address in this build's cache (each release starts a new cache). A miss still goes to the network. */
     const other = 'https://x.test/lowispike/spirit.js?v=20990101-000000';
-    h = swHarness({ [other]: { body: 'stale' } }, true);
-    const r = await h.go(other);
-    assert.ok(h.fetched.length >= 1 && r.body === 'net', 'a page from another build still goes to the network first');
+    h = swHarness({ [other]: { body: 'kept' } }, true);
+    let r = await h.go(other);
+    assert.ok(h.fetched.length === 0 && r.body === 'kept', 'a stamped file from another build comes from the cache');
+    h = swHarness({}, true);
+    r = await h.go(other);
+    assert.ok(h.fetched.length >= 1 && r.body === 'net', 'a stamped file not in the cache goes to the network');
 });
 
 test('service worker precaches this build under the exact URLs the loader asks for', () => {

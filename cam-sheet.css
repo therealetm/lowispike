@@ -15,7 +15,20 @@ html.csh-on #rdDock,html.csh-on #rdGrab,html.csh-on #rdPull,html.csh-on #rdCam,h
 .csh-view{position:relative;flex:1;min-height:0;width:100%;margin-top:12px;border-radius:22px;overflow:hidden;background:rgba(255,255,255,.04);display:flex;align-items:center;justify-content:center}
 .csh-view video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .25s}
 #cshWrap.csh-live .csh-view video{opacity:1}
-.csh-view[data-m="lib"] video{opacity:.25!important}
+/* 13 Dec 2026 (Emmanuel: "when you click on upload, nothing happens. You're still seeing the same thing"): UPLOAD is the gallery look,
+   no live camera behind it */
+.csh-view[data-m="lib"] video{opacity:0!important}
+.csh-up{display:none;position:relative;z-index:1;width:92px;height:92px;border-radius:26px;place-items:center;background:rgba(63,214,232,.12);border:1px solid rgba(63,214,232,.4);color:#3fd6e8}
+.csh-up svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.csh-view[data-m="lib"] .csh-up{display:grid}
+.csh-view[data-m="lib"] .csh-frame{display:none}
+/* 13 Dec 2026 (Emmanuel: "When you click on barcode, it looks like the same camera"): BARCODE is a barcode scanner: a wide rounded
+   window, the camera darkened around it, the corner brackets and a moving scan line (still under Reduce Motion) */
+.csh-laser{display:none}
+.csh-view[data-m="live"] .csh-frame{width:84%;aspect-ratio:auto;height:40%;max-height:160px;border-radius:18px;box-shadow:0 0 0 100vmax rgba(0,0,0,.55)}
+.csh-view[data-m="live"] .csh-frame i{border-color:#fff}
+.csh-view[data-m="live"] .csh-laser{display:block;position:absolute;left:6%;right:6%;top:12%;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,#ff4d5e 18%,#ff4d5e 82%,transparent);box-shadow:0 0 10px 2px rgba(255,77,94,.55);animation:cshLaser 1.6s ease-in-out infinite alternate}
+@keyframes cshLaser{to{top:86%}}
 .csh-frame{position:relative;width:min(56vw,220px);aspect-ratio:1;z-index:1}
 .csh-view[data-m="live"] .csh-frame{aspect-ratio:1.8}
 .csh-frame i{position:absolute;width:28px;height:28px;border:3px solid #3fd6e8}
@@ -41,7 +54,22 @@ html.csh-on #rdDock,html.csh-on #rdGrab,html.csh-on #rdPull,html.csh-on #rdCam,h
 .csh-pill.v-low{background:rgba(70,200,120,.18);color:#7be3a1}
 .csh-pill.v-mid{background:rgba(255,190,80,.18);color:#ffcf7a}
 .csh-pill.v-high{background:rgba(255,95,95,.18);color:#ff9a9a}
-.csh-name{font-size:17px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+/* 14 Dec 2026: the dish name is a button with a pencil; tapped, it turns into a text field in the same place (cam-sheet.js paint) */
+.csh-name{display:flex;align-items:center;gap:8px;min-height:44px;margin:0;padding:0;border:0;background:none;color:#fff;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.csh-name:disabled{opacity:.6}
+.csh-nm{font-size:17px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.csh-nm0{opacity:.75}
+.csh-pen{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:rgba(63,214,232,.16);color:#8fe7ff}
+.csh-edit{display:flex;flex-direction:column;gap:6px}
+.csh-q{font-size:13px;color:rgba(255,255,255,.75)}
+.csh-inrow{position:relative;display:block}
+.csh-in{display:block;width:100%;min-height:46px;box-sizing:border-box;margin:0;padding:10px 46px 10px 12px;border-radius:14px;border:1px solid rgba(63,214,232,.6);background:rgba(255,255,255,.08);color:#fff;font:inherit;font-size:17px;font-weight:600;outline:none}
+.csh-in:focus{border-color:#3fd6e8;box-shadow:0 0 0 3px rgba(63,214,232,.22)}
+.csh-pill-wait{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.1);color:#fff}
+.csh-pill-wait .lw-spin{width:14px;height:14px;vertical-align:0}
+.csh-note{margin:0;font-size:13px;line-height:1.35;color:#7be3a1}
+.csh-note.bad{color:#ffcf7a}
+#cshWrap .csh-sheet{bottom:var(--csh-kb,0px)}
 .csh-line{margin:0;font-size:13px;color:rgba(255,255,255,.72);line-height:1.35}
 .csh-msg{flex:1;margin:0;font-size:15px;line-height:1.4;display:flex;align-items:center;gap:10px}
 .csh-acts{width:100%;display:flex;gap:8px;margin-top:4px}
@@ -49,7 +77,41 @@ html.csh-on #rdDock,html.csh-on #rdGrab,html.csh-on #rdPull,html.csh-on #rdCam,h
 .csh-b.pri{background:#3fd6e8;border-color:#3fd6e8;color:#06212a}
 .csh-b:disabled{opacity:.55}
 .csh-b.csh-again{flex:0 0 46px;font-size:18px}
+.csh-b.csh-again svg{display:block;margin:auto}
 .csh-spin{width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,.25);border-top-color:#3fd6e8;animation:cshSpin .8s linear infinite;flex:none}
 @keyframes cshSpin{to{transform:rotate(360deg)}}
 .csh-toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 90px);transform:translateX(-50%);z-index:70;background:rgba(10,18,30,.92);color:#fff;padding:10px 16px;border-radius:14px;font-size:14px}
-@media (prefers-reduced-motion:reduce){.csh-sheet{animation:none;transition:none}.csh-spin{animation-duration:2s}}
+/* the picked photo, large, with the spinner over it while it is read and checked */
+.csh-wait{flex-direction:column;align-items:stretch}
+.csh-big{position:relative;display:grid;place-items:center;width:100%;height:min(30vh,240px);border-radius:20px;overflow:hidden;background:rgba(255,255,255,.06)}
+.csh-big img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.72)}
+.csh-big .lw-spin{position:relative;width:44px;height:44px;border-width:4px;border-color:rgba(255,255,255,.35);border-top-color:#3fd6e8;background:rgba(6,14,24,.55);box-shadow:0 0 0 10px rgba(6,14,24,.55)}
+.csh-wait .csh-msg{justify-content:center}
+@media (prefers-reduced-motion:reduce){.csh-sheet{animation:none;transition:none}.csh-spin{animation-duration:2s}.csh-view[data-m="live"] .csh-laser{animation:none;top:50%}}
+/* ===== 14 Dec 2026 LS-RD-GLASS (the owner's mockups 2-3: "frosted teal glass with a soft glowing teal edge"): the sheet, the camera
+   view, the busy card, the result card with its name editor, the not-food and failed cards in the widget room's teal glass
+   (redesign-ward.css: #17505a -> #0b2a36, rim rgba(111,226,210,.3), #1A3D4A buttons, #6FE2D2 accent, the teal primary). Look only:
+   no size, layout, text or behaviour changes (edges and glows are box-shadows, never borders that would grow a box); no animation is
+   added and no glow moves. Every rule carries html:not([data-tb-keep]) so Dark (true-black-core.js skipSelector) leaves the teal alone.
+   The verdict pill, the green "updated" and amber "why not" notes keep their meaning colours; the photo is never covered. ===== */
+html:not([data-tb-keep]) #cshWrap{--au-focus:#6FE2D2}
+html:not([data-tb-keep]) #cshWrap .csh-sheet{background:linear-gradient(160deg,rgba(23,80,90,.9),rgba(11,42,54,.94));border-color:var(--rd-glass-line,rgba(94,234,212,.38));box-shadow:0 -6px 28px rgba(45,212,191,.24),inset 0 1px 0 rgba(255,255,255,.16);-webkit-backdrop-filter:blur(26px) saturate(1.35);backdrop-filter:blur(26px) saturate(1.35)}
+html:not([data-tb-keep]) #cshWrap .csh-view{background:rgba(4,22,30,.55);box-shadow:0 0 0 1px rgba(111,226,210,.3),0 0 16px rgba(45,212,191,.16)}
+html:not([data-tb-keep]) #cshWrap .csh-view:not([data-m="live"]) .csh-frame i{border-color:#6FE2D2;filter:drop-shadow(0 0 5px rgba(94,234,212,.55))}
+html:not([data-tb-keep]) #cshWrap .csh-up{background:rgba(94,234,212,.14);border-color:rgba(111,226,210,.45);color:#6FE2D2;box-shadow:0 0 16px rgba(45,212,191,.22)}
+html:not([data-tb-keep]) #cshWrap .csh-modes button[aria-selected="true"]{color:#9ff5e8;background:rgba(94,234,212,.18);box-shadow:inset 0 0 0 1px rgba(111,226,210,.3),0 0 12px rgba(45,212,191,.2)}
+html:not([data-tb-keep]) #cshWrap .csh-shut{box-shadow:0 0 18px rgba(94,234,212,.35)}
+/* the result card */
+html:not([data-tb-keep]) #cshWrap .csh-thumb,html:not([data-tb-keep]) #cshWrap .csh-big{background:rgba(4,22,30,.55);box-shadow:0 0 0 1px rgba(111,226,210,.3),0 0 16px rgba(45,212,191,.2)}
+html:not([data-tb-keep]) #cshWrap .csh-big .lw-spin{border-top-color:#5eead4;background:rgba(7,29,39,.55);box-shadow:0 0 0 10px rgba(7,29,39,.55)}
+html:not([data-tb-keep]) #cshWrap .csh-pill-wait{background:rgba(94,234,212,.18);color:#e9fffb}
+html:not([data-tb-keep]) #cshWrap .csh-pill-wait .lw-spin,html:not([data-tb-keep]) #cshWrap .csh-spin{border-top-color:#5eead4}
+html:not([data-tb-keep]) #cshWrap .csh-pen{background:#1A3D4A;color:#6FE2D2;box-shadow:inset 0 0 0 1px rgba(111,226,210,.35),0 0 10px rgba(45,212,191,.2)}
+html:not([data-tb-keep]) #cshWrap .csh-q{color:#6FE2D2}
+html:not([data-tb-keep]) #cshWrap .csh-in{background:rgba(4,22,30,.5);border-color:rgba(111,226,210,.55)}
+html:not([data-tb-keep]) #cshWrap .csh-in:focus{border-color:#5eead4;box-shadow:0 0 0 3px rgba(94,234,212,.22),0 0 16px rgba(45,212,191,.28)}
+html:not([data-tb-keep]) #cshWrap .csh-b{background:#1A3D4A;border-color:rgba(111,226,210,.3)}
+html:not([data-tb-keep]) #cshWrap .csh-b.pri{background:linear-gradient(180deg,#5eead4,#22b8a6);border-color:transparent;color:#04222a;box-shadow:0 0 14px rgba(94,234,212,.45)}
+html:not([data-tb-keep]) #cshWrap .csh-b.pri:disabled{box-shadow:none}
+html:not([data-tb-keep]) .csh-toast{background:linear-gradient(160deg,#17505a,#0b2a36);box-shadow:0 0 0 1px rgba(111,226,210,.3),0 0 16px rgba(45,212,191,.22)}
+/* ===== end LS-RD-GLASS ===== */

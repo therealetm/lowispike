@@ -56,8 +56,11 @@ test('menu: emoji bar + Reply and Report for others, Delete for your own, no Pin
   const before = row(), other = f.menu('m1');
   assert.equal(row(), before, 'opening the menu leaves the row\'s HTML the same');
   const emo = [...other.matchAll(/class="cm-emo" aria-hidden="true">([^<]+)</g)].map(x => x[1]);
-  assert.deepEqual(emo, NEW);
-  assert.match(other, /data-chat="react"[^>]*data-id="m1" data-emoji="🌱"[^>]*aria-label="Yummy"/, 'tapping 😋 stores the old 🌱 key');
+  /* changed 13 Dec 2026 (Emmanuel: "the only emoji that we need, just heart. The whole thing where you can pick an emoji can be gone"):
+     the menu's bar holds the heart only */
+  assert.deepEqual(emo, ['❤️']);
+  assert.match(other, /data-chat="react"[^>]*data-id="m1" data-emoji="❤️"[^>]*aria-label="Heart"/, 'the heart keeps its stored key');
+  assert.doesNotMatch(other, /data-emoji="🌱"/, 'no other emoji to pick');
   assert.match(other, /data-chat="reply"[^>]*><span class="cx-tx">Reply</); assert.match(other, /data-chat="report"[^>]*><span class="cx-tx">Report message</);
   assert.doesNotMatch(other, /data-chat="delete"|pin-msg/);
   const mine = f.menu('m2');
@@ -70,5 +73,7 @@ test('old stored reactions still count: the row keeps an empty box for its chips
   const html = f.win.LowiCommunity.messageHTML(f.host.messages().find(m => m.id === 'm1'), f.host.messages());
   assert.match(html, /<div class="cm-rx" data-rx="m1"><\/div>/, 'the row itself carries an empty box');
   assert.doesNotMatch(html, /cm-chip/, 'chips are not part of the row HTML');
-  assert.match(f.menu('m1'), /data-emoji="✨" aria-pressed="true" aria-label="Fire"/);
+  /* changed 13 Dec 2026 (hearts only): old reactions stay stored, but the menu offers the heart alone */
+  assert.doesNotMatch(f.menu('m1'), /data-emoji="✨"/);
+  assert.match(f.menu('m1'), /data-emoji="❤️" aria-pressed="false" aria-label="Heart"/);
 });

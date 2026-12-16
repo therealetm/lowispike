@@ -186,8 +186,10 @@ test('fast and slow never at once, and each lets go', () => {
 });
 
 test('which model each way needs, and four ways remembered', () => {
-    assert.deepStrictEqual(C.MODES, ['head', 'eyes', 'hand', 'finger']);
-    assert.deepStrictEqual(C.MODES.map(C.kindOf), ['face', 'face', 'hand', 'hand']);
+    /* 15 Dec 2026: a fifth way, Treadmill (tests/treadmill-20261215.test.cjs): the face model for the pace and the tilt (the hand
+       model only beside it, for the shield) */
+    assert.deepStrictEqual(C.MODES, ['head', 'eyes', 'hand', 'finger', 'treadmill']);
+    assert.deepStrictEqual(C.MODES.map(C.kindOf), ['face', 'face', 'hand', 'hand', 'face']);
     assert.deepStrictEqual(C.prefs({ mode: 'finger', sens: 4 }), { mode: 'finger', sens: 4 });
     assert.strictEqual(C.calib('nope').mode, 'head');
 });

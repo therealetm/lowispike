@@ -54,11 +54,23 @@ test('same build is live: the saved page opens straight away, the 1.7 MB page is
     assert.deepStrictEqual(sw.log.filter(l => l.startsWith('fetch')), ['fetch version.json range'], 'only the tiny build check goes out');
 });
 
-test('a newer build is live (a release since the last launch): the new page comes from the network, so reopening brings updates', async () => {
+// 12 Dec 2026 (rd-launch, stale pin updated): the app shell is cache-first now (owner's launch video: a second of black while the
+// worker waited for the build check). A newer build no longer holds the launch: the saved page opens at once and the new page is
+// downloaded beside it for the next launch.
+test('a newer build is live (a release since the last launch): the saved page opens at once, the new page is saved for the next launch', async () => {
     const sw = loadSw({ saved: '20261028-130000', live: '20261028-140000' });
     const r = await sw.open();
-    assert.strictEqual(buildOf(r), '20261028-140000');
+    assert.strictEqual(buildOf(r), '20261028-130000', 'never waits for the network');
     assert.ok(sw.log.some(l => l === 'put /lowispike/'), 'the new page is saved for the next launch');
+});
+test('the saved page is answered before the build check has any answer (cache-first app shell)', async () => {
+    const sw = loadSw({ saved: '20261028-130000' });   /* version.json never answers */
+    let got = null; const t0 = Date.now();
+    const p = sw.open().then(r => { got = r; });
+    await new Promise(r => setTimeout(r, 50));
+    assert.ok(got === null || buildOf(got) === '20261028-130000');
+    assert.ok(/e\.respondWith\(caches\.match\(scopePath\)\.then\(hit => \{\n\s*if \(!hit\) return netGo\(\)\.catch\(saved\);[\s\S]{0,600}return hit;/.test(swSrc), 'a saved page is returned straight away');
+    void p; void t0;
 });
 
 test('no answer about the live build (bad signal): the saved page opens after a short wait and is refreshed in the background', async () => {

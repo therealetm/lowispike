@@ -66,3 +66,110 @@ html.rd-p1-plus .rd-i.rd-plus svg{transform:rotate(45deg)}
 .rd-t[aria-selected="true"]{background:rgba(63,214,232,.2);color:#8fe7ff}
 /* Home keeps its own content clear of the dock */
 html.rd-p1.rd-home #tab-home{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 120px)}
+
+/* ===== rd-community block (12 Dec 2026, owner: "the bottom bar must stay exactly the same and stay put on BOTH tabs", like the
+   ChatGPT / Claude iPhone apps). Owned by the Community phase (community-feed.js); kept apart so it rebases cleanly.
+   - The dock (input pill + tab row) shows on Community too while its feed shows (html.cfd-on): same element, same place, same size;
+     only the content above changes (cross-fade, community-feed.js). In Community the pill is public (LowiTalkBar 'public' mode).
+   - The tab row is icon-only with the soft pill highlight on the active tab (the words stay as the buttons' accessible names).
+   - While the keyboard is up (the field has focus) the tab row steps away and the pill rides on the keyboard (redesign-p2.js
+     html.rd-typing, the same on both tabs); when the keyboard goes down it comes back, also with a draft in the field, so a draft
+     never locks you on one tab. ===== */
+html.rd-p1.rd-com.cfd-on #rdDock{display:block}
+html.rd-p1 #rdDock .rd-t{font-size:0;color:transparent;display:grid;place-items:center;height:40px}
+html.rd-p1 #rdDock .rd-t::before{content:"";width:24px;height:24px;background:rgba(255,255,255,.62);-webkit-mask:var(--rd-ico) center/contain no-repeat;mask:var(--rd-ico) center/contain no-repeat}
+html.rd-p1 #rdDock .rd-t[aria-selected="true"]::before{background:#fff}
+html.rd-p1 #rdDock .rd-t[aria-selected="true"]{background:rgba(255,255,255,.14)}
+html.rd-p1 #rdDock .rd-t[data-rd="home"]{--rd-ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12.5a7.5 7.5 0 0 1 15 0z'/%3E%3Cpath d='M7 12.5c0 3-1.5 4-1.5 6.5M10.3 12.5c0 3 .9 4.5.4 7.5M13.7 12.5c0 3-.9 4.5-.4 7.5M17 12.5c0 3 1.5 4 1.5 6.5'/%3E%3Ccircle cx='9.6' cy='9.3' r='.6' fill='black'/%3E%3Ccircle cx='14.4' cy='9.3' r='.6' fill='black'/%3E%3C/svg%3E")}
+html.rd-p1 #rdDock .rd-t[data-rd="foryou"]{--rd-ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='8' r='3.2'/%3E%3Cpath d='M3 19.5c.6-3.3 3-5.2 6-5.2s5.4 1.9 6 5.2'/%3E%3Ccircle cx='16.8' cy='9' r='2.6'/%3E%3Cpath d='M16.5 14.3c2.4 0 4.1 1.6 4.6 4.4'/%3E%3C/svg%3E")}
+html.rd-p1.rd-p2.rd-typing:not(.rd-recing) #rdDock:not(:has(.rd-f .rd-in:focus)) .rd-tabs{display:flex}
+/* ===== end rd-community block ===== */
+/* ===== four tabs (13 Dec 2026, Emmanuel: "I don't know why we're limiting ourselves to 2 things", like ChatGPT's bar): Misty,
+   Community (the chat room), the creator room, the widget room. The row stays on every one of them; only Misty's tab and the
+   one-feed Community carry the input pill. Glass tokens for the glowing teal look of his mockups. ===== */
+:root:not([data-tb-keep]){--rd-glass:rgba(10,52,58,.55);--rd-glass-line:rgba(94,234,212,.38);--rd-glow:0 0 18px rgba(45,212,191,.28),inset 0 1px 0 rgba(255,255,255,.14)}
+html.rd-p1:not([data-tb-keep]) #rdDock .rd-bar{background:var(--rd-glass);border-color:var(--rd-glass-line);box-shadow:var(--rd-glow)}
+html.rd-p1:not([data-tb-keep]) #rdDock .rd-tabs{background:transparent;border-color:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;gap:2px}
+html.rd-p1:not([data-tb-keep]) #rdDock .rd-t[data-rd="studio"]{--rd-ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='7' y='3' width='14' height='14' rx='3'/%3E%3Cpath d='M17 17v1a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-8a3 3 0 0 1 3-3h1'/%3E%3Ccircle cx='12' cy='8' r='1.5'/%3E%3Cpath d='m21 13-3-3-6 7'/%3E%3C/svg%3E")}
+html.rd-p1:not([data-tb-keep]) #rdDock .rd-t[data-rd="widgets"]{--rd-ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Ccircle cx='7' cy='7' r='3.2'/%3E%3Ccircle cx='17' cy='7' r='3.2'/%3E%3Ccircle cx='7' cy='17' r='3.2'/%3E%3Ccircle cx='17' cy='17' r='3.2'/%3E%3C/svg%3E")}
+/* Community's chat room keeps its own composer; the tab row sits under it */
+html.rd-p1:not([data-tb-keep]).rd-com #rdDock{display:block}
+html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) #rdDock .rd-bar{display:none!important}
+html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) #rdDock .rd-tabs{margin-top:0}
+html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on){--sab:calc(env(safe-area-inset-bottom,0px) + 56px + var(--rd-lift,0px))}
+/* the widget room: the row stays, selected on the fourth tab */
+html.rd-p1:not([data-tb-keep]).rd-wardon #rdDock{display:block!important;z-index:60}
+html.rd-p1:not([data-tb-keep]).rd-wardon #rdDock .rd-bar{display:none!important}
+html.rd-p1:not([data-tb-keep]).rd-wardon #rdDock .rd-tabs{margin-top:0}
+html.rd-p1:not([data-tb-keep]).rd-wardon #rdWard3{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 60px + var(--rd-lift,0px))}
+/* 13 Dec 2026 (Emmanuel: "this isn't as slick as ChatGPT"): no black strip anywhere. The tab row is one floating frosted capsule
+   with a soft teal edge, the same on every tab; the selected tab is a lighter capsule inside it, its icon white. Behind it on the
+   rooms without the input pill, only a soft fade, so the screen runs to the bottom edge. */
+html.rd-p1:not([data-tb-keep]) #rdDock .rd-tabs{max-width:330px;padding:5px;gap:4px;border-radius:30px;background:rgba(12,36,46,.46);border:1px solid rgba(94,234,212,.22);
+  -webkit-backdrop-filter:blur(24px) saturate(1.5);backdrop-filter:blur(24px) saturate(1.5);box-shadow:0 10px 30px rgba(0,0,0,.32),0 0 16px rgba(45,212,191,.14),inset 0 1px 0 rgba(255,255,255,.12)}
+html.rd-p1:not([data-tb-keep]) #rdDock .rd-t{height:44px;border-radius:24px;transition:background .2s}
+html.rd-p1:not([data-tb-keep]) #rdDock .rd-t[aria-selected="true"]{background:rgba(255,255,255,.17);box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
+html.rd-p1:not([data-tb-keep]) #rdDock .rd-t:active{background:rgba(255,255,255,.1)}
+html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) #rdDock,html.rd-p1:not([data-tb-keep]).rd-wardon #rdDock{background:linear-gradient(180deg,transparent,rgba(2,10,18,.38));padding-top:14px}
+@media (prefers-reduced-motion:reduce){html.rd-p1:not([data-tb-keep]) #rdDock .rd-t{transition:none}}
+/* the Community chat room in the same look: no frame around the room, the composer is one glass pill like Misty's, the empty
+   state and the Chat / For You / Feed switch are teal glass too. The chat room's older looks (room-frost.css, community-tg.css)
+   use long id chains with !important, so these do too. */
+html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat #cpRoom#cpRoom#cpRoom{border-color:transparent!important;box-shadow:none!important;outline:0!important;background:transparent!important}
+html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat .cm-compose{border-color:transparent!important;box-shadow:none!important;background:transparent!important}
+html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat .cm-inrow{gap:2px!important;padding:4px!important;border-radius:30px!important;background:var(--rd-glass)!important;border:1px solid var(--rd-glass-line)!important;box-shadow:var(--rd-glow)!important;-webkit-backdrop-filter:blur(22px) saturate(1.4)!important;backdrop-filter:blur(22px) saturate(1.4)!important}
+html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat #cmInput#cmInput{background:transparent!important;border:0!important;box-shadow:none!important}
+html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat .cm-inrow>button:not(#cmSend){background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat #cmSend#cmSend{background:#fff!important;color:#04222a!important;border-color:transparent!important}
+html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat div.cs-empty:not(.cm-inrow){background:var(--rd-glass)!important;border-color:var(--rd-glass-line)!important;box-shadow:var(--rd-glow)!important;-webkit-backdrop-filter:blur(20px)!important;backdrop-filter:blur(20px)!important}
+/* 13 Dec 2026, his iPhone: the chat bar is the same bar as Misty's on Home (same height 46, same 14px sides, same place right above the tabs) */
+html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat .cm-compose{border:0!important;padding:6px 0 0!important;margin-left:-4px!important;margin-right:-4px!important;width:calc(100% + 8px)!important}
+html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat .cm-inrow{margin:0!important;padding:3px 4px!important;border-radius:24px!important;min-height:46px!important;box-sizing:border-box!important;align-items:center!important}
+html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat .cm-inrow textarea,html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat .cm-inrow input{height:38px!important;min-height:38px!important;padding-top:8px!important;padding-bottom:8px!important;line-height:22px!important}
+html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat .cm-inrow>button{width:38px!important;height:38px!important;min-width:38px!important;min-height:38px!important}
+html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat .rm-tabs{background:rgba(12,36,46,.46)!important;border-color:rgba(94,234,212,.22)!important;box-shadow:0 0 14px rgba(45,212,191,.12),inset 0 1px 0 rgba(255,255,255,.1)!important}
+/* the creator room inside the app (studio-frame.js): the Studio in a frame from under the status bar to just above the tab
+   capsule; black behind, the tab row on top, selected on the third tab */
+#rdStudio{position:fixed;inset:0;z-index:57;background:#000;padding-top:env(safe-area-inset-top,0px);box-sizing:border-box}
+#rdStudio iframe{display:block;width:100%;height:calc(100% - var(--rdsf-b,72px));border:0;background:#000}
+/* 13 Dec 2026, later: the Studio screen wears the app's look: Misty's world shows through a soft teal veil (studio/hub.css draws
+   the glass); the camera keeps its black ground */
+html.rd-p1:not([data-tb-keep]).rd-studon:not(.rd-studcam) #rdStudio{background:linear-gradient(180deg,rgba(3,14,26,.42),rgba(4,26,34,.5));-webkit-backdrop-filter:blur(22px) saturate(1.35);backdrop-filter:blur(22px) saturate(1.35)}
+html.rd-p1:not([data-tb-keep]).rd-studon:not(.rd-studcam) #rdStudio iframe{background:transparent}
+/* 13 Dec 2026: the camera (opened from the Studio screen) fills the screen: no tab bar right under its record button */
+html.rd-p1.rd-studcam #rdStudio{z-index:62}
+html.rd-p1.rd-studcam #rdStudio iframe{height:100%}
+html.rd-p1.rd-studon.rd-studcam #rdDock{display:none!important}
+/* 13 Dec 2026, his iPhone and iPad again ("the menu bar is too low ... it looks like it's cut"): the tab capsule floats higher
+   above the bottom edge, more on an iPad Home Screen app, whose bottom edge is where the system's black band is */
+:root{--rd-lift:8px}
+@media (display-mode:standalone) and (min-width:700px){:root{--rd-lift:26px}}
+html.rd-p1 body #rdDock{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 6px + var(--rd-lift,0px))}
+html.rd-p1.rd-studon #rdDock{display:block!important;z-index:60}
+html.rd-p1.rd-studon #rdDock .rd-bar,html.rd-p1.rd-studon #rdGrab{display:none!important}
+html.rd-p1.rd-studon #rdDock .rd-tabs{margin-top:0}
+html.rd-p1.rd-studon #lwBX,html.rd-p1.rd-studon .rdA-back{display:none!important}
+/* iPad and other wide screens (13 Dec 2026, Emmanuel films on his iPad: "on the iPad everything looks wrong"): the chat bar sits
+   above the tab capsule on every layout (the phone rule only covered data-lay=phone), and Feed's profile is centred */
+html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat{padding-bottom:calc(var(--sab,0px) + 12px)!important}
+@media (min-width:700px){
+html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat .rm-view{margin-left:auto!important;margin-right:auto!important}
+html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat #cmPaneFeed #fyFeed{max-width:560px!important;margin-left:auto!important;margin-right:auto!important}
+html.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat .cm-compose{max-width:760px!important;margin-left:auto!important;margin-right:auto!important;width:100%!important}
+}
+/* iOS home-screen app with a layout viewport shorter than the screen (seen on iPhone and iPad: a black band at the bottom, about
+   the status bar's height): redesign-p1.js gapFix() measures it into --rd-gap; the bar and the full-screen rooms reach into it and
+   the page behind is the app's dark blue, not black */
+/* 13 Dec 2026, second look on his iPhone: the band is outside what the page may paint (the bar pushed into it was cut off), so
+   nothing moves into it any more; the measurement stays only as a class for later fixes */
+html.rd-gap{background:#07111d!important}
+/* ===== end four tabs ===== */
+/* 13 Dec 2026 (Emmanuel: Home's bar and the Community composer must look like one bar): the words start where Community's do */
+html.rd-p1:not(.rd-typing) #rdDock .rd-bar>.rd-f .rd-in{padding-left:16px}
+/* 13 Dec 2026 (Emmanuel: "No transitions ... when you click through the menu bar, it should all feel seamless", like ChatGPT or
+   Claude): a tab switch is instant. No fade between the app's tabs, no fade-in of the Community chat room, and the Studio frame shows
+   only once its page has painted (studio-frame.js), so there is never a white flash. */
+html.rd-p1 #main>.tab{transition:none!important}
+html.rd-p1.cfd-on #cfFeed{animation:none!important}
+#rdStudio.rdsf-pre{visibility:hidden!important;pointer-events:none!important}
+#rdStudio iframe.rdsf-wait{visibility:hidden}

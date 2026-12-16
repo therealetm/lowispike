@@ -9,7 +9,7 @@ const R = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 
 test('the row: five words, Profile last, no round + or profile button', () => {
   const ui = R('community-rooms-ui.js');
-  assert.match(ui, /data-rm="feed"><\/button><button type="button" role="tab" class="rm-tab rm-menu-btn" data-rm="menu"><\/button><\/div><\/div>/);
+  assert.match(ui, /data-rm="feed"><\/button><button type="button" role="tab" class="rm-tab" data-rm="rank"><\/button><button type="button" role="tab" class="rm-tab rm-menu-btn" data-rm="menu"><\/button><\/div><\/div>/);
   assert.doesNotMatch(ui.replace(/\/\*[\s\S]*?\*\//g, ''), /class="rm-pf/);
   assert.match(ui, /pfTab:\['Profile','Profil','Perfil'\]/);
   const css = R('community-rooms.css');

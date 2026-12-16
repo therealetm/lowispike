@@ -193,19 +193,24 @@
   }
 
   /* ---------- player ---------- */
-  function pickDefault() { return ENV.device === 'android' ? 'android' : 'ios'; }
+  /* 13 Dec 2026 (Emmanuel: "what phone do you have? what browser do you use? and then, based on that, the tutorial"): what the person
+     answered (account-ask.js) wins over what the phone reports; ASK = { dev: 'ios'|'android', browser } or null */
+  let ASK = null;
+  function askOf(dev) { return ASK && ASK.dev === dev ? ASK : null; }
+  function brOf(dev) { const a = askOf(dev); return a ? a.browser : dev === ENV.device ? ENV.browser : (dev === 'ios' ? 'safari' : 'chrome'); }
+  function inappOf(dev) { const a = askOf(dev); return a ? a.browser === 'inapp' : ENV.inapp; }
+  function pickDefault() { return ASK ? ASK.dev : ENV.device === 'android' ? 'android' : 'ios'; }
   function scenesFor(dev) {
-    const br = dev === ENV.device ? ENV.browser : (dev === 'ios' ? 'safari' : 'chrome');
-    return flow(dev, br, ENV.inapp, dev === 'ios' && ENV.ipad);
+    return flow(dev, brOf(dev), inappOf(dev), dev === 'ios' && ENV.ipad);
   }
   /* the line under the chooser: which device + browser the walkthrough shows */
   function selKey(dev) {
-    const br = dev === ENV.device ? ENV.browser : (dev === 'ios' ? 'safari' : 'chrome');
-    if (dev === 'ios') return ENV.inapp ? 's_iab_ios' : br === 'crios' ? 's_crios' : ENV.ipad ? 's_ipad' : 's_safari';
-    return ENV.inapp ? 's_iab_and' : ['samsung', 'edge', 'firefox'].indexOf(br) >= 0 ? 's_' + br : 's_chrome';
+    const br = brOf(dev), ia = inappOf(dev);
+    if (dev === 'ios') return ia ? 's_iab_ios' : br === 'crios' ? 's_crios' : ENV.ipad ? 's_ipad' : 's_safari';
+    return ia ? 's_iab_and' : ['samsung', 'edge', 'firefox'].indexOf(br) >= 0 ? 's_' + br : 's_chrome';
   }
   function inner(dev, L) {
-    const sc = scenesFor(dev), tab = dev === 'ios' && ENV.ipad && !ENV.inapp && ENV.browser !== 'crios';
+    const sc = scenesFor(dev), tab = dev === 'ios' && ENV.ipad && !inappOf(dev) && brOf(dev) !== 'crios';
     return '<div class="ig-pick" role="group" aria-label="' + esc(tx('pick', L)) + '">' +
       ['ios', 'android'].map(d => '<button type="button" class="ig-pb' + (d === dev ? ' on' : '') + '" data-ig="dev" data-v="' + d + '" aria-pressed="' + (d === dev) + '">' + (d === 'ios' ? (ENV.ipad ? 'iPad' : 'iPhone') : 'Android') + '</button>').join('') + '</div>' +
       '<div class="ig-sel">' + esc(tx(selKey(dev), L)) + '</div>' +
@@ -299,6 +304,7 @@
     opts = opts || {};
     if (standalone()) return false;
     closeOverlay();
+    ASK = opts.dev && opts.browser && (opts.dev === 'ios' || opts.dev === 'android') ? { dev: opts.dev, browser: String(opts.browser) } : null;
     const L = lang(), dev = pickDefault(), T = k => esc(tx(k, L));
     let pri = '';
     if (ENV.inapp) pri = '<button type="button" class="ig-b pri" data-ig="open">' + T(ENV.device === 'android' ? 'o_chrome' : 'o_safari') + '</button><button type="button" class="ig-b" data-ig="copy">' + I.link + T('l_copylink') + '</button>';
@@ -358,5 +364,5 @@
   function welcomeSoon() { let n = 0; const go = () => { const H = D.documentElement; if (n++ < 16 && H.classList.contains('gate-boot') && !D.getElementById('r2gate')) return setTimeout(go, 500); welcome(false); }; setTimeout(go, 1400); }
   if (D.readyState === 'complete') welcomeSoon(); else W.addEventListener('load', welcomeSoon);
 
-  W.LowiIG = Object.assign({}, Core, { env: () => ENV, player, open, close: closeOverlay, coach, welcome, canInstall: () => !!bip, prompt: promptInstall, scenes: scenesFor, lang });
+  W.LowiIG = Object.assign({}, Core, { env: () => ENV, asked: () => ASK, player, open, close: closeOverlay, coach, welcome, canInstall: () => !!bip, prompt: promptInstall, scenes: scenesFor, lang });
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -347,3 +347,55 @@ Slice 1 (Studio > Profile > Camera, her on your shoulder, record and save), slic
   1. **Free hook library without AI per use:** extract each Swipe-file video's structure once (owner-paid study, or by hand), and let people fill a chosen structure with their own words (like the old Notion hook templates). Works offline and costs nothing per use; AI "make it sharper" stays a paid extra. A creator's 20-25 most viral videos could be studied in bulk, like the YouTube-to-PDF Knowledge flow.
   2. **Share from TikTok into the app:** Android can receive shares from an installed PWA (Web Share Target in `manifest.webmanifest`); an iPhone Home Screen app cannot, so offer an iOS Shortcut that opens `lowispike.com/?share=<link>`. The same path can save recipes.
   3. **On-device AI:** Chrome desktop and some Android phones have a built-in small model; on iPhone only native apps can use Apple's on-device model, not a web app. Too weak for punchlines; at most for offline drafts.
+
+## LS-STUDIO-CAM-3D — the companion in real 3D / AR on the Studio camera (10 Dec 2026)
+
+- **Status:** TODO (the handoff leaves 3D/AR open). Today the 3D button puts the user's companion on the picture as a 2D sticker (drag, pinch) and draws it into the picture and the videos (`studio/cam.js`).
+- **Scope when decided:** the companion's live 3D body (`companion-cam.js` already has one with the pose model) placed in the scene and recorded into the 9:16 and 16:9 videos; still only the user's own companion, never a second one; nothing heavy before the tap.
+
+## LS-CAM-MAKER — the camera's own video maker (12 Dec 2026)
+
+- **Status:** in work on branch `cam-maker` (`studio/cam-maker.js`, not merged). Until then the videos are made as DECISIONS.md "12 Dec 2026: the Studio camera films its own picture" says.
+- **Scope:** `StudioCamMaker.make()` decodes every frame of the take and encodes the 9:16 and 16:9 videos at full size as MP4, makes the voice loud and clear, and lets the take's recorder use a higher bitrate. Add its script tag after `cam-layers.js`, before `cam.js`; keep the old makers as the fallback when a phone cannot decode or encode.
+- **Done when:** a 3 minute take saves on a real iPhone without running out of memory, both videos play in the Photos app and upload to TikTok and YouTube, and the sound is as loud as a normal phone video.
+
+## LS-CAM-LAYERS — the living companion and the holograms in the camera (12 Dec 2026)
+
+- **Status:** in work on branches `cam-pet` and `cam-holo` (built on `studio/cam-layers.js`, not merged).
+- **Scope (owner):** the user's own companion in the picture, doing something about every two seconds; holograms that appear with a finger snap; the companion OR the holograms, one at a time (the 3D button becomes a chooser). Never a second companion. Both are drawn into each video at that video's own size.
+
+## LS-CAM-BACKGROUNDS — each camera mode keeps its own background (12 Dec 2026)
+
+- **Status:** mostly done 13 Dec 2026 (DECISIONS.md "the camera's trays"): PHOTO and B-ROLL take several, kept in a tray on the phone, the chosen one stays after reopening. Left: TALK has no tray (it is one take each time); the photo tray's chosen picture shows behind the text in TALK while the camera is off.
+- **Scope:** PHOTO, B-ROLL and TALK each keep their own picked background; several can be picked and wait in a small tray in a corner; the pick is still there after the camera is closed and opened again. Also: opening the microphone for TALK must not drop a picked B-roll.
+
+## LS-CAM-IPHONE — the camera checked on the owner's iPhone (12 Dec 2026)
+
+- **Status:** open. Everything in the 12 Dec camera release was checked in Chromium only.
+- **Check on the phone:** a TALK take has a voice and plays back with sound; the picture is sharp (badge HD or HD+); Dual's window shows the wide picture and the saved YouTube video matches it; a 3 minute take saves; Save to phone and Post open the share sheet.
+
+## LS-RD-GLASS — the mockups' glowing teal glass on every redesign surface (owner, 13 Dec 2026)
+
+His seven mockups are the visual target: frosted teal glass with a glowing edge (`--rd-glass`, `--rd-glass-line`, `--rd-glow` in `redesign-p1.css`, on the Talk bar so far). Still in the flat dark look: the widget room (`redesign-ward.css`: bigger tiles, Feelings faces on top, Move with the companion and a timer, Sleep bars, Shopping checklist), the camera sheet and result card (`cam-sheet.css`), the answer / voice panel (`redesign-p2.css`). Also open: his own tab 3 idea (Discover / Yours inside the creator room) and a tab row inside `studio/` to come back.
+- 13 Dec 2026 progress: tab capsule, Community chat room and widget room done (teal kept under Dark via `data-tb-keep`). Left: tab row inside the camera room (studio/), the camera sheet and result card (mockups 2-3), the answer and voice panels (5-7).
+- 14 Dec 2026 progress: the camera sheet with every card (camera view, busy, result, name editor, not food, failed; `cam-sheet.css`) and the chat answer panel (question or voice pill, answer, source card, actions and the one speaker, thinking; `redesign-p2.css`) are in the teal glass, look only, scoped `html:not([data-tb-keep])`, walked in Chromium with Dark on at 390 x 844 and 320 x 568 (not on a real iPhone). Left: the tab row inside the camera room (`studio/`); the old fallback camera sheet `#rdCam` (`redesign-p2.css` Phase 3, only shown when the food photo check is missing) is still the flat look; the recording row in the Talk bar was not re-checked (it lives in the bar, which already has the glass); a look on the owner's iPhone.
+
+## LS-CAM-LONG — a very long take is made in the phone's memory (13 Dec 2026)
+
+- **Status:** fixed in code 14 Dec 2026 (DECISIONS.md "a long take is made in pieces"), checked in Chromium only. Left: the check on the owner's iPhone with a 10-minute video (a camera take stops at 3 minutes, so pick a 10-minute video from Photos in TALK; both pages made, saved to Photos, played to the end with the voice on the lips).
+- **What:** `studio/spoken.js` `bakeDec` read the whole take into memory (`demux`: `blob.arrayBuffer()`) and built each video in memory (mp4-muxer `ArrayBufferTarget`, `fastStart: 'in-memory'`). A take of a few minutes is fine; a take of ten minutes or more (several hundred MB) may run an iPhone out of memory, and the page reloads with the take lost.
+- **Done:** the take is read in 4 MB pieces (`demux` with mp4box `discardMdatData`, only where each sample is; `rdr` / `eachS` read the bytes a few MB at a time), each video is written in 4 MB pieces into a Blob (`sink`: mp4-muxer `StreamTarget`, `fastStart: false`, the index at the end of the file), the queues stay at 8 pictures (the fallback `bakeWC` feeds its sound in steps), `joinParts` the same, and `bakeOld` (it decodes the whole sound) refuses a take over 360 MB with `big`. Measured in headless Chromium with a 10-minute take (1.06 GB): the page's process peaked at 5.0 GB before, 0.96 GB after (flat from start to end); `tests/studio-cam-long-20261214.test.cjs`.
+- **Still open:** on an iPhone nothing is measured: where Safari keeps the Blob pieces of the finished video (outside the page's process in Chromium: its browser process, about the file's size at the end) is not known. Talking's own recorder (the old screen, `?owner`) still reads a whole take to check its voice (`review` → `audioOf`) and for Edit by transcript; the camera uses neither.
+
+## LS-HER-SHARP — keep her sharp under load (15 Dec 2026, companion team round 2)
+
+- **Status:** open, needs its own pass (not part of round 2: it touches `body-world-3d-scene.js`, which round 2 may not edit).
+- **What:** when the phone is slow (avg frame over 1/38 s for 2 s), `body-world-3d-scene.js` lowers the pixel ratio of the whole world in 0.25 steps down to `dprFloor` (1.5 on retina screens, 1 elsewhere), and battery saver caps it at 1.5x (`LowiPower.dprCap`). She is drawn by the same renderer into the same canvas, so her face, her eyes and the pearl on her head get softer with everything else, and at Home she is the one thing people look at.
+- **Idea:** draw her (the `cell-jelly` group and her pearl) at the top pixel ratio while the world behind her steps down: e.g. the world into a lower-resolution target and her on top at full resolution, or a second small canvas for her alone. Check the cost on an older iPhone in Low Power Mode first; nothing may flicker when the step changes.
+- **White specks:** looked for on Home frames of round 2 (Chromium, SwiftShader): see DECISIONS.md "15 Dec 2026 (round 2): her moves" (the same specks on the build before this round: they come from the world, not from her files).
+
+## LS-HER-BLINK — a short blink in her own file (15 Dec 2026, companion team round 2, second pass)
+
+- **Status:** open, for the artist (it touches `cell-jelly-3d.js`, which the movement pass may not edit).
+- **What:** `cell-jelly-3d.js` `update()` squashes her whole face (eyes, blush, smile) to 0.15 of its height while `Math.sin(t * 0.9) > 0.985`: about 0.38 s every 7 s. Because a squashed face read as two black slashes in a 0.1 s frame strip, facing you or turned, `jelly-home.js` (`blinkOff`, `fadeFace`) no longer draws that blink at Home, in flight or on the ride (sleep's closed eyes stay), so at the moment she does not blink there. Her card, her page and the evolution draw her once and are not affected.
+- **Done when:** the blink in `cell-jelly-3d.js` is about 0.12 to 0.15 s and drawn as closed eyes (curved lids, not a squashed face), shown only while her face is turned to you, so `blinkOff` can go; `tests/her-moves-r2-20261215.test.cjs` pins `blinkOff` and its wiring and changes with it.

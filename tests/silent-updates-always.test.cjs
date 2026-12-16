@@ -77,8 +77,15 @@ test('back after a long time away, a newer build loads quietly, once per build, 
 
 test('the quiet load waits: not after a short break, not while typing, not offline', async () => {
     const short = app(old, { build: latest });
-    short.run('updAway(2 * 60000)'); await short.run('checkUpdate(true)'); await short.settle();
-    assert.equal(short.replaces.length, 0, 'a two minute break keeps the page');
+    /* 13 Dec 2026 (owner: "I opened my app and nothing has been changed"): reopening (20 s away) loads it; a glance away does not */
+    short.run('updAway(10000)'); await short.run('checkUpdate(true)'); await short.settle();
+    assert.equal(short.replaces.length, 0, 'a ten second glance away keeps the page');
+    const back = app(old, { build: latest });
+    back.run('updAway(60000)'); await back.run('checkUpdate(true)'); await back.settle();
+    assert.equal(back.replaces.length, 1, 'reopened after a minute: the new build loads');
+    const film = app(old, { build: latest }); film.run('document.documentElement.className = "rd-p1 rd-studon"');
+    film.run('updAway(30 * 60000)'); await film.run('checkUpdate(true)'); await film.settle();
+    assert.equal(film.replaces.length, 0, 'never while filming in the creator room');
     const typing = app(old, { build: latest }, { active: { tagName: 'TEXTAREA', value: 'half a message' } });
     typing.run('updAway(30 * 60000)'); await typing.run('checkUpdate(true)'); await typing.settle();
     assert.equal(typing.replaces.length, 0, 'never under your fingers');

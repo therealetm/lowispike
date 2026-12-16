@@ -296,7 +296,7 @@
   function manualHTML() {
     if (!SL()) return '';
     var today = dayKey(); if (!selDay || dayAt(selDay) > dayAt(today) || dayAt(today) - dayAt(selDay) > 6.5 * 864e5) selDay = today;
-    var e = entry(selDay), wk = week(now(), entry), rec = recorded(selDay), cur = e.hours != null ? e.hours : (e.band ? BAND_H[e.band] : 7);
+    var e = entry(selDay), rec = recorded(selDay), cur = e.hours != null ? e.hours : (e.band ? BAND_H[e.band] : 7);
     var when = selDay === today ? T.lastNight : T.nightTo.replace('{d}', dayLabel(dayAt(selDay)));
     return '<section class="ld-card ld-card--hero ld-card--rim sl-hero"><div class="sd-moon" aria-hidden="true">' + ico('sleep') + '</div>' +
       '<div class="sl-hero-tx" aria-live="polite"><div class="ld-num">' + esc(e.band ? e.text : '–') + '</div><p class="ld-sub">' + esc(T.hrs + ' · ' + when) + '</p>' +
@@ -304,14 +304,22 @@
       '<p class="ld-label" id="slAsk">' + esc(T.ask) + '</p>' +
       '<div class="sl-grid ld-tiles" role="group" aria-labelledby="slAsk">' + CHOICES.map(function (h) {
         var on = e.hours === h;
-        return '<button type="button" class="ld-choice' + (on ? ' is-on' : '') + '" data-sd="hours" data-h="' + h + '" aria-pressed="' + on + '" aria-label="' + h + ' ' + esc(T.hrs) + '"><b>' + h + '</b><small>' + esc(T.hrs) + '</small></button>';
+        return '<button type="button" class="ld-choice' + (on ? ' is-on' : '') + '" data-sd="hours" data-h="' + h + '" aria-pressed="' + on + '" aria-label="' + h + ' ' + esc(T.hrs) + '"><b>' + h + '</b> <small>' + esc(T.hrs) + '</small></button>';   /* 14 Dec 2026: the space keeps the read-out name ("4 hours") the same as the label (axe label-content-name-mismatch) */
       }).join('') + '</div>' +
       '<div class="sl-fine ld-fine"><button type="button" class="ld-btn ld-btn--glass" data-sd="step" data-d="-' + STEP + '"' + (cur - STEP < 0.5 ? ' disabled' : '') + ' aria-label="' + esc(T.less) + '">\u2212 ' + esc(T.half) + '</button>' +
       '<button type="button" class="ld-btn ld-btn--glass" data-sd="step" data-d="' + STEP + '"' + (cur + STEP > 16 ? ' disabled' : '') + ' aria-label="' + esc(T.more) + '">+ ' + esc(T.half) + '</button></div>' +
       '<div class="ld-list sl-list">' +
       (rec && rec !== e.hours ? '<button type="button" class="ld-row" data-sd="userec" data-h="' + rec + '"><span class="ld-row-ico">' + ico('sleep') + '</span><span class="ld-row-tx"><b>' + esc(T.useRec) + '</b><small>' + esc(num(rec) + ' ' + T.hrs) + '</small></span></button>' : '') +
       '<button type="button" class="ld-row" data-sd="clear"' + (e.band ? '' : ' disabled') + '><span class="ld-row-ico">' + ico('undo') + '</span><span class="ld-row-tx"><b>' + esc(T.remove) + '</b><small>' + esc(e.band ? T.removeS : T.removeNone) + '</small></span></button></div>' +
-      '<p class="ld-label">' + esc(T.week) + '</p>' +
+      '<p class="ld-note">' + esc(T.note) + '</p>';
+  }
+  /* 13 Dec 2026, fifth pass (Emmanuel: the widget room is one page you scroll like a checklist): the last 7 nights and the recorded
+     nights wait behind one History row at the end, as in Fasting, so the page stays short */
+  var histOn = false, HIST = { en: 'History', de: 'Verlauf', es: 'Historial' };
+  function weekHTML() {
+    if (!SL()) return '';
+    var wk = week(now(), entry);
+    return '<p class="ld-label">' + esc(T.week) + '</p>' +
       '<div class="ld-bars sl-bars">' + wk.days.map(function (x) {
         var sel = x.k === selDay, d = new Date(x.t);
         return '<button type="button" class="ld-bar' + (sel ? ' is-sel' : '') + (x.logged ? '' : ' is-none') + '" data-sd="day" data-k="' + x.k + '" aria-pressed="' + sel + '" aria-label="' +
@@ -320,15 +328,14 @@
       }).join('') + '</div>' +
       '<p class="ld-note sl-weeknote">' + esc(T.weekS) + '</p>' +
       '<div class="ld-stats"><div class="ld-stat"><b>' + esc(wk.avg == null ? '–' : num(wk.avg)) + '</b><small>' + esc(T.avg) + '</small></div>' +
-      '<div class="ld-stat"><b>' + wk.logged + '/7</b><small>' + esc(T.logged) + '</small></div></div>' +
-      '<p class="ld-note">' + esc(T.note) + '</p>';
+      '<div class="ld-stat"><b>' + wk.logged + '/7</b><small>' + esc(T.logged) + '</small></div></div>';
   }
   var atHome = false;
   function showHome(keep) {
     if (!el) return;
     var m = el.querySelector('.ld-main'), top = keep && m ? m.scrollTop : 0;
     screen(true); atHome = true;
-    var ns = nights().slice(0, 14), man = manualHTML();
+    var ns = nights().slice(0, 14), man = manualHTML(), wk = weekHTML();
     col.innerHTML = man + (man ? '<p class="ld-label">' + esc(T.tracker) + '</p>' : '') +
       '<section class="ld-card sl-track' + (man ? '' : ' ld-card--hero sd-hero ld-in') + '">' + (man ? '' : '<div class="sd-moon">' + ico('sleep') + '</div>') +
       '<h2 class="' + (man ? 'ld-h2' : 'ld-display') + '">' + esc(man ? T.trackTitle : T.title) + '</h2><p class="ld-sub">' + esc(T.sub) + '</p>' +
@@ -336,13 +343,15 @@
       '<div class="ld-list" style="margin-top:var(--ld-s3)"><button type="button" class="ld-row" data-sd="snd" aria-pressed="' + sndOn + '">' +
       '<span class="ld-row-tx"><b>' + esc(T.snd) + '</b><small>' + esc(T.sndNote) + '</small></span>' +
       '<span class="ld-chip' + (sndOn ? ' is-on' : '') + '">' + esc(sndOn ? T.on : T.off) + '</span></button></div>' +
-      '<p class="ld-label">' + esc(T.nights) + '</p>' + (ns.length ? '<div class="ld-list">' + ns.map(function (n) {
+      '<div class="ld-list" style="margin-top:var(--ld-s3)"><button type="button" class="ld-row sl-histbtn" data-sd="hist" aria-expanded="' + histOn + '"><span class="ld-row-ico">' + ico('undo') + '</span>' +
+      '<span class="ld-row-tx"><b>' + esc(HIST[L] || HIST.en) + '</b><small>' + esc((wk ? T.week + ' · ' : '') + T.nights) + '</small></span><span class="ld-chev">' + ico('chev') + '</span></button></div>' +
+      (!histOn ? '' : wk + '<p class="ld-label">' + esc(T.nights) + '</p>' + (ns.length ? '<div class="ld-list">' + ns.map(function (n) {
         var g = (n.gaps || []).length;
         return '<button type="button" class="ld-row" data-sd="night" data-id="' + esc(n.id) + '"><span class="ld-row-ico">' + ico('sleep') + '</span>' +
           '<span class="ld-row-tx"><b>' + esc(dayLabel(n.start)) + ' · ' + esc(hm(n.start)) + '–' + esc(hm(n.end || n.start)) + '</b><small>' + esc(dur((n.end || n.start) - n.start)) + ' ' + esc(T.slept) +
           (g ? ' · ' + g + ' ' + esc(T.gaps.split(' (')[0]) : '') + (n.sound ? ' · ' + (n.clips || 0) + ' ' + esc(T.clips) : '') + (n.incomplete ? ' · ' + esc(T.open) : '') + '</small></span>' +
           '<span class="ld-chev">' + ico('chev') + '</span></button>';
-      }).join('') + '</div>' : '<div class="ld-card ld-card--flat ld-empty"><b>' + esc(T.none) + '</b>' + esc(T.noneSub) + '</div>');
+      }).join('') + '</div>' : '<div class="ld-card ld-card--flat ld-empty"><b>' + esc(T.none) + '</b>' + esc(T.noneSub) + '</div>'));
     if (keep && m) m.scrollTop = top;
   }
   function paintClock() { var c = el && el.querySelector('.sd-clock'); if (c) c.textContent = hm(now()); }
@@ -389,7 +398,8 @@
     var b = e.target.closest('[data-sd]'); if (!b || !el.contains(b)) return;
     var a = b.getAttribute('data-sd');
     if (a === 'start') { begin(sndOn); return; }
-    if (a === 'snd') { sndOn = !sndOn; showHome(); return; }
+    if (a === 'snd') { sndOn = !sndOn; showHome(true); return; }
+    if (a === 'hist') { histOn = !histOn; if (!histOn) selDay = ''; showHome(true); return; }
     if (a === 'home') { reviewing = ''; showHome(); return; }
     /* hours by hand: one tap writes the night that is picked; the same tap again changes it (one entry per night) */
     if (a === 'hours' || a === 'userec') { setHours(+b.getAttribute('data-h')); showHome(true); return; }

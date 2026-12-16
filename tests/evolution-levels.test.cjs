@@ -25,7 +25,8 @@ test('25 levels, rising XP, names in EN/DE/ES, all different', () => {
     s.n.concat(s.d).forEach(x => assert.ok(x && x.length > 2));
     if (i) assert.ok(s.xp > WHC.STAGES[i - 1].xp);
   });
-  const F = ['Puffcell', 'Jellybud', 'Bloomedusa', 'Floramedusa', 'Celestial Bloom', 'Radiant Celestial Bloom'];
+  /* 14 Dec 2026 (Emmanuel: the Puffcell egg is gone, she starts as the Jellybud, a new last form Aurora Medusa) */
+  const F = ['Jellybud', 'Bloomedusa', 'Floramedusa', 'Celestial Bloom', 'Radiant Celestial Bloom', 'Aurora Medusa'];
   WHC.STAGES.forEach((s, i) => { const L = i + 1, f = L >= 25 ? 5 : Math.floor(L / 5); for (let l = 0; l < 3; l++) assert.strictEqual(s.n[l], F[f], 'level ' + L); });
   /* the old cell names (Bright cell, Star cell ...) and the old body (blades, horns, wings) are gone */
   WHC.STAGES.forEach(s => s.n.concat(s.d).forEach(x => assert.doesNotMatch(x, /\bcell$|Zelle$|horns|Hörner|\bwings\b|blades/i, x)));

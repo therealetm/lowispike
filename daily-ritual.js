@@ -220,9 +220,9 @@
             (i > 0 ? '<button type="button" class="dr-link" data-dr="a2later">' + esc(T('Maybe later', 'Vielleicht sp\u00e4ter', 'Quiz\u00e1s luego')) + '</button>' : '');
         const f = o.querySelector('[data-dr="a2next"],[data-dr="a2done"]'); if (f && A2.focus) try { f.focus({ preventScroll: true }); } catch (e) {}
     }
-    function a2Open() {
+    function a2Open(named) {
         if (standalone()) return false;
-        if (W.LowiIG && LowiIG.open && LowiIG.open({ signed: signedHandoff() })) return true;   /* ig-hook: the animated iPhone / Android guide (install-guide.js) */
+        if (W.LowiIG && LowiIG.open && LowiIG.open(Object.assign({ signed: signedHandoff() }, named && named.dev ? { dev: named.dev, browser: named.browser } : {}))) return true;   /* 13 Dec 2026: the phone and browser the person named (account-ask.js) */   /* ig-hook: the animated iPhone / Android guide (install-guide.js) */
         a2Close();
         A2 = { i: 0, kind: a2Kind(), signed: signedHandoff(), focus: true };
         const o = D.createElement('div'); o.id = 'drA2'; o.className = 'dr-ov'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-labelledby', 'drA2H'); o.setAttribute('data-noi18n', '');
@@ -289,6 +289,16 @@
         return true;
     }
     function dayClose(keepSeen) { const o = $('#drDay'); if (o) o.remove(); dayOpen = false; if (!keepSeen) setSeen(''); }
+    /* 14 Dec 2026 (Emmanuel, screenshots from the Instagram browser: "When someone new clicks on the link, first of all, there's this
+       notification that doesn't make sense"): the Day card ("Day 1, Mighty Monday, one goal for today") is for people with an account
+       who come back on another day. Someone trying the app without an account never gets it, and nobody gets it on their first day
+       (that day is marked seen, so it is not worked out again every tick). */
+    function hasAccount() { try { return !!(W.LowiAuth && W.LowiAuth.signedIn && W.LowiAuth.signedIn()); } catch (e) { return false; } }
+    function dayFor(k) {
+        if (!hasAccount()) return false;
+        if (dayCount(k) <= 1) { setSeen(k); return false; }
+        return true;
+    }
     /* queue: show only when nothing else is up, two quiet checks in a row; give way if the orb bubble arrives */
     let quiet = 0;
     function tick() {
@@ -300,6 +310,7 @@
         if (!shouldShowDaily(seenDay(), k) || !S()) { quiet = 0; return; }
         /* Oct 17: not while Misty flies (autopilot or steering); it waits, unseen, until she is home */
         if (!$('#spHome') || busy() || D.documentElement.classList.contains('mf-on')) { quiet = 0; return; }
+        if (!dayFor(k)) { quiet = 0; return; }
         quiet++;
         if (quiet >= 2) { quiet = 0; dayCard(); }
     }

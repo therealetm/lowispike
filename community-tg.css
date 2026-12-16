@@ -190,6 +190,9 @@ html body #tab-foryou #cmPaneChat#cmPaneChat[data-room] .cr-room .mine .cm-foot 
 html body #tab-foryou #cmPaneChat#cmPaneChat[data-room] .cr-room .cm-foot .cp-more{position:absolute!important;right:0;bottom:0;width:1px!important;height:1px!important;min-height:0!important;padding:0!important;margin:0!important;border:0!important;overflow:hidden;clip-path:inset(50%);white-space:nowrap;background:none!important;box-shadow:none!important}
 html body #tab-foryou #cmPaneChat#cmPaneChat[data-room] .cr-room .cm-foot .cp-more:focus-visible{position:static!important;width:26px!important;height:18px!important;overflow:visible;clip-path:none;color:inherit!important}
 html body #tab-foryou #cmPaneChat#cmPaneChat[data-room] .cr-room .cm-foot .cp-more::after{display:none!important}
+/* 13 Dec 2026 (Emmanuel: "We don't want any timestamp ... no timestamp to when the person sent a message or an image"): messages carry no
+   time (community-chat.js SHOW_TIMES), so the foot that held it takes no room and draws no pill; the hidden ··· stays for the keyboard */
+html body #tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat[data-room] .cr-room .cm-foot:not(:has(time)){height:0!important;margin:0!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important}
 
 /* reply quote: coloured bar left, quoted name in the accent, one-line preview */
 html body #tab-foryou #cmPaneChat#cmPaneChat[data-room] .cr-room .cm-quote{display:block!important;margin:2px 0 4px!important;padding:3px 9px 4px!important;border:0!important;border-left:3px solid var(--cr-acc-strong)!important;border-radius:4px 9px 9px 4px!important;background:var(--cr-quote-bg)!important;box-shadow:none!important;

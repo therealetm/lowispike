@@ -321,6 +321,8 @@
     var lo = XL + w / 2, hi = XR - w / 2; P.x = Math.max(lo, Math.min(hi, Math.max(lo, Math.min(hi, P.x)) + dx)); P.y = Math.max(0.06, Math.min(0.85, P.y + dy)); setPos(P);
   }
   function drawText(x, s, w, h, P0) {
+    /* 10 Dec 2026 (phase 6): the camera screen (studio/cam.js) bakes its own text look (Classic, Bold, Neon, Typewriter) and her sticker */
+    if (P0 && typeof P0.draw === 'function') return P0.draw(x, s, w, h);
     var P = P0 || POS(), fs = P.s * w / 390, lh = fs * 1.22; x.font = FONT.replace('{s}', fs); x.textAlign = 'center'; x.textBaseline = 'middle';
     var ls = wrap(x, s, w * TXW), y0 = P.y * h + lh / 2, mw = 0; ls.forEach(function (l) { mw = Math.max(mw, x.measureText(l).width); });
     var cx = xIn(P.x, Math.max(0.02, Math.min(TXW, mw / w))) * w;   /* 10 Dec 2026: as far left or right as this text fits */
@@ -647,26 +649,27 @@
     (R.segs.length === 1 ? Promise.resolve(R.segs[0].blob) : joinParts(R.segs.map(function (g) { return g.blob; }))).then(function (b) { R.blob = b; review(); }, function () {
       S.toast(t('joinFail')); R.blob = R.segs[0].blob; review(); });
   }
+  /* 14 Dec 2026 (LS-CAM-LONG): the parts are read one after the other, a piece at a time, and the joined file is written in pieces */
   function joinParts(blobs) {
-    return loadMux().then(function () { return Promise.all(blobs.map(demux)); }).then(function (ds) {
-      var d0 = ds[0], vt = d0.vt, at = d0.at, M = W.Mp4Muxer, tgt = new M.ArrayBufferTarget();
+    var ds = [];
+    return loadMux().then(function () { return blobs.reduce(function (p, b) { return p.then(function () { return demux(b).then(function (d) { ds.push(d); }); }); }, Promise.resolve()); }).then(function () {
+      var d0 = ds[0], vt = d0.vt, at = d0.at, M = W.Mp4Muxer, out = sink('video/mp4');
       var vc = /^avc/.test(vt.codec) ? 'avc' : /^(hvc|hev)/.test(vt.codec) ? 'hevc' : /^vp09/.test(vt.codec) ? 'vp9' : /^av01/.test(vt.codec) ? 'av1' : '';
       var ac = at ? (/^mp4a/.test(at.codec) ? 'aac' : /^opus/i.test(at.codec) ? 'opus' : '') : '';
       if (!vc) throw new Error('vcodec');
-      var mo = {target: tgt, video: {codec: vc, width: vt.video.width, height: vt.video.height, rotation: rotOf(vt)}, fastStart: 'in-memory', firstTimestampBehavior: 'offset'};
+      var mo = {target: out.target, video: {codec: vc, width: vt.video.width, height: vt.video.height, rotation: rotOf(vt)}, fastStart: false, firstTimestampBehavior: 'offset'};
       if (ac) mo.audio = {codec: ac, numberOfChannels: at.audio.channel_count, sampleRate: at.audio.sample_rate};
       var mux = new M.Muxer(mo), off = 0, firstV = true, firstA = true;
-      ds.forEach(function (d) {
+      return ds.reduce(function (p, d) { return p.then(function () {
         var v = d.vt, ts = v.timescale, end = 0, v0 = d.vs.length ? d.vs[0].dts : 0;
-        d.vs.forEach(function (sm) { var dt = (sm.dts - v0) / ts, ct = (sm.cts - v0) / ts;
+        return eachS(d.blob, d.vs, function (sm) { var dt = (sm.dts - v0) / ts, ct = (sm.cts - v0) / ts;
           mux.addVideoChunkRaw(new Uint8Array(sm.data), sm.is_sync ? 'key' : 'delta', Math.round((off + dt) * 1e6), Math.round(sm.duration / ts * 1e6), firstV ? {decoderConfig: {codec: v.codec, codedWidth: v.video.width, codedHeight: v.video.height, description: vDesc(d.f, v), colorSpace: {primaries: 'bt709', transfer: 'bt709', matrix: 'bt709', fullRange: false}}} : undefined, Math.round((ct - dt) * 1e6));
-          firstV = false; end = Math.max(end, ct + sm.duration / ts); });
-        if (ac && d.at) { var a = d.at, ats = a.timescale, a0 = d.as.length ? d.as[0].cts : 0;
-          d.as.forEach(function (sm) { var t0 = (sm.cts - a0) / ats; mux.addAudioChunkRaw(new Uint8Array(sm.data), 'key', Math.round((off + t0) * 1e6), Math.round(sm.duration / ats * 1e6), firstA ? {decoderConfig: {codec: ac === 'aac' ? 'mp4a.40.2' : 'opus', sampleRate: a.audio.sample_rate, numberOfChannels: a.audio.channel_count, description: aDesc(d.f, a)}} : undefined); firstA = false;
-            end = Math.max(end, t0 + sm.duration / ats); }); }
-        off += end;
-      });
-      mux.finalize(); return new Blob([tgt.buffer], {type: 'video/mp4'});
+          firstV = false; end = Math.max(end, ct + sm.duration / ts); }).then(function () {
+          if (!(ac && d.at)) return; var a = d.at, ats = a.timescale, a0 = d.as.length ? d.as[0].cts : 0;
+          return eachS(d.blob, d.as, function (sm) { var t0 = (sm.cts - a0) / ats; mux.addAudioChunkRaw(new Uint8Array(sm.data), 'key', Math.round((off + t0) * 1e6), Math.round(sm.duration / ats * 1e6), firstA ? {decoderConfig: {codec: ac === 'aac' ? 'mp4a.40.2' : 'opus', sampleRate: a.audio.sample_rate, numberOfChannels: a.audio.channel_count, description: aDesc(d.f, a)}} : undefined); firstA = false;
+            end = Math.max(end, t0 + sm.duration / ats); });
+        }).then(function () { off += end; });
+      }); }, Promise.resolve()).then(function () { mux.finalize(); return out.blob(); });
     });
   }
   function closeRec() {
@@ -715,40 +718,45 @@
   /* AAC needs its 2-byte AudioSpecificConfig in the MP4; some encoders (Safari) leave it out of the first chunk's metadata */
   function asc(sr, ch) { var F = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000], fi = Math.max(0, F.indexOf(sr)); return new Uint8Array([(2 << 3) | (fi >> 1), ((fi & 1) << 7) | (ch << 3)]); }
   function bakeWC(R, rs, aud, txt, onP) {
-    var vcfg = {codec: 'avc1.640028', width: OW, height: OH, bitrate: 12e6, framerate: FPS, avc: {format: 'avc'}};
+    var OW = outW(R), OH = outH(R), vcfg = {codec: avcFor(OW, OH), width: OW, height: OH, bitrate: R.bits || 12e6, framerate: FPS, avc: {format: 'avc'}};
     var OP = !!W.__spOpusTest, acfg = aud ? {codec: OP ? 'opus' : 'mp4a.40.2', sampleRate: aud.sampleRate, numberOfChannels: aud.numberOfChannels, bitrate: 192000} : null;
     return loadMux().then(function () { return W.VideoEncoder.isConfigSupported(vcfg); }).then(function (sup) {
-      if (!sup || !sup.supported) { vcfg.codec = 'avc1.42002a'; return W.VideoEncoder.isConfigSupported(vcfg); } return sup; }).then(function (sup) {
+      if (!sup || !sup.supported) { vcfg.codec = OW * OH > 2.1e6 ? 'avc1.4d0033' : 'avc1.42002a'; return W.VideoEncoder.isConfigSupported(vcfg); } return sup; }).then(function (sup) {
+      /* 14 Dec 2026: a phone that cannot make the big frame makes full HD */
+      if (sup && sup.supported || OW * OH <= 2.1e6) return sup; var wide = OW > OH; OW = vcfg.width = wide ? 1920 : 1080; OH = vcfg.height = wide ? 1080 : 1920; vcfg.codec = 'avc1.640028'; vcfg.bitrate = Math.min(vcfg.bitrate, 16e6); return W.VideoEncoder.isConfigSupported(vcfg); }).then(function (sup) {
       if (!sup || !sup.supported) throw new Error('nocodec');
       if (!acfg) return null;
       if (!W.AudioEncoder || !W.AudioData) throw new Error('noaenc');
       return W.AudioEncoder.isConfigSupported(acfg).then(function (s) { if (!s || !s.supported) throw new Error('noaenc'); });
     }).then(function () { return new Promise(function (res, rej) {
-      var M = W.Mp4Muxer, tgt = new M.ArrayBufferTarget(), mo = {target: tgt, video: {codec: 'avc', width: OW, height: OH, frameRate: FPS}, fastStart: 'in-memory', firstTimestampBehavior: 'offset'};
+      /* 14 Dec 2026 (LS-CAM-LONG): written in pieces (sink), not in memory */
+      var M = W.Mp4Muxer, out = sink('video/mp4'), mo = {target: out.target, video: {codec: 'avc', width: OW, height: OH, frameRate: FPS}, fastStart: false, firstTimestampBehavior: 'offset'};
       if (acfg) mo.audio = {codec: OP ? 'opus' : 'aac', numberOfChannels: acfg.numberOfChannels, sampleRate: acfg.sampleRate};
       var mux = new M.Muxer(mo), dead = false, v = D.createElement('video'), cb = 0, wd = 0;
-      var fail = function (e) { if (dead) return; dead = true; clearInterval(wd); try { v.pause(); v.removeAttribute('src'); v.load(); } catch (x) { } try { venc.close(); } catch (x) { } rej(e); };
+      var halt = false, fail = function (e) { if (dead) return; dead = halt = true; clearInterval(wd); try { v.pause(); v.removeAttribute('src'); v.load(); } catch (x) { } try { venc.close(); } catch (x) { } rej(e); };
       var venc = new W.VideoEncoder({output: function (c, m) { mux.addVideoChunk(c, m); }, error: fail}); venc.configure(vcfg);
       var aP = Promise.resolve();
       if (acfg) {
         var aenc = new W.AudioEncoder({output: function (c, m) {
           if (!OP && m && (!m.decoderConfig || !m.decoderConfig.description)) m = {decoderConfig: {codec: 'mp4a.40.2', sampleRate: acfg.sampleRate, numberOfChannels: acfg.numberOfChannels, description: asc(acfg.sampleRate, acfg.numberOfChannels)}};
           mux.addAudioChunk(c, m); }, error: fail}); aenc.configure(acfg);
-        var N = 4096, chn = aud.numberOfChannels, sr = aud.sampleRate;
-        for (var o = 0; o < aud.length; o += N) { var n = Math.min(N, aud.length - o), data = new Float32Array(n * chn);
-          for (var c = 0; c < chn; c++) data.set(aud.getChannelData(c).subarray(o, o + n), c * n);
-          var ad = new W.AudioData({format: 'f32-planar', sampleRate: sr, numberOfFrames: n, numberOfChannels: chn, timestamp: Math.round(o * 1e6 / sr), data: data}); aenc.encode(ad); ad.close(); }
-        aP = aenc.flush().then(function () { aenc.close(); });
+        /* 14 Dec 2026 (LS-CAM-LONG): fed in steps, at most 32 blocks waiting in the encoder (all at once held a second copy of the sound) */
+        var N = 4096, chn = aud.numberOfChannels, sr = aud.sampleRate, o = 0;
+        aP = new Promise(function (ok, no) { var pump = function () { if (halt) return ok();
+          try { while (o < aud.length) { if (aenc.encodeQueueSize > 32) return setTimeout(pump, 5); var n = Math.min(N, aud.length - o), data = new Float32Array(n * chn);
+            for (var c = 0; c < chn; c++) data.set(aud.getChannelData(c).subarray(o, o + n), c * n);
+            var ad = new W.AudioData({format: 'f32-planar', sampleRate: sr, numberOfFrames: n, numberOfChannels: chn, timestamp: Math.round(o * 1e6 / sr), data: data}); aenc.encode(ad); ad.close(); o += N; } } catch (e) { return no(e); }
+          aenc.flush().then(function () { aenc.close(); }).then(ok, no); }; pump(); }); aP.catch(function () { });
       }
       v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto';
       var cv = D.createElement('canvas'); cv.width = OW; cv.height = OH; var x = cv.getContext('2d');
       var total = rs.reduce(function (a, r) { return a + r.e - r.s; }, 0), TOT = Math.max(1, Math.round(total * FPS)), k = 0, ri = 0, off = 0;
       var put = function (upTo) {
-        while (k < TOT && k / FPS <= upTo + 1e-6) { cover(x, v, OW, OH, R.mir); drawText(x, txt, OW, OH, R.pos); var fr = new W.VideoFrame(cv, {timestamp: Math.round(k * 1e6 / FPS), duration: Math.round(1e6 / FPS)}); venc.encode(fr, {keyFrame: k % (FPS * 2) === 0}); fr.close(); k++; }
+        while (k < TOT && k / FPS <= upTo + 1e-6) { frameTo(x, v, OW, OH, R); drawText(x, txt, OW, OH, R.pos); var fr = new W.VideoFrame(cv, {timestamp: Math.round(k * 1e6 / FPS), duration: Math.round(1e6 / FPS)}); venc.encode(fr, {keyFrame: k % (FPS * 2) === 0}); fr.close(); k++; }
         if (onP) onP(Math.min(99, Math.round(k / TOT * 100)));
       };
       var done = function () { if (dead) return; dead = true; clearInterval(wd); try { v.pause(); if (cb && v.cancelVideoFrameCallback) v.cancelVideoFrameCallback(cb); } catch (e) { }
-        venc.flush().then(function () { venc.close(); return aP; }).then(function () { mux.finalize(); res(new Blob([tgt.buffer], {type: 'video/mp4'})); }, function (e) { rej(e); }); };
+        venc.flush().then(function () { venc.close(); return aP; }).then(function () { mux.finalize(); res(out.blob()); }, function (e) { rej(e); }); };
       var tick = function (_n, md) {
         if (dead) return; if (R.dead && R.dead()) return fail(new Error('cancel'));
         /* never while the camera records: the phone's power goes to the recording; it goes on right after */
@@ -788,12 +796,12 @@
       var hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 80; var pres = ac.createBiquadFilter(); pres.type = 'peaking'; pres.frequency.value = 3200; pres.gain.value = 2.5;
       var cmp = ac.createDynamicsCompressor(); cmp.threshold.value = -22; cmp.ratio.value = 3.5; var g = ac.createGain(), lim = ac.createDynamicsCompressor(); g.gain.value = 1.25; lim.threshold.value = -3; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.05;
       srcN.connect(hp); hp.connect(pres); pres.connect(cmp); cmp.connect(g); g.connect(lim); lim.connect(dest);
-      var cv = D.createElement('canvas'); cv.width = OW; cv.height = OH; var x = cv.getContext('2d');
+      var OW = outW(R), OH = outH(R), cv = D.createElement('canvas'); cv.width = OW; cv.height = OH; var x = cv.getContext('2d');
       var stream = cv.captureStream(30); dest.stream.getAudioTracks().forEach(function (k) { stream.addTrack(k); });
       var rec = new MediaRecorder(stream, {mimeType: mt, videoBitsPerSecond: 12e6, audioBitsPerSecond: 192000}), parts = [], k = 0, raf = 0, all = rs.reduce(function (a, r) { return a + r.e - r.s; }, 0), doneS = 0;
       rec.ondataavailable = function (e) { if (e.data && e.data.size) parts.push(e.data); };
       rec.onstop = function () { W.cancelAnimationFrame(raf); try { ac.close(); } catch (e) { } res(new Blob(parts, {type: mt.split(';')[0]})); };
-      var paintF = function () { if (v.readyState >= 2) { cover(x, v, OW, OH, R.mir); drawText(x, txt, OW, OH, R.pos); } };
+      var paintF = function () { if (v.readyState >= 2) { frameTo(x, v, OW, OH, R); drawText(x, txt, OW, OH, R.pos); } };
       var tick = function () { if (R.dead && R.dead()) { try { rec.onstop = null; rec.stop(); ac.close(); } catch (e) { } return rej(new Error('cancel')); }
         paintF(); var r = rs[k]; if (r && onP) onP(Math.min(99, Math.round((doneS + Math.max(0, v.currentTime - r.s)) / all * 100)));
         if (r && (v.currentTime >= r.e || v.ended)) { v.pause(); doneS += r.e - r.s; k++; if (rec.state === 'recording') rec.pause(); return next(); } raf = W.requestAnimationFrame(tick); };
@@ -813,24 +821,139 @@
   function loadBox() { if (W.MP4Box) return Promise.resolve(); return boxP || (boxP = new Promise(function (res, rej) { var sc = D.createElement('script'); sc.src = '../vendor/mp4box-0.5.3.min.js'; sc.onload = res; sc.onerror = function () { boxP = null; rej(new Error('box')); }; D.head.appendChild(sc); })); }
   function decOK() { return !!(W.VideoDecoder && W.VideoEncoder && W.VideoFrame && W.EncodedVideoChunk); }
   function isBox(b) { return b.slice(0, 12).arrayBuffer().then(function (ab) { var s = String.fromCharCode.apply(null, new Uint8Array(ab).subarray(4, 8)); return s === 'ftyp' || s === 'moov' || s === 'wide' || s === 'mdat' || s === 'free'; }).catch(function () { return false; }); }
-  /* the file's tracks and every sample (pictures and sound), read in one go */
+  /* the file's tracks and where every sample (pictures and sound) is: its place in the file, size and time, never its bytes.
+     14 Dec 2026 (LS-CAM-LONG: a take of ten minutes or more is several hundred MB; read in one go, an iPhone ran out of memory and the
+     page reloaded with the take lost): the file is read in pieces of 4 MB (blob.slice); mp4box keeps no sample bytes (discardMdatData:
+     it lets go of each piece once parsed) and extracts none; a file whose index is at its end (an iPhone video) is not read through,
+     mp4box jumps there. The bytes are read later, a few MB at a time, while the video is made (rdr / eachS). */
+  var PIECE = 4 << 20, WIN = 4 << 20, GAP = 64 << 10;
   function demux(blob) {
-    return Promise.all([loadBox(), blob.arrayBuffer()]).then(function (x) { return new Promise(function (res, rej) {
-      var ab = x[1], f = W.MP4Box.createFile(), out = {vs: [], as: [], vt: null, at: null, f: f}, ready = false;
-      f.onError = function (e) { rej(new Error('demux')); };
-      f.onReady = function (info) { ready = true; out.info = info; out.vt = info.videoTracks[0] || null; out.at = info.audioTracks[0] || null;
-        if (out.vt) f.setExtractionOptions(out.vt.id, 'v', {nbSamples: 1e9}); if (out.at) f.setExtractionOptions(out.at.id, 'a', {nbSamples: 1e9}); f.start(); };
-      f.onSamples = function (id, user, samples) { Array.prototype.push.apply(user === 'v' ? out.vs : out.as, samples); };
-      try { ab.fileStart = 0; f.appendBuffer(ab); f.flush(); } catch (e) { return rej(new Error('demux')); }
-      setTimeout(function () { if (!ready || !out.vt) return rej(new Error('demux')); res(out); }, 0);
+    return loadBox().then(function () { return new Promise(function (res, rej) {
+      var f = W.MP4Box.createFile(), out = {vs: [], as: [], vt: null, at: null, f: f, blob: blob}, ready = false, gone = false, size = blob.size, at = 0;
+      var no = function () { if (gone) return; gone = true; rej(new Error('demux')); };
+      f.discardMdatData = true;
+      f.onError = no;
+      f.onReady = function (info) { ready = true; out.info = info; out.vt = info.videoTracks[0] || null; out.at = info.audioTracks[0] || null; };
+      /* only samples whose bytes are in the file (a recording cut short ends inside its last piece) */
+      var list = function (tr) { var tk = tr && f.getTrackById(tr.id); return tk ? tk.samples.filter(function (sm) { return sm.offset + sm.size <= size; }) : []; };
+      var fin = function () { if (gone) return; try { f.flush(); } catch (e) { } if (!ready || !out.vt) return no(); gone = true; out.vs = list(out.vt); out.as = list(out.at); res(out); };
+      var next = function () {
+        if (gone) return; if (at >= size) return fin();
+        var end = Math.min(size, at + PIECE), p0 = at;
+        blob.slice(p0, end).arrayBuffer().then(function (ab) {
+          if (gone) return; var nx;
+          try { ab.fileStart = p0; nx = f.appendBuffer(ab); } catch (e) { return no(); }
+          /* a file with its whole index up front and no fragments: every sample is known now */
+          if (f.moov && !f.moov.mvex && ready) return fin();
+          at = typeof nx === 'number' && nx > end ? nx : end; next();
+        }, no);
+      };
+      next();
     }); });
   }
+  /* the bytes of the samples, read from the file one piece (at most WIN, a few MB) at a time: the piece that starts at a sample holds
+     as many of the next ones as fit and lie close together (GAP: the picture's samples skip the sound's between them, the sound's
+     stop at the pictures); only the newest piece is kept */
+  function rdr(blob) {
+    var ab = null, a = 0, b = 0;
+    return {
+      has: function (sm) { return !!ab && sm.offset >= a && sm.offset + sm.size <= b; },
+      view: function (sm) { return new Uint8Array(ab, sm.offset - a, sm.size); },
+      load: function (l, j) {
+        var lo = l[j].offset, hi = lo + l[j].size;
+        for (var k = j + 1; k < l.length; k++) { var o = l[k]; if (o.offset < lo || o.offset + o.size > lo + WIN || o.offset - hi > GAP) break; hi = Math.max(hi, o.offset + o.size); }
+        ab = null; return blob.slice(lo, hi).arrayBuffer().then(function (x) { if (x.byteLength < hi - lo) throw new Error('short'); ab = x; a = lo; b = hi; });
+      }
+    };
+  }
+  /* fn(sm, i) for every sample of l in order, sm.data holding its bytes only while fn runs */
+  function eachS(blob, l, fn) {
+    var rd = rdr(blob), i = 0;
+    return new Promise(function (ok, no) {
+      var go = function () {
+        try { while (i < l.length) { var sm = l[i]; if (!rd.has(sm)) return rd.load(l, i).then(go, no); sm.data = rd.view(sm); try { fn(sm, i); } finally { sm.data = null; } i++; } } catch (e) { return no(e); }
+        ok();
+      };
+      go();
+    });
+  }
+  /* 14 Dec 2026 (LS-CAM-LONG): the finished video is written in pieces (mp4-muxer StreamTarget, fastStart false: the index at the
+     end, as a phone's own camera writes it). Every 4 MB go into a Blob, so the page never holds the whole video; the muxer's one write
+     back (the size of the picture data, near the start, at the very end) is put into the pieces by Blob slices. */
+  function sink(type) {
+    var parts = [], pend = [], pn = 0, len = 0;
+    var seal = function () { if (pend.length) { parts.push(new Blob(pend)); pend = []; pn = 0; } };
+    var put = function (data, pos) {
+      var n = data.byteLength, end = pos + n;
+      if (pos === len) { pend.push(data); pn += n; len = end; if (pn >= WIN) seal(); return; }
+      seal(); var all = new Blob(parts);
+      parts = pos > len ? [all, new Blob([new Uint8Array(pos - len)]), new Blob([data])] : [all.slice(0, pos), new Blob([data])].concat(end < len ? [all.slice(end)] : []);
+      len = Math.max(len, end);
+    };
+    return {target: new W.Mp4Muxer.StreamTarget({onData: put}), blob: function () { seal(); var b = new Blob(parts, {type: type}); parts = []; return b; }};
+  }
   function boxBytes(box) { var s = new W.DataStream(undefined, 0, W.DataStream.BIG_ENDIAN); box.write(s); return new Uint8Array(s.buffer, 8); }
-  function vDesc(f, tr) { var trak = f.getTrackById(tr.id), es = trak.mdia.minf.stbl.stsd.entries; for (var i = 0; i < es.length; i++) { var b = es[i].avcC || es[i].hvcC || es[i].vpcC || es[i].av1C; if (b) return boxBytes(b); } return undefined; }
+  /* 13 Dec 2026: only H.264 / HEVC need their box as the decoder's description; a VP9 one (what Chrome records into an mp4) is refused with it */
+  function vDesc(f, tr) { var trak = f.getTrackById(tr.id), es = trak.mdia.minf.stbl.stsd.entries; for (var i = 0; i < es.length; i++) { var b = es[i].avcC || es[i].hvcC; if (b) return boxBytes(b); } return undefined; }
   function aDesc(f, tr) { try { var e = f.getTrackById(tr.id).mdia.minf.stbl.stsd.entries[0]; if (e.esds) return e.esds.esd.descs[0].descs[0].data; } catch (x) { } return undefined; }
   function rotOf(tr) { var m = tr.matrix; if (!m) return 0; var r = Math.round(Math.atan2(m[1], m[0]) * 180 / Math.PI); return ((r % 360) + 360) % 360; }
   /* a picture into the 9:16 frame: turned upright, cropped to fill, mirrored for the front camera */
-  function coverF(x, fr, w, h, rot, mirror) {
+  /* 13 Dec 2026 (Emmanuel: "every time I take a screenshot, it zooms in ... when I finish the video, it zooms in ... the widest angle is
+     actually the best ... no zooming in"): R.fit draws the camera's WHOLE picture into the frame, nothing cut away; the space around it
+     is the same picture, blurred and dimmed (drawn tiny, then large: cheap, works in every browser). R.size: the frame (default 1080 x 1920). */
+  var BLUR = null;
+  function fitDraw(x, src, sw, sh, w, h, rot, mirror) {
+    var side = rot % 180 !== 0, vw = side ? sh : sw, vh = side ? sw : sh; if (!vw || !vh) return;
+    var put = function (s) { x.save(); x.translate(w / 2, h / 2); if (mirror) x.scale(-1, 1); if (rot) x.rotate(rot * Math.PI / 180); x.drawImage(src, -sw * s / 2, -sh * s / 2, sw * s, sh * s); x.restore(); };
+    x.fillStyle = '#000'; x.fillRect(0, 0, w, h);
+    var fs = Math.min(w / vw, h / vh), gap = Math.abs(vw * fs - w) > 2 || Math.abs(vh * fs - h) > 2;
+    if (gap) {
+      try {
+        if (!BLUR) BLUR = D.createElement('canvas');
+        var bw = 36, bh = Math.max(8, Math.round(bw * h / w)); if (BLUR.width !== bw || BLUR.height !== bh) { BLUR.width = bw; BLUR.height = bh; }
+        var bx = BLUR.getContext('2d'), cs = Math.max(bw / vw, bh / vh); bx.save(); bx.translate(bw / 2, bh / 2); if (mirror) bx.scale(-1, 1); if (rot) bx.rotate(rot * Math.PI / 180); bx.drawImage(src, -sw * cs / 2, -sh * cs / 2, sw * cs, sh * cs); bx.restore();
+        x.save(); x.imageSmoothingEnabled = true; try { x.imageSmoothingQuality = 'high'; } catch (e) { } x.drawImage(BLUR, 0, 0, w, h); x.fillStyle = 'rgba(0,0,0,.38)'; x.fillRect(0, 0, w, h); x.restore();
+      } catch (e) { x.fillStyle = '#000'; x.fillRect(0, 0, w, h); }
+    }
+    put(fs);
+  }
+  /* 14 Dec 2026 (Emmanuel: "the YouTube that it records needs to be as if I literally tilted my phone ... raw ... no blur bars"):
+     R.crop {x, y, w, h} = the part of the picture this video shows (the file's own pixels), drawn to fill the frame, nothing added */
+  function cropDraw(x, src, cr, w, h, mirror, rot) {
+    rot = ((rot || 0) % 360 + 360) % 360;
+    x.save(); x.fillStyle = '#000'; x.fillRect(0, 0, w, h); if (mirror) { x.translate(w, 0); x.scale(-1, 1); }
+    x.imageSmoothingEnabled = true; try { x.imageSmoothingQuality = 'high'; } catch (e) { }
+    if (!rot) x.drawImage(src, cr.x, cr.y, cr.w, cr.h, 0, 0, w, h);
+    else {   /* a file that is turned when shown: the crop is in the turned picture's pixels */
+      var fw = src.displayWidth || src.codedWidth || src.videoWidth || src.width, fh = src.displayHeight || src.codedHeight || src.videoHeight || src.height, side = rot % 180 !== 0;
+      x.scale(w / cr.w, h / cr.h); x.translate((side ? fh : fw) / 2 - cr.x, (side ? fw : fh) / 2 - cr.y); x.rotate(rot * Math.PI / 180); x.drawImage(src, -fw / 2, -fh / 2, fw, fh);
+    }
+    x.restore();
+  }
+  /* R.crop with R.fit: that part of the picture, whole, in the frame, the space around it the same part blurred (TikTok from a square
+     or wide frame: its upright 3:4 middle, as the phone's normal camera would see it) */
+  function fitCrop(x, src, cr, w, h, mirror) {
+    var s = Math.min(w / cr.w, h / cr.h), dw = cr.w * s, dh = cr.h * s;
+    x.fillStyle = '#000'; x.fillRect(0, 0, w, h);
+    if (Math.abs(dw - w) > 2 || Math.abs(dh - h) > 2) {
+      try {
+        if (!BLUR) BLUR = D.createElement('canvas');
+        var bw = 36, bh = Math.max(8, Math.round(bw * h / w)); if (BLUR.width !== bw || BLUR.height !== bh) { BLUR.width = bw; BLUR.height = bh; }
+        var bx = BLUR.getContext('2d'), cs = Math.max(bw / cr.w, bh / cr.h), sw = bw / cs, sh = bh / cs; bx.save(); if (mirror) { bx.translate(bw, 0); bx.scale(-1, 1); } bx.drawImage(src, cr.x + (cr.w - sw) / 2, cr.y + (cr.h - sh) / 2, sw, sh, 0, 0, bw, bh); bx.restore();
+        x.save(); x.imageSmoothingEnabled = true; try { x.imageSmoothingQuality = 'high'; } catch (e) { } x.drawImage(BLUR, 0, 0, w, h); x.fillStyle = 'rgba(0,0,0,.38)'; x.fillRect(0, 0, w, h); x.restore();
+      } catch (e) { }
+    }
+    x.save(); if (mirror) { x.translate(w, 0); x.scale(-1, 1); } x.imageSmoothingEnabled = true; try { x.imageSmoothingQuality = 'high'; } catch (e) { } x.drawImage(src, cr.x, cr.y, cr.w, cr.h, (w - dw) / 2, (h - dh) / 2, dw, dh); x.restore();
+  }
+  function frameTo(x, v, w, h, R) { if (R && R.crop && R.fit) fitCrop(x, v, R.crop, w, h, !!R.mir); else if (R && R.crop) cropDraw(x, v, R.crop, w, h, !!R.mir); else if (R && R.fit) fitDraw(x, v, v.videoWidth || w, v.videoHeight || h, w, h, 0, !!R.mir); else cover(x, v, w, h, R && R.mir); }
+  /* the H.264 level a frame size needs (4.0 up to 1920 x 1080, 5.0 up to 2560 x 1440, 5.1 up to 4K) */
+  function avcFor(w, h) { var mb = Math.ceil(w / 16) * Math.ceil(h / 16); return mb <= 8192 ? 'avc1.640028' : mb <= 22080 ? 'avc1.640032' : 'avc1.640033'; }
+  function outW(R) { return (R && R.size && R.size.w) || OW; }
+  function outH(R) { return (R && R.size && R.size.h) || OH; }
+  function coverF(x, fr, w, h, rot, mirror, fit, crop) {
+    if (crop && fit && !(rot % 360)) return fitCrop(x, fr, crop, w, h, mirror);
+    if (crop && !fit) return cropDraw(x, fr, crop, w, h, mirror, rot);
+    if (fit) return fitDraw(x, fr, fr.displayWidth || fr.codedWidth, fr.displayHeight || fr.codedHeight, w, h, rot, mirror);
     var fw = fr.displayWidth || fr.codedWidth, fh = fr.displayHeight || fr.codedHeight, side = rot % 180 !== 0, vw = side ? fh : fw, vh = side ? fw : fh, s = Math.max(w / vw, h / vh);
     x.save(); x.fillStyle = '#000'; x.fillRect(0, 0, w, h); x.translate(w / 2, h / 2); if (mirror) x.scale(-1, 1); if (rot) x.rotate(rot * Math.PI / 180);
     x.drawImage(fr, -fw * s / 2, -fh * s / 2, fw * s, fh * s); x.restore();
@@ -838,51 +961,64 @@
   function bakeDec(R, rs, txt, onP) {
     return Promise.all([loadMux(), demux(R.blob)]).then(function (x) {
       var D0 = x[1], f = D0.f, vt = D0.vt, at = D0.at, tsV = vt.timescale;
-      var dcfg = {codec: vt.codec, codedWidth: vt.video.width, codedHeight: vt.video.height, description: vDesc(f, vt)};
-      var OWx = OW, OHx = OH, ecfg = {codec: 'avc1.640028', width: OWx, height: OHx, bitrate: 10e6, framerate: 30, avc: {format: 'avc'}};
+      /* 13 Dec 2026: a VP9 track that names level 0 (Chrome's recorder) is refused by the decoder: any real level reads it */
+      var vcodec = String(vt.codec || '').replace(/^(vp09\.\d\d)\.00\./, '$1.61.');
+      var dcfg = {codec: vcodec, codedWidth: vt.video.width, codedHeight: vt.video.height, description: vDesc(f, vt)};
+      var OWx = outW(R), OHx = outH(R), ecfg = {codec: avcFor(OWx, OHx), width: OWx, height: OHx, bitrate: R.bits || 10e6, framerate: 30, avc: {format: 'avc'}};
       var acodec = at ? (/^mp4a/.test(at.codec) ? 'aac' : /^opus/i.test(at.codec) ? 'opus' : '') : '';
       return W.VideoDecoder.isConfigSupported(dcfg).then(function (s) { if (!s || !s.supported) throw new Error('nodec'); return W.VideoEncoder.isConfigSupported(ecfg); })
-        .then(function (s) { if (s && s.supported) return s; ecfg.codec = 'avc1.42002a'; return W.VideoEncoder.isConfigSupported(ecfg); })
-        .then(function (s) { if (s && s.supported) return s; OWx = ecfg.width = 720; OHx = ecfg.height = 1280; ecfg.bitrate = 6e6; return W.VideoEncoder.isConfigSupported(ecfg); })
+        .then(function (s) { if (s && s.supported) return s; ecfg.codec = OWx * OHx > 2.1e6 ? 'avc1.4d0033' : 'avc1.42002a'; return W.VideoEncoder.isConfigSupported(ecfg); })
+        /* 14 Dec 2026: a phone that cannot make the big frame makes full HD (1080 x 1920 / 1920 x 1080) before anything smaller */
+        .then(function (s) { if (s && s.supported) return s; if (OWx * OHx <= 2.1e6) return s; var wide = OWx > OHx; OWx = ecfg.width = wide ? 1920 : 1080; OHx = ecfg.height = wide ? 1080 : 1920; ecfg.codec = 'avc1.640028'; ecfg.bitrate = Math.min(ecfg.bitrate, 16e6); return W.VideoEncoder.isConfigSupported(ecfg); })
+        .then(function (s) { if (s && s.supported) return s; var wide = OWx > OHx; OWx = ecfg.width = wide ? 1280 : 720; OHx = ecfg.height = wide ? 720 : 1280; ecfg.bitrate = 6e6; return W.VideoEncoder.isConfigSupported(ecfg); })
         .then(function (s) { if (!s || !s.supported) throw new Error('nocodec');
           if (at && !acodec) throw new Error('acodec');   /* a sound we cannot copy: the other way keeps it */
           return new Promise(function (res, rej) {
-            var M = W.Mp4Muxer, tgt = new M.ArrayBufferTarget(), mo = {target: tgt, video: {codec: 'avc', width: OWx, height: OHx}, fastStart: 'in-memory', firstTimestampBehavior: 'offset'};
+            /* 13 Dec 2026: one offset for both tracks (each its own moved the voice off the lips when the picture started a little later) */
+            /* 14 Dec 2026 (LS-CAM-LONG): written in pieces (sink), not in memory */
+            var M = W.Mp4Muxer, out = sink('video/mp4'), mo = {target: out.target, video: {codec: 'avc', width: OWx, height: OHx}, fastStart: false, firstTimestampBehavior: 'cross-track-offset'};
             if (acodec) mo.audio = {codec: acodec, numberOfChannels: at.audio.channel_count, sampleRate: at.audio.sample_rate};
-            var mux = new M.Muxer(mo), dead = false, rot = rotOf(vt), cv = D.createElement('canvas'); cv.width = OWx; cv.height = OHx; var cx = cv.getContext('2d');
+            var vs0 = D0.vs, mux = new M.Muxer(mo), dead = false, rot = rotOf(vt), cv = D.createElement('canvas'); cv.width = OWx; cv.height = OHx; var cx = cv.getContext('2d');
             var fail = function (e) { if (dead) return; dead = true; try { dec.close(); } catch (q) { } try { enc.close(); } catch (q) { } rej(e); };
             var enc = new W.VideoEncoder({output: function (c, m) { mux.addVideoChunk(c, m); }, error: fail}); enc.configure(ecfg);
-            var dur = (vt.duration / tsV) || (D0.info.duration / D0.info.timescale) || 0;
+            /* the length from the pictures themselves: a recorder's file in pieces (fragmented) names another length in its header */
+            var sDur = 0; vs0.forEach(function (sm) { var e = (sm.cts + sm.duration) / tsV; if (e > sDur) sDur = e; });
+            var dur = sDur || (vt.duration / tsV) || (D0.info.duration / D0.info.timescale) || 0;
             var R2 = rs.map(function (r) { return {s: r.s, e: Math.min(r.e, dur || r.e)}; }).filter(function (r) { return r.e - r.s > 0.04; });
             var total = R2.reduce(function (a, r) { return a + r.e - r.s; }, 0), off = 0, cur = null, done = 0, lastOut = -1, kf = 0;
-            /* the sound: every sample inside the kept stretches, copied as it is */
+            /* the sound: every sample inside the kept stretches, copied as it is, all of it before the first picture (as before 14 Dec
+               2026: the same file layout and times); its bytes are read from the take a piece at a time (eachS) */
+            var aq = [], aT = [], aP = Promise.resolve();
             if (acodec) { var ats = at.timescale, first = true, ad = aDesc(f, at), aOff = 0;
-              R2.forEach(function (r) { D0.as.forEach(function (sm) { var t0 = sm.cts / ats; if (t0 < r.s - 1e-3 || t0 >= r.e) return;
+              R2.forEach(function (r) { D0.as.forEach(function (sm) { var t0 = sm.cts / ats; if (t0 < r.s - 1e-3 || t0 >= r.e) return; aq.push(sm); aT.push(aOff + t0 - r.s); }); aOff += r.e - r.s; });
+              aP = eachS(R.blob, aq, function (sm, i) { if (dead || (R.dead && R.dead())) throw new Error('cancel');
                 var meta = first ? {decoderConfig: {codec: acodec === 'aac' ? 'mp4a.40.2' : 'opus', sampleRate: at.audio.sample_rate, numberOfChannels: at.audio.channel_count, description: ad || (acodec === 'aac' ? asc(at.audio.sample_rate, at.audio.channel_count) : undefined)}} : undefined;
-                mux.addAudioChunkRaw(new Uint8Array(sm.data), 'key', Math.round((aOff + t0 - r.s) * 1e6), Math.round(sm.duration / ats * 1e6), meta); first = false; }); aOff += r.e - r.s; }); }
+                mux.addAudioChunkRaw(new Uint8Array(sm.data), 'key', Math.round(aT[i] * 1e6), Math.round(sm.duration / ats * 1e6), meta); first = false; }); }
             var dec = new W.VideoDecoder({output: function (fr) {
               try { var t = fr.timestamp / 1e6;
                 if (cur && t >= cur.s - 1e-3 && t < cur.e) { var ot = Math.round((off + t - cur.s) * 1e6); if (ot <= lastOut) ot = lastOut + 1; lastOut = ot;
-                  coverF(cx, fr, OWx, OHx, rot, R.mir); drawText(cx, txt, OWx, OHx, R.pos);
+                  coverF(cx, fr, OWx, OHx, rot, R.mir, !!R.fit, R.crop); drawText(cx, txt, OWx, OHx, R.pos);
                   var nf = new W.VideoFrame(cv, {timestamp: ot, duration: fr.duration || Math.round(1e6 / 30)}); enc.encode(nf, {keyFrame: ot >= kf}); if (ot >= kf) kf = ot + 2e6; nf.close();
                   done += 1; if (onP) onP(Math.min(99, Math.round((off + t - cur.s) / Math.max(0.1, total) * 100))); }
               } finally { fr.close(); } }, error: fail});
             dec.configure(dcfg);
-            var vs = D0.vs, wait = function () { return new Promise(function (ok) { var w = function () { if (dead) return ok(); if (recording() || dec.decodeQueueSize > 8 || enc.encodeQueueSize > 8) return setTimeout(w, recording() ? 400 : 8); ok(); }; w(); }); };
+            /* at most 8 pictures wait in the decoder and 8 in the encoder; the pictures' bytes come from the take a piece at a time (vr) */
+            var vs = D0.vs, vr = rdr(R.blob), wait = function () { return new Promise(function (ok) { var w = function () { if (dead) return ok(); if (recording() || dec.decodeQueueSize > 8 || enc.encodeQueueSize > 8) return setTimeout(w, recording() ? 400 : 8); ok(); }; w(); }); };
             /* each kept stretch: from the key picture before it to its end, in the order the cut asks for */
             var run = function (ri) {
               if (dead) return; if (R.dead && R.dead()) return fail(new Error('cancel'));
-              if (ri >= R2.length) return enc.flush().then(function () { enc.close(); dec.close(); mux.finalize(); dead = true; res(new Blob([tgt.buffer], {type: 'video/mp4'})); }, fail);
+              if (ri >= R2.length) return enc.flush().then(function () { enc.close(); dec.close(); mux.finalize(); dead = true; res(out.blob()); }, fail);
               cur = R2[ri]; var k0 = 0; for (var i = 0; i < vs.length; i++) { if (vs[i].cts / tsV > cur.s + 1e-3) break; if (vs[i].is_sync) k0 = i; }
               var j = k0, step = function () {
                 if (dead) return; if (R.dead && R.dead()) return fail(new Error('cancel'));
                 if (j >= vs.length || vs[j].dts / tsV > cur.e + 0.5) return dec.flush().then(function () { off += cur.e - cur.s; run(ri + 1); }, fail);
-                var sm = vs[j++]; dec.decode(new W.EncodedVideoChunk({type: sm.is_sync ? 'key' : 'delta', timestamp: Math.round(sm.cts / tsV * 1e6), duration: Math.round(sm.duration / tsV * 1e6), data: sm.data}));
+                var sm = vs[j]; if (!vr.has(sm)) return vr.load(vs, j).then(step, fail);
+                j++; dec.decode(new W.EncodedVideoChunk({type: sm.is_sync ? 'key' : 'delta', timestamp: Math.round(sm.cts / tsV * 1e6), duration: Math.round(sm.duration / tsV * 1e6), data: vr.view(sm)}));
                 wait().then(step);
               };
               step();
             };
-            run(0);
+            aP.then(function () { run(0); }, fail);
           });
         });
     });
@@ -902,7 +1038,12 @@
       return bakeDec(R, rs.map(function (r) { return {s: Math.max(0, r.s), e: r.e}; }), txt, onP).catch(function (e) { if (e && e.message === 'cancel') throw e; W.__spWhy = String(e && e.message || e); return old(); });
     });
   }
+  /* 14 Dec 2026 (LS-CAM-LONG): this way reads the whole take into memory to hear its sound (audioOf: the file, then all of its sound
+     as numbers, twice). A take bigger than the camera's own longest (3 minutes, about 320 MB) never goes this way: 'big' sends it to
+     the caller's own way (cam.js plays it into a recorder after a tap) or, in Talking, to Save the original. */
+  var BIG = 3.6e8;
   function bakeOld(R, rs, onP, bg, txt) {
+    if (R.blob && R.blob.size > BIG) return Promise.reject(new Error('big'));
     return audioOf(R).then(function (buf) {
       var hasA = !!buf && peakOf(buf) > 1e-3, dur = buf ? buf.duration : R.ms / 1000;
       rs = rs.map(function (r) { return {s: Math.max(0, r.s), e: Math.min(r.e, dur)}; }).filter(function (r) { return r.e - r.s > 0.05; });
@@ -1350,7 +1491,9 @@
     '.sp-acts{display:flex;gap:8px;padding:6px 12px}.sp-acts .btn{flex:1 1 0;min-width:0;justify-content:center}.sp-prof > .sp-acts{position:sticky;bottom:0;z-index:5;margin:0 -4px;padding:10px 12px calc(env(safe-area-inset-bottom,0px) + 10px);background:linear-gradient(rgba(5,9,18,0),rgba(5,9,18,.92) 30%)}' +
     '.sp-photo{display:flex;flex-direction:column;gap:4px;width:calc(100% - 24px);margin:0 12px 12px;padding:14px;border-radius:16px;border:1.5px dashed rgba(120,180,255,.6);background:rgba(120,180,255,.08);color:inherit;font:inherit;text-align:left;cursor:pointer}.sp-photo b{font-size:17px}.sp-photo small{opacity:.8;font-size:14px;line-height:1.35}' +
     '.sp-tile{position:relative;padding:0;border:0;background:#111;aspect-ratio:9/16;overflow:hidden}.sp-image-save{width:100%;min-height:44px;border-radius:10px;border:1px solid var(--line2);background:rgba(255,255,255,.06);color:inherit;font:inherit;font-weight:800;cursor:pointer;touch-action:manipulation}.sp-image-save:disabled{opacity:.35;cursor:default}.sp-cv{position:absolute;inset:0;background:#1b2233 center/cover no-repeat}' +
-    '.sp-cv,.sp-stage,.sp-edvw{container-type:inline-size}.sp-ttl{position:absolute;left:7%;right:7%;top:11.3%;transform:translateY(-50%);text-align:center;pointer-events:none;z-index:1;font:600 3.33cqw/1.2 system-ui,-apple-system,"SF Pro Display",sans-serif;text-shadow:0 0 .25em rgba(255,255,255,.35)}.sp-ttl span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.sp-ttl.lt{text-shadow:0 0 .25em rgba(0,0,0,.55)}.sp-tx{position:absolute;width:max-content;max-width:78%;transform:translateX(-50%);text-align:center;pointer-events:none;line-height:1.22}.sp-tx span{display:inline-block;color:#fff;font:700 1em/1.22 system-ui,-apple-system,"SF Pro Display",sans-serif;text-shadow:0 0 3px rgba(0,0,0,.85),0 1px 2px rgba(0,0,0,.9);-webkit-text-stroke:.2px rgba(0,0,0,.5)}' +
+    '.sp-cv,.sp-stage,.sp-edvw{container-type:inline-size}.sp-ttl{position:absolute;left:7%;right:7%;top:11.3%;transform:translateY(-50%);text-align:center;pointer-events:none;z-index:1;font:600 3.33cqw/1.2 system-ui,-apple-system,"SF Pro Display",sans-serif;text-shadow:0 0 .25em rgba(255,255,255,.35)}.sp-ttl span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.sp-ttl.lt{text-shadow:0 0 .25em rgba(0,0,0,.55)}' +
+    /* 10 Dec 2026 (phase 6, owner screenshot): on the camera the line on top sat on the ✕ and the counter; it starts below them there */
+    '.sp-rec .sp-ui>.sp-stage>.sp-ttl{top:max(11.3%,calc(env(safe-area-inset-top,0px) + 76px))}.sp-tx{position:absolute;width:max-content;max-width:78%;transform:translateX(-50%);text-align:center;pointer-events:none;line-height:1.22}.sp-tx span{display:inline-block;color:#fff;font:700 1em/1.22 system-ui,-apple-system,"SF Pro Display",sans-serif;text-shadow:0 0 3px rgba(0,0,0,.85),0 1px 2px rgba(0,0,0,.9);-webkit-text-stroke:.2px rgba(0,0,0,.5)}' +
     '.sp-play1{position:absolute;left:6px;top:6px;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:11px;display:grid;place-items:center}' +
     '.sp-ok{position:absolute;right:6px;bottom:6px;width:24px;height:24px;border-radius:50%;background:#3dffa0;color:#04261a;font-weight:800;display:grid;place-items:center}.sp-done .sp-cv{opacity:.7}' +
     '.sp-rec{position:fixed;inset:0;z-index:2147483000;background:#000;color:#fff;overflow:hidden;overflow:clip;touch-action:pan-y;-webkit-user-select:none;user-select:none;font-family:system-ui,-apple-system,sans-serif}' +

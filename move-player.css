@@ -2,6 +2,7 @@
    Full screen and transparent: the living spirit world (the live 3D world, flown out by move-player.js) is the background.
    Every control and card is the app's blue liquid glass (the Daily Quest / weather pill recipe). A human silhouette in the same liquid glass does the moves (not the companion). */
 
+html #rdWard3 #mv-player.mp,
 html #app #mv-player.mp {
     --mp-a: #9ff7ff;
     --mp-b: #c9a6ff;
@@ -29,10 +30,12 @@ html #app #mv-player.mp {
     opacity: 0;
     transition: opacity .5s ease, visibility 0s linear .5s !important;
 }
+html #rdWard3 #mv-player.mp.on,
 html #app #mv-player.mp.on {
     opacity: 1;
     transition: opacity .45s ease, visibility 0s !important;
 }
+html #rdWard3 #mv-player.mp.mp-out,
 html #app #mv-player.mp.mp-out { opacity: 0; transition: opacity .45s ease .1s, visibility 0s linear .6s !important; }
 
 /* the app underneath steps back so only the world is left behind the player */
@@ -49,6 +52,7 @@ html.mp-back #app > #main { animation: mpMainBack .6s ease both; }
 @keyframes mpMainBack { from { opacity: 0; } to { opacity: 1; } }
 
 /* readability veil: clear in the middle, a little deeper at the top and bottom where the text sits. Not a slab. */
+#rdWard3 #mv-player.mp .mp-veil,
 #app #mv-player.mp .mp-veil {
     position: absolute;
     inset: 0;
@@ -58,6 +62,7 @@ html.mp-back #app > #main { animation: mpMainBack .6s ease both; }
         linear-gradient(180deg, rgba(3, 8, 26, .34), rgba(3, 8, 26, 0) 16%, rgba(3, 8, 26, 0) 52%, rgba(3, 8, 26, .42));
 }
 /* the warp: a ring of light opens as you pass into the world */
+#rdWard3 #mv-player.mp .mp-veil::before,
 #app #mv-player.mp .mp-veil::before {
     content: "";
     position: absolute;
@@ -71,12 +76,15 @@ html.mp-back #app > #main { animation: mpMainBack .6s ease both; }
     opacity: 0;
     transform: scale(.2);
 }
+#rdWard3 #mv-player.mp.mp-in .mp-veil::before,
 #app #mv-player.mp.mp-in .mp-veil::before { animation: mpWarp 1.25s cubic-bezier(.2, .7, .2, 1) both; }
+#rdWard3 #mv-player.mp.mp-out .mp-veil::before,
 #app #mv-player.mp.mp-out .mp-veil::before { animation: mpWarpOut .6s ease-in both; }
 @keyframes mpWarp { 0% { opacity: 0; transform: scale(.15); } 25% { opacity: 1; } 100% { opacity: 0; transform: scale(3.2); } }
 @keyframes mpWarpOut { 0% { opacity: 0; transform: scale(3); } 40% { opacity: .8; } 100% { opacity: 0; transform: scale(.3); } }
 
 /* no live world on this device (no WebGL): a drawn spirit-world glow instead of black */
+html.mp-noworld #rdWard3 #mv-player.mp,
 html.mp-noworld #app #mv-player.mp {
     background:
         radial-gradient(28vmax 28vmax at 22% 30%, rgba(90, 140, 255, .32), transparent 70%),
@@ -87,6 +95,7 @@ html.mp-noworld #app #mv-player.mp {
 }
 
 /* ---------- layout ---------- */
+#rdWard3 #mv-player.mp > .mp-wrap,
 #app #mv-player.mp > .mp-wrap {
     position: relative;
     flex: 1 1 auto !important;
@@ -102,16 +111,25 @@ html.mp-noworld #app #mv-player.mp {
     grid-template-areas: "top" "segs" "stage" "info" "next" "cap" "body" "ctrl";
     padding: calc(env(safe-area-inset-top, 0px) + 10px) calc(env(safe-area-inset-right, 0px) + 16px) calc(env(safe-area-inset-bottom, 0px) + 14px) calc(env(safe-area-inset-left, 0px) + 16px);
 }
+#rdWard3 #mv-player.mp .mp-top,
 #app #mv-player.mp .mp-top { grid-area: top; }
+#rdWard3 #mv-player.mp .mp-segs,
 #app #mv-player.mp .mp-segs { grid-area: segs; }
+#rdWard3 #mv-player.mp .mp-stage,
 #app #mv-player.mp .mp-stage { grid-area: stage; }
+#rdWard3 #mv-player.mp .mp-info,
 #app #mv-player.mp .mp-info { grid-area: info; }
+#rdWard3 #mv-player.mp .mp-wrap > .mv-next,
 #app #mv-player.mp .mp-wrap > .mv-next { grid-area: next; }
+#rdWard3 #mv-player.mp .mp-wrap > .r3w-cap,
 #app #mv-player.mp .mp-wrap > .r3w-cap { grid-area: cap; }
+#rdWard3 #mv-player.mp .mp-bodywrap,
 #app #mv-player.mp .mp-bodywrap { grid-area: body; }
+#rdWard3 #mv-player.mp .mp-ctrl,
 #app #mv-player.mp .mp-ctrl { grid-area: ctrl; }
 
 /* glass, shared */
+#rdWard3 #mv-player.mp :is(.mp-top .mv-icon, .mp-segs, .mv-safe, .mp-zone, .mp-info, #mv-body, .mp-ctrl .mv-icon, .mv-confirm .card, .r3w-cap),
 #app #mv-player.mp :is(.mp-top .mv-icon, .mp-segs, .mv-safe, .mp-zone, .mp-info, #mv-body, .mp-ctrl .mv-icon, .mv-confirm .card, .r3w-cap) {
     background: var(--mp-glass) !important;
     border: 1px solid var(--mp-rim) !important;
@@ -122,6 +140,7 @@ html.mp-noworld #app #mv-player.mp {
 }
 
 /* top bar */
+#rdWard3 #mv-player.mp .mp-top,
 #app #mv-player.mp .mp-top {
     display: flex;
     align-items: center;
@@ -133,6 +152,7 @@ html.mp-noworld #app #mv-player.mp {
     position: relative;
     z-index: 3;
 }
+#rdWard3 #mv-player.mp .mp-top .mv-icon,
 #app #mv-player.mp .mp-top .mv-icon {
     width: 48px;
     height: 48px;
@@ -143,9 +163,13 @@ html.mp-noworld #app #mv-player.mp {
     padding: 0;
     cursor: pointer;
 }
+#rdWard3 #mv-player.mp .mp-top .mv-icon svg,
 #app #mv-player.mp .mp-top .mv-icon svg { width: 20px; height: 20px; }
+#rdWard3 #mv-player.mp .mp-top .mv-icon.on,
 #app #mv-player.mp .mp-top .mv-icon.on { background: linear-gradient(160deg, rgba(100, 200, 255, .5), rgba(10, 132, 255, .55)) !important; }
+#rdWard3 #mv-player.mp .mp-title,
 #app #mv-player.mp .mp-title { flex: 1; min-width: 0; text-align: center; }
+#rdWard3 #mv-player.mp .mp-title .tiny,
 #app #mv-player.mp .mp-title .tiny {
     color: var(--mp-soft) !important;
     letter-spacing: .14em;
@@ -156,9 +180,11 @@ html.mp-noworld #app #mv-player.mp {
     overflow: hidden;
     text-overflow: ellipsis;
 }
+#rdWard3 #mv-player.mp .mp-title .h3,
 #app #mv-player.mp .mp-title .h3 { color: #fff !important; font-size: 20px; font-weight: 700; margin: 1px 0 0; text-shadow: 0 1px 10px rgba(0, 20, 60, .6); }
 
 /* segments */
+#rdWard3 #mv-player.mp .mp-segs,
 #app #mv-player.mp .mp-segs {
     display: flex;
     gap: 3px;
@@ -170,6 +196,7 @@ html.mp-noworld #app #mv-player.mp {
     position: relative;
     z-index: 3;
 }
+#rdWard3 #mv-player.mp .mp-segs i,
 #app #mv-player.mp .mp-segs i {
     display: block;
     height: 100%;
@@ -178,7 +205,9 @@ html.mp-noworld #app #mv-player.mp {
     overflow: hidden;
     background: rgba(255, 255, 255, .16) !important;
 }
+#rdWard3 #mv-player.mp .mp-segs i.rest,
 #app #mv-player.mp .mp-segs i.rest { background: rgba(255, 255, 255, .08) !important; }
+#rdWard3 #mv-player.mp .mp-segs i b,
 #app #mv-player.mp .mp-segs i b {
     display: block;
     height: 100%;
@@ -186,9 +215,11 @@ html.mp-noworld #app #mv-player.mp {
     background: linear-gradient(90deg, #7fe3ff, #3aa0ff) !important;
     box-shadow: 0 0 8px rgba(100, 210, 255, .8);
 }
+#rdWard3 #mv-player.mp .mp-segs i.rest b,
 #app #mv-player.mp .mp-segs i.rest b { background: linear-gradient(90deg, rgba(190, 230, 255, .7), rgba(150, 200, 255, .6)) !important; box-shadow: none; }
 
 /* stage: the workout figure in the world */
+#rdWard3 #mv-player.mp .mp-stage,
 #app #mv-player.mp .mp-stage {
     position: relative;
     min-height: 0;
@@ -203,6 +234,7 @@ html.mp-noworld #app #mv-player.mp {
     flex: none;
     height: auto !important;
 }
+#rdWard3 #mv-player.mp #mv-fig,
 #app #mv-player.mp #mv-fig {
     width: 100% !important;
     height: 100% !important;
@@ -212,6 +244,7 @@ html.mp-noworld #app #mv-player.mp {
     overflow: visible;
     display: block;
 }
+#rdWard3 #mv-player.mp .mv-count,
 #app #mv-player.mp .mv-count {
     position: absolute;
     left: 50%;
@@ -224,6 +257,7 @@ html.mp-noworld #app #mv-player.mp {
     pointer-events: none;
     background: none !important;
 }
+#rdWard3 #mv-player.mp .mv-safe,
 #app #mv-player.mp .mv-safe {
     position: absolute;
     top: 8px;
@@ -241,7 +275,9 @@ html.mp-noworld #app #mv-player.mp {
     line-height: 1.3;
     z-index: 2;
 }
+#rdWard3 #mv-player.mp .mv-safe.gone,
 #app #mv-player.mp .mv-safe.gone { opacity: 0; pointer-events: none; transform: translate(-50%, -8px); transition: opacity .4s, transform .4s; }
+#rdWard3 #mv-player.mp .mv-safe button,
 #app #mv-player.mp .mv-safe button {
     width: 32px;
     height: 32px;
@@ -254,7 +290,9 @@ html.mp-noworld #app #mv-player.mp {
     place-items: center;
     padding: 0;
 }
+#rdWard3 #mv-player.mp .mv-safe button svg,
 #app #mv-player.mp .mv-safe button svg { width: 14px; height: 14px; }
+#rdWard3 #mv-player.mp .mp-zone,
 #app #mv-player.mp .mp-zone {
     position: absolute;
     left: 50%;
@@ -270,7 +308,9 @@ html.mp-noworld #app #mv-player.mp {
     z-index: 2;
     pointer-events: none;
 }
+#rdWard3 #mv-player.mp .mp-zone[hidden],
 #app #mv-player.mp .mp-zone[hidden] { display: none; }
+#rdWard3 #mv-player.mp .mp-zone i,
 #app #mv-player.mp .mp-zone i {
     width: 10px;
     height: 10px;
@@ -279,13 +319,17 @@ html.mp-noworld #app #mv-player.mp {
     box-shadow: 0 0 10px var(--mp-hot), 0 0 2px #fff;
     animation: mpDot 1.6s ease-in-out infinite;
 }
+#rdWard3 #mv-player.mp .mp-zone span,
 #app #mv-player.mp .mp-zone span { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--mp-soft); }
+#rdWard3 #mv-player.mp .mp-zone b,
 #app #mv-player.mp .mp-zone b { font-weight: 700; color: #fff; }
+#rdWard3 #mv-player.mp .mp-zone.mp-pop,
 #app #mv-player.mp .mp-zone.mp-pop { animation: mpPop .5s cubic-bezier(.2, 1.4, .4, 1); }
 @keyframes mpDot { 0%, 100% { transform: scale(.8); opacity: .75; } 50% { transform: scale(1.15); opacity: 1; } }
 @keyframes mpPop { 0% { transform: translateX(-50%) scale(.86); } 100% { transform: translateX(-50%) scale(1); } }
 
 /* info card */
+#rdWard3 #mv-player.mp .mp-info,
 #app #mv-player.mp .mp-info {
     margin: 10px auto 0 !important;
     width: 100%;
@@ -297,6 +341,7 @@ html.mp-noworld #app #mv-player.mp {
     position: relative;
     z-index: 1;
 }
+#rdWard3 #mv-player.mp #mv-type,
 #app #mv-player.mp #mv-type {
     color: #9fe4ff !important;
     font-size: 12px;
@@ -304,14 +349,23 @@ html.mp-noworld #app #mv-player.mp {
     letter-spacing: .16em;
     text-transform: uppercase;
 }
+#rdWard3 #mv-player.mp #mv-type.mv-t-work,
 #app #mv-player.mp #mv-type.mv-t-work { color: var(--mp-hot) !important; }
+#rdWard3 #mv-player.mp #mv-type.mv-t-rest,
 #app #mv-player.mp #mv-type.mv-t-rest { color: rgba(220, 236, 255, .7) !important; }
+#rdWard3 #mv-player.mp .mp-info .mv-move,
 #app #mv-player.mp .mp-info .mv-move { color: #fff; font-size: 24px; margin-top: 2px; line-height: 1.15; }
+#rdWard3 #mv-player.mp .mp-info .mv-big,
 #app #mv-player.mp .mp-info .mv-big { color: #fff; font-size: clamp(46px, 7.4vh, 72px); margin: 2px 0 4px; text-shadow: 0 0 22px rgba(100, 200, 255, .45); }
+#rdWard3 #mv-player.mp #mv-cue,
 #app #mv-player.mp #mv-cue { color: rgba(240, 248, 255, .92) !important; font-size: 15px; line-height: 1.38; min-height: 0; max-width: 460px; }
+#rdWard3 #mv-player.mp #mv-gear,
 #app #mv-player.mp #mv-gear { color: #a8dcff !important; font-size: 13px; margin-top: 6px; }
+#rdWard3 #mv-player.mp #mv-easy,
 #app #mv-player.mp #mv-easy { color: rgba(225, 238, 255, .66) !important; font-size: 13px; margin-top: 3px; }
+#rdWard3 #mv-player.mp :is(#mv-gear, #mv-easy, #mv-cue):empty,
 #app #mv-player.mp :is(#mv-gear, #mv-easy, #mv-cue):empty { display: none; }
+#rdWard3 #mv-player.mp .mp-wrap > .mv-next,
 #app #mv-player.mp .mp-wrap > .mv-next {
     text-align: center;
     margin: 8px 0 0 !important;
@@ -320,10 +374,13 @@ html.mp-noworld #app #mv-player.mp {
     color: var(--mp-soft) !important;
     text-shadow: 0 1px 8px rgba(0, 16, 50, .8);
 }
+#rdWard3 #mv-player.mp .mp-wrap > .mv-next b,
 #app #mv-player.mp .mp-wrap > .mv-next b { color: #fff !important; }
+#rdWard3 #mv-player.mp .mp-wrap > .r3w-cap,
 #app #mv-player.mp .mp-wrap > .r3w-cap { margin: 8px auto 0; max-width: 560px; width: 100%; box-sizing: border-box; border-radius: 18px; }
 
 /* IN YOUR BODY pill + QUICK FUEL card */
+#rdWard3 #mv-player.mp .mp-bodywrap,
 #app #mv-player.mp .mp-bodywrap {
     position: relative;
     margin: 10px auto 0 !important;
@@ -333,6 +390,7 @@ html.mp-noworld #app #mv-player.mp {
     padding: 0 !important;
     z-index: 4;
 }
+#rdWard3 #mv-player.mp #mv-body,
 #app #mv-player.mp #mv-body {
     display: flex;
     align-items: center;
@@ -347,10 +405,15 @@ html.mp-noworld #app #mv-player.mp {
     position: relative;
     margin: 0 !important;
 }
+#rdWard3 #mv-player.mp #mv-body #mv-bodyvis,
 #app #mv-player.mp #mv-body #mv-bodyvis { flex: none; }
+#rdWard3 #mv-player.mp #mv-body :is(#mv-bodyk, .tiny),
 #app #mv-player.mp #mv-body :is(#mv-bodyk, .tiny) { color: #9fe4ff !important; }
+#rdWard3 #mv-player.mp #mv-body :is(b, #mv-bodyt, strong),
 #app #mv-player.mp #mv-body :is(b, #mv-bodyt, strong) { color: #fff !important; }
+#rdWard3 #mv-player.mp #mv-body :is(.small, .muted, .dim),
 #app #mv-player.mp #mv-body :is(.small, .muted, .dim) { color: var(--mp-soft) !important; }
+#rdWard3 #mv-player.mp #mv-body::after,
 #app #mv-player.mp #mv-body::after {
     content: "";
     position: absolute;
@@ -364,8 +427,11 @@ html.mp-noworld #app #mv-player.mp {
     transform: rotate(-135deg);
     transition: transform .3s;
 }
+#rdWard3 #mv-player.mp .mp-bodywrap.open #mv-body::after,
 #app #mv-player.mp .mp-bodywrap.open #mv-body::after { transform: rotate(45deg); margin-top: -8px; }
+#rdWard3 #mv-player.mp .mp-bodywrap.mp-new #mv-body,
 #app #mv-player.mp .mp-bodywrap.mp-new #mv-body { animation: mpNew 1.8s ease-in-out 3; border-color: rgba(255, 215, 110, .8) !important; }
+#rdWard3 #mv-player.mp .mp-bodywrap.mp-new #mv-body::before,
 #app #mv-player.mp .mp-bodywrap.mp-new #mv-body::before {
     content: "";
     position: absolute;
@@ -378,6 +444,7 @@ html.mp-noworld #app #mv-player.mp {
     box-shadow: 0 0 8px var(--mp-hot);
 }
 @keyframes mpNew { 0%, 100% { box-shadow: var(--mp-glass-sh), 0 0 0 0 rgba(255, 215, 110, 0); } 50% { box-shadow: var(--mp-glass-sh), 0 0 0 6px rgba(255, 215, 110, .22); } }
+#rdWard3 #mv-player.mp .mv-ms,
 #app #mv-player.mp .mv-ms {
     position: absolute !important;
     left: 0 !important;
@@ -401,13 +468,19 @@ html.mp-noworld #app #mv-player.mp {
     transform: translateY(14px) scale(.97) !important;
     transition: opacity .3s ease, transform .35s cubic-bezier(.2, .9, .3, 1) !important;
 }
+#rdWard3 #mv-player.mp .mv-ms.on,
 #app #mv-player.mp .mv-ms.on { opacity: 1; pointer-events: auto; transform: none !important; }
+#rdWard3 #mv-player.mp .mv-ms :is(.tiny, .mv-msk),
 #app #mv-player.mp .mv-ms :is(.tiny, .mv-msk) { color: var(--mp-hot) !important; }
+#rdWard3 #mv-player.mp .mv-ms :is(.h3, b, strong),
 #app #mv-player.mp .mv-ms :is(.h3, b, strong) { color: #fff !important; }
+#rdWard3 #mv-player.mp .mv-ms :is(.small, .p, .muted, .dim),
 #app #mv-player.mp .mv-ms :is(.small, .p, .muted, .dim) { color: rgba(236, 245, 255, .88) !important; }
+#rdWard3 #mv-player.mp .mv-ms button,
 #app #mv-player.mp .mv-ms button { min-width: 40px; min-height: 40px; }
 
 /* controls: big, mid-workout tap targets */
+#rdWard3 #mv-player.mp .mp-ctrl,
 #app #mv-player.mp .mp-ctrl {
     display: flex;
     align-items: center;
@@ -418,6 +491,7 @@ html.mp-noworld #app #mv-player.mp {
     z-index: 3;
     background: none !important;
 }
+#rdWard3 #mv-player.mp .mp-ctrl .mv-icon,
 #app #mv-player.mp .mp-ctrl .mv-icon {
     width: 66px;
     height: 66px;
@@ -430,7 +504,9 @@ html.mp-noworld #app #mv-player.mp {
     font-weight: 800;
     cursor: pointer;
 }
+#rdWard3 #mv-player.mp .mp-ctrl .mv-icon svg,
 #app #mv-player.mp .mp-ctrl .mv-icon svg { width: 26px; height: 26px; }
+#rdWard3 #mv-player.mp .mp-ctrl .mv-play,
 #app #mv-player.mp .mp-ctrl .mv-play {
     width: 88px;
     height: 88px;
@@ -445,10 +521,13 @@ html.mp-noworld #app #mv-player.mp {
     box-shadow: inset 0 .5px 0 rgba(255, 255, 255, .6), 0 0 26px rgba(70, 170, 255, .55), 0 12px 30px -10px rgba(0, 20, 70, .7) !important;
     cursor: pointer;
 }
+#rdWard3 #mv-player.mp .mp-ctrl .mv-play svg,
 #app #mv-player.mp .mp-ctrl .mv-play svg { width: 36px; height: 36px; fill: currentColor; }
+#rdWard3 #mv-player.mp .mp-ctrl :is(.mv-icon, .mv-play):active,
 #app #mv-player.mp .mp-ctrl :is(.mv-icon, .mv-play):active { transform: scale(.94); }
 
 /* end-session confirm */
+#rdWard3 #mv-player.mp .mv-confirm,
 #app #mv-player.mp .mv-confirm {
     position: absolute;
     inset: 0;
@@ -460,12 +539,17 @@ html.mp-noworld #app #mv-player.mp {
     -webkit-backdrop-filter: blur(6px);
     backdrop-filter: blur(6px);
 }
+#rdWard3 #mv-player.mp .mv-confirm.hidden,
 #app #mv-player.mp .mv-confirm.hidden { display: none; }
+#rdWard3 #mv-player.mp .mv-confirm .card,
 #app #mv-player.mp .mv-confirm .card { width: min(92%, 400px); border-radius: 26px; padding: 20px; background: var(--mp-glass-strong) !important; }
+#rdWard3 #mv-player.mp .mv-confirm .small,
 #app #mv-player.mp .mv-confirm .small { color: var(--mp-soft) !important; }
+#rdWard3 #mv-player.mp .mv-confirm .btn,
 #app #mv-player.mp .mv-confirm .btn { min-height: 48px; }
 
 /* the finish screen floats in the world too */
+#rdWard3 #mv-player.mp > .mv-done,
 #app #mv-player.mp > .mv-done {
     flex: 1 1 auto !important;
     min-height: 0;
@@ -478,6 +562,7 @@ html.mp-noworld #app #mv-player.mp {
     color: var(--mp-ink);
     position: relative;
 }
+#rdWard3 #mv-player.mp > .mv-done .card,
 #app #mv-player.mp > .mv-done .card {
     background: var(--mp-glass-strong) !important;
     border: 1px solid var(--mp-rim) !important;
@@ -486,10 +571,13 @@ html.mp-noworld #app #mv-player.mp {
     backdrop-filter: var(--mp-blur);
     color: var(--mp-ink) !important;
 }
+#rdWard3 #mv-player.mp > .mv-done :is(.muted, .dim, .small),
 #app #mv-player.mp > .mv-done :is(.muted, .dim, .small) { color: var(--mp-soft) !important; }
 
 /* ---------- the workout figure: a human silhouette in liquid cell glass (not the companion) ---------- */
+html #rdWard3 #mv-player.mp #mv-fig.mph-on > :not(.mph),
 html #app #mv-player.mp #mv-fig.mph-on > :not(.mph) { display: none !important; }
+html #rdWard3 #mv-player.mp #mv-fig.mph-on,
 html #app #mv-player.mp #mv-fig.mph-on { overflow: visible; }
 #mv-fig .mph-limb { opacity: .94; }
 #mv-fig .mph-f { opacity: .56; }
@@ -538,6 +626,7 @@ html #app #mv-player.mp #mv-fig.mph-on { overflow: visible; }
 #mv-fig .mph-pouf-shine { fill: none; stroke: rgba(255, 255, 255, .5); stroke-width: 1.2px; stroke-linecap: round; }
 #mv-fig .mph-shadow { fill: rgba(8, 24, 60, .38); }
 #mv-fig .mp-halo { opacity: .9; }
+html #rdWard3 #mv-player.mp[data-mp-type="rest"] #mv-fig .mp-halo,
 html #app #mv-player.mp[data-mp-type="rest"] #mv-fig .mp-halo { opacity: .55; }
 /* the parts doing the work glow and breathe (only those glow layers exist on screen) */
 #mv-fig.mp-g-thigh .mph-thigh.mph-glow, #mv-fig.mp-g-shin .mph-shin.mph-glow, #mv-fig.mp-g-foot .mph-footg,
@@ -545,69 +634,107 @@ html #app #mv-player.mp[data-mp-type="rest"] #mv-fig .mp-halo { opacity: .55; }
 #mv-fig:is(.mp-g-thigh, .mp-g-shin) .mph-leg-core, #mv-fig:is(.mp-g-ua, .mp-g-fa) .mph-arm-core { stroke-opacity: .8; }
 #mv-fig.mp-g-torso .mph-torso-core { fill-opacity: .3; }
 #mv-fig.mp-g-heart .mph-heart { opacity: .95; animation: mpBeat 1.1s ease-in-out infinite; }
+html #rdWard3 #mv-player.mp[data-mp-stage="stand"]:not([data-mp-type="rest"]) #mv-fig .mph-belt,
 html #app #mv-player.mp[data-mp-stage="stand"]:not([data-mp-type="rest"]) #mv-fig .mph-belt { animation: mphBelt .9s linear infinite; }
 @keyframes mphHot { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
 @keyframes mphBelt { to { stroke-dashoffset: -18; } }
 @keyframes mpBeat { 0%, 100% { transform: scale(.85); } 15% { transform: scale(1.25); } 30% { transform: scale(.95); } 45% { transform: scale(1.12); } }
 
 /* ---------- warp in / out ---------- */
+#rdWard3 #mv-player.mp .mp-wrap > *,
 #app #mv-player.mp .mp-wrap > * { transition: opacity .55s ease, transform .7s cubic-bezier(.2, .8, .2, 1); }
+#rdWard3 #mv-player.mp:not(.mp-in) .mp-wrap > *,
 #app #mv-player.mp:not(.mp-in) .mp-wrap > * { opacity: 0; transform: translateY(16px) scale(.96); }
+#rdWard3 #mv-player.mp:not(.mp-in) .mp-wrap > .mp-stage,
 #app #mv-player.mp:not(.mp-in) .mp-wrap > .mp-stage { transform: scale(.5); }
+#rdWard3 #mv-player.mp.mp-in .mp-wrap > .mp-stage,
 #app #mv-player.mp.mp-in .mp-wrap > .mp-stage { transition-delay: .12s; }
+#rdWard3 #mv-player.mp.mp-in .mp-wrap > .mp-top,
 #app #mv-player.mp.mp-in .mp-wrap > .mp-top { transition-delay: .2s; }
+#rdWard3 #mv-player.mp.mp-in .mp-wrap > .mp-segs,
 #app #mv-player.mp.mp-in .mp-wrap > .mp-segs { transition-delay: .26s; }
+#rdWard3 #mv-player.mp.mp-in .mp-wrap > .mp-info,
 #app #mv-player.mp.mp-in .mp-wrap > .mp-info { transition-delay: .32s; }
+#rdWard3 #mv-player.mp.mp-in .mp-wrap > :is(.mv-next, .r3w-cap),
 #app #mv-player.mp.mp-in .mp-wrap > :is(.mv-next, .r3w-cap) { transition-delay: .38s; }
+#rdWard3 #mv-player.mp.mp-in .mp-wrap > .mp-bodywrap,
 #app #mv-player.mp.mp-in .mp-wrap > .mp-bodywrap { transition-delay: .42s; }
+#rdWard3 #mv-player.mp.mp-in .mp-wrap > .mp-ctrl,
 #app #mv-player.mp.mp-in .mp-wrap > .mp-ctrl { transition-delay: .46s; }
+#rdWard3 #mv-player.mp.mp-out .mp-wrap > *,
 #app #mv-player.mp.mp-out .mp-wrap > * { opacity: 0; transform: scale(1.1); transition: opacity .4s ease, transform .5s ease-in; transition-delay: 0s; }
 
 /* ---------- iPad / iPhone landscape: the figure left, the workout right ---------- */
 @media (orientation: landscape) and (min-width: 700px) {
-    #app #mv-player.mp > .mp-wrap {
+    #rdWard3 #mv-player.mp > .mp-wrap,
+#app #mv-player.mp > .mp-wrap {
         max-width: 1280px;
         grid-template-columns: minmax(0, 1.15fr) minmax(330px, 460px);
         column-gap: clamp(16px, 3vw, 44px);
         grid-template-rows: auto auto minmax(0, 1fr) auto auto auto auto auto minmax(0, 1fr);
         grid-template-areas: "top top" "segs segs" "stage ." "stage info" "stage next" "stage cap" "stage body" "stage ctrl" "stage .";
     }
-    #app #mv-player.mp .mp-stage { margin-top: 8px !important; }
+    #rdWard3 #mv-player.mp .mp-stage,
+#app #mv-player.mp .mp-stage { margin-top: 8px !important; }
 }
 /* short screens (iPhone SE, phones sideways): tighter type, the figure keeps the room */
 @media (max-height: 720px) {
-    #app #mv-player.mp .mp-info { padding: 9px 14px; border-radius: 22px; margin-top: 6px !important; }
-    #app #mv-player.mp .mp-info .mv-move { font-size: 20px; }
-    #app #mv-player.mp .mp-info .mv-big { font-size: 44px; margin: 0 0 2px; }
-    #app #mv-player.mp #mv-cue { font-size: 14px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-    #app #mv-player.mp #mv-easy { display: none; }
-    #app #mv-player.mp .mp-wrap > .mv-next { margin-top: 5px !important; font-size: 13px; }
-    #app #mv-player.mp .mp-bodywrap { margin-top: 6px !important; }
-    #app #mv-player.mp #mv-body { min-height: 48px; padding: 5px 12px 5px 8px; }
-    #app #mv-player.mp .mp-ctrl { margin-top: 8px !important; }
-    #app #mv-player.mp .mp-ctrl .mv-icon { width: 58px; height: 58px; min-width: 58px; }
-    #app #mv-player.mp .mp-ctrl .mv-play { width: 76px; height: 76px; min-width: 76px; }
-    #app #mv-player.mp .mp-segs { margin-top: 8px !important; }
+    #rdWard3 #mv-player.mp .mp-info,
+#app #mv-player.mp .mp-info { padding: 9px 14px; border-radius: 22px; margin-top: 6px !important; }
+    #rdWard3 #mv-player.mp .mp-info .mv-move,
+#app #mv-player.mp .mp-info .mv-move { font-size: 20px; }
+    #rdWard3 #mv-player.mp .mp-info .mv-big,
+#app #mv-player.mp .mp-info .mv-big { font-size: 44px; margin: 0 0 2px; }
+    #rdWard3 #mv-player.mp #mv-cue,
+#app #mv-player.mp #mv-cue { font-size: 14px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    #rdWard3 #mv-player.mp #mv-easy,
+#app #mv-player.mp #mv-easy { display: none; }
+    #rdWard3 #mv-player.mp .mp-wrap > .mv-next,
+#app #mv-player.mp .mp-wrap > .mv-next { margin-top: 5px !important; font-size: 13px; }
+    #rdWard3 #mv-player.mp .mp-bodywrap,
+#app #mv-player.mp .mp-bodywrap { margin-top: 6px !important; }
+    #rdWard3 #mv-player.mp #mv-body,
+#app #mv-player.mp #mv-body { min-height: 48px; padding: 5px 12px 5px 8px; }
+    #rdWard3 #mv-player.mp .mp-ctrl,
+#app #mv-player.mp .mp-ctrl { margin-top: 8px !important; }
+    #rdWard3 #mv-player.mp .mp-ctrl .mv-icon,
+#app #mv-player.mp .mp-ctrl .mv-icon { width: 58px; height: 58px; min-width: 58px; }
+    #rdWard3 #mv-player.mp .mp-ctrl .mv-play,
+#app #mv-player.mp .mp-ctrl .mv-play { width: 76px; height: 76px; min-width: 76px; }
+    #rdWard3 #mv-player.mp .mp-segs,
+#app #mv-player.mp .mp-segs { margin-top: 8px !important; }
 }
 @media (max-height: 500px) and (orientation: landscape) {
-    #app #mv-player.mp > .mp-wrap { grid-template-columns: minmax(0, 1fr) minmax(240px, 290px); padding-top: 8px; }
-    #app #mv-player.mp .mp-zone { font-size: 12px; padding: 5px 10px 5px 8px; }
-    #app #mv-player.mp .mp-zone span { display: none; }
-    #app #mv-player.mp .mp-top .mv-icon { width: 44px; height: 44px; min-width: 44px; }
-    #app #mv-player.mp .mp-info .mv-big { font-size: 38px; }
-    #app #mv-player.mp #mv-gear { display: none; }
-    #app #mv-player.mp #mv-body { min-height: 44px; }
-    #app #mv-player.mp .mp-ctrl .mv-icon { width: 52px; height: 52px; min-width: 52px; }
-    #app #mv-player.mp .mp-ctrl .mv-play { width: 66px; height: 66px; min-width: 66px; }
+    #rdWard3 #mv-player.mp > .mp-wrap,
+#app #mv-player.mp > .mp-wrap { grid-template-columns: minmax(0, 1fr) minmax(240px, 290px); padding-top: 8px; }
+    #rdWard3 #mv-player.mp .mp-zone,
+#app #mv-player.mp .mp-zone { font-size: 12px; padding: 5px 10px 5px 8px; }
+    #rdWard3 #mv-player.mp .mp-zone span,
+#app #mv-player.mp .mp-zone span { display: none; }
+    #rdWard3 #mv-player.mp .mp-top .mv-icon,
+#app #mv-player.mp .mp-top .mv-icon { width: 44px; height: 44px; min-width: 44px; }
+    #rdWard3 #mv-player.mp .mp-info .mv-big,
+#app #mv-player.mp .mp-info .mv-big { font-size: 38px; }
+    #rdWard3 #mv-player.mp #mv-gear,
+#app #mv-player.mp #mv-gear { display: none; }
+    #rdWard3 #mv-player.mp #mv-body,
+#app #mv-player.mp #mv-body { min-height: 44px; }
+    #rdWard3 #mv-player.mp .mp-ctrl .mv-icon,
+#app #mv-player.mp .mp-ctrl .mv-icon { width: 52px; height: 52px; min-width: 52px; }
+    #rdWard3 #mv-player.mp .mp-ctrl .mv-play,
+#app #mv-player.mp .mp-ctrl .mv-play { width: 66px; height: 66px; min-width: 66px; }
 }
 
 /* ---------- reduced motion: no warp, no pulsing, no zoom ---------- */
 @media (prefers-reduced-motion: reduce) {
-    #app #mv-player.mp .mp-veil::before { display: none; }
-    #app #mv-player.mp .mp-wrap > *,
+    #rdWard3 #mv-player.mp .mp-veil::before,
+#app #mv-player.mp .mp-veil::before { display: none; }
+    #rdWard3 #mv-player.mp .mp-wrap > *, #rdWard3 #mv-player.mp:not(.mp-in) .mp-wrap > *, #rdWard3 #mv-player.mp.mp-out .mp-wrap > *,
+#app #mv-player.mp .mp-wrap > *,
     #app #mv-player.mp:not(.mp-in) .mp-wrap > *,
     #app #mv-player.mp.mp-out .mp-wrap > * { transform: none !important; transition: opacity .25s ease !important; transition-delay: 0s !important; }
-    #app #mv-player.mp :is(.mp-zone i, .mp-zone.mp-pop, #mv-body),
+    #rdWard3 #mv-player.mp :is(.mp-zone i, .mp-zone.mp-pop, #mv-body), html #rdWard3 #mv-player.mp #mv-fig :is(.mph-glow, .mph-footg, .mph-heart, .mph-belt),
+#app #mv-player.mp :is(.mp-zone i, .mp-zone.mp-pop, #mv-body),
     html #app #mv-player.mp #mv-fig :is(.mph-glow, .mph-footg, .mph-heart, .mph-belt) { animation: none !important; }
     html.mp-back #app > #main { animation: none; }
 }
@@ -620,7 +747,9 @@ html #app #mv-player.mp[data-mp-stage="stand"]:not([data-mp-type="rest"]) #mv-fi
    So the player is a calm solid room (the world no longer shows through), the figure is solid and bold (white edge, dark outline, warm
    yellow body, the near arm and leg in front, the far ones a darker shade), the part doing the work turns orange, and only what you need
    is on screen, big: the move, the time left, one line of what to do. The voice still talks you through every move. */
+html #rdWard3 #mv-player.mp,
 html #app #mv-player.mp { background: radial-gradient(120% 80% at 50% 28%, #1b2a4a 0%, #0c1426 62%, #070b16 100%) !important; }
+html #rdWard3 #mv-player.mp .mp-veil,
 html #app #mv-player.mp .mp-veil { display: none !important; }
 #mv-fig .mph-glow, #mv-fig .mph-core, #mv-fig .mph-shine, #mv-fig .mph-heart, #mv-fig .mp-halo, #mv-fig :is(.mph-torso-core, .mph-head-core, .mph-leg-core, .mph-arm-core) { display: none !important; animation: none !important; }
 #mv-fig .mph-limb, #mv-fig .mph-f { opacity: 1 !important; }
@@ -645,21 +774,37 @@ html #app #mv-player.mp .mp-veil { display: none !important; }
 #mv-fig :is(.mph-pouf, .mph-bed, .mph-mat, .mph-pillow) { fill: #33476e !important; stroke: #9fb4d8 !important; stroke-width: 1.5px !important; }
 #mv-fig .mph-plat { fill: #22355a !important; } #mv-fig .mph-plat-core { display: none !important; }
 /* bigger figure, big words, one line of help */
+html #rdWard3 #mv-player.mp #mv-fig,
 html #app #mv-player.mp #mv-fig { width: min(100%, 520px) !important; max-height: 48vh !important; height: auto !important; }
+html #rdWard3 #mv-player.mp .mv-move,
 html #app #mv-player.mp .mv-move { font-size: clamp(28px, 8vw, 40px) !important; font-weight: 800 !important; line-height: 1.1 !important; color: #fff !important; }
+html #rdWard3 #mv-player.mp .mv-big,
 html #app #mv-player.mp .mv-big { font-size: clamp(56px, 17vw, 88px) !important; font-weight: 800 !important; color: #fff !important; }
+html #rdWard3 #mv-player.mp #mv-cue,
 html #app #mv-player.mp #mv-cue { font-size: clamp(19px, 5.2vw, 24px) !important; line-height: 1.35 !important; color: #f2f5fb !important; opacity: 1 !important; }
+html #rdWard3 #mv-player.mp #mv-type,
 html #app #mv-player.mp #mv-type { font-size: 15px !important; letter-spacing: .08em !important; }
+html #rdWard3 #mv-player.mp :is(#mv-easy, #mv-bodywrap, .mp-bodywrap, .mv-ms),
 html #app #mv-player.mp :is(#mv-easy, #mv-bodywrap, .mp-bodywrap, .mv-ms) { display: none !important; }
+html #rdWard3 #mv-player.mp #mv-gear,
 html #app #mv-player.mp #mv-gear { font-size: 17px !important; }
+html #rdWard3 #mv-player.mp .mv-next,
 html #app #mv-player.mp .mv-next { font-size: 17px !important; color: #c9d3e6 !important; }
+html #rdWard3 #mv-player.mp .mp-zone,
 html #app #mv-player.mp .mp-zone { font-size: 16px !important; padding: 8px 14px !important; background: rgba(255, 122, 47, .16) !important; border: 1px solid rgba(255, 122, 47, .6) !important; }
+html #rdWard3 #mv-player.mp .mp-zone i,
 html #app #mv-player.mp .mp-zone i { background: #ff7a2f !important; box-shadow: none !important; }
+html #rdWard3 #mv-player.mp .mp-zone span,
 html #app #mv-player.mp .mp-zone span { font-size: 13px !important; color: #ffd2b8 !important; }
+html #rdWard3 #mv-player.mp .mp-info,
 html #app #mv-player.mp .mp-info { background: rgba(255, 255, 255, .06) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html #rdWard3 #mv-player.mp .mv-play,
 html #app #mv-player.mp .mv-play { width: 84px !important; height: 84px !important; }
 
 /* 9 Dec 2026 (Emmanuel: Done "should just go back normally"): leaving the player is plain, no warp ring, no slow fade */
+html #rdWard3 #mv-player.mp.mp-out.mp-plain,
 html #app #mv-player.mp.mp-out.mp-plain { opacity: 0; transition: opacity .12s linear, visibility 0s linear .12s !important; }
+#rdWard3 #mv-player.mp.mp-out.mp-plain .mp-veil::before,
 #app #mv-player.mp.mp-out.mp-plain .mp-veil::before { animation: none !important; opacity: 0 !important; }
+#rdWard3 #mv-player.mp.mp-out.mp-plain .mp-wrap > *,
 #app #mv-player.mp.mp-out.mp-plain .mp-wrap > * { transform: none !important; transition: opacity .12s linear !important; }

@@ -58,7 +58,9 @@
     }
     const CHEV = '<svg class="pd-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     /* 1 Dec 2026: the shared birthday under the name, with the same countdown as the person card (LowiProfileShare) */
-    function bdayInfo(list) { try { return C().bdays(list, source(), W.LowiProfileShare); } catch (e) { return new Map(); } }
+    /* 15 Dec 2026: "today" is the app's festive day (festive-core.js), the same day the chat's birthday row and the cake by a name use */
+    function festNow() { try { const F = W.LowiFestive; return F && F.today ? F.today().getTime() : undefined; } catch (e) { return undefined; } }
+    function bdayInfo(list) { try { return C().bdays(list, source(), W.LowiProfileShare, festNow()); } catch (e) { return new Map(); } }
     function bdayTxt(b) {
         const P = W.LowiProfileShare;
         if (!b || !P) return '';

@@ -1,0 +1,227 @@
+/* LOWiSPIKE redesign Phase 5: Community as one feed (community-feed.js). Only while html.cfd-on (Community's room is open under the
+   redesign flags). Current look: navy glass, big radius, one accent; calm, dark, lots of air (owner's references: Claude / ChatGPT
+   iPhone apps). Nothing old is deleted: drop html.cfd-on and the old chat row, list and composer are back. */
+
+/* the old row, list, composer and the round Back step aside while the feed shows (the old nodes stay mounted: the chat module still
+   loads, sends and reacts through them) */
+html.cfd-on #cmPaneChat>.rm-bar,html.cfd-on #cmPaneChat>#cpRoom,html.cfd-on #cmPaneChat>.cs-status{visibility:hidden!important;pointer-events:none!important}
+html.cfd-on #cmPaneChat .cm-compose{position:absolute!important;left:0;bottom:0;width:1px!important;height:1px!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important}
+html.cfd-on:has(#secX.lw-bx-src) #lwBX,html.cfd-on #secX{display:none!important}
+
+#cfFeed{display:none}
+html.cfd-on #cfFeed{display:flex;flex-direction:column;position:fixed;inset:0;z-index:30;color:var(--ld-ink,#fff);font-family:var(--ld-font,-apple-system,system-ui,sans-serif);
+  background:radial-gradient(120% 60% at 50% -10%,rgba(58,159,224,.16),transparent 60%),linear-gradient(180deg,#071226 0%,#040a18 55%,#03070f 100%);
+  animation:cfd-in .22s ease both}
+@keyframes cfd-in{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){html.cfd-on #cfFeed{animation:none}}
+
+/* top: big left title, small round glass buttons on the right */
+.cfd-top{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 14px) 18px 8px}
+.cfd-top h1{margin:0;font-size:var(--ld-fs-title,28px);font-weight:750;letter-spacing:-.02em;line-height:1.1}
+.cfd-ta{display:flex;gap:8px}
+.cfd-ib{width:40px;height:40px;min-width:40px;border-radius:20px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.08);color:#fff;display:grid;place-items:center;padding:0;cursor:pointer;
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);overflow:hidden}
+.cfd-ib svg{width:20px;height:20px}
+.cfd-ib:active{transform:scale(.94)}
+.cfd-meb .cp-form,.cfd-meb svg{width:34px!important;height:34px!important}
+.cfd-meb{box-shadow:0 0 0 2px rgba(143,231,255,.55)}
+.cfd-ini{font-weight:700}
+.cfd-file{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;left:0;top:0}
+
+/* the feed */
+.cfd-list{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:6px 12px calc(env(safe-area-inset-bottom,0px) + 150px);display:flex;flex-direction:column;gap:12px}
+html.cfd-on.rd-typing .cfd-list{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 190px)}
+.cfd-post{flex:none;border-radius:24px;padding:12px 12px 10px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.09);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.cfd-ph{display:flex;align-items:center;gap:10px}
+.cfd-av,.cfd-cav{flex:none;border:0;background:rgba(255,255,255,.06);border-radius:50%;padding:0;display:grid;place-items:center;overflow:hidden;cursor:pointer;line-height:0}
+.cfd-av{width:40px;height:40px}
+.cfd-av .cp-form,.cfd-av svg{width:36px!important;height:36px!important}
+.cfd-cav{width:28px;height:28px;margin-top:2px}
+.cfd-cav .cp-form,.cfd-cav svg{width:26px!important;height:26px!important}
+.cfd-who{flex:1;min-width:0;display:flex;flex-direction:column}
+.cfd-who b{font-size:15px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cfd-who small{font-size:12px;color:var(--ld-ink-3,rgba(235,235,245,.42))}
+.cfd-more{flex:none;width:40px;height:40px;border:0;background:none;color:var(--ld-ink-2,rgba(235,235,245,.66));display:grid;place-items:center;cursor:pointer;border-radius:20px}
+.cfd-more svg{width:20px;height:20px}
+.cfd-body{margin-top:8px}
+.cfd-t{margin:0 2px 8px;font-size:16px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}
+.cfd-t:last-child{margin-bottom:2px}
+.cfd-img{display:block;width:100%;padding:0;border:0;background:rgba(255,255,255,.04);border-radius:18px;overflow:hidden;cursor:pointer;line-height:0;position:relative}
+.cfd-img img{width:100%;height:auto;max-height:min(62vh,460px);object-fit:cover;display:block}
+.cfd-album{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.cfd-album::-webkit-scrollbar{display:none}
+.cfd-album .cfd-img{flex:0 0 88%;scroll-snap-align:start}
+.cfd-n{position:absolute;right:8px;top:8px;line-height:1;font-size:12px;font-weight:650;padding:5px 8px;border-radius:10px;background:rgba(0,0,0,.45);color:#fff}
+/* meal: the verdict pill and the dish name sit under the photo, never on it */
+.cfd-meal{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 2px 2px}
+.cfd-meal b{font-size:15px;font-weight:650}
+.cfd-pill{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:13px;font-size:13px;font-weight:650;white-space:nowrap;
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16)}
+.cfd-pill i{width:8px;height:8px;border-radius:50%;background:#ffb547}
+.cfd-pill.v-low i{background:#3ddc97}
+.cfd-pill.v-low{background:rgba(61,220,151,.14);border-color:rgba(61,220,151,.4)}
+.cfd-voice{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:6px 14px 6px 6px;border-radius:26px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.06);color:#fff;cursor:pointer;font:inherit}
+.cfd-vp{width:40px;height:40px;border-radius:20px;display:grid;place-items:center;background:#fff;color:#0a1426}
+.cfd-vp svg{width:18px;height:18px}
+.cfd-vw{flex:1;display:flex;align-items:center;gap:2px;height:26px}
+.cfd-vw i{flex:1;background:rgba(143,231,255,.7);border-radius:2px;min-height:3px}
+.cfd-voice b{font-size:13px;font-variant-numeric:tabular-nums;color:var(--ld-ink-2,rgba(235,235,245,.66))}
+.cfd-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* reactions and the comment button */
+.cfd-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:10px}
+.cfd-chip{display:inline-flex;align-items:center;gap:5px;height:34px;min-width:44px;padding:0 11px;border-radius:17px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.06);color:#fff;font:inherit;font-size:14px;font-weight:600;cursor:pointer;justify-content:center}
+.cfd-chip.on{background:rgba(143,231,255,.16);border-color:rgba(143,231,255,.45)}
+.cfd-chip svg{width:18px;height:18px}
+.cfd-add{color:var(--ld-ink-2,rgba(235,235,245,.66))}
+.cfd-add span{font-size:13px;margin-left:-2px}
+.cfd-com{margin-left:auto;color:var(--ld-ink-2,rgba(235,235,245,.66))}
+.cfd-com span{color:#fff}
+.cfd-pick{display:flex;gap:6px;margin-top:8px;padding:6px;border-radius:24px;background:rgba(20,32,54,.9);border:1px solid rgba(255,255,255,.12);width:max-content;max-width:100%;
+  -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);animation:cfd-in .16s ease both}
+.cfd-emo{width:44px;height:44px;border-radius:22px;border:0;background:none;font-size:24px;cursor:pointer;line-height:1}
+.cfd-emo.on{background:rgba(143,231,255,.2)}
+/* comments */
+.cfd-cs{list-style:none;margin:10px 0 0;padding:10px 0 0;border-top:1px solid rgba(255,255,255,.07);display:flex;flex-direction:column;gap:10px}
+.cfd-c{display:flex;gap:8px;align-items:flex-start}
+.cfd-cb{flex:1;min-width:0}
+.cfd-cb>p{margin:0;font-size:15px;line-height:1.38;overflow-wrap:anywhere;white-space:pre-wrap}
+.cfd-cb>p b{font-weight:650;margin-right:2px}
+.cfd-cb .cfd-t{font-size:15px;margin:4px 0}
+.cfd-cb .cfd-img img{max-height:240px}
+.cfd-cm{display:flex;align-items:center;gap:4px;margin-top:2px;font-size:12px;color:var(--ld-ink-3,rgba(235,235,245,.42))}
+.cfd-cm span{margin-right:6px}
+.cfd-cm button{border:0;background:none;color:var(--ld-ink-2,rgba(235,235,245,.66));font:inherit;font-size:12px;font-weight:650;min-height:32px;padding:0 6px;cursor:pointer;border-radius:10px}
+.cfd-cm .cfd-mini.on{color:#8fe7ff}
+.cfd-all{border:0;background:none;color:var(--ld-ink-2,rgba(235,235,245,.66));font:inherit;font-size:14px;font-weight:600;min-height:32px;padding:0 2px;cursor:pointer}
+/* empty states: centred, one white pill button */
+.cfd-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;padding:40px 28px;min-height:50vh}
+.cfd-empty b{font-size:18px;font-weight:650}
+.cfd-empty p{margin:0;font-size:15px;line-height:1.4;color:var(--ld-ink-2,rgba(235,235,245,.66));max-width:300px}
+.cfd-white{margin-top:10px;height:44px;padding:0 20px;border:0;border-radius:22px;background:#fff;color:#0a1426;font:inherit;font-size:15px;font-weight:650;cursor:pointer}
+.cfd-spin{width:28px;height:28px;border-radius:50%;border:3px solid rgba(255,255,255,.15);border-top-color:#8fe7ff;animation:cfd-rot 1s linear infinite}
+@keyframes cfd-rot{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.cfd-spin{animation:none}}
+
+/* glass pop-over menu under ⋯ */
+.cfd-pop{position:fixed;right:14px;top:calc(env(safe-area-inset-top,0px) + 60px);z-index:45;min-width:230px;padding:6px;border-radius:20px;background:rgba(28,40,62,.82);border:1px solid rgba(255,255,255,.14);
+  box-shadow:0 18px 50px rgba(0,0,0,.45);-webkit-backdrop-filter:blur(26px) saturate(1.3);backdrop-filter:blur(26px) saturate(1.3);animation:cfd-in .14s ease both}
+.cfd-pop button{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:0 12px;border:0;border-radius:14px;background:none;color:#fff;font:inherit;font-size:16px;text-align:left;cursor:pointer}
+.cfd-pop button span{width:22px;text-align:center;font-size:17px}
+.cfd-pop button:active,.cfd-pop button:focus-visible{background:rgba(255,255,255,.1)}
+
+/* the public pill: the SAME bar as Home (redesign-p1.js LowiTalkBar, data-mode="public" while Community shows), same place, size and
+   look; only its words and target change. A globe sits in the field, "Everyone in Community sees this" shows above it while you
+   write, and the idle bar's fourth button (her voice on Home) is the Send arrow, drawn here so the bar's own buttons stay as they are.
+   Typing and recording are the bar's own states (redesign-p2.js html.rd-typing / html.rd-recing). */
+#cfStrip{display:none}
+html.cfd-on #cfStrip{display:flex;flex-direction:column;gap:6px;margin-bottom:6px}
+html.cfd-on #cfStrip:empty{display:none}
+html.cfd-on #rdDock .rd-bar[data-mode="public"] .rd-f::before{content:"";flex:none;align-self:center;width:18px;height:18px;margin:0 2px 0 6px;background:#8fe7ff;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M3 12h18M12 3c2.6 2.7 3.8 5.7 3.8 9s-1.2 6.3-3.8 9c-2.6-2.7-3.8-5.7-3.8-9S9.4 5.7 12 3z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M3 12h18M12 3c2.6 2.7 3.8 5.7 3.8 9s-1.2 6.3-3.8 9c-2.6-2.7-3.8-5.7-3.8-9S9.4 5.7 12 3z'/%3E%3C/svg%3E") center/contain no-repeat}
+html.cfd-on.rd-typing #rdDock .rd-bar[data-mode="public"] .rd-f::before{align-self:flex-start;margin-top:8px}
+html.cfd-on #rdDock .rd-bar[data-mode="public"]>[data-rd="voice"]{background:#fff;color:#0e1c30}
+html.cfd-on #rdDock .rd-bar[data-mode="public"]>[data-rd="voice"] svg{display:none}
+html.cfd-on #rdDock .rd-bar[data-mode="public"]>[data-rd="voice"]::before{content:"";width:18px;height:18px;background:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 19V5M6 11l6-6 6 6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 19V5M6 11l6-6 6 6'/%3E%3C/svg%3E") center/contain no-repeat}
+.cfd-pub,.cfd-note{margin:0 auto;display:flex;align-items:center;gap:6px;padding:5px 12px;border-radius:14px;font-size:13px;font-weight:600;color:#d8f6ff;background:rgba(14,28,48,.72);
+  border:1px solid rgba(143,231,255,.28);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.cfd-pub svg{width:14px;height:14px}
+.cfd-note{color:#fff}
+.cfd-att,.cfd-rep{display:flex;align-items:center;gap:10px;padding:6px 6px 6px 8px;border-radius:20px;background:rgba(14,28,48,.78);border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.cfd-att img{width:52px;height:52px;border-radius:12px;object-fit:cover;flex:none}
+.cfd-att b{flex:1;min-width:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cfd-att .cfd-pill{flex:none;height:24px;font-size:12px}
+.cfd-rep span{flex:1;min-width:0;font-size:14px;padding-left:6px;color:#d8f6ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cfd-xb{flex:none;width:36px;height:36px;border-radius:18px;border:0;background:rgba(255,255,255,.1);color:#fff;display:grid;place-items:center;padding:0;cursor:pointer}
+.cfd-xb svg{width:16px;height:16px}
+
+/* profile sheet (section 7) */
+#cfProfile{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,0);transition:background .25s ease;display:flex;align-items:flex-end}
+#cfProfile.on{background:rgba(0,0,0,.45)}
+.cfd-sh{position:relative;width:100%;max-width:600px;margin:0 auto;max-height:92vh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;border-radius:28px 28px 0 0;
+  padding:10px 18px calc(env(safe-area-inset-bottom,0px) + 24px);background:linear-gradient(180deg,#122038,#060c1a);border:1px solid rgba(255,255,255,.1);border-bottom:0;
+  transform:translateY(100%);transition:transform .28s cubic-bezier(.2,.8,.2,1);color:#fff}
+#cfProfile.on .cfd-sh{transform:none}
+@media (prefers-reduced-motion:reduce){.cfd-sh,#cfProfile{transition:none}}
+.cfd-grip{width:38px;height:5px;border-radius:3px;background:rgba(255,255,255,.3);margin:0 auto 6px}
+.cfd-shx{position:absolute;left:14px;top:14px}
+.cfd-pf{display:flex;flex-direction:column;align-items:center;text-align:center;padding-top:20px}
+.cfd-ring{--p:0;position:relative;width:128px;height:128px;border-radius:50%;display:grid;place-items:center;
+  background:radial-gradient(closest-side,#0b1830 86%,transparent 88% 100%),conic-gradient(#8fe7ff calc(var(--p)*1%),rgba(255,255,255,.12) 0)}
+.cfd-rav{width:104px;height:104px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:rgba(255,255,255,.04)}
+.cfd-rav .cp-form,.cfd-rav svg{width:96px!important;height:96px!important}
+.cfd-lv{position:absolute;bottom:-8px;left:50%;transform:translateX(-50%);padding:4px 10px;border-radius:12px;background:#8fe7ff;color:#06203a;font-size:12px;font-weight:750;white-space:nowrap}
+.cfd-pf h2{margin:18px 0 2px;font-size:24px;font-weight:750;letter-spacing:-.01em}
+.cfd-sub{margin:0;color:var(--ld-ink-2,rgba(235,235,245,.66));font-size:14px}
+.cfd-stats{display:flex;justify-content:center;gap:10px;width:100%;margin:16px 0 4px}
+.cfd-stats div{flex:1;max-width:120px;padding:10px 6px;border-radius:18px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;gap:2px}
+.cfd-stats b{font-size:22px;font-weight:750;font-variant-numeric:tabular-nums}
+.cfd-stats span{font-size:12px;color:var(--ld-ink-2,rgba(235,235,245,.66));line-height:1.2}
+.cfd-acts{display:flex;gap:10px;width:100%;margin:12px 0 6px}
+.cfd-btn{flex:1;height:44px;border-radius:22px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);color:#fff;font:inherit;font-size:15px;font-weight:650;cursor:pointer}
+.cfd-yours,.cfd-grid-s{width:100%;text-align:left;margin-top:16px}
+.cfd-yours h3,.cfd-grid-s h3{margin:0 0 4px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#8fe7ff}
+.cfd-yours p{margin:0 0 10px;font-size:14px;color:var(--ld-ink-2,rgba(235,235,245,.66))}
+.cfd-dots{display:flex;flex-wrap:wrap;gap:10px}
+.cfd-dot{width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.14);background:radial-gradient(circle at 35% 30%,var(--a),var(--b));cursor:pointer;display:grid;place-items:center;padding:0;font-size:14px}
+.cfd-dot.on{border-color:#fff;box-shadow:0 0 0 3px rgba(143,231,255,.45)}
+.cfd-dot.lock{opacity:.45}
+.cfd-link{margin-top:8px;border:0;background:none;color:#8fe7ff;font:inherit;font-size:14px;font-weight:650;min-height:40px;padding:0;cursor:pointer}
+.cfd-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;border-radius:16px;overflow:hidden}
+.cfd-gi{aspect-ratio:1;border:0;padding:0;background:rgba(255,255,255,.05);cursor:pointer;line-height:0}
+.cfd-gi img{width:100%;height:100%;object-fit:cover}
+.cfd-none{margin:0;font-size:14px;color:var(--ld-ink-2,rgba(235,235,245,.66));padding:14px 0}
+.cfd-row{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:50px;margin-top:18px;padding:0 16px;border-radius:16px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);color:#fff;font:inherit;font-size:15px;cursor:pointer}
+
+/* start tab: Community first in the bar when the app opens on the feed (lowi.redesign.start, community-feed.js) */
+html.rd-start-com #rdDock .rd-t[data-rd="foryou"]{order:-1}
+/* the feed fades out just above the dock and is solid behind it (its height follows the dock's top, community-feed.js scrim()), so
+   no post reads through the chips, the pill or the tab row */
+html.cfd-on #cfFeed::after{content:"";position:fixed;left:0;right:0;bottom:0;height:var(--cfd-scrim,calc(env(safe-area-inset-bottom,0px) + 150px));pointer-events:none;
+  background:linear-gradient(180deg,rgba(4,10,24,0),rgba(4,10,24,.88) 26px,#040a18 38px)}
+/* who posted today */
+.cfd-here{flex:none;display:flex;align-items:center;gap:10px;padding:2px 4px 4px}
+.cfd-faces{display:flex;flex:none}
+.cfd-hf{width:34px;height:34px;margin-left:-8px;border-radius:50%;border:2px solid #071226;background:#0e1c34;padding:0;display:grid;place-items:center;overflow:hidden;cursor:pointer;line-height:0}
+.cfd-hf:first-child{margin-left:0}
+.cfd-hf .cp-form,.cfd-hf svg{width:30px!important;height:30px!important}
+.cfd-here span{font-size:14px;color:var(--ld-ink-2,rgba(235,235,245,.66));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cfd-kind{flex:none;font-size:12px;font-weight:650;padding:4px 9px;border-radius:12px;background:rgba(255,196,120,.14);border:1px solid rgba(255,196,120,.35);color:#ffe2b8}
+.cfd-save{display:inline-flex;align-items:center;gap:6px;margin:10px 2px 0;height:36px;padding:0 14px;border-radius:18px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);color:#fff;font:inherit;font-size:14px;font-weight:650;cursor:pointer}
+.cfd-save svg{width:17px;height:17px}
+.cfd-save.on{color:#8fe7ff;border-color:rgba(143,231,255,.4)}
+.cfd-petc{flex:none;height:34px;padding:0 12px;border-radius:17px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font:inherit;font-size:13px;font-weight:650;cursor:pointer}
+.cfd-petc.on{background:rgba(255,196,120,.2);border-color:rgba(255,196,120,.55)}
+/* very small phones (320 wide): the public pill keeps its words readable; the mic is still in the typing row (redesign-p2.js) */
+@media (max-width:359px){html.cfd-on #rdDock .rd-bar[data-mode="public"]>[data-rd="mic"]{display:none}
+  html.cfd-on #rdDock .rd-bar[data-mode="public"] .rd-f::before{width:16px;height:16px;margin:0 0 0 2px}}
+/* her speech lines belong to her tab: on Community she is not on screen, so none floats over the feed (praise.js drops new ones) */
+html.rd-p1.rd-com #lpPraise{display:none!important}
+/* the tab switch is one view transition (community-feed.js tabSwitch): the feed's own fade-in waits, the content cross-fades */
+html.cfd-vt #cfFeed{animation:none}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.22s}
+
+/* 13 Dec 2026 (Emmanuel: "the only emoji that we need, just heart" / "no black bars ... like the widget room design style"): one heart,
+   the faces of who left one, soft hearts floating up the picture, no numbers; the post is a widget-room glass card (True Black: neutral) */
+html:not([data-tb-keep]) .cfd-post{background:linear-gradient(160deg,rgba(28,96,104,.42),rgba(10,40,52,.5));border:1px solid rgba(94,234,212,.38);border-radius:26px;box-shadow:0 0 22px rgba(45,212,191,.22),0 10px 30px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.16)}
+.cfd-body{position:relative}
+.cfd-heart{display:inline-grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border-radius:50%;cursor:pointer;color:#fff;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.26);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+html:not([data-tb-keep]) .cfd-heart{background:rgba(10,52,58,.5);border-color:rgba(94,234,212,.42);box-shadow:0 0 16px rgba(45,212,191,.22)}
+.cfd-heart svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.cfd-heart.on svg{fill:#ff3b6b;stroke:#ff6b8f}
+.cfd-heart.pop{animation:cfdHeartPop .42s cubic-bezier(.3,1.6,.5,1)}
+@keyframes cfdHeartPop{35%{transform:scale(1.22)}}
+.cfd-likers{display:inline-flex;align-items:center;flex:none}
+.cfd-liker{display:grid;place-items:center;width:28px;height:28px;margin-left:-9px;border-radius:50%;overflow:hidden;border:2px solid rgba(160,245,230,.9);background:rgba(10,30,40,.75);position:relative;z-index:calc(3 - var(--i,0))}
+.cfd-liker:first-child{margin-left:0}
+.cfd-liker>*{width:100%;height:100%}
+.cfd-hfloat{position:absolute;right:12px;bottom:12px;width:64px;height:220px;pointer-events:none;z-index:2}
+.cfd-hfloat i,.cfd-hburst{position:absolute;bottom:0;width:22px;height:22px;opacity:0;pointer-events:none;background:linear-gradient(135deg,#ffb347 0%,#ff3b6b 48%,#a43bff 100%);filter:drop-shadow(0 2px 6px rgba(255,59,107,.35));
+  --cfd-heart:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 20.3s-7.6-4.6-9.2-9.4C1.7 7.4 3.9 4.2 7.3 4.2c2 0 3.6 1.1 4.7 2.8 1.1-1.7 2.7-2.8 4.7-2.8 3.4 0 5.6 3.2 4.5 6.7-1.6 4.8-9.2 9.4-9.2 9.4z'/%3E%3C/svg%3E");
+  -webkit-mask:var(--cfd-heart) center/contain no-repeat;mask:var(--cfd-heart) center/contain no-repeat}
+.cfd-hfloat i{left:calc(var(--x,0) * 9px + 6px);animation:cfdHeartUp var(--d,3.6s) linear var(--w,0s) infinite}
+@keyframes cfdHeartUp{0%{transform:translate(0,0) scale(.55);opacity:0}12%{opacity:.85}45%{transform:translate(7px,-45%) scale(.95)}75%{transform:translate(-5px,-160%) scale(1.05);opacity:.55}100%{transform:translate(3px,-480%) scale(1.15);opacity:0}}
+.cfd-hburst{right:22px;z-index:3;width:30px;height:30px;animation:cfdHeartBurst 1.3s cubic-bezier(.2,.7,.3,1) forwards}
+@keyframes cfdHeartBurst{0%{transform:translate(0,0) scale(.4);opacity:0}15%{transform:translate(0,-14px) scale(1.15);opacity:1}100%{transform:translate(var(--x,0),-190px) scale(.9);opacity:0}}
+@media (prefers-reduced-motion:reduce){.cfd-hfloat i{animation:none;opacity:.8;transform:translateY(calc(var(--k,0) * -26px)) scale(.8)}.cfd-hfloat i:nth-child(n+7){display:none}.cfd-heart.pop,.cfd-hburst{animation:none}}

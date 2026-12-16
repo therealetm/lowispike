@@ -28,7 +28,9 @@ test('time sits inline at the end of the last line: text flows inline, the foote
   assert.match(rule(P + ' .cr-room .cm-foot'), /float:right!important/);
   assert.match(rule(P + ' .cr-room .cm-foot .cp-more'), /clip-path:inset\(50%\)/);
   assert.match(css, /\.cm-foot \.cp-more:focus-visible\{position:static!important/, 'keyboard users still reach it');
-  assert.match(js, /'cp-more'\)\)\+'<time datetime=/, 'the actions button still renders before the time');
+  /* changed 13 Dec 2026 (Emmanuel: "We don't want any timestamp, so it looks more active"): the time is only drawn when SHOW_TIMES is on (off) */
+  assert.match(js, /'cp-more'\)\)\+\(SHOW_TIMES\?'<time datetime=/, 'the actions button still renders, the time only behind SHOW_TIMES');
+  assert.match(js, /const SHOW_TIMES=false;/);
 });
 
 test('reactions are small pills, actions are small pills', () => {

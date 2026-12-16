@@ -22,9 +22,16 @@
     /* ---------- style sheets ---------- */
     let seen = new WeakSet(), edits = [];
     const LIGHT_MEDIA = /prefers-color-scheme\s*:\s*light/i;
+    /* 14 Dec 2026 (found profiling the app's opening): only properties that can hold a colour are read. The walk used to read every
+       longhand of every rule (widths, margins, display ...), about 0.6 s of the opening in Chromium; the property names repeat, so
+       each name is tested once. Same rewrite: the whole style sheet text after the walk is identical (checked in the browser). */
+    const COLOR_PROP = /color|background|border|shadow|outline|fill|stroke|filter|image|decoration|rule|caret|scrollbar|highlight|mask|^--/, propOk = new Map();
+    const mayColor = p => { let r = propOk.get(p); if (r === undefined) { r = COLOR_PROP.test(p); propOk.set(p, r); } return r; };
     function fixStyle(st) {
         for (let i = 0; i < st.length; i++) {
-            const prop = st[i], v = st.getPropertyValue(prop);
+            const prop = st[i];
+            if (!mayColor(prop)) continue;
+            const v = st.getPropertyValue(prop);
             if (!v) continue;
             const n = C.rewrite(v);
             if (n == null || n === v) continue;
@@ -62,7 +69,15 @@
         edits = []; seen = new WeakSet();
     }
     let soon = 0;
-    function sweepSoon() { if (!on || soon) return; soon = requestAnimationFrame(() => { soon = 0; sweep(); }); }
+    /* 12 Dec 2026 (rd-launch): under the launch cover (html.lw-boot) the page adds a style sheet every few milliseconds and each sweep
+       restyled the whole page once more; there the sweeps are gathered every 250 ms, and everything left is swept the moment the cover
+       lifts (lowi:boot-ready, before that frame is painted). */
+    function sweepSoon() {
+        if (!on || soon) return;
+        if (H.classList.contains('lw-boot')) { soon = setTimeout(() => { soon = 0; sweep(); }, 250); return; }
+        soon = requestAnimationFrame(() => { soon = 0; sweep(); });
+    }
+    window.addEventListener('lowi:boot-ready', () => { if (on) sweep(); });
     try {
         new MutationObserver(muts => {
             for (const m of muts) for (const n of m.addedNodes) {

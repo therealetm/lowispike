@@ -258,6 +258,43 @@
         return out;
     }
 
+    /* 14 Dec 2026 (Emmanuel: "sometimes it's wrong ... I have no option to edit it ... to the point where it will reanalyze it
+       accordingly or rescore it"): the person's own words for what is on the plate -> the same normalized answer as a photo read
+       ({isFood, dishes, total, confidence, note, verdictBlock: null, mode}), so a result card can score the meal again.
+       1) lowi-ai mealfix (LowiAsk.call, the fix the photo sheet and Community already use): the photo's foods and portions go
+          along, so the plate size the photo showed stays; the person's words win. 2) If that is not possible (no chat module,
+          its daily limit, an error), the food-photo name read (analyseName). The photo itself is not sent again: food-photo
+          reads a photo OR a name, never both. Never uses one of the photo checks. No verdict block comes back, so the app's
+          own rules alone decide the new verdict. Throws Error with .code: consent | limit | sign_in | off | busy | net | slow | failed. */
+    async function rescore(text, dishes, opts) {
+        opts = opts || {};
+        const q = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+        if (q.length < 2) { const e = new Error('failed'); e.code = 'failed'; throw e; }
+        const l = opts.lang || lang();
+        if (!(await consentOk(true))) throw noConsent('consent');
+        const A = root.LowiAsk;
+        let first = null;
+        if (A && typeof A.call === 'function') {
+            try {
+                const plate = (Array.isArray(dishes) ? dishes : []).slice(0, 8).filter(d => d && d.name).map(d => ({ name: String(d.name).slice(0, 80), portion: String(d.portion || '').slice(0, 40), grams: +d.grams || 0, kcal: +d.kcal || 0, protein: +d.protein || 0, carbs: +d.carbs || 0, fiber: +d.fiber || 0 }));
+                const j = await A.call({ action: 'mealfix', lang: l, text: q, dishes: plate });
+                const out = normalize({ dishes: j && j.dishes, confidence: 'medium', note: j && j.note });
+                if (out.isFood) { out.total = totals(out.dishes); out.mode = 'fix'; return out; }
+                first = Object.assign(new Error('failed'), { code: 'failed' });
+            } catch (e) { first = e; }
+        }
+        try {
+            return await analyseName(q, { lang: l, token: opts.token });   // isFood false: the words are not food, the caller says so
+        } catch (e) {
+            /* the most useful reason: the fix's own limit or sign-in, else what the name read said (unless only 'off'), else the fix's */
+            const c1 = first && first.code, c2 = e && e.code === 'off' && probeWhy === 'net' ? 'net' : e && e.code;   /* offline reads as 'off' there */
+            let code = c1 === 'limit' || c1 === 'sign_in' ? c1 : c2 && c2 !== 'off' ? c2 : c1 || c2 || 'failed';
+            if (!RESCORE_CODES.includes(code)) code = 'failed';
+            const er = new Error(code); er.code = code; throw er;
+        }
+    }
+    const RESCORE_CODES = ['consent', 'limit', 'sign_in', 'off', 'busy', 'net', 'slow', 'failed'];
+
     // Oct 27: names the phone's food words can't translate (an English meal in the German "Wie immer" list) go to the
     // function's translate mode once. It never uses a photo check. Resolves [{en,de,es}] in the same order, or null.
     async function translateNames(names, opts) {
@@ -413,5 +450,5 @@
         });
         return run();
     }
-    return { KEYS, normalize, totals, title, endpoint, available, allowance, analyse, analyseName, translateNames, nameReady: () => nameOn, mount, prep, TRY_MS, AI_PX, strings: STR, consentState, _reset() { probe = null; probeAt = 0; probeWhy = ''; nameOn = false; seen.clear(); }, _why: why };
+    return { KEYS, normalize, totals, title, endpoint, available, allowance, analyse, analyseName, rescore, translateNames, nameReady: () => nameOn, mount, prep, TRY_MS, AI_PX, strings: STR, consentState, _reset() { probe = null; probeAt = 0; probeWhy = ''; nameOn = false; seen.clear(); }, _why: why };
 });

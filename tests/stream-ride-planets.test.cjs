@@ -15,7 +15,7 @@ const sr = read('stream-ride.js'), sc = read('body-world-3d-scene.js'), snd = re
 const body = name => { const i = sr.indexOf('function ' + name + '('); assert.ok(i > 0, name); return sr.slice(i, sr.indexOf('\n}\n', i) + 2); };
 
 test('a tap does what is under the finger: a stream takes her, a planet pulls her in, anything else is the jump; a bad cell ahead keeps it the jump', () => {
-    assert.ok(sr.includes("else if (!p.lock && e.type === 'pointerup' && performance.now() - p.t0 < 350) tapAt(e.clientX, e.clientY);"), 'a quick tap asks what is under it');
+    assert.ok(sr.includes("else if (!p.lock && e.type === 'pointerup' && performance.now() - p.t0 < 350) { if (!tri(e.clientX, e.clientY)) tapAt(e.clientX, e.clientY); }"), 'a quick tap asks what is under it (three on her open the gesture controller)');
     const t = body('tapAt'), at = s => { const i = t.indexOf(s); assert.ok(i > 0, s); return i; };
     const guard = at("if (!G.portal || G.s < C.sp + 30 || G.air || dangerNear()) { jump(); return; }");
     const stream = at('const t = streamAt(x, y);\n  if (t) {'), world = at('const w = worldAt(x, y); if (w) { pullIn(w); return; }\n  jump();');

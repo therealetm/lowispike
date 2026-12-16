@@ -218,7 +218,7 @@
       '<p class="cwk-why"><b>' + esc(u.why) + '</b><br>' + esc(tx.why) + '</p></div></div>';
   }
   function html() {
-    if (!F() || !TX() || !AP()) return '<p class="cwk-sub">' + esc(L('Loading the challenge…', 'Challenge lädt…', 'Cargando el reto…')) + '</p>';
+    if (!F() || !TX() || !AP()) return '<p class="cwk-sub"><i class="lw-spin" aria-hidden="true"></i> ' + esc(L('Loading the challenge…', 'Challenge lädt…', 'Cargando el reto…')) + '</p>';
     sync();
     const ph = phase(st());
     return ph.k === 'intro' ? introHTML() : ph.k === 'wait' ? waitHTML(ph) : ph.k === 'run' ? runHTML(ph) : doneHTML(ph);

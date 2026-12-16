@@ -46,7 +46,10 @@ test('the recorder: own camera, the text stays on top and is drawn into the vide
     assert.match(SP, /var vid = \{facingMode: R\.face, width: \{ideal: 1920\}, height: \{ideal: 1080\}/);
     /* changed 30 Nov 2026, evening (Emmanuel: "I recorded myself and there was no voice"): the camera itself is recorded (picture + microphone);
        the text is burned in when the video is made for saving (see the tests below) */
-    assert.match(SP, /cover\(x, v, OW, OH, R\.mir\); drawText\(x, txt, OW, OH, R\.pos\);/, 'the text is in the saved video');
+    /* changed 13 Dec 2026: the picture is drawn by frameTo (cover, or with R.fit the whole picture: the camera screen's "no zooming in") */
+    assert.match(SP, /frameTo\(x, v, OW, OH, R\); drawText\(x, txt, OW, OH, R\.pos\);/, 'the text is in the saved video');
+    /* changed 14 Dec 2026: R.crop first (the camera's raw YouTube band; with R.fit that part whole, blurred around) */
+    assert.match(SP, /function frameTo\(x, v, w, h, R\) \{ if \(R && R\.crop && R\.fit\) fitCrop\([^}]*else if \(R && R\.crop\) cropDraw\([^}]*else if \(R && R\.fit\) fitDraw\(/, 'R.fit keeps the whole picture');
     /* changed 30 Nov 2026, night: the camera's picture with a microphone opened fresh for this take */
     assert.match(SP, /R\.rec = new MediaRecorder\(rs, \{mimeType: mt, videoBitsPerSecond: 12e6, audioBitsPerSecond: 192000\}\)/);
     assert.match(SP, /if \(held > 350 && REC\.state === 'rec'\) pause\(\); else if \(REC\.was === 'rec' && held <= 350\) pause\(\);/, 'hold = records while held; tap = toggles');

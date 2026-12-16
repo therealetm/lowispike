@@ -35,7 +35,11 @@ test('six forms follow the level, colours follow the star sign', () => {
     assert.deepStrictEqual([1, 4, 5, 10, 15, 20, 24, 25].map(C.formFor), [0, 0, 1, 2, 3, 4, 4, 5]);
     assert.strictEqual(C.FORMS.length, 6);
     const a = C.palette('pisces').a, b = C.palette('leo').a; assert.ok(Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) > 0.2);
-    assert.deepStrictEqual(C.palette('').a, a, 'no sign = as painted');
+    /* 15 Dec 2026 (the owner: "why is it pink? ... Why is it not aligned with my star sign color?"): no sign is no longer the painted
+       Pisces colours but a calm pearl of its own, pale and grey-white, never pink */
+    const n = C.palette('').a, mx = Math.max(...n), mn = Math.min(...n);
+    assert.notDeepStrictEqual(n, a, 'no sign = a calm pearl, not Pisces'); assert.ok(mx - mn < 0.08 && mn > 0.75, 'pale and nearly grey: ' + n);
+    assert.deepStrictEqual(C.palette('nope'), C.palette(''), 'an unknown sign is the same pearl');
 });
 test('wiring: loaded after the companion files, cached offline, no XP, one companion, reduced motion untouched', () => {
     const ui = read('apple-ui.js'), sw = read('sw.js'), src = read('jelly-home.js');
@@ -103,8 +107,10 @@ test('9 Dec: on his home a pinch zooms the home itself and two taps are the menu
     assert.match(bw, /if \(!\(hz && hz\.zoom && hz\.zoom\(wf\)\)\) world\.zoom\(wf,/, 'wheel');
     assert.match(bw, /onDouble: \(x, y\) => \{[^\n]*hs\.wants\(\)\) return;[^\n]*toggleZoom\(\)/, 'double tap');
     /* the galaxy tap and the stream: she is pulled far, then the ride begins from where she is, at her size */
-    assert.match(jh, /flew = !!\(W\.LowiStreamRide && LowiStreamRide\.fly && LowiStreamRide\.fly\(rideFrom\(vw\), dir\)\)/, '10 Dec: a touch on the open sky and she flies out of his home there, free');
-    assert.match(jh, /if \(!flew\) S\.pull = \{ p: \[p\[0\], p\[1\], K\.FAR_Z\], t: 0, far: true \}/, 'the far pull only where the game\'s world is not made yet');
+    /* 13 Dec 2026 (Emmanuel: "When I tap the world, the companion flies not through the stream, it flies off"): a touch on the open sky
+       starts the game the way every start from Home does, the launch into the stream; she no longer flies out free from Home */
+    assert.match(jh, /took = !!\(W\.LowiStreamRide && LowiStreamRide\.tap\(rideFrom\(vw\)\)\); \} catch \(x\) \{ \}\n\s+if \(!took\) S\.pull = \{ p: \[p\[0\], p\[1\], K\.FAR_Z\], t: 0, far: true \}/, 'the open sky launches her into the stream; the far pull only where the game cannot run');
+    assert.ok(!/LowiStreamRide\.fly\(/.test(jh), 'Home never asks for free flight');
     assert.match(jh, /dirPoint\(K\.ARCH\[0\], K\.ARCH\[1\], hv, vw\.asp\)/);
     assert.match(jh, /LowiStreamRide\.tap\(rideFrom\(vw\)\)/);
     assert.match(ride, /h: okAt && at\.h > 8 \? at\.h :/);

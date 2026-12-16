@@ -8,7 +8,8 @@
    world's Water bubble stay one story. Bottle size: LowiSpiritCore (the same size the Water bloom's long press on Bottle steps). */
 (function (root) {
   'use strict';
-  var D = root.document, el = null, wantOpen = false, loading = false;
+  var D = root.document, el = null, wantOpen = false, loading = false, histOn = false;   /* 13 Dec 2026, fifth pass: the last 7 days wait behind one History row, as in Fasting */
+  var HIST = { en: 'History', de: 'Verlauf', es: 'Historial' };
   var GOAL = 6, ML = 250;
   function lang() { try { var l = (D.documentElement.lang || navigator.language || 'en').slice(0, 2); return l === 'de' || l === 'es' ? l : 'en'; } catch (e) { return 'en'; } }
   var L = lang(), de = L === 'de';
@@ -111,13 +112,14 @@
       (lit ? '<span class="ld-row-end">' + esc(lit) + '</span>' : '') + ico('chev', 'ld-chev') + '</button>' +
       '<button type="button" class="ld-row" data-wd="undo"' + (n > 0 ? '' : ' disabled') + '><span class="ld-row-ico">' + ico('undo') + '</span><span class="ld-row-tx"><b>' + esc(T.undo) + '</b><small>' + esc(n > 0 ? T.undoS : T.none) + '</small></span></button>' +
       '</div>' +
-      '<p class="ld-label">' + esc(T.week) + '</p>' +
+      '<div class="ld-list" style="margin-top:var(--ld-s3)"><button type="button" class="ld-row wd-histbtn" data-wd="hist" aria-expanded="' + histOn + '"><span class="ld-row-ico">' + ico('undo') + '</span><span class="ld-row-tx"><b>' + esc(HIST[L] || HIST.en) + '</b><small>' + esc(T.week) + '</small></span>' + ico('chev', 'ld-chev') + '</button></div>' +
+      (!histOn ? '' : '<p class="ld-label">' + esc(T.week) + '</p>' +
       '<div class="ld-bars">' + days.map(function (x, i) {
         return '<div class="ld-bar' + (i === 6 ? ' is-today' : '') + '"><span>' + esc(fmt(x.c)) + '</span><i style="--ld-p:' + Math.round(x.c / max * 100) + '%' + (x.c >= GOAL ? '' : ';opacity:.55') + '"></i>' +
           esc(x.d.toLocaleDateString(loc, { weekday: 'short' }).replace('.', '')) + '</div>';
       }).join('') + '</div>' +
       '<div class="ld-stats"><div class="ld-stat"><b>' + esc(fmt(sum / 7)) + '</b><small>' + esc(T.avg) + '</small></div>' +
-      '<div class="ld-stat"><b>' + hit + '/7</b><small>' + esc(T.hit) + '</small></div></div>' +
+      '<div class="ld-stat"><b>' + hit + '/7</b><small>' + esc(T.hit) + '</small></div></div>') +
       '<p class="ld-note">' + esc(T.hold) + '</p>';
   }
   function log(kind) {
@@ -135,6 +137,7 @@
     var k = b.getAttribute('data-wd');
     if (k === 'sips' || k === 'cup' || k === 'bottle') log(k);
     else if (k === 'undo') { try { var B = root.LowiHomeBloomsV2; if (B && typeof B.undoWater === 'function') B.undoWater(); } catch (er) { } }
+    else if (k === 'hist') histOn = !histOn;
     else if (k === 'size') { var K = root.LowiSpiritCore; try { if (K && K.nextBottleMl && K.setBottleMl) K.setBottleMl(K.nextBottleMl(K.bottleMl())); } catch (er) { } }
     setTimeout(paint, 60);
   }

@@ -22,6 +22,9 @@
 //        me the transcript, if there is a transcript, or the text on the screen ... and the bio. And then I can translate it"):
 //        a TikTok video -> {caption, author, transcript (spoken words), onscreen (text shown on screen), transcribed}. When the video
 //        file cannot be fetched (Instagram, or TikTok refuses), only the caption comes back and transcribed=false.
+//        16 Dec 2026: also {views (the play count, 0 when unknown), handle}.
+//   POST {action:"remix", text, samples:[up to 5 of the person's own captions]}  every signed-in member, counted like "words" (16 Dec 2026):
+//        the text in the person's own voice, same meaning, length and language -> {text}. An empty text -> 400 bad_request (nothing counted).
 //   POST {action:"write", v:1, stream, run, kind, lang, ui, targets|n, account, liked, avoid, ask?, paste?, pool}  every signed-in member (counts once as
 //        captions / spoken) (10 Dec 2026, owner message 13: "analyze that and then creatively recreate new text based on the viral structure
 //        ... something that checks for logic ... I should be able to see what it's doing in the back end"): the text engine (engine.ts pure,
@@ -364,14 +367,36 @@ Deno.serve(async (req) => {
       const w = await who(req, "words"); if (!w.sub) return out(req, w.why ? 403 : 401, { error: w.why || "sign_in" });
       const link = clip(body.link, 400); if (!/^https:\/\/([a-z0-9-]+\.)*(tiktok\.com|instagram\.com)\//i.test(link)) return out(req, 400, { error: "bad_link" });
       if ((await take(w.sub, "words", w.max)) !== "ok") return out(req, 429, { error: "limit" });
-      const m = await meta(link), v = /tiktok\.com/i.test(link) ? await tiktokVideo(link) : null;
-      if (!v) return out(req, 200, { ok: true, caption: clip(m.title, 2200), author: clip(m.author || m.handle, 80), thumb: m.thumb || "", transcript: "", onscreen: "", transcribed: false });
+      /* 16 Dec 2026 (swipe-share): the reply also carries `views` (the page's play count, 0 when unknown) and `handle`, so a shared
+         video is saved into the Swipe file with its numbers and its creator kept as a reference */
+      const vi = { views: 0 }, m = await meta(link), v = /tiktok\.com/i.test(link) ? await tiktokVideo(link, vi) : null;
+      if (!v) return out(req, 200, { ok: true, caption: clip(m.title, 2200), author: clip(m.author || m.handle, 80), handle: clip(m.handle, 80), views: vi.views, thumb: m.thumb || "", transcript: "", onscreen: "", transcribed: false });
       const r = await gemini([{ inlineData: { mimeType: v.mime, data: v.b64 } }, { text: [
         "Write down the words of this short video exactly, in the video's own language. Do not translate, do not summarise, do not add anything.",
         "`transcript`: every spoken word, in order, as sentences (empty if nobody speaks).",
         "`onscreen`: every piece of text shown on screen (captions burned into the video, titles, stickers), one line per piece, in order, without repeating the same line (empty if there is none).",
         "Return JSON." ].join("\n") }], WORDS, 4096);
-      return out(req, 200, { ok: true, caption: clip(m.title, 2200), author: clip(m.author || m.handle, 80), thumb: m.thumb || "", transcript: clip(r.transcript, 8000), onscreen: clip(r.onscreen, 3000), transcribed: true });
+      return out(req, 200, { ok: true, caption: clip(m.title, 2200), author: clip(m.author || m.handle, 80), thumb: m.thumb || "", transcript: clip(r.transcript, 8000), onscreen: clip(r.onscreen, 3000), transcribed: true, handle: clip(m.handle, 80), views: vi.views });
+    }
+    /* 16 Dec 2026 (Emmanuel: "I can easily translate it into German and also remix it so it sounds something like how I write stuff,
+       Now that doesn't take any guessing game"): one saved text rewritten in the person's own voice, learned from up to 5 of their own
+       captions. Same meaning, same length, same language; nothing invented. Every signed-in member, counted like "words". An empty
+       text answers bad_request before anything is counted (the phone asks that way whether this action exists). */
+    if (body.action === "remix") {
+      const text = clip(body.text, 3000); if (!text) return out(req, 400, { error: "bad_request" });
+      const samples = (Array.isArray(body.samples) ? body.samples : []).slice(0, 5).map((s) => clip(s, 600)).filter(Boolean);
+      const w = await who(req, "words"); if (!w.sub) return out(req, w.why ? 403 : 401, { error: w.why || "sign_in" });
+      if ((await take(w.sub, "remix", w.max)) !== "ok") return out(req, 429, { error: "limit" });
+      const r = await gemini([{ text: [
+        "Rewrite the TEXT below so it sounds like the PERSON wrote it themselves.",
+        "Keep the meaning, the order of the ideas and roughly the same length (number of lines and words). Keep the TEXT's language.",
+        "Take only the voice from the person's own captions: their word choice, sentence length, casing, punctuation, emoji habits, slang.",
+        "Do not add facts, numbers, names, claims or hashtags that are not in the TEXT. No dashes as separators. Return JSON {text}.",
+        samples.length ? "The person's own captions:\n" + samples.map((s, i) => (i + 1) + ". " + s).join("\n") : "No captions given: write it plain, casual and short, like a text message.",
+        "TEXT:\n" + text,
+      ].join("\n\n") }], TRANS, 4096);
+      const t = clip(r?.text, 4000); if (!t) return out(req, 502, { error: "ai_failed" });
+      return out(req, 200, { ok: true, text: t });
     }
     if (body.action === "fill") {
       if (!(await isOwner(req))) return out(req, 403, { error: "owner_only" });

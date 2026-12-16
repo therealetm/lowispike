@@ -358,7 +358,9 @@
         const x = ensureX(), r = topR2(), w = topWorld(), hs = topHost();
         const away = H.classList.contains('wh-away');
         /* Oct 22 2026: the World map stick is gone, so inside a cell world (html.wh-away) the same X shows; closeTop flies back to Misty */
-        const on = !!(r || st.today || w || hs || away);
+        /* 13 Dec 2026: a sheet that is a page with its own Back (New post: .pg-back) needs no second round button; this one sat over its Back */
+        const own = !!(hs && hs.querySelector('.pg-back'));
+        const on = !!(r || st.today || w || (hs && !own) || away);
         H.classList.toggle('wh-x-away', away && !(r || st.today || w || hs));
         H.classList.toggle('wh-host-on', !!hs);
         H.classList.toggle('wh-x-on', on);
@@ -1307,6 +1309,16 @@
         W.addEventListener('lowi:misty-open', () => { if (homeActive() && !aquarium()) openMisty('aura'); });
         W.addEventListener('lowi:misty-pet', () => { if (homeActive() && !aquarium()) pet(); });
         wireMistyHold();
+        /* 13 Dec 2026 (Emmanuel: "going back to the home has a transition ... It restarts the game ... You go to the home screen, it
+           should look like an aquarium, like nothing changed. It was chilling the whole time as you were gone."): Home from the tab bar
+           (redesign-p1.js #rdDock) is instant, the way the X and Back are (LowiSections.instant): no galaxy warp in (galaxy-zoom.js), no
+           slide (liquid-glass.js), no camera dive from the spirit world (body-world-3d.js syncBack settles it at once). This click runs
+           first (capture), before the bar's own handler switches the tab. */
+        D.addEventListener('click', e => {
+            const b = e.target && e.target.closest && e.target.closest('#rdDock .rd-t[data-rd="home"]'); if (!b) return;
+            try { if (W.LowiSections) W.LowiSections.instant = true; } catch (x) { }
+            setTimeout(() => { if (homeActive() && st.pull) settle(); }, 0);
+        }, true);
         W.addEventListener('resize', layout);
         const mo = new MutationObserver(() => { clearTimeout(st.mt); st.mt = setTimeout(tick, 60); });
         mo.observe(D.body, { childList: true });

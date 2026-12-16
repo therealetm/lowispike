@@ -43,7 +43,8 @@ test('swipe left/right through the posts, X, swipe down or Escape closes', () =>
 
 test('the page shows only what the post already has', () => {
   const pg = fnSrc(html, 'function pvPage(p, k)');
-  assert.match(pg, /\(p\.ts \? '<span>' \+ esc\(ago\(p\.ts\)\)/, 'a date only when there is one');
+  /* changed 13 Dec 2026 (Emmanuel: "We don't want any timestamp ... no timestamp to when the person sent a message or an image"): no date */
+  assert.doesNotMatch(pg, /ago\(p\.ts\)/, 'no date on the post');
   assert.match(pg, /n > 0 \? '<span class="pv-likes">'/, 'likes only when there are any');
   assert.match(pg, /\(cap \? '<p class="pv-cap"/, 'a caption only when there is one');
   const md = fnSrc(html, 'function pvMedia(p)');

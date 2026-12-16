@@ -183,8 +183,38 @@
         if (o.queue && (cur || queue.length)) { queue.push(h); return h; }
         cancel(); run(h); return h;
     }
+    /* 14 Dec 2026 (Emmanuel, iPhone: the chat's speakers "none of them work"): text that has no recorded clip (an AI answer) is said
+       by the device voice, started right here, synchronously, inside the tap that asked for it. speak() first awaits the clip list
+       and a clip download (up to 2.5 s for a sentence that has none) before the device voice starts, and iPhone Safari only lets
+       speechSynthesis talk from inside a tap, so those answers stayed silent there. Each sentence is its own utterance, all queued
+       in the same tap (no long-utterance cut-off). Emoji and markdown marks are not read out. Same handle as speak(): cancel() stops
+       it, speaking() is true while it talks, opts.onstart / onend fire once. Returns null when the device has no voice. */
+    const SAY_MARK = /[*_#`~>|]+/g, SAY_EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu;
+    function sayNow(text, o) {
+        o = o || {};
+        const lang = L(o.lang || appLang()), ps = pieces(String(text == null ? '' : text).replace(/^[ \t]*[-\u2022][ \t]+/gm, '').replace(SAY_MARK, '').replace(SAY_EMOJI, ' ')).filter(p => /[\p{L}\p{N}]/u.test(p));
+        const S = W.speechSynthesis;
+        if (!S || !W.SpeechSynthesisUtterance || !ps.length) return null;
+        cancel();
+        const h = { text: String(text), lang, o, ended: false, started: true, device: ps.length, now: true };
+        cur = h; W.__lowiVoiceSaid = h.text;
+        const v = bestVoice(lang);
+        let left = ps.length, began = false, poll = 0;
+        const done = () => { clearInterval(poll); if (cur === h) finish(h); };
+        ps.forEach(p => {
+            const u = new SpeechSynthesisUtterance(p); u.lang = BCP[lang]; if (v) u.voice = v; u.rate = o.rate || 1; u.pitch = 1;
+            u.onstart = () => { if (began || cur !== h) return; began = true; media(true); try { o.onstart && o.onstart({ type: 'start' }); } catch (e) { } };
+            u.onend = u.onerror = () => { if (--left <= 0) done(); };
+            try { S.speak(u); } catch (e) { left--; }
+        });
+        try { if (S.paused) S.resume(); } catch (e) { }
+        if (left <= 0) { done(); return null; }
+        /* some browsers never fire onend: once the device stops talking, it is over */
+        let quiet = 0; poll = setInterval(() => { if (cur !== h) { clearInterval(poll); return; } if (S.speaking || S.pending) { quiet = 0; return; } if (++quiet >= 3) done(); }, 500);
+        return h;
+    }
     const speaking = () => !!(cur || queue.length);
-    W.LowiVoice = Object.assign({}, api, { speak, cancel, speaking, unlock, setRate, supported: () => typeof Audio === 'function' || !!W.speechSynthesis, current: () => cur, prefetch: (text, lang) => { lang = L(lang || appLang()); data().then(d => pieces(text).forEach(p => clipFor(d, lang, p))); } });
+    W.LowiVoice = Object.assign({}, api, { speak, sayNow, cancel, speaking, unlock, setRate, supported: () => typeof Audio === 'function' || !!W.speechSynthesis, current: () => cur, prefetch: (text, lang) => { lang = L(lang || appLang()); data().then(d => pieces(text).forEach(p => clipFor(d, lang, p))); } });
     /* the tutorial's own voice starting stops this one (one voice at a time) */
     W.addEventListener('lowi:media', e => { const d = e.detail || {}; if (d.on && d.id && d.id !== 'app-voice' && /voice/.test(d.id) && speaking()) cancel(); });
     /* the app going to the background stops the voice, like the tutorial */

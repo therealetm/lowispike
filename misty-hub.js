@@ -212,7 +212,9 @@
         /* 9 Dec 2026 (Emmanuel: "I clicked on Ihre Perle ... it just took me to the home screen ... nothing seems like it happened"): the
            row says what happens, and it happens: her page steps aside and she plays with it right there (playThing) */
         h += row('thing', ICO2.pearl, T('Her pearl', 'Ihre Perle', 'Su perla'), pearl ? T('Watch her play with it. Tap the pearl to flick it, she brings it back.', 'Schau ihr beim Spielen zu. Tipp die Perle an, sie holt sie zurück.', 'Mírala jugar. Toca la perla para lanzarla y ella te la trae.') : T('Locked: it comes to her home on her first day.', 'Gesperrt: sie kommt am ersten Tag zu ihr nach Hause.', 'Bloqueada: llega a su casa el primer día.'), '', pearl ? ' data-thing="pearl"' : ' aria-disabled="true" data-locked');
-        h += row('thing', ICO2.shell, T('Her music shell', 'Ihre Musikmuschel', 'Su concha musical'), shell ? T('Hear her play it. Tap the shell and it rings.', 'Hör ihr beim Spielen zu. Tipp die Muschel an, sie klingt.', 'Escúchala tocarla. Toca la concha y suena.') : T('Locked: it comes on a day you log a meal, water or a Move.', 'Gesperrt: sie kommt an einem Tag mit einer Mahlzeit, Sips Wasser oder einem Move.', 'Bloqueada: llega el día que anotes una comida, agua o un Move.'), '', shell ? ' data-thing="shell"' : ' aria-disabled="true" data-locked');
+        /* 13 Dec 2026 (Emmanuel: "Mach die Muschel weg. Die macht auch gar keinen Sinn."): the shell is never shown at Home (jelly-things.js
+           SHELL_AT_HOME), so her page has no row for it either */
+        if (W.LowiJellyThings && W.LowiJellyThings.SHELL_AT_HOME) h += row('thing', ICO2.shell, T('Her music shell', 'Ihre Musikmuschel', 'Su concha musical'), shell ? T('Hear her play it. Tap the shell and it rings.', 'Hör ihr beim Spielen zu. Tipp die Muschel an, sie klingt.', 'Escúchala tocarla. Toca la concha y suena.') : T('Locked: it comes on a day you log a meal, water or a Move.', 'Gesperrt: sie kommt an einem Tag mit einer Mahlzeit, Sips Wasser oder einem Move.', 'Bloqueada: llega el día que anotes una comida, agua o un Move.'), '', shell ? ' data-thing="shell"' : ' aria-disabled="true" data-locked');
         if (W.LowiJellyGarden) {
             const plants = G && G.plants ? G.plants.length : 0, beams = G && G.balance != null ? G.balance : 0;
             h += row('garden', ICO2.garden, T('Her garden', 'Ihr Garten', 'Su jardín'), plants ? T(plants + (plants === 1 ? ' plant' : ' plants') + ' in her home. Plant more with your sunbeams.', plants + (plants === 1 ? ' Pflanze' : ' Pflanzen') + ' bei ihr. Pflanz mehr mit deinen Sonnenstrahlen.', plants + (plants === 1 ? ' planta' : ' plantas') + ' en su casa. Planta más con tus rayos de sol.') : T('Plant cell flowers in her home with your sunbeams.', 'Pflanz Zellblumen bei ihr, mit deinen Sonnenstrahlen.', 'Planta flores de célula en su casa con tus rayos de sol.'), '\u2600\uFE0E ' + beams, ' aria-label="' + esc(T('Her garden: ' + beams + ' sunbeams to spend', 'Ihr Garten: ' + beams + ' Sonnenstrahlen zum Ausgeben', 'Su jardín: ' + beams + ' rayos de sol para gastar')) + '"');
@@ -220,12 +222,12 @@
         /* 9 Dec 2026 (Emmanuel: "why is Aura Shop and Garden so far away?"): the two shops sit together */
         h += row('door', ICO2.aura, T('Aura shop', 'Aura-Shop', 'Tienda de auras'), T('A glow around her, paid with XP', 'Ein Leuchten um sie, bezahlt mit XP', 'Un brillo a su alrededor, pagado con XP'), '', ' data-door="aura" aria-expanded="' + (sec === 'aura') + '" aria-controls="mhSec"');
         const Lt = W.LowiLetters, live = !!(Lt && typeof Lt.open === 'function');
-        h += row('letters', ICO2.letter, T('Letters', 'Briefe', 'Cartas'), live ? T('Letters on stone from friends. Keep them in her home.', 'Briefe auf Stein von Freunden. Bewahr sie bei ihr auf.', 'Cartas en piedra de amigos. Guárdalas en su casa.') : T('Soon: friends send her letters on stone. They take a while to arrive.', 'Bald: Freunde schicken ihr Briefe auf Stein. Sie brauchen eine Weile.', 'Pronto: tus amigos le mandan cartas en piedra. Tardan un poco en llegar.'), live ? '' : T('Soon', 'Bald', 'Pronto'), live ? '' : ' aria-disabled="true"');
+        h += row('letters', ICO2.letter, T('Letters', 'Briefe', 'Cartas'), live ? T('Letters from friends, carved into her trees.', 'Briefe von Freunden, in ihre Bäume geschnitzt.', 'Cartas de amigos, talladas en sus árboles.') : T('Soon: friends send her letters. They take a while to arrive.', 'Bald: Freunde schicken ihr Briefe. Sie brauchen eine Weile.', 'Pronto: tus amigos le mandan cartas. Tardan un poco en llegar.'), live ? '' : T('Soon', 'Bald', 'Pronto'), live ? '' : ' aria-disabled="true"');
         return '<p class="ld-label mh2-lab">' + esc(T('Her things', 'Ihre Sachen', 'Sus cosas')) + '</p><div class="ld-list mh2-list">' + h + '</div>' + (sec === 'aura' ? secHtml() : '');
     }
     function lookHtml() {
         const n = name(), rows = [];
-        if (W.LowiCompanion && W.LowiCompanion.open) rows.push(row('door', ICO2.forms, T('Her look', 'Ihr Aussehen', 'Su aspecto'), T('Her forms and how she grows into the next one', 'Ihre Formen und wie sie in die nächste wächst', 'Sus formas y cómo crece a la siguiente'), '', ' data-door="look"'));
+        if (W.LowiCompanion && W.LowiCompanion.open) rows.push(row('door', ICO2.forms, T('Her card', 'Ihre Karte', 'Su carta'), T('Her level, her six forms and her card to save', 'Ihr Level, ihre sechs Formen und ihre Karte zum Speichern', 'Su nivel, sus seis formas y su carta para guardar'), '', ' data-door="look"')); /* 15 Dec 2026: her page leads with her card */
         rows.push(row('door', ICO2.grow, T('Levels', 'Level', 'Niveles'), T('What every level gives her', 'Was ihr jedes Level bringt', 'Lo que le da cada nivel'), '', ' data-door="grow" aria-expanded="' + (sec === 'grow') + '" aria-controls="mhSec"'));
         rows.push(row('rename', ICO2.pen, T('Rename ' + n, n + ' umbenennen', 'Cambiar el nombre de ' + n), '', ''));
         return '<p class="ld-label mh2-lab">' + esc(T('Her look', 'Ihr Aussehen', 'Su aspecto')) + '</p><div class="ld-list mh2-list">' + rows.join('') + '</div>' + (sec === 'grow' ? secHtml() : '');
@@ -251,23 +253,37 @@
             '<div class="ld-list mh2-list">' + row('hist', ICO2.day, T('Earlier days', 'Frühere Tage', 'Días anteriores'), T('Yesterday, this week, this month, this year', 'Gestern, diese Woche, dieser Monat, dieses Jahr', 'Ayer, esta semana, este mes, este año'), '', ' aria-expanded="' + (sec === 'hist') + '"') + '</div>' +
             (sec === 'hist' ? '<section class="mh-sec mh2-hist" id="mhSec"><div class="mh-body">' + historyTab() + '</div></section>' : '');
     }
+    /* 15 Dec 2026, third round: no birthday yet = no sign; the stand-in record (misty: true) only carries Pisces for the classic look */
+    function ownSign() { try { const B = W.LowiBirthCompanion, c = B && B.get && B.get(); return (c && !c.misty && c.sign) || ''; } catch (e) { return ''; } }
     function portrait() {
-        try { const P = W.LowiPortrait; if (P && P.own) return P.own('mhbig', { cls: 'mh2-port' }); } catch (e) { }
+        try { const P = W.LowiPortrait; if (P && P.own) return P.own('mhbig', { cls: 'mh2-port', sign: ownSign() }); } catch (e) { }
         return art();
     }
-    function html(sayOverride) {
-        const xp = xpNow(), s = stageOf(xp), a = aura(), n = name();
-        const say = sayOverride || '';
+    /* 15 Dec 2026, third round (E-man: "Make it a card I'd actually show people"): her hub opens with the SAME header as her page
+       (companion.js LowiCompanion.header): her card (a tap opens it), level, the bar in her sign's colour, XP to the next level, when
+       the next form comes, what makes her grow. The old header stays only where companion.js is missing. */
+    function legacyHead(s, n) {
         const pct = s ? Math.round(s.pct * 100) : 0;
-        const talkLabel = T('Say something to ' + n, 'Sag ' + n + ' etwas', 'Dile algo a ' + n);
-        return '<div class="mh mh2 cme cme-in" id="mistyHub" data-noi18n data-sec="' + esc(sec) + '" data-back-step="' + esc(sec || 'top') + '" style="--a:' + esc(a.a) + ';--b:' + esc(a.b) + '">' +
-            '<header class="mh2-hero">' +
+        return '<header class="mh2-hero">' +
                 '<div class="mh2-art"><span class="mh-glow" aria-hidden="true"></span>' + portrait() + fx() + '</div>' +
                 '<div class="mh-name"><h2 class="ld-display">' + esc(n) + '</h2></div>' +
                 (s ? '<p class="mh2-lv">' + esc(T('Level ', 'Level ', 'Nivel ') + s.level + ' · ' + s.name) + '</p>' +
                     '<div class="ld-progress mh2-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '" aria-label="' + esc(T('Progress to the next level', 'Fortschritt zum nächsten Level', 'Progreso al siguiente nivel')) + '"><i style="--ld-p:' + pct + '%"></i></div>' +
                     '<p class="ld-cap mh2-next">' + esc(nextLine(s)) + '</p>' : '') +
-            '</header>' +
+            '</header>';
+    }
+    function head(s, n) {
+        let h = '';
+        try { const LC = W.LowiCompanion; if (LC && LC.header) h = LC.header({ where: 'hub', nameHTML: '<div class="mh-name"><h2 class="ld-display">' + esc(n) + '</h2></div>' }); } catch (e) { h = ''; }
+        return h ? '<header class="mh2-hero mh2-hd">' + h + '</header>' : legacyHead(s, n);
+    }
+    function headFill() { try { const LC = W.LowiCompanion, h = sheet(); if (h && LC && LC.headerFill) LC.headerFill(h); } catch (e) { } }
+    function html(sayOverride) {
+        const xp = xpNow(), s = stageOf(xp), a = aura(), n = name();
+        const say = sayOverride || '';
+        const talkLabel = T('Say something to ' + n, 'Sag ' + n + ' etwas', 'Dile algo a ' + n);
+        return '<div class="mh mh2 cme cme-in" id="mistyHub" data-noi18n data-sec="' + esc(sec) + '" data-back-step="' + esc(sec || 'top') + '" style="--a:' + esc(a.a) + ';--b:' + esc(a.b) + '">' +
+            head(s, n) +
             '<section class="ld-card ld-card--hero mh2-now" aria-label="' + esc(T('Now', 'Jetzt', 'Ahora')) + '"><span class="ld-label">' + esc(T('Now', 'Jetzt', 'Ahora')) + '</span><p class="mh2-nowtx">' + esc(nowLine()) + '</p>' +
                 (say ? '<p class="mh-say mh2-say" role="status" aria-live="polite">' + esc(say) + '</p>' : '<p class="mh-say mh2-say" role="status" aria-live="polite" hidden></p>') + '</section>' +
             '<button type="button" class="ld-btn ld-btn--primary ld-btn--block ld-btn--lg mh2-talk" data-mh="talk">' + ICO2.talk + '<span>' + esc(talkLabel) + '</span></button>' +
@@ -371,6 +387,7 @@
         try { if (W.LowiWorldHome && W.LowiWorldHome.state && W.LowiWorldHome.state.today) W.LowiWorldHome.openToday(false); } catch (e) { }
         tab = 'today'; sec = '';
         R2.sheet(html(sayOverride), { cls: 'wh-ms-ov mh-ov one-sheet' });
+        headFill();
         try { W.LowiWorldHome && W.LowiWorldHome.syncX && setTimeout(W.LowiWorldHome.syncX, 20); } catch (e) { }
         hideNudge();
         return true;
@@ -380,6 +397,7 @@
         const t = D.createElement('div'); t.innerHTML = html(sayOverride);
         /* BH-016: keep focus on the same button (mood, Glow, ...) instead of dropping it to the page */
         if (W.LowiR2 && W.LowiR2.keepFocus) W.LowiR2.keepFocus(ex, t.firstChild); else ex.replaceWith(t.firstChild);
+        headFill();
     }
     function close() { const ex = sheet(); const ov = ex && ex.closest('.r2-ov'); try { if (ov && W.LowiR2 && W.LowiR2.close) W.LowiR2.close(ov); else if (ov) ov.remove(); } catch (e) { ov && ov.remove(); } }
     /* 9 Dec 2026: talking is her talk field at the top of Home (jelly-talk.js); the AI chat only where she has no aquarium */

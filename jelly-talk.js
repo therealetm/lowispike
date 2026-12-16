@@ -5,7 +5,7 @@
 
    At Home in her aquarium (jelly-home.js, menu hidden) she says a short line in a speech bubble now and then, with her small voice
    (jelly-voice.js):
-   - small (Puffcell, levels 1-4) she speaks alien ("Mi lu? Bo!") and tries the words you taught her, broken ("wa... wa-ter?");
+   - small (levels 1-4, her first form: the Jellybud since 14 Dec 2026) she speaks alien ("Mi lu? Bo!") and tries the words you taught her, broken ("wa... wa-ter?");
    - as she grows (her forms: levels 5, 10, 15) she says them clean, then in short sentences of your language (EN/DE/ES).
    - tap the bubble: one field opens, "Say something" (10 Dec 2026, Emmanuel: "conversation with her makes her do things in the
      world"; until then the field was "Teach a word"). The field is at the top of the screen and so is your line (the keyboard
@@ -66,7 +66,7 @@
         return out;
     }
     function parse(raw) { try { return learn(JSON.parse(raw || '[]'), '', 0); } catch (e) { return []; } }
-    /* how well she speaks: her form (0 Puffcell .. 5) -> 0 alien, 1 single words, 2 short sentences, 3 sentences */
+    /* how well she speaks: her form (0 = levels 1-4 .. 5) -> 0 alien, 1 single words, 2 short sentences, 3 sentences */
     function skill(form) { return Math.max(0, Math.min(3, form | 0)); }
     /* a word she is still learning: "wa... wa-ter?" */
     function broken(word) {
@@ -199,11 +199,23 @@
         ask: { en: 'Say something to {name}', de: 'Sag {name} etwas', es: 'Dile algo a {name}' },
         askPlain: { en: 'Say something', de: 'Sag etwas', es: 'Di algo' },
         ex: { en: 'For example:', de: 'Zum Beispiel:', es: 'Por ejemplo:' }, ph: { en: 'Type here', de: 'Hier schreiben', es: 'Escribe aquí' },
-        ok: { en: 'Say', de: 'Sagen', es: 'Decir' }, x: { en: 'Close', de: 'Schließen', es: 'Cerrar' },
+        ok: { en: 'Say', de: 'Sagen', es: 'Decir' }, back: { en: 'Back', de: 'Zurück', es: 'Atrás' },
         says: { en: 'Your companion says', de: 'Dein Begleiter sagt', es: 'Tu compañero dice' },
         you: { en: 'You said', de: 'Du hast gesagt', es: 'Dijiste' }
     };
-    const core = { KEY, MAX, LEN, SAY_LEN, K, R, liftFor, SYL, SAY, TX, ACTS, ACT_IDS, ANSWER, EXAMPLES, alien, clean, learn, parse, skill, broken, line, echo, readMs, calm, runLen, pause, tidy, norm, newWord, understand, answer, example };
+    /* round 2, 15 Dec 2026: a touch on her (jelly-home.js pet) gets a short line back now and then, at most one every PET_GAP ms (never on
+       navigation; no XP). Small (skill under 2) she answers in her own sounds. o: { skill, lang, recent, rnd } */
+    const PET = { en: ['Hehe!', 'That tickles!', 'Hi, you!', 'Again!'], de: ['Hihi!', 'Das kitzelt!', 'Hallo, du!', 'Nochmal!'], es: ['\u00a1Jiji!', '\u00a1Cosquillas!', '\u00a1Hola, t\u00fa!', '\u00a1Otra vez!'] }, PET_GAP = 30000;
+    function petLine(o) {
+        o = o || {}; const rnd = o.rnd || Math.random;
+        if (skill(o.skill) < 2) return cap(alien(rnd, 2)) + '!';
+        const L = PET[o.lang] || PET.en, fresh = L.filter(t => (o.recent || []).indexOf(t) < 0), from = fresh.length ? fresh : L;
+        return from[Math.min(from.length - 1, Math.floor(rnd() * from.length))];
+    }
+    /* round 2, second pass (her bubble sat on the pearl she was showing you): the top of her as you see it, px, with the pearl on her head
+       while she carries it (pearl: LowiJellyThings.state(), its px { x, y, r } and held) */
+    function topOf(p, pearl) { const t = p.y - p.h / 2, q = pearl && pearl.held && pearl.px; return q && isFinite(q.y) && isFinite(q.r) ? Math.min(t, q.y - q.r * 1.25) : t; }
+    const core = { PET, PET_GAP, petLine, topOf, KEY, MAX, LEN, SAY_LEN, K, R, liftFor, SYL, SAY, TX, ACTS, ACT_IDS, ANSWER, EXAMPLES, alien, clean, learn, parse, skill, broken, line, echo, readMs, calm, runLen, pause, tidy, norm, newWord, understand, answer, example };
     if (typeof module === 'object' && module.exports) { module.exports = core; return; }
 
     /* ---------- the bubble and the one field ---------- */
@@ -214,7 +226,7 @@
     const tx = k => (TX[k] || {})[lang()] || TX[k].en;
     const HINT_KEY = 'lowi.jelly.taught', SAID_KEY = 'lowi.jelly.said';   /* taught: the old "Teach a word" count (kept, no longer shown); said: your first three lines to her (the "Tap to talk" line) */
     const myName = () => { try { const n = W.LowiBirthCompanion && W.LowiBirthCompanion.displayName && W.LowiBirthCompanion.displayName(); return clean(n || ''); } catch (e) { return ''; } };
-    const S = { el: null, form: null, until: 0, nextAt: 0, count: 0, last: '', recent: [], raf: 0, ready: false, run: 0, touchAt: 0, down: 0, you: null, youT: 0, heard: null, opened: 0, vv: null, scrim: null, think: false, lift: 0, liftRaf: 0 };
+    const S = { el: null, form: null, until: 0, nextAt: 0, pin: null, pinAt: 0, tap: null, count: 0, last: '', recent: [], raf: 0, ready: false, run: 0, touchAt: 0, down: 0, you: null, youT: 0, heard: null, opened: 0, vv: null, scrim: null, think: false, lift: 0, liftRaf: 0 };
     const still = () => { try { return W.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
     const J = () => W.LowiJellyHome;
     const voice = (l, form) => { try { W.LowiJellyVoice && LowiJellyVoice.play('talk', { n: l.syl, ask: l.ask, form }); } catch (e) { } };
@@ -237,7 +249,8 @@
     const ICON = {
         send: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 19V6M6.5 11.5L12 6l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
         film: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="2.5" y="6.5" width="13" height="11" rx="3.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 10.5l6-3v9l-6-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
-        x: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>'
+        /* the app's one round Back (bottom-close.js #lwBX): the same arrow */
+        back: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
     };
     function css() {
         if (D.getElementById('jtCss')) return;
@@ -276,8 +289,17 @@
             /* the field: at the top, a jelly capsule and small cells */
             '#jtForm{position:fixed;z-index:41;left:50%;top:' + top + ');transform:translateX(-50%);width:min(94vw,400px);box-sizing:border-box;margin:0;padding:0;border:0;background:none;color:#fff;animation:jtDrop .3s cubic-bezier(.3,1.2,.5,1) both}' +
             '#jtForm::before{content:"";position:absolute;z-index:-1;left:50%;top:-120px;width:100vw;height:calc(100% + 170px);transform:translateX(-50%);background:linear-gradient(180deg,rgba(4,14,34,.66),rgba(4,14,34,.44) 62%,rgba(4,14,34,0));pointer-events:none}' +
-            '#jtForm .jt-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;margin:0 0 4px}' +
-            '#jtForm label{display:block;min-width:0;margin:0 0 0 16px;font:700 15px/1.2 ' + FONT + ';color:#fff;text-shadow:0 1px 6px rgba(0,16,44,.85)}' +
+            /* 15 Dec 2026 (the owner: "no X buttons, one back arrow top left on every screen"): the head is the screen's round Back, top
+               left in the corner like on every other screen (bottom-close.js #lwBX: its spot, size, rim and dark glass), then the title
+               12px right of it, whole: it wraps and is never cut, faded or ellipsized. The Back's margin takes it from the field's left
+               edge (50vw - min(47vw,200px)) to the screen's corner (the safe area + 15px), wherever the field sits */
+            '#jtForm .jt-head{display:flex;align-items:center;gap:12px;min-height:50px;margin:0 0 4px}' +
+            '#jtForm .jt-back{position:relative;flex:0 0 auto;align-self:flex-start;box-sizing:border-box;width:44px;height:44px;min-height:0;margin:3px 0 3px calc(env(safe-area-inset-left,0px) + 15px - 50vw + min(47vw,200px));padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;' +
+            'color:#fff;background:rgba(10,14,22,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1.5px solid rgba(255,255,255,.42);box-shadow:none;opacity:1;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform .12s ease,background-color .12s ease}' +
+            '#jtForm .jt-back svg{width:24px;height:24px;filter:drop-shadow(0 0 1.5px rgba(0,0,0,.6)) drop-shadow(0 1px 3px rgba(0,0,0,.45))}' +
+            '#jtForm .jt-back::after{content:"";position:absolute;inset:-6px;border-radius:50%}' +
+            '#jtForm .jt-back:active{transform:scale(.9);background:rgba(255,255,255,.14)}#jtForm .jt-back:focus-visible{outline:2px solid #7fd4ff;outline-offset:3px}' +
+            '#jtForm label{display:block;flex:1 1 auto;min-width:0;max-height:none;margin:0;padding:0 8px 0 0;overflow:visible;white-space:normal;text-overflow:clip;overflow-wrap:break-word;-webkit-line-clamp:none;font:700 15px/1.2 ' + FONT + ';color:#fff;text-shadow:0 1px 6px rgba(0,16,44,.85)}' +
             '#jtForm .jt-row{display:flex;align-items:center;gap:8px}' +
             '#jtForm .jt-cap{position:relative;flex:1;min-width:0;display:flex;align-items:center;box-sizing:border-box;height:56px;padding:0 5px 0 4px;border:1px solid rgba(214,244,255,.62);border-radius:28px 30px 28px 29px/29px 28px 30px 28px;background:' + MEM + ',rgba(16,42,84,.6);' + WET + 'box-shadow:' + GLOW + ';transition:border-color .2s ease,box-shadow .2s ease}' +
             '#jtForm .jt-cap:focus-within{border-color:rgba(200,250,255,.95);box-shadow:' + GLOW + ',0 0 0 3px rgba(143,231,255,.34)}' +
@@ -288,7 +310,7 @@
             '#jtForm .jt-cell:active{transform:scale(.9)}#jtForm .jt-cell:focus-visible{outline:2px solid #8fe7ff;outline-offset:2px}' +
             /* send: the cell with the light on */
             '#jtForm .jt-ok{background:radial-gradient(42% 34% at 30% 22%,rgba(255,255,255,.95),rgba(255,255,255,0) 72%),radial-gradient(circle at 50% 62%,#c9f6ff,#7fd4ff 62%,#9aa8ff);border-color:rgba(255,255,255,.9);color:#06243a;box-shadow:inset 0 0 10px rgba(255,255,255,.7),0 0 18px -2px rgba(130,225,255,.85)}' +
-            '#jtForm .jt-film{width:52px;height:52px}#jtForm .jt-x{width:44px;height:44px}' +
+            '#jtForm .jt-film{width:52px;height:52px}' +
             '#jtForm .jt-exrow{display:flex;align-items:center;gap:8px;margin:8px 0 0 16px;font:500 13px/1.2 ' + FONT + ';color:rgba(240,246,255,.92);text-shadow:0 1px 6px rgba(0,16,44,.85)}' +
             '#jtForm .jt-ex{min-height:40px;max-width:100%;margin:0;padding:0 16px;border-radius:20px 22px 20px 21px/21px 20px 22px 20px;border:1px solid rgba(214,244,255,.5);background:' + MEM + ',rgba(22,54,104,.5);' + WET + 'box-shadow:inset 0 0 10px rgba(150,232,255,.4);color:#fff;font:600 15px/1.15 ' + FONT + ';text-align:left;text-shadow:0 1px 4px rgba(0,22,56,.7);cursor:pointer}' +
             /* your line: a pearl capsule at the top, where you typed it */
@@ -298,8 +320,14 @@
             '#jtYou.on{opacity:1;transform:none;animation:jtYouIn .36s cubic-bezier(.3,1.2,.5,1) both}' +
             /* while a film runs its stop pill sits at the top: the field and your line go under it */
             'html.jf-on #jtForm,html.jf-on #jtYou{--jt-top:64px}' +
+            /* 15 Dec 2026 (one field while asking, see openForm): the Home bar's field row goes while this field is up (display:none also
+               takes it out of the focus order, so the phone shows no field arrows); its tab row stays. Its own round Back is the one Back
+               on this screen: the app's round Back (#lwBX, which also steps away while you type) and the small rdA Back stay out of sight
+               and out of reach, so a tap on that corner is always this screen's Back and nothing else */
+            'html.jt-asking #rdDock .rd-bar{display:none!important}' +
+            'html.jt-asking #lwBX,html.jt-asking .rdA-back{display:none!important}' +
             '@media (prefers-reduced-motion:reduce){#jtBubble,#jtBubble.jt-below{transform:' + AT + ';transition:opacity .2s ease}#jtBubble.on,#jtBubble.on::before,#jtBubble.on::after,#jtBubble.jt-think.on,#jtBubble.jt-think.on::before,#jtBubble.jt-think.on::after{animation:none!important}' +
-            '#jtForm{animation:none}#jtForm .jt-cell,#jtForm .jt-cap{transition:none}#jtYou{transition:opacity .2s ease;transform:none}#jtYou.on{animation:none}}';
+            '#jtForm{animation:none}#jtForm .jt-cell,#jtForm .jt-cap,#jtForm .jt-back{transition:none}#jtYou{transition:opacity .2s ease;transform:none}#jtYou.on{animation:none}}';
         D.head.appendChild(s);
     }
     function bubble() {
@@ -307,7 +335,7 @@
         const host = D.body; if (!host) return null; css(); /* on the body: Home's own layout code re-wraps and hides what is put inside #tab-home */
         const b = D.createElement('button'); b.type = 'button'; b.id = 'jtBubble'; b.hidden = true;
         b.addEventListener('pointerdown', () => { if (S.until) S.until = Math.max(S.until, performance.now() + 4000); }); /* a finger on it: it stays for the tap */
-        b.addEventListener('click', e => { e.stopPropagation(); openForm(); });
+        b.addEventListener('click', e => { e.stopPropagation(); if (S.tap) { const f = S.tap; S.tap = null; hide(true); try { f(); } catch (x) { } return; } openForm(); });
         host.appendChild(b); S.el = b; return b;
     }
     /* her bubble goes. A finger that was already on its way to it must not land on the water behind it (a crumb, or the open sky and a
@@ -324,17 +352,24 @@
         S.raf = 0; if (!S.el || !S.until) return;
         const j = J(), p = j && j.px && j.px();
         if (!p || !free(true)) { hide(true); return; } if (performance.now() > S.until) { hide(); return; }
-        const w = S.el.offsetWidth / 2 + 8, hgt = S.el.offsetHeight, up = p.y - p.h / 2 - K.GAP, below = up - hgt < roof(); /* no room above her: the bubble goes under her, never on her */
+        let pl = null; try { pl = W.LowiJellyThings && W.LowiJellyThings.state ? W.LowiJellyThings.state() : null; } catch (e) { }
+        const w = S.el.offsetWidth / 2 + 8, hgt = S.el.offsetHeight, up = topOf(p, pl) - K.GAP, below = up - hgt < roof(); /* no room above her (and her pearl): the bubble goes under her, never on her */
         S.el.classList.toggle('jt-below', below);
         const x = Math.max(w, Math.min(innerWidth - w, p.x)), lean = Math.max(0, w - 30);
-        S.el.style.left = x + 'px'; S.el.style.top = (below ? Math.min(innerHeight - 12, p.y + p.h / 2 + K.GAP + hgt) : up) + 'px';
-        if (S.el.style.setProperty) S.el.style.setProperty('--jt-dx', Math.round(Math.max(-lean, Math.min(lean, p.x - x))) + 'px'); /* at the screen's edge the small bubbles still lead to her */
+        let bx = x, T0 = below ? Math.min(innerHeight - 12, p.y + p.h / 2 + K.GAP + hgt) : up;
+        T0 = Math.max(Math.min(roof() + hgt, innerHeight - 12), Math.min(innerHeight - 12, T0));   /* 16 Dec 2026: she keeps her place in the world when you look round (jelly-home.js), so she can be out of sight: her line stays on the screen, at the edge nearest her */
+        /* round 2: never over her level ring (her-level.js, top left): the bubble moves right of it, and on a narrow screen where it
+           cannot get past it there, just under it */
+        const rg = D.getElementById('herLevel'); if (rg && !rg.hidden) { const r = rg.getBoundingClientRect(); if (r.width && bx - w < r.right + 8 && T0 - hgt < r.bottom + 8 && T0 > r.top - 8) { bx = Math.min(innerWidth - w, r.right + 8 + w); if (bx - w + 8 < r.right + 4) T0 = Math.max(T0, r.bottom + 6 + hgt); } }
+        S.el.style.left = bx + 'px'; S.el.style.top = T0 + 'px';
+        if (S.el.style.setProperty) S.el.style.setProperty('--jt-dx', Math.round(Math.max(-lean, Math.min(lean, p.x - bx))) + 'px'); /* at the screen's edge the small bubbles still lead to her */
         S.raf = requestAnimationFrame(follow);
     }
     /* think: a thought (what she says by herself), not an answer: the same bubble, its small bubbles rising */
     function show(l, ms, plain, think) {
         const b = bubble(), j = J(); if (!b || !l || !l.text) return false;
         b.textContent = l.text; b.classList.toggle('jt-think', !!think); S.think = !!think; b.setAttribute('aria-label', tx('says') + ': ' + l.text + '. ' + tx('tap'));
+        S.tap = null;   /* only a pinned line (pin below) does something else when tapped */
         const hint = !plain && (+LS.get(SAID_KEY) || 0) < K.HINT;
         if (hint) { const s = D.createElement('small'); s.textContent = tx('tap'); b.appendChild(s); }
         b.hidden = false; b.classList.remove('jt-late'); S.until = performance.now() + (ms || K.SHOW_MS) + (hint ? 900 : 0); S.last = l.text;
@@ -353,6 +388,9 @@
         /* 9 Dec 2026: never over another screen (her line showed over Community > Ranking) or a full page (her garden) */
         const th = D.getElementById('tab-home'); if (th && !th.classList.contains('active')) return false;
         if (D.querySelector('.ld-shell')) return false;
+        /* 15 Dec 2026: never over her page (companion.js .cf-ov), her card (evo-card.js .evc-ov) or the evolution moment (#lhEvolution):
+           they sit over Home, which stays the active tab under them */
+        if (D.querySelector('.cf-ov, .evc-ov, #lhEvolution')) return false;
         return true;
     }
     /* the phone's keyboard comes from below. The field is at the top, so it is never behind it; the page may still have been
@@ -380,16 +418,38 @@
         if (S.form) { S.form.remove(); S.form = null; }
         if (S.vv) { try { W.visualViewport.removeEventListener('resize', S.vv); W.visualViewport.removeEventListener('scroll', S.vv); } catch (e) { } S.vv = null; }
         if (S.lift > 0 && !S.liftRaf) S.liftRaf = requestAnimationFrame(liftStep);
+        H.classList.remove('jt-asking');   /* the Home bar's field is back (every close path ends here: Back, Escape, the phone's Back, send, film, a touch beside it, leaving Home) */
+        reflow();
     }
+    /* round 2 (the simulated owner's screenshot: a dark strip under Home after typing): when the keyboard goes, the page goes back to the top and the
+       world is told the screen is whole again (body-world-3d.js sizes itself on resize), now and once the keyboard has slid away */
+    function reflow() {
+        try { if ((W.scrollY || 0) !== 0 || (D.scrollingElement && D.scrollingElement.scrollTop)) W.scrollTo(0, 0); } catch (e) { }
+        for (const ms of [60, 380]) setTimeout(() => { try { W.dispatchEvent(new Event('resize')); } catch (e) { } }, ms);
+    }
+    /* 15 Dec 2026 (the owner's screenshots of the ask screen: "g Misty etwas" behind a round Back, and two fields at once, this one and the
+       Home bar's "Mit Misty reden"; then, on the first fix: "no X buttons, one back arrow top left on every screen, so it's universal ...
+       Put the real back arrow top left, put the title next to it, and remove the X"): ONE field while it is open, and ONE Back:
+       - html.jt-asking hides the Home bar's field row (css() above), so there is one field and the phone shows no field arrows;
+       - its head is the app's round Back, top left, and the title right of it, whole. No X. The Back is this screen's own (data-no-bx:
+         bottom-close.js never takes it over), so it works with the keyboard up too, when the app's round Back steps away; while the
+         field is open that round Back (#lwBX) and the small rdA Back are hidden, so the corner holds one Back;
+       - one tap is one step: the Back only closes the field (it does not ask the shared back list, back-stack.js, so an entry left
+         in it is not popped as well), and you are on plain Home with the Home bar's field again;
+       - the clear sheet under it is not a window of its own: data-rda="skip" keeps the shared "Back everywhere" helper (index.html rdA)
+         from giving it a Back of its own;
+       - Escape and the phone's Back (back-swipe.js sends Escape) close it as one step too, wherever the focus is (keyEsc below), and
+         nothing else hears that Escape; data-back-layer tells back-swipe.js that something closed, so it does not go on and leave
+         the app. */
     function openForm() {
         if (S.form) return; const host = D.body; if (!host) return; css(); hide(true); hideYou();
-        const f = D.createElement('form'); f.id = 'jtForm'; f.setAttribute('autocomplete', 'off');
-        f.innerHTML = '<div class="jt-head"><label for="jtWord"></label><button type="button" class="jt-cell jt-x">' + ICON.x + '</button></div>' +
+        const f = D.createElement('form'); f.id = 'jtForm'; f.setAttribute('autocomplete', 'off'); f.setAttribute('data-back-layer', '');
+        f.innerHTML = '<div class="jt-head"><button type="button" class="jt-back" data-no-bx>' + ICON.back + '</button><label for="jtWord"></label></div>' +
             '<div class="jt-row"><div class="jt-cap"><input id="jtWord" type="text" maxlength="' + SAY_LEN + '" enterkeyhint="send" autocapitalize="sentences" autocomplete="off"><button type="submit" class="jt-cell jt-ok">' + ICON.send + '</button></div></div>' +
             '<div class="jt-exrow"><span></span><button type="button" class="jt-ex"></button></div>';
         const nm = myName(); f.querySelector('label').textContent = nm ? tx('ask').replace('{name}', nm) : tx('askPlain');
         f.querySelector('.jt-ok').setAttribute('aria-label', tx('ok'));   /* a symbol on the cell, its name spoken */
-        const x = f.querySelector('.jt-x'); x.setAttribute('aria-label', tx('x')); x.addEventListener('click', closeForm);
+        const bk = f.querySelector('.jt-back'); bk.setAttribute('aria-label', tx('back')); bk.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); closeForm(); });
         const inp = f.querySelector('input'); inp.placeholder = tx('ph');
         /* one thing she understands, a new one each time: a tap on it says it, so nobody has to guess what to type */
         const exText = example(lang(), S.opened++), ex = f.querySelector('.jt-ex'); f.querySelector('.jt-exrow span').textContent = tx('ex'); ex.textContent = exText; ex.setAttribute('aria-label', tx('ok') + ': ' + exText); ex.addEventListener('click', () => sayTo(exText));
@@ -397,11 +457,12 @@
         const film = W.LowiJellyFilm; let canFilm = false; try { canFilm = !!(film && film.can()); } catch (e) { }
         if (canFilm) { const fb = D.createElement('button'); fb.type = 'button'; fb.className = 'jt-cell jt-film'; fb.innerHTML = ICON.film; fb.setAttribute('aria-label', film.label()); fb.addEventListener('click', () => { closeForm(); film.start(); }); f.querySelector('.jt-row').appendChild(fb); }
         f.addEventListener('submit', e => { e.preventDefault(); sayTo(inp.value); });
+        inp.addEventListener('blur', () => setTimeout(() => { if (S.form) reflow(); }, 120));   /* round 2: the keyboard went, the field stays open */
         f.addEventListener('keydown', e => { if (e.key === 'Escape') closeForm(); e.stopPropagation(); });
         for (const t of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click']) f.addEventListener(t, e => e.stopPropagation());
         /* a clear sheet under the field: the touch beside it that closes it lands here, not on the water (no crumb, no flight to the sky) */
-        const sc = D.createElement('div'); sc.id = 'jtScrim'; sc.setAttribute('aria-hidden', 'true'); host.appendChild(sc); S.scrim = sc;
-        host.appendChild(f); S.form = f;
+        const sc = D.createElement('div'); sc.setAttribute('data-rda', 'skip'); sc.id = 'jtScrim'; sc.setAttribute('aria-hidden', 'true'); host.appendChild(sc); S.scrim = sc;
+        host.appendChild(f); S.form = f; H.classList.add('jt-asking');
         const vv = W.visualViewport; if (vv && vv.addEventListener) { S.vv = vvTop; vv.addEventListener('resize', S.vv); vv.addEventListener('scroll', S.vv); }
         vvTop(); if (!S.liftRaf) S.liftRaf = requestAnimationFrame(liftStep);
         try { inp.focus({ preventScroll: true }); } catch (e) { }
@@ -452,13 +513,36 @@
         const d = ms || readMs(t); if (!show({ text: t, syl: syl(t), ask: /\?\s*$/.test(t) }, d, true)) return false;
         S.run = 0; S.nextAt = performance.now() + d + span(R.QUIET) * 1000; return true;
     }
+    /* 15 Dec 2026 (Emmanuel: "when a new person is entering the world, the bubble that tells them to click on the stream behind them
+       should be the bubble coming from the companion. You made it an extra bubble, but it's the companion bubble talking. There's no
+       point on having extra bubbles"): a pinned line. While one is pinned (play-first.js: "Tap the stream behind me to start the game")
+       she says only that, in her own bubble and voice, about six seconds at a time with a short breath between; a tap on her bubble
+       does what the line says (tap) instead of opening the field. pin('') ends it (the ride started, she left Home). */
+    const PIN_ON = 6500, PIN_GAP = 2200;
+    function pin(text, tap) {
+        const t = String(text == null ? '' : text).trim();
+        if (!t) { if (S.pin) { S.pin = null; if (S.tap) { S.tap = null; hide(true); } } return false; }
+        const same = S.pin && S.pin.text === t; S.pin = { text: t, tap: typeof tap === 'function' ? tap : null }; if (!same) S.pinAt = 0;
+        return true;
+    }
+    function pinTick(now) {
+        if (!S.pin || S.form || now < (S.pinAt || 0)) return false;
+        /* the invite matters more than her nap: at night she stays awake while it is pinned (she never talks asleep) */
+        try { const j = J(); if (j && j.awake && j.state && j.state().mode === 'sleep') j.awake(40); } catch (e) { }
+        if (!free(true)) return false;
+        const t = S.pin.text; if (!show({ text: t, syl: syl(t), ask: false }, PIN_ON, true)) return false;
+        S.tap = S.pin.tap; try { S.el.setAttribute('aria-label', tx('says') + ': ' + t); } catch (e) { }
+        S.pinAt = now + PIN_ON + PIN_GAP; S.run = 0; S.nextAt = S.pinAt + span(R.QUIET) * 1000; return true;
+    }
     /* it is still again from now: she starts after a few seconds, with a new run, lively */
     function quiet(now) { S.touchAt = now; S.run = 0; S.nextAt = now + span(R.QUIET) * 1000; }
     function tick() {
         const now = performance.now();
         if (S.youT && S.you && !S.you.hidden) { const j = J(), st = j && j.state && j.state(); if (!st || !st.on || st.holo || D.querySelector('.r2-ov, #sheetwrap.on')) hideYou(); } /* left Home or the menu came: your line goes */
-        if (S.form) { const j = J(), st = j && j.state && j.state(); if (!st || !st.on || H.classList.contains('lr-on')) closeForm(); return; } /* left Home: the field goes */
+        if (S.form) { const j = J(), st = j && j.state && j.state(), th = D.getElementById('tab-home'); if (!st || !st.on || H.classList.contains('lr-on') || S.form.isConnected === false || (th && !th.classList.contains('active'))) closeForm(); return; } /* left Home (a tab of the bar, or it was taken away): the field goes */
+        if (H.classList.contains('jt-asking')) H.classList.remove('jt-asking');   /* never a Home bar left hidden */
         if (S.until) { if (now > S.until) hide(); else return; } /* her beat does not wait for a slow frame to take the bubble away */
+        if (S.pin) { pinTick(now); return; }   /* a pinned line: nothing else, no chatter */
         if (S.down > 0 || !free(false)) { S.ready = false; return; }
         if (!S.ready) { S.ready = true; if (S.nextAt < now + R.QUIET[0] * 1000) quiet(now); return; } /* she is free again (the menu went, she ate, the ride is over) */
         if (now < S.nextAt) return;
@@ -485,7 +569,20 @@
     for (const up of ['pointerup', 'pointercancel']) D.addEventListener(up, () => { if (S.down > 0) { S.down--; quiet(performance.now()); } }, true);
     D.addEventListener('visibilitychange', () => { S.down = 0; if (!D.hidden) quiet(performance.now()); }); /* back on the screen: lively again */
     W.addEventListener('lowi:aq-holo', e => { if (e.detail && e.detail.on) { hide(true); closeForm(); hideYou(); } });
+    /* 15 Dec 2026: Escape (a keyboard, or the phone's Back through back-swipe.js) while the field is open closes the field, one step,
+       wherever the focus is (the keyboard may be down), and nothing else hears it: not the shared back list (back-stack.js), not a
+       screen under it. First of all listeners (the window, capture) */
+    function keyEsc(e) { if (!S.form || !e || (e.key !== 'Escape' && e.key !== 'Esc')) return; closeForm(); e.stopPropagation(); }
+    W.addEventListener('keydown', keyEsc, true);
     /* a computer: T opens the field while she is free at Home (the bubble is the way in on a phone) */
     D.addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey || !(e.key === 't' || e.key === 'T') || S.form) return; const t = e.target; if (t && (/INPUT|TEXTAREA|SELECT/.test(t.tagName) || t.isContentEditable)) return; if (!free(true)) return; e.preventDefault(); openForm(); });
-    W.LowiJellyTalk = Object.assign({ say: () => !!speak(), tell, teach, sayTo, muse: () => !!speak(0, true, true), words: () => parse(LS.get(KEY)), open: openForm, state: () => ({ showing: !!S.until, form: !!S.form, count: S.count, last: S.last, run: S.run, next: Math.max(0, Math.round(S.nextAt - performance.now())), alone: Math.round((performance.now() - S.touchAt) / 1000), you: !!(S.you && !S.you.hidden && S.you.classList.contains('on')), heard: S.heard, think: !!(S.until && S.think), lift: Math.round(S.lift) }) }, core);
+    /* round 2: a touch on her (jelly-home.js): a short line back, now and then */
+    let petAt = -1e9;
+    function pet() {
+        const now = performance.now(); if (now - petAt < PET_GAP || S.until || S.pin || S.form) return false;
+        const j = J(); let form = 0; try { form = j.state().form; } catch (e) { }
+        const text = petLine({ skill: skill(form), lang: lang(), recent: S.recent }); if (!tell(text)) return false;
+        petAt = now; return true;
+    }
+    W.LowiJellyTalk = Object.assign({ say: () => !!speak(), tell, teach, pin, pet, sayTo, muse: () => !!speak(0, true, true), words: () => parse(LS.get(KEY)), open: openForm, state: () => ({ showing: !!S.until, form: !!S.form, count: S.count, last: S.last, run: S.run, next: Math.max(0, Math.round(S.nextAt - performance.now())), alone: Math.round((performance.now() - S.touchAt) / 1000), you: !!(S.you && !S.you.hidden && S.you.classList.contains('on')), heard: S.heard, think: !!(S.until && S.think), lift: Math.round(S.lift) }) }, core);
 })();

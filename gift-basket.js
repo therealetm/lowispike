@@ -141,7 +141,7 @@
         if (!ov) return;
         const sc = ov.querySelector('.gb-scroll'), top = sc ? sc.scrollTop : 0;
         const f = D.activeElement && ov.contains(D.activeElement) && D.activeElement.id ? D.activeElement.id : '';
-        ov.innerHTML = shell(!loaded ? '<p class="stp-msg">' + esc(T('Loading baskets…', 'Lade Körbe …', 'Cargando cestas…')) + '</p>' : offline ? offlineHTML() : tab === 'mine' ? mineHTML() : giveHTML());
+        ov.innerHTML = shell(!loaded ? '<p class="stp-msg"><i class="lw-spin" aria-hidden="true"></i> ' + esc(T('Loading baskets…', 'Lade Körbe …', 'Cargando cestas…')) + '</p>' : offline ? offlineHTML() : tab === 'mine' ? mineHTML() : giveHTML());
         const sc2 = ov.querySelector('.gb-scroll'); if (sc2) sc2.scrollTop = top;
         if (f) { const el = D.getElementById(f); if (el) try { el.focus({ preventScroll: true }); if (el.setSelectionRange && el.value) el.setSelectionRange(el.value.length, el.value.length); } catch (e) {} }
         loadReceipts();
@@ -298,7 +298,7 @@
         else if (s === 'missed') body = '<p class="gb-state gb-low">' + esc(T('No receipt came within 7 days.', 'Innerhalb von 7 Tagen kam kein Kassenbon.', 'No llegó ningún ticket en 7 días.')) + '</p>';
         else {
             const url = receiptUrl[b.id];
-            body = '<figure class="gb-receipt">' + (url ? '<img src="' + esc(url) + '" alt="' + esc(T('Grocery receipt from ', 'Kassenbon von ', 'Ticket de ') + who(b)) + '" loading="lazy">' : '<span class="gb-receipt-wait">' + esc(T('Loading the receipt…', 'Lade den Kassenbon …', 'Cargando el ticket…')) + '</span>') + '</figure>';
+            body = '<figure class="gb-receipt">' + (url ? '<img src="' + esc(url) + '" alt="' + esc(T('Grocery receipt from ', 'Kassenbon von ', 'Ticket de ') + who(b)) + '" loading="lazy">' : '<span class="gb-receipt-wait"><i class="lw-spin" aria-hidden="true"></i> ' + esc(T('Loading the receipt…', 'Lade den Kassenbon …', 'Cargando el ticket…')) + '</span>') + '</figure>';
             if (s === 'await-verdict') body += '<p class="gb-ask">' + esc(T('Does the receipt match the basket?', 'Passt der Kassenbon zum Korb?', '¿Coincide el ticket con la cesta?')) + '</p>' +
                 '<div class="stp-foot-acts"><button type="button" class="stp-go" data-gb-verdict="verified" data-gb-for="' + esc(b.id) + '"' + (busy ? ' disabled' : '') + '>' + esc(T('Verified ✓', 'Verifiziert ✓', 'Verificado ✓')) + '</button>' +
                 '<button type="button" class="stp-pill" data-gb-verdict="mismatch" data-gb-for="' + esc(b.id) + '"' + (busy ? ' disabled' : '') + '>' + esc(T('Doesn’t match', 'Passt nicht', 'No coincide')) + '</button></div>' +

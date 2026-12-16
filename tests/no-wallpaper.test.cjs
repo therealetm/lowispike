@@ -14,6 +14,10 @@ const shipped = () => fs.readdirSync(root).filter(f => /\.(js|css|html|webmanife
    Home. It is the one picture allowed as a background: only behind Home, only in body-world-3d.css (the still version for phones
    without the 3D world; with it, home-stream.js draws it alive). The Oct 16 spirit-world wallpaper stays gone everywhere. */
 const HOME_STREAM = { file: 'body-world-3d.css', url: 'url(home-stream/home-still.webp)' };   /* his home in 3D as one still picture, on every screen (7 Dec 2026) */
+/* 12 Dec 2026 (rd-launch, owner's launch video): a still picture of the live world stands in for it while the app opens (the launch
+   cover, index.html #lwShellCss) and behind the 3D stage until the world fades in over it. Not a wallpaper: it is never seen once
+   the world is up. Only in index.html, only that file. */
+const LAUNCH_POSTER = { file: 'index.html', url: 'url(launch/home-poster.webp)' };
 
 test('no spirit-world picture files and no reference to them in shipped code', () => {
     const dir = path.join(root, 'spirit');
@@ -29,7 +33,7 @@ test('no spirit-world picture files and no reference to them in shipped code', (
 test('no raster wallpaper: no url(...png/jpg/webp) backgrounds in the app CSS, inline styles or scripts', () => {
     const re = /url\(\s*['"]?(?!data:|blob:)[^)'"]*\.(?:webp|jpe?g|png|avif|gif)(?:\?[^)'"]*)?['"]?\s*\)/i;
     for (const f of shipped()) {
-        const src = f === HOME_STREAM.file ? read(f).split(HOME_STREAM.url).join('') : read(f);
+        const src = f === HOME_STREAM.file ? read(f).split(HOME_STREAM.url).join('') : f === LAUNCH_POSTER.file ? read(f).split(LAUNCH_POSTER.url).join('') : read(f);
         const m = src.match(re);
         assert.ok(!m, f + ' has a raster background ' + (m && m[0]));
     }

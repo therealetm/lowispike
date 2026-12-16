@@ -12,26 +12,34 @@ const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const C = require('../ride-hands-free-core.js');
 const hf = read('ride-hands-free.js'), jh = read('jelly-home.js');
 
-test('three quick taps on her, close together, turn it on; two are the menu (a moment later), slow or far taps are nothing', () => {
-    const i = jh.indexOf('    function tri3(tap) {'), j = jh.indexOf('\n    }\n', i) + 6;
-    const ctx = vm.createContext({ K: { TRI_GAP: 420, DBL_MOVE: 44 }, tri: [], menuT: 0, crumbT: 0, bubT: 0, triAt: -1e9, S: { holo: true }, setHolo(v) { ctx.S.holo = v; }, lastTap: null, opened: 0, clearTimeout() { },
-        W: { LowiHandsFree: { quick: () => { ctx.opened++; return true; } } } });
+/* 15 Dec 2026 (Emmanuel: "One click is just tickling it ... Double click is opening that settings ... Triple click is activating the
+   gestures"): this test pinned "two taps on her are the menu, a moment later" (10 Dec). The owner changed exactly that: two taps on
+   her now open her page. Three taps turning it on, the gaps and the distance are pinned as before. */
+test('three quick taps on her, close together, turn it on; two open her page (a moment later), slow or far taps are first taps again', () => {
+    const i = jh.indexOf('    function herTap(tap, src) {'), j = jh.indexOf('\n    }\n', i) + 6;
+    assert.ok(i > 0 && j > i);
+    const J = require('../jelly-home.js'), timers = [];
+    const ctx = vm.createContext({ K: J.K, herTaps: J.herTaps, pageWait: J.pageWait, her: null, pageT: 0, pageBy: -1e9, swallowAt: -1e9, menuT: 0, crumbT: 0, bubT: 0, triAt: -1e9, S: { holo: true, on: true }, setHolo(v) { ctx.S.holo = v; }, lastTap: null, opened: 0, tickled: 0, tickle() { ctx.tickled++; },
+        clearTimeout(id) { const t = timers.find(x => x.id === id); if (t) t.off = true; }, setTimeout(f, ms) { const t = { id: timers.length + 1, f, ms }; timers.push(t); return t.id; }, herPage() { ctx.paged = (ctx.paged || 0) + 1; },
+        W: { LowiHandsFree: { quick: () => { ctx.opened++; return true; } }, LowiCompanion: { isOpen: () => false, close() { } } } });
     vm.runInContext(jh.slice(i, j), ctx);
-    const tap = (x, t) => ctx.tri3({ x, y: 300, t });
-    assert.deepStrictEqual([tap(100, 0), tap(102, 300), tap(101, 600)], [false, false, true]); assert.strictEqual(ctx.opened, 1);
-    assert.deepStrictEqual([tap(100, 2000), tap(100, 2300), tap(100, 2800)], [false, false, false], 'a pause over 420 ms starts counting again');
-    assert.deepStrictEqual([tap(100, 5000), tap(100, 5200), tap(260, 5400)], [false, false, false], 'a tap far away is not the third');
-    assert.strictEqual(ctx.opened, 1);
-    assert.ok(jh.includes("menuT = setTimeout(() => { menuT = 0; setHolo(!S.holo, 'tap'); }, K.DBL_MS + 40)"), 'two taps on her: the menu waits a moment for a third');
-    assert.ok(jh.includes('if (took) { clearTimeout(menuT); menuT = 0;'), 'the third tap: no menu');
+    const tap = (x, t) => ctx.herTap({ x, y: 300, t }, 'water');
+    assert.deepStrictEqual([tap(100, 0), tap(102, 300), tap(101, 600)], [1, 2, 3]); assert.strictEqual(ctx.opened, 1);
+    assert.strictEqual(timers.length, 1, 'the second tap asked for her page'); assert.strictEqual(timers[0].off, true, 'and the third took that back: her page never opens under Play without hands');
+    assert.strictEqual(timers[0].ms, 380, 'her page waits your own rhythm (300 ms) plus 80 ms');
     assert.strictEqual(ctx.S.holo, false, 'the menu steps aside'); assert.strictEqual(ctx.triAt, 600, 'the third tap is remembered, so its click does not start the ride');
+    assert.deepStrictEqual([tap(100, 2000), tap(100, 2300), tap(100, 2800)], [1, 2, 1], 'a pause over 420 ms starts counting again');
+    assert.deepStrictEqual([tap(100, 5000), tap(100, 5200), tap(260, 5400)], [1, 2, 1], 'a tap far away is not the third');
+    assert.strictEqual(ctx.opened, 1);
+    assert.ok(!jh.includes("menuT = setTimeout(() => { menuT = 0; setHolo(!S.holo, 'tap'); }, K.DBL_MS + 40)"), 'two taps on her are no longer the menu');
+    assert.ok(!jh.includes('function tri3('), 'one counter for her taps');
 });
 
 test('with the menu up, a tap on her bubble starts the ride a moment later, so three taps there turn hands-free on instead', () => {
     const i = jh.indexOf("    W.addEventListener('click', e => {"), j = jh.indexOf('    }, true);', i) + 13;
     assert.ok(i > 0 && j > i);
     const later = [], b = { isConnected: true, clicked: 0, click() { this.clicked++; ctx.lis({ target: { closest: () => b }, timeStamp: 9999, preventDefault() { }, stopImmediatePropagation() { } }); } };
-    const ctx = vm.createContext({ K: { TRI_GAP: 420, HOLD_MS: 520 }, S: { on: true }, bubT: 0, bubDn: 0, bubPass: false, triAt: -1e9, clearTimeout() { }, setTimeout: f => { later.push(f); return 1; },
+    const ctx = vm.createContext({ K: { TRI_GAP: 420, DBL_MS: 380, HOLD_MS: 520 }, S: { on: true }, bubT: 0, bubDn: 0, bubPass: false, triAt: -1e9, clearTimeout() { }, setTimeout: f => { later.push(f); return 1; },
         W: { addEventListener: (n, f) => { ctx.lis = f; } } });
     vm.runInContext(jh.slice(i, j), ctx);
     let stopped = 0; const click = t => ctx.lis({ target: { closest: () => b }, timeStamp: t, preventDefault() { }, stopImmediatePropagation() { stopped++; } });

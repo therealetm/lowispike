@@ -562,7 +562,20 @@
         if (!world || !stage) return;
         if (!lent) stage.insertBefore(canvas, stage.firstChild);
         lastLay = ''; layoutHome(); world.start();
-        stage.classList.add('bw3-live');
+        /* 15 Dec 2026 (owner: a glitch for a split second when the app opens; "remove all transitions and animations from when you open
+           the app"): the canvas shows from its first drawn frame, at once (no 0.6 s fade, body-world-3d.css); until then the still
+           picture of the world waits under it (index.html #lwShellCss), so neither a black frame nor two of her are ever seen */
+        if (stage.classList.contains('bw3-live')) return;
+        const st = stage, t0 = Date.now(); let off = null, done = false;
+        const show = () => { if (done) return; done = true; try { if (off) off(); } catch (e) { } if (st.isConnected) st.classList.add('bw3-live'); };
+        /* and only once it looks like the still picture: she is in it (jelly-home.js draws her in the same frame), his picture is whole and
+           the galaxy is in its openings (home-stream.js; it does not fade while unseen). With the person's own picture under it that can
+           wait up to 4 s (it is the same world); without one (a first start) the world shows after at most 1.5 s, galaxy or not. */
+        const herIn = () => { try { const J = W.LowiJellyHome, s = J && J.state ? J.state() : null; return !!(s && s.on && s.body); } catch (e) { return false; } };
+        const homeIn = () => { try { const h = W.LowiHomeStream, l = h && h.look ? h.look() : null; return !l || (l.on && l.k >= 0.999 && l.sky >= 0.99); } catch (e) { return true; } };
+        const pic = H.classList.contains('lw-poster');
+        try { off = world.onDrawn ? world.onDrawn(() => { const late = Date.now() - t0; if ((herIn() && homeIn()) || late > (pic ? 4000 : 1500)) show(); }) : null; } catch (e) { off = null; }
+        if (!off) show(); else setTimeout(show, pic ? 5000 : 2500);
     }
 
     /* ---------- full-screen world ---------- */
@@ -672,11 +685,31 @@
         const kick = () => load().then(w => { if (w && mode === 'home') attachHome(); if (w) warmLater(); });
         /* Oct 21 (open instantly): start building the world right away, while the launch screen is still up (it now waits for the
            world, at most 1.5 s), instead of waiting for an idle moment (up to 1.5 s) after the app had already shown a flat Home */
-        setTimeout(kick, 0);
+        /* 12 Dec 2026 (rd-launch, the app opens on Community): there the world, three.js and its textures do not load at start at all.
+           They load the first time the world is on screen (the companion tab, the Community warp, the full view), with her world's
+           still picture behind the stage until it fades in (index.html #lwShellCss), and the two code files are fetched quietly a few
+           seconds after the app is ready, so that first open is quick. Opening on the world (or a first start): at once, as before. */
+        const homeSeen = () => { const t = D.getElementById('tab-home'); return !t || t.classList.contains('active') || /(^|\s)gx-(hold|in)(\s|$)/.test(H.className) || mode === 'full'; };
+        const LL = W.LowiLaunch; let kicked = false;
+        const wake = () => { if (kicked) return; kicked = true; kick(); };
+        api.wake = wake;
+        const coverUp = () => !!(W.LowiBoot && W.LowiBoot.done && !W.LowiBoot.done());
+        if (!(LL && LL.known && LL.start === 'community') || homeSeen()) {
+            /* the companion's world as start screen, for someone who has been here before: its still picture is on screen (the launch
+               cover, then behind the stage), so the world is built right after the cover lifts instead of competing with it */
+            if (LL && LL.known && H.classList.contains('rd-p1') && coverUp()) W.addEventListener('lowi:boot-ready', () => setTimeout(wake, 0), { once: true });
+            else setTimeout(wake, 0);
+        }
+        else {
+            const tabEl = D.getElementById('tab-home');
+            if (tabEl && W.MutationObserver) { const mo = new MutationObserver(() => { if (kicked) { mo.disconnect(); return; } if (homeSeen()) { mo.disconnect(); wake(); } }); mo.observe(tabEl, { attributes: true, attributeFilter: ['class'] }); mo.observe(H, { attributes: true, attributeFilter: ['class'] }); }
+            const pre = () => { if (kicked || api.state === 'fallback') return; try { import('./' + THREE_FILE + q).catch(() => {}); import('./' + SCENE_FILE + q).catch(() => {}); } catch (e) { } };
+            const later = () => setTimeout(() => { if (W.requestIdleCallback) W.requestIdleCallback(pre, { timeout: 4000 }); else pre(); }, 4000);
+            if (W.LowiBoot && W.LowiBoot.done && W.LowiBoot.done()) later(); else W.addEventListener('lowi:boot-ready', later, { once: true });
+        }
         /* only while Home is the page you see (or the Community warp is showing it): behind Community this measured the whole page
            every 1.2 s for a world nobody could see, one of the regular hitches in the spirit world */
-        const homeSeen = () => { const t = D.getElementById('tab-home'); return !t || t.classList.contains('active') || /(^|\s)gx-(hold|in)(\s|$)/.test(H.className) || mode === 'full'; };
-        setInterval(() => { if (api.state !== 'fallback' && !D.hidden && homeSeen()) { mountHome(); syncGlow(); } }, 1200);
+        setInterval(() => { if (!kicked && api.state !== 'fallback' && !D.hidden && homeSeen() && !coverUp()) wake(); if (api.state !== 'fallback' && !D.hidden && homeSeen()) { mountHome(); syncGlow(); } }, 1200);
         const reflow = () => { lastLay = ''; if (mode === 'back' && back && world) world.resize(back.clientWidth || W.innerWidth, back.clientHeight || W.innerHeight); else if (mode === 'home') layoutHome(); else if (full && world) { const r = full.querySelector('.bw3-view').getBoundingClientRect(); world.resize(r.width, r.height); } };
         W.addEventListener('resize', reflow);
         /* 9 Dec 2026 ("when I tilt my phone ... it looks squeezed"): an iPhone turned on its side can send its resize before the

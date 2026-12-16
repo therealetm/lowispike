@@ -1,0 +1,126 @@
+/* screen-time.css (16 Dec 2026): the Screen time room of the widget room (screen-time.js). Built on lowi-design.css (.ld-*, --ld-*);
+   only what the design system does not have lives here (.st-*). Mood colours are states and always come with their word; red is
+   kept for "over the allowed time" and "phone on at night". */
+[data-ld-door="screen"] { --ld-accent: #7fd8e8; --ld-accent-2: #3b8fd0; --ld-accent-rgb: 127, 216, 232; --ld-on-accent: #04141c;
+    --st-clear: #4fd6a8; --st-hazy: #f2c14e; --st-heavy: #a08bff; --st-none: #8fa3c2; --st-red: #ff5d6c; --st-bg: #0b1626; }
+#stDoor [data-mood="clear"] { --st-m: var(--st-clear); }
+#stDoor [data-mood="hazy"] { --st-m: var(--st-hazy); }
+#stDoor [data-mood="heavy"] { --st-m: var(--st-heavy); }
+#stDoor [data-mood="none"] { --st-m: var(--st-none); }
+
+/* her line, the day, the two numbers */
+#stDoor .st-hero { padding: var(--ld-s4); }
+#stDoor .st-say { display: flex; align-items: center; gap: var(--ld-s3); }
+#stDoor .st-say p { flex: 1 1 auto; min-width: 0; margin: 0; padding: var(--ld-s2) var(--ld-s3); border-radius: 16px 16px 16px 4px; font-size: 15px; line-height: 1.3;
+    background: var(--ld-glass-flat); border: 1px solid var(--ld-rim); }
+#stDoor .st-her { flex: none; width: 52px; height: 52px; }
+#stDoor .st-blob { display: block; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #d9f6ff, #6fc6ea 55%, #3a7fd0); }
+#stDoor .st-day { margin: var(--ld-s4) 0 var(--ld-s1); font-size: var(--ld-fs-cap); font-weight: var(--ld-w-bold); letter-spacing: var(--ld-track-cap); text-transform: uppercase; color: var(--ld-ink-2); }
+#stDoor .st-nums { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--ld-s3); }
+#stDoor .st-nums .ld-num { font-size: 38px; white-space: nowrap; }
+#stDoor .st-nums .ld-sub { margin-bottom: 0; }
+#stDoor .st-score { flex: none; display: grid; justify-items: end; text-align: right; }
+#stDoor .st-score b { font-size: 30px; line-height: 1; font-weight: var(--ld-w-bold); font-variant-numeric: tabular-nums; }
+#stDoor .st-score small { font-size: var(--ld-fs-cap); color: var(--ld-ink-2); }
+#stDoor .st-mood { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: var(--ld-w-semi);
+    background: var(--ld-glass-flat); border: 1px solid var(--ld-rim); white-space: nowrap; }
+#stDoor .st-mood i { width: 9px; height: 9px; border-radius: 50%; background: var(--st-m); }
+#stDoor .st-empty b { display: block; font-size: 17px; line-height: 1.25; }
+#stDoor .st-empty p { margin: var(--ld-s1) 0 0; font-size: var(--ld-fs-sub); line-height: 1.4; color: var(--ld-ink-2); }
+
+/* the apps: time against allowed time; the part over the limit is red, the mark is the limit */
+#stDoor .st-apps { display: grid; gap: var(--ld-s2); }
+#stDoor .st-app { display: grid; gap: 7px; width: 100%; min-height: 76px; padding: var(--ld-s3); border-radius: var(--ld-r-md); text-align: left; color: inherit; font: inherit;
+    background: var(--ld-glass-flat); border: 1px solid var(--ld-rim); cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+#stDoor .st-app:active { background: var(--ld-glass-press); }
+#stDoor .st-app-top { display: flex; align-items: center; gap: var(--ld-s2); min-width: 0; }
+#stDoor .st-ico { flex: none; font-size: 20px; line-height: 1; }
+#stDoor .st-app-top > b { flex: 1 1 auto; min-width: 0; font-size: 16px; font-weight: var(--ld-w-semi); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#stDoor .st-dmg { flex: none; display: inline-flex; align-items: baseline; gap: 4px; color: var(--ld-ink-2); }
+#stDoor .st-dmg b { font-size: 18px; font-weight: var(--ld-w-bold); font-variant-numeric: tabular-nums; color: var(--ld-ink); }
+#stDoor .st-dmg small { font-size: 11px; }
+#stDoor .st-track { position: relative; display: block; height: 12px; border-radius: 6px; background: rgba(255, 255, 255, .08); }
+#stDoor .st-fill { display: flex; gap: 2px; height: 100%; min-width: 8px; }
+#stDoor .st-fill i { display: block; height: 100%; }
+#stDoor .st-fill i.ok { flex: none; background: var(--ld-accent); border-radius: 6px 2px 2px 6px; }
+#stDoor .st-fill i.ok:only-child { border-radius: 6px 4px 4px 6px; }
+#stDoor .st-fill i.over { flex: 1 1 auto; background: var(--st-red); border-radius: 2px 4px 4px 2px; }
+#stDoor .st-track u { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 1px; background: #fff; box-shadow: 0 0 0 1.5px var(--st-bg); text-decoration: none; }
+#stDoor .st-app-sub { display: flex; justify-content: space-between; gap: var(--ld-s2); font-size: 13px; line-height: 17px; color: var(--ld-ink-2); }
+#stDoor .st-app-sub span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#stDoor .st-when { flex: none; white-space: nowrap; }
+#stDoor .st-app.is-over .st-when { color: #ffb3ba; font-weight: var(--ld-w-semi); }
+
+/* adding and changing: the form opens in place */
+#stDoor .st-add { display: grid; gap: var(--ld-s2); margin-top: var(--ld-s3); }
+#stDoor .st-note { min-height: 18px; margin: var(--ld-s2) 0 0; font-size: 13px; text-align: center; color: var(--ld-accent); }
+#stDoor .st-form { margin-top: var(--ld-s2); padding: var(--ld-s4); border-color: rgba(var(--ld-accent-rgb), .5); }
+#stDoor .st-apps .st-form { margin-top: 0; }
+#stDoor .st-ftitle { margin: 0 0 var(--ld-s1); font-size: 18px; font-weight: var(--ld-w-bold); }
+#stDoor .st-lab { display: block; margin: var(--ld-s4) 0 var(--ld-s2); font-size: 14px; font-weight: var(--ld-w-semi); color: var(--ld-ink); }
+#stDoor .st-form .ld-chip { min-height: 40px; }
+#stDoor .st-time { display: grid; grid-template-columns: 1fr 1fr; gap: var(--ld-s2); }
+#stDoor .st-time label { display: flex; align-items: center; gap: var(--ld-s2); min-width: 0; }
+#stDoor .st-time input { min-width: 0; flex: 1 1 0; text-align: center; padding-left: var(--ld-s2); padding-right: var(--ld-s2); }
+#stDoor .st-time span { flex: none; font-size: 13px; color: var(--ld-ink-2); }
+#stDoor .st-why { margin: var(--ld-s2) 0 0; font-size: 13px; line-height: 1.35; color: var(--ld-ink-2); }
+#stDoor .st-hours { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+#stDoor .st-hr { min-height: 44px; padding: 0; border-radius: 12px; color: var(--ld-ink); font: inherit; font-size: 15px; font-variant-numeric: tabular-nums; background: var(--ld-glass-flat);
+    border: 1px solid var(--ld-rim); cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+#stDoor .st-hr.is-night { background: rgba(160, 139, 255, .16); border-color: rgba(160, 139, 255, .5); }
+#stDoor .st-hr[aria-pressed="true"] { color: var(--ld-on-accent); background: var(--ld-accent); border-color: var(--ld-accent); font-weight: var(--ld-w-bold); }
+#stDoor .st-hr.is-night[aria-pressed="true"] { color: #1c0508; background: var(--st-red); border-color: var(--st-red); }
+#stDoor .st-err { min-height: 0; margin: var(--ld-s2) 0 0; font-size: 14px; color: #ffb3ba; }
+#stDoor .st-err:empty { display: none; }
+#stDoor .st-fbtns { display: flex; flex-wrap: wrap; gap: var(--ld-s2); margin-top: var(--ld-s4); }
+#stDoor .st-fbtns .ld-btn { flex: 1 1 auto; padding: 0 var(--ld-s4); }
+
+/* the night clock */
+#stDoor .st-night { display: grid; justify-items: center; gap: var(--ld-s2); }
+#stDoor .st-dial { display: block; width: min(100%, 240px); height: auto; overflow: visible; }
+#stDoor .st-dial-h { fill: var(--ld-ink-2); font-size: 12px; text-anchor: middle; font-variant-numeric: tabular-nums; }
+#stDoor .st-dial-t { stroke: var(--ld-ink-3); stroke-width: 1.2; stroke-linecap: round; }
+#stDoor .st-dial-n { fill: var(--ld-ink); font-size: 27px; font-weight: 700; text-anchor: middle; letter-spacing: -.02em; }
+#stDoor .st-dial-c { fill: var(--ld-ink-2); font-size: 13px; text-anchor: middle; }
+#stDoor .st-legend, #stDoor .st-spots { list-style: none; margin: 0; padding: 0; width: 100%; }
+#stDoor .st-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px var(--ld-s3); font-size: 12px; color: var(--ld-ink-2); }
+#stDoor .st-legend li { display: inline-flex; align-items: center; gap: 6px; }
+#stDoor .st-legend i { flex: none; width: 14px; height: 8px; border-radius: 4px; }
+#stDoor .st-legend i.win { background: var(--st-m); }
+#stDoor .st-legend i.on { background: var(--st-red); }
+#stDoor .st-legend i.cross { width: 8px; border-radius: 1.5px; background: var(--st-red); transform: rotate(45deg); }
+#stDoor .st-spots { display: grid; gap: 6px; margin-top: var(--ld-s1); }
+#stDoor .st-spots li { display: flex; align-items: center; gap: var(--ld-s2); min-height: 40px; padding: 0 var(--ld-s3); border-radius: var(--ld-r-sm); font-size: 14px; background: var(--ld-glass-flat); border: 1px solid var(--ld-rim);
+    font-variant-numeric: tabular-nums; }
+#stDoor .st-spots i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--st-red); }
+#stDoor .st-spots span { flex: 1 1 auto; min-width: 0; }
+#stDoor .st-spots b { flex: none; font-weight: var(--ld-w-bold); }
+#stDoor .st-spots small { font-size: 11px; font-weight: 400; color: var(--ld-ink-2); }
+#stDoor .st-nonight { margin: 0; font-size: 14px; text-align: center; color: var(--ld-ink-2); }
+#stDoor .st-fine { margin: var(--ld-s1) 0 0; font-size: 12px; line-height: 1.4; text-align: center; color: var(--ld-ink-2); }
+#stDoor .st-c { margin-top: var(--ld-s2); }
+
+/* the week: one bar a day, its damage on top; a tap shows that day */
+#stDoor .st-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; height: 132px; padding: var(--ld-s2); border-radius: var(--ld-r-sm); background: var(--ld-glass-flat); border: 1px solid var(--ld-rim); }
+#stDoor .st-wd { display: grid; grid-template-rows: auto 1fr auto; justify-items: center; align-items: end; gap: 4px; min-width: 0; padding: 4px 0; border-radius: 10px; color: var(--ld-ink-2); font: inherit; font-size: 12px;
+    font-variant-numeric: tabular-nums; background: transparent; border: 1px solid transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+#stDoor .st-wd i { display: block; width: 60%; max-width: 22px; height: var(--p, 0%); min-height: 3px; align-self: end; border-radius: 4px 4px 0 0; background: var(--st-m); }
+#stDoor .st-wd[data-mood="none"] i { opacity: .35; }
+#stDoor .st-wd.is-on { color: var(--ld-ink); font-weight: var(--ld-w-bold); background: rgba(255, 255, 255, .08); border-color: var(--ld-rim-strong); }
+
+#stDoor :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@media (max-width: 350px) {
+    #stDoor .st-nums .ld-num { font-size: 32px; }
+    #stDoor .st-hr { font-size: 14px; }
+    #stDoor .st-form { padding: var(--ld-s3); }
+}
+/* inside the widget room the card of the widget is the frame */
+#rdWard3 #stDoor[data-w3emb] .ld-note { margin-left: 0; margin-right: 0; }
+
+/* 16 Dec 2026: quick picks, time chips, the hours folded away */
+#stDoor .st-quick, #stDoor .st-tq { margin: 0 0 10px; }
+#stDoor .st-tq { margin-top: 10px; }
+#stDoor .st-when > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; min-height: 44px; }
+#stDoor .st-when > summary::-webkit-details-marker { display: none; }
+#stDoor .st-when > summary::after { content: "+"; margin-left: auto; font-weight: 700; opacity: .8; }
+#stDoor .st-when[open] > summary::after { content: "\2212"; }

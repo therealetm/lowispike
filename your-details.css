@@ -46,3 +46,8 @@ html[data-theme="light"] .r3-det button.yd-chip.yd-w { background: rgba(31, 143,
 @media (prefers-reduced-motion: reduce) { .yd-ov { animation: none; } .yd-ov.yd-out { transition: none; transform: none; } }
 /* Nov 7 2026 (design pass; his screenshot: the round back button lay on "Deine Ziele"): the last row scrolls up above the button */
 html.lw-bx-on .yd-body { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 96px); }
+/* 13 Dec 2026: Gender is chosen right under its row (two by two, 44 high, the chosen one in the accent) */
+.yd-gpick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 4px 12px 12px 16px; }
+.yd-gchip { min-height: 44px; padding: 8px 10px; border-radius: 22px; border: 1px solid var(--yd-rim); background: rgba(255, 255, 255, .06); color: inherit; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; line-height: 1.2; }
+.yd-gchip.on { background: rgba(111, 226, 210, .22); border-color: #6FE2D2; }
+.yd-gchip:focus-visible { outline: 2px solid #6FE2D2; outline-offset: 2px; }

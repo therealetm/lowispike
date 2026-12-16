@@ -137,7 +137,7 @@ function ensure(){const pane=D.getElementById('cmPaneChat');if(!pane||!pane.hasA
     profile in the menu bar. Chat, For You, Circle, Feed, Profile, and then center it"): five words in one centred row. The round +
     and the round profile button are gone; + New post lives in For You only (community-rooms.css .rm-fy .r3f-fab), and the Profile
     word (still .rm-menu-btn / data-rm=menu) opens the same page the profile button did (community-me.js). */
- bar.innerHTML='<div class="rm-top"><div class="rm-tabs" role="tablist">'+tabOrder().filter(k=>k==='chat'||k==='fy').concat(['room']).map(k=>'<button type="button" role="tab" class="rm-tab" data-rm="'+k+'"></button>').join('')+'<button type="button" role="tab" class="rm-tab" data-rm="feed"></button><button type="button" role="tab" class="rm-tab rm-menu-btn" data-rm="menu"></button></div></div><div class="rm-crumb" hidden><button type="button" class="rm-back" data-rm="back"></button><span class="rm-crumb-t"></span></div><div class="rm-banner" role="status" aria-live="polite"></div>';
+ bar.innerHTML='<div class="rm-top"><div class="rm-tabs" role="tablist">'+tabOrder().filter(k=>k==='chat'||k==='fy').concat(['room']).map(k=>'<button type="button" role="tab" class="rm-tab" data-rm="'+k+'"></button>').join('')+'<button type="button" role="tab" class="rm-tab" data-rm="feed"></button><button type="button" role="tab" class="rm-tab" data-rm="rank"></button><button type="button" role="tab" class="rm-tab rm-menu-btn" data-rm="menu"></button></div></div><div class="rm-crumb" hidden><button type="button" class="rm-back" data-rm="back"></button><span class="rm-crumb-t"></span></div><div class="rm-banner" role="status" aria-live="polite"></div>';
  pane.insertBefore(bar,pane.firstChild);banner=bar.querySelector('.rm-banner');
  for(const ms of [60,250,600,1100])setTimeout(()=>fit(bar),ms);setTimeout(maybeWelcome,1200);
  bar.addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;const a=b.dataset.rm;
@@ -162,7 +162,7 @@ function paint(){placeNote();const b=ensure();if(!b)return;const r=R(),chat=open
  if(chat&&view)view='';/* the message room was opened by other code: Chat wins */
  if(chat)dropFrames('');
  D.documentElement.classList.toggle('rm-room-open',!!(chat&&pageActive()));/* item 33: the Home X steps aside in a chat room (see community-rooms.css) */
- const pane=b.parentNode,sel=view==='chans'?'chat':(view==='rank'||view==='tree'?'room':tabOfView(view))||(chat?'chat':'room');/* 1 Dec 2026: Ranking lives in Circle, so Circle lights up */
+ const pane=b.parentNode,sel=view==='chans'?'chat':(view==='rank'?'rank':view==='tree'?'room':tabOfView(view))||(chat?'chat':'room');/* 13 Dec 2026 (Emmanuel: "the scoreboard is missing ... add it back into that menu bar in the community"): Ranking is its own tab again *//* 1 Dec 2026: Ranking lives in Circle, so Circle lights up */
  const tabs=b.querySelectorAll('.rm-tab');tabs.forEach(t=>{const w=tr(t.dataset.rm==='menu'?'pfTab':t.dataset.rm);if(t.textContent!==w)t.textContent=w;});b.querySelector('.rm-tabs').setAttribute('aria-label',tr('tabs'));
  tabs.forEach(t=>{const on=t.dataset.rm===sel;t.setAttribute('aria-selected',on?'true':'false');t.tabIndex=on?0:-1;});
  /* Phase E: one glowing pill slides under the open section (CSS .rm-tabs::before reads --rm-i) */
@@ -228,6 +228,7 @@ function paintFeed(pane){let box=pane.querySelector(':scope>.rm-view>.rm-feed');
  if(fresh||again||!box.querySelector('#fyProf')){try{if(W.TRIBE&&W.TRIBE.renderMine)W.TRIBE.renderMine(box,fresh?'mine':(box.dataset.k||'mine'),fresh);}catch(e){console.error(e);}}}
 /* Channel list (Eden's channels), only from data the app has: the galaxy chat's newest message and unread count, replies and
    mentions addressed to you (LowiCommunity.directed), the people here now, and the two pages. Empty means an honest line. */
+/* 13 Dec 2026 (Emmanuel: "We don't want any timestamp, so it looks more active"): a channel row no longer shows when its last line came */
 function ago(ts){const s=Math.max(0,(Date.now()-(+ts||0))/1000);if(!ts)return '';if(s<60)return tr('now');if(s<3600)return Math.floor(s/60)+tr('min');if(s<86400)return Math.floor(s/3600)+tr('hr');
  try{return new Date(+ts).toLocaleDateString(undefined,{weekday:'short'});}catch(e){return '';}}
 function chanRows(){const c=W.LowiCommunity,r=R(),rows=[];let last=null,un=0,dm={list:[]};
@@ -247,7 +248,7 @@ function paintChans(pane){let box=pane.querySelector(':scope>.rm-chans');if(view
     community channels (icon tile, name, last line, thin dividers), and one big button into the galaxy chat. Creation and
     Affiliates are their own sections in the pill control above, so they are not repeated here. */
  const r=R(),inRoom=!!(r&&C()&&r.status()==='in'),hc=inRoom?hereNow().count:0,pill=hc?'<i class="rm-l-dot" aria-hidden="true"></i>'+esc(tr('hereNow',{c:hc})):esc(tr('community'));
- const row=x=>'<li><button type="button" class="rm-ch" data-ch="'+x.k+'"'+(x.dis?' disabled':'')+'><span class="rm-ch-ic" data-ic="'+x.k+'" aria-hidden="true">'+x.ic+'</span><span class="rm-ch-txt"><span class="rm-ch-top"><b>'+esc(x.t)+'</b>'+(x.ts?'<time>'+esc(ago(x.ts))+'</time>':'')+'</span><span class="rm-ch-p">'+esc(String(x.p||'').replace(/\s+/g,' ').slice(0,140))+'</span></span>'+(x.n?'<span class="rm-ch-n" aria-label="'+esc(tr('unreadN',{c:x.n}))+'">'+(x.n>99?'99+':x.n)+'</span>':'<span class="rm-ch-go" aria-hidden="true"></span>')+'</button></li>';
+ const row=x=>'<li><button type="button" class="rm-ch" data-ch="'+x.k+'"'+(x.dis?' disabled':'')+'><span class="rm-ch-ic" data-ic="'+x.k+'" aria-hidden="true">'+x.ic+'</span><span class="rm-ch-txt"><span class="rm-ch-top"><b>'+esc(x.t)+'</b>'+'</span><span class="rm-ch-p">'+esc(String(x.p||'').replace(/\s+/g,' ').slice(0,140))+'</span></span>'+(x.n?'<span class="rm-ch-n" aria-label="'+esc(tr('unreadN',{c:x.n}))+'">'+(x.n>99?'99+':x.n)+'</span>':'<span class="rm-ch-go" aria-hidden="true"></span>')+'</button></li>';
  const h='<div class="rm-l-hero"><span class="rm-l-pill">'+pill+'</span><h2 class="rm-l-h">'+esc(tr('lHead'))+'</h2><p class="rm-l-sub">'+esc(tr('lSub'))+'</p></div>'
   +'<h3 class="rm-ch-h">'+esc(tr('channels'))+'</h3><ul class="rm-ch-list">'+chanRows().filter(x=>x.k==='galaxy'||x.k==='replies').map(row).join('')+'</ul>'
   +'<button type="button" class="rm-l-go" data-ch="galaxy">'+esc(tr('lGo'))+'</button>';
@@ -326,7 +327,7 @@ function watchPage(){const p=D.getElementById('tab-foryou');if(!p||typeof Mutati
 setInterval(watchPage,1500);if(D.readyState!=='loading')watchPage();else D.addEventListener('DOMContentLoaded',watchPage);
 W.addEventListener('resize',()=>{if(bar&&bar.isConnected)fit(bar);});
 /* 22 Nov 2026: the top-left back can appear after the bar is drawn; measure again now and then (cheap: two rects) */
-setInterval(()=>{if(bar&&bar.isConnected&&bar.offsetWidth)fit(bar);},800);
+setInterval(()=>{if(bar&&bar.isConnected&&bar.offsetWidth){fit(bar);if(!ob&&!obSeen)maybeWelcome();}},800);
 /* the profile picture and the switch appear, move and hide on their own (top-bar.js): re-fit the moment they do */
 let fitRaf=0;const refit=()=>{if(fitRaf||!bar||!bar.isConnected)return;fitRaf=(W.requestAnimationFrame||setTimeout)(()=>{fitRaf=0;fit(bar);});};
 const fmo=typeof MutationObserver==='function'?new MutationObserver(refit):null;
@@ -373,7 +374,7 @@ function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
 function chip(group,val,label){const on=group==='work'?(obA.work||[]).includes(val):obA[group]===val;return '<button type="button" class="rm-chipq" data-q="'+group+'" data-v="'+val+'" aria-pressed="'+(on?'true':'false')+'">'+esc(label)+'</button>';}
 function obBody(){const p=Object.assign({},lsGet(OPK)||{});
  /* Slim batch 7 (C-08): welcome and the community rules are one card, "I agree" under the rules; 4 steps instead of 5. */
- if(obI===0)return '<div class="rm-ob-hero" aria-hidden="true"><span class="rm-logo"><i></i></span></div><h2 class="rm-ob-h">'+esc(tr('obW1'))+'</h2><p class="rm-ob-p">'+esc(tr('obW2'))+'</p><h3 class="rm-ob-h3">'+esc(tr('obKnow'))+'</h3><ul class="rm-ob-know">'+['obK1','obK2'].map(k=>'<li>'+esc(tr(k))+'</li>').join('')+'</ul>'
+ if(obI===0)return '<div class="rm-ob-hero" aria-hidden="true"><span class="rm-logo"><i></i></span></div><h2 class="rm-ob-h">'+esc(tr('obW1'))+'</h2><p class="rm-ob-p">'+esc(tr('obW2'))+'</p><h3 class="rm-ob-h3">'+esc(tr('obKnow'))+'</h3><ul class="rm-ob-know">'+['obK2'].map(k=>'<li>'+esc(tr(k))+'</li>').join('')+'</ul>'
   +'<h3 class="rm-ob-h3 rm-ob-rules-h">'+esc(tr('obR'))+'</h3><ol class="rm-ob-rules">'+['obR1','obR2','obR3','obR4','obR5'].map(k=>'<li>'+esc(tr(k))+'</li>').join('')+'</ol>';
  if(obI===1)return '<h2 class="rm-ob-h">'+esc(tr('obQ'))+'</h2><p class="rm-ob-p">'+esc(tr('obQs'))+'</p><h3 class="rm-ob-h3">'+esc(tr('obQ1'))+'</h3><div class="rm-chips">'+['f','a','b','c','d'].map(x=>chip('work',x,tr('obQ1'+x))).join('')+'</div>';
  if(obI===2){const f=(k,l,ph,big)=>'<label class="rm-fld"><span>'+esc(l)+'</span>'+(big?'<textarea data-p="'+k+'" rows="3" maxlength="280">'+esc(p[k]||'')+'</textarea>':'<input data-p="'+k+'" maxlength="80" value="'+esc(p[k]||'')+'" placeholder="'+esc(ph||'')+'" autocomplete="off" autocapitalize="off">')+'</label>';
@@ -408,7 +409,15 @@ function openWelcome(){if(ob)return;obI=0;obA=Object.assign({},((lsGet(OBK)||{})
   else if(k==='walk'){obClose(true);try{W.LowiTutorial&&W.LowiTutorial.start({at:'community',from:'community-welcome'});}catch(x){}}});
  ob.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();obClose(false);}});
  obPaint();}
-function maybeWelcome(){if(ob||lsGet(OBK)||(navigator&&navigator.webdriver))return;const b=bar;if(!b||!b.isConnected||!b.getBoundingClientRect().width)return;
+/* 14 Dec 2026 (Emmanuel: "when they want to spy on the community, this whole thing appears, which that should appear only after
+   they've registered"): someone looking around without an account (lowi.gate "try") never gets the welcome and rules on their own.
+   It opens the first time Community is on screen after the account exists (checked with the bar's fit tick), and the menu's
+   Welcome & rules still opens it for anyone. The Circle line is gone from it: Circle has been hidden since the redesign (rd-p1). */
+let obSeen=false;
+/* not over the sign-up form, the Home Screen sheet right after it, or any other open dialog: it waits for the next tick */
+function otherUp(){if(D.documentElement.classList.contains('gate-up'))return true;try{for(const n of D.querySelectorAll('[aria-modal="true"]'))if(n.getClientRects().length&&getComputedStyle(n).visibility!=='hidden')return true;}catch(e){}return false;}
+function hasAccount(){try{return !!(W.LowiAuth&&W.LowiAuth.signedIn&&W.LowiAuth.signedIn());}catch(e){return false;}}
+function maybeWelcome(){if(ob||obSeen||(navigator&&navigator.webdriver))return;if(lsGet(OBK)){obSeen=true;return;}if(!hasAccount()||otherUp())return;const b=bar;if(!b||!b.isConnected||!b.getBoundingClientRect().width)return;
  if(W.LowiTutorial&&W.LowiTutorial.isOn&&W.LowiTutorial.isOn())return;openWelcome();}
 W.LowiCommunityWelcome={open:openWelcome,close:()=>obClose(false),seen:()=>!!lsGet(OBK)};
 /* Invite links (menu > Copy invite link): …/lowispike/#community opens Community; #community/ranking and #community/foryou open that tab; old #community/affiliates|create links just open Community. */

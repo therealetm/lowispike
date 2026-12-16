@@ -13,8 +13,12 @@ test('the bottom X never takes over a full-screen backdrop, so a tap outside a b
     assert.match(s, /const BACKDROP = el => \{ if \(\/\(\^\|\\s\|-\)\(scrim\|backdrop\)\(\\s\|\$\)\/\.test\(/, 'scrim / backdrop classes');
     assert.match(s, /return r\.width \* r\.height > innerWidth \* innerHeight \* 0\.5; \};/, 'anything covering half the screen');
     const ic = s.slice(s.indexOf('function isCandidate(el)'), s.indexOf('function shown(el)'));
-    assert.match(ic, /if \(BACKDROP\(el\)\) return false;/);
-    assert.ok(ic.indexOf('BACKDROP(el)') < ic.indexOf('el.matches(KNOWN)'), 'checked before anything else');
+    /* 14 Dec 2026: the cheap label check (closeLike) now runs first and the backdrop check last, so the opening measures 19x fewer
+       buttons (tests/bottom-close-cheap-first-20261214.test.cjs). A backdrop is still never a candidate: isCandidate says yes only
+       when BACKDROP says no, and its only other answers are no. */
+    const only = ic.slice(0, ic.indexOf('function closeLike(el)'));
+    assert.match(only, /return !BACKDROP\(el\);\n    \}/, 'yes only when it is not a backdrop');
+    assert.doesNotMatch(only.replace(/\/\*[\s\S]*?\*\//g, ''), /return true/, 'no other way to say yes');
     /* the bloom's scrim is that backdrop: a full-screen button that closes */
     assert.match(read('home-blooms-v2.js'), /'<button type="button" class="hb2-scrim" data-hb2="close"/);
     assert.match(read('home-blooms-v2.css'), /\.hb2-bloom \.hb2-scrim \{ position: absolute; inset: 0;/);

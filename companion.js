@@ -258,7 +258,7 @@
     const FALLBACK = [{ xp: 0 }, { xp: 100 }, { xp: 300 }, { xp: 700 }, { xp: 1500 }, { xp: 3000 }, { xp: 4500 }, { xp: 7000 }, { xp: 10000 }, { xp: 14000 }];
     /* Misty's view (Oct 15 evening): tapping Misty opens THIS, the Pokémon route. Her picture is the same render as on Home
        (plantHTML 'hero' through cell-world + the form wrapper, inside the same glass bubble), then XP to the next evolution,
-       the six forms drawn with the same render code (locked ones as silhouettes), the optional style picker and sharing. */
+       the six forms drawn with the same render code (locked ones as a soft glow), the optional style picker and sharing. */
     function homeLook() {
         const c = D.querySelector('#spBubble .sp-creature'), svg = c && c.querySelector('svg.tmg-plant');
         return { dim: !!(svg && svg.classList.contains('lh-droopy')), dry: c ? (c.style.getPropertyValue('--sp-dry') || '0') : '0' };
@@ -267,10 +267,10 @@
         const T = HT(), h = homeLook();
         try { return T.plantHTML(Object.assign({}, m, h.dim ? { dim: true, mood: 'droopy' } : {}), 'hero', hp); } catch (e) { return ''; }
     }
-    /* Oct 21 2026: only reached forms are drawn; a locked form shows a mystery orb and ??? (no art, no silhouette) so evolving is a reveal */
+    /* Oct 21 2026: only reached forms are drawn; a locked form showed a mystery orb and ???; since 16 Dec 2026 it is a soft blurred glow in her colour, so evolving stays a reveal */
     function formArt(m, hp, g, i) {
         /* 9 Dec 2026: the six forms are the new body (companion-portrait.js), in her own sign's colours */
-        try { const P = W.LowiPortrait; if (P && P.svg && P.FORM_LV && i >= 0 && i < P.FORM_LV.length) { let sg = ''; try { const B = W.LowiBirthCompanion, c = B && B.get && B.get(); sg = (c && c.sign) || ''; } catch (e) { } return P.svg(null, 'cfp' + i, { level: P.FORM_LV[i], sign: sg }); } } catch (e) { }
+        try { const P = W.LowiPortrait; if (P && P.svg && P.FORM_LV && i >= 0 && i < P.FORM_LV.length) { let sg = ''; try { sg = ownSignKey(); } catch (e) { } /* 14 Dec 2026: each of her forms with her own look (P.own: her sign and look code, this form's level) */ if (P.own) return P.own('cfp' + i, { level: P.FORM_LV[i], sign: sg }); return P.svg(null, 'cfp' + i, { level: P.FORM_LV[i], sign: sg }); } } catch (e) { }
         const T = HT();
         try { return T.plantHTML(Object.assign({}, m, { index: i, dim: false, mood: 'happy' }), 'node', hp, { cfStage: i, hidden: true }); } catch (e) { }
         return C.miniSVG(Object.assign({}, g, { st: i }), 'p' + i);
@@ -278,73 +278,220 @@
     /* BH-006 name chain (same helper as world-home.js / misty-hub.js): own companion > a typed name > Misty */
     function companionName() { const w = typeof window !== 'undefined' ? window : globalThis; const pick = v => { v = v == null ? '' : String(v).trim(); return v ? v.slice(0, 24) : ''; }; let auto = ''; try { auto = pick(w.LowiHerbIdentity && w.LowiHerbIdentity.autoName && w.LowiHerbIdentity.autoName()); } catch (e) { } const typed = v => { v = pick(v); return v && v !== auto ? v : ''; }; let n = ''; try { const B = w.LowiBirthCompanion; if (B && B.has && B.has()) { const c = B.get(); n = pick(c && c.name); } } catch (e) { } if (!n) try { const t = w.LowiHerbTamagotchi, p = t && t.readPrefs && t.readPrefs(); n = typed(p && p.name); } catch (e) { } if (!n) try { const R = w.LowiR2, s = R && R.S && R.S(); n = typed(s && s.herb && s.herb.name); } catch (e) { } return n || (typeof window !== 'undefined' && window.LowiDefaultName ? window.LowiDefaultName() : 'Misty'); }
     function fromCard() { try { return !!Array.from(D.querySelectorAll('#mistyHub')).find(e => !(e.closest && e.closest('.r2-ov.off'))); } catch (e) { return false; } }
+    /* 15 Dec 2026 (the owner: "I can't even check where the information about my companion is ... it looked like a Pokemon card"):
+       her sign's own colours and words (companion-birth-core SIGNS, the one source; the old herb palette is never used here) */
+    function signOf(sign) {
+        try { const E = W.LowiEvoCard; if (E && E.signInfo) return E.signInfo(sign, lang()); } catch (e) { }
+        try { const B = W.LowiBirthCompanionCore, S = B && B.SIGNS && B.SIGNS[sign]; if (S) return { glyph: S[2], main: S[3], accent: S[4], colour: B.colourName(sign, lang()), label: B.signLabel(sign, lang()) }; } catch (e) { }
+        return null;
+    }
+    /* 15 Dec 2026, third round: no birthday yet = no sign. The stand-in record (companion-birth.js, misty: true) carries Pisces only to
+       draw the classic look; her page, cards and evolution show the calm pearl look and "No sign yet" instead. */
+    function ownSignKey() { try { const B = W.LowiBirthCompanion, c = B && B.get && B.get(); return (c && !c.misty && c.sign) || ''; } catch (e) { return ''; } }
+    /* days together: from the day she came to life (her birth record) or her first recorded day, whichever is earlier */
+    function daysTogether() {
+        let t = 0; try { const r = read(BIRTH_KEY, null); if (r && +r.created > 0) t = +r.created; } catch (e) { }
+        const b = prefs().born; if (b > 0 && (!t || b < t)) t = b;
+        return t > 0 ? Math.max(1, Math.floor((Date.now() - t) / 864e5) + 1) : 0;
+    }
+    /* everything her page and her cards show, worked out once */
+    function pathData() {
+        const m = model(), g = myGenome(m);
+        if (!m || !g) return null;
+        const nm = companionName();
+        const cc = cur(), hp = cc && cc.p ? cc.p : {}, pal = (m.profile && m.profile.palette) || {};
+        const PT = W.LowiPortrait, K = W.LowiWorldHomeCore, xp = Math.max(0, Math.round(+m.xp || 0));
+        const st = (() => { try { return K.stage(xp, true); } catch (e) { return null; } })();
+        const lvNow = st ? st.index + 1 : C.clampStage(m.index) + 1;
+        const six = !!(PT && PT.forms && K && K.STAGES);
+        const steps0 = six ? PT.forms(lvNow, xp, lv => (K.STAGES[lv - 1] || {}).xp || 0, lang()) : C.path(stages() || FALLBACK, m.xp, m.index, g.el, lang());
+        /* 15 Dec 2026 (the owner: one text per form, the same on her card, this list and the evolution moment): evo-card.js DESC */
+        const E = W.LowiEvoCard, steps = six && E && E.describe ? steps0.map(s => Object.assign({}, s, { trait: E.describe(s.i, lang()) })) : steps0;
+        const ci = six ? Math.max(0, steps.findIndex(x => x.current)) : C.clampStage(m.index);
+        const sign = ownSignKey(); let look = ''; try { look = PT && PT.lookOf ? PT.lookOf(g) : ''; } catch (e) { look = ''; }
+        return { m, g, nm, hp, pal, xp, st, lvNow, six, steps, ci, sign, look, days: daysTogether(), max: K && K.MAX_LEVEL ? K.MAX_LEVEL : 25 };
+    }
+    /* 15 Dec 2026, third round (E-man: "On her page I want to see how she grows in one line, small to huge, not the same little ball
+       five times"): ONE header for her page and her hub (misty-hub.js uses LowiCompanion.header): her current card as the hero (a tap
+       opens it), 'Level N · form' and the XP bar in her sign's colour, the bold XP to the next level, when the next form comes and what
+       makes her grow. Under it on her page, her six forms in one row at their true sizes (cell-jelly-3d.js HEIGHT), bottoms aligned. */
+    const nfmt = n => { try { return Number(n).toLocaleString({ de: 'de-DE', es: 'es-ES' }[lang()] || 'en-US'); } catch (e) { return String(n); } };
+    const RATIO = () => { let H = null; try { H = W.LowiCellJelly && W.LowiCellJelly.HEIGHT; } catch (e) { H = null; } if (!H || H.length !== 6) H = [1.18, 2, 2.52, 2.73, 3.22, 3.62]; return H.map(v => v / H[5]); };
+    const cardsOf = pd => ({ steps: pd.steps, nm: pd.nm, fam: '', pal: pd.pal, m: pd.m, hp: pd.hp, g: pd.g, ci: pd.ci, six: pd.six, sign: pd.sign, look: pd.look, lvNow: pd.lvNow, xp: pd.xp, days: pd.days });
+    const HUB = { cards: null };
+    /* the last word stays with the one before it ("Level 11" never splits over two lines) */
+    const nb = t => String(t).replace(/ (\S+)$/, '\u00a0$1');
+    function headHTML(pd, o) {
+        o = o || {};
+        const { m, hp, xp, st, lvNow, six, steps, ci } = pd;
+        const sg = signOf(pd.sign), sa = (sg && sg.main) || '#e9edf5', sb = (sg && sg.accent) || '#a9b3c7';
+        const PT = W.LowiPortrait, now = steps[ci] || steps[0], nx = steps[ci + 1] || null, nf = nfmt;
+        /* 15 Dec 2026, second round (the owner: "it says '8,880 XP to Floramedusa' while the list right under it says ???"): the next
+           form is a surprise, so this line only says WHEN it comes; the one bold number is the XP to the next level */
+        const nextTxt = !nx ? L('The last form. Keep glowing together.', 'Die letzte Form. Ihr leuchtet weiter zusammen.', 'Su última forma. Sigue brillando contigo.')
+            : six && nx.lv ? L('New form at level ' + nx.lv, 'Neue Form bei Level ' + nx.lv, 'Nueva forma en el nivel ' + nx.lv)
+            : nx.left > 0 ? L(nx.left + ' XP to ' + nx.name, 'Noch ' + nx.left + ' XP bis ' + nx.name, 'Faltan ' + nx.left + ' XP para ' + nx.name)
+                : L('Ready to grow into ' + nx.name, 'Bereit für ' + nx.name, 'Lista para ' + nx.name);
+        /* 15 Dec 2026: the bar is her way to the next LEVEL (the next form has its own line under it) */
+        const top = lvNow >= pd.max, lvLeft = st && st.next ? Math.max(0, st.left) : 0;
+        const pct = top ? 100 : st ? Math.max(0, Math.min(100, Math.round(st.pct * 100))) : (nx ? Math.max(0, Math.min(100, Math.round((xp - now.xp) / Math.max(1, nx.xp - now.xp) * 100))) : 100);
+        const lvTxt = top ? L('Top level reached', 'Höchstes Level erreicht', 'Nivel máximo alcanzado') : L(nf(lvLeft) + ' XP to level ' + (lvNow + 1), 'Noch ' + nf(lvLeft) + ' XP bis Level ' + (lvNow + 1), 'Faltan ' + nf(lvLeft) + ' XP para el nivel ' + (lvNow + 1));
+        /* the hero: her current card itself (evo-card.js draws it into the slot right after this paints); without the card viewer, her bubble as before */
+        const E = W.LowiEvoCard, cardHero = !!(E && E.cardFor && six);
+        const heroPic = (PT && PT.own) ? PT.own('cfhero' + (o.where === 'hub' ? 'h' : ''), { level: lvNow, sign: pd.sign }) : heroArt(m, hp);
+        const hero = cardHero
+            ? '<button type="button" class="cf-cardhero" data-cf="card" data-i="' + ci + '" aria-label="' + esc(L('Open her card: ' + now.name + ', level ' + lvNow, 'Ihre Karte öffnen: ' + now.name + ', Level ' + lvNow, 'Abrir su carta: ' + now.name + ', nivel ' + lvNow)) + '"><span class="cf-cardslot" data-cf-slot="' + ci + '"><span class="cf-cardph" aria-hidden="true">' + heroPic + '</span></span></button>'
+            : '<div class="cf-bub" style="--tmg-a:' + esc(pd.pal.a || '#92ddd7') + ';--tmg-b:' + esc(pd.pal.b || '#b8b0ff') + '"><span class="cf-bub-water" aria-hidden="true"></span><span class="cf-bub-herb"><span class="cf-bub-c" style="--sp-dry:' + esc(homeLook().dry) + '">' + heroPic + '</span></span></div>';
+        /* her sign, or (no birthday yet) "No sign yet" and one tap to add the birthday */
+        const signLine = sg ? '<small class="cf-sub cf-signline"><span class="cf-glyph" aria-hidden="true">' + esc(sg.glyph) + '︎</span> ' + esc(sg.label + (sg.colour ? ' · ' + sg.colour : '')) + '</small>'
+            : '<button type="button" class="cf-nosign" data-cf="bday"><span class="cf-glyph" aria-hidden="true">✦︎</span> <span>' + esc(L('No sign yet', 'Noch kein Sternzeichen', 'Aún sin signo')) + '</span> <b>' + esc(L('Add your birthday', 'Geburtstag eintragen', 'Añade tu cumpleaños')) + '</b></button>';
+        return '<section class="cf-hero cf-hero2 cf-hd' + (o.where === 'hub' ? ' cf-hd-hub' : '') + '" style="--cs-a:' + esc(sa) + ';--cs-b:' + esc(sb) + '">' + hero + '<div class="cf-hd-tx">' + (o.nameHTML || '') +
+            '<b class="cf-fname">' + esc(six ? L('Level ' + lvNow + ' · ' + now.name, 'Level ' + lvNow + ' · ' + now.name, 'Nivel ' + lvNow + ' · ' + now.name) : now.name) + '</b>' + signLine +
+            '<i class="cf-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '" aria-label="' + esc(top ? lvTxt : L('XP to level ' + (lvNow + 1), 'XP bis Level ' + (lvNow + 1), 'XP hasta el nivel ' + (lvNow + 1))) + '"><i style="width:' + pct + '%"></i></i>' +
+            '<small class="cf-next cf-lvnext"><b>' + esc(nb(lvTxt)) + '</b></small><small class="cf-next cf-formnext">' + esc(nb(six ? nextTxt : nf(xp) + ' XP · ' + nextTxt)) + '</small></div>' +
+            '<p class="cf-tiny cf-grow">' + esc(L('She grows with what you log: meals, water, Moves, scans. A new form every five levels, and she keeps every form.', 'Sie wächst mit dem, was du einträgst: Essen, Wasser, Moves, Scans. Alle fünf Level eine neue Form, und sie behält jede Form.', 'Crece con lo que registras: comidas, agua, Moves, escaneos. Una forma nueva cada cinco niveles, y conserva cada forma.')) + '</p></section>';
+    }
+    /* the shared header, for her hub (misty-hub.js): o = { where: 'hub', nameHTML } */
+    function header(o) {
+        try { const pd = pathData(); if (!pd) return ''; HUB.cards = cardsOf(pd); return headHTML(pd, Object.assign({ where: 'hub' }, o || {})); } catch (e) { return ''; }
+    }
+    /* her six forms in one row: small to big, at their true relative heights, bottoms on one line, a small arrow between. Reached: her
+       picture (3D, drawn after paint by fillLine); now: "Now"; sealed: a soft glow in her colour the size of that form (blurred, no part to read), "Level 15" under */
+    function litSvg(sa) {
+        /* 16 Dec 2026 (the owner: "we're revealing a little bit too much when it comes to the shape ... a bit more mysterious. Blurring
+           it, so they see a little bit but not too much"): without 3D a locked form is the same soft glow as with 3D: only her shape
+           is used (every pixel in or out, so nothing of her face shows), filled with her colour and blurred by a share of her own size
+           (a wide light, a soft body of light, a bright heart); no crown, wing or petal can be read (one filter for the page) */
+        return '<svg class="cf-defs" width="0" height="0" aria-hidden="true" focusable="false"><filter id="cfLit" x="-60%" y="-60%" width="220%" height="220%" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">' +
+            '<feComponentTransfer in="SourceAlpha" result="a"><feFuncA type="discrete" tableValues="0 1 1 1 1 1"/></feComponentTransfer>' +
+            '<feFlood flood-color="' + esc(sa) + '" result="c"/><feComposite in="c" in2="a" operator="in" result="o"/>' +
+            '<feGaussianBlur in="o" stdDeviation=".11" result="wide"/><feComponentTransfer in="wide" result="aura"><feFuncA type="linear" slope=".55"/></feComponentTransfer>' +
+            '<feGaussianBlur in="o" stdDeviation=".06" result="body"/>' +
+            '<feFlood flood-color="#fff" flood-opacity=".45" result="w"/><feMorphology in="a" operator="erode" radius=".05" result="in"/><feComposite in="w" in2="in" operator="in" result="h0"/><feGaussianBlur in="h0" stdDeviation=".09" result="heart"/>' +
+            '<feMerge><feMergeNode in="aura"/><feMergeNode in="body"/><feMergeNode in="heart"/></feMerge></filter></svg>';
+    }
+    function lineHTML(pd) {
+        const { m, hp, g, six, steps } = pd, R = RATIO(), n = steps.length;
+        const cardLbl = (s, i) => s.reached ? L('Open card: Form ' + (i + 1) + ', ' + s.name, 'Karte öffnen: Form ' + (i + 1) + ', ' + s.name, 'Abrir carta: forma ' + (i + 1) + ', ' + s.name)
+            : L('Open sealed card: Form ' + (i + 1), 'Versiegelte Karte öffnen: Form ' + (i + 1), 'Abrir carta sellada: forma ' + (i + 1)) + (six && s.lv ? L(', level ' + s.lv, ', Level ' + s.lv, ', nivel ' + s.lv) : '');
+        const items = steps.map((s, i) => {
+            const k = R[Math.max(0, Math.min(5, six ? i : Math.round(i * 5 / Math.max(1, n - 1))))];
+            const lab = s.current ? '<em class="cf-evo-now">' + esc(L('Now', 'Jetzt', 'Ahora')) + '</em>' : '<small class="cf-evo-lv">' + esc(six && s.lv ? L('Level ', 'Level ', 'Nivel ') + s.lv : nfmt(s.xp) + ' XP') + '</small>';
+            return (i ? '<i class="cf-evo-ar" aria-hidden="true">›</i>' : '') + '<div class="cf-evo-f' + (s.reached ? ' on' : ' cf-locked') + (s.current ? ' cur' : '') + '" role="listitem" style="--k:' + k.toFixed(3) + '"' + (s.current ? ' aria-current="step"' : '') + '>' +
+                '<button type="button" class="cf-cardbtn" data-cf="card" data-i="' + i + '" aria-label="' + esc(cardLbl(s, i)) + '"><span class="cf-evo-pic" data-cf-evo="' + s.i + '" data-cf-on="' + (s.reached ? 1 : 0) + '">' +
+                (s.reached ? '<span class="cf-sm">' + formArt(m, hp, g, s.i) + '</span>' : '<span class="cf-sm cf-sil" aria-hidden="true">' + formArt(m, hp, g, s.i) + '</span>') + '</span></button>' + lab + '</div>';
+        }).join('');
+        return '<div class="cf-evo" role="list" aria-label="' + esc(L('Her forms, small to big', 'Ihre Formen, von klein bis groß', 'Sus formas, de pequeña a grande')) + '">' + items + '</div>';
+    }
     function sheetHTML() {
-        const m = model(), g = myGenome(m), p = prefs();
+        const p = prefs();
         /* Nov 5 2026 (Misty sheet plan, phase 1): opened from Misty's card, this panel is a child screen: its button goes back to
            the card ("‹ Misty"), never a close. The app's bottom button shows it as Back with the name (bottom-close.js data-bx-label). */
         const hubNm = fromCard() ? companionName() : '';
         const xBtn = hubNm
-            ? '<button type="button" class="cf-x cf-x-back" data-cf="close" data-bx-label="' + esc(hubNm) + '" aria-label="' + esc(L('Back to ' + hubNm, 'Zurück zu ' + hubNm, 'Volver a ' + hubNm)) + '">\u2039 ' + esc(hubNm) + '</button>'
+            ? '<button type="button" class="cf-x cf-x-back" data-cf="close" data-bx-label="' + esc(hubNm) + '" aria-label="' + esc(L('Back to ' + hubNm, 'Zurück zu ' + hubNm, 'Volver a ' + hubNm)) + '">‹ ' + esc(hubNm) + '</button>'
             /* 9 Dec 2026 (LS-NO-POPUPS-2): the card is a page (sheet-page.css); its close is Back, top left */
-            : '<button type="button" class="cf-x cf-x-back" data-cf="close" aria-label="' + esc(L('Back', 'Zurück', 'Atrás')) + '">\u2039</button>';
-        if (!m || !g) return '<div class="cf-panel cf-misty" role="dialog" aria-modal="true" aria-label="Misty"><header class="cf-head"><h2>Misty</h2>' + xBtn + '</header><div class="cf-scroll"><p>' + esc(L('Your companion is still waking up.', 'Dein Begleiter wacht gerade auf.', 'Tu compañero se está despertando.')) + '</p></div></div>';
+            : '<button type="button" class="cf-x cf-x-back" data-cf="close" aria-label="' + esc(L('Back', 'Zurück', 'Atrás')) + '">‹</button>';
+        const pd = pathData();
+        if (!pd) return '<div class="cf-panel cf-misty" role="dialog" aria-modal="true" aria-label="' + esc(companionName()) + '"><header class="cf-head"><h2>' + esc(companionName()) + '</h2>' + xBtn + '</header><div class="cf-scroll"><p>' + esc(L('Your companion is still waking up.', 'Dein Begleiter wacht gerade auf.', 'Tu compañero se está despertando.')) + '</p></div></div>';
+        const { steps, six } = pd;
         /* Bug hunt Oct 23: the title is the same name Misty's card shows (BH-006 chain), never the old herb auto name ("Sunny Leaf") */
         const nm = companionName();
-        const cc = cur(), hp = cc && cc.p ? cc.p : {}, pal = (m.profile && m.profile.palette) || {};
-        const sign = m.profile && m.profile.sign, t = curType();
-        const signTxt = sign ? (() => { try { return W.LowiHerbIdentity.signLabel(sign.name); } catch (e) { return sign.name; } })() : '';
-        const fam = { fire: L('Fire family', 'Feuerfamilie', 'Familia de fuego'), water: L('Water family', 'Wasserfamilie', 'Familia de agua'), air: L('Air family', 'Luftfamilie', 'Familia de aire'), earth: L('Earth family', 'Erdfamilie', 'Familia de tierra'), spirit: L('Glow family', 'Leuchtfamilie', 'Familia de luz') }[g.el] || '';
+        const t = curType();
+        const sg = signOf(pd.sign), sa = (sg && sg.main) || '#e9edf5', sb = (sg && sg.accent) || '#a9b3c7';
         /* 9 Dec 2026 (Emmanuel: her look still said "Tide Drifter", "Form 4 of 10"): her six forms from his Cell Jellyfish Leveling
-           Path (Puffcell to Radiant Celestial Bloom, levels 1, 5, 10, 15, 20, 25: companion-portrait.js forms), each drawn as the new
+           Path (Jellybud to Aurora Medusa since 14 Dec 2026, levels 1, 5, 10, 15, 20, 25: companion-portrait.js forms), each drawn as the new
            body. The old ten-form path (companion-core path) stays only where the portraits are missing. */
-        const PT = W.LowiPortrait, K = W.LowiWorldHomeCore, xp = Math.max(0, Math.round(+m.xp || 0));
-        const lvNow = (() => { try { return K.stage(xp, true).index + 1; } catch (e) { return C.clampStage(m.index) + 1; } })();
-        const six = !!(PT && PT.forms && K && K.STAGES);
-        const steps = six ? PT.forms(lvNow, xp, lv => (K.STAGES[lv - 1] || {}).xp || 0, lang()) : C.path(stages() || FALLBACK, m.xp, m.index, g.el, lang());
-        const ci = six ? Math.max(0, steps.findIndex(x => x.current)) : C.clampStage(m.index), now = steps[ci] || steps[0], nx = steps[ci + 1] || null;
-        const pct = nx ? Math.max(0, Math.min(100, Math.round((xp - now.xp) / Math.max(1, nx.xp - now.xp) * 100))) : 100;
-        const nextTxt = !nx ? L('The last form. Keep glowing together.', 'Die letzte Form. Ihr leuchtet weiter zusammen.', 'Su \u00faltima forma. Sigue brillando contigo.')
-            : nx.left > 0 ? (six ? L(nx.left + ' XP to ' + nx.name + ' at level ' + nx.lv, 'Noch ' + nx.left + ' XP bis ' + nx.name + ' bei Level ' + nx.lv, 'Faltan ' + nx.left + ' XP para ' + nx.name + ' en el nivel ' + nx.lv) : L(nx.left + ' XP to ' + nx.name, 'Noch ' + nx.left + ' XP bis ' + nx.name, 'Faltan ' + nx.left + ' XP para ' + nx.name))
-                : L('Ready to grow into ' + nx.name, 'Bereit f\u00fcr ' + nx.name, 'Lista para ' + nx.name);
         const evo = { E: [] };
-        const ownSign = (() => { try { const B = W.LowiBirthCompanion, c = B && B.get && B.get(); return (c && c.sign) || ''; } catch (e) { return ''; } })();
-        const dry = homeLook().dry;
-        /* Oct 21 2026 (Eman: "cramped, old, can't read it"): a vertical glass timeline, one roomy row per form instead of ten tiny tiles.
-           Reached forms show their art, name and what they grew; locked forms stay a mystery orb with ??? and only their XP. */
-        const nf = n => { try { return Number(n).toLocaleString({ de: 'de-DE', es: 'es-ES' }[lang()] || 'en-US'); } catch (e) { return String(n); } };
         const found = steps.filter(s => s.reached).length;
-        /* Nov 5 2026 (Eman: "each evolution tappable, view it as a card and save it as a picture"): every row opens its card */
-        V.cards = { steps, nm, fam: six ? (sign ? signTxt : '') : fam, pal, m, hp, g, ci, six };
-        const cardLbl = (s, i) => s.reached ? L('Open card: Form ' + (i + 1) + ', ' + s.name, 'Karte öffnen: Form ' + (i + 1) + ', ' + s.name, 'Abrir carta: forma ' + (i + 1) + ', ' + s.name)
-            : L('Open sealed card: Form ' + (i + 1), 'Versiegelte Karte öffnen: Form ' + (i + 1), 'Abrir carta sellada: forma ' + (i + 1));
-        const forms = steps.map((s, i) => {
-            const meta = s.reached ? s.trait : (i === ci + 1 && s.left > 0 ? L(nf(s.left) + ' XP to go', 'Noch ' + nf(s.left) + ' XP', 'Faltan ' + nf(s.left) + ' XP') : L('Not discovered yet', 'Noch nicht entdeckt', 'Aún sin descubrir'));
-            const tag = s.current ? L('Now', 'Jetzt', 'Ahora') : s.reached ? L('Reached', 'Erreicht', 'Alcanzada') : (six && s.lv ? L('Level ', 'Level ', 'Nivel ') + s.lv : nf(s.xp) + ' XP');
-            return '<li class="cf-step' + (s.reached ? ' on' : ' cf-locked') + (s.current ? ' cur' : '') + (i === ci + 1 ? ' cf-nextup' : '') + '"' + (s.current ? ' aria-current="step"' : '') + '>' +
-                (s.reached ? '<span class="cf-sm">' + formArt(m, hp, g, s.i) + '</span><b>' + esc(s.name) + '</b>' : '<span class="cf-mystery" aria-hidden="true">?</span><b aria-hidden="true">???</b>') +
-                '<small class="cf-k" aria-hidden="true">' + esc(L('Form ', 'Form ', 'Forma ') + (i + 1)) + '</small><small class="cf-meta" aria-hidden="true">' + esc(meta) + '</small><em aria-hidden="true">' + esc(tag) + '</em><span class="cf-sr">' +
-                esc(L('Form ', 'Form ', 'Forma ') + (i + 1) + ': ' + (s.reached ? s.name + (s.current ? ', ' + L('now', 'jetzt', 'ahora') : '') : L('not discovered yet', 'noch nicht entdeckt', 'aún sin descubrir') + ', ' + L('from ', 'ab ', 'desde ') + nf(s.xp) + ' XP')) + '</span><button type="button" class="cf-cardbtn" data-cf="card" data-i="' + i + '" aria-label="' + esc(cardLbl(s, i)) + '"></button></li>';
-        }).join('');
+        /* Nov 5 2026 (Eman: "each evolution tappable, view it as a card and save it as a picture"): every form opens its card */
+        V.cards = cardsOf(pd);
         const sel = V.pend || (t ? t.split('') : ['', '', '', '']);
         const typeBtns = AX.map((a, i) => '<div class="cf-ax" role="group">' + [0, 1].map(j => '<button type="button" data-cf="ax" data-i="' + i + '" data-v="' + a[j] + '" aria-pressed="' + (sel[i] === a[j]) + '">' + esc(pick3(a[2 + j])) + '</button>').join('') + '</div>').join('');
-        return '<div class="cf-panel cf-misty" role="dialog" aria-modal="true" aria-labelledby="cfTitle"><header class="cf-head"><h2 id="cfTitle">' + esc(nm) + '</h2>' + xBtn + '</header><div class="cf-scroll">' +
-            '<div class="cf-hero"><div class="cf-bub" style="--tmg-a:' + esc(pal.a || '#92ddd7') + ';--tmg-b:' + esc(pal.b || '#b8b0ff') + '"><span class="cf-bub-water" aria-hidden="true"></span><span class="cf-bub-herb"><span class="cf-bub-c" style="--sp-dry:' + esc(dry) + '">' + ((PT && PT.own) ? PT.own('cfhero', { level: lvNow, sign: ownSign }) : heroArt(m, hp)) + '</span></span></div>' +
-            '<b class="cf-fname">' + esc(now.name) + '</b><small class="cf-sub">' + esc((six ? L('Level ' + lvNow + ' · form ' + (ci + 1) + ' of ' + steps.length, 'Level ' + lvNow + ' · Form ' + (ci + 1) + ' von ' + steps.length, 'Nivel ' + lvNow + ' · forma ' + (ci + 1) + ' de ' + steps.length) : L('Form ' + (ci + 1) + ' of ' + steps.length, 'Form ' + (ci + 1) + ' von ' + steps.length, 'Forma ' + (ci + 1) + ' de ' + steps.length)) + (sign ? ' · ' + signTxt + (six ? '' : ' · ' + fam) : '')) + '</small>' +
-            '<i class="cf-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '" aria-label="' + esc(L('XP to the next evolution', 'XP bis zur nächsten Entwicklung', 'XP hasta la próxima evolución')) + '"><i style="width:' + pct + '%"></i></i>' +
-            '<small class="cf-next"><b>' + xp + ' XP</b> · ' + esc(nextTxt) + '</small></div>' +
-            '<h3 class="cf-path-h"><span>' + esc(six ? L('Her forms', 'Ihre Formen', 'Sus formas') : L('Evolution path', 'Entwicklungsweg', 'Camino de evolución')) + '</span><small>' + esc(L(found + ' of ' + steps.length + ' discovered', found + ' von ' + steps.length + ' entdeckt', found + ' de ' + steps.length + ' descubiertas')) + '</small></h3><p class="cf-cardhint">' + esc(L('Tap a form to see its card and save it as a picture.', 'Tippe auf eine Form, um ihre Karte zu sehen und als Bild zu speichern.', 'Toca una forma para ver su carta y guardarla como imagen.')) + '</p><ol class="cf-path">' + forms + '</ol>' +
+        const litDefs = litSvg(sa);
+        return '<div class="cf-panel cf-misty" role="dialog" aria-modal="true" aria-labelledby="cfTitle" style="--cs-a:' + esc(sa) + ';--cs-b:' + esc(sb) + '"><header class="cf-head"><h2 id="cfTitle">' + esc(nm) + '</h2>' + xBtn + '</header><div class="cf-scroll">' +
+            headHTML(pd, { where: 'page' }) + litDefs +
+            '<h3 class="cf-path-h"><span>' + esc(six ? L('Her forms', 'Ihre Formen', 'Sus formas') : L('Evolution path', 'Entwicklungsweg', 'Camino de evolución')) + '</span><small>' + esc(L(found + ' of ' + steps.length + ' discovered', found + ' von ' + steps.length + ' entdeckt', found + ' de ' + steps.length + ' descubiertas')) + '</small></h3>' +
+            lineHTML(pd) + '<p class="cf-cardhint">' + esc(L('Tap a form to see its card and save it as a picture.', 'Tippe auf eine Form, um ihre Karte zu sehen und als Bild zu speichern.', 'Toca una forma para ver su carta y guardarla como imagen.')) + '</p>' +
             (evo.E.length ? '<p class="cf-tiny cf-evo-more">' + esc(L('More evolutions at level ' + evo.E.join(', ') + '.', 'Weitere Entwicklungen bei Level ' + evo.E.join(', ') + '.', 'Más evoluciones en el nivel ' + evo.E.join(', ') + '.')) + '</p>' : '') +
-            '<p class="cf-tiny">' + esc(L('She grows with what you log: meals, water, Moves, scans. A new form every five levels, and she never goes back.', 'Sie w\u00e4chst mit dem, was du eintr\u00e4gst: Essen, Wasser, Moves, Scans. Alle f\u00fcnf Level eine neue Form, und sie geht nie zur\u00fcck.', 'Crece con lo que registras: comidas, agua, Moves, escaneos. Una forma nueva cada cinco niveles, y nunca retrocede.')) + '</p>' +
             '<details class="cf-pick"' + (V.pickOpen ? ' open' : '') + '><summary>' + esc(L('Style (optional)', 'Stil (optional)', 'Estilo (opcional)')) + (t ? '<span class="cf-pick-t">' + esc(t) + '</span>' : '') + '</summary>' + typeBtns +
             '<p class="cf-tiny">' + esc(L('Only changes how your companion looks and talks. Not a test or a diagnosis.', 'Ändert nur, wie dein Begleiter aussieht und spricht. Kein Test, keine Diagnose.', 'Solo cambia cómo se ve y habla tu compañero. No es un test ni un diagnóstico.')) + '</p>' + (t ? '<button type="button" class="cf-link" data-cf="clear">' + esc(L('Remove style', 'Stil entfernen', 'Quitar estilo')) + '</button>' : '') +
             '<label class="cf-row"><input type="checkbox" data-cf="traits"' + (p.traits ? ' checked' : '') + '><span>' + esc(L('Show evolved traits', 'Entwicklungsmerkmale zeigen', 'Mostrar rasgos evolucionados')) + '</span></label></details>' +
             '<label class="cf-row"><input type="checkbox" data-cf="share"' + (p.share ? ' checked' : '') + '><span>' + esc(L('Friends see my companion', 'Freunde sehen meinen Begleiter', 'Mis amigos ven a mi compañero')) + '<small>' + esc(L('Only the look is shared, never your birthday, sign or type.', 'Geteilt wird nur das Aussehen, nie Geburtstag, Sternzeichen oder Typ.', 'Solo se comparte el aspecto, nunca tu cumpleaños, signo o tipo.')) + '</small></span></label>' +
             (V.msg ? '<p class="cf-note" role="status">' + esc(V.msg) + '</p>' : '') + '</div></div>';
     }
+    /* 15 Dec 2026: her current card, drawn into the hero now (a copy of the card the viewer shows, so opening it is instant) */
+    function fillHero(root, c) {
+        root = root || V.ov; c = c || V.cards;
+        const E = W.LowiEvoCard, slot = root && root.querySelector('[data-cf-slot]');
+        if (!E || !E.cardFor || !c || !slot) return false;
+        const d = cardData(c), f = d.forms[+slot.getAttribute('data-cf-slot') | 0]; if (!f) return false;
+        const w = Math.min(1080, Math.round((slot.clientWidth || 240) * Math.min(3, W.devicePixelRatio || 2)));
+        const r = E.cardFor(f, d, w); if (!r || !r.canvas) return false;
+        const put = cv => { if (!cv || !slot.isConnected) return; cv.className = 'cf-cardcv'; slot.textContent = ''; slot.appendChild(cv); slot.classList.add('on'); };
+        put(r.canvas);
+        if (r.ready && !r.three && r.again) r.ready.then(() => { try { put(r.again()); } catch (e) { } });
+        return true;
+    }
+    /* her forms in the row as 3D pictures (evo-card.js shot: the same body as Home and her cards), cropped to her, kept per sign and look;
+       a sealed form is a soft glow in her colour made from that form's shape (secret()). Without 3D the companion pictures stay. */
+    const PICS = new Map();
+    function crop(cv) {
+        try {
+            const w = cv.width, h = cv.height, d = cv.getContext('2d').getImageData(0, 0, w, h).data; let x0 = w, y0 = h, x1 = -1, y1 = -1;
+            for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+            if (x1 < 0) return null;
+            const c = D.createElement('canvas'); c.width = x1 - x0 + 3; c.height = y1 - y0 + 3; c.getContext('2d').drawImage(cv, x0 - 1, y0 - 1, c.width, c.height, 0, 0, c.width, c.height); return c;
+        } catch (e) { return null; }
+    }
+    function formPic(f, sign, look, sil) {
+        const key = f + '|' + sign + '|' + look + (sil ? '|sil' : ''); if (PICS.has(key)) return PICS.get(key);
+        const E = W.LowiEvoCard; if (!E || !E.shot) return null;
+        let r = null; try { r = E.shot(f, { sign, look, w: 260, h: 320, pad: 0.02, sil: !!sil }); } catch (e) { r = null; }
+        const c = r && r.canvas ? crop(r.canvas) : null; if (!c) return null;   /* never kept when 3D is not there yet: it may come later */
+        PICS.set(key, c); if (PICS.size > 24) PICS.delete(PICS.keys().next().value);
+        return c;
+    }
+    /* a locked form (16 Dec 2026, the owner: "a bit more mysterious. Blurring it, so they see a little bit but not too much"): a soft
+       glow in her colour, made once from her shape alone (evo-card.js mist: her picture without her soft lights, shot o.sil; no face,
+       no part to read). The glow is bigger than her on every side, so its picture is scaled up (--ms) and she keeps her true size. */
+    function secret(src, lit, f) {
+        try { const E = W.LowiEvoCard; return E && E.mist ? E.mist(src, Math.round(src.width / 2), Math.round(src.height / 2), lit, { seed: 31 + f * 17, sparks: 5 }) : null; } catch (e) { return null; }
+    }
+    function fillLine(root, c) {
+        root = root || V.ov; c = c || V.cards;
+        const row = root && root.querySelector('.cf-evo'); if (!row || !c) return false;
+        const sg = signOf(c.sign), lit = (sg && sg.main) || '#e9edf5', asp = [];
+        row.querySelectorAll('[data-cf-evo]').forEach(sp => {
+            const f = +sp.getAttribute('data-cf-evo') | 0, on = sp.getAttribute('data-cf-on') === '1', src = c.six ? formPic(f, c.sign, c.look, !on) : null;
+            if (!src) { asp.push(0.8); return; }
+            let cv = null;
+            if (on) { cv = D.createElement('canvas'); cv.width = src.width; cv.height = src.height; cv.getContext('2d').drawImage(src, 0, 0); }
+            else { cv = secret(src, lit, f); if (!cv) { asp.push(0.8); return; } cv.style.setProperty('--ms', (cv.height / Math.max(1, cv.__h)).toFixed(3)); }
+            cv.className = 'cf-evo-cv' + (on ? '' : ' cf-evo-sil'); cv.setAttribute('aria-hidden', 'true');
+            sp.textContent = ''; sp.appendChild(cv); sp.classList.add('cf-evo-3d'); asp.push(src.width / Math.max(1, src.height));
+        });
+        sizeLine(row, asp);
+        return true;
+    }
+    /* the room for the six forms: the row without its side padding (the padding is where the glow of a sealed form may spill) */
+    function rowWidth(row) { let pd = 0; try { const cs = W.getComputedStyle(row); pd = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0); } catch (e) { pd = 0; } return Math.max(120, (row.clientWidth || 300) - pd); }
+    /* the tallest form gets the most height the row allows: all six (with their arrows) fit the width, none is squeezed */
+    function sizeLine(row, asp) {
+        const R = RATIO(), items = row.querySelectorAll('.cf-evo-f'), wd = rowWidth(row), ar = 12 * Math.max(0, items.length - 1), min = 36;
+        let h = 112;
+        for (; h > 40; h -= 2) { let sum = ar; items.forEach((it, k) => { const kk = +it.style.getPropertyValue('--k') || R[Math.min(5, k)]; sum += Math.max(min, (asp[k] || 0.8) * h * kk); }); if (sum <= wd) break; }
+        row.style.setProperty('--hmax', h + 'px');
+        items.forEach((it, k) => { const kk = +it.style.getPropertyValue('--k') || R[Math.min(5, k)]; it.style.setProperty('--w', Math.max(min, Math.round((asp[k] || 0.8) * h * kk)) + 'px'); });
+    }
+    /* the header in her hub (misty-hub.js): her card into the hero; a no-op where there is no header */
+    function headerFill(root) { try { return fillHero(root, HUB.cards); } catch (e) { return false; } }
     function paint(focusSel) {
         if (!V.ov) return;
         const sc = V.ov.querySelector('.cf-scroll'), top = sc ? sc.scrollTop : 0;
         V.ov.innerHTML = sheetHTML();
+        try { fillHero(); } catch (e) { }
+        try { fillLine(); } catch (e) { }
         const sc2 = V.ov.querySelector('.cf-scroll'); if (sc2) sc2.scrollTop = top;
         const f = focusSel && V.ov.querySelector(focusSel);
         if (f && f.focus) f.focus({ preventScroll: true });
@@ -370,6 +517,8 @@
     D.addEventListener('click', e => {
         const t = e.target && e.target.closest ? e.target.closest('[data-cf]') : null;
         if (t && t.getAttribute('data-cf') === 'open') { e.preventDefault(); open(); return; }
+        if (t && t.getAttribute('data-cf') === 'bday') { e.preventDefault(); askBday(); return; }
+        if (t && t.getAttribute('data-cf') === 'card' && !(V.ov && V.ov.contains(t)) && t.closest && t.closest('#mistyHub')) { e.preventDefault(); hubCard(+t.getAttribute('data-i'), t); return; }
         if (!V.ov) return;
         if (e.target === V.ov) { dismiss(); return; }   /* Nov 5 2026: over Misty's card, back to the card (R2.back), never out of both */
         if (!t || !V.ov.contains(t)) return;
@@ -399,11 +548,49 @@
        back steps back to the card instead of closing both. R2 adopted this panel over the card, so R2.back closes it and brings
        the card back; without a card under it, it simply closes. */
     /* Nov 5 2026: one form's collectible card (evo-card.js). Read-only: the same path data and art the sheet just drew */
+    /* 15 Dec 2026: the cards get her sign (frame and foil in its colours), her look (the same body as Home), her level, XP and days together */
+    function cardData(c) {
+        const forms = c.steps.map((s, k) => ({ i: s.i, n: k + 1, lv: c.six ? s.lv : undefined, to: c.six ? (c.steps[k + 1] ? c.steps[k + 1].lv - 1 : 25) : undefined, name: s.name, trait: s.trait, xp: s.xp, left: s.left, reached: !!s.reached, current: !!s.current, next: k === c.ci + 1 }));
+        return { forms, total: c.steps.length, owner: c.nm, fam: c.fam, sign: c.sign || '', look: c.look || '', level: c.lvNow, xp: c.xp, days: c.days, lang: lang(), art: k => formArt(c.m, c.hp, c.g, k) };
+    }
     function openCard(i, btn) {
         const c = V.cards, E = W.LowiEvoCard;
         if (!c || !E || !E.open) return false;
-        const forms = c.steps.map((s, k) => ({ i: s.i, n: k + 1, ph: c.six ? [0, 1, 2, 2, 3, 3][k] : undefined, lv: c.six ? s.lv : undefined, name: s.name, trait: s.trait, xp: s.xp, left: s.left, reached: !!s.reached, current: !!s.current, next: k === c.ci + 1 }));
-        return E.open({ forms, total: c.steps.length, start: i, owner: c.nm, fam: c.fam, pal: c.pal, lang: lang(), back: btn, art: k => formArt(c.m, c.hp, c.g, k) });
+        /* Back goes one step: to this page, which carries her name */
+        return E.open(Object.assign(cardData(c), { start: i, back: btn, backTo: c.nm }));
+    }
+    /* her card straight from somewhere else (the evolution moment): Back closes it and you are where you were (Home) */
+    function card(i) {
+        const E = W.LowiEvoCard; if (!E || !E.open) return false;
+        const pd = pathData(); if (!pd) return false;
+        const c = cardsOf(pd);
+        const k = i == null ? pd.ci : Math.max(0, Math.min(pd.steps.length - 1, i | 0));
+        return E.open(Object.assign(cardData(c), { start: k, backTo: pd.nm }));
+    }
+    /* her hub's hero card: Back closes the card and you are on her hub again */
+    function hubCard(i, btn) {
+        const E = W.LowiEvoCard; if (!E || !E.open) return false;
+        let c = HUB.cards; if (!c) { const pd = pathData(); if (!pd) return false; c = HUB.cards = cardsOf(pd); }
+        return E.open(Object.assign(cardData(c), { start: Math.max(0, Math.min(c.steps.length - 1, i | 0)), back: btn, backTo: c.nm }));
+    }
+    /* no birthday yet: her page (or her hub) steps aside and the app asks for the birthday (index.html R2.askBday) */
+    /* [fixes] 15 Dec 2026 (Emmanuel: "I had to do it again and then it didn't even work"): the sheet saved the birthday to the profile and
+       nothing else: she kept no sign and her page never came back. Now: a profile that already has a birthday is never asked
+       (she takes it, companion-birth.js adopt, and her page opens again in her colours); with no birthday anywhere the one
+       sheet opens, and the moment it closes with a birthday she has her sign and her page opens again. */
+    let askT = 0;
+    function askBday() {
+        if (V.ov) close();
+        try { const hub = D.querySelector('#mistyHub'), ov = hub && hub.closest('.r2-ov'), R = W.LowiR2; if (ov && R && R.close) R.close(ov); } catch (e) { }
+        const B = W.LowiBirthCompanion, mine = () => { try { return !!(B && B.has && B.has()); } catch (e) { return false; } };
+        const back = () => { try { W.dispatchEvent(new CustomEvent('lowi:companion-name')); } catch (e) { } try { if (!V.ov) open(); } catch (e) { } };
+        setTimeout(() => {
+            if (mine()) { back(); return; }
+            let asked = false; try { const R = W.LowiR2; asked = !!(R && R.askBday && R.askBday()); } catch (e) { }
+            if (!asked && !D.getElementById('r2bday')) return;
+            let n = 0; clearInterval(askT); askT = setInterval(() => { if (D.getElementById('r2bday') && ++n < 3000) return; clearInterval(askT); askT = 0; if (mine()) setTimeout(back, 320); }, 200);
+        }, 280);
+        return true;
     }
     function dismiss() {
         try { const R = W.LowiR2; if (R && R.back && R.top && R.top() === V.ov) { R.back(V.ov); if (!V.ov) return; } } catch (x) { }
@@ -529,7 +716,7 @@
     setTimeout(tick, 1500);
 
     W.LowiCompanion = {
-        open, close, isOpen: () => !!V.ov, tick: () => { tickCalm(); return calmNow; }, genome: () => myGenome(), look: () => lookNow || myLook(), react, calm: () => { tickCalm(); return calmNow; },
+        open, close, card, isOpen: () => !!V.ov, header, headerFill, tick: () => { tickCalm(); return calmNow; }, genome: () => myGenome(), look: () => lookNow || myLook(), react, calm: () => { tickCalm(); return calmNow; },
         friendLooks: () => Object.assign({}, looks), prefs, wrap, friendSVG
     };
 })();

@@ -14,6 +14,11 @@
      +.15 (a faint haze, never a storm on its own: the tier turns stormy only from a spike logged today), a bright streak
      starts with up to -.1 of cushion. Nothing logged at all = clear.
    - Duplicates, twins, rapid-fire taps and log/undo loops add nothing (LowiWorldHealth.fairDay; read from what is saved).
+   - Screen time (16 Dec 2026, Emmanuel: "it tracks how long you've been on other apps ... and that affects your inner world"):
+     read(state, now, wh, ext) takes ext.screen = {haze, lift} from screen-time-core.js world(). The haze (at most SCREEN.haze) is
+     added where the day starts, like the trend: it dims the look a little, never turns the tier stormy on its own, and every calming
+     log takes it away again (one Move clears it). lift (a phone-free night) gives SCREEN.cushion of cushion and a slightly brighter
+     clear look (look(level, lift)).
    This is a game-world mood, never a health verdict: copy speaks about the world (clear / stormy), no diagnosis, no shame.
    Event: window 'lowi:world-mood' {level, tier:'clear'|'stormy', why:[...]} whenever it changes; html[data-wm], --wm. */
 (function (root) {
@@ -21,6 +26,7 @@
     const PUSH = { food: 0.42, products: 0.34 };
     const CALM = { good: 0.2, water: 0.05, move: [0.3, 0.15], macro: 0.1 };
     const CAP = { good: 0.5, water: 0.2, move: 0.45, macro: 0.2 };
+    const SCREEN = { haze: 0.3, cushion: 0.05, sat: 0.07, bright: 0.04, tell: 0.05 };
     const CUSHION = -0.15, TREND = { haze: 0.15, cushion: -0.1, neutral: 50 }, STORMY = 0.1;
     const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
     const r3 = x => Math.round(x * 1000) / 1000;
@@ -35,8 +41,10 @@
             : TREND.cushion * clamp((s - TREND.neutral) / (100 - TREND.neutral), 0, 1));
     }
     const isProduct = l => String(l.via || '') === 'barcode' || /^(meal:)?bc:/.test(String(l.eventId || ''));
-    function read(state, now, wh) {
-        const out = { level: 0, tier: 'clear', food: 0, products: 0, good: 0, water: 0, moves: 0, macro: 0, calm: 0, moved: false, base: 0, why: [] };
+    function read(state, now, wh, ext) {
+        const out = { level: 0, tier: 'clear', food: 0, products: 0, good: 0, water: 0, moves: 0, macro: 0, calm: 0, moved: false, base: 0, screen: 0, lift: 0, why: [] };
+        const sc = ext && ext.screen && typeof ext.screen === 'object' ? ext.screen : null;
+        if (sc) { out.screen = r3(clamp(+sc.haze || 0, 0, SCREEN.haze)); out.lift = out.screen ? 0 : clamp(+sc.lift || 0, 0, 1); }
         if (!state || !wh || !wh.dayKey) return out;
         now = +now || Date.now();
         const key = wh.dayKey(now);
@@ -54,7 +62,7 @@
         });
         ev.sort((a, b) => (a.t - b.t) || (a.i - b.i));
         const base = trend(state, now, wh), used = { good: 0, water: 0, move: 0, macro: 0 };
-        let lv = base;
+        let lv = base + out.screen - SCREEN.cushion * out.lift;
         for (const e of ev) {
             if (PUSH[e.k]) { lv += PUSH[e.k]; out[e.k]++; }
             else {
@@ -81,9 +89,10 @@
     }
     /* the visual: one CSS filter for the world canvas + veil strength. Continuous (no on/off switch): every bit of calm
        you log shows. Clear is a touch brighter; stormy gets greyer, dimmer and a little colder, never brown (Oct 16). */
-    function look(level) {
+    function look(level, lift) {
         const x = Math.max(0, Math.min(1, +level || 0));
-        if (!x) return { filter: 'saturate(1.08) brightness(1.04)', veil: 0, clear: 1 };
+        const up = Math.max(0, Math.min(1, +lift || 0));
+        if (!x) return { filter: up ? 'saturate(' + (1.08 + SCREEN.sat * up).toFixed(3) + ') brightness(' + (1.04 + SCREEN.bright * up).toFixed(3) + ')' : 'saturate(1.08) brightness(1.04)', veil: 0, clear: 1 };
         const f = 'saturate(' + (1.08 - 0.63 * x).toFixed(3) + ') hue-rotate(' + (6 * x).toFixed(1) + 'deg) brightness(' + (1.04 - 0.34 * x).toFixed(3) + ') contrast(' + (1 + 0.1 * x).toFixed(3) + ')';
         return { filter: f, veil: +(1 - (1 - x) * (1 - x)).toFixed(3), clear: x < STORMY ? 1 : 0 };
     }
@@ -94,17 +103,21 @@
         products: ['spiky products scanned in', 'Spike-Produkte eingescannt', 'productos con picos escaneados'],
         nomove: ['a Move calms it', 'eine Bewegung beruhigt sie', 'un Movimiento la calma'],
         moved: ['your Move is calming it', 'deine Bewegung beruhigt sie', 'tu Movimiento la est\u00e1 calmando'],
+        screen: ['A little hazy from screen time', 'Etwas diesig von der Bildschirmzeit', 'Algo de bruma por el tiempo de pantalla'],
+        free: ['Clear world \u00b7 a phone-free night', 'Klare Welt \u00b7 eine handyfreie Nacht', 'Mundo despejado \u00b7 una noche sin m\u00f3vil'],
         clearing: ['it is clearing up', 'sie klart auf', 'se est\u00e1 despejando']
     };
     function line(m, lang) {
         const i = { en: 0, de: 1, es: 2 }[String(lang || 'de').slice(0, 2)]; const L = k => STR[k][i == null ? 1 : i];
+        if (m && m.tier === 'clear' && m.screen >= SCREEN.tell && m.level >= SCREEN.tell) return L('screen') + ' \u00b7 ' + L(m.moved ? 'moved' : 'nomove');
+        if (m && !m.level && m.lift) return L('free');
         if (!m || !m.level || m.tier === 'clear') return L('clear');
         const parts = [];
         if (m.food) parts.push(L('food')); if (m.products) parts.push(L('products'));
         parts.push(m.moved ? L('moved') : m.calm ? L('clearing') : L('nomove'));
         return L('stormy') + ' \u00b7 ' + parts.join(' \u00b7 ');
     }
-    const api = { read, sig, look, line, trend, STR, PUSH, CALM, CAP, CUSHION, TREND, STORMY };
+    const api = { read, sig, look, line, trend, STR, PUSH, CALM, CAP, CUSHION, TREND, STORMY, SCREEN };
     if (typeof module === 'object' && module.exports) module.exports = api;
     root.LowiWorldMoodCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);

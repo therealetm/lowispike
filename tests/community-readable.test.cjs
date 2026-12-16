@@ -87,7 +87,8 @@ test('welcome sheet: 4 steps (welcome + rules one card, slim batch 7), rules agr
   assert.match(js, /if\(obI===0\)return[^\n]*\n[^\n]*rm-ob-rules/, 'rules sit on the welcome card'); assert.match(js, /obI===0\?tr\('obAgree'\)/);
   assert.doesNotMatch(js, /cards\.unshift\(\['aff'/); assert.doesNotMatch(js, /showView\('aff'\)/); assert.doesNotMatch(js, /chip\('aff'/);
   assert.doesNotMatch(js, /\['obK1','obK2','obK3'/, 'no Creation / Affiliates lines in the welcome');
-  assert.match(js, /function maybeWelcome\(\)\{if\(ob\|\|lsGet\(OBK\)/);
+  /* 14 Dec 2026: still shown once (lowi.cm.welcome.v1 read, then remembered in obSeen); it now also waits for an account */
+  assert.match(js, /function maybeWelcome\(\)\{if\(ob\|\|obSeen[^\n]*if\(lsGet\(OBK\)\)\{obSeen=true;return;\}/);
   const block = js.slice(js.indexOf('const OT={'), js.indexOf('Object.assign(T,OT);'));
   const keys = block.match(/\b(ob[A-Za-z0-9]+):\[/g).map(k => k.slice(0, -2));
   assert.ok(keys.length >= 50, 'keys ' + keys.length);

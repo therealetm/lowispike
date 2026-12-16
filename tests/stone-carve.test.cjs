@@ -1,8 +1,9 @@
 /* The cave world, 9 Dec 2026 (Emmanuel: "a mail stone ... doesn't look like it belongs to the world ... a scripture looking like
    stone ... next to the trees"; "pick which tree"; "how do I know what I am spending"; "the water colour should spread ... not
-   instant"; "where are my seeds?"; "when I come back from the galaxy the water is green again"). stone-carve.js draws carved stones
-   lit like his home; stone-letters.js stands them at the trees; the garden shows a checkout, flies the sunbeams, she mixes the
-   colour in; the ride shows the same stones, plants and colours. */
+   instant"; "where are my seeds?"; "when I come back from the galaxy the water is green again"). Since 15 Dec 2026 (Emmanuel: "the letter
+   stone ... It's not fixed to the world ... have it engraved on one of those trees") stone-carve.js cuts the letters into the bark of
+   his picture and stone-letters.js puts that bark into the texture; the garden shows a checkout, flies the sunbeams, she mixes the
+   colour in; the ride shows the same carvings (the same texture), plants and colours. */
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -32,41 +33,46 @@ test('a place at a tree fits the server\'s ±15 m box and reads back to the same
   }
   assert.deepEqual(K.unpack(-2, -8), { x: -2, z: -8 });
   assert.equal(K.unpack('a', 1), null);
-  assert.match(read('stone-letters.js'), /const p = k3\.pack\(p0\);/);
+  assert.match(read('stone-letters.js'), /const pk = k3\.pack\(p0\);/);
 });
 
-test('the script and the materials: the same stone for the same letter, his world\'s own four looks', () => {
-  assert.deepEqual(K.MAT_IDS.slice().sort(), ['basalt', 'ember', 'moon', 'moss']);
-  assert.equal(K.matOf('a'), K.matOf('a'));
-  assert.ok(K.MAT_IDS.indexOf(K.matOf('letter-42')) >= 0);
+test('the script and the bark: the same glyphs for the same seed; every tree has its bark in his picture', () => {
   assert.deepEqual(K.glyphs(7, 5), K.glyphs(7, 5)); assert.notDeepEqual(K.glyphs(7, 5), K.glyphs(8, 5));
   assert.equal(K.seedOf('x'), K.seedOf('x'));
+  for (const t of K.TREES) { const p = K.pageOfTree(t.id); assert.ok(p, t.id); assert.equal(K.page(p.id), p); }
+  for (const p of K.PAGES) {
+    const b = K.pageBox(p);
+    assert.ok(b.x0 >= 0 && b.y0 >= 0 && b.x0 + b.pw <= K.SIZE[0] && b.y0 + b.ph <= K.SIZE[1], p.id + ' inside his picture');
+    assert.ok(p.lon > K.BAND[0] && p.lon < K.BAND[1] && p.lat > K.BAND[2] && p.lat < K.BAND[3], p.id);
+  }
+  assert.equal(K.MATS, undefined, 'no stone materials any more');
 });
 
-test('carve: a lit, shaped stone with a soft edge and a shadow, not a flat recolour', () => {
-  const w = 60, h = 90, px = K.carve({ w, h, shape: 'tall', seed: 3, mat: 'basalt', glow: 0.8 });
-  assert.equal(px.length, w * h * 4);
-  let solid = 0, clear = 0, lum = new Set();
-  for (let i = 0; i < w * h; i++) { const a = px[i * 4 + 3]; if (a > 200) { solid++; lum.add(px[i * 4] >> 3); } else if (a === 0) clear++; }
-  assert.ok(solid > w * h * 0.2 && clear > w * h * 0.1, 'a stone shape with air around it');
-  assert.ok(lum.size > 8, 'shading: many light levels across the face');
-  const a = K.carve({ w, h, shape: 'flat', seed: 3, mat: 'moss' }), b = K.carve({ w, h, shape: 'flat', seed: 3, mat: 'ember' });
-  assert.notDeepEqual(Array.from(a.slice(0, 4000)), Array.from(b.slice(0, 4000)));
+test('carve: grooves cut into his bark (shade round them, light in them), nothing else touched', () => {
+  const w = 40, h = 30, base = new Uint8ClampedArray(w * h * 4), mask = new Uint8ClampedArray(w * h * 4);
+  for (let i = 0; i < w * h; i++) { base[i * 4] = 60; base[i * 4 + 1] = 64; base[i * 4 + 2] = 90; base[i * 4 + 3] = 255; }
+  assert.deepEqual(Array.from(K.carve(base, mask, w, h)), Array.from(base), 'no carving: the bark as it was');
+  for (let y = 12; y < 16; y++) for (let x = 8; x < 30; x++) { const i = (y * w + x) * 4; mask[i] = 255; mask[i + 1] = 255; mask[i + 2] = 0; mask[i + 3] = 255; }
+  const out = K.carve(base, mask, w, h, { vein: [0.6, 0.9, 1] }), px = (x, y) => Array.from(out.slice((y * w + x) * 4, (y * w + x) * 4 + 4));
+  assert.ok(px(18, 13)[2] > 200, 'its heart glows'); assert.ok(px(18, 13)[1] > px(18, 13)[0], 'in the veins\' cyan');
+  assert.deepEqual(px(2, 2), [60, 64, 90, 255], 'far from it, his bark is untouched');
+  for (let i = 3; i < out.length; i += 4) assert.equal(out[i], 255, 'its sky and its outline stay his');
+  for (let i = 0; i < w * h; i++) mask[i * 4 + 2] = 255;
+  const her = K.carve(base, mask, w, h, { vein: [0.6, 0.9, 1], her: [1, 0.4, 0.8] }), hp = Array.from(her.slice((13 * w + 18) * 4, (13 * w + 18) * 4 + 3));
+  assert.ok(hp[0] > hp[1], 'a new letter glows in her colour');
 });
 
-test('the letters: a script stone at a tree opens Letters; a new letter is kept under the tree you pick, never a floor tap', () => {
+test('the letters: carved into the bark of his picture, never a stone drawn over it', () => {
   const sl = read('stone-letters.js');
-  assert.match(sl, /return k3\.mailSpot\(l\.id === 'mail' \? 0 : k \+ 1\)/);
-  /* 9 Dec 2026 ("you can kind of see that alien scripture"): the script stone stands near her, not at a far tree; pebbles in front */
-  assert.ok(K.MAIL.z > -15 && K.MAIL.z < -8 && K.MAIL.x < -1.5 && K.MAIL.x > -3.5);
-  for (let k = 1; k < 7; k++) { const p = K.mailSpot(k); assert.ok(p.z > K.MAIL.z && Math.abs(K.unpack(p.x, p.z).x - p.x) < 1e-9); }
-  assert.match(sl, /mat: mail \? 'basalt' : k3\.matOf\(l\.id\)/);
+  assert.doesNotMatch(sl, /aq-stone|new T3\.Sprite|SpriteMaterial|stoneCanvas|mailSpot|MAIL_H|ridePics/);
+  assert.match(sl, /a\.renderer\.copyTextureToTexture\(new a\.THREE\.Vector2\(b\.x0, img\.naturalHeight - b\.y0 - b\.ph\), \{ image: r\.cv \}, tex\)/);
+  assert.match(sl, /if \(pr\.__webglTexture !== BK\.gl \|\| tex\.version !== BK\.ver \|\| a\.renderer !== BK\.r3\) \{[^}]*BK\.key = \{\}; \}/, 'cut again whenever the texture is made again');
   assert.match(sl, /if \(b\.id === 'mail'\) return open\(\);/);
   assert.match(sl, /if \(S\.place\) \{ const b = treeUnder\(x, y\); if \(b\) return placeAt\(b\.id\);/);
-  assert.match(sl, /rpc\('stone_letter_keep', \{ p_id: id, p_x: p\.x, p_z: p\.z \}\)/);
+  assert.match(sl, /rpc\('stone_letter_keep', \{ p_id: id, p_x: pk\.x, p_z: pk\.z \}\)/);
   assert.match(sl, /class="sl-tree" data-slt="/);
   assert.doesNotMatch(sl, /lowi\.stones\.spots/);
-  assert.match(sl, /ridePics, placeAt:/);
+  assert.match(sl, /placeAt: id => placeAt\(id\)/);
 });
 
 test('the garden: cost, balance and what is left before buying; the sunbeams fly; she mixes the colour in over seconds', () => {

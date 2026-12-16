@@ -47,6 +47,8 @@
     keptRow: ['{k} kept their old text', '{k} behalten ihren alten Text', '{k} mantienen su texto anterior'], keptRow1: ['1 kept its old text', '1 behält seinen alten Text', '1 mantiene su texto anterior'],
     rewRow: ['{r} on the second try', '{r} im zweiten Anlauf', '{r} al segundo intento'],
     keptWhy: ['Nothing passed the Editor for this part, so it kept its text. Most common reason: {why}. Tap New text to try again.', 'Für diesen Teil kam nichts durch den Lektor, er behält seinen Text. Häufigster Grund: {why}. Tippe auf Neuer Text für einen neuen Versuch.', 'Nada pasó el editor para esta parte, así que mantiene su texto. Motivo más común: {why}. Toca Texto nuevo para intentarlo de nuevo.'],
+    /* 10 Dec 2026 (phase 6, owner screenshot "Most common reason: ."): without a known reason the sentence leaves it out */
+    keptWhy0: ['Nothing passed the Editor for this part, so it kept its text. Tap New text to try again.', 'Für diesen Teil kam nichts durch den Lektor, er behält seinen Text. Tippe auf Neuer Text für einen neuen Versuch.', 'Nada pasó el editor para esta parte, así que mantiene su texto. Toca Texto nuevo para intentarlo de nuevo.'],
     keptTile: ['Nothing good enough yet', 'Noch nichts gut genug', 'Aún nada lo bastante bueno']
   };
   var STEPS = {

@@ -51,7 +51,7 @@ test('the AI writes from the creator\'s style and the picked playlist; owner onl
   assert.match(R('supabase/functions/studio-ai/write.ts'), /No medical claims, no diagnoses, no promises about blood sugar numbers\./);   /* changed 9 Dec 2026: the rules live in the writer */
   const a = R('studio/accounts.js'); assert.match(a, /function style\(\) \{ var a = cur\(\); return a \? String\(a\.about \|\| ''\) : ''; \}/, 'the style is About you\'s one text');
   /* changed 10 Dec 2026 (owner message 13: one Studio screen ...): home.js draws the one screen into #st; the engine has no view to mount */
-  assert.match(home, /var R0 = D\.getElementById\('st'\); if \(R0 && !R0\.__home\) \{ R0\.__home = 1; mount\(R0\); \}/); assert.doesNotMatch(js, /mount: mount/);
+  /* updated 10 Dec 2026 (Studio phase 6, camera-first screen): the old home does not mount while the camera screen is on */ assert.match(home, /var R0 = D\.getElementById\('st'\); if \(R0 && !R0\.__home && !\(W\.StudioCam && W\.StudioCam\.on\(\)\)\) \{ R0\.__home = 1; mount\(R0\); \}/); assert.doesNotMatch(js, /mount: mount/);
 });
 test('accounts.js reads the browser window as window (its W is the word list): the Video link and mic buttons show again', () => {
   const a = R('studio/accounts.js');
@@ -169,7 +169,7 @@ test('the editor shows the text drawn by the same drawText() and font as the sav
 test('finished videos are kept on the phone (one per part) and survive closing the app; the editor button shows the live state', () => {
   assert.match(js, /W\.indexedDB\.open\('lowi-studio', 2\)/); assert.match(js, /if \(!d\.objectStoreNames\.contains\('made'\)\) d\.createObjectStore\('made', \{keyPath: 'id'\}\);/);
   assert.match(js, /st = x\.objectStore\(store \|\| 'broll'\)/, 'the made videos go into their own store');
-  /* changed 25 Nov 2026 (one queue for every B-roll): */ assert.match(js, /mm\[i\] = \{b: blob, k: snap0\}; mPut\(rid, i, mm\[i\]\);/); assert.match(js, /function loadRolls\(\) \{ return loadMade\(\)\.then\(bAll\)/);
+  /* changed 25 Nov 2026 (one queue for every B-roll): */ assert.match(js, /mm\[i\] = \{b: blob, k: snap0\}; mPut\(rid, i, mm\[i\]\);/); /* updated 10 Dec 2026 (Studio phase 6, camera-first screen): the shelf is read without blobs (bMeta) and only the open roll's videos load, the iPhone crash fix */ assert.match(js, /function loadRolls\(\) \{ return bMeta\(\)\.then\(/);
   assert.match(js, /var bDel = function \(id\) \{[^\n]*mDelRoll\(id\)/, 'deleting a B-roll deletes its videos');
   /* changed 10 Dec 2026 (owner message 13: one Studio screen ...): the one Save all button says Making k of n, then Save n to your phone */
   assert.match(home, /var lbl = s\.making \? t\('making', \{k: s\.k, n: s\.n\}\) : s\.ready >= s\.n \? t\('share', \{n: s\.n\}\) : t\('saveAll', \{n: s\.n\}\);/);
@@ -402,5 +402,5 @@ test('B-roll: Save video saves one part by itself, from the grid and For You; Sa
   assert.match(home, /if \(k === 'saveall'\) return saveAll\(\);/);
   const idx = fs.readFileSync(path.join(__dirname, '..', 'studio', 'index.html'), 'utf8');
   /* changed 10 Dec 2026 (owner message 13: one Studio screen ...): v=29, the Save all button's look lives in st.css */
-  assert.match(idx, /video-machine\.js\?v=30/); assert.match(css, /\.st-saveall\{margin-top:14px;min-height:50px\}/);
+  /* updated 10 Dec 2026 (Studio phase 6, camera-first screen): v31 */ assert.match(idx, /video-machine\.js\?v=31/); assert.match(css, /\.st-saveall\{margin-top:14px;min-height:50px\}/);
 });

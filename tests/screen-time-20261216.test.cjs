@@ -183,3 +183,15 @@ test('the room loads without a DOM and its rules are written down', () => {
     const dec = read('DECISIONS.md'); assert.match(dec, /16 Dec 2026[^\n]*[Ss]creen time/); assert.match(dec, /it tracks how long you've been on other apps/);
     assert.match(read('SCREEN_MAP.md'), /screen-time\.js/); assert.match(read('ARCHITECTURE.md'), /screen-time-core\.js/); assert.match(read('TESTING.md'), /screen-time-20261216\.test\.cjs/);
 });
+
+/* 16 Dec 2026 (the owner's screenshots of the add form: the keyboard up at once, iOS offering to fill in his contact name, a long form) */
+test('the add form: usual apps are one tap, no contact autofill, no keyboard at once, the hours are folded away', () => {
+    const js = require('fs').readFileSync(require('path').join(__dirname, '..', 'screen-time.js'), 'utf8');
+    assert.match(js, /var QUICK = \['TikTok', 'Instagram', 'YouTube'/);
+    assert.match(js, /id="stApp" name="stapp" type="text" maxlength="28" autocomplete="off" autocorrect="off" spellcheck="false"/);
+    assert.doesNotMatch(js, /id="stName"|name="n"/, 'nothing iOS reads as a person name field');
+    for (const ph of ["fNamePh: 'Another app'", "fNamePh: 'Andere App'", "fNamePh: 'Otra app'"]) assert.ok(js.includes(ph), ph);
+    assert.doesNotMatch(js, /querySelector\('#stApp'\); if \(i\) \{ try \{ i\.focus/, 'opening the form does not raise the keyboard');
+    assert.match(js, /data-st="tq" aria-pressed="false"/);
+    assert.match(js, /<details class="st-when"/);
+});

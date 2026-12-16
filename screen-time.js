@@ -30,7 +30,7 @@
       week: 'Last 7 days', weekHint: 'Tap a day to see it.',
       emptyB: 'No screen time for this day yet', emptyP: 'Open Screen Time on your phone (Settings, then Screen Time; on Android: Digital Wellbeing). Then type in your top apps here.',
       add: 'Add an app', addMore: 'Add another app', readShot: 'Read a screenshot', reading: 'Reading your screenshot…', readFail: 'That picture could not be read. Type it in instead.',
-      fAdd: 'Add an app', fName: 'Which app?', fNamePh: 'App name', fKind: 'What kind of app is it?', fTime: 'How long today?', fTimeDay: 'How long that day?', fH: 'hours', fM: 'minutes',
+      fAdd: 'Add an app', fName: 'Which app?', fNamePh: 'Another app', fKind: 'What kind of app is it?', fTime: 'How long today?', fTimeDay: 'How long that day?', fH: 'hours', fM: 'minutes',
       fLim: 'Allowed each day', usual: 'usual', fWhen: 'When did you use it? (optional)', fWhenHint: 'Tap the hours. Then you see when it went over, and night hours count extra.',
       save: 'Save', cancel: 'Cancel', remove: 'Remove', needName: 'Give the app a name.', needTime: 'How many minutes? Type a number.', saved: 'Saved.', removed: 'Removed.',
       rule: 'Damage is this game\'s score, not a health measurement. It counts only the minutes over your allowed time, and phone use at night. It never takes XP or levels away.',
@@ -43,7 +43,7 @@
       week: 'Letzte 7 Tage', weekHint: 'Tippe einen Tag an, um ihn zu sehen.',
       emptyB: 'Für diesen Tag fehlt die Bildschirmzeit', emptyP: 'Öffne die Bildschirmzeit auf deinem Handy (Einstellungen, dann Bildschirmzeit; bei Android: Digital Wellbeing). Dann tipp deine Top-Apps hier ein.',
       add: 'App hinzufügen', addMore: 'Noch eine App', readShot: 'Screenshot lesen', reading: 'Dein Screenshot wird gelesen…', readFail: 'Das Bild ließ sich nicht lesen. Tipp es stattdessen ein.',
-      fAdd: 'App hinzufügen', fName: 'Welche App?', fNamePh: 'Name der App', fKind: 'Was für eine App ist es?', fTime: 'Wie lange heute?', fTimeDay: 'Wie lange an dem Tag?', fH: 'Stunden', fM: 'Minuten',
+      fAdd: 'App hinzufügen', fName: 'Welche App?', fNamePh: 'Andere App', fKind: 'Was für eine App ist es?', fTime: 'Wie lange heute?', fTimeDay: 'Wie lange an dem Tag?', fH: 'Stunden', fM: 'Minuten',
       fLim: 'Erlaubt pro Tag', usual: 'üblich', fWhen: 'Wann hast du sie genutzt? (freiwillig)', fWhenHint: 'Tippe die Stunden an. Dann siehst du, ab wann es drüber ging, und Nachtstunden zählen extra.',
       save: 'Speichern', cancel: 'Abbrechen', remove: 'Entfernen', needName: 'Gib der App einen Namen.', needTime: 'Wie viele Minuten? Tipp eine Zahl ein.', saved: 'Gespeichert.', removed: 'Entfernt.',
       rule: 'Schaden ist die Punktzahl dieses Spiels, keine Gesundheitsmessung. Er zählt nur die Minuten über deiner erlaubten Zeit und Handynutzung in der Nacht. Er nimmt nie XP oder Level weg.',
@@ -56,7 +56,7 @@
       week: 'Últimos 7 días', weekHint: 'Toca un día para verlo.',
       emptyB: 'Falta el tiempo de pantalla de este día', emptyP: 'Abre Tiempo de uso en tu móvil (Ajustes, luego Tiempo de uso; en Android: Bienestar digital). Después escribe aquí tus apps más usadas.',
       add: 'Añadir una app', addMore: 'Añadir otra app', readShot: 'Leer una captura', reading: 'Leyendo tu captura…', readFail: 'No se pudo leer la imagen. Escríbelo a mano.',
-      fAdd: 'Añadir una app', fName: '¿Qué app?', fNamePh: 'Nombre de la app', fKind: '¿Qué tipo de app es?', fTime: '¿Cuánto tiempo hoy?', fTimeDay: '¿Cuánto tiempo ese día?', fH: 'horas', fM: 'minutos',
+      fAdd: 'Añadir una app', fName: '¿Qué app?', fNamePh: 'Otra app', fKind: '¿Qué tipo de app es?', fTime: '¿Cuánto tiempo hoy?', fTimeDay: '¿Cuánto tiempo ese día?', fH: 'horas', fM: 'minutos',
       fLim: 'Permitido cada día', usual: 'habitual', fWhen: '¿Cuándo la usaste? (opcional)', fWhenHint: 'Toca las horas. Así ves cuándo se pasó, y las horas de noche cuentan extra.',
       save: 'Guardar', cancel: 'Cancelar', remove: 'Quitar', needName: 'Ponle un nombre a la app.', needTime: '¿Cuántos minutos? Escribe un número.', saved: 'Guardado.', removed: 'Quitado.',
       rule: 'El daño es la puntuación de este juego, no una medida de salud. Solo cuenta los minutos por encima de tu tiempo permitido y el uso del móvil de noche. Nunca quita XP ni niveles.',
@@ -148,6 +148,8 @@
       '<span class="st-track" aria-hidden="true"><span class="st-fill" style="width:' + w + '%"><i class="ok" style="width:' + okW + '%"></i>' + (okW < 100 ? '<i class="over"></i>' : '') + '</span>' + (tickAt >= 0 ? '<u style="left:' + tickAt + '%"></u>' : '') + '</span>' +
       '<span class="st-app-sub"><span>' + esc(C.dur(a.m, L) + ' · ' + limText(a.limit)) + '</span>' + (sub ? '<span class="st-when">' + esc(sub) + '</span>' : '') + '</span></button>';
   }
+  /* 16 Dec 2026 (owner's screenshots: the keyboard up at once, iOS offering to fill in his contact name, a long form): the usual apps are one tap */
+  var QUICK = ['TikTok', 'Instagram', 'YouTube', 'WhatsApp', 'Snapchat', 'Facebook', 'Netflix', 'Safari', 'X', 'Spotify'];
   function formHtml(s, d) {
     var edit = form.mode === 'edit', a = edit ? d.apps.filter(function (x) { return x.n === form.was; })[0] : null;
     if (edit && !a) { form = null; return ''; }
@@ -158,18 +160,20 @@
     var usual = function (k) { var x = C.KINDS[k]; return (x.limit == null ? T.nolimit : C.dur(x.limit, L)) + ' (' + T.usual + ')'; };
     return '<form class="ld-card st-form" data-stf="app" novalidate>' +
       '<p class="st-ftitle">' + esc(edit ? a.n : T.fAdd) + '</p>' +
-      '<label class="st-lab" for="stName">' + esc(T.fName) + '</label><input class="ld-field" id="stName" name="n" type="text" maxlength="28" autocomplete="off" autocapitalize="words" enterkeyhint="next" placeholder="' + esc(T.fNamePh) + '" value="' + esc(a ? a.n : '') + '">' +
+      '<label class="st-lab" for="stApp">' + esc(T.fName) + '</label>' + (edit ? '' : '<div class="ld-chips st-quick" role="group" aria-label="' + esc(T.fName) + '">' + QUICK.map(function (q) { return '<button type="button" class="ld-chip" data-st="quick" aria-pressed="false" data-v="' + esc(q) + '">' + esc(q) + '</button>'; }).join('') + '</div>') +
+      '<input class="ld-field" id="stApp" name="stapp" type="text" maxlength="28" autocomplete="off" autocorrect="off" spellcheck="false" data-form-type="other" autocapitalize="words" enterkeyhint="done" placeholder="' + esc(T.fNamePh) + '" value="' + esc(a ? a.n : '') + '">' +
       '<p class="st-lab" id="stKindL">' + esc(T.fKind) + '</p><div class="ld-chips st-kinds" role="group" aria-labelledby="stKindL">' + C.KIND_IDS.map(function (k) { var x = C.KINDS[k]; return '<button type="button" class="ld-chip" data-st="kind" data-v="' + k + '" aria-pressed="' + (k === kind) + '"><span aria-hidden="true">' + x.i + '</span>' + esc(x.n[ix()]) + '</button>'; }).join('') + '</div>' +
       '<p class="st-lab" id="stTimeL">' + esc(sel === C.dayKey(Date.now()) ? T.fTime : T.fTimeDay) + '</p><div class="st-time" role="group" aria-labelledby="stTimeL">' +
       '<label><input class="ld-field" name="h" type="number" inputmode="numeric" min="0" max="24" step="1" value="' + (a ? Math.floor(a.m / 60) : '') + '" placeholder="0"><span>' + esc(T.fH) + '</span></label>' +
       '<label><input class="ld-field" name="m" type="number" inputmode="numeric" min="0" max="59" step="1" value="' + (a ? a.m % 60 : '') + '" placeholder="0"><span>' + esc(T.fM) + '</span></label></div>' +
+      '<div class="ld-chips st-tq" role="group" aria-labelledby="stTimeL">' + [15, 30, 60, 120, 180, 240].map(function (m) { return '<button type="button" class="ld-chip" data-st="tq" aria-pressed="false" data-v="' + m + '">' + esc(C.dur(m, L)) + '</button>'; }).join('') + '</div>' +
       '<p class="st-lab" id="stLimL">' + esc(T.fLim) + '</p><div class="ld-chips st-lims" role="group" aria-labelledby="stLimL">' +
       '<button type="button" class="ld-chip" data-st="lim" data-v="def" aria-pressed="' + (lim === 'def') + '">' + esc(usual(kind)) + '</button>' +
       chips.map(function (m) { return '<button type="button" class="ld-chip" data-st="lim" data-v="' + m + '" aria-pressed="' + (lim === String(m)) + '">' + esc(C.dur(m, L)) + '</button>'; }).join('') +
       '<button type="button" class="ld-chip" data-st="lim" data-v="none" aria-pressed="' + (lim === 'none') + '">' + esc(T.nolimit) + '</button></div>' +
       '<p class="st-why">' + esc(K.why[ix()]) + '</p>' +
-      '<p class="st-lab" id="stWhenL">' + esc(T.fWhen) + '</p><div class="st-hours" role="group" aria-labelledby="stWhenL">' + Array.apply(null, { length: 24 }).map(function (_, h) { return '<button type="button" class="st-hr' + (h >= 23 || h < 6 ? ' is-night' : '') + '" data-st="hr" data-v="' + h + '" aria-pressed="' + (!!hrs[h]) + '" aria-label="' + h + ' ' + esc(T.hour) + '">' + h + '</button>'; }).join('') + '</div>' +
-      '<p class="st-why">' + esc(T.fWhenHint) + '</p>' +
+      '<details class="st-when"' + (Object.keys(hrs).length ? ' open' : '') + '><summary class="st-lab" id="stWhenL">' + esc(T.fWhen) + '</summary><div class="st-hours" role="group" aria-labelledby="stWhenL">' + Array.apply(null, { length: 24 }).map(function (_, h) { return '<button type="button" class="st-hr' + (h >= 23 || h < 6 ? ' is-night' : '') + '" data-st="hr" data-v="' + h + '" aria-pressed="' + (!!hrs[h]) + '" aria-label="' + h + ' ' + esc(T.hour) + '">' + h + '</button>'; }).join('') + '</div>' +
+      '<p class="st-why">' + esc(T.fWhenHint) + '</p></details>' +
       '<p class="st-err" role="alert"></p>' +
       '<div class="st-fbtns"><button type="submit" class="ld-btn ld-btn--primary">' + esc(T.save) + '</button><button type="button" class="ld-btn ld-btn--glass" data-st="cancel">' + esc(T.cancel) + '</button>' +
       (edit ? '<button type="button" class="ld-btn ld-btn--danger" data-st="remove">' + esc(T.remove) + '</button>' : '') + '</div></form>';
@@ -217,6 +221,8 @@
   function onClick(e) {
     var b = e.target && e.target.closest ? e.target.closest('[data-st]') : null; if (!b || !el.contains(b)) return;
     var k = b.getAttribute('data-st'), v = b.getAttribute('data-v'), f = b.closest('form');
+    if (k === 'quick') { var qi = f.elements.stapp; qi.value = v; press(b.parentNode, b); form.kindSet = false; onInput({ target: qi }); return; }
+    if (k === 'tq') { f.elements.h.value = Math.floor(+v / 60) || ''; f.elements.m.value = +v % 60 || ''; press(b.parentNode, b); return; }
     if (k === 'kind') {
       press(b.parentNode, b);
       var K = C.KINDS[v], def = f.querySelector('[data-st="lim"][data-v="def"]'), why = f.querySelector('.st-why');
@@ -225,7 +231,7 @@
     }
     if (k === 'lim') { press(b.parentNode, b); if (form) form.limSet = true; return; }
     if (k === 'hr') { b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); return; }
-    if (k === 'add') { form = { mode: 'add' }; paint(); var i = el.querySelector('#stName'); if (i) { try { i.focus({ preventScroll: true }); i.closest('form').scrollIntoView({ block: 'nearest' }); } catch (er) { } } return; }
+    if (k === 'add') { form = { mode: 'add' }; paint(); var i = el.querySelector('#stApp'); if (i) { try { i.closest('form').scrollIntoView({ block: 'nearest' }); } catch (er) { } }   /* 16 Dec: no keyboard at once; the quick picks come first */ return; }
     if (k === 'edit') { var n = b.getAttribute('data-n'); if (form && form.mode === 'edit' && form.was === n) { closeForm(); return; } form = { mode: 'edit', was: n }; paint(); var fm = el.querySelector('.st-form'); if (fm) { try { fm.scrollIntoView({ block: 'nearest' }); } catch (er) { } } return; }
     if (k === 'cancel') { var was = form && form.was; closeForm(was ? null : '[data-st="add"]'); return; }
     if (k === 'remove') { var s = load(); C.dropApp(s, sel, form.was); form = null; save(s); say(T.removed); return; }
@@ -233,15 +239,15 @@
   }
   /* typing a name picks its kind once, while the person has not chosen one */
   function onInput(e) {
-    var i = e.target; if (!i || i.name !== 'n' || !form || form.mode !== 'add' || form.kindSet) return;
+    var i = e.target; if (!i || i.name !== 'stapp' || !form || form.mode !== 'add' || form.kindSet) return;
     var f = i.closest('form'), g = C.guessKind(i.value), b = f.querySelector('[data-st="kind"][data-v="' + g + '"]');
     if (b && b.getAttribute('aria-pressed') !== 'true') { press(b.parentNode, b); var K = C.KINDS[g], def = f.querySelector('[data-st="lim"][data-v="def"]'), why = f.querySelector('.st-why'); if (def) def.textContent = (K.limit == null ? T.nolimit : C.dur(K.limit, L)) + ' (' + T.usual + ')'; if (why) why.textContent = K.why[ix()]; }
   }
   function onSubmit(e) {
     var f = e.target && e.target.closest ? e.target.closest('[data-stf="app"]') : null; if (!f) return;
     e.preventDefault();
-    var err = f.querySelector('.st-err'), n = C.name(f.elements.n.value), m = Math.max(0, Math.round(+f.elements.h.value || 0)) * 60 + Math.max(0, Math.round(+f.elements.m.value || 0));
-    if (!n) { err.textContent = T.needName; f.elements.n.focus(); return; }
+    var err = f.querySelector('.st-err'), n = C.name(f.elements.stapp.value), m = Math.max(0, Math.round(+f.elements.h.value || 0)) * 60 + Math.max(0, Math.round(+f.elements.m.value || 0));
+    if (!n) { err.textContent = T.needName; f.elements.stapp.focus(); return; }
     if (!(m > 0)) { err.textContent = T.needTime; f.elements.m.focus(); return; }
     var on = function (q) { var x = f.querySelector(q + '[aria-pressed="true"]'); return x ? x.getAttribute('data-v') : ''; };
     var hours = Array.prototype.map.call(f.querySelectorAll('[data-st="hr"][aria-pressed="true"]'), function (x) { return +x.getAttribute('data-v'); });

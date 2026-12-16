@@ -202,6 +202,11 @@
         fast: () => { const m = fast(); if (!m || !m.running) return '–'; const mins = Math.floor(m.elapsed / 60000); return Math.floor(mins / 60) + ':' + pad(mins % 60); },
         move: () => '▶', kitchen: () => '›'
     };
+    /* 16 Dec 2026 (Emmanuel: "it tracks how long you've been on other apps ... and that affects your inner world and your companion"):
+       Screen time is one more room, the last of the day (screen-time.js, the same pattern as Water: its own screen, moved in). Never on Home. */
+    EMB.screen = { root: byId('stDoor'), open: () => call('LowiScreenTime', 'open'), close: () => call('LowiScreenTime', 'close'), t: ['Screen time', 'Bildschirmzeit', 'Tiempo de pantalla'], i: '📱' };
+    SUB.screen = ['Which app costs you most', 'Welche App dich am meisten kostet', 'Qué app te cuesta más']; VAL.screen = () => '›';
+    [ORDER, WIDE, OPEN].forEach(l => l.push('screen'));
     const tile = k => { const e = EMB[k]; return '<section class="w3 w3-tile" data-w3="' + k + '"><button type="button" class="w3-tbtn" data-w3a="focus" data-k="' + k + '"><span class="w3-i" aria-hidden="true">' + e.i + '</span><span class="w3-tt"><b>' + esc(e.t[li()]) + '</b><small>' + esc(SUB[k][li()]) + '</small></span><span class="w3-tv">' + esc(tryv(VAL[k], '›')) + '</span></button></section>'; };
     const embPane = k => { const e = EMB[k]; return '<section class="w3 w3-pane w3-emb w3-solo' + (TILES ? ' w3-focus' : '') + '" data-w3="' + k + '"><header class="w3-ph">' + (TILES ? '<button type="button" class="w3-back" data-w3a="unfocus" aria-label="' + esc(L('Back to all widgets', 'Zurück zu allen Widgets', 'Volver a todos los widgets')) + '">‹</button>' : '') + '<span class="w3-i" aria-hidden="true">' + e.i + '</span><b>' + esc(e.t[li()]) + '</b></header>' + (k === 'move' ? '<div class="w3-slot w3-pslot" data-slot="player"></div>' : '') + '<div class="w3-slot" data-slot="' + k + '"></div></section>'; };
     /* put each room into its widget (called after every paint and every 700 ms while the widget room is open: a room that draws itself

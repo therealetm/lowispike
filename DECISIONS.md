@@ -3769,3 +3769,8 @@ The owner's words: "let's do the same for Christmas ... the Christmas week. The 
 
 - The owner sent two screenshots of the add form on his phone (no words): the keyboard was up at once, iOS offered "AutoFill Contact" with his own name over the form, and the form ran two screens long.
 - Now: the usual apps are chips (one tap sets the name and its kind), the time has chips (15 min to 4 h) next to the two number fields, the "when did you use it" hours are folded away until asked for, opening the form does not raise the keyboard, and the app field carries nothing iOS reads as a person's name (id/name `stApp`/`stapp`, placeholder "Another app", autocorrect and spellcheck off).
+
+## 16 Dec 2026 (later): Screen time is hidden until the phone can fill it by itself
+
+- The owner: "this looks way too complicated ... nobody's gonna do this manually", then on a Shortcuts setup: "Nobody is taking two minutes ... If it doesn't take literally two seconds, they're not doing it", then: "hide the whole thing ... There's no point of punishing people to be on our app. Because if it's only about the times people have been on our app, then they're gonna stop being on our app even at night."
+- A web app cannot read other apps' time. A two-second setup exists only in a store app (iOS Screen Time permission, Android usage access). Until then: `screen-time.js` `OFF = true` (no global, no night minutes counted, nothing reaches `world-mood.js`) and `redesign-ward.js` `SCREEN_ROOM = false` (the room is not listed). The code, rules and tests stay for the native version. Rule: never count time in LOWiSPIKE itself against the person.

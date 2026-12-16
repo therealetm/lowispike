@@ -299,6 +299,11 @@
     _serverReader: serverReader, _strings: TX, _tick: tick, _form: function () { return form; } };
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (!D || !root.addEventListener) return;
+  /* 16 Dec 2026 (the owner: "hide the whole thing ... there's no point of punishing people to be on our app ... if it's only about the
+     times people have been on our app, then they're gonna stop being on our app even at night"): OFF until the phone can fill it by
+     itself (a store app with the screen-time permission). No room, no night minutes counted, nothing dims her world. */
+  var OFF = true;
+  if (OFF) return;
   root.LowiScreenTime = api;
   /* Escape (and the phone's Back, which sends it) closes the open form first: one step, the room and the widget room stay */
   root.addEventListener('keydown', function (e) { if (e.key !== 'Escape' || !el || !form) return; e.stopPropagation(); e.preventDefault(); var was = form.was; closeForm(was ? '.st-app[data-n="' + String(was).replace(/"/g, '\\"') + '"]' : '[data-st="add"]'); }, true);

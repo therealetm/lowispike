@@ -195,3 +195,14 @@ test('the add form: usual apps are one tap, no contact autofill, no keyboard at 
     assert.match(js, /data-st="tq" aria-pressed="false"/);
     assert.match(js, /<details class="st-when"/);
 });
+
+/* 16 Dec 2026, later (the owner: "hide the whole thing"): typed-in screen time is off; only this app's own night minutes would be
+   left, and that would punish people for using this app */
+test('screen time is switched off: no room in the widget room, no global, no night counting, nothing reaches her world', () => {
+    const fs = require('fs'), path = require('path'), rd = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+    const js = rd('screen-time.js'), ward = rd('redesign-ward.js');
+    const off = js.indexOf('var OFF = true;\n  if (OFF) return;'), glob = js.indexOf('root.LowiScreenTime = api;'), tick = js.indexOf("D.addEventListener('visibilitychange', tick);");
+    assert.ok(off > 0 && off < glob && off < tick, 'the switch sits before the global and before the night counter');
+    assert.match(ward, /const SCREEN_ROOM = false;[^\n]*\n\s*if \(SCREEN_ROOM\) \[ORDER, WIDE, OPEN\]\.forEach\(l => l\.push\('screen'\)\);/);
+    assert.match(rd('world-mood.js'), /W\.LowiScreenTime && W\.LowiScreenTime\.world/, 'her world only listens when the module exists');
+});

@@ -59,6 +59,8 @@ STATIC.push("festive-core.js"); /* 15 Dec 2026: birthdays and Christmas week */
 STATIC.push("chat-birthday.js", "chat-birthday.css"); /* 15 Dec 2026: birthdays in the Community room */
 
 STATIC.push("birthday.js"); /* 15 Dec 2026: your own birthday at Home (the star-sign moment, the present, the garden) */
+
+STATIC.push("cave-gifts.js"); /* 15 Dec 2026: the gifts of the white bubble, in your cave */
 STATIC.push("stone-letters-core.js", "stone-carve.js", "stone-letters.js", "fonts/caveat-600.woff2"); /* Dec 9 letters on stone (the public page mail/ is not precached: it is for visitors) */
 STATIC.push("ride-hands-free-core.js", "ride-hands-free.js", "ride-race-core.js", "ride-race.js"); /* Dec 9 play without hands (the model files in vendor/mediapipe-0.10.14 stay out: the browser cache keeps them) */
 STATIC.push("misty-sheet-core.js", "misty-sheet.js", "misty-history.js"); /* Nov 5 Misty sheet Today/History tabs: own line */

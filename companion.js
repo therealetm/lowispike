@@ -258,7 +258,7 @@
     const FALLBACK = [{ xp: 0 }, { xp: 100 }, { xp: 300 }, { xp: 700 }, { xp: 1500 }, { xp: 3000 }, { xp: 4500 }, { xp: 7000 }, { xp: 10000 }, { xp: 14000 }];
     /* Misty's view (Oct 15 evening): tapping Misty opens THIS, the Pokémon route. Her picture is the same render as on Home
        (plantHTML 'hero' through cell-world + the form wrapper, inside the same glass bubble), then XP to the next evolution,
-       the six forms drawn with the same render code (locked ones as silhouettes), the optional style picker and sharing. */
+       the six forms drawn with the same render code (locked ones as a soft glow), the optional style picker and sharing. */
     function homeLook() {
         const c = D.querySelector('#spBubble .sp-creature'), svg = c && c.querySelector('svg.tmg-plant');
         return { dim: !!(svg && svg.classList.contains('lh-droopy')), dry: c ? (c.style.getPropertyValue('--sp-dry') || '0') : '0' };
@@ -267,7 +267,7 @@
         const T = HT(), h = homeLook();
         try { return T.plantHTML(Object.assign({}, m, h.dim ? { dim: true, mood: 'droopy' } : {}), 'hero', hp); } catch (e) { return ''; }
     }
-    /* Oct 21 2026: only reached forms are drawn; a locked form shows a mystery orb and ??? (no art, no silhouette) so evolving is a reveal */
+    /* Oct 21 2026: only reached forms are drawn; a locked form showed a mystery orb and ???; since 16 Dec 2026 it is a soft blurred glow in her colour, so evolving stays a reveal */
     function formArt(m, hp, g, i) {
         /* 9 Dec 2026: the six forms are the new body (companion-portrait.js), in her own sign's colours */
         try { const P = W.LowiPortrait; if (P && P.svg && P.FORM_LV && i >= 0 && i < P.FORM_LV.length) { let sg = ''; try { sg = ownSignKey(); } catch (e) { } /* 14 Dec 2026: each of her forms with her own look (P.own: her sign and look code, this form's level) */ if (P.own) return P.own('cfp' + i, { level: P.FORM_LV[i], sign: sg }); return P.svg(null, 'cfp' + i, { level: P.FORM_LV[i], sign: sg }); } } catch (e) { }
@@ -356,17 +356,19 @@
         try { const pd = pathData(); if (!pd) return ''; HUB.cards = cardsOf(pd); return headHTML(pd, Object.assign({ where: 'hub' }, o || {})); } catch (e) { return ''; }
     }
     /* her six forms in one row: small to big, at their true relative heights, bottoms on one line, a small arrow between. Reached: her
-       picture (3D, drawn after paint by fillLine); now: "Now"; sealed: that form's own outline glowing in her colour, "Level 15" under */
+       picture (3D, drawn after paint by fillLine); now: "Now"; sealed: a soft glow in her colour the size of that form (blurred, no part to read), "Level 15" under */
     function litSvg(sa) {
-        /* 15 Dec 2026, fourth round (the owner: "The locked forms look like dust balls with a ghost face in them"): without 3D a locked
-           form is the same crisp secret as with 3D: her shape, every pixel in or out, filled dark (about 85% black, tinted with her colour),
-           a sharp outline in her colour round it and a soft glow; nothing of her face shows (one filter for the page) */
-        return '<svg class="cf-defs" width="0" height="0" aria-hidden="true" focusable="false"><filter id="cfLit" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">' +
+        /* 16 Dec 2026 (the owner: "we're revealing a little bit too much when it comes to the shape ... a bit more mysterious. Blurring
+           it, so they see a little bit but not too much"): without 3D a locked form is the same soft glow as with 3D: only her shape
+           is used (every pixel in or out, so nothing of her face shows), filled with her colour and blurred by a share of her own size
+           (a wide light, a soft body of light, a bright heart); no crown, wing or petal can be read (one filter for the page) */
+        return '<svg class="cf-defs" width="0" height="0" aria-hidden="true" focusable="false"><filter id="cfLit" x="-60%" y="-60%" width="220%" height="220%" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">' +
             '<feComponentTransfer in="SourceAlpha" result="a"><feFuncA type="discrete" tableValues="0 1 1 1 1 1"/></feComponentTransfer>' +
-            '<feMorphology in="a" operator="dilate" radius="2.4" result="d"/>' +
-            '<feFlood flood-color="' + esc(sa) + '" result="c"/><feComposite in="c" in2="d" operator="in" result="o"/><feGaussianBlur in="o" stdDeviation="3" result="g"/>' +
-            '<feFlood flood-color="#000" result="k"/><feFlood flood-color="' + esc(sa) + '" flood-opacity=".15" result="t"/><feMerge result="kt"><feMergeNode in="k"/><feMergeNode in="t"/></feMerge>' +
-            '<feComposite in="kt" in2="a" operator="in" result="f"/><feMerge><feMergeNode in="g"/><feMergeNode in="o"/><feMergeNode in="f"/></feMerge></filter></svg>';
+            '<feFlood flood-color="' + esc(sa) + '" result="c"/><feComposite in="c" in2="a" operator="in" result="o"/>' +
+            '<feGaussianBlur in="o" stdDeviation=".11" result="wide"/><feComponentTransfer in="wide" result="aura"><feFuncA type="linear" slope=".55"/></feComponentTransfer>' +
+            '<feGaussianBlur in="o" stdDeviation=".06" result="body"/>' +
+            '<feFlood flood-color="#fff" flood-opacity=".45" result="w"/><feMorphology in="a" operator="erode" radius=".05" result="in"/><feComposite in="w" in2="in" operator="in" result="h0"/><feGaussianBlur in="h0" stdDeviation=".09" result="heart"/>' +
+            '<feMerge><feMergeNode in="aura"/><feMergeNode in="body"/><feMergeNode in="heart"/></feMerge></filter></svg>';
     }
     function lineHTML(pd) {
         const { m, hp, g, six, steps } = pd, R = RATIO(), n = steps.length;
@@ -432,7 +434,7 @@
         return true;
     }
     /* her forms in the row as 3D pictures (evo-card.js shot: the same body as Home and her cards), cropped to her, kept per sign and look;
-       a sealed form is that form's own outline filled with her colour (it glows through CSS). Without 3D the companion pictures stay. */
+       a sealed form is a soft glow in her colour made from that form's shape (secret()). Without 3D the companion pictures stay. */
     const PICS = new Map();
     function crop(cv) {
         try {
@@ -450,16 +452,11 @@
         PICS.set(key, c); if (PICS.size > 24) PICS.delete(PICS.keys().next().value);
         return c;
     }
-    /* a locked form (fourth round, E-man: "On the page row the locked forms are fuzzy brown or grey balls with a ghost face showing
-       through"): a crisp secret. Her picture without her soft lights (shot o.sil), every pixel of her either in or out, filled with a
-       dark shade of her colour (about 85% black); the sharp 2 px outline in her colour is drawn round it by CSS (.cf-evo-sil). No face. */
-    function secret(cv, lit) {
-        try {
-            const w = cv.width, h = cv.height, x = cv.getContext('2d'), im = x.getImageData(0, 0, w, h), d = im.data;
-            for (let i = 0; i < d.length; i += 4) { const on = d[i + 3] > 40; d[i] = d[i + 1] = d[i + 2] = 0; d[i + 3] = on ? 255 : 0; }
-            x.putImageData(im, 0, 0);
-            x.globalCompositeOperation = 'source-atop'; x.globalAlpha = 0.15; x.fillStyle = lit; x.fillRect(0, 0, w, h); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
-        } catch (e) { }
+    /* a locked form (16 Dec 2026, the owner: "a bit more mysterious. Blurring it, so they see a little bit but not too much"): a soft
+       glow in her colour, made once from her shape alone (evo-card.js mist: her picture without her soft lights, shot o.sil; no face,
+       no part to read). The glow is bigger than her on every side, so its picture is scaled up (--ms) and she keeps her true size. */
+    function secret(src, lit, f) {
+        try { const E = W.LowiEvoCard; return E && E.mist ? E.mist(src, Math.round(src.width / 2), Math.round(src.height / 2), lit, { seed: 31 + f * 17, sparks: 5 }) : null; } catch (e) { return null; }
     }
     function fillLine(root, c) {
         root = root || V.ov; c = c || V.cards;
@@ -468,17 +465,20 @@
         row.querySelectorAll('[data-cf-evo]').forEach(sp => {
             const f = +sp.getAttribute('data-cf-evo') | 0, on = sp.getAttribute('data-cf-on') === '1', src = c.six ? formPic(f, c.sign, c.look, !on) : null;
             if (!src) { asp.push(0.8); return; }
-            const cv = D.createElement('canvas'); cv.width = src.width; cv.height = src.height; const x = cv.getContext('2d'); x.drawImage(src, 0, 0);
-            if (!on) secret(cv, lit);
+            let cv = null;
+            if (on) { cv = D.createElement('canvas'); cv.width = src.width; cv.height = src.height; cv.getContext('2d').drawImage(src, 0, 0); }
+            else { cv = secret(src, lit, f); if (!cv) { asp.push(0.8); return; } cv.style.setProperty('--ms', (cv.height / Math.max(1, cv.__h)).toFixed(3)); }
             cv.className = 'cf-evo-cv' + (on ? '' : ' cf-evo-sil'); cv.setAttribute('aria-hidden', 'true');
             sp.textContent = ''; sp.appendChild(cv); sp.classList.add('cf-evo-3d'); asp.push(src.width / Math.max(1, src.height));
         });
         sizeLine(row, asp);
         return true;
     }
+    /* the room for the six forms: the row without its side padding (the padding is where the glow of a sealed form may spill) */
+    function rowWidth(row) { let pd = 0; try { const cs = W.getComputedStyle(row); pd = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0); } catch (e) { pd = 0; } return Math.max(120, (row.clientWidth || 300) - pd); }
     /* the tallest form gets the most height the row allows: all six (with their arrows) fit the width, none is squeezed */
     function sizeLine(row, asp) {
-        const R = RATIO(), items = row.querySelectorAll('.cf-evo-f'), wd = row.clientWidth || 300, ar = 12 * Math.max(0, items.length - 1), min = 36;
+        const R = RATIO(), items = row.querySelectorAll('.cf-evo-f'), wd = rowWidth(row), ar = 12 * Math.max(0, items.length - 1), min = 36;
         let h = 112;
         for (; h > 40; h -= 2) { let sum = ar; items.forEach((it, k) => { const kk = +it.style.getPropertyValue('--k') || R[Math.min(5, k)]; sum += Math.max(min, (asp[k] || 0.8) * h * kk); }); if (sum <= wd) break; }
         row.style.setProperty('--hmax', h + 'px');

@@ -196,11 +196,12 @@ test('one shared header on her page and in her hub; her forms in one row, small 
     assert.ok(sheet.indexOf('lineHTML(pd)') < sheet.indexOf('cf-pick') && sheet.indexOf('cf-pick') < sheet.indexOf('data-cf="share"'), 'the style picker and sharing stay below');
     /* a locked form: fourth round (the owner: "The locked forms look like dust balls with a ghost face in them"); this pinned a soft
        outline round a dimmed fill (rim()). Now a crisp secret: in or out, dark inside, a sharp 2 px outline in her colour (CSS) */
-    const sec = c.slice(c.indexOf('function secret(cv, lit)'), c.indexOf('function fillLine('));
-    assert.ok(sec.includes('d[i + 3] > 40') && sec.includes('d[i] = d[i + 1] = d[i + 2] = 0; d[i + 3] = on ? 255 : 0;'), 'every pixel of her in or out, black');
-    assert.ok(/'source-atop'; x\.globalAlpha = 0\.15; x\.fillStyle = lit;/.test(sec), 'tinted 15% with her colour: about 85% black');
-    assert.ok(c.includes('formPic(f, c.sign, c.look, !on)') && c.includes("if (!on) secret(cv, lit);"), 'only locked forms, drawn without her soft lights');
-    assert.ok(!/\.cf-evo-sil \{[^}]*blur\(/.test(css), 'no blur on the outline');
+    /* 16 Dec 2026 (the owner: "we're revealing a little bit too much when it comes to the shape ... a bit more mysterious. Blurring
+       it"): this pinned the crisp secret (in or out, black, tinted 15%, no blur). Now a soft glow made once from her shape */
+    const sec = c.slice(c.indexOf('function secret(src, lit, f)'), c.indexOf('function fillLine('));
+    assert.ok(/E\.mist\(src, Math\.round\(src\.width \/ 2\), Math\.round\(src\.height \/ 2\), lit, \{ seed: 31 \+ f \* 17, sparks: 5 \}\)/.test(sec), 'her glow: evo-card.js mist, in her colour');
+    assert.ok(c.includes('formPic(f, c.sign, c.look, !on)') && c.includes("else { cv = secret(src, lit, f);"), 'only locked forms, drawn without her soft lights');
+    assert.ok(!/\.cf-evo-sil \{[^}]*(blur|drop-shadow)\(/.test(css), 'the blur is in the picture, never a CSS filter on it');
     assert.ok(/\.cf-evo-pic \{[^}]*height: calc\(var\(--hmax\) \* var\(--k, 1\)\); max-height: 100%;/.test(css) && /\.cf-evo \.cf-cardbtn \{[^}]*min-height: 30px/.test(css), 'her picture keeps its true share while the button keeps a 30px tap target');
     /* heights in the ratio of the body ladder */
     const H = [1.18, 2, 2.52, 2.73, 3.22, 3.62], r = H.map(v => v / H[5]);
@@ -295,14 +296,18 @@ test('fourth round: the details line passes the grandma test and is the same on 
     assert.ok(js4.includes("const AROUND = [' around her', ' um sie', ' a su alrededor'];"));
 });
 
-test('fourth round: a sealed form is a crisp secret: a dark silhouette, a sharp outline in her colour, no face', () => {
-    assert.deepEqual(E.SIL, { cut: 40, dark: 0.85, card: 6, row: 2 }, '85% dark, 6 px outline on the card, 2 px in the row');
+/* 16 Dec 2026 (the owner: "we're revealing a little bit too much when it comes to the shape ... a bit more mysterious. Blurring it, so
+   they see a little bit but not too much"): this test pinned the fourth round's crisp secret (E.SIL, a dark fill, a sharp 6 px / 2 px
+   outline). A sealed form is now a soft blurred glow in her colour; the full pins are in tests/mystery-forms-20261216.test.cjs. */
+test('fourth round, changed 16 Dec 2026: a sealed form is a soft glow in her colour made from her shape, no face', () => {
+    assert.equal(E.SIL, undefined, 'the crisp outline is gone');
+    assert.equal(E.MIST.cut, 40, 'her shape: every pixel in or out');
     const sec = js4.slice(js4.indexOf('    function maskOf('), js4.indexOf('    function maskOf(') + 3000);
-    assert.ok(sec.includes("const on = d[i + 3] > SIL.cut; d[i] = d[i + 1] = d[i + 2] = 255; d[i + 3] = on ? 255 : 0;"), 'every pixel in or out: crisp');
-    assert.ok(sec.includes("k2.fillStyle = '#000'; k2.fillRect(0, 0, w, h); k2.globalCompositeOperation = 'source-atop'; k2.fillStyle = fr.a; ga(k2, 1 - SIL.dark,"), 'dark, tinted with her colour');
+    assert.ok(sec.includes("const on = d[i + 3] > MIST.cut; d[i] = d[i + 1] = d[i + 2] = 255; d[i + 3] = on ? 255 : 0;"), 'only her shape is used: no face can show');
+    assert.ok(!js4.includes("k2.fillStyle = '#000'"), 'no dark fill with a sharp outline any more');
     assert.ok(js4.includes('sil: true') && /if \(o\.sil\)/.test(js4), 'drawn without her soft lights or her face glow');
     const css = read('companion.css');
-    assert.ok(/\.cf-evo-cv\.cf-evo-sil \{ opacity: 1; filter: drop-shadow\(2px 0 0 var\(--cs-a, #e9edf5\)\) drop-shadow\(-2px 0 0 var\(--cs-a, #e9edf5\)\) drop-shadow\(0 2px 0 var\(--cs-a, #e9edf5\)\) drop-shadow\(0 -2px 0 var\(--cs-a, #e9edf5\)\)/.test(css), 'the row: a sharp 2 px outline in her colour');
+    assert.ok(/\.cf-evo-cv\.cf-evo-sil \{ opacity: 1; flex: none; pointer-events: none; transform: scale\(var\(--ms, 1\.6\)\)/.test(css) && !/\.cf-evo-sil \{[^}]*drop-shadow/.test(css), 'the row: the glow picture, no sharp outline');
     const c = read('companion.js'), row = c.slice(c.indexOf('function lineHTML('), c.indexOf('function sheetHTML('));
     assert.ok(row.includes("L('Level ', 'Level ', 'Nivel ') + s.lv") && E.cardText(form(3, { reached: false }), { owner: 'Nami', sign: 'leo', lang: 'en', total: 6, level: 6, xp: 2000, days: 3 }).title === '???', "'Level N' in the row, '???' on the card");
 });

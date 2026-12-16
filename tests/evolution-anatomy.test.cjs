@@ -83,16 +83,20 @@ test('locked forms are her lit silhouette and their level: never their name or t
        a sharp outline in her colour (dilate) and a soft glow; nothing of her face shows */
     assert.ok(/\.cf-sm\.cf-sil svg \{[^}]*filter: url\(#cfLit\)/.test(css), 'silhouette: lit in her colour');
     const lit = js.slice(js.indexOf('function litSvg(sa)'), js.indexOf('function lineHTML('));
-    assert.ok(lit.includes('<feFuncA type="discrete" tableValues="0 1 1 1 1 1"/>') && lit.includes('operator="dilate"'), 'crisp: in or out, then a sharp outline round it');
-    assert.ok(lit.includes('<feFlood flood-color="#000"') && lit.includes('flood-opacity=".15"') && /<feFlood flood-color="' \+ esc\(sa\) \+ '" result="c"\/>/.test(lit), 'dark inside, the outline in her main colour');
+    /* 16 Dec 2026 (the owner: "we're revealing a little bit too much when it comes to the shape ... a bit more mysterious. Blurring
+       it, so they see a little bit but not too much"): this pinned the crisp secret (a dark fill, a sharp dilated outline). Now only
+       her shape is used (still every pixel in or out, so no face), filled with her colour and blurred by a share of her own size */
+    assert.ok(lit.includes('<feFuncA type="discrete" tableValues="0 1 1 1 1 1"/>') && !lit.includes('operator="dilate"') && !lit.includes('flood-color="#000"'), 'her shape only, no sharp outline and no dark fill any more');
+    assert.ok(lit.includes('primitiveUnits="objectBoundingBox"') && (lit.match(/<feGaussianBlur /g) || []).length >= 3 && /<feFlood flood-color="' \+ esc\(sa\) \+ '" result="c"\/>/.test(lit), 'blurred by a share of her size, in her main colour');
     assert.ok(!/slope="\.6"/.test(js), 'no soft 60% fill any more');
     const line = js.slice(js.indexOf('function lineHTML('), js.indexOf('function sheetHTML('));
     const sealed = line.slice(line.indexOf(": L('Open sealed card"), line.indexOf('const items'));
     assert.ok(/Open sealed card: Form/.test(sealed) && /Versiegelte Karte öffnen: Form/.test(sealed) && /Abrir carta sellada: forma/.test(sealed), 'screen readers hear it is sealed');
     assert.ok(!/s\.name|s\.trait/.test(sealed), 'a sealed form never says its name');
     assert.ok(!/s\.trait/.test(line), 'the row never shows what a form grows (her card does, once reached)');
-    /* fourth round: the 3D silhouette is the same crisp secret (companion.js secret(): dark inside, the outline drawn by CSS) */
-    assert.ok(/cf-evo-sil/.test(js) && /function secret\(cv, lit\)/.test(js) && /globalCompositeOperation = 'source-atop'; x\.globalAlpha = 0\.15; x\.fillStyle = lit;/.test(js), 'the 3D silhouette is dark, tinted with her colour');
+    /* 16 Dec 2026: the 3D picture of a sealed form is the same soft glow (this pinned the crisp dark fill of companion.js secret()):
+       made once by evo-card.js mist from her shape, never a CSS blur that would cost while you watch */
+    assert.ok(/cf-evo-sil/.test(js) && /function secret\(src, lit, f\)/.test(js) && /E\.mist\(src, /.test(js), 'the 3D glow of a sealed form comes from evo-card.js mist');
     assert.ok(!/\.cf-locked \.cf-sm/.test(css), 'no faded half-visible form');
 });
 

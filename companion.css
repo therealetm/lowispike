@@ -183,8 +183,8 @@ svg.cf-form { overflow: visible; }
 /* ---------- 15 Dec 2026 her page (the owner: "I can't even check where the information about my companion is ... it looked like a
    Pokemon card, which you could even save"): it leads with her current card (evo-card.js draws it into .cf-cardslot), then
    "Level N · form", her sign and colour, the bar to the next level and her six forms. Colours are her sign's (--cs-a main,
-   --cs-b accent from companion-birth-core SIGNS; neutral pearl when no sign is known). A locked form is her silhouette in that
-   form, so you can see what is coming but not what it looks like. ---------- */
+   --cs-b accent from companion-birth-core SIGNS; neutral pearl when no sign is known). A locked form is a soft glow in her colour
+   the size of that form, so you sense what is coming but not what it looks like. ---------- */
 .cf-misty .cf-hero2 { gap: 0; padding-top: 2px; }
 .cf-cardhero { display: block; position: relative; margin: 4px auto 14px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; border-radius: 6% / 4.3%;
     width: min(64vw, 250px); aspect-ratio: 5 / 7; -webkit-tap-highlight-color: transparent; transition: transform .18s ease;
@@ -210,8 +210,8 @@ svg.cf-form { overflow: visible; }
 .cf-misty .cf-lvnext { margin-bottom: 2px; }
 .cf-misty .cf-lvnext b { color: #fff; font-size: 15px; }
 
-/* 15 Dec 2026, second round (the owner: a locked form teases): her real outline in that form fills the circle, lit in her colour,
-   about 60% filled with a glow (companion.js filter #cfLit); never a black blob, never a "?" */
+/* 15 Dec 2026, second round (the owner: a locked form teases): a locked form is lit in her colour
+   (companion.js filter #cfLit; since 16 Dec 2026 a soft blurred glow); never a black blob, never a "?" */
 .cf-defs { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
 @media (max-height: 640px) { .cf-cardhero { width: min(56vw, 205px); margin-bottom: 10px; } }
 @media (prefers-reduced-motion: reduce) { .cf-cardhero { transition: none; } .cf-cardhero:active { transform: none; } }
@@ -221,7 +221,7 @@ svg.cf-form { overflow: visible; }
    her current card on the left (a tap opens it), on the right 'Level N · form', her sign (or "No sign yet" and one tap to add the
    birthday), the bar to the next level in her sign's colours, the bold XP to the next level, when the next form comes; under it what
    makes her grow. Then her six forms in ONE row at their true sizes (cell-jelly-3d.js HEIGHT), bottoms on one line, a small arrow
-   between: reached = her 3D picture, now = "Now", sealed = that form's own outline glowing in her colour with "Level 15" under it.
+   between: reached = her 3D picture, now = "Now", sealed = a soft blurred glow in her colour the size of that form (16 Dec 2026) with "Level 15" under it.
    companion.js sizeLine sets --hmax so all six fit the width (320 px included); --k = that form's height / the last form's. ---------- */
 .cf-hero.cf-hd { display: grid; grid-template-columns: minmax(124px, 43%) minmax(0, 1fr); grid-template-areas: "card tx" "grow grow"; column-gap: 14px; row-gap: 0; align-items: center; text-align: left; margin: 2px 0 4px; padding: 0; }
 .cf-hd .cf-cardhero { grid-area: card; width: 100%; margin: 0; }
@@ -247,7 +247,8 @@ svg.cf-form { overflow: visible; }
 .cf-hd-hub .mh-name h2 { margin: 0 0 2px; font-size: 26px; line-height: 1.1; overflow-wrap: anywhere; }
 
 /* her six forms in one row */
-.cf-evo { --hmax: 90px; display: flex; align-items: flex-end; justify-content: center; margin: 2px 0 6px; padding: 14px 0 2px; }
+/* 16 Dec 2026: the row reaches the screen edges (its side padding is the page's), so the glow of a sealed form fades out instead of being cut, and never widens the page */
+.cf-evo { --hmax: 90px; display: flex; align-items: flex-end; justify-content: center; margin: 2px -16px 6px; padding: 14px 16px 2px; overflow-x: clip; }
 .cf-evo-f { position: relative; flex: 0 0 auto; width: var(--w, 40px); display: flex; flex-direction: column; align-items: center; gap: 5px; }
 .cf-evo .cf-cardbtn { position: relative; display: flex; align-items: flex-end; justify-content: center; width: 100%; height: calc(var(--hmax) * var(--k, 1)); min-height: 30px; margin: 0; padding: 0; border: 0; border-radius: 10px;
     background: none; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -258,13 +259,17 @@ svg.cf-form { overflow: visible; }
 .cf-evo-pic { display: flex; align-items: flex-end; justify-content: center; width: 100%; height: calc(var(--hmax) * var(--k, 1)); max-height: 100%; }
 .cf-evo-cv { display: block; height: 100%; width: auto; max-width: none; }
 .cf-evo-f.on .cf-evo-cv { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--cs-a, #e9edf5) 55%, transparent)); }
-/* 15 Dec 2026, fourth round: a locked form is a crisp secret (companion.js secret()): dark inside, a sharp 2 px outline in her
-   colour (four hard shadows) and a soft glow, never a soft blob with a face showing through */
-.cf-evo-cv.cf-evo-sil { opacity: 1; filter: drop-shadow(2px 0 0 var(--cs-a, #e9edf5)) drop-shadow(-2px 0 0 var(--cs-a, #e9edf5)) drop-shadow(0 2px 0 var(--cs-a, #e9edf5)) drop-shadow(0 -2px 0 var(--cs-a, #e9edf5)) drop-shadow(0 0 5px color-mix(in srgb, var(--cs-a, #e9edf5) 70%, transparent)); }
+/* 16 Dec 2026 (the owner: "we're revealing a little bit too much when it comes to the shape ... a bit more mysterious. Blurring it,
+   so they see a little bit but not too much"): a locked form is a soft glow in her colour (companion.js secret(), drawn once into
+   the picture, so nothing is blurred while you watch). Its picture is bigger than her on every side: --ms scales it so she keeps
+   her true size in the row and the light spills round her. It breathes slowly (transform and opacity only), still with Reduce Motion. */
+.cf-evo-cv.cf-evo-sil { opacity: 1; flex: none; pointer-events: none; transform: scale(var(--ms, 1.6)); transform-origin: 50% 50%; animation: cfMist 5.2s ease-in-out infinite; }
+.cf-evo-f:nth-child(4n+1) .cf-evo-sil { animation-delay: -1.3s; } .cf-evo-f:nth-child(4n+3) .cf-evo-sil { animation-delay: -2.9s; }
+@keyframes cfMist { 0%, 100% { opacity: .82; transform: scale(calc(var(--ms, 1.6) * .97)); } 50% { opacity: 1; transform: scale(calc(var(--ms, 1.6) * 1.04)); } }
 .cf-evo-f.cur .cf-evo-pic::before { content: ''; position: absolute; left: 50%; bottom: 10%; width: 150%; aspect-ratio: 1; transform: translateX(-50%); border-radius: 50%; z-index: -1;
     background: radial-gradient(circle, color-mix(in srgb, var(--cs-a, #e9edf5) 42%, transparent), transparent 68%); animation: cfEvoGlow 3.2s ease-in-out infinite; }
 .cf-evo-f.cur .cf-cardbtn { z-index: 0; }
-/* without 3D: the companion pictures, sized the same way; a sealed one lit in her colour (#cfLit) */
+/* without 3D: the companion pictures, sized the same way; a sealed one is a soft blurred glow in her colour (#cfLit) */
 .cf-evo .cf-sm { display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 100%; }
 .cf-evo .cf-sm svg { display: block; width: auto; height: 100%; max-width: 100%; }
 .cf-evo .cf-sm .lh-reflection, .cf-evo .cf-sm .lh-care-fx { display: none; }
@@ -276,4 +281,4 @@ svg.cf-form { overflow: visible; }
 .cf-evo-now { padding: 2px 6px; border-radius: 999px; font-style: normal; color: #05070d; background: var(--cs-a, #e9edf5); box-shadow: 0 0 10px -2px var(--cs-a, #e9edf5); }
 @keyframes cfEvoGlow { 0%, 100% { opacity: .75; transform: translateX(-50%) scale(.94); } 50% { opacity: 1; transform: translateX(-50%) scale(1.06); } }
 @media (max-width: 340px) { .cf-hd .cf-fname { font-size: 16.5px; } .cf-hd .cf-lvnext b { font-size: 14px; } .cf-hd .cf-next { font-size: 12.5px; } .cf-hero.cf-hd { column-gap: 11px; } }
-@media (prefers-reduced-motion: reduce) { .cf-evo-f.cur .cf-evo-pic::before { animation: none; } .cf-evo .cf-cardbtn:active { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .cf-evo-cv.cf-evo-sil { animation: none; } .cf-evo-f.cur .cf-evo-pic::before { animation: none; } .cf-evo .cf-cardbtn:active { transform: none; } }

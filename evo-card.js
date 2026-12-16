@@ -23,8 +23,8 @@
      the inner border, the pips and "No. 06/06" stay in her colour;
    - one description per form (DESC), the same words on the card, on her page and in the evolution moment;
    - an earlier form's numbers are words a grandma gets at once: "Levels 1–4" and "Days together";
-   - a sealed card is a real card back: her colour's foil, her constellation as its pattern and that form's silhouette glowing in her
-     colour, then "Unlocks at level 10" and the XP to go.
+   - a sealed card is a real card back: her colour's foil, her constellation as its pattern and a soft glow in her
+     colour the size of that form (blurred: 16 Dec 2026, no part of the next form can be read), then "Unlocks at level 10" and the XP to go.
    The card is drawn on a canvas BEFORE the viewer shows it (never an empty frame), and Save keeps exactly that picture (same blob).
    companion.js opens it: LowiEvoCard.open({ forms, total, start, owner, sign, look, level, xp, days, lang, back, backTo, art }).
    shot() / pair() also draw the body for the evolution moment (herb-tamagotchi.js), old and new form in one shared frame.
@@ -145,10 +145,13 @@
     function layersOf(i) { return LAYERS.slice(0, ix6(i) + 1); }
     /* how many bubbles and sparkles float in her water on each form (a few on the Jellybud card, more every form) */
     const BUBBLES = [5, 8, 10, 12, 14, 16], SPARKS = [6, 10, 14, 18, 22, 28];
-    /* a sealed form (fourth round, E-man: "The locked forms look like dust balls with a ghost face in them"): a crisp secret. Her pixels
-       in or out (alpha over cut), about 85% black tinted with her colour, a sharp outline in her colour: 6 px on the sealed card, 2 px in
-       the row on her page (companion.css .cf-evo-sil) */
-    const SIL = { cut: 40, dark: 0.85, card: 6, row: 2 };
+    /* a sealed form (16 Dec 2026, the owner: "we're revealing a little bit too much when it comes to the shape ... a bit more mysterious.
+       Blurring it, so they see a little bit but not too much"): a soft glow in her colour. You sense that something is there and about
+       how big it is; no crown, wing or petal can be read. Her pixels in or out (alpha over cut), then blurred: soft = the blur of her
+       glow, aura = the wider light round it, pad = the room the light needs on every side (all as a share of her size), core = the
+       bright heart inside. Drawn once into a picture: nothing is blurred while you watch.
+       (This replaces the fourth round's crisp secret: a dark fill with a sharp outline, which showed every part of the next form.) */
+    const MIST = { cut: 40, soft: 0.055, aura: 0.13, pad: 0.36, core: 0.55, sparks: 12 };
     /* the sealed back: that form's own silhouette in the middle, also a little bigger each form */
     const BACK = { x: 110, y: 246, w: 680, h: 650 };
     function backFig(i) { return Math.round(BACK.h * (0.6 + 0.06 * ix6(i))); }
@@ -324,7 +327,7 @@
         if (!Array.isArray(c) || c.length < 3) { const s = signInfo(sign); return s ? mix(s.main, '#ffffff', 0.45) : '#f0ece4'; }
         return '#' + c.slice(0, 3).map(v => { const n = Math.max(0, Math.min(255, Math.round(+v * 255))); return (n < 16 ? '0' : '') + n.toString(16); }).join('');
     }
-    const core = { richOf, secondOf, hueOf, SIL, thingTint, details, shineOf, foilOf, frameOf, toneOf, DEEP, signInfo, constellation, describe, DESC, FIG, FALLK, HEADK, GROW, ART, LAY, layoutOf, layersOf, LAYERS, BUBBLES, SPARKS, BACK, backFig, frameFor, frameAt, ladder, capOf, partsOf, onCard, EYE_INK, fileName, cardText, slug, fitBox, unionBox, homeScale, growTall, unpremultiply, mix, rgba, NEUTRAL, ELEMENT, CW, CH, SC };
+    const core = { richOf, secondOf, hueOf, MIST, thingTint, details, shineOf, foilOf, frameOf, toneOf, DEEP, signInfo, constellation, describe, DESC, FIG, FALLK, HEADK, GROW, ART, LAY, layoutOf, layersOf, LAYERS, BUBBLES, SPARKS, BACK, backFig, frameFor, frameAt, ladder, capOf, partsOf, onCard, EYE_INK, fileName, cardText, slug, fitBox, unionBox, homeScale, growTall, unpremultiply, mix, rgba, NEUTRAL, ELEMENT, CW, CH, SC };
     if (typeof module !== 'undefined' && module.exports) module.exports = core;
     const W = typeof window !== 'undefined' ? window : null;
     if (!W || !W.document) return;
@@ -356,8 +359,8 @@
         jelly.update(0.016, POSE);
         if (o.home) jelly.group.scale.setScalar(homeScale(o.tall > 0 ? o.tall : (tallOf(form) || 0.5), jelly.height));
         litThings(g.T, jelly.group, o.sign);
-        /* fourth round: a sealed form is a crisp shape, so the soft lights round her (flat squares) and her drifting starlight (points)
-           are left out of its picture: they made the locked forms "dust balls" */
+        /* a sealed form is drawn from her body alone: the soft lights round her (flat squares) and her drifting starlight (points)
+           are left out of its picture (the glow of a sealed form is made from her shape, evo-card.js mist) */
         if (o.sil) jelly.group.traverse(m => { if ((m.isMesh && m.geometry && m.geometry.type === 'PlaneGeometry') || m.isPoints) m.visible = false; });
         const parts = partsOf(g.T, jelly.group);
         return { jelly, box: parts.box, parts };
@@ -403,7 +406,7 @@
     }
     /* one form as a picture. o: { sign, look, art: { w, h } (card units), scale (card units per world unit, her head ladder) or fig
        (her height in card units) } draws her at 1.2 px per unit; without art: o.w x o.h pixels, framed to fit (o.pad); o.sil leaves
-       her soft lights out (a crisp shape for a sealed form). -> { canvas, frame, box, parts } or null */
+       her soft lights out (her body alone, for the glow of a sealed form). -> { canvas, frame, box, parts } or null */
     function shot(form, o) {
         o = o || {}; const g = gl(); if (!g) return null;
         const ladder = !!(o.art && (o.fig || o.scale > 0)), w = ladder ? Math.round(o.art.w * SC) : Math.max(16, Math.round(+o.w || 400)), h = ladder ? Math.round(o.art.h * SC) : Math.max(16, Math.round(+o.h || 500));
@@ -490,7 +493,7 @@
             const P = W.LowiPortrait;
             if (P && P.snap && P.keyOf) { const s = await portrait(P.keyOf(f.i, d.sign || '', d.look || '')); if (s) { const im = await loadImg(s); if (im) return im; } }
         } catch (e) { }
-        if (!f.reached) return null;   /* a sealed form shows no painted art: its outline comes from 3D or its picture, else "?" */
+        if (!f.reached) return null;   /* a sealed form shows no painted art: its glow comes from 3D or its picture, else a plain glow */
         let html = ''; try { html = d.art ? d.art(f.i) : ''; } catch (e) { html = ''; }
         if (!html) return null;
         const svg = cleanSVG(html);
@@ -829,37 +832,86 @@
         statTiles(x, t, fr, sy, lay.statsH);
         footer(x, t, fr, true);
     }
-    /* a sealed form: a card back in her world, her constellation as its pattern and that form's own silhouette in the middle.
-       Fourth round (E-man: "The locked forms look like dust balls with a ghost face in them ... soft cyan blobs"): a crisp secret: a
-       solid dark fill (about 85% black, tinted with her colour), a sharp outline in her colour 6 px wide, a soft glow round it, no face
-       inside. Her picture is drawn without her soft lights (shot o.sil), so the crown's points and the petals are clear shapes. */
+    /* a sealed form: a card back in her world, her constellation as its pattern and, in the middle, a soft glow in her colour the
+       size of that form (16 Dec 2026, the owner: "a bit more mysterious. Blurring it, so they see a little bit but not too much").
+       Her picture is drawn without her soft lights (shot o.sil) and only its shape is used, so no face and no part can be read. */
     function maskOf(src, w, h) {
         const c = D.createElement('canvas'); c.width = w; c.height = h; const y = c.getContext('2d'); if (!y) return null;
         y.drawImage(src, 0, 0, w, h);
-        const im = y.getImageData(0, 0, w, h), d = im.data; for (let i = 0; i < d.length; i += 4) { const on = d[i + 3] > SIL.cut; d[i] = d[i + 1] = d[i + 2] = 255; d[i + 3] = on ? 255 : 0; }
+        const im = y.getImageData(0, 0, w, h), d = im.data; for (let i = 0; i < d.length; i += 4) { const on = d[i + 3] > MIST.cut; d[i] = d[i + 1] = d[i + 2] = 255; d[i + 3] = on ? 255 : 0; }
         y.putImageData(im, 0, 0); return c;
     }
-    /* the shape filled dark with a sharp outline of `px` pixels in her colour: -> canvas (px bigger on every side) */
-    function secret(src, w, h, px, fr) {
-        const m = maskOf(src, w, h); if (!m) return null;
-        const o = D.createElement('canvas'); o.width = w + 2 * px; o.height = h + 2 * px; const z = o.getContext('2d');
-        for (let k = 0; k < 24; k++) { const q = k * Math.PI / 12; z.drawImage(m, px + Math.cos(q) * px, px + Math.sin(q) * px); }
-        z.drawImage(m, px, px); z.globalCompositeOperation = 'source-in'; z.fillStyle = mix(fr.a, '#ffffff', 0.18); z.fillRect(0, 0, o.width, o.height);
-        const dk = D.createElement('canvas'); dk.width = w; dk.height = h; const k2 = dk.getContext('2d'); k2.drawImage(m, 0, 0); k2.globalCompositeOperation = 'source-in';
-        k2.fillStyle = '#000'; k2.fillRect(0, 0, w, h); k2.globalCompositeOperation = 'source-atop'; k2.fillStyle = fr.a; ga(k2, 1 - SIL.dark, () => k2.fillRect(0, 0, w, h));
-        z.globalCompositeOperation = 'source-over'; z.drawImage(dk, px, px);
-        return o;
+    /* a soft blur without a canvas filter (not every phone has one) and with no cost while you watch: the shape is drawn small (so
+       the blur is about two pixels wide there), blurred by hand (a few thousand pixels), then drawn back up in smooth steps.
+       r = how wide the blur is, in pixels of src. -> a white picture of src's size whose alpha is the blurred shape */
+    function soften(src, r) {
+        const mk = (w, h) => { const c = D.createElement('canvas'); c.width = Math.max(2, w); c.height = Math.max(2, h); return c; };
+        const put = (c, to) => { const y = to.getContext('2d'); y.imageSmoothingEnabled = true; y.imageSmoothingQuality = 'high'; y.drawImage(c, 0, 0, to.width, to.height); return to; };
+        const k = Math.min(1, 2 / Math.max(2, r)), w = Math.max(6, Math.round(src.width * k)), h = Math.max(6, Math.round(src.height * k));
+        let c = src; while (c.width > w * 2) c = put(c, mk(Math.ceil(c.width / 2), Math.ceil(c.height / 2)));
+        c = put(c, mk(w, h));
+        const y = c.getContext('2d'), im = y.getImageData(0, 0, w, h), d = im.data, sg = Math.max(0.8, r * k), R = Math.ceil(sg * 2.6), K = [];
+        let sum = 0; for (let i = -R; i <= R; i++) { const v = Math.exp(-i * i / (2 * sg * sg)); K.push(v); sum += v; }
+        const A = new Float32Array(w * h), B = new Float32Array(w * h);
+        for (let i = 0; i < w * h; i++) A[i] = d[i * 4 + 3];
+        for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) { let t = 0; for (let i = -R; i <= R; i++) { const q = xx + i; if (q >= 0 && q < w) t += A[yy * w + q] * K[i + R]; } B[yy * w + xx] = t / sum; }
+        for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) { let t = 0; for (let i = -R; i <= R; i++) { const q = yy + i; if (q >= 0 && q < h) t += B[q * w + xx] * K[i + R]; } const o = (yy * w + xx) * 4; d[o] = d[o + 1] = d[o + 2] = 255; d[o + 3] = Math.round(t / sum); }
+        y.putImageData(im, 0, 0);
+        while (c.width * 2 < src.width) c = put(c, mk(c.width * 2, c.height * 2));
+        return put(c, mk(src.width, src.height));
     }
-    function silhouette(x, src, fr, box, fig) {
+    function tinted(c, col) { const o = D.createElement('canvas'); o.width = c.width; o.height = c.height; const y = o.getContext('2d'); y.drawImage(c, 0, 0); y.globalCompositeOperation = 'source-in'; y.fillStyle = col; y.fillRect(0, 0, o.width, o.height); return o; }
+    /* the glow of a sealed form. src: her picture (only its shape is used), drawn w x h pixels; colour: her sign's main colour;
+       o: { seed, sparks }. -> a canvas `pad` pixels bigger on every side (canvas.__pad), or null. Wide light, a soft body of light,
+       a bright heart and a few small sparkles drifting round it; her parts cannot be read. */
+    function mist(src, w, h, colour, o) {
+        o = o || {};
+        try {
+            w = Math.max(8, Math.round(w)); h = Math.max(8, Math.round(h));
+            const m = maskOf(src, w, h); if (!m) return null;
+            /* her size: the box her shape fills in the picture (a card's picture has room round her), so the blur is a share of HER */
+            const md = m.getContext('2d').getImageData(0, 0, w, h).data; let x0 = w, y0 = h, x1 = -1, y1 = -1;
+            for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) if (md[(yy * w + xx) * 4 + 3]) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; }
+            if (x1 < 0) return null;
+            const size = Math.sqrt((x1 - x0 + 1) * (y1 - y0 + 1)), pad = Math.round(size * MIST.pad), W2 = w + 2 * pad, H2 = h + 2 * pad, cx = pad + (x0 + x1 + 1) / 2, cy = pad + (y0 + y1 + 1) / 2, bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+            const base = D.createElement('canvas'); base.width = W2; base.height = H2; base.getContext('2d').drawImage(m, pad, pad);
+            const body = soften(base, size * MIST.soft), aura = soften(base, size * MIST.aura);
+            const out = D.createElement('canvas'); out.width = W2; out.height = H2; const z = out.getContext('2d');
+            const col = hex(colour, '#e9edf5');
+            z.globalAlpha = 0.55; z.drawImage(tinted(aura, col), 0, 0);
+            z.globalAlpha = 0.9; z.drawImage(tinted(body, mix(col, '#ffffff', 0.12)), 0, 0);
+            /* her bright heart: the same soft light, smaller, a little above the middle */
+            const k = MIST.core, hw = W2 * k, hh = H2 * k;
+            z.globalCompositeOperation = 'lighter'; z.globalAlpha = 0.4; z.drawImage(tinted(aura, mix(col, '#ffffff', 0.5)), cx - cx * k, cy - cy * k - bh * 0.06, hw, hh);
+            /* small sparkles round her (a four-point star each), the same every time for the same form */
+            const R = rng((o.seed | 0) + 13), n = o.sparks == null ? MIST.sparks : o.sparks | 0;
+            for (let q = 0; q < n; q++) {
+                const an = R() * Math.PI * 2, d = 0.52 + R() * 0.5, sx = cx + Math.cos(an) * (bw / 2 + pad * 0.5) * d, sy = cy + Math.sin(an) * (bh / 2 + pad * 0.5) * d, r = size * (0.012 + R() * 0.02);
+                z.globalAlpha = 0.5 + R() * 0.45; z.fillStyle = mix(col, '#ffffff', 0.75);
+                z.beginPath(); for (let a = 0; a < 8; a++) { const rr2 = a % 2 ? r * 0.28 : r, t = a * Math.PI / 4; z[a ? 'lineTo' : 'moveTo'](sx + Math.cos(t) * rr2, sy + Math.sin(t) * rr2); } z.closePath(); z.fill();
+            }
+            z.globalAlpha = 1; z.globalCompositeOperation = 'source-over';
+            out.__pad = pad; out.__w = w; out.__h = h;
+            return out;
+        } catch (e) { return null; }
+    }
+    /* without any picture of her (no 3D, no portrait): a plain drop of light of that form's size, never a "?" */
+    function plainShape(fig) {
+        const h = Math.max(40, Math.round(fig * 0.9)), w = Math.round(h * 0.62), c = D.createElement('canvas'); c.width = w; c.height = h; const y = c.getContext('2d'); if (!y) return null;
+        y.fillStyle = '#fff'; y.beginPath(); y.ellipse(w / 2, h * 0.36, w * 0.5, h * 0.36, 0, 0, Math.PI * 2); y.fill();
+        y.beginPath(); y.ellipse(w / 2, h * 0.66, w * 0.3, h * 0.34, 0, 0, Math.PI * 2); y.fill();
+        return c;
+    }
+    function silhouette(x, src, fr, box, fig, seed) {
         if (!src) return false;
         const aw = src.width || src.naturalWidth, ah = src.height || src.naturalHeight; if (!aw || !ah) return false;
         let dx = box.x, dy = box.y, dw = box.w, dh = box.h;
         if (!src.__ladder) { const s = Math.min((fig * 1.12) / ah, (box.w * 0.94) / aw, box.h / ah); dw = aw * s; dh = ah * s; dx = box.x + (box.w - dw) / 2; dy = box.y + (box.h - dh) / 2; }
-        const pw = Math.max(8, Math.round(dw * SC)), ph = Math.max(8, Math.round(dh * SC)), px = Math.round(SIL.card * SC / 1.2);
-        const o = secret(src, pw, ph, px, fr); if (!o) return false;
-        const k = dw / pw;   /* card units per pixel of the shape */
-        x.save(); x.shadowColor = fr.a; x.shadowBlur = 34; x.globalAlpha = 0.9; x.drawImage(o, dx - px * k, dy - px * k, o.width * k, o.height * k);
-        x.shadowBlur = 0; x.globalAlpha = 1; x.drawImage(o, dx - px * k, dy - px * k, o.width * k, o.height * k); x.restore();
+        /* the glow is soft, so it is made at half size and drawn up (a quarter of the pixels to work through) */
+        const pw = Math.max(8, Math.round(dw * SC / 2)), ph = Math.max(8, Math.round(dh * SC / 2));
+        const o = mist(src, pw, ph, fr.a, { seed }); if (!o) return false;
+        const k = dw / pw, px = o.__pad;   /* card units per pixel of the glow */
+        x.save(); x.imageSmoothingEnabled = true; x.drawImage(o, dx - px * k, dy - px * k, o.width * k, o.height * k); x.restore();
         return true;
     }
     function drawBack(x, t, fr, art, i, sign) {
@@ -871,9 +923,7 @@
         x.restore();
         glass(x, fr, 24, BACK.y - 30 - 24, false);
         glass(x, fr, BACK.y + BACK.h + 14, CH - 24 - (BACK.y + BACK.h + 14), true);
-        if (!silhouette(x, art, fr, BACK, backFig(i))) {
-            x.fillStyle = 'rgba(255,255,255,.94)'; x.font = '800 200px ' + FONT; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('?', CW / 2, BACK.y + BACK.h / 2);
-        }
+        if (!silhouette(x, art, fr, BACK, backFig(i), 31 + i * 17)) { const pl = plainShape(backFig(i)); if (pl) silhouette(x, pl, fr, BACK, backFig(i), 31 + i * 17); }
         x.textBaseline = 'alphabetic'; x.textAlign = 'center';
         x.font = '800 22px ' + FONT; x.fillStyle = fr.sc; spaced(x, 3); x.fillText(t.kicker.toUpperCase(), CW / 2, 84); spaced(x, 0);
         x.font = '800 60px ' + FONT; x.fillStyle = '#ffffff'; x.fillText(t.title, CW / 2, 152);
@@ -1111,5 +1161,5 @@
     W.addEventListener('keydown', onKey, true);
     /* what the card on screen measures (card units, 900 wide): where her body, head and eyes are; for checks and the QA walks */
     function shown() { const d = S.d, f = d && d.forms[S.i]; if (!S.ov || !f) return null; let r = null; try { r = make(f, d); } catch (e) { r = null; } return r ? { i: S.i, form: f.i, reached: !!f.reached, three: r.three, fig: r.fig, head: r.head, eyes: r.eyes, file: f.reached ? fileName(f, d.owner) : '' } : null; }
-    W.LowiEvoCard = Object.assign({ open, close, render, cardFor, shot, pair, measures, isOpen: () => !!S.ov, current: () => S.i, shown }, core);
+    W.LowiEvoCard = Object.assign({ open, close, render, cardFor, shot, mist, pair, measures, isOpen: () => !!S.ov, current: () => S.i, shown }, core);
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -841,9 +841,25 @@ document.getElementById("lwLaunch").offsetWidth</script>
       if (tab === "home") shoot();
     } catch(e){}
   }
+  /* 16 Dec 2026 (owner, with a screenshot of the cover: stones close up, no companion, no bar: "when I open the app, for some reason it
+     freezes in this space here"): the picture was taken of whatever the person was looking at, so after looking round (and since she
+     keeps her place in the world, jelly-home.js) the app opened on a still of some corner without her, then cut to Home. A picture is
+     kept only when it is what the app opens on: the view not turned and not zoomed (lk = LowiHomeStream.look(), zoom = homeZoom()) and
+     she in the picture, not swimming back from outside (her = LowiJellyHome.state(), asp = width / height). Otherwise the last good
+     one stays. Without his home in 3D or without her there is nothing to turn or to miss: taken as before. */
+  function asOpens(lk, zoom, her, asp){
+    if (lk && lk.on) { if (!(Math.abs(+lk.look || 0) < .02) || !(Math.abs(+lk.lookUp || 0) < .02)) return false; if (zoom != null && !(Math.abs(+zoom - 1) < .02)) return false; }
+    if (her && her.on) { var p = her.p; if (her.away || !her.body || !p || !(Math.abs(p[0]) <= (asp > 0 ? asp : .46) * .9) || !(Math.abs(p[1]) <= .9)) return false; }
+    return true;
+  }
+  /* a picture kept before this rule (no c mark) may be of a turned view: it goes as soon as it cannot be replaced by a good one */
+  function dropOld(){ try { var P = JSON.parse(localStorage.getItem("lowi.launch.poster") || "null"); if (P && P.c !== 1) { localStorage.removeItem("lowi.launch.poster"); localStorage.removeItem("lowi.launch.her"); } } catch(e){} }
   function shoot(){
     var A = window.LowiWorld3D; if (!A || A.state !== "ready" || !A.onDrawn || !H.classList.contains("wh-world-live")) return;
-    if (Date.now() - lastPoster < 40000 || D.hidden || /(^|\s)(rd-p1-plus|rd-chat|lr-on)(\s|$)/.test(H.className)) return;
+    if (D.hidden || /(^|\s)(rd-p1-plus|rd-chat|lr-on)(\s|$)/.test(H.className)) return;
+    var ok = false; try { var HS = window.LowiHomeStream, JH = window.LowiJellyHome; ok = asOpens(HS && HS.look ? HS.look() : null, HS && HS.homeZoom ? HS.homeZoom() : null, JH && JH.state ? JH.state() : null, innerWidth / innerHeight); } catch(e){}
+    if (!ok) { dropOld(); return; }
+    if (Date.now() - lastPoster < 40000) return;
     lastPoster = Date.now();
     var off = A.onDrawn(function(){
       try { off(); } catch(e){}
@@ -856,7 +872,7 @@ document.getElementById("lwLaunch").offsetWidth</script>
         var u = o.toDataURL("image/jpeg", .55);
         if (u.length > 9000 && u.length < 400000) {
           var J = window.LowiJellyHome, her = J && J.pose ? J.pose() : null, t = Date.now();
-          localStorage.setItem("lowi.launch.poster", JSON.stringify({ v: 1, t: t, w: W, h: Hh, u: u }));
+          localStorage.setItem("lowi.launch.poster", JSON.stringify({ v: 1, t: t, w: W, h: Hh, u: u, c: 1 }));   /* c: taken of the view the app opens on (asOpens) */
           /* 15 Dec 2026: where she is in this picture, so the next opening starts her there (jelly-home.js fromPoster) */
           if (her) localStorage.setItem("lowi.launch.her", JSON.stringify({ v: 1, t: t, w: W, h: Hh, p: her.p, hd: her.hd, f: her.f })); else localStorage.removeItem("lowi.launch.her");
         }
@@ -871,7 +887,7 @@ document.getElementById("lwLaunch").offsetWidth</script>
   D.addEventListener("visibilitychange", function(){ if (D.visibilityState === "hidden") save(); });
   window.addEventListener("pagehide", save);
   setInterval(function(){ if (D.visibilityState === "visible") save(); }, 45000);
-  window.LowiLaunchSave = save;
+  window.LowiLaunchSave = save; save.asOpens = asOpens;
 })();</script>
 <link rel="stylesheet" href="store-page.css?v=20261216-164541"><script src="store-page.js?v=20261216-164541"></script><!-- Nov 23 2026: app-store-style first page for new visitors in a browser -->
 <link rel="stylesheet" href="install-replay.css?v=20261216-164541"><script src="install-replay.js?v=20261216-164541"></script><!-- Nov 23 2026: Get on a phone plays Safari's own Add to Home Screen steps as a replay -->
@@ -11834,13 +11850,35 @@ function quietBusy(){ /* never under the user's fingers: a focused field, a writ
     if (/(^|\s)(rd-studon|lr-on|rd-recing|rd-chat)(\s|$)/.test(document.documentElement.className)) return true; /* filming, the ride, a voice note, a chat with her */
     if (document.querySelector && document.querySelector(".lt-tour, #ltTour, .ob-wrap.on, video[autoplay]")) return true; } catch(e){ return true; }
   return false; }
-function quietLoad(b){ if (!validBuild(b) || updating || navigator.onLine === false) return;
+/* 16 Dec 2026 (owner, on a day with nine releases: "when I open the app, for some reason it freezes in this space here"): the quiet
+   load used to reload the page past every cache (?v=<build>) the moment the app came back: the whole page and every file from the
+   network, under the still picture of the launch cover, for as long as that took (measured: the cover 7.5 s instead of 2.3 s on a
+   local server with 80 ms per answer; on a phone the 8 s cap). Now the app reloads only when the new build is already on the phone
+   (the new service worker has finished and holds that build's page): the reload then opens from the phone like any start. Not there
+   yet: the worker is asked to fetch it in the background and nothing reloads; it loads the next time the app is opened or comes back.
+   buildOnPhone(b) -> "cached" (reload from the phone), "plain" (no service worker here: an ordinary load, as before) or "" (wait). */
+async function buildOnPhone(b){
+  const sw = navigator.serviceWorker; if (!sw || !sw.controller || !window.caches) return "plain";
+  const reg = await sw.getRegistration(); if (!reg) return "plain";
+  if (reg.installing || reg.waiting) return "";
+  const name = "lowispike-updates-" + b;
+  if (!(await caches.has(name))) { try { const u = reg.update(); if (u && u.catch) u.catch(() => {}); } catch(e){} return ""; }
+  const r = await (await caches.open(name)).match(new URL(reg.scope).pathname); if (!r) return "";
+  const m = /name="lowi-build"\s+content="(\d{8}-\d{6})"/.exec((await r.text()).slice(0, 16384));
+  return m && m[1] === b ? "cached" : ""; }
+let quietAsk = false;
+function quietLoad(b){ if (!validBuild(b) || updating || quietAsk || navigator.onLine === false) return;
   if (awayMs < QUIET_AWAY || !backAt || Date.now() - backAt > 15000) return; /* only right after coming back from a long time away */
   if (quietBusy()) return;
-  try { if (localStorage.getItem("lowi.upd.quiet") === b) return; localStorage.setItem("lowi.upd.quiet", b); sessionStorage.setItem("lowi.upd.q", b); } catch(e){ return; } /* once per build: never a reload loop */
-  awayMs = 0; updating = true;
-  const u = new URL(location.href); u.searchParams.set("v", b); u.searchParams.set("r", String(Date.now())); u.searchParams.set("q", "1");
-  location.replace(u.pathname + u.search + u.hash); }
+  try { if (localStorage.getItem("lowi.upd.quiet") === b) return; } catch(e){ return; }
+  quietAsk = true;
+  buildOnPhone(b).catch(() => "").then(how => { quietAsk = false;
+    if (!how || updating || document.visibilityState !== "visible" || Date.now() - backAt > 15000 || quietBusy()) return;
+    try { if (localStorage.getItem("lowi.upd.quiet") === b) return; localStorage.setItem("lowi.upd.quiet", b); sessionStorage.setItem("lowi.upd.q", b); } catch(e){ return; } /* once per build: never a reload loop */
+    awayMs = 0; updating = true;
+    if (how === "cached") { location.reload(); return; }   /* the worker opens the saved page of the new build: nothing is downloaded */
+    const u = new URL(location.href); u.searchParams.set("v", b); u.searchParams.set("r", String(Date.now())); u.searchParams.set("q", "1");
+    location.replace(u.pathname + u.search + u.hash); }); }
 /* tap: everything is already saved on the phone, so load the new build past every cache right away.
    Oct 15 (frozen update fix): the tap no longer waits on the service worker. On some iPhones its promises never settle,
    which left "Update" greyed out forever. Now the tap shows progress at once and navigates; if this page is still here

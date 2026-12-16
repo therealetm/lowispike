@@ -44,7 +44,7 @@
   };
   var t = function (k) { return T[k][I]; };
   var BUSY = false, MSG = '', SPIN = false, MANUAL = false, ORIG = '', SHOWN = {}, WORK = {}, REMIX = null, HOW = {};
-  var VKEY = 'lowi.studio.voice.v1', NOKEY = 'lowi.studio.remix.no';
+  var VKEY = 'lowi.studio.voice.v1', NOKEY = 'lowi.studio.remix.no2'   /* 16 Dec 2026: the server knows remix now; phones that noted 'no' ask again at once */;
 
   /* ---------- the link in whatever was pasted or shared ---------- */
   function linkOf(text) {

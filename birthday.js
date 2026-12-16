@@ -136,7 +136,7 @@
             '#bdSky .bd-from{position:relative;margin:0;font:500 15px/1.3 ' + FONT + ';color:rgba(236,242,255,.92)}' +
             '#bdSky .bd-tap{position:relative;margin:8px 0 0;font:600 13px/1.2 ' + FONT + ';color:rgba(226,236,255,.78);opacity:0;animation:bdFade .6s ease 2.4s both}' +
             '#bdSky:focus,#bdSky:focus-visible{outline:none}' +   /* the whole screen is the button: a frame round it says nothing */
-            
+
             '#bdSky .bd-ring{transform-origin:180px 180px;animation:bdSpin 90s linear infinite}' +
             '#bdSky .bd-line{stroke-dasharray:1;stroke-dashoffset:1;animation:bdDraw 2.2s cubic-bezier(.5,.1,.3,1) .7s both}' +
             '#bdSky .bd-star{transform-box:fill-box;transform-origin:center;animation:bdPop .55s cubic-bezier(.3,1.5,.5,1) both,bdTw 2.6s ease-in-out infinite}' +

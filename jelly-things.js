@@ -25,7 +25,7 @@
     /* the pearl in her water's own measure (half screen heights and seconds; y up, z into the picture) */
     /* CROWN: while she carries it, its middle this many of its radii above the top of her outline (crown() below; a little more than
        one, as her bell stretches a little while she swims); HELD: it is this much bigger then, and lit (litTex), so you see she has it */
-    const P = { R: 0.05, REST_Y: -0.46, FLOOR: -0.68, TOP: 0.62, PAD: 0.1, Z: [-0.25, 0.7], Z_HOME: 0.12, DRAG: 1.15, SINK: 0.14, LIFT: 1.6, BOUNCE: 0.45, BUMP_GAP: 0.5, FLICK: 0.95, HIT_PX: 30, OUT_S: 4, GLOW: 2.3, SEEN: 0.82, FADE: 0.86, CROWN: 1.3, HELD: 1.2,
+    const P = { R: 0.05, REST_Y: -0.46, FLOOR: -0.68, TOP: 0.62, PAD: 0.1, Z: [-0.25, 0.7], Z_HOME: 0.12, DRAG: 1.15, SINK: 0.14, LIFT: 1.6, BOUNCE: 0.45, BUMP_GAP: 0.5, FLICK: 0.95, HIT_PX: 30, OUT_S: 4, HOME_IN: 0.08, GLOW: 2.3, SEEN: 0.82, FADE: 0.86, CROWN: 1.3, HELD: 1.2,
         /* round 2, second pass: SHOW: she holds it on her head at least this long (s of her clock); LOOP: the small loop she swims with it
            ([across, up and down], half screen heights); FLOAT: let go, it floats this long before it sinks; BACK: how far she backs off */
         SHOW: 4.4, LOOP: [0.08, 0.05], FLOAT: 3.2, BACK: 0.22 };
@@ -220,7 +220,7 @@
        Until then a thing nearer to you than her drew at 71, over her. While she carries the pearl it rides on her crown (crown()),
        outside her outline, so it is seen whole and still covers nothing of her. */
     const BEHIND = 69;
-    const core = { wallsOf, gapTo, KEY, IDS, P, T, SH, BEHIND, TUNES, LINES, KINDS, parse, stepPearl, toHome, fromHome, head, reach, tip, crown, outlineOf, circling, bump, flick, nextScene, calm, gap, lineFor, noteOf, shellSpot, touch, due, SHELL_AT_HOME };
+    const core = { wallsOf, gapTo, KEY, IDS, P, T, SH, BEHIND, TUNES, LINES, KINDS, parse, stepPearl, toHome, fromHome, head, reach, tip, crown, outlineOf, circling, bump, flick, nextScene, calm, gap, lineFor, noteOf, shellSpot, touch, due, SHELL_AT_HOME, pearlGone, homeIn };
     if (typeof module === 'object' && module.exports) { module.exports = core; return; }
 
     /* ---------- in her aquarium ---------- */
@@ -554,14 +554,27 @@
         const e = S.env; if (!e || !free(e) || S.scene || S.actIn > 0 || S.fetchIn > 0 || !SCENES['garden:' + name] || !o || !o.p) return false;
         S.gardenO = o; S.alone = 0; return start('garden:' + name);
     }
+    /* her pearl is in her water but out of sight (you looked away from it) for more than a blink, or further to a side than her head
+       can reach (mx: the pearl's wall there, wallsOf) */
+    function pearlGone(o, mx) { return !!(o && o.here && !o.held && ((o.out || 0) > 0.25 || (mx > 0 && Math.abs(o.p[0]) > mx + 0.02))); }
+    /* 16 Dec 2026: the view turned and left her pearl in the picture but further to a side than her head can reach (its walls only stop
+       its own push, 10 Dec). Lying there, the water brings it back within her reach, slowly (P.HOME_IN half screen heights a second).
+       Out of sight it stays where it is, as before. -> its new x */
+    function homeIn(x, mx, dt) { const a = Math.abs(x); return a > mx ? Math.sign(x) * Math.max(mx, a - P.HOME_IN * dt) : x; }
     function free(e) { const m = e.her.mode; return !e.holo && e.awake && !e.food && !e.pulled && (m === 'rest' || m === 'wander' || m === 'play') && !tourOn() && !busy(); }
     function direct(dt, e) {
         if (!free(e)) { if (S.scene) stop(false); S.freeT = 0; if (e.holo || !e.awake) { S.fetchIn = 0; S.actIn = 0; } return; }
         S.alone += dt; S.freeT += dt;
+        /* 16 Dec 2026 (the owner: "it's trying to fly to the corner, then it's like glitching and gets stuck"): you looked round and her
+           pearl stayed behind in the world, out of sight (stepPearl counts it: out). She does not start a scene of her own with a pearl
+           she cannot see, and one that runs ends: she went to the edge of her room nearest to it and hung there. What you tell her
+           to do (act:) still runs. */
+        const gone = pearlGone(pearl, wallsOf(e.her && e.her.range, e.vw && e.vw.asp).mx);
+        if (S.scene && gone && S.scene.o === pearl && S.scene.name.indexOf('act:') !== 0) stop(false);
         if (!S.scene) {
             if (S.actIn > 0) { S.actIn -= dt; if (S.actIn <= 0) { S.actIn = 0; start('act:' + S.actName); } }
-            else if (S.fetchIn > 0) { S.fetchIn -= dt; if (S.fetchIn <= 0) { S.fetchIn = 0; start('fetch'); } }
-            else if (S.freeT >= S.nextIn) { if (!start(nextScene(seen(), S.last, null, S.coming, gardenN()))) { S.freeT = 0; S.nextIn = gap(S.alone); } }
+            else if (S.fetchIn > 0) { if (gone) S.fetchIn = 0; else { S.fetchIn -= dt; if (S.fetchIn <= 0) { S.fetchIn = 0; start('fetch'); } } }
+            else if (S.freeT >= S.nextIn) { if (!start(nextScene(seen(), S.last, null, S.coming, gardenN())) || (gone && S.scene && S.scene.o === pearl && !(S.scene = null))) { S.freeT = 0; S.nextIn = gap(S.alone); } }
             else if ((S.dueT -= dt) <= 0) { S.dueT = W.LowiSun ? 20 : 1; const was = S.coming; S.coming = SHELL_AT_HOME && due(S.st, today(), healthy()) === 'shell' ? 'shell' : ''; if (S.coming && !was) S.nextIn = Math.min(S.nextIn, S.freeT + 4); }   /* a new thing does not wait for her next break: it comes a few seconds later */   /* now and then: may a new thing come today? */
             if (!S.scene) return;
         }
@@ -629,6 +642,7 @@
                 /* anchored in the world (10 Dec 2026): where the camera sees its world place now is where it is in her water */
                 const hv = look(); if (o.w && hv) { const q = fromHome(o.w, hv, e.vw.asp); if (q) o.p = q; }
                 for (let left = Math.min(dt, 0.1); left > 1e-4; left -= 0.034) stepPearl(o, Math.min(0.034, left), { asp: e.vw.asp, anchored: !!hv, inView: Math.abs(o.p[0]) <= e.vw.asp + 0.25 && Math.abs(o.p[1]) <= 1.25, range: e.her.range });   /* small steps: a slow phone keeps the same water */
+                if (hv && !(o.out > 0) && Math.hypot(o.v[0], o.v[1]) < 0.12) o.p[0] = homeIn(o.p[0], wallsOf(e.her.range, e.vw.asp).mx, Math.min(dt, 0.1));   /* 16 Dec 2026: lying out of her reach, it drifts back within it */
                 if (!o.noBump && bump(o, e.her, S.now)) { o.bumps++; o.pop = 1; snd('bump'); }
                 if (!S.scene) clearOf(dt, e);
             }

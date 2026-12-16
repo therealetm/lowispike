@@ -17,6 +17,8 @@
      Screen readers keep every bubble (they are only faded, never removed). The tutorial keeps it shown while it runs.
    - out in the world (misty-flight's sprite, world-home's cell sprite) the same body takes the sprite's place: it turns to where she
      flies and stretches with her speed.
+   - 16 Dec 2026: she has a place in the world. You look round: she keeps it (on the screen she slides the other way, also out of
+     sight), then swims back herself and settles in front of you. Nothing pulls her to the glass (see "her world, not the glass").
    Without the 3D world (reduced motion, no WebGL, Save-Data, Calm) nothing here runs but one CSS rule: Home shows her painted portrait
    (in her sign colour, with her face) and none of its words (15 Dec 2026, second round: the clean Home had hidden it).
    Pure helpers at the top are tested in tests/jelly-home.test.cjs. */
@@ -64,6 +66,13 @@
            head; HEART: a heart over her is h px tall, gap px above the top of her head or crown, and rises `rise` px as it fades;
            UPRIGHT: pulled into the stream and riding, her heading stays within this angle of the screen's up (she rolled upside down); 24 so
            that what you see, with the camera's perspective, stays within 30 */
+        /* 16 Dec 2026 (her world, not the glass): BACK: out = how far past her room (half screen heights) she is before she swims back
+           (within `in` of it she is back); turn = how far the view carried her across the picture before she follows it to in front of you;
+           ease = s over which her swim back takes over and hands back; far = from how far past her room she comes quicker (plus her
+           height: only out of sight), by `quick` per half screen height; slow = within this of where she is going she slows down;
+           drift = the most the water carries her at rest (half screen heights a second); draw = how fast a crumb past her room
+           drifts to her head while she waits for it at the edge of her room; over = how fast "further round than the edge" comes back (1/s) */
+        BACK: { out: 0.1, in: 0.03, turn: 0.12, ease: 0.35, far: 0.6, quick: 2.5, slow: 0.08, drift: 0.1, draw: 0.12, over: 4 },
         PET: { s: 1.9, turn: 12 }, TWIRL: 0.8, FADE: [Math.cos(68 * Math.PI / 180), Math.cos(42 * Math.PI / 180)], HEART: { h: 28, gap: 19, rise: 40, s: 1.05 }, UPRIGHT: 24 * Math.PI / 180 };
     /* two fingers, both down and up again quickly, neither moved far: the hologram tap (a pinch or a two-finger swipe is not) */
     function twoTap(g) { return !!g && g.max === 2 && g.ms <= K.TAP_MS && g.move <= K.TAP_MOVE; }
@@ -190,6 +199,28 @@
     }
     /* she can be seen: inside the view, with a little room */
     function inView(p, asp) { const B = K.BOUNDS; return Math.abs(p[0]) <= Math.max(0.05, asp - B.x) + 0.12 && p[1] >= B.y0 - 0.12 && p[1] <= B.y1 + 0.12; }
+    /* ---------- 16 Dec 2026 (the owner: "the companion, when I move my screen, it feels like it's stuck to my screen also ... the companion is
+       separate to my screen ... it always tries to swim to be in front of my screen ... but it should be bounded to the world ...
+       Sometimes it looks like it's trying to fly to the corner, then it's like glitching and gets stuck") ----------
+       She has a place in the world. When the view turns she keeps it (turnPoint), so on the screen she slides the other way, out of
+       her room or out of sight; nothing pulls her back to the glass. Then she swims back herself (carry), to a place in front of you
+       (frontSpot). Every place she heads for is inside the room she can reach (into), so she never pushes against its edge.
+       into(p, f, pad): the point of room f ({ x, y0, y1 }) nearest to p (pad: kept clear above its floor where there is room), z kept */
+    function into(p, f, pad) { const x = Math.max(0, f.x), y0 = Math.min(f.y1, f.y0 + (pad || 0)); return [clamp(p[0], -x, x), clamp(p[1], y0, Math.max(y0, f.y1)), p[2]]; }
+    /* how far p is past room f (half screen heights; 0 inside) */
+    function outside(p, f) { const q = into(p, f, 0); return Math.hypot(p[0] - q[0], p[1] - q[1]); }
+    /* in front of you: a place in the room where all of her is in view (f = fit()), on the side she comes from, about its middle height */
+    function frontSpot(f, p, rnd) { rnd = rnd || Math.random; const q = into(p, f, 0), B = K.BOUNDS; return [q[0] * 0.4, f.y0 + (0.3 + 0.4 * rnd()) * (f.y1 - f.y0), clamp(p[2], B.z0, B.z1) * 0.5]; }
+    /* her swim back from outside her room: along the straight way `to` her place ([x, y, z], what is left of it), at the speed her own
+       strokes give her (sp, half screen heights a second: it rises and falls with every stroke), quicker only from far out of sight
+       (out: how far past her room, tall: her height), slowing over the last K.BACK.slow, never past it in one frame (dt).
+       over: she is further round than the edge of the picture shows (turnPoint): she waits there across until that has come back.
+       -> her velocity [x, y, z] */
+    function carry(to, sp, out, tall, dt, over) {
+        const d = Math.hypot(to[0], to[1], to[2]); if (!(d > 1e-6) || !(sp > 0)) return [0, 0, 0];
+        const B = K.BACK; let v = sp * (1 + B.quick * Math.max(0, (out || 0) - B.far - (tall || 0))) * Math.min(1, d / B.slow); if (dt > 0) v = Math.min(v, d / dt);
+        return [over ? 0 : to[0] / d * v, to[1] / d * v, to[2] / d * v];
+    }
     /* where a touch points in his home: nx, ny on screen (-1..1, y up), v = the home's view { yaw, pitch, tanX, tanY } -> degrees */
     function tapDir(nx, ny, v) {
         const cy = Math.cos(v.yaw), sy = Math.sin(v.yaw), cp = Math.cos(v.pitch), sp = Math.sin(v.pitch), a = nx * v.tanX, b = ny * v.tanY;
@@ -269,7 +300,7 @@
             return { o: clamp(o, 0, 1), y: K.HEART.rise * (1 - (1 - r) * (1 - r)), s }; }
         const o = u < 0.15 ? u / 0.15 : u < 0.7 ? 1 : 1 - (u - 0.7) / 0.3; return { o: clamp(o, 0, 1), y: -6 + 40 * u, s: 1 };
     }
-    const core = { K, twoTap, dblTap, herTaps, pageWait, isNight, decide, steer, reach, fit, inBounds, turnPoint, inView, tapDir, dirPoint, tapDepth, farScale, wrapA, tilt, swim, headOf, pearlRange, clearRing, faceCap, headAt, edgeFade, blinkOff, upright, markSpot, markLook };
+    const core = { K, twoTap, dblTap, herTaps, pageWait, isNight, decide, steer, reach, fit, inBounds, turnPoint, inView, tapDir, dirPoint, tapDepth, farScale, wrapA, tilt, swim, headOf, pearlRange, clearRing, faceCap, headAt, edgeFade, blinkOff, upright, markSpot, markLook, into, outside, frontSpot, carry };
     if (typeof module === 'object' && module.exports) { module.exports = core; return; }
 
     const W = window, D = document, H = D.documentElement;
@@ -317,6 +348,7 @@
         food: [], nextFood: 18, hv: null, over: 0, layer: null, hint: null, hintT: 0, scale: 1, lastKeyT: 0, t: 0, spin: 0, face: 0,
         head: null, axis: [0, 1], wig: 0, mood: null, ask: false,   /* round 2: her head as drawn, her axis on the screen, a wiggle and a mood after a touch, the ask screen open */
         petT: 0, twirl: 0, faceK: 1, drawn: null, marks: [],   /* round 2, second pass: s she looks at you after a touch, s left of a twirl, how much of her face the edge fade leaves, her heading as drawn */
+        slip: [0, 0], away: false, follow: false, bk: 0,   /* 16 Dec 2026: how far the view carried her across the picture, she is past her room, she follows you to in front of you, how much of her way is her swim back */
         props: [], play: null, nap: 0,   /* her things in the water, the scene that leads her to them (jelly-things.js), and the seconds left of a nap she was sent to */
         out: { pos: null, vel: [0, 0, 0], h: [0, 1, 0], hid: [] }
     };
@@ -432,7 +464,7 @@
     }
     function setOn(on) {
         if (S.on === on) return; S.on = on; H.classList.toggle('aq-on', on);
-        if (!on) { S.hv = null; S.over = 0; S.pull = null; H.classList.remove('aq-holo'); S.holo = false; if (S.jelly) S.jelly.group.visible = false; showHint(false); }
+        if (!on) { S.hv = null; S.over = 0; S.slip = [0, 0]; S.away = S.follow = false; S.bk = 0; S.pull = null; H.classList.remove('aq-holo'); S.holo = false; if (S.jelly) S.jelly.group.visible = false; showHint(false); }
         else { layer(); fromPoster(); S.hintT = performance.now() + 2500; setHolo(true, 'open'); } /* 9 Dec: every time Home opens the menu is there for 10 s, then fades to her aquarium */
     }
 
@@ -493,7 +525,7 @@
     /* back from the ride (stream-ride.js, the camera flying home): where Home will show her when it takes over, for the ride to
        bring her to (homeSpot), and the frame it takes over (arrive): she is there, at rest, at her size */
     function homeSpot() { if (!S.jelly || !S.api) return null; const vw = view(), p = [0, 0.06, 0], q = toPx(p, vw); S.arr = p; return { x: q[0], y: q[1], h: room(vw).s * S.jelly.height * vw.r.height / 2 / (0.75 * Math.sqrt(S.jelly.height)) }; }
-    function arrive() { if (!S.arr) return; S.p = S.arr.slice(); S.target = S.arr.slice(); S.arr = null; S.mode = 'rest'; S.left = 2.5; S.pull = null; S.over = 0; S.hv = null; S.snap = true; S.swim.v = 0;
+    function arrive() { if (!S.arr) return; S.p = S.arr.slice(); S.target = S.arr.slice(); S.arr = null; S.mode = 'rest'; S.left = 2.5; S.pull = null; S.over = 0; S.slip = [0, 0]; S.away = S.follow = false; S.bk = 0; S.hv = null; S.snap = true; S.swim.v = 0;
         /* the world draws the moment it has its canvas back, before its next frame: she is in it already, where she will be */
         try { if (S.jelly && S.api && S.api.scene) { if (S.jelly.group.parent !== S.api.scene) { S.api.scene.add(S.jelly.group); S.h = seenH(RD.h); } S.jelly.group.visible = true; place(0); S.snap = true; } } catch (e) { } }
     /* ---------- her life at Home ---------- */
@@ -549,14 +581,15 @@
         S.wig = Math.max(0, S.wig - dt); if (S.mood && (S.mood.t -= dt) <= 0) S.mood = null; S.ask = askOpen();
         S.left -= dt; S.petT = Math.max(0, (S.petT || 0) - dt);
         if (S.petT > 0 && S.mode === 'wander' && !S.pull) { S.mode = 'rest'; S.target = S.p.slice(); S.left = Math.max(S.left, S.petT + 0.6); }   /* a touch on her: she stops to look at you */
-        const wantsDock = S.holo, hasFood = S.food.length > 0;
+        const seen = f => Math.abs(f.p[0]) <= vw.asp + 0.05 && Math.abs(f.p[1]) <= 1.05, nFood = S.food.filter(seen).length;   /* 16 Dec 2026: a crumb you turned away from is not hers to chase: only the ones in the picture */
+        const wantsDock = S.holo, hasFood = nFood > 0;
         /* the view turned or zoomed: she, where she is heading and every crumb stay where they are in the world */
         const hv = homeView();
         if (hv && S.hv) {
             const dy = wrapA(hv.yaw - S.hv.yaw), dp = hv.pitch - S.hv.pitch;
             if (dy || dp || hv.tanY !== S.hv.tanY) {
-                const r = turnPoint(S.p, dy, dp, S.hv.tanY, hv.tanY, S.over); S.p = r.p; S.over = r.over;
-                if (S.pull) S.pull.p = turnPoint(S.pull.p, dy, dp, S.hv.tanY, hv.tanY, 0).p; else S.target = turnPoint(S.target, dy, dp, S.hv.tanY, hv.tanY, 0).p;
+                const r = turnPoint(S.p, dy, dp, S.hv.tanY, hv.tanY, S.over); S.slip[0] += r.p[0] - S.p[0]; S.slip[1] += r.p[1] - S.p[1]; S.p = r.p; S.over = r.over;   /* slip: how far the view has carried her across the picture */
+                if (S.pull) S.pull.p = turnPoint(S.pull.p, dy, dp, S.hv.tanY, hv.tanY, 0).p; else if (!S.follow) S.target = turnPoint(S.target, dy, dp, S.hv.tanY, hv.tanY, 0).p;   /* following you, her place is in front of you: it turns with you */
                 S.food.forEach(f => { f.p = turnPoint(f.p, dy, dp, S.hv.tanY, hv.tanY, 0).p; });
                 S.props.forEach(o => { if (o.p) o.p = turnPoint(o.p, dy, dp, S.hv.tanY, hv.tanY, 0).p; });
             }
@@ -565,31 +598,48 @@
         if (S.pull && S.holo) S.pull = null;
         if (S.pull) { S.mode = 'pull'; S.left = 1; S.target = S.pull.p; S.pull.t += dt; }
         else if (S.left <= 0 || (wantsDock && S.mode !== 'dock') || (!wantsDock && S.mode === 'dock') || (hasFood && S.mode !== 'eat' && S.mode !== 'dock' && !(S.nap > 0)) || (!hasFood && S.mode === 'eat') || (!!S.play !== (S.mode === 'play')) || (S.nap > 0 && (S.mode === 'rest' || S.mode === 'wander' || S.mode === 'play')) || (S.ask !== (S.mode === 'ask') && !S.holo)) {
-            const n = decide({ mode: S.mode, food: S.food.length, night, holo: S.holo, woke: S.woke, play: !!S.play, nap: S.nap, ask: S.ask });
+            const n = decide({ mode: S.mode, food: nFood, night, holo: S.holo, woke: S.woke, play: !!S.play, nap: S.nap, ask: S.ask });
             if (n.mode === 'eat' && S.mode !== 'eat' && !S.noticed) { S.noticed = true; say('?'); mood('surprised', 1); }
             if (n.mode !== 'eat') S.noticed = false;
             S.mode = n.mode; S.left = n.left;
             if (n.mode === 'wander') S.target = pickTarget(vw);
             if (n.mode === 'sleep') { const f = room(vw); S.target = S.nap > 0 ? [S.p[0], Math.max(f.y0, S.p[1] - 0.1), clamp(S.p[2], K.BOUNDS.z0, K.BOUNDS.z1)] : [clamp(S.p[0] * 0.6, -f.x, f.x), f.y0 + 0.02, 0.1]; }   /* a nap: she dozes off where she is; at night she goes down to her place */
         }
-        /* you looked away and she is out of sight: she swims over to where you are looking now */
-        const lost = !S.holo && !S.pull && (S.mode === 'rest' || S.mode === 'wander' || S.mode === 'ask') && !inView(S.p, vw.asp);
-        if (lost && !inView(S.target, vw.asp)) { S.mode = 'wander'; S.target = pickTarget(vw); S.left = 12; }
+        /* 16 Dec 2026: the view turned and left her behind (she kept her place in the world). lost: she is past her room (by more than
+           K.BACK.out, until she is within K.BACK.in of it) and swims back (carry, below). Free (resting or wandering), she then follows you: one
+           new place in front of you, also when the view only carried her across the picture (slip). It is picked once and stays
+           until she is there: no new place every frame. */
+        const sw = swimRoom(vw), full = room(vw), free = !S.holo && !S.pull && (S.mode === 'rest' || S.mode === 'wander' || S.mode === 'sleep' || S.mode === 'eat' || S.mode === 'play');
+        const od = outside(S.p, sw);
+        if (free && (od > K.BACK.out || S.over)) S.away = true; else if (!free || od < K.BACK.in) S.away = false;
+        const lost = S.away, roam = free && (S.mode === 'rest' || S.mode === 'wander') && !(S.petT > 0);
+        if (S.follow && S.mode !== 'wander') S.follow = false;
+        if (roam && !S.follow && (lost || Math.hypot(S.slip[0], S.slip[1]) > K.BACK.turn)) { S.mode = 'wander'; S.follow = true; S.target = frontSpot(full, S.p); S.left = 14; }
+        if (S.follow || !roam) S.slip[0] = S.slip[1] = 0;
+        if (S.holo) S.over = 0; else if (S.over && lost) { S.over *= Math.exp(-dt * K.BACK.over); if (Math.abs(S.over) < 0.01) S.over = 0; }
         let want = 0, sleep = 0;
         if (S.mode === 'dock') { const b = D.getElementById('spBubble'), r = b && b.getBoundingClientRect(); S.target = r && r.width ? fromPx(r.left + r.width / 2, r.top + r.height * 0.46, vw) : [0, 0, 0]; }
         if (S.mode === 'play') { if (S.play) { const f = swimRoom(vw); S.target = [clamp(S.play.p[0], -f.x, f.x), clamp(S.play.p[1], f.y0, f.y1), S.play.p[2]]; S.target = ringFree(S.target, vw); } else S.left = 0; }   /* a scene leads her as far as her swim room (her head whole), never under her level ring */
         if (S.mode === 'ask') S.target = askSpot(vw);   /* round 2: the ask screen is open: she rests under its example */
-        if (S.mode === 'eat') { let best = null, bd = 1e9; S.food.forEach(f => { const dd = Math.hypot(f.p[0] - S.p[0], f.p[1] - S.p[1]); if (dd < bd) { bd = dd; best = f; } }); if (best) { S.target = [best.p[0], best.p[1], best.p[2]];
-            if (bd < Math.max(0.1, K.TALL[S.jelly.form] * 0.35) && Math.abs(best.p[2] - S.p[2]) < 0.6) { best.el.remove(); S.food.splice(S.food.indexOf(best), 1); twirl(); S.greet = 0.9; if (!S.food.length) say('♥'); else snd('eat'); try { navigator.vibrate && navigator.vibrate(6); } catch (e) { } } } }
+        /* 16 Dec 2026: a crumb past her room (above it, by the bar, beside a big form): she swims as near as her room goes and waits
+           there (S.waitEat), and the water brings it to her head (K.BACK.draw). Before, she pushed against the edge of her room for it. */
+        if (S.mode === 'eat') { let best = null, bd = 1e9; S.food.forEach(f => { if (!seen(f)) return; const dd = Math.hypot(f.p[0] - S.p[0], f.p[1] - S.p[1]); if (dd < bd) { bd = dd; best = f; } }); if (best) { S.target = into(best.p, sw, 0);
+            const hd = headOf(S.jelly.form, S.head), us = full.s * farScale(S.p[2]), hc = [S.p[0] + S.axis[0] * hd[0] * us, S.p[1] + S.axis[1] * hd[0] * us], hdist = Math.hypot(best.p[0] - hc[0], best.p[1] - hc[1]);
+            S.waitEat = outside(best.p, sw) > 0 && Math.hypot(S.target[0] - S.p[0], S.target[1] - S.p[1]) < (S.waitEat ? 0.16 : 0.08);
+            if (S.waitEat && hdist > 1e-3) { const k = Math.min(1, K.BACK.draw * dt / hdist); best.p[0] += (hc[0] - best.p[0]) * k; best.p[1] += (hc[1] - best.p[1]) * k; }
+            if ((bd < Math.max(0.1, K.TALL[S.jelly.form] * 0.35) || hdist < hd[1] * us * 0.8) && Math.abs(best.p[2] - S.p[2]) < 0.6) { best.el.remove(); S.food.splice(S.food.indexOf(best), 1); twirl(); S.greet = 0.9; if (!S.food.some(seen)) say('♥'); else snd('eat'); try { navigator.vibrate && navigator.vibrate(6); } catch (e) { } } } } else S.waitEat = false;
+        /* 16 Dec 2026: wherever she heads is inside the room she can reach: swimming her swim room, following you and at rest the room
+           where all of her is in view (at rest a little above its floor: she sinks and catches herself) */
+        if (!S.holo && !S.pull) { if (S.mode === 'wander') S.target = into(S.target, S.follow ? full : sw, 0); else if (S.mode === 'rest') S.target = into(S.target, full, 0.06); else if (S.mode === 'sleep') S.target = into(S.target, full, 0); }
         const deep = S.mode === 'eat' || S.mode === 'pull' || S.mode === 'play', dz = S.target[2] - S.p[2];
         /* to a far crumb or a far pull her depth eases by itself; her heading stays mostly across the picture */
         const to = [S.target[0] - S.p[0], S.target[1] - S.p[1], deep ? dz * 0.1 : dz], dist = Math.hypot(to[0], to[1], to[2]);
         const p0 = S.p.slice();
         if (deep) S.p[2] += dz * Math.min(1, dt * 1.5);
         else if (S.p[2] > K.BOUNDS.z1) S.p[2] += (K.BOUNDS.z1 - S.p[2]) * Math.min(1, dt * 0.5);
-        if (S.mode === 'wander') { want = lost ? 0.9 : 0.35; if (dist < 0.12) S.left = 0; }
-        else if (S.mode === 'eat') want = 0.85;
-        else if (S.mode === 'play') want = S.play && dist > S.play.near ? S.play.want : S.p[1] < S.target[1] - 0.05 ? 0.18 : 0;   /* led to a thing; waiting by it she hovers as at rest */
+        if (S.mode === 'wander') { want = lost ? 0.9 : S.follow ? 0.6 : 0.35; if (dist < 0.12) S.left = 0; }
+        else if (S.mode === 'eat') want = S.waitEat ? (S.p[1] < S.target[1] - 0.05 ? 0.18 : 0) : 0.85;   /* waiting for a crumb she hovers as at rest */
+        else if (S.mode === 'play') want = S.play && dist > Math.max(S.play.near, 0.05) ? S.play.want : S.p[1] < S.target[1] - 0.05 ? 0.18 : 0;   /* led to a thing; waiting by it she hovers as at rest. 16 Dec 2026: within 0.05 of it she no longer strokes (there her bell points up, so every stroke took her up and away from it, and she sank back: a vibration three times a second); the water carries her the last bit (below) */
         else if (S.mode === 'pull') want = 1;
         else if (S.mode === 'dock' || S.mode === 'ask') want = 0;
         else if (S.mode === 'sleep') { want = dist > 0.2 ? 0.2 : 0; sleep = dist > 0.3 ? 0.3 : 1; }
@@ -599,6 +649,7 @@
            a bigger form (that may hardly lean, fit()) sinks to it too: the lean limit turned her dive into a swim up (15 Dec 2026) */
         /* round 2: with a little give (in below -0.45, out above -0.35): on the line she swam and sank on every other frame, a flutter */
         const rd = dist > 0.05 ? to[1] / dist : 0; S.down = dist > 0.05 && rd < (S.down ? -0.35 : -0.45); const down = S.down; if (down && S.mode !== 'pull' && (room(vw).lean < 1.2 || (S.mode !== 'eat' && S.mode !== 'play'))) want = 0;
+        if (lost) want = Math.max(want, S.mode === 'sleep' ? 0.35 : S.mode === 'rest' ? 0.3 : 0.9);   /* 16 Dec 2026: past her room she strokes back, also to a place below her (asleep or looking at you: slowly) */
         /* round 2: whether she strokes towards it or hangs upright holds at least K.HOLD s once it changed: where she arrived at a
            moving thing (her pearl) it changed on every other frame and her bell fluttered */
         let still = want === 0 || dist < 0.05; S.holdT = Math.max(0, (S.holdT || 0) - dt);
@@ -625,9 +676,23 @@
         else { const k = Math.min(1, dt / K.EASE_S), w = S.want3; for (let i = 0; i < 3; i++) w[i] += (desired[i] - w[i]) * k; const l = Math.hypot(w[0], w[1], w[2]); if (l > 1e-4) { w[0] /= l; w[1] /= l; w[2] /= l; } else S.want3 = desired.slice(); }
         S.h = steer(S.h, S.want3, dt * (S.mode === 'pull' ? 5 : S.mode === 'eat' || S.mode === 'play' || S.greet > 0 ? 2.6 : 1.5));
         const pulse = W.LowiCellJelly.swimStep(S.swim, dt, want);
+        if (((S.mode === 'play' && S.play && dist <= 0.05) || (S.mode === 'eat' && S.waitEat && dist <= 0.12)) && want < 0.2) S.swim.v *= Math.exp(-dt * 6);   /* 16 Dec 2026: there (by a thing, or waiting for a crumb), she lets her last stroke go (it carried her up past it and she sank back, a flutter for most of a second) */
         const sp = S.swim.v * K.BODY * 1.5, sink = (S.mode === 'sleep' && dist < 0.2) || (S.mode === 'dock' && !down) || (S.mode === 'play' && want > 0.2) ? 0 : down ? (S.mode === 'play' || S.mode === 'eat' ? 0.26 : 0.16) : 0.035;
         const dw = down && (S.mode === 'play' || S.mode === 'eat') ? 0.3 : 0.12;   /* round 2: sinking to a thing or a crumb the water carries her across at a real pace (it took 8 s) */
+        /* 16 Dec 2026: one place decides where she is this frame: her own swimming as before (her heading, her strokes, the water), or,
+           past her room, her swim back (carry). S.bk blends the two over K.BACK.ease s, so neither starts nor ends with a jolt. */
+        const q0 = S.p.slice();
         S.p[0] += (S.h[0] * sp + (down ? clamp(to[0], -dw, dw) : side ? clamp(to[0], -0.12, 0.12) * 0.8 : 0)) * dt; S.p[1] += (S.h[1] * sp * (dw > 0.12 ? 0.25 : 1) - sink) * dt;   /* round 2: sinking to a thing her calm stroke no longer holds her up */ S.p[2] += (S.h[2] * sp + (down ? clamp(to[2], -0.12, 0.12) : tipped ? clamp(to[2], -0.12, 0.12) * 0.8 : 0)) * dt;
+        /* at rest (and asleep) the water carries her gently to where all of her is in view: never faster than K.BACK.drift, no pull to the glass */
+        if (S.mode === 'rest' || S.mode === 'sleep') { const q = into(q0, full, 0), D = K.BACK.drift; S.p[0] += clamp((q[0] - q0[0]) * 1.5, -D, D) * dt; S.p[1] += clamp((q[1] - q0[1]) * 1.5, -D, D) * dt; }
+        /* her own swimming never takes her further out of her room: past its edge the part of her step that leads further out fades,
+           to nothing at K.BACK.out. It only ever slows her own step (never moves her), so a view that turns still leaves her behind. */
+        if (free) { const ox = Math.abs(q0[0]) - sw.x, sy = q0[1] > sw.y1 ? 1 : q0[1] < sw.y0 ? -1 : 0, oy = sy > 0 ? q0[1] - sw.y1 : sy < 0 ? sw.y0 - q0[1] : 0;
+            if (ox > 0 && (S.p[0] - q0[0]) * q0[0] > 0) S.p[0] = q0[0] + (S.p[0] - q0[0]) * clamp(1 - ox / K.BACK.out, 0, 1);
+            if (oy > 0 && (S.p[1] - q0[1]) * sy > 0) S.p[1] = q0[1] + (S.p[1] - q0[1]) * clamp(1 - oy / K.BACK.out, 0, 1); }
+        if (S.mode === 'play' && S.play && dist <= 0.05 && dist > S.play.near) { const D = K.BACK.drift; S.p[0] += clamp(to[0] * 3, -D, D) * dt; S.p[1] += clamp(to[1] * 3, -D, D) * dt; }   /* the last bit to where a scene leads her */
+        S.bk += ((lost ? 1 : 0) - S.bk) * Math.min(1, dt / K.BACK.ease); if (S.bk < 1e-3) S.bk = 0;
+        if (S.bk > 0) { const back = carry(to, sp, od, K.TALL[S.jelly.form], dt, S.over); for (let i = 0; i < 3; i++) S.p[i] = q0[i] + (S.p[i] - q0[i]) * (1 - S.bk) + back[i] * S.bk * dt; }
         if (S.mode === 'dock' || S.mode === 'ask' || (S.mode === 'sleep' && dist < 0.12)) { const k = Math.min(1, dt * (S.mode === 'dock' ? 3.2 : 2.5)); S.p[0] += to[0] * k; S.p[1] += to[1] * k; S.p[2] += to[2] * k; }
         if (S.mode === 'pull') { /* a long press pulls her there, faster the longer it lasts; there the stream takes her and the ride begins, from where she is */
             const k = Math.min(1, dt * (S.pull.far ? 0.7 + S.pull.t * 1.1 : 0.9 + S.pull.t * 2.4)); S.p[0] += to[0] * k; S.p[1] += to[1] * k; S.p[2] += to[2] * k;
@@ -641,16 +706,8 @@
                 else { S.pull = null; S.mode = 'rest'; S.left = 1.5; if (!took) { S.greet = 1; twirl(); say('♥'); } }
             }
         }
-        /* all of her stays in view at rest, her head while she swims (15 Dec 2026): when she drifts past her room she eases back into it (not when you looked away from her:
-           then she keeps her place in his world) */
-        if (!S.holo && !lost && !(S.over) && Math.abs(S.p[0]) <= vw.asp + 0.25 && (S.mode === 'rest' || S.mode === 'wander' || S.mode === 'sleep' || S.mode === 'eat' || S.mode === 'play')) { const still = S.mode === 'rest' || S.mode === 'sleep', f = still ? room(vw) : swimRoom(vw), k = 1 - Math.exp(-dt * (still ? 2 : 6));   /* resting all of her in view, swimming her head (swim()); she settles back gently */
-            const ox = Math.abs(S.p[0]) > f.x ? Math.sign(S.p[0]) : 0, oy = S.p[1] > f.y1 ? 1 : S.p[1] < f.y0 ? -1 : 0;
-            if (ox) S.p[0] += (ox * f.x - S.p[0]) * k;
-            if (oy) S.p[1] += ((oy > 0 ? f.y1 : f.y0) - S.p[1]) * k;
-            if ((ox && S.h[0] * ox > 0) || (oy && S.h[1] * oy > 0)) S.swim.v *= Math.exp(-dt * 3); }   /* she stops pushing against the edge of her room */
         /* round 2: her head never under her level ring (her-level.js): she is eased out of its corner */
         if (!S.holo && !lost && !S.pull && S.mode !== 'dock') { const z = ringBox(), d = z ? clearRing(headPx(vw), z) : [0, 0]; if (d[0] || d[1]) { const k = 1 - Math.exp(-dt * 12), u = 2 / vw.r.height; S.p[0] += d[0] * u * k; S.p[1] -= d[1] * u * k; } }
-        if (lost) { const k = Math.min(1, dt * 0.55); S.p[0] += to[0] * k; S.p[1] += to[1] * k; S.over *= Math.exp(-dt * 2); } /* from far round she comes quicker */
         S.p = S.holo ? inBounds(S.p, vw.asp) : [clamp(S.p[0], -(vw.asp + 14), vw.asp + 14), clamp(S.p[1], -7, 7), clamp(S.p[2], K.BOUNDS.z0, K.FAR_Z)];
         /* round 2, second pass: a number gone wrong never loses her: she stays where she was this frame, upright */
         if (!S.p.every(n => isFinite(n))) S.p = p0.every(n => isFinite(n)) ? p0.slice() : [0, 0, 0];
@@ -675,7 +732,7 @@
         for (let i = S.food.length - 1; i >= 0; i--) { const f = S.food[i]; f.p[1] -= f.sink * dt; f.p[0] += Math.sin(S.t * 0.8 + i) * 0.004 * dt * 6; if (f.p[1] < -0.9) { f.el.remove(); S.food.splice(i, 1); continue; } const q = toPx(f.p, vw); f.el.style.left = q[0] + 'px'; f.el.style.top = q[1] + 'px'; f.el.style.opacity = S.holo ? '0' : '1'; f.el.style.transform = 'scale(' + farScale(f.p[2]).toFixed(2) + ')'; }
         if (S.props.length) {
             if (H.classList.contains('lr-on') || H.classList.contains('lr-wait')) propsOff();   /* the ride has her, or takes her this very frame: it draws its own picture, her things wait out of sight */
-            else { const env = { dt, vw, holo: S.holo, night, awake: !(night && !(S.woke > 0)) && !(S.nap > 0), food: S.food.length, pulled: !!S.pull, t: S.t, toPx, fromPx, farScale, spot,
+            else { const env = { dt, vw, holo: S.holo, night, awake: !(night && !(S.woke > 0)) && !(S.nap > 0), food: nFood, pulled: !!S.pull, t: S.t, toPx, fromPx, farScale, spot,
                 her: herEnv(vw, sp) };
                 for (const o of S.props) { try { o.tick(dt, env); } catch (e) { } } }
         }
@@ -937,7 +994,7 @@
         return true;
     }
     let tries = 0; (function retry() { if (boot() || ++tries > 120) return; setTimeout(retry, 500); })();
-    W.LowiJellyHome = Object.assign({ homeSpot, arrive, rideFrom: () => { try { return S.on && S.jelly && S.jelly.group.visible ? rideFrom() : null; } catch (e) { return null; } }, state: () => ({ body: S.jelly ? { s: S.jelly.group.scale.x, h: S.jelly.height, p: S.jelly.group.position.toArray(), q: S.jelly.group.quaternion.toArray() } : null, on: S.on, holo: S.holo, mode: S.mode, p: S.p.slice(), h: S.h.slice(), food: S.food.length, play: !!S.play, props: S.props.length, nap: S.nap > 0, form: S.jelly ? S.jelly.form : -1, g: S.lastG || null, key: S.key, out: !!S.out.pos, t: +S.t.toFixed(2), faceSeen: faceSeen(), mood: S.mood ? S.mood.k : '', wig: S.wig > 0, ask: S.mode === 'ask', axis: S.axis.slice(), petT: +S.petT.toFixed(2), twirl: S.twirl > 0, lean: leanNow() }), holo: setHolo, pose: () => (S.on && !S.holo && S.jelly && S.jelly.group.visible ? { p: S.p.slice(), hd: S.h.slice(), f: S.face } : null), cheer: () => { S.greet = 1.1; S.woke = 25; twirl(); },
+    W.LowiJellyHome = Object.assign({ homeSpot, arrive, rideFrom: () => { try { return S.on && S.jelly && S.jelly.group.visible ? rideFrom() : null; } catch (e) { return null; } }, state: () => ({ body: S.jelly ? { s: S.jelly.group.scale.x, h: S.jelly.height, p: S.jelly.group.position.toArray(), q: S.jelly.group.quaternion.toArray() } : null, on: S.on, holo: S.holo, mode: S.mode, away: !!S.away, follow: !!S.follow, bk: +S.bk.toFixed(2), target: S.target.slice(), p: S.p.slice(), h: S.h.slice(), food: S.food.length, play: !!S.play, props: S.props.length, nap: S.nap > 0, form: S.jelly ? S.jelly.form : -1, g: S.lastG || null, key: S.key, out: !!S.out.pos, t: +S.t.toFixed(2), faceSeen: faceSeen(), mood: S.mood ? S.mood.k : '', wig: S.wig > 0, ask: S.mode === 'ask', axis: S.axis.slice(), petT: +S.petT.toFixed(2), twirl: S.twirl > 0, lean: leanNow() }), holo: setHolo, pose: () => (S.on && !S.holo && S.jelly && S.jelly.group.visible ? { p: S.p.slice(), hd: S.h.slice(), f: S.face } : null), cheer: () => { S.greet = 1.1; S.woke = 25; twirl(); },
         /* her things (jelly-things.js): props.add({ p, tick(dt, env), off(), hit(x, y, vw, toPx, farScale), tap(x, y, vw, fromPx) }) puts one in her water;
            play({ to, want, near }) lets a scene lead her there (play(null) lets her go); mark('!') shows a mark over her; awake(s) wakes her (at night, or from a nap) and keeps her up s seconds */
         props: { add: o => { if (o && typeof o.tick === 'function' && S.props.indexOf(o) < 0) S.props.push(o); return o; }, count: () => S.props.length },

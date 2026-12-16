@@ -212,7 +212,10 @@ test('all of her stays on the screen at 390x844 and 320x568, head to tentacle ti
     /* integration of round 1 (15 Dec 2026, DECISIONS.md): resting all of her is in view (room = fit()); swimming and playing her head
        is (swimRoom = swim(), tests/team-r1-20261215.test.cjs), else the big forms could not move at all */
     assert.ok(jh.includes('function pickTarget(v) { const B = K.BOUNDS, f = swimRoom(v);'), 'she picks places where her head is in view');
-    assert.ok(jh.includes("if (!S.holo && !lost && !(S.over) && Math.abs(S.p[0]) <= vw.asp + 0.25 && (S.mode === 'rest' || S.mode === 'wander' || S.mode === 'sleep' || S.mode === 'eat' || S.mode === 'play')) { const still = S.mode === 'rest' || S.mode === 'sleep', f = still ? room(vw) : swimRoom(vw)"), 'and eases back when she drifts out: all of her at rest');
+    /* 16 Dec 2026 (the owner: "it feels like it's stuck to my screen"): the ease back into her room every frame (pinned here) is gone: it held her
+       on the glass when the view turned. At rest the water now carries her into full view at a capped pace, and where she rests is kept
+       inside that room (tests/her-world-20261216.test.cjs) */
+    assert.ok(jh.includes("if (S.mode === 'rest' || S.mode === 'sleep') { const q = into(q0, full, 0), D = K.BACK.drift;") && jh.includes("else if (S.mode === 'rest') S.target = into(S.target, full, 0.06);"), 'at rest the water carries her to where all of her is in view');
     assert.ok(jh.includes("if (S.mode === 'play') { if (S.play) { const f = swimRoom(vw); S.target = [clamp(S.play.p[0], -f.x, f.x), clamp(S.play.p[1], f.y0, f.y1), S.play.p[2]];"), 'a scene with her things leads her only as far as her head stays in view');
     assert.ok(jh.includes('const rf = room(vw), lean = rf.lean, xy') && jh.includes('> rf.tip) { tipped = true;') && jh.includes(': room(vw).s * S.jelly.height;'), 'she leans, tips and is drawn as fit() says');
     assert.ok(jh.includes('const body = S.jelly ? { ext: S.jelly.ext, height: S.jelly.height, tan } : null; roomFit = fit(S.jelly ? S.jelly.form : 0, v.asp, roomTB[0], roomTB[1], body); roomFit.swim = swim(S.jelly ? S.jelly.form : 0, v.asp, roomTB[1], roomFit, body);'), 'with her real drawn body and Home\'s camera');

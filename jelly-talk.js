@@ -357,6 +357,7 @@
         S.el.classList.toggle('jt-below', below);
         const x = Math.max(w, Math.min(innerWidth - w, p.x)), lean = Math.max(0, w - 30);
         let bx = x, T0 = below ? Math.min(innerHeight - 12, p.y + p.h / 2 + K.GAP + hgt) : up;
+        T0 = Math.max(Math.min(roof() + hgt, innerHeight - 12), Math.min(innerHeight - 12, T0));   /* 16 Dec 2026: she keeps her place in the world when you look round (jelly-home.js), so she can be out of sight: her line stays on the screen, at the edge nearest her */
         /* round 2: never over her level ring (her-level.js, top left): the bubble moves right of it, and on a narrow screen where it
            cannot get past it there, just under it */
         const rg = D.getElementById('herLevel'); if (rg && !rg.hidden) { const r = rg.getBoundingClientRect(); if (r.width && bx - w < r.right + 8 && T0 - hgt < r.bottom + 8 && T0 > r.top - 8) { bx = Math.min(innerWidth - w, r.right + 8 + w); if (bx - w + 8 < r.right + 4) T0 = Math.max(T0, r.bottom + 6 + hgt); } }

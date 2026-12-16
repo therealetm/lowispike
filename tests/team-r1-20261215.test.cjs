@@ -85,7 +85,9 @@ test('swim(): her head stays whole on the screen: across at most (1 - side) of h
 test('Home uses her swim room swimming and playing, her full room resting and asleep; a big form sinks to things below her', () => {
     assert.match(src, /function pickTarget\(v\) \{ const B = K\.BOUNDS, f = swimRoom\(v\);/);
     assert.match(src, /if \(S\.mode === 'play'\) \{ if \(S\.play\) \{ const f = swimRoom\(vw\);/);
-    assert.match(src, /const still = S\.mode === 'rest' \|\| S\.mode === 'sleep', f = still \? room\(vw\) : swimRoom\(vw\)/);
+    /* 16 Dec 2026 (the owner: "it feels like it's stuck to my screen"): the ease back into her room every frame is gone (it was pinned here);
+       where she heads is kept inside her room instead: her swim room swimming, her full room at rest and asleep (tests/her-world-20261216.test.cjs) */
+    assert.match(src, /if \(S\.mode === 'wander'\) S\.target = into\(S\.target, S\.follow \? full : sw, 0\); else if \(S\.mode === 'rest'\) S\.target = into\(S\.target, full, 0\.06\); else if \(S\.mode === 'sleep'\) S\.target = into\(S\.target, full, 0\);/);
     assert.match(src, /if \(n\.mode === 'sleep'\) \{ const f = room\(vw\);/);
     assert.match(src, /if \(down && S\.mode !== 'pull' && \(room\(vw\)\.lean < 1\.2 \|\| \(S\.mode !== 'eat' && S\.mode !== 'play'\)\)\) want = 0;/);
     assert.match(src, /down \? \(S\.mode === 'play' \|\| S\.mode === 'eat' \? 0\.26 : 0\.16\) : 0\.035;/);

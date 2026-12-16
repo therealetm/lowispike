@@ -57,6 +57,11 @@
     const api = { lvOf, label, colourOf, dashOf, overlaps, herRect, headRect, aside, SPOT, R, CIRC, GOLD, NEUTRAL, LABEL };
     if (typeof module === 'object' && module.exports) module.exports = api;
     if (typeof window === 'undefined' || typeof document === 'undefined') return;
+    /* 16 Dec 2026 (the owner: "we don't put nothing in our homepage. Why is there number 9 in a bubble? Everything is gesture based.
+       We already have the double tap on the companion ... that circle, remove it"): the ring is off. Two taps on her open her page.
+       The switch stays so the code and its tests keep; nothing is built, no element, no listener. */
+    const OFF = true;
+    if (OFF) return;
 
     const W = window, D = document, H = D.documentElement;
     if (W.LowiHerLevel) return;

@@ -153,6 +153,8 @@
       '<div class="cs-who"><button type="button" class="cs-name" data-h="accounts" aria-label="' + esc(t('switchA') + (nm ? ': ' + nm : '')) + '"><b>' + esc(nm) + '</b>' + (acc ? '<span aria-hidden="true">▾</span>' : '') + '</button>' +
       (h ? '<p class="cs-handle">' + esc(h) + (f ? ' · ' + esc(t('followers', {n: S.fmtViews(f)})) : '') + '</p>' : '<button type="button" class="cs-handle cs-add" data-h="accounts">' + esc(t('noHandle')) + '</button>') +
       (a.bio ? '<p class="cs-bio">' + esc(a.bio) + '</p>' : '') + '</div></header>' +
+      /* 16 Dec 2026 (creator-style): the way to a text for a video, written like a creator of the Swipe file (studio/creator-style.js; nothing when the server does not know it yet) */
+      (W.StudioStyle && W.StudioStyle.rowHTML ? W.StudioStyle.rowHTML() : '') +
       '<div class="cs-stats" role="tablist" aria-label="' + esc(t('work')) + '">' + SUBS.map(function (k) { var on = k === sub, n = l[k].length;
         return '<button type="button" class="cs-stat' + (on ? ' is-on' : '') + '" role="tab" aria-selected="' + on + '" data-h="csSub" data-s="' + k + '" aria-label="' + esc(t(k) + ': ' + n) + '"><b>' + n + '</b><small>' + esc(t(k)) + '</small></button>'; }).join('') + '</div>' +
       '<div class="cs-pane" role="tabpanel" aria-label="' + esc(t(sub)) + '">' + (l[sub].length ? '<div class="cs-grid">' + l[sub].map(tile).join('') + '</div>' : empty(sub)) + '</div></section>' +
@@ -264,5 +266,7 @@
     D.addEventListener('keydown', function (e) { if (e.key === 'Escape' && ARM) disarm(); });
   }
   W.StudioSpace = {html: html, load: load, counts: counts, lists: lists, openMade: openMade, useTray: useTray, remove: remove, _tapX: tapX, subs: SUBS, t: t, _T: T,
-    on: function (f) { if (typeof f === 'function') LIS.push(f); }, data: function () { return DATA; }};
+    on: function (f) { if (typeof f === 'function') LIS.push(f); }, data: function () { return DATA; },
+    /* 16 Dec 2026 (creator-style): the camera opens with this text on the video */
+    film: function (text) { toCam({text: text}); go(); }};
 })(window, document);

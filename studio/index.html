@@ -184,6 +184,7 @@
     if (!bar) { bar = D.createElement('div'); bar.id = 'selbar'; D.body.appendChild(bar); }
     bar.hidden = !EDIT || !M; bar.innerHTML = '<button data-sel="all">' + esc(t('selAll')) + '</button>' + (EDIT && TAB === 'swipe' && lists().length ? '<button class="plb" data-sel="pl"' + (nSel ? '' : ' disabled') + '>' + esc(t('plAdd')) + '</button>' : '') + '<button class="delb" data-sel="del"' + (nSel ? '' : ' disabled') + '>' + esc(t('del')) + (nSel ? ' (' + nSel + ')' : '') + '</button>';
     if (!M) return; paintTop();
+    if (window.StudioStyle) StudioStyle.mountSwipe(M);   /* 16 Dec 2026 (creator-style): on a playlist, or when the search shows one creator: get the words of their videos */
     if (TAB === 'swipe' && !DATA) { M.innerHTML = '<div class="empty">' + esc(t('agLoading')) + '</div>'; return; }   /* 13 Dec 2026: not "Nothing here yet" while the cards load */
     var list = visible(TAB === 'swipe' ? SW : AG), h = '';
     if (TAB === 'swipe') {
@@ -500,6 +501,26 @@
     if (window.StudioAcc && StudioAcc.swipeSet && StudioAcc.swipeSet(id, p)) { rebuild(); return Promise.resolve(); }
     return Promise.reject(new Error('fail'));
   }
+  /* 16 Dec 2026 (creator-style, "Get the words"): the words read from videos that are already in the Swipe file go onto their cards,
+     where this person may change them: their own saved videos (studio/accounts.js), and for the owner the Swipe file itself (one
+     studio_save for all of them; a built-in card keeps them in items[id]). list = [{id, p: {onscreen, transcript, caption}}]; a field
+     the card already has is never replaced. Returns the ids that were kept. Everyone else's stay on their phone (creator-style.js). */
+  function cardWords(list) {
+    var kept = [], dirty = false, can = OWNER && FULL && SB;
+    (list || []).forEach(function (w) {
+      var x = SW.filter(function (q) { return q.id === w.id; })[0], p = {}, n = 0; if (!x || !w.p) return;
+      for (var k in w.p) if (w.p[k] != null && w.p[k] !== '' && !x[k]) { p[k] = w.p[k]; n++; }
+      if (!n) return;
+      if (x.own) { if (window.StudioAcc && StudioAcc.swipeSet && StudioAcc.swipeSet(w.id, p)) kept.push(w.id); return; }
+      if (!can) return;
+      var d = (DOC.swipe || []).filter(function (s) { return s.id === w.id; })[0] || over(w.id);
+      for (var k2 in p) d[k2] = p[k2];
+      dirty = true; kept.push(w.id);
+    });
+    var fin = function () { rebuild(); render(); return kept; };
+    if (!dirty) return Promise.resolve(kept.length ? fin() : kept);
+    DOC.v = 2; return SB.rpc('studio_save', {doc: DOC}).then(function (r) { if (r && r.error) throw r.error; return fin(); });
+  }
   function byLink(u) { var l = clipLink(u); return l ? SW.filter(function (x) { return clipLink(x.link) === l || (x.links || []).some(function (q) { return clipLink(q) === l; }); })[0] || null : null; }
   function openCard(id) { TAB = 'swipe'; PL = ''; setQ(''); var x = SW.filter(function (q) { return q.id === id; })[0]; if (x && x.hide) return; open(id); }
   function setQ(q) { Q = String(q || '').trim().toLowerCase(); D.querySelectorAll('.st-q').forEach(function (i) { i.value = q || ''; }); render(); }
@@ -670,7 +691,9 @@
   window.STUDIO = {lists: lists, t: t, L: L, esc: esc, $: $, cover: cover, fmtViews: fmtViews, hue: hue, EYE: EYE, toast: toast, dlg: dlg, dlgClose: dlgClose, ai: ai, tx: tx, render: render, sw: function () { return SW; }, tab: function () { return TAB; }, tok: tok, SBURL: SBURL, PUBKEY: PUBKEY, setTab: function (k) { TAB = k; render(); }, sb: function () { return SB; }, reloadAgents: function () { return loadPriv(); },
     owner: function () { return OWNER; }, openSwipe: openSwipe, openAgent: openAgent, closeView: close, bps: function () { return BPS; },
     /* 16 Dec 2026 (studio/swipe-share.js) */
-    ai1: ai1, rebuild: rebuild, shareAdd: shareAdd, sharePatch: sharePatch, shareDel: shareDel, byLink: byLink, openCard: openCard, setQ: setQ, ready: function () { return READY; }, full: function () { return FULL; }, copy: copy};
+    ai1: ai1, rebuild: rebuild, shareAdd: shareAdd, sharePatch: sharePatch, shareDel: shareDel, byLink: byLink, openCard: openCard, setQ: setQ, ready: function () { return READY; }, full: function () { return FULL; }, copy: copy,
+    /* 16 Dec 2026 (studio/creator-style.js) */
+    q: function () { return Q; }, pl: function () { return PL; }, cardWords: cardWords};
   /* a shared video link (#id) opens the Swipe file and that video once, at start; Back then goes to the Swipe file, then the Studio */
   function fromHash() { var id = decodeURIComponent((location.hash || '').slice(1)); if (!id || /^(rec|broll|clip|spoken|member-ok)$/.test(id)) return; var inS = SW.some(function (x) { return x.id === id; }), inA = AG.some(function (x) { return x.id === id; }); if (!inS && !inA) return; if (inS) openSwipe(); else openAgent(); open(id, true); }
   window.StudioMemberReady = function () { var was = FULL; return loadDoc().then(loadFull).then(function () { if (DATA && FULL !== was) { rebuild(); render(); if (OPEN) open(OPEN.id, true); } }); };   /* 3 Dec 2026: member.js, after a payment or a free pass */
@@ -692,6 +715,8 @@
 <script src="video-save.js?v=1"></script>
 <script src="swipe-share.js?v=2"></script>
 <script src="knowledge.js?v=4"></script>
+<script src="creator-style-core.js?v=1"></script>
+<script src="creator-style.js?v=1"></script>
 <script src="../companion-cam-core.js?v=5"></script>
 <script src="../companion-name.js"></script>
 <script src="../companion-cam.js?v=5"></script>
@@ -702,9 +727,9 @@
 <!-- 10 Dec 2026 (redesign phase 6): the camera-first Studio; it decides before home.js whether the old screen (owner page) draws -->
 <script src="cam-layers.js?v=1"></script>
 <script src="cam-core.js?v=2"></script>
-<script src="cam.js?v=11"></script>
-<script src="space.js?v=2"></script>
-<script src="home.js?v=7"></script>
+<script src="cam.js?v=12"></script>
+<script src="space.js?v=3"></script>
+<script src="home.js?v=8"></script>
 <script src="../home-back.js"></script>
 </body>
 </html>

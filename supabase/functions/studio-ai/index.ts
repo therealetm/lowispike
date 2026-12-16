@@ -25,6 +25,11 @@
 //        16 Dec 2026: also {views (the play count, 0 when unknown), handle}.
 //   POST {action:"remix", text, samples:[up to 5 of the person's own captions]}  every signed-in member, counted like "words" (16 Dec 2026):
 //        the text in the person's own voice, same meaning, length and language -> {text}. An empty text -> 400 bad_request (nothing counted).
+//   POST {action:"style", text, examples:[up to 25 real texts by ONE creator from the person's Swipe file], notes?, who?, to?}  every signed-in member,
+//        30 a day (owner: no cap) (16 Dec 2026, Emmanuel: "There's one creator in the swipe file. I want to be able to select him so that now
+//        when I paste in my text, doesn't matter what it is, it will convert it into something he would write"): the text rewritten as that
+//        creator would put it on screen -> {options:[3 strings]}. An empty text -> 400 bad_request (nothing counted, the phone asks that
+//        way whether this action exists); no examples -> 400 no_examples (nothing counted).
 //   POST {action:"write", v:1, stream, run, kind, lang, ui, targets|n, account, liked, avoid, ask?, paste?, pool}  every signed-in member (counts once as
 //        captions / spoken) (10 Dec 2026, owner message 13: "analyze that and then creatively recreate new text based on the viral structure
 //        ... something that checks for logic ... I should be able to see what it's doing in the back end"): the text engine (engine.ts pure,
@@ -106,7 +111,7 @@ async function gemini(parts: unknown[], schema: unknown, maxTokens = 2048, plain
 }
 const tmo = (ms: number) => (typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(ms) : undefined);
 /* 9 Dec 2026: one call for texts on screen: the write models in order; JSON {texts}; a busy, missing or failing model hands over */
-async function geminiWrite(prompt: string, models = WRITE_MODELS, temperature = 0.9): Promise<{ raw: unknown; model: string }> {
+async function geminiWrite(prompt: string, models = WRITE_MODELS, temperature = 0.9, schema: unknown = CAPS): Promise<{ raw: unknown; model: string }> {
   const key = Deno.env.get("GEMINI_API_KEY") || ""; if (!key) throw new Error("not_configured");
   let busy = false, last = "";
   for (const model of models) {
@@ -114,7 +119,7 @@ async function geminiWrite(prompt: string, models = WRITE_MODELS, temperature = 
     try {
       r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
         signal: tmo(70_000), method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-        body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature, topP: 0.95, maxOutputTokens: 8192, responseMimeType: "application/json", responseSchema: CAPS } }),
+        body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature, topP: 0.95, maxOutputTokens: 8192, responseMimeType: "application/json", responseSchema: schema } }),
       });
     } catch (e) { last = "timeout"; console.error("write", model, String(e).slice(0, 120)); continue; }
     if (r.status === 429) { busy = true; continue; }
@@ -239,6 +244,33 @@ const CAPS = { type: "OBJECT", properties: { texts: { type: "ARRAY", items: { ty
 const SEGS = { type: "OBJECT", properties: { segs: { type: "ARRAY", items: { type: "OBJECT", properties: { s: { type: "NUMBER" }, e: { type: "NUMBER" }, t: { type: "STRING" }, f: { type: "BOOLEAN" } }, required: ["s", "e", "t"] } } }, required: ["segs"] };
 const KEEP = { type: "OBJECT", properties: { keep: { type: "ARRAY", items: { type: "INTEGER" } }, why: { type: "STRING" } }, required: ["keep"] };
 const WORDS = { type: "OBJECT", properties: { transcript: { type: "STRING" }, onscreen: { type: "STRING" } }, required: ["transcript", "onscreen"] };
+const STYLE = { type: "OBJECT", properties: { options: { type: "ARRAY", items: { type: "STRING" } } }, required: ["options"] };
+/* 16 Dec 2026 ("Write like", studio/creator-style.js): the whole prompt of the `style` action. No guessing: the model gets the creator's
+   real texts and a list of what to copy from them (and what never to copy). `lang` is a language name, or "" = the language of the text. */
+function stylePrompt(text: string, examples: string[], notes: string, who: string, lang: string): string {
+  return [
+    "You rewrite one text so that it reads as if a specific short-video creator" + (who ? " (" + who + ")" : "") + " had written it as the text on screen of their own video.",
+    "Below are " + examples.length + " real texts by this ONE creator (text on screen and opening lines of their videos, most viewed first). They are your only source for the voice. Study them before you write a single word:",
+    "- length: count the words and the lines of the examples and stay inside their usual range",
+    "- rhythm and line breaks: where a line ends, one thought per line or one long line",
+    "- punctuation and capitalisation: all lowercase or not, full stops or none, ellipses, words in CAPS",
+    "- emoji habits: none, one at the end, which ones. Never add an emoji when the examples have none",
+    "- point of view: I, you, we or they, and who is being talked to",
+    "- how the first line opens: a question, a confession, a number, a claim, a scene",
+    "Then write the USER'S TEXT the way this creator would put it on screen.",
+    "Rules:",
+    "1. Keep the user's meaning and topic. The user's text may be a topic, a question or a rough sentence: turn it into the on-screen text itself. Do not answer it and do not explain it.",
+    "2. Write in " + (lang || "the language of the USER'S TEXT") + ", also when the examples are in another language. Carry the voice over, not the words.",
+    "3. Do not copy the examples' sentences: never more than four words in a row from any example. Reuse how they are built, with the user's content.",
+    "4. Add no facts, numbers, names or claims that are not in the user's text. No hashtags, no quotation marks around the text, no dashes as separators.",
+    "5. Give 3 different options: the first built like this creator's most common opening, the second with another opening this creator also uses, the third the shortest version that still says it.",
+    'Return JSON {"options": ["...", "...", "..."]} and nothing else.',
+    "EXAMPLES (real texts by the creator):\n" + examples.map((e, i) => (i + 1) + ". " + e.replace(/\n/g, " / ")).join("\n"),
+    examples.some((e) => e.includes("\n")) ? 'In the examples " / " marks a line break. Break your lines the same way and write real line breaks, not " / ".' : "",
+    notes ? "HOW THIS CREATOR TALKS (the start of what is said in their videos; for word choice only, never copy it):\n" + notes : "",
+    "USER'S TEXT:\n" + text,
+  ].filter(Boolean).join("\n\n");
+}
 /* any language a person names, kept to letters, spaces and a few marks so it cannot carry an instruction */
 const anyLang = (v: unknown) => { const x = clip(v, 40); return /^[\p{L}][\p{L} ()'-]{1,39}$/u.test(x) ? x : ""; };
 
@@ -397,6 +429,31 @@ Deno.serve(async (req) => {
       ].join("\n\n") }], TRANS, 4096);
       const t = clip(r?.text, 4000); if (!t) return out(req, 502, { error: "ai_failed" });
       return out(req, 200, { ok: true, text: t });
+    }
+    /* 16 Dec 2026 (Emmanuel: "leaving it up to the AI to come up with text has not been working, but I'm pretty sure we can just automate
+       the things that humans used to do ... select him so that now when I paste in my text ... it will convert it into something he would
+       write"): "Write like". The phone sends the text and up to 25 real texts of ONE creator from the person's Swipe file (text on screen
+       first, then hooks, then how videos open, most viewed first; studio/creator-style-core.js). Three options come back; one that only
+       repeats an example or the text itself is dropped here in code. An empty text answers bad_request before anything is counted. */
+    if (body.action === "style") {
+      const text = clip(body.text, 2000); if (!text) return out(req, 400, { error: "bad_request" });
+      const examples = (Array.isArray(body.examples) ? body.examples : []).slice(0, 25).map((e) => clip(e, 400)).filter(Boolean);
+      const notes = clip(body.notes, 3000);
+      if (!examples.length) return out(req, 400, { error: "no_examples" });
+      const w = await who(req, "words"); if (!w.sub) return out(req, w.why ? 403 : 401, { error: w.why || "sign_in" });
+      if ((await take(w.sub, "style", w.max)) !== "ok") return out(req, 429, { error: "limit" });
+      const whoIs = clip(body.who, 60).replace(/[^\p{L}\p{N} @._-]/gu, ""), to = body.to ? (LANG[String(body.to)] || anyLang(body.to)) : "";
+      const g = await geminiWrite(stylePrompt(text, examples, notes, whoIs, to), WRITE_MODELS, 0.8, STYLE);
+      let r: { options?: unknown } = {}; try { r = JSON.parse(String(g.raw)); } catch (_e) { /* not JSON: no options */ }
+      const flat = (v: unknown) => String(v == null ? "" : v).replace(/\s+/g, " ").trim().toLowerCase(), used = new Set(examples.map(flat).concat([flat(text)]));
+      const options: string[] = [];
+      for (const o of (Array.isArray(r.options) ? r.options : [])) {
+        const v = clip(o, 600).replace(/^["“„”]+|["“”]+$/g, "").trim(), k = flat(v);
+        if (!k || used.has(k) || options.length >= 3) continue;
+        used.add(k); options.push(v);
+      }
+      if (!options.length) return out(req, 502, { error: "ai_failed" });
+      return out(req, 200, { ok: true, options });
     }
     if (body.action === "fill") {
       if (!(await isOwner(req))) return out(req, 403, { error: "owner_only" });

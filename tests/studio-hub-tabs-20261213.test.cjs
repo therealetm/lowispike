@@ -11,11 +11,12 @@ const fnBody = (src, name) => { const i = src.indexOf('function ' + name + '(');
 
 test('the top bar: Swipe file first and open by default, Camera, Download, then the round picture (You)', () => {
   const rail = fnBody(HOME, 'railHTML');
-  const a = rail.indexOf("tabB('swipe'"), b = rail.indexOf('data-h="camgo"'), c = rail.indexOf("tabB('dl'"), d = rail.indexOf('class="st-pf');
-  assert.ok(a > 0 && b > a && c > b && d > c, 'Swipe file, Camera, Download, You');
+  /* changed 16 Dec 2026 (Emmanuel: "turn camera into creator ... Turn it to studio"): the middle tab is Studio, the creator space */
+  const a = rail.indexOf("tabB('swipe'"), b = rail.indexOf("tabB('me'"), c = rail.indexOf("tabB('dl'"), d = rail.indexOf('class="st-pf');
+  assert.ok(a > 0 && b > a && c > b && d > c, 'Swipe file, Studio, Download, You');
   assert.match(HOME, /var HT = 'swipe'/, 'the Swipe file is the tab you land on');
   assert.match(rail, /data-t="you" aria-label="' \+ esc\(t\('tYou'\)\)/, 'the round picture says what it is');
-  assert.match(HOME, /if \(k === 'camgo'\) \{ try \{ W\.location\.href = W\.location\.pathname; \}/, 'Camera opens the camera directly (no page in between)');
+  assert.match(HOME, /if \(k === 'camgo'\) \{ try \{ W\.location\.href = W\.location\.pathname; \}/, 'the record button of the Studio tab opens the camera directly (no page in between)');
   assert.match(HOME, /if \(k === 'tab'\) \{ var nt = b\.dataset\.t;/);
   assert.match(fnBody(HOME, 'hubPaint'), /role="tablist"/); assert.match(fnBody(HOME, 'hubPaint'), /role="tabpanel"/);
   for (const k of ['tSwipe', 'tCam', 'tDl', 'tYou']) assert.match(HOME, new RegExp('\\b' + k + ": \\['[^']+', '[^']+', '[^']+'\\]"), k + ' EN/DE/ES');
@@ -92,7 +93,8 @@ test('the bottom is never under the floating navigation, and only one blur layer
 });
 
 test('the changed files load fresh (?v= bumped)', () => {
-  assert.match(SH, /<link rel="stylesheet" href="hub\.css\?v=4">/);
+  /* 16 Dec 2026: hub.css changed again (the creator space of the Studio tab), so any version from 4 up */
+  assert.match(SH, /<link rel="stylesheet" href="hub\.css\?v=([4-9]|\d{2,})">/);
   assert.match(SH, /<link rel="stylesheet" href="st\.css\?v=2">/);
   /* 14 Dec 2026: home.js changed again (the tab names fit in every language), so any version from 5 up */
   assert.match(SH, /<script src="home\.js\?v=([5-9]|\d{2,})"><\/script>/);

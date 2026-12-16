@@ -75,7 +75,10 @@ test('13 Dec 2026, third pass: the Studio menu looks like the widget room (no bi
   assert.doesNotMatch(HUB, /:has\(\.st-hubw\)/);
   assert.match(HUB, /@media \(prefers-reduced-motion:reduce\)\{html\.st-hub \.st-wb,html\.st-hub \.st-chip,\.st-dc\{transition:none\}/);
   /* the camera is a tab of the top bar now (the same direct way in as the old camera widget) */
-  assert.match(HOME, /class="st-tab" role="tab" aria-selected="false" data-h="camgo"/, 'the Camera tab');
+  /* changed 16 Dec 2026 (Emmanuel: "turn camera into creator ... Turn it to studio ... with a big record button"): the middle tab is
+     the Studio tab (the creator space); the camera's one door is its red record button (tests/creator-space-20261216.test.cjs) */
+  assert.match(HOME, /tabB\('me', t\('tCam'\)\)/, 'the Studio tab');
+  assert.match(fs.readFileSync(path.join(__dirname, '..', 'studio', 'space.js'), 'utf8'), /class="cs-rec" data-h="camgo"/, 'the record button is the door to the camera');
   /* the old widgets' doors: Text on a video, Talking and Your texts are rows on the You tab, the Swipe file is the first tab, the
      owner's Knowledge sits in Download; AI pictures is gone (needs Google billing, off since 30 Nov 2026) */
   for (const k of ['mWork', 'mTalk', 'texts', 'know']) assert.ok(HOME.includes("row('" + k + "'"), k);

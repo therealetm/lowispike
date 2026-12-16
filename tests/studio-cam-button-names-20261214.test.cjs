@@ -20,5 +20,6 @@ test('a camera button\'s spoken name starts with its visible word', () => {
 });
 
 test('phones load the new camera file', () => {
-  assert.match(H, /<script src="cam\.js\?v=9"><\/script>/);
+  /* 16 Dec 2026: cam.js changed again (it notes what was saved or posted, for the creator space), so any version from 9 up */
+  assert.match(H, /<script src="cam\.js\?v=(9|\d{2,})"><\/script>/);
 });

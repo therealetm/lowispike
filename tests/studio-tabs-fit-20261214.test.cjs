@@ -24,5 +24,6 @@ test('studio tabs: fitTabs shrinks all three together, half a pixel at a time, n
 test('studio tabs: fitted when the bar is drawn, when the width changes, and on resize', () => {
   assert.match(HOME, /if \(top\.__k !== rh\) \{ top\.__k = rh; top\.innerHTML = rh; top\.__fw = 0; \}\n    if \(top\.__fw !== W\.innerWidth && fitTabs\(top\)\) top\.__fw = W\.innerWidth;/);
   assert.match(HOME, /if \(W\.addEventListener\) W\.addEventListener\('resize', function \(\) \{ var tp = HUBEL && HUBEL\.querySelector\('\.st-top'\); if \(tp && tp\.isConnected && fitTabs\(tp\)\) tp\.__fw = W\.innerWidth; \}\);/);
-  assert.match(HTML, /<script src="home\.js\?v=6"><\/script>/, 'the new home.js is loaded, not a cached one');
+  /* 16 Dec 2026: home.js changed again (the Studio tab is the creator space), so any version from 6 up */
+  assert.match(HTML, /<script src="home\.js\?v=([6-9]|\d{2,})"><\/script>/, 'the new home.js is loaded, not a cached one');
 });

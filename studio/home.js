@@ -87,7 +87,7 @@
     writing: ['Writing a new text…', 'Schreibe einen neuen Text…', 'Escribiendo un texto nuevo…'], noAlt: ['No other text yet', 'Noch kein anderer Text', 'Aún no hay otro texto'],
     whyPass: ['Editor: passed', 'Lektor: bestanden', 'Editor: aprobado'],
     /* 13 Dec 2026, fourth pass (Emmanuel: a top bar like Community's: Swipe file, Camera, Download; big symbols so people understand) */
-    tSwipe: ['Swipe file', 'Swipe-Datei', 'Archivo de swipe'], tCam: ['Camera', 'Kamera', 'Cámara'], tDl: ['Download', 'Download', 'Descargar'],
+    tSwipe: ['Swipe file', 'Swipe-Datei', 'Archivo de swipe'], tCam: ['Studio', 'Studio', 'Studio'], tDl: ['Download', 'Download', 'Descargar'],
     tYou: ['You and your work', 'Du und deine Arbeit', 'Tú y tu trabajo'], tBar: ['Studio', 'Studio', 'Studio'],
     yWork: ['YOUR WORK', 'DEINE ARBEIT', 'TU TRABAJO'], yOwner: ['ONLY YOU (OWNER)', 'NUR DU (BESITZER)', 'SOLO TÚ (DUEÑO)'],
     dlL: ['Paste a link: YouTube, TikTok or Instagram', 'Link einfügen: YouTube, TikTok oder Instagram', 'Pega un enlace: YouTube, TikTok o Instagram'],
@@ -182,13 +182,21 @@
      transcript of any video, saving any video to the phone), and the round picture at its end: You (the account, About you, your
      work, the owner's tools). AI pictures are not offered here any more: they need Google billing, which is off (DECISIONS 30 Nov). */
   var HT = 'swipe', HUBEL = null, SWH = null, DLH = null, TALKW = null;
-  try { var ht0 = W.sessionStorage.getItem('lowi.studio.hubtab'); if (ht0 === 'dl' || ht0 === 'you') HT = ht0; } catch (e) { }
+  try { var ht0 = W.sessionStorage.getItem('lowi.studio.hubtab'); if (ht0 === 'dl' || ht0 === 'you' || ht0 === 'me') HT = ht0; } catch (e) { }
+  /* 16 Dec 2026 (Emmanuel: "the camera is fine, but we don't actually have a creator space ... turn camera into creator ... Turn it to
+     studio. And then have it look like a TikTok account ... with a big record button ... the red thingy. So when they click on that,
+     obviously then the camera opens"): the middle tab is "Studio" (HT 'me') and no longer the door to the camera. It shows the
+     person's creator space (studio/space.js: picture, name, four real numbers that are its sub-tabs, a grid of what they made and
+     are working on) and one round red record button at the bottom, which opens the camera the way the Camera tab did (camgo). The
+     tab and its sub-tab are remembered for the visit, so the camera's X comes back to this page. */
+  var CSUB = 'vid';
+  try { var cs0 = W.sessionStorage.getItem('lowi.studio.cs.sub'); if (cs0 === 'pho' || cs0 === 'idea' || cs0 === 'sav') CSUB = cs0; } catch (e) { }
   function wb(k, label, pri, cls) { return '<button type="button" class="st-wb' + (pri ? ' pri' : '') + (cls ? ' ' + cls : '') + '" data-h="' + k + '">' + esc(label) + '</button>'; }
   function tabB(k, label) { var on = HT === k; return '<button type="button" class="st-tab' + (on ? ' is-on' : '') + '" role="tab" aria-selected="' + on + '" data-h="tab" data-t="' + k + '">' + esc(label) + '</button>'; }
   function railHTML() {
     var a = A() || {}, on = HT === 'you';
     return '<div class="st-tabs" role="presentation">' + tabB('swipe', t('tSwipe')) +
-      '<button type="button" class="st-tab" role="tab" aria-selected="false" data-h="camgo">' + esc(t('tCam')) + '</button>' + tabB('dl', t('tDl')) + '</div>' +
+      tabB('me', t('tCam')) + tabB('dl', t('tDl')) + '</div>' +
       '<button type="button" class="st-pf' + (on ? ' is-on' : '') + '" role="tab" aria-selected="' + on + '" data-h="tab" data-t="you" aria-label="' + esc(t('tYou')) + '">' + (W.StudioAcc ? W.StudioAcc.avatar(a, 40) : ic('about')) + '</button>';
   }
   /* the Swipe file tab: one element for the whole visit, so the search keeps its text and focus when the screen repaints */
@@ -302,10 +310,11 @@
     if (top.__k !== rh) { top.__k = rh; top.innerHTML = rh; top.__fw = 0; }
     if (top.__fw !== W.innerWidth && fitTabs(top)) top.__fw = W.innerWidth;
     HUBEL.setAttribute('data-tab', HT);
-    pane.setAttribute('aria-label', HT === 'you' ? t('tYou') : HT === 'dl' ? t('tDl') : t('tSwipe'));
+    pane.setAttribute('aria-label', HT === 'you' ? t('tYou') : HT === 'dl' ? t('tDl') : HT === 'me' ? t('tCam') : t('tSwipe'));
     var el = HT === 'swipe' ? swipeHost() : HT === 'dl' ? dlHost() : null;
     if (el) { if (pane.firstChild !== el || pane.childNodes.length !== 1) { pane.innerHTML = ''; pane.__k = ''; pane.appendChild(el); if (HT === 'swipe' && S.render) S.render(); } if (HT === 'dl') dlPaint(); return; }
-    var yh = youHTML(); if (pane.__k !== yh) { pane.__k = yh; pane.innerHTML = yh; }
+    var SP = HT === 'me' ? W.StudioSpace : null; if (SP) SP.load(A());
+    var yh = SP ? SP.html(A(), CSUB) : youHTML(); if (pane.__k !== yh) { pane.__k = yh; pane.innerHTML = yh; }
   }
   function camHTML() {
     if (!hub()) return '';
@@ -784,6 +793,15 @@
     if (k === 'rec') { var tx = talkTexts()[+b.dataset.i]; if (!tx || !W.StudioSpoken) return; var ol = outlineOf(tx); return W.StudioSpoken.record(a, {text: tx.text, notes: ol.join('\n')}); }
     if (k === 'tfeed') return W.StudioSpoken && W.StudioSpoken.feed(a, +b.dataset.i);
     if (k === 'camgo') { try { W.location.href = W.location.pathname; } catch (er) { } return; }
+    /* 16 Dec 2026: the creator space (studio/space.js). Each tile opens the thing with the screen that already shows or edits it */
+    if (k === 'csSub') { if (CSUB === b.dataset.s) return; CSUB = b.dataset.s; try { W.sessionStorage.setItem('lowi.studio.cs.sub', CSUB); } catch (er) { } return paint(); }
+    if (k === 'csMade') return W.StudioSpace && W.StudioSpace.openMade(b.dataset.id);
+    if (k === 'csTray') return W.StudioSpace && W.StudioSpace.useTray(b.dataset.k, b.dataset.id);
+    if (k === 'csCard') return S.openCard && S.openCard(b.dataset.id);
+    if (k === 'csText') { if (b.dataset.k !== 'talk') return textsPage(b.dataset.k); HV = 'work'; if (a && a.mode !== 'talk') W.StudioAcc.update(a.id, {mode: 'talk'}); W.scrollTo(0, 0); return paint(); }
+    if (k === 'csRoll') { HV = 'work'; if (a && a.mode !== 'broll') W.StudioAcc.update(a.id, {mode: 'broll'}); if (v) v.pick(b.dataset.id); W.scrollTo(0, 0); return paint(); }
+    if (k === 'csTake') { var ci = -1, cd = W.StudioSpace ? W.StudioSpace.data().takes.filter(function (q) { return q.id === b.dataset.id; })[0] : null; talkTexts().forEach(function (q, n) { if (cd && q.id === cd.textId) ci = n; });
+      if (ci >= 0 && W.StudioSpace && ci < 9 && W.StudioSpoken && W.StudioSpoken.feed) return W.StudioSpoken.feed(a, ci); return recsPage(); }
     /* 13 Dec 2026, fourth pass: the top bar's tabs and the Download tab */
     if (k === 'tab') { var nt = b.dataset.t; W.scrollTo(0, 0); if (nt === HT) return; HT = nt; try { W.sessionStorage.setItem('lowi.studio.hubtab', HT); } catch (er) { } return paint(); }
     if (k === 'dlPaste') return dlPaste();
@@ -846,6 +864,7 @@
     /* another account: its recordings are read from the phone at once (review, 10 Dec 2026: a Talking Write right after a switch saw
        the old account's takes and dropped the new account's recorded cards) */
     if (W.StudioAcc) { W.StudioAcc.onChange(function () { var a1 = A(); if (a1 && a1.id !== ACCID) { ACCID = a1.id; if (W.StudioSpoken && W.StudioSpoken.load) W.StudioSpoken.load(a1); } soon(); }); W.StudioAcc.onLikes(soon); }
+    if (W.StudioSpace) W.StudioSpace.on(soon);
     paint();
     if (VM()) VM().ready().then(function () { var v = VM(); if (!v.sel() && v.rolls().length) v.pick(v.rolls()[0].id); deep(); soon(); }); else deep();
     LV.init();
@@ -862,7 +881,7 @@
   /* changed 13 Dec 2026, fourth pass: the Swipe file draws itself into the tab (swipeHost, studio/index.html listEl), so a new list
      repaints nothing here */
   W.StudioHome = {mount: mount, repaint: function (why) { if (why === 'swipe') return; soon(); }, talkNext: talkNext, part: partPage, write: write, t: t, _T: T,
-    swipeHost: function () { return SWH && SWH.isConnected ? SWH : null; }, tab: function () { return hub() && HV === 'menu' ? HT : ''; }};
+    swipeHost: function () { return SWH && SWH.isConnected ? SWH : null; }, space: function () { if (HT === 'me') soon(); }, tab: function () { return hub() && HV === 'menu' ? HT : ''; }};
   /* 10 Dec 2026 (phase 6): with the camera screen on (studio/cam.js), this old screen is the owner's tools page (studio/owner.html,
      ?owner) only; members never get it, and nothing here reads the phone's B-rolls or recordings at open */
   var R0 = D.getElementById('st'); if (R0 && !R0.__home && !(W.StudioCam && W.StudioCam.on())) { R0.__home = 1; mount(R0); }

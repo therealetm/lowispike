@@ -1144,8 +1144,18 @@
     var r = RT.review; if (!r) return;
     var ext = r.kind === 'photo' ? 'jpg' : /mp4/.test(r.blob.type) ? 'mp4' : 'webm';
     var f = new File([r.blob], 'lowispike-' + (r.kind === 'photo' ? 'photo' : 'broll') + '-' + Date.now().toString(36) + '.' + ext, {type: r.blob.type || (r.kind === 'photo' ? 'image/jpeg' : 'video/mp4')});
-    share([f], post).then(function (ok) { if (ok) { hint(t('shared')); if (ST.text && W.StudioAcc) W.StudioAcc.win(ST.text, 'spoken'); } });
+    share([f], post).then(function (ok) { if (ok) { hint(t('shared')); if (ST.text && W.StudioAcc) W.StudioAcc.win(ST.text, 'spoken'); madeKeep(r, r.kind === 'photo' ? 'photo' : 'broll', $('cmReview').querySelector('.cm-rv'), false); } });
     void b;
+  }
+  /* 16 Dec 2026 (creator space, studio/space.js): a video or photo that was saved or posted leaves a small note on this phone
+     (IndexedDB lowi-studio-cam 'made': a 180x320 picture, the text, the mode, the time; the newest 60), once per take, so the
+     Studio tab can show what was made. The file itself still only goes to the phone (nothing new is stored of it). */
+  var MADE_MAX = 60;
+  function madeKeep(own, kind, el, mir) {
+    if (!own || own.made) return Promise.resolve(); own.made = 1;
+    var o = {id: 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), ts: Date.now(), kind: kind, text: String(ST.text || '').slice(0, 300), thumb: ''};
+    try { if (el && (el.videoWidth || el.naturalWidth)) { var cv = D.createElement('canvas'); cv.width = 180; cv.height = 320; cover(cv.getContext('2d'), el, 180, 320, !!mir); o.thumb = cv.toDataURL('image/jpeg', 0.7); } } catch (e) { o.thumb = ''; }
+    return keptGet('made').then(function (l) { return keptPut('made', [o].concat(Array.isArray(l) ? l : []).slice(0, MADE_MAX)); }).catch(function () { });
   }
   /* the phone's share sheet (iPhone: Save Video / Save Image, TikTok, Instagram); a computer downloads */
   function share(files, post) {
@@ -1294,7 +1304,7 @@
     var tk = RT.take; if (!tk) return; var id = idOf(tk.page), o = readyOut(tk, id);
     if (o) {
       var cp = post && id === 'youtube' && copyHook();
-      return share([o.file], post).then(function (ok) { if (ok) { hint(t(cp ? 'ytCopied' : 'shared'), cp ? 4200 : 2600); if (ST.text && W.StudioAcc) W.StudioAcc.win(ST.text, 'spoken'); } });
+      return share([o.file], post).then(function (ok) { if (ok) { hint(t(cp ? 'ytCopied' : 'shared'), cp ? 4200 : 2600); if (ST.text && W.StudioAcc) W.StudioAcc.win(ST.text, 'spoken'); madeKeep(tk, 'talk', CLIPV, tk.mir); } });
     }
     tk.want = id;
     if (tk.job) { if (tk.job.id === id || !tk.job.pre) return paintAfter(); stopJob(tk); }

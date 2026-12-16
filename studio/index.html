@@ -27,7 +27,7 @@
 <link rel="stylesheet" href="cam.css?v=6">
 <!-- 13 Dec 2026: inside the app's third tab (studio/?hub=1) the Studio wears the app's teal glass over Misty's world and opens on a top bar (Swipe file, Camera, Download, You; fourth pass) -->
 <script>(function(){try{if(/[?&]hub=1/.test(location.search))document.documentElement.classList.add('st-hub');}catch(e){}})();</script>
-<link rel="stylesheet" href="hub.css?v=4">
+<link rel="stylesheet" href="hub.css?v=5">
 </head>
 <body>
 <main id="st" class="ld-shell" data-ld-door="studio">
@@ -143,7 +143,7 @@
     if (window.StudioAcc && StudioAcc.swipe) SW = SW.concat(StudioAcc.swipe().map(function (c) { var o = {}; for (var k in c) o[k] = c[k]; o.own = true; return o; }));
     /* 3 Dec 2026 (Emmanuel: clients' Sesame agents get the Agent file only while they pay): the cards live in public.agent_file_cards,
        which nobody can read directly. The owner gets them from agent_file_mine(); clients read them through their private link. */
-    if (window.StudioHome) StudioHome.repaint('swipe');   /* 13 Dec 2026: the Studio menu's Swipe file widget shows the count and the top videos */
+    if (window.StudioHome) StudioHome.repaint('swipe'); if (window.StudioHome && StudioHome.space) StudioHome.space();   /* 16 Dec 2026: the creator space counts and shows the saved videos */   /* 13 Dec 2026: the Studio menu's Swipe file widget shows the count and the top videos */
     AG = PRIV.slice();
   }
   function hay(x) { return [x.creator, x.hook, x.transcript, x.title, x.text, (x.strategy || []).join(' ')].join(' ').toLowerCase(); }
@@ -693,8 +693,9 @@
 <!-- 10 Dec 2026 (redesign phase 6): the camera-first Studio; it decides before home.js whether the old screen (owner page) draws -->
 <script src="cam-layers.js?v=1"></script>
 <script src="cam-core.js?v=2"></script>
-<script src="cam.js?v=9"></script>
-<script src="home.js?v=6"></script>
+<script src="cam.js?v=10"></script>
+<script src="space.js?v=1"></script>
+<script src="home.js?v=7"></script>
 <script src="../home-back.js"></script>
 </body>
 </html>

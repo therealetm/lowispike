@@ -98,5 +98,5 @@ test('the live 16:9 window can be moved anywhere and sized; its first place is l
   assert.match(JS, /ST\.pip = \{x: /);
   assert.match(CSS, /\.cm\.is-edit \.cm-wide\{display:none\}/);
   assert.match(CSS, /prefers-reduced-motion:reduce/);
-  assert.match(HTML, /cam\.css\?v=\d+/); assert.match(HTML, /cam\.js\?v=\d+/); /* 13 Dec 2026: the exact numbers live in the newest camera test */ assert.match(HTML, /cam-core\.js\?v=2/);
+  assert.match(HTML, /cam\.css\?v=\d+/); assert.match(HTML, /cam\.js\?v=\d+/); /* 13 Dec 2026: the exact numbers live in the newest camera test */ /* changed 16 Dec 2026 (cam-core.js got the 9:16 cut and the square check): v3 or newer */ assert.match(HTML, /cam-core\.js\?v=([3-9]|\d{2,})"/);
 });

@@ -4,17 +4,24 @@
 html.st-camone,html.st-camone body{overflow:hidden;height:100%;overscroll-behavior:none}
 html.st-camone #st,html.st-camone #back{display:none!important}
 .cm [hidden]{display:none!important}
-.cm{position:fixed;inset:0;z-index:30;background:#000;color:#fff;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.cm{position:fixed;inset:0;z-index:30;background:#000;color:#fff;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:pan-x pan-y}
 .cm button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent;cursor:pointer}
 .cm button:focus-visible{outline:2px solid var(--st-gold,#e8bf5e);outline-offset:2px}
 /* the 9:16 frame, centred, whole on the screen (13 Dec 2026, Emmanuel: "no zooming in": it used to cover the screen and cut the sides
-   off; now what you see is the whole frame that is saved, the camera's whole picture inside it) */
+   off; now what you see is the whole frame that is saved).
+   16 Dec 2026 (Emmanuel: "It's not formatted correctly ... the TikTok format needs to be ... look at TikTok's camera, Instagram's
+   camera"): the camera's picture COVERS that 9:16 frame, edge to edge, like their cameras do (the picture's whole height, the middle
+   of its width: the same view as the iPhone's own video mode), and the photo and the videos are that same cut. The 3:4 box with
+   black bands above and below is gone. A picture or clip picked from the phone still shows whole (nobody's photo is cut). */
 .cm-stage{position:absolute;left:50%;top:50%;width:min(100vw,100dvh * 9 / 16);height:min(100dvh,100vw * 16 / 9);transform:translate(-50%,-50%);container-type:inline-size;background:radial-gradient(120% 80% at 50% 30%,#1d1a12,#000 70%)}
 .cm-v,.cm-clip,.cm-still{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+.cm-v,.cm.is-after:not(.is-pickedtake) .cm-clip{object-fit:cover}
 .cm-v.mir,.cm-clip.mir{transform:scaleX(-1)}
-/* 14 Dec 2026: a square or wide picture (Dual's widest frame) shows its upright 3:4 middle, the part the TikTok video holds */
-.cm.is-widecam .cm-v,.cm.is-after.is-widetake .cm-clip{top:50%;bottom:auto;height:auto;aspect-ratio:3/4;transform:translateY(-50%);object-fit:cover}
-.cm.is-widecam .cm-v.mir,.cm.is-after.is-widetake .cm-clip.mir{transform:translateY(-50%) scaleX(-1)}
+/* 14 Dec 2026: a square or wide picture (Dual's widest frame) showed its upright 3:4 middle. 16 Dec 2026: every camera picture
+   covers the 9:16 frame, so a square one needs no rule of its own (its middle 9:16 is the same view). A wide video PICKED from the
+   phone keeps that rule: its upright 3:4 middle, which is what its TikTok video holds. */
+.cm.is-after.is-pickedtake.is-widetake .cm-clip{top:50%;bottom:auto;height:auto;aspect-ratio:3/4;transform:translateY(-50%);object-fit:cover}
+.cm.is-after.is-pickedtake.is-widetake .cm-clip.mir{transform:translateY(-50%) scaleX(-1)}
 .cm-off{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);width:min(300px,78vw);display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
 .cm-on{display:flex;flex-direction:column;align-items:center;gap:10px;padding:22px 20px;border-radius:26px;border:1px solid rgba(232,191,94,.45);background:rgba(28,28,30,.72);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);width:100%}
 .cm-on svg{width:34px;height:34px;color:var(--st-gold,#e8bf5e)}
@@ -22,6 +29,9 @@ html.st-camone #st,html.st-camone #back{display:none!important}
 .cm-off small{font-size:14px;color:rgba(235,235,245,.66)}
 .cm-err{margin:0;font-size:14px;color:#ffb4a8}
 /* the hook */
+/* 16 Dec 2026 (the hook "glued to the top edge"): the hook's middle stays at 22 % of the frame; a long hook starts at the 8 % line
+   (under TikTok's own top bar) and grows downwards: cam.js placeText() sets the top (cam-core hookMid), and drawHook() puts it at
+   the same place in the photo and the videos. */
 .cm-text{position:absolute;left:11%;right:11%;top:22%;transform:translateY(-50%);display:block;text-align:center;pointer-events:none;z-index:2}
 .cm.is-edit .cm-text{top:calc(env(safe-area-inset-top,0px) + 150px);transform:none}
 .cm-tx{display:inline-block;pointer-events:auto;max-width:100%;text-align:center;font:700 5.38cqw/1.24 -apple-system,"SF Pro Display",system-ui,sans-serif;color:var(--c,#fff);white-space:pre-wrap;overflow-wrap:break-word;outline:none;cursor:text;min-height:1.24em;padding:.1em .2em;border-radius:.3em;-webkit-user-select:text;user-select:text;caret-color:var(--st-gold,#e8bf5e)}
@@ -179,8 +189,11 @@ html.st-camone #st,html.st-camone #back{display:none!important}
 .cm-link{display:block;margin:10px auto 0;border:0;background:none;color:rgba(235,235,245,.66)!important;font-size:14px;text-decoration:underline;padding:6px 10px}
 /* review of a photo or a B-roll video */
 .cm-review{position:absolute;inset:0;z-index:5;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.cm-rv{max-width:100%;max-height:calc(100dvh - env(safe-area-inset-bottom,0px) - 150px);aspect-ratio:9/16;object-fit:contain;border-radius:18px;margin-top:calc(env(safe-area-inset-top,0px) + 40px)}
-.cm-review .cm-acts{position:absolute;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 18px)}
+/* 16 Dec 2026 ("every time I take a screenshot ... it then zooms in"): the photo or clip just made shows in exactly the frame the
+   camera showed (same place, same size), so nothing grows or shrinks between the camera, the result and the camera again */
+.cm-rv{position:absolute;left:50%;top:50%;width:min(100vw,100dvh * 9 / 16);height:min(100dvh,100vw * 16 / 9);transform:translate(-50%,-50%);object-fit:cover;background:#000}
+.cm-review .cm-acts{position:absolute;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);z-index:1}
+.cm-review .cm-btn:not(.is-gold){background:rgba(28,28,30,.72);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 .cm-toast{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 62px);transform:translateX(-50%);z-index:8;margin:0;max-width:calc(100vw - 40px);padding:8px 14px;border-radius:14px;background:rgba(0,0,0,.72);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);font-size:14px;text-align:center}
 @media (max-height:620px){
   .cm-rail{gap:6px;transform:translateY(-46%)}.cm-rbi{width:36px;height:36px}.cm-rb small{font-size:10px}
@@ -202,3 +215,16 @@ html.st-camone #st,html.st-camone #back{display:none!important}
 .cm-after .cm-btn{white-space:normal;line-height:1.1;text-align:center;padding:0 8px}
 @media (max-width:360px){.cm-after .cm-btn{font-size:14px}}
 @media (max-width:360px){.cm-pg{padding:0 10px;font-size:13px}}
+
+/* 16 Dec 2026: the frame's corners are round where the screen is taller than 9:16 (a band above and below), like the phone's own
+   camera; on a 9:16 screen the picture runs into the corners */
+@media (max-aspect-ratio:9/17){.cm-stage,.cm-rv{border-radius:16px;overflow:hidden}}
+/* 16 Dec 2026: inside the app's frame (studio-frame.js: #rdStudio already starts under the status bar) the camera must not keep that
+   room free a second time: cam.js measures what is left of it (--cm-st) and these rules use it for everything at the top */
+.cm.is-framed .cm-top{padding-top:calc(var(--cm-st,0px) + 10px)}
+.cm.is-framed .cm-tools{top:calc(var(--cm-st,0px) + 58px)}
+.cm.is-framed .cm-toast{top:calc(var(--cm-st,0px) + 62px)}
+.cm.is-framed.is-edit .cm-text{top:calc(var(--cm-st,0px) + 150px)}
+/* 16 Dec 2026 ("I have no button that can zoom out again"): the page itself can never be pinched larger (touch-action above, and
+   cam.js). Should a phone enlarge it anyway, this chip shows in the middle of what is visible; one tap makes it 1x again. */
+.cm-fit{position:fixed;z-index:9;left:50%;top:50%;transform:translate(-50%,-50%);min-width:64px;height:48px;padding:0 16px;border-radius:999px;border:0;background:var(--st-gold,#e8bf5e);color:#111!important;font-size:17px;font-weight:800;box-shadow:0 6px 20px rgba(0,0,0,.5)}

@@ -16,7 +16,9 @@ test('the screen shows the whole 9:16 frame and the camera\'s whole picture insi
 });
 
 test('photos and videos hold the whole picture with a blurred fill; spoken.js does the same with R.fit', () => {
-  assert.match(CAM, /fitBlur\(x, src, pw, ph, mir\); drawOver916\(ST\.text\)\(x, ST\.text, pw, ph\);/, 'the photo');
+  /* 16 Dec 2026: since the 9:16 format (tests/cam-format-20261216.test.cjs) this holds for a picture PICKED from the phone; the
+     camera's own photo is the 9:16 cut the screen shows */
+  assert.match(CAM, /fitBlur\(x, src, pw, ph, mir\); drawOver916\(ST\.text\)\(x, ST\.text, pw, ph\);/, 'the photo of a picked picture');
   /* changed 14 Dec 2026: fitBlur takes the part of the picture to fit (cr: the upright 3:4 middle of a square take) */
   assert.match(CAM, /function fitBlur\(x, src, w, h, mirror, sw0, sh0, cr\) \{[\s\S]{0,260}s = Math\.min\(w \/ cr\.w, h \/ cr\.h\)/, 'fit: the smaller scale');
   assert.match(SP, /function fitDraw\(x, src, sw, sh, w, h, rot, mirror\)/);

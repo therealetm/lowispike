@@ -143,7 +143,7 @@
      onto the next one ... and then when you come back, you can then ... actually save it, or bulk save"): every take is kept on this
      phone (IndexedDB lowi-spoken / takes: the recording as it was, and the finished 9:16 video once it is made in the background) */
   function takesLoad(acc) { return db().then(function (d) { return new Promise(function (ok) { var out = [], q = d.transaction('takes').objectStore('takes').openCursor(); q.onsuccess = function () { var c = q.result; if (!c) return ok(out); if (c.value && c.value.acc === acc) out.push(c.value); c.continue(); }; q.onerror = function () { ok(out); }; }); }).catch(function () { return []; }); }
-  function takePut(tk) { return db().then(function (d) { return new Promise(function (ok) { var tx = d.transaction('takes', 'readwrite'); tx.objectStore('takes').put(tk, tk.id); tx.oncomplete = ok; tx.onerror = ok; }); }).catch(function () { }); }
+  function takePut(tk) { if (tk && tk.gone) return Promise.resolve();   /* 16 Dec 2026 (space-delete): a deleted recording is never written back */ return db().then(function (d) { return new Promise(function (ok) { var tx = d.transaction('takes', 'readwrite'); tx.objectStore('takes').put(tk, tk.id); tx.oncomplete = ok; tx.onerror = ok; }); }).catch(function () { }); }
   function takeDel(id) { return db().then(function (d) { return new Promise(function (ok) { var tx = d.transaction('takes', 'readwrite'); tx.objectStore('takes').delete(id); tx.oncomplete = ok; tx.onerror = ok; }); }).catch(function () { }); }
   function thumbGet(id) { return db().then(function (d) { return new Promise(function (ok) { var q = d.transaction('thumb').objectStore('thumb').get(id); q.onsuccess = function () { ok(q.result || null); }; q.onerror = function () { ok(null); }; }); }).catch(function () { return null; }); }
   function thumbPut(id, blob) { return db().then(function (d) { return new Promise(function (ok) { var tx = d.transaction('thumb', 'readwrite'); tx.objectStore('thumb').put(blob, id); tx.oncomplete = ok; tx.onerror = ok; }); }).catch(function () { }); }
@@ -1601,5 +1601,8 @@
     recorded: function (acc) { var a = acc || A; return a ? (a.spoken || []).filter(function (x) { return takeOf(x.id); }).length : 0; },
     /* 10 Dec 2026 (review): true once this account's takes are read from the phone (home.js drops no card before that) */
     loaded: function (id) { return !!id && TAKES.acc === id; }, load: function (acc) { if (acc && (!A || A.id !== acc.id || TAKES.acc !== acc.id)) { var h = D.createElement('div'); mount(h, acc); HOST = null; } },
+    /* 16 Dec 2026 (space-delete): the X of a creator space tile (studio/space.js) deletes a recording for good: the phone's copy
+       (lowi-spoken / takes: the video, its baked copy, its picture) and the one this page holds, so the feed and the cards agree */
+    drop: function (id) { TAKES.filter(function (k) { return k.id === id; }).forEach(function (k) { k.gone = 1; dropTake(k); }); var p = takeDel(id); paint(); return p; },
     feed: function (acc, i) { if (acc) A = acc; feedOpen(i || 0); }, _bake: bake, _sound: soundTrack, _islands: islands, _join: joinParts, _wav: wavB64, _ed: function () { return ED; }};
 })();

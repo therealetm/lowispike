@@ -14,7 +14,11 @@
    - Ideas: texts to film (account.spoken without a recording), saved texts (wins, drafts) and liked texts (♥);
    - Saved: the videos the person saved into the Swipe file from a link (studio/swipe-share.js, "Saved by you").
    Nothing is invented: no views, likes or follower numbers unless the account's own profile link gave one (followers).
-   This file only reads; it never creates a database (an open that would create one is aborted). */
+   It never creates a database (an open that would create one is aborted).
+   16 Dec 2026, later (Emmanuel: "I need you to add a X toggle. When I click on the X toggle on any of these, it deletes the video
+   because there's a lot of stuff there that I want to just delete ... When I want to delete it, it needs to be actually deleted"):
+   every tile has a round X in its top right corner. One tap turns it red ("Delete?"), a second tap within 4 s deletes the thing
+   at its source (see remove below), so it is gone after a reload and its room on the phone is free; a tap anywhere else cancels. */
 (function (W, D) {
   'use strict';
   var S = W.STUDIO; if (!S || W.StudioSpace) return;
@@ -38,7 +42,9 @@
     aLiked: ['Liked text', 'Gelikter Text', 'Texto con me gusta'], aSaved: ['Saved text', 'Gespeicherter Text', 'Texto guardado'], aTalk: ['Text to film', 'Text zum Aufnehmen', 'Texto para grabar'],
     madeT: ['Your video', 'Dein Video', 'Tu vídeo'], madeP: ['Your photo', 'Dein Foto', 'Tu foto'],
     madeN: ['The file itself is in your phone\'s gallery.', 'Die Datei selbst liegt in der Galerie deines Handys.', 'El archivo está en la galería de tu móvil.'],
-    again: ['Film it again', 'Nochmal aufnehmen', 'Grabar otra vez'], noText: ['No text on this one.', 'Ohne Text.', 'Sin texto.']
+    again: ['Film it again', 'Nochmal aufnehmen', 'Grabar otra vez'], noText: ['No text on this one.', 'Ohne Text.', 'Sin texto.'],
+    del: ['Delete', 'Löschen', 'Eliminar'], delQ: ['Delete?', 'Löschen?', '¿Eliminar?'], delAgain: ['Tap again to delete', 'Nochmal tippen zum Löschen', 'Toca otra vez para eliminar'],
+    gone: ['Deleted', 'Gelöscht', 'Eliminado'], delFail: ['That did not delete. Try again.', 'Das Löschen hat nicht geklappt. Versuch es nochmal.', 'No se pudo eliminar. Inténtalo otra vez.']
   };
   function t(k, o) { var s = T[k][I]; if (o) for (var q in o) s = s.replace('{' + q + '}', o[q]); return s; }
   var SUBS = ['vid', 'pho', 'idea', 'sav'];
@@ -128,8 +134,10 @@
     if (x.card) inner = S.cover(x.card);
     else if (x.img) inner = '<span class="cs-im" style="background-image:url(&quot;' + esc(x.img) + '&quot;)"></span>';
     else inner = '<span class="cs-tx' + (x.text ? '' : ' is-none') + '"><q>' + esc(x.text) + '</q></span>';
-    return '<button type="button" class="cs-tile cs-' + x.k + '"' + at + ' aria-label="' + esc(String(x.label).slice(0, 140)) + '">' + inner +
-      (x.ico || x.num ? '<span class="cs-bd">' + (x.ico ? ICO[x.ico] : S.EYE || '') + (x.num ? '<i>' + esc(x.num) + '</i>' : '') + '</span>' : '') + '</button>';
+    return '<div class="cs-cell"><button type="button" class="cs-tile cs-' + x.k + '"' + at + ' aria-label="' + esc(String(x.label).slice(0, 140)) + '">' + inner +
+      (x.ico || x.num ? '<span class="cs-bd">' + (x.ico ? ICO[x.ico] : S.EYE || '') + (x.num ? '<i>' + esc(x.num) + '</i>' : '') + '</span>' : '') + '</button>' +
+      /* the X is the tile's neighbour, not its child: it never opens the tile */
+      '<button type="button" class="cs-x" data-csx="' + x.k + '" data-id="' + esc(x.id) + '"' + (x.card || !x.text ? '' : ' data-tx="' + esc(x.text) + '"') + ' aria-label="' + esc((t('del') + ': ' + x.label).slice(0, 150)) + '"><span>×</span></button></div>';
   }
   function empty(sub) {
     var K = {vid: 'eVid', pho: 'ePho', idea: 'eIdea', sav: 'eSav'}[sub];
@@ -178,6 +186,83 @@
       return new Promise(function (ok) { try { if (!db || !db.objectStoreNames.contains('kv')) return ok(); var tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(id, 'sel.' + m); tx.oncomplete = tx.onerror = tx.onabort = function () { try { db.close(); } catch (e) { } ok(); }; } catch (e) { ok(); } });
     }).then(function () { toCam({mode: m}); go(); });
   }
-  W.StudioSpace = {html: html, load: load, counts: counts, lists: lists, openMade: openMade, useTray: useTray, subs: SUBS, t: t, _T: T,
+  /* ---------- the X: really delete one thing, at its source ---------- */
+  /* one write to the camera's own store (lowi-studio-cam / kv): fn gets the store and may put or delete in it */
+  function kvEdit(fn) {
+    return openOld('lowi-studio-cam').then(function (db) {
+      return new Promise(function (ok) { var done = false; try { if (!db || !db.objectStoreNames.contains('kv')) return ok(false); var tx = db.transaction('kv', 'readwrite'); fn(tx.objectStore('kv'), function () { done = true; });
+        tx.oncomplete = function () { try { db.close(); } catch (e) { } ok(done); }; tx.onerror = tx.onabort = function () { try { db.close(); } catch (e) { } ok(false); }; } catch (e) { ok(false); } });
+    });
+  }
+  /* a note of a video or photo made with the camera: out of the list 'made' (the file in the phone's gallery is not the app's to touch) */
+  function rmMade(id) {
+    return kvEdit(function (st, hit) { var q = st.get('made'); q.onsuccess = function () { var l = arr(q.result), k = l.filter(function (x) { return !x || x.id !== id; }); if (k.length === l.length) return; st.put(k, 'made'); hit(); }; });
+  }
+  /* a picture or clip of the camera's tray, with its file: what the tray's own X does (studio/cam.js trayDrop). The one in use goes
+     with it: the next picture is in use then, a clip leaves none in use. The last picture also takes the old single picture ('still') */
+  function rmTray(kind, id) {
+    var m = kind === 'pic' ? 'photo' : 'broll';
+    return kvEdit(function (st, hit) { var q = st.get('tray.' + m); q.onsuccess = function () {
+      var l = arr(q.result), i = -1; l.forEach(function (x, n) { if (x && x.id === id) i = n; }); if (i < 0) return;
+      l.splice(i, 1); st.put(l, 'tray.' + m); hit(); if (m === 'photo' && !l.length) st.delete('still');
+      var s = st.get('sel.' + m); s.onsuccess = function () { if (s.result !== id) return; var nx = m === 'photo' ? l[Math.min(i, l.length - 1)] : null; if (nx && nx.id) st.put(nx.id, 'sel.photo'); else if (m === 'photo') st.delete('sel.photo'); else st.put('', 'sel.broll'); }; }; });
+  }
+  /* a Talking recording: the phone's copy (lowi-spoken / takes: the video, its finished copy, its picture). studio/spoken.js drops its
+     own copy too, so the feed and the cards agree; without it the record is deleted here */
+  function rmTake(id) {
+    var sp = W.StudioSpoken, own = function () { return openOld('lowi-spoken').then(function (db) { return new Promise(function (ok) { try { if (!db || !db.objectStoreNames.contains('takes')) return ok(); var tx = db.transaction('takes', 'readwrite'); tx.objectStore('takes').delete(id); tx.oncomplete = tx.onerror = tx.onabort = function () { try { db.close(); } catch (e) { } ok(); }; } catch (e) { ok(); } }); }); };
+    return Promise.resolve(sp && sp.drop ? sp.drop(id) : own()).then(function () { return openOld('lowi-spoken'); }).then(function (db) {   /* read back: gone? */
+      return new Promise(function (ok) { try { if (!db || !db.objectStoreNames.contains('takes')) return ok(true); var q = db.transaction('takes', 'readonly').objectStore('takes').get(id); q.onsuccess = function () { try { db.close(); } catch (e) { } ok(!q.result); }; q.onerror = function () { ok(false); }; } catch (e) { ok(false); } }); });
+  }
+  /* a text: every liked, saved and noted copy of it and the texts to film with these words that have no recording, on the account
+     (studio/accounts.js textDel: saved, sent to the cloud copy, and marked so another phone cannot bring it back) */
+  function rmText(a, text) {
+    var acc = W.StudioAcc, has = {}, key = norm(text).toLowerCase(); if (!acc || !acc.textDel || !key) return false;
+    if (DATA.acc === (a && a.id)) DATA.takes.forEach(function (k) { has[k.textId] = 1; });
+    var sids = arr(a && a.spoken).filter(function (x) { return x && x.id && !has[x.id] && norm(x.text).toLowerCase() === key; }).map(function (x) { return x.id; });
+    return acc.textDel(text, sids) > 0;
+  }
+  function remove(a, k, id, text) {
+    var v = W.StudioVM, p;
+    try {
+      if (k === 'made') p = rmMade(id);
+      else if (k === 'clip' || k === 'pic') p = rmTray(k, id);
+      else if (k === 'take') p = rmTake(id);
+      /* a B-roll: its video file, its cut parts and its place on the shelf (studio/video-machine.js del) */
+      else if (k === 'roll') p = v && v.del ? v.del(id).then(function () { return !v.rolls().some(function (r) { return r.id === id; }); }) : false;
+      else if (k === 'talk' || k === 'saved' || k === 'liked') p = rmText(a, text);
+      /* a Saved video: out of the person's own Swipe file (studio/index.html shareDel) */
+      else if (k === 'card') p = S.shareDel ? S.shareDel(id) : false;
+    } catch (e) { p = false; }
+    return Promise.resolve(p).then(function (ok) {
+      if (!ok) return false;
+      ['t' + id].forEach(function (u) { if (URLS[u]) { try { URL.revokeObjectURL(URLS[u]); } catch (e) { } delete URLS[u]; } });
+      if (k === 'roll' || k === 'talk' || k === 'saved' || k === 'liked' || k === 'card') { LIS.forEach(function (f) { try { f(); } catch (e) { } }); return true; }
+      return load(a, true).then(function () { return true; });   /* read the phone again: the tile only leaves when the thing is gone */
+    }, function () { return false; });
+  }
+  /* one tap arms the X (red, "Delete?"), a second one within 4 s deletes; any other tap, Escape or the 4 s take the red away */
+  var ARM = null, ARM_T = 0, BUSY = false, ARM_MS = 4000;
+  function disarm() { clearTimeout(ARM_T); var b = ARM; ARM = null; if (!b) return; b.classList.remove('is-sure'); if (b.__lab) b.setAttribute('aria-label', b.__lab); var s = b.querySelector('span'); if (s) s.textContent = '×'; }
+  function arm(b) { disarm(); ARM = b; b.__lab = b.getAttribute('aria-label'); b.classList.add('is-sure'); b.setAttribute('aria-label', t('delAgain')); var s = b.querySelector('span'); if (s) s.textContent = t('delQ'); ARM_T = setTimeout(disarm, ARM_MS); }
+  function later(f) { setTimeout(function () { (W.requestAnimationFrame || setTimeout)(function () { setTimeout(f, 0); }); }, 0); }
+  function tapX(b) {
+    if (BUSY) return; if (ARM !== b) return arm(b);
+    var grid = b.closest('.cs-grid'), cell = b.closest('.cs-cell'), at = grid && cell ? Array.prototype.indexOf.call(grid.children, cell) : 0;
+    var a = W.StudioAcc && W.StudioAcc.cur ? W.StudioAcc.cur() : null, k = b.getAttribute('data-csx'), id = b.getAttribute('data-id') || '', tx = b.getAttribute('data-tx') || '';
+    disarm(); BUSY = true; b.disabled = true;
+    remove(a, k, id, tx).then(function (ok) {
+      BUSY = false; if (b.isConnected) b.disabled = false;
+      if (S.toast) S.toast(t(ok ? 'gone' : 'delFail'));
+      if (!ok) return;
+      /* the tile that took its place (else the last one, else the tab) gets the focus, without the page jumping */
+      later(function () { var g = D.querySelector('.cs .cs-grid'), n = g ? g.children.length : 0, c = n ? g.children[Math.min(at, n - 1)] : null, el = c ? c.querySelector('.cs-tile') : D.querySelector('.cs .cs-stat.is-on'); if (el) try { el.focus({preventScroll: true}); } catch (e) { } });
+    });
+  }
+  if (D.addEventListener) {
+    D.addEventListener('click', function (e) { var b = e.target && e.target.closest ? e.target.closest('.cs-x') : null; if (!b) { if (ARM) disarm(); return; } e.preventDefault(); e.stopPropagation(); tapX(b); }, true);
+    D.addEventListener('keydown', function (e) { if (e.key === 'Escape' && ARM) disarm(); });
+  }
+  W.StudioSpace = {html: html, load: load, counts: counts, lists: lists, openMade: openMade, useTray: useTray, remove: remove, _tapX: tapX, subs: SUBS, t: t, _T: T,
     on: function (f) { if (typeof f === 'function') LIS.push(f); }, data: function () { return DATA; }};
 })(window, document);

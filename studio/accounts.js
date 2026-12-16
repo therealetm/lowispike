@@ -47,7 +47,21 @@
       var sg = {}, sat = {}, sw = []; ds.forEach(function (d) { (d.swipeGone || []).forEach(function (id) { sg[id] = 1; }); });
       ds.forEach(function (d) { (d.swipe || []).forEach(function (c) { if (!c || !c.id || sg[c.id]) return; if (sat[c.id] != null) { if ((c.at || 0) > (sw[sat[c.id]].at || 0)) sw[sat[c.id]] = c; return; } sat[c.id] = sw.length; sw.push(c); }); });
       o.swipe = sw.sort(function (p, q) { return (q.ts || 0) - (p.ts || 0); }).slice(0, SWMAX); o.swipeGone = Object.keys(sg).slice(-300); }
+    /* 16 Dec 2026 (space-delete): a text deleted in the creator space stays deleted on every phone (textGone, see textDel) */
+    var tg = {}; ds.forEach(function (d) { (d.textGone || []).forEach(function (g) { if (g && g.k && !(tg[g.k] >= (g.at || 0))) tg[g.k] = g.at || 0; }); });
+    if (Object.keys(tg).length) { o.list = list.map(function (a) { return ungone(a, tg); }); o.textGone = Object.keys(tg).map(function (k) { return {k: k, at: tg[k]}; }).sort(function (p, q) { return p.at - q.at; }).slice(-GONEMAX); }
     return o; }
+  /* ---------- 16 Dec 2026 (space-delete, Emmanuel: "When I want to delete it, it needs to be actually deleted"): a text deleted with
+     the X of a creator space tile leaves a small mark (doc.textGone: account id + a short key of the text, or '#' + the id of a text
+     to film, and the time). Copies are merged account by account, so without the mark an older copy from another phone could bring
+     the text back. A text liked or saved again LATER than the mark stays. ---------- */
+  var GONEMAX = 400;
+  function goneKey(s) { s = String(s || '').replace(/\s+/g, ' ').trim().toLowerCase(); if (!s) return ''; var h = 5381; for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return s.length.toString(36) + '.' + (h >>> 0).toString(36); }
+  function ungone(a, tg) { if (!a || !a.id) return a; var b = null;
+    var cut = function (f, hit) { if (!Array.isArray(a[f])) return; var l = a[f].filter(function (x) { return !x || !hit(x); }); if (l.length === a[f].length) return; if (!b) { b = {}; for (var k in a) b[k] = a[k]; } b[f] = l; };
+    var old = function (p) { return function (x) { var at = tg[a.id + '|' + goneKey(x[p])]; return at != null && (x.ts || 0) <= at; }; };
+    cut('liked', old('t')); cut('wins', old('t')); cut('drafts', old('text')); cut('spoken', function (x) { return tg[a.id + '|#' + x.id] != null; });
+    return b || a; }
   function same(p, q) { return !!p && !!q && JSON.stringify(p.list || []) === JSON.stringify(q.list || []) && String(p.gone || []) === String(q.gone || []) && JSON.stringify(p.swipe || []) === JSON.stringify(q.swipe || []); }
   function real(d) { return !!d && Array.isArray(d.list) && d.list.some(function (a) { return !blankAcc(a); }); }
   function saveBest(d) { try { var b = JSON.parse(localStorage.getItem(BEST) || 'null'), m = merge(b, d); if (m && real(m)) localStorage.setItem(BEST, JSON.stringify(m)); } catch (e) {} }
@@ -135,7 +149,17 @@
   function swipeAdd(c) { if (!c || !c.id) return false; c.at = Date.now(); A.swipe = [c].concat(swipe().filter(function (x) { return x.id !== c.id; })).slice(0, SWMAX); persist(); return true; }
   function swipeSet(id, o) { var hit = false; A.swipe = swipe().map(function (x) { if (x.id !== id) return x; hit = true; var y = {}; for (var k in x) y[k] = x[k]; for (var k2 in o) y[k2] = o[k2]; y.at = Date.now(); return y; }); if (hit) persist(); return hit; }
   function swipeDel(id) { A.swipe = swipe().filter(function (x) { return x.id !== id; }); A.swipeGone = (A.swipeGone || []).concat([id]).slice(-300); persist(); }
+  /* 16 Dec 2026 (space-delete): delete one text of this account for good: every liked, saved and noted copy of it, and the texts to
+     film named in sids (studio/space.js passes only the ones without a recording). Returns how many entries went. */
+  function textDel(text, sids) { var a = cur(), k = goneKey(text), now = Date.now(), n = 0, sigs = [], marks = []; if (!a) return 0;
+    var cut = function (f, p, kind) { if (!k || !Array.isArray(a[f])) return; var l = a[f].filter(function (x) { var hit = !!x && goneKey(x[p]) === k; if (hit) { n++; if (kind) sigs.push([kind, x[p], x.s]); } return !hit; }); if (l.length !== a[f].length) a[f] = l; };
+    cut('liked', 't', 'like'); cut('wins', 't', 'save'); cut('drafts', 'text');
+    if (k && n) marks.push(a.id + '|' + k);
+    (Array.isArray(sids) ? sids : []).forEach(function (id) { if (!id || !Array.isArray(a.spoken)) return; var l = a.spoken.filter(function (x) { return !x || x.id !== id; }); if (l.length === a.spoken.length) return; a.spoken = l; n++; marks.push(a.id + '|#' + id); });
+    if (!n) return 0;
+    A.textGone = (A.textGone || []).filter(function (g) { return g && marks.indexOf(g.k) < 0; }).concat(marks.map(function (m) { return {k: m, at: now}; })).slice(-GONEMAX);
+    persist(); sigs.forEach(function (s) { sig(s[0], s[1], s[2], false); }); W0.forEach(function (f) { try { f(); } catch (e) {} }); changed(); return n; }
   window.StudioAcc = {cur: cur, save: persist, list: list, use: use, update: update, remove: remove, fetchProfile: fetchProfile, label: label, avatar: avatar, items: items, cloud: cloud, onChange: function (f) { if (typeof f === 'function') LIS.push(f); },
     like: like, isLiked: isLiked, likeBtn: likeBtn, liked: likedL, onLikes: onLikes, win: win, seen: seen, addDraft: addDraft, style: style, migrate: migrate, signed: function () { return signed; },
-    swipe: swipe, swipeAdd: swipeAdd, swipeSet: swipeSet, swipeDel: swipeDel};
+    swipe: swipe, swipeAdd: swipeAdd, swipeSet: swipeSet, swipeDel: swipeDel, textDel: textDel, _goneKey: goneKey};
 })();

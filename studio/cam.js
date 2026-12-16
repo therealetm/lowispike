@@ -978,7 +978,8 @@
       if (!EL) return;
       ['photo', 'broll'].forEach(function (m, k) { var l = r[k]; if (Array.isArray(l)) TRAY[m] = l.filter(function (x) { return x && x.id && x.blob && x.blob.size; }).slice(0, TRAY_MAX[m]); });
       /* the one picture kept before the trays (13 Dec 2026, first pass), else the Spoken thumbnail */
-      var first = TRAY.photo.length ? null : (r[4] && r[4].size ? Promise.resolve(r[4]) : spokenThumb());
+      /* 16 Dec 2026 (space-delete): a tray that was emptied on purpose (its key is there, with nothing in it) stays empty */
+      var first = TRAY.photo.length || Array.isArray(r[0]) ? null : (r[4] && r[4].size ? Promise.resolve(r[4]) : spokenThumb());
       return Promise.resolve(first).then(function (b) {
         if (b && b.size && !TRAY.photo.length) return trayAdd('photo', [b], true);
         var sp = TRAY.photo.filter(function (x) { return x.id === r[2]; })[0] || TRAY.photo[0];

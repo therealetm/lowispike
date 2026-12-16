@@ -186,6 +186,7 @@ function lang(){try{return ['en','de','es'].indexOf((W.LowiLang&&W.LowiLang.get(
 const tr=k=>(COPY[k]||[k])[Math.max(0,lang())]||COPY[k][0];
 const button=(action,label,attrs='',cls='cs-action')=>'<button type="button" class="'+cls+'" data-sfx="none" data-chat="'+action+'" '+attrs+'>'+label+'</button>';
 let cacheJSON='',restHeight=0,restWidth=0,roomKbH=0;
+let bdayAt=0,bdayRows=[];   /* 15 Dec 2026: today's birthdays (bdayList) */
 let rxHTML=new Map(),menuFor='',menuEl=null,looks=new Map(),openId='',speak='',speakTimer=0,lastNewest='',mateTries=0;
 let scope=null,store=null,prefs={},identities=new Map(),cache=[],extrasAttempt='',extrasFlight=null,pick='',notice='',raf=0,lastCount=0,newCount=0,armed='',armTimer=0;
 const transport=W.LowiCommunityCloud.create(H,()=>refresh());
@@ -200,7 +201,7 @@ function isQuiet(){return K.quiet(prefs);}
 function unread(){return isQuiet()?0:messages().filter(m=>m.uid!==scope&&!m.status&&m.ts>(prefs.readAt||0)).length;}
 function active(){return H.active();}
 function ensureScope(){const id=H.state().uid||'';if(id===scope&&(store||!id))return;
- scope=id;sel='';threadOpen=false;dmLive=new Set();transport.reset();identities=new Map();looks=new Map();openId='';speak='';lastNewest='';cache=[];cacheJSON='';extrasAttempt='';extrasFlight=null;notice='';pick='';lastCount=0;newCount=0;
+ scope=id;bdayAt=0;bdayRows=[];sel='';threadOpen=false;dmLive=new Set();transport.reset();identities=new Map();looks=new Map();openId='';speak='';lastNewest='';cache=[];cacheJSON='';extrasAttempt='';extrasFlight=null;notice='';pick='';lastCount=0;newCount=0;
  prefs=scope?K.read(deviceStorage,prefsKey(),{}):{};prefs.blocks=prefs.blocks||{};
  store=scope?K.session({scope,storage:deviceStorage,id:()=> 'm'+crypto.randomUUID(),send:transport.send,changed:()=>{if(typingNow){typed();return;}refresh();}}):null;
  if(scope){const c=K.read(deviceStorage,cacheKey(),{});cache=Array.isArray(c.messages)?c.messages.map(K.message).filter(m=>m&&!m.demo&&!m.bot):[];transport.reload();}
@@ -648,11 +649,26 @@ function msgBody(m){const vo=voiceOf(m);if(vo)return voiceHtml(vo,m.by,'cs-voice
 /* 24 Nov 2026 (Emmanuel: "the things that made our chat more unique ... the person's birthday countdown ... their star sign ... their
    personality type ... I don't think we should have their age"): a photo post carries one small line under the name, from what the
    person shared on their profile: sign (glyph + name), type, and the birthday as a countdown (within 30 days) or the date. Never a year. */
+/* 15 Dec 2026 (the owner: "update how the experience of the app is when it's someone's birthday. It should look more impressive,
+   especially in the chat"): who has their birthday today (chat-birthday.js rules; the day comes from festive-core.js). Others only
+   from the shared day and month of the people list, the own one from the own profile; never blocked, hidden, removed, bot or test
+   accounts. Kept for a moment so one paint asks once. */
+function festNow(){try{const F=W.LowiFestive;return F&&F.today?F.today().getTime():Date.now();}catch(e){return Date.now();}}
+function bdayList(){const B=W.LowiChatBirthday,P=W.LowiProfileShare;if(!B||!P||!scope)return [];const t=Date.now();if(t-bdayAt<1500)return bdayRows;bdayAt=t;
+ try{bdayRows=B.todays({people:(H.people&&H.people())||[],own:own()||{},scope,ps:P,skip:u=>blocked(u)||hiddenAcct(u)||removedBy({uid:u})||isBotId(u)});}catch(e){bdayRows=[];}return bdayRows;}
+function bdayMark(uid){const B=W.LowiChatBirthday;try{return B&&uid&&bdayList().some(b=>b.uid===uid)?B.markHTML(Math.max(0,lang())):'';}catch(e){return '';}}
+/* her companion as the chat draws it (mate: the shared look, or your own). Someone who shares no look is drawn from what their
+   card shows anyway: the star sign of the shared birthday and their level (companion-portrait.js), not as a plain spirit */
+function bdayFace(uid,key){if(uid===scope||genomeFor(uid))return mate(uid,key);
+ try{const P=W.LowiPortrait,b=bdayList().find(x=>x.uid===uid),row=((H.people&&H.people())||[]).find(p=>p&&p.uid===uid)||{};
+  if(P&&P.svg&&b){const s=P.svg(null,key,{sign:String(b.sign||'').toLowerCase(),level:+row.lv||1});if(s)return stableIds('<span class="cp-form">'+s+'</span>',uid);}}catch(e){}
+ return mate(uid,key);}
+function bdaySync(el,shown){const B=W.LowiChatBirthday;if(!B||!el)return;try{B.sync({root:el,list:bdayList(),messages:shown,isPhoto:m=>!voiceOf(m)&&!!(albumOf(m)||photoOf(m)),face:(u,k)=>bdayFace(u,k+sid(u)),lang:Math.max(0,lang()),ps:W.LowiProfileShare,open:!!scope&&(threadOpen||!W.LowiRooms)});}catch(e){}}
 function postWho(uid){try{const P=W.LowiProfileShare;if(!P)return '';
  /* 24 Nov 2026 (Emmanuel: everyone's line showed but his own): your own posts read your own profile (own(): full birthday, type), as your profile card does */
  let pub;if(uid===scope){const me=own()||{},md=P.monthDay(me.bday);pub={md,s:md?P.signOf(md):'',t:K.type?K.type(me.t):(me.t||'')};}
  else{const row=((H.people&&H.people())||[]).find(p=>p&&p.uid===uid);if(!row)return '';pub=P.readPublic({bday:row.bday,mbti:row.t||row.mbti});}
- if(!pub.md)return '';const l=['en','de','es'][Math.max(0,lang())],nx=P.next(pub.md);
+ if(!pub.md)return '';const l=['en','de','es'][Math.max(0,lang())],nx=P.next(pub.md,festNow());
  const bits=[pub.s?P.glyph(pub.s)+' '+P.signName(pub.s,l):'',pub.t||'',nx?'🎂 '+(nx.days<=30?P.countdown(nx.days,l):P.dayMonth(pub.md,l)):''].filter(Boolean);
  return bits.length?'<span class="cs-whox">'+esc(bits.join(' · '))+'</span>':'';}catch(e){return '';}}
 function time(ts){try{return new Date(ts).toLocaleTimeString(['en','de','es'][Math.max(0,lang())],{hour:'2-digit',minute:'2-digit'});}catch(e){return '';}}
@@ -748,7 +764,7 @@ function renderMessage(m,all,prev,next){
     (chat-meal-post.css), so it always carries its poster's name, also on your own */
  const mealPh=!voiceOf(m)&&!albumOf(m)?photoOf(m):null,mealPost=!!(mealPh&&(mealPh.meal||mealPh.src));   /* 23 Nov 2026: a plain photo is drawn as the same photo post */
  /* 22 Nov 2026 (Emmanuel: like a TikTok photo post): name, then the spike pill where TikTok writes "Photo" */
- const head='<div class="cs-by">'+(mealPost?button('profile',esc(mine?(String(own().n||'').trim()||m.by):m.by),prof,'cs-name cs-postname')+(!mealPh.meal?'':m.id?'<button type="button" class="cs-postpill" data-chat="meal-detail" data-id="'+esc(m.id)+'" aria-haspopup="dialog">'+spikePill(mealPh.meal.lvl)+'</button>':spikePill(mealPh.meal.lvl))+postWho(mine?scope:m.uid):button('profile',esc(mine?(String(own().n||'').trim()||m.by):m.by),prof,'cs-name')+(mine?'':botDash(m.uid,m.by)))+'</div>';
+ const head='<div class="cs-by">'+(mealPost?button('profile',esc(mine?(String(own().n||'').trim()||m.by):m.by),prof,'cs-name cs-postname')+bdayMark(m.uid)+(!mealPh.meal?'':m.id?'<button type="button" class="cs-postpill" data-chat="meal-detail" data-id="'+esc(m.id)+'" aria-haspopup="dialog">'+spikePill(mealPh.meal.lvl)+'</button>':spikePill(mealPh.meal.lvl))+postWho(mine?scope:m.uid):button('profile',esc(mine?(String(own().n||'').trim()||m.by):m.by),prof,'cs-name')+bdayMark(m.uid)+(mine?'':botDash(m.uid,m.by)))+'</div>';
  /* the same line a photo post carries: sign, type, birthday (profile-share.js; empty when the person shares none) */
  const who2=mealPost?'':postWho(mine?scope:m.uid),meta=mealPost?'':'<div class="cm-meta">'+who2+'</div>',pb=photoBub(m);
  /* 13 Dec 2026 (crash fix): plain classes instead of :has() per row, so iPhone Safari does not re-match 60 rows on every change */
@@ -821,7 +837,7 @@ function paint(el){
  let from=Math.max(0,shown.length-roomRows);if(roomFocus){const fi=shown.findIndex(x=>x.id===roomFocus);if(fi>=0&&fi<from)from=fi;}
  const rows=shown.slice(from).map((m,j)=>{const i=from+j;return dayLine(m,shown[i-1])+renderMessage(m,ms,shown[i-1],shown[i+1]);});if(from>0)rows.unshift('<div class="cm-more">'+button('earlier',tr('earlier'),'','cs-action cm-morebtn')+'</div>');const html=shown.length?rows.join(''):'<div class="cs-empty"><span class="cs-lantern" aria-hidden="true">✧</span><b>'+tr('emptyTitle')+'</b><p>'+empty+'</p>'+(st.phase==='ready'?button('hello',tr('hi')):'')+'</div>';
  if(!threadOpen&&W.LowiRooms){if(list.__html!==''){list.textContent='';list.__html='';if(stickCtl){stickCtl.pin();stickCtl.rendered();}}}else if(list.__html!==html){patchKids(list,shown.length?rows:[html]);list.__html=html;if(stickCtl){if(ownNew)stickCtl.pin();stickCtl.rendered();}else if(near||ownNew)list.scrollTop=list.scrollHeight;else if(list.scrollTop!==y)list.scrollTop=y;if(fk&&!list.contains(D.activeElement)){const b=[...list.querySelectorAll('[data-chat]')].find(b=>b.dataset.chat===fk.a&&b.dataset.id===fk.id&&b.dataset.uid===fk.uid&&b.dataset.emoji===fk.em);if(b)b.focus({preventScroll:true});}}
- if(threadOpen||!W.LowiRooms)fillRx(list);if(menuFor)placeMenu();
+ if(threadOpen||!W.LowiRooms)fillRx(list);if(menuFor)placeMenu();bdaySync(el,shown);
  if(ownNew)newCount=0;if(ms.length>lastCount&&!pinned&&!ownNew){newCount+=ms.length-lastCount;if(!isQuiet())q('#csAnnounce').textContent=tr('newMessages');}lastCount=ms.length;
  q('#csJump').innerHTML=newCount&&!pinned&&!ownNew?button('latest','<span aria-hidden="true">↓</span> '+tr('newMessages'),'','cs-jump'):'';
  const parent=ms.find(x=>x.id===ds.draft.reply);q('#csReply').innerHTML=ds.draft.reply?'<div class="cm-replybar"><span>'+tr('replying')+' <b>'+esc(parent?parent.by:tr('gone'))+'</b></span>'+button('noreply','×','aria-label="'+tr('cancel')+'"','')+'</div>':'';
@@ -1183,7 +1199,7 @@ function openPerson(id,name){if(!id)return;const bt=botOf(id),mine=id===scope;co
  if(bt){try{const C=W.LowiCompanionCore;form=C&&C.formName?C.formName(bt.stage,bt.el,['en','de','es'][Math.max(0,lang())]):'';}catch(e){}rows+=pcRow(tr('companion'),bt.mate);}/* 24 Oct (Eman: "What does Tide Radiant even mean?"): the companion's name only, no evolution form word next to it */
  rows+=pcRow(tr('pcSign'),sign?(bt?sign:signTxt(sign)):tr('pcNotYet'),!sign);
  if(bt)rows+=pcRow(tr('born'),[pcDate(bt.bday),fill('ageN',bt.age)].filter(Boolean).join(' · '));
- else if(md&&PS){const nx=PS.next(md);rows+=pcRow(tr('pcBday'),PS.dayMonth(md,L)+' · '+PS.countdown(nx.days,L));}
+ else if(md&&PS){const nx=PS.next(md,festNow());rows+=pcRow(tr('pcBday'),PS.dayMonth(md,L)+' · '+PS.countdown(nx.days,L));}
  else rows+=pcRow(tr('pcBday'),tr('pcNotYet'),true)+(mine&&H.setBday?'<div class="cp-share">'+button('bday-add',esc(tr('psAddBday')),'','cp-act cp-act-pri cp-share-btn')+'</div>':'');
  if(!bt&&!mine)rows+=pcRow(tr('pcType'),type||tr('psNoType'),!type);
  /* own card without a type: the free test in the user's language, and the picker to save the result. Never on someone else's card. */

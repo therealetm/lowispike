@@ -85,6 +85,15 @@
        ahead for the ride, which starts from there. VW: what the screen shows this frame. */
     const L = { yaw: 0, pitch: 0, vy: 0, vp: 0, down: false, t: 0 }, VW = { yaw: 0, pitch: -5 * DEG, tanX: 0.32, tanY: 0.7, f: 600, rest: -5 * DEG };
     let holdTo = 0, seen = false, lastF = 0, looked = false;
+    /* 16 Dec 2026 (owner: "when I open my app, the camera opens and shows something completely different than, you know, where it's
+       supposed to be showing"): every opening looks ahead at her, also back from another app (the phone kept the app in the
+       background): fresh is set while the app was away and the first frame back looks ahead (front()). cut counts these openings, so
+       jelly-home.js knows the view did not turn in the world (she is put in front of you, not carried off). Back from another tab of
+       the app it still looks where it looked (13 Dec 2026). */
+    let fresh = false, cut = 0;
+    function front() {
+        L.yaw = L.pitch = L.vy = L.vp = 0; L.down = false; VW.yaw = 0; VW.pitch = VW.rest; HZ = 1; TL.snap = true; TL.raw = null; cut++;
+    }
     const EO = { x: 0, y: 0, z: 0 };
     const held = () => performance.now() < holdTo || H.classList.contains('lr-on') || H.classList.contains('lr-wait');
     /* 10 Dec 2026: the ride flies home with the camera (stream-ride.js exit): this is the view Home will show on its first frame
@@ -140,7 +149,9 @@
         /* the picture itself: never a bubble (they are page buttons above it) */
         D.addEventListener('touchstart', e => { const c = cv(); touchPic = !!(c && e.touches && e.touches.length === 1 && e.target === c && wants()); }, { passive: true, capture: true });
         D.addEventListener('touchend', () => { if (touchPic) { touchPic = false; tiltAsk(); } }, { passive: true, capture: true });
-        D.addEventListener('visibilitychange', () => { if (D.visibilityState === 'visible') { TL.snap = true; L.vy = L.vp = 0; } });
+        D.addEventListener('visibilitychange', () => { if (D.visibilityState === 'visible') { TL.snap = true; TL.raw = null; L.vy = L.vp = 0; } else fresh = true; });
+        /* the page brought back whole from the browser's memory (an installed app reopened): an opening too */
+        W.addEventListener('pageshow', e => { if (e && e.persisted) { fresh = true; TL.snap = true; TL.raw = null; } });
         /* the screen turns: the tilt starts again from how the phone is held now */
         W.addEventListener('orientationchange', () => { TL.snap = true; TL.raw = null; });
         try { if (W.screen && W.screen.orientation && W.screen.orientation.addEventListener) W.screen.orientation.addEventListener('change', () => { TL.snap = true; TL.raw = null; }); } catch (e) { }
@@ -573,6 +584,7 @@
         /* 13 Dec 2026 (Emmanuel: "It was chilling the whole time as you were gone"): only the first time it looks ahead; back on Home from
            another tab or app it looks where it looked (the ride looks ahead itself on its way home: ahead()) */
         if (!seen) { seen = true; if (!looked) { L.yaw = L.pitch = L.vy = L.vp = 0; L.down = false; VW.yaw = 0; VW.pitch = VW.rest; } looked = true; TL.snap = true; tiltQuiet(); }
+        if (fresh && !D.hidden) { fresh = false; front(); }
         if (calm < 2) T = (T + d) % LOOP;
         /* pinch in comes a little closer; pinch out pulls it back as it fades */
         const z = r.dist < rest0 ? Math.min(1.4, Math.pow(rest0 / r.dist, 0.6)) : Math.max(0.94, Math.pow(rest0 / r.dist, 0.3));
@@ -630,6 +642,6 @@
     }
     W.LowiHomeStream = { look: () => ({ on: !!(mesh && mesh.visible), k: +k.toFixed(3), loaded: P.n + (ripOk ? 1 : 0), t: +T.toFixed(2), sky: +skyK.toFixed(2), set: PANO.name,
             yaw: r3(VW.yaw), pitch: r3(VW.pitch), look: r3(L.yaw), lookUp: r3(L.pitch), tilt: TL.on ? (TL.raw == null ? 'wait' : 'on') : DOE ? (ASK && TL.ok !== true ? 'ask' : 'off') : 'none',
-            par: [r3(EO.x), r3(EO.y), r3(EO.z)], depth: whole() ? 1 : 0 }),
-        skyPose, skyDir, pickView, open, rest, center, ahead, tex, pano, tint, wants, drag, release, zoom, homeZoom: () => HZ, devTilt, PANO, set: () => ({ name: PANO.name }), inHome, painted: setPainted, time: t => { if (typeof t === 'number' && isFinite(t)) T = ((t % LOOP) + LOOP) % LOOP; return T; }, view: () => ({ yaw: VW.yaw, pitch: VW.pitch, tanX: VW.tanX, tanY: VW.tanY, eo: [U ? U.uEo.value.x : 0, U ? U.uEo.value.y : 0, U ? U.uEo.value.z : 0] }) };
+            par: [r3(EO.x), r3(EO.y), r3(EO.z)], depth: whole() ? 1 : 0, cut, zoom: r3(HZ) }),
+        skyPose, skyDir, pickView, open, rest, center, ahead, tex, pano, tint, wants, drag, release, zoom, homeZoom: () => HZ, devTilt, PANO, set: () => ({ name: PANO.name }), inHome, painted: setPainted, time: t => { if (typeof t === 'number' && isFinite(t)) T = ((t % LOOP) + LOOP) % LOOP; return T; }, view: () => ({ yaw: VW.yaw, pitch: VW.pitch, tanX: VW.tanX, tanY: VW.tanY, eo: [U ? U.uEo.value.x : 0, U ? U.uEo.value.y : 0, U ? U.uEo.value.z : 0], cut }), front: () => { front(); return cut; } };
 })();

@@ -808,6 +808,9 @@ document.getElementById("lwLaunch").offsetWidth</script>
   var D = document, H = D.documentElement, L = D.getElementById("lwLaunch"), A = window.LowiLaunch;
   function poster(){
     try { var P = JSON.parse(localStorage.getItem("lowi.launch.poster") || "null");
+      /* 16 Dec 2026 (owner: "when I open my app, the camera opens and shows something completely different"): only a picture taken of the
+         view the app opens on (c: 1, asOpens below). An older one may be of a turned view without her: it goes, with her spot, now. */
+      if (P && P.c !== 1) { localStorage.removeItem("lowi.launch.poster"); localStorage.removeItem("lowi.launch.her"); return ""; }
       if (P && /^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+\/=]+$/.test(P.u || "") && Math.abs(P.w - innerWidth) < 2 && Math.abs(P.h - innerHeight) < 2) return P.u;
     } catch(e){}
     return "";
@@ -848,12 +851,17 @@ document.getElementById("lwLaunch").offsetWidth</script>
      she in the picture, not swimming back from outside (her = LowiJellyHome.state(), asp = width / height). Otherwise the last good
      one stays. Without his home in 3D or without her there is nothing to turn or to miss: taken as before. */
   function asOpens(lk, zoom, her, asp){
-    if (lk && lk.on) { if (!(Math.abs(+lk.look || 0) < .02) || !(Math.abs(+lk.lookUp || 0) < .02)) return false; if (zoom != null && !(Math.abs(+zoom - 1) < .02)) return false; }
+    if (lk && lk.on) { if (!(Math.abs(+lk.look || 0) < .02) || !(Math.abs(+lk.lookUp || 0) < .02)) return false; if (zoom != null && !(Math.abs(+zoom - 1) < .02)) return false;
+      /* 16 Dec 2026: and not turned by the phone's tilt either (yaw: what the screen shows) */
+      if (lk.yaw != null && !(Math.abs(+lk.yaw) < .03)) return false; }
     if (her && her.on) { var p = her.p; if (her.away || !her.body || !p || !(Math.abs(p[0]) <= (asp > 0 ? asp : .46) * .9) || !(Math.abs(p[1]) <= .9)) return false; }
     return true;
   }
   /* a picture kept before this rule (no c mark) may be of a turned view: it goes as soon as it cannot be replaced by a good one */
   function dropOld(){ try { var P = JSON.parse(localStorage.getItem("lowi.launch.poster") || "null"); if (P && P.c !== 1) { localStorage.removeItem("lowi.launch.poster"); localStorage.removeItem("lowi.launch.her"); } } catch(e){} }
+  /* 16 Dec 2026: the picture behind Home's world (shown while the world is not drawn: before its first frame, or while the phone
+     takes the graphics away and gives them back, as it often does when the app comes back) is always the latest good one */
+  function usePoster(u){ try { H.style.setProperty("--lw-poster", 'url("' + u + '")'); H.classList.add("lw-poster"); } catch(e){} }
   function shoot(){
     var A = window.LowiWorld3D; if (!A || A.state !== "ready" || !A.onDrawn || !H.classList.contains("wh-world-live")) return;
     if (D.hidden || /(^|\s)(rd-p1-plus|rd-chat|lr-on)(\s|$)/.test(H.className)) return;
@@ -873,6 +881,7 @@ document.getElementById("lwLaunch").offsetWidth</script>
         if (u.length > 9000 && u.length < 400000) {
           var J = window.LowiJellyHome, her = J && J.pose ? J.pose() : null, t = Date.now();
           localStorage.setItem("lowi.launch.poster", JSON.stringify({ v: 1, t: t, w: W, h: Hh, u: u, c: 1 }));   /* c: taken of the view the app opens on (asOpens) */
+          usePoster(u);
           /* 15 Dec 2026: where she is in this picture, so the next opening starts her there (jelly-home.js fromPoster) */
           if (her) localStorage.setItem("lowi.launch.her", JSON.stringify({ v: 1, t: t, w: W, h: Hh, p: her.p, hd: her.hd, f: her.f })); else localStorage.removeItem("lowi.launch.her");
         }

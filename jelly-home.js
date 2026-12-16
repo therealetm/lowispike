@@ -452,12 +452,22 @@
     /* 15 Dec 2026 (the same glitch): the app opens on a still picture of her world taken with her in it (index.html #lwShellJs,
        lowi.launch.poster), and with it where she was then (lowi.launch.her). The first time Home shows, she starts at that spot, so the
        live world takes over from the picture without her jumping. Only when that picture is the one on screen (html.lw-poster). */
+    /* the opening's own view (home-stream.js front()): out of the picture (or swimming back to it), she is in front of you at once,
+       where Home always opens with her; in it, she stays where she is */
+    function fromCut(vw) {
+        S.over = 0; S.slip = [0, 0]; S.bk = 0;
+        if (!S.away && !S.follow && inView(S.p, vw.asp)) return;
+        const f = room(vw), q = frontSpot(f, [0, 0, S.p[2]], () => 0.5);
+        S.p = q.slice(); S.target = q.slice(); S.away = S.follow = false; S.mode = 'rest'; S.left = 2; S.snap = true; if (S.swim) S.swim.v = 0;
+    }
     function fromPoster() {
         if (S.posed) return; S.posed = true;
         try {
             if (!H.classList.contains('lw-poster')) return;
             const o = JSON.parse(LS.get('lowi.launch.her') || 'null'), ok = a => Array.isArray(a) && a.length === 3 && a.every(n => typeof n === 'number' && isFinite(n));
             if (!o || o.v !== 1 || Math.abs(o.w - W.innerWidth) > 2 || Math.abs(o.h - W.innerHeight) > 2 || !ok(o.p) || !ok(o.hd)) return;
+            /* 16 Dec 2026: a spot out of the picture (kept by an older build from a turned view) is not where the app opens: she starts in front */
+            const asp = W.innerWidth / Math.max(1, W.innerHeight); if (!(Math.abs(o.p[0]) <= asp * 0.9) || !(Math.abs(o.p[1]) <= 0.9)) return;
             S.p = o.p.slice(); S.target = o.p.slice(); S.h = o.hd.slice(); if (typeof o.f === 'number' && isFinite(o.f)) S.face = o.f;
             S.mode = 'rest'; S.left = 2; S.snap = true;
         } catch (e) { }
@@ -585,6 +595,10 @@
         const wantsDock = S.holo, hasFood = nFood > 0;
         /* the view turned or zoomed: she, where she is heading and every crumb stay where they are in the world */
         const hv = homeView();
+        /* 16 Dec 2026 (owner: "when I open my app, the camera opens and shows something completely different"): the app opened again
+           (home-stream.js front(): the view looks ahead, cut counts it). That is no turn in the world: she is not carried off; if she
+           was out of the picture she is in front of you again (fromCut) */
+        if (hv && S.hv && hv.cut !== S.hv.cut) { fromCut(vw); S.hv = hv; }
         if (hv && S.hv) {
             const dy = wrapA(hv.yaw - S.hv.yaw), dp = hv.pitch - S.hv.pitch;
             if (dy || dp || hv.tanY !== S.hv.tanY) {

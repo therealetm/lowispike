@@ -69,7 +69,7 @@ test('the cover draws the start screen: the picture of the world, no copy of the
     let p = run({ 'lowi.launch.shell': SHELL({ tab: 'home' }) });
     assert.strictEqual(p.L.children.length, 0, 'no own picture yet: the plain cover');
     assert.ok(!p.classes.has('lw-poster'));
-    p = run({ 'lowi.launch.shell': SHELL({ tab: 'home' }), 'lowi.launch.poster': JSON.stringify({ v: 1, w: 390, h: 844, u: 'data:image/jpeg;base64,AAAA' }) });
+    p = run({ 'lowi.launch.shell': SHELL({ tab: 'home' }), 'lowi.launch.poster': JSON.stringify({ v: 1, c: 1, w: 390, h: 844, u: 'data:image/jpeg;base64,AAAA' }) });
     let w = p.L.children[0];
     assert.ok(w && /lws lws-misty/.test(w.className), 'the world');
     assert.strictEqual(w.innerHTML, '<i class="lws-grab"></i>', 'the grab handle Home has, nothing else: no copy of the bar');
@@ -77,16 +77,16 @@ test('the cover draws the start screen: the picture of the world, no copy of the
     /* 13 Dec 2026: never a Community skeleton on the cover, even with Community as the start */
     p = run({ 'lowi.launch.shell': SHELL({ tab: 'foryou', dock: '' }), 'lowispike.lang': 'es', 'lowi.redesign.start': 'community' });
     assert.strictEqual(p.L.children.length, 0, 'Community start: the plain cover');
-    p = run({ 'lowi.launch.shell': SHELL({ tab: 'home', dock: '<form onclick="x()"><button>+</button></form>' }), 'lowi.launch.poster': JSON.stringify({ v: 1, w: 390, h: 844, u: 'data:image/jpeg;base64,AAAA' }) });
+    p = run({ 'lowi.launch.shell': SHELL({ tab: 'home', dock: '<form onclick="x()"><button>+</button></form>' }), 'lowi.launch.poster': JSON.stringify({ v: 1, c: 1, w: 390, h: 844, u: 'data:image/jpeg;base64,AAAA' }) });
     assert.ok(!/onclick|rd-bar|lws-dock|lws-tabs|lws-pill/.test(p.L.children[0].innerHTML), 'an old saved bar is never drawn');
     assert.doesNotMatch(shellCss + shellJs, /lws-dock|lws-cap|lws-pill|lws-card|lws-com/, 'the bar copy and the Community shell are gone, styles and all');
     p = run({});
     assert.strictEqual(p.L.children.length, 0, 'a first start keeps the plain cover');
-    p = run({ 'lowi.launch.shell': SHELL({ tab: 'home' }), 'lowi.launch.poster': JSON.stringify({ v: 1, w: 390, h: 844, u: 'data:image/jpeg;base64,AAAA' }) });
+    p = run({ 'lowi.launch.shell': SHELL({ tab: 'home' }), 'lowi.launch.poster': JSON.stringify({ v: 1, c: 1, w: 390, h: 844, u: 'data:image/jpeg;base64,AAAA' }) });
     assert.strictEqual(p.H.style['--lw-poster'], 'url("data:image/jpeg;base64,AAAA")', 'the person\'s own world picture');
-    p = run({ 'lowi.launch.shell': SHELL({ tab: 'home' }), 'lowi.launch.poster': JSON.stringify({ v: 1, w: 320, h: 568, u: 'data:image/jpeg;base64,AAAA' }) });
+    p = run({ 'lowi.launch.shell': SHELL({ tab: 'home' }), 'lowi.launch.poster': JSON.stringify({ v: 1, c: 1, w: 320, h: 568, u: 'data:image/jpeg;base64,AAAA' }) });
     assert.strictEqual(p.H.style['--lw-poster'], undefined, 'a picture from another screen size is not used (the shipped one is)');
-    p = run({ 'lowi.launch.shell': SHELL({ tab: 'home' }), 'lowi.launch.poster': JSON.stringify({ v: 1, w: 390, h: 844, u: 'javascript:alert(1)' }) });
+    p = run({ 'lowi.launch.shell': SHELL({ tab: 'home' }), 'lowi.launch.poster': JSON.stringify({ v: 1, c: 1, w: 390, h: 844, u: 'javascript:alert(1)' }) });
     assert.strictEqual(p.H.style['--lw-poster'], undefined, 'only a plain picture');
     assert.ok(fs.existsSync(path.join(root, 'launch/home-poster.webp')) && fs.statSync(path.join(root, 'launch/home-poster.webp')).size < 80000, 'a small shipped poster');
     assert.match(read('sw.js'), /STATIC\.push\("launch\/home-poster\.webp"\)/, 'precached');

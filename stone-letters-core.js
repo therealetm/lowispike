@@ -114,7 +114,19 @@
     /* how big the handwriting is: short letters big, long ones smaller, so every letter fits its piece of bark */
     const handSize = n => n < 60 ? 34 : n < 140 ? 27 : n < 260 ? 22 : n < 380 ? 19 : 16;
 
-    const core = { HOURS, LEVEL_XP, SUN_STEP, CREDIT_PRICE, MAX, MAX_LINES, NAME_MAX, BAD, HANDLE_RX, SITE, TX, levelOfXp, tierOfLevel, tierOf, hoursOf, boosted, why, cleanName, link, handleIn, speedText, errText, eta, fill, seedOf, outline, pathOf, lines, barkSVG, handSize };
+    /* 15 Dec 2026: the birthday wish cut into your tree during your birthday month (stone-letters.js wish()): from your companion,
+       not a letter. lines: the two lines in the bark; say: what she says when you tap it; aria: its spoken label */
+    const WISH = {
+        en: { a: 'Happy birthday', b: 'from {c}', say: 'Happy birthday! I carved it for you.', aria: 'Carved in your tree: Happy birthday, from {c}. Tap to hear it.' },
+        de: { a: 'Alles Gute zum', b: 'Geburtstag! {c}', say: 'Alles Gute zum Geburtstag! Das habe ich für dich geschnitzt.', aria: 'In deinen Baum geschnitzt: Alles Gute zum Geburtstag, von {c}. Tippe, um es zu hören.' },
+        es: { a: 'Feliz cumpleaños', b: 'de {c}', say: '¡Feliz cumpleaños! Lo tallé para ti.', aria: 'Tallado en tu árbol: Feliz cumpleaños, de {c}. Toca para oírlo.' }
+    };
+    function wish(name, lang) {
+        const L = WISH[String(lang || 'en').slice(0, 2)] || WISH.en, c = cleanName(name) || '', f = t => t.replace('{c}', c).replace(/\s+/g, ' ').trim();
+        return { lines: c ? [L.a, f(L.b)] : [L.a + (L === WISH.de ? ' Geburtstag' : '')], say: L.say, aria: f(c ? L.aria : L.aria.replace(/,? (from|von|de) \{c\}/, '')) };
+    }
+
+    const core = { WISH, wish, HOURS, LEVEL_XP, SUN_STEP, CREDIT_PRICE, MAX, MAX_LINES, NAME_MAX, BAD, HANDLE_RX, SITE, TX, levelOfXp, tierOfLevel, tierOf, hoursOf, boosted, why, cleanName, link, handleIn, speedText, errText, eta, fill, seedOf, outline, pathOf, lines, barkSVG, handSize };
     if (typeof module === 'object' && module.exports) module.exports = core;
     else root.LowiStoneCore = core;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -329,6 +329,11 @@
     function carvings() {
         const k3 = K(), out = {}; if (!k3) return out;
         for (const p of k3.PAGES) out[p.id] = [];
+        /* 15 Dec 2026 (the owner: "on their tree it should say happy birthday also engraved, like a nice birthday wish. That only disappears
+           when it's not their birthday month anymore"): during your birthday month a wish from your companion is cut along the left leg
+           of the arch (in view at Home), in her colour. It is not a letter: it is not in the inbox, has no writer, cannot be kept,
+           hidden, answered or reported and counts nowhere; a tap makes her say it. It needs no account. */
+        const w = wish(); if (w) out.arch.push(w);
         if (!me() || S.off) return out;
         out.door.push({ kind: 'script', id: 'mail', seed: k3.seedOf(me()), glow: 0.75, her: 0 });
         const newest = (a, b) => when(b) - when(a);
@@ -336,11 +341,18 @@
         S.inbox.filter(l => l.state === 'kept').sort(newest).forEach(l => { const pg = l.x == null || l.z == null ? 'door' : k3.pageAt(l.x, l.z); (out[pg] || out.door).push({ kind: 'letter', id: l.id, body: l.body, glow: 0.5, her: 0 }); });
         return out;
     }
+    /* the birthday wish of this month, or null: { kind: 'wish', id: 'bday-<year>', lines, say (her words when you tap it), aria } */
+    function wish() {
+        try {
+            const F = W.LowiFestive, B = W.LowiVitalsBridge, bd = B && B.profile && B.profile() && B.profile().bday; if (!F || !bd || !F.isBirthdayMonth(bd)) return null;
+            const x = C.wish(comp().name, lang()); return { kind: 'wish', id: 'bday-' + F.yearKey(), lines: x.lines, say: x.say, aria: x.aria, glow: 1, her: 1, key: lang() + x.lines.join('/') };
+        } catch (e) { return null; }
+    }
     /* how much of a letter is carved yet: all of it once you have seen it carved; the first time, it writes itself (CARVE_S) */
     const BK = { key: {}, base: {}, fit: {}, gl: null, ver: -1, r3: null, anim: {}, font: 0, her: null, herAt: 0, rang: -1 };
     const seenKey = (pid, it) => 'c:' + it.id + '@' + pid;
     function reveal(pid, it) {
-        if (it.kind !== 'letter' || still()) return 1;
+        if ((it.kind !== 'letter' && it.kind !== 'wish') || still()) return 1;
         const k = seenKey(pid, it); if (S.seen[k]) return 1;
         const t0 = BK.anim[k]; return t0 == null ? 0 : Math.min(1, (S.now - t0) / CARVE_S);
     }
@@ -356,7 +368,7 @@
         const all = carvings(), her = BK.her;
         for (const p of k3.PAGES) {
             const items = all[p.id] || [], fit = k3.layout(p, items.map(i => i.kind)).length, shown = items.slice(0, fit);
-            const key = shown.map(i => i.id + ':' + i.glow + ':' + Math.floor(reveal(p.id, i) * 16)).join('|') + (shown.length ? '#' + BK.font + her.join(',') : '');
+            const key = shown.map(i => i.id + ':' + i.glow + ':' + (i.key || '') + ':' + Math.floor(reveal(p.id, i) * 16)).join('|') + (shown.length ? '#' + BK.font + her.join(',') : '');
             BK.fit[p.id] = shown;
             if ((BK.key[p.id] || '') === key) continue;
             try {
@@ -369,7 +381,7 @@
     }
     /* a letter not seen carved yet starts carving itself once its bark is in view; when it is done, a soft sound (one, however many) */
     function carveOn(pid, it, inView) {
-        if (it.kind !== 'letter') return; const k = seenKey(pid, it); if (S.seen[k]) return;
+        if (it.kind !== 'letter' && it.kind !== 'wish') return; const k = seenKey(pid, it); if (S.seen[k]) return;
         if (still()) { S.seen[k] = 1; LS.set('lowi.stones.seen', JSON.stringify(S.seen)); return; }
         if (BK.anim[k] == null) { if (inView) BK.anim[k] = S.now; return; }
         if (S.now - BK.anim[k] >= CARVE_S) { S.seen[k] = 1; delete BK.anim[k]; LS.set('lowi.stones.seen', JSON.stringify(S.seen)); if (BK.rang !== S.now) { BK.rang = S.now; try { W.LowiJellyVoice && W.LowiJellyVoice.play('drop', {}); } catch (e) { } } }
@@ -397,11 +409,14 @@
        while you pick one (those are seen and tapped) */
     function labels() {
         let host = D.getElementById('slMarks'); if (!host) { css(); host = D.createElement('div'); host.id = 'slMarks'; host.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;z-index:61'; D.body.appendChild(host); }
-        const html = S.boxes.map(b => { const l = b.id === 'mail' ? null : letter(b.id); return '<button type="button" data-slm="' + esc(b.id) + '" aria-label="' + esc(l ? t('stoneA', { n: l.from_name || '…' }) : t('mailStone')) + '" style="position:fixed;left:' + Math.round(b.x - b.w / 2) + 'px;top:' + Math.round(b.y - b.h / 2) + 'px;width:' + Math.round(b.w) + 'px;height:' + Math.round(b.h) + 'px;opacity:0;pointer-events:none;border:0;padding:0;background:none"></button>'; }).join('') +
+        const html = S.boxes.map(b => { const l = b.id === 'mail' ? null : letter(b.id), wi = isWish(b.id) ? wish() : null; return '<button type="button" data-slm="' + esc(b.id) + '" aria-label="' + esc(wi ? wi.aria : l ? t('stoneA', { n: l.from_name || '…' }) : t('mailStone')) + '" style="position:fixed;left:' + Math.round(b.x - b.w / 2) + 'px;top:' + Math.round(b.y - b.h / 2) + 'px;width:' + Math.round(b.w) + 'px;height:' + Math.round(b.h) + 'px;opacity:0;pointer-events:none;border:0;padding:0;background:none"></button>'; }).join('') +
             S.trees.map((b, i) => '<button type="button" class="sl-tree" data-slt="' + esc(b.id) + '" aria-label="' + esc(t('treeA', { n: i + 1 })) + '" style="left:' + Math.round(b.x) + 'px;top:' + Math.round(b.y) + 'px;width:' + Math.round(b.w) + 'px;height:' + Math.round(b.h) + 'px;transform:translate(-50%,-50%) rotate(' + b.lean + 'deg)"><i></i></button>').join('');
         const key = S.boxes.map(b => b.id + ':' + Math.round(b.x / 8) + ':' + Math.round(b.y / 8)).join('|') + '#' + S.trees.map(b => b.id + ':' + Math.round(b.x / 4) + ':' + Math.round(b.y / 4)).join('|'); if (host._k !== key) { host._k = key; host.innerHTML = html; }
     }
     /* the carving under a finger: the nearest middle wins where two boxes meet */
+    const isWish = id => /^bday-\d{4}$/.test(String(id || ''));
+    /* a tap on the wish: she says it, in her own bubble and voice (jelly-talk.js tell: only while she is awake and free) */
+    function sayWish() { const w = wish(); if (!w) return; try { W.LowiJellyTalk && W.LowiJellyTalk.tell && W.LowiJellyTalk.tell(w.say, 4200); } catch (e) { } }
     function carvingUnder(x, y) { let best = null, bd = 1e9; for (const b of S.boxes) { if (Math.abs(x - b.x) > b.w / 2 || Math.abs(y - b.y) > b.h / 2) continue; const d = Math.hypot((x - b.x) / b.w, (y - b.y) / b.h); if (d < bd) { bd = d; best = b; } } return best; }
     function treeUnder(x, y) { let best = null, bd = 1e9; for (const b of S.trees) { const d = Math.hypot((x - b.x) / Math.max(40, b.w * 0.7), (y - b.y) / Math.max(56, b.h * 0.6)); if (d < 1 && d < bd) { bd = d; best = b; } } return best; }
     function placeMode(id) {
@@ -424,6 +439,7 @@
         if (S.place) { const b = treeUnder(x, y); if (b) return placeAt(b.id); const bar = D.getElementById('slBar'); if (bar) bar.querySelector('p').textContent = t('placeSky'); return; }
         const b = carvingUnder(x, y); if (!b) return;
         if (b.id === 'mail') return open();
+        if (isWish(b.id)) return sayWish();
         show('read', b.id);
     }
     const prop = {
@@ -436,7 +452,7 @@
         hit(x, y) { return !!S.place || !!carvingUnder(x, y); },
         tap
     };
-    D.addEventListener('click', ev => { const tb = ev.target && ev.target.closest ? ev.target.closest('#slMarks [data-slt]') : null; if (tb && S.place) { ev.preventDefault(); placeAt(tb.getAttribute('data-slt')); return; } const b = ev.target && ev.target.closest ? ev.target.closest('#slMarks [data-slm]') : null; if (!b) return; const id = b.getAttribute('data-slm'); if (id === 'mail') open(); else show('read', id); });
+    D.addEventListener('click', ev => { const tb = ev.target && ev.target.closest ? ev.target.closest('#slMarks [data-slt]') : null; if (tb && S.place) { ev.preventDefault(); placeAt(tb.getAttribute('data-slt')); return; } const b = ev.target && ev.target.closest ? ev.target.closest('#slMarks [data-slm]') : null; if (!b) return; const id = b.getAttribute('data-slm'); if (id === 'mail') open(); else if (isWish(id)) sayWish(); else show('read', id); });
     D.addEventListener('keydown', ev => {
         if (ev.key === 'Escape') { if (S.page) { backOne(); ev.stopPropagation(); } else if (S.place) placeOff(); }
     }, true);
@@ -456,6 +472,7 @@
     /* her page (misty-hub.js) has a Letters row: it opens this page once LowiLetters.open exists */
     W.LowiLetters = { open: () => open() };
     W.LowiStoneLetters = { open, write, placeAt: id => placeAt(id), trees: () => S.trees.map(b => ({ id: b.id, x: Math.round(b.x), y: Math.round(b.y) })),
+        wish: () => wish(),
         bark: () => { const o = {}; for (const k of Object.keys(BK.fit)) o[k] = { items: BK.fit[k].map(i => i.id), cut: BK.key[k] || '' }; return o; }, read: id => show('read', id), close: closeAll, load, label: n => ({ text: t('btn'), aria: t('btnA', { n }) }),
         state: () => ({ inbox: S.inbox.map(l => Object.assign({}, l)), sent: S.sent.slice(), box: S.box, off: S.off, page: S.page ? S.page.kind : '', stack: S.stack.length, place: S.place, boxes: S.boxes.map(b => ({ id: b.id, x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.w), h: Math.round(b.h) })), world: S.world }),
         _set: o => { Object.assign(S, o || {}); paint(); } };

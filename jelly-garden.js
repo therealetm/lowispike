@@ -36,6 +36,10 @@
         coral: { price: 6, need: [0, 1, 4, 8], h: 0.6 }
     };
     const KIND_IDS = Object.keys(KINDS);
+    /* the birthday garden (gift() below): [kind, bank (-1 left, 1 right), metres ahead, how far out to the side (x = side * f * d)];
+       MAX gift plants in all, FLIES butterflies at least, BIG how much taller a gift plant stands */
+    const GIFT = { MAX: 20, FLIES: 4, BIG: 1.35, SPOTS: [['flower', -1, 2.5, 0.25], ['flower', 1, 2.6, 0.25], ['coral', -1, 3.3, 0.2], ['fern', 1, 3.5, 0.21], ['flower', -1, 4.4, 0.21], ['flower', 1, 4.7, 0.21], ['fern', -1, 5.9, 0.2], ['coral', 1, 6.2, 0.2], ['flower', -1, 7.8, 0.17], ['flower', 1, 8.1, 0.17]] };
+    const GIFT_KEY = /^bday:\d{4}$/;
     const FLY = { price: 8 };
     /* colour drops: what they tint, and their colours (as seen on screen, 0..1) */
     const DROPS = {
@@ -66,9 +70,11 @@
          bag: { flower: 1, ... } (seeds not planted yet), flies (butterflies), own: ['water:rose', ...] (drops bought),
          on: { water: 'rose', stone: '', leaf: '' } (drops in use), spent (sunbeams spent),
          bank: { base, days: { 'YYYY-MM-DD': sunbeams }, cut } (sunbeams earned: days older than KEEP are added up in base and
-                 never counted again; cut is the last such day), n (the next plant's number) }
+                 never counted again; cut is the last such day), n (the next plant's number),
+         gifts: ['bday:2026', ...] (15 Dec 2026: the birthday gardens already given, one per birthday; a plant of one carries
+                 gift: 'bday:2026', is full grown from the start, a little taller, and does not use up the 24 places) }
        A new garden starts with one cell flower seed in the bag: a gift, so nobody starts in front of an empty shop. */
-    function blank() { return { v: 1, plants: [], bag: { flower: 1, fern: 0, moss: 0, coral: 0 }, flies: 0, own: [], on: { water: '', stone: '', leaf: '' }, spent: 0, bank: { base: 0, days: {}, cut: '' }, n: 1 }; }
+    function blank() { return { v: 1, plants: [], bag: { flower: 1, fern: 0, moss: 0, coral: 0 }, flies: 0, own: [], on: { water: '', stone: '', leaf: '' }, spent: 0, bank: { base: 0, days: {}, cut: '' }, n: 1, gifts: [] }; }
     const int = (v, a, b) => { v = Math.floor(+v); return isFinite(v) ? clamp(v, a, b) : a; };
     function parse(raw) {
         let o = null; try { o = typeof raw === 'string' ? JSON.parse(raw || 'null') : raw; } catch (e) { o = null; }
@@ -76,14 +82,19 @@
         if (!o || typeof o !== 'object' || Array.isArray(o)) return out;
         out.bag.flower = 0;
         const seen = {};
+        let own = 0, gifted = 0;
         for (const p of Array.isArray(o.plants) ? o.plants : []) {
-            if (out.plants.length >= G.MAX) break;
             if (!p || typeof p !== 'object' || !KINDS[p.k] || !isFinite(+p.x) || !isFinite(+p.z)) continue;
+            const gift = typeof p.gift === 'string' && GIFT_KEY.test(p.gift) ? p.gift : '';
+            if (gift ? gifted >= GIFT.MAX : own >= G.MAX) continue;
             const id = typeof p.id === 'string' && /^p\d{1,6}$/.test(p.id) && !seen[p.id] ? p.id : ''; if (!id) continue;
             const d = Math.hypot(+p.x, +p.z); if (d < G.NEAR * 0.5 || d > G.FAR * 1.5) continue;
-            seen[id] = 1;
-            out.plants.push({ id, k: p.k, x: +(+p.x).toFixed(3), z: +(+p.z).toFixed(3), g: int(p.g, 0, 99), at: DAY.test(p.at) ? p.at : '', last: DAY.test(p.last) ? p.last : '', hb: DAY.test(p.hb) ? p.hb : '', s: int(p.s == null ? -1 : p.s, -1, 3) });
+            seen[id] = 1; if (gift) gifted++; else own++;
+            const q = { id, k: p.k, x: +(+p.x).toFixed(3), z: +(+p.z).toFixed(3), g: int(p.g, 0, 99), at: DAY.test(p.at) ? p.at : '', last: DAY.test(p.last) ? p.last : '', hb: DAY.test(p.hb) ? p.hb : '', s: int(p.s == null ? -1 : p.s, -1, 3) };
+            if (gift) q.gift = gift;
+            out.plants.push(q);
         }
+        for (const k of Array.isArray(o.gifts) ? o.gifts : []) if (typeof k === 'string' && GIFT_KEY.test(k) && out.gifts.indexOf(k) < 0) out.gifts.push(k);
         if (o.bag && typeof o.bag === 'object') for (const k of KIND_IDS) out.bag[k] = int(o.bag[k], 0, 99);
         out.flies = int(o.flies, 0, G.FLY_MAX);
         for (const id of Array.isArray(o.own) ? o.own : []) if (DROP_IDS.indexOf(id) >= 0 && out.own.indexOf(id) < 0) out.own.push(id);
@@ -212,7 +223,7 @@
     /* a seed from the bag goes into the ground: the plant, or { why: 'bag' | 'full' | 'far' | 'close' } */
     function plant(st, kind, x, z, today) {
         if (!KINDS[kind] || !(st.bag[kind] > 0)) return { why: 'bag' };
-        if (st.plants.length >= G.MAX) return { why: 'full' };
+        if (st.plants.filter(q => !q.gift).length >= G.MAX) return { why: 'full' };
         const why = spotFree(st, x, z); if (why) return { why };
         st.bag[kind]--;
         const p = { id: 'p' + st.n++, k: kind, x: +x.toFixed(3), z: +z.toFixed(3), g: 0, at: today, last: today, hb: '', s: -1 };
@@ -221,6 +232,29 @@
     function move(st, id, x, z) { const p = st.plants.find(q => q.id === id); if (!p) return { why: 'what' }; const why = spotFree(st, x, z, id); if (why) return { why }; p.x = +x.toFixed(3); p.z = +z.toFixed(3); return p; }
     /* taken out: its seed is back in the bag (what you paid for is never lost; it starts again as a seed) */
     function remove(st, id) { const i = st.plants.findIndex(q => q.id === id); if (i < 0) return false; const p = st.plants.splice(i, 1)[0]; st.bag[p.k] = Math.min(99, (st.bag[p.k] | 0) + 1); return true; }
+
+    /* ---------- the birthday garden (15 Dec 2026) ----------
+       The owner: "on your birthday, you can also get something to decorate your cave. We gift them that too, maybe like a finished
+       garden, or completely finished outgrown flowers, something impressive". One per birthday (key 'bday:<year>'): full-grown plants
+       on both banks of his stream, a little taller than grown ones, and butterflies over them. They are plants like any other from
+       then on (they stay, can be moved or taken out), cost nothing and take none of the 24 places. A spot that is taken moves a
+       little further out; a later birthday fills up to GIFT.MAX gift plants in all.
+       -> { key, plants: [ids], flies (added) } or null when this birthday's garden was given already */
+    function gift(st, key, today) {
+        if (!st || !GIFT_KEY.test(key || '') || st.gifts.indexOf(key) >= 0) return null;
+        const ids = []; let have = st.plants.filter(q => q.gift).length;
+        for (const [k, side, d, f] of GIFT.SPOTS) {
+            if (have >= GIFT.MAX) break;
+            let at = null;
+            for (let t = 0; t < 6 && !at; t++) { const dd = d + t * 0.35, x = side * (f + t * 0.012) * dd, z = -Math.sqrt(Math.max(0.01, dd * dd - x * x)); if (!spotFree(st, x, z)) at = [x, z]; }
+            if (!at) continue;
+            const p = { id: 'p' + st.n++, k, x: +at[0].toFixed(3), z: +at[1].toFixed(3), g: KINDS[k].need[3], at: DAY.test(today || '') ? today : '', last: DAY.test(today || '') ? today : '', hb: '', s: 3, gift: key };
+            st.plants.push(p); ids.push(p.id); have++;
+        }
+        const f0 = st.flies; st.flies = Math.min(G.FLY_MAX, Math.max(st.flies, GIFT.FLIES));
+        st.gifts.push(key);
+        return { key, plants: ids, flies: st.flies - f0 };
+    }
 
     /* ---------- cell butterflies ---------- */
     const hash = (a, b) => { let h = (a * 374761393 + b * 668265263) >>> 0; h = ((h ^ (h >>> 13)) * 1274126177) >>> 0; return (h ^ (h >>> 16)) >>> 0; };
@@ -271,7 +305,7 @@
     };
     const fill = (s, o) => String(s).replace(/\{(\w+)\}/g, (m, k) => (o && o[k] != null ? o[k] : ''));
 
-    const core = { KEY, G, KINDS, KIND_IDS, FLY, DROPS, DROP, STONE_KIND, PARTS, DROP_IDS, TX, fill, blank, parse, dayKey, dayAdd, dayDiff, noon, dayOf, rideBeams, bankSync, earned, balance, priceOf, buy, use, tints, stage, grow, tend, fullIn, basis, ground, project, spotFree, plant, move, remove, flyAt };
+    const core = { KEY, G, GIFT, gift, KINDS, KIND_IDS, FLY, DROPS, DROP, STONE_KIND, PARTS, DROP_IDS, TX, fill, blank, parse, dayKey, dayAdd, dayDiff, noon, dayOf, rideBeams, bankSync, earned, balance, priceOf, buy, use, tints, stage, grow, tend, fullIn, basis, ground, project, spotFree, plant, move, remove, flyAt };
     if (typeof module === 'object' && module.exports) { module.exports = core; return; }
 
     /* ---------- in her aquarium ---------- */
@@ -449,7 +483,7 @@
         for (const p of S.st.plants) {
             live[p.id] = 1; let o = S.sp[p.id]; if (!o) { o = S.sp[p.id] = sprite('aq-plant', 69); o.sp.center.set(0.5, G.BASE); o.pop = 1; }
             const s = stage(p), key = p.k + ':' + s; if (o.key !== key) { if (o.key) o.pop = 1; o.mat.map = texFor(p.k, s); o.mat.needsUpdate = true; o.key = key; }
-            const q = project(p.x, 0, p.z, v), n = +p.id.slice(1), vary = 0.88 + (hash(n, 3) % 100) / 100 * 0.26, hM = KINDS[p.k].h * vary;
+            const q = project(p.x, 0, p.z, v), n = +p.id.slice(1), vary = (0.88 + (hash(n, 3) % 100) / 100 * 0.26) * (p.gift ? GIFT.BIG : 1), hM = KINDS[p.k].h * vary;
             tops.push({ x: p.x, z: p.z, top: hM * (s === 0 ? 0.12 : s === 1 ? 0.3 : s === 2 ? 0.55 : 0.82) });
             o.pop = Math.max(0, o.pop - dt * 2.2);
             const side = q ? Math.max(hM / G.FRAME / (q.f * v.tanY), s === 0 ? 0.2 : s === 1 ? 0.16 : 0) : 0, inside = !!q && Math.abs(q.nx) < 1 + side / e.vw.asp && q.ny < 1.05 && q.ny + side > -1.05;
@@ -618,7 +652,7 @@
         const have = KIND_IDS.filter(k => S.st.bag[k] > 0);
         if (!S.pick && (!S.kind || !(S.st.bag[S.kind] > 0))) S.kind = have[0] || '';
         const picked = S.pick ? S.st.plants.find(p => p.id === S.pick) : null; if (S.pick && !picked) S.pick = '';
-        const q = S.msg || (picked ? t('picked', { t: kindName(picked.k) }) : S.st.plants.length >= G.MAX ? t('full') : S.kind ? t('askKind', { t: kindName(S.kind) }) : t('none'));
+        const q = S.msg || (picked ? t('picked', { t: kindName(picked.k) }) : S.st.plants.filter(q => !q.gift).length >= G.MAX ? t('full') : S.kind ? t('askKind', { t: kindName(S.kind) }) : t('none'));
         let row = '';
         if (picked) row = '<button type="button" class="jg-out" data-jg="out">' + esc(t('out')) + '</button>';
         else if (have.length) row = '<div class="jg-seeds">' + have.map(k => '<button type="button" class="jg-seed" data-jg="seed" data-kind="' + k + '" aria-pressed="' + (S.kind === k) + '" aria-label="' + esc(t('seedN', { t: kindName(k), n: S.st.bag[k] })) + '"><img alt="" src="' + thumb(k, 3) + '"><b>' + S.st.bag[k] + '</b></button>').join('') + '</div>';
@@ -818,13 +852,15 @@
     /* the ride (stream-ride.js homeProps): your plants, standing where they stand, in their own pictures */
     const rideCv = {};
     function ridePics() {
-        return S.st.plants.map(p => { const s = stage(p), key = p.k + ':' + s + ':' + (S.st.on.leaf || ''), n = +p.id.slice(1), vary = 0.88 + (hash(n, 3) % 100) / 100 * 0.26;
+        return S.st.plants.map(p => { const s = stage(p), key = p.k + ':' + s + ':' + (S.st.on.leaf || ''), n = +p.id.slice(1), vary = (0.88 + (hash(n, 3) % 100) / 100 * 0.26) * (p.gift ? GIFT.BIG : 1);
             if (!rideCv[key]) rideCv[key] = canvasFor(p.k, s);
             return { x: p.x, z: p.z, h: KINDS[p.k].h * vary / G.FRAME * (s === 0 ? 2.2 : 1), w: 1, base: G.BASE, cv: rideCv[key] }; });
     }
     W.LowiJellyGarden = Object.assign({
         state: () => ({ mode: S.mode, kind: S.kind, pick: S.pick, plants: S.st.plants.map(p => Object.assign({ stage: stage(p) }, p)), bag: Object.assign({}, S.st.bag), flies: S.st.flies, shown: S.flies.filter(f => f.sp.visible).length, own: S.st.own.slice(), on: Object.assign({}, S.st.on), balance: balance(S.st), earned: earned(S.st), spent: S.st.spent, boxes: S.boxes.map(b => ({ id: b.id, x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.w), h: Math.round(b.h) })), page: !!S.page, msg: S.msg, synced: S.synced }),
         count: () => S.st.plants.length, seen: () => S.boxes.length,
+        /* 15 Dec 2026: the birthday garden (birthday.js): given once per key, kept with the garden; null when it was given already */
+        giveGift: key => { S.st = parse(LS.get(KEY)); const r = gift(S.st, key, today()); if (r) { save(); if (S.page) paintPage(); } return r; }, gifts: () => S.st.gifts.slice(),
         /* 9 Dec 2026: letters on stone (stone-letters.js) spend sunbeams too, from the same purse (the server checks its own week) */
         spend: n => { n = Math.max(0, n | 0); if (!n || balance(S.st) < n) return false; S.st.spent += n; save(); if (S.page) paintPage(); return true; }, visit, open: openPage, close: closePage, plantMode: setMode, ridePics, mixGo, mixing: () => (S.mix ? { part: S.mix.part, phase: S.mix.phase, t: +S.mix.t.toFixed(2), x: S.mix.x, z: S.mix.z } : null), sync: () => { const g = sync(); if (S.page) paintPage(); return g; }
     }, core);

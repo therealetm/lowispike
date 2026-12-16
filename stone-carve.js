@@ -65,7 +65,7 @@
         return { x0, y0, pw: x1 - x0, ph: y1 - y0, cx: X - x0, cy: Y - y0 };
     }
     /* what fits on a bark, top to bottom (pixels, from the top left of the bark, y down along the trunk): the script, then letters of up
-       to 3 lines of handwriting; what does not fit is left off (the Letters page still has it) */
+       to 3 lines of handwriting; what does not fit is left off (the Letters page still has it); 'wish': see below */
     function layout(p, kinds) {
         const W = p.w * PPD, H = p.h * PPD, pad = Math.round(W * 0.1), iw = W - 2 * pad, out = [];
         const fs = Math.round(clamp(W / 4.4, 10, 22)), lh = Math.round(fs * 1.04), chars = Math.max(6, Math.floor(iw / (fs * 0.4)));
@@ -74,6 +74,11 @@
             if (k === 'script') {
                 const cols = W < 70 ? 2 : 3, h = Math.round(Math.min(iw / cols * 1.25 * 4, H * 0.42));
                 if (y + h > H - pad) break; out.push({ kind: k, x: pad, y, w: iw, h, cols, rows: 4, lw: +Math.max(1.6, W / 26).toFixed(1) }); y += h + Math.round(fs * 0.7);
+            } else if (k === 'wish') {
+                /* 15 Dec 2026: a wish (the birthday wish, stone-letters.js) is cut along the trunk, big: it takes up to 80% of the bark and
+                   is left off when less than a third of the bark is free */
+                const h = Math.round(Math.min(H * 0.8, H - pad - y));
+                if (h < H * 0.33) continue; out.push({ kind: k, x: pad, y, w: iw, h }); y += h + Math.round(fs * 0.7);
             } else {
                 const h = lh * 3;
                 if (y + h > H - pad) break; out.push({ kind: k, x: pad, y, w: iw, h, fs, lh, chars, n: 3 }); y += h + Math.round(fs * 0.55);
@@ -168,7 +173,7 @@
         const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, b.x0, b.y0, b.pw, b.ph, 0, 0, b.pw, b.ph);
         const d = x.getImageData(0, 0, b.pw, b.ph); c.width = c.height = 1; return d;
     }
-    /* the page as a canvas the size of pageBox: items [{ kind: 'script' | 'letter', seed, body, glow 0..1, her 0..1 }] top to bottom;
+    /* the page as a canvas the size of pageBox: items [{ kind: 'script' | 'letter' | 'wish' (lines: [..]), seed, body, glow 0..1, her 0..1 }] top to bottom;
        o.base (readBase), o.lines(body, chars, n): the handwriting's lines, o.reveal(item): 0..1 how much is carved yet (it writes
        itself, line by line), o.her / o.vein: the glow colours. Returns { cv, fit: what fitted (layout) } */
     function drawPage(doc, p, items, o) {
@@ -179,7 +184,18 @@
             const it = items[i], rv = o.reveal ? clamp(+o.reveal(it) || 0, 0, 1) : 1; if (rv <= 0) return;
             const col = 'rgb(255,' + Math.round(255 * clamp(it.glow == null ? 0.7 : +it.glow, 0, 1)) + ',' + Math.round(255 * clamp(+it.her || 0, 0, 1)) + ')';
             x.save();
-            if (r.kind === 'script') { x.beginPath(); x.rect(r.x - 4, r.y - 4, r.w + 8, (r.h + 8) * rv); x.clip(); drawScript(x, it.seed | 0, r.x, r.y, r.w, r.h, r.cols, r.rows, r.lw, col); }
+            if (r.kind === 'wish') {
+                /* along the trunk, read from its foot to its top, up to 3 lines side by side, a small star at each end */
+                const ls = (Array.isArray(it.lines) ? it.lines : [String(it.body || '')]).map(String).filter(Boolean).slice(0, 3), n = Math.max(1, ls.length), st = Math.min(r.w * 0.2, r.h * 0.06), len = r.h - st * 3.4;
+                x.translate(r.x + r.w / 2, r.y + r.h / 2); x.rotate(-Math.PI / 2);
+                x.beginPath(); x.rect(-r.h / 2 - 2, -r.w / 2 - 4, (r.h + 4) * rv, r.w + 8); x.clip();
+                let fs = r.w / n / 1.02; x.font = '600 ' + fs + 'px LowiHand, Caveat, cursive';
+                const wide = Math.max(1, ...ls.map(q => x.measureText(q).width)); if (wide > len) fs *= len / wide;
+                x.fillStyle = col; x.font = '600 ' + fs.toFixed(1) + 'px LowiHand, Caveat, cursive'; x.textAlign = 'center'; x.textBaseline = 'middle';
+                const lh = r.w / n; ls.forEach((q, j) => x.fillText(q, 0, (j - (n - 1) / 2) * lh));
+                for (const sx of [-1, 1]) { x.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? st * 0.45 : st; x[k ? 'lineTo' : 'moveTo'](sx * (r.h / 2 - st * 1.2) + Math.cos(a) * rr, Math.sin(a) * rr); } x.closePath(); x.fill(); }
+            }
+            else if (r.kind === 'script') { x.beginPath(); x.rect(r.x - 4, r.y - 4, r.w + 8, (r.h + 8) * rv); x.clip(); drawScript(x, it.seed | 0, r.x, r.y, r.w, r.h, r.cols, r.rows, r.lw, col); }
             else {
                 const ls = o.lines ? o.lines(String(it.body || ''), r.chars, r.n) : [String(it.body || '')];
                 x.fillStyle = col; x.font = '600 ' + r.fs + 'px LowiHand, Caveat, cursive'; x.textAlign = 'center'; x.textBaseline = 'middle';

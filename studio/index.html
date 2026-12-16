@@ -94,6 +94,7 @@
     fillingK: ['Filling {k} of {n} · {who}', 'Fülle {k} von {n} · {who}', 'Rellenando {k} de {n} · {who}'], studying: ['Studying structure', 'Lerne den Aufbau', 'Estudiando la estructura'],
     whyWorks: ['Why it works', 'Warum es funktioniert', 'Por qué funciona'], on: ['On', 'An', 'Sí'], off: ['Off', 'Aus', 'No'],
     tapAgain: ['Tap again to delete', 'Nochmal tippen zum Löschen', 'Toca otra vez para borrar'], tapAgainS: ['Tap again', 'Nochmal tippen', 'Toca otra vez'],
+    savedByYou: ['Saved by you', 'Von dir gespeichert', 'Guardados por ti'],
     addedN: ['{k} of {n} added', '{k} von {n} hinzugefügt', '{k} de {n} añadidos'], dupN: ['{d} already in your Swipe file', '{d} schon in deiner Swipe-Datei', '{d} ya en tu archivo de swipe']
   };
   for (var w10 in W10) W[w10] = W10[w10];
@@ -137,6 +138,9 @@
        built-in item is remembered on the server (items[id].gone) and never shown again, also not in edit mode */
     var keep = function (x) { return !x.gone; };
     SW = cards.filter(function (c) { return c.area === 'swipe'; }).map(builtinSw).concat(DOC.swipe || []).map(merged).filter(keep);
+    /* 16 Dec 2026 (swipe-share): the person's own cards (saved from a shared or pasted link, studio/swipe-share.js; kept on their
+       account, studio/accounts.js swipe) are part of their Swipe file; the owner's go into DOC.swipe like every other video */
+    if (window.StudioAcc && StudioAcc.swipe) SW = SW.concat(StudioAcc.swipe().map(function (c) { var o = {}; for (var k in c) o[k] = c[k]; o.own = true; return o; }));
     /* 3 Dec 2026 (Emmanuel: clients' Sesame agents get the Agent file only while they pay): the cards live in public.agent_file_cards,
        which nobody can read directly. The owner gets them from agent_file_mine(); clients read them through their private link. */
     if (window.StudioHome) StudioHome.repaint('swipe');   /* 13 Dec 2026: the Studio menu's Swipe file widget shows the count and the top videos */
@@ -193,10 +197,11 @@
         var pl = pls.filter(function (q) { return q.id === PL; })[0], pli = cur();
         M.innerHTML = (pli.length ? '<div class="grid">' + pli.map(tileHTML).join('') + '</div>' : '<div class="empty">' + esc(t('plEmpty')) + '</div>');
       } else if (pls.length && !EDIT && !Q) {
+        var ownH = savedRow(list); list = list.filter(function (x) { return !saved(x); });
         var inAny = {}; pls.forEach(function (q) { (q.items || []).forEach(function (id) { inAny[id] = 1; }); });
         var ov = LVL() === 'over', top3 = function (xs) { return ov ? xs.filter(function (x) { return thumbOf(x); }).concat(xs.filter(function (x) { return !thumbOf(x); })).slice(0, 3) : xs; };   /* 3 Dec 2026: non-members see each playlist's top 3 */
         var sec = function (id, name, xs) { return xs.length ? '<section class="pl"><button class="pl-h" ' + (id || ov ? 'data-pl="' + esc(id || '-') + '"' : 'disabled') + '><b>' + esc(name) + '</b><span>' + xs.length + (id || ov ? ' ›' : '') + '</span></button><div class="pl-row">' + top3(xs).map(tileHTML).join('') + '</div></section>' : ''; };
-        M.innerHTML = pls.map(function (q) { return sec(q.id, q.name, plItems(q)); }).join('') + sec('', t('plMore'), list.filter(function (x) { return !inAny[x.id]; }));
+        M.innerHTML = ownH + pls.map(function (q) { return sec(q.id, q.name, plItems(q)); }).join('') + sec('', t('plMore'), list.filter(function (x) { return !inAny[x.id]; }));
       } else {
       /* 23 Nov 2026 (Emmanuel: "in edit, I can see all the playlist names and they're just scattered around ... not organized or tucked
          in"): the playlists sit folded in one row; open it for a tidy list (name, count, ›) and "+ New playlist" at the end */
@@ -216,7 +221,8 @@
         if (IO) M.querySelectorAll('.tile[data-id]').forEach(function (e) { IO.observe(e); });
         return;
       }
-      M.innerHTML = list.length || EDIT ? (EDIT ? h.replace('<button class="tile add"', '<div class="grid"><button class="tile add"') + '</div>' : '<div class="grid">' + h + '</div>') : '<div class="empty">' + esc(Q ? t('none') : t('empty')) + '</div>';
+      var ownG = !EDIT && !Q ? savedRow(list) : ''; if (ownG) { list = list.filter(function (x) { return !saved(x); }); h = list.map(tileHTML).join(''); }
+      M.innerHTML = ownG + (ownG && !list.length ? '' : list.length || EDIT ? (EDIT ? h.replace('<button class="tile add"', '<div class="grid"><button class="tile add"') + '</div>' : '<div class="grid">' + h + '</div>') : '<div class="empty">' + esc(Q ? t('none') : t('empty')) + '</div>');
       }
       if (IO) M.querySelectorAll('.tile[data-id]').forEach(function (e) { IO.observe(e); });
     } else {
@@ -227,6 +233,10 @@
     }
   }
 
+  /* 16 Dec 2026 (swipe-share): the videos the person saved from a link come first, newest first, as one row "Saved by you" */
+  function saved(x) { return !!(x.own || x.src === 'share'); }
+  function savedRow(list) { var xs = list.filter(saved).sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); }); if (!xs.length) return '';
+    return '<section class="pl ss-saved"><button class="pl-h" disabled><b>' + esc(t('savedByYou')) + '</b><span>' + xs.length + '</span></button><div class="pl-row">' + xs.map(tileHTML).join('') + '</div></section>'; }
   function edChip() { return OWNER ? '<button type="button" class="ld-chip' + (EDIT ? ' is-on' : '') + '" data-sw="edit" aria-pressed="' + EDIT + '">' + esc(EDIT ? t('done') : t('edit')) + '</button>' : ''; }
   function swClosed() { EDIT = false; SEL = {}; PL = ''; Q = ''; var bar = $('#selbar'); if (bar) bar.hidden = true; var hq = hubEl() && hubEl().querySelector('.st-q'); if (hq) hq.value = ''; }
   function openSwipe() {
@@ -246,6 +256,7 @@
     var P = window.StudioPages, pg = P && P.get(TAB === 'agent' ? 'agent' : 'swipe'), top = pg && pg.querySelector('.st-sw-top');
     if (!top && !pg && hubEl()) return paintHubTop(hubEl().querySelector('.st-sw-top'));
     if (!top) return;
+    if (TAB === 'swipe' && window.StudioShare) StudioShare.mount(top);   /* 16 Dec 2026: the big Paste link button under the search */
     var ch = pg.querySelector('.st-pg-h .st-pg-sp:last-child'); if (ch) ch.innerHTML = edChip();
     var k = TAB === 'swipe' ? SW.filter(function (x) { return BPS[x.id]; }).length : 0;
     var key = [TAB, SORT, OWNER, EDIT, k, SW.length, STUDY ? 1 : 0].join('|'); if (top.__k === key) return; top.__k = key;
@@ -260,6 +271,7 @@
      owner one row of small chips (Add viral videos, Edit, Study the rest) */
   function paintHubTop(top) {
     if (!top) return;
+    if (window.StudioShare) StudioShare.mount(top);   /* 16 Dec 2026: the big Paste link button under the search */
     var k = SW.filter(function (x) { return BPS[x.id]; }).length, left = SW.length - k;
     var key = ['hub', SORT, OWNER, EDIT, FULL, left, STUDY ? 1 : 0].join('|'); if (top.__k === key) return; top.__k = key;
     var q = top.querySelector('.st-q'), had = q && D.activeElement === q;
@@ -339,6 +351,9 @@
   function cur() { if (TAB === 'profile') return window.StudioAcc ? StudioAcc.items(SW) : []; if (TAB === 'swipe' && PL) { var q = lists().filter(function (z) { return z.id === PL; })[0]; return q ? plItems(q) : []; } return visible(TAB === 'swipe' ? SW : AG); }
   function open(id, keep) {
     var list = cur(), i = -1; for (var k = 0; k < list.length; k++) if (list[k].id === id) i = k; if (i < 0) return; var x = list[i]; OPEN = x;
+    /* 16 Dec 2026 (swipe-share): a video the person saved themselves (own, on their account) opens in full without membership;
+       inside open() FULL is this card's level, the page's own level is StudioFull() */
+    var FULL = window.StudioFull() || !!x.own;
     var tr = TR[x.id], body;
     if (TAB !== 'agent' && !FULL && !SHARED) { OPEN = null; if (window.StudioMember) StudioMember.sheet('view'); return; }   /* 3 Dec 2026 evening: no video pages without membership */
     if (TAB !== 'agent' && !FULL) {   /* 3 Dec 2026 evening: through the owner's share link: creator, on-screen text, the start of the strategy, Read more. No play, no TikTok link. */
@@ -352,7 +367,7 @@
       var v = fmtViews(x.views), strat = tr && tr.strategy ? tr.strategy : x.strategy || [], why = tr && tr.why != null ? tr.why : x.why;
       body = '<' + (x.link ? 'a href="' + esc(x.link) + '" target="_blank" rel="noopener noreferrer"' : 'div') + ' class="vid" aria-label="' + esc(t('original')) + '">' + cover(x) + (x.link && thumbOf(x) ? '<span class="play" aria-hidden="true">▶</span>' : '') + '</' + (x.link ? 'a' : 'div') + '>' +
         '<div class="who"><b>' + esc(x.creator) + '</b>' + (v ? '<small>' + esc(v) + ' ' + esc(t('views')) + '</small>' : x.followers ? '<small>' + esc(fmtViews(x.followers)) + ' ' + esc(t('followers')) + '</small>' : '') + (x.bio ? '<p class="bio">' + esc(x.bio) + '</p>' : '') + '</div>' +
-        rowsHTML(x, tr, strat, why);
+        (x.src === 'share' && window.StudioShare ? StudioShare.cardHTML(x) : rowsHTML(x, tr, strat, why));   /* 16 Dec 2026: a video saved from a link: its words, languages, In my words */
     } else {
       body = '<div class="who"><b>' + esc((tr && tr.title) || x.title) + '</b></div><div class="acts"><button class="btn pri" data-a="copy">' + ICO.cp + esc(t('copy')) + '</button><button class="btn" data-a="lang">' + ICO.lang + esc(t('translate')) + '</button></div><div class="box">' + esc((tr && tr.text) || x.text) + '</div>';
     }
@@ -442,9 +457,9 @@
   function ownerTab(on) { D.body.classList.toggle('is-owner', !!on); try { if (on) localStorage.setItem('lowi.studio.own', '1'); else localStorage.removeItem('lowi.studio.own'); } catch (e) {} }
   try { if (localStorage.getItem('lowi.studio.own') && localStorage.getItem('lowi.auth')) D.body.classList.add('is-owner'); } catch (e) {}
   function checkOwner() {
-    var has = false; try { has = !!localStorage.getItem('lowi.auth'); } catch (e) {} if (!has) { AGS = 'locked'; ownerTab(false); return render(); }
+    var has = false; try { has = !!localStorage.getItem('lowi.auth'); } catch (e) {} if (!has) READY_OK(); if (!has) { AGS = 'locked'; ownerTab(false); return render(); }
     loadScript('../vendor/supabase-2.117.3.js').then(function () { SB = window.supabase.createClient(SBURL, PUBKEY, {auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'lowi.auth', storage: window.localStorage}}); window.__studioSB = SB; if (window.StudioAcc) StudioAcc.cloud(SB); return SB.rpc('is_app_owner'); })
-      .then(function (r) { OWNER = !!(r && r.data === true); ownerTab(OWNER); if (window.StudioHome) StudioHome.repaint('owner');   /* 10 Dec 2026: Agent file, Members and AI use are rows on the main screen */ if (OWNER) { render(); newShareKey(); } return loadPriv(); }).catch(function () { AGS = 'locked'; render(); });
+      .then(function (r) { OWNER = !!(r && r.data === true); ownerTab(OWNER); if (window.StudioHome) StudioHome.repaint('owner');   /* 10 Dec 2026: Agent file, Members and AI use are rows on the main screen */ if (OWNER) { render(); newShareKey(); } return loadPriv(); }).catch(function () { AGS = 'locked'; render(); }).then(function () { READY_OK(); });
   }
   /* ---- 3 Dec 2026: the private Agent file and the clients' links (supabase/proposals/agent_client_links_20261203.sql) ---- */
   function loadPriv() { if (!SB) { AGS = 'locked'; return Promise.resolve(render()); }
@@ -463,6 +478,23 @@
   function delOne(id) { var x = (SW.concat(AG)).filter(function (q) { return q.id === id; })[0]; if (!x) return;
     if (x.builtin) { DOC.items = DOC.items || {}; DOC.items[x.id] = {gone: true}; }
     else { DOC.swipe = (DOC.swipe || []).filter(function (s) { return s.id !== x.id; }); DOC.agent = (DOC.agent || []).filter(function (s) { return s.id !== x.id; }); if (DOC.items) delete DOC.items[x.id]; } }
+  /* 16 Dec 2026 (swipe-share): a video saved from a shared or pasted link. The owner's goes into the Swipe file itself (DOC.swipe,
+     studio_save, like Add viral videos); everyone else's onto their own account (studio/accounts.js swipe), which only they read */
+  function shareAdd(o) {
+    if (OWNER && FULL && SB) { DOC.swipe = (DOC.swipe || []).concat([o]); return save().then(function () { rebuild(); render(); return o; }, function (e) { DOC.swipe = DOC.swipe.filter(function (s) { return s.id !== o.id; }); throw e; }); }
+    if (window.StudioAcc && StudioAcc.swipeAdd && StudioAcc.swipeAdd(o)) { rebuild(); render(); return Promise.resolve(o); }
+    return Promise.reject(new Error('fail'));
+  }
+  function sharePatch(id, p) {
+    var d = (DOC.swipe || []).filter(function (s) { return s.id === id; })[0];
+    if (d && OWNER && FULL && SB) { for (var k in p) d[k] = p[k]; return save().then(function () { rebuild(); }); }
+    if (window.StudioAcc && StudioAcc.swipeSet && StudioAcc.swipeSet(id, p)) { rebuild(); return Promise.resolve(); }
+    return Promise.reject(new Error('fail'));
+  }
+  function byLink(u) { var l = clipLink(u); return l ? SW.filter(function (x) { return clipLink(x.link) === l || (x.links || []).some(function (q) { return clipLink(q) === l; }); })[0] || null : null; }
+  function openCard(id) { TAB = 'swipe'; PL = ''; setQ(''); var x = SW.filter(function (q) { return q.id === id; })[0]; if (x && x.hide) return; open(id); }
+  function setQ(q) { Q = String(q || '').trim().toLowerCase(); D.querySelectorAll('.st-q').forEach(function (i) { i.value = q || ''; }); render(); }
+  var READY_OK, READY = new Promise(function (r) { READY_OK = r; });
   function save() { if (!SB || !OWNER || !FULL) return Promise.reject(new Error('owner'));   /* never write the preview over the full Swipe file */ DOC.v = 2; return SB.rpc('studio_save', {doc: DOC}).then(function (r) { if (r && r.error) throw r.error; toast(t('saved')); }).catch(function (e) { toast(t('notSaved')); throw e; }); }
   /* 10 Dec 2026: the forms (Edit video, Add prompt, Client links, playlists) are full pages with the round Back (studio/pages.js) */
   function dlg(html) { if (window.StudioPages) return StudioPages.dlg(html); }
@@ -627,14 +659,16 @@
   D.addEventListener('keydown', function (e) { if (OPEN && e.key === 'ArrowRight') step(1); else if (OPEN && e.key === 'ArrowLeft') step(-1); });
   /* 22 Nov 2026: Studio > Profile (studio/accounts.js) uses these */
   window.STUDIO = {lists: lists, t: t, L: L, esc: esc, $: $, cover: cover, fmtViews: fmtViews, hue: hue, EYE: EYE, toast: toast, dlg: dlg, dlgClose: dlgClose, ai: ai, tx: tx, render: render, sw: function () { return SW; }, tab: function () { return TAB; }, tok: tok, SBURL: SBURL, PUBKEY: PUBKEY, setTab: function (k) { TAB = k; render(); }, sb: function () { return SB; }, reloadAgents: function () { return loadPriv(); },
-    owner: function () { return OWNER; }, openSwipe: openSwipe, openAgent: openAgent, closeView: close, bps: function () { return BPS; }};
+    owner: function () { return OWNER; }, openSwipe: openSwipe, openAgent: openAgent, closeView: close, bps: function () { return BPS; },
+    /* 16 Dec 2026 (studio/swipe-share.js) */
+    ai1: ai1, rebuild: rebuild, shareAdd: shareAdd, sharePatch: sharePatch, byLink: byLink, openCard: openCard, setQ: setQ, ready: function () { return READY; }, full: function () { return FULL; }, copy: copy};
   /* a shared video link (#id) opens the Swipe file and that video once, at start; Back then goes to the Swipe file, then the Studio */
   function fromHash() { var id = decodeURIComponent((location.hash || '').slice(1)); if (!id || /^(rec|broll|clip|spoken|member-ok)$/.test(id)) return; var inS = SW.some(function (x) { return x.id === id; }), inA = AG.some(function (x) { return x.id === id; }); if (!inS && !inA) return; if (inS) openSwipe(); else openAgent(); open(id, true); }
   window.StudioMemberReady = function () { var was = FULL; return loadDoc().then(loadFull).then(function () { if (DATA && FULL !== was) { rebuild(); render(); if (OPEN) open(OPEN.id, true); } }); };   /* 3 Dec 2026: member.js, after a payment or a free pass */
   window.StudioFull = function () { return FULL; };
   window.StudioShared = function () { return SHARED; };
   Promise.all([fetch('cards.json', {cache: 'no-cache'}).then(function (r) { return r.json(); }), loadDoc()]).then(function (x) { DATA = x[0]; return loadFull(); }).then(function () { rebuild(); render(); fromHash(); checkOwner(); })
-    .catch(function () { var M = listEl(); if (M) M.innerHTML = '<div class="empty">' + esc(t('none')) + '</div>'; });
+    .catch(function () { READY_OK(); var M = listEl(); if (M) M.innerHTML = '<div class="empty">' + esc(t('none')) + '</div>'; });
 })();
 </script>
 <!-- 10 Dec 2026 (owner message 13): pages.js (the page stack and the round Back) first; home.js draws the one screen last -->
@@ -647,6 +681,7 @@
 <script src="video-words.js?v=4"></script>
 <script src="ai-use.js?v=4"></script>
 <script src="video-save.js?v=1"></script>
+<script src="swipe-share.js?v=1"></script>
 <script src="knowledge.js?v=4"></script>
 <script src="../companion-cam-core.js?v=5"></script>
 <script src="../companion-name.js"></script>

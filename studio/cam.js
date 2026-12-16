@@ -39,6 +39,8 @@
   function flagOn() { try { if (W.localStorage.getItem(FLAG) === '0') return false; } catch (e) { } return true; }
   /* the owner page and a shared Swipe-file link (?s=) keep the old screen */
   var OLD_ROUTE = /[?&](owner|s=|hub=1)/.test(W.location.search || '');   /* hub=1: the Studio screen of the app's third tab (13 Dec 2026) */
+  /* 16 Dec 2026 (swipe-share): a video shared into the app (share_target: ?url= / ?text= / ?title=) opens the Swipe file, not the camera */
+  if (!OLD_ROUTE && /[?&](url|text|title)=/.test(W.location.search || '')) OLD_ROUTE = true;
   var ON = flagOn() && !OLD_ROUTE && !!LY && !!CC;
   var API = W.StudioCam = {on: function () { return ON; }, flag: FLAG};
   if (OLD_ROUTE && /[?&]owner/.test(W.location.search) && flagOn()) ownerGuard();

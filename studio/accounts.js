@@ -12,7 +12,7 @@
 (function () {
   'use strict';
   var S = window.STUDIO; if (!S || window.StudioAcc) return;
-  var KEY = 'lowi.studio.accounts.v1', L = S.L;
+  var KEY = 'lowi.studio.accounts.v1', L = S.L, SWMAX = 60;   /* SWMAX: at most this many own Swipe file cards (16 Dec 2026) */
   var W = {
     myAcc: ['My account', 'Mein Account', 'Mi cuenta'],
     likeA: ['Like this text', 'Text liken', 'Me gusta este texto'], unlikeA: ['Remove like', 'Like entfernen', 'Quitar me gusta'],
@@ -41,8 +41,14 @@
     var o = {}; for (var k in ds[0]) if (k !== 'seed') o[k] = ds[0][k];
     o.t = ds[0].t || 0; o.list = list; o.gone = Object.keys(gone);
     o.cur = ds.map(function (d) { return d.cur; }).filter(function (id) { return list.some(function (a) { return a.id === id; }); })[0] || (list[0] ? list[0].id : '');
+    /* 16 Dec 2026 (swipe-share): the videos this person saved into their Swipe file from a shared or pasted link, merged by card id
+       like the accounts (the newest copy of a card wins); a card removed on one phone stays removed (swipeGone) */
+    if (ds.some(function (d) { return Array.isArray(d.swipe) || Array.isArray(d.swipeGone); })) {
+      var sg = {}, sat = {}, sw = []; ds.forEach(function (d) { (d.swipeGone || []).forEach(function (id) { sg[id] = 1; }); });
+      ds.forEach(function (d) { (d.swipe || []).forEach(function (c) { if (!c || !c.id || sg[c.id]) return; if (sat[c.id] != null) { if ((c.at || 0) > (sw[sat[c.id]].at || 0)) sw[sat[c.id]] = c; return; } sat[c.id] = sw.length; sw.push(c); }); });
+      o.swipe = sw.sort(function (p, q) { return (q.ts || 0) - (p.ts || 0); }).slice(0, SWMAX); o.swipeGone = Object.keys(sg).slice(-300); }
     return o; }
-  function same(p, q) { return !!p && !!q && JSON.stringify(p.list || []) === JSON.stringify(q.list || []) && String(p.gone || []) === String(q.gone || []); }
+  function same(p, q) { return !!p && !!q && JSON.stringify(p.list || []) === JSON.stringify(q.list || []) && String(p.gone || []) === String(q.gone || []) && JSON.stringify(p.swipe || []) === JSON.stringify(q.swipe || []); }
   function real(d) { return !!d && Array.isArray(d.list) && d.list.some(function (a) { return !blankAcc(a); }); }
   function saveBest(d) { try { var b = JSON.parse(localStorage.getItem(BEST) || 'null'), m = merge(b, d); if (m && real(m)) localStorage.setItem(BEST, JSON.stringify(m)); } catch (e) {} }
   try { var bk = JSON.parse(localStorage.getItem(BEST) || 'null'), m0 = merge(A, bk); if (m0 && !same(m0, A)) { A = m0; localStorage.setItem(KEY, JSON.stringify(A)); } saveBest(A); } catch (e) {}
@@ -124,6 +130,12 @@
   function likeBtn(attr, val, text, extra) { var on = isLiked(text); return '<button type="button" class="st-heart' + (on ? ' is-on' : '') + '" ' + attr + '="like" ' + val + ' aria-pressed="' + on + '" aria-label="' + S.esc(t(on ? 'unlikeA' : 'likeA')) + '"' + (extra || '') + '>' + (on ? '♥' : '♡') + '</button>'; }
   var W0 = [];
   function onLikes(f) { if (typeof f === 'function') W0.push(f); }
+  /* ---------- 16 Dec 2026 (swipe-share): this person's own cards in the Swipe file (studio/swipe-share.js saves them) ---------- */
+  function swipe() { return (Array.isArray(A.swipe) ? A.swipe : []).slice(); }
+  function swipeAdd(c) { if (!c || !c.id) return false; c.at = Date.now(); A.swipe = [c].concat(swipe().filter(function (x) { return x.id !== c.id; })).slice(0, SWMAX); persist(); return true; }
+  function swipeSet(id, o) { var hit = false; A.swipe = swipe().map(function (x) { if (x.id !== id) return x; hit = true; var y = {}; for (var k in x) y[k] = x[k]; for (var k2 in o) y[k2] = o[k2]; y.at = Date.now(); return y; }); if (hit) persist(); return hit; }
+  function swipeDel(id) { A.swipe = swipe().filter(function (x) { return x.id !== id; }); A.swipeGone = (A.swipeGone || []).concat([id]).slice(-300); persist(); }
   window.StudioAcc = {cur: cur, save: persist, list: list, use: use, update: update, remove: remove, fetchProfile: fetchProfile, label: label, avatar: avatar, items: items, cloud: cloud, onChange: function (f) { if (typeof f === 'function') LIS.push(f); },
-    like: like, isLiked: isLiked, likeBtn: likeBtn, liked: likedL, onLikes: onLikes, win: win, seen: seen, addDraft: addDraft, style: style, migrate: migrate, signed: function () { return signed; }};
+    like: like, isLiked: isLiked, likeBtn: likeBtn, liked: likedL, onLikes: onLikes, win: win, seen: seen, addDraft: addDraft, style: style, migrate: migrate, signed: function () { return signed; },
+    swipe: swipe, swipeAdd: swipeAdd, swipeSet: swipeSet, swipeDel: swipeDel};
 })();

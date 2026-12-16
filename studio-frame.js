@@ -51,7 +51,7 @@
         wrap = D.createElement('div'); wrap.id = 'rdStudio'; wrap.className = 'rdsf-pre'; wrap.setAttribute('data-rda', 'skip'); wrap.setAttribute('data-no-bx', '');
         fr = D.createElement('iframe'); fr.className = 'rdsf-wait';
         fr.src = HUB; fr.title = 'Studio';   /* the Studio screen first; its camera button opens the camera full screen */
-        fr.setAttribute('allow', 'camera; microphone; fullscreen; autoplay; clipboard-write');
+        fr.setAttribute('allow', 'camera; microphone; fullscreen; autoplay; clipboard-read; clipboard-write');
         const f = fr;
         f.addEventListener('load', () => {
             /* the Studio left studio/ inside the frame (an old link back to the app): close the frame instead */

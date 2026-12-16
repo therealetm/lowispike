@@ -411,3 +411,10 @@ html:not([data-tb-keep]) #rdWard3 #kgOv[data-w3emb] .kg-sheet.kg-sheet{backgroun
 html:not([data-tb-keep]) #rdWard3 #kgOv[data-w3emb] .kg-sheet.kg-sheet>.kg-sh-h{background:#0f3844!important;border-bottom:1px solid rgba(111,226,210,.3)}
 html:not([data-tb-keep]) #rdWard3 #kgOv[data-w3emb] .kg-sh-h .kg-close{background:#1A3D4A!important;border:1px solid rgba(111,226,210,.3)!important;color:#fff!important}
 /* ===== end of the Workout Lab's stage ===== */
+
+/* 15 Dec 2026 (Emmanuel: "in widget, the settings ... it's too up high to the point where nobody can actually get there, to click on
+   it"): since the room became a tab its top row is hidden (norm.css), and with it went the room's only safe-area inset: on an iPhone
+   the Settings card sat at 16 px, under the clock and the Dynamic Island, where a standalone app gets no taps. The room itself now
+   starts below the safe area, so Settings and its chips are in reach and nothing scrolls up under the status bar. With the classic
+   top row (data-tb-keep) that row keeps the inset as before. */
+html:not([data-tb-keep]) #rdWard3{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)!important}

@@ -574,10 +574,22 @@
         return E.open(Object.assign(cardData(c), { start: Math.max(0, Math.min(c.steps.length - 1, i | 0)), back: btn, backTo: c.nm }));
     }
     /* no birthday yet: her page (or her hub) steps aside and the app asks for the birthday (index.html R2.askBday) */
+    /* [fixes] 15 Dec 2026 (Emmanuel: "I had to do it again and then it didn't even work"): the sheet saved the birthday to the profile and
+       nothing else: she kept no sign and her page never came back. Now: a profile that already has a birthday is never asked
+       (she takes it, companion-birth.js adopt, and her page opens again in her colours); with no birthday anywhere the one
+       sheet opens, and the moment it closes with a birthday she has her sign and her page opens again. */
+    let askT = 0;
     function askBday() {
         if (V.ov) close();
         try { const hub = D.querySelector('#mistyHub'), ov = hub && hub.closest('.r2-ov'), R = W.LowiR2; if (ov && R && R.close) R.close(ov); } catch (e) { }
-        setTimeout(() => { try { const R = W.LowiR2; if (R && R.askBday) R.askBday(); } catch (e) { } }, 280);
+        const B = W.LowiBirthCompanion, mine = () => { try { return !!(B && B.has && B.has()); } catch (e) { return false; } };
+        const back = () => { try { W.dispatchEvent(new CustomEvent('lowi:companion-name')); } catch (e) { } try { if (!V.ov) open(); } catch (e) { } };
+        setTimeout(() => {
+            if (mine()) { back(); return; }
+            let asked = false; try { const R = W.LowiR2; asked = !!(R && R.askBday && R.askBday()); } catch (e) { }
+            if (!asked && !D.getElementById('r2bday')) return;
+            let n = 0; clearInterval(askT); askT = setInterval(() => { if (D.getElementById('r2bday') && ++n < 3000) return; clearInterval(askT); askT = 0; if (mine()) setTimeout(back, 320); }, 200);
+        }, 280);
         return true;
     }
     function dismiss() {

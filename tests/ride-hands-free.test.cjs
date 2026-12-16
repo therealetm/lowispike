@@ -166,8 +166,9 @@ test('the dot: there whenever the camera is on, and one tap turns it off', () =>
 
 test('wired: three taps on her turn it on (menu up or not; 10 Dec 2026, the double tap is gone), the ride takes x and go, and one tap is what it was', () => {
     assert.ok(!jh.includes('if (!S.holo && dblTap(lastTap, tap)) {'), 'two taps on her no longer turn on the camera');
-    assert.ok(jh.includes('if (herAt(tap.x, tap.y) && tri3(tap)) return;') && jh.includes('W.LowiHandsFree.quick()'), 'three taps on her: straight on');
-    assert.ok(jh.includes("const b = e.target && e.target.closest && e.target.closest('#spBubble'); if (!b) return; tri3("), 'with the menu up, her bubble counts the taps');
+    /* 15 Dec 2026: the counter is herTap now (one tap tickles, two open her page, three turn this on; the owner's new rule) */
+    assert.ok(jh.includes("if (herAt(tap.x, tap.y)) { herTap(tap, 'water'); return; }") && jh.includes('W.LowiHandsFree.quick()'), 'three taps on her: straight on');
+    assert.ok(jh.includes("const b = e.target && e.target.closest && e.target.closest('#spBubble'); if (!b) return; herTap("), 'with the menu up, her bubble counts the taps');
     assert.ok(jh.includes("if (Math.hypot(e.clientX - q[0], e.clientY - q[1]) < Math.max(44, r)) { S.greet = 1.1; say('♥');"), 'one tap still pets her');
     assert.ok(sr.includes("steer: v => { if (R && R.on()) R.steer(v); }") && sr.includes('  extTick(dt);\n'));
     /* 9 Dec 2026: the garden (jelly-garden.js) also loads right after jelly-film.js; the hands-free files follow it */ assert.ok(/'jelly-film\.js',('jelly-garden\.js',)?'ride-hands-free-core\.js','ride-hands-free\.js'/.test(read('apple-ui.js')) && read('sw.js').includes('"ride-hands-free-core.js", "ride-hands-free.js"'));

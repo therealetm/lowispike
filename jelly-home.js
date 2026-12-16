@@ -24,7 +24,7 @@
     'use strict';
     const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
     /* ---------- pure ---------- */
-    const K = { HOLO_MS: 10000, DBL_MS: 380, DBL_MOVE: 44, TRI_GAP: 420, HOLD_MS: 520, PULL_S: 1.8, FAR_Z: 6.5, EYE: 1.6, NEAR_M: 9, TURN_LIM: 1.45, ARCH: [0, 3], TAP_MS: 500, TAP_MOVE: 22, LEARN: 3, NIGHT: [22, 6], FOOD_MAX: 6, BODY: 0.22, FACE_TURN: 5,
+    const K = { HOLO_MS: 10000, DBL_MS: 380, DBL_MOVE: 44, TRI_GAP: 420, PAGE_MIN: 220, HOLD_MS: 520, PULL_S: 1.8, FAR_Z: 6.5, EYE: 1.6, NEAR_M: 9, TURN_LIM: 1.45, ARCH: [0, 3], TAP_MS: 500, TAP_MOVE: 22, LEARN: 3, NIGHT: [22, 6], FOOD_MAX: 6, BODY: 0.22, FACE_TURN: 5,
         BOUNDS: { x: 0.24, y0: -0.56, y1: 0.58, z0: -0.5, z1: 0.8 },
         /* 15 Dec 2026 (the owner: "my evolution looks smaller and also weaker and also more non-impressive than ... the one before"): how
            tall she is drawn, in half screen heights, per form: her body's own height (cell-jelly-3d.js HEIGHT) x 0.29, so every form is
@@ -70,6 +70,20 @@
     function isNight(h) { h = +h; return h >= K.NIGHT[0] || h < K.NIGHT[1]; }
     /* two quick taps of one finger close together: the menu too (9 Dec: "how will you know to double click?", so both work) */
     function dblTap(a, b) { return !!a && !!b && b.t - a.t > 30 && b.t - a.t <= K.DBL_MS && Math.hypot(b.x - a.x, b.y - a.y) <= K.DBL_MOVE; }
+    /* [fixes 15 Dec 2026] taps ON HER (Emmanuel: "One click is just tickling it ... Double click is opening that settings. Triple click
+       is activating the gestures"). herTaps(prev, tap) counts them: prev { n, t, x, y } is the last tap on her, tap { x, y, t };
+       it gives { n: 1 | 2 | 3, t, x, y, gap }. The second must come within K.DBL_MS of the first, the third within K.TRI_GAP of the
+       second, each within K.DBL_MOVE * 1.5 px of the one before (she moves a little under the finger); anything else is a first tap
+       again, and so is a tap after the third. n 0: the same touch reported twice (under 30 ms), not a tap.
+       pageWait(gap): how long her page waits after the second tap for a third, in ms: your own rhythm plus 80 ms, never under
+       K.PAGE_MIN (220) and never over K.TRI_GAP (420). Fast tappers get her page in a quarter of a second. */
+    function herTaps(prev, tap) {
+        const near = !!prev && prev.n >= 1 && prev.n < 3 && Math.hypot(tap.x - prev.x, tap.y - prev.y) <= K.DBL_MOVE * 1.5, gap = prev ? tap.t - prev.t : 1e9;
+        if (near && gap <= 30) return { n: 0, t: prev.t, x: prev.x, y: prev.y, gap };
+        const next = near && gap <= (prev.n === 1 ? K.DBL_MS : K.TRI_GAP);
+        return { n: next ? prev.n + 1 : 1, t: tap.t, x: tap.x, y: tap.y, gap: next ? gap : 0 };
+    }
+    function pageWait(gap) { return Math.round(Math.max(K.PAGE_MIN, Math.min(K.TRI_GAP, (+gap || 0) + 80))); }
     /* what she does next. s: { mode, left (s in this mode), food (crumbs in the water), night, holo, woke (s she stays up after a touch), nap (s of a nap she was sent to), play (a scene leads her) } */
     function decide(s, rnd) {
         rnd = rnd || Math.random;
@@ -255,7 +269,7 @@
             return { o: clamp(o, 0, 1), y: K.HEART.rise * (1 - (1 - r) * (1 - r)), s }; }
         const o = u < 0.15 ? u / 0.15 : u < 0.7 ? 1 : 1 - (u - 0.7) / 0.3; return { o: clamp(o, 0, 1), y: -6 + 40 * u, s: 1 };
     }
-    const core = { K, twoTap, dblTap, isNight, decide, steer, reach, fit, inBounds, turnPoint, inView, tapDir, dirPoint, tapDepth, farScale, wrapA, tilt, swim, headOf, pearlRange, clearRing, faceCap, headAt, edgeFade, blinkOff, upright, markSpot, markLook };
+    const core = { K, twoTap, dblTap, herTaps, pageWait, isNight, decide, steer, reach, fit, inBounds, turnPoint, inView, tapDir, dirPoint, tapDepth, farScale, wrapA, tilt, swim, headOf, pearlRange, clearRing, faceCap, headAt, edgeFade, blinkOff, upright, markSpot, markLook };
     if (typeof module === 'object' && module.exports) { module.exports = core; return; }
 
     const W = window, D = document, H = D.documentElement;
@@ -812,26 +826,45 @@
        face is a touch on her (her middle alone missed her face on the bigger forms) */
     function nearHer(x, y, vw) { const q = toPx(S.p, vw); let h = null; try { h = headPx(vw); } catch (e) { } if (!h) return q; const dx = h.x - q[0], dy = h.y - q[1], l2 = dx * dx + dy * dy; if (!(l2 > 1)) return q; const k = Math.max(0, Math.min(1, ((x - q[0]) * dx + (y - q[1]) * dy) / l2)); return [q[0] + dx * k, q[1] + dy * k]; }
     function herAt(x, y) { if (!S.on || !S.jelly) return false; try { const vw = view(), q = nearHer(x, y, vw), r = K.TALL[S.jelly.form] * vw.r.height * 0.22; return Math.hypot(x - q[0], y - q[1]) < Math.max(44, r); } catch (e) { return false; } }
-    /* the third of three quick taps on her (each within K.TRI_GAP of the last, close together): Play without hands */
-    function tri3(tap) {
-        tri = tri.filter(a => tap.t - a.t <= K.TRI_GAP * 2 && Math.hypot(a.x - tap.x, a.y - tap.y) <= K.DBL_MOVE * 1.5);
-        if (tri.length && tap.t - tri[tri.length - 1].t > K.TRI_GAP) tri = [];
-        tri.push(tap); if (tri.length < 3) return false;
-        tri = []; let took = false; try { took = !!(W.LowiHandsFree && W.LowiHandsFree.quick && W.LowiHandsFree.quick()); } catch (z) { }
-        if (took) { clearTimeout(menuT); menuT = 0; clearTimeout(bubT); bubT = 0; triAt = tap.t; clearTimeout(crumbT); lastTap = null; if (S.holo) setHolo(false, 'tap'); }   /* the menu steps aside: she sees you, back at Home */
-        return took;
+    /* [fixes 15 Dec 2026] a tap on her (in the water, or on her bubble while the menu is up). Emmanuel: "One click is just tickling it.
+       Double click is opening that settings [her page: levels, card]. Triple click is activating the gestures."
+       1: she is tickled at once (the heart and the wiggle; no wait for a second tap). On her bubble the first tap is what it was
+          (the ride, a moment later, world-home.js).
+       2: her page (LowiCompanion.open, the same as the level ring), K pageWait ms later, so a third tap can still come.
+       3: Play without hands (ride-hands-free.js quick()); her page does not open, and if it just did it closes again.
+       Returns the count (0: not a tap). */
+    let her = null, pageT = 0, pageBy = -1e9, swallowAt = -1e9;
+    function tickle() { S.woke = 25; S.greet = 1.1; say('♥'); pet(); try { navigator.vibrate && navigator.vibrate(8); } catch (x) { } }
+    function herPage() {
+        pageT = 0; if (!S.on) return;
+        try { const C = W.LowiCompanion; if (C && C.open && !(C.isOpen && C.isOpen())) { C.open(); pageBy = performance.now(); } } catch (z) { }
     }
+    function herTap(tap, src) {
+        const h = herTaps(her, tap); if (!h.n) return 0; her = h;
+        lastTap = null; clearTimeout(crumbT); clearTimeout(menuT); menuT = 0; clearTimeout(pageT); pageT = 0;
+        if (h.n === 1) { if (src === 'water' && !S.holo) tickle(); return 1; }
+        clearTimeout(bubT); bubT = 0;   /* two or three taps on her bubble never start the ride */
+        if (h.n === 2) { triAt = tap.t; pageT = setTimeout(herPage, pageWait(h.gap)); return 2; }
+        let took = false; try { const C = W.LowiCompanion; if (C && C.isOpen && C.isOpen() && tap.t - pageBy < K.TRI_GAP + 200) { C.close(); swallowAt = tap.t; } } catch (z) { }   /* a late third tap: her page steps aside again */
+        try { took = !!(W.LowiHandsFree && W.LowiHandsFree.quick && W.LowiHandsFree.quick()); } catch (z) { }
+        triAt = tap.t; if (took && S.holo) setHolo(false, 'tap');   /* the menu steps aside: she sees you, back at Home */
+        return 3;
+    }
+    /* the third tap can land on her page when it opened a moment early: it still counts (and never presses what is under it) */
+    D.addEventListener('pointerup', e => { if (!S.on || e.isPrimary === false || !her || her.n !== 2 || !(pageBy > her.t)) return; if (!(e.target && e.target.closest && e.target.closest('.cf-ov'))) return; const tap = { x: e.clientX, y: e.clientY, t: e.timeStamp }; if (herTaps(her, tap).n === 3) herTap(tap, 'page'); }, { passive: true, capture: true });
+    W.addEventListener('click', function (e) { if (e.timeStamp - swallowAt < 400 && e.timeStamp >= swallowAt) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
     /* with the menu up, she is under her own bubble (#spBubble): its taps count too (a tap there is a pet, nothing else) */
-    D.addEventListener('pointerup', e => { if (!S.on || e.isPrimary === false) return; const b = e.target && e.target.closest && e.target.closest('#spBubble'); if (!b) return; tri3({ x: e.clientX, y: e.clientY, t: e.timeStamp }); }, { passive: true, capture: true });
-    /* a tap on her bubble starts the stream ride (world-home.js, 6 Dec); so a third tap can still come, that tap waits K.TRI_GAP
-       and then goes on as it was; three taps never start the ride. A long press is left to world-home (her sheet). */
+    D.addEventListener('pointerup', e => { if (!S.on || e.isPrimary === false) return; const b = e.target && e.target.closest && e.target.closest('#spBubble'); if (!b) return; herTap({ x: e.clientX, y: e.clientY, t: e.timeStamp }, 'bubble'); }, { passive: true, capture: true });
+    /* a tap on her bubble starts the stream ride (world-home.js, 6 Dec); so a second tap can still come, that tap waits K.DBL_MS
+       and then goes on as it was; two taps (her page) or three (Play without hands) never start the ride ([fixes 15 Dec 2026]).
+       A long press is left to world-home (her sheet). */
     D.addEventListener('pointerdown', e => { if (e.isPrimary !== false && e.target && e.target.closest && e.target.closest('#spBubble')) bubDn = e.timeStamp; }, { passive: true, capture: true });
     W.addEventListener('click', e => {
         if (bubPass || !S.on) return; const b = e.target && e.target.closest && e.target.closest('#spBubble'); if (!b) return;
         if (e.timeStamp - bubDn > K.HOLD_MS) return;
         e.preventDefault(); e.stopImmediatePropagation(); clearTimeout(bubT); bubT = 0;
         if (e.timeStamp - triAt < K.TRI_GAP + 300) return;
-        bubT = setTimeout(() => { bubT = 0; if (!S.on || !b.isConnected) return; bubPass = true; try { b.click(); } catch (z) { } bubPass = false; }, K.TRI_GAP + 40);
+        bubT = setTimeout(() => { bubT = 0; if (!S.on || !b.isConnected) return; bubPass = true; try { b.click(); } catch (z) { } bubPass = false; }, K.DBL_MS + 40);
     }, true);
     const noHold = () => { clearTimeout(holdT); holdT = 0; };
     D.addEventListener('pointerdown', e => { S.holoT = performance.now(); if (S.on && S.nap > 0 && water(e.target)) wake(25); /* a touch on the water ends a nap she was sent to */ if (S.on) { try { W.LowiJellyVoice && LowiJellyVoice.prime(); } catch (x) { } } /* inside the touch: iOS lets her voice start */ dn = S.on && e.isPrimary && water(e.target) ? { x: e.clientX, y: e.clientY, t: e.timeStamp } : null;
@@ -847,11 +880,12 @@
         const tap = { x: e.clientX, y: e.clientY, t: e.timeStamp };
         if (!S.holo && S.props.length) { const vw = view(), o = S.props.find(x => { try { return x.hit && x.hit(e.clientX, e.clientY, vw, toPx, farScale); } catch (z) { return false; } });
             if (o) { lastTap = null; clearTimeout(crumbT); S.woke = 25; try { o.tap(e.clientX, e.clientY, vw, fromPx); } catch (z) { } try { navigator.vibrate && navigator.vibrate(8); } catch (z) { } return; } }
-        /* 10 Dec 2026 (Emmanuel: "let's remove the double tap. The moment someone opens the app, they can triple tap on the companion"):
-           three quick taps ON HER turn on "Play without hands" (ride-hands-free.js), with or without the menu up (her bubble's taps are
-           counted below). Two taps on her still bring the menu or take it away, a moment later, so a third tap can still come. */
-        if (herAt(tap.x, tap.y) && tri3(tap)) return;
-        if (dblTap(lastTap, tap)) { lastTap = null; clearTimeout(crumbT); clearTimeout(menuT); if (herAt(tap.x, tap.y)) menuT = setTimeout(() => { menuT = 0; setHolo(!S.holo, 'tap'); }, K.DBL_MS + 40); else setHolo(!S.holo, 'tap'); return; } /* tap twice: the menu comes or goes, no crumb */
+        /* [fixes 15 Dec 2026] (Emmanuel: "One click is just tickling it ... Double click is opening that settings ... Triple click is
+           activating the gestures"; this replaces 10 Dec "let's remove the double tap"): a tap ON HER is hers alone (herTap above):
+           one tickles her at once, two open her page, three turn on "Play without hands" (her bubble's taps are counted above).
+           Two taps on the open water still bring the menu or take it away. */
+        if (herAt(tap.x, tap.y)) { herTap(tap, 'water'); return; }
+        if (dblTap(lastTap, tap)) { lastTap = null; clearTimeout(crumbT); clearTimeout(menuT); setHolo(!S.holo, 'tap'); return; } /* tap twice on the water: the menu comes or goes, no crumb */
         lastTap = tap; if (S.holo) return;
         crumbT = setTimeout(() => { /* wait a beat: the second finger of a two-finger tap must not drop a crumb */
             if (S.holo || (g2 && g2.max > 1) || performance.now() - S.holoT < 380 && S.holo) return;

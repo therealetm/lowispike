@@ -256,7 +256,8 @@ test('second pass: a finger on her wiggles her at once and turns her face to you
     /* from her back (half a turn away) to you, at 60 frames a second */
     let f = Math.PI - 0.01, t = 0; while (Math.abs(J.wrapA(f)) > 0.05 && t < 2) { f = CJ.turnTo(f, 0, J.K.PET.turn / 60); t += 1 / 60; }
     assert.ok(t <= 0.3, 'face to you after ' + t.toFixed(2) + ' s');
-    /* the double tap still works: menuT/crumbT wait for a second tap as before */
+    /* the double tap on the water still works: crumbT waits for a second tap as before (15 Dec 2026: a tap ON HER no longer waits:
+       she is tickled at once, two taps open her page; see tests/fixes-20261215.test.cjs) */
     assert.ok(jh.includes('if (dblTap(lastTap, tap)) { lastTap = null; clearTimeout(crumbT); clearTimeout(menuT);'));
     /* a touch that stops her where she is never loses her (0 / 0 made her heading NaN and she was gone) */
     assert.ok(jh.includes('const desired = still || !(dist > 1e-6) ? [0, 1, 0] : [to[0] / dist, to[1] / dist, to[2] / dist];'));

@@ -98,5 +98,5 @@ test('the changed files load fresh (?v= bumped)', () => {
   assert.match(SH, /<link rel="stylesheet" href="st\.css\?v=2">/);
   /* 14 Dec 2026: home.js changed again (the tab names fit in every language), so any version from 5 up */
   assert.match(SH, /<script src="home\.js\?v=([5-9]|\d{2,})"><\/script>/);
-  assert.match(SH, /<script src="video-words\.js\?v=4"><\/script>/);
+  assert.match(SH, /<script src="video-words\.js\?v=5"><\/script>/);   /* changed 19 Dec 2026 (any language, studio/langs.js): video-words.js v=5 */
 });

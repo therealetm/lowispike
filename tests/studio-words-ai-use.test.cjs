@@ -27,7 +27,7 @@ test('the Studio page: paste, Get the words, Copy each part, translate (EN/DE/ES
   assert.doesNotMatch(a, /k === 'words'/); assert.match(k, /function words\(\) \{ return owner\(\) && W\.StudioWords && StudioWords\.mount; \}/); assert.match(a, /addDraft: addDraft/);
   /* changed 10 Dec 2026 (review 13 changed ai-use.js without a new tag): v=4 */
   /* changed 13 Dec 2026, fourth pass (the Download tab mounts the words with the link already in): video-words.js v=4 */
-  assert.match(h, /<script src="video-words\.js\?v=4"><\/script>\n<script src="ai-use\.js\?v=4"><\/script>/);
+  assert.match(h, /<script src="video-words\.js\?v=5"><\/script>\n<script src="ai-use\.js\?v=4"><\/script>/);   /* changed 19 Dec 2026 (any language, studio/langs.js): video-words.js v=5 */
 });
 test('AI use: owner only on the server and in Studio; photo checks kept apart from the 400 a day; profile autofill is not AI', () => {
   const q = R('supabase/proposals/ai_overview_20261123.sql'), u = R('studio/ai-use.js'), h = R('studio/index.html');

@@ -50,7 +50,7 @@
     owner: ['Sign in to LOWiSPIKE first, then try again.', 'Melde dich zuerst bei LOWiSPIKE an und versuch es dann nochmal.', 'Inicia sesión en LOWiSPIKE primero y vuelve a intentarlo.']
   };
   var t = function (k) { return T[k][I]; }, esc = S.esc;
-  var R = null, SHOW = null, busy = false;   /* R: the original words; SHOW: what is on screen now (original or a translation) */
+  var R = null, SHOW = null, SHOWL = '', busy = false;   /* R: the original words; SHOW: what is on screen now (original or a translation) */
   var LANGS = [['en', 'English'], ['de', 'Deutsch'], ['es', 'Español']];
   /* 5 Dec 2026 (Emmanuel: "It's quite annoying having to skip from one place to another. Then I can just stay in Knowledge to paste in all
      the stuff and talk to Misty about content."): the same tool also lives inside Studio › Knowledge (mount); there it has no top bar or
@@ -79,9 +79,12 @@
       res = (R.thumb || R.author ? '<div class="vw-who">' + (R.thumb ? '<img alt="" src="' + esc(R.thumb) + '">' : '') + '<b>' + esc(R.author || '') + '</b></div>' : '') +
         (R.transcribed ? '' : '<p class="note vw-warn">' + esc(t('noVideo')) + '</p>') +
         (R.transcribed ? block('said', SHOW.transcript) + block('screen', SHOW.onscreen) : '') + block('cap', SHOW.caption) +
-        '<div class="vw-tr"><b>' + esc(t('tr')) + '</b><div class="vw-chips">' + LANGS.map(function (x) { return '<button type="button" class="pill" data-vw="lang" data-l="' + x[0] + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>' +
-        '<div class="vw-any"><input id="vwAny" type="text" autocomplete="off" placeholder="' + esc(t('any')) + '"><button type="button" class="btn" data-vw="any">' + esc(t('trGo')) + '</button></div>' +
-        (SHOW !== R ? '<button type="button" class="btn vw-orig" data-vw="orig">' + esc(t('orig')) + '</button>' : '') + '</div>';
+        /* 19 Dec 2026 (any language, studio/langs.js): the same picker as the saved video card: quick chips and "Your language" with
+           type-ahead. Without langs.js the three chips and the free field stay as they were. */
+        (W.StudioLangs && StudioLangs.html ? StudioLangs.html({id: 'vwLang', attr: 'data-vw="lang"', on: SHOW !== R ? SHOWL : '', title: StudioLangs.T.title[{en: 0, de: 1, es: 2}[S.L] || 0]}) :
+          '<div class="vw-tr"><b>' + esc(t('tr')) + '</b><div class="vw-chips">' + LANGS.map(function (x) { return '<button type="button" class="pill" data-vw="lang" data-l="' + x[0] + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>' +
+          '<div class="vw-any"><input id="vwAny" type="text" autocomplete="off" placeholder="' + esc(t('any')) + '"><button type="button" class="btn" data-vw="any">' + esc(t('trGo')) + '</button></div></div>') +
+        (SHOW !== R ? '<button type="button" class="btn vw-orig" data-vw="orig">' + esc(t('orig')) + '</button>' : '');
     }
     var saveB = SHOW && W.StudioAcc && StudioAcc.addDraft ? '<button class="btn pri" data-vw="save">' + esc(t('save')) + '</button>' : '';
     if (HOST && OPT.only === 'save') { el.innerHTML = '<div class="vw-in vw-in2"><textarea id="vwLink" rows="2" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + esc(t('ph2')) + '" aria-label="' + esc(t('ph2')) + '">' + esc(link) + '</textarea></div>' + saveBox(); return; }
@@ -245,11 +248,17 @@
   }
   function translate(to) {
     if (!R || busy || !String(to || '').trim()) return;
+    /* 19 Dec 2026: a language of studio/langs.js (a code from a chip or a match, or a name typed into the old field). en / de / es go
+       out as before, every other language by its English name; a name that is not a language of the list is said in words. */
+    var LG = W.StudioLangs, row = LG && LG.resolve ? LG.resolve(to) : null, code = row ? row.c : String(to); if (row) to = LG.wire(row.c);
     var parts = [R.transcript, R.onscreen, R.caption], SEP = '\n§§§\n', all = parts.join(SEP);
     busy = true; paint(t('trWait'));
     var one = function (x) { return x ? S.ai({action: 'translate', text: x.slice(0, 6000), to: to}).then(function (j) { return j.text || ''; }) : Promise.resolve(''); };
     var p = all.length <= 5900 ? one(all).then(function (x) { var o = x.split(/\s*§§§\s*/); return o.length === 3 ? o : Promise.all(parts.map(one)); }) : Promise.all(parts.map(one));
-    p.then(function (o) { busy = false; SHOW = {transcript: o[0], onscreen: o[1], caption: o[2]}; paint(''); }, function (e) { busy = false; paint(err(e)); });
+    p.then(function (o) { busy = false; SHOW = {transcript: o[0], onscreen: o[1], caption: o[2]}; SHOWL = code; if (row && LG.remember) LG.remember(code); paint(''); }, function (e) {
+      busy = false; var m = String(e && e.message);
+      paint((m === 'bad_lang' || m === 'bad_request') && row && LG.notYet && LG.CORE.indexOf(code) < 0 ? LG.notYet(code) : err(e));
+    });
   }
   function copy(k, b) {
     var x = SHOW && (k === 'said' ? SHOW.transcript : k === 'screen' ? SHOW.onscreen : SHOW.caption) || '';

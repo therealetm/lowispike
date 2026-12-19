@@ -7,7 +7,14 @@
      first, trimmed, never the same line twice, at most 25;
    - which saved videos have no words yet, the queue that fetches them one after the other (studio-ai "words"), and the one text made
      of everything that was read (for Copy and the PDF);
-   - the three options that come back, cleaned: no empty one, no double, never a sentence copied from an example. */
+   - the three options that come back, cleaned: no empty one, no double, never a sentence copied from an example.
+   Later the same day (Emmanuel, after the first live try: "some of the text didn't even make sense ... where can I past link to his
+   channel ... all of this upload on the background you know I can see like the loading thingy and how many"):
+   - `near`: when a creator has fewer than 3 texts, the texts of the other creators in the playlist(s) that creator is saved in can go
+     along as weaker background (only when the person switches it on);
+   - "Add more videos": every video link in whatever was pasted (TikTok, Instagram; one per line or in the middle of other text), the
+     profile links in it (a channel cannot be listed: the @name is kept so the videos are filed under that creator), and the queue of
+     one creator's links that is worked off in the background (creator-style.js keeps it on the phone and runs it). */
 (function (W) {
   'use strict';
   if (W.StudioStyleCore) return;
@@ -147,13 +154,135 @@
     });
     return out;
   }
-  /* the body of studio-ai "style" */
-  function request(text, sel, cards, store, to) {
+  /* ---------- fewer than 3 texts: the same playlist as weaker background ---------- */
+  var FEW = 3, MAX_NEAR = 10;
+  /* the other creators' videos in every playlist this creator is saved in -> {cards, names: the playlists' names} */
+  function nearOf(sel, sw, lists) {
+    var out = {cards: [], names: []}; if (!sel || sel.k === 'pl') return out;
+    var own = {}, seen = {}, all = {}; cardsOf(sel, sw, lists).forEach(function (x) { own[x.id] = 1; }); shown(sw).forEach(function (x) { all[x.id] = x; });
+    (Array.isArray(lists) ? lists : []).forEach(function (q) {
+      var it = (q && q.items) || []; if (!q || !q.name || !it.some(function (id) { return own[id]; })) return;
+      var n = 0; it.forEach(function (id) { var x = all[id]; if (!x || own[id] || seen[id]) return; seen[id] = 1; out.cards.push(x); n++; });
+      if (n) out.names.push(norm(q.name));
+    });
+    out.cards.sort(byViews); return out;
+  }
+  function nearTexts(cards, store) { return exampleSet(cards, store, MAX_NEAR).list.map(function (e) { return cut(e, 200); }); }
+  /* the body of studio-ai "style"; `near` (texts of the same playlist) only when given */
+  function request(text, sel, cards, store, to, near) {
     var b = {action: 'style', text: tidy(text).slice(0, 2000), examples: examples(cards, store, MAX_EX), who: sel ? s(sel.name).slice(0, 60) : ''};
     var nt = notes(cards, store); if (nt) b.notes = nt;
     if (to) b.to = to;
+    if (near && near.length) { var k = b.examples.map(low); near = near.filter(function (e) { return k.indexOf(low(e)) < 0; }).slice(0, MAX_NEAR); if (near.length) b.near = near; }
     return b;
   }
+  /* how the creator writes, as the server wrote it down: at most 5 short lines */
+  function voice(j) { return tidy(j && j.voice).split('\n').filter(Boolean).slice(0, 5).map(function (l) { return l.slice(0, 220); }).join('\n'); }
+
+  /* ---------- "Add more videos": many links pasted at once ---------- */
+  var IG_NOT = /^(explore|reels?|p|tv|stories|accounts|direct|about|legal|developer|web|share|s)$/i;
+  /* everything pasted -> {videos: [https links, each once], profiles: ['@name'], other: how many TikTok / Instagram links are neither} */
+  function pasted(text) {
+    var out = {videos: [], profiles: [], other: 0}, seen = {}, sp = {}, m, re = /(?:https?:\/\/)?(?:[a-z0-9-]+\.)*(tiktok\.com|instagram\.com)(\/[^\s<>"'`\\,;]*)/gi;
+    while ((m = re.exec(s(text)))) {
+      if (m.index > 0 && /[\w.@-]/.test(s(text).charAt(m.index - 1))) continue;   /* the tail of another word or address */
+      var raw = m[0].replace(/[)\].!?:*]+$/, ''), url = 'https://' + raw.replace(/^https?:\/\//i, ''), tt = /tiktok/i.test(m[1]);
+      var host = url.slice(8).split('/')[0].toLowerCase(), path = url.slice(8 + host.length).split(/[?#]/)[0].replace(/\/+$/, ''), seg = path.split('/').filter(Boolean), kind = '', h = '';
+      if (tt) {
+        if (/^(vm|vt)\./.test(host) && seg.length === 1) kind = 'v';
+        else if (seg[0] === 't' && seg.length === 2) kind = 'v';
+        else if (/^@[\w.]+$/.test(seg[0] || '')) { if (seg.length === 1) { kind = 'p'; h = seg[0]; } else if ((seg[1] === 'video' || seg[1] === 'photo') && /^\d+$/.test(seg[2] || '')) kind = 'v'; }
+      } else {
+        var i = seg.length > 2 ? 1 : 0;
+        if (/^(reel|reels|p|tv)$/i.test(seg[i] || '') && seg[i + 1]) kind = 'v';
+        else if (seg.length === 1 && /^[\w.]+$/.test(seg[0]) && !IG_NOT.test(seg[0])) { kind = 'p'; h = '@' + seg[0]; }
+      }
+      if (kind === 'v') { var k = linkKey(url); if (!seen[k]) { seen[k] = 1; out.videos.push(url); } }
+      else if (kind === 'p') { h = h.replace(/\.+$/, ''); if (!sp[h.toLowerCase()]) { sp[h.toLowerCase()] = 1; out.profiles.push(h); } }
+      else out.other++;
+    }
+    return out;
+  }
+  function linkHandle(u) { var m = /tiktok\.com\/(@[\w.]+)\//i.exec(s(u)); return m ? m[1].replace(/\.+$/, '') : ''; }
+  /* the queue: {v: 1, jobs: [{key, h, name, at, items: [{l, s, f, id}], wait, why, stop, netN}]}
+     item.s: 0 waits | 1 saved as a card | 2 was in the Swipe file already | 3 could not be read (given up after 2 tries) */
+  function fillState(v) {
+    var st = v && typeof v === 'object' && Array.isArray(v.jobs) ? v : {v: 1, jobs: []};
+    st.v = 1; st.jobs = st.jobs.filter(function (j) { return j && j.key && Array.isArray(j.items) && j.items.length; });
+    return st;
+  }
+  function fillJob(st, key) { key = low(key); return fillState(st).jobs.filter(function (j) { return low(j.key) === key; })[0] || null; }
+  /* who the pasted videos are filed under: the pasted profile's @name, else the creator whose page it is, else whoever the links name */
+  function fillWho(g, p) {
+    var h = (p && p.profiles[0]) || (g && g.handle) || '', i;
+    if (!h && p) for (i = 0; i < p.videos.length && !h; i++) h = linkHandle(p.videos[i]);
+    return {key: h ? 'h:' + h.toLowerCase() : g && g.key ? g.key : 'new', h: h, name: h || (g && g.label) || ''};
+  }
+  /* adds the links to that creator's job (a new job when there is none); the same link is never queued twice. have(link) -> true when
+     the Swipe file has it already: counted and left out. -> {job, added, dup} */
+  function fillAdd(st, who, links, have, now) {
+    st = fillState(st); var job = fillJob(st, who.key), seen = {}, r = {job: null, added: 0, dup: 0};
+    if (job) job.items.forEach(function (it) { seen[linkKey(it.l)] = 1; });
+    (links || []).forEach(function (l) {
+      var k = linkKey(l); if (!k || seen[k]) { if (seen[k]) r.dup++; return; } seen[k] = 1;
+      if (have && have(l)) { r.dup++; return; }
+      if (!job) { job = {key: who.key, h: who.h || '', name: who.name || who.h || '', at: now || Date.now(), items: [], wait: 0, why: '', stop: 0, netN: 0}; st.jobs.push(job); }
+      job.items.push({l: l, s: 0, f: 0}); r.added++;
+    });
+    if (job && r.added) { job.stop = 0; if (job.why !== 'limit') { job.wait = 0; job.why = ''; } job.seen = 0; }
+    r.job = job; return r;
+  }
+  function fillCount(job) {
+    var c = {n: 0, done: 0, saved: 0, dup: 0, fail: 0, left: 0};
+    ((job && job.items) || []).forEach(function (it) { c.n++; if (it.s === 1) c.saved++; else if (it.s === 2) c.dup++; else if (it.s === 3) c.fail++; else c.left++; });
+    c.done = c.n - c.left; return c;
+  }
+  /* what is read next: the oldest job that may run now; in it the link tried least often -> {job, it} | null */
+  function fillNext(st, now) {
+    var jobs = fillState(st).jobs, i, j, best;
+    for (i = 0; i < jobs.length; i++) {
+      j = jobs[i]; if (j.stop || (j.wait || 0) > now) continue;
+      best = null; j.items.forEach(function (it) { if (it.s === 0 && (!best || (it.f || 0) < (best.f || 0))) best = it; });
+      if (best) return {job: j, it: best};
+    }
+    return null;
+  }
+  /* the job the small bar shows: the one being read, else one that waits (tomorrow, paused), else one that just finished */
+  function fillShown(st, now) {
+    var nx = fillNext(st, now), jobs = fillState(st).jobs, i;
+    if (nx) return nx.job;
+    for (i = 0; i < jobs.length; i++) if (fillCount(jobs[i]).left) return jobs[i];
+    for (i = 0; i < jobs.length; i++) if (!jobs[i].seen) return jobs[i];
+    return null;
+  }
+  /* the day's count on the server turns at midnight UTC (public.ai_usage): a few minutes after it the queue goes on */
+  function nextDay(now) { var d = new Date(now); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1, 0, 5, 0); }
+  /* what happened to one link -> the job's new state. kind: 'saved' (id) | 'dup' | 'limit' | 'gate' | 'save' | 'net' | 'fail' (bad: no second try) */
+  function fillMark(job, it, kind, o) {
+    o = o || {}; var now = o.now || Date.now();
+    if (kind === 'saved') { it.s = 1; if (o.id) it.id = o.id; job.netN = 0; job.why = ''; }
+    else if (kind === 'dup') { it.s = 2; }
+    else if (kind === 'limit') { job.wait = nextDay(now); job.why = 'limit'; }
+    else if (kind === 'gate' || kind === 'save') { job.stop = 1; job.why = kind; }
+    else if (kind === 'net') { job.netN = (job.netN || 0) + 1; if (job.netN > 5) { job.stop = 1; job.why = 'net'; job.netN = 0; } else { job.wait = now + 60000; job.why = 'net'; } }
+    else { it.f = (it.f || 0) + 1; if (o.bad || it.f >= 2) it.s = 3; }
+    return job;
+  }
+  /* one read video as a card of the Swipe file: the same fields as a pasted link (studio/swipe-share.js run()). It is filed under the
+     creator the video itself names; a link that names nobody (a short link, Instagram) under the creator of the job */
+  function fillCard(j, link, job, now, n) {
+    j = j || {}; now = now || Date.now();
+    var h = norm(j.handle) || linkHandle(link) || (job && job.h) || ''; if (h) h = ('@' + h.replace(/^@+/, '')).replace(/\.+$/, '');
+    var au = norm(j.author), same = au.replace(/^@/, '').toLowerCase() === h.replace(/^@/, '').toLowerCase(), first = function (v) { return s(v).split('\n').map(function (x) { return x.trim(); }).filter(Boolean)[0] || ''; };
+    var o = {id: 'V' + now.toString(36).toUpperCase() + (n ? (+n).toString(36).toUpperCase() : '') + 'S', ts: now, src: 'share', link: link,
+      creator: [au, h && !same ? h : ''].filter(Boolean).join(' ') || h, handle: h, views: Math.max(0, Math.round(+j.views || 0)),
+      caption: s(j.caption).slice(0, 2200), transcript: s(j.transcript).slice(0, 6000), onscreen: s(j.onscreen).slice(0, 2000),
+      transcribed: !!j.transcribed, thumb: s(j.thumb), strategy: [], why: ''};
+    o.hook = first(o.onscreen) || first(o.caption) || first(o.transcript);
+    return o;
+  }
   W.StudioStyleCore = {MAX_EX: MAX_EX, handleOf: handleOf, nameOf: nameOf, keyOf: keyOf, creators: creators, playlists: playlists, cardsOf: cardsOf, selOf: selOf, sameSel: sameSel,
-    wordsOf: wordsOf, hasWords: hasWords, exampleSet: exampleSet, examples: examples, notes: notes, missing: missing, extract: extract, doc: doc, options: options, request: request, fmt: fmt, cut: cut, tidy: tidy};
+    wordsOf: wordsOf, hasWords: hasWords, exampleSet: exampleSet, examples: examples, notes: notes, missing: missing, extract: extract, doc: doc, options: options, request: request, fmt: fmt, cut: cut, tidy: tidy,
+    FEW: FEW, nearOf: nearOf, nearTexts: nearTexts, voice: voice, pasted: pasted, linkKey: linkKey, linkHandle: linkHandle, fillState: fillState, fillJob: fillJob, fillWho: fillWho, fillAdd: fillAdd,
+    fillCount: fillCount, fillNext: fillNext, fillShown: fillShown, fillMark: fillMark, fillCard: fillCard, nextDay: nextDay};
 })(typeof window !== 'undefined' ? window : globalThis);

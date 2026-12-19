@@ -25,10 +25,10 @@
 //        16 Dec 2026: also {views (the play count, 0 when unknown), handle}.
 //   POST {action:"remix", text, samples:[up to 5 of the person's own captions]}  every signed-in member, counted like "words" (16 Dec 2026):
 //        the text in the person's own voice, same meaning, length and language -> {text}. An empty text -> 400 bad_request (nothing counted).
-//   POST {action:"style", text, examples:[up to 25 real texts by ONE creator from the person's Swipe file], notes?, who?, to?}  every signed-in member,
+//   POST {action:"style", text, examples:[up to 25 real texts by ONE creator from the person's Swipe file], notes?, who?, to?, near?:[up to 10 texts of the same playlist]}  every signed-in member,
 //        30 a day (owner: no cap) (16 Dec 2026, Emmanuel: "There's one creator in the swipe file. I want to be able to select him so that now
 //        when I paste in my text, doesn't matter what it is, it will convert it into something he would write"): the text rewritten as that
-//        creator would put it on screen -> {options:[3 strings]}. An empty text -> 400 bad_request (nothing counted, the phone asks that
+//        creator would put it on screen -> {options:[3 strings], voice (how the creator writes, 5 lines)}. An empty text -> 400 bad_request (nothing counted, the phone asks that
 //        way whether this action exists); no examples -> 400 no_examples (nothing counted).
 //   POST {action:"write", v:1, stream, run, kind, lang, ui, targets|n, account, liked, avoid, ask?, paste?, pool}  every signed-in member (counts once as
 //        captions / spoken) (10 Dec 2026, owner message 13: "analyze that and then creatively recreate new text based on the viral structure
@@ -244,31 +244,49 @@ const CAPS = { type: "OBJECT", properties: { texts: { type: "ARRAY", items: { ty
 const SEGS = { type: "OBJECT", properties: { segs: { type: "ARRAY", items: { type: "OBJECT", properties: { s: { type: "NUMBER" }, e: { type: "NUMBER" }, t: { type: "STRING" }, f: { type: "BOOLEAN" } }, required: ["s", "e", "t"] } } }, required: ["segs"] };
 const KEEP = { type: "OBJECT", properties: { keep: { type: "ARRAY", items: { type: "INTEGER" } }, why: { type: "STRING" } }, required: ["keep"] };
 const WORDS = { type: "OBJECT", properties: { transcript: { type: "STRING" }, onscreen: { type: "STRING" } }, required: ["transcript", "onscreen"] };
-const STYLE = { type: "OBJECT", properties: { options: { type: "ARRAY", items: { type: "STRING" } } }, required: ["options"] };
+const STYLE = { type: "OBJECT", properties: { voice: { type: "STRING" }, options: { type: "ARRAY", items: { type: "STRING" } } }, required: ["voice", "options"], propertyOrdering: ["voice", "options"] };
 /* 16 Dec 2026 ("Write like", studio/creator-style.js): the whole prompt of the `style` action. No guessing: the model gets the creator's
-   real texts and a list of what to copy from them (and what never to copy). `lang` is a language name, or "" = the language of the text. */
-function stylePrompt(text: string, examples: string[], notes: string, who: string, lang: string): string {
+   real texts. `lang` is a language name, or "" = the language of the text.
+   Reworked the same day (Emmanuel, after the first live try: "some of the text didn't even make sense or was Davi style"): the answers
+   were third-person paraphrases of his sentence, while the creator writes first-person one-liners with a turn. So the model now
+   (1) writes down how the creator writes first, in `voice` (five lines; the schema puts it before `options`), (2) recasts the IDEA into
+   that format (the point of view may change), (3) makes every option readable by someone who never saw the IDEA, (4) stays inside the
+   word range counted here in code from the examples. `near` = texts of other creators from the same playlist: a weaker signal.
+   A pure function with no outside state: tests/style-2-20261216.test.cjs runs it. */
+function stylePrompt(text: string, examples: string[], notes: string, who: string, lang: string, near: string[] = []): string {
+  const count = (e: string) => e.split(/\s+/).filter(Boolean).length;
+  const wc = examples.map(count), lo = Math.min(...wc), hi = Math.max(...wc), n = examples.length;
+  const min = Math.max(3, Math.floor(lo * (n < 3 ? 0.7 : 0.85))), max = Math.max(min + 2, Math.ceil(hi * (n < 3 ? 1.25 : 1.1)));
+  const lines = examples.map((e) => e.split("\n").filter((l) => l.trim()).length), lmax = Math.max(...lines);
   return [
-    "You rewrite one text so that it reads as if a specific short-video creator" + (who ? " (" + who + ")" : "") + " had written it as the text on screen of their own video.",
-    "Below are " + examples.length + " real texts by this ONE creator (text on screen and opening lines of their videos, most viewed first). They are your only source for the voice. Study them before you write a single word:",
-    "- length: count the words and the lines of the examples and stay inside their usual range",
-    "- rhythm and line breaks: where a line ends, one thought per line or one long line",
-    "- punctuation and capitalisation: all lowercase or not, full stops or none, ellipses, words in CAPS",
-    "- emoji habits: none, one at the end, which ones. Never add an emoji when the examples have none",
-    "- point of view: I, you, we or they, and who is being talked to",
-    "- how the first line opens: a question, a confession, a number, a claim, a scene",
-    "Then write the USER'S TEXT the way this creator would put it on screen.",
+    "You turn one IDEA into the text on screen of a short video, written the way one specific creator" + (who ? " (" + who + ")" : "") + " writes theirs.",
+    "This is a recast, not a paraphrase. An option that only says the IDEA again in other words has failed, even when it is well written.",
+    n === 1
+      ? "Below is the 1 real text by this creator that is known. It is your only source for the voice, so treat it as the format itself: its point of view, its number of sentences and its turn ARE the pattern. Do not blend it with a general social media voice."
+      : "Below are " + n + " real texts by this ONE creator (text on screen and opening lines of their videos, most viewed first). They are your only source for the voice." + (n < 3 ? " There are only " + n + ", so stay close to what they do. Do not blend them with a general social media voice." : ""),
+    "STEP 1. Fill `voice` first, before any option: exactly 5 short lines about the CREATOR'S TEXTS (nothing about the IDEA yet), each starting with its label:",
+    "POV: who speaks (I, you, we, nobody) and who is spoken to",
+    "ABOUT: whose life it is about (the writer's own habits and flaws, the viewer, people in general) and the attitude (self-mocking, proud, dry, warm)",
+    "TURN: how one text is built and where the joke or twist lands, written as a pattern with placeholders in square brackets, in the creator's own sentence shapes (for example \"[setup]. [second sentence that undercuts it]\")",
+    "SIZE: how many sentences and lines one text has, and how many words",
+    "SURFACE: capital letters, punctuation, emoji, slang, numerals",
+    "STEP 2. Write 3 `options`: the IDEA recast into the pattern you wrote down in `voice`.",
     "Rules:",
-    "1. Keep the user's meaning and topic. The user's text may be a topic, a question or a rough sentence: turn it into the on-screen text itself. Do not answer it and do not explain it.",
-    "2. Write in " + (lang || "the language of the USER'S TEXT") + ", also when the examples are in another language. Carry the voice over, not the words.",
-    "3. Do not copy the examples' sentences: never more than four words in a row from any example. Reuse how they are built, with the user's content.",
-    "4. Add no facts, numbers, names or claims that are not in the user's text. No hashtags, no quotation marks around the text, no dashes as separators.",
-    "5. Give 3 different options: the first built like this creator's most common opening, the second with another opening this creator also uses, the third the shortest version that still says it.",
-    'Return JSON {"options": ["...", "...", "..."]} and nothing else.',
+    "1. Point of view comes from the creator, not from the IDEA. If the creator writes as \"I\" about their own life and the IDEA is a general claim about \"people\" or \"humans\", turn the claim into a first-person confession, or into a \"you\" call-out if that is how the creator writes. Keep the IDEA's point; change who is saying it.",
+    "2. Use the creator's TURN: the same number of sentences, the setup and the twist in the same places. You may reorder the IDEA and drop filler words to make it fit.",
+    "3. Keep the core of the IDEA: someone who knows the IDEA must recognise the same observation in every option. Speaking as \"I\" or to \"you\" is voice, not a new fact. Add no stories, numbers, names, studies, places or examples that are not in the IDEA. The IDEA may be a topic, a question or a rough sentence: turn it into the on-screen text itself, do not answer it and do not explain it.",
+    "4. Every option must make sense on its own. The viewer never sees the IDEA: they read only your option, once, on a video. So each option says the whole thought (who does what, and what comes of it) in plain words. No \"them\", \"it\", \"that\" or \"this\" unless the option itself says who or what is meant. No half sentence that needs the one before it. Read each option cold before you return it; if it would puzzle a stranger, rewrite it.",
+    "5. Length: the creator's texts have " + (lo === hi ? lo : lo + " to " + hi) + " words. Each option has " + min + " to " + max + " words" + (lmax > 1 ? ", on at most " + lmax + " lines" : ", written as one block without line breaks") + ". Count before you return.",
+    "6. Surface as in the examples: the same use of capital letters and full stops, the same emoji habits (never add an emoji when the examples have none). No hashtags, no quotation marks around the text, no dashes as separators.",
+    "7. Borrow the skeleton, never the content: never more than four words in a row from any example, and none of an example's subjects (what an example is about, its people, places and things, stays in the example unless the IDEA is about the same).",
+    "8. Write in " + (lang || "the language of the IDEA") + ", also when the examples are in another language. Carry the voice over, not the words.",
+    "9. The 3 options differ in how they are built, not only in their words: the first is the closest fit to the creator's TURN; the second takes the IDEA from the other side (for example the other person in it); the third is the shortest version that still passes rule 4.",
+    'Return JSON {"voice": "five lines", "options": ["...", "...", "..."]} and nothing else.',
     "EXAMPLES (real texts by the creator):\n" + examples.map((e, i) => (i + 1) + ". " + e.replace(/\n/g, " / ")).join("\n"),
     examples.some((e) => e.includes("\n")) ? 'In the examples " / " marks a line break. Break your lines the same way and write real line breaks, not " / ".' : "",
+    near.length ? "SAME GENRE, OTHER CREATORS (texts from the playlist this creator is saved in). A weaker signal than the creator's own texts: use them only to see what this kind of video allows where the creator's own texts leave a question open. Where they differ from the creator's texts, the creator wins. `voice` describes the creator, not these. Never copy them:\n" + near.map((e) => "- " + e.replace(/\n/g, " / ")).join("\n") : "",
     notes ? "HOW THIS CREATOR TALKS (the start of what is said in their videos; for word choice only, never copy it):\n" + notes : "",
-    "USER'S TEXT:\n" + text,
+    "IDEA (the user's text):\n" + text,
   ].filter(Boolean).join("\n\n");
 }
 /* any language a person names, kept to letters, spaces and a few marks so it cannot carry an instruction */
@@ -439,13 +457,15 @@ Deno.serve(async (req) => {
       const text = clip(body.text, 2000); if (!text) return out(req, 400, { error: "bad_request" });
       const examples = (Array.isArray(body.examples) ? body.examples : []).slice(0, 25).map((e) => clip(e, 400)).filter(Boolean);
       const notes = clip(body.notes, 3000);
+      /* `near` (optional): texts of other creators from the playlist this creator is in, sent only when the person asks for it */
+      const near = (Array.isArray(body.near) ? body.near : []).slice(0, 10).map((e) => clip(e, 300)).filter(Boolean);
       if (!examples.length) return out(req, 400, { error: "no_examples" });
       const w = await who(req, "words"); if (!w.sub) return out(req, w.why ? 403 : 401, { error: w.why || "sign_in" });
       if ((await take(w.sub, "style", w.max)) !== "ok") return out(req, 429, { error: "limit" });
       const whoIs = clip(body.who, 60).replace(/[^\p{L}\p{N} @._-]/gu, ""), to = body.to ? (LANG[String(body.to)] || anyLang(body.to)) : "";
-      const g = await geminiWrite(stylePrompt(text, examples, notes, whoIs, to), WRITE_MODELS, 0.8, STYLE);
-      let r: { options?: unknown } = {}; try { r = JSON.parse(String(g.raw)); } catch (_e) { /* not JSON: no options */ }
-      const flat = (v: unknown) => String(v == null ? "" : v).replace(/\s+/g, " ").trim().toLowerCase(), used = new Set(examples.map(flat).concat([flat(text)]));
+      const g = await geminiWrite(stylePrompt(text, examples, notes, whoIs, to, near), WRITE_MODELS, 0.8, STYLE);
+      let r: { options?: unknown; voice?: unknown } = {}; try { r = JSON.parse(String(g.raw)); } catch (_e) { /* not JSON: no options */ }
+      const flat = (v: unknown) => String(v == null ? "" : v).replace(/\s+/g, " ").trim().toLowerCase(), used = new Set(examples.concat(near).map(flat).concat([flat(text)]));
       const options: string[] = [];
       for (const o of (Array.isArray(r.options) ? r.options : [])) {
         const v = clip(o, 600).replace(/^["“„”]+|["“”]+$/g, "").trim(), k = flat(v);
@@ -453,7 +473,7 @@ Deno.serve(async (req) => {
         used.add(k); options.push(v);
       }
       if (!options.length) return out(req, 502, { error: "ai_failed" });
-      return out(req, 200, { ok: true, options });
+      return out(req, 200, { ok: true, options, voice: clip(r.voice, 700) });
     }
     if (body.action === "fill") {
       if (!(await isOwner(req))) return out(req, 403, { error: "owner_only" });

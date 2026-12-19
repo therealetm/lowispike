@@ -345,18 +345,20 @@ test('studio-ai "style": an empty text is refused before anyone is counted, so t
   assert.match(a, /if \(!w\.sub\) return out\(req, w\.why \? 403 : 401, \{ error: w\.why \|\| "sign_in" \}\);/, 'members, like the other actions');
   assert.match(a, /return out\(req, 429, \{ error: "limit" \}\);/);
   assert.match(a, /const text = clip\(body\.text, 2000\)/); assert.match(a, /\.slice\(0, 25\)\.map\(\(e\) => clip\(e, 400\)\)\.filter\(Boolean\)/, 'at most 25 examples, each trimmed');
-  assert.match(a, /geminiWrite\(stylePrompt\(text, examples, notes, whoIs, to\), WRITE_MODELS, 0\.8, STYLE\)/, 'the write models, three options as JSON');
+  assert.match(a, /geminiWrite\(stylePrompt\(text, examples, notes, whoIs, to, near\), WRITE_MODELS, 0\.8, STYLE\)/, 'the write models, three options as JSON (style-2, 16 Dec 2026: the playlist texts go along as `near`)');
   assert.match(a, /if \(!k \|\| used\.has\(k\) \|\| options\.length >= 3\) continue;/, 'a copied example, the text itself or a double is dropped in code');
-  assert.match(a, /if \(!options\.length\) return out\(req, 502, \{ error: "ai_failed" \}\);/); assert.match(a, /return out\(req, 200, \{ ok: true, options \}\);/);
-  assert.match(AI, /const STYLE = \{ type: "OBJECT", properties: \{ options: \{ type: "ARRAY", items: \{ type: "STRING" \} \} \}, required: \["options"\] \};/);
+  assert.match(a, /if \(!options\.length\) return out\(req, 502, \{ error: "ai_failed" \}\);/); assert.match(a, /return out\(req, 200, \{ ok: true, options, voice: clip\(r\.voice, 700\) \}\);/);
+  assert.match(AI, /const STYLE = \{ type: "OBJECT", properties: \{ voice: \{ type: "STRING" \}, options: \{ type: "ARRAY", items: \{ type: "STRING" \} \} \}, required: \["voice", "options"\], propertyOrdering: \["voice", "options"\] \};/, 'style-2: how the creator writes is written down first');
   assert.match(AI, /const PER = \{ captions: \[0, 20\], words: \[0, 30\]/, 'the member cap it shares its size with: 30 a day, the owner none');
 });
 
 test('studio-ai "style": the prompt gives real examples and says what to learn from them, what to keep and what never to copy', () => {
   const p = AI.slice(AI.indexOf('function stylePrompt('), AI.indexOf('/* any language a person names'));
-  for (const s of ['real texts by this ONE creator', 'They are your only source for the voice', '- length:', '- rhythm and line breaks:', '- punctuation and capitalisation:', '- emoji habits:', 'Never add an emoji when the examples have none', '- point of view:', '- how the first line opens:',
-    "Keep the user's meaning and topic", 'Do not answer it and do not explain it', 'the language of the USER\'S TEXT', 'also when the examples are in another language', 'never more than four words in a row from any example', 'Add no facts, numbers, names or claims that are not in the user\'s text', 'Give 3 different options',
-    'Return JSON {"options": ["...", "...", "..."]} and nothing else.', 'EXAMPLES (real texts by the creator):', 'HOW THIS CREATOR TALKS', "USER'S TEXT:"]) assert.ok(p.includes(s), s);
+  /* changed 16 Dec 2026 (style-2): the owner tried it live ("some of the text didn't even make sense") and the prompt was reworked;
+     this list pins the reworked prompt (the full behaviour: tests/style-2-20261216.test.cjs) */
+  for (const s of ['real texts by this ONE creator', 'They are your only source for the voice', 'SIZE:', 'SURFACE:', 'POV:', 'TURN:', 'ABOUT:',
+    'never add an emoji when the examples have none', "Keep the core of the IDEA", 'do not answer it and do not explain it', 'the language of the IDEA', 'also when the examples are in another language', 'never more than four words in a row from any example', 'Add no stories, numbers, names, studies, places or examples that are not in the IDEA', 'The 3 options differ',
+    'Return JSON {"voice": "five lines", "options": ["...", "...", "..."]} and nothing else.', 'EXAMPLES (real texts by the creator):', 'HOW THIS CREATOR TALKS', "IDEA (the user's text):"]) assert.ok(p.includes(s), s);
   assert.match(AI, /to = body\.to \? \(LANG\[String\(body\.to\)\] \|\| anyLang\(body\.to\)\) : "";/, 'the language only when `to` is given');
   assert.match(AI, /const whoIs = clip\(body\.who, 60\)\.replace\(\/\[\^\\p\{L\}\\p\{N\} @\._-\]\/gu, ""\)/, 'the name cannot carry an instruction');
 });

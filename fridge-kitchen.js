@@ -697,6 +697,8 @@
         return '<div class="kg-hud"><button type="button" class="kg-x" data-kg="close" aria-label="' + esc(t('back')) + '">‹</button><b class="kg-title">' + esc(t('title')) + '</b>' +
             '<button type="button" class="kg-pill" data-kg="spend" aria-label="' + esc(t('spend')) + '"><span class="kg-coin">€</span><b>' + esc(eur(sp.tot[perPick()])) + '</b><small class="kg-pu">' + esc(t(PERU[perPick()])) + '</small></button>' +
             '<button type="button" class="kg-pill kg-pl" data-kg="list" aria-label="' + esc(t('listT')) + '">📝' + (nl ? '<i>' + nl + '</i>' : '') + '</button></div>' +
+            /* 19 Dec 2026: the weekly kitchen check and the weekly essentials (kitchen-proof.js), first, before the fridge */
+            proofCall('cardHTML', '') +
             '<div class="kg-stage">' +
             '<div class="kg-fridge" aria-label="' + esc(t('fridge')) + '"><div class="kg-fbody"><i class="kg-led" aria-hidden="true"></i><div class="kg-fin" style="--rows:' + rowsOf('fridge') + '">' + spots('fridge') + '</div></div>' +
             '<i class="kg-handle l" aria-hidden="true"></i><i class="kg-handle r" aria-hidden="true"></i><small class="kg-tag">' + esc(t('fridge')) + ' · ' + esc(eur(worthOf('fridge'))) + '</small></div>' +
@@ -721,11 +723,14 @@
                 return '<section class="kg-aisle' + (a === 'aTreats' ? ' kg-treat' : '') + '"><h3>' + esc(t(a)) + '</h3><div class="kg-plank">' + list.map(k => '<div class="kg-slot" data-q="' + words(k) + '">' + food({ id: k, k, name: '', n: 1 }, 'market', { label: catName(k) }) + '</div>').join('') + '</div></section>'; }).join('') +
             '</div><div class="kg-cart"><span class="kg-cartb" data-cart>🧺<b' + (n ? '' : ' hidden') + '>' + n + '</b></span><span class="kg-carts">' + esc(n + ' ' + t('inBasket')) + '</span><button type="button" class="kg-go" data-kg="takehome"' + (n ? '' : ' disabled') + '>' + esc(t('takeHome')) + '</button></div>';
     }
+    /* 19 Dec 2026: the weekly check lives in kitchen-proof.js; the kitchen only gives it room (a card, its sheets, the reading path) */
+    function proofCall(fn, dflt) { try { const P = W.LowiKitchenProof; if (P && typeof P[fn] === 'function') { const r = P[fn].apply(P, [].slice.call(arguments, 2)); return r == null ? dflt : r; } } catch (e) { } return dflt; }
     function paint() {
         if (!ov) return;
         const keep = sheet, mk = ov.querySelector('.kg-mk'), mkTop = mk ? mk.scrollTop : 0, sh0 = ov.querySelector('.kg-sheet'), shTop = sh0 ? sh0.scrollTop : 0;
         ov.className = 'kg kg-' + scene; ov.setAttribute('data-emoji', '');
         ov.innerHTML = (scene === 'market' ? marketHTML() : scene === 'cook' ? cookHTML() : scene === 'challenge' ? challengeHTML() : kitchenHTML()) + '<div class="kg-sheet" hidden></div><div class="kg-toast" role="status"></div>';
+        proofCall('painted', null, ov, scene);
         sheet = ''; if (keep) { openSheet(keep); const s = ov.querySelector('.kg-sheet'); if (s) s.scrollTop = shTop; }
         if (scene === 'cook' && ck && ck.stage === 'game') mountGame();
         if (scene === 'challenge') { const host = ov.querySelector('.kg-chal'); try { if (host && W.LowiChallenge && W.LowiChallenge.mount) W.LowiChallenge.mount(host); } catch (e) { } }
@@ -780,20 +785,23 @@
     function openSheet(kind, opt) {
         const sh = ov && ov.querySelector('.kg-sheet'); if (!sh) return;
         const keepTop = opt && opt.keepScroll ? sh.scrollTop : 0;
+        proofCall('sheetChange', null, kind);
         sheet = kind; sh.hidden = false; sh.className = 'kg-sheet kg-s-' + kind; opt = opt || {};
         let h = '';
-        if (kind === 'receipt') {
+        if (kind.indexOf('kp') === 0) {
+            h = proofCall('sheetHTML', '', kind); if (!h) { shut(); return; }
+        } else if (kind === 'receipt') {
             h = head(t('rcT')) + '<label class="kg-big kg-pri kg-file"><input type="file" accept="image/*" multiple hidden data-kg-file><span aria-hidden="true">📷</span><span>' + esc(t('rcPhoto')) + '<small>' + esc(t('rcPhotoS')) + '</small></span></label>' +
                 '<p class="kg-or">' + esc(t('rcPaste')) + '</p><textarea class="kg-ta" rows="6" placeholder="' + esc(t('rcPh')) + '"></textarea>' +
                 '<button type="button" class="kg-btn kg-pri kg-wide" data-kg="rcgo">' + esc(t('rcGo')) + '</button><p class="kg-err" role="status"></p>';
         } else if (kind === 'reading') {
-            h = '<div class="kg-busy"><i class="kg-spin" aria-hidden="true"></i><b>' + esc(t('rcBusy')) + '</b></div>';
+            h = '<div class="kg-busy"><i class="kg-spin" aria-hidden="true"></i><b>' + esc(busyTxt || t('rcBusy')) + '</b></div>';
         } else if (kind === 'review') {
             const Rr = flow && flow.receipts || [];
-            h = head(t('rcCheck')) + '<p class="kg-hint">' + esc(t('rcHint')) + '</p>' + Rr.map((r, ri) => '<div class="kg-rc"><div class="kg-rch"><b>' + esc(r.store || '🧾') + '</b><small>' + esc(r.date || '') + '</small></div>' +
+            h = head((flow && flow.title) || t('rcCheck')) + '<p class="kg-hint">' + esc((flow && flow.hint) || t('rcHint')) + '</p>' + Rr.map((r, ri) => '<div class="kg-rc' + (flow.plain ? ' kg-noprice' : '') + '"><div class="kg-rch"><b>' + esc(r.store || (flow.plain ? '🛒' : '🧾')) + '</b><small>' + esc(r.date || '') + '</small></div>' +
                 r.items.map((i, ii) => '<label class="kg-rl' + (i.on ? '' : ' off') + '"><input type="checkbox" data-rc="' + ri + ':' + ii + '"' + (i.on ? ' checked' : '') + '><span class="kg-rle" aria-hidden="true">' + (i.food ? art({ k: i.k, name: i.name }) : '👕') + '</span><span class="kg-rln">' + esc(i.name) + (i.qty > 1 ? ' <em>× ' + i.qty + '</em>' : '') + (i.food ? '' : ' <em>· ' + esc(t('notFood')) + '</em>') + '</span>' +
                     '<input class="kg-rp" type="text" inputmode="decimal" data-rp="' + ri + ':' + ii + '" value="' + esc(i.total ? String(i.total.toFixed(2)).replace('.', li() ? ',' : '.') : '') + '" aria-label="' + esc(t('price')) + '"></label>').join('') + '</div>').join('') +
-                '<div class="kg-rt"><span>' + esc(t('total')) + '</span><b data-kg-rt>' + esc(eur(reviewTotal())) + '</b></div><button type="button" class="kg-btn kg-pri kg-wide" data-kg="rcput">' + esc(t('rcPut')) + '</button>';
+                (flow && flow.plain ? '' : '<div class="kg-rt"><span>' + esc(t('total')) + '</span><b data-kg-rt>' + esc(eur(reviewTotal())) + '</b></div>') + '<button type="button" class="kg-btn kg-pri kg-wide" data-kg="rcput">' + esc(t('rcPut')) + '</button>';
         } else if (kind === 'prods') {
             /* one shop's products of a food */
             const c = CAT[flow.k];
@@ -867,6 +875,7 @@
             h = plateHTML();
         }
         sh.innerHTML = h; sh.scrollTop = keepTop;
+        if (kind.indexOf('kp') === 0) proofCall('sheetMounted', null, kind, sh);
         const fi = sh.querySelector('[data-kg-file]'); if (fi) fi.addEventListener('change', () => { const files = [].slice.call(fi.files || []); if (files.length) readReceipts({ files }); });
         sh.querySelectorAll('[data-rc]').forEach(c => c.addEventListener('change', () => { const [a, b] = c.dataset.rc.split(':').map(Number); flow.receipts[a].items[b].on = c.checked; c.closest('.kg-rl').classList.toggle('off', !c.checked); const tt = sh.querySelector('[data-kg-rt]'); if (tt) tt.textContent = eur(reviewTotal()); }));
         sh.querySelectorAll('[data-rp]').forEach(c => c.addEventListener('input', () => { const [a, b] = c.dataset.rp.split(':').map(Number), v = money(c.value); const it = flow.receipts[a].items[b]; it.total = v; it.price = it.qty ? Math.round(v / it.qty * 100) / 100 : v; const tt = sh.querySelector('[data-kg-rt]'); if (tt) tt.textContent = eur(reviewTotal()); }));
@@ -874,7 +883,7 @@
         const an = sh.querySelector('.kg-an'); if (an) an.addEventListener('input', () => { flow.name = an.value; const k = keyOf(an.value), pv = sh.querySelector('.kg-anprev'); if (pv) pv.innerHTML = an.value.trim() ? '<span class="kg-fe">' + art({ k, name: an.value }) + '</span><b>' + esc(k ? catName(k) : '') + '</b>' : ''; });
         try { if (W.LowiMic && W.LowiMic.refresh) W.LowiMic.refresh(); } catch (e) { }
     }
-    function shut() { const sh = ov && ov.querySelector('.kg-sheet'); if (sh) { sh.hidden = true; sh.innerHTML = ''; } sheet = ''; }
+    function shut() { proofCall('sheetChange', null, ''); const sh = ov && ov.querySelector('.kg-sheet'); if (sh) { sh.hidden = true; sh.innerHTML = ''; } sheet = ''; }
     const money = v => { const n = parseFloat(String(v || '').replace(/[^0-9,.-]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')); return isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0; };
 
     /* ---------- spending edits ---------- */
@@ -923,24 +932,30 @@
         flush(); return out;
     }
     function toB64(file) { return new Promise((res, rej) => { const img = new Image(), url = URL.createObjectURL(file); img.onload = () => { try { const k = Math.min(1, 1800 / Math.max(img.naturalWidth, img.naturalHeight)), c = D.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); const d = c.toDataURL('image/jpeg', 0.85); URL.revokeObjectURL(url); res(d.split(',')[1]); } catch (e) { rej(e); } }; img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('img')); }; img.src = url; }); }
+    /* 19 Dec 2026: the weekly check (kitchen-proof.js) reads its picture through this same path: src.action 'groceries' asks lowi-ai for
+       the foods in a picture of the shopping (same answer shape as a receipt, no prices); src.onFail(code) takes over when nothing could
+       be read (an older server answers bad_action); src.onPut(n) hears how many products went into the kitchen. */
+    let busyTxt = '';
     async function readReceipts(src) {
-        const keys = C.map(r => r[0]), A = W.LowiAsk;
-        openSheet('reading');
-        let receipts = [];
+        const keys = C.map(r => r[0]), A = W.LowiAsk, act = src.action === 'groceries' ? 'groceries' : 'receipt';
+        busyTxt = src.busy || ''; openSheet('reading'); busyTxt = '';
+        let receipts = [], err = '';
         try {
-            if (src.files) { for (const f of src.files.slice(0, 8)) { const b64 = await toB64(f); const j = await A.call({ action: 'receipt', image: b64, keys }); receipts = receipts.concat(j.receipts || []); } }
+            if (src.files) { for (const f of src.files.slice(0, 8)) { const b64 = await toB64(f); const j = await A.call({ action: act, image: b64, keys }); receipts = receipts.concat(j.receipts || []); } }
             else {
                 try { const j = A && A.call ? await A.call({ action: 'receipt', text: src.text, keys }) : null; receipts = (j && j.receipts) || []; } catch (e) { receipts = []; }
                 if (!receipts.length) receipts = parseLocal(src.text);
             }
-        } catch (e) { if (src.text) receipts = parseLocal(src.text); }
+        } catch (e) { err = (e && e.code) || 'fail'; if (src.text) receipts = parseLocal(src.text); }
         receipts = receipts.filter(r => r && r.items && r.items.length);
+        if (!ov) return;
+        if (!receipts.length && src.onFail) { src.onFail(err || 'empty'); return; }
         if (!receipts.length) { openSheet('receipt'); const er = ov.querySelector('.kg-err'); if (er) er.textContent = t('rcFail'); const ta = ov.querySelector('.kg-ta'); if (ta && src.text) ta.value = src.text; return; }
-        flow = { receipts: receipts.map(r => ({ store: r.store || '', date: r.date || '', items: r.items.map(i => ({ name: i.name, qty: Math.max(1, +i.qty || 1), price: +i.price || 0, total: +i.total || (+i.price || 0) * (+i.qty || 1), food: i.food !== false, k: CAT[i.k] ? i.k : keyOf(i.name), at: i.at === 'c' ? 'c' : 'f', on: i.food !== false })) })) };
+        flow = { receipts: receipts.map(r => ({ store: r.store || '', date: r.date || '', items: r.items.map(i => ({ name: i.name, qty: Math.max(1, +i.qty || 1), price: +i.price || 0, total: +i.total || (+i.price || 0) * (+i.qty || 1), food: i.food !== false, k: CAT[i.k] ? i.k : keyOf(i.name), at: i.at === 'c' ? 'c' : 'f', on: i.food !== false })) })), title: src.title || '', hint: src.hint || '', onPut: src.onPut || null, plain: act === 'groceries' };
         openSheet('review');
     }
     function putReceipts() {
-        let n = 0;
+        let n = 0; const onPut = flow.onPut;
         for (const r of flow.receipts) {
             const ts = r.date ? Math.min(Date.now(), new Date(r.date + 'T12:00:00').getTime() || Date.now()) : Date.now();
             const chosen = r.items.filter(i => i.on);
@@ -948,6 +963,7 @@
             record(chosen.map(i => ({ k: i.k, name: i.name, n: i.qty, price: i.price })), r.store, ts);
         }
         save(); flow = null; buzz(12); shut(); go('kitchen'); if (n) toast('✓ ' + n);
+        if (onPut) try { onPut(n); } catch (e) { }
         return n;
     }
 
@@ -1529,7 +1545,7 @@
     }
     let backN = 0;
     try { D.addEventListener('keydown', onKey); } catch (e) { }
-    function close() { if (!ov) return; chalOff(); stopHeat(); ov.remove(); ov = null; sheet = ''; ck = null; flow = null; D.documentElement.classList.remove('kg-on'); }
+    function close() { if (!ov) return; proofCall('sheetChange', null, ''); chalOff(); stopHeat(); ov.remove(); ov = null; sheet = ''; ck = null; flow = null; D.documentElement.classList.remove('kg-on'); }
     try { D.addEventListener('visibilitychange', () => { if (D.hidden && ck && ck.on) { stopHeat(); if (ov) paint(); } }); } catch (e) { }
     function openChallenge() { open(); go('challenge'); return true; }
     W.LowiKitchen = { perPick, setPer, open, close, openChallenge, isOpen: () => !!ov, state: () => JSON.parse(JSON.stringify(st)), rate, CAT, AISLES, ART, move, keyOf, ingKey, parseLocal, spending, productsFor, guess, _plateOf: plateOf, _art: art, _pack: pack, _cook: () => ck && JSON.parse(JSON.stringify(ck)), _reload: () => { st = load(); placeAll(); },
@@ -1537,5 +1553,15 @@
         listAdd: name => { const n = String(name || '').trim().slice(0, 70); if (!n) return false; addTo('list', { k: '', name: n, n: 1 }); save(); return true; },
         listBought: id => { const x = find('list', id); if (!x) return false; takeFrom('list', id, x.n); addTo('bag', x); save(); return true; },
         listRemove: id => { takeFrom('list', id, 999); save(); return true; },
-        nameOf, emojiOf: k => (CAT[k] && CAT[k].e) || '' };
+        nameOf, emojiOf: k => (CAT[k] && CAT[k].e) || '',
+        /* 19 Dec 2026, the weekly check (kitchen-proof.js): its sheets open in the kitchen's own sheet (so Back is the kitchen's one step),
+           its picture is read by the kitchen's own reader, and what was bought goes into the same baskets and the same shopping list */
+        sheet: kind => { if (!ov) return false; if (scene !== 'kitchen') go('kitchen'); flow = null; if (kind) openSheet(String(kind)); else shut(); return true; },
+        repaint: () => { if (ov) paint(); }, say: m => toast(m),
+        readPhotos: (files, o) => { if (!ov || !files || !files.length) return false; o = o || {}; readReceipts({ files: [].slice.call(files), action: o.action, busy: o.busy, title: o.title, hint: o.hint, onFail: o.onFail, onPut: o.onPut }); return true; },
+        putKeys: keys => { let n = 0; for (const k of (keys || [])) if (CAT[k]) { addTo('bag', { k, name: '', n: 1 }); n++; } if (n) { save(); if (ov) paint(); } return n; },
+        listAddKeys: keys => { let n = 0; for (const k of (keys || [])) if (CAT[k] && !st.list.some(x => x.k === k)) { addTo('list', { k, name: '', n: 1 }); n++; } if (n) { save(); if (ov) paint(); } return n; },
+        /* what the check brought home is no longer to buy: the plain entries (a food, no product name) of the shopping list that are in the kitchen now go */
+        listDropHave: () => { const have = {}; for (const z of ['fridge', 'cab', 'bag']) for (const it of st[z]) if (it.k) have[it.k] = 1; const n0 = st.list.length; st.list = st.list.filter(x => !(x.k && !x.name && have[x.k])); const n = n0 - st.list.length; if (n) { save(); if (ov) paint(); } return n; },
+        artOf: k => (CAT[k] ? art({ k, name: '' }) : ''), catName };
 })(typeof window !== 'undefined' ? window : null, typeof document !== 'undefined' ? document : null);

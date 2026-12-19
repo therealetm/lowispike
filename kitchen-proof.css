@@ -1,0 +1,83 @@
+/* LOWiSPIKE weekly kitchen check and weekly essentials (19 Dec 2026), inside the Kitchen (#kgOv, fridge-kitchen.js). Logic: kitchen-proof.js. */
+.kg [hidden].kg-big, .kg .kp-shut[hidden], .kg .kp-camfile[hidden] { display: none !important; }
+/* the open check: one full-width card, first, before the fridge */
+.kp-card { flex: none; margin: 2px 12px 10px; padding: 12px 12px 8px; border-radius: 20px; border: 1px solid rgba(var(--ld-accent-rgb, 143, 231, 255), .55);
+  background: linear-gradient(180deg, rgba(var(--ld-accent-rgb, 143, 231, 255), .16), rgba(var(--ld-accent-rgb, 143, 231, 255), .05)); box-shadow: 0 8px 22px rgba(0, 6, 26, .35); }
+.kp-ch { display: flex; align-items: center; gap: 8px; }
+.kp-ct { flex: 1; min-width: 0; font-size: 18px; line-height: 1.2; font-weight: 800; letter-spacing: -.01em; color: var(--ld-ink, #fff); }
+.kp-cp { margin: 4px 0 10px; font-size: 14.5px; line-height: 1.35; color: var(--ld-ink-2, #c9d4e6); }
+.kp-crow { display: flex; gap: 8px; }
+.kp-crow .kg-btn { min-height: 48px; font-size: 16px !important; padding: 0 12px; }
+.kp-crow .kp-now { flex: 1.6; } .kp-crow .kp-later { flex: 1; }
+/* the slim row: weekly essentials, the put-off check, the streak */
+.kp-strip { flex: none; display: flex; align-items: center; gap: 8px; margin: 0 12px 8px; }
+.kg .kp-ess { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: 14px; border: 1px solid var(--ld-rim, rgba(214, 232, 255, .3)); background: var(--ld-glass-flat, rgba(255, 255, 255, .07)); text-align: left; }
+.kp-card .kp-ess { width: 100%; margin-top: 8px; border-color: transparent; background: none; padding: 0 4px; }
+.kp-ess > span { flex: none; font-size: 19px; }
+.kp-ess .kp-narrow { display: none; }
+.kp-ess b { flex: 1; min-width: 0; font-size: 15.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kp-ess i { flex: none; font-style: normal; font-weight: 800; font-size: 15.5px; font-variant-numeric: tabular-nums; }
+.kp-ess em { flex: none; font-style: normal; font-size: 20px; opacity: .6; }
+.kg .kp-cam { flex: none; width: 46px; height: 44px; border-radius: 14px; border: 1px solid rgba(var(--ld-accent-rgb, 143, 231, 255), .6); background: rgba(var(--ld-accent-rgb, 143, 231, 255), .14); font-size: 20px; }
+.kp-streak { flex: none; display: inline-flex; align-items: center; gap: 4px; min-height: 30px; padding: 0 10px; border-radius: 999px; background: rgba(255, 255, 255, .1); font-size: 15px; }
+.kp-streak b { font-weight: 800; font-variant-numeric: tabular-nums; }
+/* inside the widget room the kitchen has a fixed height: it grows by what the check needs, so the fridge keeps its size
+   (not while one of its pages is open over it: a page is as tall as the kitchen always was) */
+#rdWard3 #kgOv[data-w3emb].kp-on:not(.kp-sheet) { height: calc(min(760px, 100dvh - 150px) + var(--kp-h, 60px)) !important; }
+/* the check */
+.kp-what { display: flex; gap: 8px; margin-bottom: 6px; }
+.kp-what .kg-chip { flex: 1 1 0; min-width: 0; min-height: 48px; padding: 0 8px; }
+.kp-msg { margin: 6px 2px; font-size: 15.5px; line-height: 1.4; font-weight: 600; color: #ffd9a0; }
+.kp-msg:empty { display: none; }
+.kg-s-kpcheck .kg-big { margin-top: 10px; }
+.kp-pick small { display: block; font-size: 13px; font-weight: 600; opacity: .75; }
+.kp-pick > span:last-child { text-align: left; }
+/* the camera */
+.kp-view { position: relative; width: 100%; aspect-ratio: 4 / 3; max-height: 46vh; border-radius: 18px; overflow: hidden; background: #05080f; border: 1px solid var(--ld-rim, rgba(214, 232, 255, .3)); }
+.kp-view.kp-nocam { aspect-ratio: auto; padding: 18px 14px; }
+.kp-view.kp-nocam .kp-video { display: none; }
+.kp-video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.kp-camst { position: absolute; left: 0; right: 0; bottom: 10px; margin: 0; padding: 0 14px; text-align: center; font-size: 15px; font-weight: 600; text-shadow: 0 1px 4px #000; }
+.kp-camst:empty { display: none; }
+.kp-nocam .kp-camst { position: static; text-shadow: none; }
+.kg .kp-shut { display: block; width: 74px; height: 74px; margin: 12px auto 2px; padding: 0; border-radius: 50%; border: 4px solid #fff; background: none; }
+.kp-shut i { display: block; width: 56px; height: 56px; margin: 5px auto; border-radius: 50%; background: #fff; transition: transform .12s; }
+.kp-shut:active i { transform: scale(.9); } .kp-shut:disabled { opacity: .4; }
+.kp-camfile { margin-top: 12px; }
+/* tap what you bought */
+.kp-tick { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.kg .kp-tk { min-height: 84px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 8px 4px; border-radius: 16px; border: 1px solid var(--ld-rim, rgba(214, 232, 255, .3)); background: var(--ld-glass-flat, rgba(255, 255, 255, .07)); font-size: 14px; font-weight: 700; text-align: center; }
+.kg .kp-tk.on { border-color: var(--ld-good, #30d158); background: rgba(48, 209, 88, .2); }
+.kp-art { font-size: 28px; line-height: 1; font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
+.kp-art svg, .kp-art img { width: 34px; height: 34px; display: block; }
+/* done */
+.kp-done { text-align: center; padding: 8px 0 2px; }
+.kp-medal { display: inline-flex; align-items: center; gap: 8px; font-size: 44px; line-height: 1; }
+.kp-medal b { font-size: 40px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.kp-dl { margin: 8px 0 6px; font-size: 18px; font-weight: 800; }
+/* weekly essentials */
+.kp-sum { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 2px 4px; font-size: 17px; }
+.kp-sum b { font-weight: 800; } .kp-sum span { font-size: 14.5px; color: var(--ld-ink-2, #c9d4e6); }
+.kp-add { margin-top: 10px; }
+.kp-ok { margin: 10px 2px 0; padding: 12px 14px; border-radius: 14px; background: rgba(48, 209, 88, .16); font-size: 15.5px; font-weight: 700; }
+.kp-list { list-style: none; margin: 0; padding: 0; }
+.kp-it { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 4px 2px; border-bottom: 1px solid rgba(255, 255, 255, .08); }
+.kp-it .kp-art { flex: none; width: 38px; display: grid; place-items: center; }
+.kp-nm { flex: 1; min-width: 0; font-size: 16.5px; font-weight: 700; }
+.kp-st { flex: none; font-size: 14px; font-weight: 700; padding: 5px 10px; border-radius: 999px; background: rgba(255, 255, 255, .08); color: var(--ld-ink-2, #c9d4e6); }
+.kp-home .kp-st { background: rgba(48, 209, 88, .2); color: #b9f5c8; } .kp-home .kp-st i { font-style: normal; }
+.kp-miss .kp-st { background: rgba(255, 196, 96, .16); color: #ffd9a0; }
+.kp-miss .kp-art { opacity: .55; }
+.kp-foot { margin-top: 14px; text-align: center; }
+@media (max-width: 350px) { .kp-ess .kp-wide { display: none; } .kp-ess .kp-narrow { display: inline; } .kp-strip .kp-ess em { display: none; } .kg .kp-ess { padding: 0 10px; gap: 6px; } .kp-ct { font-size: 16.5px; } .kp-cp { font-size: 13.5px; } .kp-crow .kg-btn { font-size: 15px !important; padding: 0 8px; } .kp-ess b { font-size: 14.5px; } }
+@media (prefers-reduced-motion: reduce) { .kp-shut i { transition: none !important; } }
+.kg-noprice .kg-rp { display: none; }
+/* the full-screen Kitchen on a short phone: the card keeps to two lines so the fridge stays in view (title; Show it now, Not today, essentials as basket and count) */
+@media (max-height: 640px) {
+  #kgOv:not([data-w3emb]) .kp-card { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; padding: 10px 12px; margin-bottom: 8px; }
+  #kgOv:not([data-w3emb]) .kp-card .kp-ch { flex: 1 1 100%; }
+  #kgOv:not([data-w3emb]) .kp-card .kp-cp { display: none; }
+  #kgOv:not([data-w3emb]) .kp-card .kp-crow { flex: 1 1 0; min-width: 0; }
+  #kgOv:not([data-w3emb]) .kp-card .kp-ess { flex: none; width: auto; margin: 0; padding: 0 10px; border-color: var(--ld-rim, rgba(214, 232, 255, .3)); background: var(--ld-glass-flat, rgba(255, 255, 255, .07)); }
+  #kgOv:not([data-w3emb]) .kp-card .kp-ess b, #kgOv:not([data-w3emb]) .kp-card .kp-ess em { display: none; }
+}

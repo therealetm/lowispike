@@ -23,6 +23,7 @@ const MODELS = (Deno.env.get("GEMINI_MODEL") || "gemini-3.5-flash-lite,gemini-3.
 const LANG: Record<string, string> = { en: "English", de: "German", es: "Spanish" };
 /* the daily limits (per person per feature) and the whole-app cap */
 export const LIMITS: Record<string, number> = { ask: 15, translate: 20, linkcheck: 10, mealfix: 15, transcribe: 5, fyfill: 8, receipt: 12 };
+LIMITS.groceries = 12; /* 19 Dec 2026: the weekly kitchen check reads a photo of the shopping */
 export const GLOBAL = 400;
 
 function cors(req: Request): Record<string, string> {
@@ -212,6 +213,27 @@ Deno.serve(async (req) => {
        paste it all in there, and then it will organize it itself ... very important is also being able to put in the price"): one or more
        shop receipts (a photo, or pasted text that may hold several) -> receipts [{store, date, items [{name, qty, price (one), total, food,
        k (the kitchen's food key or ""), at ("f" fridge / "c" cupboard)}]}]. Discounts are taken off the item they belong to. */
+    /* 19 Dec 2026, the weekly kitchen check (Emmanuel: "they need to prove either with the Quittung ... or by taking a picture of their
+       grocery"): action "groceries" reads the foods in ONE photo of the shopping (on a table, in bags, in an open fridge) and answers in
+       the receipt shape (one receipt, no store, no date, price 0), so the kitchen puts them away through the same path. A photo only. */
+    if (action === "groceries") {
+      const img = typeof b.image === "string" && /^[A-Za-z0-9+/=]+$/.test(b.image) && b.image.length < 4_000_000 ? b.image : "";
+      if (!img) return out(req, 400, { error: "bad_request" });
+      const keys = (Array.isArray(b.keys) ? b.keys : []).slice(0, 120).map((k: unknown) => clip(k, 20)).filter(Boolean).join(", ");
+      const N = { type: "NUMBER" }, Sx = { type: "STRING" };
+      const schema = { type: "OBJECT", properties: { items: { type: "ARRAY", items: { type: "OBJECT", properties: { name: Sx, qty: N, k: Sx, at: Sx }, required: ["name", "qty"] } } }, required: ["items"] };
+      const prompt = [
+        "This photo shows groceries someone just bought (on a table, in bags or in an open fridge). List every food or drink product you can clearly see as an item. Only list what is really visible; if you cannot tell what something is, leave it out. If the photo shows no food at all, return an empty list.",
+        "name: a short plain name of the product in the language printed on it (or in English when nothing is printed), with the brand only if it is readable; qty: how many of it you can see (a bag or a bunch counts as 1);",
+        "k: the closest kitchen key from this list, or \"\" if none fits: " + keys + "; at: \"f\" if it is kept in the fridge, \"c\" for the cupboard (dry food, tins, bread, fruit like bananas and onions).",
+        "Return JSON.",
+      ].join("\n");
+      const r = await gemini({ contents: [{ role: "user", parts: [{ inlineData: { mimeType: "image/jpeg", data: img } }, { text: prompt }] }], generationConfig: { temperature: 0, maxOutputTokens: 3000, responseMimeType: "application/json", responseSchema: schema } });
+      let j: { items?: Record<string, unknown>[] } = {}; try { j = JSON.parse(r); } catch (_e) { return out(req, 502, { error: "ai_failed" }); }
+      const items = (j.items || []).slice(0, 60).map((i) => ({ name: clip(i.name, 70), qty: Math.max(1, Math.min(99, Math.round(Number(i.qty) || 1))), price: 0, total: 0, food: true, k: clip(i.k, 20), at: i.at === "c" ? "c" : "f" })).filter((i) => i.name);
+      if (!items.length) return out(req, 502, { error: "ai_failed" });
+      return out(req, 200, { ok: true, receipts: [{ store: "", date: "", items }] });
+    }
     if (action === "receipt") {
       const text = clip(b.text, 12000), img = typeof b.image === "string" && /^[A-Za-z0-9+/=]+$/.test(b.image) && b.image.length < 4_000_000 ? b.image : "";
       if (!text && !img) return out(req, 400, { error: "bad_request" });

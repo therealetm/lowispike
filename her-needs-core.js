@@ -1,0 +1,304 @@
+/* LOWiSPIKE her needs (19 Dec 2026, the owner: "The game companion is obviously like the Tamagotchi. We need to make it more severe
+   for people who have not used it for a while ... literally your companion dies. And then you have to rebirth another one, which will
+   look a bit different ... the stuff in your cave rottens ... they have to bury the companion and clean the cave, and then promise to
+   take care of the next one before it's birthed by signing ... It needs pictures to survive. It eats the pictures ... you have to fill
+   your fridge, or else the companion gets weak ... You have to move, or else the companion gets sick."; 17 Dec: "if someone hasn't
+   logged into their app for like a week ... their companion then is dying").
+
+   This decision overrides two older rules for this feature only (DECISIONS.md, 19 Dec 2026): "Wilting is gentle and reversible ...
+   never punishment" and "Stages never regress".
+
+   Pure rules, no DOM, an injectable clock (every function takes `now`). her-needs.js applies them.
+   - Three needs, each a function of the time since the last real, completed action of its kind (days = whole 24 h spans):
+       fed    a food picture (a meal logged with its photo)                 < 2 fine, from 2 hungry, from 4 starving
+       well   movement (a finished Move, steps, a walk)                     < 4 fine, from 4 unwell, from 7 sick
+       strong the kitchen filled (a product or groceries added to it)       < 10 fine, from 10 weak, from 14 very weak
+     One real action of that kind sets it back to fine.
+   - Life: only from Level 2 on. No real action of ANY kind (a meal, a scan, the kitchen, a Move, anything that completes) for
+     7 days: dying. 14 days: dead. Opening the app is not care. A Level 1 companion never dies.
+   - Time inside the app is never counted against the person: the seconds the app was open and in view since the last action are
+     taken off the time that counts (`inside`).
+   - Fair start: nothing counts from before the day this rule reached the phone (`start`) or before she was born (`born`).
+   - Death is kept (`dead`), so a late action cannot undo it: she is buried, the cave is cleaned, the person signs a promise, and a new
+     companion is born at Level 1 with the next generation number. The XP ledger is never deleted: a `rebirth` entry (amt 0) marks
+     the moment, and her XP counts from there.
+   Tests: tests/her-needs-20261219.test.cjs. */
+(function (root, factory) {
+    const api = factory();
+    if (typeof module === 'object' && module.exports) module.exports = api;
+    if (root) root.LowiHerNeedsCore = api;
+})(typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? globalThis : null), function () {
+    'use strict';
+    const KEY = 'lowispike.her.v1', DAY = 864e5;
+    /* days since the last action of that kind: [from this many she feels it, from this many it is serious] */
+    const T = { fed: [2, 4], well: [4, 7], strong: [10, 14], dying: 7, dead: 14, fade: 5, minLevel: 2 };
+    const KINDS = ['fed', 'well', 'strong'];
+    const GEN_STEP = 7919, PAST_MAX = 12, SIG_MAX = 900;
+    const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+    const num = v => { v = +v; return isFinite(v) && v > 0 ? v : 0; };
+
+    /* ---------- what counts ---------- */
+    const isPic = p => typeof p === 'string' ? p.length > 0 : !!p;
+    /* a meal entry: 'fed' when it came with its picture */
+    function logKinds(l) {
+        const out = { any: true };
+        if (!l) return {};
+        if (isPic(l.photo) || String(l.via || '') === 'photo') out.fed = true;
+        return out;
+    }
+    /* an XP ledger entry: only completed actions are in the ledger with amt > 0 (taps and navigation pay nothing, AGENTS.md) */
+    const MOVE = /move|walk|workout|steps|dance|yoga|stretch|bewegung|mirror/;
+    function ledgerKinds(e) {
+        if (!e || !(+e.amt > 0)) return {};
+        const src = String(e.src || ''), id = String(e.eventId || ''), txt = (src + ' ' + (e.label || '')).toLowerCase();
+        const out = { any: true };
+        if (/^macro-goal/.test(src) || /^meal/.test(src) || /^meal:|^plan-meal:/.test(id)) return out;
+        if (MOVE.test(txt)) out.well = true;
+        return out;
+    }
+    /* the newest time of each kind. o: { logs, ledger, kitchen: [{at}] or [ms], seen: {fed, well, strong, any} (times this phone
+       saw the action happen, so a backdated meal still feeds her today) } */
+    function last(o) {
+        o = o || {};
+        const out = { fed: 0, well: 0, strong: 0, any: 0 };
+        const put = (k, t) => { t = num(t); if (t > out[k]) out[k] = t; };
+        (Array.isArray(o.logs) ? o.logs : []).forEach(l => { const k = logKinds(l), t = l && l.ts; if (k.any) put('any', t); if (k.fed) put('fed', t); });
+        (Array.isArray(o.ledger) ? o.ledger : []).forEach(e => { const k = ledgerKinds(e), t = e && e.ts; if (k.any) put('any', t); if (k.well) put('well', t); });
+        (Array.isArray(o.kitchen) ? o.kitchen : []).forEach(i => { const t = typeof i === 'number' ? i : i && i.at; put('strong', t); put('any', t); });
+        const s = o.seen || {};
+        ['fed', 'well', 'strong', 'any'].forEach(k => put(k, s[k]));
+        ['fed', 'well', 'strong'].forEach(k => put('any', out[k]));
+        return out;
+    }
+    /* whole days that count since `t`: nothing before `base` counts, nothing in the future, and the time spent inside the app is taken off */
+    function daysSince(t, now, base, inside) {
+        const from = Math.max(num(t), num(base));
+        if (!from) return 0;
+        return Math.max(0, Math.floor((num(now) - from - num(inside)) / DAY));
+    }
+    const levelOf = (d, th) => d >= th[1] ? 2 : d >= th[0] ? 1 : 0;
+    const NAMES = { fed: ['fine', 'hungry', 'starving'], well: ['fine', 'unwell', 'sick'], strong: ['fine', 'weak', 'veryweak'] };
+    /* the whole reading. o: { last, now, base, inside: {fed, well, strong, any} ms, level (her level, 1..25), dead (kept death) }
+       -> { fed, well, strong: { lv 0..2, days, name }, life: 'ok' | 'dying' | 'dead', days (since any action), worst: kind or '',
+            state: one word for the page (dead, dying, starving, sick, veryweak, hungry, unwell, weak, fine), body } */
+    function read(o) {
+        o = o || {};
+        const L = o.last || {}, now = num(o.now), base = num(o.base), ins = o.inside || {}, lvl = Math.max(1, +o.level | 0 || 1);
+        const r = {};
+        KINDS.forEach(k => { const d = daysSince(L[k], now, base, ins[k]), lv = levelOf(d, T[k]); r[k] = { lv, days: d, name: NAMES[k][lv] }; });
+        r.days = daysSince(L.any, now, base, ins.any);
+        r.level = lvl;
+        r.mortal = lvl >= T.minLevel;
+        r.life = o.dead ? 'dead' : r.mortal && r.days >= T.dead ? 'dead' : r.mortal && r.days >= T.dying ? 'dying' : 'ok';
+        r.fading = r.mortal && r.life !== 'dead' && r.days >= T.fade;
+        /* the need that weighs most: the most serious one; between equals food, then movement, then the kitchen */
+        r.worst = ''; let w = 0; KINDS.forEach(k => { if (r[k].lv > w) { w = r[k].lv; r.worst = k; } });
+        r.state = r.life !== 'ok' ? r.life : r.worst ? r[r.worst].name : 'fine';
+        r.body = body(r);
+        return r;
+    }
+    /* how it shows in her body, all 0..1: dim (her light), slow (her strokes), low (she keeps to the floor), sleepy (heavy eyes),
+       still (no movement at all), grey (her colour is gone) */
+    function body(r) {
+        const b = { dim: 0, slow: 0, low: 0, sleepy: 0, still: 0, grey: 0 };
+        if (!r) return b;
+        if (r.life === 'dead') return { dim: 1, slow: 1, low: 1, sleepy: 1, still: 1, grey: 1 };
+        if (r.fed && r.fed.lv) { b.dim = Math.max(b.dim, r.fed.lv === 2 ? 0.6 : 0.3); b.slow = Math.max(b.slow, r.fed.lv === 2 ? 0.45 : 0.2); }
+        if (r.well && r.well.lv) { b.slow = Math.max(b.slow, r.well.lv === 2 ? 0.7 : 0.4); b.dim = Math.max(b.dim, r.well.lv === 2 ? 0.3 : 0.1); b.sleepy = Math.max(b.sleepy, r.well.lv === 2 ? 1 : 0); }
+        if (r.strong && r.strong.lv) { b.slow = Math.max(b.slow, r.strong.lv === 2 ? 0.55 : 0.3); b.low = Math.max(b.low, r.strong.lv === 2 ? 0.6 : 0); b.dim = Math.max(b.dim, r.strong.lv === 2 ? 0.25 : 0.1); }
+        if (r.life === 'dying') { b.dim = 0.85; b.slow = 0.85; b.low = 1; b.sleepy = 1; }
+        return b;
+    }
+
+    /* ---------- the kept state (lowispike.her.v1, synced with the account like every lowispike.* key) ---------- */
+    function blank() { return { v: 1, gen: 0, start: 0, born: 0, xp0: 0, led0: 0, dead: null, rite: 0, mark: null, past: [] }; }
+    const txt = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f<>&"`]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+    function cleanSig(s) { s = String(s == null ? '' : s); return /^[0-9 ,|]*$/.test(s) ? s.slice(0, SIG_MAX) : ''; }
+    function grave(g) {
+        if (!g || typeof g !== 'object') return null;
+        const o = { id: /^g\d{1,4}$/.test(g.id) ? g.id : '', name: txt(g.name, 24), lv: clamp(+g.lv | 0 || 1, 1, 25), from: num(g.from), to: num(g.to), sig: cleanSig(g.sig) };
+        return o.id && o.to ? o : null;
+    }
+    function parse(raw) {
+        const st = blank(); let o = null; try { o = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (e) { o = null; }
+        if (!o || typeof o !== 'object') return st;
+        st.gen = clamp(Math.floor(num(o.gen)), 0, 9999); st.start = num(o.start); st.born = num(o.born); st.xp0 = num(o.xp0); st.led0 = num(o.led0);
+        if (o.dead && typeof o.dead === 'object' && num(o.dead.at)) st.dead = { at: num(o.dead.at), name: txt(o.dead.name, 24), lv: clamp(+o.dead.lv | 0 || 1, 1, 25), from: num(o.dead.from), gen: clamp(Math.floor(num(o.dead.gen)), 0, 9999) };
+        /* a death recorded for an earlier generation is over (another phone already held the rite) */
+        if (st.dead && st.dead.gen < st.gen) st.dead = null;
+        st.rite = st.dead ? clamp(+o.rite | 0, 0, 3) : 0;
+        st.mark = grave(o.mark);
+        const seen = {}; (Array.isArray(o.past) ? o.past : []).forEach(g => { const c = grave(g); if (c && !seen[c.id]) { seen[c.id] = 1; st.past.push(c); } });
+        st.past.sort((a, b) => a.to - b.to); if (st.past.length > PAST_MAX) st.past = st.past.slice(-PAST_MAX);
+        return st;
+    }
+    /* nothing counts from before this moment */
+    function baseOf(st) { return Math.max(num(st && st.start), num(st && st.born)); }
+    /* she died: kept once, with who she was. o: { now, name, lv, from (when she was born), at (the moment she died) } */
+    function die(st, o) {
+        st = parse(st); if (st.dead) return st; o = o || {};
+        st.dead = { at: num(o.at) || num(o.now), name: txt(o.name, 24), lv: clamp(+o.lv | 0 || 1, 1, 25), from: num(o.from), gen: st.gen }; st.rite = 0;
+        return st;
+    }
+    /* the moment she died: 14 counted days after the last action */
+    function deathAt(lastAny, base, inside) { const from = Math.max(num(lastAny), num(base)); return from ? from + T.dead * DAY + num(inside) : 0; }
+    /* the steps of the return: 0 she lies there, 1 buried (the cave is still rotten), 2 the cave is clean (the promise), 3 signed (birth) */
+    function step(st, n) { st = parse(st); if (!st.dead) return st; st.rite = clamp(Math.max(st.rite, n | 0), 0, 3); return st; }
+    function bury(st) {
+        st = parse(st); if (!st.dead) return st;
+        st.mark = { id: 'g' + st.dead.gen, name: st.dead.name, lv: st.dead.lv, from: st.dead.from, to: st.dead.at, sig: '' };
+        st.rite = Math.max(st.rite, 1); return st;
+    }
+    /* the promise is signed and the next one is born. o: { now, sig, xp (her XP as she died), led (the ledger's sum then) }
+       -> { st, entry (the ledger's rebirth marker), gone (the one who is now in "Before her") } or null */
+    function rebirth(st, o) {
+        st = parse(st); o = o || {}; if (!st.dead) return null;
+        const now = num(o.now), d = st.dead, sig = cleanSig(o.sig);
+        const gone = { id: 'g' + d.gen, name: d.name, lv: d.lv, from: d.from, to: d.at, sig };
+        st.past = st.past.filter(g => g.id !== gone.id).concat(gone).slice(-PAST_MAX);
+        st.mark = gone; st.gen = d.gen + 1; st.born = now; st.xp0 = num(o.xp); st.led0 = num(o.led); st.dead = null; st.rite = 0;
+        const entry = { ts: now, day: dayKey(now), amt: 0, label: 'Rebirth', src: 'rebirth', eventId: 'rebirth:' + st.gen, base: num(o.xp), led: num(o.led), gen: st.gen };
+        return { st, entry, gone };
+    }
+    const pad = n => String(n).padStart(2, '0');
+    function dayKey(t) { const d = new Date(t); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+
+    /* ---------- XP after a rebirth (the ledger stays the one source of truth) ---------- */
+    const ledgerSum = led => (Array.isArray(led) ? led : []).reduce((s, e) => s + (e && +e.amt > 0 ? +e.amt : 0), 0);
+    function marker(led) { let m = null; (Array.isArray(led) ? led : []).forEach(e => { if (e && e.src === 'rebirth' && num(e.ts) && (!m || e.ts > m.ts)) m = e; }); return m; }
+    /* her XP since the newest rebirth marker, or null when there is none */
+    function xpSince(led) {
+        const m = marker(led); if (!m) return null;
+        return (Array.isArray(led) ? led : []).reduce((s, e) => s + (e && e !== m && +e.amt > 0 && num(e.ts) >= m.ts ? +e.amt : 0), 0);
+    }
+    /* what S.xp must be on a phone that has not applied the rebirth yet (another phone held the rite): never more than what was
+       earned since the marker. Without a marker nothing changes. */
+    function reconcile(xp, led) { const s = xpSince(led); return s == null ? Math.max(0, +xp || 0) : Math.min(Math.max(0, +xp || 0), s); }
+
+    /* ---------- the next one looks a bit different ---------- */
+    /* the seed of her look (companion.js seed()) for this generation: generation 0 is the seed itself, so everyone alive today
+       keeps exactly the look they have */
+    function variantSeed(seed, gen) { seed = Math.abs(+seed | 0) % 65536; gen = Math.max(0, +gen | 0); return gen ? (seed + gen * GEN_STEP) % 65536 : seed; }
+
+    /* ---------- the signature: finger strokes kept as small whole numbers on a 300 x 90 sheet ---------- */
+    const SIG = { W: 300, H: 90, MIN: 60 };
+    /* strokes: [[[x, y], ...], ...] in the sheet's own 0..W / 0..H -> "x,y x,y|x,y ..." */
+    function sigPack(strokes) {
+        const out = [];
+        (Array.isArray(strokes) ? strokes : []).forEach(s => {
+            const pts = []; let px = -99, py = -99;
+            (Array.isArray(s) ? s : []).forEach(p => { const x = clamp(Math.round(+p[0] || 0), 0, SIG.W), y = clamp(Math.round(+p[1] || 0), 0, SIG.H); if (Math.abs(x - px) + Math.abs(y - py) >= 3 || !pts.length) { pts.push(x + ',' + y); px = x; py = y; } });
+            if (pts.length) out.push(pts.join(' '));
+        });
+        let str = out.join('|');
+        while (str.length > SIG_MAX) { const cut = Math.max(str.lastIndexOf(' '), str.lastIndexOf('|')); if (cut <= 0) { str = ''; break; } str = str.slice(0, cut); }
+        return str;
+    }
+    function sigStrokes(str) {
+        return cleanSig(str).split('|').map(s => s.trim().split(/\s+/).map(p => p.split(',').map(Number)).filter(p => p.length === 2 && isFinite(p[0]) && isFinite(p[1]))).filter(s => s.length);
+    }
+    /* how long the line is: a signature is a real stroke, not a dot */
+    function sigLength(str) { let n = 0; sigStrokes(str).forEach(s => { for (let i = 1; i < s.length; i++) n += Math.hypot(s[i][0] - s[i - 1][0], s[i][1] - s[i - 1][1]); }); return n; }
+    function sigOk(str) { return sigLength(str) >= SIG.MIN; }
+    /* an SVG path for it (viewBox 0 0 300 90) */
+    function sigPath(str) { return sigStrokes(str).map(s => s.length === 1 ? 'M' + s[0][0] + ' ' + s[0][1] + 'l.1 0' : 'M' + s.map(p => p[0] + ' ' + p[1]).join('L')).join(''); }
+
+    /* ---------- where the marker stands in her home (the same ground as her garden and the cave gifts) ---------- */
+    const MARK = { x: -0.95, z: -6.2, h: 0.66, EYE: 1.6 };
+    function project(x, h, z, v) {
+        if (!v || !(v.tanY > 0)) return null;
+        const cy = Math.cos(v.yaw), sy = Math.sin(v.yaw), cp = Math.cos(v.pitch), sp = Math.sin(v.pitch), eo = v.eo || [0, 0, 0];
+        const F = [sy * cp, sp, -cy * cp], R = [cy, 0, sy], U = [-sy * sp, cp, cy * sp];
+        const qx = x - eo[0], qy = -MARK.EYE + h - eo[1], qz = z - eo[2], f = qx * F[0] + qy * F[1] + qz * F[2];
+        if (!(f > 0.35)) return null;
+        return { nx: (qx * R[0] + qz * R[2]) / f / v.tanX, ny: (qx * U[0] + qy * U[1] + qz * U[2]) / f / v.tanY, f };
+    }
+
+    /* ---------- her words (EN / DE / ES): worried about YOU, honest about herself; no shame, no health claim ---------- */
+    const TX = {
+        en: {
+            fine: ['You okay today?', 'I missed you.', 'Good to see you.', 'Show me your plate?', 'I am here if you need me.', 'Tell me about your day?'],
+            hungry: ['I get hungry when you don\u2019t show me your food.', 'A picture of your plate feeds me.', 'My belly rumbles. Show me your food?'],
+            starving: ['I am very hungry. One food photo and I am okay.', 'I need a picture of your food. Please?'],
+            unwell: ['I feel wobbly when we don\u2019t move.', 'A short Move with me?'],
+            sick: ['I am not well. Shall we move a little, together?', 'I need us to move. Just a little.'],
+            weak: ['I get weak when the kitchen stays empty.', 'Something new for the kitchen?'],
+            veryweak: ['I am so weak. Fill the kitchen with me?', 'The kitchen is empty. I can hardly swim.'],
+            dying: ['You went quiet. Are you okay?', 'I am fading. I need you.', 'Stay with me?'],
+            ate: ['Mmm! Thank you.', 'Yum. I feel better.', 'That was good. Thank you!'],
+            moved: ['We moved! I feel better.', 'That woke me up. Thank you!'],
+            stocked: ['The kitchen is full. I feel stronger!', 'New food at home. Thank you!'],
+            gone: '{name} did not make it.', waited: 'She waited for you.',
+            bury: 'Touch her to lay her to rest.', buryA: 'Lay {name} to rest', rest: 'Rest well, {name}.',
+            clean: 'Wipe her cave clean.', cleanA: 'Wipe this spot clean',
+            promiseT: 'Your promise', promise: 'I will take care of the next one.', sign: 'Sign with your finger', signA: 'Sign here with your finger',
+            again: 'Sign again', keep: 'Keep my promise', born: '{name} is here.', born2: 'Level 1. She needs you.',
+            mark: '{name}, {from} to {to}', before: 'Before her', row: '{name} \u00b7 Level {lv} \u00b7 {from} \u2013 {to}',
+            fadeN: 'I am fading. Are you okay? Come and see me.', goneN: 'It got very quiet here. Come back when you can.'
+        },
+        de: {
+            fine: ['Geht\u2019s dir gut heute?', 'Du hast mir gefehlt.', 'Sch\u00f6n, dass du da bist.', 'Zeigst du mir deinen Teller?', 'Ich bin da, wenn du mich brauchst.', 'Erz\u00e4hlst du mir von deinem Tag?'],
+            hungry: ['Ich werde hungrig, wenn du mir dein Essen nicht zeigst.', 'Ein Foto von deinem Teller macht mich satt.', 'Mein Bauch knurrt. Zeigst du mir dein Essen?'],
+            starving: ['Ich habe gro\u00dfen Hunger. Ein Essensfoto, und mir geht\u2019s gut.', 'Ich brauche ein Foto von deinem Essen. Bitte?'],
+            unwell: ['Mir ist flau, wenn wir uns nicht bewegen.', 'Eine kurze Bewegung mit mir?'],
+            sick: ['Mir geht\u2019s nicht gut. Bewegen wir uns ein bisschen, zusammen?', 'Ich brauche Bewegung mit dir. Nur ein bisschen.'],
+            weak: ['Ich werde schwach, wenn die K\u00fcche leer bleibt.', 'Etwas Neues f\u00fcr die K\u00fcche?'],
+            veryweak: ['Ich bin ganz schwach. F\u00fcllst du mit mir die K\u00fcche?', 'Die K\u00fcche ist leer. Ich kann kaum schwimmen.'],
+            dying: ['Du warst so still. Geht\u2019s dir gut?', 'Ich werde schw\u00e4cher. Ich brauche dich.', 'Bleibst du bei mir?'],
+            ate: ['Mmm! Danke.', 'Lecker. Mir geht\u2019s besser.', 'Das war gut. Danke!'],
+            moved: ['Wir haben uns bewegt! Mir geht\u2019s besser.', 'Das hat mich geweckt. Danke!'],
+            stocked: ['Die K\u00fcche ist voll. Ich f\u00fchle mich st\u00e4rker!', 'Neues Essen zu Hause. Danke!'],
+            gone: '{name} hat es nicht geschafft.', waited: 'Sie hat auf dich gewartet.',
+            bury: 'Ber\u00fchre sie, um sie zur Ruhe zu legen.', buryA: '{name} zur Ruhe legen', rest: 'Ruhe sanft, {name}.',
+            clean: 'Wisch ihre H\u00f6hle sauber.', cleanA: 'Diese Stelle sauber wischen',
+            promiseT: 'Dein Versprechen', promise: 'Ich werde mich um die N\u00e4chste k\u00fcmmern.', sign: 'Unterschreibe mit dem Finger', signA: 'Hier mit dem Finger unterschreiben',
+            again: 'Neu unterschreiben', keep: 'Mein Versprechen halten', born: '{name} ist da.', born2: 'Level 1. Sie braucht dich.',
+            mark: '{name}, {from} bis {to}', before: 'Vor ihr', row: '{name} \u00b7 Level {lv} \u00b7 {from} \u2013 {to}',
+            fadeN: 'Ich werde schw\u00e4cher. Geht\u2019s dir gut? Komm mich besuchen.', goneN: 'Hier ist es sehr still geworden. Komm zur\u00fcck, wenn du kannst.'
+        },
+        es: {
+            fine: ['\u00bfEst\u00e1s bien hoy?', 'Te ech\u00e9 de menos.', 'Qu\u00e9 bien verte.', '\u00bfMe ense\u00f1as tu plato?', 'Estoy aqu\u00ed si me necesitas.', '\u00bfMe cuentas tu d\u00eda?'],
+            hungry: ['Me da hambre cuando no me ense\u00f1as tu comida.', 'Una foto de tu plato me alimenta.', 'Me suena la barriga. \u00bfMe ense\u00f1as tu comida?'],
+            starving: ['Tengo mucha hambre. Una foto de tu comida y estoy bien.', 'Necesito una foto de tu comida. \u00bfPor favor?'],
+            unwell: ['Me siento floja cuando no nos movemos.', '\u00bfUn Movimiento corto conmigo?'],
+            sick: ['No estoy bien. \u00bfNos movemos un poco?', 'Necesito que nos movamos. Solo un poco.'],
+            weak: ['Me debilito cuando la cocina sigue vac\u00eda.', '\u00bfAlgo nuevo para la cocina?'],
+            veryweak: ['Estoy muy d\u00e9bil. \u00bfLlenamos la cocina?', 'La cocina est\u00e1 vac\u00eda. Casi no puedo nadar.'],
+            dying: ['Te quedaste en silencio. \u00bfEst\u00e1s bien?', 'Me estoy apagando. Te necesito.', '\u00bfTe quedas conmigo?'],
+            ate: ['\u00a1Mmm! Gracias.', 'Qu\u00e9 rico. Ya estoy mejor.', 'Estaba bueno. \u00a1Gracias!'],
+            moved: ['\u00a1Nos movimos! Ya estoy mejor.', 'Eso me despert\u00f3. \u00a1Gracias!'],
+            stocked: ['La cocina est\u00e1 llena. \u00a1Me siento m\u00e1s fuerte!', 'Comida nueva en casa. \u00a1Gracias!'],
+            gone: '{name} no lo logr\u00f3.', waited: 'Te estuvo esperando.',
+            bury: 'T\u00f3cala para darle descanso.', buryA: 'Dar descanso a {name}', rest: 'Descansa, {name}.',
+            clean: 'Limpia su cueva.', cleanA: 'Limpiar esta mancha',
+            promiseT: 'Tu promesa', promise: 'Cuidar\u00e9 de la siguiente.', sign: 'Firma con el dedo', signA: 'Firma aqu\u00ed con el dedo',
+            again: 'Firmar otra vez', keep: 'Cumplir mi promesa', born: '{name} est\u00e1 aqu\u00ed.', born2: 'Nivel 1. Te necesita.',
+            mark: '{name}, del {from} al {to}', before: 'Antes de ella', row: '{name} \u00b7 Nivel {lv} \u00b7 {from} \u2013 {to}',
+            fadeN: 'Me estoy apagando. \u00bfEst\u00e1s bien? Ven a verme.', goneN: 'Aqu\u00ed se qued\u00f3 todo muy callado. Vuelve cuando puedas.'
+        }
+    };
+    const LANGS = ['en', 'de', 'es'];
+    const langOf = l => { l = String(l || 'en').slice(0, 2).toLowerCase(); return LANGS.indexOf(l) >= 0 ? l : 'en'; };
+    function t(key, lang, o) { const L = TX[langOf(lang)], v = L[key] != null ? L[key] : TX.en[key]; return typeof v === 'string' ? v.replace(/\{(\w+)\}/g, (m, k) => (o && o[k] != null ? o[k] : '')) : v; }
+    /* one line of hers for how she is (state: read().state, or 'ate' / 'moved' / 'stocked'); never one of `recent` while there is another */
+    function line(state, lang, o) {
+        o = o || {}; const list = TX[langOf(lang)][state] || TX[langOf(lang)].fine, rnd = o.rnd || Math.random, seen = o.recent || [];
+        if (!Array.isArray(list)) return '';
+        const free = list.filter(x => seen.indexOf(x) < 0), from = free.length ? free : list;
+        return from[Math.min(from.length - 1, Math.floor(rnd() * from.length))];
+    }
+    /* the one daily reminder (herb-tamagotchi-core.js reminder): from day 5 she says she is fading; once she is gone it stays kind.
+       c: { careAt (ms of the last real action), lvl (her level) }. '' = the usual reminder */
+    function remind(c, now, lang) {
+        c = c || {}; const at = num(c.careAt), lvl = +c.lvl | 0;
+        if (!at || lvl < T.minLevel) return '';
+        const d = Math.floor((num(now) - at) / DAY);
+        return d >= T.dead ? t('goneN', lang) : d >= T.fade ? t('fadeN', lang) : '';
+    }
+    /* a date as the marker shows it: "3 Nov 2026" / "3. Nov. 2026" / "3 nov 2026" */
+    const MON = { en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], de: ['Jan.', 'Feb.', 'M\u00e4rz', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sep.', 'Okt.', 'Nov.', 'Dez.'], es: ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'] };
+    function dateText(ms, lang) { if (!num(ms)) return ''; const d = new Date(ms), l = langOf(lang); return d.getDate() + (l === 'de' ? '. ' : ' ') + MON[l][d.getMonth()] + ' ' + d.getFullYear(); }
+
+    return { KEY, DAY, T, KINDS, NAMES, GEN_STEP, PAST_MAX, SIG, MARK, TX, LANGS, logKinds, ledgerKinds, last, daysSince, read, body, blank, parse, baseOf, die, deathAt, step, bury, rebirth, dayKey,
+        ledgerSum, marker, xpSince, reconcile, variantSeed, sigPack, sigStrokes, sigLength, sigOk, sigPath, project, t, line, remind, dateText };
+});

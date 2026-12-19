@@ -53,7 +53,7 @@ test('reminders are capped per local day, reject night and honor the local timez
  const morning=T.reminderWindow(t(6),'Europe/Berlin');assert.equal(T.reminderWindow(t(12),'Europe/Berlin',morning.day).allowed,false);
  assert.equal(T.reminderWindow(t(19),'Europe/Berlin').allowed,false);assert.equal(T.reminderWindow(t(23),'Europe/Berlin').allowed,false);
  assert.equal(T.reminderWindow(t(6),'Not/AZone').allowed,false);
- assert.match(T.reminder({lang:'en',sign:'Pisces',need:'water'}),/meal log/);
+ assert.match(T.reminder({lang:'en',sign:'Pisces',need:'water'}),/show me your food/); /* 19 Dec 2026: the owner changed what she says (worried about the person, honest about herself; DECISIONS.md "Her needs") */
 });
 test('UI, service worker and fixture scripts parse without external libraries',()=>{
  for(const f of ['herb-config.js','herb-core.js','herb-tamagotchi-core.js','herb-tamagotchi.js','tests/herb-fixture.js','sw.js'])new vm.Script(fs.readFileSync(require('node:path').join(__dirname,'..',f),'utf8'));

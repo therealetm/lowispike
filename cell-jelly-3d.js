@@ -18,7 +18,7 @@
    even ring, P types a free swarm). The numbers never look at the form, so she keeps them through every evolution.
    Her bell points where she swims (+Y of the group), everything else trails behind. One call per frame, update(dt, o):
      o.pulse 0..1 (the bell squeezing), o.speed 0..1 (stretches the bell, streamlines the arms), o.vel [x, y, z] sideways drift in her
-     own frame (the arms lag behind it), o.sleep 0..1 (dim, slow, closed), o.t seconds, o.eye the viewer's place in the world (her
+     own frame (the arms lag behind it), o.sleep 0..1 (dim, slow, closed), o.dim 0..1 (her light going out, her-needs.js), o.t seconds, o.eye the viewer's place in the world (her
      face is drawn only where it is turned to you), o.mood '' | 'happy' | 'surprised' | 'sleepy' (her face; anything else = '').
      Her front is +Z: faceYaw() says how far to turn it to where she is going.
    15 Dec 2026 (owner: "it just looks like a jellyfish ... why is it pink? And then someone else also has their version that's also pink.
@@ -755,9 +755,9 @@
         const state = { form, t: 0 }, fq = new THREE.Quaternion(), fn = new THREE.Vector3(), fp = new THREE.Vector3(), gp = new THREE.Vector3(), tw = new THREE.Vector3();
         function update(dt, o) {
             o = o || {}; state.t = o.t != null ? o.t : state.t + dt;
-            const sl = clamp(o.sleep || 0, 0, 1), md = moodOf(o.mood);
+            const sl = clamp(o.sleep || 0, 0, 1), md = moodOf(o.mood) || moodOf(o.need);   /* o.need: the face of a need (19 Dec 2026), under any mood of the moment */
             U.uT.value = state.t * (1 - 0.6 * sl); U.uPulse.value = clamp(o.pulse || 0, 0, 1) * (1 - 0.5 * sl); U.uSpeed.value = clamp(o.speed || 0, 0, 1);
-            U.uOpen.value = sl * 0.5; U.uDim.value = 1 - 0.35 * sl;
+            U.uOpen.value = sl * 0.5; U.uDim.value = (1 - 0.35 * sl) * (1 - 0.62 * clamp(o.dim || 0, 0, 1));   /* 19 Dec 2026: o.dim 0..1, her light going out when a need is not met (her-needs.js); none = as before */
             if (o.vel) U.uVel.value.set(o.vel[0], o.vel[1], o.vel[2]);
             if (crown) crown.rotation.y = state.t * 0.4;
             if (crown2) crown2.rotation.y = -state.t * 0.25;

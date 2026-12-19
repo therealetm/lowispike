@@ -50,7 +50,11 @@
             try { const s = S(), led = s && Array.isArray(s.ledger) ? s.ledger : []; led.forEach(e => { const x = +(e && (e.ts || e.t || e.at)) || 0; if (x > 0 && (!t || x < t)) t = x; }); } catch (e) { }
             p.born = t || Date.now(); savePrefs(p);
         }
-        return Math.floor(p.born / 1000) % 65536;
+        /* 19 Dec 2026 (her-needs.js): a companion born after one died is the next generation and looks a bit different: the same
+           sign and colours, another seed. Generation 0 (everyone until then) is the seed itself. */
+        let gen = 0; try { gen = (W.LowiHerNeeds && W.LowiHerNeeds.gen && W.LowiHerNeeds.gen()) | 0; } catch (e) { gen = 0; }
+        const sd = Math.floor(p.born / 1000) % 65536, V = W.LowiHerNeedsCore;
+        return gen > 0 && V && V.variantSeed ? V.variantSeed(sd, gen) : sd;
     }
     function cur() { try { return HT() && HT().current ? HT().current() : null; } catch (e) { return null; } }
     function model() { const c = cur(); return c ? (c.m && c.m.profile ? c.m : c.profile ? c : null) : null; }
@@ -413,6 +417,7 @@
             headHTML(pd, { where: 'page' }) + litDefs +
             '<h3 class="cf-path-h"><span>' + esc(six ? L('Her forms', 'Ihre Formen', 'Sus formas') : L('Evolution path', 'Entwicklungsweg', 'Camino de evolución')) + '</span><small>' + esc(L(found + ' of ' + steps.length + ' discovered', found + ' von ' + steps.length + ' entdeckt', found + ' de ' + steps.length + ' descubiertas')) + '</small></h3>' +
             lineHTML(pd) + '<p class="cf-cardhint">' + esc(L('Tap a form to see its card and save it as a picture.', 'Tippe auf eine Form, um ihre Karte zu sehen und als Bild zu speichern.', 'Toca una forma para ver su carta y guardarla como imagen.')) + '</p>' +
+            (W.LowiHerNeeds && W.LowiHerNeeds.beforeHTML ? W.LowiHerNeeds.beforeHTML() : '') +   /* 19 Dec 2026: who came before her */
             (evo.E.length ? '<p class="cf-tiny cf-evo-more">' + esc(L('More evolutions at level ' + evo.E.join(', ') + '.', 'Weitere Entwicklungen bei Level ' + evo.E.join(', ') + '.', 'Más evoluciones en el nivel ' + evo.E.join(', ') + '.')) + '</p>' : '') +
             '<details class="cf-pick"' + (V.pickOpen ? ' open' : '') + '><summary>' + esc(L('Style (optional)', 'Stil (optional)', 'Estilo (opcional)')) + (t ? '<span class="cf-pick-t">' + esc(t) + '</span>' : '') + '</summary>' + typeBtns +
             '<p class="cf-tiny">' + esc(L('Only changes how your companion looks and talks. Not a test or a diagnosis.', 'Ändert nur, wie dein Begleiter aussieht und spricht. Kein Test, keine Diagnose.', 'Solo cambia cómo se ve y habla tu compañero. No es un test ni un diagnóstico.')) + '</p>' + (t ? '<button type="button" class="cf-link" data-cf="clear">' + esc(L('Remove style', 'Stil entfernen', 'Quitar estilo')) + '</button>' : '') +

@@ -60,8 +60,16 @@
     /* rotating lines without repeats inside a session */
     const pickers = {};
     function rot(key, list) { const p = pickers[key] || (pickers[key] = []); if (!p.length) { const a = list.map((_, i) => i); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } p.push(...a); } return list[p.shift()]; }
-    const GREET = [['Hungry yet?', 'Schon Hunger?', '¿Ya tienes hambre?'], ['What did you eat today?', 'Was gab es heute zu essen?', '¿Qué comiste hoy?'], ['Show me your plate!', 'Zeig mir deinen Teller!', '¡Enséñame tu plato!'],
-        ['Eggs or salad today?', 'Heute Eier oder Salat?', '¿Huevos o ensalada hoy?'], ['Snack time? Ask me first.', 'Snackzeit? Frag mich vorher.', '¿Hora del snack? Pregúntame antes.'], ['Water first, then food!', 'Erst Wasser, dann Essen!', '¡Primero agua, luego comida!']];
+    /* 19 Dec 2026 (the owner: "right now it's always asking ... have you eaten ... the companion should be more about, worried about
+       them"): her greeting no longer checks on the person's eating. She asks how THEY are, and she is honest about herself: hungry
+       without a food picture, wobbly without a Move, weak when the kitchen stays empty, fading when it went quiet (her-needs.js
+       line(); these are her words when she is fine or her-needs.js is not there yet). Gone, she says nothing. */
+    const GREET = [['You okay today?', 'Geht\u2019s dir gut heute?', '\u00bfEst\u00e1s bien hoy?'], ['I missed you.', 'Du hast mir gefehlt.', 'Te ech\u00e9 de menos.'], ['Good to see you.', 'Sch\u00f6n, dass du da bist.', 'Qu\u00e9 bien verte.'],
+        ['Show me your plate?', 'Zeigst du mir deinen Teller?', '\u00bfMe ense\u00f1as tu plato?'], ['I am here if you need me.', 'Ich bin da, wenn du mich brauchst.', 'Estoy aqu\u00ed si me necesitas.'], ['Tell me about your day?', 'Erz\u00e4hlst du mir von deinem Tag?', '\u00bfMe cuentas tu d\u00eda?']];
+    function greetLine() {
+        try { const N = W.LowiHerNeeds; if (N) { if (N.quiet && N.quiet()) return ''; const st = N.state ? N.state() : 'fine'; if (st && st !== 'fine' && N.line) { const s = N.line(); if (s) return s; } } } catch (e) { }
+        return wnm(tr(rot('g', GREET)));
+    }
     const CHEER = [['Yum, nice one!', 'Lecker, gut gemacht!', '¡Rico, bien hecho!'], ['Logged! I like that.', 'Eingetragen! Gefällt mir.', '¡Anotado! Me gusta.'], ['Look at you go!', 'Du bist on fire!', '¡Vas genial!'], ['High five!', 'High five!', '¡Choca esos cinco!']];
     const SIP = [['Gulp gulp!', 'Gluck gluck!', '¡Glu glu!'], ['Fresh! Thank you.', 'Frisch! Danke.', '¡Fresquito! Gracias.'], ['Splash!', 'Platsch!', '¡Chapón!']];
     const tr = row => row[li()];
@@ -480,7 +488,7 @@
     /* greetings at Home and playful lines after an action */
     let wasHome = false, greetAt = 0;
     /* 12 Dec 2026: right after Home opens she may still be arriving (menu pose, the world loading): try again a few times */
-    function greet() { const h = onHome(); if (h && !wasHome && Date.now() - greetAt > 90000) { greetAt = Date.now(); let n = 0; const go = () => { if (!onHome() || open || H.classList.contains('rd-typing') || rec) return; if (!say(wnm(tr(rot('g', GREET)))) && ++n < 8) setTimeout(go, 1500); }; setTimeout(go, 1600); } wasHome = h; }
+    function greet() { const h = onHome(); if (h && !wasHome && Date.now() - greetAt > 90000) { greetAt = Date.now(); let n = 0; const go = () => { if (!onHome() || open || H.classList.contains('rd-typing') || rec) return; const gl = greetLine(); if (gl && !say(gl) && ++n < 8) setTimeout(go, 1500); }; setTimeout(go, 1600); } wasHome = h; }
     function cheer(list) { try { const j = J(); if (j && j.cheer) j.cheer(); } catch (e) { } setTimeout(() => say(tr(rot(list === SIP ? 's' : 'c', list))), 400); }
 
     /* two-finger tap during the ride: Misty goes back to her cave and the bars come back (the ride's own Back stays) */
@@ -666,7 +674,7 @@
     function start() {
         /* 11 Dec (Emmanuel: "so many speak bubbles"): ONE bubble source at Home. jelly-talk.js asks this for its idle line, so the rotating
            food greeting replaces her own chatter instead of running beside it. */
-        if (FL.p2) W.LowiJellyIdle = () => (onHome() && !open && !H.classList.contains('rd-camon') && !H.classList.contains('rd-wardon')) ? wnm(tr(rot('g', GREET))) : '';
+        if (FL.p2) W.LowiJellyIdle = () => (onHome() && !open && !H.classList.contains('rd-camon') && !H.classList.contains('rd-wardon')) ? greetLine() : '';
         if (FL.p2) { initChat(); initRide(); let ml = 0; const onMeal = () => { if (Date.now() - ml < 3000) return; ml = Date.now(); if (onHome()) cheer(CHEER); }; D.addEventListener('lowi:meal-logged', onMeal); W.addEventListener('lowi:meal-logged', onMeal); }
         if (FL.p3) initCam();
         if (FL.p4) initWard();

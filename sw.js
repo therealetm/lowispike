@@ -61,6 +61,7 @@ STATIC.push("chat-birthday.js", "chat-birthday.css"); /* 15 Dec 2026: birthdays 
 STATIC.push("birthday.js"); /* 15 Dec 2026: your own birthday at Home (the star-sign moment, the present, the garden) */
 
 STATIC.push("screen-time-core.js", "screen-time.js", "screen-time.css"); /* 16 Dec 2026: the Screen time room of the widget room */
+STATIC.push("her-needs-core.js", "her-needs.js"); /* 19 Dec 2026: her needs, her death and the next one */
 STATIC.push("kitchen-proof.css", "kitchen-proof-core.js", "kitchen-proof.js"); /* 19 Dec 2026: the weekly kitchen check and weekly essentials, inside the Kitchen */
 STATIC.push("chat-card-companion.js", "chat-card-companion.css"); /* 19 Dec 2026: the sender's companion roams the free space of a chat card */
 STATIC.push("cave-gifts.js"); /* 15 Dec 2026: the gifts of the white bubble, in your cave */

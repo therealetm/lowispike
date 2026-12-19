@@ -17,13 +17,17 @@
 //   a knowledge space ... same with what people post into the chat room ... the AI has access to that"): the For You posts most related
 //   to the question (caption, title, dish, its AI summary) and meals shared in the public chat (dish and verdict only, never who or
 //   their words), as anonymous notes the companion may use.
+//   POST {action:"photorecipe", id, lang}  a Community meal photo -> a short recipe, written once per photo and language (19 Dec 2026,
+//        photorecipe.ts, public.meal_recipes). {ok, recipe:{title, ing:[{n,q}], steps}, lvl, cached?}
 // Deploy: supabase functions deploy lowi-ai --no-verify-jwt
+import { cleanRecipe, foodsOf, mealOf, prompt as recipePrompt, SCHEMA as RECIPE_SCHEMA } from "./photorecipe.ts";
 const ORIGINS = [/^https:\/\/therealetm\.github\.io$/, /^https:\/\/(www\.)?lowispike\.com$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/, /^capacitor:\/\/localhost$/];
 const MODELS = (Deno.env.get("GEMINI_MODEL") || "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-2.5-flash-lite").split(",").map((s) => s.trim()).filter(Boolean);
 const LANG: Record<string, string> = { en: "English", de: "German", es: "Spanish" };
 /* the daily limits (per person per feature) and the whole-app cap */
 export const LIMITS: Record<string, number> = { ask: 15, translate: 20, linkcheck: 10, mealfix: 15, transcribe: 5, fyfill: 8, receipt: 12 };
 LIMITS.groceries = 12; /* 19 Dec 2026: the weekly kitchen check reads a photo of the shopping */
+LIMITS.photorecipe = 10; /* 19 Dec 2026: a recipe written from a Community meal photo; a cached one takes no unit */
 export const GLOBAL = 400;
 
 function cors(req: Request): Record<string, string> {
@@ -166,6 +170,36 @@ Deno.serve(async (req) => {
   if (!uid && action !== "translate") return out(req, 401, { error: "sign_in" });
   const subject = uid || "ip:" + clip((req.headers.get("x-forwarded-for") || "").split(",")[0], 60);
   const lang = LANG[String(b.lang || b.to || "en")] ? String(b.lang || b.to) : "en";
+  /* 19 Dec 2026, follow meals (photorecipe.ts; the owner: "post the picture of the food into the community ... That then gets
+     converted into a recipe"): {action:"photorecipe", id: a Community meal post, lang} -> {ok, recipe:{title, ing:[{n,q}], steps}, lvl}.
+     Written once per photo and language and kept in public.meal_recipes (a cached one costs nobody a unit of their daily use); only
+     for a meal post that still exists in the public room and whose poster was not removed; the AI sees the picture, the dish name and
+     the foods the photo check recognised, never the person's words or who they are. lvl is the label the post already carries. */
+  if (action === "photorecipe") {
+    try {
+      const id = clip(b.id, 64); if (!/^[A-Za-z0-9_-]{4,64}$/.test(id)) return out(req, 400, { error: "bad_request" });
+      const r0 = await sb("messages?select=id,user_id,body,room,meal&id=eq." + encodeURIComponent(id) + "&limit=1"); const row = r0.ok ? (await r0.json())[0] : null;
+      const ml = row && row.room === "all" ? mealOf(row.body) : null;
+      if (!ml) return out(req, 404, { error: "not_found" });
+      try { const k = await sb("community_kicks?select=user_id&user_id=eq." + encodeURIComponent(String(row.user_id || "")) + "&limit=1"); if (k.ok && (await k.json()).length) return out(req, 404, { error: "not_found" }); } catch (_e) { /* no such table: nobody is removed */ }
+      const c0 = await sb("meal_recipes?select=recipe&message_id=eq." + encodeURIComponent(id) + "&lang=eq." + lang + "&limit=1"); const hit = c0.ok ? (await c0.json())[0] : null;
+      if (hit && hit.recipe) return out(req, 200, { ok: true, recipe: hit.recipe, lvl: ml.lvl, cached: true });
+      const t = await take(subject, action, !!uid && await isOwner(req));
+      if (t !== "ok") return out(req, 429, { error: "limit", scope: t });
+      const pr = await fetch(ml.src); if (!pr.ok) return out(req, 404, { error: "not_found" });
+      const bytes = new Uint8Array(await pr.arrayBuffer()); if (!bytes.length || bytes.length > 4_000_000) return out(req, 400, { error: "bad_request" });
+      let bin = ""; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      const mime = /\.png$/i.test(ml.src) ? "image/png" : /\.webp$/i.test(ml.src) ? "image/webp" : "image/jpeg";
+      const r = await gemini({ contents: [{ role: "user", parts: [{ inlineData: { mimeType: mime, data: btoa(bin) } }, { text: recipePrompt(ml.name, foodsOf(row.meal), LANG[lang]) }] }], generationConfig: { temperature: 0.3, maxOutputTokens: 1200, responseMimeType: "application/json", responseSchema: RECIPE_SCHEMA } });
+      let j: unknown = null; try { j = JSON.parse(r); } catch (_e) { return out(req, 502, { error: "ai_failed" }); }
+      const recipe = cleanRecipe(j, ml.name); if (!recipe) return out(req, 502, { error: "ai_failed" });
+      try { await sb("meal_recipes?on_conflict=message_id,lang", { method: "POST", headers: { Prefer: "resolution=ignore-duplicates,return=minimal" }, body: JSON.stringify({ message_id: id, lang, recipe }) }); } catch (_e) { /* shown anyway; written again next time */ }
+      return out(req, 200, { ok: true, recipe, lvl: ml.lvl });
+    } catch (e) {
+      const m = String((e as Error).message || e);
+      return out(req, m === "busy" ? 429 : 502, { error: m === "busy" ? "limit" : m });
+    }
+  }
   try {
     const t = await take(subject, action, !!uid && await isOwner(req));
     if (t !== "ok") return out(req, 429, { error: "limit", scope: t });

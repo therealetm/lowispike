@@ -9,11 +9,14 @@
    phones (also when the receiver is offline), checked against the sender's login and limited per pair; the morning and
    evening nudges are replaced by the companion (D), For You (A) and product (B) pushes.
    25 Oct 2026, Nibblo (nibblo.ts): action "nibblo" sends each fresh Nibblo meal post once (the database calls it the
-   moment a meal is posted; cron runs it too as a fallback). "nbtest" (cron key) sends the newest one to one account only. */
+   moment a meal is posted; cron runs it too as a fallback). "nbtest" (cron key) sends the newest one to one account only.
+   19 Dec 2026, follow meals (follow.ts): action "follow" {id: message id} tells the followers of the person who just posted a
+   meal, once per post (the database calls it; own caps, own book, never at night). */
 import { after, decide, okEndpoint, push, type Row, words, lang } from "./logic.ts";
 import { afterPillar, decidePillar, energyNow, energyNudge, energyOpen, on, safeName, type Ctx, type PRow } from "./pillars.ts";
 import { decideNibblo, nbNudge, nbSlot, NB_FRESH_MIN, type NbPost } from "./nibblo.ts";
 import { races } from "./races.ts";
+import { followAllowed, followNudge, followOpen, FOLLOW_FRESH_MIN, isMealBody } from "./follow.ts";
 
 const URL0 = Deno.env.get("SUPABASE_URL")!, SRK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const JWK = JSON.parse(Deno.env.get("N1_VAPID_JWK") || "{}"), PUB = Deno.env.get("N1_VAPID_PUB") || "", CRON = Deno.env.get("N1_CRON_KEY") || "";
@@ -254,6 +257,57 @@ async function nbtest(b: Record<string, unknown>) {
   return J({ ok: true, id, rows: rows.length, res });
 }
 
+/* 19 Dec 2026, follow meals (follow.ts; the owner: "if you follow someone, you get a notification and see exactly what they cooked").
+   The database calls this right after a Community meal post lands (trigger n1_follow_meal_push, supabase/tx/follow_meals_20261219.sql).
+   No secret needed: it only handles a fresh meal post the database already accepted, and each post is claimed once (n1_follow_done),
+   so calling it again sends nothing. Its own book (n1_follow_log): one push per followed person in 24 h and three in 24 h per follower,
+   never in quiet hours (nothing is queued), never to a phone with the app open. It does not touch the companion's reminder budget
+   (push() directly, not send()). Test accounts only reach test accounts; bots announce nothing. */
+async function follow(b: Record<string, unknown>) {
+  const id = str(b.id, 64) || ""; if (!/^[A-Za-z0-9_-]{4,64}$/.test(id)) return J({ ok: false, err: "id" }, 400);
+  const now = Date.now();
+  const msg = ((await db("/rest/v1/messages?select=id,user_id,body,room,created_at&id=eq." + encodeURIComponent(id) + "&limit=1")) || [])[0];
+  if (!msg || msg.room !== "all" || !isMealBody(msg.body) || !UUID.test(String(msg.user_id || ""))) return J({ ok: true, sent: 0, why: "post" });
+  if (now - Date.parse(msg.created_at) > FOLLOW_FRESH_MIN * 6e4) return J({ ok: true, sent: 0, why: "old" });
+  try { await db("/rest/v1/n1_follow_done", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ message_id: id }) }); }
+  catch (_e) { return J({ ok: true, sent: 0, why: "done" }); }
+  const from = String(msg.user_id);
+  const fol: { follower: string }[] = await db("/rest/v1/meal_follows?select=follower&followee=eq." + from + "&limit=3000") || [];
+  const ids = [...new Set(fol.map(f => f.follower).filter(x => UUID.test(x) && x !== from))];
+  if (!ids.length) return J({ ok: true, sent: 0, why: "nobody" });
+  const prof: { id: string; name?: string; bot?: boolean; test?: boolean }[] = [];
+  const logs: { to_uid: string; from_uid: string; at: string }[] = [], rows: PRow[] = [];
+  const since = new Date(now - 864e5).toISOString();
+  for (let i = 0; i < ids.length; i += 80) {
+    const part = ids.slice(i, i + 80).join(",");
+    prof.push(...(await db("/rest/v1/profiles?select=id,name,bot,test&id=in.(" + part + (i ? "" : "," + from) + ")") || []));
+    logs.push(...(await db("/rest/v1/n1_follow_log?select=to_uid,from_uid,at&to_uid=in.(" + part + ")&at=gte." + since + "&limit=5000") || []));
+    rows.push(...(await db(T + "?select=*&enabled=eq.true&uid=in.(" + part + ")&limit=2000") || []));
+  }
+  const sp = prof.find(p => p.id === from); if (!sp || sp.bot) return J({ ok: true, sent: 0, why: "poster" });
+  const name = safeName(sp.name, 24);
+  let sent = 0, skipped = 0, gone = 0;
+  for (const to of ids) {
+    const rp = prof.find(p => p.id === to);
+    if (!rp || rp.bot || (sp.test && !rp.test)) { skipped++; continue; }
+    const mine = logs.filter(l => l.to_uid === to).map(l => ({ from_uid: l.from_uid, at: Date.parse(l.at) }));
+    if (!followAllowed(mine, from, now)) { skipped++; continue; }
+    let ok = false;
+    for (const r of rows.filter(x => x.uid === to)) {
+      if (!followOpen(r, now)) continue;
+      try {
+        const n = followNudge(r, name);
+        const st = await push(r, { t: n.title, b: n.body, q: n.q, tag: "lowi-follow" }, n.ttl, JWK, PUB, SUBJ, "normal");
+        if (st === 404 || st === 410) { gone++; await db(T + "?" + eq(r.endpoint), { method: "DELETE" }); }
+        else if (st >= 200 && st < 300) ok = true;
+      } catch (_e) { /* this phone is skipped */ }
+    }
+    if (ok) { sent++; await db("/rest/v1/n1_follow_log", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ to_uid: to, from_uid: from, message_id: id }) }); }
+    else skipped++;
+  }
+  return J({ ok: true, followers: ids.length, sent, skipped, gone });
+}
+
 async function announce(b: Record<string, unknown>, key: string) {
   const K = Deno.env.get("N1_ANNOUNCE_KEY") || "";
   if (!K || K.length < 24 || key !== K) return J({ ok: false }, 401);
@@ -295,6 +349,7 @@ Deno.serve(async req => {
        and each announcement id goes out once (public.n1_announce), so a second call sends nothing. */
     if (b.a === "announce") return await announce(b, req.headers.get("x-n1-announce") || "");
     if (b.a === "gifts") return await gifts();
+    if (b.a === "follow") return await follow(b);
     if (b.a === "nibblo" || b.a === "nbtest") {
       const key = !!CRON && req.headers.get("x-n1-key") === CRON;
       if (b.a === "nbtest") return key ? await nbtest(b) : J({ ok: false }, 401);

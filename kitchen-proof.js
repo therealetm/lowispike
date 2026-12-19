@@ -94,6 +94,10 @@
     function tell(extra) {
         try { const k = kitchen() || {}; const count = ['fridge', 'cab', 'bag'].reduce((a, z) => a + (Array.isArray(k[z]) ? k[z].length : 0), 0);
             W.dispatchEvent(new CustomEvent('lowi:kitchen', { detail: Object.assign({ count, proof: last(), weeks: weeks() }, extra || {}) })); } catch (e) { }
+        /* 20 Dec 2026: a proven shop is announced for follow-meals.js ("what they bought"; it shares only when the person's switch is on) */
+        try { if (extra && extra.added > 0 && W.document) { const k = kitchen() || {}, K2 = W.LowiKitchen, CAT = (K2 && K2.CAT) || {};
+            const items = (Array.isArray(k.bag) ? k.bag : []).map(it => ({ n: it.name || (CAT[it.k] && CAT[it.k].n && CAT[it.k].n[0]) || '', q: it.n > 1 ? it.n : '' })).filter(x => x.n);
+            if (items.length) W.document.dispatchEvent(new CustomEvent('lowi:kitchen-proof', { detail: { items } })); } } catch (e) { }
     }
     const catName = k => { try { const k2 = K(); return (k2 && k2.catName && k2.catName(k)) || k; } catch (e) { return k; } };
     const artOf = k => { try { const k2 = K(); return (k2 && k2.artOf && k2.artOf(k)) || ''; } catch (e) { return ''; } };

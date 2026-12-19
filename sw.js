@@ -64,6 +64,7 @@ STATIC.push("screen-time-core.js", "screen-time.js", "screen-time.css"); /* 16 D
 STATIC.push("her-needs-core.js", "her-needs.js"); /* 19 Dec 2026: her needs, her death and the next one */
 STATIC.push("kitchen-proof.css", "kitchen-proof-core.js", "kitchen-proof.js"); /* 19 Dec 2026: the weekly kitchen check and weekly essentials, inside the Kitchen */
 STATIC.push("chat-card-companion.js", "chat-card-companion.css"); /* 19 Dec 2026: the sender's companion roams the free space of a chat card */
+STATIC.push("follow-meals-core.js", "follow-meals.js", "follow-meals.css"); /* 19 Dec 2026: follow what others cook, a recipe from a meal photo */
 STATIC.push("cave-gifts.js"); /* 15 Dec 2026: the gifts of the white bubble, in your cave */
 STATIC.push("stone-letters-core.js", "stone-carve.js", "stone-letters.js", "fonts/caveat-600.woff2"); /* Dec 9 letters on stone (the public page mail/ is not precached: it is for visitors) */
 STATIC.push("ride-hands-free-core.js", "ride-hands-free.js", "ride-race-core.js", "ride-race.js"); /* Dec 9 play without hands (the model files in vendor/mediapipe-0.10.14 stay out: the browser cache keeps them) */

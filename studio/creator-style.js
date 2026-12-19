@@ -16,7 +16,19 @@
    Opened from: the creator space (studio/space.js row; Use opens the camera with the text), the camera's text bar (studio/cam.js; Use
    puts it on the video), the Part page (studio/home.js; Use puts it on that part).
    An older server answers bad_action to "style": then nothing of the writing part is shown (asked once with an empty text, which the
-   server refuses before it counts anything). */
+   server refuses before it counts anything).
+   Later the same day (Emmanuel, after trying it live: "some of the text didn't even make sense ... where can I past link to his channel
+   ... click on the creator even after I have uploaded one of the videos and then it says upload the whole knowledge ... all of this
+   upload on the background you know I can see like the loading thingy and how many"):
+   - with fewer than 3 texts of a creator the page says so beside the button, offers "Add more videos" and, when the creator is in a
+     playlist, the playlist's texts as weaker background (`near`, off until switched on); the answer's `voice` shows small as "How @x writes";
+   - "Add more videos from @x" (the creator box, the creator's videos page, the picker, the note beside the button): a page to paste MANY
+     links at once. They are read in the BACKGROUND one after the other with the same studio-ai "words" and saved with the same
+     STUDIO.shareAdd as a pasted link (a normal card of that creator with its words; no second store). The queue is kept on the phone
+     (lowi.studio.style.fill.v1), so it goes on after leaving and coming back; a link that is in the Swipe file is skipped; the day's
+     limit stops it until the next day, then it goes on by itself. A small bar (#styPill, "@x: 7 of 40") under the top of the Studio
+     shows how far it is. A PROFILE link lists nothing (TikTok gives no video list, DECISIONS.md): the page says so and keeps the
+     @name, so the pasted videos are filed under that creator. */
 (function (W, D) {
   'use strict';
   var S = W.STUDIO, C = W.StudioStyleCore; if (!S || !C || W.StudioStyle) return;
@@ -26,7 +38,7 @@
     q: ['Whose style should your text get?', 'In wessen Stil soll dein Text stehen?', '¿Con el estilo de quién quieres tu texto?'],
     rowL: ['Write like', 'Schreiben wie', 'Escribir como'],
     none: ['Nobody (my text as is)', 'Niemand (mein Text, wie er ist)', 'Nadie (mi texto tal cual)'], noneShort: ['Nobody', 'Niemand', 'Nadie'],
-    meta: ['{n} videos · up to {v} views', '{n} Videos · bis zu {v} Aufrufe', '{n} vídeos · hasta {v} vistas'], metaN: ['{n} videos', '{n} Videos', '{n} vídeos'], meta1: ['1 video', '1 Video', '1 vídeo'],
+    meta: ['{n} videos · up to {v} views', '{n} Videos · bis zu {v} Aufrufe', '{n} vídeos · hasta {v} vistas'], metaN: ['{n} videos', '{n} Videos', '{n} vídeos'], meta1: ['1 video', '1 Video', '1 vídeo'], meta1v: ['1 video · {v} views', '1 Video · {v} Aufrufe', '1 vídeo · {v} vistas'],
     gone: ['No videos saved any more', 'Keine Videos mehr gespeichert', 'Ya no hay vídeos guardados'],
     textL: ['Your text', 'Dein Text', 'Tu texto'],
     ph: ['Paste or type anything: a topic, a question, a rough sentence', 'Füg irgendwas ein oder tipp es: ein Thema, eine Frage, einen groben Satz', 'Pega o escribe lo que sea: un tema, una pregunta, una frase suelta'],
@@ -61,10 +73,44 @@
     someFail: ['{k} could not be read. Tap again to retry.', '{k} ließen sich nicht lesen. Tipp nochmal.', '{k} no se pudieron leer. Toca otra vez.'],
     copyAll: ['Copy everything', 'Alles kopieren', 'Copiar todo'], pdf: ['PDF', 'PDF', 'PDF'], pdfWait: ['Making the PDF…', 'Erstelle das PDF…', 'Creando el PDF…'],
     setAs: ['Write like {h}', 'Schreiben wie {h}', 'Escribir como {h}'], isSet: ['Your texts are written like {h}', 'Deine Texte werden wie {h} geschrieben', 'Tus textos se escriben como {h}'],
+    /* fewer than 3 texts; the playlist as background; how the creator writes */
+    few1: ['Only 1 text from {h}. Save more of their videos for a closer match.', 'Nur 1 Text von {h}. Speicher mehr Videos von {h}, dann trifft es den Stil besser.', 'Solo 1 texto de {h}. Guarda más vídeos de {h} para acertar mejor el estilo.'],
+    fewN: ['Only {n} texts from {h}. Save more of their videos for a closer match.', 'Nur {n} Texte von {h}. Speicher mehr Videos von {h}, dann trifft es den Stil besser.', 'Solo {n} textos de {h}. Guarda más vídeos de {h} para acertar mejor el estilo.'],
+    few0: ['No text from {h} yet. Add videos, or get the words of the saved ones.', 'Noch kein Text von {h}. Füg Videos hinzu oder hol den Text der gespeicherten.', 'Aún no hay texto de {h}. Añade vídeos o lee el texto de los guardados.'],
+    fewP: ['Only {n} of the videos in this playlist have text. More videos in it give a closer match.', 'Nur {n} der Videos in dieser Playlist haben Text. Mehr Videos darin treffen den Stil besser.', 'Solo {n} de los vídeos de esta lista tienen texto. Con más vídeos se acierta mejor el estilo.'],
+    near: ['Also learn from the playlist {p}', 'Auch von der Playlist {p} lernen', 'Aprender también de la lista {p}'],
+    nearS: ['{n} texts by other creators of the same kind. They count less than {h}.', '{n} Texte von anderen Creatorn derselben Art. Sie zählen weniger als {h}.', '{n} textos de otros creadores del mismo tipo. Cuentan menos que {h}.'],
+    voiceH: ['How {h} writes', 'So schreibt {h}', 'Así escribe {h}'],
+    from1: ['Written from 1 real text by {h} in your Swipe file. Read it before you post.', 'Geschrieben aus 1 echten Text von {h} in deiner Swipe-Datei. Lies es, bevor du postest.', 'Escrito a partir de 1 texto real de {h} en tu archivo de swipe. Léelo antes de publicar.'],
+    fromNear: ['Background: {n} texts from the playlist.', 'Hintergrund: {n} Texte aus der Playlist.', 'Fondo: {n} textos de la lista.'],
+    /* add more videos of a creator, in the background */
+    add: ['Add more videos from {h}', 'Mehr Videos von {h} hinzufügen', 'Añadir más vídeos de {h}'],
+    fT: ['Add videos', 'Videos hinzufügen', 'Añadir vídeos'], fH0: ['Add videos from a creator', 'Videos von einem Creator hinzufügen', 'Añadir vídeos de un creador'],
+    fS: ['Paste as many video links as you like: one per line, or in the middle of other text. TikTok and Instagram.', 'Füg so viele Videolinks ein, wie du willst: einer pro Zeile oder mitten in anderem Text. TikTok und Instagram.', 'Pega todos los enlaces de vídeo que quieras: uno por línea o en medio de otro texto. TikTok e Instagram.'],
+    fL: ['Video links', 'Videolinks', 'Enlaces de vídeo'], fPaste: ['Paste', 'Einfügen', 'Pegar'],
+    fFound: ['{n} new videos found', '{n} neue Videos gefunden', '{n} vídeos nuevos encontrados'], fFound1: ['1 new video found', '1 neues Video gefunden', '1 vídeo nuevo encontrado'],
+    fHave: ['already saved: {k}', 'schon gespeichert: {k}', 'ya guardados: {k}'], fMax: ['Only the first {n} are added now.', 'Jetzt kommen nur die ersten {n} dazu.', 'Ahora solo se añaden los primeros {n}.'],
+    fNone: ['No video link in there yet.', 'Da ist noch kein Videolink drin.', 'Aún no hay ningún enlace de vídeo.'],
+    fGo: ['Add {n} videos in the background', '{n} Videos im Hintergrund hinzufügen', 'Añadir {n} vídeos en segundo plano'], fGo1: ['Add 1 video in the background', '1 Video im Hintergrund hinzufügen', 'Añadir 1 vídeo en segundo plano'], fGo0: ['Add videos', 'Videos hinzufügen', 'Añadir vídeos'],
+    fBg: ['You can do other things meanwhile. The small bar at the top shows how far it is.', 'Du kannst solange etwas anderes machen. Der kleine Balken oben zeigt, wie weit es ist.', 'Mientras tanto puedes hacer otra cosa. La barrita de arriba muestra cuánto falta.'],
+    fProf: ['A whole channel cannot be listed by the app yet. The videos you paste are filed under {h}.', 'Einen ganzen Kanal kann die App noch nicht auflisten. Die Videos, die du einfügst, werden unter {h} abgelegt.', 'La app aún no puede listar un canal entero. Los vídeos que pegues se guardan con {h}.'],
+    fHow: ['Many links fast: in TikTok open the profile, press and hold a video, then Copy link. On a computer, select the video links and copy them.', 'Viele Links schnell: in TikTok das Profil öffnen, ein Video gedrückt halten, dann Link kopieren. Am Computer die Videolinks markieren und kopieren.', 'Muchos enlaces rápido: en TikTok abre el perfil, mantén pulsado un vídeo y toca Copiar enlace. En un ordenador, selecciona los enlaces de los vídeos y cópialos.'],
+    fOwn: ['Each video is filed under the creator it comes from.', 'Jedes Video wird bei seinem Creator abgelegt.', 'Cada vídeo se guarda con su creador.'],
+    pill: ['{h}: {i} of {n}', '{h}: {i} von {n}', '{h}: {i} de {n}'], pillTom: ['tomorrow', 'morgen', 'mañana'], pillPause: ['paused', 'pausiert', 'en pausa'],
+    pillA: ['Videos being added. Open', 'Videos werden hinzugefügt. Öffnen', 'Añadiendo vídeos. Abrir'],
+    jRun: ['{i} of {n} added', '{i} von {n} hinzugefügt', '{i} de {n} añadidos'],
+    jLimit: ['That is enough for today. Left: {n}. It goes on by itself tomorrow when the Studio is open.', 'Für heute ist genug. Übrig: {n}. Morgen geht es von selbst weiter, sobald das Studio offen ist.', 'Por hoy es suficiente. Quedan: {n}. Mañana sigue solo cuando el Studio esté abierto.'],
+    jNet: ['No connection. It tries again by itself.', 'Keine Verbindung. Es versucht es von selbst wieder.', 'Sin conexión. Lo intenta de nuevo solo.'],
+    jPause: ['Paused. Left: {n}.', 'Pausiert. Übrig: {n}.', 'En pausa. Quedan: {n}.'],
+    jGate: ['Become a member to go on. Left: {n}.', 'Werde Mitglied, um weiterzumachen. Übrig: {n}.', 'Hazte miembro para seguir. Quedan: {n}.'],
+    jSave: ['The videos could not be saved. Left: {n}.', 'Die Videos ließen sich nicht speichern. Übrig: {n}.', 'Los vídeos no se pudieron guardar. Quedan: {n}.'],
+    jDone: ['Done: {s} saved with their words.', 'Fertig: {s} mit Text gespeichert.', 'Listo: {s} guardados con su texto.'], jDup: ['Already there: {k}.', 'Schon da: {k}.', 'Ya estaban: {k}.'], jFail: ['Could not be read: {k}.', 'Nicht lesbar: {k}.', 'No se pudieron leer: {k}.'],
+    goOn: ['Go on', 'Weiter', 'Seguir'], drop: ['Drop the rest', 'Rest verwerfen', 'Descartar el resto'],
     lScreen: ['Text on screen', 'Text im Bild', 'Texto en pantalla'], lSaid: ['What is said', 'Was gesagt wird', 'Lo que se dice'], lCap: ['Caption', 'Beschreibung', 'Descripción'], lViews: ['views', 'Aufrufe', 'vistas']
   };
   function t(k, o) { var s = T[k][I]; if (o) for (var q in o) s = s.split('{' + q + '}').join(o[q]); return s; }
-  var WKEY = 'lowi.studio.style.words.v1', OKKEY = 'lowi.studio.style.ok', NOKEY = 'lowi.studio.style.no', WMAX = 250;
+  var WKEY = 'lowi.studio.style.words.v1', OKKEY = 'lowi.studio.style.ok', NOKEY = 'lowi.studio.style.no', WMAX = 250, NEARKEY = 'lowi.studio.style.near';
+  var FKEY = 'lowi.studio.style.fill.v1', FLOCK = 'lowi.studio.style.fill.run', FMAX = 200;
   var LIS = [], OK = null;   /* OK: does the server know "style"? null = not asked yet */
   function tell() { LIS.forEach(function (f) { try { f(); } catch (e) { } }); }
   function ls(k) { try { return W.localStorage.getItem(k); } catch (e) { return null; } }
@@ -91,10 +137,10 @@
   function setSel(s) {
     var a = acc(); if (!a || !W.StudioAcc) return false;
     W.StudioAcc.update(a.id, {writeLike: s ? {k: s.k, id: s.id, name: s.name} : null});
-    ST.opts = []; ST.err = ''; tell(); return true;
+    ST.opts = []; ST.err = ''; ST.voice = ''; tell(); return true;
   }
   function who(s) { s = s || sel(); return s ? s.name : ''; }
-  function metaOf(g) { return g.n === 1 && !g.top ? t('meta1') : g.top ? t('meta', {n: g.n, v: S.fmtViews ? S.fmtViews(g.top) : C.fmt(g.top)}) : t('metaN', {n: g.n}); }
+  function metaOf(g) { return g.n === 1 && !g.top ? t('meta1') : g.n === 1 ? t('meta1v', {v: S.fmtViews ? S.fmtViews(g.top) : C.fmt(g.top)}) : g.top ? t('meta', {n: g.n, v: S.fmtViews ? S.fmtViews(g.top) : C.fmt(g.top)}) : t('metaN', {n: g.n}); }
 
   /* ---------- does the server know "style"? ---------- */
   function probe() {
@@ -114,7 +160,7 @@
   function ok() { if (OK === null) probe(); return OK === true; }
 
   /* ---------- the page ---------- */
-  var ST = {text: '', opts: [], busy: false, err: '', n: 0, who: '', use: null, from: ''}, PAGE = null;
+  var ST = {text: '', opts: [], busy: false, err: '', n: 0, who: '', use: null, from: '', voice: '', nearN: 0}, PAGE = null;
   var chev = '<span class="ld-chev" aria-hidden="true">›</span>';
   /* over the camera the Studio's round Back is not there (studio/cam.css): these pages bring their own way back */
   function xBtn() { return D.documentElement.classList.contains('st-camone') ? '<button type="button" class="sty-x" data-sty="back" aria-label="' + esc(t('back')) + '">×</button>' : ''; }
@@ -135,7 +181,22 @@
       o += '<div class="vw-b sty-opt"><div class="vw-bh"><b>' + esc(t('optN', {n: i + 1})) + '</b><span class="sty-acts"><button type="button" class="pill" data-sty="copy" data-i="' + i + '">' + esc(t('copy')) + '</button><button type="button" class="pill sty-use" data-sty="use" data-i="' + i + '">' + esc(t('use')) + '</button></span></div><p class="vw-tx">' + esc(x) + '</p></div>';
     });
     if (ST.use) o += '<div class="vw-b sty-opt sty-mine"><div class="vw-bh"><b>' + esc(t('mine')) + '</b><span class="sty-acts"><button type="button" class="pill" data-sty="use" data-i="-1">' + esc(t('use')) + '</button></span></div><p class="vw-tx">' + esc(ST.asked || '') + '</p></div>';
-    o += '<p class="note sty-from">' + esc(t('from', {n: ST.n, h: ST.who || h})) + (ST.from === 'space' ? ' ' + esc(t('useCam')) : '') + '</p>';
+    if (ST.voice) o += '<details class="sty-voice"><summary>' + esc(t('voiceH', {h: ST.who || h})) + '</summary><p class="vw-tx">' + esc(ST.voice) + '</p></details>';
+    o += '<p class="note sty-from">' + esc(ST.n === 1 ? t('from1', {h: ST.who || h}) : t('from', {n: ST.n, h: ST.who || h})) + (ST.nearN ? ' ' + esc(t('fromNear', {n: ST.nearN})) : '') + (ST.from === 'space' ? ' ' + esc(t('useCam')) : '') + '</p>';
+    return o;
+  }
+  /* fewer than 3 texts of the chosen creator: said beside the button, with the two ways to make it better */
+  function nearInfo(s) {
+    var r = {few: -1, texts: [], names: [], on: false}; if (!s) return r;
+    var n = C.examples(C.cardsOf(s, sw(), pls()), store()).length; if (n >= C.FEW) return r;
+    r.few = n; var nr = C.nearOf(s, sw(), pls()); r.texts = C.nearTexts(nr.cards, store()); r.names = nr.names; r.on = r.texts.length > 0 && ls(NEARKEY) === '1';
+    return r;
+  }
+  function fewHTML() {
+    var s = sel(), g = groupOf(s), i = nearInfo(s), h = who(s); if (!s || !g || i.few < 0) return '';
+    var o = '<p class="note sty-fewp">' + esc(s.k === 'pl' ? t('fewP', {n: i.few}) : i.few === 0 ? t('few0', {h: h}) : i.few === 1 ? t('few1', {h: h}) : t('fewN', {n: i.few, h: h})) + '</p>';
+    if (g.k === 'h') o += '<button type="button" class="pill sty-fewb" data-sty="fill">' + esc(t('add', {h: h})) + '</button>';
+    if (i.texts.length) o += '<button type="button" class="pill sty-near' + (i.on ? ' is-on' : '') + '" data-sty="near" role="switch" aria-checked="' + i.on + '">' + (i.on ? '✓ ' : '') + esc(t('near', {p: i.names.join(', ')})) + '</button><p class="note sty-nears">' + esc(t('nearS', {n: i.texts.length, h: h})) + '</p>';
     return o;
   }
   function goLabel() { var s = sel(); return s ? t('go', {h: who(s)}) : t('choose'); }
@@ -143,6 +204,7 @@
     if (!PAGE || !PAGE.isConnected) return;
     var r = PAGE.querySelector('.sty-rows'), o = PAGE.querySelector('.sty-out'), b = PAGE.querySelector('[data-sty="go"]');
     if (r) r.innerHTML = rowsHTML(); if (o) o.innerHTML = outHTML();
+    var fw = PAGE.querySelector('.sty-few'); if (fw) { var fh = fewHTML(); if (fw.__h !== fh) { fw.__h = fh; fw.innerHTML = fh; } }
     if (b) { b.textContent = goLabel(); b.disabled = !!ST.busy; }
   }
   function open(o) {
@@ -155,7 +217,7 @@
       '<label class="ld-label" for="styIn">' + esc(t('textL')) + '</label>' +
       '<textarea id="styIn" class="ld-field st-area sty-in" rows="4" maxlength="2000" placeholder="' + esc(t('ph')) + '">' + esc(ST.text) + '</textarea>' +
       '<button type="button" class="ld-btn ld-btn--primary ld-btn--block sty-go" data-sty="go"></button>' +
-      '<div class="sty-out" aria-live="polite"></div></div>';
+      '<div class="sty-few"></div><div class="sty-out" aria-live="polite"></div></div>';
     PAGE = P().push('sty', {title: t('title'), cls: 'sty-pg', end: xBtn(), html: html, onClose: function () { PAGE = null; }, render: function (body) {
       var f = body.querySelector('#styIn'); f.addEventListener('input', function () { ST.text = f.value; if (ST.err) { ST.err = ''; var e = body.querySelector('.sty-err'); if (e) e.remove(); } });
     }});
@@ -175,6 +237,9 @@
     if (!g.c.length && !g.p.length) h += '<div class="sty-empty"><b>' + esc(t('emptyT')) + '</b><p>' + esc(t('emptyS')) + '</p><button type="button" class="ld-btn ld-btn--glass" data-sty="toSwipe">' + esc(t('emptyB')) + '</button></div>';
     if (g.c.length) h += '<p class="ld-label">' + esc(t('secC')) + '</p><div class="ld-list">' + g.c.map(row).join('') + '</div>';
     if (g.p.length) h += '<p class="ld-label">' + esc(t('secP')) + '</p><div class="ld-list">' + g.p.map(row).join('') + '</div>';
+    /* more of a creator's videos: for the chosen creator, else for whoever the pasted links name */
+    var cg = s && s.k === 'h' ? groupOf(s) : null;
+    h += '<div class="ld-list sty-padd"><button type="button" class="ld-row st-row" data-sty="' + (cg ? 'fill' : 'fillAny') + '"><span class="ld-row-tx"><b>' + esc(cg ? t('add', {h: cg.label}) : t('fH0')) + '</b><small>' + esc(t('fS').split(':')[0] + '.') + '</small></span>' + chev + '</button></div>';
     P().push('styPick', {title: t('title'), cls: 'sty-pg', end: xBtn(), html: h + '</div>'});
   }
   function choose(k, id) {
@@ -192,12 +257,12 @@
     var s = sel(), txt = field();
     if (!s) return pick();
     if (!txt) { ST.err = t('noText'); ST.opts = []; paintPage(); var f = D.getElementById('styIn'); try { if (f) f.focus(); } catch (e) { } return; }
-    var body = C.request(txt, s, C.cardsOf(s, sw(), pls()), store());
+    var ni = nearInfo(s), body = C.request(txt, s, C.cardsOf(s, sw(), pls()), store(), null, ni.on ? ni.texts : null);
     if (!body.examples.length) { ST.err = t('noEx', {h: who(s)}); ST.opts = []; return paintPage(); }
     if (!gateOk()) return;
-    ST.busy = true; ST.err = ''; ST.opts = []; paintPage();
+    ST.busy = true; ST.err = ''; ST.opts = []; ST.voice = ''; paintPage();
     return S.ai(body).then(function (j) {
-      ST.busy = false; ST.opts = C.options(j, body.examples, txt); ST.n = body.examples.length; ST.who = who(s); ST.asked = txt;
+      ST.busy = false; ST.opts = C.options(j, body.examples.concat(body.near || []), txt); ST.n = body.examples.length; ST.nearN = (body.near || []).length; ST.who = who(s); ST.asked = txt; ST.voice = ST.opts.length ? C.voice(j) : '';
       if (!ST.opts.length) ST.err = t('fail');
       paintPage(); var o = PAGE && PAGE.querySelector('.sty-out'); try { if (o && ST.opts.length && o.scrollIntoView) o.scrollIntoView({block: 'nearest', behavior: 'auto'}); } catch (e) { }
     }, function (e) {
@@ -229,6 +294,7 @@
     else if (miss.length) o += '<button type="button" class="ld-btn ld-btn--primary ld-btn--block" data-sty="get"' + (RUN ? ' disabled' : '') + '>' + esc(miss.length === 1 ? t('get1') : g.words ? t('get', {n: miss.length}) : t('getAll', {n: miss.length})) + '</button>';
     if (!run && MSG[g.key]) o += '<p class="note sty-msg" role="status">' + esc(MSG[g.key]) + '</p>';
     o += '<p class="note sty-hon">' + esc(g.k === 'pl' ? t('getSP') : t('getS', {h: h})) + '</p>';
+    if (g.k === 'h') o += '<button type="button" class="ld-btn ld-btn--glass ld-btn--block sty-addb" data-sty="fill">' + esc(t('add', {h: h})) + '</button>' + jobHTML(C.fillJob(fst(), g.key), true);
     o += '<div class="sty-src-a">' + (g.words ? '<button type="button" class="pill" data-sty="copyall">' + esc(t('copyAll')) + '</button><button type="button" class="pill" data-sty="pdf">' + esc(t('pdf')) + '</button>' : '') +
       (ok() ? '<button type="button" class="pill sty-set' + (on ? ' is-on' : '') + '" data-sty="setas" aria-pressed="' + on + '">' + (on ? '✓ ' : '') + esc(t('setAs', {h: h})) + '</button>' : '') + '</div></div>';
     return o;
@@ -289,6 +355,146 @@
     }).catch(function () { end(); S.toast(t('fail')); });
   }
 
+
+  /* ---------- add more videos of a creator: many links, read in the background ---------- */
+  var FST = null, FBUSY = false, FTICK = 0, FWAKE = 0, FID = Math.random().toString(36).slice(2), FSEQ = 0, FREADY = false, FPG = null, FG = null, FTXT = '', FNOTE = '';
+  function fst() { if (FST) return FST; try { FST = C.fillState(JSON.parse(ls(FKEY) || 'null')); } catch (e) { FST = C.fillState(null); } var day = Date.now() - 864e5; FST.jobs = FST.jobs.filter(function (j) { return C.fillCount(j).left || (!j.seen && j.at > day - 6 * 864e5); }); return FST; }
+  function fKeep() { var st = fst(); lsSet(FKEY, st.jobs.length ? JSON.stringify(st) : null); }
+  function lockFree() { try { var o = JSON.parse(ls(FLOCK) || 'null'); return !o || o.id === FID || Date.now() - o.t > 45000; } catch (e) { return true; } }
+  function lockTake() { lsSet(FLOCK, JSON.stringify({id: FID, t: Date.now()})); }
+  function lockDrop() { try { var o = JSON.parse(ls(FLOCK) || 'null'); if (o && o.id === FID) lsSet(FLOCK, null); } catch (e) { } }
+  function have(l) { return !!(S.byLink && S.byLink(l)); }
+  function running(job) { var nx = C.fillNext(fst(), Date.now()); return !!nx && nx.job === job; }
+  function fillSig(key) { var j = C.fillJob(fst(), key); if (!j) return ''; var c = C.fillCount(j); return c.done + '/' + c.n + (j.stop ? 's' : '') + (j.why || '') + (running(j) ? 'r' : ''); }
+  function jobMsg(job) {
+    var c = C.fillCount(job), m = [];
+    if (!c.left) { m.push(t('jDone', {s: c.saved})); }
+    else if (job.stop) m.push(t(job.why === 'gate' ? 'jGate' : job.why === 'save' ? 'jSave' : 'jPause', {n: c.left}));
+    else if (job.why === 'limit' && job.wait > Date.now()) m.push(t('jLimit', {n: c.left}));
+    else if (job.why === 'net' && job.wait > Date.now()) m.push(t('jNet'));
+    if (c.dup) m.push(t('jDup', {k: c.dup})); if (c.fail) m.push(t('jFail', {k: c.fail}));
+    return m.join(' ');
+  }
+  function jobHTML(job, bare) {
+    if (!job) return '';
+    var c = C.fillCount(job), run = running(job), m = jobMsg(job), wait = c.left && !job.stop && !run;
+    return '<div class="sty-fjob" data-fkey="' + esc(job.key) + '">' + (bare === true ? '' : '<b class="sty-fjn">' + esc(job.name || job.h || t('fT')) + '</b>') + '<p class="ss-st sty-st" role="status">' + (run ? '<span class="vw-spin" aria-hidden="true"></span>' : '') + '<span>' + esc(t('jRun', {i: c.done, n: c.n})) + '</span>' +
+      (c.left ? '<button type="button" class="pill" data-sty="' + (job.stop || wait ? 'fon' : 'fstop') + '">' + esc(t(job.stop || wait ? 'goOn' : 'stop')) + '</button>' : '') + '</p>' +
+      (m ? '<p class="note sty-msg" role="status">' + esc(m) + '</p>' : '') + (c.left && (job.stop || wait) ? '<button type="button" class="ss-link sty-drop" data-sty="fdrop">' + esc(t('drop')) + '</button>' : '') + '</div>';
+  }
+  /* the small bar: under the Studio's top bar, or under the title of the page that is open; never over the camera or a video */
+  function pillText(job) { var c = C.fillCount(job), x = t('pill', {h: job.name || job.h || t('fT'), i: c.done, n: c.n}); return !c.left ? x + ' ✓' : job.stop ? x + ' · ' + t('pillPause') : job.why === 'limit' && job.wait > Date.now() ? x + ' · ' + t('pillTom') : x; }
+  function paintFill() {
+    var job = C.fillShown(fst(), Date.now()), root = D.documentElement, el = D.getElementById('styPill');
+    try { if (root && root.classList && root.classList.toggle) root.classList.toggle('sty-fill', !!job); } catch (e) { }
+    if (D.querySelectorAll) D.querySelectorAll('.sty-fjobs').forEach(function (b) { var h = fst().jobs.map(function (j) { return jobHTML(j); }).join(''); if (b.__h !== h) { b.__h = h; b.innerHTML = h; } });
+    if (!D.body || !D.body.appendChild) return;
+    if (!job) { if (el) el.remove(); return; }
+    if (!el) { el = D.createElement('button'); el.type = 'button'; el.id = 'styPill'; el.setAttribute('data-sty', 'pill'); D.body.appendChild(el); }
+    var txt = pillText(job), run = running(job), c = C.fillCount(job), h = (run ? '<span class="vw-spin" aria-hidden="true"></span>' : '') + '<span class="sty-pt">' + esc(txt) + '</span><span class="sty-pc">' + c.done + '/' + c.n + (c.left ? '' : ' ✓') + '</span>';
+    if (el.__h !== h) { el.__h = h; el.innerHTML = h; el.setAttribute('aria-label', t('pillA') + ': ' + txt); }
+    placePill(el);
+  }
+  function placePill(el) {
+    el = el || D.getElementById('styPill'); if (!el) return;
+    var top = P() && P().top ? P().top() : null, bar = null, hide = root_cam();
+    if (top) { if (top.id === 'pg-styFill' || !top.classList.contains('st-page')) hide = true; else bar = top.querySelector('.st-pg-h'); }
+    else bar = D.querySelector('.st-top');
+    var r = bar && bar.getBoundingClientRect ? bar.getBoundingClientRect() : null;
+    if (hide || !r || !r.height) { el.hidden = true; return; }
+    /* on a page the bar is short ("7/40") and sits in the page's own title bar, so it never lies on what is being read */
+    var pt = 0; if (top) { try { pt = parseFloat(W.getComputedStyle(bar).paddingTop) || 0; } catch (e) { } }
+    el.hidden = false; el.classList.toggle('is-pg', !!top); el.style.top = Math.round(top ? r.top + pt + (r.height - pt - 26) / 2 : r.bottom) + 'px';
+  }
+  function root_cam() { return D.documentElement.classList.contains('st-camone'); }
+  function fillTouched(job) { paintFill(); repaintSrc(); tell(); }
+  /* reads the next link. One at a time, in this tab only (FLOCK); each result is kept at once, so closing the app loses nothing */
+  function pump() {
+    clearTimeout(FWAKE);
+    if (FBUSY) return;
+    var st = fst(), now = Date.now(), nx = C.fillNext(st, now);
+    if (!nx) {
+      var due = 0; st.jobs.forEach(function (j) { if (!j.stop && j.wait > now && C.fillCount(j).left) due = due ? Math.min(due, j.wait) : j.wait; });
+      if (due) FWAKE = setTimeout(pump, Math.max(1000, Math.min(due - now + 500, 6e5)));
+      return paintFill();
+    }
+    var rd = !FREADY && S.ready ? S.ready() : null;
+    if (rd && rd.then) { rd.then(function () { FREADY = true; pump(); }, function () { }); return paintFill(); }   /* the Swipe file first: a link that is there is not read again */
+    if ((W.navigator && W.navigator.onLine === false) || !lockFree()) { FWAKE = setTimeout(pump, 20000); return paintFill(); }
+    var job = nx.job, it = nx.it;
+    if (W.StudioMember && W.StudioMember.ok && W.StudioMember.ok() === false) { C.fillMark(job, it, 'gate'); fKeep(); fillTouched(job); return pump(); }
+    if (have(it.l)) { C.fillMark(job, it, 'dup'); fKeep(); if (!C.fillCount(job).left) fillTouched(job); return pump(); }
+    FBUSY = true; lockTake(); FTICK = setInterval(lockTake, 15000); paintFill();
+    var fin = function (kind, o) { clearInterval(FTICK); FBUSY = false; C.fillMark(job, it, kind, o); fKeep(); lockDrop(); fillTouched(job); pump(); };
+    Promise.resolve().then(function () { return S.ai({action: 'words', link: it.l}); }).then(function (j) {
+      var o = C.fillCard(j, it.l, job, Date.now(), ++FSEQ);
+      return Promise.resolve().then(function () { return S.shareAdd(o); }).then(function () { fin('saved', {id: o.id}); }, function () { fin('save'); });
+    }, function (e) {
+      var m = String(e && e.message || '');
+      /* STUDIO.ai has tried a failing video three times already: it is not read a fourth time (each try counts for the day) */
+      fin(m === 'limit' ? 'limit' : m === 'members_only' || m === 'sign_in' ? 'gate' : m === 'bad_link' || (e && e.status) ? 'fail' : 'net', {bad: true});
+    });
+  }
+  /* the page: paste many links */
+  function found() {
+    var p = C.pasted(FTXT), who = C.fillWho(FG, p), job = C.fillJob(fst(), who.key), q = {}, fresh = [], dup = 0;
+    if (job) job.items.forEach(function (it) { if (it.s !== 3) q[C.linkKey(it.l)] = 1; });
+    p.videos.forEach(function (l) { if (q[C.linkKey(l)] || have(l)) dup++; else fresh.push(l); });
+    return {p: p, who: who, fresh: fresh, dup: dup};
+  }
+  function paintFound() {
+    if (!FPG || !FPG.isConnected) return;
+    var f = found(), n = Math.min(f.fresh.length, FMAX), box = FPG.querySelector('.sty-ffound'), b = FPG.querySelector('[data-sty="fgo"]'), o = '';
+    var bits = []; if (f.fresh.length) bits.push(f.fresh.length === 1 ? t('fFound1') : t('fFound', {n: f.fresh.length})); if (f.dup) bits.push(t('fHave', {k: f.dup}));
+    if (f.fresh.length > FMAX) bits.push(t('fMax', {n: FMAX}));
+    if (!bits.length && String(FTXT).trim()) bits.push(t('fNone'));
+    if (bits.length) o += '<p class="ss-st sty-fn" role="status">' + esc(bits.join(' · ')) + '</p>';
+    if (f.p.profiles.length) o += '<p class="note sty-prof" role="status">' + esc(t('fProf', {h: f.p.profiles[0]})) + '</p>';
+    if (FNOTE) o += '<p class="note sty-msg" role="status">' + esc(FNOTE) + '</p>';
+    if (box && box.__h !== o) { box.__h = o; box.innerHTML = o; }
+    if (b) { b.textContent = n > 1 ? t('fGo', {n: n}) : n === 1 ? t('fGo1') : t('fGo0'); b.disabled = !n; }
+  }
+  function fillPage(g) {
+    if (!P()) return false;
+    if (g && g.k !== 'h') g = null;
+    if ((FG && FG.key) !== (g && g.key)) { FTXT = ''; FNOTE = ''; }
+    FG = g || null;
+    var html = '<div class="sty sty-fillpg"><p class="sty-q">' + esc(g ? t('add', {h: g.label}) : t('fH0')) + '</p><p class="note sty-fs">' + esc(t('fS')) + (g ? '' : ' ' + esc(t('fOwn'))) + '</p>' +
+      '<label class="ld-label" for="styLinks">' + esc(t('fL')) + '</label>' +
+      '<textarea id="styLinks" class="ld-field st-area sty-in sty-links" rows="5" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="https://www.tiktok.com/@…/video/…">' + esc(FTXT) + '</textarea>' +
+      '<div class="sty-fa"><button type="button" class="pill" data-sty="fpaste">' + esc(t('fPaste')) + '</button></div>' +
+      '<div class="sty-ffound" aria-live="polite"></div>' +
+      '<button type="button" class="ld-btn ld-btn--primary ld-btn--block sty-go" data-sty="fgo" disabled></button>' +
+      '<div class="sty-fjobs" aria-live="polite"></div>' +
+      '<p class="note sty-hon">' + esc(t('fHow')) + '</p></div>';
+    FPG = P().push('styFill', {title: g ? g.label : t('fT'), cls: 'sty-pg', end: xBtn(), html: html, onClose: function () { FPG = null; setTimeout(placePill, 0); }, render: function (body) {
+      var f = body.querySelector('#styLinks'); if (f) f.addEventListener('input', function () { FTXT = f.value; FNOTE = ''; paintFound(); });
+    }});
+    fst().jobs.forEach(function (j) { if (!C.fillCount(j).left) j.seen = 1; }); fKeep();   /* a finished run is read here: its bar goes */
+    paintFound(); paintFill();
+    return true;
+  }
+  function linksField() { var f = D.getElementById('styLinks'); if (f) FTXT = f.value; return FTXT; }
+  function fillPaste() {
+    var cb = W.navigator && W.navigator.clipboard, f = D.getElementById('styLinks');
+    if (!cb || !cb.readText) { try { if (f) f.focus(); } catch (e) { } return Promise.resolve(false); }
+    var p; try { p = cb.readText(); } catch (e) { p = Promise.reject(e); }
+    return Promise.resolve(p).then(function (txt) { linksField(); FTXT = (FTXT && String(txt || '').trim() ? FTXT.replace(/\s+$/, '') + '\n' : FTXT) + String(txt || ''); if (f) f.value = FTXT; FNOTE = ''; paintFound(); return true; }, function () { try { if (f) f.focus(); } catch (e) { } return false; });
+  }
+  function fillStart() {
+    linksField(); var f = found(); if (!f.fresh.length) { paintFound(); return null; }
+    if (!gateOk()) return null;
+    var r = C.fillAdd(fst(), f.who, f.fresh.slice(0, FMAX), have, Date.now()); fKeep();
+    FTXT = ''; var el = D.getElementById('styLinks'); if (el) el.value = '';
+    FNOTE = t('fBg'); paintFound(); fillTouched(r.job); pump();
+    return r;
+  }
+  function jobOf(b) { var x = b.closest && b.closest('.sty-fjob'); return x ? C.fillJob(fst(), x.getAttribute('data-fkey')) : null; }
+  function fillStop(job) { if (!job) return; job.stop = 1; job.why = 'pause'; fKeep(); fillTouched(job); }
+  function fillOn(job) { if (!job) return; if (!gateOk()) return; job.stop = 0; job.wait = 0; job.why = ''; job.netN = 0; fKeep(); fillTouched(job); pump(); }
+  function fillDrop(job) { if (!job) return; job.items = job.items.filter(function (it) { return it.s !== 0; }); job.stop = 0; job.wait = 0; job.why = ''; job.seen = 1; if (!job.items.length) FST.jobs = FST.jobs.filter(function (j) { return j !== job; }); fKeep(); fillTouched(job); }
+  function pillTap() { var job = C.fillShown(fst(), Date.now()); if (!job) return; fillPage(selFromKey(job.key)); }
+
   /* ---------- the Swipe file: on a playlist page, or when the search shows one creator ---------- */
   function swipeGroup() {
     var pl = S.pl ? S.pl() : '', q = String(S.q ? S.q() : '').trim().toLowerCase(), g = groups();
@@ -301,7 +507,7 @@
     var p = list && list.parentNode; if (!p) return;
     var box = p.querySelector(':scope > .sty-swbox'), g = (S.tab ? S.tab() : 'swipe') === 'swipe' ? swipeGroup() : null;
     if (!g) { if (box) box.remove(); return; }
-    var key = g.key + '|' + g.n + '|' + g.words + '|' + (RUN ? RUN.i : -1) + '|' + (MSG[g.key] || '') + '|' + ok() + '|' + (who() || '');
+    var key = g.key + '|' + g.n + '|' + g.words + '|' + (RUN ? RUN.i : -1) + '|' + (MSG[g.key] || '') + '|' + ok() + '|' + (who() || '') + '|' + fillSig(g.key);
     if (!box) { box = D.createElement('div'); box.className = 'sty sty-swbox'; }
     if (box.__k !== key) { box.__k = key; box.innerHTML = srcHTML(g); }
     if (box.nextElementSibling !== list) p.insertBefore(box, list);
@@ -330,6 +536,15 @@
     if (k === 'use') return useOpt(+b.getAttribute('data-i'));
     if (k === 'src') return srcPage(groupOf(sel()));
     if (k === 'stop') { if (RUN) RUN.stop = true; return; }
+    if (k === 'near') { lsSet(NEARKEY, ls(NEARKEY) === '1' ? null : '1'); return paintPage(); }
+    if (k === 'fill') return fillPage(g || groupOf(sel()));
+    if (k === 'fillAny') return fillPage(null);
+    if (k === 'pill') return pillTap();
+    if (k === 'fpaste') return fillPaste();
+    if (k === 'fgo') return fillStart();
+    if (k === 'fstop') return fillStop(jobOf(b));
+    if (k === 'fon') return fillOn(jobOf(b));
+    if (k === 'fdrop') return fillDrop(jobOf(b));
     if (!g) return;
     if (k === 'get') return getWords(g.key);
     if (k === 'copyall') return copyBtn(b, docOf(g).text);
@@ -356,8 +571,31 @@
     '.cs-wl-1{display:none}.cs-wl-tx small{display:block;margin-top:2px;font-size:13px;color:rgba(235,235,245,.72);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
     /* a short phone: the row is one line, so the creator space's words stay above the record button */
     '@media (max-height:640px){.cs-head:has(+ .cs-wl){padding-bottom:2px}.cs-wl ~ .cs-pane .cs-empty{padding-top:4px}.cs-wl{min-height:44px;margin-bottom:0;padding:4px 12px;border-radius:16px}.cs-wl-i{width:30px;height:30px}.cs-wl-i svg{width:17px;height:17px}.cs-wl-tx b,.cs-wl-tx small{display:none}.cs-wl-1{display:block;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}';
+    st.textContent +=
+      '.sty-few:empty{display:none}.sty-few{margin:12px 2px 0}.sty-fewp,.sty-nears{margin:0 0 8px;font-size:13px;line-height:1.4}.sty-nears{margin-top:6px}.sty-few .pill{min-height:44px;height:auto;padding:6px 16px;font-size:14px;margin:0 8px 8px 0;text-align:left;line-height:1.25}.sty-few .pill.is-on{background:var(--st-gold,#e8bf5e);color:#111;border-color:transparent}' +
+      '.sty-voice{margin:12px 2px 0;font-size:13px;color:rgba(235,235,245,.78)}.sty-voice summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:650}.sty-voice .vw-tx{margin:0 0 6px;font-size:13px;line-height:1.45;white-space:pre-line}' +
+      '.sty-padd{margin-top:18px}.sty-src .sty-addb{margin-top:12px}.sty-fs{margin:0 2px 14px;font-size:14px;line-height:1.4}.sty-links{min-height:132px;font-size:14px;line-height:1.35;word-break:break-all}.sty-fa{display:flex;gap:8px;margin-top:8px}.sty-fa .pill{min-height:44px;padding:0 18px}' +
+      '.sty-fn{margin:12px 2px 0;font-size:15px}.sty-prof{margin:10px 0 0;padding:10px 12px;border-radius:14px;border:1px solid rgba(255,217,168,.4);color:#ffd9a8;font-size:14px;line-height:1.4}' +
+      '.sty-fjob{margin-top:14px;padding:12px 14px;border-radius:18px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05)}.sty-fjn{display:block;margin-bottom:6px;font-size:15px}.sty-fjob .sty-st{margin:0;flex-wrap:nowrap}.sty-fjob .sty-st .pill{margin-left:auto;min-height:44px;padding:0 16px}.sty-fjob .sty-msg{margin-top:6px}.sty-drop{margin:4px 0 0}' +
+      '.sty-fillpg .sty-hon{margin-top:18px}' +
+      /* the small bar: 26 high, a 44 high place to tap; the Studio's top bar and an open page make room for it */
+      '#styPill{position:fixed;left:50%;top:66px;transform:translateX(-50%);z-index:95;box-sizing:border-box;max-width:calc(100vw - 32px);height:26px;padding:0 12px;border-radius:13px;border:1px solid rgba(111,226,210,.45);background:#0b2a3a;color:#fff;font:inherit;font-size:13px;font-weight:650;line-height:1;display:flex;align-items:center;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent}' +
+      '#styPill[hidden],html.st-camone #styPill{display:none}#styPill::after{content:"";position:absolute;inset:-9px -8px}#styPill .sty-pt{overflow:hidden;text-overflow:ellipsis}#styPill .sty-pc,#styPill.is-pg .sty-pt{display:none}#styPill.is-pg .sty-pc{display:inline}#styPill.is-pg{left:auto;right:14px;transform:none;padding:0 9px}#styPill.is-pg .vw-spin{margin-right:5px}#styPill .vw-spin{flex:none;width:11px;height:11px;margin:0 7px 0 0}#styPill:focus-visible{outline:2px solid #6fe2d2;outline-offset:2px}' +
+      'html.sty-fill.st-hub:not(.st-paged) .st-top{margin-bottom:40px}html.sty-fill.st-hub:not(.st-paged) .st-top::before{inset:0 0 -42px}@media (max-height:640px){html.sty-fill.st-hub:not(.st-paged) .cs{margin-top:-14px}}html.sty-fill .st-page:not(#pg-styFill) .st-pg-h .st-pg-sp:last-child{width:66px}';
     D.head.appendChild(st); }
+  /* the queue goes on by itself: when the Studio opens, when the phone is online again, when the app comes back to the front */
+  if (W.addEventListener) {
+    W.addEventListener('online', function () { fst().jobs.forEach(function (j) { if (j.why === 'net' && !j.stop) { j.wait = 0; j.why = ''; } }); pump(); });
+    W.addEventListener('pagehide', lockDrop);
+    W.addEventListener('storage', function (e) { if (e && e.key === FKEY && !FBUSY) { FST = null; paintFill(); } });
+    W.addEventListener('resize', function () { placePill(); });
+    W.addEventListener('popstate', function () { setTimeout(placePill, 60); });
+    D.addEventListener('visibilitychange', function () { if (!D.hidden) pump(); });
+    D.addEventListener('click', function () { setTimeout(placePill, 60); setTimeout(placePill, 400); }, true);
+  }
   W.StudioStyle = {ok: ok, on: function (f) { if (typeof f === 'function') LIS.push(f); }, sel: sel, setSel: setSel, label: label, rowHTML: rowHTML, open: open, pick: pick, write: write,
-    mountSwipe: mountSwipe, srcHTML: srcHTML, getWords: getWords, groups: groups, store: store, t: t, _T: T, _state: function () { return ST; }, _reset: function () { OK = null; STORE = null; RUN = null; }};
+    mountSwipe: mountSwipe, srcHTML: srcHTML, getWords: getWords, groups: groups, store: store, t: t, _T: T, _state: function () { return ST; }, _reset: function () { OK = null; STORE = null; RUN = null; },
+    fillPage: fillPage, fillStart: fillStart, fillPaste: fillPaste, fillJobs: function () { return fst().jobs; }, pump: pump, pillText: pillText, jobHTML: jobHTML, fewHTML: fewHTML, _fill: function (txt) { if (txt != null) FTXT = String(txt); return {busy: FBUSY, text: FTXT, found: found()}; }};
   probe();
+  if (fst().jobs.length) setTimeout(pump, 1200); else paintFill();
 })(window, document);

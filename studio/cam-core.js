@@ -20,7 +20,22 @@
   /* hd: the size every phone camera has and the companion camera proved on the owner's iPhone (held upright: 1440 x 1920).
      max: the same shape, bigger (upright 1920 x 2560): the 16:9 video is then cut 1920 x 1080 without enlarging. */
   var TIERS = {hd: {w: 1920, h: 1440, name: 'HD'}, max: {w: 2560, h: 1920, name: 'HD+'}};
-  function ask(face, tier) { var q = TIERS[tier] || TIERS.hd; return {facingMode: face || 'user', width: {ideal: q.w}, height: {ideal: q.h}, frameRate: {ideal: 30, max: 30}}; }
+  /* upright (16 Dec 2026): the same wish with its numbers the upright way, only for a camera that says its own frames are upright
+     (a browser that is asked the landscape way there cuts a square out of the picture: less of it, the "zoomed in" picture).
+     Never on an iPhone: Safari wants the landscape numbers and turns the picture itself. */
+  function ask(face, tier, upright) { var q = TIERS[tier] || TIERS.hd; return {facingMode: face || 'user', width: {ideal: upright ? q.h : q.w}, height: {ideal: upright ? q.w : q.h}, frameRate: {ideal: 30, max: 30}}; }
+  /* the step between the wished size and "any picture at all" (which is 640 x 480 on an iPhone): still 4:3, still sharp */
+  function askLow(face) { return {facingMode: face || 'user', width: {ideal: 1280}, height: {ideal: 960}}; }
+  /* does this camera say its own frames are upright (taller than wide by more than a rounding) */
+  function uprightCam(caps) { var w = caps && caps.width && caps.width.max, h = caps && caps.height && caps.height.max; return w > 0 && h > 0 && h > w * 1.1; }
+  /* 16 Dec 2026 (owner: "it then zooms in ... I have no button that can zoom out again"; WebKit's source, RealtimeVideoCaptureSource
+     bestSupportedSizeFrameRateAndZoom: a size with another shape than every frame the camera has is CUT out of a bigger frame).
+     The bigger picture is only asked for when the camera's largest frame has the 4:3 shape (or is squarer): from a 16:9 frame
+     (3840 x 2160) the 4:3 picture would be a cut, so less of the room, larger. */
+  function maxWhole(caps) {
+    if (!canMax(caps)) return false;
+    var w = caps.width.max, h = caps.height.max; return Math.min(w, h) / Math.max(w, h) >= 0.74;
+  }
   /* does this camera have the bigger picture (its capabilities; phones report them the landscape or the upright way) */
   function canMax(caps) {
     var w = caps && caps.width && caps.width.max, h = caps && caps.height && caps.height.max; if (!(w > 0) || !(h > 0)) return false;
@@ -48,6 +63,59 @@
     var b1 = Math.min(now.w, now.h), a1 = Math.max(now.w, now.h);
     return b1 > b0 && a1 >= Math.min(a0, 1920);
   }
+  /* 16 Dec 2026: is the square frame really WIDER, or only a square cut out of the picture the camera gave before? The sizes cannot
+     tell (a cut square is scaled up), so the pictures themselves are compared. a: the picture before, grey, aw x ah (its own shape,
+     e.g. 24 x 32); b: the square after, grey, n x n with n = the longer of aw, ah (the same moment, a second apart).
+     'cut': the square shows the middle of the old picture's long side (less of the room: never keep it, it is the zoom).
+     'wider': the old picture is the middle of the square along its short side (more of the room: keep it).
+     'unknown': the two do not match either way (a blank wall, a fast move). */
+  function ncc(a, b) {
+    var n = Math.min(a.length, b.length), ma = 0, mb = 0, i; if (!n) return 0;
+    for (i = 0; i < n; i++) { ma += a[i]; mb += b[i]; } ma /= n; mb /= n;
+    var sab = 0, saa = 0, sbb = 0; for (i = 0; i < n; i++) { var x = a[i] - ma, y = b[i] - mb; sab += x * y; saa += x * x; sbb += y * y; }
+    return saa > 1e-9 && sbb > 1e-9 ? sab / Math.sqrt(saa * sbb) : 0;
+  }
+  function squareKind(a, aw, ah, b, n) {
+    if (!a || !b || !(aw > 0) || !(ah > 0) || aw === ah || n !== Math.max(aw, ah) || a.length < aw * ah || b.length < n * n) return 'unknown';
+    var up = ah > aw, s = Math.min(aw, ah), o = Math.floor((n - s) / 2), x, y;
+    /* wider: the old picture against the square's middle (the square's long-side strip of the old shape) */
+    var w1 = [], w2 = [];
+    for (y = 0; y < ah; y++) for (x = 0; x < aw; x++) { w1.push(a[y * aw + x]); w2.push(up ? b[y * n + x + o] : b[(y + o) * n + x]); }
+    /* cut: the old picture's middle square against the whole square, read at the old picture's step (s x s points) */
+    var c1 = [], c2 = [];
+    for (y = 0; y < s; y++) for (x = 0; x < s; x++) {
+      c1.push(up ? a[(y + o) * aw + x] : a[y * aw + x + o]);
+      var bx = Math.min(n - 1, Math.floor((x + 0.5) * n / s)), by = Math.min(n - 1, Math.floor((y + 0.5) * n / s)); c2.push(b[by * n + bx]);
+    }
+    var kw = ncc(w1, w2), kc = ncc(c1, c2);
+    if (kw > 0.5 && kw > kc + 0.08) return 'wider';
+    if (kc > 0.5 && kc > kw + 0.08) return 'cut';
+    return 'unknown';
+  }
+  /* does the camera itself have square frames (its largest frame is square-ish): the only case in which a square can be wider
+     when the pictures could not tell */
+  function squareCam(caps) { var w = caps && caps.width && caps.width.max, h = caps && caps.height && caps.height.max; return w > 0 && h > 0 && squareish(w, h); }
+  /* keep Dual's square frame? Only when it is wider and sharper by its size (wideBetter) AND it is not a cut: the pictures say
+     'wider', or they could not tell and the camera has square frames of its own. */
+  function keepSquare(before, now, kind, caps) { return wideBetter(before, now) && kind !== 'cut' && (kind === 'wider' || squareCam(caps)); }
+
+  /* ---------- the 9:16 picture (16 Dec 2026, owner: "the TikTok format needs to be ... look at TikTok's camera") ----------
+     The camera's upright 4:3 picture covers the 9:16 frame: its whole height, the middle of its width. That is the same view the
+     iPhone's own video mode and TikTok's camera show (a phone's 16:9 video is that cut of the sensor), and from 1440 x 1920 it is
+     exactly 1080 x 1920: no scaling at all. The photo's size: the cut's own pixels, 1080 to 2160 wide, even. */
+  function cut916(w, h) {
+    w = Math.max(2, w || 0); h = Math.max(2, h || 0);
+    var cw = Math.min(w, h * 9 / 16), ch = cw * 16 / 9; if (ch > h) { ch = h; cw = h * 9 / 16; }
+    cw = Math.max(2, Math.floor(cw / 2) * 2); ch = Math.max(2, Math.floor(ch / 2) * 2);
+    return {x: Math.round((w - cw) / 2), y: Math.round((h - ch) / 2), w: cw, h: ch};
+  }
+  function photoSize(cw) { var pw = Math.max(1080, Math.min(2160, Math.round(cw || 1080))); pw -= pw % 2; var ph = Math.round(pw * 16 / 9); ph -= ph % 2; return {w: pw, h: ph}; }
+  /* the hook's place: TikTok and Reels lay their own buttons over a video (the top bar, the caption and sound line at the bottom,
+     the buttons on the right). Kept free: the top 8 %, the bottom 20 %, the right 12 % of the frame. The hook's middle sits at 22 %
+     of the height; a long hook starts at the 8 % line and grows downwards instead of climbing to the top edge. */
+  var SAFE = {top: 0.08, bottom: 0.2, right: 0.12, left: 0.05, mid: 0.22};
+  function hookMid(h, textH, mid) { var m = (mid == null ? SAFE.mid : mid) * h; return Math.max(m, SAFE.top * h + textH / 2); }
+
   /* what a picture size is called on the badge */
   function tierOf(w, h) { var a = Math.max(w || 0, h || 0), b = Math.min(w || 0, h || 0); return a >= 2400 && b >= 1800 ? 'max' : b >= 1080 ? 'hd' : 'sd'; }
   function tierName(w, h) { var k = tierOf(w, h); return k === 'sd' ? 'SD' : TIERS[k].name; }
@@ -162,6 +230,7 @@
   /* hy: the middle of the 16:9 band, 0..1 of the picture's height. Moved by dy camera pixels, never past the picture's edge. */
   function pan(hy, dy, camH, bandH) { var lo = bandH / 2 / camH, hi = 1 - lo; if (!(camH > 0) || hi < lo) return 0.5; return clamp((hy == null ? 0.5 : hy) + dy / camH, lo, hi); }
 
-  return {TIERS: TIERS, ask: ask, canMax: canMax, WIDE_MAX: WIDE_MAX, askWide: askWide, squareish: squareish, wideBetter: wideBetter, tierOf: tierOf, tierName: tierName, recBits: recBits, smooth: smooth,
+  return {TIERS: TIERS, ask: ask, askLow: askLow, uprightCam: uprightCam, canMax: canMax, maxWhole: maxWhole, WIDE_MAX: WIDE_MAX, askWide: askWide, squareish: squareish, wideBetter: wideBetter,
+    squareKind: squareKind, squareCam: squareCam, keepSquare: keepSquare, cut916: cut916, photoSize: photoSize, SAFE: SAFE, hookMid: hookMid, tierOf: tierOf, tierName: tierName, recBits: recBits, smooth: smooth,
     STEP: STEP, rms: rms, speech: speech, wav: wav, merge: merge, subtract: subtract, cuts: cuts, toggle: toggle, isCut: isCut, ranges: ranges, counts: counts, marks: marks, pan: pan};
 });

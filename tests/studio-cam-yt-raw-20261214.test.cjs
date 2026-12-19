@@ -51,7 +51,10 @@ test('the TikTok video of a square frame holds its upright 3:4 middle, blurred a
   assert.deepStrictEqual(last.slice(2, 6), [270, 0, 1620, 2160], 'the 3:4 middle');
   assert.strictEqual(Math.round(last[8]), 1440, 'as wide as the video');
   assert.match(CAM, /var up = fw \/ fh > 0\.76 \? LY\.box\(fw, fh, 3 \/ 4\) : null/);
-  assert.match(CSS, /\.cm\.is-widecam \.cm-v,\.cm\.is-after\.is-widetake \.cm-clip\{[^}]*aspect-ratio:3\/4;[^}]*object-fit:cover\}/, 'the screen shows the same part');
+  /* changed 16 Dec 2026 (Emmanuel: "It's not formatted correctly ... the TikTok format needs to be"): every camera picture and every
+     take filmed here covers the 9:16 frame (tests/cam-format-20261216.test.cjs), so a square one needs no 3:4 box of its own */
+  assert.match(CSS, /\.cm-v,\.cm\.is-after:not\(\.is-pickedtake\) \.cm-clip\{object-fit:cover\}/, 'the screen shows the same part');
+  assert.doesNotMatch(CSS, /\.cm\.is-widecam \.cm-v[^{]*\{[^}]*aspect-ratio:3\/4/);
 });
 
 test('the made videos are as sharp as the take: TikTok 1440 x 2560 from the bigger picture, YouTube 1920 x 1080 or 2560 x 1440, the right H.264 level', () => {
@@ -120,7 +123,8 @@ test('New text: six per run, the first at once, the rest wait on the phone; the 
 test('the camera files are asked for again after the change', () => {
   /* changed 14 Dec 2026, later (the camera buttons' spoken names start with their word): v8 or newer */
   assert.match(HTML, /cam\.js\?v=([89]|\d{2,})"/);
-  assert.match(HTML, /cam\.css\?v=6/);
+  /* changed 16 Dec 2026 (the 9:16 format): v7 or newer */
+  assert.match(HTML, /cam\.css\?v=([7-9]|\d{2,})"/);
   /* changed 14 Dec 2026, later (LS-CAM-LONG: spoken.js reads the take and writes the videos in pieces): v30 */
   assert.match(HTML, /spoken\.js\?v=3[1-9]/);   /* 16 Dec 2026 (space-delete: a deleted recording is dropped here too): v31 */
 });

@@ -61,6 +61,7 @@ STATIC.push("chat-birthday.js", "chat-birthday.css"); /* 15 Dec 2026: birthdays 
 STATIC.push("birthday.js"); /* 15 Dec 2026: your own birthday at Home (the star-sign moment, the present, the garden) */
 
 STATIC.push("screen-time-core.js", "screen-time.js", "screen-time.css"); /* 16 Dec 2026: the Screen time room of the widget room */
+STATIC.push("chat-card-companion.js", "chat-card-companion.css"); /* 19 Dec 2026: the sender's companion roams the free space of a chat card */
 STATIC.push("cave-gifts.js"); /* 15 Dec 2026: the gifts of the white bubble, in your cave */
 STATIC.push("stone-letters-core.js", "stone-carve.js", "stone-letters.js", "fonts/caveat-600.woff2"); /* Dec 9 letters on stone (the public page mail/ is not precached: it is for visitors) */
 STATIC.push("ride-hands-free-core.js", "ride-hands-free.js", "ride-race-core.js", "ride-race.js"); /* Dec 9 play without hands (the model files in vendor/mediapipe-0.10.14 stay out: the browser cache keeps them) */

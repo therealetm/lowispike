@@ -1,0 +1,10 @@
+/* chat-card-companion.css, 19 Dec 2026: the sender's companion roams the free space of a text or voice card in the
+   Community chat (chat-card-companion.js moves her; this file only says what she is). She is decoration: under the card's
+   content, never taking a tap, one small picture. */
+#cmList .cm-msg.cc-host{position:relative;isolation:isolate}
+#cmList .cm-msg.cc-host>.cc-pet{position:absolute;left:0;top:0;z-index:-1;display:block;width:27px;height:34px;margin:0;padding:0;pointer-events:none;-webkit-user-select:none;user-select:none;transform-origin:50% 45%;will-change:transform;opacity:.92;contain:layout style}
+#cmList .cm-msg.cc-host>.cc-pet[hidden]{display:none}
+#cmList .cm-msg.cc-host>.cc-pet .cp-form,#cmList .cm-msg.cc-host>.cc-pet svg{display:block;width:100%!important;height:100%!important;overflow:visible;border-radius:0;box-shadow:none}
+/* a card with no free space at all: one small strip at its bottom edge, hers */
+html:not([data-tb-keep]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-msg.cm-tpost.cc-strip.cc-strip{padding-bottom:calc(var(--nm-m,12px) + 26px)!important}
+@media (prefers-reduced-motion:reduce){#cmList .cm-msg.cc-host>.cc-pet{will-change:auto}}

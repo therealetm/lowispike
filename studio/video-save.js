@@ -28,13 +28,22 @@
   function body() {
     if (ST && ST.err) return '<p class="vs-st vw-warn" role="status">' + esc(ST.err) + '</p><div class="btns"><button type="button" class="btn" data-vs="reset">' + esc(t('again')) + '</button></div>';
     if (ST && ST.file) return '<p class="vs-st" role="status"><b>' + esc(t('ready')) + '</b> · ' + esc(ST.file.name) + ' · ' + mb(ST.file.size) + ' MB</p><p class="note">' + esc(t('hint')) + '</p>' +
-      '<div class="btns"><button type="button" class="btn pri" data-vs="save">' + esc(t('save')) + '</button><button type="button" class="btn" data-vs="reset">' + esc(t('again')) + '</button></div>';
+      '<div class="btns"><button type="button" class="btn pri" data-vs="save">' + esc(t('save')) + '</button><button type="button" class="btn" data-vs="reset">' + esc(t('again')) + '</button></div>' + wordsBox();
     if (ST) { var pc = ST.total ? Math.min(100, Math.round(ST.done / ST.total * 100)) : 0;
       return '<p class="vs-st" role="status"><span class="vw-spin" aria-hidden="true"></span>' + esc(ST.phase === 'join' ? t('join') : ST.total ? t('dl') + ' ' + mb(ST.done) + ' / ' + mb(ST.total) + ' MB' : t('ask')) + '</p>' +
         (ST.info && ST.info.title ? '<p class="note vs-ti">' + esc(ST.info.title) + '</p>' : '') + (ST.warn ? '<p class="note vw-warn">' + esc(ST.warn) + '</p>' : '') +
         '<div class="vs-bar"><i style="width:' + pc + '%"></i></div><div class="btns"><button type="button" class="btn" data-vs="stop">' + esc(t('stop')) + '</button></div>'; }
     return '<div class="vw-chips">' + [['720', 'q720'], ['1080', 'q1080'], ['audio', 'qa']].map(function (x) { return '<button type="button" class="pill" data-vs="q" data-q="' + x[0] + '" aria-pressed="' + (Q === x[0]) + '">' + esc(t(x[1])) + '</button>'; }).join('') + '</div>' +
       '<div class="btns"><button type="button" class="btn pri" data-vs="go">⬇︎ ' + esc(t('go')) + '</button></div>';
+  }
+  /* 19 Dec 2026 (Emmanuel: "sometimes downloading transcript doesn't work, but downloading the video works. So ... after I've downloaded
+     the video, I transcribe the video"): once the video is here, one more button. The owner's queue fetches the video itself and
+     writes down what is said (studio/creators.js fromVideo, supabase/functions/tx FROMVIDEO); the text is filed under its creator. */
+  function wordsBox() {
+    var CR = W.StudioCreators; if (!CR || !CR.fromVideo) return '';
+    return '<div class="vs-words"><div class="btns"><button type="button" class="btn" data-vs="words"' + (ST.words ? ' disabled' : '') + '>' + esc(CR.label('fromVid')) + '</button>' +
+      (ST.words === 'on' ? '<button type="button" class="btn" data-vs="creators">' + esc(CR.label('place')) + '</button>' : '') + '</div>' +
+      '<p class="note">' + esc(ST.words === 'on' ? CR.label('fromVidOn') : CR.label('fromVidS')) + '</p></div>';
   }
   function html() { return '<div class="vs-box" id="vsBox"><b>' + esc(t('h')) + '</b><p class="note">' + esc(t('sub')) + '</p><div id="vsBody">' + body() + '</div></div>'; }
   function paint() { var el = D.getElementById('vsBody'); if (el) el.innerHTML = body(); }
@@ -93,8 +102,10 @@
     else if (k === 'go') go();
     else if (k === 'stop') { if (ST && ST.run) ST.run.stop = true; ST = null; paint(); }
     else if (k === 'save') save();
+    else if (k === 'words') { var st0 = ST; if (!st0 || st0.words || !W.StudioCreators) return; st0.words = 'busy'; paint(); W.StudioCreators.fromVideo(st0.link, true).then(function (ok) { st0.words = ok ? 'on' : ''; if (ST === st0) paint(); }); }
+    else if (k === 'creators') { if (W.StudioCreators) W.StudioCreators.open(); }
     else if (k === 'reset') { ST = null; paint(); }
   });
-  if (!D.getElementById('vsCss')) { var c = D.createElement('style'); c.id = 'vsCss'; c.textContent = '.vs-box{margin:14px 0;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)}.vs-box>b{display:block;margin-bottom:2px}.vs-box .btns{margin-top:10px}.vs-st{margin:8px 0 4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.vs-ti{margin:2px 0 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vs-bar{height:8px;border-radius:8px;background:rgba(255,255,255,.12);overflow:hidden}.vs-bar i{display:block;height:100%;background:linear-gradient(90deg,#f5c542,#ff8a3d);transition:width .3s}'; D.head.appendChild(c); }
+  if (!D.getElementById('vsCss')) { var c = D.createElement('style'); c.id = 'vsCss'; c.textContent = '.vs-box{margin:14px 0;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)}.vs-box>b{display:block;margin-bottom:2px}.vs-box .btns{margin-top:10px}.vs-st{margin:8px 0 4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.vs-ti{margin:2px 0 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vs-bar{height:8px;border-radius:8px;background:rgba(255,255,255,.12);overflow:hidden}.vs-bar i{display:block;height:100%;background:linear-gradient(90deg,#f5c542,#ff8a3d);transition:width .3s}.vs-words{margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.1)}.vs-words .btns{margin-top:0}.vs-words .note{margin:8px 0 0}'; D.head.appendChild(c); }
   W.StudioSave = {html: html, repaint: paint};
 })(window, document);

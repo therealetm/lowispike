@@ -82,9 +82,11 @@ async function youtube(id: string, q: string): Promise<Got> {
   const auds = f.filter((x) => /^audio\/mp4/.test(x.mimeType) && !x.isDrc && (!x.audioTrack || x.audioTrack.audioIsDefault !== false)).sort((a, b) => (a.itag === 140 ? -1 : 0) - (b.itag === 140 ? -1 : 0) || (b.bitrate || 0) - (a.bitrate || 0));
   if (!auds.length && !vids.length) throw new Say("YouTube: no MP4 files for this video");
   const heights = [...new Set(vids.map((x) => x.height as number))];
-  const cap = q === "1080" ? 1080 : 720, v = vids.find((x) => x.height <= cap) || vids[vids.length - 1], a = auds[0];
+  const cap = q === "1080" ? 1080 : 720, v = vids.find((x) => x.height <= cap) || vids[vids.length - 1];
+  // 19 Dec 2026 (q "voice": the transcript queue writes the words down from the sound itself, tx FROMVIDEO): the smallest sound track, no picture
+  const a = q === "voice" ? auds.slice().sort((x, y) => (Number(x.contentLength) || x.bitrate || 0) - (Number(y.contentLength) || y.bitrate || 0))[0] : auds[0];
   const hd = { "User-Agent": ua }, parts: Part[] = [];
-  if (q !== "audio" && v) parts.push({ k: "v", url: v.url, headers: hd, size: Number(v.contentLength) || 0, mime: "video/mp4" });
+  if (q !== "audio" && q !== "voice" && v) parts.push({ k: "v", url: v.url, headers: hd, size: Number(v.contentLength) || 0, mime: "video/mp4" });
   if (a) parts.push({ k: "a", url: a.url, headers: hd, size: Number(a.contentLength) || 0, mime: "audio/mp4" });
   for (const p of parts) if (!p.size) p.size = await sizeOf(p.url, p.headers);
   const d = j.videoDetails || {}, th = d.thumbnail?.thumbnails || [];
@@ -177,7 +179,7 @@ Deno.serve(async (req) => {
   const PROBE = Deno.env.get("DL_PROBE") || "", isProbe = !!PROBE && PROBE.length >= 24 && req.headers.get("x-probe") === PROBE && b.action === "probe";
   if (!isProbe && !(await allowed(req))) return out(req, 403, { error: "owner_only" });
   if (!b || typeof b !== "object" || !b.action) return out(req, 400, { error: "bad_json" });
-  const link = clip(b.u, 2000), q = b.q === "1080" || b.q === "audio" ? b.q : "720";
+  const link = clip(b.u, 2000), q = b.q === "1080" || b.q === "audio" || b.q === "voice" ? b.q : "720";
   try {
     if (b.action === "info") return out(req, 200, pub(await resolve(link, q, true)));
     if (b.action === "get") {

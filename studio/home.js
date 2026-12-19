@@ -237,11 +237,16 @@
     var x = DLH.querySelector('.st-dl-x'); if (x) x.hidden = !any;
     var pf = d.videos.length ? d.videos[0].pf : '', det = !any ? '' : ch ? t('dChan') : d.videos.length > 1 ? t('dMany', {n: d.videos.length}) : vid ? t('dOne', {p: pf}) : yt ? t('dYt') : d.profiles.length ? t('dProf') : t('dBad');
     var dl = DLH.querySelector('.st-dl-det'); dl.textContent = det ? ((ch || vid) ? '✓ ' : '') + det : ''; dl.classList.toggle('is-bad', any && !ch && !vid);
-    var h = (own ? dcard('ch', 'chan', t('chT'), t('chS'), wb('dlCh', t('chGo'), true) + wb('dlTalk', t('chTalk')), any && !ch) : '') +
+    /* 19 Dec 2026 (Emmanuel: "organize it way better ... click on the creator's face ... instead of the videos, there's a chat"): the
+       first card is the door to the creators (studio/creators.js draws it into its own slot, so its faces keep their place when this
+       list repaints); the "Ask your channels" button is gone with it (one door: the Everything face) */
+    var CRS = W.StudioCreators, crOn = !!(own && CRS && CRS.mountCard);
+    var h = (crOn ? '<div class="st-dl-cr"></div>' : '') + (own ? dcard('ch', 'chan', t('chT'), t('chS'), wb('dlCh', t('chGo'), true) + (crOn ? '' : wb('dlTalk', t('chTalk'))), any && !ch) : '') +
       dcard('tx', 'words', t('txT'), t(own ? 'txS' : 'txS2'), wb('dlTx', t('txGo'), true), any && !vid) +
       (own ? dcard('vid', 'phone', t('vT'), t('vS'), wb('dlVid', t('vGo'), true), any && !vid) : '') +
       (own ? '<div class="ld-list st-dl-k">' + row('know', 'know', t('kRow'), t('kRowS')) + '</div>' : '');
     var c = DLH.querySelector('.st-dl-c'); if (c.__k !== h) { c.__k = h; c.innerHTML = h; }
+    if (crOn) CRS.mountCard(c.querySelector('.st-dl-cr'));
   }
   function dlPaste() {
     var f = DLH && DLH.querySelector('#stDlIn'); if (!f) return;
@@ -254,7 +259,10 @@
     var link = dlLink(), host = null, title = t(kind === 'ch' ? 'chT' : kind === 'tx' ? 'txT' : 'vT');
     P.push('dl' + kind, {title: title, cls: 'st-dlpg', onClose: function () { if (host && SWd.host() === host) SWd.unmount(); }, render: function (body) {
       host = D.createElement('div'); host.className = 'st-dlw'; body.appendChild(host);
-      SWd.mount(host, null, {link: link, save: kind === 'vid', only: kind === 'vid' ? 'save' : '', auto: kind !== 'ch', note: owner() ? '' : t('txS2')});
+      /* 19 Dec 2026: no flat job list on these pages; what was started goes to its creator, and the creators open so its progress shows there */
+      var CRS = owner() && W.StudioCreators;
+      SWd.mount(host, null, {link: link, save: kind === 'vid', only: kind === 'vid' ? 'save' : '', auto: kind !== 'ch', note: owner() ? '' : t('txS2'), jobs: CRS ? false : undefined,
+        onStarted: CRS ? function () { var f = DLH && DLH.querySelector('#stDlIn'); if (f) { f.value = ''; dlPaint(); } P.close('dl' + kind); CRS.open(); } : null});
     }});
   }
   /* "Ask your channels": the question goes to the owner's Knowledge (knowledge {action:"ask"}) and the answer, with its numbered
@@ -814,7 +822,7 @@
       if (b.closest('.st-dc.is-off')) { var df = D.getElementById('stDlIn'); if (df) try { df.focus(); } catch (er) { } return; }
       return dlPage(k === 'dlCh' ? 'ch' : k === 'dlTx' ? 'tx' : 'vid');
     }
-    if (k === 'dlTalk') return talkPage();
+    if (k === 'dlTalk') return W.StudioCreators && W.StudioCreators.openAll ? W.StudioCreators.openAll() : talkPage();   /* 19 Dec 2026: the chat with everything, history kept (studio/creators.js) */
     if (k === 'talkGo') return talkGo();
     if (k === 'mUp') { HV = 'work'; if (a && a.mode !== 'broll') W.StudioAcc.update(a.id, {mode: 'broll'}); W.scrollTo(0, 0); paint(); return pickFiles(); }   /* the widget's Upload: the work screen, then the file picker */
     if (k === 'mMenu') { HV = 'menu'; W.scrollTo(0, 0); return paint(); }

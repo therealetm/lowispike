@@ -9,7 +9,8 @@
 //        If TikTok refuses the video download, transcribed=false and the owner pastes the transcript (then the strategy is written from it).
 //   POST {action:"profile", link}  anyone (30 a day per connection): a TikTok / Instagram profile -> {name, handle, bio, avatar, followers}
 //   POST {action:"translate", text, to}  anyone on the app's origin: translates text (max 6000 chars) into en / de / es, or (since
-//        23 Nov 2026) into any language named in `to` ("Italian", "Türkçe", "Brazilian Portuguese").
+//        19 Dec 2026) into any language of langs.ts (the same list as studio/langs.js): `to` is a code ("ja") or a full name of the
+//        list ("Japanese", "Italian", "Türkçe"); anything else answers 400 bad_lang. Returns {text, lang (the code)}.
 //   POST {action:"captions", bio, examples:[{hook,text}], clips:[{sec, style}], lang}  every signed-in person, 20 a day (owner: no cap) (24 Nov 2026, Emmanuel: "upload that
 //        60-second video and it will automatically be cut ... every chopped up version has a text on screen that's been generated
 //        automatically ... based on the text on screen details that I want ... one is in I form, one is in U form ... one is teaching"):
@@ -41,6 +42,8 @@ import { buildPrompt, finish, langName, parseTexts, stripRules, type WriteIn } f
 import { engPlan, engPick, engMax, engKey, engParseWish, engPass, engScore, engChecks, engObjects, engPrompts } from "./engine.ts";
 import { runWrite, runStudy, runGet, runStop, runSelftest2 } from "./run.ts";
 import { FIXTURE, legacyRemixPrompt, OLD_MODELS } from "./legacy.ts";
+/* 19 Dec 2026: the languages a text can be put into (the allowlist behind "translate") */
+import { pickLang } from "./langs.ts";
 const ORIGINS = [/^https:\/\/therealetm\.github\.io$/, /^https:\/\/(www\.)?lowispike\.com$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/, /^capacitor:\/\/localhost$/];
 const MODELS = (Deno.env.get("GEMINI_MODEL") || "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-2.5-flash-lite").split(",").map((s) => s.trim()).filter(Boolean);
 /* 9 Dec 2026: the texts on screen are written by the strongest model the key has (a flash model, thinking), falling back to the light ones;
@@ -326,10 +329,18 @@ Deno.serve(async (req) => {
     }
     if (body.action === "translate") {
       const text = clip(body.text, 6000); if (!text) return out(req, 400, { error: "bad_request" });
+      /* ---- any language, 19 Dec 2026 (langs.ts): `to` is looked up in the allowlist (a code like "ja", or a full name of the list such
+         as "Japanese" / "Türkçe", which is what installed app versions send). en / de / es keep the names they always had. What the
+         client typed never reaches the prompt: a `to` that is not a language of the list answers 400 bad_lang, nothing counted.
+         No `to` at all: the request's own language, as before. ---- */
+      const picked = body.to == null || body.to === "" ? { code: LANG[lang] ? lang : "en", name: LANG[lang] || LANG.en } : pickLang(body.to);
+      if (!picked) return out(req, 400, { error: "bad_lang" });
+      const toName = LANG[picked.code] || picked.name;
+      /* ---- end any language ---- */
       const sub = "ip:" + clip((req.headers.get("x-forwarded-for") || "").split(",")[0], 60) + ":" + clip((req.headers.get("authorization") || "").slice(-24), 24);
       if ((await take(sub, "translate", 20)) !== "ok") return out(req, 429, { error: "limit" });
       const r = await gemini([{ text: "Translate the following text into " + toName + ". Keep line breaks, keep names, handles and numbers as they are. Return JSON {text}.\n\n" + text }], TRANS, 4096);
-      return out(req, 200, { ok: true, text: clip(r.text, 8000) });
+      return out(req, 200, { ok: true, text: clip(r.text, 8000), lang: picked.code });
     }
     if (body.action === "profile") {
       const link = clip(body.link, 300); if (!/^https:\/\/([a-z0-9-]+\.)*(tiktok\.com\/@|instagram\.com\/)/i.test(link)) return out(req, 400, { error: "bad_link" });

@@ -11,7 +11,8 @@
      onto their own account (studio/accounts.js swipe). The same link again opens the card that is there ("Already in your Swipe file").
    - On the card: All videos from @creator (the reference: the Swipe file filtered to that creator), In English / German / Spanish
      (studio-ai "translate", kept on the card), Copy, and In my words (studio-ai "remix", in the person's own voice from 2 or 3 of their
-     own captions kept on this phone). In my words shows only when the server answers that action; an old server (bad_action) hides it. */
+     own captions kept on this phone). In my words shows only when the server answers that action; an old server (bad_action) hides it.
+   - 19 Dec 2026: the languages are the picker of studio/langs.js (quick chips, "Your language" with type-ahead, any major language). */
 (function (W, D) {
   'use strict';
   var S = W.STUDIO; if (!S || W.StudioShare) return;
@@ -127,8 +128,7 @@
     var hw = HOW[x.id], sm = samples(), rmx = x.remix && x.remix.text;
     return '<div class="ss-card" data-id="' + esc(x.id) + '">' +
       (h ? '<div class="ld-list"><button type="button" class="ld-row st-row" data-ss="who" data-h="' + esc(h) + '"><span class="ld-row-tx"><b>' + esc(t('more').replace('{h}', h)) + '</b><small>' + esc(t('moreS').replace('{n}', n)) + '</small></span>' + chev + '</button></div>' : '') +
-      '<div class="vw-tr"><b>' + esc(t('langs')) + '</b><div class="vw-chips">' + ['en', 'de', 'es'].map(function (k) { return '<button type="button" class="pill" data-ss="lang" data-l="' + k + '" aria-pressed="' + (l === k) + '"' + (w ? ' disabled' : '') + '>' + esc(t(k)) + '</button>'; }).join('') +
-      (l ? '<button type="button" class="pill" data-ss="lang" data-l=""' + (w ? ' disabled' : '') + '>' + esc(t('orig')) + '</button>' : '') + '</div></div>' +
+      langsHTML(x, l, w) +
       (w ? '<p class="ss-st" role="status"><span class="vw-spin" aria-hidden="true"></span>' + esc(t(w === 'tr' ? 'trWait' : 'mineWait')) + '</p>' : '') +
       (x.transcribed === false ? '<p class="note">' + esc(t('onlyCap')) + '</p>' : '') +
       block('screen', v.onscreen, 'onscreen') + block('said', v.transcript, 'transcript') + block('cap', v.caption, 'caption') +
@@ -139,7 +139,18 @@
       (x.own ? '<button type="button" class="ld-btn ld-btn--glass ld-btn--block ss-rm" data-ss="rm">' + esc(t('rm')) + '</button>' : '') +
       '</div>';
   }
-  function repaint(id) { var x = card(id), el = D.querySelector('.ss-card[data-id="' + (W.CSS && CSS.escape ? CSS.escape(id) : id) + '"]'); if (x && el) el.outerHTML = cardHTML(x); }
+  /* 19 Dec 2026 (any language, studio/langs.js): the quick chips (the app's language, the last ones used on this phone, English, German,
+     Spanish, Japanese) and the field "Your language" with its matches. Without langs.js the three old chips stay. */
+  function langsHTML(x, l, w) {
+    var orig = l ? '<button type="button" class="pill" data-ss="lang" data-l=""' + (w ? ' disabled' : '') + '>' + esc(t('orig')) + '</button>' : '';
+    if (W.StudioLangs && StudioLangs.html) return StudioLangs.html({id: 'ssLang-' + x.id, attr: 'data-ss="lang"', on: l, off: !!w, title: t('langs'), extra: orig});
+    return '<div class="vw-tr"><b>' + esc(t('langs')) + '</b><div class="vw-chips">' + ['en', 'de', 'es'].map(function (k) { return '<button type="button" class="pill" data-ss="lang" data-l="' + k + '" aria-pressed="' + (l === k) + '"' + (w ? ' disabled' : '') + '>' + esc(t(k)) + '</button>'; }).join('') + orig + '</div></div>';
+  }
+  function repaint(id) {
+    var x = card(id), el = D.querySelector('.ss-card[data-id="' + (W.CSS && CSS.escape ? CSS.escape(id) : id) + '"]'); if (!x || !el) return;
+    var LG = W.StudioLangs, sel = LG && LG.keep ? LG.keep('ssLang-' + id) : null;   /* a redraw while the person types keeps the field */
+    el.outerHTML = cardHTML(x); if (sel) LG.back('ssLang-' + id, sel);
+  }
   function repaintAll() { D.querySelectorAll('.ss-card[data-id]').forEach(function (el) { repaint(el.getAttribute('data-id')); }); }
 
   /* does the server know "remix"? An empty text answers bad_request (nothing counted); an older server answers bad_action. Say nothing. */
@@ -156,17 +167,25 @@
   function translate(x, to) {
     if (WORK[x.id]) return;
     if (!to) { delete SHOWN[x.id]; return repaint(x.id); }
-    if (x.tr && x.tr[to]) { SHOWN[x.id] = to; return repaint(x.id); }
+    /* 19 Dec 2026: any language of studio/langs.js. `to` is a code of that list; en / de / es go to the server as before, every other
+       language by its English name (an older server understands that too). A language the server refuses is said in words. */
+    var LG = W.StudioLangs, row = LG && LG.get ? LG.get(to) : null, send = to;
+    if (row) { to = row.c; send = LG.wire(to); } else if (['en', 'de', 'es'].indexOf(to) < 0) return;
+    var keep = function () { if (LG && LG.remember) LG.remember(to); };   /* the last languages used come first among the chips */
+    if (x.tr && x.tr[to]) { keep(); SHOWN[x.id] = to; return repaint(x.id); }
     var parts = [x.transcript || '', x.onscreen || '', x.caption || ''], SEP = '\n§§§\n';
-    var one = function (s) { return s ? S.ai({action: 'translate', text: s.slice(0, 6000), to: to}).then(function (j) { return j.text || ''; }) : Promise.resolve(''); };
+    var one = function (s) { return s ? S.ai({action: 'translate', text: s.slice(0, 6000), to: send}).then(function (j) { return j.text || ''; }) : Promise.resolve(''); };
     var all = parts.join(SEP);
     WORK[x.id] = 'tr'; repaint(x.id);
     var p = all.length <= 5900 ? one(all).then(function (r) { var o = r.split(/\s*§§§\s*/); return o.length === 3 ? o : Promise.all(parts.map(one)); }) : Promise.all(parts.map(one));
     p.then(function (o) {
       var tr = {}; for (var k in (x.tr || {})) tr[k] = x.tr[k]; tr[to] = {transcript: parts[0] ? o[0] : '', onscreen: parts[1] ? o[1] : '', caption: parts[2] ? o[2] : ''};
-      delete WORK[x.id]; SHOWN[x.id] = to; x.tr = tr;
+      delete WORK[x.id]; SHOWN[x.id] = to; x.tr = tr; keep();
       return S.sharePatch(x.id, {tr: tr}).catch(function () { }).then(function () { repaint(x.id); });
-    }, function (e) { delete WORK[x.id]; repaint(x.id); S.toast(String(e && e.message) === 'limit' ? t('limit') : t('fail')); });
+    }, function (e) {
+      delete WORK[x.id]; repaint(x.id); var m = String(e && e.message);
+      S.toast(m === 'limit' ? t('limit') : (m === 'bad_lang' || m === 'bad_request') && LG && LG.notYet && ['en', 'de', 'es'].indexOf(to) < 0 ? LG.notYet(to) : t('fail'));
+    });
   }
   function remix(x) {
     if (WORK[x.id]) return;

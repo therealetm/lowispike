@@ -68,6 +68,9 @@
     var el = D.getElementById('vwords'); if (!el) { el = D.createElement('section'); el.id = 'vwords'; el.className = 'view'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); D.body.appendChild(el); el.addEventListener('input', function (e) { if (e.target && e.target.id === 'vwLink') { var dt = D.getElementById('vwDet'); if (dt) dt.innerHTML = detHtml(e.target.value); } }); D.addEventListener('visibilitychange', function () { if (OPEN && !D.hidden) load(); }); el.addEventListener('click', onClick); }
     return el;
   }
+  /* 19 Dec 2026 (Emmanuel: "sometimes downloading transcript doesn't work, but downloading the video works ... I transcribe the video"):
+     when the words did not come, the owner's queue can fetch the video itself and write them down (studio/creators.js fromVideo) */
+  function fromVidBtn() { var CR = W.StudioCreators; return CR && CR.canFetch && CR.canFetch() && R && R.link ? '<div class="btns"><button type="button" class="btn" data-vw="fromvid">' + esc(CR.label('fromVid')) + '</button></div><p class="note">' + esc(CR.label('fromVidS')) + '</p>' : ''; }
   function block(k, txt) {
     return '<div class="vw-b"><div class="vw-bh"><b>' + esc(t(k)) + '</b>' + (txt ? '<button type="button" class="pill" data-vw="copy" data-k="' + k + '">' + esc(t('copy')) + '</button>' : '') + '</div>' +
       (txt ? '<p class="vw-tx" data-k="' + k + '">' + esc(txt) + '</p>' : '<p class="note">' + esc(t('none')) + '</p>') + '</div>';
@@ -77,7 +80,7 @@
     var res = '';
     if (SHOW) {
       res = (R.thumb || R.author ? '<div class="vw-who">' + (R.thumb ? '<img alt="" src="' + esc(R.thumb) + '">' : '') + '<b>' + esc(R.author || '') + '</b></div>' : '') +
-        (R.transcribed ? '' : '<p class="note vw-warn">' + esc(t('noVideo')) + '</p>') +
+        (R.transcribed ? '' : '<p class="note vw-warn">' + esc(t('noVideo')) + '</p>' + fromVidBtn()) +
         (R.transcribed ? block('said', SHOW.transcript) + block('screen', SHOW.onscreen) : '') + block('cap', SHOW.caption) +
         /* 19 Dec 2026 (any language, studio/langs.js): the same picker as the saved video card: quick chips and "Your language" with
            type-ahead. Without langs.js the three chips and the free field stay as they were. */
@@ -142,6 +145,7 @@
   function cd(ms) { var x = Math.max(0, Math.round(ms / 1000)), hh = Math.floor(x / 3600), mm = Math.floor(x % 3600 / 60), ss = x % 60; return hh ? hh + ' h ' + (mm < 10 ? '0' : '') + mm + ' min' : mm ? mm + ' min ' + (ss < 10 ? '0' : '') + ss + ' s' : ss + ' s'; }
   function nowMs() { return Date.now() + SKEW; }
   function jobsHtml() {
+    if (OPT.jobs === false) return '';   /* 19 Dec 2026: the Download tab's pages show no flat list any more; each job lives on its creator (studio/creators.js) */
     if (!JOBS || !JOBS.length) return '';
     var active = JOBS.filter(function (j) { return j.status === 'listing' || j.status === 'working'; }), first = active.length ? active[active.length - 1].id : '';
     var w = WAIT && Date.parse(WAIT.until) > nowMs() ? WAIT : null;
@@ -181,8 +185,8 @@
   }
   function startQueue(text) {
     STARTING = true; busy = true; paint(t('starting'));
-    S.tx({action: 'start', text: text, want: WANT, what: WHAT}).then(function () {
-      busy = false; STARTING = false; var i = D.getElementById('vwLink'); if (i) i.value = ''; paint(''); load();
+    S.tx({action: 'start', text: text, want: WANT, what: WHAT}).then(function (j0) {
+      busy = false; STARTING = false; var i = D.getElementById('vwLink'); if (i) i.value = ''; paint(''); load(); if (OPT.onStarted) try { OPT.onStarted(j0); } catch (e) { }
     }, function (e) { busy = false; STARTING = false; var m = String(e && e.message || ''); paint(m === 'owner_only' ? t('ownerOnly') : m === 'profile' ? t('dProf') : m === 'bad_link' ? t('bad') : t('fail')); });
   }
   function getText(id) { return S.tx({action: 'text', id: id}); }
@@ -193,14 +197,17 @@
     });
     return out.join('\n');
   }
-  function jobCopy(id) {
-    BUSYJOB[id] = 'copy'; paintJobs();
+  function jobCopy(id) { BUSYJOB[id] = 'copy'; paintJobs(); var end = function () { delete BUSYJOB[id]; paintJobs(); }; copyData(getText(id)).then(end, end); }
+  /* 19 Dec 2026: the same Copy text for any set of transcripts (a creator's videos, studio/creators.js): d = a promise of {job, items} */
+  function copyData(d) {
+    var fin, res = new Promise(function (ok) { fin = ok; });
     /* iPhone: the copy must start inside the tap, so the text is handed over as a promise */
-    var p = getText(id).then(plain), done = function () { delete BUSYJOB[id]; paintJobs(); S.toast(t('copied')); }, bad = function () { delete BUSYJOB[id]; paintJobs(); S.toast(t('fail')); };
+    var p = d.then(plain), done = function () { S.toast(t('copied')); fin(true); }, bad = function () { S.toast(t('fail')); fin(false); };
     try {
       if (W.ClipboardItem && navigator.clipboard && navigator.clipboard.write) navigator.clipboard.write([new ClipboardItem({'text/plain': p.then(function (x) { return new Blob([x], {type: 'text/plain'}); })})]).then(done, function () { p.then(function (x) { return navigator.clipboard.writeText(x); }).then(done, bad); });
       else p.then(function (x) { return navigator.clipboard.writeText(x); }).then(done, bad);
     } catch (e) { bad(); }
+    return res;
   }
   function jspdf() {
     if (W.jspdf) return Promise.resolve(W.jspdf);
@@ -209,9 +216,9 @@
   function latin(x) {   /* the PDF's built-in font holds Latin letters (German umlauts and ß included); other signs become their closest form or go */
     return String(x || '').replace(/[\u2018\u2019\u201a]/g, "'").replace(/[\u201c\u201d\u201e]/g, '"').replace(/[\u2013\u2014]/g, '-').replace(/\u2026/g, '...').normalize('NFC').replace(/[^\x09\x0a\x0d\x20-\x7e\xa0-\xff]/g, '');
   }
-  function jobPdf(id) {
-    BUSYJOB[id] = 'pdf'; paintJobs();
-    Promise.all([getText(id), jspdf()]).then(function (r) {
+  function jobPdf(id) { BUSYJOB[id] = 'pdf'; paintJobs(); var end = function () { delete BUSYJOB[id]; paintJobs(); }; pdfData(getText(id)).then(end, end); }
+  function pdfData(d) {
+    return Promise.all([d, jspdf()]).then(function (r) {
       var d = r[0], doc = new r[1].jsPDF({unit: 'pt', format: 'a4'}), M = 54, Wd = 595 - 2 * M, y = M, H = 842;
       var line = function (txt, size, bold, gap, color) {
         doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(size); doc.setTextColor(color || 20);
@@ -229,8 +236,8 @@
         String(it.text || '-').split(/\n{2,}/).forEach(function (para) { line(para, 10.5, false, 6); });
       });
       var name = latin(title).replace(/[^\w\- ]+/g, '').trim().slice(0, 60).replace(/\s+/g, '-') || 'transcripts';
-      doc.save(name + '.pdf'); delete BUSYJOB[id]; paintJobs();
-    }).catch(function () { delete BUSYJOB[id]; paintJobs(); S.toast(t('fail')); });
+      doc.save(name + '.pdf'); return true;
+    }).catch(function () { S.toast(t('fail')); return false; });
   }
   function jobAct(k, id) {
     if (k === 'jrm' && !W.confirm(t('rmAsk'))) return;
@@ -273,6 +280,7 @@
     if (k === 'jcopy') return jobCopy(b.dataset.id); if (k === 'jpdf') return jobPdf(b.dataset.id);
     if (k === 'jretry' || k === 'jstop' || k === 'jrm') return jobAct(k, b.dataset.id); if (k === 'lang') return translate(b.dataset.l);
     if (k === 'any') return translate((D.getElementById('vwAny') || {}).value); if (k === 'orig') { SHOW = R; return paint(''); }
+    if (k === 'fromvid') { if (W.StudioCreators && R) { b.disabled = true; W.StudioCreators.fromVideo(R.link).then(function () { b.disabled = false; }); } return; }
     if (k === 'copy') return copy(b.dataset.k, b);
     if (k === 'save' && SHOW) { var txt = [SHOW.transcript ? t('said') + ':\n' + SHOW.transcript : '', SHOW.onscreen ? t('screen') + ':\n' + SHOW.onscreen : '', SHOW.caption ? t('cap') + ':\n' + SHOW.caption : '', R.link].filter(Boolean).join('\n\n');
       StudioAcc.addDraft(txt); S.toast(t('saved')); }
@@ -294,5 +302,5 @@
   }
   function unmount() { if (!HOST) return; HOST = null; EXTRA = null; OPT = {}; OPEN = false; clearTimeout(POLL); clearInterval(TICK); }
   function close() { if (HOST) return; OPEN = false; clearTimeout(POLL); clearInterval(TICK); var el = D.getElementById('vwords'); if (el) el.classList.remove('on'); D.body.style.overflow = ''; }
-  W.StudioWords = {open: open, close: close, mount: mount, detect: detect, unmount: unmount, repaint: paintJobs, host: function () { return HOST; }, jobIds: function () { return (JOBS || []).map(function (j) { return String(j.id); }); }, label: function () { return t('btn'); }, _T: T};
+  W.StudioWords = {open: open, close: close, mount: mount, detect: detect, unmount: unmount, repaint: paintJobs, copyData: copyData, pdfData: pdfData, host: function () { return HOST; }, jobIds: function () { return (JOBS || []).map(function (j) { return String(j.id); }); }, label: function () { return t('btn'); }, _T: T};
 })(window, document);

@@ -6,6 +6,8 @@
 //   POST {action:"list"}               the owner's jobs, counts, Google's wait (if any)
 //   POST {action:"text", id}           the finished transcripts of a job (for Copy and the PDF)
 //   POST {action:"retry"|"stop"|"remove", id}
+//   POST {action:"fromvideo", id, url?} (19 Dec 2026)  the words from the video file itself: the failed videos of a job (or the one with
+//                                      this url) go back in the queue on the "fetch" route (see FROMVIDEO below). start takes how:"video" too.
 //   POST {action:"tick"} + x-tick       the one-minute cron (and a kick after start): lists channels, transcribes, saves after each part.
 // Free only: it uses the app's existing Gemini key (no paid service, no fallback). When Google answers with its limit (429), everything
 // waits: until Google's daily reset (midnight Pacific) when the limit is the daily one, else for the delay Google gives (or 60 s).
@@ -197,6 +199,7 @@ async function step(it: any, job: any): Promise<"ok" | "wait"> {
     if (hard || tries >= MAX_TRIES) await patchItem(it.id, { status: it.text ? "done" : "failed", error: clip(msg, 300) + (it.text ? " (the rest is missing)" : ""), tries, how: it.text ? "partial" : it.how });
     else await patchItem(it.id, { tries, error: clip(msg, 300) });
   };
+  if (it.how === "fetch") return await fromVideo(it, job, fail);   /* 19 Dec 2026: the words from the video file itself */
   if (it.platform === "youtube") {
     if (!it.title) { const t = await ytTitle(it.url); if (t) { it.title = t; await patchItem(it.id, { title: t }); } }
     const start = it.next_at, end = it.secs ? Math.min(start + it.step, it.secs) : start + it.step;
@@ -235,6 +238,49 @@ async function step(it: any, job: any): Promise<"ok" | "wait"> {
   await patchItem(it.id, { status: "done", how: "spoken", text: g.text || (caption ? "" : ""), error: g.text ? "" : "Nobody speaks in this video." });
   return "ok";
 }
+// FROMVIDEO START (19 Dec 2026, Emmanuel: "sometimes downloading transcript doesn't work, but downloading the video works. So I would
+// like there to be, after I've downloaded the video, I transcribe the video ... So that Gemini then transcribes based on the video").
+// An item whose `how` is "fetch" does not ask the AI to watch the link: this function asks the download function (supabase/functions/dl,
+// the same asks as "Download any video") for the file, takes the sound (YouTube: the smallest sound track; TikTok and Instagram: the
+// video file) through dl in its 8 MB pieces, and hands those bytes to the same speech call as every other transcript. The text lands in
+// the same tx_items row, so it is filed under its creator like any other. Limit: the bytes travel inside the one AI request, so the
+// file may be at most MAX_VIDEO (18 MB): about 45 minutes of YouTube sound at its small track, about 18 minutes at the usual one, a few
+// minutes of TikTok or Instagram video. Longer ones are refused with that reason. Owner only, like the whole queue.
+async function dlCall(payload: Record<string, unknown>) {
+  return await fetch(SB + "/functions/v1/dl", { method: "POST", headers: { "Content-Type": "application/json", apikey: ANON, Authorization: "Bearer " + SR }, body: JSON.stringify(payload) });
+}
+function b64(b: Uint8Array) { let s = ""; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); }
+async function fromVideo(it: any, job: any, fail: (msg: string, hard?: boolean) => Promise<void>): Promise<"ok" | "wait"> {
+  await patchJob(job.id, { note: clip(it.title || it.url, 200) });
+  let info: any = null;
+  try {
+    const r = await dlCall({ action: "info", u: it.url, q: "voice" }), j = await r.json().catch(() => ({}));
+    if (!r.ok) { const m = clip(j?.error, 200); await fail(m && m !== "fail" && m !== "bad_link" && m !== "owner_only" ? m : "The video file could not be fetched.", r.status === 422); return "ok"; }
+    info = j;
+  } catch (_e) { await fail("The video file could not be fetched."); return "ok"; }
+  const parts: { k: string; size: number; mime: string }[] = Array.isArray(info?.parts) ? info.parts : [];
+  const p = parts.find((x) => x.k === "a") || parts.find((x) => x.k === "f");
+  if (!p || !(p.size > 0)) { await fail("The site did not share a file with sound for this video.", true); return "ok"; }
+  if (info.title && !it.title) { it.title = clip(info.title, 300); await patchItem(it.id, { title: it.title }); }
+  if (p.size > MAX_VIDEO) { await fail("The sound of this video is " + Math.ceil(p.size / 1048576) + " MB. At most 18 MB can go to the AI at once (about 45 minutes of YouTube sound).", true); return "ok"; }
+  const buf = new Uint8Array(p.size); let at = 0;
+  try {
+    while (at < p.size) {
+      const r = await dlCall({ action: "get", u: it.url, q: "voice", k: p.k, from: at, to: p.size - 1 });
+      if (!r.ok) throw new Error("piece " + r.status);
+      const b = new Uint8Array(await r.arrayBuffer()); if (!b.length || at + b.length > p.size) throw new Error("short");
+      buf.set(b, at); at += b.length;
+    }
+  } catch (_e) { await fail("The site stopped sending the video file."); return "ok"; }
+  const data = b64(buf);
+  let g = await gemini([{ inlineData: { mimeType: p.k === "a" ? "audio/mp4" : "video/mp4", data } }, { text: SAY }], 16384, false, left());
+  /* a sound-only MP4 the AI does not take as audio is offered once more as an MP4 video file (same bytes) */
+  if (!g.ok && g.kind === "unreadable" && p.k === "a") g = await gemini([{ inlineData: { mimeType: "video/mp4", data } }, { text: SAY }], 16384, false, left());
+  if (!g.ok) { if (g.kind === "quota") { await setWait(g); return "wait"; } await fail(g.msg === "slow" ? "The AI took too long on this video." : g.msg, g.kind === "unreadable"); return "ok"; }
+  await patchItem(it.id, { status: "done", how: "video", text: g.text, tries: 0, error: g.text ? "" : "Nobody speaks in this video." });
+  return "ok";
+}
+// FROMVIDEO END
 /* YouTube videos this owner already has written down (or waiting in another job), so a channel asked for again goes on to the next ones */
 async function haveVids(owner: string, job: string) {
   const jobs: { id: string }[] = await db("tx_jobs?owner=eq." + owner + "&id=neq." + job + "&select=id");
@@ -319,19 +365,19 @@ Deno.serve(async (req) => {
       if (vids.length) {
         const pl = [...new Set(vids.map((v) => v.platform))];
         const r = await db("tx_jobs", { method: "POST", body: { owner, kind: "links", source: vids[0].url, title: vids.length === 1 ? "" : vids.length + " videos", want: vids.length, status: "working", total: vids.length, note: pl.join(", ") } });
-        await db("tx_items", { method: "POST", body: vids.map((v, i) => ({ job: r[0].id, pos: i + 1, platform: v.platform, url: v.url, vid: v.vid })), prefer: "return=minimal" });
+        await db("tx_items", { method: "POST", body: vids.map((v, i) => ({ job: r[0].id, pos: i + 1, platform: v.platform, url: v.url, vid: v.vid, ...(body.how === "video" ? { how: "fetch" } : {}) })), prefer: "return=minimal" });
         made.push(r[0].id);
       }
       if (!made.length) return out(req, 400, { error: p.profiles.length ? "profile" : "bad_link", profiles: p.profiles });
       const cfg = (await db("tx_cfg?id=eq.1&select=tick"))?.[0];
       later(fetch(SB + "/functions/v1/tx", { method: "POST", headers: { "Content-Type": "application/json", "x-tick": cfg.tick, apikey: ANON, Authorization: "Bearer " + ANON }, body: '{"action":"tick"}' }));
-      return out(req, 200, { ok: true, jobs: made, profiles: p.profiles });
+      return out(req, 200, { ok: true, jobs: made, profiles: p.profiles, how: body.how === "video" ? "video" : "" });
     }
     if (body.action === "list") {
       const jobs = await db("tx_jobs?owner=eq." + owner + "&order=created_at.desc&limit=40&select=id,kind,source,title,want,status,total,done,failed,skipped,what,note,created_at,updated_at");
       const cfg = (await db("tx_cfg?id=eq.1&select=wait_until,wait_kind,busy_until"))?.[0] || {};
       const ids = jobs.filter((j: any) => j.failed > 0).map((j: any) => j.id);
-      const failed = ids.length ? await db("tx_items?job=in.(" + ids.join(",") + ")&status=eq.failed&select=job,title,url,error&order=pos.asc&limit=300") : [];
+      const failed = ids.length ? await db("tx_items?job=in.(" + ids.join(",") + ")&status=eq.failed&select=job,title,url,error,how&order=pos.asc&limit=300") : [];
       const firstTitle = await Promise.all(jobs.filter((j: any) => j.kind === "links" && !j.title).map(async (j: any) => [j.id, ((await db("tx_items?job=eq." + j.id + "&select=title&limit=1"))?.[0]?.title) || ""]));
       const ft = Object.fromEntries(firstTitle);
       const wait = cfg.wait_until && Date.parse(cfg.wait_until) > Date.now() ? { until: cfg.wait_until, kind: cfg.wait_kind } : null;
@@ -349,6 +395,15 @@ Deno.serve(async (req) => {
       const cfg = (await db("tx_cfg?id=eq.1&select=tick"))?.[0];
       later(fetch(SB + "/functions/v1/tx", { method: "POST", headers: { "Content-Type": "application/json", "x-tick": cfg.tick, apikey: ANON, Authorization: "Bearer " + ANON }, body: '{"action":"tick"}' }));
       return out(req, 200, { ok: true });
+    }
+    if (body.action === "fromvideo") {   /* 19 Dec 2026 (FROMVIDEO above): the failed videos of this job, or the one with this url (also when only its caption came back) */
+      const url = clip(body.url, 600), set = { status: "pending", tries: 0, error: "", how: "fetch", text: "", next_at: 0, updated_at: now() };
+      const rows = await db("tx_items?job=eq." + id + (url ? "&url=eq." + encodeURIComponent(url) + "&or=(status.eq.failed,how.eq.caption)" : "&status=eq.failed"), { method: "PATCH", body: set });
+      if (!rows || !rows.length) return out(req, 404, { error: "not_found" });
+      await patchJob(id, { status: job.cursor ? "listing" : "working", note: "" });
+      const cfg = (await db("tx_cfg?id=eq.1&select=tick"))?.[0];
+      later(fetch(SB + "/functions/v1/tx", { method: "POST", headers: { "Content-Type": "application/json", "x-tick": cfg.tick, apikey: ANON, Authorization: "Bearer " + ANON }, body: '{"action":"tick"}' }));
+      return out(req, 200, { ok: true, n: rows.length });
     }
     if (body.action === "stop") { await patchJob(id, { status: "stopped", note: "" }); return out(req, 200, { ok: true }); }
     if (body.action === "remove") { await db("tx_jobs?id=eq." + id, { method: "DELETE", prefer: "return=minimal" }); return out(req, 200, { ok: true }); }

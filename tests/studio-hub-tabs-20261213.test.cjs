@@ -51,7 +51,8 @@ test('Download: one field, big symbols; the owner gets channel, transcript, vide
 
 test('each Download card opens its page with the link already in; the video goes to the phone through the save box', () => {
   const p = fnBody(HOME, 'dlPage');
-  assert.match(p, /SWd\.mount\(host, null, \{link: link, save: kind === 'vid', only: kind === 'vid' \? 'save' : '', auto: kind !== 'ch', note: owner\(\) \? '' : t\('txS2'\)\}\)/, 'others are told TikTok or Instagram, not YouTube');
+  /* changed 19 Dec 2026 (creators: the pages show no flat job list, a started job opens the creators): the call takes jobs and onStarted too */
+  assert.match(p, /SWd\.mount\(host, null, \{link: link, save: kind === 'vid', only: kind === 'vid' \? 'save' : '', auto: kind !== 'ch', note: owner\(\) \? '' : t\('txS2'\)[,}]/, 'others are told TikTok or Instagram, not YouTube');
   assert.match(VW, /esc\(OPT\.note \|\| t\('sub2'\)\)/);
   assert.match(p, /onClose: function \(\) \{ if \(host && SWd\.host\(\) === host\) SWd\.unmount\(\); \}/);
   assert.match(VW, /if \(HOST && OPT\.only === 'save'\)/, 'the video page shows the link and the save box only');
@@ -98,5 +99,6 @@ test('the changed files load fresh (?v= bumped)', () => {
   assert.match(SH, /<link rel="stylesheet" href="st\.css\?v=2">/);
   /* 14 Dec 2026: home.js changed again (the tab names fit in every language), so any version from 5 up */
   assert.match(SH, /<script src="home\.js\?v=([5-9]|\d{2,})"><\/script>/);
-  assert.match(SH, /<script src="video-words\.js\?v=5"><\/script>/);   /* changed 19 Dec 2026 (any language, studio/langs.js): video-words.js v=5 */
+  /* changed 19 Dec 2026 (creators): video-words.js changed again, so any version from 4 up */
+  assert.match(SH, /<script src="video-words\.js\?v=([4-9]|\d{2,})"><\/script>/);
 });

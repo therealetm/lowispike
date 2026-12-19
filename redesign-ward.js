@@ -57,7 +57,12 @@
        ... they wake up ... the sleeping thingy, then the water, then the workout, then the fridge, then the groceries"): the real rooms
        stand inside their widgets in the order of a day (EMB below), and nothing opens another page. */
     /* 13 Dec 2026, fourth pass (Emmanuel: "shopping list ... remove that, library ... remove that, cookbook ... remove that"): six widgets */
-    const ORDER = ['sleep', 'feel', 'water', 'fast', 'move', 'kitchen'], LINES = [], WIDE = ORDER.slice(), OPEN = ORDER.slice();
+    /* 19 Dec 2026 (Emmanuel: "everything in there is unnecessary apart from the workout lab and the fridge ... just remove everything
+       else because people are not really using it to track. It's just become a clutter"; "let's just highlight kitchen and the workout
+       lab"): two rooms, the Kitchen (fridge, pantry, its shopping list) and the Workout Lab. Sleep, Feelings, Water and Fasting (with
+       its Period page) left the room: they are not built, not opened and not docked here any more. Their own screens (sleep-door.js,
+       water-door.js, fast-door.js, cycle-door.js) and what people saved stay as they are. */
+    const ORDER = ['kitchen', 'move'], LINES = [], WIDE = ORDER.slice(), OPEN = ORDER.slice();
     let solo = new Set();
     function layout() {
         const wide = k => exp === k || LINES.indexOf(k) >= 0 || WIDE.indexOf(k) >= 0; let open = null; const out = new Set();
@@ -161,7 +166,7 @@
             open: () => { if (W.LowiCycleDoor && W.LowiCycleDoor.canUse && W.LowiCycleDoor.canUse() && W.LowiCycleDoor.front && W.LowiCycleDoor.front() === 'cycle') call('LowiCycleDoor', 'open'); else call('LowiFastDoor', 'open'); },
             close: () => { call('LowiCycleDoor', 'close'); call('LowiFastDoor', 'close'); }, t: ['Fasting', 'Fasten', 'Ayuno'], i: '⏳' },
         move: { root: byId('mv-screen'), open: moveOpen, close: moveClose, t: ['Workout Lab', 'Trainingsraum', 'Gimnasio'], i: '🏋️' },
-        kitchen: { root: byId('kgOv'), open: () => call('LowiKitchen', 'open'), close: () => call('LowiKitchen', 'close'), t: ['Your fridge', 'Dein Kühlschrank', 'Tu nevera'], i: '🧊' }
+        kitchen: { root: byId('kgOv'), open: () => call('LowiKitchen', 'open'), close: () => call('LowiKitchen', 'close'), t: ['Kitchen', 'Küche', 'Cocina'], i: '🧊' }
     };
     const embOn = k => flag && !!EMB[k] && !emb.off[k];
     const emb = { asked: {}, had: {}, off: {}, mvHome: null, mvMade: false, pHome: null, iv: 0 };
@@ -274,6 +279,7 @@
         if (!isOpen()) { cover(); return; }
         for (const k in EMB) {
             if (!embOn(k) || (TILES && k !== focus)) continue;
+            if (ORDER.indexOf(k) < 0) continue;   /* 19 Dec 2026: a room that left the widget room is never opened from here */
             const slot = body.querySelector('[data-slot="' + k + '"]'); if (!slot) continue;
             let r = EMB[k].root();
             /* asked once; a room closed by its own close button (the kitchen's ‹) opens again in its widget */
@@ -313,7 +319,13 @@
         return '<div class="w3-set">' +
             '<button type="button" class="w3-setmain" data-w3a="settings">⚙️ <b>' + esc(L('Settings', 'Einstellungen', 'Ajustes')) + '</b><i>›</i></button>' +
             '<div class="w3-setrow">' + btn('lang', '🌐 ' + LANGS[li()].toUpperCase()) + btn('settings', '🔔 ' + esc(L('Notifications', 'Mitteilungen', 'Avisos'))) + btn('settings', '👤 ' + esc(L('Account', 'Konto', 'Cuenta'))) +
-            (W.LowiTutorial && W.LowiTutorial.start ? btn('tut', '🎓 ' + esc(L('Tutorial', 'Tutorial', 'Tutorial'))) : '') + '</div></div>';
+            (W.LowiTutorial && W.LowiTutorial.start ? btn('tut', '🎓 ' + esc(L('Tutorial', 'Tutorial', 'Tutorial'))) : '') + '</div></div>' + two();
+    }
+    /* 19 Dec 2026: the two things of this room, side by side right under Settings, so both are seen at once on a phone; a tap brings
+       that room to the top of the page (the rooms themselves stand open below, nothing opens another page) */
+    const TWO = { kitchen: ['Fridge and pantry', 'Kühlschrank und Vorrat', 'Nevera y despensa'], move: ['Short workouts', 'Kurze Workouts', 'Ejercicios cortos'] };
+    function two() {
+        return '<nav class="w3-two" aria-label="' + esc(L('In this room', 'In diesem Raum', 'En esta sala')) + '">' + ORDER.filter(k => TWO[k] && EMB[k]).map(k => '<button type="button" class="w3-twob" data-w3a="focus" data-k="' + k + '"><span class="w3-i" aria-hidden="true">' + EMB[k].i + '</span><b>' + esc(EMB[k].t[li()]) + '</b><small>' + esc(TWO[k][li()]) + '</small></button>').join('') + '</nav>';
     }
     const WG = { water: wWater, fast: wFast, sleep: wSleep, shop: wShop, book: wBook, feel: wFeel, move: wMove, kitchen: wKitchen, lib: wLib };
     function html() {
@@ -330,6 +342,7 @@
             solo = layout();
             if (focus) { body.scrollTop = y; dock(); return; }
             if (TILES) ORDER.forEach(k => { if (!embOn(k)) return; const sec = body.querySelector('.w3-grid>[data-w3="' + k + '"]'); if (sec) sec.outerHTML = tile(k); });
+            const tw = body.querySelector('.w3-two'); if (tw) tw.remove();
             const st = body.querySelector('.w3-set'); if (st) st.outerHTML = settings();
             ORDER.forEach(k => { if (embOn(k)) return; const sec = body.querySelector('.w3-grid>[data-w3="' + k + '"]'); if (sec) sec.outerHTML = WG[k](); });
         } else { body.innerHTML = html(); body.dataset.f = focus; }
@@ -384,6 +397,7 @@
         setFocus.last = k || setFocus.last;
     }
     const pop = { tap: { t: 0, host: null }, els: [] };
+    let backN = 0;
     /* 14 Dec 2026: the Workout Lab's own pages (STAGE_SEL) go on its stage, never into a popwrap (a popwrap can sit inside a machine card,
        which removes itself on Start: that threw Mirror mode away) */
     const POP_NEVER = '#rdWard3,#rdDock,#rdStudio,.lsp,#r2gate,#pfHint,.lw-bx,#ltTour,.lt-tour,#mv-player,#mmOv,.co-ov,.mf-celebrate,[role="alert"],[role="status"]';
@@ -431,6 +445,14 @@
             const ps = body.querySelector('[data-slot="player"]');
             if ((ps && ps.children.length) || el.querySelector('.gy-card') || D.querySelector('.mf-celebrate')) return;
             if (H.classList.contains('w3-cover') || Date.now() - (cover.off || 0) < 1500 || Date.now() - (stage.off || 0) < 1500) return; /* the Back that ended a workout is that one step */
+            /* 19 Dec 2026: the same one step in the Kitchen. Its open sheet (shopping list, a food, spending) or its scene (Cook, the
+               market) goes back to the fridge first; before, this Escape closed the whole widget room from the Cook page. */
+            const kg = D.getElementById('kgOv');
+            if (kg && el.contains(kg)) {
+                const sh = kg.querySelector('.kg-sheet:not([hidden])');
+                const bk = sh ? (sh.querySelector('.kg-sh-h .kg-bk2') || sh.querySelector('[data-kg="shut"]')) : kg.querySelector('.kg-hud .kg-x:not([data-kg="close"])');
+                if (bk) { e.preventDefault(); e.stopPropagation(); bk.click(); el.setAttribute('data-back-step', String(++backN)); return; }
+            }
             if (focus) setFocus(''); else show(false);
         }, true);
         const soon = () => [0, 60, 300].forEach(ms => setTimeout(dock, ms));

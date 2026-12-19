@@ -418,3 +418,16 @@ html:not([data-tb-keep]) #rdWard3 #kgOv[data-w3emb] .kg-sh-h .kg-close{backgroun
    starts below the safe area, so Settings and its chips are in reach and nothing scrolls up under the status bar. With the classic
    top row (data-tb-keep) that row keeps the inset as before. */
 html:not([data-tb-keep]) #rdWard3{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)!important}
+/* 19 Dec 2026 (Emmanuel: "let's just highlight kitchen and the workout lab"): the two things of this room, side by side under Settings.
+   Each is a big button (symbol, name, what it is); a tap brings that room to the top of the page. */
+#rdWard3 .w3-two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 16px}
+#rdWard3 .w3-twob{all:unset;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:104px;padding:12px 8px;border-radius:24px;text-align:center;cursor:pointer;color:#fff;background:linear-gradient(160deg,rgba(34,110,118,.55),rgba(12,46,58,.6));border:1px solid rgba(94,234,212,.55);box-shadow:0 0 22px rgba(45,212,191,.28),inset 0 1px 0 rgba(255,255,255,.16);-webkit-tap-highlight-color:transparent;transition:transform .12s}
+#rdWard3 .w3-twob:focus-visible{outline:2px solid #6FE2D2;outline-offset:2px}
+#rdWard3 .w3-twob:active{transform:scale(.97)}
+#rdWard3 .w3-twob .w3-i{display:grid;place-items:center;width:44px;height:44px;border-radius:22px;background:rgba(111,226,210,.16);font-size:22px}
+#rdWard3 .w3-twob b{font-size:17px;font-weight:700;line-height:1.2;max-width:100%;overflow-wrap:anywhere}
+#rdWard3 .w3-twob small{font-size:13px;line-height:1.25;color:rgba(255,255,255,.76);max-width:100%;overflow-wrap:anywhere}
+@media (max-width:360px){#rdWard3 .w3-two{gap:10px}#rdWard3 .w3-twob{min-height:96px;padding:10px 6px}#rdWard3 .w3-twob b{font-size:15px}#rdWard3 .w3-twob small{font-size:12px}}
+@media (prefers-reduced-motion:reduce){#rdWard3 .w3-twob{transition:none}#rdWard3 .w3-twob:active{transform:none}}
+/* a room brought to the top by its button stops below the top edge, not under it */
+#rdWard3 .w3-grid>.w3{scroll-margin-top:8px}

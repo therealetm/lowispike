@@ -3912,3 +3912,8 @@ Owner's words: "when it comes to the section to download, I need you to organize
 - Decided: cheap. One shared frame loop for the whole chat, only cards in view move, nothing runs while the tab is hidden or the chat is not showing, a card is measured only when it changes, the loop reads no layout; no canvas and no 3D of her own. Reduce Motion: she rests in the corner of her space, still.
 - Unchanged: picture cards (also the birthday companion on the newest picture, 15 Dec), the chat's own lines, `community-chat.js` itself (the new file watches `#cmList`).
 - Limits: walked in Chromium with invented people on a fake backend; not tried on a real phone. Tests: tests/card-companion-20261219.test.cjs.
+
+## 19 Dec 2026: the Spending overview is back in the Kitchen
+
+Owner (real, 19 Dec 2026, with a screenshot of the empty shopping list): "In Kühlschrank ist meine Übersicht weg. Mach bitte zurück. You know the einzele produce, weekly, monthly yearly".
+The redesign had hidden Spending, adding a purchase and the receipt (`redesign-p1.css`, "removed features"). They are shown again: the euro pill in the Kitchen's top bar opens Spending (per day, week, month, year, every product with its price, tap a line to change it), and Receipt stands beside Cook. Market and the weekly challenge stay hidden. At 320 px the Kitchen's own title gives its room to the pill (the widget above already says Kitchen). Pinned by `tests/kitchen-spending-back-20261219.test.cjs`.

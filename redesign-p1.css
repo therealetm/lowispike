@@ -28,11 +28,10 @@ html.rd-p1 .rm-tabs .rd-santa{flex:none;min-width:40px;height:36px;padding:0 10p
   background:rgba(255,255,255,.08);color:#fff;font-size:18px;line-height:1;cursor:pointer;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 html:not(.rd-p1) .rd-santa{display:none!important}
 
-/* removed features (hidden, not deleted): Market with packaging photos, spending and receipts, weekly challenge */
+/* removed features (hidden, not deleted): Market with packaging photos, weekly challenge.
+   19 Dec 2026 (Emmanuel: "In Kuehlschrank ist meine Uebersicht weg. Mach bitte zurueck ... the einzelne products, weekly, monthly, yearly"):
+   the Spending overview (the euro pill, adding a purchase, a receipt) is back in the Kitchen. */
 html.rd-p1 [data-kg="market"],
-html.rd-p1 [data-kg="receipt"],
-html.rd-p1 [data-kg="spend"],
-html.rd-p1 [data-kg="spadd"],
 html.rd-p1 [data-kg="challenge"],
 html.rd-p1 #cwkPane{display:none!important}
 
@@ -173,3 +172,6 @@ html.rd-p1 #main>.tab{transition:none!important}
 html.rd-p1.cfd-on #cfFeed{animation:none!important}
 #rdStudio.rdsf-pre{visibility:hidden!important;pointer-events:none!important}
 #rdStudio iframe.rdsf-wait{visibility:hidden}
+/* 19 Dec 2026: with the Spending pill back the Kitchen's title keeps its whole name, and the table head does not run together at 320 px */
+html.rd-p1 #kgOv .kg-hud .kg-title{font-size:17px}
+@media (max-width:380px){html.rd-p1 #kgOv .kg-hud .kg-x[data-kg="close"] + .kg-title{visibility:hidden}html.rd-p1 #kgOv .kg-th{font-size:10px;letter-spacing:0}}

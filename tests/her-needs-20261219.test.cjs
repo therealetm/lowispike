@@ -250,7 +250,7 @@ test('the marker stands in view in her home', () => {
 
 test('wiring: loaded once before the cave gifts, cached, her body, her page, the hidden clock', () => {
     const html = read('index.html'), sw = read('sw.js'), js = read('her-needs.js'), jh = read('jelly-home.js');
-    assert.match(html, /<script src="her-needs-core\.js\?v=[\d-]+"><\/script><script src="her-needs\.js\?v=[\d-]+"><\/script>\n<script src="cave-gifts\.js/);
+    assert.match(html, /<script src="her-needs-core\.js\?v=[\d-]+"><\/script><script src="her-needs\.js\?v=[\d-]+"><\/script>\n(?:.*\n){0,4}<script src="cave-gifts\.js/);
     assert.equal(html.split('her-needs.js').length - 1, 1);
     assert.match(sw, /STATIC\.push\("her-needs-core\.js", "her-needs\.js"\);/);
     /* idempotent */

@@ -223,7 +223,10 @@
         return out;
     }
 
-    const core = { HANDLE_RE, RESERVED, HOME, STEPS, TX, norm, why, link, suggest, handleOfSearch, stepOf, mix, dish, mealOf, meals, facts, t, li, esc };
+    /* a count to show: a whole number >= 0, or null (shown as a dash); never NaN (a count header the server did not send) */
+    function whole(v) { if (v === null || v === undefined || v === '' || typeof v === 'boolean') return null; const x = Number(v); return Number.isFinite(x) && x >= 0 ? Math.floor(x) : null; }
+
+    const core = { whole, HANDLE_RE, RESERVED, HOME, STEPS, TX, norm, why, link, suggest, handleOfSearch, stepOf, mix, dish, mealOf, meals, facts, t, li, esc };
     if (typeof module === 'object' && module.exports) { module.exports = core; return; }
 
     /* ---------------- the page ---------------- */
@@ -318,13 +321,13 @@
     }
     function statsHTML(st) {
         const load = st.phase === 'loading' && !st.list.length;
-        const n = st.count != null ? st.count : st.list.length, f = st.followers;
+        const n = whole(st.count) != null ? whole(st.count) : st.list.length, f = whole(st.followers);
         const steps = st.list.map(m => m.step), mx = mix(steps);
         const cell = (num, lab) => '<div class="pp-stat"><b>' + (load ? '<i class="pp-sk"></i>' : esc(num)) + '</b><small>' + esc(lab) + '</small></div>';
         const bar = mx.total ? '<span class="pp-mixbar" aria-hidden="true">' + mx.n.map((k, i) => k ? '<i style="flex:' + k + '" class="pp-m' + STEPS[i].toLowerCase() + '"></i>' : '').join('') + '</span>' : '';
         const mixCell = '<div class="pp-stat pp-mix" role="img" aria-label="' + esc(mx.label ? tr('mixA', { x: mx.label }) : tr('mixNone')) + '">' +
             (load ? '<b><i class="pp-sk"></i></b><small>' + esc(tr('score')) + '</small>' : mx.label ? bar + '<small>' + esc(tr('mix')) + '</small><b>' + esc(mx.label) + '</b>' : '<b>\u2013</b><small>' + esc(tr('score')) + '</small>') + '</div>';
-        return '<div class="pp-stats">' + cell(n > 60 && st.count == null ? '60+' : n, tr('meals')) + cell(f == null ? '\u2013' : f, tr('followers')) + mixCell + '</div>';
+        return '<div class="pp-stats">' + cell(whole(st.count) == null && n >= 60 && st.more ? '60+' : n, tr('meals')) + cell(f == null ? '\u2013' : f, tr('followers')) + mixCell + '</div>';
     }
     function buttonsHTML(st) {
         const p = st.p, l = lang();
@@ -395,7 +398,7 @@
             const [r, n] = await Promise.all([within(q, 12000), within(c, 12000).catch(() => null)]);
             if (r.error) throw r.error;
             st.list = decorate(meals(r.data || [], fn, uid)); st.more = (r.data || []).length >= PAGE; st.last = (r.data || []).length ? r.data[r.data.length - 1].created_at : '';
-            st.count = n && !n.error && typeof n.count === 'number' ? Math.max(n.count, st.list.length) : null;
+            st.count = n && !n.error && whole(n.count) != null ? Math.max(whole(n.count), st.list.length) : null;
             st.phase = 'ready';
         } catch (e) { const l = local(); st.list = decorate(l); st.phase = l.length ? 'ready' : (meId() ? 'error' : 'ready'); }
         paint(st);
@@ -450,11 +453,14 @@
         const R = W.LowiR2;
         if (bot(uid) || blocked(uid) || removed(uid) || !R || !R.sheet) { try { const C = Cm(); return C && C.openProfile ? C.openProfile(uid, name || '') : null; } catch (e) { return null; } }
         /* the same person's page already open under this one: go back to it, never a second copy */
+        /* the same person's page already on top: that one. Anywhere lower in the stack it stays parked and a new page opens on top,
+           so nothing above it (the Following page, a meal) is closed and Back walks the way you came */
         const was = existing(uid);
-        if (was) { for (let k = 0; k < 8 && R.top && R.top() && R.top() !== was.ov; k++) { try { R.back(R.top()); } catch (e) { break; } } if (R.top && R.top() === was.ov) return was.ov; }
+        if (was && R.top && R.top() === was.ov && was.ov.style.display !== 'none') return was.ov;
         const p = personOf(uid, name);
         const ov = R.sheet('<div class="pp-page" data-noi18n data-sfx="none" data-uid="' + esc(uid) + '"></div>', { cls: 'pp-ov' + (reduced() ? '' : ' pp-in'), onClose: () => { pages = pages.filter(x => x.ov !== ov); } });
         if (!ov) return null;
+        ov.setAttribute('data-rda', 'skip');   /* it has its own Back (LowiR2): the rdA helper in index.html must not hide it */
         const el = ov.querySelector('.pp-page'), sc = ov.querySelector('.r2-sh');
         try { sc.setAttribute('aria-label', p.mine ? tr('meA') : tr('pageA', { n: p.n })); } catch (e) { }
         ov.setAttribute('data-uid', uid);
@@ -483,7 +489,7 @@
     /* ---- the meal page for a tile ---- */
     function openMeal(st, i) {
         const m = st.list[+i]; if (!m) return;
-        const p = st.p, post = { id: m.id, uid: p.uid, by: p.n, face: p.avatar || '', src: m.src, title: m.title, lvl: m.lvl, md: m.md, ts: m.ts, mine: !!p.mine && !st.visitor, source: st.visitor ? 'public' : 'profile' };
+        const p = st.p, post = { id: m.id, uid: p.uid, by: p.n, face: faceOf(st), level: p.lv, src: m.src, title: m.title, lvl: m.lvl, md: m.md, ts: m.ts, mine: !!p.mine && !st.visitor, source: st.visitor ? 'public' : 'profile' };
         const M = W.LowiMeal;
         if (M && typeof M.open === 'function') {
             const opts = { public: !!st.visitor, link: st.link || '', onProfile: (u, n) => { if (String(u) === p.uid) { try { if (M.close) M.close(); } catch (e) { } } else if (!st.visitor) open(u, n); } };
@@ -494,6 +500,13 @@
         /* before the food builder's page ships: today's meal details (the chat's own route when the message is on this phone) */
         try { const C = Cm(); if (C && C.mealDetail && C.mealDetail(m.id)) return; } catch (e) { }
         try { const MD = W.LowiMealDetail; if (MD && MD.open && MD.open(m.md || null, { by: p.n, name: m.title, lvl: m.lvl, photo: m.src })) return; } catch (e) { }
+    }
+    /* the person's picture for the meal page: their companion as the chat draws it (LowiCommunity.face, the chat route does the same),
+       on the visitor page the portrait from their look; their photo only when there is no companion */
+    function faceOf(st) {
+        const p = st.p; let h = st.visitor ? st.comp || '' : faceSVG(p.uid, 'lm' + String(p.uid).replace(/[^a-z0-9]/gi, '').slice(-10));
+        if (!h && p.avatar && /^https:/.test(p.avatar)) h = '<img alt="" src="' + esc(p.avatar) + '">';
+        return h;
     }
     /* the visitor page's own small meal view, only while LowiMeal is not there: photo, LOWiSCORE, name, the one estimate */
     function simpleMeal(st, m) {
@@ -522,7 +535,7 @@
         const ov = R.sheet('<div class="cs-sheet" data-noi18n data-sfx="none"><div class="cp-card pp-morecard" data-person="' + esc(p.uid) + '"><div class="cp-hero pp-morehero"><h2>' + esc(p.n) + '</h2></div><div class="cp-acts">' + acts + '</div>' +
             '<div class="cp-blk"><button type="button" class="cs-action pp-block" data-chat="block" data-sfx="none" data-uid="' + esc(p.uid) + '" data-name="' + esc(p.n) + '">' + esc(tr('block')) + '</button><p class="cp-blk-note">' + esc(tr('blockNote')) + '</p><p class="cs-result" id="csBlockResult" role="status"></p></div></div></div>',
             { cls: 'cs-overlay pp-more-ov', onClose: () => { st.blocked = blocked(p.uid); paint(st); } });
-        try { ov.querySelector('.r2-sh').setAttribute('aria-label', tr('moreA', { n: p.n })); } catch (e) { }
+        try { ov.setAttribute('data-rda', 'skip'); ov.querySelector('.r2-sh').setAttribute('aria-label', tr('moreA', { n: p.n })); } catch (e) { }
     }
 
     /* ---- the Public page sheet ---- */
@@ -535,7 +548,7 @@
             '<div class="pp-shlist"><p><b>' + esc(t('shSees', l)) + '</b> ' + esc(t('shYes', l)) + '</p><p><b>' + esc(t('shNoT', l)) + '</b> ' + esc(t('shNo', l)) + '</p><p>' + esc(t('shOff', l)) + '</p></div>' +
             '<div class="pp-shbtns"><button type="button" class="ld-btn ld-btn--primary ld-btn--block" data-pps="go">' + esc(t('shGo', l)) + '</button><button type="button" class="ld-btn ld-btn--quiet ld-btn--block" data-pps="not">' + esc(t('shNot', l)) + '</button></div></div>', { cls: 'pp-sw-ov' });
         if (!ov) return;
-        try { ov.querySelector('.r2-sh').setAttribute('aria-label', t('shT', l)); } catch (e) { }
+        try { ov.setAttribute('data-rda', 'skip'); ov.querySelector('.r2-sh').setAttribute('aria-label', t('shT', l)); } catch (e) { }
         const inp = ov.querySelector('#ppHandle'), out = ov.querySelector('#ppHstate'), go = ov.querySelector('[data-pps="go"]');
         let seq = 0, timer = 0;
         const say = (k, good) => { out.textContent = k ? t(k, l) : ''; out.className = 'pp-hstate' + (good ? ' ok' : k ? ' no' : ''); };
@@ -659,7 +672,7 @@
         const P = PS(), pub = P && P.readPublic ? P.readPublic({ bday: d.bday || '', mbti: d.mbti || '' }) : { s: '', t: '', md: null };
         st.p = { uid: '', n: String(d.name || '').trim() || '@' + st.handle, avatar: /^https:\/\//.test(d.avatar || '') ? d.avatar : '', md: pub.md, sign: pub.s || '', type: pub.t || '', lv: +d.lv || 1 };
         st.comp = portrait(d.look || '', pub.s || '', +d.lv || 1);
-        st.followers = +d.followers || 0; st.count = +d.meals_n || 0;
+        st.followers = whole(d.followers); st.count = whole(d.meals_n);
         st.list = decorate(meals(Array.isArray(d.meals) ? d.meals : [], null, ''));
         st.phase = 'ready'; st.link = link(d.handle || st.handle);
         try { D.title = t('pageOf', lang(), { n: st.p.n }); } catch (e) { }

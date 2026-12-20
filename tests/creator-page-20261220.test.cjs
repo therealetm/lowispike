@@ -191,3 +191,27 @@ test('every primary on the person pages wears the app\'s teal / mint accent (the
     assert.match(u, /:root \{ --ld-accent: #5eead4; --ld-accent-2: #2dd4bf;/);
     assert.match(read('studio/hub.css'), /--ld-accent:#5eead4;--ld-accent-2:#2dd4bf;/, 'the same as the Studio');
 });
+
+test('counts are a whole number or a dash, never NaN (a count header the server did not send)', () => {
+    assert.equal(P.whole(NaN), null); assert.equal(P.whole(undefined), null); assert.equal(P.whole(null), null); assert.equal(P.whole(''), null);
+    assert.equal(P.whole(-1), null); assert.equal(P.whole(true), null); assert.equal(P.whole('7'), 7); assert.equal(P.whole(0), 0); assert.equal(P.whole(12.7), 12);
+    const js = read('profile-page.js');
+    assert.match(js, /const n = whole\(st\.count\) != null \? whole\(st\.count\) : st\.list\.length, f = whole\(st\.followers\);/);
+    assert.match(js, /whole\(n\.count\) != null \? Math\.max\(whole\(n\.count\), st\.list\.length\) : null/);
+    assert.ok(!/typeof n\.count === 'number'/.test(js), 'typeof NaN is number: never the test');
+});
+
+test('Back on the person page is LowiR2\'s, never the rdA helper; a page lower in the stack is never reached by closing the pages above it', () => {
+    const js = read('profile-page.js');
+    assert.equal((js.match(/ov\.setAttribute\('data-rda', 'skip'\)/g) || []).length, 3, 'the page, its More page and the Public page sheet');
+    assert.match(read('index.html'), /\[data-rda="skip"\]/, 'the helper still honours the skip');
+    assert.match(js, /if \(was && R\.top && R\.top\(\) === was\.ov && was\.ov\.style\.display !== 'none'\) return was\.ov;/);
+    assert.ok(!/R\.back\(R\.top\(\)\)/.test(js), 'opening a page never pops the pages above an older copy');
+});
+
+test('a meal opened from the page carries the person\'s companion picture, like the chat route', () => {
+    const js = read('profile-page.js');
+    assert.match(js, /face: faceOf\(st\), level: p\.lv,/);
+    assert.match(js, /function faceOf\(st\)[\s\S]{0,200}st\.visitor \? st\.comp \|\| '' : faceSVG\(p\.uid, 'lm'/);
+    assert.ok(!/face: p\.avatar/.test(js));
+});

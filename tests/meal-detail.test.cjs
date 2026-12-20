@@ -48,7 +48,8 @@ test('pork gets the food verdict and its reason even when the glucose level alon
     const d = M.fromLog({ t: 'Pork chop', ai: J.estimate({ name: 'Pork chop', items: [{ name: 'Pork chop', portion: '200 g' }], total: { kcal: 480, carbs: 0, protein: 50, fat: 30 } }, { lvl: 'high' }) }, 'high');
     assert.equal(d.verdict, 'NEIN'); assert.match(d.rule, /pork/);
     const h = M.sheetHTML(d, { by: 'Antje', l: 'en' });
-    assert.match(h, /Not insulin-friendly/); assert.match(h, /Pork/i);
+    // changed 20 Dec 2026 (score-pct; the owner: "let's not rate something red - insulin spike. Only % wise"): the percent, no verdict word on the meal
+    assert.ok(!/Not insulin-friendly/.test(h)); assert.match(h, /class="md-score"><span class="la la-s la-lo"[^>]*data-pct="\d+"/); assert.match(h, /Pork/i);
 });
 
 test('clean() is the gate on read too: unknown keys, nested extras, bad numbers and markup are dropped', () => {
@@ -67,14 +68,15 @@ test('the sheet shows only what was stored, escaped, in EN, DE and ES; an old po
     const d = M.fromLog(log, 'low');
     for (const l of ['en', 'de', 'es']) {
         const h = M.sheetHTML(d, { by: 'Antje', name: 'Salmon bowl', lvl: 'low', l });
-        assert.ok(h.includes(M.t('title', l))); assert.ok(h.includes(M.t('low', l)));
+        // changed 20 Dec 2026 (score-pct): the LOWiSCORE percent stands where the verdict pill was
+        assert.ok(h.includes(M.t('title', l))); assert.ok(!h.includes('md-lv') && /class="la la-s la-hi"/.test(h) && h.includes(M.pt('mean', l)));
         assert.ok(h.includes(M.t('from', l, { n: 'Antje' }).replace(/’/g, '’')));
         assert.ok(h.includes(M.t('ing', l)) && h.includes('Salmon') && h.includes('150 g'));
         assert.ok(h.includes(M.whyText(d, l)) && h.includes(M.t('whyLow', l, { net: 6 }).replace(/\.$/, '')), l + ' why line (28 Oct 2026: with the carbs-minus-fibre sum when stored)');
         assert.ok(h.includes('520') && h.includes(M.t('protein', l)));
         assert.ok(!h.includes(M.t('none', l)));
         const none = M.sheetHTML(null, { by: 'Q', name: 'Toast', lvl: 'high', l });
-        assert.ok(none.includes(M.t('none', l)) && none.includes('Toast') && none.includes(M.t('high', l)));
+        assert.ok(none.includes(M.t('none', l)) && none.includes('Toast') && /data-pct="30"/.test(none) && !none.includes(M.t('high', l)));
         assert.ok(!/undefined|NaN|null/.test(h + none));
     }
     for (const k of Object.keys(M.STR.en)) for (const l of ['de', 'es']) assert.ok(M.STR[l][k], l + ' has ' + k);

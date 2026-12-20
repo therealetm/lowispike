@@ -20,44 +20,41 @@ function withScore(score, fn) {
 }
 const T = { kcal: 500, carbs: 30, protein: 30, fiber: 5, fat: 20 };
 
-test('LOWiSCORE: five steps A to E, named, with words in English, German and Spanish', () => {
+// changed 20 Dec 2026 (score-pct; the owner, later the same day: "let's not rate something red - insulin spike. Only % wise"): the four
+// tests below pinned the A to E strip; they now pin the percent that replaced it (more in tests/score-pct-20261220.test.cjs).
+test('LOWiSCORE: a percent, named, three calm tones, a spoken label in English, German and Spanish', () => {
     assert.equal(A.NAME, 'LOWiSCORE');
-    assert.deepEqual(A.STEPS, ['A', 'B', 'C', 'D', 'E']);
-    for (const l of ['en', 'de', 'es']) for (const s of A.STEPS) assert.ok(A.WORDS[l][s] && A.WORDS[l][s].length < 30, l + s);
-    assert.equal(A.word('A', 'de'), 'Sehr insulinfreundlich');
-    assert.equal(A.word('E', 'es'), 'Pico probable');
-    assert.equal(A.word('B', 'xx'), A.WORDS.en.B, 'an unknown language falls back to English');
-    for (const s of A.STEPS) assert.match(A.COLORS[s].seg, /^#[0-9a-f]{6}$/i);
+    for (const k of ['STEPS', 'WORDS', 'step', 'word', 'wordHTML']) assert.equal(A[k], undefined, 'the A to E strip is gone: ' + k);
+    for (const l of ['en', 'de', 'es']) assert.match(A.label(86, l), /^LOWiSCORE 86 /);
+    assert.equal(A.label(86, 'xx'), A.label(86, 'en'), 'an unknown language falls back to English');
+    for (const k of ['hi', 'mid', 'lo']) assert.match(A.COLORS[k], /^#[0-9a-f]{6}$/i);
+    assert.equal(A.tone(100), 'hi'); assert.equal(A.tone(80), 'hi'); assert.equal(A.tone(79), 'mid'); assert.equal(A.tone(50), 'mid'); assert.equal(A.tone(49), 'lo'); assert.equal(A.tone(0), 'lo');
 });
 
-test('the band edges of the score: under 8 A, 8-19 B, 20-29 C, 30-39 D, 40 and more E (inside the label everyone saw)', () => {
-    const at = (score, lvl) => withScore(score, () => A.step({ total: T, items: [] }, lvl).step);
-    assert.equal(at(0, 'low'), 'A'); assert.equal(at(7.9, 'low'), 'A'); assert.equal(at(8, 'low'), 'B'); assert.equal(at(19, 'low'), 'B');
-    assert.equal(at(25, 'low'), 'B', 'a low label never shows worse than B');
-    assert.equal(at(3, 'mid'), 'C', 'a mid label never shows better than C'); assert.equal(at(29, 'mid'), 'C'); assert.equal(at(30, 'mid'), 'D'); assert.equal(at(60, 'mid'), 'D');
-    assert.equal(at(0, 'high'), 'E'); assert.equal(at(45, 'high'), 'E');
-    assert.equal(withScore(12, () => A.step({ total: T }, 'low').score), 12, 'the score rides along');
+test('the bands of the percent: low 80 to 100, mid 50 to 79, high 10 to 49 (inside the label everyone saw)', () => {
+    const at = (score, lvl) => withScore(score, () => A.pct({ total: T, items: [] }, lvl));
+    assert.equal(at(0, 'low'), 100); assert.equal(at(10, 'low'), 90); assert.equal(at(20, 'low'), 80);
+    assert.equal(at(55, 'low'), 80, 'a low label never shows under 80');
+    assert.equal(at(3, 'mid'), 79, 'a mid label never shows over 79'); assert.equal(at(30, 'mid'), 65); assert.equal(at(60, 'mid'), 50);
+    assert.equal(at(0, 'high'), 49); assert.equal(at(60, 'high'), 30); assert.equal(at(200, 'high'), 10);
 });
 
-test('the food verdict only makes it worse; a sugary drink is E; old posts and plain photos', () => {
-    const s = md => withScore(2, () => A.step(Object.assign({ total: T }, md), 'low').step);
-    assert.equal(s({ verdict: 'JA' }), 'A');
-    assert.equal(s({ verdict: 'SELTEN' }), 'C');
-    assert.equal(s({ verdict: 'NEIN' }), 'D');
-    assert.equal(s({ verdict: 'NEIN', rule: 'glucose.high' }), 'E');
-    assert.equal(s({ drink: true }), 'E');
-    assert.equal(A.step(null, 'low').step, 'B'); assert.equal(A.step(null, 'mid').step, 'C'); assert.equal(A.step(null, 'high').step, 'E');
-    assert.equal(A.step(null, 'medium').step, 'C', 'the old word medium');
-    assert.equal(A.step({ lvl: 'high' }, '').step, 'E', 'the label from the detail when the post has none');
-    assert.equal(A.step(null, ''), null, 'a plain photo: no strip'); assert.equal(A.step(null, 'nonsense'), null);
-    assert.equal(A.step([1, 2], 'mid').step, 'C', 'a broken detail is ignored'); assert.equal(A.step('x', 'low').step, 'B');
-    assert.equal(A.step(null, 'low').score, null);
+test('the plate moves it inside the band; a sugary drink is the bottom; old posts and plain photos', () => {
+    const s = md => withScore(0, () => A.pct(Object.assign({ total: T }, md), 'low'));
+    assert.equal(s({ verdict: 'JA' }), 100);
+    assert.equal(s({ verdict: 'SELTEN' }), 95);
+    assert.equal(s({ verdict: 'NEIN' }), 90);
+    assert.equal(s({ drink: true }), 10);
+    assert.equal(A.pct(null, 'low'), 90); assert.equal(A.pct(null, 'mid'), 65); assert.equal(A.pct(null, 'high'), 30);
+    assert.equal(A.pct(null, 'medium'), 65, 'the old word medium');
+    assert.equal(A.pct({ lvl: 'high' }, ''), 30, 'the label from the detail when the post has none');
+    assert.equal(A.pct(null, ''), null, 'a plain photo: no score'); assert.equal(A.pct(null, 'nonsense'), null);
+    assert.equal(A.pct([1, 2], 'mid'), 65, 'a broken detail is ignored'); assert.equal(A.pct('x', 'low'), 90);
 });
 
-test('with the real blood sugar score (meal-photo.js): a lean plate is A, a sweet bowl inside a high label is E', () => {
-    const lean = A.step({ total: { kcal: 520, carbs: 6, protein: 58, fiber: 3, fat: 38 }, items: [] }, 'low');
-    assert.equal(lean.step, 'A'); assert.ok(lean.score < 8);
-    assert.equal(A.step({ total: { kcal: 420, carbs: 90, protein: 4, fiber: 4, fat: 2, sugar: 70 }, items: [] }, 'high').step, 'E');
+test('with the real blood sugar score (meal-photo.js): a lean plate is near the top, a sweet bowl inside a high label is low', () => {
+    assert.ok(A.pct({ total: { kcal: 520, carbs: 6, protein: 58, fiber: 3, fat: 38 }, items: [] }, 'low') >= 92);
+    assert.ok(A.pct({ total: { kcal: 420, carbs: 90, protein: 4, fiber: 4, fat: 2, sugar: 70 }, items: [] }, 'high') <= 30);
 });
 
 test('about kcal: rounded to 10 from 100, nothing when unknown', () => {
@@ -66,22 +63,19 @@ test('about kcal: rounded to 10 from 100, nothing when unknown', () => {
     assert.equal(A.kcal({}), 0); assert.equal(A.kcal(null), 0);
 });
 
-test('the strip: all five letters, the lit one marked, a spoken label, escaped, never translated by the page translator', () => {
-    const h = A.html('B', { size: 'm', l: 'en' });
-    assert.match(h, /^<span class="la la-m la-is-b" role="img" aria-label="LOWiSCORE B \(A is best, E is a spike\): Insulin.friendly" data-noi18n data-step="B">/);
-    assert.equal((h.match(/class="la-seg /g) || []).length, 5);
-    assert.match(h, /<i class="la-seg la-b on">B<\/i>/);
-    assert.equal((h.match(/ on"/g) || []).length, 1);
-    assert.equal((A.html('C', { size: 'xs' }).match(/la-seg/g) || []).length, 1, 'the chip size shows the lit letter only');
-    assert.match(A.html('E', { word: true, l: 'de' }), /<span class="la-w la-w-e" aria-hidden="true">Spike wahrscheinlich<\/span>/);
-    assert.match(A.label('A', 'de'), /^LOWiSCORE A \(A ist am besten, E ist ein Spike\): Sehr insulinfreundlich$/);
-    assert.match(A.label('D', 'es'), /^LOWiSCORE D \(A es lo mejor, E es un pico\): Subida mayor$/);
-    assert.equal(A.html(null), ''); assert.equal(A.html('Z'), ''); assert.equal(A.html({ md: null, lvl: '' }), '');
-    assert.match(A.html({ md: null, lvl: 'mid' }), /data-step="C"/);
-    assert.ok(A.html('A', { size: 'huge' }).includes('la la-s '), 'an unknown size is the small one');
+// changed 20 Dec 2026 (score-pct): the mark is a ring and the number, no letters, no word, nothing red
+test('the mark: a ring and the number, a spoken label, escaped, never translated by the page translator', () => {
+    const h = A.html(86, { size: 's', l: 'en' });
+    assert.equal(h, '<span class="la la-s la-hi" role="img" aria-label="LOWiSCORE 86 percent: how much of this plate is insulin-friendly" data-noi18n data-pct="86" style="--p:86"><i class="la-ring" aria-hidden="true"></i><b class="la-n" aria-hidden="true">86\u202f%</b></span>');
+    assert.match(A.html(65, { size: 'xs' }), /^<span class="la la-xs la-mid"/);
+    assert.match(A.html(30, { size: 'm', l: 'de' }), /^<span class="la la-m la-lo" role="img" aria-label="LOWiSCORE 30 Prozent: [^"]+"[^>]*><b class="la-n" aria-hidden="true">30<small>\u202f%<\/small><\/b><span class="la-bar" aria-hidden="true"><i><\/i><\/span><\/span>$/);
+    assert.match(A.label(12, 'es'), /^LOWiSCORE 12 por ciento: /);
+    assert.equal(A.html(null), ''); assert.equal(A.html('Z'), ''); assert.equal(A.html('B'), '', 'a letter is no score any more'); assert.equal(A.html({ md: null, lvl: '' }), '');
+    assert.match(A.html({ md: null, lvl: 'mid' }), /data-pct="65"/);
+    assert.ok(A.html(90, { size: 'huge' }).includes('la la-s '), 'an unknown size is the small one');
     const css = R('lowi-ampel.css');
-    for (const s of ['a', 'b', 'c', 'd', 'e']) assert.match(css, new RegExp('--amp-' + s + ':'));
-    assert.match(css, /prefers-reduced-motion/);
+    for (const s of ['hi', 'mid', 'lo']) assert.match(css, new RegExp('--ls-' + s + ':'));
+    assert.ok(!/--amp-|la-seg|la-w\b/.test(css), 'no style of the A to E strip is left');
 });
 
 test('the companion lives on each person\'s newest card only (lastOf)', () => {
@@ -141,7 +135,9 @@ test('the meal page markup: photo, name, who made it, LOWiSCORE, Recipe / Save /
     assert.match(h, /<h1 class="lm-title">Garlic chicken<\/h1>/);
     assert.match(h, /<small>Level 4<\/small>/); assert.ok(!/ ago/.test(h), 'no time (no timestamps in the chat world, 13 Dec 2026)');
     assert.match(h, /data-lm="follow" aria-pressed="false"/);
-    assert.match(h, /<p class="lm-k">LOWiSCORE<\/p><span class="la la-m la-is-a"/);
+    // changed 20 Dec 2026 (score-pct): the percent, its one line, and the food that pulls it down with a safer one
+    assert.match(h, /<p class="lm-k">LOWiSCORE<\/p><span class="la la-m la-hi"[^>]*data-pct="9\d"/);
+    assert.match(h, /<p class="lm-mean" aria-hidden="true">of this plate is insulin-friendly<\/p><p class="lm-downk">Brings the % down<\/p><ul class="lm-flags"><li class="lm-flag">/);
     for (const k of ['recipe', 'save', 'share']) assert.match(h, new RegExp('class="lm-act[^"]*" data-lm="' + k + '"'));
     assert.match(h, /<b>≈530<\/b><small>kcal<\/small>/);
     assert.match(h, /<li class="lm-v-selten"><i aria-hidden="true"><\/i><span>Corn<\/span><\/li>/);

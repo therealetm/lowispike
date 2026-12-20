@@ -152,9 +152,12 @@
         if (name) h += '<h3 class="md-name">' + esc(name) + '</h3>';
         if (ctx.by) h += '<p class="md-by">' + esc(t('from', l, { n: str(ctx.by, 40) })) + '</p>';
         /* 27 Oct 2026: one verdict only. A low estimate with a food rule against it is Not insulin-friendly, never green */
-        if (lvl) h += chipHTML(lvl === 'low' && d && d.verdict && d.verdict !== 'JA' ? 'high' : lvl, l);
+        /* 20 Dec 2026 (the owner: "Only % wise"): the LOWiSCORE percent, no verdict word on the whole meal; the old pill only without lowi-ampel.js */
+        const A = amp(), sc = lvl && A && A.pct ? A.pct(d, lvl) : null;
+        if (sc != null) h += '<p class="md-score">' + A.html(sc, { size: 's', l }) + '<span>' + esc(pt('mean', l)) + '</span></p>';
+        else if (lvl) h += chipHTML(lvl === 'low' && d && d.verdict && d.verdict !== 'JA' ? 'high' : lvl, l);
         if (!hasDetail(d)) return h + '<p class="md-none" role="status"><b>' + esc(t('none', l)) + '</b><small>' + esc(t('noneS', l)) + '</small></p></div>';
-        const why = whyText(d, l), fl = foodLines(d, l);
+        const why = sc != null ? pageWhy(d, l) : whyText(d, l), fl = foodLines(d, l);
         if (why || (fl && (fl.reason || fl.sub))) {
             h += '<section class="md-sec md-why"><h4>' + esc(t('why', l)) + '</h4>';
             if (why) h += '<p>' + esc(why) + '</p>';
@@ -179,7 +182,7 @@
        button shouldn't even be on there. Everything should be when they click on their picture ... That space that opens, you have to
        design that better ... Even the save photo button and the save button is so weird. Design that space really, really nicely. So
        that has everything, the recipe and XYZ"). One full page, read top to bottom: the photo (nothing on it), the food's name, who
-       made it (with Follow), the LOWiSCORE block (lowi-ampel.js) with the why, one action row (Recipe, Save, Share), the numbers
+       made it (with Follow), the LOWiSCORE block (lowi-ampel.js: the percent, the food that pulls it down with a safer one), one action row (Recipe, Save, Share), the numbers
        from the photo, what is on the plate, the recipe, the tip. The DOM side is meal-detail.js (LowiMeal). ---------- */
     const PAGE = {
         en: { score: 'LOWiSCORE', recipe: 'Recipe', save: 'Save', saved: 'Saved', share: 'Share', follow: 'Follow', following: 'Following', fix: 'Fix the name',
@@ -190,7 +193,7 @@
             limit: 'That was a lot of new recipes for today. Recipes already written still open.', gone: 'This meal was deleted.', visitorRec: 'The recipe shows here once someone in LOWiSPIKE opened it.',
             visitor: 'See every recipe, free', getApp: 'Get LOWiSPIKE', savedToast: 'Saved to your recipe book', unsaved: 'Removed from Saved', noNums: 'No numbers for this meal. It was shared before meal details were saved.',
             back: 'Back', shareA: 'Share this meal as a picture', photoMissing: 'Photo not available', followA: 'Follow the meals of {n}', followingA: 'You follow the meals of {n}. Tap to stop',
-            profileA: '{n}, open their page', making: 'One moment…', shareFail: 'Couldn’t make the picture. The link is shared instead.', pageA: 'Meal: {d}' },
+            profileA: '{n}, open their page', mean: 'of this plate is insulin-friendly', down: 'Brings the % down', swap: 'Try instead:', prev: 'Previous meal', next: 'Next meal', count: 'Meal {i} of {n}', grill: 'The same, grilled instead of breaded', making: 'One moment…', shareFail: 'Couldn’t make the picture. The link is shared instead.', pageA: 'Meal: {d}' },
         de: { score: 'LOWiSCORE', recipe: 'Rezept', save: 'Speichern', saved: 'Gespeichert', share: 'Teilen', follow: 'Folgen', following: 'Folge ich', fix: 'Name ändern',
             level: 'Level {lv}', nums: 'Zahlen aus dem Foto', kcal: 'kcal', protein: 'Eiweiß', net: 'Netto-KH', fibre: 'Ballaststoffe', plate: 'Auf dem Teller',
             ing: 'Zutaten', for2: 'für 2', steps: 'Schritte', shop: 'Auf meine Einkaufsliste', onList: 'Auf deiner Einkaufsliste', recNote: 'Rezept aus dem Foto geschrieben. Mengen sind ungefähr.',
@@ -199,7 +202,7 @@
             limit: 'Das waren viele neue Rezepte für heute. Schon geschriebene Rezepte öffnen sich weiter.', gone: 'Diese Mahlzeit wurde gelöscht.', visitorRec: 'Das Rezept steht hier, sobald es jemand in LOWiSPIKE geöffnet hat.',
             visitor: 'Alle Rezepte sehen, kostenlos', getApp: 'LOWiSPIKE holen', savedToast: 'In deinem Rezeptbuch gespeichert', unsaved: 'Aus Gespeichert entfernt', noNums: 'Keine Zahlen zu dieser Mahlzeit. Sie wurde geteilt, bevor Details gespeichert wurden.',
             back: 'Zurück', shareA: 'Diese Mahlzeit als Bild teilen', photoMissing: 'Foto nicht verfügbar', followA: 'Den Mahlzeiten von {n} folgen', followingA: 'Du folgst den Mahlzeiten von {n}. Tippen zum Beenden',
-            profileA: '{n}, Seite öffnen', making: 'Einen Moment…', shareFail: 'Das Bild ging nicht. Stattdessen wird der Link geteilt.', pageA: 'Mahlzeit: {d}' },
+            profileA: '{n}, Seite öffnen', mean: 'von diesem Teller ist insulinfreundlich', down: 'Zieht die % runter', swap: 'Lieber:', prev: 'Vorherige Mahlzeit', next: 'Nächste Mahlzeit', count: 'Mahlzeit {i} von {n}', grill: 'Dasselbe, gegrillt statt paniert', making: 'Einen Moment…', shareFail: 'Das Bild ging nicht. Stattdessen wird der Link geteilt.', pageA: 'Mahlzeit: {d}' },
         es: { score: 'LOWiSCORE', recipe: 'Receta', save: 'Guardar', saved: 'Guardado', share: 'Compartir', follow: 'Seguir', following: 'Siguiendo', fix: 'Corregir el nombre',
             level: 'Nivel {lv}', nums: 'Números de la foto', kcal: 'kcal', protein: 'proteína', net: 'carbohidratos netos', fibre: 'fibra', plate: 'En el plato',
             ing: 'Ingredientes', for2: 'para 2', steps: 'Pasos', shop: 'Añadir a mi lista de la compra', onList: 'En tu lista de la compra', recNote: 'Receta escrita a partir de la foto. Las cantidades son aproximadas.',
@@ -208,7 +211,7 @@
             limit: 'Han sido muchas recetas nuevas por hoy. Las ya escritas se siguen abriendo.', gone: 'Esta comida fue eliminada.', visitorRec: 'La receta aparece aquí cuando alguien en LOWiSPIKE la haya abierto.',
             visitor: 'Todas las recetas, gratis', getApp: 'Descargar LOWiSPIKE', savedToast: 'Guardado en tu libro de recetas', unsaved: 'Quitado de Guardados', noNums: 'No hay números de esta comida. Se compartió antes de que se guardaran los detalles.',
             back: 'Atrás', shareA: 'Compartir esta comida como imagen', photoMissing: 'Foto no disponible', followA: 'Seguir las comidas de {n}', followingA: 'Sigues las comidas de {n}. Toca para dejar de seguir',
-            profileA: '{n}, abrir su página', making: 'Un momento…', shareFail: 'No se pudo crear la imagen. Se comparte el enlace.', pageA: 'Comida: {d}' }
+            profileA: '{n}, abrir su página', mean: 'de este plato es apto para la insulina', down: 'Baja el %', swap: 'Mejor:', prev: 'Comida anterior', next: 'Comida siguiente', count: 'Comida {i} de {n}', grill: 'Lo mismo, a la plancha en vez de rebozado', making: 'Un momento…', shareFail: 'No se pudo crear la imagen. Se comparte el enlace.', pageA: 'Comida: {d}' }
     };
     const pt = (k, l, v) => { let s = (PAGE[lang(l)] || PAGE.en)[k]; if (s == null) s = PAGE.en[k] != null ? PAGE.en[k] : k; if (v) for (const x in v) s = s.split('{' + x + '}').join(String(v[x])); return s; };
     const ICON = {
@@ -219,9 +222,63 @@
         cart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 4h2.5l2.2 10.5h9.8L19.5 7H7"/><circle cx="9" cy="18.5" r="1.4"/><circle cx="16.5" cy="18.5" r="1.4"/></svg>',
         plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>',
         check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+        swap: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 8h13M13 4l4 4-4 4"/><path d="M20 16H7M11 12l-4 4 4 4"/></svg>',
+        next: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7"/></svg>',
         pen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>'
     };
     const amp = () => { try { if (root.LowiAmpel) return root.LowiAmpel; return typeof require === 'function' ? require('./lowi-ampel.js') : null; } catch (e) { return null; } };
+    /* ---------- the food that pulls the percent down, singled out like an allergy note (20 Dec 2026, the owner: "when one thing in
+       the meal is not insulin safe it will single it out like a allergy which is replaced by an alternative that's safer & logically
+       makes sense"). flags(d, l) -> at most the two worst foods of the plate (NEIN before SELTEN, then the order on the plate), each
+       with a safer alternative for THAT food. The alternative is the app's own: LowiFoodAssess.betterAlternative (food-assess-core.js
+       ALT, the same table the scanner's better pick uses), asked with the food's own rules and kinds (LowiFoodPolicy.rateName). Where
+       that table only has its catch-all ("a whole-food choice ..."), which says nothing about this food, the few cases below pick
+       another line the app already has; anything else gets the smaller-portion line. A plate where everything is fine: []. ---------- */
+    const BREADISH = /bread|brot|br(?:ö|oe)tchen|semmel|toast|\bbun\b|\broll\b|bagel|baguette|\bpan\b|panecillo|wrap|tortilla|pita|fladen|croissant/i;
+    const FRIES = /fries|pommes|frites|patatas fritas|papas fritas|wedges/i, OATS = /oat|hafer|avena|porridge|m(?:ü|ue)sli|muesli|granola|cereal/i;
+    const SWEETENER = /honey|honig|\bmiel\b|s[iy]rup|jarabe|sugar|zucker|az[uú]car|\bjam\b|marmelade|mermelada|konfit(?:ü|ue)re|nutella/i;
+    function altFor(name, l) {
+        l = lang(l); name = str(name, 60); if (!name) return '';
+        const P = req('food-policy-core.js', 'LowiFoodPolicy'), FA = req('food-assess-core.js', 'LowiFoodAssess'), K = req('food-knowledge-core.js', 'LowiFoodKnowledge');
+        if (!P || !P.rateName || !FA || !FA.betterAlternative || !FA.ALT) return '';
+        let r = null; try { r = P.rateName(name); } catch (e) { r = null; }
+        if (!r || !r.verdict || r.verdict === 'JA') return '';
+        const rules = r.rules || [], cats = Object.assign({}, r.cats || {}), has = id => rules.indexOf(id) >= 0;
+        const alt = k => (FA.ALT[k] && (FA.ALT[k][l] || FA.ALT[k].en)) || '', said = id => (K && K.reasonText ? K.reasonText(id, l) : '');
+        if (FRIES.test(name)) return alt('crunchy_veg');
+        if (cats.chips_snack) delete cats.starch_bread;
+        if (cats.starch_bread && !BREADISH.test(name) && !cats.candy_dessert) return alt('legumes_portion');
+        if (cats.sweet_sauce && SWEETENER.test(name) && !cats.nuts) return alt('plain_version');
+        const drink = rules.some(id => /sugar_drink|juice|smoothie|alcohol/.test(id));
+        let b = null; try { b = FA.betterAlternative({ product: { name }, unit: drink ? 'ml' : '', policy: { verdict: r.verdict, rules: rules.map(id => ({ id })), categories: Object.keys(cats) } }); } catch (e) { b = null; }
+        if (b && b.key && b.key !== 'whole_food_choice') return (b.text && (b.text[l] || b.text.en)) || '';
+        if (cats.sweet_fruit || cats.fruit_whole) return said('ja.berries_small');
+        if (has('policy.milk_glass')) return said('ja.milk');
+        if (cats.starch_grain) return alt(OATS.test(name) ? 'yoghurt_nuts' : 'cauli_rice');
+        if (cats.breaded) return pt('grill', l);
+        return alt('legumes_portion');
+    }
+    /* a food this phone's rules do not know (or rate as fine) still gets a line that is true for any food */
+    function portionLine(l) { const FA = req('food-assess-core.js', 'LowiFoodAssess'), a = FA && FA.ALT && FA.ALT.legumes_portion; return a ? a[lang(l)] || a.en : ''; }
+    function flags(d, l) {
+        const items = d && Array.isArray(d.items) ? d.items : [];
+        return items.filter(x => x && x.v === 'NEIN').concat(items.filter(x => x && x.v === 'SELTEN')).slice(0, 2)
+            .map(x => ({ name: x.name, portion: x.portion || '', v: x.v, alt: altFor(x.name, l) || portionLine(l) }));
+    }
+    function flagsHTML(d, l) {
+        const f = flags(d, l); if (!f.length) return '';
+        return '<p class="lm-downk">' + esc(pt('down', l)) + '</p><ul class="lm-flags">' + f.map(x =>
+            '<li class="lm-flag">' + ICON.swap + '<b>' + esc(x.name) + (x.portion ? '<small>' + esc(x.portion) + '</small>' : '') + '</b>' +
+            (x.alt ? '<span><em>' + esc(pt('swap', l)) + '</em> ' + esc(x.alt) + '</span>' : '') + '</li>').join('') + '</ul>';
+    }
+    /* the meal page's why line: the net carbs with their sum, in plain words at every level (no verdict on the whole meal) */
+    function pageWhy(d, l) {
+        if (!d || d.net == null) return '';
+        let w = t('whyLow', l, { net: d.net });
+        const tot = d.total, carbs = tot && isFinite(+tot.carbs) ? Math.round(+tot.carbs) : null;
+        if (carbs != null && carbs > d.net && tot.fiber != null) { const dot = w.indexOf('.'); const sum = t('netOf', l, { carbs, fiber: carbs - d.net }); w = dot > 0 ? w.slice(0, dot) + sum + w.slice(dot) : w + sum; }
+        return w;
+    }
     /* the numbers row: at most four tiles, only what was stored (sugar and fat stay off so the row stays one line) */
     function numsOf(d, l) {
         const tot = d && d.total; if (!tot) return [];
@@ -237,11 +294,11 @@
     function pageHTML(post, o) {
         post = post || {}; o = o || {}; const l = lang(o.l), d = clean(post.md), A = amp();
         const title = str(post.title, 100) || (d && d.name) || '', lvl = lvlOf(post.lvl) || (d && d.lvl) || '';
-        const st = A ? A.step(d, lvl, l) : null, by = str(post.by, 40), src = /^https:\/\//.test(String(post.src || '')) ? String(post.src) : '';
+        const sc = A ? A.pct(d, lvl) : null, by = str(post.by, 40), src = /^https:\/\//.test(String(post.src || '')) ? String(post.src) : '';
         let h = '<div class="lm-top"><button type="button" class="lm-back" data-lm="back" aria-label="' + esc(pt('back', l)) + '">' + ICON.back + '</button><b class="lm-tt" aria-hidden="true">' + esc(title) + '</b>' +
             (src ? '<button type="button" class="lm-tshare" data-lm="share" aria-label="' + esc(pt('shareA', l)) + '">' + ICON.share + '</button>' : '<i class="lm-tsp"></i>') + '</div>';
         h += '<div class="lm-scroll"><div class="lm-col">';
-        h += '<figure class="lm-hero">' + (src ? '<img alt="" decoding="async" src="' + esc(src) + '">' : '') + '<figcaption class="lm-miss" hidden>' + esc(pt('photoMissing', l)) + '</figcaption></figure>';
+        h += '<figure class="lm-hero">' + (src ? '<img alt="" decoding="async" src="' + esc(src) + '">' : '') + '<figcaption class="lm-miss" hidden>' + esc(pt('photoMissing', l)) + '</figcaption></figure>' + navHTML(o.pos, o.total, l);
         if (title) h += '<h1 class="lm-title">' + esc(title) + '</h1>';
         /* who made it: a tap opens their page; Follow on someone else's meal, Fix the name on your own; a visitor sees no button */
         if (by) {
@@ -253,14 +310,15 @@
             h += '</div>';
             if (!o.public && post.mine && o.fix) h += '<section class="lm-fixbox" hidden></section>';
         }
-        /* the LOWiSCORE block: the strip, its word, why */
-        if (st) {
-            h += '<section class="lm-score" data-lm-score><p class="lm-k">' + esc(pt('score', l)) + '</p>' + A.html(st, { size: 'm', l }) + A.wordHTML(st, { l }).replace('class="la-w', 'class="lm-word la-w');
+        /* the LOWiSCORE block: the percent, one line that says what it is, the food that pulls it down with a safer one, the carbs */
+        if (sc != null) {
+            h += '<section class="lm-score" data-lm-score><p class="lm-k">' + esc(pt('score', l)) + '</p>' + A.html(sc, { size: 'm', l }) + '<p class="lm-mean" aria-hidden="true">' + esc(pt('mean', l)) + '</p>';
             if (hasDetail(d)) {
-                const why = whyText(d, l), en = energyText(d, l), fl = foodLines(d, l);
+                const fh = flagsHTML(d, l), why = pageWhy(d, l), en = energyText(d, l), fl = fh ? null : foodLines(d, l);
+                h += fh;
                 if (why) h += '<p class="lm-why">' + esc(why) + '</p>';
                 if (en) h += '<p class="lm-why lm-energy">' + esc(en) + '</p>';
-                if (fl && fl.reason) h += '<p class="lm-why lm-reason">' + esc(fl.reason) + '</p>';
+                if (fl && fl.reason && d.verdict !== 'JA') h += '<p class="lm-why lm-reason">' + esc(fl.reason) + '</p>';
             } else h += '<p class="lm-why lm-none">' + esc(pt('noNums', l)) + '</p>';
             h += '</section>';
         }
@@ -273,11 +331,20 @@
         if (nums.length) h += '<h2 class="lm-h">' + esc(pt('nums', l)) + '</h2><div class="lm-nums" style="--n:' + nums.length + '">' + nums.map(n => '<span class="lm-num lm-num-' + n.k + '"><b>' + esc(n.v) + '</b><small>' + esc(n.u) + '</small></span>').join('') + '</div><p class="lm-note">' + esc(t(d && d.low ? 'lowConf' : 'est', l)) + '</p>';
         if (d && d.items) h += '<h2 class="lm-h">' + esc(pt('plate', l)) + '</h2><ul class="lm-plate">' + d.items.map(x => '<li' + (x.v ? ' class="lm-v-' + x.v.toLowerCase() + '"' : '') + '><i aria-hidden="true"></i><span>' + esc(x.name) + '</span>' + (x.portion ? '<small>' + esc(x.portion) + '</small>' : '') + '</li>').join('') + '</ul>';
         h += '<h2 class="lm-h" id="lmRecH">' + esc(pt('recipe', l)) + '</h2><section class="lm-rec" data-lm-rec aria-live="polite">' + recipeHTML(null, { l, state: 'idle' }) + '</section>';
-        const fl = hasDetail(d) ? foodLines(d, l) : null;
-        if (fl && (fl.sub || fl.anyway)) h += '<p class="lm-tip">' + esc([fl.sub, fl.anyway].filter(Boolean).join(' ')) + '</p>';
+        /* one tip: an everyday plate says so; any other plate gets the "eating it anyway" line (the swap is in the score block) */
+        const fl = hasDetail(d) ? foodLines(d, l) : null, tip = fl ? (d.verdict === 'JA' ? fl.sub : fl.anyway) : '';
+        if (tip) h += '<p class="lm-tip">' + esc(tip) + '</p>';
         h += '</div></div>';
         if (o.public) h += '<div class="lm-cta"><b>' + esc(pt('visitor', l)) + '</b><a class="lm-cta-b" data-lm="get" href="' + esc(o.getUrl || 'https://lowispike.com/') + '">' + esc(pt('getApp', l)) + '</a></div>';
         return h;
+    }
+    /* under the photo, like the dots under a carousel: "3 / 17" with a step back and forward, only when the page was opened with a list (LowiMeal.open(post, {list})) */
+    function navHTML(pos, total, l) {
+        pos = Math.round(+pos); total = Math.round(+total); if (!(total > 1) || !(pos >= 1) || pos > total) return '';
+        return '<div class="lm-nav" role="group" aria-label="' + esc(pt('count', l, { i: pos, n: total })) + '">' +
+            '<button type="button" class="lm-nb lm-prev" data-lm="prev" aria-label="' + esc(pt('prev', l)) + '"' + (pos <= 1 ? ' disabled' : '') + '>' + ICON.back + '</button>' +
+            '<b class="lm-count"><span aria-hidden="true">' + pos + ' / ' + total + '</span><i class="lm-sr">' + esc(pt('count', l, { i: pos, n: total })) + '</i></b>' +
+            '<button type="button" class="lm-nb lm-next" data-lm="next" aria-label="' + esc(pt('next', l)) + '"' + (pos >= total ? ' disabled' : '') + '>' + ICON.next + '</button></div>';
     }
     function followHTML(on, n, l) {
         return '<button type="button" class="lm-pill lm-follow' + (on ? ' on' : '') + '" data-lm="follow" aria-pressed="' + on + '" aria-label="' + esc(pt(on ? 'followingA' : 'followA', l, { n })) + '">' + (on ? ICON.check : ICON.plus) + '<span>' + esc(pt(on ? 'following' : 'follow', l)) + '</span></button>';
@@ -297,5 +364,5 @@
     }
     /* the visible tap hint next to a spike label: a small "Details" word + chevron */
     const hintHTML = (l) => '<span class="md-hint" aria-hidden="true">' + esc(t('hint', l)) + '<svg viewBox="0 0 10 16" width="7" height="11"><path d="M2 2l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
-    return { WHITE, KEYS, STR, PAGE, ICON, t, pt, lang, esc, clean, hasDetail, fromLog, whyText, energyText, foodLines, chipHTML, hintHTML, sheetHTML, lvlOf, numsOf, pageHTML, followHTML, recipeHTML };
+    return { WHITE, KEYS, STR, PAGE, ICON, t, pt, lang, esc, clean, hasDetail, fromLog, whyText, energyText, foodLines, chipHTML, hintHTML, sheetHTML, lvlOf, numsOf, pageHTML, followHTML, recipeHTML, altFor, flags, flagsHTML, pageWhy, navHTML };
 });

@@ -72,10 +72,11 @@
         if (isBot(p) && !botRoute) return ''; /* a bot recipe post: no details chip; the recipe route draws/handles it once registered */
         const o = ofPost(p); if (!o || !p.id) return '';
         const l = C.lang(), cardShown = !!(p.meta.meal && !p.meta.detail); /* the meal card already shows its blood sugar line: just the hint */
-        if (cardShown) return '<button type="button" class="md-fy md-fy-hint" data-md-post="' + C.esc(p.id) + '" aria-haspopup="dialog" aria-label="' + C.esc(C.t('open', l, { l: C.t(o.ctx.lvl || 'mid', l) })) + '">' + C.hintHTML(l) + '</button>';
-        /* 20 Dec 2026: the LOWiSCORE strip (lowi-ampel.js) in place of the insulin-friendly pill; its own spoken label */
-        const A = root.LowiAmpel, s = A ? A.step(o.detail, o.ctx.lvl, l) : null;
-        if (s) return '<button type="button" class="md-fy md-fy-amp" data-md-post="' + C.esc(p.id) + '" aria-haspopup="dialog" aria-label="' + C.esc(A.label(s.step, l)) + '">' + A.html(s, { size: 's', word: true, l }).replace(' role="img"', '').replace(/ aria-label="[^"]*"/, '') + C.hintHTML(l) + '</button>';
+        const A0 = root.LowiAmpel, s0 = A0 && A0.pct ? A0.pct(o.detail, o.ctx.lvl) : null;
+        if (cardShown) return '<button type="button" class="md-fy md-fy-hint" data-md-post="' + C.esc(p.id) + '" aria-haspopup="dialog" aria-label="' + C.esc(C.t('open', l, { l: s0 != null ? A0.NAME + ' ' + A0.text(s0) : C.t(o.ctx.lvl || 'mid', l) })) + '">' + C.hintHTML(l) + '</button>';
+        /* 20 Dec 2026: the LOWiSCORE percent (lowi-ampel.js) in place of the insulin-friendly pill; its own spoken label, no word beside it */
+        const A = root.LowiAmpel, s = A && A.pct ? A.pct(o.detail, o.ctx.lvl) : null;
+        if (s != null) return '<button type="button" class="md-fy md-fy-amp" data-md-post="' + C.esc(p.id) + '" aria-haspopup="dialog" aria-label="' + C.esc(A.label(s, l)) + '">' + A.html(s, { size: 's', l }).replace(' role="img"', '').replace(/ aria-label="[^"]*"/, '') + C.hintHTML(l) + '</button>';
         return '<button type="button" class="md-fy" data-md-post="' + C.esc(p.id) + '" aria-haspopup="dialog" aria-label="' + C.esc(C.t('open', l, { l: C.t(o.ctx.lvl || 'mid', l) })) + '">' + C.chipHTML(o.ctx.lvl, l) + C.hintHTML(l) + '</button>';
     }
     function post(id) { try { const T = root.TRIBE; return T && T.post ? T.post(id) : null; } catch (e) { return null; } }
@@ -112,7 +113,12 @@
                  level, bot, source: 'chat'|'profile'|'public'|'foryou'|'following'}
          opts = {public (a signed-out visitor: no Follow, Save or shopping list; a Get LOWiSPIKE bar), loadRecipe(id, lang, post),
                  onProfile(uid, name), link (the poster's public link for the share picture, '' = lowispike.com), fix(box, post, done),
-                 at: 'score' (open scrolled to the LOWiSCORE), getUrl}
+                 at: 'score' (open scrolled to the LOWiSCORE), getUrl,
+                 list: [post, ...] (20 Dec 2026, the owner: "when I click on a picture I wanna be able to swipe thru the rest easily"):
+                   posts of the same shape, `post` among them. Then a swipe left / right (it follows the finger), the two small arrows
+                   under the photo or the keyboard's arrow keys go to the next / previous meal of that list, with "3 / 17" under the
+                   photo. The page stays ONE page: Back closes it in one step, never one meal back. Reduce Motion: no slide.
+                 per(post) -> opts for that one meal of the list (the chat: Fix the name on your own)}
        Pages stack by z-index: topZ() is one above the highest open page (.lm-page or any [data-lowi-page]). */
     const P = { pages: [] };
     const isUid = v => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(v || ''));
@@ -138,11 +144,12 @@
     function pageOf(id) { return P.pages.find(x => x.id === String(id)) || null; }
     function close(pg, viaStack) {
         /* close() with no page (the shared helpers call LowiX.close()): one step, the page on top, through the back list */
-        if (!pg) { const t = P.pages[P.pages.length - 1], S = root.LowiBackStack; if (!t) return false; if (S && S.top && S.top() && S.top().id === 'meal:' + t.id) return S.back(); return close(t.el); }
+        if (!pg) { const t = P.pages[P.pages.length - 1], S = root.LowiBackStack; if (!t) return false; if (S && S.top && S.top() && S.top().id === t.key) return S.back(); return close(t.el); }
         const e = P.pages.find(x => x.el === pg); if (!e) return false;
         P.pages.splice(P.pages.indexOf(e), 1);
-        if (!viaStack) { try { const S = root.LowiBackStack; if (S && S.drop) S.drop('meal:' + e.id); } catch (x) { } }
+        if (!viaStack) { try { const S = root.LowiBackStack; if (S && S.drop) S.drop(e.key); } catch (x) { } }
         try { if (e.io) e.io.disconnect(); } catch (x) { }
+        stopAnim(e); if (e.onKey) D.removeEventListener('keydown', e.onKey, true);
         clearTimeout(e.cover); uncover(e);
         const el = e.el; el.classList.remove('lm-in'); el.classList.add('lm-out'); el.setAttribute('aria-hidden', 'true');
         const gone = () => { if (el.parentNode) el.parentNode.removeChild(el); };
@@ -171,39 +178,144 @@
         if (!post.src && !post.title) return null;
         /* the same meal already open further down (profile -> tile -> the meal that opened the profile): go back to it, never a copy */
         const had = id && pageOf(id);
-        if (had) { const S = root.LowiBackStack; let n = 0; while (S && S.top && S.top() && S.top().id !== 'meal:' + id && n++ < 12) { if (!S.back()) break; } if (pageOf(id)) return pageOf(id).el; }
-        const l = C.lang(opts.l), pub = !!opts.public, F = root.LowiFollow;
-        const canFollow = !pub && !post.mine && !post.bot && !!(F && F.follow) && isUid(post.uid);
-        const st = { post, opts, l, rec: null, recState: 'idle', onList: false };
-        const html = C.pageHTML(post, { l, public: pub, canFollow, following: canFollow && F.isFollowing ? F.isFollowing(post.uid) : false, saved: !pub && savedOf(id), fix: !!opts.fix, getUrl: opts.getUrl });
+        if (had) { const S = root.LowiBackStack; let n = 0; while (S && S.top && S.top() && S.top().id !== had.key && n++ < 12) { if (!S.back()) break; } if (pageOf(id)) return pageOf(id).el; }
+        const l = C.lang(opts.l), pub = !!opts.public;
+        /* the list to swipe through: real meals only, each once, the opened one among them */
+        let list = (Array.isArray(opts.list) ? opts.list : []).filter(x => x && typeof x === 'object' && (x.src || x.title) && x.id != null);
+        list = list.filter((x, i) => list.findIndex(y => String(y.id) === String(x.id)) === i);
+        let idx = list.findIndex(x => String(x.id) === id);
+        if (idx < 0) { list = [post].concat(list); idx = 0; }
+        if (list.length < 2) { list = [post]; idx = 0; }
         const pg = D.createElement('div');
         pg.className = 'lm-page'; pg.setAttribute('role', 'dialog'); pg.setAttribute('aria-modal', 'true'); pg.setAttribute('data-noi18n', ''); pg.setAttribute('data-sfx', 'none'); pg.setAttribute('data-lowi-page', 'meal'); pg.setAttribute('data-rda', 'skip');   /* it has its own Back (the round Back presses it): no second Back from the rdA helper */
-        pg.setAttribute('aria-label', C.pt('pageA', l, { d: post.title || '' })); pg.style.zIndex = String(topZ());
+        pg.style.zIndex = String(topZ());
         if (pub) pg.classList.add('lm-public');
-        pg.innerHTML = html; D.body.appendChild(pg);
+        D.body.appendChild(pg);
         const back = D.activeElement && D.activeElement !== D.body ? D.activeElement : null;
-        const e = { id, el: pg, st, back, io: null, blob: null }; P.pages.push(e);
+        /* key: the page's one entry in the back list. It keeps the id the page was opened with while the meal shown changes (swipe) */
+        const e = { id, key: 'meal:' + id, el: pg, st: null, back, io: null, blob: null, base: opts, l, list, idx, x: 0, anim: 0 }; P.pages.push(e);
+        mount(e, post);
         try { const S = root.LowiBackStack; if (S && S.push) S.push('meal:' + id, () => close(pg, true), { label: C.pt('back', l) }); } catch (x) { }
         /* motion: in from the right (Reduce Motion: a short fade) */
         if (reduced()) pg.classList.add('lm-rm');
         requestAnimationFrame(() => requestAnimationFrame(() => pg.classList.add('lm-in')));
         e.cover = setTimeout(() => cover(e), reduced() ? 180 : 360);
-        const sc = pg.querySelector('.lm-scroll'), top = pg.querySelector('.lm-top'), hero = pg.querySelector('.lm-hero');
-        const img = hero && hero.querySelector('img');
-        if (img) img.addEventListener('error', () => { img.remove(); const m = hero.querySelector('.lm-miss'); if (m) m.hidden = false; hero.classList.add('lm-nophoto'); }, { once: true });
-        if (sc && top) sc.addEventListener('scroll', () => { const y = hero ? hero.offsetTop + hero.offsetHeight - 56 : 200; top.classList.toggle('lm-solid', sc.scrollTop > y); }, { passive: true });
+        const sc = pg.querySelector('.lm-scroll');
         if (opts.at === 'score' && sc) setTimeout(() => { const s = pg.querySelector('[data-lm-score]'); if (s) sc.scrollTop = Math.max(0, s.offsetTop - 70); }, 30);
-        /* the recipe loads when its box comes within a screen, or on Recipe */
-        const box = pg.querySelector('[data-lm-rec]');
-        if (box && root.IntersectionObserver) { e.io = new root.IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) { e.io.disconnect(); loadRec(e); } }, { root: sc, rootMargin: '0px 0px 100% 0px' }); e.io.observe(box); }
-        else loadRec(e);
-        /* the share picture is drawn now, so the tap can hand it to the share sheet at once (iOS) */
-        prepShare(e);
         pg.addEventListener('click', ev => onTap(ev, e));
+        if (list.length > 1) { pg.classList.add('lm-many'); swipeable(e); }
         try { const b = pg.querySelector('.lm-back'); if (b) b.focus({ preventScroll: true }); } catch (x) { }
         try { root.dispatchEvent(new CustomEvent('lowi:meal-detail', { detail: { has: C.hasDetail(C.clean(post.md)), page: true } })); } catch (x) { }
         last = pg;
         return pg;
+    }
+    /* mount(e, post): draw one meal into the page (at open, and again for every meal swiped to). Everything that belongs to the meal
+       shown is made new here: its state, its markup, the photo's error handler, the top bar's scroll listener, the lazy recipe, the
+       share picture. The page element, its click listener and its entry in the back list stay. */
+    function mount(e, post) {
+        const pg = e.el, l = e.l, base = e.base || {}, F = root.LowiFollow, pub = !!base.public;
+        let per = null; try { per = typeof base.per === 'function' ? base.per(post) : null; } catch (x) { per = null; }
+        const opts = per && typeof per === 'object' ? Object.assign({}, base, per) : base;
+        const id = String(post.id || ''), many = e.list.length > 1;
+        const canFollow = !pub && !post.mine && !post.bot && !!(F && F.follow) && isUid(post.uid);
+        try { if (e.io) e.io.disconnect(); } catch (x) { } e.io = null; e.blob = null;
+        e.id = id; e.st = { post, opts, l, rec: null, recState: 'idle', onList: false };
+        const live = pg.querySelector(':scope > .lm-live'), toast = pg.querySelector(':scope > .lm-toast');
+        pg.innerHTML = C.pageHTML(post, { l, public: pub, canFollow, following: canFollow && F.isFollowing ? F.isFollowing(post.uid) : false, saved: !pub && savedOf(id), fix: !!opts.fix, getUrl: opts.getUrl, pos: many ? e.idx + 1 : 0, total: many ? e.list.length : 0 });
+        pg.setAttribute('aria-label', C.pt('pageA', l, { d: post.title || '' }));
+        if (toast) pg.appendChild(toast);
+        if (many) {   /* said once per meal for a screen reader: "Meal 3 of 17: Garlic chicken" */
+            const lv = live || D.createElement('p'); if (!live) { lv.className = 'lm-live lm-sr'; lv.setAttribute('role', 'status'); }
+            pg.appendChild(lv); lv.textContent = live ? C.pt('count', l, { i: e.idx + 1, n: e.list.length }) + (post.title ? ': ' + post.title : '') : '';
+        }
+        const sc = pg.querySelector('.lm-scroll'), top = pg.querySelector('.lm-top'), hero = pg.querySelector('.lm-hero');
+        const img = hero && hero.querySelector('img');
+        if (img) img.addEventListener('error', () => { img.remove(); const m = hero.querySelector('.lm-miss'); if (m) m.hidden = false; hero.classList.add('lm-nophoto'); }, { once: true });
+        if (sc && top) sc.addEventListener('scroll', () => { const y = hero ? hero.offsetTop + hero.offsetHeight - 56 : 200; top.classList.toggle('lm-solid', sc.scrollTop > y); }, { passive: true });
+        /* the recipe loads when its box comes within a screen, or on Recipe */
+        const box = pg.querySelector('[data-lm-rec]');
+        if (box && root.IntersectionObserver) { const io = e.io = new root.IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) { io.disconnect(); if (e.io === io) loadRec(e); } }, { root: sc, rootMargin: '0px 0px 100% 0px' }); io.observe(box); }
+        else loadRec(e);
+        /* the share picture is drawn now, so the tap can hand it to the share sheet at once (iOS) */
+        prepShare(e);
+        /* the photos one swipe away are fetched now, so the next meal never arrives blank */
+        if (many && root.Image) [e.list[e.idx - 1], e.list[e.idx + 1]].forEach(n => { if (n && /^https:\/\//.test(String(n.src || ''))) { try { new root.Image().src = n.src; } catch (x) { } } });
+    }
+    /* ---- swipe through the list (apple-design: the page follows the finger 1:1, keeps the finger's speed when let go, resists softly
+       at the first and the last meal, and can be caught again at any moment; springs run in rAF, no CSS transition) ---- */
+    function setX(e, x) {
+        e.x = x; const sc = e.el.querySelector('.lm-scroll'); if (!sc) return;
+        if (!x) { sc.style.removeProperty('transform'); sc.style.removeProperty('opacity'); return; }
+        const w = e.el.clientWidth || 390; sc.style.transform = 'translate3d(' + x.toFixed(1) + 'px,0,0)'; sc.style.opacity = String(Math.max(0.25, 1 - Math.abs(x) / w * 0.75));
+    }
+    function stopAnim(e) { if (e.anim) { try { root.cancelAnimationFrame(e.anim); } catch (x) { } e.anim = 0; } e.then = null; }
+    /* a critically damped spring from where the content is now to `to`, starting at the finger's speed v (px/s) */
+    function spring(e, to, v, done, resp) {
+        stopAnim(e); const om = 2 * Math.PI / (resp || 0.34); let x = e.x, t0 = 0; e.then = done || null;
+        const step = now => {
+            if (!e.el.isConnected) { e.anim = 0; return; }
+            const dt = Math.min(0.034, t0 ? (now - t0) / 1000 : 0.016); t0 = now;
+            v += (-om * om * (x - to) - 2 * om * v) * dt; x += v * dt;
+            if (Math.abs(x - to) < 0.5 && Math.abs(v) < 12) { e.anim = 0; setX(e, to); const f = e.then; e.then = null; if (f) f(); return; }
+            setX(e, x); e.anim = root.requestAnimationFrame(step);
+        };
+        e.anim = root.requestAnimationFrame(step);
+    }
+    /* go(e, dir, v): dir +1 the next meal, -1 the previous one. The meal shown leaves to one side, the new one comes in from the other */
+    function go(e, dir, v, focus) {
+        const n = e.idx + dir, post = e.list[n]; if (!post) { if (e.x) spring(e, 0, v || 0); return false; }
+        const swap = () => {
+            e.idx = n; mount(e, post);
+            if (focus) { try { const b = e.el.querySelector('[data-lm="' + focus + '"]:not([disabled])') || e.el.querySelector('.lm-nb:not([disabled])'); if (b) b.focus({ preventScroll: true }); } catch (x) { } }
+            try { root.dispatchEvent(new CustomEvent('lowi:meal-detail', { detail: { has: C.hasDetail(C.clean(post.md)), page: true, swiped: true } })); } catch (x) { }
+        };
+        if (reduced()) { stopAnim(e); swap(); setX(e, 0); return true; }
+        const w = e.el.clientWidth || 390;
+        spring(e, -dir * w, v || 0, () => { swap(); setX(e, dir * w * 0.6); spring(e, 0, -dir * 900); }, 0.2);
+        return true;
+    }
+    function swipeable(e) {
+        const pg = e.el; let g = null;
+        const typing = t => !!(t && t.closest && t.closest('input,textarea,select,[contenteditable="true"],.lm-fixbox'));
+        pg.addEventListener('pointerdown', ev => {
+            if (ev.pointerType === 'mouse' || ev.isPrimary === false || typing(ev.target)) return;
+            if (ev.clientX < 24) return;   /* the left edge is the phone's own Back swipe */
+            g = { id: ev.pointerId, x0: ev.clientX, y0: ev.clientY, base: e.x, lock: '', h: [[ev.clientX, ev.timeStamp]] };
+            if (e.anim && Math.abs(e.x) > 2) { stopAnim(e); g.lock = 'x'; }   /* caught in mid-flight: it is under the finger again */
+        });
+        pg.addEventListener('pointermove', ev => {
+            if (!g || ev.pointerId !== g.id) return;
+            const dx = ev.clientX - g.x0, dy = ev.clientY - g.y0;
+            if (!g.lock) { if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return; g.lock = Math.abs(dx) > Math.abs(dy) * 1.3 ? 'x' : 'y'; if (g.lock === 'x') { stopAnim(e); try { pg.setPointerCapture(g.id); } catch (x) { } } }
+            if (g.lock !== 'x') return;
+            g.h.push([ev.clientX, ev.timeStamp]); if (g.h.length > 5) g.h.shift();
+            if (reduced()) return;
+            let x = g.base + dx; const none = x < 0 ? !e.list[e.idx + 1] : !e.list[e.idx - 1];
+            if (none) x *= 0.3;   /* the first / last meal: it gives a little, then pulls back */
+            setX(e, x);
+        });
+        const end = ev => {
+            if (!g || ev.pointerId !== g.id) return; const was = g; g = null;
+            if (was.lock !== 'x') return;
+            const a = was.h[0], b = was.h[was.h.length - 1], dt = (b[1] - a[1]) / 1000, v = dt > 0.01 ? (b[0] - a[0]) / dt : 0;
+            const dx = ev.type === 'pointercancel' ? 0 : ev.clientX - was.x0, w = pg.clientWidth || 390;
+            /* where the swipe is heading (the finger's speed carried on), not where it was let go */
+            const aim = dx + (v / 1000) * 0.998 / (1 - 0.998) * 0.35, dir = aim < -w * 0.32 ? 1 : aim > w * 0.32 ? -1 : 0;
+            /* a horizontal swipe is never also a tap on what was under the finger */
+            if (Math.abs(dx) > 10) { const stop = c => { c.stopPropagation(); c.preventDefault(); }; pg.addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => pg.removeEventListener('click', stop, true), 350); }
+            if (ev.type !== 'pointercancel' && dir && e.list[e.idx + dir]) go(e, dir, v);
+            else if (e.x) spring(e, 0, v);
+        };
+        pg.addEventListener('pointerup', end); pg.addEventListener('pointercancel', end);
+        /* the keyboard: the arrow keys, while this page is the one on top */
+        e.onKey = ev => {
+            if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight') return;
+            if (ev.altKey || ev.ctrlKey || ev.metaKey || typing(ev.target) || P.pages[P.pages.length - 1] !== e) return;
+            const S = root.LowiBackStack; if (S && S.top && S.top() && S.top().id !== e.key) return;
+            const dir = ev.key === 'ArrowRight' ? 1 : -1; if (!e.list[e.idx + dir]) return;
+            ev.preventDefault(); go(e, dir, 0, D.activeElement && D.activeElement.closest && D.activeElement.closest('.lm-nb') ? (dir > 0 ? 'next' : 'prev') : '');
+        };
+        D.addEventListener('keydown', e.onKey, true);
     }
     function prepShare(e) {
         const Sh = root.LowiMealShare; if (!Sh || !Sh.draw || !e.st.post.src) return;
@@ -238,7 +350,8 @@
         const k = b.getAttribute('data-lm'), st = e.st, post = st.post;
         if (k === 'get') return; /* a plain link */
         ev.preventDefault(); ev.stopPropagation();
-        if (k === 'back') { const S = root.LowiBackStack; if (S && S.top && S.top() && S.top().id === 'meal:' + e.id) S.back(); else close(e.el); return; }
+        if (k === 'back') { const S = root.LowiBackStack; if (S && S.top && S.top() && S.top().id === e.key) S.back(); else close(e.el); return; }
+        if (k === 'prev' || k === 'next') { go(e, k === 'next' ? 1 : -1, 0, k); return; }
         if (k === 'recipe') {
             const h = e.el.querySelector('#lmRecH'), sc = e.el.querySelector('.lm-scroll');
             if (h && sc) { const y = h.offsetTop - 64; if (sc.scrollTo && !reduced()) sc.scrollTo({ top: y, behavior: 'smooth' }); else sc.scrollTop = y; }
@@ -300,5 +413,7 @@
             if (!blob) prepShare(e);
         }
     }
-    root.LowiMeal = { open: openPage, close: pg => (pg ? close(pg) : closeTop()), top: () => { const e = P.pages[P.pages.length - 1]; return e ? e.el : null; }, topZ, isOpen: id => !!pageOf(id), _pages: () => P.pages.length };
+    root.LowiMeal = { open: openPage, close: pg => (pg ? close(pg) : closeTop()), top: () => { const e = P.pages[P.pages.length - 1]; return e ? e.el : null; }, topZ, isOpen: id => !!pageOf(id), _pages: () => P.pages.length,
+        /* step(+1 | -1): the next / previous meal of the page on top (the same as its arrows); where(): {i, n, id} of it */
+        step: dir => { const e = P.pages[P.pages.length - 1]; return e ? go(e, dir > 0 ? 1 : -1, 0) : false; }, where: () => { const e = P.pages[P.pages.length - 1]; return e ? { i: e.idx, n: e.list.length, id: e.id } : null; } };
 })(typeof window !== 'undefined' ? window : this);

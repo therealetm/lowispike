@@ -584,16 +584,17 @@ function photoOf(m){if(!m||!K.photo)return null;const u=String(m.uid||'').indexO
 /* 20 Dec 2026 (the owner: "instead of it saying insulin friendly, I would rather have a scoreboard ... using an Ampel" and "their picture
    gets a tattoo ... the name, the Ampel, the score color, and then the auto-generated name for the food ... and maybe an estimate of
    kilocalories"): under a meal photo sits its label, the same everywhere the meal shows (r20 food design SPEC section 3): the food's
-   name, the LOWiSCORE strip (lowi-ampel.js) and about kcal. Since later the same day they are written ON the photo (chat-meal-post.css, last block). Name and strip open the meal page. */
+   name, the LOWiSCORE (lowi-ampel.js) and about kcal. Since later the same day they are written ON the photo (chat-meal-post.css, last block). Name and score open the meal page.
+   20 Dec 2026, later (the owner: "let's not rate something red - insulin spike. Only % wise"): the LOWiSCORE is a percent ("86 %"), no letters, no word beside it. */
 function mealCore(md){const MD=W.LowiMealDetailCore;try{return MD&&md?MD.clean(md):null;}catch(e){return null;}}
-function mealAria(ml,md,by){const A=W.LowiAmpel,l=['en','de','es'][Math.max(0,lang())],d=mealCore(md),st=A?A.step(d,ml.lvl,l):null,k=A?A.kcal(d):0;
- return [tr('mealCard').replace('{n}',by||'').replace('{d}',ml.name||''),st?A.NAME+' '+st.step+', '+st.word+'.':'',k?tr('mealKcal').replace('{k}',k):'',tr('mealOpen')].filter(Boolean).join(' ');}
-function mealBand(ml,md,by){const A=W.LowiAmpel,l=['en','de','es'][Math.max(0,lang())],d=mealCore(md),st=A?A.step(d,ml.lvl,l):null,k=A?A.kcal(d):0,id=ml&&ml.mid?String(ml.mid):'';
- const strip=st?A.html(st,{size:'s',l}).replace(' role="img"',' aria-hidden="true"').replace(/ aria-label="[^"]*"/,''):'';
+function mealAria(ml,md,by){const A=W.LowiAmpel,l=['en','de','es'][Math.max(0,lang())],d=mealCore(md),st=A&&A.pct?A.pct(d,ml.lvl):null,k=A?A.kcal(d):0;
+ return [tr('mealCard').replace('{n}',by||'').replace('{d}',ml.name||''),st!=null?A.label(st,l)+'.':'',k?tr('mealKcal').replace('{k}',k):'',tr('mealOpen')].filter(Boolean).join(' ');}
+function mealBand(ml,md,by){const A=W.LowiAmpel,l=['en','de','es'][Math.max(0,lang())],d=mealCore(md),st=A&&A.pct?A.pct(d,ml.lvl):null,k=A?A.kcal(d):0,id=ml&&ml.mid?String(ml.mid):'';
+ const strip=st!=null?A.html(st,{size:'s',l}).replace(' role="img"',' aria-hidden="true"').replace(/ aria-label="[^"]*"/,''):'';
  /* 20 Dec 2026, later (the owner: "just wanted the tattoo on the picture itself" and no insulin-friendly wording): no word beside the strip in the chat */
- const words=st&&k?'<span class="lm-bst"><span class="lm-kcal">\u2248 <b>'+k+'</b> kcal</span></span>':'';
+ const words=st!=null&&k?'<span class="lm-bst"><span class="lm-kcal">\u2248 <b>'+k+'</b> kcal</span></span>':'';
  const name=ml.name?(id?button('meal-detail',esc(ml.name),'data-id="'+esc(id)+'" aria-hidden="true" tabindex="-1"','lm-bt'):'<b class="lm-bt">'+esc(ml.name)+'</b>'):'';
- const row=st?(id?button('meal-detail',strip+words,'data-id="'+esc(id)+'" data-at="score" aria-hidden="true" tabindex="-1"','lm-brow'):'<div class="lm-brow">'+strip+words+'</div>'):'';
+ const row=st!=null?(id?button('meal-detail',strip+words,'data-id="'+esc(id)+'" data-at="score" aria-hidden="true" tabindex="-1"','lm-brow'):'<div class="lm-brow">'+strip+words+'</div>'):'';
  /* the photo button above carries the whole label for screen readers and the keyboard (mealAria); the name and the row are the same
     door for a finger (the row opens the page at the LOWiSCORE), so they are not read out twice */
  return '<div class="lm-band'+(k?'':' lm-nok')+'" data-noi18n>'+name+row+'</div>';}
@@ -605,9 +606,14 @@ function mealDetail(id,at){const m=messages().find(x=>String(x.id)===String(id))
  /* 20 Dec 2026 (the owner: "the recipe button and the follow button shouldn't even be on there. Everything should be when they click on
     their picture ... Design that space really, really nicely"): the meal page (meal-detail.js LowiMeal) has everything: the photo, the
     LOWiSCORE, who made it with Follow, Recipe, Save, Share, the numbers, the plate, the recipe. Your own: Fix the name (fixAfter). */
- if(W.LowiMeal&&W.LowiMeal.open){const mine=!!(m.uid&&m.uid===scope),row=((H.people&&H.people())||[]).find(p=>p&&p.uid===m.uid),lv=row&&+row.lv||0;
-  const pg=W.LowiMeal.open({id:String(m.id),uid:String(m.uid||''),by:mine?(String(own().n||'').trim()||m.by||''):(m.by||''),face:mate(m.uid,'lm'+sid(m.uid)),src:ph.src,title:ph.meal.name,lvl:ph.meal.lvl,md:m.md||null,ts:+m.ts||0,caption:ph.caption||'',mine,level:lv,source:'chat'},
-   {at:at||'',fix:mine&&String(m.t||'').startsWith('\u{1F37D} ')&&W.LowiAsk&&W.LowiAsk.call?(box,post,done)=>fixAfter(box,m,ph,done):null});
+ /* 20 Dec 2026 (the owner: "when I click on a picture I wanna be able to swipe thru the rest easily"): the page gets the list of this
+    person's meal photos in this chat, newest first, so a swipe (or the arrows) goes to their next one; Back still closes the page. */
+ if(W.LowiMeal&&W.LowiMeal.open){const lv=uid=>{const row=((H.people&&H.people())||[]).find(p=>p&&p.uid===uid);return row&&+row.lv||0;};
+  const postOf=(x,p)=>{const mine=!!(x.uid&&x.uid===scope);return {id:String(x.id),uid:String(x.uid||''),by:mine?(String(own().n||'').trim()||x.by||''):(x.by||''),face:mate(x.uid,'lm'+sid(x.uid)),src:p.src,title:p.meal.name,lvl:p.meal.lvl,md:x.md||null,ts:+x.ts||0,caption:p.caption||'',mine,level:lv(x.uid),source:'chat'};};
+  const fixOf=(x,p)=>!!(x.uid&&x.uid===scope)&&String(x.t||'').startsWith('\u{1F37D} ')&&W.LowiAsk&&W.LowiAsk.call?(box,post,done)=>fixAfter(box,x,p,done):null;
+  const rows=new Map(),list=[];messages().forEach(x=>{if(!x||String(x.uid||'')!==String(m.uid||'')||x.deleted||botMeal(x))return;const p=photoOf(x);if(!p||!p.meal||!p.src)return;rows.set(String(x.id),[x,p]);list.push(postOf(x,p));});
+  list.reverse();
+  const pg=W.LowiMeal.open(postOf(m,ph),{at:at||'',fix:fixOf(m,ph),list,per:post=>{const r=rows.get(String(post.id));return {fix:r?fixOf(r[0],r[1]):null};}});
   if(pg)return pg;}
  const ov=W.LowiMealDetail.open(m.md||null,{by:m.by||'',name:ph.meal.name,lvl:ph.meal.lvl,photo:ph.src});
  /* 22 Nov 2026: Save photo (the picture with its text, as posted) and Save (into My posts > Saved), chat-post-save.js */

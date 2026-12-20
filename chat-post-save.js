@@ -115,8 +115,8 @@
        our app ... we have to add something so that people would want to screenshot their food picture within our app and then post it
        somewhere else ... the name, the Ampel, the score color, and then the auto-generated name for the food ... and maybe an estimate
        of kilocalories". One 1080 x 1920 story picture drawn on the phone (nothing is uploaded): the same photo blurred and darkened as
-       the background, the poster's name and their companion, the photo itself (nothing on it), the food's name, the LOWiSCORE strip
-       with its word, one line of numbers, and the link (lowispike.com/@handle, or lowispike.com) with the LOWiSPIKE wordmark.
+       the background, the poster's name and their companion, the photo itself (nothing on it), the food's name, the LOWiSCORE percent (a ring and the number),
+       one line of numbers, and the link (lowispike.com/@handle, or lowispike.com) with the LOWiSPIKE wordmark.
        No time, no caption, no birthday, no health data. Handed to the phone's share sheet; where files cannot be shared the picture
        downloads (a computer) or opens big for a long press (older phones). */
     const F = '-apple-system, "SF Pro Display", "Helvetica Neue", Arial, sans-serif';
@@ -157,29 +157,18 @@
         /* the food's name, at most two lines */
         g.fillStyle = '#fff'; g.font = '780 62px ' + F; const tl = wrap(post.title || '', cw, x => g.measureText(x).width, 2);
         let y = 1340; tl.forEach((t, i) => g.fillText(t, x0, y + i * 70)); y += (tl.length - 1) * 70;
-        /* the LOWiSCORE strip (size l) and its word */
-        const st = A ? A.step(post.md, post.lvl, l) : null;
-        if (st) {
-            const sy = y + 135, segW = 86, segH = 58, onW = 104, onH = 88, sx = x0;
-            let x = sx; const segs = A.STEPS;
-            /* the dim pill first, then the lit one on top */
-            segs.forEach((k, i) => {
-                const w = segW; g.save(); g.fillStyle = A.COLORS[k].seg; g.filter = 'none'; g.globalAlpha = 1;
-                g.beginPath(); const r = i === 0 ? [segH / 2, 0, 0, segH / 2] : i === 4 ? [0, segH / 2, segH / 2, 0] : [0, 0, 0, 0];
-                if (g.roundRect) g.roundRect(x, sy - segH / 2, w, segH, r); else g.rect(x, sy - segH / 2, w, segH); g.fill();
-                g.fillStyle = 'rgba(0,0,0,.24)'; g.fill(); g.restore();
-                g.fillStyle = 'rgba(6,16,24,.62)'; g.font = '800 30px ' + F; g.textAlign = 'center'; g.fillText(k, x + w / 2, sy + 2); g.textAlign = 'left';
-                x += w;
-            });
-            const cx = sx + st.i * segW + segW / 2;
-            g.save(); g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 24; g.shadowOffsetY = 8; rr(g, cx - onW / 2, sy - onH / 2, onW, onH, onH / 2); g.fillStyle = '#fff'; g.fill(); g.restore();
-            rr(g, cx - onW / 2 + 6, sy - onH / 2 + 6, onW - 12, onH - 12, (onH - 12) / 2); g.fillStyle = A.COLORS[st.step].seg; g.fill();
-            g.fillStyle = A.COLORS.ink; g.font = '800 48px ' + F; g.textAlign = 'center'; g.fillText(st.step, cx, sy + 3); g.textAlign = 'left';
-            /* the word beside the strip: one line, or two smaller ones when it is long (Spanish, German) */
-            const wx = sx + segW * 5 + 36, ww = cw - segW * 5 - 40;
-            g.fillStyle = A.COLORS[st.step].word; g.font = '750 40px ' + F;
-            if (g.measureText(st.word).width <= ww) g.fillText(st.word, wx, sy + 2);
-            else { g.font = '750 34px ' + F; const wl = wrap(st.word, ww, x2 => g.measureText(x2).width, 2); wl.forEach((t, i) => g.fillText(t, wx, sy + 2 + (i - (wl.length - 1) / 2) * 40)); }
+        /* the LOWiSCORE: a ring filled as far as the percent goes, the number, the name beside it (20 Dec 2026, the owner: "Only % wise") */
+        const st = A && A.pct ? A.pct(post.md, post.lvl) : null;
+        if (st != null) {
+            const sy = y + 135, r = 38, cx = x0 + r + 4, col = A.COLORS[A.tone(st)];
+            g.save(); g.lineWidth = 15; g.lineCap = 'round';
+            g.strokeStyle = A.COLORS.track; g.beginPath(); g.arc(cx, sy, r, 0, Math.PI * 2); g.stroke();
+            if (st > 0) { g.strokeStyle = col; g.beginPath(); g.arc(cx, sy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, st / 100)); g.stroke(); }
+            g.restore();
+            g.fillStyle = '#fff'; g.font = '800 76px ' + F; const nt = A.text(st), nx = cx + r + 34, nw = g.measureText(nt).width; g.fillText(nt, nx, sy + 3);
+            g.fillStyle = 'rgba(255,255,255,.72)'; g.font = '750 30px ' + F; try { g.letterSpacing = '4px'; } catch (e) { }
+            g.fillText(A.NAME, nx + nw + 30, sy + 6);
+            try { g.letterSpacing = '0px'; } catch (e) { }
             y = sy + 40;
         } else y += 60;
         /* the numbers (older posts: none) */
@@ -194,8 +183,8 @@
         return new Promise((ok, no) => c.toBlob(b => (b ? ok(b) : no(new Error('blob'))), 'image/jpeg', 0.92));
     }
     function shareText(post, o) {
-        const A = W.LowiAmpel, st = A ? A.step(post.md, post.lvl, o && o.l) : null;
-        return [post.title || '', st ? A.NAME + ' ' + st.step : '', linkText(o && o.link)].filter(Boolean).join(' \u00b7 ');
+        const A = W.LowiAmpel, st = A && A.pct ? A.pct(post.md, post.lvl) : null;
+        return [post.title || '', st != null ? A.NAME + ' ' + A.text(st) : '', linkText(o && o.link)].filter(Boolean).join(' \u00b7 ');
     }
     function bigView(blob, l) {
         const u = URL.createObjectURL(blob), v = D.createElement('div'); v.className = 'cps-view'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true');

@@ -3,6 +3,10 @@
    colour is only ever a dot next to words, never the only signal. */
 .md-sheet{display:flex;flex-direction:column;gap:10px;min-width:0;color:var(--r2-ink,#f8f5ed);padding-bottom:max(4px,env(safe-area-inset-bottom))}
 .md-photo{margin:0;border-radius:18px;overflow:hidden;background:color-mix(in srgb,var(--r2-ink,#f8f5ed) 6%,transparent)}
+/* the old sheet: the LOWiSCORE percent with its one line (20 Dec 2026) */
+.md-score{display:flex;align-items:center;gap:10px;margin:2px 0 0}
+.md-score>span:last-child{font-size:14px;line-height:1.3;opacity:.8}
+.md-score .la{color:inherit}.md-score .la-n{text-shadow:none}
 .md-photo img{display:block;width:100%;max-height:min(34vh,320px);object-fit:cover}
 .md-k{margin:2px 0 -6px;font-size:12px;font-weight:650;letter-spacing:.04em;text-transform:uppercase;color:var(--r2-mut,#a19c90)}
 .md-name{margin:0;font-size:20px;line-height:1.25;font-weight:700;overflow-wrap:anywhere}
@@ -53,7 +57,7 @@ button.cs-meal-bs:focus-visible{outline:2px solid currentColor;outline-offset:2p
    The owner: "when they click on the picture ... design that space really, really nicely. So that has everything, the recipe and XYZ".
    One full page, read top to bottom: the photo, the food's name, who made it (+ Follow), the LOWiSCORE, the three actions (Recipe,
    Save, Share), the numbers, what is on the plate, the recipe, one tip. Primary buttons take the app's own teal accent (norm.css
-   --nm-accent, lead 20 Dec 2026: not the mocks' blue); the score colours come from lowi-ampel.css. A page above it (profile) stacks one higher (topZ). */
+   --nm-accent, lead 20 Dec 2026: not the mocks' blue); the score's three tones (mint, honey, amber, never red) come from lowi-ampel.css. A page above it (profile) stacks one higher (topZ). */
 .lm-page{--lm-ink:#fff;--lm-ink2:rgba(235,235,245,.66);--lm-ink3:rgba(235,235,245,.5);--lm-glass:rgba(190,214,255,.10);--lm-rim:rgba(214,232,255,.22);--lm-rim2:rgba(143,231,255,.5);
   --lm-acc:var(--nm-accent,#6fe2d2);--lm-acc2:#2fb3a3;--lm-on:#04201c;--lm-ease:var(--ld-ease,cubic-bezier(.2,.9,.25,1.08));
   position:fixed;inset:0;z-index:245;display:block;overflow:hidden;color:var(--lm-ink);
@@ -95,6 +99,18 @@ button.cs-meal-bs:focus-visible{outline:2px solid currentColor;outline-offset:2p
 .lm-page.lm-nophoto .lm-hero img{display:none}
 .lm-page.lm-nophoto .lm-miss{display:grid}
 
+/* opened with a list (LowiMeal.open(post,{list})): under the photo, like the dots under a carousel, "3 / 17" between two arrows.
+   The page's content follows the finger sideways (meal-detail.js swipeable); up and down stays the browser's own scroll. */
+.lm-page.lm-many,.lm-page.lm-many .lm-scroll,.lm-page.lm-many .lm-scroll *{touch-action:pan-y pinch-zoom}
+.lm-page .lm-scroll{will-change:transform}
+.lm-page .lm-nav{display:flex;align-items:center;justify-content:center;gap:4px;margin:8px 0 -10px}
+.lm-page .lm-nb{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;color:#fff}
+.lm-page .lm-nb svg{width:20px;height:20px;padding:0;border-radius:50%}
+.lm-page .lm-nb:active{transform:scale(.9)}
+.lm-page .lm-nb[disabled]{opacity:.28;cursor:default}
+.lm-page .lm-count{min-width:64px;padding:5px 12px;border-radius:999px;text-align:center;font-size:13px;font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:.02em;color:rgba(255,255,255,.9);background:var(--lm-glass);border:1px solid var(--lm-rim)}
+.lm-page .lm-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;font-style:normal}
+
 .lm-page .lm-title{margin:16px 2px 8px;font-size:24px;line-height:1.18;font-weight:750;letter-spacing:-.02em;overflow-wrap:anywhere}
 
 /* who made it: their companion and name (one button to their page), Follow on the right */
@@ -120,7 +136,16 @@ button.cs-meal-bs:focus-visible{outline:2px solid currentColor;outline-offset:2p
 /* the LOWiSCORE block */
 .lm-page .lm-score{margin-top:12px;padding:16px;border-radius:22px;background:var(--lm-glass);border:1px solid var(--lm-rim);display:flex;flex-direction:column;align-items:flex-start;gap:10px}
 .lm-page .lm-k{margin:0;font-size:11px;font-weight:800;letter-spacing:.14em;color:var(--lm-ink2)}
-.lm-page .lm-word{font-size:19px;line-height:1.2;font-weight:750}
+.lm-page .lm-mean{margin:-2px 0 0;font-size:15px;line-height:1.35;color:rgba(255,255,255,.88)}
+/* the food that pulls the percent down, singled out like an allergy note, with a safer one for that food: quiet amber, never red */
+.lm-page .lm-downk{margin:6px 0 -2px;font-size:12.5px;font-weight:700;color:#f4c58a}
+.lm-page .lm-flags{list-style:none;margin:0;padding:0;display:grid;gap:8px;align-self:stretch}
+.lm-page .lm-flag{display:grid;grid-template-columns:22px minmax(0,1fr);column-gap:10px;row-gap:2px;align-items:center;padding:11px 12px;border-radius:14px;background:rgba(244,168,100,.10);border:1px solid rgba(244,168,100,.34)}
+.lm-page .lm-flag svg{grid-row:1/3;width:22px;height:22px;color:#f4a864}
+.lm-page .lm-flag b{font-size:15px;line-height:1.3;font-weight:700;overflow-wrap:anywhere}
+.lm-page .lm-flag b small{margin-left:6px;font-size:13px;font-weight:400;color:var(--lm-ink2)}
+.lm-page .lm-flag span{grid-column:2;font-size:14px;line-height:1.35;color:rgba(255,255,255,.86);overflow-wrap:anywhere}
+.lm-page .lm-flag span em{font-style:normal;font-weight:650;color:#f4c58a}
 .lm-page .lm-why,.lm-page .lm-energy,.lm-page .lm-reason{margin:0;font-size:15px;line-height:1.4;color:rgba(255,255,255,.88);overflow-wrap:anywhere}
 .lm-page .lm-energy,.lm-page .lm-reason{font-size:14px;color:var(--lm-ink2)}
 .lm-page .lm-none{margin:0;font-size:15px;line-height:1.4;color:var(--lm-ink2)}
@@ -146,9 +171,9 @@ button.cs-meal-bs:focus-visible{outline:2px solid currentColor;outline-offset:2p
 .lm-page .lm-plate li{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:0 12px;border-radius:999px;background:var(--lm-glass);border:1px solid var(--lm-rim);font-size:14px;max-width:100%}
 .lm-page .lm-plate li span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lm-page .lm-plate li i{flex:none;width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.4)}
-.lm-page .lm-plate li.lm-v-ja i{background:var(--amp-a,#1fb35a)}
-.lm-page .lm-plate li.lm-v-selten i{background:var(--amp-c,#d8b730)}
-.lm-page .lm-plate li.lm-v-nein i{background:var(--amp-e,#d0473e)}
+.lm-page .lm-plate li.lm-v-ja i{background:var(--ls-hi,#5eead4)}
+.lm-page .lm-plate li.lm-v-selten i{background:var(--ls-mid,#f3d37a)}
+.lm-page .lm-plate li.lm-v-nein i{background:var(--ls-lo,#f4a864)}
 .lm-page .lm-plate li small{flex:none;font-size:12px;color:var(--lm-ink2)}
 
 /* the recipe */

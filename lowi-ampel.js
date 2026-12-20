@@ -1,22 +1,28 @@
-/* lowi-ampel.js, 20 Dec 2026: the LOWiSCORE strip (r20 food design, SPEC section 2; the owner, 20 Dec 2026: "instead of it saying
-   insulin friendly, I would rather have a scoreboard, where we see all those colors, just like the health scoreboard. But ours is
-   based on insulin friendly. Using an Ampel.").
-   Five joined colours A to E like the Nutri-Score on a cereal box, but for insulin: A is best, E is a likely spike. All five always
-   show; the one that applies is lifted (bigger, ringed, its letter larger) and its word sits beside it in its own colour. Colour is
-   never the only signal: the letter is printed, the lit step is bigger and ringed, the word is printed, position (left = good).
-   How a meal maps to a step (deterministic, every reader recomputes it, nothing is trusted from the poster):
-     1. with the photo check's totals (md.total): score = LowiMealSnap.bloodSugar(md.total, md.items).score;
-        under 8 A, 8-19 B, 20-29 C, 30-39 D, 40 and more E (20 and 40 are the app's low / mid / high lines);
-     2. kept inside the band of the label everyone already saw: low -> A or B, mid -> C or D, high -> E;
-     3. the food verdict can only make it worse: SELTEN at least C, NEIN at least D, NEIN for glucose.high or a sugary drink E;
-     4. no totals (older posts): low B, mid C, high E;
-     5. no label (a plain photo, not food): no strip.
-   One estimate: about kcal from md.total.kcal (rounded to 10 from 100). No glucose numbers, no medical claims.
+/* lowi-ampel.js: the LOWiSCORE, one module for every place a meal shows (window.LowiAmpel; the file keeps its name).
+   20 Dec 2026, the owner: "let's not rate something red - insulin spike. Only % wise. So when one thing in the meal is not insulin
+   safe it will single it out like an allergy which is replaced by an alternative that's safer & logically makes sense."
+   So the LOWiSCORE is a PERCENT, 0 to 100: how much of this plate is insulin-friendly. No letters, no red, no verdict word on a whole
+   meal. High is mint, lower is honey, lowest is warm amber. In the chat and in lists it is just the number ("86 %") beside a small
+   ring; the meal page says in one line what it means and singles out the one or two foods that pull it down (meal-detail-core.js).
+   How a meal becomes a number (deterministic, every reader recomputes it from what the post stores, nothing is trusted from the poster):
+     1. the label everyone already saw sets the band: low 80 to 100, mid 50 to 79, high 10 to 49. A meal never leaves its band, so an
+        old low post is always above every mid post, and every mid post above every high one;
+     2. inside the band two things place it, each from 0 to 1, averaged when both are known:
+        - the plate: the share of its foods that are an everyday choice (JA 1, SELTEN one half, NEIN 0); without rated foods the
+          meal's own verdict stands in;
+        - the load: the app's blood sugar score of the photo's totals (LowiMealSnap.bloodSugar), 0 to 20 inside low, 20 to 40 inside
+          mid, 40 to 80 inside high; a lower score sits higher in the band;
+     3. a sugary drink is the bottom of the high band; a plate with a food that is not an everyday choice never reads 100;
+     4. nothing known but the label (older posts): low 90, mid 65, high 30;
+     5. no label (a plain photo, not food): no score.
+   It is an estimate from the photo: no glucose numbers, no medical claims.
    API (window.LowiAmpel; node: require):
-     step(md, lvl)  -> {step:'A'..'E', i:0..4, word, score|null} | null
-     html(stepOrMeal, {size:'xs'|'s'|'m'|'l', word:bool, l})  -> string (escaped, data-noi18n)
-     kcal(md) -> number (0 when unknown); label(step, l) -> the spoken label; word(step, l); COLORS, WORDS, STEPS, NAME
-   Tested in tests/meal-label-20261220.test.cjs. The look is lowi-ampel.css. */
+     pct(md, lvl)  -> integer 0..100 | null      md = the whitelisted photo-check detail (LowiMealDetailCore.clean), lvl = the label
+     tone(pct)     -> 'hi' (80 and more) | 'mid' (50 to 79) | 'lo'
+     text(pct)     -> '86 %'
+     html(x, {size:'xs'|'s'|'m', l}) -> string (escaped, data-noi18n); x = a number, or {md, lvl}, or {pct}
+     kcal(md) -> about kcal (0 when unknown); label(pct, l) -> the spoken label; lang(l); NAME, COLORS, BANDS
+   Tested in tests/score-pct-20261220.test.cjs. The look is lowi-ampel.css. */
 (function (root, factory) {
     const api = factory(root);
     if (typeof module === 'object' && module.exports) module.exports = api;
@@ -24,79 +30,70 @@
 })(typeof window !== 'undefined' ? window : globalThis, function (root) {
     'use strict';
     const NAME = 'LOWiSCORE';
-    const STEPS = ['A', 'B', 'C', 'D', 'E'];
-    /* seg: the segment colour; word: the word's colour on the dark glass */
-    const COLORS = {
-        A: { seg: '#1fae5f', word: '#5fe08f' }, B: { seg: '#8ccf3c', word: '#b4e66c' }, C: { seg: '#ffd23a', word: '#ffd23a' },
-        D: { seg: '#ff9b33', word: '#ffb066' }, E: { seg: '#ff5b4f', word: '#ff8a80' }, ink: '#061018'
-    };
-    /* U+2011 (a hyphen that never breaks) in "insulin-friendly" */
-    const WORDS = {
-        en: { A: 'Very insulin\u2011friendly', B: 'Insulin\u2011friendly', C: 'Small rise', D: 'Bigger rise', E: 'Spike likely' },
-        de: { A: 'Sehr insulinfreundlich', B: 'Insulinfreundlich', C: 'Kleiner Anstieg', D: 'Größerer Anstieg', E: 'Spike wahrscheinlich' },
-        es: { A: 'Muy apto para la insulina', B: 'Apto para la insulina', C: 'Subida pequeña', D: 'Subida mayor', E: 'Pico probable' }
-    };
+    /* the three tones (the same in lowi-ampel.css and on the share picture); never red */
+    const COLORS = { hi: '#5eead4', mid: '#f3d37a', lo: '#f4a864', track: 'rgba(255,255,255,.22)', ink: '#04222a' };
+    const BANDS = { low: [80, 100], mid: [50, 79], high: [10, 49] }, OLD = { low: 90, mid: 65, high: 30 };
+    const SHARE = { JA: 1, SELTEN: 0.5, NEIN: 0 };
     const LABEL = {
-        en: '{n} {s} (A is best, E is a spike): {w}',
-        de: '{n} {s} (A ist am besten, E ist ein Spike): {w}',
-        es: '{n} {s} (A es lo mejor, E es un pico): {w}'
+        en: '{n} {p} percent: how much of this plate is insulin-friendly',
+        de: '{n} {p} Prozent: so viel von diesem Teller ist insulinfreundlich',
+        es: '{n} {p} por ciento: la parte de este plato apta para la insulina'
     };
     const lang = l => {
         try { l = l || (root.LowiLang && root.LowiLang.get && root.LowiLang.get()) || (root.localStorage && root.localStorage.getItem('lowispike.lang')) || (root.document && root.document.documentElement.lang) || 'en'; } catch (e) { l = 'en'; }
-        l = String(l).slice(0, 2).toLowerCase(); return WORDS[l] ? l : 'en';
+        l = String(l).slice(0, 2).toLowerCase(); return LABEL[l] ? l : 'en';
     };
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
     const lvlOf = v => { v = v === 'medium' ? 'mid' : String(v || ''); return v === 'low' || v === 'mid' || v === 'high' ? v : ''; };
+    const clamp01 = v => Math.max(0, Math.min(1, v));
     function snap() { try { if (root && root.LowiMealSnap) return root.LowiMealSnap; return typeof require === 'function' ? require('./meal-photo.js') : null; } catch (e) { return null; } }
     function scoreOf(md) {
-        if (!md || typeof md !== 'object' || !md.total || typeof md.total !== 'object') return null;
+        if (!md || !md.total || typeof md.total !== 'object') return null;
         const S = snap(); if (!S || !S.bloodSugar) return null;
         try { const b = S.bloodSugar(md.total, Array.isArray(md.items) ? md.items : []); return b && isFinite(+b.score) ? +b.score : null; } catch (e) { return null; }
     }
-    const raw = s => s < 8 ? 0 : s < 20 ? 1 : s < 30 ? 2 : s < 40 ? 3 : 4;
-    const BAND = { low: [0, 1], mid: [2, 3], high: [4, 4] }, OLD = { low: 1, mid: 2, high: 4 };
-    function word(s, l) { const w = WORDS[lang(l)]; return (w && w[s]) || WORDS.en[s] || ''; }
-    /* step(md, lvl): md = the whitelisted photo-check detail (LowiMealDetailCore.clean), lvl = the label in the post's body */
-    function step(md, lvl, l) {
+    /* the plate: the share of its rated foods that are an everyday choice; null when nothing is rated */
+    function plateOf(md) {
+        if (!md) return null;
+        const vs = (Array.isArray(md.items) ? md.items : []).map(x => x && SHARE[x.v]).filter(v => v != null);
+        if (vs.length) return vs.reduce((a, b) => a + b, 0) / vs.length;
+        return SHARE[md.verdict] != null ? SHARE[md.verdict] : null;
+    }
+    const LOAD = { low: [0, 20], mid: [20, 40], high: [40, 80] };
+    function pct(md, lvl) {
         md = md && typeof md === 'object' && !Array.isArray(md) ? md : null;
         lvl = lvlOf(lvl) || (md ? lvlOf(md.lvl) : '');
         if (!lvl) return null;
-        const score = scoreOf(md);
-        let i;
-        if (score != null) { const b = BAND[lvl]; i = Math.min(b[1], Math.max(b[0], raw(score))); }
-        else i = OLD[lvl];
-        if (md) {
-            if (md.verdict === 'SELTEN') i = Math.max(i, 2);
-            if (md.verdict === 'NEIN') i = Math.max(i, md.rule === 'glucose.high' ? 4 : 3);
-            if (md.drink === true) i = 4;
-        }
-        const s = STEPS[i];
-        return { step: s, i, word: word(s, l), score };
+        if (md && md.drink === true) return BANDS.high[0];
+        const band = BANDS[lvl], plate = plateOf(md), score = scoreOf(md);
+        const load = score == null ? null : clamp01(1 - (score - LOAD[lvl][0]) / (LOAD[lvl][1] - LOAD[lvl][0]));
+        if (plate == null && load == null) return OLD[lvl];
+        const pos = plate != null && load != null ? (plate + load) / 2 : plate != null ? plate : load;
+        let p = Math.round(band[0] + pos * (band[1] - band[0]));
+        if (plate != null && plate < 1) p = Math.min(p, 99);
+        return p;
     }
+    const tone = p => (p >= 80 ? 'hi' : p >= 50 ? 'mid' : 'lo');
+    /* a narrow no-break space before the sign, in every language */
+    const text = p => Math.round(p) + '\u202f%';
     function kcal(md) {
         const k = md && md.total && +md.total.kcal;
         if (!k || !isFinite(k) || k <= 0) return 0;
         return k >= 100 ? Math.round(k / 10) * 10 : Math.round(k);
     }
-    function label(s, l) { s = STEPS.includes(s) ? s : 'C'; return LABEL[lang(l)].replace('{n}', NAME).replace('{s}', s).replace('{w}', word(s, l)); }
-    /* x: 'A'..'E', a step() answer, or {md, lvl} */
-    function pick(x, l) {
-        if (!x) return null;
-        if (typeof x === 'string') { const s = x.toUpperCase(); return STEPS.includes(s) ? { step: s, i: STEPS.indexOf(s), word: word(s, l), score: null } : null; }
-        if (typeof x === 'object' && STEPS.includes(x.step)) return { step: x.step, i: STEPS.indexOf(x.step), word: word(x.step, l), score: x.score == null ? null : x.score };
-        if (typeof x === 'object' && ('md' in x || 'lvl' in x)) return step(x.md, x.lvl, l);
-        return null;
+    function num(x) {
+        if (x == null || x === '' || typeof x === 'boolean') return null;
+        if (typeof x === 'object') { if (Array.isArray(x)) return null; if ('pct' in x) return num(x.pct); return 'md' in x || 'lvl' in x ? pct(x.md, x.lvl) : null; }
+        const n = +x; return isFinite(n) ? Math.max(0, Math.min(100, Math.round(n))) : null;
     }
+    function label(x, l) { const p = num(x); return p == null ? '' : LABEL[lang(l)].replace('{n}', NAME).replace('{p}', p); }
     function html(x, o) {
-        o = o || {}; const l = lang(o.l), p = pick(x, l); if (!p) return '';
-        const size = ['xs', 's', 'm', 'l'].includes(o.size) ? o.size : 's', lo = p.step.toLowerCase();
-        const segs = size === 'xs' ? '<i class="la-seg la-' + lo + ' on">' + p.step + '</i>'
-            : STEPS.map(s => '<i class="la-seg la-' + s.toLowerCase() + (s === p.step ? ' on' : '') + '">' + s + '</i>').join('');
-        return '<span class="la la-' + size + ' la-is-' + lo + '" role="img" aria-label="' + esc(label(p.step, l)) + '" data-noi18n data-step="' + p.step + '">' +
-            '<span class="la-bar" aria-hidden="true">' + segs + '</span>' +
-            (o.word ? '<span class="la-w la-w-' + lo + '" aria-hidden="true">' + esc(p.word) + '</span>' : '') + '</span>';
+        o = o || {}; const p = num(x); if (p == null) return '';
+        const l = lang(o.l), size = ['xs', 's', 'm'].includes(o.size) ? o.size : 's', t = tone(p);
+        const head = '<span class="la la-' + size + ' la-' + t + '" role="img" aria-label="' + esc(label(p, l)) + '" data-noi18n data-pct="' + p + '" style="--p:' + p + '">';
+        /* m (the meal page): the big number over a slim bar; xs and s: a small ring and the number */
+        if (size === 'm') return head + '<b class="la-n" aria-hidden="true">' + p + '<small>\u202f%</small></b><span class="la-bar" aria-hidden="true"><i></i></span></span>';
+        return head + '<i class="la-ring" aria-hidden="true"></i><b class="la-n" aria-hidden="true">' + esc(text(p)) + '</b></span>';
     }
-    /* the word alone, in its colour (for layouts that place it apart from the strip) */
-    function wordHTML(x, o) { o = o || {}; const l = lang(o.l), p = pick(x, l); return p ? '<span class="la-w la-w-' + p.step.toLowerCase() + '" aria-hidden="true">' + esc(p.word) + '</span>' : ''; }
-    return { NAME, STEPS, COLORS, WORDS, step, kcal, label, word, html, wordHTML, lang, pick };
+    return { NAME, COLORS, BANDS, pct, tone, text, kcal, label, html, lang };
 });

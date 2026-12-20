@@ -144,12 +144,13 @@
         if (rec && !rec.gone && !rec.none) shown.set(card.id, rec);
         return rec;
     }
-    function pill(lvl) { return '<span class="fm-pill fm-' + (lvl === 'low' ? 'low' : 'no') + '"><i aria-hidden="true"></i>' + esc(tr(C.levelKey(lvl))) + '</span>'; }
+    /* 20 Dec 2026 (the owner: "let's not rate something red ... Only % wise"): the LOWiSCORE percent, never a verdict word on a meal */
+    function pill(lvl, md) { const A = W.LowiAmpel; return A && A.pct ? A.html({ md: md || null, lvl }, { size: 's', l: C.LANGS[lang()] }) : ''; }
     function sheet(html, cls) { if (!W.LowiR2 || !W.LowiR2.sheet) return null; const ov = W.LowiR2.sheet('<div class="fm-root" data-noi18n data-sfx="none">' + html + '</div>', { cls: 'fm-ov ' + (cls || '') }); return ov; }
     const bodyOf = ov => ov && ov.querySelector('.fm-root');
     function recipeHTML(card, rec) {
         const B = W.LowiBook, S = W.LOWI_SHELF, inBook = !!(B && B.has && B.has('post:' + card.id));
-        return '<div class="fm-rtop"><img class="fm-rimg" alt="" src="' + esc(card.src) + '"><div class="fm-rhead"><h2>' + esc(rec.title || card.name) + '</h2>' + pill(card.lvl) + (card.by ? '<p class="fm-from">' + esc(tr('from', { n: card.by })) + '</p>' : '') + '</div></div>' +
+        return '<div class="fm-rtop"><img class="fm-rimg" alt="" src="' + esc(card.src) + '"><div class="fm-rhead"><h2>' + esc(rec.title || card.name) + '</h2>' + pill(card.lvl, card.md) + (card.by ? '<p class="fm-from">' + esc(tr('from', { n: card.by })) + '</p>' : '') + '</div></div>' +
             '<h3>' + esc(tr('ing')) + '</h3><ul class="fm-ing">' + rec.ing.map(i => '<li><span>' + esc(i.n) + '</span>' + (i.q ? '<b>' + esc(i.q) + '</b>' : '') + '</li>').join('') + '</ul>' +
             (rec.steps.length ? '<h3>' + esc(tr('steps')) + '</h3><ol class="fm-steps">' + rec.steps.map(s => '<li>' + esc(s) + '</li>').join('') + '</ol>' : '') +
             '<div class="fm-acts">' +
@@ -163,7 +164,7 @@
     async function openRecipe(id) {
         const card = cards.get(String(id)) || cardFromChat(id); if (!card) return;
         cards.set(card.id, card);
-        const ov = sheet('<div class="fm-rtop"><img class="fm-rimg" alt="" src="' + esc(card.src) + '"><div class="fm-rhead"><h2>' + esc(card.name) + '</h2>' + pill(card.lvl) + (card.by ? '<p class="fm-from">' + esc(tr('from', { n: card.by })) + '</p>' : '') + '</div></div><div class="fm-wait" role="status"><span class="fm-spin" aria-hidden="true"></span><p>' + esc(tr('writing')) + '</p></div>', 'fm-rec');
+        const ov = sheet('<div class="fm-rtop"><img class="fm-rimg" alt="" src="' + esc(card.src) + '"><div class="fm-rhead"><h2>' + esc(card.name) + '</h2>' + pill(card.lvl, card.md) + (card.by ? '<p class="fm-from">' + esc(tr('from', { n: card.by })) + '</p>' : '') + '</div></div><div class="fm-wait" role="status"><span class="fm-spin" aria-hidden="true"></span><p>' + esc(tr('writing')) + '</p></div>', 'fm-rec');
         if (!ov) return;
         try { ov.querySelector('.r2-sh').setAttribute('aria-label', tr('recipeA', { n: card.name })); } catch (e) { }
         const rec = await fetchRecipe(card), b = bodyOf(ov); if (!b || !b.isConnected) return;
@@ -193,20 +194,24 @@
     }
     function personRow(uid) { const n = (st.ids[uid] && st.ids[uid].n) || ''; return '<li class="fm-person"><button type="button" class="fm-pface" data-fm="profile" data-uid="' + esc(uid) + '" data-name="' + esc(n) + '" aria-label="' + esc(n) + '">' + face(uid, 'p' + uid.slice(0, 8)) + '<span>' + esc(n) + '</span></button>' + followBtn(uid, n, 'fm-mini') + '</li>'; }
     function followBtn(uid, n, cls) { const on = C.isFollowing(st, uid); return '<button type="button" class="fm-fbtn ' + cls + (on ? ' on' : '') + '" data-fm="toggle" data-uid="' + esc(uid) + '" data-name="' + esc(n) + '" aria-pressed="' + on + '" aria-label="' + esc(tr(on ? 'followingA' : 'followA', { n })) + '">' + (on ? IC.check : IC.plus) + '<span>' + esc(tr(on ? 'following' : 'follow')) + '</span></button>'; }
-    /* 20 Dec 2026: the same label as the chat card (the food's name, the LOWiSCORE strip and its word, about kcal); a tap on the photo
-       or the label opens the meal page, which has the recipe. Without the meal page: the old Recipe button. */
+    /* 20 Dec 2026: the same label as the chat card (the food's name, the LOWiSCORE percent, about kcal); a tap on the photo or the
+       label opens the meal page, which has the recipe, and a swipe there goes on to the next meal of this page (list). Without the
+       meal page: the old Recipe button. No verdict word on a meal (the owner: "Only % wise"). */
     function cardHTML(c) {
-        const A = W.LowiAmpel, L = C.LANGS[lang()], st = A ? A.step(c.md, c.lvl, L) : null, k = A ? A.kcal(c.md) : 0, page = !!W.LowiMeal;
-        const label = st ? '<span class="fm-amp">' + A.html(st, { size: 's', l: L }).replace(' role="img"', ' aria-hidden="true"').replace(/ aria-label="[^"]*"/, '') + '<span class="fm-ampw">' + (k ? '<span class="fm-kcal">\u2248 <b>' + k + '</b> kcal</span>' : '') + '</span></span>' : pill(c.lvl);
+        const A = W.LowiAmpel, L = C.LANGS[lang()], st = A && A.pct ? A.pct(c.md, c.lvl) : null, k = A ? A.kcal(c.md) : 0, page = !!W.LowiMeal;
+        const label = st != null ? '<span class="fm-amp">' + A.html(st, { size: 's', l: L }).replace(' role="img"', ' aria-hidden="true"').replace(/ aria-label="[^"]*"/, '') + '<span class="fm-ampw">' + (k ? '<span class="fm-kcal">\u2248 <b>' + k + '</b> kcal</span>' : '') + '</span></span>' : '';
         const head = '<article class="fm-card" data-id="' + esc(c.id) + '"><header><button type="button" class="fm-pface" data-fm="profile" data-uid="' + esc(c.uid) + '" data-name="' + esc(c.by) + '" aria-label="' + esc(c.by) + '">' + face(c.uid, 'c' + c.id.slice(-8)) + '<span>' + esc(c.by) + '</span></button></header>';
         if (!page) return head + '<img class="fm-cimg" alt="" loading="lazy" decoding="async" src="' + esc(c.src) + '">' +
-            '<div class="fm-cfoot"><div class="fm-cname"><b>' + esc(c.name) + '</b>' + pill(c.lvl) + '</div><button type="button" class="fm-btn fm-pri fm-rbtn" data-fm="recipe" data-id="' + esc(c.id) + '" aria-label="' + esc(tr('recipeA', { n: c.name })) + '">' + IC.book + '<span>' + esc(tr('recipe')) + '</span></button></div></article>';
-        return head + '<button type="button" class="fm-cphoto" data-fm="meal" data-id="' + esc(c.id) + '" aria-label="' + esc(c.name + (st ? '. ' + A.label(st.step, L) : '')) + '"><img class="fm-cimg" alt="" loading="lazy" decoding="async" src="' + esc(c.src) + '"></button>' +
+            '<div class="fm-cfoot"><div class="fm-cname"><b>' + esc(c.name) + '</b>' + pill(c.lvl, c.md) + '</div><button type="button" class="fm-btn fm-pri fm-rbtn" data-fm="recipe" data-id="' + esc(c.id) + '" aria-label="' + esc(tr('recipeA', { n: c.name })) + '">' + IC.book + '<span>' + esc(tr('recipe')) + '</span></button></div></article>';
+        return head + '<button type="button" class="fm-cphoto" data-fm="meal" data-id="' + esc(c.id) + '" aria-label="' + esc(c.name + (st != null ? '. ' + A.label(st, L) : '')) + '"><img class="fm-cimg" alt="" loading="lazy" decoding="async" src="' + esc(c.src) + '"></button>' +
             '<button type="button" class="fm-ctat" data-fm="meal" data-id="' + esc(c.id) + '" aria-hidden="true" tabindex="-1"><b class="fm-ctitle">' + esc(c.name) + '</b>' + label + '</button></article>';
     }
     function openMeal(id) {
         const c = cards.get(String(id)) || cardFromChat(id); if (!c || !W.LowiMeal) return openRecipe(id);
-        return W.LowiMeal.open({ id: c.id, uid: c.uid, by: c.by, face: face(c.uid, 'm' + c.id.slice(-8)), src: c.src, title: c.name, lvl: c.lvl, md: c.md || null, ts: c.ts, caption: c.caption || '', mine: c.uid === me(), source: 'following' });
+        const post = x => ({ id: x.id, uid: x.uid, by: x.by, face: face(x.uid, 'm' + x.id.slice(-8)), src: x.src, title: x.name, lvl: x.lvl, md: x.md || null, ts: x.ts, caption: x.caption || '', mine: x.uid === me(), source: 'following' });
+        /* the list to swipe through: the meals of the Following page, in the order they are shown */
+        const list = (feed.list || []).filter(x => x && x.id && x.src).map(post);
+        return W.LowiMeal.open(post(c), { list });
     }
     function shopsHTML() {
         if (!feed.shops.length) return '';

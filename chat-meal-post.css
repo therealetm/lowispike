@@ -219,7 +219,6 @@ html:not([data-tb-keep]) #cmList .lm-band .lm-bt{display:-webkit-box;-webkit-lin
   font:700 18px/22px -apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.01em;cursor:pointer;-webkit-tap-highlight-color:transparent;overflow-wrap:anywhere}
 html:not([data-tb-keep]) #cmList .lm-band .lm-brow{display:flex;align-items:center;gap:10px;min-height:44px;margin:0;padding:0 0 0 2px;border:0;background:none;color:inherit;text-align:left;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;min-width:0}
 html:not([data-tb-keep]) #cmList .lm-band .lm-bst{display:flex;flex-direction:column;gap:1px;min-width:0}
-html:not([data-tb-keep]) #cmList .lm-band .la-w{font-size:14px;font-weight:650;line-height:1.2}
 html:not([data-tb-keep]) #cmList .lm-band .lm-kcal{font-size:13px;line-height:1.25;color:rgba(235,235,245,.66);font-variant-numeric:tabular-nums;white-space:nowrap}
 html:not([data-tb-keep]) #cmList .lm-band .lm-kcal b{color:#fff;font-weight:650}
 html:not([data-tb-keep]) #cmList .lm-band button:focus-visible{outline:2px solid #8fe7ff;outline-offset:3px;border-radius:10px}
@@ -239,19 +238,14 @@ html:not([data-tb-keep]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmLi
 html:not([data-tb-keep]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-bub.lm-card>.cm-rx .cm-heart{width:44px!important;height:44px!important;margin:0!important;background:none!important;border:0!important;box-shadow:none!important}
 html:not([data-tb-keep]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-bub.lm-card>.cm-rx .cm-heart svg{width:24px!important;height:24px!important}
 html:not([data-tb-keep]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-bub.lm-card .cm-hfloat{right:16px!important;bottom:44px!important;width:44px!important;height:110px!important}
-/* phones under 360 px wide: the word and the estimate share one line under the strip */
-@media (max-width:359px){
-  html:not([data-tb-keep]) #cmList .lm-band .lm-brow{flex-wrap:wrap;row-gap:2px;gap:4px 8px}
-  html:not([data-tb-keep]) #cmList .lm-band .lm-bst{flex:1 0 100%;flex-direction:row;flex-wrap:wrap;align-items:baseline;column-gap:6px}
-  html:not([data-tb-keep]) #cmList .lm-band .lm-kcal::before{content:"\00b7  ";color:rgba(235,235,245,.42)}
-}
 /* True Black keeps neutral glass */
 html[data-tb-keep] body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-msg.lm-post{background:rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.16)!important}
 
 /* 20 Dec 2026, later the same day (the owner, with both versions side by side: "You made it look worse. I like the other more. Just wanted
    the tattoo on the picture itself, tattoo as in details" and no insulin-friendly wording). The big photo is back: it fills the whole
    card edge to edge, and the details are written ON it, bottom left over a soft dark fade: the sender's name, the food's name, the
-   LOWiSCORE strip and about kcal. No word beside the strip. The heart sits bottom right on the photo in a glass circle. A caption the
+   LOWiSCORE and about kcal. No word beside it. Since later again (the owner: "let's not rate something red - insulin spike. Only %
+   wise") the LOWiSCORE is a percent: a small ring and the number ("86 %", lowi-ampel.css), a hairline, about kcal. The heart sits bottom right on the photo in a glass circle. A caption the
    poster typed stays under the photo. Laid out as one grid cell stack so the lines can never leave the photo.
    html:not([data-lm-off]) is always true: it only lifts these rules to the weight of the block above, in every theme. */
 html:not([data-lm-off]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-msg.lm-post{padding:0!important;overflow:hidden!important}
@@ -264,9 +258,8 @@ html:not([data-lm-off]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmLis
 html:not([data-lm-off]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-bub.lm-card>.cs-by .cs-name{pointer-events:auto;margin:0!important;min-height:44px;color:#fff!important;font:700 20px/24px -apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif!important;text-shadow:0 1px 8px rgba(0,0,0,.6),0 1px 2px rgba(0,0,0,.5)!important}
 html:not([data-lm-off]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-bub.lm-card>.lm-band{grid-row:3;grid-column:1;position:relative;z-index:2;gap:4px;padding:0 72px 14px 16px}
 html:not([data-lm-off]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-bub.lm-card>.lm-band .lm-bt{font:600 16px/20px -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;color:rgba(255,255,255,.96);text-shadow:0 1px 8px rgba(0,0,0,.6),0 1px 2px rgba(0,0,0,.5)}
-html:not([data-lm-off]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-bub.lm-card>.lm-band .lm-brow{min-height:36px;padding:0}
-html:not([data-lm-off]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-bub.lm-card>.lm-band .lm-kcal{font-size:14px;color:rgba(255,255,255,.9);text-shadow:0 1px 6px rgba(0,0,0,.6)}
-html:not([data-lm-off]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-bub.lm-card>.lm-band .lm-kcal::before{content:none!important}
+html:not([data-lm-off]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-bub.lm-card>.lm-band .lm-brow{min-height:36px;padding:0;gap:12px}
+html:not([data-lm-off]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-bub.lm-card>.lm-band .lm-kcal{padding-left:12px;border-left:1px solid rgba(255,255,255,.4);font-size:14px;color:rgba(255,255,255,.9);text-shadow:0 1px 6px rgba(0,0,0,.6)}
 html:not([data-lm-off]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-bub.lm-card>.lm-band .lm-bst{flex:0 1 auto!important}
 html:not([data-lm-off]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-bub.lm-card>.cm-quote{grid-row:1;grid-column:1;align-self:start;position:relative;z-index:2;margin:10px!important}
 html:not([data-lm-off]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-bub.lm-card>.cm-t{grid-column:1;margin:0!important;padding:10px 16px 12px!important}

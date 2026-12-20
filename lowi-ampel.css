@@ -1,26 +1,25 @@
-/* lowi-ampel.css, 20 Dec 2026: the look of the LOWiSCORE strip (lowi-ampel.js). Five joined traffic-light segments, the one that
-   applies lifted: bigger, a white ring, a darker letter. Letters are dark (#061018) on every colour (4.5:1 or more on all five).
-   Sizes: xs (a lone letter chip), s (chat card), m (meal page), l is drawn on a canvas (the share picture), not here. */
-:root { --amp-a: #1fae5f; --amp-b: #8ccf3c; --amp-c: #ffd23a; --amp-d: #ff9b33; --amp-e: #ff5b4f; --amp-ink: #061018;
-  --amp-wa: #5fe08f; --amp-wb: #b4e66c; --amp-wc: #ffd23a; --amp-wd: #ffb066; --amp-we: #ff8a80; }
-.la { display: inline-flex; align-items: center; gap: 10px; flex: none; max-width: 100%; vertical-align: middle; line-height: 1; }
-.la-bar { display: inline-flex; align-items: center; flex: none; }
-.la-seg { display: grid; place-items: center; font-style: normal; font-weight: 800; color: rgba(6, 16, 24, .62); letter-spacing: 0;
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; }
-.la-seg:first-child { border-radius: 999px 0 0 999px; }
-.la-seg:last-child { border-radius: 0 999px 999px 0; }
-.la-a { background: var(--amp-a); } .la-b { background: var(--amp-b); } .la-c { background: var(--amp-c); } .la-d { background: var(--amp-d); } .la-e { background: var(--amp-e); }
-.la-seg:not(.on) { filter: saturate(.8) brightness(.78); }
-.la-seg.on { color: var(--amp-ink); border-radius: 999px; position: relative; z-index: 1; box-shadow: 0 0 0 2.5px #fff, 0 6px 16px -6px rgba(0, 0, 0, .6); }
-.la-w { font-weight: 650; font-size: 14px; line-height: 1.2; }
-.la-w-a { color: var(--amp-wa); } .la-w-b { color: var(--amp-wb); } .la-w-c { color: var(--amp-wc); } .la-w-d { color: var(--amp-wd); } .la-w-e { color: var(--amp-we); }
-/* s: chat card, Following page, For You */
-.la-s .la-seg { width: 26px; height: 20px; font-size: 11px; }
-.la-s .la-seg.on { width: 30px; height: 28px; font-size: 15px; margin: 0 -2px; }
+/* lowi-ampel.css: the look of the LOWiSCORE percent (lowi-ampel.js). 20 Dec 2026, the owner: "let's not rate something red ... Only %
+   wise." Three calm tones, never red: mint from 80, honey from 50, warm amber below. Colour is never the only signal: the number is
+   always printed. Sizes: xs (a chip on a grid tile), s (on the chat photo, the Following page), m (the meal page: the big number
+   over a slim bar). The share picture draws its own on a canvas (chat-post-save.js) with the same three colours. */
+:root { --ls-hi: #5eead4; --ls-mid: #f3d37a; --ls-lo: #f4a864; --ls-track: rgba(255, 255, 255, .22); }
+.la { --ls: var(--ls-hi); display: inline-flex; align-items: center; gap: 7px; flex: none; max-width: 100%; vertical-align: middle; line-height: 1; color: #fff;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.la-mid { --ls: var(--ls-mid); } .la-lo { --ls: var(--ls-lo); }
+/* the ring: filled as far as the percent goes, from the top */
+.la-ring { flex: none; display: block; width: 22px; height: 22px; border-radius: 50%; background: conic-gradient(var(--ls) calc(var(--p, 0) * 1%), var(--ls-track) 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent 58%, #000 61%); mask: radial-gradient(farthest-side, transparent 58%, #000 61%); }
+.la-n { font-weight: 750; font-size: 17px; letter-spacing: -.01em; }
+/* s: on the chat photo and the Following page */
+.la-s .la-n { text-shadow: 0 1px 6px rgba(0, 0, 0, .55); }
+/* xs: a chip on a grid tile (dark glass so it reads on any photo) */
+.la-xs { gap: 5px; padding: 4px 8px 4px 5px; border-radius: 999px; background: rgba(4, 34, 42, .72); border: 1px solid rgba(255, 255, 255, .16); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.la-xs .la-ring { width: 14px; height: 14px; }
+.la-xs .la-n { font-size: 12.5px; font-weight: 700; letter-spacing: 0; }
 /* m: the meal page */
-.la-m .la-seg { width: 46px; height: 30px; font-size: 14px; }
-.la-m .la-seg.on { width: 54px; height: 44px; font-size: 22px; margin: 0 -4px; }
-@media (max-width: 359px) { .la-m .la-seg { width: 38px; } .la-m .la-seg.on { width: 46px; } }
-/* xs: a lone letter chip (profile grid tiles) */
-.la-xs .la-seg { width: 22px; height: 18px; font-size: 11px; border-radius: 6px; box-shadow: none; }
-@media (prefers-reduced-motion: reduce) { .la * { animation: none !important; transition: none !important; } }
+.la-m { display: flex; flex-direction: column; align-items: stretch; gap: 10px; width: 100%; }
+.la-m .la-n { font-size: 46px; line-height: 1; font-weight: 800; letter-spacing: -.03em; color: var(--ls); }
+.la-m .la-n small { font-size: 24px; font-weight: 700; letter-spacing: 0; margin-left: -4px; }
+.la-bar { display: block; height: 8px; border-radius: 999px; background: rgba(255, 255, 255, .14); overflow: hidden; }
+.la-bar i { display: block; height: 100%; width: calc(var(--p, 0) * 1%); min-width: 8px; border-radius: 999px; background: var(--ls); }
+@media (forced-colors: active) { .la-ring { background: CanvasText; } .la-bar i { background: Highlight; } }

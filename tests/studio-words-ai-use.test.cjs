@@ -51,7 +51,8 @@ test('every AI function accepts lowispike.com as well as the GitHub address', ()
 test('Studio: the owner always has Add viral videos (no Edit needed), the video dialog files it into playlists, Edit folds the playlists into one list (23 Nov 2026)', () => {
   const h = R('studio/index.html');
   /* 10 Dec 2026: the floating + is gone; the owner's Swipe file page starts with Add viral videos (a page of its own); Edit still has its + tile */
-  assert.doesNotMatch(h, /id="fab"/); assert.match(h, /TAB === 'swipe' && OWNER && FULL && !EDIT \? '<button type="button" class="ld-btn ld-btn--primary ld-btn--block" data-sw="addv">'/);
+  /* changed 20 Dec 2026 (Emmanuel: Paste link and Add viral videos "designed and placed badly"): one round + on the Swipe file; the owner's several links (or none) open Add viral videos (tests/studio-nav-20261220.test.cjs) */
+  assert.doesNotMatch(h, /id="fab"/); assert.match(h, /class="st-plus" data-sw="plus"/); assert.match(h, /return addViralPage\(ls\.join\('\\n'\)\);/);
   assert.match(h, /if \(OWNER\) \{ render\(\); newShareKey\(\); \}/);
   assert.match(h, /function plPick\(x\) \{/); assert.match(h, /\(!x\.id && PL && q\.id === PL\)/, 'inside a playlist the new video starts ticked there');
   assert.match(h, /if \(lists\(\)\.length\) plApply\(id \|\| \(o\.id = 'V' \+ Date\.now\(\)\.toString\(36\)\.toUpperCase\(\)\)\);/);

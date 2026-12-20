@@ -299,7 +299,7 @@ test('the look: a 44 px target in the tile\'s top right corner, clear of its lab
 });
 
 test('loaded fresh: the changed files are asked for again; the page\'s own doors are unchanged', () => {
-  assert.ok(+(SH.match(/<script src="space\.js\?v=(\d+)"><\/script>/) || [])[1] >= 2, 'space.js from 2 up (the files changed again the same day)'); assert.match(SH, /<link rel="stylesheet" href="hub\.css\?v=6">/);
+  assert.ok(+(SH.match(/<script src="space\.js\?v=(\d+)"><\/script>/) || [])[1] >= 2, 'space.js from 2 up (the files changed again the same day)'); assert.ok(+(SH.match(/<link rel="stylesheet" href="hub\.css\?v=(\d+)">/) || [])[1] >= 6, 'hub.css from 6 up (20 Dec 2026: changed again, studio-nav)');
   assert.match(SH, /<script src="accounts\.js\?v=19"><\/script>/); assert.match(SH, /<script src="spoken\.js\?v=31"><\/script>/); assert.ok(+(SH.match(/<script src="cam\.js\?v=(\d+)"><\/script>/) || [])[1] >= 11, 'cam.js from 11 up');
   assert.match(HOME, /if \(W\.StudioSpace\) W\.StudioSpace\.on\(soon\);/, 'the page is drawn again after a delete through the door it already had');
   assert.match(SPACE, /W\.StudioSpace = \{html: html, load: load, counts: counts, lists: lists, openMade: openMade, useTray: useTray, remove: remove, _tapX: tapX,/);

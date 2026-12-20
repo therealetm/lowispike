@@ -39,24 +39,41 @@ html.st-hub.st-menu #st.ld-shell{padding-bottom:calc(var(--nav-b,72px) + 16px)!i
 /* the top bar: Community's rail (norm.css .rm-tabs) and the round picture at its end (.rm-pf) */
 html.st-hub .st-top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;margin:0 -16px 12px;padding:12px 16px 8px}
 html.st-hub .st-top::before{content:"";position:absolute;inset:0 0 -14px;z-index:-1;background:linear-gradient(180deg,rgba(3,16,26,.94) 58%,rgba(3,16,26,0));pointer-events:none}
-.st-tabs{flex:1 1 auto;min-width:0;display:flex;gap:4px;box-sizing:border-box;height:48px;padding:4px;border-radius:24px;background:var(--nm-glass);border:1px solid var(--nm-line);
+.st-tabs{flex:1 1 auto;min-width:0;display:flex;gap:2px;box-sizing:border-box;height:48px;padding:4px;border-radius:24px;background:var(--nm-glass);border:1px solid var(--nm-line);
   -webkit-backdrop-filter:blur(24px) saturate(1.2);backdrop-filter:blur(24px) saturate(1.2);box-shadow:var(--nm-glow)}
-.st-tab{flex:1 1 auto;min-width:0;box-sizing:border-box;height:40px;padding:0 8px;border:0;border-radius:20px;background:transparent;color:rgba(255,255,255,.8);font:inherit;font-size:14px;font-weight:650;
+.st-tab{flex:1 1 auto;min-width:0;box-sizing:border-box;height:40px;padding:0 6px;border:0;border-radius:20px;background:transparent;color:rgba(255,255,255,.8);font:inherit;font-size:14px;font-weight:650;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .st-tab.is-on{background:var(--nm-act);color:#fff;box-shadow:inset 0 0 0 1px var(--nm-acc)}
 .st-pf{flex:none;box-sizing:border-box;width:48px;height:48px;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--nm-glass);border:1px solid var(--nm-line);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .st-pf .av{width:38px!important;height:38px!important;font-size:16px!important;box-shadow:none}
 .st-pf.is-on{background:var(--nm-act);border-color:var(--nm-acc);box-shadow:inset 0 0 0 1px var(--nm-acc)}
 .st-tab:focus-visible,.st-pf:focus-visible,html.st-hub .st-wb:focus-visible,html.st-hub .st-chip:focus-visible,.st-dl-p:focus-visible,.st-dl-x:focus-visible{outline:2px solid var(--nm-acc);outline-offset:2px}
-@media (max-width:359px){.st-tab{font-size:12px;padding:0 4px}html.st-hub .st-top{gap:6px}.st-pf{width:44px;height:44px}.st-pf .av{width:36px!important;height:36px!important}}
-/* Swipe file: the search and the sort in one row, the owner's chips under it, then every playlist and thumbnail */
-.st-hubsw .st-sw-top{display:flex;flex-direction:column;gap:8px}
+@media (max-width:359px){.st-tabs{gap:0;padding:3px}.st-tab{font-size:13px;padding:0 4px}html.st-hub .st-top{gap:6px}.st-pf{width:44px;height:44px}.st-pf .av{width:36px!important;height:36px!important}}
+/* Swipe file (changed 20 Dec 2026, one calm toolbar; studio/index.html toolbarHTML): the search pill with the sort inside it and the
+   one round mint + beside it; under it, for the owner only, the quiet chips Edit and Study the rest · N. Same on the Swipe file page. */
+.st-sw .st-sw-top{display:flex;flex-direction:column;gap:8px}
 .st-swr{display:flex;align-items:center;gap:8px}
-html.st-hub .st-swr .st-q{flex:1 1 auto;min-width:0;box-sizing:border-box;height:48px;min-height:48px;margin:0;padding:0 18px;border-radius:24px;background:var(--nm-glass);border:1px solid var(--nm-line);color:#fff;font-size:16px;box-shadow:none}
-.st-swc{display:flex;gap:8px;overflow-x:auto;margin:0 -16px;padding:0 16px;scrollbar-width:none}
-.st-swc::-webkit-scrollbar{display:none}
-/* small phones (320 wide): the search gets the whole row (its words stay readable), the sort chip leads the owner's chips under it */
-@media (max-width:359px){.st-hubsw .st-sw-top{flex-direction:row;flex-wrap:wrap;align-items:center}.st-hubsw .st-swr{display:contents}html.st-hub .st-hubsw .st-swr .st-q{flex:1 1 100%}.st-hubsw .st-swc{flex:1 1 0;min-width:0;margin:0 -16px 0 0;padding:0 16px 0 0}}
+.st-qw{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:8px;box-sizing:border-box;height:48px;padding:0 4px 0 14px;border-radius:24px;background:var(--nm-glass,rgba(255,255,255,.07));border:1px solid var(--nm-line,rgba(255,255,255,.16))}
+.st-qw:focus-within{border-color:var(--nm-acc,var(--ld-accent,#f5c542))}
+.st-qw>svg{flex:none;width:18px;height:18px;fill:none;stroke:rgba(255,255,255,.62);stroke-width:2;stroke-linecap:round}
+.st-sw .st-qw .st-q{flex:1 1 auto;min-width:0;width:auto;height:44px;min-height:44px;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:#fff;font-size:16px;outline:0}
+.st-qw .st-q::placeholder{color:rgba(255,255,255,.55)}
+.st-qw .st-q::-webkit-search-cancel-button{-webkit-appearance:none}
+.st-sort{flex:none;display:inline-flex;align-items:center;gap:5px;box-sizing:border-box;height:40px;min-width:44px;padding:0 12px 0 10px;border:0;border-radius:20px;background:var(--nm-act,rgba(255,255,255,.1));color:#fff;font:inherit;font-size:13px;font-weight:650;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.st-sort svg{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.st-plus{flex:none;display:grid;place-items:center;box-sizing:border-box;width:48px;height:48px;padding:0;border:0;border-radius:50%;background:var(--nm-acc,var(--ld-accent,#f5c542));color:#0B2A3A;cursor:pointer;box-shadow:0 6px 18px rgba(45,212,191,.28);-webkit-tap-highlight-color:transparent;transition:transform .15s ease}
+.st-plus svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
+.st-plus:active,.st-sort:active{transform:scale(.95)}
+.st-plus:focus-visible,.st-sort:focus-visible{outline:2px solid var(--nm-acc,var(--ld-accent,#f5c542));outline-offset:2px}
+.st-swc{display:flex;flex-wrap:wrap;gap:8px}
+.st-sw .st-chip svg{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+html:not(.st-hub) .st-plus{box-shadow:0 6px 18px rgba(0,0,0,.35)}
+html:not(.st-hub) .st-sw .st-chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--ld-rim,rgba(255,255,255,.2));background:transparent;color:var(--ld-accent,#f5c542);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+html.st-hub .st-chip.st-q2{background:transparent;color:var(--nm-acc);border-color:rgba(111,226,210,.35)}
+/* the share box keeps only its reading line and the paste-by-hand field: the + is the one way in */
+.st-sw>.ss-box{margin:0}.st-sw>.ss-box .ss-paste{display:none}.st-sw>.ss-box .ss-st{margin-top:10px}
+@media (max-width:359px){.st-qw{padding-left:12px;gap:6px}.st-sort{padding:0 10px 0 8px}}
+@media (prefers-reduced-motion:reduce){.st-plus{transition:none}.st-plus:active,.st-sort:active{transform:none}}
 html.st-hub .st-chip{box-sizing:border-box;min-height:32px;height:32px;padding:0 12px;border-radius:16px;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:rgba(26,61,74,.7);
   border:1px solid var(--nm-line);color:#fff;font:inherit;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer;transition:transform .15s ease}
 html.st-hub .st-chip.pri{background:var(--nm-acc);border-color:var(--nm-acc);color:#0B2A3A}

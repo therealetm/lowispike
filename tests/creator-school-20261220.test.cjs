@@ -304,11 +304,14 @@ test('the School is a page inside the Creator Studio: one door, loaded before th
   assert.match(SH, /<link rel="stylesheet" href="school\.css\?v=\d+">/);
   assert.match(HOME, /function schoolRow\(\) \{ var SC = W\.StudioSchool; if \(!SC \|\| !SC\.open\) return ''; IC\.school = IC\.school \|\| SC\.icon\(\); return row\('school', 'school', SC\.title\(\), SC\.sub\(\)\); \}/);
   assert.match(HOME, /if \(k === 'school'\) return W\.StudioSchool && W\.StudioSchool\.open\(\);/);
+  /* changed 20 Dec 2026 (Emmanuel: "Creator School is so random. Why didn't you just put it in the menu bar next to Swipe File, Studio,
+     and Download?"): in the tab the School is no longer a full-width row under the top bar but the bar's fourth tab
+     (tests/studio-nav-20261220.test.cjs pins the tab) */
   const hub = HOME.slice(HOME.indexOf('function hubPaint()'), HOME.indexOf('function camHTML()'));
-  assert.match(hub, /scs = D\.createElement\('div'\); scs\.className = 'ld-list st-scs'; HUBEL\.insertBefore\(scs, pane\);/, 'in the tab: the row under the top bar');
+  assert.doesNotMatch(hub, /st-scs|schoolRow/, 'in the tab: no row under the top bar any more');
   assert.match(HOME, /h \+= schoolRow\(\) \+ row\('about'/, 'on the Studio\'s own page: the first row');
-  assert.strictEqual((HOME.match(/schoolRow\(\)/g) || []).length, 3, 'one door per screen (the function, the tab, the rows)');
-  const rail = HOME.slice(HOME.indexOf('function railHTML()'), HOME.indexOf('function swipeHost()')); assert.doesNotMatch(rail, /school/i, 'the top bar keeps its three tabs');
+  assert.strictEqual((HOME.match(/schoolRow\(\)/g) || []).length, 2, 'one door per screen (the function, the rows; in the tab it is a tab)');
+  const rail = HOME.slice(HOME.indexOf('function railHTML()'), HOME.indexOf('function swipeHost()')); assert.match(rail, /tabB\('school'/, 'the top bar has the School as its fourth tab');
   for (const f of ['index.html', 'apple-ui.js', 'home-orbit-v2.js', 'world-home-core.js']) assert.doesNotMatch(R(f), /StudioSchool|school\.js|Creator School/, f + ': nothing on Home');
   for (const id of ['school', 'sclesson', 'scman', 'scedit', 'scprice', 'scgive']) assert.ok(UI.includes("page('" + id + "'"), id + ' is a page of the Studio\'s stack (Back goes one step)');
   assert.match(UI, /function page\(id, o\) \{ var el = P\.push\(id, o\); backFix\(\); return el; \}/);

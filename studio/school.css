@@ -1,7 +1,10 @@
 /* LOWiSPIKE Studio · Creator School (20 Dec 2026): the School's front page, one lesson, the owner's pages. studio/school.js */
 .sc-page{--sc-acc:var(--nm-acc,var(--ld-accent,#f5c542));--sc-line:var(--nm-line,rgba(255,255,255,.16));--sc-glass:var(--nm-glass,rgba(255,255,255,.07))}
-/* the door under the Studio's top bar (studio/home.js) */
-.st-scs{margin:0 0 12px}
+/* 20 Dec 2026: the School is the fourth tab of the Studio's top bar (studio/home.js); its front page draws into .sc-tab, with its
+   name as a small line over the card instead of a page title */
+.sc-tab{display:block;--sc-acc:var(--nm-acc,var(--ld-accent,#f5c542));--sc-line:var(--nm-line,rgba(255,255,255,.16));--sc-glass:var(--nm-glass,rgba(255,255,255,.07))}
+.sc-eye{margin:0 4px 8px;font-size:13px;line-height:18px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--sc-acc)}
+.sc-tab .sc-hero{margin-top:0}
 .sc-pg{display:block}
 .sc-hero{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin:4px 0 0}
 .sc-ic{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:var(--sc-glass);border:1px solid var(--sc-line);color:var(--sc-acc)}

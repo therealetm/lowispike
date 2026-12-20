@@ -364,6 +364,7 @@ Her needs (19 Dec 2026): `her-needs-core.js` (`LowiHerNeedsCore`, pure: threshol
 | `supabase/tx/follow_meals_20261219.sql` (+ `follow_meals_check_20261219.sql`, read-only) | Tables `meal_follows`, `meal_follow_prefs`, `meal_follow_bans`, `meal_recipes`, `n1_follow_done`, `n1_follow_log`, their functions and the two triggers on `messages` (run once). |
 
 ### Studio: the Creator School (20 Dec 2026, DECISIONS.md "the Creator School")
+- 20 Dec 2026 (studio-nav): `W.StudioSchool.mount(el)` draws the front page into the Studio tab bar's fourth tab (`studio/home.js` `schoolHost`, `hubPaint`); `open()` in the tab calls `W.StudioHome.showTab('school')` (and remembers `lowi.studio.hubtab`) instead of pushing a page. The Swipe file's toolbar is one builder, `studio/index.html` `toolbarHTML(id, left, tools)` (tab and page); its + is `plus()` (`StudioShare.paste` / `run`, or `addViralPage(pre)` for the owner).
 
 | File | What it does |
 |---|---|

@@ -61,7 +61,7 @@ test('the record button opens the camera the way the Camera tab did, and the cam
   assert.match(h, /<div class="cs-recw"><button type="button" class="cs-rec" data-h="camgo" aria-label="Record">/, 'one record button, the same action as the old Camera tab');
   assert.equal((h.match(/data-h="camgo"/g) || []).length, 1);
   assert.match(HOME, /if \(k === 'camgo'\) \{ try \{ W\.location\.href = W\.location\.pathname; \}/, 'studio/ without hub: the camera, full screen');
-  assert.match(HOME, /if \(ht0 === 'dl' \|\| ht0 === 'you' \|\| ht0 === 'me'\) HT = ht0;/, 'the Studio tab is remembered for the visit');
+  assert.match(HOME, /if \(ht0 === 'dl' \|\| ht0 === 'you' \|\| ht0 === 'me'( \|\| ht0 === 'school')?\) HT = ht0;/, 'the Studio tab is remembered for the visit');   /* 20 Dec 2026: the School tab too */
   assert.match(HOME, /if \(k === 'tab'\) \{ var nt = b\.dataset\.t; W\.scrollTo\(0, 0\); if \(nt === HT\) return; HT = nt; try \{ W\.sessionStorage\.setItem\('lowi\.studio\.hubtab', HT\);/);
   assert.match(CAM, /hub=1\/\.test\(new URL\(D\.referrer\)\.search\) && W\.history\.length > 1\) \{ W\.history\.back\(\); return; \}/, 'X = exactly one step back, to studio/?hub=1');
   assert.match(CAM, /OLD_ROUTE = \/\[\?&\]\(owner\|s=\|hub=1\)\//, 'studio/?hub=1 is never the camera');

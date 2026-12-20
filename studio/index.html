@@ -27,9 +27,9 @@
 <link rel="stylesheet" href="cam.css?v=7">
 <!-- 13 Dec 2026: inside the app's third tab (studio/?hub=1) the Studio wears the app's teal glass over Misty's world and opens on a top bar (Swipe file, Camera, Download, You; fourth pass) -->
 <script>(function(){try{if(/[?&]hub=1/.test(location.search))document.documentElement.classList.add('st-hub');}catch(e){}})();</script>
-<link rel="stylesheet" href="hub.css?v=6">
+<link rel="stylesheet" href="hub.css?v=7">
 <link rel="stylesheet" href="creators.css?v=1">
-<link rel="stylesheet" href="school.css?v=1">
+<link rel="stylesheet" href="school.css?v=2">
 </head>
 <body>
 <main id="st" class="ld-shell" data-ld-door="studio">
@@ -97,6 +97,10 @@
     whyWorks: ['Why it works', 'Warum es funktioniert', 'Por qué funciona'], on: ['On', 'An', 'Sí'], off: ['Off', 'Aus', 'No'],
     tapAgain: ['Tap again to delete', 'Nochmal tippen zum Löschen', 'Toca otra vez para borrar'], tapAgainS: ['Tap again', 'Nochmal tippen', 'Toca otra vez'],
     savedByYou: ['Saved by you', 'Von dir gespeichert', 'Guardados por ti'],
+    /* 20 Dec 2026: the Swipe file's one toolbar */
+    searchS: ['Search', 'Suchen', 'Buscar'], sortVS: ['Views', 'Aufrufe', 'Vistas'], sortNS: ['Newest', 'Neueste', 'Nuevos'],
+    sortA: ['Sorted by {s}. Tap to sort by {o}.', 'Sortiert nach {s}. Tippen für {o}.', 'Ordenado por {s}. Toca para ordenar por {o}.'],
+    plusA: ['Add a video: paste its TikTok or Instagram link', 'Video hinzufügen: TikTok- oder Instagram-Link einfügen', 'Añadir un vídeo: pega su enlace de TikTok o Instagram'],
     addedN: ['{k} of {n} added', '{k} von {n} hinzugefügt', '{k} de {n} añadidos'], dupN: ['{d} already in your Swipe file', '{d} schon in deiner Swipe-Datei', '{d} ya en tu archivo de swipe']
   };
   for (var w10 in W10) W[w10] = W10[w10];
@@ -264,26 +268,45 @@
     var k = TAB === 'swipe' ? SW.filter(function (x) { return BPS[x.id]; }).length : 0;
     var key = [TAB, SORT, OWNER, EDIT, k, SW.length, STUDY ? 1 : 0].join('|'); if (top.__k === key) return; top.__k = key;
     var q = top.querySelector('.st-q'), had = q && D.activeElement === q;
-    top.innerHTML = '<input id="q" class="ld-field st-q" type="search" autocomplete="off" placeholder="' + esc(t(TAB === 'agent' ? 'searchAg' : 'search')) + '" value="' + esc(Q) + '">' +
-      (TAB === 'swipe' ? '<div class="ld-seg" role="tablist">' + [['views', 'sortV'], ['new', 'sortN']].map(function (x) { var on = SORT === x[0]; return '<button type="button" role="tab" data-sort="' + x[0] + '" aria-selected="' + on + '" class="' + (on ? 'is-on' : '') + '">' + esc(t(x[1])) + '</button>'; }).join('') + '</div>' : '') +
-      (TAB === 'swipe' && OWNER && FULL && !EDIT ? '<button type="button" class="ld-btn ld-btn--primary ld-btn--block" data-sw="addv">' + esc(t('addViral')) + '</button>' +
-        '<div class="ld-list"><button type="button" class="ld-row st-row" data-sw="study"' + (STUDY ? ' disabled' : '') + '><span class="ld-row-tx"><b>' + esc(tf('learned', {k: k, n: SW.length})) + '</b>' + (k < SW.length ? '<small>' + esc(t('studyRest')) + '</small>' : '') + '</span><span class="ld-chev" aria-hidden="true">›</span></button></div>' : '');
+    /* changed 20 Dec 2026: the Swipe file page wears the tab's one toolbar (toolbarHTML); Edit stays in the page's header */
+    top.innerHTML = TAB === 'swipe' ? toolbarHTML('q', SW.length - k, false) : '<input id="q" class="ld-field st-q" type="search" autocomplete="off" placeholder="' + esc(t('searchAg')) + '" value="' + esc(Q) + '">';
     if (had) { var q2 = top.querySelector('.st-q'); try { q2.focus(); q2.setSelectionRange(q2.value.length, q2.value.length); } catch (e) {} }
   }
-  /* 13 Dec 2026, fourth pass: the Swipe file tab keeps the thumbnails near the top: one row with the search and the sort, and for the
-     owner one row of small chips (Add viral videos, Edit, Study the rest) */
+  /* 13 Dec 2026, fourth pass: the Swipe file tab keeps the thumbnails near the top.
+     Changed 20 Dec 2026 (Emmanuel: "the buttons ... add viral video, edit, study the rest, paste link ... most viewed, search swipe file,
+     it's also designed and placed badly"): one calm toolbar. Row one, for everyone: the search with the sort inside it, and the one
+     round mint + (add a video: it pastes the link; for the owner several links on the clipboard, or none, open Add viral videos, the
+     "add many" page). Row two, the owner's rare tools only, quiet: Edit and, while something is left, Study the rest · N. The big
+     Paste link button of swipe-share.js is hidden here (hub.css); its box still shows the reading line and the paste-by-hand field. */
+  var IC_SRCH = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>', IC_SORT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/></svg>',
+    IC_PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>', IC_PEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
+  function toolbarHTML(id, left, tools) {
+    var nv = SORT === 'views', sa = tf('sortA', {s: t(nv ? 'sortV' : 'sortN'), o: t(nv ? 'sortN' : 'sortV')});
+    var chip = function (attr, inner, cls) { return '<button type="button" class="st-chip' + (cls ? ' ' + cls : '') + '" ' + attr + '>' + inner + '</button>'; };
+    return '<div class="st-swr"><div class="st-qw">' + IC_SRCH + '<input id="' + id + '" class="ld-field st-q" type="search" autocomplete="off" enterkeyhint="search" placeholder="' + esc(t('searchS')) + '" aria-label="' + esc(t('search')) + '" value="' + esc(Q) + '">' +
+      '<button type="button" class="st-sort" data-sort="' + (nv ? 'new' : 'views') + '" aria-label="' + esc(sa) + '">' + IC_SORT + '<span>' + esc(t(nv ? 'sortVS' : 'sortNS')) + '</span></button></div>' +
+      (EDIT ? '' : '<button type="button" class="st-plus" data-sw="plus" aria-label="' + esc(t('plusA')) + '">' + IC_PLUS + '</button>') + '</div>' +
+      (OWNER && FULL && (tools || left > 0) ? '<div class="st-swc">' + (tools ? chip('data-sw="edit" aria-pressed="' + EDIT + '"', (EDIT ? '' : IC_PEN) + '<span>' + esc(EDIT ? t('done') : t('edit')) + '</span>', EDIT ? 'is-on' : 'st-q2') : '') +
+        (!EDIT && left > 0 ? chip('data-sw="study"' + (STUDY ? ' disabled' : ''), esc(t('studyRest') + ' · ' + left), 'st-q2') : '') + '</div>' : '');
+  }
   function paintHubTop(top) {
     if (!top) return;
-    if (window.StudioShare) StudioShare.mount(top);   /* 16 Dec 2026: the big Paste link button under the search */
+    if (window.StudioShare) StudioShare.mount(top);   /* 16 Dec 2026: the Paste link box under the search (20 Dec 2026: its big button hidden, the + pastes) */
     var k = SW.filter(function (x) { return BPS[x.id]; }).length, left = SW.length - k;
     var key = ['hub', SORT, OWNER, EDIT, FULL, left, STUDY ? 1 : 0].join('|'); if (top.__k === key) return; top.__k = key;
     var q = top.querySelector('.st-q'), had = q && D.activeElement === q;
-    var chip = function (attr, label, cls) { return '<button type="button" class="st-chip' + (cls ? ' ' + cls : '') + '" ' + attr + '>' + esc(label) + '</button>'; };
-    top.innerHTML = '<div class="st-swr"><input id="qh" class="ld-field st-q" type="search" autocomplete="off" enterkeyhint="search" placeholder="' + esc(t('search')) + '" aria-label="' + esc(t('search')) + '" value="' + esc(Q) + '">' +
-      chip('data-sort="' + (SORT === 'views' ? 'new' : 'views') + '" aria-label="' + esc(t(SORT === 'views' ? 'sortV' : 'sortN')) + '"', t(SORT === 'views' ? 'most' : 'newest'), 'st-sort') + '</div>' +
-      (OWNER && FULL ? '<div class="st-swc">' + (EDIT ? '' : chip('data-sw="addv"', '＋ ' + t('addViral'), 'pri')) + chip('data-sw="edit" aria-pressed="' + EDIT + '"', EDIT ? t('done') : t('edit'), EDIT ? 'is-on' : '') +
-        (!EDIT && left > 0 ? chip('data-sw="study"' + (STUDY ? ' disabled' : ''), t('studyRest') + ' · ' + left) : '') + '</div>' : '');
+    top.innerHTML = toolbarHTML('qh', left, true);
     if (had) { var q2 = top.querySelector('.st-q'); try { q2.focus(); q2.setSelectionRange(q2.value.length, q2.value.length); } catch (e) {} }
+  }
+  /* the +: one tap pastes the link (studio/swipe-share.js reads the clipboard inside the tap). The owner's clipboard is read here once:
+     two or more links open Add viral videos with them in; nothing readable opens it empty (the place to paste one or many by hand) */
+  function linksIn(raw) { return (String(raw || '').match(/https:\/\/[^\s"'<>]+/g) || []).map(function (u) { return u.replace(/[),.]+$/, ''); }).filter(linkOk).filter(function (u, i, a) { return a.indexOf(u) === i; }).slice(0, 40); }
+  function plus() {
+    var SS = window.StudioShare, cb = navigator.clipboard;
+    if (!(OWNER && FULL)) return SS ? SS.paste() : null;
+    if (!cb || !cb.readText) return addViralPage();
+    var pr; try { pr = cb.readText(); } catch (e) { return addViralPage(); }
+    return Promise.resolve(pr).then(function (txt) { var ls = linksIn(txt); if (ls.length > 1 || !SS) return addViralPage(ls.join('\n')); if (ls.length === 1) return SS.run(txt, 'paste'); return addViralPage(); }, function () { addViralPage(); });
   }
   /* structures the Writer already learned (cached on the server; members read them, only the owner's "Study the rest" makes new ones) */
   function exOf(x) { var C = window.StudioLiveCore; return C ? C.exOf(x) : {id: x.id}; }
@@ -308,8 +331,8 @@
     })();
   }
   /* Add viral videos: one field, every TikTok / Instagram link in it (up to 40): fill, words, save, study */
-  function addViralPage() {
-    StudioPages.push('addv', {title: t('addViral'), html: '<label class="ld-label" for="avIn">' + esc(t('pasteLinks')) + '</label><textarea id="avIn" class="ld-field st-area" rows="6" autocapitalize="off" spellcheck="false" placeholder="https://www.tiktok.com/@…"></textarea>' +
+  function addViralPage(pre) {
+    StudioPages.push('addv', {title: t('addViral'), html: '<label class="ld-label" for="avIn">' + esc(t('pasteLinks')) + '</label><textarea id="avIn" class="ld-field st-area" rows="6" autocapitalize="off" spellcheck="false" placeholder="https://www.tiktok.com/@…">' + esc(typeof pre === 'string' ? pre : '') + '</textarea>' +
       '<button type="button" class="ld-btn ld-btn--primary ld-btn--block st-gap" data-sw="fill">' + esc(t('fillStudy')) + '</button><div class="st-prog" hidden></div><div class="st-avout"></div>'});
   }
   function fillStudy(b) {
@@ -337,6 +360,7 @@
   function swAct(k, b) {
     if (k === 'edit') { EDIT = !EDIT; SEL = {}; return render(); }
     if (k === 'addv') return addViralPage();
+    if (k === 'plus') return plus();
     if (k === 'study') return studyRest();
     if (k === 'fill') return fillStudy(b);
     if (k === 'mkpl') { var h = b.dataset.h, ids = ADDED[h] || []; if (!ids.length) return; DOC.lists = lists().concat([{id: 'L' + Date.now().toString(36), name: '@' + h, items: ids}]); b.disabled = true; return save().then(function () { b.remove(); render(); }, function () { b.disabled = false; }); }
@@ -721,7 +745,7 @@
 <script src="creators-core.js?v=1"></script>
 <script src="creators.js?v=1"></script>
 <script src="school-core.js?v=1"></script>
-<script src="school.js?v=1"></script>
+<script src="school.js?v=2"></script>
 <script src="creator-style-core.js?v=2"></script>
 <script src="creator-style.js?v=2"></script>
 <script src="../companion-cam-core.js?v=5"></script>
@@ -736,7 +760,7 @@
 <script src="cam-core.js?v=3"></script>
 <script src="cam.js?v=13"></script>
 <script src="space.js?v=3"></script>
-<script src="home.js?v=10"></script>
+<script src="home.js?v=11"></script>
 <script src="../home-back.js"></script>
 </body>
 </html>

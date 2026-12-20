@@ -204,13 +204,31 @@
     h += listHTML() + levelsHTML() + (has ? '' : '<p class="ld-note sc-honest">' + esc(t('honest')) + '</p>') + ownerHTML() + (ST.old && W.StudioMember && W.StudioMember.owner && W.StudioMember.owner() ? '<p class="ld-note">' + esc(t('notReady')) + '</p>' : '') + '</div>';
     return h;
   }
+  /* 20 Dec 2026 (Emmanuel: "Creator School is so random. Why didn't you just put it in the menu bar next to Swipe File, Studio, and
+     Download?"): in the app's third tab (studio/?hub=1) the School is the fourth tab of the Studio's top bar. Its front page draws into
+     the tab's own element (studio/home.js hubPaint mounts it), not a page, so there is no Back on it: the tabs are the way around. The
+     lesson and the owner's pages still open as pages on top, one Back step each. On the Studio's own page (no tab bar) it stays a page. */
+  var TABEL = null;
+  function tabHTML() { return '<p class="sc-eye">' + esc(t('name')) + '</p>' + frontHTML(); }
+  function mount(host) {
+    if (!host) return;
+    TABEL = host; host.classList.add('sc-page', 'sc-tab');
+    var h = tabHTML(); if (host.__k !== h) { host.__k = h; host.innerHTML = h; }
+    if (!ST.loaded || !mount.__at || Date.now() - mount.__at > 60000) { mount.__at = Date.now(); load(); }
+  }
   function repaint() {
+    if (TABEL && TABEL.isConnected) { var th = tabHTML(); if (TABEL.__k !== th) { TABEL.__k = th; TABEL.innerHTML = th; } }
     var el = P.get('school');
     if (el) { var b = el.querySelector('.st-pg-b'), h = frontHTML(); if (b && b.__k !== h) { var y = el.scrollTop; b.__k = h; b.innerHTML = h; el.scrollTop = y; } }
     if (P.get('scman')) manPaint();
   }
   function open() {
     MSG = '';
+    if (HUB) {   /* the tab, not a page; before the Studio screen is up (back from the checkout) the remembered tab opens it */
+      try { W.sessionStorage.setItem('lowi.studio.hubtab', 'school'); } catch (e) { }
+      if (W.StudioHome && W.StudioHome.showTab) W.StudioHome.showTab('school');
+      return;
+    }
     page('school', {title: t('name'), cls: 'sc-page', render: function (body) { var h = frontHTML(); body.__k = h; body.innerHTML = h; }});
     load();
   }
@@ -379,7 +397,7 @@
   D.addEventListener('submit', function (e) { var f = e.target; if (!f || !f.closest || !f.closest('.sc-page')) return; e.preventDefault(); if (f.id === 'scpForm') priceSave(); else editSave(f); });
   D.addEventListener('input', function (e) { if (e.target && e.target.id === 'scgFind') giveList(); });
 
-  W.StudioSchool = {open: open, load: load, title: function () { return t('name'); }, sub: function () { return t('sub'); }, icon: function () { return IC.cap; },
+  W.StudioSchool = {open: open, load: load, mount: mount, title: function () { return t('name'); }, sub: function () { return t('sub'); }, icon: function () { return IC.cap; },
     state: function () { return {loaded: ST.loaded, member: ST.member, owner: ST.owner, selling: ST.selling, lessons: ST.lessons.length, done: C.progress(ST.lessons, DONE).done}; }};
   if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', comeBack); else comeBack();
 })(window, document);

@@ -76,7 +76,8 @@ test('norm: rail 48/24, tabs 40/20, active #1A3D4A with the #6FE2D2 edge, input 
   assert.match(HUB, /\.st-tab\.is-on\{background:var\(--nm-act\);color:#fff;box-shadow:inset 0 0 0 1px var\(--nm-acc\)\}/);
   assert.match(HUB, /--nm-act:#1A3D4A;--nm-acc:#6FE2D2/);
   assert.match(HUB, /\.st-dl-in\{[^}]*height:48px;[^}]*border-radius:24px;/);
-  assert.match(HUB, /html\.st-hub \.st-swr \.st-q\{[^}]*height:48px;[^}]*border-radius:24px;/);
+  /* changed 20 Dec 2026 (studio-nav): the search and the sort are one pill (.st-qw); the 48/24 input norm is on the pill */
+  assert.match(HUB, /\.st-qw\{[^}]*height:48px;[^}]*border-radius:24px;/);
   assert.match(HUB, /\.st-dc\{padding:16px;border-radius:20px;/);
   assert.match(HUB, /\.st-dc-i\{flex:none;width:64px;height:64px;/, 'big symbols');
 });

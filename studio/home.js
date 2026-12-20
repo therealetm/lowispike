@@ -89,6 +89,9 @@
     /* 13 Dec 2026, fourth pass (Emmanuel: a top bar like Community's: Swipe file, Camera, Download; big symbols so people understand) */
     tSwipe: ['Swipe file', 'Swipe-Datei', 'Archivo de swipe'], tCam: ['Studio', 'Studio', 'Studio'], tDl: ['Download', 'Download', 'Descargar'],
     tYou: ['You and your work', 'Du und deine Arbeit', 'Tú y tu trabajo'], tBar: ['Studio', 'Studio', 'Studio'],
+    /* 20 Dec 2026: the fourth tab, and the Swipe file's short name on its tab (Spanish "Archivo de swipe" does not fit four tabs at 320 px;
+       the tab's spoken label and the page keep the full name) */
+    tSchool: ['School', 'Schule', 'Escuela'], tSwipeT: ['Swipe file', 'Swipe-Datei', 'Swipe'],
     yWork: ['YOUR WORK', 'DEINE ARBEIT', 'TU TRABAJO'], yOwner: ['ONLY YOU (OWNER)', 'NUR DU (BESITZER)', 'SOLO TÚ (DUEÑO)'],
     dlL: ['Paste a link: YouTube, TikTok or Instagram', 'Link einfügen: YouTube, TikTok oder Instagram', 'Pega un enlace: YouTube, TikTok o Instagram'],
     dlL2: ['Paste a TikTok or Instagram link', 'TikTok- oder Instagram-Link einfügen', 'Pega un enlace de TikTok o Instagram'],
@@ -141,7 +144,9 @@
   function chev() { return W.LowiDesign ? W.LowiDesign.icon('chev', 'ld-chev') : '<span class="ld-chev" aria-hidden="true">›</span>'; }
   function row(k, icon, title, sub, extra) { return '<button type="button" class="ld-row st-row" data-h="' + k + '"' + (extra || '') + '><span class="ld-row-ico">' + ic(icon) + '</span><span class="ld-row-tx"><b>' + esc(title) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>' + chev() + '</button>'; }
   /* 20 Dec 2026 Creator School (studio/school.js; Emmanuel: "let's build that into our app. Maybe in the section of Creator Studio"):
-     its one door. In the tab it is the row under the top bar, on every tab; on the Studio's own page it is the first of the rows. */
+     its one door. On the Studio's own page it is the first of the rows. Changed 20 Dec 2026 (Emmanuel: "Creator School is so random.
+     Why didn't you just put it in the menu bar next to Swipe File, Studio, and Download?"): in the tab it is no longer a full-width row
+     under the top bar but the bar's fourth tab, School (railHTML, hubPaint; studio/school.js mount draws its front page there). */
   function schoolRow() { var SC = W.StudioSchool; if (!SC || !SC.open) return ''; IC.school = IC.school || SC.icon(); return row('school', 'school', SC.title(), SC.sub()); }
   var REDUCED = W.matchMedia && W.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -185,7 +190,7 @@
      transcript of any video, saving any video to the phone), and the round picture at its end: You (the account, About you, your
      work, the owner's tools). AI pictures are not offered here any more: they need Google billing, which is off (DECISIONS 30 Nov). */
   var HT = 'swipe', HUBEL = null, SWH = null, DLH = null, TALKW = null;
-  try { var ht0 = W.sessionStorage.getItem('lowi.studio.hubtab'); if (ht0 === 'dl' || ht0 === 'you' || ht0 === 'me') HT = ht0; } catch (e) { }
+  try { var ht0 = W.sessionStorage.getItem('lowi.studio.hubtab'); if (ht0 === 'dl' || ht0 === 'you' || ht0 === 'me' || ht0 === 'school') HT = ht0; } catch (e) { }
   /* 16 Dec 2026 (Emmanuel: "the camera is fine, but we don't actually have a creator space ... turn camera into creator ... Turn it to
      studio. And then have it look like a TikTok account ... with a big record button ... the red thingy. So when they click on that,
      obviously then the camera opens"): the middle tab is "Studio" (HT 'me') and no longer the door to the camera. It shows the
@@ -195,11 +200,12 @@
   var CSUB = 'vid';
   try { var cs0 = W.sessionStorage.getItem('lowi.studio.cs.sub'); if (cs0 === 'pho' || cs0 === 'idea' || cs0 === 'sav') CSUB = cs0; } catch (e) { }
   function wb(k, label, pri, cls) { return '<button type="button" class="st-wb' + (pri ? ' pri' : '') + (cls ? ' ' + cls : '') + '" data-h="' + k + '">' + esc(label) + '</button>'; }
-  function tabB(k, label) { var on = HT === k; return '<button type="button" class="st-tab' + (on ? ' is-on' : '') + '" role="tab" aria-selected="' + on + '" data-h="tab" data-t="' + k + '">' + esc(label) + '</button>'; }
+  function tabB(k, label, aria) { var on = HT === k; return '<button type="button" class="st-tab' + (on ? ' is-on' : '') + '" role="tab" aria-selected="' + on + '" data-h="tab" data-t="' + k + '"' + (aria ? ' aria-label="' + esc(aria) + '"' : '') + '>' + esc(label) + '</button>'; }
+  function school() { return !!(W.StudioSchool && W.StudioSchool.mount); }
   function railHTML() {
     var a = A() || {}, on = HT === 'you';
-    return '<div class="st-tabs" role="presentation">' + tabB('swipe', t('tSwipe')) +
-      tabB('me', t('tCam')) + tabB('dl', t('tDl')) + '</div>' +
+    return '<div class="st-tabs" role="presentation">' + tabB('swipe', t('tSwipeT'), t('tSwipeT') !== t('tSwipe') ? t('tSwipe') : '') +
+      tabB('me', t('tCam')) + tabB('dl', t('tDl')) + (school() ? tabB('school', t('tSchool'), W.StudioSchool.title()) : '') + '</div>' +
       '<button type="button" class="st-pf' + (on ? ' is-on' : '') + '" role="tab" aria-selected="' + on + '" data-h="tab" data-t="you" aria-label="' + esc(t('tYou')) + '">' + (W.StudioAcc ? W.StudioAcc.avatar(a, 40) : ic('about')) + '</button>';
   }
   /* the Swipe file tab: one element for the whole visit, so the search keeps its text and focus when the screen repaints */
@@ -209,6 +215,9 @@
     SWH.innerHTML = '<div class="st-sw-top"></div><div class="st-prog" hidden></div><div class="st-list"></div>';
     return SWH;
   }
+  /* 20 Dec 2026: the School tab: one element for the visit; studio/school.js draws its front page into it */
+  var SCH = null;
+  function schoolHost() { if (!SCH) { SCH = D.createElement('div'); SCH.className = 'st-school'; } return SCH; }
   /* ---- the Download tab: one field for the link, then one card per thing you can do, each with a big symbol ---- */
   function dlHost() {
     if (DLH) return DLH;
@@ -320,13 +329,11 @@
     var top = HUBEL.querySelector('.st-top'), pane = HUBEL.querySelector('.st-pane'), rh = railHTML();
     if (top.__k !== rh) { top.__k = rh; top.innerHTML = rh; top.__fw = 0; }
     if (top.__fw !== W.innerWidth && fitTabs(top)) top.__fw = W.innerWidth;
+    if (HT === 'school' && !school()) HT = 'swipe';
     HUBEL.setAttribute('data-tab', HT);
-    var scs = HUBEL.querySelector('.st-scs'), sch = schoolRow();   /* 20 Dec 2026: the door to the Creator School */
-    if (sch && !scs) { scs = D.createElement('div'); scs.className = 'ld-list st-scs'; HUBEL.insertBefore(scs, pane); }
-    if (scs && scs.__k !== sch) { scs.__k = sch; scs.innerHTML = sch; }
-    pane.setAttribute('aria-label', HT === 'you' ? t('tYou') : HT === 'dl' ? t('tDl') : HT === 'me' ? t('tCam') : t('tSwipe'));
-    var el = HT === 'swipe' ? swipeHost() : HT === 'dl' ? dlHost() : null;
-    if (el) { if (pane.firstChild !== el || pane.childNodes.length !== 1) { pane.innerHTML = ''; pane.__k = ''; pane.appendChild(el); if (HT === 'swipe' && S.render) S.render(); } if (HT === 'dl') dlPaint(); return; }
+    pane.setAttribute('aria-label', HT === 'you' ? t('tYou') : HT === 'dl' ? t('tDl') : HT === 'me' ? t('tCam') : HT === 'school' ? W.StudioSchool.title() : t('tSwipe'));
+    var el = HT === 'swipe' ? swipeHost() : HT === 'dl' ? dlHost() : HT === 'school' ? schoolHost() : null;
+    if (el) { if (pane.firstChild !== el || pane.childNodes.length !== 1) { pane.innerHTML = ''; pane.__k = ''; pane.appendChild(el); if (HT === 'swipe' && S.render) S.render(); } if (HT === 'dl') dlPaint(); if (HT === 'school') W.StudioSchool.mount(el); return; }
     var SP = HT === 'me' ? W.StudioSpace : null; if (SP) SP.load(A());
     var yh = SP ? SP.html(A(), CSUB) : youHTML(); if (pane.__k !== yh) { pane.__k = yh; pane.innerHTML = yh; }
   }
@@ -900,7 +907,9 @@
   /* changed 13 Dec 2026, fourth pass: the Swipe file draws itself into the tab (swipeHost, studio/index.html listEl), so a new list
      repaints nothing here */
   W.StudioHome = {mount: mount, repaint: function (why) { if (why === 'swipe') return; soon(); }, talkNext: talkNext, part: partPage, write: write, t: t, _T: T,
-    swipeHost: function () { return SWH && SWH.isConnected ? SWH : null; }, space: function () { if (HT === 'me') soon(); }, tab: function () { return hub() && HV === 'menu' ? HT : ''; }};
+    swipeHost: function () { return SWH && SWH.isConnected ? SWH : null; }, space: function () { if (HT === 'me') soon(); }, tab: function () { return hub() && HV === 'menu' ? HT : ''; },
+    /* 20 Dec 2026: another file opens a tab of the top bar (studio/school.js: the School is a tab) */
+    showTab: function (k) { if (!hub() || ['swipe', 'me', 'dl', 'school', 'you'].indexOf(k) < 0) return; HV = 'menu'; HT = k; try { W.sessionStorage.setItem('lowi.studio.hubtab', HT); } catch (er) { } if (MAIN) { W.scrollTo(0, 0); paint(); } }};
   /* 10 Dec 2026 (phase 6): with the camera screen on (studio/cam.js), this old screen is the owner's tools page (studio/owner.html,
      ?owner) only; members never get it, and nothing here reads the phone's B-rolls or recordings at open */
   var R0 = D.getElementById('st'); if (R0 && !R0.__home && !(W.StudioCam && W.StudioCam.on())) { R0.__home = 1; mount(R0); }

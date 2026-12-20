@@ -213,6 +213,9 @@
     SUB.screen = ['Which app costs you most', 'Welche App dich am meisten kostet', 'Qué app te cuesta más']; VAL.screen = () => '›';
     const SCREEN_ROOM = false;   /* 16 Dec 2026 (the owner: "hide the whole thing"): the room is not listed until it fills itself */
     if (SCREEN_ROOM) [ORDER, WIDE, OPEN].forEach(l => l.push('screen'));
+    /* 20 Dec 2026 (the owner: "Bring back the cycle for woman in widget for girls with pms"): the cycle widget (cycle-widget.js) stands
+       first, its own widget; it draws nothing for people who chose "man" or said "Not for me" */
+    ORDER.unshift('cycle'); WIDE.unshift('cycle');
     const tile = k => { const e = EMB[k]; return '<section class="w3 w3-tile" data-w3="' + k + '"><button type="button" class="w3-tbtn" data-w3a="focus" data-k="' + k + '"><span class="w3-i" aria-hidden="true">' + e.i + '</span><span class="w3-tt"><b>' + esc(e.t[li()]) + '</b><small>' + esc(SUB[k][li()]) + '</small></span><span class="w3-tv">' + esc(tryv(VAL[k], '›')) + '</span></button></section>'; };
     const embPane = k => { const e = EMB[k]; return '<section class="w3 w3-pane w3-emb w3-solo' + (TILES ? ' w3-focus' : '') + '" data-w3="' + k + '"><header class="w3-ph">' + (TILES ? '<button type="button" class="w3-back" data-w3a="unfocus" aria-label="' + esc(L('Back to all widgets', 'Zurück zu allen Widgets', 'Volver a todos los widgets')) + '">‹</button>' : '') + '<span class="w3-i" aria-hidden="true">' + e.i + '</span><b>' + esc(e.t[li()]) + '</b></header>' + (k === 'move' ? '<div class="w3-slot w3-pslot" data-slot="player"></div>' : '') + '<div class="w3-slot" data-slot="' + k + '"></div></section>'; };
     /* put each room into its widget (called after every paint and every 700 ms while the widget room is open: a room that draws itself
@@ -325,6 +328,7 @@
        Kitchen / Workout Lab buttons under Settings are gone; the two rooms stand open right below. A row left from an older build is
        removed on repaint (below). */
     const WG = { water: wWater, fast: wFast, sleep: wSleep, shop: wShop, book: wBook, feel: wFeel, move: wMove, kitchen: wKitchen, lib: wLib };
+    WG.cycle = () => tryv(() => W.LowiCycleWidget ? W.LowiCycleWidget.html() : '', '');   /* 20 Dec 2026: the cycle widget */
     function html() {
         solo = layout();
         if (TILES && focus && embOn(focus)) return '<div class="w3-grid w3-focused">' + embPane(focus) + '</div>';

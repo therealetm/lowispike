@@ -49,7 +49,7 @@ t('Mirror mode, a page opened from a widget and the Period page stay inside the 
   assert.match(CSSW, /#rdWard3 #mmOv\[data-w3emb\]\{position:relative!important/);
   assert.match(JS, /function adopt\(n, host\)/, 'a full-screen page opened by a tap in a widget is placed under that widget');
   assert.match(JS, /if \(cs\.position !== 'fixed' \|\| cs\.display === 'none' \|\| r\.width < innerWidth \* \.8 \|\| r\.height < innerHeight \* \.6\) return;/);
-  assert.match(JS, /POP_NEVER = '#rdWard3,#rdDock,#rdStudio,\.lsp,#r2gate/, 'never the store page, the account form or the tabs');
+  assert.match(JS, /POP_NEVER = '#rdWard3,#cshWrap,#rdDock,#rdStudio,\.lsp,#r2gate/, 'never the store page, the account form, the camera sheet or the tabs');   /* changed 20 Dec 2026 (lead): the camera sheet is never placed inside a widget */
   assert.match(JS, /undockPlayer\(\); undockMirror\(\); unpop\(\);/, 'everything goes back when the widget room closes');
   assert.match(CSSW, /#rdWard3 \[data-w3emb="pop"\]\{position:relative!important/);
   assert.match(JS, /W\.LowiCycleDoor\.isOpen\(\) \? c : D\.getElementById\('fstDoor'\)/, 'Period and fasting swap inside one widget');

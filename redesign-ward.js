@@ -402,7 +402,7 @@
     let backN = 0;
     /* 14 Dec 2026: the Workout Lab's own pages (STAGE_SEL) go on its stage, never into a popwrap (a popwrap can sit inside a machine card,
        which removes itself on Start: that threw Mirror mode away) */
-    const POP_NEVER = '#rdWard3,#rdDock,#rdStudio,.lsp,#r2gate,#pfHint,.lw-bx,#ltTour,.lt-tour,#mv-player,#mmOv,.co-ov,.mf-celebrate,[role="alert"],[role="status"]';
+    const POP_NEVER = '#rdWard3,#cshWrap,#rdDock,#rdStudio,.lsp,#r2gate,#pfHint,.lw-bx,#ltTour,.lt-tour,#mv-player,#mmOv,.co-ov,.mf-celebrate,[role="alert"],[role="status"]';
     function adopt(n, host) {
         if (!n || n.nodeType !== 1 || n.parentNode !== D.body || (n.matches && n.matches(POP_NEVER))) return;
         let cs, r; try { cs = getComputedStyle(n); r = n.getBoundingClientRect(); } catch (e) { return; }
@@ -444,6 +444,8 @@
            machine card is open, that page's own Escape closes it and the widget room stays. Read before them (capture). */
         D.addEventListener('keydown', e => {
             if (e.key !== 'Escape' || !el.classList.contains('on')) return;
+            /* 20 Dec 2026 (lead): a page opened over the room (a recipe, My cycle) closes alone: one step */
+            try { if (W.LowiR2 && W.LowiR2.openCount && W.LowiR2.openCount() > 0) return; } catch (x) { }
             const ps = body.querySelector('[data-slot="player"]');
             if ((ps && ps.children.length) || el.querySelector('.gy-card') || D.querySelector('.mf-celebrate')) return;
             if (H.classList.contains('w3-cover') || Date.now() - (cover.off || 0) < 1500 || Date.now() - (stage.off || 0) < 1500) return; /* the Back that ended a workout is that one step */

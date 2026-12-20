@@ -116,6 +116,8 @@
     }
     if (D.readyState === 'complete') setTimeout(warm, 4000); else W.addEventListener('load', () => setTimeout(warm, 4000));
     W.addEventListener('lowi:setup-done', () => setTimeout(warm, 4000));
+    /* 20 Dec 2026 (studio-pay): back from paying for the Studio, its tab opens by itself (studio/member.js sets lowi.studio.reopen) */
+    try { const r = +localStorage.getItem('lowi.studio.reopen') || 0; if (r) { localStorage.removeItem('lowi.studio.reopen'); if (Date.now() - r < 120000) setTimeout(() => { const b = D.querySelector('#rdDock .rd-t[data-rd="studio"]'); if (b) b.click(); }, 1500); } } catch (e) { }
     W.addEventListener('message', e => {
         if (e.origin !== location.origin || !e.data || e.data.lowiStudio !== 'close') return;
         if (fr && e.source !== fr.contentWindow) return;

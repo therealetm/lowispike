@@ -14,7 +14,15 @@
    - The price field carries the lowest sensible price, faded, inside it ("min. 9") and one line that says where it comes from.
    changed 10 Dec 2026 (owner message 13: one Studio screen, no pop-ups): the member gate is a full page (#mlock: hero, one primary
    button, a note; the round Back closes it, no centred card and no "Not now"), and Members is a row on the main screen
-   (studio/home.js calls StudioMember.admin), not a pill. */
+   (studio/home.js calls StudioMember.admin), not a pill.
+   changed 20 Dec 2026 (Emmanuel: "creator studio can be viewed but only used by members who pay (let me set the price)"):
+   - sheet() hands over to the Studio's one paywall sheet (studio/paywall.js) when it is there; the page below stays as its fallback.
+   - The server's members_only answer opens the sheet only right after a tap: a background request (a check whether the server knows a
+     feature) no longer puts the lock over the Studio the moment a non-member opens it.
+   - Members > price: one field and the currency (EUR, USD, GBP, CHF), saved on the server (public.studio_settings, written by the
+     member function after Stripe made the price; supabase/tx/studio_price_20261220.sql). The paywall shows that price.
+   - The checkout leaves the app's frame (Stripe does not open inside a frame) and the paywall keeps the wish, so the person continues
+     where they were. */
 (function () {
   'use strict';
   /* ---- what a member can cost, and the lowest monthly price that still covers it ---- */
@@ -82,9 +90,15 @@
     aTitle: ['Sign in or register to use the AI', 'Melde dich an oder registriere dich, um die KI zu nutzen', 'Inicia sesión o regístrate para usar la IA'],
     /* changed 10 Dec 2026 (review): it named "New texts" and "Generate", buttons the one-screen Studio no longer has */
     aBody: ['The gold Write button, AI pictures and read-aloud are for members.', 'Der goldene Schreiben-Knopf, KI-Bilder und Vorlesen sind für Mitglieder.', 'El botón dorado Escribir, las imágenes con IA y la lectura en voz alta son para miembros.'],
-    notNow: ['Not now', 'Jetzt nicht', 'Ahora no']
+    notNow: ['Not now', 'Jetzt nicht', 'Ahora no'],
+    /* 20 Dec 2026: the price with its currency, and a look at the paywall as people see it */
+    priceC: ['Monthly price', 'Monatspreis', 'Precio mensual'], curL: ['Currency', 'Währung', 'Moneda'],
+    curWait: ['Saved in euros: the other currencies wait for the server update.', 'In Euro gespeichert: Die anderen Währungen warten auf das Server-Update.', 'Guardado en euros: las otras monedas esperan la actualización del servidor.'],
+    pvBtn: ['See what people see', 'Ansehen, was die Leute sehen', 'Ver lo que ve la gente']
   };
   function t(k, p, a2) { var a = TX[k]; return String(a[L === 'de' ? 1 : L === 'es' ? 2 : 0]).replace('{p}', p || '').replace('{a}', a2 || ''); }
+  var CURS = ['eur', 'usd', 'gbp', 'chf'], CUR = 'eur';
+  function money(c, cur) { var n = (c || 0) / 100, k = CURS.indexOf(String(cur || '').toLowerCase()) >= 0 ? String(cur).toUpperCase() : 'EUR'; try { return n.toLocaleString(L === 'de' ? 'de-DE' : L === 'es' ? 'es-ES' : 'en-IE', {style: 'currency', currency: k, minimumFractionDigits: n % 1 ? 2 : 0}); } catch (e) { return k + ' ' + n; } }
   function eur(c) { var n = (c || 0) / 100; try { return n.toLocaleString(L === 'de' ? 'de-DE' : L === 'es' ? 'es-ES' : 'en-IE', {style: 'currency', currency: 'EUR', minimumFractionDigits: n % 1 ? 2 : 0}); } catch (e) { return '€' + n; } }
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); };
   var CENTS = 0, SBC = null, SIGNED = (function () { try { return !!localStorage.getItem('lowi.auth'); } catch (e) { return false; } })(), DONE = false, BUSY = false, MSG = '';
@@ -93,7 +107,7 @@
 
   /* the gate inside a video page (index.html open() calls this for non-members) */
   function gate(shared) {
-    var price = CENTS ? eur(CENTS) : '', h, body, btns;
+    var price = CENTS ? money(CENTS, CUR) : '', h, body, btns;
     if (!SIGNED) { h = t('sTitle'); body = t(OPEN ? 'oBody' : 'sBody'); btns = '<a class="ml-go ld-btn ld-btn--primary ld-btn--block" href="../?door=studio">' + esc(t('sGo')) + '</a>'; }
     else if (shared) { h = t('pTitle'); body = t('pBody'); btns = '<button class="ml-go2 ld-btn ld-btn--glass ld-btn--block" data-mg="buy"' + (BUSY ? ' disabled' : '') + '>' + esc(BUSY ? t('opening') : price ? t('orBuy', price) : t('go')) + '</button>'; }
     else { h = t('title'); body = t('full'); btns = (price ? '<p class="ml-price">' + esc(t('per', price)) + '</p>' : '') + '<button class="ml-go ld-btn ld-btn--primary ld-btn--block" data-mg="buy"' + (BUSY || !DONE ? ' disabled' : '') + '>' + esc(BUSY ? t('opening') : DONE ? t('go') : t('checking')) + '</button>'; }
@@ -103,7 +117,7 @@
   /* 3 Dec 2026 evening (Emmanuel: a proper full sheet, not the small toast): one sheet on screen for "view more" and for the AI */
   var MEM = null, SK = 'view';
   function sheetHTML() {
-    var price = CENTS ? eur(CENTS) : '', ai = SK === 'ai', shared = !ai && W.StudioShared && W.StudioShared(), h, body, btns;
+    var price = CENTS ? money(CENTS, CUR) : '', ai = SK === 'ai', shared = !ai && W.StudioShared && W.StudioShared(), h, body, btns;
     if (!SIGNED) { h = t(ai ? 'aTitle' : 'vTitle'); body = t(OPEN ? 'oBody' : ai ? 'aBody' : 'vBody'); btns = '<a class="ml-go ld-btn ld-btn--primary ld-btn--block" href="../?door=studio">' + esc(t('sGo')) + '</a>'; }
     else if (shared) { h = t('pTitle'); body = t('pBody'); btns = '<button class="ml-go ld-btn ld-btn--primary ld-btn--block" data-mg="buy"' + (BUSY ? ' disabled' : '') + '>' + esc(BUSY ? t('opening') : price ? t('orBuy', price) : t('go')) + '</button>'; }
     else { h = t('title'); body = t(ai ? 'aBody' : 'full'); btns = '<button class="ml-go ld-btn ld-btn--primary ld-btn--block" data-mg="buy"' + (BUSY || !DONE ? ' disabled' : '') + '>' + esc(BUSY ? t('opening') : DONE ? t('go') : t('checking')) + '</button>'; }
@@ -111,9 +125,14 @@
     return '<div class="ml-pg" role="region" aria-labelledby="mlh"><div class="ld-card ld-card--hero ml-hero"><span class="ml-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></span>' +
       '<h1 id="mlh" class="ml-h">' + esc(h) + '</h1><p class="ml-body">' + esc(body) + '</p></div>' + btns + (MSG ? '<p class="ld-note ml-note">' + esc(MSG) + '</p>' : '') + '</div>';
   }
-  function sheet(kind) { SK = kind === 'ai' ? 'ai' : 'view'; MSG = ''; var m = D.getElementById('mlock'); if (!m) { m = D.createElement('section'); m.id = 'mlock'; m.className = 'st-page'; m.setAttribute('data-ld-door', 'studio'); D.body.appendChild(m); }
+  function sheet(kind) { SK = kind === 'ai' ? 'ai' : 'view'; MSG = ''; if (W.StudioPaywall) return W.StudioPaywall.show(SK, {force: true}); var m = D.getElementById('mlock'); if (!m) { m = D.createElement('section'); m.id = 'mlock'; m.className = 'st-page'; m.setAttribute('data-ld-door', 'studio'); D.body.appendChild(m); }
     m.hidden = false; m.innerHTML = sheetHTML(); var g = m.querySelector('.ml-go'); if (g) try { g.focus(); } catch (e) {} }
-  function sheetRedraw() { var m = D.getElementById('mlock'); if (m && !m.hidden) m.innerHTML = sheetHTML(); }
+  function sheetRedraw() { if (W.StudioPaywall && W.StudioPaywall.redraw()) return; var m = D.getElementById('mlock'); if (m && !m.hidden && !m.classList.contains('pw')) m.innerHTML = sheetHTML(); }
+  /* the sign-in page for someone without an account where the app's one sign-up sheet is not around (studio/ on its own) */
+  function doorSheet(kind) { SK = kind === 'ai' ? 'ai' : 'view'; MSG = ''; var m = D.getElementById('mlock'); if (!m) { m = D.createElement('section'); m.id = 'mlock'; D.body.appendChild(m); } m.className = 'st-page'; m.setAttribute('data-ld-door', 'studio');
+    m.hidden = false; m.innerHTML = sheetHTML(); var g = m.querySelector('.ml-go'); if (g) try { g.focus(); } catch (e) {} }
+  /* 20 Dec 2026: only right after a tap (studio/paywall.js tapped); a background request the server refuses opens nothing */
+  function gateNow() { return !W.StudioPaywall || W.StudioPaywall.tapped(); }
   /* the page closes with the Studio's round Back (studio/pages.js), the phone's Back or Escape: one step */
   /* the AI (studio-ai, ai-media) answers members and the owner only; the server checks too. Non-members get the sheet, no call. */
   var F0 = W.fetch && W.fetch.bind(W);
@@ -121,8 +140,8 @@
   function denied(st) { return new Response(JSON.stringify({ok: false, error: st === 401 ? 'sign_in' : 'members_only'}), {status: st, headers: {'Content-Type': 'application/json'}}); }
   if (F0) W.fetch = function (u, init) { var url = typeof u === 'string' ? u : u && u.url || '';
     if (!aiCall(url, init)) return F0(u, init);
-    if (MEM === false) { sheet('ai'); return Promise.resolve(denied(SIGNED ? 403 : 401)); }
-    return F0(u, init).then(function (r) { if (r.status === 403 || r.status === 401) r.clone().json().then(function (j) { if (j && (j.error === 'members_only' || j.error === 'sign_in')) { if (j.error === 'sign_in') SIGNED = false; MEM = false; sheet('ai'); } }, function () {}); return r; }); };
+    if (MEM === false) { if (gateNow()) sheet('ai'); return Promise.resolve(denied(SIGNED ? 403 : 401)); }
+    return F0(u, init).then(function (r) { if (r.status === 403 || r.status === 401) r.clone().json().then(function (j) { if (j && (j.error === 'members_only' || j.error === 'sign_in')) { if (j.error === 'sign_in') SIGNED = false; MEM = false; if (gateNow()) sheet('ai'); } }, function () {}); return r; }); };
   function redraw() { sheetRedraw(); var g = D.getElementById('mgate'); if (!g) return; var shared = g.getAttribute('data-shared') === '1'; var w = D.createElement('div'); w.innerHTML = gate(shared); var n = w.firstChild; n.setAttribute('data-shared', shared ? '1' : '0'); g.replaceWith(n); }
   /* 4 Dec 2026 focused doors: "Sign in or register" goes to the app's one sign-in (../). Remember this exact page (a shared strategy keeps
      its key) so door-return.js on the app page brings the person straight back here once they hold an account. */
@@ -144,16 +163,22 @@
     F0(FN.replace('/functions/v1/member', '/rest/v1/rpc/studio_open'), {method: 'POST', headers: {'Content-Type': 'application/json', apikey: PUBKEY, Authorization: 'Bearer ' + PUBKEY}, body: '{}'})
       .then(function (r) { return r.ok ? r.json() : false; }).then(function (j) { if ((j === true) !== OPEN) { OPEN = j === true; redraw(); } }).catch(function () {}); }
   function check() {
-    call({action: 'status'}).then(function (j) { CENTS = j.cents || 0; DONE = true; MEM = !!(j.member || j.owner); OPEN = !!j.open; HAS = typeof j.open === 'boolean';
+    call({action: 'status'}).then(function (j) { CENTS = j.cents || 0; CUR = CURS.indexOf(String(j.currency || '').toLowerCase()) >= 0 ? String(j.currency).toLowerCase() : 'eur'; DONE = true; MEM = !!(j.member || j.owner); OPEN = !!j.open; HAS = typeof j.open === 'boolean';
       if (j.anon && !MEM) SIGNED = false;   /* a guest session is not an account: the sheets say "Sign in or register", never "Become a member" */
       if (j.member || j.owner) { var p = j.refresh && SBC ? SBC.auth.refreshSession().catch(function () {}) : Promise.resolve(); p.then(function () { if (W.StudioMemberReady) W.StudioMemberReady(); }); }
       if (/^#member-ok$/.test(location.hash)) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
-      if (j.owner) adminButton(); redraw(); })
-      .catch(function (e) { DONE = true; if (String(e && e.message) === 'sign_in') { SIGNED = false; MEM = false; openAsk(); } redraw(); });
+      if (j.owner) adminButton(); redraw(); settle(); })
+      .catch(function (e) { DONE = true; if (String(e && e.message) === 'sign_in') { SIGNED = false; MEM = false; openAsk(); } redraw(); settle(); });
   }
+  /* someone signed in or registered through the app's one sign-up sheet (the page around the Studio tab): the same site's storage
+     changes here too, so the Studio asks again and the paywall follows */
+  W.addEventListener('storage', function (e) { if (e.key !== 'lowi.auth') return; var s = false; try { var a = JSON.parse(e.newValue || 'null'); s = !!(a && a.user && !a.user.is_anonymous); } catch (x) {}
+    if (s && !SIGNED) { SIGNED = true; MEM = null; DONE = false; check(); } else if (!s && SIGNED && !e.newValue) { SIGNED = false; MEM = false; } });
+  function settle() { if (W.StudioPaywall) try { W.StudioPaywall.settle(); } catch (e) {} }
+  /* 20 Dec 2026: Stripe's page does not open inside the app's frame: the whole window goes there, and comes back to the Studio */
   function buy() {
     if (BUSY) return; BUSY = true; MSG = ''; redraw();
-    call({action: 'checkout'}).then(function (j) { location.href = j.url; })
+    call({action: 'checkout'}).then(function (j) { if (!j || !/^https:\/\//.test(j.url || '')) throw new Error('http'); if (W.StudioPaywall) W.StudioPaywall.leaving(); try { (W.top && W.top !== W ? W.top : W).location.href = j.url; } catch (e) { location.href = j.url; } })
       .catch(function (e) { BUSY = false; if (String(e && e.message) === 'sign_in') SIGNED = false; MSG = SIGNED ? t('fail') : ''; redraw(); });
   }
 
@@ -168,8 +193,9 @@
     s.innerHTML = '<div class="ml-sheet"><header class="st-pg-h"><span class="st-pg-sp" aria-hidden="true"></span><h1 class="ld-head-title st-pg-t">' + esc(t('members')) + '</h1><span class="st-pg-sp"></span></header>' +
       '<div class="ml-lock"><span><b id="mlkh">' + esc(t('lock')) + '</b><small id="mlks"></small></span><button type="button" class="ml-sw" id="mlk" role="switch" aria-labelledby="mlkh" aria-describedby="mlks"><i></i></button></div>' +
       '<div class="ml-ask" id="mlka" hidden><b>' + esc(t('openQ')) + '</b><span><button type="button" class="ld-btn ld-btn--primary" id="mlky">' + esc(t('openYes')) + '</button><button type="button" class="ld-btn ld-btn--glass" id="mlkn">' + esc(t('openNo')) + '</button></span></div><p class="ml-msg" id="mlkm" role="status"></p>' +
-      '<label class="ml-lab">' + esc(t('price')) + '<span class="ml-pr"><span class="ml-in"><input id="mlpr" type="number" inputmode="decimal" min="1" max="1000" step="0.01" value="' + (CENTS ? CENTS / 100 : '') + '" placeholder="' + F.min + '" aria-describedby="mlmin"><i class="ml-min" aria-hidden="true">' + esc(t('minTag', String(F.min))) + '</i></span><button class="ld-btn ld-btn--primary" id="mlps">' + esc(t('save')) + '</button></span></label>' +
+      '<label class="ml-lab" for="mlpr">' + esc(t('priceC')) + '</label><span class="ml-pr"><select id="mlcur" class="ml-cur" aria-label="' + esc(t('curL')) + '">' + CURS.map(function (c) { return '<option value="' + c + '"' + (c === CUR ? ' selected' : '') + '>' + c.toUpperCase() + '</option>'; }).join('') + '</select><span class="ml-in"><input id="mlpr" type="number" inputmode="decimal" min="1" max="1000" step="0.01" value="' + (CENTS ? CENTS / 100 : '') + '" placeholder="' + F.min + '" aria-describedby="mlmin"><i class="ml-min" aria-hidden="true">' + esc(t('minTag', String(F.min))) + '</i></span><button class="ld-btn ld-btn--primary" id="mlps">' + esc(t('save')) + '</button></span>' +
       '<p class="ml-msg" id="mlmin">' + esc(t('minWhy', minP, eur(Math.round(F.ai * 100)))) + '</p><p class="ml-msg" id="mlpm" role="status"></p>' +
+      (W.StudioPaywall ? '<button type="button" class="ld-btn ld-btn--glass ld-btn--block ml-pv" id="mlpv">' + esc(t('pvBtn')) + '</button>' : '') +
       '<input class="ml-find" id="mlf" type="search" placeholder="' + esc(t('find')) + '"><div class="ml-list" id="mll"><p class="ml-msg">' + esc(t('checking')) + '</p></div></div>';
     D.body.appendChild(s); var US = []; try { D.getElementById('mlk').focus({preventScroll: true}); } catch (e) {}
     /* the payment lock: locking is one tap; opening the Studio for everyone asks once, because their AI use is then the owner's */
@@ -182,8 +208,11 @@
     D.getElementById('mlky').onclick = function () { lockSet(true); };
     D.getElementById('mlkn').onclick = function () { ask.hidden = true; try { sw.focus(); } catch (e) {} };
     lockPaint();
-    D.getElementById('mlps').onclick = function () { var v = Number(D.getElementById('mlpr').value), m = D.getElementById('mlpm'); this.disabled = true; var me = this;
-      call({action: 'price', euros: v}).then(function (j) { CENTS = j.cents; m.textContent = t('saved', eur(j.cents)) + (j.cents < F.cents ? ' ' + t('low', minP) : ''); }).catch(function () { m.textContent = t('fail'); }).then(function () { me.disabled = false; }); };
+    /* 20 Dec 2026: the amount and its currency; an older server reads only "euros" and answers without a currency: then it is euros */
+    D.getElementById('mlps').onclick = function () { var v = Number(String(D.getElementById('mlpr').value).replace(',', '.')), cur = D.getElementById('mlcur').value, m = D.getElementById('mlpm'); this.disabled = true; var me = this;
+      call({action: 'price', euros: v, amount: v, currency: cur}).then(function (j) { CENTS = j.cents; var old = typeof j.currency !== 'string'; CUR = old ? 'eur' : String(j.currency).toLowerCase(); if (old) D.getElementById('mlcur').value = 'eur';
+        m.textContent = t('saved', money(j.cents, CUR)) + (j.cents < F.cents ? ' ' + t('low', minP) : '') + (old && cur !== 'eur' ? ' ' + t('curWait') : ''); if (W.StudioPaywall) W.StudioPaywall.redraw(); }).catch(function () { m.textContent = t('fail'); }).then(function () { me.disabled = false; }); };
+    var pv = D.getElementById('mlpv'); if (pv) pv.onclick = function () { W.StudioPaywall.show('ai', {preview: true}); };
     function list() { var q = String(D.getElementById('mlf').value || '').toLowerCase();
       D.getElementById('mll').innerHTML = US.filter(function (u) { return !q || (u.name + ' ' + u.email).toLowerCase().indexOf(q) >= 0; }).slice(0, 200).map(function (u) {
         return '<div class="ml-u">' + (u.avatar && /^https:\/\//.test(u.avatar) ? '<img class="ml-av" src="' + esc(u.avatar) + '" alt="" loading="lazy">' : '<i class="ml-av">' + esc(String(u.name || u.email || '?').charAt(0).toUpperCase()) + '</i>') + '<span><b>' + esc(u.name || u.email || t('noName')) + '</b><small>' + esc(u.name ? u.email : '') + (u.paid ? ' · ' + esc(t('paid')) : '') + '</small></span>' +
@@ -194,6 +223,7 @@
     call({action: 'users'}).then(function (j) { US = (j.users || []).sort(function (a, b) { return (b.grant - a.grant) || String(a.name || a.email).localeCompare(String(b.name || b.email)); }); list(); })
       .catch(function () { D.getElementById('mll').innerHTML = '<p class="ml-msg">' + esc(t('fail')) + '</p>'; });
   }
-  W.StudioMember = {check: check, sheet: sheet, admin: admin, owner: function () { return OWN; }, lockText: function () { return t(OPEN ? 'mOpen' : 'mLocked'); }, isOpen: function () { return !!OPEN; }, ok: function () { return MEM; }, server: function () { return HAS; }, gate: function (shared) { return gate(shared).replace('id="mgate"', 'id="mgate" data-shared="' + (shared ? 1 : 0) + '"'); }};
+  W.StudioMember = {check: check, sheet: sheet, admin: admin, doorSheet: doorSheet, text: function (k) { return t(k); },
+    state: function () { return {signed: SIGNED, member: MEM === true ? true : MEM === false ? false : null, owner: OWN, open: OPEN, done: DONE, busy: BUSY, msg: MSG, cents: CENTS, currency: CUR}; }, owner: function () { return OWN; }, lockText: function () { return t(OPEN ? 'mOpen' : 'mLocked'); }, isOpen: function () { return !!OPEN; }, ok: function () { return MEM; }, server: function () { return HAS; }, gate: function (shared) { return gate(shared).replace('id="mgate"', 'id="mgate" data-shared="' + (shared ? 1 : 0) + '"'); }};
   check();
 })();

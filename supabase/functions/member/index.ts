@@ -6,6 +6,14 @@
 //   {action:"users"}             owner only: everyone with email, name and member state.
 //   {action:"grant", uid, on}    owner only: let someone in for free (app_metadata.lowi_member_grant), or take it back.
 //   {action:"price", euros}      owner only: new monthly price; new checkouts use it at once (Stripe product default price).
+//   changed 20 Dec 2026 (Emmanuel: "only used by members who pay (let me set the price)"): {action:"price", amount, currency}, currency
+//                                 eur | usd | gbp | chf (default eur; "euros" still works for older pages). Stripe makes a monthly
+//                                 price for exactly that amount and currency, it becomes the product's default, and the row
+//                                 public.studio_settings 'main' keeps cents, currency and that Stripe price (studio_price_set,
+//                                 supabase/tx/studio_price_20261220.sql). Answers {ok, cents, currency, saved}; saved = false while
+//                                 that SQL is not live yet (Stripe's default price still holds the new price then).
+//   status and checkout read that row first: status answers {cents, currency} from it (the paywall shows that), checkout charges
+//   its Stripe price, so the price shown is the price charged. No row yet (or the SQL not live): Stripe's default price, as before.
 //   {action:"lock", open}        owner only (8 Dec 2026, "give me the power ... the button that locks it in the payment, or turn it
 //                                 off"): open = true switches the payment lock off, everyone with a real account uses the Studio
 //                                 free; open = false locks it again. The database checks the owner itself (studio_open_set,
@@ -46,6 +54,16 @@ async function subscription(uid: string) {
   }
   return null;
 }
+const CURS = ["eur", "usd", "gbp", "chf"];
+/* the owner's price, read with the service role: {cents, currency, stripe_price} or null (no price set, or the SQL not live yet) */
+async function setting(): Promise<{ cents: number; currency: string; stripe_price: string } | null> {
+  try {
+    const r = await fetch(URL0 + "/rest/v1/studio_settings?id=eq.main&select=price_cents,currency,stripe_price", { headers: SA }); if (!r.ok) return null;
+    const j = await r.json(), x = Array.isArray(j) ? j[0] : null;
+    if (!x || !(Number(x.price_cents) >= 100) || !CURS.includes(String(x.currency)) || !/^price_[A-Za-z0-9]{6,64}$/.test(String(x.stripe_price || ""))) return null;
+    return { cents: Number(x.price_cents), currency: String(x.currency), stripe_price: String(x.stripe_price) };
+  } catch (_e) { return null; }
+}
 async function rpc(auth: string, fn: string, args: Record<string, unknown> = {}) {
   try { const r = await fetch(URL0 + "/rest/v1/rpc/" + fn, { method: "POST", headers: { apikey: ANON, Authorization: auth, "Content-Type": "application/json" }, body: JSON.stringify(args) }); return r.ok ? await r.json() : null; } catch (_e) { return null; }
 }
@@ -73,7 +91,8 @@ Deno.serve(async (req) => {
      never keeps a member out. Only the gate (the price) and the owner's panel need Stripe. */
   if (a === "status" && !owner && (known || (open && !anon))) return out(req, 200, { member: true, owner: false, cents: 0, refresh: false, open, anon });
   const p = await product(); if (!p?.id) { if (a === "status" && owner) return out(req, 200, { member: true, owner, cents: 0, refresh: false, open, anon }); return out(req, 502, { error: "stripe" }); }
-  const cents = Number(p.default_price?.unit_amount) || 0;
+  const set = await setting();
+  const cents = set ? set.cents : Number(p.default_price?.unit_amount) || 0, currency = set ? set.currency : CURS.includes(String(p.default_price?.currency)) ? String(p.default_price.currency) : "eur";
   if (a === "status") {
     let member = known, refresh = false;
     if (!member && !anon) {
@@ -81,12 +100,12 @@ Deno.serve(async (req) => {
       const end = mine ? Number(mine.current_period_end || mine.items?.data?.[0]?.current_period_end || 0) : 0;
       if (mine) { member = true; refresh = await setMeta(user.id, { lowi_member_until: new Date(((end || Date.now() / 1000 + 2678400) + 86400) * 1000).toISOString() }); }
     }
-    return out(req, 200, { member, owner, cents, refresh, open, anon });
+    return out(req, 200, { member, owner, cents, currency, refresh, open, anon });
   }
   if (a === "checkout") {
     if (anon) return out(req, 401, { error: "sign_in" });   /* a guest session cannot hold a membership: register first */
     const back = "https://lowispike.com/studio/";
-    const f: Record<string, string> = { mode: "subscription", success_url: back + "#member-ok", cancel_url: back, client_reference_id: user.id, "line_items[0][price]": p.default_price.id,
+    const f: Record<string, string> = { mode: "subscription", success_url: back + "#member-ok", cancel_url: back, client_reference_id: user.id, "line_items[0][price]": set ? set.stripe_price : p.default_price.id,
       "line_items[0][quantity]": "1", "metadata[uid]": user.id, "metadata[lowi_kind]": "member", "subscription_data[metadata][uid]": user.id, "subscription_data[metadata][lowi_kind]": "member" };
     if (user.email) f.customer_email = user.email;
     const j = await stripe("checkout/sessions", f); if (!j.url) { console.error("checkout", JSON.stringify(j).slice(0, 300)); return out(req, 502, { error: "stripe" }); }
@@ -102,10 +121,12 @@ Deno.serve(async (req) => {
   }
   if (a === "grant") { const id = String(b.uid || ""); if (!/^[0-9a-f-]{36}$/i.test(id)) return out(req, 400, { error: "bad_uid" }); return out(req, 200, { ok: await setMeta(id, { lowi_member_grant: b.on === true }) }); }
   if (a === "price") {
-    const c = Math.round(Number(b.euros) * 100); if (!(c >= 100 && c <= 100000)) return out(req, 400, { error: "bad_price" });
-    const np = await stripe("prices", { product: p.id, currency: "eur", unit_amount: String(c), "recurring[interval]": "month" }); if (!np.id) return out(req, 502, { error: "stripe" });
+    const c = Math.round(Number(b.amount != null ? b.amount : b.euros) * 100); if (!(c >= 100 && c <= 100000)) return out(req, 400, { error: "bad_price" });
+    const cur = b.currency == null ? "eur" : String(b.currency).toLowerCase(); if (!CURS.includes(cur)) return out(req, 400, { error: "bad_currency" });
+    const np = await stripe("prices", { product: p.id, currency: cur, unit_amount: String(c), "recurring[interval]": "month" }); if (!np.id) return out(req, 502, { error: "stripe" });
     const up = await stripe("products/" + p.id, { default_price: np.id }); if (!up.id) return out(req, 502, { error: "stripe" });
-    return out(req, 200, { ok: true, cents: c });
+    const saved = await rpc(auth, "studio_price_set", { p_cents: c, p_currency: cur, p_stripe_price: np.id });
+    return out(req, 200, { ok: true, cents: c, currency: cur, saved: !!(saved && saved.cents === c) });
   }
   return out(req, 400, { error: "bad_action" });
 });

@@ -1,0 +1,52 @@
+/* studio/paywall.css (20 Dec 2026): the Studio's one paywall sheet (studio/paywall.js), in the app's teal glass wherever the Studio
+   runs (the app's Studio tab or studio/ on its own). A card from the bottom over a dark veil; the card scrolls on its own when the
+   screen is short, so its two buttons are always reachable. */
+#mlock.pw{position:fixed;inset:0;z-index:60;display:flex;background:transparent;padding:0;align-items:flex-end;justify-content:center;
+  --ld-accent:#5eead4;--ld-accent-2:#2dd4bf;--ld-accent-rgb:94,234,212;--ld-on-accent:#04222a;
+  --ld-glass-flat:rgba(10,52,58,.55);--ld-rim:rgba(94,234,212,.22);--ld-rim-strong:rgba(94,234,212,.5);--ld-ink:#fff}
+#mlock.pw[hidden]{display:none}
+.pw-scrim{position:absolute;inset:0;background:rgba(2,10,16,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.pw-card{position:relative;box-sizing:border-box;width:100%;max-width:480px;max-height:100%;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+  margin:0 auto;padding:10px 20px calc(18px + env(safe-area-inset-bottom,0px));border-radius:28px 28px 0 0;
+  background:linear-gradient(160deg,rgba(14,62,70,.96),rgba(6,30,38,.98));border:1px solid rgba(94,234,212,.32);border-bottom:0;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 0 28px -6px rgba(94,234,212,.35),0 -12px 40px -12px rgba(0,0,0,.6);
+  color:#fff;text-align:center;animation:pw-up .28s cubic-bezier(.2,.9,.3,1)}
+@keyframes pw-up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.pw-grab{display:block;width:40px;height:5px;margin:0 auto 12px;border-radius:3px;background:rgba(255,255,255,.28)}
+.pw-pv{margin:0 0 10px;padding:6px 10px;border-radius:12px;background:rgba(94,234,212,.14);color:#99f6e4;font-size:13px;font-weight:600}
+.pw-ic{display:inline-flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:16px;margin:2px auto 8px;
+  background:rgba(94,234,212,.14);border:1px solid rgba(94,234,212,.35);color:#5eead4}
+.pw-ic svg{width:26px;height:26px}
+.pw-h{margin:0 0 6px;font-size:22px;line-height:1.2;font-weight:800;letter-spacing:-.01em}
+.pw-sub{margin:0 auto 14px;max-width:34ch;color:rgba(255,255,255,.78);font-size:15px;line-height:1.4}
+.pw-lab{margin:0 0 6px;text-align:left;color:#99f6e4;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.pw-gets{list-style:none;margin:0 0 14px;padding:4px 14px;text-align:left;border-radius:18px;background:rgba(10,52,58,.55);border:1px solid rgba(94,234,212,.22)}
+.pw-gets li{display:flex;align-items:center;gap:12px;min-height:44px;font-size:15px;line-height:1.3}
+.pw-gets li+li{border-top:1px solid rgba(94,234,212,.14)}
+.pw-gets svg{flex:none;width:22px;height:22px;color:#5eead4}
+.pw-price{margin:0 0 12px;font-size:15px;color:rgba(255,255,255,.8)}
+.pw-price b{font-size:28px;font-weight:800;color:#fff;letter-spacing:-.01em}
+.pw-card .ld-btn{min-height:50px}
+.pw-card .pw-go{margin-bottom:10px}
+.pw-note{margin:10px 0 0;color:#fecaca;font-size:14px}
+/* short screens (320 x 568, the app's tab under the frame): no icon, tighter lines, the buttons stay in view */
+@media (max-height:640px){
+  .pw-ic{display:none}
+  .pw-h{font-size:20px}
+  .pw-sub{margin-bottom:10px;font-size:14px}
+  .pw-gets{margin-bottom:10px}
+  .pw-gets li{min-height:38px;font-size:14px}
+  .pw-price{margin-bottom:8px}
+  .pw-price b{font-size:24px}
+  .pw-card .ld-btn{min-height:46px}
+}
+@media (prefers-reduced-motion:reduce){.pw-card{animation:none}}
+/* the owner's price: the currency beside the amount (Members) */
+.ml-pr .ml-cur{flex:none;min-height:44px;padding:0 10px;border-radius:14px;border:1px solid var(--line2,rgba(255,255,255,.2));background:rgba(255,255,255,.06);color:var(--ink,#fff);font:inherit;font-size:16px}
+.ml-pr .ml-cur option{color:#000}
+.ml-lab{margin-top:6px}
+.ml-pv{margin-top:6px}
+/* the sheet has its own way back (Not now; the phone's Back and Escape too): the round Back would sit on its top edge on short phones */
+body:has(#mlock.pw:not([hidden])) #back{opacity:0;pointer-events:none}
+/* narrow phones: currency and amount on one row, Save under them (the amount must stay readable beside "min. 9") */
+@media (max-width:400px){.ml-admin .ml-pr{flex-wrap:wrap}.ml-admin .ml-pr #mlps{flex:1 0 100%;min-height:44px}}

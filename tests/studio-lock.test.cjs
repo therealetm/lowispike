@@ -223,7 +223,8 @@ test('the owner\'s panel: a real switch with its state in words, a question befo
   assert.match(st, /@media \(prefers-reduced-motion:reduce\)\{\.ml-sw,\.ml-sw i\{transition:none\}\}/);
   /* changed 10 Dec 2026: member.js v4 (the sign-in sheet says "you come straight back here", door-return.js does it) */
   /* changed 10 Dec 2026 (owner message 13: one Studio screen ...): v=5, the gate and the members panel are full pages */
-  assert.match(css, /<script src="member\.js\?v=5"><\/script>/);
+  /* changed 20 Dec 2026 (studio-pay: the paywall sheet and the price with its currency): v=6 */
+  assert.match(css, /<script src="member\.js\?v=6"><\/script>/);
 });
 test('it is written down: the decision, the contract, how server changes go live', () => {
   assert.match(R('DECISIONS.md'), /## 10 Dec 2026: the Studio's payment lock is the owner's own switch/);

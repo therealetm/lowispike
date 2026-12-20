@@ -33,6 +33,7 @@
     const LANGS = ['en', 'de', 'es'];
     const T = {
         relQ: ['Who is {n} to you?', 'Wer ist {n} für dich?', '¿Quién es {n} para ti?'],
+        relRow: ['Their place in your aquarium', 'Platz in deinem Aquarium', 'Su lugar en tu acuario'],
         partner: ['Partner', 'Partner', 'Pareja'],
         family: ['Family', 'Familie', 'Familia'],
         friend: ['Friend', 'Freunde', 'Amistad'],

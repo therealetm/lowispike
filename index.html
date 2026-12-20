@@ -5518,8 +5518,8 @@ function slideHTML(p){
       /* Nov 8 2026 (Emmanuel: "von der For You Page aus Dinge in die Community dann weiterleiten, posten. Dafür müsste auch einen
          Knopf geben"): one button sends the post to the Community chat (fyToChat) */
       ('<button class="fy-act fy-share" data-tr="share-link" data-id="' + p.id + '" aria-label="' + esc(fyT("Share")) + '">' + FIC.share + '<span>' + esc(fyT("Share")) + '</span></button>')) +
-      /* 25 Nov 2026: ✨ Words, the AI writes down a TikTok / YouTube post's words once, for everyone and for the companion (fy-ai.js) */
-      (window.LowiFyAI ? LowiFyAI.btn(p) : '') +
+      /* 20 Dec 2026 (Emmanuel: "remove that ai explainer thing in the fyp"): the ✨ Words button and its "What this video says" sheet
+         (fy-ai.js, 25 Nov 2026) are gone */
       '<button class="fy-act fy-more" data-tr="post-menu" data-id="' + p.id + '" aria-label="' + fyT("More") + '">' + IC.more + '</button></div>' +
     '<div class="fy-meta">' + fyCarDots(p) + '<div class="fy-by" data-r5="profile" data-who="' + esc(p.me ? (u.name || "You") : p.who) + '"' + (p.me ? ' data-me="1"' : "") + ' role="button" tabindex="0">' + (p.me ? h.avatar(30, u.name, u.avatar) : h.avatar(30, p.who, p.avatar)) + '<b>' + esc(name) + '</b>' + (p.nb ? '<span class="fy-bot" title="Bot">Bot</span>' : '') /* 13 Dec 2026: no time on posts */ + (p.mine ? '<span class="fy-orig">' + IC.gem + '</span>' : "") + '</div>' +
       (cap && !textOnly ? '<div class="fy-cap">' + esc(cap) + '</div>' : "") +
@@ -5721,7 +5721,7 @@ let profEdit = false, profArm = "";
    hidden copy and open nothing: only an OPEN sheet's copy or the Feed tab's copy counts as the one on screen. */
 function profOnScreen(){ const sw = $("#sheetwrap"), inl = document.querySelector("#cmPaneChat .rm-feed:not([hidden])");
   return (sw && sw.classList.contains("open") && $("#sheet #fyProf")) || (inl && inl.querySelector("#fyProf")) || null; }
-function listSheet(kind, host, fresh){ const h = H(); load(); kind = kind === "saved" || kind === "links" ? kind : "mine"; if (host ? fresh : !profOnScreen()) { profEdit = false; profArm = ""; }
+function listSheet(kind, host, fresh){ const h = H(); load(); const wantMeals = kind === "meals"; kind = kind === "saved" || kind === "links" ? kind : "mine"; if (host ? fresh : !profOnScreen()) { profEdit = false; profArm = ""; }
   const mineAll = DEMO.concat(fyMineAll(), window.LowiForYou ? LowiForYou.botPosts() : []).filter(p => p.me).sort((a, b) => b.ts - a.ts);
   /* 22 Nov 2026: chat photo posts saved from the chat (chat-post-save.js) sit in Saved too */
   const chatSaved = (window.LowiChatPost ? LowiChatPost.saved() : []).map(x => ({ id: "chat:" + x.id, photo: x.src, cap: x.caption || x.label || "", who: x.by, ts: x.at || x.ts || 0, chat: true }));
@@ -5756,6 +5756,22 @@ function listSheet(kind, host, fresh){ const h = H(); load(); kind = kind === "s
      picture with the name and the three numbers beside it, the sign line, one row of buttons (Edit profile, Share profile, Edit posts),
      the Photos / Links / Saved tabs and the grid; the level, weight journey, birthday, sign and the option buttons follow under the grid. */
   const fp = host && window.LowiR3 && LowiR3.feedParts ? LowiR3.feedParts() : null;
+  /* 20 Dec 2026 (Emmanuel, with a screenshot of this page: "make feed Profil look like your new design. Aka it should look the same
+     design for all. Everyone. Just like instagram or tiktok when you see your own but also from the perspective of a stranger"): the
+     Feed tab is the person page (profile-page.js) seen as yourself. Its head (big picture with the companion, name, pills, numbers,
+     Edit profile / Share profile / More) and its Meals grid are drawn by LowiProfilePage.feed; the tabs are Meals (first, what a
+     stranger sees), Photos, Links, Saved (+ Following, added by the follow module); Edit posts sits beside the count of the open tab; the rows
+     that were under the grid (About you) moved to the page's More. The older layout below only shows while profile-page.js is missing. */
+  const PPF = fp && window.LowiProfilePage && LowiProfilePage.feed && LowiProfilePage.feedTabs ? LowiProfilePage : null;
+  if (PPF) { const k2 = (wantMeals || (fresh && kind === "mine")) && !profEdit ? "meals" : kind;
+    const gh = k2 === "meals" ? "" : '<div class="pp-gh pp-own-gh"><h2 data-noi18n>' + list.length + ' ' + esc(fyT(kind === "mine" ? "Photos" : kind === "links" ? "Links" : "Saved")) + '</h2>' +
+      (list.length || profEdit ? '<button type="button" class="fy-pedit' + (profEdit ? ' on' : '') + '" data-tr="prof-edit" data-k="' + kind + '">' + esc(fyT(profEdit ? "Done" : "Edit posts")) + '</button>' : '') + '</div>';
+    const html = '<div id="fyProf" class="fy-ig pp-own" data-i18n><div data-pp-feed="head"></div>' + PPF.feedTabs(k2) +
+      (k2 === "meals" ? '<div data-pp-feed="grid"></div>' : banner + gh + (list.length ? '<div class="fy-pgrid" data-noi18n>' + list.map(tile).join("") + '</div>' : '<div class="fy-pempty">' + esc(empty) + '</div>')) + '</div>';
+    PV.kind = kind; PV.list = list; PV.where = kind !== "saved" ? where : null; PV.inFeed = inFeed;
+    const y = host.scrollTop; host.innerHTML = html; host.dataset.k = k2; if (!fresh) host.scrollTop = y;
+    PPF.feed(host.querySelector("#fyProf"), {kind: k2});
+    return; }
   if (fp) { const nums = '<div class="fy-pnums"><span><b>' + ownAll.length + '</b>' + esc(fyT("posts")) + '</span><span><b>' + linkAll.length + '</b>' + esc(fyT("links")) + '</span><span><b>' + savedAll.length + '</b>' + esc(fyT("saved")) + '</span></div>';
     const html = '<div id="fyProf" class="fy-ig" data-i18n>' + fp.open + '<div class="fy-ighead">' + fp.pic + '<div class="fy-igmeta"><b class="fy-ign">' + fp.name + '</b>' + nums + '</div></div>' +
       (fp.info ? '<div class="fy-iginfo">' + fp.info + '</div>' : '') +
@@ -18849,6 +18865,12 @@ function backToFeed(){ let left = false, n = 0; const t = setInterval(() => { n+
    acts (Edit profile, Share profile) and more (level, weight journey, birthday, sign, the option buttons), which go under the grid. */
 R3.feedParts = function(){ let m = null; try { m = me(); } catch(e){} if (!m) return null; const q = mpParts(m, {feed:true});
   return { open: q.open, pic: bubble(m, 86), name: q.name, info: q.info, acts: q.acts, more: q.rest + foptsHTML() }; };
+/* 20 Dec 2026: the same rows (level, weight journey, birthday, sign, the option buttons) for the More page of your own page
+   (profile-page.js openOwnMore): drawn into el under the given heading, with the same handlers as before */
+R3.feedMoreMount = function(el, title){ const q = R3.feedParts(); if (!q || !el) return false;
+  el.innerHTML = q.open + '<h3 class="pp-abh" data-noi18n>' + esc(title || "") + '</h3>' + q.more + '</div>';
+  const wj = el.querySelector("[data-r3wj]"); if (wj) { try { if (!(window.LowiWeightJourney && LowiWeightJourney.peek && LowiWeightJourney.peek(wj))) wj.remove(); } catch(e){ wj.remove(); } }
+  return true; };
 R3.feedTop = function(){ let m = null; try { m = me(); } catch(e){} return m ? memberHTML(m, {feed:true}) + foptsHTML() : ""; };
 /* Edit profile opens right over the screen you are on (Feed), so Save, X or a swipe down lands back there, never on the hidden Profile page */
 function editHere(){ const x = document.createElement("button"); x.setAttribute("data-r2p", "edit"); x.style.display = "none"; document.body.appendChild(x); x.click(); x.remove(); }
@@ -23929,7 +23951,6 @@ window.LowiCommunityHost = {
 <script src="scan-glass.js?v=20261220-162341"></script>
 <script src="gpt-open.js?v=20261220-162341"></script>
 <script src="lowi-ask.js?v=20261220-162341"></script>
-<script src="fy-ai.js?v=20261220-162341"></script><!-- Nov 22 2026: the app's own AI chat (replaces the Custom GPT) -->
 <script src="review-ask.js?v=20261220-162341"></script><link rel="stylesheet" href="review-ask.css?v=20261220-162341"><!-- Nov 23 2026: ask everyone for a review (+XP), voice note, shown on the website -->
 <script src="tiktok-open.js?v=20261220-162341"></script>
 <link rel="stylesheet" id="rwCss" href="realm-backdrop.css?v=20261220-162341">

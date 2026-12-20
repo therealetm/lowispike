@@ -75,7 +75,8 @@
       document.getElementById('pvCtaT').textContent = T.t('cta', l);
       var b = document.getElementById('pvCtaB'); b.textContent = T.t('ctaB', l); b.href = app;
     }
-    /* the LOWiSCORE letter (lowi-ampel, the food builder's) when it is on the site; the page draws its own stand-in without it */
+    /* the LOWiSCORE chip and the average percent come from lowi-ampel (the food builder's) when it is on the site; without it the
+       page shows the photos and names only, never a letter or a colour of its own (20 Dec 2026) */
     function opt(src, css, done) {
       var el = document.createElement(css ? 'link' : 'script'); var fin = function () { if (done) { var d = done; done = null; d(); } };
       if (css) { el.rel = 'stylesheet'; el.href = src; } else { el.src = src; }

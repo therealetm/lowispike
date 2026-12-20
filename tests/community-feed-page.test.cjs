@@ -21,7 +21,17 @@ test('Feed: Instagram order (head, buttons, tabs, grid, then the rest) in one fu
   const html = R('index.html');
   const i = html.indexOf('const fp = host && window.LowiR3 && LowiR3.feedParts');
   assert.ok(i > 0);
-  const blk = html.slice(i, html.indexOf('return; }', i));
+  /* changed 20 Dec 2026 (profile-one; Emmanuel: "make feed Profil look like your new design ... the same design for all"): the Feed tab
+     is the person page seen as yourself (LowiProfilePage.feed: head, tabs, grid; About you moved to its More page). The layout pinned
+     below is what shows only while profile-page.js is missing; it comes after the new one. */
+  const j = html.indexOf('if (PPF) {', i), jEnd = html.indexOf('return; }', j);
+  assert.ok(j > i, 'the new page is tried first');
+  const nu = html.slice(j, jEnd), nOrder = ['data-pp-feed="head"', 'PPF.feedTabs(k2)', 'data-pp-feed="grid"', 'fy-pgrid'].map(k => nu.indexOf(k));
+  nOrder.forEach((n, k) => assert.ok(n > 0 && (k === 0 || n > nOrder[k - 1]), 'new order ' + k));
+  assert.ok(!/fy-ighead|fy-igmore|fy-igacts|fp\.more/.test(nu), 'nothing of the old header or the rows under the grid in the new page');
+  assert.match(nu, /data-tr="prof-edit"/, 'Edit posts sits beside the count of the open tab');
+  assert.match(html, /R3\.feedMoreMount = function\(el, title\)\{/, 'About you is drawn for the More page');
+  const blk = html.slice(jEnd + 9, html.indexOf('return; }', jEnd + 9));
   const order = ['fy-ighead', 'fy-iginfo', 'fy-igacts', 'tabs + banner', 'fy-pgrid', 'fy-igmore'].map(k => blk.indexOf(k));
   order.forEach((n, k) => assert.ok(n > 0 && (k === 0 || n > order[k - 1]), 'order ' + k));
   assert.match(blk, /data-tr="prof-edit"/, 'Edit posts sits in the button row');

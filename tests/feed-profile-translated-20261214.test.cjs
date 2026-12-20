@@ -25,7 +25,8 @@ test('the dictionary walker lets the nearest marker decide (data-i18n inside dat
 test('your Feed profile opts in, and the people\'s own words in it opt out', () => {
   assert.ok(H.includes('\'<div id="fyProf" class="fy-ig" data-i18n>\''), 'Instagram-style Feed profile');
   assert.ok(H.includes('\'<div id="fyProf" data-i18n>\''), 'fallback profile');
-  assert.strictEqual((H.match(/<div class="fy-pgrid" data-noi18n>/g) || []).length, 2, 'the post grid in both layouts');
+  assert.strictEqual((H.match(/<div class="fy-pgrid" data-noi18n>/g) || []).length, 3, 'the post grid in every layout (changed 20 Dec 2026, profile-one: + the Feed tab as the person page)');
+  assert.ok(H.includes('\'<div id="fyProf" class="fy-ig pp-own" data-i18n><div data-pp-feed="head"></div>\''), 'the Feed tab as the person page opts in too');
   assert.ok(H.includes("name: '<span data-noi18n>' + esc(p.n) + '</span>'"), 'the member name');
   assert.ok(H.includes('<p class="r3-bio" data-noi18n>'), 'the bio');
   assert.ok(!/'<div id="fyProf"( class="fy-ig")?>'/.test(H), 'no profile root without the opt-in');

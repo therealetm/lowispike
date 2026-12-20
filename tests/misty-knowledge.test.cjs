@@ -11,13 +11,14 @@ test('Misty\'s card: Talk to {name} is the big button under the speech line on e
   assert.match(m, /ld-btn ld-btn--primary ld-btn--block ld-btn--lg mh2-talk" data-mh="talk"/); assert.match(m, /W\.LowiJellyTalk\.open\(\)/);
   assert.match(m, /return doorsHtml\(\) \+ secHtml\(\)/); assert.match(R('misty-hub.css'), /\.mh-talk\{/);
 });
-test('For You video posts get ✨ Words: written down once, kept on the post for everyone, retried by itself', () => {
-  const f = R('fy-ai.js'), fn = R('supabase/functions/lowi-ai/index.ts');
-  assert.match(f, /\(tiktok\\\.com\|youtube\\\.com\|youtu\\\.be\)/); assert.match(f, /W\.LowiAsk\.call\(\{action: 'fyfill', id: id\}\)/);
-  assert.match(R('index.html'), /\(window\.LowiFyAI \? LowiFyAI\.btn\(p\) : ''\) \+/); assert.match(R('index.html'), /<script src="fy-ai\.js\?v=/);
+/* changed 20 Dec 2026 (profile-one; Emmanuel: "Also remove that ai explainer thing in the fyp"): this test pinned the ✨ Words button and
+   its "What this video says" sheet (fy-ai.js). They are gone from the app; the server action stays as it was (nothing calls it). */
+test('For You video posts no longer get ✨ Words: the button, its sheet and fy-ai.js are gone', () => {
+  const fs = require('fs'), path = require('path'), fn = R('supabase/functions/lowi-ai/index.ts');
+  assert.ok(!fs.existsSync(path.join(__dirname, '..', 'fy-ai.js')), 'the file is deleted');
+  for (const f of ['index.html', 'sw.js', 'apple-ui.js']) assert.ok(!/fy-ai\.js\?v=|"fy-ai\.js"|LowiFyAI|data-tr="aifill"|fyfill/.test(R(f)), f + ' loads and calls nothing of it');
   assert.match(fn, /if \(meta0\.ai && \(meta0\.ai\.sum \|\| meta0\.ai\.transcript\)\) return out\(req, 200, \{ ok: true, ai: meta0\.ai, cached: true \}\);/, 'never twice');
   assert.match(fn, /fyfill: 8, receipt: 12 \}/) /* changed 28 Nov 2026: + receipt (the kitchen reads shop receipts) */; assert.match(fn, /parts\.push\(\{ fileData: \{ fileUri: url \} \}\)/, 'YouTube');
-  for (const l of ['en', 'de', 'es']) assert.ok(/btn: \['Words', 'Worte', 'Palabras'\]/.test(f), l);
 });
 test('the companion reads the community: related For You posts and public chat meals, anonymous, never who said it', () => {
   const fn = R('supabase/functions/lowi-ai/index.ts');

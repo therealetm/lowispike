@@ -11,8 +11,10 @@
    - member: someone else, inside the app (their name or face in the chat). Follow (the app's main accent), Message (a note to their
      world, world-notes.js), and a More page with today's person-card actions (Send energy, Letter, Add to my tree, Block person: the
      same buttons and handlers, community-chat.js data-chat=..., life-tree.js and community-remove.js decorate it as before);
-   - own: Share my page (or Get my link), Edit (the profile overview), the Public page switch (default OFF, says exactly what becomes
-     public before it goes on), Privacy & quiet hours;
+   - own (20 Dec 2026, profile-one: one design for everyone): the same page seen as yourself. Edit profile, Share profile and a More
+     page (Edit posts, the Public page switch, default OFF, which says exactly what becomes public before it goes on, Privacy & quiet
+     hours, About you). In the Community Feed tab it is the page itself (feed(): the head and the Meals grid are drawn here, the tabs
+     Meals / Photos / Links / Saved (+ Following, follow-meals.js) switch what is under them; index.html listSheet owns the old grids);
    - visitor: anyone with https://lowispike.com/@handle and no account (u/index.html): Follow in LOWiSPIKE (remembered, done after
      sign-in), Share, a bottom bar "See every recipe, free".
    What is read first: the face and name, then the facts the Community card already showed (sign, birthday as day and month, type,
@@ -87,6 +89,18 @@
         let best = 0; for (let i = 1; i < 4; i++) if (n[i] + n[i + 1] > n[best] + n[best + 1]) best = i;
         return { n, total, label: STEPS[best] + '\u2013' + STEPS[best + 1] };
     }
+    /* 20 Dec 2026 (Emmanuel: "let's not rate something red - insulin spike. Only % wise"): a person's number is the average percent
+       of their meals (LowiAmpel.pct per meal); null with no meal that has one. Never a letter, never a colour of its own. */
+    function avgPct(list) {
+        let n = 0, sum = 0;
+        for (const v of list || []) { if (v === null || v === undefined || v === '' || typeof v === 'boolean') continue; const x = Number(v); if (Number.isFinite(x) && x >= 0 && x <= 100) { sum += x; n++; } }
+        return n ? Math.round(sum / n) : null;
+    }
+    /* the list the meal page swipes through: every meal of the grid, in grid order, as the posts LowiMeal.open takes */
+    function mealPosts(list, by) {
+        by = by || {};
+        return (list || []).map(m => ({ id: m.id, uid: by.uid || '', by: by.n || '', face: by.face || '', level: by.lv || 1, src: m.src, title: m.title, lvl: m.lvl, md: m.md, ts: m.ts, mine: !!by.mine, source: by.source || 'profile' }));
+    }
     /* the dish name in a meal link: n=<url-encoded> (community-chat-core.js dish(): the same cleaning) */
     function dish(v) { let s = ''; try { s = decodeURIComponent(String(v || '')); } catch (e) { s = ''; } return s.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80); }
     const SRC_RE = /^https:\/\/vnfwmifmsfecascwaody\.supabase\.co\/storage\/v1\/object\/public\/media\/[A-Za-z0-9_-]{6,64}\/meal-[A-Za-z0-9_-]{4,80}\.(?:jpe?g|webp|png)$/;
@@ -123,9 +137,19 @@
         meals: ['Meals', 'Mahlzeiten', 'Comidas'],
         followers: ['Followers', 'Follower', 'Seguidores'],
         score: ['LOWiSCORE', 'LOWiSCORE', 'LOWiSCORE'],
-        mix: ['Mostly', 'Meist', 'Sobre todo'],
-        mixA: ['Mostly {x} on the LOWiSCORE (A is best, E is a spike)', 'Meist {x} im LOWiSCORE (A ist am besten, E ist ein Spike)', 'Sobre todo {x} en el LOWiSCORE (A es lo mejor, E es un pico)'],
-        mixNone: ['No LOWiSCORE yet', 'Noch kein LOWiSCORE', 'Aún sin LOWiSCORE'],
+        pctA: ['LOWiSCORE: {x} % on average', 'LOWiSCORE: im Schnitt {x} %', 'LOWiSCORE: {x} % de media'],
+        pctNone: ['No LOWiSCORE yet', 'Noch kein LOWiSCORE', 'Aún sin LOWiSCORE'],
+        editProfile: ['Edit profile', 'Profil bearbeiten', 'Editar perfil'],
+        shareProfile: ['Share profile', 'Profil teilen', 'Compartir perfil'],
+        moreMe: ['More for your page', 'Mehr für deine Seite', 'Más para tu página'],
+        editPosts: ['Edit posts', 'Beiträge bearbeiten', 'Editar posts'],
+        editPostsS: ['Remove photos, links or saved posts', 'Fotos, Links oder Gemerktes entfernen', 'Quitar fotos, enlaces o guardados'],
+        aboutYou: ['About you', 'Über dich', 'Sobre ti'],
+        tabMeals: ['Meals', 'Essen', 'Comidas'],
+        tabPhotos: ['Photos', 'Fotos', 'Fotos'],
+        tabLinks: ['Links', 'Links', 'Enlaces'],
+        tabSaved: ['Saved', 'Gemerkt', 'Guardado'],
+        tabsA: ['Your page: what to show', 'Deine Seite: was gezeigt wird', 'Tu página: qué mostrar'],
         tap: ['Tap for the recipe', 'Tippen für Rezept', 'Toca para ver la receta'],
         follow: ['Follow', 'Folgen', 'Seguir'],
         following: ['Following', 'Folge ich', 'Siguiendo'],
@@ -172,7 +196,7 @@
         today: ['Today!', 'Heute!', '¡Hoy!'],
         addBday: ['Add my birthday', 'Geburtstag eintragen', 'Añadir mi cumpleaños'],
         addType: ['Add my type', 'Typ eintragen', 'Añadir mi tipo'],
-        tileA: ['{d}, LOWiSCORE {s}. Open the meal', '{d}, LOWiSCORE {s}. Mahlzeit öffnen', '{d}, LOWiSCORE {s}. Abrir la comida'],
+        tileA: ['{d}, LOWiSCORE {s} %. Open the meal', '{d}, LOWiSCORE {s} %. Mahlzeit öffnen', '{d}, LOWiSCORE {s} %. Abrir la comida'],
         tileA0: ['{d}. Open the meal', '{d}. Mahlzeit öffnen', '{d}. Abrir la comida'],
         pageA: ['{n}’s page', '{n}s Seite', 'Página de {n}'],
         meA: ['Your page', 'Deine Seite', 'Tu página'],
@@ -197,11 +221,6 @@
         bad: ['Only letters, numbers, . and _ please.', 'Bitte nur Buchstaben, Zahlen, . und _.', 'Solo letras, números, . y _.'],
         reserved: ['That word is reserved.', 'Dieses Wort ist reserviert.', 'Esa palabra está reservada.'],
         signIn: ['Sign in to do that', 'Melde dich dafür an', 'Inicia sesión para hacerlo'],
-        stepA: ['Very insulin\u2011friendly', 'Sehr insulinfreundlich', 'Muy apto para la insulina'],
-        stepB: ['Insulin\u2011friendly', 'Insulinfreundlich', 'Apto para la insulina'],
-        stepC: ['Small rise', 'Kleiner Anstieg', 'Subida pequeña'],
-        stepD: ['Bigger rise', 'Größerer Anstieg', 'Subida mayor'],
-        stepE: ['Spike likely', 'Spike wahrscheinlich', 'Pico probable'],
         kcal: ['≈ {k} kcal', '≈ {k} kcal', '≈ {k} kcal'],
         est: ['Estimate from the photo, not a measurement.', 'Schätzung aus dem Foto, keine Messung.', 'Estimación a partir de la foto, no una medición.']
     };
@@ -226,7 +245,7 @@
     /* a count to show: a whole number >= 0, or null (shown as a dash); never NaN (a count header the server did not send) */
     function whole(v) { if (v === null || v === undefined || v === '' || typeof v === 'boolean') return null; const x = Number(v); return Number.isFinite(x) && x >= 0 ? Math.floor(x) : null; }
 
-    const core = { whole, HANDLE_RE, RESERVED, HOME, STEPS, TX, norm, why, link, suggest, handleOfSearch, stepOf, mix, dish, mealOf, meals, facts, t, li, esc };
+    const core = { whole, HANDLE_RE, RESERVED, HOME, STEPS, TX, norm, why, link, suggest, handleOfSearch, stepOf, mix, avgPct, mealPosts, dish, mealOf, meals, facts, t, li, esc };
     if (typeof module === 'object' && module.exports) { module.exports = core; return; }
 
     /* ---------------- the page ---------------- */
@@ -247,6 +266,11 @@
         energy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13 3 6 13.5h5L10 21l7-10.5h-5z"/></svg>',
         letter: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="6" width="17" height="12.5" rx="2.4"/><path d="M4.5 7.5l7.5 6 7.5-6"/></svg>',
         lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>',
+        meals: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.6"/></svg>',
+        photos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M4.5 15.5l4-4 4.5 4.5 2.5-2.5 4 4"/></svg>',
+        links: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>',
+        saved: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 4h10v16l-5-4-5 4z"/></svg>',
+        chev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7"/></svg>',
         cam: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>'
     };
     /* who am I, the cloud */
@@ -270,7 +294,7 @@
     const H = () => W.LowiCommunityHost || null;
     const Cm = () => W.LowiCommunity || null;
     function personOf(uid, name) {
-        const mine = uid && uid === meId(), P = PS();
+        const mine = uid === '@me' || (uid && uid === meId()), P = PS();
         if (mine) {
             let me = {}; try { me = (H() && H().identity && H().identity()) || {}; } catch (e) { me = {}; }
             const md = P ? P.monthDay(me.bday) : null;
@@ -294,15 +318,23 @@
 
     /* ---- one page's state ---- */
     let pages = [];   /* open pages, newest last: {uid, ov, el, st} */
+    let feedSt = null;   /* my own page inside the Community Feed tab (feed()) */
+    let stN = 0;
     let my = { server: 'unknown', handle: '', on: false, at: 0 };   /* my own page switch (page_me), cached */
     const linkCache = new Map();
 
     /* ---- drawing ---- */
-    function ampHTML(step, size) {
-        const A = W.LowiAmpel;
-        if (A && typeof A.html === 'function') { try { const h = A.html(step, { size: size || 'xs', word: false, l: lang() }); if (h) return h; } catch (e) { } }
-        return step ? '<span class="pp-amp pp-amp-' + step.toLowerCase() + '" aria-hidden="true">' + step + '</span>' : '';
+    /* the score chip is the food builder's (lowi-ampel.js LowiAmpel.html: the percent chip); this page draws no letter and no colour
+       of its own (20 Dec 2026). Without lowi-ampel the tile shows the photo and the dish name only. */
+    function ampHTML(m, size) {
+        const A = W.LowiAmpel; if (!m || !A || typeof A.html !== 'function') return '';
+        try { return A.html({ md: m.md, lvl: m.lvl }, { size: size || 'xs', word: false, l: lang() }) || ''; } catch (e) { return ''; }
     }
+    function pctOf(m) {
+        const A = W.LowiAmpel; if (!m || !A || typeof A.pct !== 'function') return null;
+        try { const v = A.pct(m.md, m.lvl); return v === null || v === undefined || v === '' ? null : (Number.isFinite(Number(v)) ? Math.round(Number(v)) : null); } catch (e) { return null; }
+    }
+    const hasPct = () => !!(W.LowiAmpel && typeof W.LowiAmpel.pct === 'function');
     function avatarHTML(st) {
         const p = st.p, comp = st.visitor ? st.comp || '' : faceSVG(p.uid, 'pp' + String(p.uid).replace(/[^a-z0-9]/gi, '').slice(-10));
         const img = p.avatar && /^(https:|data:image\/)/.test(p.avatar) ? '<img class="pp-pic" alt="" src="' + esc(p.avatar) + '">' : '';
@@ -322,42 +354,41 @@
     function statsHTML(st) {
         const load = st.phase === 'loading' && !st.list.length;
         const n = whole(st.count) != null ? whole(st.count) : st.list.length, f = whole(st.followers);
-        const steps = st.list.map(m => m.step), mx = mix(steps);
         const cell = (num, lab) => '<div class="pp-stat"><b>' + (load ? '<i class="pp-sk"></i>' : esc(num)) + '</b><small>' + esc(lab) + '</small></div>';
-        const bar = mx.total ? '<span class="pp-mixbar" aria-hidden="true">' + mx.n.map((k, i) => k ? '<i style="flex:' + k + '" class="pp-m' + STEPS[i].toLowerCase() + '"></i>' : '').join('') + '</span>' : '';
-        const mixCell = '<div class="pp-stat pp-mix" role="img" aria-label="' + esc(mx.label ? tr('mixA', { x: mx.label }) : tr('mixNone')) + '">' +
-            (load ? '<b><i class="pp-sk"></i></b><small>' + esc(tr('score')) + '</small>' : mx.label ? bar + '<small>' + esc(tr('mix')) + '</small><b>' + esc(mx.label) + '</b>' : '<b>\u2013</b><small>' + esc(tr('score')) + '</small>') + '</div>';
-        return '<div class="pp-stats">' + cell(whole(st.count) == null && n >= 60 && st.more ? '60+' : n, tr('meals')) + cell(f == null ? '\u2013' : f, tr('followers')) + mixCell + '</div>';
+        /* the third number: the average percent of their meals. Hidden while the percent rule (LowiAmpel.pct) is not there: never a letter */
+        const pc = hasPct() ? avgPct(st.list.map(pctOf)) : null;
+        const pctCell = !hasPct() ? '' : '<div class="pp-stat pp-pct" role="img" aria-label="' + esc(pc == null ? tr('pctNone') : tr('pctA', { x: pc })) + '"><b>' + (load ? '<i class="pp-sk"></i>' : pc == null ? '\u2013' : pc + '%') + '</b><small>' + esc(tr('score')) + '</small></div>';
+        return '<div class="pp-stats' + (pctCell ? '' : ' pp-two') + '">' + cell(whole(st.count) == null && n >= 60 && st.more ? '60+' : n, tr('meals')) + cell(f == null ? '\u2013' : f, tr('followers')) + pctCell + '</div>';
     }
     function buttonsHTML(st) {
         const p = st.p, l = lang();
         if (st.visitor) return '<div class="pp-btns"><button type="button" class="ld-btn ld-btn--primary pp-grow" data-pp="v-follow">' + IC.plus + '<span>' + esc(t('visitorFollow', l)) + '</span></button>' +
             '<button type="button" class="ld-btn ld-btn--glass pp-sq" data-pp="share" aria-label="' + esc(t('share', l)) + '">' + IC.share + '</button></div>';
         if (p.mine) {
-            if (my.server === 'no') return '<div class="pp-btns"><button type="button" class="ld-btn ld-btn--glass pp-grow" data-pp="edit">' + IC.pen + '<span>' + esc(tr('edit')) + '</span></button></div>' + privacyRow();
-            const on = my.on && my.handle;
-            return '<div class="pp-btns"><button type="button" class="ld-btn ld-btn--primary pp-grow" data-pp="' + (on ? 'share' : 'get-link') + '"' + (my.server === 'unknown' ? ' aria-busy="true"' : '') + '>' + IC.share + '<span>' + esc(tr(on ? 'sharePage' : 'getLink')) + '</span></button>' +
-                '<button type="button" class="ld-btn ld-btn--glass" data-pp="edit">' + IC.pen + '<span>' + esc(tr('edit')) + '</span></button></div>' +
-                '<button type="button" class="pp-pubrow" role="switch" aria-checked="' + !!on + '" data-pp="switch"' + (my.server === 'unknown' ? ' disabled' : '') + '><span class="pp-pubtx"><b>' + esc(tr('pub')) + '</b><small>' + esc(on ? link(my.handle).replace(/^https:\/\//, '') : tr('pubOff')) + '</small></span><span class="pp-sw" aria-hidden="true"></span></button>' + privacyRow();
+            /* my own page (20 Dec 2026): the same row as everyone's, with my two buttons. Everything else sits on the More page. */
+            return '<div class="pp-btns pp-btns-me"><button type="button" class="ld-btn ld-btn--glass pp-grow" data-pp="edit">' + IC.pen + '<span>' + esc(tr('editProfile')) + '</span></button>' +
+                '<button type="button" class="ld-btn ld-btn--primary pp-grow" data-pp="share-me">' + IC.share + '<span>' + esc(tr('shareProfile')) + '</span></button>' +
+                '<button type="button" class="ld-btn ld-btn--glass pp-sq" data-pp="more" aria-label="' + esc(tr('moreMe')) + '">' + IC.more + '</button></div>';
         }
         const F = W.LowiFollow, on = !!(F && F.isFollowing && F.isFollowing(p.uid)), off = st.allowed === false && !on;
         const fb = off ? '<p class="pp-line">' + esc(tr('followOff', { n: p.n })) + '</p>' : '';
         const follow = F && !off ? '<button type="button" class="ld-btn ' + (on ? 'ld-btn--glass is-on' : 'ld-btn--primary') + ' pp-grow" data-pp="follow" aria-pressed="' + on + '" aria-label="' + esc(tr(on ? 'followingA' : 'followA', { n: p.n })) + '">' + (on ? IC.check : IC.plus) + '<span>' + esc(tr(on ? 'following' : 'follow')) + '</span></button>' : '';
         const msg = W.LowiWorldNotes ? '<button type="button" class="ld-btn ld-btn--glass' + (follow ? '' : ' pp-grow') + '" data-chat="world-note" data-sfx="none" data-uid="' + esc(p.uid) + '" data-name="' + esc(p.n) + '" aria-label="' + esc(tr('messageA', { n: p.n })) + '">' + IC.world + '<span>' + esc(tr('message')) + '</span></button>' : '';
         const more = '<button type="button" class="ld-btn ld-btn--glass pp-sq" data-pp="more" aria-label="' + esc(tr('moreA', { n: p.n })) + '">' + IC.more + '</button>';
-        /* the closeness picker (partner / family / friend, friends-aquarium) lives in this slot when it ships: .pp-slot-close */
-        return '<div class="pp-btns">' + follow + msg + more + '</div>' + fb + '<div class="pp-slot-close" data-uid="' + esc(p.uid) + '" data-name="' + esc(p.n) + '"></div>';
+        /* 20 Dec 2026 (Emmanuel: "the question don't fit here remove"): no closeness question on the page. The choice (partner / family /
+           friend, friends-aquarium.js) is one quiet row on the More page. */
+        return '<div class="pp-btns">' + follow + msg + more + '</div>' + fb;
     }
-    function privacyRow() { return '<button type="button" class="pp-quiet" data-chat="settings" data-sfx="none">' + IC.lock + '<span>' + esc(tr('privacy')) + '</span></button>'; }
     function gridHTML(st) {
         const p = st.p, l = lang();
-        let h = '<div class="pp-gh"><h2>' + esc(tr('meals')) + '</h2>' + (st.list.length ? '<small>' + esc(tr('tap')) + '</small>' : '') + '</div>';
+        /* in the Feed tab the Meals tab above is the heading */
+        let h = st.feed ? '' : '<div class="pp-gh"><h2>' + esc(tr('meals')) + '</h2>' + (st.list.length ? '<small>' + esc(tr('tap')) + '</small>' : '') + '</div>';
         if (st.phase === 'loading' && !st.list.length) return h + '<div class="pp-grid" aria-busy="true">' + '<span class="pp-tile pp-sk-tile"><i></i><em></em></span>'.repeat(6) + '</div>';
         if (st.phase === 'error' && !st.list.length) return h + '<div class="pp-empty"><p>' + esc(tr('loadErr')) + '</p><button type="button" class="ld-btn ld-btn--glass" data-pp="reload">' + esc(tr('retry')) + '</button></div>';
         if (!st.list.length) return h + '<div class="pp-empty"><b>' + esc(tr('emptyT')) + '</b><p>' + esc(p.mine && !st.visitor ? tr('emptyMe') : tr('emptyO', { n: p.n })) + '</p>' +
             (p.mine && !st.visitor ? '<button type="button" class="ld-btn ld-btn--primary" data-pp="camera">' + IC.cam + '<span>' + esc(tr('openCam')) + '</span></button>' : '') + '</div>';
-        return h + '<div class="pp-grid">' + st.list.map((m, i) => '<button type="button" class="pp-tile" data-pp="meal" data-i="' + i + '" aria-label="' + esc(m.step ? t('tileA', l, { d: m.title, s: m.step }) : t('tileA0', l, { d: m.title })) + '">' +
-            '<img alt="" loading="lazy" decoding="async" src="' + esc(m.src) + '"><span class="pp-tl">' + ampHTML(m.step, 'xs') + '<span>' + esc(m.title) + '</span></span></button>').join('') + '</div>' +
+        return h + '<div class="pp-grid">' + st.list.map((m, i) => '<button type="button" class="pp-tile" data-pp="meal" data-i="' + i + '" aria-label="' + esc(pctOf(m) != null ? t('tileA', l, { d: m.title, s: pctOf(m) }) : t('tileA0', l, { d: m.title })) + '">' +
+            '<img alt="" loading="lazy" decoding="async" src="' + esc(m.src) + '"><span class="pp-tl">' + ampHTML(m, 'xs') + '<span>' + esc(m.title) + '</span></span></button>').join('') + '</div>' +
             (st.more ? '<div class="pp-more-sent" aria-hidden="true"></div>' : '');
     }
     function headHTML(st) {
@@ -376,11 +407,15 @@
     function paint(st) {
         const el = st.el; if (!el || !el.isConnected) return;
         const sc = st.scroller, y = sc ? sc.scrollTop : 0;
-        const keep = el.querySelector('.pp-slot-close');   /* the closeness picker another module put there stays as it is */
-        el.innerHTML = topShare(st) + '<div class="pp-body">' + bodyHTML(st) + '</div>';
-        const slot = el.querySelector('.pp-slot-close');
-        if (keep && slot && keep.getAttribute('data-uid') === slot.getAttribute('data-uid')) slot.replaceWith(keep);
-        el.setAttribute('aria-label', st.p.mine && !st.visitor ? tr('meA') : tr('pageA', { n: st.p.n }));
+        if (st.feed) {
+            /* the Feed tab: the head here, the Meals grid in its own place under the tabs (only while the Meals tab is open) */
+            el.innerHTML = '<div class="pp-body">' + headHTML(st) + statsHTML(st) + buttonsHTML(st) + '</div>';
+            if (st.gridEl && st.gridEl.isConnected) st.gridEl.innerHTML = '<div class="pp-body">' + gridHTML(st) + '</div>';
+            el.setAttribute('aria-label', tr('meA'));
+        } else {
+            el.innerHTML = topShare(st) + '<div class="pp-body">' + bodyHTML(st) + '</div>';
+            el.setAttribute('aria-label', st.p.mine && !st.visitor ? tr('meA') : tr('pageA', { n: st.p.n }));
+        }
         if (sc) sc.scrollTop = y;
         watchMore(st);
     }
@@ -390,6 +425,7 @@
     async function loadMember(st) {
         const uid = st.p.uid, K = W.LowiChatCore, fn = K && K.meal;
         const local = () => { try { return meals(((H() && H().messages && H().messages()) || []).filter(m => m && (m.uid === uid || m.user_id === uid)), fn, uid); } catch (e) { return []; } };
+        if (!uid || uid === '@me') { st.list = []; st.phase = 'ready'; paint(st); return; }
         st.phase = 'loading'; st.list = st.list.length ? st.list : decorate(local()); paint(st);
         try {
             const sb = await client();
@@ -416,12 +452,13 @@
         st.moreBusy = false; paint(st);
     }
     function watchMore(st) {
-        const s = st.el && st.el.querySelector('.pp-more-sent'); if (!s || !W.IntersectionObserver) return;
+        const s = (st.gridEl && st.gridEl.querySelector('.pp-more-sent')) || (st.el && st.el.querySelector('.pp-more-sent')); if (!s || !W.IntersectionObserver) return;
         try { if (st.io) st.io.disconnect(); st.io = new W.IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) loadMore(st); }, { root: st.scroller || null, rootMargin: '600px' }); st.io.observe(s); } catch (e) { }
     }
     function decorate(list) { for (const m of list) if (m.step == null) m.step = stepOf(m.md, m.lvl); return list; }
     async function loadFollow(st) {
         const uid = st.p.uid;
+        if (st.p.mine && !meId()) return;
         if (st.p.mine) {
             try { await (W.LowiFollow && W.LowiFollow.refresh ? W.LowiFollow.refresh() : null); } catch (e) { }
             try { const s = W.LowiFollow && W.LowiFollow.state && W.LowiFollow.state(); if (s && s.mine) { st.followers = +s.mine.followers || 0; paint(st); return; } } catch (e) { }
@@ -464,7 +501,7 @@
         const el = ov.querySelector('.pp-page'), sc = ov.querySelector('.r2-sh');
         try { sc.setAttribute('aria-label', p.mine ? tr('meA') : tr('pageA', { n: p.n })); } catch (e) { }
         ov.setAttribute('data-uid', uid);
-        const st = { uid, p, ov, el, scroller: sc, list: [], phase: 'loading', count: null, followers: null, allowed: null, link: p.mine ? myLink() : (linkCache.get(uid) || {}).l || '', from: o.from || '' };
+        const st = { id: ++stN, uid, p, ov, el, scroller: sc, list: [], phase: 'loading', count: null, followers: null, allowed: null, link: p.mine ? myLink() : (linkCache.get(uid) || {}).l || '', from: o.from || '' };
         pages.push(st);
         paint(st);
         if (sc) sc.addEventListener('scroll', () => ov.classList.toggle('pp-scrolled', sc.scrollTop > 8), { passive: true });
@@ -489,10 +526,12 @@
     /* ---- the meal page for a tile ---- */
     function openMeal(st, i) {
         const m = st.list[+i]; if (!m) return;
-        const p = st.p, post = { id: m.id, uid: p.uid, by: p.n, face: faceOf(st), level: p.lv, src: m.src, title: m.title, lvl: m.lvl, md: m.md, ts: m.ts, mine: !!p.mine && !st.visitor, source: st.visitor ? 'public' : 'profile' };
+        /* 20 Dec 2026 (Emmanuel: "when I click on a picture I wanna be able to swipe thru the rest easily"): the meal page gets the
+           whole grid in grid order as its list (opts.list, the tapped one included); meal-detail.js swipes through it */
+        const p = st.p, posts = mealPosts(st.list, { uid: p.uid === '@me' ? '' : p.uid, n: p.n, face: faceOf(st), lv: p.lv, mine: !!p.mine && !st.visitor, source: st.visitor ? 'public' : 'profile' }), post = posts[+i];
         const M = W.LowiMeal;
         if (M && typeof M.open === 'function') {
-            const opts = { public: !!st.visitor, link: st.link || '', onProfile: (u, n) => { if (String(u) === p.uid) { try { if (M.close) M.close(); } catch (e) { } } else if (!st.visitor) open(u, n); } };
+            const opts = { list: posts, public: !!st.visitor, link: st.link || '', onProfile: (u, n) => { if (String(u) === p.uid || (p.mine && st.feed)) { try { if (M.close) M.close(); } catch (e) { } } else if (!st.visitor) open(u, n); } };
             if (st.visitor) opts.loadRecipe = (id, l) => anonRpc('public_recipe', { p_id: String(id), p_lang: li(l || lang()) }).then(r => (r && Array.isArray(r.ing) && r.ing.length ? r : { none: true, why: 'none' }), () => ({ none: true, why: 'fail' }));
             try { const r = M.open(post, opts); if (r !== null && r !== false) return; } catch (e) { }
         }
@@ -513,10 +552,9 @@
         const l = lang(), A = W.LowiAmpel; let k = 0;
         try { k = A && A.kcal ? +A.kcal(m.md) : 0; } catch (e) { k = 0; }
         if (!k && m.md && m.md.total && +m.md.total.kcal > 0) { const v = +m.md.total.kcal; k = v >= 100 ? Math.round(v / 10) * 10 : Math.round(v); }
-        const word = m.step ? t('step' + m.step, l) : '';
         const ov = D.createElement('div'); ov.className = 'pp-meal'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', m.title);
         ov.innerHTML = '<div class="pp-meal-in"><button type="button" class="ld-icon-btn pp-mx" aria-label="' + esc(t('back', l)) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>' +
-            '<img alt="" src="' + esc(m.src) + '"><h2>' + esc(m.title) + '</h2><div class="pp-meal-s">' + ampHTML(m.step, 's') + (word ? '<b class="pp-w-' + m.step.toLowerCase() + '">' + esc(word) + '</b>' : '') + '</div>' +
+            '<img alt="" src="' + esc(m.src) + '"><h2>' + esc(m.title) + '</h2><div class="pp-meal-s">' + ampHTML(m, 's') + '</div>' +
             (k ? '<p class="pp-meal-k">' + esc(t('kcal', l, { k })) + '</p><p class="pp-meal-e">' + esc(t('est', l)) + '</p>' : '') + '</div>';
         const shut = () => { D.removeEventListener('keydown', key, true); ov.remove(); try { st.el.querySelector('[data-i="' + st.list.indexOf(m) + '"]').focus(); } catch (e) { } };
         const key = e => { if (e.key === 'Escape') { e.preventDefault(); shut(); } };
@@ -528,6 +566,7 @@
     /* ---- the More page: today's person-card actions, the same buttons and handlers ---- */
     function openMore(st) {
         const R = W.LowiR2, p = st.p; if (!R || !R.sheet) return;
+        if (p.mine) return openOwnMore(st);
         const care = !!(W.LowiMicroBook && typeof W.LowiMicroBook.openCare === 'function');
         const sl = W.LowiStoneLetters && W.LowiStoneLetters.label ? W.LowiStoneLetters.label(p.n) : null;
         const acts = '<button type="button" class="cp-act" data-chat="energy" data-sfx="none" data-uid="' + esc(p.uid) + '" data-name="' + esc(p.n) + '"' + (care ? '' : ' disabled aria-disabled="true"') + '><i aria-hidden="true">' + IC.energy + '</i><span>' + esc(tr('energy')) + '</span></button>' +
@@ -536,6 +575,49 @@
             '<div class="cp-blk"><button type="button" class="cs-action pp-block" data-chat="block" data-sfx="none" data-uid="' + esc(p.uid) + '" data-name="' + esc(p.n) + '">' + esc(tr('block')) + '</button><p class="cp-blk-note">' + esc(tr('blockNote')) + '</p><p class="cs-result" id="csBlockResult" role="status"></p></div></div></div>',
             { cls: 'cs-overlay pp-more-ov', onClose: () => { st.blocked = blocked(p.uid); paint(st); } });
         try { ov.setAttribute('data-rda', 'skip'); ov.querySelector('.r2-sh').setAttribute('aria-label', tr('moreA', { n: p.n })); } catch (e) { }
+    }
+
+    /* ---- my own More page (20 Dec 2026): what the old Feed header and the rows under my grid held, in the page's own style:
+       Edit posts (Feed only), the Public page switch, Privacy & quiet hours, and About you (index.html LowiR3.feedMoreMount: the
+       rows that sat under the grid, the same markup and handlers as before) ---- */
+    let ownMore = null;
+    function ownRowsHTML(st) {
+        const on = !!(my.on && my.handle);
+        const row = (attr, ic, title, sub) => '<button type="button" class="pp-row" ' + attr + '><i aria-hidden="true">' + ic + '</i><span class="pp-rowtx"><b>' + esc(title) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span><em aria-hidden="true">' + IC.chev + '</em></button>';
+        return (st.feed ? row('data-pp="edit-posts"', IC.pen, tr('editPosts'), tr('editPostsS')) : '') +
+            (my.server === 'no' ? '' : '<button type="button" class="pp-pubrow" role="switch" aria-checked="' + on + '" data-pp="switch"' + (my.server === 'unknown' ? ' disabled' : '') + '><span class="pp-pubtx"><b>' + esc(tr('pub')) + '</b><small>' + esc(on ? link(my.handle).replace(/^https:\/\//, '') : tr('pubOff')) + '</small></span><span class="pp-sw" aria-hidden="true"></span></button>') +
+            row('data-chat="settings" data-sfx="none"', IC.lock, tr('privacy'), '');
+    }
+    function openOwnMore(st) {
+        const R = W.LowiR2; if (!R || !R.sheet) return;
+        const ov = R.sheet('<div class="pp-sheet pp-ownmore" data-noi18n data-sfx="none" data-pp-st="' + st.id + '"><h2 class="ld-title">' + esc(tr('meA')) + '</h2><div class="pp-rows">' + ownRowsHTML(st) + '</div><div class="fy-igmore pp-about" data-i18n hidden></div></div>',
+            { cls: 'pp-more-ov pp-ownmore-ov r3-ov', onClose: () => { if (ownMore && ownMore.ov === ov) ownMore = null; } });
+        if (!ov) return;
+        ownMore = { ov, st };
+        try { ov.setAttribute('data-rda', 'skip'); ov.querySelector('.r2-sh').setAttribute('aria-label', tr('moreMe')); } catch (e) { }
+        /* About you is index.html's own block (LowiR3.feedMoreMount draws it and keeps its handlers); nothing of it is read here */
+        try { const box = ov.querySelector('.pp-about'); if (box && W.LowiR3 && W.LowiR3.feedMoreMount && W.LowiR3.feedMoreMount(box, tr('aboutYou'))) box.hidden = false; } catch (e) { }
+        loadMine().then(() => paintOwnMore());
+    }
+    function paintOwnMore() { if (!ownMore || !ownMore.ov || !ownMore.ov.isConnected) return; const r = ownMore.ov.querySelector('.pp-rows'); if (r) r.innerHTML = ownRowsHTML(ownMore.st); }
+    function closeOwnMore() { const m = ownMore; if (!m) return; ownMore = null; try { const R = W.LowiR2; if (R.close) R.close(m.ov); else R.back(m.ov); } catch (e) { } }
+    /* Edit posts: the Feed tab's own edit mode (index.html profEdit: a minus on every tile of Photos, Links or Saved; Done ends it) */
+    function editPosts(st) {
+        closeOwnMore();
+        setTimeout(() => {
+            try {
+                const host = st.el && st.el.closest('#fyProf'); if (!host) return;
+                const go = () => { const b = D.querySelector('#fyProf [data-tr="prof-edit"]:not(.on)'); if (b) b.click(); };
+                if (!host.querySelector('[data-tr="prof-edit"]')) { const tb = host.querySelector('[data-tr="list-tab"][data-k="mine"]'); if (tb) tb.click(); setTimeout(go, 80); } else go();
+            } catch (e) { }
+        }, 280);
+    }
+    /* Share profile: my public link when the page is public; else the member link every profile already had (index.html share()) */
+    function shareMe(st) {
+        if (my.on && my.handle) return sharePage(st);
+        const uid = meId();
+        if (W.LowiR3 && uid) { const x = D.createElement('button'); x.setAttribute('data-r3', 'share'); x.setAttribute('data-uid', uid); x.setAttribute('data-who', st.p.n); x.style.display = 'none'; D.body.appendChild(x); x.click(); x.remove(); return; }
+        if (my.server === 'yes') openSwitchSheet(st); else toast(tr('signIn'));
     }
 
     /* ---- the Public page sheet ---- */
@@ -570,7 +652,7 @@
             go.disabled = false; say(r && r.why && TX[r.why] ? r.why : '', false); if (!r) toast(tr('notSaved'));
         });
     }
-    function refreshMine() { for (const s of pages) if (s.p.mine) { s.link = myLink(); paint(s); } }
+    function refreshMine() { for (const s of pages.concat(feedSt ? [feedSt] : [])) if (s.p.mine) { s.link = myLink(); paint(s); } paintOwnMore(); }
     async function setOff() {
         let r = null; try { r = await rpc('page_set', { p_on: false, p_handle: null }); } catch (e) { r = null; }
         if (r && r.ok) { my.on = false; my.at = Date.now(); refreshMine(); toast(tr('nowOff')); } else toast(tr('notSaved'));
@@ -598,16 +680,23 @@
         paint(st);
     }
     function edit() {
+        /* Edit profile opens right over the page you are on (index.html R3.editHere), so Save or Back lands back on it */
+        try { if (W.LowiR3 && W.LowiR3.editHere) { W.LowiR3.editHere(); return; } } catch (e) { }
         try { if (W.LowiR2 && W.LowiR2.closeAll) W.LowiR2.closeAll(); } catch (e) { }
         setTimeout(() => { try { if (W.LowiG2E && W.LowiG2E.overview) W.LowiG2E.overview(); else if (typeof W.goTab === 'function') W.goTab('profile'); } catch (e) { } }, 260);
     }
     function camera() {
         try { if (W.LowiR2 && W.LowiR2.closeAll) W.LowiR2.closeAll(); } catch (e) { }
-        setTimeout(() => { try { if (W.LowiRoomsUI && W.LowiRoomsUI.openOn) W.LowiRoomsUI.openOn('chat'); else if (typeof W.goTab === 'function') W.goTab('foryou'); } catch (e) { } setTimeout(() => { try { const b = D.querySelector('[data-chat="photo-pick"]'); if (b) b.click(); } catch (e) { } }, 500); }, 260);
+        setTimeout(() => { try { if (W.LowiRoomsUI && W.LowiRoomsUI.openOn) W.LowiRoomsUI.openOn('chans'); else if (typeof W.goTab === 'function') W.goTab('foryou'); } catch (e) { } setTimeout(() => { try { const b = D.querySelector('[data-chat="photo-pick"]'); if (b) b.click(); } catch (e) { } }, 500); }, 260);
     }
 
     /* ---- taps (one listener for every page of this module) ---- */
-    const stOf = el => { const pg = el && el.closest && el.closest('.pp-page'); return pg ? pages.find(x => x.el === pg) || (visitorSt && visitorSt.el === pg ? visitorSt : null) : null; };
+    const stOf = el => {
+        const pg = el && el.closest && el.closest('.pp-page');
+        if (pg) return pages.find(x => x.el === pg) || (feedSt && (feedSt.el === pg || feedSt.gridEl === pg) ? feedSt : null) || (visitorSt && visitorSt.el === pg ? visitorSt : null);
+        const m = el && el.closest && el.closest('[data-pp-st]'), id = m ? +m.getAttribute('data-pp-st') : 0;   /* my own More page */
+        return id ? pages.find(x => x.id === id) || (feedSt && feedSt.id === id ? feedSt : null) : null;
+    };
     D.addEventListener('click', e => {
         const b = e.target && e.target.closest && e.target.closest('[data-pp]'); if (!b) return;
         const st = stOf(b); if (!st) return;
@@ -617,6 +706,8 @@
         else if (a === 'follow') toggleFollow(st, b);
         else if (a === 'more') openMore(st);
         else if (a === 'share') sharePage(st);
+        else if (a === 'share-me') shareMe(st);
+        else if (a === 'edit-posts') editPosts(st);
         else if (a === 'copy') { if (st.link) copy(st.link); }
         else if (a === 'get-link') { if (my.server === 'yes') openSwitchSheet(st); }
         else if (a === 'switch') { if (my.server !== 'yes') return; if (my.on) setOff(); else if (my.handle) { rpc('page_set', { p_on: true, p_handle: null }).then(r => { if (r && r.ok) { my.on = true; my.at = Date.now(); refreshMine(); toast(tr('nowOn', { l: myLink().replace(/^https:\/\//, '') })); } else openSwitchSheet(st); }, () => toast(tr('notSaved'))); } else openSwitchSheet(st); }
@@ -631,6 +722,12 @@
         const st = stOf(b); if (!st) return;
         setTimeout(() => { st.blocked = blocked(st.p.uid); paint(st); if (!st.blocked) { loadMember(st); } }, 120);
     });
+    /* a button of About you on my More page that opens another screen (Your details, My swaps, Health, Settings ...): the More page
+       steps aside first, so the screen is not opened under it */
+    D.addEventListener('click', e => {
+        const b = e.target && e.target.closest && e.target.closest('.pp-ownmore [data-fopt], .pp-ownmore [data-yd], .pp-ownmore [data-r3="edit"], .pp-ownmore [data-chat="settings"]'); if (!b) return;
+        closeOwnMore();
+    }, true);
     /* Add to my tree (life-tree.js) leaves for the tree screen, which sits under app pages: the profile and its More page step aside */
     D.addEventListener('click', e => {
         const b = e.target && e.target.closest && e.target.closest('.pp-morecard .cp-tol'); if (!b) return;
@@ -639,6 +736,34 @@
     /* a follow made elsewhere (the Following page, the meal page) shows here too */
     let syncT = 0;
     try { new W.MutationObserver(() => { if (syncT || !pages.length) return; syncT = setTimeout(() => { syncT = 0; for (const s of pages) { const b = s.el && s.el.querySelector('[data-pp="follow"]'); const F = W.LowiFollow; if (b && F && (b.getAttribute('aria-pressed') === 'true') !== F.isFollowing(s.p.uid)) paint(s); } }, 400); }).observe(D.documentElement, { attributes: true, attributeFilter: ['lang'] }); } catch (e) { }
+
+    /* ---------------- my own page in the Community Feed tab (20 Dec 2026) ----------------
+       Emmanuel: "make feed Profil look like your new design. Aka it should look the same design for all. Everyone. Just like instagram
+       or tiktok when you see your own but also from the perspective of a stranger". index.html listSheet draws the Feed tab and calls:
+       feedTabs(kind) -> the tab row (Meals first; Photos, Links, Saved are listSheet's own grids; follow-meals.js adds Following);
+       feed(root, {kind}) -> puts the page's head into root's [data-pp-feed="head"] and, on the Meals tab, the Meals grid into
+       [data-pp-feed="grid"]. The two nodes are kept between redraws, so loading and taps go on while the tab is redrawn. */
+    function feedTabs(kind) {
+        const tab = (k, ic, key) => '<button type="button" role="tab" data-tr="list-tab" data-k="' + k + '" aria-selected="' + (kind === k) + '">' + ic + '<span>' + esc(tr(key)) + '</span></button>';
+        return '<div class="fy-ptabs pp-tabs" role="tablist" data-noi18n aria-label="' + esc(tr('tabsA')) + '">' + tab('meals', IC.meals, 'tabMeals') + tab('mine', IC.photos, 'tabPhotos') + tab('links', IC.links, 'tabLinks') + tab('saved', IC.saved, 'tabSaved') + '</div>';
+    }
+    function feed(host, o) {
+        o = o || {}; if (!host || !host.querySelector) return false;
+        const uid = meId() || '@me';
+        if (!feedSt || feedSt.uid !== uid) {
+            const el = D.createElement('div'); el.className = 'pp-page pp-feed'; el.setAttribute('data-noi18n', ''); el.setAttribute('data-sfx', 'none');
+            const g = D.createElement('div'); g.className = 'pp-page pp-feed pp-feedgrid'; g.setAttribute('data-noi18n', ''); g.setAttribute('data-sfx', 'none');
+            feedSt = { id: ++stN, uid, feed: true, el, gridEl: g, p: null, list: [], phase: 'loading', count: null, followers: null, allowed: null, link: myLink(), at: 0 };
+        }
+        const st = feedSt;
+        st.p = personOf(uid, ''); st.kind = o.kind || 'meals'; st.scroller = (host.closest && host.closest('.rm-feed')) || null; st.link = myLink();
+        const a = host.querySelector('[data-pp-feed="head"]'), b = host.querySelector('[data-pp-feed="grid"]');
+        if (a) a.replaceWith(st.el);
+        if (b) b.replaceWith(st.gridEl); else if (st.gridEl.parentNode) st.gridEl.remove();
+        paint(st);
+        if (Date.now() - st.at > 45000) { st.at = Date.now(); loadMember(st); loadFollow(st); loadMine().then(() => { st.link = myLink(); paint(st); }); }
+        return true;
+    }
 
     /* ---------------- the visitor page (u/index.html) ---------------- */
     let visitorSt = null;
@@ -707,5 +832,5 @@
     }
     if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', boot); else setTimeout(boot, 0);
 
-    W.LowiProfilePage = { open, openHandle, linkOf, myLink, close, core, _pages: () => pages.slice(), _my: () => Object.assign({}, my) };
+    W.LowiProfilePage = { open, openHandle, linkOf, myLink, close, feed, feedTabs, core, _feed: () => feedSt, _pages: () => pages.slice(), _my: () => Object.assign({}, my) };
 })(typeof window !== 'undefined' ? window : globalThis);

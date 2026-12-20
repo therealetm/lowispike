@@ -94,6 +94,7 @@
         '#aqfBubble .aqf-go{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:999px;border:0;background:#fff;color:#0a0f18;font:700 15px/1 inherit;font-family:inherit;cursor:pointer}' +
         '.aqf-rel{margin:12px 0 4px}.aqf-rel[hidden]{display:none}' +
         '.aqf-q{margin:0 0 8px;font-size:15px;font-weight:700;line-height:1.3}' +
+        '.aqf-q.aqf-quietq{font-size:13.5px;font-weight:600;opacity:.72}.pp-morecard .aqf-rel{margin:18px 0 0}' +
         '.aqf-seg{display:flex;gap:6px}' +
         '.aqf-seg button{flex:1 1 0;min-width:0;min-height:44px;padding:0 6px;border-radius:14px;border:1px solid rgba(128,160,190,.5);background:transparent;color:inherit;font:600 14.5px/1.1 inherit;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
         '.aqf-seg button[aria-pressed=true]{background:rgba(156,218,199,.2);border-color:rgba(156,218,199,.75);font-weight:700}' +
@@ -270,8 +271,13 @@
         const on = read().visit;
         return '<div class="aqf-sw"><div><b id="aqfSwT">' + esc(tr('visit')) + '</b><p>' + esc(visitSub(on)) + '</p></div><button type="button" role="switch" class="aqf-switch" data-aqf="visit" aria-checked="' + on + '" aria-labelledby="aqfSwT"><i aria-hidden="true"></i></button></div>';
     }
-    function relHTML(uid, n) {
+    /* 20 Dec 2026 (Emmanuel, on the person page: "the question don't fit here remove"): on the person page's More page (profile-page.js
+       .pp-morecard) the choice is one quiet row, "Their place in your aquarium" and the three choices, no question and no explanation.
+       The older person card (bots and blocked people never get it) keeps its question. */
+    function relHTML(uid, n, quiet) {
         const v = known[uid], cur = C.relOf(read(), uid, v && v.kin);
+        if (quiet) return '<p class="aqf-q aqf-quietq" id="aqfQ' + uid.slice(0, 8) + '">' + esc(tr('relRow')) + '</p><div class="aqf-seg" role="group" aria-labelledby="aqfQ' + uid.slice(0, 8) + '">' +
+            C.KINDS.map(k => '<button type="button" data-aqf="rel" data-k="' + k + '" data-uid="' + esc(uid) + '" aria-pressed="' + (k === cur) + '">' + esc(tr(k)) + '</button>').join('') + '</div>';
         const note = server === 'yes' && !v ? tr('relAway', { n }) : tr('relNote');
         return '<p class="aqf-q" id="aqfQ' + uid.slice(0, 8) + '">' + esc(tr('relQ', { n })) + '</p><div class="aqf-seg" role="group" aria-labelledby="aqfQ' + uid.slice(0, 8) + '">' +
             C.KINDS.map(k => '<button type="button" data-aqf="rel" data-k="' + k + '" data-uid="' + esc(uid) + '" aria-pressed="' + (k === cur) + '">' + esc(tr(k)) + '</button>').join('') + '</div><p class="aqf-note">' + esc(note) + '</p>';
@@ -281,18 +287,9 @@
         const h2 = card.querySelector('h2'), n = ((h2 && h2.firstChild && h2.firstChild.textContent) || '').trim();
         let box = card.querySelector(':scope > .aqf-rel');
         const mine = uid === me();
-        const html = mine ? swHTML() : (!hidden(uid) && (isFollowing(uid) || known[uid]) ? relHTML(uid, n) : '');
+        const html = mine ? swHTML() : (!hidden(uid) && (isFollowing(uid) || known[uid]) ? relHTML(uid, n, card.classList.contains('pp-morecard')) : '');
         if (!box) { if (!html) return; css(); box = D.createElement('div'); box.className = 'aqf-rel'; box.setAttribute('data-noi18n', ''); const after = card.querySelector(':scope > .fm-prof') || acts; after.insertAdjacentElement('afterend', box); if (!mine) load(); }
         if (box.__h !== html) { box.__h = html; box.innerHTML = html; box.hidden = !html; }
-    }
-    /* 20 Dec 2026: the person page (profile-page.js) keeps a slot under Follow / Message for this picker: .pp-slot-close[data-uid][data-name] */
-    function decorateSlot(slot) {
-        const uid = String(slot.getAttribute('data-uid') || '').toLowerCase(); if (!C.isUid(uid) || !me() || uid === me()) return;
-        const n = String(slot.getAttribute('data-name') || '').trim();
-        const html = !hidden(uid) && (isFollowing(uid) || known[uid]) ? relHTML(uid, n) : '';
-        if (slot.__h === html) return;
-        if (html) { css(); if (!slot.__asked) { slot.__asked = true; load(); } }
-        slot.__h = html; slot.innerHTML = html ? '<div class="aqf-rel" data-noi18n>' + html + '</div>' : '';
     }
     function decorateSettings(row) {
         const list = row.parentNode; if (!list || !me()) return;
@@ -311,7 +308,6 @@
         syncT = 0;
         try {
             D.querySelectorAll('.cp-card[data-person]').forEach(decorateCard);
-            D.querySelectorAll('.pp-slot-close[data-uid]').forEach(decorateSlot);
             D.querySelectorAll('.cme-list > [data-cme="presence"]').forEach(decorateSettings);
         } catch (e) { }
         /* a new follow (or one ended): ask again, so their companion comes (or leaves) */

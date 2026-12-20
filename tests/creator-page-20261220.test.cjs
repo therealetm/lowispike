@@ -174,15 +174,15 @@ test('the page is private to its module: no XP, no health, no chatter, no second
     assert.match(read('profile-page.css'), /prefers-reduced-motion: reduce/);
 });
 
-test('the closeness picker (friends-aquarium) shows on the person page too: its slot under Follow, kept across repaints', () => {
+/* changed 20 Dec 2026 (profile-one; Emmanuel on the person page: "I like this but the question don't fit here remove"): this test pinned
+   the closeness picker's slot under Follow. The slot is gone; the choice is one quiet row on the page's More page. */
+test('the closeness picker (friends-aquarium) is no longer on the person page: one quiet row on its More page', () => {
     const fa = read('friends-aquarium.js'), pp = read('profile-page.js');
-    assert.match(pp, /class="pp-slot-close" data-uid="' \+ esc\(p\.uid\) \+ '" data-name="' \+ esc\(p\.n\) \+ '"/);
-    assert.match(fa, /function decorateSlot\(slot\)/);
-    assert.match(fa, /querySelectorAll\('\.pp-slot-close\[data-uid\]'\)\.forEach\(decorateSlot\)/);
-    assert.match(fa, /uid === me\(\)\) return;/, 'never on your own page');
-    assert.match(pp, /slot\.replaceWith\(keep\)/);
-    /* the slot is only on someone else's page, right after the buttons */
-    assert.ok(pp.indexOf("'<div class=\"pp-btns\">' + follow + msg + more + '</div>'") < pp.indexOf('pp-slot-close" data-uid'));
+    assert.ok(!/pp-slot-close/.test(pp) && !/pp-slot-close/.test(fa) && !/pp-slot-close/.test(read('profile-page.css')), 'no slot anywhere');
+    assert.ok(!/function decorateSlot/.test(fa));
+    assert.match(pp, /return '<div class="pp-btns">' \+ follow \+ msg \+ more \+ '<\/div>' \+ fb;/, 'nothing after the buttons');
+    assert.match(fa, /relHTML\(uid, n, card\.classList\.contains\('pp-morecard'\)\)/, 'the More page gets the quiet row');
+    assert.match(pp, /class="cp-card pp-morecard" data-person="/, 'the More page is still the card friends-aquarium decorates');
 });
 
 test('every primary on the person pages wears the app\'s teal / mint accent (the Studio\'s +, the School\'s main button)', () => {
@@ -203,7 +203,7 @@ test('counts are a whole number or a dash, never NaN (a count header the server 
 
 test('Back on the person page is LowiR2\'s, never the rdA helper; a page lower in the stack is never reached by closing the pages above it', () => {
     const js = read('profile-page.js');
-    assert.equal((js.match(/ov\.setAttribute\('data-rda', 'skip'\)/g) || []).length, 3, 'the page, its More page and the Public page sheet');
+    assert.equal((js.match(/ov\.setAttribute\('data-rda', 'skip'\)/g) || []).length, 4, 'the page, its More page, my own More page (added 20 Dec 2026, profile-one) and the Public page sheet');
     assert.match(read('index.html'), /\[data-rda="skip"\]/, 'the helper still honours the skip');
     assert.match(js, /if \(was && R\.top && R\.top\(\) === was\.ov && was\.ov\.style\.display !== 'none'\) return was\.ov;/);
     assert.ok(!/R\.back\(R\.top\(\)\)/.test(js), 'opening a page never pops the pages above an older copy');
@@ -211,7 +211,8 @@ test('Back on the person page is LowiR2\'s, never the rdA helper; a page lower i
 
 test('a meal opened from the page carries the person\'s companion picture, like the chat route', () => {
     const js = read('profile-page.js');
-    assert.match(js, /face: faceOf\(st\), level: p\.lv,/);
+    /* changed 20 Dec 2026 (profile-one): the post is built with the whole grid (mealPosts), so the meal page can swipe through it */
+    assert.match(js, /face: faceOf\(st\), lv: p\.lv,/); assert.match(js, /face: by\.face \|\| '', level: by\.lv \|\| 1,/);
     assert.match(js, /function faceOf\(st\)[\s\S]{0,200}st\.visitor \? st\.comp \|\| '' : faceSVG\(p\.uid, 'lm'/);
     assert.ok(!/face: p\.avatar/.test(js));
 });

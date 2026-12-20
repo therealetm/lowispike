@@ -140,7 +140,10 @@ test('a creator\'s video has no save or Swipe in the rail; only ··· stays; ot
   assert.ok(gated.includes('data-tr="share-link"'), 'Teilen only for non-creator posts');
   /* test changed 25 Nov 2026: ✨ Words (fy-ai.js) sits outside the gate too, right before ···, so a creator's TikTok/YouTube video has
      ✨ Words and ··· (the words of someone else's video are what the companion learns from) */
-  assert.ok(/\)\) \+\n      \/\* 25 Nov 2026: ✨ Words[^\n]*\n      \(window\.LowiFyAI \? LowiFyAI\.btn\(p\) : ''\) \+\n      '<button class="$/.test(gated.trimEnd()), 'the ··· button sits outside the gate');
+  /* changed 20 Dec 2026 (profile-one; Emmanuel: "remove that ai explainer thing in the fyp"): ✨ Words is gone, so a creator's video
+     keeps only ··· again */
+  assert.ok(/\)\) \+\n      \/\* 20 Dec 2026 \(Emmanuel: "remove that ai explainer thing in the fyp"\)[^\n]*\n[^\n]*are gone \*\/\n      '<button class="$/.test(gated.trimEnd()), 'the ··· button sits outside the gate');
+  assert.ok(!/LowiFyAI|aifill/.test(s), 'no ✨ Words in a slide');
 });
 
 test('server: oEmbed with a page fallback, the picture copied into our storage, the stable link written on the post', () => {

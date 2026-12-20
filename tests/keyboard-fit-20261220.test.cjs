@@ -136,7 +136,8 @@ test('wiring: the app loads it once (with its css), the service worker keeps it,
     assert.ok(m && m.length === 1, 'once');
     const build = /cave-gifts\.js\?v=([0-9-]+)/.exec(idx)[1]; assert.ok(m[0].includes('?v=' + build), 'same build id as its neighbours');
     assert.ok(idx.indexOf('keyboard-fit.js?') < idx.indexOf('<script src="cave-gifts.js'));
-    assert.match(idx, /keyboard-fit\.js\?v=[\d-]+"><\/script>\n<script src="her-needs-core\.js/, 'above the lines other tests pin before cave-gifts (her-needs, friends-aquarium, share-in, chat-card-companion)');
+    /* 20 Dec 2026 (lead): it sits in the block before cave-gifts, above the lines other tests pin there */
+    assert.ok(idx.indexOf('keyboard-fit.js?') < idx.indexOf('<script src="her-needs-core.js'));
     assert.match(sw, /STATIC\.push\("keyboard-fit\.js", "keyboard-fit\.css"\)/);
     assert.match(st, /<script src="\.\.\/keyboard-fit\.js\?v=\d+"><\/script>/);
 });

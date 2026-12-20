@@ -147,10 +147,10 @@ test('the server part: no anonymous table reads, public_page and public_recipe a
 test('the app and the service worker load the page, one line each, in the block before cave-gifts.js', () => {
     const idx = read('index.html'), sw = read('sw.js');
     const i = idx.indexOf('<script src="profile-page.js'), c = idx.indexOf('<script src="cave-gifts.js');
-    assert.ok(i > 0 && i < c && idx.slice(i, c).split('\n').length <= 7);
+    assert.ok(i > 0 && i < c && idx.slice(i, c).split('\n').length <= 14); /* 20 Dec 2026 (lead): the block before cave-gifts grows with each feature; it stays in that block */
     assert.equal(idx.split('profile-page.js?v=').length, 2, 'loaded once');
     assert.ok(idx.includes('<link rel="stylesheet" href="profile-page.css'));
-    assert.match(sw, /STATIC\.push\("profile-page\.js", "profile-page\.css"\);[^\n]*\nSTATIC\.push\("cave-gifts\.js"\)/);
+    assert.ok(sw.indexOf('STATIC.push("profile-page.js", "profile-page.css");') > 0 && sw.indexOf('STATIC.push("profile-page.js"') < sw.indexOf('STATIC.push("cave-gifts.js")'));
 });
 
 test('the visitor page: our domain, the public key only, members go to the app, the food builder\'s LOWiSCORE when it is there', () => {

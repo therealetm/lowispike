@@ -1,0 +1,695 @@
+/* profile-page.js, 20 Dec 2026: a person's page = their own link-in-bio food feed (SPEC r20 section 5; server:
+   supabase/tx/public_page_20261220.sql; the visitor page u/index.html; the pretty link 404.html; DECISIONS.md "their own link tree").
+   Emmanuel, 20 Dec 2026: "And then when we click on the profile, or we click on the name. This is where you should be designing it way,
+   way better. This is what becomes their link tree, their own link tree. And that's supposed to look like basically feed. Their own
+   feed, but from the perspective of when someone else views this stuff." ... "The goal is to have food creators want to use our app so
+   that they can have their recipes very simply found within our app. The creator can put the link in the description. Make sure also
+   the link is our domain link ... When people click on it, they get on the profile where they see the birthday, like all that stuff
+   that we already have, and the pictures, which are not just pictures. When you click on it, you get the full detail."
+
+   One page, three views of it:
+   - member: someone else, inside the app (their name or face in the chat). Follow (the app's main accent), Message (a note to their
+     world, world-notes.js), and a More page with today's person-card actions (Send energy, Letter, Add to my tree, Block person: the
+     same buttons and handlers, community-chat.js data-chat=..., life-tree.js and community-remove.js decorate it as before);
+   - own: Share my page (or Get my link), Edit (the profile overview), the Public page switch (default OFF, says exactly what becomes
+     public before it goes on), Privacy & quiet hours;
+   - visitor: anyone with https://lowispike.com/@handle and no account (u/index.html): Follow in LOWiSPIKE (remembered, done after
+     sign-in), Share, a bottom bar "See every recipe, free".
+   What is read first: the face and name, then the facts the Community card already showed (sign, birthday as day and month, type,
+   level), then three numbers (meals, followers, their LOWiSCORE mix), the buttons, and then their food: a three-column grid, every
+   tile the photo (nothing on it) with its LOWiSCORE letter and the dish name under it; a tap opens the meal page (LowiMeal.open, the
+   food builder's page; before it ships, today's meal details).
+   In the app the page is a LowiR2 page (Back top left, the phone's Back, parking: a meal opened from it comes back to it). Bots and
+   blocked people keep today's card (community-chat.js decides that before it calls here).
+   While the server part is older the page still works from what the app already reads (profiles, room messages); only the link and
+   the Public page switch stay away. No XP is paid here. No health data is read or shown here.
+   API: LowiProfilePage.open(uid, name, {from}) · openHandle(handle, {visitor, root}) · linkOf(uid) -> Promise<url|''> ·
+        myLink() -> url|'' (sync, cached) · close(). Pure parts run in node (tests/creator-page-20261220.test.cjs). */
+(function (root) {
+    'use strict';
+
+    /* ---------------- pure core ---------------- */
+    const HANDLE_RE = /^[a-z0-9][a-z0-9._]{2,23}$/;
+    /* the same words the server refuses (public_page_20261220.sql page_reserved): every top-level folder of the site and service words */
+    const RESERVED = ['u', 'app', 'admin', 'lowispike', 'api', 'help', 'www', 'index', 'support', 'privacy', 'impressum', 'login', 'signup', 'settings',
+        'me', 'official', 'team', 'owner', 'root', 'null', 'undefined',
+        'affiliates', 'app-voice', 'behealthy', 'camera', 'chat', 'companion', 'create', 'dac', 'data', 'docs', 'doors', 'fakeaway', 'fhp',
+        'fonts', 'fy-img', 'gap', 'handoff', 'home-stream', 'ios', 'kitchen', 'last-words-voice', 'launch', 'list', 'mail', 'media', 'move',
+        'mystore', 'playtest', 'pmos', 'post', 'review-voice', 'santa', 'scripts', 'seller-zone-img', 'share-in', 'sleep', 'startup',
+        'steps', 'store', 'stream-ride', 'studio', 'supabase', 'tests', 'tools', 'tutorial-img', 'tutorial-voice', 'vendor', 'water'];
+    const HOME = 'https://lowispike.com/';
+    /* what a person typed (or pasted: "@Lena", "lowispike.com/@lena") -> the handle as stored */
+    function norm(h) { return String(h == null ? '' : h).trim().replace(/^(https?:\/\/)?([a-z0-9.-]+\.[a-z]+\/)?(lowispike\/)?(u\/\?)?@?/i, '').toLowerCase(); }
+    function why(h) { h = norm(h); if (!HANDLE_RE.test(h)) return 'bad'; if (RESERVED.indexOf(h) >= 0) return 'reserved'; return 'ok'; }
+    function link(h) { h = norm(h); return why(h) === 'ok' ? HOME + '@' + h : ''; }
+    /* a first handle to offer, from the name ("Léna Müller" -> "lena.muller"), always valid or '' */
+    function suggest(name) {
+        let s = String(name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ß/g, 'ss')
+            .replace(/[^a-z0-9._ -]+/g, '').trim().replace(/[\s-]+/g, '.').replace(/\.{2,}/g, '.').replace(/^[._]+|[._]+$/g, '').slice(0, 24).replace(/[._]+$/, '');
+        if (s.length && s.length < 3) s = (s + 'eats').slice(0, 24);
+        if (RESERVED.indexOf(s) >= 0) s = (s + '.eats').slice(0, 24);
+        return why(s) === 'ok' ? s : '';
+    }
+    /* the visitor page's link: u/?lena (u/?lena&as=visitor keeps a signed-in person on the visitor view) */
+    function handleOfSearch(q) { const m = /^\??@?([A-Za-z0-9][A-Za-z0-9._]{2,23})(?:[&#]|$)/.exec(String(q || '')); return m ? m[1].toLowerCase() : ''; }
+
+    /* ---- LOWiSCORE: A (very insulin-friendly) .. E (spike likely). The food builder's LowiAmpel is the one rule; this is its
+       stand-in (SPEC 2.2, the same table) for as long as lowi-ampel.js is not loaded, so the grid and the mix never differ from it. */
+    const STEPS = ['A', 'B', 'C', 'D', 'E'];
+    function stepOf(md, lvl, snap) {
+        const A = root && root.LowiAmpel;
+        if (A && typeof A.step === 'function') { try { const r = A.step(md, lvl); return r && STEPS.indexOf(r.step) >= 0 ? r.step : ''; } catch (e) { } }
+        if (lvl !== 'low' && lvl !== 'mid' && lvl !== 'high') return '';
+        const m = md && typeof md === 'object' ? md : null, S = snap || (root && root.LowiMealSnap);
+        let i;
+        if (m && m.total && typeof m.total === 'object' && S && typeof S.bloodSugar === 'function') {
+            let sc = null; try { sc = +S.bloodSugar(m.total, m.items || []).score; } catch (e) { sc = null; }
+            i = !(sc >= 0) ? null : sc < 8 ? 0 : sc < 20 ? 1 : sc < 30 ? 2 : sc < 40 ? 3 : 4;
+            if (i == null) i = lvl === 'low' ? 1 : lvl === 'mid' ? 2 : 4;
+            i = lvl === 'low' ? Math.min(i, 1) : lvl === 'mid' ? Math.min(Math.max(i, 2), 3) : 4;
+        } else i = lvl === 'low' ? 1 : lvl === 'mid' ? 2 : 4;
+        if (m) {
+            const v = String(m.verdict || '').toUpperCase();
+            if (v === 'SELTEN') i = Math.max(i, 2);
+            if (v === 'NEIN') i = Math.max(i, 3);
+            if ((v === 'NEIN' && m.rule === 'glucose.high') || m.drink === true) i = 4;
+        }
+        return STEPS[i];
+    }
+    /* a person's mix: how many of their meals sit on each step, and the words "Mostly A" (one step >= 60 %) or "Mostly A–B" (the two
+       neighbouring steps with the most meals); '' with no meals */
+    function mix(steps) {
+        const n = [0, 0, 0, 0, 0]; let total = 0;
+        for (const s of steps || []) { const i = STEPS.indexOf(s); if (i >= 0) { n[i]++; total++; } }
+        if (!total) return { n, total, label: '' };
+        let top = 0; for (let i = 1; i < 5; i++) if (n[i] > n[top]) top = i;
+        if (n[top] / total >= 0.6) return { n, total, label: STEPS[top] };
+        let best = 0; for (let i = 1; i < 4; i++) if (n[i] + n[i + 1] > n[best] + n[best + 1]) best = i;
+        return { n, total, label: STEPS[best] + '\u2013' + STEPS[best + 1] };
+    }
+    /* the dish name in a meal link: n=<url-encoded> (community-chat-core.js dish(): the same cleaning) */
+    function dish(v) { let s = ''; try { s = decodeURIComponent(String(v || '')); } catch (e) { s = ''; } return s.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80); }
+    const SRC_RE = /^https:\/\/vnfwmifmsfecascwaody\.supabase\.co\/storage\/v1\/object\/public\/media\/[A-Za-z0-9_-]{6,64}\/meal-[A-Za-z0-9_-]{4,80}\.(?:jpe?g|webp|png)$/;
+    /* one meal for the grid, from a messages row ({id,user_id,who,body,created_at,room,meal}), the chat's own message ({id,uid,by,t,ts,md})
+       or a public_page meal ({id,src,lvl,n,md,ts}). meal = LowiChatCore.meal (checks the photo is the poster's own). Never the caption. */
+    function mealOf(r, mealFn, uid) {
+        if (!r || typeof r !== 'object') return null;
+        const id = String(r.id || ''); if (!id) return null;
+        if (r.room != null && r.room !== 'all') return null;
+        if (r.status || r.local || r.demo) return null;
+        let src = '', lvl = '', title = '';
+        if (r.src != null && r.n != null) { src = String(r.src); lvl = String(r.lvl || ''); title = dish(r.n); }
+        else {
+            const u = String(r.user_id || r.uid || ''); if (uid && u && u !== uid) return null;
+            const ml = mealFn ? mealFn(String(r.body != null ? r.body : r.t || ''), u) : null; if (!ml) return null;
+            src = ml.src; lvl = ml.lvl; title = ml.name;
+        }
+        if (!SRC_RE.test(src) || !/^(low|mid|high)$/.test(lvl) || !title) return null;
+        const md = r.meal && typeof r.meal === 'object' ? r.meal : r.md && typeof r.md === 'object' ? r.md : null;
+        const ts = r.created_at ? Date.parse(r.created_at) || 0 : +r.ts || 0;
+        return { id, src, lvl, title, md, ts };
+    }
+    function meals(rows, mealFn, uid) {
+        const out = [], seen = new Set();
+        for (const r of rows || []) { const m = mealOf(r, mealFn, uid); if (m && !seen.has(m.id)) { seen.add(m.id); out.push(m); } }
+        return out.sort((a, b) => b.ts - a.ts);
+    }
+
+    /* ---- words (EN / DE / ES) ---- */
+    const TX = {
+        back: ['Back', 'Zurück', 'Atrás'],
+        share: ['Share', 'Teilen', 'Compartir'],
+        pageOf: ['{n} on LOWiSPIKE', '{n} auf LOWiSPIKE', '{n} en LOWiSPIKE'],
+        meals: ['Meals', 'Mahlzeiten', 'Comidas'],
+        followers: ['Followers', 'Follower', 'Seguidores'],
+        score: ['LOWiSCORE', 'LOWiSCORE', 'LOWiSCORE'],
+        mix: ['Mostly', 'Meist', 'Sobre todo'],
+        mixA: ['Mostly {x} on the LOWiSCORE (A is best, E is a spike)', 'Meist {x} im LOWiSCORE (A ist am besten, E ist ein Spike)', 'Sobre todo {x} en el LOWiSCORE (A es lo mejor, E es un pico)'],
+        mixNone: ['No LOWiSCORE yet', 'Noch kein LOWiSCORE', 'Aún sin LOWiSCORE'],
+        tap: ['Tap for the recipe', 'Tippen für Rezept', 'Toca para ver la receta'],
+        follow: ['Follow', 'Folgen', 'Seguir'],
+        following: ['Following', 'Folge ich', 'Siguiendo'],
+        followA: ['Follow {n}’s meals', '{n}s Mahlzeiten folgen', 'Seguir las comidas de {n}'],
+        followingA: ['You follow {n}’s meals. Tap to stop', 'Du folgst {n}s Mahlzeiten. Tippen zum Beenden', 'Sigues las comidas de {n}. Toca para dejar de seguir'],
+        followOff: ['{n} turned following off', '{n} hat Folgen ausgeschaltet', '{n} desactivó que la sigan'],
+        message: ['Message', 'Nachricht', 'Mensaje'],
+        messageA: ['Send a note to {n}’s world', 'Eine Nachricht in {n}s Welt schicken', 'Enviar una nota al mundo de {n}'],
+        more: ['More', 'Mehr', 'Más'],
+        moreA: ['More for {n}', 'Mehr für {n}', 'Más para {n}'],
+        energy: ['Send energy', 'Energie senden', 'Enviar energía'],
+        block: ['Block person', 'Person blockieren', 'Bloquear persona'],
+        blockNote: ['Hide this person’s messages, replies and mentions for your account on this device.', 'Nachrichten, Antworten und Erwähnungen dieser Person für dein Konto auf diesem Gerät ausblenden.', 'Oculta los mensajes, respuestas y menciones de esta persona para tu cuenta en este dispositivo.'],
+        blocked: ['You blocked {n}', 'Du hast {n} blockiert', 'Bloqueaste a {n}'],
+        unblock: ['Unblock', 'Entsperren', 'Desbloquear'],
+        sharePage: ['Share my page', 'Meine Seite teilen', 'Compartir mi página'],
+        getLink: ['Get my link', 'Meinen Link holen', 'Obtener mi enlace'],
+        edit: ['Edit', 'Bearbeiten', 'Editar'],
+        pub: ['Public page', 'Öffentliche Seite', 'Página pública'],
+        pubOff: ['Off · only members see you', 'Aus · nur Mitglieder sehen dich', 'Desactivada · solo los miembros te ven'],
+        pubSoon: ['Public pages are coming soon', 'Öffentliche Seiten kommen bald', 'Las páginas públicas llegan pronto'],
+        privacy: ['Privacy & quiet hours', 'Privatsphäre & Ruhezeiten', 'Privacidad y horas de silencio'],
+        copied: ['Link copied', 'Link kopiert', 'Enlace copiado'],
+        copyA: ['Copy my link', 'Meinen Link kopieren', 'Copiar mi enlace'],
+        nowOff: ['Your page is private now', 'Deine Seite ist jetzt privat', 'Tu página ahora es privada'],
+        nowOn: ['Your page is public: {l}', 'Deine Seite ist öffentlich: {l}', 'Tu página es pública: {l}'],
+        notSaved: ['Not saved. Try again in a moment.', 'Nicht gespeichert. Versuch es gleich noch einmal.', 'No se guardó. Inténtalo de nuevo en un momento.'],
+        visitorFollow: ['Follow in LOWiSPIKE', 'In LOWiSPIKE folgen', 'Seguir en LOWiSPIKE'],
+        getApp: ['Get the app', 'App holen', 'Descargar la app'],
+        cta: ['See every recipe, free', 'Alle Rezepte sehen, kostenlos', 'Todas las recetas, gratis'],
+        ctaB: ['Get LOWiSPIKE', 'LOWiSPIKE holen', 'Descargar LOWiSPIKE'],
+        emptyT: ['No meals yet', 'Noch keine Mahlzeiten', 'Aún no hay comidas'],
+        emptyO: ['{n} hasn’t shared a meal in the chat yet.', '{n} hat noch kein Essen im Chat geteilt.', '{n} todavía no ha compartido ninguna comida en el chat.'],
+        emptyMe: ['Post a food photo in Chat and it shows here.', 'Teile ein Essensfoto im Chat, dann erscheint es hier.', 'Publica una foto de comida en el chat y aparecerá aquí.'],
+        openCam: ['Open the camera', 'Kamera öffnen', 'Abrir la cámara'],
+        privT: ['This page is private', 'Diese Seite ist privat', 'Esta página es privada'],
+        privS: ['Its owner hasn’t made it public.', 'Die Person hat sie nicht öffentlich gemacht.', 'Su dueño no la ha hecho pública.'],
+        missT: ['No one with this link', 'Niemand mit diesem Link', 'Nadie con este enlace'],
+        missS: ['Check the spelling, or find people inside LOWiSPIKE.', 'Prüf die Schreibweise oder finde Leute in LOWiSPIKE.', 'Revisa cómo está escrito o busca personas dentro de LOWiSPIKE.'],
+        loadErr: ['Couldn’t load the meals.', 'Mahlzeiten konnten nicht laden.', 'No se pudieron cargar las comidas.'],
+        retry: ['Try again', 'Nochmal', 'Reintentar'],
+        loading: ['Loading…', 'Lädt…', 'Cargando…'],
+        level: ['Level', 'Level', 'Nivel'],
+        today: ['Today!', 'Heute!', '¡Hoy!'],
+        addBday: ['Add my birthday', 'Geburtstag eintragen', 'Añadir mi cumpleaños'],
+        addType: ['Add my type', 'Typ eintragen', 'Añadir mi tipo'],
+        tileA: ['{d}, LOWiSCORE {s}. Open the meal', '{d}, LOWiSCORE {s}. Mahlzeit öffnen', '{d}, LOWiSCORE {s}. Abrir la comida'],
+        tileA0: ['{d}. Open the meal', '{d}. Mahlzeit öffnen', '{d}. Abrir la comida'],
+        pageA: ['{n}’s page', '{n}s Seite', 'Página de {n}'],
+        meA: ['Your page', 'Deine Seite', 'Tu página'],
+        /* the Public page sheet (SPEC 5.3 / 8) */
+        shT: ['Your public page', 'Deine öffentliche Seite', 'Tu página pública'],
+        shLink: ['Your link', 'Dein Link', 'Tu enlace'],
+        shHint: ['3 to 24 letters, numbers, . or _', '3 bis 24 Buchstaben, Zahlen, . oder _', 'De 3 a 24 letras, números, . o _'],
+        shSees: ['Anyone with the link can see, without an account:', 'Jeder mit dem Link sieht, ohne Konto:', 'Cualquiera con el enlace puede ver, sin cuenta:'],
+        shYes: ['your name and profile picture, your companion, your star sign, your birthday (day and month, never the year), your personality type if you set one, your level, how many followers you have, and the food photos you posted in the Community chat with their name, LOWiSCORE, numbers and recipe.',
+            'deinen Namen und dein Profilbild, deinen Begleiter, dein Sternzeichen, deinen Geburtstag (Tag und Monat, nie das Jahr), deinen Persönlichkeitstyp, falls gesetzt, dein Level, wie viele Follower du hast, und die Essensfotos, die du im Community-Chat geteilt hast, mit Namen, LOWiSCORE, Zahlen und Rezept.',
+            'tu nombre y foto de perfil, tu compañero, tu signo, tu cumpleaños (día y mes, nunca el año), tu tipo de personalidad si lo pusiste, tu nivel, cuántos seguidores tienes y las fotos de comida que publicaste en el chat de la Comunidad, con su nombre, LOWiSCORE, números y receta.'],
+        shNoT: ['Never public:', 'Nie öffentlich:', 'Nunca público:'],
+        shNo: ['your chat messages, captions, voice notes, who you follow, your health, cycle, sleep, weight or anything you logged privately.',
+            'deine Chatnachrichten, Bildtexte, Sprachnachrichten, wem du folgst, deine Gesundheit, dein Zyklus, Schlaf, Gewicht oder alles, was du privat eingetragen hast.',
+            'tus mensajes, textos de las fotos, notas de voz, a quién sigues, tu salud, ciclo, sueño, peso o lo que registraste en privado.'],
+        shOff: ['You can turn it off any time.', 'Du kannst sie jederzeit ausschalten.', 'Puedes desactivarla cuando quieras.'],
+        shGo: ['Make it public', 'Öffentlich machen', 'Hacerla pública'],
+        shNot: ['Not now', 'Jetzt nicht', 'Ahora no'],
+        shOk: ['That link is free', 'Dieser Link ist frei', 'Ese enlace está libre'],
+        shMine: ['That’s your link', 'Das ist dein Link', 'Ese es tu enlace'],
+        taken: ['That link is taken.', 'Dieser Link ist schon vergeben.', 'Ese enlace ya está ocupado.'],
+        bad: ['Only letters, numbers, . and _ please.', 'Bitte nur Buchstaben, Zahlen, . und _.', 'Solo letras, números, . y _.'],
+        reserved: ['That word is reserved.', 'Dieses Wort ist reserviert.', 'Esa palabra está reservada.'],
+        signIn: ['Sign in to do that', 'Melde dich dafür an', 'Inicia sesión para hacerlo'],
+        stepA: ['Very insulin\u2011friendly', 'Sehr insulinfreundlich', 'Muy apto para la insulina'],
+        stepB: ['Insulin\u2011friendly', 'Insulinfreundlich', 'Apto para la insulina'],
+        stepC: ['Small rise', 'Kleiner Anstieg', 'Subida pequeña'],
+        stepD: ['Bigger rise', 'Größerer Anstieg', 'Subida mayor'],
+        stepE: ['Spike likely', 'Spike wahrscheinlich', 'Pico probable'],
+        kcal: ['≈ {k} kcal', '≈ {k} kcal', '≈ {k} kcal'],
+        est: ['Estimate from the photo, not a measurement.', 'Schätzung aus dem Foto, keine Messung.', 'Estimación a partir de la foto, no una medición.']
+    };
+    const LI = { en: 0, de: 1, es: 2 };
+    function li(l) { const s = String(l || '').slice(0, 2).toLowerCase(); return LI[s] != null ? s : 'en'; }
+    function t(k, l, v) { const r = TX[k]; let s = r ? r[LI[li(l)]] || r[0] : k; if (v) for (const x in v) s = s.split('{' + x + '}').join(String(v[x])); return s; }
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    /* the facts chips from what the Community card already shows: {sign, md:{m,d}|null, type, lv}; today: a Date */
+    function facts(p, l, PS, today) {
+        const out = []; p = p || {};
+        if (p.sign && PS) { const nm = PS.signName(p.sign, l); if (nm) out.push({ k: 'sign', t: (PS.glyph(p.sign) ? PS.glyph(p.sign) + '\uFE0E ' : '') + nm }); }
+        if (p.md && PS) {
+            const d = today || new Date(), isToday = d.getMonth() + 1 === p.md.m && d.getDate() === p.md.d;
+            out.push({ k: 'bday', t: '\u{1F382} ' + (isToday ? t('today', l) : PS.dayMonth(p.md, l)), today: isToday });
+        }
+        if (p.type) out.push({ k: 'type', t: String(p.type) });
+        out.push({ k: 'lv', t: t('level', l) + ' ' + (Math.max(1, +p.lv || 1)) });
+        return out;
+    }
+
+    const core = { HANDLE_RE, RESERVED, HOME, STEPS, TX, norm, why, link, suggest, handleOfSearch, stepOf, mix, dish, mealOf, meals, facts, t, li, esc };
+    if (typeof module === 'object' && module.exports) { module.exports = core; return; }
+
+    /* ---------------- the page ---------------- */
+    const W = root, D = W.document;
+    if (!D || W.LowiProfilePage) return;
+    const lang = () => { let l = ''; try { l = (W.LowiLang && W.LowiLang.get && W.LowiLang.get()) || localStorage.getItem('lowispike.lang') || ''; } catch (e) { } return li(l || D.documentElement.lang || (W.navigator && W.navigator.language) || 'en'); };
+    const tr = (k, v) => t(k, lang(), v);
+    const reduced = () => { try { return !!(W.matchMedia && W.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } };
+    const toast = m => { try { if (W.LowiR2 && W.LowiR2.toast) { W.LowiR2.toast(m); return; } } catch (e) { } pageToast(m); };
+    const IC = {
+        share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15V3M7.5 7.5L12 3l4.5 4.5"/><path d="M5 11v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8"/></svg>',
+        more: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
+        plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>',
+        check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+        world: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M3.8 10.5c3 1.6 13.4 1.6 16.4 0M12 3.5c-2.4 2.6-2.4 14.4 0 17"/></svg>',
+        pen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
+        copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>',
+        energy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13 3 6 13.5h5L10 21l7-10.5h-5z"/></svg>',
+        letter: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="6" width="17" height="12.5" rx="2.4"/><path d="M4.5 7.5l7.5 6 7.5-6"/></svg>',
+        lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>',
+        cam: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>'
+    };
+    /* who am I, the cloud */
+    const X = () => W.LOWI_CLOUD_X || null;
+    const meId = () => { try { const x = X(); return String((x && x.state && x.state().uid) || ''); } catch (e) { return ''; } };
+    const within = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
+    async function client() { const x = X(); if (!x || !x.client || !meId()) throw new Error('auth'); return within(x.client(), 8000); }
+    async function rpc(name, args) { const sb = await client(); const r = await within(sb.rpc(name, args || {}), 10000); if (r.error) throw r.error; return r.data; }
+    const missingFn = e => !!e && (/PGRST202|42883/.test(String(e.code || '')) || /could not find the function|does not exist/i.test(String(e.message || '')));
+    /* the visitor page (u/index.html) talks to the server without the app: a plain call with the public key */
+    const CFG = () => W.LOWI_CFG || W.LowiPublicCfg || null;
+    async function anonRpc(name, args) {
+        const c = CFG(); if (!c || !c.url || !c.key) throw new Error('nocfg');
+        const r = await within(fetch(c.url + '/rest/v1/rpc/' + name, { method: 'POST', headers: { apikey: c.key, Authorization: 'Bearer ' + c.key, 'Content-Type': 'application/json' }, body: JSON.stringify(args || {}) }), 12000);
+        if (!r.ok) { const e = new Error('http ' + r.status); e.status = r.status; throw e; }
+        return r.json();
+    }
+
+    /* ---- what the page knows about a person ---- */
+    const PS = () => W.LowiProfileShare || null;
+    const H = () => W.LowiCommunityHost || null;
+    const Cm = () => W.LowiCommunity || null;
+    function personOf(uid, name) {
+        const mine = uid && uid === meId(), P = PS();
+        if (mine) {
+            let me = {}; try { me = (H() && H().identity && H().identity()) || {}; } catch (e) { me = {}; }
+            const md = P ? P.monthDay(me.bday) : null;
+            let type = ''; try { type = P && P.type ? P.type(me.t) : (me.t || ''); } catch (e) { type = me.t || ''; }
+            return { uid, n: String(me.n || name || '').trim() || t('meA', lang()), avatar: me.avatar || '', md, sign: md && P ? P.signOf(md) : (me.s || ''), type, lv: +me.lv || 1, mine: true, bdayMissing: !md, typeMissing: !type };
+        }
+        let p = null; try { p = ((H() && H().people && H().people()) || []).find(x => x && x.uid === uid) || null; } catch (e) { p = null; }
+        p = p || {};
+        const pub = P && P.readPublic ? P.readPublic({ bday: p.bday, mbti: p.t }) : { s: '', t: '', md: null };
+        return { uid, n: String(name || p.n || '').trim() || 'Member', avatar: p.avatar || '', md: pub.md, sign: pub.s || '', type: pub.t || '', lv: +p.lv || 1, mine: false };
+    }
+    /* bots keep today's bot card (community-chat.js botOf: ids that start with bot:) */
+    function bot(uid) { return /^bot:/.test(String(uid || '')); }
+    function blocked(uid) { try { return !!(Cm() && Cm().blocked && Cm().blocked(uid)); } catch (e) { return false; } }
+    function removed(uid) { try { const A = W.LowiHiddenAccounts; return !!(A && ((A.isRemoved && A.isRemoved(uid)) || (A.isHidden && A.isHidden(uid)))); } catch (e) { return false; } }
+    function faceSVG(uid, key) {
+        /* their companion: the chat's own picture of them (community-chat.js mate), else the portrait from sign and level */
+        try { const C = Cm(); const h = C && C.face ? C.face(uid, key) : ''; if (h) return h; } catch (e) { }
+        return '';
+    }
+
+    /* ---- one page's state ---- */
+    let pages = [];   /* open pages, newest last: {uid, ov, el, st} */
+    let my = { server: 'unknown', handle: '', on: false, at: 0 };   /* my own page switch (page_me), cached */
+    const linkCache = new Map();
+
+    /* ---- drawing ---- */
+    function ampHTML(step, size) {
+        const A = W.LowiAmpel;
+        if (A && typeof A.html === 'function') { try { const h = A.html(step, { size: size || 'xs', word: false, l: lang() }); if (h) return h; } catch (e) { } }
+        return step ? '<span class="pp-amp pp-amp-' + step.toLowerCase() + '" aria-hidden="true">' + step + '</span>' : '';
+    }
+    function avatarHTML(st) {
+        const p = st.p, comp = st.visitor ? st.comp || '' : faceSVG(p.uid, 'pp' + String(p.uid).replace(/[^a-z0-9]/gi, '').slice(-10));
+        const img = p.avatar && /^(https:|data:image\/)/.test(p.avatar) ? '<img class="pp-pic" alt="" src="' + esc(p.avatar) + '">' : '';
+        return '<div class="pp-av' + (img ? ' has-pic' : '') + '" aria-hidden="true"><div class="pp-ring">' + (img || '<span class="pp-big">' + (comp || '<b>' + esc(p.n.charAt(0).toUpperCase()) + '</b>') + '</span>') + '</div>' +
+            (img && comp ? '<span class="pp-jl">' + comp + '</span>' : '') + '</div>';
+    }
+    function factsHTML(st) {
+        const p = st.p, l = lang();
+        const list = facts({ sign: p.sign, md: p.md, type: p.type, lv: p.lv }, l, PS(), new Date());
+        let h = list.map(f => '<span class="pp-fact pp-f-' + f.k + (f.today ? ' is-today' : '') + '">' + esc(f.t) + '</span>').join('');
+        if (p.mine && !st.visitor) {
+            if (p.bdayMissing) h += '<button type="button" class="pp-fact pp-fadd" data-chat="bday-add" data-sfx="none">\u{1F382} ' + esc(tr('addBday')) + '</button>';
+            if (p.typeMissing && !p.bdayMissing) h += '<button type="button" class="pp-fact pp-fadd" data-chat="type-pick" data-sfx="none">' + esc(tr('addType')) + '</button>';
+        }
+        return '<div class="pp-facts">' + h + '</div>';
+    }
+    function statsHTML(st) {
+        const load = st.phase === 'loading' && !st.list.length;
+        const n = st.count != null ? st.count : st.list.length, f = st.followers;
+        const steps = st.list.map(m => m.step), mx = mix(steps);
+        const cell = (num, lab) => '<div class="pp-stat"><b>' + (load ? '<i class="pp-sk"></i>' : esc(num)) + '</b><small>' + esc(lab) + '</small></div>';
+        const bar = mx.total ? '<span class="pp-mixbar" aria-hidden="true">' + mx.n.map((k, i) => k ? '<i style="flex:' + k + '" class="pp-m' + STEPS[i].toLowerCase() + '"></i>' : '').join('') + '</span>' : '';
+        const mixCell = '<div class="pp-stat pp-mix" role="img" aria-label="' + esc(mx.label ? tr('mixA', { x: mx.label }) : tr('mixNone')) + '">' +
+            (load ? '<b><i class="pp-sk"></i></b><small>' + esc(tr('score')) + '</small>' : mx.label ? bar + '<small>' + esc(tr('mix')) + '</small><b>' + esc(mx.label) + '</b>' : '<b>\u2013</b><small>' + esc(tr('score')) + '</small>') + '</div>';
+        return '<div class="pp-stats">' + cell(n > 60 && st.count == null ? '60+' : n, tr('meals')) + cell(f == null ? '\u2013' : f, tr('followers')) + mixCell + '</div>';
+    }
+    function buttonsHTML(st) {
+        const p = st.p, l = lang();
+        if (st.visitor) return '<div class="pp-btns"><button type="button" class="ld-btn ld-btn--primary pp-grow" data-pp="v-follow">' + IC.plus + '<span>' + esc(t('visitorFollow', l)) + '</span></button>' +
+            '<button type="button" class="ld-btn ld-btn--glass pp-sq" data-pp="share" aria-label="' + esc(t('share', l)) + '">' + IC.share + '</button></div>';
+        if (p.mine) {
+            if (my.server === 'no') return '<div class="pp-btns"><button type="button" class="ld-btn ld-btn--glass pp-grow" data-pp="edit">' + IC.pen + '<span>' + esc(tr('edit')) + '</span></button></div>' + privacyRow();
+            const on = my.on && my.handle;
+            return '<div class="pp-btns"><button type="button" class="ld-btn ld-btn--primary pp-grow" data-pp="' + (on ? 'share' : 'get-link') + '"' + (my.server === 'unknown' ? ' aria-busy="true"' : '') + '>' + IC.share + '<span>' + esc(tr(on ? 'sharePage' : 'getLink')) + '</span></button>' +
+                '<button type="button" class="ld-btn ld-btn--glass" data-pp="edit">' + IC.pen + '<span>' + esc(tr('edit')) + '</span></button></div>' +
+                '<button type="button" class="pp-pubrow" role="switch" aria-checked="' + !!on + '" data-pp="switch"' + (my.server === 'unknown' ? ' disabled' : '') + '><span class="pp-pubtx"><b>' + esc(tr('pub')) + '</b><small>' + esc(on ? link(my.handle).replace(/^https:\/\//, '') : tr('pubOff')) + '</small></span><span class="pp-sw" aria-hidden="true"></span></button>' + privacyRow();
+        }
+        const F = W.LowiFollow, on = !!(F && F.isFollowing && F.isFollowing(p.uid)), off = st.allowed === false && !on;
+        const fb = off ? '<p class="pp-line">' + esc(tr('followOff', { n: p.n })) + '</p>' : '';
+        const follow = F && !off ? '<button type="button" class="ld-btn ' + (on ? 'ld-btn--glass is-on' : 'ld-btn--primary') + ' pp-grow" data-pp="follow" aria-pressed="' + on + '" aria-label="' + esc(tr(on ? 'followingA' : 'followA', { n: p.n })) + '">' + (on ? IC.check : IC.plus) + '<span>' + esc(tr(on ? 'following' : 'follow')) + '</span></button>' : '';
+        const msg = W.LowiWorldNotes ? '<button type="button" class="ld-btn ld-btn--glass' + (follow ? '' : ' pp-grow') + '" data-chat="world-note" data-sfx="none" data-uid="' + esc(p.uid) + '" data-name="' + esc(p.n) + '" aria-label="' + esc(tr('messageA', { n: p.n })) + '">' + IC.world + '<span>' + esc(tr('message')) + '</span></button>' : '';
+        const more = '<button type="button" class="ld-btn ld-btn--glass pp-sq" data-pp="more" aria-label="' + esc(tr('moreA', { n: p.n })) + '">' + IC.more + '</button>';
+        /* the closeness picker (partner / family / friend, friends-aquarium) lives in this slot when it ships: .pp-slot-close */
+        return '<div class="pp-btns">' + follow + msg + more + '</div>' + fb + '<div class="pp-slot-close" data-uid="' + esc(p.uid) + '"></div>';
+    }
+    function privacyRow() { return '<button type="button" class="pp-quiet" data-chat="settings" data-sfx="none">' + IC.lock + '<span>' + esc(tr('privacy')) + '</span></button>'; }
+    function gridHTML(st) {
+        const p = st.p, l = lang();
+        let h = '<div class="pp-gh"><h2>' + esc(tr('meals')) + '</h2>' + (st.list.length ? '<small>' + esc(tr('tap')) + '</small>' : '') + '</div>';
+        if (st.phase === 'loading' && !st.list.length) return h + '<div class="pp-grid" aria-busy="true">' + '<span class="pp-tile pp-sk-tile"><i></i><em></em></span>'.repeat(6) + '</div>';
+        if (st.phase === 'error' && !st.list.length) return h + '<div class="pp-empty"><p>' + esc(tr('loadErr')) + '</p><button type="button" class="ld-btn ld-btn--glass" data-pp="reload">' + esc(tr('retry')) + '</button></div>';
+        if (!st.list.length) return h + '<div class="pp-empty"><b>' + esc(tr('emptyT')) + '</b><p>' + esc(p.mine && !st.visitor ? tr('emptyMe') : tr('emptyO', { n: p.n })) + '</p>' +
+            (p.mine && !st.visitor ? '<button type="button" class="ld-btn ld-btn--primary" data-pp="camera">' + IC.cam + '<span>' + esc(tr('openCam')) + '</span></button>' : '') + '</div>';
+        return h + '<div class="pp-grid">' + st.list.map((m, i) => '<button type="button" class="pp-tile" data-pp="meal" data-i="' + i + '" aria-label="' + esc(m.step ? t('tileA', l, { d: m.title, s: m.step }) : t('tileA0', l, { d: m.title })) + '">' +
+            '<img alt="" loading="lazy" decoding="async" src="' + esc(m.src) + '"><span class="pp-tl">' + ampHTML(m.step, 'xs') + '<span>' + esc(m.title) + '</span></span></button>').join('') + '</div>' +
+            (st.more ? '<div class="pp-more-sent" aria-hidden="true"></div>' : '');
+    }
+    function headHTML(st) {
+        const p = st.p, lk = st.link;
+        return '<div class="pp-hero">' + avatarHTML(st) + '<h1 class="pp-name">' + esc(p.n) + '</h1>' +
+            (lk ? (p.mine && !st.visitor ? '<button type="button" class="pp-link" data-pp="copy" aria-label="' + esc(tr('copyA')) + '"><span>' + esc(lk.replace(/^https:\/\//, '')) + '</span>' + IC.copy + '</button>' : '<span class="pp-link">' + esc(lk.replace(/^https:\/\//, '')) + '</span>') : '') +
+            factsHTML(st) + '</div>';
+    }
+    function bodyHTML(st) {
+        if (st.gone) return '<div class="pp-empty pp-gone"><b>' + esc(tr(st.gone === 'private' ? 'privT' : 'missT')) + '</b><p>' + esc(tr(st.gone === 'private' ? 'privS' : 'missS')) + '</p></div>';
+        if (st.blocked) return headHTML(st) + '<div class="pp-empty"><b>' + esc(tr('blocked', { n: st.p.n })) + '</b><p>' + esc(tr('blockNote')) + '</p><button type="button" class="ld-btn ld-btn--glass" data-chat="unblock" data-sfx="none" data-uid="' + esc(st.p.uid) + '">' + esc(tr('unblock')) + '</button></div>';
+        return headHTML(st) + statsHTML(st) + buttonsHTML(st) + gridHTML(st);
+    }
+    /* the share button top right (others' public page, never on my own page: my own Share is the big button) */
+    function topShare(st) { return st.link && !st.p.mine && !st.visitor ? '<button type="button" class="pp-topshare" data-pp="share" aria-label="' + esc(tr('share')) + '">' + IC.share + '</button>' : ''; }
+    function paint(st) {
+        const el = st.el; if (!el || !el.isConnected) return;
+        const sc = st.scroller, y = sc ? sc.scrollTop : 0;
+        el.innerHTML = topShare(st) + '<div class="pp-body">' + bodyHTML(st) + '</div>';
+        el.setAttribute('aria-label', st.p.mine && !st.visitor ? tr('meA') : tr('pageA', { n: st.p.n }));
+        if (sc) sc.scrollTop = y;
+        watchMore(st);
+    }
+
+    /* ---- loading what the page shows ---- */
+    const PAGE = 60;
+    async function loadMember(st) {
+        const uid = st.p.uid, K = W.LowiChatCore, fn = K && K.meal;
+        const local = () => { try { return meals(((H() && H().messages && H().messages()) || []).filter(m => m && (m.uid === uid || m.user_id === uid)), fn, uid); } catch (e) { return []; } };
+        st.phase = 'loading'; st.list = st.list.length ? st.list : decorate(local()); paint(st);
+        try {
+            const sb = await client();
+            const q = sb.from('messages').select('id,user_id,who,body,created_at,room,meal').eq('room', 'all').eq('user_id', uid).like('body', '\u{1F37D} %').order('created_at', { ascending: false }).limit(PAGE);
+            const c = sb.from('messages').select('id', { count: 'exact', head: true }).eq('room', 'all').eq('user_id', uid).like('body', '\u{1F37D} %');
+            const [r, n] = await Promise.all([within(q, 12000), within(c, 12000).catch(() => null)]);
+            if (r.error) throw r.error;
+            st.list = decorate(meals(r.data || [], fn, uid)); st.more = (r.data || []).length >= PAGE; st.last = (r.data || []).length ? r.data[r.data.length - 1].created_at : '';
+            st.count = n && !n.error && typeof n.count === 'number' ? Math.max(n.count, st.list.length) : null;
+            st.phase = 'ready';
+        } catch (e) { const l = local(); st.list = decorate(l); st.phase = l.length ? 'ready' : (meId() ? 'error' : 'ready'); }
+        paint(st);
+    }
+    async function loadMore(st) {
+        if (!st.more || st.moreBusy || st.visitor || !st.last) return; st.moreBusy = true;
+        try {
+            const sb = await client(), K = W.LowiChatCore;
+            const r = await within(sb.from('messages').select('id,user_id,who,body,created_at,room,meal').eq('room', 'all').eq('user_id', st.p.uid).like('body', '\u{1F37D} %').lt('created_at', st.last).order('created_at', { ascending: false }).limit(PAGE), 12000);
+            if (r.error) throw r.error;
+            const have = new Set(st.list.map(m => m.id));
+            st.list = st.list.concat(decorate(meals(r.data || [], K && K.meal, st.p.uid)).filter(m => !have.has(m.id)));
+            st.more = (r.data || []).length >= PAGE; st.last = (r.data || []).length ? r.data[r.data.length - 1].created_at : st.last;
+        } catch (e) { st.more = false; }
+        st.moreBusy = false; paint(st);
+    }
+    function watchMore(st) {
+        const s = st.el && st.el.querySelector('.pp-more-sent'); if (!s || !W.IntersectionObserver) return;
+        try { if (st.io) st.io.disconnect(); st.io = new W.IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) loadMore(st); }, { root: st.scroller || null, rootMargin: '600px' }); st.io.observe(s); } catch (e) { }
+    }
+    function decorate(list) { for (const m of list) if (m.step == null) m.step = stepOf(m.md, m.lvl); return list; }
+    async function loadFollow(st) {
+        const uid = st.p.uid;
+        if (st.p.mine) {
+            try { await (W.LowiFollow && W.LowiFollow.refresh ? W.LowiFollow.refresh() : null); } catch (e) { }
+            try { const s = W.LowiFollow && W.LowiFollow.state && W.LowiFollow.state(); if (s && s.mine) { st.followers = +s.mine.followers || 0; paint(st); return; } } catch (e) { }
+            try { const d = await rpc('meal_follow_me'); if (d && typeof d === 'object') { st.followers = +d.followers || 0; paint(st); } } catch (e) { }
+            return;
+        }
+        try { const d = await rpc('meal_follow_state', { target: uid }); if (d && typeof d === 'object') { st.followers = +d.followers || 0; st.allowed = d.allowed !== false; paint(st); } } catch (e) { }
+    }
+    async function loadMine(force) {
+        if (!meId()) { my = { server: 'no', handle: '', on: false, at: Date.now() }; return my; }
+        if (!force && my.at && Date.now() - my.at < 60000 && my.server !== 'unknown') return my;
+        try { const d = await rpc('page_me'); if (!d || typeof d !== 'object') throw new Error('old'); my = { server: 'yes', handle: d.handle || '', on: !!d.on, ok: d.ok !== false, at: Date.now() }; }
+        catch (e) { my = { server: missingFn(e) || /old/.test(String(e && e.message)) ? 'no' : (my.server === 'yes' ? 'yes' : 'no'), handle: my.handle, on: my.on, at: Date.now() }; }
+        return my;
+    }
+    function linkOf(uid) {
+        uid = String(uid || ''); if (!uid) return Promise.resolve('');
+        if (uid === meId()) return loadMine().then(m => (m.on && m.handle ? link(m.handle) : ''));
+        const c = linkCache.get(uid); if (c && Date.now() - c.at < 300000) return Promise.resolve(c.l);
+        return rpc('page_link', { target: uid }).then(h => { const l = h ? link(h) : ''; linkCache.set(uid, { l, at: Date.now() }); return l; }, () => '');
+    }
+    function myLink() { return my.on && my.handle ? link(my.handle) : ''; }
+
+    /* ---- opening ---- */
+    function existing(uid) { return pages.find(x => x.uid === uid && x.ov && x.ov.isConnected && !x.ov.classList.contains('off')); }
+    function open(uid, name, o) {
+        uid = String(uid || ''); o = o || {};
+        if (!uid) return null;
+        const R = W.LowiR2;
+        if (bot(uid) || blocked(uid) || removed(uid) || !R || !R.sheet) { try { const C = Cm(); return C && C.openProfile ? C.openProfile(uid, name || '') : null; } catch (e) { return null; } }
+        /* the same person's page already open under this one: go back to it, never a second copy */
+        const was = existing(uid);
+        if (was) { for (let k = 0; k < 8 && R.top && R.top() && R.top() !== was.ov; k++) { try { R.back(R.top()); } catch (e) { break; } } if (R.top && R.top() === was.ov) return was.ov; }
+        const p = personOf(uid, name);
+        const ov = R.sheet('<div class="pp-page" data-noi18n data-sfx="none" data-uid="' + esc(uid) + '"></div>', { cls: 'pp-ov' + (reduced() ? '' : ' pp-in'), onClose: () => { pages = pages.filter(x => x.ov !== ov); } });
+        if (!ov) return null;
+        const el = ov.querySelector('.pp-page'), sc = ov.querySelector('.r2-sh');
+        try { sc.setAttribute('aria-label', p.mine ? tr('meA') : tr('pageA', { n: p.n })); } catch (e) { }
+        ov.setAttribute('data-uid', uid);
+        const st = { uid, p, ov, el, scroller: sc, list: [], phase: 'loading', count: null, followers: null, allowed: null, link: p.mine ? myLink() : (linkCache.get(uid) || {}).l || '', from: o.from || '' };
+        pages.push(st);
+        paint(st);
+        if (sc) sc.addEventListener('scroll', () => ov.classList.toggle('pp-scrolled', sc.scrollTop > 8), { passive: true });
+        loadMember(st); loadFollow(st);
+        if (p.mine) loadMine(true).then(() => { st.link = myLink(); paint(st); });
+        else linkOf(uid).then(l => { if (l !== st.link) { st.link = l; paint(st); } });
+        return ov;
+    }
+    /* ?u=lena in the app (from the visitor page or a shared link), and the follow a visitor asked for before they had an account */
+    async function openHandle(handle, o) {
+        o = o || {}; const h = norm(handle);
+        if (o.visitor) return openVisitor(h, o.root);
+        if (why(h) !== 'ok') { toast(tr('missT')); return null; }
+        let d = null;
+        try { d = await rpc('public_page', { p_handle: h }); } catch (e) { d = null; }
+        if (d && d.uid) return open(String(d.uid), d.name || '', { from: 'link' });
+        toast(tr(d && d.private ? 'privT' : 'missT'));
+        return null;
+    }
+    function close() { const s = pages[pages.length - 1]; if (s && W.LowiR2 && W.LowiR2.back) W.LowiR2.back(s.ov); }
+
+    /* ---- the meal page for a tile ---- */
+    function openMeal(st, i) {
+        const m = st.list[+i]; if (!m) return;
+        const p = st.p, post = { id: m.id, uid: p.uid, by: p.n, face: p.avatar || '', src: m.src, title: m.title, lvl: m.lvl, md: m.md, ts: m.ts, mine: !!p.mine && !st.visitor, source: st.visitor ? 'public' : 'profile' };
+        const M = W.LowiMeal;
+        if (M && typeof M.open === 'function') {
+            const opts = { public: !!st.visitor, link: st.link || '', onProfile: (u, n) => { if (String(u) === p.uid) { try { if (M.close) M.close(); } catch (e) { } } else if (!st.visitor) open(u, n); } };
+            if (st.visitor) opts.loadRecipe = (id, l) => anonRpc('public_recipe', { p_id: String(id), p_lang: li(l || lang()) }).then(r => (r && Array.isArray(r.ing) && r.ing.length ? r : { none: true, why: 'none' }), () => ({ none: true, why: 'fail' }));
+            try { const r = M.open(post, opts); if (r !== null && r !== false) return; } catch (e) { }
+        }
+        if (st.visitor) return simpleMeal(st, m);
+        /* before the food builder's page ships: today's meal details (the chat's own route when the message is on this phone) */
+        try { const C = Cm(); if (C && C.mealDetail && C.mealDetail(m.id)) return; } catch (e) { }
+        try { const MD = W.LowiMealDetail; if (MD && MD.open && MD.open(m.md || null, { by: p.n, name: m.title, lvl: m.lvl, photo: m.src })) return; } catch (e) { }
+    }
+    /* the visitor page's own small meal view, only while LowiMeal is not there: photo, LOWiSCORE, name, the one estimate */
+    function simpleMeal(st, m) {
+        const l = lang(), A = W.LowiAmpel; let k = 0;
+        try { k = A && A.kcal ? +A.kcal(m.md) : 0; } catch (e) { k = 0; }
+        if (!k && m.md && m.md.total && +m.md.total.kcal > 0) { const v = +m.md.total.kcal; k = v >= 100 ? Math.round(v / 10) * 10 : Math.round(v); }
+        const word = m.step ? t('step' + m.step, l) : '';
+        const ov = D.createElement('div'); ov.className = 'pp-meal'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', m.title);
+        ov.innerHTML = '<div class="pp-meal-in"><button type="button" class="ld-icon-btn pp-mx" aria-label="' + esc(t('back', l)) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>' +
+            '<img alt="" src="' + esc(m.src) + '"><h2>' + esc(m.title) + '</h2><div class="pp-meal-s">' + ampHTML(m.step, 's') + (word ? '<b class="pp-w-' + m.step.toLowerCase() + '">' + esc(word) + '</b>' : '') + '</div>' +
+            (k ? '<p class="pp-meal-k">' + esc(t('kcal', l, { k })) + '</p><p class="pp-meal-e">' + esc(t('est', l)) + '</p>' : '') + '</div>';
+        const shut = () => { D.removeEventListener('keydown', key, true); ov.remove(); try { st.el.querySelector('[data-i="' + st.list.indexOf(m) + '"]').focus(); } catch (e) { } };
+        const key = e => { if (e.key === 'Escape') { e.preventDefault(); shut(); } };
+        ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('.pp-mx')) shut(); });
+        D.addEventListener('keydown', key, true);
+        D.body.appendChild(ov); try { ov.querySelector('.pp-mx').focus(); } catch (e) { }
+    }
+
+    /* ---- the More page: today's person-card actions, the same buttons and handlers ---- */
+    function openMore(st) {
+        const R = W.LowiR2, p = st.p; if (!R || !R.sheet) return;
+        const care = !!(W.LowiMicroBook && typeof W.LowiMicroBook.openCare === 'function');
+        const sl = W.LowiStoneLetters && W.LowiStoneLetters.label ? W.LowiStoneLetters.label(p.n) : null;
+        const acts = '<button type="button" class="cp-act" data-chat="energy" data-sfx="none" data-uid="' + esc(p.uid) + '" data-name="' + esc(p.n) + '"' + (care ? '' : ' disabled aria-disabled="true"') + '><i aria-hidden="true">' + IC.energy + '</i><span>' + esc(tr('energy')) + '</span></button>' +
+            (sl ? '<button type="button" class="cp-act" data-chat="stone-letter" data-sfx="none" data-uid="' + esc(p.uid) + '" data-name="' + esc(p.n) + '" aria-label="' + esc(sl.aria) + '"><i aria-hidden="true">' + IC.letter + '</i><span>' + esc(sl.text) + '</span></button>' : '');
+        const ov = R.sheet('<div class="cs-sheet" data-noi18n data-sfx="none"><div class="cp-card pp-morecard" data-person="' + esc(p.uid) + '"><div class="cp-hero pp-morehero"><h2>' + esc(p.n) + '</h2></div><div class="cp-acts">' + acts + '</div>' +
+            '<div class="cp-blk"><button type="button" class="cs-action pp-block" data-chat="block" data-sfx="none" data-uid="' + esc(p.uid) + '" data-name="' + esc(p.n) + '">' + esc(tr('block')) + '</button><p class="cp-blk-note">' + esc(tr('blockNote')) + '</p><p class="cs-result" id="csBlockResult" role="status"></p></div></div></div>',
+            { cls: 'cs-overlay pp-more-ov', onClose: () => { st.blocked = blocked(p.uid); paint(st); } });
+        try { ov.querySelector('.r2-sh').setAttribute('aria-label', tr('moreA', { n: p.n })); } catch (e) { }
+    }
+
+    /* ---- the Public page sheet ---- */
+    function openSwitchSheet(st) {
+        const R = W.LowiR2; if (!R || !R.sheet) return;
+        const l = lang(), start = my.handle || suggest(st.p.n) || '';
+        const ov = R.sheet('<div class="pp-sheet" data-noi18n data-sfx="none"><h2 class="ld-title">' + esc(t('shT', l)) + '</h2>' +
+            '<label class="pp-hlabel" for="ppHandle">' + esc(t('shLink', l)) + '</label><div class="pp-hfield"><span aria-hidden="true">lowispike.com/@</span><input id="ppHandle" type="text" inputmode="url" autocapitalize="none" autocomplete="off" spellcheck="false" maxlength="24" value="' + esc(start) + '" aria-describedby="ppHint ppHstate"></div>' +
+            '<p class="pp-hint" id="ppHint">' + esc(t('shHint', l)) + '</p><p class="pp-hstate" id="ppHstate" role="status" aria-live="polite"></p>' +
+            '<div class="pp-shlist"><p><b>' + esc(t('shSees', l)) + '</b> ' + esc(t('shYes', l)) + '</p><p><b>' + esc(t('shNoT', l)) + '</b> ' + esc(t('shNo', l)) + '</p><p>' + esc(t('shOff', l)) + '</p></div>' +
+            '<div class="pp-shbtns"><button type="button" class="ld-btn ld-btn--primary ld-btn--block" data-pps="go">' + esc(t('shGo', l)) + '</button><button type="button" class="ld-btn ld-btn--quiet ld-btn--block" data-pps="not">' + esc(t('shNot', l)) + '</button></div></div>', { cls: 'pp-sw-ov' });
+        if (!ov) return;
+        try { ov.querySelector('.r2-sh').setAttribute('aria-label', t('shT', l)); } catch (e) { }
+        const inp = ov.querySelector('#ppHandle'), out = ov.querySelector('#ppHstate'), go = ov.querySelector('[data-pps="go"]');
+        let seq = 0, timer = 0;
+        const say = (k, good) => { out.textContent = k ? t(k, l) : ''; out.className = 'pp-hstate' + (good ? ' ok' : k ? ' no' : ''); };
+        const check = () => {
+            const h = norm(inp.value), w = why(h); clearTimeout(timer);
+            if (w !== 'ok') { say(h ? w : '', false); go.disabled = true; return; }
+            go.disabled = false; say('', false);
+            const n = ++seq;
+            timer = setTimeout(() => { rpc('page_handle_free', { p_handle: h }).then(r => { if (n !== seq) return; if (r === 'ok') say('shOk', true); else if (r === 'mine') say('shMine', true); else { say(r === 'taken' || r === 'reserved' || r === 'bad' ? r : '', false); if (r === 'taken' || r === 'reserved' || r === 'bad') go.disabled = true; } }, () => { }); }, 350);
+        };
+        inp.addEventListener('input', () => { const v = inp.value, c = v.toLowerCase().replace(/^@/, ''); if (c !== v) inp.value = c; check(); });
+        check();
+        ov.addEventListener('click', async e => {
+            const b = e.target.closest && e.target.closest('[data-pps]'); if (!b) return;
+            if (b.getAttribute('data-pps') === 'not') { R.back(ov); return; }
+            if (go.disabled) return; go.disabled = true;
+            let r = null; try { r = await rpc('page_set', { p_on: true, p_handle: norm(inp.value) }); } catch (x) { r = null; }
+            if (r && r.ok) { my = { server: 'yes', handle: r.handle || norm(inp.value), on: !!r.on, at: Date.now() }; R.back(ov); refreshMine(); toast(tr('nowOn', { l: link(my.handle).replace(/^https:\/\//, '') })); return; }
+            go.disabled = false; say(r && r.why && TX[r.why] ? r.why : '', false); if (!r) toast(tr('notSaved'));
+        });
+    }
+    function refreshMine() { for (const s of pages) if (s.p.mine) { s.link = myLink(); paint(s); } }
+    async function setOff() {
+        let r = null; try { r = await rpc('page_set', { p_on: false, p_handle: null }); } catch (e) { r = null; }
+        if (r && r.ok) { my.on = false; my.at = Date.now(); refreshMine(); toast(tr('nowOff')); } else toast(tr('notSaved'));
+    }
+    async function sharePage(st) {
+        const l = st.link || (st.p.mine ? myLink() : ''); if (!l) return;
+        const title = t('pageOf', lang(), { n: st.p.n });
+        try { if (W.navigator.share) { await W.navigator.share({ title, url: l }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+        copy(l);
+    }
+    function copy(s) {
+        const done = () => toast(tr('copied'));
+        try { if (W.navigator.clipboard && W.navigator.clipboard.writeText) { W.navigator.clipboard.writeText(s).then(done, () => fallbackCopy(s, done)); return; } } catch (e) { }
+        fallbackCopy(s, done);
+    }
+    function fallbackCopy(s, done) { try { const a = D.createElement('textarea'); a.value = s; a.setAttribute('readonly', ''); a.style.cssText = 'position:fixed;left:-9999px;top:0'; D.body.appendChild(a); a.select(); D.execCommand('copy'); a.remove(); done(); } catch (e) { } }
+    async function toggleFollow(st, b) {
+        const F = W.LowiFollow; if (!F) return;
+        if (!meId()) { toast(tr('signIn')); return; }
+        const on = F.isFollowing(st.p.uid);
+        b.disabled = true;
+        try { await (on ? F.unfollow(st.p.uid) : F.follow(st.p.uid, st.p.n)); } catch (e) { }
+        b.disabled = false;
+        if (st.followers != null) { const now = F.isFollowing(st.p.uid); if (now !== on) st.followers = Math.max(0, st.followers + (now ? 1 : -1)); }
+        paint(st);
+    }
+    function edit() {
+        try { if (W.LowiR2 && W.LowiR2.closeAll) W.LowiR2.closeAll(); } catch (e) { }
+        setTimeout(() => { try { if (W.LowiG2E && W.LowiG2E.overview) W.LowiG2E.overview(); else if (typeof W.goTab === 'function') W.goTab('profile'); } catch (e) { } }, 260);
+    }
+    function camera() {
+        try { if (W.LowiR2 && W.LowiR2.closeAll) W.LowiR2.closeAll(); } catch (e) { }
+        setTimeout(() => { try { if (W.LowiRoomsUI && W.LowiRoomsUI.openOn) W.LowiRoomsUI.openOn('chat'); else if (typeof W.goTab === 'function') W.goTab('foryou'); } catch (e) { } setTimeout(() => { try { const b = D.querySelector('[data-chat="photo-pick"]'); if (b) b.click(); } catch (e) { } }, 500); }, 260);
+    }
+
+    /* ---- taps (one listener for every page of this module) ---- */
+    const stOf = el => { const pg = el && el.closest && el.closest('.pp-page'); return pg ? pages.find(x => x.el === pg) || (visitorSt && visitorSt.el === pg ? visitorSt : null) : null; };
+    D.addEventListener('click', e => {
+        const b = e.target && e.target.closest && e.target.closest('[data-pp]'); if (!b) return;
+        const st = stOf(b); if (!st) return;
+        e.preventDefault(); e.stopPropagation();
+        const a = b.getAttribute('data-pp');
+        if (a === 'meal') openMeal(st, b.getAttribute('data-i'));
+        else if (a === 'follow') toggleFollow(st, b);
+        else if (a === 'more') openMore(st);
+        else if (a === 'share') sharePage(st);
+        else if (a === 'copy') { if (st.link) copy(st.link); }
+        else if (a === 'get-link') { if (my.server === 'yes') openSwitchSheet(st); }
+        else if (a === 'switch') { if (my.server !== 'yes') return; if (my.on) setOff(); else if (my.handle) { rpc('page_set', { p_on: true, p_handle: null }).then(r => { if (r && r.ok) { my.on = true; my.at = Date.now(); refreshMine(); toast(tr('nowOn', { l: myLink().replace(/^https:\/\//, '') })); } else openSwitchSheet(st); }, () => toast(tr('notSaved'))); } else openSwitchSheet(st); }
+        else if (a === 'edit') edit();
+        else if (a === 'camera') camera();
+        else if (a === 'reload') { if (st.visitor) loadVisitor(st); else loadMember(st); }
+        else if (a === 'v-follow') visitorFollow(st);
+    }, true);
+    /* blocking from the More page: the profile under it shows the blocked state when you come back */
+    D.addEventListener('click', e => {
+        const b = e.target && e.target.closest && e.target.closest('[data-chat="unblock"]'); if (!b) return;
+        const st = stOf(b); if (!st) return;
+        setTimeout(() => { st.blocked = blocked(st.p.uid); paint(st); if (!st.blocked) { loadMember(st); } }, 120);
+    });
+    /* Add to my tree (life-tree.js) leaves for the tree screen, which sits under app pages: the profile and its More page step aside */
+    D.addEventListener('click', e => {
+        const b = e.target && e.target.closest && e.target.closest('.pp-morecard .cp-tol'); if (!b) return;
+        const R = W.LowiR2; setTimeout(() => { try { for (const s of pages.slice()) R.close(s.ov); } catch (x) { } }, 60);
+    }, true);
+    /* a follow made elsewhere (the Following page, the meal page) shows here too */
+    let syncT = 0;
+    try { new W.MutationObserver(() => { if (syncT || !pages.length) return; syncT = setTimeout(() => { syncT = 0; for (const s of pages) { const b = s.el && s.el.querySelector('[data-pp="follow"]'); const F = W.LowiFollow; if (b && F && (b.getAttribute('aria-pressed') === 'true') !== F.isFollowing(s.p.uid)) paint(s); } }, 400); }).observe(D.documentElement, { attributes: true, attributeFilter: ['lang'] }); } catch (e) { }
+
+    /* ---------------- the visitor page (u/index.html) ---------------- */
+    let visitorSt = null;
+    function pageToast(m) {
+        let el = D.getElementById('ppToast');
+        if (!el) { el = D.createElement('div'); el.id = 'ppToast'; el.className = 'pp-toast'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); D.body.appendChild(el); }
+        el.textContent = m; el.classList.add('on'); clearTimeout(el.__t); el.__t = setTimeout(() => el.classList.remove('on'), 2200);
+    }
+    function portrait(look, sign, lv) {
+        try {
+            const P = W.LowiPortrait, C = W.LowiCompanionCore; if (!P || !P.svg) return '';
+            let g = null; try { g = look && C && C.decode ? C.decode(look) : null; } catch (e) { g = null; }
+            return '<span class="cp-form">' + P.svg(g, 'ppv', { sign: sign || '', level: lv || 1 }) + '</span>';
+        } catch (e) { return ''; }
+    }
+    function openVisitor(h, host) {
+        host = host || D.getElementById('ppRoot') || D.body;
+        const el = D.createElement('div'); el.className = 'pp-page pp-visitor'; el.setAttribute('data-noi18n', '');
+        host.appendChild(el);
+        const st = visitorSt = { uid: '', p: { uid: '', n: '', avatar: '', md: null, sign: '', type: '', lv: 1 }, el, scroller: D.scrollingElement || null, list: [], phase: 'loading', count: null, followers: null, link: link(h), visitor: true, handle: h };
+        if (why(h) !== 'ok') { st.gone = 'missing'; paint(st); return st; }
+        paint(st); loadVisitor(st);
+        return st;
+    }
+    async function loadVisitor(st) {
+        st.phase = 'loading'; paint(st);
+        let d = null;
+        try { d = await anonRpc('public_page', { p_handle: st.handle }); } catch (e) { d = { error: true }; }
+        if (!d || d.error) { st.phase = 'error'; paint(st); return; }
+        if (d.missing || d.private) { st.gone = d.private ? 'private' : 'missing'; paint(st); try { D.title = t(d.private ? 'privT' : 'missT', lang()) + ' · LOWiSPIKE'; } catch (e) { } return; }
+        const P = PS(), pub = P && P.readPublic ? P.readPublic({ bday: d.bday || '', mbti: d.mbti || '' }) : { s: '', t: '', md: null };
+        st.p = { uid: '', n: String(d.name || '').trim() || '@' + st.handle, avatar: /^https:\/\//.test(d.avatar || '') ? d.avatar : '', md: pub.md, sign: pub.s || '', type: pub.t || '', lv: +d.lv || 1 };
+        st.comp = portrait(d.look || '', pub.s || '', +d.lv || 1);
+        st.followers = +d.followers || 0; st.count = +d.meals_n || 0;
+        st.list = decorate(meals(Array.isArray(d.meals) ? d.meals : [], null, ''));
+        st.phase = 'ready'; st.link = link(d.handle || st.handle);
+        try { D.title = t('pageOf', lang(), { n: st.p.n }); } catch (e) { }
+        paint(st);
+    }
+    /* the app's own address next to this page (u/ sits one folder down) */
+    function appUrl(h) { try { return new URL('../?u=' + encodeURIComponent(h), W.location.href).href; } catch (e) { return '../?u=' + encodeURIComponent(h); } }
+    function visitorFollow(st) {
+        try { localStorage.setItem('lowi.follow.after', JSON.stringify({ h: st.handle, at: Date.now() })); } catch (e) { }
+        W.location.href = appUrl(st.handle);
+    }
+
+    /* ---------------- the app: ?u=handle and a follow asked for on the visitor page ---------------- */
+    function ready() { const c = D.documentElement.classList; return !c.contains('gate-up') && !c.contains('gate-boot') && !c.contains('g1-touring') && !!W.LowiR2 && !!W.LowiR2.sheet && !!meId() && !!X(); }
+    function boot() {
+        if (D.querySelector('script[data-pp-visitor]') || !D.getElementById('community-chat-bridge')) return;   /* only inside the app shell */
+        let h = '';
+        try { const u = new URL(W.location.href); h = norm(u.searchParams.get('u') || ''); if (h) { u.searchParams.delete('u'); W.history.replaceState(W.history.state, '', u.pathname + (u.search || '') + u.hash); } } catch (e) { h = ''; }
+        let want = null; try { want = JSON.parse(localStorage.getItem('lowi.follow.after') || 'null'); } catch (e) { want = null; }
+        if (want && !(want.h && Date.now() - (+want.at || 0) < 7 * 864e5)) { try { localStorage.removeItem('lowi.follow.after'); } catch (e) { } want = null; }
+        if (!h && !want) return;
+        let n = 0;
+        const go = async () => {
+            if (!ready()) { if (++n < 600) setTimeout(go, 1000); return; }
+            let d = null; const hh = (want && want.h) || h;
+            try { d = await rpc('public_page', { p_handle: hh }); } catch (e) { d = null; }
+            if (want) { try { localStorage.removeItem('lowi.follow.after'); } catch (e) { } if (d && d.uid && W.LowiFollow && W.LowiFollow.follow && String(d.uid) !== meId()) { try { await W.LowiFollow.follow(String(d.uid), d.name || ''); } catch (e) { } } }
+            if (d && d.uid) open(String(d.uid), d.name || '', { from: 'link' });
+            else if (h) toast(tr(d && d.private ? 'privT' : 'missT'));
+        };
+        setTimeout(go, 1500);
+    }
+    if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', boot); else setTimeout(boot, 0);
+
+    W.LowiProfilePage = { open, openHandle, linkOf, myLink, close, core, _pages: () => pages.slice(), _my: () => Object.assign({}, my) };
+})(typeof window !== 'undefined' ? window : globalThis);

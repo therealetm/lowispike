@@ -10,6 +10,10 @@
   var OLD = /https?:\/\/therealetm\.github\.io\/lowispike(\/|(?=[?#\s"'<)]|$))/gi, NEW = 'https://lowispike.com/';
   function pub(s) { return typeof s === 'string' ? s.replace(OLD, NEW) : s; }
   W.LowiPublicLink = pub;
+  /* 20 Dec 2026 (the creator page, profile-page.js): a person's own page is always shown and shared as https://lowispike.com/@handle
+     (Emmanuel: "make sure also the link is our domain link, you keep using the GitHub link"). 404.html sends /@handle to u/?handle. */
+  pub.profile = function (h) { h = String(h == null ? '' : h).trim().replace(/^@/, '').toLowerCase(); return /^[a-z0-9][a-z0-9._]{2,23}$/.test(h) ? NEW + '@' + h : NEW; };
+  pub.HOME = NEW;
   try {
     if (N.share && !N.share.__pub) {
       var share = N.share.bind(N);

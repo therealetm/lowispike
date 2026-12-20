@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<!-- 20 Dec 2026 (Emmanuel: "This is what becomes their link tree, their own link tree ... The creator can put the link in the
+     description. Make sure also the link is our domain link ... When people click on it, they get on the profile where they see the
+     birthday, like all that stuff that we already have, and the pictures, which are not just pictures. When you click on it, you get
+     the full detail."): a member's public page for visitors without an account, https://lowispike.com/@handle (404.html sends that
+     here as u/?handle). Only what the member made public (supabase/tx/public_page_20261220.sql public_page); profile-page.js draws it,
+     the same page members see in the app. A member who is signed in on this phone goes to the app's own page (../?u=handle). -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>LOWiSPIKE</title>
+<meta name="description" content="Food photos with their LOWiSCORE and recipes, on LOWiSPIKE.">
+<meta name="theme-color" content="#040a18">
+<meta property="og:title" content="Food on LOWiSPIKE">
+<meta property="og:description" content="Food photos with their LOWiSCORE and recipes.">
+<meta property="og:image" content="https://lowispike.com/og-image.png">
+<link rel="icon" type="image/png" href="../icon-192.png">
+<link rel="stylesheet" href="../lowi-design.css">
+<link rel="stylesheet" href="../meal-detail.css">
+<link rel="stylesheet" href="../profile-page.css">
+<style>
+  html, body { margin: 0; min-height: 100%; background: var(--ld-bg, #040a18); color: #fff; }
+  body { background: var(--ld-space, none), radial-gradient(120% 50% at 50% -10%, rgba(58,159,224,.24), transparent 62%), var(--ld-bg, #040a18); background-attachment: fixed; }
+  .pv-bar { position: fixed; z-index: 20; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: calc(env(safe-area-inset-top, 0px) + 8px) 14px 8px; background: rgba(4,10,24,.72); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
+    border-bottom: 1px solid rgba(214,232,255,.10); font-family: var(--ld-font, system-ui, sans-serif); }
+  .pv-brand { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: #fff; text-decoration: none; font-size: 17px; font-weight: 800; letter-spacing: -.01em; }
+  .pv-brand img { width: 28px; height: 28px; border-radius: 8px; }
+  .pv-get { min-height: 38px !important; padding: 0 16px !important; font-size: 15px !important; border-radius: 999px !important; }
+  .pv-cta { position: fixed; z-index: 20; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); max-width: 496px; margin: 0 auto; display: flex; align-items: center; gap: 10px;
+    padding: 8px 8px 8px 16px; border-radius: 20px; background: rgba(12,22,44,.88); border: 1px solid rgba(143,231,255,.35); -webkit-backdrop-filter: blur(20px) saturate(1.4); backdrop-filter: blur(20px) saturate(1.4);
+    box-shadow: 0 14px 34px -12px rgba(0,0,0,.7); font-family: var(--ld-font, system-ui, sans-serif); }
+  .pv-cta span { flex: 1; min-width: 0; font-size: 14px; font-weight: 650; }
+  .pv-cta .ld-btn { min-height: 44px; padding: 0 14px; font-size: 15px; white-space: nowrap; }
+  .pv-cta[hidden] { display: none; }
+  #ppRoot .pp-page { padding-top: calc(env(safe-area-inset-top, 0px) + 84px); padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 100px); }
+  @media (max-height: 640px) { #ppRoot .pp-page { padding-top: calc(env(safe-area-inset-top, 0px) + 76px); } }
+  @media (max-width: 359px) { .pv-cta { padding-left: 12px; gap: 8px; } .pv-cta span { font-size: 12px; line-height: 1.25; } .pv-cta .ld-btn { font-size: 14px; padding: 0 10px; } .pv-get { padding: 0 12px !important; } }
+</style>
+</head><body>
+<header class="pv-bar"><a class="pv-brand" href="../" id="pvHome"><img src="../icon-192.png" alt="" width="28" height="28"><span>LOWiSPIKE</span></a>
+  <a class="ld-btn ld-btn--primary pv-get" id="pvGet" href="../">App</a></header>
+<main id="ppRoot"></main>
+<div class="pv-cta" id="pvCta" hidden><span id="pvCtaT"></span><a class="ld-btn ld-btn--primary" id="pvCtaB" href="../"></a></div>
+<script>
+  /* the server: the same public client id the app uses (index.html LOWI_CFG); public_page is the only thing this page asks */
+  window.LowiPublicCfg = { url: 'https://vnfwmifmsfecascwaody.supabase.co', key: 'sb_publishable_iVA3wCYxzfWu2q8SSgieWw_adXbx4Qd' };
+  (function () {
+    var q = location.search.replace(/^\?/, ''), m = /^@?([A-Za-z0-9][A-Za-z0-9._]{2,23})(?:[&#]|$)/.exec(q), h = m ? m[1].toLowerCase() : '';
+    var me = null; try { me = JSON.parse(localStorage.getItem('lowi.auth') || 'null'); } catch (e) { me = null; }
+    /* a member signed in on this phone sees the page inside the app (Back, Follow, Message work there) */
+    if (h && me && me.user && me.user.id && !/(?:^|&)as=visitor(?:&|$)/.test(q)) { location.replace('../?u=' + encodeURIComponent(h)); return; }
+    var l = (navigator.language || 'en').slice(0, 2).toLowerCase(); l = l === 'de' || l === 'es' ? l : 'en';
+    document.documentElement.lang = l;
+    window.__ppHandle = h;
+  })();
+</script>
+<script src="../profile-share-core.js"></script>
+<script src="../companion-core.js"></script>
+<script src="../cell-medusa.js"></script>
+<script src="../companion-portrait.js"></script>
+<script src="../meal-photo.js"></script>
+<script src="../food-knowledge-core.js"></script>
+<script src="../meal-detail-core.js"></script>
+<script src="../meal-detail.js"></script>
+<script src="../public-link.js"></script>
+<script src="../profile-page.js" data-pp-visitor></script>
+<script>
+  (function () {
+    var P = window.LowiProfilePage, h = window.__ppHandle || '', T = P && P.core, l = document.documentElement.lang;
+    var app = '../' + (h ? '?u=' + encodeURIComponent(h) : '');
+    var get = document.getElementById('pvGet'), cta = document.getElementById('pvCta');
+    if (T) {
+      get.textContent = T.t('getApp', l); get.href = app;
+      document.getElementById('pvCtaT').textContent = T.t('cta', l);
+      var b = document.getElementById('pvCtaB'); b.textContent = T.t('ctaB', l); b.href = app;
+    }
+    /* the LOWiSCORE letter (lowi-ampel, the food builder's) when it is on the site; the page draws its own stand-in without it */
+    function opt(src, css, done) {
+      var el = document.createElement(css ? 'link' : 'script'); var fin = function () { if (done) { var d = done; done = null; d(); } };
+      if (css) { el.rel = 'stylesheet'; el.href = src; } else { el.src = src; }
+      el.onload = fin; el.onerror = fin; setTimeout(fin, 2500); document.head.appendChild(el);
+    }
+    opt('../lowi-ampel.css', true);
+    opt('../lowi-ampel.js', false, function () {
+      if (!P) return;
+      var st = P.openHandle(h, { visitor: true, root: document.getElementById('ppRoot') });
+      if (h) cta.hidden = false;
+    });
+  })();
+</script>
+</body></html>

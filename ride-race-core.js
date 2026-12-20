@@ -14,7 +14,7 @@
    Tested in tests/ride-race.test.cjs. */
 (function (root) {
     'use strict';
-    const BASE = 'https://therealetm.github.io/lowispike/', SEED = 7, OPEN_MS = 48 * 3600e3, KEEP = 20, KEEP_MS = 14 * 864e5, MIN = 60000;
+    const BASE = 'https://lowispike.com/', SEED = 7, OPEN_MS = 48 * 3600e3, KEEP = 20, KEEP_MS = 14 * 864e5, MIN = 60000;
     const KINDS = ['i', 'a', 'n', 'r', 'l'];
     const b36 = n => Math.max(0, Math.round(+n || 0)).toString(36), un = s => /^[0-9a-z]{1,9}$/.test(s || '') ? parseInt(s, 36) : NaN;
     /* { k, seed, at (ms), score?, st?, time? (s) } -> "i.7.xxxxx" */

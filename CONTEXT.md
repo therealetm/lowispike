@@ -113,3 +113,5 @@ Home now presents the single herb in a water bubble. Home and Scan open the same
 ## Community chat workstream (2026-10-15, pending integration)
 
 Spirit square is a bounded Community chat presentation: a shared gathering place, existing water-bubble identities, private personality presentation and explicit public sharing. No personality-derived health advice, segregation, matching algorithm or new multiplayer world. It is independent of Home/Scan. Local implementation and automated checks do not establish backend readiness or device acceptance; current evidence is in `COMMUNITY_CHAT.md`.
+
+A person's page (20 Dec 2026) is their link-in-bio food feed: face, facts, Meals / Followers / LOWiSCORE mix, Follow and Message, and a grid of the food photos they shared in the Community chat. With the Public page switch on (off by default) it is reachable without an account at lowispike.com/@handle.

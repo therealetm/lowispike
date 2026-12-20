@@ -99,6 +99,8 @@ export function decide(r: Row, now: number): Nudge | null {
   if (quiet(L.h, qs, qe)) return null;
   if (r.seen && now - r.seen < 10 * 6e4) return null;
   const sent = r.sent_day === L.day && Array.isArray(r.sent_ids) ? r.sent_ids : [];
+  /* 20 Dec 2026: a meal idea from someone else (idea.ts) is the day's one reminder: on a day it went out, no reminder follows */
+  if (sent.indexOf("i") >= 0) return null;
   const gapOk = !r.last_push || now - r.last_push >= (GAP[r.freq || "normal"] || 2) * 36e5 - 6e4;
   const fh = +(r.fast_h || 0) || 16, fl = +(r.fast_last || 0);
   const end = fl ? fl + fh * 36e5 : 0;

@@ -130,6 +130,8 @@ export function decidePillar(r: PRow, now: number, ctx: Ctx = {}): Nudge | null 
     const names: string[] = []; for (const x of q) if (names.indexOf(x.n) < 0) names.push(x.n);
     return energyNudge(r, names);
   }
+  /* 20 Dec 2026: a meal idea from someone else (idea.ts) is the day's one reminder: on a day it went out, D, A and B stay quiet */
+  if (sent.indexOf("i") >= 0) return null;
   const freq = r.freq || "normal";
   if (used(r, L.day) >= (BUDGET[freq] || 2)) return null;
   if (r.last_push && now - r.last_push < (GAPH[freq] || 2) * H - 6e4) return null;

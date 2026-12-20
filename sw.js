@@ -244,6 +244,22 @@ function herbReminderClaim(now){
     };
   });
 }
+/* 20 Dec 2026: a meal idea from someone else (n1-push idea.ts, tag "lowi-i") is the day's one reminder, so the companion's own daily
+   reminder (above) counts as given for today on this phone. q may now carry a message id ("meal:<id>"), so it keeps up to 80 characters. */
+function herbReminderSpend(now){
+  return new Promise(resolve=>{
+    if(typeof indexedDB==="undefined"){resolve(false);return;}
+    const request=indexedDB.open("lowi-herb-reminders",1);
+    request.onupgradeneeded=()=>request.result.createObjectStore("state");
+    request.onerror=()=>resolve(false);
+    request.onsuccess=()=>{
+      const db=request.result,tx=db.transaction("state","readwrite"),store=tx.objectStore("state"),c=store.get("config");let done=false;
+      c.onsuccess=()=>{const config=c.result;if(!config||!config.tz||!self.LowiHerbTamagotchiCore)return;
+        const day=self.LowiHerbTamagotchiCore.reminderWindow(now,config.tz,null).day;if(day){store.put(day,"delivered");done=true;}};
+      tx.oncomplete=()=>{db.close();resolve(done);};tx.onerror=()=>{db.close();resolve(false);};tx.onabort=()=>resolve(false);
+    };
+  });
+}
 /* 25 Oct 2026 (phone notifications, four pillars): the push handler shows what the server sends. Since Oct 14 it ignored
    every payload and stayed silent unless a herb reminder was due, so no companion push was ever seen (and iOS takes the
    subscription away after silent pushes). Payload from n1-push: {t: title, b: body, q: where a tap goes, tag}. A push
@@ -256,8 +272,8 @@ self.addEventListener("push", e => {
     e.waitUntil(self.registration.showNotification(d.t.slice(0, 80), {
       body: typeof d.b === "string" ? d.b.slice(0, 240) : "", tag, renotify: true,
       icon: "icon-192.png", badge: "icon-192.png", lang: typeof d.l === "string" ? d.l : undefined,
-      data: { q: typeof d.q === "string" ? d.q.slice(0, 20) : "", tab: d.q === "foryou" ? "foryou" : "" }
-    }));
+      data: { q: typeof d.q === "string" ? d.q.slice(0, 80) : "", tab: d.q === "foryou" ? "foryou" : "" }
+    }).then(() => tag === "lowi-i" ? herbReminderSpend(Date.now()) : null));
     return;
   }
   e.waitUntil(herbReminderClaim(Date.now()).then(config => {

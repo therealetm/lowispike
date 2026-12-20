@@ -103,7 +103,10 @@ test('the database pings n1-push only when a slot is really posted, and Nibblo\'
    (nibblo-idea.js). The old expectation was ['tab:foryou', 'seg:feed', 'recipe:<id>']. */
 test('the app: a fifth switch in EN/DE/ES, sent with the subscription; a tap shows that one idea as a card (11 Nov: bots no longer in For You)', () => {
   const js = read('lis-push.js');
-  assert.match(js, /const ORDER = \["d", "c", "n", "a", "b"\];/);
+  /* test changed, why: 20 Dec 2026 (the owner: "Fyp sends you notifications of what someone shared to give you ideas") a sixth switch,
+     "i" (meal ideas from others), comes first and takes the list place of "a"; was /const ORDER = ["d", "c", "n", "a", "b"];/ and the
+     keys ['d', 'c', 'n', 'a', 'b'] (tests/idea-push-20261220.test.cjs pins the new switch) */
+  assert.match(js, /const ORDER = \["i", "d", "c", "n", "a", "b"\]/);
   assert.equal((js.match(/\bn:"[^"]+", nSub:"[^"]+"/g) || []).length, 3, 'labels in EN, DE, ES');
   const store = {}, docEl = { lang: 'de' }, clicks = [], timers = [];
   const W = { localStorage: { getItem: k => store[k] || null, setItem: (k, v) => { store[k] = v; } }, document: null, setTimeout: (f) => { timers.push(f); return 1; } };
@@ -112,7 +115,7 @@ test('the app: a fifth switch in EN/DE/ES, sent with the subscription; a tap sho
   W.lowiOpen = t => clicks.push('tab:' + t); W.cmSeg = v => clicks.push('seg:' + v);
   W.LowiNibbloIdea = { open: id => clicks.push('idea:' + id) };
   new Function('window', 'document', 'localStorage', 'setTimeout', js)(W, D, W.localStorage, W.setTimeout);
-  assert.deepEqual(Object.keys(W.LisPush.pillars()), ['d', 'c', 'n', 'a', 'b']);
+  assert.deepEqual(Object.keys(W.LisPush.pillars()), ['i', 'd', 'c', 'n', 'a', 'b']);
   assert.equal(W.LisPush.extra().pillars.n, true, 'on by default, sent with the subscription');
   W.LisPush.setPillar('n', false); assert.equal(W.LisPush.extra().pillars.n, false);
   assert.match(W.LisPush.pillarHTML(), /data-lisp="n"[^>]*role="switch" aria-checked="false"><span class="lisp-t"><b>Nibblos Mahlzeiten<\/b>/);

@@ -359,6 +359,8 @@ One place for all texts of the account, set by the remote under the chat (A−, 
 
 Settings (`community-me.js`, `#cmePage`; opened by Community > Settings, the Circle header name, `openSettings`) is a full page in the design system's shell (`lowi-design.css` `.ld-shell`): Back top left, the title, your card (opens Your details), then You, Circle, App, Help & info and Delete account. No sheet, no grab handle, no scrim, no slide-up. Switches (Aura, VR, Language), Support (a link), Invite friends (copies the link, "Link copied" at the bottom) and the delete question work on the page itself. Every other row leaves the page and opens its own page; a sheet it opens (My cycle, Privacy & quiet hours, Look & time of day, Calm mode, About, Notifications, People, Body sound, Community rules) is shown full screen while it is up (`.cme-sub`, `html.cme-sub-host`, `community-me.css`). Back from there (the round back button top left, Escape, the phone's Back) brings Settings back at the same scroll position. Back on the delete question answers No. The tutorial row starts the tour and does not come back.
 
+Notifications (20 Dec 2026): with phone notifications on, the list "What can reach you" (`lis-push.js` `pillarHTML`) starts with **Meal ideas from others** ("At most one a day: a good meal someone shared. Never at night"), on by default; the old For You switch is no longer listed. The idea's notification opens that meal's page (`LowiMeal`) over wherever the app is; Back closes it (DECISIONS.md, 20 Dec 2026, meal ideas).
+
 ## Feedback and reviews (9 Dec 2026)
 
 All full pages above everything else, header with Back top-left, no pop-up and no slide-up (`feedback.js`, `review-ask.js`):

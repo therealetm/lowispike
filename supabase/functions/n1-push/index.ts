@@ -11,12 +11,15 @@
    25 Oct 2026, Nibblo (nibblo.ts): action "nibblo" sends each fresh Nibblo meal post once (the database calls it the
    moment a meal is posted; cron runs it too as a fallback). "nbtest" (cron key) sends the newest one to one account only.
    19 Dec 2026, follow meals (follow.ts): action "follow" {id: message id} tells the followers of the person who just posted a
-   meal, once per post (the database calls it; own caps, own book, never at night). */
-import { after, decide, okEndpoint, push, type Row, words, lang } from "./logic.ts";
+   meal, once per post (the database calls it; own caps, own book, never at night).
+   20 Dec 2026, meal ideas (idea.ts): the 5-minute cron sends each person AT MOST ONE meal idea a day from what others shared (people they
+   follow or have in their tree first, then LOWiSCORE 80 % and more), around a meal, never at night; it is the day's one reminder. */
+import { after, decide, local, okEndpoint, push, type Row, words, lang } from "./logic.ts";
 import { afterPillar, decidePillar, energyNow, energyNudge, energyOpen, on, safeName, type Ctx, type PRow } from "./pillars.ts";
 import { decideNibblo, nbNudge, nbSlot, NB_FRESH_MIN, type NbPost } from "./nibblo.ts";
 import { races } from "./races.ts";
 import { followAllowed, followNudge, followOpen, FOLLOW_FRESH_MIN, isMealBody } from "./follow.ts";
+import { cand, ideaNudge, ideaOpen, pickIdea, IDEA_FRESH_H, type Cand, type Post } from "./idea.ts";
 
 const URL0 = Deno.env.get("SUPABASE_URL")!, SRK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const JWK = JSON.parse(Deno.env.get("N1_VAPID_JWK") || "{}"), PUB = Deno.env.get("N1_VAPID_PUB") || "", CRON = Deno.env.get("N1_CRON_KEY") || "";
@@ -29,6 +32,9 @@ const T = "/rest/v1/n1_push";
    notification ... Nuke them"): the automatic pushes stop: Nibblo meal ideas and every timed nudge (morning, fast end, evening, bedtime,
    companion / For You / product). What one person sends another (energy gifts) still arrives. Set to false to bring them back. */
 const AUTO_OFF = true;
+/* 20 Dec 2026 (the owner: "Fyp sends you notifications of what someone shared to give you ideas"): the meal idea is the one automatic push
+   that is back, on its own switch (pillar i), one a day at most, never at night. AUTO_OFF does not stop it; set this to false to stop it. */
+const IDEAS_ON = true;
 
 async function db(path: string, init: RequestInit = {}) {
   const r = await fetch(URL0 + path, { ...init, headers: { ...H, ...(init.headers || {}) } });
@@ -55,7 +61,7 @@ function clean(st: Record<string, unknown>) {
   };
 }
 
-function pills(p: Record<string, unknown>) { const o: Record<string, boolean> = {}; for (const k of ["a", "b", "c", "d", "n"]) o[k] = p[k] !== false && p[k] !== 0; return o; }
+function pills(p: Record<string, unknown>) { const o: Record<string, boolean> = {}; for (const k of ["a", "b", "c", "d", "n"]) o[k] = p[k] !== false && p[k] !== 0; o.i = p.i !== false && p.i !== 0; return o; } /* i: meal ideas (20 Dec 2026) */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /* the account behind a login token, checked by Supabase Auth itself; null when missing or not valid */
 async function who(tok: unknown): Promise<string | null> {
@@ -257,6 +263,56 @@ async function nbtest(b: Record<string, unknown>) {
   return J({ ok: true, id, rows: rows.length, res });
 }
 
+/* 20 Dec 2026, meal ideas (idea.ts). Run by the 5-minute cron. For every signed-in phone that may get the day's idea right now (switch on,
+   around a meal, not at night, no reminder today, app not open), the best fresh meal someone else shared; one per person and local day,
+   claimed in n1_idea_log BEFORE anything is sent (a second run, or a second phone, finds the claim and sends nothing). The pushes go through
+   send(), so the phone row records "i" for today and the reminders (decide, decidePillar) stay quiet that day. Reads only Community meal
+   posts that are already public to every member (supabase/tx/idea_push_20261220.sql n1_idea_posts) and who is close to whom or blocked
+   (n1_idea_ties). dry (cron key): nothing claimed or sent, only who would get which idea. */
+async function ideas(dry: boolean, at?: number) {
+  const now = at || Date.now();
+  const rows: PRow[] = await db(T + "?select=*&enabled=eq.true&uid=not.is.null&limit=3000") || [];
+  const byUid = new Map<string, PRow[]>();
+  for (const r of rows) { if (!r.uid || !UUID.test(r.uid) || !ideaOpen(r, now)) continue; const l = byUid.get(r.uid) || []; l.push(r); byUid.set(r.uid, l); }
+  if (!byUid.size) return { ok: true, people: 0, sent: 0 };
+  const posts: Post[] = await db("/rest/v1/rpc/n1_idea_posts", { method: "POST", body: JSON.stringify({ p_since: new Date(now - IDEA_FRESH_H * 36e5).toISOString() }) }) || [];
+  const cands = posts.map(p => cand(p, now)).filter(Boolean) as Cand[];
+  if (!cands.length) return { ok: true, people: byUid.size, posts: posts.length, sent: 0 };
+  const uids = [...byUid.keys()], from = [...new Set(cands.map(c => c.from))];
+  const close = new Map<string, Set<string>>(), blocked = new Map<string, Set<string>>(), had = new Map<string, Set<string>>(), tests = new Set<string>();
+  const add = (m: Map<string, Set<string>>, k: string, v: string) => { const s = m.get(k) || new Set<string>(); s.add(v); m.set(k, s); };
+  const since = new Date(now - 3 * 864e5).toISOString();
+  for (let i = 0; i < uids.length; i += 80) {
+    const part = uids.slice(i, i + 80);
+    const ties: { to_uid: string; from_uid: string; close: boolean; blocked: boolean }[] = await db("/rest/v1/rpc/n1_idea_ties", { method: "POST", body: JSON.stringify({ p_to: part, p_from: from }) }) || [];
+    for (const t of ties) { if (t.blocked) add(blocked, t.to_uid, t.from_uid); else if (t.close) add(close, t.to_uid, t.from_uid); }
+    const ins = part.join(",");
+    for (const l of (await db("/rest/v1/n1_idea_log?select=to_uid,message_id&to_uid=in.(" + ins + ")&at=gte." + since + "&limit=5000") || [])) if (l.message_id) add(had, l.to_uid, l.message_id);
+    try { for (const l of (await db("/rest/v1/n1_follow_log?select=to_uid,message_id&to_uid=in.(" + ins + ")&at=gte." + since + "&limit=5000") || [])) if (l.message_id) add(had, l.to_uid, l.message_id); } catch (_e) { /* follow meals not installed */ }
+    for (const p of (await db("/rest/v1/profiles?select=id,test,bot&id=in.(" + ins + ")") || [])) { if (p.test) tests.add(p.id); if (p.bot) byUid.delete(p.id); }
+  }
+  let sent = 0, skipped = 0, fail = 0; const out: unknown[] = [];
+  for (const [uid, devs] of byUid) {
+    const c = pickIdea(cands, uid, { close: close.get(uid), blocked: blocked.get(uid), had: had.get(uid), test: tests.has(uid) });
+    if (!c) { skipped++; continue; }
+    const day = local(now, devs[0].tz, devs[0].tzo).day;
+    if (dry) { for (const r of devs) { const n = ideaNudge(r, c, day); out.push({ uid, e: r.endpoint.slice(0, 40), t: n.title, b: n.body, q: n.q }); } continue; }
+    /* the claim: one row per person and day (primary key); a conflict means another run or phone already has today's idea */
+    try { await db("/rest/v1/n1_idea_log", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ to_uid: uid, day, message_id: c.id, from_uid: c.from }) }); }
+    catch (_e) { skipped++; continue; }
+    let ok = false;
+    for (const r of devs) {
+      try { const res = await send(r, ideaNudge(r, c, day), now); if (res === "sent") ok = true; else if (res !== "gone") { fail++; out.push({ e: r.endpoint.slice(0, 40), st: res }); } }
+      catch (e) { fail++; out.push({ e: r.endpoint.slice(0, 40), err: String(e).slice(0, 120) }); }
+    }
+    if (ok) sent++;
+    else { try { await db("/rest/v1/n1_idea_log?to_uid=eq." + uid + "&day=eq." + day, { method: "DELETE" }); } catch (_e) { /* the claim stays: no second try today */ } }
+  }
+  /* the book stays short: once an hour, rows older than 14 days go */
+  if (!dry && new Date(now).getUTCMinutes() < 5) { try { await db("/rest/v1/n1_idea_log?at=lt." + new Date(now - 14 * 864e5).toISOString(), { method: "DELETE" }); } catch (_e) { /* next hour */ } }
+  return { ok: true, people: byUid.size, posts: cands.length, sent, skipped, fail, out };
+}
+
 /* 19 Dec 2026, follow meals (follow.ts; the owner: "if you follow someone, you get a notification and see exactly what they cooked").
    The database calls this right after a Community meal post lands (trigger n1_follow_meal_push, supabase/tx/follow_meals_20261219.sql).
    No secret needed: it only handles a fresh meal post the database already accepted, and each post is claimed once (n1_follow_done),
@@ -338,6 +394,7 @@ Deno.serve(async req => {
       if (!CRON || req.headers.get("x-n1-key") !== CRON) return J({ ok: false }, 401);
       if (!b.dry) { try { await gifts(); } catch (_e) { /* the pillar pushes still go out */ } }
       if (!b.dry) { try { await races(db, send, T); } catch (_e) { /* the ride_races table may be missing; nothing else depends on it */ } }
+      if (!b.dry && IDEAS_ON) { try { await ideas(false); } catch (_e) { /* the idea tables may be missing (supabase/tx/idea_push_20261220.sql) */ } }
       if (AUTO_OFF && !b.dry) return J({ ok: true, off: true });
       if (!b.dry) { try { await nibblo(); } catch (_e) { /* fallback only; the database trigger is the main path */ } }
       return await cron(!!b.dry, typeof b.at === "number" ? b.at : undefined);
@@ -350,6 +407,11 @@ Deno.serve(async req => {
     if (b.a === "announce") return await announce(b, req.headers.get("x-n1-announce") || "");
     if (b.a === "gifts") return await gifts();
     if (b.a === "follow") return await follow(b);
+    /* 20 Dec 2026: who would get which meal idea now (or at b.at), nothing claimed or sent (dry unless {dry:false}); cron key only */
+    if (b.a === "ideas") {
+      if (!CRON || req.headers.get("x-n1-key") !== CRON) return J({ ok: false }, 401);
+      return J(await ideas(b.dry !== false || !IDEAS_ON, typeof b.at === "number" ? b.at : undefined));
+    }
     if (b.a === "nibblo" || b.a === "nbtest") {
       const key = !!CRON && req.headers.get("x-n1-key") === CRON;
       if (b.a === "nbtest") return key ? await nbtest(b) : J({ ok: false }, 401);

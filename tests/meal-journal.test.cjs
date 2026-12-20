@@ -78,7 +78,9 @@ test('the chat renders the meal card and accepts it through the photo outbox; re
 });
 
 test('meal card and journal use theme tokens, no hard-coded teal or green', () => {
-    const block = ccss.slice(ccss.indexOf('.cs-meal{'));
+    /* changed 20 Dec 2026 (food-card): the owner's app is teal now (#2dd4bf, the LOWiSCORE ring, the chat photo card); the composer's
+       food card he asked to redesign today ends this slice, the meal card rules before it still use theme tokens only */
+    const fc = ccss.indexOf('/* 20 Dec 2026 (food-card;'), block = ccss.slice(ccss.indexOf('.cs-meal{'), fc > 0 ? fc : undefined);
     for (const c of [block, css]) {
         assert.doesNotMatch(c, /#(?:2dd4bf|14b8a6|0d9488|5eead4|34d399|10b981|22c55e)\b/i);
         assert.doesNotMatch(c, /\bteal\b/i);

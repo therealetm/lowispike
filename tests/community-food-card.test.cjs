@@ -139,9 +139,10 @@ test('composer chip: editable dish name (16px, 44pt, Enter sends), spike label, 
     assert.match(chat, /<input class="cs-food-t" type="text" maxlength="80" enterkeyhint="send"/);
     assert.match(chat, /ti\.addEventListener\('input',\(\)=>\{if\(pin\.ai\)pin\.ai\.title=ti\.value;\}\)/);
     assert.match(chat, /if\(e\.key==='Enter'\)\{e\.preventDefault\(\);send\(\);\}/);
-    assert.match(chat, /foodChip\(pin\)\+'<small>'\+tr\('photoNote'\)\+'<\/small>/, 'the location/camera data line is always shown');
+    /* changed 20 Dec 2026 (food-card, the owner: "too many words"): the location/camera line is a small lock with that sentence as its label */
+    assert.match(chat, /<span class="cs-fc-lock" role="img" aria-label="'\+esc\(tr\('photoNote'\)\)\+'">/, 'the location/camera data note is always there');
     const css = src('community-chat.css');
-    assert.match(css, /#csPhoto \.cs-food-t\{[^}]*min-height:44px[^}]*font-size:16px/);
+    assert.match(css, /#csPhoto \.cs-fc \.cs-food-t\{[^}]*min-height:44px[^}]*font-size:17px/); /* changed 20 Dec 2026 (food-card): the new card's name field */
     assert.match(css, /prefers-reduced-motion:reduce\)\{#csPhoto \.cs-food-l i\{animation:none/);
 });
 

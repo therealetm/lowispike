@@ -904,9 +904,9 @@ function photoBar(toBot){const el=D.getElementById('csPhoto'),btn=D.getElementBy
  const mic=D.getElementById('cmMic');if(mic){const ml=micDictates()?tr('micBtn'):tr('voiceBtn');mic.setAttribute('aria-label',ml);mic.title=ml;mic.disabled=photoBusy||voiceBusy||!!pendingPhoto;mic.setAttribute('aria-disabled',String(!scope));}
  if(!el)return;
  if(!pendingPhoto){if(el.innerHTML)el.innerHTML='';return;}
- const pin=pendingPhoto,ai=pin.ai||{},key=pin.id+':'+(ai.st||'')+':'+(pin.wait?1:0)+':'+(pin.fx?pin.fx.st:'')+':'+(pin.fv||0);
+ const pin=pendingPhoto,ai=pin.ai||{},key=pin.id+':'+(ai.st||'')+':'+(pin.wait?1:0)+':'+(pin.fx?pin.fx.st+(pin.fx.busy?'b':'')+(pin.fx.msg||''):'')+':'+(pin.fv||0);
  if(el.dataset.pid===key&&el.innerHTML)return;el.dataset.pid=key;
- el.innerHTML='<div class="cs-photo-ready'+(ai.st?' cs-food-'+esc(ai.st):'')+'"><img alt="" src="'+esc(pin.preview)+'"><div>'+foodChip(pin)+'<small>'+tr('photoNote')+'</small></div>'+button('photo-clear','×','aria-label="'+tr('photoRemove')+'"','cs-photo-x')+'</div>';
+ el.innerHTML='<div class="cs-photo-ready cs-fc'+(ai.st?' cs-food-'+esc(ai.st):'')+(pin.fx&&pin.fx.busy?' cs-fc-busy':'')+'">'+foodChip(pin)+'</div>';
  fixWire(el,pin);const ti=el.querySelector('.cs-food-t');if(ti){ti.addEventListener('input',()=>{if(pin.ai)pin.ai.title=ti.value;});ti.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();send();}});}}
 /* Oct 27 (E-man, in German: "Wo bleibt eigentlich meine Analyse, wenn ich während oder bevor ich ein Bild in der Community reinposte?
    Der sollte doch das Essen erkennen, genauso wie wenn man bei Mahlzeit sein Essen analysiert ... bevor man das da reinschickt, wenn man
@@ -923,40 +923,83 @@ const LC=()=>['en','de','es'][Math.max(0,lang())]||'en';
 function foodNums(tot,net){if(!tot||typeof tot!=='object')return '';const p=[];if(+tot.kcal>0)p.push(Math.round(+tot.kcal)+' kcal');if(+tot.protein>0)p.push(Math.round(+tot.protein)+' g '+tr('foodProt'));
  const n=net!=null&&isFinite(+net)?Math.max(0,Math.round(+net)):(tot.carbs!=null?Math.max(0,Math.round((+tot.carbs||0)-(+tot.fiber||0))):null);if(n!=null&&(p.length||n>0))p.push(n+' g '+tr('foodNet'));return p.join(' · ');}
 function spikePill(lvl){const k={low:'mealLow',mid:'mealMid',high:'mealHigh'}[lvl]||'mealMid';return '<span class="cs-meal-bs cs-meal-'+esc(lvl)+'"><i aria-hidden="true"></i>'+esc(tr(k))+'</span>';}
-function foodChip(pin){const ai=pin.ai||{};
- if(ai.st==='look')return '<b class="cs-food-l" role="status"><i aria-hidden="true"></i>'+esc((pin.wait?tr('foodWait'):tr('foodLook')).replace('{c}',compName()))+'</b>';
- if(ai.st==='ok'){const nums=foodNums(ai.total,ai.net);return '<input class="cs-food-t" type="text" maxlength="80" enterkeyhint="send" autocomplete="off" spellcheck="false" aria-label="'+esc(tr('foodName'))+'" value="'+esc(ai.title)+'">'+
-  '<span class="cs-food-row">'+spikePill(ai.lvl)+(nums?'<span class="cs-food-k">'+esc(nums)+'</span>':'')+'</span>'+(ai.desc?'<span class="cs-food-d">'+esc(ai.desc)+'</span>':'')+fixHTML(pin);}
- /* 9 Dec 2026 (Emmanuel: "In the chat room, when I upload a picture ... It doesn't scan it and give me the estimates"): a check that
-    gave no read no longer turns into a silent plain photo. The chip says why (could not check, no food, off, none left today) and
-    offers Try again where another try can help; the "Food? Tell me what it is" box stays under it. */
+/* 20 Dec 2026 (food-card; the owner: "The interface when it comes to the food is too rigid, too difficult for an eight-year-old or an
+   eighty-year-old to use, too many words, not efficient enough. I don't see the individual recipe's ingredients, and if something is
+   wrong I should be able to exit out. It should be efficient, easy, simple and perfect"): the food card in the composer, redesigned.
+   Top: the photo, the food's name (tap to rename), the LOWiSCORE ring and percent (lowi-ampel.js, the chat card's look; no red pill, no
+   "Not insulin-friendly"), about kcal, and a small lock for "location and camera details are removed". Under it the foods the photo check
+   found, as chips: x removes one (scored again at once, on the phone), + adds one (typed or the mic; lowi-ai mealfix reads just that
+   food), and a small "Not this?" for the case where the check got the whole plate wrong (the words, as before). No description, no
+   protein / net-carb line (they live on the meal page), no Wrong?/Fix it/Cancel. One way out: the X; while a field is open the X, Back,
+   Escape or a tap outside closes the field and keeps the photo. Replaces the 27 Oct 2026 chip and the 22 / 25 Nov 2026 fix box. */
+function foodChip(pin){const ai=pin.ai||{},f=pin.fx;
+ const img='<img alt="" src="'+esc(pin.preview)+'">';
+ const x=f?'<button type="button" class="cs-photo-x" data-sfx="none" data-csfix="x" aria-label="'+esc(fxt('close'))+'">×</button>':button('photo-clear','×','aria-label="'+tr('photoRemove')+'"','cs-photo-x');
+ const lock='<span class="cs-fc-lock" role="img" aria-label="'+esc(tr('photoNote'))+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>';
+ if(ai.st==='look')return '<div class="cs-fc-top">'+img+'<div class="cs-fc-h"><span class="cs-fc-look" role="status"><i aria-hidden="true"></i>'+esc((pin.wait?tr('foodWait'):tr('foodLook')).replace('{c}',compName()))+'</span></div>'+x+'</div>';
+ const can=!!(W.LowiAsk&&W.LowiAsk.call);
+ if(ai.st==='ok'){const sc=foodScore(ai),A=W.LowiAmpel,l=LC();
+  const ring=sc.p!=null&&A&&A.html?A.html(sc.p,{size:'s',l}):'';
+  const top='<div class="cs-fc-top">'+img+'<div class="cs-fc-h"><input class="cs-food-t" type="text" maxlength="80" enterkeyhint="send" autocomplete="off" spellcheck="false" data-mic="off" aria-label="'+esc(tr('foodName'))+'" value="'+esc(ai.title)+'">'+
+   '<span class="cs-fc-sc" aria-live="polite">'+ring+(sc.k?'<span class="cs-fc-k">\u2248 <b>'+sc.k+'</b> kcal</span>':'')+lock+'</span></div>'+x+'</div>';
+  const ds=(ai.res&&ai.res.dishes)||[],busy=!!(f&&f.busy);
+  if(f&&f.st==='say')return top+fixForm(pin,'say');
+  const chips=ds.map((d,i)=>{const amt=foodAmt(d);return '<li><span class="cs-fc-chip'+(ds.length<2||busy?' cs-fc-solo':'')+'"><span>'+esc(d.name)+'</span>'+(amt?'<small>'+esc(amt)+'</small>':'')+
+   (ds.length>1&&!busy?'<button type="button" class="cs-fc-rm" data-sfx="none" data-csfix="rm" data-i="'+i+'" aria-label="'+esc(fxt('rm').replace('{n}',d.name))+'">×</button>':'')+'</span></li>';}).join('');
+  let add='';if(can&&ds.length<8){if(f&&f.st==='add')add=busy?'<li><span class="cs-fc-wait" role="status">'+esc(f.text)+' …</span></li>':'<li class="cs-fc-new">'+fixForm(pin,'add')+'</li>';
+   else add='<li><button type="button" class="cs-fc-add" data-sfx="none" data-csfix="add" aria-label="'+esc(fxt('add'))+'">+</button></li>';}
+  const not=can&&!f?'<li><button type="button" class="cs-fc-not" data-sfx="none" data-csfix="say">'+esc(fxt('not'))+'</button></li>':'';
+  return top+'<ul class="cs-fc-ing" aria-label="'+esc(fxt('ing'))+'">'+chips+add+not+'</ul>'+(f&&f.msg&&f.st==='add'?'<span class="cs-fc-msg cs-fc-err" role="status">'+esc(f.msg)+'</span>':'');}
+ /* 9 Dec 2026: a check that gave no read says why (could not check, no food, off, none left today), with Try again where another try
+    can help, and "What is it?" lets the words alone make the meal card */
  const why=ai.st==='plain'&&ai.why?ai.why:'',wl=why==='notfood'?'notFood':why==='consent'?'off':why==='limit'?'out':why==='sign_in'?'signin':why?'noRead':'';
- return '<b>'+tr('photoReady')+'</b>'+(wl?'<span class="cs-food-why" role="status">'+esc(fxt(wl))+(why!=='notfood'&&why!=='limit'&&why!=='sign_in'?' <button type="button" class="cs-fix-btn cs-food-again" data-csfix="again">'+esc(fxt('again'))+'</button>':'')+'</span>':'')+(ai.st==='plain'&&foodWanted()?fixHTML(pin):'');}
-/* 22 Nov 2026 (Emmanuel, in German: "Ich möchte hier in diesem Fenster bearbeiten können. Der hat das falsch analysiert ... ein
-   Edit-Knopf, damit ich die Sachen umändern, nachtragen kann, damit er das nochmal neu kalibriert"): under a food read in the composer,
-   "Bearbeiten" opens a box (typed or dictated with the shared mic) and "Neu berechnen" sends the foods and those words to lowi-ai
-   (action mealfix, the same fix as the photo result screen); the card is rebuilt from the corrected foods before it is sent. */
-const FXS={en:{edit:'Wrong? Tell me how you made it',what:'Food? Tell me what it is',fixAfter:'Wrong? Tell me how you made it',h:'How did you make it? What is on the plate?',ph:'e.g. lettuce burger, 2 beef patties, cheese, no bun',go:'Fix it',busy:'Fixing…',cancel:'Cancel',fail:'That did not work. Try again.',limit:'That was a lot of fixes today. Try again tomorrow.',signin:'Sign in to use the AI fix.',done:'Updated from what you said.',noRead:'Could not check this photo.',notFood:'No food found in this photo.',off:'Photo check is off.',out:'No photo checks left today.',again:'Try again'},
- de:{edit:'Falsch? Sag mir, wie du es gemacht hast',what:'Essen? Sag mir, was es ist',fixAfter:'Falsch? Sag mir, wie du es gemacht hast',h:'Wie hast du es gemacht? Was ist auf dem Teller?',ph:'z. B. Salat-Burger, 2 Rindfleisch-Patties, Käse, ohne Brötchen',go:'Korrigieren',busy:'Korrigiere…',cancel:'Abbrechen',fail:'Hat nicht geklappt. Versuch es noch mal.',limit:'Heute waren es viele Korrekturen. Morgen wieder.',signin:'Melde dich an, um die KI-Korrektur zu nutzen.',done:'Nach deinen Angaben neu berechnet.',noRead:'Konnte das Foto nicht prüfen.',notFood:'Auf dem Foto ist kein Essen zu sehen.',off:'Die Foto-Prüfung ist aus.',out:'Heute keine Foto-Prüfungen mehr übrig.',again:'Nochmal'},
- es:{edit:'¿Mal? Dime cómo lo hiciste',what:'¿Comida? Dime qué es',fixAfter:'¿Mal? Dime cómo lo hiciste',h:'¿Cómo lo hiciste? ¿Qué hay en el plato?',ph:'p. ej. hamburguesa en lechuga, 2 carnes, queso, sin pan',go:'Corregir',busy:'Corrigiendo…',cancel:'Cancelar',fail:'No funcionó. Inténtalo de nuevo.',limit:'Muchas correcciones hoy. Vuelve mañana.',signin:'Inicia sesión para usar la corrección.',done:'Actualizado con lo que dijiste.',noRead:'No pude revisar esta foto.',notFood:'No veo comida en esta foto.',off:'El análisis de fotos está apagado.',out:'Hoy no quedan análisis de fotos.',again:'Reintentar'}};
+ const top='<div class="cs-fc-top">'+img+'<div class="cs-fc-h"><b class="cs-fc-why" role="status">'+esc(wl?fxt(wl):tr('photoReady'))+'</b></div>'+lock+x+'</div>';
+ const words=ai.st==='plain'&&foodWanted()&&can;
+ if(f&&f.st==='say'&&words)return top+fixForm(pin,'say');
+ const again=wl&&why!=='notfood'&&why!=='limit'&&why!=='sign_in'?'<button type="button" class="cs-fix-btn cs-food-again" data-csfix="again">'+esc(fxt('again'))+'</button>':'';
+ const what=words?'<button type="button" class="cs-fc-not" data-sfx="none" data-csfix="say">'+esc(fxt('what'))+'</button>':'';
+ return top+(again||what?'<div class="cs-fc-acts">'+again+what+'</div>':'');}
+/* the field for one more food (add) or for the whole plate in words (say): typed or the shared mic, the round teal check sends it */
+function fixForm(pin,k){const f=pin.fx||{},busy=!!f.busy;
+ return '<span class="cs-fc-form"><input class="cs-fc-in" type="text" data-mic maxlength="'+(k==='add'?60:300)+'" enterkeyhint="done" autocomplete="off" aria-label="'+esc(fxt(k==='add'?'add':'sayPh'))+'" placeholder="'+esc(fxt(k==='add'?'addPh':'sayPh'))+'" value="'+esc(f.text||'')+'"'+(busy?' disabled':'')+'>'+
+  '<button type="button" class="cs-fc-go" data-sfx="none" data-csfix="go" aria-label="'+esc(fxt('ok'))+'"'+(busy?' disabled':'')+'>'+(busy?'…':'✓')+'</button></span>'+(f.msg?'<span class="cs-fc-msg cs-fc-err" role="status">'+esc(f.msg)+'</span>':'');}
+function foodAmt(d){const g=+d.grams||0;return g>0?Math.round(g)+' g':String(d.portion||'').trim();}
+/* the LOWiSCORE percent and about kcal of the card, the same numbers the sent chat card will show (its detail, LowiAmpel) */
+function foodScore(ai){const MD=W.LowiMealDetailCore,A=W.LowiAmpel;let d=null;try{const x=foodDetail(ai,ai.title||ai.base);d=MD&&x?MD.clean(x):null;}catch(e){d=null;}
+ let p=null,k=0;try{p=A&&A.pct?A.pct(d,ai.lvl):null;k=A&&A.kcal?A.kcal(d):0;}catch(e){}if(!k&&ai.total&&+ai.total.kcal>0)k=Math.round(+ai.total.kcal);return {p,k};}
+const FXS={en:{what:'What is it?',fixAfter:'Wrong? Tell me how you made it',h:'How did you make it? What is on the plate?',ph:'e.g. lettuce burger, 2 beef patties, cheese, no bun',go:'Fix it',busy:'Fixing…',cancel:'Cancel',fail:'That did not work. Try again.',limit:'That was a lot of fixes today. Try again tomorrow.',signin:'Sign in to use the AI fix.',done:'Updated from what you said.',noRead:'Could not check this photo.',notFood:'No food found in this photo.',off:'Photo check is off.',out:'No photo checks left today.',again:'Try again',ing:'On the plate',add:'Add a food',addPh:'e.g. avocado',rm:'Remove {n}',not:'Not this?',sayPh:'What is it?',ok:'Done',close:'Close'},
+ de:{what:'Was ist es?',fixAfter:'Falsch? Sag mir, wie du es gemacht hast',h:'Wie hast du es gemacht? Was ist auf dem Teller?',ph:'z. B. Salat-Burger, 2 Rindfleisch-Patties, Käse, ohne Brötchen',go:'Korrigieren',busy:'Korrigiere…',cancel:'Abbrechen',fail:'Hat nicht geklappt. Versuch es noch mal.',limit:'Heute waren es viele Korrekturen. Morgen wieder.',signin:'Melde dich an, um die KI-Korrektur zu nutzen.',done:'Nach deinen Angaben neu berechnet.',noRead:'Konnte das Foto nicht prüfen.',notFood:'Auf dem Foto ist kein Essen zu sehen.',off:'Die Foto-Prüfung ist aus.',out:'Heute keine Foto-Prüfungen mehr übrig.',again:'Nochmal',ing:'Auf dem Teller',add:'Essen dazu',addPh:'z. B. Avocado',rm:'{n} entfernen',not:'Nicht das?',sayPh:'Was ist es?',ok:'Fertig',close:'Schließen'},
+ es:{what:'¿Qué es?',fixAfter:'¿Mal? Dime cómo lo hiciste',h:'¿Cómo lo hiciste? ¿Qué hay en el plato?',ph:'p. ej. hamburguesa en lechuga, 2 carnes, queso, sin pan',go:'Corregir',busy:'Corrigiendo…',cancel:'Cancelar',fail:'No funcionó. Inténtalo de nuevo.',limit:'Muchas correcciones hoy. Vuelve mañana.',signin:'Inicia sesión para usar la corrección.',done:'Actualizado con lo que dijiste.',noRead:'No pude revisar esta foto.',notFood:'No veo comida en esta foto.',off:'El análisis de fotos está apagado.',out:'Hoy no quedan análisis de fotos.',again:'Reintentar',ing:'En el plato',add:'Añadir comida',addPh:'p. ej. aguacate',rm:'Quitar {n}',not:'¿No es esto?',sayPh:'¿Qué es?',ok:'Listo',close:'Cerrar'}};
 const fxt=k=>(FXS[LC()]||FXS.en)[k];
-/* 25 Nov 2026 (Emmanuel: "sometimes it does it wrong, and then it gives us an option to just talk to the AI and tell it how we prepared it
-   ... The interface should be extremely simple"): the button says what it does in plain words, the box takes typing or the mic, and a
-   photo the check could not read gets the same box ("Food? Tell me what it is"), so the words alone make the meal card. */
-function fixHTML(pin){const f=pin.fx;if(!W.LowiAsk||!W.LowiAsk.call)return '';const lab=fxt(pin.ai&&pin.ai.st==='ok'?'edit':'what');
- if(!f||f.st==='done'||f.st==='err')return (f&&f.st==='done'?'<span class="cs-fix-ok" role="status">✓ '+esc(f.note||fxt('done'))+'</span>':'')+(f&&f.st==='err'?'<span class="cs-fix-err" role="status">'+esc(f.msg)+'</span>':'')+'<button type="button" class="cs-fix-btn" data-csfix="open">🎤 '+esc(lab)+'</button>';
- return '<span class="cs-fix-box"><b>'+esc(fxt('h'))+'</b><textarea data-mic class="cs-fix-ta" rows="3" maxlength="1500" placeholder="'+esc(fxt('ph'))+'"'+(f.st==='busy'?' disabled':'')+'>'+esc(f.text||'')+'</textarea>'+
-  '<span class="cs-fix-row"><button type="button" class="cs-fix-go" data-csfix="go"'+(f.st==='busy'?' disabled':'')+'>'+esc(fxt(f.st==='busy'?'busy':'go'))+'</button><button type="button" class="cs-fix-x" data-csfix="x">'+esc(fxt('cancel'))+'</button></span></span>';}
-function fixWire(el,pin){const ta=el.querySelector('.cs-fix-ta');if(ta){ta.addEventListener('input',()=>{if(pin.fx)pin.fx.text=ta.value;});if(pin.fx&&pin.fx.st==='open')setTimeout(()=>{try{ta.focus();}catch(e){}},30);}
+/* a field open over the card is one step: Back (LowiBackStack), Escape, the X or a tap outside the card closes it, the photo stays */
+const FX_BACK='chat-food-fix';
+function fixOpen(pin,k){pin.fx={st:k,text:''};try{if(W.LowiBackStack)W.LowiBackStack.push(FX_BACK,()=>{if(pendingPhoto===pin&&pin.fx){pin.fx=null;refresh();}},{label:fxt('close')});}catch(e){}refresh();}
+function fixClose(pin){if(pin)pin.fx=null;try{if(W.LowiBackStack)W.LowiBackStack.drop(FX_BACK);}catch(e){}refresh();}
+if(D&&D.addEventListener&&!W.__lowiFoodFixOut){W.__lowiFoodFixOut=true;D.addEventListener('pointerdown',e=>{const p=pendingPhoto,t=e.target;if(!p||!p.fx||p.fx.busy||!t||!t.closest)return;if(t.closest('#csPhoto,.mic-btn,.mic-hint,[data-mic-btn]'))return;fixClose(p);},true);}
+function fixWire(el,pin){const inp=el.querySelector('.cs-fc-in');
+ if(inp){inp.addEventListener('input',()=>{if(pin.fx)pin.fx.text=inp.value;});inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();fixGo(pin);}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();fixClose(pin);}});
+  if(pin.fx&&!pin.fx.busy&&!pin.fx.msg)setTimeout(()=>{try{inp.focus({preventScroll:true});}catch(e){}},30);}
+ if(pin.pop){pin.pop=false;const c=el.querySelector('.cs-fc');if(c&&!(W.matchMedia&&W.matchMedia('(prefers-reduced-motion: reduce)').matches)){c.classList.add('cs-fc-pop');}}
+ if(pin.foc){const b=el.querySelector(pin.foc);pin.foc='';if(b)try{b.focus({preventScroll:true});}catch(e){}}
  el.querySelectorAll('[data-csfix]').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const k=b.dataset.csfix;
-  if(k==='again'){lookFood(pin,null,true);return;}if(k==='open'){pin.fx={st:'open',text:''};refresh();}else if(k==='x'){pin.fx=null;refresh();}else if(k==='go')fixGo(pin);}));}
-async function fixGo(pin){const f=pin.fx,ai=pin.ai||{},r=ai.res||{isFood:true,dishes:[],confidence:'low'};if(!f||f.st==='busy')return;const text=String(f.text||'').trim();if(!text)return;f.st='busy';refresh();
- try{const j=await W.LowiAsk.call({action:'mealfix',lang:LC(),text,dishes:(r.dishes||[]).map(d=>({name:d.name,portion:d.portion,grams:d.grams,kcal:d.kcal,protein:d.protein,carbs:d.carbs,fiber:d.fiber}))});
-  if(pendingPhoto!==pin)return;const A=W.LowiFoodAI,dishes=(j.dishes||[]).filter(d=>d&&d.name);if(!dishes.length)throw new Error('fail');
-  let title='';try{title=A&&A.title?String(A.title(dishes,LC())||''):'';}catch(e){}
-  const card=foodCard(Object.assign({},r,{isFood:true,dishes,total:null,title,desc:'',verdictBlock:null,note:j.note||''}));if(!card)throw new Error('fail');
-  pin.ai=card;pin.fx={st:'done',note:j.note||''};pin.fv=(pin.fv||0)+1;}
- catch(e){const c=e&&(e.code||e.message);if(pendingPhoto!==pin)return;pin.fx={st:'err',msg:fxt(c==='limit'?'limit':c==='sign_in'?'signin':'fail')};}
+  if(k==='again'){lookFood(pin,null,true);return;}if(k==='add'||k==='say'){fixOpen(pin,k);return;}if(k==='x'){fixClose(pin);return;}
+  if(k==='rm'){fixRemove(pin,+b.dataset.i);return;}if(k==='go')fixGo(pin);}));}
+/* the card again from a changed list of foods: the same foodCard as the photo read (meal-result verdict, totals), the name kept */
+function fixRebuild(pin,r,dishes,title){const card=foodCard(Object.assign({},r,{isFood:true,dishes,total:null,title:title||'',desc:'',verdictBlock:null}));if(!card)return false;
+ pin.ai=card;pin.fv=(pin.fv||0)+1;pin.pop=true;return true;}
+/* x on a food: gone at once and scored again on the phone, no server call; the last food stays (a card needs one) */
+function fixRemove(pin,i){const ai=pin.ai||{},r=ai.res||{},ds=(r.dishes||[]).slice();if(ai.st!=='ok'||!(i>=0&&i<ds.length)||ds.length<2)return;
+ ds.splice(i,1);if(fixRebuild(pin,r,ds,ai.title))pin.foc='.cs-fc-add';refresh();}
+/* + a food (lowi-ai mealfix with only that food, so the others stay as they are) or the words for the whole plate (mealfix with the
+   foods the photo check found, as since 22 Nov 2026). Closing the field while it runs drops the answer. */
+async function fixGo(pin){const f=pin.fx,ai=pin.ai||{},r=ai.res||{isFood:true,dishes:[],confidence:'low'};if(!f||f.busy)return;const text=String(f.text||'').trim();if(!text)return;f.busy=true;f.msg='';refresh();
+ const add=f.st==='add'&&ai.st==='ok',A=W.LowiFoodAI,norm=ds=>{const a=(ds||[]).filter(d=>d&&d.name);try{return A&&A.normalize?A.normalize({dishes:a}).dishes:a;}catch(e){return a;}};
+ try{const j=await W.LowiAsk.call({action:'mealfix',lang:LC(),text,dishes:add?[]:(r.dishes||[]).map(d=>({name:d.name,portion:d.portion,grams:d.grams,kcal:d.kcal,protein:d.protein,carbs:d.carbs,fiber:d.fiber}))});
+  if(pendingPhoto!==pin||pin.fx!==f)return;const got=norm(j&&j.dishes);if(!got.length)throw new Error('fail');
+  let ok;if(add)ok=fixRebuild(pin,r,(r.dishes||[]).concat(got).slice(0,8),ai.title);
+  else{let title='';try{title=A&&A.title?String(A.title(got,LC())||''):'';}catch(e){}const card=foodCard(Object.assign({},r,{isFood:true,dishes:got,total:null,title,desc:'',verdictBlock:null,note:j.note||''}));ok=!!card;if(card){pin.ai=card;pin.fv=(pin.fv||0)+1;pin.pop=true;}}
+  if(!ok)throw new Error('fail');pin.fx=null;try{if(W.LowiBackStack)W.LowiBackStack.drop(FX_BACK);}catch(e){}if(add)pin.foc='.cs-fc-add';}
+ catch(e){const c=e&&(e.code||e.message);if(pendingPhoto!==pin||pin.fx!==f)return;f.busy=false;f.msg=fxt(c==='limit'?'limit':c==='sign_in'?'signin':'fail');}
  refresh();}
 function foodWanted(){if(sel&&botOf(sel))return false;const A=W.LowiFoodAI;if(!A||!A.analyse||!A.prep||!A.endpoint)return false;try{if(!A.endpoint())return false;}catch(e){return false;}return navigator.onLine!==false;}
 /* a food read -> what the card shows ({st:'ok', title, lvl, total, net, desc, detail}), or null for a plain photo. The spike label is the
@@ -994,7 +1037,7 @@ function shrinkPhoto(file){return new Promise((res,rej)=>{if(!file)return rej(ne
    layout (never display:none or [hidden]). No capture attribute, so iOS offers both Take Photo and Photo Library. Bots get photos too. */
 function pickPhoto(){if(photoBusy)return;if(!scope){notice=tr('mediaSignIn');refresh();return;}const f=D.getElementById('cmPhotoFile');if(f){try{f.value='';}catch(e){}f.click();}}
 async function takePhoto(file){if(!file)return;try{const p=await shrinkPhoto(file);pendingPhoto={id:newPhotoId(),blob:p.blob,preview:p.preview,w:p.w,h:p.h,src:''};notice='';lookFood(pendingPhoto,file);}catch(e){pendingPhoto=null;notice=tr(e&&e.message==='big'?'photoBig':'photoBad');}refresh();focusInput();}
-function clearPhoto(){pendingPhoto=null;const el=D.getElementById('csPhoto');if(el){el.innerHTML='';el.dataset.pid='';}}
+function clearPhoto(){pendingPhoto=null;try{if(W.LowiBackStack)W.LowiBackStack.drop(FX_BACK);}catch(e){}const el=D.getElementById('csPhoto');if(el){el.innerHTML='';el.dataset.pid='';}}
 async function sendPhoto(){if(photoBusy||!pendingPhoto)return;const bot=sel&&botOf(sel);if(!scope){notice=tr('mediaSignIn');refresh();return;}if((!bot&&!store)||navigator.onLine===false){notice=tr('offline');refresh();return;}const m=own(),name=String(m.n||'').trim();if(!name&&!bot){notice=tr('name');refresh();return;}
  const ds=draftState(),pin=pendingPhoto,p=sel&&roster().get(sel);let cap=String(ds.draft.text||'').trim(),tag='';
  if(!bot&&pin.ai&&pin.ai.st==='look'){pin.wait=true;refresh();return;}const food=!bot&&pin.ai&&pin.ai.st==='ok'?pin.ai:null;

@@ -19,8 +19,9 @@ test('chat photo: the result shows before it is sent, a plain-words fix button, 
   const c = R('community-chat.js');
   assert.match(c, /if\(pin\.wait\)\{pin\.wait=false;notice=tr\('foodSeen'\)/, 'a Send during the check no longer posts by itself');
   assert.doesNotMatch(c, /if\(pin\.wait\)\{pin\.wait=false;notice='';refresh\(\);sendPhoto\(\);return;\}/);
-  assert.match(c, /edit:'Wrong\? Tell me how you made it'/); assert.match(c, /edit:'Falsch\? Sag mir, wie du es gemacht hast'/); assert.match(c, /edit:'¿Mal\? Dime cómo lo hiciste'/);
-  assert.match(c, /ai\.st==='plain'&&foodWanted\(\)\?fixHTML\(pin\):''/);
+  /* changed 20 Dec 2026 (food-card, the owner: "too many words"): the composer's words field is a small "Not this?" / "What is it?" */
+  assert.match(c, /not:'Not this\?'/); assert.match(c, /not:'Nicht das\?'/); assert.match(c, /not:'¿No es esto\?'/);
+  assert.match(c, /const words=ai\.st==='plain'&&foodWanted\(\)&&can;/);
   assert.match(c, /r=ai\.res\|\|\{isFood:true,dishes:\[\],confidence:'low'\}/, 'words alone make the meal');
 });
 test('a shared meal can be corrected by its author by talking; the server only lets the author change the meal, never the picture', () => {

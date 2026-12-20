@@ -99,7 +99,9 @@
             if (sig() !== before || topClosed()) { guard(); return; }
             /* 9 Dec 2026 (back-stack.js): nothing closed, but a screen sits over the one before (a door from a Home bubble): one step */
             try { const S = W.LowiBackStack; if (S && S.size() && S.back()) { guard(); return; } } catch (x) { }
-            if (activeTab() !== 'home') { home(); guard(); return; }
+            /* 20 Dec 2026 (chat first): the screen the app opened on is the bottom of the pile, Back there leaves (section-nav.js root) */
+            let root = ''; try { root = W.LowiSections && W.LowiSections.root ? W.LowiSections.root() : ''; } catch (x) { }
+            if (activeTab() !== 'home' && activeTab() !== root) { home(); guard(); return; }
             try { history.back(); } catch (e) { }            /* Today with nothing open: back leaves, as it always did */
         }, 80);
     }

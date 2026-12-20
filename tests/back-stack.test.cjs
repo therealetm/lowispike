@@ -107,7 +107,7 @@ test('the round Back presses the screen\'s own Back first; the door\'s Home only
 
 test('the phone\'s Back and Escape use the same list after the screen had its turn', () => {
     const bs = read('back-swipe.js'), st = read('back-stack.js');
-    const i = bs.indexOf('if (S && S.size() && S.back()) { guard(); return; }'), j = bs.indexOf("if (activeTab() !== 'home') { home(); guard(); return; }");
+    const i = bs.indexOf('if (S && S.size() && S.back()) { guard(); return; }'), j = bs.indexOf("if (activeTab() !== 'home' && activeTab() !== root) { home(); guard(); return; }");   /* changed 20 Dec 2026 (lead): the opening chat is the bottom of the pile */
     assert.ok(i > 0 && j > i, 'one step through the list before the old way Home');
     assert.ok(st.includes('!e.isTrusted') && st.includes('snap() === k.s'), 'Escape: only a real key, only when nothing else closed');
     const dm = read('door-mode.js');

@@ -87,12 +87,19 @@
         }
         H.classList.add('cook-holo');
     }
+    /* 20 Dec 2026 (chat first): the app now opens on the Community chat. That opening screen is the bottom of the pile: it gets no
+       history entry of its own, so the phone's Back there leaves the app in one step (before, Back went to the companion first and
+       only the second Back left). It stays the bottom until the person changes tab; after that a tab they open is one step again. */
+    let root = '', afters = 0, touched = false;
     function after(from, to) {
         try { track(from, to); } catch (e) { }
         try { holo(from, to); } catch (e) { }
+        const first = !afters++; let L = null; try { L = W.LowiLaunch; } catch (e) { }
+        if (root && from === root && to !== root) root = '';
         if (to !== 'home') {
             H.classList.add('sec-open'); ensureX();
             if (from === 'home') api.opens++;
+            if (first && !touched && from === 'home' && L && L.tab === to && !isSec(history.state)) { root = to; return; }
             try {
                 if (isSec(history.state)) history.replaceState({ lowiSec: to }, '');
                 else history.pushState({ lowiSec: to }, '');
@@ -157,7 +164,8 @@
         const U = W.LowiRoomsUI; if (!U || typeof U.back !== 'function') return false;
         try { return !!U.back(); } catch (e) { return false; }
     }
-    function back() { if (innerBack()) return; if (isSec(history.state)) { try { history.back(); return; } catch (e) { } } close(); }
+    function back() { if (innerBack()) return; if (root && root === tabOf()) return;   /* the opening screen has nothing behind it */
+        if (isSec(history.state)) { try { history.back(); return; } catch (e) { } } close(); }
 
     /* ---------- Escape (a hardware keyboard: iPad with a keyboard, a computer) ----------
        Oct 24 2026 (back and close sweep 14:40): Escape closed a sheet over a page, but on the page itself (Move, Cook, Profile,
@@ -202,6 +210,7 @@
             return;
         }
         if (innerBack()) { try { history.pushState({ lowiSec: tabOf() }, ''); } catch (x) { } return; }
+        if (root && root === tabOf()) return;               /* the opening screen: back-swipe.js lets this Back leave */
         popping = true; try { close(); } finally { popping = false; }
     }
     function openSheet() {
@@ -261,6 +270,7 @@
         setTimeout(wrap, 1500);
         if (tabOf() !== 'home' && !D.getElementById('main').classList.contains('hidden')) after('home', tabOf());
         W.addEventListener('popstate', onPop);
+        W.addEventListener('pointerdown', () => { touched = true; }, { capture: true, passive: true });
         W.addEventListener('pointerdown', onDown, true);
         W.addEventListener('pointermove', onMove, { capture: true, passive: false });
         W.addEventListener('pointerup', onUp, true);
@@ -273,6 +283,7 @@
     /* Oct 22 (code error sweep 20:02): our own quiet history.back() (Home came back without the X) is not a user's back.
        back-swipe.js asks before it acts on a pop: it took this pop for a swipe back on Home and went back again, out of
        LOWiSPIKE (Safari then left or reloaded the app). True while the quiet pop is pending, and for the event we swallowed. */
+    api.root = () => root;
     api.swallowed = e => swallow > 0 || (!!e && e === swallowedEvt);
     W.LowiSections = api;
     if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', boot); else boot();

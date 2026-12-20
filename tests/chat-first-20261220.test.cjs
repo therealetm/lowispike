@@ -138,3 +138,20 @@ test('nothing new on Home, no new words, the tutorial steps untouched', () => {
     assert.doesNotMatch(b3.slice(b3.indexOf("api.warmth = 'wait';"), b3.indexOf('/* only while Home is the page you see')), /createElement|innerHTML|LowiJellyTalk|say\(/, 'the warm-up adds nothing to the page and says nothing');
     assert.match(read('tutorial-steps.js'), /const OFF = false/);
 });
+
+/* 20 Dec 2026 (lead): Back on the screen the app opened on leaves in one step */
+{
+  const test2 = require('node:test'), assert2 = require('node:assert'), fs2 = require('node:fs'), path2 = require('node:path');
+  const rd = f => fs2.readFileSync(path2.join(__dirname, '..', f), 'utf8');
+  test2('chat first: the opening screen gets no history entry of its own (section-nav.js root)', () => {
+    const s = rd('section-nav.js');
+    assert2.match(s, /if \(first && !touched && from === 'home' && L && L\.tab === to && !isSec\(history\.state\)\) \{ root = to; return; \}/);
+    assert2.match(s, /if \(root && from === root && to !== root\) root = '';/, 'changing tab ends it: after that a tab is one step again');
+    assert2.match(s, /api\.root = \(\) => root;/);
+    assert2.match(s, /if \(root && root === tabOf\(\)\) return;\s+\/\* the opening screen: back-swipe\.js lets this Back leave \*\//);
+  });
+  test2('chat first: Back on the opening screen does not go to the companion first (back-swipe.js)', () => {
+    const s = rd('back-swipe.js');
+    assert2.match(s, /if \(activeTab\(\) !== 'home' && activeTab\(\) !== root\) \{ home\(\); guard\(\); return; \}/);
+  });
+}

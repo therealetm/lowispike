@@ -4090,3 +4090,7 @@ The owner (German): "Testet zusätzlich auch bitte alle Tastaturen, denn irgendw
 
 - The owner: "Those two buttons don't make sense. The scroll down already shows the two games."
 - Decided: the two big buttons under Settings are removed (redesign-ward.js, redesign-ward.css). Settings and its small buttons stay on top, the Kitchen and the Workout Lab stand open right below, as before.
+
+## 20 Dec 2026: Back on the opening chat leaves in one step
+
+Since the app opens on the Community chat ("chat first"), the phone's Back on that first screen went to the companion tab and only the second Back left the app. The opening screen is now the bottom of the pile (`section-nav.js` `root`, read by `back-swipe.js`): Back there leaves at once. As soon as the person changes tab the rule ends and a tab they open is one step back again. Walked in the browser both ways.

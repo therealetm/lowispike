@@ -95,7 +95,8 @@ test('the companion lives on each person\'s newest card only (lastOf)', () => {
     assert.match(src, /lastIds = new Set\(lastOf\(all\.map\(a => \(\{ id: a\.id, uid: uidOf\(a\) \}\)\)\)\.values\(\)\);/);
     assert.match(src, /const wants = a => able\(a\) && lastIds\.has\(a\.id\);/);
     assert.match(src, /if \(fade && !pet\.hidden && !reduced\(\) && pet\.isConnected\) \{ pet\.classList\.add\('cc-gone'\); setTimeout\(done, 170\); \}/, 'she leaves the older card softly');
-    assert.match(src, /obs\.push\(\{ x: -9, y: r\.top - oy - PAD, w: W \+ 18,/, 'on a photo card everything from the photo down is kept clear');
+    // changed 20 Dec 2026 (lead, the owner: the photo fills the card again): her room on a photo card is the top strip of the picture
+    assert.match(src, /t = r\.top - oy \+ 64; obs\.push\(\{ x: -9, y: t, w: W \+ 18, h: H - t \+ 9 \}\)/, 'on a photo card everything below the top strip of the photo is kept clear');
     assert.match(R('chat-card-companion.css'), /\.cc-gone/);
 });
 
@@ -105,7 +106,10 @@ test('the chat card: name only (no pill, no sign / type / birthday line), the ph
     assert.ok(!c.includes('class="cs-postpill"'), 'no spike pill by the name');
     assert.ok(!/function mealHtml\(|function mealNums\(/.test(c), 'the old label is gone');
     assert.match(c, /function mealBand\(ml,md,by\)\{/);
-    assert.match(c, /'<span class="lm-kcal">\\u2248 <b>'\+k\+'<\/b> kcal<\/span>'/);
+    // changed 20 Dec 2026 (lead, the owner: "just wanted the tattoo on the picture itself", no insulin-friendly wording)
+    assert.match(c, /<span class="lm-kcal">\\u2248 <b>'\+k\+'<\/b> kcal<\/span>/);
+    assert.ok(!/wordHTML/.test(c), 'no word beside the strip in the chat');
+    assert.ok(!/wordHTML/.test(R('follow-meals.js')), 'no word beside the strip on the Following page');
     assert.match(c, /data-at="score"/, 'the strip opens the page at the LOWiSCORE');
     for (const w of ['Meal from {n}: {d}.', 'Mahlzeit von {n}: {d}.', 'Comida de {n}: {d}.']) assert.ok(c.includes(w), w);
     assert.match(c, /pb\.indexOf\(' lm-card'\)>=0\?' lm-post':''/);
@@ -118,6 +122,13 @@ test('the chat card: name only (no pill, no sign / type / birthday line), the ph
     const css = R('chat-meal-post.css');
     assert.match(css, /html:not\(\[data-tb-keep\]\) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList \.cm-msg\.lm-post\{[^}]*background:#14303f!important/, 'the same glass card as a text post');
     assert.match(css, /\.cm-bub\.lm-card>\.cs-photo\{[^}]*aspect-ratio:1\/1/);
+    // the details are written on the photo: one grid cell stack, the photo spans it, name and label sit at its bottom, the heart too
+    assert.match(css, /\.cm-msg\.lm-post\{padding:0!important;overflow:hidden!important\}/, 'the photo fills the card edge to edge');
+    assert.match(css, /\.cm-bub\.lm-card>\.cs-photo\{grid-row:1\/4;grid-column:1;/);
+    assert.match(css, /\.cm-bub\.lm-card>\.cs-by\{grid-row:2;grid-column:1;/);
+    assert.match(css, /\.cm-bub\.lm-card>\.lm-band\{grid-row:3;grid-column:1;/);
+    assert.match(css, /\.cm-bub\.lm-card>\.cm-rx\{grid-row:1\/4;grid-column:1;justify-self:end;align-self:end;/);
+    assert.match(css, /\.cm-bub\.lm-card>\.cs-photo::after\{[^}]*linear-gradient/, 'a soft dark fade so white type reads');
 });
 
 test('the meal page markup: photo, name, who made it, LOWiSCORE, Recipe / Save / Share, numbers, plate, recipe, tip', () => {

@@ -197,7 +197,7 @@
        or the label opens the meal page, which has the recipe. Without the meal page: the old Recipe button. */
     function cardHTML(c) {
         const A = W.LowiAmpel, L = C.LANGS[lang()], st = A ? A.step(c.md, c.lvl, L) : null, k = A ? A.kcal(c.md) : 0, page = !!W.LowiMeal;
-        const label = st ? '<span class="fm-amp">' + A.html(st, { size: 's', l: L }).replace(' role="img"', ' aria-hidden="true"').replace(/ aria-label="[^"]*"/, '') + '<span class="fm-ampw">' + A.wordHTML(st, { l: L }) + (k ? '<span class="fm-kcal">\u2248 <b>' + k + '</b> kcal</span>' : '') + '</span></span>' : pill(c.lvl);
+        const label = st ? '<span class="fm-amp">' + A.html(st, { size: 's', l: L }).replace(' role="img"', ' aria-hidden="true"').replace(/ aria-label="[^"]*"/, '') + '<span class="fm-ampw">' + (k ? '<span class="fm-kcal">\u2248 <b>' + k + '</b> kcal</span>' : '') + '</span></span>' : pill(c.lvl);
         const head = '<article class="fm-card" data-id="' + esc(c.id) + '"><header><button type="button" class="fm-pface" data-fm="profile" data-uid="' + esc(c.uid) + '" data-name="' + esc(c.by) + '" aria-label="' + esc(c.by) + '">' + face(c.uid, 'c' + c.id.slice(-8)) + '<span>' + esc(c.by) + '</span></button></header>';
         if (!page) return head + '<img class="fm-cimg" alt="" loading="lazy" decoding="async" src="' + esc(c.src) + '">' +
             '<div class="fm-cfoot"><div class="fm-cname"><b>' + esc(c.name) + '</b>' + pill(c.lvl) + '</div><button type="button" class="fm-btn fm-pri fm-rbtn" data-fm="recipe" data-id="' + esc(c.id) + '" aria-label="' + esc(tr('recipeA', { n: c.name })) + '">' + IC.book + '<span>' + esc(tr('recipe')) + '</span></button></div></article>';

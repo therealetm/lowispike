@@ -584,13 +584,14 @@ function photoOf(m){if(!m||!K.photo)return null;const u=String(m.uid||'').indexO
 /* 20 Dec 2026 (the owner: "instead of it saying insulin friendly, I would rather have a scoreboard ... using an Ampel" and "their picture
    gets a tattoo ... the name, the Ampel, the score color, and then the auto-generated name for the food ... and maybe an estimate of
    kilocalories"): under a meal photo sits its label, the same everywhere the meal shows (r20 food design SPEC section 3): the food's
-   name, the LOWiSCORE strip (lowi-ampel.js) with its word, and about kcal. Never on the photo. Name, strip and word open the meal page. */
+   name, the LOWiSCORE strip (lowi-ampel.js) and about kcal. Since later the same day they are written ON the photo (chat-meal-post.css, last block). Name and strip open the meal page. */
 function mealCore(md){const MD=W.LowiMealDetailCore;try{return MD&&md?MD.clean(md):null;}catch(e){return null;}}
 function mealAria(ml,md,by){const A=W.LowiAmpel,l=['en','de','es'][Math.max(0,lang())],d=mealCore(md),st=A?A.step(d,ml.lvl,l):null,k=A?A.kcal(d):0;
  return [tr('mealCard').replace('{n}',by||'').replace('{d}',ml.name||''),st?A.NAME+' '+st.step+', '+st.word+'.':'',k?tr('mealKcal').replace('{k}',k):'',tr('mealOpen')].filter(Boolean).join(' ');}
 function mealBand(ml,md,by){const A=W.LowiAmpel,l=['en','de','es'][Math.max(0,lang())],d=mealCore(md),st=A?A.step(d,ml.lvl,l):null,k=A?A.kcal(d):0,id=ml&&ml.mid?String(ml.mid):'';
  const strip=st?A.html(st,{size:'s',l}).replace(' role="img"',' aria-hidden="true"').replace(/ aria-label="[^"]*"/,''):'';
- const words=st?'<span class="lm-bst">'+A.wordHTML(st,{l})+(k?'<span class="lm-kcal">\u2248 <b>'+k+'</b> kcal</span>':'')+'</span>':'';
+ /* 20 Dec 2026, later (the owner: "just wanted the tattoo on the picture itself" and no insulin-friendly wording): no word beside the strip in the chat */
+ const words=st&&k?'<span class="lm-bst"><span class="lm-kcal">\u2248 <b>'+k+'</b> kcal</span></span>':'';
  const name=ml.name?(id?button('meal-detail',esc(ml.name),'data-id="'+esc(id)+'" aria-hidden="true" tabindex="-1"','lm-bt'):'<b class="lm-bt">'+esc(ml.name)+'</b>'):'';
  const row=st?(id?button('meal-detail',strip+words,'data-id="'+esc(id)+'" data-at="score" aria-hidden="true" tabindex="-1"','lm-brow'):'<div class="lm-brow">'+strip+words+'</div>'):'';
  /* the photo button above carries the whole label for screen readers and the keyboard (mealAria); the name and the row are the same

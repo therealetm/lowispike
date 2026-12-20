@@ -13,3 +13,5 @@ html:not([data-tb-keep]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmLi
 #cmList .cm-msg.cc-host>.cc-pet:not([hidden]){animation:ccIn .2s ease both}
 @keyframes ccIn{from{opacity:0}to{opacity:.92}}
 @media (prefers-reduced-motion:reduce){#cmList .cm-msg.cc-host>.cc-pet:not([hidden]){animation:none}}
+/* 20 Dec 2026, later: on a photo card the picture fills the card, so she swims over its top strip (above the photo, never taking a tap) */
+#cmList .cm-msg.lm-post.cc-host>.cc-pet{z-index:2;filter:drop-shadow(0 2px 6px rgba(0,0,0,.45))}

@@ -182,7 +182,8 @@
         let text = null;
         /* a photo card: from the top of the photo to the bottom of the card is all hers to keep clear; her room is the head row */
         const ph = bub.classList.contains('lm-card') ? bub.querySelector(':scope > .cs-photo') : null;
-        if (ph) { const r = ph.getBoundingClientRect(); obs.push({ x: -9, y: r.top - oy - PAD, w: W + 18, h: H - (r.top - oy) + PAD + 9 }); }
+        /* 20 Dec 2026, later: the photo fills the card again, so her room is the top strip of the picture (TOPROOM px), above the dish */
+        if (ph) { const r = ph.getBoundingClientRect(), t = r.top - oy + 64; obs.push({ x: -9, y: t, w: W + 18, h: H - t + 9 }); }
         for (const el of bub.querySelectorAll('.cs-by > *, .cm-quote, .cs-voice, .cm-t, .cm-rx > *, .cs-delivery')) { const r = el.getBoundingClientRect(); add(r, PAD); if (!text && (el.classList.contains('cm-t') || el.classList.contains('cs-voice'))) text = { x: r.left - ox + r.width / 2, y: r.top - oy + r.height / 2 }; }
         const meta = bub.querySelector('.cm-meta');   /* the details line: its words, not the whole row */
         if (meta && meta.firstChild) { try { const g = D.createRange(); g.selectNodeContents(meta); add(g.getBoundingClientRect(), PAD); } catch (e) { add(meta.getBoundingClientRect(), PAD); } }

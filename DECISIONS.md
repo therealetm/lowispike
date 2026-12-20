@@ -4040,3 +4040,11 @@ The owner (German): "Testet zusätzlich auch bitte alle Tastaturen, denn irgendw
 - Community chat room: with the keyboard up the tab bar's reserved room under the composer goes, so the composer sits right on the keyboard and more of the conversation shows.
 - Creator chat (studio/creators.js): a chat that was at its newest message stays there while its page changes size (faces loading, the keyboard).
 - Limits: walked in Chromium with an emulated iPhone keyboard (visualViewport shrunk by 336 px at 390x844, 260 px at 320x568, iOS's pan of the visible part emulated); a real iPhone keyboard was not tested.
+
+## 20 Dec 2026, later: the meal details are written on the photo (the owner, with both versions side by side)
+
+- The owner: "You made it look worse. I like the other more. Just wanted the tattoo on the picture itself, tattoo as in details" and no insulin-friendly wording. This replaces "a single chat photo is the same glass card as a text message" above for photo cards.
+- Decided: in the chat a photo fills its whole card again, edge to edge. On the photo, bottom left over a soft dark fade: the sender's name, the food's name, the LOWiSCORE strip A to E and about kcal. The heart sits bottom right on the photo. A caption the poster typed stays under the photo.
+- No word beside the strip ("Very insulin-friendly" and so on) in the chat or on the Following page; the letter and its colour say it. The word stays on the meal page, where the score is explained, and in the spoken label.
+- The sender's companion still lives only on their newest card; on a photo card its room is the top strip of the picture.
+- Checked in Chromium at 390x844 (EN) and 320x568 (DE); not on a real phone.

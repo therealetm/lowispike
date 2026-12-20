@@ -278,3 +278,12 @@ test('B: the pill: small, top right, never over a control, gone when the sheet i
     assert.match(js, /mountPill, unmountPill,/);
     assert.match(css, /\.od-sub b \{[^}]*white-space: nowrap;[^}]*\}/, 'an email address is never broken in the middle');
 });
+
+/* 20 Dec 2026 (lead): no pill on the companion Home */
+{
+  const t2 = require('node:test'), a2 = require('node:assert'), f2 = require('node:fs'), p2 = require('node:path');
+  t2('one-door: the Get started pill never shows on the companion Home', () => {
+    const css = f2.readFileSync(p2.join(__dirname, '..', 'one-door.css'), 'utf8');
+    a2.match(css, /html\.od-visitor:has\(#rdDock \.rd-t\[data-rd=\"home\"\]\[aria-selected=\"true\"\]\) #odPill \{ display: none !important; \}/);
+  });
+}

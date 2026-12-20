@@ -384,3 +384,6 @@ Her needs (19 Dec 2026): `her-needs-core.js` (`LowiHerNeedsCore`, pure: threshol
 | `profile-page.js`, `profile-page.css` (20 Dec 2026) | A person's page (member / own / visitor views), the Public page switch sheet, `?u=handle` deep link and the visitor's remembered Follow. In the app a LowiR2 page; its More page reuses the community card's `data-chat` actions. Pure core exported for node. |
 | `u/index.html` (20 Dec 2026) | The visitor page for `lowispike.com/@handle` (404.html routes `/@handle` to `u/?handle`); calls `public_page` with the public client key; signed-in members go to `../?u=handle`. Not precached. |
 | `supabase/tx/public_page_20261220.sql` (+ `public_page_check_20261220.sql`, read-only; PGlite test `tools/sqltest/public_page.mjs`) | `profiles.handle`, `profiles.page_public`, the page RPCs. Not applied. |
+
+
+| `keyboard-fit.js` + `keyboard-fit.css` (20 Dec 2026) | One place for the phone keyboard: `--kb`, `--kb-h`, `--vv-top`, `--vv-h`, `html.kb-open`; the Studio frame fits the visible part while you type in it (`html.kb-frame`); a focused field (and its send button) scrolls above the keyboard in a scrolling sheet; send taps keep the focus and send once. Loaded by `index.html` and `studio/index.html`. API `window.LowiKeyboardFit { state, refresh, isSend }`. |

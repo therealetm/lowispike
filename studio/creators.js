@@ -169,6 +169,16 @@
     if (stick !== false) toEnd();
   }
   function toEnd() { var el = chatEl(); if (!el) return; var go = function () { el.scrollTop = el.scrollHeight; }; go(); try { W.requestAnimationFrame(go); } catch (e) { } }
+  /* 20 Dec 2026 (the owner: "wenn man schreibt, sieht man einfach nicht, was man schreibt"): a chat that was at its newest message
+     stays there while its page changes size: the faces in the head load, an answer grows, the keyboard comes up (the frame gets
+     shorter, keyboard-fit.js). Scrolled up to read, it stays where you are. */
+  function stick(el) {
+    if (!el || el.__crStick || !W.ResizeObserver) return; el.__crStick = 1; var end = true;
+    el.addEventListener('scroll', function () { end = el.scrollHeight - el.scrollTop - el.clientHeight < 48; }, {passive: true});
+    var ro = new W.ResizeObserver(function () { if (end) el.scrollTop = el.scrollHeight; });
+    ro.observe(el); for (var c = el.firstElementChild; c; c = c.nextElementSibling) ro.observe(c);
+    var lg = el.querySelector('.cr-log'); if (lg) ro.observe(lg);
+  }
   function grow(f) { if (!f) return; f.style.height = 'auto'; f.style.height = Math.min(132, Math.max(44, f.scrollHeight)) + 'px'; }
   function openCreator(key) {
     var c = find(key); if (!c || !P()) return;
@@ -184,7 +194,7 @@
         f.addEventListener('input', function () { grow(f); });
         f.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !(W.matchMedia && W.matchMedia('(pointer:coarse)').matches)) { e.preventDefault(); ask(); } });
       }});
-    paintHead(); paintLog();
+    paintHead(); paintLog(); stick(chatEl());
     /* the account's copy of this chat (kept by the server); the longer or later one stays */
     var scope = C.scopeOf(c), my = SEQ;
     call({action: 'history', only: scope === 'all' ? '' : scope}).then(function (j) {

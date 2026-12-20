@@ -1,0 +1,17 @@
+/* LOWiSPIKE keyboard fit (20 Dec 2026, keyboard-fit.js). The owner: "wenn man schreibt, sieht man einfach nicht, was man schreibt.
+   Und wenn man was abschickt, dann schickt es manchmal gar nicht ab." */
+
+/* Home's talk bar (redesign-p1/p2): typing grows the bar to two rows (the field, then ×, mic and send). The norm's fixed 48 px bar
+   height (norm.css) cut the second row off: with the keyboard up the send button sat under the keyboard, with the keyboard down
+   (a draft kept in the field) it sat under the tab bar, and the tap never reached it. The bar keeps its own height while typing. */
+html.rd-p1.rd-p2.rd-typing:not([data-tb-keep]) #rdDock .rd-bar{height:auto!important}
+
+/* the Studio frame while you type in it: it is exactly the part of the screen you see (keyboard-fit.js frame()), the tab bar is
+   under the keyboard anyway */
+html.kb-frame #rdStudio iframe{height:100%!important}
+html.kb-frame #rdDock{visibility:hidden!important}
+
+/* the Community chat room: while you type, the composer sits right on the keyboard. The room keeps room under its composer for the
+   tab bar (--sab + 56 px), but with the keyboard up the tab bar is under the keyboard: that room goes, the tab bar steps away */
+html.kb-open.rd-p1:not([data-tb-keep]).rd-com:not(.cfd-on){--sab:0px}
+html.kb-open.rd-p1.rd-com:not(.cfd-on) #rdDock{visibility:hidden!important}

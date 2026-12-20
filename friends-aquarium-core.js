@@ -27,8 +27,9 @@
    - who: ONLY people in your tree (life-tree.js: "Add to my tree", as family, a partner or a friend). The tree says what they are
      to you (treeKind); the closeness you picked on their page still wins. Nobody else, no suggestions, no strangers;
    - with the 3D world live they are real bodies in the water behind your companion (friends-aquarium-3d.js): depth() is how far
-     away each one lives, fog() how much of its light the water takes, lane() the part of the cave it keeps to, school() keeps them
-     apart and off your companion; a tap shows one quiet line (whose it is, "Say hello") and nothing appears by itself;
+     away each one lives, lane() the open water it roams, school() keeps them apart and off your companion (round 2, the owner's
+     phone: they glow like her, fog() only softens them a little; they roam all the open water; side() is where they wait while the
+     stream ride or the menu needs the middle; jolt() tells a hard shake of the phone from a tilt); a tap shows one quiet line (whose it is, "Say hello") and nothing appears by itself;
    - the words about how they feel are gone (no "very weak", no guilt): a quiet companion is only dimmer, slower and lower.
    Tested in tests/aquarium-3d-20261220.test.cjs. */
 (function (root) {
@@ -268,25 +269,46 @@
     /* at most this many bodies (4 on a small phone, 2 with the power saver); the numbers measured are in DECISIONS.md */
     const MAX3D = 6;
     function max3d(vw, vh, saver) { return saver ? 2 : Math.min(MAX3D, maxFor(vw, vh)); }
-    /* 0..1: how much of its light the water takes at d (the world's own fog, body-world-3d-scene.js FogExp2 0.034), and a little
-       more: they are not the main characters. A quiet one is dimmer still (feel.dim). Never all of it: you can always see them */
-    function fog(d, f) { const x = FOG * Math.max(0, +d || 0), k = 1 - Math.exp(-x * x); return clamp(0.22 + k * 0.95 + 0.3 * ((f && f.dim) || 0), 0, 0.82); }
-    /* the part of the cave one keeps to: { x0, x1, y0, y1, d0, d1 }. Friends up in the mouth of the cave, family lower at its sides,
-       the partner a little nearer and lower; everyone above the talk bar and under the top edge. A neglected one keeps low, one that
-       is very quiet rests near the floor. asp = the screen's width / height; near = the nearest it may come (back()) */
+    /* Round 2 (the owner, from his phone: "Light up the guest companion just like the main one. It looks weird"): they glow like
+       her. The water only softens them a little with distance, at most SOFT of their light; how a visitor feels no longer dims it */
+    const SOFT = 0.08;
+    function fog(d) { const x = FOG * Math.max(0, +d || 0); return clamp((1 - Math.exp(-x * x)) * 0.16, 0, SOFT); }
+    /* the open water: above the rocks and the stream, under the top edge, the whole width ("make sure they all swimming freely like
+       fishes in aquarium"; on his phone they sat half in the rocks). asp = the screen's width / height */
+    const OPEN = { y0: 0.12, y1: 0.66, edge: 0.1 };
+    /* the water one roams: all of the open water, at its own depth (rel: how near; near = the nearest it may come, back()). i, n and f
+       are kept for callers; nobody has a spot of its own any more, and a quiet one is only slower */
     function lane(rel, i, n, asp, f, near) {
-        asp = clamp(+asp || 0.46, 0.3, 2.4); n = Math.max(1, n | 0); i = ((i | 0) % n + n) % n;
-        const D1 = DEPTH[rel] || DEPTH.friend, n0 = Math.max(D1[0], +near || 0), D0 = [n0, n0 + D1[1] - D1[0]], w = Math.max(0.12, asp - 0.1);
-        /* each one its own share of the width (they overlap by half, so they still cross each other's way) */
-        const share = 2 * w / n, cx = -w + share * (i + 0.5), half = n === 1 ? w : Math.min(w, share);
-        let y0 = rel === 'friend' ? 0.14 : rel === 'family' ? 0.02 : -0.04, y1 = rel === 'friend' ? 0.6 : rel === 'family' ? 0.5 : 0.4;
-        if (f && f.state === 'neglected') { y0 -= 0.18; y1 -= 0.22; }
-        /* at one side, not under your companion */
-        if (f && f.still) { const sd = i % 2 ? 1 : -1, a = sd * w * 0.55, b = sd * w; return { x0: Math.min(a, b), x1: Math.max(a, b), y0: -0.44, y1: -0.36, d0: D0[0], d1: D0[1] }; }
-        return { x0: Math.max(-w, cx - half), x1: Math.min(w, cx + half), y0, y1, d0: D0[0], d1: D0[1] };
+        asp = clamp(+asp || 0.46, 0.3, 2.4);
+        const D1 = DEPTH[rel] || DEPTH.friend, n0 = Math.max(D1[0], +near || 0), w = Math.max(0.12, asp - OPEN.edge);
+        return { x0: -w, x1: w, y0: OPEN.y0, y1: OPEN.y1, d0: n0, d1: n0 + D1[1] - D1[0] };
     }
-    /* where it rests when nothing moves (reduced motion, or its first place): the middle of its lane, each a little different */
-    function rest3(rel, i, n, asp, f, near) { const L = lane(rel, i, n, asp, f, near), k = ((i * 7 + (rel === 'family' ? 3 : 1)) % 5) / 4; return [(L.x0 + L.x1) / 2 + (L.x1 - L.x0) * 0.18 * (k - 0.5), L.y0 + (L.y1 - L.y0) * (0.25 + 0.5 * k), L.d0 + (L.d1 - L.d0) * k]; }
+    /* where the k-th of m visitors waits at the side while the stream ride, the menu, a question or the tour needs the middle: left and
+       right edges in turn, spread over the height, clear of the stream and of her path. hw = its half width -> [x, y] */
+    function side(k, m, asp, hw) {
+        asp = clamp(+asp || 0.46, 0.3, 2.4); m = Math.max(1, m | 0); k = ((k | 0) % m + m) % m;
+        const sd = k % 2 ? 1 : -1, rows = Math.ceil(m / 2), row = Math.floor(k / 2), x = sd * Math.max(0.1, asp - Math.max(0.03, +hw || 0.05) - 0.02);
+        return [x, rows === 1 ? 0.36 + (sd > 0 ? 0.1 : 0) : 0.14 + (0.42 * (row + (sd > 0 ? 0.35 : 0))) / Math.max(1, rows - 0.65)];
+    }
+    /* a hard shake of the phone (a jolt), not a tilt: s = { avg: [x, y, z] | null, at: ms of the last startle }, a = the acceleration
+       now (m/s2, with or without gravity in it: what counts is how far it is from its own slow average, so gravity and a slow tilt
+       drop out), now ms -> true when it is at least JOLT.min away (walking stays far under it), at most once every JOLT.gap ms */
+    const JOLT = { min: 15, gap: 4000, follow: 0.08 };
+    function jolt(s, a, now) {
+        if (!s || !a || !isFinite(a[0]) || !isFinite(a[1]) || !isFinite(a[2])) return false;
+        if (!s.avg) { s.avg = [a[0], a[1], a[2]]; return false; }
+        const g = s.avg, far = Math.hypot(a[0] - g[0], a[1] - g[1], a[2] - g[2]);
+        for (let k = 0; k < 3; k++) g[k] += (a[k] - g[k]) * JOLT.follow;
+        if (far < JOLT.min) return false;
+        if (s.at && now - s.at < JOLT.gap) return false;
+        s.at = now; return true;
+    }
+    /* where one starts, and where it stays with reduced motion: spread over the open water, each a little different */
+    function rest3(rel, i, n, asp, f, near) {
+        const L = lane(rel, i, n, asp, f, near); n = Math.max(1, n | 0); i = ((i | 0) % n + n) % n;
+        const gx = (i + 0.5) / n, gy = [0.2, 0.78, 0.48][i % 3];
+        return [L.x0 + (L.x1 - L.x0) * (0.08 + 0.84 * gx), L.y0 + (L.y1 - L.y0) * gy, L.d0 + (L.d1 - L.d0) * gy];
+    }
     /* the next place it swims to, inside its lane (rnd: 0..1), not where your companion is (her: the circles she fills, r: its own
        half width): a few tries, then the last one (school() keeps it off her on the way) */
     function target3(L, rnd, her, r) {
@@ -329,7 +351,7 @@
     }
 
     const api = { KEY, KINDS, MAX, MAX_FAMILY, MAX_ASK, DAY_CAP, FEEL, SIZE, NEAR, VISIT, LANGS, T, t, li, isUid, name, fresh, parse, setRel, relOf, askIds, visitor, feel, pick, unit, sizeOf, maxFor, behind, nearAt, spot, beside, around, swing, apart, covered,
-        TREE_KEY, treeKind, treeMap, HER_D, FOG, DEPTH, SMALLER, FAR, back, MAX3D, max3d, fog, lane, rest3, target3, size3, school, hit3 };
+        TREE_KEY, treeKind, treeMap, HER_D, FOG, SOFT, OPEN, JOLT, side, jolt, DEPTH, SMALLER, FAR, back, MAX3D, max3d, fog, lane, rest3, target3, size3, school, hit3 };
     if (typeof module === 'object' && module.exports) module.exports = api;
     if (root) root.LowiFriendsAquariumCore = api;
 })(typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? globalThis : null));

@@ -138,19 +138,29 @@
     function css() { if (D.getElementById('aqFriendsCss')) return; const s = D.createElement('style'); s.id = 'aqFriendsCss'; s.textContent = CSS; D.head.appendChild(s); }
 
     const BUSY = '.r2-ov:not(.off), #sheetwrap.on, #lwRide:not([hidden]), .ld-shell, .cf-ov, .evc-ov, #lhEvolution, #r2ob, .cam-sheet.on, #jtForm, #ltTour:not(.lt-held), .cs-overlay';
-    const OFF = ['aq-holo', 'lr-on', 'lr-wait', 'g1-touring', 'hn-rite', 'hn-unborn', 'rd-typing', 'rd-recing', 'jt-asking', 'rd-wardon', 'rd-com', 'rd-studon', 'rd-camon', 'rd-chat', 'rd-hist', 'evc-open', 'herb-evolving', 'gate-up', 'gate-boot'];
+    /* round 2 (the owner: "Make sure they don't disappear weirdly even when the game starts have them fly to the side to make room for
+       the stream"): two kinds of "not now". ASIDE: Home is still the picture but its middle is needed (the stream ride, the menu, a
+       question, the tour, her rite, her evolving): the real companions swim to the sides and stay. OFF: Home is not what you look at
+       (typing, a page over it, the gate) : they fade softly. Night and other tabs are OFF too (homeState()) */
+    const ASIDE = ['lr-on', 'lr-wait', 'aq-holo', 'g1-touring', 'hn-rite', 'jt-asking', 'evc-open', 'herb-evolving'];
+    const RIDE = ['lr-on', 'lr-wait'];
+    const OFF = ['hn-unborn', 'rd-typing', 'rd-recing', 'rd-wardon', 'rd-com', 'rd-studon', 'rd-camon', 'rd-chat', 'rd-hist', 'gate-up', 'gate-boot'];
     const tourOn = () => { try { return !!(W.LowiTutorial && W.LowiTutorial.isOn && W.LowiTutorial.isOn()); } catch (e) { return false; } };
     const night = () => { const h = new Date().getHours(); try { const J = W.LowiJellyHome; if (J && J.isNight) return !!J.isNight(h); } catch (e) { } return h >= 22 || h < 6; };
     /* Home plainly in view, her aquarium live (or its still picture), daytime, nothing on top */
-    function homeUp() {
+    /* 'up' | 'aside' (the middle is needed: the real ones wait at the sides) | '' (not shown) */
+    function homeState() {
         const c = H.classList, th = D.getElementById('tab-home');
-        if (D.hidden || !th || !th.classList.contains('active') || !me()) return false;
-        if (!(c.contains('aq-on') || c.contains('bw3-off'))) return false;
-        for (const k of OFF) if (c.contains(k)) return false;
-        if (tourOn() || night()) return false;
-        try { if (D.querySelector(BUSY)) return false; } catch (e) { }
-        return true;
+        if (D.hidden || !th || !th.classList.contains('active') || !me()) return '';
+        if (!(c.contains('aq-on') || c.contains('bw3-off'))) return '';
+        for (const k of OFF) if (c.contains(k)) return '';
+        if (night()) return '';
+        for (const k of RIDE) if (c.contains(k)) return 'aside';   /* the ride is its own picture: whatever else is up, they are at its sides */
+        try { if (D.querySelector(BUSY)) return ''; } catch (e) { }
+        for (const k of ASIDE) if (c.contains(k)) return 'aside';
+        return tourOn() ? 'aside' : 'up';
     }
+    const homeUp = () => homeState() === 'up';
     let layer = null, sprites = [], shownKey = '', raf = 0, t0 = 0, last = 0, bubble = null, bubbleT = 0, bubbleFor = '', three = false, shownList = [];
     function ensureLayer() {
         if (layer && layer.isConnected) return layer;
@@ -247,11 +257,14 @@
     function paint() {
         paintT = 0;
         const L = ensureLayer(); if (!L) return;
-        const up = homeUp() && server === 'yes' && rows.length > 0;
+        const hs = homeState(), up = hs === 'up' && server === 'yes' && rows.length > 0;
         if (up) build();
         const show = up && sprites.length > 0;
-        /* who swims in the cave now (nobody while Home is not plainly shown: they fade into the dark) */
-        try { const a3 = A3(); if (a3) a3.set(show && three && a3.live() ? shownList : [], openBubble); } catch (e) { }
+        /* who swims in the cave now. While the middle of Home is needed (the ride, the menu) the same ones stay, at the sides; where
+           Home is not plainly shown they fade softly */
+        const aside = hs === 'aside' && server === 'yes' && three && shownList.length > 0;
+        if (aside) closeBubble();
+        try { const a3 = A3(); if (a3) a3.set((show || aside) && three && a3.live() ? shownList : [], openBubble, { aside }); } catch (e) { }
         if (L.hidden === show) { L.hidden = !show; if (!show) closeBubble(); else { last = 0; } }
         if (show && (!raf || RM())) { if (raf) W.cancelAnimationFrame(raf); raf = W.requestAnimationFrame(frame); }
     }

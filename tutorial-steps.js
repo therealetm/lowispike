@@ -618,6 +618,7 @@
     const SHORT_SKIPS = {};
     ['mic-dictate', 'give-hand-swipe', 'ck-tab-order', 'misty-tap', 'misty-squish', 'misty-turn', 'ring-still', 'theme-tap', 'theme-triple', 'world-pinch', 'clean-tap', 'edge-push', 'galaxy-bubble', 'place-tap', 'world-inside', 'region-pal', 'arrival-x', 'tilt', 'sound-strings', 'scan-deep', 'fix-field', 'page-swipe', 'back-swipe', 'sheet-drag', 'cm-tab-order', 'cm-pan', 'cm-zoom', 'cm-hold', 'cm-room', 'cm-mic', 'cm-photo', 'cm-energy', 'aff-card', 'cook-swipe', 'foryou-swipe', 'visit-reply'].forEach(id => { SHORT_SKIPS[id] = SHORT_SKIP_WHY; });
     const GESTURE_EXEMPT = {
+    'meal-detail.js': 'the meal page: a sideways swipe goes to the next meal, and the two arrows under the photo with "3 / 17" between them do the same in plain sight; nothing to learn first',
         'her-needs.js': 'the return after a death names each gesture on the screen itself (touch her, wipe the cave, sign); the tour does not teach a death',
         'kitchen-proof.js': 'the weekly check is buttons inside the Kitchen; its page says what to do',
         'keyboard-fit.js': 'no gesture: it only keeps the field focused when its send button is pressed, so the keyboard stays',

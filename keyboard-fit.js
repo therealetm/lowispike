@@ -171,7 +171,7 @@
 
     function init() {
         /* no gesture of its own (tests/tutorial-gestures scans for gesture handlers): it only keeps the focus on a send press */
-        for (const t of ['pointerdown', 'mousedown']) D.addEventListener(t, hold, true);
+        D.addEventListener('pointerdown', hold, true); D.addEventListener('mousedown', hold, true);
         D.addEventListener('click', once, true);
         D.addEventListener('focusin', () => { soon(); setTimeout(soon, 320); }, true);
         D.addEventListener('focusout', () => setTimeout(soon, 60), true);

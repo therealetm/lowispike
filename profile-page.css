@@ -3,6 +3,8 @@
    it is a LowiR2 page (sheet-page.css gives it the round Back top left); on the visitor page (u/index.html) the same markup sits
    under the LOWiSPIKE bar. Every rule is scoped to .pp-* so nothing else changes. */
 
+/* the app's own teal / mint accent (the Studio's round + and the School's main button, studio/hub.css), for every primary here */
+.pp-ov, .pp-sw-ov, .pp-more-ov, .pp-page, .pp-meal, .pp-toast { --ld-accent: #5eead4; --ld-accent-2: #2dd4bf; --ld-accent-rgb: 94, 234, 212; --ld-on-accent: #04222a; }
 .pp-page { --pp-a: #1fae5f; --pp-b: #8ccf3c; --pp-c: #ffd23a; --pp-d: #ff9b33; --pp-e: #ff5b4f; --pp-ink: #061018;
     position: relative; color: var(--ld-ink, #fff); font-family: var(--ld-font, -apple-system, system-ui, sans-serif); text-align: left;
     padding: calc(env(safe-area-inset-top, 0px) + 58px) 16px calc(env(safe-area-inset-bottom, 0px) + 40px); box-sizing: border-box; min-height: 100%; }
@@ -122,10 +124,10 @@ button.pp-fadd { min-height: 44px; height: auto; color: var(--ld-accent, #8fe7ff
 .pp-sheet { padding: 4px 2px 12px; color: var(--ld-ink, #fff); max-width: 520px; margin: 0 auto; }
 .pp-sheet .ld-title { margin-bottom: 18px; }
 .pp-hlabel { display: block; font-size: 13px; font-weight: 650; color: var(--ld-ink-2, rgba(235,235,245,.66)); margin: 0 0 6px 2px; }
-.pp-hfield { display: flex; align-items: center; min-height: 52px; padding: 0 14px; border-radius: 14px; background: rgba(190,214,255,.10); border: 1px solid rgba(143,231,255,.45); }
+.pp-hfield { display: flex; align-items: center; min-height: 52px; padding: 0 14px; border-radius: 14px; background: rgba(190,214,255,.10); border: 1px solid rgba(94,234,212,.45); }
 .pp-hfield span { flex: none; color: var(--ld-ink-2, rgba(235,235,245,.66)); font-size: 16px; }
 .pp-hfield input { flex: 1; min-width: 0; height: 50px; border: 0; outline: 0; background: none; color: #fff; font: inherit; font-size: 16px; font-weight: 650; padding: 0; }
-.pp-hfield:focus-within { border-color: var(--ld-accent, #8fe7ff); box-shadow: 0 0 0 3px rgba(143,231,255,.2); }
+.pp-hfield:focus-within { border-color: var(--ld-accent, #8fe7ff); box-shadow: 0 0 0 3px rgba(94,234,212,.2); }
 .pp-hint { margin: 6px 2px 0; font-size: 13px; color: var(--ld-ink-3, rgba(235,235,245,.42)); }
 .pp-hstate { min-height: 20px; margin: 4px 2px 0; font-size: 14px; font-weight: 600; }
 .pp-hstate.ok { color: #30d158; } .pp-hstate.no { color: #ff8a8a; }
@@ -170,6 +172,7 @@ button.pp-fadd { min-height: 44px; height: auto; color: var(--ld-accent, #8fe7ff
     .pp-stat b { font-size: 18px; }
     .pp-btns .ld-btn { padding: 0 8px; font-size: 14px; }
     .pp-btns .ld-btn svg { width: 17px; height: 17px; }
+    .pp-btns [data-chat="world-note"] svg { display: none; }   /* "Nachricht" / "Mensaje" fit at 320 px */
     .pp-grid { gap: 10px 6px; }
 }
 @media (prefers-reduced-motion: reduce) {

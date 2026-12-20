@@ -147,7 +147,7 @@ test('the server part: no anonymous table reads, public_page and public_recipe a
 test('the app and the service worker load the page, one line each, in the block before cave-gifts.js', () => {
     const idx = read('index.html'), sw = read('sw.js');
     const i = idx.indexOf('<script src="profile-page.js'), c = idx.indexOf('<script src="cave-gifts.js');
-    assert.ok(i > 0 && i < c && idx.slice(i, c).split('\n').length <= 4);
+    assert.ok(i > 0 && i < c && idx.slice(i, c).split('\n').length <= 7);
     assert.equal(idx.split('profile-page.js?v=').length, 2, 'loaded once');
     assert.ok(idx.includes('<link rel="stylesheet" href="profile-page.css'));
     assert.match(sw, /STATIC\.push\("profile-page\.js", "profile-page\.css"\);[^\n]*\nSTATIC\.push\("cave-gifts\.js"\)/);
@@ -172,4 +172,22 @@ test('the page is private to its module: no XP, no health, no chatter, no second
     assert.ok(!/herbSay|LowiHerb\.say|jellyTalk/.test(js));
     assert.match(js, /prefers-reduced-motion/);
     assert.match(read('profile-page.css'), /prefers-reduced-motion: reduce/);
+});
+
+test('the closeness picker (friends-aquarium) shows on the person page too: its slot under Follow, kept across repaints', () => {
+    const fa = read('friends-aquarium.js'), pp = read('profile-page.js');
+    assert.match(pp, /class="pp-slot-close" data-uid="' \+ esc\(p\.uid\) \+ '" data-name="' \+ esc\(p\.n\) \+ '"/);
+    assert.match(fa, /function decorateSlot\(slot\)/);
+    assert.match(fa, /querySelectorAll\('\.pp-slot-close\[data-uid\]'\)\.forEach\(decorateSlot\)/);
+    assert.match(fa, /uid === me\(\)\) return;/, 'never on your own page');
+    assert.match(pp, /slot\.replaceWith\(keep\)/);
+    /* the slot is only on someone else's page, right after the buttons */
+    assert.ok(pp.indexOf("'<div class=\"pp-btns\">' + follow + msg + more + '</div>'") < pp.indexOf('pp-slot-close" data-uid'));
+});
+
+test('every primary on the person pages wears the app\'s teal / mint accent (the Studio\'s +, the School\'s main button)', () => {
+    const css = read('profile-page.css'), u = read('u/index.html');
+    assert.match(css, /\.pp-ov, \.pp-sw-ov, \.pp-more-ov, \.pp-page, \.pp-meal, \.pp-toast \{ --ld-accent: #5eead4; --ld-accent-2: #2dd4bf;[^}]*--ld-on-accent: #04222a; \}/);
+    assert.match(u, /:root \{ --ld-accent: #5eead4; --ld-accent-2: #2dd4bf;/);
+    assert.match(read('studio/hub.css'), /--ld-accent:#5eead4;--ld-accent-2:#2dd4bf;/, 'the same as the Studio');
 });

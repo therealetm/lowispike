@@ -343,7 +343,7 @@
         const msg = W.LowiWorldNotes ? '<button type="button" class="ld-btn ld-btn--glass' + (follow ? '' : ' pp-grow') + '" data-chat="world-note" data-sfx="none" data-uid="' + esc(p.uid) + '" data-name="' + esc(p.n) + '" aria-label="' + esc(tr('messageA', { n: p.n })) + '">' + IC.world + '<span>' + esc(tr('message')) + '</span></button>' : '';
         const more = '<button type="button" class="ld-btn ld-btn--glass pp-sq" data-pp="more" aria-label="' + esc(tr('moreA', { n: p.n })) + '">' + IC.more + '</button>';
         /* the closeness picker (partner / family / friend, friends-aquarium) lives in this slot when it ships: .pp-slot-close */
-        return '<div class="pp-btns">' + follow + msg + more + '</div>' + fb + '<div class="pp-slot-close" data-uid="' + esc(p.uid) + '"></div>';
+        return '<div class="pp-btns">' + follow + msg + more + '</div>' + fb + '<div class="pp-slot-close" data-uid="' + esc(p.uid) + '" data-name="' + esc(p.n) + '"></div>';
     }
     function privacyRow() { return '<button type="button" class="pp-quiet" data-chat="settings" data-sfx="none">' + IC.lock + '<span>' + esc(tr('privacy')) + '</span></button>'; }
     function gridHTML(st) {
@@ -373,7 +373,10 @@
     function paint(st) {
         const el = st.el; if (!el || !el.isConnected) return;
         const sc = st.scroller, y = sc ? sc.scrollTop : 0;
+        const keep = el.querySelector('.pp-slot-close');   /* the closeness picker another module put there stays as it is */
         el.innerHTML = topShare(st) + '<div class="pp-body">' + bodyHTML(st) + '</div>';
+        const slot = el.querySelector('.pp-slot-close');
+        if (keep && slot && keep.getAttribute('data-uid') === slot.getAttribute('data-uid')) slot.replaceWith(keep);
         el.setAttribute('aria-label', st.p.mine && !st.visitor ? tr('meA') : tr('pageA', { n: st.p.n }));
         if (sc) sc.scrollTop = y;
         watchMore(st);

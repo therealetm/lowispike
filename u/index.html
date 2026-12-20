@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="../meal-detail.css">
 <link rel="stylesheet" href="../profile-page.css">
 <style>
+  :root { --ld-accent: #5eead4; --ld-accent-2: #2dd4bf; --ld-accent-rgb: 94, 234, 212; --ld-on-accent: #04222a; }
   html, body { margin: 0; min-height: 100%; background: var(--ld-bg, #040a18); color: #fff; }
   body { background: var(--ld-space, none), radial-gradient(120% 50% at 50% -10%, rgba(58,159,224,.24), transparent 62%), var(--ld-bg, #040a18); background-attachment: fixed; }
   .pv-bar { position: fixed; z-index: 20; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px;
@@ -27,7 +28,7 @@
   .pv-brand img { width: 28px; height: 28px; border-radius: 8px; }
   .pv-get { min-height: 38px !important; padding: 0 16px !important; font-size: 15px !important; border-radius: 999px !important; }
   .pv-cta { position: fixed; z-index: 20; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); max-width: 496px; margin: 0 auto; display: flex; align-items: center; gap: 10px;
-    padding: 8px 8px 8px 16px; border-radius: 20px; background: rgba(12,22,44,.88); border: 1px solid rgba(143,231,255,.35); -webkit-backdrop-filter: blur(20px) saturate(1.4); backdrop-filter: blur(20px) saturate(1.4);
+    padding: 8px 8px 8px 16px; border-radius: 20px; background: rgba(12,22,44,.88); border: 1px solid rgba(94,234,212,.35); -webkit-backdrop-filter: blur(20px) saturate(1.4); backdrop-filter: blur(20px) saturate(1.4);
     box-shadow: 0 14px 34px -12px rgba(0,0,0,.7); font-family: var(--ld-font, system-ui, sans-serif); }
   .pv-cta span { flex: 1; min-width: 0; font-size: 14px; font-weight: 650; }
   .pv-cta .ld-btn { min-height: 44px; padding: 0 14px; font-size: 15px; white-space: nowrap; }

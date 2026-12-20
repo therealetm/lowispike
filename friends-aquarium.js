@@ -285,6 +285,15 @@
         if (!box) { if (!html) return; css(); box = D.createElement('div'); box.className = 'aqf-rel'; box.setAttribute('data-noi18n', ''); const after = card.querySelector(':scope > .fm-prof') || acts; after.insertAdjacentElement('afterend', box); if (!mine) load(); }
         if (box.__h !== html) { box.__h = html; box.innerHTML = html; box.hidden = !html; }
     }
+    /* 20 Dec 2026: the person page (profile-page.js) keeps a slot under Follow / Message for this picker: .pp-slot-close[data-uid][data-name] */
+    function decorateSlot(slot) {
+        const uid = String(slot.getAttribute('data-uid') || '').toLowerCase(); if (!C.isUid(uid) || !me() || uid === me()) return;
+        const n = String(slot.getAttribute('data-name') || '').trim();
+        const html = !hidden(uid) && (isFollowing(uid) || known[uid]) ? relHTML(uid, n) : '';
+        if (slot.__h === html) return;
+        if (html) { css(); if (!slot.__asked) { slot.__asked = true; load(); } }
+        slot.__h = html; slot.innerHTML = html ? '<div class="aqf-rel" data-noi18n>' + html + '</div>' : '';
+    }
     function decorateSettings(row) {
         const list = row.parentNode; if (!list || !me()) return;
         const on = read().visit, key = lang() + '|' + on + '|' + lookShared();
@@ -302,6 +311,7 @@
         syncT = 0;
         try {
             D.querySelectorAll('.cp-card[data-person]').forEach(decorateCard);
+            D.querySelectorAll('.pp-slot-close[data-uid]').forEach(decorateSlot);
             D.querySelectorAll('.cme-list > [data-cme="presence"]').forEach(decorateSettings);
         } catch (e) { }
         /* a new follow (or one ended): ask again, so their companion comes (or leaves) */

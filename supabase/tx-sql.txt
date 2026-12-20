@@ -1,0 +1,2 @@
+supabase/tx/studio_price_20261220.sql
+supabase/tx/studio_price_check_20261220.sql

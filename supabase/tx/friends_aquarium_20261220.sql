@@ -49,7 +49,7 @@ grant execute on function public.aquarium_visit_set(boolean) to authenticated;
 create or replace function public.aquarium_visitors(p_ids uuid[])
 returns table (id uuid, name text, look text, lv integer, days integer, kin boolean)
 language plpgsql stable security definer set search_path = '' as $$
-declare me uuid := (select auth.uid()); kin_ids uuid[] := '{}'; gone_ids uuid[] := '{}'; ask uuid[];
+declare me uuid := (select auth.uid()); kin_ids uuid[] := '{}'; tree_ids uuid[] := '{}'; gone_ids uuid[] := '{}'; ask uuid[];
 begin
   if me is null then raise exception 'sign in' using errcode = '42501'; end if;
   -- at most 40 asked for at a time
@@ -58,6 +58,11 @@ begin
   if to_regclass('public.life_tree_links') is not null then
     execute 'select coalesce(array_agg(case when l.a = $1 then l.b else l.a end), ''{}'') from public.life_tree_links l where l.status = ''joined'' and $1 in (l.a, l.b)'
       into kin_ids using me;
+  end if;
+  -- 20 Dec 2026 (the visitors swim in the cave): the people I put in my own tree who have an account, of those asked about
+  if to_regclass('public.life_tree') is not null then
+    execute 'select coalesce(array_agg(t.person), ''{}'') from public.life_tree t where t.owner = $1 and t.person = any($2)'
+      into tree_ids using me, ask;
   end if;
   -- people removed from the Community (community_kicks, 25 Oct 2026) visit nobody
   if to_regclass('public.community_kicks') is not null then
@@ -81,6 +86,7 @@ begin
   ) s on true
   where p.id <> me
     and (p.id = any(kin_ids)
+         or p.id = any(tree_ids)
          or (p.id = any(ask) and exists (select 1 from public.meal_follows m where m.follower = me and m.followee = p.id)))
     and p.look is not null and p.look::text <> ''
     and not coalesce(p.bot, false) and not coalesce(p.test, false)

@@ -343,6 +343,7 @@
             const st = body.querySelector('.w3-set'); if (st) st.outerHTML = settings();
             ORDER.forEach(k => { if (embOn(k)) return; const sec = body.querySelector('.w3-grid>[data-w3="' + k + '"]'); if (sec) sec.outerHTML = WG[k](); });
         } else { body.innerHTML = html(); body.dataset.f = focus; }
+        if (!focus) call('LowiMyStats', 'mount', body);   /* 20 Dec 2026: My days, the self-care stats, first at the top (my-stats.js) */
         body.scrollTop = y; dock();
         if (typing != null) { const i = body.querySelector('.w3-add input'); if (i) { i.value = typing; i.focus(); } }
         if (playing) { const v = body.querySelector('video[data-w3v]'); const u = tryv(() => W.FYV && W.FYV.urlFor ? W.FYV.urlFor(playing) : null, null); if (v && u && u.then) u.then(src => { if (src && v.isConnected) { v.src = src; v.play().catch(() => { }); } else if (!src) say('lib', L('This video is not on this phone.', 'Dieses Video ist nicht auf diesem Handy.', 'Este vídeo no está en este móvil.')); }); }

@@ -1,0 +1,114 @@
+/* my-stats.css: "My days", the self-care stats at the top of the widget room (my-stats.js, 20 Dec 2026). The Steps app's shape in the
+   widget room's teal glass. Only inside #rdWard3. */
+#rdWard3 .ms{--ms-a:#5eead4;--ms-a2:#2bb5a6;--ms-dim:rgba(255,255,255,.6);position:relative;margin:0 0 14px;padding:14px 14px 12px;border-radius:26px;color:#fff;
+  background:linear-gradient(160deg,rgba(28,96,104,.42),rgba(10,40,52,.5));border:1px solid var(--rd-glass-line,rgba(94,234,212,.38));
+  box-shadow:0 0 22px rgba(45,212,191,.22),0 10px 30px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.16);overflow:hidden}
+#rdWard3 .ms:empty{min-height:430px}
+#rdWard3 .ms button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
+#rdWard3 .ms-top{display:flex;align-items:center;gap:8px}
+#rdWard3 .ms-title{flex:1;margin:0;font-size:17px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rdWard3 .ms-seg{display:flex;gap:2px;padding:3px;border-radius:999px;background:rgba(0,0,0,.22)}
+#rdWard3 .ms .ms-sg{min-width:44px;height:36px;border:0;border-radius:999px;background:none;font-weight:800;font-size:16px;color:var(--ms-dim);cursor:pointer}
+#rdWard3 .ms-sg.on{background:rgba(94,234,212,.24);color:#fff}
+#rdWard3 .ms-share{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:50%;border:1px solid rgba(94,234,212,.35);background:rgba(20,70,80,.45);cursor:pointer}
+#rdWard3 .ms-share svg{width:20px;height:20px}
+#rdWard3 .ms-sg:focus-visible,#rdWard3 .ms-share:focus-visible,#rdWard3 .ms-chk:focus-visible{outline:2px solid #fff;outline-offset:2px}
+
+/* first month */
+#rdWard3 .ms-first{margin:12px 0 2px}
+#rdWard3 .ms-fday{margin:0 0 8px;font-size:13px;font-weight:700;color:var(--ms-a)}
+#rdWard3 .ms-chks{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#rdWard3 .ms .ms-chk{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:64px;padding:8px 4px;border-radius:16px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.07);font-size:12px;line-height:1.2;text-align:center;cursor:pointer}
+#rdWard3 .ms-chk .ms-ck{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.1);font-size:14px}
+#rdWard3 .ms-chk.on{border-color:rgba(94,234,212,.55);background:rgba(94,234,212,.14)}
+#rdWard3 .ms-chk.on .ms-ck{background:var(--ms-a);color:#06302f;font-weight:900}
+
+/* D: the ring */
+#rdWard3 .ms-ringbox{position:relative;width:min(200px,54vw);aspect-ratio:1;margin:12px auto 4px}
+#rdWard3 .ms-rsvg{display:block;width:100%;height:100%}
+#rdWard3 .ms-rbg{fill:none;stroke:rgba(255,255,255,.1)}
+#rdWard3 .ms-rfg{fill:none;stroke:var(--ms-a);stroke-linecap:round;filter:drop-shadow(0 0 6px rgba(94,234,212,.45))}
+#rdWard3 .ms-rin{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+#rdWard3 .ms-rday{font-size:17px;font-weight:700;color:var(--ms-a)}
+#rdWard3 .ms-rnum{font-size:clamp(46px,15vw,60px);font-weight:800;line-height:1.02;letter-spacing:-.03em}
+#rdWard3 .ms-rof{max-width:72%;font-size:12px;color:var(--ms-dim);line-height:1.2}
+#rdWard3 .ms-parts{display:flex;justify-content:center;gap:8px;margin:4px 0 2px}
+#rdWard3 .ms-part{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.06);font-size:15px;filter:grayscale(1);opacity:.45}
+#rdWard3 .ms-part.on{filter:none;opacity:1;background:rgba(94,234,212,.2);box-shadow:inset 0 0 0 1px rgba(94,234,212,.5)}
+
+/* the tiles */
+#rdWard3 .ms-tiles{display:flex;gap:8px;margin:12px -14px 0;padding:0 14px 2px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity}
+#rdWard3 .ms-tiles::-webkit-scrollbar{display:none}
+#rdWard3 .ms-tile{flex:none;min-width:76px;padding:9px 10px 8px;border-radius:16px;background:rgba(0,0,0,.2);text-align:center;scroll-snap-align:start}
+#rdWard3 .ms-tile b{display:block;font-size:21px;font-weight:800;line-height:1.1;white-space:nowrap}
+#rdWard3 .ms-tile b i{font-style:normal;font-size:15px;margin-right:2px}
+#rdWard3 .ms-tile b span{font-size:14px;font-weight:700}
+#rdWard3 .ms-tile small{display:block;margin-top:2px;font-size:12px;color:var(--ms-dim);white-space:nowrap}
+#rdWard3 .ms-t-streak small{color:#fdba74}
+
+/* the line */
+#rdWard3 .ms-line{margin:10px 0 0;padding:8px 6px 4px;border-radius:18px;background:rgba(0,0,0,.2)}
+#rdWard3 .ms-lsvg{display:block;width:100%;height:92px;overflow:visible}
+#rdWard3 .ms-lgrid{stroke:rgba(255,255,255,.08);stroke-width:1;vector-effect:non-scaling-stroke}
+#rdWard3 .ms-lgoal{stroke:rgba(255,255,255,.4);stroke-width:1.5;stroke-dasharray:1 4;stroke-linecap:round;vector-effect:non-scaling-stroke}
+#rdWard3 .ms-ltx{fill:rgba(255,255,255,.55);font-size:10px;font-weight:700;text-anchor:middle}
+#rdWard3 .ms-ltx.on{fill:#fff}
+#rdWard3 .ms-larea{fill:url(#msLg)}
+#rdWard3 .ms-lpath{fill:none;stroke:var(--ms-a);stroke-width:3;stroke-linecap:round;vector-effect:non-scaling-stroke}
+#rdWard3 .ms-ldot{fill:#fff}
+#rdWard3 .ms-lend{fill:#0b2a33;stroke:#fff;stroke-width:2.5;vector-effect:non-scaling-stroke}
+
+/* W and M: the head with the AVG chip */
+#rdWard3 .ms-head{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;margin:14px 0 6px}
+#rdWard3 .ms-head small{display:block;font-size:13px;font-weight:600;color:var(--ms-dim)}
+#rdWard3 .ms-head b{display:block;font-size:40px;font-weight:800;line-height:1.05;letter-spacing:-.02em}
+#rdWard3 .ms-head b span{font-size:16px;font-weight:700;color:var(--ms-dim);margin-left:2px}
+#rdWard3 .ms-chip{display:inline-flex;align-items:center;gap:6px;flex:none;min-height:38px;box-sizing:border-box;padding:5px 6px 5px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.22);font-size:14px;font-weight:800;white-space:nowrap}
+#rdWard3 .ms-arr{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;font-style:normal;font-size:16px;font-weight:900;line-height:1}
+#rdWard3 .ms-arr.up{background:var(--ms-a);color:#06302f}
+#rdWard3 .ms-arr.down{background:#fbbf24;color:#3a2600}
+#rdWard3 .ms-arr.same{background:rgba(255,255,255,.25);color:#fff}
+
+/* W: the bars */
+#rdWard3 .ms-bars{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;height:190px;margin-top:6px}
+#rdWard3 .ms-bar{display:flex;flex-direction:column;align-items:center;min-width:0}
+#rdWard3 .ms-bn{height:18px;font-size:12px;font-weight:800}
+#rdWard3 .ms-bt{position:relative;flex:1;width:100%;max-width:40px;border-radius:999px;background:rgba(255,255,255,.07);overflow:hidden}
+#rdWard3 .ms-bf{position:absolute;left:0;right:0;bottom:0;border-radius:999px;background:linear-gradient(180deg,#7af0dd,var(--ms-a2))}
+#rdWard3 .ms-bar.today .ms-bt{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55)}
+#rdWard3 .ms-bar.fut .ms-bt,#rdWard3 .ms-bar.pre .ms-bt{opacity:.45}
+#rdWard3 .ms-bd{height:20px;margin-top:4px;font-size:12px;font-weight:700;color:var(--ms-dim);line-height:20px}
+#rdWard3 .ms-bar.today .ms-bd{color:#06302f;background:#fff;border-radius:999px;padding:0 7px}
+
+/* M: the calendar */
+#rdWard3 .ms-cal-h,#rdWard3 .ms-calg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px 2px;justify-items:center}
+#rdWard3 .ms-cal-h{margin-top:6px;font-size:11px;font-weight:700;color:var(--ms-dim)}
+#rdWard3 .ms-calg{margin-top:4px}
+#rdWard3 .ms-cal,#rdWard3 .ms-cal-x{position:relative;width:min(40px,10.4vw);aspect-ratio:1;display:grid;place-items:center}
+#rdWard3 .ms-cal .ms-rsvg{position:absolute;inset:0}
+#rdWard3 .ms-cal b{position:relative;font-size:13px;font-weight:700}
+#rdWard3 .ms-cal.fut b{color:rgba(255,255,255,.3)}
+#rdWard3 .ms-cal.best{border-radius:50%;background:var(--ms-a);color:#06302f;box-shadow:0 0 10px rgba(94,234,212,.45)}
+#rdWard3 .ms-cal.best i{position:absolute;bottom:1px;font-style:normal;font-size:8px;line-height:1}
+#rdWard3 .ms-cal.today b{text-decoration:underline;text-underline-offset:3px}
+
+/* the estimate */
+#rdWard3 .ms-pred{margin:12px 2px 2px;font-size:14px;line-height:1.35;font-weight:600}
+
+/* gentle entry of a view; nothing moves with Reduce Motion */
+#rdWard3 .ms-view{animation:msIn .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes msIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#rdWard3 .ms-view{animation:none}}
+
+@media (max-width:360px){
+  #rdWard3 .ms{padding:12px 11px 10px;border-radius:22px}
+  #rdWard3 .ms-title{font-size:14px}
+  #rdWard3 .ms .ms-sg{min-width:40px}
+  #rdWard3 .ms-top{gap:6px}
+  #rdWard3 .ms-tiles{margin:10px -11px 0;padding:0 11px 2px}
+  #rdWard3 .ms-tile{min-width:68px;padding:8px 8px 7px}
+  #rdWard3 .ms-tile b{font-size:18px}
+  #rdWard3 .ms-bars{height:160px;gap:4px}
+  #rdWard3 .ms .ms-chk{font-size:11px}
+  #rdWard3 .ms-head b{font-size:34px}
+}

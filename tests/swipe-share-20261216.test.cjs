@@ -35,15 +35,18 @@ function load(o) {
   return { W: win, S, calls, toasts, opened, saved, patched, replaced, store, listeners };
 }
 
-test('share_target in the Studio manifest and the main manifest: GET, title / text / url, pointing at studio/', () => {
+// 20 Dec 2026: the app's own share target now posts to For You (share-in/, tests/share-in-20261220.test.cjs);
+// the Studio's own manifest still lands in the Swipe file, and share-in/ links on to it.
+test('share_target in the Studio manifest and the main manifest: GET, title / text / url; the Studio lands in the Studio, the app on share-in/', () => {
   const sm = JSON.parse(R('studio/manifest.webmanifest')), mm = JSON.parse(R('manifest.webmanifest'));
-  for (const [m, action] of [[sm, './'], [mm, 'studio/']]) {
+  for (const [m, action] of [[sm, './'], [mm, 'share-in/']]) {
     assert.ok(m.share_target, 'share_target');
     assert.strictEqual(m.share_target.method, 'GET');
     assert.strictEqual(m.share_target.action, action);
     assert.deepStrictEqual(m.share_target.params, { title: 'title', text: 'text', url: 'url' });
   }
-  assert.strictEqual(new URL(mm.share_target.action, 'https://x/app/').pathname, new URL(sm.share_target.action, 'https://x/app/studio/').pathname, 'both land on the Studio page');
+  assert.strictEqual(new URL(sm.share_target.action, 'https://x/app/studio/').pathname, '/app/studio/', 'the Studio lands on the Studio page');
+  assert.match(R('share-in/index.html'), /\.\.\/studio\/\?url=/, 'the page the app lands on still offers the Swipe file');
   const h = R('studio/index.html');
   assert.match(h, /<script src="swipe-share\.js\?v=\d+"><\/script>/, 'the Studio page loads the handler');
   const at = (x) => h.indexOf('<script src="' + x); assert.ok(at('swipe-share.js') > at('video-words.js') && at('swipe-share.js') > at('accounts.js') && at('swipe-share.js') < at('cam.js?v='), 'after the words reader and the accounts, before the camera');

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#03050a">
+<meta name="robots" content="noindex">
+<title>LOWiSPIKE</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<!-- share-in/ (20 Dec 2026): where the system share sheet lands (manifest share_target, Android and desktop; an iPhone has no share
+     sheet for web apps). It posts the shared TikTok / YouTube / Instagram link to For You at once, through the server function
+     share-in as the person signed in on this phone, and says so. The app itself is not loaded: this page, share-in-core.js and, only
+     when the saved sign-in has to be renewed, the sign-in library. If the server cannot take it (older server, no connection), the
+     link waits on this phone (lowi.sharein.q) and the app posts it the next time For You opens (share-in.js). -->
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#03050a;color:#F3F8FA;font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+body{display:grid;grid-template-columns:minmax(0,1fr);place-items:center;padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 16px);
+  background:radial-gradient(120% 80% at 50% 0%,#12384a 0%,#0a2230 45%,#03050a 100%)}
+main{width:min(358px,100%);min-width:0;padding:24px 16px 16px;border-radius:20px;background:rgba(20,61,74,.72);border:1px solid rgba(111,226,210,.28);text-align:center}
+.ic{width:72px;height:72px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;background:rgba(111,226,210,.14);color:#6FE2D2}
+.ic svg{width:40px;height:40px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+main[data-st=busy] .ic svg{animation:spin 1s linear infinite}
+main[data-st=done] .ic,main[data-st=dup] .ic{background:#6FE2D2;color:#0B2A3A;animation:pop .32s cubic-bezier(.2,1.3,.4,1) both}
+main[data-st=off] .ic,main[data-st=nolink] .ic,main[data-st=limit] .ic,main[data-st=no] .ic{color:#F3F8FA;background:rgba(255,255,255,.10)}
+h1{margin:0;overflow-wrap:anywhere;font-size:22px;line-height:1.2;font-weight:750;letter-spacing:-.01em}
+p{margin:8px 0 0;color:#B9D2DA;font-size:15px}
+p:empty{display:none}
+.who{margin-top:12px;padding:8px 12px;border-radius:12px;background:rgba(0,0,0,.22);color:#DCEBEF;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who:empty{display:none}
+a.btn{display:flex;align-items:center;justify-content:center;min-height:48px;margin-top:16px;padding:0 16px;border-radius:24px;background:#6FE2D2;color:#0B2A3A;font-weight:700;text-decoration:none}
+a.sub{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin-top:4px;padding:0 12px;color:#9FDCD2;font-size:14.5px;text-decoration:underline;text-underline-offset:3px}
+a:focus-visible{outline:2px solid #fff;outline-offset:2px}
+[hidden]{display:none!important}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){main[data-st] .ic,main[data-st] .ic svg{animation:none!important}}
+</style>
+</head>
+<body>
+<main id="si" data-st="busy" aria-live="polite">
+  <div class="ic" id="siIc" aria-hidden="true"></div>
+  <h1 id="siT"></h1>
+  <p id="siS"></p>
+  <div class="who" id="siU"></div>
+  <a class="btn" id="siOpen" href="../?sharein=fy" hidden></a>
+  <a class="sub" id="siStudio" href="../studio/" hidden></a>
+</main>
+<script src="../share-in-core.js"></script>
+<script>
+(function () {
+  'use strict';
+  /* the app's public address and publishable key, the same two the app itself carries (index.html LOWI_CFG); no secret */
+  var CFG = {"url": "https://vnfwmifmsfecascwaody.supabase.co", "key": "sb_publishable_iVA3wCYxzfWu2q8SSgieWw_adXbx4Qd"};
+  var LIB = '../vendor/supabase-2.117.3.js';
+  var C = window.LowiShareInCore, D = document, $ = function (id) { return D.getElementById(id); };
+  var IC = {
+    busy: '<svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9"/></svg>',
+    ok: '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    wait: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+    no: '<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>'
+  };
+  function lang() {
+    var l = '';
+    try { l = localStorage.getItem('lowispike.lang') || ''; } catch (e) {}
+    if (!l) { try { var s = JSON.parse(localStorage.getItem('lowispike.v2') || 'null'); l = (s && s.settings && s.settings.lang) || ''; } catch (e) {} }
+    return C.lang(l || navigator.language || 'en');
+  }
+  var L = lang(); D.documentElement.lang = L;
+  var t = function (k) { return C.t(k, L); };
+  function show(st, url) {
+    var m = $('si'); m.dataset.st = st;
+    $('siIc').innerHTML = st === 'busy' ? IC.busy : (st === 'done' || st === 'dup') ? IC.ok : st === 'later' ? IC.wait : IC.no;
+    $('siT').textContent = st === 'busy' ? t('posting') : st === 'nolink' ? t('landNolink') : t(st);
+    $('siS').textContent = (st === 'done' || st === 'dup') ? t('doneSub') : '';
+    $('siU').textContent = url ? url.replace(/^https:\/\/(www\.)?/, '') : '';
+    D.title = $('siT').textContent + ' \u00b7 LOWiSPIKE';
+    var o = $('siOpen'); o.hidden = st === 'busy'; o.textContent = t('open');
+    var s = $('siStudio'); s.hidden = !(url && (st === 'done' || st === 'dup')); s.textContent = t('studio');
+    if (url) s.href = '../studio/?url=' + encodeURIComponent(url);
+  }
+  function queue(url) { try { localStorage.setItem(C.QKEY, JSON.stringify(C.qAdd(JSON.parse(localStorage.getItem(C.QKEY) || '[]'), url, Date.now()))); } catch (e) {} }
+  function within(p, ms) { return Promise.race([p, new Promise(function (r) { setTimeout(function () { r(null); }, ms); })]); }
+  function loadLib() { return new Promise(function (ok, no) { if (window.supabase && window.supabase.createClient) return ok(); var s = D.createElement('script'); s.src = LIB; s.onload = ok; s.onerror = no; D.head.appendChild(s); }); }
+  /* the sign-in the app saved on this phone; when it has run out, the app's own sign-in library renews it (and saves it for the app) */
+  function token() {
+    var a = null; try { a = JSON.parse(localStorage.getItem('lowi.auth') || 'null'); } catch (e) {}
+    if (!a || !a.access_token) return Promise.resolve('');
+    if (+a.expires_at > Date.now() / 1000 + 60) return Promise.resolve(a.access_token);
+    return within(loadLib().then(function () {
+      var sb = window.supabase.createClient(CFG.url, CFG.key, {auth: {persistSession: true, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'lowi.auth', storage: window.localStorage}});
+      return sb.auth.getSession().then(function (r) { var s = r && r.data && r.data.session; return s && s.access_token ? s.access_token : ''; });
+    }).catch(function () { return ''; }), 8000).then(function (x) { return x || ''; });
+  }
+  function run() {
+    var q = new URLSearchParams(location.search);
+    var url = C.pick({url: q.get('url'), text: q.get('text'), title: q.get('title')});
+    /* the shared text leaves the address bar, so a reload or the Back button never posts it twice */
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    if (!url) { show('nolink', ''); return; }
+    show('busy', url);
+    token().then(function (tk) {
+      if (!tk) throw new Error('sign_in');
+      return within(fetch(C.endpoint(CFG.url), {method: 'POST', headers: {'Content-Type': 'application/json', apikey: CFG.key, Authorization: 'Bearer ' + tk}, body: JSON.stringify({action: 'post', url: url, lang: L})})
+        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return C.outcome(r.status, j); }); }), 25000);
+    }).then(function (st) { st = st || 'later'; if (st === 'later') queue(url); show(st, url); },
+      function () { queue(url); show('later', url); });
+  }
+  if (C) run(); else { $('siT').textContent = 'LOWiSPIKE'; $('siOpen').hidden = false; $('siOpen').textContent = 'Open'; }
+})();
+</script>
+</body>
+</html>

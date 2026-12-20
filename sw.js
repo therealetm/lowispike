@@ -65,6 +65,7 @@ STATIC.push("her-needs-core.js", "her-needs.js"); /* 19 Dec 2026: her needs, her
 STATIC.push("kitchen-proof.css", "kitchen-proof-core.js", "kitchen-proof.js"); /* 19 Dec 2026: the weekly kitchen check and weekly essentials, inside the Kitchen */
 STATIC.push("chat-card-companion.js", "chat-card-companion.css"); /* 19 Dec 2026: the sender's companion roams the free space of a chat card */
 STATIC.push("follow-meals-core.js", "follow-meals.js", "follow-meals.css"); /* 19 Dec 2026: follow what others cook, a recipe from a meal photo */
+STATIC.push("share-in.css", "share-in-core.js", "share-in.js", "share-in/index.html"); /* 20 Dec 2026: a shared video link into For You (share sheet page, Paste link, the shortcut key) */
 STATIC.push("cave-gifts.js"); /* 15 Dec 2026: the gifts of the white bubble, in your cave */
 STATIC.push("stone-letters-core.js", "stone-carve.js", "stone-letters.js", "fonts/caveat-600.woff2"); /* Dec 9 letters on stone (the public page mail/ is not precached: it is for visitors) */
 STATIC.push("ride-hands-free-core.js", "ride-hands-free.js", "ride-race-core.js", "ride-race.js"); /* Dec 9 play without hands (the model files in vendor/mediapipe-0.10.14 stay out: the browser cache keeps them) */
@@ -168,6 +169,13 @@ self.addEventListener("fetch", e => {
     const key = url.origin + url.pathname.replace(/index\.html$/, "");
     e.respondWith(fetch(req, {cache:"no-cache"}).then(res => { if (res && res.ok && res.type !== "opaque") { const cp = res.clone(); caches.open("lowispike-steps-fakeaway").then(c => c.put(key, cp)); } return res; })
       .catch(() => caches.open("lowispike-steps-fakeaway").then(c => c.match(key)).then(r => r || Response.error())));
+    return;
+  }
+  /* 20 Dec 2026 (share-in): the page the system share sheet opens (manifest share_target -> share-in/?url=...). It is its own tiny page,
+     never the app: the copy from this build's cache opens at once (the shared link rides in the address, which the cache ignores), so
+     sharing works on a bad connection too; without a copy it comes from the network. The worker reads nothing from the address. */
+  if (req.mode === "navigate" && /\/share-in\/(index\.html)?$/.test(url.pathname)) {
+    e.respondWith(caches.match(scopePath + "share-in/index.html").then(hit => hit || fetch(scopePath + "share-in/index.html", {cache:"no-cache"})).catch(() => fetch(req)));
     return;
   }
   if (req.mode === "navigate" && !isShell(url)) return;

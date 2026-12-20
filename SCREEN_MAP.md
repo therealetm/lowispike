@@ -428,3 +428,10 @@ All full pages above everything else, header with Back top-left, no pop-up and n
 - **A lesson** (`#pg-sclesson`): title, minutes, the video (a Play tile; the player loads on tap), the short text, **Do this now** steps to tick, **Done · next lesson**. The owner has a pencil in the header.
 - **Owner: Lessons** (`#pg-scman`): Add a lesson, each lesson with up, down and edit. **Edit lesson** (`#pg-scedit`): title, module, video link, minutes, short text, steps, Save, Delete (asks once, in the page). **Price and sale** (`#pg-scprice`): price, currency, later price, the Sale open switch. **Give access** (`#pg-scgive`): search, Give access / ✓ Take back, "Paid".
 - Back: edit -> Lessons -> School -> Studio; lesson -> School -> Studio (one step each, `studio/pages.js`). Back from the checkout (`studio/?school_cs=...`) and from sign-in (`studio/#school`) open the School on the Studio's own page, with its own round Back there.
+
+### Share a video into For You (20 Dec 2026, share-in)
+
+- **For You** (`#cmFeed`): beside the round + a pill **Paste link** (`.si-paste`, `share-in.js`). One tap reads the clipboard and posts a TikTok / YouTube / Instagram link through New post's own Post button ("Posting it for you…"). No link: a plain toast. Never on Home.
+- **New post** (the +): a row **Share from TikTok** at the end opens the how-to page (`.si-page`): "Works right now" (copy link, Paste link), then Android (add to home screen, Share > LOWiSPIKE) or iPhone (the honest line, the key, Add shortcut when the owner set its link, "Build it by hand" folded). Owner only: the field for the shortcut's iCloud link.
+- Back: how-to page -> New post -> For You (one step each; Escape the same).
+- **`share-in/`** (the installed app's share target, no world loaded): a card "Posted to For You" / "Already in For You" / "No video link found…" / the reason it does not fit / "Saved. It posts when you open For You.", one button **Open For You** (`?sharein=fy`), a quiet link "Also keep it in the Studio".

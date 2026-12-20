@@ -315,7 +315,9 @@
        .pp-morecard) the choice is one quiet row, "Their place in your aquarium" and the three choices, no question and no explanation.
        The older person card (bots and blocked people never get it) keeps its question. */
     function relHTML(uid, n, quiet) {
-        const v = known[uid], cur = C.relOf(read(), uid, v && v.kin);
+        const v = known[uid]; let tk = ''; try { tk = tree()[String(uid).toLowerCase()] || ''; } catch (e) { }
+        /* 20 Dec 2026: what the tree says shows as pressed until the person picks something else */
+        const st0 = read(), cur = (st0 && st0.rel && st0.rel[uid]) || (typeof tk === 'string' ? tk : (tk && (tk.rel || tk.kind)) || '') || C.relOf(st0, uid, v && v.kin);
         if (quiet) return '<p class="aqf-q aqf-quietq" id="aqfQ' + uid.slice(0, 8) + '">' + esc(tr('relRow')) + '</p><div class="aqf-seg" role="group" aria-labelledby="aqfQ' + uid.slice(0, 8) + '">' +
             C.KINDS.map(k => '<button type="button" data-aqf="rel" data-k="' + k + '" data-uid="' + esc(uid) + '" aria-pressed="' + (k === cur) + '">' + esc(tr(k)) + '</button>').join('') + '</div>';
         const note = server === 'yes' && !v ? tr('relAway', { n }) : tr('relNote');

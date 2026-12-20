@@ -1,0 +1,101 @@
+/* LOWiSPIKE Studio · Creator School (20 Dec 2026): the School's front page, one lesson, the owner's pages. studio/school.js */
+.sc-page{--sc-acc:var(--nm-acc,var(--ld-accent,#f5c542));--sc-line:var(--nm-line,rgba(255,255,255,.16));--sc-glass:var(--nm-glass,rgba(255,255,255,.07))}
+/* the door under the Studio's top bar (studio/home.js) */
+.st-scs{margin:0 0 12px}
+.sc-pg{display:block}
+.sc-hero{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin:4px 0 0}
+.sc-ic{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:var(--sc-glass);border:1px solid var(--sc-line);color:var(--sc-acc)}
+.sc-ic svg{width:26px;height:26px}
+.sc-h{margin:4px 0 0;font-size:22px;line-height:27px;font-weight:700;letter-spacing:-.01em;color:#fff;text-wrap:balance}
+.sc-p{margin:0;font-size:15px;line-height:21px;color:rgba(235,235,245,.78)}
+.sc-keys{margin:6px 0 0;font-size:14px;line-height:19px;font-weight:650;color:var(--sc-acc)}
+.sc-bar{align-self:stretch;height:6px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden}
+.sc-bar i{display:block;height:100%;border-radius:3px;background:var(--sc-acc);transition:width .3s ease}
+.sc-cta{display:grid;gap:10px;margin:16px 0 4px}
+.sc-cta .ld-btn{min-height:52px;height:auto;padding-top:10px;padding-bottom:10px;white-space:normal;text-align:center;text-decoration:none;box-sizing:border-box}
+.sc-cta .ld-note{margin:0 4px}
+.sc-msg:empty,.sc-cta:empty{display:none}
+.sc-hot{margin:0;text-align:center;font-size:15px;font-weight:700;color:var(--sc-acc)}
+.sc-mod{margin:14px 2px 8px;font-size:17px;line-height:22px;font-weight:700;color:#fff}
+.sc-list+.sc-mod{margin-top:20px}
+.sc-l{text-align:left}
+.sc-l-n{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--sc-glass);border:1px solid var(--sc-line);color:#fff;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+.sc-l-n svg{width:18px;height:18px}
+.sc-l.is-done .sc-l-n{background:var(--sc-acc);border-color:var(--sc-acc);color:#04101f}
+.sc-l-e{flex:none;display:grid;place-items:center;width:28px;height:28px;color:var(--sc-acc)}
+.sc-l-e svg{width:20px;height:20px}
+.sc-l.is-lock .sc-l-e{color:rgba(235,235,245,.55)}
+.sc-l.is-lock .ld-row-tx b{color:rgba(255,255,255,.82)}
+.sc-l .ld-row-tx b{white-space:normal;overflow-wrap:anywhere}
+.sc-free{font-style:normal;font-weight:700;color:var(--sc-acc)}
+.sc-empty{margin:4px 2px 0;padding:16px;border-radius:18px;border:1px dashed var(--sc-line);font-size:15px;line-height:21px;color:rgba(235,235,245,.8);text-align:center}
+.sc-wait{margin:20px 4px}
+.sc-levels{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.sc-level{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 12px;border-radius:18px;background:var(--sc-glass);border:1px solid var(--sc-line);box-sizing:border-box}
+.sc-level.is-here{border-color:var(--sc-acc);box-shadow:inset 0 0 0 1px var(--sc-acc)}
+.sc-level-n{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:1px solid var(--sc-line);font-size:13px;font-weight:700;color:rgba(255,255,255,.86)}
+.sc-level.is-here .sc-level-n{background:var(--sc-acc);border-color:var(--sc-acc);color:#04101f}
+.sc-level-tx{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
+.sc-level-tx b{font-size:15px;line-height:20px;font-weight:650;color:#fff}
+.sc-level-tx small{font-size:13px;line-height:17px;color:rgba(235,235,245,.72)}
+.sc-pr{white-space:nowrap}
+.sc-here{flex:none;max-width:84px;padding:4px 8px;border-radius:10px;background:rgba(255,255,255,.1);font-size:11px;line-height:13px;font-weight:700;color:var(--sc-acc);text-align:center}
+.sc-honest{margin-top:14px}
+/* one lesson */
+.sc-lt{margin:4px 0 0;font-size:24px;line-height:29px;font-weight:700;letter-spacing:-.01em;color:#fff;text-wrap:balance;overflow-wrap:anywhere}
+.sc-lm{margin:6px 0 0;font-size:14px;color:rgba(235,235,245,.72)}
+.sc-lm b{color:var(--sc-acc);font-weight:700}
+.sc-video{position:relative;margin:14px 0 0;aspect-ratio:16/9;border-radius:20px;overflow:hidden;background:#000;border:1px solid var(--sc-line)}
+.sc-video iframe,.sc-video video{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
+.sc-play{position:absolute;inset:0;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border:0;padding:0;font:inherit;color:#fff;cursor:pointer;
+  background:radial-gradient(120% 120% at 50% 0%,rgba(255,255,255,.12),rgba(255,255,255,.02) 60%),#06141d;-webkit-tap-highlight-color:transparent}
+.sc-play span{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:var(--sc-acc);color:#04101f}
+.sc-play span svg{width:30px;height:30px;margin-left:3px}
+.sc-play b{font-size:15px;font-weight:650}
+.sc-vlink{margin:14px 0 0;gap:8px;text-decoration:none}
+.sc-vlink svg{width:18px;height:18px}
+.sc-body{margin:14px 2px 0;font-size:16px;line-height:24px;color:rgba(255,255,255,.92);overflow-wrap:anywhere}
+.sc-body p{margin:0 0 12px}
+.sc-steps{display:grid;gap:8px}
+.sc-step{display:flex;align-items:flex-start;gap:12px;width:100%;min-height:52px;padding:12px;border-radius:18px;background:var(--sc-glass);border:1px solid var(--sc-line);color:#fff;font:inherit;font-size:15px;line-height:21px;text-align:left;cursor:pointer;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+.sc-box{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:8px;border:2px solid rgba(255,255,255,.55);color:transparent;box-sizing:border-box}
+.sc-box svg{width:16px;height:16px}
+.sc-step.is-on .sc-box{background:var(--sc-acc);border-color:var(--sc-acc);color:#04101f}
+.sc-step.is-on{color:rgba(255,255,255,.74)}
+.sc-hbtn{display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%;background:var(--sc-glass);border:1px solid var(--sc-line);color:#fff;cursor:pointer}
+.sc-hbtn svg{width:20px;height:20px}
+/* owner */
+.sc-man{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:8px}
+.sc-mrow{display:flex;align-items:center;gap:8px;min-height:56px;padding:6px 8px 6px 10px;border-radius:18px;background:var(--sc-glass);border:1px solid var(--sc-line);box-sizing:border-box}
+.sc-mtx{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
+.sc-mtx b{font-size:15px;line-height:20px;font-weight:650;color:#fff;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.sc-mtx small{font-size:12px;line-height:16px;color:rgba(235,235,245,.66);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc-mini{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:14px;background:rgba(255,255,255,.08);border:1px solid var(--sc-line);color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.sc-mini svg{width:20px;height:20px}
+.sc-mini:disabled{opacity:.3;cursor:default}
+.sc-form{display:block}
+.sc-f{display:block;margin:14px 2px 6px;font-size:13px;line-height:17px;font-weight:650;color:rgba(235,235,245,.82)}
+.sc-form textarea.ld-field{resize:vertical;line-height:22px}
+.sc-form select.ld-field{appearance:auto}
+.sc-form .ld-btn--primary{margin-top:14px}
+.sc-form .sc-msg{color:#ffd9a0}
+.sc-del{margin-top:6px;color:#ff9aa8}
+.sc-ask{display:flex;flex-direction:column;gap:10px;padding:12px 14px;margin-top:8px;border-radius:16px;border:1px solid rgba(255,107,107,.5);background:rgba(255,107,107,.08);color:#fff}
+.sc-ask[hidden]{display:none}
+.sc-ask>span{display:flex;gap:8px;flex-wrap:wrap}
+.sc-sw{display:flex;align-items:center;gap:12px;margin-top:16px;padding:12px 14px;border-radius:18px;background:var(--sc-glass);border:1px solid var(--sc-line)}
+.sc-sw>span{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+.sc-sw b{font-size:15px;color:#fff}
+.sc-sw small{font-size:13px;line-height:17px;color:rgba(235,235,245,.72)}
+.sc-paid{flex:none;font-style:normal}
+.sc-page .ml-u>span{flex:1 1 auto;min-width:0}
+.sc-page .ml-u .ld-chip{flex:none}
+.sc-page .ml-find{width:100%;box-sizing:border-box}
+.sc-l:focus-visible,.sc-step:focus-visible,.sc-play:focus-visible,.sc-mini:focus-visible,.sc-hbtn:focus-visible,.sc-cta .ld-btn:focus-visible{outline:2px solid var(--sc-acc);outline-offset:2px}
+.sc-step:active,.sc-mini:not(:disabled):active,.sc-hbtn:active{transform:scale(.97)}
+@media (max-width:359px){.sc-h{font-size:20px;line-height:25px}.sc-lt{font-size:21px;line-height:26px}.sc-mrow{gap:6px;padding-left:8px}.sc-mini{position:relative;width:40px;height:44px}.sc-mini::after{content:"";position:absolute;inset:0 -3px}.sc-here{max-width:64px}}
+@media (prefers-reduced-motion:reduce){.sc-bar i{transition:none}.sc-step:active,.sc-mini:not(:disabled):active,.sc-hbtn:active{transform:none}}
+.sc-page .ml-u .ld-chip{min-height:44px}
+/* on the Studio's own page the camera hides the round Back (cam.css); a School page on top of it (back from the checkout, back from
+   sign-in) brings it back, so there is always one visible way out */
+html.st-camone:has(.sc-page) #back.st-back{display:grid!important}

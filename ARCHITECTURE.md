@@ -362,3 +362,14 @@ Her needs (19 Dec 2026): `her-needs-core.js` (`LowiHerNeedsCore`, pure: threshol
 | `supabase/functions/lowi-ai/photorecipe.ts` + action `photorecipe` in `index.ts` | A recipe from a Community meal photo, kept per photo and language in `meal_recipes`; a kept one is answered before a daily unit is taken. |
 | `supabase/functions/n1-push/follow.ts` + `follow()` in `index.ts` | Action `follow` (called by the database when a meal photo is posted): tells followers, with its own caps and book (`n1_follow_done`, `n1_follow_log`), through `push()` and never the reminder budget. |
 | `supabase/tx/follow_meals_20261219.sql` (+ `follow_meals_check_20261219.sql`, read-only) | Tables `meal_follows`, `meal_follow_prefs`, `meal_follow_bans`, `meal_recipes`, `n1_follow_done`, `n1_follow_log`, their functions and the two triggers on `messages` (run once). |
+
+### Studio: the Creator School (20 Dec 2026, DECISIONS.md "the Creator School")
+
+| File | What it does |
+|---|---|
+| `studio/school-core.js` | Pure part (`W.StudioSchoolCore`, also `require`d by the tests): `video` (how a lesson's link plays), `modules`, `progress`, `prune`, `button` (the one main button), `price`, `mins`, `lesson` (the owner's form checked), `move`. |
+| `studio/school.js`, `studio/school.css` | `W.StudioSchool` (`open`, `load`, `title`, `sub`, `icon`, `state`): the School, a lesson and the owner's pages on the Studio's page stack; reads `school` `home`, opens the checkout, confirms on return (`?school_cs=`), keeps progress, ticked steps and the wish on the phone. |
+| `studio/home.js` | `schoolRow()`: the one door (the row under the top bar in the tab, the first row on the Studio's own page); `data-h="school"` opens it. |
+| `supabase/functions/school/index.ts` | Everyone: `home`. A real account: `checkout` (one Stripe payment), `confirm`. Owner only: `save`, `del`, `order`, `settings`, `give`, `people`. Reads and writes the three tables with the service role after checking the caller. |
+| `supabase/functions/stripe-webhook/index.ts` | A paid checkout with metadata `lowi_kind: "school"` calls `school_paid_apply` (once per session); everything else as before. |
+| `supabase/tx/school_20261220.sql` (+ `school_check_20261220.sql`, read-only) | Tables `school_settings`, `school_lessons`, `school_access` (row level security), functions `school_paid_apply`, `school_lessons_order` (run once). |

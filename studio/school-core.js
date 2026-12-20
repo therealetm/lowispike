@@ -1,0 +1,72 @@
+/* studio/school-core.js (20 Dec 2026, Creator School): the plain rules of the School, no page and no network, so tests run them.
+   Emmanuel, 19 Dec 2026: "people are always going to buy knowledge ... your own video school ... you buy it once and you own the keys
+   forever to everything." / "Creator Studio is for content creation. Creator School is for money making."
+   - video(url): how a lesson's video link plays inside the page (an unlisted YouTube or Vimeo link, or a video file), else a link;
+   - modules(lessons): the lessons under their module titles, numbered 1..n over the whole School;
+   - progress(lessons, done): how many are done and which one is next (done lives on the phone);
+   - button(state): the ONE main button of the front page and the smaller one under it;
+   - price(cents, currency, lang), mins(secs), lesson(form): what the owner typed, checked before it is sent. */
+(function (root, make) {
+  if (typeof module === 'object' && module.exports) module.exports = make(); else root.StudioSchoolCore = make();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  var CUR = ['eur', 'usd', 'gbp', 'chf'];
+  function str(v) { return String(v == null ? '' : v); }
+  /* {kind: 'youtube' | 'vimeo' | 'file' | 'link' | '', src}. src of youtube/vimeo is the player address for an <iframe>. Only https. */
+  function video(url) {
+    var u = str(url).trim(), m;
+    if (!/^https:\/\/[^\s<>"']+$/i.test(u)) return {kind: '', src: ''};
+    m = /^https:\/\/(?:www\.|m\.)?youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/|live\/)([A-Za-z0-9_-]{11})(?:[?&#/]|$)/.exec(u) || /^https:\/\/youtu\.be\/([A-Za-z0-9_-]{11})(?:[?&#/]|$)/.exec(u);
+    if (m) return {kind: 'youtube', src: 'https://www.youtube-nocookie.com/embed/' + m[1] + '?autoplay=1&playsinline=1&rel=0&modestbranding=1'};
+    m = /^https:\/\/(?:www\.|player\.)?vimeo\.com\/(?:video\/)?(\d{5,12})(?:\/([0-9a-f]{6,20}))?(?:[?#]([^#]*))?/.exec(u);
+    if (m) { var h = m[2] || (/(?:^|&)h=([0-9a-f]{6,20})/.exec(m[3] || '') || [])[1] || ''; return {kind: 'vimeo', src: 'https://player.vimeo.com/video/' + m[1] + '?autoplay=1&playsinline=1' + (h ? '&h=' + h : '')}; }
+    if (/^https:\/\/[^?#]+\.(mp4|m4v|webm|mov)(?:[?#]|$)/i.test(u)) return {kind: 'file', src: u};
+    return {kind: 'link', src: u};
+  }
+  /* [{name, lessons: [lesson + {n}]}]: lessons that follow each other with the same module title sit together */
+  function modules(lessons) {
+    var out = [], cur = null;
+    (Array.isArray(lessons) ? lessons : []).forEach(function (l, i) {
+      var name = str(l && l.module).trim(), x = {}; for (var k in l) x[k] = l[k]; x.n = i + 1;
+      if (!cur || cur.name !== name) { cur = {name: name, lessons: []}; out.push(cur); }
+      cur.lessons.push(x);
+    });
+    return out;
+  }
+  /* done = {lessonId: time}. next = the first lesson the person may open and has not done; null when there is none */
+  function progress(lessons, done) {
+    var l = Array.isArray(lessons) ? lessons : [], d = done || {}, n = 0, next = null;
+    l.forEach(function (x) { if (d[x.id]) n++; else if (!next && x.open) next = x; });
+    return {done: n, total: l.length, next: next};
+  }
+  /* keep only what belongs to lessons that still exist */
+  function prune(done, lessons) { var o = {}, d = done || {}; (lessons || []).forEach(function (x) { if (d[x.id]) o[x.id] = d[x.id]; }); return o; }
+  /* s = {lessons, done, member, owner, signed, selling, wished}
+     -> {main, second}: add | continue | start | again | free | buy | signin | wish | wished | '' */
+  function button(s) {
+    s = s || {}; var l = Array.isArray(s.lessons) ? s.lessons : [], p = progress(l, s.done);
+    if (!l.length && s.owner) return {main: 'add', second: ''};
+    if (s.member || s.owner) return {main: !l.length ? '' : p.next ? (p.done ? 'continue' : 'start') : 'again', second: ''};
+    var get = s.selling ? (s.signed ? 'buy' : 'signin') : (s.wished ? 'wished' : 'wish');
+    if (l.length && l[0].open && !(s.done || {})[l[0].id]) return {main: 'free', second: get};
+    return {main: get, second: ''};
+  }
+  function price(cents, currency, lang) {
+    var c = str(currency).toLowerCase(), n = (Number(cents) || 0) / 100; if (!(n > 0) || CUR.indexOf(c) < 0) return '';
+    try { return n.toLocaleString(lang === 'de' ? 'de-DE' : lang === 'es' ? 'es-ES' : 'en-IE', {style: 'currency', currency: c.toUpperCase(), minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2}); } catch (e) { return c.toUpperCase() + ' ' + n; }
+  }
+  /* whole minutes, at least 1 when there is any length; 0 = unknown, nothing is shown */
+  function mins(secs) { var s = Number(secs) || 0; return s > 0 ? Math.max(1, Math.round(s / 60)) : 0; }
+  /* the owner's form -> {ok, lesson} or {ok: false, why: 'title' | 'video'} */
+  function lesson(f) {
+    f = f || {}; var title = str(f.title).replace(/\s+/g, ' ').trim().slice(0, 120); if (!title) return {ok: false, why: 'title'};
+    var v = str(f.video).trim().slice(0, 500); if (v && !video(v).kind) return {ok: false, why: 'video'};
+    var m = Number(str(f.minutes).replace(',', '.')) || 0, steps = str(f.steps).split(/\n+/).map(function (x) { return x.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim().slice(0, 200); }).filter(Boolean).slice(0, 12);
+    var o = {module: str(f.module).replace(/\s+/g, ' ').trim().slice(0, 80), title: title, body: str(f.body).replace(/\r\n?/g, '\n').trim().slice(0, 4000), video: v, secs: Math.max(0, Math.min(86400, Math.round(m * 60))), steps: steps};
+    if (f.id) o.id = str(f.id);
+    return {ok: true, lesson: o};
+  }
+  /* move one id one place up (-1) or down (+1); the same list back when it cannot move */
+  function move(ids, id, by) { var a = (ids || []).slice(), i = a.indexOf(id), j = i + (by < 0 ? -1 : 1); if (i < 0 || j < 0 || j >= a.length) return a; a[i] = a[j]; a[j] = id; return a; }
+  return {CUR: CUR, video: video, modules: modules, progress: progress, prune: prune, button: button, price: price, mins: mins, lesson: lesson, move: move};
+});

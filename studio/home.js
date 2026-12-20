@@ -140,6 +140,9 @@
   function ic(n, cls) { return IC[n] ? '<svg ' + SVG + (cls ? ' class="' + cls + '"' : '') + '>' + IC[n] + '</svg>' : (W.LowiDesign ? W.LowiDesign.icon(n, cls) : ''); }
   function chev() { return W.LowiDesign ? W.LowiDesign.icon('chev', 'ld-chev') : '<span class="ld-chev" aria-hidden="true">›</span>'; }
   function row(k, icon, title, sub, extra) { return '<button type="button" class="ld-row st-row" data-h="' + k + '"' + (extra || '') + '><span class="ld-row-ico">' + ic(icon) + '</span><span class="ld-row-tx"><b>' + esc(title) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>' + chev() + '</button>'; }
+  /* 20 Dec 2026 Creator School (studio/school.js; Emmanuel: "let's build that into our app. Maybe in the section of Creator Studio"):
+     its one door. In the tab it is the row under the top bar, on every tab; on the Studio's own page it is the first of the rows. */
+  function schoolRow() { var SC = W.StudioSchool; if (!SC || !SC.open) return ''; IC.school = IC.school || SC.icon(); return row('school', 'school', SC.title(), SC.sub()); }
   var REDUCED = W.matchMedia && W.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ---------- state ---------- */
@@ -318,6 +321,9 @@
     if (top.__k !== rh) { top.__k = rh; top.innerHTML = rh; top.__fw = 0; }
     if (top.__fw !== W.innerWidth && fitTabs(top)) top.__fw = W.innerWidth;
     HUBEL.setAttribute('data-tab', HT);
+    var scs = HUBEL.querySelector('.st-scs'), sch = schoolRow();   /* 20 Dec 2026: the door to the Creator School */
+    if (sch && !scs) { scs = D.createElement('div'); scs.className = 'ld-list st-scs'; HUBEL.insertBefore(scs, pane); }
+    if (scs && scs.__k !== sch) { scs.__k = sch; scs.innerHTML = sch; }
     pane.setAttribute('aria-label', HT === 'you' ? t('tYou') : HT === 'dl' ? t('tDl') : HT === 'me' ? t('tCam') : t('tSwipe'));
     var el = HT === 'swipe' ? swipeHost() : HT === 'dl' ? dlHost() : null;
     if (el) { if (pane.firstChild !== el || pane.childNodes.length !== 1) { pane.innerHTML = ''; pane.__k = ''; pane.appendChild(el); if (HT === 'swipe' && S.render) S.render(); } if (HT === 'dl') dlPaint(); return; }
@@ -377,7 +383,7 @@
     var a = A() || {}, h = '', sp = W.StudioSpoken, n = sp && sp.recorded ? sp.recorded(a) : 0, nm = herName();
     if (mode() === 'talk') h += row('recs', 'rec', t('rRec', {n: n}), t('rRecS')) + row('film', 'film', t('rFilm', {name: nm}), t('rFilmS', {name: nm}));
     /* changed 13 Dec 2026, fourth pass (Emmanuel: "all that stuff that don't work ... remove it"): no AI pictures row (Google billing is off) */
-    h += row('about', 'about', t('rAbout'), t('rAboutS')) + row('swipe', 'swipe', t('rSwipe'), t('rSwipeS')) + row('know', 'know', t('rKnow'), t('rKnowS')) +
+    h += schoolRow() + row('about', 'about', t('rAbout'), t('rAboutS')) + row('swipe', 'swipe', t('rSwipe'), t('rSwipeS')) + row('know', 'know', t('rKnow'), t('rKnowS')) +
       row('texts', 'texts', t('rTexts'), t('rTextsS', {l: liked(a), s: (a.wins || []).length}));
     if (owner()) h += row('agent', 'agent', t('rAgent'), t('rAgentS')) + row('members', 'members', t('rMembers'), t(W.StudioMember && W.StudioMember.isOpen && W.StudioMember.isOpen() ? 'rMembersO' : 'rMembersL')) + row('aiuse', 'aiuse', t('rAiUse'), t('rAiUseS'));
     return '<div class="ld-list st-rows">' + h + '</div>';
@@ -834,6 +840,7 @@
     if (k === 'texts') return textsPage();
     if (k === 'pics') return picsPage();
     if (k === 'agent') return S.openAgent && S.openAgent();
+    if (k === 'school') return W.StudioSchool && W.StudioSchool.open();
     if (k === 'members') return W.StudioMember && W.StudioMember.admin && W.StudioMember.admin();
     if (k === 'aiuse') return W.StudioAiUse && W.StudioAiUse.open();
     if (k === 'pme') return W.StudioAiMedia && W.StudioAiMedia.openMe();

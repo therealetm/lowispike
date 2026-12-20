@@ -1,5 +1,6 @@
 // stripe-webhook (30 Nov 2026): Stripe calls this when a checkout is paid. The signature (STRIPE_WEBHOOK_SECRET) is checked, every
 // session counts once (public.credit_purchases), then the pack's credits are added (public.ai_credit_give). Deploy without JWT check.
+// 20 Dec 2026: a session with metadata lowi_kind "school" gives the Creator School's keys instead (public.school_paid_apply).
 const URL0 = Deno.env.get("SUPABASE_URL")!, SRK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const H = { apikey: SRK, Authorization: "Bearer " + SRK, "Content-Type": "application/json" };
 async function hmac(secret: string, msg: string) {
@@ -18,6 +19,14 @@ Deno.serve(async (req) => {
   const ev = JSON.parse(body);
   if (ev.type !== "checkout.session.completed" && ev.type !== "checkout.session.async_payment_succeeded") return new Response("ok");
   const s = ev.data?.object || {}; if (s.payment_status !== "paid") return new Response("ok");
+  /* 20 Dec 2026 Creator School: a one-time payment for the keys (supabase/functions/school "checkout"). Once per session, for good. */
+  if (s.metadata?.lowi_kind === "school") {
+    const su = String(s.metadata?.uid || "");
+    if (s.mode !== "payment" || !/^[0-9a-f-]{36}$/i.test(su)) return new Response("ok");
+    const sr = await fetch(URL0 + "/rest/v1/rpc/school_paid_apply", { method: "POST", headers: H, body: JSON.stringify({ p_session: String(s.id), p_uid: su, p_amount: Number(s.amount_total) || 0, p_currency: String(s.currency || "eur") }) });
+    if (!sr.ok) { console.error("school", sr.status, await sr.text()); return new Response("db", { status: 500 }); }   /* Stripe tries again later */
+    return new Response("ok");
+  }
   const uid = String(s.metadata?.uid || s.client_reference_id || ""), credits = Math.max(0, Math.min(10000, Number(s.metadata?.credits) || 0));
   if (!/^[0-9a-f-]{36}$/i.test(uid) || !credits) return new Response("ok");
   const r = await fetch(URL0 + "/rest/v1/rpc/credit_purchase_apply", { method: "POST", headers: H, body: JSON.stringify({ p_session: String(s.id), p_uid: uid, p_credits: credits, p_amount: Number(s.amount_total) || 0, p_currency: String(s.currency || "eur") }) });

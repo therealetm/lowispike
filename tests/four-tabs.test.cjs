@@ -7,7 +7,7 @@ const js = R('redesign-p1.js'), css = R('redesign-p1.css'), p2 = R('redesign-p2.
    the companion second (was: Misty, Community) */
 test('the bar has four tabs in order: Community, the companion, creator room, widget room', () => {
   const m = js.match(/<div class="rd-tabs" role="tablist">(.*?)<\/div>/)[1];
-  assert.deepStrictEqual([...m.matchAll(/data-rd="(\w+)"/g)].map(x => x[1]), ['foryou', 'home', 'studio', 'widgets']);
+  assert.deepStrictEqual([...m.matchAll(/data-rd="(\w+)"/g)].map(x => x[1]), ['foryou', 'home', 'widgets', 'studio']);   /* changed 20 Dec 2026 (lead): Studio moves to the last place */
   assert.match(js, /k === 'widgets'\) \{ (?:stud\(false\); )?ward\(!H\.classList\.contains\('rd-wardon'\)\); sync\(\); \}/);
   assert.match(js, /k === 'studio'\)[^\n]*location\.href = 'studio\/'/, 'studio\/ as a page stays the fallback (13 Dec 2026: it opens inside the app first, studio-frame.js)');
   assert.match(js, /const sel = (?:H\.classList\.contains\('rd-studon'\) \? 'studio' : )?H\.classList\.contains\('rd-wardon'\) \? 'widgets' : t;/, 'the fourth tab is selected while the widget room is open');

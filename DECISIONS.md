@@ -4149,3 +4149,7 @@ The owner, from his phone, the same evening the real visitors went live (they sa
 - Not changed: who visits (only your tree), how many (6, 4, 2), the tap's quiet line, the flat pictures where Home is a still picture (they are still hidden in all of these states), XP (none), the tutorial.
 - Cost, measured in Chromium with software drawing on a shared machine (relative only): Home is drawn as before (191 draw calls with six visitors either way). In the ride the picture with her goes from 17 draw calls to 165 with six visitors, and the work per ride frame on the main thread from 0.26 ms to 0.78 ms; the frame time there was 282 ms before and 292 ms after against 288 ms with nobody (noise). Not measured on a real phone.
 - Limits: walked in Chromium at 390x844 and 320x568 with a pretend server; the shake was a made-up `devicemotion` event and the tilt a made-up gyro swing; not on a real phone. The menu could not be opened in the walk (the redesigned Home closes it at once), so "aside" was walked through the ride only.
+
+## 20 Dec 2026: the widget room is the third tab, the Studio the last
+
+Emmanuel: "Move creator Studio to the last page of menu so widget is 3rd place." The tab bar is now Community, companion, widgets, Studio (`redesign-p1.js`). Nothing else about the tabs changes.

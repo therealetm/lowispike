@@ -24,7 +24,7 @@ const without = k => { const o = Object.assign({}, DONE); delete o[k]; return o;
 
 test('the tab row reads Community, the companion, Studio, Widgets, in the page itself (keyboard and screen reader follow)', () => {
     const row = p1.match(/<div class="rd-tabs" role="tablist">(.*?)<\/div>/)[1];
-    assert.deepStrictEqual([...row.matchAll(/data-rd="(\w+)"/g)].map(x => x[1]), ['foryou', 'home', 'studio', 'widgets']);
+    assert.deepStrictEqual([...row.matchAll(/data-rd="(\w+)"/g)].map(x => x[1]), ['foryou', 'home', 'widgets', 'studio']);   /* changed 20 Dec 2026 (lead): Studio moves to the last place */
     assert.strictEqual((row.match(/role="tab"/g) || []).length, 4, 'four tabs, each a button with role tab');
     assert.doesNotMatch(p1, /\.rd-t\[data-rd="foryou"\]\{order/, 'no CSS reordering in this module: the order is the DOM order');
     assert.match(p1, /dock\.querySelector\('\[data-rd="home"\]'\)\.textContent = wnm\('Misty'\)/, 'her tab keeps her own name as its spoken label');

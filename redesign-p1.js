@@ -96,7 +96,7 @@
             '<button type="submit" class="rd-i rd-send rd-send0" data-rd="send">' + IC.up + '</button>' +
             '<div class="rd-tools"><button type="button" class="rd-i rd-x" data-rd="x">' + IC.x + '</button><i class="rd-sp"></i><button type="button" class="rd-i rd-tmic" data-rd="mic">' + IC.mic + '</button><button type="submit" class="rd-i rd-send" data-rd="send">' + IC.up + '</button></div>' +
             '<div class="rd-recrow"><button type="button" class="rd-i rd-x" data-rd="rx">' + IC.x + '</button><span class="rd-wave rd-live" aria-hidden="true">' + Array.from({ length: 30 }, (_, i) => '<i style="height:' + (22 + (i * 37) % 70) + '%"></i>').join('') + '</span><b class="rd-rt"><i class="rd-dot"></i><span>0:00</span></b><button type="button" class="rd-i rd-send" data-rd="rsend">' + IC.up + '</button></div></form>' +
-            '<div class="rd-tabs" role="tablist"><button type="button" role="tab" class="rd-t" data-rd="foryou"></button><button type="button" role="tab" class="rd-t" data-rd="home"></button><button type="button" role="tab" class="rd-t" data-rd="studio"></button><button type="button" role="tab" class="rd-t" data-rd="widgets"></button></div>';
+            '<div class="rd-tabs" role="tablist"><button type="button" role="tab" class="rd-t" data-rd="foryou"></button><button type="button" role="tab" class="rd-t" data-rd="home"></button><button type="button" role="tab" class="rd-t" data-rd="widgets"></button><button type="button" role="tab" class="rd-t" data-rd="studio"></button></div>';
         D.body.appendChild(dock);
         label();
         dock.addEventListener('click', e => {

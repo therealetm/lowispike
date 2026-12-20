@@ -120,3 +120,5 @@ Race a friend (9 Dec 2026): not in the tour (`news.json` for its release: `"tuto
 Her card (15 Dec 2026): a small round number top left on Home is her level; one tap opens her page with her card. Not in the tour and no new tour step (tutorial updates are paused; the button has a spoken label in EN, DE and ES, and her page and card explain themselves). Evolving into a new form now ends on "See her card" or "Continue".
 
 Her card, round 2 (15 Dec 2026): the level ring stays top left on Home, a little lower and further in than before (clear of the glass orb), and fades away while she swims under it or speaks there. Evolving into a new form is now a full-screen moment that ends on "See her card" or "Continue". No tour step changes.
+
+After onboarding (20 Dec 2026, chat-first): set-up still ends on the companion and the tour still starts and runs there. From the next opening on, a person who has finished set-up (and has no tour waiting) opens on the Community chat, the first tab; the companion is the second tab. Nothing in the onboarding copy or the tutorial steps names a tab's position, so no copy changed.

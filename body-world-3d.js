@@ -694,7 +694,7 @@
         const wake = () => { if (kicked) return; kicked = true; kick(); };
         api.wake = wake;
         const coverUp = () => !!(W.LowiBoot && W.LowiBoot.done && !W.LowiBoot.done());
-        if (!(LL && LL.known && LL.start === 'community') || homeSeen()) {
+        if (!(LL && LL.start === 'community') || homeSeen()) {
             /* the companion's world as start screen, for someone who has been here before: its still picture is on screen (the launch
                cover, then behind the stage), so the world is built right after the cover lifts instead of competing with it */
             if (LL && LL.known && H.classList.contains('rd-p1') && coverUp()) W.addEventListener('lowi:boot-ready', () => setTimeout(wake, 0), { once: true });
@@ -703,8 +703,52 @@
         else {
             const tabEl = D.getElementById('tab-home');
             if (tabEl && W.MutationObserver) { const mo = new MutationObserver(() => { if (kicked) { mo.disconnect(); return; } if (homeSeen()) { mo.disconnect(); wake(); } }); mo.observe(tabEl, { attributes: true, attributeFilter: ['class'] }); mo.observe(H, { attributes: true, attributeFilter: ['class'] }); }
-            const pre = () => { if (kicked || api.state === 'fallback') return; try { import('./' + THREE_FILE + q).catch(() => {}); import('./' + SCENE_FILE + q).catch(() => {}); } catch (e) { } };
-            const later = () => setTimeout(() => { if (W.requestIdleCallback) W.requestIdleCallback(pre, { timeout: 4000 }); else pre(); }, 4000);
+            /* 20 Dec 2026 (chat-first, owner: "if the chat is the first thing that opens, then at least the companion has time to load
+               in the background, so that when they switch to the companion, that lag doesn't come"): the app now opens on Community for
+               everyone, so her world is no longer left for the first switch. Once the chat has drawn (the cover is gone, two frames,
+               a good second and a quiet moment later) the world is built behind it in steps, each in its own quiet moment so typing and scrolling
+               stay smooth: the two code files, then the scene with its textures, then ONE picture drawn at Home's size, which is what
+               makes the phone ready its graphics programs. After that it does not draw again until her tab is shown (shouldRender;
+               behind steady Community the world rests as it always has). Never while the app is in the background (it waits for
+               it to come back), never with Save Data or without 3D (shouldUse3D above), and a tap on her tab meanwhile simply
+               takes over (wake). LowiWorld3D.warmth: '' | 'wait' | 'code' | 'world' | 'drawn', for a check. */
+            api.warmth = 'wait';
+            const WARM_AFTER = 1200;   /* ms after the chat's first frames: its own messages and pictures come in first */
+            /* a quiet moment: nobody has touched the screen or a key for a good second and no text field has the keyboard (each step
+               holds the page for a moment, longest on an older phone, so it never lands under a finger or in the middle of a sentence;
+               someone who keeps typing gets the world on their first switch, as before) */
+            let lastIn = 0; const IN = ['pointerdown', 'pointermove', 'touchstart', 'touchmove', 'wheel', 'keydown'], seen = () => { lastIn = Date.now(); };
+            IN.forEach(ev => { try { W.addEventListener(ev, seen, { passive: true, capture: true }); } catch (e) { } });
+            const inOff = () => IN.forEach(ev => { try { W.removeEventListener(ev, seen, { capture: true }); } catch (e) { } });
+            const typing = () => { try { const a = D.activeElement; return !!(a && a !== D.body && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName || ''))); } catch (e) { return false; } };
+            const quiet = (fn, ms) => {
+                const go = () => { if (Date.now() - lastIn < 1200 || typing()) { setTimeout(go, 600); return; } if (W.requestIdleCallback) W.requestIdleCallback(() => { if (Date.now() - lastIn < 1200 || typing()) setTimeout(go, 600); else fn(); }, { timeout: ms }); else setTimeout(fn, 60); };
+                go();
+            };
+            const shownNow = fn => { if (!D.hidden) { fn(); return; } const on = () => { if (D.hidden) return; D.removeEventListener('visibilitychange', on); setTimeout(fn, 400); }; D.addEventListener('visibilitychange', on); };
+            /* unseen: her tab is not the one shown and the canvas is not on screen (in the hidden tab, or faded out behind Community) */
+            const unseen = () => { try { if (homeSeen() || !canvas) return false; if (!canvas.isConnected || !canvas.offsetParent) return true; return +W.getComputedStyle(canvas).opacity === 0; } catch (e) { return false; } };
+            const draw1 = () => {
+                try {
+                    if (world && !api.lost && !lent && !D.hidden && world.warmFrame && !api.warmed1) {
+                        const u = unseen();
+                        if (u && mode === 'home') world.resize(W.innerWidth, W.innerHeight);
+                        api.warmed1 = world.warmFrame(u) || true;
+                    }
+                } catch (e) { }
+                api.warmth = 'drawn'; inOff();
+            };
+            const pre = () => {
+                if (api.state === 'fallback') return;
+                if (kicked) { api.warmth = 'world'; inOff(); return; }   /* her tab was opened meanwhile: the world is being built for it */
+                api.warmth = 'code';
+                Promise.all([import('./' + THREE_FILE + q), import('./' + SCENE_FILE + q)]).then(() => shownNow(() => quiet(() => {
+                    api.warmth = 'world';
+                    if (api.state === 'fallback') return;
+                    wake(); (loading || Promise.resolve(null)).then(w => { if (w) shownNow(() => quiet(draw1, 1500)); });
+                }, 1500))).catch(() => { });
+            };
+            const later = () => (W.requestAnimationFrame || setTimeout)(() => (W.requestAnimationFrame || setTimeout)(() => setTimeout(() => shownNow(() => quiet(pre, 1500)), WARM_AFTER)));
             if (W.LowiBoot && W.LowiBoot.done && W.LowiBoot.done()) later(); else W.addEventListener('lowi:boot-ready', later, { once: true });
         }
         /* only while Home is the page you see (or the Community warp is showing it): behind Community this measured the whole page

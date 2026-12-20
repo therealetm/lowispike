@@ -1114,6 +1114,25 @@ export function createWorld(THREE, canvas, opts) {
     function stop() { running = false; if (raf) cancelAnimationFrame(raf); raf = 0; if (wake) { clearTimeout(wake); wake = 0; } nextGap = 0; }
     function fps() { if (!frames.length) return 0; return Math.round(frames.length / frames.reduce((a, b) => a + b, 0)); }
     function renderOnce() { step(0.016); drawFrame(0.016); }
+    /* 20 Dec 2026 (chat-first: the app opens on Community and her world is made ready behind it, body-world-3d.js): one whole frame
+       while nobody can see the canvas. The frame hooks run once (she is built by hers, jelly-home.js), then everything a hook keeps
+       in the scene but hides while Home is away (userData.lwKeep, her body) counts as shown for this one unseen picture, so the phone
+       readies its graphics programs and pictures now and not on the first switch to her tab. Seen (unseen false): only the programs
+       are readied, nothing is drawn. Whatever was hidden is hidden again before this returns. */
+    function warmFrame(unseen) {
+        const out = { hooks: 0, shown: 0, drawn: false };
+        guard.run('step', () => step(0.016));
+        const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+        frameFns.forEach(fn => { hookGuard.run('onFrame', () => fn(0.016, now)); out.hooks++; });
+        const hid = [];
+        try { scene.children.forEach(o => { if (o && o.userData && o.userData.lwKeep && !o.visible) { o.visible = true; hid.push(o); } }); } catch (e) { }
+        out.shown = hid.length;
+        try { if (renderer.compile) renderer.compile(scene, camera); } catch (e) { }
+        if (unseen) out.drawn = !!guard.run('render', () => drawFrame(0.016));
+        hid.forEach(o => { o.visible = false; });
+        paintNow = true;
+        return out;
+    }
     /* 6 Dec 2026 (Emmanuel: "when I click on my companion ... where's the game?"): the stream ride borrows this renderer and its
        canvas (one GPU context for both). While lent nothing here draws (idle) and nothing resizes the canvas (a Home re-layout
        under the ride only notes the new size); size() is the ride's own way to size it. Given back, the world takes its own size
@@ -1174,5 +1193,5 @@ export function createWorld(THREE, canvas, opts) {
         return n || {};
     }
     setTheme(opts.theme || 'dark');
-    return { scene, camera, hub, regions, onFrame, memU, onDrawn, setPainter, resize, placesLook, setFocus, setMode, setCover, coverLook: () => +coverK.toFixed(3), drag, release, zoom, setPull, setGyro, setGlow, setTend, beaconLook, feelLook, setTheme, flyTo, pick, project, start, stop, fps, renderOnce, warm, get warmed() { return warmed; }, lend, get lent() { return lentTo; }, dispose, get running() { return running; }, get dpr() { return dpr; }, get resting() { return resting; }, get idling() { return idling; }, nudge() { if ((resting || idling) && (wake || nextGap > 0)) { nextGap = 0; askFrame(); } }, repaint() { paintNow = true; sinceDraw = 1e9; if (wake || nextGap > 0) { nextGap = 0; askFrame(); } }, sky: skyDraw, skyAim, skyWorlds, cosmosLook: () => ({ vis: !!(cosmos && cosmos.g.visible), rv: typeof cosmosRv === 'number' ? +cosmosRv.toFixed(3) : -1, gx: +cosmosGx.toFixed(3), d: +rig.dist.toFixed(2), m: +((rig.maxD || 14) * 1.05).toFixed(2), stars: cosmos ? +cosmos.stars.material.uniforms.uO.value.toFixed(3) : 0, oth: cosmos && cosmos.others[0] ? +cosmos.others[0].material.uniforms.uO.value.toFixed(3) : 0 }), rig, renderer };
+    return { scene, camera, hub, regions, onFrame, memU, onDrawn, setPainter, resize, placesLook, setFocus, setMode, setCover, coverLook: () => +coverK.toFixed(3), drag, release, zoom, setPull, setGyro, setGlow, setTend, beaconLook, feelLook, setTheme, flyTo, pick, project, start, stop, fps, warmFrame, renderOnce, warm, get warmed() { return warmed; }, lend, get lent() { return lentTo; }, dispose, get running() { return running; }, get dpr() { return dpr; }, get resting() { return resting; }, get idling() { return idling; }, nudge() { if ((resting || idling) && (wake || nextGap > 0)) { nextGap = 0; askFrame(); } }, repaint() { paintNow = true; sinceDraw = 1e9; if (wake || nextGap > 0) { nextGap = 0; askFrame(); } }, sky: skyDraw, skyAim, skyWorlds, cosmosLook: () => ({ vis: !!(cosmos && cosmos.g.visible), rv: typeof cosmosRv === 'number' ? +cosmosRv.toFixed(3) : -1, gx: +cosmosGx.toFixed(3), d: +rig.dist.toFixed(2), m: +((rig.maxD || 14) * 1.05).toFixed(2), stars: cosmos ? +cosmos.stars.material.uniforms.uO.value.toFixed(3) : 0, oth: cosmos && cosmos.others[0] ? +cosmos.others[0].material.uniforms.uO.value.toFixed(3) : 0 }), rig, renderer };
 }

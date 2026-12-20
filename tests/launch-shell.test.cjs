@@ -118,9 +118,11 @@ test('one colour from the iOS launch to the first frame, and the opening is a cu
 
 test('Community start: the 3D world loads when it is first opened, its files a few seconds after the app is ready', () => {
     const b3 = read('body-world-3d.js');
-    assert.match(b3, /if \(!\(LL && LL\.known && LL\.start === 'community'\) \|\| homeSeen\(\)\)/);
+    /* changed 20 Dec 2026 (chat-first): the app opens on Community for everyone who has finished onboarding, known on this phone or
+       not, and the world is then built behind the chat once it has drawn (tests/chat-first-20261220.test.cjs), no longer only its files */
+    assert.match(b3, /if \(!\(LL && LL\.start === 'community'\) \|\| homeSeen\(\)\)/);
     assert.match(b3, /mo\.observe\(tabEl, \{ attributes: true, attributeFilter: \['class'\] \}\)/, 'opening the companion tab wakes it');
-    assert.match(b3, /import\('\.\/' \+ THREE_FILE \+ q\)\.catch/, 'quiet prefetch of the code files only');
+    assert.match(b3, /Promise\.all\(\[import\('\.\/' \+ THREE_FILE \+ q\), import\('\.\/' \+ SCENE_FILE \+ q\)\]\)\.then\(\(\) => shownNow\(\(\) => quiet\(/, 'the code files first, then the world in a quiet moment (changed 20 Dec 2026, chat-first)');
     assert.match(b3, /W\.addEventListener\('lowi:boot-ready', \(\) => setTimeout\(wake, 0\), \{ once: true \}\)/, 'on a world start it is built right after the cover lifts');
     assert.match(html, /if \(window\.LowiLaunch && LowiLaunch\.known && H\.classList\.contains\("rd-p1"\)\) coming = false;/, 'the boot gate does not wait for the world when its picture is there');
 });

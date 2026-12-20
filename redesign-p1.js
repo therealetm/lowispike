@@ -88,13 +88,15 @@
         /* 13 Dec 2026 (Emmanuel: "the same buttons in the chat should look like in the home ... so it doesn't look like two different chats"):
            the bar is the Community composer's twin: camera, field, mic, send. No "+" (it opened the widget room, which has its own tab) and
            no separate voice button. */
+        /* 20 Dec 2026 (chat-first, owner: "the companion interface into page 2 and the community chat into page 1"): the tab row reads
+           Community, the companion, Studio, Widgets. The order is the order in the page, so the keyboard and a screen reader follow it. */
         dock.innerHTML = '<form class="rd-bar" autocomplete="off" data-mode="misty"><button type="button" class="rd-i rd-cam" data-rd="cam">' + IC.cam + '</button>' +
             '<label class="rd-f"><textarea class="rd-in" rows="1" data-mic="off" enterkeyhint="send" autocapitalize="sentences" maxlength="2000"></textarea></label>' +
             '<button type="button" class="rd-i" data-rd="mic">' + IC.mic + '</button>' +
             '<button type="submit" class="rd-i rd-send rd-send0" data-rd="send">' + IC.up + '</button>' +
             '<div class="rd-tools"><button type="button" class="rd-i rd-x" data-rd="x">' + IC.x + '</button><i class="rd-sp"></i><button type="button" class="rd-i rd-tmic" data-rd="mic">' + IC.mic + '</button><button type="submit" class="rd-i rd-send" data-rd="send">' + IC.up + '</button></div>' +
             '<div class="rd-recrow"><button type="button" class="rd-i rd-x" data-rd="rx">' + IC.x + '</button><span class="rd-wave rd-live" aria-hidden="true">' + Array.from({ length: 30 }, (_, i) => '<i style="height:' + (22 + (i * 37) % 70) + '%"></i>').join('') + '</span><b class="rd-rt"><i class="rd-dot"></i><span>0:00</span></b><button type="button" class="rd-i rd-send" data-rd="rsend">' + IC.up + '</button></div></form>' +
-            '<div class="rd-tabs" role="tablist"><button type="button" role="tab" class="rd-t" data-rd="home"></button><button type="button" role="tab" class="rd-t" data-rd="foryou"></button><button type="button" role="tab" class="rd-t" data-rd="studio"></button><button type="button" role="tab" class="rd-t" data-rd="widgets"></button></div>';
+            '<div class="rd-tabs" role="tablist"><button type="button" role="tab" class="rd-t" data-rd="foryou"></button><button type="button" role="tab" class="rd-t" data-rd="home"></button><button type="button" role="tab" class="rd-t" data-rd="studio"></button><button type="button" role="tab" class="rd-t" data-rd="widgets"></button></div>';
         D.body.appendChild(dock);
         label();
         dock.addEventListener('click', e => {
@@ -137,7 +139,7 @@
         if (room && room.getAttribute('aria-selected') === 'true') { const c = row.querySelector('.rm-tab[data-rm="chat"]'); if (c) c.click(); }
     }
 
-    let last = '';
+    let last = '', lastTab = '';
     function sync() {
         const t = curTab(), main = D.getElementById('main'), shown = !!main && !main.classList.contains('hidden');
         H.classList.toggle('rd-home', shown && t === 'home');
@@ -149,6 +151,12 @@
         if (dock) for (const b of dock.querySelectorAll('.rd-t')) b.setAttribute('aria-selected', String(b.dataset.rd === sel));
         if (t === 'foryou') community();
         const l = H.lang; if (l !== last) { last = l; label(); }
+        /* 20 Dec 2026 (chat-first): the app opens on Community, so her tab is now first seen on a tap, not under the launch cover. Without
+           the 3D world (Reduce Motion, Save Data, no WebGL) her standing picture is put up by a once-a-second look (jelly-home.js
+           stillTick), and until it came the old Home menu showed for a moment. That look also answers this event, so it is asked for
+           in the frame her tab appears (this runs before that frame is drawn). The empty key means no portrait was drawn. */
+        if (t === 'home' && lastTab !== 'home' && shown && H.classList.contains('bw3-off')) { try { W.dispatchEvent(new CustomEvent('lowi:portrait', { detail: { key: '', why: 'tab' } })); } catch (e) { } }
+        lastTab = shown ? t : '';
     }
     W.addEventListener('lowi:studio-frame', () => { try { sync(); } catch (e) { } });
     /* 13 Dec 2026 (owner's iPhone and iPad screenshots: a black band at the bottom of every screen): in the home-screen app the page can

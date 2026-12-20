@@ -606,10 +606,33 @@ html.lw-poster.rd-p1 #tab-home .bw3-stage{background:#0b1020 var(--lw-poster,url
   try { st = localStorage.getItem("lowi.redesign.start"); S = JSON.parse(localStorage.getItem("lowi.launch.shell") || "null"); } catch(e){}
   if (!S || S.v !== 1 || (S.tab !== "home" && S.tab !== "foryou")) S = null;
   /* 13 Dec 2026 (owner: the app flashed Community on opening): the app opens on Misty's tab, the first tab, unless Community was chosen as the start */
-  var tab = st === "community" ? "foryou" : "home";
+  /* 20 Dec 2026 (chat-first, owner: "move the companion interface into page 2 and the community chat into page 1 ... if the chat is
+     the first thing that opens, then at least the companion has time to load in the background"): Community is the first tab and the
+     screen the app opens on for everyone who has finished onboarding; her world is built behind it once the chat has drawn
+     (body-world-3d.js). The companion stays the opening screen for a first start, an unfinished set-up or sign-in, a tour that is
+     waiting or running, a door app, a quick way back from a door, and any link that carries a place to go (a hash or a query):
+     all of those land where they did. lowi.redesign.start = "misty" keeps the companion as the opening screen on one phone. */
+  function settled(){
+    try {
+      if (/(^|\s)(lowi-door|lw-quick)(\s|$)/.test(H.className)) return false;
+      if ((location.hash || "").length > 1) return false;
+      var qs = (location.search || "").replace(/^\?/, "").split("&"), i;
+      for (i = 0; i < qs.length; i++) if (qs[i] && !/^(v|q|redesign|rdp\d)(=|$)/.test(qs[i])) return false;
+      var v2 = localStorage.getItem("lowispike.v2") || "";
+      if (!/"setupDone"\s*:\s*true/.test(v2) || /"setupMid"\s*:\s*(1|true)/.test(v2)) return false;
+      if (!localStorage.getItem("lowispike.companion.v1")) return false;
+      var g = localStorage.getItem("lowi.gate"), a = JSON.parse(localStorage.getItem("lowi.auth") || "null"), u = a && a.user;
+      if (!(u && !u.is_anonymous && u.email) && g !== "try" && g !== "skip") return false;
+      if (localStorage.getItem("lowi.playfirst") === "1") return false;
+      var t = JSON.parse(localStorage.getItem("lowispike.tutorial-auto.v1") || "null");
+      if (t && (t.s === "pending" || t.s === "running" || t.s === "offered")) return false;
+      return true;
+    } catch(e){ return false; }
+  }
+  var tab = st === "community" ? "foryou" : st === "misty" ? "home" : settled() ? "foryou" : "home";
   var known = !!S && !/(^|\s)(lowi-door|lw-quick)(\s|$)/.test(H.className);
   window.LowiLaunch = { tab: tab, start: tab === "home" ? "misty" : "community", known: known, shell: S };
-  if (known && tab !== "home") return;
+  if (tab !== "home") return;   /* 20 Dec 2026: behind Community the world's files load after the chat has drawn, never beside it */
   if (known) { var pl = document.createElement("link"); pl.rel = "preload"; pl.as = "image"; pl.href = "launch/home-poster.webp"; document.head.appendChild(pl); }
   ["vendor/three-0.160.1.module.min.js?v=20261220-164429", "body-world-3d-scene.js?v=20261220-164429"].forEach(function(h){
     var l = document.createElement("link"); l.rel = "modulepreload"; l.href = h; document.head.appendChild(l);
@@ -5662,7 +5685,12 @@ document.addEventListener("click", e => { const b = e.target.closest && e.target
 (function fyTopOnOpen(){ let was = false;
   const vis = () => { const f = document.getElementById("fyFeed"); if (!f) return false; const r = f.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !f.closest("[hidden]"); };
   const check = () => { const now = vis(); if (now && !was) { const f = document.getElementById("fyFeed"); f.scrollTop = 0; requestAnimationFrame(() => { f.scrollTop = 0; }); setTimeout(() => { if (vis()) f.scrollTop = 0; }, 250); } was = now; };
-  const start = () => { try { new MutationObserver(check).observe(document.body, {subtree: true, childList: true, attributes: true, attributeFilter: ["hidden", "class", "data-rm-view"]}); } catch (e) {} check(); };
+  /* 20 Dec 2026 (chat-first: the app opens on Community, so For You's list exists while the rest of the app is still loading): this
+     looked at the list's box after every change anywhere in the page, and each look made the browser lay the whole page out again:
+     1.6 s of an opening in the test browser. One look per drawn frame is all it needs (the list is put at the top in the same frame
+     it appears), and none while the app is in the background. */
+  let asked = 0; const soon = () => { if (asked) return; asked = requestAnimationFrame(() => { asked = 0; check(); }); };
+  const start = () => { try { new MutationObserver(soon).observe(document.body, {subtree: true, childList: true, attributes: true, attributeFilter: ["hidden", "class", "data-rm-view"]}); } catch (e) {} check(); };
   if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
 })();
 function renderForYou(el){
@@ -8508,7 +8536,10 @@ const TAGS = GOAL_TAGS.concat(COND_TAGS).map(x => x[0]);
 const isCondTag = k => COND_TAGS.some(x => x[0] === k);
 function tagLabel(k){ const f = GOAL_TAGS.concat(COND_TAGS).find(x => x[0] === k); return f ? f[1] : k; }
 window.LowiTags = {goals: GOAL_TAGS, conds: COND_TAGS, isCond: isCondTag, label: tagLabel};
-function showMain(){ $("#main").classList.remove("hidden"); goTab("home"); }
+/* 20 Dec 2026 (chat-first): Home is laid out first, unseen under the launch cover, so everything that expects it finds it; then, in
+   the same breath, the app goes to the screen it opens on (#lwPre: Community for everyone who has finished onboarding). */
+function showMain(){ $("#main").classList.remove("hidden"); goTab("home");
+  try { const L = window.LowiLaunch; if (L && L.tab === "foryou" && !window.LowiDoor) { goTab("foryou"); L.opened = TAB; } } catch(e){ console.error(e); } }
 /* Oct 21: the bottom menu bar is gone. lowiOpen(t) is what tapping its icons did (Cook opens on its Cook page); Home's bubbles,
    Community's sidebar and the tutorial call it. */
 /* 4 Dec 2026 (Emmanuel: delete the old Cook screen): every "open Cook" now opens the real Kitchen (fridge-kitchen.js:

@@ -4068,3 +4068,8 @@ The owner (German): "Testet zusätzlich auch bitte alle Tastaturen, denn irgendw
 - Decided: no letters and no red on a profile. The third number is the average percent of the person's meals (`LowiAmpel.pct(detail, lvl)`); while that rule is missing the cell is hidden. Tiles show only the chip `LowiAmpel.html` draws. The page's own stand-in letter, the mix bar and "Mostly E" are gone.
 - Decided: the AI explainer in For You is removed: the ✨ Words button, the "What this video says" sheet and fy-ai.js. The server action `fyfill` (lowi-ai) stays as it was; nothing in the app calls it. This ends "For You video posts get ✨ Words" of 25 Nov 2026.
 - Designed first as a static mock (390 and 320 wide), then built. Checked in Chromium at 390x844 and 320x568 in English and German (also Reduce Motion), Spanish at 390; not on a real phone.
+
+## 20 Dec 2026, evening: a chat photo post fills the visible chat again (screenshot format)
+
+- The owner: "The format of the picture is wrong. Remember I wanted ppl to screenshot the chat. That's why we had the format for our chat look filling."
+- Decided: a photo post in the chat is as tall as the visible chat list (at most 9:16), with the details written on the photo and a typed caption inside that height, so one screenshot is one whole post. The square photo of earlier today is gone.

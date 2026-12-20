@@ -119,6 +119,7 @@ test('the chat card: name only (no pill, no sign / type / birthday line), the ph
     // the details are written on the photo: one grid cell stack, the photo spans it, name and label sit at its bottom, the heart too
     assert.match(css, /\.cm-msg\.lm-post\{padding:0!important;overflow:hidden!important\}/, 'the photo fills the card edge to edge');
     assert.match(css, /\.cm-bub\.lm-card>\.cs-photo\{grid-row:1\/4;grid-column:1;/);
+    assert.match(css, /\.cm-bub\.lm-card\{display:grid!important;[^}]*height:min\(calc\(\(100vw - 40px\) \* 16 \/ 9\),calc\(var\(--cml-h,460px\) - 14px\)\)!important/, 'the post fills the visible chat (screenshot format)');
     assert.match(css, /\.cm-bub\.lm-card>\.cs-by\{grid-row:2;grid-column:1;/);
     assert.match(css, /\.cm-bub\.lm-card>\.lm-band\{grid-row:3;grid-column:1;/);
     assert.match(css, /\.cm-bub\.lm-card>\.cm-rx\{grid-row:1\/4;grid-column:1;justify-self:end;align-self:end;/);

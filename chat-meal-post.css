@@ -249,8 +249,8 @@ html[data-tb-keep] body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm
    poster typed stays under the photo. Laid out as one grid cell stack so the lines can never leave the photo.
    html:not([data-lm-off]) is always true: it only lifts these rules to the weight of the block above, in every theme. */
 html:not([data-lm-off]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-msg.lm-post{padding:0!important;overflow:hidden!important}
-html:not([data-lm-off]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-msg.lm-post>.cm-bub.lm-card{display:grid!important;grid-template-columns:minmax(0,1fr);grid-template-rows:1fr auto auto;position:relative!important}
-html:not([data-lm-off]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-bub.lm-card>.cs-photo{grid-row:1/4;grid-column:1;aspect-ratio:1/1;border-radius:0!important}
+html:not([data-lm-off]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-msg.lm-post>.cm-bub.lm-card{display:grid!important;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto auto;position:relative!important;height:min(calc((100vw - 40px) * 16 / 9),calc(var(--cml-h,460px) - 14px))!important;min-height:300px!important}
+html:not([data-lm-off]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-bub.lm-card>.cs-photo{grid-row:1/4;grid-column:1;aspect-ratio:auto;height:auto!important;min-height:0!important;align-self:stretch;border-radius:0!important}
 html:not([data-lm-off]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-bub.lm-card>.cs-photo img{border-radius:0!important}
 html:not([data-lm-off]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-bub.lm-card>.cs-photo::after{content:"";position:absolute;left:0;right:0;bottom:0;height:58%;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,0) 0%,rgba(0,0,0,.34) 42%,rgba(0,0,0,.78) 100%)}
 html:not([data-lm-off]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-bub.lm-card>.cs-by{grid-row:2;grid-column:1;position:relative!important;z-index:2;min-height:0!important;padding:0 72px 2px 16px!important;pointer-events:none}
@@ -262,8 +262,11 @@ html:not([data-lm-off]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmLis
 html:not([data-lm-off]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-bub.lm-card>.lm-band .lm-kcal{padding-left:12px;border-left:1px solid rgba(255,255,255,.4);font-size:14px;color:rgba(255,255,255,.9);text-shadow:0 1px 6px rgba(0,0,0,.6)}
 html:not([data-lm-off]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-bub.lm-card>.lm-band .lm-bst{flex:0 1 auto!important}
 html:not([data-lm-off]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-bub.lm-card>.cm-quote{grid-row:1;grid-column:1;align-self:start;position:relative;z-index:2;margin:10px!important}
-html:not([data-lm-off]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-bub.lm-card>.cm-t{grid-column:1;margin:0!important;padding:10px 16px 12px!important}
+html:not([data-lm-off]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-bub.lm-card>.cm-t{grid-row:4;grid-column:1;margin:0!important;padding:10px 16px 12px!important}
 html:not([data-lm-off]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-bub.lm-card:not(.cm-pcap)::after{content:none!important;display:none!important}
 html:not([data-lm-off]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-bub.lm-card>.cm-rx{grid-row:1/4;grid-column:1;justify-self:end;align-self:end;position:relative!important;right:auto!important;bottom:auto!important;margin:0 12px 12px 0!important}
 html:not([data-lm-off]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-bub.lm-card>.cm-rx .cm-heart{border-radius:999px!important;background:rgba(6,24,32,.42)!important;border:1px solid rgba(111,226,210,.34)!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 html:not([data-lm-off]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-bub.lm-card>.cm-foot{top:8px!important;right:10px!important}
+/* 20 Dec 2026, evening (the owner: "The format of the picture is wrong. Remember I wanted ppl to screenshot the chat. That's why we had
+   the format for our chat look filling"): the photo is tall again, as tall as the visible chat list (--cml-h, set in index.html), at most
+   9:16, so one screenshot is one whole post. Set on the card (.lm-card) in the block above; a caption sits inside that height, so the whole post is one screen. */

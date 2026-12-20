@@ -102,7 +102,7 @@
     const validK = k => typeof k === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(k);
     const addK = (k, n) => { const d = new Date(Date.UTC(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.slice(8, 10) + n)); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()); };
     const daysBetween = (a, b) => Math.round((Date.UTC(+b.slice(0, 4), +b.slice(5, 7) - 1, +b.slice(8, 10)) - Date.UTC(+a.slice(0, 4), +a.slice(5, 7) - 1, +a.slice(8, 10))) / 864e5);
-    
+
     /* who sees the widget: everyone with a profile except people who chose "man" (DECISIONS 9 Dec 2026), and not after "Not relevant to
        me" (S.health.cyc.na, My cycle). */
     function canShow(st) {

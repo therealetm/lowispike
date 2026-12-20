@@ -19,7 +19,18 @@
      water), from 14 dying (grey, still, on the floor). Nobody else's companion is ever shown dead: only their own phone knows that;
    - where they swim: the partner beside your companion, family further back at the sides and now and then up to the glass,
      friends far away and small. A weak one never swims up. Reduced motion: everyone rests in place.
-   Tested in tests/friends-aquarium-20261220.test.cjs. */
+   Tested in tests/friends-aquarium-20261220.test.cjs.
+
+   Later the same day (the owner, looking at the flat pictures: "I wanted other companions to be swimming in the cave just like the
+   main companion. Like an aquarium full of fishes. Same mechanics as our main companion but not main characters, so further away in
+   the cave. But only the ones that are family or friends who've been added to the tree"):
+   - who: ONLY people in your tree (life-tree.js: "Add to my tree", as family, a partner or a friend). The tree says what they are
+     to you (treeKind); the closeness you picked on their page still wins. Nobody else, no suggestions, no strangers;
+   - with the 3D world live they are real bodies in the water behind your companion (friends-aquarium-3d.js): depth() is how far
+     away each one lives, fog() how much of its light the water takes, lane() the part of the cave it keeps to, school() keeps them
+     apart and off your companion; a tap shows one quiet line (whose it is, "Say hello") and nothing appears by itself;
+   - the words about how they feel are gone (no "very weak", no guilt): a quiet companion is only dimmer, slower and lower.
+   Tested in tests/aquarium-3d-20261220.test.cjs. */
 (function (root) {
     'use strict';
     const KEY = 'lowispike.aquarium.v1';
@@ -40,11 +51,8 @@
         relNote: ['It decides where their companion swims in your aquarium at Home.', 'Es bestimmt, wo der Begleiter in deinem Aquarium auf Home schwimmt.', 'Decide dónde nada su compañero en tu acuario de Inicio.'],
         relAway: ['{n} keeps their companion at home, so it does not visit.', '{n} lässt den Begleiter zu Hause, er kommt nicht zu Besuch.', '{n} deja a su compañero en casa, así que no te visita.'],
         relSoon: ['Their companion will visit your aquarium soon.', 'Der Begleiter besucht bald dein Aquarium.', 'Su compañero visitará pronto tu acuario.'],
+        /* the one quiet line after a tap on a visiting companion: whose it is, and one action */
         who: ['{n}\u2019s companion', 'Begleiter von {n}', 'Compañero de {n}'],
-        fine: ['Doing well. Say hello?', 'Geht es gut. Sag hallo?', 'Está bien. ¿Le dices hola?'],
-        quiet: ['A little quiet for a few days. Say hello?', 'Seit ein paar Tagen etwas still. Sag hallo?', 'Lleva unos días algo callado. ¿Le dices hola?'],
-        neglected: ['Not cared for in a week. Send {n} a hello?', 'Seit einer Woche nicht versorgt. Schick {n} ein Hallo?', 'Lleva una semana sin cuidados. ¿Le mandas un hola a {n}?'],
-        dying: ['Very weak after two quiet weeks. A hello from you may help.', 'Sehr schwach nach zwei stillen Wochen. Ein Hallo von dir kann helfen.', 'Muy débil tras dos semanas en silencio. Un hola tuyo puede ayudar.'],
         hello: ['Say hello', 'Hallo sagen', 'Decir hola'],
         helloA: ['Open the card of {n} to say hello', 'Karte von {n} öffnen und Hallo sagen', 'Abrir la tarjeta de {n} para decir hola'],
         close: ['Close', 'Schließen', 'Cerrar'],
@@ -86,11 +94,28 @@
         st.rel[uid] = kind; return st;
     }
     function relOf(st, uid, kin) { const k = st && st.rel && st.rel[String(uid || '').toLowerCase()]; return KINDS.indexOf(k) >= 0 ? k : kin ? 'family' : 'friend'; }
+    /* ---------- your tree decides who visits (life-tree.js; its rows: { person: an account id or null, rel }) ---------- */
+    const TREE_KEY = 'lowispike.lifetree.v1:', TREE_PARTNER = ['partner', 'wife', 'husband'];
+    /* what a person in your tree is to you: a friend, your partner, or family (every other relation) */
+    function treeKind(rel) { rel = String(rel || ''); if (!rel) return ''; return rel === 'friend' ? 'friend' : TREE_PARTNER.indexOf(rel) >= 0 ? 'partner' : 'family'; }
+    /* the people of your tree who have an account: { id: 'partner' | 'family' | 'friend' } (at most one partner: the first) */
+    function treeMap(list) {
+        const out = {}; let partner = false;
+        (Array.isArray(list) ? list : []).forEach(p => {
+            const id = String((p && p.person) || '').toLowerCase(); let k = treeKind(p && p.rel);
+            if (!isUid(id) || !k || out[id]) return;
+            if (k === 'partner') { if (partner) k = 'family'; partner = true; }
+            out[id] = k;
+        });
+        return out;
+    }
     /* whom to ask the server about: the people you follow and everyone you gave a closeness, the chosen ones first */
-    function askIds(st, following, me) {
+    function askIds(st, following, me, tree) {
         const out = [], seen = {}; me = String(me || '').toLowerCase();
         const put = id => { id = String(id || '').toLowerCase(); if (isUid(id) && id !== me && !seen[id]) { seen[id] = 1; out.push(id); } };
         const rel = (st && st.rel) || {};
+        /* with a tree: only its people can visit, so only they are asked about (the partner, family, then friends) */
+        if (tree && typeof tree === 'object') { KINDS.forEach(k => Object.keys(tree).forEach(id => { if (tree[id] === k) put(id); })); return out.slice(0, MAX_ASK); }
         KINDS.forEach(k => Object.keys(rel).forEach(id => { if (rel[id] === k && k !== 'friend') put(id); }));
         (following || []).forEach(put); Object.keys(rel).forEach(put);
         return out.slice(0, MAX_ASK);
@@ -115,10 +140,17 @@
     }
     /* who is in the water: list = visitors, st = the phone's choices, day = a whole number that changes once a day (the friends' turns),
        hide(id) = blocked or removed on this phone -> [{ ...visitor, rel }] the partner first, then family, then friends */
-    function pick(list, st, day, hide, max) {
+    function pick(list, st, day, hide, max, tree) {
         max = max > 0 ? Math.min(MAX, max | 0) : MAX;
-        const seen = {}, all = [];
-        (list || []).forEach(r => { const v = r && r.look && isUid(r.id) ? r : visitor(r); if (!v || seen[v.id] || (hide && hide(v.id))) return; seen[v.id] = 1; all.push(Object.assign({}, v, { rel: relOf(st, v.id, v.kin) })); });
+        const seen = {}, all = [], chosen = (st && st.rel) || {};
+        (list || []).forEach(r => {
+            const v = r && r.look && isUid(r.id) ? r : visitor(r); if (!v || seen[v.id] || (hide && hide(v.id))) return;
+            /* tree given (friends-aquarium.js always gives it): only the people in it, as what the tree says unless you chose a closeness */
+            if (tree && !tree[v.id]) return;
+            seen[v.id] = 1; all.push(Object.assign({}, v, { rel: tree && KINDS.indexOf(chosen[v.id]) < 0 ? tree[v.id] : relOf(st, v.id, v.kin) }));
+        });
+        /* one partner: the one you chose, else the tree's; any other is family */
+        if (tree) { const ps = all.filter(v => v.rel === 'partner'); if (ps.length > 1) { const keep = ps.find(v => chosen[v.id] === 'partner') || ps[0]; ps.forEach(v => { if (v !== keep) v.rel = 'family'; }); } }
         const recent = (a, b) => (a.days == null ? 99 : a.days) - (b.days == null ? 99 : b.days) || (a.id < b.id ? -1 : 1);
         const partner = all.filter(v => v.rel === 'partner').sort(recent).slice(0, 1);
         const family = all.filter(v => v.rel === 'family').sort(recent).slice(0, Math.min(MAX_FAMILY, Math.ceil(max / 2)));
@@ -217,10 +249,87 @@
     }
     /* how much of a box (l, t, r, b) lies on the boxes to keep free, in px squared */
     function covered(box, keep) { let a = 0; (keep || []).forEach(k => { const w = Math.min(box[2], k[2]) - Math.max(box[0], k[0]), h = Math.min(box[3], k[3]) - Math.max(box[1], k[1]); if (w > 0 && h > 0) a += w * h; }); return a; }
-    /* the line of the small bubble after a tap on a visiting companion */
-    function line(v, lang, th) { const f = feel(v && v.days, th); return t(f.state, lang, { n: (v && v.name) || '' }); }
+    /* ---------- in the cave, as real bodies (friends-aquarium-3d.js) ----------
+       Their water is your companion's own: x across and y up in half screen heights (the screen's middle is 0, 0; its edges are
+       +-asp and +-1), and d = how far from the eye, in the world's own units. Your companion lives 6 away (jelly-home.js place()). */
+    const HER_D = 6, FOG = 0.034;
+    /* how far away each one lives: the partner nearest, family further, friends deep in the cave. All well behind your companion,
+       so at the same body size they are drawn at HER_D / d of her size: about 0.44, 0.37 and 0.29 */
+    const DEPTH = { partner: [12.5, 14.5], family: [14.5, 18], friend: [18, 23] };
+    /* not the main characters: however grown a visitor is, it is drawn at most this share of your companion's height (a big one
+       keeps further back, where it is smaller and dimmer), and nobody lives further away than FAR (the cave ends there) */
+    const SMALLER = { partner: 0.55, family: 0.46, friend: 0.38 }, FAR = 24;
+    /* the nearest one of that closeness may come: tall = its body's height, herTall = your companion's (the same unit) */
+    function back(rel, tall, herTall) {
+        const D0 = DEPTH[rel] || DEPTH.friend, room = D0[1] - D0[0];
+        if (!(tall > 0) || !(herTall > 0)) return D0[0];
+        return clamp(HER_D * tall / (herTall * (SMALLER[rel] || SMALLER.friend)), D0[0], FAR - room);
+    }
+    /* at most this many bodies (4 on a small phone, 2 with the power saver); the numbers measured are in DECISIONS.md */
+    const MAX3D = 6;
+    function max3d(vw, vh, saver) { return saver ? 2 : Math.min(MAX3D, maxFor(vw, vh)); }
+    /* 0..1: how much of its light the water takes at d (the world's own fog, body-world-3d-scene.js FogExp2 0.034), and a little
+       more: they are not the main characters. A quiet one is dimmer still (feel.dim). Never all of it: you can always see them */
+    function fog(d, f) { const x = FOG * Math.max(0, +d || 0), k = 1 - Math.exp(-x * x); return clamp(0.22 + k * 0.95 + 0.3 * ((f && f.dim) || 0), 0, 0.82); }
+    /* the part of the cave one keeps to: { x0, x1, y0, y1, d0, d1 }. Friends up in the mouth of the cave, family lower at its sides,
+       the partner a little nearer and lower; everyone above the talk bar and under the top edge. A neglected one keeps low, one that
+       is very quiet rests near the floor. asp = the screen's width / height; near = the nearest it may come (back()) */
+    function lane(rel, i, n, asp, f, near) {
+        asp = clamp(+asp || 0.46, 0.3, 2.4); n = Math.max(1, n | 0); i = ((i | 0) % n + n) % n;
+        const D1 = DEPTH[rel] || DEPTH.friend, n0 = Math.max(D1[0], +near || 0), D0 = [n0, n0 + D1[1] - D1[0]], w = Math.max(0.12, asp - 0.1);
+        /* each one its own share of the width (they overlap by half, so they still cross each other's way) */
+        const share = 2 * w / n, cx = -w + share * (i + 0.5), half = n === 1 ? w : Math.min(w, share);
+        let y0 = rel === 'friend' ? 0.14 : rel === 'family' ? 0.02 : -0.04, y1 = rel === 'friend' ? 0.6 : rel === 'family' ? 0.5 : 0.4;
+        if (f && f.state === 'neglected') { y0 -= 0.18; y1 -= 0.22; }
+        /* at one side, not under your companion */
+        if (f && f.still) { const sd = i % 2 ? 1 : -1, a = sd * w * 0.55, b = sd * w; return { x0: Math.min(a, b), x1: Math.max(a, b), y0: -0.44, y1: -0.36, d0: D0[0], d1: D0[1] }; }
+        return { x0: Math.max(-w, cx - half), x1: Math.min(w, cx + half), y0, y1, d0: D0[0], d1: D0[1] };
+    }
+    /* where it rests when nothing moves (reduced motion, or its first place): the middle of its lane, each a little different */
+    function rest3(rel, i, n, asp, f, near) { const L = lane(rel, i, n, asp, f, near), k = ((i * 7 + (rel === 'family' ? 3 : 1)) % 5) / 4; return [(L.x0 + L.x1) / 2 + (L.x1 - L.x0) * 0.18 * (k - 0.5), L.y0 + (L.y1 - L.y0) * (0.25 + 0.5 * k), L.d0 + (L.d1 - L.d0) * k]; }
+    /* the next place it swims to, inside its lane (rnd: 0..1), not where your companion is (her: the circles she fills, r: its own
+       half width): a few tries, then the last one (school() keeps it off her on the way) */
+    function target3(L, rnd, her, r) {
+        rnd = rnd || Math.random; const hs = Array.isArray(her) ? her : her ? [her] : []; let t = null;
+        for (let k = 0; k < 6; k++) { t = [L.x0 + rnd() * (L.x1 - L.x0), L.y0 + rnd() * (L.y1 - L.y0), L.d0 + rnd() * (L.d1 - L.d0)]; if (!hs.some(h => h && Math.hypot(t[0] - h.x, t[1] - h.y) < (+h.r || 0) + (+r || 0))) break; }
+        return t;
+    }
+    /* how big one is on the screen: half its body height and half its width in half screen heights. tall = its form's height as your
+       companion's would be drawn (jelly-home.js K.TALL), k = how much smaller the screen makes her (1 on a phone) */
+    function size3(tall, d, k) { const h = (+tall || 0.58) * (k > 0 ? k : 1) * HER_D / Math.max(HER_D, +d || HER_D); return { h: h / 2, w: h * 0.36 }; }
+    /* they keep apart, and off your companion: list = [{ p: [x, y, d], r (its half width, half screen heights) }], her = the circles
+       she fills ({ x, y, r }: her head, her body; one, a list or null), dt seconds -> the push for each, [dx, dy] (a gentle shove,
+       never a jump) */
+    function school(list, her, dt) {
+        const out = list.map(() => [0, 0]), k = Math.min(1, Math.max(0, +dt || 0) * 1.6);
+        for (let a = 0; a < list.length; a++) {
+            const A = list[a];
+            for (let b = a + 1; b < list.length; b++) {
+                const B = list[b], need = (A.r + B.r) * 1.15; let dx = B.p[0] - A.p[0], dy = B.p[1] - A.p[1]; const d = Math.hypot(dx, dy);
+                if (d >= need) continue;
+                if (d < 1e-4) { dx = (a % 2 ? 1 : -1); dy = 0.3; } else { dx /= d; dy /= d; }
+                const push = (need - d) * 0.5 * k; out[a][0] -= dx * push; out[a][1] -= dy * push; out[b][0] += dx * push; out[b][1] += dy * push;
+            }
+            (Array.isArray(her) ? her : her ? [her] : []).forEach(h => {
+                if (!h || !isFinite(h.x)) return;
+                const need = (+h.r || 0) + A.r * 1.1; let dx = A.p[0] - h.x, dy = A.p[1] - h.y; const d = Math.hypot(dx, dy);
+                if (d < need) { if (d < 1e-4) { dx = a % 2 ? 1 : -1; dy = 0.5; } else { dx /= d; dy /= d; } const push = (need - d) * k * 1.5; out[a][0] += dx * push; out[a][1] += dy * push; }
+            });
+        }
+        return out;
+    }
+    /* which one a touch at (x, y) is for: list = [{ id, p, hw, hh }] (half sizes, half screen heights), the nearest to the eye first;
+       never one that hides behind your companion (her = her head { x, y, r }): a touch there is hers. A small one is as easy to hit
+       as a 44 px button (min = half of that in half screen heights) */
+    function hit3(list, x, y, her, min) {
+        if (her && isFinite(her.x) && Math.hypot(x - her.x, y - her.y) <= (+her.r || 0)) return '';
+        let best = '', bd = Infinity; min = +min || 0;
+        (list || []).forEach(o => { const hw = Math.max(min, o.hw), hh = Math.max(min, o.hh), dx = (x - o.p[0]) / hw, dy = (y - o.p[1]) / hh; if (dx * dx + dy * dy <= 1 && o.p[2] < bd) { bd = o.p[2]; best = o.id; } });
+        return best;
+    }
 
-    const api = { KEY, KINDS, MAX, MAX_FAMILY, MAX_ASK, DAY_CAP, FEEL, SIZE, NEAR, VISIT, LANGS, T, t, li, isUid, name, fresh, parse, setRel, relOf, askIds, visitor, feel, pick, unit, sizeOf, maxFor, behind, nearAt, spot, beside, around, swing, apart, covered, line };
+    const api = { KEY, KINDS, MAX, MAX_FAMILY, MAX_ASK, DAY_CAP, FEEL, SIZE, NEAR, VISIT, LANGS, T, t, li, isUid, name, fresh, parse, setRel, relOf, askIds, visitor, feel, pick, unit, sizeOf, maxFor, behind, nearAt, spot, beside, around, swing, apart, covered,
+        TREE_KEY, treeKind, treeMap, HER_D, FOG, DEPTH, SMALLER, FAR, back, MAX3D, max3d, fog, lane, rest3, target3, size3, school, hit3 };
     if (typeof module === 'object' && module.exports) module.exports = api;
     if (root) root.LowiFriendsAquariumCore = api;
 })(typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? globalThis : null));

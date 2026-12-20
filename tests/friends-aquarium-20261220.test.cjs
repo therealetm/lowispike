@@ -193,12 +193,15 @@ test('the bubble finds a place off your companion: covered() measures what a box
 test('copy: EN, DE and ES for every line, short, warm, no guilt, no numbers in the lines', () => {
     for (const [k, r] of Object.entries(C.T)) { assert.strictEqual(r.length, 3, k); r.forEach(s => { assert.ok(s && s.length <= 150, k + ': ' + s); assert.ok(!/\u2014|\u2013/.test(s), 'no dashes: ' + s); }); }
     for (const k of ['partner', 'family', 'friend', 'hello']) C.T[k].forEach(s => assert.ok(s.length <= 12, 'a short label: ' + s));
-    for (const k of ['fine', 'quiet', 'neglected', 'dying']) C.T[k].forEach(s => { assert.ok(!/\d/.test(s), 'no numbers: ' + s); assert.ok(!/your fault|you forgot|shame|schuld|culpa|died|dead|tot\b|muert/i.test(s), 'no guilt, no death: ' + s); assert.ok(s.length <= 75, s); });
+    /* changed 20 Dec 2026 (aquarium-3d): the owner's Home showed "Very weak after two quiet weeks. A hello from you may help." and he
+       called it out; the lines about how a visitor feels are gone, and no line anywhere says weak, neglected, guilt or death */
+    for (const k of ['fine', 'quiet', 'neglected', 'dying']) assert.strictEqual(C.T[k], undefined, 'no line about how it feels: ' + k);
+    assert.strictEqual(C.line, undefined);
+    for (const r of Object.values(C.T)) r.forEach(s => assert.ok(!/weak|schwach|d\u00e9bil|neglect|not cared|versorgt|sin cuidados|your fault|you forgot|shame|schuld|culpa|died|dead|tot\b|muert/i.test(s), 'no guilt, no alarm, no death: ' + s));
     assert.strictEqual(C.t('who', 'en', { n: 'Lena' }), 'Lena\u2019s companion');
     assert.strictEqual(C.t('who', 'de', { n: 'Lena' }), 'Begleiter von Lena');
-    assert.match(C.line({ name: 'Tom', days: 8 }, 'en', N.T), /Tom/); assert.match(C.line({ name: 'Tom', days: 8 }, 'es', N.T), /Tom/);
-    assert.strictEqual(C.line({ name: 'Ana', days: 0 }, 'de'), C.T.fine[1]);
-    assert.strictEqual(C.t('fine', 'fr'), C.T.fine[0], 'another language: English');
+    assert.strictEqual(C.t('who', 'es', { n: 'Tom' }), 'Compa\u00f1ero de Tom');
+    assert.strictEqual(C.t('hello', 'fr'), C.T.hello[0], 'another language: English');   /* changed 20 Dec 2026 (aquarium-3d): the feel lines these used are gone */
     /* the switch says what is shared */
     C.T.visitOn.forEach(s => assert.match(s, /look|Aussehen|aspecto/i)); C.T.visitOn.forEach(s => assert.match(s, /level|nivel/i)); C.T.visitOn.forEach(s => assert.match(s, /days|Tage|d\u00edas/i));
 });
@@ -211,8 +214,9 @@ test('the page: pictures only (no live 3D body), hidden where Home is not plainl
     assert.match(UI, /\.r2-ov:not\(\.off\)/, 'not under a sheet');
     assert.match(UI, /if \(!calm\) raf = W\.requestAnimationFrame\(frame\)/, 'reduced motion: one still frame, no loop');
     assert.match(UI, /if \(!layer \|\| layer\.hidden \|\| !sprites\.length\) return;/, 'no frames while hidden');
-    assert.match(UI, /bubbleT = W\.setTimeout\(closeBubble, 8000\)/, 'the bubble leaves by itself');
-    assert.match(UI, /server === 'yes' \? C\.pick\(rows, read\(\), day, hidden, C\.maxFor\(W\.innerWidth, vh\)\) : \[\]/, 'nothing until the server part answers');
+    /* changed 20 Dec 2026 (aquarium-3d): one quiet line, gone after 5 s (was a card for 8 s); only the people in your tree (pick() gets it) */
+    assert.match(UI, /bubbleT = W\.setTimeout\(closeBubble, 5000\)/, 'the bubble leaves by itself');
+    assert.match(UI, /server === 'yes' \? C\.pick\(rows, read\(\), day, hidden, three \? C\.max3d\([^;]*\) : C\.maxFor\(W\.innerWidth, vh\), tree\(\)\) : \[\]/, 'nothing until the server part answers');
     assert.ok(!/addXP|award|ledger|\.xp\s*\+=/.test(UI), 'no XP');
     assert.ok(!/setInterval\([^)]*, ?(\d{1,3})\)/.test(UI), 'no fast timer');
     assert.match(UI, /data-rda', 'skip'/, 'not a window: no Back step of its own');

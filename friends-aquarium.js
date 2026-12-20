@@ -15,7 +15,18 @@
      sheet, the keyboard or the rite. Reduced motion: they rest in place.
    - on a person's card, under Follow: "Who is {n} to you?" Partner / Family / Friend (once you follow them, or they are family).
    - on your own card and on the Settings page (under Privacy): one switch, "My companion visits others", with what is shared.
-   Nothing is shown until the server part answers; the switch is kept on the phone and sent as soon as it does. No XP for any of it. */
+   Nothing is shown until the server part answers; the switch is kept on the phone and sent as soon as it does. No XP for any of it.
+
+   Later the same day (the owner: "This looks shit? I wanted other companions to be swimming in the cave just like the main companion.
+   Like an aquarium full of fishes ... not main characters, so further away in the cave. But only the ones that are family or
+   friends who've been added to the tree"):
+   - who: only the people in your tree (life-tree.js, "Add to my tree"), as what the tree says (family, partner, friend) unless you
+     picked a closeness on their page. Following alone brings nobody;
+   - with her living water up (html.aq-on) they are real bodies in the cave behind her: friends-aquarium-3d.js builds them with her
+     own body builder and her own swimming. This file then draws nothing; it only keeps one unseen button per visitor for screen
+     readers. The flat pictures remain only where Home itself is a still picture (html.bw3-off: reduced motion, no 3D);
+   - nothing about a visitor ever appears by itself. A deliberate tap on one shows one quiet line in her speech bubble's look:
+     whose it is and "Say hello" (opens their page), gone after 5 s. No words about how it feels. */
 (function (W) {
     'use strict';
     const D = W.document, C = W.LowiFriendsAquariumCore;
@@ -40,6 +51,17 @@
     }
     const needT = () => { try { return (W.LowiHerNeedsCore && W.LowiHerNeedsCore.T) || null; } catch (e) { return null; } };
     const following = () => { try { return (W.LowiFollow && W.LowiFollow.list && W.LowiFollow.list()) || []; } catch (e) { return []; } };
+    /* the 3D bodies (friends-aquarium-3d.js); the tree: its screen's own list once it was opened, else one light read, else what the
+       tree kept on this phone */
+    const A3 = () => W.LowiFriendsAquarium3D || null;
+    let treeGot = null, treeAt = 0;
+    function treeRows() {
+        try { const L = W.LowiLifeTree; if (L && L.loaded && L.loaded() && L._st && Array.isArray(L._st.tree)) return L._st.tree; } catch (e) { }
+        if (treeGot) return treeGot;
+        try { const j = JSON.parse(localStorage.getItem(C.TREE_KEY + me()) || 'null'); if (j && Array.isArray(j.tree)) return j.tree; } catch (e) { }
+        return [];
+    }
+    const tree = () => C.treeMap(treeRows());
     const isFollowing = uid => { try { return !!(W.LowiFollow && W.LowiFollow.isFollowing && W.LowiFollow.isFollowing(uid)); } catch (e) { return false; } };
 
     /* ---------- the phone's copy ---------- */
@@ -52,13 +74,16 @@
     let server = 'unknown', scope = '', rows = [], known = {}, loadAt = 0, loading = null, askedKey = '';
     function load(force) {
         const id = me();
-        if (id !== scope) { scope = id; rows = []; known = {}; server = 'unknown'; loadAt = 0; askedKey = ''; paintSoon(); }
+        if (id !== scope) { scope = id; rows = []; known = {}; server = 'unknown'; loadAt = 0; askedKey = ''; treeGot = null; treeAt = 0; paintSoon(); }
         if (!id) return Promise.resolve(false);
         if (loading) return loading;
-        const ids = C.askIds(read(), following(), id), key = ids.join(',');
+        let ids = C.askIds(read(), following(), id, tree()), key = ids.join(',');
         if (!force && loadAt && key === askedKey && Date.now() - loadAt < (server === 'yes' ? 600000 : 900000)) return Promise.resolve(server === 'yes');
         loading = (async () => {
             try {
+                /* the tree as the server has it (one small read, at most every 10 minutes): a person added on another phone visits too */
+                if (!treeAt || Date.now() - treeAt > 600000) { try { const L = W.LowiLifeTree, t = L && L._api && L._api.tree ? await within(L._api.tree(), 8000) : null; if (Array.isArray(t) && id === me()) { treeGot = t; treeAt = Date.now(); ids = C.askIds(read(), following(), id, tree()); key = ids.join(','); } } catch (e) { } }
+                if (!ids.length) { if (id !== me()) return false; server = 'yes'; rows = []; known = {}; return true; }   /* nobody in your tree: nobody to ask about */
                 if (st.pend) { try { const d = await rpc('aquarium_visit_set', { p_on: st.visit }); if (d && typeof d === 'object') { st.pend = false; write(); } } catch (e) { } }
                 else { try { const d = await rpc('aquarium_me'); if (d && typeof d === 'object' && id === me()) { const v = d.visit !== false; if (v !== st.visit) { st.visit = v; write(); syncCards(); } } } catch (e) { } }
                 const data = await rpc('aquarium_visitors', { p_ids: ids });
@@ -88,10 +113,13 @@
         '.aqf-quiet svg{filter:brightness(.86) saturate(.8)}' +
         '.aqf-neglected svg{filter:brightness(.62) saturate(.42)}' +
         '.aqf-dying svg{filter:grayscale(1) brightness(.5)}' +
-        '#aqfBubble{position:fixed;z-index:5;left:0;top:0;max-width:min(264px,calc(100vw - 24px));box-sizing:border-box;padding:11px 13px;border-radius:18px;color:#f4f7ff;background:rgba(22,32,52,.82);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);border:1px solid rgba(255,255,255,.26);box-shadow:0 10px 30px rgba(0,0,0,.35);font:500 14.5px/1.4 -apple-system,system-ui,sans-serif;opacity:0;transform:translateY(6px);transition:opacity .22s ease,transform .22s ease;pointer-events:auto}' +
+        /* 3D: the bodies are drawn in the world; these are only for screen readers and keys */
+        '#aqFriends.aqf-3d .aqf{width:1px;height:1px;min-width:0;min-height:0;overflow:hidden;clip-path:inset(50%);opacity:0;pointer-events:none;transform:none}' +
+        /* the one quiet line after a tap, in her speech bubble's look (jelly-talk.js #jtBubble): whose it is, and one action */
+        '#aqfBubble{position:fixed;z-index:5;left:0;top:0;max-width:min(268px,calc(100vw - 24px));box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:7px 8px 7px 18px;border-radius:40px 46px 41px 47px/44px 40px 47px 41px;color:#fff;background:linear-gradient(160deg,rgba(255,255,255,.22),rgba(255,255,255,.04) 42%,rgba(120,200,255,.1)),rgba(24,74,130,.36);-webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5);border:1px solid rgba(214,244,255,.7);box-shadow:0 8px 26px rgba(0,20,50,.35),inset 0 1px 0 rgba(255,255,255,.35);font:600 15px/1.25 -apple-system,system-ui,sans-serif;text-shadow:0 1px 5px rgba(0,22,56,.8);opacity:0;transform:translateY(6px) scale(.96);transition:opacity .2s ease,transform .2s ease;pointer-events:auto}' +
         '#aqfBubble.on{opacity:1;transform:none}#aqfBubble[hidden]{display:none}' +
-        '#aqfBubble b{display:block;font-size:15.5px;font-weight:700;margin:0 0 2px}#aqfBubble p{margin:0 0 10px}' +
-        '#aqfBubble .aqf-go{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:999px;border:0;background:#fff;color:#0a0f18;font:700 15px/1 inherit;font-family:inherit;cursor:pointer}' +
+        '#aqfBubble b{flex:1 1 auto;min-width:0;font-weight:600;overflow-wrap:anywhere}' +
+        '#aqfBubble .aqf-go{flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 15px;border-radius:999px;border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.2);color:#fff;font:700 14.5px/1 inherit;font-family:inherit;text-shadow:inherit;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent}' +
         '.aqf-rel{margin:12px 0 4px}.aqf-rel[hidden]{display:none}' +
         '.aqf-q{margin:0 0 8px;font-size:15px;font-weight:700;line-height:1.3}' +
         '.aqf-q.aqf-quietq{font-size:13.5px;font-weight:600;opacity:.72}.pp-morecard .aqf-rel{margin:18px 0 0}' +
@@ -123,7 +151,7 @@
         try { if (D.querySelector(BUSY)) return false; } catch (e) { }
         return true;
     }
-    let layer = null, sprites = [], shownKey = '', raf = 0, t0 = 0, last = 0, bubble = null, bubbleT = 0, bubbleFor = '';
+    let layer = null, sprites = [], shownKey = '', raf = 0, t0 = 0, last = 0, bubble = null, bubbleT = 0, bubbleFor = '', three = false, shownList = [];
     function ensureLayer() {
         if (layer && layer.isConnected) return layer;
         if (!D.body) return null;
@@ -142,20 +170,23 @@
     /* who is in the water now; the sprites are rebuilt only when that changed */
     function build() {
         const L = ensureLayer(); if (!L) return;
+        /* her living water: real bodies (friends-aquarium-3d.js), nothing flat. Home as a still picture: the small pictures */
+        three = H.classList.contains('aq-on');
         /* the pictures are drawn by modules that may load a moment later: wait for them instead of remembering an empty water */
         if (!(W.LowiPortrait && W.LowiPortrait.svg && W.LowiCompanionCore && W.LowiCompanionCore.decode)) return;
-        const day = Math.floor(Date.now() / 864e5), th = needT(), vh = W.innerHeight || 844, list = server === 'yes' ? C.pick(rows, read(), day, hidden, C.maxFor(W.innerWidth, vh)) : [];
-        const key = lang() + '|' + vh + '|' + list.map(v => v.id + ':' + v.rel + ':' + v.lv + ':' + C.feel(v.days, th).state + ':' + v.look.length).join(',');
+        const day = Math.floor(Date.now() / 864e5), th = needT(), vh = W.innerHeight || 844, list = server === 'yes' ? C.pick(rows, read(), day, hidden, three ? C.max3d(W.innerWidth, vh, H.classList.contains('battery-saver') || H.classList.contains('lowi-saver')) : C.maxFor(W.innerWidth, vh), tree()) : [];
+        const key = (three ? '3|' : '2|') + lang() + '|' + vh + '|' + list.map(v => v.id + ':' + v.rel + ':' + v.lv + ':' + C.feel(v.days, th).state + ':' + v.look.length).join(',');
         if (key === shownKey) return;
         shownKey = key; closeBubble();
-        L.textContent = ''; sprites = [];
+        L.textContent = ''; sprites = []; L.classList.toggle('aqf-3d', three);
+        shownList = list.map(v => ({ id: v.id, rel: v.rel, lv: v.lv, look: v.look, days: v.days, feel: C.feel(v.days, th) }));
         const count = { partner: 0, family: 0, friend: 0 }; list.forEach(v => { count[v.rel]++; });
         const idx = { partner: 0, family: 0, friend: 0 };
         /* far ones first, so the near ones are drawn over them */
         list.slice().reverse().forEach(v => {
-            const f = C.feel(v.days, th), h = C.sizeOf(v.rel, vh), art = picture(v, h); if (!art) return;
+            const f = C.feel(v.days, th), h = C.sizeOf(v.rel, vh), art = three ? ' ' : picture(v, h); if (!art) return;
             const el = D.createElement('button'); el.type = 'button'; el.className = 'aqf aqf-' + v.rel + ' aqf-' + f.state; el.setAttribute('data-uid', v.id);
-            el.setAttribute('aria-label', tr('who', { n: v.name }) + '. ' + C.line(v, lang(), th));
+            el.setAttribute('aria-label', tr('who', { n: v.name }));
             el.innerHTML = art;
             L.appendChild(el);
             sprites.push({ v, el, f, h, i: 0, n: count[v.rel], x: NaN, y: NaN, side: 0, vs: 0, was: 0 });
@@ -180,6 +211,7 @@
     function frame(ts) {
         raf = 0;
         if (!layer || layer.hidden || !sprites.length) return;
+        if (three) return;   /* the bodies swim in the world itself */
         const calm = RM(), now = ts || 0; if (!t0) t0 = now;
         const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
         const t = (now - t0) / 1000, vw = W.innerWidth || 390, vh = W.innerHeight || 844, R = room(now);
@@ -218,6 +250,8 @@
         const up = homeUp() && server === 'yes' && rows.length > 0;
         if (up) build();
         const show = up && sprites.length > 0;
+        /* who swims in the cave now (nobody while Home is not plainly shown: they fade into the dark) */
+        try { const a3 = A3(); if (a3) a3.set(show && three && a3.live() ? shownList : [], openBubble); } catch (e) { }
         if (L.hidden === show) { L.hidden = !show; if (!show) closeBubble(); else { last = 0; } }
         if (show && (!raf || RM())) { if (raf) W.cancelAnimationFrame(raf); raf = W.requestAnimationFrame(frame); }
     }
@@ -229,15 +263,19 @@
     /* placed once, where the companion was when you touched it: a bubble with a button in it never moves under your finger */
     function placeBubble() {
         const s = sprites.find(q => q.v.id === bubbleFor); if (!s || !bubble) return;
+        if (three) { let q = null; try { q = A3() && A3().at(s.v.id); } catch (e) { q = null; } if (!q) return; s.x = q.x; s.y = q.y; s.h = Math.max(44, q.hh * 2); }
         const vw = W.innerWidth || 390, vh = W.innerHeight || 844, bw = bubble.offsetWidth, bh = bubble.offsetHeight, R = roomV;
         const half = Math.max(22, s.h / 2), topMin = 10 + safeTop(), botMax = Math.max(topMin, vh - R.bar - bh);
         const cx = v => Math.max(12, Math.min(vw - bw - 12, v)), cy = v => Math.max(topMin, Math.min(botMax, v));
         /* above it, below it, beside it: the first place that leaves your own companion's head and her level ring free */
         const keep = []; const her = herBox(); if (her) keep.push([her.x - her.r, her.y - her.r, her.x + her.r, her.y + her.r]);
+        try { const q = W.LowiJellyHome && W.LowiJellyHome.px && W.LowiJellyHome.px(); if (q && q.h > 0) keep.push([q.x - q.h * 0.3, q.y - q.h / 2, q.x + q.h * 0.3, q.y + q.h / 2]); } catch (e) { }   /* all of her, head to tentacles */
         try { const r = D.getElementById('herLevel'); if (r && !r.hidden) { const q = r.getBoundingClientRect(); keep.push([q.left, q.top, q.right, q.bottom]); } } catch (e) { }
         const cands = [[cx(s.x - bw / 2), cy(s.y - half - bh - 10)], [cx(s.x - bw / 2), cy(s.y + half + 10)], [cx(s.x + half + 10), cy(s.y - bh / 2)], [cx(s.x - half - 10 - bw), cy(s.y - bh / 2)], [cx(s.x - bw / 2), topMin], [cx(s.x - bw / 2), botMax]];
         const C2 = W.LowiFriendsAquariumCore; let best = cands[0], bestA = Infinity;
-        for (const c of cands) { const a = C2.covered([c[0], c[1], c[0] + bw, c[1] + bh], keep) + C2.covered([c[0], c[1], c[0] + bw, c[1] + bh], [[s.x - half, s.y - half, s.x + half, s.y + half]]) * 0.5; if (a < bestA - 1) { bestA = a; best = c; } }
+        /* in the 3D water also every height in between: of the places that cover nothing of her, the one nearest to the one you touched */
+        if (three) for (let y = topMin; y <= botMax; y += 20) cands.push([cx(s.x - bw / 2), y]);
+        for (const c of cands) { const a = C2.covered([c[0], c[1], c[0] + bw, c[1] + bh], keep) + C2.covered([c[0], c[1], c[0] + bw, c[1] + bh], [[s.x - half, s.y - half, s.x + half, s.y + half]]) * 0.5 + (three ? Math.hypot(c[0] + bw / 2 - s.x, c[1] + bh / 2 - s.y) * 0.5 : 0); if (a < bestA - 1) { bestA = a; best = c; } }
         bubble.style.left = Math.round(best[0]) + 'px'; bubble.style.top = Math.round(best[1]) + 'px';
     }
     let stV = -1;
@@ -251,16 +289,18 @@
             D.body.appendChild(bubble);
         }
         const v = s.v;
-        bubble.innerHTML = '<b>' + esc(tr('who', { n: v.name })) + '</b><p>' + esc(C.line(v, lang(), needT())) + '</p>' +
+        bubble.innerHTML = '<b>' + esc(tr('who', { n: v.name })) + '</b>' +
             (Cm() && Cm().openProfile ? '<button type="button" class="aqf-go" data-aqf="hello" data-uid="' + esc(v.id) + '" data-name="' + esc(v.name) + '" aria-label="' + esc(tr('helloA', { n: v.name })) + '">' + esc(tr('hello')) + '</button>' : '');
-        bubbleFor = uid; bubble.hidden = false; placeBubble();
+        bubbleFor = uid; bubbleAt = Date.now(); bubble.hidden = false; placeBubble();
         W.requestAnimationFrame(() => { if (bubble && bubbleFor === uid) bubble.classList.add('on'); });
         if (bubbleT) W.clearTimeout(bubbleT);
-        bubbleT = W.setTimeout(closeBubble, 8000);
+        bubbleT = W.setTimeout(closeBubble, 5000);
         try { navigator.vibrate && navigator.vibrate(6); } catch (e) { }
     }
     /* a touch anywhere else puts the bubble away (and still does what it always does: a crumb for her, a pet) */
-    D.addEventListener('pointerup', e => { if (!bubbleFor) return; const t = e.target; if (t && t.closest && (t.closest('#aqfBubble') || t.closest('.aqf'))) return; closeBubble(); }, true);
+    let bubbleAt = 0;
+    D.addEventListener('pointerup', e => { if (!bubbleFor || Date.now() - bubbleAt < 300) return;   /* not the very touch that opened it (a body in the water has no element of its own) */
+        const t = e.target; if (t && t.closest && (t.closest('#aqfBubble') || t.closest('.aqf'))) return; closeBubble(); }, true);
     D.addEventListener('keydown', e => { if (e.key === 'Escape' && bubbleFor) closeBubble(); });
 
     /* "Show my companion's form" off (companion.js: no look is published then): it visits nobody, and the switch says so */
@@ -326,9 +366,11 @@
         if (start.done) return; start.done = true;
         try { new W.MutationObserver(syncCards).observe(D.body, { childList: true, subtree: true }); } catch (e) { }
         try { new W.MutationObserver(paintSoon).observe(H, { attributes: true, attributeFilter: ['class'] }); } catch (e) { }
+        try { const th = D.getElementById('tab-home'); if (th) new W.MutationObserver(paintSoon).observe(th, { attributes: true, attributeFilter: ['class'] }); } catch (e) { }   /* leaving Home: they leave at once */
         D.addEventListener('visibilitychange', () => { if (!D.hidden) { load(); paintSoon(); } else paintSoon(); });
         W.addEventListener('resize', () => { roomT = 0; shownKey = ''; paintSoon(); });
         W.setInterval(() => { if (!D.hidden) { paintSoon(); if (homeUp()) load(); } }, 5000);
+        W.addEventListener('lowi:aquarium-room', paintSoon);
         W.setTimeout(() => load(), 5000);
         syncCards();
     }
@@ -337,6 +379,6 @@
         refresh: () => { loadAt = 0; return load(true); },
         setRel: (uid, kind) => setRel(String(uid || ''), kind || ''), relOf: uid => C.relOf(read(), String(uid || ''), known[String(uid || '').toLowerCase()] && known[String(uid || '').toLowerCase()].kin),
         visit: () => read().visit, setVisit,
-        state: () => ({ server, shown: !!(layer && !layer.hidden), n: sprites.length, up: homeUp(), who: sprites.map(s => ({ id: s.v.id, rel: s.v.rel, feel: s.f.state, x: Math.round(s.x), y: Math.round(s.y), h: s.h })), bubble: bubbleFor })
+        state: () => ({ server, three, tree: Object.keys(tree()).length, shown: !!(layer && !layer.hidden), n: sprites.length, up: homeUp(), who: sprites.map(s => ({ id: s.v.id, rel: s.v.rel, feel: s.f.state, x: Math.round(s.x), y: Math.round(s.y), h: s.h })), bubble: bubbleFor })
     };
 })(window);

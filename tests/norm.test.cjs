@@ -27,7 +27,8 @@ test('photo post and text post are one card; the text post has picture, name, ch
   assert.match(css, /#cmList \.cm-bub\.cm-pbub\{border-radius:var\(--nm-card-r\)!important;width:100%!important/);
   assert.match(css, /\.cm-msg\.cm-tpost\{[^}]*padding:var\(--nm-m\)!important;\s*border-radius:var\(--nm-card-r\)!important/);
   assert.match(css, /\.cm-t\{[^}]*min-height:var\(--nm-chip-h\)!important;[^}]*border-radius:var\(--nm-chip-r\)!important;[\s\S]{0,260}color-mix\(in srgb,var\(--sp-sign,var\(--nm-accent\)\) 24%,var\(--nm-primary\)\)/);
-  assert.match(chat, /const who2=mealPost\?'':postWho\(mine\?scope:m\.uid\),meta=mealPost\?'':'<div class="cm-meta">'\+who2\+'<\/div>'/);
+  /* changed 20 Dec 2026 (the owner: "since their birthday is already in their profile, we remove it from the chat"): no sign line on any card */
+  assert.match(chat, /const who2='',meta=mealPost\?'':'<div class="cm-meta">'\+who2\+'<\/div>'/);
   assert.match(chat, /const who='',prof=/, 'no picture in the chat (13 Dec 2026, Emmanuel: just the names)');
   assert.match(chat, /\+head\+meta\+quote\+msgBody\(m\)\+foot\+/, 'name, details under it, then the message, as on the photo post');
   assert.match(css, /#cmPaneChat \.cp-msg>\.cp-av,html\.rd-p1:not\(\[data-tb-keep\]\) #cmPaneChat \.cm-likers\{display:none!important\}/);

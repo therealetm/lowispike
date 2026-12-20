@@ -48,3 +48,162 @@ button.cs-meal-bs:focus-visible{outline:2px solid currentColor;outline-offset:2p
 .md-fy:active{transform:scale(.97)}
 .md-fy:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .fy-slide .ms-bs,.tr-post .ms-bs{cursor:pointer}
+
+/* 20 Dec 2026, r20 food design: the meal page (meal-detail.js LowiMeal, markup in meal-detail-core.js pageHTML / recipeHTML).
+   The owner: "when they click on the picture ... design that space really, really nicely. So that has everything, the recipe and XYZ".
+   One full page, read top to bottom: the photo, the food's name, who made it (+ Follow), the LOWiSCORE, the three actions (Recipe,
+   Save, Share), the numbers, what is on the plate, the recipe, one tip. Primary buttons take the app's own teal accent (norm.css
+   --nm-accent, lead 20 Dec 2026: not the mocks' blue); the score colours come from lowi-ampel.css. A page above it (profile) stacks one higher (topZ). */
+.lm-page{--lm-ink:#fff;--lm-ink2:rgba(235,235,245,.66);--lm-ink3:rgba(235,235,245,.5);--lm-glass:rgba(190,214,255,.10);--lm-rim:rgba(214,232,255,.22);--lm-rim2:rgba(143,231,255,.5);
+  --lm-acc:var(--nm-accent,#6fe2d2);--lm-acc2:#2fb3a3;--lm-on:#04201c;--lm-ease:var(--ld-ease,cubic-bezier(.2,.9,.25,1.08));
+  position:fixed;inset:0;z-index:245;display:block;overflow:hidden;color:var(--lm-ink);
+  background-color:#040a18;background-image:radial-gradient(120% 50% at 50% -12%,rgba(143,231,255,.16),transparent 70%),radial-gradient(90% 60% at 100% 100%,rgba(58,159,224,.14),transparent 70%);
+  font:400 15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-font-smoothing:antialiased;
+  transform:translateX(100%);transition:transform .32s var(--lm-ease),opacity .2s ease;will-change:transform;touch-action:pan-y}
+.lm-page.lm-in{transform:none}
+.lm-page.lm-out{transform:translateX(100%);transition:transform .24s cubic-bezier(.4,0,1,1)}
+.lm-page.lm-rm,.lm-page.lm-rm.lm-out{transform:none;opacity:0;transition:opacity .16s linear}
+.lm-page.lm-rm.lm-in{opacity:1}
+.lm-page.lm-rm.lm-out{opacity:0}
+.lm-page *{box-sizing:border-box}
+.lm-page button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent;touch-action:manipulation;cursor:pointer}
+.lm-page button:focus-visible,.lm-page a:focus-visible{outline:2px solid var(--lm-acc);outline-offset:3px}
+
+/* the top bar: Back and Share float over the photo; once the title has scrolled away the bar turns frosted with the name in it */
+.lm-page .lm-top{position:absolute;z-index:3;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 8px) 14px 8px;pointer-events:none;
+  border-bottom:1px solid transparent;transition:background .2s ease,border-color .2s ease}
+.lm-page .lm-top.lm-solid{background:rgba(6,14,30,.8);-webkit-backdrop-filter:blur(20px) saturate(1.4);backdrop-filter:blur(20px) saturate(1.4);border-bottom-color:rgba(214,232,255,.12)}
+.lm-page .lm-back,.lm-page .lm-tshare{pointer-events:auto;flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%;
+  background:rgba(4,10,24,.55);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--lm-rim2);color:#fff}
+.lm-page .lm-back svg,.lm-page .lm-tshare svg{width:22px;height:22px}
+.lm-page .lm-back:active,.lm-page .lm-tshare:active{transform:scale(.94)}
+.lm-page .lm-tsp{flex:none;width:44px}
+.lm-page .lm-tt{flex:1;min-width:0;text-align:center;font-size:16px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .2s ease}
+.lm-page .lm-top.lm-solid .lm-tt{opacity:1}
+
+.lm-page .lm-scroll{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:none}
+.lm-page .lm-scroll::-webkit-scrollbar{display:none}
+.lm-page .lm-col{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 64px) 16px calc(env(safe-area-inset-bottom) + 40px)}
+.lm-page.lm-public .lm-col{padding-bottom:calc(env(safe-area-inset-bottom) + 112px)}
+
+/* the photo, whole, nothing on it */
+.lm-page .lm-hero{position:relative;margin:0;border-radius:22px;overflow:hidden;aspect-ratio:1/1;background:#0b1c2c;box-shadow:0 18px 40px -20px rgba(0,0,0,.8)}
+.lm-page .lm-hero img{display:block;width:100%;height:100%;object-fit:cover}
+.lm-page .lm-miss{position:absolute;inset:0;display:grid;place-items:center;padding:16px;text-align:center;color:var(--lm-ink2);font-size:15px}
+.lm-page .lm-miss[hidden]{display:none}
+.lm-page.lm-nophoto .lm-hero{aspect-ratio:16/9}
+.lm-page.lm-nophoto .lm-hero img{display:none}
+.lm-page.lm-nophoto .lm-miss{display:grid}
+
+.lm-page .lm-title{margin:16px 2px 8px;font-size:24px;line-height:1.18;font-weight:750;letter-spacing:-.02em;overflow-wrap:anywhere}
+
+/* who made it: their companion and name (one button to their page), Follow on the right */
+.lm-page .lm-by{display:flex;align-items:center;gap:10px;min-height:48px}
+.lm-page .lm-who{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:10px;min-height:48px;margin:0;padding:0 2px;border:0;background:none;text-align:left}
+.lm-page .lm-face{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;overflow:hidden;background:rgba(143,231,255,.10);box-shadow:0 0 0 1.5px rgba(143,231,255,.35)}
+.lm-page .lm-face:empty{display:none}
+.lm-page .lm-face>*{max-width:100%;max-height:100%}
+.lm-page .lm-whot{display:flex;flex-direction:column;min-width:0}
+.lm-page .lm-whot b{font-size:15px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lm-page .lm-whot small{font-size:13px;color:var(--lm-ink2)}
+.lm-page .lm-who:active{opacity:.75}
+.lm-page .lm-pill{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 16px;border-radius:999px;font-size:14px;font-weight:700;border:0;
+  color:var(--lm-on);background:linear-gradient(135deg,var(--lm-acc),var(--lm-acc2));box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
+.lm-page .lm-pill svg{width:16px;height:16px}
+.lm-page .lm-pill.on,.lm-page .lm-fix{color:#fff;background:var(--lm-glass);border:1px solid var(--lm-rim2);box-shadow:none}
+.lm-page .lm-pill:active{transform:scale(.96)}
+.lm-page .lm-fixbox{margin:8px 0 0}
+.lm-page .lm-fixbox[hidden]{display:none}
+/* a slot for the closeness picker of the friends' aquarium, if it is ever placed here */
+.lm-page .lm-by .aqf-rel{flex:none}
+
+/* the LOWiSCORE block */
+.lm-page .lm-score{margin-top:12px;padding:16px;border-radius:22px;background:var(--lm-glass);border:1px solid var(--lm-rim);display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.lm-page .lm-k{margin:0;font-size:11px;font-weight:800;letter-spacing:.14em;color:var(--lm-ink2)}
+.lm-page .lm-word{font-size:19px;line-height:1.2;font-weight:750}
+.lm-page .lm-why,.lm-page .lm-energy,.lm-page .lm-reason{margin:0;font-size:15px;line-height:1.4;color:rgba(255,255,255,.88);overflow-wrap:anywhere}
+.lm-page .lm-energy,.lm-page .lm-reason{font-size:14px;color:var(--lm-ink2)}
+.lm-page .lm-none{margin:0;font-size:15px;line-height:1.4;color:var(--lm-ink2)}
+
+/* Recipe · Save · Share */
+.lm-page .lm-acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;margin-top:12px}
+.lm-page .lm-act{min-height:64px;padding:8px 4px;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:13px;font-weight:650;
+  background:var(--lm-glass);border:1px solid var(--lm-rim2);color:#fff}
+.lm-page .lm-act svg{width:22px;height:22px}
+.lm-page .lm-act.lm-pri{color:var(--lm-on);background:linear-gradient(135deg,var(--lm-acc),var(--lm-acc2));border-color:transparent;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 10px 22px -12px rgba(111,226,210,.7)}
+.lm-page .lm-act[aria-pressed="true"]{border-color:var(--lm-acc);background:rgba(111,226,210,.16)}
+.lm-page .lm-act[aria-pressed="true"] svg path{fill:currentColor}
+.lm-page .lm-act:active{transform:scale(.97)}
+
+.lm-page .lm-h{margin:26px 2px 10px;font-size:13px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--lm-acc)}
+.lm-page .lm-nums{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:6px}
+.lm-page .lm-num{padding:10px 4px;border-radius:14px;background:var(--lm-glass);border:1px solid var(--lm-rim);text-align:center;min-width:0}
+.lm-page .lm-num b{display:block;font-size:19px;font-weight:750;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lm-page .lm-num small{display:block;font-size:12px;color:var(--lm-ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lm-page .lm-note{margin:8px 2px 0;font-size:12.5px;line-height:1.4;color:var(--lm-ink3)}
+
+.lm-page .lm-plate{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.lm-page .lm-plate li{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:0 12px;border-radius:999px;background:var(--lm-glass);border:1px solid var(--lm-rim);font-size:14px;max-width:100%}
+.lm-page .lm-plate li span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lm-page .lm-plate li i{flex:none;width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.4)}
+.lm-page .lm-plate li.lm-v-ja i{background:var(--amp-a,#1fb35a)}
+.lm-page .lm-plate li.lm-v-selten i{background:var(--amp-c,#d8b730)}
+.lm-page .lm-plate li.lm-v-nein i{background:var(--amp-e,#d0473e)}
+.lm-page .lm-plate li small{flex:none;font-size:12px;color:var(--lm-ink2)}
+
+/* the recipe */
+.lm-page .lm-rec{min-height:120px}
+.lm-page .lm-rbox{padding:16px;border-radius:22px;background:var(--lm-glass);border:1px solid var(--lm-rim)}
+.lm-page .lm-rbox h3{margin:0 0 6px;display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:16px;font-weight:700}
+.lm-page .lm-rbox h3+ul+h3,.lm-page .lm-rbox ul+h3{margin-top:16px}
+.lm-page .lm-rbox h3 small{font-size:13px;font-weight:500;color:var(--lm-ink2)}
+.lm-page .lm-ing{list-style:none;margin:0;padding:0}
+.lm-page .lm-ing li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-bottom:1px solid rgba(214,232,255,.12);font-size:15px}
+.lm-page .lm-ing li span{min-width:0;overflow-wrap:anywhere}
+.lm-page .lm-ing li b{flex:none;font-weight:400;color:var(--lm-ink2);white-space:nowrap}
+.lm-page .lm-steps{margin:4px 0 0;padding:0;list-style:none;counter-reset:lms}
+.lm-page .lm-steps li{counter-increment:lms;position:relative;padding:8px 0 8px 36px;font-size:15px;line-height:1.4}
+.lm-page .lm-steps li::before{content:counter(lms);position:absolute;left:0;top:7px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:750;color:var(--lm-on);background:var(--lm-acc)}
+.lm-page .lm-shop{margin-top:12px;width:100%;min-height:50px;border-radius:16px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;background:var(--lm-glass);border:1px solid var(--lm-rim2);color:#fff}
+.lm-page .lm-shop svg{width:20px;height:20px}
+.lm-page .lm-shop[disabled]{opacity:.7;cursor:default}
+.lm-page .lm-recnote{text-align:center;margin-top:12px}
+.lm-page .lm-skel{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:22px;background:var(--lm-glass);border:1px solid var(--lm-rim)}
+.lm-page .lm-skel i{display:block;height:14px;border-radius:7px;background:linear-gradient(90deg,rgba(255,255,255,.07),rgba(255,255,255,.16),rgba(255,255,255,.07));background-size:200% 100%;animation:lmShim 1.3s linear infinite}
+.lm-page .lm-skel i:nth-child(2){width:80%}.lm-page .lm-skel i:nth-child(3){width:60%}
+.lm-page .lm-skel p{margin:4px 0 0;font-size:14px;color:var(--lm-ink2)}
+@keyframes lmShim{to{background-position:-200% 0}}
+.lm-page .lm-recmsg{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:16px;border-radius:22px;background:var(--lm-glass);border:1px solid var(--lm-rim)}
+.lm-page .lm-recmsg p{margin:0;font-size:15px;line-height:1.4}
+.lm-page .lm-quiet{min-height:44px;padding:0 16px;border-radius:14px;background:transparent;border:1px solid var(--lm-rim2);color:#fff;font-weight:650}
+.lm-page .lm-tip{margin:22px 4px 0;font-size:14px;line-height:1.4;color:var(--lm-ink2);text-align:center}
+
+/* a visitor on the public page: one invitation at the bottom */
+.lm-page .lm-cta{position:absolute;z-index:4;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 12px);max-width:536px;margin:0 auto;padding:12px 12px 12px 16px;border-radius:22px;display:flex;align-items:center;gap:12px;
+  background:rgba(8,22,40,.88);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid var(--lm-rim2)}
+.lm-page .lm-cta b{flex:1;font-size:15px;line-height:1.25}
+.lm-page .lm-cta-b{flex:none;display:grid;place-items:center;min-height:44px;padding:0 16px;border-radius:14px;font-weight:750;text-decoration:none;color:var(--lm-on);background:linear-gradient(135deg,var(--lm-acc),var(--lm-acc2))}
+
+/* the quiet confirmation inside the page */
+.lm-page .lm-toast{position:absolute;z-index:5;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);max-width:calc(100% - 32px);transform:translate(-50%,12px);opacity:0;pointer-events:none;
+  padding:11px 16px;border-radius:16px;background:rgba(14,26,44,.94);border:1px solid var(--lm-rim2);font-size:14px;font-weight:600;text-align:center;transition:opacity .2s ease,transform .2s ease}
+.lm-page .lm-toast.on{opacity:1;transform:translate(-50%,0)}
+.lm-page.lm-public .lm-toast{bottom:calc(env(safe-area-inset-bottom) + 96px)}
+
+@media (max-width:359px){
+  .lm-page .lm-col{padding-left:12px;padding-right:12px}
+  .lm-page .lm-title{font-size:21px}
+  .lm-page .lm-num b{font-size:16px}
+  .lm-page .lm-num small{font-size:11px}
+  .lm-page .lm-pill{padding:0 12px}
+  .lm-page .lm-act{font-size:12px}
+}
+@media (prefers-reduced-motion:reduce){
+  .lm-page,.lm-page.lm-out{transform:none!important;transition:opacity .16s linear}
+  .lm-page .lm-skel i{animation:none}
+  .lm-page .lm-toast{transition:opacity .16s linear;transform:translate(-50%,0)}
+}
+.lm-page .lm-face .cp-form{display:block;width:100%;height:100%}
+.lm-page .lm-face svg{display:block;width:100%;height:100%}
+/* the pages under an open meal page (meal-detail.js cover) */
+.lm-under{visibility:hidden!important}

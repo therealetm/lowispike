@@ -94,3 +94,18 @@ html[data-theme=light] .fm-btn.fm-pri,html[data-theme=light] .fm-fbtn:not(.on){b
 
 @media (max-width:340px){.fm-rimg{width:88px;height:88px}.fm-cfoot{flex-direction:column;align-items:stretch}.fm-rbtn{width:100%}.fm-chip{padding:0 10px 0 8px;font-size:13px}}
 @media (prefers-reduced-motion:reduce){.fm-spin{animation:none;border-top-color:rgba(156,218,199,.28)}.fm-switch i{transition:none}.fm-chip:active,.fm-fbtn:active,.fm-btn:active{transform:none}}
+
+/* 20 Dec 2026, r20 food design: a Following card carries the same label as the chat card (follow-meals.js cardHTML): the photo (1:1,
+   one button to the meal page) and under it the food's name, the LOWiSCORE strip (lowi-ampel.css) with its word and about kcal. */
+.fm-cphoto{display:block;width:100%;margin:0;padding:0 10px;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.fm-cphoto .fm-cimg{aspect-ratio:1/1;border-radius:16px}
+.fm-ctat{display:flex;flex-direction:column;align-items:flex-start;gap:6px;width:100%;margin:0;padding:12px 14px 14px;border:0;background:none;color:inherit;text-align:left;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.fm-ctitle{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:17px;line-height:1.25;font-weight:700;overflow-wrap:anywhere}
+.fm-amp{display:flex;align-items:center;gap:10px;min-height:40px;min-width:0;max-width:100%}
+.fm-ampw{display:flex;flex-direction:column;gap:1px;min-width:0}
+.fm-ampw .la-w{font-size:14px;font-weight:650;line-height:1.2}
+.fm-kcal{font-size:13px;line-height:1.25;color:rgba(235,235,245,.66);white-space:nowrap;font-variant-numeric:tabular-nums}
+.fm-kcal b{color:#fff;font-weight:650}
+.fm-cphoto:active,.fm-ctat:active{opacity:.85}
+.fm-cphoto:focus-visible{outline:2px solid #8fe7ff;outline-offset:3px;border-radius:18px}
+@media (max-width:359px){.fm-amp{flex-wrap:wrap}.fm-ampw{flex:1 0 100%;flex-direction:row;flex-wrap:wrap;column-gap:8px}}

@@ -132,8 +132,10 @@ test('whose companion: the shared look or your own, else the star sign of the sh
 });
 
 test('which cards: text and voice cards with a sender; never picture cards, never the chat\'s own lines', () => {
-    assert.match(SRC, /const CARD = 'article\.cm-msg\.cm-tpost'/);
-    assert.match(SRC, /!a\.classList\.contains\('cp-local'\) && !a\.querySelector\('\.cm-bub\.cm-pbub'\) && !!uidOf\(a\)/);
+    /* changed 20 Dec 2026 (the owner: "only on their last message. Ideally, even the picture"): single photo cards (.lm-card) take part
+       too, albums never; and only each person's newest card (tests/meal-label-20261220.test.cjs) */
+    assert.match(SRC, /const CARD = 'article\.cm-msg\.cp-msg'/);
+    assert.match(SRC, /!a\.classList\.contains\('cp-local'\) && !a\.querySelector\('\.cs-album'\) && \(!a\.querySelector\('\.cm-bub\.cm-pbub'\) \|\| !!a\.querySelector\('\.cm-bub\.lm-card'\)\) && !!uidOf\(a\)/);
     /* what she must not touch */
     for (const k of ['.cs-by > *', '.cm-quote', '.cs-voice', '.cm-t', '.cm-rx > *', '.cs-delivery']) assert.ok(SRC.includes(k), k);
     assert.match(SRC, /selectNodeContents\(meta\)/, 'the details line counts by its words');
@@ -158,7 +160,8 @@ test('cheap: one shared loop, only cards in view, nothing while hidden, no layou
 });
 
 test('the card keeps its height: a strip only when there is no room at all, decided once per content', () => {
-    assert.match(SRC, /if \(!pl\) \{[\s\S]{0,160}if \(!s\.strip\) \{ s\.strip = true; a\.classList\.add\('cc-strip'\)/);
+    /* changed 20 Dec 2026: a photo card never grows a strip (her room there is the head row) */
+    assert.match(SRC, /if \(!pl\) \{[\s\S]{0,260}if \(!s\.strip && !a\.querySelector\('\.cm-bub\.lm-card'\)\) \{ s\.strip = true; a\.classList\.add\('cc-strip'\)/);
     assert.match(SRC, /if \(s\.strip && s\.csig !== m\.sig\)/);
     assert.strictEqual((CSS.replace(/\/\*[\s\S]*?\*\//g, '').match(/padding-|min-height|border-/g) || []).length, 2, 'nothing else in the stylesheet makes a card taller (padding-bottom of the strip, her own border-radius)');
     assert.match(CSS, /\.cc-strip\.cc-strip\{padding-bottom:calc\(var\(--nm-m,12px\) \+ 26px\)!important\}/);

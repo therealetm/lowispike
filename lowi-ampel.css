@@ -1,0 +1,26 @@
+/* lowi-ampel.css, 20 Dec 2026: the look of the LOWiSCORE strip (lowi-ampel.js). Five joined traffic-light segments, the one that
+   applies lifted: bigger, a white ring, a darker letter. Letters are dark (#061018) on every colour (4.5:1 or more on all five).
+   Sizes: xs (a lone letter chip), s (chat card), m (meal page), l is drawn on a canvas (the share picture), not here. */
+:root { --amp-a: #1fae5f; --amp-b: #8ccf3c; --amp-c: #ffd23a; --amp-d: #ff9b33; --amp-e: #ff5b4f; --amp-ink: #061018;
+  --amp-wa: #5fe08f; --amp-wb: #b4e66c; --amp-wc: #ffd23a; --amp-wd: #ffb066; --amp-we: #ff8a80; }
+.la { display: inline-flex; align-items: center; gap: 10px; flex: none; max-width: 100%; vertical-align: middle; line-height: 1; }
+.la-bar { display: inline-flex; align-items: center; flex: none; }
+.la-seg { display: grid; place-items: center; font-style: normal; font-weight: 800; color: rgba(6, 16, 24, .62); letter-spacing: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; }
+.la-seg:first-child { border-radius: 999px 0 0 999px; }
+.la-seg:last-child { border-radius: 0 999px 999px 0; }
+.la-a { background: var(--amp-a); } .la-b { background: var(--amp-b); } .la-c { background: var(--amp-c); } .la-d { background: var(--amp-d); } .la-e { background: var(--amp-e); }
+.la-seg:not(.on) { filter: saturate(.8) brightness(.78); }
+.la-seg.on { color: var(--amp-ink); border-radius: 999px; position: relative; z-index: 1; box-shadow: 0 0 0 2.5px #fff, 0 6px 16px -6px rgba(0, 0, 0, .6); }
+.la-w { font-weight: 650; font-size: 14px; line-height: 1.2; }
+.la-w-a { color: var(--amp-wa); } .la-w-b { color: var(--amp-wb); } .la-w-c { color: var(--amp-wc); } .la-w-d { color: var(--amp-wd); } .la-w-e { color: var(--amp-we); }
+/* s: chat card, Following page, For You */
+.la-s .la-seg { width: 26px; height: 20px; font-size: 11px; }
+.la-s .la-seg.on { width: 30px; height: 28px; font-size: 15px; margin: 0 -2px; }
+/* m: the meal page */
+.la-m .la-seg { width: 46px; height: 30px; font-size: 14px; }
+.la-m .la-seg.on { width: 54px; height: 44px; font-size: 22px; margin: 0 -4px; }
+@media (max-width: 359px) { .la-m .la-seg { width: 38px; } .la-m .la-seg.on { width: 46px; } }
+/* xs: a lone letter chip (profile grid tiles) */
+.la-xs .la-seg { width: 22px; height: 18px; font-size: 11px; border-radius: 6px; box-shadow: none; }
+@media (prefers-reduced-motion: reduce) { .la * { animation: none !important; transition: none !important; } }

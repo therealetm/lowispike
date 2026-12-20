@@ -17,9 +17,11 @@ test('the Nibblo idea banner and the after-meal "Flatten the spike" card no long
 test('a plain chat photo is drawn as the same photo post: name, caption on the picture, no spike pill', () => {
   const c = R('community-chat.js');
   assert.strictEqual((c.match(/mealPost=!!\(mealPh&&\(mealPh\.meal\|\|mealPh\.src\)\);/g) || []).length, 2);
-  assert.strictEqual((c.match(/\+\(!mealPh\.meal\?'':m\.id\?'<button type="button" class="cs-postpill"/g) || []).length, 2);
-  assert.match(c, /:'<div class="cs-meal cs-meal-plain" aria-hidden="true"><\/div>'\)/);
-  assert.match(R('chat-meal-post.css'), /\.cm-bub\.cm-pbub>\.cs-meal\.cs-meal-plain\{display:none!important\}/);
+  /* changed 20 Dec 2026 (r20 food design): no spike pill by the name on any card (a meal's label sits under its photo); a plain photo
+     is the same glass card (lm-card) with its caption under the photo, never on it */
+  assert.strictEqual((c.match(/class="cs-postpill"/g) || []).length, 0);
+  assert.match(c, /return ph\?' cm-pbub'\+\(ph\.caption\|\|ph\.meal\?' cm-pcap':''\)\+\(al\?'':' lm-card'\+\(ph\.meal\?' lm-meal':''\)\):'';/);
+  assert.match(R('chat-meal-post.css'), /\.cm-bub\.lm-card:not\(\.lm-meal\)>\.cm-t\{/);
 });
 test('the bubble no longer speaks up by itself (fast, water, meal nudges over the app) (24 Nov 2026)', () => {
   const h = R('index.html');

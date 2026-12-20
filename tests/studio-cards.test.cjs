@@ -105,7 +105,7 @@ test('chat photo post reads like TikTok: own words in the middle, name + pill, n
   assert.match(css, /:has\(> \.cs-meal\)>\.cm-foot time\{display:none!important\}/, 'no time');
   assert.match(css, /:has\(> \.cs-meal\) \.cs-meal-n,/, 'the AI dish name is not on the image');
   assert.match(css, /:has\(> \.cs-meal\)>\.cm-t\{position:absolute!important;[^}]*top:46%/, 'the poster\'s own words in the middle');
-  assert.equal((cc.match(/class="cs-postpill" data-chat="meal-detail"/g) || []).length, 2, 'pill next to the name in both renderers');
+  assert.equal((cc.match(/class="cs-postpill" data-chat="meal-detail"/g) || []).length, 0, 'changed 20 Dec 2026 (the owner: "the recipe button and the follow button shouldn\'t even be on there"): no pill by the name; the label sits under the photo (mealBand)');
   assert.match(cc, /W\.LowiChatPost\.attach\(ov,/);
 });
 test('Save photo draws the post with its text; Save puts it into My posts > Saved', () => {

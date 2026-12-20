@@ -18,7 +18,13 @@
    - Reduce Motion: she rests in the corner of her space, still;
    - decoration: no words, hidden from screen readers, no taps (she lets every tap through).
    community-chat.js is not touched: this file watches the chat's list for new and changed cards.
-   The pure rules (rooms, step, rest, looks) are tested in tests/card-companion-20261219.test.cjs. */
+   The pure rules (rooms, step, rest, looks) are tested in tests/card-companion-20261219.test.cjs.
+   20 Dec 2026 (the owner: "only have them swim around everyone's last message, because it looks weird or doesn't make sense when
+   there are multiple. For example, someone texted twice and now they have two. Only on their last message. Ideally, even the
+   picture."): in the list on screen each person's companion lives only on their NEWEST card (lastOf()); when they send another she
+   leaves the old card (a 160 ms fade) and appears on the new one. Photo cards take part too: there her room is the head row beside
+   the name, never the photo or its label (everything from the photo down is one thing she must not touch).
+   Tested in tests/meal-label-20261220.test.cjs. */
 (function (root) {
     'use strict';
     const D = root && root.document;
@@ -137,11 +143,17 @@
         return { kind: sign ? 'sign' : 'plain', sign: String(sign).toLowerCase(), level: Math.max(1, +row.lv || 1) };
     }
 
+    /* lastOf(list): [{id, uid}] in time order -> Map(uid -> the id of that person's newest message). Rows without both are skipped. */
+    function lastOf(list) {
+        const m = new Map();
+        for (const x of list || []) { if (!x || !x.uid || !x.id) continue; m.delete(String(x.uid)); m.set(String(x.uid), String(x.id)); }
+        return m;
+    }
     /* the card's own edge, as four things she must not touch */
     function edges(W, H) { return [{ x: -9, y: -9, w: W + 18, h: 9 + EDGE }, { x: -9, y: H - EDGE, w: W + 18, h: 9 + EDGE }, { x: -9, y: -9, w: 9 + EDGE, h: H + 18 }, { x: W - EDGE, y: -9, w: 9 + EDGE, h: H + 18 }]; }
 
     /* ---------- the room (DOM) ---------- */
-    const CARD = 'article.cm-msg.cm-tpost', seen = new Map();   /* message id -> her swim, so a re-drawn card finds her where she was */
+    const CARD = 'article.cm-msg.cp-msg', seen = new Map();   /* message id -> her swim, so a re-drawn card finds her where she was */
     let list = null, mo = null, io = null, ro = null, raf = 0, last = 0, flushT = 0, wired = false, mq = null;
     const live = new Set(), cards = new Set();
     const reduced = () => { try { return !!(mq && mq.matches); } catch (e) { return false; } };
@@ -157,7 +169,10 @@
         return html;
     }
     const uidOf = a => { const b = a.querySelector('.cs-by .cs-name[data-uid]'); return b ? b.getAttribute('data-uid') || '' : ''; };
-    const wants = a => a && a.matches && a.matches(CARD) && !a.classList.contains('cp-local') && !a.querySelector('.cm-bub.cm-pbub') && !!uidOf(a);
+    /* a card she may live on: a chat card with a sender, not a bot's local line, not an album; text, voice or a single photo */
+    const able = a => a && a.matches && a.matches(CARD) && !a.classList.contains('cp-local') && !a.querySelector('.cs-album') && (!a.querySelector('.cm-bub.cm-pbub') || !!a.querySelector('.cm-bub.lm-card')) && !!uidOf(a);
+    let lastIds = new Set();
+    const wants = a => able(a) && lastIds.has(a.id);
     /* the things she must not touch, in the card's own coordinates (one read per thing, done once per change) */
     function measure(a) {
         const bub = a.querySelector('.cm-bub'); if (!bub) return null;
@@ -165,6 +180,9 @@
         if (W < 40 || H < 20) return null;
         const add = (r, pad) => { if (r && r.width > 1 && r.height > 1) obs.push({ x: r.left - ox - pad, y: r.top - oy - pad, w: r.width + 2 * pad, h: r.height + 2 * pad }); };
         let text = null;
+        /* a photo card: from the top of the photo to the bottom of the card is all hers to keep clear; her room is the head row */
+        const ph = bub.classList.contains('lm-card') ? bub.querySelector(':scope > .cs-photo') : null;
+        if (ph) { const r = ph.getBoundingClientRect(); obs.push({ x: -9, y: r.top - oy - PAD, w: W + 18, h: H - (r.top - oy) + PAD + 9 }); }
         for (const el of bub.querySelectorAll('.cs-by > *, .cm-quote, .cs-voice, .cm-t, .cm-rx > *, .cs-delivery')) { const r = el.getBoundingClientRect(); add(r, PAD); if (!text && (el.classList.contains('cm-t') || el.classList.contains('cs-voice'))) text = { x: r.left - ox + r.width / 2, y: r.top - oy + r.height / 2 }; }
         const meta = bub.querySelector('.cm-meta');   /* the details line: its words, not the whole row */
         if (meta && meta.firstChild) { try { const g = D.createRange(); g.selectNodeContents(meta); add(g.getBoundingClientRect(), PAD); } catch (e) { add(meta.getBoundingClientRect(), PAD); } }
@@ -184,7 +202,8 @@
             const pl = plan(m.W, m.H, m.obs.concat(edges(m.W, m.H)));
             if (!pl) {
                 s.pet.hidden = true; s.plan = null; live.delete(a);
-                if (!s.strip) { s.strip = true; a.classList.add('cc-strip'); s.stale = true; again = true; }
+                /* a photo card never grows a strip: without room in its head row she waits for the next card */
+                if (!s.strip && !a.querySelector('.cm-bub.lm-card')) { s.strip = true; a.classList.add('cc-strip'); s.stale = true; again = true; }
                 continue;
             }
             s.plan = pl; s.text = m.text;
@@ -207,7 +226,7 @@
     }
     function run() { if (!raf && live.size && !D.hidden && !reduced() && root.requestAnimationFrame) { last = 0; raf = root.requestAnimationFrame(tick); } }
     function adopt(a) {
-        if (!wants(a)) { if (a.__cc) leave(a); return; }
+        if (!wants(a)) { if (a.__cc) leave(a, true); return; }
         const uid = uidOf(a); let s = a.__cc;
         if (s && s.uid === uid && s.pet.parentNode === a) { s.stale = true; return; }
         if (s) leave(a);
@@ -218,16 +237,20 @@
         a.classList.add('cc-host'); a.insertBefore(pet, a.firstChild); cards.add(a);
         if (io) io.observe(a); if (ro) ro.observe(a);
     }
-    function leave(a) {
+    function leave(a, fade) {
         const s = a.__cc; if (!s) return; a.__cc = null; live.delete(a); cards.delete(a);
         try { if (io) io.unobserve(a); if (ro) ro.unobserve(a); } catch (e) { }
-        if (s.pet.parentNode) s.pet.parentNode.removeChild(s.pet); a.classList.remove('cc-host', 'cc-strip');
+        const pet = s.pet, done = () => { if (pet.parentNode) pet.parentNode.removeChild(pet); if (!a.__cc) a.classList.remove('cc-host', 'cc-strip'); };
+        /* she leaves an older card softly (160 ms) when the same person wrote again; straight away otherwise */
+        if (fade && !pet.hidden && !reduced() && pet.isConnected) { pet.classList.add('cc-gone'); setTimeout(done, 170); } else done();
     }
     /* sync(listEl): take in every card of the list. Safe to call again and again: one companion per card at most. */
     function sync(el) {
         if (!D || !el) return; wire();
         for (const a of [...cards]) if (!a.isConnected) leave(a);
-        for (const a of el.querySelectorAll(CARD)) adopt(a);
+        const all = [...el.querySelectorAll(CARD)].filter(able);
+        lastIds = new Set(lastOf(all.map(a => ({ id: a.id, uid: uidOf(a) }))).values());
+        for (const a of el.querySelectorAll(CARD)) { if (wants(a)) adopt(a); else if (a.__cc) leave(a, true); }
         queue();
     }
     function wire() {
@@ -263,7 +286,7 @@
         sync(list); return true;
     }
     function boot() { if (!D) return; attach(); setInterval(attach, 1500); }
-    const api = { SIZES, STRIP, PAD, hash, dice, need, rooms, plan, rest, start, settle, aim, step, pose, lookFor, inside, sync, attach, _live: () => live.size, _cards: () => cards.size, _running: () => !!raf };
+    const api = { SIZES, STRIP, PAD, hash, dice, need, rooms, plan, rest, start, settle, aim, step, pose, lookFor, inside, lastOf, sync, attach, _live: () => live.size, _cards: () => cards.size, _running: () => !!raf };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     if (root) {
         root.LowiCardCompanion = api;

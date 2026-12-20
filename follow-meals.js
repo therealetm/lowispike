@@ -18,7 +18,12 @@
    While the server part is older the app stays polite: follows are kept on this phone (the Following page still works, it reads
    public posts), the recipe falls back to the foods the photo check recognised, and the two switches and shared shops do not show.
    The kitchen check (another module) reports a proven weekly shop with the DOM event `lowi:kitchen-proof` (detail.items); only when
-   your shop switch is on its names and rough amounts are sent. If the event never fires, nothing is shared. */
+   your shop switch is on its names and rough amounts are sent. If the event never fires, nothing is shared.
+   20 Dec 2026 (the owner: "the recipe button and the follow button shouldn't even be on there. Everything should be when they click
+   on their picture"): the two chips on the chat's meal photos are gone. Recipe, Follow, Save and Share live on the meal page
+   (meal-detail.js LowiMeal), which reads the recipe through recipeData(id, lang, post). The Following page's cards carry the same
+   label as the chat (the food's name, the LOWiSCORE strip, about kcal) and a tap opens the meal page. The Follow button on the
+   person card stays for as long as the person card is what a name opens. */
 (function (W) {
     'use strict';
     const D = W.document, C = W.LowiFollowCore;
@@ -112,19 +117,31 @@
     const recCache = new Map();   /* message id + language -> recipe */
     const cards = new Map();      /* message id -> meal card, as last seen (chat or Following page) */
     function cardFromChat(id) {
-        try { const H = W.LowiCommunityHost, K = W.LowiChatCore; const m = H && K && (H.messages() || []).find(x => String(x.id) === String(id)); if (!m) return null; const list = C.meals([m], { meal: K.meal }); if (list[0]) return list[0]; const ml = K.meal(String(m.t || ''), m.uid); return ml ? { id: String(m.id), uid: m.uid, by: m.by || '', ts: +m.ts || 0, src: ml.src, lvl: ml.lvl, name: ml.name, caption: ml.caption || '', items: C.foods(m.md) } : null; } catch (e) { return null; }
+        try { const H = W.LowiCommunityHost, K = W.LowiChatCore; const m = H && K && (H.messages() || []).find(x => String(x.id) === String(id)); if (!m) return null; const MDC = W.LowiMealDetailCore, list = C.meals([m], { meal: K.meal, clean: MDC && MDC.clean }); if (list[0]) return list[0]; const ml = K.meal(String(m.t || ''), m.uid); return ml ? { id: String(m.id), uid: m.uid, by: m.by || '', ts: +m.ts || 0, src: ml.src, lvl: ml.lvl, name: ml.name, caption: ml.caption || '', items: C.foods(m.md) } : null; } catch (e) { return null; }
     }
-    async function fetchRecipe(card) {
-        const k = card.id + ':' + lang(); if (recCache.has(k)) return recCache.get(k);
+    async function fetchRecipe(card, l) {
+        const li = l != null ? C.li(l) : lang(), k = card.id + ':' + li; if (recCache.has(k)) return recCache.get(k);
         let rec = null, why = '';
         try {
             const A = W.LowiAsk; if (!A || !A.call) throw Object.assign(new Error('none'), { code: 'none' });
-            const j = await within(A.call({ action: 'photorecipe', id: card.id, lang: C.LANGS[lang()] }), 45000);
+            const j = await within(A.call({ action: 'photorecipe', id: card.id, lang: C.LANGS[li] }), 45000);
             rec = C.recipe(j && j.recipe, card.name);
             if (rec && j.lvl) rec.lvl = j.lvl;
         } catch (e) { why = String((e && e.code) || (e && e.message) || 'fail'); }
         if (!rec) { if (why === 'not_found') return { gone: true }; rec = C.fromFoods(card); if (rec) rec.why = why; else return { none: true, why }; }
         if (!rec.foodsOnly) recCache.set(k, rec);
+        return rec;
+    }
+    /* the recipe for the meal page: -> {title, ing, steps, foodsOnly?, why?} | {none: true, why} | {gone: true}. post: the page's post
+       (for meals that are not in the chat on this phone: a profile, the Following page) */
+    async function recipeData(id, l, post) {
+        id = String(id || ''); if (!id) return { none: true, why: 'bad' };
+        let card = cards.get(id) || cardFromChat(id);
+        if (!card && post && post.src) card = { id, uid: String(post.uid || ''), by: post.by || '', ts: +post.ts || 0, src: post.src, lvl: post.lvl || '', name: post.title || '', caption: post.caption || '', items: C.foods(post.md) };
+        if (!card) return { none: true, why: 'gone' };
+        cards.set(card.id, card);
+        const rec = await fetchRecipe(card, l);
+        if (rec && !rec.gone && !rec.none) shown.set(card.id, rec);
         return rec;
     }
     function pill(lvl) { return '<span class="fm-pill fm-' + (lvl === 'low' ? 'low' : 'no') + '"><i aria-hidden="true"></i>' + esc(tr(C.levelKey(lvl))) + '</span>'; }
@@ -176,10 +193,20 @@
     }
     function personRow(uid) { const n = (st.ids[uid] && st.ids[uid].n) || ''; return '<li class="fm-person"><button type="button" class="fm-pface" data-fm="profile" data-uid="' + esc(uid) + '" data-name="' + esc(n) + '" aria-label="' + esc(n) + '">' + face(uid, 'p' + uid.slice(0, 8)) + '<span>' + esc(n) + '</span></button>' + followBtn(uid, n, 'fm-mini') + '</li>'; }
     function followBtn(uid, n, cls) { const on = C.isFollowing(st, uid); return '<button type="button" class="fm-fbtn ' + cls + (on ? ' on' : '') + '" data-fm="toggle" data-uid="' + esc(uid) + '" data-name="' + esc(n) + '" aria-pressed="' + on + '" aria-label="' + esc(tr(on ? 'followingA' : 'followA', { n })) + '">' + (on ? IC.check : IC.plus) + '<span>' + esc(tr(on ? 'following' : 'follow')) + '</span></button>'; }
+    /* 20 Dec 2026: the same label as the chat card (the food's name, the LOWiSCORE strip and its word, about kcal); a tap on the photo
+       or the label opens the meal page, which has the recipe. Without the meal page: the old Recipe button. */
     function cardHTML(c) {
-        return '<article class="fm-card" data-id="' + esc(c.id) + '"><header><button type="button" class="fm-pface" data-fm="profile" data-uid="' + esc(c.uid) + '" data-name="' + esc(c.by) + '" aria-label="' + esc(c.by) + '">' + face(c.uid, 'c' + c.id.slice(-8)) + '<span>' + esc(c.by) + '</span></button></header>' +
-            '<img class="fm-cimg" alt="" loading="lazy" decoding="async" src="' + esc(c.src) + '">' +
+        const A = W.LowiAmpel, L = C.LANGS[lang()], st = A ? A.step(c.md, c.lvl, L) : null, k = A ? A.kcal(c.md) : 0, page = !!W.LowiMeal;
+        const label = st ? '<span class="fm-amp">' + A.html(st, { size: 's', l: L }).replace(' role="img"', ' aria-hidden="true"').replace(/ aria-label="[^"]*"/, '') + '<span class="fm-ampw">' + A.wordHTML(st, { l: L }) + (k ? '<span class="fm-kcal">\u2248 <b>' + k + '</b> kcal</span>' : '') + '</span></span>' : pill(c.lvl);
+        const head = '<article class="fm-card" data-id="' + esc(c.id) + '"><header><button type="button" class="fm-pface" data-fm="profile" data-uid="' + esc(c.uid) + '" data-name="' + esc(c.by) + '" aria-label="' + esc(c.by) + '">' + face(c.uid, 'c' + c.id.slice(-8)) + '<span>' + esc(c.by) + '</span></button></header>';
+        if (!page) return head + '<img class="fm-cimg" alt="" loading="lazy" decoding="async" src="' + esc(c.src) + '">' +
             '<div class="fm-cfoot"><div class="fm-cname"><b>' + esc(c.name) + '</b>' + pill(c.lvl) + '</div><button type="button" class="fm-btn fm-pri fm-rbtn" data-fm="recipe" data-id="' + esc(c.id) + '" aria-label="' + esc(tr('recipeA', { n: c.name })) + '">' + IC.book + '<span>' + esc(tr('recipe')) + '</span></button></div></article>';
+        return head + '<button type="button" class="fm-cphoto" data-fm="meal" data-id="' + esc(c.id) + '" aria-label="' + esc(c.name + (st ? '. ' + A.label(st.step, L) : '')) + '"><img class="fm-cimg" alt="" loading="lazy" decoding="async" src="' + esc(c.src) + '"></button>' +
+            '<button type="button" class="fm-ctat" data-fm="meal" data-id="' + esc(c.id) + '" aria-hidden="true" tabindex="-1"><b class="fm-ctitle">' + esc(c.name) + '</b>' + label + '</button></article>';
+    }
+    function openMeal(id) {
+        const c = cards.get(String(id)) || cardFromChat(id); if (!c || !W.LowiMeal) return openRecipe(id);
+        return W.LowiMeal.open({ id: c.id, uid: c.uid, by: c.by, face: face(c.uid, 'm' + c.id.slice(-8)), src: c.src, title: c.name, lvl: c.lvl, md: c.md || null, ts: c.ts, caption: c.caption || '', mine: c.uid === me(), source: 'following' });
     }
     function shopsHTML() {
         if (!feed.shops.length) return '';
@@ -206,7 +233,7 @@
         read(); const ids = Object.keys(st.ids).filter(id => !hidden(id));
         if (!ids.length) { feed = { phase: 'ready', list: [], shops: [] }; paintPage(); return; }
         feed.phase = 'loading'; paintPage();
-        const K = W.LowiChatCore, opt = { meal: K && K.meal, following: id => C.isFollowing(st, id), hide: hidden, me: scope };
+        const K = W.LowiChatCore, MDC = W.LowiMealDetailCore, opt = { meal: K && K.meal, following: id => C.isFollowing(st, id), hide: hidden, me: scope, clean: MDC && MDC.clean };
         try {
             const sb = await client();
             const r = await within(sb.from('messages').select('id,user_id,who,body,created_at,room,meal').eq('room', 'all').in('user_id', ids.slice(0, 150)).like('body', '\u{1F37D} %').order('created_at', { ascending: false }).limit(60), 12000);
@@ -236,18 +263,7 @@
     }
 
     /* ---------- what it adds to the chat's own cards ---------- */
-    function chipFollow(uid, n) { const on = C.isFollowing(st, uid); return '<button type="button" class="fm-chip fm-cf' + (on ? ' on' : '') + '" data-fm="' + (on ? 'open' : 'follow') + '" data-uid="' + esc(uid) + '" data-name="' + esc(n) + '" aria-label="' + esc(tr(on ? 'openA' : 'followA', { n })) + '">' + (on ? IC.check : IC.plus) + '<span>' + esc(tr(on ? 'following' : 'follow')) + '</span></button>'; }
-    function decorateMeal(bub) {
-        const a = bub.closest('article'), by = bub.querySelector(':scope > .cs-by'), nm = by && by.querySelector('.cs-name[data-uid]');
-        const id = a && a.getAttribute('data-chat-id'); if (!a || !by || !nm || !id || a.classList.contains('cp-local')) return;
-        const uid = nm.getAttribute('data-uid') || '', n = nm.getAttribute('data-name') || nm.textContent || '';
-        const want = lang() + '|' + (followable(uid) ? (C.isFollowing(st, uid) ? 'on' : 'off') : 'none');
-        let row = bub.querySelector(':scope > .fm-chips');
-        if (row && row.getAttribute('data-k') === want) return;
-        if (!row) { row = D.createElement('div'); row.className = 'fm-chips'; row.setAttribute('data-noi18n', ''); bub.insertBefore(row, by); }
-        row.setAttribute('data-k', want);
-        row.innerHTML = '<button type="button" class="fm-chip" data-fm="recipe" data-id="' + esc(id) + '" aria-label="' + esc(tr('recipeA', { n: (bub.querySelector('.cs-meal-n') || {}).textContent || '' })) + '">' + IC.book + '<span>' + esc(tr('recipe')) + '</span></button>' + (followable(uid) ? chipFollow(uid, n) : '');
-    }
+    /* 20 Dec 2026: chipFollow / decorateMeal (Recipe and Follow chips on the chat's meal photos) are gone: the meal page has both */
     const profState = new Map(); /* uid -> {following, allowed, followers, shares_shop} from the server */
     function profHTML(uid, n) {
         const s = profState.get(uid) || {}, on = C.isFollowing(st, uid);
@@ -280,7 +296,7 @@
     function pass() {
         read();
         try {
-            D.querySelectorAll('#cmList .cm-bub.cm-pbub').forEach(b => { if (b.querySelector(':scope > .cs-meal')) decorateMeal(b); });
+            D.querySelectorAll('#cmList .fm-chips').forEach(r => r.remove());   /* 20 Dec 2026: no chips on the chat's photos */
             D.querySelectorAll('.cp-card[data-person]').forEach(decorateProfile);
             D.querySelectorAll('.rm-feed .fy-ptabs').forEach(decorateTabs);
             D.querySelectorAll('.fm-fbtn[data-uid]').forEach(b => { const on = C.isFollowing(st, b.getAttribute('data-uid')); if ((b.getAttribute('aria-pressed') === 'true') !== on && !b.closest('.fm-prof')) { const n = b.getAttribute('data-name') || ''; b.outerHTML = followBtn(b.getAttribute('data-uid'), n, b.classList.contains('fm-mini') ? 'fm-mini' : ''); } });
@@ -293,6 +309,7 @@
         e.preventDefault(); e.stopPropagation();
         const a = b.getAttribute('data-fm'), uid = b.getAttribute('data-uid') || '', n = b.getAttribute('data-name') || '', id = b.getAttribute('data-id') || '';
         if (a === 'recipe') openRecipe(id);
+        else if (a === 'meal') openMeal(id);
         else if (a === 'follow') setFollow(uid, n, true);
         else if (a === 'toggle') setFollow(uid, n, !C.isFollowing(st, uid));
         else if (a === 'open') openFollowing();
@@ -337,5 +354,5 @@
         sync(); W.setTimeout(() => load(), 4000);
     }
     if (D.body) start(); else D.addEventListener('DOMContentLoaded', start);
-    W.LowiFollow = { open: openFollowing, recipe: openRecipe, follow: (uid, name) => setFollow(String(uid || ''), name || '', true), unfollow: uid => setFollow(String(uid || ''), '', false), isFollowing: uid => { read(); return C.isFollowing(st, String(uid || '')); }, list: () => { read(); return Object.keys(st.ids); }, state: () => ({ server, mine: mine ? Object.assign({}, mine) : null, n: C.count(st) }), refresh: () => { loadAt = 0; return load(true); } };
+    W.LowiFollow = { open: openFollowing, recipe: openRecipe, recipeData, follow: (uid, name) => setFollow(String(uid || ''), name || '', true), unfollow: uid => setFollow(String(uid || ''), '', false), isFollowing: uid => { read(); return C.isFollowing(st, String(uid || '')); }, list: () => { read(); return Object.keys(st.ids); }, state: () => ({ server, mine: mine ? Object.assign({}, mine) : null, n: C.count(st) }), refresh: () => { loadAt = 0; return load(true); } };
 })(window);

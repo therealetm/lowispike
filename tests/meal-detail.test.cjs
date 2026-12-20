@@ -85,13 +85,16 @@ test('the sheet shows only what was stored, escaped, in EN, DE and ES; an old po
     assert.ok(part.includes('kcal') && !part.includes(M.t('protein', 'en')) && !part.includes(M.t('why', 'en')));
 });
 
+/* changed 20 Dec 2026 (r20 food design, the owner: "instead of it saying insulin friendly, I would rather have a scoreboard ... using an
+   Ampel"): the label under the photo is the food's name and the LOWiSCORE row, both buttons to the meal page (LowiMeal; the old details
+   sheet stays the fallback); the row opens it at the score. tests/meal-label-20261220.test.cjs covers the page. */
 test('Chat and Circles: the spike label is a button with a visible "Details" chevron; the meal photo opens the sheet too', () => {
-    assert.match(chat, /function mealHtml\(ml(?:,md)?\)\{[^\n]*id=ml&&ml\.mid\?String\(ml\.mid\):''/); /* Oct 27: + md for the key numbers line */
-    assert.match(chat, /<button type="button" class="cs-meal-bs cs-meal-'\+esc\(ml\.lvl\)\+'" data-chat="meal-detail" data-id="/);
-    assert.match(chat, /MD\.hintHTML\(\)/);
+    assert.match(chat, /function mealBand\(ml,md,by\)\{[^\n]*id=ml&&ml\.mid\?String\(ml\.mid\):''/);
+    assert.match(chat, /button\('meal-detail',esc\(ml\.name\),'data-id="'\+esc\(id\)\+'" aria-hidden="true" tabindex="-1"','lm-bt'\)/);
+    assert.match(chat, /button\('meal-detail',strip\+words,'data-id="'\+esc\(id\)\+'" data-at="score" aria-hidden="true" tabindex="-1"','lm-brow'\)/);
+    assert.match(chat, /else if\(a==='meal-detail'\)\{if\(!mealDetail\(b\.dataset\.id,b\.dataset\.at\|\|''\)\)photoView/);
     assert.match(chat, /class="cs-photo" data-chat="photo" data-sfx="none"'\+\(md\?' data-md="'\+esc\(m\.id\)\+'" aria-haspopup="dialog"':''\)/);
     assert.match(chat, /else if\(a==='photo'&&b\.dataset\.md&&mealDetail\(b\.dataset\.md\)\)\{/);
-    assert.match(chat, /else if\(a==='meal-detail'\)\{if\(!mealDetail\(b\.dataset\.id\)\)photoView/);
     assert.match(chat, /W\.LowiMealDetail\.open\(m\.md\|\|null,\{by:m\.by\|\|'',name:ph\.meal\.name,lvl:ph\.meal\.lvl,photo:ph\.src\}\)/);
     assert.match(chat, /,mealDetail,shareMeal\};/);
     assert.match(M.hintHTML('de'), /Details/); assert.match(M.hintHTML('es'), /Detalles/); assert.match(M.hintHTML(), /<svg/);

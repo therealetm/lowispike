@@ -175,7 +175,127 @@
         h += '<p class="md-est">' + esc(t(d.low ? 'lowConf' : 'est', l)) + '</p>';
         return h + '</div>';
     }
+    /* ---------- the meal page (20 Dec 2026, r20 food design SPEC section 4; the owner, 20 Dec 2026: "the recipe button and the follow
+       button shouldn't even be on there. Everything should be when they click on their picture ... That space that opens, you have to
+       design that better ... Even the save photo button and the save button is so weird. Design that space really, really nicely. So
+       that has everything, the recipe and XYZ"). One full page, read top to bottom: the photo (nothing on it), the food's name, who
+       made it (with Follow), the LOWiSCORE block (lowi-ampel.js) with the why, one action row (Recipe, Save, Share), the numbers
+       from the photo, what is on the plate, the recipe, the tip. The DOM side is meal-detail.js (LowiMeal). ---------- */
+    const PAGE = {
+        en: { score: 'LOWiSCORE', recipe: 'Recipe', save: 'Save', saved: 'Saved', share: 'Share', follow: 'Follow', following: 'Following', fix: 'Fix the name',
+            level: 'Level {lv}', nums: 'Numbers from the photo', kcal: 'kcal', protein: 'protein', net: 'net carbs', fibre: 'fibre', plate: 'On the plate',
+            ing: 'Ingredients', for2: 'for 2', steps: 'Steps', shop: 'Add to my shopping list', onList: 'On your shopping list', recNote: 'Recipe written from the photo. Amounts are rough.',
+            foodsOnly: 'These are the foods the photo check saw. Written steps are not ready for this meal yet.',
+            writing: 'Writing the recipe…', notReady: 'The recipe isn’t ready. Try again later.', retry: 'Try again', offline: 'No connection. The recipe loads when you’re back online.',
+            limit: 'That was a lot of new recipes for today. Recipes already written still open.', gone: 'This meal was deleted.', visitorRec: 'The recipe shows here once someone in LOWiSPIKE opened it.',
+            visitor: 'See every recipe, free', getApp: 'Get LOWiSPIKE', savedToast: 'Saved to your recipe book', unsaved: 'Removed from Saved', noNums: 'No numbers for this meal. It was shared before meal details were saved.',
+            back: 'Back', shareA: 'Share this meal as a picture', photoMissing: 'Photo not available', followA: 'Follow the meals of {n}', followingA: 'You follow the meals of {n}. Tap to stop',
+            profileA: '{n}, open their page', making: 'One moment…', shareFail: 'Couldn’t make the picture. The link is shared instead.', pageA: 'Meal: {d}' },
+        de: { score: 'LOWiSCORE', recipe: 'Rezept', save: 'Speichern', saved: 'Gespeichert', share: 'Teilen', follow: 'Folgen', following: 'Folge ich', fix: 'Name ändern',
+            level: 'Level {lv}', nums: 'Zahlen aus dem Foto', kcal: 'kcal', protein: 'Eiweiß', net: 'Netto-KH', fibre: 'Ballaststoffe', plate: 'Auf dem Teller',
+            ing: 'Zutaten', for2: 'für 2', steps: 'Schritte', shop: 'Auf meine Einkaufsliste', onList: 'Auf deiner Einkaufsliste', recNote: 'Rezept aus dem Foto geschrieben. Mengen sind ungefähr.',
+            foodsOnly: 'Das sind die Lebensmittel, die der Foto-Check erkannt hat. Geschriebene Schritte gibt es für diese Mahlzeit noch nicht.',
+            writing: 'Rezept wird geschrieben…', notReady: 'Das Rezept ist noch nicht fertig. Versuch es später noch einmal.', retry: 'Nochmal', offline: 'Keine Verbindung. Das Rezept lädt, sobald du wieder online bist.',
+            limit: 'Das waren viele neue Rezepte für heute. Schon geschriebene Rezepte öffnen sich weiter.', gone: 'Diese Mahlzeit wurde gelöscht.', visitorRec: 'Das Rezept steht hier, sobald es jemand in LOWiSPIKE geöffnet hat.',
+            visitor: 'Alle Rezepte sehen, kostenlos', getApp: 'LOWiSPIKE holen', savedToast: 'In deinem Rezeptbuch gespeichert', unsaved: 'Aus Gespeichert entfernt', noNums: 'Keine Zahlen zu dieser Mahlzeit. Sie wurde geteilt, bevor Details gespeichert wurden.',
+            back: 'Zurück', shareA: 'Diese Mahlzeit als Bild teilen', photoMissing: 'Foto nicht verfügbar', followA: 'Den Mahlzeiten von {n} folgen', followingA: 'Du folgst den Mahlzeiten von {n}. Tippen zum Beenden',
+            profileA: '{n}, Seite öffnen', making: 'Einen Moment…', shareFail: 'Das Bild ging nicht. Stattdessen wird der Link geteilt.', pageA: 'Mahlzeit: {d}' },
+        es: { score: 'LOWiSCORE', recipe: 'Receta', save: 'Guardar', saved: 'Guardado', share: 'Compartir', follow: 'Seguir', following: 'Siguiendo', fix: 'Corregir el nombre',
+            level: 'Nivel {lv}', nums: 'Números de la foto', kcal: 'kcal', protein: 'proteína', net: 'carbohidratos netos', fibre: 'fibra', plate: 'En el plato',
+            ing: 'Ingredientes', for2: 'para 2', steps: 'Pasos', shop: 'Añadir a mi lista de la compra', onList: 'En tu lista de la compra', recNote: 'Receta escrita a partir de la foto. Las cantidades son aproximadas.',
+            foodsOnly: 'Estos son los alimentos que vio el análisis de la foto. Aún no hay pasos escritos para esta comida.',
+            writing: 'Escribiendo la receta…', notReady: 'La receta aún no está lista. Inténtalo más tarde.', retry: 'Reintentar', offline: 'Sin conexión. La receta se carga cuando vuelvas a estar en línea.',
+            limit: 'Han sido muchas recetas nuevas por hoy. Las ya escritas se siguen abriendo.', gone: 'Esta comida fue eliminada.', visitorRec: 'La receta aparece aquí cuando alguien en LOWiSPIKE la haya abierto.',
+            visitor: 'Todas las recetas, gratis', getApp: 'Descargar LOWiSPIKE', savedToast: 'Guardado en tu libro de recetas', unsaved: 'Quitado de Guardados', noNums: 'No hay números de esta comida. Se compartió antes de que se guardaran los detalles.',
+            back: 'Atrás', shareA: 'Compartir esta comida como imagen', photoMissing: 'Foto no disponible', followA: 'Seguir las comidas de {n}', followingA: 'Sigues las comidas de {n}. Toca para dejar de seguir',
+            profileA: '{n}, abrir su página', making: 'Un momento…', shareFail: 'No se pudo crear la imagen. Se comparte el enlace.', pageA: 'Comida: {d}' }
+    };
+    const pt = (k, l, v) => { let s = (PAGE[lang(l)] || PAGE.en)[k]; if (s == null) s = PAGE.en[k] != null ? PAGE.en[k] : k; if (v) for (const x in v) s = s.split('{' + x + '}').join(String(v[x])); return s; };
+    const ICON = {
+        back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg>',
+        share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15V3M7.5 7.5L12 3l4.5 4.5"/><path d="M5 11v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8"/></svg>',
+        book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H18v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H18v-3"/><path d="M9 7.5h5"/></svg>',
+        mark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6.5 3.5h11v17l-5.5-4-5.5 4z"/></svg>',
+        cart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 4h2.5l2.2 10.5h9.8L19.5 7H7"/><circle cx="9" cy="18.5" r="1.4"/><circle cx="16.5" cy="18.5" r="1.4"/></svg>',
+        plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>',
+        check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+        pen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>'
+    };
+    const amp = () => { try { if (root.LowiAmpel) return root.LowiAmpel; return typeof require === 'function' ? require('./lowi-ampel.js') : null; } catch (e) { return null; } };
+    /* the numbers row: at most four tiles, only what was stored (sugar and fat stay off so the row stays one line) */
+    function numsOf(d, l) {
+        const tot = d && d.total; if (!tot) return [];
+        const A = amp(), out = [], k = A ? A.kcal(d) : Math.round(+tot.kcal || 0);
+        if (k > 0) out.push({ k: 'kcal', v: '\u2248' + k, u: pt('kcal', l) });
+        if (tot.protein > 0) out.push({ k: 'protein', v: Math.round(tot.protein) + ' g', u: pt('protein', l) });
+        const net = d.net != null ? d.net : (tot.carbs != null ? Math.max(0, Math.round((+tot.carbs || 0) - (+tot.fiber || 0))) : null);
+        if (net != null && (tot.carbs != null || d.net != null)) out.push({ k: 'net', v: Math.round(net) + ' g', u: pt('net', l) });
+        if (tot.fiber > 0) out.push({ k: 'fibre', v: Math.round(tot.fiber) + ' g', u: pt('fibre', l) });
+        return out.slice(0, 4);
+    }
+    /* post: {id, uid, by, face, src, title, lvl, md, caption, mine, level, bot}; o: {l, public, following, canFollow, saved, fix} */
+    function pageHTML(post, o) {
+        post = post || {}; o = o || {}; const l = lang(o.l), d = clean(post.md), A = amp();
+        const title = str(post.title, 100) || (d && d.name) || '', lvl = lvlOf(post.lvl) || (d && d.lvl) || '';
+        const st = A ? A.step(d, lvl, l) : null, by = str(post.by, 40), src = /^https:\/\//.test(String(post.src || '')) ? String(post.src) : '';
+        let h = '<div class="lm-top"><button type="button" class="lm-back" data-lm="back" aria-label="' + esc(pt('back', l)) + '">' + ICON.back + '</button><b class="lm-tt" aria-hidden="true">' + esc(title) + '</b>' +
+            (src ? '<button type="button" class="lm-tshare" data-lm="share" aria-label="' + esc(pt('shareA', l)) + '">' + ICON.share + '</button>' : '<i class="lm-tsp"></i>') + '</div>';
+        h += '<div class="lm-scroll"><div class="lm-col">';
+        h += '<figure class="lm-hero">' + (src ? '<img alt="" decoding="async" src="' + esc(src) + '">' : '') + '<figcaption class="lm-miss" hidden>' + esc(pt('photoMissing', l)) + '</figcaption></figure>';
+        if (title) h += '<h1 class="lm-title">' + esc(title) + '</h1>';
+        /* who made it: a tap opens their page; Follow on someone else's meal, Fix the name on your own; a visitor sees no button */
+        if (by) {
+            const lv = +post.level > 0 ? pt('level', l, { lv: Math.round(+post.level) }) : '';
+            h += '<div class="lm-by"><button type="button" class="lm-who" data-lm="profile" aria-label="' + esc(pt('profileA', l, { n: by })) + '">' + (post.face ? '<span class="lm-face" aria-hidden="true">' + post.face + '</span>' : '') +
+                '<span class="lm-whot"><b>' + esc(by) + '</b>' + (lv ? '<small>' + esc(lv) + '</small>' : '') + '</span></button>';
+            if (!o.public && post.mine && o.fix) h += '<button type="button" class="lm-pill lm-fix" data-lm="fix">' + ICON.pen + '<span>' + esc(pt('fix', l)) + '</span></button>';
+            else if (!o.public && !post.mine && o.canFollow) h += followHTML(!!o.following, by, l);
+            h += '</div>';
+            if (!o.public && post.mine && o.fix) h += '<section class="lm-fixbox" hidden></section>';
+        }
+        /* the LOWiSCORE block: the strip, its word, why */
+        if (st) {
+            h += '<section class="lm-score" data-lm-score><p class="lm-k">' + esc(pt('score', l)) + '</p>' + A.html(st, { size: 'm', l }) + A.wordHTML(st, { l }).replace('class="la-w', 'class="lm-word la-w');
+            if (hasDetail(d)) {
+                const why = whyText(d, l), en = energyText(d, l), fl = foodLines(d, l);
+                if (why) h += '<p class="lm-why">' + esc(why) + '</p>';
+                if (en) h += '<p class="lm-why lm-energy">' + esc(en) + '</p>';
+                if (fl && fl.reason) h += '<p class="lm-why lm-reason">' + esc(fl.reason) + '</p>';
+            } else h += '<p class="lm-why lm-none">' + esc(pt('noNums', l)) + '</p>';
+            h += '</section>';
+        }
+        /* one action row: Recipe (the main one), Save, Share */
+        h += '<div class="lm-acts">' +
+            '<button type="button" class="lm-act lm-pri" data-lm="recipe">' + ICON.book + '<span>' + esc(pt('recipe', l)) + '</span></button>' +
+            (o.public ? '' : '<button type="button" class="lm-act" data-lm="save" aria-pressed="' + !!o.saved + '">' + ICON.mark + '<span>' + esc(pt(o.saved ? 'saved' : 'save', l)) + '</span></button>') +
+            (src ? '<button type="button" class="lm-act" data-lm="share" aria-label="' + esc(pt('shareA', l)) + '">' + ICON.share + '<span>' + esc(pt('share', l)) + '</span></button>' : '') + '</div>';
+        const nums = numsOf(d, l);
+        if (nums.length) h += '<h2 class="lm-h">' + esc(pt('nums', l)) + '</h2><div class="lm-nums" style="--n:' + nums.length + '">' + nums.map(n => '<span class="lm-num lm-num-' + n.k + '"><b>' + esc(n.v) + '</b><small>' + esc(n.u) + '</small></span>').join('') + '</div><p class="lm-note">' + esc(t(d && d.low ? 'lowConf' : 'est', l)) + '</p>';
+        if (d && d.items) h += '<h2 class="lm-h">' + esc(pt('plate', l)) + '</h2><ul class="lm-plate">' + d.items.map(x => '<li' + (x.v ? ' class="lm-v-' + x.v.toLowerCase() + '"' : '') + '><i aria-hidden="true"></i><span>' + esc(x.name) + '</span>' + (x.portion ? '<small>' + esc(x.portion) + '</small>' : '') + '</li>').join('') + '</ul>';
+        h += '<h2 class="lm-h" id="lmRecH">' + esc(pt('recipe', l)) + '</h2><section class="lm-rec" data-lm-rec aria-live="polite">' + recipeHTML(null, { l, state: 'idle' }) + '</section>';
+        const fl = hasDetail(d) ? foodLines(d, l) : null;
+        if (fl && (fl.sub || fl.anyway)) h += '<p class="lm-tip">' + esc([fl.sub, fl.anyway].filter(Boolean).join(' ')) + '</p>';
+        h += '</div></div>';
+        if (o.public) h += '<div class="lm-cta"><b>' + esc(pt('visitor', l)) + '</b><a class="lm-cta-b" data-lm="get" href="' + esc(o.getUrl || 'https://lowispike.com/') + '">' + esc(pt('getApp', l)) + '</a></div>';
+        return h;
+    }
+    function followHTML(on, n, l) {
+        return '<button type="button" class="lm-pill lm-follow' + (on ? ' on' : '') + '" data-lm="follow" aria-pressed="' + on + '" aria-label="' + esc(pt(on ? 'followingA' : 'followA', l, { n })) + '">' + (on ? ICON.check : ICON.plus) + '<span>' + esc(pt(on ? 'following' : 'follow', l)) + '</span></button>';
+    }
+    /* the recipe box. rec: {title, ing:[{n,q}], steps:[], foodsOnly} ; o.state: idle | loading | ready | none | offline | limit | gone | visitor */
+    function recipeHTML(rec, o) {
+        o = o || {}; const l = lang(o.l), s = o.state || (rec ? 'ready' : 'idle');
+        if (s === 'idle' || s === 'loading') return '<div class="lm-skel" role="status"><i></i><i></i><i></i><p>' + esc(pt('writing', l)) + '</p></div>';
+        if (s !== 'ready' || !rec || !Array.isArray(rec.ing) || !rec.ing.length) {
+            const k = { offline: 'offline', limit: 'limit', gone: 'gone', visitor: 'visitorRec' }[s] || 'notReady';
+            return '<div class="lm-recmsg" role="status"><p>' + esc(pt(k, l)) + '</p>' + (k === 'notReady' || k === 'offline' ? '<button type="button" class="lm-quiet" data-lm="retry">' + esc(pt('retry', l)) + '</button>' : '') + '</div>';
+        }
+        let h = '<div class="lm-rbox"><h3>' + esc(pt('ing', l)) + (rec.foodsOnly ? '' : '<small>' + esc(pt('for2', l)) + '</small>') + '</h3><ul class="lm-ing">' + rec.ing.map(i => '<li><span>' + esc(i.n) + '</span>' + (i.q ? '<b>' + esc(i.q) + '</b>' : '') + '</li>').join('') + '</ul>';
+        if (Array.isArray(rec.steps) && rec.steps.length) h += '<h3>' + esc(pt('steps', l)) + '</h3><ol class="lm-steps">' + rec.steps.map(x => '<li>' + esc(x) + '</li>').join('') + '</ol>';
+        if (!o.public) h += '<button type="button" class="lm-shop' + (o.onList ? ' on' : '') + '" data-lm="shop"' + (o.onList || o.noList ? ' disabled' : '') + '>' + (o.onList ? ICON.check : ICON.cart) + '<span>' + esc(pt(o.onList ? 'onList' : 'shop', l)) + '</span></button>';
+        return h + '</div><p class="lm-note lm-recnote">' + esc(pt(rec.foodsOnly ? 'foodsOnly' : 'recNote', l)) + '</p>';
+    }
     /* the visible tap hint next to a spike label: a small "Details" word + chevron */
     const hintHTML = (l) => '<span class="md-hint" aria-hidden="true">' + esc(t('hint', l)) + '<svg viewBox="0 0 10 16" width="7" height="11"><path d="M2 2l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
-    return { WHITE, KEYS, STR, t, lang, esc, clean, hasDetail, fromLog, whyText, energyText, foodLines, chipHTML, hintHTML, sheetHTML, lvlOf };
+    return { WHITE, KEYS, STR, PAGE, ICON, t, pt, lang, esc, clean, hasDetail, fromLog, whyText, energyText, foodLines, chipHTML, hintHTML, sheetHTML, lvlOf, numsOf, pageHTML, followHTML, recipeHTML };
 });

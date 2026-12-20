@@ -270,7 +270,7 @@ test('the styles: she takes no taps, rests off screen and with the tab hidden, s
 test('the wiring: the chat marks the name, syncs after every paint, reads the day from festive-core, and the files are loaded and cached', () => {
     const chat = read('community-chat.js'), js = read('chat-birthday.js');
     assert.ok(chat.includes("fillRx(list);if(menuFor)placeMenu();bdaySync(el,shown);"));
-    assert.strictEqual((chat.match(/\+bdayMark\(m\.uid\)\+/g) || []).length, 2, 'text posts and photo posts');
+    assert.strictEqual((chat.match(/\+bdayMark\(m\.uid\)[+:]/g) || []).length, 2, 'text posts and photo posts');   /* changed 20 Dec 2026: on a photo card the mark is the last thing in the head row (no pill after it) */
     assert.ok(/function bdayList\(\)[\s\S]{0,400}B\.todays\(\{people:\(H\.people&&H\.people\(\)\)\|\|\[\],own:own\(\)/.test(chat), 'others from the shared people list, yourself from your profile');
     assert.ok(/skip:u=>blocked\(u\)\|\|hiddenAcct\(u\)\|\|removedBy\(\{uid:u\}\)\|\|isBotId\(u\)/.test(chat));
     assert.ok(/nx=P\.next\(pub\.md,festNow\(\)\)/.test(chat) && /PS\.next\(md,festNow\(\)\)/.test(chat), 'the post line and the card count from the same day');

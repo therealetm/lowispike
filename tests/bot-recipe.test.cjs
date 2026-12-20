@@ -89,7 +89,7 @@ test('the bot route opens the SAME recipe page Shuffle opens (LowiP2.open), and 
 
 test('Chat draws the action row under a bot recipe card, and the dish name opens the recipe too', () => {
     assert.match(chat, /LowiBotRecipe\.chatRow\(m/);
-    assert.match(chat, /<button type="button" class="cs-meal-n" data-chat="meal-detail" data-id="'\+esc\(id\)/);
+    assert.match(chat, /button\('meal-detail',esc\(ml\.name\),'data-id="'\+esc\(id\)/);   /* changed 20 Dec 2026: the dish name is the label's first line (mealBand, r20 food design) */
 });
 
 test('the reaction button says React in words, not a bare "+" that reads like Add', () => {

@@ -67,6 +67,7 @@ STATIC.push("chat-card-companion.js", "chat-card-companion.css"); /* 19 Dec 2026
 STATIC.push("follow-meals-core.js", "follow-meals.js", "follow-meals.css"); /* 19 Dec 2026: follow what others cook, a recipe from a meal photo */
 STATIC.push("share-in.css", "share-in-core.js", "share-in.js", "share-in/index.html"); /* 20 Dec 2026: a shared video link into For You (share sheet page, Paste link, the shortcut key) */
 STATIC.push("friends-aquarium-core.js", "friends-aquarium.js"); /* 20 Dec 2026: their companions in your water */
+STATIC.push("lowi-ampel.js", "lowi-ampel.css"); /* 20 Dec 2026: the LOWiSCORE strip */
 STATIC.push("profile-page.js", "profile-page.css"); /* 20 Dec 2026: a person's page, their link-in-bio food feed */
 
 STATIC.push("keyboard-fit.js", "keyboard-fit.css"); /* 20 Dec 2026: every text field fits the phone's keyboard (its place, the Studio frame, the send tap) */

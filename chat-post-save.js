@@ -25,7 +25,23 @@
         if (cur) lines.push(cur);
         return lines.slice(0, max);
     }
-    const api = { fileName, wrap, KEY };
+    /* 20 Dec 2026: the share picture's pure helpers (LowiMealShare); its drawing is below and needs a page */
+    const ML = { en: { kcal: 'kcal', protein: 'protein', net: 'net carbs', open: 'Hold the picture to save it' }, de: { kcal: 'kcal', protein: 'Eiweiß', net: 'Netto-KH', open: 'Bild gedrückt halten zum Speichern' }, es: { kcal: 'kcal', protein: 'proteína', net: 'carbohidratos netos', open: 'Mantén pulsada la imagen para guardarla' } };
+    const ml = (k, l) => (ML[l] || ML.en)[k];
+    function slug(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'meal'; }
+    function shareName(title, now) { const d = new Date(+now || Date.now()), p = n => (n < 10 ? '0' : '') + n; return 'lowispike-' + slug(title) + '-' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '.jpg'; }
+    const linkText = link => String(link || '').replace(/^https?:\/\//, '').replace(/\/$/, '') || 'lowispike.com';
+    /* the numbers line: about kcal, protein, net carbs (only those stored) */
+    function numsLine(md, l) {
+        const t = md && md.total; if (!t) return '';
+        const A = W && W.LowiAmpel, k0 = +t.kcal || 0, k = A ? A.kcal(md) : k0 >= 100 ? Math.round(k0 / 10) * 10 : Math.round(k0), out = [];
+        if (k > 0) out.push('\u2248 ' + k + ' ' + ml('kcal', l));
+        if (t.protein > 0) out.push(Math.round(t.protein) + ' g ' + ml('protein', l));
+        const net = md.net != null ? md.net : (t.carbs != null ? Math.max(0, Math.round(t.carbs - (t.fiber || 0))) : null);
+        if (net != null) out.push(Math.round(net) + ' g ' + ml('net', l));
+        return out.join('  \u00b7  ');
+    }
+    const api = { fileName, wrap, KEY, shareName, linkText, numsLine, slug };
     if (typeof module === 'object' && module.exports) module.exports = api;
     if (!W || !W.document || W.LowiChatPost) return;
     const D = W.document;
@@ -90,5 +106,118 @@
         });
     }
     /* 22 Nov 2026: the send button's ✕ (back to Home) is gone again: the universal back is the arrow in the top-left corner (bottom-close.js) */
+    /* 20 Dec 2026: the meal page (meal-detail.js LowiMeal) has its own action row (Recipe, Save, Share); attach() is no longer called
+       from the chat. It stays for anything older that still calls it. */
     W.LowiChatPost = { attach, saved: list, isSaved, remove, toggle, render };
+
+    /* ---------- LowiMealShare: the share picture (20 Dec 2026, r20 food design SPEC section 6) ----------
+       The owner, 20 Dec 2026: "one of our members shared a picture of their food in their WhatsApp story, but they didn't share it in
+       our app ... we have to add something so that people would want to screenshot their food picture within our app and then post it
+       somewhere else ... the name, the Ampel, the score color, and then the auto-generated name for the food ... and maybe an estimate
+       of kilocalories". One 1080 x 1920 story picture drawn on the phone (nothing is uploaded): the same photo blurred and darkened as
+       the background, the poster's name and their companion, the photo itself (nothing on it), the food's name, the LOWiSCORE strip
+       with its word, one line of numbers, and the link (lowispike.com/@handle, or lowispike.com) with the LOWiSPIKE wordmark.
+       No time, no caption, no birthday, no health data. Handed to the phone's share sheet; where files cannot be shared the picture
+       downloads (a computer) or opens big for a long press (older phones). */
+    const F = '-apple-system, "SF Pro Display", "Helvetica Neue", Arial, sans-serif';
+    function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+    /* her companion as a picture (the chat's own SVG drawing), or null */
+    function faceImg(uid) {
+        try {
+            const C = W.LowiCommunity; const h = C && C.face ? C.face(uid, 'shr' + String(uid || '').replace(/[^a-z0-9]/gi, '').slice(-8)) : ''; if (!h) return Promise.resolve(null);
+            const box = D.createElement('div'); box.innerHTML = h; const sv = box.querySelector('svg'); if (!sv) return Promise.resolve(null);
+            if (!sv.getAttribute('xmlns')) sv.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); sv.setAttribute('width', '200'); sv.setAttribute('height', '250');
+            const src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(sv));
+            return new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; setTimeout(() => ok(null), 1500); });
+        } catch (e) { return Promise.resolve(null); }
+    }
+    async function draw(post, o) {
+        o = o || {}; post = post || {};
+        const A = W.LowiAmpel, l = o.l || (A ? A.lang() : lang()), img = await loadImg(post.src), face = await faceImg(post.uid);
+        const Wd = 1080, Ht = 1920, c = D.createElement('canvas'); c.width = Wd; c.height = Ht; const g = c.getContext('2d');
+        /* the background: the same photo, blurred (drawn tiny, then large) and darkened under a navy veil; never from CSS */
+        const sm = D.createElement('canvas'); sm.width = 27; sm.height = 48; const sg = sm.getContext('2d');
+        const s0 = Math.max(27 / img.naturalWidth, 48 / img.naturalHeight); sg.drawImage(img, (27 - img.naturalWidth * s0) / 2, (48 - img.naturalHeight * s0) / 2, img.naturalWidth * s0, img.naturalHeight * s0);
+        g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(sm, -40, -40, Wd + 80, Ht + 80);
+        g.fillStyle = 'rgba(0,0,0,.38)'; g.fillRect(0, 0, Wd, Ht);
+        let gr = g.createLinearGradient(0, 0, 0, Ht); gr.addColorStop(0, 'rgba(5,11,30,.55)'); gr.addColorStop(.35, 'rgba(5,11,30,.2)'); gr.addColorStop(.62, 'rgba(5,11,30,.75)'); gr.addColorStop(1, 'rgba(5,11,30,.95)');
+        g.fillStyle = gr; g.fillRect(0, 0, Wd, Ht);
+        const x0 = 90, cw = 900;
+        g.textBaseline = 'middle'; g.textAlign = 'left';
+        /* who: the name, their companion at the right */
+        g.fillStyle = '#fff'; g.font = '750 46px ' + F; g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowBlur = 12;
+        g.fillText(wrap(post.by || '', cw - 120, x => g.measureText(x).width, 1)[0] || '', x0, 292);
+        g.shadowBlur = 0;
+        if (face) { try { g.drawImage(face, x0 + cw - 64, 252, 64, 80); } catch (e) { } }
+        /* the photo, 900 x 900, nothing on it */
+        const py = 370, ps = 900, s = Math.max(ps / img.naturalWidth, ps / img.naturalHeight), iw = img.naturalWidth * s, ih = img.naturalHeight * s;
+        g.save(); g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 60; g.shadowOffsetY = 24; rr(g, x0, py, ps, ps, 56); g.fillStyle = '#0b1220'; g.fill(); g.restore();
+        g.save(); rr(g, x0, py, ps, ps, 56); g.clip(); g.drawImage(img, x0 + (ps - iw) / 2, py + (ps - ih) / 2, iw, ih); g.restore();
+        g.save(); rr(g, x0 + 1, py + 1, ps - 2, ps - 2, 55); g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 2; g.stroke(); g.restore();
+        /* the food's name, at most two lines */
+        g.fillStyle = '#fff'; g.font = '780 62px ' + F; const tl = wrap(post.title || '', cw, x => g.measureText(x).width, 2);
+        let y = 1340; tl.forEach((t, i) => g.fillText(t, x0, y + i * 70)); y += (tl.length - 1) * 70;
+        /* the LOWiSCORE strip (size l) and its word */
+        const st = A ? A.step(post.md, post.lvl, l) : null;
+        if (st) {
+            const sy = y + 135, segW = 86, segH = 58, onW = 104, onH = 88, sx = x0;
+            let x = sx; const segs = A.STEPS;
+            /* the dim pill first, then the lit one on top */
+            segs.forEach((k, i) => {
+                const w = segW; g.save(); g.fillStyle = A.COLORS[k].seg; g.filter = 'none'; g.globalAlpha = 1;
+                g.beginPath(); const r = i === 0 ? [segH / 2, 0, 0, segH / 2] : i === 4 ? [0, segH / 2, segH / 2, 0] : [0, 0, 0, 0];
+                if (g.roundRect) g.roundRect(x, sy - segH / 2, w, segH, r); else g.rect(x, sy - segH / 2, w, segH); g.fill();
+                g.fillStyle = 'rgba(0,0,0,.24)'; g.fill(); g.restore();
+                g.fillStyle = 'rgba(6,16,24,.62)'; g.font = '800 30px ' + F; g.textAlign = 'center'; g.fillText(k, x + w / 2, sy + 2); g.textAlign = 'left';
+                x += w;
+            });
+            const cx = sx + st.i * segW + segW / 2;
+            g.save(); g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 24; g.shadowOffsetY = 8; rr(g, cx - onW / 2, sy - onH / 2, onW, onH, onH / 2); g.fillStyle = '#fff'; g.fill(); g.restore();
+            rr(g, cx - onW / 2 + 6, sy - onH / 2 + 6, onW - 12, onH - 12, (onH - 12) / 2); g.fillStyle = A.COLORS[st.step].seg; g.fill();
+            g.fillStyle = A.COLORS.ink; g.font = '800 48px ' + F; g.textAlign = 'center'; g.fillText(st.step, cx, sy + 3); g.textAlign = 'left';
+            /* the word beside the strip: one line, or two smaller ones when it is long (Spanish, German) */
+            const wx = sx + segW * 5 + 36, ww = cw - segW * 5 - 40;
+            g.fillStyle = A.COLORS[st.step].word; g.font = '750 40px ' + F;
+            if (g.measureText(st.word).width <= ww) g.fillText(st.word, wx, sy + 2);
+            else { g.font = '750 34px ' + F; const wl = wrap(st.word, ww, x2 => g.measureText(x2).width, 2); wl.forEach((t, i) => g.fillText(t, wx, sy + 2 + (i - (wl.length - 1) / 2) * 40)); }
+            y = sy + 40;
+        } else y += 60;
+        /* the numbers (older posts: none) */
+        const nl = numsLine(post.md, l);
+        if (nl) { g.fillStyle = 'rgba(255,255,255,.88)'; g.font = '500 36px ' + F; g.fillText(wrap(nl, cw, x => g.measureText(x).width, 1)[0] || '', x0, y + 74); y += 74; }
+        /* the link and the wordmark */
+        const fy = Math.max(y + 80, 1665);
+        g.fillStyle = '#8fe7ff'; g.font = '650 32px ' + F; g.fillText(linkText(o.link), x0, fy);
+        g.fillStyle = 'rgba(255,255,255,.82)'; g.font = '800 28px ' + F; g.textAlign = 'right';
+        try { g.letterSpacing = '3px'; } catch (e) { }
+        g.fillText('LOWiSPIKE', x0 + cw, fy); g.textAlign = 'left';
+        return new Promise((ok, no) => c.toBlob(b => (b ? ok(b) : no(new Error('blob'))), 'image/jpeg', 0.92));
+    }
+    function shareText(post, o) {
+        const A = W.LowiAmpel, st = A ? A.step(post.md, post.lvl, o && o.l) : null;
+        return [post.title || '', st ? A.NAME + ' ' + st.step : '', linkText(o && o.link)].filter(Boolean).join(' \u00b7 ');
+    }
+    function bigView(blob, l) {
+        const u = URL.createObjectURL(blob), v = D.createElement('div'); v.className = 'cps-view'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true');
+        v.innerHTML = '<img alt="" src="' + u + '"><p>' + ml('open', l) + '</p><button type="button" class="cps-x" aria-label="Close">\u00d7</button>';
+        const shut = () => { v.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000); };
+        v.querySelector('.cps-x').addEventListener('click', shut); D.body.appendChild(v);
+    }
+    /* -> 'shared' | 'cancelled' | 'downloaded' | 'shown' | 'failed' */
+    async function shareMeal(post, o) {
+        o = o || {}; const l = o.l || lang();
+        let blob = o.blob || null; if (!blob) { try { blob = await draw(post, o); } catch (e) { blob = null; } }
+        const N = W.navigator, text = shareText(post, o);
+        if (!blob) {
+            try { if (N.share) { await N.share({ text, url: 'https://' + linkText(o.link) }); return 'shared'; } } catch (e) { if (e && e.name === 'AbortError') return 'cancelled'; }
+            return 'failed';
+        }
+        const f = new File([blob], shareName(post.title, Date.now()), { type: 'image/jpeg' });
+        if (N.canShare && N.share && N.canShare({ files: [f] })) { try { await N.share({ files: [f], text }); return 'shared'; } catch (e) { if (e && e.name === 'AbortError') return 'cancelled'; } }
+        const touch = (W.matchMedia && W.matchMedia('(pointer: coarse)').matches) || 'ontouchstart' in W;
+        if (touch) { bigView(blob, l); return 'shown'; }
+        const u = URL.createObjectURL(blob), a = D.createElement('a'); a.href = u; a.download = f.name; D.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
+        return 'downloaded';
+    }
+    W.LowiMealShare = { draw, share: shareMeal, text: shareText, fileName: shareName, numsLine };
 })(typeof window !== 'undefined' ? window : null);

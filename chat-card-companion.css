@@ -8,3 +8,8 @@
 /* a card with no free space at all: one small strip at its bottom edge, hers */
 html:not([data-tb-keep]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-msg.cm-tpost.cc-strip.cc-strip{padding-bottom:calc(var(--nm-m,12px) + 26px)!important}
 @media (prefers-reduced-motion:reduce){#cmList .cm-msg.cc-host>.cc-pet{will-change:auto}}
+/* 20 Dec 2026: she lives on each person's newest card only; leaving an older card she fades out in 160 ms (chat-card-companion.js) */
+#cmList .cm-msg>.cc-pet.cc-gone{opacity:0!important;transition:opacity .16s ease}
+#cmList .cm-msg.cc-host>.cc-pet:not([hidden]){animation:ccIn .2s ease both}
+@keyframes ccIn{from{opacity:0}to{opacity:.92}}
+@media (prefers-reduced-motion:reduce){#cmList .cm-msg.cc-host>.cc-pet:not([hidden]){animation:none}}

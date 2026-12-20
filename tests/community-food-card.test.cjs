@@ -163,8 +163,12 @@ test('send: no text needed; waits while the check runs; posts the meal card (mea
     assert.ok(K.meal('@Antje ' + body, scope), 'a direct @tag in front still parses');
 });
 
+/* changed 20 Dec 2026 (the owner: "instead of it saying insulin friendly, I would rather have a scoreboard ... using an Ampel" and
+   "their picture gets a tattoo ... the name, the Ampel, the score color, and then the auto-generated name for the food ... an estimate
+   of kilocalories"): the card shows the food's name, the LOWiSCORE strip with its word and about kcal (mealBand); every other number
+   is one tap away on the meal page (tests/meal-label-20261220.test.cjs) */
 test('everyone sees the key numbers on a meal card that carries its photo check', () => {
-    assert.match(chat, /function mealNums\(md\)\{/);
-    assert.match(chat, /\(ph\.meal\?mealHtml\(ph\.meal,m\.md\)/);
-    assert.match(chat, /MD\.hintHTML\(\)\+'<\/button>'\+nums\+'<\/div>';\}/);
+    assert.match(chat, /function mealBand\(ml,md,by\)\{/);
+    assert.match(chat, /\(ph\.meal\?mealBand\(ph\.meal,m\.md,by\)/);
+    assert.match(chat, /A\.kcal\(d\)/);
 });

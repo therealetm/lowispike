@@ -8,7 +8,10 @@ test('the info line: sign, type, birthday countdown within 30 days else the date
   assert.match(c, /nx\.days<=30\?P\.countdown\(nx\.days,l\):P\.dayMonth\(pub\.md,l\)/);
   const fn = c.slice(c.indexOf('function postWho('), c.indexOf('function time(ts){'));
   assert.doesNotMatch(fn, /age|getFullYear/);
-  assert.strictEqual((c.match(/postWho\(mine\?scope:m\.uid\)/g) || []).length, 3, 'both renderers, and the text post');   /* changed 13 Dec 2026, norm (Emmanuel's technical drawing: photo and text post are one base component): a text post carries the same line */
+  /* changed 20 Dec 2026 (the owner: "since their birthday is already in their profile, we remove it from the chat"): no chat card
+     carries the line any more (text, voice or photo); postWho stays for the person's page (LowiCommunity.whoLine) */
+  assert.strictEqual((c.match(/postWho\(mine\?scope:m\.uid\)/g) || []).length, 0, 'no chat card');
+  assert.match(c, /LowiCommunity\.whoLine=uid=>uid\?postWho\(String\(uid\)\):''/);
 });
 /* changed 13 Dec 2026 (Emmanuel: "Simply you click on the heart, it is always there"): the ☺+ button is gone; every photo post carries
    one heart on the picture (heartHTML), and holding the photo still opens the menu */

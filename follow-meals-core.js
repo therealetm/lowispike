@@ -147,7 +147,7 @@
             const ml = o.meal ? o.meal(body, uid) : null; if (!ml) continue;
             const md = r.meal && typeof r.meal === 'object' ? r.meal : r.md && typeof r.md === 'object' ? r.md : null;
             seen.add(id);
-            out.push({ id, uid, by: clip(r.who != null ? r.who : r.by, 40) || '', ts: r.created_at ? Date.parse(r.created_at) || 0 : +r.ts || 0, src: ml.src, lvl: ml.lvl, name: ml.name, caption: ml.caption || '', items: foods(md) });
+            out.push({ id, uid, by: clip(r.who != null ? r.who : r.by, 40) || '', ts: r.created_at ? Date.parse(r.created_at) || 0 : +r.ts || 0, src: ml.src, lvl: ml.lvl, name: ml.name, caption: ml.caption || '', items: foods(md), md: o.clean && md ? o.clean(md) : null });   /* md: the whitelisted photo check (20 Dec 2026, for the LOWiSCORE label) */
         }
         return out.sort((a, b) => b.ts - a.ts);
     }
